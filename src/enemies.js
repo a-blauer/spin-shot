@@ -312,6 +312,7 @@ export class Enemy {
       this.hitR = Math.max(this.radius, w * this.puppet.baseScale * 0.58); this.hitH = Math.max(this.half * 2, this.puppet.heightCm);
       if (this.puppet.is3D) { this.hitR = Math.max(this.radius * 0.8, this.puppet.bodyR); this.hitH = this.puppet.heightCm; } }   // the 3D body is the hit shape
     if (this.affixesShown !== undefined) this.puppet.setMods(this.affixesShown);
+    if (this.pos) this.puppet.feet = this.feet();   // a body killed on the frame it came in still has a place to fall from
   }
   update(dt) {
     const G = this.game;

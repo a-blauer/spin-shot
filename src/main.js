@@ -18,7 +18,7 @@ import { Audio } from './audio.js';
 import { Hud } from './hud.js';
 import { Game } from './game.js';
 import { MACHINES, machine, ASC, ROMAN, temperOf, attuneOf } from './deeds.js';
-import { CORE0 as CORE_0, CORE_DEFS as CORE_LIST, coreSvg, rollCore } from './cores.js';
+import { coreSvg, rollPart, FAMILIES, famIndex } from './cores.js';
 import { TRAINING } from './trainer.js';
 import { Meta, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, GUN_LEVELS, GUN_TRAITS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
@@ -29,10 +29,9 @@ const TEST = params.has('test');
 const URLMAP = params.has('map') ? +params.get('map') : -1;   // ?map=1 builds that map straight away (tests)
 Meta.load(); Meta.setUnlockAll(TEST);
 if (TEST) import('./signatures.js').then((m) => { window.__sig = m; });
-if (TEST) import('./forge.js').then((m) => { window.__forge = m; });
 if (TEST) window.__trn = TRAINING;
 if (TEST) window.__DATA = DATA;
-if (TEST) window.__rollCore = rollCore;
+if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();
 if (TEST) window.__meta = { Meta, RANKS, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, rollBuff, rollGunMod, rollMelee, rankXp };
 
@@ -260,7 +259,7 @@ function rewardCards(M) {
   if (R.starter) gun(R.starter, true);
   if (R.machine) { const D = MACHINES.find((m) => m.id === R.machine) || {}; out.push({ name: D.name, col: '#9affc0', kind: 'Machine', desc: D.text }); }
   (R.guns || []).forEach((g) => gun(g, false));
-  (R.parts || []).forEach((n) => { const U = ups.find((x) => x.core && x.name === n) || {}; out.push({ img: 'data:image/svg+xml;utf8,' + encodeURIComponent(coreSvg(U, U.hex || '#fff').replace('style="', 'style="background:#14100e;')), name: n, col: U.hex || '#f2e8d5', kind: `${U.rarity || ''} ${U.kind === 'me' ? 'body part' : 'gun part'}`, desc: U.desc || '' }); });
+  (R.parts || []).forEach((n) => { const F = FAMILIES.find((f) => f.name === n), U = F ? ups[famIndex(F.key, 1)] : (ups.find((x) => x.core && x.name === n) || {}); out.push({ img: 'data:image/svg+xml;utf8,' + encodeURIComponent(coreSvg(U, U.hex || '#fff').replace('style="', 'style="background:#14100e;')), name: n, col: U.hex || '#f2e8d5', kind: F ? 'Gun part family' : U.kind === 'combo' ? 'Trio (with the Crucible)' : 'Gun part', desc: F ? `${F.short}. Now drops in the Descent.` : U.desc || '' }); });
   (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
   (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
   if (R.heirloom) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }

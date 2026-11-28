@@ -103,7 +103,7 @@ export class Hud {
     lines.forEach((ln, i) => this.text(ln, x + 22 * S, y + (52 + i * 25) * S, size, BONE, 'left', F_TXT, 600, 0.01));
     g.globalAlpha = 1;
   }
-  toast(text, color = BONE) { this.toasts.push({ text, color: toCss(color), t: 0, life: 3.2 }); if (this.toasts.length > 6) this.toasts.shift(); }
+  toast(text, color = BONE, icon = null) { this.toasts.push({ text, color: toCss(color), icon, t: 0, life: icon ? 3.8 : 3.2 }); if (this.toasts.length > 6) this.toasts.shift(); }
   banner(text, color = BONE, dur = 3, kind = '') {
     if (kind === 'round') { this.roundBanner = { text, t: 0, life: dur }; return; }
     this.banners.push({ text, color: toCss(color), t: 0, life: dur });
@@ -903,9 +903,10 @@ export class Hud {
       const size = 21 * S, fs = this.fs(size), lh = fs * 1.3;
       const lines = this.measure(t.text, size, F_TXT, 700) > maxW ? this.wrap(t.text, maxW, size, F_TXT, 700) : [t.text];
       const tw = Math.max(...lines.map((l) => this.measure(l, size, F_TXT, 700)));
-      const x = W - 44 * S + slide, top = y - fs * 0.95, bh = fs * 0.4 + lh * lines.length;
+      const x = W - 44 * S + slide, top = y - fs * 0.95, bh = Math.max(fs * 0.4 + lh * lines.length, t.icon ? 46 * S : 0), ic = t.icon ? 40 * S : 0;
       g.globalAlpha = a * 0.85;
-      g.fillStyle = 'rgba(14,8,12,0.8)'; g.fillRect(x - tw - 18 * S, top, tw + 30 * S, bh);
+      g.fillStyle = 'rgba(14,8,12,0.8)'; g.fillRect(x - tw - 18 * S - (ic ? ic + 10 * S : 0), top, tw + 30 * S + (ic ? ic + 10 * S : 0), bh);
+      if (ic) { g.globalAlpha = 1; this.icon(t.icon, x - tw - 12 * S - ic / 2, top + bh / 2, ic, a); }   // a part picked up: its tag beside the words
       g.fillStyle = t.color; g.fillRect(x + 8 * S, top, 4 * S, bh);
       g.globalAlpha = 1;
       lines.forEach((l, i) => this.text(l, x, y + i * lh, size, t.color, 'right', F_TXT, 700, 0.12, a));
@@ -1138,8 +1139,12 @@ export class Hud {
         if (Sl.def < 0) return; const Wd = DATA.weapons[Sl.def], col = RARITY_HEX[Wd.rarity];
         this.text(`${i + 1}`, lx, ly, 16 * S, 'rgba(242,232,213,0.5)', 'left', F_TXT, 700); this.text(Wd.name.toUpperCase(), lx + 22 * S, ly, 22 * S, col, 'left', F_BIG, 400, 0.08);
         { const t = Math.min(3, Sl.tier), ew = t < 3 ? this.text('\u2605'.repeat(3 - t), rx, ly, 16 * S, 'rgba(242,232,213,0.18)', 'right', F_TXT, 700) : 0, fw = t ? this.text('\u2605'.repeat(t), rx - ew, ly, 16 * S, GOLD, 'right', F_TXT, 700) : 0; this.text(Wd.cls, rx - ew - fw - 8 * S, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); } ly += 22 * S;
-        if (!Sl.mods.length) { this.text('No workbench upgrades', lx + 22 * S, ly, 14 * S, 'rgba(242,232,213,0.4)', 'left', F_TXT, 600); ly += 20 * S; }
-        for (const u of Sl.mods) { const U = DATA.upgrades[u]; this.text(U.name, lx + 22 * S, ly, 15 * S, RARITY_HEX[U.rarity], 'left', F_TXT, 700, 0.06); ly += 18 * S; for (const l of this.wrap(U.desc, lw - 46 * S, 13 * S).slice(0, 2)) { this.text(l, lx + 22 * S, ly, 13 * S, '#b5ab9a', 'left', F_TXT, 600); ly += 16 * S; } ly += 2 * S; }
+        if (Sl.cores && (Sl.cores.length || (Sl.tunes && Sl.tunes.length))) {   // the Descent: its parts (family and rank), then its tune-ups
+          let px = lx + 22 * S;
+          for (const u of Sl.cores.concat(Sl.tunes || [])) { const U = DATA.upgrades[u]; if (!U) continue; const w = this.text(U.name, px, ly, 15 * S, U.hex || BONE, 'left', F_TXT, 700, 0.06); px += w + 14 * S; if (px > rx - 90 * S) { px = lx + 22 * S; ly += 18 * S; } }
+          ly += 20 * S;
+        } else if (!Sl.mods.length) { this.text(game && game.descent ? 'No parts yet' : 'No workbench upgrades', lx + 22 * S, ly, 14 * S, 'rgba(242,232,213,0.4)', 'left', F_TXT, 600); ly += 20 * S; }
+        if (!(game && game.descent)) for (const u of Sl.mods) { const U = DATA.upgrades[u]; this.text(U.name, lx + 22 * S, ly, 15 * S, RARITY_HEX[U.rarity], 'left', F_TXT, 700, 0.06); ly += 18 * S; for (const l of this.wrap(U.desc, lw - 46 * S, 13 * S).slice(0, 2)) { this.text(l, lx + 22 * S, ly, 13 * S, '#b5ab9a', 'left', F_TXT, 600); ly += 16 * S; } ly += 2 * S; }
         ly += 12 * S;
       });
       { const Md = MELEE[P.meleeDef || 0]; this.text('Q', lx, ly, 16 * S, 'rgba(242,232,213,0.5)', 'left', F_TXT, 700); this.text(Md.name.toUpperCase(), lx + 22 * S, ly, 22 * S, RARITY_HEX[Md.rarity] || BONE, 'left', F_BIG, 400, 0.08); this.text(P.meleeTier > 0 ? `Honed x${P.meleeTier}` : 'Blade', rx, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); }

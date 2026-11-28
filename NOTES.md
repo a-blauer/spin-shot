@@ -1232,3 +1232,53 @@ worse than running in a circle; the worm (and the worm boss) walked about with i
   - game.tickStragglers forced one of the last worms up after 6 s underground summed over all its digs; it reads the
     worm's own burrowT now.
   - ez/ in the test kit: mk.py (kiting), hold.py (hold and move), worm.py, wboss.py, bstep.py, unit.json, wstill.py.
+
+## (91) Gun parts: sixteen families with ranks, and a new workbench
+From play: parts were overwhelming and slow to manage; the element riders were useless until an element turned up;
+the forge was confusing (one part with three purposes). Wanted: as much variety, much less to manage, and menus that
+are clear at a glance and quick for someone who knows them.
+- Families (cores.js FAMILIES), each with ranks I, II, III. A second part of a family ranks the first up (I + I = II;
+  anything past III comes back as scrap). A family sits once on a gun.
+  - Elements: Fire, Frost, Blood, Shock. II and III fold in what were rider parts (Accelerant, Brittle, Open Wound,
+    Conductor; then Pyre, Shatter, Bloodburst, Static Build).
+  - Shot: Blast (+Concussive, +Lodestone), Split (+Splitter, +Grapeshot), Pierce (+PierceRamp), Bounce (+Bank Shot).
+  - Tricks: Mark (+Echo), Bind (Tether, +Undertow), Pin (+Hollow Charge), Affliction (Lingering, +Heat Sink,
+    +Contagion; only drops once a gun has an element).
+  - Support: Leech, Holster (+swap guard, +swap damage), Salvage, Whetstone (+Catalyst).
+  - New riders: Pyre (a burning enemy that dies bursts into flame), Bloodburst (a bleeding one sprays bleed). Pin III
+    pins for 1.2 s. Holster II now guards the swap TO the gun (it read the gun you left).
+- Picking one up fits it for you (player.placePart): it ranks up that family wherever you carry it (the gun in your
+  hands first, then the others, then the blade); else it joins its family in the bag and goes onto a free slot of the
+  gun in your hands; else it waits in the bag. The notice says where, with the part's tag beside it.
+- Drops (cores.rollPart): the first part of a run is an element; what you carry comes up more (x2.4) so it ranks up,
+  what is maxed less (x0.35); elements x1.4; bosses and elites sometimes drop rank II.
+- Slots: 3 on a gun, +1 at evolve II and IV, +1 Crowned (was 4 and one per evolve). The blade: 3, +1 per second hone.
+- Tune-ups: the old stat parts (damage, fire rate, magazine, reload, crit, crit damage, headshot, ammo save, spread)
+  are no longer drops. Each evolve in the Descent leaves a tune-up to pick at the bench, one of three, the gun's
+  favourites first, each at most twice.
+- Combos wake on their own, one per gun: a duo for two elements at rank II (with Compressor: Fusion), a trio for three
+  (with the Crucible, and the trio earned). The four trios are new: Tempest (a storm that burns, chills and strikes),
+  Thermal Shock (all three, and all three again when it dies), Bloodstorm (lightning through four, burning and
+  bleeding), Black Lightning (lightning through three, chilled and bleeding twice as fast).
+- Machines, one job each: the Compressor ranks a part up for scrap (6 to II, 12 to III); the Recycler breaks bag parts
+  into scrap (2, 5, 11 by rank) and makes a rank I part of any unlocked family for 8; the Fortune Teller rerolls a bag
+  part into another family (once a room each) or trades two of a rank for one of the next. Pressing, forging and the
+  fusion dishes are gone (forge.js deleted).
+- Unlocks: ranks give families (3 Holster, 6 Pin, 8 Salvage, 11 Affliction, 18 Mark, 22 Bind); challenges give the
+  trios (Hardened: Tempest, Fully Evolved: Thermal Shock, Boss Hunter: Bloodstorm, Exterminator: Black Lightning) or
+  renown (Sharpshooter, Elite Hunter: 1000). Under Pressure is now 10 rank-ups at the Compressor; Alchemist, wake a
+  combo 3 times.
+- The workbench (craft.js, rewritten): guns as tabs along the top (with their part colours and a TUNE-UP badge), the
+  gun turning on the table on the left with its evolve bar, what suits it and its ascension; its slots in the middle
+  (family tag, name, rank pips), what its elements wake (or what is missing, in a line), the tune-up to pick, and its
+  numbers with the change a hovered part would make; on the right, the hovered part's three ranks with the current one
+  lit and the next one green, and what a click will do (or the short help). The bag along the bottom: click to fit,
+  dim when it cannot go on this gun; modes FIT / SCRAP / REROLL / TRADE 2 UP for the machines you hold; MAKE A PART;
+  FIT ALL. Keys: F fits everything, 1-4 pick the gun or the blade, E or Esc closes. Drag works both ways. The
+  Compressor opens the same screen with a rank-up price on every part.
+- The TAB screen lists each gun's parts and tune-ups.
+- Fixes: Steady Barrel's spread had the wrong sign (it widened spread); the tune-up tightens it. A creature killed on
+  the frame it came in crashed the body code (its body had no place yet).
+- Checks: weapons 55/55; ez/parts.json (pickups, ranks, bag merging, combos, slots, tune-ups, every machine); every
+  family at III and every combo fired at a crowd (ez/combat.json): no errors, statuses on; workbench stills
+  (ez/bench.py).

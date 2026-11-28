@@ -21,8 +21,7 @@ import { gunSound } from './gunsound.js';
 import { gunFeel } from './guns.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
-import { isCore, coreKind, rollCoreAt, coreTier, BLADE, CORE0, fusionOf } from './cores.js';
-import { forgeHit, forgeEvent, tickForge, forgeIndex, forgePlan } from './forge.js';
+import { isCore, coreTier, BLADE, CORE0, famOf, rankOf, famIndex, comboFor, FAM, RANK_NAME, TUNES, tuneIndex, favOf } from './cores.js';
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
 import { sigOf, sigState, sigProc, sigTick, sigDeath, sigAmp, sigAfter } from './signatures.js';
 import { GRENADES, GRENADE_MAX } from './grenades.js';
@@ -71,8 +70,7 @@ export class Player {
     this.upgradeOrder = [];
     this.procCd = new Array(DATA.upgrades.length).fill(0);
     this.periodic = new Array(DATA.upgrades.length).fill(0);
-    this.forges = []; this.forgeAt = {}; this.forgeN = {}; this.forgeRof = 0; this.forgeRofT = 0; this.forgeDepth = 0;   // forged parts (forge.js)
-    this.weapons = [0, 1, 2, 3].map((i) => ({ def: i ? -1 : 0, tier: 0, ammo: 0, reserve: 0, mods: [], cores: [], altCd: 0, hot: 0 }));
+    this.weapons = [0, 1, 2, 3].map((i) => ({ def: i ? -1 : 0, tier: 0, ammo: 0, reserve: 0, mods: [], cores: [], tunes: [], tunePend: 0, altCd: 0, hot: 0 }));
     this.coreInv = {};   // gun parts carried but not fitted: upgrade index -> how many
     this.turretCores = []; this.turretK = 0; this.turretTier = 0;   // the engineer's turret takes no parts: it evolves from its own kills
     this.bladeCores = [];   // parts fitted to the blade: they stay with the melee slot whatever blade is in it
@@ -119,7 +117,7 @@ export class Player {
   maxWallStam() { return 3 + this.stat('WallRunTime') * 2; }
   pickupRadius() { return 150 * (1 + this.stat('PickupRange')); }
   adsAlpha() { return this.game.vm.aimA; }
-  toast(t, c) { this.game.hud.toast(t, c); }
+  toast(t, c, icon) { this.game.hud.toast(t, c, icon); }
   play(name, vol = 1, pitch = 1, jitter = 0) { this.game.audio.play(name, vol, pitch, jitter); }
 
   // ------------------------------------------------------------------ stats & inventory
@@ -153,7 +151,7 @@ export class Player {
     for (let i = 0; i < this.maxSlots; i++) if (this.weapons[i].def < 0) { target = i; break; }
     const S = this.weapons[target];
     this.returnCores(S);   // whatever was fitted to the gun you are giving up comes back to your pack
-    S.def = def; S.tier = 0; S.mods = []; S.cores = []; S.altCd = 0; S.hot = 0; S.evoK = 0;
+    S.def = def; S.tier = 0; S.mods = []; S.cores = []; S.tunes = []; S.tunePend = 0; S.tuneOffer = null; S.altCd = 0; S.hot = 0; S.evoK = 0;
     this.reloading = false; this.active = target; this.fireCd = 0.45; this.wield = false;
     this.recompute(); S.ammo = this.magSize(S); S.reserve = this.reserveSize(S);
     this.game.vm.setWeapon(def, 0, true);
@@ -169,13 +167,13 @@ export class Player {
     if (on) this.game.vm.meleeShow(MELEE[this.meleeDef]); else this.game.vm.setWeapon(this.slot.def, Math.min(4, this.slot.tier), true);
   }
   switchTo(i) {
-    if (this.S.SwapGuard && i !== this.active) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }
     if (i >= this.maxSlots || this.weapons[i].def < 0) return;
     if (i === this.active) { if (this.wield) this.setWield(false); return; }
     this.wield = false;
     const prev = this.slot;
     this.active = i; this.reloading = false; this.fireCd = 0.38 / (1 + this.stat('SwapSpeed'));
     this.recompute();
+    if (this.stat('SwapGuard') > 0) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }   // Holster II: the gun you swap to guards the swap
     if (this.stat('SwapReload') > 0 && prev.def >= 0) { const take = Math.min(this.magSize(prev) - prev.ammo, prev.reserve); if (take > 0) { prev.ammo += take; prev.reserve -= take; } this.swapBuffT = 2; }   // Two-Gun Kid
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
@@ -226,12 +224,13 @@ export class Player {
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)
     const eff = new Map(); for (const u of this.upgradeOrder) eff.set(u, this.upgradeStacks[u]);
-    this.forges = [];
-    for (const u of ((this.slot && this.slot.mods) || []).concat((this.slot && this.slot.cores) || [])) {
+    for (const u of ((this.slot && this.slot.mods) || []).concat((this.slot && this.slot.tunes) || [], (this.slot && this.slot.cores) || [])) {
       const U = DATA.upgrades[u]; for (const [stat, val] of U.mods) this.stats[STAT[stat]] += val;
-      if (U.forged) { for (const c of U.forged.parts) if (DATA.upgrades[c].fx) eff.set(c, (eff.get(c) || 0) + 1); this.forges.push({ u, F: U.forged }); }   // a forged part: its parts' own effects, and its resonance
-      else eff.set(u, (eff.get(u) || 0) + 1);
+      eff.set(u, (eff.get(u) || 0) + 1);
     }
+    // what the gun's elements wake: a duo or a trio (cores.js comboFor), which is an effect like any other part's
+    this.combo = -1;
+    if (this.game.descent && this.slot && this.slot.cores && this.slot.cores.length > 1 && !this.wield) { const C = comboFor(this.slot.cores, machine); if (C.combo >= 0) { eff.set(C.combo, 1); this.combo = C.combo; if (this.slot.comboWoke !== C.combo) { this.slot.comboWoke = C.combo; Meta.bump('combos'); } } }
     for (const u of this.bladeCores || []) { const T = BLADE[DATA.upgrades[u].name]; if (T) for (const [k, v] of T[0]) this.stats[STAT[k]] += v; }
     this.eff = eff;
     // an ascended gun's temper: one strength traded for another (the Descent only)
@@ -961,7 +960,7 @@ export class Player {
   // ---- fused elemental parts (the Compressor's Fusion). d: the hit's worth for this part.
   fuseProc(kind, d, T, alive, at) {
     const G = this.game, near = (c, r, skip) => G.enemies.filter((E) => E !== skip && !E.dead && !E.emerging && E.pos.distanceTo(c) < r).sort((a, b) => a.pos.distanceTo(c) - b.pos.distanceTo(c));
-    const c = alive ? T.pos.clone() : at.clone(), zap = (from, E, col) => { G.fx.arc(from.clone().add(V3(0, 60, 0)), E.pos.clone().add(V3(0, 60, 0)), col); this.dealDamage(E, d * 0.6, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); if (!E.dead) forgeEvent(this, 'arc', E, E.pos); };
+    const c = alive ? T.pos.clone() : at.clone(), zap = (from, E, col) => { G.fx.arc(from.clone().add(V3(0, 60, 0)), E.pos.clone().add(V3(0, 60, 0)), col); this.dealDamage(E, d * 0.6, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); };
     (this.fzones || (this.fzones = []));
     switch (kind) {
       case 'fire+ice':   // Steam Vent
@@ -989,6 +988,24 @@ export class Player {
         let from = c; for (const E of near(c, 600, alive ? T : null).slice(0, 2)) { zap(from, E, col); E.applyBleed(d); from = E.pos; }
         this.play('S_Zap', 0.4, 1.05); break;
       }
+      // the trios (cores.js TRIOS): three elements at rank II on one gun, with the Crucible
+      case 'fire+ice+shock':   // Tempest: a storm that burns, chills and strikes everything under it
+        if (alive) { T.applyBurn(d, 3); T.applySlow(0.4, 2); }
+        this.fzones.push({ kind: 'cloud', burn: true, at: c.clone().add(V3(0, 230, 0)), r: 300, t: 4, tick: 0, d });
+        this.play('S_Zap', 0.4, 0.7); break;
+      case 'fire+ice+blood':   // Thermal Shock: all three, and when it dies all three go out from it
+        if (alive) { T.applyBurn(d, 3); T.applySlow(0.45, 3); T.applyBleed(d * 1.5); T.thermT = G.time + 4; T.thermD = d; G.fx.frostBurst(T.pos, 80, [1, 0.8, 0.85]); }
+        break;
+      case 'fire+blood+shock': {   // Bloodstorm: lightning through four, each set alight and bleeding
+        const col = [1, 0.4, 0.35]; if (alive) { T.applyBurn(d, 3); T.applyBleed(d); }
+        let from = c; for (const E of near(c, 700, alive ? T : null).slice(0, 4)) { zap(from, E, col); E.applyBurn(d, 3); E.applyBleed(d); from = E.pos; }
+        this.play('S_Zap', 0.45, 1.15); break;
+      }
+      case 'ice+blood+shock': {   // Black Lightning: lightning through three, each chilled and bleeding twice as fast
+        const col = [0.6, 0.7, 1]; if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2); }
+        let from = c; for (const E of near(c, 650, alive ? T : null).slice(0, 3)) { zap(from, E, col); E.applySlow(0.45, 3); E.applyBleed(d * 2); from = E.pos; }
+        this.play('S_Zap', 0.45, 0.9); break;
+      }
     }
   }
   // ---- the unlockable parts (see cores.js)
@@ -1000,7 +1017,7 @@ export class Player {
     if (killed || fromProc) return;
     // ---- the challenge parts
     if (S.PinBolt && !E.isBoss && !(E.pinT > G.time)) {   // a wall right behind it: pinned
-      const back = E.pos.clone().sub(this.pos).setY(0); if (back.lengthSq() > 1) { back.normalize(); const w = G.phys.raycast(E.pos.clone().add(V3(0, 40, 0)), back, 150 + (E.radius || 30)); if (w && Math.abs(w.normal.y) < 0.4) { E.pinT = G.time + 0.8; this.stun(E, 0.8); G.fx.sparks(w.point, w.normal, [0.85, 0.9, 1], 6); G.hud.floater(at.clone().add(V3(0, 40, 0)), 'PINNED', [0.8, 0.85, 0.95], 0.7); } }
+      const back = E.pos.clone().sub(this.pos).setY(0); if (back.lengthSq() > 1) { back.normalize(); const w = G.phys.raycast(E.pos.clone().add(V3(0, 40, 0)), back, 150 + (E.radius || 30)); if (w && Math.abs(w.normal.y) < 0.4) { E.pinT = G.time + 0.8 * S.PinBolt; this.stun(E, 0.8 * S.PinBolt); G.fx.sparks(w.point, w.normal, [0.85, 0.9, 1], 6); G.hud.floater(at.clone().add(V3(0, 40, 0)), 'PINNED', [0.8, 0.85, 0.95], 0.7); } }
     }
     if (S.HollowCharge && (E.staggerT > 0 || E.pinT > G.time) && G.time - (E.hcAt || -9) > 0.5 && this.procDepth < 1) {   // hit them while they cannot move
       E.hcAt = G.time; this.procDepth++; this.explodeAt(E.pos.clone().add(V3(0, 40, 0)), 160 * (1 + this.stat('ExplosionRadius')), dealt * S.HollowCharge, 0.4, true, false, [1, 0.6, 0.25], null); this.procDepth--;
@@ -1017,7 +1034,7 @@ export class Player {
     if (S.StaticBuild && this.procDepth < 1) {   // eight hits and it lets go
       E.statN = (E.statN || 0) + 1;
       if (E.statN >= 8) { E.statN = 0; this.procDepth++; let from = E, hitSet = new Set([E]), dmg = dealt * 0.6 * S.StaticBuild;
-        for (let j = 0; j < 3; j++) { let O = null, od = 520; for (const K of G.enemies) { if (hitSet.has(K) || K.dead || K.burrowed) continue; const d = K.pos.distanceTo(from.pos); if (d < od) { od = d; O = K; } } if (!O) break; hitSet.add(O); G.fx.tracer(from.pos.clone().add(V3(0, 60, 0)), O.pos.clone().add(V3(0, 60, 0)), [0.72, 0.66, 1], 3, 0.15); this.dealDamage(O, dmg, O.pos, V3(0, 0, 0), false, 0.3, true); O.shockT = G.time + 1.2; if (!O.dead) forgeEvent(this, 'arc', O, O.pos); from = O; }
+        for (let j = 0; j < 3; j++) { let O = null, od = 520; for (const K of G.enemies) { if (hitSet.has(K) || K.dead || K.burrowed) continue; const d = K.pos.distanceTo(from.pos); if (d < od) { od = d; O = K; } } if (!O) break; hitSet.add(O); G.fx.tracer(from.pos.clone().add(V3(0, 60, 0)), O.pos.clone().add(V3(0, 60, 0)), [0.72, 0.66, 1], 3, 0.15); this.dealDamage(O, dmg, O.pos, V3(0, 0, 0), false, 0.3, true); O.shockT = G.time + 1.2; if (!O.dead)  from = O; }
         this.procDepth--; }
     }
     if (S.WoundStagger && E.bleedT > 0 && !E.isBoss && G.time - (E.woundT || -9) > 2) { E.woundT = G.time; this.stun(E, 0.35); G.hud.floater(at.clone().add(V3(0, 40, 0)), 'STAGGER', [1, 0.4, 0.45], 0.7); }
@@ -1042,6 +1059,8 @@ export class Player {
       if (O) { G.fx.arc(E.pos.clone().add(V3(0, 60, 0)), O.pos.clone().add(V3(0, 60, 0)), [0.6, 0.95, 0.35]); if (st.burn) O.applyBurn(E.burnDps, Math.max(2, E.burnT)); if (st.bleed) O.applyBleed(E.bleedDps * Math.max(1, E.bleedT)); if (st.chill) O.applySlow(E.slowAmt, Math.max(1.5, E.slowT)); }
     }
     if (S.Shatter && st.chill) { G.fx.frostBurst(E.pos, 300); for (const K of G.enemies) if (K !== E && !K.dead && K.pos.distanceTo(E.pos) < 300) K.applySlow(0.5, 2.5); }
+    if (S.Pyre && st.burn) { G.fx.fireBurst(E.pos, 280); const d = Math.max(E.burnDps || 0, this.power() * 0.3); for (const K of G.enemies) if (K !== E && !K.dead && K.pos.distanceTo(E.pos) < 280) K.applyBurn(d, 3); }   // Fire III
+    if (S.Bloodburst && st.bleed) { G.fx.bloodBurst(E.pos, 260); const d = Math.max((E.bleedDps || 0) * 2, this.power() * 0.6); for (const K of G.enemies) if (K !== E && !K.dead && K.pos.distanceTo(E.pos) < 260) K.applyBleed(d); }   // Blood III
     if (S.Salvage && Math.random() < S.Salvage) { this.scrap = (this.scrap || 0) + 1; G.hud.floater(E.pos.clone().add(V3(0, 110, 0)), '+1 SCRAP', [0.6, 1, 0.75], 1); }
     if (S.Splitter && this.shotCtx && !this.splitting && this.procDepth < 1) {   // Splitter: two seekers from what it killed
       const from = E.pos.clone().add(V3(0, 70, 0)), base = this.shotCtx.base || this.power();
@@ -1071,13 +1090,13 @@ export class Player {
   afterHurt(E) {
     const G = this.game, S = this.S;
     if (S.Backlash) {   // the element of the gun in your hands goes back into whatever hit you
-      const W = this.W, cores = this.wield ? [] : this.slot.cores || [], has = (n) => cores.some((u) => (DATA.upgrades[u].name || '').replace(/^Pressed /, '') === n || (DATA.upgrades[u].fuse || '').includes(n));
+      const W = this.W, cores = this.wield ? [] : this.slot.cores || [], has = (n) => cores.some((u) => { const F = famOf(u); return F && F.el === n; });
       const A = !this.wield && this.slot.def >= 0 ? attuneOf(W.name) : null, pw = this.power();
       let did = false;
-      if ((W && W.burn) || has('Incendiary') || has('fire') || (A && A.id === 'ember')) { E.applyBurn(pw * 0.4, 3); did = true; }
-      if ((W && W.slow) || has('Cryo Cell') || has('ice') || (A && A.id === 'frost')) { E.applySlow(0.45, 2.5); did = true; }
-      if (has('Serrated') || has('blood') || (A && A.id === 'venom')) { E.applyBleed(pw * 0.6); did = true; }
-      if ((W && W.chains) || has('Arc Coil') || has('shock') || (A && A.id === 'storm')) { E.shockT = G.time + 3; this.dealDamage(E, pw * 0.3, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); did = true; }
+      if ((W && W.burn) || has('fire') || (A && A.id === 'ember')) { E.applyBurn(pw * 0.4, 3); did = true; }
+      if ((W && W.slow) || has('ice') || (A && A.id === 'frost')) { E.applySlow(0.45, 2.5); did = true; }
+      if (has('blood') || (A && A.id === 'venom')) { E.applyBleed(pw * 0.6); did = true; }
+      if ((W && W.chains) || has('shock') || (A && A.id === 'storm')) { E.shockT = G.time + 3; this.dealDamage(E, pw * 0.3, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); did = true; }
       if (!did && !E.isBoss) this.stun(E, 0.3);
     }
     if (S.LastStand && this.health < this.maxHealth * 0.3 && G.time > (this.lsReady || 0)) {
@@ -1117,7 +1136,7 @@ export class Player {
         if (Z.tick <= 0) { Z.tick = 0.5; for (const E of under()) { this.dealDamage(E, Z.d * 0.25, E.pos, V3(0, 0, 0), false, 0, true, 0, Z.d * 0.15, 0, 0, [1, 0.9, 0.8]); E.applySlow(0.4, 1); } }
       } else if (Z.kind === 'cloud') {
         if (Math.random() < dt * 30) { const a = Math.random() * 6.28, r = Math.random() * Z.r * 0.9; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + (Math.random() - 0.5) * 40, Z.at.z + Math.sin(a) * r), vel: V3((Math.random() - 0.5) * 30, 0, (Math.random() - 0.5) * 30), drag: 1, gravity: 0, life: 0.8, size0: 90, size1: 140, c0: [0.42, 0.47, 0.62, 0.55], c1: [0.42, 0.47, 0.62, 0], tex: 'FX_Puff' }); }
-        if (Z.tick <= 0) { Z.tick = 0.6; const L = under(); for (const E of L) E.applySlow(0.35, 1); L.sort(() => Math.random() - 0.5).slice(0, 2).forEach((E) => { G.fx.arc(Z.at.clone().add(V3((Math.random() - 0.5) * 80, -20, (Math.random() - 0.5) * 80)), E.pos.clone().add(V3(0, 60, 0)), [0.65, 0.8, 1]); this.dealDamage(E, Z.d * 0.5, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); }); if (L.length) this.play('S_Zap', 0.25, 1.3); }
+        if (Z.tick <= 0) { Z.tick = 0.6; const L = under(); for (const E of L) { E.applySlow(0.35, 1); if (Z.burn) E.applyBurn(Z.d * 0.35, 1.5); } L.sort(() => Math.random() - 0.5).slice(0, 2).forEach((E) => { G.fx.arc(Z.at.clone().add(V3((Math.random() - 0.5) * 80, -20, (Math.random() - 0.5) * 80)), E.pos.clone().add(V3(0, 60, 0)), [0.65, 0.8, 1]); this.dealDamage(E, Z.d * 0.5, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); }); if (L.length) this.play('S_Zap', 0.25, 1.3); }
       }
       if (Z.t <= 0) Z0.splice(i, 1);
     }
@@ -1495,7 +1514,7 @@ export class Player {
     const sig = sigOf(W), sg = sigState(S);
     const C = this.shotCtx = { sig, W, S, def: S.def, g: sg, echo, mult: 1, pierce: 0, chains: 0, last: wasLast, seen: new Set(), hits: 0, gen: 0 };
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
-    const rate = W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0) + (this.forgeRofT > 0 ? this.forgeRof : 0)) * (1 + 0.03 * S.tier) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
+    const rate = W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * S.tier) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
     if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && Math.random() >= this.stat('AmmoSave')) S.ammo--; }
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
@@ -1847,7 +1866,6 @@ export class Player {
       this.runProcs('OnHit', E, at, dealt, procCoef);
       if (crit) this.runProcs('OnCrit', E, at, dealt, procCoef);
       if (head) this.runProcs('OnHeadshot', E, at, dealt, procCoef);
-      forgeHit(this, E, dealt, crit, head, at, procCoef);
     }
     return dealt;
   }
@@ -1863,7 +1881,6 @@ export class Player {
         done.add(next);
         this.game.fx.arc(prev.pos, next.pos, P.color);
         this.dealDamage(next, P.damage * 0.7, next.pos, V3(0, 0, 0), false, 0.3, true);
-        if (!next.dead) forgeEvent(this, 'arc', next, next.pos);
         prev = next;
       }
     }
@@ -1871,7 +1888,6 @@ export class Player {
   }
   explodeAt(at, radius, damage, procCoef, fromProc, selfKnock, color, ignore, soft = false) {
     this.game.quest.blast(at, radius);
-    forgeEvent(this, 'blast', null, at);
     const G = this.game;
     G.fx.explosion(at, radius, color, soft);
     G.audio.playAt('S_Explosion', at, clamp(radius / 300, 0.5, 1.2), 1, 0.1);
@@ -1928,6 +1944,7 @@ export class Player {
     // fused parts that wait for a death: Boiling Blood bursts into flame, Black Ice shatters
     if (E.boilT > G.time && this.procDepth < 1) { this.procDepth++; const R = 300; G.fx.fireBurst(E.pos, R); this.play('S_Explode', 0.35, 1.2); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applyBurn(E.boilD || 20, 3); this.procDepth--; }
     if (E.shatterT > G.time) { const R = 320; G.fx.frostBurst(E.pos, R); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applySlow(0.5, 2.5); }
+    if (E.thermT > G.time) { const R = 320, d = E.thermD || this.power() * 0.5; G.fx.frostBurst(E.pos, R, [1, 0.85, 0.9]); G.fx.fireBurst(E.pos, R * 0.8); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) { O.applyBurn(d, 3); O.applySlow(0.45, 2.5); O.applyBleed(d); } }   // Thermal Shock
     if (this.S.EliteBlast && E.elite && this.procDepth < 1) { this.procDepth++; this.explodeAt(E.pos, 440, this.power() * 2 * this.S.EliteBlast, 0, true, false, [1, 0.5, 0.2], E); this.procDepth--; }   // Rusty Shiv: an elite goes up when it goes down
     if (this.S.KillRush) { this.krN = Math.min(5, (this.krT > 0 ? this.krN || 0 : 0) + 1); this.krT = 5; }           // Energy Drink
     if (this.S.KillTempo) { this.ktN = Math.min(6, (this.ktT > 0 ? this.ktN || 0 : 0) + 1); this.ktT = 2; }        // Fanning Practice
@@ -1945,7 +1962,6 @@ export class Player {
       if (this.multiT.length >= 3) { this.multiT.length = 0; this.runProcs('OnMultiKill', E, E.pos, 0, 1); }
       this.runProcs('OnKill', E, E.pos, 0, 1);
       if (E.elite || E.isBoss) this.runProcs('OnEliteKill', E, E.pos, 0, 1);
-      forgeEvent(this, 'kill', E, E.pos);
     }
   }
   runProcs(trigger, target, at, base, procCoef) {
@@ -1965,7 +1981,6 @@ export class Player {
     }
   }
   tickProcs(dt) {
-    tickForge(this, dt);
     if (this.swapBoost && this.game.time > this.swapBoost) this.swapBoost = 0;
     for (let i = 0; i < this.procCd.length; i++) this.procCd[i] = Math.max(0, this.procCd[i] - dt);
     if (this.game.phase !== 'Round') return;
@@ -2012,7 +2027,6 @@ export class Player {
           G.fx.arc(from, best.pos, cc);
           this.dealDamage(best, mag * base, best.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1));
           best.shockT = G.time + 3; if (carry && !best.dead) { if (carry.burn) best.applyBurn(carry.burn, 3); if (carry.bleed) best.applyBleed(carry.bleed); }
-          if (!best.dead) forgeEvent(this, 'arc', best, best.pos);
           done.add(best); from = best.pos.clone();
         }
         G.audio.playAt('S_Zap', from, 0.5);
@@ -2532,82 +2546,121 @@ export class Player {
   }
   evolve(S) {
     const W = DATA.weapons[S.def], u = rollGunMod(S.mods, W, this.cls.id, this.luck); if (u < 0) return false;
-    S.mods.push(u); S.tier = S.mods.length;
+    S.mods.push(u); S.tier = S.mods.length; if (this.game.descent) { S.tunePend = (S.tunePend || 0) + 1; S.tuneOffer = null; }   // a tune-up to choose at the bench
     this.recompute(); S.ammo = this.magSize(S); S.reserve = this.reserveSize(S);
     if (S === this.slot && !this.wield) this.game.vm.setWeapon(S.def, Math.min(4, S.tier), true);
     this.play('S_Upgrade', 0.9); Meta.bump('mods'); Meta.best('dEvo', S.tier); if (S.tier >= 3) Meta.bump('tier3');
     this.game.banner(`${W.name.toUpperCase()} EVOLVED  -  ${ROMAN[S.tier]}`, lin(1, 0.45, 0.85), 2.6);
-    this.toast(`${W.name} ${ROMAN[S.tier]}: +20% damage, a bigger magazine, a little faster, and a new part slot (${this.partSlots(S)} now).${S.tier < 4 ? `  ${this.evoNeed(S)} ${sigOf(W) && sigOf(W).evoByTie ? 'enemies tied' : 'kills'} to the next.` : '  Fully evolved.'}`, '#ff8cff');
+    this.toast(`${W.name} ${ROMAN[S.tier]}: +20% damage, a bigger magazine, a little faster${S.tier === 2 || S.tier === 4 ? ', a new part slot' : ''}${this.game.descent ? ', and a tune-up to pick at the workbench' : ''}.${S.tier < 4 ? `  ${this.evoNeed(S)} ${sigOf(W) && sigOf(W).evoByTie ? 'enemies tied' : 'kills'} to the next.` : '  Fully evolved.'}`, '#ff8cff');
     this.game.fx.flash(this.pos, lin(1, 0.3, 0.9), 110, 0.45, true);
     return true;
   }
-  // the Recycler: two parts you do not want become one you might; later it can turn one part into another, and strike a
-  // kind of part from the run altogether
-  takePart(u) { if (!(this.coreInv[u] > 0)) return false; this.coreInv[u]--; return true; }
-  // ---- the machines (see deeds.js). Parts in the pack are worth scrap by rarity; a pressed part is worth its two halves.
-  scrapOf(u) { const U = DATA.upgrades[u]; if (U.forged) return 6 + U.forged.parts.reduce((s, c) => s + this.scrapOf(c), 0); return U.fuse ? 12 : (U.pressed ? 2 : 1) * [1, 2, 4, 8][coreTier(u)]; }
-  makeCost(u) { return [5, 11, 22, 43][coreTier(u)]; }   // what the Recycler asks in scrap, by tier (raised 35% from 4/8/16/32)
-  // the Compressor: two of the same part become one pressed part; with Fusion, two different elements become one
-  // what the Compressor makes of these dishes (2 or 3 parts, in order): [part index, how] or [-1, why]
-  compressOut(us) {
-    us = us.filter((u) => u !== undefined && u !== null);
-    const Us = us.map((u) => DATA.upgrades[u]); if (us.length < 2 || Us.some((U) => !U || U.kind !== 'gun')) return [-1, ''];
-    const crucible = machine('crucible');
-    if (us.length === 2) {
-      const [a, b] = us, A = Us[0], B = Us[1];
-      if (a === b && !A.pressed && !A.fuse && !A.forged) return [DATA.upgrades.findIndex((U) => U.pressed === A.name), 'press'];
-      if (a !== b && machine('fusion')) { const F = fusionOf(A.name, B.name); if (F) return [DATA.upgrades.findIndex((U) => U.name === F.name), 'fuse']; }
+  // ---------------------------------------------------------------- the Descent's parts (cores.js)
+  // A part is a family at a rank. The bag (coreInv) holds what is not on a gun: one entry per family, since a second
+  // of a family ranks the first up (I + I = II, up to III; anything past III comes back as scrap). A family sits once
+  // on a gun or the blade.
+  takePart(u) { if (!(this.coreInv[u] > 0)) return false; this.coreInv[u]--; if (!this.coreInv[u]) delete this.coreInv[u]; return true; }
+  bagFam(key) { for (const k in this.coreInv) if (this.coreInv[k] > 0) { const F = famOf(+k); if (F && F.key === key) return +k; } return -1; }
+  bagParts() { const out = []; for (const k in this.coreInv) if (this.coreInv[k] > 0 && famOf(+k)) out.push(+k); return out; }
+  scrapRefund(ranks) { const n = 3 * ranks; this.scrap = (this.scrap || 0) + n; return n; }
+  bagPut(u) {
+    const F = famOf(u); if (!F) return -1;
+    const have = this.bagFam(F.key); if (have < 0) { this.coreInv[u] = 1; return u; }
+    this.takePart(have); const sum = rankOf(have) + rankOf(u), v = famIndex(F.key, sum); this.coreInv[v] = 1; if (sum > 3) this.scrapRefund(sum - 3);
+    return v;
+  }
+  // what is on a gun (or the blade, { blade: true }), and where a family sits on it
+  partsOf(S) { return S.blade ? this.bladeCores : S.cores || []; }
+  famOn(S, key) { return this.partsOf(S).findIndex((c) => { const F = famOf(c); return F && F.key === key; }); }
+  partGuns() { const out = []; for (let s = 0; s < this.maxSlots; s++) { const S = this.weapons[s]; if (S && S.def >= 0) out.push(S); } return out; }
+  setPart(S, k, v) { this.partsOf(S)[k] = v; if (S.blade) this.recompute(); else this.refit(S); }
+  // A part picked up goes where it does the most good: it ranks up its family wherever you carry it (the gun in your
+  // hands first, then your other guns, then the blade); else it joins its family in the bag and goes onto a free slot
+  // of the gun in your hands; else it waits in the bag. { how: 'rank' | 'fit' | 'bag', S, from, to, u }
+  placePart(u) {
+    const F = famOf(u); if (!F) return { how: 'bag', u };
+    const r0 = rankOf(u), held = this.wield ? null : this.slot, homes = this.partGuns().sort((a, b) => (b === held) - (a === held)).concat([{ blade: true }]);
+    for (const S of homes) {
+      const k = this.famOn(S, F.key); if (k < 0) continue; const cur = rankOf(this.partsOf(S)[k]); if (cur >= 3) continue;
+      const sum = cur + r0, to = Math.min(3, sum); this.setPart(S, k, famIndex(F.key, to)); if (sum > 3) this.scrapRefund(sum - 3);
+      return { how: 'rank', S, from: cur, to, u: famIndex(F.key, to) };
     }
-    if (!machine('fusion') || (us.length === 3 && !crucible)) return [-1, us.length === 3 ? 'crucible' : 'none'];   // any two parts forge with Fusion; a third dish comes with the Crucible
-    const P = forgePlan(us); if (!P || P.why) return [-1, P ? P.why : ''];
-    return [-2, 'forge'];   // made when it is pressed (forgeIndex)
+    let v = u; const b = this.bagFam(F.key);
+    if (b >= 0 && rankOf(b) < 3) { this.takePart(b); const sum = rankOf(b) + r0; v = famIndex(F.key, sum); if (sum > 3) this.scrapRefund(sum - 3); }
+    if (held && held.def >= 0 && !held.turret && this.famOn(held, F.key) < 0 && held.cores.length < this.partSlots(held)) {
+      const mag0 = this.magSize(held); held.cores.push(v); this.refit(held); if (this.magSize(held) > mag0) held.ammo = Math.min(this.magSize(held), held.ammo + this.magSize(held) - mag0);
+      Meta.bump('fits'); return { how: 'fit', S: held, to: rankOf(v), u: v };
+    }
+    v = this.bagPut(v); return { how: 'bag', to: rankOf(v), u: v };
   }
-  compress(...dishes) {
-    const us = dishes.filter((u) => u !== undefined && u !== null), need = {};
-    for (const u of us) need[u] = (need[u] || 0) + 1;
-    for (const u in need) if ((this.coreInv[u] || 0) < need[u]) return -1;
-    let [out, how] = this.compressOut(us);
-    if (how === 'forge') out = forgeIndex(us);
-    if (out < 0) return -1;
-    for (const u of us) this.takePart(u); this.coreInv[out] = (this.coreInv[out] || 0) + 1;
-    Meta.bump(how === 'press' ? 'pressed' : how === 'fuse' ? 'fused' : 'forged'); this.play('S_Upgrade', 0.9, how === 'forge' ? 0.7 : 0.9); return out;
+  // ---- the machines (deeds.js). Scrap: what a part breaks down to, and what the machines ask
+  scrapOf(u) { return [1, 2, 5, 11][rankOf(u)] || 1; }
+  makeCost() { return 8; }   // the Recycler: a rank I part of the family you choose
+  rankCost(u) { const r = rankOf(u); return r >= 3 || !r ? Infinity : [0, 6, 12][r]; }   // the Compressor: one rank up
+  // the Compressor: a family one rank up, wherever it is (S a gun, { blade: true }, or null for the bag)
+  rankUp(S, u) {
+    const F = famOf(u), r = rankOf(u); if (!F || r >= 3 || !machine('compressor')) return -1;
+    const c = this.rankCost(u); if ((this.scrap || 0) < c) return -1;
+    const v = famIndex(F.key, r + 1);
+    if (S) { const k = this.partsOf(S).indexOf(u); if (k < 0) return -1; this.scrap -= c; this.setPart(S, k, v); }
+    else { if (!this.takePart(u)) return -1; this.scrap -= c; this.coreInv[v] = 1; }
+    Meta.bump('ranked'); this.play('S_Upgrade', 0.9, 0.85 + r * 0.1); return v;
   }
-  // Compress All: every pair of the same part in the bag (not on a gun) is pressed, as many pairs as there are
-  compressPairs() { const out = []; for (const k in this.coreInv) { const u = +k, n = this.coreInv[k] | 0; if (n < 2) continue; const [o, how] = this.compressOut([u, u]); if (o >= 0 && how === 'press') for (let i = 0; i < Math.floor(n / 2); i++) out.push(u); } return out; }
-  compressAll() { const made = []; for (const u of this.compressPairs()) { const r = this.compress(u, u); if (r >= 0) made.push(r); } return made; }
-  // the Recycler: break parts down for scrap, and spend scrap on a part of your choosing
+  // the Recycler: break a part in the bag down for scrap; spend scrap on a rank I part of a family you choose
   scrapPart(u, n = 1) { let got = 0, k = 0; while (n-- > 0 && this.takePart(u)) { got += this.scrapOf(u); k++; } this.scrap = (this.scrap || 0) + got; for (let i = 0; i < k; i++) Meta.bump('scrapped'); return got; }
-  makePart(u) {
-    const U = DATA.upgrades[u]; if (!machine('recycler') || !U || !U.core || U.noDrop || Meta.upgradeLocked(U.name)) return false;
-    const c = this.makeCost(u); if ((this.scrap || 0) < c) return false;
-    if (U.kind === 'me' && this.upgradeStacks[u] >= U.stacks) return false;
-    this.scrap -= c; this.gainCore(u); Meta.bump('made'); return true;
+  makePart(key) {
+    const F = FAM[key]; if (!machine('recycler') || !F || Meta.upgradeLocked(F.name)) return null;
+    const c = this.makeCost(); if ((this.scrap || 0) < c) return null;
+    this.scrap -= c; Meta.bump('made'); const W = this.placePart(famIndex(key, 1)); this.play('S_Upgrade', 0.8, 1.1); return W;
   }
-  // the Fortune Teller: works on the gun parts in your bag (character buffs are gone). Reroll a part once a room into
-  // another of its rarity; or give two of a rarity for one of the next rarity up
-  fortuneOk(u) { const U = DATA.upgrades[u]; return !!U && U.core && U.kind === 'gun' && !U.noDrop && (this.coreInv[u] || 0) > 0; }
-  rollPassive(tier, skip) { const L = []; for (let i = CORE0; i < DATA.upgrades.length; i++) { const U = DATA.upgrades[i]; if (U.core && U.kind === 'gun' && !U.noDrop && !Meta.upgradeLocked(U.name) && coreTier(i) === tier && !(skip && skip.has(i))) L.push(i); } return L.length ? L[Math.floor(Math.random() * L.length)] : -1; }
+  // the Fortune Teller: a part in the bag rerolled into another family of the same rank (once a room each), or two of
+  // a rank given up for one of the next rank
+  fortuneOk(u) { return !!famOf(u) && (this.coreInv[u] || 0) > 0; }
+  rollFam(skip) { const L = Object.values(FAM).filter((F) => !Meta.upgradeLocked(F.name) && !(skip && skip.has(F.key)) && !(F.need === 'el' && !this.partGuns().some((S) => S.cores.some((c) => famOf(c) && famOf(c).el)))); return L.length ? L[Math.floor(Math.random() * L.length)].key : null; }
   fortuneReroll(u) {
     this.fortuneUsed = this.fortuneUsed || {};
-    if (!machine('fortune') || !this.fortuneOk(u) || this.fortuneUsed[u]) return -1;
-    const v = this.rollPassive(coreTier(u), new Set([u])); if (v < 0) return -1;
-    Meta.bump('fortune'); this.takePart(u); this.coreInv[v] = (this.coreInv[v] || 0) + 1; this.fortuneUsed[v] = true; if (!(this.coreInv[u] > 0)) delete this.fortuneUsed[u]; else this.fortuneUsed[u] = true;
-    this.play('S_Upgrade', 0.8, 1.2); return v;
+    const F = famOf(u); if (!machine('fortune') || !this.fortuneOk(u) || this.fortuneUsed[F.key]) return -1;
+    const have = new Set(this.bagParts().map((b) => famOf(b).key)); const key = this.rollFam(have); if (!key) return -1;
+    this.takePart(u); const v = this.bagPut(famIndex(key, rankOf(u))); this.fortuneUsed[key] = true;
+    Meta.bump('fortune'); this.play('S_Upgrade', 0.8, 1.2); return v;
   }
   fortuneTrade(a, b) {
-    if (!machine('fortune') || !this.fortuneOk(a) || !this.fortuneOk(b) || coreTier(a) !== coreTier(b) || coreTier(a) >= 3) return -1;
-    if (a === b && this.coreInv[a] < 2) return -1;
-    const v = this.rollPassive(coreTier(a) + 1, null); if (v < 0) return -1;
-    this.takePart(a); this.takePart(b); this.coreInv[v] = (this.coreInv[v] || 0) + 1; Meta.bump('fortune');
-    this.play('S_Upgrade', 0.9, 0.8); return v;
+    if (!machine('fortune') || a === b || !this.fortuneOk(a) || !this.fortuneOk(b) || rankOf(a) !== rankOf(b) || rankOf(a) >= 3) return -1;
+    const key = this.rollFam(new Set(this.bagParts().filter((x) => x !== a && x !== b).map((x) => famOf(x).key))); if (!key) return -1;
+    this.takePart(a); this.takePart(b); const v = this.bagPut(famIndex(key, rankOf(a) + 1));
+    Meta.bump('fortune'); this.play('S_Upgrade', 0.9, 0.8); return v;
+  }
+  // ---- tune-ups: each evolve leaves one to choose at the bench, one of three (the gun's favourites come up first)
+  tuneOffer(S) {
+    if (!(S.tunePend > 0)) return null;
+    if (S.tuneOffer && S.tuneOffer.length === 3) return S.tuneOffer;
+    const W = DATA.weapons[S.def], fav = favOf(sigOf(W)).filter((k) => k.startsWith('t:')).map((k) => k.slice(2));
+    const has = {}; for (const t of S.tunes || []) { const k = DATA.upgrades[t].tune; has[k] = (has[k] || 0) + 1; }
+    const pool = TUNES.map((T) => T.key).filter((k) => (has[k] || 0) < 2 && !(k === 'mag' && W.mag <= 1) && !(k === 'std' && W.mode === 'Beam'));
+    const out = []; const take = (L) => { const c = L.filter((k) => !out.includes(k)); if (c.length) out.push(c[Math.floor(Math.random() * c.length)]); };
+    take(fav.filter((k) => pool.includes(k))); while (out.length < 3 && out.length < pool.length) take(pool);
+    return (S.tuneOffer = out);
+  }
+  tune(S, key) {
+    const offer = this.tuneOffer(S); if (!offer || !offer.includes(key)) return false;
+    (S.tunes = S.tunes || []).push(tuneIndex(key)); S.tunePend--; S.tuneOffer = null;
+    const mag0 = this.magSize(S); this.refit(S); if (this.magSize(S) > mag0) S.ammo = Math.min(this.magSize(S), S.ammo + this.magSize(S) - mag0);
+    Meta.bump('tunes'); this.play('S_Upgrade', 0.9, 1.05); return true;
   }
 
   // ---------------------------------------------------------------- the Descent's parts
   gainCore(u) {
     const U = DATA.upgrades[u];
     if (U.kind === 'me') { if (this.upgradeStacks[u] >= U.stacks) { if (this.game.descent) { this.heal(25); this.toast(`${U.name} is as high as it goes  -  +25 health instead`, '#7dff8a'); } else { this.addMoney(1500, true); this.toast(`${U.name} is as high as it goes  +$150`, '#ffd23a'); } } else { this.addUpgrade(u); this.toast(`${U.name}  -  ${U.desc}  (x${this.upgradeStacks[u]})`, U.hex); } }
-    else { if (this.S.ScrapPick) this.scrap = (this.scrap || 0) + Math.round(this.S.ScrapPick); if (this.S.PartAmmo && this.slot.def >= 0) { const S = this.slot; S.ammo = Math.min(this.magSize(S), S.ammo + Math.ceil(this.magSize(S) * this.S.PartAmmo)); }
-      this.coreInv[u] = (this.coreInv[u] || 0) + 1; this.toast(`${U.name}  -  ${U.desc}.  Fit it at a workbench.`, U.hex); this.coreNew = (this.coreNew || 0) + 1; }
+    else if (famOf(u)) {
+      if (this.S.ScrapPick) this.scrap = (this.scrap || 0) + Math.round(this.S.ScrapPick);
+      if (this.S.PartAmmo && this.slot.def >= 0) { const S = this.slot; S.ammo = Math.min(this.magSize(S), S.ammo + Math.ceil(this.magSize(S) * this.S.PartAmmo)); }
+      this.partsSeen = (this.partsSeen || 0) + 1;
+      const W = this.placePart(u), F = famOf(u), gun = W.S && !W.S.blade && W.S.def >= 0 ? DATA.weapons[W.S.def].name : 'the blade';
+      this.partNote = { ...W, fam: F.key, t: this.game.time };   // the HUD's pickup card reads this
+      if (W.how === 'bag') this.coreNew = (this.coreNew || 0) + 1;
+      this.toast(W.how === 'rank' ? `${F.name} ${RANK_NAME[W.to]} on ${gun}` : W.how === 'fit' ? `${F.name} ${RANK_NAME[W.to]} fitted to ${gun}` : `${F.name} ${RANK_NAME[W.to]} in your bag  -  fit it at a workbench`, F.hex, 'U_' + W.u);
+    }
     this.play('S_Upgrade', 0.8, 1.1); this.game.fx.flash(this.pos, lin(1, 0.9, 0.5), 80, 0.25, true);
   }
   refit(S) {
@@ -2615,26 +2668,39 @@ export class Player {
     S.ammo = Math.min(S.ammo, this.magSize(S)); S.reserve = Math.min(S.reserve, this.reserveSize(S));
     if (S === this.slot && !this.wield) this.game.vm.setWeapon(S.def, Math.min(4, S.tier), false);
   }
-  // A gun has four part slots and one more each time it evolves; the blade has four and one more each time it is honed.
-  partSlots(S) { return S && S.turret ? 4 : S && S.blade ? 4 + (this.meleeTier || 0) : 4 + ((S && S.mods && S.mods.length) || 0) + (S && S.def >= 0 && this.game.descent && DATA.weapons[S.def] && crowned(DATA.weapons[S.def].name) ? 1 : 0); }   // a Crowned gun (Ascension III) takes one more
+  // Three part slots on a gun, one more at evolve II and IV, one more if it is Crowned (Ascension III). The blade: three,
+  // and one more at each second hone.
+  partSlots(S) {
+    if (S && S.turret) return 0;
+    if (S && S.blade) return 3 + Math.min(2, Math.floor((this.meleeTier || 0) / 2));
+    const t = (S && S.mods && S.mods.length) || 0;
+    return 3 + (t >= 2 ? 1 : 0) + (t >= 4 ? 1 : 0) + (S && S.def >= 0 && this.game.descent && DATA.weapons[S.def] && crowned(DATA.weapons[S.def].name) ? 1 : 0);
+  }
+  // fitting from the bag at the bench: onto a free slot, or onto the same family to rank it up
   fitCore(S, u) {
     if (S.turret) { this.toast('The turret takes no parts: it evolves from the kills it makes itself.', '#ffb057'); return false; }
-    if (S.blade) return this.fitBlade(u);
-    if (S.def < 0 || !(this.coreInv[u] > 0)) return false;
-    if (S.cores.length >= this.partSlots(S)) { this.toast(`Every slot on this gun is full. It gets another each time it evolves.`, '#ffb057'); return false; }
-    this.coreInv[u]--; if (!this.coreInv[u]) delete this.coreInv[u];
-    Meta.bump('fits'); const mag0 = this.magSize(S); S.cores.push(u); this.refit(S); if (this.magSize(S) > mag0) S.ammo = Math.min(this.magSize(S), S.ammo + this.magSize(S) - mag0);
+    const F = famOf(u); if (!F || !(this.coreInv[u] > 0)) return false;
+    if (!S.blade && S.def < 0) return false;
+    const k = this.famOn(S, F.key), L = this.partsOf(S);
+    if (k >= 0) {
+      const cur = rankOf(L[k]); if (cur >= 3) { this.toast(`${F.name} is already at rank III there.`, '#ffb057'); return false; }
+      this.takePart(u); const sum = cur + rankOf(u); this.setPart(S, k, famIndex(F.key, sum)); if (sum > 3) this.scrapRefund(sum - 3); Meta.bump('fits'); return true;
+    }
+    if (L.length >= this.partSlots(S)) { this.toast(S.blade ? 'Every slot on the blade is full. It gets another every second hone.' : 'Every slot on this gun is full. It gets another at evolve II and IV.', '#ffb057'); return false; }
+    this.takePart(u); Meta.bump('fits');
+    if (S.blade) { this.bladeCores.push(u); this.recompute(); return true; }
+    const mag0 = this.magSize(S); S.cores.push(u); this.refit(S); if (this.magSize(S) > mag0) S.ammo = Math.min(this.magSize(S), S.ammo + this.magSize(S) - mag0);
     return true;
   }
-  // the blade's parts: the same parts, read as what they would do to an edge (cores.js BLADE)
-  fitBlade(u) {
-    if (!(this.coreInv[u] > 0) || !BLADE[DATA.upgrades[u].name]) return false;
-    if (this.bladeCores.length >= this.partSlots({ blade: true })) { this.toast(`Every slot on the blade is full. It gets another each time it is honed.`, '#ffb057'); return false; }
-    this.coreInv[u]--; if (!this.coreInv[u]) delete this.coreInv[u]; this.bladeCores.push(u); this.recompute(); return true;
+  fitBlade(u) { return this.fitCore({ blade: true }, u); }
+  pullBlade(u) { return this.pullCore({ blade: true }, u); }
+  // off a gun (or the blade) and into the bag, where it joins its family if the bag has it
+  pullCore(S, u) {
+    if (S.turret) return false;
+    const L = this.partsOf(S), k = L.lastIndexOf(u); if (k < 0) return false;
+    L.splice(k, 1); this.bagPut(u); if (S.blade) this.recompute(); else this.refit(S); return true;
   }
-  pullBlade(u) { const k = this.bladeCores.lastIndexOf(u); if (k < 0) return false; this.bladeCores.splice(k, 1); this.coreInv[u] = (this.coreInv[u] || 0) + 1; this.recompute(); return true; }
-  pullCore(S, u) { if (S.turret) { const tc = this.turretCores || [], k = tc.lastIndexOf(u); if (k < 0) return false; tc.splice(k, 1); this.coreInv[u] = (this.coreInv[u] || 0) + 1; return true; } if (S.blade) return this.pullBlade(u); const k = S.cores.lastIndexOf(u); if (k < 0) return false; S.cores.splice(k, 1); this.coreInv[u] = (this.coreInv[u] || 0) + 1; this.refit(S); return true; }
-  returnCores(S) { if (!S.cores || !S.cores.length) return; for (const u of S.cores) this.coreInv[u] = (this.coreInv[u] || 0) + 1; this.toast(`${S.cores.length} part${S.cores.length > 1 ? 's' : ''} came back to your pack`, '#ffcd5a'); S.cores = []; }
+  returnCores(S) { if (!S.cores || !S.cores.length) return; const n = S.cores.length; for (const u of S.cores) this.bagPut(u); this.toast(`${n} part${n > 1 ? 's' : ''} came back to your bag`, '#ffcd5a'); S.cores = []; S.tunes = []; S.tunePend = 0; S.tuneOffer = null; }
   // the numbers on the bench card, for the gun in hand
   gunSheet() {
     const S = this.slot; if (S.def < 0) return null; const W = DATA.weapons[S.def], st = (n) => this.stat(n);

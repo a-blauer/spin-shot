@@ -12,7 +12,7 @@ import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
 import { Interactable } from './interact.js';
 import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS } from './map_descent.js';
-import { rollCore, CORE0, CORE_DEFS, coreTier } from './cores.js';
+import { rollPart } from './cores.js';
 import { Meta } from './meta.js';
 import { Raid } from './raid.js';
 import { buildPrize } from './town.js';
@@ -301,8 +301,8 @@ export class Descent {
   // common and uncommon ones, the stranger kinds up to rare, and an elite up to epic.
   dropBuff(E, at) {
     if (E.splitChild || E.noLoot || E.ai === 'Totem') return;
-    const P = this.g.player, ban = P.banCores || null;
-    const pick = (cap) => rollCore(cap, P.upgradeStacks, ban);
+    const P = this.g.player;
+    const pick = (cap) => rollPart(P, cap);   // cores.js: a family, sometimes at rank II (bosses and elites more often)
     const drop = (cap, off = 0) => this.g.pickups.spawn('Buff', at.clone().add(V3(Math.cos(off) * (off ? 90 : 0), 0, Math.sin(off) * (off ? 90 : 0)).add(V3(0, 0, 60))), pick(cap));
     // a boss leaves one good one and often a second, an elite leaves one about a third of the time, and the rank and file
     // leave them rarely: a room is worth one or two (the odds thin as the rooms fill up). Half what it was.

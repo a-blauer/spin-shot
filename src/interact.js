@@ -534,7 +534,7 @@ export class Interactable {
         for (const [x, y, z] of PRESS.dishes) P(null, 1, V(x, y, z), V(50, 50, 2), Amber, null, 0.7);
         { const [x, y, z] = PRESS.gauge; P(null, 1, V(x, y, z), V(26, 26, 2), Cream, R(0, 0, 90)); P(null, 0, V(x + 2, y + 3, z + 4), V(1, 2, 12), lin(0.6, 0.06, 0.04), R(35, 0, 0)); }
         this.text(null, V(...PRESS.text), 0, 26, 'COMPRESSOR', '#f2e2b8');
-        this.text(null, V(...PRESS.rule), 0, 11, 'TWO PARTS IN  -  ONE OUT', '#e8b860');
+        this.text(null, V(...PRESS.rule), 0, 11, 'SCRAP IN  -  ONE RANK UP', '#e8b860');
         this.useRadius = 260;
         this.glowAt = V(80, 0, 120); this.glowCol = [1, 0.66, 0.32];
         break;
@@ -689,10 +689,10 @@ export class Interactable {
         if (G.descent) { const n = player ? player.boxRolls || 0 : 0; return n > 0 ? `[E] Mystery box  (free: ${n} roll${n > 1 ? 's' : ''} left in this room)\nA random weapon. Take it or leave it.` : 'The mystery box is spent for this room'; }
         return `[E] Mystery box  $${cash(Math.round(950 * (player ? player.priceMult() : 1)))}\nA random weapon. It moves on after a few uses.`;
       }
-      case 'Compressor': return `[E] The Compressor\nTwo of the same gun part become one, half as strong again.${machine('fusion') ? ' Or fuse two different elements.' : ''}`;
+      case 'Compressor': return `[E] The Compressor\nSpend scrap to rank a part up.${player ? `  ${player.scrap || 0} scrap.` : ''}`;
       case 'HighRoller': {
         if (player && player.wield) { const MW = MELEE[player.meleeDef || 0], mt = player.meleeTier || 0; return mt >= HONE_MAX ? `${MW.name} +${mt} is as sharp as it gets` : `[E] Hone ${MW.name}${mt ? ' +' + mt : ''}  $${cash(player.honeCost())}\n+30% damage, more reach and a faster swing (${mt} of ${HONE_MAX}). Honing stays with you if you change blades.`; }
-        if (G.descent && player) { const n = Object.values(player.coreInv || {}).reduce((x, y) => x + y, 0); return `[E] Workbench\n${n ? `Fit your parts: ${n} waiting.` : 'Fit parts to your guns.'}`; }
+        if (G.descent && player) { const n = Object.values(player.coreInv || {}).reduce((x, y) => x + y, 0), t = player.weapons.reduce((x, S) => x + (S.def >= 0 ? S.tunePend || 0 : 0), 0); return `[E] Workbench\n${[n ? `${n} part${n > 1 ? 's' : ''} in your bag` : '', t ? `${t} tune-up${t > 1 ? 's' : ''} to pick` : ''].filter(Boolean).join('  -  ') || 'Your guns and their parts'}`; }
         const J = player && player.benchJob;
         if (J) return J.t > 0 ? `Working on ${G.data.weapons[J.def].name}  -  ${Math.ceil(J.t)}s` : `[E] Claim the ${G.data.weapons[J.def].name} upgrade`;
         const S = player && player.slot, W = S && S.def >= 0 ? G.data.weapons[S.def] : null;

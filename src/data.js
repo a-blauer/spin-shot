@@ -48,7 +48,9 @@ export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 
   'StatusTime', 'Accelerant', 'BrittleCrit', 'WoundStagger', 'Contagion', 'Shatter', 'Conductor', 'BlastStun', 'HolsterReload', 'BankShot', 'Lodestone', 'Tether',
   'HeatSink', 'Splitter', 'Catalyst', 'Salvage', 'ChillGuard', 'BloodBank', 'HeatShield', 'GroundRod', 'FrostWake', 'EmberDash', 'SmokeStep', 'StaticLand',
   'RoomReserve', 'ReloadGuard', 'ScrapPick', 'ExtraSlot', 'Backlash', 'Decoy', 'KineticPlate', 'WallGuard', 'SwapGuard', 'LastStand', 'PartAmmo', 'Lantern',
-  'Grapeshot', 'PinBolt', 'EchoHit', 'MarkHit', 'HollowCharge', 'StaticBuild'];
+  'Grapeshot', 'PinBolt', 'EchoHit', 'MarkHit', 'HollowCharge', 'StaticBuild',
+  // the part families' rank III riders (cores.js)
+  'Pyre', 'Bloodburst'];
 
 export const AFFIX = { Blazing: 0, Frozen: 1, Shielded: 2, Vampiric: 3, Splitting: 4, Hasted: 5, Armored: 6, Darting: 7, Gilded: 8, Volatile: 9 };
 export const ENEMY_CREATURES = DATA.enemies.map((e) => e.model || e.art);   // the Blight's sculpted creature (art stays the key bosses look kinds up by)
