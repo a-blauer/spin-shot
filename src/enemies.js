@@ -358,7 +358,7 @@ export class Enemy {
         G.fx.add({ mode: 'streak', pos: this.pos.clone().addScaledVector(randDir(), 20 * this.bodyScale), vel: new THREE.Vector3((Math.random() - 0.5) * 120, 60, (Math.random() - 0.5) * 120), gravity: 1700, life: 0.9, size0: 9, size1: 8, stretch: 3, groundY: this.pos.y - this.half, splat: Math.random() < 0.3, c0: [0.75, 0.05, 0.08, 1], fadeOut: 0.1, tex: 'FX_Drop' }); }
       // chilled: frost hangs on it
       if (this.slowT > 0 && this.slowAmt > 0.2 && Math.random() < 0.6) G.fx.add({ pos: this.pos.clone().addScaledVector(randDir(), 34 * this.bodyScale), vel: new THREE.Vector3(0, -30, 0), life: 0.5, size0: 20 * this.bodyScale, size1: 12 * this.bodyScale, rot: Math.random() * 60, rotVel: 60, c0: [0.9, 0.97, 1, 1], c1: [0.55, 0.85, 1, 0], fadeOut: 0.6, tex: 'FX_Snow', kind: 'add', glow: 1.6 });
-      if (dot > 0) { this.takeHit(dot, this.pos, new THREE.Vector3(), false); if (this.tetherUntil > G.time && G.player) G.player.tetherShare(this, dot); }   // Tether carries bleeding and burning across
+      if (dot > 0) { this.dotHit = true; this.takeHit(dot, this.pos, new THREE.Vector3(), false); this.dotHit = false; if (this.tetherUntil > G.time && G.player) G.player.tetherShare(this, dot); }   // Tether carries bleeding and burning across
       if (this.dead) return;
     }
     if (this.burnT <= 0) this.burnDps = 0;
@@ -389,6 +389,21 @@ export class Enemy {
 
   animate(dt) {
     const G = this.game;
+    // What is on it shows on its body, no words: its edge lights up in the status's colour. Fire flickers orange,
+    // frost holds a steady ice blue, bleeding beats dark red, shock flashes white. Two or more take turns.
+    // And what the gun's parts put on it is drawn on it (partMarks).
+    if (this.puppet) {
+      const T = G.time, on = this.dead ? 0 : (this.burnT > 0 ? 1 : 0) | (this.slowT > 0 && this.slowAmt >= 0.2 ? 2 : 0) | (this.bleedT > 0 ? 4 : 0) | (this.shockT > T ? 8 : 0);
+      let pick = -1;
+      if (on) { const n = (on & 1) + ((on >> 1) & 1) + ((on >> 2) & 1) + ((on >> 3) & 1); let k = n > 1 ? Math.floor(T * 2.5 + this.id * 0.37) % n : 0; for (let b = 0; b < 4; b++) if (on & (1 << b)) { if (k === 0) { pick = b; break; } k--; } }
+      if (pick < 0) this.puppet.statusGlow = null;
+      else { const q = this.sgBuf || (this.sgBuf = [0, 0, 0, 0]); this.puppet.statusGlow = q;
+        if (pick === 0) { q[0] = 1; q[1] = 0.45; q[2] = 0.08; q[3] = 0.55 + 0.25 * Math.sin(T * 23 + this.id) * Math.sin(T * 7.3); }
+        else if (pick === 1) { q[0] = 0.55; q[1] = 0.86; q[2] = 1; q[3] = 0.55; }
+        else if (pick === 2) { q[0] = 0.72; q[1] = 0.02; q[2] = 0.06; q[3] = 0.3 + 0.38 * Math.pow(0.5 + 0.5 * Math.sin(T * 7 + this.id), 3); }
+        else { q[0] = 0.86; q[1] = 0.86; q[2] = 1; q[3] = Math.sin(T * 41 + this.id * 3) > 0.4 ? 0.8 : 0.12; } }
+      if (!this.dead && (this.markUntil > T || this.lode > 0 || this.statN > 0 || (this.tetherUntil > T && this.tetherTo) || this.pinT > T)) this.partMarks(dt);
+    }
     this.lungeT = Math.max(0, this.lungeT - dt);
     this.puppet.groundY = this.groundY;
     this.puppet.shieldOn = this.shield > 0;
@@ -664,6 +679,27 @@ export class Enemy {
       P.applyKnockback(P.pos.clone().sub(this.pos).normalize().multiplyScalar(600).add(new THREE.Vector3(0, 300, 0)));
     }
   }
+  // What the gun's parts have put on it, drawn on it: a red reticle over a marked one, the Lodestone's charges
+  // circling it, static crawling over it as the Static Build fills, a line to whatever it is tied to, the bolt that
+  // pins it. Light: a few sprites every tenth of a second.
+  partMarks(dt) {
+    this.pmT = (this.pmT || 0) - dt; if (this.pmT > 0) return; this.pmT = 0.09;
+    const G = this.game, T = G.time, fx = G.fx, V = (x, y, z) => new THREE.Vector3(x, y, z), top = this.pos.y + this.half + 26 * this.bodyScale;
+    if (this.markUntil > T) {
+      fx.add({ pos: V(this.pos.x, top, this.pos.z), life: 0.12, size0: 34, size1: 34, c0: [1, 0.25, 0.38, 1], tex: 'FX_Ring', kind: 'add', glow: 1.8 });
+      fx.add({ pos: V(this.pos.x, top, this.pos.z), life: 0.12, size0: 26, size1: 26, rot: 45, c0: [1, 0.3, 0.42, 1], tex: 'FX_Cross', kind: 'add', glow: 1.8 });
+    }
+    const R = this.radius || 30, cam = G.camera.position;
+    // Lodestone: its charges, one glowing stud each, circling it at chest height just outside the body
+    if (this.lode > 0) { const r = R * 2.6, y = this.pos.y + this.half * 0.15; for (let k = 0; k < this.lode; k++) { const a = T * 3.2 + k * 2.094; fx.add({ pos: V(this.pos.x + Math.cos(a) * r, y + Math.sin(a * 2) * 6, this.pos.z + Math.sin(a) * r), life: 0.12, size0: 40, size1: 32, c0: [1, 0.68, 0.3, 1], tex: 'FX_Glow', kind: 'add', glow: 2.6 }); } }
+    // Static Build: static crawling over the side facing you, more of it as it fills
+    if (this.statN > 0) { const n = this.statN >= 6 ? 2 : 1; for (let k = 0; k < n; k++) { if (Math.random() > 0.35 + this.statN / 10) continue; const d = V(frandRange(-1, 1), 0, frandRange(-1, 1)).normalize(), tc = V(cam.x - this.pos.x, 0, cam.z - this.pos.z).normalize(); if (d.dot(tc) < 0) d.negate();
+      fx.add({ pos: V(this.pos.x + d.x * R * 1.25, this.pos.y + frandRange(-0.5, 0.7) * this.half, this.pos.z + d.z * R * 1.25), life: 0.1, size0: 26 + this.statN * 5, size1: 34 + this.statN * 5, rot: Math.random() * 360, c0: [0.92, 0.92, 1, 1], c1: [0.6, 0.7, 1, 0], tex: 'FX_Zap', kind: 'add', glow: 2.2 }); } }
+    // Tether: a pale line between the two, at chest height
+    if (this.tetherUntil > T && this.tetherTo && !this.tetherTo.dead && this.id < this.tetherTo.id) fx.beam(V(this.pos.x, this.pos.y + this.half * 0.35, this.pos.z), V(this.tetherTo.pos.x, this.tetherTo.pos.y + this.tetherTo.half * 0.35, this.tetherTo.pos.z), [0.45, 0.72, 1], 11, 0.11);
+    // Pin: the bolt, from the wall through it and out the front
+    if (this.pinT > T && this.pinAt) { const d = V(this.pos.x - this.pinAt.x, 0, this.pos.z - this.pinAt.z); if (d.lengthSq() > 1) { d.normalize(); fx.beam(this.pinAt, V(this.pos.x + d.x * (R + 36), this.pinAt.y, this.pos.z + d.z * (R + 36)), [0.62, 0.65, 0.72], 7, 0.11, true); fx.add({ pos: V(this.pos.x + d.x * (R + 36), this.pinAt.y, this.pos.z + d.z * (R + 36)), life: 0.11, size0: 16, size1: 16, c0: [0.9, 0.93, 1, 1], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); } }
+  }
   // A worm in its hole stays in it: shots, blasts, pulls and lifts do not move it. Only digging does.
   holdHole() {
     if (this.slideT > 0) { this.anchorAt = null; return; }   // being slid out of a wall (game.unstick): its hole goes with it
@@ -751,7 +787,8 @@ export class Enemy {
     if (this.has('Armored') && !headshot) dmg *= 0.5;
     this.sinceHit = 0;
     if (fromDir.lengthSq() > 0) this.lastHitDir.copy(fromDir);
-    this.puppet.hurt(Math.min(1, Math.max(0.25, dmg / Math.max(this.maxHealth * 0.25, 1))));
+    if (this.dotHit) this.puppet.hurtT = Math.max(this.puppet.hurtT, 0.15);   // burning or bleeding: a small flinch, no white flash, so the status colour stays readable
+    else this.puppet.hurt(Math.min(1, Math.max(0.25, dmg / Math.max(this.maxHealth * 0.25, 1))));
     // bosses shrug off part of a burst: past a tenth of their health in one second, only 30% of the rest gets through.
     // Ordinary guns never reach it; it stops a lucky legendary from deleting a boss in three shots.
     if (this.isBoss) {

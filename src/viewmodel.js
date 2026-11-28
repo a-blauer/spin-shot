@@ -122,6 +122,9 @@ function vmMat(color, glow) {
   return matCache.get(key);
 }
 
+// the Descent's elements on the gun: the colours its flash and motes take (player.recompute sets vm.elems)
+const EL_RGB = { fire: [1, 0.55, 0.2], ice: [0.5, 0.92, 1], blood: [1, 0.25, 0.28], shock: [0.72, 0.55, 1] };
+const EL_HEX = { fire: 0xFF8A2A, ice: 0xBFEFFF, blood: 0xC81E2A, shock: 0xB8A8FF };
 // small sprite quad (muzzle flash) using the fx atlas
 function flashMesh(name, additive) {
   const s = sprite(name);
@@ -582,7 +585,7 @@ export class ViewModel {
     flame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
     flame.position.set(0, 0, -this.FS * 0.3);
     for (const q of [star, flame, glow]) { this.muzzle.add(q); this.parts.push(q); }
-    this.flash = [star, flame, glow];
+    this.flash = [star, flame, glow]; this.flashBase = null;
     // Aiming down sights puts the highest point on the gun's centre line just under the crosshair, measured from the
     // finished model, so no sight, rail or hammer ever sits on top of the aim point.
     this.gun.updateMatrixWorld(true);
@@ -767,6 +770,9 @@ export class ViewModel {
       star.scale.set(this.FS * J * 0.75, this.FS * J * 0.75, 1);
       flame.scale.set(this.FS * 0.8 * J, this.FS * 0.34 * J * (0.8 + Math.random() * 0.4), 1);
       glow.scale.set(this.FS * 2.6 * f.flash * K, this.FS * 2.6 * f.flash * K, 1);
+      // a gun carrying elements (Descent parts) flashes in their colours, one shot each in turn
+      const E = this.elems && this.elems.length ? this.elems[(this.elK = (this.elK || 0) + 1) % this.elems.length] : null, base = this.flashBase || (this.flashBase = [star, flame, glow].map((q) => q.material.uniforms.tint.value.clone()));
+      [star, flame, glow].forEach((q, i) => { const b = base[i], c = E ? EL_RGB[E] : null, k = i === 2 ? 0.75 : 0.45; q.material.uniforms.tint.value.set(c ? b.x + (c[0] - b.x) * k : b.x, c ? b.y + (c[1] - b.y) * k : b.y, c ? b.z + (c[2] - b.z) * k : b.z, b.w); });
     }
     if (this.cls === 'LMG' || this.cls === 'Wonder') this.spinSpeed = Math.min(this.spinSpeed + 400, 1800);
     this.fireExtras(continuous);
@@ -814,6 +820,17 @@ export class ViewModel {
     }
   }
   fireExtras(continuous) {
+    // the gun's elements leave the muzzle with the round: an ember, a fleck of frost, a drop of blood, a spark
+    if (this.elems && this.elems.length && this.muzzle && (!continuous || Math.random() < 0.35)) {
+      const mz0 = this.gun.worldToLocal(this.muzzle.getWorldPosition(new THREE.Vector3())), q = (a, b) => a + Math.random() * (b - a);
+      for (const el of this.elems.slice(0, 2)) {
+        const c = EL_HEX[el];
+        if (el === 'fire') this.fling(2, [1.1, 1.1, 1.1], c, 1.4, mz0.clone(), new THREE.Vector3(q(-20, 20), q(40, 90), q(-30, 0)), new THREE.Vector3(0, 0, 0), 0.45, -60);
+        else if (el === 'ice') this.fling(2, [1, 1, 1], c, 1.2, mz0.clone(), new THREE.Vector3(q(-30, 30), q(-10, 30), q(-40, -10)), new THREE.Vector3(3, 3, 0), 0.5, 120);
+        else if (el === 'blood') this.fling(2, [0.9, 1.3, 0.9], c, 0.6, mz0.clone(), new THREE.Vector3(q(-15, 15), q(10, 30), q(-30, -10)), new THREE.Vector3(0, 0, 0), 0.5, 420);
+        else if (el === 'shock') this.fling(2, [0.8, 0.8, 0.8], c, 1.6, mz0.clone(), new THREE.Vector3(q(-70, 70), q(-30, 70), q(-40, 20)), new THREE.Vector3(0, 0, 0), 0.18, 0);
+      }
+    }
     const name = (this.game.data.weapons[this.weaponDef] || {}).name, cls = this.cls, G0 = this.game, r = (a, b) => a + Math.random() * (b - a);
     const ej = this.eject ? this.gun.worldToLocal(this.eject.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3(), mz = this.muzzle ? this.gun.worldToLocal(this.muzzle.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3();
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

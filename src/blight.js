@@ -117,18 +117,18 @@ export function blightMaterial() {
   MAT = new THREE.ShaderMaterial({
     uniforms: { sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, bStyle: BLIGHT_STYLE, uGrade: UNI.grade },
     vertexShader: /* glsl */`
-      uniform vec4 bStyle; attribute vec3 color; attribute vec3 aW; attribute float aAo; attribute vec4 iTint; attribute vec3 iCap; attribute vec3 iFlesh; attribute vec3 iGlow;
-      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC;
+      uniform vec4 bStyle; attribute vec3 color; attribute vec3 aW; attribute float aAo; attribute vec4 iTint; attribute vec3 iCap; attribute vec3 iFlesh; attribute vec3 iGlow; attribute vec4 iStat;
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC; varying vec4 vStat;
       void main() {
         vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz;
         mat3 im = mat3(instanceMatrix);
         vN = normalize(mat3(modelMatrix) * (im * (normal / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])))));
-        vCol = color; vWt = aW.xy; vCap = iCap; vFlesh = iFlesh; vGlow = aW.z; vGlowC = iGlow; vAo = mix(aAo, 1.0, bStyle.x * 0.7); vTint = iTint;
+        vCol = color; vWt = aW.xy; vCap = iCap; vFlesh = iFlesh; vGlow = aW.z; vGlowC = iGlow; vAo = mix(aAo, 1.0, bStyle.x * 0.7); vTint = iTint; vStat = iStat;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 spriteTint; uniform vec4 bStyle; uniform vec4 uGrade;
-      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC;
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC; varying vec4 vStat;
       // snap to n flat steps, per pixel, each step easing into the next (no hard contour line, no triangle-shaped edges)
       float snapSoft(float x, float n) { float y = x * n, k = floor(y), t = y - k, e = max(0.22, fwidth(y)); return (k + smoothstep(0.5 - e, 0.5 + e, t)) / n; }
       void main() {
@@ -157,7 +157,10 @@ export function blightMaterial() {
         c *= vTint.rgb * spriteTint;
         // the glow: the strain's own light, not shaded
         c = mix(c, vGlowC * 1.15, clamp(vGlow, 0.0, 1.0));
-        c = mix(c, vec3(1.0, 0.98, 0.92), clamp(vTint.a, 0.0, 1.0));
+        // a status on it (burning, chilled, bleeding, shocked): its colour comes up around the edge and a little across it
+        c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0));
+        vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);   // a hit flashes it in its status's colour
+        c = mix(c, fc, clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));
         float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w * (1.0 - vGlow * 0.5);
         gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
       }`,

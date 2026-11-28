@@ -230,6 +230,7 @@ export class Player {
     }
     // what the gun's elements wake: a duo or a trio (cores.js comboFor), which is an effect like any other part's
     this.combo = -1;
+    if (this.game.vm) { const els = []; if (this.game.descent && this.slot && this.slot.cores && !this.wield) for (const u of this.slot.cores) { const F = famOf(u); if (F && F.el) els.push(F.el); } this.game.vm.elems = els; }   // the gun shows its elements when it fires (viewmodel)
     if (this.game.descent && this.slot && this.slot.cores && this.slot.cores.length > 1 && !this.wield) { const C = comboFor(this.slot.cores, machine); if (C.combo >= 0) { eff.set(C.combo, 1); this.combo = C.combo; if (this.slot.comboWoke !== C.combo) { this.slot.comboWoke = C.combo; Meta.bump('combos'); } } }
     for (const u of this.bladeCores || []) { const T = BLADE[DATA.upgrades[u].name]; if (T) for (const [k, v] of T[0]) this.stats[STAT[k]] += v; }
     this.eff = eff;
@@ -962,11 +963,13 @@ export class Player {
     const G = this.game, near = (c, r, skip) => G.enemies.filter((E) => E !== skip && !E.dead && !E.emerging && E.pos.distanceTo(c) < r).sort((a, b) => a.pos.distanceTo(c) - b.pos.distanceTo(c));
     const c = alive ? T.pos.clone() : at.clone(), zap = (from, E, col) => { G.fx.arc(from.clone().add(V3(0, 60, 0)), E.pos.clone().add(V3(0, 60, 0)), col); this.dealDamage(E, d * 0.6, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); };
     (this.fzones || (this.fzones = []));
+    // a zone near one of the same kind feeds it instead of stacking another on top: one storm, not a ceiling of them
+    const addZone = (Z) => { const o = this.fzones.find((q) => q.kind === Z.kind && Math.hypot(q.at.x - Z.at.x, q.at.z - Z.at.z) < q.r * 0.8); if (o) { o.t = Math.max(o.t, Z.t); o.d = Math.max(o.d, Z.d); if (Z.burn) o.burn = true; } else if (this.fzones.length < 4) this.fzones.push(Z); };
     switch (kind) {
       case 'fire+ice':   // Steam Vent
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.4, 2.5); }
-        this.fzones.push({ kind: 'steam', at: c, r: 240, t: 3, tick: 0, d });
-        G.fx.frostBurst(c, 240, [0.95, 0.95, 1]); this.play('S_Frost', 0.35, 0.7);
+        addZone({ kind: 'steam', at: c, r: 240, t: 3, tick: 0, d });
+        if (G.time - (this.steamFx || -9) > 0.6) { this.steamFx = G.time; G.fx.frostBurst(c, 240, [0.95, 0.95, 1]); } this.play('S_Frost', 0.35, 0.7);
         break;
       case 'fire+shock': {   // Plasma Arc
         const col = [1, 0.6, 0.25]; if (alive) T.applyBurn(d, 3);
@@ -978,7 +981,7 @@ export class Player {
         break;
       case 'ice+shock':   // Storm Cloud
         if (alive) T.applySlow(0.35, 2);
-        this.fzones.push({ kind: 'cloud', at: c.clone().add(V3(0, 230, 0)), r: 260, t: 4, tick: 0, d });
+        addZone({ kind: 'cloud', at: c.clone().add(V3(0, 260, 0)), r: 260, t: 4, tick: 0, d });
         this.play('S_Zap', 0.35, 0.8); break;
       case 'ice+blood':   // Black Ice
         if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2); T.shatterT = G.time + 3; G.fx.frostBurst(T.pos, 90); }
@@ -991,7 +994,7 @@ export class Player {
       // the trios (cores.js TRIOS): three elements at rank II on one gun, with the Crucible
       case 'fire+ice+shock':   // Tempest: a storm that burns, chills and strikes everything under it
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.4, 2); }
-        this.fzones.push({ kind: 'cloud', burn: true, at: c.clone().add(V3(0, 230, 0)), r: 300, t: 4, tick: 0, d });
+        addZone({ kind: 'cloud', burn: true, at: c.clone().add(V3(0, 260, 0)), r: 300, t: 4, tick: 0, d });
         this.play('S_Zap', 0.4, 0.7); break;
       case 'fire+ice+blood':   // Thermal Shock: all three, and when it dies all three go out from it
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.45, 3); T.applyBleed(d * 1.5); T.thermT = G.time + 4; T.thermD = d; G.fx.frostBurst(T.pos, 80, [1, 0.8, 0.85]); }
@@ -1009,18 +1012,18 @@ export class Player {
     }
   }
   // ---- the unlockable parts (see cores.js)
-  heatSink() { const T = this.game.time; if (T - (this.hsAt || -9) < 0.25) return; this.hsAt = T; this.abilityCd = Math.max(0, this.abilityCd - this.S.HeatSink); }
+  heatSink(from) { const T = this.game.time; if (T - (this.hsAt || -9) < 0.25) return; this.hsAt = T; this.abilityCd = Math.max(0, this.abilityCd - this.S.HeatSink); if (from && T - (this.hsFx || -9) > 0.6) { this.hsFx = T; this.game.fx.toward('sink', from.clone(), this.eye().add(V3(0, -60, 0))); } }
   ridersOnHit(E, dealt, killed, at, fromProc, gunStatus) {
     const G = this.game, S = this.S;
-    if (S.HeatSink && gunStatus && !fromProc) this.heatSink();
+    if (S.HeatSink && gunStatus && !fromProc) this.heatSink(at);
     if (S.Accelerant && E.burnT > 0 && G.time - (E.accAt || -9) > 0.3) { E.accAt = G.time; for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < 200) O.applyBurn(Math.max(E.burnDps * 0.5, dealt * 0.15), 2); }
     if (killed || fromProc) return;
     // ---- the challenge parts
     if (S.PinBolt && !E.isBoss && !(E.pinT > G.time)) {   // a wall right behind it: pinned
-      const back = E.pos.clone().sub(this.pos).setY(0); if (back.lengthSq() > 1) { back.normalize(); const w = G.phys.raycast(E.pos.clone().add(V3(0, 40, 0)), back, 150 + (E.radius || 30)); if (w && Math.abs(w.normal.y) < 0.4) { E.pinT = G.time + 0.8 * S.PinBolt; this.stun(E, 0.8 * S.PinBolt); G.fx.sparks(w.point, w.normal, [0.85, 0.9, 1], 6); G.hud.floater(at.clone().add(V3(0, 40, 0)), 'PINNED', [0.8, 0.85, 0.95], 0.7); } }
+      const back = E.pos.clone().sub(this.pos).setY(0); if (back.lengthSq() > 1) { back.normalize(); const w = G.phys.raycast(E.pos.clone().add(V3(0, 40, 0)), back, 150 + (E.radius || 30)); if (w && Math.abs(w.normal.y) < 0.4) { E.pinT = G.time + 0.8 * S.PinBolt; this.stun(E, 0.8 * S.PinBolt); G.fx.sparks(w.point, w.normal, [0.85, 0.9, 1], 6); E.pinAt = w.point.clone(); G.fx.partHit('pin', w.point.clone()); } }
     }
     if (S.HollowCharge && (E.staggerT > 0 || E.pinT > G.time) && G.time - (E.hcAt || -9) > 0.5 && this.procDepth < 1) {   // hit them while they cannot move
-      E.hcAt = G.time; this.procDepth++; this.explodeAt(E.pos.clone().add(V3(0, 40, 0)), 160 * (1 + this.stat('ExplosionRadius')), dealt * S.HollowCharge, 0.4, true, false, [1, 0.6, 0.25], null); this.procDepth--;
+      E.hcAt = G.time; this.procDepth++; this.explodeAt(E.pos.clone().add(V3(0, 40, 0)), 160 * (1 + this.stat('ExplosionRadius')), dealt * S.HollowCharge, 0.4, true, false, [1, 0.6, 0.25], null, true); this.procDepth--;
     }
     if (S.Grapeshot && this.procDepth < 1 && Math.random() < S.Grapeshot) {   // the round comes apart in them
       const T = G.enemies.filter((O) => O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < 380).sort((a, b) => a.pos.distanceTo(E.pos) - b.pos.distanceTo(E.pos)).slice(0, 3);
@@ -1028,16 +1031,16 @@ export class Player {
     }
     if (S.EchoHit) {   // every sixth hit rings again
       E.echoN = (E.echoN || 0) + 1;
-      if (E.echoN >= 6) { E.echoN = 0; const amt = dealt * S.EchoHit; setTimeout(() => { if (!E.dead && !this.dead) { this.dealDamage(E, amt, E.pos, V3(0, 0, 0), false, 0.5, true, 0, 0, 0, 0, [0.6, 0.85, 1]); G.fx.ring(E.feet ? E.feet() : E.pos, 90, [0.56, 0.82, 1], 0.25); } }, 400); }
+      if (E.echoN >= 6) { E.echoN = 0; const amt = dealt * S.EchoHit; setTimeout(() => { if (!E.dead && !this.dead) { this.dealDamage(E, amt, E.pos, V3(0, 0, 0), false, 0.5, true, 0, 0, 0, 0, [0.6, 0.85, 1]); G.fx.partHit('echo', E.pos.clone().add(V3(0, 30, 0))); } }, 400); }
     }
-    if (S.MarkHit && !(E.markUntil > G.time) && Math.random() < S.MarkHit) { E.markAmt = Math.max(E.markAmt || 0, 0.25); E.markUntil = G.time + 4; G.hud.floater(at.clone().add(V3(0, 50, 0)), 'MARKED', [1, 0.3, 0.42], 0.9); G.fx.ring(E.feet ? E.feet() : E.pos, 70, [1, 0.3, 0.42], 0.4); }
+    if (S.MarkHit && !(E.markUntil > G.time) && Math.random() < S.MarkHit) { E.markAmt = Math.max(E.markAmt || 0, 0.25); E.markUntil = G.time + 4; G.fx.partHit('mark', E.pos.clone().add(V3(0, E.half + 30, 0))); }
     if (S.StaticBuild && this.procDepth < 1) {   // eight hits and it lets go
       E.statN = (E.statN || 0) + 1;
       if (E.statN >= 8) { E.statN = 0; this.procDepth++; let from = E, hitSet = new Set([E]), dmg = dealt * 0.6 * S.StaticBuild;
         for (let j = 0; j < 3; j++) { let O = null, od = 520; for (const K of G.enemies) { if (hitSet.has(K) || K.dead || K.burrowed) continue; const d = K.pos.distanceTo(from.pos); if (d < od) { od = d; O = K; } } if (!O) break; hitSet.add(O); G.fx.tracer(from.pos.clone().add(V3(0, 60, 0)), O.pos.clone().add(V3(0, 60, 0)), [0.72, 0.66, 1], 3, 0.15); this.dealDamage(O, dmg, O.pos, V3(0, 0, 0), false, 0.3, true); O.shockT = G.time + 1.2; if (!O.dead)  from = O; }
         this.procDepth--; }
     }
-    if (S.WoundStagger && E.bleedT > 0 && !E.isBoss && G.time - (E.woundT || -9) > 2) { E.woundT = G.time; this.stun(E, 0.35); G.hud.floater(at.clone().add(V3(0, 40, 0)), 'STAGGER', [1, 0.4, 0.45], 0.7); }
+    if (S.WoundStagger && E.bleedT > 0 && !E.isBoss && G.time - (E.woundT || -9) > 2) { E.woundT = G.time; this.stun(E, 0.35); G.fx.partHit('stagger', at.clone()); }
     if (S.Lodestone && this.procDepth < 1) {   // Lodestone: four charges and they go off
       E.lode = (E.lode || 0) + 1; G.fx.sparks(at, UP, [0.7, 0.7, 0.85], 2);
       if (E.lode >= 4) { E.lode = 0; this.procDepth++; this.explodeAt(E.pos.clone().add(V3(0, 50, 0)), 200 * (1 + this.stat('ExplosionRadius')), dealt * 1.5 * S.Lodestone, 0.5, true, false, [0.7, 0.75, 1], null); this.procDepth--; }
@@ -1061,7 +1064,7 @@ export class Player {
     if (S.Shatter && st.chill) { G.fx.frostBurst(E.pos, 300); for (const K of G.enemies) if (K !== E && !K.dead && K.pos.distanceTo(E.pos) < 300) K.applySlow(0.5, 2.5); }
     if (S.Pyre && st.burn) { G.fx.fireBurst(E.pos, 280); const d = Math.max(E.burnDps || 0, this.power() * 0.3); for (const K of G.enemies) if (K !== E && !K.dead && K.pos.distanceTo(E.pos) < 280) K.applyBurn(d, 3); }   // Fire III
     if (S.Bloodburst && st.bleed) { G.fx.bloodBurst(E.pos, 260); const d = Math.max((E.bleedDps || 0) * 2, this.power() * 0.6); for (const K of G.enemies) if (K !== E && !K.dead && K.pos.distanceTo(E.pos) < 260) K.applyBleed(d); }   // Blood III
-    if (S.Salvage && Math.random() < S.Salvage) { this.scrap = (this.scrap || 0) + 1; G.hud.floater(E.pos.clone().add(V3(0, 110, 0)), '+1 SCRAP', [0.6, 1, 0.75], 1); }
+    if (S.Salvage && Math.random() < S.Salvage) { this.scrap = (this.scrap || 0) + 1; G.fx.toward('scrap', E.pos.clone(), this.eye().add(V3(0, -40, 0))); }
     if (S.Splitter && this.shotCtx && !this.splitting && this.procDepth < 1) {   // Splitter: two seekers from what it killed
       const from = E.pos.clone().add(V3(0, 70, 0)), base = this.shotCtx.base || this.power();
       let n = 0; for (const K of G.enemies) { if (K === E || K.dead || K.burrowed || K.pos.distanceTo(E.pos) > 1400) continue;
@@ -1135,7 +1138,8 @@ export class Player {
         if (Math.random() < dt * 26) { const a = Math.random() * 6.28, r = Math.random() * Z.r; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + 20, Z.at.z + Math.sin(a) * r), vel: V3(0, 90 + Math.random() * 60, 0), drag: 1.2, gravity: -40, life: 0.9, size0: 60, size1: 150, c0: [0.92, 0.92, 0.96, 0.4], c1: [0.92, 0.92, 0.96, 0], tex: 'FX_Puff' }); }
         if (Z.tick <= 0) { Z.tick = 0.5; for (const E of under()) { this.dealDamage(E, Z.d * 0.25, E.pos, V3(0, 0, 0), false, 0, true, 0, Z.d * 0.15, 0, 0, [1, 0.9, 0.8]); E.applySlow(0.4, 1); } }
       } else if (Z.kind === 'cloud') {
-        if (Math.random() < dt * 30) { const a = Math.random() * 6.28, r = Math.random() * Z.r * 0.9; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + (Math.random() - 0.5) * 40, Z.at.z + Math.sin(a) * r), vel: V3((Math.random() - 0.5) * 30, 0, (Math.random() - 0.5) * 30), drag: 1, gravity: 0, life: 0.8, size0: 90, size1: 140, c0: [0.42, 0.47, 0.62, 0.55], c1: [0.42, 0.47, 0.62, 0], tex: 'FX_Puff' }); }
+        if (Math.random() < dt * 16) { const a = Math.random() * 6.28, r = Math.random() * Z.r * 0.9; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + (Math.random() - 0.5) * 30, Z.at.z + Math.sin(a) * r), vel: V3((Math.random() - 0.5) * 30, 0, (Math.random() - 0.5) * 30), drag: 1, gravity: 0, life: 0.9, size0: 80, size1: 120, c0: [0.46, 0.5, 0.66, 0.4], c1: [0.46, 0.5, 0.66, 0], tex: 'FX_Puff' }); }
+        if (Z.burn && Math.random() < dt * 5) { const a = Math.random() * 6.28, r = Math.random() * Z.r * 0.7; G.fx.glowAt(V3(Z.at.x + Math.cos(a) * r, Z.at.y - 10, Z.at.z + Math.sin(a) * r), [1, 0.45, 0.12], 160, 0.25); }   // Tempest: fire flickering inside it
         if (Z.tick <= 0) { Z.tick = 0.6; const L = under(); for (const E of L) { E.applySlow(0.35, 1); if (Z.burn) E.applyBurn(Z.d * 0.35, 1.5); } L.sort(() => Math.random() - 0.5).slice(0, 2).forEach((E) => { G.fx.arc(Z.at.clone().add(V3((Math.random() - 0.5) * 80, -20, (Math.random() - 0.5) * 80)), E.pos.clone().add(V3(0, 60, 0)), [0.65, 0.8, 1]); this.dealDamage(E, Z.d * 0.5, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); }); if (L.length) this.play('S_Zap', 0.25, 1.3); }
       }
       if (Z.t <= 0) Z0.splice(i, 1);
@@ -1854,7 +1858,7 @@ export class Player {
     if (crit && this.S.CritHeal) this.combatHeal(this.S.CritHeal);
     if (!killed && E.elite && !E.isBoss && this.S.EliteExecute && E.health < E.maxHealth * Math.min(0.3, this.S.EliteExecute)) { G.hud.floater(E.pos.clone().add(V3(0, 60, 0)), 'CULLED', [1, 0.2, 0.25], 1.2); E.kill(this, false); }
     const steal = this.stat('Lifesteal');
-    if (steal > 0) this.combatHeal(dealt * steal);
+    if (steal > 0) { this.combatHeal(dealt * steal); if (G.time - (this.leechFx || -9) > 0.25 && !fromProc) { this.leechFx = G.time; G.fx.toward('leech', at.clone(), this.eye().add(V3(0, -50, 0))); } }
     if (head && !killed && this.stat('HeadMark') > 0) { E.markAmt = Math.max(E.markUntil > G.time ? E.markAmt || 0 : 0, this.stat('HeadMark')); E.markUntil = Math.max(E.markUntil || 0, G.time + 5); }
     if (!killed) {
       if (burn > 0) E.applyBurn(burn * mult * Math.max(1, this.flatScale()), 3);
@@ -2019,7 +2023,7 @@ export class Player {
           if (target) { G.fx.arc(from, target.pos, cc); this.dealDamage(target, mag * base, target.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1)); from = target.pos.clone(); }
         }
         const carry = this.S.Conductor && target ? { burn: target.burnT > 0 ? target.burnDps : 0, bleed: target.bleedT > 0 ? target.bleedDps * target.bleedT : 0 } : null;   // Conductor
-        if (target) target.shockT = G.time + 3;
+        if (target) { target.shockT = G.time + 3; if (G.time - (target.zpFx || -9) > 0.4) { target.zpFx = G.time; G.fx.partHit('shock', target.pos.clone().add(V3(0, 30, 0))); } }
         for (let c = 0; c < 3 + (this.S.Conductor ? 1 : 0); c++) {
           let best = null, bd = 700 * 700;
           for (const E of near(from, 700, null)) { if (done.has(E)) continue; const d = E.pos.distanceToSquared(from); if (d < bd) { bd = d; best = E; } }
@@ -2033,12 +2037,12 @@ export class Player {
         break;
       }
       case 'Ignite':
-        if (alive && !selfC) target.applyBurn(mag * base, 3);
+        if (alive && !selfC) { target.applyBurn(mag * base, 3); if (G.time - (target.igFx || -9) > 0.35) { target.igFx = G.time; G.fx.partHit('fire', at.clone()); } }
         else { const c = selfC ? Me : at; for (const E of near(c, 380, target)) E.applyBurn(mag * base, 3); G.fx.fireBurst(c, 380); }
         break;
       case 'Freeze': {
         const s = Math.min(U.mag + 0.1 * (N - 1), 0.85);
-        if (alive && !selfC && trigger !== 'Periodic') { target.applySlow(s, 2.5); if (G.time - (target.frFx || -9) > 0.7) { target.frFx = G.time; G.fx.add({ pos: target.pos.clone(), life: 0.35, size0: 40, size1: 130, rot: Math.random() * 60, c0: [0.9, 0.97, 1, 1], c1: [0.55, 0.85, 1, 0], fadeOut: 0.6, tex: 'FX_Snow', kind: 'add', glow: 2 }); } }
+        if (alive && !selfC && trigger !== 'Periodic') { target.applySlow(s, 2.5); if (G.time - (target.frFx || -9) > 0.5) { target.frFx = G.time; G.fx.partHit('ice', at.clone()); } }
         else { for (const E of near(Me, 550, null)) E.applySlow(s, 2.5); G.fx.frostBurst(Me, 550); }
         break;
       }
@@ -2075,7 +2079,7 @@ export class Player {
       }
       case 'Fuse': this.fuseProc(U.fuse, mag * base, target, alive, at); break;
       case 'Undertow': { const c = alive ? target.pos.clone() : at.clone(); this.wells.push({ at: c, r: 520, t: 1.5, dmg: 0 }); G.fx.ring(c, 520, [0.35, 0.55, 1], 0.4); this.play('S_Frost', 0.3, 0.6); break; }
-      case 'Bleed': if (alive) { target.applyBleed(mag * base); if (G.time - (target.blFx || -9) > 0.5) { target.blFx = G.time; for (let q = 0; q < 3; q++) G.fx.add({ mode: 'streak', pos: at.clone(), vel: V3((Math.random() - 0.5) * 300, 200 + Math.random() * 200, (Math.random() - 0.5) * 300), gravity: 1700, life: 0.8, size0: 10, size1: 8, stretch: 3, c0: [0.75, 0.05, 0.08, 1], fadeOut: 0.1, tex: 'FX_Drop' }); } } break;
+      case 'Bleed': if (alive) { target.applyBleed(mag * base); if (G.time - (target.blFx || -9) > 0.5) { target.blFx = G.time; G.fx.partHit('blood', at.clone()); } } break;
       case 'Clover': this.addLuck(1); break;
       case 'Cooldown': this.abilityCd = Math.max(0, this.abilityCd - mag); break;
       case 'Invuln': this.invuln = Math.max(this.invuln, U.mag); G.fx.rune(V3(Me.x, Me.y - 85, Me.z), 160, lin(0.8, 0.9, 1), U.mag); break;

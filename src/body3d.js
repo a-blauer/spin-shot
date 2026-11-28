@@ -122,18 +122,18 @@ function material(atlas) {
     uniforms: { map: { value: Atlas.tex[atlas] }, sunDir: UNI.sunDir, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint },
     side: THREE.DoubleSide,
     vertexShader: /* glsl */`
-      attribute float aSide; attribute vec4 iTint; attribute vec3 color;
-      varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vSide; varying vec4 vTint;
+      attribute float aSide; attribute vec4 iTint; attribute vec4 iStat; attribute vec3 color;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vSide; varying vec4 vTint; varying vec4 vStat;
       void main() {
         vec4 p = instanceMatrix * vec4(position, 1.0);
         vec4 w = modelMatrix * p; vW = w.xyz;
         vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-        vUv = uv; vCol = color; vSide = aSide; vTint = iTint;
+        vUv = uv; vCol = color; vSide = aSide; vTint = iTint; vStat = iStat;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
       uniform sampler2D map; uniform vec3 sunDir; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 spriteTint;
-      varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vSide; varying vec4 vTint;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vSide; varying vec4 vTint; varying vec4 vStat;
       void main() {
         vec4 t = texture2D(map, vUv);
         // the front is the painting; the back is its colour blocks, and so is any sliver of the solid the painting does not reach
@@ -151,7 +151,9 @@ function material(atlas) {
         vec3 vd = normalize(cameraPosition - vW); float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0);
         c *= 1.0 - smoothstep(0.72, 1.0, rim) * 0.35;
         c *= vTint.rgb * spriteTint;
-        c = mix(c, vec3(1.0, 0.98, 0.92), clamp(vTint.a, 0.0, 1.0));
+        c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0));   // a status on it (enemies.js animate)
+        vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);
+        c = mix(c, fc, clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));
         float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w;
         gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
       }`,
@@ -239,10 +241,11 @@ function growGear(G, type, cap) {
 function makeMesh(K, cap) {
   const old = K.mesh, mesh = new THREE.InstancedMesh(K.geo, K.blight ? blightMaterial() : material(K.atlas), cap);
   K.tint = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.tint.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iTint', K.tint);
+  K.stat = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.stat.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iStat', K.stat);   // a status glow (draw)
   if (K.blight) for (const a of ['iCap', 'iFlesh', 'iGlow']) { const prev = K[a]; K[a] = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); K[a].setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute(a, K[a]); if (old && prev) K[a].array.set(prev.array); }   // the strain's three colours, per creature
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 3;
-  if (old) { mesh.instanceMatrix.array.set(old.instanceMatrix.array); K.tint.array.set(K.oldTint); SCENE.remove(old); old.dispose(); }   // growing mid-frame keeps what was already queued
-  K.oldTint = K.tint.array; K.mesh = mesh; K.cap = cap; SCENE.add(mesh);
+  if (old) { mesh.instanceMatrix.array.set(old.instanceMatrix.array); K.tint.array.set(K.oldTint); K.stat.array.set(K.oldStat); SCENE.remove(old); old.dispose(); }   // growing mid-frame keeps what was already queued
+  K.oldTint = K.tint.array; K.oldStat = K.stat.array; K.mesh = mesh; K.cap = cap; SCENE.add(mesh);
   if (K.blight) {   // its outline twin: the same geometry and the same instances, drawn by the outline material (hidden unless the style asks)
     if (K.line) { SCENE.remove(K.line); K.line.dispose(); }
     const line = new THREE.InstancedMesh(K.geo, blightOutlineMaterial(), cap); line.instanceMatrix = mesh.instanceMatrix; line.frustumCulled = false; line.count = 0; line.renderOrder = 2; K.line = line; SCENE.add(line);
@@ -264,7 +267,7 @@ export function bodies3dEnd() {
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYES) for (const m of EYES.parts) { m.count = EYES.n; if (EYES.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) { K.shellM.count = K.shellN; if (K.shellN) K.shellM.instanceMatrix.needsUpdate = true; }
-  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; K.mesh.count = K.n; if (K.line) K.line.count = K.n; if (K.n) { K.mesh.instanceMatrix.needsUpdate = true; K.tint.needsUpdate = true; if (K.blight) { K.iCap.needsUpdate = true; K.iFlesh.needsUpdate = true; K.iGlow.needsUpdate = true; } } }
+  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; K.mesh.count = K.n; if (K.line) K.line.count = K.n; if (K.n) { K.mesh.instanceMatrix.needsUpdate = true; K.tint.needsUpdate = true; K.stat.needsUpdate = true; if (K.blight) { K.iCap.needsUpdate = true; K.iFlesh.needsUpdate = true; K.iGlow.needsUpdate = true; } } }
 }
 export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) if (K && K.n) { calls++; tris += K.tris * K.n; } } return { kinds, calls, tris }; }
 
@@ -481,7 +484,7 @@ export class Body3D extends Puppet {
   draw(batch, fxBatch, addBatch, alive) {
     super.draw(batch, fxBatch, addBatch, alive);
     if (!this.is3D || !this.visible || !this.feet || !this.S) return;
-    const flash = this.flashT > 0 ? 1 : 0, t = this.tint;
+    const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     this.rootMatrix();
     if (this.custom) { this.custom.pose(this, _root, (this.heightCm / Math.max(1e-3, this.baseScale)) / 180); return; }
     if (this.sculpted) this.keepOnFloor();
@@ -492,6 +495,7 @@ export class Body3D extends Puppet {
       else { this.partMatrix(P, _m); _m.premultiply(_root); }
       _m.toArray(K.mesh.instanceMatrix.array, K.n * 16);
       const a = K.tint.array, o = K.n * 4; a[o] = t[0]; a[o + 1] = t[1]; a[o + 2] = t[2]; a[o + 3] = flash;
+      const sa = K.stat.array; if (sg) { sa[o] = sg[0]; sa[o + 1] = sg[1]; sa[o + 2] = sg[2]; sa[o + 3] = sg[3]; } else sa[o + 3] = 0;
       if (K.blight) { const sc = this.strainC, o3 = K.n * 3; K.iCap.array.set(sc[0], o3); K.iFlesh.array.set(sc[1], o3); K.iGlow.array.set(sc[2], o3); }
       K.n++;
       if (K.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, g = [g0[0] * dim, g0[1] * dim, g0[2] * dim];   // eyes go out as it dies

@@ -292,6 +292,38 @@ export class Fx {
     this.add({ pos: pos.clone(), life: 0.5, size0: R * 0.5, size1: R * 1.3, rot: rnd(0, 360), c0: [color[0], color[1], color[2], 0.5], c1: [color[0] * 0.6, 0, 0, 0], fadeOut: 0.8, tex: 'FX_Smoke' });
     this.decal('FX_Blood_' + Math.floor(Math.random() * 4), f, UP, R * 0.8, [1, 1, 1, 1], 22);
   }
+  // What a gun part's effect looks like where it lands: small and quick, one look per kind, never words.
+  partHit(kind, pos) {
+    const P = (o) => this.add(o), cam = this.game.camera.position, d = cam.clone().sub(pos); if (d.lengthSq() > 1) pos = pos.clone().addScaledVector(d.normalize(), 26);
+    switch (kind) {
+      case 'fire': for (let i = 0; i < 4; i++) P({ pos: pos.clone().add(new THREE.Vector3(rnd(-16, 16), rnd(-10, 6), rnd(-16, 16))), vel: new THREE.Vector3(rnd(-30, 30), rnd(140, 240), rnd(-30, 30)), drag: 1.4, life: rnd(0.3, 0.45), size0: rnd(40, 56), size1: 14, rot: rnd(-15, 15), c0: [1, 0.62, 0.22, 1], c1: [0.95, 0.25, 0.04, 1], fadeOut: 0.5, tex: 'FX_FlameUp', kind: 'add', glow: 1.6 });
+        this.glowAt(pos, [1, 0.38, 0.08], 90, 0.15); break;
+      case 'ice': for (let i = 0; i < 6; i++) P({ mode: 'streak', pos: pos.clone(), vel: vrand().multiplyScalar(rnd(220, 420)), drag: 3, gravity: 600, life: rnd(0.25, 0.45), size0: rnd(8, 12), size1: 3, stretch: 3, c0: [1, 1, 1, 1], c1: [0.55, 0.85, 1, 1], fadeOut: 0.4, tex: 'FX_Shard' });
+        P({ pos: pos.clone(), life: 0.3, size0: 26, size1: 70, rot: rnd(0, 60), c0: [0.95, 1, 1, 1], c1: [0.55, 0.85, 1, 0], fadeOut: 0.6, tex: 'FX_Snow', kind: 'add', glow: 1.5 }); break;
+      case 'blood': for (let i = 0; i < 4; i++) P({ mode: 'streak', pos: pos.clone(), vel: new THREE.Vector3(rnd(-260, 260), rnd(120, 320), rnd(-260, 260)), gravity: 1700, life: 0.7, size0: 10, size1: 7, stretch: 3, c0: [0.75, 0.05, 0.08, 1], fadeOut: 0.1, tex: 'FX_Drop' });
+        P({ pos: pos.clone(), life: 0.25, size0: 30, size1: 70, rot: rnd(0, 360), c0: [0.8, 0.08, 0.1, 0.9], c1: [0.5, 0, 0, 0], fadeOut: 0.7, tex: 'FX_BloodSpray' }); break;
+      case 'shock': for (let i = 0; i < 2; i++) P({ pos: pos.clone().add(vrand().multiplyScalar(14)), life: 0.1 + i * 0.04, size0: 46, size1: 66, rot: rnd(0, 360), c0: [1, 1, 1, 1], c1: [0.6, 0.65, 1, 0], tex: 'FX_Zap', kind: 'add', glow: 2.5 });
+        for (let i = 0; i < 4; i++) P({ mode: 'streak', pos: pos.clone(), vel: vrand().multiplyScalar(rnd(220, 420)), drag: 4, life: rnd(0.12, 0.22), size0: 4, size1: 3, stretch: 3, c0: [0.95, 0.95, 1, 1], c1: [0.6, 0.7, 1, 1], fadeOut: 0.3, tex: 'FX_Spark', kind: 'add', glow: 2 });
+        this.glowAt(pos, [0.6, 0.65, 1], 90, 0.1); break;
+      case 'mark': P({ pos: pos.clone(), life: 0.4, size0: 90, size1: 40, c0: [1, 0.35, 0.45, 1], c1: [1, 0.2, 0.3, 0], fadeOut: 0.5, tex: 'FX_Ring', kind: 'add', glow: 2 }); break;
+      case 'echo': P({ pos: pos.clone(), life: 0.3, size0: 30, size1: 120, c0: [1, 1, 1, 0.9], c1: [1, 0.75, 0.85, 0], fadeOut: 0.7, tex: 'FX_Ring', kind: 'add', glow: 1.5 }); break;
+      case 'stagger': P({ pos: pos.clone(), life: 0.22, size0: 90, size1: 115, rot: rnd(-40, 40), c0: [1, 0.35, 0.4, 1], c1: [0.7, 0.05, 0.1, 0], fadeOut: 0.6, tex: 'FX_Slash', kind: 'add', glow: 1.5 }); break;
+      case 'pin': P({ pos: pos.clone(), life: 0.18, size0: 40, size1: 70, rot: rnd(0, 360), c0: [1, 1, 1, 1], c1: [0.8, 0.85, 1, 0], tex: 'FX_Star2', kind: 'add', glow: 2 }); break;
+    }
+  }
+  // a line held between two points for as long as it is renewed (a tether, a bolt): steady, unlike a tracer's flash
+  beam(a, b, color, width, life, solid) {
+    const d = new THREE.Vector3().subVectors(b, a), len = d.length(); if (len < 1) return; d.divideScalar(len);
+    this.add({ mode: 'streak', axis: d, pos: a.clone().add(b).multiplyScalar(0.5), life, size0: width, size1: width, stretch: len / width, c0: [color[0], color[1], color[2], solid ? 1 : 0.85], fadeOut: 0.15, tex: solid ? 'FX_Disc' : 'FX_Spark', kind: solid ? 'fx' : 'add', glow: solid ? 0 : 1.8 });
+  }
+  // something flying from a point to the player's eye: life stolen (red motes), scrap (a green-grey chip), a status
+  // turned into cooldown (a blue spark). Kept to a few.
+  toward(kind, from, to) {
+    const C = { leech: [[1, 0.35, 0.45], 'FX_Glow', 20], scrap: [[0.62, 1, 0.75], 'FX_Coin', 22], sink: [[0.55, 0.75, 1], 'FX_Spark', 22] }[kind]; if (!C) return;
+    const n = kind === 'scrap' ? 1 : 2;
+    for (let i = 0; i < n; i++) { const p = from.clone().add(new THREE.Vector3(rnd(-20, 20), rnd(20, 60), rnd(-20, 20))), t = rnd(0.35, 0.5), v = to.clone().sub(p).divideScalar(t);
+      this.add({ pos: p, vel: v, life: t, size0: C[2], size1: C[2] * 0.6, rot: rnd(0, 360), rotVel: kind === 'scrap' ? 400 : 0, c0: [C[0][0], C[0][1], C[0][2], 1], c1: [C[0][0], C[0][1], C[0][2], 0.4], fadeOut: 0.25, tex: C[1], kind: 'add', glow: 1.6 }); }
+  }
   // a blow to the ground: it cracks, dust rolls out low, and chips of it are thrown up
   quake(pos, R, color = [0.7, 0.6, 0.48]) {
     const f = this.floorAt(pos);

@@ -46,7 +46,7 @@ export class Puppet {
     const T = { Blazing: [0.62, 0.42, 0.36], Frozen: [0.62, 0.86, 1.12], Vampiric: [0.9, 0.82, 0.95], Splitting: [0.72, 1.05, 0.6], Hasted: [1.08, 1.04, 0.72], Armored: [0.93, 0.9, 0.86], Darting: [0.82, 0.62, 1.12], Gilded: [1.3, 1.02, 0.42], Volatile: [1.1, 0.62, 0.55], Shielded: [0.9, 0.98, 1.1] };
     for (const n of names) { const m = T[n]; if (m) this.tint = [this.tint[0] * m[0], this.tint[1] * m[1], this.tint[2] * m[2]]; }
   }
-  hurt(strength) { this.hurtSide = Math.random() < 0.5 ? -1 : 1; this.hurtT = Math.max(this.hurtT, Math.min(1, Math.max(0.2, strength))); this.flashT = 0.085; }
+  hurt(strength) { this.hurtSide = Math.random() < 0.5 ? -1 : 1; this.hurtT = Math.max(this.hurtT, Math.min(1, Math.max(0.2, strength))); if (!(this.flashCd > 0)) { this.flashT = 0.075; this.flashCd = 0.17; } }   // a fast gun strobes it, not holds it white: the status colour shows between flashes
   startDeath(fromDir) {
     if (this.dying) return;
     this.dying = true; this.deathT = 0;
@@ -98,6 +98,7 @@ export class Puppet {
     const sideV = S.vel.x * _right.x + S.vel.z * _right.z;
     this.hurtT = Math.max(0, this.hurtT - dt * 4);
     if (this.flashT > 0) this.flashT -= dt;
+    if (this.flashCd > 0) this.flashCd -= dt;
     this.windup = interpTo(this.windup, S.windup || 0, dt, 14);
     this.lunge = interpTo(this.lunge, S.lunge || 0, dt, 22);
     const stride = Math.min(1.3, Math.max(0, speed / Math.max(S.speedRef || 200, 1)));

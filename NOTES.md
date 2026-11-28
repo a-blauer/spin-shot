@@ -1282,3 +1282,28 @@ are clear at a glance and quick for someone who knows them.
 - Checks: weapons 55/55; ez/parts.json (pickups, ranks, bag merging, combos, slots, tune-ups, every machine); every
   family at III and every combo fired at a crowd (ez/combat.json): no errors, statuses on; workbench stills
   (ez/bench.py).
+
+## (92) What the elements and parts look like: on the enemy, where they land, and at the gun
+No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has its own look, kept small.
+- On the body: a status lights the enemy's edge in its colour (a rim glow in both body shaders, `iStat`, set in
+  Enemy.animate): fire flickers orange, frost holds ice blue, bleeding beats dark red, shock flashes white. Two or more
+  take turns every 0.4s. A hit flashes it in that colour instead of white (80%), so shooting a burning one flashes it
+  hot orange.
+- Hit flash: a fast gun now strobes an enemy instead of holding it white (at most one flash every 0.17s), and burn and
+  bleed ticks give a small flinch with no flash. Before, an SMG kept its target solid white and hid every colour.
+- Where a part lands (fx.partHit, pulled 26 toward the eye so it never hides inside a body): fire, a few flame tongues;
+  frost, a snowflake and shards; blood, a spray and drops; shock, two zaps and short sparks; mark, a ring closing
+  over the head; echo, a white ring; stagger, a red slash; pin, a flash at the wall.
+- What parts put on an enemy (Enemy.partMarks, a few sprites every 0.09s): Mark, a red reticle over the head;
+  Lodestone, one orange stud per charge circling at chest height; Static Build, crackle on the side facing you, more as
+  it fills; Tether, a blue line between the pair (fx.beam, a steady line); Pin, a steel bolt from the wall through the
+  body and out the front.
+- Flying back to you (fx.toward): Leech, red motes; Salvage, a green chip; Heat Sink, a blue spark. Throttled.
+- At the gun: the muzzle flash takes the colour of the gun's elements, one per shot in turn, and each shot throws a mote
+  of them (an ember, a fleck of frost, a drop of blood, a spark). Player.recompute sets vm.elems.
+- Clutter: storm and steam zones no longer stack (a new one near another feeds it; at most 4), the storm sits higher
+  and thinner, and the Tempest shows fire flickering inside it. The pin rider's burst (hits on a pinned or stunned
+  enemy) is the soft burst now, since it goes off on every such hit.
+- Checks: dg0 55; ez/parts.json and ez/combat.json, no errors (Tempest now one zone, was five); stills of every status,
+  mark and hit at eye level and close (ez/fxstill.py), the four gun flashes, and a real fight with a 5-part SMG against
+  a pack (ez/fight.py loaded|plain).
