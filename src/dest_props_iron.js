@@ -311,7 +311,7 @@ export function puddlingFurnace(seed = 1) {
 // rx, ry it holds between z0 and z1)
 const HEAPC = { ore: IR.ore, lime: IR.lime, coke: IR.coke, slag: IR.slag };
 // the height of a blob's drawn top (its facets, as G.blob lays them) over x, y; null off it. For seating things on it
-const blobTop = (cx, cy, cz, hx, hy, hz, { e = 2, nu = 20, nv = 12, warp = null } = {}) => {
+export const blobTop = (cx, cy, cz, hx, hy, hz, { e = 2, nu = 20, nv = 12, warp = null } = {}) => {
   const sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), p = 2 / e, P = [], T = [];
   for (let j = 0; j <= nv; j++) { const row = []; for (let i = 0; i < nu; i++) { const th = (i / nu) * Math.PI * 2, ph = -Math.PI / 2 + (j / nv) * Math.PI, cp = Math.cos(ph); let x = hx * sp(cp, p) * sp(Math.cos(th), p), y = hy * sp(cp, p) * sp(Math.sin(th), p), z = hz * sp(Math.sin(ph), p); if (warp) [x, y, z] = warp(x, y, z, cp * Math.cos(th), cp * Math.sin(th), Math.sin(ph)); row.push([cx + x, cy + y, cz + z]); } P.push(row); }
   for (let j = Math.floor(nv / 2); j < nv; j++) for (let i = 0; i < nu; i++) { const a = P[j][i], a2 = P[j][(i + 1) % nu], d = P[j + 1][i], d2 = P[j + 1][(i + 1) % nu]; T.push([a, a2, d], [a2, d2, d]); }

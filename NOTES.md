@@ -1080,3 +1080,46 @@
   10436/10436; chase from 30 spots: 0-3 creatures held up per run, never twice in one place (the brewery: 0-1).
   198 calls, 518k triangles.
 
+## (88) The Catacombs (Under the Hill, room 4) built
+- `dest_cata.js` + `dest_props_cata.js`. Underbarrow, where the hill gnomes have laid their dead since before the Hold
+  was cut: halls and galleries hewn from the soft limestone under the hill, every one under a vault. You come down the
+  stair from the day through the Gate of the Dead (its grille shut behind you, UNDERBARROW cut over it) into the
+  entrance hall: two keepers in stone either side of the way on, lamps in their hands. North the Long Gallery (niches in
+  five tiers both sides: sealed, open with the shroud in them, or broken) to the Founders' Rotunda: an octagon under a
+  ribbed dome, the day far up its shaft through the oculus, the four founders in their tombs along the corner walls and
+  the first king's tomb on its steps in the middle, where the Nightshade has grown its heart (the boss comes in front of
+  it). West the Ossuary (the old graves' bones stacked into its walls, rows of skulls through them, skulls heaped) and
+  the Gallery of the Fathers (a great barrel vault with lunettes and ribs, niches the length of both walls, the fathers'
+  tombs down its middle; its north end has fallen in: the broken edge of the vault, the earth sagging through the hole
+  with roots down out of it, the heap of stone under it and the Nightshade come up out of the heap). North-west the
+  Columbarium (walls of urns in little niches, stands of urns, ladders to the high rows). East the Family Vaults (each
+  family's tomb behind its grille, cut back into the outer walls) and the Embalmers' Hall (groin vaults on four piers:
+  tables, basins, oils on shelves, the dead on their biers, the well). North-east the Chapel of Rest (altar before its
+  carved screen on two steps, pews, memorial tablets). North the North Hall, the stations' floor, and the way on: the
+  stair down past its far arch, an ember glow far below, toward the Rot. The air: dust in the candlelight, the day's
+  dust drifting down the shaft under the oculus, the Nightshade's motes off the heart and the fallen vault.
+- New pieces: loculi, bones (two rows of skulls, lighter), bonePier, sarcophagus (a gnome's waist high, the effigy
+  life-size; an optional stepped base for the great ones), urns, candles, candleStand, altar, screen, pew, lectern,
+  grille, vaultFront (+ vaultSarc), wellHead, embalmTable, jarShelf, roots, cataPier, octWall (eight sides mitred,
+  coursed, four arches with voussoirs and imposts, a shaft and corbels in each corner), dome (octagonal cloister vault,
+  ribs down its groins, cornice, oculus curb), lightShaft, mourner, limeRubble, bier, basin, urnStand, ladder,
+  skullPile, gateGrille, stairUp, stairDown, octSteps, plaque. blobTop is now exported from dest_props_iron.
+- The vaults: each hall's is a heightfield, the higher of two families of barrels at every point (across x bay by bay,
+  along y), so one function gives plain barrels, barrels with lunettes and groin vaults; each quad is split along its
+  bay's groin; ribs are bands under the bay lines. The fallen vault: the quads gone (a ragged hole), the broken edge
+  round them, the earth over them sagging by its distance from the edge.
+- Walls: ruinWall/wallBodies in the limestone (bigger blocks, a string course at the springing); each stops at the face
+  of the one it meets, so no wall stands inside another's body. The rotunda's walls are one piece, their bodies on the
+  lines beside it.
+- Scale: the furniture is a gnome's (eye 150). It was first drawn at three times that (pews' backs over your eyes,
+  tombs taller than you) and all redrawn: tables and basins 70-85 high, pews 44/100, altar 110, lectern 130, tombs 105
+  to the lid.
+- Lesson (creatures): an exact-grid body shuts the cells whose middles lie within 28 of it, so a thing whose edge falls
+  just past a cell's middle leaves up to 78 of open floor inside shut cells beside it; a creature standing there turns
+  into the thing and sticks (a Bracketback at a tomb's corner). Free-standing things are placed so the shut cells hug
+  them (each side's free strip under ~30): centred on a cell's middle when size + 56 spans an odd number of cells, on a
+  cell's edge when even. Clutter across the line between two doorways (a brazier, candles, a plinth) held a Rotcap: the
+  entrance hall is kept clear between its arches.
+- Checks: loose parts 0, floating 0 of 346, clipping 0, invisible walls 0, walk-through 0. Grid 8493/8493; chase from
+  20 spots: none held up (Sporecallers keeping their range aside). Every tier 3-4 boss reaches 13 spots (130/130 twice;
+  an earlier run had the Rotwing dive into an Embalmers' pier once). 200 calls, 609k triangles.
