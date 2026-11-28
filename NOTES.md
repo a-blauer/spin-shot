@@ -1391,3 +1391,46 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   played, right, left, front, below, the off hand's far side, below it, its near side and front; reload frames; aiming).
   All 55 guns from four sides, reload frames for five, aiming for six, before/after stills; dg0 55, combat, parts and
   weapon tests.
+
+## (96) Gun parts level up from kills; elements are chosen when a gun evolves
+- Parts no longer rank up from duplicates. Each part does one thing and does more of it as it levels, I to V. It levels
+  from the kills of the gun it is on (an elite counts 3, a boss 10): 40 kills to II, 70 to III, 110 to IV, 160 to V. A solo run is about
+  900 kills, so a Common part fitted early to the gun you use most reaches V around the fourth room. Blade
+  parts level from blade kills. In the bag a part keeps its level and progress (player.bagXp) but does not level.
+- 33 single-purpose parts in four groups (cores.js FAMILIES):
+  - Numbers (the gun's own numbers, moved back onto parts): Heavy Rounds (+12% damage a level), Rapid Bolt (+6% fire
+    rate), Extended Mag (+20% magazine), Ammo Belt (+20% reserve), Quick Hands (+10% reload), Keen Sight (+3% crit),
+    Hollow Tip (+15% crit damage), Marksman Scope (+12% headshot), Feed Loop (+4% free shots), Steady Barrel (+10%
+    tighter), Primer (+3% chance to set off the gun's element; only drops once a gun has an element).
+  - Shot: Blast Cap, Concussive, Lodestone (every 8th hit at I down to every 4th at V), Split Barrel, Splitter, Grapeshot,
+    Piercing Tip, Ricochet (with Bank Shot's wall bounce as a chance).
+  - Tricks: Death Mark, Echo Chamber, Tether, Undertow, Pinning Bolt, Hollow Charge, Lingering, Heat Sink, Contagion.
+  - Support: Leech Rounds, Holster Loader (reloads 2.5s after holstering at I, 0.5s at V), Quick Draw, Salvage Rounds,
+    Whetstone.
+  The old families' rank riders became their own parts; the six rank unlocks (Holster, Pin, Salvage, Affliction, Mark,
+  Bind) now open groups of parts (a part's `lock`). Splitter, Contagion and Bank Shot became chances.
+- Rarity sets the starting level: Common I, Uncommon II, Rare III, Epic IV. Plain enemies drop mostly Common, the
+  stranger kinds and elites more Uncommon and Rare, bosses up to Epic (cores.js rollLevel). Drops are 45% of what they
+  were (descent.js dropBuff), and a boss's second part is 20% instead of 50%.
+- One of each kind on a gun. A part picked up fits the gun in hand if it has a free slot; if the gun has that kind lower,
+  the new one takes its place and the old goes to the bag with its progress; otherwise it waits in the bag.
+- Evolving in the Descent is only a part slot and an element: three slots, one more per evolve, one more Crowned (up to
+  eight). Evolution no longer raises damage, magazine, fire rate, pierce, chains or the signatures' tier scaling in the
+  Descent (player.evoTier is 0 there); the model still evolves. Outside the Descent evolving works as before.
+- Elements are no longer parts. Each evolve leaves an element to choose at the workbench for that gun: a new one at I,
+  or a step up for one it has (to III). Fire, Frost, Blood, Shock: 7/9/11% on hit (Shock 6/8/10%), with the old rank
+  riders at II and III (Accelerant, Pyre; Brittle crit, Shatter; Wound stagger, Bloodburst; Conductor, Static Build).
+  They live in S.tunes. Primer's ElementChance adds to the chance (runProcs).
+- Combos wake from the gun's elements at any level: two with Compressor: Fusion, three with the Crucible. Their chance
+  is 12% (was 20%).
+- The Compressor now presses two parts at V on one gun into one slot (S.packs), free. A pressed pair comes off whole, back
+  to the bag as two parts at V. Its sign reads TWO AT V - ONE SLOT. Achievement Under Pressure: press 10 pairs.
+- The Recycler: scrap by level 1/2/3/5/8; makes level I parts. The Fortune Teller: reroll keeps level and progress;
+  trade two of one level (two of the same part too) for a random part a level higher.
+- Workbench: five level pips and a progress bar on each part, four slots a row up to eight (locked ones say which evolve
+  opens them), pressed pairs shown as one slot, an Elements row with the duo or trio, a Choose an element panel with the
+  gun's suited elements marked, bag counts (x2), and parts that would only replace a better one dimmed. New help text.
+- Tests: ez/parts.json rewritten (drop levels, pickups and swaps, levelling and kill weights, evolve adds no numbers,
+  elements and combos, Primer, the Compressor, the Recycler, the Fortune Teller, the blade). ez/combat.json uses
+  elements and parts at V. ez/bench.py stills. fl/wt.json: signature numbers that grew with evolves (blast damage, the Bear
+  Trap's size, the Come-Back Kid's throw, the Lariat's reach) stay at their base in the Descent (expected).

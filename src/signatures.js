@@ -38,8 +38,8 @@ export const SIG = {
     text: 'The cylinder always holds six: anything that would add rounds adds that much damage instead. The sixth round always crits and hits twice as hard.',
     play: 'Count your shots. Spend five on the crowd and save the sixth for something that deserves it.', fav: ['Extended Mag', 'Quick Hands', 'Hollow Tip'], aff: { MagSize: 1.5, ReloadSpeed: 1.5 },
     mag: () => 6,
-    sheet: (p, S) => ({ dmg: 1 + Math.max(0, p.stat('MagSize')) + 0.1 * S.tier }),
-    shot(p, S, W, g, C) { C.mult *= 1 + Math.max(0, p.stat('MagSize')) + 0.1 * S.tier; if (C.last) { C.forceCrit = true; C.mult *= 2; C.tracer = [1, 0.35, 0.2]; p.addShake(0.7); p.fovKick += 3; say(p, front(p), 'SIXTH CHAMBER', [1, 0.45, 0.25]); } },
+    sheet: (p, S) => ({ dmg: 1 + Math.max(0, p.stat('MagSize')) + 0.1 * p.evoTier(S) }),
+    shot(p, S, W, g, C) { C.mult *= 1 + Math.max(0, p.stat('MagSize')) + 0.1 * p.evoTier(S); if (C.last) { C.forceCrit = true; C.mult *= 2; C.tracer = [1, 0.35, 0.2]; p.addShake(0.7); p.fovKick += 3; say(p, front(p), 'SIXTH CHAMBER', [1, 0.45, 0.25]); } },
     hud: (p, S) => (S.ammo === 1 ? ['SIXTH CHAMBER', '#ff7a4a'] : null),
   },
   Copperhead: {
@@ -301,7 +301,7 @@ export const SIG = {
     play: 'Throw a few fans, then reload on purpose with the pack on top of you. Reload speed is your fire rate.', fav: ['Quick Hands', 'Extended Mag', 'Piercing Tip'], aff: { ReloadSpeed: 2, MagSize: 1.5 },
     reload(p, S, W, g) {
       const n = S.ammo; if (n <= 0 || S.reserve <= 0) return;
-      const G = p.game, k = Math.min(45, n * 3), dmg = W.dmg * (1 + 0.2 * S.tier);
+      const G = p.game, k = Math.min(45, n * 3), dmg = W.dmg * (1 + 0.2 * p.evoTier(S));
       const muzzle = G.vm.muzzleWorld(), dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
       const up = new THREE.Vector3().setFromMatrixColumn(G.camera.matrixWorld, 1), prev = p.shotCtx;
       p.shotCtx = { sig: this, W, S, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 };

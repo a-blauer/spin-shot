@@ -302,14 +302,16 @@ export class Descent {
   dropBuff(E, at) {
     if (E.splitChild || E.noLoot || E.ai === 'Totem') return;
     const P = this.g.player;
-    const pick = (cap) => rollPart(P, cap);   // cores.js: a family, sometimes at rank II (bosses and elites more often)
+    const pick = (q) => rollPart(P, q);   // cores.js: a part, rarer (so starting at a higher level) from tougher enemies
     const drop = (cap, off = 0) => this.g.pickups.spawn('Buff', at.clone().add(V3(Math.cos(off) * (off ? 90 : 0), 0, Math.sin(off) * (off ? 90 : 0)).add(V3(0, 0, 60))), pick(cap));
-    // a boss leaves one good one and often a second, an elite leaves one about a third of the time, and the rank and file
-    // leave them rarely: a room is worth one or two (the odds thin as the rooms fill up). Half what it was.
-    if (E.isBoss) { drop(3, 0.5); if (Math.random() < 0.5) drop(3, 2.6); for (let k = 0; k < mutBoon('bossPart'); k++) drop(3, 4.4 + k); return; }
-    const odds = mutBoon('parts') * 0.5 * (E.elite ? 0.6 : Math.max(0.045, 0.1 - this.depth * 0.003) * (['Walker', 'Runner', 'Crawler'].includes(E.ai) ? 1 : 1.5)) * (1 + Math.max(0, P.stat('LuckFind')));
+    // a boss leaves one good one and sometimes a second, an elite leaves one about a quarter of the time, and the rank and
+    // file leave them rarely (the odds thin as the rooms fill up). Parts level from kills now, so fewer of them drop:
+    // a little under half what they did.
+    if (E.isBoss) { drop(3, 0.5); if (Math.random() < 0.2) drop(3, 2.6); for (let k = 0; k < mutBoon('bossPart'); k++) drop(3, 4.4 + k); return; }
+    const plain = ['Walker', 'Runner', 'Crawler'].includes(E.ai);
+    const odds = mutBoon('parts') * 0.5 * 0.45 * (E.elite ? 0.6 : Math.max(0.045, 0.1 - this.depth * 0.003) * (plain ? 1 : 1.5)) * (1 + Math.max(0, P.stat('LuckFind')));
     if (Math.random() >= odds) return;
-    drop(E.elite ? 3 : ['Walker', 'Runner', 'Crawler'].includes(E.ai) ? 1 : 2);
+    drop(E.elite ? 2 : plain ? 0 : 1);
   }
 
   // ------------------------------------------------------------------ what going down earns

@@ -258,7 +258,8 @@ function rewardCards(M) {
   if (R.starter) gun(R.starter, true);
   if (R.machine) { const D = MACHINES.find((m) => m.id === R.machine) || {}; out.push({ name: D.name, col: '#9affc0', kind: 'Machine', desc: D.text }); }
   (R.guns || []).forEach((g) => gun(g, false));
-  (R.parts || []).forEach((n) => { const F = FAMILIES.find((f) => f.name === n), U = F ? ups[famIndex(F.key, 1)] : (ups.find((x) => x.core && x.name === n) || {}); out.push({ img: 'data:image/svg+xml;utf8,' + encodeURIComponent(coreSvg(U, U.hex || '#fff').replace('style="', 'style="background:#14100e;')), name: n, col: U.hex || '#f2e8d5', kind: F ? 'Gun part family' : U.kind === 'combo' ? 'Trio (with the Crucible)' : 'Gun part', desc: F ? `${F.short}. Now drops in the Descent.` : U.desc || '' }); });
+  // a rank opens a group of parts (by its lock name: each part in it gets a card); a challenge opens a trio
+  (R.parts || []).flatMap((n) => { const L = FAMILIES.filter((f) => f.lock === n || f.name === n).map((f) => f.name); return L.length ? L : [n]; }).forEach((n) => { const F = FAMILIES.find((f) => f.name === n), U = F ? ups[famIndex(F.key, 1)] : (ups.find((x) => x.core && x.name === n) || {}); out.push({ img: 'data:image/svg+xml;utf8,' + encodeURIComponent(coreSvg(U, U.hex || '#fff').replace('style="', 'style="background:#14100e;')), name: n, col: U.hex || '#f2e8d5', kind: F ? 'Gun part family' : U.kind === 'combo' ? 'Trio (with the Crucible)' : 'Gun part', desc: F ? `${F.short}. Now drops in the Descent.` : U.desc || '' }); });
   (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
   (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
   if (R.heirloom) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
@@ -311,7 +312,7 @@ function rewardChips(R) {
   const out = [], chip = (name, kind, col) => out.push(`<s class="rch" style="--c:${col}"><i></i>${esc(name)}<em>${esc(kind)}</em></s>`), guns = game ? game.data.weapons : DATA.weapons;
   if (R.starter) chip(R.starter, 'starting gun', '#9fe0ff');
   if (R.machine) chip((MACHINES.find((m) => m.id === R.machine) || {}).name || R.machine, 'machine', '#9affc0');
-  (R.parts || []).forEach((u) => { const F = FAMILIES.find((f) => f.name === u); chip(u, 'part', F ? F.hex : '#ffcd5a'); });
+  (R.parts || []).flatMap((n) => { const L = FAMILIES.filter((f) => f.lock === n || f.name === n).map((f) => f.name); return L.length ? L : [n]; }).forEach((u) => { const F = FAMILIES.find((f) => f.name === u); chip(u, 'part', F ? F.hex : '#ffcd5a'); });
   (R.guns || []).forEach((g) => { const W = guns.find((w) => w.name === g) || {}; chip(g, 'gun', RARITY_HEX[W.rarity] || '#f2e8d5'); });
   (R.blades || []).forEach((b2) => { const W = MELEE.find((m) => m.name === b2) || {}; chip(b2, 'blade', RARITY_HEX[W.rarity] || '#f2e8d5'); });
   (R.upgrades || []).forEach((u) => chip(u, kindOf(u), '#c9bba9'));

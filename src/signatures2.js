@@ -50,7 +50,7 @@ export const SIG2 = {
     shot(p, S, W, g, C) { C.mult *= 1 + (g.keep || 0); },
     fire(p, S, W, g, C, F) {
       if (p.sgBoom && !p.sgBoom.done) p.game.projectiles.kill(p.sgBoom);
-      const P = p.sgBoom = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.life = 6; P.spin = 24; P.pierce = 99; const tk = S.tier || 0; P.vel.multiplyScalar(1 + 0.15 * tk); P.bm = { t: 0, back: false, n: 0, k: 1 + 0.15 * tk, out: 0.55 * (1 + 0.12 * tk) };
+      const P = p.sgBoom = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.life = 6; P.spin = 24; P.pierce = 99; const tk = p.evoTier(S); P.vel.multiplyScalar(1 + 0.15 * tk); P.bm = { t: 0, back: false, n: 0, k: 1 + 0.15 * tk, out: 0.55 * (1 + 0.12 * tk) };
       g.out = true; g.lost = T_(p) + 5.5; g.keep = 0;
     },
     pTick(p, P, dt) {
@@ -82,7 +82,7 @@ export const SIG2 = {
     name: 'Patience', short: 'Lays traps that grow 25% deadlier every second they wait, up to four times.',
     text: 'It throws a trap that arms where it lands. A set trap gets 25% deadlier every second it waits, up to four times as strong after twelve, then snaps on the first thing to step near, rooting everything in the blast. You can keep as many set as the magazine holds. Each evolution makes the trap a size bigger: a wider jaw and a wider blast.',
     play: 'Lay the room before the fight comes to you. The trap you set first is the one that kills the big one.', fav: ['Extended Mag', 'Blast Cap', 'Heavy Rounds'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 },
-    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, 0, 0.5, W); P.gravity = 1; P.vel.y += 220; P.life = 60; P.dmg0 = F.damage; P.spin = 5; P.sz = 1 + 0.1 * (S.tier || 0); P.splash *= P.sz; if (P.group) P.group.scale.setScalar(P.sz); },
+    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, 0, 0.5, W); P.gravity = 1; P.vel.y += 220; P.life = 60; P.dmg0 = F.damage; P.spin = 5; P.sz = 1 + 0.1 * p.evoTier(S); P.splash *= P.sz; if (P.group) P.group.scale.setScalar(P.sz); },
     snap(p, P, ripe) {
       const G = p.game, at = P.pos.clone().add(V3(0, 30, 0)); G.projectiles.kill(P); G.audio.playAt('S_Blade', at, 0.9, 0.7);
       asShot(p, ctxOf(P.sx), () => p.explodeAt(at, P.splash, P.dmg0 * (1 + ripe), 0.5, false, false, [1, 0.5, 0.2], null));
@@ -244,7 +244,7 @@ export const SIG2 = {
       const G = p.game, wall = G.phys.raycast(F.eye, F.dir, W.range), col = [0.86, 0.72, 0.46]; let best = null, bt = wall ? wall.distance : W.range;
       // a loop, not a bullet: anything the throw passes close to is the target
       for (const E of G.enemies) { if (E.dead || E.burrowed || E.emerging) continue; const t = G.rayEnemy(F.eye, F.dir, bt, E, 70); if (t !== null && t < bt) { bt = t; best = E; } }
-      const at = best ? best.pos.clone() : F.eye.clone().addScaledVector(F.dir, bt), R = 200 * (1 + 0.25 * (S.tier || 0)), foot = best ? best.pos.y - (best.half || 60) : at.y;
+      const at = best ? best.pos.clone() : F.eye.clone().addScaledVector(F.dir, bt), R = 200 * (1 + 0.25 * p.evoTier(S)), foot = best ? best.pos.y - (best.half || 60) : at.y;
       G.fx.tracer(F.muzzle, at, col, 3, 0.22); G.fx.ring(V3(at.x, foot + 4, at.z), R, col, 0.35);
       const eyeAt = V3(at.x, Math.max(at.y, foot + 60), at.z);
       const caught = near(G, at, R + 40).filter((E) => !E.burrowed && (E === best || G.phys.lineOfSight(eyeAt, E.pos)));
@@ -396,7 +396,7 @@ export const SIG2 = {
       if (G.time > (g.fxT || 0)) { g.fxT = G.time + 0.2; p.play('S_Ricochet', 0.7, 0.7, 0.05); G.fx.sparks(front(p), p.forward().negate(), [1, 0.85, 0.5], 6); say(p, front(p), 'BARRED', [0.9, 0.8, 0.6], 0.9); }
       return amount - b;
     },
-    shot(p, S, W, g, C) { if (g.store > 1) { C.mult *= 1 + g.store * 3 / (W.dmg * W.pellets * (1 + 0.2 * S.tier)); C.tracer = [1, 0.7, 0.3]; if (g.store > 40) { say(p, front(p), 'PAYBACK', [1, 0.7, 0.3], 1.2); p.addShake(0.6); } g.store = 0; } },
+    shot(p, S, W, g, C) { if (g.store > 1) { C.mult *= 1 + g.store * 3 / (W.dmg * W.pellets * (1 + 0.2 * p.evoTier(S))); C.tracer = [1, 0.7, 0.3]; if (g.store > 40) { say(p, front(p), 'PAYBACK', [1, 0.7, 0.3], 1.2); p.addShake(0.6); } g.store = 0; } },
     bar(p, S, W, g) { return g.store > 1 ? { v: g.store / this.cap(p), a: 0.999, b: 1, fill: true, col: '#ffb347' } : null; },
     hud: (p, S, W, g) => (g.store > 1 ? [`STORED  ${Math.round(g.store)}`, '#ffb347'] : p.aiming ? ['DOOR UP', '#d8c890'] : null),
   },
@@ -417,7 +417,7 @@ export const SIG2 = {
     },
     rkey(p, S, W, g) {
       const h = g.h || 0, G = p.game; if (h < 0.12 || G.time < (g.lock || 0)) return true;
-      g.h = 0; g.fT = G.time; const R = (300 + 320 * h) * (1 + p.stat('ExplosionRadius')), dmg = W.dmg * (1 + 0.2 * S.tier) * 32 * h, at = p.pos.clone();
+      g.h = 0; g.fT = G.time; const R = (300 + 320 * h) * (1 + p.stat('ExplosionRadius')), dmg = W.dmg * (1 + 0.2 * p.evoTier(S)) * 32 * h, at = p.pos.clone();
       G.fx.ring(V3(at.x, at.y - 80, at.z), R, [1, 1, 1], 0.4); for (let k = 0; k < 10; k++) { const a = k * 0.628; G.fx.puff(at.clone().add(V3(Math.cos(a) * R * 0.5, 0, Math.sin(a) * R * 0.5)), [1, 1, 1], 130, 0.6, V3(Math.cos(a) * 500, 120, Math.sin(a) * 500)); }
       p.play('S_Slam', 0.6, 1.5); p.addShake(0.8); say(p, front(p), `VENT  ${Math.round(h * 100)}%`, [0.85, 0.95, 1], 1.2);
       asShot(p, { sig: this, W, S, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 }, () => { for (const E of near(G, at, R, null)) { p.dealDamage(E, dmg, E.pos, E.pos.clone().sub(at).normalize(), false, 0.5, false); if (!E.dead) E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(650).add(V3(0, 260, 0))); } });

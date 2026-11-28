@@ -1139,11 +1139,11 @@ export class Hud {
         if (Sl.def < 0) return; const Wd = DATA.weapons[Sl.def], col = RARITY_HEX[Wd.rarity];
         this.text(`${i + 1}`, lx, ly, 16 * S, 'rgba(242,232,213,0.5)', 'left', F_TXT, 700); this.text(Wd.name.toUpperCase(), lx + 22 * S, ly, 22 * S, col, 'left', F_BIG, 400, 0.08);
         { const t = Math.min(3, Sl.tier), ew = t < 3 ? this.text('\u2605'.repeat(3 - t), rx, ly, 16 * S, 'rgba(242,232,213,0.18)', 'right', F_TXT, 700) : 0, fw = t ? this.text('\u2605'.repeat(t), rx - ew, ly, 16 * S, GOLD, 'right', F_TXT, 700) : 0; this.text(Wd.cls, rx - ew - fw - 8 * S, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); } ly += 22 * S;
-        if (Sl.cores && (Sl.cores.length || (Sl.tunes && Sl.tunes.length))) {   // the Descent: its parts (family and rank), then its tune-ups
+        if (Sl.cores && (Sl.cores.length || (Sl.packs && Sl.packs.length) || (Sl.tunes && Sl.tunes.length))) {   // the Descent: its parts (kind and level), its pressed pairs, then its elements
           let px = lx + 22 * S;
-          for (const u of Sl.cores.concat(Sl.tunes || [])) { const U = DATA.upgrades[u]; if (!U) continue; const w = this.text(U.name, px, ly, 15 * S, U.hex || BONE, 'left', F_TXT, 700, 0.06); px += w + 14 * S; if (px > rx - 90 * S) { px = lx + 22 * S; ly += 18 * S; } }
+          for (const u of Sl.cores.concat(...(Sl.packs || []), Sl.tunes || [])) { const U = DATA.upgrades[u]; if (!U) continue; const w = this.text(U.name, px, ly, 15 * S, U.hex || BONE, 'left', F_TXT, 700, 0.06); px += w + 14 * S; if (px > rx - 90 * S) { px = lx + 22 * S; ly += 18 * S; } }
           ly += 20 * S;
-        } else if (!Sl.mods.length) { this.text(game && game.descent ? 'No parts yet' : 'No workbench upgrades', lx + 22 * S, ly, 14 * S, 'rgba(242,232,213,0.4)', 'left', F_TXT, 600); ly += 20 * S; }
+        } else if (!Sl.mods.length || (game && game.descent)) { this.text(game && game.descent ? 'No parts yet' : 'No workbench upgrades', lx + 22 * S, ly, 14 * S, 'rgba(242,232,213,0.4)', 'left', F_TXT, 600); ly += 20 * S; }
         if (!(game && game.descent)) for (const u of Sl.mods) { const U = DATA.upgrades[u]; this.text(U.name, lx + 22 * S, ly, 15 * S, RARITY_HEX[U.rarity], 'left', F_TXT, 700, 0.06); ly += 18 * S; for (const l of this.wrap(U.desc, lw - 46 * S, 13 * S).slice(0, 2)) { this.text(l, lx + 22 * S, ly, 13 * S, '#b5ab9a', 'left', F_TXT, 600); ly += 16 * S; } ly += 2 * S; }
         ly += 12 * S;
       });
@@ -1216,7 +1216,7 @@ export class Hud {
         for (const d of last) { this.text(`-${Math.round(d.dmg)}`, x + 50 * S, y, 19 * S, '#ff8a80', 'right', F_TXT, 700); this.text(`${d.who}   ${(game.deathTime - d.t).toFixed(1)}s before`, x + 62 * S, y, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 600); y += 26 * S; }
       } }
     const survived = Math.max(0, game.round - 1);
-        const stats = game.descent ? [['ROOM', Math.min(5, game.descent.room)], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PARTS', Object.values(P.coreInv || {}).reduce((a, b) => a + b, 0) + P.weapons.reduce((a, w) => a + ((w.cores && w.cores.length) || 0), 0)]] : [['ROUND', game.round], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PURSE', `$${cash(P.money)}`]];
+        const stats = game.descent ? [['ROOM', Math.min(5, game.descent.room)], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PARTS', Object.values(P.coreInv || {}).reduce((a, b) => a + b, 0) + P.weapons.reduce((a, w) => a + ((w.cores && w.cores.length) || 0) + 2 * ((w.packs && w.packs.length) || 0), 0)]] : [['ROUND', game.round], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PURSE', `$${cash(P.money)}`]];
     const cw = 170 * S, total = cw * stats.length, x0 = W / 2 - total / 2;
     g.globalAlpha = a; this.panel(x0 - 20 * S, cy + 96 * S, total + 40 * S, 110 * S, 'rgba(255,205,90,0.7)', 'rgba(20,10,16,0.8)', 12 * S); g.globalAlpha = 1;
     stats.forEach(([k, v], i) => {
@@ -1253,7 +1253,7 @@ export class Hud {
     const cy = H * 0.36;
     this.text('LEVEL COMPLETE', W / 2, cy, 140 * S, GOLD, 'center', F_BIG, 400, 0.06);
     this.text((game.map.final?.win || ""), W / 2, cy + 56 * S, 28 * S, BONE, 'center', F_TXT, 700, 0.1);
-    const stats = game.descent ? [['ROOM', Math.min(5, game.descent.room)], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PARTS', Object.values(P.coreInv || {}).reduce((a, b) => a + b, 0) + P.weapons.reduce((a, w) => a + ((w.cores && w.cores.length) || 0), 0)]] : [['ROUND', game.round], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PURSE', `$${cash(P.money)}`]];
+    const stats = game.descent ? [['ROOM', Math.min(5, game.descent.room)], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PARTS', Object.values(P.coreInv || {}).reduce((a, b) => a + b, 0) + P.weapons.reduce((a, w) => a + ((w.cores && w.cores.length) || 0) + 2 * ((w.packs && w.packs.length) || 0), 0)]] : [['ROUND', game.round], ['KILLS', P.kills], ['HEADSHOTS', P.headshots], ['UPGRADES', P.upgradeOrder.length], ['PURSE', `$${cash(P.money)}`]];
     const cw = 170 * S, total = cw * stats.length, x0 = W / 2 - total / 2;
     this.panel(x0 - 20 * S, cy + 96 * S, total + 40 * S, 110 * S, GOLD, 'rgba(20,10,16,0.85)', 12 * S);
     stats.forEach(([k, v], i) => { const sx = x0 + cw * (i + 0.5); this.text(k, sx, cy + 132 * S, 15 * S, 'rgba(242,232,213,0.65)', 'center', F_TXT, 700, 0.06); this.text(`${v}`, sx, cy + 182 * S, 40 * S, i === 5 ? GOLD : BONE, 'center', F_BIG, 400, 0.1); });

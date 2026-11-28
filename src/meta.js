@@ -148,7 +148,7 @@ export const ACHIEVEMENTS = [
   { id: 'fit50', group: 2, name: 'Tinkerer', desc: 'Fit 50 parts at the workbench', stat: 'fits', need: 50, renown: 400 },
   { id: 'evo10', group: 2, name: 'Evolution', desc: 'Evolve guns 10 times', stat: 'mods', need: 10, renown: 600 },
   { id: 'evo4', group: 2, name: 'Fully Evolved', desc: 'Evolve one gun all the way to IV', stat: 'dEvo', need: 4, parts: ['Thermal Shock'] },
-  { id: 'press10', group: 2, name: 'Under Pressure', desc: 'Rank up 10 parts at the Compressor', stat: 'ranked', need: 10, renown: 500 },
+  { id: 'press10', group: 2, name: 'Under Pressure', desc: 'Press 10 pairs of parts into one slot at the Compressor', stat: 'packed', need: 10, renown: 500 },
   { id: 'fuse3', group: 2, name: 'Alchemist', desc: 'Wake a duo or a trio on a gun 3 times', stat: 'combos', need: 3, renown: 800 },
   { id: 'scrap40', group: 2, name: 'Scrapper', desc: 'Scrap 40 parts at the Recycler', stat: 'scrapped', need: 40, renown: 500 },
   { id: 'make10', group: 2, name: 'Made to Order', desc: 'Make 10 parts at the Recycler', stat: 'made', need: 10, renown: 600 },
@@ -176,11 +176,13 @@ const clears = (lvl) => WORLD.filter((m) => (S.stats['clear_' + m.id] || 0) >= l
 const DERIVED = { mapsCleared: () => clears(1), hardClears: () => clears(2), nmClears: () => clears(3), rank: () => rankOf(S.stats.xp || 0) };
 const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 
+// the parts each rank's lock name opens (cores.js: a part's lock)
+const PART_GROUPS = { Holster: ['Holster Loader', 'Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Salvage: ['Salvage Rounds'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
 export function rewardText(A) {
   const out = [];
   if (A.starter) out.push(`${A.starter} as a starting gun`);
   if (A.machine) out.push(`Machine: ${MACHINE_NAMES[A.machine]}`);
-  if (A.parts) out.push(`${A.parts.length} new parts: ${A.parts.join(', ')}`);
+  if (A.parts) { const L = A.parts.flatMap((n) => PART_GROUPS[n] || [n]); out.push(`New part${L.length > 1 ? 's' : ''}: ${L.join(', ')}`); }
   if (A.guns) out.push(...A.guns);
   if (A.blades) out.push(...A.blades);
   if (A.upgrades) out.push(...A.upgrades);

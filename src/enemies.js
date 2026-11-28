@@ -691,7 +691,7 @@ export class Enemy {
     }
     const R = this.radius || 30, cam = G.camera.position;
     // Lodestone: its charges, one glowing stud each, circling it at chest height just outside the body
-    if (this.lode > 0) { const r = R * 2.6, y = this.pos.y + this.half * 0.15; for (let k = 0; k < this.lode; k++) { const a = T * 3.2 + k * 2.094; fx.add({ pos: V(this.pos.x + Math.cos(a) * r, y + Math.sin(a * 2) * 6, this.pos.z + Math.sin(a) * r), life: 0.12, size0: 40, size1: 32, c0: [1, 0.68, 0.3, 1], tex: 'FX_Glow', kind: 'add', glow: 2.6 }); } }
+    if (this.lode > 0) { const r = R * 2.6, y = this.pos.y + this.half * 0.15; for (let k = 0; k < this.lode; k++) { const a = T * 3.2 + k * 6.283 / Math.max(3, (this.lodeN || 4) - 1); fx.add({ pos: V(this.pos.x + Math.cos(a) * r, y + Math.sin(a * 2) * 6, this.pos.z + Math.sin(a) * r), life: 0.12, size0: 40, size1: 32, c0: [1, 0.68, 0.3, 1], tex: 'FX_Glow', kind: 'add', glow: 2.6 }); } }
     // Static Build: static crawling over the side facing you, more of it as it fills
     if (this.statN > 0) { const n = this.statN >= 6 ? 2 : 1; for (let k = 0; k < n; k++) { if (Math.random() > 0.35 + this.statN / 10) continue; const d = V(frandRange(-1, 1), 0, frandRange(-1, 1)).normalize(), tc = V(cam.x - this.pos.x, 0, cam.z - this.pos.z).normalize(); if (d.dot(tc) < 0) d.negate();
       fx.add({ pos: V(this.pos.x + d.x * R * 1.25, this.pos.y + frandRange(-0.5, 0.7) * this.half, this.pos.z + d.z * R * 1.25), life: 0.1, size0: 26 + this.statN * 5, size1: 34 + this.statN * 5, rot: Math.random() * 360, c0: [0.92, 0.92, 1, 1], c1: [0.6, 0.7, 1, 0], tex: 'FX_Zap', kind: 'add', glow: 2.2 }); } }
