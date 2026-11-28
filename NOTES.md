@@ -1123,3 +1123,48 @@
 - Checks: loose parts 0, floating 0 of 346, clipping 0, invisible walls 0, walk-through 0. Grid 8493/8493; chase from
   20 spots: none held up (Sporecallers keeping their range aside). Every tier 3-4 boss reaches 13 spots (130/130 twice;
   an earlier run had the Rotwing dive into an Embalmers' pier once). 200 calls, 609k triangles.
+
+## (89) The Rootgate (The Rot, room 5) built
+- The last of the twenty. The head of the valley, where the Root comes up out of its pit. The first wardens walled the
+  pit in: the Rootwall, an arc of dark stone across the valley from cliff to cliff, towers along it with their fires,
+  and in its middle the Rootgate (two roofed drum towers, the great doors between them barred and chained from this
+  side, machicolations over them, the name on their gallery). The Wardens of the Gate kept the fire-line; when the Rot
+  rose they burned all they could, and it came through the wall at the breach (west of the gate: a notch torn down out
+  of a length of wall, its stone spilled out in a heap, the Char's heart grown out of the heap) and back through the
+  ashes as the Char. You come in from the south past a rockfall that has shut the pass behind you, through the gate in
+  the outer palisade (its leaves swung right back), past the burned wardens' village (three cottage shells, west), the
+  supply depot (a lean-to of stores, east), the burn pits, the beacon on its tower, the engine shed (its roof half
+  burnt, the steam fire engine and the pump cart in it), the barracks and the warden's hall (shells, their roof timbers
+  fallen in against the walls), the wardens' last stand across the road (sandbags, barrels, crates, given up), the
+  fire-line (fire pits and stake runs before the wall), to the parade ground and the stations before the gate. The way
+  on: through the Rootgate, down to the Root. Over the wall the Char's great caps and the Root's smoke going up; the
+  valley's cliffs either side. The air: ash coming down, embers off every fire, smoke off the burn pits, the Char's
+  motes off its heart, the Root's sparks over the wall.
+- New pieces (dest_props_root.js, keys 'rtg...'): rootWall (coursed, a battered foot, slits, a string course, a
+  parapet on corbels, merlons; a breach torn through it), drumTower (a fire basket on top, or the gatehouse's roof),
+  gateBlock, firePit, cheval, burnPit, palisade, outerGate, fireEngine, leanTo, sandbags, wallHeap, rockfall (with
+  rockfallTop and rockfallEdge).
+- The cliffs: each side a strip along a smoothed toe line, in rows 140 apart: a scree, then a face leaning back with
+  gullies, ledges, strata and a little roughness on every point, then a brow. The south is shut by the two sides
+  coming in as spurs and the rockfall between them. The scree is in lengths of 8 rows with bodies along its toe, the
+  face in lengths of 16; the palisade runs to the toe on either side.
+- Lessons:
+  - Shape keys are one cache for the whole run. The Ridge already had the 'rg' prefix, and the Rootgate's veins drew as
+    the Ridge's (green, in the wrong place). The Rootgate's keys are all 'rtg' now; a scan of every literal key found no
+    other clash (the two 'dbwall' builders are the same code).
+  - pick(list, i) with a fractional i gives no colour (black): the outer gate's planks and the gatehouse's merlons.
+  - The scans only take pieces whose middle is inside hx+300, hy+300, so a big edge piece centred outside leaves its
+    bodies reading as invisible walls: the screes are pieces of their own, the rockfall is two halves.
+  - A hand-built mesh gives each quad one colour (both its triangles start at the same corner), or two colours make a
+    diamond quilt; strata are kept broader than a row.
+  - The breach: a block over the gap is laid only if the course under it carries it (40 of overlap), so none hangs.
+  - Thin bodies kept off the walking grid that stand across a creature's way held creatures (the open gate's leaves,
+    the warning boards): the leaves now rest flat against the palisade, the boards shut their cells.
+  - The walk-through probe goes out from a piece's middle, so a long piece turned off the axes is probed along its own
+    length from inside its body: the longest stake runs are laid in two sections.
+  - The sun from the north left every face you look at in shadow (the wall, the leaves): it comes from the west, high.
+- Checks: loose parts 0, floating 0 of 418, clipping 0, invisible walls 0, walk-through 0. Grid 9074/9074; chase from
+  27 spots: nothing held twice (three one-off holds in crowds did not repeat; Sporecallers aside). 219 calls, 385k
+  triangles.
+- With this the Descent's twenty destinations are all built.
+

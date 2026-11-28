@@ -30,6 +30,7 @@ import { buildInn, innAir } from './dest_inn.js';
 import { buildRidge, ridgeAir } from './dest_ridge.js';
 import { buildIron, ironAir } from './dest_iron.js';
 import { buildCata, cataAir } from './dest_cata.js';
+import { buildRoot, rootAir } from './dest_root.js';
 
 export const DSP = 20000;   // one destination's cell on the map
 const C = (h) => new THREE.Color(h);
@@ -74,6 +75,8 @@ export const DEST_DEFS = [
     air: { sky: 0x98a0ae, fog: 0xbca88e, fogStart: 2100, fogDensity: 0.00009, fogMax: 0.8, sun: [0.46, -0.4, 0.48], lit: [1.06, 0.96, 0.86, 1.03], shadow: [0.46, 0.44, 0.55, 0.82], sprite: [1.03, 0.97, 0.9] } },
   { key: 'cata', region: 3, name: 'The Catacombs', hx: 5400, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildCata, ambient: cataAir,
     air: { sky: 0x08080a, fog: 0x2a231e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
+  { key: 'root', region: 4, name: 'The Rootgate', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildRoot, ambient: rootAir,
+    air: { sky: 0x6e5a50, fog: 0x7e6252, fogStart: 1600, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.6, -0.22, 0.62], lit: [1.06, 0.86, 0.72, 1.0], shadow: [0.42, 0.38, 0.44, 0.82], sprite: [1.02, 0.9, 0.84] } },
 ];
 export const destOrigin = (i) => [(i % 5) * DSP, -(1 + Math.floor(i / 5)) * DSP];
 // the walking grid has to reach every destination: the box they all sit in, with room for their edges
