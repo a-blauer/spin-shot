@@ -27,7 +27,7 @@ export const STAGES = 3;                     // each destination is three of the
 export const REGIONS = [
   { name: 'The Vale', strain: 0, dests: ['Bramble Farm', 'Cider Orchard', 'Millbrook', 'Crossroads Inn'] },
   { name: 'The Wildwood', strain: 2, dests: ['Old Oak Woods', 'Bogwater Fen', 'Lantern Lake', "Ranger's Ridge"] },
-  { name: 'The Works', strain: 1, dests: ['Cogsworth Depot', 'Market Town', 'The Brewery', 'Ironworks'] },
+  { name: 'The Works', strain: 1, dests: ['Cogsworth Depot', 'Market Town', 'The Brewery', 'The Ironworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Sporefall Wood', 'The Withered Abbey', 'The Weeping Garden', 'The Rootgate'] },
 ];

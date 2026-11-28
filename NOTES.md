@@ -438,7 +438,7 @@
   5 regions of 4; bosses at the end of rooms 2 and 4 only; one destination from each region, in order.
 - REGIONS (descent.js): The Vale (Bramble Farm, Cider Orchard, Millbrook, Crossroads Inn; strain Toadstool),
   The Wildwood (Old Oak Woods, Bogwater Fen, Lantern Lake, Ranger's Ridge; Mirecap), The Works (Cogsworth Depot,
-  Market Town, The Brewery, Ironworks; Rustcap), Under the Hill (Copperdeep Mine, Glimmer Caves, The Old Hold,
+  Market Town, The Brewery, The Ironworks; Rustcap), Under the Hill (Copperdeep Mine, Glimmer Caves, The Old Hold,
   The Catacombs; Nightshade), The Rot (Sporefall Wood, The Withered Abbey, The Weeping Garden, The Rootgate; Char).
   Room 6 is the raid at the Root (strain Char).
 - DESTS 5, ROOMS 6 (raid), STAGES 3. A room's horde comes in three stretches with no lull: depthOf(room, stage) =
@@ -1033,3 +1033,50 @@
 - Checks: loose parts 0, floating 0 of 872, clipping 0, invisible walls 0, walk-through 0. Grid 9244/9244; chase clean
   from 28 spots; all ten tier-3/4 bosses reach 13 spots (the ring, the hut, the kennels, the hoist, the viewpoint, the
   beacon, the mire, the corners). 292 calls, 660k triangles.
+
+## (87) The Ironworks (the Works, room 3) built
+- `dest_iron.js` + `dest_props_iron.js`. Hammerdown Ironworks, under the bank on the west side of the valley, where the
+  Works' iron is made. The road comes up from the south past the furnacemen's terrace and their allotments to the gate
+  in the works wall (HAMMERDOWN IRONWORKS on its arch; a side gate west and east, the railway's way out by the east
+  corner): the office and the weighbridge inside. Under the bank the blast furnace (battered sandstone in courses, iron
+  bands, the tapping arch with the last glow in its tap hole, tuyere niches, the charging house on its railed top), its
+  charging bridge over to it from the bank's top with a tub of ore on it; before it the casting house, its sand
+  against the furnace's foot, the sow and the pig beds moulded in it. South of it the blowing engine house (coursed
+  stone, tall round-headed windows, the beam out through the bob wall to the blowing cylinder), the blast main round to
+  the tuyere on the furnace's south side; behind it the boiler house, its stack and the steam main, coal by it. North
+  along the bank the lift up to the bank's top (a tub on its cage half way) and the coke ovens in their bench, coke
+  drawn and heaped before them. The stockyard in the middle: ore and limestone heaped under two gantry cranes, the
+  tramway past them out to the lift with its tubs. East the rolling mill: its long open shed with a louvred lantern, the
+  mill engine and its flywheel half sunk in its pit, the shaft on to two roll stands, the steam hammer at the south
+  end; the puddling furnaces in a row beside it with their fires still in (sparks off their stacks). The goods yard:
+  pigs, cogwheels on cradles and in stacks, cast pipes. The siding and its loop along the east wall, the engine and
+  its wagons, the water crane. The fitting shop and the smithy north of the mill. North-east the slag tip (glassy,
+  tongues down its sides, the tramway along a bank on its top, the last tub tipped over at the stop); north-west the
+  reservoir that fed the boilers (shallow: anything can wade it) and its pump house. The Rustcap came up in the
+  stockyard among the ore: its heart there between the gantries, its threads out over the works, its sacs hanging from
+  the gantries, the casting house's trusses, the mill's roof, the charging bridge and the lift. The way on: the old
+  road north between the tip and the reservoir.
+- New pieces: bankWall (piers can start higher, over something stood against its foot), ovenBench, blastFurnace (its
+  glow apart), chargingBridge, castHouse, engineHouse, roundStack, millShed, millEngine, rollStand, steamHammer,
+  puddlingFurnace, heap (ore, lime, coke, slag), tramway, tub, pigStack, cogStack, cogStand, pipeStack, slagTip
+  (+ tipTongues, for their bodies), reservoir, pipeLine (straight lengths and elbows; a smoothed path swung wide at its
+  corners), worksWall, lift.
+- Bodies: heaps, the tip and its tongues as ovals of slices along and across them in courses (`oval`: no corner of a
+  box standing out past the heap); the furnace in three courses for its batter, the tapping arch left open; slanted
+  legs as steps (`legBody`, now never under 80 high: lower steps made a stair creatures climbed); the gantries' feet
+  solid to 50.
+- Seating: a heap's lumps sit on its drawn facets (`blobTop` works out the height of a blob's faceted top as G.blob
+  lays it, warp and all); lumps placed on the smooth surface floated or sank where the facets cut under it.
+- Lesson (creatures): a cell the walking grid has shut for a thin post is mostly open ground; a creature that strays
+  into it heads for the best next cell even when that lies straight through the post, and sticks there. Thin things
+  (posts, columns, legs, little caps, the crane) stay off the grid and are slid round. Gate piers stand each in the
+  middle of a grid cell (the grid is laid on hundreds) so the grid shuts just the pier, not open ground beside it.
+  Narrow V's (an oven door swung out from its bench) trap creatures coming in at a slant: the doors stand barely ajar.
+  The chase test's "stuck" also counts creatures making a long way round (out of a wall's gate); the brewery shows
+  the odd one too. Walled-in cells (round the tip's tongues) are shut on the grid at the end of the build.
+- A neighbour's far scenery can fall inside a place's square (the brewery's far stacks lie in the Ironworks'); only
+  the place you are in is drawn, so the scan's one walk-through left (the brewery's stack) is not there in play.
+- Checks: loose parts 0, floating 0 of 498, clipping 0, invisible walls 0, walk-through 0 of its own. Grid
+  10436/10436; chase from 30 spots: 0-3 creatures held up per run, never twice in one place (the brewery: 0-1).
+  198 calls, 518k triangles.
+

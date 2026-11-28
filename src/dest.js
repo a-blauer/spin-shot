@@ -28,6 +28,7 @@ import { buildHold, holdAir } from './dest_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
 import { buildInn, innAir } from './dest_inn.js';
 import { buildRidge, ridgeAir } from './dest_ridge.js';
+import { buildIron, ironAir } from './dest_iron.js';
 
 export const DSP = 20000;   // one destination's cell on the map
 const C = (h) => new THREE.Color(h);
@@ -68,6 +69,8 @@ export const DEST_DEFS = [
   { key: 'inn', region: 0, name: 'The Crossroads Inn', hx: 5400, hy: 5800, H: 2400, flip: 1, bed: 'S_AmbWind', build: buildInn, ambient: innAir,
     air: { sky: 0x86a0c6, fog: 0xd8bc90, fogStart: 2300, fogDensity: 0.00007, fogMax: 0.78, sun: [0.55, -0.35, 0.36], lit: [1.1, 0.95, 0.8, 1.02], shadow: [0.44, 0.45, 0.6, 0.82], sprite: [1.04, 0.97, 0.88] } },  { key: 'ridge', region: 1, name: "Ranger's Ridge", hx: 4400, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildRidge, ambient: ridgeAir,
     air: { sky: 0x8ab0d8, fog: 0xb4c4d0, fogStart: 2600, fogDensity: 0.00006, fogMax: 0.8, sun: [-0.58, -0.3, 0.52], lit: [1.05, 1.0, 0.92, 1.02], shadow: [0.42, 0.46, 0.62, 0.82], sprite: [1.0, 1.0, 0.98] } },
+  { key: 'iron', region: 2, name: 'The Ironworks', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildIron, ambient: ironAir,
+    air: { sky: 0x98a0ae, fog: 0xbca88e, fogStart: 2100, fogDensity: 0.00009, fogMax: 0.8, sun: [0.46, -0.4, 0.48], lit: [1.06, 0.96, 0.86, 1.03], shadow: [0.46, 0.44, 0.55, 0.82], sprite: [1.03, 0.97, 0.9] } },
 ];
 export const destOrigin = (i) => [(i % 5) * DSP, -(1 + Math.floor(i / 5)) * DSP];
 // the walking grid has to reach every destination: the box they all sit in, with room for their edges
