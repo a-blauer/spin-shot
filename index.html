@@ -164,21 +164,21 @@ body:not(.ready) #title .menu { display: none; }
 #progress .pc.skin { cursor: pointer; } #progress .pc.skin.locked { cursor: default; opacity: 0.6; }
 #progress .sw { display: inline-flex; border-radius: 3px; overflow: hidden; } #progress .sw i { width: 14px; height: 24px; display: block; }
 #progress .pstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } #progress .pstats div { background: rgba(255,255,255,0.05); padding: 12px 14px; } #progress .pstats b { display: block; font-family: "Big Shoulders Display"; font-weight: 400; font-size: 30px; color: #ffcd5a; } #progress .pstats span { color: #b9ad98; }
-#claim { display: none; position: fixed; inset: 0; z-index: 8; align-items: flex-start; justify-content: center; overflow: auto; background: rgba(8,4,8,0.82); cursor: default; padding: 5vh 3vw; box-sizing: border-box; }
-#claim .cbox { background: #1a0e16; border: 2px solid #7dff8a; padding: 20px 26px 22px; width: min(720px, 100%); box-sizing: border-box; margin: auto; animation: claimpop 0.28s ease-out; }
+#claim { display: none; position: fixed; inset: 0; z-index: 8; align-items: flex-start; justify-content: center; overflow: auto; background: rgba(20,12,8,0.72); backdrop-filter: blur(3px); cursor: default; padding: 5vh 3vw; box-sizing: border-box; font-family: "Nunito", sans-serif; font-weight: 700; color: #f6ead6; }
+#claim .cbox { background: linear-gradient(180deg, #2e2016 0%, #1e150e 100%); border: 1px solid rgba(255,205,90,0.55); border-radius: 18px; box-shadow: 0 30px 90px rgba(0,0,0,0.65), 0 0 40px rgba(255,205,90,0.12); padding: 22px 28px 24px; width: min(720px, 100%); box-sizing: border-box; margin: auto; animation: claimpop 0.28s ease-out; }
 @keyframes claimpop { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #claim .cbox { animation: none; } }
-#claim .ck { font-family: "Big Shoulders Display"; font-size: 18px; letter-spacing: 3px; color: #7dff8a; }
-#claim h3 { font-family: "Big Shoulders Display"; font-weight: 400; font-size: 34px; letter-spacing: 1px; color: #ffcd5a; margin: 6px 0 0; line-height: 1.05; }
-#claim .chow { color: #b9ad98; font-size: 15px; font-weight: 600; margin: 2px 0 10px; }
+#claim .ck { font-family: "Nunito", sans-serif; font-weight: 900; font-size: 14px; letter-spacing: 3px; color: #8fe08a; }
+#claim h3 { font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 34px; letter-spacing: 0.4px; color: #ffcd5a; margin: 6px 0 0; line-height: 1.05; }
+#claim .chow { color: #b8aa9a; font-size: 16px; font-weight: 600; margin: 4px 0 14px; }
 #claim .citems { display: grid; gap: 10px; }
 #claim .cbox.many { width: min(1040px, 100%); } #claim .cbox.many .citems { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); } #claim .cbox.many .cimg { flex-basis: 72px; height: 72px; } #claim .cbox.many .citem.wide .cimg { flex-basis: 132px; height: 72px; } #claim .cbox.many .ctxt b { font-size: 20px; } #claim .cbox.many .ctxt p { font-size: 14px; }
-#claim .citem { display: flex; gap: 14px; align-items: center; background: rgba(255,255,255,0.05); border-left: 4px solid #ffcd5a; padding: 10px 14px; }
-#claim .cimg { flex: 0 0 96px; height: 96px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.35); border-radius: 6px; overflow: hidden; } #claim .cimg img { width: 100%; height: 100%; object-fit: contain; }
+#claim .citem { display: flex; gap: 14px; align-items: center; background: #38291c; border: 1px solid rgba(255,255,255,0.06); border-left: 4px solid #ffcd5a; border-radius: 12px; padding: 10px 14px; }
+#claim .cimg { flex: 0 0 96px; height: 96px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; } #claim .cimg img { width: 100%; height: 100%; object-fit: contain; }
 #claim .citem.wide .cimg { flex-basis: 190px; height: 104px; }
 #claim .csw i { flex: 1; height: 100%; display: block; }
-#claim .ctxt b { display: block; font-family: "Big Shoulders Display"; font-weight: 400; font-size: 24px; letter-spacing: 1px; } #claim .ctxt em { display: block; font-style: normal; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #9c9284; font-weight: 700; } #claim .ctxt p { margin: 5px 0 0; color: #e0d6c4; font-size: 15px; font-weight: 600; }
-#claim button { font-family: "Big Shoulders Display"; font-size: 20px; padding: 9px 26px; border: 0; border-radius: 6px; cursor: pointer; background: #7dff8a; color: #0c1a10; }
+#claim .ctxt b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 22px; letter-spacing: 0.2px; } #claim .ctxt em { display: block; font-style: normal; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #9c9284; font-weight: 700; } #claim .ctxt p { margin: 5px 0 0; color: #e0d6c4; font-size: 15px; font-weight: 600; }
+#claim button { font-family: "Fraunces", Georgia, serif; font-size: 21px; padding: 10px 30px; border: 0; border-radius: 12px; cursor: pointer; background: #ffcd5a; color: #140d12; box-shadow: 0 4px 0 #a8781e; }
 #claim #cok { display: block; margin: 18px auto 0; } #claim .cequip { font-size: 15px; padding: 5px 14px; margin-top: 8px; background: #f2e8d5; color: #140d12; } #claim .cequip:disabled { opacity: 0.6; cursor: default; }
 #title .menu .badge { font-size: 15px; line-height: 20px; }
 @media (max-width: 560px) { #claim .citem { flex-direction: column; align-items: flex-start; } #claim .citem.wide .cimg { flex-basis: auto; width: 100%; } }
@@ -295,8 +295,11 @@ body:not(.ready) #title .tfoot { display: none; }
 #vpanel .vp-purse b { font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 28px; color: #ffcd5a; letter-spacing: 0.2px; line-height: 1; }
 #vpanel .coin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe9a0 0 22%, #ffcd5a 23% 55%, #c8962a 56%); box-shadow: 0 1px 0 rgba(0,0,0,0.5); vertical-align: -3px; flex: none; }
 #vpanel .coin.s { width: 13px; height: 13px; vertical-align: -1px; }
-#vpanel .frag { display: inline-block; width: 16px; height: 18px; background: linear-gradient(150deg, #c8d4e4 0 18%, #6a7a92 19% 55%, #2e3646 56%); clip-path: polygon(30% 0, 100% 22%, 78% 70%, 52% 100%, 0 64%, 14% 26%); filter: drop-shadow(0 0 3px rgba(255,140,70,.55)); vertical-align: -3px; margin-right: 2px; }
-#vpanel .frag.s { width: 12px; height: 13px; vertical-align: -1px; }
+#vpanel .apt { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: linear-gradient(135deg, #ffe0ff, #ff8cff 45%, #a83cc0); transform: rotate(45deg); box-shadow: 0 0 7px rgba(255,140,255,.65); vertical-align: 0; margin: 0 7px 0 4px; }
+#vpanel .apt.s { width: 9px; height: 9px; margin: 0 6px 0 2px; vertical-align: 1px; }
+#vpanel .vp-purse .qm { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 8px; border-radius: 50%; border: 1px solid rgba(255,140,255,.6); color: #ffb8ff; font: 800 12px/1 "Nunito", sans-serif; cursor: help; }
+#vpanel .vp-purse.ap { border-color: rgba(255,140,255,0.45); }
+#vpanel .vp-purse.ap b { color: #ffb0ff; }
 #vpanel .vp-x { font-family: "Fraunces", Georgia, serif; font-size: 19px; letter-spacing: 0.4px; color: #f2e8d5; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 9px 18px; cursor: pointer; }
 #vpanel .vp-x:hover { background: rgba(255,255,255,0.12); }
 #vpanel .vp-x kbd { font-family: inherit; font-size: 14px; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #f2e8d5; color: #140d12; }
@@ -314,6 +317,72 @@ body:not(.ready) #title .tfoot { display: none; }
 #vpanel .vp-tab.on { color: #140d12; background: #ffcd5a; }
 #vpanel .vp-tab i { font-style: normal; font-family: "Nunito", sans-serif; font-size: 14px; margin-left: 6px; opacity: 0.7; }
 #vpanel .vp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 22px; scrollbar-width: thin; scrollbar-color: rgba(255,205,90,0.35) transparent; }
+/* the Hall of Records (Penwick's window): rank on the left, pages of cards on the right */
+#vpanel .k-records .rec-left { width: 330px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 18px; border-right: 1px solid rgba(255,205,90,0.12); background: radial-gradient(ellipse at 50% 16%, rgba(255,205,90,0.1), rgba(0,0,0,0) 60%); overflow-y: auto; }
+#vpanel .rec-rank { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+#vpanel .rk-medal { width: 116px; height: 116px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 38% 32%, #ffe9a0 0 14%, #ffcd5a 15% 58%, #b8862a 59% 100%); box-shadow: 0 0 0 5px rgba(255,205,90,0.18), 0 10px 26px rgba(0,0,0,0.45), inset 0 -6px 0 rgba(0,0,0,0.15); color: #3a2410; }
+#vpanel .rk-medal span { font-size: 13px; letter-spacing: 2px; font-weight: 900; opacity: 0.75; }
+#vpanel .rk-medal b { font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 54px; line-height: 0.9; }
+#vpanel .rec-rank h3 { margin: 4px 0 0; font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 30px; color: #f6ead6; line-height: 1; }
+#vpanel .rbar { width: 100%; height: 12px; border-radius: 999px; background: rgba(0,0,0,0.4); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); }
+#vpanel .rbar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #c8962a, #ffcd5a); }
+#vpanel .rnum { font-size: 15px; color: #c9bba9; }
+#vpanel .rec-box { border-radius: 14px; padding: 12px 14px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 8px; }
+#vpanel .rec-box h5 { margin: 0; font-family: "Fraunces", Georgia, serif; font-size: 17px; color: #ffcd5a; letter-spacing: 0.2px; }
+#vpanel .rec-box.ready { background: linear-gradient(180deg, rgba(255,205,90,0.16), rgba(255,205,90,0.05)); border-color: rgba(255,205,90,0.55); box-shadow: 0 0 22px rgba(255,205,90,0.12); }
+#vpanel .rec-box ul { margin: 0; padding: 0 0 0 18px; font-size: 15px; color: #f2e8d5; line-height: 1.4; }
+#vpanel .rec-box .vp-btn { width: 100%; }
+#vpanel .rec-box.quiet p { margin: 0; font-size: 15px; color: #9a8f86; }
+#vpanel .rec-how { margin-top: auto; font-size: 14px; color: #9a8f86; line-height: 1.4; }
+#vpanel .rec-how b { color: #c9bba9; }
+#vpanel .dim { color: #9a8f86; }
+#vpanel .k-records .rec-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#vpanel .k-records .vp-tab { font-size: 16px; padding: 7px 12px; } #vpanel .k-records .vp-tab i { font-size: 13px; margin-left: 5px; } #vpanel .k-records .vp-tabs { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#vpanel .vp-tab .rdot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 7px; border-radius: 999px; background: #ff6a4a; color: #fff; font: 900 12px/1 "Nunito", sans-serif; vertical-align: 2px; }
+#vpanel .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 12px; align-items: start; }
+#vpanel .rgrid h4 { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin: 14px 0 0; font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 19px; color: #ffcd5a; }
+#vpanel .rgrid h4 span { font-family: "Nunito", sans-serif; font-size: 14px; color: #9a8f86; }
+#vpanel .rnote { grid-column: 1 / -1; margin: 2px 0 4px; font-size: 15px; color: #b8aa9a; line-height: 1.4; }
+#vpanel .rc { position: relative; border-radius: 14px; padding: 13px 14px 12px; background: #34261a; border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 7px; }
+#vpanel .rc-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#vpanel .rc-t b { font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 19px; color: #f6ead6; line-height: 1.15; }
+#vpanel .rc-t span { font-size: 14px; color: #b8aa9a; white-space: nowrap; }
+#vpanel .rc-d { font-size: 15px; color: #b8aa9a; line-height: 1.3; }
+#vpanel .rc-bar { height: 8px; border-radius: 999px; background: rgba(0,0,0,0.4); overflow: hidden; }
+#vpanel .rc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c8962a, #ffcd5a); border-radius: 999px; }
+#vpanel .rc-bar.sub i { background: linear-gradient(90deg, #4a8aa8, #9fe0ff); }
+#vpanel .rc-rw { display: flex; flex-wrap: wrap; gap: 6px; }
+#vpanel .rch { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); font-size: 14px; color: #f2e8d5; }
+#vpanel .rch i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+#vpanel .rch em { font-style: normal; font-size: 12px; color: #9a8f86; text-transform: uppercase; letter-spacing: 0.3px; }
+#vpanel .rc-claim { align-self: flex-start; font-family: "Fraunces", Georgia, serif; font-size: 17px; border: 0; border-radius: 10px; padding: 7px 18px; cursor: pointer; color: #140d12; background: #ffcd5a; box-shadow: 0 3px 0 #a8781e; }
+#vpanel .rc-claim:hover { filter: brightness(1.08); }
+#vpanel .rc-claim.sm { font-size: 15px; padding: 4px 12px; }
+#vpanel .rc-ok, #vpanel .rc-row > em { font-size: 14px; color: #8fe08a; font-style: normal; }
+#vpanel .rc-ok::before, #vpanel .rc-row > em::before { content: '\2713  '; }
+#vpanel .rc.ready { border-color: rgba(255,205,90,0.7); background: linear-gradient(180deg, #4a3518, #34261a); box-shadow: 0 0 18px rgba(255,205,90,0.18); }
+#vpanel .rc.claimed, #vpanel .rc.done { background: #2a1f16; }
+#vpanel .rc.claimed .rc-t b, #vpanel .rc.done .rc-t b, #vpanel .rc.locked .rc-t b { color: #c9bba9; }
+#vpanel .rc.next { border-color: rgba(159,224,255,0.55); }
+#vpanel .rc.next::after { content: 'NEXT'; position: absolute; top: -9px; right: 12px; font: 900 11px/1 "Nunito", sans-serif; letter-spacing: 1px; padding: 4px 8px; border-radius: 999px; background: #9fe0ff; color: #12202a; }
+#vpanel .rk-n { font-style: normal; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 9px; border-radius: 50%; background: rgba(255,205,90,0.14); color: #ffcd5a; font: 900 15px/1 "Nunito", sans-serif; vertical-align: 3px; }
+#vpanel .rc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.06); }
+#vpanel .rc-row u { text-decoration: none; font-size: 13px; color: #9a8f86; text-transform: uppercase; letter-spacing: 0.4px; min-width: 64px; }
+#vpanel .rc-row .rc-rw { flex: 1; }
+#vpanel .meds { display: inline-flex; gap: 5px; }
+#vpanel .meds i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.18); }
+#vpanel .ascd { display: inline-flex; gap: 7px; padding: 0 3px; vertical-align: 1px; }
+#vpanel .ascd i { width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); background: rgba(255,255,255,0.12); }
+#vpanel .ascd i.on { background: #ff8cff; box-shadow: 0 0 6px rgba(255,140,255,0.7); }
+#vpanel .rc-own { font-size: 14px; color: #8fe08a; }
+#vpanel .rc-own.buy { color: #ffb0ff; }
+#vpanel .rstats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+#vpanel .rstats div { border-radius: 12px; padding: 14px 16px; background: #34261a; }
+#vpanel .rstats b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 30px; color: #ffcd5a; line-height: 1.1; }
+#vpanel .rstats span { font-size: 14px; color: #b8aa9a; }
+#title .tfoot em { display: block; margin-top: 6px; font-style: normal; color: #ffcd5a; letter-spacing: 0.5px; }
+#pause:not(.menu) .preset-row { display: none; }
+#pause .pfs button.danger { background: #2a1820; color: #ff9a8a; border: 1px solid #ff9a8a; }
 /* shop */
 #vpanel .shop-left { width: 400px; flex: none; display: flex; flex-direction: column; border-right: 1px solid rgba(255,205,90,0.12); background: radial-gradient(ellipse at 50% 30%, rgba(255,205,90,0.08), rgba(0,0,0,0) 65%); }
 #vpanel .shop-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
@@ -497,10 +566,9 @@ body:not(.ready) #title .tfoot { display: none; }
 <canvas id="hud"></canvas>
 <div id="title">
   <h1>POLYSHOT</h1>
-  <div class="menu"><button id="playbtn">PLAY</button><button id="charbtn">CHARACTER</button><button id="progbtn">PROGRESS</button><button id="setbtn">SETTINGS</button></div>
+  <div class="menu"><button id="playbtn">PLAY</button><button id="charbtn">CHARACTER</button><button id="setbtn">SETTINGS</button></div>
   <div id="loading">Loading...</div>
 </div>
-<div id="progress"></div>
 <div id="lobby"></div>
 <div id="locker"></div>
 <div id="vpanel"></div>

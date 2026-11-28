@@ -23,6 +23,7 @@ const PEOPLE = {
   trainer: { name: 'Old Hobnail', look: GNOME_LOOK.trainer, need: 'trainer' },
   lectern: { name: 'Mother Inkcap', look: GNOME_LOOK.lectern, need: 'lectern' },
   shop: { name: 'Mossbottom', look: look({ hat: 'acorn', outfit: 'apron', beard: 'round', haircol: 'grey', nose: 'potato', tone: 't3', hatcol: 'mustard', face: 'none' }) },
+  records: { name: 'Penwick', look: look({ hat: 'gnome', hatcol: 'navy', hattip: 'tassel', outfit: 'pinstripe', face: 'specs', neck: 'bowtie', beard: 'long', haircol: 'snow', nose: 'long', tone: 't2' }) },
   gate: { name: 'Old Brannock', look: look({ hat: 'cap', outfit: 'rancher', beard: 'braid', haircol: 'ginger', nose: 'bulb', tone: 't5', back: 'pack' }) },
   roulette: { name: 'Pip', look: look({ hat: 'gambler', outfit: 'quilted', beard: 'short', haircol: 'black', nose: 'button', tone: 't9', hatcol: 'red' }) },
   blackjack: { name: 'Dame Fennel', look: look({ hat: 'curl', hatcol: 'plum', outfit: 'drifter', beard: 'none', stache: 'none', hair: 'long', haircol: 'auburn', nose: 'pointed', tone: 't1', blush: 'rosy' }) },
@@ -35,11 +36,12 @@ const FOLK = [
 ];
 // what each says when you walk up, before you open their window
 const HELLO = {
-  gunshop: ['Bring me fragments and I’ll bring you a gun.', 'Glad to be out of that cage. Glad to be at an anvil again.'],
+  gunshop: ['Win a Descent with a gun and it ascends. Bring me the points and I’ll forge you another.', 'Glad to be out of that cage. Glad to be at an anvil again.'],
   trainer: ['Every class has more in it than you know. Let’s find it.', 'Points from your runs buy lessons here. Come on, then.'],
   lectern: ['Shall I read you a page? The road gets harder; the haul gets richer.', 'Every page has a price, and every price a payment.'],
   shop: ['Hats, boots, coats and buttons. Gold only, no credit.', 'Fresh from the tinker’s cart. Have a look.'],
   gate: ['The Way Down. Mind your step.', 'Ready when you are. Gather your party first.'],
+  records: ['Every run you make goes in the book.', 'Your rank, your deeds, your medals. All written down.'],
   roulette: ['Red or black? Place your bets.'], blackjack: ['Twenty-one, dear. Sit down.'], dice: ['Over or under? Roll the bones!'],
 };
 
@@ -75,7 +77,7 @@ export class Village {
   leave() {
     const g = this.g; this.on = false; g.village = null; g.env.noSky = !!g.map.noSky;
     for (const p of this.people) p.root.visible = false; for (const I of this.uses) { I.enabled = false; I.group.visible = false; } for (const M of this.signs || []) M.visible = false; if (this.rigs) this.rigs.visible = false;
-    g.vm.hidden = false;
+    g.vm.hidden = false; if (this.mark) this.mark.visible = false;
   }
   // ---- the people and the things to use
   build() {
@@ -85,7 +87,7 @@ export class Village {
       if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
       g.scene.add(root); const p = { key, root, name, yaw0: yaw, yaw, at: [wx, wy], t: Math.random() * 10, said: 0, need: '' }; this.people.push(p); return p;
     };
-    for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
+    for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
     for (const k of ['roulette', 'blackjack', 'dice']) person(k, VSPOTS.casino[k].npc, PEOPLE[k].look, PEOPLE[k].name);
     VSPOTS.folk.forEach((f, i) => person('folk', f, FOLK[i % FOLK.length], ''));
     // a thing to use: a prompt within reach, and E opens its window
@@ -98,9 +100,10 @@ export class Village {
     use('shop', VSPOTS.shop.at, () => `[E] Clothes  -  Mossbottom’s counter\nGold: ${Meta.gold().toLocaleString()}`, null, 260);
     // the rescued: each station stands empty, and tells you so, until its gnome is home
     const lost = (id) => `${gnomeOf(id).name} is lost at the bottom of the Descent.\nBeat its last boss to bring them home.`;
-    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Forge  -  Flintwhistle\nWeapon fragments: ${Meta.frags().toLocaleString()}` : `The Forge stands cold.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
+    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Forge  -  Flintwhistle\nAscension points: ${Meta.ap().toLocaleString()}` : `The Forge stands cold.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
     use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[E] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
     use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; const n = Meta.pages(), c = n ? n.toString(2).split('1').length - 1 : 0; return `[E] The Lectern  -  Mother Inkcap\n${c ? `${c} page${c > 1 ? 's' : ''} read for your next run` : 'A harder run for a richer haul'}`; }, null, 260, () => Meta.gnomeHome('lectern'));
+    use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
     use('wardrobe', VSPOTS.wardrobe.at, () => '[E] Wardrobe\nChange into anything you own', null);
     use('wardrobe', VSPOTS.wardrobe.mirror, () => '[E] Mirror\nChange into anything you own', null);
     use('roulette', VSPOTS.casino.roulette.at, () => '[E] Roulette', null);
@@ -117,6 +120,13 @@ export class Village {
     this.rigs = new CasinoRigs(this);
     for (const I of this.uses) { I.enabled = false; I.group.visible = false; }
   }
+  // a gold diamond turning over Penwick's head while rewards wait to be claimed (checked twice a second)
+  recMark(p, t) {
+    if (!this.mark) { this.mark = new THREE.Mesh(new THREE.OctahedronGeometry(13, 0), new THREE.MeshBasicMaterial({ color: 0xffcd5a })); this.mark.scale.set(1, 1.5, 1); this.g.scene.add(this.mark); this.markOn = false; this.markT = 0; }
+    if (t - this.markT > 0.5) { this.markT = t; this.markOn = Meta.claimable().length > 0; }
+    this.mark.visible = this.on && this.markOn; if (!this.mark.visible) return;
+    this.mark.position.set(p.at[0], 236 + Math.sin(t * 2.4) * 8, p.at[1]); this.mark.rotation.y = t * 1.6;
+  }
   // ---- every frame in the village
   tick(dt) {
     if (!this.on) return;
@@ -131,7 +141,8 @@ export class Village {
       p.root.rotation.y = p.yaw + Math.PI;
       animateCharacter(p.root, p.t, 0, { preview: true, rest: true });
       // a gnome still lost in the Descent says nothing
-      if (p.key !== 'folk' && p.root.visible && d < 420 && t - p.said > 25 && HELLO[p.key]) { p.said = t; const L = HELLO[p.key]; g.hud.toast(`${p.name}: “${L[Math.floor(Math.random() * L.length)]}”`, '#f4e4c0'); }
+      if (p.key !== 'folk' && p.root.visible && d < 420 && t - p.said > 25 && HELLO[p.key]) { p.said = t; const L = p.key === 'records' && Meta.claimable().length ? ['Rewards are waiting for you. Come and claim them.'] : HELLO[p.key]; g.hud.toast(`${p.name}: “${L[Math.floor(Math.random() * L.length)]}”`, '#f4e4c0'); }
+      if (p.key === 'records') this.recMark(p, t);
     }
     // fireflies drifting over the grass and round the pond, and smoke from the chimneys
     this.ff = (this.ff || 0) + dt * 14;

@@ -1307,3 +1307,29 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Checks: dg0 55; ez/parts.json and ez/combat.json, no errors (Tempest now one zone, was five); stills of every status,
   mark and hit at eye level and close (ez/fxstill.py), the four gun flashes, and a real fight with a 5-part SMG against
   a pack (ez/fight.py loaded|plain).
+
+## (93) Guns unlock with ascension points; the Hall of Records in town
+- Ascension points replace weapon fragments. A gun ascends when it carries a won Descent, once per difficulty; its
+  n-th ascension pays n points (1, 2, 3). The Forge prices guns by rarity: Common 1, Uncommon 1, Rare 2, Epic 3,
+  Legendary 4 (Uncommon was not given; set to 1). Only the Tin Star is free now: Commons cost a point like the rest.
+  Elites and bosses no longer drop fragments. The Short Purse page's boon is now +1 point on a win that ascends a gun.
+  The victory screen says what the ascension paid; the run summary shows ASCENSION POINTS +n.
+- Old saves (once, S.apV): the points their ascensions would have paid (1+2+3), a point per 8 fragments held, and every
+  Common gun they could start with before (they were free). A brand-new save owns the Tin Star only.
+- The Forge window: a pink diamond (the ascension mark) for the currency, its count in the purse with a ? that says how
+  points are earned, prices on every gun, "You need n more" with the rule when short.
+- The Hall of Records: Penwick's stall on the lawn north-west of the square, facing the well (map_village.js RECS):
+  floor boards, a desk with the town's book open on it, an inkwell and quill, a lantern, shelves of ledgers behind him,
+  a navy-and-cream awning on four posts with lanterns at the front, a notice board along its north side facing the road,
+  and its sign. A gold diamond turns over Penwick's head while rewards wait; his prompt counts them.
+- The PROGRESS button is gone from the title; its screen is now Penwick's window (a village window in the town style,
+  drawn by main.js recordsHTML through vui): your rank medal, renown bar, what the next rank brings and what is waiting
+  (Claim all) on the left; pages on the right: Ranks, Challenges, Medals, Classes, Arsenal (now with each gun's three
+  ascension marks and whether it is yours, at the Forge for n points, or locked), Record (Descent wins, ascensions and
+  points earned added). Cards show what it takes, how far along, what it pays (reward chips), and Claim / Claimed.
+  The claim popup is restyled to match. RESET PROGRESS moved to the title's Settings (two presses). The title's footer
+  says when rewards are waiting at the Hall of Records; the reward toast says to claim it there.
+- Checks: ez/ap.json (fresh save, ascending pays 1/2/3 once each, prices, buying, migration of an old save, no double
+  migration); dg0 55; parts and combat tests; stills of every records page, the claim popup, the Forge, Settings, the
+  victory screen, and the stall from four sides, above, the desk close and from the well; village scans: no clips or
+  ghosts at the stall, nothing floating (the walk scan flags the book on the desk, which is solid below).

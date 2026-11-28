@@ -1236,7 +1236,7 @@ export class Hud {
     const g = this.g, R = Meta.runSummary(), I = R.info, bw = 520 * S, x0 = W / 2 - bw / 2;
     const up = I.rank > R.rank0;
     this.text(`RENOWN  +${R.xp.toLocaleString()}      GOLD  +${(R.gold || 0).toLocaleString()}`, W / 2, y, 30 * S, GOLD, 'center', F_BIG, 400, 0.1, a);
-    { const ex = [R.cp ? `${Meta.cls().toUpperCase()} POINTS  +${R.cp}` : '', R.frags ? `WEAPON FRAGMENTS  +${R.frags}` : ''].filter(Boolean).join('      '); if (ex) this.text(ex, W / 2, y - 34 * S, 19 * S, '#ffb070', 'center', F_TXT, 700, 0.1, a); }
+    { const ex = [R.cp ? `${Meta.cls().toUpperCase()} POINTS  +${R.cp}` : '', R.ap ? `ASCENSION POINTS  +${R.ap}` : ''].filter(Boolean).join('      '); if (ex) this.text(ex, W / 2, y - 34 * S, 19 * S, '#ffb070', 'center', F_TXT, 700, 0.1, a); }
     if (R.contract) this.text(`CONTRACT PAID: ${R.contract.title.toUpperCase()}  (+${R.contract.gold.toLocaleString()} gold, +${R.contract.renown.toLocaleString()} renown)`, W / 2, y - 34 * S, 19 * S, '#9fe0ff', 'center', F_TXT, 700, 0.1, a);
     this.text(`RANK ${I.rank}  -  ${I.name.toUpperCase()}`, x0, y + 34 * S, 19 * S, up ? '#7dff8a' : BONE, 'left', F_BIG, 400, 0.1, a);
     this.text(I.max ? 'TOP RANK' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()}`, x0 + bw, y + 34 * S, 17 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.1, a);
@@ -1283,7 +1283,7 @@ export class Hud {
       top += qh + 24 * S;
     }
     // the ascension
-    const pw = 860 * S, px = W / 2 - pw / 2, py = top, ph = 250 * S;
+    const pw = 860 * S, px = W / 2 - pw / 2, py = top, ph = (R.asc && R.ap ? 290 : 250) * S;
     this.panel(px, py, pw, ph, R.asc ? EV : 'rgba(255,205,90,0.6)', 'rgba(20,10,16,0.9)', 12 * S);
     if (R.asc) {
       const L = R.level, A = ASC[L - 1];
@@ -1292,6 +1292,7 @@ export class Hud {
       for (let k = 0; k < 3; k++) { const sx = W / 2 + (k - 1) * 54 * S, sy = py + 150 * S, r = 15 * S; g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4); g.fillStyle = k < L ? EV : 'rgba(255,255,255,0.12)'; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
       this.text(`${ROMAN[L]}  ${A.name.toUpperCase()}`, W / 2, py + 200 * S, 24 * S, GOLD, 'center', F_BIG, 400, 0.12);
       this.text(A.text, W / 2, py + 228 * S, 19 * S, BONE, 'center', F_TXT, 600, 0.06);
+      if (R.ap) this.text(`+${R.ap} ASCENSION POINT${R.ap > 1 ? 'S' : ''}   -   ${Meta.ap()} to spend at the Forge`, W / 2, py + 266 * S, 20 * S, EV, 'center', F_TXT, 700, 0.12);
     } else {
       this.text('NO NEW ASCENSION', W / 2, py + 70 * S, 40 * S, GOLD, 'center', F_BIG, 400, 0.1);
       this.text(R.already ? `The guns that carried this run already wear their ${R.diff} mark.` : 'No gun did enough of the work to be marked.', W / 2, py + 118 * S, 20 * S, BONE, 'center', F_TXT, 600, 0.06);

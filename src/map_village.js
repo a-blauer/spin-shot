@@ -13,15 +13,18 @@
 // thicket, roots and the giants themselves. Stations and people are added at run time (village.js) from VSPOTS.
 import * as THREE from 'three';
 import { V, R } from './mapkit.js';
-import { shroomHouse, thatchCottage, tree, bush, flower, fence, lanternPost, rock, hill, cabbage, pumpkin, mirror, wellFine, toadstoolCap, rootPillar, slotMachine, rouletteTable, cardTable, diceTable, hatStand, grassTuft, toadstoolCluster, fern, mossLog, stemR, giantTree, giantLimbs, giantRoots, rootArch, wardrobeFine, dressScreen, VC, dark, mix } from './village_shapes.js';
+import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lanternPost, rock, hill, cabbage, pumpkin, mirror, wellFine, toadstoolCap, rootPillar, slotMachine, rouletteTable, cardTable, diceTable, hatStand, grassTuft, toadstoolCluster, fern, mossLog, stemR, giantTree, giantLimbs, giantRoots, rootArch, wardrobeFine, dressScreen, VC, dark, mix } from './village_shapes.js';
 import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, dummy, archeryButt, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
-import { awning, barrel, hay, bench } from './descent_shapes.js';
+import { awning, barrel, hay, bench, table, bookcase } from './descent_shapes.js';
 import { wob } from './propkit.js';
 
 export const VSIZE = 3000;   // the walkable square, half its side
 const STREAM_Y = -1850, GATE = [0, 2600], CASINO = [2250, 0];
 const SHOP = [-1650, 0], FORGE = [-1800, -1250], HOME = [-1950, 1650], GROVE = [1550, 1700], YARD = [1500, -2750], FIRE = [900, -1000];
-const LECT = [GROVE[0] - 420, GROVE[1]];   // the grove is a ring of stones round a pool; the lectern stands on its west shore
+const LECT = [GROVE[0] - 420, GROVE[1]];
+// the Hall of Records: Penwick's stall on the lawn north-west of the square, its front to the well
+const RECS = [-700, 640], RECA = Math.atan2(-RECS[1], -RECS[0]), RF = [Math.cos(RECA), Math.sin(RECA)], RS = [-Math.sin(RECA), Math.cos(RECA)];
+const RL = (u, v) => [RECS[0] + u * RF[0] + v * RS[0], RECS[1] + u * RF[1] + v * RS[1]];   // u toward the well, v across   // the grove is a ring of stones round a pool; the lectern stands on its west shore
 const ARCH_S = -1250, ARCH_N = 1750, WELCOME = -3250, SQ = 640;   // the root arches over the roads, the welcome arch, the square's cobbles
 export const streamY = (x) => STREAM_Y + Math.sin(x * 0.0009) * 260 + Math.sin(x * 0.0023) * 90;
 // the old giants: [x, y, height, trunk radius, seed]
@@ -39,7 +42,7 @@ const PATHS = [
   [[[150, -1000], [FIRE[0] - 260, FIRE[1]]], 260], [[[150, -2660], [700, -2670], [YARD[0] - 420, YARD[1] + 90]], 260], [[[-150, -2890], [COTS[0][0] + 280, COTS[0][1]]], 220],
 ];
 // what a giant's roots must not run into: [x, y, r]
-const STRUCTS = [[0, 0, 760], [SHOP[0], SHOP[1], 720], [FORGE[0], FORGE[1], 560], [-1900, -1700, 360], [HOME[0], HOME[1], 520], [HOME[0] + 610, HOME[1], 480], [HOME[0] - 800, HOME[1] - 150, 430],
+const STRUCTS = [[0, 0, 760], [SHOP[0], SHOP[1], 720], [RECS[0], RECS[1], 430], [FORGE[0], FORGE[1], 560], [-1900, -1700, 360], [HOME[0], HOME[1], 520], [HOME[0] + 610, HOME[1], 480], [HOME[0] - 800, HOME[1] - 150, 430],
   [CASINO[0], CASINO[1], 1300], [GATE[0], GATE[1], 760], [0, 3300, 1300], [-1050, 2600, 480], [1050, 2600, 480], [GROVE[0], GROVE[1], 600], [YARD[0], YARD[1], 580], [FIRE[0], FIRE[1], 340],
   [0, WELCOME, 420], [GIANTS_LADDER[0], GIANTS_LADDER[1], 160], [-450, ARCH_S, 200], [450, ARCH_S, 200], [-470, ARCH_N, 200], [470, ARCH_N, 200]].concat(COTS.map(([x, y, , r]) => [x, y, r * 2.3]));
 const distSeg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
@@ -63,6 +66,7 @@ export const VSPOTS = {
   lectern: { at: [LECT[0] - 100, LECT[1]], npc: [LECT[0] + 130, LECT[1], Math.PI / 2], yaw: 180 },
   trainer: { at: [YARD[0] - 400, YARD[1] + 100], npc: [YARD[0] - 220, YARD[1] + 200, Math.PI / 2 + 0.5], yaw: 0 },
   gate: { at: [GATE[0], GATE[1] - 100], npc: [520, GATE[1] - 400, 0.3] },
+  records: { at: RL(215, 0), npc: [...RL(-40, 0), Math.atan2(-RF[0], -RF[1])] },
   casino: {
     c: CASINO,
     // at: where you stand to play; table: where the table stands (and how it is turned); npc: the dealer, facing you
@@ -162,6 +166,31 @@ export function buildVillage(M, cx, cy) {
     // a market cart of pumpkins on the square's north side, its handles down, crates by it
     S(cart(1, 1), 430, 840, 0, 200); Solid(V(430, 840, 60), V(200, 120, 120), false, 200); avoid.push([430, 840, 200]);
     for (const [u, v] of [[540, 760], [585, 830]]) { S(crate(60, Math.round(u)), u, v, 0, rr(-15, 15)); Solid(V(u, v, 26), V(60, 60, 52), false); }
+
+    // ---- the Hall of Records: Penwick's stall, the town's book kept on a desk under a striped awning, the shelves of
+    // old ledgers behind, a notice board of deeds at the side, a lantern on the desk. Gnome height: the desk at 78.
+    {
+      const yS = (RECA * 180) / Math.PI + 90, yF = (RECA * 180) / Math.PI, at = (u, v, z) => V(...RL(u, v), z);
+      avoid.push([RECS[0], RECS[1], 420]);
+      Box(at(10, 0, 3), V(600, 420, 6), VC.woodL, false, false, yS);                               // the floor boards
+      for (let k = -4; k <= 4; k++) Box(at(10, k * 66, 6.5), V(3, 420, 1), VC.woodD, false, false, yS);
+      S(table(250, 100, VC.woodL, VC.woodD), ...RL(60, 0), 0, yS); Solid(at(60, 0, 40), V(250, 100, 80), false, yS);
+      // the book, open on the desk: a red cover, two pages with lines of writing, a ribbon down the middle
+      Box(at(70, 0, 80), V(120, 80, 4), 0x6a2030, false, false, yS);
+      for (const s of [-1, 1]) { Box(at(70, s * 29, 84), V(54, 72, 5), 0xf2e8cc, false, false, yS); for (let l = 0; l < 6; l++) Box(at(92 - l * 9, s * 29, 86.8), V(40, 1.6, 0.6), 0x4a3a30, false, false, yS); }
+      Box(at(70, 0, 86), V(3, 76, 1), 0x2a1a14, false, false, yS); Box(at(40, 0, 84), V(30, 4, 1.5), 0xb02a3a, false, false, yS);
+      Cyl(at(72, 98, 85), 14, 12, 0x1a1a2a, false, false); M.BoxRot(at(72, 104, 104), V(3, 3, 40), 0xf6efe0, R(0, yS, 24), false);   // the inkwell and its quill
+      tableLamp(...RL(55, -98), 78);
+      // the shelves of old ledgers behind him
+      S(bookcase(320, 230, 46, VC.woodD, [0x6a2030, 0x2a4a7a, 0x3a5a2a, 0x8a5a2a, 0x4a2a5a], 4, true), ...RL(-150, 0), 0, yS); Solid(at(-150, 0, 124), V(336, 60, 248), false, yS);
+      // four posts and the awning, navy and cream, its scalloped edge to the front
+      for (const u of [-180, 200]) for (const v of [-280, 280]) { Box(at(u, v, 170), V(16, 16, 340), VC.woodD, true, false, yS); }
+      S(awning(620, 440, 64, 0x2a4a7a, 0xf2e6cc, 8), ...RL(10, 0), 342, yS - 180);
+      for (const v of [-280, 280]) hang(...RL(200, v), 300, 236);
+      // the notice board of deeds and medals along its north side, facing the road up to the Way Down
+      S(noticeBoard(260), ...RL(10, 322), 0, yS); for (const u of [-130, 130]) Solid(at(10 + u, 322, 170), V(20, 20, 340), false, yS);
+      VSPOTS.signs.push({ kind: 'wood', o: { text: 'Hall of Records', sub: 'ranks, deeds and medals', w: 1100, h: 260, seed: 41 }, at: [...RL(232, 0), 300], face: RF, h: 60 });
+    }
 
     // ---- the old giants, moss thick round their feet; their roots arch out across the ground
     for (const [x, y, h, r, sd] of GIANTS) {
@@ -263,7 +292,7 @@ export function buildVillage(M, cx, cy) {
       // a target on a post, powder kegs, a crate of shot by the counter
       { const tx = x + 120, ty = y + 320; Cyl(V(tx, ty, 90), 12, 180, dark2, true, false); for (const [d, c] of [[110, 0xf2e4c6], [80, 0xc8392e], [50, 0xf2e4c6], [22, 0xc8392e]]) Cyl(V(tx + 8 - d * 0.01, ty, 200), d, 4 + (110 - d) * 0.02, c, false, false, R(0, 90, 90)); }
       for (const [dx, dy] of [[640, 330], [705, 380], [630, 410]]) { const [k, b] = barrel(0x5a3a22, 0x1a1410); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); Box(V(x + dx, y + dy, 112), V(30, 30, 4), 0xc8392e, false, false); }
-      VSPOTS.signs.push({ kind: 'wood', o: { text: 'The Forge', sub: 'guns worked from weapon fragments', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
+      VSPOTS.signs.push({ kind: 'wood', o: { text: 'The Forge', sub: 'guns forged for ascension points', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
       Box(V(x + 296, y, 517), V(56, 380, 16), 0x3a2a1e, false, false); for (const s of [-1, 1]) { Box(V(x + 312, y + s * 160, 480), V(3, 3, 60), VC.iron, false, false); Box(V(x + 300, y + s * 186, 470), V(14, 14, 110), 0x3a2a1e, false, false); } }
 
     // ---- home: your thatched cottage in the north-west, and before its door the dressing porch: a deck under a pergola

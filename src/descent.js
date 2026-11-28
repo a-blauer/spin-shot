@@ -326,7 +326,7 @@ export class Descent {
     const L = Object.keys(R).map(Number).sort((a, b) => R[b] - R[a]).map((i) => ({ i, name: DATA.weapons[i].name, share: R[i] / tot }));
     const res = this.result = { top: L.slice(0, 3), diff: DIFFS[df].name, asc: null, level: 0, already: false };
     const W = L.find((q) => q.share >= 0.1 && !Meta.ascHas(q.name, df));
-    if (W) { Meta.ascend(W.name, df); res.asc = W.name; res.level = Meta.asc(W.name); }
+    if (W) { res.ap = Meta.ascend(W.name, df); res.asc = W.name; res.level = Meta.asc(W.name); }
     else if (L.length) res.already = true;
     // what the boss held comes home
     if (this.prize && !this.rescued) {

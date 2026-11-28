@@ -196,7 +196,6 @@ function start() {
   requestLock();
 }
 // ---- progress screen (achievements, gun levels, cosmetics) on the title card
-const prog = document.getElementById('progress');
 // ---- small pictures for rewards: buff icons cut from the icon sheet, guns and blades rendered from their models
 const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const iconCache = new Map();
@@ -288,111 +287,121 @@ function showClaim(list) {
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0;
   audio.play('S_LevelUp', 0.7);
   claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; };
-  claimEl.querySelectorAll('.cequip').forEach((el) => { el.onclick = () => { Meta.setSkin(el.dataset.skin); if (game) game.vm.setWeapon(game.vm.weaponDef, game.vm.weaponTier, false); el.textContent = 'EQUIPPED'; el.disabled = true; renderProgress(); }; });
+  claimEl.querySelectorAll('.cequip').forEach((el) => { el.onclick = () => { Meta.setSkin(el.dataset.skin); if (game) game.vm.setWeapon(game.vm.weaponDef, game.vm.weaponTier, false); el.textContent = 'EQUIPPED'; el.disabled = true; vui.refresh(); }; });
 }
-// the count on the title's PROGRESS button
+// the title's footer: your rank, and whether rewards are waiting at the Hall of Records in town
 function progBadge() {
-  const n = Meta.claimable().length, b = document.getElementById('progbtn'); if (b) b.innerHTML = n ? `PROGRESS<i class="badge">${n}</i>` : 'PROGRESS';
+  const n = Meta.claimable().length;
   // the title card's footer: where you stand, at a glance
   let f = document.querySelector('#title .tfoot'); const T = document.getElementById('title');
   if (!f && T) { f = document.createElement('div'); f.className = 'tfoot'; T.appendChild(f); }
-  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<b>RANK ${I.rank}  ${esc(I.name.toUpperCase())}</b>${I.max ? 'top rank' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to the next`}`; }
+  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<b>RANK ${I.rank}  ${esc(I.name.toUpperCase())}</b>${I.max ? 'top rank' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to the next`}${n ? `<em>${n} reward${n > 1 ? 's' : ''} waiting at the Hall of Records</em>` : ''}`; }
 }
 
-// ---- the Progress screen: a rank banner, anything waiting to be claimed, then one tab at a time
-const PTABS = [['renown', 'RENOWN'], ['maps', 'MAPS'], ['classes', 'CLASSES'], ['challenges', 'CHALLENGES'], ['arsenal', 'ARSENAL'], ['record', 'RECORD']];
-let progTab = 'renown';
+// ---- the Hall of Records: Penwick's window in town (a village window, drawn by vui). On the left, your rank, what the
+// next one brings and anything waiting to be claimed; on the right, one page at a time: ranks, challenges, medals,
+// classes, the guns and your record. Every card says what it takes, how far along you are, and what it pays.
+const RTABS = [['ranks', 'Ranks'], ['challenges', 'Challenges'], ['maps', 'Medals'], ['classes', 'Classes'], ['arsenal', 'Arsenal'], ['record', 'Record']];
+let recTab = 'ranks';
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
-const tabOf = (key) => (key[0] === 'r' ? 'renown' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
-let progArm = false;
-const rewardTags = (line) => String(line || '').split(/,\s+/).filter(Boolean).map((t) => { const m = /^(.*?)\s*\(([a-z ]+)\)$/i.exec(t); return m ? `<s class="tg k-${m[2].split(' ')[0].toLowerCase()}">${esc(m[1])}<i>${esc(m[2])}</i></s>` : `<s class="tg">${esc(t)}</s>`; }).join('');
-function renderProgress() {
-  const weapons = game ? game.data.weapons : [];
-  const bar = (v, n) => `<div class="bar"><i style="width:${Math.max(0, Math.min(1, n > 0 ? v / n : 1)) * 100}%"></i></div>`;
-  // one reward: what it is, and whether it is locked, waiting or claimed
-  const rw = (key, lead) => {
-    const M = Meta.milestone(key); if (!M) return ''; const st = Meta.stateOf(key);
-    return `<div class="prw ${st}"><span>${lead ? `<u>${esc(lead)}</u> ` : ''}${rewardTags(rewardLine(M.reward))}</span>${st === 'ready' ? `<button class="pclaim" data-claim="${esc(key)}">CLAIM</button>` : st === 'claimed' ? '<em>\u2713 Claimed</em>' : ''}</div>`;
-  };
+const tabOf = (key) => (key[0] === 'r' ? 'ranks' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
+// what a reward is, as little coloured chips: the thing's name, and what kind of thing it is
+function rewardChips(R) {
+  if (!R) return '';
+  const out = [], chip = (name, kind, col) => out.push(`<s class="rch" style="--c:${col}"><i></i>${esc(name)}<em>${esc(kind)}</em></s>`), guns = game ? game.data.weapons : DATA.weapons;
+  if (R.starter) chip(R.starter, 'starting gun', '#9fe0ff');
+  if (R.machine) chip((MACHINES.find((m) => m.id === R.machine) || {}).name || R.machine, 'machine', '#9affc0');
+  (R.parts || []).forEach((u) => { const F = FAMILIES.find((f) => f.name === u); chip(u, 'part', F ? F.hex : '#ffcd5a'); });
+  (R.guns || []).forEach((g) => { const W = guns.find((w) => w.name === g) || {}; chip(g, 'gun', RARITY_HEX[W.rarity] || '#f2e8d5'); });
+  (R.blades || []).forEach((b2) => { const W = MELEE.find((m) => m.name === b2) || {}; chip(b2, 'blade', RARITY_HEX[W.rarity] || '#f2e8d5'); });
+  (R.upgrades || []).forEach((u) => chip(u, kindOf(u), '#c9bba9'));
+  if (R.heirloom) chip(R.heirloom, 'heirloom', '#ffcd5a');
+  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((x) => x.id === id); if (I) chip(I.name, (SLOT_NAMES[sl] || sl).toLowerCase(), '#f6b8d0'); }
+  if (R.renown) chip(`+${R.renown.toLocaleString()}`, 'renown', '#ffcd5a');
+  return out.join('');
+}
+const pct = (v, n) => Math.round(Math.max(0, Math.min(1, n > 0 ? v / n : 1)) * 100);
+// one card: a title (and a number on the right), what it takes, how far along, what it pays, and claim or claimed
+function recCard({ key = '', st = '', title, num = '', desc = '', bar = null, chips = '', extra = '', cls = '' }) {
+  let h = `<div class="rc ${st} ${cls}"><div class="rc-t"><b>${title}</b>${num ? `<span>${num}</span>` : ''}</div>`;
+  if (desc) h += `<div class="rc-d">${desc}</div>`;
+  if (bar !== null) h += `<div class="rc-bar"><i style="width:${bar}%"></i></div>`;
+  h += extra;
+  if (chips) h += `<div class="rc-rw">${chips}</div>`;
+  if (st === 'ready') h += `<button class="rc-claim" data-claim="${esc(key)}">Claim</button>`;
+  else if (st === 'claimed') h += '<div class="rc-ok">Claimed</div>';
+  return h + '</div>';
+}
+// a reward on a line of its own inside a card (a map has two: its round and its clear)
+function recRow(key, lead) {
+  const M = Meta.milestone(key); if (!M) return ''; const st = Meta.stateOf(key);
+  return `<div class="rc-row ${st}"><u>${esc(lead)}</u><div class="rc-rw">${rewardChips(M.reward)}</div>${st === 'ready' ? `<button class="rc-claim sm" data-claim="${esc(key)}">Claim</button>` : st === 'claimed' ? '<em>Claimed</em>' : ''}</div>`;
+}
+function recordsHTML() {
   const I = Meta.rankInfo(), ready = Meta.claimable(), per = {}; for (const M of ready) per[tabOf(M.key)] = (per[tabOf(M.key)] || 0) + 1;
-  let h = `<div class="ph"><h2>PROGRESS</h2><span style="flex:1"></span><button id="preset" style="margin-right:10px;background:#2a1820;color:#ff9a8a;border:1px solid #ff9a8a;box-shadow:none">${progArm ? 'PRESS AGAIN: THIS ERASES EVERYTHING' : 'RESET PROGRESS'}</button><button id="pclose">CLOSE</button></div>`;
-  h += `<div class="renown"><div class="rk"><b>RANK ${I.rank}  -  ${esc(I.name.toUpperCase())}</b><span>${I.max ? `${I.xp.toLocaleString()} renown  -  top rank` : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</span></div>${bar(I.max ? 1 : I.into, I.max ? 1 : I.span)}`;
-  h += `<div class="rn">${I.max ? 'You hold the top rank.' : `Next: ${esc(I.next.name)}  -  ${esc(rewardLine(RANKS[I.rank]))}`}</div></div>`;
-  if (ready.length) h += `<div class="claimbar"><b>${ready.length} reward${ready.length > 1 ? 's' : ''} ready to claim</b><span>${esc(ready.slice(0, 3).map((M) => M.title).join('  |  '))}${ready.length > 3 ? `  +${ready.length - 3} more` : ''}</span><button id="claimall">CLAIM ALL</button></div>`;
-  h += '<div class="ptabs">' + PTABS.map(([id, label]) => `<button class="${progTab === id ? 'on' : ''}" data-tab="${id}">${label}${per[id] ? `<i class="badge">${per[id]}</i>` : ''}</button>`).join('') + '</div><div class="pbody">';
-  if (progTab === 'renown') {
-    h += '<p class="pnote">Every round you clear and every boss you kill pays renown, win or lose. Hard pays 1.5x and Nightmare 2x. Each rank holds a reward.</p><div class="pgrid">';
+  const weapons = game ? game.data.weapons : DATA.weapons;
+  let h = `<div class="vp-head"><div class="tt"><h2>Hall of Records</h2><p>Penwick keeps the town’s book: your rank, your deeds and your medals.</p></div><button class="vp-x">Done<kbd>E</kbd></button></div><div class="vp-body">`;
+  // ---- the left: your rank, the next one, and what is waiting
+  h += `<div class="rec-left"><div class="rec-rank"><div class="rk-medal"><span>RANK</span><b>${I.rank}</b></div><h3>${esc(I.name)}</h3>`;
+  h += `<div class="rbar"><i style="width:${I.max ? 100 : pct(I.into, I.span)}%"></i></div><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
+  if (!I.max) h += `<div class="rec-box"><h5>Next: rank ${I.next.rank}, ${esc(I.next.name)}</h5><div class="rc-rw">${rewardChips(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div></div>`;
+  if (ready.length) h += `<div class="rec-box ready"><h5>${ready.length} reward${ready.length > 1 ? 's' : ''} waiting</h5><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="vp-btn" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim it'}</button></div>`;
+  else h += '<div class="rec-box quiet"><p>Nothing waiting to be claimed.</p></div>';
+  h += `<div class="rec-how"><b>Renown</b> comes from every room you clear and every boss you kill, win or lose. Hard pays 1.5x, Nightmare 2x.</div></div>`;
+  // ---- the right: the pages
+  const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash).length}` };
+  h += '<div class="rec-right"><div class="vp-tabs">' + RTABS.map(([id, label]) => `<div class="vp-tab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</div>`).join('') + '</div><div class="vp-scroll"><div class="rgrid">';
+  if (recTab === 'ranks') {
     RANKS.forEach((R, i) => {
-      if (i === 0) return;
-      const st = Meta.stateOf('r' + (i + 1));
-      h += `<div class="pc ${st}${i + 1 === I.rank + 1 ? ' next' : ''}"><div class="pt"><b><i class="num">${i + 1}</i>${esc(R.name)}</b><span>${rankXp(i + 1).toLocaleString()} renown</span></div>${rw('r' + (i + 1))}</div>`;
+      if (i === 0) return; const key = 'r' + (i + 1), st = Meta.stateOf(key), M = Meta.milestone(key), nx = i + 1 === I.rank + 1;
+      h += recCard({ key, st, cls: nx ? 'next' : '', title: `<i class="rk-n">${i + 1}</i>${esc(R.name)}`, num: `${rankXp(i + 1).toLocaleString()} renown`, bar: nx ? pct(I.into, I.span) : null, chips: rewardChips(M ? M.reward : R) });
     });
-    h += '</div>';
-  } else if (progTab === 'maps') {
-    h += `<p class="pnote">Each map is its own run. Survival maps are the side mode. Reach round ${HEIRLOOM_ROUND} and clear each one for renown, and clear it on Hard and Nightmare for the silver and gold medals.</p><div class="pgrid">`;
-    WORLD.forEach((m) => {
-      const MP = MAPS.find((x) => x.id === m.id), med = Meta.medal(m.id), best = Meta.bestRoundOn(m.id), A = MAP_CLEAR(m), rounds = MP ? MP.rounds : 12;
-      h += `<div class="pc ${med ? 'claimed' : ''}"><div class="pt"><b>${esc(m.name)}</b><span>${MEDALS.map((n, d) => `<i class="med" title="${n}" style="${med > d ? `background:${MEDAL_HEX[d]};border-color:${MEDAL_HEX[d]}` : ''}"></i>`).join('')}</span></div>`;
-      h += `${bar(Math.min(best, 20), 20)}<div class="pn">Best round ${best}${med ? '  -  cleared on ' + DIFFS[med - 1].name : ''}</div>${rw('h:' + m.id, `Round ${HEIRLOOM_ROUND}:`)}${A ? rw('a:' + A.id, 'Clear:') : ''}</div>`;
-    });
-    h += '</div>';
-  } else if (progTab === 'classes') {
-    h += `<p class="pnote">Every class levels up as you play it (each level is +5 max health with that class, up to level 50), and earns its own class points. ${Meta.gnomeHome('trainer') ? 'Spend them on lessons with Old Hobnail at the Training Yard.' : 'Old Hobnail, who teaches at the Training Yard, is lost at the bottom of the Descent; he keeps count for you until he is home.'}</p><div class="pgrid">`;
-    for (const C of CLASS_META) {
-      const CL = CLASSES.find((x) => x.id === C.id), T = TRAINING[C.id] || [], got = T.filter((I) => Meta.trained(C.id, I.id)).length;
-      h += `<div class="pc ${got >= T.length ? 'claimed' : ''}"><div class="pt"><b style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</b><span>Level ${Meta.clsLevel(C.id)}</span></div>`;
-      { const I = Meta.clsLevelInfo(C.id); h += `${bar(I.span ? I.into : 1, I.span || 1)}<div class="pn">Level ${I.level} of 50  -  +${Meta.clsHp(C.id)} max health  -  ${I.span ? `${I.span - I.into} to the next` : 'top level'}</div>`; }
-      h += `${bar(got, T.length)}<div class="pn">${got} of ${T.length} lessons learned  -  ${Meta.cp(C.id).toLocaleString()} points to spend</div>`;
-      h += '</div>';
-    }
-    h += '</div>';
-  } else if (progTab === 'challenges') {
+  } else if (recTab === 'challenges') {
     GROUPS.forEach((G, gi) => {
       const L = ACHIEVEMENTS.filter((A) => A.group === gi && !/^clear_/.test(A.stat)); if (!L.length) return;
-      // waiting to be claimed first, then the ones in progress (nearest first), then the claimed
-      const ord = (A) => { const st = Meta.stateOf('a:' + A.id); return st === 'ready' ? -1 : st === 'claimed' ? 2 : 1 - Math.min(1, Meta.stat(A.stat) / A.need); };
+      const ord = (A) => { const st = Meta.stateOf('a:' + A.id); return st === 'ready' ? -1 : st === 'claimed' ? 2 : 1 - Math.min(1, Meta.stat(A.stat) / A.need); };   // waiting first, then the nearest, then the claimed
       L.sort((x, y) => ord(x) - ord(y));
-      h += `<h4>${esc(G.toUpperCase())}<span>${L.filter((A) => Meta.stat(A.stat) >= A.need).length} / ${L.length}</span></h4><div class="pgrid">`;
+      h += `<h4>${esc(G)}<span>${L.filter((A) => Meta.stat(A.stat) >= A.need).length} / ${L.length}</span></h4>`;
       for (const A of L) {
-        const v = Math.min(A.need, Meta.stat(A.stat)), st = Meta.stateOf('a:' + A.id), pr = A.per || 1;   // some count in parts of what they show (three old rooms to a room)
-        h += `<div class="pc ${st}"><div class="pt"><b>${esc(A.name)}</b><span>${A.need > 1 ? `${Math.floor(v / pr).toLocaleString()} / ${Math.ceil(A.need / pr).toLocaleString()}` : st === 'locked' ? '' : 'Done'}</span></div><div class="pn">${esc(A.desc)}</div>${st === 'locked' && A.need > 1 ? bar(v, A.need) : ''}${rw('a:' + A.id)}</div>`;
+        const v = Math.min(A.need, Meta.stat(A.stat)), st = Meta.stateOf('a:' + A.id), pr = A.per || 1, M = Meta.milestone('a:' + A.id);   // some count in parts of what they show
+        h += recCard({ key: 'a:' + A.id, st, title: esc(A.name), num: A.need > 1 ? `${Math.floor(v / pr).toLocaleString()} / ${Math.ceil(A.need / pr).toLocaleString()}` : st === 'locked' ? '' : 'Done', desc: esc(A.desc), bar: st === 'locked' && A.need > 1 ? pct(v, A.need) : null, chips: M ? rewardChips(M.reward) : '' });
       }
-      h += '</div>';
     });
-  } else if (progTab === 'arsenal') {
-    h += '<p class="pnote">Kills with a gun level it up, and each level is a permanent trait for that gun. Locked guns say what unlocks them.</p><div class="pgrid">';
-    for (const W of weapons) {
-      const locked = Meta.gunLocked(W.name), lvl = Meta.gunLevel(W.name), xp = Meta.gunXp(W.name);
-      const next = lvl < GUN_LEVELS.length ? GUN_LEVELS[lvl] : GUN_LEVELS[GUN_LEVELS.length - 1], prev = lvl > 0 ? GUN_LEVELS[lvl - 1] : 0;
-      h += `<div class="pc ${locked ? 'locked' : lvl >= 5 ? 'claimed' : ''}"><div class="pt"><b style="color:${locked ? '' : RARITY_HEX[W.rarity] || ''}">${esc(W.name)}</b><span>${locked ? 'Locked' : 'Level ' + lvl + ' / 5'}</span></div>`;
-      h += locked ? `<div class="pn">${esc(Meta.howToUnlock('guns', W.name))}</div>` : `${bar(lvl >= 5 ? 1 : xp - prev, lvl >= 5 ? 1 : next - prev)}<div class="pn">${xp.toLocaleString()} kills  -  ${lvl < 5 ? 'next: ' + esc(GUN_TRAITS[lvl]) : 'mastered'}</div>`;
-      h += '</div>';
+  } else if (recTab === 'maps') {
+    h += `<p class="rnote">Survival maps are the side mode. Reach round ${HEIRLOOM_ROUND} on each, and clear it on Hard and Nightmare for the silver and gold medals.</p>`;
+    WORLD.forEach((m) => {
+      const MP = MAPS.find((x) => x.id === m.id), med = Meta.medal(m.id), best = Meta.bestRoundOn(m.id), A = MAP_CLEAR(m);
+      const pips = `<span class="meds">${MEDALS.map((n, d) => `<i title="${esc(n)}" style="${med > d ? `background:${MEDAL_HEX[d]};border-color:${MEDAL_HEX[d]}` : ''}"></i>`).join('')}</span>`;
+      h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
+    });
+  } else if (recTab === 'classes') {
+    h += `<p class="rnote">Every class levels up as you play it: +5 max health a level with that class, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy lessons from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, is lost at the bottom of the Descent.'}</p>`;
+    for (const C of CLASS_META) {
+      const CL = CLASSES.find((x) => x.id === C.id), T = TRAINING[C.id] || [], got = T.filter((L) => Meta.trained(C.id, L.id)).length, LI = Meta.clsLevelInfo(C.id);
+      h += recCard({ st: got >= T.length && T.length ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${Meta.clsHp(C.id)} max health.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, T.length)}%"></i></div><div class="rc-d">${got} of ${T.length} lessons learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
     }
-    h += '</div>';
+  } else if (recTab === 'arsenal') {
+    h += `<p class="rnote">Kills level a gun up to 5, each level a lasting trait for it. Win a Descent with a gun and it ascends, once on each difficulty: <span class="ascd"><i class="on"></i></span> Normal, Hard, Nightmare. Each ascension pays ascension points (1, then 2, then 3) to forge guns with.</p>`;
+    const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
+    const gunCard = (W) => {
+      const state = Meta.gunState(W.name), lvl = Meta.gunLevel(W.name), xp = Meta.gunXp(W.name), next = lvl < GUN_LEVELS.length ? GUN_LEVELS[lvl] : GUN_LEVELS[GUN_LEVELS.length - 1], prev = lvl > 0 ? GUN_LEVELS[lvl - 1] : 0;
+      const asc = `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
+      const own = state === 'owned' ? '<div class="rc-own">Yours to start runs with</div>' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
+      return recCard({ st: state === 'locked' ? 'locked' : lvl >= 5 ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 5.  ${xp.toLocaleString()} kills.  ${lvl < 5 ? 'Next: ' + esc(GUN_TRAITS[lvl]) : 'Mastered'}`, bar: state === 'locked' ? null : pct(lvl >= 5 ? 1 : xp - prev, lvl >= 5 ? 1 : next - prev), extra: own });
+    };
+    const G = weapons.filter((W) => !W.cash);
+    sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
-    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Runs', T('runs')], ['Clears', T('wins')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Melee kills', T('meleeKills')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Money earned', '$' + T('moneyEarned')], ['Renown', T('xp')]];
-    h += '<div class="pstats">' + cells.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('') + '</div>';
+    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Descents won', T('dWins')], ['Ascensions', T('dAsc')], ['Ascension points earned', T('apEarned')], ['Runs', T('runs')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Melee kills', T('meleeKills')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
+    h += '<div class="rstats">' + cells.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('') + '</div>';
   }
-  h += '</div>';
-  const keep = prog.scrollTop;
-  prog.innerHTML = h; prog.scrollTop = keep;
-  prog.querySelector('#pclose').onclick = (e) => { e.stopPropagation(); progArm = false; prog.style.display = 'none'; progBadge(); };
-  // Starting over: rank, unlocks, gun levels, cosmetics, your character and the Descent's deeds and ascensions all go.
-  // Your name and your settings stay. It takes two presses.
-  prog.querySelector('#preset').onclick = (e) => {
-    e.stopPropagation();
-    if (!progArm) { progArm = true; renderProgress(); setTimeout(() => { if (progArm) { progArm = false; if (prog.style.display === 'block') renderProgress(); } }, 6000); return; }
-    progArm = false; Meta.reset();
-    try { location.reload(); } catch (err) { /* not allowed here: carry on with the fresh save */ }
-    if (game && game.round === 0) { game.player.setBody(Meta.look()); game.player.setClass(Meta.cls()); }
-    renderProgress(); progBadge();
-  };
-  prog.querySelectorAll('.ptabs button').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); progTab = el.dataset.tab; prog.scrollTop = 0; renderProgress(); }; });
-  prog.querySelectorAll('.pclaim').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const M = Meta.claim(el.dataset.claim); if (M) { renderProgress(); progBadge(); showClaim([M]); } }; });
-  const all = prog.querySelector('#claimall'); if (all) all.onclick = (e) => { e.stopPropagation(); const L = Meta.claimAll(); renderProgress(); progBadge(); showClaim(L); };
-  prog.querySelectorAll('.skin').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setSkin(el.dataset.skin); if (game) game.vm.setWeapon(game.vm.weaponDef, game.vm.weaponTier, false); renderProgress(); }; });
+  return h + '</div></div></div></div>';
 }
-prog.addEventListener('click', (e) => e.stopPropagation());
+function recordsWire(el, rerender) {
+  el.querySelectorAll('.vp-tab[data-rt]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); recTab = t.dataset.rt; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
+  el.querySelectorAll('.rc-claim').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const M = Meta.claim(b.dataset.claim); if (M) { showClaim([M]); rerender(); } }; });
+  const all = el.querySelector('#rclaimall'); if (all) all.onclick = (e) => { e.stopPropagation(); const L = Meta.claimAll(); if (L.length) showClaim(L); rerender(); };
+}
 // ---- character locker: live 3D preview plus every cosmetic by slot
 const locker = document.getElementById('locker');
 let lockCanvas = null, lockR = null, lockScene = null, lockCam = null, lockChar = null, lockPage = 'build', lockT = 0, lockSpin = 0.5, lockZoom = 0;
@@ -757,7 +766,7 @@ function renderLobby() {
       `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50: +${Meta.clsHp(C.id)} max health. ${I.span ? `${I.span - I.into} more rooms or rounds to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
     h += group(`STARTING GUNS  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
-      `${cap === 1 ? 'The sniper brings the Widowmaker: choose one gun to go with it.' : 'Choose two guns to go down with. Click another to swap out the older pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned. Bramble &amp; Bolt in the square sells the rest.</span>`);
+      `${own.length < cap ? 'Every gun you own is going down with you.' : cap === 1 ? 'The sniper brings the Widowmaker: choose one gun to go with it.' : 'Choose two guns to go down with. Click another to swap out the older pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned. Win a Descent with a gun to ascend it, and spend the points on more at the Forge.</span>`);
     h += '</section>';
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
     const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Widowmaker</span>' : ''}</div>`;
@@ -868,7 +877,6 @@ Net.init().then(() => { Net.tried = true; });
 document.getElementById('playbtn').addEventListener('click', (e) => { e.stopPropagation(); if (game) goVillage(); });
 document.getElementById('setbtn').addEventListener('click', (e) => { e.stopPropagation(); pauseEl.classList.add('menu'); pauseEl.querySelector('h2').textContent = 'SETTINGS'; pauseEl.querySelector('#presume').textContent = 'DONE'; pauseEl.style.display = 'flex'; });
 document.getElementById('charbtn').addEventListener('click', (e) => { e.stopPropagation(); locker.style.display = 'block'; renderLocker(); });   // the same character screen the lobby opens
-document.getElementById('progbtn').addEventListener('click', (e) => { e.stopPropagation(); if (Meta.claimable().length) progTab = tabOf(Meta.claimable()[0].key); renderProgress(); prog.style.display = 'block'; prog.scrollTop = 0; });
 hudCanvas.addEventListener('click', () => {
   if (!game) return;
   if (game.player.dead && !game.coopDown && game.time - (game.deathTime || 0) > 2) { restartRun(); return; }
@@ -916,7 +924,13 @@ const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', '
 const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']]];
 const fmtSet = (k, v) => { v = parseFloat(v); return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
-pauseEl.innerHTML = '<div class="pbox"><div class="phd"><h2>PAUSED</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div></div><div class="pcol"><div id="pdmg"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+pauseEl.innerHTML = '<div class="pbox"><div class="phd"><h2>PAUSED</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div><div class="pfs preset-row"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases your rank, unlocks, gun levels, clothes and ascensions. Your name and settings stay.</span></div></div><div class="pcol"><div id="pdmg"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+{ // starting over: rank, unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
+  // name and settings stay. Two presses: the first arms it for six seconds.
+  const b = pauseEl.querySelector('#preset'); let armed = 0;
+  b.onclick = (e) => { e.stopPropagation(); if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = 'RESET PROGRESS'; }, 6000); b.textContent = 'PRESS AGAIN: THIS ERASES EVERYTHING'; return; }
+    clearTimeout(armed); armed = 0; Meta.reset(); try { location.reload(); } catch (err) { /* not allowed here: carry on with the fresh save */ } progBadge(); };
+}
 pauseEl.querySelectorAll('input[type=range]').forEach((el) => {
   const def = SLIDERS.find((s) => s[0] === el.dataset.k)[5];
   el.value = settings[el.dataset.k] ?? def; el.nextElementSibling.textContent = fmtSet(el.dataset.k, el.value);
@@ -1002,7 +1016,8 @@ function enterVillage() {
   game.player.setBody(Meta.look()); game.player.setClass(Meta.cls());
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
-  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E: clothes at Bramble & Bolt, your wardrobe on the dressing porch at home, the casino under the big toadstool. The Way Down is at the north end of the road.'); }
+  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E: clothes at Bramble & Bolt, your wardrobe on the dressing porch at home, your rank and its rewards at the Hall of Records by the square, the casino under the big toadstool. The Way Down is at the north end of the road.'); Meta.tipMark('records1'); }
+  else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Your rank, challenges and medals now live at the Hall of Records, Penwick’s stall by the square. Claim your rewards there.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Thimblewick has lost three of its own to the Blight: its smith, its trainer and its wizard. The last boss of every Descent holds one of them in a cage, or one of the machines: choose which at the Way Down (the Recycler, the Wizard and the Crucible only on Hard or harder). Beat it and it comes home.'); }
 }
 async function goVillage() {
@@ -1011,6 +1026,7 @@ async function goVillage() {
   enterVillage();
 }
 function onVillage(kind, arg) {
+  if (kind === 'records') { const R = Meta.claimable(); if (R.length) recTab = tabOf(R[0].key); }   // open on the page with something waiting
   if (kind === 'wardrobe') { vmode = 'wardrobe'; panelIn(); locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; panelIn(); lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); }
   else vui.show(kind, arg);
@@ -1066,6 +1082,7 @@ window.__craft = craft;
 const vui = makeVillageUI({
   audio, preview: () => { ensureLock(); return lockR ? { R: lockR, canvas: lockCanvas } : null; }, thumb: (k, n) => modelThumb(k, n), cosThumbs: (root) => cosThumbs(root), cosPic: (slot) => !!COS_FRAME[slot] && !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined),
   entered: panelIn, left: panelOut, toast: (t, c) => hud.toast(t, c), looked: () => { Net.refreshPresence(); if (game) game.player.setBody(Meta.look()); },
+  records: { html: recordsHTML, wire: recordsWire },
   rigs: () => game.villageRT.rigs, seat: (k, i) => game.villageRT.seat(k, i), broadcast: (cz) => game.villageRT.broadcast(cz), me: () => (Net.active ? Net.name : myName()),
 });
 window.__vui = vui; window.__metaOff = () => Meta.setUnlockAll(false); window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };

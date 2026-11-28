@@ -71,7 +71,7 @@ export const RANKS = [
 // has something: a gnome held hostage in a cage, or one of the machines it is sitting on. Beat it and it comes home.
 export const GNOMES = [
   { id: 'trainer', name: 'Old Hobnail', title: 'the Trainer', opens: 'The Training Yard', text: 'Teaches every class new tricks: class points earned on your runs buy perks, abilities and new kinds of class ability, and class gear.' },
-  { id: 'forge', name: 'Flintwhistle', title: 'the Smith', opens: 'The Forge', text: 'Elites start dropping weapon fragments; at the Forge they are worked into guns, and every gun forged is yours to start a run with.' },
+  { id: 'forge', name: 'Flintwhistle', title: 'the Smith', opens: 'The Forge', text: 'Forges guns for ascension points, and every gun forged is yours to start a run with. A gun ascends when it carries a won Descent: 1 point the first time, 2 the second, 3 the third.' },
   { id: 'lectern', name: 'Mother Inkcap', title: 'the Wizard', opens: 'The Lectern', text: 'Reads from her book to make a run harder in a chosen way, and its spoils richer: more gold, more gun parts, more renown, more class points.' },
 ];
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
@@ -222,11 +222,12 @@ const DIFF_GOLD = [1, 1.5, 2];
 export const GOLD_RATES = { room: 12, round: 8, boss: 40, finalBoss: 150, win: 250 };
 // a gun to start runs with: bought once, chosen at the gate before any run
 export const GUN_PRICE = { Common: 300, Uncommon: 600, Rare: 1100, Epic: 1800, Legendary: 2800 };
-// the Forge: guns are worked from weapon fragments, which elites drop once Flintwhistle is home (bosses drop a handful)
-export const FORGE_COST = { Common: 0, Uncommon: 8, Rare: 14, Epic: 22, Legendary: 34 };
-export const FRAG_RATES = { elite: 1, boss: 3, finalBoss: 10 };
+// the Forge: guns cost ascension points. A gun ascends when it carries a won Descent (once per difficulty), and its
+// n-th ascension pays n points: 1, then 2, then 3. The Tin Star is everyone's; every other gun is forged.
+export const AP_COST = { Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
 export const shopGuns = () => DATA.weapons.filter((w) => !w.cash);
 const commonGun = (name) => DATA.weapons.some((w) => w.name === name && w.rarity === 'Common' && !w.cash);
+export const FREE_GUN = 'Tin Star';
 // cosmetics: the gnome's own face and colouring are free to change; what they wear is bought, earned, or in the starter kit
 export const BODY_SLOTS = ['hair', 'haircol', 'tone', 'nose', 'blush', 'beard', 'stache', 'hatcol', 'hatpat'];
 export const STARTER_COS = { hat: ['gnome', 'stocking'], hattip: ['none', 'pompom'], outfit: ['drifter'], legs: ['denim'], boots: ['work'], gloves: ['bare'], neck: ['none'], shoulder: ['none'], waist: ['belt'], face: ['none'], back: ['none'] };
@@ -274,6 +275,15 @@ export const Meta = {
       dirty = true;
     }
     S.owned.guns = S.owned.guns || {}; S.owned.cos = S.owned.cos || {};
+    // the Forge went from weapon fragments to ascension points: a save from before gets the points its ascensions would
+    // have paid (1 + 2 + 3 for a gun's three), a point for every 8 fragments it held, and keeps the Common guns it could
+    // start runs with then (they were free)
+    if (S.apV !== 1) {
+      let n = 0; for (const k in (S.asc || {})) { const a = this.asc(k); n += (a * (a + 1)) / 2; }
+      n += Math.floor((S.frags | 0) / 8); S.ap = (S.ap | 0) + n; delete S.frags;
+      if ((S.stats.runs || 0) > 0 || Object.keys(S.owned.guns).length) for (const w of DATA.weapons) if (w.rarity === 'Common' && !w.cash) S.owned.guns[w.name] = 1;
+      S.apV = 1; dirty = true;
+    }
     const st = S.stats;
     if (old) {
       // A save from before maps, ranks and medals. Every win so far was in Deadwater Gulch, and what was done is worth renown.
@@ -301,7 +311,8 @@ export const Meta = {
   // ---- the Descent: a gun is marked once for each difficulty it has carried a winning run on
   asc(name) { const m = (S.asc || {})[name] || 0; return (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1); },
   ascHas(name, df) { return !!((((S.asc || {})[name] || 0) >> df) & 1); },
-  ascend(name, df) { S.asc = S.asc || {}; if (this.ascHas(name, df)) return false; S.asc[name] = (S.asc[name] || 0) | (1 << df); this.bump('dAsc'); dirty = true; this.save(); return true; },
+  // ascending pays ascension points: a gun's n-th ascension pays n (a Short Purse page read for the run adds one). Returns them.
+  ascend(name, df) { S.asc = S.asc || {}; if (this.ascHas(name, df)) return 0; S.asc[name] = (S.asc[name] || 0) | (1 << df); this.bump('dAsc'); const n = this.asc(name) + mutBoon('ap'); S.ap = (S.ap | 0) + n; run.ap = (run.ap || 0) + n; this.bump('apEarned', n); dirty = true; this.save(); return n; },
   ascended() { return Object.keys(S.asc || {}).filter((n) => this.asc(n) > 0); },
   ascPick(name) { return (S.ascPick || {})[name] || {}; },
   setAscPick(name, key, val) { S.ascPick = S.ascPick || {}; S.ascPick[name] = Object.assign({}, S.ascPick[name], { [key]: val }); dirty = true; this.save(); },
@@ -324,7 +335,7 @@ export const Meta = {
       S.got[M.key] = 1; dirty = true; changed = true;
       if (silent || (M.top && !M.top())) continue;      // a Gold clear announces Gold, not all three medals
       const rt = rewardText(M.reward);
-      events.push({ type: 'ms', banner: M.banner, toast: rt ? `Reward earned: ${rt}  -  claim it in Progress` : '' });
+      events.push({ type: 'ms', banner: M.banner, toast: rt ? `Reward earned: ${rt}  -  claim it at the Hall of Records in town` : '' });
       if (rt || M.label) run.unlocked.push(rt || M.label);
     }
     if (changed) { recompute(); if (!silent) this.save(); }
@@ -350,10 +361,10 @@ export const Meta = {
   addXp(n) { n = Math.max(0, Math.round(n * mutXp())); if (!n) return; S.stats.xp = (S.stats.xp || 0) + n; run.xp += n; dirty = true; this.check(); },
   // ---- what a run reports
   beginRun() { run = { xp: 0, xp0: this.xp(), unlocked: [], gold: 0, goldWhy: {}, contract: this.contract(), contractPaid: null }; },
-  runSummary() { return { xp: run.xp, rank0: rankOf(run.xp0), unlocked: run.unlocked.slice(), info: this.rankInfo(), gold: run.gold || 0, frags: run.frags || 0, cp: run.cp || 0, contract: run.contractPaid || null }; },
+  runSummary() { return { xp: run.xp, rank0: rankOf(run.xp0), unlocked: run.unlocked.slice(), info: this.rankInfo(), gold: run.gold || 0, ap: run.ap || 0, cp: run.cp || 0, contract: run.contractPaid || null }; },
   roundStarted(round, mapId) { this.best('bestRound', round); if (mapId) this.best('best_' + mapId, round); },
   roundCleared(round, mapId, clsId, diff) { if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId); const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
-  bossKilled(final, diff) { this.addCp(this.cls(), final ? CP_RATES.finalBoss : CP_RATES.boss); this.addFrags(final ? FRAG_RATES.finalBoss : FRAG_RATES.boss); this.bump('bosses'); this.addXp(bossXp(final, diff)); this.addGold((final ? GOLD_RATES.finalBoss : GOLD_RATES.boss) * (DIFF_GOLD[diff] || 1), 'bosses'); },
+  bossKilled(final, diff) { this.addCp(this.cls(), final ? CP_RATES.finalBoss : CP_RATES.boss); this.bump('bosses'); this.addXp(bossXp(final, diff)); this.addGold((final ? GOLD_RATES.finalBoss : GOLD_RATES.boss) * (DIFF_GOLD[diff] || 1), 'bosses'); },
   won(mapId, diff) { this.bump('wins'); if (mapId) { this.bump('wins_' + mapId); this.best('clear_' + mapId, diff + 1); } this.save(); },
   // ---- maps
   medal(mapId) { return Math.min(3, S.stats['clear_' + mapId] || 0); },
@@ -385,14 +396,13 @@ export const Meta = {
   stake(n) { return this.spend(n); },
   payout(n) { n = Math.max(0, Math.round(n)); if (n) { S.gold = (S.gold | 0) + n; dirty = true; this.save(); } },
   // guns to start a run with
-  gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? FORGE_COST[W.rarity] || 20 : 0; },   // in weapon fragments
-  frags() { return S.frags | 0; },
-  addFrags(n) { if (!this.gnomeHome('forge')) return 0; run.fragAcc = (run.fragAcc || 0) + n * mutBoon('frags'); n = Math.floor(run.fragAcc + 1e-6); run.fragAcc -= n; if (n <= 0) return 0; S.frags = (S.frags | 0) + n; run.frags = (run.frags || 0) + n; dirty = true; return n; },
-  ownsGun(name) { return unlockAll || commonGun(name) || !!(S.owned && S.owned.guns[name]); },   // every Common gun is yours from the start
-  gunState(name) { return this.ownsGun(name) ? 'owned' : this.gunLocked(name) ? 'locked' : 'buy'; },   // (Commons are owned, so never locked)
-  // forging a gun: its fragments spent, it is yours, to start any run with
-  buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || (S.frags | 0) < p) return false; S.frags -= p; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
-  ownedGuns() { return shopGuns().map((w) => w.name).filter((n) => this.ownsGun(n) && (commonGun(n) || !this.gunLocked(n))); },
+  gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? AP_COST[W.rarity] || 4 : 0; },   // in ascension points
+  ap() { return S.ap | 0; },
+  ownsGun(name) { return unlockAll || name === FREE_GUN || !!(S.owned && S.owned.guns[name]); },   // the Tin Star is everyone's
+  gunState(name) { return this.ownsGun(name) ? 'owned' : this.gunLocked(name) ? 'locked' : 'buy'; },
+  // forging a gun: its points spent, it is yours, to start any run with
+  buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || (S.ap | 0) < p) return false; S.ap -= p; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
+  ownedGuns() { return shopGuns().map((w) => w.name).filter((n) => this.ownsGun(n) && (n === FREE_GUN || !this.gunLocked(n))); },
   // the challenge board
   board() { const key = dayKey(); if (!S.board || S.board.key !== key) S.board = { key, done: {} }; return boardFor(key).map((c) => Object.assign(c, { done: !!S.board.done[c.id] })); },
   contract() { return null; },   // the challenge board is gone: the Lectern took its place
@@ -426,7 +436,7 @@ export const Meta = {
   setLooks(o) { const L = this.look(); delete L.shape; for (const k of SLOTS) if (o[k] !== undefined && this.cosUnlocked(k, o[k])) L[k] = cosItem(k, o[k]).id; S.look = L; dirty = true; this.save(); },
   lookStr() { return lookString(this.look()); },
   setLook(slot, id) { if (!SLOTS.includes(slot) || !this.cosUnlocked(slot, id)) return; const L = this.look(); delete L.shape; L[slot] = cosItem(slot, id).id; S.look = L; dirty = true; this.save(); },
-  starterUnlocked(w) { return this.ownsGun(w) && (commonGun(w) || !this.gunLocked(w)) && DATA.weapons.some((q) => q.name === w && !q.cash); },
+  starterUnlocked(w) { return this.ownsGun(w) && (w === FREE_GUN || !this.gunLocked(w)) && DATA.weapons.some((q) => q.name === w && !q.cash); },
   starter() { return this.loadout()[0]; },
   // the guns you go down with: two of the ones you own (one for a class that brings its own, the sniper's rifle)
   loadoutSize(cls = this.cls()) { return cls === 'sniper' ? 1 : 2; },

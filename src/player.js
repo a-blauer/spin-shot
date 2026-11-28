@@ -5,7 +5,7 @@
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth } from './data.js';
 import * as THREE from 'three';
-import { Meta, FRAG_RATES } from './meta.js';
+import { Meta } from './meta.js';
 import { bodyStats } from './cosmetics.js';
 import {
   diff, DATA, STATS, TONICS, zombieHealth, payScale, effRound, SUITS, SUIT_BONUS, SUIT_HEX, SYMBOLS, VAULT_COST, RARITIES, RARITY_HEX, rarityIndex, luckMult, luckRerollChance, rollRarity, rollUpgradeOfRarity,
@@ -1924,7 +1924,7 @@ export class Player {
     const G = this.game;
     sigDeath(this, E, headshot);
     this.kills++; if (headshot) this.headshots++;
-    Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) { Meta.bump('eliteKills'); if (Meta.addFrags(FRAG_RATES.elite)) G.hud.floater(E.pos.clone().setY(E.pos.y + 120), '+1 WEAPON FRAGMENT', [1, 0.62, 0.3], 1); } if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
+    Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     Meta.addGunKill(this.W.name);
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
     this.addMoney(pay, true);

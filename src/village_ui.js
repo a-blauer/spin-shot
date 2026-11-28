@@ -17,7 +17,8 @@ import { cosItem } from './cosmetics.js';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString();
 const coin = (s = '') => `<i class="coin ${s}"></i>`;
-const frag = (s = '') => `<i class="frag ${s}"></i>`;   // a weapon fragment: a jagged shard of blued steel
+const apt = (s = '') => `<i class="apt ${s}"></i>`;   // an ascension point: the ascension mark, a pink diamond
+const AP_HELP = 'A gun ascends when it carries a won Descent, once on each difficulty. Its first ascension pays 1 point, its second 2, its third 3.';
 const SHOP_TABS = [
   { id: 'hats', name: 'Hats', slots: ['hat', 'hattip'] },
   { id: 'clothes', name: 'Clothes', slots: ['outfit', 'legs'] },
@@ -59,17 +60,18 @@ export function makeVillageUI(H) {
     H.entered(); if (['slots', 'roulette', 'blackjack', 'dice'].includes(k)) H.seat(k, a | 0); el.style.display = 'block'; render(); sound('S_UISelect', 0.7);
   }
   function close() { if (!open) return; open = false; el.style.display = 'none'; if (stage) stage.detach(); H.left(); }
-  const head = (title, line, fr) => `<div class="vp-head"><div class="tt"><h2>${title}</h2><p>${line}</p></div><div class="vp-purse">${fr ? frag() : coin()}<b>${fmt(fr ? Meta.frags() : Meta.gold())}</b></div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
+  const head = (title, line, fr) => `<div class="vp-head"><div class="tt"><h2>${title}</h2><p>${line}</p></div><div class="vp-purse${fr ? ' ap' : ''}"${fr ? ` title="${AP_HELP}"` : ''}>${fr ? apt() : coin()}<b>${fmt(fr ? Meta.ap() : Meta.gold())}</b>${fr ? '<i class="qm">?</i>' : ''}</div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
   function render() {
     let h = '';
     if (kind === 'shop' || kind === 'gunshop') h = renderShop();
     else if (kind === 'lectern') h = renderLectern();
     else if (kind === 'trainer') h = renderTrainer();
+    else if (kind === 'records') h = H.records.html();   // the Hall of Records (main.js draws it: it holds the ranks and rewards)
     else h = renderCasino();
     const bar = ['slots', 'roulette', 'blackjack', 'dice'].includes(kind); el.classList.toggle('bar', bar);
     el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card k-${kind}">${h}</div>`;
     el.querySelector('.vp-x').onclick = (e) => { e.stopPropagation(); close(); };
-    if (kind === 'shop' || kind === 'gunshop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'trainer') wireTrainer(); else wireCasino();
+    if (kind === 'shop' || kind === 'gunshop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
   }
 
   // ------------------------------------------------------------------ the shop
@@ -82,13 +84,13 @@ export function makeVillageUI(H) {
   function renderShop() {
     const items = shopItems(tab); if (!pick || pick.tab !== tab) { const first = items.find((x) => x.state === 'buy') || items[0]; pick = first ? { tab, key: first.gun ? first.name : first.slot + ':' + first.I.id } : null; }
     const gs = kind === 'gunshop', TABS = SHOP_TABS.filter((T) => (T.id === 'guns') === gs);
-    let h = gs ? head('The Forge', 'Flintwhistle works weapon fragments into guns. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Mossbottom’s counter: hats, clothes and trinkets');
+    let h = gs ? head('The Forge', 'Flintwhistle forges guns for ascension points. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Mossbottom’s counter: hats, clothes and trinkets');
     h += '<div class="vp-body"><div class="shop-left"><div class="shop-stage" id="sstage"></div><div class="shop-info" id="sinfo"></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column">';
     h += `<div class="vp-tabs">${TABS.map((T) => { const L = shopItems(T.id), n = L.filter((x) => x.state === 'owned').length; return `<div class="vp-tab ${T.id === tab ? 'on' : ''}" data-tab="${T.id}">${T.name}<i>${n}/${L.length}</i></div>`; }).join('')}</div><div class="vp-scroll"><div class="grid">`;
     if (tab === 'guns') {
       for (const x of items) {
         const k = x.name, sel = pick && pick.key === k, st = Meta.starter() === k;
-        h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">STARTING</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.rarity)} ${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">OWNED</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by progress')}</div>` : `<div class="pr ${Meta.frags() < x.price ? 'poor' : ''}">${frag('s')}${fmt(x.price)}</div>`}</div></div>`;
+        h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">STARTING</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.rarity)} ${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">OWNED</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by progress')}</div>` : `<div class="pr ${Meta.ap() < x.price ? 'poor' : ''}">${apt('s')}${fmt(x.price)}</div>`}</div></div>`;
       }
     } else {
       const T = SHOP_TABS.find((q) => q.id === tab);
@@ -107,7 +109,7 @@ export function makeVillageUI(H) {
   function shopInfo() {
     const x = shopPick(), box = el.querySelector('#sinfo'), stg = el.querySelector('#sstage'); if (!box) return;
     if (!x) { box.innerHTML = ''; return; }
-    const poor = x.state === 'buy' && (x.gun ? Meta.frags() : Meta.gold()) < x.price;
+    const poor = x.state === 'buy' && (x.gun ? Meta.ap() : Meta.gold()) < x.price;
     let h = `<h3>${esc(x.name)}</h3><div class="tags">`;
     if (x.gun) {
       const W = x.w, st = Meta.starter() === x.name;
@@ -115,7 +117,7 @@ export function makeVillageUI(H) {
       h += `<div class="desc">${esc(W.desc || '')}</div><div class="stats"><div><span>DAMAGE</span><b>${Math.round(W.dmg * (W.pellets || 1))}</b></div><div><span>RATE</span><b>${(+W.rate || 0).toFixed(1)}/s</b></div><div><span>MAG</span><b>${W.mag}</b></div><div><span>RELOAD</span><b>${(+W.reload || 0).toFixed(1)}s</b></div></div>`;
       if (x.state === 'owned') h += `<div class="row"><button class="vp-btn ${st ? 'alt' : 'blue'}" id="sact" ${st ? 'disabled' : ''}>${st ? 'Your starting gun' : 'Start runs with it'}</button></div>`;
       else if (x.state === 'locked') h += `<div class="why">${esc(Meta.howToUnlock('guns', x.name) || 'Unlocked by progress, then sold here.')}</div>`;
-      else h += `<div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Forge  ${frag()} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.frags())} more weapon fragments. Elites drop them, and bosses drop a handful.</div>` : '<div class="desc">Forged once; choose it at the Way Down before any run.</div>'}`;
+      else h += `<div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Forge  ${apt()} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.ap())} more ascension point${x.price - Meta.ap() > 1 ? 's' : ''}. ${AP_HELP}</div>` : '<div class="desc">Forged once; choose it at the Way Down before any run.</div>'}`;
       if (stage) stage.detach();
       if (stg) stg.innerHTML = `<img src="${H.thumb('gun', x.name)}" alt="">`;
     } else {

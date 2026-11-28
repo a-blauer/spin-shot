@@ -1,0 +1,5 @@
+{"w": 1440, "h": 900, "query": "&map=6&dest=market", "steps": [
+{"js": "const g=__dmh,D=g.descent;g.godMode=true;g.tip=()=>{};g.hud.toast=()=>{};g.banner=()=>{};g.phaseTimer=0;__sim(30);if(D.room!==1){D.enter(1);__sim(5);}__metaOff();'a'"},
+{"js": "(()=>{const g=__dmh,P=g.player,M=__meta.Meta;const i=g.data.weapons.findIndex(w=>w.name==='Rustler');P.runDmg={[i]:8000,[g.data.weapons.findIndex(w=>w.name==='Tin Star')]:1200};const before=M.ap();g.victory=true;__sim(2);return JSON.stringify({before,after:M.ap(),res:g.descent.result&&{asc:g.descent.result.asc,level:g.descent.result.level,ap:g.descent.result.ap}})})()"},
+{"wait": 600, "shot": "w_victory"}
+]}
