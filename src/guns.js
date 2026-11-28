@@ -161,7 +161,7 @@ const sculptCache = new Map();
 // A body swept down a centre line in the gun's side plane: c(t) -> [x, z]; sec(t, a) -> [half width across the gun, half
 // extent in the side plane] for the section angle a (0 across to the right, PI/2 toward the left of the line's direction).
 // n: how square the section is (2 an oval, higher squarer). Ends are closed flat. Positions are gun coordinates (x, y, z).
-function sweepSide(c, sec, n = 2.4, M = 32, S = 22, t0 = 0, t1 = 1) {
+export function sweepSide(c, sec, n = 2.4, M = 32, S = 22, t0 = 0, t1 = 1) {
   const pos = [], idx = [], ring = (t) => { const [x, z] = c(t), [x2, z2] = c(Math.min(1, t + 0.005)), [x1, z1] = c(Math.max(0, t - 0.005)); let tx = x2 - x1, tz = z2 - z1; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L; return [x, z, -tz, tx]; };
   const sp = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2 / n);
   for (let i = 0; i <= M; i++) { const t = t0 + ((t1 - t0) * i) / M, [x, z, nx, nz] = ring(t); for (let j = 0; j < S; j++) { const a = (j / S) * Math.PI * 2, [hy, hp] = sec(t, a), ca = sp(Math.cos(a)), sa = sp(Math.sin(a)); pos.push(x + nx * hp * sa, hy * ca, z + nz * hp * sa); } }
@@ -170,7 +170,7 @@ function sweepSide(c, sec, n = 2.4, M = 32, S = 22, t0 = 0, t1 = 1) {
   return { pos, idx, check: () => { const m = Math.floor(M / 2) * S + 3, [cx, cz] = c(t0 + ((t1 - t0) * Math.floor(M / 2)) / M); return [m, [pos[m * 3] - cx, pos[m * 3 + 1], pos[m * 3 + 2] - cz]]; } };
 }
 // A round tube along a 3D path (a hose, a cable, a rope): r(t) its radius, ends closed round.
-function sweepPath(pts, r, S = 14, M = 0, flat = null) {   // flat(t) -> [scale across the first axis, scale across the second]: a flattened section
+export function sweepPath(pts, r, S = 14, M = 0, flat = null) {   // flat(t) -> [scale across the first axis, scale across the second]: a flattened section
   const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2])), false, 'centripetal'), L = curve.getLength(); M = M || Math.max(8, Math.round(L / 0.8));
   const pos = [], idx = []; let N = null;
   for (let i = 0; i <= M; i++) {
@@ -192,7 +192,7 @@ function cprofG(P, t) {
   const f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * P[i - 1][1] + (f3 - 2 * f2 + f) * h * m(i - 1) + (-2 * f3 + 3 * f2) * P[i][1] + (f3 - f2) * h * m(i);
 }
 // gun coordinates (x fwd, y right, z up) to the viewmodel's (right, up, back), wound to face out, normals smoothed
-function sculptGeo(key, build) {
+export function sculptGeo(key, build) {
   let g = sculptCache.get(key); if (g) return g;
   const { pos, idx, check } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i + 1]; v[i + 1] = pos[i + 2]; v[i + 2] = -pos[i]; }
@@ -251,6 +251,7 @@ function buildGunWith(vm, W, tier, PAL) {
   // A pistol grip, sculpted: an oval down its rake that swells into the palm at the back, has three finger grooves down
   // the front, flares a little at the bottom and ends in a darker cap.
   const grip = (x, z, col, len = 12, rake = 16, th = 5.6, w = 4.2) => {
+    if (cur === vm.gun && !ox && !oy && !oz) (vm.gripSpecs = vm.gripSpecs || []).push({ x, z, len, rake, th, w });   // the hand fits itself to the grip it holds
     const dx = Math.tan(d2r(rake)) * len, X0 = x, Z0 = z + 0.8, X1 = x - dx, Z1 = z - len, K = [x, z, len, rake, th, w].join('/');
     const c = (t) => [X0 + (X1 - X0) * t, Z0 + (Z1 - Z0) * t];
     const sec = (t, a) => {
@@ -263,6 +264,7 @@ function buildGunWith(vm, W, tier, PAL) {
     sculpt('gcap' + K, () => sweepSide((t) => [X1 + ux * (t * 0.9 - 0.15), Z1 + uz * (t * 0.9 - 0.15)], (t, a) => { const [hy, hp] = sec(1, a); return [hy * 1.04, hp * 1.04]; }, 3, 2, 26), dk(col, 0.7));   // butt cap
   };
   const guard = (x, z, col = PAL.steelD, len = 7.5, h = 5) => {
+    if (cur === vm.gun && !ox && !oy && !oz) (vm.trigSpecs = vm.trigSpecs || []).push({ x: x + 3.9, z: z - 1.7, len, h });   // the front of the trigger blade, where the finger rests
     const o = [[x, z], [x + len, z], [x + len, z - h + 1.6], [x + len - 1.6, z - h], [x + 1.2, z - h], [x, z - h + 1.2]];
     const i = [[x + 0.9, z + 0.2], [x + len - 0.9, z + 0.2], [x + len - 0.9, z - h + 1.9], [x + len - 1.9, z - h + 0.9], [x + 1.5, z - h + 0.9], [x + 0.9, z - h + 1.5]];
     E(o, 1.3, col, { holes: [i], bevel: 0.15 });
@@ -272,6 +274,7 @@ function buildGunWith(vm, W, tier, PAL) {
   // flat-sided butt with rounded edges; a rubber pad and spacer on the end, a sling swivel underneath.
   let lastStock = null;
   const stock = (x, zTop, col, len = 22, drop = 4, butt = 9.5, w = 4.6, wrist = 5.4) => {
+    if (cur === vm.gun && !ox && !oy && !oz) (vm.stockSpecs = vm.stockSpecs || []).push({ x, zTop, len, drop, w, wrist });   // a gun with no pistol grip is held by the stock's wrist
     const K = [x, zTop, len, drop, butt, w, wrist].join('/');
     const top = (u) => cprofG([[0, zTop], [0.38, zTop - 0.8], [1, zTop - drop]], u), bot = (u) => cprofG([[0, zTop - wrist], [0.42, zTop - wrist - 1 - drop * 0.6], [1, zTop - drop - butt]], u);
     const c0 = (u) => [x - len * u, (top(u) + bot(u)) / 2];
@@ -555,6 +558,7 @@ function buildGunWith(vm, W, tier, PAL) {
       stock(-6, 9.4, PAL.wood, 20, 5.5, 10, 4.8, 6);
       E([[-5, 4], [2, 4], [1, 2.2], [-1, 0.2], [-5.4, -0.8], [-6.4, 1.6]], 1.4, PAL.steelD, { bevel: 0.2, holes: [[[-4.6, 3.2], [0.4, 3.2], [-1.2, 1], [-5, 0.2]]] });
       for (const x of [-2.6, -1]) E([[x, 3.6], [x + 0.9, 3.6], [x + 0.5, 1.2], [x - 0.2, 1.4]], 0.8, PAL.steelL, { bevel: 0.1 });   // two triggers
+      vm.handFit = { trig: { x: -1.95, z: 2.5 } };                                                       // the finger on the rear one
       E([[1, 10.8], [3, 10.8], [-1, 13], [-2, 12.4]], 1, PAL.steelL, { bevel: 0.15 });               // top lever
       for (const s of [-1, 1]) Ty(2, 7.4, 3, 0.3, PAL.steelL, s * 2.85);                              // side lock plates
       vm.MagRoot = part('mag', 8.4, 0, 8.4, () => { for (const s of [-1, 1]) { T(8.6, 13.4, 3.2, 8.4, PAL.red, s * 2); T(7.9, 8.6, 3.5, 8.4, PAL.brass, s * 2); } });
@@ -566,7 +570,7 @@ function buildGunWith(vm, W, tier, PAL) {
       T(14, 50, 3.6, 8.6, PAL.steelD); T(14, 44, 3.2, 5, PAL.steel); T(44, 45.4, 3.8, 5, PAL.steelL); Ring(40, 6.8, 5.2, 0.9, PAL.steelD);
       vm.PumpRoot = group(26, 0, 5); into(vm.PumpRoot, () => { T(-7, 7, 6, 0, PAL.wood); for (let i = 0; i < 5; i++) Ring(-5 + i * 2.5, 0, 6.4, 0.5, PAL.woodD); B(-10, 2.2, 1, 8, 0.5, 1, PAL.steelD); });
       stock(-6, 9.6, PAL.wood, 21, 5, 10, 4.6, 5.8);
-      guard(-2, 4, PAL.steelD, 7, 4.4);
+      guard(-4.4, 4, PAL.steelD, 7, 4.4);
       B(6, 2.5, 8.6, 7, 0.3, 2.2, PAL.black); Ball(49, 0, 10.9, 1.2, PAL.brass);
       E(rect(-2, 10.8, 12, 11.4), 1.6, PAL.steelD, { bevel: 0.15 }); for (let i = 0; i < 6; i++) B(-1 + i * 2.2, 0, 11.5, 1, 1.7, 0.3, PAL.black);   // matted top rib
       B(6, 0, 3.9, 9, 3, 0.4, PAL.steelL);                                                               // loading gate
@@ -650,6 +654,7 @@ function buildGunWith(vm, W, tier, PAL) {
       part('bolt', -4, 0, 8.2, () => { T(-9.6, 2, 3.2, 8.2, PAL.steelL); T(-10.2, -9.6, 3.8, 8.2, PAL.steelD); Pt(1, -4, 3.2, 7.2, 1.4, 1.4, 5, PAL.steelL, R(0, 0, 55)); Ball(-4, 5.6, 5.6, 2.8, PAL.steelL); });   // bolt + knob
       B(2, 2.3, 8.4, 9, 0.3, 2, PAL.black);                                                                        // ejection port
       guard(-2, 2.8, PAL.steelD, 7, 4.2);
+      grip(-4.1, 2.6, PAL.black, 10.6, 20, 5.6, 4.2);                                                    // a full grip under the stock's stub, for the hand
       scope(-2, 20, 12.8, 3.4);
       vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => E([[3, 0.4], [-3, 0.4], [-3, -4], [3, -4]], 3.2, PAL.steelD, { bevel: 0.4 }));
       Muzzle = V(70.5, 0, 8.2); Support = V(22, 0, 2.6); Sight = 13.6;
@@ -674,6 +679,8 @@ function buildGunWith(vm, W, tier, PAL) {
       E([[4, 12], [4, 4.6], [-6, 3.6], [-26, 0.4], [-28, 1], [-28, 8.6], [-26, 9.2], [-8, 9.6]], 5, PAL.wood, { bevel: 1.2, round: true, soft: 1.2 });
       E(rect(-29.4, 1.2, -27.6, 8.8), 5.2, PAL.rubber, { bevel: 0.3 });
       E([[-4, 4.4], [8, 4.4], [8, 3.4], [2, 3], [0, -1], [-6, -1.6], [-7, 1.6]], 1.6, PAL.steelD, { bevel: 0.25, holes: [[[-4.4, 3.4], [0.6, 3.4], [-0.6, 0], [-5, -0.4]]] });
+      E([[-3.8, 3.6], [-2.8, 3.6], [-3.2, 1.2], [-4, 1.5]], 0.8, PAL.steelL, { bevel: 0.1 });                      // trigger
+      (vm.stockSpecs = vm.stockSpecs || []).push({ x: -6, zTop: 9.6, len: 22, drop: 0.5, w: 5, wrist: 6 }); vm.handFit = { trig: { x: -2.85, z: 2.4 } };   // held by the stock's wrist
       E([[16, 4], [20, 4], [19.4, -3.4], [16.6, -3.4]], 3.4, PAL.wood, { bevel: 0.9 });
       E([[10, 14], [12, 14], [14, 18], [12, 18]], 1, PAL.steelD, { bevel: 0.15 });                                      // ladder sight
       vm.MagRoot = group(36, 0, 9);
@@ -757,8 +764,7 @@ function buildGunWith(vm, W, tier, PAL) {
     case 'Hellfire Hose': {
       const flameB = C(0x5AB0FF);
       E([[-8, 4], [-8, 10], [14, 10], [14, 4]], 5, C(0x8A2A1A), { bevel: 0.8 });
-      for (const s of [-1, 1]) { T(-12, 12, 7.4, -1.6, C(0xC8302A), s * 3.9); Ball(12, s * 3.9, -1.6, 7.4, C(0xC8302A)); Ball(-12, s * 3.9, -1.6, 7.4, C(0xC8302A)); Ring(0, -1.6, 7.9, 0.7, PAL.steelD, 0, s * 3.9); }   // twin fuel tanks
-      T(-4, 4, 2, 2.6, PAL.brass); Ty(0, 2.6, 4, 1.4, PAL.brass);
+      for (const s of [-1, 1]) { T(-12, 10, 4.2, 6.8, C(0xC8302A), s * 4.8); Ball(10, s * 4.8, 6.8, 4.2, C(0xC8302A)); Ball(-12, s * 4.8, 6.8, 4.2, C(0xC8302A)); Ring(-1, 6.8, 4.7, 0.6, PAL.steelD, 0, s * 4.8); }   // twin fuel tanks along the sides, clear of the hand on the grip
       T(14, 44, 3.2, 7, PAL.steelD); T(14, 30, 5.2, 7, PAL.steel); for (let i = 0; i < 5; i++) for (const a of [45, 135, 225, 315]) Ball(16.6 + i * 2.8, Math.cos(d2r(a)) * 2.5, 7 + Math.sin(d2r(a)) * 2.5, 1.2, PAL.black);
       Cone(46.5, 7, 7, 6, PAL.steelD, false); T(48.8, 49.6, 6, 7, Accent, 0, 1.8);                                      // nozzle
       T(40, 48, 1, 3.6, PAL.brass); part('emit', 48.6, 0, 3.6, () => Ball(48.6, 0, 3.6, 1.8, flameB, 3));                                                 // pilot light
@@ -766,7 +772,7 @@ function buildGunWith(vm, W, tier, PAL) {
       grip(-2, 4.2, PAL.black, 11, 14, 5.4, 4); guard(0.6, 4, PAL.steelD, 6.6, 4.4);
       E([[22, 4.4], [26, 4.4], [25.4, -3], [22.6, -3]], 3.4, PAL.black, { bevel: 0.9 });
       Ty(4, 10.6, 3, 2, PAL.brass); Tz(4, 10, 12, 1.2, PAL.steelL);                                                     // valve wheel
-      vm.MagRoot = group(0, 0, -6); into(vm.MagRoot, () => Ty(0, 0, 3, 9, PAL.brass));
+      vm.MagRoot = group(11.6, 0, 1.6); into(vm.MagRoot, () => Ty(0, 0, 3, 9, PAL.brass));                       // fuel canister, forward of the guard
       Muzzle = V(50, 0, 7); Support = V(24, 0, -0.4); Sight = 12.4;
       break;
     }
@@ -828,6 +834,7 @@ function buildGunWith(vm, W, tier, PAL) {
       T(-6, 14, 4.4, 8.2, PAL.black); T(14, 60, 2.8, 8.2, PAL.steelD); T(60, 72, 4.8, 8.2, PAL.black);                    // integral suppressor
       part('bolt', -4, 0, 8.2, () => { T(-9.6, 2, 3.2, 8.2, PAL.steelD); Pt(1, -4, 3.2, 7.2, 1.4, 1.4, 5, PAL.steelD, R(0, 0, 55)); Ball(-4, 5.6, 5.6, 2.8, eye, 1.4); });
       guard(-2, 2.8, PAL.steelD, 7, 4.2);
+      grip(-4.1, 2.6, PAL.black, 10.6, 20, 5.6, 4.2);                                                    // a full grip under the stock's stub, for the hand
       scope(-2, 20, 12.8, 3.6, PAL.black, eye, 0.55);
       for (const s of [-1, 1]) E([[-3.4, 14.2], [-0.2, 14.2], [-1.6, 17.4]], 1, PAL.black, { y: s * 1.5, bevel: 0.25 });     // ears on the scope
       hideAds(() => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) Pt(1, 21, s * 3, 12.6 + (i - 1) * 0.9, 0.25, 0.25, 5, PAL.bone, R(0, 0, 90 + s * (i - 1) * 12)); });   // whiskers at the objective
@@ -1052,7 +1059,7 @@ function buildGunWith(vm, W, tier, PAL) {
     case 'Bullwhip': {
       const hide = C(0x6A4226), dark = C(0x3A2214), fall = C(0x9A7A4A), stockC = C(0x5A3520);
       // the stock of the whip is what the fist is round: it runs up out of the hand, and the thong hangs coiled from the top of it
-      grip(-2, 4.2, stockC, 11.4, 14, 4.6, 3.8);
+      grip(-2, 4.2, stockC, 11.4, 14, 4.6, 3.8); vm.handFit = { trigger: false };   // a whip's handle: no trigger, the whole hand closes on it
       { const c = (t) => [-2 + 3.6 * t, 4 + 9.9 * t], sec = (t, k = 1) => [(1.75 - 0.25 * t) * k, (2.3 - 0.6 * t) * k];   // the handle: round, tapering up, plaited in bands
         sculpt('whiph', () => sweepSide(c, (t) => sec(t), 2.2, 24, 20), stockC);
         for (let i = 0; i < 6; i++) { const t = 0.1 + (i / 5) * 0.78; sculpt('whipb' + i, () => sweepSide(c, (u) => sec(u, 1.1), 2.2, 2, 20, t - 0.022, t + 0.022), dark); } }
@@ -1112,14 +1119,14 @@ function buildGunWith(vm, W, tier, PAL) {
     case 'Gusher': {
       const tank = C(0x1C1C20), body = C(0x3A3A40);
       E([[-8, 3.6], [-8, 10], [16, 10], [16, 3.6]], 5.2, body, { bevel: 0.8 });
-      both((s) => { T(-6, 12, 6.6, 0.5, tank, s * 3.5); Ball(-6, s * 3.5, 0.5, 6.6, tank); Ball(12, s * 3.5, 0.5, 6.6, tank); Ring(0, 0.5, 7, 0.7, Accent, 0, s * 3.5); Ring(7, 0.5, 7, 0.7, Accent, 0, s * 3.5); }); E(rect(8, 1, 14, 4), 9, PAL.steelD, { bevel: 0.3 });   // crude tanks, strapped under
+      both((s) => { T(-10, 12, 4.2, 6.6, tank, s * 4.9); Ball(-10, s * 4.9, 6.6, 4.2, tank); Ball(12, s * 4.9, 6.6, 4.2, tank); Ring(-3, 6.6, 4.7, 0.7, Accent, 0, s * 4.9); Ring(5, 6.6, 4.7, 0.7, Accent, 0, s * 4.9); }); E(rect(8, 1, 14, 4), 9, PAL.steelD, { bevel: 0.3 });   // crude tanks strapped along the sides, a pump block under the front
       T(16, 40, 3.4, 7.4, PAL.steelD); T(16, 25, 5.2, 7.4, PAL.steel); Cone(42.2, 7.4, 5.6, 5, tank, false); Ball(44.8, 0, 5.4, 1.5, tank); Ball(44.6, 0, 3.4, 1, tank);   // the nozzle drips
       hideAds(() => { Tz(8, 10, 13.4, 1.6, PAL.steelD);
       part('lever', 8, 0, 13.4, () => { E([[-2, 13], [18, 14.4], [18, 15.6], [-2, 14.4]], 1.3, Accent, { bevel: 0.25 }); E([[18, 12.4], [20.4, 12.8], [21, 15.4], [18, 16]], 1.6, Accent, { bevel: 0.4 }); E(rect(-5, 12, -2, 15.6), 2.4, PAL.steelD, { bevel: 0.3 }); }); });   // the nodding donkey
       hideAds(() => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) hose([[-2 + sx * 4.4, sy * 2.3, 10], [-2 + sx * 0.8, sy * 0.5, 21]], 0.6, PAL.steelL); for (const z of [13, 16.6]) { const k = 1 - (z - 10) / 13; hose([[-2 - 4.4 * k, -2.3 * k, z], [-2 + 4.4 * k, -2.3 * k, z], [-2 + 4.4 * k, 2.3 * k, z], [-2 - 4.4 * k, 2.3 * k, z], [-2 - 4.4 * k, -2.3 * k, z]], 0.4, PAL.steelL); } B(-2, 0, 21.4, 2.6, 2, 0.8, PAL.steelD); });   // the derrick
       E([[-8, 9.4], [-8, 4.6], [-20, 5], [-20, 9]], 4, PAL.steelD, { bevel: 0.8 });
       grip(-2, 4.2, PAL.black, 11, 14, 5.4, 4); guard(0.6, 4, PAL.steelD, 6.6, 4.4);
-      vm.MagRoot = group(2, 0, -4.2); into(vm.MagRoot, () => Ty(0, 0, 3, 9.4, PAL.brass));
+      vm.MagRoot = group(11, 0, -0.4); into(vm.MagRoot, () => Ty(0, 0, 3, 9.4, PAL.brass));                     // canister under the pump block, forward of the guard
       Muzzle = V(45, 0, 7.4); Support = V(26, 0, 4); Sight = 12.6;
       break;
     }
@@ -1530,8 +1537,8 @@ function buildGunWith(vm, W, tier, PAL) {
       break;
     }
     case 'Hellfire Hose': {
-      hose([[10, -3.9, 0.6], [15, -3.6, 3.4], [16, -2.4, 6]], 1.3, BK); hose([[10, 3.9, 0.6], [15, 3.6, 3.4], [16, 2.4, 6]], 1.3, BK);   // fuel lines up from the tanks
-      both((s) => { T(-13.6, -12.8, 4, -1.6, BR, s * 3.9); Ball(13.6, s * 3.9, -1.6, 2.2, BR); Ring(-6, -1.6, 7.9, 0.6, SD, 0, s * 3.9); Ring(6, -1.6, 7.9, 0.6, SD, 0, s * 3.9); });   // tank caps and straps
+      both((s) => hose([[11.6, s * 4.8, 6.8], [14.6, s * 4.2, 6.9], [16.4, s * 2.7, 7]], 1.2, BK));   // fuel lines from the tanks into the barrel's root
+      both((s) => { T(-14.6, -13.8, 2.4, 6.8, BR, s * 4.8); Ring(-7, 6.8, 4.7, 0.5, SD, 0, s * 4.8); Ring(5, 6.8, 4.7, 0.5, SD, 0, s * 4.8); });   // tank caps and straps
       both((s) => { for (let i = 0; i < 4; i++) B(-6 + i * 2, s * 2.52, 5.2, 1.2, 0.12, 1, i % 2 ? BK : C(0xE8C020)); });   // hazard stripe
       plate([[-6, 6.6], [-6, 9.4], [8, 9.4], [8, 6.6]], 5, C(0x6E2014), 0.22); rivets(-5, 7, 8, 5.5, 5, 0.8, SL);
       hose([[44, 0.6, 3.6], [36, 1.8, 3], [28, 1.6, 4.4]], 0.6, BR); Ring(30.4, 7, 5.6, 0.5, SL); Ring(14.4, 7, 5.6, 0.6, SL);
@@ -1716,8 +1723,8 @@ function buildGunWith(vm, W, tier, PAL) {
         if (t3) { for (let i = 0; i < 6; i++) { const a = d2r(i * 60); vm.Part(cur, 3, V(45, Math.cos(a) * 3.4 + oy, 7 + Math.sin(a) * 3.4), V(1.6, 1.6, 7), C(0xDFF6FF), R(-90 + Math.sin(a) * 30, -Math.cos(a) * 30, 0), 2.4); } }   // III crystal cluster emitter
         break;
       case 'Hellfire Hose':
-        Tz(-4, -1.6, 9, 1.6, PAL.brass, 3.9); Ty(-4, 9.6, 3.6, 1.2, PAL.steelL, 3.9);                                   // I pressure gauge pipe
-        if (t2) { T(-12, 12, 6, -6.4, C(0xC8302A)); Ball(12, 0, -6.4, 6, C(0xC8302A)); Ball(-12, 0, -6.4, 6, C(0xC8302A)); }   // II third tank
+        Tz(-4, 8.6, 10.4, 1.2, PAL.brass, 4.8); Ty(-4, 11, 3, 1.0, PAL.steelL, 4.8);                               // I pressure gauge on the right tank
+        if (t2) { T(10, 19, 4.6, 0.6, C(0xC8302A)); Ball(10, 0, 0.6, 4.6, C(0xC8302A)); Ball(19, 0, 0.6, 4.6, C(0xC8302A)); }   // II third tank, under the barrel ahead of the guard
         if (t3) { for (let i = 0; i < 6; i++) { const a = d2r(i * 60); Spike(49, Math.cos(a) * 3.6, 7 + Math.sin(a) * 3.6 - 2, 4, C(0xFF7A1A), 2.6, 1.6); } Ball(48.6, 0, 3.6, 2.6, C(0x5AB0FF), 3); }   // III burner crown
         break;
       case 'Buzzsaw':
@@ -1833,7 +1840,7 @@ function buildGunWith(vm, W, tier, PAL) {
         if (t3) { Ring(31.9, 7.6, 14.2, 0.6, C(0xFF7A2A), 2.4); Ring(4.5, 7.6, 12.7, 0.6, g, 2.2); }                     // III an ember-lit lip on the bell, a lit hoop
         break;
       case 'Gusher':
-        Ty(4, 7.4, 3, 0.6, PAL.bone, -2.9); B(4.2, -3.25, 7.8, 1.2, 0.1, 0.3, PAL.red);                                // I a pressure gauge
+        Ty(4, 6.6, 2.4, 0.6, PAL.bone, -7.3); B(4.2, -7.65, 7.0, 1.0, 0.1, 0.3, PAL.red);                                // I a pressure gauge on the left tank
         if (t2) Ring(39.4, 7.4, 4.2, 0.8, gold);                                                                       // II a brass collar on the line
         if (t3) Ring(42.6, 7.4, 6, 0.7, g, 2.4);                                                                       // III a ring of fire at the nozzle
         break;

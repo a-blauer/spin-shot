@@ -6,6 +6,7 @@ import { toonMaterial, hex, sprite, Atlas, G } from './render.js';
 import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
+import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP } from './hands.js';
 import { Meta } from './meta.js';
 
 const d2r = (d) => d * Math.PI / 180;
@@ -520,6 +521,7 @@ export class ViewModel {
     const TrimGlow = this.weaponTier > 0 ? 0.6 + 0.25 * this.weaponTier : 0;
     this.spinAxis = null;
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
+    this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
     this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, Meta.gunLevel(W.name) >= 5); } finally { this.grading = false; }
     const sk = Meta.skin();
     const Glove = hex(sk.glove), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
@@ -542,38 +544,46 @@ export class ViewModel {
     this.supportRest = P3(SupportRest);
     this.muzzle = this.scene_(MuzzleAt);
     this.eject = this.scene_(EjectAt);
-    // --- hands: leather gloves, cream cuffs, rust sleeves ---------------------------------------------------
-    const g = this.hand = this.scene_(V(0, 0, 0));
-    this.Ext([[-7.6, 2.8], [-3.2, 3.2], [-1.6, -1], [-3.4, -8.6], [-8.8, -9.4], [-10.4, -4]], 6.4, Glove, { bevel: 1.8, y: 0.5, parent: g });   // palm behind the grip
-    for (let i = 0; i < 3; i++) this.Cap(g, V(1.3 - i * 0.95, 3.0, -1.6 - i * 2.7), V(1.3 - i * 0.95, -2.9, -1.8 - i * 2.7), 1.45, i === 0 ? GloveLight : Glove);   // fingers round the front strap
-    this.Cap(g, V(-1.6, 3.0, 1.9), V(3.4, 2.5, 1.3), 1.3, GloveLight);                          // trigger finger
-    this.Cap(g, V(-5.4, -3.0, 2.2), V(-0.8, -3.3, 3.2), 1.45, GloveLight);                      // thumb
-    this.Cap(g, V(-13.6, 2.6, -11.4), V(-9.4, 1.2, -6.6), 4.5, Cuff);
+    // --- hands: gloves fitted to what they hold, cuffs, sleeves (hands.js) -------------------------------------
+    // The shooting hand closes on the grip this gun was drawn with and puts its index finger on this gun's trigger;
+    // the off hand takes the shape of whatever is under it, measured from the model itself.
+    const near = (L, f) => { let b = null, bd = 1e9; for (const q of L || []) { const d = f(q); if (d < bd) { bd = d; b = q; } } return bd < 6 ? b : null; };
+    const st = near(this.stockSpecs, (q) => Math.hypot(q.x + 6, q.zTop - 9.5));   // no pistol grip: the stock's wrist
+    const gs = near(this.gripSpecs, (q) => Math.hypot(q.x + 1.6, q.z - 3.6)) || (st ? stockGrip(st) : STD_GRIP);
+    const ts = (this.handFit && this.handFit.trig) || near(this.trigSpecs, (q) => Math.hypot(q.x - (gs.x + 6.2), q.z - (gs.z - 1.8))) || { x: gs.x + 6.2, z: gs.z - 1.8 };
+    const g = this.hand = this.scene_(V(0, 0, 0)), O = new THREE.Vector3();
+    const RH = gripHandParts({ grip: gs, trig: ts, trigger: !(this.handFit && this.handFit.trigger === false) });
+    for (const q of RH.parts) this.Mesh(g, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
     // the body shows in the arms: weight thickens the sleeve (the hand stays the size the grip was made for), and long
     // arms hold the gun further out at the hip. Down the sights it comes back to the same place whatever the arm.
     const shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight; this.armOff = shp.arms * 2.4;
-    this.Cap(g, V(-46, 13.2, -50), V(-14.4, 2.9, -12.4), 5.0 * wK, Sleeve, 6.6 * wK);
-    this.Cap(g, V(-18.6, 4.3, -17.6), V(-17.4, 3.9, -16.2), 5.5 * wK, SleeveStripe);
+    {   // the glove's cuff at the wrist, then the sleeve back to the elbow below the screen
+      const E = [-46, 13.2, -50], W0 = RH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
+      const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
+      this.Cap(g, at(0.4), at(3.6), 3.8, Cuff);
+      this.Cap(g, V(E[0], E[1], E[2]), at(3.2), 5.0 * wK, Sleeve, 6.6 * wK);
+      this.Cap(g, at(6.4), at(7.6), 5.5 * wK, SleeveStripe);
+    }
     this.support = this.scene_(SupportRest);
     const sp = this.support;
     // the hand itself (palm, fingers, thumb) is its own group on the wrist, so it can turn to take hold of things while
     // the forearm keeps coming up from below
     const hp = this.supHand = new THREE.Group(); sp.add(hp);
-    const palm = this.Part(hp, 2, V(0, -0.6, -2.6), V(9.4, 7.4, 4.6), Glove);
-    void palm;
-    for (let i = 0; i < 4; i++) this.Cap(hp, V(-3.4 + i * 2.3, 2.5, -2.2), V(-3.4 + i * 2.3, 3.5, 2.2), 1.25, i === 1 ? GloveLight : Glove);
-    this.Cap(hp, V(-2.4, -3.3, -1.6), V(2.8, -3.7, 0.2), 1.4, GloveLight);   // thumb laid forward along the near side, pointing at the muzzle
-    if (gunFeel(W).action === 'crank') {
-      // A crank is held, not cupped: swap the open palm for a fist closed round the handle (which runs sideways), knuckles
-      // forward, thumb over the top. The forearm still comes up from below and behind.
-      for (const c of hp.children.slice()) { hp.remove(c); const k = this.parts.indexOf(c); if (k >= 0) this.parts.splice(k, 1); }
-      const add = (m) => { hp.add(m); this.parts.push(m); return m; };
-      for (let k = 0; k < 4; k++) { const f = add(new THREE.Mesh(new THREE.TorusGeometry(2.05, 1.12 - k * 0.04, 7, 14), vmMat(k % 2 ? GloveLight : Glove, 0))); f.rotation.y = Math.PI / 2; f.position.set(-2.55 + k * 1.7, 0, 0); }
-      const back = add(new THREE.Mesh(BOXG, vmMat(Glove, 0))); back.scale.set(7.2, 3.4, 3.6); back.position.set(0, -1.2, 2.6);
-      const th = add(new THREE.Mesh(new THREE.CapsuleGeometry(1.15, 3.6, 3, 8), vmMat(GloveLight, 0))); th.rotation.z = Math.PI / 2; th.position.set(0.6, 2.9, 0.6);
+    let LH; const SR = SupportRest, fl = gunFeel(W);
+    if (fl.action === 'crank') LH = fistParts([0, 0, 0], [0, 1, 0], 0.95);   // a crank is held in a fist round its handle, which runs sideways
+    else if (spec.twoHandPistol) LH = overHandParts(gs, { x: SR.X, y: SR.Y, z: SR.Z });                   // a pistol held in both hands: the left over the right
+    else if (fl.twin && this.A.twin) { const tp = this.A.twin.position; LH = leftGripParts(gs, { x: SR.X + tp.z, y: SR.Y - tp.x, z: SR.Z - tp.y }, ts); }   // the second of a pair, held like the first
+    else {
+      const post = this.measurePost(SR);   // an upright fore grip is held like a pistol grip; anything else is cupped from below
+      LH = post ? leftGripParts({ x: post.cx, z: 0.8, len: 10.5, rake: 3, th: Math.max(2.2, post.th), w: Math.max(2, post.w) }, { x: 0, y: 0, z: 0 }) : cupHandParts(this.measureHeld(SR));
     }
-    this.Cap(sp, V(-4.6, -8.2, -11), V(-2.4, -3.8, -5), 3.7, Cuff);                  // the forearm comes up from below, so it never crosses the view when the hand works the gun
-    this.Cap(sp, V(-14, -33, -57), V(-5, -8.8, -11.8), 4.2 * wK, Sleeve, 5.6 * wK);
+    for (const q of LH.parts) this.Mesh(hp, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
+    {   // the forearm comes up from below, so it never crosses the view when the hand works the gun
+      const E = [-14, -33, -57], W0 = LH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
+      const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
+      this.Cap(sp, at(0.4), at(3.4), 3.6, Cuff);
+      this.Cap(sp, V(E[0], E[1], E[2]), at(3.0), 4.2 * wK, Sleeve, 5.6 * wK);
+    }
     // muzzle flash: star facing the camera, flame along the barrel, additive glow
     const big = ['Shotgun', 'Sniper', 'Launcher'].includes(this.cls);
     this.FS = big ? 21 : (this.cls === 'Pistol' ? 14 : 17);
@@ -608,6 +618,44 @@ export class ViewModel {
       });
       this.autoCant = blocked ? [-50, 10, -14 - Math.max(0, ((spec.Muzzle && spec.Muzzle.Z) || 7.4) - 7.4)] : null; }
     if (!this.noMerge) this.mergeStatic();
+  }
+  // What the off hand closes on: the gun's own extent across and up around the point S (gun coordinates), taken from
+  // the finished model's vertices. Relative to S: { yR, yL, zB, zT } of the body above the point, or null.
+  measureHeld(S) {
+    this.gun.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.gun.matrixWorld).invert(), v = new THREE.Vector3(), m = new THREE.Matrix4(), skip = new Set();
+    if (this.hand) this.hand.traverse((o) => skip.add(o));
+    let yR = -1e9, yL = 1e9, zB = 1e9, zT = -1e9, n = 0;
+    this.gun.traverse((o) => {
+      if (!o.isMesh || skip.has(o) || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
+      const a = o.geometry.attributes.position; m.multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(m);
+        const X = -v.z - S.X, Y = v.x - S.Y, Z = v.y - S.Z;   // view (right, up, back) to gun (forward, right, up), from S
+        if (Math.abs(X) > 1.3 || Math.abs(Y) > 6.5 || Z < -0.6 || Z > 9) continue;
+        if (Y > yR) yR = Y; if (Y < yL) yL = Y; if (Z < zB) zB = Z; if (Z > zT) zT = Z; n++;
+      }
+    });
+    return n > 6 ? { yR, yL, zB, zT } : null;
+  }
+  // An upright fore grip under the point S: a narrow body hanging below it. Returns its centre (forward of S), depth and
+  // width, or null.
+  measurePost(S) {
+    this.gun.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.gun.matrixWorld).invert(), v = new THREE.Vector3(), m = new THREE.Matrix4(), skip = new Set();
+    if (this.hand) this.hand.traverse((o) => skip.add(o));
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0;
+    this.gun.traverse((o) => {
+      if (!o.isMesh || skip.has(o) || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
+      const a = o.geometry.attributes.position; m.multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(m);
+        const X = -v.z - S.X, Y = v.x - S.Y, Z = v.y - S.Z;
+        if (Math.abs(X) > 3.5 || Math.abs(Y) > 3 || Z < -4.5 || Z > -0.8) continue;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; n++;
+      }
+    });
+    return n > 24 && x1 - x0 < 7 ? { cx: (x0 + x1) / 2, th: x1 - x0, w: y1 - y0 } : null;
   }
   // A detailed gun is a couple of hundred small meshes. Everything that shares a parent and a material is welded into
   // one, so the whole gun draws in a few dozen calls. Moving parts keep their own groups and still animate.

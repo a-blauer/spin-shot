@@ -1362,3 +1362,32 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   views in cos/rest2.json, the Drifter with every neck piece in cos/neck3.json); the shop with only the new pieces showing
   on each tab (menu/newcos.json; thumbnails draw slowly in the headless browser, so it waits up to a minute a tab);
   shop and wardrobe stills (menu/shop.json); dg0 55.
+
+## (95) New hands, fitted to every gun
+- The first-person hands are rebuilt (hands.js) from their bones as smooth swept bodies: a palm that wraps the back of
+  what it holds, four fingers in three joints each (fuller at the knuckles, narrowing to round tips), a thumb, a wrist;
+  gnome-sized gloved hands. They take the glove and cuff colours as before (bare skin with no gloves).
+- The shooting hand fits the gun it holds. guns.js records each gun's grip() and guard() (vm.gripSpecs / trigSpecs):
+  the middle, ring and little fingers sit in the grip's three finger grooves and wrap the front strap from the right side
+  to the left, the thumb lies forward along the left of the frame, the index runs along the right side through the guard
+  with its tip on the trigger's face (a two-joint reach). The wrist sits behind the grip at the middle of the hand; the
+  cuff and sleeve run from it to the elbow.
+- Guns with no pistol grip are held by the wrist of the stock (stockGrip, from stock()): palm on the right side, knuckles
+  low, fingers under, thumb over the top and down the left side out of the sight line, index forward to the trigger:
+  Quarter Horse, Sawbuck (finger on the rear trigger), Homesteader (its guard moved back 2.4 so the finger reaches),
+  Dynamite Dan (given a trigger blade).
+- Widowmaker and Black Cat: the stub of a grip on their stocks was too short to hold; each now has a full grip under it.
+- The off hand takes the shape of what is under it, measured from the model at the support point (measureHeld): cupped
+  under a handguard (palm up, fingers round the far side, thumb along the near side, index at the front); an upright
+  fore grip under the point (measurePost) gets a left hand gripping it like a pistol grip; the twin pistols' left gun
+  gets a mirrored shooting hand with its finger on its own trigger; two-handed pistols get the left hand over the right;
+  a crank gets a fist round its handle. Reloads still roll the hand palm-in off the gun.
+- Hellfire Hose and Gusher: their twin tanks ran through the grip, so no hand could hold it. The tanks now ride along
+  the sides of the receiver (low enough to keep the sights clear), the fuel canisters sit forward of the guard, and the
+  Hellfire's gauge pipe and third tank (II) moved with them.
+- Bullwhip: no trigger, so the whole hand closes on the handle.
+- Melee fists are unchanged.
+- Checks: hands/grip.py (tests/hands): the gun in its real hip pose with the view camera moved round the hands (as
+  played, right, left, front, below, the off hand's far side, below it, its near side and front; reload frames; aiming).
+  All 55 guns from four sides, reload frames for five, aiming for six, before/after stills; dg0 55, combat, parts and
+  weapon tests.
