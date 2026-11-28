@@ -108,7 +108,7 @@ export class Descent {
       E.outT = out ? (E.outT || 0) + 1 : 0;
       if (E.outT < 2) continue;
       E.outT = 0; g.rescues = (g.rescues || 0) + 1;
-      if (E.isBoss || !g.relocate(E)) { const at = g.findFreeLocationNear(V3(A.c[0], 0, A.c[1]), 0, Math.min(A.hx, A.hy) * 0.6); E.pos.set(at ? at.x : A.c[0], (at ? at.y : 0) + E.half + 4, at ? at.z : A.c[1]); E.vel.set(0, 0, 0); E.burrowed = false; E.collides = true; }
+      if (E.isBoss || !g.recycle(E)) { const at = g.findFreeLocationNear(V3(A.c[0], 0, A.c[1]), 0, Math.min(A.hx, A.hy) * 0.6); E.pos.set(at ? at.x : A.c[0], (at ? at.y : 0) + E.half + 4, at ? at.z : A.c[1]); E.vel.set(0, 0, 0); E.burrowed = false; E.collides = true; E.anchorAt = null; }
     }
   }
   twinAlive() { const L = this.g.enemies.filter((E) => E.isBoss && !E.dead && !E.decoy); if (L.length && (!this.g.boss || this.g.boss.dead)) this.g.boss = L[0]; return L.length > 0; }

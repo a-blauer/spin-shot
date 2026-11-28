@@ -16,8 +16,8 @@ import { traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } fr
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName } from './bossx.js';
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 // what the boss bar calls each move while it is winding up, so a fight reads as a set of things to answer
-export const ATTACK_LABEL = { Nova: 'SHOCKWAVES - JUMP EACH ONE', Chase: 'MARKED - KEEP MOVING, LEAD IT AWAY', Cross: 'LINES OF FIRE - STAND BETWEEN THEM', Rain: 'IT RAINS ON YOU - DO NOT STOP', Charge: 'CHARGE - sidestep it', Slam: 'GROUND SLAM - jump the ring', Volley: 'VOLLEY', Summon: 'CALLING THE HANDS', Leap: 'LEAP - move', Teleport: 'VANISHED', Ring: 'SHOCKWAVES - jump them', Barrage: 'BARRAGE - keep moving',
-  Sweep: 'SWEEP - get behind it', Hook: 'CHAIN HOOK - out of the line', Pools: 'BILE - off the green', NailWall: 'NAIL WALL - find the gap', Ambush: 'AMBUSH - it is behind you', Dive: 'DIVE - out of the line', Spin: 'RAMMING - out of its path' };
+export const ATTACK_LABEL = { Nova: 'SHOCKWAVES - JUMP EACH ONE', Chase: 'MARKED - KEEP MOVING, LEAD IT AWAY', Cross: 'LINES OF FIRE - STAND BETWEEN THEM', Rain: 'IT RAINS ON YOU - DO NOT STOP', Charge: 'CHARGE - sidestep it', Slam: 'GROUND SLAM - jump the ring', Volley: 'VOLLEY', Summon: 'CALLING THE HANDS', Leap: 'LEAP - move', Teleport: 'RUSH - watch where it goes', Ring: 'SHOCKWAVES - jump them', Barrage: 'BARRAGE - keep moving',
+  Sweep: 'SWEEP - get behind it', Hook: 'CHAIN HOOK - out of the line', Pools: 'BILE - off the green', NailWall: 'NAIL WALL - find the gap', Ambush: 'AMBUSH - it comes round your side', Erupt: 'UNDER THE FLOOR - watch the ground', Burrow: 'DIGGING - watch where it comes up', Lash: 'ROOTS - out of the line', Dive: 'DIVE - out of the line', Spin: 'RAMMING - out of its path' };
 let HZ_GROUP = 1;
 
 let SERIAL = 0;
@@ -33,6 +33,8 @@ export class Enemy {
     this.elite = elite && bossIndex < 0;
     const D = this.def = DATA.enemies[this.defIndex];
     this.ai = this.isBoss ? 'Boss' : D.ai;
+    // the Rootworm and the great worms are sculpted coming up out of a hole in the floor: they never walk, they dig
+    { const m = bossIndex >= 0 ? BOSS_CREATURES[bossIndex] : ENEMY_CREATURES[this.defIndex]; this.anchored = m === 'Rootworm' || m === 'B_Wyrm'; }
     let hp = zombieHealth(this.round) * D.hp * healthMul;
     this.bodyScale = D.scale * scaleMul;
     this.baseSpeed = D.speed;
@@ -55,6 +57,7 @@ export class Enemy {
       this.money = B.reward;
       this.bodyColor = hexRGB(B.body);
       this.attackMask = B.attacks.map((a) => ATTACKS.indexOf(a));
+      if (this.anchored) this.attackMask = this.attackMask.map((i) => (ATTACKS[i] === 'Leap' ? ATTACKS.indexOf('Erupt') : ATTACKS[i] === 'Charge' ? ATTACKS.indexOf('Lash') : i));
     }
     this.affixes = 0; this.innate = 0;
     if (!this.isBoss && D.innate) for (const n of D.innate) this.innate |= 1 << AFFIX[n];   // what this kind of creature always is; not shown as a variant
@@ -64,7 +67,7 @@ export class Enemy {
       if (!this.affixes) {
         const count = this.round >= 12 ? 3 : this.round >= 6 ? 2 : 1;
         const pool = [];
-        for (let i = 0; i < DATA.affixes.length; i++) if (!(splitChild && i === AFFIX.Splitting)) pool.push(i);
+        for (let i = 0; i < DATA.affixes.length; i++) if (!(splitChild && i === AFFIX.Splitting) && !(this.anchored && i === AFFIX.Darting)) pool.push(i);
         for (let n = 0; n < count && pool.length; n++) this.affixes |= 1 << pool.splice(randInt(0, pool.length - 1), 1)[0];
       }
       hp *= 2.5; this.bodyScale *= 1.2; this.money *= 3;
@@ -72,7 +75,7 @@ export class Enemy {
       // variants: an ordinary enemy carrying one modifier, more common in later rounds
       this.affixes = forcedAffixes;
       if (!this.affixes && !splitChild && !game.net.remoteSpawn && this.round >= 2 && Math.random() < Math.min(0.32, 0.04 + this.round * 0.02)) {
-        const pool = [AFFIX.Armored, AFFIX.Armored, AFFIX.Volatile, AFFIX.Volatile, AFFIX.Blazing, AFFIX.Frozen, AFFIX.Hasted, AFFIX.Shielded, AFFIX.Vampiric, AFFIX.Splitting, AFFIX.Blinking];
+        const pool = [AFFIX.Armored, AFFIX.Armored, AFFIX.Volatile, AFFIX.Volatile, AFFIX.Blazing, AFFIX.Frozen, AFFIX.Hasted, AFFIX.Shielded, AFFIX.Vampiric, AFFIX.Splitting].concat(this.anchored ? [] : [AFFIX.Darting]);
         if (Math.random() < 0.06) pool.length = 0, pool.push(AFFIX.Gilded);
         this.affixes = 1 << pool[randInt(0, pool.length - 1)];
       }
@@ -155,12 +158,19 @@ export class Enemy {
   }
   moveToward(dir, scale = 1) {
     if (this.staggerT > 0) { this.staggerT -= 1 / 60; scale *= 0.25; }   // just been shot: stumbling
+    if (this.dartT > 0 && this.dartDir && scale > 0) { dir = this.dartDir; scale *= 3; }   // Darting
     if (this.hurry) scale *= 1.5;   // last few of the round come running
-    // Keeping up: an enemy that is far from its target and cannot see it closes the gap fast. Within 16 m, or in plain
-    // sight, it moves at its normal pace, so you can always open a gap and watch them come.
+    // Keeping up (in place of moving them): an enemy far from its target comes at a run. Out of sight and past 16 m it
+    // closes the gap fast (up to 2.6 times its pace); in plain sight it runs only past 22 m, never quicker than you can
+    // walk, and drops to its own pace as it gets close. So you can always open a gap, and the horde always comes after
+    // you, kicking up dust as it runs, from where it was.
     this.catchT = (this.catchT || 0) - 1 / 60;
-    if (this.catchT <= 0) { this.catchT = 0.4; const T = this.game.net.targetOf(this), d = Math.hypot(T.pos.x - this.pos.x, T.pos.z - this.pos.z); this.catchUp = d > 1600 && !this.canSee(T.pos) ? Math.min(2.6, 1 + (d - 1600) / 1400) : 1; }
+    if (this.catchT <= 0) {
+      this.catchT = 0.4; const T = this.game.net.targetOf(this), d = Math.hypot(T.pos.x - this.pos.x, T.pos.z - this.pos.z), seen = d > 1600 && this.canSee(T.pos);
+      this.catchUp = d <= 1600 ? 1 : !seen ? Math.min(2.6, 1 + (d - 1600) / 1400) : d > 2200 ? Math.max(1, Math.min(1.7, 1 + (d - 2200) / 2000, 700 / Math.max(1, this.baseSpeed))) : 1;
+    }
     scale *= this.catchUp || 1;
+    if (this.catchUp > 1.25 && this.grounded && !this.burrowed) { this.runFx = (this.runFx || 0) - 1 / 60; if (this.runFx <= 0) { this.runFx = 0.22; this.game.fx.dust(this.feet(), lin(0.3, 0.25, 0.2), 30 * this.bodyScale); } }
     let m = scale;
     if (!this.isBoss && this.ai !== 'Flyer' && this.game.player && !this.game.player.dead) {
       // surround instead of queueing: each enemy holds its own side of the player on the way in
@@ -257,16 +267,17 @@ export class Enemy {
             this.inT = (this.inT || 0) + 1; G.rescues = (G.rescues || 0) + 1;
             if (G.rescueLog && G.rescueLog.length < 60) G.rescueLog.push(`${this.def.name} life ${this.life.toFixed(1)} @${Math.round(this.pos.x)},${Math.round(this.pos.z)} y ${Math.round(this.pos.y)} half ${Math.round(this.half)} above ${Math.round(above)} inT ${this.inT}`);
             if (this.inT <= 2 && above + this.half * 2 < G.ceilAt(this.pos) - 20) { this.pos.y = above + this.half + 1; this.vel.set(0, 0, 0); this.grounded = true; }
-            else { this.inT = 0; G.relocate(this); }
+            else { this.inT = 0; if (!G.recycle(this)) { this.pos.y = above + this.half + 1; this.vel.set(0, 0, 0); } }   // never moved to you: taken out unseen (a boss is lifted out)
           }
         }
       }
-      // Out of the world. Anything under the ground that is not a Burrower mid-dig gets two seconds to sort itself out and
-      // is then put back on open ground near the player with its collision on. Nothing is ever left falling.
+      // Out of the world. Anything under the ground that is not a Burrower mid-dig gets two seconds to sort itself out; then
+      // it is taken out (and a fresh one comes in by the fair rule), or, a boss, put back on a fair spawn mark. Nothing is
+      // ever left falling, and nothing is ever moved next to you.
       this.belowT = !this.burrowed && this.pos.y < -260 ? (this.belowT || 0) + dt : 0;
       if (this.belowT > 2 || this.pos.y < -1500) {
         this.collides = true; this.burrowed = false; this.belowT = 0;
-        if (!G.relocate(this)) { const sp = G.pickSpawn(false); if (sp) this.pos.set(sp.x, sp.y + this.half + 60, sp.z); else this.pos.set(G.player.pos.x, 400, G.player.pos.z); this.vel.set(0, 0, 0); this.emerge = 1.4; }
+        if (!G.recycle(this)) { const sp = G.pickSpawn(false); if (sp) this.pos.set(sp.x, sp.y + this.half + 60, sp.z); else this.pos.set(G.player.pos.x, 400, G.player.pos.z); this.vel.set(0, 0, 0); this.emerge = 1.4; }
       }
       if (this.gy_t === undefined || (this.gy_t -= dt) <= 0) { this.gy_t = 0.25; const gy = G.fx.groundY(this.pos, 4000); this.groundY = gy > -1e8 ? gy : this.pos.y - this.feetOffset; }
       if (this.grounded) this.groundY = this.pos.y - this.feetOffset;
@@ -324,6 +335,8 @@ export class Enemy {
       this.vel.set((this.pos.x - px) / Math.max(dt, 1e-3), 0, (this.pos.z - pz) / Math.max(dt, 1e-3));
       this.grounded = this.ai !== 'Flyer'; this.groundY = this.pos.y - this.feetOffset;
       if (this.emerge > 0) this.emerge -= dt;
+      if (this.burrowed && this.diveK < 1) this.diveK = Math.min(1, this.diveK + dt / 0.6);
+      if (this.burrowed && this.anchored && Math.hypot(this.vel.x, this.vel.z) > 60) this.tunnelFx(dt, this.isBoss ? 2.5 : 1);   // the guest sees the ground churn too
       this.animate(dt);
       return;
     }
@@ -368,6 +381,7 @@ export class Enemy {
     if (!this.remove && !this.dead) {
       if (this.bossMoveOverride) { this.desiredSpeed = this.bossMoveOverride; this.bossMoveOverride = 0; }
       this.physics(dt);
+      if (this.anchored && !this.burrowed) this.holdHole();
     }
     this.animate(dt);
   }
@@ -380,7 +394,8 @@ export class Enemy {
     this.puppet.tick(dt, this.feet(), {
       vel: this.vel, grounded: this.grounded, stagger: this.staggerT > 0, flying: this.ai === 'Flyer', crawler: this.ai === 'Crawler' || this.ai === 'Burrower',
       faceToward: (this.dead ? null : G.net.targetOf(this).pos), windup: this.windup > 0 ? 1 : 0, lunge: this.lungeT > 0 ? 1 : 0,
-      sink: this.burrowed ? 1 : this.emerge > 0 ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.isBoss ? 2 : 1.5))), 1.6) : 0, digging: this.emerge > 0 && !this.burrowed ? 1 : 0,
+      sink: this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : this.emerge > 0 ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0,
+      digging: (this.emerge > 0 && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0,
       frenzy: this.frenzyT > 0 ? 1 : 0, speedRef: Math.max(180, this.baseSpeed * 0.8),
     });
     this.groan -= dt;
@@ -401,26 +416,33 @@ export class Enemy {
     if (this.ai === 'Totem') { thinkTotem(this, dt); return; }
     const hasteMul = this.has('Hasted') ? 1.6 : 1;
     this.attackCd -= dt * hasteMul; this.special -= dt; this.climb -= dt; this.affixT -= dt;
-    if (this.has('Blinking') && this.affixT <= 0 && dist > 700) { this.affixT = 4; this.blink(350, 550); }
+    // Darting: a short burst along the ground at three times its pace, when it is a good way off. You see it come
+    if (this.has('Darting') && this.affixT <= 0 && dist > 600 && dist < 1600 && this.grounded && !this.burrowed && !this.anchored) { this.affixT = 3.5; this.dartT = 0.35; this.dartDir = safeN2(To); G.audio.playAt('S_Dash', Me, 0.5, 0.8, 0.1); }
+    if (this.dartT > 0) { this.dartT -= dt; this.dartFx = (this.dartFx || 0) - dt; if (this.dartFx <= 0) { this.dartFx = 0.05; G.fx.dust(this.feet(), lin(0.75, 0.6, 1), 26); } }
     if (this.has('Blazing')) {
       this.fireTrail -= dt;
       if (this.fireTrail <= 0 && this.grounded) { this.fireTrail = 0.9; const H = G.hazards.fire(this.feet(), 8 + this.round, 90 * this.bodyScale, 3.5); if (H) H.label = 'Blazing fire trail'; }
     }
+    // A Rootworm under the floor digs along the walking grid toward you, and the ground churns over it the whole way
+    // (and rumbles), so you can see and hear where it is. In reach of you, or after a while, it stops, the ground cracks
+    // for half a second, and it comes up there: off the cracks, or it throws you. It is never moved: it digs.
     if (this.burrowed) {
-      this.burrowT -= dt;
-      this.stop();
-      if (this.burrowT <= 0) {
-        const out = G.findFreeLocationNear(Pl, 350, 650);
-        if (out) this.pos.set(out.x, out.y + this.feetOffset + 5, out.z);
-        this.burrowed = false; this.emerge = 0.6; this.collides = true;
-        G.fx.dust(this.feet(), lin(0.35, 0.25, 0.15), 90);
+      this.burrowT += dt; this.diveK = Math.min(1, this.burrowT / 0.6);
+      if (this.burrowT < 0.6) { this.stop(); return; }   // going down
+      const [bx, bz] = G.cellOf(Me.x, Me.z);
+      if (!this.upT && !this.surface && dist2D > 220 && this.burrowT < 7.5) { this.moveToward(G.flowDirection(Me, false, this.wide), 1.45); this.tunnelFx(dt, 1); return; }
+      if (!this.upT) {
+        if (!G.navFree(bx, bz) && this.burrowT < 9) { this.moveToward(G.flowDirection(Me, false, this.wide), 1); this.tunnelFx(dt, 1); return; }   // not up through a wall or a crate
+        this.upT = 0.55; G.fx.ring(this.feet().add(new THREE.Vector3(0, 5, 0)), 170 * this.bodyScale, lin(0.35, 0.25, 0.15), 0.5); G.audio.playAt('S_Stomp', Me, 0.7, 0.75);
       }
+      this.stop(); this.upT -= dt;
+      if (this.upT <= 0) this.comeUp(150 * this.bodyScale, this.attackDamage * 0.6, 0.9);
       return;
     }
     if (this.windup > 0) {
       this.windup -= dt * hasteMul;
       if (this.windup <= 0) this.meleeStrike();
-      this.moveToward(safeN2(To), 0.25);
+      if (!this.anchored) this.moveToward(safeN2(To), 0.25);
       return;
     }
     if (this.leaping) {
@@ -488,8 +510,11 @@ export class Enemy {
         break;
       }
       case 'Leaper': {
-        if (los && this.grounded && dist > 350 && dist < 1100 && this.special <= 0 && !(this.rootT > G.time)) {
-          this.special = 3.5; this.leaping = true; this.leapHit = false;
+        if (this.prepT > 0) {   // crouched: it goes when the half second is up, at where you are then
+          this.prepT -= dt; this.stop();
+          if (this.prepT > 0) return;
+          if (!(los && dist > 250 && dist < 1300)) break;
+          this.leaping = true; this.leapHit = false;
           const T = dist / 1200 + 0.2;
           const v = To.clone().divideScalar(T);
           v.y = (To.y + 0.5 * GRAV * T * T) / T;
@@ -497,6 +522,7 @@ export class Enemy {
           this.lungeT = 0.4;
           return;
         }
+        if (los && this.grounded && dist > 350 && dist < 1100 && this.special <= 0 && !(this.rootT > G.time)) { this.special = 6.5; this.prepT = 0.45; this.stop(); G.audio.playAt('S_Snarl', Me, 0.8, 0.9, 0.1); return; }
         desired = straight && Math.abs(To.y) < 260 ? safeN2(To) : flow();
         break;
       }
@@ -511,13 +537,13 @@ export class Enemy {
         break;
       }
       case 'Burrower': {
-        if (dist > 1500 && this.special <= 0 && this.grounded) {
-          this.special = 9; this.burrowed = true; this.burrowT = 1.5; this.collides = false;
-          G.fx.dust(this.feet(), lin(0.35, 0.25, 0.15), 90);
-          this.stop();
-          return;
-        }
-        desired = straight && Math.abs(To.y) < 260 ? safeN2(To) : flow();
+        // A Rootworm lives in its hole and does not walk. It turns to you and bites whatever is in reach (its whole body
+        // comes over, so the reach is long, and it rears back first). Kept out of reach for a while, it goes down and
+        // digs after you (above). Up, it is a thing standing still that you can shoot.
+        this.upFor = (this.upFor || 0) + dt;
+        this.offT = dist2D > 300 || Math.abs(To.y) > 240 ? (this.offT || 0) + dt : 0;
+        if (this.grounded && this.upFor > 2.5 && this.offT > 1.6 && !(this.rootT > G.time)) { this.dive(); return; }
+        this.stop();
         break;
       }
       case 'Bloater': {
@@ -536,14 +562,15 @@ export class Enemy {
       if (busy >= (this.round >= 10 ? 4 : this.round >= 5 ? 3 : 2) || G.time - (P.lastSwingStart || -9) < 0.28) { this.attackCd = 0.25 + Math.random() * 0.35; return; }
       P.lastSwingStart = G.time; this.swingAt = P;
       this.attackCd = this.def.cd;
-      this.windup = this.ai === 'Brute' ? 0.55 : 0.32;
+      this.windup = this.ai === 'Brute' ? 0.55 : this.ai === 'Burrower' ? 0.5 : 0.32;
       return;
     }
-    // jump only at a player who has been up high for a while, and only some enemies try it
-    this.highT = To.y > 230 ? (this.highT || 0) + dt : 0;
-    if (this.jumper === undefined) this.jumper = Math.random() < 0.4;
-    if (this.jumper && this.grounded && this.climb <= 0 && this.highT > 1.6 && dist2D < 520 && this.ai !== 'Gilded' && !(this.rootT > G.time)) {
-      this.climb = (this.ai === 'Brute' ? 8 : 5.5) + Math.random() * 3;
+    // jump only at a player who has been standing up high for a while (not one in mid-air: jumping and wall-running do
+    // not count), and only a quarter of them try it, and not often
+    this.highT = To.y > 230 && P.grounded !== false ? (this.highT || 0) + dt : 0;
+    if (this.jumper === undefined) this.jumper = Math.random() < 0.25;
+    if (this.jumper && this.grounded && this.climb <= 0 && this.highT > 2.5 && dist2D < 520 && this.ai !== 'Gilded' && !this.anchored && !(this.rootT > G.time)) {
+      this.climb = (this.ai === 'Brute' ? 11 : 9) + Math.random() * 3;
       const H = Math.min(To.y + 160, 1100);
       const vz = Math.sqrt(2 * GRAV * H);
       this.launch(safeN2(To).multiplyScalar(Math.min(dist2D * 1.4 + 150, 700)).add(new THREE.Vector3(0, vz, 0)));
@@ -574,7 +601,11 @@ export class Enemy {
         this.sideT = 0.7;
       }
       if (this.stuckSum > 1.6 && dist2D > 500) { this.stuckSum = 0; G.navScar(this, desired); }
-      if (this.stuck > 1.2 && !(this.rootT > G.time)) { this.stuck = 0; this.launch(desired.clone().multiplyScalar(300).add(new THREE.Vector3(0, 520, 0))); }
+      if (this.stuck > 1.4 && !(this.rootT > G.time)) {
+        this.stuck = 0; const reach = Math.min(this.radius, 130) + 90, feet = Me.y - this.half;
+        const low = G.phys.raycast(new THREE.Vector3(Me.x, feet + 35, Me.z), desired, reach), high = G.phys.raycast(new THREE.Vector3(Me.x, feet + 175, Me.z), desired, reach);
+        if (low && !high) this.launch(desired.clone().multiplyScalar(300).add(new THREE.Vector3(0, 520, 0)));   // a step or a low edge: over it
+      }
     } else { this.stuck = 0; this.stuckSum = Math.max(0, (this.stuckSum || 0) - dt * 0.5); }
     return desired;
   }
@@ -632,15 +663,55 @@ export class Enemy {
       P.applyKnockback(P.pos.clone().sub(this.pos).normalize().multiplyScalar(600).add(new THREE.Vector3(0, 300, 0)));
     }
   }
-  blink(minR, maxR) {
+  // A worm in its hole stays in it: shots, blasts, pulls and lifts do not move it. Only digging does.
+  holdHole() {
+    if (this.slideT > 0) { this.anchorAt = null; return; }   // being slid out of a wall (game.unstick): its hole goes with it
+    const A = this.anchorAt;
+    if (!A || Math.hypot(this.pos.x - A.x, this.pos.z - A.z) > 160) { this.anchorAt = this.grounded ? this.pos.clone() : null; return; }   // just come up, or put somewhere new
+    this.pos.x = A.x; this.pos.z = A.z; this.vel.x = 0; this.vel.z = 0;
+    if (this.vel.y > 0) { this.vel.y = 0; this.pos.y = A.y; this.launched = 0; }
+  }
+  // A worm goes down into the floor: it sinks for 0.6 s, and then it digs.
+  dive() {
     const G = this.game;
-    const out = G.findFreeLocationNear(G.net.targetOf(this).pos, minR, maxR);
-    if (!out) return;
-    G.fx.flash(this.pos, this.accent(), 70 * this.bodyScale, 0.3, true);
-    this.pos.set(out.x, out.y + this.feetOffset + 10, out.z);
-    this.vel.set(0, 0, 0);
-    G.fx.flash(this.pos, this.accent(), 70 * this.bodyScale, 0.3, true);
-    G.audio.playAt('S_Blink', this.pos, 0.8);
+    this.burrowed = true; this.burrowT = 0; this.upT = 0; this.surface = false; this.collides = false; this.anchorAt = null; this.upFor = 0; this.offT = 0; this.diveK = 0; this.windup = 0; this.tunMark = null;
+    G.fx.dust(this.feet(), lin(0.35, 0.25, 0.15), 90 * this.bodyScale); G.audio.playAt('S_Stomp', this.pos, 0.6, 0.6);
+    this.stop();
+  }
+  // The ground churning over something digging under it, and the rumble: what you watch and listen for.
+  tunnelFx(dt, k) {
+    const G = this.game, col = lin(0.35, 0.25, 0.15), f = this.feet(), s = this.bodyScale;
+    this.tunFx = (this.tunFx || 0) - dt; this.tunSnd = (this.tunSnd || 0) - dt;
+    if (this.tunFx <= 0) {
+      this.tunFx = 0.09 / Math.sqrt(k);
+      G.fx.dust(f.clone().add(new THREE.Vector3(0, 6, 0)), col, 72 * s);
+      for (let i = 0; i < 3; i++) G.fx.add({ pos: f.clone().add(new THREE.Vector3(frandRange(-35, 35) * s, 4, frandRange(-35, 35) * s)), vel: new THREE.Vector3(frandRange(-110, 110), frandRange(220, 420), frandRange(-110, 110)), gravity: 1600, life: 0.7, size0: 13 * s, size1: 10 * s, rot: Math.random() * 360, c0: [0.3, 0.22, 0.14, 1], c1: [0.24, 0.18, 0.12, 1], groundY: f.y, tex: 'FX_Puff' });
+    }
+    // the furrow: torn-up ground left behind it the whole way, gone again in a few seconds
+    const M = this.tunMark;
+    if (!M || Math.hypot(f.x - M.x, f.z - M.z) > 50 * s) { this.tunMark = f.clone(); G.fx.decal('FX_Crack', G.fx.floorAt(f), UP, 125 * s, [0.5, 0.38, 0.26, 1], 3.5); }
+    if (this.tunSnd <= 0) { this.tunSnd = 0.7 / k; G.audio.playAt('S_Stomp', this.pos, Math.min(1, 0.35 * k), 0.55, 0.1); }
+  }
+  // It breaks out where it stopped: whoever is standing on the cracks is thrown off them.
+  comeUp(r, dmg, dur) {
+    const G = this.game;
+    this.upT = 0; this.burrowed = false; this.surface = false; this.collides = true; this.diveK = undefined; this.upFor = 0; this.offT = 0;
+    this.emerge = this.emergeDur = dur;
+    G.fx.dust(this.feet(), lin(0.35, 0.25, 0.15), 110 * this.bodyScale); G.audio.playAt('S_Stomp', this.pos, 0.9, 0.7);
+    for (const T of [G.player, ...G.net.ghosts.values()]) {
+      if (!T || T.dead) continue; const d = new THREE.Vector3(T.pos.x - this.pos.x, 0, T.pos.z - this.pos.z), L = d.length();
+      if (L < r && Math.abs(T.pos.y - this.pos.y) < 220) { T.receiveDamage(dmg, this, true); T.applyKnockback((L > 1 ? d.divideScalar(L) : new THREE.Vector3(1, 0, 0)).multiplyScalar(700).add(new THREE.Vector3(0, 380, 0))); }
+    }
+  }
+  // A boss's quick move to a spot: a glide along the ground at speed, with a trail you can follow. Nothing in the game
+  // jumps through space. True when it is there, or when something solid has stopped it.
+  dashTo(at, dt, speed = 2600) {
+    const G = this.game, dx = at.x - this.pos.x, dz = at.z - this.pos.z, d = Math.hypot(dx, dz);
+    this.dashT = (this.dashT || 0) + dt; this.windup = 0;
+    if (d < 90 || this.dashT > 0.35 + d / speed * 1.8) { this.dashT = 0; this.stop(); return true; }
+    this.moveToward(new THREE.Vector3(dx / d, 0, dz / d), 1); this.bossMoveOverride = speed; this.vel.x = dx / d * speed; this.vel.z = dz / d * speed;
+    this.dashFx = (this.dashFx || 0) - dt; if (this.dashFx <= 0) { this.dashFx = 0.035; G.fx.dust(this.feet(), this.accent(), 40 * this.bodyScale); G.fx.flash(this.pos, this.accent(), 34 * this.bodyScale, 0.12, true); }
+    return false;
   }
   // Lingering (a part on the gun in the local player's hands) makes what it applies last longer
   statusK() { const P = this.game.player; return 1 + ((P && P.S && P.S.StatusTime) || 0); }
@@ -655,6 +726,7 @@ export class Enemy {
   applyKnock(impulse) {
     if (this.remote) { this.game.net.sendFx(this, 'knock', Math.round(impulse.x), Math.round(impulse.y), Math.round(impulse.z)); return; }
     const resist = this.isBoss ? 0.1 : this.ai === 'Brute' ? 0.35 : 1;
+    if (this.anchored) return;   // rooted in its hole
     if (impulse.length() * resist > 120 && !this.burrowed) this.launch(impulse.clone().multiplyScalar(resist), true, impulse.y > 0);
   }
 
@@ -774,6 +846,7 @@ export class Enemy {
     // ---- signature mechanics, by boss
     const hpf = this.health / this.maxHealth;
     if (this.boss.tier) mechX(this, dt, { Pl });
+    if (this.busyDash) return;   // a mechanic has it on the move (the Lamplighter in the dark)
     if (this.boss.mech === 'ward') {   // Mother Carrion (and the Gravedigger once): a ward that only her wisps hold up
       const stage = this.boss.wardStages === 1 ? (hpf < 0.5 ? 1 : 0) : hpf < 0.33 ? 2 : hpf < 0.66 ? 1 : 0;
       if (stage > (this.wardStage || 0)) {
@@ -806,14 +879,23 @@ export class Enemy {
     if (this.bossAttack < 0) {
       this.bossTimer -= dt * rage * (this.xRate || 1);
       this.attackCd -= dt;
-      const dir = this.steer(dist < 1200 && this.canSee(Pl) ? safeN2(To) : G.flowDirection(Me, false, true), 1, dt, Math.hypot(To.x, To.z));
-      this.moveToward(dir, 1);
+      if (this.anchored) {
+        // a great worm stays in its hole. Left out of its reach for long, or once it has been in one place a while, it
+        // goes down and comes up somewhere else round you (bossx: Burrow)
+        this.stop();
+        this.seeT = (this.seeT || 0) - dt; if (this.seeT <= 0) { this.seeT = 0.25; this.seen = this.canSee(Pl); }
+        this.farT = Math.hypot(To.x, To.z) > 2000 || !this.seen ? (this.farT || 0) + dt : 0; this.stayT = (this.stayT || 0) + dt;
+        if (this.farT > 3 || (this.stayT > 16 && this.bossTimer > 0.8)) { this.farT = 0; this.stayT = 0; this.startBossAttack(ATTACKS.indexOf('Burrow')); return; }
+      } else {
+        const dir = this.steer(dist < 1200 && this.canSee(Pl) ? safeN2(To) : G.flowDirection(Me, false, true), 1, dt, Math.hypot(To.x, To.z));
+        this.moveToward(dir, 1);
+      }
       if (dist < 220 * this.bodyScale * 0.5 + 120 && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;
         P.receiveDamage(this.attackDamage * 0.7, this, true);
         P.applyKnockback(safeN2(To).multiplyScalar(800).add(new THREE.Vector3(0, 350, 0)));
       }
-      if (To.y > 250 && this.grounded && this.climb <= 0 && Math.hypot(To.x, To.z) < 900) { this.climb = 3; this.startBossAttack(4); return; }
+      if (To.y > 250 && this.grounded && this.climb <= 0 && Math.hypot(To.x, To.z) < 900 && !this.anchored) { this.climb = 3; this.startBossAttack(4); return; }
       this.climb -= dt;
       if (this.bossTimer <= 0) {
         // never the same move twice running, and nothing that needs you close when you are far
@@ -910,9 +992,9 @@ export class Enemy {
           done();
         } else if (this.bossT > 3) done();
         break;
-      case 'Teleport':
-        if (this.bossStep === 0) { this.blink(500, 800); this.bossStep = 1; }
-        if (this.bossT > 0.6) { this.bossAttack = 2; this.bossStep = 0; this.bossT = 0; }
+      case 'Teleport':   // it goes a long way fast: a streak along the ground to somewhere else round you, then it shoots
+        if (this.bossStep === 0) { const out = G.findFreeLocationNear(Pl, 500, 800); this.dashAt = out || Me.clone(); this.dashT = 0; this.bossStep = 1; G.audio.playAt('S_Dash', Me, 1, 0.7); }
+        if (this.bossStep === 1 && this.dashTo(this.dashAt, dt)) { this.bossAttack = 2; this.bossStep = 0; this.bossT = 0; }
         break;
       case 'Ring': {
         this.windup = 1; this.stop();
@@ -1001,10 +1083,12 @@ export class Enemy {
         if (this.bossStep >= waves && this.bossT > 0.4 + waves * 1.3 + 0.6) done();
         break;
       }
-      case 'Ambush':   // gone, then right behind you and already swinging
-        if (this.bossStep === 0) { this.bossStep = 1; this.blink(280, 430); }
-        this.stop();
-        if (this.bossT > 0.4) this.startBossAttack(ATTACKS.indexOf('Sweep'));
+      case 'Ambush':   // a rush round to your side, low and fast, and then the swing: turn and back off
+        if (this.bossStep === 0) {
+          const d = safeN2(To), sd = Math.random() < 0.5 ? -1 : 1, side = new THREE.Vector3(-d.z * sd, 0, d.x * sd), want = Pl.clone().addScaledVector(side, 360).addScaledVector(d, 120);
+          const out = G.findFreeLocationNear(want, 0, 220); this.dashAt = out || want; this.dashT = 0; this.bossStep = 1; G.audio.playAt('S_Dash', Me, 1, 0.8);
+        }
+        if (this.bossStep === 1 && this.dashTo(this.dashAt, dt)) this.startBossAttack(ATTACKS.indexOf('Sweep'));
         break;
       case 'Dive':   // she marks a line through you and comes down it
         if (this.bossStep === 0) {

@@ -6,7 +6,7 @@ import { DATA, lin, frandRange, randInt } from './data.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
-export const X_ATTACKS = ['Spin', 'Erupt', 'Storm', 'Vent', 'Vortex', 'Tide', 'Strafe', 'Devour', 'Eclipse', 'Nova', 'Chase', 'Cross', 'Rain'];
+export const X_ATTACKS = ['Spin', 'Erupt', 'Storm', 'Vent', 'Vortex', 'Tide', 'Strafe', 'Devour', 'Eclipse', 'Nova', 'Chase', 'Cross', 'Rain', 'Burrow', 'Lash'];
 const defOf = (art) => DATA.enemies.findIndex((e) => e.art === art);
 const say = (E, text, col = [1, 0.9, 0.3]) => E.game.hud.floater(E.pos.clone().add(V3(0, E.half * 0.7, 0)), text, col, 1.6);
 const players = (G) => [G.player, ...G.net.ghosts.values()].filter((T) => !T.dead);
@@ -46,6 +46,8 @@ const PH = {
   Nameless: { col: [0.8, 0.55, 1], n: ['IT TAKES A SHAPE', 'IT TAKES YOURS'], p2: ['Cross', 'Chase'], p3: ['Rain', 'Nova'], mod: 'hail' },
 };
 const colOf = (E) => (PH[E.boss.art] || {}).col || [1, 0.5, 0.2];
+// under the floor at speed (a worm digging): straight off, no build-up
+const dig = (E, dir, speed) => { E.moveToward(dir, 1); E.bossMoveOverride = speed; E.vel.x = dir.x * speed; E.vel.z = dir.z * speed; };
 const lead = (T, t = 0.5) => { const p = T.pos.clone(); if (T.vel) p.addScaledVector(V3(T.vel.x, 0, T.vel.z), t); return p; };
 export function phaseName(E) { const D = PH[E.boss.art]; return D && E.phase > 1 ? D.n[E.phase - 2] : ''; }
 // true while it is changing: it does nothing else then
@@ -97,8 +99,11 @@ export function mechX(E, dt, C) {
     case 'decoy':   // the Lamplighter: three lights, one fish
       if (E.decoy) { if (!E.owner || E.owner.dead) { E.noLoot = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } break; }
       E.decoys = (E.decoys || []).filter((K) => !K.dead);
+      // the lights go out for a breath; in the dark it runs somewhere else and the false ones come up round you
+      if (E.busyDash) { if (E.dashTo(E.busyDash, dt)) E.busyDash = null; break; }
       if (M.t > 15 && E.bossAttack < 0) {
-        M.t = 0; G.fx.flash(E.pos, [1, 0.9, 0.5], 300, 0.4, true); E.blink(600, 1000);
+        M.t = 0; G.fx.flash(E.pos, [1, 0.9, 0.5], 300, 0.4, true); G.hud.lightsOut = 0.75; G.audio.playAt('S_Screech', E.pos, 0.7, 1.4);
+        { const at = G.findFreeLocationNear(C.Pl, 600, 1000); if (at) { E.busyDash = at; E.dashT = 0; } }
         for (const K of E.decoys) K.takeHit(1e9, K.pos, V3(0, 1, 0), false);
         E.decoys = [];
         for (let i = 0; i < 2; i++) { const at = G.findFreeLocationNear(C.Pl, 600, 1100); if (!at) continue; const K = G.spawnEnemy(B.minion, at.add(V3(0, 200, 0)), false, E.bossIndex, 1, 1, 0, false); K.decoy = true; K.owner = E; K.noLoot = true; K.maxHealth = K.health = 1; K.money = 0; E.decoys.push(K); }
@@ -201,7 +206,7 @@ export function attackX(E, name, dt, C) {
       if (E.bossT > (last ? 4.7 : 3.3)) done();
       return true; }
     case 'Rain': {   // it comes down on where you are going, and round it, again and again, while the thing walks at you
-      E.windup = 0.4; E.moveToward(flat(To), 0.55); const col = colOf(E), n = 4 + (E.phase || 1) * 2;
+      E.windup = 0.4; if (E.anchored) E.stop(); else E.moveToward(flat(To), 0.55); const col = colOf(E), n = 4 + (E.phase || 1) * 2;
       if (E.bossStep < n && E.bossT > E.bossStep * 0.55) { E.bossStep++; for (const T of players(G)) { const c = lead(T, 0.5); G.hazards.marker(ground(E, c), dmg * 0.8, 240, 1.0, col); const a0 = Math.random() * 6.283; for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094; G.hazards.marker(ground(E, V3(c.x + Math.cos(a) * 520, 0, c.z + Math.sin(a) * 520)), dmg * 0.8, 200, 1.25, col); } } }
       if (E.bossStep >= n && E.bossT > n * 0.55 + 1) done();
       return true; }
@@ -215,12 +220,53 @@ export function attackX(E, name, dt, C) {
         if (E.spinN >= (E.enraged ? 4 : 3)) { E.exposedT = 2.4; E.puppet.setTint([1.25, 1.15, 0.6]); done(); } else E.chargeDir = flat(Pl.clone().sub(E.pos));
       }
       return true; }
-    case 'Erupt': {   // the Wyrm: under the floor, then under you
-      if (E.bossStep === 0) { E.windup = 1; E.stop(); if (E.bossT > 0.7) { E.bossStep = 1; E.bossT = 0; E.burrowed = true; E.windup = 0; G.fx.dust(E.feet(), lin(0.4, 0.3, 0.2), 300); G.audio.playAt('S_Stomp', E.pos, 1, 0.6); E.eruptN = 0; } return true; }
-      if (E.bossStep === 1) { E.stop(); if (E.bossT > 0.6) { E.bossStep = 2; E.bossT = 0; const at = ground(E, Pl); E.eruptAt = at.clone(); G.hazards.marker(at, dmg * 1.5, 400, 1.3, lin(0.9, 0.5, 0.2)); } return true; }
-      if (E.bossStep === 2) { E.stop(); if (E.bossT > 1.3) { E.pos.set(E.eruptAt.x, E.eruptAt.y + E.feetOffset + 10, E.eruptAt.z); E.burrowed = false; E.emerge = 0.5; E.bossStep = 3; E.bossT = 0; G.hazards.ring(E.eruptAt, dmg * 0.5, 1000, 1500, lin(0.9, 0.5, 0.2)); G.shakeAt(E.pos, 800); G.fx.dust(E.eruptAt, lin(0.4, 0.3, 0.2), 400); G.audio.playAt('S_BossRoar', E.pos, 1, 0.6); } return true; }
+    case 'Erupt': {   // the great worm: down into the floor, and the ground churns toward you as it comes; where it stops
+      //                  the ground is marked, and it bursts up through that. Enraged, twice running
+      const col = lin(0.9, 0.5, 0.2);
+      if (E.bossStep === 0) { E.windup = 1; E.stop(); if (E.bossT > 0.7) { E.bossStep = 1; E.bossT = 0; E.dive(); E.collides = false; } return true; }
+      if (E.bossStep === 1) { E.stop(); E.diveK = Math.min(1, E.bossT / 0.6); if (E.bossT > 0.6) { E.bossStep = 2; E.bossT = 0; E.diveK = 1; } return true; }
+      if (E.bossStep === 2) {   // under the floor, after you: you can see it come
+        const d2 = Math.hypot(Pl.x - E.pos.x, Pl.z - E.pos.z);
+        if (d2 > 150 && E.bossT < 1.7) { dig(E, G.flowDirection(E.pos, false, true), 1500); E.tunnelFx(dt, 2.5); return true; }
+        E.stop(); E.bossStep = 3; E.bossT = 0; E.eruptAt = ground(E, E.pos); G.hazards.marker(E.eruptAt, dmg * 1.5, 400, 1.3, col); G.audio.playAt('S_Stomp', E.pos, 1, 0.6);
+        return true;
+      }
+      if (E.bossStep === 3) { E.stop(); if (E.bossT > 1.3) { E.comeUp(0, 0, 0.5); E.bossStep = 4; E.bossT = 0; E.stayT = 0; G.hazards.ring(E.eruptAt, dmg * 0.5, 1000, 1500, col); G.shakeAt(E.pos, 800); G.fx.dust(E.eruptAt, lin(0.4, 0.3, 0.2), 320); } return true; }
       E.stop();
-      if (E.bossT > 0.7) { E.eruptN++; if (E.enraged && E.eruptN < 2) { E.bossStep = 0; E.bossT = 0.5; } else { E.exposedT = 2.6; say(E, 'OUT OF THE GROUND'); done(); } }
+      if (E.bossT > 0.7) { E.eruptN = (E.eruptN || 0) + 1; if (E.enraged && E.eruptN < 2) { E.bossStep = 0; E.bossT = 0.5; } else { E.eruptN = 0; E.exposedT = 2.6; say(E, 'OUT OF THE GROUND'); done(); } }
+      return true; }
+    case 'Burrow': {   // the great worm moves: down, a line of churned ground going round you, the ground cracks, and up
+      const col = lin(0.9, 0.5, 0.2);
+      if (E.bossStep === 0) {
+        E.windup = Math.min(1, E.bossT / 0.4); E.stop();
+        if (E.bossT > 0.4) { E.bossStep = 1; E.bossT = 0; E.dive(); E.collides = false; const a = Math.random() * 6.283; E.digTo = G.findFreeLocationNear(V3(Pl.x + Math.cos(a) * 800, Pl.y, Pl.z + Math.sin(a) * 800), 0, 400) || G.findFreeLocationNear(Pl, 600, 1000) || E.pos.clone(); }
+        return true; }
+      if (E.bossStep === 1) { E.stop(); E.diveK = Math.min(1, E.bossT / 0.6); if (E.bossT > 0.6) { E.bossStep = 2; E.bossT = 0; E.diveK = 1; } return true; }
+      if (E.bossStep === 2) {
+        const dx = E.digTo.x - E.pos.x, dz = E.digTo.z - E.pos.z, d = Math.hypot(dx, dz), far = Math.hypot(Pl.x - E.pos.x, Pl.z - E.pos.z) > 1300;
+        // far off, it follows the walking grid round whatever is in the way; near, straight to its spot
+        if (d > 80 && E.bossT < 3.5) { dig(E, far ? G.flowDirection(E.pos, false, true) : V3(dx / d, 0, dz / d), 1800); E.tunnelFx(dt, 2.5); return true; }
+        E.stop(); E.bossStep = 3; E.bossT = 0; G.fx.ring(ground(E, E.pos).add(V3(0, 5, 0)), 300, col, 0.6); G.hazards.marker(ground(E, E.pos), dmg * 0.6, 260, 0.6, col); G.audio.playAt('S_Stomp', E.pos, 1, 0.7);
+        return true;
+      }
+      if (E.bossStep === 3) { E.stop(); if (E.bossT > 0.6) { E.comeUp(0, 0, 0.6); E.bossStep = 4; E.bossT = 0; E.stayT = 0; G.shakeAt(E.pos, 600); } return true; }
+      E.stop(); if (E.bossT > 0.6) { E.bossTimer = Math.min(E.bossTimer, 1.2); done(); }
+      return true; }
+    case 'Lash': {   // the great worm stays in its hole and drives its roots through the floor at you: a line of them bursting up
+      //              one after another from it to past you (enraged, three lines). Step out of the line
+      E.stop(); const col = colOf(E);
+      if (E.bossStep === 0) {
+        E.windup = Math.min(1, E.bossT / 0.7);
+        if (E.bossT > 0.7) {
+          E.bossStep = 1; E.windup = 0; E.lungeT = 0.35; G.audio.playAt('S_BossRoar', E.pos, 0.9, 1.15); G.shakeAt(E.pos, 500);
+          const d0 = flat(To), L = Math.min(2800, Math.max(1000, Math.hypot(To.x, To.z) + 600));
+          for (const a of E.enraged ? [-0.3, 0, 0.3] : [0]) {
+            const d = V3(d0.x * Math.cos(a) - d0.z * Math.sin(a), 0, d0.x * Math.sin(a) + d0.z * Math.cos(a));
+            for (let r = 240, i = 0; r < L; r += 200, i++) { const p = E.pos.clone().addScaledVector(d, r); if (Math.abs(p.x - Rm.c.x) > Rm.hx + 200 || Math.abs(p.z - Rm.c.z) > Rm.hz + 200) break; G.hazards.marker(ground(E, p), dmg * 0.8, 140, 0.5 + i * 0.07, col); }
+          }
+        }
+        return true; }
+      if (E.bossT > 2.4) done();
       return true; }
     case 'Storm': {   // Thunderhead: the whole floor, twice
       E.windup = 1; E.stop();

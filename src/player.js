@@ -942,7 +942,7 @@ export class Player {
     const G = this.game;
     for (let i = this.wells.length - 1; i >= 0; i--) {
       const Z = this.wells[i]; Z.t -= dt;
-      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.remote) continue; const d = E.pos.distanceTo(Z.at); if (d < Z.r && d > 40) { const pull = 2600 * dt * (1 - d / Z.r * 0.5); E.vel.x += (Z.at.x - E.pos.x) / d * pull; E.vel.z += (Z.at.z - E.pos.z) / d * pull; E.staggerT = Math.max(E.staggerT || 0, 0.1); } }
+      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.anchored || E.remote) continue; const d = E.pos.distanceTo(Z.at); if (d < Z.r && d > 40) { const pull = 2600 * dt * (1 - d / Z.r * 0.5); E.vel.x += (Z.at.x - E.pos.x) / d * pull; E.vel.z += (Z.at.z - E.pos.z) / d * pull; E.staggerT = Math.max(E.staggerT || 0, 0.1); } }
       if (Math.random() < dt * 20) G.fx.glowAt(Z.at.clone().add(V3((Math.random() - 0.5) * Z.r, Math.random() * 120, (Math.random() - 0.5) * Z.r)), [0.7, 0.45, 1], 50, 0.25);
       if (Z.t <= 0) { if (Z.dmg > 0) this.explodeAt(Z.at, Z.r * 0.75, Z.dmg, 0, true, false, [0.7, 0.45, 1], null); this.wells.splice(i, 1); }
     }
@@ -1797,7 +1797,7 @@ export class Player {
     }
     if (C) { C.hits++; if (SG) { const h = { dealt, crit, head, killed, at, dir }; if (SG.post) SG.post(this, E, C, sgG, h); if (killed && SG.kill) { E.sgKilled = true; SG.kill(this, E, C, sgG, h); } else if (!killed) E.sgLast = { C, t: G.time }; } }
     // bullets shove what they hit: a stumble back in proportion to the damage, and a short freeze on a kill
-    if (!fromProc && dir && !E.isBoss && !E.remote && !killed && E.ai !== 'Flyer') {
+    if (!fromProc && dir && !E.isBoss && !E.anchored && !E.remote && !killed && E.ai !== 'Flyer') {
       const push = Math.min(420, 90 + (dealt / Math.max(1, E.maxHealth)) * 900) * (E.ai === 'Brute' ? 0.3 : 1);
       E.vel.x += dir.x * push; E.vel.z += dir.z * push; E.staggerT = Math.max(E.staggerT || 0, Math.min(0.3, 0.08 + dealt / Math.max(1, E.maxHealth) * 0.5));
     }

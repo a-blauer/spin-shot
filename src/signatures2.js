@@ -544,7 +544,7 @@ export const SIG2 = {
         (p.sgThrown || (p.sgThrown = [])).push({ E, t: 1.7, age: 0, dmg: F.damage + Math.min(E.maxHealth * 0.2, F.damage * 8), C: ctxOf(C) }); G.fx.flash(E.pos, col, 120, 0.15, true); return;
       }
       const wall = G.phys.raycast(F.eye, F.dir, W.range); let best = null, bt = wall ? wall.distance : W.range;
-      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.emerging) continue; const t = G.rayEnemy(F.eye, F.dir, bt, E, 70); if (t !== null && t < bt) { bt = t; best = E; } }
+      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.anchored || E.emerging) continue; const t = G.rayEnemy(F.eye, F.dir, bt, E, 70); if (t !== null && t < bt) { bt = t; best = E; } }
       if (best) { p.sgHeld = best; p.sgHeldT = G.time + 4.5; p.sgHeldS = S; G.fx.arc(F.muzzle, best.pos, col); say(p, best.pos, 'GOT ONE', col); return; }
       for (const E of G.enemies) { if (E.dead || E.burrowed) continue; const d = inCone(F.eye, F.dir, E, 750, 0.5); if (d < 0) continue; p.dealDamage(E, F.damage * 0.5, E.pos, F.dir, false, 1, false); if (!E.dead) E.applyKnock(V3(F.dir.x * 950, 280, F.dir.z * 950)); }
       G.fx.ring(V3(p.pos.x + F.dir.x * 250, p.pos.y - 80, p.pos.z + F.dir.z * 250), 300, col, 0.3);
@@ -558,7 +558,7 @@ export const SIG2 = {
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 0.5, W); P.life = 3; },
     post(p, E, C, g, h) {
       const G = p.game; if (h.killed) return;
-      if (E.isBoss) { mark(G, E, 0.3, 4); return; }
+      if (E.isBoss || E.anchored) { mark(G, E, 0.3, 4); return; }   // too heavy to lift, or rooted in the floor
       if (E.sgLift) return;
       E.sgLift = { until: G.time + (E.elite ? 1.8 : 3.2), y: E.pos.y + 240, taken: 0 }; (p.sgLifted || (p.sgLifted = [])).push(E);
       if (!C.said) { C.said = true; say(p, E.pos, 'ABRACADABRA', [1, 0.6, 0.9], 1.25); p.play('S_Luck', 0.5, 1.3); }

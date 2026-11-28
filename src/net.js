@@ -271,7 +271,9 @@ export const Net = {
       if (E.dead) continue;
       E.netPos.set(num(r[5]), num(r[6]), num(r[7]));
       const hp = num(r[8], 0, 100) / 100 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
-      const st = num(r[9], 0, 15) | 0; E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4); if (!(st & 8)) E.emerge = 0;
+      const st = num(r[9], 0, 15) | 0, wasB = E.burrowed; E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
+      if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
+      if (!(st & 8)) E.emerge = 0; else if (wasB && !E.burrowed) E.emerge = E.emergeDur = E.isBoss ? 0.5 : 0.9;   // and comes back up
     }
     if (++this.snap.got >= num(d.n, 1, 20)) for (const E of g.enemies) if (E.remote && !E.dead && !this.snap.ids.has(E.id)) { E.netDying = true; E.kill(null, false); }
   },

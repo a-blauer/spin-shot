@@ -588,24 +588,33 @@ export class Game {
   }
   // this map's creature with a given behaviour (bosses call their own kind, never another map's)
   enemyOfAI(ai, or) { const L = this.map.enemies; let i = L.find((k) => DATA.enemies[k].ai === ai); if (i === undefined && or) i = L.find((k) => DATA.enemies[k].ai === or); return i === undefined ? L[0] : i; }
+  // Where the next one comes up. Never on top of anyone (14 m), never close behind your back (26 m in the half you are
+  // not looking at), and by preference on the side the horde is already on, at a middle distance: move away from the
+  // fight and the fight follows you from where it was, it does not come up in front of you or at your heels. With no
+  // horde yet they come up in front of you, where you can watch them dig out.
   pickSpawn(fly) {
-    const PL = this.player.pos;
-    const c = [];
+    const PL = this.player.pos, Ps = [this.player, ...this.net.ghosts.values()].filter((T) => T && T.pos && !T.dead), c = [];
+    const f = V3(0, 0, 1); if (this.camera) { this.camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, 1); f.normalize(); }
+    let hx = 0, hz = 0; for (const E of this.enemies) { if (E.dead || E.isBoss || E.emerge > 0) continue; const dx = E.pos.x - PL.x, dz = E.pos.z - PL.z, d = Math.hypot(dx, dz); if (d < 150 || d > 4500) continue; hx += dx / d / Math.max(600, d); hz += dz / d / Math.max(600, d); }
+    const hl = Math.hypot(hx, hz), horde = hl > 1e-7 ? [hx / hl, hz / hl] : null;
+    const fair = (x, z) => { for (const T of Ps) if (Math.hypot(x - T.pos.x, z - T.pos.z) < 1400) return false; const dx = x - PL.x, dz = z - PL.z, d = Math.hypot(dx, dz) || 1; return !(-(dx * f.x + dz * f.z) / d > 0.5 && d < 2600); };
     this.spawnPoints.forEach((S, i) => {
       const Z = this.zones[S.zone];
       if (!Z || !Z.unlocked || !Z.spawns) return;
       if (this.barricadeT > 0 && this.inCasino(S.pos)) return;   // no spawning behind the barricade
       if (S.ok === undefined) { const [sx, sy] = this.cellOf(S.pos.x, S.pos.z); S.ok = this.navFree(sx, sy); }
       if (!S.ok) return;   // a spawn mark that ended up under a building
-      const d = Math.hypot(S.pos.x - PL.x, S.pos.z - PL.z);
-      if (d < 800) return;
-      c.push([d, i]);
+      if (!fair(S.pos.x, S.pos.z)) return;
+      const dx = S.pos.x - PL.x, dz = S.pos.z - PL.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+      const score = -Math.abs(d - 2300) / 1000 + (horde ? 1.2 * (ux * horde[0] + uz * horde[1]) : 0.8 * (ux * f.x + uz * f.z));
+      c.push([score + Math.random() * 0.4, i]);
     });
-    if (!c.length) { const f = this.findFreeLocationNear(PL, 1200, 2500); return f ? f.add(V3(0, fly ? 500 : 100, 0)) : null; }
-    c.sort((a, b) => a[0] - b[0]);
-    // One of the six nearest marks, at a spot on or around it that is clear: never inside a wall, a barrel or a crate.
+    const loose = () => { for (let k = 0; k < 12; k++) { const p = this.findFreeLocationNear(PL, 1500, 3000); if (p && fair(p.x, p.z)) return p.add(V3(0, fly ? 500 : 100, 0)); } return null; };
+    if (!c.length) return loose();
+    c.sort((a, b) => b[0] - a[0]);
+    // One of the four best marks, at a spot on or around it that is clear: never inside a wall, a barrel or a crate.
     // (A body that starts inside something is squeezed out by the collision, and the way out can be down.)
-    const n = Math.min(c.length, 6), start = randInt(0, n - 1);
+    const n = Math.min(c.length, 4), start = randInt(0, n - 1);
     for (let k = 0; k < c.length; k++) {
       const S = this.spawnPoints[c[k < n ? (start + k) % n : k][1]], base = S.pos;
       for (let t = 0; t < 6; t++) {
@@ -614,7 +623,7 @@ export class Game {
         if (this.navFree(cx, cy) && !this.phys.overlapsCapsule(V3(out.x, out.y + 20, out.z), 44, 90)) return out;
       }
     }
-    const f = this.findFreeLocationNear(PL, 1200, 2500); return f ? f.add(V3(0, fly ? 500 : 100, 0)) : null;
+    return loose();
   }
   spawnOne() {
     const type = this.pickEnemyType();
@@ -623,7 +632,7 @@ export class Game {
     if (!loc) return;
     let elite = false;
     if (this.round >= 4 && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < Math.min(0.03 + 0.01 * (this.round - 4), 0.25);
-    if (this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false)) this.spawned++;
+    const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; }
   }
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {
     // a creature belongs to one map and is drawn from that map's sheet: anything asked for from another map becomes this map's creature of the same kind
@@ -789,12 +798,13 @@ export class Game {
   // Move an enemy that cannot reach the fight to open, reachable ground near the player (out of arm's reach), clawing up again.
   // the underside of the roof over a place, where the map has one (the Descent's rooms do)
   ceilAt(p) { return this.descent ? this.descent.ceilAt(p) : Infinity; }
-  relocate(E) {
-    const P = this.net.targetOf(E), ahead = P.pos.clone(); if (P.vel) ahead.addScaledVector(V3(P.vel.x, 0, P.vel.z), 1.2);   // come up ahead of a running player, never on top of them
-    const f = this.findFreeLocationNear(ahead, 1200, 1900) || this.findFreeLocationNear(P.pos, 1200, 2400) || this.findFreeLocationNear(P.pos, 700, 2800);
-    if (!f) return false;
-    E.pos.set(f.x, f.y + E.half + 2, f.z); E.vel.set(0, 0, 0); E.emerge = 1.5; E.farT = 0; E.lostT = 0;
-    E.burrowed = false; E.collides = true; E.belowT = 0;   // a Burrower moved while underground used to keep its collision off and fall through the world for good
+  // Nothing is ever moved next to you. An enemy that can never reach the fight (lost off the walking grid, wedged, or
+  // fallen out of the world) is taken out where you cannot see it, and if it came from the spawner its place is given
+  // back, so a fresh one comes in by the fair rule. Bosses and things that stand where they are put are never taken.
+  recycle(E) {
+    if (!E || E.dead || E.isBoss || E.raidHeart || E.ai === 'Totem') return false;
+    E.dead = true; E.remove = true; if (E.puppet) E.puppet.visible = false;
+    if (E.fromSpawner && this.spawned > 0) this.spawned--;
     return true;
   }
   // the last few enemies of a round hurry, show on the HUD, and are pulled in if they are lost or far away
@@ -809,8 +819,9 @@ export class Game {
       const [cx, cy] = this.cellOf(E.pos.x, E.pos.z), lost = !E.burrowed && this.navFree(cx, cy) && this.navDist[cy * this.navW + cx] === INF;
       E.lostT = lost ? (E.lostT || 0) + dt : 0;
       const T = this.net.targetOf(E), dT = Math.hypot(E.pos.x - T.pos.x, E.pos.z - T.pos.z), far = dT > (last ? 3400 : 5200) && !(dT < 4200 && E.canSee(T.pos));   // only the truly lost: one that is a room away, or can see you, walks
-      E.farT = far ? (E.farT || 0) + dt : 0;
-      if ((E.lostT > 3 || E.farT > (last ? 5 : 7) || (last && E.burrowed && (E.burT = (E.burT || 0) + dt) > 6)) && !(this.barricadeT > 0)) { if (E.burrowed) { E.burrowed = false; E.burT = 0; } this.relocate(E); }
+      E.farT = far ? (E.farT || 0) + dt : 0;   // far ones are not moved: they close the gap at a run (enemies.js, catch-up)
+      if (last && E.burrowed && E.burrowT > 6) E.surface = true;   // one of the last few, tunnelling too long, comes up where it is
+      if (E.lostT > 3 && !(this.barricadeT > 0) && !E.canSee(T.pos)) this.recycle(E);
     }
   }
   unstick(dt) {
@@ -819,11 +830,12 @@ export class Game {
       const [cx, cy] = this.cellOf(E.pos.x, E.pos.z);
       E.wallT = (E.wallT || 0) - dt;
       if (E.wallT <= 0) { E.wallT = 0.3; E.inWall = this.phys.overlapsCapsule(V3(E.pos.x, E.pos.y + 16, E.pos.z), E.radius * 0.6, Math.max(E.radius * 0.6, E.half - 18)) ? (E.inWall || 0) + 1 : 0; }
-      if (E.inWall >= 2) {   // wedged in geometry for more than half a second: put it back on the nearest open ground
+      if (E.inWall >= 2) {   // wedged in geometry for more than half a second: it slides back out onto the nearest open ground (never a jump)
         const f = this.findFreeLocationNear(E.pos, 60, 500);
-        if (f) { const h = this.phys.raycastDown(V3(f.x, E.pos.y + 150, f.z), 900, true); E.pos.set(f.x, (h ? h.point.y : f.y) + E.half + 1, f.z); E.vel.set(0, 0, 0); }
+        if (f) { const h = this.phys.raycastDown(V3(f.x, E.pos.y + 150, f.z), 900, true); E.slideTo = V3(f.x, (h ? h.point.y : f.y) + E.half + 1, f.z); E.slideT = 0.6; E.anchorAt = null; }
         E.inWall = 0;
       }
+      if (E.slideT > 0) { E.slideT -= dt; const k = Math.min(1, dt * 9); E.pos.lerp(E.slideTo, k); E.vel.set(0, 0, 0); if (E.pos.distanceTo(E.slideTo) < 12) E.slideT = 0; }
       if (!this.navFree(cx, cy)) {
         let best = null, bd = 1e9;
         for (let r = 1; r <= 4 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -831,7 +843,7 @@ export class Game {
           const [x, z] = this.cellCenter(cx + dx, cy + dy), d = (x - E.pos.x) ** 2 + (z - E.pos.z) ** 2;
           if (d < bd) { bd = d; best = [x, z]; }
         }
-        if (best) { const k = Math.min(1, dt * 8); E.pos.x += (best[0] - E.pos.x) * k; E.pos.z += (best[1] - E.pos.z) * k; }
+        if (best) { const k = Math.min(1, dt * 8); E.pos.x += (best[0] - E.pos.x) * k; E.pos.z += (best[1] - E.pos.z) * k; E.anchorAt = null; }   // (a worm's hole goes with it)
       }
       E.stuckT = (E.stuckT || 0) + dt;
       if (!E.stuckAt) E.stuckAt = E.pos.clone();
@@ -839,10 +851,7 @@ export class Game {
       // standing still is not being stuck: anything near you, winding up, or planted where it is
       if (E.pos.distanceTo(E.stuckAt) > 90 || sd < 700 || E.sinceHit < 2 || E.ai === 'Totem' || E.windup > 0) { E.stuckT = 0; E.stuckAt.copy(E.pos); }
       else if (E.stuckT > 9 && sd < 3200 && E.canSee(ST.pos)) E.stuckT = 4;   // a spitter holding its range can see you: leave it be
-      else if (E.stuckT > 9 && !(this.barricadeT > 0)) {
-        this.relocate(E);   // dig back up near the player rather than vanishing to a far spawn
-        E.stuckT = 0; E.stuckAt.copy(E.pos);
-      }
+      else if (E.stuckT > 9 && !(this.barricadeT > 0) && !E.canSee(ST.pos)) this.recycle(E);   // out of sight and going nowhere: taken out, and a fresh one comes in
     }
   }
   separate(dt) {

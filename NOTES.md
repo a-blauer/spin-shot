@@ -1168,3 +1168,67 @@
   triangles.
 - With this the Descent's twenty destinations are all built.
 
+
+## (90) Enemies: no more jumping through space, far fewer jumps, fair spawns; the worms stay in their holes
+From play: enemies jumped too often; they teleported, and new ones came up behind you, so running off to reposition was
+worse than running in a circle; the worm (and the worm boss) walked about with its hole stuck to it.
+- Nothing jumps through space any more:
+  - relocate() is gone. A far enemy is never moved next to you. One that can never reach the fight (off the walking
+    grid for 3 s, going nowhere for 9 s, fallen out of the world, wedged inside the ground) is taken out where you
+    cannot see it (game.recycle) and, if it came from the spawner, its place is given back so a fresh one comes in by
+    the fair rule. Bosses are lifted out or put on a fair mark as before.
+  - Wedged in a wall: it slides out onto open ground over a moment (game.unstick) instead of popping there.
+  - The Blinking variant is now Darting: a burst along the ground at three times its pace for 0.35 s when it is 6-16 m
+    off, every 3.5 s, kicking up dust. The Rotcap no longer has it built in.
+  - Boss Teleport is a rush along the ground (2600 a second, a trail behind it) to a spot 5-8 m round you, then the
+    Volley. Ambush is a rush round to your side, then the Sweep. The Lamplighter's trick: the lights go out for a
+    breath (the screen goes dark), it runs somewhere else in the dark, and the false ones come up. Labels: 'RUSH -
+    watch where it goes', 'AMBUSH - it comes round your side'. blink() is deleted.
+- What keeps the pressure on instead (the balance): the horde runs to keep up. Out of sight past 16 m an enemy closes
+  the gap at up to 2.6 times its pace (as before); now also in plain sight past 22 m it runs, up to 1.7 times, never
+  faster than 700 a second (you walk at 840), easing to its own pace as it gets close, kicking up dust. And new ones come
+  up fair: never within 14 m of anyone, never within 26 m in the half you are not looking at, by preference on the side
+  the horde is already on at about 23 m (in front of you while there is no horde yet). Move away from the fight and the
+  fight follows you from where it was.
+- Jumps:
+  - At a player up high: only one standing up there (mid-air, jumping and wall-running do not count), for 2.5 s (was
+    1.6); a quarter of them try (was 40%), every 9-12 s (Brutes 11-14; was 5.5 and 8).
+  - The stuck hop: only over something low that is really in the way (a ray at 35 hits, one at 175 is clear), after
+    1.4 s of getting nowhere.
+  - Leapers crouch for 0.45 s with a snarl before the pounce, and wait 6.5 s between (was 3.5).
+- The worms (anchored: the Rootworm of every map, and the two great worms on the B_Wyrm model, the Great Rootworm and
+  the Motherlode) are sculpted coming up out of a hole, so they never walk now:
+  - Up, a worm stays exactly where it came up: shots, blasts, pulls and lifts do not move it (holdHole pins it;
+    Poltergeist cannot grab it; Hocus Pocus marks it as it does a boss; gravity wells skip it).
+  - The Rootworm turns to you and bites anything within about 2.3 m (reach 190; it rears back 0.5 s first). Out of its
+    reach for 1.6 s, after at least 2.5 s up, it sinks (0.6 s) and digs along the walking grid toward you at 1.45 times
+    its pace (plus the catch-up): the ground churns over it (dust, clods, a furrow of cracks that fades in 3.5 s) and
+    rumbles. Within 2.2 m of you, or after 7.5 s, it stops on open ground, the ground cracks for 0.55 s, and it comes up
+    (0.9 s); whoever stands on the cracks is thrown off and hurt.
+  - The great worms never walk; they bite if you come close. Their Leap is Erupt and their Charge is Lash.
+    Erupt: down, the churn comes at you (1500 a second, up to 1.7 s), where it stops the ground is marked (4 m, 1.3 s),
+    and it bursts up through the mark (enraged, twice). Lash (new): it rears and roots burst up in a line from it to past
+    you, one after another (three lines enraged). Burrow (new, on its own): when you have been past 20 m or out of
+    sight for 3 s, or it has been in one place 16 s, it goes down, digs (round things when far), the ground cracks 8 m
+    from you, and it comes up there. Rain: it stays put. The Motherlode is 'The Seam That Bites' now.
+  - Co-op guests see the sinking, the churn and the rising too.
+- Checks:
+  - The same scenarios on the last build and this one. Kiting in a circle, 2 minutes, three arenas: jumps through
+    space 73/198/100 to 2-4 (all wall rescues, now slides); jumps per enemy-minute 0.23-0.62 to 0.02-0.18. Holding at
+    5 spots for 20 s each (market, iron): new ones within 14 m 21 of 33 and 24 of 53 to none; within 26 m behind 5 and
+    20 to none; jumps per enemy-minute 1.13 and 0.29 to 0.08 and 0.25 (Blight Rat pounces); three of the horde on you
+    after a move in 2.4-7.5 s before, 3.1-8.5 s now.
+  - Ten destinations, four spots each: no jumps through space, nothing new within 14 m, the horde on you at every
+    spot in 2.5-9.2 s.
+  - Rootworm (market, caves, root): up, down, digging, cracks, up; comes up 2.1-2.2 m from a player standing still;
+    moved 0 by a shove of 3000, a push of 2500 and a lift of 900; bites.
+  - Great Rootworm and Motherlode, 90 s each with the player moving every 6 s: never moved while up, under the floor
+    only by digging (at most 25 a frame), every move used. The bosses that used to teleport (Lamplighter, Thunderhead,
+    Mirror Queen, Unblinking, Reaper, Nameless, Undertaker, Zora): the biggest move in one frame 43-47 (a rush).
+  - Weapons 55/55 clean. In the old maps (map 1) the Rockworm and the Motherlode work the same.
+- Lessons:
+  - descent.contain() keeps its own E.outT; the worm's out-of-reach timer of the same name was zeroed every frame, so it
+    never went down. The worm's is offT.
+  - game.tickStragglers forced one of the last worms up after 6 s underground summed over all its digs; it reads the
+    worm's own burrowT now.
+  - ez/ in the test kit: mk.py (kiting), hold.py (hold and move), worm.py, wboss.py, bstep.py, unit.json, wstill.py.

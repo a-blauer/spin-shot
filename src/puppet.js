@@ -43,7 +43,7 @@ export class Puppet {
   // modifier looks: each one tints the cut-out and adds its own gear or effect in draw()
   setMods(names) {
     this.mods = names;
-    const T = { Blazing: [0.62, 0.42, 0.36], Frozen: [0.62, 0.86, 1.12], Vampiric: [0.9, 0.82, 0.95], Splitting: [0.72, 1.05, 0.6], Hasted: [1.08, 1.04, 0.72], Armored: [0.93, 0.9, 0.86], Blinking: [0.82, 0.62, 1.12], Gilded: [1.3, 1.02, 0.42], Volatile: [1.1, 0.62, 0.55], Shielded: [0.9, 0.98, 1.1] };
+    const T = { Blazing: [0.62, 0.42, 0.36], Frozen: [0.62, 0.86, 1.12], Vampiric: [0.9, 0.82, 0.95], Splitting: [0.72, 1.05, 0.6], Hasted: [1.08, 1.04, 0.72], Armored: [0.93, 0.9, 0.86], Darting: [0.82, 0.62, 1.12], Gilded: [1.3, 1.02, 0.42], Volatile: [1.1, 0.62, 0.55], Shielded: [0.9, 0.98, 1.1] };
     for (const n of names) { const m = T[n]; if (m) this.tint = [this.tint[0] * m[0], this.tint[1] * m[1], this.tint[2] * m[2]]; }
   }
   hurt(strength) { this.hurtSide = Math.random() < 0.5 ? -1 : 1; this.hurtT = Math.max(this.hurtT, Math.min(1, Math.max(0.2, strength))); this.flashT = 0.085; }
@@ -268,7 +268,7 @@ export class Puppet {
         for (let i = 0; i < 4; i++) { const t = (T * 3 + i * 0.25 + sd) % 1, sideS = i % 2 ? 1 : -1; pin(body, sideS * (0.6 + t * 0.5), 0.35 - i * 0.22, -4); add.pushBasis(GLOW(), _c, Cam.right, Cam.up, (70 - t * 30) * s, 7 * s, 1, 0.9, 0.4, (1 - t) * 0.8, 0, 0, 1.6); }
         break;
       }
-      case 'Blinking': {
+      case 'Darting': {
         for (let i = 0; i < 4; i++) { const a = T * 1.6 + i * 1.57 + sd; pin(body, Math.cos(a) * 0.7, Math.sin(a * 1.3) * 0.45, Math.sin(a) > 0 ? 8 : -8); add.pushBasis(PUFF(), _c, Cam.right, Cam.up, 38 * s, 38 * s, 0.6, 0.2, 1, 0.55, 0, 0, 1.4); }
         if (Math.sin(T * 13 + sd) > 0.82) { pin(body, 0, 0, 8); add.pushBasis(GLOW(), _c, Cam.right, Cam.up, 190 * s, 230 * s, 0.6, 0.25, 1, 0.5, 0, 0, 1.6); }
         break;

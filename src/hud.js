@@ -340,6 +340,7 @@ export class Hud {
       this.hurtFx = this.hurtFx.filter((f) => f.t < f.life);
     }
     if (this.hurtWhite > 0) { g.fillStyle = `rgba(255,230,220,${this.hurtWhite * 2.2})`; g.fillRect(0, 0, W, H); this.hurtWhite -= 1 / 60; }
+    if (this.lightsOut > 0) { g.fillStyle = `rgba(4,3,6,${Math.min(0.88, this.lightsOut * 1.6)})`; g.fillRect(0, 0, W, H); this.lightsOut -= 1 / 60; }   // the Lamplighter puts the lights out
     const low = P.health < P.maxHealth * 0.35 ? (1 - P.health / (P.maxHealth * 0.35)) * (0.55 + 0.25 * Math.sin(this.time * 6)) : 0;
     const a = clamp(P.hurtFlash * 0.75 + low * 0.6, 0, 0.9);
     if (a > 0.01) {
