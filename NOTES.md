@@ -1333,3 +1333,32 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   migration); dg0 55; parts and combat tests; stills of every records page, the claim popup, the Forge, Settings, the
   victory screen, and the stall from four sides, above, the desk close and from the well; village scans: no clips or
   ghosts at the stall, nothing floating (the walk scan flags the book on the desk, which is solid below).
+
+## (94) Fifty new pieces; the shop and the wardrobe redone
+- 50 new cosmetics (cosmetics.js, marked `fresh: true`; the set NEW_COS). 39 are sold at Bramble & Bolt, 11 are earned:
+  - Hats: Painter's Beret 360, Tricorn 520, Bucket Hat 320, Pith Helmet 440, Chef's Toque 400, Propeller Cap 560 (its
+    propeller turns), Deerstalker 460, Fur Trapper 500, Flower Crown 380; Kettle Helm (defeat 12 bosses), Crooked Hat
+    (clear the Descent twice), Bird's Nest (ascend guns 3 times).
+  - Outfits: Woodsman 520, Evening Suit 700, Oilskin Coat 600, Gardener 480, Mariner 520, Bandit 560; Grey Duster
+    (9,000 kills), Marshal (400 elite kills). Trousers: Olive Drab 260, Corduroys 300, Patched Denim 320; Tartan (600
+    melee kills). Boots: Wellies 300, Clogs 340, Slippers 280, Hikers 320. Gloves: Mittens 260, Wool Gloves 220; Iron
+    Gauntlets (defeat 20 bosses).
+  - Face: Pince-nez 300, Clown Nose 260, Wheat Straw 200; Goggles (900 kills in the air). Neck: Ruff 380, Cowbell 300,
+    Pearls 420; Locket (clear 100 Descent rooms). Shoulder: Frog 400, Toadstool Pal 360; Owl (3,000 headshot kills).
+    Waist: Canteen 260, Ring of Keys 300, Herb Pouch 240. Back: Quiver 420, Fishing Rod 360, Mushroom Basket 400,
+    Parasol 480; Snail Shell (reach room 20 of the Descent).
+- The Drifter's wool mantle covered everything worn at the neck, so it now comes off when a neck piece is worn; neck
+  pieces sit just over its vest.
+- The shop (Bramble & Bolt): filters for All / For sale / Yours / Earned with counts; a "New" badge on each new piece and
+  "n new" on its tab; a tab's badges clear when you leave the tab or close the shop (pressing the open tab does nothing);
+  "Buy and wear"; plain empty states; a wooden floor under the figure.
+- The wardrobe: the same walnut style as the town windows, sentence-case tabs and headings, "n more to buy or earn"
+  under each slot, the same floor.
+- Thumbnails: outfits and neck pieces are drawn without the beard (a long beard hid them), the outfit view turned more to
+  the front, the neck and shoulder views raised so the collar and the shoulder animals are in frame; a piece can carry its
+  own framing (`tf`), used by the Parasol and the Fishing Rod.
+- Wording: the ascension requirement reads "Ascend guns n times" (also the Hall of Fame medal).
+- Checks: look sheets of all 50 from the front, side and back (cos/look.py with cos/hats.json, cos/rest.json, close
+  views in cos/rest2.json, the Drifter with every neck piece in cos/neck3.json); the shop with only the new pieces showing
+  on each tab (menu/newcos.json; thumbnails draw slowly in the headless browser, so it waits up to a minute a tab);
+  shop and wardrobe stills (menu/shop.json); dg0 55.

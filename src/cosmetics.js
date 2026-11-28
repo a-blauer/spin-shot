@@ -54,7 +54,7 @@ export function bodyStatLines(look) {
 }
 const STAT_TEXT = { kills: 'Kill # enemies', headshots: 'Get # headshot kills', bestRound: 'Reach round #', bosses: 'Defeat # bosses', runs: 'Play # runs', eliteKills: 'Kill # elites',
   chests: 'Open # chests', moneyEarned: 'Earn $# in total', wins: 'Clear Deadwater Gulch', mastered: 'Master # guns', airKills: 'Get # kills in the air', tier3: 'Give one gun three modifiers',
-  dRoom: 'Reach room # of the Descent', dWins: 'Clear the Descent # times', dRooms: 'Clear # Descent rooms', mods: 'Evolve guns # times', dEvo: 'Evolve one gun # times', wallKills: 'Get # kills while wall-running' };
+  dRoom: 'Reach room # of the Descent', dAsc: 'Ascend guns # times', meleeKills: 'Get # melee kills', dWins: 'Clear the Descent # times', dRooms: 'Clear # Descent rooms', mods: 'Evolve guns # times', dEvo: 'Evolve one gun # times', wallKills: 'Get # kills while wall-running' };
 export const needText = (I) => (!I.need ? '' : I.needLabel ? I.needLabel : (STAT_TEXT[I.need[0]] || 'Keep playing').replace('#', I.need[1].toLocaleString()).replace(/\b1 (bosses|runs|guns|times)/, (m, w) => '1 ' + w.replace(/e?s$/, '')));
 
 export const COSMETICS = {
@@ -76,6 +76,8 @@ export const COSMETICS = {
     { id: 'sandal', name: 'Sandals', a: 0x8a5a3c, b: 0x4E3324, style: 'sandal', need: ['chests', 90] }, { id: 'snake', name: 'Snakeskin', a: 0x4f8a5a, b: 0xffcd5a, style: 'spur', need: ['eliteKills', 150] },
     { id: 'peg', name: 'Peg Leg', a: 0x8a6a42, b: 0x3a2a22, style: 'peg', need: ['bosses', 8] }, { id: 'redb', name: 'Red Boots', a: 0xc8211b, b: 0xf2e8d5, style: 'spur', need: ['dRoom', 8] },
     { id: 'goldb', name: 'Gold Boots', a: 0xe0ac2a, b: 0xfff4d8, style: 'tall', need: ['dRooms', 100] },
+    { id: 'wellies', name: 'Wellies', a: 0x3f6f4a, b: 0x2a3a2a, style: 'tall', fresh: true, price: 300 }, { id: 'clogs', name: 'Clogs', a: 0xd8a860, b: 0x8a5a32, style: 'clog', fresh: true, price: 340 },
+    { id: 'slippers', name: 'Slippers', a: 0xc8211b, b: 0xf2e8d5, style: 'slipper', fresh: true, price: 280 }, { id: 'hikers', name: 'Hikers', a: 0xb07a48, b: 0x2a1c14, fresh: true, price: 320 },
   ],
   gloves: [
     { id: 'bare', name: 'Bare Hands' }, { id: 'leather', name: 'Leather', a: 0x4E3324, b: 0xC9A46A }, { id: 'blackg', name: 'Black', a: 0x1c1a20, b: 0x6a2030, need: ['kills', 300] },
@@ -84,6 +86,8 @@ export const COSMETICS = {
     { id: 'hazg', name: 'Rubber', a: 0xe8c81e, b: 0x140d12, style: 'long', need: ['bosses', 8] }, { id: 'boneg', name: 'Bone', a: 0xe8dcc0, b: 0x3a2a30, need: ['mods', 15] },
     { id: 'goldg', name: 'Gilded', a: 0xE0AC2A, b: 0xfff4d8, need: ['dRoom', 15] },
     { id: 'knuckles', name: 'Brass Knuckles', a: 0x6a4a32, b: 0xc9a43a, style: 'knuckle', need: ['claim:c:brawler:1', 1], needLabel: 'Training Yard: Brawler' },
+    { id: 'mittens', name: 'Mittens', a: 0xc8211b, b: 0xf2e8d5, style: 'mitt', fresh: true, price: 260 }, { id: 'gauntlets', name: 'Iron Gauntlets', a: 0x8e9098, b: 0x5a4430, style: 'long', fresh: true, need: ['bosses', 20] },
+    { id: 'woolg', name: 'Wool Gloves', a: 0x5a3a5a, b: 0xe8dcc4, fresh: true, price: 220 },
   ],
   neck: [
     { id: 'none', name: 'None' }, { id: 'kerchief', name: 'Neckerchief', a: 0xc8211b, b: 0xf2e8d5 }, { id: 'bolo', name: 'Bolo Tie', a: 0x140d12, b: 0x1f8a8a },
@@ -91,6 +95,8 @@ export const COSMETICS = {
     { id: 'chain', name: 'Gold Chain', a: 0xffcd5a, b: 0xffcd5a, need: ['dRooms', 25] }, { id: 'bandolier', name: 'Bandolier', a: 0x4E3324, b: 0xe0ac2a, need: ['kills', 3000] },
     { id: 'teeth', name: 'Tooth Necklace', a: 0x3a2a22, b: 0xf2e8d5, need: ['eliteKills', 100] }, { id: 'lei', name: 'Lei', a: 0xe86a9a, b: 0xffcd5a, need: ['dRoom', 5] },
     { id: 'noose', name: 'Cut Noose', a: 0xc9a46a, b: 0x8a6a42, need: ['bosses', 12] }, { id: 'medal', name: 'Medal', a: 0x34506a, b: 0xffcd5a, need: ['dWins', 1] },
+    { id: 'ruff', name: 'Ruff', a: 0xf6f2e8, b: 0xe2dccb, fresh: true, price: 380 }, { id: 'cowbell', name: 'Cowbell', a: 0x6a4a32, b: 0xd8b04a, fresh: true, price: 300 },
+    { id: 'pearls', name: 'Pearls', a: 0xf6f0e6, b: 0xd8c8b0, fresh: true, price: 420 }, { id: 'locket', name: 'Locket', a: 0xc9a43a, b: 0xe86a9a, fresh: true, need: ['dRooms', 100] },
   ],
   shoulder: [
     { id: 'none', name: 'None' }, { id: 'patch', name: 'Leather Pad', a: 0x4E3324, b: 0xC9A46A }, { id: 'epaulette', name: 'Epaulettes', a: 0xffcd5a, b: 0xc8211b, need: ['kills', 1800] },
@@ -98,6 +104,8 @@ export const COSMETICS = {
     { id: 'crow', name: 'Crow', a: 0x1c1a20, b: 0xe0ac2a, need: ['headshots', 950] }, { id: 'parrot', name: 'Parrot', a: 0xc8211b, b: 0x1f8a4c, need: ['dRooms', 40] },
     { id: 'fur', name: 'Fur Mantle', a: 0x6a4a32, b: 0xcdbf9a, need: ['dRoom', 9] }, { id: 'roll', name: 'Blanket Roll', a: 0xb0603a, b: 0xe8c24a, need: ['runs', 30] },
     { id: 'lantern', name: 'Lantern', a: 0x3a3a40, b: 0xffe27a, need: ['airKills', 350] },
+    { id: 'owl', name: 'Owl', a: 0x8a6a42, b: 0xe8dcc4, fresh: true, need: ['headshots', 3000] }, { id: 'frog', name: 'Frog', a: 0x5a9a3a, b: 0xe8e0a0, fresh: true, price: 400 },
+    { id: 'toadstool', name: 'Toadstool Pal', a: 0xc8211b, b: 0xf2e8d5, fresh: true, price: 360 },
   ],
   waist: [
     { id: 'belt', name: 'Plain Belt' }, { id: 'holster', name: 'Holster', a: 0x4E3324, b: 0x2a2a32 }, { id: 'twin', name: 'Twin Holsters', a: 0x3a2a22, b: 0x46464e, need: ['kills', 700] },
@@ -106,6 +114,8 @@ export const COSMETICS = {
     { id: 'chips', name: 'Coin Pouch', a: 0x1f5a3c, b: 0xc8211b, need: ['chests', 150] }, { id: 'champ', name: 'Champion Belt', a: 0x140d12, b: 0xffcd5a, need: ['bosses', 16] },
     { id: 'skulls', name: 'Skull Trophies', a: 0x3a2a22, b: 0xf2e8d5, need: ['kills', 9600] },
     { id: 'quickdraw', name: 'Quickdraw Rig', a: 0x5a3a24, b: 0x3a3a42, need: ['claim:c:gunslinger:2', 1], needLabel: 'Training Yard: Gunslinger' },
+    { id: 'canteen', name: 'Canteen', a: 0x5a6a3a, b: 0x8e9098, fresh: true, price: 260 }, { id: 'keys', name: 'Ring of Keys', a: 0x6a4a32, b: 0xc9a43a, fresh: true, price: 300 },
+    { id: 'herbs', name: 'Herb Pouch', a: 0x8a5a32, b: 0x4a7a2c, fresh: true, price: 240 },
   ],
   tone: [
     { id: 't1', name: 'Sand', c: 0xe2b48a }, { id: 't2', name: 'Clay', c: 0xc98a5e }, { id: 't3', name: 'Umber', c: 0x8a5a3c }, { id: 't4', name: 'Dusk', c: 0x5e3d2c },
@@ -132,12 +142,22 @@ export const COSMETICS = {
     { id: 'apron', name: "Smith's Apron", a: 0x6a4a32, b: 0xc9a46a, c: 0x2a2430, style: 'apron', need: ['claim:c:engineer:1', 1], needLabel: 'Training Yard: Engineer' },
     { id: 'ghillie', name: 'Ghillie Cloak', a: 0x4a5a2e, b: 0x7a7a3a, c: 0x3a2a22, style: 'ghillie', need: ['claim:c:sniper:1', 1], needLabel: 'Training Yard: Sniper' },
     { id: 'quilted', name: 'Blast Jacket', a: 0x2f4a3a, b: 0xe0ac2a, c: 0x24202a, style: 'quilted', need: ['claim:c:bomber:1', 1], needLabel: 'Training Yard: Bomber' },
+    { id: 'woodsman', name: 'Woodsman', a: 0x2f6a3a, b: 0x140d12, c: 0x6a4a32, style: 'plaid', fresh: true, price: 520 },
+    { id: 'evening', name: 'Evening Suit', a: 0x1c1a20, b: 0x6a6a72, c: 0xf6f2e8, style: 'suit', fresh: true, price: 700 },
+    { id: 'oilskin', name: 'Oilskin Coat', a: 0xe8c81e, b: 0x8a6a1e, c: 0x3a3a40, style: 'coat', fresh: true, price: 600 },
+    { id: 'gardener', name: 'Gardener', a: 0x3f6f4a, b: 0xf6d04a, c: 0x6a4a32, style: 'overalls', fresh: true, price: 480 },
+    { id: 'mariner', name: 'Mariner', a: 0xf2e8d5, b: 0x24345a, c: 0x6a4a32, style: 'stripes', fresh: true, price: 520 },
+    { id: 'bandit', name: 'Bandit', a: 0x24202a, b: 0xc8211b, c: 0xd8c6a0, style: 'vest', fresh: true, price: 560 },
+    { id: 'greyduster', name: 'Grey Duster', a: 0x6a6a72, b: 0x46464e, c: 0x2a2430, style: 'duster', fresh: true, need: ['kills', 9000] },
+    { id: 'marshal', name: 'Marshal', a: 0x24345a, b: 0xd8dce6, c: 0x3a2a22, style: 'badge', fresh: true, need: ['eliteKills', 400] },
   ],
   legs: [
     { id: 'denim', name: 'Denim', a: 0x34506a, b: 0x4E3324 }, { id: 'dust', name: 'Dusters', a: 0x8a7a5e, b: 0x3a2a22 },
     { id: 'black', name: 'Blacks', a: 0x1c1a20, b: 0x140d12, need: ['kills', 1200] }, { id: 'chaps', name: 'Chaps', a: 0x6a4a32, b: 0x8a5a3c, chaps: true, need: ['dRoom', 4] },
     { id: 'red', name: 'Reds', a: 0x8a1f24, b: 0xf2e8d5, need: ['headshots', 1200] }, { id: 'teal', name: 'Teals', a: 0x1f6a6a, b: 0xffcd5a, need: ['airKills', 300] },
     { id: 'white', name: 'Whites', a: 0xece6d6, b: 0xc8211b, need: ['chests', 200] }, { id: 'goldl', name: 'Gold Trim', a: 0x2a2430, b: 0xffcd5a, stripe: true, need: ['bosses', 16] },
+    { id: 'olive', name: 'Olive Drab', a: 0x5a6a3a, b: 0x3a4a2a, fresh: true, price: 260 }, { id: 'cord', name: 'Corduroys', a: 0x7a5034, b: 0x5a3a22, fresh: true, price: 300 },
+    { id: 'patched', name: 'Patched Denim', a: 0x34506a, b: 0xc8211b, fresh: true, price: 320 }, { id: 'tartan', name: 'Tartan', a: 0x8a1f24, b: 0x24345a, fresh: true, need: ['meleeKills', 600] },
   ],
   hat: [
     { id: 'gnome', name: 'Gnome Hat', a: 0xc8211b, b: 0xf2e8d5 }, { id: 'straight', name: 'Pointed', a: 0x1f8a8a, b: 0xffcd5a }, { id: 'curl', name: 'Curled Tip', a: 0x2f6a3a, b: 0xe0ac2a },
@@ -155,6 +175,13 @@ export const COSMETICS = {
     { id: 'welder', name: "Welder's Cap", a: 0x3a4a5a, b: 0x2a2a30, need: ['claim:c:engineer:0', 1], needLabel: 'Training Yard: Engineer' },
     { id: 'boonie', name: 'Boonie Hat', a: 0x5a6a3a, b: 0x3a4a2a, need: ['claim:c:sniper:0', 1], needLabel: 'Training Yard: Sniper' },
     { id: 'blasthood', name: 'Blast Hood', a: 0x2f4a3a, b: 0xe0ac2a, need: ['claim:c:bomber:0', 1], needLabel: 'Training Yard: Bomber' },
+    // new in the wardrobe update
+    { id: 'beret', name: "Painter's Beret", a: 0x2a3a5a, b: 0x140d12, fresh: true, price: 360 }, { id: 'tricorn', name: 'Tricorn', a: 0x24202a, b: 0xd8b04a, fresh: true, price: 520 },
+    { id: 'bucket', name: 'Bucket Hat', a: 0x7a8a5a, b: 0x4a5a3a, fresh: true, price: 320 }, { id: 'kettle', name: 'Kettle Helm', a: 0x8e9098, b: 0x5a5a62, fresh: true, need: ['bosses', 12] },
+    { id: 'pith', name: 'Pith Helmet', a: 0xe0d2a8, b: 0x6a4a32, fresh: true, price: 440 }, { id: 'chef', name: "Chef's Toque", a: 0xf6f2e8, b: 0xe2dccb, fresh: true, price: 400 },
+    { id: 'propeller', name: 'Propeller Cap', a: 0xc8211b, b: 0xf6d04a, fresh: true, price: 560 }, { id: 'crooked', name: 'Crooked Hat', a: 0x2a2440, b: 0x7a3ab0, fresh: true, need: ['dWins', 2] },
+    { id: 'deerstalker', name: 'Deerstalker', a: 0x8a6a42, b: 0x5a3a22, fresh: true, price: 460 }, { id: 'trapper', name: 'Fur Trapper', a: 0x6a4a32, b: 0xe8dcc4, fresh: true, price: 500 },
+    { id: 'nest', name: "Bird's Nest", a: 0x8a6a42, b: 0x4a7ac0, fresh: true, need: ['dAsc', 3] }, { id: 'flowers', name: 'Flower Crown', a: 0x4a7a2c, b: 0xe86a9a, fresh: true, price: 380 },
   ],
   // a hat keeps its own colours unless you choose others
   hatcol: [
@@ -182,6 +209,8 @@ export const COSMETICS = {
     { id: 'none', name: 'None' }, { id: 'specs', name: 'Round Specs', a: 0x140d12, need: ['runs', 6] }, { id: 'shades', name: 'Shades', a: 0x140d12, need: ['kills', 2400] },
     { id: 'monocle', name: 'Monocle', a: 0xffcd5a, need: ['dRooms', 60] }, { id: 'cigar', name: 'Cigar', a: 0x6a4a32, b: 0xff7a2a, need: ['bosses', 4] }, { id: 'pipe', name: 'Pipe', a: 0x4E3324, b: 0xff7a2a },
     { id: 'spyglass', name: 'Spyglass', a: 0xb8862e, b: 0x24202a, need: ['claim:c:sniper:2', 1], needLabel: 'Training Yard: Sniper' },
+    { id: 'pincenez', name: 'Pince-nez', a: 0xc9a43a, fresh: true, price: 300 }, { id: 'clown', name: 'Clown Nose', a: 0xe8241e, fresh: true, price: 260 },
+    { id: 'straw', name: 'Wheat Straw', a: 0xe0c070, fresh: true, price: 200 }, { id: 'goggles', name: 'Goggles', a: 0x6a4a32, b: 0xc9a43a, fresh: true, need: ['airKills', 900] },
   ],
   back: [
     { id: 'none', name: 'None' }, { id: 'pack', name: 'Bedroll', a: 0x6a4a32, b: 0xc8211b }, { id: 'shotgun', name: 'Slung Shotgun', a: 0x3a2a22, b: 0x46464e, need: ['kills', 900] },
@@ -191,8 +220,13 @@ export const COSMETICS = {
     { id: 'wings', name: 'Wings', a: 0xf2e8d5, b: 0xffe27a, need: ['dWins', 1] },
     { id: 'toolpack', name: 'Gear Pack', a: 0x6a4a32, b: 0xb8862e, need: ['claim:c:engineer:2', 1], needLabel: 'Training Yard: Engineer' },
     { id: 'keg', name: 'Powder Keg', a: 0x8a5a32, b: 0x3a3a40, need: ['claim:c:bomber:2', 1], needLabel: 'Training Yard: Bomber' },
+    { id: 'quiver', name: 'Quiver', a: 0x6a4a32, b: 0xc8211b, fresh: true, price: 420 }, { id: 'rod', name: 'Fishing Rod', a: 0x8a6a42, b: 0xd8dce6, fresh: true, price: 360, tf: [-30, 340, Math.PI - 0.7] },
+    { id: 'basket', name: 'Mushroom Basket', a: 0xb08a52, b: 0xc8211b, fresh: true, price: 400 }, { id: 'parasol', name: 'Parasol', a: 0xe86a9a, b: 0xf2e8d5, fresh: true, price: 480, tf: [10, 430, Math.PI - 0.55] },
+    { id: 'snail', name: 'Snail Shell', a: 0xd8a860, b: 0x8a5a32, fresh: true, need: ['dRoom', 20] },
   ],
 };
+// the pieces added in the last wardrobe update (`fresh`): the shop marks them New until their page has been seen
+export const NEW_COS = new Set(); for (const s in COSMETICS) for (const I of COSMETICS[s]) if (I.fresh) NEW_COS.add(s + ':' + I.id);
 export const DEFAULT_LOOK = { tone: 't1', hair: 'none', haircol: 'snow', outfit: 'drifter', legs: 'denim', boots: 'work', gloves: 'bare', hat: 'gnome', face: 'none', neck: 'none', shoulder: 'none', waist: 'belt', back: 'none',
   hatcol: 'own', hatpat: 'plain', hattip: 'none', nose: 'round', blush: 'plain', beard: 'long', stache: 'droop' };
 export const cosItem = (slot, id) => COSMETICS[slot].find((I) => I.id === id) || COSMETICS[slot][0];

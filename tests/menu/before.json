@@ -1,0 +1,18 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "const g=__dmh;window.__metaOff&&__metaOff();'a'"},
+{"wait": 800},
+{"js": "document.getElementById('progbtn').click();'ok'"},
+{"wait": 500, "shot": "b_prog_renown"},
+{"js": "document.querySelector('#progress .ptabs button[data-tab=arsenal]').click();'ok'"},
+{"wait": 400, "shot": "b_prog_arsenal"},
+{"js": "document.querySelector('#progress .ptabs button[data-tab=challenges]').click();'ok'"},
+{"wait": 400, "shot": "b_prog_challenges"},
+{"js": "document.querySelector('#pclose').click();__village.enterVillage();__sim(10);'ok'"},
+{"wait": 600},
+{"js": "__vui.show('gunshop');'ok'"},
+{"wait": 500, "shot": "b_forge"},
+{"js": "__vui.hide&&__vui.hide();__vui.show('shop');'ok'"},
+{"wait": 500, "shot": "b_shop"},
+{"js": "__vui.hide&&__vui.hide();__village.onVillage('wardrobe');'ok'"},
+{"wait": 900, "shot": "b_wardrobe"}
+]}

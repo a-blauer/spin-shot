@@ -320,6 +320,7 @@ function rewardChips(R) {
   if (R.renown) chip(`+${R.renown.toLocaleString()}`, 'renown', '#ffcd5a');
   return out.join('');
 }
+const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
 const pct = (v, n) => Math.round(Math.max(0, Math.min(1, n > 0 ? v / n : 1)) * 100);
 // one card: a title (and a number on the right), what it takes, how far along, what it pays, and claim or claimed
 function recCard({ key = '', st = '', title, num = '', desc = '', bar = null, chips = '', extra = '', cls = '' }) {
@@ -414,14 +415,14 @@ function ensureLock() {
   try {
     lockR = new THREE.WebGLRenderer({ canvas: lockCanvas, antialias: true, alpha: true }); lockR.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); lockR.setSize(LW, LH, false);
     lockScene = new THREE.Scene(); lockCam = new THREE.PerspectiveCamera(30, LW / LH, 10, 3000); lockCam.position.set(0, 130, 640); lockCam.lookAt(0, 112, 0);
-    const fl = new THREE.Mesh(new THREE.CylinderGeometry(110, 120, 8, 32), new THREE.MeshBasicMaterial({ color: 0x2a1820 })); fl.position.y = -4; lockScene.add(fl); lockerRebuild();
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(110, 120, 8, 32), new THREE.MeshBasicMaterial({ color: 0x4a3524 })); fl.position.y = -4; lockScene.add(fl); lockerRebuild();
   } catch (err) { lockR = null; }
 }
 // ---- a little picture of each piece in the wardrobe: your own gnome wearing it, framed on the part it goes on. Drawn a
 // few a frame after the page opens (so the page never stalls), cached against your current look.
 let cosR = null; const cosCache = new Map(); let cosQ = [];
 const COS_FRAME = { hat: [34, 230, 0.45], hatcol: [34, 230, 0.45], hatpat: [34, 230, 0.45], hattip: [40, 230, 0.6], hair: [4, 190, 2.3], haircol: [0, 190, 0.5], nose: [-10, 140, 0.35], blush: [-10, 140, 0.35], tone: [-10, 160, 0.35],
-  beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-40, 170, 0.35], outfit: [-62, 250, 0.95], shoulder: [-50, 230, 0.6], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.7], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.45] };
+  beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-18, 170, 0.35], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.7], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.45] };
 const cosKey = (slot, id) => slot + ':' + id + ':' + Meta.lookStr();
 function cosThumbDraw() {
   if (!cosQ.length) return;
@@ -432,8 +433,9 @@ function cosThumbDraw() {
       const TW = 160, TH = 160;
       if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setSize(TW, TH, false); cosR.setClearColor(0x000000, 0); }
       const look = Object.assign({}, Meta.look(), { [slot]: id }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape);
+      if (slot === 'outfit' || slot === 'neck') look.beard = 'none';   // a long beard hides the shirt and the collar in a small picture
       const c3 = buildCharacter(look); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const R = c3.userData.rig;
-      const F = COS_FRAME[slot] || [0, 220, 0.4], hy = F[0] === 'legs' ? (R.hipY || 62) * 0.55 : F[0] === 'feet' ? 14 : (R.headY || 130) + F[0];
+      const F = (COSMETICS[slot] || []).find((J) => J.id === id)?.tf || COS_FRAME[slot] || [0, 220, 0.4], hy = F[0] === 'legs' ? (R.hipY || 62) * 0.55 : F[0] === 'feet' ? 14 : (R.headY || 130) + F[0];
       c3.rotation.y = F[2]; const sc = new THREE.Scene(); sc.add(c3);
       const cam = new THREE.PerspectiveCamera(30, 1, 10, 3000); cam.position.set(0, hy + 12, F[1]); cam.lookAt(0, hy, 0);
       cosR.render(sc, cam); cosCache.set(key, cosR.domElement.toDataURL('image/png'));
@@ -457,15 +459,16 @@ function lockerStats() {
 }
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
-  let h = `<div class="ph"><h2>WARDROBE</h2><span class="lcount">${have} of ${total} pieces owned  -  Mossbottom sells the rest</span><button id="lrand" class="alt">RANDOM LOOK</button><button id="lclose">DONE</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><div class="lstats"><h4>WHAT THIS BODY DOES</h4><div id="lstats"></div></div></div><div class="lside"><div class="ltabs">`;
-  for (const P of PAGES) h += `<button class="ltab ${P.id === lockPage ? 'on' : ''}" data-page="${P.id}">${P.name}</button>`;
+  let h = `<div class="ph"><div class="tt"><h2>Wardrobe</h2><p>${have} of ${total} pieces are yours. Bramble &amp; Bolt in the square sells more.</p></div><button id="lrand" class="alt">Random look</button><button id="lclose">Done</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><div class="lstats"><h4>What this body does</h4><div id="lstats"></div></div></div><div class="lside"><div class="ltabs">`;
+  for (const P of PAGES) h += `<button class="ltab ${P.id === lockPage ? 'on' : ''}" data-page="${P.id}">${cap1(P.name)}</button>`;
   h += '</div><div class="lscroll">';
   const page = PAGES.find((P) => P.id === lockPage) || PAGES[0];
   const slider = (K) => { const v = Math.round(sh[K.id] * 10); return `<div class="lsl${K.stat ? ' st' : ''}"><div class="lsn"><b>${K.name}</b><i id="lsv-${K.id}"></i></div><div class="lsr"><span>${K.lo}</span><input type="range" min="-10" max="10" step="1" value="${v}" data-shape="${K.id}"><span>${K.hi}</span></div>${K.stat ? `<div class="lfx" id="lfx-${K.id}"></div>` : ''}</div>`; };
   if (page.id === 'face') h += `<div class="lsec"><h3>FACES <i>a whole face to start from; change any part of it below</i></h3><div class="lgrid">${FACE_PRESETS.map((Q, i) => `<div class="litem ${Object.keys(Q.set).every((k) => look[k] === Q.set[k]) ? 'sel' : ''}" data-face="${i}"><b>${Q.name}</b></div>`).join('')}</div></div>`;
   for (const slot of page.slots) {
     const cur = look[slot];
-    h += `<div class="lsec"><h3>${SLOT_NAMES[slot]}</h3><div class="lgrid${COSMETICS[slot].every((I) => I.c !== undefined && I.a === undefined) ? ' sw' : ''}">`;
+    const more = COSMETICS[slot].filter((I) => !Meta.cosOwned(slot, I.id)).length;   // what is still to buy or earn for this slot
+    h += `<div class="lsec"><h3>${cap1(SLOT_NAMES[slot])}${more ? `<i>${more} more to buy or earn</i>` : ''}</h3><div class="lgrid${COSMETICS[slot].every((I) => I.c !== undefined && I.a === undefined) ? ' sw' : ''}">`;
     for (const I of COSMETICS[slot]) {
       if (!Meta.cosOwned(slot, I.id)) continue;   // the wardrobe holds what you own; the shop shows the rest
       const ok = true, c1 = I.c ?? I.a, c2 = I.b ?? I.c ?? I.a;
@@ -475,8 +478,8 @@ function renderLocker() {
     h += '</div></div>';
   }
   { const SL = SHAPES.filter((K) => K.page === page.id), st = SL.filter((K) => K.stat), ot = SL.filter((K) => !K.stat);
-    if (st.length) h = h.replace('<div class="lscroll">', `<div class="lscroll"><div class="lsec"><h3>BUILD <i>these three change how you play</i></h3>${st.map(slider).join('')}</div>`);
-    if (ot.length) h += `<div class="lsec"><h3>${page.id === 'build' ? 'SIZE' : 'SHAPE'} <i>looks only</i></h3><div class="lsl2">${ot.map(slider).join('')}</div>${page.id === 'build' ? '<button id="lreset" class="alt">RESET EVERY SLIDER</button>' : ''}</div>`; }
+    if (st.length) h = h.replace('<div class="lscroll">', `<div class="lscroll"><div class="lsec"><h3>Build <i>These three change how you play</i></h3>${st.map(slider).join('')}</div>`);
+    if (ot.length) h += `<div class="lsec"><h3>${page.id === 'build' ? 'Size' : 'Shape'} <i>Looks only</i></h3><div class="lsl2">${ot.map(slider).join('')}</div>${page.id === 'build' ? '<button id="lreset" class="alt">Reset every slider</button>' : ''}</div>`; }
   h += '</div></div></div>';
   const sc0 = locker.querySelector('.lscroll'), top0 = sc0 ? sc0.scrollTop : 0;
   locker.innerHTML = h;

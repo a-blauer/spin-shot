@@ -9,7 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf } from './cosmetics.js';
+import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
 export const GUN_LEVELS = [150, 500, 1200, 2500, 5000];           // kills needed for levels 1..5
@@ -154,7 +154,7 @@ export const ACHIEVEMENTS = [
   { id: 'make10', group: 2, name: 'Made to Order', desc: 'Make 10 parts at the Recycler', stat: 'made', need: 10, renown: 600 },
   { id: 'fort15', group: 2, name: 'Second Sight', desc: 'Reroll or trade 15 parts at the Fortune Teller', stat: 'fortune', need: 15, renown: 600 },
   { id: 'asc1', group: 2, name: 'Ascendant', desc: 'Ascend a gun', stat: 'dAsc', need: 1, renown: 1000 },
-  { id: 'asc6', group: 2, name: 'Hall of Fame', desc: 'Earn 6 ascension marks', stat: 'dAsc', need: 6, renown: 4000 },
+  { id: 'asc6', group: 2, name: 'Hall of Fame', desc: 'Ascend guns 6 times', stat: 'dAsc', need: 6, renown: 4000 },
   { id: 'win', group: 3, name: 'Town Tamer', desc: 'Clear Deadwater Gulch', stat: 'clear_gulch', need: 1, renown: 600 },
   { id: 'win_mine', group: 3, name: 'Struck Gold', desc: 'Clear Blackwater Mine', stat: 'clear_mine', need: 1, renown: 600 },
   { id: 'win_frost', group: 3, name: 'End of the Line', desc: 'Clear Frostbite Junction', stat: 'clear_frost', need: 1, renown: 600 },
@@ -384,7 +384,7 @@ export const Meta = {
   // earned: a cosmetic whose goal is met (or one with no goal). Owned: earned and either free, in the starter kit, earned
   // by a goal, or bought. Only what is owned can be worn.
   cosEarned(slot, id) { const I = cosItem(slot, id); return unlockAll || !I.need || !!S.cos[slot + ':' + I.id]; },
-  cosPrice(slot, id) { const I = cosItem(slot, id); if (BODY_SLOTS.includes(slot) || I.need || (STARTER_COS[slot] || []).includes(I.id)) return 0; const k = COSMETICS[slot].indexOf(I); return (COS_BASE[slot] || 200) + 40 * (k % 4); },
+  cosPrice(slot, id) { const I = cosItem(slot, id); if (BODY_SLOTS.includes(slot) || I.need || (STARTER_COS[slot] || []).includes(I.id)) return 0; if (I.price) return I.price; const k = COSMETICS[slot].indexOf(I); return (COS_BASE[slot] || 200) + 40 * (k % 4); },
   cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; if (I.need) return !!S.cos[slot + ':' + I.id]; return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
   buyCos(slot, id) { const I = cosItem(slot, id), p = this.cosPrice(slot, id); if (this.cosOwned(slot, id) || I.need || !p || !this.spend(p)) return false; S.owned.cos[slot + ':' + I.id] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
@@ -467,6 +467,9 @@ export const Meta = {
   map() { if (daily) return daily.map; return Number.isInteger(S.map) && S.map >= 0 && S.mapPick2 ? S.map : -1; },   // -1: nothing chosen since the Descent became the game, so the lobby opens on it
   setMap(i) { S.map = i; S.mapPick2 = 1; dirty = true; this.save(); },
   setStarter(w) { if (this.starterUnlocked(w)) { S.starter = w; dirty = true; this.save(); } },
+  // pieces new to the shop (cosmetics.js NEW_COS) wear a New badge until you have seen their page
+  cosNew(slot, id) { return NEW_COS.has(slot + ':' + id) && !(S.cosSeen && S.cosSeen[slot + ':' + id]); },
+  cosSee(keys) { S.cosSeen = S.cosSeen || {}; let ch = false; for (const k of keys) if (NEW_COS.has(k) && !S.cosSeen[k]) { S.cosSeen[k] = 1; ch = true; } if (ch) { dirty = true; this.save(); } },
   cosCount() { let n = 0, t = 0; for (const s of SLOTS) for (const I of COSMETICS[s]) { t++; if (this.cosUnlocked(s, I.id)) n++; } return [n, t]; },
   popEvents() { return events.splice(0, events.length); },
   // a machine is running once the rank that brings it has been reached and its reward claimed

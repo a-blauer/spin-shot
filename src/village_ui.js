@@ -16,6 +16,7 @@ import { cosItem } from './cosmetics.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString();
+const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
 const coin = (s = '') => `<i class="coin ${s}"></i>`;
 const apt = (s = '') => `<i class="apt ${s}"></i>`;   // an ascension point: the ascension mark, a pink diamond
 const AP_HELP = 'A gun ascends when it carries a won Descent, once on each difficulty. Its first ascension pays 1 point, its second 2, its third 3.';
@@ -44,7 +45,7 @@ export function makeVillageUI(H) {
   const el = document.getElementById('vpanel');
   let open = false, kind = '', arg = null, stake = 25;
   // shop state
-  let tab = 'hats', pick = null, stage = null;
+  let tab = 'hats', pick = null, stage = null, filt = 'all';   // filt: all, buy (for sale), owned (yours), locked (earned)
   // casino state
   const C = { slot: { reels: ['berry', 'acorn', 'bell'], busy: false }, rou: { bets: {}, hist: [], busy: false, ang: 0, ball: 0 }, bj: null, dice: { target: 50, over: true, last: null, busy: false } };
   let msg = '', msgCls = '';
@@ -59,7 +60,9 @@ export function makeVillageUI(H) {
     if (k === 'roulette') { C.rou.bets = {}; H.rigs().rouletteBets({}); }
     H.entered(); if (['slots', 'roulette', 'blackjack', 'dice'].includes(k)) H.seat(k, a | 0); el.style.display = 'block'; render(); sound('S_UISelect', 0.7);
   }
-  function close() { if (!open) return; open = false; el.style.display = 'none'; if (stage) stage.detach(); H.left(); }
+  // the new pieces on a page stop being new once you have looked at the page and left it
+  function seeTab() { if (kind === 'shop' && tab !== 'guns') Meta.cosSee(shopItems(tab).map((x) => x.slot + ':' + x.I.id)); }
+  function close() { if (!open) return; seeTab(); open = false; el.style.display = 'none'; if (stage) stage.detach(); H.left(); }
   const head = (title, line, fr) => `<div class="vp-head"><div class="tt"><h2>${title}</h2><p>${line}</p></div><div class="vp-purse${fr ? ' ap' : ''}"${fr ? ` title="${AP_HELP}"` : ''}>${fr ? apt() : coin()}<b>${fmt(fr ? Meta.ap() : Meta.gold())}</b>${fr ? '<i class="qm">?</i>' : ''}</div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
   function render() {
     let h = '';
@@ -86,22 +89,27 @@ export function makeVillageUI(H) {
     const gs = kind === 'gunshop', TABS = SHOP_TABS.filter((T) => (T.id === 'guns') === gs);
     let h = gs ? head('The Forge', 'Flintwhistle forges guns for ascension points. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Mossbottom’s counter: hats, clothes and trinkets');
     h += '<div class="vp-body"><div class="shop-left"><div class="shop-stage" id="sstage"></div><div class="shop-info" id="sinfo"></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column">';
-    h += `<div class="vp-tabs">${TABS.map((T) => { const L = shopItems(T.id), n = L.filter((x) => x.state === 'owned').length; return `<div class="vp-tab ${T.id === tab ? 'on' : ''}" data-tab="${T.id}">${T.name}<i>${n}/${L.length}</i></div>`; }).join('')}</div><div class="vp-scroll"><div class="grid">`;
+    h += `<div class="vp-tabs">${TABS.map((T) => { const L = shopItems(T.id), n = L.filter((x) => x.state === 'owned').length; const nw = gs ? 0 : L.filter((x) => Meta.cosNew(x.slot, x.I.id)).length; return `<div class="vp-tab ${T.id === tab ? 'on' : ''}" data-tab="${T.id}">${T.name}<i>${n}/${L.length}</i>${nw ? `<b class="tnew">${nw} new</b>` : ''}</div>`; }).join('')}</div>`;
+    if (!gs) { const n = { all: items.length, buy: items.filter((x) => x.state === 'buy').length, owned: items.filter((x) => x.state === 'owned').length, locked: items.filter((x) => x.state === 'locked').length };
+      h += `<div class="vp-filter">${[['all', 'All'], ['buy', 'For sale'], ['owned', 'Yours'], ['locked', 'Earned']].map(([k, nm]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${nm}<i>${n[k]}</i></button>`).join('')}</div>`; }
+    h += '<div class="vp-scroll"><div class="grid">';
     if (tab === 'guns') {
       for (const x of items) {
         const k = x.name, sel = pick && pick.key === k, st = Meta.starter() === k;
         h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">STARTING</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.rarity)} ${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">OWNED</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by progress')}</div>` : `<div class="pr ${Meta.ap() < x.price ? 'poor' : ''}">${apt('s')}${fmt(x.price)}</div>`}</div></div>`;
       }
     } else {
-      const T = SHOP_TABS.find((q) => q.id === tab);
+      const T = SHOP_TABS.find((q) => q.id === tab); let shown = 0;
       for (const slot of T.slots) {
-        h += `<h4>${esc(SLOT_NAMES[slot] || slot).toUpperCase()}</h4>`;
-        for (const x of items.filter((q) => q.slot === slot)) {
+        const L = items.filter((q) => q.slot === slot && (filt === 'all' || q.state === filt)); if (filt === 'buy') L.sort((p, q) => p.price - q.price); if (!L.length) continue; shown += L.length;
+        h += `<h4>${esc(cap1(SLOT_NAMES[slot] || slot))}</h4>`;
+        for (const x of L) {
           const k = slot + ':' + x.I.id, sel = pick && pick.key === k, worn = Meta.look()[slot] === x.I.id;
           const pic = H.cosPic && H.cosPic(slot);
-          h += `<div class="it ${pic ? 'pic' : ''} ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}">${worn ? '<span class="star">WEARING</span>' : ''}${pic ? `<img class="lth" data-k="${esc(k)}" alt="">` : ''}<b>${esc(x.name)}</b>${x.state === 'owned' ? `<div class="ok">${x.price || x.I.need ? 'OWNED' : 'STARTER KIT'}</div>` : x.state === 'locked' ? `<div class="nd">${esc(needText(x.I))}</div>` : `<div class="pr ${Meta.gold() < x.price ? 'poor' : ''}">${coin('s')}${fmt(x.price)}</div>`}</div>`;
+          h += `<div class="it ${pic ? 'pic' : ''} ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}">${worn ? '<span class="star">WEARING</span>' : ''}${Meta.cosNew(slot, x.I.id) ? '<span class="nw">New</span>' : ''}${pic ? `<img class="lth" data-k="${esc(k)}" alt="">` : ''}<b>${esc(x.name)}</b>${x.state === 'owned' ? `<div class="ok">${x.price || x.I.need ? 'OWNED' : 'STARTER KIT'}</div>` : x.state === 'locked' ? `<div class="nd">${esc(needText(x.I))}</div>` : `<div class="pr ${Meta.gold() < x.price ? 'poor' : ''}">${coin('s')}${fmt(x.price)}</div>`}</div>`;
         }
       }
+      if (!shown) h += `<p class="empty">${filt === 'buy' ? 'You own everything Mossbottom sells here.' : filt === 'owned' ? 'Nothing of yours here yet.' : 'Nothing to earn here.'}</p>`;
     }
     return h + '</div></div></div></div>';
   }
@@ -125,7 +133,7 @@ export function makeVillageUI(H) {
       h += `<span class="tag">${esc(SLOT_NAMES[x.slot] || x.slot)}</span>${x.state === 'owned' ? '<span class="tag own">Owned</span>' : x.state === 'locked' ? '<span class="tag lock">Locked</span>' : ''}${worn ? '<span class="tag start">Wearing</span>' : ''}</div>`;
       if (x.state === 'owned') h += `<div class="desc">${worn ? 'You have it on.' : 'Yours. Put it on here, or change at your wardrobe at home.'}</div><div class="row"><button class="vp-btn blue" id="swear" ${worn ? 'disabled' : ''}>${worn ? 'Wearing it' : 'Wear it'}</button></div>`;
       else if (x.state === 'locked') h += `<div class="why">Earned, not sold: ${esc(needText(x.I))}</div><div class="desc">Shown on you on the left, so you know what you are working toward.</div>`;
-      else h += `<div class="desc">Shown on you on the left.</div><div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Buy  ${coin()} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.gold())} more gold.</div>` : ''}`;
+      else h += `<div class="desc">Shown on you on the left.</div><div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Buy and wear  ${coin()} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.gold())} more gold.</div>` : ''}`;
       if (stg && (!stage || !stg.contains(stage.canvas))) { stg.innerHTML = '<div class="hint">Drag to turn</div>'; stage = stage || makeStage(); stage.attach(stg); }
       if (stage) stage.dress(Object.assign(Meta.look(), { [x.slot]: x.I.id }), x.slot);
     }
@@ -140,7 +148,8 @@ export function makeVillageUI(H) {
     const act = box.querySelector('#sact'); if (act) act.onclick = (e) => { e.stopPropagation(); Meta.setStarter(x.name); sound('S_Fit', 0.7); render(); };
   }
   function wireShop() {
-    el.querySelectorAll('.vp-tab').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); tab = t.dataset.tab; pick = null; render(); }; });
+    el.querySelectorAll('.vp-tab').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); if (t.dataset.tab === tab) return; seeTab(); tab = t.dataset.tab; pick = null; render(); }; });
+    el.querySelectorAll('.vp-filter button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); filt = b.dataset.f; pick = null; render(); sound('S_UISelect', 0.4); }; });
     el.querySelectorAll('.it[data-key]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); pick = { tab, key: t.dataset.key }; el.querySelectorAll('.it.sel').forEach((q) => q.classList.remove('sel')); t.classList.add('sel'); sound('S_UISelect', 0.4); shopInfo(); }; });
     shopInfo();
   }
@@ -148,7 +157,7 @@ export function makeVillageUI(H) {
   function makeStage() {
     const P = H.preview(); if (!P) return null;
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 400 / 520, 10, 4000);
-    const fl = new THREE.Mesh(new THREE.CylinderGeometry(120, 130, 8, 40), new THREE.MeshBasicMaterial({ color: 0x3a2430 })); fl.position.y = -4; scene.add(fl);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(120, 130, 8, 40), new THREE.MeshBasicMaterial({ color: 0x4a3524 })); fl.position.y = -4; scene.add(fl);
     let ch = null, spin = 0.5, t = 0, zoom = 0, want = 0, drag = null, host = null;
     const S = {
       canvas: P.canvas,

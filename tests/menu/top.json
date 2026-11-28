@@ -1,0 +1,7 @@
+{"w": 1200, "h": 1200, "query": "&map=6", "steps": [
+{"js": "const g=__dmh;g.godMode=true;g.tip=()=>{};g.hud.toast=()=>{};g.banner=()=>{};__sim(10);g.villageRT.enter();__sim(30);document.getElementById('hud').style.visibility='hidden';g.vm.hidden=true;'a'"},
+{"js": "const g=__dmh,V=g.villageRT,C=g.camera;window.__dmhHold=true;const [a,b]=V.w(0,200);C.position.set(a,4200,b);C.up.set(0,0,1);C.lookAt(a,0,b);C.fov=60;C.updateProjectionMatrix();C.updateMatrixWorld();'c'"},
+{"wait": 600, "shot": "v_top_square"},
+{"js": "const g=__dmh,V=g.villageRT,C=g.camera;const [a,b]=V.w(-200,1400);C.position.set(a,3000,b);C.up.set(0,0,1);C.lookAt(a,0,b);C.fov=60;C.updateProjectionMatrix();C.updateMatrixWorld();'c'"},
+{"wait": 600, "shot": "v_top_north"}
+]}
