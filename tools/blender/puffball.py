@@ -56,8 +56,7 @@ for (c, r) in ((( 22, 196, -10), 9), ((-46, 160, 4), 8), ((52, 150, -40), 7), ((
     o = (Vector(c) - Vector(LOBES[0][0])).normalized(); h = pj.ray_cast(Vector(c) + o * 60, -o, 140)
     if h[0] is None: continue
     at = h[0] + o * r * 0.45
-    BODY.add(blob(tuple(at), (r, r * 0.9, r), name='bud'), lambda m, n: SKIN_A if n.y > -0.3 else SKIN_B, 160)
-    BODY.add(decal(pj, tuple(at + o * r * 0.9), tuple(o), r * 0.32, seg=10, rings=1, lift=r + 0.2), lambda m, n: CRACK_D)
+    BODY.add(blob(tuple(at), (r, r * 0.9, r), name='bud'), lambda m, n: SKIN_A if n.y > -0.3 else SKIN_B, 160)   # no pore: one showing made it an eyeball (NOTES 104)
 # the pore on top it vents from, lit inside, dusted round
 for c, d, r in (((0, 206, -26), (0, 1, 0.1), 7), ((36, 206, -40), (0.3, 1, -0.2), 4.5)):
     BODY.add(decal(pj, c, d, r * 1.9, seg=18, rings=2, lift=0.7, wobble=0.3, seed=4), lambda m, n: DUST)

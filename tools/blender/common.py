@@ -33,7 +33,7 @@ def rot_patch(add, pj, c, d, r, seed, mold=True):
 def mushroom(base, up, h, r):
     """A little mushroom growing out of a surface at base, leaning along up: (stalk, cap)."""
     u = Vector(up).normalized(); top = Vector(base) + u * h
-    st = skin([tuple(base), tuple(top)], [r * 0.5, r * 0.36], sub=1, name='stalk')
+    st = skin([tuple(base), tuple(top + u * r * 0.3)], [r * 0.5, r * 0.34], sub=1, name='stalk')   # into the cap: it stopped short and caps floated (NOTES 104)
     cap = lathe([(0, r * 0.82), (r * 0.42, r * 0.76), (r * 0.78, r * 0.52), (r, r * 0.2), (r * 0.96, 0), (r * 0.3, r * 0.1), (0, r * 0.12)], seg=20, name='mcap')   # a domed cap
     q = Vector((0, 1, 0)).rotation_difference(u)
     cap.matrix_world = Matrix.Translation(top) @ q.to_matrix().to_4x4(); bake_world(cap)

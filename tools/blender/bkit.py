@@ -8,7 +8,7 @@
 #
 # A paint is the kit's 6-vector: fixed colour r,g,b (0..1) and the cap, flesh, glow weights (the strain's colours are
 # added in the game, per instance). Helpers C(), CAP(), FLESH(), GLOW(), mix() match tools/blight/kit.mjs.
-import bpy, bmesh, math, json, random
+import bpy, bmesh, math, json, random, os
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
@@ -124,8 +124,32 @@ class Part:
         self.pieces.append((ob, paint)); return ob
 
 
+def floaters(name, parts, thresh=1.5):
+    """Report pieces that touch nothing else: for each piece, the closest any of its vertices comes to every other
+    piece of the creature. Run with FLOATCHECK=1 (then export writes nothing)."""
+    pcs = [(P.role, ob) for P in parts for ob, paint in P.pieces]
+    tris = [tri_faces(ob) for _, ob in pcs]
+    bad = []
+    for i, (role, ob) in enumerate(pcs):
+        other = [t for j, ts in enumerate(tris) if j != i for t in ts]
+        if not other or not tris[i]: continue
+        vv = [v for t in other for v in t]
+        bvh = BVHTree.FromPolygons(vv, [(k * 3, k * 3 + 1, k * 3 + 2) for k in range(len(other))])
+        mine = [v for t in tris[i] for v in t]
+        if bvh.overlap(BVHTree.FromPolygons(mine, [(k * 3, k * 3 + 1, k * 3 + 2) for k in range(len(tris[i]))])): continue   # passes through something
+        best, at = 1e9, None
+        for t in tris[i]:
+            for v in t:
+                hit = bvh.find_nearest(v)
+                if hit[0] is not None and hit[3] < best: best, at = hit[3], v
+        if best > thresh: bad.append((role, ob.name, round(best, 2), [round(x) for x in at]))
+    print('FLOAT', name, len(pcs), 'pieces', 'floating:', bad if bad else 'none')
+
+
 def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach=24.0, reach=1.0):
     """Flat-shade, paint and occlude every facet, and write the creature for tools/sculpt_blight.mjs."""
+    if os.environ.get('FLOATCHECK'):
+        floaters(name, parts); return
     allt = []
     for P in parts:
         for ob, paint in P.pieces: allt += tri_faces(ob)

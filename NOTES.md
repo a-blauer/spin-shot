@@ -1652,3 +1652,35 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   bulges up through it to a lit pore. The ruff and the ermine are grubbier. Robe, hands and scepter as before.
 - Checks: hitboxes 0% missed, 0% phantom, head credited 100%; joint gaps at most 3.9 at scale 1.9 (the old model's were
   up to 4.4: the robe's sleeves and hem, unchanged); stills from the review stage.
+
+## (104) Floating pieces; the Drifter's skirt; King Puffcap remade again
+- User: the Inkcap has floating pieces round its head; the Drifter's petals are flat and don't look attached; King
+  Puffcap is goofy and doesn't fit the theme.
+- Inkcap: the ink drops round the cap's rim stood 2-4 off it; now each hangs from the rim's own wall (ray cast).
+- Drifter: the bell now runs on down into a thick scalloped skirt, one piece with it, in place of 20 flat flaps.
+- New check, tools/blender/bkit.py floaters() (run a creature's script with FLOATCHECK=1; it writes nothing): for every
+  piece, the closest it comes to every other piece of the creature, counting a piece that passes through another as
+  attached; anything more than 1.5 apart is reported. Run over all 34 Blender creatures:
+  - Bracketback: its shelves were placed by hand and stood up to 4.3 off the bark; shelf() now sets each one into the
+    surface it grows from (ray cast), and the two shoulder stacks sit on the shoulders, not above them.
+  - Mushroom caps on everything that grows them: the stalk stopped short of the cap's underside. common.py mushroom()
+    runs the stalk up into the cap (Golden Truffle, Creeper, Bracketback rebuilt; the bosses that grow them next batch).
+  - The Rootworm's and Great Rootworm's floor slabs are meant to lie loose on the floor.
+  - Bosses, next batch: the Devourer's ring of teeth, the Rotwing's horns and nostrils, the Lantern's fans, the
+    Unblinking's lashes and barbs, the Reaper's leg spines, the Carapace's drip, the Nameless's tier, the Mirror Queen's
+    collar, a few teeth on the Thunderhead, an egg on the Brood Mother, the Drift Queen's mushroom caps.
+  - The Puffball's bud pores sat inside the buds; shown, they read as eyeballs, so the buds stay plain.
+- Rebuilt and rebaked: Inkcap, Drifter, Bracketback, Creeper, Golden Truffle, Puffball, Blight Rat, Shelfshield,
+  Grasping Mycel, Rotcap (the last four only pick up the stalk change). All regulars now report no floating pieces.
+- King Puffcap (b_king_puff.py), remade from scratch: no robe, gold crown, ruff or scepter. The oldest and biggest of
+  the Bloaters, in the Puffball's language: a towering hunched brute of grooved bark carrying a whole colony of puffball
+  sacs up out of its back and shoulders, young pale ones and old browned ones, cracked into plates, lit from inside
+  where they are ready to burst, the two at the top already torn open (thick torn flaps round a dark hole glowing
+  inside); a fringe of wet roots hangs from the colony's lower edge down its back like a mantle, a few lit at the tips.
+  Its head juts low under the colony's front: two embers under a heavy brow, a long jaw hanging open on uneven
+  yellowed teeth, spore drool; round its skull a circlet of seven small puffballs has grown, two of them venting, its
+  only crown. Long grooved arms hang to the knees (rig reach 0.2, like the Puffball's), short bowed legs, red
+  mushrooms at the shoulders, mould and sores. Height 240 as before.
+- Checks: floaters none; walk and attack poses (zf/anim2.py: anim.py on the second server, spawning the boss
+  directly); joint gaps at most 3.2 at scale 1.9 (the neck runs well back into the trunk, it pulled clear in the
+  wind-up); hitboxes 0% missed, 0% phantom, head credited 100% for every model; stills from the review stage.

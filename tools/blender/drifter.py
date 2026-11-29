@@ -34,10 +34,20 @@ parts.append(TAIL)
 # ---------------------------------------------------------------- body: the bell
 EYES = [{'at': [s * 9, 72, 38.5], 'r': 3.2, 's': s, 'out': [s * 0.3, 0.05, 0.95]} for s in (-1, 1)]
 BODY = Part('Body', [0, 62, 0], eyes=EYES)
-bell = lathe([(0, 112), (9, 111), (20, 106), (30, 97), (37, 85), (40, 72), (39, 63), (34, 58.5), (24, 57.5), (0, 57)], seg=24, name='bell')
+# the bell runs on down into a thick scalloped skirt, one piece with it (flat flaps round the rim looked like paper
+# petals stuck on, NOTES 104)
+bell = lathe([(0, 112), (9, 111), (20, 106), (30, 97), (37, 85), (40, 72), (40.6, 62), (41.6, 53), (42, 47), (38.6, 46.6), (36.6, 52), (33, 57), (24, 57.5), (0, 57)], seg=40, name='bell')
 deform(bell, ribs)
+def skirt(v):
+    if v.y > 60: return v
+    a = math.atan2(v.z, v.x); t = min(1.0, (60 - v.y) / 13)
+    lobe = abs(math.sin(a * NR))                                         # two scallops a rib
+    k = 1 + 0.07 * t * t
+    return Vector((v.x * k, v.y + t * t * 7 * (1 - lobe) ** 1.5, v.z * k))
+deform(bell, skirt)
 def bell_paint(m, n):
     a = math.atan2(m.z, m.x); stripe = abs(math.cos(a * NR / 2)) < 0.22
+    if m.y < 61: return GILL_B if (n.y < -0.3 or math.hypot(m.x, m.z) < 37) else (mix(BELL_L, STRIPE, 0.35) if stripe else BELL_L)   # the skirt
     if n.y < -0.5: return GILL_A
     if m.y < 70: return STRIPE if stripe else BELL_L
     return STRIPE if (stripe and m.y < 100) else BELL
@@ -51,10 +61,6 @@ for i in range(NR):                                                       # a ri
     c = Vector((math.cos(a) * 40, 70, math.sin(a) * 40)); dv = (math.cos(a), 0.15, math.sin(a))
     BODY.add(decal(pj, tuple(c), dv, 2.6, seg=10, rings=1, lift=0.5), lambda m, n: mix(CAP(1), BLACK, 0.6))
     BODY.add(decal(pj, tuple(c), dv, 1.5, seg=8, rings=1, lift=0.8), lambda m, n: GLOW(1))
-for i in range(NR * 2):                                                   # the rim: a frilled skirt of thin flaps
-    a = i * math.pi / NR + 0.15; d = Vector((math.cos(a), 0, math.sin(a)))
-    pts = [tuple(d * 37.5 + Vector((0, 60, 0))), tuple(d * 40 + Vector((0, 55, 0))), tuple(d * 41.5 + Vector((0, 51, 0)))]
-    BODY.add(skin(pts, [(6.2, 0.9), (5.6, 0.8), (1.2, 0.5)], sub=1, name='frill'), lambda m, n: BELL_L if n.y > -0.2 else GILL_B, 40)
 rot_patch(BODY.add, pj, (-24, 100, -16), (-0.5, 0.8, -0.4), 8, 5)
 sore(BODY.add, pj, (26, 92, -14), (0.6, 0.6, -0.3), 4, 9)
 neck = skin([(0, 58, 0), (0, 50, 0.5), (0, 44, 1.5)], [(14, 13), (11, 10), (10, 9)], sub=2, name='neck')

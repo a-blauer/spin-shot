@@ -71,8 +71,11 @@ for k in range(34):
     HEAD.add(skin([tuple(b), tuple(b + o * 1.6 + Vector((0, -6, 0))), tuple(b + o * 2.6 + Vector((0, -11, 0)))], [(4.6, 1.4), (3, 1), (0.2, 0.2)], sub=1, name='scale'), lambda m, n: mix(CAP(0.8), C(0xf0e6d0), 0.3) if y > 188 else INK2, 30)
 # ink drops hanging off the rim
 for i, a in enumerate((0.15, 3.0, 3.9, 4.8, 5.6)):                    # none at the front: they framed the face like hair
-    x, z = math.cos(a) * 29, math.sin(a) * 29 + 3; L = 8 + (i % 3) * 5
-    HEAD.add(skin([(x, 162, z), (x * 1.02, 162 - L * 0.6, z * 1.02), (x * 1.02, 162 - L, z * 1.02)], [3.4, 2.6, 0.6], sub=1, name='drop'), lambda m, n: INK2, 60)
+    d = Vector((math.cos(a), 0, math.sin(a))); L = 8 + (i % 3) * 5
+    h = pb.ray_cast(Vector((0, 166, 3)) + d * 70, -d, 90)                  # hung from the rim's wall itself, so none float
+    if h[0] is None: continue
+    t = h[0] - d * 2.2
+    HEAD.add(skin([tuple(t + Vector((0, 3, 0))), tuple(t + d * 0.8 + Vector((0, -L * 0.6, 0))), tuple(t + d * 0.8 + Vector((0, -L, 0)))], [3.2, 2.5, 0.6], sub=1, name='drop'), lambda m, n: INK2, 60)
 rot_patch(HEAD.add, pb, (-20, 208, -12), (-0.7, 0.3, -0.6), 6, 40)
 parts.append(HEAD)
 

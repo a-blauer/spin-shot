@@ -11,11 +11,15 @@ reset(); parts = []
 def bark(m, n):
     return C(0x6a4c38) if n.y > 0.6 else (BARK_B if n.y < -0.5 else BARK_A)
 
-def shelf(P, c, out, R, n=3, seed=0):
-    """A stack of bracket shelves growing out of a surface at c, toward out (horizontal)."""
+def shelf(P, c, out, R, n=3, seed=0, pj=None):
+    """A stack of bracket shelves growing out of a surface at c, toward out (horizontal); with pj, each one is set into
+    that surface (placed by hand they stood off it and floated, NOTES 104)."""
     o = Vector(out).normalized(); ang = math.atan2(o.x, o.z)
     for k in range(n):
         r = R * (1 - k * 0.24); y = c[1] - k * R * 0.42
+        if pj is not None:
+            h = pj.ray_cast(Vector((c[0], y, c[2])) + o * 90, -o, 180)
+            if h[0] is not None: c = (h[0].x - o.x * r * 0.16, c[1], h[0].z - o.z * r * 0.16)
         sh = lathe([(0, r * 0.22), (r * 0.6, r * 0.2), (r, 0.02 * r), (r * 0.95, -r * 0.1), (0, -r * 0.12)], seg=9, name='shelf')
         def _half(v, r=r, k=k):
             # squash to a half-disc on its back side, jag the front edge
@@ -57,8 +61,8 @@ for i, (x, z, out) in enumerate(((-30, 40, (-0.6, 0, 1)), (34, 36, (0.6, 0, 1)),
 sore(BODY.add, pj, (-12, 130, 48), (-0.2, 0, 1), 7, 3)
 sore(BODY.add, pj, (40, 120, -30), (0.7, 0, -0.7), 6, 6)
 rot_patch(BODY.add, pj, (-46, 140, -20), (-1, 0, -0.3), 13, 9)
-shelf(BODY, (-30, 196, -36), (-0.5, 0, -1), 32, 3, 1); shelf(BODY, (32, 170, -44), (0.4, 0, -1), 28, 3, 2); shelf(BODY, (0, 146, -50), (0, 0, -1), 30, 2, 3)
-shelf(BODY, (-56, 214, 8), (-1, 0, -0.1), 22, 2, 4); shelf(BODY, (56, 214, 8), (1, 0, -0.1), 22, 2, 5)
+shelf(BODY, (-30, 196, -36), (-0.5, 0, -1), 32, 3, 1, pj); shelf(BODY, (32, 170, -44), (0.4, 0, -1), 28, 3, 2, pj); shelf(BODY, (0, 146, -50), (0, 0, -1), 30, 2, 3, pj)
+shelf(BODY, (-56, 201, 8), (-1, 0, -0.1), 22, 2, 4, pj); shelf(BODY, (56, 201, 8), (1, 0, -0.1), 22, 2, 5, pj)   # on the shoulders, not above them
 grow_mushrooms(BODY, pj, [((-14, 222, -6), (-0.2, 1, -0.2), 10, 8), ((10, 222, -14), (0.2, 1, -0.3), 13, 9), ((22, 216, 0), (0.4, 1, 0), 8, 6)])
 parts.append(BODY)
 
@@ -67,7 +71,7 @@ for s in (-1, 1):
     P, ob = root_arm(s, [s * 58, 176, 8], (s * 62, 186, 8), (s * 80, 120, 20), (s * 84, 60, 34), [19, 16.5, 15.5], fingers=3, f_len=36, f_r=7, curl=(0, -0.3, 1), spread=0.8,
                      paint=bark, tris=1800, tip=C(0x1c120c))
     pa = projector(ob)
-    shelf(P, (s * 72, 172, -6), (s * 0.6, 0, -0.8), 17, 2, 6 + s)
+    shelf(P, (s * 72, 172, -6), (s * 0.6, 0, -0.8), 17, 2, 6 + s, pa)
     rot_patch(P.add, pa, (s * 86, 100, 30), (s, 0, 0.4), 8, 20 + s)
     parts.append(P)
 
@@ -76,8 +80,8 @@ EYES = [{'at': [s * 6.7, 188, 62], 'r': 4.4, 's': s, 'out': [s * 0.15, 0, 1]} fo
 HEAD = Part('Head', [0, 176, 30], eyes=EYES)
 fo, fp = fuse([(blob((0, 182, 48), (20, 19, 18), name='head'), bark),
                (skin([(-15, 193, 60), (0, 195, 64), (15, 193, 60)], [4, 4.6, 4], sub=1, name='brow'), lambda m, n: BARK_B)], voxel=0.7, smooth=2, tris=1400, name='head')
-shelf(HEAD, (0, 200, 50), (0, 0, 1), 17, 1, 9)
 HEAD.add(fo, fp); ph = projector(fo)
+shelf(HEAD, (0, 200, 50), (0, 0, 1), 17, 1, 9, ph)
 HEAD.add(decal(ph, (0, 176, 64), (0, 0, 1), 10, seg=26, rings=3, lift=0.5, squash=(1, 0.38), wobble=0.12, seed=4), lambda m, n: MOUTH)
 for i in range(6):
     x = -8 + i * 3.2; top = i % 2 == 0
