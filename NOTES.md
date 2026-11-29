@@ -1684,3 +1684,19 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Checks: floaters none; walk and attack poses (zf/anim2.py: anim.py on the second server, spawning the boss
   directly); joint gaps at most 3.2 at scale 1.9 (the neck runs well back into the trunk, it pulled clear in the
   wind-up); hitboxes 0% missed, 0% phantom, head credited 100% for every model; stills from the review stage.
+
+## (105) Floating pieces on the bosses
+- The floater check from (104), counting a piece that passes through another as attached (the first scan had false
+  alarms from long tubes crossing a surface between two rings of vertices), over all 19 Blender bosses:
+  - Rotwing: horns, the smaller horns behind them and the nostrils stood 2-4.5 off the head; now seated on it (nearest
+    point of the head's surface, sunk in), and its two front teeth start inside the snout.
+  - Devourer and Great Rootworm: their throats were solid plugs, so the inner rings of teeth sat shut inside them,
+    unseen. Now each throat is an open funnel going down to a lit back, dark at the lip, the rings of teeth set in its
+    wall and showing all the way down.
+  - Carapace: an ooze drip stood off the shell's rim; the drips now hang from the rim itself (ray cast).
+  - Mirror Queen: two pleats of the high collar stood off the bodice; the pleats now start inside it.
+  - Drift Queen, Carapace, Devourer, Stump Titan, Grandfather Toad, Hound: rebuilt for the mushroom stalks running up
+    into their caps.
+  - The Great Rootworm's floor slabs lie loose on purpose.
+- All 34 Blender creatures now report no floating pieces. Hitboxes 0% missed, 0% phantom, head credited 100%; stills
+  of the Devourer and the Rotwing from the review stage.

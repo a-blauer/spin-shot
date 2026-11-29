@@ -48,8 +48,8 @@ pg = projector(gown)
 # a narrow bodice of root laced over the top of the gown, a high pleated collar
 BODY.add(skin([(0, 150, 0), (0, 166, 1), (0, 178, 2)], [(16, 12), (14, 10), (11, 9)], sub=2, name='bodice'), lambda m, n: ROOT, 400)
 for k in range(12):
-    a = k * math.pi / 6; b = Vector((math.cos(a) * 10, 180, math.sin(a) * 9 + 2)); o = Vector((math.cos(a), 1.6, math.sin(a))).normalized()
-    BODY.add(skin([tuple(b), tuple(b + o * 13)], [(4.6, 0.8), (0.4, 0.4)], sub=1, name='collar'), lambda m, n: GOWN, 20)
+    a = k * math.pi / 6; b = Vector((math.cos(a) * 8.5, 175.5, math.sin(a) * 7.5 + 2)); o = Vector((math.cos(a), 1.6, math.sin(a))).normalized()   # from inside the bodice (two stood off it, NOTES 105)
+    BODY.add(skin([tuple(b), tuple(b + o * 17)], [(4.6, 0.8), (0.4, 0.4)], sub=1, name='collar'), lambda m, n: GOWN, 20)
 for s in (-1, 1): BODY.add(blob((s * 15, 172, 2), (8, 8, 8), name='sho'), lambda m, n: ROOT, 120)
 rot_patch(BODY.add, pg, (40, 40, 20), (0.9, 0, 0.4), 9, 3)
 rot_patch(BODY.add, pg, (-30, 70, -34), (-0.6, 0, -0.8), 7, 6)

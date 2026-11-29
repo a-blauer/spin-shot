@@ -59,9 +59,13 @@ HEAD.add(lip, lambda m, n: mix(FLESH(0.8), ROOT_D, 0.35) if n.z > 0.2 else ROOT_
 for i in range(10):                                         # a crown of bark spikes round the lip, flaring out
     a = i * math.pi / 5 + 0.15; b = Vector((math.cos(a) * 23, 106 + math.sin(a) * 23, 58)); o = Vector((math.cos(a), math.sin(a), 0.7)).normalized()
     HEAD.add(skin([tuple(b - o * 2), tuple(b + o * 6), tuple(b + o * 12)], [3.6, 2.2, 0.1], sub=1, name='spike'), lambda m, n: ROOT_D, 30)
-gul = lathe([(0, 2), (16, 1), (10, -14), (0, -16)], seg=12, name='gullet')
-gul.matrix_world = Matrix.Translation((0, 106, 60)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(gul)
-HEAD.add(gul, lambda m, n: GLOW(1) if math.hypot(m.x, m.y - 106) < 7 else MOUTH, 120)
+gw = lathe([(14, 2), (18, 2), (10, -15), (6, -15), (14, 2)], seg=16, name='gullet')          # an open throat (NOTES 105)
+gw.matrix_world = Matrix.Translation((0, 106, 60)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(gw)
+gwo, _ = fuse([(gw, None)], voxel=0.45, smooth=1, tris=500, name='gullet')
+HEAD.add(gwo, lambda m, n: ROOT_D if n.x * m.x + n.y * (m.y - 113.2) > 0 else mix(MOUTH, GLOW(0.6), max(0.0, min(1.0, (76.4 - m.z - 12) / 10))), 500)   # the head is scaled 1.4 below
+th_ = lathe([(0, -13), (7, -13.5), (7, -16), (0, -16.5)], seg=12, name='throat')
+th_.matrix_world = Matrix.Translation((0, 106, 60)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(th_)
+HEAD.add(th_, lambda m, n: GLOW(1) if math.hypot(m.x, m.y - 113.2) < 6.3 else MOUTH, 60)
 for ring, (R, z, L, n) in enumerate(((18, 60, 11, 9), (12.5, 55, 8, 8), (8, 50, 6, 7))):
     for i in range(n):
         a = i * 2 * math.pi / n + ring * 0.35; c = Vector((math.cos(a) * R, 106 + math.sin(a) * R, z)); inw = Vector((-math.cos(a), -math.sin(a), -0.5)).normalized()

@@ -91,12 +91,15 @@ HEAD.add(blob((0, 111, 140), (8, 4, 24), name='gape'), lambda m, n: MOUTH, 120)
 for i in range(6):                                                    # rows of teeth, top and bottom
     z = 124 + i * 7.5; w = 8.6 - i * 0.9
     for s in (-1, 1):
-        HEAD.add(skin([(s * w, 117, z), (s * w * 0.95, 109.5, z + 0.6)], [1.8, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 10)
+        HEAD.add(skin([(s * w, 119.5 if i == 0 else 117, z), (s * w * 0.95, 109.5, z + 0.6)], [1.8, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 10)
         HEAD.add(skin([(s * (w - 1), 101 - i * 0.5, z - 2), (s * (w - 1), 107 - i * 0.5, z - 1.5)], [1.5, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 10)
+def seat(p, k=2.0):
+    """the nearest point of the head's surface to p, sunk k into it (horns and nostrils placed by hand floated, NOTES 105)"""
+    loc, nrm, _, _ = ph.find_nearest(Vector(p)); return tuple(loc - nrm * k)
 for s in (-1, 1):                                                     # horns sweeping back, nostrils
-    HEAD.add(skin([(s * 11, 140, 108), (s * 17, 148, 94), (s * 22, 154, 82)], [4.4, 2.8, 0.15], sub=1, name='horn'), lambda m, n: DRGB, 40)
-    HEAD.add(skin([(s * 13, 128, 104), (s * 17, 130, 96), (s * 20, 132, 88)], [3, 1.8, 0.12], sub=1, name='horn2'), lambda m, n: DRGB, 30)
-    HEAD.add(blob((s * 4, 126, 167), (1.8, 1.4, 1.6), name='nostril'), lambda m, n: MOUTH, 12)
+    HEAD.add(skin([seat((s * 11, 140, 108), 2.5), (s * 17, 148, 94), (s * 22, 154, 82)], [4.4, 2.8, 0.15], sub=1, name='horn'), lambda m, n: DRGB, 40)
+    HEAD.add(skin([seat((s * 13, 128, 104), 2), (s * 17, 130, 96), (s * 20, 132, 88)], [3, 1.8, 0.12], sub=1, name='horn2'), lambda m, n: DRGB, 30)
+    HEAD.add(blob(seat((s * 4, 126, 167), 0.6), (1.8, 1.4, 1.6), name='nostril'), lambda m, n: MOUTH, 12)
 crest(HEAD, [(0, 138 - i * 4, 104 - i * 10) for i in range(3)], 10, 7)
 parts.append(HEAD)
 

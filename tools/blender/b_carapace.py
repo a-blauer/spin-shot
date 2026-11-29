@@ -56,6 +56,10 @@ for i, (a, y) in enumerate(((0.8, 120), (2.2, 100), (3.6, 140), (5.0, 110))):
 sore(BODY.add, ps, (-90, 120, -40), (-0.9, 0.4, -0.3), 8, 30)
 for i, a in enumerate((0.3, 1.1, 2.0, 3.4, 4.2, 5.3)):                # ooze dripping off the rim
     r = 131; top = Vector((math.cos(a) * r, 42, math.sin(a) * r * 1.1)); L = 10 + (i % 3) * 5
+    d = Vector((math.cos(a), 0, math.sin(a) * 1.1)).normalized()          # hung from the rim itself (one stood off it, NOTES 105)
+    for y in (44, 48, 52, 40):
+        h = ps.ray_cast(Vector((0, y, 0)) + d * 220, -d, 260)
+        if h[0] is not None: top = h[0] - d * 2.5; break
     BODY.add(skin([tuple(top + Vector((0, 2, 0))), tuple(top - Vector((0, L * 0.6, 0))), tuple(top - Vector((0, L, 0)))], [3, 2, 0.8], sub=1, name='drip'), lambda m, n: OOZE, 40)
 parts.append(BODY)
 

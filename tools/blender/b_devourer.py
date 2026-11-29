@@ -42,10 +42,19 @@ HEAD = Part('Head', [0, 100, 50])
 lip = lathe([(50, 8), (60, 5), (64, 0), (62, -6), (52, -8)], seg=20, name='lip')
 lip.matrix_world = Matrix.Translation((0, 110, 128)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(lip)
 HEAD.add(lip, lambda m, n: mix(FLESH(0.6), ROOT_D, 0.6) if n.z > 0.2 else ROOT_D, 700)
-gul = lathe([(0, 2), (52, 1), (34, -30), (0, -36)], seg=18, name='gullet')
-gul.matrix_world = Matrix.Translation((0, 110, 126)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(gul)
-HEAD.add(gul, lambda m, n: GLOW(1) if math.hypot(m.x, m.y - 110) < 22 else MOUTH, 300)
-for ring, (R, z, L, n) in enumerate(((52, 126, 26, 16), (38, 112, 20, 13), (25, 98, 14, 10))):
+# the throat: an open funnel going down to a lit back, its rings of teeth set in its wall (it was a solid plug, and the
+# inner rings sat shut inside it, NOTES 105)
+gw = lathe([(50, 2), (58, 2), (30, -34), (22, -34), (50, 2)], seg=24, name='gullet')
+gw.matrix_world = Matrix.Translation((0, 110, 126)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(gw)
+gwo, _ = fuse([(gw, None)], voxel=0.8, smooth=1, tris=1000, name='gullet')
+def gpaint(m, n):
+    if n.x * m.x + n.y * (m.y - 110) > 0: return ROOT_D                       # its outside, hidden in the body
+    return mix(MOUTH, GLOW(0.6), max(0.0, min(1.0, (94 - m.z - 20) / 14)))       # dark at the lip, lit deep down (z after the maw is set back 32)
+HEAD.add(gwo, gpaint, 1000)
+th_ = lathe([(0, -30), (24, -31), (24, -36), (0, -37)], seg=18, name='throat')
+th_.matrix_world = Matrix.Translation((0, 110, 126)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(th_)
+HEAD.add(th_, lambda m, n: GLOW(1) if math.hypot(m.x, m.y - 110) < 14 else MOUTH, 120)
+for ring, (R, z, L, n) in enumerate(((52, 126, 26, 16), (38.5, 112, 18, 13), (26.5, 98, 12, 10))):
     for i in range(n):
         a = i * 2 * math.pi / n + ring * 0.2; c = Vector((math.cos(a) * R, 110 + math.sin(a) * R, z)); inw = Vector((-math.cos(a), -math.sin(a), 0.25)).normalized()
         HEAD.add(skin([tuple(c - inw * 2), tuple(c + inw * L * 0.6 + Vector((0, 0, 3))), tuple(c + inw * L)], [6.5 - ring * 1.2, 3.8, 0.15], sub=1, name='t'), lambda m, n: TOOTH, 20)
