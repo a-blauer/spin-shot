@@ -10,7 +10,7 @@ ROOT, ROOT_D, ROOT_L = C(0x6e4a30), C(0x4c3222), C(0x8a6444)
 FACE = [0.06, 0.055, 0.05, 0, 0.62, 0]          # the face: the flesh colour greyed down, like weathered stone
 GILL_A, GILL_B = C(0x4a3222), C(0x6e5038)
 SPOT = mix(FLESH(1.0), C(0x000000), 0)
-MOUTH, TOOTH, PORE_RIM = C(0x1a0e0c), C(0xe8dcc0), C(0x5a3a22)
+MOUTH, TOOTH, PORE_RIM = C(0x1a0e0c), C(0xb8a47a), C(0x5a3a22)
 # the rot: dark olive decay, a sicker olive round it, pale mould, bone claws, ooze lit by the strain's glow
 ROT, ROT2, MOLD, BONE, BONE_D, OOZE = C(0x2e2c18), C(0x55542e), C(0xc4cab0), C(0xd6caa6), C(0x7c6c50), GLOW(0.75)
 def sore(add, pj, c, d, r, seed):
@@ -51,7 +51,7 @@ def body_paint(m, n):
     return ROOT
 BODY.add(body, body_paint)
 pj = projector(body)
-BODY.add(decal(pj, (0, 72, 30), (0, -0.05, 1), 32, seg=64, rings=12, lift=0.9, squash=(0.95, 1.3)), lambda m, n: FLESH(1))   # the belly
+gill_chest(BODY.add, pj, (0, 72, 30), 30, squash=(0.9, 1.3), n=9, direction=(0, -0.05, 1), lift=0.9)   # the chest: gills, not a plush belly
 for c in PORES:
     BODY.add(decal(pj, c, (c.x * 0.02, 0.05, 1), 5.0, seg=14, rings=1, lift=1.3), lambda m, n: PORE_RIM)
     BODY.add(decal(pj, c, (c.x * 0.02, 0.05, 1), 3.2, seg=14, rings=1, lift=1.6), lambda m, n: GLOW(1))
@@ -133,7 +133,7 @@ HEAD.add(ribbon(pf, [(9, 150, 22), (13, 144, 28), (19, 137, 27), (22, 130, 24)],
 HEAD.add(ribbon(pf, [(-24, 140, 14), (-22, 132, 20), (-25, 124, 17)], 1.2, lambda p: (-1, 0, 0.5), lift=0.6), lambda m, n: ROT)
 HEAD.add(blob((0, 123.5, 27.2), (14, 5.2, 4), e=0.4, name='mouth'), lambda m, n: MOUTH, tris=120)   # a dark slot of a mouth set into the face
 for s in (-1, 1):                                             # heavy brows, low over the inner corner of each eye: a scowl
-    b = blob((s * 12, 145.5, 28), (14, 4.6, 6), e=0.7, rot=(0, 0, s * 0.4), name='brow')
+    b = blob((s * 12, 145.5, 28), (14, 4.6, 6), e=0.7, rot=(0, 0, s * 0.12), name='brow')
     HEAD.add(b, lambda m, n: FACE, tris=180)
     t = blob((s * 5.8, 125.2, 29.4), (3.8, 4.2, 1.6), e=0.4, name='tooth')          # two square teeth hanging from the lip
     HEAD.add(t, lambda m, n: TOOTH, tris=60)

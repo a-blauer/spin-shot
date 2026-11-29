@@ -58,7 +58,7 @@ EYES = [{'at': [s * 10.5, 50, 49.5], 'r': 4.6, 'out': [s * 0.35, 0.1, 0.95], 's'
 HEAD = Part('Head', [0, 48, 30], eyes=EYES)
 pieces = [(blob((0, 44, 40), (19, 15, 14), name='face'), lambda m, n: BONE), (blob((0, 44, 30), (14, 13, 12), name='neck'), lambda m, n: BONE_D)]
 for s in (-1, 1):
-    pieces.append((blob((s * 9, 54, 50), (8, 3, 4.6), rot=(0, 0, s * 0.42), name='brow'), lambda m, n: BONE_D))
+    pieces.append((blob((s * 9, 54, 50), (8, 3, 4.6), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: BONE_D))
     pieces.append((blob((s * 11, 36, 46), (7.5, 7, 7), name='jowl'), lambda m, n: BONE))
 head, hp = fuse(pieces, voxel=0.6, smooth=4, tris=1800, name='head')
 HEAD.add(head, hp)

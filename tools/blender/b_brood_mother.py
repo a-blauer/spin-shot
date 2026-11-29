@@ -32,7 +32,7 @@ def body_paint(m, n):
     return bp(m, n)
 BODY.add(body, body_paint); pj = projector(body)
 BODY.add(blob((0, 160, 40), (19, 16, 18), name='necksock'), lambda m, n: FLESH(1), 300)
-BODY.add(decal(pj, (0, 108, 60), (0, 0, 1), 30, seg=56, rings=10, lift=0.9, squash=(0.9, 1.45), wobble=0.05, seed=2), lambda m, n: FLESH(1))   # the pale belly
+gill_chest(BODY.add, pj, (0, 108, 60), 29, squash=(0.9, 1.45), n=9, lift=0.9)   # the belly: gills, not a plush belly
 for k, (x, y) in enumerate(((-14, 124), (10, 116), (-8, 96), (14, 88), (0, 140))):                 # glowing pores on it
     BODY.add(decal(pj, (x, y, 60), (x * 0.01, 0, 1), 4.6, seg=12, rings=1, lift=1.3), lambda m, n: C(0x5a3a22))
     BODY.add(decal(pj, (x, y, 60), (x * 0.01, 0, 1), 3, seg=12, rings=1, lift=1.6), lambda m, n: GLOW(1))
@@ -66,7 +66,7 @@ for s in (-1, 1):
 EYES = [{'at': [x, y, z], 'r': r, 's': s, 'out': [s * 0.3, 0, 1]} for x, y, z, r, s in ((-9, 182, 70, 5, -1), (9, 182, 70, 5, 1), (-19, 190, 62, 3.6, -1), (19, 190, 62, 3.6, 1))]
 HEAD = Part('Head', [0, 160, 38], eyes=EYES)
 face = [(skin([(0, 150, 40), (0, 170, 46), (0, 190, 48), (0, 206, 44)], [(24, 22), (27, 24), (27, 23), (22, 20)], sub=2, name='face'), lambda m, n: FLESH(1))]
-for s in (-1, 1): face.append((blob((s * 13, 194, 66), (12, 3.4, 6), rot=(0, 0, s * 0.42), name='brow'), lambda m, n: ROOT_D))
+for s in (-1, 1): face.append((blob((s * 13, 194, 66), (12, 3.4, 6), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: ROOT_D))
 fo, fp = fuse(face, voxel=0.7, smooth=2, tris=1800, name='face')
 HEAD.add(fo, fp); pf = projector(fo); seat_eyes(EYES, pf)
 HEAD.add(decal(pf, (0, 164, 70), (0, -0.1, 1), 15, seg=30, rings=3, lift=0.5, squash=(1, 0.38), wobble=0.08, seed=5), lambda m, n: MOUTH)

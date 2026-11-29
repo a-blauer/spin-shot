@@ -1581,3 +1581,38 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   each at full power against a frozen crowd, in contact sheets). An end-to-end run: chest prompt, three offers, take
   one, cast it from its key, EMPTY and WORKS BY ITSELF notes, an upgrade card in the next chest, the slot question when
   full, the wheel through guns and blade. dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300].
+
+## (101) The Blight, reviewed: no more cartoon faces; the Puffball and Golden Truffle remade
+- User: remodel and improve a lot of the enemies, review each for flaws, remodel the one that looks like a bulb, and
+  the expressions look too cartoony.
+- Review (all 15 regulars from the front, side and face, and a lineup in a room; the Blender bosses from 3/4):
+  - Every face: big lit eyes cut along an angry lid, a black rim, a cat's slit pupil, brows tilted down to the nose:
+    a cartoon scowl, on all 34 creatures. Several mouths were jack-o'-lantern grins of even cream teeth.
+  - Rotcap, Inkcap, Shrieker, Shelfshield, Brood Mother: a pale round belly patch that read as a plush toy's.
+  - Puffball: a ridged red bulb on octopus legs with a grinning face (the bulb). Golden Truffle: a round pumpkin with a
+    jack-o'-lantern grin.
+  - Still weak, next batch: Sporeling (a stick figure at range), Drifter (a face on an onion dome, paper-strip
+    petals), Spore Pod (a red bulb with one huge eye), Inkcap and Shrieker bodies (teddy-bear proportions), King
+    Puffcap's head (a red bulb with a face).
+- Eyes (body3d.js eyes(), all creatures and bosses): an ember sunk in the face: a small almond of the strain's glow
+  (0.56 x 0.4 of the eye's radius, inner corner barely lower) in a thin dark hollow (0.74 x 0.58, dark brown 0x1e130d,
+  sunk behind the surface), no lid cut, no pupil. The Blender preview (bkit.py preview) draws the same eyes.
+- Brows: the angled brow blobs that made the scowl are levelled (z tilt 0.12, was 0.38-0.55) on 9 regulars and 9
+  bosses; the ridges stay heavy. Teeth (common.py, rotcap.py TOOTH) yellowed bone 0xb8a47a, was bright cream.
+- Bellies: bkit.py gill_chest() lays a muted flesh panel ribbed with gills down a torso (the underside of a cap), used
+  for Rotcap, Inkcap, Shrieker, Shelfshield and the Brood Mother in place of the pale oval.
+- Puffball (tools/blender/puffball.py), the Bloater: a hunched heavy brute carrying a huge swollen puffball sac grown out
+  of its back and shoulders (six fused lobes, budding puffballs, dusty pale skin split by thin cracks, a few lit, a lit
+  pore on top), bark trunk and dark belly with grooves, long arms that hang to the knees on thick fingers, short bowed
+  root legs, little mushrooms and mould at the shoulders; under the sac's front edge a small gaunt head jutting low: two
+  embers under a level brow, a slack jaw hanging open with four uneven teeth and glowing spore drool. Same rig, height
+  215. New per-creature rig setting reach (bkit export, baker, blight.js, body3d.js reachK): the Puffball's is 0.2, so
+  its heavy arms swing with its stride instead of groping forward like a zombie's.
+- Golden Truffle (tools/blender/golden_truffle.py): a lumpy tuber of five fused knots and a crust of warts with
+  tarnished creases wandering over it, glints of bright gold on top, and a small grim face low on its front (two
+  embers under a level brow, a thin crooked slit of a mouth with two small teeth at one corner). Still gold whatever
+  the strain, legs, arms and the sprig of gold caps as before.
+- All 34 Blender creatures rebuilt and rebaked (blight.json, the 19 Blender boss files). Checks: walk and attack poses
+  (zf/anim.py) for both remakes, joint gaps (zf/gaps.py: at most 2.4), hitboxes (hb/run2.py: Puffball, Truffle and the
+  rest 0% missed, 0% phantom), stills in a Descent room. dg0 55, parts and combat errs [], wt boom [902,897] trap
+  [1,300].

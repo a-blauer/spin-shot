@@ -172,9 +172,11 @@ export function bodies3dInit(scene, parts) {
   if (TEETH) { if (TEETH.mesh.parent) TEETH.mesh.parent.remove(TEETH.mesh); TEETH.mesh.dispose(); TEETH = null; }
   if (GEAR) { for (const k in GEAR) { if (GEAR[k].mesh.parent) GEAR[k].mesh.parent.remove(GEAR[k].mesh); GEAR[k].mesh.dispose(); } GEAR = null; }
 }
-// Eyes (the redrawn Blight, tools/blight/chunky.mjs): not part of the sculpt, which can only colour its corners and
-// so blurs anything small, but three tiny meshes set in each socket, each one flat colour so its edges stay sharp: the
-// lit eye (the strain's glow, unshaded), a dark rim round it and a dark slit of a pupil. One instanced mesh each.
+// Eyes (the redrawn Blight): not part of the sculpt, which can only colour its corners and so blurs anything small, but
+// small meshes set in each socket, each one flat colour so its edges stay sharp. They used to be big scowling cartoon eyes
+// (a lit ball cut along an angry lid, a dark rim, a slit pupil); now they are embers sunk in the face (NOTES 101): a small
+// almond of light in the strain's glow, unshaded, set in a dark hollow, with no lid line and no pupil. One instanced mesh
+// each.
 let EYES = null;
 function eyeMats(list) {
   if (!list || !list.length) return null;
@@ -182,16 +184,18 @@ function eyeMats(list) {
     const c = new THREE.Vector3(...e.at).addScaledVector(o, e.r * 0.1); return new THREE.Matrix4().compose(c, q, new THREE.Vector3(-(e.s || 1) * e.r, e.r, e.r)); });   // local +x toward the nose on both sides
 }
 function eyeMesh(geo, mat, cap) { const m = new THREE.InstancedMesh(geo, mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; return m; }
+// an almond: a flattened ball pinched toward both corners, its inner corner (local +x, the nose side) a little low
+function almond(g, sx, sy, sz, slant) {
+  const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); P.setXYZ(i, x * sx, (y * (1 - 0.55 * x * x) - slant * x) * sy, z * sz); }
+  g.computeVertexNormals(); return g;
+}
 function eyes() {
   if (EYES) return EYES;
-  // a scowling eye: a lit ball with its top cut away along a lid line that drops toward the nose (local +x), a dark
-  // backing a little larger behind it for the rim (cut the same way), and a thin slit of a pupil
-  const lid = (g, k = 1) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / k, y = P.getY(i) / k, top = 0.3 - 0.55 * x; if (y > top) P.setY(i, top * k); } g.computeVertexNormals(); return g; };
-  const ball = lid(new THREE.SphereGeometry(1, 24, 16)); ball.scale(1, 1, 0.8);
-  const back = lid(new THREE.SphereGeometry(1, 24, 16), 1); back.scale(1.2, 1.24, 0.8); back.translate(0, 0.02, -0.12);
-  const pupil = new THREE.SphereGeometry(1, 12, 10); pupil.scale(0.12, 0.5, 0.12); pupil.translate(0.05, -0.18, 0.76);
-  const side = THREE.DoubleSide, lit = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, side }), dark = new THREE.MeshBasicMaterial({ color: 0x0c0806, fog: false, side });
-  EYES = { n: 0, cap: 64, parts: [eyeMesh(ball, lit, 64), eyeMesh(pupil, dark, 64), eyeMesh(back, dark, 64)] };
+  const ember = almond(new THREE.SphereGeometry(1, 20, 12), 0.56, 0.4, 0.4, 0.05); ember.translate(0, -0.03, 0.14);
+  const hollow = almond(new THREE.SphereGeometry(1, 20, 12), 0.74, 0.58, 0.3, 0.03); hollow.translate(0, -0.01, -0.14);
+  const side = THREE.DoubleSide, lit = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, side }), dark = new THREE.MeshBasicMaterial({ color: 0x1e130d, fog: false, side });
+  EYES = { n: 0, cap: 64, parts: [eyeMesh(ember, lit, 64), eyeMesh(hollow, dark, 64)] };
   EYES.parts[0].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); EYES.parts[0].instanceColor.setUsage(THREE.DynamicDrawUsage);
   for (const m of EYES.parts) SCENE.add(m);
   return EYES;
@@ -312,7 +316,7 @@ const CAPPED = new Set(['Rotcap', 'Inkcap', 'B_BroodMother', 'Sporeling', 'Puffb
 export class Body3D extends Puppet {
   constructor(creature, scale, tint, aura, auraSize) {
     super(creature, scale, tint, aura, auraSize);
-    this.is3D = true; this.creature = creature; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.capped = CAPPED.has(creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
+    this.is3D = true; this.creature = creature; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.reachK = BLIGHT.has(creature) ? BLIGHT.get(creature).reach ?? 1 : 1; this.capped = CAPPED.has(creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
     this.kind = SCENE && PARTS ? kindFor(creature) : null;
     if (!this.kind || !this.kind.some(Boolean)) { this.is3D = false; this.kind = null; return; }   // no art to sculpt from: stay a cut-out
     const B = this.parts.find((p) => p.role === 'Body') || this.parts[0];
@@ -420,9 +424,10 @@ export class Body3D extends Puppet {
         break;
       }
       case 'ArmFront': case 'ArmBack': {
-        const reach = this.reach || 0, idle = this.idle || 0;
+        const rk = this.reachK ?? 1, reach = (this.reach || 0) * rk, idle = this.idle || 0;
         // hanging at rest and swaying; up and groping forward on the chase; right back on the wind-up, then down hard
         pitch = -(reach * (58 + side * sw * 16 * amp + Math.sin(T * 2.3 + P.phase) * 6)) + Math.sin(T * 1.7 + P.phase) * 5 * idle + this.twitch * side * 12 * idle;
+        if (rk < 1) pitch += -side * sw * 22 * Math.min(st, 1.1) * Math.min(amp, 1.15) * (1 - rk);   // heavy arms (creature.reach < 1) swing with the stride instead
         if (this.beast) {   // four-footed and many-legged things: the front limbs are legs, so they stride, rear a little, then swipe
           const L = Math.min(1, this.lunge);
           pitch = -side * sw * 24 * Math.min(st, 1.1) + Math.sin(T * 1.7 + P.phase) * 3 * idle;

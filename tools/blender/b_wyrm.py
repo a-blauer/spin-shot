@@ -50,7 +50,7 @@ HEAD = Part('Head', [0, 88, 26], eyes=EYES)
 hd = lathe([(26, 18), (28, 10), (29, 0), (27, -10), (25, -18), (0, -18)], seg=12, name='headbarrel')   # spun on y, then turned to face +z
 hd.matrix_world = Matrix.Translation((0, 106, 40)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(hd)
 pieces = [(hd, lambda m, n: ROOT), (blob((0, 92, 24), (26, 24, 22), name='neck'), lambda m, n: ROOT)]
-for s in (-1, 1): pieces.append((blob((s * 13, 134, 48), (8, 2.8, 5), rot=(0, 0, -s * 0.5), name='brow'), lambda m, n: ROOT_D))
+for s in (-1, 1): pieces.append((blob((s * 13, 134, 48), (8, 2.8, 5), rot=(0, 0, -s * 0.12), name='brow'), lambda m, n: ROOT_D))
 ho, hp = fuse(pieces, voxel=0.9, smooth=1, tris=1600, name='head')
 HEAD.add(ho, hp)
 lip = lathe([(16, 4), (22, 3), (25, 0), (23, -4), (16, -5)], seg=14, name='lip')

@@ -21,7 +21,7 @@ EYES = [{'at': [s * 30, 154, 62], 'r': 6.5, 's': s, 'out': [s * 0.5, 0.1, 0.86]}
 BODY = Part('Body', [0, 100, 0], eyes=EYES)
 skull = [(blob((0, 126, -4), (68, 54, 70), e=0.85, name='skull'), angp), (blob((0, 108, -30), (60, 50, 50), e=0.9, name='back'), angp)]
 skull += [(blob((s * 56, 96, -18), (16, 22, 22), name='hinge'), angp) for s in (-1, 1)]
-for s in (-1, 1): skull.append((blob((s * 30, 162, 56), (13, 4, 7), rot=(0.25, 0, -s * 0.4), name='brow'), lambda m, n: ANG3))
+for s in (-1, 1): skull.append((blob((s * 30, 162, 56), (13, 4, 7), rot=(0.25, 0, -s * 0.12), name='brow'), lambda m, n: ANG3))
 so, sp = fuse(skull, voxel=1.4, smooth=1, tris=2600, name='skull')
 deform(so, lambda v: Vector((v.x, max(v.y, 98 + 0.0035 * v.x * v.x + 0.12 * max(0, v.z)), v.z)))   # the gape opens upward at the front   # cut flat across the gape
 BODY.add(so, sp); ps = projector(so); seat_eyes(EYES, ps)

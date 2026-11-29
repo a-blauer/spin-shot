@@ -71,7 +71,7 @@ pieces = [(blob((0, 56, 44), (15, 15, 16), name='skull'), fur2),
           (skin([(0, 44, 46), (0, 38, 62), (0, 36, 74)], [9, 7, 4.2], sub=2, name='jaw'), fur2),
           (blob((0, 48, 36), (12, 12, 12), name='neckball'), fur2)]
 for s in (-1, 1):
-    pieces.append((blob((s * 9.5, 64, 53), (7, 3, 5), rot=(0, 0, -s * 0.45), name='brow'), lambda m, n: FUR_D))
+    pieces.append((blob((s * 9.5, 64, 53), (7, 3, 5), rot=(0, 0, -s * 0.12), name='brow'), lambda m, n: FUR_D))
     pieces.append((blob((s * 11, 50, 52), (7, 7, 8), name='cheek'), fur2))
 head, hp = fuse(pieces, voxel=0.7, smooth=4, tris=2200, name='head')
 HEAD.add(head, hp)

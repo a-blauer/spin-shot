@@ -41,7 +41,7 @@ pieces = [(skin([(0, 94, 34), (0, 100, 56), (0, 104, 72), (0, 106, 86)], [16, 17
           (skin([(0, 108, 84), (0, 102, 104), (0, 98, 126)], [(15, 13), (11, 10), (7, 6.5)], sub=2, name='snout'), fur),
           (skin([(0, 92, 88), (0, 86, 106), (0, 84, 122)], [(11, 7), (8.5, 5), (6, 3.6)], sub=2, name='jaw'), fur)]
 for s in (-1, 1):
-    pieces.append((blob((s * 11, 118, 90), (8, 2.8, 5), rot=(0.2, 0, -s * 0.45), name='brow'), lambda m, n: FUR2))
+    pieces.append((blob((s * 11, 118, 90), (8, 2.8, 5), rot=(0.2, 0, -s * 0.12), name='brow'), lambda m, n: FUR2))
 ho, hp = fuse(pieces, voxel=0.6, smooth=3, tris=2400, name='head')
 HEAD.add(ho, hp); ph = projector(ho); seat_eyes(EYES, ph)
 HEAD.add(blob((0, 92, 108), (6.5, 3.4, 18), name='gape'), lambda m, n: MOUTH, 140)

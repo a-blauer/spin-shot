@@ -15,7 +15,7 @@ st = skin([(0, 48, 0), (0, 74, 2), (0, 100, 2), (0, 124, 2), (0, 134, 3)], [(30,
 socks = [blob((s * 18, 50, 0), (17, 16, 17), name='hip') for s in (-1, 1)] + [blob((s * 20, 127, 2), (13, 13, 13), name='sho') for s in (-1, 1)]
 body, bp = fuse([(st, lambda m, n: ROOT)] + [(o, lambda m, n: ROOT) for o in socks], voxel=0.9, smooth=3, tris=1800, name='body')
 BODY.add(body, bp); pj = projector(body)
-BODY.add(decal(pj, (0, 84, 24), (0, 0, 1), 18, seg=40, rings=6, lift=0.8, squash=(1, 1.6), wobble=0.06, seed=5), lambda m, n: FLESH(1))
+gill_chest(BODY.add, pj, (0, 84, 24), 17, squash=(0.95, 1.6), n=7)
 for s in (-1, 1):
     BODY.add(ribbon(pj, [(s * 14, 124, 8), (s * 16, 108, 10), (s * 17, 92, 9), (s * 19, 74, 10), (s * 21, 58, 12)], 2.4, lambda p, s=s: (s * 0.6, 0, 1), lift=0.6), lambda m, n: FLESH(0.85))
 sore(BODY.add, pj, (-10, 88, 14), (-0.4, 0, 1), 4.5, 3)
@@ -32,7 +32,7 @@ EYES = [{'at': [s * 7.5, 152, 14.5], 'r': 4.0, 'out': [s * 0.35, 0.05, 0.94], 's
 HEAD = Part('Head', [0, 150, 4], eyes=EYES)
 pieces = [(skin([(0, 128, 3), (0, 146, 4), (0, 164, 4)], [20, 19, 17], sub=2, name='neck'), lambda m, n: ROOT_L)]
 for s in (-1, 1):
-    pieces.append((blob((s * 9, 158, 18), (9, 3, 5), rot=(0, 0, s * 0.5), name='brow'), lambda m, n: ROOT_D))
+    pieces.append((blob((s * 9, 158, 18), (9, 3, 5), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: ROOT_D))
     pieces.append((blob((s * 13, 138, 14), (7, 9, 7), name='jaw'), lambda m, n: ROOT_L))
 ho, hp = fuse(pieces, voxel=0.55, smooth=2, tris=1600, name='face')
 HEAD.add(ho, hp)

@@ -42,7 +42,7 @@ def neck_head(base, mid, head, seed):
         rad.append((20 - 6 * t) * (1.0 if i % 3 != 0 else 0.86))
     nk = [(skin(pts, rad, sub=1, name='neck'), lambda m, n: FLESH(1) if n.y > -0.3 else mix(FLESH(1), ROOT_D, 0.3)),
           (blob(tuple(head + Vector((0, -13, 2))), (15, 17, 15), name='face'), lambda m, n: FLESH(1))]
-    for s in (-1, 1): nk.append((blob(tuple(head + Vector((s * 6, -4.5, 14))), (6.5, 2.2, 3.4), rot=(0, 0, s * 0.45), name='brow'), lambda m, n: mix(FLESH(1), ROOT_D, 0.6)))
+    for s in (-1, 1): nk.append((blob(tuple(head + Vector((s * 6, -4.5, 14))), (6.5, 2.2, 3.4), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: mix(FLESH(1), ROOT_D, 0.6)))
     no, npnt = fuse(nk, voxel=0.8, smooth=2, tris=1800, name='neck')
     P.add(no, npnt); pf = projector(no); seat_eyes(EYES, pf)
     mc = head + Vector((0, -20, 15))

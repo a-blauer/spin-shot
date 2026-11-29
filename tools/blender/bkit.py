@@ -124,7 +124,7 @@ class Part:
         self.pieces.append((ob, paint)); return ob
 
 
-def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach=24.0):
+def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach=24.0, reach=1.0):
     """Flat-shade, paint and occlude every facet, and write the creature for tools/sculpt_blight.mjs."""
     allt = []
     for P in parts:
@@ -159,7 +159,7 @@ def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach
         out.append({'role': P.role, 'pivot': P.pivot, 'eyes': P.eyes, 'teeth': P.teeth, 'flat': True,
                     'mesh': {'pos': pos, 'nor': nor, 'rgb': rgb, 'w': w, 'ao': ao, 'idx': list(range(len(pos) // 3))}})
         print(f'  {name}.{P.role}: {len(pos) // 9} tris')
-    json.dump({'height': height, 'beast': beast, 'scale': scale, 'lean': lean, 'parts': out}, open(path, 'w'))
+    json.dump({'height': height, 'beast': beast, 'scale': scale, 'lean': lean, 'reach': reach, 'parts': out}, open(path, 'w'))
     print('wrote', path)
 
 
@@ -218,6 +218,20 @@ def ribbon(bvh, pts, width, out, lift=0.35, name='ribbon', taper=True):
     return _obj(name, bm)
 
 
+def gill_chest(add, bvh, centre, radius, squash=(1.0, 1.4), n=7, direction=(0, 0, 1), lift=0.8, base=None, line=None):
+    """A torso's front read as the underside of a cap: a muted flesh panel with gills running down it, in place of a
+    pale round belly (which read as a plush toy's, NOTES 101)."""
+    base = base or mix([0, 0, 0, 0, 1, 0], C(0x4c3222), 0.38)
+    line = line or mix([0, 0, 0, 0, 1, 0], C(0x2a1a12), 0.72)
+    d = Vector(direction).normalized(); u = Vector((0, 1, 0)).cross(d); u = (u if u.length > 1e-3 else d.orthogonal()).normalized(); v = d.cross(u)
+    c0 = Vector(centre)
+    add(decal(bvh, c0, d, radius, seg=40, rings=6, lift=lift, squash=(squash[0] * 0.9, squash[1]), wobble=0.05, seed=3), lambda m, n2: base)
+    for i in range(n):
+        t = -0.74 + 1.48 * i / max(1, n - 1); hh = math.sqrt(max(0.05, 1 - t * t)) * radius * squash[1] * 0.86
+        pts = [tuple(c0 + u * (t * radius * squash[0] * 0.9 * (1 + 0.1 * (1 - (k / 2 - 1) ** 2))) + v * (hh * (1 - k / 2))) for k in range(5)]
+        add(ribbon(bvh, pts, max(1.4, radius * 0.09), lambda p: d, lift=lift + 0.35, taper=True), lambda m, n2: line)
+
+
 # ---- studio preview in the game's look (Cycles, emission only): flat facets, two hard light bands, the strain's colours
 # added to the paint, AO, the glow unlit; eyes drawn as the game draws them (a lit ball cut flat on top)
 STRAINS = [(0xa4432a, 0xe2d8c0, 0xc4ff58), (0xc4782c, 0xdac9a6, 0xffd24e), (0x3e6c4c, 0xcfd3b4, 0x6effd2), (0x56367c, 0xd0c4da, 0xe27cff), (0x2a2326, 0x8e7e76, 0xff5a22)]
@@ -260,16 +274,17 @@ def preview(path, out, yaws=(0.5,), el=0.06, strain=0, size=700, zoom=1.0):
             v = Vector(vs[i]); lo = Vector(map(min, lo, v)); hi = Vector(map(max, hi, v))
         me.materials.append(mat)
         ob = bpy.data.objects.new(P['role'], me); sc.collection.objects.link(ob)
-        for e in P.get('eyes') or []:
-            bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=e['r'])
-            s = e.get('s', 1)
-            for vv in bm.verts:
-                x, y, z = vv.co; top = (0.3 - 0.55 * (-s * x / e['r'])) * e['r']
-                vv.co = Vector((x, min(y, top), z * 0.6))
-            eo = _obj('eye', bm); eo.location = Vector(e['at']) + Vector(e['out']) * e['r'] * 0.1
-            em2 = bpy.data.materials.new('eye'); em2.use_nodes = True; n2 = em2.node_tree; e2 = n2.nodes.get('Principled BSDF'); n2.nodes.remove(e2)
-            ee = n2.nodes.new('ShaderNodeEmission'); ee.inputs['Color'].default_value = (*[min(1, x * 1.3) for x in gc], 1); n2.links.new(ee.outputs[0], n2.nodes['Material Output'].inputs['Surface'])
-            eo.data.materials.append(em2)
+        for e in P.get('eyes') or []:   # the game's eyes (body3d.js eyes()): a small lit almond in a dark hollow
+            s, R = e.get('s', 1), e['r']; o = Vector(e['out']).normalized(); q = Vector((0, 0, 1)).rotation_difference(o)
+            for k, (sx, sy, sz, sl, dz, col) in enumerate(((0.74, 0.58, 0.3, 0.03, -0.14, (0.013, 0.007, 0.004)), (0.56, 0.4, 0.4, 0.05, 0.14, tuple(min(1, x * 1.3) for x in gc)))):
+                bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1)
+                for vv in bm.verts:
+                    x, y, z = vv.co; x2 = -s * x
+                    vv.co = q @ Vector((x * sx * R, (y * (1 - 0.55 * x * x) - sl * x2) * sy * R, (z * sz + dz) * R))
+                eo = _obj('eye', bm); eo.location = Vector(e['at']) + o * R * 0.1
+                em2 = bpy.data.materials.new('eye'); em2.use_nodes = True; n2 = em2.node_tree; e2 = n2.nodes.get('Principled BSDF'); n2.nodes.remove(e2)
+                ee = n2.nodes.new('ShaderNodeEmission'); ee.inputs['Color'].default_value = (*col, 1); n2.links.new(ee.outputs[0], n2.nodes['Material Output'].inputs['Surface'])
+                eo.data.materials.append(em2)
     c = (lo + hi) / 2; r = max(hi - lo) * 0.6 / zoom
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 6; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False
     sc.render.resolution_x = sc.render.resolution_y = size; sc.render.film_transparent = False

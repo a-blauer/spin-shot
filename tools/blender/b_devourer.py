@@ -20,7 +20,7 @@ EYES = [{'at': [s * 26, 172, 92], 'r': 7.5, 's': s, 'out': [s * 0.35, 0.65, 0.7]
 BODY = Part('Body', [0, 70, 0], eyes=EYES)
 pieces = [(blob((0, 110, -6), (96, 80, 100), e=0.8, seg=12, name='body'), lambda m, n: ROOT if n.y > -0.4 else ROOT_D)]
 pieces += [(blob((x, 66, z), (22, 20, 22), name='sock'), lambda m, n: ROOT_D) for _, x, z in LEGS]
-for s in (-1, 1): pieces.append((blob((s * 26, 180, 86), (14, 5, 9), rot=(0.4, 0, -s * 0.4), name='brow'), lambda m, n: ROOT_D))
+for s in (-1, 1): pieces.append((blob((s * 26, 180, 86), (14, 5, 9), rot=(0.4, 0, -s * 0.12), name='brow'), lambda m, n: ROOT_D))
 bo, bp = fuse(pieces, voxel=1.6, smooth=1, tris=0, name='body')
 carve(bo, blob((0, 110, 120), (60, 56, 60), seg=32, name='gape'))     # the maw takes the whole front
 decimate(bo, 5000)

@@ -63,7 +63,7 @@ EYES = [{'at': [s * 17, 96, 200], 'r': 7, 's': s, 'out': [s * 0.55, 0.15, 0.82]}
 HEAD = Part('Head', [0, 62, 118], eyes=EYES)
 pieces = [(skin([(0, 60, 104), (0, 72, 144), (0, 80, 172)], [28, 27, 27], sub=2, name='neck'), lambda m, n: ROOT),
           (blob((0, 82, 184), (30, 26, 30), e=0.85, name='skull'), lambda m, n: ROOT)]
-for s in (-1, 1): pieces.append((blob((s * 16, 104, 190), (14, 4.5, 8), rot=(0.25, 0, -s * 0.4), name='brow'), lambda m, n: ROOT_D))
+for s in (-1, 1): pieces.append((blob((s * 16, 104, 190), (14, 4.5, 8), rot=(0.25, 0, -s * 0.12), name='brow'), lambda m, n: ROOT_D))
 ho, hp = fuse(pieces, voxel=0.9, smooth=2, tris=2000, name='head')
 HEAD.add(ho, hp); ph = projector(ho); seat_eyes(EYES, ph)
 beak = skin([(0, 76, 204), (0, 68, 216), (0, 56, 222)], [(16, 10), (10, 7), (0.5, 0.5)], sub=1, name='beak')

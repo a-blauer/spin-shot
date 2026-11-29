@@ -92,7 +92,7 @@ parts.append(PF)
 EYES = [{'at': [s * 5, 177.5, 12.2], 'r': 2.8, 's': s, 'out': [s * 0.3, 0.05, 0.95]} for s in (-1, 1)]
 HEAD = Part('Head', [0, 168, 3], eyes=EYES)
 fo, fp = fuse([(skin([(0, 160, 3), (0, 176, 4), (0, 190, 4)], [11, 12, 12], sub=2, name='neck'), lambda m, n: DARK)] +
-              [(blob((s * 5.5, 181, 11.5), (5, 1.8, 3), rot=(0, 0, s * 0.45), name='brow'), lambda m, n: DARK) for s in (-1, 1)], voxel=0.5, smooth=2, tris=900, name='face')
+              [(blob((s * 5.5, 181, 11.5), (5, 1.8, 3), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: DARK) for s in (-1, 1)], voxel=0.5, smooth=2, tris=900, name='face')
 HEAD.add(fo, fp)
 mor = lathe([(0, 250), (6, 248), (13, 240), (19, 226), (23, 210), (25, 196), (26, 188), (23, 185), (12, 186), (0, 188)], seg=16, name='morel')
 def _twist(v):

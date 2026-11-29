@@ -46,7 +46,7 @@ pieces = [(blob((0, 106, 92), (78, 38, 48), e=0.85, seg=16, name='skull'), skin_
           (blob((0, 78, 96), (74, 20, 46), e=0.8, seg=16, name='jaw'), lambda m, n: BELLY if n.y < 0 else skin_p(m, n))]
 for s in (-1, 1):
     pieces.append((blob((s * 38, 128, 98), (19, 17, 19), name='eyebump'), skin_p))
-    pieces.append((blob((s * 36, 148, 106), (16, 5, 9), rot=(0.3, 0, -s * 0.38), name='brow'), lambda m, n: TD_C))
+    pieces.append((blob((s * 36, 148, 106), (16, 5, 9), rot=(0.3, 0, -s * 0.12), name='brow'), lambda m, n: TD_C))
 ho, hp = fuse(pieces, voxel=1.0, smooth=2, tris=0, name='head')
 MZ = lambda x: 134 - x * x / 140                                     # the mouth's line, curving back at the corners
 cut = blob((0, 87, 0), (80, 6.5, 44), seg=40, name='mouthcut')

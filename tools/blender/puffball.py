@@ -1,107 +1,118 @@
-# Puffball, redesigned as an earthstar (not a round ball): a tall ridged flask of a spore sac, taller than wide, standing
-# on a star of thick pointed rays that curl back at their tips. Two rays walk (legs), two lash (arms), the rest are fixed
-# round the base. On top a beaked pore, lit inside, that bursts (the Head). On the sac's front a scowl and a wide jagged
-# maw. Rotting: sores, olive rot with mould, glowing cracks between the ridges.
-import sys, os, math
+# Puffball (Bloater), redesigned again (NOTES 101): no longer a bulb on legs. A hunched, heavy brute carrying a huge
+# swollen puffball sac grown out of its back and shoulders, lumpy with buds, its pale skin cracked into plates with a few
+# cracks lit from inside where it is ready to burst (it does, on death). Under the sac's front edge a small head juts out
+# low on a thick neck: two sunk embers under a level brow, a slack jaw hanging open with a few yellowed teeth and spore
+# drool. Long heavy arms hang to the knees on thick knuckled fingers; short bowed root legs. Rotting in places.
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
 reset(); parts = []
-SAC, SAC_D = mix(CAP(1), ROOT, 0.35), mix(CAP(1), ROOT_D, 0.6)
-RAY_IN, RAY_OUT = FLESH(0.85), ROOT_D
-NR = 9                                                              # ridges round the sac
+SKIN_A, SKIN_B = mix(FLESH(1), C(0xb49c74), 0.3), mix(FLESH(1), C(0x8c7454), 0.5)        # the sac's plates, pale and dusty
+CRACK, CRACK_D = C(0x3c2c1e), C(0x2a1e14)
+BARK, BARK_D, BARK_L = ROOT, ROOT_D, mix(ROOT, ROOT_L, 0.5)
+DUST = mix(FLESH(1), C(0xd8d0b0), 0.5)
 
-def ridged(v, depth=0.15):
-    r = math.hypot(v.x, v.z)
-    if r < 1e-6: return v
-    a = math.atan2(v.z, v.x); k = 1 + depth * (abs(math.cos(a * NR / 2)) * 2 - 1)
-    return Vector((v.x * k, v.y, v.z * k))
-
-# ---------------------------------------------------------------- body: the ridged flask, a face, a ring of fixed rays
-EYES = [{'at': [s * 15, 146, 47], 'r': 6.5, 'out': [s * 0.38, 0.12, 0.92], 's': s} for s in (-1, 1)]
-BODY = Part('Body', [0, 56, 0], eyes=EYES)
-sac = lathe([(0, 200), (10, 198), (20, 190), (32, 172), (44, 148), (52, 122), (50, 98), (40, 78), (28, 62), (0, 56)], seg=18, name='sac')
-deform(sac, ridged)
+# ---------------------------------------------------------------- the sac: lumpy lobes, painted as cracked plates
+LOBES = [((0, 148, -26), (64, 58, 56)), ((-40, 132, -10), (36, 34, 34)), ((36, 176, -38), (32, 30, 30)), ((-12, 184, -44), (28, 26, 26)),
+         ((46, 134, -18), (27, 27, 27)), ((-30, 168, -46), (24, 22, 22))]
 def sac_paint(m, n):
-    a = math.atan2(m.z, m.x); crest = abs(math.cos(a * NR / 2))
-    if m.y < 66: return mix(SAC_D, ROT, 0.4)
-    return SAC if crest > 0.45 else SAC_D
-pieces = [(sac, sac_paint)]
-for s in (-1, 1):
-    pieces.append((blob((s * 13, 156, 41), (15, 5.5, 8), rot=(0.1, 0, -s * 0.42), name='brow'), lambda m, n: SAC_D))
-    pieces.append((blob((s * 28, 60, 2), (16, 12, 16), name='hipsock'), lambda m, n: RAY_OUT))
-    pieces.append((blob((s * 54, 120, 14), (11, 11, 11), name='armsock'), lambda m, n: SAC_D))
-body, bp = fuse(pieces, voxel=0.8, smooth=1, tris=3000, name='sac')
-BODY.add(body, bp)
-pj = projector(body)
-# the maw: a wide dark gash across the front, ragged teeth top and bottom
-BODY.add(decal(pj, (0, 116, 56), (0, -0.05, 1), 27, seg=40, rings=4, lift=0.6, squash=(1, 0.34), wobble=0.12, seed=7), lambda m, n: MOUTH)
-for i in range(9):
-    x = -21 + i * 5.25; c = 116 + 8.6 * math.sqrt(max(0, 1 - (x / 27) ** 2)) - 1.2; L = 5.5 if i % 2 else 3.6
-    h = pj.ray_cast(Vector((x, c, 90)), Vector((0, 0, -1)), 80)
-    if h[0] is not None: BODY.add(skin([tuple(h[0] - h[1] * 0.5), tuple(h[0] + h[1] * 2.6 + Vector((0, -L * 1.3, 0)))], [2.4, 0.15], sub=1, name='t'), lambda m, n: TOOTH, 20)
-    c2 = 116 - 8.6 * math.sqrt(max(0, 1 - (x / 27) ** 2)) + 1.2; L2 = 4.6 if i % 2 == 0 else 3
-    h = pj.ray_cast(Vector((x * 0.95, c2, 90)), Vector((0, 0, -1)), 80)
-    if h[0] is not None and 0 < i < 8: BODY.add(skin([tuple(h[0] - h[1] * 0.5), tuple(h[0] + h[1] * 2.4 + Vector((0, L2 * 1.3, 0)))], [2.1, 0.15], sub=1, name='t'), lambda m, n: TOOTH, 20)
-# glowing cracks down a few of the ridge valleys, sores, rot
-for a in (2.1, 3.0, 4.4, 5.3):
-    av = round(a / (2 * math.pi / NR) - 0.5) * (2 * math.pi / NR) + math.pi / NR
-    pts = [(math.cos(av) * 60, y, math.sin(av) * 60) for y in (160, 140, 118, 96, 80)]
-    BODY.add(ribbon(pj, pts, 2.8, lambda p: (p.x, 0, p.z), lift=0.6), lambda m, n: OOZE)
-sore(BODY.add, pj, (40, 100, 34), (0.8, 0, 0.6), 5, 21)
-sore(BODY.add, pj, (-46, 150, -18), (-0.9, 0.2, -0.3), 4, 24)
-rot_patch(BODY.add, pj, (-30, 120, -44), (-0.6, 0, -0.8), 12, 27)
-rot_patch(BODY.add, pj, (34, 166, -26), (0.6, 0.5, -0.5), 9, 30)
+    if m.y < 104 and n.y < -0.2: return CRACK_D                        # where it sits on the shoulders, in shadow
+    return SKIN_A if n.y > -0.15 else SKIN_B
 
-# the fixed rays round the base: thick, pointed, pale inside, curling back up at the tips
-def ray(a, reach, rise, r0, name='ray'):
-    d = Vector((math.cos(a), 0, math.sin(a)))
-    pts = [tuple(d * 30 + Vector((0, 62, 0))), tuple(d * (30 + reach * 0.45) + Vector((0, 48, 0))), tuple(d * (30 + reach * 0.85) + Vector((0, 32, 0))), tuple(d * (30 + reach) + Vector((0, 32 + rise, 0)))]
-    ob = skin(pts, [r0, r0 * 0.78, r0 * 0.5, r0 * 0.3], sub=2, name=name)
-    ob2, _ = fuse([(ob, None)], voxel=1.0, smooth=2, tris=0, name=name)
-    sharpen(ob2, Vector(pts[2]), Vector(pts[3]) + (Vector(pts[3]) - Vector(pts[2])).normalized() * 8, r0 * 0.7)
-    decimate(ob2, 360)
-    return ob2, (lambda m, n: RAY_IN if n.y > 0.15 else RAY_OUT)
-for a in (math.pi / 2 + 0.55, math.pi / 2 - 0.55, -math.pi / 2, -math.pi / 2 + 0.8, -math.pi / 2 - 0.8):
-    ob, pt = ray(a, 52 if a > 0 else 58, 16, 11)
-    BODY.add(ob, pt)
+BODY = Part('Body', [0, 58, 0])
+trunk = skin([(0, 56, -2), (0, 80, 4), (0, 104, 12), (0, 122, 18)], [(34, 30), (40, 34), (38, 32), (30, 26)], sub=2, name='trunk')
+pieces = [(trunk, lambda m, n: BARK), (blob((0, 78, 20), (29, 24, 19), name='belly'), lambda m, n: ROOT_D)]
+pieces += [(blob((s * 24, 60, -2), (18, 16, 18), name='hip'), lambda m, n: BARK) for s in (-1, 1)]
+pieces += [(blob((s * 44, 118, 14), (17, 17, 17), name='sho'), lambda m, n: BARK) for s in (-1, 1)]
+pieces += [(blob(c, r, name='lobe'), sac_paint) for c, r in LOBES]
+body, bp = fuse(pieces, voxel=1.0, smooth=2, tris=4200, name='body')
+BODY.add(body, bp); pj = projector(body)
+# the cracks: the dried skin split into plates; a few cracks lit from inside where it is ready to burst
+rng = random.Random(11)
+def crack(c, r, a0, lit, steps=6):
+    """a jagged crack wandering over a lobe (centre c, radii r) from direction a0, laid on the surface"""
+    th, ph = a0; pts = []
+    for k in range(steps):
+        th += rng.uniform(-0.28, 0.28); ph += rng.uniform(0.16, 0.3)
+        o = Vector((math.cos(th) * math.cos(ph), math.sin(ph), math.sin(th) * math.cos(ph)))
+        h = pj.ray_cast(Vector(c) + o * 200, -o, 260)
+        if h[0] is not None: pts.append(tuple(h[0]))
+    if len(pts) >= 3:
+        cc = Vector(c)
+        BODY.add(ribbon(pj, pts, 4.4 if lit else 3.0, lambda p: (p - cc), lift=0.5, taper=True), lambda m, n: GLOW(0.95) if lit else CRACK)
+for i, (c, r) in enumerate(LOBES):
+    for k in range(3 if i == 0 else 2 if r[0] > 26 else 1):
+        crack(c, r, (rng.uniform(0, 2 * math.pi), rng.uniform(-0.6, 0.2)), lit=(k == 0 and i in (0, 2, 3)))
+for (c, r) in LOBES:                                                     # darker plates, the skin's dust worn off
+    for k in range(4 if r[0] > 40 else 2):
+        o = Vector((rng.uniform(-1, 1), rng.uniform(-0.2, 1), rng.uniform(-1, 1))).normalized(); h = pj.ray_cast(Vector(c) + o * 200, -o, 260)
+        if h[0] is not None: BODY.add(decal(pj, tuple(h[0]), tuple(o), r[0] * rng.uniform(0.22, 0.34), seg=7, rings=1, lift=0.35, spin=rng.uniform(0, 3), wobble=0.25, seed=k), lambda m, n: SKIN_B)
+for k in range(12):                                                      # finer splits between them on the big lobe
+    crack(LOBES[0][0], LOBES[0][1], (rng.uniform(0, 2 * math.pi), rng.uniform(-0.5, 0.5)), lit=False, steps=4)
+grooves(BODY, pj, (0, 8), 58, 112, 9, ROOT_D, width=2.6, skip=lambda p: p.y > 118 or (abs(p.x) < 24 and p.z > 26), seed=3)
+# buds: small puffballs swelling out of the sac
+for (c, r) in ((( 22, 196, -10), 9), ((-46, 160, 4), 8), ((52, 150, -40), 7), ((-6, 140, 30), 7.5), ((-50, 120, -36), 6), ((14, 120, -78), 9)):
+    o = (Vector(c) - Vector(LOBES[0][0])).normalized(); h = pj.ray_cast(Vector(c) + o * 60, -o, 140)
+    if h[0] is None: continue
+    at = h[0] + o * r * 0.45
+    BODY.add(blob(tuple(at), (r, r * 0.9, r), name='bud'), lambda m, n: SKIN_A if n.y > -0.3 else SKIN_B, 160)
+    BODY.add(decal(pj, tuple(at + o * r * 0.9), tuple(o), r * 0.32, seg=10, rings=1, lift=r + 0.2), lambda m, n: CRACK_D)
+# the pore on top it vents from, lit inside, dusted round
+for c, d, r in (((0, 206, -26), (0, 1, 0.1), 7), ((36, 206, -40), (0.3, 1, -0.2), 4.5)):
+    BODY.add(decal(pj, c, d, r * 1.9, seg=18, rings=2, lift=0.7, wobble=0.3, seed=4), lambda m, n: DUST)
+    BODY.add(decal(pj, c, d, r, seg=16, rings=1, lift=1.0), lambda m, n: CRACK_D)
+    BODY.add(decal(pj, c, d, r * 0.55, seg=12, rings=1, lift=1.3), lambda m, n: GLOW(1))
+sore(BODY.add, pj, (24, 92, 26), (0.6, 0, 1), 5, 13)
+sore(BODY.add, pj, (-30, 70, -20), (-0.8, 0, -0.5), 4.5, 17)
+rot_patch(BODY.add, pj, (-28, 100, 22), (-0.6, 0.2, 1), 9, 21)
+rot_patch(BODY.add, pj, (30, 70, -26), (0.7, 0, -0.7), 8, 25)
+for o in tuft((-36, 112, 10), (-0.7, 0.4, 0.5), 4, n=6, seed=5): BODY.add(o, lambda m, n: MOLD, 40)
+for o in tuft((40, 108, 20), (0.7, 0.3, 0.6), 3.5, n=5, seed=8): BODY.add(o, lambda m, n: MOLD, 40)
+grow_mushrooms(BODY, pj, [((-52, 116, 2), (-0.8, 0.6, 0.2), 14, 6), ((50, 112, -6), (0.8, 0.6, 0), 11, 5), ((-46, 108, 12), (-0.7, 0.5, 0.6), 9, 4)])
 parts.append(BODY)
 
-# ---------------------------------------------------------------- legs: two rays it walks on, down to sharp points
-def leg(s):
-    X = lambda x: s * x
-    pts = [(X(30), 62, 2), (X(52), 52, 4), (X(66), 26, 8), (X(70), 1, 10)]; rad = [15, 12, 8, 2]
-    sk = skin(pts, rad, sub=2, name='leg')
-    ob, _ = fuse([(sk, None), (blob((X(30), 60, 2), (15, 15, 15), name='ball'), None)], voxel=1.0, smooth=2, tris=0, name='leg')
-    sharpen(ob, Vector(pts[2]), Vector((X(71), 0.3, 10)), 9)
-    deform(ob, lambda v: Vector((v.x, max(v.y, 0.3), v.z)))
-    decimate(ob, 700)
-    P = Part('LegFront' if s > 0 else 'LegBack', [X(30), 52, 0]); P.add(ob, lambda m, n: RAY_IN if (n.y > 0.2 and m.y > 30) else RAY_OUT)
-    pl = projector(ob)
-    P.add(ribbon(pl, [(X(42), 64, 4), (X(54), 58, 6), (X(62), 44, 8)], 2.4, lambda p: (0, 1, 0)), lambda m, n: OOZE)
-    return P
+# ---------------------------------------------------------------- arms: long and heavy, hanging to the knees
+def limb_grooves(P, ob, path, n=4, colour=None, seed=0):
+    """bark grooves running down a limb along path (a few points down its middle)"""
+    pl = projector(ob); rr = random.Random(seed); colour = colour or BARK_D
+    for k in range(n):
+        a0 = k * 2 * math.pi / n + rr.uniform(-0.3, 0.3); pts = []
+        for j in range(len(path) - 1):
+            A, B = Vector(path[j]), Vector(path[j + 1]); ax = (B - A).normalized(); u = ax.orthogonal().normalized(); w = ax.cross(u)
+            for t in (0.15, 0.55, 0.9):
+                aa = a0 + rr.uniform(-0.12, 0.12); o = u * math.cos(aa) + w * math.sin(aa); c = A.lerp(B, t)
+                h = pl.ray_cast(c + o * 60, -o, 80)
+                if h[0] is not None: pts.append(tuple(h[0]))
+        if len(pts) >= 3: P.add(ribbon(pl, pts, 2.4, lambda p, c=Vector(path[1]): (p - c), lift=0.45, taper=False), lambda m, n: colour)
+for s in (-1, 1):
+    P, ob = root_arm(s, [s * 44, 118, 14], (s * 46, 118, 14), (s * 60, 78, 28), (s * 58, 40, 42), [15, 12.5, 11.5], fingers=3, f_len=24, curl=(0, -1, 0.5), spread=0.55, paint=lambda m, n: BARK)
+    limb_grooves(P, ob, [(s * 46, 118, 14), (s * 60, 78, 28), (s * 58, 44, 42)], n=4, seed=5 + s)
+    parts.append(P)
 
-# ---------------------------------------------------------------- arms: two rays that lash, from high on the sac's sides
-def arm(s):
-    X = lambda x: s * x
-    pts = [(X(54), 120, 14), (X(76), 114, 24), (X(90), 96, 36), (X(94), 80, 46), (X(90), 72, 56)]; rad = [10, 8.5, 6.5, 4.2, 1.8]
-    sk = skin(pts, rad, sub=2, name='arm')
-    ob, _ = fuse([(sk, None), (blob((X(54), 120, 14), (10.5, 10.5, 10.5), name='ball'), None)], voxel=0.9, smooth=2, tris=0, name='arm')
-    sharpen(ob, Vector(pts[3]), Vector((X(86), 68, 62)), 6)
-    decimate(ob, 700)
-    P = Part('ArmFront' if s > 0 else 'ArmBack', [X(66), 120, 18]); P.add(ob, lambda m, n: RAY_IN if n.y > 0.2 else RAY_OUT)
-    return P
-parts += [leg(-1), leg(1), arm(-1), arm(1)]
+# ---------------------------------------------------------------- legs: short, bowed, thick
+for s in (-1, 1):
+    P, ob = root_leg(s, [s * 24, 56, -2], (s * 25, 62, -2), (s * 34, 36, 8), (s * 32, 12, 4), [19, 16, 13.5], toes=3, toe_len=22, paint=lambda m, n: BARK_D if m.y < 9 else BARK)
+    limb_grooves(P, ob, [(s * 25, 62, -2), (s * 34, 36, 8), (s * 32, 16, 4)], n=4, seed=9 + s)
+    parts.append(P)
 
-# ---------------------------------------------------------------- head: a beaked pore, ringed with points, lit inside
-HEAD = Part('Head', [0, 176, 0])
-beak = lathe([(9, 216), (12, 210), (17, 198), (24, 186), (26, 180), (0, 178)], seg=18, name='beak')
-deform(beak, lambda v: ridged(v, 0.12))
-HEAD.add(beak, lambda m, n: SAC_D if m.y > 200 else SAC, 300)
-for i in range(7):
-    a = i * 2 * math.pi / 7 + 0.2
-    HEAD.add(skin([(math.cos(a) * 10, 212, math.sin(a) * 10), (math.cos(a) * 14, 222, math.sin(a) * 14)], [3.2, 0.2], sub=1, name='pt'), lambda m, n: SAC_D, 30)
-HEAD.add(lathe([(0, 214.5), (9.5, 214.5), (6, 206), (0, 204)], seg=16, name='pore'), lambda m, n: GLOW(1), 60)
+# ---------------------------------------------------------------- head: small, low, jutting out under the sac
+EYES = [{'at': [s * 6.5, 106, 64], 'r': 3.2, 's': s, 'out': [s * 0.4, 0.05, 0.92]} for s in (-1, 1)]
+HEAD = Part('Head', [0, 112, 30], eyes=EYES)
+hp = [(skin([(0, 114, 24), (0, 108, 38)], [17, 16], sub=2, name='neck'), lambda m, n: BARK),
+      (blob((0, 104, 50), (14, 17, 16), name='skull'), lambda m, n: BARK if n.y > -0.3 else BARK_D),
+      (blob((0, 85, 54), (10, 10, 11), rot=(0.55, 0, 0), name='jaw'), lambda m, n: BARK_D),
+      (skin([(-12, 111, 60), (0, 112, 64), (12, 111, 60)], [4.2, 4.8, 4.2], sub=1, name='brow'), lambda m, n: BARK_D)]
+ho, hpp = fuse(hp, voxel=0.6, smooth=2, tris=1700, name='head')
+HEAD.add(ho, hpp); ph = projector(ho); seat_eyes(EYES, ph, sink=0.45)
+# the slack jaw: a dark gape, a few uneven yellowed teeth hanging from the top, spore drool
+HEAD.add(decal(ph, (0, 88, 62), (0, -0.35, 1), 7, seg=24, rings=3, lift=0.5, squash=(0.8, 1.35), wobble=0.18, seed=9), lambda m, n: MOUTH)
+for x, L in ((-5.5, 3.6), (-2.2, 5.2), (1.4, 2.6), (4.6, 4.8)):
+    h = ph.ray_cast(Vector((x * 0.75, 94, 90)), Vector((0, 0, -1)), 60)
+    if h[0] is not None: HEAD.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 1.0 + Vector((0, -L, 0.4)))], [1.3, 0.12], sub=1, name='t'), lambda m, n: TOOTH, 14)
+HEAD.add(skin([(2.2, 80, 62), (2.9, 73, 61.5), (3.1, 65, 60)], [1.3, 0.9, 0.35], sub=1, name='drool'), lambda m, n: GLOW(0.6), 40)
+HEAD.add(skin([(-3, 80.5, 62), (-3.5, 75, 61.6)], [1.0, 0.3], sub=1, name='drool'), lambda m, n: GLOW(0.6), 24)
+rot_patch(HEAD.add, ph, (-14, 108, 52), (-0.8, 0.4, 0.4), 6, 31)
 parts.append(HEAD)
 
-export('Puffball', parts, out_path('Puffball'), height=215)
+export('Puffball', parts, out_path('Puffball'), height=215, reach=0.2)   # its arms hang and swing; they don't reach out in front

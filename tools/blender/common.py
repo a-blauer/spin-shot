@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 
 ROOT, ROOT_D, ROOT_L = C(0x6e4a30), C(0x4c3222), C(0x8a6444)
 GILL_A, GILL_B = C(0x4a3222), C(0x6e5038)
-MOUTH, TOOTH, BLACK = C(0x1a0e0c), C(0xe8dcc0), C(0x1c120c)
+MOUTH, TOOTH, BLACK = C(0x1a0e0c), C(0xb8a47a), C(0x1c120c)
 ROT, ROT2, MOLD, OOZE = C(0x2e2c18), C(0x55542e), C(0xc4cab0), GLOW(0.75)
 SPOT = FLESH(1.0)
 FACE = [0.06, 0.055, 0.05, 0, 0.62, 0]

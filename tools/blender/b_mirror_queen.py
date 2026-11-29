@@ -62,7 +62,7 @@ for s in (-1, 1):                                                    # long thin
 EYES = [{'at': [s * 5.5, 196, 15], 'r': 3.2, 's': s, 'out': [s * 0.2, 0, 1]} for s in (-1, 1)]
 HEAD = Part('Head', [0, 180, 2], eyes=EYES)
 fo, fp = fuse([(skin([(0, 178, 2), (0, 194, 6), (0, 214, 6), (0, 224, 4)], [(9, 8), (11, 10), (10, 9), (8, 7)], sub=2, name='face'), lambda m, n: mix(FLESH(0.9), DARK, 0.35))] +
-              [(blob((s * 6, 200, 13.5), (5.5, 1.8, 3), rot=(0, 0, s * 0.42), name='brow'), lambda m, n: DARK) for s in (-1, 1)], voxel=0.45, smooth=2, tris=1200, name='face')
+              [(blob((s * 6, 200, 13.5), (5.5, 1.8, 3), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: DARK) for s in (-1, 1)], voxel=0.45, smooth=2, tris=1200, name='face')
 HEAD.add(fo, fp); pf = projector(fo); seat_eyes(EYES, pf)
 HEAD.add(decal(pf, (0, 186, 14), (0, -0.1, 1), 3.2, seg=14, rings=1, lift=0.4, squash=(1, 0.4)), lambda m, n: MOUTH)
 par = lathe([(0, 244), (14, 242), (44, 236), (74, 230), (96, 226), (98, 223), (90, 221), (50, 224), (12, 226), (0, 226)], seg=12, name='parasol')

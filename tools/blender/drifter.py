@@ -29,7 +29,7 @@ BODY = Part('Body', [0, 62, 0], eyes=EYES)
 dome = lathe([(0, 118), (3, 116), (6, 110), (14, 104), (26, 98), (36, 88), (40, 76), (38, 66), (30, 60), (0, 58)], seg=16, name='dome')
 deform(dome, ridge)
 dp = lambda m, n: GILL_A if n.y < -0.5 else (mix(CAP(1), ROOT_D, 0.35) if abs(math.cos(math.atan2(m.z, m.x) * NR / 2)) < 0.35 else CAP(1))
-pieces = [(dome, dp)] + [(blob((s * 9.5, 89, 33), (8, 2.6, 4.4), rot=(0.25, 0, s * 0.42), name='brow'), lambda m, n: mix(CAP(1), ROOT_D, 0.5)) for s in (-1, 1)]
+pieces = [(dome, dp)] + [(blob((s * 9.5, 89, 33), (8, 2.6, 4.4), rot=(0.25, 0, s * 0.12), name='brow'), lambda m, n: mix(CAP(1), ROOT_D, 0.5)) for s in (-1, 1)]
 do, dpp = fuse(pieces, voxel=0.7, smooth=1, tris=2400, name='dome')
 BODY.add(do, dpp); pj = projector(do)
 BODY.add(blob((0, 58, 2), (15, 9, 15), name='socket'), lambda m, n: FLESH(1), 200)        # the socket the mouth hangs from

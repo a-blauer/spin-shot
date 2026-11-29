@@ -17,7 +17,7 @@ st = skin([(0, 70, 0), (0, 94, 2), (0, 116, 3), (0, 128, 3)], [(24, 23), (22, 21
 socks = [blob((s * 15, 72, 0), (14, 13, 14), name='hip') for s in (-1, 1)] + [blob((s * 19, 118, 3), (12, 12, 12), name='sho') for s in (-1, 1)]
 body, bp = fuse([(st, lambda m, n: FLESH(0.9) if m.y > 84 else ROOT)] + [(o, lambda m, n: ROOT) for o in socks], voxel=0.8, smooth=3, tris=1600, name='body')
 BODY.add(body, bp); pj = projector(body)
-BODY.add(decal(pj, (0, 92, 20), (0, 0, 1), 15, seg=40, rings=6, lift=0.8, squash=(1, 1.5), wobble=0.06, seed=3), lambda m, n: FLESH(1))
+gill_chest(BODY.add, pj, (0, 92, 20), 14, squash=(0.95, 1.5), n=6)
 BODY.add(ribbon(pj, [(-11, 116, 6), (-10, 104, 9), (-8, 92, 10), (-9, 82, 9)], 2.2, lambda p: (-0.6, 0, 1), lift=0.6), lambda m, n: OOZE)
 sore(BODY.add, pj, (9, 98, 8), (0.6, 0, 1), 3.4, 3)
 rot_patch(BODY.add, pj, (-9, 78, -8), (-0.6, 0, -1), 6, 6)
@@ -34,7 +34,7 @@ for i in range(8):
     TEETH.append({'a': c, 'b': [c[0] * 0.35, 132 + (c[1] - 132) * 0.35, 17.6], 'r': 1.5})
 HEAD = Part('Head', [0, 128, 3], eyes=EYES, teeth=TEETH)
 face = [(skin([(0, 122, 3), (0, 140, 4), (0, 160, 4)], [16, 15, 15], sub=2, name='neck'), lambda m, n: FLESH(1))]
-for s in (-1, 1): face.append((blob((s * 7, 146.5, 14), (7, 2.4, 4), rot=(0, 0, s * 0.45), name='brow'), lambda m, n: FLESH(0.7)))
+for s in (-1, 1): face.append((blob((s * 7, 146.5, 14), (7, 2.4, 4), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: FLESH(0.7)))
 face.append((lathe([(5.6, 2.6), (7.2, 0.5), (6.6, -1.6), (4.2, -2)], seg=14, name='lips'), lambda m, n: FLESH(0.75)))
 bake_world(transform(face[-1][0], Matrix.Translation((0, 132, 13.6)) @ Matrix.Rotation(math.pi / 2, 4, 'X')))
 fo, fp = fuse(face, voxel=0.5, smooth=2, tris=1600, name='face')
