@@ -1616,3 +1616,39 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   (zf/anim.py) for both remakes, joint gaps (zf/gaps.py: at most 2.4), hitboxes (hb/run2.py: Puffball, Truffle and the
   rest 0% missed, 0% phantom), stills in a Descent room. dg0 55, parts and combat errs [], wt boom [902,897] trap
   [1,300].
+
+## (102) The Blight, second batch: Sporeling, Drifter, Spore Pod, Inkcap and Shrieker remade
+- The five the review in (101) left weak.
+- Spore Pod (tools/blender/spore_pod.py): not red bulbs with a seam that read as one huge eye. A clutch of fungal eggs in
+  a nest of mycelium: pale leathery sacs of different sizes veined with the strain's glow, dark at the base; the big one
+  in the middle (the Head, which trembles before it hatches) is tearing open on top, flaps peeled back round a dark
+  hole with something lit inside.
+- Drifter (drifter.py): not a face on an onion dome. A fungal jellyfish: a ribbed bell in the cap colour paling to a
+  frilled rim, a lit vent on top, small lit pores round the rim, two small embers at the front; five long round
+  tentacles with barbs and lit beads; under the bell a short lamprey maw tipped forward so its two rings of teeth and
+  lit gullet face the player (hanging straight down it read as a pale sack).
+- Sporeling (sporeling.py): bulked up so it is not a stick figure at range: thicker spine, ribs and limbs, longer back
+  spines, a wider hood.
+- Inkcap (inkcap.py): slimmer stalk, hips, legs and arms (it had teddy-bear proportions). The face was a pale round
+  head under the cap: now the stalk runs on up into the cap and the face has gone dark with the ink running down from
+  it, only the lit eyes under one heavy ridge and the teeth of a ragged gash showing, ink dribbling from the mouth. The
+  ink drips at the front of the rim are gone (they framed the face like hair) and the rim's bite is calmer there.
+- Shrieker (shrieker.py): slimmer stalk, hips, shoulders and limbs, a narrower face, uneven teeth, and a dark gill panel
+  on the chest instead of the pale one (it read as a teddy bear's tummy).
+- Checks: walk and attack poses (zf/anim.py) for Sporeling, Inkcap, Drifter and Shrieker; joint gaps (zf/gaps.py) at
+  most 1.3 (the Drifter's tentacles dip 9 below the floor in a lunge, but a flyer hovers 80 up); hitboxes (hb/run2.py)
+  0% missed, 0% phantom on all 15 regulars, the Spore Pod and the Grasping Mycel; stills in the village and from
+  the review stage. dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300].
+- Test kit: zf/gaps2.py and hb/run3.py are the same scans on the second test server (port 8772), so they can run beside
+  zf/anim.py; gaps2's boss branch spawns the boss directly (the old D.enter(5) no longer reaches a boss room).
+
+## (103) King Puffcap's head remade
+- It was a ridged red bulb with a cartoon face: heavy lids slanted into a scowl, jowls, an underbite with two tusks.
+- Now (tools/blender/b_king_puff.py) the puffball has swallowed the king: a huge lumpy growth of six fused lobes up out
+  of the collar, cracked into plates, darker where the dust has worn off, a few cracks lit, buds swelling out of it,
+  mould and a sore; his face sunk low in its front, small and gaunt: two embers under one heavy level ridge, a thin
+  wide gash of a mouth with uneven yellowed teeth, the beard of spore-tendrils (three lit at the tips, was seven). The
+  crown sits askew and sinks into the swelling, tarnished, two points snapped short, mould on the band; the growth
+  bulges up through it to a lit pore. The ruff and the ermine are grubbier. Robe, hands and scepter as before.
+- Checks: hitboxes 0% missed, 0% phantom, head credited 100%; joint gaps at most 3.9 at scale 1.9 (the old model's were
+  up to 4.4: the robe's sleeves and hem, unchanged); stills from the review stage.
