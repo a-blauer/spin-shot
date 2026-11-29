@@ -2,6 +2,7 @@
 // panels with clipped corners. Crosshair with spread/kick, hit markers, damage arcs, floating numbers,
 // banners, toasts, boss bar, power-up timers, casino menus (with live slot reels), inventory and death card.
 import { BUILDS, TIERS } from './builds.js';
+import { ITEM, itemHex, itemSvg } from './items.js';
 import { ATTACK_LABEL } from './enemies.js';
 import { TONICS } from './data.js';
 import { cash } from './data.js';
@@ -267,6 +268,7 @@ export class Hud {
     this.drawVignette(game, P);
     if (!P.dead) this.drawCornerShade(W, H, S);
     if (!P.dead) this.drawAimShade(game);
+    if (!P.dead && P.items && P.items.frenzy() > 0) this.drawFrenzy(P);
     if (game.vm.scoped && !P.dead) this.drawScope(W, H, S);
     if (!P.dead) this.drawEnemyBars(game, P);
     if (this.needMouse && !P.dead) { const S2 = this.S; this.g.fillStyle = 'rgba(20,10,16,0.75)'; this.g.fillRect(this.W / 2 - 250 * S2, this.H * 0.62, 500 * S2, 54 * S2); this.text('CLICK TO GRAB THE MOUSE', this.W / 2, this.H * 0.62 + 37 * S2, 30 * S2, GOLD, 'center', F_BIG, 400, 0.1); }
@@ -370,6 +372,28 @@ export class Hud {
     const g = this.g, W = this.W, H = this.H, R = Math.hypot(W, H) / 2;
     const gr = g.createRadialGradient(W / 2, H / 2, R * 0.36, W / 2, H / 2, R);
     gr.addColorStop(0, 'rgba(10,7,12,0)'); gr.addColorStop(1, `rgba(10,7,12,${(0.45 * a).toFixed(3)})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  // the room chest's items: a medallion each in its rarity's colour, II at full power, and a ring that fills for the ones
+  // that come round on a timer (bright when it is about to go)
+  itemImg(it) { if (!it.img) { it.img = new Image(); it.img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(itemSvg(it).replace('<svg ', '<svg width="96" height="96" ')); } return it.img.complete && it.img.naturalWidth ? it.img : null; }
+  drawItems(P, x, y, S) {
+    const R = P.items; if (!R) return; const keys = R.keys(); if (!keys.length) return;
+    const g = this.g, r = 18 * S, T = Math.PI * 2;
+    keys.forEach((k, i) => {
+      const it = ITEM[k]; if (!it) return; const cx = x + r + 4 * S + i * (2 * r + 12 * S), cy = y;
+      g.beginPath(); g.arc(cx, cy, r + 4 * S, 0, T); g.fillStyle = 'rgba(10,6,8,0.7)'; g.fill();
+      g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = itemHex(it); g.fill();
+      const im = this.itemImg(it); if (im) g.drawImage(im, cx - r * 0.64, cy - r * 0.64, r * 1.28, r * 1.28);
+      const c = R.charge(k);
+      if (c >= 0) { g.beginPath(); g.arc(cx, cy, r + 4 * S, -Math.PI / 2, -Math.PI / 2 + T * c); g.lineWidth = 3 * S; g.strokeStyle = c >= 0.98 ? '#fff6cc' : 'rgba(255,214,120,0.85)'; g.stroke(); }
+      if (R.lv(k) > 1) { g.beginPath(); g.arc(cx + r * 0.78, cy + r * 0.78, 9 * S, 0, T); g.fillStyle = '#ffd36a'; g.fill(); this.text('II', cx + r * 0.78, cy + r * 0.78 + 4.5 * S, 12 * S, '#1a120a', 'center', F_TXT, 800, 0); }
+    });
+  }
+  drawFrenzy(P) {
+    const g = this.g, W = this.W, H = this.H, R = Math.hypot(W, H) / 2, a = 0.32 + 0.12 * Math.sin(this.time * 9);
+    const gr = g.createRadialGradient(W / 2, H / 2, R * 0.45, W / 2, H / 2, R);
+    gr.addColorStop(0, 'rgba(255,60,20,0)'); gr.addColorStop(1, `rgba(255,70,25,${a.toFixed(3)})`);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
   drawScope(W, H, S) {
@@ -486,6 +510,7 @@ export class Hud {
     const my = y - 92 * S;
     const ms = `$${Math.floor(P.money / 10).toLocaleString()}`;
     const mw = game.descent ? -18 * S : this.text(ms, x, my, 60 * S, GOLD, 'left', F_BIG, 400, 0.12);   // no money in the Descent
+    if (game.descent) this.drawItems(P, x, my - 16 * S, S);
     let lx = x + mw + 18 * S;
     if (game.doublePoints > 0) lx += this.text('x2', lx - 8 * S, my - 30 * S, 28 * S, GOLD, 'left', F_BIG, 400, 0.12) + 6 * S;
     // health
@@ -1160,7 +1185,7 @@ export class Hud {
       g.fillStyle = 'rgba(214,170,80,0.35)'; g.fillRect(lx + lw - 2 * S, y + 24 * S, 2 * S, h - 80 * S);
     }
     const x = xAll + lw + 14 * S, w = wAll - lw - 14 * S;
-    this.text('UPGRADES', x + pad, y + 62 * S, 52 * S, GOLD, 'left', F_BIG, 400, 0.08);
+    this.text(game.descent ? 'ITEMS' : 'UPGRADES', x + pad, y + 62 * S, 52 * S, GOLD, 'left', F_BIG, 400, 0.08);
     let cx = x + w - pad;
     for (const [lab, val, col] of [['POWER', Math.round(P.power()), BONE], ['HEADSHOTS', P.headshots, BONE], ['KILLS', P.kills, BONE]]) {
       const vw = this.text(`${val}`, cx, y + 60 * S, 30 * S, col, 'right', F_BIG, 400, 0.1);
@@ -1168,14 +1193,15 @@ export class Hud {
       cx -= Math.max(vw, lw) + 40 * S;
     }
     g.fillStyle = GOLD; g.fillRect(x + pad, y + 84 * S, w - pad * 2, 2 * S);
-    // suit sets: count toward the next bonus at 3 / 6 / 9
-    { let sx = x + pad; const sy = y + 110 * S;
+    // suit sets: count toward the next bonus at 3 / 6 / 9 (not in the Descent, which has no buffs)
+    if (!game.descent) { let sx = x + pad; const sy = y + 110 * S;
       SUITS.forEach((k, i) => {
         const n = (P.suitCounts || {})[k] || 0, t = (P.suitTiers || {})[k] || 0;
         this.suit(i, sx + 11 * S, sy, 12 * S, SUIT_HEX[k]);
         const tw = this.text(`${n}/${Math.min(9, (t + 1) * 3)}  ${SUIT_BONUS[k]}${t > 1 ? ' x' + t : ''}`, sx + 30 * S, sy + 7 * S, 16 * S, t > 0 ? SUIT_HEX[k] : 'rgba(242,232,213,0.55)', 'left', F_TXT, 700, 0.08);
         sx += tw + 62 * S;
       }); }
+    if (game.descent) { this.drawItemList(P, x + pad, y + 120 * S, w - pad * 2, y + h - 56 * S, S); this.hints('[Tab] Close', W / 2, y + h - 28 * S, 18 * S); return; }
     const list = P.upgradeOrder;
     if (!list.length) this.text('No upgrades yet. Chests and the workbench give them.', x + pad, y + 172 * S, 20 * S, '#bdb3a2', 'left', F_TXT, 600);
     const top = y + 136 * S, bottom = y + h - 56 * S;
@@ -1200,6 +1226,22 @@ export class Hud {
       dl.slice(0, maxL).forEach((l, k) => this.text(k === maxL - 1 && dl.length > maxL ? l + '...' : l, tx0, by + 34 * S + (k + 0.85) * lh, 16 * S, '#c9bfae', 'left', F_TXT, 600, 0.05));
     });
     this.hints('[Tab] Close', W / 2, y + h - 28 * S, 18 * S);
+  }
+  // the Tab screen's list of the room chest's items: what each one does at the stage you have it
+  drawItemList(P, x, top, w, bottom, S) {
+    const g = this.g, keys = P.items ? P.items.keys() : [];
+    if (!keys.length) { this.text('No items yet. Every room you clear has a chest: take one of its three.', x, top + 40 * S, 20 * S, '#bdb3a2', 'left', F_TXT, 600); return; }
+    const cols = keys.length > 4 ? 2 : 1, gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, rows = Math.ceil(keys.length / cols), ch = Math.min(96 * S, (bottom - top) / rows - gap);
+    keys.forEach((k, i) => {
+      const it = ITEM[k], n = P.items.lv(k), col = itemHex(it), bx = x + (i % cols) * (cw + gap), by = top + Math.floor(i / cols) * (ch + gap);
+      this.rrect(bx, by, cw, ch, 8 * S); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fill(); g.fillStyle = col; g.fillRect(bx, by + 6 * S, 4 * S, ch - 12 * S);
+      const r = Math.min(ch * 0.36, 30 * S), cx = bx + 16 * S + r, cy = by + ch / 2;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); const im = this.itemImg(it); if (im) g.drawImage(im, cx - r * 0.64, cy - r * 0.64, r * 1.28, r * 1.28);
+      const tx = cx + r + 14 * S, nw = this.text(it.name, tx, by + 28 * S, 22 * S, col, 'left', F_TXT, 700, 0.1);
+      this.chip(n > 1 ? 'FULL POWER' : 'STAGE 1', tx + nw + 10 * S, by + 21 * S, 13 * S, n > 1 ? '#ffd36a' : 'rgba(242,232,213,0.7)');
+      const dl = this.wrap(n > 1 ? it.s2 : it.s1, cw - (tx - bx) - 14 * S, 17 * S), lh = this.fs(17 * S) * 1.25, maxL = Math.max(1, Math.floor((ch - 36 * S) / lh));
+      dl.slice(0, maxL).forEach((l, q) => this.text(q === maxL - 1 && dl.length > maxL ? l + '...' : l, tx, by + 34 * S + (q + 0.85) * lh, 17 * S, '#d6ccbb', 'left', F_TXT, 600, 0.05));
+    });
   }
   drawDeath(game, P, W, H, S) {
     const g = this.g;

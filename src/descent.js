@@ -45,13 +45,19 @@ function chestTier(room) {
   return 3;
 }
 
+// the places of the last run, by region (kept in the browser, so the next run can skip them)
+const lastOrder = () => { try { const v = JSON.parse(localStorage.getItem('dmh_lastOrder') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const saveOrder = (keys) => { try { localStorage.setItem('dmh_lastOrder', JSON.stringify(keys)); } catch (e) { /* private mode: no memory, just luck */ } };
+
 export class Descent {
   constructor(game) {
     this.g = game; this.room = 0; this.arena = 0; this.flip = 1; this.cleared = false; this.guns = [1, 2]; this.tier = 0; this.gates = []; this.things = []; this.late = []; this.seq = 0; this.bossT = -1; this.seen = -1; this.zones = []; this.zkey = ''; this.rdy = new Set(); this.rdyN = [0, 1];
     this.stage = 0; this.depth = 1; this.stageBase = 0; this.stageN = 0; this.stageT = 0;
     // one destination from each region, in order. A region with none built yet lends one of the old rooms instead.
     const old = [...Array(N_ROOMS).keys()]; for (let i = old.length - 1; i > 0; i--) { const j = randInt(0, i); [old[i], old[j]] = [old[j], old[i]]; }
-    this.order = REGIONS.map((Rg, r) => { const L = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest && ARENAS[a].dest.region === r); return L.length ? L[randInt(0, L.length - 1)] : old[r % old.length]; });
+    // (a place you had last run is left out of its region's draw, so the same room can't come up run after run)
+    const last = lastOrder();
+    this.order = REGIONS.map((Rg, r) => { const L0 = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest && ARENAS[a].dest.region === r), L1 = L0.filter((a) => ARENAS[a].dest.key !== last[r]), L = L1.length ? L1 : L0; return L.length ? L[randInt(0, L.length - 1)] : old[r % old.length]; });
     this.bossPick = this.pickBosses();
     // test builds: ?test&dest=key puts that destination in its region's room
     { const fd = typeof location !== 'undefined' && /[?&]test\b/.test(location.search) && new URLSearchParams(location.search).get('dest'); const a = fd && DEST_ARENAS.find((i) => ARENAS[i] && ARENAS[i].dest && ARENAS[i].dest.key === fd); if (a) this.order[ARENAS[a].dest.region] = a; }
@@ -116,7 +122,9 @@ export class Descent {
     const g = this.g;
     this.wipe();
     this.room = room; this.arena = this.arenaFor(room); this.flip = this.flipFor(room); this.cleared = false; this.seq++; this.rdy.clear();
+    if (room === 1 && this.host) saveOrder(this.order.map((a) => (ARENAS[a] && ARENAS[a].dest ? ARENAS[a].dest.key : '')));   // the places this run went, for the next one to skip
     for (const E of g.enemies) if (!E.dead) E.remove = true;
+    if (g.player.items) g.player.items.room();   // what the items left lying about stays in the last room
     g.hazards.clear(); g.boss = null; g.bossSpawned = false; g.bossRound = false; this.zones = [];
     const boss = this.isBossRoom(), raidR = room >= ROOMS, n = g.net.role === 'host' ? g.net.ghosts.size : 0;
     // the horde comes in three stretches, each as deep as one of the old rooms; the raid is a step past the last of them
@@ -235,6 +243,12 @@ export class Descent {
     { const P = g.player; P.fortuneUsed = {}; }   // the Fortune Teller rerolls each buff once a room
     // the Mystery Box comes up after every room, with one free roll
     { g.player.boxRolls = 1; g.box = this.station('MysteryBox', S.box[0], S.box[1], S.chestYaw, 0, -1, 'Mystery Box'); }
+    // the chest: three run items to choose from, one to take (each player has their own pick); it looks richer deeper down
+    if (S.chest) {
+      // a destination keeps its chest spot where the mystery box now stands: the chest goes beside the box, toward the bench
+      let [cx, cy] = S.chest; if (S.box && S.bench && Math.hypot(cx - S.box[0], cy - S.box[1]) < 150) { const dx = S.bench[0] - S.box[0], dy = S.bench[1] - S.box[1], L = Math.hypot(dx, dy) || 1; cx = S.box[0] + dx / L * 300; cy = S.box[1] + dy / L * 300; }
+      const C = this.station('Chest', cx, cy, S.chestYaw || 0, 0, [0, 1, 1, 2, 3][Math.max(0, Math.min(4, this.room - 1))], 'Chest'); C.items = true; C.free = true; C.keep = true; this.chestAt = [cx, cy];
+    }
     // the Compressor stands by the workbench after every room
     if (machine('compressor')) {
       const a = (S.benchYaw * Math.PI) / 180, side = (k) => [S.bench[0] - Math.sin(a) * 470 * k, S.bench[1] + Math.cos(a) * 470 * k], far = (q) => Math.min(...[S.box, S.chest, S.exit].filter(Boolean).map((o) => Math.hypot(o[0] - q[0], o[1] - q[1])));
@@ -253,7 +267,7 @@ export class Descent {
     I.q = { usable: () => this.cleared, prompt: () => `[E] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
       use: () => { if (this.host) this.ready('host'); else { g.net.emit('door', { g: 0 }); g.hud.toast('You are at the door. Waiting for the others.', '#ffcd5a'); } } };
     g.scene.add(I.group); g.interactables.push(I); this.gates.push(I);
-    g.fx.ring(V3(x, 6, y), 300, lin(1, 0.8, 0.35), 0.5); { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } g.fx.ring(V3(S.chest[0], 6, S.chest[1]), 260, lin(1, 0.85, 0.4), 0.5);
+    g.fx.ring(V3(x, 6, y), 300, lin(1, 0.8, 0.35), 0.5); { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
     g.audio.play('S_Clear', 0.9);
   }
   wipe() {

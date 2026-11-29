@@ -1495,3 +1495,47 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Answered: the five rooms of a run are one of the four destinations in each region, at random; the room 2 boss is one
   of the 10 tier 1-2 bosses and the room 4 boss one of the 10 tier 3-4, at random; the raid at the Root is always the
   Mother Mold for now.
+
+## (99) The room chest: 50 run items in two stages; the first room is no longer the same every run
+- A chest stands in every cleared room of the Descent (rooms 1-5; none after the raid), beside the mystery box toward
+  the workbench (a destination's old chest spot is where the box now stands, so the chest goes 300 units toward the
+  bench). It looks richer deeper down (wood, iron, iron, gilt, reliquary). Each player has their own pick.
+- Opening it shows three items (chestui.js, its own screen: click or 1/2/3; Esc, E or Tab leaves it shut with the same
+  three waiting; a ? explains). Take one for the rest of the run. Taking an item you already have brings it to full
+  power (stage 2), after which it never shows up again. When you have an item at stage 1, one of the three is always
+  the chance to raise one of them; the others are items you don't have yet.
+- Rarity of each new card, by room (common/uncommon/rare/epic/legendary): 62/30/8/0/0, 50/32/14/4/0, 40/32/18/8/2,
+  32/31/21/11/5, 25/30/23/14/8 (items.js ITEM_ODDS). If none of a rolled rarity is left, the nearest rarity with some.
+- 50 items (items.js: names, rarity, both stages' text, icons; itemrun.js: what they do). 14 common, 13 uncommon, 11 rare,
+  8 epic, 4 legendary:
+  - Common: Arc Coil, Bone Shards, Thorn Burst, Frost Nova, Fire Dash, Knife Fan, Hot Mag, Pocket Rockets, Spinning Top,
+    Signal Flare, Slide Kick, Seed Rounds, Wisp Lantern, Sticky Grenades.
+  - Uncommon: Hornet Drone, Saw Ring, Run and Gun, Cluster Grenades, Hammer Rounds, Storm Cloud, Bouncing Betty, Death
+    Marks, Spore Cloak, Frost Lance, Boomerang, Pinwheel, Chain Hook.
+  - Rare: Phantom Gun, Mortar Pack, Overcharge, Blade Wave, Black Hole Grenade, Frozen Orb, Inferno Ring, Clockwork Owl,
+    Swap Burst, Wraith Chains, Clockwork Ram.
+  - Epic: Orbital Lance, Comet Round, Tesla Drop, Wildfire, Blizzard, Great Bell, Spike Line, Tornado.
+  - Legendary: Brass Dragon, Airship Raid, Meteor Shower, Frenzy.
+- Rules kept: nothing heals or shields, nothing goes off on a kill, nothing uses right click, no first or last shot
+  effects. Every item is something you see: its own models (drones, saw blades, wisps, ghost guns from the gun's own
+  display model, mines, pinwheels, a tesla coil, a bell, iron spikes, brambles, thorns, a ram, an owl, a dragon, an
+  airship, a cloud, a tornado, meteors, shells, bombs, darts, knives, lances, comets) and effects.
+- Item damage is pitched against a basic enemy's health at the depth you are at (RunItems.ref = zombieHealth(round)),
+  so items keep their bite all the way down and stay small against bosses. Items deal damage as procs: they never
+  trigger gun effects or each other. Timed items only run while you are in a fight (an enemy within 2200 in a room's
+  horde, boss or raid); the ones that come round on a timer show a ring that fills on their medallion.
+- Class ability items (Death Marks, Overcharge) go off on any class's ability, at most every 10 seconds. Items frozen
+  solid (Frost Nova II, Frozen Orb II, Blizzard II) take half again from everything while frozen (E.itFrozen, not the
+  Frostbite Beam's freeze, so they don't shatter on death).
+- Player hooks (player.js): fired, pre (tracer colour), hit (gun hits only), reload start, dash, slide start, hurt,
+  grenade thrown, grenade blast (Black Hole holds it; Cluster and Sticky add after it; grenadeBlast0 is the old body),
+  melee swing, class ability, gun swap; rate, pierce and free ammo for Run and Gun, Overcharge and Frenzy. Leftovers
+  (mines, coils, pinwheels, chains, holes, beams) are cleared when a room is entered.
+- HUD: your items as medallions bottom left (where the money was), II at full power, timer rings; a red pulse at the
+  edges during Frenzy; the Tab screen's right side lists your items with what they do now.
+- The run's rooms: each region's destination is random, as before, but a place you had last run is left out of the
+  draw (localStorage dmh_lastOrder), so the same first room can't come up run after run. Tested: 400 draws split evenly.
+- Not yet: a teammate doesn't see your item models or item projectiles in co-op (the damage is real).
+- Tests: tests/items/itest.py (all 50 at both stages against a crowd with every trigger: damage, enemies touched,
+  errors; 100 runs, no errors), tests/items/vtest.py (stills of each at full power). dg0 55, parts and combat errs [],
+  wt as in 96.

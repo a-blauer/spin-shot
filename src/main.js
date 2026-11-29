@@ -9,6 +9,7 @@ import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
 import { makeCraft } from './craft.js';
 import { makePress } from './press.js';
+import { makeChestUI } from './chestui.js';
 import * as THREE from 'three';
 import { loadAtlas, loadCreaturePack, Atlas, G as UNI, toonMaterial } from './render.js';
 import { shapeId, World } from './world.js';
@@ -1091,6 +1092,13 @@ const press = makePress({
   left: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } },
 });
 window.__press = press;
+// the room chest's screen: three run items, take one (the game goes on underneath, as with the workbench)
+const chestUI = makeChestUI({
+  game: () => game, audio,
+  entered: () => { mode = 'craft'; keys.clear(); mouseL = mouseR = false; stick.x = stick.y = 0; touchFire = false; if (document.pointerLockElement) document.exitPointerLock(); },
+  left: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } },
+});
+window.__chest = chestUI;
 const vui = makeVillageUI({
   audio, preview: () => { ensureLock(); return lockR ? { R: lockR, canvas: lockCanvas } : null; }, thumb: (k, n) => modelThumb(k, n), cosThumbs: (root) => cosThumbs(root), cosPic: (slot) => !!COS_FRAME[slot] && !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined),
   entered: panelIn, left: panelOut, toast: (t, c) => hud.toast(t, c), looked: () => { Net.refreshPresence(); if (game) game.player.setBody(Meta.look()); },
@@ -1106,11 +1114,13 @@ function frame(now) {
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt);
   if (game && !game.openCraft) game.openCraft = (blade) => craft.show(blade);
   if (game && !game.openPress) game.openPress = () => press.show();
+  if (game && !game.openChest) game.openChest = (list, cb, have) => chestUI.show(list, cb, have);
   if (game && !game.onVillage) game.onVillage = onVillage;
   // a guest in the village goes down when the host does
   if (game && game.village && game.village.on && Net.role === 'client' && !beginning) { villT = (villT || 0) - dt; if (villT <= 0) { villT = 0.4; if (Net.hostStarted()) beginRun(); } }
   if (mode === 'craft' && craft.isOpen() && (!game || game.player.dead || !game.descent)) craft.close();
   if (mode === 'craft' && press.isOpen() && (!game || game.player.dead || !game.descent)) press.close();
+  if (mode === 'craft' && chestUI.isOpen() && (!game || game.player.dead || !game.descent)) chestUI.close();
   hud.needMouse = mode === 'play' && !TEST && !TOUCH && !lockFailed && !document.pointerLockElement;
   if (window.__dmhFixedDt) dt = window.__dmhFixedDt;
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { hud.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
