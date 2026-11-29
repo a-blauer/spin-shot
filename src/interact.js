@@ -678,7 +678,7 @@ export class Interactable {
         return `[E] ${n}  $${cash(this.cost)}`;
       }
       case 'Chest': {
-        if (this.items) return player && player.itemChestDone && player.itemChestDone(this) ? 'You have taken your item from this chest' : '[E] Open the chest\nTake one of three items for the rest of this run.';
+        if (this.spells) return player && player.spellChestDone && player.spellChestDone(this) ? 'You have taken your spell from this chest' : '[E] Open the chest\nTake one of three spells for the rest of this run.';
         const names = ['Wooden', 'Iron', 'Gilded', 'Reliquary'], T = this.tier;
         if (this.free) return `[E] Open the ${names[T]} chest  (free)\nOne ${RARITIES[T].toLowerCase()} or ${RARITIES[T + 1].toLowerCase()} buff: your pick of three.`;
         return `[E] Open the ${names[T]} chest  $${cash(player ? player.chestPrice(T) : 100)}\nOne ${RARITIES[T].toLowerCase()} or ${RARITIES[T + 1].toLowerCase()} buff. Every chest you open makes the next one dearer.`;

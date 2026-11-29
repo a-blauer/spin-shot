@@ -3,8 +3,8 @@
 // (hitscan/pierce, beams, flames, chain lightning, projectiles, crits, headshots), 120 upgrades with proc
 // triggers, and every casino station.
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
-import { RunItems } from './itemrun.js';
-import { chestOffers, ITEM } from './items.js';
+import { Spellbook } from './spellrun.js';
+import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth } from './data.js';
 import * as THREE from 'three';
 import { Meta } from './meta.js';
@@ -62,7 +62,7 @@ const moneyOnly = (u) => { const U = DATA.upgrades[u], m = (U && U.mods) || []; 
 export class Player {
   constructor(game) {
     this.game = game;
-    this.items = new RunItems(this);   // the room chest's items (itemrun.js)
+    this.spells = new Spellbook(this);   // the Descent's spells on keys 1 to 4 (spells.js, spellrun.js)
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.yaw = 0; this.pitch = 0;
@@ -185,7 +185,6 @@ export class Player {
     if (this.stat('SwapGuard') > 0) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }   // Holster II: the gun you swap to guards the swap
     if (this.stat('SwapReload') > 0 && prev.def >= 0) { const take = Math.min(this.magSize(prev) - prev.ammo, prev.reserve); if (take > 0) { prev.ammo += take; prev.reserve -= take; } this.swapBuffT = 2; this.swapBuffAmt = this.stat('SwapReload'); }   // Two-Gun Kid
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
-    if (this.items) this.items.swap();
   }
   cycleWeapon(dir) {
     if (this.dead || this.inMenu()) return;
@@ -202,13 +201,13 @@ export class Player {
     const S = this.slot;
     if (S.def >= 0) { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.rkey && sg.rkey(this, S, W0, sigState(S)) === true) return; }
     if (S.def < 0 || S.ammo >= this.magSize(S) || S.reserve <= 0) return;
-    if (this.items) this.items.reload();
     { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.reload) sg.reload(this, S, W0, sigState(S)); }   // some guns do something with what is left in the magazine
     this.reloading = true;
     this.arFail = false;
     this.reloadDur = DATA.weapons[S.def].reload / (1 + Math.max(-0.5, this.stat('ReloadSpeed') + (this.nearTurret ? 0.3 * this.stat('TurretAura') : 0))) / (Meta.gunLevel(DATA.weapons[S.def].name) >= 1 ? 1.1 : 1);
     if (this.stat('TapedMag') > 0) { S.tapeN = (S.tapeN || 0) + 1; if (S.tapeN % 2 === 0) { this.reloadDur = Math.min(this.reloadDur, 0.15); this.play('S_Switch', 0.9, 1.25); this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(140)), 'TAPED MAG', [1, 0.85, 0.4], 1); } }
     this.reloadT = this.reloadDur;
+    if (this.spells) this.spells.reload();   // Quick Hands
     this.runProcs('OnReload', null, this.pos, 0, 1);
   }
   finishReload() {
@@ -403,7 +402,7 @@ export class Player {
     if (In.slide) this.onSlidePressed();
     if (In.slideUp) this.onSlideReleased();
     if (In.dash && !menu) this.doDash();
-    if (In.grapple && !menu) { const cd0 = this.abilityCd, g0 = this.grappling; this.useAbility(); if (this.items && (this.abilityCd > cd0 + 0.01 || (!g0 && this.grappling))) this.items.ability(); }
+    if (In.grapple && !menu) this.useAbility();
     if (In.reload && !menu && !this.wield) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
     if (In.melee && !menu) this.meleeBuffer = 0.3;
@@ -424,7 +423,7 @@ export class Player {
     }
     if (In.grenade && !menu) this.throwGrenade();
     this.tickGrenades(dt);
-    if (this.items) this.items.tick(dt);
+    if (this.spells) this.spells.tick(dt);
     this.tickAbility(dt);
     this.tickMelee(dt, menu);
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
@@ -773,7 +772,6 @@ export class Player {
   onSlideReleased() { if (this.sliding && this.slideT < 0.6) this.endSlide(); }
   startSlide() {
     this.sliding = true; this.slideT = 0.9;
-    if (this.items) this.items.slide();
     this.slideSpeed = Math.min(Math.max(Math.hypot(this.vel.x, this.vel.z), 1050) * (1 + this.stat('SlideBoost')) + 150, 2300);
     this.maxWalk = this.slideSpeed;
     const d = safeN2(this.vel).multiplyScalar(this.slideSpeed);
@@ -902,7 +900,7 @@ export class Player {
   meleeSpeed() { return 1 + 0.08 * (this.flow || 0) + this.stat('MeleeSpeed') + (this.frenzy || 0) * this.stat('MeleeFrenzy') + honeSpeed(this.meleeTier || 0) + (this.wield ? 0.1 : 0); }
   meleeRange() { return MELEE[this.meleeDef].range * 1.4 * this.body.reach * (1 + this.stat('MeleeRange')) * honeRange(this.meleeTier || 0) * (this.wield ? 1.08 : 1); }
   // everything that multiplies a swing before the per-hit rolls: buffs, frenzy, honing, and having the blade in hand
-  meleePower() { return (1 + this.stat('MeleeDamage') + (this.frenzy || 0) * this.stat('MeleeFrenzy') + (this.wield ? 0.15 : 0) + this.stat('HealthMelee') * Math.max(0, this.maxHealth - 150) / 25) * honeDamage(this.meleeTier || 0); }
+  meleePower() { return (1 + this.stat('MeleeDamage') + (this.frenzy || 0) * this.stat('MeleeFrenzy') + (this.wield ? 0.15 : 0) + this.stat('HealthMelee') * Math.max(0, this.maxHealth - 150) / 25) * honeDamage(this.meleeTier || 0) * (this.spells ? this.spells.meleeMult() : 1); }   // Bloodrage
   meleeCleave() { return MELEE[this.meleeDef].cleave + this.stat('MeleeCleave') + honeCleave(this.meleeTier || 0); }
   honeCost() { return Math.round(HONE_COST[Math.min(HONE_MAX - 1, this.meleeTier || 0)] * this.priceMult()); }
   honeMelee() {
@@ -939,17 +937,15 @@ export class Player {
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
     const from = this.eye().addScaledVector(dir, 40).add(V3(0, -12, 0));
     const GP = G.projectiles.spawn({ pos: from, vel: dir.clone().multiplyScalar(1200).add(V3(0, 260, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: N.radius, gtype: t, gravity: 1, bounces: 3, bounceDamp: 0.45, fuse: 1.3, life: 4, kind: 'Grenade', radius: 12, color: N.color, procCoef: 0, fromProc: true });
-    if (this.items) this.items.grenade(GP);
     this.grenadeCd = 0.7; this.play('S_Dash', 0.5, 1.3); if (G.vm.jolt) G.vm.jolt(1.2);
   }
   grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
   grenadeBlast(t, at, P) {
-    if (this.items && this.items.onBlast(t, at, P)) return;   // Black Hole Grenade: the pull first, the blast after
     this.grenadeBlast0(t, at, P);
-    if (this.items) this.items.afterBlast(t, at, P);   // Cluster Grenades, Sticky Grenades' second blast
+    if (this.spells) this.spells.afterBlast(t, at, P);   // Cluster Payload
   }
   grenadeBlast0(t, at, P) {
-    const N = GRENADES[t], G = this.game, R = N.radius * (1 + this.stat('ExplosionRadius')) * (this.items ? this.items.grenadeRadius() : 1), dmg = P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg);
+    const N = GRENADES[t], G = this.game, R = N.radius * (1 + this.stat('ExplosionRadius')), dmg = P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg);
     if (t === 6) { this.wells.push({ at: at.clone(), t: 2.2, r: R, dmg }); G.fx.rune(at, R, N.color, 2.2); this.play('S_Grapple', 0.7, 0.5); return; }   // gravity: pull first, burst later
     const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.pos.distanceTo(at) < R + 40 * E.bodyScale);
     this.explodeAt(at, R, dmg, 0, true, false, N.color, null);
@@ -1101,7 +1097,6 @@ export class Player {
     if (L.length) this.play('S_Zap', 0.5, 1.1);
   }
   onDashBuffs() {
-    if (this.items) this.items.dash();
     const G = this.game, S = this.S, at = this.pos.clone(), feet = V3(at.x, at.y - 85, at.z), f = this.forward(); f.y = 0; f.normalize();
     if (S.KineticPlate) this.kinetic = Math.min(2, (this.kinetic || 0) + 1);
     if (S.EmberDash) for (let k = 0; k < 4; k++) this.gzones.push({ at: feet.clone().addScaledVector(f, k * 110), r: 110, t: 3, tick: 0, dps: this.power() * 0.35 });
@@ -1189,7 +1184,6 @@ export class Player {
     // and you turn a little to face what you are swinging at, so a near miss becomes a hit
     if (T) { const d = T.pos.clone().sub(this.pos), want = Math.atan2(-d.x, -d.z); let e = want - this.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); this.meleeTurn = clamp(e * 0.5, -0.14, 0.14); }
     this.fovKick += this.meleeHeavy ? 5 : 2.5;
-    if (this.items) this.items.swing(!!this.wield);
   }
   meleeStrike() {
     const G = this.game, W = MELEE[this.meleeDef], heavy = this.meleeHeavy, big = this.meleeBig;
@@ -1236,6 +1230,7 @@ export class Player {
     G.audio.gunPunch(heavy ? 0.9 : 0.45);
     if (W.quake && heavy) { G.fx.quake(V3(this.pos.x, this.pos.y - 85, this.pos.z).addScaledVector(flat(f).normalize(), 120), 380); for (const E of G.enemies) if (!E.dead && !T.includes(E) && E.pos.distanceTo(this.pos) < 420) { this.dealDamage(E, base * 0.4, E.pos, safeN2(flat(E.pos.clone().sub(this.pos))), false, 0, true); if (!E.isBoss) E.applyKnock(safeN2(flat(E.pos.clone().sub(this.pos))).multiplyScalar(700).add(V3(0, 380, 0))); } }
     const leech = (W.leech || 0) + this.stat('MeleeLifesteal'); if (leech > 0) this.combatHeal(Math.min(12, dealt * leech));
+    if (this.spells) this.spells.meleeHit();   // Bloodrage: a swing that lands heals a little
     if (this.stat('MeleeGuard') > 0) this.meleeGuardT = 2;
     if (killed) {
       if (this.procDepth < 2) this.runProcs('OnMeleeKill', null, this.pos, 0, 1);
@@ -1340,6 +1335,7 @@ export class Player {
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'DEFLECTED', [0.75, 0.85, 1], 1); return;
     }
     amount *= diff().dmg;   // difficulty: everything that hurts you is scaled here, once
+    if (this.spells) amount *= this.spells.taken();   // Stone Skin, Battle Cry
     buildHurt(this, source, amount);
     if (this.buildRank && this.buildRank.Bulwark > 2) amount *= 0.75;
     if (this.rushGuardT > 0) amount *= 1 - this.stat('RushGuard');
@@ -1381,7 +1377,7 @@ export class Player {
     if (this.meleeGuardT > 0) dmg *= 1 - Math.min(0.6, this.stat('MeleeGuard'));
     if (this.overshield > 0) { const a = Math.min(this.overshield, dmg); this.overshield -= a; dmg -= a; if (this.overshield <= 0 && !silent) this.runProcs('OnShieldBreak', null, this.pos, 0, 1); }
     this.health -= dmg;
-    if (this.items && dmg > 0) this.items.onHurt(dmg);
+    if (this.spells && dmg > 0) this.spells.onHurt(dmg);   // Thorn Burst
     if (source && source.takeHit && !source.dead) this.afterHurt(source);
     if (this.S.SecondWind && !this.secondWindUsed && this.health > 0 && this.health < this.maxHealth * 0.25) { this.secondWindUsed = true; this.health = Math.min(this.maxHealth, this.health + this.maxHealth * Math.min(0.8, this.S.SecondWind)); this.invuln = Math.max(this.invuln, 0.6); this.toast('Second wind', '#7dff8a'); this.play('S_Revive', 0.8, 1.1); }
     this.sinceDamage = 0;
@@ -1543,11 +1539,11 @@ export class Player {
     // the shot's own context: the gun's signature reads and writes it from the trigger pull to the last thing hit
     const sig = sigOf(W), sg = sigState(S);
     const C = this.shotCtx = { sig, W, S, def: S.def, g: sg, echo, mult: 1, pierce: 0, chains: 0, last: wasLast, seen: new Set(), hits: 0, gen: 0 };
-    if (!echo && this.items) this.items.pre(C);
+    if (!echo && this.spells) this.spells.pre(C);
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
-    const rate = (this.items ? this.items.rate() : 1) * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
+    const rate = (this.spells ? this.spells.rate() : 1) * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
-    if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.items && this.items.free())) { if (Math.random() >= this.stat('AmmoSave')) S.ammo--; else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
+    if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) S.ammo--; else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
     let pellets = W.pellets + Math.floor(multi);
     if (Math.random() < multi - Math.floor(multi)) pellets++;
@@ -1565,7 +1561,7 @@ export class Player {
     if (S.hot > 0) { damage *= 1.35; S.hot--; }                              // a perfect active reload
     if (this.aiming && this.cls.id === 'sniper') damage *= 1.15;
     this.aimHold = 0;
-    const pierce = W.pierce + Math.round(this.stat('Pierce')) + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.items ? this.items.pierce() : 0);
+    const pierce = W.pierce + Math.round(this.stat('Pierce')) + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
     C.base = damage;
     const muzzle = G.vm.muzzleWorld();
     const eye = G.camera.position.clone();
@@ -1608,7 +1604,6 @@ export class Player {
         default: this.fireProjectile(muzzle, pdir, dmgP, procCoef, W); break;
       }
     }
-    if (!echo && this.items) this.items.fired({ muzzle, eye, dir: baseDir, aim, damage, pellets, W, S });
     if (sig && sig.after && !echo) sig.after(this, S, W, sg, C);
     this.shotCtx = null;
     let kick = 0.3;
@@ -1838,10 +1833,10 @@ export class Player {
     if (hollow) { dmg *= 1 + this.S.HollowN; G.fx.flash(at, [1, 0.8, 0.3], 150, 0.16, true); G.fx.sparks(at, dir ? dir.clone().negate() : V3(0, 1, 0), [1, 0.85, 0.4], 10); if (!E.isBoss && dir) E.launch(V3(dir.x * 620, 260, dir.z * 620)); G.hud.floater(at.clone().add(V3(0, 30, 0)), 'HOLLOW POINT', [1, 0.8, 0.3], 0.8); }
     if (G.instaKill > 0 && !E.isBoss) dmg = Math.max(dmg, E.health + E.shield + 1);
     if (head && !E.isBoss && this.S.HeadExecute && E.health < E.maxHealth * this.S.HeadExecute) dmg = Math.max(dmg, E.health + E.shield + 1);   // Killshot
-    if (E.itFrozen > G.time) dmg *= 1.5;   // frozen solid by an item (Frost Nova, Frozen Orb, Blizzard): half again from everything
+    if (E.itFrozen > G.time) dmg *= 1.5;   // frozen solid by a spell (Frost Nova, Frozen Orb): half again from everything
     const dealt = E.takeHit(dmg, at, dir || V3(0, 0, 0), head);
     if (dealt <= 0) return 0;
-    if (!fromProc && !this.meleeHitting && this.items) this.items.hit({ E, dealt, crit, head, at, dir });
+    if (!fromProc && !this.meleeHitting && this.spells) this.spells.hit({ E, dealt, crit, head, at, dir });
     if (E.tetherUntil > G.time) this.tetherShare(E, dealt);
     if (!fromProc && this.procDepth < 1) buildHit(this, E, at, dealt, crit, head);
     const killed = E.dead;
@@ -2196,7 +2191,7 @@ export class Player {
       // the casino has no menus: every station is played or bought from in the world
       case 'ArmsRoulette': I.wheelUse(this); break;
       case 'Slots': I.slotUse(this); break;
-      case 'Chest': if (I.items) this.openItemChest(I); else this.openChest(I); break;
+      case 'Chest': if (I.spells) this.openSpellChest(I); else this.openChest(I); break;
       case 'MysteryBox': I.boxUse(this); break;
       case 'Compressor': if (this.game.openPress) this.game.openPress(); break;
       case 'HighRoller': if (this.game.descent && this.game.openCraft) this.game.openCraft(this.wield); else if (!this.wield) this.benchUpgrade(); break;
@@ -2224,7 +2219,8 @@ export class Player {
   }
   handleChoice(i) {
     if (this.dead) return;
-    if (!this.inMenu()) { if (i < this.maxSlots) this.switchTo(i); else if (i === 3) this.setWield(!this.wield); return; }
+    if (!this.inMenu()) { if (this.game.descent) { this.spells.cast(i); return; }   // the Descent: keys 1 to 4 are your spells, the wheel swaps guns
+      if (i < this.maxSlots) this.switchTo(i); else if (i === 3) this.setWield(!this.wield); return; }
     const M = this.menu;
     switch (M.type) {
       case 'Slots':
@@ -2864,25 +2860,34 @@ export class Player {
     }
     return out;
   }
-  // ---- the Descent's room chest: three run items, take one (items.js, itemrun.js, chestui.js)
-  itemChestDone(I) { const D = this.game.descent; return !!(D && this.itemChest && this.itemChest.seq === D.seq && this.itemChest.taken); }
-  openItemChest(I) {
+  // ---- the Descent's room chest: three spells, take one (spells.js, spellrun.js, chestui.js)
+  spellChestDone(I) { const D = this.game.descent; return !!(D && this.spellChest && this.spellChest.seq === D.seq && this.spellChest.taken); }
+  openSpellChest(I) {
     const G = this.game, D = G.descent; if (!D || this.inMenu() || this.dead) return;
-    if (!this.itemChest || this.itemChest.seq !== D.seq) this.itemChest = { seq: D.seq, offers: chestOffers(this.items.have, D.room), taken: false };
-    const C = this.itemChest;
-    if (C.taken) { this.toast('You have taken your item from this chest', '#ccc'); return; }
-    if (!C.offers.length) { this.toast('Nothing left in there: every item you could take is at full power', '#ccc'); C.taken = true; return; }
+    if (!this.spellChest || this.spellChest.seq !== D.seq) this.spellChest = { seq: D.seq, offers: chestSpells(this.spells.have(), this.cls.id, D.room), taken: false };
+    const C = this.spellChest;
+    if (C.taken) { this.toast('You have taken your spell from this chest', '#ccc'); return; }
+    if (!C.offers.length) { this.toast('Nothing left in there: every spell you could take is at full power', '#ccc'); C.taken = true; return; }
     if (!G.openChest) return;
-    G.openChest(C.offers, (o) => this.takeItem(I, o), this.items.have);
+    G.openChest(C.offers, (o, k, slot) => this.takeSpell(I, o, slot), this.spells);
   }
-  takeItem(I, o) {
-    const G = this.game, C = this.itemChest; if (!C || C.taken || !o || !ITEM[o.key]) return;
-    C.taken = true; const it = ITEM[o.key], n = this.items.add(o.key);
+  // a spell you hold goes to full power; a new one goes in the first empty slot, or in `slot` in place of what was there
+  takeSpell(I, o, slot = -1) {
+    const G = this.game, C = this.spellChest; if (!C || C.taken || !o || !SPELL[o.key]) return false;
+    const sp = SPELL[o.key], had = this.spells.lvOf(o.key) > 0;
+    if (!had && slot < 0 && this.spells.full()) return false;   // the chest asks which one to give up first
+    const gone = !had && slot >= 0 ? this.spells.slots[slot] : null;
+    const n = this.spells.add(o.key, had ? -1 : slot); if (!n) return false;
+    C.taken = true;
     if (I && I.setOpened) I.setOpened(true);
-    this.play(it.rar >= 3 ? 'S_LevelUp' : 'S_Upgrade', 0.9);
-    if (n > 1) G.banner(`${it.name.toUpperCase()}  -  FULL POWER`, [1, 0.82, 0.35], 2.4); else if (it.rar >= 2) G.banner(it.name.toUpperCase(), [1, 0.75, 0.3], 2);
-    this.toast(n > 1 ? `${it.name} is at full power` : `${it.name}: ${it.s1}`, '#ffd36a');
+    this.play(sp.rar >= 3 ? 'S_LevelUp' : 'S_Upgrade', 0.9);
+    const key = this.spells.slots.indexOf(o.key) + 1;
+    if (n > 1) G.banner(`${sp.name.toUpperCase()}  -  FULL POWER`, [1, 0.82, 0.35], 2.4); else if (sp.rar >= 2) G.banner(sp.name.toUpperCase(), [1, 0.75, 0.3], 2);
+    const where = sp.kind === 'passive' ? `${sp.name} is in slot ${key}. It goes off by itself` : `${sp.name} is on key ${key}`;
+    this.toast(n > 1 ? `${sp.name} is at full power` : where + (gone && SPELL[gone] ? `, in place of ${SPELL[gone].name}` : ''), '#ffd36a');
+    if (n === 1 && G.tip) G.tip('spell_keys', 'Press 1 to 4 to cast your spells. The mouse wheel swaps guns.');
     if (G.fx && I) G.fx.flash(I.pos.clone().add(V3(0, 60, 0)), [1, 0.85, 0.4], 160, 0.4, true);
+    return true;
   }
   openChest(I) {
     if (I.opened || this.inMenu()) return;

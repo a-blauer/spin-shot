@@ -1539,3 +1539,45 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Tests: tests/items/itest.py (all 50 at both stages against a crowd with every trigger: damage, enemies touched,
   errors; 100 runs, no errors), tests/items/vtest.py (stills of each at full power). dg0 55, parts and combat errs [],
   wt as in 96.
+
+## (100) Spells replace the chest items: four slots on keys 1 to 4, 50 spells, four of them per class
+- The room chest now holds spells (spells.js, spellrun.js; items.js and itemrun.js are gone). Three cards per chest, take
+  one. You hold four spells on keys 1 to 4. An active spell goes off when you press its key; a passive one goes off by
+  itself when it is ready: on a timer while you fight (Wisp Lantern, Storm Cloud, Brass Dragon, Clockwork Owl), when you
+  are hit (Thorn Burst), when your health drops below a line (Second Wind 30%, Bloodrage 50%), when you start a reload
+  (Quick Hands), when one of your grenades goes off (Cluster Payload). Every spell then waits out its cooldown.
+- Two stages, as before: taking a spell you hold brings it to full power, stronger with a shorter cooldown, and it no
+  longer shows up. With all four slots full, a new spell asks which one to give up (1 to 4, Esc goes back); the one
+  you give up can turn up again later.
+- 30 spells for everyone (10 common, 8 uncommon, 6 rare, 4 epic, 2 legendary) and 4 per class (common, uncommon, rare,
+  epic) that only that class finds. Class spells count twice in a chest's draw so you meet them.
+  - Common: Fireball, Chain Lightning, Frost Nova, Knife Fan, Boomerang, Mend, Thorn Burst, Flash Powder, Wisp Lantern,
+    Brass Ward. Uncommon: Spike Line, Clockwork Ram, Chain Hook, Storm Cloud, Saw Ring, Healing Totem, Stone Skin,
+    Wraith Chains. Rare: Frozen Orb, Inferno Ring, Second Wind, Overcharge, Time Warp, Great Bell. Epic: Tornado,
+    Black Hole, Orbital Lance, Frenzy. Legendary: Meteor Shower, Brass Dragon.
+  - Gunslinger: Quick Hands, Fan the Hammer, Ricochet Rounds, High Noon. Brawler: Haymaker, Whirlwind, Battle Cry,
+    Bloodrage. Engineer: Hornet Swarm, Mine Field, Repair Drone, Tesla Coil. Sniper: Snare Trap, Rail Shot, Clockwork
+    Owl, Eagle Eye. Bomber: Cluster Payload, Napalm, Mortar Barrage, Carpet Bomb.
+- Heals are on cooldowns (Mend, Healing Totem, Repair Drone, Second Wind, Brass Ward's shield, Stone Skin and Battle
+  Cry's damage cut). Nothing heals on a kill; Bloodrage's heal per landed swing goes through combatHeal's bucket.
+- A spell with nothing to work on doesn't go off and keeps its cooldown, and says why over its slot: NO TARGET, FULL
+  HEALTH, SHIELD FULL, EMPTY, WORKS BY ITSELF (a passive's key). Spells that hit many times a second (saws, beams,
+  chains, Whirlwind, the dragon's breath) hit soft: a flinch without the white flash.
+- Keys: in the Descent 1 to 4 cast spells (handleChoice), the mouse wheel swaps guns and goes on to the blade, X draws
+  the blade. Elsewhere 1 to 4 still pick guns. The gun list on the HUD drops its number keys in the Descent, and the
+  controls panel says 1-4 spells, WHEEL swap gun, TAB spells list.
+- HUD: four slots at the bottom middle with the key number, the spell on its rarity's medallion, a dark sweep and the
+  seconds left while it cools down, a ring when an active one is ready, II at full power, PASSIVE under passives, a bar
+  while its timed effect lasts, the spell's name over its slot when cast. Timed effects tint the screen edge (Frenzy
+  red, Bloodrage dark red, Battle Cry orange, Stone Skin grey, Eagle Eye and Ricochet gold, Time Warp blue, Overcharge
+  cyan). Powerups move up above the slots in the Descent. Tab lists your four spells with both stages and cooldowns.
+- Player hooks now: spells.tick, reload (after the reload time is set, for Quick Hands), afterBlast (Cluster Payload),
+  onHurt, pre (tracer colour, Eagle Eye's crits), rate, free, pierce, hit (Overcharge, Frenzy II, Ricochet), taken
+  (damage cut), meleeMult and meleeHit (Bloodrage). The item hooks for dash, slide, swing, swap, ability, fired and
+  grenade thrown are gone, and grenadeBlast no longer has a Black Hole hold.
+- Damage is still pitched against a basic enemy's health at your depth (Spellbook.ref) and dealt as procs.
+- Tests: tests/spells/stest.py (every spell at both stages against a crowd: casts, why one didn't go, damage, enemies
+  touched, healing, shield, the timed effect's numbers, errors; 100 runs, no errors), tests/spells/vtest.py (stills of
+  each at full power against a frozen crowd, in contact sheets). An end-to-end run: chest prompt, three offers, take
+  one, cast it from its key, EMPTY and WORKS BY ITSELF notes, an upgrade card in the next chest, the slot question when
+  full, the wheel through guns and blade. dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300].

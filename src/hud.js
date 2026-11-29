@@ -2,7 +2,7 @@
 // panels with clipped corners. Crosshair with spread/kick, hit markers, damage arcs, floating numbers,
 // banners, toasts, boss bar, power-up timers, casino menus (with live slot reels), inventory and death card.
 import { BUILDS, TIERS } from './builds.js';
-import { ITEM, itemHex, itemSvg } from './items.js';
+import { SPELL, spellHex, spellSvg, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
 import { TONICS } from './data.js';
 import { cash } from './data.js';
@@ -268,7 +268,7 @@ export class Hud {
     this.drawVignette(game, P);
     if (!P.dead) this.drawCornerShade(W, H, S);
     if (!P.dead) this.drawAimShade(game);
-    if (!P.dead && P.items && P.items.frenzy() > 0) this.drawFrenzy(P);
+    { const tc = !P.dead && P.spells ? P.spells.tint() : null; if (tc) this.drawTint(tc); }   // a spell's timed effect: Frenzy, Stone Skin...
     if (game.vm.scoped && !P.dead) this.drawScope(W, H, S);
     if (!P.dead) this.drawEnemyBars(game, P);
     if (this.needMouse && !P.dead) { const S2 = this.S; this.g.fillStyle = 'rgba(20,10,16,0.75)'; this.g.fillRect(this.W / 2 - 250 * S2, this.H * 0.62, 500 * S2, 54 * S2); this.text('CLICK TO GRAB THE MOUSE', this.W / 2, this.H * 0.62 + 37 * S2, 30 * S2, GOLD, 'center', F_BIG, 400, 0.1); }
@@ -288,6 +288,7 @@ export class Hud {
       this.drawRound(game, W, H, S);
       this.drawBoss(game, W, H, S);
       this.drawPowerups(game, W, H, S);
+      if (game.descent) this.drawSpells(game, P, W, H, S);
       this.drawPrompt(game, P, W, H, S);
       this.drawHelp(game, W, H, S, dt);
       if (P.menu) this.drawMenu(game, P, W, H, S);
@@ -374,26 +375,41 @@ export class Hud {
     gr.addColorStop(0, 'rgba(10,7,12,0)'); gr.addColorStop(1, `rgba(10,7,12,${(0.45 * a).toFixed(3)})`);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
-  // the room chest's items: a medallion each in its rarity's colour, II at full power, and a ring that fills for the ones
-  // that come round on a timer (bright when it is about to go)
-  itemImg(it) { if (!it.img) { it.img = new Image(); it.img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(itemSvg(it).replace('<svg ', '<svg width="96" height="96" ')); } return it.img.complete && it.img.naturalWidth ? it.img : null; }
-  drawItems(P, x, y, S) {
-    const R = P.items; if (!R) return; const keys = R.keys(); if (!keys.length) return;
-    const g = this.g, r = 18 * S, T = Math.PI * 2;
-    keys.forEach((k, i) => {
-      const it = ITEM[k]; if (!it) return; const cx = x + r + 4 * S + i * (2 * r + 12 * S), cy = y;
-      g.beginPath(); g.arc(cx, cy, r + 4 * S, 0, T); g.fillStyle = 'rgba(10,6,8,0.7)'; g.fill();
-      g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = itemHex(it); g.fill();
-      const im = this.itemImg(it); if (im) g.drawImage(im, cx - r * 0.64, cy - r * 0.64, r * 1.28, r * 1.28);
-      const c = R.charge(k);
-      if (c >= 0) { g.beginPath(); g.arc(cx, cy, r + 4 * S, -Math.PI / 2, -Math.PI / 2 + T * c); g.lineWidth = 3 * S; g.strokeStyle = c >= 0.98 ? '#fff6cc' : 'rgba(255,214,120,0.85)'; g.stroke(); }
-      if (R.lv(k) > 1) { g.beginPath(); g.arc(cx + r * 0.78, cy + r * 0.78, 9 * S, 0, T); g.fillStyle = '#ffd36a'; g.fill(); this.text('II', cx + r * 0.78, cy + r * 0.78 + 4.5 * S, 12 * S, '#1a120a', 'center', F_TXT, 800, 0); }
-    });
+  // the Descent's spells: four slots along the bottom on keys 1 to 4. Each shows its spell on a medallion in the rarity's
+  // colour, a dark sweep and the seconds left while it cools down, II at full power, PASSIVE under the ones that go by
+  // themselves, a bar while its timed effect lasts, and a word above it when a key press did nothing (and why)
+  spellImg(sp) { if (!sp.img) { sp.img = new Image(); sp.img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(spellSvg(sp).replace('<svg ', '<svg width="96" height="96" ')); } return sp.img.complete && sp.img.naturalWidth ? sp.img : null; }
+  drawSpells(game, P, W, H, S) {
+    const B = P.spells; if (!B) return; const g = this.g, T = Math.PI * 2, sz = 82 * S, gap = 14 * S, tot = sz * 4 + gap * 3, x0 = W / 2 - tot / 2, y0 = H - sz - 40 * S;
+    const any = B.keys().length > 0;
+    for (let i = 0; i < 4; i++) {
+      const k = B.slots[i], sp = k ? SPELL[k] : null, u = B.ui[i], shake = u.deny > 0 ? Math.sin(u.deny * 70) * 4 * S : 0, bx = x0 + i * (sz + gap) + shake, by = y0, cx = bx + sz / 2, cy = by + sz / 2;
+      g.globalAlpha = sp ? 1 : any ? 0.55 : 0.35;
+      this.rrect(bx, by, sz, sz, 12 * S); g.fillStyle = 'rgba(14,9,12,0.8)'; g.fill();
+      g.lineWidth = 2 * S; g.strokeStyle = u.deny > 0 ? '#ff5a4d' : sp ? spellHex(sp) : 'rgba(242,232,213,0.35)'; if (!sp) g.setLineDash([6 * S, 5 * S]); g.stroke(); g.setLineDash([]);
+      if (sp) {
+        const n = B.lvOf(k), r = sz * 0.36, left = B.left(k), f = B.charge(k), passive = sp.kind === 'passive';
+        g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = spellHex(sp); g.fill();
+        const im = this.spellImg(sp); if (im) g.drawImage(im, cx - r * 0.66, cy - r * 0.66, r * 1.32, r * 1.32);
+        if (left > 0) { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r + 1, -Math.PI / 2 + T * f, -Math.PI / 2 + T); g.closePath(); g.fillStyle = 'rgba(8,5,8,0.72)'; g.fill();
+          if (left >= 0.95 || !passive) this.text(left >= 10 ? `${Math.ceil(left)}` : left.toFixed(1), cx, cy + 9 * S, 26 * S, '#fff4dc', 'center', F_BIG, 400, 0.14); }
+        else if (!passive) { g.beginPath(); g.arc(cx, cy, r + 4 * S, 0, T); g.lineWidth = 2.5 * S; g.strokeStyle = 'rgba(255,244,214,0.75)'; g.stroke(); }
+        if (u.ready > 0) { const q = u.ready / 0.8; g.beginPath(); g.arc(cx, cy, r + 4 * S + (1 - q) * 16 * S, 0, T); g.lineWidth = 3 * S; g.strokeStyle = `rgba(255,236,170,${(q * 0.9).toFixed(3)})`; g.stroke(); }
+        if (u.cast > 0) { g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = `rgba(255,250,230,${(u.cast * 1.2).toFixed(3)})`; g.fill(); }
+        const bl = B.buffLeft(k); if (bl > 0) { const bw = sz - 16 * S; g.fillStyle = INK; g.fillRect(bx + 8 * S, by + sz - 9 * S, bw, 5 * S); g.fillStyle = '#ffd36a'; g.fillRect(bx + 8 * S, by + sz - 9 * S, bw * bl, 5 * S); }
+        if (n > 1) { g.beginPath(); g.arc(bx + sz - 12 * S, by + sz - 14 * S, 10 * S, 0, T); g.fillStyle = '#ffd36a'; g.fill(); this.text('II', bx + sz - 12 * S, by + sz - 9.5 * S, 12 * S, '#1a120a', 'center', F_TXT, 800, 0); }
+        if (passive) this.text('PASSIVE', cx, by + sz + 17 * S, 13 * S, '#bfe3ff', 'center', F_TXT, 700, 0.12);
+      }
+      this.key(`${i + 1}`, bx - 7 * S, by + 4 * S, 24 * S, sp && sp.kind !== 'passive' ? BONE : 'rgba(242,232,213,0.55)');
+      g.globalAlpha = 1;
+      if (u.noteT > 0 && u.note) this.text(u.note, cx, by - 14 * S, 17 * S, u.note === 'NO TARGET' || u.note === 'EMPTY' ? '#ffb0a0' : '#fff1d0', 'center', F_TXT, 700, 0.14, clamp(u.noteT / 0.3, 0, 1));
+      else if (sp && u.cast > 0) this.text(sp.name.toUpperCase(), cx, by - 14 * S, 17 * S, '#fff1d0', 'center', F_TXT, 700, 0.14, clamp(u.cast / 0.25, 0, 1));
+    }
   }
-  drawFrenzy(P) {
-    const g = this.g, W = this.W, H = this.H, R = Math.hypot(W, H) / 2, a = 0.32 + 0.12 * Math.sin(this.time * 9);
+  drawTint(c) {
+    const g = this.g, W = this.W, H = this.H, R = Math.hypot(W, H) / 2, a = 0.26 + 0.1 * Math.sin(this.time * 9);
     const gr = g.createRadialGradient(W / 2, H / 2, R * 0.45, W / 2, H / 2, R);
-    gr.addColorStop(0, 'rgba(255,60,20,0)'); gr.addColorStop(1, `rgba(255,70,25,${a.toFixed(3)})`);
+    gr.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},0)`); gr.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
   drawScope(W, H, S) {
@@ -510,7 +526,6 @@ export class Hud {
     const my = y - 92 * S;
     const ms = `$${Math.floor(P.money / 10).toLocaleString()}`;
     const mw = game.descent ? -18 * S : this.text(ms, x, my, 60 * S, GOLD, 'left', F_BIG, 400, 0.12);   // no money in the Descent
-    if (game.descent) this.drawItems(P, x, my - 16 * S, S);
     let lx = x + mw + 18 * S;
     if (game.doublePoints > 0) lx += this.text('x2', lx - 8 * S, my - 30 * S, 28 * S, GOLD, 'left', F_BIG, 400, 0.12) + 6 * S;
     // health
@@ -631,7 +646,7 @@ export class Hud {
       const label = o.def >= 0 ? DATA.weapons[o.def].name.toUpperCase() : 'EMPTY';
       const tw = this.text(label, x, cy + 6 * S, 18 * S, o.def >= 0 ? 'rgba(242,232,213,0.85)' : 'rgba(242,232,213,0.4)', 'right', F_TXT, 700, 0.14);
       const kh = Math.max(24 * S, this.fs(0) * 1.5), kw = Math.max(kh, this.measure(`${i + 1}`, kh * 0.6, F_BIG) + kh * 0.55);
-      this.key(`${i + 1}`, x - tw - 10 * S - kw, cy, kh, o.def >= 0 ? BONE : 'rgba(242,232,213,0.5)');
+      if (!game.descent) this.key(`${i + 1}`, x - tw - 10 * S - kw, cy, kh, o.def >= 0 ? BONE : 'rgba(242,232,213,0.5)');   // in the Descent 1 to 4 are spells: the wheel swaps guns
       cy -= 32 * S;
     }
   }
@@ -749,7 +764,7 @@ export class Hud {
   }
   drawPowerups(game, W, H, S) {
     let x = W / 2 - 60 * S;
-    const y = H - 70 * S;
+    const y = game.descent ? H - 230 * S : H - 70 * S;   // in the Descent the spells sit at the bottom
     const one = (icon, t, col) => { this.icon(icon, x, y, 64 * S, t < 5 && Math.sin(this.time * 12) < 0 ? 0.35 : 1); this.text(`${Math.ceil(t)}`, x, y + 50 * S, 22 * S, col, 'center', F_BIG); x += 120 * S; };
     if (game.instaKill > 0) one('I_InstaKill', game.instaKill, '#ff5a4d');
     if (game.doublePoints > 0) one('I_DoublePoints', game.doublePoints, GOLD);
@@ -879,7 +894,7 @@ export class Hud {
     this.helpT = (this.helpT || 0) + dt;
     if (game.round > 1 || this.helpT > 900 || game.player.menu) return;   // shown for the first round only
     const a = 1;
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use'], ['TAB', 'upgrades']];
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]);
     const x = 44 * S, rh = 34 * S, w = 300 * S;
     let y = H * 0.27;
     const tip = [];
@@ -1185,7 +1200,7 @@ export class Hud {
       g.fillStyle = 'rgba(214,170,80,0.35)'; g.fillRect(lx + lw - 2 * S, y + 24 * S, 2 * S, h - 80 * S);
     }
     const x = xAll + lw + 14 * S, w = wAll - lw - 14 * S;
-    this.text(game.descent ? 'ITEMS' : 'UPGRADES', x + pad, y + 62 * S, 52 * S, GOLD, 'left', F_BIG, 400, 0.08);
+    this.text(game.descent ? 'SPELLS' : 'UPGRADES', x + pad, y + 62 * S, 52 * S, GOLD, 'left', F_BIG, 400, 0.08);
     let cx = x + w - pad;
     for (const [lab, val, col] of [['POWER', Math.round(P.power()), BONE], ['HEADSHOTS', P.headshots, BONE], ['KILLS', P.kills, BONE]]) {
       const vw = this.text(`${val}`, cx, y + 60 * S, 30 * S, col, 'right', F_BIG, 400, 0.1);
@@ -1201,7 +1216,7 @@ export class Hud {
         const tw = this.text(`${n}/${Math.min(9, (t + 1) * 3)}  ${SUIT_BONUS[k]}${t > 1 ? ' x' + t : ''}`, sx + 30 * S, sy + 7 * S, 16 * S, t > 0 ? SUIT_HEX[k] : 'rgba(242,232,213,0.55)', 'left', F_TXT, 700, 0.08);
         sx += tw + 62 * S;
       }); }
-    if (game.descent) { this.drawItemList(P, x + pad, y + 120 * S, w - pad * 2, y + h - 56 * S, S); this.hints('[Tab] Close', W / 2, y + h - 28 * S, 18 * S); return; }
+    if (game.descent) { this.drawSpellList(P, x + pad, y + 120 * S, w - pad * 2, y + h - 56 * S, S); this.hints('[Tab] Close', W / 2, y + h - 28 * S, 18 * S); return; }
     const list = P.upgradeOrder;
     if (!list.length) this.text('No upgrades yet. Chests and the workbench give them.', x + pad, y + 172 * S, 20 * S, '#bdb3a2', 'left', F_TXT, 600);
     const top = y + 136 * S, bottom = y + h - 56 * S;
@@ -1227,20 +1242,26 @@ export class Hud {
     });
     this.hints('[Tab] Close', W / 2, y + h - 28 * S, 18 * S);
   }
-  // the Tab screen's list of the room chest's items: what each one does at the stage you have it
-  drawItemList(P, x, top, w, bottom, S) {
-    const g = this.g, keys = P.items ? P.items.keys() : [];
-    if (!keys.length) { this.text('No items yet. Every room you clear has a chest: take one of its three.', x, top + 40 * S, 20 * S, '#bdb3a2', 'left', F_TXT, 600); return; }
-    const cols = keys.length > 4 ? 2 : 1, gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, rows = Math.ceil(keys.length / cols), ch = Math.min(96 * S, (bottom - top) / rows - gap);
-    keys.forEach((k, i) => {
-      const it = ITEM[k], n = P.items.lv(k), col = itemHex(it), bx = x + (i % cols) * (cw + gap), by = top + Math.floor(i / cols) * (ch + gap);
-      this.rrect(bx, by, cw, ch, 8 * S); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fill(); g.fillStyle = col; g.fillRect(bx, by + 6 * S, 4 * S, ch - 12 * S);
-      const r = Math.min(ch * 0.36, 30 * S), cx = bx + 16 * S + r, cy = by + ch / 2;
-      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); const im = this.itemImg(it); if (im) g.drawImage(im, cx - r * 0.64, cy - r * 0.64, r * 1.28, r * 1.28);
-      const tx = cx + r + 14 * S, nw = this.text(it.name, tx, by + 28 * S, 22 * S, col, 'left', F_TXT, 700, 0.1);
-      this.chip(n > 1 ? 'FULL POWER' : 'STAGE 1', tx + nw + 10 * S, by + 21 * S, 13 * S, n > 1 ? '#ffd36a' : 'rgba(242,232,213,0.7)');
-      const dl = this.wrap(n > 1 ? it.s2 : it.s1, cw - (tx - bx) - 14 * S, 17 * S), lh = this.fs(17 * S) * 1.25, maxL = Math.max(1, Math.floor((ch - 36 * S) / lh));
-      dl.slice(0, maxL).forEach((l, q) => this.text(q === maxL - 1 && dl.length > maxL ? l + '...' : l, tx, by + 34 * S + (q + 0.85) * lh, 17 * S, '#d6ccbb', 'left', F_TXT, 600, 0.05));
+  // the Tab screen's list of your spells: what each one does at the stage you have it, and its cooldown
+  drawSpellList(P, x, top, w, bottom, S) {
+    const g = this.g, B = P.spells; if (!B) return;
+    if (!B.keys().length) { this.text('No spells yet. Every room you clear has a chest: take one of its three. Keys 1 to 4 cast them.', x, top + 40 * S, 20 * S, '#bdb3a2', 'left', F_TXT, 600); return; }
+    const gap = 12 * S, ch = Math.min(104 * S, (bottom - top) / 4 - gap);
+    B.slots.forEach((k, i) => {
+      const by = top + i * (ch + gap); this.rrect(x, by, w, ch, 8 * S); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fill();
+      this.key(`${i + 1}`, x + 10 * S, by + ch / 2, 28 * S);
+      if (!k) { this.text('Empty', x + 64 * S, by + ch / 2 + 7 * S, 20 * S, 'rgba(242,232,213,0.45)', 'left', F_TXT, 600); return; }
+      const sp = SPELL[k], n = B.lvOf(k), col = spellHex(sp);
+      g.fillStyle = col; g.fillRect(x, by + 6 * S, 4 * S, ch - 12 * S);
+      const r = Math.min(ch * 0.36, 32 * S), cx = x + 62 * S + r, cy = by + ch / 2;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); const im = this.spellImg(sp); if (im) g.drawImage(im, cx - r * 0.66, cy - r * 0.66, r * 1.32, r * 1.32);
+      const tx = cx + r + 16 * S, nw = this.text(sp.name, tx, by + 30 * S, 23 * S, col, 'left', F_TXT, 700, 0.1);
+      let cxp = tx + nw + 10 * S; cxp += this.chip(sp.kind === 'passive' ? 'PASSIVE' : 'ACTIVE', cxp, by + 23 * S, 13 * S, sp.kind === 'passive' ? '#bfe3ff' : 'rgba(242,232,213,0.85)') + 8 * S;
+      cxp += this.chip(`${cdText(B.maxCd(k))} COOLDOWN`, cxp, by + 23 * S, 13 * S, 'rgba(242,232,213,0.85)') + 8 * S;
+      this.chip(n > 1 ? 'FULL POWER' : 'STAGE 1', cxp, by + 23 * S, 13 * S, n > 1 ? '#ffd36a' : 'rgba(242,232,213,0.6)');
+      const desc = `${sp.s1}  Full power: ${sp.s2}`;
+      const dl = this.wrap(desc, w - (tx - x) - 16 * S, 17 * S), lh = this.fs(17 * S) * 1.25, maxL = Math.max(1, Math.floor((ch - 40 * S) / lh));
+      dl.slice(0, maxL).forEach((l, q) => this.text(q === maxL - 1 && dl.length > maxL ? l + '...' : l, tx, by + 38 * S + (q + 0.85) * lh, 17 * S, '#d6ccbb', 'left', F_TXT, 600, 0.05));
     });
   }
   drawDeath(game, P, W, H, S) {
@@ -1365,7 +1386,7 @@ export class Hud {
     const cy = H * 0.36;
     this.text('PAUSED', W / 2, cy, 120 * S, GOLD, 'center', F_BIG, 400, 0.06);
     this.text('Click to resume', W / 2, cy + 52 * S, 26 * S, BONE, 'center', F_TXT, 700, 0.1);
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use'], ['1-3', 'guns'], ['4', 'blade'], ['TAB', 'upgrades'], ['[ ]', 'sensitivity'], ['F3', 'fps']];
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['4', 'blade'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]);
     const cols = 3, cw = 300 * S, rh = 42 * S, x0 = W / 2 - (cols * cw) / 2, y0 = cy + 110 * S;
     this.panel(x0 - 24 * S, y0 - 36 * S, cols * cw + 48 * S, Math.ceil(rows.length / cols) * rh + 40 * S, 'rgba(255,205,90,0.7)', 'rgba(20,10,16,0.85)', 12 * S);
     rows.forEach(([k, d], i) => {

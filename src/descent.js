@@ -124,7 +124,7 @@ export class Descent {
     this.room = room; this.arena = this.arenaFor(room); this.flip = this.flipFor(room); this.cleared = false; this.seq++; this.rdy.clear();
     if (room === 1 && this.host) saveOrder(this.order.map((a) => (ARENAS[a] && ARENAS[a].dest ? ARENAS[a].dest.key : '')));   // the places this run went, for the next one to skip
     for (const E of g.enemies) if (!E.dead) E.remove = true;
-    if (g.player.items) g.player.items.room();   // what the items left lying about stays in the last room
+    if (g.player.spells) g.player.spells.room();   // what the spells left lying about stays in the last room
     g.hazards.clear(); g.boss = null; g.bossSpawned = false; g.bossRound = false; this.zones = [];
     const boss = this.isBossRoom(), raidR = room >= ROOMS, n = g.net.role === 'host' ? g.net.ghosts.size : 0;
     // the horde comes in three stretches, each as deep as one of the old rooms; the raid is a step past the last of them
@@ -243,11 +243,11 @@ export class Descent {
     { const P = g.player; P.fortuneUsed = {}; }   // the Fortune Teller rerolls each buff once a room
     // the Mystery Box comes up after every room, with one free roll
     { g.player.boxRolls = 1; g.box = this.station('MysteryBox', S.box[0], S.box[1], S.chestYaw, 0, -1, 'Mystery Box'); }
-    // the chest: three run items to choose from, one to take (each player has their own pick); it looks richer deeper down
+    // the chest: three spells to choose from, one to take (each player has their own pick); it looks richer deeper down
     if (S.chest) {
       // a destination keeps its chest spot where the mystery box now stands: the chest goes beside the box, toward the bench
       let [cx, cy] = S.chest; if (S.box && S.bench && Math.hypot(cx - S.box[0], cy - S.box[1]) < 150) { const dx = S.bench[0] - S.box[0], dy = S.bench[1] - S.box[1], L = Math.hypot(dx, dy) || 1; cx = S.box[0] + dx / L * 300; cy = S.box[1] + dy / L * 300; }
-      const C = this.station('Chest', cx, cy, S.chestYaw || 0, 0, [0, 1, 1, 2, 3][Math.max(0, Math.min(4, this.room - 1))], 'Chest'); C.items = true; C.free = true; C.keep = true; this.chestAt = [cx, cy];
+      const C = this.station('Chest', cx, cy, S.chestYaw || 0, 0, [0, 1, 1, 2, 3][Math.max(0, Math.min(4, this.room - 1))], 'Chest'); C.spells = true; C.free = true; C.keep = true; this.chestAt = [cx, cy];
     }
     // the Compressor stands by the workbench after every room
     if (machine('compressor')) {
