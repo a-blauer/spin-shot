@@ -692,7 +692,7 @@ export class Interactable {
       case 'Compressor': return '[E] The Compressor\nPress two parts at V into one slot.';
       case 'HighRoller': {
         if (player && player.wield) { const MW = MELEE[player.meleeDef || 0], mt = player.meleeTier || 0; return mt >= HONE_MAX ? `${MW.name} +${mt} is as sharp as it gets` : `[E] Hone ${MW.name}${mt ? ' +' + mt : ''}  $${cash(player.honeCost())}\n+30% damage, more reach and a faster swing (${mt} of ${HONE_MAX}). Honing stays with you if you change blades.`; }
-        if (G.descent && player) { const n = Object.values(player.coreInv || {}).reduce((x, y) => x + y, 0), t = player.weapons.reduce((x, S) => x + (S.def >= 0 ? S.tunePend || 0 : 0), 0); return `[E] Workbench\n${[n ? `${n} part${n > 1 ? 's' : ''} in your bag` : '', t ? `${t} element${t > 1 ? 's' : ''} to choose` : ''].filter(Boolean).join('  -  ') || 'Your guns and their parts'}`; }
+        if (G.descent && player) { const n = Object.values(player.coreInv || {}).reduce((x, y) => x + y, 0), t = player.weapons.reduce((x, S) => x + (S.def >= 0 && player.tuneOffer(S) ? 1 : 0), 0); return `[E] Workbench\n${[n ? `${n} part${n > 1 ? 's' : ''} in your bag` : '', t ? `${t} element${t > 1 ? 's' : ''} to choose` : ''].filter(Boolean).join('  -  ') || 'Your guns and their parts'}`; }
         const J = player && player.benchJob;
         if (J) return J.t > 0 ? `Working on ${G.data.weapons[J.def].name}  -  ${Math.ceil(J.t)}s` : `[E] Claim the ${G.data.weapons[J.def].name} upgrade`;
         const S = player && player.slot, W = S && S.def >= 0 ? G.data.weapons[S.def] : null;

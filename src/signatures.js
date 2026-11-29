@@ -301,7 +301,7 @@ export const SIG = {
     play: 'Throw a few fans, then reload on purpose with the pack on top of you. Reload speed is your fire rate.', fav: ['Quick Hands', 'Extended Mag', 'Piercing Tip'], aff: { ReloadSpeed: 2, MagSize: 1.5 },
     reload(p, S, W, g) {
       const n = S.ammo; if (n <= 0 || S.reserve <= 0) return;
-      const G = p.game, k = Math.min(45, n * 3), dmg = W.dmg * (1 + 0.2 * p.evoTier(S));
+      const G = p.game, k = Math.min(45, n * 3), dmg = W.dmg * p.evoMult(S);
       const muzzle = G.vm.muzzleWorld(), dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
       const up = new THREE.Vector3().setFromMatrixColumn(G.camera.matrixWorld, 1), prev = p.shotCtx;
       p.shotCtx = { sig: this, W, S, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 };

@@ -33,7 +33,7 @@ export const DIFF_XP = [1, 1.5, 2];
 // The Descent is the game: renown from it climbs these ranks, and each rank opens something new to go down with. The
 // thirty ordinary guns and every part and buff found today are there from the start; ranks add the oddities (the strange
 // guns, roughly commonest first) and the machines (account-wide helpers that appear in the Descent).
-export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Showcase', recycler: 'The Recycler', fortune: 'The Fortune Teller', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };
+export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Showcase', fortune: 'The Fortune Teller', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };   // (the Recycler is gone with scrap)
 export const RANKS = [
   { name: 'Drifter' },
   { name: 'Greenhorn' },
@@ -42,7 +42,7 @@ export const RANKS = [
   { name: 'Gunhand' },
   { name: 'Trailblazer', parts: ['Pin'], guns: ['Bear Trap'] },
   { name: 'Bounty Hunter', guns: ['Lariat'] },
-  { name: 'Regulator', parts: ['Salvage'], guns: ['Tumbleweed'] },
+  { name: 'Regulator', parts: ['Draw'], guns: ['Tumbleweed'] },
   { name: 'Marshal' },
   { name: 'Pathfinder', guns: ['Barn Door'] },
   { name: 'Outrider', parts: ['Affliction'], guns: ['Old Faithful'] },
@@ -76,8 +76,8 @@ export const GNOMES = [
 ];
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // held only by the last boss of a Hard (or Nightmare) Descent
-export const HARD_PRIZES = new Set(['machine:recycler', 'gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
-const OLD_MACHINE_RANK = { compressor: 2, showcase: 5, recycler: 9, fortune: 13, fusion: 17, crucible: 20 };   // where ranks used to open them (saves from then keep them)
+export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
+const OLD_MACHINE_RANK = { compressor: 2, showcase: 5, fortune: 13, fusion: 17, crucible: 20 };   // where ranks used to open them (saves from then keep them)
 export const rankXp = (r) => (r <= 1 ? 0 : Math.round(250 * Math.pow(r - 1, 1.7) / 50) * 50);   // total XP needed to hold rank r
 export const rankOf = (xp) => { let r = 1; while (r < RANKS.length && xp >= rankXp(r + 1)) r++; return r; };
 // what a run pays
@@ -149,9 +149,7 @@ export const ACHIEVEMENTS = [
   { id: 'evo10', group: 2, name: 'Evolution', desc: 'Evolve guns 10 times', stat: 'mods', need: 10, renown: 600 },
   { id: 'evo4', group: 2, name: 'Fully Evolved', desc: 'Evolve one gun all the way to IV', stat: 'dEvo', need: 4, parts: ['Thermal Shock'] },
   { id: 'press10', group: 2, name: 'Under Pressure', desc: 'Press 10 pairs of parts into one slot at the Compressor', stat: 'packed', need: 10, renown: 500 },
-  { id: 'fuse3', group: 2, name: 'Alchemist', desc: 'Wake a duo or a trio on a gun 3 times', stat: 'combos', need: 3, renown: 800 },
-  { id: 'scrap40', group: 2, name: 'Scrapper', desc: 'Scrap 40 parts at the Recycler', stat: 'scrapped', need: 40, renown: 500 },
-  { id: 'make10', group: 2, name: 'Made to Order', desc: 'Make 10 parts at the Recycler', stat: 'made', need: 10, renown: 600 },
+  { id: 'fuse3', group: 2, name: 'Alchemist', desc: 'Set off 50 reactions: a duo or a trio', stat: 'reacts', need: 50, renown: 800 },
   { id: 'fort15', group: 2, name: 'Second Sight', desc: 'Reroll or trade 15 parts at the Fortune Teller', stat: 'fortune', need: 15, renown: 600 },
   { id: 'asc1', group: 2, name: 'Ascendant', desc: 'Ascend a gun', stat: 'dAsc', need: 1, renown: 1000 },
   { id: 'asc6', group: 2, name: 'Hall of Fame', desc: 'Ascend guns 6 times', stat: 'dAsc', need: 6, renown: 4000 },
@@ -177,7 +175,7 @@ const DERIVED = { mapsCleared: () => clears(1), hardClears: () => clears(2), nmC
 const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 
 // the parts each rank's lock name opens (cores.js: a part's lock)
-const PART_GROUPS = { Holster: ['Holster Loader', 'Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Salvage: ['Salvage Rounds'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
+const PART_GROUPS = { Holster: ['Holster Loader'], Draw: ['Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
 export function rewardText(A) {
   const out = [];
   if (A.starter) out.push(`${A.starter} as a starting gun`);

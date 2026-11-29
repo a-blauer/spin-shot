@@ -1,13 +1,12 @@
-// The Descent's workbench (and the Compressor). Your guns are tabs along the top; the one on the table shows its part
-// slots (each part's level, and how far it is to the next), its elements and what they wake, the element waiting to be
-// chosen, and its numbers. The parts in your bag run along the bottom. Click a part in the bag and it goes onto the gun
-// on the table (into a free slot, or in place of the same kind); click a part on the gun and it comes off into the bag.
-// Dragging works too. Hover anything and the panel on the right says what it does at each level. At the Compressor,
-// pick two parts at V on a gun and they press into one slot. F fits everything, number keys pick the gun, E or Esc
-// closes.
+// The Descent's workbench. Your guns are tabs along the top; the one on the table shows its part slots (each part's
+// level, and how far it is to the next), its element and what it reacts with, the element waiting to be chosen after
+// its first evolve, and its numbers. The parts in your bag run along the bottom. Click a part in the bag and it goes
+// onto the gun on the table (into a free slot, or in place of the same kind); click a part on the gun and it comes off
+// into the bag. Dragging works too. Hover anything and the panel on the right says what it does at each level. F fits
+// everything, number keys pick the gun, E or Esc closes. (The Compressor has its own screen: press.js.)
 import * as THREE from 'three';
 import { DATA, RARITY_HEX } from './data.js';
-import { coreSvg, BLADE, famOf, rankOf, famIndex, FAMILIES, FAM, GROUPS, RANK_NAME, comboFor, ELEMS, ELEM, MAX_LV, LV_XP, favOf } from './cores.js';
+import { coreSvg, BLADE, famOf, rankOf, FAMILIES, FAM, GROUPS, RANK_NAME, ELEMS, ELEM, MAX_LV, LV_XP, favOf, duoOf, TRIOS } from './cores.js';
 import { MELEE, HONE_MAX } from './melee.js';
 import { sigOf } from './signatures.js';
 import { Meta } from './meta.js';
@@ -21,8 +20,6 @@ const CSS = `
 #craft .ch h1 { margin:0; font:400 40px "Big Shoulders Display"; letter-spacing:2px; color:#ffcd5a; line-height:1; }
 #craft .ch .sub { flex:1; font-size:18px; color:#b9ad98; line-height:1.2; }
 #craft kbd { font:700 14px "Barlow Condensed"; color:#140d12; background:#e9dfc8; padding:0 6px; border-radius:4px; box-shadow:0 2px 0 #000; margin:0 2px; }
-#craft .scrap { font:400 24px "Big Shoulders Display"; color:#9affc0; letter-spacing:1px; white-space:nowrap; }
-#craft .scrap small { font:600 15px "Barlow Condensed"; color:#7a9a86; letter-spacing:0; margin-left:4px; }
 #craft .hbtn { font:400 21px "Big Shoulders Display"; letter-spacing:1px; background:#ffcd5a; color:#140d12; border:0; border-radius:6px; box-shadow:0 3px 0 #000; padding:6px 18px; cursor:pointer; }
 #craft .hbtn.ghost { background:transparent; color:#ffcd5a; border:2px solid rgba(255,205,90,.55); box-shadow:none; padding:4px 12px; }
 #craft .hbtn:hover { filter:brightness(1.1); }
@@ -61,7 +58,7 @@ const CSS = `
 #craft .asc .ap { padding:2px 8px; border:1px solid rgba(255,255,255,.25); cursor:pointer; color:#e9dfc8; font-size:14px; }
 #craft .asc .ap:hover { border-color:#ff8cff; } #craft .asc .ap.on { background:#ff8cff; color:#1a0f0c; border-color:#ff8cff; font-weight:700; }
 #craft .asc em { display:block; font-style:normal; margin-top:3px; }
-#craft .slots { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; border-radius:6px; padding:2px; }
+#craft .slots { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; border-radius:6px; padding:2px; }
 #craft .slots.b { grid-template-columns:repeat(5, 1fr); }
 #craft .slot { position:relative; height:clamp(70px, 8.8vh, 104px); border:2px dashed rgba(255,255,255,.2); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:rgba(0,0,0,.25); min-width:0; }
 #craft .slot.fill { border:2px solid var(--c); background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); cursor:pointer; }
@@ -86,6 +83,9 @@ const CSS = `
 #craft .elrow h3 i { font:600 15px "Barlow Condensed"; color:#a99e8b; font-style:normal; letter-spacing:0; margin-left:6px; }
 #craft .elc { display:flex; align-items:center; gap:6px; padding:3px 10px 3px 4px; border:1px solid var(--c); border-radius:16px; background:rgba(0,0,0,.3); }
 #craft .elc .gly { width:24px; } #craft .elc b { font:400 16px "Big Shoulders Display"; letter-spacing:.5px; color:var(--c); }
+#craft .react { font-size:15px; color:#b9ad98; line-height:1.3; } #craft .react b { font-weight:700; }
+#craft .insp .rx { margin:6px 0; font-size:15px; color:#d8cdb8; line-height:1.25; } #craft .insp .rx b { font:400 17px "Big Shoulders Display"; letter-spacing:.5px; }
+#craft .insp .pz { margin-top:8px; padding:6px 8px; border-left:3px solid #9affc0; background:rgba(154,255,192,.07); font-size:15px; color:#d8cdb8; } #craft .insp .pz b { color:#9affc0; }
 #craft .combo { margin-top:10px; display:flex; gap:10px; align-items:center; padding:7px 10px; border-radius:7px; border:1px solid rgba(255,255,255,.12); background:rgba(0,0,0,.25); min-height:46px; font-size:16px; color:#a99e8b; line-height:1.2; }
 #craft .combo.on { border-color:var(--c); background:linear-gradient(90deg, rgba(255,255,255,.08), rgba(0,0,0,.2)); color:#e9dfc8; }
 #craft .combo .gly { width:36px; flex:none; }
@@ -137,12 +137,6 @@ const CSS = `
 #craft .pop { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px; border-radius:50%; border:3px solid var(--c); pointer-events:none; opacity:0; }
 #craft .pop.go { animation:benchpop .5s ease-out; }
 @keyframes benchpop { 0% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(16); } }
-#craft .make { position:absolute; inset:12vh 18vw; background:rgba(14,9,8,.97); border:2px solid #9affc0; border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; z-index:3; }
-#craft .make h2 { color:#9affc0; } #craft .make .mg { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; overflow-y:auto; }
-#craft .make .mc { display:grid; grid-template-columns:40px 1fr; gap:8px; align-items:center; padding:7px; border:1px solid rgba(255,255,255,.15); border-radius:6px; cursor:pointer; }
-#craft .make .mc:hover { border-color:var(--c); background:rgba(255,255,255,.07); }
-#craft .make .mc .gly { width:40px; } #craft .make .mc b { display:block; font:400 18px "Big Shoulders Display"; color:var(--c); } #craft .make .mc span { font-size:14px; color:#b9ad98; line-height:1.1; }
-#craft .make .mg h4 { grid-column:1/-1; margin:4px 0 0; font:400 16px "Big Shoulders Display"; letter-spacing:1px; color:#8a806e; }
 #cghost { position:fixed; z-index:10; width:52px; height:52px; margin:-26px 0 0 -26px; pointer-events:none; background:var(--c); clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); display:flex; align-items:center; justify-content:center; opacity:.92; }
 `;
 
@@ -150,7 +144,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'craft'; document.body.appendChild(el);
   let open = false, scene = null, cam = null, model = null, modelKey = '', spin = 2.2, spinV = 0, bump = 0, t = 0, R = null, cv = null;
-  let onBlade = false, press = false, mode = 'fit', hover = null, msg = '', msgCol = '', trade = [], pressSel = [], makeOpen = false, helpOpen = false, lastSheet = null, drag = null, ghost = null;
+  let onBlade = false, mode = 'fit', hover = null, msg = '', msgCol = '', trade = [], helpOpen = false, lastSheet = null, drag = null, ghost = null;
   const P = () => H.game().player, U = (i) => DATA.upgrades[i];
   const esc = (s) => String(s).replace(/[<>&"]/g, '');
   const gly = (u) => `<div class="gly">${coreSvg(U(u))}</div>`;
@@ -220,7 +214,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     const k = p.famOn(S, F.key);
     if (k >= 0) return { ok: true, k, old: p.partsOf(S)[k] };
     if (p.hasFam(S, F.key)) return { ok: false, k: -1, why: `${F.name} is in a pressed pair on this gun already.` };
-    if (p.usedSlots(S) >= p.partSlots(S)) return { ok: false, k: -1, why: S.blade ? 'No free slot on the blade. It gets another every second hone.' : 'No free slot on this gun. It gets another each time it evolves.' };
+    if (p.usedSlots(S) >= p.partSlots(S)) return { ok: false, k: -1, why: S.blade ? 'No free slot on the blade. It gets another every second hone.' : `No free slot on this gun. It gets another each time it evolves${machine('compressor') ? ', and the Compressor can press two parts at V into one' : ''}.` };
     return { ok: true, k: -1 };
   }
   // the numbers as they would be with this part fitted
@@ -249,14 +243,14 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   // ---- the panels
   function headHtml(p) {
     const n = bagList().length;
-    const sub = press ? 'Pick two parts at V on the gun on the table: they press into one slot. Click a pressed pair to take it off.' : `<kbd>Click</kbd> a part in your bag to fit it to the gun on the table, or one on the gun to take it off. <kbd>F</kbd> fits everything${n ? '' : ' you pick up'}.`;
-    return `<div class="ch"><h1>${press ? 'COMPRESSOR' : 'WORKBENCH'}</h1><div class="sub">${sub}</div><div class="scrap">${p.scrap || 0}<small>scrap</small></div><button class="hbtn ghost" id="chelp">${helpOpen ? 'HIDE HELP' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">DONE  [E]</button></div>`;
+    const sub = `<kbd>Click</kbd> a part in your bag to fit it to the gun on the table, or one on the gun to take it off. <kbd>F</kbd> fits everything${n ? '' : ' you pick up'}.`;
+    return `<div class="ch"><h1>WORKBENCH</h1><div class="sub">${sub}</div><button class="hbtn ghost" id="chelp">${helpOpen ? 'HIDE HELP' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">DONE  [E]</button></div>`;
   }
   function tabsHtml(p) {
     let h = '<div class="tabs">'; let n = 1;
     for (const i of gunTabs()) {
       const S = p.weapons[i], W = DATA.weapons[S.def], cap = p.partSlots(S), on = !onBlade && i === p.active, fill = S.cores.map((u) => U(u).hex).concat((S.packs || []).map((q) => U(q[0]).hex));
-      h += `<div class="tab${on ? ' on' : ''}" data-i="${i}" style="--c:${RARITY_HEX[W.rarity] || '#fff'}"><span class="k">${n++}</span><b>${esc(W.name.toUpperCase())}${S.tier ? '  ' + ROMAN[S.tier] : ''}</b><div class="pips">${Array.from({ length: cap }, (_, k) => (fill[k] ? `<i style="--p:${fill[k]}"></i>` : '<i class="e"></i>')).join('')}</div>${S.tunePend > 0 ? `<span class="badge">ELEMENT</span>` : ''}</div>`;
+      h += `<div class="tab${on ? ' on' : ''}" data-i="${i}" style="--c:${RARITY_HEX[W.rarity] || '#fff'}"><span class="k">${n++}</span><b>${esc(W.name.toUpperCase())}${S.tier ? '  ' + ROMAN[S.tier] : ''}</b><div class="pips">${Array.from({ length: cap }, (_, k) => (fill[k] ? `<i style="--p:${fill[k]}"></i>` : '<i class="e"></i>')).join('')}</div>${p.tuneOffer(S) ? `<span class="badge">ELEMENT</span>` : ''}</div>`;
     }
     const W = bladeW(), cap = p.partSlots({ blade: true });
     h += `<div class="tab${onBlade ? ' on' : ''}" data-i="blade" style="--c:${RARITY_HEX[W.rarity] || '#fff'}"><span class="k">${n}</span><b>${esc(W.name.toUpperCase())}${p.meleeTier ? '  +' + p.meleeTier : ''}</b><div class="pips">${Array.from({ length: cap }, (_, k) => (p.bladeCores[k] !== undefined ? `<i style="--p:${U(p.bladeCores[k]).hex}"></i>` : '<i class="e"></i>')).join('')}</div></div>`;
@@ -284,35 +278,38 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     }
     const W = DATA.weapons[S.def], maxed = S.mods.length >= 4, need = p.evoNeed(S), k = S.evoK || 0, sg = sigOf(W), fav = favOf(sg);
     h += `<div class="gname" style="--c:${RARITY_HEX[W.rarity] || '#fff'}">${esc(W.name)}<small>${esc(W.rarity)} ${esc((W.cls || '').toLowerCase())}  -  evolve ${S.tier ? ROMAN[S.tier] : '0'} of IV</small></div>`;
-    h += `<div class="evo"><div class="eb"><i style="width:${maxed ? 100 : Math.min(100, (k / need) * 100)}%"></i></div><span>${maxed ? 'Fully evolved.' : `${Math.max(0, Math.ceil(need - k))} kills to evolve ${ROMAN[S.tier + 1]}: one more part slot, and an element to choose`}</span></div>`;
+    h += `<div class="evo"><div class="eb"><i style="width:${maxed ? 100 : Math.min(100, (k / need) * 100)}%"></i></div><span>${maxed ? 'Fully evolved.' : `${Math.max(0, Math.ceil(need - k))} kills to evolve ${ROMAN[S.tier + 1]}: one more part slot${S.tier === 0 ? ', and an element to choose' : ', and +10% damage'}`}</span></div>`;
     if (sg) h += `<div class="suits"><b>${esc(sg.name)}.</b> ${esc(sg.short || sg.text || '')}${fav.length ? `<br>Suits: ${fav.map((f) => (f.startsWith('el:') ? ELEM[f.slice(3)] && ELEM[f.slice(3)].name : FAM[f] && FAM[f].name)).filter(Boolean).map((n) => `<b>${esc(n)}</b>`).join(', ')}` : ''}</div>`;
     h += ascHtml(S);
     return h + '</div>';
   }
+  // the reactions this gun's element sets off with the elements on your other guns (one line, or '')
+  function reactLine(p, S) {
+    const mine = Object.keys(p.elemsOf(S))[0]; if (!mine) return '';
+    if (!machine('fusion')) return '<div class="react">Elements react once Compressor: Fusion is home: one element going off on an enemy that carries another sets off their duo.</div>';
+    const seen = new Set(), L = [];
+    for (const O of p.partGuns()) { if (O === S) continue; const e = Object.keys(p.elemsOf(O))[0]; if (!e || e === mine || seen.has(e)) continue; seen.add(e); const D = duoOf(mine, e); L.push(`<b style="color:${ELEM[e].hex}">${ELEM[e].name}</b> (${esc(DATA.weapons[O.def].name)}): <b style="color:${D.hex}">${esc(D.name)}</b>`); }
+    return `<div class="react">${L.length ? 'Reacts with ' + L.join(',  ') : 'Reacts with an enemy carrying another element: give your other guns different elements.'}</div>`;
+  }
   function slotsHtml(p) {
-    const S = sel(), L = p.partsOf(S), X = p.xpOf(S), Q = p.packsOf(S), cap = p.partSlots(S), most = onBlade ? 5 : 8, t = onBlade ? 0 : Math.min(4, S.mods.length);
-    let h = `<h2>PARTS <i>${L.length + Q.length} of ${cap} slots</i></h2><div class="slots${onBlade ? ' b' : ''}" id="cslots">`;
+    const S = sel(), L = p.partsOf(S), X = p.xpOf(S), Q = p.packsOf(S), cap = p.partSlots(S), most = onBlade ? 5 : 6, t = onBlade ? 0 : Math.min(4, S.mods.length);
+    let h = `<h2>PARTS <i>${L.length + Q.length} of ${cap} slot${cap > 1 ? 's' : ''}</i></h2><div class="slots${onBlade ? ' b' : ''}" id="cslots">`;
     for (let i = 0; i < most; i++) {
       if (i < L.length) {
         const u = L[i], F = famOf(u), r = rankOf(u);
-        h += `<div class="slot fill${press && r < MAX_LV ? ' dim' : ''}${pressSel.includes(u) ? ' sel' : ''}" data-su="${u}" style="--c:${F.hex}">${gly(u)}<b>${esc(F.name)}</b>${rk(r)}${xpBar(r, X[i] || 0)}</div>`;
+        h += `<div class="slot fill" data-su="${u}" style="--c:${F.hex}">${gly(u)}<b>${esc(F.name)}</b>${rk(r)}${xpBar(r, X[i] || 0)}</div>`;
       } else if (i < L.length + Q.length) {
         const k = i - L.length, [a, b] = Q[k];
-        h += `<div class="slot fill pack" data-pk="${k}" style="--c:${U(a).hex};--d:${U(b).hex}"><div class="pg">${gly(a)}${gly(b)}</div><b>${esc(famOf(a).name)}</b><b class="b2">${esc(famOf(b).name)}</b><small class="pv">V + V</small></div>`;
+        h += `<div class="slot fill pack" data-pk="${k}" style="--c:${U(a).hex};--d:${U(b).hex}"><div class="pg">${gly(a)}${gly(b)}</div><b>${esc(famOf(a).name)}</b><b class="b2">${esc(famOf(b).name)}</b><small class="pv">PRESSED</small></div>`;
       } else if (i < cap) h += '<div class="slot"><small>EMPTY</small></div>';
       else { const j = i - cap; h += `<div class="slot lock"><small>${onBlade ? `HONE +${2 * (i - 2)}` : j < 4 - t ? `EVOLVE ${ROMAN[t + 1 + j]}` : 'CROWNED'}</small></div>`; }
     }
     h += '</div>';
     if (!onBlade) {
-      const E = p.elemsOf(S), keys = ELEMS.map((x) => x.key).filter((k) => E[k]);
-      h += `<div class="elrow"><h3>ELEMENTS${keys.length ? '' : '<i>none yet: each evolve lets you choose one</i>'}</h3>${keys.map((k) => `<div class="elc" data-el="${k}" style="--c:${ELEM[k].hex}">${elGly(k)}<b>${ELEM[k].name}</b>${rk(E[k], 3)}</div>`).join('')}</div>`;
-      if (keys.length) {
-        const C = comboFor(S.tunes, machine), cu = C.combo;
-        if (cu >= 0) { const Y = U(cu); h += `<div class="combo on" style="--c:${Y.hex}">${gly(cu)}<div><b>${Y.trio ? 'TRIO' : 'DUO'}:  ${esc(Y.name.toUpperCase())}</b>${esc(Y.desc)}</div></div>`; }
-        else h += `<div class="combo" style="--c:#b9ad98"><div class="els">${ELEMS.map((x) => `<i class="${C.el[x.key] ? 'on' : ''}" style="--c:${x.hex}" title="${x.name}"></i>`).join('')}</div><div>${esc(C.why)}</div></div>`;
-      }
-      const offer = p.tuneOffer(S);
-      if (offer && offer.length) h += `<div class="tune"><h3>CHOOSE AN ELEMENT<i>${S.tunePend > 1 ? `${S.tunePend} to choose` : 'for this evolve'}</i></h3><div class="tc">${offer.map((o) => { const Y = ELEM[o.key]; return `<div class="tcard" data-tune="${o.key}" style="--c:${Y.hex}">${elGly(o.key)}<div><b>${Y.name} ${RANK_NAME[o.to]}${o.fav ? '<em>SUITS THIS GUN</em>' : ''}</b><span>${esc(Y.lvs[o.to - 1][2])}</span></div></div>`; }).join('')}</div></div>`;
+      const e = Object.keys(p.elemsOf(S))[0], offer = p.tuneOffer(S);
+      h += `<div class="elrow"><h3>ELEMENT${e ? '' : `<i>${S.tier ? 'not chosen yet' : 'chosen at its first evolve'}</i>`}</h3>${e ? `<div class="elc" data-el="${e}" style="--c:${ELEM[e].hex}">${elGly(e)}<b>${ELEM[e].name}</b></div>` : ''}</div>`;
+      if (e) h += reactLine(p, S);
+      if (offer && offer.length) h += `<div class="tune"><h3>CHOOSE AN ELEMENT<i>once, for this gun</i></h3><div class="tc">${offer.map((o) => { const Y = ELEM[o.key]; return `<div class="tcard" data-tune="${o.key}" style="--c:${Y.hex}">${elGly(o.key)}<div><b>${Y.name}${o.fav ? '<em>SUITS THIS GUN</em>' : ''}</b><span>${esc(Y.text)}</span></div></div>`; }).join('')}</div></div>`;
     }
     return h + `<div class="stats" id="cstats">${statsHtml(false)}</div>`;
   }
@@ -320,77 +317,70 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
         <p><b>Levels.</b> Each part does one thing, and does more of it as it levels, from I to V. It levels from the kills of the gun it is on (an elite counts 3, a boss 10).</p>
         <p><b>Rarity.</b> A rarer part starts higher: Common at I, Uncommon at II, Rare at III, Epic at IV.</p>
         <p><b>One of each.</b> A gun takes one of each kind. A better one you pick up takes the old one's place, and the old one goes to your bag.</p>
-        <p><b>Slots.</b> Three on a gun, and one more each time it evolves.</p>
-        <p><b>Elements.</b> Each time a gun evolves, choose an element for it here: a new one, or a step up for one it has. Its hits then have a small chance to set it off. Primer raises that chance.</p>
-        <p><b>Combos.</b> Two elements on one gun wake a duo, with Compressor: Fusion. Three wake a trio, with the Crucible.</p>${machine('compressor') ? `
-        <p><b>Compressor.</b> Presses two parts at V on a gun into one slot.</p>` : ''}</div>`;
-  // what an element does at each level, with the one this gun has (or would step up to) lit
+        <p><b>Slots.</b> A gun starts with one, and gets one more each time it evolves.</p>
+        <p><b>Evolving.</b> The first evolve lets you choose the gun's element here. Each one after that adds 10% damage.</p>
+        <p><b>Elements.</b> Hits have a small chance to set the gun's element off. Primer raises it. One element going off on an enemy that carries another sets off a reaction (with Compressor: Fusion).</p>${machine('compressor') ? `
+        <p><b>Compressor.</b> Presses two parts at V into one slot, and each part gains its pressed effect.</p>` : ''}</div>`;
+  // an element: what it does, and the reactions it can set off
   function elemInsp(p, key) {
-    const E = ELEM[key], have = p.elemsOf(sel())[key] || 0, to = hover.where === 'tune' ? have + 1 : 0;
-    let h = `<div class="insp" style="--c:${E.hex}"><div class="grp">Element</div><h3>${E.name}${have ? ' ' + RANK_NAME[have] : ''}</h3><div class="short">${esc(E.short)}.</div>`;
-    E.lvs.forEach((L, k) => { h += `<div class="rl${k + 1 === have ? ' cur' : ''}${to && k + 1 === to ? ' nx' : ''}"><b>${RANK_NAME[k + 1]}</b><span>${esc(L[2])}</span></div>`; });
-    if (to) h += `<div class="what" style="--w:#9affc0">Click: ${have ? `steps ${E.name} up to ${RANK_NAME[to]}` : `gives this gun ${E.name}`}. It stays on the gun for this run.</div>`;
-    h += '<div class="note">Primer, a common part, adds to the chance. Two elements on one gun wake a duo (Compressor: Fusion), three a trio (the Crucible).</div>';
+    const E = ELEM[key], have = !!p.elemsOf(sel())[key];
+    let h = `<div class="insp" style="--c:${E.hex}"><div class="grp">Element</div><h3>${E.name}</h3><div class="short">${esc(E.text)}.</div>`;
+    h += '<div class="note">Reactions, when it goes off on an enemy carrying another element:</div>';
+    for (const x of ELEMS) { if (x.key === key) continue; const D = duoOf(key, x.key); h += `<div class="rx"><b style="color:${x.hex}">${esc(x.name)}</b>: <b style="color:${D.hex}">${esc(D.name)}</b><br>${esc(D.desc.replace(/^[^:]*: /, ''))}</div>`; }
+    if (!machine('fusion')) h += '<div class="note">Reactions need Compressor: Fusion, brought home from the bottom of the Descent.</div>';
+    else if (machine('crucible')) h += `<div class="note">With the Crucible, an enemy carrying two other elements reacts as a trio (${TRIOS.filter((T) => T.els.includes(key)).map((T) => esc(T.name)).join(', ')}).</div>`;
+    if (hover.where === 'tune') h += `<div class="what" style="--w:#9affc0">Click: gives this gun ${E.name} for the rest of the run.</div>`;
+    else if (have) h += '<div class="note">Primer, a common part, adds to the chance.</div>';
     return h + '</div>';
   }
   // the right-hand panel: what the hovered part does at each level, and what clicking it would do
   function inspHtml(p) {
     if (helpOpen || !hover) return helpHtml();
     if (hover.where === 'el' || hover.where === 'tune') return elemInsp(p, hover.key);
-    const S = sel();
+    const S = sel(), pz = (F) => (machine('compressor') ? `<div class="pz"><b>Pressed:</b> ${esc(F.press.text)}.</div>` : '');
     if (hover.where === 'pack') {
       const P2 = p.packsOf(S)[hover.k]; if (!P2) return helpHtml();
       let h = '<div class="insp" style="--c:#e9dfc8"><div class="grp">Pressed pair</div><h3>TWO PARTS, ONE SLOT</h3>';
-      for (const u of P2) h += `<div class="rl cur" style="--c:${U(u).hex}"><b>V</b><span><b style="color:${U(u).hex}">${esc(famOf(u).name)}</b>  ${esc(U(u).desc)}</span></div>`;
-      return h + '<div class="what" style="--w:#ffcd5a">Click: takes the pair off into your bag, as two parts at V.</div></div>';
+      for (const u of P2) h += `<div class="rl cur" style="--c:${U(u).hex}"><b>V</b><span><b style="color:${U(u).hex}">${esc(famOf(u).name)}</b>  ${esc(U(u).desc)}</span></div>${pz(famOf(u))}`;
+      return h + '<div class="what" style="--w:#ffcd5a">Click: takes the pair apart, back into your bag as two parts at V.</div></div>';
     }
     const u = hover.u, F = famOf(u); if (!F) return '';
     const r = rankOf(u), plan = hover.where === 'bag' ? fitPlan(u) : null;
     let h = `<div class="insp" style="--c:${F.hex}"><div class="grp">${GROUPS[F.group].name}</div><h3>${esc(F.name)} ${RANK_NAME[r]}</h3><div class="short">${esc(F.short)}.</div>`;
     F.ranks.forEach((Rk, k) => { const text = onBlade ? BLADE[`${F.name} ${RANK_NAME[k + 1]}`][1] : Rk.text; h += `<div class="rl${k + 1 === r ? ' cur' : ''}"><b>${RANK_NAME[k + 1]}</b><span>${esc(text)}</span></div>`; });
+    if (!onBlade) h += pz(F);
     const on = onBlade ? 'the blade' : 'this gun';
-    if (hover.where === 'slot') { const x = p.xpOf(S)[p.partsOf(S).indexOf(u)] || 0; h += `<div class="note">${r >= MAX_LV ? `At V: as strong as it gets.${!onBlade && machine('compressor') ? ' The Compressor can press two parts at V into one slot.' : ''}` : `${Math.max(1, LV_XP[r] - x)} more kills with ${on} to ${RANK_NAME[r + 1]}. An elite counts 3, a boss 10.`}</div>`; }
+    if (hover.where === 'slot') { const x = p.xpOf(S)[p.partsOf(S).indexOf(u)] || 0; h += `<div class="note">${r >= MAX_LV ? `At V: as strong as it gets.${!onBlade && machine('compressor') ? ' The Compressor can press it with another part at V.' : ''}` : `${Math.max(1, LV_XP[r] - x)} more kills with ${on} to ${RANK_NAME[r + 1]}. An elite counts 3, a boss 10.`}</div>`; }
     if (hover.where === 'bag') { const n = p.coreInv[u] || 0, x = p.bagXpOf(u); h += `<div class="note">${r >= MAX_LV ? 'At V.' : `It only levels on a gun or the blade: ${Math.max(1, LV_XP[r] - x)} more kills to ${RANK_NAME[r + 1]}.`}${n > 1 ? `  You have ${n}.` : ''}</div>`; }
     if (plan) h += plan.ok ? `<div class="what" style="--w:#9affc0">${plan.k >= 0 ? `Click: takes the place of the ${esc(U(plan.old).name)} on ${on}, which goes to your bag.` : `Click: fits it to ${on}.`}</div>` : `<div class="what" style="--w:#ff9a8a">${esc(plan.why)}</div>`;
-    if (hover.where === 'slot') h += press ? `<div class="what" style="--w:${r >= MAX_LV ? '#9affc0' : '#ff9a8a'}">${r >= MAX_LV ? 'Click to choose it. Two parts at V press into one slot.' : 'Only parts at V can be pressed.'}</div>` : '<div class="what" style="--w:#ffcd5a">Click: takes it off into your bag. It keeps its level.</div>';
-    if (F.need === 'el') h += '<div class="note">Only does anything on a gun that has an element. Guns get elements when they evolve.</div>';
+    if (hover.where === 'slot') h += '<div class="what" style="--w:#ffcd5a">Click: takes it off into your bag. It keeps its level.</div>';
+    if (F.need === 'el') h += '<div class="note">Only does anything on a gun that has an element. A gun gets one at its first evolve.</div>';
     return h + '</div>';
   }
   function bagHtml(p) {
     const L = bagList(), used = p.fortuneUsed || {};
-    const modes = [['fit', 'FIT', '#ffcd5a']].concat(machine('recycler') ? [['scrap', 'SCRAP', '#9affc0']] : [], machine('fortune') ? [['reroll', 'REROLL', '#c9a0ff'], ['trade', 'TRADE 2 UP', '#c9a0ff']] : []);
+    const modes = [['fit', 'FIT', '#ffcd5a']].concat(machine('fortune') ? [['reroll', 'REROLL', '#c9a0ff'], ['trade', 'TRADE 2 UP', '#c9a0ff']] : []);
     if (!modes.some((m) => m[0] === mode)) mode = 'fit';
     trade = trade.filter((u) => L.includes(u));
     let h = `<div class="bagbar" id="cbag"><h2>YOUR BAG<i>${L.length ? `${L.length} part${L.length > 1 ? 's' : ''}` : 'empty'}</i></h2><div class="bag">`;
     if (!L.length) h += '<div class="empty">Nothing waiting. Parts you pick up fit themselves when they can; the rest wait here.</div>';
     for (const u of L) {
-      const F = famOf(u), r = rankOf(u), n = p.coreInv[u] || 0, m = press ? 'fit' : mode;
+      const F = famOf(u), r = rankOf(u), n = p.coreInv[u] || 0, m = mode;
       const fp = m === 'fit' ? fitPlan(u) : null;   // in fit mode: dim what has nowhere to go, or would only replace a part as high or higher
       const dim = (m === 'reroll' && used[F.key]) || (m === 'trade' && (r >= MAX_LV || (trade.length && !trade.includes(u) && rankOf(trade[0]) !== r))) || (fp && (!fp.ok || (fp.k >= 0 && rankOf(fp.old) >= r)));
-      h += `<div class="bt${dim ? ' dim' : ''}${trade.includes(u) ? ' sel' : ''}" data-bu="${u}" style="--c:${F.hex}">${gly(u)}<b>${esc(F.name.toUpperCase())}</b>${rk(r)}${n > 1 ? `<span class="n">x${n}</span>` : ''}${m === 'scrap' ? `<span class="up">+${p.scrapOf(u)}</span>` : m === 'trade' && trade.filter((x) => x === u).length > 1 ? '<span class="up">x2</span>' : ''}</div>`;
+      h += `<div class="bt${dim ? ' dim' : ''}${trade.includes(u) ? ' sel' : ''}" data-bu="${u}" style="--c:${F.hex}">${gly(u)}<b>${esc(F.name.toUpperCase())}</b>${rk(r)}${n > 1 ? `<span class="n">x${n}</span>` : ''}${m === 'trade' && trade.filter((x) => x === u).length > 1 ? '<span class="up">x2</span>' : ''}</div>`;
     }
     h += '</div><div class="acts">';
-    if (!press) h += `<div class="modes">${modes.map(([k, n, c]) => `<span class="${mode === k ? 'on' : ''}" data-mode="${k}" style="--m:${c}">${n}</span>`).join('')}</div>`;
-    h += `<div style="display:flex;gap:6px;justify-content:flex-end">${!press && machine('recycler') ? `<button class="hbtn ghost" id="cmake" style="color:#9affc0;border-color:rgba(154,255,192,.55)">MAKE A PART  ${p.makeCost()}</button>` : ''}${mode === 'trade' ? `<button class="hbtn" id="ctrade" ${trade.length === 2 ? '' : 'disabled style="opacity:.4"'}>TRADE</button>` : ''}<button class="hbtn" id="cfitall" ${L.length ? '' : 'disabled style="opacity:.4"'}>FIT ALL  [F]</button></div>`;
+    if (modes.length > 1) h += `<div class="modes">${modes.map(([k, n, c]) => `<span class="${mode === k ? 'on' : ''}" data-mode="${k}" style="--m:${c}">${n}</span>`).join('')}</div>`;
+    h += `<div style="display:flex;gap:6px;justify-content:flex-end">${mode === 'trade' ? `<button class="hbtn" id="ctrade" ${trade.length === 2 ? '' : 'disabled style="opacity:.4"'}>TRADE</button>` : ''}<button class="hbtn" id="cfitall" ${L.length ? '' : 'disabled style="opacity:.4"'}>FIT ALL  [F]</button></div>`;
     h += `<div class="msg" style="--mc:${msgCol || '#d8cdb8'}">${esc(msg)}</div></div></div>`;
     return h;
   }
-  function makeHtml(p) {
-    let h = `<div class="make"><h2>MAKE A PART <i>${p.makeCost()} scrap each, at level I. You have ${p.scrap || 0}.</i><button class="hbtn ghost" id="cmakex">CLOSE</button></h2><div class="mg">`;
-    GROUPS.forEach((G, g) => {
-      const L = FAMILIES.filter((F) => F.group === g && !Meta.upgradeLocked(F.lock || F.name)); if (!L.length) return;
-      h += `<h4>${G.name.toUpperCase()}</h4>`;
-      for (const F of L) h += `<div class="mc" data-mk="${F.key}" style="--c:${F.hex}">${gly(famIndex(F.key, 1))}<div><b>${esc(F.name)}</b><span>${esc(F.ranks[0].text)}</span></div></div>`;
-    });
-    return h + '</div></div>';
-  }
-
   // ---- drawing it all
   function render(flash) {
     const p = P();
     if (!onBlade && p.slot.def < 0) { const G = gunTabs(); if (G.length) p.switchTo(G[0]); else onBlade = true; }
     let h = '<div class="cw">' + headHtml(p) + tabsHtml(p) + '<div class="cb">' + gunHtml(p) + `<div class="col" id="cmid">${slotsHtml(p)}</div>` + `<div class="col" id="cinsp">${inspHtml(p)}</div>` + '</div>' + bagHtml(p) + '</div>';
-    if (makeOpen) h += makeHtml(p);
     el.innerHTML = h;
     const pv = H.preview(); R = pv && pv.R; cv = pv ? pv.canvas : null;
     if (cv) { cv.id = 'ccv'; cv.style.cssText = ''; el.querySelector('#ccv').replaceWith(cv); cv.onpointerdown = (e) => { drag = { kind: 'spin', x: e.clientX }; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }; }
@@ -407,14 +397,11 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     el.querySelector('#chelp').onclick = () => { helpOpen = !helpOpen; hover = null; H.audio.play('S_UIMove', 0.5); render(false); };
     el.querySelectorAll('.tab').forEach((tb) => { tb.onclick = () => pickTab(tb.dataset.i); });
     el.querySelectorAll('.ap').forEach((b) => { b.onclick = () => { if (onBlade) return; Meta.setAscPick(DATA.weapons[p.slot.def].name, b.dataset.k, b.dataset.v); p.recompute(); H.audio.play('S_Fit', 0.7); bump = 0.6; pop('#ff8cff'); render(true); }; });
-    el.querySelectorAll('[data-tune]').forEach((c) => { const key = c.dataset.tune; c.onclick = () => { const E = ELEM[key]; if (p.tune(p.slot, key)) { say(`${E.name} ${RANK_NAME[p.elemsOf(p.slot)[key]]} on ${DATA.weapons[p.slot.def].name}.`, E.hex); bump = 1; hover = null; render(true); pop(E.hex); } }; c.onpointerenter = () => { hover = { key, where: 'tune' }; helpOpen = false; refreshSide(); }; c.onpointerleave = () => { hover = null; refreshSide(); }; });
+    el.querySelectorAll('[data-tune]').forEach((c) => { const key = c.dataset.tune; c.onclick = () => { const E = ELEM[key]; if (p.tune(p.slot, key)) { say(`${E.name} on ${DATA.weapons[p.slot.def].name}.`, E.hex); bump = 1; hover = null; render(true); pop(E.hex); } }; c.onpointerenter = () => { hover = { key, where: 'tune' }; helpOpen = false; refreshSide(); }; c.onpointerleave = () => { hover = null; refreshSide(); }; });
     el.querySelectorAll('[data-el]').forEach((c) => { const key = c.dataset.el; c.onpointerenter = () => { hover = { key, where: 'el' }; helpOpen = false; refreshSide(); }; c.onpointerleave = () => { hover = null; refreshSide(); }; });
     el.querySelectorAll('[data-pk]').forEach((c) => { const k = +c.dataset.pk; c.onclick = () => clickPack(k); c.onpointerenter = () => { hover = { k, where: 'pack' }; helpOpen = false; refreshSide(); }; c.onpointerleave = () => { hover = null; refreshSide(); }; });
-    el.querySelectorAll('[data-mode]').forEach((m) => { m.onclick = () => { mode = m.dataset.mode; trade = []; say(mode === 'scrap' ? 'Click a part in your bag to break it down for scrap.' : mode === 'reroll' ? 'Click a part in your bag to reroll it into another kind at the same level. Once a room each.' : mode === 'trade' ? 'Pick two parts at the same level, then TRADE: you get one random part a level higher.' : ''); H.audio.play('S_UIMove', 0.5); render(false); }; });
+    el.querySelectorAll('[data-mode]').forEach((m) => { m.onclick = () => { mode = m.dataset.mode; trade = []; say(mode === 'reroll' ? 'Click a part in your bag to reroll it into another kind at the same level. Once a room each.' : mode === 'trade' ? 'Pick two parts at the same level, then TRADE: you get one random part a level higher.' : ''); H.audio.play('S_UIMove', 0.5); render(false); }; });
     { const b = el.querySelector('#cfitall'); if (b) b.onclick = fitAll; }
-    { const b = el.querySelector('#cmake'); if (b) b.onclick = () => { makeOpen = true; H.audio.play('S_UIMove', 0.6); render(false); }; }
-    { const b = el.querySelector('#cmakex'); if (b) b.onclick = () => { makeOpen = false; H.audio.play('S_UIMove', 0.5); render(false); }; }
-    el.querySelectorAll('[data-mk]').forEach((c) => { c.onclick = () => { const W = p.makePart(c.dataset.mk); if (!W) { say('Not enough scrap.', '#ff9a8a'); H.audio.play('S_Deny', 0.6); render(false); return; } makeOpen = false; const F = FAM[c.dataset.mk]; say(`Made ${F.name} ${RANK_NAME[W.to]}: ${W.how === 'bag' ? 'it is in your bag' : 'it is fitted'}.`, F.hex); bump = 0.5; render(true); pop(F.hex); }; });
     { const b = el.querySelector('#ctrade'); if (b) b.onclick = () => { if (trade.length !== 2) return; const v = p.fortuneTrade(trade[0], trade[1]); trade = []; if (v < 0) { H.audio.play('S_Deny', 0.6); say('Those two cannot be traded.', '#ff9a8a'); } else { say(`Traded up: ${U(v).name}.`, U(v).hex); pop(U(v).hex); } render(true); }; }
     el.querySelectorAll('[data-bu]').forEach((c) => {
       const u = +c.dataset.bu;
@@ -430,7 +417,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     });
   }
   function pickTab(i) {
-    const p = P(); pressSel = [];
+    const p = P();
     if (i === 'blade') { if (!onBlade) { onBlade = true; lastSheet = null; modelKey = ''; H.audio.play('S_Switch', 0.6); render(false); } return; }
     i = +i; if (!(i >= 0) || p.weapons[i].def < 0) return;
     if (i !== p.active || onBlade || p.wield) { onBlade = false; if (i !== p.active || p.wield) p.switchTo(i); lastSheet = null; modelKey = ''; H.audio.play('S_Switch', 0.6); render(false); }
@@ -439,8 +426,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   // ---- what a click does
   function clickBag(u) {
     const p = P(), F = famOf(u); if (!F) return;
-    const m = press ? 'fit' : mode;
-    if (m === 'scrap') { const got = p.scrapPart(u, 1); if (got) { say(`+${got} scrap from ${F.name} ${RANK_NAME[rankOf(u)]}.`, '#9affc0'); H.audio.play('S_Unfit', 0.8, 0.7); hover = null; } render(false); return; }
+    const m = mode;
     if (m === 'reroll') { const v = p.fortuneReroll(u); if (v < 0) { deny(u); say('Each kind can be rerolled once a room.', '#ff9a8a'); return; } say(`${F.name} became ${U(v).name}.`, U(v).hex); hover = { u: v, where: 'bag' }; render(true); return; }
     if (m === 'trade') {
       const n = trade.filter((x) => x === u).length;
@@ -455,21 +441,11 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   }
   function clickSlot(u) {
     const p = P(), S = sel(), F = famOf(u); if (!F) return;
-    if (press) {
-      if (S.blade) { deny(); say('The Compressor works on guns.', '#ff9a8a'); return; }
-      if (rankOf(u) < MAX_LV) { deny(); say('Only parts at V can be pressed.', '#ff9a8a'); return; }
-      const k = pressSel.indexOf(u); if (k >= 0) { pressSel.splice(k, 1); render(false); return; }
-      pressSel.push(u); if (pressSel.length < 2) { say(`${F.name} chosen. Pick one more part at V.`, F.hex); H.audio.play('S_UIMove', 0.5, 1.2); render(false); return; }
-      const [a, b] = pressSel; pressSel = [];
-      if (p.pack(S, a, b)) { say(`${famOf(a).name} and ${famOf(b).name} pressed into one slot.`, '#9affc0'); bump = 1; H.audio.play('S_Fit', 0.9, 0.8); hover = null; render(true); pop('#9affc0'); }
-      else { deny(); render(false); }
-      return;
-    }
     if (p.pullCore(S, u)) { say(`${F.name} ${RANK_NAME[rankOf(u)]} went back to your bag.`, '#ffcd5a'); H.audio.play('S_Unfit', 0.8); bump = 0.5; hover = null; render(true); }
   }
   function clickPack(k) {
     const p = P(), S = sel(), Q = p.packsOf(S)[k]; if (!Q) return;
-    if (p.unpack(S, k)) { say(`${famOf(Q[0]).name} and ${famOf(Q[1]).name} went back to your bag, at V.`, '#ffcd5a'); H.audio.play('S_Unfit', 0.8); bump = 0.5; hover = null; pressSel = []; render(true); }
+    if (p.unpack(S, k)) { say(`${famOf(Q[0]).name} and ${famOf(Q[1]).name} went back to your bag, at V.`, '#ffcd5a'); H.audio.play('S_Unfit', 0.8); bump = 0.5; hover = null; render(true); }
   }
   // F: everything in the bag goes where it does the most good: onto the gun on the table (in place of a lower one of the
   // same kind, or into a free slot), then your other guns, then the blade. What fits nowhere stays.
@@ -515,25 +491,24 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     if (ghost) { ghost.remove(); ghost = null; }
     if (!d.moved) { if (d.kind === 'bag') clickBag(d.u); else clickSlot(d.u); return; }
     if (d.kind === 'bag' && (over(e, '#cslots') || over(e, '#ctable'))) { const m = mode; mode = 'fit'; clickBag(d.u); mode = m; return; }
-    if (d.kind === 'slot' && over(e, '#cbag')) { const pr = press; press = false; clickSlot(d.u); press = pr; return; }
+    if (d.kind === 'slot' && over(e, '#cbag')) { clickSlot(d.u); return; }
     render(false);
   });
   addEventListener('keydown', (e) => {
     if (!open) return; e.stopImmediatePropagation();
-    if (e.code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); if (makeOpen) { makeOpen = false; render(false); } else close(); return; }
+    if (e.code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); close(); return; }
     if (e.code === 'KeyF') { e.preventDefault(); fitAll(); return; }
     const m = /^Digit([1-9])$/.exec(e.code);
     if (m) { const G = gunTabs(), k = +m[1] - 1; if (k < G.length) pickTab(G[k]); else if (k === G.length) pickTab('blade'); }
   }, true);
   addEventListener('keyup', (e) => { if (open) e.stopImmediatePropagation(); }, true);
 
-  function show(blade, how) {
+  function show(blade) {
     if (open || !H.game() || !H.game().descent) return; open = true;
     const p0 = P(); if (p0.turretCores && p0.turretCores.length) { for (const u of p0.turretCores) p0.bagPut(u); p0.turretCores = []; }   // the turret takes no parts
-    press = how === 'press'; onBlade = !!blade && !press; mode = 'fit'; hover = null; msg = ''; trade = []; pressSel = []; makeOpen = false; helpOpen = false; lastSheet = null; modelKey = ''; drag = null; p0.coreNew = 0;
-    if (press) { const k = gunTabs().find((i) => p0.packable(p0.weapons[i]).length >= 2); if (k !== undefined) { if (k !== p0.active || p0.wield) p0.switchTo(k); say('This gun has two parts at V: pick them to press them into one slot.', '#9affc0'); } else say('No gun has two parts at V yet. Parts level from the kills of the gun they are on.', '#ffcd5a'); }
-    else if (!onBlade && p0.slot.tunePend > 0) say('This gun has an element to choose.', '#ff8cff');
-    else { const k = gunTabs().find((i) => p0.weapons[i].tunePend > 0); if (k !== undefined && !onBlade) { p0.switchTo(k); say('This gun has an element to choose.', '#ff8cff'); } }
+    onBlade = !!blade; mode = 'fit'; hover = null; msg = ''; trade = []; helpOpen = false; lastSheet = null; modelKey = ''; drag = null; p0.coreNew = 0;
+    if (!onBlade && p0.tuneOffer(p0.slot)) say('This gun has an element to choose.', '#ff8cff');
+    else { const k = gunTabs().find((i) => p0.tuneOffer(p0.weapons[i])); if (k !== undefined && !onBlade) { p0.switchTo(k); say('This gun has an element to choose.', '#ff8cff'); } }
     H.entered(); el.style.display = 'block'; render(false);
   }
   function close() { if (!open) return; open = false; if (ghost) { ghost.remove(); ghost = null; } drag = null; el.style.display = 'none'; H.left(); }

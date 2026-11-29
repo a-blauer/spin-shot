@@ -6,12 +6,11 @@ import { Meta } from './meta.js';
 
 // Machines: account-wide helpers that appear in the Descent, opened by rank (see RANKS in meta.js). The old deeds are gone.
 export const MACHINES = [
-  { id: 'compressor', name: 'The Compressor', short: 'A second bench by the workbench: press two parts at V into one slot.', text: 'After every room a second bench stands by the workbench. Two parts at level V on one gun press into a single slot there, which leaves a slot free for another part.' },
+  { id: 'compressor', name: 'The Compressor', short: 'Press two parts at V into one slot, and each gains a pressed effect.', text: 'After every room the Compressor stands by the workbench. Two parts at level V press into one: it takes a single slot, keeps what both parts do, and each part gains its pressed effect.' },
   { id: 'showcase', name: 'The Showcase', short: 'The mystery box shows two guns, and you take the one you want.', text: 'The mystery box turns up two guns instead of one, side by side, and you take the one you want.' },
-  { id: 'recycler', name: 'The Recycler', short: 'Break parts into scrap; spend scrap to make the part you want.', text: 'At every workbench: break gun parts in your bag down into scrap (more for higher levels), and spend 8 scrap on a level I part of any kind you have unlocked.' },
   { id: 'fortune', name: 'The Fortune Teller', short: 'Reroll the parts in your bag, or trade two for one a level higher.', text: 'At every workbench: each room, reroll a part in your bag into another kind at the same level (once each), or give up two parts of one level for a random part a level higher.' },
-  { id: 'fusion', name: 'Compressor: Fusion', short: 'Two elements on one gun wake their duo.', text: 'A gun you have given two elements (Fire, Frost, Blood, Shock) at the workbench wakes the duo of those two: Steam Vent, Plasma Arc, Boiling Blood, Storm Cloud, Black Ice or Hemorrhage. Nothing to craft: it is simply on.' },
-  { id: 'crucible', name: 'Compressor: Crucible', short: 'Three elements on one gun wake a trio.', text: 'A gun with three elements wakes their trio instead of a duo: Tempest, Thermal Shock, Bloodstorm or Black Lightning. Each trio is earned by a challenge.' },
+  { id: 'fusion', name: 'Compressor: Fusion', short: 'Elements react: one element on an enemy carrying another sets off their duo.', text: 'An element going off on an enemy that is already burning, chilled, bleeding or shocked from another element sets off the duo of the two: Steam Vent, Plasma Arc, Boiling Blood, Storm Cloud, Black Ice or Hemorrhage. Carry guns with different elements and switch between them.' },
+  { id: 'crucible', name: 'Compressor: Crucible', short: 'An enemy carrying two other elements reacts as a trio.', text: 'An element going off on an enemy that carries the statuses of two other elements sets off their trio instead of a duo: Tempest, Thermal Shock, Bloodstorm or Black Lightning. Each trio is earned by a challenge.' },
 ];
 export const machine = (id) => Meta.machineOn(id);
 export const machinesHeld = () => MACHINES.filter((M) => machine(M.id)).map((M) => M.id);
@@ -48,6 +47,7 @@ export const crowned = (name) => Meta.asc(name) >= 3;   // Ascension III
 export function attuneHit(p, E, A, dealt, procCoef, at) {
   if (!A || !A.id || E.dead || Math.random() >= 0.18 * Math.max(0.1, procCoef)) return;
   const G = p.game;
+  if (p.react) p.react({ ember: 'fire', frost: 'ice', storm: 'shock', venom: 'blood' }[A.id], E, dealt * 0.5);   // an attuned gun's element reacts like any other
   if (A.id === 'ember') E.applyBurn(Math.max(6, dealt * 0.4), 3);
   else if (A.id === 'frost') { E.applySlow(0.4, 2.5); if (G.time - (E.frFx || -9) > 0.7) { E.frFx = G.time; G.fx.frostBurst(E.pos, 70); } }
   else if (A.id === 'venom') E.applyBleed(dealt * 0.5);

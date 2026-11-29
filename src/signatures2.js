@@ -396,7 +396,7 @@ export const SIG2 = {
       if (G.time > (g.fxT || 0)) { g.fxT = G.time + 0.2; p.play('S_Ricochet', 0.7, 0.7, 0.05); G.fx.sparks(front(p), p.forward().negate(), [1, 0.85, 0.5], 6); say(p, front(p), 'BARRED', [0.9, 0.8, 0.6], 0.9); }
       return amount - b;
     },
-    shot(p, S, W, g, C) { if (g.store > 1) { C.mult *= 1 + g.store * 3 / (W.dmg * W.pellets * (1 + 0.2 * p.evoTier(S))); C.tracer = [1, 0.7, 0.3]; if (g.store > 40) { say(p, front(p), 'PAYBACK', [1, 0.7, 0.3], 1.2); p.addShake(0.6); } g.store = 0; } },
+    shot(p, S, W, g, C) { if (g.store > 1) { C.mult *= 1 + g.store * 3 / (W.dmg * W.pellets * p.evoMult(S)); C.tracer = [1, 0.7, 0.3]; if (g.store > 40) { say(p, front(p), 'PAYBACK', [1, 0.7, 0.3], 1.2); p.addShake(0.6); } g.store = 0; } },
     bar(p, S, W, g) { return g.store > 1 ? { v: g.store / this.cap(p), a: 0.999, b: 1, fill: true, col: '#ffb347' } : null; },
     hud: (p, S, W, g) => (g.store > 1 ? [`STORED  ${Math.round(g.store)}`, '#ffb347'] : p.aiming ? ['DOOR UP', '#d8c890'] : null),
   },
@@ -417,7 +417,7 @@ export const SIG2 = {
     },
     rkey(p, S, W, g) {
       const h = g.h || 0, G = p.game; if (h < 0.12 || G.time < (g.lock || 0)) return true;
-      g.h = 0; g.fT = G.time; const R = (300 + 320 * h) * (1 + p.stat('ExplosionRadius')), dmg = W.dmg * (1 + 0.2 * p.evoTier(S)) * 32 * h, at = p.pos.clone();
+      g.h = 0; g.fT = G.time; const R = (300 + 320 * h) * (1 + p.stat('ExplosionRadius')), dmg = W.dmg * p.evoMult(S) * 32 * h, at = p.pos.clone();
       G.fx.ring(V3(at.x, at.y - 80, at.z), R, [1, 1, 1], 0.4); for (let k = 0; k < 10; k++) { const a = k * 0.628; G.fx.puff(at.clone().add(V3(Math.cos(a) * R * 0.5, 0, Math.sin(a) * R * 0.5)), [1, 1, 1], 130, 0.6, V3(Math.cos(a) * 500, 120, Math.sin(a) * 500)); }
       p.play('S_Slam', 0.6, 1.5); p.addShake(0.8); say(p, front(p), `VENT  ${Math.round(h * 100)}%`, [0.85, 0.95, 1], 1.2);
       asShot(p, { sig: this, W, S, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 }, () => { for (const E of near(G, at, R, null)) { p.dealDamage(E, dmg, E.pos, E.pos.clone().sub(at).normalize(), false, 0.5, false); if (!E.dead) E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(650).add(V3(0, 260, 0))); } });

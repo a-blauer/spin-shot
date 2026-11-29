@@ -8,6 +8,7 @@ import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, D
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
 import { makeCraft } from './craft.js';
+import { makePress } from './press.js';
 import * as THREE from 'three';
 import { loadAtlas, loadCreaturePack, Atlas, G as UNI, toonMaterial } from './render.js';
 import { shapeId, World } from './world.js';
@@ -755,7 +756,7 @@ function renderLobby() {
         h += '<section><h3>THE PRIZE</h3>';
         if (!opts.length) h += group('Nothing lost', chip('', true, false, 'A hoard of gold', '600 gold'), 'Every gnome and every machine is home. The last boss sits on a hoard of gold.');
         else h += group('Last boss holds', opts.map((P) => chip(`data-prize="${K(P)}"`, cur.kind === P.kind && cur.id === P.id, P.hard && curDf < 1, esc2(nm(P)), P.kind === 'gnome' ? (P.hard ? 'gnome · Hard+' : 'gnome') : P.hard ? 'machine · Hard+' : 'machine')).join(''),
-          esc2(cur.kind === 'hoard' ? 'Nothing it can hold on this difficulty: a hoard of gold.' : what(cur)) + (pk && !Meta.prizeOk(pk, curDf) ? `<br><span class="gold">${esc2(nm(pk))} is only held on Hard or Nightmare. On ${DIFFS[curDf].name} it holds ${esc2(cur.kind === 'hoard' ? 'gold' : nm(cur))} instead.</span>` : '') + '<br><span class="dim2">Beat the last boss of the Descent to bring it home. The Recycler, the Wizard and the Crucible are held only on Hard or harder.</span>');
+          esc2(cur.kind === 'hoard' ? 'Nothing it can hold on this difficulty: a hoard of gold.' : what(cur)) + (pk && !Meta.prizeOk(pk, curDf) ? `<br><span class="gold">${esc2(nm(pk))} is only held on Hard or Nightmare. On ${DIFFS[curDf].name} it holds ${esc2(cur.kind === 'hoard' ? 'gold' : nm(cur))} instead.</span>` : '') + '<br><span class="dim2">Beat the last boss of the Descent to bring it home. The Wizard and the Crucible are held only on Hard or harder.</span>');
         h += '</section>'; }
       h += '<section><h3>THE DESCENT</h3>' + group('MACHINES', MACHINES.map((D) => { const ok = machine(D.id), r = Meta.machineHow(D.id); return chip(`data-deed="${D.id}"`, ok, !ok, esc2(D.name), ok ? 'Home' : 'Not found', `data-why="${esc2(r + '. ' + D.text)}" data-grp="d"`); }).join(''),
         info('d') || (nd ? `<ul class="lbkit">${MACHINES.filter((D) => machine(D.id)).map((D) => `<li><b>${esc2(D.name)}:</b> ${esc2(D.short)}</li>`).join('')}</ul>` : 'Machines are helpers that turn up in the Descent. The last boss of every Descent holds one, or a lost gnome of Thimblewick: beat it to bring them home.')) + '</section>'; }
@@ -1083,6 +1084,13 @@ const craft = makeCraft({
   left: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } },
 });
 window.__craft = craft;
+// the Compressor's own screen: the same footing as the workbench (the game goes on, you are not steering)
+const press = makePress({
+  game: () => game, audio,
+  entered: () => { mode = 'craft'; keys.clear(); mouseL = mouseR = false; stick.x = stick.y = 0; touchFire = false; if (document.pointerLockElement) document.exitPointerLock(); },
+  left: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } },
+});
+window.__press = press;
 const vui = makeVillageUI({
   audio, preview: () => { ensureLock(); return lockR ? { R: lockR, canvas: lockCanvas } : null; }, thumb: (k, n) => modelThumb(k, n), cosThumbs: (root) => cosThumbs(root), cosPic: (slot) => !!COS_FRAME[slot] && !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined),
   entered: panelIn, left: panelOut, toast: (t, c) => hud.toast(t, c), looked: () => { Net.refreshPresence(); if (game) game.player.setBody(Meta.look()); },
@@ -1096,11 +1104,13 @@ function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt);
-  if (game && !game.openCraft) game.openCraft = (blade, mode) => craft.show(blade, mode);
+  if (game && !game.openCraft) game.openCraft = (blade) => craft.show(blade);
+  if (game && !game.openPress) game.openPress = () => press.show();
   if (game && !game.onVillage) game.onVillage = onVillage;
   // a guest in the village goes down when the host does
   if (game && game.village && game.village.on && Net.role === 'client' && !beginning) { villT = (villT || 0) - dt; if (villT <= 0) { villT = 0.4; if (Net.hostStarted()) beginRun(); } }
   if (mode === 'craft' && craft.isOpen() && (!game || game.player.dead || !game.descent)) craft.close();
+  if (mode === 'craft' && press.isOpen() && (!game || game.player.dead || !game.descent)) press.close();
   hud.needMouse = mode === 'play' && !TEST && !TOUCH && !lockFailed && !document.pointerLockElement;
   if (window.__dmhFixedDt) dt = window.__dmhFixedDt;
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { hud.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }

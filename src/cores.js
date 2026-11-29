@@ -1,11 +1,12 @@
 // The Descent's gun parts. Each part does one thing, and does more of it as it levels: I to V, from the kills the gun
 // makes while it carries the part (player.partXp). A rarer part starts higher: Common at I, Uncommon at II, Rare at III,
-// Epic at IV. A gun takes one part of each kind, in its slots: three, and one more each time it evolves (and one more
-// Crowned). The Compressor presses two parts at V into one slot. Elements are not parts: each time a gun evolves you
-// choose one for it at the workbench (a new one, or a step up for one it has), and its hits have a small chance to set
-// it off; Primer, a common part, raises that chance. Two elements on a gun wake their duo (with Compressor: Fusion),
-// three a trio (with the Crucible). Underneath every part, element and combo is an ordinary upgrade, so everything that
-// reads stats and sets off effects already understands them; chests never offer them.
+// Epic at IV. A gun takes one part of each kind: it starts with one slot and gets one more each time it evolves (and one
+// more Crowned). At the Compressor two parts at V press into one slot, and each gains its pressed effect (F.press).
+// Elements are not parts: a gun's first evolve lets you choose one for it at the workbench, and its hits have a small
+// chance to set it off (Primer, a common part, raises the chance). An element going off on an enemy that carries another
+// element's status sets off a reaction: their duo (with Compressor: Fusion), or with two others their trio (the
+// Crucible). Underneath every part, element and reaction is an ordinary upgrade, so everything that reads stats and sets
+// off effects already understands them; chests never offer them.
 import { DATA } from './data.js';
 import { Meta } from './meta.js';
 
@@ -23,7 +24,6 @@ const ME_DEFS = [
   M('Static Landing', 'Rare', '#9a8cff', 'STL', [['StaticLand', 1]], 'Landing from a mid-air jump or a wall-run shocks the enemies near you', null, 1),
   M('Quartermaster', 'Uncommon', '#c9a56a', 'QMS', [['RoomReserve', 0.3]], 'Clearing a room refills 90% of every gun\'s reserve', null, 2),
   M('Brace', 'Uncommon', '#aab4c0', 'BRC', [['ReloadGuard', 0.3]], 'Take 30% less damage while reloading', null, 1),
-  M('Scrap Magnet', 'Common', '#9affc0', 'MAG', [['ScrapPick', 1]], 'Every part you pick up also gives 1 scrap', null, 3),
   M('Pack Mule', 'Epic', '#d8a050', 'MUL', [['ExtraSlot', 1]], 'Carry one more gun', null, 1),
   M('Backlash', 'Uncommon', '#ff9a6a', 'BKL', [['Backlash', 1]], 'An enemy that hits you catches the element of the gun in your hands', null, 1),
   M('Decoy', 'Uncommon', '#e8d0a0', 'DCY', [['Decoy', 1]], 'Dashing leaves a decoy that enemies chase for 2 seconds', null, 1),
@@ -130,27 +130,55 @@ export const FAMILIES = [
     lv: (L) => ({ mods: [['Lifesteal', 0.01 * L]], text: `Heal for ${L}% of the damage you deal` }), blade: (L) => [[['MeleeLifesteal', 0.004 * L]], `Heal for ${(0.4 * L).toFixed(1)}% of blade damage`] }),
   T('holster', 'Holster Loader', 3, { hex: '#c8b088', look: 'tape', short: 'Reloads itself on your belt', lock: 'Holster',
     lv: (L) => ({ mods: [['HolsterReload', L]], text: `This gun reloads itself ${pc(3 - 0.5 * L) / 100}s after you put it away` }), blade: (L) => [[['MeleeSpeed', 0.03 * L]], `+${3 * L}% swing speed`] }),
-  T('quickdraw', 'Quick Draw', 3, { hex: '#ffe36a', sym: 'Quick Swap', look: 'tape', short: 'Rewards swapping to it', lock: 'Holster', w: 0.8,
+  T('quickdraw', 'Quick Draw', 3, { hex: '#ffe36a', sym: 'Quick Swap', look: 'tape', short: 'Rewards swapping to it', lock: 'Draw', w: 0.8,
     lv: (L) => ({ mods: [['SwapReload', 0.05 * L + 0.05]], text: `Swapping to this gun reloads the one you put away, and +${5 * L + 5}% damage for 2s` }), blade: (L) => [[['MeleeSpeed', 0.03 * L]], `+${3 * L}% swing speed`] }),
-  T('salvage', 'Salvage Rounds', 3, { hex: '#9affc0', look: 'belt', short: 'Earns scrap for the machines', lock: 'Salvage',
-    lv: (L) => ({ mods: [['Salvage', [0.06, 0.09, 0.12, 0.16, 0.2][L - 1]]], text: `Kills with this gun have a ${[6, 9, 12, 16, 20][L - 1]}% chance to give 1 scrap` }), blade: (L) => [[['MeleeAmmo', 0.04 * L]], `Blade hits put ${4 * L}% of a magazine back in your gun`] }),
-  T('whet', 'Whetstone', 3, { hex: '#ff73d9', look: 'gold', short: 'The gun evolves sooner', w: 0.9,
-    lv: (L) => ({ mods: [['EvolveSpeed', R5([0.12, 0.2, 0.28, 0.38, 0.5])(L)]], text: `This gun evolves ${pc(R5([0.12, 0.2, 0.28, 0.38, 0.5])(L))}% faster` }), blade: (L) => [[['BladeHone', 0.06 * L]], `The blade hones ${6 * L}% faster`] }),
 ];
-for (const F of FAMILIES) F.ranks = [1, 2, 3, 4, 5].map((L) => F.lv(L));   // what each level does, for whatever reads them in turn
+for (const F of FAMILIES) F.ranks = [1, 2, 3, 4, 5].map((L) => F.lv(L));
+// What a part also does once it is pressed into a pair at the Compressor (both parts of a pair gain theirs). Mostly
+// mechanics the game already has, so they need nothing new to work; each fits the part it belongs to.
+const PRESS = {
+  dmg: [[['EliteDamage', 0.2], ['BossDamage', 0.2]], '+20% damage to elites and bosses'],
+  rof: [[['RampFire', 0.25]], 'Fire rate climbs while you keep shooting, up to +25% after 2 seconds'],
+  mag: [[['KillReload', 2]], 'Kills put 2 rounds back in the magazine'],
+  res: [[['GrenadeCap', 2]], 'Carry 2 more grenades'],
+  rld: [[['TapedMag', 1]], 'Every second reload is instant'],
+  crt: [[['CritFlash', 1]], 'Crits daze the enemies near the target for a moment'],
+  crx: [[['CritHeal', 2]], 'Crits heal you 2, within the usual healing limit'],
+  hed: [[['HeadMark', 0.3]], 'Headshots mark the target: it takes 30% more damage from you for 5 seconds'],
+  amo: [[['FreeCrit', 1]], 'Shots that cost no ammo are always crits'],
+  std: [[['FarDamage', 0.2]], '+20% damage to enemies more than 20 m away'],
+  primer: [[['KillElement', 1]], "Kills set off this gun's element on the nearest enemy"],
+  blast: [[['BlastChain', 0.5]], 'Enemies killed by a blast explode too'],
+  concuss: [[['Bulwark', 1]], 'Once every 10 seconds a hit on you rings off: no damage, and everything near you is thrown back'],
+  lode: [[['BlastBurn', 0.15]], 'Everything your blasts hit catches fire'],
+  split: [[['PointBlank', 1]], 'Shots from within 4 m knock ordinary enemies off their feet'],
+  splitter: [[['Shrapnel', 0.25]], 'Kills burst into shrapnel, hitting enemies nearby for a quarter of the shot'],
+  grape: [[['HeadPop', 0.5]], 'Headshot kills burst, hitting the enemies nearby'],
+  pierce: [[['PierceSlow', 0.5]], 'Shots that go through an enemy slow the ones behind it by half for 2.5 seconds'],
+  bounce: [[['BounceDamage', 0.25]], 'Each bounce makes the shot 25% stronger'],
+  mark: [[['EliteExecute', 0.12]], 'Elites below 12% health die at once'],
+  echo: [[['EchoSplash', 0.5]], 'The echo also hits the enemies near the target, for half'],
+  tether: [[['TetherSlow', 0.18]], 'Tied enemies are slowed'],
+  undertow: [[['WellStun', 1]], 'The enemies it drags in are dazed for a second when it lets go'],
+  pin: [[['PinDamage', 0.3]], 'Pinned enemies take 30% more damage from you'],
+  hollow: [[['StunTime', 0.5]], 'Stuns you cause last 50% longer'],
+  linger: [[['StatusDamage', 0.2]], '+20% damage to enemies that are burning, bleeding or slowed'],
+  heatsink: [[['ShieldRegen', 20]], 'After 4 seconds without being hit, you regain up to 20 shield'],
+  contagion: [[['ContagionTwo', 1]], 'A status it passes on goes to two enemies instead of one'],
+  leech: [[['Overheal', 30]], "Healing you can't hold becomes shield, up to 30"],
+  holster: [[['DashReload', 1]], 'Dashing while you reload finishes the reload at once'],
+  quickdraw: [[['SwapSpeed', 0.4]], 'Swap guns 40% faster'],
+};
+for (const F of FAMILIES) F.press = { mods: PRESS[F.key][0], text: PRESS[F.key][1] };   // what each level does, for whatever reads them in turn
 export const FAM = Object.fromEntries(FAMILIES.map((F) => [F.key, F]));
 
-// ---- elements: chosen for a gun each time it evolves (a new one at I, or one it has a step up, to III)
+// ---- elements: one per gun, chosen at its first evolve. A low chance on each hit; Primer adds to it.
 export const ELEMENTS = ['fire', 'ice', 'blood', 'shock'];
 export const ELEMS = [
-  { key: 'fire', name: 'Fire', hex: '#ff7a1a', sym: 'Incendiary', fx: 'Ignite', mag: 0.5, short: 'Sets enemies on fire',
-    lvs: [[[], 0.07, '7% chance on hit to set the target on fire'], [[['Accelerant', 1]], 0.09, '9% to set on fire, and a burning enemy spreads fire to anything touching it'], [[['Accelerant', 1], ['Pyre', 1]], 0.11, '11% to set on fire, it spreads, and a burning enemy that dies bursts into flame']] },
-  { key: 'ice', name: 'Frost', hex: '#7fd8ff', sym: 'Cryo Cell', fx: 'Freeze', mag: 0.5, short: 'Chills and slows enemies',
-    lvs: [[[], 0.07, '7% chance on hit to chill and slow the target'], [[['BrittleCrit', 0.15]], 0.09, '9% to chill, and +15% crit chance against chilled enemies'], [[['BrittleCrit', 0.15], ['Shatter', 1]], 0.11, '11% to chill, +15% crit against chilled, and a chilled enemy that dies bursts, chilling everything near']] },
-  { key: 'blood', name: 'Blood', hex: '#e0303a', sym: 'Serrated', fx: 'Bleed', mag: 0.8, short: 'Makes enemies bleed',
-    lvs: [[[], 0.07, '7% chance on hit to make the target bleed'], [[['WoundStagger', 1]], 0.09, '9% to bleed, and hits on a bleeding enemy stagger it'], [[['WoundStagger', 1], ['Bloodburst', 1]], 0.11, '11% to bleed, it staggers, and a bleeding enemy that dies sprays blood, making everything near bleed']] },
-  { key: 'shock', name: 'Shock', hex: '#9a8cff', sym: 'Arc Coil', fx: 'Chain', mag: 0.4, short: 'Lightning jumps between enemies',
-    lvs: [[[], 0.06, '6% chance on hit for lightning to jump to enemies nearby'], [[['Conductor', 1]], 0.08, '8% for lightning; it jumps once more and carries burn and bleed with it'], [[['Conductor', 1], ['StaticBuild', 1]], 0.1, '10% for lightning, it carries statuses, and every 8th hit on an enemy discharges into 3 more']] },
+  { key: 'fire', name: 'Fire', hex: '#ff7a1a', sym: 'Incendiary', fx: 'Ignite', mag: 0.5, chance: 0.08, short: 'Sets enemies on fire', text: '8% chance on hit to set the target on fire' },
+  { key: 'ice', name: 'Frost', hex: '#7fd8ff', sym: 'Cryo Cell', fx: 'Freeze', mag: 0.5, chance: 0.08, short: 'Chills and slows enemies', text: '8% chance on hit to chill and slow the target' },
+  { key: 'blood', name: 'Blood', hex: '#e0303a', sym: 'Serrated', fx: 'Bleed', mag: 0.8, chance: 0.08, short: 'Makes enemies bleed', text: '8% chance on hit to make the target bleed' },
+  { key: 'shock', name: 'Shock', hex: '#9a8cff', sym: 'Arc Coil', fx: 'Chain', mag: 0.4, chance: 0.07, short: 'Lightning jumps between enemies', text: '7% chance on hit for lightning to jump to enemies nearby' },
 ];
 export const ELEM = Object.fromEntries(ELEMS.map((E) => [E.key, E]));
 // the old parts, by name: which part type (or element, 'el:') each became (gun favourites, unlock lists)
@@ -159,26 +187,27 @@ export const OLD_PART = {
   'Arc Coil': 'el:shock', Conductor: 'el:shock', 'Static Build': 'el:shock', 'Blast Cap': 'blast', Concussive: 'concuss', Lodestone: 'lode', 'Split Barrel': 'split',
   Splitter: 'splitter', Grapeshot: 'grape', 'Piercing Tip': 'pierce', Ricochet: 'bounce', 'Bank Shot': 'bounce', 'Death Mark': 'mark', 'Echo Chamber': 'echo',
   Tether: 'tether', Undertow: 'undertow', 'Pinning Bolt': 'pin', 'Hollow Charge': 'hollow', Lingering: 'linger', 'Heat Sink': 'heatsink', Contagion: 'contagion',
-  'Leech Rounds': 'leech', 'Holster Loader': 'holster', 'Salvage Rounds': 'salvage', Whetstone: 'whet', Catalyst: 'whet',
+  'Leech Rounds': 'leech', 'Holster Loader': 'holster', 'Quick Swap': 'quickdraw',
   'Heavy Rounds': 'dmg', 'Rapid Bolt': 'rof', 'Extended Mag': 'mag', 'Quick Hands': 'rld', 'Keen Sight': 'crt', 'Hollow Tip': 'crx',
   'Marksman Scope': 'hed', 'Feed Loop': 'amo', 'Steady Barrel': 'std',
 };
 
-// ---- combos: they wake on their own when a gun carries the elements (nothing to craft). A duo: two elements on one
-// gun, with Compressor: Fusion. A trio: three, with the Crucible (and that trio earned). A gun wakes one combo.
+// ---- reactions: an element going off on an enemy that already carries another element's status (burning, chilled,
+// bleeding, shocked) sets off their duo, with Compressor: Fusion; carrying two others, their trio, with the Crucible
+// (and that trio earned). Once every second and a half on the same enemy (player.react).
 export const FUSIONS = [
-  { a: 'fire', b: 'ice', name: 'Steam Vent', hex: '#e8e4ff', glyph: 'STM', desc: '12% chance on hit: a cloud of scalding steam bursts from the target, burning and slowing everything in it for 3 seconds' },
-  { a: 'fire', b: 'shock', name: 'Plasma Arc', hex: '#ff9a3a', glyph: 'PLS', desc: '12% chance on hit: lightning leaps to 3 enemies nearby and sets each of them alight' },
-  { a: 'fire', b: 'blood', name: 'Boiling Blood', hex: '#ff4a2a', glyph: 'BOL', desc: '12% chance to burn and bleed the target. If it dies within 4 seconds it bursts, setting everything near it alight' },
-  { a: 'ice', b: 'shock', name: 'Storm Cloud', hex: '#8ab8ff', glyph: 'STR', desc: '12% chance on hit: a storm cloud hangs over the target for 4 seconds, chilling everything under it and striking it with lightning' },
-  { a: 'ice', b: 'blood', name: 'Black Ice', hex: '#9ad8e8', glyph: 'BLK', desc: '12% chance to bleed and chill the target. Chilled, it bleeds twice as fast, and when it dies it shatters and chills what is near' },
-  { a: 'shock', b: 'blood', name: 'Hemorrhage', hex: '#d0306a', glyph: 'HEM', desc: '12% chance on hit: lightning arcs to 2 enemies nearby, and everything it touches bleeds' },
+  { a: 'fire', b: 'ice', name: 'Steam Vent', hex: '#e8e4ff', glyph: 'STM', desc: 'Fire and frost meet: a cloud of scalding steam bursts from the enemy, burning and slowing everything in it for 3 seconds' },
+  { a: 'fire', b: 'shock', name: 'Plasma Arc', hex: '#ff9a3a', glyph: 'PLS', desc: 'Fire and shock meet: lightning leaps to 3 enemies nearby and sets each of them alight' },
+  { a: 'fire', b: 'blood', name: 'Boiling Blood', hex: '#ff4a2a', glyph: 'BOL', desc: 'Fire and blood meet: the enemy burns and bleeds, and if it dies within 4 seconds it bursts, setting everything near it alight' },
+  { a: 'ice', b: 'shock', name: 'Storm Cloud', hex: '#8ab8ff', glyph: 'STR', desc: 'Frost and shock meet: a storm cloud hangs over the enemy for 4 seconds, chilling everything under it and striking it with lightning' },
+  { a: 'ice', b: 'blood', name: 'Black Ice', hex: '#9ad8e8', glyph: 'BLK', desc: 'Frost and blood meet: the enemy bleeds twice as fast while chilled, and when it dies it shatters and chills what is near' },
+  { a: 'shock', b: 'blood', name: 'Hemorrhage', hex: '#d0306a', glyph: 'HEM', desc: 'Shock and blood meet: lightning arcs to 2 enemies nearby, and everything it touches bleeds' },
 ];
 export const TRIOS = [
-  { els: ['fire', 'ice', 'shock'], name: 'Tempest', hex: '#ffd08a', glyph: 'TMP', need: 'Hardened', desc: '12% chance on hit: a storm hangs over the target for 4 seconds, burning, chilling and striking everything under it' },
-  { els: ['fire', 'ice', 'blood'], name: 'Thermal Shock', hex: '#ff9ad0', glyph: 'THS', need: 'Fully Evolved', desc: '12% chance to burn, chill and bleed the target; when it dies it bursts and does all three to everything near' },
-  { els: ['fire', 'blood', 'shock'], name: 'Bloodstorm', hex: '#ff6a5a', glyph: 'BST', need: 'Boss Hunter', desc: '12% chance on hit: lightning leaps to 4 enemies, setting each alight and making it bleed' },
-  { els: ['ice', 'blood', 'shock'], name: 'Black Lightning', hex: '#a8b8ff', glyph: 'BLT', need: 'Exterminator', desc: '12% chance on hit: lightning leaps to 3 enemies, chilling each and making it bleed twice as fast' },
+  { els: ['fire', 'ice', 'shock'], name: 'Tempest', hex: '#ffd08a', glyph: 'TMP', need: 'Hardened', desc: 'Fire, frost and shock: a storm hangs over the enemy for 4 seconds, burning, chilling and striking everything under it' },
+  { els: ['fire', 'ice', 'blood'], name: 'Thermal Shock', hex: '#ff9ad0', glyph: 'THS', need: 'Fully Evolved', desc: 'Fire, frost and blood: the enemy burns, chills and bleeds, and when it dies it bursts and does all three to everything near' },
+  { els: ['fire', 'blood', 'shock'], name: 'Bloodstorm', hex: '#ff6a5a', glyph: 'BST', need: 'Boss Hunter', desc: 'Fire, blood and shock: lightning leaps to 4 enemies, setting each alight and making it bleed' },
+  { els: ['ice', 'blood', 'shock'], name: 'Black Lightning', hex: '#a8b8ff', glyph: 'BLT', need: 'Exterminator', desc: 'Frost, blood and shock: lightning leaps to 3 enemies, chilling each and making it bleed twice as fast' },
 ];
 
 // One hand-drawn symbol per part, on a 24-unit square, in a single ink colour (`currentColor`); `var(--c)` is the part's own colour, for cut-outs.
@@ -229,11 +258,14 @@ export const coreSvg = (d, ink = '#14100e') => `<svg xmlns="http://www.w3.org/20
 export const CORE0 = DATA.upgrades.length;
 export const CORE_DEFS = [];
 for (const F of FAMILIES) for (let L = 1; L <= MAX_LV; L++) { const Q = F.lv(L); CORE_DEFS.push({ name: `${F.name} ${RANK_NAME[L]}`, fam: F.key, rank: L, rarity: RARITY_OF_LV[L], hex: F.hex, glyph: F.name.slice(0, 3).toUpperCase(), mods: Q.mods, desc: Q.text, look: F.look, kind: 'gun', ...(Q.proc || {}) }); }
-for (const E of ELEMS) E.lvs.forEach(([mods, chance, text], k) => CORE_DEFS.push({ name: `${E.name} ${RANK_NAME[k + 1]}`, elem: E.key, rank: k + 1, rarity: RARITY_OF_LV[k + 1], hex: E.hex, glyph: E.name.slice(0, 3).toUpperCase(), mods, desc: text, kind: 'elem', noDrop: true, ...P('OnHit', E.fx, chance, E.mag) }));
-for (const F of FUSIONS) CORE_DEFS.push({ name: F.name, rarity: 'Epic', hex: F.hex, glyph: F.glyph, mods: [], desc: F.desc, look: 'fuse', kind: 'combo', fuse: F.a + '+' + F.b, els: [F.a, F.b], noDrop: true, ...P('OnHit', 'Fuse', 0.12, 0.5) });
-for (const T of TRIOS) CORE_DEFS.push({ name: T.name, rarity: 'Epic', hex: T.hex, glyph: T.glyph, mods: [], desc: T.desc, look: 'fuse', kind: 'combo', fuse: T.els.join('+'), els: T.els, trio: true, need: T.need, noDrop: true, ...P('OnHit', 'Fuse', 0.12, 0.5) });
-// an evolve in the Descent: it marks the gun's evolution and adds nothing itself (the slot and the element are the reward)
-CORE_DEFS.push({ name: 'Evolved', rarity: 'Common', hex: '#ff8cff', glyph: 'EVO', mods: [], desc: 'An evolution: one more part slot, and an element to choose.', kind: 'evo', noDrop: true });
+for (const E of ELEMS) CORE_DEFS.push({ name: E.name, elem: E.key, rank: 1, rarity: 'Uncommon', hex: E.hex, glyph: E.name.slice(0, 3).toUpperCase(), mods: [], desc: E.text, kind: 'elem', noDrop: true, ...P('OnHit', E.fx, E.chance, E.mag) });
+// what each part also does once pressed into a pair
+for (const F of FAMILIES) CORE_DEFS.push({ name: `${F.name}, pressed`, pressOf: F.key, rarity: 'Epic', hex: F.hex, glyph: F.name.slice(0, 3).toUpperCase(), mods: F.press.mods, desc: F.press.text, kind: 'press', noDrop: true });
+for (const F of FUSIONS) CORE_DEFS.push({ name: F.name, rarity: 'Epic', hex: F.hex, glyph: F.glyph, mods: [], desc: F.desc, look: 'fuse', kind: 'combo', fuse: F.a + '+' + F.b, els: [F.a, F.b], noDrop: true });
+for (const T of TRIOS) CORE_DEFS.push({ name: T.name, rarity: 'Epic', hex: T.hex, glyph: T.glyph, mods: [], desc: T.desc, look: 'fuse', kind: 'combo', fuse: T.els.join('+'), els: T.els, trio: true, need: T.need, noDrop: true });
+// an evolve in the Descent: it marks the gun's evolution and adds nothing itself (the slot, the element at I and the
+// damage after it are worked out from the count: player.partSlots, player.evoMult)
+CORE_DEFS.push({ name: 'Evolved', rarity: 'Common', hex: '#ff8cff', glyph: 'EVO', mods: [], desc: 'An evolution: one more part slot.', kind: 'evo', noDrop: true });
 for (const d of ME_DEFS) CORE_DEFS.push(d);
 for (const d of CORE_DEFS) DATA.upgrades.push({ stacks: 99, trigger: null, fx: null, chance: 0, mag: 0, cd: 0, insp: '', suit: 'None', ...d, core: true, cut: true });
 export const isCore = (i) => i >= CORE0 && i < CORE0 + CORE_DEFS.length;
@@ -241,9 +273,10 @@ export const coreKind = (i) => (isCore(i) ? DATA.upgrades[i].kind : null);
 export const famOf = (u) => { const U = DATA.upgrades[u]; return U && U.fam ? FAM[U.fam] : null; };
 export const elemOf = (u) => { const U = DATA.upgrades[u]; return U && U.elem ? ELEM[U.elem] : null; };
 export const rankOf = (u) => { const U = DATA.upgrades[u]; return (U && U.rank) || 0; };
-const FAM_I = {}, EL_I = {}; CORE_DEFS.forEach((d, k) => { if (d.fam) FAM_I[d.fam + d.rank] = CORE0 + k; if (d.elem) EL_I[d.elem + d.rank] = CORE0 + k; });
+const FAM_I = {}, EL_I = {}, PR_I = {}; CORE_DEFS.forEach((d, k) => { if (d.fam) FAM_I[d.fam + d.rank] = CORE0 + k; if (d.elem) EL_I[d.elem] = CORE0 + k; if (d.pressOf) PR_I[d.pressOf] = CORE0 + k; });
 export const famIndex = (key, rank) => FAM_I[key + Math.max(1, Math.min(MAX_LV, rank))];
-export const elemIndex = (key, rank) => EL_I[key + Math.max(1, Math.min(3, rank))];
+export const elemIndex = (key) => EL_I[key];
+export const pressIndex = (key) => PR_I[key];   // a part's pressed effect, by its kind
 export const comboIndex = (name) => { const k = CORE_DEFS.findIndex((d) => d.kind === 'combo' && d.name === name); return k < 0 ? -1 : CORE0 + k; };
 export const EVO_MARK = CORE0 + CORE_DEFS.findIndex((d) => d.kind === 'evo');
 // the level stands in for the old rarity wherever the game still asks for one (colours, scrap)
@@ -252,28 +285,15 @@ export const coreTier = (i) => Math.max(0, Math.min(3, rankOf(i) - 1));
 export const BLADE = {};
 for (const F of FAMILIES) for (let L = 1; L <= MAX_LV; L++) BLADE[`${F.name} ${RANK_NAME[L]}`] = F.blade(L);
 
-// ---- what a gun's elements wake. list: the gun's element entries (S.tunes). Returns { el: {fire: 2, ...}, combo, why }
-// why: what is missing for the next combo, in a few plain words, or ''
-export function comboFor(list, machineOn) {
-  const el = {}; for (const u of list || []) { const E = elemOf(u); if (E) el[E.key] = Math.max(el[E.key] || 0, rankOf(u)); }
-  const have = ELEMENTS.filter((e) => el[e] > 0), sum = (L) => L.reduce((s, e) => s + (el[e] || 0), 0);
-  if (have.length >= 3 && machineOn('crucible')) {
-    const T = TRIOS.filter((T) => T.els.every((e) => have.includes(e)) && !Meta.upgradeLocked(T.name)).sort((A, B) => sum(B.els) - sum(A.els))[0];
-    if (T) return { el, combo: comboIndex(T.name), why: '' };
-  }
-  if (have.length >= 2 && machineOn('fusion')) {
-    const pairs = []; for (let i = 0; i < have.length; i++) for (let j = i + 1; j < have.length; j++) pairs.push([have[i], have[j]]);
-    pairs.sort((p, q) => sum(q) - sum(p));
-    const [a, b] = pairs[0], F = FUSIONS.find((F) => (F.a === a && F.b === b) || (F.a === b && F.b === a));
-    return { el, combo: comboIndex(F.name), why: have.length >= 3 && !machineOn('crucible') ? 'A third element wakes a trio with Compressor: Crucible' : '' };
-  }
-  let why = '';
-  if (have.length >= 2) why = 'Two elements wake their duo once you have Compressor: Fusion';
-  else if (have.length === 1) why = 'A second element on this gun wakes a duo';
-  else why = 'Evolve this gun to choose an element for it';
-  return { el, combo: -1, why };
+// ---- reactions. el: the element going off; on: the other elements the enemy carries the status of. The reaction it
+// sets off (a FUSIONS or TRIOS entry), or null: a trio when it carries two others and the Crucible is home (and that
+// trio is earned), otherwise the duo with the first of them, once Compressor: Fusion is home.
+export const duoOf = (a, b) => FUSIONS.find((F) => (F.a === a && F.b === b) || (F.a === b && F.b === a)) || null;
+export function reactionFor(el, on, machineOn) {
+  if (!on.length || !machineOn('fusion')) return null;
+  if (on.length >= 2 && machineOn('crucible')) { const T = TRIOS.find((T) => T.els.includes(el) && T.els.filter((e) => e !== el).every((e) => on.includes(e)) && !Meta.upgradeLocked(T.name)); if (T) return T; }
+  return duoOf(el, on[0]);
 }
-
 // ---- what drops. quality 0..3 (rank and file .. boss) sets how rare it tends to be, and a rarer part starts at a
 // higher level. Kinds already on all your guns come up less; nothing locked, nothing struck from the run.
 const RAR_ODDS = [[0.78, 0.18, 0.04, 0], [0.7, 0.22, 0.07, 0.01], [0.52, 0.32, 0.13, 0.03], [0.2, 0.42, 0.29, 0.09]];

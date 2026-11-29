@@ -1434,3 +1434,40 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   elements and combos, Primer, the Compressor, the Recycler, the Fortune Teller, the blade). ez/combat.json uses
   elements and parts at V. ez/bench.py stills. fl/wt.json: signature numbers that grew with evolves (blast damage, the Bear
   Trap's size, the Come-Back Kid's throw, the Lariat's reach) stay at their base in the Descent (expected).
+
+## (97) Evolves, slots, reactions, pressed effects, a Compressor screen; scrap and the Recycler gone
+- Evolving in the Descent: the first evolve is one more part slot and the gun's element, chosen at the workbench (once,
+  for that gun). Evolves II, III and IV are one more slot and +10% damage each (player.evoMult: 1.1, 1.2, 1.3). Nothing
+  else grows with evolves there (evoTier stays 0: magazine, fire rate, pierce, chains, signature reach). Outside the
+  Descent evolving is as before.
+- Slots: a gun starts with one, and gets one per evolve (five at IV), one more Crowned (six).
+- Elements: one per gun, one level: Fire, Frost, Blood 8% on hit, Shock 7%. Primer still adds to it. The old rank II/III
+  riders (Accelerant, Pyre, Brittle, Shatter, Open Wound, Bloodburst, Conductor, Static Build) are kept in the code for
+  the chest items.
+- Duos and trios are now reactions (player.react, cores.js reactionFor): an element going off on an enemy that already
+  carries another element's status (burning, chilled at 20% slow or more, bleeding, shocked) sets off the duo of the two
+  with Compressor: Fusion, or with two other statuses the earned trio with the Crucible. Once every 1.5 s per enemy; a
+  floater names it. Gun elements, Primer's kill proc and ascension attunes all react; natural statuses from guns count
+  as the status already there. Alchemist is now "set off 50 reactions" (stat reacts).
+- Pressed pairs: each part has a pressed effect (cores.js PRESS) that it gains while pressed, so a pair keeps both
+  parts and adds two effects. Most reuse effects already in the code (EliteDamage+BossDamage, RampFire, KillReload,
+  GrenadeCap, TapedMag, CritFlash, CritHeal, HeadMark, FarDamage, BlastChain, Bulwark, BlastBurn, PointBlank, Shrapnel,
+  HeadPop, PierceSlow, EliteExecute, StatusDamage, ShieldRegen, Overheal, DashReload, SwapSpeed); new ones: FreeCrit
+  (Feed Loop: free shots crit), KillElement (Primer: kills set the element off on the nearest enemy), BounceDamage
+  (Ricochet: +25% a bounce), EchoSplash (Echo Chamber's echo hits those near for half), TetherSlow, WellStun (Undertow
+  dazes on release), PinDamage (+30% to pinned), StunTime (Hollow Charge: stuns 50% longer), ContagionTwo.
+- The Compressor has its own screen (press.js, game.openPress): guns on the left, the press in the middle (two copper
+  dishes, the platen comes down on PRESS), what the pair keeps and gains, the gun's pressed pairs on the right with
+  SPLIT, and every part at V on that gun and in the bag along the bottom. Parts can come from the gun or the bag; a pair
+  is two different kinds, and a bag part can't be a kind the gun already has (player.pressPlan). Freeing a slot, taking
+  a slot, or taking the place of a gun part is named on the result card. The workbench no longer has a press mode.
+- Removed: scrap, making parts, the Recycler (machine, Hard prize, town note), Salvage Rounds, Whetstone, Scrap Magnet,
+  the Scrapper and Made to Order achievements. The Regulator rank now opens Quick Draw ("Draw"); Holster opens Holster
+  Loader alone.
+- Workbench: six slots in a row (locked ones say EVOLVE II..IV, CROWNED), an Element row with the reactions it makes
+  with your other guns' elements, the one-time element choice, each part's pressed effect in the right-hand panel.
+- The 60 run items for the room chest are in a review doc; not built yet.
+- Tests: ez/parts.json (slots 1..5, element at I only, +10% per evolve after, pressing from gun/bag, the press rules,
+  pressed stats, reactions with and without Fusion and the trio with the Crucible, no scrap functions), ez/combat.json
+  (one element per gun, parts at V, pressed pairs, statuses already on enemies), ez/bench.py (workbench and Compressor
+  stills). dg0 55; fl/wt.json as in 96.
