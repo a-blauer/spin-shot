@@ -389,6 +389,10 @@ export class Player {
     { const aimEdge = In.aim && !this.aimWas; this.aimWas = In.aim;   // a gun whose right click is its own (Dynamite Dan: set them off), and so never aims
       const S0 = this.slot, W0 = S0 && S0.def >= 0 && !this.wield ? DATA.weapons[S0.def] : null, sg0 = W0 && sigOf(W0);
       if (sg0 && sg0.aimKey) { this.aiming = false; if (aimEdge && !menu) sg0.aimKey(this, S0, W0, sigState(S0)); } }
+    // down the sights: a swish and a tick as the gun comes up to the cheek, a softer one as it drops, and the view
+    // settles onto the sights (a small dip, and a zoom that goes a touch past and eases back)
+    { const on = this.aiming && !this.wield && !this.dead && this.slot.def >= 0 && !this.reloading;
+      if (on !== !!this.adsOn) { this.adsOn = on; if (on) { this.play('S_AimIn', 0.7, 1, 0.04); this.addKick(-0.16, 0); this.adsPunch = 1; this.game.vm.aimSettle(); } else this.play('S_AimOut', 0.5, 1, 0.04); } }
     if (!menu) this.look(In.lookX, In.lookY);
     if (In.jump) this.onJump();
     if (In.slide) this.onSlidePressed();
@@ -1449,11 +1453,12 @@ export class Player {
     cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip, this.pos.z);
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
     let zoom = 1;
-    switch (this.W.cls) { case 'Sniper': zoom = 0.38; break; case 'Rifle': zoom = 0.72; break; case 'LMG': zoom = 0.78; break; default: zoom = 0.82; }
+    switch (this.W.cls) { case 'Sniper': zoom = 0.38; break; case 'Rifle': zoom = 0.7; break; case 'LMG': zoom = 0.75; break; default: zoom = 0.77; }
     { const O = G.vm.optic; if (O && O.zoom && this.W.cls !== 'Sniper') zoom = Math.min(zoom, O.zoom); }   // a scope magnifies a little; only a sniper's fills the view
     this.fovKick = interpTo(this.fovKick, 0, dt, 6);
     let tf = (G.settings.fov || 100) + clamp((sp - 700) / 60, 0, 14) + (this.sliding ? 6 : 0) + this.fovKick;
     tf = tf + ((G.settings.fov || 100) * zoom - tf) * this.adsAlpha();
+    this.adsPunch = interpTo(this.adsPunch || 0, 0, dt, 7); tf -= 4 * this.adsPunch * this.adsAlpha();   // coming to the sights: a touch past, then back
     this.fov = interpTo(this.fov, tf, dt, 12);
     // view model
     const localVel = this.vel.clone().applyAxisAngle(UP, -this.yaw);

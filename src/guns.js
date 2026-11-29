@@ -1600,7 +1600,7 @@ function buildGunWith(vm, W, tier, PAL) {
       case 'Tin Star':
         both((s) => E(star(mx - 3, mz, 3), 0.4, gold, { y: s * 1.9, bevel: 0.05, glow: 0.6 }));                        // I star muzzle plates
         if (t2) { T(9, 19, 4.6, 7.4, PAL.steel); Ring(19, 7.4, 5.6, 0.8, g, 2.2); }                                     // II bull barrel sleeve
-        if (t3) { Ring(4, 6.6, 10.4, 0.9, g, 2.6); E(star(-8.6, 11.4, 2.6, 8, 0.6), 0.5, gold, { bevel: 0.1, glow: 1 }); }   // III glowing cylinder, spur hammer
+        if (t3) { Ring(4, 6.6, 10.4, 0.9, g, 2.6); E(star(-8.6, 9.4, 2.1, 8, 0.6), 0.5, gold, { bevel: 0.1, glow: 1 }); }   // III glowing cylinder, spur hammer (kept under the sights)
         break;
       case 'Saloon Six':
         scope(1, 13, 12.4, 2.4, PAL.steelD, g, 0.7);                                                                        // I pistol scope
@@ -1674,7 +1674,7 @@ function buildGunWith(vm, W, tier, PAL) {
         break;
       case 'Iron Mule':
         B(8, -8, -3, 14, 8, 12, C(0x4a5034));                                                                           // I bigger ammo box
-        if (t2) { E([[24, 12], [30, 12], [30, 20], [28, 22], [24, 20]], 7, PAL.steelD, { bevel: 0.6 }); B(27, 0, 17, 0.6, 5, 2.4, PAL.black); }   // II gun shield
+        if (t2) hideAds(() => { both((s) => E([[24.4, 4.4], [25.6, 4.4], [25.6, 19.4], [24.4, 19.4]], 4.8, PAL.steelD, { y: s * 4.4, bevel: 0.3 })); E([[24.4, 19.2], [25.6, 19.2], [25.6, 21.2], [24.4, 21.2]], 13.6, PAL.steelD, { bevel: 0.3 }); both((s) => { for (const z of [6.4, 12, 17.4]) Ball(25.7, s * 5.6, z, 0.6, SL); }); });   // II gun shield: two plates with a sighting slot between them, which step aside when you aim
         if (t3) { fins(40, 54, 8, 6.4, 6, g); both((s) => B(4, s * 3.7, 8, 20, 0.3, 1.2, g, null, 2.4)); }              // III red-hot barrel
         break;
       case 'Thresher':

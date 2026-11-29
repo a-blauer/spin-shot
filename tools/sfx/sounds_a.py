@@ -40,6 +40,10 @@ def build():
     seed(133); out('S_ShellIn', lay((scrape(0.03, 1000, 4500, 200) * line([(0, 0), (0.03, 1)], 0.03), 0, 0.4), (nrm(thud(230, 0.05, 0.6, 0.012, 0.7)), 0.028, 0.9), (click(2600, 0.035, 0.005, 6), 0.03, 0.8), (modal(wood(520, 3, 0.012), 0.04), 0.03, 0.35)))
     seed(134); out('S_Dry', lay((click(3900, 0.03, 0.003, 5), 0, 1), (nrm(thud(380, 0.025, 0.7, 0.005, 0.5)), 0, 0.5), (click(2300, 0.02, 0.003, 4), 0.012, 0.35)))
     seed(135); out('S_Switch', lay((cloth(0.2, 400, 2600, 0.35), 0, 0.7), (click(2500, 0.03, 0.004, 5), 0.05, 0.3), (click(1900, 0.03, 0.004, 5), 0.11, 0.26), (nrm(thud(210, 0.06, 0.6, 0.014, 0.8)), 0.15, 0.7), (click(3100, 0.03, 0.004, 5), 0.155, 0.35)))
+    # down the sights: the gun comes up to the cheek (a swish of sleeve, the stock settling against the face, a tick of
+    # metal as the sights line up), and drops away again (a shorter swish, a fainter tick)
+    seed(141); out('S_AimIn', lay((cloth(0.15, 500, 3200, 0.3), 0, 0.75), (nrm(thud(170, 0.05, 0.5, 0.012, 0.6)), 0.085, 0.45), (click(2900, 0.025, 0.003, 4), 0.095, 0.32)))
+    seed(142); out('S_AimOut', lay((cloth(0.1, 450, 2600, 0.35), 0, 0.6), (click(2300, 0.02, 0.003, 4), 0.06, 0.16)))
     # ---------------------------------------------------------------- hits
     for i, sd in enumerate([140, 141, 142]):
         seed(sd); out('S_HitFlesh' + ('' if not i else '_%d' % i), lay((nrm(thud(rng.uniform(105, 140), 0.11, 0.5, 0.026, 0.8)), 0, 1), (squelch(0.13, rng.uniform(600, 850), 0.8), 0.002, 0.55),

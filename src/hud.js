@@ -266,6 +266,7 @@ export class Hud {
     if (this.vfont) { this.drawVillage(game, P, W, H, S, dt, mode); this.vfont = false; return; }
     this.drawVignette(game, P);
     if (!P.dead) this.drawCornerShade(W, H, S);
+    if (!P.dead) this.drawAimShade(game);
     if (game.vm.scoped && !P.dead) this.drawScope(W, H, S);
     if (!P.dead) this.drawEnemyBars(game, P);
     if (this.needMouse && !P.dead) { const S2 = this.S; this.g.fillStyle = 'rgba(20,10,16,0.75)'; this.g.fillRect(this.W / 2 - 250 * S2, this.H * 0.62, 500 * S2, 54 * S2); this.text('CLICK TO GRAB THE MOUSE', this.W / 2, this.H * 0.62 + 37 * S2, 30 * S2, GOLD, 'center', F_BIG, 400, 0.1); }
@@ -362,6 +363,14 @@ export class Hud {
         g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0); g.lineTo(W / 2 + Math.cos(a) * r1, H / 2 + Math.sin(a) * r1); g.stroke();
       }
     }
+  }
+  // down the sights the edges of the view darken a little, so the eye goes to the middle (a scope has its own)
+  drawAimShade(game) {
+    const a = game.vm.aimA || 0; if (a < 0.02 || game.vm.scoped || game.vm.wield) return;
+    const g = this.g, W = this.W, H = this.H, R = Math.hypot(W, H) / 2;
+    const gr = g.createRadialGradient(W / 2, H / 2, R * 0.36, W / 2, H / 2, R);
+    gr.addColorStop(0, 'rgba(10,7,12,0)'); gr.addColorStop(1, `rgba(10,7,12,${(0.45 * a).toFixed(3)})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
   drawScope(W, H, S) {
     const g = this.g, r = H * 0.46;

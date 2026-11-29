@@ -11,7 +11,8 @@ REF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'r
 M = json.load(open('/tmp/sfx_manifest.json'))
 LIKE = dict(S_Zap=('S_Chain', 0), S_Frost=('S_Ricochet', -1), S_Swing=('S_Dash', -3), S_SwingBig=('S_Dash', -1), S_Blade=('S_HitFlesh2', 1), S_Blunt=('S_HitFlesh2', 2), S_Blink=('S_Wings', 4), S_Shield=('S_Door', 0),
             S_ShieldBreak=('S_Door', 1), S_Tide=('S_Wings', 2), S_Part=('S_Upgrade', -3), S_Fit=('S_Upgrade', -1), S_Unfit=('S_Upgrade', -4), S_Bench=('S_Switch', 4), S_Clear=('S_LevelUp', 0), S_Enter=('S_Door', 1),
-            S_Phase=('S_BossRoar', 0), S_Revive=('S_PowerUp', 0), S_Bell=('S_LevelUp', -3), S_Pickup=('S_Upgrade', -5))
+            S_Phase=('S_BossRoar', 0), S_Revive=('S_PowerUp', 0), S_Bell=('S_LevelUp', -3), S_Pickup=('S_Upgrade', -5),
+            S_AimIn=('S_Switch', -5), S_AimOut=('S_Switch', -9))
 def old_level(n): return REF[n]
 trim = {}; note = []; var = {}
 amb = old_level('S_AmbWind')

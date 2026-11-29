@@ -161,6 +161,7 @@ export class ViewModel {
     this.recoilPos = new THREE.Vector3(); this.recoilPosVel = new THREE.Vector3();
     this.recoilRot = new THREE.Vector3(); this.recoilRotVel = new THREE.Vector3();
     this.landZ = 0; this.landVel = 0; this.bobPhase = 0; this.bobAmp = 0;
+    this.setZ = 0; this.setV = 0;   // the gun settling against the cheek as it comes up to the sights
     this.sprintA = 0; this.aimA = 0; this.slideA = 0; this.wallA = 0; this.airA = 0;
     this.switchT = 0; this.swapped = false; this.flashTime = 0; this.lastReload = 0; this.spinSpeed = 0; this.time = 0;
     this.scoped = false; this.A = {}; this.cyc = 9; this.cycDur = 0.1; this.shots = 0; this.drawT = 9; this.spool = 0; this.chargeA = 0;
@@ -616,6 +617,26 @@ export class ViewModel {
         const a = o.geometry.attributes.position, m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
         for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m); const X = -v.z, ahead = X - ex; if (ahead < 8) continue; const r = 0.035 * ahead; if (Math.abs(v.x) < r && v.y > eye - 0.15 && v.y < eye + r) { blocked = true; return; } }
       });
+      // A flat face across the line of sight (a shield, a plate, a bar) has its corners out wide, where the cone never
+      // looks; so four lines are also traced from the eye down the barrel, and a face any of them crosses blocks it too.
+      // What steps aside when you aim (adsHide) is not in the way.
+      this.blockedBy = null;
+      if (!blocked && !this.adsPose) {
+        if (this.adsHide) this.adsHide.traverse((o) => sk.add(o));
+        const A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), pv = new THREE.Vector3(), tv = new THREE.Vector3(), qv = new THREE.Vector3();
+        const O = new THREE.Vector3(0, eye, -ex - 8), dirs = [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02]].map(([a, b]) => new THREE.Vector3(a, b, -1).normalize());
+        const hit = (D) => { pv.crossVectors(D, e2); const det = e1.dot(pv); if (Math.abs(det) < 1e-9) return false; const id = 1 / det; tv.subVectors(O, A); const u = tv.dot(pv) * id; if (u < 0 || u > 1) return false; qv.crossVectors(tv, e1); const w = D.dot(qv) * id; if (w < 0 || u + w > 1) return false; return e2.dot(qv) * id > 0; };
+        this.gun.traverse((o) => {
+          if (blocked || !o.isMesh || sk.has(o) || !o.geometry || !o.geometry.attributes.position) return;
+          const a = o.geometry.attributes.position, ix = o.geometry.index, m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = ix ? ix.count : a.count;
+          for (let i = 0; i + 2 < n; i += 3) {
+            A.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(m); B.fromBufferAttribute(a, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(m); Cc.fromBufferAttribute(a, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(m);
+            if (A.z > O.z && B.z > O.z && Cc.z > O.z) continue;   // all of it behind the start of the look
+            e1.subVectors(B, A); e2.subVectors(Cc, A);
+            for (const D of dirs) if (hit(D)) { blocked = true; this.blockedBy = o; return; }
+          }
+        });
+      }
       this.autoCant = blocked ? [-50, 10, -14 - Math.max(0, ((spec.Muzzle && spec.Muzzle.Z) || 7.4) - 7.4)] : null; }
     if (!this.noMerge) this.mergeStatic();
   }
@@ -896,6 +917,7 @@ export class ViewModel {
     }
   }
   land(impact) { this.landVel -= Math.min(1.5, Math.max(0, impact)) * 60; }
+  aimSettle() { this.setV -= 26; }   // brought up to the eye: a small dip that springs back
   jolt(a) {
     this.recoilPosVel.add(new THREE.Vector3(0, -10, 20).multiplyScalar(a));
     this.recoilRotVel.add(new THREE.Vector3(-40, 0, 25).multiplyScalar(a));
@@ -958,6 +980,7 @@ export class ViewModel {
     spring(this.recoilPos, this.recoilPosVel, f.k, f.d, dt);
     spring(this.recoilRot, this.recoilRotVel, f.k * 0.92, f.d * 0.9, dt);
     { const a = (0 - this.landZ) * 120 - this.landVel * 13; this.landVel += a * dt; this.landZ += this.landVel * dt; }
+    { const a = (0 - this.setZ) * 170 - this.setV * 15; this.setV += a * dt; this.setZ += this.setV * dt; }
     { const a = (0 - (this.twinR || 0)) * 330 - (this.twinV || 0) * 24; this.twinV = (this.twinV || 0) + a * dt; this.twinR = (this.twinR || 0) + this.twinV * dt; }
 
     // positions in UE-local terms (x fwd, y right, z up) then mapped
@@ -1291,7 +1314,7 @@ export class ViewModel {
     this.whipThong(this.atk && this.atk.k === 'lash' ? this.atk.t : -1);
     // How much the gun moves about in the hand: sway, the walk, a shot and a landing, all at half what they were.
     const MOVE = 0.5;
-    const p3 = P3(pos).addScaledVector(this.swayPos, still * MOVE).addScaledVector(bob, MOVE).addScaledVector(this.recoilPos, MOVE).add(new THREE.Vector3(0, this.landZ * (1 - this.aimA * 0.8) * MOVE, 0));
+    const p3 = P3(pos).addScaledVector(this.swayPos, still * MOVE).addScaledVector(bob, MOVE).addScaledVector(this.recoilPos, MOVE).add(new THREE.Vector3(0, (this.landZ * (1 - this.aimA * 0.8) + this.setZ) * MOVE, 0));
     this.gun.position.copy(p3);
     if (this.mDip > 0.001) { this.gun.position.y -= this.mDip * 4; this.gun.position.x += this.mDip * 3; }   // gun hand eases aside to make room
     if (this.support) this.support.visible = !(this.mDip > 0.15);   // the left hand is busy swinging
