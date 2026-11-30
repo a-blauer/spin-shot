@@ -568,6 +568,15 @@ export class Hud {
       g.fillStyle = gr >= 1 ? GOLD : '#a07a30'; g.fillRect(px, py, 54 * S * gr, ph);
       px += 60 * S;
     });
+    // momentum (player.js tickMomentum): fills with wallrunning, sliding and air time; full, it burns white
+    group('MOMENTUM', 1, () => {
+      const m = clamp(P.mom || 0, 0, 1), full = m >= 0.98, bw = 110 * S, pu = P.momPulse || 0;
+      g.fillStyle = INK; g.fillRect(px - 2 * S, py - 2 * S, bw + 4 * S, ph + 4 * S);
+      g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(px, py, bw, ph);
+      g.fillStyle = full ? (Math.sin(this.time * 9) > 0 ? '#fff1d0' : '#ffc24d') : m > 0.5 ? '#ff9a3c' : '#c8642a'; g.fillRect(px, py, bw * m, ph);
+      if (pu > 0) { g.globalAlpha = pu * 0.8; g.fillStyle = '#fff1d0'; g.fillRect(px - 4 * S, py - 4 * S, bw + 8 * S, ph + 8 * S); g.globalAlpha = 1; }
+      px += bw + 6 * S;
+    });
   }
   // the blade is in hand: its name, how far it reaches, the swing chain, and the gun waiting on the belt
   drawBlade(P, x, y, S) {
@@ -900,7 +909,7 @@ export class Hud {
     const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]);
     const x = 44 * S, rh = 34 * S, w = 300 * S;
     let y = H * 0.27;
-    const tip = [];
+    const tip = ['MOMENTUM: wallrun, slide, stay airborne', 'to fire and reload faster.'];
     const h = rows.length * rh + 54 * S + tip.length * this.fs(15 * S) * 1.35 + 20 * S;
     this.g.globalAlpha = a; this.panel(x - 14 * S, y - 40 * S, w, h, 'rgba(255,205,90,0.55)', 'rgba(20,10,16,0.7)', 12 * S); this.g.globalAlpha = 1;
     this.text('CONTROLS', x + 4 * S, y - 6 * S, 24 * S, GOLD, 'left', F_BIG, 400, 0.1, a);

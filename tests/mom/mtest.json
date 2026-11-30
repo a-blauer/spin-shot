@@ -1,0 +1,10 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "const g=__dmh,D=g.descent;g.godMode=true;g.tip=()=>{};g.hud.toast=()=>{};D.enter(1);__sim(30);for(const O of g.enemies){O.dead=true;O.remove=true;}g.toSpawn=g.spawned;__sim(5);'ok'"},
+ {"js": "(()=>{const P=__dmh.player;P.mom=0;const out={};let t=0;for(let i=0;i<180;i++){__sim(1,{fwd:1,sprint:true,jump:i%40===0?1:0});}out.hop3s=+P.mom.toFixed(2);for(let i=0;i<60;i++)__sim(1,{fwd:1,slide:i===0?1:0,slideHeld:true});out.slide1s=+P.mom.toFixed(2);__sim(1,{dash:1,fwd:1});__sim(20,{fwd:1});out.dash=+P.mom.toFixed(2);for(let i=0;i<60;i++)__sim(1,{});out.still1s=+P.mom.toFixed(2);for(let i=0;i<120;i++)__sim(1,{});out.still3s=+P.mom.toFixed(2);return JSON.stringify(out);})()"},
+ {"js": "(()=>{const P=__dmh.player,S=P.slot,keep=P.tickMomentum;P.tickMomentum=()=>{};const out={gun:P.W.name};for(const m of [0,1]){P.mom=m;S.ammo=P.magSize(S);S.reserve=999;let n0=S.ammo,shots=0;for(let i=0;i<60;i++){const a=S.ammo;__sim(1,{fire:true,firePressed:i%2});if(S.ammo<a)shots++;if(S.ammo<=0)break;}out['shots1s_m'+m]=shots;S.ammo=0;S.reserve=999;P.reloading=false;P.startReload();let f=0;while(P.reloading&&f<600){__sim(1,{});f++;}out['reload_m'+m]=+(f/60).toFixed(2);}P.tickMomentum=keep;return JSON.stringify(out);})()"},
+ {"js": "(()=>{const P=__dmh.player,B=P.spells,keep=P.tickMomentum;P.tickMomentum=()=>{};B.add('fireball',0);const out={};for(const m of [0,1]){P.mom=m;B.cd.fireball=B.maxCd('fireball');let f=0;while(B.cd.fireball>0&&f<3000){__sim(1,{});f++;}out['fireballCd_m'+m]=+(f/60).toFixed(2);}P.tickMomentum=keep;return JSON.stringify(out);})()"},
+ {"js": "(()=>{const P=__dmh.player;P.mom=0.62;P.tickMomentum=()=>{};window.__dmhHold=true;return 'hud';})()"},
+ {"wait": 300}, {"shot": "mom_hud"},
+ {"js": "(()=>{const P=__dmh.player;P.mom=1;P.momPulse=0;window.__dmhHold=true;return 'full';})()"},
+ {"wait": 300}, {"shot": "mom_full"}
+]}

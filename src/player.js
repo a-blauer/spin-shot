@@ -373,6 +373,7 @@ export class Player {
     this.hasteT = Math.max(0, this.hasteT - dt); if (this.hasteT <= 0) this.haste = 0;
     this.rageT = Math.max(0, this.rageT - dt); if (this.rageT <= 0) this.rage = 0;
     buildTick(this, dt);
+    this.tickMomentum(dt);
     this.krT = Math.max(0, (this.krT || 0) - dt); this.ktT = Math.max(0, (this.ktT || 0) - dt);
     if (this.S.SlideLaunch && this.sliding && (this.slT = (this.slT || 0) - dt) <= 0) {   // Slide Grease: slide into them and they go up
       let hit = 0; for (const E of this.game.enemies) if (!E.dead && !E.isBoss && E.pos.distanceTo(this.pos) < 190 + E.radius) { hit++; E.launch(V3(this.vel.x * 0.4, 760, this.vel.z * 0.4)); this.stun(E, 0.9); this.procDepth++; this.dealDamage(E, this.power() * 0.4 * this.S.SlideLaunch, E.pos, V3(0, 1, 0), false, 0, true); this.procDepth--; }
@@ -1493,7 +1494,7 @@ export class Player {
   tickCombat(dt) {
     this.fireCd -= dt;
     this.bloom = interpTo(this.bloom, 0, dt, 5);
-    if (this.reloading) { this.reloadT -= dt; if (this.reloadT <= 0) this.finishReload(); }
+    if (this.reloading) { this.reloadT -= dt * this.momReload(); if (this.reloadT <= 0) this.finishReload(); }
     for (const S of this.weapons) if (S.altCd > 0) S.altCd -= dt;
     this.aimHold = this.aiming && this.fireCd <= 0 ? this.aimHold + dt : 0;
     if (this.swapBuffT > 0) this.swapBuffT -= dt;
@@ -1541,7 +1542,7 @@ export class Player {
     const C = this.shotCtx = { sig, W, S, def: S.def, g: sg, echo, mult: 1, pierce: 0, chains: 0, last: wasLast, seen: new Set(), hits: 0, gen: 0 };
     if (!echo && this.spells) this.spells.pre(C);
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
-    const rate = (this.spells ? this.spells.rate() : 1) * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
+    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
     if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) S.ammo--; else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
@@ -2583,6 +2584,27 @@ export class Player {
       this.toast(`Turret ${ROMAN[this.turretTier]}: +25% damage, +10% fire rate, out 10% longer.${this.turretTier < 4 ? `  ${this.killsLeft(this.turretNeed())} turret kills to the next.` : '  Fully evolved.'}`, '#6ec8ff');
     }
   }
+  // Momentum (NOTES 107): moving well fuels the gun. Wallrunning, sliding, a grapple and time in the air fill it, a dash
+  // tops it up, standing about drains it (walking along slowly). A short grace after each landing, so a run of hops keeps
+  // it. Full, the gun fires 35% faster and reloads 50% faster and spells recharge 60% faster, in proportion below that.
+  // It never touches damage.
+  tickMomentum(dt) {
+    if (this.dead) { this.mom = 0; return; }
+    const sp = Math.hypot(this.vel.x, this.vel.z), moving = this.wallRunning || this.sliding || this.grappling || !this.grounded;
+    let gain = 0;
+    if (this.wallRunning) gain = 0.55; else if (this.sliding || this.grappling) gain = 0.45; else if (!this.grounded) gain = 0.3;
+    if (this.dashT > 0) gain += 0.8;
+    if (moving || this.dashT > 0) this.momGrace = 0.45; else this.momGrace = Math.max(0, (this.momGrace || 0) - dt);
+    const loss = this.momGrace > 0 ? 0 : sp < 220 ? 0.5 : sp > 520 ? 0.1 : 0.16;
+    const was = this.mom || 0;
+    this.mom = clamp(was + (gain - loss) * dt, 0, 1);
+    if (this.mom >= 0.98 && !this.momFull) { this.momFull = true; this.momPulse = 1; this.play('S_PowerUp', 0.28, 1.7); }
+    else if (this.mom < 0.7) this.momFull = false;
+    this.momPulse = Math.max(0, (this.momPulse || 0) - dt * 2.5);
+  }
+  momFire() { return 1 + 0.35 * (this.mom || 0); }
+  momReload() { return 1 + 0.5 * (this.mom || 0); }
+  momCd() { return 1 + 0.6 * (this.mom || 0); }
   // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes
   killCredit() { return this.game.descent && HORDE ? killCredit(this.game.round) : 1; }
   killsLeft(units) { return Math.max(0, Math.ceil(units / this.killCredit() - 1e-6)); }

@@ -1746,3 +1746,18 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   ROUNDS covered the screen in a big horde); at most 45 floaters (was 60). The evolve line reads "N KILLS TO GO".
 - Tests: tests/horde/ (perf.py: step time, draw calls and triangles at 50-300 alive; prof.py: a CPU profile of the
   step; bot.js: the standing aimbot, old against new). dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300].
+
+## (107) Momentum: moving well fuels the gun
+- Asked for (with Infection, next): movement is the best part of the game, so it powers the shooting.
+- player.js tickMomentum: a 0-1 meter. Wallrunning fills it at 0.55 a second, sliding or a grapple 0.45, time in the
+  air 0.3, a dash 0.8 while it lasts. After any of those there is 0.45 s of grace, so a run of hops keeps it; then it
+  drains at 0.5 a second standing about, 0.16 walking, 0.1 at a sprint. Hopping fills it in about 3.5 s, a slide in
+  about 2 s; standing still empties it in about 2.5 s.
+- What it does, in proportion (momFire, momReload, momCd): full, the gun fires 35% faster and reloads 50% faster, and
+  spells recharge 60% faster (spellrun.js tick). Damage is never touched. Every mode, not only the Descent.
+- Measured: Tin Star 6 shots a second at nothing, 7 full (semi-auto held: half rate, frame steps); reload 0.97 s ->
+  0.65 s; Fireball's cooldown 6.0 s -> 3.8 s.
+- HUD: a MOMENTUM bar at the end of the movement row (orange, deeper orange past half, flickering white-hot when
+  full), a flash and a soft power-up note when it tops out. The first-round controls panel has two short lines on it.
+- dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300]; every spell at both stages still goes off (the two
+  404s in that test are the aim sounds missing from the test build, not the game).
