@@ -1,0 +1,70 @@
+// The portal's window (NOTES 121) in the village's earthy kit (ui_kit.js): a bark frame with vines, a carved name board,
+// moss beds for each section, leaf-green buttons. The level step is a wall of postcards, one picture of each destination
+// (public/ui/levels/<key>.webp, photographed in the game), grouped by region down the valley, with the picked one large
+// at the top. The loadout shows each class as its gnome and each gun as its picture. Overrides index.html's #lobby rules.
+import { ukInject } from './ui_kit.js';
+const CSS = `
+#lobby.uk-cab { inset: 4.5vh 4.5vw; border: 0 !important; border-radius: 22px; padding: 22px 24px 0; font-size: 17px; overflow: visible;
+  box-shadow: 0 0 0 3px #140c06, 0 0 0 10px #3e2a18, 0 0 0 12px #140c06, 0 0 0 100vmax rgba(8,10,6,.62), 0 26px 60px rgba(0,0,0,.7) !important;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(140,170,90,.08), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.14) 5px 7px, rgba(255,220,170,.025) 7px 13px, rgba(0,0,0,.08) 13px 14px), linear-gradient(180deg, #3b2918, #2b1d12) !important; }
+#lobby.uk-cab .lbh { gap: 16px; } #lobby.uk-cab .lbh .grow { flex: 1; }
+#lobby.uk-cab .lbh .uk-sign h1 { font-size: 34px; }
+#lobby.uk-cab .lbrank { font: 700 18px "Fraunces", serif; color: #f4e7c8; text-align: right; } #lobby.uk-cab .lbrank i { display: block; font: 600 14px "Barlow Condensed", sans-serif; font-style: normal; color: #c8c098; }
+#lobby.uk-cab .lbwrap { margin-top: 16px; grid-template-columns: 280px 1fr; }
+#lobby.uk-cab section { border-radius: 16px; padding: 14px 16px; background: radial-gradient(40% 30% at 20% 20%, rgba(160,200,110,.07), rgba(0,0,0,0)), radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #1c2a17;
+  box-shadow: inset 0 2px 12px rgba(0,0,0,.65), inset 0 0 0 1px rgba(0,0,0,.5), 0 0 0 2px rgba(90,120,50,.25); }
+#lobby.uk-cab h3 { color: #f0e2b8; border-bottom: 0; font-size: 21px; display: flex; align-items: center; gap: 10px; }
+#lobby.uk-cab h3::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(127,165,72,.65), transparent); }
+#lobby.uk-cab .lbgl { color: #b8c890; }
+#lobby.uk-cab .lbg { border-top-color: rgba(127,165,72,.15); }
+#lobby.uk-cab .lbpick { background: linear-gradient(180deg, rgba(120,80,45,.35), rgba(60,40,22,.45)); border: 2px solid rgba(0,0,0,0); border-radius: 12px 9px 12px 10px; box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.4); }
+#lobby.uk-cab .lbpick:hover { background: linear-gradient(180deg, rgba(150,105,60,.45), rgba(80,55,30,.5)); }
+#lobby.uk-cab .lbpick.sel { border-color: #9fd060; background: linear-gradient(180deg, rgba(127,165,72,.32), rgba(62,90,34,.3)); box-shadow: 0 0 14px rgba(140,200,90,.3), inset 0 1px 0 rgba(220,255,180,.2); }
+#lobby.uk-cab .lbpick span { color: #c8c098; }
+#lobby.uk-cab .lbpick b > svg, #lobby.uk-cab .lbpick b > img { display: block; margin: 0 auto 4px; }
+#lobby.uk-cab .lbpick b > img { width: 132px; height: 72px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+#lobby.uk-cab .lbpick[data-cls], #lobby.uk-cab .lbpick[data-w] { text-align: center; position: relative; } #lobby.uk-cab .lbpick[data-w] .pk { position: absolute; left: 6px; top: 6px; }
+#lobby.uk-cab button { font-family: "Fraunces", Georgia, serif; font-weight: 700; color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); border-radius: 12px 9px 12px 10px; box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22, 0 5px 8px rgba(0,0,0,.35); }
+#lobby.uk-cab button.alt, #lobby.uk-cab #lbback { background: linear-gradient(180deg, #8a6440, #5a3e24); color: #f4e7c8; box-shadow: inset 0 1px 0 rgba(255,220,170,.25), 0 3px 0 #1a1008; }
+#lobby.uk-cab button:disabled { background: #34281c; color: #8a7a62; box-shadow: none; }
+#lobby.uk-cab input { background: #142010; border-color: rgba(127,165,72,.4); border-radius: 8px; }
+#lobby.uk-cab .lbrow { border-left-color: #5f7d34; background: rgba(0,0,0,.2); border-radius: 0 8px 8px 0; } #lobby.uk-cab .lbrow.me { border-left-color: #b8e070; }
+#lobby.uk-cab .lbcode { border-color: #9fd060; background: #142010; border-radius: 10px; }
+#lobby.uk-cab .lbfoot { margin: 0 -24px; padding: 14px 24px 16px; background: linear-gradient(180deg, #4a3220, #2e1e10); border-top: 0; border-radius: 0 0 22px 22px; box-shadow: inset 0 2px 0 rgba(255,220,170,.15), 0 -3px 0 #140c06; }
+#lobby.uk-cab .lbsum span { border-left-color: rgba(127,165,72,.4); }
+#lobby.uk-cab .lbsum span.gold, #lobby.uk-cab .gold { color: #e8d070; }
+#lobby.uk-cab .lbstart { font-size: 26px; padding: 10px 40px; }
+#lobby.uk-cab canvas#lbline { border-radius: 12px; }
+/* the level postcards */
+#lobby.uk-cab .lvfeat { display: grid; grid-template-columns: minmax(280px, 1.25fr) 1fr; gap: 18px; align-items: start; }
+#lobby.uk-cab .lvfeat .ph { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; box-shadow: 0 0 0 3px #e8dcbc, 0 0 0 5px #3a2614, 0 10px 20px rgba(0,0,0,.5); transform: rotate(-.6deg); }
+#lobby.uk-cab .lvfeat .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#lobby.uk-cab .lvfeat h2 { font: 900 34px "Fraunces", serif; color: #f4e7c8; margin: 2px 0 4px; flex: none; line-height: 1.05; }
+#lobby.uk-cab .lvfeat .rg { font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; }
+#lobby.uk-cab .lvfeat .tags { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+#lobby.uk-cab .lvfeat .tags i { font: 700 15px "Barlow Condensed", sans-serif; font-style: normal; padding: 3px 10px; border-radius: 10px; background: rgba(0,0,0,.3); color: #e8dcbc; box-shadow: inset 0 0 0 1.5px rgba(127,165,72,.45); }
+#lobby.uk-cab .lvfeat .tags i.boss { color: #ffb0a0; box-shadow: inset 0 0 0 1.5px rgba(220,80,60,.6); }
+#lobby.uk-cab .lvfeat p { margin: 0; font-size: 16px; line-height: 1.45; color: #ddd4bc; }
+#lobby.uk-cab .lvreg { margin-top: 4px; }
+#lobby.uk-cab .lvreg h4 { margin: 8px 2px 8px; font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; display: flex; align-items: center; gap: 8px; }
+#lobby.uk-cab .lvreg h4::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,165,72,.5), transparent); }
+#lobby.uk-cab .lvcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+#lobby.uk-cab .lbpick.lvc { padding: 7px 7px 8px; min-width: 0; background: #ece0c0; color: #2a1b12; border-radius: 6px 10px 7px 12px; box-shadow: 0 2px 0 rgba(0,0,0,.4), 0 6px 12px rgba(0,0,0,.3); border: 0; transition: transform .12s; }
+#lobby.uk-cab .lbpick.lvc:nth-child(odd) { transform: rotate(-.8deg); } #lobby.uk-cab .lbpick.lvc:nth-child(even) { transform: rotate(.7deg); }
+#lobby.uk-cab .lbpick.lvc:hover { transform: rotate(0) translateY(-3px); background: #f6ecd2; }
+#lobby.uk-cab .lbpick.lvc.sel { box-shadow: 0 0 0 3px #9fd060, 0 0 18px rgba(160,220,90,.5), 0 6px 12px rgba(0,0,0,.3); transform: rotate(0); }
+#lobby.uk-cab .lvc .ph { position: relative; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; background: #1c2a17; }
+#lobby.uk-cab .lvc .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#lobby.uk-cab .lvc .ph .n { position: absolute; left: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 900 14px "Fraunces", serif; color: #f4e7c8; background: rgba(30,20,10,.82); box-shadow: 0 0 0 1.5px rgba(232,220,188,.6); }
+#lobby.uk-cab .lvc .ph .bs { position: absolute; right: 6px; top: 6px; font: 700 12px "Barlow Condensed", sans-serif; letter-spacing: 1px; padding: 1px 7px; border-radius: 8px; background: rgba(140,30,20,.88); color: #ffd8cc; }
+#lobby.uk-cab .lvc .ph .ok { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; background: #7fa548; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+#lobby.uk-cab .lvc.locked .ph img { filter: grayscale(.85) brightness(.45); }
+#lobby.uk-cab .lvc .ph .lk { position: absolute; inset: 0; display: grid; place-items: center; }
+#lobby.uk-cab .lbpick.lvc b { font: 900 16px "Fraunces", serif; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #2a1b12; }
+#lobby.uk-cab .lbpick.lvc span { color: #6a5a40; font: 700 13px "Barlow Condensed", sans-serif; }
+#lobby.uk-cab .lbpick.lvc.locked { opacity: 1; } #lobby.uk-cab .lbpick.lvc.locked b { color: #7a6a52; }
+#lobby.uk-cab .lbpick.lvc span.nx { color: #3e7a22; }
+@media (max-width: 900px) { #lobby.uk-cab { inset: 0; border-radius: 0; padding: 12px 12px 0; } #lobby.uk-cab .lvfeat { grid-template-columns: 1fr; } #lobby.uk-cab .lbfoot { margin: 0 -12px; border-radius: 0; } }
+`;
+let done = false;
+export function lobbyTheme() { if (done) return; done = true; ukInject(); const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }

@@ -27,6 +27,8 @@ import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
+import { lobbyTheme } from './lobby_theme.js';
+import { ukCorners, ukIvy, ukLock, ukGnome } from './ui_kit.js';
 import { Meta, UNLOCK_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
@@ -728,6 +730,7 @@ const lobbyInfo = {};   // why a locked choice is locked, shown on the line unde
 function closeLobby() { lobby.style.display = 'none'; if (vmode === 'gate') { vmode = ''; panelOut(); } else { if (Net.active) Net.leave(); title.style.display = 'flex'; progBadge(); } }
 function renderLobby() {
   if (lobby.style.display !== 'block') return;
+  lobbyTheme(); lobby.classList.add('uk-cab');   // the earthy kit (lobby_theme.js, NOTES 121)
   const nmEl = lobby.querySelector('#lname'), cdEl = lobby.querySelector('#lcode'), focus = document.activeElement && document.activeElement.id;
   const nameV = nmEl ? nmEl.value : myName(), codeV = cdEl ? cdEl.value : '';
   const L = Meta.look(), client = Net.role === 'client', hosting = Net.role === 'host';
@@ -737,7 +740,7 @@ function renderLobby() {
   const chip = (attr, sel, locked, name, sub, extra = '') => `<div class="lbpick chip ${sel ? 'sel' : ''} ${locked ? 'locked' : ''}" ${attr} ${extra}><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   const group = (label, body, detail, note = '') => `<div class="lbg"><div class="lbgl">${label}${note ? `<i>${note}</i>` : ''}</div><div class="lbgc"><div class="chips">${body}</div>${detail ? `<div class="lbdesc">${detail}</div>` : ''}</div></div>`;
   const info = (k) => (lobbyInfo[k] ? `<span class="warn">${esc2(lobbyInfo[k])}</span>` : '');
-  let h = `<div class="lbh"><h2>THE WAY DOWN</h2><span class="lbrank">RANK ${RI.rank}  -  ${RI.name.toUpperCase()}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">BACK TO THE VILLAGE</button></div><div class="lbwrap"><aside>`;
+  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Way Down</h1><small>Through the portal and down the valley</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Rank ${RI.rank}: ${esc2(RI.name)}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside>`;
   // party
   h += '<section><h3>PARTY</h3><canvas id="lbline" width="536" height="400"></canvas>';
   const list = Net.active ? Net.lobbyList() : [{ name: nameV, host: true, me: true }];
@@ -761,14 +764,21 @@ function renderLobby() {
   if (step === 'run' && LEVELS) {
     // ---- the levels (levels.js): down the valley a region at a time; each opens when the one before it is cleared
     const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n);
-    h += '<section><h3>CHOOSE A LEVEL</h3>';
+    // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
+    const lvPic = (v) => `ui/levels/${v.key}.webp`;
+    h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
+    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss at the end</i>' : ''}<i>${cur.n <= done ? 'Cleared' : 'Not cleared yet'}</i></div>`;
+    h += `<p>Five waves, with more of them at once in each, and none tougher than the first. Enemies drop spores and mods.${cur.boss ? ' When the last wave is down, the boss comes.' : ''}${opens.length ? ` <span class="gold">Clearing it opens ${opens.map((k) => UNLOCK_NAMES[k]).join(' and ')} in the town.</span>` : ''}</p></div></section>`;
+    h += '<section><h3>Choose a level</h3>';
     for (let r = 0; r < REGIONS.length; r++) {
       const inR = L.filter((v) => v.region === r); if (!inR.length) continue;
-      h += group(REGIONS[r].name.toUpperCase(), inR.map((v) => chip(`data-lvl="${v.n}"`, v.n === pick, v.n > done + 1, `${v.n}. ${esc2(v.name)}`, v.n <= done ? 'cleared' : v.n === done + 1 ? 'next' : 'locked', `data-why="Clear level ${v.n - 1} to open it."`)).join(''), '');
+      h += `<div class="lvreg"><h4>${esc2(REGIONS[r].name.toUpperCase())}</h4><div class="lvcards">`;
+      for (const v of inR) {
+        const lk = v.n > done + 1, st = v.n <= done ? 'Cleared' : v.n === done + 1 ? 'Next to clear' : `Clear level ${v.n - 1} first`;
+        h += `<div class="lbpick lvc ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" data-why="Clear level ${v.n - 1} to open it." tabindex="0"><div class="ph"><img src="${lvPic(v)}" alt="" loading="lazy"><i class="n">${v.n}</i>${v.boss ? '<i class="bs">BOSS</i>' : ''}${v.n <= done ? '<i class="ok"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12l5 5 9-10" fill="none" stroke="#14200a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk ? `<i class="lk">${ukLock('#e8dcbc')}</i>` : ''}</div><b>${esc2(v.name)}</b><span class="${v.n === done + 1 ? 'nx' : ''}">${st}</span></div>`;
+      }
+      h += '</div></div>';
     }
-    h += '</section><section><h3>THE LEVEL</h3>';
-    h += group(`${cur.n}. ${esc2(cur.name).toUpperCase()}`, chip('', true, false, `Power ${cur.power}`, cur.boss ? 'a boss at the end' : `${REGIONS[cur.region].name}`),
-      `Five waves, with more of them at once in each, and none tougher than the first. Enemies drop gun parts and spores.${cur.boss ? ' When the last wave is down, the boss comes.' : ''}${opens.length ? ` <span class="gold">Clearing it opens ${opens.map((k) => UNLOCK_NAMES[k]).join(' and ')} in the town.</span>` : ''}${cur.n <= done ? ' <span class="dim2">Cleared: play it again for spores and parts.</span>' : ''}`);
     h += '</section>';
     h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${cur.power}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
   } else if (step === 'run') {
@@ -801,19 +811,21 @@ function renderLobby() {
   } else {
     // the run as it stands (the host's, for a guest)
     const rm = client ? (HI && MAPS[HI.map] ? HI.map : curMap) : curMap, rd = client ? (HI ? HI.df : null) : curDf, rc = client ? (HI ? HI.ct : '') : (Kc ? Kc.title : '');
-    h += `<section><h3>THE RUN</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
+    if (LEVELS) { const lv = levelOf(client && HI && HI.lvl ? HI.lvl : Meta.levelPick());   // the level picked at the first step
+      h += `<section><h3>The level</h3><div class="lbg"><div class="lbgl">${client ? 'Host’s choice' : 'Going to'}</div><div class="lbgc"><div class="chips">${chip('', true, false, `Level ${lv.n}: ${esc2(lv.name)}`, `Power ${lv.power}${lv.boss ? '  -  boss at the end' : ''}`)}</div></div></div></section>`; }
+    else h += `<section><h3>THE RUN</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
-    h += '<section><h3>YOUR LOADOUT</h3>';
-    h += group('CLASS', CLASSES.filter((K) => Meta.classOpen(K.id) || K.id !== 'gunslinger').map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `<em style="color:${K.hex}">${K.name}</em>`, `Lv ${Meta.clsLevel(K.id)}`); }).join(''),
+    h += '<section><h3>Your loadout</h3>';
+    h += group('Class', CLASSES.filter((K) => Meta.classOpen(K.id) || K.id !== 'gunslinger').map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${ukGnome(Meta.classOpen(K.id) ? K.hex : '#5a5048', 52)}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : 'Rescue to unlock'); }).join(''),
       `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50: +${Meta.clsHp(C.id)} max health. ${I.span ? `${I.span - I.into} more waves to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
-    h += group(`STARTING GUNS  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
+    h += group(`Starting guns  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
       `${own.length < cap ? 'Every gun you own is going down with you.' : cap === 1 ? 'The sniper brings the Widowmaker: choose one gun to go with it.' : 'Choose two guns to go down with. Click another to swap out the older pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned. Win a Descent with a gun to ascend it, and spend the points on more at the Forge.</span>`);
     h += '</section>';
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
     const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Widowmaker</span>' : ''}</div>`;
     if (client) h += `</main></div><div class="lbfoot">${sum}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'READY  -  click to change' : 'I’M READY'}</button></div>`;
-    else h += `</main></div><div class="lbfoot">${sum}<button id="lbprev" class="lbstart alt">RUN SETTINGS</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `WAITING FOR ${esc2(waiting.join(', ').toUpperCase())}` : Kc ? 'GO DOWN ON CONTRACT' : 'GO DOWN'}</button></div>`;
+    else h += `</main></div><div class="lbfoot">${sum}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `WAITING FOR ${esc2(waiting.join(', ').toUpperCase())}` : Kc ? 'GO DOWN ON CONTRACT' : 'GO DOWN'}</button></div>`;
   }
   lobby.innerHTML = h;
   const q = (id) => lobby.querySelector(id);
