@@ -644,13 +644,13 @@ export class Hud {
       if (P.deadeyeT > 0) this.text(`DEADEYE  ${P.deadeyeT.toFixed(1)}`, this.W / 2, this.H / 2 + 96 * S, 20 * S, '#ffcd5a', 'center', F_BIG, 400, 0.12);
       if (Sl.hot > 0) this.text('HOT MAG', x - (game.descent ? 320 * S : 0), y + (game.descent ? 30 : 44) * S, 15 * S, '#ff8a2a', 'right', F_TXT, 700, 0.1); }
     // melee weapon, with the three-swing chain
-    { const MW = MELEE[P.meleeDef || 0], mn = MW.name.toUpperCase() + (P.meleeTier ? ` +${P.meleeTier}` : ''); this.text(mn, x, y - 232 * S, 26 * S, RARITY_HEX[MW.rarity], 'right', F_BIG, 400, 0.1); const tw = this.measure(mn, 26 * S, F_BIG);
-      this.key('Q', x - tw - 38 * S, y - 241 * S, 24 * S);
+    { if (FEAT.melee) { const MW = MELEE[P.meleeDef || 0], mn = MW.name.toUpperCase() + (P.meleeTier ? ` +${P.meleeTier}` : ''); this.text(mn, x, y - 232 * S, 26 * S, RARITY_HEX[MW.rarity], 'right', F_BIG, 400, 0.1); const tw = this.measure(mn, 26 * S, F_BIG);
+      this.key('Q', x - tw - 38 * S, y - 241 * S, 24 * S); }
       // grenades: what V throws next, and how many are on the belt
       { const n = P.grenades.length, N = n ? GRENADES[P.grenades[n - 1]] : null, label = N ? `${N.name.toUpperCase()}  x${n}` : 'NO GRENADES';
         this.text(label, x, y - 270 * S, 22 * S, N ? N.hex : 'rgba(255,255,255,0.35)', 'right', F_BIG, 400, 0.1);
         this.key('V', x - this.measure(label, 22 * S, F_BIG) - 38 * S, y - 278 * S, 22 * S); }
-      for (let i = 0; i < 3; i++) { g.fillStyle = P.meleeComboT > 0 && i <= P.meleeCombo ? (i === 2 ? '#ffb347' : BONE) : 'rgba(255,255,255,0.18)'; g.fillRect(x - 14 * S - i * 18 * S, y - 226 * S, 14 * S, 5 * S); } }
+      if (FEAT.melee) for (let i = 0; i < 3; i++) { g.fillStyle = P.meleeComboT > 0 && i <= P.meleeCombo ? (i === 2 ? '#ffb347' : BONE) : 'rgba(255,255,255,0.18)'; g.fillRect(x - 14 * S - i * 18 * S, y - 226 * S, 14 * S, 5 * S); } }
     // name + class/tier
     this.text(Wd.name.toUpperCase(), x, y - 104 * S, 34 * S, RARITY_HEX[Wd.rarity], 'right', F_BIG, 400, 0.12);
     let sx = x;
@@ -937,7 +937,7 @@ export class Hud {
     this.helpT = (this.helpT || 0) + dt;
     if (game.round > 1 || this.helpT > 900 || game.player.menu) return;   // shown for the first round only
     const a = 1;
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]);
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]);
     const x = 44 * S, rh = 34 * S, w = 300 * S;
     let y = H * 0.27;
     const tip = FEAT.momentum ? ['MOMENTUM: wallrun, slide, stay airborne', 'to fire and reload faster.'] : [];
@@ -1239,7 +1239,7 @@ export class Hud {
         if (!(game && game.descent)) for (const u of Sl.mods) { const U = DATA.upgrades[u]; this.text(U.name, lx + 22 * S, ly, 15 * S, RARITY_HEX[U.rarity], 'left', F_TXT, 700, 0.06); ly += 18 * S; for (const l of this.wrap(U.desc, lw - 46 * S, 13 * S).slice(0, 2)) { this.text(l, lx + 22 * S, ly, 13 * S, '#b5ab9a', 'left', F_TXT, 600); ly += 16 * S; } ly += 2 * S; }
         ly += 12 * S;
       });
-      { const Md = MELEE[P.meleeDef || 0]; this.text('Q', lx, ly, 16 * S, 'rgba(242,232,213,0.5)', 'left', F_TXT, 700); this.text(Md.name.toUpperCase(), lx + 22 * S, ly, 22 * S, RARITY_HEX[Md.rarity] || BONE, 'left', F_BIG, 400, 0.08); this.text(P.meleeTier > 0 ? `Honed x${P.meleeTier}` : 'Blade', rx, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); }
+      if (FEAT.melee) { const Md = MELEE[P.meleeDef || 0]; this.text('Q', lx, ly, 16 * S, 'rgba(242,232,213,0.5)', 'left', F_TXT, 700); this.text(Md.name.toUpperCase(), lx + 22 * S, ly, 22 * S, RARITY_HEX[Md.rarity] || BONE, 'left', F_BIG, 400, 0.08); this.text(P.meleeTier > 0 ? `Honed x${P.meleeTier}` : 'Blade', rx, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); }
       g.fillStyle = 'rgba(214,170,80,0.35)'; g.fillRect(lx + lw - 2 * S, y + 24 * S, 2 * S, h - 80 * S);
     }
     const x = xAll + lw + 14 * S, w = wAll - lw - 14 * S;
@@ -1439,7 +1439,7 @@ export class Hud {
     const cy = H * 0.36;
     this.text('PAUSED', W / 2, cy, 120 * S, GOLD, 'center', F_BIG, 400, 0.06);
     this.text('Click to resume', W / 2, cy + 52 * S, 26 * S, BONE, 'center', F_TXT, 700, 0.1);
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['4', 'blade'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]);
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['4', 'blade'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]);
     const cols = 3, cw = 300 * S, rh = 42 * S, x0 = W / 2 - (cols * cw) / 2, y0 = cy + 110 * S;
     this.panel(x0 - 24 * S, y0 - 36 * S, cols * cw + 48 * S, Math.ceil(rows.length / cols) * rh + 40 * S, 'rgba(255,205,90,0.7)', 'rgba(20,10,16,0.85)', 12 * S);
     rows.forEach(([k, d], i) => {

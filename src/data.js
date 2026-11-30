@@ -187,7 +187,7 @@ export const INFECTION = false;   // off since the progression pivot (NOTES 110)
 // come back by setting it true. casino: the village's tables and machines; sporeLook: Infection's growth on the gun and
 // gloves; momentum: the meter and its faster firing; wallrun; evolve: guns evolving from kills (and the element chosen
 // at an evolution); mysteryBox: the box after each room; buffChests: chests that sell or give buffs and spells.
-export const FEAT = { casino: false, sporeLook: false, momentum: false, wallrun: false, evolve: false, mysteryBox: false, buffChests: false };
+export const FEAT = { melee: false, casino: false, sporeLook: false, momentum: false, wallrun: false, evolve: false, mysteryBox: false, buffChests: false };
 export const INF_ALIVE = 0.025, INF_ELITE = 0.006;           // per level: more alive at once, more of them elites
 export const rarityPrice = (r) => [1000, 2000, 3500, 6000, 10000, 2500][r] || 1000;
 

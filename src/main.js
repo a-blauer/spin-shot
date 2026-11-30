@@ -1,6 +1,7 @@
 // Boot: fonts, atlases, audio, world build, input (pointer lock + keyboard), fixed-ish game loop.
 import { CLASSES, rollBuff, rollGunMod } from './classes.js';
 import { MELEE, rollMelee } from './melee.js';
+import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter } from './character.js';
@@ -161,7 +162,7 @@ function readInput() {
     lookX: lookX * sens(), lookY: lookY * sens(),
     jump: edges.jump, slide: edges.slide, slideUp: edges.slideUp, dash: edges.dash, grapple: edges.grapple, reload: edges.reload,
     useHeld: keys.has('KeyE'), ping: edges.ping,
-    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, wield: edges.wield, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, firePressed: edges.firePressed, choice: edges.choice.slice(),
+    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: FEAT.melee ? edges.melee : 0, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, firePressed: edges.firePressed, choice: edges.choice.slice(),
   };
   if (window.__dmhInput) Object.assign(In, window.__dmhInput(In) || {});
   lookX = lookY = 0;
@@ -422,7 +423,7 @@ function recordsHTML() {
     const G = weapons.filter((W) => !W.cash);
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
-    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Descents won', T('dWins')], ['Ascensions', T('dAsc')], ['Ascension points earned', T('apEarned')], ['Runs', T('runs')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Melee kills', T('meleeKills')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
+    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Descents won', T('dWins')], ['Ascensions', T('dAsc')], ['Ascension points earned', T('apEarned')], ['Runs', T('runs')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
     h += '<div class="rstats">' + cells.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('') + '</div>';
   }
   return h + '</div></div></div></div>';
@@ -1113,7 +1114,7 @@ if (TOUCH) {
   btn('taim', 'AIM', '', () => { touchAim = !touchAim; });
   btn('treload', 'RELOAD', 'sm', () => { edges.reload = 1; });
   btn('tuse', 'USE', 'sm', () => { edges.interact = 1; });
-  btn('tmelee', 'MELEE', '', () => { edges.melee = 1; });
+  if (FEAT.melee) btn('tmelee', 'MELEE', '', () => { edges.melee = 1; });
   btn('tgren', 'NADE', 'sm', () => { edges.grenade = 1; });
   btn('thook', 'HOOK', 'sm', () => { edges.grapple = 1; });
   btn('tswap', 'SWAP', 'sm', () => { edges.next = 1; });

@@ -1,0 +1,4 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const g=__dmh,P=g.player,D=g.descent;g.godMode=true;D.setLevel(2);D.enter(1);__sim(60);const k0=P.meleeKills||0;P.setWield(true);const w=P.wield;for(let i=0;i<30;i++)__sim(1,{melee:1});return JSON.stringify({wield:w,swingT:P.meleeHitT});})()"},
+ {"wait": 300, "shot": "nomelee"}
+]}

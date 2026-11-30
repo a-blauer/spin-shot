@@ -181,6 +181,7 @@ export class Player {
   // Melee in hand. Q is still a quick swing with a gun out; drawing the blade (X, 4 or the wheel) puts the gun away:
   // fire swings, aim is a heavy blow, and the blade hits harder, reaches further and you move faster for it.
   setWield(on) {
+    if (!FEAT.melee && on) return;   // no melee in the game any more (NOTES 128)
     if (this.dead || this.inMenu() || !!this.wield === !!on) return;
     if (!on && this.slot.def < 0) return;
     this.wield = !!on; this.reloading = false; this.fireCd = 0.3; this.meleeCd = Math.max(this.meleeCd || 0, 0.22); this.railT = 0; this.spool = 0;

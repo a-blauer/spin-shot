@@ -181,6 +181,7 @@ export const ACHIEVEMENTS = [
     maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 24, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
     fort15: [2, 'Binder', 'Find 5 Myconid Bindings', 'bindsFound', 5, 600], asc1: [2, 'Shard', 'Find a Psiloshard', 'shardsFound', 1, 1000],
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
+    melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
 
@@ -509,7 +510,7 @@ export const Meta = {
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
   giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.save(); return true; },
-  recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.addSpores(RECYCLE); this.save(); return RECYCLE; },
+  recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
     const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && !modOf(id).body).slice(0, cap); },
