@@ -707,7 +707,7 @@ export class Hud {
     if (game.final && (game.final.active || game.final.gate)) { info = game.final.active ? game.map.final.arena : game.map.final.open; ic = GOLD; }
     else if (game.phase === 'Round') info = `${game.remaining()} LEFT`;
     else if (game.phase === 'PreGame') info = `STARTS IN ${Math.ceil(game.phaseTimer)}`;
-    else if (game.phase === 'Intermission') info = game.descent ? 'ROOM CLEAR  -  GO ON WHEN READY' : `NEXT ROUND IN ${Math.ceil(game.phaseTimer)}`;
+    else if (game.phase === 'Intermission') info = game.descent ? (game.descent.level ? 'LEVEL CLEAR  -  THE PORTAL HOME IS OPEN' : 'ROOM CLEAR  -  GO ON WHEN READY') : `NEXT ROUND IN ${Math.ceil(game.phaseTimer)}`;
     else if (game.phase === 'Casino') { info = `BREAK  ${Math.ceil(game.phaseTimer)}`; ic = GOLD; }
     this.text(info, tx, y - 46 * S, 28 * S, ic, 'left', F_BIG, 400, 0.12);
     this.text(zn, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
@@ -1364,6 +1364,7 @@ export class Hud {
   drawVictory(game, P, W, H, S) {
     const g = this.g;
     g.fillStyle = 'rgba(20,10,4,0.78)'; g.fillRect(0, 0, W, H);
+    if (game.descent && game.descent.level && game.levelDone) return;   // a level: the clear screen is a window now (level_done.js)
     if (game.descent) return this.drawDescentWon(game, P, W, H, S);
     const cy = H * 0.36;
     this.text('LEVEL COMPLETE', W / 2, cy, 140 * S, GOLD, 'center', F_BIG, 400, 0.06);

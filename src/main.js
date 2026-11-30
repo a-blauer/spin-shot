@@ -27,7 +27,8 @@ import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf, LEVEL_LINE } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
-import { lobbyTheme } from './lobby_theme.js';
+import { lobbyTheme, menusTheme } from './lobby_theme.js';
+import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome } from './ui_kit.js';
 import { Meta, UNLOCK_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
@@ -369,7 +370,7 @@ function recRow(key, lead) {
 function recordsHTML() {
   const I = Meta.rankInfo(), ready = Meta.claimable(), per = {}; for (const M of ready) per[tabOf(M.key)] = (per[tabOf(M.key)] || 0) + 1;
   const weapons = game ? game.data.weapons : DATA.weapons;
-  let h = `<div class="vp-head"><div class="tt"><h2>Hall of Records</h2><p>Penwick keeps the town’s book: your rank, your deeds and your medals.</p></div><button class="vp-x">Done<kbd>E</kbd></button></div><div class="vp-body">`;
+  let h = `<div class="vp-head"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Hall of Records</h1><small>Penwick’s book: your rank, deeds and medals.</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div style="flex:1"></div><button class="vp-x">Done<kbd>E</kbd></button></div><div class="vp-body">`;
   // ---- the left: your rank, the next one, and what is waiting
   h += `<div class="rec-left"><div class="rec-rank"><div class="rk-medal"><span>RANK</span><b>${I.rank}</b></div><h3>${esc(I.name)}</h3>`;
   h += `<div class="rbar"><i style="width:${I.max ? 100 : pct(I.into, I.span)}%"></i></div><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
@@ -482,12 +483,13 @@ function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remov
 const hx6 = (n) => '#' + (n || 0).toString(16).padStart(6, '0');
 function lockerStats() {
   const L = bodyStatLines(Meta.look()), all = [...L.arms, ...L.legs, ...L.weight];
-  const el = locker.querySelector('#lstats'); if (el) el.innerHTML = all.length ? all.map(([t, ok]) => `<span class="${ok ? 'up' : 'dn'}">${t}</span>`).join('') : '<span class="nil">An ordinary build: nothing gained, nothing given up.</span>';
+  const el = locker.querySelector('#lstats'); if (el) el.innerHTML = all.length ? all.map(([t, ok]) => `<span class="${ok ? 'up' : 'dn'}">${t}</span>`).join('') : '<span class="nil">Average build. No bonuses and no drawbacks.</span>';
   for (const k of ['arms', 'legs', 'weight']) { const e = locker.querySelector(`#lfx-${k}`); if (e) e.innerHTML = L[k].length ? L[k].map(([t, ok]) => `<span class="${ok ? 'up' : 'dn'}">${t}</span>`).join('') : '<span class="nil">No effect at the middle.</span>'; }
 }
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
-  let h = `<div class="ph"><div class="tt"><h2>Wardrobe</h2><p>${have} of ${total} pieces are yours. Bramble &amp; Bolt in the square sells more.</p></div><button id="lrand" class="alt">Random look</button><button id="lclose">Done</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><div class="lstats"><h4>What this body does</h4><div id="lstats"></div></div></div><div class="lside"><div class="ltabs">`;
+  menusTheme(); locker.classList.add('uk-cab');
+  let h = `${ukCorners()}<div class="ph"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Wardrobe</h1><small>${have} of ${total} pieces are yours. Bramble &amp; Bolt in the square sells more.</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><button id="lrand" class="alt">Random look</button><button id="lclose">Done</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><div class="lstats"><h4>What this body does</h4><div id="lstats"></div></div></div><div class="lside"><div class="ltabs">`;
   for (const P of PAGES) h += `<button class="ltab ${P.id === lockPage ? 'on' : ''}" data-page="${P.id}">${cap1(P.name)}</button>`;
   h += '</div><div class="lscroll">';
   const page = PAGES.find((P) => P.id === lockPage) || PAGES[0];
@@ -980,7 +982,8 @@ const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', '
 const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']]];
 const fmtSet = (k, v) => { v = parseFloat(v); return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
-pauseEl.innerHTML = '<div class="pbox"><div class="phd"><h2>PAUSED</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div><div class="pfs preset-row"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases your rank, unlocks, gun levels, clothes and ascensions. Your name and settings stay.</span></div></div><div class="pcol"><div id="pdmg"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
+menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div><div class="pfs preset-row"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases your rank, unlocks, gun levels, clothes and ascensions. Your name and settings stay.</span></div></div><div class="pcol"><div id="pdmg"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
 { // starting over: rank, unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
   // name and settings stay. Two presses: the first arms it for six seconds.
   const b = pauseEl.querySelector('#preset'); let armed = 0;
@@ -1072,7 +1075,7 @@ function enterVillage() {
   game.player.setBody(Meta.look()); game.player.setClass(Meta.cls());
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
-  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E: clothes at Bramble & Bolt, your wardrobe on the dressing porch at home, your rank and its rewards at the Hall of Records by the square, the casino under the big toadstool. The Way Down is at the north end of the road.'); Meta.tipMark('records1'); }
+  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E.'); Meta.tipMark('records1'); }
   else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Your rank, challenges and medals now live at the Hall of Records, Penwick’s stall by the square. Claim your rewards there.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Thimblewick has lost three of its own to the Blight: its smith, its trainer and its wizard. The last boss of every Descent holds one of them in a cage, or one of the machines: choose which at the Way Down (the Recycler, the Wizard and the Crucible only on Hard or harder). Beat it and it comes home.'); }
 }

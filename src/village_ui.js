@@ -13,6 +13,8 @@ import { WHEEL } from './casino_world.js';
 import { TRAINING, KIND_NAMES } from './trainer.js';
 import { CLASSES } from './classes.js';
 import { cosItem } from './cosmetics.js';
+import { villageTheme } from './village_theme.js';
+import { ukCorners, ukIvy } from './ui_kit.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -63,7 +65,7 @@ export function makeVillageUI(H) {
   // the new pieces on a page stop being new once you have looked at the page and left it
   function seeTab() { if (kind === 'shop' && tab !== 'guns') Meta.cosSee(shopItems(tab).map((x) => x.slot + ':' + x.I.id)); }
   function close() { if (!open) return; seeTab(); open = false; el.style.display = 'none'; if (stage) stage.detach(); H.left(); }
-  const head = (title, line, fr) => `<div class="vp-head"><div class="tt"><h2>${title}</h2><p>${line}</p></div><div class="vp-purse${fr ? ' ap' : ''}"${fr ? ` title="${AP_HELP}"` : ''}>${fr ? apt() : coin()}<b>${fmt(fr ? Meta.ap() : Meta.gold())}</b>${fr ? '<i class="qm">?</i>' : ''}</div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
+  const head = (title, line, fr) => `<div class="vp-head"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${title}</h1><small>${line}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div style="flex:1"></div><div class="vp-purse${fr ? ' ap' : ''}"${fr ? ` title="${AP_HELP}"` : ''}>${fr ? apt() : coin()}<b>${fmt(fr ? Meta.ap() : Meta.gold())}</b>${fr ? '<i class="qm">?</i>' : ''}</div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
   function render() {
     let h = '';
     if (kind === 'shop' || kind === 'gunshop') h = renderShop();
@@ -72,7 +74,7 @@ export function makeVillageUI(H) {
     else if (kind === 'records') h = H.records.html();   // the Hall of Records (main.js draws it: it holds the ranks and rewards)
     else h = renderCasino();
     const bar = ['slots', 'roulette', 'blackjack', 'dice'].includes(kind); el.classList.toggle('bar', bar);
-    el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card k-${kind}">${h}</div>`;
+    villageTheme(); el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card uk-cab k-${kind}">${ukCorners()}${h}</div>`;   // the earthy kit (village_theme.js, NOTES 125)
     el.querySelector('.vp-x').onclick = (e) => { e.stopPropagation(); close(); };
     if (kind === 'shop' || kind === 'gunshop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
   }
@@ -202,10 +204,10 @@ export function makeVillageUI(H) {
   // ------------------------------------------------------------------ the Training Yard: Old Hobnail's lessons
   let tcls = '';
   function renderTrainer() {
-    if (!tcls) tcls = Meta.cls(); const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], T = TRAINING[C.id], cp = Meta.cp(C.id);
+    if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls(); const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], T = TRAINING[C.id] || [], cp = Meta.cp(C.id);
     let h = head('The Training Yard', 'Old Hobnail teaches every class. Each class earns its own points on runs played as it, and spends them here.');
-    h += `<div class="vp-body"><div class="yard"><div class="ctabs">${CLASSES.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b><i>${fmt(Meta.cp(K.id))} pts</i></div>`).join('')}</div>`;
-    h += `<div class="cphead" style="--cc:${C.hex}"><div><b>${fmt(cp)}</b><span>${esc(C.name)} points to spend</span></div><p>Earned playing ${esc(C.name)}: a point for every Descent room cleared, more for bosses, ten for reaching the bottom. Each tier opens once you have learned anything in the one before.</p></div>`;
+    h += `<div class="vp-body"><div class="yard"><div class="ctabs">${CLASSES.filter((K) => Meta.classOpen(K.id)).map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b><i>${fmt(Meta.cp(K.id))} pts</i></div>`).join('')}</div>`;
+    h += `<div class="cphead" style="--cc:${C.hex}"><div><b>${fmt(cp)}</b><span>${esc(C.name)} points to spend</span></div><p>Earned by clearing levels as the ${esc(C.name)}. Bosses give more. A tier opens once you learn anything in the tier before it.</p></div>`;
     h += '<div class="tiers">';
     for (const tier of [1, 2, 3]) {
       const open = Meta.tierOpen(C.id, tier);
@@ -222,7 +224,7 @@ export function makeVillageUI(H) {
       h += '</div>';
     }
     const v = Meta.variant(C.id), V = v && T.find((q) => q.id === v);
-    h += `</div><div class="sum"><b>${esc(C.ability)}</b>: ${V ? `fitted with ${esc(V.name)}.` : 'as it came.'} Changes take effect on your next run.</div>`;
+    h += C.ability ? `</div><div class="sum"><b>${esc(C.ability)}</b>: ${V ? `fitted with ${esc(V.name)}.` : 'as it came.'} Changes take effect on your next level.</div>` : '</div>';
     return h + '</div></div>';
   }
   function wireTrainer() {

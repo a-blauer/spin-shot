@@ -68,3 +68,39 @@ const CSS = `
 `;
 let done = false;
 export function lobbyTheme() { if (done) return; done = true; ukInject(); const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+
+// ---- the other windows (NOTES 125): the pause menu, the wardrobe, the title's buttons
+const CSS2 = `
+#pause { background: radial-gradient(80% 70% at 50% 40%, rgba(20,30,16,.45), rgba(6,8,4,.8)); }
+#pause .pbox.uk-cab { border: 0; border-radius: 22px; padding: 26px 30px 24px; overflow: visible; max-height: none;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(140,170,90,.08), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.14) 5px 7px, rgba(255,220,170,.025) 7px 13px, rgba(0,0,0,.08) 13px 14px), linear-gradient(180deg, #3b2918, #2b1d12);
+  box-shadow: 0 0 0 3px #140c06, 0 0 0 10px #3e2a18, 0 0 0 12px #140c06, 0 26px 60px rgba(0,0,0,.7); }
+#pause .pbox.uk-cab .pcols { max-height: 70vh; overflow-y: auto; padding: 14px 16px; border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #1c2a17; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(90,120,50,.25); }
+#pause .pbox.uk-cab h2 { font: 900 34px "Fraunces", serif; color: #f4e7c8; letter-spacing: .5px; margin: 0 0 14px; }
+#pause .pbox.uk-cab .psec { font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; display: flex; gap: 8px; align-items: center; }
+#pause .pbox.uk-cab .psec::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,165,72,.5), transparent); }
+#pause .pbox.uk-cab input[type=range] { accent-color: #9fd060; }
+#pause .pbox.uk-cab button { font-family: "Fraunces", Georgia, serif; font-weight: 700; letter-spacing: .3px; border: 0 !important; border-radius: 12px 9px 12px 10px; color: #f4e7c8 !important; background: linear-gradient(180deg, #8a6440, #5a3e24) !important; box-shadow: inset 0 1px 0 rgba(255,220,170,.25), 0 3px 0 #1a1008 !important; }
+#pause .pbox.uk-cab .pbtns button:first-child { color: #15200c !important; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838) !important; box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22 !important; }
+#pause .pbox.uk-cab button.danger { background: linear-gradient(180deg, #a84a3a, #6a2a1e) !important; }
+#locker.uk-cab { inset: 4.5vh 4.5vw; border: 0 !important; border-radius: 22px; padding: 22px 24px; overflow: visible !important;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(140,170,90,.08), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.14) 5px 7px, rgba(255,220,170,.025) 7px 13px, rgba(0,0,0,.08) 13px 14px), linear-gradient(180deg, #3b2918, #2b1d12) !important;
+  box-shadow: 0 0 0 3px #140c06, 0 0 0 10px #3e2a18, 0 0 0 12px #140c06, 0 0 0 100vmax rgba(8,10,6,.6), 0 26px 60px rgba(0,0,0,.7) !important; }
+#locker.uk-cab .ph { display: flex; align-items: center; gap: 12px; } #locker.uk-cab .ph .grow { flex: 1; }
+#locker.uk-cab .lwrap { margin-top: 14px; }
+#locker.uk-cab .lleft, #locker.uk-cab .lscroll { border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #1c2a17; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(90,120,50,.25); }
+#locker.uk-cab .lscroll { padding: 12px 14px; }
+#locker.uk-cab button { font-family: "Fraunces", Georgia, serif; font-weight: 700; border: 0; border-radius: 12px 9px 12px 10px; color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22; }
+#locker.uk-cab button.alt, #locker.uk-cab .ltab { color: #f4e7c8; background: linear-gradient(180deg, #8a6440, #5a3e24); box-shadow: inset 0 1px 0 rgba(255,220,170,.25), 0 3px 0 #1a1008; }
+#locker.uk-cab .ltab.on { color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22; }
+#locker.uk-cab .lsl, #locker.uk-cab .litem { border-radius: 12px 9px 13px 10px; background: linear-gradient(180deg, #4a3220, #352414); border-left-color: #7fa548; box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.45); }
+#locker.uk-cab .litem.sel { box-shadow: 0 0 0 2.5px #9fd060, 0 0 14px rgba(160,220,90,.35); }
+#locker.uk-cab input[type=range] { accent-color: #9fd060; }
+#locker.uk-cab .lsec { color: #b8c890; }
+#title .menu button { font-family: "Fraunces", Georgia, serif; font-weight: 900; letter-spacing: .5px; border-radius: 14px 10px 14px 11px; color: #f4e7c8;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 6px, rgba(0,0,0,.1) 6px 7px), linear-gradient(180deg, #7a5532, #533720); box-shadow: inset 0 2px 0 rgba(255,220,170,.25), inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #140c06, 0 8px 16px rgba(0,0,0,.45); }
+#title .menu #playbtn { color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); box-shadow: inset 0 2px 0 #eef8d2, 0 4px 0 #3e5a22, 0 8px 16px rgba(0,0,0,.45); }
+@media (max-width: 900px) { #locker.uk-cab { inset: 0; border-radius: 0; } }
+`;
+let done2 = false;
+export function menusTheme() { if (done2) return; done2 = true; ukInject(); const s = document.createElement('style'); s.textContent = CSS2; document.head.appendChild(s); }

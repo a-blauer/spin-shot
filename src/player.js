@@ -2647,7 +2647,7 @@ export class Player {
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
     if (Math.random() < modChance(E)) {
       const left = MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : MODS, pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
-      if (Meta.giveMod(pick.id)) { this.game.banner(`MOD FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`New mod: ${pick.name}. Fit it at the Mutation Bench.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); }
+      if (Meta.giveMod(pick.id)) { (this.modsRun = this.modsRun || []).push(pick.id); this.game.banner(`MOD FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`New mod: ${pick.name}. Fit it at the Mutation Bench.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); }
       else { this.toast(`Duplicate ${pick.name}. Recycle it for spores at the Mutation Bench.`, '#c8f5a0'); this.sparesRun = (this.sparesRun || 0) + 1; }
     }
   }

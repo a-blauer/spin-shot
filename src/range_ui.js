@@ -3,6 +3,7 @@
 import { DATA, RARITY_HEX } from './data.js';
 import { LAYOUTS } from './range.js';
 import { sigOf } from './signatures.js';
+import { ukInject, ukCorners } from './ui_kit.js';
 
 const CSS = `
 #rg-menu { display: none; position: fixed; inset: 0; z-index: 8; background: rgba(14,8,12,0.72); cursor: default; font-family: "Barlow Condensed", sans-serif; color: #f2e8d5; }
@@ -62,6 +63,23 @@ const CSS = `
 const fmt = (v) => Math.round(v).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// the Training Ground's menu in the village's earthy kit (NOTES 125)
+const RG_KIT = `
+#rg-menu { background: radial-gradient(80% 70% at 50% 40%, rgba(20,30,16,.45), rgba(6,8,4,.8)); }
+#rg-menu .box.uk-cab { border: 0; border-radius: 22px; overflow: visible; padding: 24px 26px 20px; width: min(1160px, 92vw); height: min(740px, 88vh);
+  background: radial-gradient(120% 60% at 50% 0%, rgba(140,170,90,.08), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.14) 5px 7px, rgba(255,220,170,.025) 7px 13px, rgba(0,0,0,.08) 13px 14px), linear-gradient(180deg, #3b2918, #2b1d12);
+  box-shadow: 0 0 0 3px #140c06, 0 0 0 10px #3e2a18, 0 0 0 12px #140c06, 0 26px 60px rgba(0,0,0,.7); }
+#rg-menu .box.uk-cab h1 { font-family: "Fraunces", Georgia, serif; font-weight: 900; color: #f4e7c8; letter-spacing: .3px; }
+#rg-menu .box.uk-cab h2 { font-family: "Fraunces", Georgia, serif; font-weight: 900; color: #e8dcbc; }
+#rg-menu .box.uk-cab .col { border-radius: 16px; padding: 12px 14px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #1c2a17; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(90,120,50,.25); }
+#rg-menu .box.uk-cab button, #rg-menu .box.uk-cab .chip { font-family: "Fraunces", Georgia, serif; font-weight: 700; border: 0; border-radius: 12px 9px 12px 10px; color: #f4e7c8; background: linear-gradient(180deg, #8a6440, #5a3e24); box-shadow: inset 0 1px 0 rgba(255,220,170,.25), 0 3px 0 #1a1008; }
+#rg-menu .box.uk-cab .chip.on, #rg-menu .box.uk-cab button.go, #rg-menu .box.uk-cab button.plain:first-of-type { color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22; }
+#rg-menu .box.uk-cab .gun { border-radius: 12px 9px 13px 10px; background: linear-gradient(180deg, #4a3220, #352414); border: 0; box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.45); }
+#rg-menu .box.uk-cab .gun.on { box-shadow: 0 0 0 2.5px #9fd060, 0 0 14px rgba(160,220,90,.35); }
+#rg-menu .box.uk-cab input, #rg-menu .box.uk-cab select { background: #142010; border-color: rgba(127,165,72,.4); color: #f2e8d5; accent-color: #9fd060; }
+#rg-menu .box.uk-cab .sheet { background: rgba(0,0,0,.25); border-radius: 12px; }
+#rg-menu .box.uk-cab hr { border-color: rgba(127,165,72,.3); }
+`;
 export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   const R = game.range, st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const W = DATA.weapons, CLASSES = ['All', ...new Set(W.map((w) => w.cls))];
@@ -69,7 +87,8 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   // ---- the menu
   const menu = document.createElement('div'); menu.id = 'rg-menu'; document.body.appendChild(menu);
   const C = R.enemyChoices();
-  menu.innerHTML = `<div class="box">
+  ukInject(); { const st = document.createElement('style'); st.textContent = RG_KIT; document.head.appendChild(st); }   // the earthy kit (NOTES 125)
+  menu.innerHTML = `<div class="box uk-cab">${ukCorners()}
     <header><h1>Training ground</h1><div class="hint">Pick a gun, set up targets, then shoot. M opens and closes this menu.</div><button class="go" data-a="close">Back to the range</button></header>
     <div class="col"><h2>Guns</h2>
       <input type="search" placeholder="Find a gun" data-a="q">

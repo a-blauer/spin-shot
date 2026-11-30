@@ -1,0 +1,3 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const g=__dmh,D=g.descent;g.godMode=true;D.setLevel(4);D.enter(1);__sim(30);g.toSpawn=g.spawned;for(const E of g.enemies){E.dead=true;E.remove=true;}__sim(30);g.player.modsRun=['fire','mag','evade'];g.player.sporesRun=137;g.player.sparesRun=2;g.player.kills=742;g.player.headshots=118;D.clear();__sim(30);D.next();__sim(90);return g.phase+' '+(g.hud.wonT||'');})()"}, {"wait": 600, "shot": "m_won"}
+]}

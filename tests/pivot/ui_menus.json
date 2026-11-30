@@ -1,0 +1,5 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const t=document.getElementById('title');t.style.display='flex';t.style.visibility='visible';t.style.opacity=1;document.body.classList.add('ready');return t.innerHTML.slice(0,300);})()"}, {"wait": 500, "shot": "m_title"},
+ {"js": "(()=>{document.getElementById('title').style.display='none';const p=document.getElementById('pause');p.style.display='flex';return p.innerHTML.slice(0,600);})()"}, {"wait": 400, "shot": "m_pause"},
+ {"js": "(()=>{document.getElementById('pause').style.display='none';window.__village.onVillage('wardrobe');return 'w';})()"}, {"wait": 900, "shot": "m_locker"}
+]}

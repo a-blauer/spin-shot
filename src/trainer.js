@@ -7,6 +7,15 @@
 // Each tier opens once anything in the tier before it is learned.
 export const CP_RATES = { room: 1, boss: 3, finalBoss: 6, win: 10 };
 export const TRAINING = {
+  // the Gunner (NOTES 125): no class ability, so its lessons are perks and spell power
+  gunner: [
+    { id: 'aim', kind: 'perk', tier: 1, cost: 15, name: 'Steady Aim', text: '+5% crit chance.', mods: [['CritChance', 0.05]] },
+    { id: 'focus', kind: 'ability', tier: 1, cost: 20, name: 'Focus', text: '+6 spell power.', mods: [['SpellPower', 6]] },
+    { id: 'hands', kind: 'perk', tier: 2, cost: 30, name: 'Quick Hands', text: '+10% reload speed, and swapping guns is 25% faster.', mods: [['ReloadSpeed', 0.1], ['SwapSpeed', 0.25]] },
+    { id: 'well', kind: 'ability', tier: 2, cost: 40, name: 'Deep Well', text: '+10 spell power.', mods: [['SpellPower', 10]] },
+    { id: 'grit', kind: 'perk', tier: 3, cost: 50, name: 'Grit', text: '+25 max health and +10 armor.', mods: [['MaxHealth', 25], ['Armor', 10]] },
+    { id: 'master', kind: 'ability', tier: 3, cost: 70, name: 'Spellslinger', text: '+15 spell power.', mods: [['SpellPower', 15]] },
+  ],
   gunslinger: [
     { id: 'feet', kind: 'perk', tier: 1, cost: 15, name: 'Light Feet', text: '+6% move speed, and your dash recharges 10% faster.', mods: [['MoveSpeed', 0.06], ['DashCooldown', 0.1]] },
     { id: 'gear0', kind: 'gear', tier: 1, cost: 20, name: "Gambler's Hat", cos: 'hat:gambler' },
