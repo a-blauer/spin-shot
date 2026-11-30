@@ -1761,3 +1761,36 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   full), a flash and a soft power-up note when it tops out. The first-round controls panel has two short lines on it.
 - dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300]; every spell at both stages still goes off (the two
   404s in that test are the aim sounds missing from the test build, not the game).
+
+## (108) Infection: kills level you up, mutations grow on the gun
+- Asked for (with Momentum, 107): the run should feel like getting stronger, not like staying strong. Kills level
+  you up, each level is a mutation (a spell) you pick, your gun and hands visibly grow fungus, and the more of it you
+  carry, the harder the Blight comes on.
+- Gameplay (player.js addInfection / openMutation / takeMutation, data.js): in the Descent a kill feeds it (a plain one
+  1, an elite 3, a boss 10, times killCredit, so the bigger hordes don't race it). Level n to n+1 takes 25 + 20n
+  (infNeed). A level-up puts up "INFECTION II" in the strain's glow with a level-up sound, and banks a mutation. T
+  opens the chest screen with three spells (chestSpells, by class and depth); you can wait until the fight is over,
+  and banked ones stack. While choosing nothing can touch you (up to 8 s). When every spell you could hold is at full
+  power, a level heals 35% instead. The room-end spell chest is gone while INFECTION is on (descent.js).
+- The catch (game.js): per level, 2.5% more alive at once (INF_ALIVE) and +0.6% elite chance (INF_ELITE).
+- HUD: an Infection bar above the spell slots in the strain's glow, with the level, and "[T] MUTATE xN" when one waits.
+- Look (viewmodel.js): every gun and glove material shares one set of uniforms (INF). Fixed in the gun's own frame so
+  nothing swims. I-II: glowing threads. From III: round colonies of pale mould (strain flesh) that spread and
+  multiply, their old middles fruiting into tiny caps (strain cap colour) with the odd lit pore, and a stain round
+  their edge; about 40% of the surface at X (0.062 a level, capped at 0.62). Growths from III: a pale knot with a lit
+  pore and one to three mushrooms (flesh stalk, cap, glowing gills underneath), 1 at III up to 6 by X, on the gun and
+  the gloves (the gloves take smaller ones, half as often). Colours follow the region's strain (Vale red caps,
+  Wildwood green, Works orange, Under the Hill purple, the Rot near-black with orange glow).
+- Where growths go: picked by area on faces turned to the eye at the hip, off the top quarter (sights), the front 15%
+  (muzzle) and flat tops; never on anything that moves (every A.* handle: magazines, the revolver's speed loader
+  parked out of view, drums, cylinders, pumps, what steps aside to aim, cards); kept only if the spot is on the
+  outside (looking back down its normal, the first thing met is the spot) and the eye sees it; kept out of the middle
+  of the aimed view (worked out from the same pose update() aims with, canted guns too, at the aimed 50-degree view).
+  Set up when the gun is up and still at the hip, then about 1 ms of tries a frame, so they grow in over a second.
+- Lesson: this.parts still lists the meshes mergeStatic welded away (orphans with stale matrices). Anything that
+  walks the finished gun must traverse this.gun, not this.parts (the first try put a growth in mid-air).
+- Checked: every gun gets 6 at X (Bullwhip 5, Stampede 4); aimed with each of the 55 at X, nothing within the middle
+  of the view; setup at most 1.6 ms, a frame's tries at most 2.5 ms headless. dg0 55, parts and combat errs [], wt boom
+  [902,897] trap [1,300], spells all go off, Momentum unchanged.
+- Tests: tests/inf/ (itest: levels, the pick, immunity, no room chest, HUD; lumps: every gun at X; ads: the aimed view
+  with every gun; ivis and ifinal: stills by stage and strain).

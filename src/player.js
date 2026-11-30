@@ -5,7 +5,9 @@
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { chestSpells, SPELL } from './spells.js';
-import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit } from './data.js';
+import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed } from './data.js';
+import { strainRGB } from './blight.js';
+const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { bodyStats } from './cosmetics.js';
@@ -63,6 +65,7 @@ export class Player {
   constructor(game) {
     this.game = game;
     this.spells = new Spellbook(this);   // the Descent's spells on keys 1 to 4 (spells.js, spellrun.js)
+    this.inf = { xp: 0, lv: 0, banked: 0, offer: null };   // Infection: levels earned by killing, each a mutation (spell) to take
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.yaw = 0; this.pitch = 0;
@@ -423,6 +426,8 @@ export class Player {
       this.aiming = false;
     }
     if (In.grenade && !menu) this.throwGrenade();
+    if (In.mutate && !menu) this.openMutation();
+    this.tickMutation(dt);
     this.tickGrenades(dt);
     if (this.spells) this.spells.tick(dt);
     this.tickAbility(dt);
@@ -2559,6 +2564,7 @@ export class Player {
   evoNeed(S) { return S.mods.length >= 4 ? Infinity : Math.round(EVO_NEED[S.mods.length] / (1 + Math.max(0, this.stat('EvolveSpeed'))) / (S.def >= 0 && DATA.weapons[S.def] && crowned(DATA.weapons[S.def].name) ? 1.33 : 1)); }
   creditKill(E) {
     const kc = E.isBoss ? 1 : this.killCredit();   // a kill in the Descent's bigger hordes counts for less (data.js killCredit)
+    if (this.game.descent) this.addInfection((E.isBoss ? 10 : E.elite ? 3 : 1) * kc);
     if (this.turretHitting) { this.turretEvo((E.isBoss ? 10 : E.elite ? 3 : 1) * kc); return; }   // the shoulder turret's kill: its own
     const C = this.shotCtx || (E.sgLast && this.game.time - E.sgLast.t < 1.5 ? E.sgLast.C : null), n = (E.isBoss ? 10 : E.elite ? 3 : 1) * kc;
     if (this.meleeHitting || (this.wield && !C)) {   // the blade hones itself the same way
@@ -2886,6 +2892,54 @@ export class Player {
     }
     return out;
   }
+  // ---- Infection (NOTES 108): kills feed it, each level is a mutation (one of three spells) taken with T. While you
+  // choose, nothing can touch you (up to 8 s). A level that has nothing left to give heals you instead.
+  addInfection(n) {
+    const I = this.inf; if (!I || this.dead) return;
+    I.xp += n;
+    while (I.xp >= infNeed(I.lv)) {
+      I.xp -= infNeed(I.lv); I.lv++; I.banked++;
+      this.play('S_LevelUp', 0.55, 1.15);
+      this.game.banner(`INFECTION ${INF_ROMAN[I.lv] || I.lv}`, this.infColor(), 1.8);
+      if (this.game.tip) this.game.tip('mutate', 'Press T to take a mutation. You can wait until the fight is over.');
+      if (this.game.vm && this.game.vm.setInfection) this.game.vm.setInfection(I.lv);
+    }
+  }
+  infColor() { const g = this.game; return strainRGB(g.strainNow ? g.strainNow() : 0)[2]; }   // the strain of where you are
+  openMutation() {
+    const G = this.game, D = G.descent, I = this.inf; if (!D || !I || this.dead || this.inMenu()) return;
+    if (I.banked <= 0) { this.toast(`No mutation yet: ${Math.max(1, this.killsLeft(infNeed(I.lv) - I.xp))} more kills`, '#ccc'); return; }
+    if (!I.offer) I.offer = chestSpells(this.spells.have(), this.cls.id, D.room);
+    if (!I.offer.length) {   // every spell you could hold is at full power
+      I.banked--; I.offer = null; this.heal(this.maxHealth * 0.35); this.toast('Fully mutated: healed instead', this.infHex()); this.play('S_Upgrade', 0.7); return;
+    }
+    if (!G.openChest) return;
+    this.mutOpenT = 0; this.mutOpen = true; this.invuln = Math.max(this.invuln, 0.6);
+    G.openChest(I.offer, (o, k, slot) => this.takeMutation(o, slot), this.spells);
+  }
+  tickMutation(dt) {
+    if (!this.mutOpen) return;
+    this.mutOpenT += dt;
+    if (!this.game.chestOpen || !this.game.chestOpen() || this.dead) { this.mutOpen = false; return; }
+    if (this.mutOpenT < 8) this.invuln = Math.max(this.invuln, 0.3);   // safe while you choose, not forever
+  }
+  takeMutation(o, slot = -1) {
+    const G = this.game, I = this.inf; this.mutOpen = false;
+    if (!I || I.banked <= 0 || !o || !SPELL[o.key]) return false;
+    const sp = SPELL[o.key], had = this.spells.lvOf(o.key) > 0;
+    if (!had && slot < 0 && this.spells.full()) return false;
+    const gone = !had && slot >= 0 ? this.spells.slots[slot] : null;
+    const n = this.spells.add(o.key, had ? -1 : slot); if (!n) return false;
+    I.banked--; I.offer = null;
+    this.play(sp.rar >= 3 ? 'S_LevelUp' : 'S_Upgrade', 0.9);
+    const key = this.spells.slots.indexOf(o.key) + 1;
+    if (n > 1) G.banner(`${sp.name.toUpperCase()}  -  FULL POWER`, [1, 0.82, 0.35], 2.4); else if (sp.rar >= 2) G.banner(sp.name.toUpperCase(), [1, 0.75, 0.3], 2);
+    const where = sp.kind === 'passive' ? `${sp.name} is in slot ${key}. It goes off by itself` : `${sp.name} is on key ${key}`;
+    this.toast(n > 1 ? `${sp.name} is at full power` : where + (gone && SPELL[gone] ? `, in place of ${SPELL[gone].name}` : ''), '#ffd36a');
+    if (n === 1 && G.tip) G.tip('spell_keys', 'Press 1 to 4 to cast your spells. The mouse wheel swaps guns.');
+    return true;
+  }
+  infHex() { const c = this.infColor(); return '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join(''); }
   // ---- the Descent's room chest: three spells, take one (spells.js, spellrun.js, chestui.js)
   spellChestDone(I) { const D = this.game.descent; return !!(D && this.spellChest && this.spellChest.seq === D.seq && this.spellChest.taken); }
   openSpellChest(I) {

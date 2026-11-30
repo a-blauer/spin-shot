@@ -8,6 +8,7 @@ import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
 import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP } from './hands.js';
 import { Meta } from './meta.js';
+import { strainRGB } from './blight.js';
 
 const d2r = (d) => d * Math.PI / 180;
 const V = (x, y, z) => (y === undefined ? { X: x, Y: x, Z: x } : { X: x, Y: y, Z: z });
@@ -38,33 +39,77 @@ const BOXG = new THREE.BoxGeometry(1, 1, 1);
 // View-model shading: the world's two-tone look plus what makes a held object read up close: a second, brighter
 // band where a face turns to the light, a hard specular glint on metal, and a cool rim along edges facing away.
 const gunInv = { value: new THREE.Matrix4() };
+// Infection's growths: a knot, a lit pore, and small mushrooms (stalk, cap, glowing gills underneath)
+const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.IcosahedronGeometry(1, 0), STALK_GEO = new THREE.CylinderGeometry(1, 1.2, 1, 6), CAP_GEO = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), GILL_GEO = new THREE.CircleGeometry(1, 8);
+// Infection (NOTES 108): one set of uniforms shared by every gun and glove material. uInf grows with the level: first
+// thin glowing veins, then round colonies of mould that spread and fruit into tiny caps, in the strain's colours.
+const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 } };
 function gunMaterial(color, glow, metal, grain = 0) {
   return new THREE.ShaderMaterial({
-    uniforms: { sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain } },
+    uniforms: { ...INF, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain } },
     vertexShader: /* glsl */`
       uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = (uGunInv * w).xyz; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
+      uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
+      float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h31(i), h31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 0.0)), h31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+                   mix(mix(h31(i + vec3(0.0, 0.0, 1.0)), h31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 1.0)), h31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+      // cells: distance to the nearest and the second nearest scattered point, and the nearest one's own random number
+      vec3 cells(vec3 x) {
+        vec3 p = floor(x), f = fract(x); float d1 = 9.0, d2 = 9.0, id = 0.0;
+        for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec3 b = vec3(float(i), float(j), float(k)), q = p + b;
+          vec3 r = b + vec3(h31(q), h31(q + 17.31), h31(q + 41.73)) * 0.8 + 0.1 - f;
+          float d = dot(r, r);
+          if (d < d1) { d2 = d1; d1 = d; id = h31(q + 3.17); } else if (d < d2) { d2 = d; }
+        }
+        return vec3(sqrt(d1), sqrt(d2), id);
+      }
       void main() {
         vec3 n = normalize(vN), v = normalize(-vW);
         vec3 L = normalize(sunDir + vec3(-0.25, 0.55, 0.45));          // the key light is pulled up and toward the shooter so the gun is never a silhouette
         float ndl = dot(n, L);
         float b1 = smoothstep(-0.04, 0.06, ndl), b2 = smoothstep(0.62, 0.7, ndl);
-        vec3 c = mix(uColor * mix(shadowTint.rgb, vec3(1.0), 0.25), uColor * litTint.rgb, b1);
-        c *= 1.0 + b2 * mix(0.12, 0.3, uMetal);
+        vec3 base = uColor, infLight = vec3(0.0); float metal = uMetal;
+        if (uInf > 0.001 && uGlow < 0.01) {   // Infection, fixed to the gun so it doesn't swim: round colonies of mould
+          vec3 cc = cells(vL * 0.15);         // that grow and multiply with the level, glowing threads running out from them,
+          float live = step(cc.z, 0.3 + 0.9 * uInf);   // and their old middles fruiting into tiny caps in the strain's colours
+          float R = live * (0.14 + 0.8 * uInf) * (0.7 + 0.3 * fract(cc.z * 7.13)) + (vn(vL * 0.8) - 0.5) * 0.14;
+          float crust = 1.0 - smoothstep(R - 0.025, R, cc.x);
+          float stain = (1.0 - smoothstep(R, R + 0.1, cc.x)) * (1.0 - crust) * live;
+          float ridge = abs(vn(vL * 0.7 + 11.0) - 0.5), vw = 0.016 + 0.04 * uInf;
+          float vein = smoothstep(vw, vw * 0.3, ridge) * (1.0 - smoothstep(R, R + 0.32, cc.x)) * live * (1.0 - crust);
+          float pulse = 0.72 + 0.28 * sin(uInfT * 3.0 + cc.z * 20.0);
+          base *= 1.0 - 0.32 * stain;
+          if (crust > 0.0) {
+            float k = cc.x / max(R, 0.02), ripe = 1.0 - smoothstep(0.1, 0.8, k);
+            vec3 cl = cells(vL * 0.62);
+            float dr = 0.08 + 0.22 * ripe * (0.6 + 0.4 * cl.z), dot_ = (1.0 - smoothstep(dr - 0.04, dr, cl.x)) * step(0.15, ripe);
+            vec3 mould = uInfFlesh * (0.8 + 0.1 * sin(k * 18.0) + 0.1 * vn(vL * 1.9)) * (1.0 - 0.18 * smoothstep(0.75, 1.0, k));
+            vec3 cap = uInfCap * (0.78 + 0.42 * (1.0 - cl.x * cl.x / (dr * dr)));
+            base = mix(base, mix(mould, cap, dot_), crust);
+            metal *= 1.0 - crust;
+            infLight += uInfGlow * step(0.84, cl.z) * (1.0 - smoothstep(0.03, 0.07, cl.x)) * ripe * crust * 1.5 * pulse;
+          }
+          infLight += uInfGlow * vein * 0.85 * pulse;
+        }
+        vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
+        c *= 1.0 + b2 * mix(0.12, 0.3, metal);
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
         if (uGrain > 0.5) {   // long dark streaks and the odd pale one, running the length of the gun
           float g = sin(vL.y * 1.9 + vL.x * 0.9 + sin(vL.z * 0.22 + vL.y * 0.7) * 1.7);
           c *= 1.0 - 0.16 * smoothstep(0.55, 0.75, g);
           c *= 1.0 + 0.1 * smoothstep(0.8, 0.95, -g);
         }
-        float sp = pow(max(dot(n, normalize(L + v)), 0.0), mix(14.0, 48.0, uMetal));
-        c += mix(uColor, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * uMetal * 0.5;
+        float sp = pow(max(dot(n, normalize(L + v)), 0.0), mix(14.0, 48.0, metal));
+        c += mix(base, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * metal * 0.5;
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
-        c += (uColor * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * uMetal);
-        c += uColor * uGlow;
+        c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal);
+        c += uColor * uGlow + infLight;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -167,6 +212,114 @@ export class ViewModel {
     this.scoped = false; this.A = {}; this.cyc = 9; this.cycDur = 0.1; this.shots = 0; this.drawT = 9; this.spool = 0; this.chargeA = 0;
   }
 
+  // ---------------------------------------------------------------- Infection (NOTES 108)
+  // The level sets how far the mould has spread (the shader above) and, from III, how many growths stand on the gun and
+  // the gloves: little clusters of mushrooms, placed where the eye sees them at the hip and never in the aimed view.
+  setInfection(lv) {
+    this.infLv = lv; INF.uInf.value = Math.min(0.62, 0.062 * lv);
+    if (lv < 3) this.growLumps(); else this.lumpsDirty = true;   // grown once the gun is at rest at the hip (update)
+  }
+  growLumps() {
+    for (const m of this.lumps || []) m.removeFromParent(); this.lumps = []; this.lumpJob = null;
+    const lv = this.infLv || 0, n = lv >= 3 ? Math.min(7, 1 + Math.floor((lv - 3) / 1.3)) : 0;
+    if (!n || !this.gun.children.length) return;
+    this.gun.updateMatrixWorld(true);
+    const V3 = THREE.Vector3, toGun = this.gun.matrixWorld.clone().invert(), W = this.gun.matrixWorld;
+    // The gun's body as it stands: not the hands, the flash or the magazine (a revolver's speed loader waits out of view),
+    // nothing hidden and nothing lit; the glove too. Each growth sits on the part it was cast at, so it moves with that part.
+    const under = (o, set) => { for (let p = o; p && p !== this.gun; p = p.parent) if (set.has(p)) return true; return false; };
+    const shown = (o) => { for (let p = o; p && p !== this.gun; p = p.parent) if (p.visible === false) return false; return true; };
+    const handRoots = new Set([this.hand, this.support].filter(Boolean)), off = new Set([this.MagRoot, this.muzzle, this.eject, ...(this.flash || [])].filter(Boolean));
+    for (const C of this.Cards || []) { off.add(C.c); off.add(C.pp); }   // cards fly
+    for (const k in this.A) if (this.A[k] && this.A[k].isObject3D) off.add(this.A[k]);   // nor anything that moves: magazines, drums, cylinders,
+    for (const o of [this.adsHide, this.SpinPart, this.CylPart, this.PumpRoot, this.DoorRoot, this.WhipCoil]) if (o && o.isObject3D) off.add(o);   // pumps, what steps aside to aim
+    const body = [], hand = [], fingers = [], box = new THREE.Box3();
+    this.gun.traverse((o) => {
+      if (!o.isMesh || !shown(o)) return;
+      if (under(o, handRoots)) {   // the glove: what covers the gun, and the small pieces a growth must not poke through
+        hand.push(o); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        const sp = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld).applyMatrix4(toGun); if (sp.radius < 6) fingers.push(sp);
+        return;
+      }
+      const u = o.material.uniforms;
+      if (under(o, off) || !u || !u.uMetal || u.uGlow.value > 0.005) return;
+      body.push(o); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(toGun));
+    });
+    if (!body.length) return;
+    // gun frame: y up, -z toward the muzzle, x across. Spots are picked on the body's own faces by area: faces turned to
+    // the eye at the hip, off the top (the sights), the muzzle end and flat tops.
+    const size = box.getSize(new V3()), top = box.max.y - size.y * 0.25, front = box.min.z + size.z * 0.15;
+    const tris = [], A = new V3(), B = new V3(), Cc = new V3(), N = new V3(), E = new V3(), M4 = new THREE.Matrix4(), S = new V3(); let area = 0;
+    this.camera.updateMatrixWorld(true);
+    const camG = this.camera.getWorldPosition(new V3()).applyMatrix4(toGun), toCam = new V3();
+    for (const m of body.concat(hand)) {
+      const pos = m.geometry.attributes.position, ix = m.geometry.index, cnt = ix ? ix.count : pos.count, onHand = !body.includes(m);
+      M4.multiplyMatrices(toGun, m.matrixWorld);
+      for (let i = 0; i + 2 < cnt; i += 3) {
+        A.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(M4); B.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(M4); Cc.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(M4);
+        N.subVectors(B, A).cross(E.subVectors(Cc, A)); const ar = N.length() / 2; if (ar < 0.05) continue;
+        N.normalize(); if (N.y > 0.75) continue;   // flat tops
+        const cy = (A.y + B.y + Cc.y) / 3, cz = (A.z + B.z + Cc.z) / 3; if (cy > top || cz < front) continue;
+        toCam.set((A.x + B.x + Cc.x) / 3, cy, cz).negate().add(camG); if (N.dot(toCam) < 0.25 * toCam.length()) continue;   // facing away from the eye at the hip
+        S.set((A.x + B.x + Cc.x) / 3, cy, cz).applyMatrix4(W).project(this.camera); if (Math.abs(S.x) > 0.92 || Math.abs(S.y) > 0.9 || S.z < 0 || S.z > 1) continue;   // in view at the hip
+        area += onHand ? ar * 0.5 : ar; tris.push({ m, onHand, a: A.clone(), b: B.clone(), c: Cc.clone(), n: N.clone(), acc: area });   // the glove takes smaller ones, less often
+      }
+    }
+    if (!tris.length) return;
+    const R0 = Math.min(2.1, Math.max(1.1, size.y * 0.08)) * (1 + 0.05 * (lv - 3)), far = size.length();
+    let seed = (this.weaponDef * 977 + 13) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    // where the eye is, in gun terms, when this gun is aimed (the pose update() takes): growths stay out of the middle of
+    // the view from there
+    const cant = (this.feel && this.feel.cant) || this.autoCant || null;
+    const ads = cant ? { X: 25, Y: cant[1], Z: cant[2] } : this.adsPose || { X: 26, Y: 0, Z: -(this.sightTop ?? this.sightZ) - 0.45 };
+    const qi = quatVM(R(this.adsPose && !cant ? this.adsPose.P : 0, cant ? (cant[3] || 0) : 0, cant ? cant[0] : 0)).invert();
+    const eyeG = P3(ads).negate().applyQuaternion(qi), fwdG = new V3(0, 0, -1).applyQuaternion(qi), rightG = new V3(1, 0, 0).applyQuaternion(qi), upG = new V3(0, 1, 0).applyQuaternion(qi);
+    const inSights = (p, nrm, r) => { const v = p.clone().addScaledVector(nrm, r).sub(eyeG), dz = v.dot(fwdG); if (dz < 1) return false; const m = 1.3 * r / dz; return Math.abs(v.dot(rightG)) / dz < 0.14 + m && Math.abs(v.dot(upG)) / dz < 0.1 + m; };   // aimed, the view narrows to about 50 degrees
+    const col = (c) => { const k = c.clone(); k.metal = 0; return k; };
+    const C = { capC: col(INF.uInfCap.value), fleshC: col(INF.uInfFlesh.value), knotC: col(INF.uInfFlesh.value.clone().multiplyScalar(0.78)), glowC: col(INF.uInfGlow.value) };
+    this.lumpJob = { n, lv, tris, area, fingers, inSights, rnd, R0, C, targets: body.concat(hand), placed: [], far, tries: 0 };
+  }
+  // About a millisecond of tries a frame, so fitting them never costs a frame (they grow in over a second or so): each
+  // picks a spot by area and keeps it if it is on the outside (looking back down the face's normal, the first thing met
+  // is this spot, not another part or the glove) and the eye can see it.
+  stepLumps(ms) {
+    const J = this.lumpJob, V3 = THREE.Vector3, W = this.gun.matrixWorld, ws = this.gun.getWorldScale(new V3()).x, rc = new THREE.Raycaster(), E = new V3(), N = new V3(), t0 = performance.now();
+    for (let i = 0; (i === 0 || performance.now() - t0 < ms) && this.lumps.length < J.n && J.tries < 160; i++, J.tries++) {
+      const pick = J.rnd() * J.area; let lo = 0, hi = J.tris.length - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (J.tris[md].acc < pick) lo = md + 1; else hi = md; }
+      const T = J.tris[lo]; let u = J.rnd(), v = J.rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      const p = T.a.clone().addScaledVector(E.subVectors(T.b, T.a), u).addScaledVector(N.subVectors(T.c, T.a), v), r = J.R0 * (0.65 + 0.35 * J.rnd()) * (T.onHand ? 0.6 : 1);
+      if ((!T.onHand && J.fingers.some((sp) => sp.center.distanceTo(p) < sp.radius + r * 0.9)) || J.placed.some((q) => q.distanceTo(p) < r * 2.2) || J.inSights(p, T.n, r)) continue;
+      const pW = p.clone().applyMatrix4(W), nW = T.n.clone().transformDirection(W);
+      rc.set(pW.clone().addScaledVector(nW, J.far * ws), nW.clone().negate());
+      const hit = rc.intersectObjects(J.targets, false)[0];
+      if (!hit || hit.object !== T.m || hit.point.distanceTo(pW) > 0.4 * ws) continue;
+      const eye = this.camera.getWorldPosition(new V3()); rc.set(eye, pW.clone().sub(eye).normalize());   // and seen from the eye
+      const seen = rc.intersectObjects(J.targets, false)[0]; if (!seen || seen.object !== T.m || seen.point.distanceTo(pW) > 0.4 * ws) continue;
+      const L = this.lumpAt(r, J.lv, J.rnd, J.C);
+      L.position.copy(pW).addScaledVector(nW, -r * ws * 0.2); L.quaternion.setFromUnitVectors(new V3(0, 1, 0), nW); L.rotateY(J.rnd() * 6.28); L.scale.setScalar(ws);
+      T.m.parent.attach(L); this.lumps.push(L); J.placed.push(p);
+    }
+    if (this.lumps.length >= J.n || J.tries >= 160) this.lumpJob = null;
+  }
+  // One growth, standing on +y: a low knot of pale mould with a lit pore and a cluster of small mushrooms (more with the level)
+  // leaning out from it. Their materials carry a trace of glow, which keeps the crust overlay off them.
+  lumpAt(r, lv, rnd, C) {
+    const L = new THREE.Group(); L.userData.lump = true;
+    const add = (geo, c, glow, x, y, z, sx, sy, sz, parent = L) => { const m = new THREE.Mesh(geo, vmMat(c, glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m; };
+    add(LUMP_GEO, C.knotC, 0.012, 0, 0, 0, r * 0.85, r * 0.42, r * 0.85);
+    const pa = rnd() * 6.28; add(PORE_GEO, C.glowC, 1.0, Math.cos(pa) * r * 0.4, r * 0.3, Math.sin(pa) * r * 0.4, r * 0.16, r * 0.12, r * 0.16);
+    const nm = 1 + Math.floor(rnd() * Math.min(3, 1 + (lv - 3) * 0.4));
+    for (let i = 0; i < nm; i++) {
+      const a = rnd() * 6.28, d = i ? r * (0.35 + 0.25 * rnd()) : r * 0.1, k = i ? 0.55 + 0.25 * rnd() : 1;
+      const h = r * (0.55 + 0.35 * rnd()) * k, cr = r * (0.6 + 0.2 * rnd()) * k;
+      const M = new THREE.Group(); M.position.set(Math.cos(a) * d, r * 0.2, Math.sin(a) * d); L.add(M);
+      M.rotation.set(Math.sin(a) * (d / r) * 0.9, 0, -Math.cos(a) * (d / r) * 0.9);   // leaning out from the knot
+      add(STALK_GEO, C.fleshC, 0.012, 0, h / 2, 0, cr * 0.3, h, cr * 0.3, M);
+      add(CAP_GEO, C.capC, 0.012, 0, h * 0.9, 0, cr, cr * 0.72, cr, M);
+      add(GILL_GEO, C.glowC, 0.7, 0, h * 0.89, 0, cr * 0.9, cr * 0.9, 1, M).rotation.x = Math.PI / 2;
+    }
+    return L;
+  }
   // ---------------------------------------------------------------- building
   Part(parent, meshId, loc, size, color, rot = null, glow = 0) {
     const gl = glow > 0 ? Math.min(1.3, glow * 0.45) : 0, m = new THREE.Mesh(PRIM.GEOS[meshId], vmMat(this.grading ? gunGrade(color, gl) : color, gl));
@@ -224,6 +377,7 @@ export class ViewModel {
     return g;
   }
   clear() {
+    for (const m of this.lumps || []) m.removeFromParent(); this.lumps = []; this.lumpJob = null;   // Infection's growths go with the gun they were fitted to
     for (const p of this.parts) { p.removeFromParent(); if (p.userData.merged) p.geometry.dispose(); }
     this.parts = [];
     this.MagRoot = this.PumpRoot = this.SpinPart = this.CylPart = this.DoorRoot = this.support = this.supHand = this.muzzle = this.eject = this.hand = null; this.WhipCoil = null; this.whipPts = null;
@@ -639,6 +793,7 @@ export class ViewModel {
       }
       this.autoCant = blocked ? [-50, 10, -14 - Math.max(0, ((spec.Muzzle && spec.Muzzle.Z) || 7.4) - 7.4)] : null; }
     if (!this.noMerge) this.mergeStatic();
+    this.lumpsDirty = (this.infLv || 0) >= 3;   // Infection's growths are fitted to the finished gun once it is up (update)
   }
   // What the off hand closes on: the gun's own extent across and up around the point S (gun coordinates), taken from
   // the finished model's vertices. Relative to S: { yR, yL, zB, zT } of the body above the point, or null.
@@ -1371,6 +1526,17 @@ export class ViewModel {
       this.flash[2].quaternion.copy(inv);
     }
     this.gun.updateMatrixWorld(true); gunInv.value.copy(this.gun.matrixWorld).invert();
+    { const g = this.game, P = g.player, lv = g.descent && P && P.inf ? P.inf.lv : 0;   // Infection on the gun and gloves
+      const st = lv > 0 && g.strainNow ? g.strainNow() : this.infStrain;
+      if (st !== this.infStrain && st !== undefined) {   // the growth takes the colours of the strain in this part of the Descent
+        this.infStrain = st; const S = strainRGB(st);
+        INF.uInfCap.value.setRGB(S[0][0], S[0][1], S[0][2]); INF.uInfFlesh.value.setRGB(S[1][0], S[1][1], S[1][2]); INF.uInfGlow.value.setRGB(S[2][0], S[2][1], S[2][2]);
+        this.lumpsDirty = true;
+      }
+      if (lv !== this.infLv) this.setInfection(lv);
+      INF.uInfT.value += dt;
+      if (this.lumpsDirty && this.switchT <= 0 && this.drawT > 0.5 && this.aimA < 0.3 && !this.inspect) { this.lumpsDirty = false; this.growLumps(); }
+      if (this.lumpJob) this.stepLumps(1); }
     this.tickFlyers(dt);
     if (this.adsHide) this.adsHide.visible = this.aimA < 0.8;   // a scope's body and an iron sight's ears drop away once the eye is behind them
     this.root.visible = !this.scoped && !this.hidden && !this.wield;

@@ -4,7 +4,8 @@
 import { BUILDS, TIERS } from './builds.js';
 import { SPELL, spellHex, spellSvg, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
-import { TONICS } from './data.js';
+import { TONICS, infNeed } from './data.js';
+const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import { cash } from './data.js';
 import { diff } from './data.js';
 import { GRENADES } from './grenades.js';
@@ -407,6 +408,20 @@ export class Hud {
       g.globalAlpha = 1;
       if (u.noteT > 0 && u.note) this.text(u.note, cx, by - 14 * S, 17 * S, u.note === 'NO TARGET' || u.note === 'EMPTY' ? '#ffb0a0' : '#fff1d0', 'center', F_TXT, 700, 0.14, clamp(u.noteT / 0.3, 0, 1));
       else if (sp && u.cast > 0) this.text(sp.name.toUpperCase(), cx, by - 14 * S, 17 * S, '#fff1d0', 'center', F_TXT, 700, 0.14, clamp(u.cast / 0.25, 0, 1));
+    }
+    // Infection (player.js addInfection): how near the next mutation is, in the strain's glow, and the prompt when one waits
+    const I = P.inf;
+    if (game.descent && I) {
+      const col = P.infHex(), bh = 7 * S, yb = y0 - 46 * S, f = clamp(I.xp / infNeed(I.lv), 0, 1);
+      g.fillStyle = INK; g.fillRect(x0 - 2 * S, yb - 2 * S, tot + 4 * S, bh + 4 * S);
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0, yb, tot, bh);
+      g.fillStyle = col; g.fillRect(x0, yb, tot * f, bh);
+      this.text(I.lv ? `INFECTION ${INF_ROMAN[I.lv] || I.lv}` : 'INFECTION', x0, yb - 9 * S, 16 * S, col, 'left', F_TXT, 700, 0.12);
+      if (I.banked > 0) {
+        const a = 0.7 + 0.3 * Math.sin(this.time * 6), lab = I.banked > 1 ? `MUTATE  x${I.banked}` : 'MUTATE', lw = this.measure(lab, 18 * S, F_TXT, 700);
+        this.text(lab, x0 + tot, yb - 9 * S, 18 * S, '#fff1d0', 'right', F_TXT, 700, 0.12, a);
+        this.key('T', x0 + tot - lw - 34 * S, yb - 27 * S, 22 * S, BONE, a);
+      }
     }
   }
   drawTint(c) {

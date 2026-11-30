@@ -5,7 +5,7 @@ import { rollBuff } from './classes.js';
 import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { Meta } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE } from './data.js';
 import { Physics } from './physics.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
@@ -451,7 +451,8 @@ export class Game {
     // rest is let out evenly over the round's length (40s in round one, about two and a half minutes late on). If you kill
     // faster than that, the crowd around you is topped back up to a floor, so there is always a fight and never a wait.
     this.roundT = (this.roundT || 0) + dt;
-    const cap = this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
+    const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0;   // the more Infection you carry, the harder it comes on (data.js)
+    const cap = Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL)), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
     if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {
@@ -632,7 +633,7 @@ export class Game {
     const loc = this.pickSpawn(fly);
     if (!loc) return;
     let elite = false;
-    if (this.round >= 4 && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.02 + 0.006 * (this.round - 4), 0.1) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
+    if (this.round >= 4 && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.02 + 0.006 * (this.round - 4), 0.1) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; }
   }
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {

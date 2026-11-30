@@ -171,6 +171,12 @@ export const hordeHealth = (r) => 0.85 * DF.hp * 150 * (1 + 0.045 * (effRound(r)
 export const hordeElite = (r) => 2.5 * (1 + 0.12 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout)
 export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 * (Math.max(1, d) - 1)) * DF.alive));   // alive at once (was at most 48 on Normal, 64 on Nightmare)
 export const killCredit = (d) => 1 / hordeK(d);   // what a kill counts toward evolves and part levels, so bigger hordes don't race them
+// Infection (NOTES 108): in the Descent each kill feeds it (a plain one 1, an elite 3, a boss 10, times killCredit, so
+// the bigger hordes don't race it); each level is a mutation to take (three spells, pick one). The first comes quickly,
+// then each takes 20 more than the last: about nine a run. The more of it you carry, the harder the Blight comes on.
+export const infNeed = (lv) => 25 + 20 * Math.max(0, lv);   // to go from level lv to lv + 1
+export const INFECTION = true;   // false: the room-end spell chest comes back and kills feed nothing
+export const INF_ALIVE = 0.025, INF_ELITE = 0.006;           // per level: more alive at once, more of them elites
 export const rarityPrice = (r) => [1000, 2000, 3500, 6000, 10000, 2500][r] || 1000;
 
 // colour helpers: content colours are sRGB hex; the renderer works in sRGB directly
