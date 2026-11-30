@@ -105,6 +105,7 @@ export class Village {
     use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[E] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
     use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; const n = Meta.pages(), c = n ? n.toString(2).split('1').length - 1 : 0; return `[E] The Lectern  -  Mother Inkcap\n${c ? `${c} page${c > 1 ? 's' : ''} read for your next run` : 'A harder run for a richer haul'}`; }, null, 260, () => Meta.gnomeHome('lectern'));
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
+    use('mods', VSPOTS.casino.roulette.at, () => `[E] The Mutation Bench\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 260);   // where the casino was, until the town is laid out again
     use('wardrobe', VSPOTS.wardrobe.at, () => '[E] Wardrobe\nChange into anything you own', null);
     use('wardrobe', VSPOTS.wardrobe.mirror, () => '[E] Mirror\nChange into anything you own', null);
     if (FEAT.casino) {

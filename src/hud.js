@@ -705,6 +705,7 @@ export class Hud {
     else if (game.phase === 'Casino') { info = `BREAK  ${Math.ceil(game.phaseTimer)}`; ic = GOLD; }
     this.text(info, tx, y - 46 * S, 28 * S, ic, 'left', F_BIG, 400, 0.12);
     this.text(zn, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
+    if (game.descent && game.descent.level) { const P = game.player, nm = (P.modsRun || []).length; this.text(`SPORES  +${(P.sporesRun || 0).toLocaleString()}${nm ? `   -   ${nm} NEW MOD${nm > 1 ? 'S' : ''}` : ''}`, tx, y + 10 * S, 19 * S, '#c8f5a0', 'left', F_TXT, 700, 0.14); }   // what this level has paid so far
     // the job in hand on the way to the last boss: top right, out of the way
     const Q = game.quest && !(game.final && game.final.active) ? game.quest.hud() : null;
     if (Q) {
@@ -1382,7 +1383,8 @@ export class Hud {
       this.text(op.length ? 'OPENED IN THIMBLEWICK' : nx ? 'THE NEXT LEVEL IS OPEN' : 'THE LAST LEVEL', W / 2, top + 36 * S, 22 * S, GR, 'center', F_TXT, 800, 0.3);
       this.text((op.length ? op.map((k) => UNLOCK_NAMES[k]).join('  &  ') : nx ? `Level ${nx.n}: ${nx.name}` : 'The valley is yours').toUpperCase(), W / 2, top + 92 * S, 48 * S, BONE, 'center', F_BIG, 400, 0.06);
       this.text(op.length && nx ? `Level ${nx.n}, ${nx.name}, is open too.` : nx ? `Power ${nx.power}${nx.boss ? ', and a boss at the end' : ''}.` : 'Every level is cleared.', W / 2, top + 128 * S, 19 * S, '#d8ccb8', 'center', F_TXT, 600, 0.04);
-      top += qh + 24 * S;
+      { const nm = (P.modsRun || []).length; this.text(`+${(P.sporesRun || 0).toLocaleString()} SPORES${nm ? `   -   ${nm} NEW MUTATION MOD${nm > 1 ? 'S' : ''}` : ''}   -   SPEND THEM AT THE MUTATION BENCH`, W / 2, top + qh + 30 * S, 22 * S, '#c8f5a0', 'center', F_TXT, 800, 0.12); }
+      top += qh + 54 * S;
     }
     if (home) {
       const GR = '#9affc0', t = (performance.now() / 1000) % 100, qw = 860 * S, qx = W / 2 - qw / 2, qh = (pz.kind === 'gnome' ? 192 : 168) * S;

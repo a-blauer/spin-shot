@@ -1,0 +1,8 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const g=__dmh,D=g.descent,P=g.player,M=__meta.Meta;g.godMode=true;D.setLevel(3);D.enter(1);__sim(120);const s0=M.spores();let k=0;for(const E of g.enemies){if(!E.dead&&k<30){P.dealDamage(E,1e7,E.pos,E.pos.clone().sub(P.pos).normalize(),false,0,false);k++;}}__sim(20);return JSON.stringify({killed:k,gained:M.spores()-s0,run:P.sporesRun,mods:M.modsOwned()});})()"},
+ {"js": "(()=>{const P=__dmh.player,M=__meta.Meta;for(let i=0;i<3;i++)P.sporeDrop({isBoss:true,elite:false});const d0=P.stat('Damage'),h0=P.stat('MaxHealth');return JSON.stringify({mods:M.modsOwned(),worn:M.modsWorn(),spores:M.spores(),run:P.modsRun});})()"},
+ {"wait": 300}, {"shot": "pivot_drop"},
+ {"js": "(()=>{const P=__dmh.player,M=__meta.Meta;M.addSpores(5000);const id=M.modsWorn()[0];const before=JSON.stringify([P.stat('Damage'),P.stat('MaxHealth'),P.stat('FireRate'),P.stat('ReloadSpeed'),P.stat('CritChance'),P.stat('MoveSpeed')].map(v=>+v.toFixed(3)));for(let i=0;i<4;i++)M.upgradeMod(id);P.recompute();const after=JSON.stringify([P.stat('Damage'),P.stat('MaxHealth'),P.stat('FireRate'),P.stat('ReloadSpeed'),P.stat('CritChance'),P.stat('MoveSpeed')].map(v=>+v.toFixed(3)));return id+' lv '+M.modLevel(id)+' '+before+' -> '+after+' spores '+M.spores();})()"},
+ {"js": "(()=>{__dmh.onVillage('mods');return document.querySelector('#mb').className+' cards '+document.querySelectorAll('#mb .mod').length+' unknown '+document.querySelectorAll('#mb .unknown').length;})()"},
+ {"wait": 300}, {"shot": "pivot_bench"}
+]}

@@ -4,6 +4,7 @@
 // triggers, and every casino station.
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
+import { modStat, modOf, sporesFor, modChance, MODS } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
 import { strainRGB } from './blight.js';
@@ -233,6 +234,7 @@ export class Player {
     });
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;   // what Old Hobnail has taught this class
+    for (const id of Meta.modsWorn()) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // the mutation mods you wear (mods.js)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)
@@ -1956,6 +1958,8 @@ export class Player {
     return best;
   }
   onEnemyKilled(E, headshot) {
+    // spores, and now and then a mutation mod, banked for good the moment they drop (not on the training ground)
+    if (this.game.descent && !this.game.range && !E.netKiller) this.sporeDrop(E);
     const G = this.game;
     sigDeath(this, E, headshot);
     this.kills++; if (headshot) this.headshots++;
@@ -2613,6 +2617,16 @@ export class Player {
   momFire() { return 1 + 0.35 * (this.mom || 0); }
   momReload() { return 1 + 0.5 * (this.mom || 0); }
   momCd() { return 1 + 0.6 * (this.mom || 0); }
+  sporeDrop(E) {
+    const D = this.game.descent, pw = D && D.level ? D.level.power : this.game.round || 1;
+    this.sporeAcc = (this.sporeAcc || 0) + sporesFor(E, pw); const n = Math.floor(this.sporeAcc);
+    if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
+    if (Math.random() < modChance(E)) {
+      const left = MODS.filter((m) => !Meta.modLevel(m.id)), pick = (left.length ? left : MODS)[Math.floor(Math.random() * (left.length ? left.length : MODS.length))], dupe = Math.round(25 * (1 + 0.15 * (pw - 1)));
+      if (Meta.giveMod(pick.id, dupe)) { this.game.banner(`MUTATION FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`${pick.name}: kept for good. Wear it and level it up at the Mutation Bench in town.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); this.recompute(); }
+      else { this.toast(`${pick.name} again: +${dupe} spores`, '#c8f5a0'); this.sporesRun = (this.sporesRun || 0) + dupe; }
+    }
+  }
   // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes
   killCredit() { return this.game.descent && HORDE ? killCredit(this.game.round) : 1; }
   killsLeft(units) { return Math.max(0, Math.ceil(units / this.killCredit() - 1e-6)); }

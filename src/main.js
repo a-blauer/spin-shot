@@ -23,6 +23,7 @@ import { MACHINES, machine, ASC, ROMAN, temperOf, attuneOf } from './deeds.js';
 import { coreSvg, rollPart, FAMILIES, famIndex } from './cores.js';
 import { TRAINING } from './trainer.js';
 import { Range } from './range.js';
+import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
@@ -1067,10 +1068,12 @@ async function goVillage() {
   if (!game || game.mapId !== DSC || game.metaRun || game.round > 0 || game.phase === 'GameOver') { await restartRun(false); return; }
   enterVillage();
 }
+const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
 function onVillage(kind, arg) {
   if (kind === 'records') { const R = Meta.claimable(); if (R.length) recTab = tabOf(R[0].key); }   // open on the page with something waiting
   if (kind === 'wardrobe') { vmode = 'wardrobe'; panelIn(); locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; panelIn(); lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); }
+  else if (kind === 'mods') modBench.show(() => { if (game) game.player.recompute(); });   // the Mutation Bench (mods_ui.js)
   else vui.show(kind, arg);
 }
 

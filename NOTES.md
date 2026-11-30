@@ -1851,3 +1851,19 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Co-op: a guest is not yet told the host's level (to do).
 - Checked (tests/pivot/b2.json): level 1 is 435 enemies in 5 waves at power 1, caps 1.0-1.8, clearing records it and
   opens level 2 and the Training Yard; level 5 has a boss.
+
+## (112) Pivot batch 3: spores and mutation mods
+- mods.js: MODS (six placeholders until the real list: Thick Hide +10 max health a level, Toxic Rounds +4% damage,
+  Twitch Fibre +3% fire rate, Quick Hyphae +6% reload, Spore Sight +2% crit, Runner Roots +3% move speed), MOD_MAX 10,
+  modCost(lv) = 30 x 1.55^(lv-1) spores per level up (about 4,600 to max one), slots 2 to start, +1 at levels 3, 8, 13.
+- Drops (player.sporeDrop, from onEnemyKilled in a level, not the training ground): spores per kill 1, elite 6, boss 60,
+  x (1 + 0.15 x (power - 1)). Mod chance 0.4%, elite 6%, boss certain; an unfound mod first, a repeat pays 25 x that
+  factor in spores. Everything is banked at once in Meta (saved every 10 s), so it is kept even if you go down.
+- Meta: spores, mods {id: level}, worn (modsOn); giveMod, toggleMod, upgradeMod. Worn mods add their stat in
+  player.recompute.
+- The Mutation Bench (mods_ui.js), opened from the village where the roulette table was (until batch 4 lays the town out
+  again): worn slots (locked ones say which level opens them), every mod with level pips, what it gives now and next,
+  level up for spores, wear or take off; unfound mods show as blanks.
+- HUD in a level: SPORES +n and new mods under the level line; the clear screen says what the level paid.
+- Checked (tests/pivot/b3.json): spores per kill at power 3, three boss drops give three mods and fill the two slots,
+  levelling Runner Roots to 5 costs 260 and takes move speed from +3% to +15%.

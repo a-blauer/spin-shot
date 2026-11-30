@@ -94,7 +94,7 @@ export class Game {
     if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('dlevel1', 'Nothing is bought down here. The ammo box is free once every minute and a half. Enemies drop gun parts and spores to take home.'); if (this.descent.cleared) this.tip('dlevelclear', 'The level is clear. By the far door: a workbench to fit the parts you picked up. The lit arch takes you home.'); }
     else if (this.phase === 'Round' && this.round === 1) this.tip('money', 'Kills pay money. Spend it on wall guns, doors, chests and the Mystery Box. Press Tab to see what you carry.');
     if (this.round >= 2 && this.quest.def) this.tip('quest', 'The task at the top right is how you reach the final boss. Nothing pauses for it, so fit its steps in while you fight.');
-    if (this.round >= 3 && this.phase === 'Round') this.tip('moves', 'Shift dashes through danger, C slides, and you can run along walls. Enemies hit harder every round: keep moving.');
+    if (this.round >= 3 && this.phase === 'Round') this.tip('moves2', 'Shift dashes through danger and C slides. Keep moving: the crowd only grows.');
     if (F) {
       if (this.mech.traps && this.mech.traps.some((T) => T.I === F)) this.tip('trap', 'A trap: pay to throw the switch and it works the doorway beside it for a while, then needs time to reset. Fire and blast traps hurt you too.');
       if (F.type === 'Chest') this.tip('chest', 'A chest sells you a buff: you choose one of three, and nothing can hurt you for five seconds while you do. Each chest costs more than the last.');
