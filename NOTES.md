@@ -1924,3 +1924,10 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Element mods: Fire, Frost, Blood, Shock: 10% base chance on hit at rank 1, +3% a rank (37% at 10), times elemScale(W) = 2.5 / shots a second (beams and flames count a quarter), clamped x0.1 to x3, capped at 100%. Pellets are already split by procCoef. At rank 10: Railroad Spike 100%, Saloon Six 42%, Tin Star 18.5%, Copperhead 6.6%, Thresher 4.2%. They work through the old element parts (eff + Player.modEl), so reactions work as before: duos with Compressor: Fusion (level 9), trios with the Crucible (level 14). The gun shows its elements when it fires.
 - Elemental Damage mod: +10% a rank to element hits, so to their reactions too.
 - Magazine Size mod: +8% a rank.
+
+(117) Character mods.
+- Five mods on you, not a gun (mods.js, body: true): Vitality +10 max health a rank, Shield +10 shield a rank (ShieldRegen: refills after 4 s unhurt, in about 3 s; not held to the 60%-of-health cap), Armor +10 a rank (100 halves damage), Movement Speed +3% a rank, Evasion +3% a rank (new stat: the hit misses entirely, at most 50%; 'DODGED').
+- Same spores and ranks as gun mods (one rank per mod, shared). Each class has its own loadout (Meta.bodyModsOn/toggleBodyMod, S.modsBody); slots by class level: 2, then +1 at 5, 10, 15, 20, 30, 40 (BODY_SLOT_AT). Gun loadouts take only gun mods and the reverse.
+- The Mutation Bench has a You entry above the guns: the class, its level bar, its slots and the character mods.
+- Drops: character mods drop like any other mod (now 24 in all).
+- Checked: Vitality 150 -> 250, Armor 100, Shield fills to 100, Evasion 30% dodged 32% of 500 hits, Movement Speed +30%.

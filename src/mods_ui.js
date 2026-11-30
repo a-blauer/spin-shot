@@ -2,7 +2,8 @@
 // found ones with their rank, what they give now and at the next rank, the price to rank up, fit to this gun or take off,
 // and spare copies to recycle into spores; ones not found yet as blanks, so you can see how many there are.
 import { Meta } from './meta.js';
-import { MODS, MOD_MAX, modCost, modLine, modSlots, SLOT_AT, RECYCLE, GUN_MAX } from './mods.js';
+import { MODS, MOD_MAX, modCost, modLine, modSlots, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots } from './mods.js';
+import { CLASSES } from './classes.js';
 import { SIG } from './signatures.js';
 import { DATA, RARITY_HEX } from './data.js';
 
@@ -70,23 +71,28 @@ export function makeModBench({ onOpen, onClose, sound }) {
   let gun = '';
   const guns = () => { const own = Meta.ownedGuns ? Meta.ownedGuns() : []; return own.length ? own : ['Tin Star']; };
   function render() {
-    const owned = Meta.modsOwned(), G = guns();
-    if (!G.includes(gun)) gun = (Meta.loadout && Meta.loadout()[0]) || G[0];
-    const fitted = Meta.modsOn(gun), W = DATA.weapons.find((w) => w.name === gun), I = Meta.gunLevelInfo(gun), cap = modSlots(I.level), top = !I.span;
+    const G = guns(), me = gun === '@me', cls = Meta.cls(), K = CLASSES.find((c) => c.id === cls) || { name: cls, hex: '#f2e8d5' };
+    if (!me && !G.includes(gun)) gun = (Meta.loadout && Meta.loadout()[0]) || G[0];
+    const LIST = me ? BODY_MODS : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
+    const CL = Meta.clsLevelInfo(cls), fitted = me ? Meta.bodyModsOn(cls) : Meta.modsOn(gun), W = me ? null : DATA.weapons.find((w) => w.name === gun), I = me ? null : Meta.gunLevelInfo(gun);
+    const cap = me ? bodySlots(CL.level) : modSlots(I.level), top = !me && !I.span, AT = me ? BODY_SLOT_AT : SLOT_AT;
     let h = `<div class="box"><header><h1>The Mutation Bench</h1><div class="spores">${fmt(Meta.spores())}<small>spores</small></div><button class="close" data-a="close">Back to the village</button></header>`;
-    h += '<div class="wrap"><div><h2>Guns</h2><div class="guns">';
+    h += `<div class="wrap"><div><h2>You</h2><div class="guns"><div class="g${me ? ' on' : ''}" data-gun="@me" style="--c:${K.hex}"><b>${K.name}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length} / ${bodySlots(CL.level)} mods</small></div></div><h2 style="margin-top:14px">Guns</h2><div class="guns">`;
     for (const g of G) { const w = DATA.weapons.find((q) => q.name === g); const n = Meta.modsOn(g).length, J = Meta.gunLevelInfo(g); h += `<div class="g${g === gun ? ' on' : ''}" data-gun="${g}" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><b>${g}</b><small>Level ${J.level}  -  ${n} / ${modSlots(J.level)} mods</small><span class="gx"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></span></div>`; }
-    h += `</div></div><div><h2>${gun}  -  mods fitted</h2>`;
+    h += `</div></div><div><h2>${me ? `${K.name}  -  character mods` : `${gun}  -  mods fitted`}</h2>`;
+    if (me) h += `<div class="glv"><b>Class level ${CL.level}</b><span class="xbar"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></span>${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}<span title="Character mods are on you, whatever gun you hold. Each class has its own set. Class levels 5, 10, 15, 20, 30 and 40 open slots; waves cleared as the class level it up.">?</span></div>`;
+    else {
     h += `<div class="glv${top ? ' top' : ''}"><b>Level ${I.level}</b><span class="xbar"><i style="width:${top ? 100 : (100 * I.into / I.span).toFixed(1)}%"></i></span>${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}<span title="Kills with this gun in your hands level it up. Elites, bosses and harder levels count for more. Levels 4, 8, 12, 16, 20 and 25 open mod slots; level ${GUN_MAX} opens its special.">?</span></div>`;
     { const sg = SIG[gun]; if (sg) h += `<div class="sig${top ? ' on' : ''}"><b>Special: ${sg.name}</b>${sg.short || ''}${top ? '' : `<small>Opens at gun level ${GUN_MAX}</small>`}</div>`; }
+    }
     h += '<div class="slots">';
-    for (let i = 0; i < SLOT_AT.length; i++) {
-      if (i >= cap) h += `<div class="slot lock">Opens at gun level ${SLOT_AT[i]}</div>`;
+    for (let i = 0; i < AT.length; i++) {
+      if (i >= cap) h += `<div class="slot lock">Opens at ${me ? 'class' : 'gun'} level ${AT[i]}</div>`;
       else if (fitted[i]) h += `<div class="slot full" data-fit="${fitted[i]}" title="Click to take it off"><b>${MODS.find((m) => m.id === fitted[i]).name}</b>${modLine(fitted[i], Meta.modLevel(fitted[i]), W)}</div>`;
       else h += '<div class="slot">Empty: fit a mod from below</div>';
     }
-    h += `</div><h2>Your mods  ${owned.length} / ${MODS.length}</h2><div class="grid">`;
-    for (const M of MODS) {
+    h += `</div><h2>Your ${me ? 'character' : 'gun'} mods  ${owned.length} / ${LIST.length}</h2><div class="grid">`;
+    for (const M of LIST) {
       const lv = Meta.modLevel(M.id);
       if (!lv) { h += '<div class="unknown">Not found yet.<br>Mods drop from enemies, most of all elites and bosses.</div>'; continue; }
       const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id);
@@ -94,7 +100,7 @@ export function makeModBench({ onOpen, onClose, sound }) {
       h += `<p>${modLine(M.id, lv, W)}${max ? '' : `<br><span>Next: ${modLine(M.id, lv + 1, W)}</span>`}</p>`;
       h += `<div class="row"><button class="up" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `Rank up: ${fmt(c)}`}</button><button class="wear${on ? ' on' : ''}" data-fit="${M.id}">${on ? 'Fitted' : 'Fit'}</button><button class="spare" data-rec="${M.id}" ${sp ? '' : 'disabled'} title="Recycle one spare copy">+${RECYCLE}</button></div></div>`;
     }
-    h += `</div><div class="note">Mods are yours for good, and one mod can go on every gun. Rank-ups cost more spores each time. Level a gun up to open more slots. Element chances are for this gun: slow guns get a bigger chance a hit, fast ones a smaller one.${fitted.length >= cap && owned.length > fitted.length ? ' This gun is full: take one off to fit another.' : ''}</div></div></div></div>`;
+    h += `</div><div class="note">${me ? 'Character mods are on you, whatever gun you hold, and each class has its own set. Rank-ups cost more spores each time, and the rank is shared with every class. Level the class up to open more slots.' : 'Mods are yours for good, and one mod can go on every gun. Rank-ups cost more spores each time. Level a gun up to open more slots. Element chances are for this gun: slow guns get a bigger chance a hit, fast ones a smaller one.'}${fitted.length >= cap && owned.length > fitted.length ? ` ${me ? 'Every slot is full' : 'This gun is full'}: take one off to fit another.` : ''}</div></div></div></div>`;
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {
@@ -102,7 +108,7 @@ export function makeModBench({ onOpen, onClose, sound }) {
     if (t.dataset.a === 'close') { close(); return; }
     if (t.dataset.gun) { gun = t.dataset.gun; sound('S_UIMove'); }
     else if (t.dataset.up) { if (Meta.upgradeMod(t.dataset.up)) sound('S_Upgrade'); else sound('S_Deny'); }
-    else if (t.dataset.fit) { if (Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
+    else if (t.dataset.fit) { if (gun === '@me' ? Meta.toggleBodyMod(Meta.cls(), t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
     else if (t.dataset.rec) { if (Meta.recycleMod(t.dataset.rec)) sound('S_Cash'); }
     render(); if (onChange) onChange();
   });

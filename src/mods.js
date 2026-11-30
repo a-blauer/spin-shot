@@ -24,7 +24,17 @@ export const MODS = [
   { id: 'blood', name: 'Blood', stat: 'ElemBlood', base: 0.07, per: 0.03, el: 'blood', text: 'chance on hit to make enemies bleed' },
   { id: 'shock', name: 'Shock', stat: 'ElemShock', base: 0.07, per: 0.03, el: 'shock', text: 'chance on hit for lightning to jump between enemies' },
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
+  // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
+  { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },
+  { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'shield: soaks damage, refills after 4 seconds unhurt' },
+  { id: 'armor', name: 'Armor', stat: 'Armor', per: 10, body: true, flat: true, text: 'armor (100 armor halves damage)' },
+  { id: 'move', name: 'Movement Speed', stat: 'MoveSpeed', per: 0.03, body: true, text: 'movement speed' },
+  { id: 'evade', name: 'Evasion', stat: 'Evasion', per: 0.03, body: true, text: 'chance to dodge a hit completely' },
 ];
+export const GUN_MODS = MODS.filter((m) => !m.body), BODY_MODS = MODS.filter((m) => m.body);
+// character slots, by the class's level: two to start, one more at class levels 5, 10, 15, 20, 30 and 40
+export const BODY_SLOT_AT = [1, 1, 5, 10, 15, 20, 30, 40];
+export const bodySlots = (clsLv) => BODY_SLOT_AT.filter((n) => clsLv >= n).length;
 // how much a gun's element chance is scaled by: 2.5 shots a second is x1; slower guns more (up to x3), faster less (to x0.1).
 // Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).
 export const ELEM_STAT = { fire: 'ElemFire', ice: 'ElemIce', blood: 'ElemBlood', shock: 'ElemShock' };
@@ -53,6 +63,7 @@ export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M
 export const modLine = (id, lv, W) => {
   const M = modOf(id); if (!M) return ''; const v = (M.base || 0) + M.per * lv;
   if (M.el) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (more on slow guns, less on fast ones)'}`;
+  if (M.flat) return `+${Math.round(v)} ${M.text}`;
   if (M.count) return `+${(Math.round(v * 10) / 10).toString().replace(/\.0$/, '')} ${M.text}`;
   return `+${Math.round(v * 100)}% ${M.text}`;
 };

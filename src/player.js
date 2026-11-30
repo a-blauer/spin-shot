@@ -244,6 +244,7 @@ export class Player {
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;   // what Old Hobnail has taught this class
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } }   // the gun in hand's weapon mods (mods.js, NOTES 114)
+    for (const id of Meta.bodyModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // character mods (NOTES 117)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)
@@ -384,7 +385,7 @@ export class Player {
     if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; }
     if (this.dashGuardT > 0) this.dashGuardT -= dt;
     if (this.headCritT > 0) this.headCritT -= dt;
-    if (this.S.ShieldRegen && this.sinceDamage > 4 && this.overshield < this.S.ShieldRegen) this.overshield = Math.min(this.S.ShieldRegen, this.shieldCap(), this.overshield + 12 * dt);
+    if (this.S.ShieldRegen && this.sinceDamage > 4 && this.overshield < this.S.ShieldRegen) this.overshield = Math.min(this.S.ShieldRegen, this.overshield + Math.max(12, this.S.ShieldRegen / 3) * dt);   // a big shield refills in about 3 seconds
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
     this.invuln = Math.max(0, this.invuln - dt); this.safeT = Math.min(Math.max(0, (this.safeT || 0) - dt), this.invuln);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
@@ -1369,6 +1370,9 @@ export class Player {
       this.play('S_HitWall', 0.9, 1.35, 0.05); this.play('S_Crit', 0.5, 0.8, 0.05); this.addShake(0.45); G.hitstop = Math.max(G.hitstop || 0, 0.09);
       if (source && source.takeHit) { this.stun(source, 1.2 * this.S.Parry); if (!source.isBoss) source.applyKnock(safeN2(source.pos.clone().sub(this.pos)).multiplyScalar(380).add(V3(0, 160, 0))); }
       return;
+    }
+    if (this.S.Evasion && !silent && Math.random() < Math.min(0.5, this.S.Evasion)) {   // Evasion (character mod): the hit misses you entirely, at most half of them
+      this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(120)), 'DODGED', [0.75, 1, 0.8], 0.9); this.play('S_Dash', 0.35, 1.4, 0.1); return;
     }
     if (this.S.BlockChance && !silent && Math.random() < Math.min(0.35, 1 - 1 / (1 + this.S.BlockChance))) {
       this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(120)), 'BLOCKED', [0.7, 0.85, 1], 1.1); this.play('S_HitWall', 0.5, 0.7, 0.1);

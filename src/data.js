@@ -59,6 +59,8 @@ export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 
   'ProjSize', 'ProjSpeed', 'EffectDuration', 'KillHeal',
   // classes (NOTES 115): spell power, what class spells (and the Gunner's passive) scale with
   'SpellPower', 'ElemFire', 'ElemIce', 'ElemBlood', 'ElemShock', 'ElementDamage',
+ // character mods (NOTES 117): a chance to dodge a hit
+ 'Evasion',
 ];
 
 export const AFFIX = { Blazing: 0, Frozen: 1, Shielded: 2, Vampiric: 3, Splitting: 4, Hasted: 5, Armored: 6, Darting: 7, Gilded: 8, Volatile: 9 };

@@ -9,7 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -492,8 +492,11 @@ export const Meta = {
   giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.addSpores(RECYCLE); this.save(); return RECYCLE; },
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
-  modsOn(gun) { const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0).slice(0, cap); },
-  toggleMod(gun, id) { if (!this.modLevel(id) || !gun) return false; S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
+  modsOn(gun) { const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && !modOf(id).body).slice(0, cap); },
+  // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
+  bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
+  toggleBodyMod(cls, id) { if (!this.modLevel(id) || !modOf(id) || !modOf(id).body) return false; S.modsBody = S.modsBody || {}; const E = this.bodyModsOn(cls); if (E.includes(id)) S.modsBody[cls] = E.filter((k) => k !== id); else if (E.length < bodySlots(this.clsLevel(cls))) S.modsBody[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
+  toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body) return false; S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
