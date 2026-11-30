@@ -6,7 +6,7 @@
 // told the room, its depth and what it paid, and build the same things on their own side.
 import * as THREE from 'three';
 import { buildPortal, tickPortal, W as PW, SPRING as PSPRING, PORTAL_Y } from './portal.js';
-import { DATA, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS } from './data.js';
+import { DATA, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK } from './data.js';
 import { machine, ASC } from './deeds.js';
 import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
@@ -35,7 +35,7 @@ const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
 // how deep a stretch of a room is, in the old rooms' terms (room 1 is 1-3, room 5 is 13-15), and how many it holds
 export const depthOf = (room, stage) => (room - 1) * STAGES + 1 + stage;
-const hordeOf = (depth, more) => Math.round((24 + depth * 4.5) * (1 + 0.6 * more));
+const hordeOf = (depth, more) => Math.round((24 + depth * 4.5) * (HORDE ? hordeK(depth) : 1) * (1 + 0.6 * more));   // the horde scaling: data.js
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const C = (h) => new THREE.Color(h);
 // what the chest at the end of a room is made of: better the deeper you are

@@ -111,8 +111,11 @@ export class Hud {
     if (this.banners.length > 3) this.banners.shift();
   }
   floater(pos, text, color, scale = 1) {
+    // a word (a proc's name, not a damage number) already up and still fresh is not put up again: in a big horde the same
+    // one fired many times a second and covered the screen
+    if (typeof text === 'string' && isNaN(+text) && this.floaters.some((f) => f.text === text && f.t < 0.6)) return;
     this.floaters.push({ pos: pos.clone(), text, color: toCss(color), scale, t: 0, life: 0.9, dx: (Math.random() - 0.5) * 30 });
-    if (this.floaters.length > 60) this.floaters.shift();
+    if (this.floaters.length > 45) this.floaters.shift();
   }
 
   // ------------------------------------------------------------------ primitives
@@ -604,7 +607,7 @@ export class Hud {
     if (game.descent) {
       const bw = 300 * S, by = y + 36 * S, t = Sl.mods.length, need = P.evoNeed(Sl), f = t >= 4 ? 1 : Math.min(1, (Sl.evoK || 0) / need), EV = '#ff8cff';
       g.fillStyle = INK; g.fillRect(x - bw - 2, by - 2, bw + 4, 6 * S + 4); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x - bw, by, bw, 6 * S); g.fillStyle = EV; g.fillRect(x - bw * f, by, bw * f, 6 * S);
-      this.text(t >= 4 ? 'FULLY EVOLVED' : `EVOLVE ${ROMAN[t + 1]}   ${Sl.evoK || 0} / ${need}`, x, by + 28 * S, 17 * S, EV, 'right', F_TXT, 700, 0.1);
+      this.text(t >= 4 ? 'FULLY EVOLVED' : (sgA && sgA.evoByTie ? `EVOLVE ${ROMAN[t + 1]}   ${Math.max(0, Math.ceil(need - (Sl.evoK || 0)))} TIES TO GO` : `EVOLVE ${ROMAN[t + 1]}   ${P.killsLeft(need - (Sl.evoK || 0))} KILLS TO GO`), x, by + 28 * S, 17 * S, EV, 'right', F_TXT, 700, 0.1);   // kills: a kill counts for less deep in the Descent
       const a = Meta.asc(Wd.name); if (a > 0) { const A = attuneOf(Wd.name), T = temperOf(Wd.name); this.text(`ASCENDED ${ROMAN[a]}${T.id ? '  ' + T.name.toUpperCase() : ''}${A.id ? '  ' + A.name.toUpperCase() : ''}`, x, by + 44 * S, 14 * S, A.hex || GOLD, 'right', F_TXT, 700, 0.1); }
     }
     // what this gun has been given at the workbench, and whether its alt-fire is ready

@@ -259,21 +259,30 @@ function kindFor(creature) {
   let list = KINDS.get(creature); if (list) return list;
   list = [];
   const BL = BLIGHT.get(creature);   // sculpted, not raised from art
-  if (BL) { for (const pt of BL.parts) { const K = { geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', blight: true, n: 0, eyes: eyeMats(pt.eyes), teeth: toothMats(pt.teeth) }; makeMesh(K, 24); list.push(K); } KINDS.set(creature, list); return list; }
+  if (BL) { for (const pt of BL.parts) { const K = { geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', blight: true, n: 0, eyes: eyeMats(pt.eyes), teeth: toothMats(pt.teeth) }; makeMesh(K, 24);
+      if (pt.far) { K.far = { geo: pt.far, thick: 0, tris: pt.farTris, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.far, 24); }   // its far mesh (NOTES 106)
+      list.push(K); } KINDS.set(creature, list); return list; }
   for (const D of PARTS) { if (D.creature !== creature) continue; const m = Atlas.meta[D.tex]; if (!m || !Atlas.tex[m.atlas]) { list.push(null); continue; }
     const S = sculpt(D, D.role), K = { geo: S.geo, thick: S.thick, tris: S.tris, atlas: m.atlas, n: 0 }; makeMesh(K, 24); list.push(K); }
   KINDS.set(creature, list); return list;
 }
 let FRAME = 0;   // counts drawn frames: a creature's hit shapes are posed once a frame
-export function bodies3dBegin() { FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) K.n = 0; for (const R of CUSTOM) R.frame(); if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+const FRUST = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sph = new THREE.Sphere(), CAMP = new THREE.Vector3();
+let FRUST_ON = false;
+let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with its far mesh, about a third of the triangles
+if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
+export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
+  FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
+  FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; } for (const R of CUSTOM) R.frame(); if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
 export function bodies3dEnd() {
   if (GEAR) for (const k in GEAR) { const G = GEAR[k]; G.mesh.count = G.n; if (G.n) G.mesh.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYES) for (const m of EYES.parts) { m.count = EYES.n; if (EYES.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) { K.shellM.count = K.shellN; if (K.shellN) K.shellM.instanceMatrix.needsUpdate = true; }
-  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; K.mesh.count = K.n; if (K.line) K.line.count = K.n; if (K.n) { K.mesh.instanceMatrix.needsUpdate = true; K.tint.needsUpdate = true; K.stat.needsUpdate = true; if (K.blight) { K.iCap.needsUpdate = true; K.iFlesh.needsUpdate = true; K.iGlow.needsUpdate = true; } } }
+  const flush = (K) => { K.mesh.count = K.n; if (K.line) K.line.count = K.n; if (K.n) { K.mesh.instanceMatrix.needsUpdate = true; K.tint.needsUpdate = true; K.stat.needsUpdate = true; if (K.blight) { K.iCap.needsUpdate = true; K.iFlesh.needsUpdate = true; K.iGlow.needsUpdate = true; } } };
+  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; flush(K); if (K.far) flush(K.far); }
 }
-export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) if (K && K.n) { calls++; tris += K.tris * K.n; } } return { kinds, calls, tris }; }
+export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0, near = 0, far = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) { if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } if (K && K.far && K.far.n) { calls++; tris += K.far.tris * K.far.n; far += K.far.n; } } } return { kinds, calls, tris, near, far }; }
 
 // ------------------------------------------------------------------------------------------------ one creature
 const _root = new THREE.Matrix4(), _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
@@ -489,12 +498,16 @@ export class Body3D extends Puppet {
   draw(batch, fxBatch, addBatch, alive) {
     super.draw(batch, fxBatch, addBatch, alive);
     if (!this.is3D || !this.visible || !this.feet || !this.S) return;
+    let far = false;
+    if (FRUST_ON && !this.dying) { const h = this.heightCm || 200; _sph.center.set(this.feet.x, this.feet.y + h * 0.5, this.feet.z); _sph.radius = h * 0.8 + 140; if (!FRUST.intersectsSphere(_sph)) return;
+      far = _sph.center.distanceToSquared(CAMP) > (FAR_D + h) * (FAR_D + h); }   // a big creature switches later
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     this.rootMatrix();
     if (this.custom) { this.custom.pose(this, _root, (this.heightCm / Math.max(1e-3, this.baseScale)) / 180); return; }
     if (this.sculpted) this.keepOnFloor();
     for (let i = 0; i < this.parts.length; i++) {
-      const P = this.parts[i], K = this.kind[i]; if (!K || (!P.visible && !P.fly)) continue;
+      const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly)) continue;
+      const K = far && K0.far ? K0.far : K0;
       if (K.n >= K.cap) makeMesh(K, K.cap * 2);
       if (P.fly) { const b = this.baseScale; _m.compose(P.fly.p, P.fly.q, _s.set(b, b, b)); _a.makeTranslation(P.off[0], P.off[1], 0); _m.multiply(_a); }
       else { this.partMatrix(P, _m); _m.premultiply(_root); }
@@ -503,10 +516,10 @@ export class Body3D extends Puppet {
       const sa = K.stat.array; if (sg) { sa[o] = sg[0]; sa[o + 1] = sg[1]; sa[o + 2] = sg[2]; sa[o + 3] = sg[3]; } else sa[o + 3] = 0;
       if (K.blight) { const sc = this.strainC, o3 = K.n * 3; K.iCap.array.set(sc[0], o3); K.iFlesh.array.set(sc[1], o3); K.iGlow.array.set(sc[2], o3); }
       K.n++;
-      if (K.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, g = [g0[0] * dim, g0[1] * dim, g0[2] * dim];   // eyes go out as it dies
-        for (const M of K.eyes) { if (E.n >= E.cap) growEyes(); _eye.multiplyMatrices(_m, M); for (const m of E.parts) _eye.toArray(m.instanceMatrix.array, E.n * 16);
+      if (K0.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, g = [g0[0] * dim, g0[1] * dim, g0[2] * dim];   // eyes go out as it dies
+        for (const M of K0.eyes) { if (E.n >= E.cap) growEyes(); _eye.multiplyMatrices(_m, M); for (const m of E.parts) _eye.toArray(m.instanceMatrix.array, E.n * 16);
           E.parts[0].instanceColor.array.set([Math.min(1, g[0] * 1.15 + flash * dim), Math.min(1, g[1] * 1.15 + flash * dim), Math.min(1, g[2] * 1.15 + flash * dim)], E.n * 3); E.n++; } }
-      if (K.teeth) { const T = teeth(); for (const M of K.teeth) { if (T.n >= T.cap) growTeeth(); _eye.multiplyMatrices(_m, M); _eye.toArray(T.mesh.instanceMatrix.array, T.n * 16); T.n++; } }
+      if (K0.teeth && !far) { const T = teeth(); for (const M of K0.teeth) { if (T.n >= T.cap) growTeeth(); _eye.multiplyMatrices(_m, M); _eye.toArray(T.mesh.instanceMatrix.array, T.n * 16); T.n++; } }
     }
     if (alive && !this.dying && this.mods && this.mods.includes('Armored')) this.drawBark();
   }

@@ -146,6 +146,18 @@ def floaters(name, parts, thresh=1.5):
     print('FLOAT', name, len(pcs), 'pieces', 'floating:', bad if bad else 'none')
 
 
+LOD_RATIO = 0.28
+def lod_faces(ob):
+    """The faces of ob for the far mesh (NOTES 106): a big horde is mostly far away, so each piece is cut to about a
+    quarter of its triangles there, small pieces to about half; the tiniest bits are kept as they are."""
+    n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if n <= 12: return tri_faces(ob)
+    c = ob.copy(); c.data = ob.data.copy(); c.modifiers.clear(); bpy.context.scene.collection.objects.link(c)
+    decimate(c, max(10, round(n * (LOD_RATIO if n > 200 else 0.45))))   # the many small pieces (spots, gills, teeth) add up too
+    f = tri_faces(c); me = c.data; bpy.data.objects.remove(c, do_unlink=True); bpy.data.meshes.remove(me)
+    return f
+
+
 def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach=24.0, reach=1.0):
     """Flat-shade, paint and occlude every facet, and write the creature for tools/sculpt_blight.mjs."""
     if os.environ.get('FLOATCHECK'):
@@ -160,11 +172,10 @@ def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach
     while len(dirs) < 10:
         d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
         if 0.1 < d.length <= 1: dirs.append(d.normalized())
-    out = []
-    for P in parts:
+    def mesh_of(P, faces_of):
         pos, nor, rgb, w, ao = [], [], [], [], []
         for ob, paint in P.pieces:
-            for a, b, c in tri_faces(ob):
+            for a, b, c in faces_of(ob):
                 n = (b - a).cross(c - a)
                 if n.length < 1e-9: continue
                 n.normalize(); m = (a + b + c) / 3
@@ -180,9 +191,12 @@ def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach
                     rgb += [max(0, min(255, round(p[i] * 255))) for i in range(3)]
                     w += [max(0, min(255, round(p[3 + i] * 255))) for i in range(3)]
                     ao.append(round(occ * 255))
-        out.append({'role': P.role, 'pivot': P.pivot, 'eyes': P.eyes, 'teeth': P.teeth, 'flat': True,
-                    'mesh': {'pos': pos, 'nor': nor, 'rgb': rgb, 'w': w, 'ao': ao, 'idx': list(range(len(pos) // 3))}})
-        print(f'  {name}.{P.role}: {len(pos) // 9} tris')
+        return {'pos': pos, 'nor': nor, 'rgb': rgb, 'w': w, 'ao': ao, 'idx': list(range(len(pos) // 3))}
+    out = []
+    for P in parts:
+        full, far = mesh_of(P, tri_faces), mesh_of(P, lod_faces)
+        out.append({'role': P.role, 'pivot': P.pivot, 'eyes': P.eyes, 'teeth': P.teeth, 'flat': True, 'mesh': full, 'lod': far})
+        print(f'  {name}.{P.role}: {len(full["pos"]) // 9} tris, far {len(far["pos"]) // 9}')
     json.dump({'height': height, 'beast': beast, 'scale': scale, 'lean': lean, 'reach': reach, 'parts': out}, open(path, 'w'))
     print('wrote', path)
 

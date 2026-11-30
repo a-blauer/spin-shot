@@ -3,7 +3,7 @@
 // elite affixes, rooftop climbing, wind-up melee, and multi-phase boss attack patterns.
 import * as THREE from 'three';
 import { isBlight, blightPending } from './blight.js';
-import { DATA, AFFIX, ENEMY_CREATURES, BOSS_CREATURES, zombieHealth, effRound, payScale, hexRGB, lerp3, lin, frandRange, randInt } from './data.js';
+import { DATA, AFFIX, ENEMY_CREATURES, BOSS_CREATURES, zombieHealth, effRound, payScale, hexRGB, lerp3, lin, frandRange, randInt, HORDE, hordeHealth, hordeElite } from './data.js';
 import { Puppet } from './puppet.js';
 import { Body3D } from './body3d.js';
 
@@ -35,7 +35,8 @@ export class Enemy {
     this.ai = this.isBoss ? 'Boss' : D.ai;
     // the Rootworm and the great worms are sculpted coming up out of a hole in the floor: they never walk, they dig
     { const m = bossIndex >= 0 ? BOSS_CREATURES[bossIndex] : ENEMY_CREATURES[this.defIndex]; this.anchored = m === 'Rootworm' || m === 'B_Wyrm'; }
-    let hp = zombieHealth(this.round) * D.hp * healthMul;
+    const horde = HORDE && !!game.descent && bossIndex < 0;   // the Descent's horde scaling (data.js): bosses keep the old curve
+    let hp = (horde ? hordeHealth(this.round) : zombieHealth(this.round)) * D.hp * healthMul;
     this.bodyScale = D.scale * scaleMul;
     this.baseSpeed = D.speed;
     this.attackDamage = D.dmg * (1 + 0.035 * (effRound(this.round) - 1));
@@ -70,7 +71,7 @@ export class Enemy {
         for (let i = 0; i < DATA.affixes.length; i++) if (!(splitChild && i === AFFIX.Splitting) && !(this.anchored && i === AFFIX.Darting)) pool.push(i);
         for (let n = 0; n < count && pool.length; n++) this.affixes |= 1 << pool.splice(randInt(0, pool.length - 1), 1)[0];
       }
-      hp *= 2.5; this.bodyScale *= 1.2; this.money *= 3;
+      hp *= horde ? hordeElite(this.round) : 2.5; this.bodyScale *= 1.2; this.money *= 3;
     } else if (!this.isBoss) {
       // variants: an ordinary enemy carrying one modifier, more common in later rounds
       this.affixes = forcedAffixes;

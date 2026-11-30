@@ -272,13 +272,13 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     if (onBlade) {
       const W = bladeW(), tier = p.meleeTier || 0, need = p.honeNeed(), k = p.meleeK || 0, maxed = tier >= HONE_MAX;
       h += `<div class="gname" style="--c:${RARITY_HEX[W.rarity] || '#fff'}">${esc(W.name)}<small>${tier ? 'honed +' + tier : 'not honed'}</small></div>`;
-      h += `<div class="evo"><div class="eb"><i style="width:${maxed ? 100 : Math.min(100, (k / need) * 100)}%"></i></div><span>${maxed ? 'As sharp as it gets.' : `${Math.max(0, Math.ceil(need - k))} blade kills to the next hone`}</span></div>`;
+      h += `<div class="evo"><div class="eb"><i style="width:${maxed ? 100 : Math.min(100, (k / need) * 100)}%"></i></div><span>${maxed ? 'As sharp as it gets.' : `${p.killsLeft(need - k)} blade kills to the next hone`}</span></div>`;
       h += '<div class="suits">Parts work on a blade too: each does what it would do to an edge.</div>';
       return h + '</div>';
     }
     const W = DATA.weapons[S.def], maxed = S.mods.length >= 4, need = p.evoNeed(S), k = S.evoK || 0, sg = sigOf(W), fav = favOf(sg);
     h += `<div class="gname" style="--c:${RARITY_HEX[W.rarity] || '#fff'}">${esc(W.name)}<small>${esc(W.rarity)} ${esc((W.cls || '').toLowerCase())}  -  evolve ${S.tier ? ROMAN[S.tier] : '0'} of IV</small></div>`;
-    h += `<div class="evo"><div class="eb"><i style="width:${maxed ? 100 : Math.min(100, (k / need) * 100)}%"></i></div><span>${maxed ? 'Fully evolved.' : `${Math.max(0, Math.ceil(need - k))} kills to evolve ${ROMAN[S.tier + 1]}: one more part slot${S.tier === 0 ? ', and an element to choose' : ', and +10% damage'}`}</span></div>`;
+    h += `<div class="evo"><div class="eb"><i style="width:${maxed ? 100 : Math.min(100, (k / need) * 100)}%"></i></div><span>${maxed ? 'Fully evolved.' : `${p.killsLeft(need - k)} kills to evolve ${ROMAN[S.tier + 1]}: one more part slot${S.tier === 0 ? ', and an element to choose' : ', and +10% damage'}`}</span></div>`;
     if (sg) h += `<div class="suits"><b>${esc(sg.name)}.</b> ${esc(sg.short || sg.text || '')}${fav.length ? `<br>Suits: ${fav.map((f) => (f.startsWith('el:') ? ELEM[f.slice(3)] && ELEM[f.slice(3)].name : FAM[f] && FAM[f].name)).filter(Boolean).map((n) => `<b>${esc(n)}</b>`).join(', ')}` : ''}</div>`;
     h += ascHtml(S);
     return h + '</div>';
@@ -350,8 +350,8 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     F.ranks.forEach((Rk, k) => { const text = onBlade ? BLADE[`${F.name} ${RANK_NAME[k + 1]}`][1] : Rk.text; h += `<div class="rl${k + 1 === r ? ' cur' : ''}"><b>${RANK_NAME[k + 1]}</b><span>${esc(text)}</span></div>`; });
     if (!onBlade) h += pz(F);
     const on = onBlade ? 'the blade' : 'this gun';
-    if (hover.where === 'slot') { const x = p.xpOf(S)[p.partsOf(S).indexOf(u)] || 0; h += `<div class="note">${r >= MAX_LV ? `At V: as strong as it gets.${!onBlade && machine('compressor') ? ' The Compressor can press it with another part at V.' : ''}` : `${Math.max(1, LV_XP[r] - x)} more kills with ${on} to ${RANK_NAME[r + 1]}. An elite counts 3, a boss 10.`}</div>`; }
-    if (hover.where === 'bag') { const n = p.coreInv[u] || 0, x = p.bagXpOf(u); h += `<div class="note">${r >= MAX_LV ? 'At V.' : `It only levels on a gun or the blade: ${Math.max(1, LV_XP[r] - x)} more kills to ${RANK_NAME[r + 1]}.`}${n > 1 ? `  You have ${n}.` : ''}</div>`; }
+    if (hover.where === 'slot') { const x = p.xpOf(S)[p.partsOf(S).indexOf(u)] || 0; h += `<div class="note">${r >= MAX_LV ? `At V: as strong as it gets.${!onBlade && machine('compressor') ? ' The Compressor can press it with another part at V.' : ''}` : `${Math.max(1, p.killsLeft(LV_XP[r] - x))} more kills with ${on} to ${RANK_NAME[r + 1]}. An elite counts 3, a boss 10.`}</div>`; }
+    if (hover.where === 'bag') { const n = p.coreInv[u] || 0, x = p.bagXpOf(u); h += `<div class="note">${r >= MAX_LV ? 'At V.' : `It only levels on a gun or the blade: ${Math.max(1, p.killsLeft(LV_XP[r] - x))} more kills to ${RANK_NAME[r + 1]}.`}${n > 1 ? `  You have ${n}.` : ''}</div>`; }
     if (plan) h += plan.ok ? `<div class="what" style="--w:#9affc0">${plan.k >= 0 ? `Click: takes the place of the ${esc(U(plan.old).name)} on ${on}, which goes to your bag.` : `Click: fits it to ${on}.`}</div>` : `<div class="what" style="--w:#ff9a8a">${esc(plan.why)}</div>`;
     if (hover.where === 'slot') h += '<div class="what" style="--w:#ffcd5a">Click: takes it off into your bag. It keeps its level.</div>';
     if (F.need === 'el') h += '<div class="note">Only does anything on a gun that has an element. A gun gets one at its first evolve.</div>';

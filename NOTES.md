@@ -1700,3 +1700,49 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   - The Great Rootworm's floor slabs lie loose on purpose.
 - All 34 Blender creatures now report no floating pieces. Hitboxes 0% missed, 0% phantom, head credited 100%; stills
   of the Devourer and the Rotwing from the review stage.
+
+## (106) Horde scaling in the Descent, and what it took to run it
+- User: the game feels like it starts powerful and spends the run staying powerful (one shot per kill at the top and
+  at the bottom). Agreed to try flipping the scaling, starting with a test of whether the game can carry big hordes.
+- Why it felt that way: a plain enemy's health climbed about 11x from the first stretch to the last (18x on Hard, 29x
+  on Nightmare) and the upgrades were tuned to keep pace, so shots per kill never changed.
+- The flip (data.js, all behind `HORDE`; `HORDE = false` or `window.__setHorde(false)` in a test brings back the old):
+  - a plain enemy's health: hordeHealth(r) = the round-one health x (1 + 0.045 per round of the difficulty's ramp):
+    x1.6 by the last stretch on Normal, about x2 on Nightmare (was x11 / x29);
+  - elites climb instead: hordeElite(r) = 2.5 x (1 + 0.12 per round), about 6.7x a plain one by the end (was 2.5x),
+    so an elite late on is about what a plain enemy used to be; a smaller share are elites (2% rising to 10%, was 3%
+    to 25%);
+  - stretches hold more: hordeK(d) = 1 + 0.18 per depth (x1 at the top, x3.5 by the last stretch); room 5 on its own
+    is about 870 enemies, was about 260;
+  - more alive at once: hordeAlive(d) = 16 + 8.5 per depth, capped at 170, times the difficulty's share (Normal 0.75):
+    about 100 by the end on Normal, 135 on Nightmare (was 48 and 64);
+  - bosses keep the old curve; so do spells, grenades, turrets and the blade's floor, which all scale off
+    zombieHealth: they keep their bite on elites and bosses and now cut through the plain ones;
+  - everything paid per kill is budgeted per stretch already (ammo, grenades, tonics, part drops thin as the stretch
+    grows), so the bigger hordes don't flood you; evolves, part levels, blade hones and the turret count a kill for
+    killCredit(d) = 1 / hordeK(d), so they come at about the old pace; the kill counts shown (HUD, workbench, toasts)
+    are converted back into real kills (Player.killsLeft). Gun mastery (meta) still counts real kills, so it comes
+    about three times faster.
+  - Bot test (an aimbot standing still, one shot per kill, 40 s): room 3, 400 kills a minute against 144 the old way,
+    damage taken about the same; room 5, 690 a minute against 330, damage taken about double. The threat now comes from
+    numbers.
+- Performance (headless, 300 enemies alive in a Descent room; the GPU itself cannot be measured here):
+  - game step 8.4-10.7 ms a frame -> 5.1 ms. Profiled (tests/horde/prof.py): separation compared every pair
+    (45,000 a frame) and wall-probed every shoved enemy; enemy physics and thinking were the rest.
+    - game.js separatePairs: past 48 enemies, ordinary ones go in a 240 cm grid and only meet their own cell and the
+      next; big ones (bosses, giants) are still compared with everyone;
+    - game.js separate: on open floor (no blocked walking cell round where it would end up) the wall probe is skipped;
+    - game.js step: with more than 80 enemies, an ordinary one more than 22 m away is stepped every other frame with
+      the time it missed (half one frame, half the next);
+  - drawing: a creature wholly outside the camera's view is not drawn (body3d.js, a sphere round it, with a margin);
+  - far meshes: every Blender creature now exports a second mesh at about a third of the triangles (bkit.lod_faces:
+    big pieces to 28%, small ones to 45%, the tiniest kept); the baker packs it in the part's frame (pack()), the game
+    loads it (blight.js geoFrom) and draws a creature with it past 12 m from the camera (body3d.js FAR_D), eyes kept,
+    teeth not drawn. At 12 m the two can't be told apart in stills. Creature triangles at 300 alive: 4.1M -> 3.0M.
+    blight.json grew 3.3 MB -> 4.6 MB. All 34 Blender creatures rebuilt and rebaked; the 15 older code-sculpted bosses
+    are untouched (their files restored from the repo after a full bake changed them).
+  - for co-op: the host already sends enemies 45 to a packet, five times a second (about 50 KB/s at 170 alive).
+- HUD: a proc's name (a word, not a damage number) still up and fresh isn't put up again (the Tin Star's SIX GOLD
+  ROUNDS covered the screen in a big horde); at most 45 floaters (was 60). The evolve line reads "N KILLS TO GO".
+- Tests: tests/horde/ (perf.py: step time, draw calls and triangles at 50-300 alive; prof.py: a CPU profile of the
+  step; bot.js: the standing aimbot, old against new). dg0 55, parts and combat errs [], wt boom [902,897] trap [1,300].

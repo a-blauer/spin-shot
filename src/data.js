@@ -159,6 +159,18 @@ const oldCount = (x) => 1.05 * (x <= 5 ? 6 + (x - 1) * 4.5 : 24 + (x - 5) * 5);
 export const payScale = (r) => Math.max(0.3, Math.min(2.2, oldCount(1 + (Math.max(1, r) - 1) * 1.25) / zombieCount(r)));   // what a round is worth climbs slowly, and the same on every difficulty   // a round pays the same on every difficulty: fewer enemies, more each
 export const zombieCount = (r) => Math.round((14 + r * 5 + 0.35 * Math.pow(r, 2.35)) * DF.count);   // longer rounds from the start: 19 in round 1, 54 by round 5, 142 by 10, 292 in round 15 (Nightmare; Normal is 80% of that)  //   // a slow start: 11 in round 1, 34 by round 5, 107 by 10, 242 in round 15 (Nightmare)   // 15 in round 1, 65 by round 5, 178 by round 10, 345 in round 15
 export const maxAlive = (r) => Math.max(8, Math.round(Math.min(64, 11 + r * 3.5) * DF.alive));
+// The Descent's horde scaling (NOTES 106). The old way, a plain enemy's health climbed about 11x through a run (18x on
+// Hard, 29x on Nightmare) and the player's upgrades only kept pace, so a kill took as many shots at the bottom as at the
+// top. Now a plain enemy stays about as tough all the way down (x1.6 by the last stretch on Normal) and the stretches
+// fill with more of them instead (x3.5), with more alive at once: growing stronger shows as how many go down to a shot.
+// Elites still climb, and are the ones that soak. Bosses keep the old curve. HORDE = false brings the old way back.
+export let HORDE = true;
+export const setHorde = (v) => { HORDE = !!v; };   // a test hook (window.__setHorde): compare the two
+export const hordeK = (d) => 1 + 0.18 * (Math.max(1, d) - 1);                                   // how many times the old horde a stretch holds
+export const hordeHealth = (r) => 0.85 * DF.hp * 150 * (1 + 0.045 * (effRound(r) - 1));       // a plain enemy's health
+export const hordeElite = (r) => 2.5 * (1 + 0.12 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout)
+export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 * (Math.max(1, d) - 1)) * DF.alive));   // alive at once (was at most 48 on Normal, 64 on Nightmare)
+export const killCredit = (d) => 1 / hordeK(d);   // what a kill counts toward evolves and part levels, so bigger hordes don't race them
 export const rarityPrice = (r) => [1000, 2000, 3500, 6000, 10000, 2500][r] || 1000;
 
 // colour helpers: content colours are sRGB hex; the renderer works in sRGB directly

@@ -5,7 +5,7 @@
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { chestSpells, SPELL } from './spells.js';
-import { cash, cost10, difficulty, mutMoney, mutHealth } from './data.js';
+import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit } from './data.js';
 import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { bodyStats } from './cosmetics.js';
@@ -906,7 +906,7 @@ export class Player {
   honeMelee() {
     const W = MELEE[this.meleeDef], t = this.meleeTier || 0;
     if (t >= HONE_MAX) { this.toast(`${W.name} is as sharp as it gets`, '#ccc'); return; }
-    if (this.game.descent && !this.honeFree) { this.toast(`${W.name} hones itself on what it kills: ${Math.max(1, this.honeNeed() - (this.meleeK || 0))} more`, '#ffcd5a'); return; }
+    if (this.game.descent && !this.honeFree) { this.toast(`${W.name} hones itself on what it kills: ${Math.max(1, this.killsLeft(this.honeNeed() - (this.meleeK || 0)))} more`, '#ffcd5a'); return; }
     if (!this.spend(this.honeCost())) return;
     this.meleeTier = t + 1; this.benchUses++;
     this.play('S_Upgrade', 0.9); this.game.vm.meleeShow(W);
@@ -2557,8 +2557,9 @@ export class Player {
   honeNeed() { return Math.round(12 / (1 + Math.max(0, this.stat('BladeHone')))); }
   evoNeed(S) { return S.mods.length >= 4 ? Infinity : Math.round(EVO_NEED[S.mods.length] / (1 + Math.max(0, this.stat('EvolveSpeed'))) / (S.def >= 0 && DATA.weapons[S.def] && crowned(DATA.weapons[S.def].name) ? 1.33 : 1)); }
   creditKill(E) {
-    if (this.turretHitting) { this.turretEvo(E.isBoss ? 10 : E.elite ? 3 : 1); return; }   // the shoulder turret's kill: its own
-    const C = this.shotCtx || (E.sgLast && this.game.time - E.sgLast.t < 1.5 ? E.sgLast.C : null), n = E.isBoss ? 10 : E.elite ? 3 : 1;
+    const kc = E.isBoss ? 1 : this.killCredit();   // a kill in the Descent's bigger hordes counts for less (data.js killCredit)
+    if (this.turretHitting) { this.turretEvo((E.isBoss ? 10 : E.elite ? 3 : 1) * kc); return; }   // the shoulder turret's kill: its own
+    const C = this.shotCtx || (E.sgLast && this.game.time - E.sgLast.t < 1.5 ? E.sgLast.C : null), n = (E.isBoss ? 10 : E.elite ? 3 : 1) * kc;
     if (this.meleeHitting || (this.wield && !C)) {   // the blade hones itself the same way
       if (this.game.descent) this.partXp({ blade: true }, n);
       if ((this.meleeTier || 0) < HONE_MAX) { this.meleeK = (this.meleeK || 0) + n; const need = this.honeNeed(); if (this.meleeK >= need) { this.meleeK -= need; this.honeFree = true; this.honeMelee(); this.honeFree = false; } }
@@ -2579,9 +2580,12 @@ export class Player {
     while (this.turretTier < 4 && this.turretK >= this.turretNeed()) {
       this.turretK -= this.turretNeed(); this.turretTier++; this.play('S_Upgrade', 0.9); Meta.bump('turretEvo');
       this.game.banner(`TURRET EVOLVED  -  ${ROMAN[this.turretTier]}`, lin(0.43, 0.78, 1), 2.6);
-      this.toast(`Turret ${ROMAN[this.turretTier]}: +25% damage, +10% fire rate, out 10% longer.${this.turretTier < 4 ? `  ${this.turretNeed()} turret kills to the next.` : '  Fully evolved.'}`, '#6ec8ff');
+      this.toast(`Turret ${ROMAN[this.turretTier]}: +25% damage, +10% fire rate, out 10% longer.${this.turretTier < 4 ? `  ${this.killsLeft(this.turretNeed())} turret kills to the next.` : '  Fully evolved.'}`, '#6ec8ff');
     }
   }
+  // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes
+  killCredit() { return this.game.descent && HORDE ? killCredit(this.game.round) : 1; }
+  killsLeft(units) { return Math.max(0, Math.ceil(units / this.killCredit() - 1e-6)); }
   addEvo(S, n) {
     S.evoK = (S.evoK || 0) + n;
     while (S.mods.length < 4 && S.evoK >= this.evoNeed(S)) { S.evoK -= this.evoNeed(S); if (!this.evolve(S)) break; }
@@ -2595,7 +2599,7 @@ export class Player {
     if (S === this.slot && !this.wield) this.game.vm.setWeapon(S.def, Math.min(4, S.tier), true);
     this.play('S_Upgrade', 0.9); Meta.bump('mods'); Meta.best('dEvo', S.tier); if (S.tier >= 3) Meta.bump('tier3');
     this.game.banner(`${W.name.toUpperCase()} EVOLVED  -  ${ROMAN[S.tier]}`, lin(1, 0.45, 0.85), 2.6);
-    const next = S.tier < 4 ? `  ${this.evoNeed(S)} ${sigOf(W) && sigOf(W).evoByTie ? 'enemies tied' : 'kills'} to the next.` : '  Fully evolved.';
+    const next = S.tier < 4 ? `  ${sigOf(W) && sigOf(W).evoByTie ? this.evoNeed(S) : this.killsLeft(this.evoNeed(S))} ${sigOf(W) && sigOf(W).evoByTie ? 'enemies tied' : 'kills'} to the next.` : '  Fully evolved.';
     this.toast(D ? (S.tier === 1 ? `${W.name} I: one more part slot, and an element to choose at the workbench.${next}` : `${W.name} ${ROMAN[S.tier]}: one more part slot, and +10% damage.${next}`) : `${W.name} ${ROMAN[S.tier]}: +20% damage, a bigger magazine, a little faster.${next}`, '#ff8cff');
     this.game.fx.flash(this.pos, lin(1, 0.3, 0.9), 110, 0.45, true);
     return true;

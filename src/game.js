@@ -5,7 +5,7 @@ import { rollBuff } from './classes.js';
 import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { Meta } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive } from './data.js';
 import { Physics } from './physics.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
@@ -27,6 +27,7 @@ import { G as UNI, updateCamBasis, Cam, sprite } from './render.js';
 const INF = 1e9;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
+const SEP_NEXT = [[1, -1], [1, 0], [1, 1], [0, 1]];   // separation grid: the cells after this one, so each pair is met once
 export class Game {
   constructor(renderer, audio, hud, mapId = 0) {
     this.mapId = MAPS[mapId] ? mapId : 0; this.map = MAPS[this.mapId];
@@ -450,7 +451,7 @@ export class Game {
     // rest is let out evenly over the round's length (40s in round one, about two and a half minutes late on). If you kill
     // faster than that, the crowd around you is topped back up to a floor, so there is always a fight and never a wait.
     this.roundT = (this.roundT || 0) + dt;
-    const cap = maxAlive(this.round), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
+    const cap = this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
     if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {
@@ -631,7 +632,7 @@ export class Game {
     const loc = this.pickSpawn(fly);
     if (!loc) return;
     let elite = false;
-    if (this.round >= 4 && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < Math.min(0.03 + 0.01 * (this.round - 4), 0.25);
+    if (this.round >= 4 && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.02 + 0.006 * (this.round - 4), 0.1) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; }
   }
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {
@@ -760,7 +761,16 @@ export class Game {
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }
     if (this.phase === 'GameOver') this.time += dt; // keep the clock running so the death card fades in and accepts a restart
     P.update(dt, input);
-    for (const E of this.enemies) E.update(dt);
+    // A big horde: an ordinary enemy more than 22 m away is stepped every other frame with the time it missed (half of
+    // them one frame, half the next). Near ones, bosses and the dead are stepped every frame.
+    const crowd = this.enemies.length > 80, lodF = (this._lodF = ((this._lodF || 0) + 1) & 1);
+    for (const E of this.enemies) {
+      if (crowd && !E.dead && !E.isBoss && !E.remote && !E.raidHeart && (E.id & 1) === lodF) {
+        const dx = E.pos.x - P.pos.x, dz = E.pos.z - P.pos.z;
+        if (dx * dx + dz * dz > 2200 * 2200) { E.lodDt = (E.lodDt || 0) + dt; continue; }
+      }
+      const d = dt + (E.lodDt || 0); E.lodDt = 0; E.update(Math.min(d, 0.1));
+    }
     this.tickFinal(dt);
     this.quest.tick(dt); this.mech.tick(dt); this.questHeat = Math.max(0, (this.questHeat || 0) - dt);
     if (this.map.ambient && !this.inVault(P.pos)) this.map.ambient(this, dt);
@@ -863,23 +873,51 @@ export class Game {
       if (!E.sepX && !E.sepZ) continue;
       if (E.rootT > this.time && !E.isBoss) { E.sepX = 0; E.sepZ = 0; continue; }   // tied: the crowd does not shove it
       probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ);
-      if (E.ai === 'Flyer' || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; }
+      // on open floor (no blocked walking cell round where it would end up) the wall probe is skipped: with a big horde
+      // nearly everyone is shoved every frame and the probes were most of the cost
+      if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; }
       E.sepX = 0; E.sepZ = 0;
     }
   }
+  navOpenAround(x, z, R) {
+    if (!this.navW) return false;
+    const [cx, cy] = this.cellOf(x, z);
+    for (let y = cy - R; y <= cy + R; y++) for (let k = cx - R; k <= cx + R; k++) if (!this.navFree(k, y)) return false;
+    return true;
+  }
   separatePairs(L, dt) {
+    const k12 = Math.min(1, dt * 12);
+    const pair = (A, B) => {
+      const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, rr = (A.radius + B.radius) * 0.9;
+      if (Math.abs(B.pos.y - A.pos.y) > A.half + B.half) return;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= rr * rr || d2 < 1e-4) return;
+      const d = Math.sqrt(d2), push = (rr - d) * 0.5 * k12, nx = dx / d, nz = dz / d;
+      const wa = A.isBoss ? 0.1 : B.isBoss ? 1.9 : 1, wb = 2 - wa;
+      A.sepX = (A.sepX || 0) - nx * push * wa; A.sepZ = (A.sepZ || 0) - nz * push * wa; B.sepX = (B.sepX || 0) + nx * push * wb; B.sepZ = (B.sepZ || 0) + nz * push * wb;
+    };
+    if (L.length > 48) {
+      // A big horde: every pair was compared (300 enemies, 45,000 pairs a frame). Now ordinary enemies go in a coarse grid
+      // (a cell wider than any two of them side by side) and only meet those in their own cell and the next; the few
+      // big ones (bosses, giants) are still compared with everyone.
+      const CS = 240, cells = this._sepCells || (this._sepCells = new Map()), big = [];
+      if (cells.size > 6000) cells.clear(); else for (const c of cells.values()) c.length = 0;
+      const key = (x, z) => (x + 2048) * 8192 + (z + 2048);
+      for (let i = 0; i < L.length; i++) L[i]._si = i;
+      for (const A of L) { if (A.radius > 108) { big.push(A); continue; } A._cx = Math.floor(A.pos.x / CS); A._cz = Math.floor(A.pos.z / CS); const k = key(A._cx, A._cz); let c = cells.get(k); if (!c) cells.set(k, (c = [])); c.push(A); }
+      for (const c of cells.values()) {
+        for (let i = 0; i < c.length; i++) {
+          const A = c[i];
+          for (let j = i + 1; j < c.length; j++) pair(A, c[j]);
+          for (const [ox, oz] of SEP_NEXT) { const N = cells.get(key(A._cx + ox, A._cz + oz)); if (N) for (const B of N) pair(A, B); }
+        }
+      }
+      for (const A of big) for (const B of L) if (B !== A && (B.radius <= 108 || B._si > A._si)) pair(A, B);
+    } else {
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) pair(L[i], L[j]);
+    }
     for (let i = 0; i < L.length; i++) {
       const A = L[i];
-      for (let j = i + 1; j < L.length; j++) {
-        const B = L[j];
-        const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, rr = (A.radius + B.radius) * 0.9;
-        if (Math.abs(B.pos.y - A.pos.y) > A.half + B.half) continue;
-        const d2 = dx * dx + dz * dz;
-        if (d2 >= rr * rr || d2 < 1e-4) continue;
-        const d = Math.sqrt(d2), push = (rr - d) * 0.5 * Math.min(1, dt * 12), nx = dx / d, nz = dz / d;
-        const wa = A.isBoss ? 0.1 : B.isBoss ? 1.9 : 1, wb = 2 - wa;
-        A.sepX = (A.sepX || 0) - nx * push * wa; A.sepZ = (A.sepZ || 0) - nz * push * wa; B.sepX = (B.sepX || 0) + nx * push * wb; B.sepZ = (B.sepZ || 0) + nz * push * wb;
-      }
       // player vs enemy: enemies can't stand inside you
       const P = this.player;
       if (P.dead) continue;
@@ -908,7 +946,7 @@ export class Game {
     for (const b of Object.values(B)) b.begin();
     this.env.drawSky(B.fx, cam.position);
     this.fx.draw();
-    bodies3dBegin();
+    bodies3dBegin(cam);
     for (const E of this.enemies) E.draw(B);
     bodies3dEnd(); this.b3 = bodies3dStats; this.b3audit = bodies3dAudit;
     this.projectiles.draw(B.add);

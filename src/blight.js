@@ -38,6 +38,25 @@ export function loadBlight(url = 'blight.json') {
   return loading;
 }
 const NO_SMOOTH = typeof location !== 'undefined' && /[?&]smooth=0/.test(location.search);   // ?smooth=0 to compare
+// one packed mesh (a part's, or its far version) into a geometry
+function geoFrom(pt, buf, flat) {
+  let o = 0; const take = (T, n, bytes) => { const a = new T(buf, o, n); o += Math.ceil((n * bytes) / 4) * 4; return a; };
+  const pos = take(Int16Array, pt.v * 3, 2), nor = pt.z >= 3 ? take(Int8Array, pt.v * 2, 1) : take(Int8Array, pt.v * 3, 1), col = take(Uint8Array, pt.v * 3, 1), w = take(Uint8Array, pt.v * 3, 1), ao = take(Uint8Array, pt.v, 1), idx = pt.i32 ? take(Uint32Array, pt.i, 4) : take(Uint16Array, pt.i, 2);
+  if (pt.z >= 2) for (let i = 3; i < pos.length; i++) pos[i] += pos[i - 3];   // positions stored as running differences
+  if (pt.z >= 3) { let hw = 0; for (let i = 0; i < idx.length; i++) { if (idx[i] === 0) idx[i] = hw++; else idx[i] = hw - idx[i]; } }   // indices: how far back from the next new vertex
+  else if (pt.z >= 2) for (let i = 1; i < idx.length; i++) idx[i] += idx[i - 1];
+  let N3 = nor;
+  if (pt.z >= 3) { N3 = new Int8Array(pt.v * 3); for (let q = 0; q < pt.v; q++) { let x = nor[q * 2] / 127, y = nor[q * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const ox = x; x = (1 - Math.abs(y)) * Math.sign(ox || 1); y = (1 - Math.abs(ox)) * Math.sign(y || 1); } const l = Math.hypot(x, y, z) || 1; N3[q * 3] = Math.round(x / l * 127); N3[q * 3 + 1] = Math.round(y / l * 127); N3[q * 3 + 2] = Math.round(z / l * 127); } }
+  const g = new THREE.BufferGeometry(), P = new Float32Array(pt.v * 3); for (let i = 0; i < P.length; i++) P[i] = pos[i] / 16;
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  const SN = NO_SMOOTH || flat ? null : smoothPart(P, idx, col, w);   // a Blender-made part (flat) keeps its facets   // blight_smooth.js: lumps, ragged paint and facets taken out
+  g.setAttribute('normal', SN ? new THREE.BufferAttribute(SN, 3) : new THREE.BufferAttribute(N3, 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.setAttribute('aW', new THREE.BufferAttribute(w, 3, true));
+  g.setAttribute('aAo', new THREE.BufferAttribute(ao, 1, true));
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+  return g;
+}
 function decodeFile(url) {
   const unpack = async (pt) => { const bin = atob(pt.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     if (!pt.z) return u8.buffer;
@@ -46,26 +65,11 @@ function decodeFile(url) {
     if (!j || !j.creatures) return;
     const PARTS = getParts();
     for (const [name, K] of Object.entries(j.creatures)) {
-      const bufs = await Promise.all(K.parts.map(unpack));
+      const bufs = await Promise.all(K.parts.map(unpack)), fars = await Promise.all(K.parts.map((pt) => (pt.far ? unpack(pt.far) : null)));
       const parts = K.parts.map((pt, layer) => {
-        const buf = bufs[layer];
-        let o = 0; const take = (T, n, bytes) => { const a = new T(buf, o, n); o += Math.ceil((n * bytes) / 4) * 4; return a; };
-        const pos = take(Int16Array, pt.v * 3, 2), nor = pt.z >= 3 ? take(Int8Array, pt.v * 2, 1) : take(Int8Array, pt.v * 3, 1), col = take(Uint8Array, pt.v * 3, 1), w = take(Uint8Array, pt.v * 3, 1), ao = take(Uint8Array, pt.v, 1), idx = pt.i32 ? take(Uint32Array, pt.i, 4) : take(Uint16Array, pt.i, 2);
-        if (pt.z >= 2) for (let i = 3; i < pos.length; i++) pos[i] += pos[i - 3];   // positions stored as running differences
-        if (pt.z >= 3) { let hw = 0; for (let i = 0; i < idx.length; i++) { if (idx[i] === 0) idx[i] = hw++; else idx[i] = hw - idx[i]; } }   // indices: how far back from the next new vertex
-        else if (pt.z >= 2) for (let i = 1; i < idx.length; i++) idx[i] += idx[i - 1];
-        let N3 = nor;
-        if (pt.z >= 3) { N3 = new Int8Array(pt.v * 3); for (let q = 0; q < pt.v; q++) { let x = nor[q * 2] / 127, y = nor[q * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const ox = x; x = (1 - Math.abs(y)) * Math.sign(ox || 1); y = (1 - Math.abs(ox)) * Math.sign(y || 1); } const l = Math.hypot(x, y, z) || 1; N3[q * 3] = Math.round(x / l * 127); N3[q * 3 + 1] = Math.round(y / l * 127); N3[q * 3 + 2] = Math.round(z / l * 127); } }
-        const g = new THREE.BufferGeometry(), P = new Float32Array(pt.v * 3); for (let i = 0; i < P.length; i++) P[i] = pos[i] / 16;
-        g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-        const SN = NO_SMOOTH || pt.flat ? null : smoothPart(P, idx, col, w);   // a Blender-made part (flat) keeps its facets   // blight_smooth.js: lumps, ragged paint and facets taken out
-        g.setAttribute('normal', SN ? new THREE.BufferAttribute(SN, 3) : new THREE.BufferAttribute(N3, 3, true));
-        g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
-        g.setAttribute('aW', new THREE.BufferAttribute(w, 3, true));
-        g.setAttribute('aAo', new THREE.BufferAttribute(ao, 1, true));
-        g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+        const g = geoFrom(pt, bufs[layer], pt.flat), far = fars[layer] ? geoFrom(pt.far, fars[layer], pt.flat) : null;   // the far mesh: NOTES 106
         if (PARTS) PARTS.push({ creature: name, role: pt.role, tex: 'FX_Disc', pivot: [pt.pivot[0], pt.pivot[1], pt.pivot[2]], offset: pt.off, size: pt.size, layer, sculpted: true });
-        return { role: pt.role, pivot: pt.pivot, off: pt.off, size: pt.size, geo: g, tris: pt.i / 3, eyes: pt.eyes, teeth: pt.teeth };
+        return { role: pt.role, pivot: pt.pivot, off: pt.off, size: pt.size, geo: g, tris: pt.i / 3, far, farTris: pt.far ? pt.far.i / 3 : 0, eyes: pt.eyes, teeth: pt.teeth };
       });
       BLIGHT.set(name, { height: K.height, beast: K.beast, lean: K.lean ?? 1, reach: K.reach ?? 1, parts });
     }
