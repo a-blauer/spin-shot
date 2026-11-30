@@ -8,20 +8,20 @@ import { DATA, RARITY_HEX } from './data.js';
 import { SIG } from './signatures.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
-import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome } from './ui_kit.js';
+import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome, ukIvy } from './ui_kit.js';
 
 const CSS = `
 #mb { display: none; position: fixed; inset: 0; z-index: 8; background: radial-gradient(80% 70% at 50% 40%, rgba(20,40,30,.55), rgba(6,10,8,.88)); cursor: default; align-items: center; justify-content: center; }
 #mb.on { display: flex; }
-#mb .uk-cab { --acc: #8affc1; width: min(1260px, 97vw); height: min(860px, 95vh); display: flex; flex-direction: column; gap: 12px; }
+#mb .uk-cab { --acc: #8affc1; width: min(1220px, 92vw); height: min(830px, 90vh); display: flex; flex-direction: column; gap: 12px; }
 #mb header { display: flex; align-items: center; gap: 16px; }
 #mb header .grow { flex: 1; }
 #mb .jar { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 30px; background: rgba(10,20,14,.6); box-shadow: inset 0 0 0 1.5px rgba(138,255,193,.35), 0 0 18px rgba(138,255,193,.15); }
 #mb .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; gap: 14px; }
 /* the rack of things to mod */
 #mb .rack { overflow: auto; padding: 4px 6px 4px 2px; display: flex; flex-direction: column; gap: 6px; }
-#mb .rack h3 { margin: 8px 4px 2px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #c8b896; }
-#mb .it { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: center; padding: 6px 8px 6px 6px; border-radius: 10px; cursor: pointer; background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,230,190,.08); transition: background .12s; }
+#mb .rack h3 { margin: 8px 4px 2px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; }
+#mb .it { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: center; padding: 6px 8px 6px 6px; border-radius: 12px 9px 12px 10px; cursor: pointer; background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,230,190,.08); transition: background .12s; }
 #mb .it:hover { background: rgba(255,240,210,.07); }
 #mb .it.on { background: linear-gradient(90deg, rgba(138,255,193,.16), rgba(138,255,193,.04)); box-shadow: inset 0 0 0 2px rgba(138,255,193,.7); }
 #mb .it .pic { height: 42px; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.12), rgba(0,0,0,.25)); display: grid; place-items: center; overflow: hidden; }
@@ -43,13 +43,13 @@ const CSS = `
 #mb .stage .sub { font: 600 15px "Barlow Condensed", sans-serif; color: #c8b896; margin-top: 4px; }
 #mb .sig { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; font-size: 14px; line-height: 1.3; }
 #mb .sig b { font: 900 16px "Fraunces", serif; display: block; }
-#mb .sig.off { background: rgba(0,0,0,.25); color: #a89a80; box-shadow: inset 0 0 0 1.5px rgba(212,168,74,.3); }
-#mb .sig.off b { color: #c8b080; }
+#mb .sig.off { background: rgba(0,0,0,.25); color: #a8a488; box-shadow: inset 0 0 0 1.5px rgba(150,190,100,.3); border-radius: 12px; }
+#mb .sig.off b { color: #c8d098; }
 #mb .sig .lk { flex: none; margin-top: 1px; }
 /* the sockets */
-#mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 12px; background: linear-gradient(180deg, #4a2e1a, #2e1c10); box-shadow: inset 0 2px 0 rgba(255,220,170,.2), inset 0 -3px 0 rgba(0,0,0,.4), 0 2px 0 #120a06; }
-#mb .sock { aspect-ratio: 1 / 1.18; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 4px; box-sizing: border-box;
-  background: radial-gradient(circle at 50% 40%, rgba(138,255,193,.08), rgba(0,0,0,.55)); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(212,168,74,.45); font: 600 12px "Barlow Condensed", sans-serif; color: #8fae9c; }
+#mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 12px; border-radius: 26px 18px 24px 20px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.12) 5px 6px), linear-gradient(180deg, #6a4a2c, #452e1a 55%, #33210f); box-shadow: inset 0 2px 0 rgba(255,220,170,.18), inset 0 -4px 0 rgba(0,0,0,.4), 0 2px 0 #140c06; position: relative; }
+#mb .sock { aspect-ratio: 1 / 1.18; border-radius: 16px 14px 18px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 4px; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 40%, rgba(138,255,193,.08), rgba(0,0,0,.55)); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(120,160,70,.45); font: 600 12px "Barlow Condensed", sans-serif; color: #8fae9c; }
 #mb .sock.empty::before { content: "+"; font: 400 30px "Fraunces", serif; color: rgba(138,255,193,.45); line-height: 1; margin-bottom: 2px; }
 #mb .sock.full { cursor: pointer; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--h) 30%, transparent), rgba(0,0,0,.5)); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), inset 0 0 0 2px var(--h), 0 0 12px color-mix(in srgb, var(--h) 35%, transparent); color: #f2e8d5; }
 #mb .sock.full:hover { filter: brightness(1.12); }
@@ -61,13 +61,14 @@ const CSS = `
 /* the drawer */
 #mb .drawer h3 { display: flex; align-items: baseline; gap: 10px; margin: 6px 2px 8px; font: 900 22px "Fraunces", serif; color: #f6e6c4; }
 #mb .drawer h3 small { font: 600 15px "Barlow Condensed", sans-serif; color: #c8b896; }
-#mb .fam { margin: 10px 2px 6px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #c8b896; display: flex; align-items: center; gap: 8px; }
-#mb .fam::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(212,168,74,.45), transparent); }
+#mb .fam { margin: 14px 2px 10px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; display: flex; align-items: center; gap: 8px; }
+#mb .fam::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(127,165,72,.6), transparent); }
 #mb .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
 #mb .tag { position: relative; display: flex; flex-direction: column; padding: 8px 10px 10px; }
-#mb .tag::before { content: ""; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff1c0, #d4a84a 50%, #6a4410); box-shadow: 0 2px 2px rgba(0,0,0,.5); }
+#mb .tag::before { content: ""; position: absolute; top: -9px; left: 50%; width: 22px; height: 12px; margin-left: -11px; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #a8cc6a, #5f8838); box-shadow: 0 0 0 1.5px #2c3f1a, 0 2px 2px rgba(0,0,0,.4); transform: rotate(-12deg); z-index: 1; }
+#mb .tag::after { content: ""; position: absolute; top: -3px; left: 50%; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: #8a6238; box-shadow: 0 0 0 1.5px #3a2614; z-index: 2; }
 #mb .tag.on { box-shadow: 0 0 0 3px var(--h), 0 0 18px color-mix(in srgb, var(--h) 45%, transparent), 0 6px 12px rgba(0,0,0,.3); }
-#mb .tag .win { height: 112px; border-radius: 8px; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, #24332b, #0c120e); box-shadow: inset 0 3px 10px rgba(0,0,0,.8), inset 0 0 0 2px rgba(60,40,20,.6); margin-bottom: 8px; position: relative; overflow: hidden; }
+#mb .tag .win { height: 112px; border-radius: 10px 14px 10px 16px; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, #24332b, #0c120e); box-shadow: inset 0 3px 10px rgba(0,0,0,.8), inset 0 0 0 2px rgba(60,40,20,.6); margin-bottom: 8px; position: relative; overflow: hidden; }
 #mb .tag .win .modart { height: 100%; width: auto; }
 #mb .tag .win::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(155deg, rgba(255,255,255,.09) 0 18%, rgba(255,255,255,0) 30%); pointer-events: none; }
 #mb .tag .fit { position: absolute; top: 14px; right: 16px; font: 700 12px "Barlow Condensed", sans-serif; color: #10180f; background: var(--h); border-radius: 10px; padding: 1px 8px; box-shadow: 0 2px 0 rgba(0,0,0,.4); z-index: 1; }
@@ -75,14 +76,15 @@ const CSS = `
 #mb .tag .rk { display: flex; align-items: center; gap: 3px; margin: 5px 0 6px; }
 #mb .tag .rk i { width: 11px; height: 11px; border-radius: 50%; background: #cbb88e; box-shadow: inset 0 1px 1px rgba(0,0,0,.35); }
 #mb .tag .rk i.f { background: radial-gradient(circle at 35% 35%, #fff, var(--h) 55%, color-mix(in srgb, var(--h) 60%, #000)); box-shadow: 0 0 4px color-mix(in srgb, var(--h) 70%, transparent); }
-#mb .tag .rk span { margin-left: auto; font: 700 13px "Barlow Condensed", sans-serif; color: #6a5236; }
+#mb .tag .rk span { margin-left: auto; font: 700 13px "Barlow Condensed", sans-serif; color: #5a5a30; }
 #mb .tag p { margin: 0 0 8px; font-size: 14px; line-height: 1.25; flex: 1; }
 #mb .tag p em { display: block; font-style: normal; color: #7a6244; font-size: 13px; margin-top: 3px; }
 #mb .tag .row { display: flex; gap: 6px; }
 #mb .tag .row .uk-btn { flex: 1; padding: 7px 8px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-#mb .tag .row .uk-btn.wear { background: #3a2a1c; color: #f2e8d5; box-shadow: 0 3px 0 #120a06; } #mb .tag .row .uk-btn.wear.on { background: linear-gradient(180deg, #fff, var(--h)); color: #10180f; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
-#mb .tag .rec { margin-top: 6px; background: none; border: 0; cursor: pointer; font: 700 13px "Barlow Condensed", sans-serif; color: #6a4a1a; text-decoration: underline; padding: 0; align-self: flex-start; }
-#mb .tag.unk { background: rgba(0,0,0,.28); color: #7a8a80; box-shadow: inset 0 0 0 1.5px rgba(212,168,74,.2); }
+#mb .tag .row .uk-btn.wear { background: linear-gradient(180deg, #6a4a2c, #4a321c); color: #f2e8d5; box-shadow: inset 0 1px 0 rgba(255,220,170,.2), 0 3px 0 #1a1008; } #mb .tag .row .uk-btn.wear.on { background: linear-gradient(180deg, #fff, var(--h)); color: #10180f; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+#mb .tag .rec { margin-top: 6px; background: none; border: 0; cursor: pointer; font: 700 13px "Barlow Condensed", sans-serif; color: #4a6a22; text-decoration: underline; padding: 0; align-self: flex-start; }
+#mb .tag.unk { background: rgba(0,0,0,.28); color: #7a8a80; box-shadow: inset 0 0 0 1.5px rgba(120,160,70,.25); border-radius: 6px 12px 8px 14px; }
+#mb .tag.unk::after { opacity: .5; }
 #mb .tag.unk::before { opacity: .4; }
 #mb .tag.unk .win { background: radial-gradient(circle, #141c17, #0a0f0c); }
 #mb .tag.unk .win .modart { filter: brightness(0) opacity(.5); }
@@ -110,7 +112,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     const LIST = me ? BODY_MODS : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
     const CL = Meta.clsLevelInfo(cls), fitted = me ? Meta.bodyModsOn(cls) : Meta.modsOn(gun), W = me ? null : DATA.weapons.find((w) => w.name === gun), I = me ? null : Meta.gunLevelInfo(gun);
     const cap = me ? bodySlots(CL.level) : modSlots(I.level), top = !me && !I.span, AT = me ? BODY_SLOT_AT : SLOT_AT;
-    let h = `<div class="uk-cab">${ukCorners()}<header><div class="uk-sign"><span class="uk-nail"></span><div><h1>The Mutation Bench</h1><small>Mods grown from what the Blight leaves behind</small></div><span class="uk-nail"></span></div><div class="grow"></div>`;
+    let h = `<div class="uk-cab">${ukCorners()}<header><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Mutation Bench</h1><small>Mods grown from what the Blight leaves behind</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div>`;
     h += `<div class="jar">${ukSpore(30)}<span class="uk-count">${fmt(Meta.spores())}<small>spores</small></span></div><button class="uk-x" data-a="close" title="Back to the village (E)">&times;</button></header><div class="body">`;
     // ---- the rack
     h += `<div class="rack uk-felt"><h3>YOU</h3><div class="it${me ? ' on' : ''}" data-gun="@me" tabindex="0" style="--c:${K.hex}"><div class="pic">${ukGnome(K.hex, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length}/${bodySlots(CL.level)} mods</small><div class="xb"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></div></div></div><h3>GUNS</h3>`;
@@ -125,7 +127,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods: on you, whatever you hold. ${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}</div></div>`;
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.rarity)} ${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Kills with this gun in your hands level it up. Elites, bosses and harder levels count for more. Levels 4, 8, 12, 16, 20 and 25 open sockets; level ${GUN_MAX} opens its special.">?</span></div></div>`;
     h += '</div>';
-    if (!me) { const sg = SIG[gun]; if (sg) h += top ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#d4a84a">Opens at gun level ${GUN_MAX}</span></div></div>`; }
+    if (!me) { const sg = SIG[gun]; if (sg) h += top ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">Opens at gun level ${GUN_MAX}</span></div></div>`; }
     else h += `<div class="sig off" style="color:#c8b896"><div>Each class keeps its own set. Ranks are shared: rank a mod up once and it is higher for every class and gun.</div></div>`;
     h += '</div></div><div class="rail">';
     for (let i = 0; i < AT.length; i++) {
