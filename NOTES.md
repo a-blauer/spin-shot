@@ -1794,3 +1794,29 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   [902,897] trap [1,300], spells all go off, Momentum unchanged.
 - Tests: tests/inf/ (itest: levels, the pick, immunity, no room chest, HUD; lumps: every gun at X; ads: the aimed view
   with every gun; ivis and ifinal: stills by stage and strain).
+
+## (109) Training ground, and the DPS checks behind it
+- Asked for: a separate artifact to test guns against chosen targets, with an easy gun picker and a DPS meter.
+- It is its own artifact, "Polyshot Training Ground" (slug 63de240f-c074-4d7c-b91f-c996af0ed914): the same build with
+  `window.POLYSHOT_RANGE = 1` set in its index.html before game.js (or `?range` in tests). It needs every file the main
+  artifact has (atlases, audio, bl_*.json, blight.json, king.json, parts.json; menu_song.mp3 is left out). Republish
+  game.js to both artifacts when shipping.
+- main.js startRange: builds the Descent, enters room 1, sets game.range = new Range(game) (range.js), and shows its own
+  start screen. game.update hands each frame to range.tick instead of the Descent's rules: nothing spawns on its own.
+  Range kills feed nothing (addInfection returns; a final boss doesn't end the run). The HUD drops the room badge, room
+  title, Infection bar and evolve line, and shows TRAINING GROUND / M - RANGE MENU.
+- M opens the range menu (range_ui.js): every gun with its picture, a search and class filter, the bench numbers; targets
+  (the Descent's creatures and bosses), layout (one, line, pack, spread, around me), how many, distance in metres, health
+  (Dummy: can't die, sits at half health so full-health bonuses don't count; Real: that room's health, elite optional),
+  stand still or come at me, bring back when killed; options for specials on/off (globalThis.__nosig), endless spare
+  ammo, no damage taken, and guns evolving from kills (off by default, so numbers stay comparable).
+- The meter reads what every creature loses each frame (any source; a kill counts down to zero, not past it; cleared
+  targets never count): the last second, a fight's average, best second, total, time, kills, and a 20 s graph. A fight
+  ends after 3 s without damage; the next hit starts a new one and the last result stays up.
+- DPS checks (tests/dps): single-target live runs (live.json, live3.json) and the three-scenario run without specials
+  (single/line/pack _nosig.json: one target, five in a line, a pack of nine; body aim; semi-autos clicked 6 a second;
+  12 s with reloads; 3 runs). Findings: rarity medians on one target 232/346/436/492/709; near-useless without specials:
+  Old Faithful, Jack-in-the-Box, Live Wire, House Edge, Bullwhip, Gusher, Sawbones, Tilt; over for rarity: Black Cat,
+  William Tell, Railroad Spike and Buzzsaw in packs, Widowmaker on lines; under: Poltergeist, Dead Man's Hand, Hocus
+  Pocus, One-Armed Bandit, Wrecking Ball, Dragon's Breath, Copperhead. Bug found: the cone check (inCone, signatures2)
+  measures to an enemy's feet, so the Bullwhip only hits when aimed at the feet. The bench's DPS ignores specials.

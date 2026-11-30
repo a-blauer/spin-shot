@@ -430,6 +430,7 @@ export class Game {
     this.instaKill = Math.max(0, this.instaKill - dt);
     this.doublePoints = Math.max(0, this.doublePoints - dt);
     if (this.final && (this.final.gate || this.final.active)) return;   // the rounds stop once the vault is open
+    if (this.range) { this.range.tick(dt); return; }   // the training ground (range.js) runs instead of the Descent's rules
     if (this.descent) { this.descent.tick(dt); return; }
     switch (this.phase) {
       case 'PreGame': this.phaseTimer -= dt; if (this.phaseTimer <= 0) this.startRound(); break;
@@ -658,7 +659,7 @@ export class Game {
       if (!this.descent) this.pickups.spawn('MaxAmmo', loc.clone().add(V3(0, 0, 150)));
       if (!this.descent) this.pickups.spawn('MoneyBag', loc.clone().add(V3(0, 0, -150)), 1500 + this.round * 100);
       Meta.bossKilled(!!E.boss.final, difficulty());
-      if (E.boss.final) this.levelComplete();
+      if (E.boss.final && !this.range) this.levelComplete();
       // its fall: the world slows, it comes apart in fire, and the name goes up one last time
       this.hud.bossDown = { t: 0, name: E.boss.name }; this.hitstop = Math.max(this.hitstop || 0, 0.8); this.shakeAt(loc, 1600);
       for (let i = 0; i < 5; i++) { const at = loc.clone().add(V3((Math.random() - 0.5) * 220 * E.bodyScale, (40 + Math.random() * 160) * E.bodyScale, (Math.random() - 0.5) * 220 * E.bodyScale)); this.fx.explosion(at, 260 + i * 60, lin(1, 0.55 + Math.random() * 0.3, 0.2)); }

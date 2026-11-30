@@ -1,0 +1,4 @@
+{"w": 1280, "h": 720, "query": "&range", "steps": [
+ {"js": "(()=>{const R=__range;R.set.enemy='b'+R.enemyChoices().bosses[0].id.slice(1);R.spawn();__sim(30);R.clear();__sim(10);R.set.enemy=R.enemyChoices().enemies[0].id;R.spawn();__sim(10);R.clear();__sim(10);return 'total after clears '+Math.round(R.meter.total)+' kills '+R.meter.kills;})()"},
+ {"js": "(()=>{const g=__dmh,P=g.player,R=__range;R.set.layout='one';R.set.health='dummy';R.set.move='still';R.spawn();__sim(20);R.set.specials=false;__sim(2);const T=R.slots[0].E;for(let k=0;k<600;k++){const c=T.pos.clone();c.y+=(T.hitH||110)*0.3;const d=c.sub(P.pos.clone().setY(P.pos.y+40));P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));__sim(1,{fire:k%10<3,firePressed:k%10?0:1});}return 'tin star no special dummy avg '+Math.round(R.meter.avg())+' nosig '+globalThis.__nosig;})()"}
+]}

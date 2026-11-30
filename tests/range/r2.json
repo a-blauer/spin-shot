@@ -1,0 +1,8 @@
+{"w": 1280, "h": 720, "query": "&range", "steps": [
+ {"js": "(()=>{const R=__range;R.set.health='real';R.set.level=5;R.set.layout='line';R.set.count=5;R.set.move='still';R.spawn();__sim(20);const hp=R.slots.map(s=>Math.round(s.E.health));return 'real hp '+hp.join(',');})()"},
+ {"js": "(()=>{const g=__dmh,P=g.player,R=__range;R.equip(g.data.weapons.findIndex(w=>w.name==='Railroad Spike'));__sim(50);const T=R.slots[4].E;for(let k=0;k<600;k++){const c=T.pos.clone();c.y+=(T.hitH||110)*0.2;const d=c.sub(P.pos.clone().setY(P.pos.y+40));P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));__sim(1,{fire:k%10<3,firePressed:k%10?0:1});}const M=R.meter;return JSON.stringify({avg:Math.round(M.avg()),kills:M.kills,up:R.slots.filter(s=>s.E&&!s.E.dead).length});})()"},
+ {"js": "(()=>{const R=__range;R.set.enemy='b'+R.enemyChoices().bosses[0].id.slice(1);R.set.layout='one';R.set.health='dummy';R.spawn();__sim(60);const E=R.slots[0].E;return 'boss '+E.boss?.name+' hp '+Math.round(E.health)+' alive '+!E.dead;})()"},
+ {"wait": 300}, {"shot": "range_boss"},
+ {"js": "(()=>{const R=__range;R.set.enemy=R.enemyChoices().enemies[2].id;R.set.layout='around';R.set.count=8;R.set.dist=6;R.set.move='free';R.spawn();__sim(120);return 'around free alive '+__dmh.enemies.filter(e=>!e.dead).length+' hurt '+__dmh.player.health;})()"},
+ {"wait": 300}, {"shot": "range_around"}
+]}

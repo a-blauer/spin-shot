@@ -2895,7 +2895,7 @@ export class Player {
   // ---- Infection (NOTES 108): kills feed it, each level is a mutation (one of three spells) taken with T. While you
   // choose, nothing can touch you (up to 8 s). A level that has nothing left to give heals you instead.
   addInfection(n) {
-    const I = this.inf; if (!I || this.dead) return;
+    const I = this.inf; if (!I || this.dead || this.game.range) return;   // not on the training ground
     I.xp += n;
     while (I.xp >= infNeed(I.lv)) {
       I.xp -= infNeed(I.lv); I.lv++; I.banked++;

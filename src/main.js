@@ -22,13 +22,16 @@ import { Game } from './game.js';
 import { MACHINES, machine, ASC, ROMAN, temperOf, attuneOf } from './deeds.js';
 import { coreSvg, rollPart, FAMILIES, famIndex } from './cores.js';
 import { TRAINING } from './trainer.js';
+import { Range } from './range.js';
+import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { Meta, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, GUN_LEVELS, GUN_TRAITS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
 const params = new URLSearchParams(location.search);
 if (params.has('grade')) { const v = params.get('grade').split(',').map(Number); UNI.grade.value.set(...[0, 1, 2, 3].map((i) => (isFinite(v[i]) ? v[i] : UNI.grade.value.getComponent(i)))); }   // test: ?grade=air,sat,knee,on
 const TEST = params.has('test');
-const URLMAP = params.has('map') ? +params.get('map') : -1;   // ?map=1 builds that map straight away (tests)
+const URLMAP = params.has('map') ? +params.get('map') : -1;
+const RANGE = !!window.POLYSHOT_RANGE || params.has('range');   // the training ground page (range.js) sets this before the game loads   // ?map=1 builds that map straight away (tests)
 Meta.load(); Meta.setUnlockAll(TEST);
 if (TEST) import('./signatures.js').then((m) => { window.__sig = m; });
 if (TEST) window.__trn = TRAINING;
@@ -171,7 +174,7 @@ async function boot() {
   for (const b of DATA.bosses) if (b.model && b.model.startsWith('B_')) loadBlightBoss(b.model);   // the bosses come down in the background
   const img = new Image(); img.src = Atlas.blobUrl.fx; await img.decode().catch(() => {});
   hud.setAtlas(img, Atlas.meta);
-  const DESCENT_MAP = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent')), map0 = MAPS[URLMAP >= 0 ? URLMAP : Meta.map()] ? (URLMAP >= 0 ? URLMAP : Meta.map()) : DESCENT_MAP;
+  const DESCENT_MAP = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent')), map0 = RANGE ? DESCENT_MAP : MAPS[URLMAP >= 0 ? URLMAP : Meta.map()] ? (URLMAP >= 0 ? URLMAP : Meta.map()) : DESCENT_MAP;
   status(MAPS[map0].loading);
   await loadCreaturePack(MAPS[map0].pack);
   await new Promise((r) => setTimeout(r, 20));
@@ -185,7 +188,22 @@ async function boot() {
   status('');
   document.body.classList.add('ready'); progBadge();
   resize();
+  if (RANGE) startRange();
   if (TEST) start();
+}
+// The training ground: the Descent's first room with its rules handed to range.js, a menu on M, and a damage meter
+let rangeUI = null;
+function startRange() {
+  game.descent.enter(1);
+  game.range = new Range(game);
+  game.hud.toasts = []; game.hud.banners = []; game.hud.roundBanner = null; game.tip = () => {};   // the room's welcome and the run's tips don't belong here
+  game.range.equip(Math.max(0, DATA.weapons.findIndex((w) => w.name === 'Tin Star')));
+  rangeUI = makeRangeUI({ game, thumb: (name) => modelThumb('gun', name),
+    onOpen: () => { mode = 'craft'; keys.clear(); mouseL = mouseR = false; if (document.pointerLockElement) document.exitPointerLock(); },
+    onClose: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } } });
+  window.__range = game.range; window.__rangeUI = rangeUI;
+  title.style.display = 'none';
+  if (!TEST) rangeSplash(() => start());
 }
 function start() {
   audio.unlock();
@@ -1113,6 +1131,7 @@ function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt);
+  if (rangeUI && mode !== 'title') rangeUI.tick(dt);
   if (game && !game.openCraft) game.openCraft = (blade) => craft.show(blade);
   if (game && !game.openPress) game.openPress = () => press.show();
   if (game && !game.chestOpen) game.chestOpen = () => chestUI.isOpen();

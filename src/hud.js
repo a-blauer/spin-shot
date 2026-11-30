@@ -411,7 +411,7 @@ export class Hud {
     }
     // Infection (player.js addInfection): how near the next mutation is, in the strain's glow, and the prompt when one waits
     const I = P.inf;
-    if (game.descent && I) {
+    if (game.descent && I && !game.range) {
       const col = P.infHex(), bh = 7 * S, yb = y0 - 46 * S, f = clamp(I.xp / infNeed(I.lv), 0, 1);
       g.fillStyle = INK; g.fillRect(x0 - 2 * S, yb - 2 * S, tot + 4 * S, bh + 4 * S);
       g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0, yb, tot, bh);
@@ -528,13 +528,15 @@ export class Hud {
     };
     plate(0, 520 * S, H - 216 * S, H, 70 * S);
     plate(W - 470 * S, W, H - 216 * S, H, -70 * S);
-    // round badge
+    // round badge (none on the training ground)
     const cx = 80 * S, cy = 104 * S, r = 62 * S;
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = 'rgba(22,12,18,0.85)'; g.fill();
-    g.lineWidth = 7 * S; g.strokeStyle = '#8a1f1c'; g.stroke();                                   // a plain iron-red badge: no chip markings
-    g.lineWidth = 2 * S; g.strokeStyle = GOLD; g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 2 * S; g.strokeStyle = 'rgba(242,232,213,0.5)'; g.beginPath(); g.arc(cx, cy, r - 8 * S, 0, Math.PI * 2); g.stroke();
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.2 * S, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill(); }   // rivets
+    if (!this.noBadge) {
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = 'rgba(22,12,18,0.85)'; g.fill();
+      g.lineWidth = 7 * S; g.strokeStyle = '#8a1f1c'; g.stroke();                                   // a plain iron-red badge: no chip markings
+      g.lineWidth = 2 * S; g.strokeStyle = GOLD; g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 2 * S; g.strokeStyle = 'rgba(242,232,213,0.5)'; g.beginPath(); g.arc(cx, cy, r - 8 * S, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.2 * S, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill(); }   // rivets
+    }
   }
   drawVitals(game, P, W, H, S) {
     const x = 44 * S, y = H - 92 * S, w = 400 * S, h = 22 * S;
@@ -628,7 +630,7 @@ export class Hud {
       g.fillStyle = i < filledN ? (low ? '#ffb347' : BONE) : 'rgba(255,255,255,0.12)'; g.fillRect(x - (i + 1) * pw + 1, y + 16 * S, pw - 3 * S, 12 * S);
     }
     // the Descent: how far this gun is from its next evolution, and the marks it has earned on other runs
-    if (game.descent) {
+    if (game.descent && !game.range) {
       const bw = 300 * S, by = y + 36 * S, t = Sl.mods.length, need = P.evoNeed(Sl), f = t >= 4 ? 1 : Math.min(1, (Sl.evoK || 0) / need), EV = '#ff8cff';
       g.fillStyle = INK; g.fillRect(x - bw - 2, by - 2, bw + 4, 6 * S + 4); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x - bw, by, bw, 6 * S); g.fillStyle = EV; g.fillRect(x - bw * f, by, bw * f, 6 * S);
       this.text(t >= 4 ? 'FULLY EVOLVED' : (sgA && sgA.evoByTie ? `EVOLVE ${ROMAN[t + 1]}   ${Math.max(0, Math.ceil(need - (Sl.evoK || 0)))} TIES TO GO` : `EVOLVE ${ROMAN[t + 1]}   ${P.killsLeft(need - (Sl.evoK || 0))} KILLS TO GO`), x, by + 28 * S, 17 * S, EV, 'right', F_TXT, 700, 0.1);   // kills: a kill counts for less deep in the Descent
@@ -679,6 +681,12 @@ export class Hud {
   }
   drawRound(game, W, H, S) {
     const x = 44 * S, y = 150 * S;
+    this.noBadge = !!game.range;
+    if (game.range) {   // the training ground: no rooms, no rounds
+      this.text('TRAINING GROUND', 44 * S, 70 * S, 34 * S, GOLD, 'left', F_BIG, 400, 0.1);
+      this.text('M  -  RANGE MENU', 44 * S, 100 * S, 18 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
+      return;
+    }
     const r = game.descent ? Math.min(5, game.descent.room) : game.round;   // the Descent counts its rooms, not the depth it scales by
     const fl = this.roundFlash > 0 ? this.roundFlash : 0;
     this.roundFlash = Math.max(0, this.roundFlash - 0.016);

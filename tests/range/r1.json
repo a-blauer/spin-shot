@@ -1,0 +1,12 @@
+{"w": 1280, "h": 720, "query": "&range", "steps": [
+ {"js": "(()=>{const g=__dmh,R=g.range;return JSON.stringify({range:!!R,gun:g.data.weapons[g.player.slot.def].name,choices:R.enemyChoices().enemies.length+'/'+R.enemyChoices().bosses.length,pos:g.player.pos.toArray().map(Math.round),alive:g.enemies.filter(e=>!e.dead).length});})()"},
+ {"js": "(()=>{__sim(60);const g=__dmh;return 'alive after 1s '+g.enemies.filter(e=>!e.dead).length;})()"},
+ {"js": "(()=>{const R=__range;R.set.layout='pack';R.set.count=9;R.set.dist=8;const n=R.spawn();__sim(30);return 'spawned '+n+' alive '+__dmh.enemies.filter(e=>!e.dead).length;})()"},
+ {"wait": 300}, {"shot": "range_pack"},
+ {"js": "(()=>{const g=__dmh,P=g.player,R=__range;const T=R.slots[4].E;for(let k=0;k<300;k++){const c=T.pos.clone();c.y+=(T.hitH||110)*0.4;const d=c.sub(P.pos.clone().setY(P.pos.y+40));P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));__sim(1,{fire:k%10<3,firePressed:k%10?0:1});}const M=R.meter;return JSON.stringify({now:Math.round(M.now()),avg:Math.round(M.avg()),peak:Math.round(M.peak),tot:Math.round(M.total),kills:M.kills});})()"},
+ {"js": "(()=>{__rangeUI.tick(0.2);return document.querySelector('#rg-meter').innerText.replace(/\\n/g,' | ');})()"},
+ {"wait": 300}, {"shot": "range_meter"},
+ {"js": "(()=>{__rangeUI.show();__rangeUI.tick(0.2);return 'menu '+__rangeUI.isOpen()+' guns '+document.querySelectorAll('#rg-menu .gun').length;})()"},
+ {"js": "(()=>{for(let i=0;i<40;i++)__rangeUI.tick(0.02);return 'ok';})()"},
+ {"wait": 500}, {"shot": "range_menu"}
+]}
