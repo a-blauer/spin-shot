@@ -108,6 +108,7 @@ export class Player {
     });
   }
   stat(name) { return this.stats[STAT[name]] || 0; }
+  statRoll(name) { const v = this.stat(name), f = Math.floor(v); return f + (Math.random() < v - f ? 1 : 0); }   // a count stat with a fraction: the fraction is a chance of one more (weapon mods, NOTES 114)
   get maxSlots() { return Math.min(4, (this.slotBase || 2) + Math.round(this.stats ? this.stats[STAT.ExtraSlot] || 0 : 0)); }
   set maxSlots(v) { this.slotBase = v; }
   get S() { if (this.statsDirty || !this._S) { const o = {}; for (let i = 1; i < STATS.length; i++) if (this.stats[i]) o[STATS[i]] = this.stats[i]; this._S = o; this.statsDirty = false; } return this._S; }
@@ -234,7 +235,7 @@ export class Player {
     });
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;   // what Old Hobnail has taught this class
-    for (const id of Meta.modsWorn()) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // the mutation mods you wear (mods.js)
+    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } }   // the gun in hand's weapon mods (mods.js, NOTES 114)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)
@@ -1570,7 +1571,7 @@ export class Player {
     if (S.hot > 0) { damage *= 1.35; S.hot--; }                              // a perfect active reload
     if (this.aiming && this.cls.id === 'sniper') damage *= 1.15;
     this.aimHold = 0;
-    const pierce = W.pierce + Math.round(this.stat('Pierce')) + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
+    const pierce = W.pierce + this.statRoll('Pierce') + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
     C.base = damage;
     const muzzle = G.vm.muzzleWorld();
     const eye = G.camera.position.clone();
@@ -1680,7 +1681,7 @@ export class Player {
       let best = null, bestT = wallD;
       for (const E of G.enemies) {
         if (E.dead || ignore.has(E) || E.burrowed) continue;
-        const t = G.rayEnemy(from, dir, bestT, E, W.mode === 'Flame' ? 30 : HIT_PAD);
+        const t = G.rayEnemy(from, dir, bestT, E, (W.mode === 'Flame' ? 30 : HIT_PAD) + 30 * this.stat('ProjSize'));   // Projectile Size widens the shot (NOTES 114)
         if (t !== null && t < bestT) { bestT = t; best = E; }
       }
       if (!best) {
@@ -1716,11 +1717,11 @@ export class Player {
       else dmg *= this.S.PierceRamp ? 1 + this.S.PierceRamp : 0.85;                 // Hollow Charge gathers force as it goes through
       if (hits > pierce) break;
     }
-    if (width > 0) G.fx.tracer(muzzle, final, color, width, W.mode === 'Beam' ? 0.05 : 0.06);
+    if (width > 0) G.fx.tracer(muzzle, final, color, width * (1 + this.stat('ProjSize')), W.mode === 'Beam' ? 0.05 : 0.06);
     else if (W.mode === 'Flame') { G.fx.glowAt(final, lin(1, 0.45, 0.1), 80, 0.15); if (SG && SG.flameEnd) SG.flameEnd(this, C, C.g, first ? first.pos : final, !!first); }
     // Ricochet Rounds: the bullet skips on to whoever is nearest
     const R = SG && SG.ric;
-    let skips = hits > 0 && width > 0 && W.mode === 'Hitscan' ? Math.round(this.stat('Ricochet')) + (R ? R.add : 0) : 0, at0 = final, rd = damage * (R ? R.mul : 0.6);
+    let skips = hits > 0 && width > 0 && W.mode === 'Hitscan' ? this.statRoll('Ricochet') + (R ? R.add : 0) : 0, at0 = final, rd = damage * (R ? R.mul : 0.6);
     const fc = C && C.forceCrit;
     while (skips-- > 0) {
       let nx = null, nd = 750; for (const E of G.enemies) { if (E.dead || E.burrowed || ignore.has(E)) continue; const d = E.pos.distanceTo(at0); if (d < nd && G.phys.lineOfSight(at0, E.pos)) { nd = d; nx = E; } }
@@ -1771,8 +1772,9 @@ export class Player {
     if (W.mode === 'Rocket') { kind = 'Rocket'; radius = 12; } else if (W.mode === 'Grenade') { kind = 'Grenade'; radius = 12; } else if (W.mode === 'Saw') { kind = 'Saw'; radius = 18; } else if (W.cls === 'Wonder') kind = 'Card';
     if (W.pk) kind = W.pk;
     const soft = SOFT_ROUNDS.has(W.name);
-    const o = { soft, pos: start.clone(), vel: dir.clone().multiplyScalar(W.projSpeed), damage, splash: W.splash > 0 ? W.splash * (1 + this.stat('ExplosionRadius')) * ((this.shotCtx && this.shotCtx.splashMul) || 1) : 0, sx: this.shotCtx || null,
-      pierce: W.pierce + Math.round(this.stat('Pierce')) + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
+    radius *= 1 + this.stat('ProjSize');   // weapon mods (NOTES 114): bigger and faster projectiles
+    const o = { soft, pos: start.clone(), vel: dir.clone().multiplyScalar(W.projSpeed * (1 + this.stat('ProjSpeed'))), damage, splash: W.splash > 0 ? W.splash * (1 + this.stat('ExplosionRadius')) * ((this.shotCtx && this.shotCtx.splashMul) || 1) : 0, sx: this.shotCtx || null,
+      pierce: W.pierce + this.statRoll('Pierce') + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
     if (kind === 'Grenade') Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: 1.4 }), o.vel.y += 260;
     else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
     return this.game.projectiles.spawn(o);
@@ -1958,6 +1960,8 @@ export class Player {
     return best;
   }
   onEnemyKilled(E, headshot) {
+    // Heal on Kill (weapon mod): a chance to heal 4% of max health, never more than once every 0.4 s, so it can't snowball
+    if (this.stat('KillHeal') > 0 && !this.dead && this.game.time - (this.killHealT || -9) > 0.4 && Math.random() < this.stat('KillHeal')) { this.killHealT = this.game.time; this.heal(this.maxHealth * 0.04); }
     // spores, and now and then a mutation mod, banked for good the moment they drop (not on the training ground)
     if (this.game.descent && !this.game.range && !E.netKiller) this.sporeDrop(E);
     const G = this.game;
@@ -2622,9 +2626,9 @@ export class Player {
     this.sporeAcc = (this.sporeAcc || 0) + sporesFor(E, pw); const n = Math.floor(this.sporeAcc);
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
     if (Math.random() < modChance(E)) {
-      const left = MODS.filter((m) => !Meta.modLevel(m.id)), pick = (left.length ? left : MODS)[Math.floor(Math.random() * (left.length ? left.length : MODS.length))], dupe = Math.round(25 * (1 + 0.15 * (pw - 1)));
-      if (Meta.giveMod(pick.id, dupe)) { this.game.banner(`MUTATION FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`${pick.name}: kept for good. Wear it and level it up at the Mutation Bench in town.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); this.recompute(); }
-      else { this.toast(`${pick.name} again: +${dupe} spores`, '#c8f5a0'); this.sporesRun = (this.sporesRun || 0) + dupe; }
+      const left = MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : MODS, pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
+      if (Meta.giveMod(pick.id)) { this.game.banner(`MOD FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`${pick.name}: yours for good. Fit it to your guns at the Mutation Bench in town.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); }
+      else { this.toast(`${pick.name} again: a spare copy, to recycle into spores at the Mutation Bench`, '#c8f5a0'); this.sparesRun = (this.sparesRun || 0) + 1; }
     }
   }
   // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes

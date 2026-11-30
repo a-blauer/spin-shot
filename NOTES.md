@@ -1884,3 +1884,22 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   vat lid inside its column); walking to the bench and pressing E opens it; stills from the street, north, south,
   inside and above (out/mycelarium_1, _2). dg0 55, combat errs [].
 - Next, when the mod list arrives: replace mods.js MODS (stat, per level, text); slot and cost curves are in mods.js too.
+
+## (114) Weapon mods, Warframe-style
+- mods.js: the 13 mods asked for, each one stat, ten ranks: Fire Rate +6%/rank, Reload Speed +5%, Split Shot +10%
+  chance of an extra projectile (Multishot), Bullet Bounce +0.3 (Ricochet), Penetration +0.3 (Pierce), Crit Chance +3%,
+  Crit Damage +10%, Weapon Damage +8%, Projectile Size +6%, Projectile Speed +8%, Effect Range +6% (ExplosionRadius),
+  Effect Duration +8%, Heal on Kill +1% chance (heals 4% of max health, at most once every 0.4 s, so it can't snowball).
+- New stats (data.js STATS): ProjSize (projectile radius, the hitscan pad +30 per 100%, tracer width), ProjSpeed
+  (projectile speed), EffectDuration (enemies.statusK: every effect you put on them lasts longer), KillHeal.
+  Fractional Pierce and Ricochet are now a chance of one more (player.statRoll), so every rank counts.
+- Per gun: a mod is owned once at one rank and can be fitted to every gun; each gun has its own loadout
+  (Meta.modsOn(gun), toggleMod(gun, id)); player.recompute adds the mods fitted to the gun in hand. Slots on every gun:
+  2, +1 at levels 3, 6, 9, 12, 15, 18 (8 at most).
+- Rank-up cost: 50 x 1.7^(rank-1) spores, 70% more each rank; rank 1 to 10 is about 8,400.
+- A mod found again is a spare copy (Meta.modSpare); the bench recycles a spare for 40 spores (mods.js RECYCLE).
+- The Mutation Bench: guns on the left (owned guns), that gun's slots, every mod with rank pips, now/next, rank up, fit
+  or take off, and +40 to recycle a spare.
+- Checked (tests/pivot/b5.json): mods fit per gun (Tin Star's don't carry to the Rustler), costs 50..~4,600 per rank,
+  rank 10 Weapon Damage +80%, Effect Duration lengthens statusK, recycling pays 40. dg0 55, combat errs [], wt boom
+  [902,897] trap [1,300].

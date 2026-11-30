@@ -9,7 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { MODS, MOD_MAX, modCost, modSlots } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -479,15 +479,19 @@ export const Meta = {
   popEvents() { return events.splice(0, events.length); },
   // a machine is running once the rank that brings it has been reached and its reward claimed
   machineOn(id) { return unlockAll || this.levelsCleared() >= (UNLOCK_AT[id] ?? 999); },
-  // ---- mutation mods and spores (mods.js): spores are the currency; mods are kept for good, levelled with spores, and
-  // worn in the slots that clearing levels opens. A mod found twice pays spores instead.
+  // ---- weapon mods and spores (mods.js, NOTES 114): spores are the currency; a mod is owned once, at one rank, and
+  // fitted to any number of guns (each gun its own loadout, as many slots as levels cleared allow). A mod found again
+  // is kept as a spare copy, to recycle into spores at the Mutation Bench.
   spores() { return S.spores || 0; },
   addSpores(n) { S.spores = (S.spores || 0) + n; dirty = true; },
   modLevel(id) { return (S.mods && S.mods[id]) || 0; },
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
-  giveMod(id, dupe = 0) { S.mods = S.mods || {}; if (S.mods[id]) { this.addSpores(dupe); this.save(); return false; } S.mods[id] = 1; const E = this.modsWorn(); if (E.length < modSlots(this.levelsCleared())) { S.modsOn = E.concat(id); } dirty = true; this.save(); return true; },
-  modsWorn() { const cap = modSlots(this.levelsCleared()); return (S.modsOn || []).filter((id) => this.modLevel(id) > 0).slice(0, cap); },
-  toggleMod(id) { if (!this.modLevel(id)) return false; const E = this.modsWorn(); if (E.includes(id)) S.modsOn = E.filter((k) => k !== id); else if (E.length < modSlots(this.levelsCleared())) S.modsOn = E.concat(id); else return false; dirty = true; this.save(); return true; },
+  modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
+  giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; this.save(); return true; },
+  recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.addSpores(RECYCLE); this.save(); return RECYCLE; },
+  // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
+  modsOn(gun) { const cap = modSlots(this.levelsCleared()), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0).slice(0, cap); },
+  toggleMod(gun, id) { if (!this.modLevel(id) || !gun) return false; S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.levelsCleared())) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },

@@ -54,7 +54,10 @@ export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 
   // the parts rework: a chance added to the gun's element (Primer)
   'ElementChance',
   // what parts gain pressed into a pair at the Compressor (cores.js PRESS)
-  'FreeCrit', 'KillElement', 'BounceDamage', 'EchoSplash', 'TetherSlow', 'WellStun', 'PinDamage', 'StunTime', 'ContagionTwo'];
+  'FreeCrit', 'KillElement', 'BounceDamage', 'EchoSplash', 'TetherSlow', 'WellStun', 'PinDamage', 'StunTime', 'ContagionTwo',
+  // weapon mods (NOTES 114): projectile size and speed, how long effects last, a chance to heal on a kill
+  'ProjSize', 'ProjSpeed', 'EffectDuration', 'KillHeal',
+];
 
 export const AFFIX = { Blazing: 0, Frozen: 1, Shielded: 2, Vampiric: 3, Splitting: 4, Hasted: 5, Armored: 6, Darting: 7, Gilded: 8, Volatile: 9 };
 export const ENEMY_CREATURES = DATA.enemies.map((e) => e.model || e.art);   // the Blight's sculpted creature (art stays the key bosses look kinds up by)

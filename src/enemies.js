@@ -752,7 +752,7 @@ export class Enemy {
     return false;
   }
   // Lingering (a part on the gun in the local player's hands) makes what it applies last longer
-  statusK() { const P = this.game.player; return 1 + ((P && P.S && P.S.StatusTime) || 0); }
+  statusK() { const P = this.game.player; return (1 + ((P && P.S && P.S.StatusTime) || 0)) * (1 + ((P && P.stat && P.stat('EffectDuration')) || 0)); }   // Effect Duration (weapon mod, NOTES 114) lengthens every effect you put on them
   applyBurn(dps, time) { if (this.remote) { this.game.net.sendFx(this, 'burn', dps, time); return; } this.burnDps = Math.max(this.burnDps, dps); this.burnT = Math.max(this.burnT, time * this.statusK()); }
   applyBleed(total) { if (this.remote) { this.game.net.sendFx(this, 'bleed', total); return; } const t = 3 * this.statusK(); this.bleedDps += total / t; this.bleedT = t; }
   applySlow(amount, time) {
