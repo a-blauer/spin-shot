@@ -142,6 +142,7 @@ export class Descent {
     g.round = this.depth; g.phase = 'Round';
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
+    if (LEVELS && !raidR) this.stageN = g.toSpawn;   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
     g.spawned = 0; g.killed = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;
     const last = LEVELS ? this.depth : raidR ? RAID_DEPTH : depthOf(room, STAGES - 1);   // the crowd and the wall guns are drawn for the deepest stretch
@@ -177,7 +178,7 @@ export class Descent {
     g.hud.roundFlash = 1;
     if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
-    if (room === 1) g.hud.toast(LEVELS ? `Survive ${LEVEL_STRETCHES} waves. The portal home opens after the last one.` : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    if (room === 1) g.hud.toast(LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
@@ -224,12 +225,13 @@ export class Descent {
   stageTick(dt) {
     const g = this.g; if (this.room >= ROOMS || this.cleared) return;
     this.stageT += dt;
-    if (LEVELS) {   // a level: the next stretch lets more out at once; nothing gets tougher
-      if (this.stage >= LEVEL_STRETCHES - 1 || g.spawned < this.stageBase + this.stageN) return;
-      this.stageBase += this.stageN; this.stage++; this.stageT = 0;
+    if (LEVELS) {   // a level: one seamless fight. Every fifth of the horde let out counts toward the class's level and
+      // refreshes the per-round drop caps, quietly (NOTES 123)
+      const k = Math.min(LEVEL_STRETCHES - 1, Math.floor(LEVEL_STRETCHES * g.spawned / Math.max(1, g.toSpawn)));
+      if (k <= this.stage) return;
+      this.stage = k;
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
-      { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }   // each wave counts toward the class's level (NOTES 115)
-      g.hud.toast(this.stage >= LEVEL_STRETCHES - 1 ? 'Final wave' : `Wave ${this.stage + 1} of ${LEVEL_STRETCHES}`, '#ffb05a');
+      { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
       return;
     }
     if (this.stage >= STAGES - 1 || g.spawned < this.stageBase + this.stageN) return;
@@ -249,8 +251,8 @@ export class Descent {
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
-  capK() { return LEVELS ? 1 + 0.2 * this.stage : 1; }
-  allowed(span) { return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.2 + 0.8 * this.stageT / span)); }
+  capK() { return LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1; }   // a level: more at once as it goes on, smoothly
+  allowed(span) { const sp = LEVELS ? span * LEVEL_STRETCHES : span; return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }
   next() { if (this.host && this.cleared && this.room < ROOMS) { if (LEVELS) { this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
   need() { const g = this.g; return (g.player.dead ? [] : ['host']).concat([...g.net.ghosts.entries()].filter(([, G]) => !G.dead).map(([k]) => k)); }

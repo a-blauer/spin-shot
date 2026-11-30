@@ -15,6 +15,7 @@ const EyeYellow = [1, 0.93, 0.48];
 import { traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName } from './bossx.js';
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
+if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
 // what the boss bar calls each move while it is winding up, so a fight reads as a set of things to answer
 export const ATTACK_LABEL = { Nova: 'SHOCKWAVES - JUMP EACH ONE', Chase: 'MARKED - KEEP MOVING, LEAD IT AWAY', Cross: 'LINES OF FIRE - STAND BETWEEN THEM', Rain: 'IT RAINS ON YOU - DO NOT STOP', Charge: 'CHARGE - sidestep it', Slam: 'GROUND SLAM - jump the ring', Volley: 'VOLLEY', Summon: 'CALLING THE HANDS', Leap: 'LEAP - move', Teleport: 'RUSH - watch where it goes', Ring: 'SHOCKWAVES - jump them', Barrage: 'BARRAGE - keep moving',
   Sweep: 'SWEEP - get behind it', Hook: 'CHAIN HOOK - out of the line', Pools: 'BILE - off the green', NailWall: 'NAIL WALL - find the gap', Ambush: 'AMBUSH - it comes round your side', Erupt: 'UNDER THE FLOOR - watch the ground', Burrow: 'DIGGING - watch where it comes up', Lash: 'ROOTS - out of the line', Dive: 'DIVE - out of the line', Spin: 'RAMMING - out of its path' };
@@ -983,8 +984,7 @@ export class Enemy {
             P.receiveDamage(this.attackDamage * 1.2, this, false);
             P.applyKnockback(safeN2(To).multiplyScalar(900).add(new THREE.Vector3(0, 600, 0)));
           }
-          G.hazards.ring(feet, this.attackDamage * 0.6, 1100, 1600, lin(1, 0.4, 0.1));
-          done();
+          done();   // no shockwave after it (NOTES 124)
         }
         break;
       case 'Volley': {
@@ -1024,7 +1024,6 @@ export class Enemy {
           }
         } else if (this.bossT > 0.3 && this.grounded && !this.launched) {
           G.fx.dust(feet, lin(0.3, 0.2, 0.15), 250);
-          G.hazards.ring(feet, this.attackDamage * 0.5, 900, 1200, lin(1, 0.5, 0.2));
           G.audio.playAt('S_Stomp', Me, 1.2, 0.7);
           G.shakeAt(Me, 700);
           this.exposedT = 1.1;
@@ -1158,7 +1157,7 @@ export class Enemy {
     if (act > this.fAct) {
       this.fAct = act; this.finalInv = 2.6; this.fAtk = 'roar'; this.fT = 0; this.fStep = 0; F.beam = null;
       G.banner(G.map.final.acts[act - 2], lin(1, 0.25, 0.1), 3.5); G.audio.playAt('S_BossRoar', this.pos, 1, act === 3 ? 0.6 : 0.8);
-      G.hazards.ring(this.feet(), dmg * 0.5, 1300, 2200, lin(1, 0.3, 0.15)); G.player.addShake(2);
+      G.player.addShake(2);   // no shockwave on an act change (NOTES 124)
       this.enraged = act === 3; if (act === 3) { this.baseSpeed *= 1.45; F.safeR = R0; }
       this.fSummon = 0.5;
     }

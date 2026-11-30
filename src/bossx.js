@@ -3,10 +3,13 @@
 // a guest sees exactly what the host does.
 import * as THREE from 'three';
 import { DATA, lin, frandRange, randInt } from './data.js';
+import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
-export const X_ATTACKS = ['Spin', 'Erupt', 'Storm', 'Vent', 'Vortex', 'Tide', 'Strafe', 'Devour', 'Eclipse', 'Nova', 'Chase', 'Cross', 'Rain', 'Burrow', 'Lash'];
+export const X_ATTACKS = ['Spin', 'Erupt', 'Storm', 'Vent', 'Vortex', 'Tide', 'Strafe', 'Devour', 'Eclipse', 'Nova', 'Chase', 'Cross', 'Rain', 'Burrow', 'Lash'].concat(SIG_MOVES);
+// moves no boss of the Descent uses any more: shockwaves to jump, and the ground slam (NOTES 124)
+const NO_MOVES = ['Ring', 'Nova', 'Slam'];
 const defOf = (art) => DATA.enemies.findIndex((e) => e.art === art);
 const say = (E, text, col = [1, 0.9, 0.3]) => E.game.hud.floater(E.pos.clone().add(V3(0, E.half * 0.7, 0)), text, col, 1.6);
 const players = (G) => [G.player, ...G.net.ghosts.values()].filter((T) => !T.dead);
@@ -52,16 +55,23 @@ const lead = (T, t = 0.5) => { const p = T.pos.clone(); if (T.vel) p.addScaledVe
 export function phaseName(E) { const D = PH[E.boss.art]; return D && E.phase > 1 ? D.n[E.phase - 2] : ''; }
 // true while it is changing: it does nothing else then
 export function phaseX(E, dt, C) {
-  const G = E.game, D = PH[E.boss.art]; if (!D || E.decoy || E.gen) return false;   // the pieces of a split boss do not go through its phases
+  const G = E.game, D = PH[E.boss.art];
+  if (!E.noRing) { E.noRing = true; const ban = NO_MOVES.map(C.idx); E.attackMask = E.attackMask.filter((i) => !ban.includes(i)); if (!E.attackMask.length) E.attackMask = [C.idx('Volley')]; }   // decoys and split pieces too: no shockwaves
+  if (!D || E.decoy || E.gen) return false;   // the pieces of a split boss do not go through its phases
   const hpf = E.health / E.maxHealth, want = hpf < 0.34 ? 3 : hpf < 0.67 ? 2 : 1, dmg = E.attackDamage, Rm = room(E);
-  if (E.phase === undefined) { E.phase = 1; E.baseMask = E.attackMask.slice(); }
+  if (E.phase === undefined) {   // its first kit: what it came with, less the shockwaves and the slam, and the first of its own moves
+    E.phase = 1; const own = (SIG[E.boss.art] || []).map(C.idx).filter((i) => i >= 0), ban = NO_MOVES.map(C.idx);
+    E.attackMask = E.attackMask.filter((i) => !ban.includes(i)).concat(own.slice(0, 1)); if (!E.attackMask.length) E.attackMask = own.slice(0, 1);
+    E.baseMask = E.attackMask.slice();
+  }
   if (want > E.phase && !(E.ward > 0) && !E.burrowed) {
-    const add = (want >= 2 ? D.p2 : []).concat(want >= 3 ? D.p3 : []).map(C.idx).filter((i) => i >= 0);
-    E.queue = (want >= 3 ? D.p3 : D.p2).map(C.idx).filter((i) => i >= 0);   // the new moves first, so you meet them
+    // its own moves (boss_sig.js): the second arrives now and is shown off at once; in the last act it leans on both
+    const own = (SIG[E.boss.art] || []).map(C.idx).filter((i) => i >= 0);
+    E.queue = want === 2 ? own.slice(1) : own.slice();
     E.phase = want; E.phaseT = 1.4; E.bossAttack = -1; E.windup = 0; E.exposedT = 0;
-    E.attackMask = E.baseMask.concat(add.filter((i) => !E.baseMask.includes(i)));
-    G.audio.play('S_Phase', 1); G.audio.playAt('S_BossRoar', E.pos, 0.9, want === 3 ? 0.75 : 0.9); G.shakeAt(E.pos, 900);
-    G.hazards.ring(ground(E, E.pos), dmg * 0.5, 1000, Rm.r * 1.6, D.col); G.fx.flash(E.pos, D.col, 500, 0.5, true);
+    E.attackMask = E.baseMask.concat(own.slice(1).filter((i) => !E.baseMask.includes(i))).concat(want >= 3 ? own : []);
+    G.audio.play('S_Phase', 1); G.audio.playAt('S_BossRoar', E.pos, 0.9, want === 3 ? 0.75 : 0.9); G.shakeAt(E.pos, 600);
+    G.fx.flash(E.pos, D.col, 500, 0.5, true);   // no ring any more: a roar and a flash, nothing to jump
     E.puppet.setTint([1.5, 1.5, 1.5]);
     // it gets bigger and meaner every act; the world stops for a beat so the moment lands
     E.puppet.baseScale *= 1.07; E.bodyScale *= 1.07; E.baseSpeed *= 1.08;
@@ -75,19 +85,14 @@ export function phaseX(E, dt, C) {
   }
   // what was marked a moment ago catches fire and stays
   if (E.pq && E.pq.length) { for (const Q of E.pq) { Q.t -= dt; if (Q.t <= 0) { const H = G.hazards.fire(Q.at, dmg * 0.3, 230, 7, D.col); if (H) H.label = E.boss.name; } } E.pq = E.pq.filter((Q) => Q.t > 0); }
-  if (E.phase === 3) {
-    const M = E.pm || (E.pm = { t: 0 }); M.t += dt;
-    if (D.mod === 'rings' && M.t > 6.5) { M.t = 0; G.hazards.ring(ground(E, Rm.c), dmg * 0.45, 750, Rm.r * 1.6, D.col); }
-    else if (D.mod === 'hail' && M.t > 2.8) { M.t = 0; for (const T of players(G)) G.hazards.marker(ground(E, lead(T, 0.45)), dmg * 0.7, 230, 1.15, D.col); }
-    else if (D.mod === 'pools' && M.t > 4.5) { M.t = 0; for (const T of players(G)) { const at = ground(E, T.pos); G.hazards.marker(at, dmg * 0.5, 240, 1.2, D.col); (E.pq = E.pq || []).push({ at, t: 1.2 }); } }
-  }
+  // (the last act's room-wide pressure is gone: rings, hail and pools were the same for every boss. Its own moves carry it)
   return false;
 }
 
 // ------------------------------------------------------------------ every frame, before it chooses what to do
 export function mechX(E, dt, C) {
   const G = E.game, B = E.boss, hpf = E.health / E.maxHealth, M = E.mx || (E.mx = { t: 0, n: 0 });
-  M.t += dt;
+  M.t += dt; sigTick(E, dt);
   switch (B.mech) {
     case 'eggs':   // the Brood Mother: sacs that hatch unless you burst them
       if (M.t > (E.enraged ? 7 : 10)) { M.t = 0; const K = kids(E, 'EggSac', 2, 300, 800, 0.5); if (K.length) { say(E, 'EGGS', [0.8, 1, 0.5]); G.audio.playAt('S_Gib', E.pos, 1, 1.3); } }
@@ -182,6 +187,7 @@ export function deathX(E) {
 // ------------------------------------------------------------------ the moves that are theirs alone. Returns true while it handles the attack.
 export function attackX(E, name, dt, C) {
   const G = E.game, { Pl, To, dist, feet, done } = C, dmg = E.attackDamage, Rm = room(E), M = E.mx || (E.mx = { t: 0, n: 0 });
+  if (SIG_MOVES.includes(name)) return sigAttack(E, name, dt, C);   // each boss's own (boss_sig.js)
   switch (name) {
     case 'Nova': {   // plants itself and throws out rings one after another, fast and slow by turns: jump each
       E.stop(); const n = 2 + (E.phase || 1), col = colOf(E);
@@ -231,7 +237,7 @@ export function attackX(E, name, dt, C) {
         E.stop(); E.bossStep = 3; E.bossT = 0; E.eruptAt = ground(E, E.pos); G.hazards.marker(E.eruptAt, dmg * 1.5, 400, 1.3, col); G.audio.playAt('S_Stomp', E.pos, 1, 0.6);
         return true;
       }
-      if (E.bossStep === 3) { E.stop(); if (E.bossT > 1.3) { E.comeUp(0, 0, 0.5); E.bossStep = 4; E.bossT = 0; E.stayT = 0; G.hazards.ring(E.eruptAt, dmg * 0.5, 1000, 1500, col); G.shakeAt(E.pos, 800); G.fx.dust(E.eruptAt, lin(0.4, 0.3, 0.2), 320); } return true; }
+      if (E.bossStep === 3) { E.stop(); if (E.bossT > 1.3) { E.comeUp(0, 0, 0.5); E.bossStep = 4; E.bossT = 0; E.stayT = 0; G.hazards.marker(E.eruptAt, dmg * 0.8, 420, 0.12, col); G.shakeAt(E.pos, 800); G.fx.dust(E.eruptAt, lin(0.4, 0.3, 0.2), 320); } return true; }
       E.stop();
       if (E.bossT > 0.7) { E.eruptN = (E.eruptN || 0) + 1; if (E.enraged && E.eruptN < 2) { E.bossStep = 0; E.bossT = 0.5; } else { E.eruptN = 0; E.exposedT = 2.6; say(E, 'OUT OF THE GROUND'); done(); } }
       return true; }
@@ -282,7 +288,7 @@ export function attackX(E, name, dt, C) {
       if (E.bossStep === 0 && E.bossT > 1.0) {
         E.bossStep = 1; G.banner('IT VENTS', lin(1, 0.5, 0.15), 2);
         for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, at = ground(E, V3(E.pos.x + Math.cos(a) * 520, E.pos.y, E.pos.z + Math.sin(a) * 520)); G.hazards.fire(at, dmg * 0.5, 210, 7); }
-        G.hazards.ring(feet, dmg * 0.7, 900, 1900, lin(1, 0.45, 0.1)); G.shakeAt(E.pos, 700); G.audio.playAt('S_BossRoar', E.pos, 1, 0.9);
+        G.shakeAt(E.pos, 700); G.audio.playAt('S_BossRoar', E.pos, 1, 0.9);
       }
       if (E.bossT > 1.6) { E.exposedT = 4; E.puppet.setTint([1.3, 1.0, 0.6]); say(E, 'COOLING  -  HIT IT NOW'); done(); }
       return true; }
@@ -290,7 +296,7 @@ export function attackX(E, name, dt, C) {
       E.windup = 1; E.stop();
       if (E.bossStep === 0) { E.bossStep = 1; G.banner('DO NOT LET IT PULL YOU IN', lin(0.8, 0.5, 1), 2.4); G.hazards.fire(feet, dmg * 0.9, 430, 4.2, lin(0.7, 0.3, 1)); G.audio.playAt('S_Screech', E.pos, 1, 0.5); E.vN = 0; }
       const P = G.player; if (!P.dead) { const d = E.pos.clone().sub(P.pos); d.y = 0; const L = d.length(); if (L > 200 && L < 3200) { d.normalize(); P.vel.x += d.x * 2300 * dt; P.vel.z += d.z * 2300 * dt; } }
-      if (E.bossT > 1 + E.vN * 1.1 && E.vN < 3) { E.vN++; G.hazards.ring(feet, dmg * 0.5, 800, 2400, lin(0.8, 0.5, 1)); }
+      if (E.bossT > 1 + E.vN * 1.1 && E.vN < 3) { E.vN++; for (const T of players(G)) G.hazards.marker(ground(E, T.pos), dmg * 0.55, 220, 0.8, [0.8, 0.5, 1]); }
       if (E.bossT > 4.2) done();
       return true; }
     case 'Tide': {   // Grandfather Toad: the floor goes under; the four slabs do not
@@ -333,7 +339,6 @@ export function attackX(E, name, dt, C) {
       if (E.bossStep === 1 && E.bossT > 4.2) {
         E.bossStep = 2; G.hud.hurtWhite = 0.5; G.shakeAt(E.pos, 1200);
         for (const P of players(G)) if (Math.hypot(P.pos.x - E.safe.x, P.pos.z - E.safe.z) > 480) P.receiveDamage(Math.max(dmg * 1.6, (P.maxHealth || 150) * 0.5), E, false);
-        G.hazards.ring(E.safe, dmg * 0.4, 1400, 2600, lin(0.75, 0.5, 1));
       }
       if (E.bossT > 5) done();
       return true; }

@@ -124,7 +124,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     // ---- the stage
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5';
     h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? ukGnome(K.hex, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
-    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods.  ${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}</div></div>`;
+    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods.  ${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.rarity)} ${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Sockets open at levels 4, 8, 12, 16, 20 and 25, and the special at ${GUN_MAX}.">?</span></div></div>`;
     h += '</div>';
     if (!me) { const sg = SIG[gun]; if (sg) h += top ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">Opens at gun level ${GUN_MAX}</span></div></div>`; }
