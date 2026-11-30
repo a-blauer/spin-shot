@@ -91,10 +91,10 @@ export class Game {
   tips(dt) {
     const P = this.player, F = P.focus; if (P.dead) return;
     this.tipT = (this.tipT || 0) - dt; if (this.tipT > 0) return; this.tipT = 0.5;
-    if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('dlevel1', 'Nothing is bought down here. The ammo box is free once every minute and a half. Enemies drop gun parts and spores to take home.'); if (this.descent.cleared) this.tip('dlevelclear', 'The level is clear. By the far door: a workbench to fit the parts you picked up. The lit arch takes you home.'); }
+    if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('dlevel1', 'The ammo box refills every 90 seconds. Spores and mods you pick up are yours to keep.'); if (this.descent.cleared) this.tip('dlevelclear', 'Level clear. Step into the lit arch to go home.'); }
     else if (this.phase === 'Round' && this.round === 1) this.tip('money', 'Kills pay money. Spend it on wall guns, doors, chests and the Mystery Box. Press Tab to see what you carry.');
     if (this.round >= 2 && this.quest.def) this.tip('quest', 'The task at the top right is how you reach the final boss. Nothing pauses for it, so fit its steps in while you fight.');
-    if (this.round >= 3 && this.phase === 'Round') this.tip('moves2', 'Shift dashes through danger and C slides. Keep moving: the crowd only grows.');
+    if (this.round >= 3 && this.phase === 'Round') this.tip('moves2', 'Shift to dash, C to slide.');
     if (F) {
       if (this.mech.traps && this.mech.traps.some((T) => T.I === F)) this.tip('trap', 'A trap: pay to throw the switch and it works the doorway beside it for a while, then needs time to reset. Fire and blast traps hurt you too.');
       if (F.type === 'Chest') this.tip('chest', 'A chest sells you a buff: you choose one of three, and nothing can hurt you for five seconds while you do. Each chest costs more than the last.');
@@ -758,7 +758,7 @@ export class Game {
     if (this.phase !== 'GameOver') this.update(dt);
     for (const ev of Meta.popEvents()) {
       if (ev.type === 'clslevel') { const C = this.player.cls; this.banner(`${(C && C.id === ev.cls ? C.name : ev.cls).toUpperCase()}  LEVEL ${ev.level}`, lin(0.55, 0.85, 1), 3); this.hud.toast(`${C && C.id === ev.cls ? C.name : ev.cls} reached level ${ev.level}: +5 max health with this class${ev.level >= 50 ? '. That is the top level.' : '.'}`, '#7fd3ff'); this.player.levelHp(); continue; }
-      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (ev.max) { this.banner(`${ev.name.toUpperCase()}  LEVEL 30`, lin(1, 0.82, 0.3), 3.5); this.hud.toast(`${ev.name} is level 30: its special is open, and it has a gold finish.`, '#ffd24d'); } else this.hud.toast(`${ev.name} reached level ${ev.level}${ev.slot ? ': a new mod slot is open' : ''}`, ev.slot ? '#8affc1' : '#7fd3ff'); if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
+      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (ev.max) { this.banner(`${ev.name.toUpperCase()}  LEVEL 30`, lin(1, 0.82, 0.3), 3.5); this.hud.toast(`${ev.name} reached level 30. Special unlocked.`, '#ffd24d'); } else this.hud.toast(`${ev.name} reached level ${ev.level}${ev.slot ? '. New mod socket.' : ''}`, ev.slot ? '#8affc1' : '#7fd3ff'); if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
     }
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }
     if (this.phase === 'GameOver') this.time += dt; // keep the clock running so the death card fades in and accepts a restart

@@ -112,7 +112,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     const LIST = me ? BODY_MODS : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
     const CL = Meta.clsLevelInfo(cls), fitted = me ? Meta.bodyModsOn(cls) : Meta.modsOn(gun), W = me ? null : DATA.weapons.find((w) => w.name === gun), I = me ? null : Meta.gunLevelInfo(gun);
     const cap = me ? bodySlots(CL.level) : modSlots(I.level), top = !me && !I.span, AT = me ? BODY_SLOT_AT : SLOT_AT;
-    let h = `<div class="uk-cab">${ukCorners()}<header><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Mutation Bench</h1><small>Mods grown from what the Blight leaves behind</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div>`;
+    let h = `<div class="uk-cab">${ukCorners()}<header><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Mutation Bench</h1></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div>`;
     h += `<div class="jar">${ukSpore(30)}<span class="uk-count">${fmt(Meta.spores())}<small>spores</small></span></div><button class="uk-x" data-a="close" title="Back to the village (E)">&times;</button></header><div class="body">`;
     // ---- the rack
     h += `<div class="rack uk-felt"><h3>YOU</h3><div class="it${me ? ' on' : ''}" data-gun="@me" tabindex="0" style="--c:${K.hex}"><div class="pic">${ukGnome(K.hex, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length}/${bodySlots(CL.level)} mods</small><div class="xb"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></div></div></div><h3>GUNS</h3>`;
@@ -124,11 +124,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     // ---- the stage
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5';
     h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? ukGnome(K.hex, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
-    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods: on you, whatever you hold. ${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}</div></div>`;
-    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.rarity)} ${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Kills with this gun in your hands level it up. Elites, bosses and harder levels count for more. Levels 4, 8, 12, 16, 20 and 25 open sockets; level ${GUN_MAX} opens its special.">?</span></div></div>`;
+    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods.  ${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}</div></div>`;
+    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.rarity)} ${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Sockets open at levels 4, 8, 12, 16, 20 and 25, and the special at ${GUN_MAX}.">?</span></div></div>`;
     h += '</div>';
     if (!me) { const sg = SIG[gun]; if (sg) h += top ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">Opens at gun level ${GUN_MAX}</span></div></div>`; }
-    else h += `<div class="sig off" style="color:#c8b896"><div>Each class keeps its own set. Ranks are shared: rank a mod up once and it is higher for every class and gun.</div></div>`;
+    else h += `<div class="sig off" style="color:#c8b896"><div>Each class has its own loadout. Mod ranks are shared.</div></div>`;
     h += '</div></div><div class="rail">';
     for (let i = 0; i < AT.length; i++) {
       if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
@@ -144,7 +144,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       h += '<div class="grid">';
       for (const M of L) {
         const lv = Meta.modLevel(M.id), hue = MOD_HUE[M.id];
-        if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>Mods drop from enemies, most of all elites and bosses.</p></div>`; continue; }
+        if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>Drops from enemies. Elites and bosses drop more.</p></div>`; continue; }
         const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id);
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">FITTED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
         h += `<p>${esc(modLine(M.id, lv, W))}${max ? '' : `<em>Next rank: ${esc(modLine(M.id, lv + 1, W))}</em>`}</p>`;
@@ -154,7 +154,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       }
       h += '</div>';
     }
-    h += `<div class="note">${me ? 'Level the class up (waves cleared as it) to open more sockets.' : 'One mod can go on every gun. Level a gun up to open more sockets. Element chances shown are for this gun: slow guns get a bigger chance a hit, fast ones a smaller one.'} Rank-ups cost more spores each time.${fitted.length >= cap && owned.length > fitted.length ? ' Every socket is full: take one off to fit another.' : ''}</div></div></div></div></div>`;
+    h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod can be fitted to any number of guns. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {

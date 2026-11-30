@@ -1951,3 +1951,13 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - lobby_theme.js: the portal window in the earthy kit (bark frame, vines, toadstool corners, carved name board "The Way Down", moss sections, leaf-green buttons, a log footer). It has to beat index.html's `#lobby, #coop { background: ... !important }`.
 - Level step: the picked level large at the top (its picture as a postcard, region, power, boss, cleared or not, what clearing it opens in town), then a postcard per level grouped by region: number, BOSS tag, a tick when cleared, dimmed with a padlock when locked, "Next to clear" in green.
 - Loadout step: the class picks show each class as its gnome (grey when locked, "Rescue to unlock"), the gun picks show each gun's picture; The level section shows where you are going; the back button reads "Change level".
+
+(122) Text pass (the user: text that explains the design back, like "five waves, none tougher than the first", reads as AI-written; check everywhere).
+- Rule for all player-facing text: say what the player needs or a line of the world, never a summary of how the system was designed. No semicolon contrasts ("the road gets harder; the haul gets richer"), no "every X has a Y, and every Y a Z", no "the closer, the more", no "only grows", no "yours for good".
+- Portal: each level gets one line about the place (levels.js LEVEL_LINE), with Power, 5 waves, Boss and Cleared as plain tags, and "Clear it to open X in town." The sign has no subtitle. The loadout gun note is plain.
+- In a level: "Survive 5 waves. The portal home opens after the last one.", "Wave 2 of 5" ... "Final wave", "Level 8 unlocked. The portal home is open." Tips: "The ammo box refills every 90 seconds. Spores and mods you pick up are yours to keep.", "Level clear. Step into the lit arch to go home.", "Shift to dash, C to slide."
+- Toasts: "New mod: X. Fit it at the Mutation Bench.", "Duplicate X. Recycle it for spores at the Mutation Bench.", "X reached level 12. New mod socket.", "X reached level 30. Special unlocked."
+- Spells: Sentry, Imbue and Dual Wield say what they do in plain terms. Gunner: "Two guns, four spells and a steady hand."
+- Mutation Bench: no subtitle; short help and notes.
+- Village greetings rewritten as plain character lines (the Forge, Trainer, Lectern, shop, gate, Records); Fernwick has greetings now.
+- Left for the user's own rewrite of gun specials (signatures.js), which have the same tells in places: Back-Alley (62), Gold Rush (128) and Widowmaker (196), in their "play" tips.

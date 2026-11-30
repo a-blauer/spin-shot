@@ -5,6 +5,28 @@
 // ends with a boss. Clearing a level opens the next (meta.js clearLevel) and, at some, a station in the town.
 import { ARENAS, DEST_ARENAS } from './map_descent.js';
 
+// one line about each place, for the portal's postcards
+export const LEVEL_LINE = {
+  bramble: 'A red barn, a well and a pumpkin patch. The Blight got here first.',
+  orchard: 'Rows of cider apples on the hill above the farm. The press shed still smells sweet.',
+  mill: 'Toadstool cottages along the millrace. The wheel stopped turning a week ago.',
+  inn: 'The inn where the valley roads meet. Nobody has paid for a pint in days.',
+  oakwoods: 'Oaks older than the village, close enough to shut out the sky.',
+  fen: 'Reeds, standing water and rotten duckboards. Watch the pools.',
+  lake: 'Lanterns strung over the water and a boathouse on the shore.',
+  ridge: 'The rangers’ high camp, with the whole valley below it.',
+  depot: 'Rail sheds and coal wagons at the top of the Works line.',
+  market: 'Stalls and shop fronts round the clock tower.',
+  brew: 'Vats, barrels and a tall brick chimney. The beer has turned.',
+  iron: 'Furnaces and gantries. Everything here is hot to the touch.',
+  mine: 'Lamps along the rails into the copper seams. The carts are still full.',
+  caves: 'Caverns lit by crystals that hum when you get close.',
+  hold: 'The old gnome hall under the hill, its banners still hanging.',
+  cata: 'Where Thimblewick buries its own. The statues watch the door.',
+  sporefall: 'Dead pines in a grey haze of spores.',
+  abbey: 'A ruined abbey behind a rusted portcullis.',
+  garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
+};
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 export const BOSS_EVERY = 5;
 let table = null;

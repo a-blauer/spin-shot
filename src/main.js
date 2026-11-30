@@ -25,7 +25,7 @@ import { TRAINING } from './trainer.js';
 import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
-import { levels, levelOf } from './levels.js';
+import { levels, levelOf, LEVEL_LINE } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme } from './lobby_theme.js';
 import { ukCorners, ukIvy, ukLock, ukGnome } from './ui_kit.js';
@@ -410,7 +410,7 @@ function recordsHTML() {
       h += recCard({ st: got >= T.length && T.length ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${Meta.clsHp(C.id)} max health.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, T.length)}%"></i></div><div class="rc-d">${got} of ${T.length} lessons learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
     }
   } else if (recTab === 'arsenal') {
-    h += `<p class="rnote">Kills level a gun up to 30. Levels open its mod slots (at 4, 8, 12, 16, 20 and 25), and level 30 opens its special. Elites and bosses, and harder levels, count for more.</p>`;
+    h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 4, 8, 12, 16, 20 and 25, and the gun’s special at 30.</p>`;
     const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
@@ -740,7 +740,7 @@ function renderLobby() {
   const chip = (attr, sel, locked, name, sub, extra = '') => `<div class="lbpick chip ${sel ? 'sel' : ''} ${locked ? 'locked' : ''}" ${attr} ${extra}><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   const group = (label, body, detail, note = '') => `<div class="lbg"><div class="lbgl">${label}${note ? `<i>${note}</i>` : ''}</div><div class="lbgc"><div class="chips">${body}</div>${detail ? `<div class="lbdesc">${detail}</div>` : ''}</div></div>`;
   const info = (k) => (lobbyInfo[k] ? `<span class="warn">${esc2(lobbyInfo[k])}</span>` : '');
-  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Way Down</h1><small>Through the portal and down the valley</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Rank ${RI.rank}: ${esc2(RI.name)}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside>`;
+  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Way Down</h1></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Rank ${RI.rank}: ${esc2(RI.name)}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside>`;
   // party
   h += '<section><h3>PARTY</h3><canvas id="lbline" width="536" height="400"></canvas>';
   const list = Net.active ? Net.lobbyList() : [{ name: nameV, host: true, me: true }];
@@ -767,8 +767,8 @@ function renderLobby() {
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
-    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss at the end</i>' : ''}<i>${cur.n <= done ? 'Cleared' : 'Not cleared yet'}</i></div>`;
-    h += `<p>Five waves, with more of them at once in each, and none tougher than the first. Enemies drop spores and mods.${cur.boss ? ' When the last wave is down, the boss comes.' : ''}${opens.length ? ` <span class="gold">Clearing it opens ${opens.map((k) => UNLOCK_NAMES[k]).join(' and ')} in the town.</span>` : ''}</p></div></section>`;
+    h += `<div class="tags"><i>Power ${cur.power}</i><i>5 waves</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
+    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>${opens.length ? `<p class="gold">Clear it to open ${opens.map((k) => UNLOCK_NAMES[k]).join(' and ')} in town.</p>` : ''}</div></section>`;
     h += '<section><h3>Choose a level</h3>';
     for (let r = 0; r < REGIONS.length; r++) {
       const inR = L.filter((v) => v.region === r); if (!inR.length) continue;
@@ -820,7 +820,7 @@ function renderLobby() {
       `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50: +${Meta.clsHp(C.id)} max health. ${I.span ? `${I.span - I.into} more waves to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
     h += group(`Starting guns  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
-      `${own.length < cap ? 'Every gun you own is going down with you.' : cap === 1 ? 'The sniper brings the Widowmaker: choose one gun to go with it.' : 'Choose two guns to go down with. Click another to swap out the older pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned. Win a Descent with a gun to ascend it, and spend the points on more at the Forge.</span>`);
+      `${own.length < cap ? 'You’re taking every gun you own.' : cap === 1 ? 'The sniper takes the Widowmaker. Pick one more.' : 'Pick two guns. Picking a third swaps out the oldest pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned.</span>`);
     h += '</section>';
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
     const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Widowmaker</span>' : ''}</div>`;

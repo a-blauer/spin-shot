@@ -137,11 +137,11 @@ export const SPELLS = [
   // ================================================================ the Gunner's own (NOTES 115): on keys 1 to 4, opened by class level
   { key: 'unload', name: 'Unload', rar: 0, cls: 'gunner', kind: 'active', cd: [20, 20], s1: 'For 3 seconds your gun fires 30% faster and uses no ammo.', s2: '',
     sym: S('<path d="M3 12h11M3 8h8M3 16h8"/><path d="M14 7l7 5-7 5z"/>') },
-  { key: 'sentry', name: 'Sentry', rar: 1, cls: 'gunner', kind: 'active', cd: [60, 60], s1: 'Set a turret down where you aim. For 20 seconds it shoots the nearest enemies, harder the more spell power you have.', s2: '',
+  { key: 'sentry', name: 'Sentry', rar: 1, cls: 'gunner', kind: 'active', cd: [60, 60], s1: 'Place a turret where you aim. It fires at the nearest enemy for 20 seconds. Damage scales with spell power.', s2: '',
     sym: S('<path d="M12 13v7M8 21l4-1 4 1M7 13h10l-1-4H8z"/><path d="M15 10h6"/>') },
-  { key: 'imbue', name: 'Imbue', rar: 2, cls: 'gunner', kind: 'active', cd: [45, 45], s1: 'Your spell power goes into the rounds in your magazine, shared between them, until you reload.', s2: '',
+  { key: 'imbue', name: 'Imbue', rar: 2, cls: 'gunner', kind: 'active', cd: [45, 45], s1: 'Adds your spell power as bonus damage, split across the rounds in your magazine. Lasts until you reload.', s2: '',
     sym: S('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M12 7v4M12 14v3M10 9h4"/>') },
-  { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Your ultimate. For 15 seconds you fire your primary and your secondary at once, one in each hand.', s2: '',
+  { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Ultimate. Fire your primary and secondary together for 15 seconds.', s2: '',
     sym: S('<path d="M3 9h8v3H7l-1 5H4zM21 9h-8v3h4l1 5h2z"/>') },
 ];
 export const SPELL = Object.fromEntries(SPELLS.map((sp, i) => [sp.key, Object.assign(sp, { i })]));

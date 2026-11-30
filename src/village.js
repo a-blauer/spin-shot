@@ -39,12 +39,13 @@ const FOLK = [
 ];
 // what each says when you walk up, before you open their window
 const HELLO = {
-  gunshop: ['Win a Descent with a gun and it ascends. Bring me the points and I’ll forge you another.', 'Glad to be out of that cage. Glad to be at an anvil again.'],
-  trainer: ['Every class has more in it than you know. Let’s find it.', 'Points from your runs buy lessons here. Come on, then.'],
-  lectern: ['Shall I read you a page? The road gets harder; the haul gets richer.', 'Every page has a price, and every price a payment.'],
-  shop: ['Hats, boots, coats and buttons. Gold only, no credit.', 'Fresh from the tinker’s cart. Have a look.'],
-  gate: ['The Way Down. Mind your step.', 'Ready when you are. Gather your party first.'],
-  records: ['Every run you make goes in the book.', 'Your rank, your deeds, your medals. All written down.'],
+  gunshop: ['Need something with more kick?', 'Mind the anvil. It bites.'],
+  trainer: ['Back again? Good. Stance first.', 'Show me what you learned out there.'],
+  lectern: ['Shall I read you a page, dear?', 'Sit down. I’ve found my spectacles.'],
+  mods: ['Spores go in the jar. Don’t touch the vat.', 'Fresh specimens? Let’s have a look.'],
+  shop: ['Hats, boots, coats and buttons. Gold only.', 'Fresh off the tinker’s cart. Have a look.'],
+  gate: ['The Way Down. Mind your step.', 'Gather your party first.'],
+  records: ['Every run goes in the book.', 'Come to see your name in ink?'],
   roulette: ['Red or black? Place your bets.'], blackjack: ['Twenty-one, dear. Sit down.'], dice: ['Over or under? Roll the bones!'],
 };
 
