@@ -53,7 +53,7 @@ const CSS = `
 #mb .sock.empty::before { content: "+"; font: 400 30px "Fraunces", serif; color: rgba(138,255,193,.45); line-height: 1; margin-bottom: 2px; }
 #mb .sock.full { cursor: pointer; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--h) 30%, transparent), rgba(0,0,0,.5)); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), inset 0 0 0 2px var(--h), 0 0 12px color-mix(in srgb, var(--h) 35%, transparent); color: #f2e8d5; }
 #mb .sock.full:hover { filter: brightness(1.12); }
-#mb .sock.full .modart { width: 74%; height: auto; }
+#mb .sock.full .modart { width: 66px; height: 66px; max-width: 80%; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
 #mb .sock.full b { font: 700 12px "Fraunces", serif; line-height: 1.05; }
 #mb .sock.full i { position: absolute; top: 5px; right: 7px; font: 700 12px "Barlow Condensed", sans-serif; font-style: normal; color: #fff3c4; }
 #mb .sock.lock { background: repeating-linear-gradient(135deg, rgba(0,0,0,.35) 0 6px, rgba(0,0,0,.5) 6px 12px); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(120,100,70,.4); color: #9a8a70; }
@@ -69,7 +69,7 @@ const CSS = `
 #mb .tag::after { content: ""; position: absolute; top: -3px; left: 50%; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: #8a6238; box-shadow: 0 0 0 1.5px #3a2614; z-index: 2; }
 #mb .tag.on { box-shadow: 0 0 0 3px var(--h), 0 0 18px color-mix(in srgb, var(--h) 45%, transparent), 0 6px 12px rgba(0,0,0,.3); }
 #mb .tag .win { height: 112px; border-radius: 10px 14px 10px 16px; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, #24332b, #0c120e); box-shadow: inset 0 3px 10px rgba(0,0,0,.8), inset 0 0 0 2px rgba(60,40,20,.6); margin-bottom: 8px; position: relative; overflow: hidden; }
-#mb .tag .win .modart { height: 100%; width: auto; }
+#mb .tag .win .modart { height: 106px; width: 106px; padding: 4px; box-sizing: border-box; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)); }
 #mb .tag .win::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(155deg, rgba(255,255,255,.09) 0 18%, rgba(255,255,255,0) 30%); pointer-events: none; }
 #mb .tag .fit { position: absolute; top: 14px; right: 16px; font: 700 12px "Barlow Condensed", sans-serif; color: #10180f; background: var(--h); border-radius: 10px; padding: 1px 8px; box-shadow: 0 2px 0 rgba(0,0,0,.4); z-index: 1; }
 #mb .tag b { font: 900 18px "Fraunces", serif; line-height: 1.1; }
@@ -87,7 +87,7 @@ const CSS = `
 #mb .tag.unk::after { opacity: .5; }
 #mb .tag.unk::before { opacity: .4; }
 #mb .tag.unk .win { background: radial-gradient(circle, #141c17, #0a0f0c); }
-#mb .tag.unk .win .modart { filter: brightness(0) opacity(.5); }
+#mb .tag.unk .win .modart { filter: brightness(0) opacity(.55); }
 #mb .tag.unk .win span { position: absolute; font: 900 34px "Fraunces", serif; color: #6a8a78; text-shadow: 0 2px 0 #000; }
 #mb .tag.unk b { color: #8a9a8e; font-size: 16px; }
 #mb .tag.unk p { font-size: 13px; color: #6a7a70; }
