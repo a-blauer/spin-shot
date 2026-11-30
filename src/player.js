@@ -4,6 +4,7 @@
 // triggers, and every casino station.
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
+import { CLASS_SPELLS } from './spells.js';
 import { modStat, modOf, sporesFor, modChance, MODS } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
@@ -147,7 +148,13 @@ export class Player {
   }
   // flat-damage upgrades keep pace with enemy health: x1 on round 1, growing as enemies do
   flatScale() { return zombieHealth(Math.max(1, this.game.round)) / 150; }
-  power() { return Math.max(25, this.weaponDps(true) * 0.5); }   // half the gun's DPS before damage bonuses: dealDamage applies those, once
+  power() { return Math.max(25, this.weaponDps(true) * 0.5); }
+  // spell power (NOTES 115): what class spells scale with: 30, +3 a class level past the first, and whatever adds SpellPower
+  spellPower() { return 30 + 3 * (Meta.clsLevel(this.cls.id) - 1) + this.stat('SpellPower'); }
+  // the Gunner's passive: every 2 spell power is 1 more damage on every shot (shared between a shotgun's pellets)
+  passiveDmg(W) { return this.cls.id === 'gunner' ? this.spellPower() / 2 / Math.max(1, W.pellets || 1) : 0; }
+  // the class's spells on 1 to 4, each in its slot once the class is level enough (spells.js CLASS_SPELLS)
+  classSpells() { const L = CLASS_SPELLS[this.cls.id]; if (!L || !this.spells) return; const lv = Meta.clsLevel(this.cls.id); L.forEach(([k, at], i) => { if (lv >= at && this.spells.slots[i] !== k) this.spells.add(k, i); }); }   // half the gun's DPS before damage bonuses: dealDamage applies those, once
   spreadDeg() {
     const W = this.W;
     let s = W.spread * (this.aiming ? 0.55 : 1) * Math.max(0.15, 1 - this.stat('Spread')) * (1 + this.bloom);
@@ -202,6 +209,7 @@ export class Player {
   refillMags() { for (const S of this.weapons) if (S.def >= 0) { const take = Math.min(this.magSize(S) - S.ammo, S.reserve); if (take > 0) { S.ammo += take; S.reserve -= take; } } }
   refillAll() { for (const S of this.weapons) if (S.def >= 0) { S.ammo = this.magSize(S); S.reserve = this.reserveSize(S); } }
   startReload() {
+    this.imbue = null;   // Imbue lasts until you reload
     if (this.reloading) return;
     const S = this.slot;
     if (S.def >= 0) { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.rkey && sg.rkey(this, S, W0, sigState(S)) === true) return; }
@@ -1553,12 +1561,12 @@ export class Player {
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
     const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
-    if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) S.ammo--; else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
+    if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.imbue && --this.imbue.left <= 0) this.imbue = null; } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
     let pellets = W.pellets + Math.floor(multi);
     if (Math.random() < multi - Math.floor(multi)) pellets++;
     const own = W.pellets * (C.pelletMul || 1); if (C.pelletMul) pellets *= C.pelletMul;
-    let damage = W.dmg * this.evoMult(S) * C.mult;
+    let damage = (W.dmg + this.passiveDmg(W) + (this.imbue && this.imbue.def === S.def ? this.imbue.per / Math.max(1, W.pellets) : 0)) * this.evoMult(S) * C.mult;   // the Gunner's passive, and an imbued round
     if (echo) damage *= 0.5;
     else {
       if (full) damage *= 1 + this.stat('FirstShot');                       // Opening Hand
@@ -2481,6 +2489,7 @@ export class Player {
     this.cls = classById(id);
     this.trainMods = Meta.trainedMods(this.cls.id); this.cv = Meta.variant(this.cls.id); this.lvlHp = Meta.clsHp(this.cls.id);   // the Training Yard: perks learned, and the ability as fitted
     if (this.cls.id === 'gunslinger') this.slotBase = 3;
+    this.imbue = null; this.classSpells();
     if (this.cls.id === 'bomber') this.grenades = [0, 0, 1, 4];
     this.abilityCd = 0;
     const old = this.maxHealth; this.recompute(); this.health += Math.max(0, this.maxHealth - old);
@@ -2491,6 +2500,7 @@ export class Player {
   abilityReady() { return this.cls.id === 'sniper' ? (this.grappleCd > 0 ? 1 - this.grappleCd / this.grappleCooldown() : 1) : (this.abilityCd > 0 ? 1 - this.abilityCd / this.abilityMax() : 1); }
   useAbility() {
     const G = this.game, id = this.cls.id;
+    if (!this.cls.ability) return;   // the Gunner has spells instead (NOTES 115)
     if (id === 'sniper') { if (this.grappling) this.endGrapple(false); else this.startGrapple(); return; }
     if (this.abilityCd > 0) { this.toast(`${this.cls.ability} recharging (${this.abilityCd.toFixed(1)}s)`, '#b3b3b3'); return; }
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
@@ -2860,7 +2870,7 @@ export class Player {
     const S = this.slot; if (S.def < 0) return null; const W = DATA.weapons[S.def], st = (n) => this.stat(n);
     const extra = Math.min(this.game.descent ? 6 : 2, st('Multishot'));
     const sg = sigOf(W), sh = sg && sg.sheet ? sg.sheet(this, S, W) : null;
-    const dmg = W.dmg * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
+    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
     const crit = sg && sg.noCrit ? 0 : Math.min((sg && sg.critCap) || 0.75, 0.05 + (W.critBonus || 0) + st('CritChance')), critX = 2 + st('CritDamage');
     const perShot = dmg * W.pellets * (1 + extra * 0.5);
     return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed')),

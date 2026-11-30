@@ -1903,3 +1903,15 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Checked (tests/pivot/b5.json): mods fit per gun (Tin Star's don't carry to the Rustler), costs 50..~4,600 per rank,
   rank 10 Weapon Damage +80%, Effect Duration lengthens statusK, recycling pays 40. dg0 55, combat errs [], wt boom
   [902,897] trap [1,300].
+
+(115) The Gunner, the starting class (batch 6).
+- Classes: the Gunner is the first class and always open; every other class is locked until its gnome is rescued (Meta.classOpen/openClass). The lobby shows locked classes dimmed; clicking one says to rescue its gnome.
+- Spell power (Player.spellPower): 30, +3 a class level past 1, plus the new SpellPower stat. Class spells scale with it.
+- Passive: every 2 spell power adds 1 damage to every shot (split across a shotgun's pellets). Shows in the gun sheet. Tin Star 46 -> 61 at spell power 30.
+- Spells on 1 to 4 (spells.js CLASS_SPELLS), opening at class level 1/3/5/8; Player.classSpells fills them at level start and after each wave.
+  - Unload (20 s): 3 s of +30% fire rate and no ammo use (Spellbook.rate/free).
+  - Sentry (60 s): a turret where you aim, 20 s, each shot hits for 0.8x spell power (Turret.dmgOverride); removed on expiry or leaving.
+  - Imbue (45 s): spell power shared across the rounds in the magazine; cleared on reload. Needs a loaded gun.
+  - Dual Wield (150 s): the ultimate, entry only; batch 7 makes it work.
+- Class XP: each wave of a level counts as a round for the class level.
+- The Gunner has no Q ability; the ability bar is hidden for classes without one.

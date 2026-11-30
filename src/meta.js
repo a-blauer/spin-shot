@@ -451,7 +451,10 @@ export const Meta = {
     return L;
   },
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },
-  cls() { return typeof S.cls === 'string' ? S.cls : 'gunslinger'; },
+  cls() { const c = typeof S.cls === 'string' ? S.cls : 'gunner'; return this.classOpen(c) ? c : 'gunner'; },
+  // a class is open once its gnome is rescued; the Gunner always is (NOTES 115)
+  classOpen(id) { return id === 'gunner' || !!(S.classes && S.classes[id]); },
+  openClass(id) { S.classes = S.classes || {}; S.classes[id] = 1; dirty = true; this.save(); },
   setCls(id) { S.cls = id; dirty = true; this.save(); },
   // today's challenge: the same map, difficulty and two handicaps for everyone, changing at midnight UTC
   today() {

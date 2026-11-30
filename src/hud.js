@@ -579,7 +579,7 @@ export class Hud {
       g.fillStyle = f < 0.15 ? '#ff5a4d' : '#8fe08a'; g.fillRect(px, py, 54 * S * f, ph);
       px += 60 * S;
     });
-    group(P.cls.short, 1, () => {
+    if (P.cls.ability) group(P.cls.short, 1, () => {
       const gr = Math.max(0, Math.min(1, P.abilityReady()));
       g.fillStyle = INK; g.fillRect(px - 2 * S, py - 2 * S, 58 * S, ph + 4 * S);
       g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(px, py, 54 * S, ph);

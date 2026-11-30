@@ -177,9 +177,10 @@ export class Descent {
     g.hud.roundFlash = 1;
     if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
-    if (room === 1) g.hud.toast(LEVELS ? `Hold out through ${LEVEL_STRETCHES} waves. Enemies drop parts; when the last is down, a workbench and the portal home open.` : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    if (room === 1) g.hud.toast(LEVELS ? `Hold out through ${LEVEL_STRETCHES} waves. Enemies drop spores and mods; when the last is down, the portal home opens.` : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
+    P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
   }
   // a boss room's horde is done: after a breath, its boss comes (game.endRound calls this until it has)
@@ -227,6 +228,7 @@ export class Descent {
       if (this.stage >= LEVEL_STRETCHES - 1 || g.spawned < this.stageBase + this.stageN) return;
       this.stageBase += this.stageN; this.stage++; this.stageT = 0;
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
+      { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }   // each wave counts toward the class's level (NOTES 115)
       g.hud.toast(this.stage >= LEVEL_STRETCHES - 1 ? `Wave ${this.stage + 1} of ${LEVEL_STRETCHES}: the last of them, and more at once` : `Wave ${this.stage + 1} of ${LEVEL_STRETCHES}: more of them at once`, '#ffb05a');
       return;
     }

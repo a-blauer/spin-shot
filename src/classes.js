@@ -9,6 +9,12 @@ import { DATA, RARITIES, rarityIndex } from './data.js';
 import { Meta } from './meta.js';
 
 export const CLASSES = [
+  // The Gunner (NOTES 115): the class every player starts as. No F ability: four spells on 1 to 4 instead, opened as the
+  // class levels (spells.js CLASS_SPELLS), and a passive: every 2 spell power adds 1 damage to every shot.
+  { id: 'gunner', name: 'Gunner', ability: '', short: '', cd: 0, hex: '#ffcd5a',
+    blurb: 'Two guns and four spells. The guns do the work; the spells make them do more.',
+    kit: ['Spells on 1 to 4, opening as the class levels: Unload, Sentry, Imbue, Dual Wield', 'Passive: every 2 spell power adds 1 damage to every shot'],
+    stats: [] },
   { id: 'gunslinger', name: 'Gunslinger', ability: 'Deadeye', short: 'DEADEYE', cd: 40, hex: '#ffcd5a',
     blurb: 'Rifles and SMGs, and a third gun on the belt.',
     kit: ['Carries three guns', '+10% fire rate, +15% reload speed', 'F - Deadeye: 5 seconds of faster fire, free ammo and no spread'],
@@ -41,6 +47,7 @@ export const ALT_STATS = ['AltLauncher', 'AltGravity', 'AltRail', 'AltBuck'];
 const FIT = {
   brawler: { stats: ['MaxHealth', 'Armor', 'Thorns', 'DashDamage', 'SlamDamage', 'Lifesteal', 'LowHealthDamage', 'HealthRegen', 'CloseDamage', 'HealthDamage', 'BlockChance', 'PlateArmor', 'KillHealth', 'HealBoost'], trig: ['OnHurt', 'OnMeleeKill'], fx: [], melee: true },
   sniper: { stats: ['HeadshotDamage', 'CritChance', 'CritDamage', 'BossDamage', 'EliteDamage', 'GrappleCooldown', 'AirDamage', 'Pierce', 'SteadyAim', 'FirstShot', 'AltRail', 'Spread', 'FarDamage', 'FullHealthDamage', 'CritHeal', 'EliteExecute', 'AirGuard'], trig: ['OnGrapple', 'OnHeadshot', 'OnCrit'], fx: [] },
+  gunner: { stats: ['FireRate', 'ReloadSpeed', 'MagSize', 'Damage'], trig: [], fx: [] },
   gunslinger: { stats: ['FireRate', 'ReloadSpeed', 'MagSize', 'AmmoSave', 'Damage', 'SpeedDamage', 'MoveSpeed', 'Multishot', 'FullAuto', 'EchoShot', 'KillReload', 'ActiveReload', 'LastRounds', 'Ricochet', 'AltBuck', 'StreakDamage', 'HealthyDamage', 'DashGuard'], trig: ['OnReload', 'OnMultiKill'], fx: [] },
   bomber: { stats: ['ExplosionRadius', 'Knockback', 'AltLauncher', 'AltGravity', 'Shrapnel', 'StatusDamage'], trig: [], fx: ['Explode', 'Missile', 'Nova', 'Shockwave', 'Ignite'] },
   engineer: { stats: ['ProcChance', 'ReserveAmmo', 'Armor', 'PickupRange', 'ShieldRegen', 'Overheal', 'MoneyDamage', 'RoundMoney'], trig: ['Periodic', 'OnShieldBreak', 'OnPickup'], fx: ['Shield', 'Chain', 'Freeze'] },

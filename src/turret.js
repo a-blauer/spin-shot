@@ -90,7 +90,7 @@ export class Turret {
     if (this.bound) { this.shots = (this.shots || 0) + (cont ? W.rate / 8 : 1); if (this.shots >= (W.mag || 1)) { this.shots = 0; this.cd += W.reload || 2; } }
     const tier = this.bound ? (this.bound.tier || 0) : 0;
     const round = Math.max(1, G.round);
-    let dmg = (this.bound ? W.dmg * (1 + 0.2 * tier) * (cont ? W.rate / 8 : 1) : Math.max(SENTRY.dmg * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12)) * (1 + P.stat('TurretDamage'));
+    let dmg = this.dmgOverride ? this.dmgOverride : ((this.bound ? W.dmg * (1 + 0.2 * tier) * (cont ? W.rate / 8 : 1) : Math.max(SENTRY.dmg * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12)) * (1 + P.stat('TurretDamage')));   // a Sentry (the Gunner's spell) hits by spell power
     const from = this.muzzle(), col = hexRGB(W.color || 0x9CCBFF);
     this.kick = 1;
     if (from.distanceTo(P.pos) < 3200) gunSound(G.audio, this.bound ? W.name : 'Back-Alley', 0.3, false);

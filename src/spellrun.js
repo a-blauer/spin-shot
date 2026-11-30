@@ -12,6 +12,7 @@ import { PRIM } from './world.js';
 import { zombieHealth } from './data.js';
 import { GRENADES } from './grenades.js';
 import { SPELL, spellCd } from './spells.js';
+import { Turret } from './turret.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V3(0, 1, 0);
@@ -417,6 +418,25 @@ FX.orbital = {
 FX.frenzy = { go(I, n) { I.buff('frenzy', n > 1 ? 9 : 6); I.G.banner('FRENZY', [1, 0.35, 0.2], 1.2); I.P.play('S_PowerUp', 0.9, 1.1); I.P.fovKick += 8; I.P.addShake(0.5); },
   tick(I) { if (I.st.fzOn && !I.on('frenzy')) { I.st.fzOn = false; I.P.play('S_Deny', 0.4, 0.7); } else if (I.on('frenzy')) I.st.fzOn = true; } };
 
+// ---- the Gunner's (NOTES 115)
+FX.unload = { go(I) { I.buff('unload', 3); I.G.banner('UNLOAD', [1, 0.8, 0.3], 1); I.P.play('S_PowerUp', 0.8, 1.2); I.P.fovKick += 5; } };
+FX.sentry = {
+  go(I) {
+    const at = I.floor(I.aimAt(700)), T = new Turret(I.G, at, true); T.dmgOverride = I.P.spellPower() * 0.8;
+    (I.st.sentries = I.st.sentries || []).push({ T, t: 20 }); I.P.play('S_MagIn', 0.9, 0.6); I.P.toast('Sentry: 20 seconds', '#ffcd5a');
+  },
+  tick(I, n, dt) { const L = I.st.sentries; if (!L) return; for (const q of L) { q.t -= dt; if (q.t > 0) q.T.update(dt); else FX.sentry.gone(I, q); } I.st.sentries = L.filter((q) => q.t > 0); },
+  gone(I, q) { const G = I.G; G.scene.remove(q.T.group); G.interactables = G.interactables.filter((o) => o !== q.T); G.fx.flash(q.T.pos.clone().add(V3(0, 60, 0)), [1, 0.8, 0.4], 120, 0.2, false); },
+  room(I) { for (const q of I.st.sentries || []) FX.sentry.gone(I, q); I.st.sentries = []; },
+};
+FX.imbue = {
+  go(I) {
+    const P = I.P, S = P.slot; if (!S || S.def < 0) return 'NO GUN'; if (P.reloading || S.ammo <= 0) return 'RELOAD FIRST';
+    P.imbue = { per: P.spellPower() / S.ammo, left: S.ammo, def: S.def }; I.G.banner('IMBUED', [0.75, 0.5, 1], 1); P.play('S_Energy', 0.9, 0.8);
+  },
+};
+FX.dualwield = { go() { return 'NOT YET'; } };   // batch 7
+
 // ---- for everyone: legendary
 FX.meteors = {
   go(I, n) { const s = I.st; s.mt = { t: 3, n: n > 1 ? 16 : 10, z: 0, aim: I.floor(I.aimAt(2200)) }; I.G.audio.playAt('S_Explosion', s.mt.aim, 0.3, 0.4); },
@@ -713,8 +733,8 @@ export class Spellbook {
   afterBlast(t, at, GP) { this.passive('grenade', { t, at, GP }); }
   room() { for (const k of this.keys()) { const F = FX[k]; if (F && F.room) { try { F.room(this); } catch (e) { console.error(e); } } } for (const P of this.pj) if (P.mesh) this.G.scene.remove(P.mesh); this.pj = []; this.zones = []; this.timers = []; for (const Q of this.pops) this.G.scene.remove(Q.m); this.pops = []; }
   // ---- what the timed effects do to your gun, your blade and the hits you take
-  rate() { let m = 1; if (this.on('frenzy')) m *= 1.6; if (this.on('timewarp') && this.lvOf('timewarp') > 1) m *= 1.3; if (this.on('quickhands')) m *= 1.25; return m; }
-  free() { return !!this.on('frenzy'); }
+  rate() { let m = 1; if (this.on('unload')) m *= 1.3; if (this.on('frenzy')) m *= 1.6; if (this.on('timewarp') && this.lvOf('timewarp') > 1) m *= 1.3; if (this.on('quickhands')) m *= 1.25; return m; }
+  free() { return !!this.on('frenzy') || !!this.on('unload'); }
   pierce() { return (this.on('overcharge') ? 2 : 0) + (this.on('frenzy') ? 2 : 0) + (this.on('eagle') && this.lvOf('eagle') > 1 ? 2 : 0); }
   pre(C) { if (this.on('frenzy')) C.tracer = [1, 0.45, 0.2]; else if (this.on('overcharge')) C.tracer = [0.55, 0.8, 1]; else if (this.on('eagle')) C.tracer = [1, 0.85, 0.4]; else if (this.on('ricochet')) C.tracer = [1, 0.8, 0.45]; if (this.on('eagle')) C.freeCrit = true; }
   hit(h) {

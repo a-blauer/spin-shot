@@ -1,0 +1,8 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const g=__dmh,P=g.player,M=__meta.Meta;g.godMode=true;P.setClass(M.cls());g.descent.setLevel(2);g.descent.enter(1);__sim(60);const sh=P.gunSheet();return JSON.stringify({cls:P.cls.id,lvl:M.clsLevel('gunner'),sp:P.spellPower(),slots:P.spells.slots,tinDmg:+sh.damage.toFixed(1),ability:P.cls.ability});})()"},
+ {"js": "(()=>{const g=__dmh,P=g.player;const r0=P.spells.rate();const ok=P.spells.cast(0);const a0=P.slot.ammo;for(let i=0;i<60;i++)__sim(1,{fire:i%2===0,firePressed:i%2===0?1:0});return JSON.stringify({cast:ok,rateOn:P.spells.rate(),free:P.spells.free(),ammoBefore:a0,ammoAfter:P.slot.ammo,cdLeft:+P.spells.left('unload').toFixed(1)});})()"},
+ {"js": "(()=>{const g=__dmh,P=g.player,M=__meta.Meta;for(let i=0;i<60;i++)M.bump('cls_gunner');P.classSpells();return JSON.stringify({lvl:M.clsLevel('gunner'),sp:P.spellPower(),slots:P.spells.slots});})()"},
+ {"js": "(()=>{const g=__dmh,P=g.player;const ok=P.spells.cast(1);__sim(5);const T=P.spells.st.sentries&&P.spells.st.sentries[0];let hp0=g.enemies.filter(e=>!e.dead).reduce((s,e)=>s+e.health,0);__sim(240);const hp1=g.enemies.filter(e=>!e.dead).reduce((s,e)=>s+e.health,0);const n4=(P.spells.st.sentries||[]).length;__sim(1000);return JSON.stringify({cast:ok,turret:!!T,dmgOverride:T&&Math.round(T.dmgOverride),hpDrop:Math.round(hp0-hp1),aliveAfter4s:n4,afterLife:(P.spells.st.sentries||[]).length});})()"},
+ {"wait": 200}, {"shot": "b6_hud"},
+ {"js": "(()=>{const g=__dmh,P=g.player;P.slot.ammo=P.magSize(P.slot);P.reloading=false;const ok=P.spells.cast(2);const im=P.imbue&&{per:+P.imbue.per.toFixed(2),left:P.imbue.left};P.startReload();return JSON.stringify({cast:ok,imbue:im,afterReload:P.imbue});})()"}
+]}
