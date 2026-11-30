@@ -41,7 +41,7 @@ const FOLK = [
 const HELLO = {
   gunshop: ['Need something with more kick?', 'Mind the anvil. It bites.'],
   trainer: ['Back again? Good. Stance first.', 'Show me what you learned out there.'],
-  lectern: ['Shall I read you a page, dear?', 'Sit down. I’ve found my spectacles.'],
+  lectern: ['Bring me two good mods and I’ll bind them, dear.', 'Sit down. I’ve found my spectacles.'],
   mods: ['Spores go in the jar. Don’t touch the vat.', 'Fresh specimens? Let’s have a look.'],
   shop: ['Hats, boots, coats and buttons. Gold only.', 'Fresh off the tinker’s cart. Have a look.'],
   gate: ['The Way Down. Mind your step.', 'Gather your party first.'],
@@ -106,7 +106,7 @@ export class Village {
     const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
     use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Forge  -  Flintwhistle\nAscension points: ${Meta.ap().toLocaleString()}` : `The Forge stands cold.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
     use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[E] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
-    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; const n = Meta.pages(), c = n ? n.toString(2).split('1').length - 1 : 0; return `[E] The Lectern  -  Mother Inkcap\n${c ? `${c} page${c > 1 ? 's' : ''} read for your next run` : 'A harder run for a richer haul'}`; }, null, 260, () => Meta.gnomeHome('lectern'));
+    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[E] The Lectern  -  Mother Inkcap\nBindings: ${Meta.bindings()}  -  Psiloshards: ${Meta.shards()}`; }, null, 260, () => Meta.gnomeHome('lectern'));
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
     use('mods', VSPOTS.mods.at, () => `[E] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
     use('wardrobe', VSPOTS.wardrobe.at, () => '[E] Wardrobe\nChange into anything you own', null);

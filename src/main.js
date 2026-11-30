@@ -282,15 +282,15 @@ function rewardLine(R) {
 // what a claimed reward puts on the popup: one card per thing, with a picture
 function rewardCards(M) {
   const R = M.reward, out = [], ups = game.data.upgrades, guns = game.data.weapons;
-  const gun = (name, starter) => { const W = guns.find((w) => w.name === name) || {}; out.push({ img: modelThumb('gun', name), wide: true, name, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: starter ? 'Starting gun' : `${W.rarity || ''} ${(W.cls || 'gun').toLowerCase()}`, desc: (W.desc || '') + (starter ? ' Pick it as your starting gun in the lobby.' : ' Now in the weapon pool: the mystery box can roll it.') }); };
+  const gun = (name, starter) => { const W = guns.find((w) => w.name === name) || {}; out.push({ img: modelThumb('gun', name), wide: true, name, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: starter ? 'Starting gun' : `${W.rarity || ''} ${(W.cls || 'gun').toLowerCase()}`, desc: (W.desc || '') + (starter ? ' Pick it as your starting gun in the lobby.' : ' Yours now. Pick it in your loadout at the portal.') }); };
   if (R.starter) gun(R.starter, true);
-  if (R.machine) { const D = MACHINES.find((m) => m.id === R.machine) || {}; out.push({ name: D.name, col: '#9affc0', kind: 'Machine', desc: D.text }); }
+  if (R.machine && !LEVELS) { const D = MACHINES.find((m) => m.id === R.machine) || {}; out.push({ name: D.name, col: '#9affc0', kind: 'Machine', desc: D.text }); }
   (R.guns || []).forEach((g) => gun(g, false));
   // a rank opens a group of parts (by its lock name: each part in it gets a card); a challenge opens a trio
-  (R.parts || []).flatMap((n) => { const L = FAMILIES.filter((f) => f.lock === n || f.name === n).map((f) => f.name); return L.length ? L : [n]; }).forEach((n) => { const F = FAMILIES.find((f) => f.name === n), U = F ? ups[famIndex(F.key, 1)] : (ups.find((x) => x.core && x.name === n) || {}); out.push({ img: 'data:image/svg+xml;utf8,' + encodeURIComponent(coreSvg(U, U.hex || '#fff').replace('style="', 'style="background:#14100e;')), name: n, col: U.hex || '#f2e8d5', kind: F ? 'Gun part family' : U.kind === 'combo' ? 'Trio (with the Crucible)' : 'Gun part', desc: F ? `${F.short}. Now drops in the Descent.` : U.desc || '' }); });
-  (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
-  (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
-  if (R.heirloom) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
+  if (!LEVELS) (R.parts || []).flatMap((n) => { const L = FAMILIES.filter((f) => f.lock === n || f.name === n).map((f) => f.name); return L.length ? L : [n]; }).forEach((n) => { const F = FAMILIES.find((f) => f.name === n), U = F ? ups[famIndex(F.key, 1)] : (ups.find((x) => x.core && x.name === n) || {}); out.push({ img: 'data:image/svg+xml;utf8,' + encodeURIComponent(coreSvg(U, U.hex || '#fff').replace('style="', 'style="background:#14100e;')), name: n, col: U.hex || '#f2e8d5', kind: F ? 'Gun part family' : U.kind === 'combo' ? 'Trio (with the Crucible)' : 'Gun part', desc: F ? `${F.short}. Now drops in the Descent.` : U.desc || '' }); });
+  if (!LEVELS) (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
+  if (!LEVELS) (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
+  if (R.heirloom && !LEVELS) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
   if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your character. Wear it from the character screen.' }); }
   if (R.renown) out.push({ name: `+${R.renown.toLocaleString()} renown`, col: '#ffcd5a', kind: 'Renown', desc: 'Added to your rank right away.' });
   return out;
@@ -307,12 +307,12 @@ function showClaim(list) {
   let h;
   if (list.length === 1) {
     const M = list[0];
-    h = `<div class="cbox"><div class="ck">REWARD CLAIMED</div><h3>${esc(M.title.toUpperCase())}</h3><div class="chow">${esc(M.how && M.how !== M.title ? M.how : 'Rank reached')}</div><div class="citems">${rewardCards(M).map((C) => card(C)).join('')}</div>`;
+    h = `<div class="cbox uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${esc(M.title.toUpperCase())}</h3><div class="chow">${esc(M.how && M.how !== M.title ? M.how : 'Rank reached')}</div><div class="citems">${rewardCards(M).map((C) => card(C)).join('')}</div>`;
   } else {
     // several at once: one list of everything, each card saying where it came from
-    h = `<div class="cbox many"><div class="ck">REWARDS CLAIMED</div><h3>${list.length} REWARDS</h3><div class="chow">Everything below is now yours.</div><div class="citems">${list.map((M) => rewardCards(M).map((C) => card(C, M.title)).join('')).join('')}</div>`;
+    h = `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${list.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div><div class="citems">${list.map((M) => rewardCards(M).map((C) => card(C, M.title)).join('')).join('')}</div>`;
   }
-  h += '<button id="cok">CONTINUE</button></div>';
+  h += '<button id="cok">Continue</button></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0;
   audio.play('S_LevelUp', 0.7);
   claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; };
@@ -330,7 +330,7 @@ function progBadge() {
 // ---- the Hall of Records: Penwick's window in town (a village window, drawn by vui). On the left, your rank, what the
 // next one brings and anything waiting to be claimed; on the right, one page at a time: ranks, challenges, medals,
 // classes, the guns and your record. Every card says what it takes, how far along you are, and what it pays.
-const RTABS = [['ranks', 'Ranks'], ['challenges', 'Challenges'], ['maps', 'Medals'], ['classes', 'Classes'], ['arsenal', 'Arsenal'], ['record', 'Record']];
+const RTABS = [['ranks', 'Ranks'], ['challenges', 'Challenges'], ['classes', 'Classes'], ['arsenal', 'Arsenal'], ['record', 'Record']];   // (no Medals: those were the old Survival maps)
 let recTab = 'ranks';
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (key[0] === 'r' ? 'ranks' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
@@ -339,12 +339,12 @@ function rewardChips(R) {
   if (!R) return '';
   const out = [], chip = (name, kind, col) => out.push(`<s class="rch" style="--c:${col}"><i></i>${esc(name)}<em>${esc(kind)}</em></s>`), guns = game ? game.data.weapons : DATA.weapons;
   if (R.starter) chip(R.starter, 'starting gun', '#9fe0ff');
-  if (R.machine) chip((MACHINES.find((m) => m.id === R.machine) || {}).name || R.machine, 'machine', '#9affc0');
-  (R.parts || []).flatMap((n) => { const L = FAMILIES.filter((f) => f.lock === n || f.name === n).map((f) => f.name); return L.length ? L : [n]; }).forEach((u) => { const F = FAMILIES.find((f) => f.name === u); chip(u, 'part', F ? F.hex : '#ffcd5a'); });
+  if (R.machine && !LEVELS) chip((MACHINES.find((m) => m.id === R.machine) || {}).name || R.machine, 'machine', '#9affc0');
+  if (!LEVELS) (R.parts || []).flatMap((n) => { const L = FAMILIES.filter((f) => f.lock === n || f.name === n).map((f) => f.name); return L.length ? L : [n]; }).forEach((u) => { const F = FAMILIES.find((f) => f.name === u); chip(u, 'part', F ? F.hex : '#ffcd5a'); });
   (R.guns || []).forEach((g) => { const W = guns.find((w) => w.name === g) || {}; chip(g, 'gun', RARITY_HEX[W.rarity] || '#f2e8d5'); });
-  (R.blades || []).forEach((b2) => { const W = MELEE.find((m) => m.name === b2) || {}; chip(b2, 'blade', RARITY_HEX[W.rarity] || '#f2e8d5'); });
-  (R.upgrades || []).forEach((u) => chip(u, kindOf(u), '#c9bba9'));
-  if (R.heirloom) chip(R.heirloom, 'heirloom', '#ffcd5a');
+  if (!LEVELS) (R.blades || []).forEach((b2) => { const W = MELEE.find((m) => m.name === b2) || {}; chip(b2, 'blade', RARITY_HEX[W.rarity] || '#f2e8d5'); });
+  if (!LEVELS) (R.upgrades || []).forEach((u) => chip(u, kindOf(u), '#c9bba9'));
+  if (R.heirloom && !LEVELS) chip(R.heirloom, 'heirloom', '#ffcd5a');
   if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((x) => x.id === id); if (I) chip(I.name, (SLOT_NAMES[sl] || sl).toLowerCase(), '#f6b8d0'); }
   if (R.renown) chip(`+${R.renown.toLocaleString()}`, 'renown', '#ffcd5a');
   return out.join('');
@@ -358,14 +358,14 @@ function recCard({ key = '', st = '', title, num = '', desc = '', bar = null, ch
   if (bar !== null) h += `<div class="rc-bar"><i style="width:${bar}%"></i></div>`;
   h += extra;
   if (chips) h += `<div class="rc-rw">${chips}</div>`;
-  if (st === 'ready') h += `<button class="rc-claim" data-claim="${esc(key)}">Claim</button>`;
+  
   else if (st === 'claimed') h += '<div class="rc-ok">Claimed</div>';
   return h + '</div>';
 }
 // a reward on a line of its own inside a card (a map has two: its round and its clear)
 function recRow(key, lead) {
   const M = Meta.milestone(key); if (!M) return ''; const st = Meta.stateOf(key);
-  return `<div class="rc-row ${st}"><u>${esc(lead)}</u><div class="rc-rw">${rewardChips(M.reward)}</div>${st === 'ready' ? `<button class="rc-claim sm" data-claim="${esc(key)}">Claim</button>` : st === 'claimed' ? '<em>Claimed</em>' : ''}</div>`;
+  return `<div class="rc-row ${st}"><u>${esc(lead)}</u><div class="rc-rw">${rewardChips(M.reward)}</div>${st === 'claimed' ? '<em>Claimed</em>' : ''}</div>`;
 }
 function recordsHTML() {
   const I = Meta.rankInfo(), ready = Meta.claimable(), per = {}; for (const M of ready) per[tabOf(M.key)] = (per[tabOf(M.key)] || 0) + 1;
@@ -376,8 +376,8 @@ function recordsHTML() {
   h += `<div class="rbar"><i style="width:${I.max ? 100 : pct(I.into, I.span)}%"></i></div><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
   if (!I.max) h += `<div class="rec-box"><h5>Next: rank ${I.next.rank}, ${esc(I.next.name)}</h5><div class="rc-rw">${rewardChips(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div></div>`;
   if (ready.length) h += `<div class="rec-box ready"><h5>${ready.length} reward${ready.length > 1 ? 's' : ''} waiting</h5><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="vp-btn" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim it'}</button></div>`;
-  else h += '<div class="rec-box quiet"><p>Nothing waiting to be claimed.</p></div>';
-  h += `<div class="rec-how"><b>Renown</b> comes from every room you clear and every boss you kill, win or lose. Hard pays 1.5x, Nightmare 2x.</div></div>`;
+  else h += '<div class="rec-box quiet"><p>Unlocks are yours as soon as you come home.</p></div>';
+  h += `<div class="rec-how"><b>Renown</b> comes from every level you clear and every boss you kill.</div></div>`;
   // ---- the right: the pages
   const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash).length}` };
   h += '<div class="rec-right"><div class="vp-tabs">' + RTABS.map(([id, label]) => `<div class="vp-tab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</div>`).join('') + '</div><div class="vp-scroll"><div class="rgrid">';
@@ -415,7 +415,7 @@ function recordsHTML() {
     const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
-      const asc = `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
+      const asc = LEVELS ? (Meta.gunEvolved(W.name) ? '<span class="rc-own">Evolved</span>' : '') : `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
       const own = state === 'owned' ? '<div class="rc-own">Yours to start runs with</div>' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
       return recCard({ st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
     };
@@ -863,7 +863,7 @@ async function beginRun() {
   const hm = Net.role === 'client' ? Net.hostMap() : K ? (K.mode === 'descent' ? DSC : K.map) : Meta.map(), want = MAPS[hm] ? hm : DSC;
   vui.close(); vmode = ''; if (game.village) game.village.leave();
   if (want !== game.mapId && game.round === 0) { beginning = true; lobby.style.display = 'none'; await rebuildGame(want); beginning = false; }
-  if (Net.role !== 'client') { setDifficulty(LEVELS ? 0 : K ? K.diff : Meta.difficulty()); setMutators(K && !LEVELS ? K.muts : Meta.pages(), 0); }   // levels: one difficulty, the level's power does the rest
+  if (Net.role !== 'client') { setDifficulty(LEVELS ? 0 : K ? K.diff : Meta.difficulty()); setMutators(LEVELS ? 0 : K ? K.muts : Meta.pages(), 0); }   // levels: one difficulty, the level's power does the rest
   if (LEVELS && game.descent && Net.role !== 'client') game.descent.setLevel(Meta.levelPick());
   // the Descent: through the Way Down and straight into the first room (a guest follows the host down)
   if (game.descent && (game.phase === 'Village' || game.phase === 'PreGame') && Net.role !== 'client') { game.phase = 'PreGame'; game.phaseTimer = 0.01; }
@@ -1069,15 +1069,16 @@ async function restartRun(toMenu) {
 // ---- Thimblewick: PLAY puts you in the village (built into the Descent's map); runs start at the Way Down
 let vmode = '';   // which village window has the mouse: 'gate', 'wardrobe', or '' (the shop, board and casino are vui's)
 function panelIn() { mode = 'craft'; keys.clear(); mouseL = mouseR = false; stick.x = stick.y = 0; touchFire = false; if (document.pointerLockElement) document.exitPointerLock(); }
-function panelOut() { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } }
+function panelOut() { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } if (game && game.villageRT && game.villageRT.on) autoUnlock(250); }
 function enterVillage() {
   if (!game || !game.villageRT) return;
   game.player.setBody(Meta.look()); game.player.setClass(Meta.cls());
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
+  autoUnlock(600);
   if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E.'); Meta.tipMark('records1'); }
-  else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Your rank, challenges and medals now live at the Hall of Records, Penwick’s stall by the square. Claim your rewards there.'); }
-  else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Thimblewick has lost three of its own to the Blight: its smith, its trainer and its wizard. The last boss of every Descent holds one of them in a cage, or one of the machines: choose which at the Way Down (the Recycler, the Wizard and the Crucible only on Hard or harder). Beat it and it comes home.'); }
+  else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
+  else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Forge, the Lectern and others.'); }
 }
 async function goVillage() {
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
@@ -1085,7 +1086,10 @@ async function goVillage() {
   enterVillage();
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
+// anything unlocked is given at once, with the popup (NOTES 127): on coming home, on opening a window, on closing one
+function autoUnlock(delay = 0) { const got = []; for (let k = 0; k < 12; k++) { const L = Meta.claimAll(); if (!L.length) break; got.push(...L); } if (got.length) setTimeout(() => showClaim(got), delay); return got.length; }   // renown from one can reach a rank: keep going
 function onVillage(kind, arg) {
+  autoUnlock();
   if (kind === 'records') { const R = Meta.claimable(); if (R.length) recTab = tabOf(R[0].key); }   // open on the page with something waiting
   if (kind === 'wardrobe') { vmode = 'wardrobe'; panelIn(); locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; panelIn(); lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); }
@@ -1155,6 +1159,7 @@ const chestUI = makeChestUI({
 });
 window.__chest = chestUI;
 const vui = makeVillageUI({
+  changed: () => { if (game) game.player.recompute(); },   // a Lectern hybrid or evolve takes effect at once (NOTES 126)
   audio, preview: () => { ensureLock(); return lockR ? { R: lockR, canvas: lockCanvas } : null; }, thumb: (k, n) => modelThumb(k, n), cosThumbs: (root) => cosThumbs(root), cosPic: (slot) => !!COS_FRAME[slot] && !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined),
   entered: panelIn, left: panelOut, toast: (t, c) => hud.toast(t, c), looked: () => { Net.refreshPresence(); if (game) game.player.setBody(Meta.look()); },
   records: { html: recordsHTML, wire: recordsWire },

@@ -343,6 +343,7 @@ export class Descent {
   // One in a hundred of everything that dies leaves a buff. What it can be depends on what died: the common run leave
   // common and uncommon ones, the stranger kinds up to rare, and an elite up to epic.
   dropBuff(E, at) {
+    if (LEVELS) return;   // the old gun parts are gone from the level game (NOTES 127): spores and mods drop instead
     if (E.splitChild || E.noLoot || E.ai === 'Totem') return;
     const P = this.g.player;
     const pick = (q) => rollPart(P, q);   // cores.js: a part, rarer (so starting at a higher level) from tougher enemies

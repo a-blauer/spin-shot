@@ -40,6 +40,27 @@ const CSS = `
 #vpanel .vp-card.uk-cab .ctab { border-radius: 12px 9px 12px 10px; }
 #vpanel .vp-card.uk-cab .tag.own, #vpanel .vp-card.uk-cab .tag.start { background: rgba(127,165,72,.3); color: #d8f0b0; }
 #vpanel .vp-card.uk-cab .vp-scroll, #vpanel .vp-card.uk-cab .vp-body * { scrollbar-color: #6a8a3a transparent; }
+/* the Lectern (NOTES 126) */
+#vpanel .lx { display: grid; grid-template-columns: 290px 1fr; height: 100%; min-height: 0; }
+#vpanel .lxguns { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-right: 2px solid rgba(0,0,0,.35); }
+#vpanel .it.gun.lxg { flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 0; padding: 4px 10px 4px 4px; }
+#vpanel .it.gun.lxg img { width: 92px; aspect-ratio: 420 / 230; flex: none; background: none; }
+#vpanel .lxn b { display: block; font: 900 16px "Fraunces", serif; } #vpanel .lxn span { font-size: 13px; color: #c8c098; }
+#vpanel .lxmain { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+#vpanel .lxres { display: flex; gap: 22px; font-size: 16px; color: #d8ccb0; } #vpanel .lxres b { font: 700 22px "Barlow Condensed", sans-serif; color: #f6eedc; }
+#vpanel .lxhero { display: flex; align-items: center; gap: 16px; } #vpanel .lxhero img { width: 260px; filter: drop-shadow(0 8px 8px rgba(0,0,0,.55)); }
+#vpanel .lxhero h3 { margin: 0; font: 900 30px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhero p { margin: 2px 0 0; color: #c8c098; }
+#vpanel .lxbox { padding: 12px 16px 14px; border-radius: 14px 10px 14px 11px; background: linear-gradient(180deg, #4a3220, #352414); box-shadow: inset 0 1px 0 rgba(255,220,170,.14), 0 2px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+#vpanel .lxbox h4 { margin: 0; font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #c8b0ff; }
+#vpanel .lxbox p { margin: 0; font-size: 15px; line-height: 1.4; } #vpanel .lxbox .dim { color: #b8a888; } #vpanel .lxbox .ok { color: #b8e070; }
+#vpanel .lxbox .vp-btn { font-size: 18px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 6px; }
+#vpanel .lxmods { display: flex; flex-wrap: wrap; gap: 8px; }
+#vpanel .lxm { width: 96px; padding: 6px 4px; border-radius: 12px 9px 12px 10px; text-align: center; cursor: pointer; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1.5px rgba(255,220,170,.12); }
+#vpanel .lxm.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
+#vpanel .lxm .modart { width: 68px; height: 68px; display: block; margin: 0 auto; } #vpanel .lxm b { font: 700 13px "Fraunces", serif; }
+#vpanel .lxhy { display: flex; align-items: center; gap: 14px; } #vpanel .lxhy .pair { display: flex; align-items: center; } #vpanel .lxhy .pair .modart { width: 76px; height: 76px; }
+#vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #c8b0ff; font-style: normal; margin: 0 -4px; }
+#vpanel .lxhy b { display: block; font: 900 19px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhy span { color: #c8b0ff; font-size: 14px; }
 @media (max-width: 900px) { #vpanel .vp-card.uk-cab { width: 100vw; height: 100vh; border-radius: 0; } #vpanel .vp-card.uk-cab .vp-body { margin: 0 6px 6px; } }
 `;
 let done = false;

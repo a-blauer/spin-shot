@@ -100,6 +100,13 @@ const CSS2 = `
 #title .menu button { font-family: "Fraunces", Georgia, serif; font-weight: 900; letter-spacing: .5px; border-radius: 14px 10px 14px 11px; color: #f4e7c8;
   background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 6px, rgba(0,0,0,.1) 6px 7px), linear-gradient(180deg, #7a5532, #533720); box-shadow: inset 0 2px 0 rgba(255,220,170,.25), inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #140c06, 0 8px 16px rgba(0,0,0,.45); }
 #title .menu #playbtn { color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); box-shadow: inset 0 2px 0 #eef8d2, 0 4px 0 #3e5a22, 0 8px 16px rgba(0,0,0,.45); }
+#claim .cbox.uk-cab { border: 0; border-radius: 22px; overflow: visible; margin-top: 7vh;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(140,170,90,.1), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.14) 5px 7px, rgba(255,220,170,.025) 7px 13px, rgba(0,0,0,.08) 13px 14px), linear-gradient(180deg, #3b2918, #2b1d12);
+  box-shadow: 0 0 0 3px #140c06, 0 0 0 10px #3e2a18, 0 0 0 12px #140c06, 0 26px 60px rgba(0,0,0,.7), 0 0 60px rgba(160,220,90,.25); }
+#claim .cbox.uk-cab .ck { color: #b8e070; letter-spacing: 3px; }
+#claim .cbox.uk-cab h3 { font-family: "Fraunces", Georgia, serif; font-weight: 900; color: #f4e7c8; }
+#claim .cbox.uk-cab .citem { border-radius: 12px 9px 13px 10px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.05), rgba(0,0,0,0) 60%), #1c2a17; box-shadow: inset 0 2px 10px rgba(0,0,0,.6); }
+#claim .cbox.uk-cab #cok { font-family: "Fraunces", Georgia, serif; font-weight: 900; color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); border: 0; border-radius: 12px 9px 12px 10px; box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22; }
 @media (max-width: 900px) { #locker.uk-cab { inset: 0; border-radius: 0; } }
 `;
 let done2 = false;

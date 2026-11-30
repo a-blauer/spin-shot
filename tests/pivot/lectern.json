@@ -1,0 +1,8 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta,P=__dmh.player,MO=__mods;M.setUnlockAll(false);M.ownsGun=()=>true;M.gunLocked=()=>false;for(const id of ['dmg','rate','crit','fire'])M.giveMod(id);M.addSpores(1e6);for(let i=0;i<9;i++){M.upgradeMod('dmg');M.upgradeMod('rate');M.upgradeMod('crit');}M.addGunKill('Tin Star',MO.GUN_XP[30]+5);M.addBindings(12);M.addShards(1);const W=__DATA.weapons.find(w=>w.name==='Tin Star');const o={sig0:!!__sig.sigOf(W),canEv:M.canEvolve('Tin Star')};P.recompute();o.dmg0=+P.stat('Damage').toFixed(3);o.made=M.makeHybrid('Tin Star','dmg','rate');o.ranks=[M.modLevel('dmg'),M.modLevel('rate')];P.recompute();o.dmg1=+P.stat('Damage').toFixed(3);o.rate1=+P.stat('FireRate').toFixed(3);o.again=M.makeHybrid('Tin Star','crit','dmg');for(let i=0;i<4;i++)M.levelHybrid('Tin Star');o.hy=M.hybridOf('Tin Star');o.bindLeft=M.bindings();o.ev=M.evolveGun('Tin Star');o.sig1=!!__sig.sigOf(W);o.shardsLeft=M.shards();return JSON.stringify(o);})()"},
+ {"js": "(()=>{const M=__meta.Meta;M.addShards(1);M.addGunKill('Saloon Six',__mods.GUN_XP[30]+5);for(let i=0;i<9;i++)M.upgradeMod('crit');M.giveMod('mag');for(let i=0;i<9;i++)M.upgradeMod('mag');window.__village.onVillage('lectern');return 'open';})()"},
+ {"wait": 1200, "shot": "lx_1"},
+ {"js": "(()=>{document.querySelector('[data-lg=\"Saloon Six\"]').click();return 1;})()"}, {"wait": 300},
+ {"js": "(()=>{document.querySelector('[data-lm=\"crit\"]').click();document.querySelector('[data-lm=\"mag\"]').click();return !!document.querySelector('[data-bind]');})()"}, {"wait": 500, "shot": "lx_2"},
+ {"js": "(()=>{const v=window.__vui;v.close&&v.close();window.__village.onVillage('mods');return 1;})()"}, {"wait": 900, "shot": "lx_3"}
+]}

@@ -46,6 +46,8 @@ const CSS = `
 #mb .sig.off { background: rgba(0,0,0,.25); color: #a8a488; box-shadow: inset 0 0 0 1.5px rgba(150,190,100,.3); border-radius: 12px; }
 #mb .sig.off b { color: #c8d098; }
 #mb .sig .lk { flex: none; margin-top: 1px; }
+#mb .sig.hy { background: linear-gradient(180deg, rgba(160,120,255,.22), rgba(100,70,180,.12)); box-shadow: inset 0 0 0 1.5px rgba(192,168,255,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #d8c8ff; }
+#mb .sig.hy .pair { display: flex; flex: none; } #mb .sig.hy .pair .modart { width: 40px; height: 40px; }
 /* the sockets */
 #mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 12px; border-radius: 26px 18px 24px 20px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.12) 5px 6px), linear-gradient(180deg, #6a4a2c, #452e1a 55%, #33210f); box-shadow: inset 0 2px 0 rgba(255,220,170,.18), inset 0 -4px 0 rgba(0,0,0,.4), 0 2px 0 #140c06; position: relative; }
 #mb .sock { aspect-ratio: 1 / 1.18; border-radius: 16px 14px 18px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 4px; box-sizing: border-box;
@@ -82,6 +84,7 @@ const CSS = `
 #mb .tag .row { display: flex; gap: 6px; }
 #mb .tag .row .uk-btn { flex: 1; padding: 7px 8px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 #mb .tag .row .uk-btn.wear { background: linear-gradient(180deg, #6a4a2c, #4a321c); color: #f2e8d5; box-shadow: inset 0 1px 0 rgba(255,220,170,.2), 0 3px 0 #1a1008; } #mb .tag .row .uk-btn.wear.on { background: linear-gradient(180deg, #fff, var(--h)); color: #10180f; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+#mb .tag .home { margin-top: 5px; font: 700 13px "Barlow Condensed", sans-serif; color: #7a5a30; }
 #mb .tag .rec { margin-top: 6px; background: none; border: 0; cursor: pointer; font: 700 13px "Barlow Condensed", sans-serif; color: #4a6a22; text-decoration: underline; padding: 0; align-self: flex-start; }
 #mb .tag.unk { background: rgba(0,0,0,.28); color: #7a8a80; box-shadow: inset 0 0 0 1.5px rgba(120,160,70,.25); border-radius: 6px 12px 8px 14px; }
 #mb .tag.unk::after { opacity: .5; }
@@ -127,7 +130,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods.  ${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.rarity)} ${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Sockets open at levels 4, 8, 12, 16, 20 and 25, and the special at ${GUN_MAX}.">?</span></div></div>`;
     h += '</div>';
-    if (!me) { const sg = SIG[gun]; if (sg) h += top ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">Opens at gun level ${GUN_MAX}</span></div></div>`; }
+    if (!me) {
+      const sg = SIG[gun], ev = Meta.gunEvolved(gun), Hy = Meta.hybridOf(gun);
+      if (sg) h += ev ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">${top ? 'Ready to evolve at the Lectern.' : `Evolve it at the Lectern once it reaches level ${GUN_MAX}.`}</span></div></div>`;
+      h += Hy ? `<div class="sig hy"><span class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</span><div><b>Hybrid, level ${Hy.lv}</b>${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}</div></div>` : '<div class="sig off"><div style="color:#b8a888">Hybrid socket empty. Mother Inkcap can bind two rank 10 mods into it at the Lectern.</div></div>';
+    }
     else h += `<div class="sig off" style="color:#c8b896"><div>Each class has its own loadout. Mod ranks are shared.</div></div>`;
     h += '</div></div><div class="rail">';
     for (let i = 0; i < AT.length; i++) {
@@ -145,16 +152,16 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       for (const M of L) {
         const lv = Meta.modLevel(M.id), hue = MOD_HUE[M.id];
         if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>Drops from enemies. Elites and bosses drop more.</p></div>`; continue; }
-        const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id);
+        const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id), home = !me && !on ? Meta.modHome(M.id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, M.id) : null;   // one gun at a time (NOTES 127)
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">FITTED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
         h += `<p>${esc(modLine(M.id, lv, W))}${max ? '' : `<em>Next rank: ${esc(modLine(M.id, lv + 1, W))}</em>`}</p>`;
-        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}">${on ? 'Take off' : 'Fit'}</button></div>`;
+        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}" ${blk ? 'disabled' : ''} title="${blk ? `On ${esc(blk)}, which is in your loadout. Take it off there first.` : home ? `On ${esc(home)}. Fitting it here takes it off there.` : ''}">${on ? 'Take off' : blk ? 'In use' : home ? 'Move here' : 'Fit'}</button></div>${home ? `<span class="home">On ${esc(home)}</span>` : ''}`;
         if (sp) h += `<button class="rec" data-rec="${M.id}">Recycle a spare (${sp}) for ${RECYCLE} spores</button>`;
         h += '</div>';
       }
       h += '</div>';
     }
-    h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod can be fitted to any number of guns. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
+    h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod sits on one gun at a time. Take it off a gun in your loadout to use it elsewhere. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {

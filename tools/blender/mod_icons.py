@@ -272,6 +272,23 @@ def I_evade():
   gnome(loc=(0.3, 0, -0.9))
   tube([(-1.6, -0.6, 0.15), (1.5, -0.6, 0.15)], 0.03, glow('#ff5a4a', 3)); cone_tip((1.5, -0.6, 0.15), (1, 0, 0), 0.1, 0.22, glow('#ff5a4a', 3))
 
+# ---- items (NOTES 126): the Lectern's two resources
+def I_binding():   # a Myconid Binding: a knot of pale mycelium cord with little caps growing on it
+  m = mat('cord', '#e8dcc0', 0, 0.55, coat=0.2)
+  for k in range(3):
+    a0 = k * 120
+    tube([(0.55 * math.cos(math.radians(a0 + t * 9)) + 0.35 * math.cos(math.radians(a0 + 60)), 0.25 * math.sin(math.radians(t * 18)), 0.55 * math.sin(math.radians(a0 + t * 9)) + 0.35 * math.sin(math.radians(a0 + 60))) for t in range(41)], 0.11, m)
+  for (x, z, r, c) in ((0.55, 0.62, 0.17, '#c86a3a'), (-0.62, 0.45, 0.13, '#d8a24a'), (0.15, -0.78, 0.15, '#c86a3a'), (-0.35, -0.55, 0.1, '#e8c070')):
+    cyl(0.04, 0.16, mat('stalk', '#f2e8d0', 0, 0.5), (x, -0.2, z - 0.06), bev=0); sph(r, gloss(c, 'cap' + c), (x, -0.2, z + 0.04), (1, 1, 0.55))
+  sph(0.16, glow('#bfff9a', 2.5), (0, -0.05, 0))
+def I_shard():   # a Psiloshard: a blue-violet crystal shard that glows from inside
+  m = mat('shard', '#9a7aff', 0, 0.06, coat=1, trans=0.55, ior=1.45, emit=0.6)
+  cyl(0.42, 1.8, m, (0, 0, 0.1), (0, 8, 0), n=6, bev=0.02); cyl(0.42, 0.7, m, (0.06, 0, 1.25), (0, 8, 0), n=6, bev=0.01, r2=0.0)
+  cyl(0.26, 1.0, m, (-0.5, 0.1, -0.35), (0, -28, 0), n=6, bev=0.02); cyl(0.26, 0.45, m, (-0.77, 0.1, 0.23), (0, -28, 0), n=6, bev=0.01, r2=0.0)
+  cyl(0.2, 0.7, m, (0.5, 0.1, -0.5), (0, 32, 0), n=6, bev=0.02); cyl(0.2, 0.35, m, (0.73, 0.1, -0.08), (0, 32, 0), n=6, bev=0.01, r2=0.0)
+  sph(0.5, mat('rock', '#4a4048', 0, 0.8), (0, 0.1, -1.0), (1.5, 0.9, 0.4))
+  for (x, z, s2) in ((0.9, 0.9, 0.22), (-0.9, 1.0, 0.16)): puff(star(4, s2, s2 * 0.28), 0.05, glow('#e0d0ff', 5), (x, -0.4, z), bev=0.015)
+HUE.update({'binding': '#bfff9a', 'shard': '#9a7aff'})
 ICONS = {k[2:]: v for k, v in globals().items() if k.startswith('I_')}
 
 # ------------------------------------------------------------------ render

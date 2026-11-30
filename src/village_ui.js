@@ -14,6 +14,11 @@ import { TRAINING, KIND_NAMES } from './trainer.js';
 import { CLASSES } from './classes.js';
 import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
+import { DATA } from './data.js';
+import { SIG } from './signatures.js';
+import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic } from './mods.js';
+import { modArt, MOD_HUE } from './mod_art.js';
+const DATA_W = () => DATA.weapons, SIGS = () => SIG;
 import { ukCorners, ukIvy } from './ui_kit.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -183,22 +188,49 @@ export function makeVillageUI(H) {
 
   // ------------------------------------------------------------------ the Lectern: Mother Inkcap's book of pages
   // Each page read makes your runs harder in one way and pays more in another, until you close it again.
+  // ---- the Lectern (NOTES 126): Mother Inkcap binds two top-rank mods into one hybrid, fixed for good to one gun in a
+  // socket of its own, and evolves a level 30 gun to wake its special. Guns down the left; the picked one on the right.
+  let lgun = '', lpick = [];
   function renderLectern() {
-    const pg = Meta.pages(), read = MUTATORS.filter((M, i) => (pg >> i) & 1);
-    let h = head('The Lectern', 'Mother Inkcap reads from her book. Each page makes your runs harder one way, and pays more another.');
-    h += `<div class="vp-body"><div class="lect"><p class="lead">A page stays read for every run until you close it. Read as many as you dare: what they pay adds up. In a party, the host’s pages are read for everyone.</p><div class="pages">`;
-    MUTATORS.forEach((M, i) => {
-      const on = (pg >> i) & 1;
-      h += `<div class="page ${on ? 'on' : ''}" style="--r:${[-0.8, 0.6, -0.3, 0.9, -0.6, 0.4][i]}deg"><div class="num">${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</div><h3>${esc(M.name)}</h3>`;
-      h += `<div class="cost"><span>THE PRICE</span>${esc(M.desc)}</div><div class="pay"><span>THE PAYMENT</span>${esc(M.boon.charAt(0).toUpperCase() + M.boon.slice(1))}</div>`;
-      h += `<button class="vp-btn ${on ? 'alt' : ''}" data-page="${i}">${on ? 'Close the page' : 'Read this page'}</button></div>`;
-    });
-    h += '</div>';
-    h += `<div class="sum">${read.length ? `<b>${read.length} page${read.length > 1 ? 's' : ''} read.</b> Your runs pay ${read.map((M) => esc(M.boon)).join(', ')}.` : '<b>No pages read.</b> Your runs go as they come.'}</div>`;
-    return h + '</div></div>';
+    const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Tin Star']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
+    const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hy = Meta.hybridOf(lgun), sg = SIGS()[lgun];
+    let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
+    h += `<div class="vp-body"><div class="lx"><div class="lxguns">`;
+    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridOf(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? '  -  hybrid' : ''}</span></div></div>`; }
+    h += `</div><div class="lxmain"><div class="lxres"><span>${itemPic('binding', 30)} <b>${fmt(Meta.bindings())}</b> Myconid Bindings</span><span>${itemPic('shard', 30)} <b>${fmt(Meta.shards())}</b> Psiloshards</span></div>`;
+    h += `<div class="lxhero"><img src="${H.thumb('gun', lgun)}" alt=""><div><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div></div>`;
+    // evolve
+    h += '<div class="lxbox"><h4>EVOLVE</h4>';
+    if (!sg) h += '<p class="dim">This gun has no special to wake.</p>';
+    else {
+      h += `<p><b>${esc(sg.name)}</b>: ${esc(sg.short || '')}</p>`;
+      if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. Its special is on.</p>';
+      else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}.</p>`;
+      else h += `<button class="vp-btn" data-evolve ${Meta.shards() >= EVOLVE_SHARDS ? '' : 'disabled'}>Evolve  ${itemPic('shard', 24)} ${EVOLVE_SHARDS}</button>${Meta.shards() < EVOLVE_SHARDS ? '<p class="dim">You need a Psiloshard. Any enemy can drop one; elites and bosses far more often.</p>' : ''}`;
+    }
+    h += '</div><div class="lxbox"><h4>HYBRID SOCKET</h4>';
+    if (Hy) {
+      const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = bindCost(Hy.lv);
+      h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
+      h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv ${Meta.bindings() >= c ? '' : 'disabled'}>Level up  ${itemPic('binding', 24)} ${c}</button>${Meta.bindings() < c ? `<p class="dim">Myconid Bindings drop from elites and bosses on level ${BIND_FROM} and later.</p>` : ''}`;
+    } else {
+      const top = GUN_MODS.filter((M) => Meta.modLevel(M.id) >= MOD_MAX);
+      lpick = lpick.filter((id) => top.some((M) => M.id === id));
+      h += `<p class="dim">Pick two gun mods at rank ${MOD_MAX}. They become one hybrid in this gun’s own socket, for good. The hybrid starts at level 1 and both mods go back to rank 1.</p>`;
+      if (!top.length) h += `<p class="dim">You have no gun mods at rank ${MOD_MAX} yet.</p>`;
+      else h += `<div class="lxmods">${top.map((M) => `<div class="lxm ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
+      if (lpick.length === 2) { const [a, b] = lpick; h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p><button class="vp-btn" data-bind>Bind them to ${esc(lgun)}</button>`; }
+    }
+    h += '</div></div></div></div>';
+    return h;
   }
   function wireLectern() {
-    el.querySelectorAll('[data-page]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); Meta.toggleMut(+b.dataset.page); const on = (Meta.pages() >> +b.dataset.page) & 1; sound(on ? 'S_PowerUp' : 'S_UISelect', 0.6); render(); }; });
+    el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; sound('S_UIMove', 0.5); render(); }; });
+    el.querySelectorAll('[data-lm]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.lm; lpick = lpick.includes(id) ? lpick.filter((k) => k !== id) : lpick.concat([id]).slice(-2); sound('S_UISelect', 0.5); render(); }; });
+    const q = (k) => el.querySelector(k);
+    if (q('[data-evolve]')) q('[data-evolve]').onclick = (e) => { e.stopPropagation(); if (Meta.evolveGun(lgun)) { sound('S_LevelUp', 0.9); if (H.changed) H.changed(); } render(); };
+    if (q('[data-bind]')) q('[data-bind]').onclick = (e) => { e.stopPropagation(); if (lpick.length === 2 && Meta.makeHybrid(lgun, lpick[0], lpick[1])) { lpick = []; sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } render(); };
+    if (q('[data-hylv]')) q('[data-hylv]').onclick = (e) => { e.stopPropagation(); if (Meta.levelHybrid(lgun)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); };
   }
 
   // ------------------------------------------------------------------ the Training Yard: Old Hobnail's lessons

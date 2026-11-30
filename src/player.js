@@ -5,7 +5,7 @@
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
-import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT } from './mods.js';
+import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
 import { strainRGB } from './blight.js';
@@ -243,7 +243,8 @@ export class Player {
     });
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;   // what Old Hobnail has taught this class
-    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } }   // the gun in hand's weapon mods (mods.js, NOTES 114)
+    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+      const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { const m = modStat(id, Hy.lv); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
     for (const id of Meta.bodyModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // character mods (NOTES 117)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
@@ -2650,6 +2651,9 @@ export class Player {
       if (Meta.giveMod(pick.id)) { (this.modsRun = this.modsRun || []).push(pick.id); this.game.banner(`MOD FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`New mod: ${pick.name}. Fit it at the Mutation Bench.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); }
       else { this.toast(`Duplicate ${pick.name}. Recycle it for spores at the Mutation Bench.`, '#c8f5a0'); this.sparesRun = (this.sparesRun || 0) + 1; }
     }
+    // the Lectern's resources (NOTES 126): a Myconid Binding now and then from elites on level 15 on; a Psiloshard, rarely
+    if (Math.random() < bindChance(E, pw)) { Meta.addBindings(1); this.bindRun = (this.bindRun || 0) + 1; this.toast('Myconid Binding. Level a hybrid mod with it at the Lectern.', '#bfff9a'); this.play('S_Upgrade', 0.7, 1.3); }
+    if (Math.random() < shardChance(E)) { Meta.addShards(1); this.shardRun = (this.shardRun || 0) + 1; this.game.banner('PSILOSHARD', [0.7, 0.55, 1], 3); this.toast('Psiloshard. Evolve a level 30 gun with it at the Lectern.', '#c0a8ff'); this.play('S_LevelUp', 0.9, 1.2); }
   }
   // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes
   killCredit() { return this.game.descent && HORDE ? killCredit(this.game.round) : 1; }

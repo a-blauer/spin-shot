@@ -70,3 +70,15 @@ export const modLine = (id, lv, W) => {
 // what a kill pays in spores, and its chance of a mod: elites and bosses far more; deeper levels pay more spores
 export const sporesFor = (E, power) => (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));
 export const modChance = (E) => (E.isBoss ? 1 : E.elite ? 0.06 : 0.004);
+
+// ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its
+// own socket. At level L it gives both mods as they are at rank L; it starts at 1 and climbs on Myconid Bindings.
+// Evolving a gun at level 30 opens its special, for one Psiloshard.
+export const HYBRID_MAX = 10;
+export const bindCost = (L) => [1, 1, 2, 2, 3, 3, 4, 5, 6][Math.max(1, L) - 1] || 0;   // Myconid Bindings for L to L+1
+export const EVOLVE_SHARDS = 1;
+export const BIND_FROM = 15;   // bindings drop from level 15 on
+// what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
+export const bindChance = (E, power) => ((E.elite || E.isBoss) && power >= BIND_FROM ? 0.08 : 0);
+export const shardChance = (E) => (E.elite || E.isBoss ? 0.005 : 0.0001);
+export const itemPic = (k, size = 28) => `<img src="ui/items/${k}.webp" alt="" width="${size}" height="${size}" style="vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;

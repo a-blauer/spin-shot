@@ -9,10 +9,11 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
+export const OLD_GONE = true;   // parts, buffs, heirlooms, machines and blades are no longer earned or shown (NOTES 127)
 // gun levels are in mods.js now (NOTES 116): 30 of them, opening mod slots and, at 30, the gun's special and a gold finish
 
 // the maps, in lobby order (ids match maps.js). The heirloom is a Common buff you may start a run with.
@@ -127,7 +128,7 @@ export const SKINS = [
 ];
 
 // ---- challenges. stat = lifetime counter (or best value) the challenge reads; the rest is what it unlocks.
-export const GROUPS = ['Combat', 'The Descent', 'The Workshop', 'Survival'];
+export const GROUPS = ['Combat', 'The Levels', 'Mods and Guns', 'Survival'];
 export const ACHIEVEMENTS = [
   { id: 'kills25', group: 0, name: 'First Blood', desc: 'Kill 300 enemies', stat: 'kills', need: 300, renown: 250 },
   { id: 'kills250', group: 0, name: 'Exterminator', desc: 'Kill 3,000 enemies', stat: 'kills', need: 3000, parts: ['Black Lightning'] },
@@ -166,6 +167,23 @@ export const ACHIEVEMENTS = [
   { id: 'maps3', group: 3, name: 'Globetrotter', desc: 'Clear three different Survival maps', stat: 'mapsCleared', need: 3, renown: 1200 },
   { id: 'maps6', group: 3, name: 'Polyshot', desc: 'Clear all six Survival maps', stat: 'mapsCleared', need: 6, renown: 3000 },
 ];
+// the level game (NOTES 127): challenges that counted the old roguelike's things (rooms, Descent wins, difficulties,
+// parts, evolves, the Compressor, the Fortune Teller, ascensions, wall-running, Survival maps) count the new ones
+// instead. Same slot in the list, so a save that earned one keeps it; renown for a reward, since renown raises your rank.
+{ const NEW = {
+    wall150: [2, 'Spore Hoarder', 'Earn 5,000 spores', 'sporesEarned', 5000, 800],
+    d5: [1, 'Out the Door', 'Clear level 3', 'lvCleared', 3, 150], d10: [1, 'Into the Woods', 'Clear level 6', 'lvCleared', 6, 400],
+    d15: [1, 'The Works', 'Clear level 10', 'lvCleared', 10, 800], dwin: [1, 'Under the Hill', 'Clear level 15', 'lvCleared', 15, 1500],
+    dwin5: [1, 'The Whole Valley', 'Clear every level', 'lvCleared', 19, 3000], rooms100: [1, 'Regular', 'Clear 30 levels (repeats count)', 'lvClears', 30, 1500],
+    dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
+    dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
+    fit50: [2, 'Tinkerer', 'Fit mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
+    maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 24, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
+    fort15: [2, 'Binder', 'Find 5 Myconid Bindings', 'bindsFound', 5, 600], asc1: [2, 'Shard', 'Find a Psiloshard', 'shardsFound', 1, 1000],
+    maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
+  };
+  for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
+
 
 const fresh = () => ({ stats: {}, got: {}, claimed: {}, gunXp: {}, skin: 'drifter', look: Object.assign({}, DEFAULT_LOOK), cos: {} });
 let S = fresh();
@@ -182,6 +200,7 @@ const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 const PART_GROUPS = { Holster: ['Holster Loader'], Draw: ['Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
 export function rewardText(A) {
   const out = [];
+  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.renown) out.push(`+${A.renown.toLocaleString()} renown`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
   if (A.starter) out.push(`${A.starter} as a starting gun`);
   if (A.machine) out.push(`Machine: ${MACHINE_NAMES[A.machine]}`);
   if (A.parts) { const L = A.parts.flatMap((n) => PART_GROUPS[n] || [n]); out.push(`New part${L.length > 1 ? 's' : ''}: ${L.join(', ')}`); }
@@ -208,7 +227,7 @@ const BY_KEY = new Map(MILESTONES.map((M) => [M.key, M]));
 const hasReward = (M) => !!rewardText(M.reward);
 // 'locked' (goal not met), 'ready' (met, waiting to be claimed) or 'claimed'
 const stateOf = (M) => (!M.ok() ? 'locked' : S.claimed[M.key] || !hasReward(M) ? 'claimed' : 'ready');
-const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.renown; if (n) S.stats.xp = (S.stats.xp || 0) + n; };
+const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.renown; if (n) S.stats.xp = (S.stats.xp || 0) + n; if (M.reward && M.reward.guns) { S.owned = S.owned || { guns: {} }; S.owned.guns = S.owned.guns || {}; for (const g of M.reward.guns) S.owned.guns[g] = 1; } };   // a gun it unlocks is yours at once (NOTES 127)
 function recompute() {
   lockedGuns = new Set(); lockedUps = new Set(); lockedBlades = new Set(); earnedSkins = new Set(['drifter']);
   for (const M of MILESTONES) {
@@ -485,22 +504,29 @@ export const Meta = {
   // fitted to any number of guns (each gun its own loadout, as many slots as levels cleared allow). A mod found again
   // is kept as a spare copy, to recycle into spores at the Mutation Bench.
   spores() { return S.spores || 0; },
-  addSpores(n) { S.spores = (S.spores || 0) + n; dirty = true; },
+  addSpores(n) { S.spores = (S.spores || 0) + n; if (n > 0) S.stats.sporesEarned = (S.stats.sporesEarned || 0) + n; dirty = true; },
   modLevel(id) { return (S.mods && S.mods[id]) || 0; },
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
-  giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; this.save(); return true; },
+  giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.addSpores(RECYCLE); this.save(); return RECYCLE; },
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
-  modsOn(gun) { const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && !modOf(id).body).slice(0, cap); },
+  modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
+    const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && !modOf(id).body).slice(0, cap); },
   // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
   bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
   toggleBodyMod(cls, id) { if (!this.modLevel(id) || !modOf(id) || !modOf(id).body) return false; S.modsBody = S.modsBody || {}; const E = this.bodyModsOn(cls); if (E.includes(id)) S.modsBody[cls] = E.filter((k) => k !== id); else if (E.length < bodySlots(this.clsLevel(cls))) S.modsBody[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
-  toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body) return false; S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
-  upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; dirty = true; this.save(); return true; },
+  // a mod sits on one gun at a time (NOTES 127). On a gun you are taking down, it has to come off there first; on any
+  // other gun, fitting it here moves it
+  modHome(id, except) { const G = S.modsGun || {}; for (const g in G) if (g !== except && (G[g] || []).includes(id)) return g; return null; },
+  modBlocked(gun, id) { const h = this.modHome(id, gun); return h && this.loadout().includes(h) ? h : null; },
+  unfitEverywhere(id, except) { const G = S.modsGun || {}; for (const g in G) if (g !== except) G[g] = (G[g] || []).filter((k) => k !== id); },
+  toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body) return false;
+    if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; this.unfitEverywhere(id, gun); this.bump('fits'); } S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
+  upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
-  clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n); },
+  clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n); },
   levelPick() { return Math.max(1, Math.min((S.levels && S.levels.pick) || 1, this.levelsCleared() + 1)); },
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then it can be found at the bottom of the Descent` : 'Found at the bottom of the Descent, guarded by its last boss'; },
@@ -568,14 +594,30 @@ export const Meta = {
   gunLevel(name) { return gunLevelOf(S.gunXp[name] || 0); },
   // [into this level, the span of it] for a bar; span 0 at the top
   gunLevelInfo(name) { const x = S.gunXp[name] || 0, L = gunLevelOf(x); return { level: L, into: L >= GUN_MAX ? 0 : x - GUN_XP[L], span: L >= GUN_MAX ? 0 : GUN_XP[L + 1] - GUN_XP[L] }; },
-  // a gun's special works once it is level 30 (the test harness has every one: unlockAll)
-  gunMaxed(name) { return unlockAll || this.gunLevel(name) >= GUN_MAX; },
+  // a gun's special works once it has been evolved at the Lectern, which it can be at level 30 (the test harness has
+  // every one: unlockAll) (NOTES 126)
+  gunMaxed(name) { return unlockAll || !!(S.evolved && S.evolved[name]); },
+  gunEvolved(name) { return !!(S.evolved && S.evolved[name]); },
+  canEvolve(name) { return this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
+  evolveGun(name) { if (!this.canEvolve(name) || this.shards() < EVOLVE_SHARDS) return false; S.shards -= EVOLVE_SHARDS; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
+  // the Lectern's two resources
+  bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
+  shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
+  // a gun's hybrid: { a, b, lv } or null. Made once, for good; the two mods go back to rank 1
+  hybridOf(gun) { return (S.hybrid && S.hybrid[gun]) || null; },
+  makeHybrid(gun, a, b) {
+    const A = modOf(a), B = modOf(b); if (!gun || this.hybridOf(gun) || !A || !B || a === b || A.body || B.body || this.modLevel(a) < MOD_MAX || this.modLevel(b) < MOD_MAX) return false;
+    S.hybrid = S.hybrid || {}; S.hybrid[gun] = { a, b, lv: 1 };
+    for (const id of [a, b]) { if (this.modSpare(id) > 0) { S.modSpare[id]--; S.mods[id] = 1; } else delete S.mods[id]; this.unfitEverywhere(id); }   // used up (NOTES 127): a spare copy, if there is one, takes its place at rank 1
+    this.bump('hybrids'); dirty = true; this.save(); return true;
+  },
+  levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = bindCost(H.lv); if (this.bindings() < c) return false; S.bindings -= c; H.lv++; dirty = true; this.save(); return true; },
   addGunKill(name, xp = 1) {
     const before = this.gunLevel(name);
     S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;
     const after = this.gunLevel(name);
     if (after > before) {
-      events.push({ type: 'gun', name, level: after, slot: modSlots(after) > modSlots(before), max: after >= GUN_MAX });
+      events.push({ type: 'gun', name, level: after, slot: modSlots(after) > modSlots(before), max: after >= GUN_MAX });   // at 30: ready to evolve at the Lectern
       if (after >= GUN_MAX) this.bump('mastered');
       this.save();
     }
