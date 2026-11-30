@@ -1867,3 +1867,20 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - HUD in a level: SPORES +n and new mods under the level line; the clear screen says what the level paid.
 - Checked (tests/pivot/b3.json): spores per kill at power 3, three boss drops give three mods and fill the two slots,
   levelling Runner Roots to 5 costs 260 and takes move speed from +3% to +15%.
+
+## (113) Pivot batch 4: the town as the hub
+- The Lucky Toadstool is gone from the east street (behind FEAT.casino). In its place, the Mycelarium
+  (map_village.js buildMycelarium): a great pale-green cap on root pillars over a flagstone floor with a mossy middle;
+  the spore vat in the middle (a brass-banded column of green on a stone plinth, spores hanging round it, a green lamp);
+  the Mutation Bench across the room facing the door, jars glowing in six mod colours, pipes along the floor from the
+  vat; shelves of books and jars round the back (filled on both sides, so the outside looks right); drying racks of
+  mushrooms; glowing mushroom beds up the street; spore lanterns under the gills; a new painted board (village_signs
+  'spore': "The Mycelarium / MUTATION BENCH") over the door.
+- Fernwick the mycologist stands behind the bench (village.js PEOPLE.mods); the bench's use point is VSPOTS.mods (in
+  front of it, 680 west of the vat's room centre).
+- Stations that a level opens say so: "Opens when you clear level N" (the Forge, the Training Yard, the Lectern). The
+  Way Down's prompt names the next level to clear.
+- Checked: float scan 0; the clip scan's new hits are decoration inside solid volumes (floor rings under the bench, the
+  vat lid inside its column); walking to the bench and pressing E opens it; stills from the street, north, south,
+  inside and above (out/mycelarium_1, _2). dg0 55, combat errs [].
+- Next, when the mod list arrives: replace mods.js MODS (stat, per level, text); slot and cost curves are in mods.js too.

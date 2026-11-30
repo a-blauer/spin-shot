@@ -1,0 +1,6 @@
+{"w": 1280, "h": 720, "query": "&map=6", "steps": [
+ {"js": "const g=__dmh;g.godMode=true;__sim(10);g.villageRT.enter();__sim(30);'v'"},
+ {"js": "(()=>{const g=__dmh,V=g.villageRT,P=g.player;const [a,b]=V.w(1570,0),[e,f]=V.w(2250,0);P.pos.set(a,100,b);P.vel.set(0,0,0);P.yaw=Math.atan2(-(e-a),-(f-b));P.pitch=-0.15;__sim(20);const I=g.interactables.filter(I=>I.village).map(I=>[I.village,Math.round(Math.hypot(I.pos.x-P.pos.x,I.pos.z-P.pos.z))]).sort((p,q)=>p[1]-q[1]).slice(0,3);__sim(1,{interact:1});__sim(5);const open=document.querySelector('#mb').classList.contains('on');return JSON.stringify({near:I,benchOpen:open});})()"},
+ {"js": "(()=>{const g=__dmh;document.querySelector('#mb .close')&&document.querySelector('#mb .close').click();__sim(5);const gate=g.villageRT.uses.find(I=>I.village==='gate');const mods=g.villageRT.uses.find(I=>I.village==='mods');const forge=g.villageRT.uses.find(I=>I.village==='gunshop');return [gate.q.prompt(),mods.q.prompt(),forge.q.prompt()].join(' || ');})()"},
+ {"wait": 300}, {"shot": "town_use"}
+]}

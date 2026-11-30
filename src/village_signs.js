@@ -76,6 +76,35 @@ function paint(kind, o) {
     if (o.sub) { letter(g, o.text, W / 2, H * 0.56, H * 0.36, { fill: o.fill || ['#fff6e0', '#f2d9a0'], maxW: W - 150 }); letter(g, o.sub, W / 2, H * 0.84, H * 0.15, { font: `italic 600 ${H * 0.15}px ${SERIF}`, fill: ['#f6e2b8'], stroke: '#3a2210', sw: 0.12, maxW: W - 170 }); }
     else letter(g, o.text, W / 2, H * 0.66, H * 0.46, { fill: o.fill || ['#fff6e0', '#f2d9a0'], maxW: W - 150 });
     if (o.leaves) { for (const sx of [70, W - 70]) for (let k = 0; k < 5; k++) { g.save(); g.translate(sx + (k - 2) * 12, 18 + (k % 2) * 6); g.rotate((k - 2) * 0.4); g.fillStyle = k % 2 ? '#5c8e3a' : '#76a844'; g.beginPath(); g.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2); g.fill(); g.restore(); } }
+  } else if (kind === 'spore') {
+    // the Mycelarium (NOTES 113): an arched board of dark teal, a pale glowing mushroom on its crown, spores drifting
+    // round it, and the bench's name. Drawn once; the spores pulse slowly (draw).
+    c.width = 1400; c.height = 720;
+    const base = document.createElement('canvas'); base.width = c.width; base.height = c.height; const b = base.getContext('2d');
+    const shape = (gg, inset) => { const x0 = 40 + inset, x1 = 1360 - inset, y1 = 680 - inset, top = 250 + inset; gg.beginPath(); gg.moveTo(x0, y1 - 30); gg.lineTo(x0, top + 70); gg.quadraticCurveTo(x0, top, x0 + 120, top - 40); gg.quadraticCurveTo(700, 40 + inset * 1.4, x1 - 120, top - 40); gg.quadraticCurveTo(x1, top, x1, top + 70); gg.lineTo(x1, y1 - 30); gg.quadraticCurveTo(x1, y1, x1 - 30, y1); gg.lineTo(x0 + 30, y1); gg.quadraticCurveTo(x0, y1, x0, y1 - 30); gg.closePath(); };
+    shape(b, 0); const og = b.createLinearGradient(0, 80, 0, 680); og.addColorStop(0, '#3a2a1a'); og.addColorStop(1, '#1e140c'); b.fillStyle = og; b.fill();
+    shape(b, 18); const rg = b.createLinearGradient(0, 100, 0, 660); rg.addColorStop(0, '#1f5a52'); rg.addColorStop(0.6, '#163f3a'); rg.addColorStop(1, '#0d2824'); b.fillStyle = rg; b.fill();
+    b.lineWidth = 6; b.strokeStyle = '#9affc8'; b.stroke(); shape(b, 34); b.lineWidth = 2.5; b.strokeStyle = 'rgba(154,255,200,0.55)'; b.stroke();
+    // the mushroom: a pale stem, a glowing cap with darker gills under it
+    b.save(); b.translate(700, 200);
+    const halo = b.createRadialGradient(0, -20, 10, 0, -20, 170); halo.addColorStop(0, 'rgba(160,255,210,0.55)'); halo.addColorStop(1, 'rgba(160,255,210,0)'); b.fillStyle = halo; b.fillRect(-200, -200, 400, 320);
+    b.fillStyle = '#eef7e8'; b.beginPath(); b.moveTo(-18, 0); b.quadraticCurveTo(-24, 50, -30, 66); b.lineTo(30, 66); b.quadraticCurveTo(24, 50, 18, 0); b.fill(); b.strokeStyle = '#0d2824'; b.lineWidth = 4; b.stroke();
+    const cg = b.createLinearGradient(0, -80, 0, 8); cg.addColorStop(0, '#d8fff0'); cg.addColorStop(1, '#6ad9b0'); b.fillStyle = cg;
+    b.beginPath(); b.moveTo(-86, 8); b.bezierCurveTo(-86, -86, 86, -86, 86, 8); b.quadraticCurveTo(0, 22, -86, 8); b.fill(); b.lineWidth = 5; b.stroke();
+    b.strokeStyle = 'rgba(13,40,36,0.5)'; b.lineWidth = 2; for (let k = -5; k <= 5; k++) { b.beginPath(); b.moveTo(k * 14, 14); b.lineTo(k * 6, 4); b.stroke(); }
+    b.restore();
+    letter(b, 'The Mycelarium', 700, 360, 70, { font: `italic 600 70px ${SERIF}`, fill: ['#e8fff4', '#b8f5d8'], stroke: '#0a1f1c', sw: 0.1 });
+    letter(b, 'MUTATION BENCH', 700, 520, 150, { fill: ['#f2fff8', '#8affc1'], stroke: '#0a1f1c', sw: 0.13, maxW: 1140, track: 5 });
+    b.fillStyle = 'rgba(200,255,225,0.85)'; b.font = `800 34px ${ROUND}`; b.textAlign = 'center'; if ('letterSpacing' in b) b.letterSpacing = '8px'; b.fillText('MODS WORN  ·  MODS GROWN', 700, 618); if ('letterSpacing' in b) b.letterSpacing = '0px';
+    // drifting spores: fixed places, each glowing a little brighter in turn
+    let sd = 5; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), spores = Array.from({ length: 34 }, () => [120 + rnd() * 1160, 260 + rnd() * 380, 4 + rnd() * 7]);
+    draw = (phase) => {
+      g.clearRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0);
+      g.save(); shape(g, 18); g.clip();
+      spores.forEach(([x, y, r], i) => { const on = (i + phase) % 3 === 0, rr2 = r * (on ? 2.4 : 1.6); const gr = g.createRadialGradient(x, y, 0, x, y, rr2); gr.addColorStop(0, on ? 'rgba(220,255,235,0.95)' : 'rgba(170,255,210,0.55)'); gr.addColorStop(1, 'rgba(140,255,200,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr2, 0, Math.PI * 2); g.fill(); });
+      g.restore();
+    };
+    draw(0);
   } else if (kind === 'stone') {
     const W = 1100, H = 320; c.width = W; c.height = H;
     rr(g, 8, 8, W - 16, H - 16, 26); const sg = g.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, '#b8b0a2'); sg.addColorStop(1, '#8a8274'); g.fillStyle = sg; g.fill();
@@ -99,7 +128,7 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
         float d = distance(vW, cameraPosition); float f = clamp(1.0 - exp(-max(d - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w * (1.0 - uGlow * 0.7);
         gl_FragColor = vec4(mix(c, fogColor, f), 1.0); }`,
   });
-  const back = new THREE.MeshBasicMaterial({ color: kind === 'stone' ? 0x8a8274 : kind === 'marquee' ? 0x3a1e0c : 0x5a3a1e });
+  const back = new THREE.MeshBasicMaterial({ color: kind === 'stone' ? 0x8a8274 : kind === 'marquee' || kind === 'spore' ? 0x3a1e0c : 0x5a3a1e });
   const aspect = P.canvas.width / P.canvas.height, w = h * aspect, grp = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); grp.add(front);
   const rear = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), back); rear.rotation.y = Math.PI; rear.position.z = -1.5; grp.add(rear);

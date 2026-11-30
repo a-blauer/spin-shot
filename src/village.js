@@ -9,7 +9,8 @@ import { VSPOTS } from './map_village.js';
 import { buildCharacter, animateCharacter } from './character.js';
 import { DEFAULT_LOOK, COSMETICS } from './cosmetics.js';
 import { buildPortal, tickPortal } from './portal.js';
-import { Meta } from './meta.js';
+import { Meta, UNLOCK_AT } from './meta.js';
+import { levels, levelOf } from './levels.js';
 import { makeSign, signFontsReady } from './village_signs.js';
 import { CasinoRigs } from './casino_world.js';
 import { FEAT } from './data.js';
@@ -24,6 +25,7 @@ const PEOPLE = {
   trainer: { name: 'Old Hobnail', look: GNOME_LOOK.trainer, need: 'trainer' },
   lectern: { name: 'Mother Inkcap', look: GNOME_LOOK.lectern, need: 'lectern' },
   shop: { name: 'Mossbottom', look: look({ hat: 'acorn', outfit: 'apron', beard: 'round', haircol: 'grey', nose: 'potato', tone: 't3', hatcol: 'mustard', face: 'none' }) },
+  mods: { name: 'Fernwick', look: look({ hat: 'mushroom', outfit: 'apron', face: 'specs', beard: 'forked', haircol: 'snow', nose: 'long', tone: 't6' }) },   // the mycologist at the Mutation Bench
   records: { name: 'Penwick', look: look({ hat: 'gnome', hatcol: 'navy', hattip: 'tassel', outfit: 'pinstripe', face: 'specs', neck: 'bowtie', beard: 'long', haircol: 'snow', nose: 'long', tone: 't2' }) },
   gate: { name: 'Old Brannock', look: look({ hat: 'cap', outfit: 'rancher', beard: 'braid', haircol: 'ginger', nose: 'bulb', tone: 't5', back: 'pack' }) },
   roulette: { name: 'Pip', look: look({ hat: 'gambler', outfit: 'quilted', beard: 'short', haircol: 'black', nose: 'button', tone: 't9', hatcol: 'red' }) },
@@ -88,7 +90,7 @@ export class Village {
       if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
       g.scene.add(root); const p = { key, root, name, yaw0: yaw, yaw, at: [wx, wy], t: Math.random() * 10, said: 0, need: '' }; this.people.push(p); return p;
     };
-    for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
+    for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records', 'mods']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
     if (FEAT.casino) for (const k of ['roulette', 'blackjack', 'dice']) person(k, VSPOTS.casino[k].npc, PEOPLE[k].look, PEOPLE[k].name);   // the casino is closed (NOTES 110)
     VSPOTS.folk.forEach((f, i) => person('folk', f, FOLK[i % FOLK.length], ''));
     // a thing to use: a prompt within reach, and E opens its window
@@ -100,12 +102,12 @@ export class Village {
     };
     use('shop', VSPOTS.shop.at, () => `[E] Clothes  -  Mossbottom’s counter\nGold: ${Meta.gold().toLocaleString()}`, null, 260);
     // the rescued: each station stands empty, and tells you so, until its gnome is home
-    const lost = (id) => `${gnomeOf(id).name} is lost at the bottom of the Descent.\nBeat its last boss to bring them home.`;
+    const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
     use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Forge  -  Flintwhistle\nAscension points: ${Meta.ap().toLocaleString()}` : `The Forge stands cold.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
     use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[E] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
     use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; const n = Meta.pages(), c = n ? n.toString(2).split('1').length - 1 : 0; return `[E] The Lectern  -  Mother Inkcap\n${c ? `${c} page${c > 1 ? 's' : ''} read for your next run` : 'A harder run for a richer haul'}`; }, null, 260, () => Meta.gnomeHome('lectern'));
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
-    use('mods', VSPOTS.casino.roulette.at, () => `[E] The Mutation Bench\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 260);   // where the casino was, until the town is laid out again
+    use('mods', VSPOTS.mods.at, () => `[E] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
     use('wardrobe', VSPOTS.wardrobe.at, () => '[E] Wardrobe\nChange into anything you own', null);
     use('wardrobe', VSPOTS.wardrobe.mirror, () => '[E] Mirror\nChange into anything you own', null);
     if (FEAT.casino) {
@@ -115,7 +117,7 @@ export class Village {
       VSPOTS.casino.slots.forEach((s, i) => use('slots', s, () => '[E] Slot machine', i, 150));
     }
     // the Way Down: the same arch as the rooms' doors, lit gold, its words over it
-    const gate = use('gate', VSPOTS.gate.at, () => `[E] The Way Down\n${this.g.net.role === 'client' ? 'The host starts the run' : 'Choose your run and go down'}`, null, 330);
+    const gate = use('gate', VSPOTS.gate.at, () => { if (this.g.net.role === 'client') return '[E] The Way Down\nThe host chooses the level'; const n = Math.min(levels().length, Meta.levelsCleared() + 1), L = levelOf(n); return `[E] The Way Down\nChoose a level and go down  -  next: Level ${L.n}, ${L.name}`; }, null, 330);
     buildPortal(gate, 1, 0xffcd5a, false);
     // the painted signs, once the village's lettering has loaded
     this.signs = [];

@@ -17,6 +17,7 @@ import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lan
 import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, dummy, archeryButt, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
 import { awning, barrel, hay, bench, table, bookcase } from './descent_shapes.js';
 import { wob } from './propkit.js';
+import { FEAT } from './data.js';
 
 export const VSIZE = 3000;   // the walkable square, half its side
 const STREAM_Y = -1850, GATE = [0, 2600], CASINO = [2250, 0];
@@ -67,6 +68,7 @@ export const VSPOTS = {
   trainer: { at: [YARD[0] - 400, YARD[1] + 100], npc: [YARD[0] - 220, YARD[1] + 200, Math.PI / 2 + 0.5], yaw: 0 },
   gate: { at: [GATE[0], GATE[1] - 100], npc: [520, GATE[1] - 400, 0.3] },
   records: { at: RL(215, 0), npc: [...RL(-40, 0), Math.atan2(-RF[0], -RF[1])] },
+  mods: { at: [CASINO[0] - 680, CASINO[1]], npc: [CASINO[0] - 290, CASINO[1] + 60, Math.PI / 2] },   // the Mutation Bench in the Mycelarium (NOTES 113)
   casino: {
     c: CASINO,
     // at: where you stand to play; table: where the table stands (and how it is turned); npc: the dealer, facing you
@@ -119,6 +121,65 @@ export function buildVillage(M, cx, cy) {
   // things planted by hand: a spot, kept only if it is clear (so nothing grows through a wall, a root or the road)
   const plant = (x, y, pad, fn) => { if (!clear(x, y, pad)) return false; fn(x, y); avoid.push([x, y, pad * 0.6]); return true; };
   VSPOTS.signs.length = 0; VSPOTS.smoke.length = 0;   // a rebuilt village starts its lists again
+  // ---- the Mycelarium (NOTES 113): where the Lucky Toadstool stood, at the end of the east street, a great pale-green
+  // cap on twisted roots over a round floor of flagstones and moss. In the middle, the spore vat: a brass-banded column of
+  // glowing green on a stone plinth, spores hanging in the air round it. In front of it, facing the door, the Mutation
+  // Bench, its jars glowing in the colours of the mods; Fernwick the mycologist works behind it. Shelves of jars and
+  // books round the back, drying racks of mushrooms, and glowing beds of them along the street up to the door.
+  function buildMycelarium() {
+    const [x, y] = CASINO, Rr = 1150, ex = x - Rr - 60, GL = 0x8affc1, PALE = 0xd8ffe8, stone = 0x8c8a80, stoneD = 0x77756c, moss = 0x4a6a3e;
+    avoid.push([x, y, Rr + 260]); bodies.push([x, y, Rr + 140, 1300]);
+    S(toadstoolCap(Rr, 560, 0x5fa08e), x, y, 620, 0);
+    // the floor: a stone base, rings of flagstones, a mossy middle round the vat
+    Cyl(V(x, y, 9), Rr * 2 - 100, 18, stoneD, true, false); Cyl(V(x, y, 19), Rr * 2 - 160, 2, stone, false, false);
+    // flagstones: rings of stones, each ring's joints set half a stone round from the last
+    for (let r = 340, k = 0; r < Rr - 80; r += 120, k++) {
+      Cyl(V(x, y, 20.2 + k * 0.01), (r + 120) * 2, 1, k % 2 ? stone : stoneD, false, false); Cyl(V(x, y, 20.25 + k * 0.01), r * 2 + 6, 1, 0x55534c, false, false); Cyl(V(x, y, 20.3 + k * 0.01), r * 2, 1, k % 2 ? stoneD : stone, false, false);
+      const n = Math.round((Math.PI * 2 * (r + 60)) / 170); for (let i = 0; i < n; i++) { const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2; Box(V(x + Math.cos(a) * (r + 60), y + Math.sin(a) * (r + 60), 20.9), V(116, 4, 1), 0x55534c, false, false, (a * 180) / Math.PI); }
+    }
+    Cyl(V(x, y, 21.2), 680, 1, moss, false, false); Cyl(V(x, y, 21.4), 640, 1, 0x5a7c48, false, false);
+    // the roots that hold the cap up (none across the door)
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.45, px = x + Math.cos(a) * (Rr - 230), py = y + Math.sin(a) * (Rr - 230); if (Math.cos(a) < -0.8) continue; S(rootPillar(620, i), px, py, 18, (a * 180) / Math.PI); Solid(V(px, py, 320), V(110, 110, 620), true); }
+    // spore lanterns under the gills, and a ring of soft lights round the rim
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, r = i % 3 ? 760 : 420, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; Box(V(px, py, 560), V(3, 3, 80), VC.iron, false, false); Glow(V(px, py, 505), V(34, 34, 42), i % 2 ? GL : PALE, 2); if (i % 3 === 0) Lamp(V(px, py, 490), { r: 0.6, g: 1, b: 0.78 }, 1.6, 900, false); }
+    for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; Glow(V(x + Math.cos(a) * (Rr + 6), y + Math.sin(a) * (Rr + 6), 572), V(12, 12, 12), i % 2 ? PALE : GL, 2); }
+    // the door: two posts with green lamps, the painted board over them, and a mat
+    for (const sd of [-1, 1]) { Cyl(V(ex, y + sd * 330, 200), 50, 400, VC.woodD, true, false); Glow(V(ex, y + sd * 330, 420), V(40, 40, 40), GL, 2); }
+    VSPOTS.signs.push({ kind: 'spore', o: {}, at: [ex - 14, y, 540], face: [-1, 0], h: 330, glow: 1 });
+    Box(V(ex + 260, y, 23), V(560, 220, 1), 0x2e4a3a, false, false); Box(V(ex + 260, y, 23.4), V(520, 180, 1), 0x3e6a52, false, false);
+    // the spore vat
+    const vx = x + 150;
+    Cyl(V(vx, y, 40), 600, 50, stone, true, true); Cyl(V(vx, y, 70), 540, 14, stoneD, false, false);
+    Cyl(V(vx, y, 82), 460, 12, VC.brass, false, false);
+    Glow(V(vx, y, 300), V(380, 380, 430), 0x22c46a, 1); Glow(V(vx, y, 300), V(300, 300, 380), 0x6aff9a, 1);   // the brew, brighter at its heart
+    for (const z of [110, 300, 500]) Cyl(V(vx, y, z), 410, 14, VC.brass, false, false);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; Box(V(vx + Math.cos(a) * 200, y + Math.sin(a) * 200, 300), V(10, 10, 420), VC.brass, false, false); }
+    Ball(V(vx, y, 520), V(410, 410, 150), VC.brass); Cyl(V(vx, y, 600), 50, 60, VC.brass, false, false); Ball(V(vx, y, 640), V(60, 60, 60), GL);
+    Solid(V(vx, y, 280), V(430, 430, 560), true);
+    Lamp(V(vx, y, 330), { r: 0.45, g: 1, b: 0.7 }, 2.4, 1400, false);
+    // spores hanging in the air round it
+    { let sd2 = 11; const r = () => ((sd2 = (sd2 * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 260 + r() * 640, z = 120 + r() * 420, s2 = 7 + r() * 9; Glow(V(vx + Math.cos(a) * d, y + Math.sin(a) * d, z), V(s2, s2, s2), r() < 0.5 ? PALE : GL, 2); } }
+    // pipes from the vat to the bench
+    for (const sd of [-1, 1]) { Box(V(x - 205, y + sd * 120, 27), V(250, 14, 14), VC.brass, false, false); Box(V(x - 334, y + sd * 120, 50), V(14, 14, 46), VC.brass, false, false); for (const px of [x - 110, x - 300]) Box(V(px, y + sd * 120, 27), V(10, 22, 22), VC.iron, false, false); }   // along the floor, up into the bench
+    // the Mutation Bench: a long table across the room, facing the door; jars of mods glowing on it, a scale, a book
+    const bx = x - 420;
+    S(table(560, 170, 0x6e4a2a, 0x4a2e18), bx, y, 18, 90); Solid(V(bx, y, 50), V(170, 560, 100), true);
+    const MODC = [0xff6a5a, 0x8affc1, 0xffd23a, 0x6ab0ff, 0xd88aff, 0xffa04a];
+    MODC.forEach((c, i) => { const jy = y - 225 + i * 90, jx = bx + (i % 2 ? 20 : -20); Cyl(V(jx, jy, 92), 50, 8, VC.brass, false, false); Glow(V(jx, jy, 122), V(44, 44, 54), c, 1); Cyl(V(jx, jy, 153), 50, 8, VC.brass, false, false); Cyl(V(jx, jy, 162), 18, 10, VC.brass, false, false); });   // jars of mods, glowing through
+    Box(V(bx - 30, y + 250, 98), V(70, 52, 6), 0xe8dcc0, false, false); Box(V(bx - 30, y + 250, 101), V(3, 50, 2), 0x6a4a2a, false, false);   // an open book
+    Cyl(V(bx + 30, y + 250, 104), 30, 14, 0x8a7a5a, false, false);   // a mortar
+    // shelves of jars and books round the back wall
+    for (const [a, len] of [[0, 520], [0.75, 420], [-0.75, 420]]) {
+      const px = x + Math.cos(a) * (Rr - 170), py = y + Math.sin(a) * (Rr - 170), yaw = (a * 180) / Math.PI + 90;
+      S(bookcase(len, 300, 70, 0x6e4a2a, [0x2e5a4a, 0x5a3a2a, 0x8a6a3a, 0x3a4a6a], 3 + Math.round(a * 10), true), px, py, 18, yaw); Solid(V(px, py, 170), V(len * Math.abs(Math.sin(a)) + 80, len * Math.abs(Math.cos(a)) + 80, 300), true);
+      for (let k = 0; k < 4; k++) { const t = (k - 1.5) / 4, qx = px - Math.sin(a) * len * t, qy = py + Math.cos(a) * len * t; Glow(V(qx, qy, 345), V(26, 26, 34), MODC[(k + Math.round(a * 3) + 6) % 6], 1); }
+    }
+    // drying racks: mushrooms hung on lines between the roots
+    for (const sd of [-1, 1]) { const ry = y + sd * 640, rx = x + 160; Box(V(rx, ry, 330), V(380, 3, 3), 0x4a3a2a, false, false); for (let k = 0; k < 6; k++) { const hx2 = rx - 170 + k * 68; Box(V(hx2, ry, 305), V(2, 2, 50), 0x4a3a2a, false, false); Ball(V(hx2, ry, 272), V(34, 34, 22), k % 2 ? 0xc8a878 : 0x9a7a54); Cyl(V(hx2, ry, 258), 10, 26, 0xe8dcc0, false, false); } for (const e of [-1, 1]) { Cyl(V(rx + e * 200, ry, 165), 16, 330, VC.woodD, true, false); } }
+    // glowing beds of mushrooms along the street to the door, and a few by the walls outside
+    for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) { const px = x - Rr - 760 + i * 130, py = y + sd * (290 + (i % 2) * 40); if (Math.hypot(px - x, py - y) < Rr + 120) continue; S(toadstoolCluster(0.9 + (i % 3) * 0.15, i % 2 ? 0x5fa08e : 0x8ad8b8, i + (sd > 0 ? 7 : 0)), px, py, 0, i * 47); Glow(V(px, py, 18), V(70, 70, 6), GL, 1); }
+  }
   M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => {
     // ---- the ground: deep moss, darker and mossier under the giants, sunnier meadow where the canopy opens, worn earth
     // where feet go (each patch at its own height, so overlapping ones never fight)
@@ -396,7 +457,8 @@ export function buildVillage(M, cx, cy) {
 
     // ---- the Lucky Toadstool: a giant cap on twisted roots at the end of the east street, a wooden floor, lamps under the
     // gills, the tables
-    { const [x, y] = CASINO, Rr = 1150; avoid.push([x, y, Rr + 260]); bodies.push([x, y, Rr + 140, 1300]);
+    if (!FEAT.casino) buildMycelarium();
+    if (FEAT.casino) { const [x, y] = CASINO, Rr = 1150; avoid.push([x, y, Rr + 260]); bodies.push([x, y, Rr + 140, 1300]);
       S(toadstoolCap(Rr, 560, 0xb82a2a), x, y, 620, 0);
       Cyl(V(x, y, 9), Rr * 2 - 100, 18, 0x7a4a2a, true, false); Cyl(V(x, y, 19), Rr * 2 - 160, 2, 0x8a5a34, false, false);
       for (let r = 300; r < Rr - 80; r += 130) Cyl(V(x, y, 20 + (r % 3) * 0.1), r * 2, 1, r % 260 ? 0x7a4a2a : 0x6a3e24, false, false);
