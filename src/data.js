@@ -61,6 +61,8 @@ export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 
   'SpellPower', 'ElemFire', 'ElemIce', 'ElemBlood', 'ElemShock', 'ElementDamage',
  // character mods (NOTES 117): a chance to dodge a hit
  'Evasion',
+  // the Trainer's talents (NOTES 129): spell recharge, and the Gunner's own spells
+  'SpellHaste', 'SentryTime', 'SentryDamage', 'ImbueBonus', 'UnloadTime',
 ];
 
 export const AFFIX = { Blazing: 0, Frozen: 1, Shielded: 2, Vampiric: 3, Splitting: 4, Hasted: 5, Armored: 6, Darting: 7, Gilded: 8, Volatile: 9 };

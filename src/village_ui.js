@@ -11,6 +11,8 @@ import { MAPS } from './maps.js';
 import { SYM } from './casino_symbols.js';
 import { WHEEL } from './casino_world.js';
 import { TRAINING, KIND_NAMES } from './trainer.js';
+import { TREES, TIER_NEED, nodeOf, talentMods, STAT_TXT } from './talents.js';
+import { SPELL, CLASS_SPELLS } from './spells.js';
 import { CLASSES } from './classes.js';
 import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
@@ -19,7 +21,7 @@ import { SIG } from './signatures.js';
 import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
-import { ukCorners, ukIvy } from './ui_kit.js';
+import { ukCorners, ukIvy, ukGnome, ukLock } from './ui_kit.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -234,8 +236,50 @@ export function makeVillageUI(H) {
   }
 
   // ------------------------------------------------------------------ the Training Yard: Old Hobnail's lessons
-  let tcls = '';
+  let tcls = '', tsel = '';
+  // the talent trees (NOTES 129): three branches of five tiers, a node picked shows below the tree
   function renderTrainer() {
+    if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls();
+    if (!TREES[tcls]) return renderLessons();
+    const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), B3 = TREES[C.id], R = Meta.talents(C.id), LI = Meta.clsLevelInfo(C.id);
+    if (!nodeOf(C.id, tsel)) tsel = B3[0].tiers[0][0].id;
+    let h = head('The Training Yard', 'Old Hobnail teaches every class. Points come from clearing levels as that class.');
+    h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
+    const open = CLASSES.filter((K) => Meta.classOpen(K.id));
+    if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
+    h += `<div class="tycls" style="--cc:${C.hex}">${ukGnome(C.hex, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
+    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
+    const CS = CLASS_SPELLS[C.id] || [];
+    if (CS.length) { h += '<div class="tybox"><h4>Spells</h4>'; for (const [k, lv] of CS) { const sp = SPELL[k]; if (!sp) continue; const got = LI.level >= lv; h += `<div class="tysp ${got ? 'on' : ''}"><b>${esc(sp.name)}</b><span>${got ? 'Known' : `Class level ${lv}`}</span></div>`; } h += '</div>'; }
+    const sum = {}; for (const [k, v] of talentMods(C.id, R)) sum[k] = (sum[k] || 0) + v;
+    const lines = Object.entries(sum).map(([k, v]) => STAT_TXT[k] ? STAT_TXT[k](Math.round(v * 1000) / 1000) : '').filter(Boolean);
+    h += `<div class="tybox tytot"><h4>Your talents</h4>${lines.length ? lines.map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="dim">Nothing learned yet.</p>'}</div>`;
+    h += `<button class="vp-btn alt tyreset" data-treset ${Object.keys(R).length ? '' : 'disabled'}>Unlearn all</button></aside><section class="tytree"><div class="tybrs">`;
+    for (const B of B3) {
+      const n = Meta.talentBranchRanks(C.id, B.key);
+      h += `<div class="tybr" style="--bc:${B.hex}"><header><b>${esc(B.name)}</b><span>${esc(B.blurb)}</span><i>${n}</i></header><div class="tyts">`;
+      B.tiers.forEach((T, t) => {
+        const op = Meta.talentTierOpen(C.id, B.key, t);
+        h += `<div class="tyt ${op ? 'open' : 'shut'} ${t === 4 ? 'cap' : ''} ${T.length > 1 ? 'two' : ''}">${t ? `<i class="tyvine ${op ? 'lit' : ''}"></i>` : ''}`;
+        if (!op) h += `<em class="tyneed">${ukLock('#c8b890')}<span>${TIER_NEED[t]}</span></em>`;
+        for (const x of T) {
+          const r = R[x.id] || 0, st = Meta.talentState(C.id, x.id);
+          h += `<div class="tyn st-${st} ${r ? 'has' : ''} ${x.id === tsel ? 'sel' : ''}" data-tn="${x.id}"><div class="tym">${modArt(x.art, { glow: r > 0 })}</div><div class="tyr">${Array.from({ length: x.max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</div><b>${esc(x.name)}</b></div>`;
+        }
+        h += '</div>';
+      });
+      h += '</div></div>';
+    }
+    // the picked node
+    const f = nodeOf(C.id, tsel), x = f.n, r = R[x.id] || 0, st = Meta.talentState(C.id, x.id);
+    const why = r && !Meta.canUnlearn(C.id, x.id) && st === 'max' ? 'Fully learned. Ranks above need it' : st === 'shut' ? `Needs ${TIER_NEED[f.tier]} ranks in ${f.B.name} below it` : st === 'short' ? `Needs ${fmt(x.cost)} points` : st === 'max' ? 'Fully learned' : '';
+    h += `</div><div class="tydet" style="--bc:${f.B.hex}"><div class="tym big">${modArt(x.art)}</div><div class="tyinfo"><small>${esc(f.B.name)}  -  tier ${f.tier + 1}${f.tier === 4 ? ', capstone' : ''}</small><h3>${esc(x.name)} <em>${r} / ${x.max}</em></h3>`;
+    h += r ? `<p>Now: ${esc(x.text(r))}</p>` : '';
+    h += r < x.max ? `<p class="nx">${r ? 'Next rank' : 'First rank'}: ${esc(x.text(r + 1))}</p>` : '';
+    h += `</div><div class="tyact">${why ? `<span class="tywhy">${esc(why)}</span>` : ''}${r < x.max ? `<button class="vp-btn" data-tlearn="${x.id}" ${st === 'can' ? '' : 'disabled'}>Learn  ·  ${fmt(x.cost)} pts</button>` : ''}${r ? `<button class="vp-btn alt" data-tunlearn="${x.id}" ${Meta.canUnlearn(C.id, x.id) ? '' : 'disabled title="Something above needs this rank"'}>Unlearn</button>` : ''}</div></div>`;
+    return h + '</section></div></div>';
+  }
+  function renderLessons() {
     if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls(); const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], T = TRAINING[C.id] || [], cp = Meta.cp(C.id);
     let h = head('The Training Yard', 'Old Hobnail teaches every class. Each class earns its own points on runs played as it, and spends them here.');
     h += `<div class="vp-body"><div class="yard"><div class="ctabs">${CLASSES.filter((K) => Meta.classOpen(K.id)).map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b><i>${fmt(Meta.cp(K.id))} pts</i></div>`).join('')}</div>`;
@@ -260,6 +304,11 @@ export function makeVillageUI(H) {
     return h + '</div></div>';
   }
   function wireTrainer() {
+    const on = (q, fn) => el.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); fn(b); if (H.changed) H.changed(); render(); }; });
+    on('[data-tn]', (b) => { tsel = b.dataset.tn; sound('S_UISelect', 0.5); });
+    on('[data-tlearn]', (b) => { const f = nodeOf(tcls, b.dataset.tlearn); if (Meta.learnTalent(tcls, b.dataset.tlearn)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${f.n.name} ${Meta.talentRank(tcls, f.n.id)}/${f.n.max}`, f.B.hex); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
+    on('[data-tunlearn]', (b) => { if (Meta.unlearnTalent(tcls, b.dataset.tunlearn)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
+    on('[data-treset]', () => { Meta.resetTalents(tcls); sound('S_Fit', 0.7); });
     el.querySelectorAll('[data-cls]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); tcls = b.dataset.cls; sound('S_UISelect', 0.6); render(); }; });
     el.querySelectorAll('[data-learn]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const I = TRAINING[tcls].find((q) => q.id === b.dataset.learn); if (Meta.train(tcls, I.id)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${I.kind === 'gear' ? cosItem(...I.cos.split(':')).name : I.name}`, '#ffcd5a'); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); render(); }; });
     el.querySelectorAll('[data-fit]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); Meta.setVariant(tcls, b.dataset.fit); sound('S_Fit', 0.7); render(); }; });

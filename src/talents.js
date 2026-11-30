@@ -38,3 +38,11 @@ export const nodeOf = (cls, id) => { for (const B of TREES[cls] || []) for (cons
 export const spentOn = (cls, ranks) => Object.entries(ranks || {}).reduce((a, [id, r]) => { const f = nodeOf(cls, id); return a + (f ? f.n.cost * r : 0); }, 0);
 export const branchRanks = (cls, key, ranks) => { const B = (TREES[cls] || []).find((b) => b.key === key); if (!B) return 0; let n = 0; for (const T of B.tiers) for (const x of T) n += (ranks && ranks[x.id]) || 0; return n; };
 export const talentMods = (cls, ranks) => { const out = []; for (const [id, r] of Object.entries(ranks || {})) { const f = nodeOf(cls, id); if (f && r > 0) for (const [k, v] of f.n.mods) out.push([k, v * r]); } return out; };
+// how a summed stat reads in the Trainer's totals
+export const STAT_TXT = {
+  CritChance: (v) => `+${pct(v)} crit chance`, CritDamage: (v) => `+${pct(v)} crit damage`, ReloadSpeed: (v) => `+${pct(v)} reload speed`, SwapSpeed: (v) => `+${pct(v)} swap speed`,
+  HeadshotDamage: (v) => `+${pct(v)} headshot damage`, MagSize: (v) => `+${pct(v)} magazine size`, FireRate: (v) => `+${pct(v)} fire rate`, Damage: (v) => `+${pct(v)} damage`,
+  SpellPower: (v) => `+${v} spell power`, SpellHaste: (v) => `Spells recharge ${pct(v)} faster`, SentryTime: (v) => `Sentry +${v} seconds`, ImbueBonus: (v) => `Imbue +${pct(v)} damage`,
+  UnloadTime: (v) => `Unload +${v.toFixed(1)} seconds`, SentryDamage: (v) => `Sentry +${pct(v)} damage`, MaxHealth: (v) => `+${v} max health`, MoveSpeed: (v) => `+${pct(v)} movement speed`,
+  Armor: (v) => `+${v} armor`, ShieldRegen: (v) => `+${v} shield`, Evasion: (v) => `+${pct(v)} dodge chance`, HealthRegen: (v) => `+${v} health a second`,
+};

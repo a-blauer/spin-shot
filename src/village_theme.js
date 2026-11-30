@@ -62,6 +62,69 @@ const CSS = `
 #vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #c8b0ff; font-style: normal; margin: 0 -4px; }
 #vpanel .lxhy b { display: block; font: 900 19px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhy span { color: #c8b0ff; font-size: 14px; }
 @media (max-width: 900px) { #vpanel .vp-card.uk-cab { width: 100vw; height: 100vh; border-radius: 0; } #vpanel .vp-card.uk-cab .vp-body { margin: 0 6px 6px; } }
+/* the Training Yard: talent trees (NOTES 129) */
+#vpanel .ty { display: grid; grid-template-columns: 270px 1fr; flex: 1; width: 100%; height: 100%; min-height: 0; color: #f0e4c4; }
+#vpanel .tyside { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-right: 2px solid rgba(0,0,0,.35); background: radial-gradient(ellipse at 50% 10%, rgba(127,211,255,.10), rgba(0,0,0,0) 60%), rgba(0,0,0,.18); overflow-y: auto; min-height: 0; }
+#vpanel .tyside .ctabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; }
+#vpanel .tycls { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px 10px 14px 12px; background: linear-gradient(180deg, rgba(90,62,36,.7), rgba(52,36,20,.7)); box-shadow: inset 0 1px 0 rgba(255,220,170,.14), 0 2px 0 rgba(0,0,0,.4); }
+#vpanel .tycls b { display: block; font: 800 22px "Fraunces", serif; color: var(--cc); }
+#vpanel .tycls span { font-size: 13px; color: #d8c8a0; }
+#vpanel .tybar { width: 150px; height: 7px; margin-top: 5px; border-radius: 4px; background: rgba(0,0,0,.45); overflow: hidden; }
+#vpanel .tybar i { display: block; height: 100%; background: linear-gradient(90deg, #7fa548, #c8e070); }
+#vpanel .typts { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(10,16,8,.55); box-shadow: inset 0 0 0 1.5px rgba(159,208,96,.35); }
+#vpanel .typts > b { font: 900 34px "Fraunces", serif; color: #d8f090; line-height: 1; }
+#vpanel .typts span { font-size: 14px; color: #e8dcbc; line-height: 1.2; }
+#vpanel .typts small { display: block; font-size: 12px; color: #a89c80; }
+#vpanel .tyq { position: absolute; right: 10px; top: 8px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 800 12px "Fraunces", serif; font-style: normal; color: #2a1c10; background: #c8b890; cursor: help; }
+#vpanel .tybox { padding: 8px 12px 10px; border-radius: 12px; background: rgba(0,0,0,.22); }
+#vpanel .tybox h4 { margin: 0 0 6px; font: 700 14px "Fraunces", serif; color: #b8c890; letter-spacing: .02em; }
+#vpanel .tybox p { margin: 2px 0; font-size: 13px; color: #e8dcbc; }
+#vpanel .tybox p.dim { color: #9a8e74; }
+#vpanel .tysp { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; color: #8a8068; border-bottom: 1px dashed rgba(200,184,144,.15); }
+#vpanel .tysp:last-child { border: 0; }
+#vpanel .tysp.on { color: #f0e4c4; } #vpanel .tysp.on span { color: #a8d870; }
+#vpanel .tytot { flex: 1; min-height: 60px; }
+#vpanel .tyreset { margin-top: auto; }
+#vpanel .tytree { display: flex; flex-direction: column; min-height: 0; padding: 12px 14px 12px; gap: 10px; }
+#vpanel .tybrs { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; min-height: 0; }
+#vpanel .tybr { display: flex; flex-direction: column; min-height: 0; border-radius: 16px 12px 16px 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 10%, rgba(40,28,16,.55)), rgba(24,18,10,.5)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bc) 28%, transparent), 0 3px 0 rgba(0,0,0,.35); }
+#vpanel .tybr header { position: relative; padding: 9px 12px 7px; border-bottom: 2px solid rgba(0,0,0,.3); }
+#vpanel .tybr header b { display: block; font: 800 19px "Fraunces", serif; color: var(--bc); }
+#vpanel .tybr header span { font-size: 12px; color: #c8bc98; }
+#vpanel .tybr header i { position: absolute; right: 10px; top: 10px; min-width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 15px "Fraunces", serif; font-style: normal; color: #1c140a; background: var(--bc); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+#vpanel .tyts { flex: 1; display: grid; grid-template-rows: repeat(5, 1fr); min-height: 0; padding: 4px 6px 6px; }
+#vpanel .tyt { position: relative; display: flex; justify-content: center; align-items: center; gap: 22px; min-height: 0; }
+#vpanel .tyt.two::after { content: ""; position: absolute; top: calc(50% - 10px); left: 30%; right: 30%; height: 4px; border-radius: 2px; background: rgba(120,100,70,.35); z-index: 0; }
+#vpanel .tyt.open.two::after { background: color-mix(in srgb, var(--bc) 55%, #4a6a28); }
+#vpanel .tyvine { position: absolute; left: calc(50% - 2px); top: 0; height: calc(50% - 38px); width: 4px; border-radius: 2px; background: rgba(120,100,70,.35); z-index: 0; }
+#vpanel .tyvine.lit { background: linear-gradient(180deg, #6a9a38, color-mix(in srgb, var(--bc) 70%, #6a9a38)); box-shadow: 0 0 8px color-mix(in srgb, var(--bc) 40%, transparent); }
+#vpanel .tyneed { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; font-style: normal; font: 800 12px "Fraunces", serif; color: #c8b890; opacity: .9; }
+#vpanel .tyn { position: relative; z-index: 1; width: 92px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+#vpanel .tym { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #5a4028, #2a1c10); box-shadow: inset 0 0 0 3px #6a5030, 0 3px 0 rgba(0,0,0,.45); overflow: hidden; transition: transform .12s; }
+#vpanel .tym .modart { width: 86%; height: 86%; object-fit: contain; border-radius: 50%; }
+#vpanel .tyt.cap .tyvine { height: calc(50% - 42px); }
+#vpanel .tyt.cap .tym { width: 60px; height: 60px; border-radius: 16px 12px 16px 12px; box-shadow: inset 0 0 0 3px #a08040, 0 3px 0 rgba(0,0,0,.45); }
+#vpanel .tyn.st-shut .tym { filter: grayscale(.9) brightness(.55); }
+#vpanel .tyn.st-short .tym, #vpanel .tyn.st-can .tym { filter: grayscale(.35) brightness(.85); }
+#vpanel .tyn.st-can .tym { box-shadow: inset 0 0 0 3px #a8d870, 0 3px 0 rgba(0,0,0,.45); filter: none; }
+#vpanel .tyn.has .tym { filter: none; box-shadow: inset 0 0 0 3px var(--bc), 0 0 14px color-mix(in srgb, var(--bc) 45%, transparent), 0 3px 0 rgba(0,0,0,.45); }
+#vpanel .tyn.sel .tym { transform: scale(1.12); outline: 3px solid #f4e7c8; outline-offset: 3px; }
+#vpanel .tyn:hover .tym { transform: scale(1.08); }
+#vpanel .tyn b { margin-top: 3px; font: 700 12px "Fraunces", serif; color: #e8dcbc; text-align: center; line-height: 1.1; white-space: nowrap; }
+#vpanel .tyn.st-shut b { color: #8a8068; }
+#vpanel .tyr { display: flex; gap: 3px; margin-top: 4px; }
+#vpanel .tyr i { width: 9px; height: 9px; border-radius: 50%; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1.5px rgba(200,184,144,.35); }
+#vpanel .tyr i.on { background: var(--bc); box-shadow: 0 0 5px var(--bc); }
+#vpanel .tydet { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: center; min-height: 96px; padding: 10px 14px; border-radius: 14px 12px 16px 12px; background: linear-gradient(180deg, #e8d9b0, #d4c090); color: #3a2814; box-shadow: inset 0 0 0 2px rgba(90,60,30,.35), 0 3px 0 rgba(0,0,0,.4); }
+#vpanel .tydet .tym.big { width: 70px; height: 70px; box-shadow: inset 0 0 0 3px var(--bc), 0 3px 0 rgba(0,0,0,.35); }
+#vpanel .tyinfo small { font-size: 12px; color: #7a6040; }
+#vpanel .tyinfo h3 { margin: 2px 0 4px; font: 800 22px "Fraunces", serif; color: #2a1c0c; }
+#vpanel .tyinfo h3 em { font-style: normal; font-size: 16px; color: #6a5030; margin-left: 6px; }
+#vpanel .tyinfo p { margin: 2px 0; font-size: 14px; color: #3a2814; }
+#vpanel .tyinfo p.nx { color: #3a6a1c; font-weight: 700; }
+#vpanel .tyact { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 170px; }
+#vpanel .tywhy { font-size: 12px; color: #8a3a1c; text-align: center; }
+
 `;
 let done = false;
 export function villageTheme() { if (done) return; done = true; ukInject(); const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }

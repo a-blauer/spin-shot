@@ -243,6 +243,7 @@ export class Player {
       for (const [stat, val] of DATA.upgrades[u].mods) this.stats[STAT[stat]] += val * n;
     });
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
+    if (this.cls) this.trainMods = Meta.trainedMods(this.cls.id);   // talents can change in town between levels (NOTES 129)
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;   // what Old Hobnail has taught this class
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
       const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { const m = modStat(id, Hy.lv); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)

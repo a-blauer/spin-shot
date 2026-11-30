@@ -1,0 +1,3 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta,g=__dmh;M.setUnlockAll(false);M.gnomeHome=()=>true;M.addCp('gunner',600);for(const id of ['focus','focus','focus','quick','quick','base','base','over'])M.learnTalent('gunner',id);g.godMode=true;g.descent.setLevel(2);g.descent.enter(1);__sim(30);const P=g.player;P.recompute();const SB=P.spells||P.book;const o={haste:P.stat('SpellHaste'),sentT:P.stat('SentryTime'),imb:P.stat('ImbueBonus'),sp:P.spellPower(),cd:SB?+SB.maxCd('unload').toFixed(2):'nobook'};return JSON.stringify(o);})()"}
+]}

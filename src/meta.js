@@ -9,6 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
+import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
@@ -533,7 +534,7 @@ export const Meta = {
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then it can be found at the bottom of the Descent` : 'Found at the bottom of the Descent, guarded by its last boss'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
   cpEarned(cls) { return (S.cp && S.cp[cls]) || 0; },
-  cp(cls) { const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
+  cp(cls) { if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
   addCp(cls, n) { if (!TRAINING[cls]) return 0; run.cpAcc = (run.cpAcc || 0) + n * mutBoon('cls'); n = Math.floor(run.cpAcc + 1e-6); run.cpAcc -= n; if (n <= 0) return 0; S.cp = S.cp || {}; S.cp[cls] = (S.cp[cls] || 0) + n; run.cp = (run.cp || 0) + n; dirty = true; return n; },
   // a class's gear was earned the old way if its class-level reward was claimed
   gearOld(cls, I) { return I.kind === 'gear' && !!S.stats['claim:c:' + cls + ':' + I.id.slice(4)]; },
@@ -548,7 +549,20 @@ export const Meta = {
     this.bump('trained'); dirty = true; this.save(); return true;
   },
   // what learning has done to a class: the stats of its perks and ability lessons
-  trainedMods(cls) { const out = []; for (const I of TRAINING[cls] || []) if (I.mods && this.trained(cls, I.id)) out.push(...I.mods); return out; },
+  trainedMods(cls) { if (TREES[cls]) return talentMods(cls, this.talents(cls)); const out = []; for (const I of TRAINING[cls] || []) if (I.mods && this.trained(cls, I.id)) out.push(...I.mods); return out; },
+  // ---- talent trees (NOTES 129): ranks per node, bought with class points; unlearning is free
+  talents(cls) { return (S.talents && S.talents[cls]) || {}; },
+  talentRank(cls, id) { return this.talents(cls)[id] || 0; },
+  // ranks put into a branch's tiers below this one
+  talentBelow(cls, key, tier, R = this.talents(cls)) { const B = (TREES[cls] || []).find((b) => b.key === key); let n = 0; if (B) for (let t = 0; t < tier; t++) for (const x of B.tiers[t]) n += R[x.id] || 0; return n; },
+  talentTierOpen(cls, key, tier, R) { return this.talentBelow(cls, key, tier, R) >= TIER_NEED[tier]; },
+  talentState(cls, id) { const f = nodeOf(cls, id); if (!f) return 'none'; const r = this.talentRank(cls, id); if (r >= f.n.max) return 'max'; if (!this.talentTierOpen(cls, f.B.key, f.tier)) return 'shut'; return this.cp(cls) >= f.n.cost ? 'can' : 'short'; },
+  learnTalent(cls, id) { if (!this.gnomeHome('trainer') || this.talentState(cls, id) !== 'can') return false; S.talents = S.talents || {}; S.talents[cls] = { ...this.talents(cls), [id]: this.talentRank(cls, id) + 1 }; this.bump('trained'); dirty = true; this.save(); return true; },
+  // taking a rank back is refused if it would close a tier something above still uses
+  canUnlearn(cls, id) { const f = nodeOf(cls, id); if (!f || !this.talentRank(cls, id)) return false; const R = { ...this.talents(cls), [id]: this.talentRank(cls, id) - 1 }; return f.B.tiers.every((T, t) => T.every((x) => !R[x.id] || this.talentTierOpen(cls, f.B.key, t, R))); },
+  unlearnTalent(cls, id) { if (!this.canUnlearn(cls, id)) return false; const R = { ...this.talents(cls) }; R[id]--; if (!R[id]) delete R[id]; S.talents[cls] = R; dirty = true; this.save(); return true; },
+  resetTalents(cls) { if (!S.talents || !S.talents[cls]) return; S.talents[cls] = {}; dirty = true; this.save(); },
+  talentBranchRanks(cls, key) { return branchRanks(cls, key, this.talents(cls)); },
   variant(cls) { const v = (S.variant || {})[cls] || ''; return v && this.trained(cls, v) ? v : ''; },
   setVariant(cls, id) { if (id && !this.trained(cls, id)) return; S.variant = S.variant || {}; S.variant[cls] = id || ''; dirty = true; this.save(); },
   gnomeHome(id) { return unlockAll || this.levelsCleared() >= (UNLOCK_AT[id] ?? 999); },   // opened by clearing levels now (NOTES 111), not rescues

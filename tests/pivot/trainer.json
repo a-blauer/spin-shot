@@ -1,0 +1,6 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta,P=__dmh.player;M.setUnlockAll(false);M.gnomeHome=()=>true;M.addCp('gunner',400);const o={cp0:M.cp('gunner')};for(const id of ['aim','aim','aim','hollow','hollow','hands','focus','focus','coat','coat','coat','feet'])o[id+o.cp0]=1,M.learnTalent('gunner',id);o.shut=M.talentState('gunner','dead');o.can=M.talentState('gunner','trigger');o.cp1=M.cp('gunner');o.unAim=M.canUnlearn('gunner','aim');o.unHands=M.canUnlearn('gunner','hands');P.recompute&&P.recompute();P.trainMods=M.trainedMods('gunner');o.mods=P.trainMods.length;window.__village.onVillage('trainer');return JSON.stringify(o);})()"},
+ {"wait": 1200, "shot": "ty_1"},
+ {"js": "(()=>{document.querySelector('[data-tn=\"dead\"]').click();return 1;})()"},
+ {"wait": 300, "shot": "ty_2"}
+]}

@@ -419,11 +419,11 @@ FX.frenzy = { go(I, n) { I.buff('frenzy', n > 1 ? 9 : 6); I.G.banner('FRENZY', [
   tick(I) { if (I.st.fzOn && !I.on('frenzy')) { I.st.fzOn = false; I.P.play('S_Deny', 0.4, 0.7); } else if (I.on('frenzy')) I.st.fzOn = true; } };
 
 // ---- the Gunner's (NOTES 115)
-FX.unload = { go(I) { I.buff('unload', 3); I.G.banner('UNLOAD', [1, 0.8, 0.3], 1); I.P.play('S_PowerUp', 0.8, 1.2); I.P.fovKick += 5; } };
+FX.unload = { go(I) { I.buff('unload', 3 + (I.P.stat('UnloadTime') || 0)); I.G.banner('UNLOAD', [1, 0.8, 0.3], 1); I.P.play('S_PowerUp', 0.8, 1.2); I.P.fovKick += 5; } };
 FX.sentry = {
   go(I) {
-    const at = I.floor(I.aimAt(700)), T = new Turret(I.G, at, true); T.dmgOverride = I.P.spellPower() * 0.8;
-    (I.st.sentries = I.st.sentries || []).push({ T, t: 20 }); I.P.play('S_MagIn', 0.9, 0.6); I.P.toast('Sentry: 20 seconds', '#ffcd5a');
+    const at = I.floor(I.aimAt(700)), T = new Turret(I.G, at, true); T.dmgOverride = I.P.spellPower() * 0.8 * (1 + (I.P.stat('SentryDamage') || 0)); const secs = 20 + (I.P.stat('SentryTime') || 0);
+    (I.st.sentries = I.st.sentries || []).push({ T, t: secs }); I.P.play('S_MagIn', 0.9, 0.6); I.P.toast(`Sentry: ${secs} seconds`, '#ffcd5a');
   },
   tick(I, n, dt) { const L = I.st.sentries; if (!L) return; for (const q of L) { q.t -= dt; if (q.t > 0) q.T.update(dt); else FX.sentry.gone(I, q); } I.st.sentries = L.filter((q) => q.t > 0); },
   gone(I, q) { const G = I.G; G.scene.remove(q.T.group); G.interactables = G.interactables.filter((o) => o !== q.T); G.fx.flash(q.T.pos.clone().add(V3(0, 60, 0)), [1, 0.8, 0.4], 120, 0.2, false); },
@@ -432,7 +432,7 @@ FX.sentry = {
 FX.imbue = {
   go(I) {
     const P = I.P, S = P.slot; if (!S || S.def < 0) return 'NO GUN'; if (P.reloading || S.ammo <= 0) return 'RELOAD FIRST';
-    P.imbue = { per: P.spellPower() / S.ammo, left: S.ammo, def: S.def }; I.G.banner('IMBUED', [0.75, 0.5, 1], 1); P.play('S_Energy', 0.9, 0.8);
+    P.imbue = { per: P.spellPower() * (1 + (P.stat('ImbueBonus') || 0)) / S.ammo, left: S.ammo, def: S.def }; I.G.banner('IMBUED', [0.75, 0.5, 1], 1); P.play('S_Energy', 0.9, 0.8);
   },
 };
 FX.dualwield = { go() { return 'NOT YET'; } };   // batch 7
@@ -667,7 +667,7 @@ export class Spellbook {
   keys() { return this.slots.filter(Boolean); }
   lvOf(k) { return k && this.slots.includes(k) ? this.lv[k] || 1 : 0; }
   full() { return this.slots.every(Boolean); }
-  maxCd(k) { const sp = SPELL[k]; return sp ? spellCd(sp, this.lvOf(k) || 1) : 1; }
+  maxCd(k) { const sp = SPELL[k]; return sp ? spellCd(sp, this.lvOf(k) || 1) / (1 + (this.P.stat('SpellHaste') || 0)) : 1; }
   left(k) { return this.cd[k] || 0; }
   ready(k) { return !(this.cd[k] > 0); }
   charge(k) { return 1 - clamp(this.left(k) / this.maxCd(k), 0, 1); }
