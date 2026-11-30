@@ -1931,3 +1931,9 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - The Mutation Bench has a You entry above the guns: the class, its level bar, its slots and the character mods.
 - Drops: character mods drop like any other mod (now 24 in all).
 - Checked: Vitality 150 -> 250, Armor 100, Shield fills to 100, Evasion 30% dodged 32% of 500 hits, Movement Speed +30%.
+
+(118) UI overhaul, batch 1: the menu kit and the Mutation Bench.
+- ui_kit.js: the shared look for station windows, so they read as furniture in Thimblewick: a walnut cabinet (.uk-cab) with brass corner plates (ukCorners), a carved name board (.uk-sign), felt (.uk-felt), parchment tags (.uk-parch), brass plaques and buttons (.uk-plaque, .uk-btn), a brass close knob (.uk-x), a padlock (ukLock), a spore (ukSpore), a progress ring (ukRing) and a gnome portrait in a class colour (ukGnome). Each station sets its own accent (--acc).
+- mod_art.js: a hand-drawn SVG illustration for each of the 24 mods (modArt), in a jar glow tinted by family (MOD_HUE, MOD_FAMILY).
+- The Mutation Bench is now a specimen cabinet: a rack on the left (you, as a gnome in your class colour, then each gun with its rendered picture, level and bar), the picked one on the felt (big picture, level ring, its special on a brass plaque once open, locked and dim before), a wooden rail of 8 sockets (fitted mods show their art and rank, locked ones the level that opens them), and the specimen drawer grouped by family (Handling, Damage, Projectile, Effect, Element; Body for you). Each mod is a pinned parchment tag with its art, its rank as spores, what it does now and next, rank up (spore cost) and fit. Unfound mods show a dark silhouette of their specimen.
+- Gun pictures come from main.js modelThumb (passed to makeModBench as thumb).

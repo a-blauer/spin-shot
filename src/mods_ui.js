@@ -1,106 +1,158 @@
-// The Mutation Bench (NOTES 112, 114): weapon mods. Pick a gun on the left; its slots along the top; every mod below:
-// found ones with their rank, what they give now and at the next rank, the price to rank up, fit to this gun or take off,
-// and spare copies to recycle into spores; ones not found yet as blanks, so you can see how many there are.
+// The Mutation Bench (NOTES 112, 114, 116-118): weapon and character mods, as a naturalist's specimen cabinet in the
+// Mycelarium. On the left, what you can fit mods to: you (your class) and your guns, each with its picture and level.
+// In the middle, the one picked, on the felt: its picture, its level ring, its special, and its sockets. Below, the
+// specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
 import { Meta } from './meta.js';
-import { MODS, MOD_MAX, modCost, modLine, modSlots, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots } from './mods.js';
-import { CLASSES } from './classes.js';
-import { SIG } from './signatures.js';
+import { MOD_MAX, modCost, modLine, modSlots, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
+import { SIG } from './signatures.js';
+import { CLASSES } from './classes.js';
+import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
+import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome } from './ui_kit.js';
 
 const CSS = `
-#mb { display: none; position: fixed; inset: 0; z-index: 8; background: rgba(14,8,12,0.72); cursor: default; font-family: "Barlow Condensed", sans-serif; color: #f2e8d5; align-items: center; justify-content: center; }
+#mb { display: none; position: fixed; inset: 0; z-index: 8; background: radial-gradient(80% 70% at 50% 40%, rgba(20,40,30,.55), rgba(6,10,8,.88)); cursor: default; align-items: center; justify-content: center; }
 #mb.on { display: flex; }
-#mb .box { width: min(1180px, 96vw); max-height: 92vh; overflow: auto; background: #16201a; border: 2px solid #8affc1; border-radius: 10px; padding: 18px 24px 22px; box-shadow: 0 8px 0 #07100b; }
-#mb header { display: flex; align-items: baseline; gap: 18px; border-bottom: 1px solid #2d4436; padding-bottom: 10px; margin-bottom: 14px; }
-#mb h1 { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 38px; margin: 0; color: #8affc1; letter-spacing: 1px; }
-#mb .spores { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: 26px; color: #d9f7a8; flex: 1; }
-#mb .spores small { font-family: "Barlow Condensed", sans-serif; font-size: 16px; color: #9fb8a8; margin-left: 6px; }
-#mb h2 { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 22px; margin: 4px 0 10px; letter-spacing: 1px; }
-#mb button { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: 18px; letter-spacing: 1px; border: 0; border-radius: 6px; cursor: pointer; padding: 7px 14px; }
-#mb .close { background: #f2e8d5; color: #140d12; box-shadow: 0 4px 0 #07100b; }
-#mb .slots { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
-#mb .slot { width: 170px; height: 74px; border-radius: 8px; border: 2px dashed #3d5a48; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; box-sizing: border-box; font-size: 16px; color: #7f9a8a; }
-#mb .slot.full { border: 2px solid #8affc1; background: #1f2f25; color: #f2e8d5; cursor: pointer; }
-#mb .slot.full b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 20px; color: #8affc1; }
-#mb .slot.lock { border-style: solid; border-color: #2a3830; background: #121a15; }
-#mb .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-#mb .mod { background: #1d2a22; border-radius: 8px; padding: 10px 12px 12px; border: 2px solid transparent; }
-#mb .mod.on { border-color: #8affc1; }
-#mb .mod b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 22px; color: #d9f7a8; display: block; }
-#mb .mod .lv { font-size: 15px; color: #9fb8a8; }
-#mb .mod .pips { display: flex; gap: 3px; margin: 6px 0; }
-#mb .mod .pips i { flex: 1; height: 6px; border-radius: 2px; background: #2d4436; }
-#mb .mod .pips i.f { background: #8affc1; }
-#mb .mod p { margin: 4px 0 8px; font-size: 17px; line-height: 1.2; }
-#mb .mod p span { color: #9fb8a8; }
-#mb .mod .row { display: flex; gap: 8px; }
-#mb .up { background: #d9f7a8; color: #10180f; box-shadow: 0 3px 0 #07100b; }
-#mb .up:disabled { background: #2d4436; color: #6f8a7a; box-shadow: none; cursor: default; }
-#mb .wear { background: #2d4436; color: #f2e8d5; }
-#mb .wear.on { background: #8affc1; color: #10180f; }
-#mb .unknown { background: #141c17; border-radius: 8px; padding: 10px 12px; color: #55705f; font-size: 17px; display: flex; align-items: center; min-height: 120px; justify-content: center; text-align: center; }
-#mb .note { color: #9fb8a8; font-size: 16px; margin-top: 14px; }
-#mb .glv { display: flex; align-items: center; gap: 12px; margin: -2px 0 12px; font-size: 17px; color: #c9dccf; }
-#mb .glv b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 24px; color: #7fd3ff; }
-#mb .glv.top b { color: #ffcd5a; }
-#mb .xbar { width: 220px; height: 8px; background: #26352c; border-radius: 4px; overflow: hidden; }
-#mb .xbar i { display: block; height: 100%; background: #7fd3ff; }
-#mb .glv.top .xbar i { background: #ffcd5a; }
-#mb .gx { display: block; height: 3px; margin-top: 4px; background: #26352c; border-radius: 2px; overflow: hidden; }
-#mb .gx i { display: block; height: 100%; background: #7fd3ff; }
-#mb .sig { border: 2px solid #3a3424; background: #1c1a12; border-radius: 8px; padding: 10px 14px; margin: -6px 0 18px; font-size: 16px; color: #8f8a78; }
-#mb .sig b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 20px; color: #a89c70; margin-right: 8px; }
-#mb .sig.on { border-color: #ffcd5a; background: #262012; color: #f2e8d5; }
-#mb .sig.on b { color: #ffcd5a; }
-#mb .sig small { display: block; margin-top: 3px; color: #a89c70; }
-#mb .wrap { display: grid; grid-template-columns: 200px 1fr; gap: 18px; }
-#mb .guns { display: flex; flex-direction: column; gap: 4px; max-height: 66vh; overflow: auto; padding-right: 4px; }
-#mb .g { background: #1d2a22; border: 2px solid transparent; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 17px; text-align: left; }
-#mb .g.on { border-color: #8affc1; background: #24382c; }
-#mb .g b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 19px; color: var(--c); display: block; }
-#mb .g small { color: #9fb8a8; font-size: 14px; }
-#mb .spare { background: #3a2e1e; color: #ffd98a; }
-#mb .spare:disabled { display: none; }
+#mb .uk-cab { --acc: #8affc1; width: min(1260px, 97vw); height: min(860px, 95vh); display: flex; flex-direction: column; gap: 12px; }
+#mb header { display: flex; align-items: center; gap: 16px; }
+#mb header .grow { flex: 1; }
+#mb .jar { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 30px; background: rgba(10,20,14,.6); box-shadow: inset 0 0 0 1.5px rgba(138,255,193,.35), 0 0 18px rgba(138,255,193,.15); }
+#mb .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; gap: 14px; }
+/* the rack of things to mod */
+#mb .rack { overflow: auto; padding: 4px 6px 4px 2px; display: flex; flex-direction: column; gap: 6px; }
+#mb .rack h3 { margin: 8px 4px 2px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #c8b896; }
+#mb .it { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: center; padding: 6px 8px 6px 6px; border-radius: 10px; cursor: pointer; background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,230,190,.08); transition: background .12s; }
+#mb .it:hover { background: rgba(255,240,210,.07); }
+#mb .it.on { background: linear-gradient(90deg, rgba(138,255,193,.16), rgba(138,255,193,.04)); box-shadow: inset 0 0 0 2px rgba(138,255,193,.7); }
+#mb .it .pic { height: 42px; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.12), rgba(0,0,0,.25)); display: grid; place-items: center; overflow: hidden; }
+#mb .it .pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#mb .it b { display: block; font: 700 16px "Fraunces", serif; color: var(--c); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mb .it small { display: block; font: 600 13px "Barlow Condensed", sans-serif; color: #b8a888; margin-top: 2px; }
+#mb .it .xb { height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); margin-top: 4px; overflow: hidden; } #mb .it .xb i { display: block; height: 100%; background: #7fd3ff; }
+#mb .it.top .xb i { background: #ffcd5a; }
+/* the felt: what is picked */
+#mb .main { min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; padding-right: 4px; }
+#mb .stage { display: grid; grid-template-columns: minmax(220px, 1.1fr) 1.4fr; gap: 16px; padding: 14px 16px; position: relative; }
+#mb .stage .hero { display: grid; place-items: center; min-height: 150px; position: relative; }
+#mb .stage .hero img { max-width: 100%; max-height: 170px; filter: drop-shadow(0 10px 10px rgba(0,0,0,.55)); }
+#mb .stage .hero .cls { font: 900 64px "Fraunces", serif; color: var(--c); text-shadow: 0 4px 0 rgba(0,0,0,.4); }
+#mb .stage .hero::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 4px; height: 14px; border-radius: 50%; background: rgba(0,0,0,.4); filter: blur(6px); z-index: -1; }
+#mb .stage .info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#mb .stage .nm { display: flex; align-items: center; gap: 14px; }
+#mb .stage h2 { margin: 0; font: 900 30px "Fraunces", serif; color: var(--c); line-height: 1; }
+#mb .stage .sub { font: 600 15px "Barlow Condensed", sans-serif; color: #c8b896; margin-top: 4px; }
+#mb .sig { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; font-size: 14px; line-height: 1.3; }
+#mb .sig b { font: 900 16px "Fraunces", serif; display: block; }
+#mb .sig.off { background: rgba(0,0,0,.25); color: #a89a80; box-shadow: inset 0 0 0 1.5px rgba(212,168,74,.3); }
+#mb .sig.off b { color: #c8b080; }
+#mb .sig .lk { flex: none; margin-top: 1px; }
+/* the sockets */
+#mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 12px; background: linear-gradient(180deg, #4a2e1a, #2e1c10); box-shadow: inset 0 2px 0 rgba(255,220,170,.2), inset 0 -3px 0 rgba(0,0,0,.4), 0 2px 0 #120a06; }
+#mb .sock { aspect-ratio: 1 / 1.18; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 4px; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 40%, rgba(138,255,193,.08), rgba(0,0,0,.55)); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(212,168,74,.45); font: 600 12px "Barlow Condensed", sans-serif; color: #8fae9c; }
+#mb .sock.empty::before { content: "+"; font: 400 30px "Fraunces", serif; color: rgba(138,255,193,.45); line-height: 1; margin-bottom: 2px; }
+#mb .sock.full { cursor: pointer; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--h) 30%, transparent), rgba(0,0,0,.5)); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), inset 0 0 0 2px var(--h), 0 0 12px color-mix(in srgb, var(--h) 35%, transparent); color: #f2e8d5; }
+#mb .sock.full:hover { filter: brightness(1.12); }
+#mb .sock.full .modart { width: 74%; height: auto; }
+#mb .sock.full b { font: 700 12px "Fraunces", serif; line-height: 1.05; }
+#mb .sock.full i { position: absolute; top: 5px; right: 7px; font: 700 12px "Barlow Condensed", sans-serif; font-style: normal; color: #fff3c4; }
+#mb .sock.lock { background: repeating-linear-gradient(135deg, rgba(0,0,0,.35) 0 6px, rgba(0,0,0,.5) 6px 12px); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(120,100,70,.4); color: #9a8a70; }
+#mb .sock.lock svg { margin-bottom: 3px; }
+/* the drawer */
+#mb .drawer h3 { display: flex; align-items: baseline; gap: 10px; margin: 6px 2px 8px; font: 900 22px "Fraunces", serif; color: #f6e6c4; }
+#mb .drawer h3 small { font: 600 15px "Barlow Condensed", sans-serif; color: #c8b896; }
+#mb .fam { margin: 10px 2px 6px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #c8b896; display: flex; align-items: center; gap: 8px; }
+#mb .fam::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(212,168,74,.45), transparent); }
+#mb .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+#mb .tag { position: relative; display: flex; flex-direction: column; padding: 8px 10px 10px; }
+#mb .tag::before { content: ""; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff1c0, #d4a84a 50%, #6a4410); box-shadow: 0 2px 2px rgba(0,0,0,.5); }
+#mb .tag.on { box-shadow: 0 0 0 3px var(--h), 0 0 18px color-mix(in srgb, var(--h) 45%, transparent), 0 6px 12px rgba(0,0,0,.3); }
+#mb .tag .win { height: 112px; border-radius: 8px; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, #24332b, #0c120e); box-shadow: inset 0 3px 10px rgba(0,0,0,.8), inset 0 0 0 2px rgba(60,40,20,.6); margin-bottom: 8px; position: relative; overflow: hidden; }
+#mb .tag .win .modart { height: 100%; width: auto; }
+#mb .tag .win::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(155deg, rgba(255,255,255,.09) 0 18%, rgba(255,255,255,0) 30%); pointer-events: none; }
+#mb .tag .fit { position: absolute; top: 14px; right: 16px; font: 700 12px "Barlow Condensed", sans-serif; color: #10180f; background: var(--h); border-radius: 10px; padding: 1px 8px; box-shadow: 0 2px 0 rgba(0,0,0,.4); z-index: 1; }
+#mb .tag b { font: 900 18px "Fraunces", serif; line-height: 1.1; }
+#mb .tag .rk { display: flex; align-items: center; gap: 3px; margin: 5px 0 6px; }
+#mb .tag .rk i { width: 11px; height: 11px; border-radius: 50%; background: #cbb88e; box-shadow: inset 0 1px 1px rgba(0,0,0,.35); }
+#mb .tag .rk i.f { background: radial-gradient(circle at 35% 35%, #fff, var(--h) 55%, color-mix(in srgb, var(--h) 60%, #000)); box-shadow: 0 0 4px color-mix(in srgb, var(--h) 70%, transparent); }
+#mb .tag .rk span { margin-left: auto; font: 700 13px "Barlow Condensed", sans-serif; color: #6a5236; }
+#mb .tag p { margin: 0 0 8px; font-size: 14px; line-height: 1.25; flex: 1; }
+#mb .tag p em { display: block; font-style: normal; color: #7a6244; font-size: 13px; margin-top: 3px; }
+#mb .tag .row { display: flex; gap: 6px; }
+#mb .tag .row .uk-btn { flex: 1; padding: 7px 8px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+#mb .tag .row .uk-btn.wear { background: #3a2a1c; color: #f2e8d5; box-shadow: 0 3px 0 #120a06; } #mb .tag .row .uk-btn.wear.on { background: linear-gradient(180deg, #fff, var(--h)); color: #10180f; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+#mb .tag .rec { margin-top: 6px; background: none; border: 0; cursor: pointer; font: 700 13px "Barlow Condensed", sans-serif; color: #6a4a1a; text-decoration: underline; padding: 0; align-self: flex-start; }
+#mb .tag.unk { background: rgba(0,0,0,.28); color: #7a8a80; box-shadow: inset 0 0 0 1.5px rgba(212,168,74,.2); }
+#mb .tag.unk::before { opacity: .4; }
+#mb .tag.unk .win { background: radial-gradient(circle, #141c17, #0a0f0c); }
+#mb .tag.unk .win .modart { filter: brightness(0) opacity(.5); }
+#mb .tag.unk .win span { position: absolute; font: 900 34px "Fraunces", serif; color: #6a8a78; text-shadow: 0 2px 0 #000; }
+#mb .tag.unk b { color: #8a9a8e; font-size: 16px; }
+#mb .tag.unk p { font-size: 13px; color: #6a7a70; }
+#mb .note { font-size: 14px; color: #b8a888; margin: 10px 2px 4px; line-height: 1.4; }
+@media (max-width: 900px) { #mb .uk-cab { height: 100vh; width: 100vw; border-radius: 0; } #mb .body { grid-template-columns: 1fr; overflow: auto; } #mb .rack { flex-direction: row; overflow-x: auto; } #mb .it { min-width: 200px; } #mb .rack h3 { display: none; } #mb .stage { grid-template-columns: 1fr; } #mb .rail { grid-template-columns: repeat(4, 1fr); } #mb .uk-sign h1 { font-size: 24px; } }
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const FAMS_GUN = ['Handling', 'Damage', 'Projectile', 'Effect', 'Element'];
 
-export function makeModBench({ onOpen, onClose, sound }) {
+export function makeModBench({ onOpen, onClose, sound, thumb }) {
+  ukInject();
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mb'; document.body.appendChild(el);
   let open = false, onChange = null;
   let gun = '';
   const guns = () => { const own = Meta.ownedGuns ? Meta.ownedGuns() : []; return own.length ? own : ['Tin Star']; };
+  const pic = (g) => { let u = ''; try { u = thumb ? thumb(g) : ''; } catch (e) { u = ''; } return u ? `<img src="${u}" alt="">` : ''; };
   function render() {
     const G = guns(), me = gun === '@me', cls = Meta.cls(), K = CLASSES.find((c) => c.id === cls) || { name: cls, hex: '#f2e8d5' };
     if (!me && !G.includes(gun)) gun = (Meta.loadout && Meta.loadout()[0]) || G[0];
     const LIST = me ? BODY_MODS : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
     const CL = Meta.clsLevelInfo(cls), fitted = me ? Meta.bodyModsOn(cls) : Meta.modsOn(gun), W = me ? null : DATA.weapons.find((w) => w.name === gun), I = me ? null : Meta.gunLevelInfo(gun);
     const cap = me ? bodySlots(CL.level) : modSlots(I.level), top = !me && !I.span, AT = me ? BODY_SLOT_AT : SLOT_AT;
-    let h = `<div class="box"><header><h1>The Mutation Bench</h1><div class="spores">${fmt(Meta.spores())}<small>spores</small></div><button class="close" data-a="close">Back to the village</button></header>`;
-    h += `<div class="wrap"><div><h2>You</h2><div class="guns"><div class="g${me ? ' on' : ''}" data-gun="@me" style="--c:${K.hex}"><b>${K.name}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length} / ${bodySlots(CL.level)} mods</small></div></div><h2 style="margin-top:14px">Guns</h2><div class="guns">`;
-    for (const g of G) { const w = DATA.weapons.find((q) => q.name === g); const n = Meta.modsOn(g).length, J = Meta.gunLevelInfo(g); h += `<div class="g${g === gun ? ' on' : ''}" data-gun="${g}" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><b>${g}</b><small>Level ${J.level}  -  ${n} / ${modSlots(J.level)} mods</small><span class="gx"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></span></div>`; }
-    h += `</div></div><div><h2>${me ? `${K.name}  -  character mods` : `${gun}  -  mods fitted`}</h2>`;
-    if (me) h += `<div class="glv"><b>Class level ${CL.level}</b><span class="xbar"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></span>${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}<span title="Character mods are on you, whatever gun you hold. Each class has its own set. Class levels 5, 10, 15, 20, 30 and 40 open slots; waves cleared as the class level it up.">?</span></div>`;
-    else {
-    h += `<div class="glv${top ? ' top' : ''}"><b>Level ${I.level}</b><span class="xbar"><i style="width:${top ? 100 : (100 * I.into / I.span).toFixed(1)}%"></i></span>${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}<span title="Kills with this gun in your hands level it up. Elites, bosses and harder levels count for more. Levels 4, 8, 12, 16, 20 and 25 open mod slots; level ${GUN_MAX} opens its special.">?</span></div>`;
-    { const sg = SIG[gun]; if (sg) h += `<div class="sig${top ? ' on' : ''}"><b>Special: ${sg.name}</b>${sg.short || ''}${top ? '' : `<small>Opens at gun level ${GUN_MAX}</small>`}</div>`; }
+    let h = `<div class="uk-cab">${ukCorners()}<header><div class="uk-sign"><span class="uk-nail"></span><div><h1>The Mutation Bench</h1><small>Mods grown from what the Blight leaves behind</small></div><span class="uk-nail"></span></div><div class="grow"></div>`;
+    h += `<div class="jar">${ukSpore(30)}<span class="uk-count">${fmt(Meta.spores())}<small>spores</small></span></div><button class="uk-x" data-a="close" title="Back to the village (E)">&times;</button></header><div class="body">`;
+    // ---- the rack
+    h += `<div class="rack uk-felt"><h3>YOU</h3><div class="it${me ? ' on' : ''}" data-gun="@me" tabindex="0" style="--c:${K.hex}"><div class="pic">${ukGnome(K.hex, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length}/${bodySlots(CL.level)} mods</small><div class="xb"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></div></div></div><h3>GUNS</h3>`;
+    for (const g of G) {
+      const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length;
+      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${modSlots(J.level)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
-    h += '<div class="slots">';
+    h += '</div><div class="main">';
+    // ---- the stage
+    const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5';
+    h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? ukGnome(K.hex, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
+    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}</h2><div class="sub">Character mods: on you, whatever you hold. ${CL.span ? `${fmt(CL.span - CL.into)} waves to level ${CL.level + 1}` : 'Top level'}</div></div>`;
+    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.rarity)} ${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Kills with this gun in your hands level it up. Elites, bosses and harder levels count for more. Levels 4, 8, 12, 16, 20 and 25 open sockets; level ${GUN_MAX} opens its special.">?</span></div></div>`;
+    h += '</div>';
+    if (!me) { const sg = SIG[gun]; if (sg) h += top ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#d4a84a">Opens at gun level ${GUN_MAX}</span></div></div>`; }
+    else h += `<div class="sig off" style="color:#c8b896"><div>Each class keeps its own set. Ranks are shared: rank a mod up once and it is higher for every class and gun.</div></div>`;
+    h += '</div></div><div class="rail">';
     for (let i = 0; i < AT.length; i++) {
-      if (i >= cap) h += `<div class="slot lock">Opens at ${me ? 'class' : 'gun'} level ${AT[i]}</div>`;
-      else if (fitted[i]) h += `<div class="slot full" data-fit="${fitted[i]}" title="Click to take it off"><b>${MODS.find((m) => m.id === fitted[i]).name}</b>${modLine(fitted[i], Meta.modLevel(fitted[i]), W)}</div>`;
-      else h += '<div class="slot">Empty: fit a mod from below</div>';
+      if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
+      else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id); h += `<div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, Meta.modLevel(id), W))}. Click to take it off."><i>${Meta.modLevel(id)}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div>`; }
+      else h += '<div class="sock empty">Empty</div>';
     }
-    h += `</div><h2>Your ${me ? 'character' : 'gun'} mods  ${owned.length} / ${LIST.length}</h2><div class="grid">`;
-    for (const M of LIST) {
-      const lv = Meta.modLevel(M.id);
-      if (!lv) { h += '<div class="unknown">Not found yet.<br>Mods drop from enemies, most of all elites and bosses.</div>'; continue; }
-      const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id);
-      h += `<div class="mod${on ? ' on' : ''}"><b>${M.name}</b><span class="lv">Rank ${lv} of ${MOD_MAX}${sp ? `  -  ${sp} spare` : ''}</span><div class="pips">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}</div>`;
-      h += `<p>${modLine(M.id, lv, W)}${max ? '' : `<br><span>Next: ${modLine(M.id, lv + 1, W)}</span>`}</p>`;
-      h += `<div class="row"><button class="up" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `Rank up: ${fmt(c)}`}</button><button class="wear${on ? ' on' : ''}" data-fit="${M.id}">${on ? 'Fitted' : 'Fit'}</button><button class="spare" data-rec="${M.id}" ${sp ? '' : 'disabled'} title="Recycle one spare copy">+${RECYCLE}</button></div></div>`;
+    h += `</div><div class="drawer"><h3>${me ? 'Character mods' : 'Gun mods'}<small>${owned.length} of ${LIST.length} found</small></h3>`;
+    // ---- the drawer, by family
+    const fams = me ? ['Body'] : FAMS_GUN;
+    for (const F of fams) {
+      const L = LIST.filter((M) => MOD_FAMILY(M.id) === F); if (!L.length) continue;
+      if (!me) h += `<div class="fam">${F.toUpperCase()}</div>`;
+      h += '<div class="grid">';
+      for (const M of L) {
+        const lv = Meta.modLevel(M.id), hue = MOD_HUE[M.id];
+        if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>Mods drop from enemies, most of all elites and bosses.</p></div>`; continue; }
+        const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id);
+        h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">FITTED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
+        h += `<p>${esc(modLine(M.id, lv, W))}${max ? '' : `<em>Next rank: ${esc(modLine(M.id, lv + 1, W))}</em>`}</p>`;
+        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}">${on ? 'Take off' : 'Fit'}</button></div>`;
+        if (sp) h += `<button class="rec" data-rec="${M.id}">Recycle a spare (${sp}) for ${RECYCLE} spores</button>`;
+        h += '</div>';
+      }
+      h += '</div>';
     }
-    h += `</div><div class="note">${me ? 'Character mods are on you, whatever gun you hold, and each class has its own set. Rank-ups cost more spores each time, and the rank is shared with every class. Level the class up to open more slots.' : 'Mods are yours for good, and one mod can go on every gun. Rank-ups cost more spores each time. Level a gun up to open more slots. Element chances are for this gun: slow guns get a bigger chance a hit, fast ones a smaller one.'}${fitted.length >= cap && owned.length > fitted.length ? ` ${me ? 'Every slot is full' : 'This gun is full'}: take one off to fit another.` : ''}</div></div></div></div>`;
+    h += `<div class="note">${me ? 'Level the class up (waves cleared as it) to open more sockets.' : 'One mod can go on every gun. Level a gun up to open more sockets. Element chances shown are for this gun: slow guns get a bigger chance a hit, fast ones a smaller one.'} Rank-ups cost more spores each time.${fitted.length >= cap && owned.length > fitted.length ? ' Every socket is full: take one off to fit another.' : ''}</div></div></div></div></div>`;
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {
@@ -110,8 +162,11 @@ export function makeModBench({ onOpen, onClose, sound }) {
     else if (t.dataset.up) { if (Meta.upgradeMod(t.dataset.up)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.fit) { if (gun === '@me' ? Meta.toggleBodyMod(Meta.cls(), t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
     else if (t.dataset.rec) { if (Meta.recycleMod(t.dataset.rec)) sound('S_Cash'); }
+    const sc = el.querySelector('.main'), y = sc ? sc.scrollTop : 0, rk = el.querySelector('.rack'), ry = rk ? rk.scrollTop : 0;
     render(); if (onChange) onChange();
+    const sc2 = el.querySelector('.main'); if (sc2 && !t.dataset.gun) sc2.scrollTop = y; const rk2 = el.querySelector('.rack'); if (rk2) rk2.scrollTop = ry;
   });
+  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.gun) { e.preventDefault(); e.target.click(); } });
   addEventListener('keydown', (e) => { if (open && (e.code === 'Escape' || e.code === 'KeyE')) { e.preventDefault(); close(); } });
   function show(changed) { onChange = changed; open = true; el.classList.add('on'); render(); onOpen(); }
   function close() { if (!open) return; open = false; el.classList.remove('on'); onClose(); }

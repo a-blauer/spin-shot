@@ -1069,7 +1069,7 @@ async function goVillage() {
   if (!game || game.mapId !== DSC || game.metaRun || game.round > 0 || game.phase === 'GameOver') { await restartRun(false); return; }
   enterVillage();
 }
-const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
+const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
 function onVillage(kind, arg) {
   if (kind === 'records') { const R = Meta.claimable(); if (R.length) recTab = tabOf(R[0].key); }   // open on the page with something waiting
   if (kind === 'wardrobe') { vmode = 'wardrobe'; panelIn(); locker.style.display = 'block'; renderLocker(); }

@@ -1,0 +1,7 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);M.ownsGun=()=>true;M.gunLocked=()=>false;for(const id of ['fire','shock','mag','eldmg','rate','dmg','crit','split','dur','vit','armor','evade'])M.giveMod(id);M.giveMod('rate');M.addSpores(3000);M.upgradeMod('fire');M.upgradeMod('fire');M.upgradeMod('rate');M.addGunKill('Tin Star',1100);M.addGunKill('Copperhead',300);M.addGunKill('Saloon Six',16000);for(const id of ['fire','mag','dmg','rate'])M.toggleMod('Tin Star',id);M.toggleBodyMod('gunner','vit');window.__village.onVillage('mods');return 'ok';})()"},
+ {"wait": 1500}, {"shot": "ui_bench1"},
+ {"js": "(()=>{document.querySelector('#mb .main').scrollTop=520;return 1;})()"}, {"wait": 200}, {"shot": "ui_bench2"},
+ {"js": "(()=>{document.querySelector('[data-gun=\"Saloon Six\"]').click();return 1;})()"}, {"wait": 300}, {"shot": "ui_bench3"},
+ {"js": "(()=>{document.querySelector('[data-gun=\"@me\"]').click();return 1;})()"}, {"wait": 300}, {"shot": "ui_bench4"}
+]}
