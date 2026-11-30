@@ -5,7 +5,7 @@
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
-import { modStat, modOf, sporesFor, modChance, MODS } from './mods.js';
+import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
 import { strainRGB } from './blight.js';
@@ -27,7 +27,7 @@ import { gunSound } from './gunsound.js';
 import { gunFeel } from './guns.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
-import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIndex, pressIndex, reactionFor, FAM, FAMILIES, ELEM, ELEMS, RANK_NAME, MAX_LV, LV_XP, EVO_MARK, favOf, hasElement } from './cores.js';
+import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIndex, pressIndex, reactionFor, FAM, FAMILIES, ELEM, ELEMS, RANK_NAME, MAX_LV, LV_XP, EVO_MARK, favOf, hasElement, ELEMENTS } from './cores.js';
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
 import { sigOf, sigState, sigProc, sigTick, sigDeath, sigAmp, sigAfter } from './signatures.js';
 import { GRENADES, GRENADE_MAX } from './grenades.js';
@@ -132,7 +132,7 @@ export class Player {
   play(name, vol = 1, pitch = 1, jitter = 0) { this.game.audio.play(name, vol, pitch, jitter); }
 
   // ------------------------------------------------------------------ stats & inventory
-  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } return Math.max(1, Math.ceil(W.mag * (1 + this.stat('MagSize')) * (1 + 0.1 * this.evoTier(S)) * (Meta.gunLevel(W.name) >= 2 ? 1.15 : 1))); }
+  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } return Math.max(1, Math.ceil(W.mag * (1 + this.stat('MagSize')) * (1 + 0.1 * this.evoTier(S)))); }
   // how far a gun's evolutions raise its numbers. Outside the Descent each evolve raises them all. In the Descent an
   // evolve is a part slot (the first also an element to choose), and each after the first is +10% damage, nothing more.
   evoTier(S) { return S && !this.game.descent ? S.tier || 0 : 0; }
@@ -217,7 +217,7 @@ export class Player {
     { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.reload) sg.reload(this, S, W0, sigState(S)); }   // some guns do something with what is left in the magazine
     this.reloading = true;
     this.arFail = false;
-    this.reloadDur = DATA.weapons[S.def].reload / (1 + Math.max(-0.5, this.stat('ReloadSpeed') + (this.nearTurret ? 0.3 * this.stat('TurretAura') : 0))) / (Meta.gunLevel(DATA.weapons[S.def].name) >= 1 ? 1.1 : 1);
+    this.reloadDur = DATA.weapons[S.def].reload / (1 + Math.max(-0.5, this.stat('ReloadSpeed') + (this.nearTurret ? 0.3 * this.stat('TurretAura') : 0)));
     if (this.stat('TapedMag') > 0) { S.tapeN = (S.tapeN || 0) + 1; if (S.tapeN % 2 === 0) { this.reloadDur = Math.min(this.reloadDur, 0.15); this.play('S_Switch', 0.9, 1.25); this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(140)), 'TAPED MAG', [1, 0.85, 0.4], 1); } }
     this.reloadT = this.reloadDur;
     if (this.spells) this.spells.reload();   // Quick Hands
@@ -253,7 +253,11 @@ export class Player {
       const U = DATA.upgrades[u]; for (const [stat, val] of U.mods) this.stats[STAT[stat]] += val;
       eff.set(u, (eff.get(u) || 0) + 1);
     }
-    if (this.game.vm) { const els = []; if (this.game.descent && this.slot && this.slot.tunes && !this.wield) for (const u of this.slot.tunes) { const E = elemOf(u); if (E) els.push(E.key); } this.game.vm.elems = els; }   // the gun shows its element when it fires (viewmodel)
+    // element mods (NOTES 116): the element's on-hit effect, at the mod's chance scaled by this gun's fire rate
+    this.modEl = {};
+    { const W = this.slot && this.slot.def >= 0 && !this.wield ? DATA.weapons[this.slot.def] : null;
+      if (W) for (const k of ELEMENTS) { const c = this.stats[STAT[ELEM_STAT[k]]]; if (c > 0) { const u = elemIndex(k); this.modEl[k] = Math.min(1, c * elemScale(W)); eff.set(u, (eff.get(u) || 0) + 1); } } }
+    if (this.game.vm) { const els = Object.keys(this.modEl); if (this.game.descent && this.slot && this.slot.tunes && !this.wield) for (const u of this.slot.tunes) { const E = elemOf(u); if (E && !els.includes(E.key)) els.push(E.key); } this.game.vm.elems = els; }   // the gun shows its element when it fires (viewmodel)
     for (const u of this.bladeCores || []) { const T = BLADE[DATA.upgrades[u].name]; if (T) for (const [k, v] of T[0]) this.stats[STAT[k]] += v; }
     this.eff = eff;
     // an ascended gun's temper: one strength traded for another (the Descent only)
@@ -1789,7 +1793,6 @@ export class Player {
   }
   damageMult(E) {
     let m = 1 + this.stat('Damage') + this.rage;
-    const gl = Meta.gunLevel(this.W.name); if (gl >= 3) m += 0.1; if (gl >= 5) m += 0.1;
     if (!this.grounded) m += this.stat('AirDamage');
     if (this.swapBuffT > 0) m += this.swapBuffAmt || 0.2;   // Quick Draw: more the higher it is
     if (E && E.markUntil > this.game.time) m += E.markAmt || 0;
@@ -1819,7 +1822,7 @@ export class Player {
     const G = this.game;
     const mult = this.damageMult(E);
     const C = !fromProc && !this.meleeHitting ? this.shotCtx : null, SG = C && C.sig, sgG = C && C.g;   // set while a gun's own shot is landing
-    const cc = (SG && SG.critAdd ? SG.critAdd(this, E, C, sgG) : 0) + 0.05 + this.stat('CritChance') + (this.aiming ? this.stat('AdsCrit') : 0) + critBonus + (E.slowT > 0 ? this.stat('BrittleCrit') : 0) + (Meta.gunLevel(this.W.name) >= 4 ? 0.08 : 0) + (this.deadeyeT > 0 ? this.stat('DeadeyeCrit') : 0);
+    const cc = (SG && SG.critAdd ? SG.critAdd(this, E, C, sgG) : 0) + 0.05 + this.stat('CritChance') + (this.aiming ? this.stat('AdsCrit') : 0) + critBonus + (E.slowT > 0 ? this.stat('BrittleCrit') : 0) + (this.deadeyeT > 0 ? this.stat('DeadeyeCrit') : 0);
     let crit = !fromProc && Math.random() < Math.min((SG && SG.critCap) || 0.75, cc);
     if (SG && SG.noCrit) crit = false;                                   // some guns never roll a crit: theirs are earned
     if (!fromProc && this.headCritT > 0 && !this.meleeHitting) { crit = true; this.headCritT = 0; }
@@ -1976,7 +1979,10 @@ export class Player {
     sigDeath(this, E, headshot);
     this.kills++; if (headshot) this.headshots++;
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
-    Meta.addGunKill(this.W.name);
+    if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
+      const D = G.descent, pw = D && D.level ? D.level.power : 1;
+      if (Meta.addGunKill(this.W.name, gunXpFor(E, pw)) && Meta.gunMaxed(this.W.name)) this.refit(this.slot);   // its special has just opened
+    }
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
     this.addMoney(pay, true);
     this.killPulse = 1;
@@ -2033,7 +2039,7 @@ export class Player {
       if (U.trigger !== trigger || !U.fx) continue;
       if (this.procCd[i] > 0) continue;
       if (this.procDepth > 0 && PROC_DAMAGE.includes(U.fx)) continue;   // a kill made by a buff never sets off another damaging buff: no chains through a crowd
-      let ch = (U.chance + (U.elem ? this.stat('ElementChance') : 0)) * cm;   // Primer adds to the gun's elements
+      let ch = ((U.elem && this.modEl && this.modEl[U.elem] ? this.modEl[U.elem] : U.chance) + (U.elem ? this.stat('ElementChance') : 0)) * cm;   // an element mod sets its own chance   // Primer adds to the gun's elements
       if (hitT) ch *= procCoef * sigProc(this.shotCtx && this.shotCtx.sig, U.fx) * (this.swapBoost ? 2 : 1);   // some guns set parts off more often; Quick Swap doubles the next hit
       if (U.chance < 1 && Math.random() >= ch) continue;
       if (U.cd > 0) this.procCd[i] = U.cd;
@@ -2058,7 +2064,7 @@ export class Player {
   executeProc(U, stacks, target, at, base, trigger) {
     const G = this.game;
     this.procDepth++;
-    const N = Math.max(1, stacks), mag = U.mag * N;
+    const N = Math.max(1, stacks), mag = U.mag * N * (U.elem ? 1 + this.stat('ElementDamage') : 1);   // Elemental Damage (mod): the element's hit, and so its reaction
     const selfC = !['OnHit', 'OnCrit', 'OnHeadshot', 'OnKill', 'OnEliteKill', 'OnMultiKill', 'Periodic'].includes(trigger);
     const Me = this.pos;
     const alive = target && !target.dead;
@@ -2812,7 +2818,7 @@ export class Player {
     this.procDepth++; this.fuseProc(R.els ? R.els.join('+') : R.a + '+' + R.b, d, T, true, T.pos.clone()); this.procDepth--;
   }
   // the element on a gun: { fire: 1 }
-  elemsOf(S) { const out = {}; for (const t of (S && S.tunes) || []) { const E = elemOf(t); if (E) out[E.key] = rankOf(t); } return out; }
+  elemsOf(S) { const out = {}; for (const t of (S && S.tunes) || []) { const E = elemOf(t); if (E) out[E.key] = rankOf(t); } if (S === this.slot && this.modEl) for (const k in this.modEl) out[k] = out[k] || 1; return out; }
 
   // ---------------------------------------------------------------- the Descent's parts
   gainCore(u) {

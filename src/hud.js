@@ -654,7 +654,13 @@ export class Hud {
     // name + class/tier
     this.text(Wd.name.toUpperCase(), x, y - 104 * S, 34 * S, RARITY_HEX[Wd.rarity], 'right', F_BIG, 400, 0.12);
     let sx = x;
-    for (let i = 2; i >= 0; i--) { this.star(sx - 9 * S, y - 82 * S, 9 * S, i < Sl.tier ? '#ff73d9' : null); sx -= 22 * S; }
+    if (FEAT.evolve) for (let i = 2; i >= 0; i--) { this.star(sx - 9 * S, y - 82 * S, 9 * S, i < Sl.tier ? '#ff73d9' : null); sx -= 22 * S; }
+    else {   // the gun's own level and how far to the next (NOTES 116); gold at 30
+      const I = Meta.gunLevelInfo(Wd.name), top = !I.span, bw = 70 * S;
+      g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(sx - bw, y - 80 * S, bw, 4 * S);
+      g.fillStyle = top ? GOLD : '#7fd3ff'; g.fillRect(sx - bw, y - 80 * S, bw * (top ? 1 : I.into / I.span), 4 * S);
+      sx -= bw + 8 * S; sx -= this.text(`LV ${I.level}`, sx, y - 75 * S, 18 * S, top ? GOLD : '#7fd3ff', 'right', F_TXT, 700, 0.12) + 10 * S;
+    }
     this.text(Wd.cls.toUpperCase(), sx - 2 * S, y - 75 * S, 18 * S, 'rgba(242,232,213,0.8)', 'right', F_TXT, 700, 0.12);
     // the gun's signature, when it has something to say: under the crosshair, where you are already looking
     { const sg = sigOf(Wd); if (sg) { const st = sg.hud ? sg.hud(P, Sl, Wd, sigState(Sl)) : null; if (st && !P.reloading) this.text(st[0], this.W / 2, this.H / 2 + 66 * S, 18 * S, st[1], 'center', F_TXT, 700, 0.1);

@@ -2,7 +2,8 @@
 // found ones with their rank, what they give now and at the next rank, the price to rank up, fit to this gun or take off,
 // and spare copies to recycle into spores; ones not found yet as blanks, so you can see how many there are.
 import { Meta } from './meta.js';
-import { MODS, MOD_MAX, modCost, modLine, modSlots, SLOT_AT, RECYCLE } from './mods.js';
+import { MODS, MOD_MAX, modCost, modLine, modSlots, SLOT_AT, RECYCLE, GUN_MAX } from './mods.js';
+import { SIG } from './signatures.js';
 import { DATA, RARITY_HEX } from './data.js';
 
 const CSS = `
@@ -38,6 +39,19 @@ const CSS = `
 #mb .wear.on { background: #8affc1; color: #10180f; }
 #mb .unknown { background: #141c17; border-radius: 8px; padding: 10px 12px; color: #55705f; font-size: 17px; display: flex; align-items: center; min-height: 120px; justify-content: center; text-align: center; }
 #mb .note { color: #9fb8a8; font-size: 16px; margin-top: 14px; }
+#mb .glv { display: flex; align-items: center; gap: 12px; margin: -2px 0 12px; font-size: 17px; color: #c9dccf; }
+#mb .glv b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 24px; color: #7fd3ff; }
+#mb .glv.top b { color: #ffcd5a; }
+#mb .xbar { width: 220px; height: 8px; background: #26352c; border-radius: 4px; overflow: hidden; }
+#mb .xbar i { display: block; height: 100%; background: #7fd3ff; }
+#mb .glv.top .xbar i { background: #ffcd5a; }
+#mb .gx { display: block; height: 3px; margin-top: 4px; background: #26352c; border-radius: 2px; overflow: hidden; }
+#mb .gx i { display: block; height: 100%; background: #7fd3ff; }
+#mb .sig { border: 2px solid #3a3424; background: #1c1a12; border-radius: 8px; padding: 10px 14px; margin: -6px 0 18px; font-size: 16px; color: #8f8a78; }
+#mb .sig b { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 20px; color: #a89c70; margin-right: 8px; }
+#mb .sig.on { border-color: #ffcd5a; background: #262012; color: #f2e8d5; }
+#mb .sig.on b { color: #ffcd5a; }
+#mb .sig small { display: block; margin-top: 3px; color: #a89c70; }
 #mb .wrap { display: grid; grid-template-columns: 200px 1fr; gap: 18px; }
 #mb .guns { display: flex; flex-direction: column; gap: 4px; max-height: 66vh; overflow: auto; padding-right: 4px; }
 #mb .g { background: #1d2a22; border: 2px solid transparent; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 17px; text-align: left; }
@@ -56,16 +70,19 @@ export function makeModBench({ onOpen, onClose, sound }) {
   let gun = '';
   const guns = () => { const own = Meta.ownedGuns ? Meta.ownedGuns() : []; return own.length ? own : ['Tin Star']; };
   function render() {
-    const cleared = Meta.levelsCleared(), cap = modSlots(cleared), owned = Meta.modsOwned(), G = guns();
+    const owned = Meta.modsOwned(), G = guns();
     if (!G.includes(gun)) gun = (Meta.loadout && Meta.loadout()[0]) || G[0];
-    const fitted = Meta.modsOn(gun), W = DATA.weapons.find((w) => w.name === gun);
+    const fitted = Meta.modsOn(gun), W = DATA.weapons.find((w) => w.name === gun), I = Meta.gunLevelInfo(gun), cap = modSlots(I.level), top = !I.span;
     let h = `<div class="box"><header><h1>The Mutation Bench</h1><div class="spores">${fmt(Meta.spores())}<small>spores</small></div><button class="close" data-a="close">Back to the village</button></header>`;
     h += '<div class="wrap"><div><h2>Guns</h2><div class="guns">';
-    for (const g of G) { const w = DATA.weapons.find((q) => q.name === g); const n = Meta.modsOn(g).length; h += `<div class="g${g === gun ? ' on' : ''}" data-gun="${g}" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><b>${g}</b><small>${n} / ${cap} mods</small></div>`; }
-    h += `</div></div><div><h2>${gun}  -  mods fitted</h2><div class="slots">`;
+    for (const g of G) { const w = DATA.weapons.find((q) => q.name === g); const n = Meta.modsOn(g).length, J = Meta.gunLevelInfo(g); h += `<div class="g${g === gun ? ' on' : ''}" data-gun="${g}" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><b>${g}</b><small>Level ${J.level}  -  ${n} / ${modSlots(J.level)} mods</small><span class="gx"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></span></div>`; }
+    h += `</div></div><div><h2>${gun}  -  mods fitted</h2>`;
+    h += `<div class="glv${top ? ' top' : ''}"><b>Level ${I.level}</b><span class="xbar"><i style="width:${top ? 100 : (100 * I.into / I.span).toFixed(1)}%"></i></span>${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}<span title="Kills with this gun in your hands level it up. Elites, bosses and harder levels count for more. Levels 4, 8, 12, 16, 20 and 25 open mod slots; level ${GUN_MAX} opens its special.">?</span></div>`;
+    { const sg = SIG[gun]; if (sg) h += `<div class="sig${top ? ' on' : ''}"><b>Special: ${sg.name}</b>${sg.short || ''}${top ? '' : `<small>Opens at gun level ${GUN_MAX}</small>`}</div>`; }
+    h += '<div class="slots">';
     for (let i = 0; i < SLOT_AT.length; i++) {
-      if (i >= cap) h += `<div class="slot lock">Opens when you clear level ${SLOT_AT[i]}</div>`;
-      else if (fitted[i]) h += `<div class="slot full" data-fit="${fitted[i]}" title="Click to take it off"><b>${MODS.find((m) => m.id === fitted[i]).name}</b>${modLine(fitted[i], Meta.modLevel(fitted[i]))}</div>`;
+      if (i >= cap) h += `<div class="slot lock">Opens at gun level ${SLOT_AT[i]}</div>`;
+      else if (fitted[i]) h += `<div class="slot full" data-fit="${fitted[i]}" title="Click to take it off"><b>${MODS.find((m) => m.id === fitted[i]).name}</b>${modLine(fitted[i], Meta.modLevel(fitted[i]), W)}</div>`;
       else h += '<div class="slot">Empty: fit a mod from below</div>';
     }
     h += `</div><h2>Your mods  ${owned.length} / ${MODS.length}</h2><div class="grid">`;
@@ -74,10 +91,10 @@ export function makeModBench({ onOpen, onClose, sound }) {
       if (!lv) { h += '<div class="unknown">Not found yet.<br>Mods drop from enemies, most of all elites and bosses.</div>'; continue; }
       const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id);
       h += `<div class="mod${on ? ' on' : ''}"><b>${M.name}</b><span class="lv">Rank ${lv} of ${MOD_MAX}${sp ? `  -  ${sp} spare` : ''}</span><div class="pips">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}</div>`;
-      h += `<p>${modLine(M.id, lv)}${max ? '' : `<br><span>Next: ${modLine(M.id, lv + 1)}</span>`}</p>`;
+      h += `<p>${modLine(M.id, lv, W)}${max ? '' : `<br><span>Next: ${modLine(M.id, lv + 1, W)}</span>`}</p>`;
       h += `<div class="row"><button class="up" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `Rank up: ${fmt(c)}`}</button><button class="wear${on ? ' on' : ''}" data-fit="${M.id}">${on ? 'Fitted' : 'Fit'}</button><button class="spare" data-rec="${M.id}" ${sp ? '' : 'disabled'} title="Recycle one spare copy">+${RECYCLE}</button></div></div>`;
     }
-    h += `</div><div class="note">Mods are yours for good, and one mod can go on every gun. Rank-ups cost more spores each time. Clear more levels to open more slots.${fitted.length >= cap && owned.length > fitted.length ? ' This gun is full: take one off to fit another.' : ''}</div></div></div></div>`;
+    h += `</div><div class="note">Mods are yours for good, and one mod can go on every gun. Rank-ups cost more spores each time. Level a gun up to open more slots. Element chances are for this gun: slow guns get a bigger chance a hit, fast ones a smaller one.${fitted.length >= cap && owned.length > fitted.length ? ' This gun is full: take one off to fit another.' : ''}</div></div></div></div>`;
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {

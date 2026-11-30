@@ -1915,3 +1915,12 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   - Dual Wield (150 s): the ultimate, entry only; batch 7 makes it work.
 - Class XP: each wave of a level counts as a round for the class level.
 - The Gunner has no Q ability; the ability bar is hidden for classes without one.
+
+(116) Gun levels, element mods, Magazine Size.
+- Gun levels (mods.js GUN_MAX 30, gunNeed, GUN_XP, gunLevelOf, gunXpFor): kills with a gun in hand level it up. Level L to L+1 costs 40 x 1.15^(L-1): level 2 at 40 kills, 8 at 443, 20 at 3,527, 30 at about 15,000. Elites give 5, bosses 50, and +10% a power level past 1. No XP on the training ground. Replaces the old 5 kill levels and their traits (reload, mag, damage, crit); the gold finish now comes at 30. Saved kill counts carry over as XP.
+- Mod slots are per gun, by its level: 2, then +1 at 4, 8, 12, 16, 20, 25 (SLOT_AT). Meta.modsOn/toggleMod read the gun's level.
+- Specials: sigOf returns nothing until the gun is level 30 (Meta.gunMaxed). Test mode (unlockAll) and the training ground (__sigAll, set with its Specials switch) have every special on.
+- Level-ups: a toast at each level (green when a slot opens), a banner at 30. The HUD shows LV n and a bar under the gun name. The bench shows the level, the bar, the locked slots and the special (dim until 30). The arsenal record cards use the new levels.
+- Element mods: Fire, Frost, Blood, Shock: 10% base chance on hit at rank 1, +3% a rank (37% at 10), times elemScale(W) = 2.5 / shots a second (beams and flames count a quarter), clamped x0.1 to x3, capped at 100%. Pellets are already split by procCoef. At rank 10: Railroad Spike 100%, Saloon Six 42%, Tin Star 18.5%, Copperhead 6.6%, Thresher 4.2%. They work through the old element parts (eff + Player.modEl), so reactions work as before: duos with Compressor: Fusion (level 9), trios with the Crucible (level 14). The gun shows its elements when it fires.
+- Elemental Damage mod: +10% a rank to element hits, so to their reactions too.
+- Magazine Size mod: +8% a rank.

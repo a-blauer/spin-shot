@@ -9,12 +9,11 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
-export const GUN_LEVELS = [150, 500, 1200, 2500, 5000];           // kills needed for levels 1..5
-export const GUN_TRAITS = ['+10% reload speed', '+15% magazine size', '+10% damage', '+8% crit chance', '+10% damage and a gold finish'];
+// gun levels are in mods.js now (NOTES 116): 30 of them, opening mod slots and, at 30, the gun's special and a gold finish
 
 // the maps, in lobby order (ids match maps.js). The heirloom is a Common buff you may start a run with.
 export const WORLD = [
@@ -493,8 +492,8 @@ export const Meta = {
   giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.addSpores(RECYCLE); this.save(); return RECYCLE; },
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
-  modsOn(gun) { const cap = modSlots(this.levelsCleared()), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0).slice(0, cap); },
-  toggleMod(gun, id) { if (!this.modLevel(id) || !gun) return false; S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.levelsCleared())) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
+  modsOn(gun) { const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0).slice(0, cap); },
+  toggleMod(gun, id) { if (!this.modLevel(id) || !gun) return false; S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
@@ -563,15 +562,20 @@ export const Meta = {
   },
   setSkin(id) { if (this.skinUnlocked(id)) { S.skin = id; dirty = true; this.save(); } },
   gunXp(name) { return S.gunXp[name] || 0; },
-  gunLevel(name) { const x = S.gunXp[name] || 0; let l = 0; while (l < GUN_LEVELS.length && x >= GUN_LEVELS[l]) l++; return l; },
-  addGunKill(name) {
+  gunLevel(name) { return gunLevelOf(S.gunXp[name] || 0); },
+  // [into this level, the span of it] for a bar; span 0 at the top
+  gunLevelInfo(name) { const x = S.gunXp[name] || 0, L = gunLevelOf(x); return { level: L, into: L >= GUN_MAX ? 0 : x - GUN_XP[L], span: L >= GUN_MAX ? 0 : GUN_XP[L + 1] - GUN_XP[L] }; },
+  // a gun's special works once it is level 30 (the test harness has every one: unlockAll)
+  gunMaxed(name) { return unlockAll || this.gunLevel(name) >= GUN_MAX; },
+  addGunKill(name, xp = 1) {
     const before = this.gunLevel(name);
-    S.gunXp[name] = (S.gunXp[name] || 0) + 1; dirty = true;
+    S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;
     const after = this.gunLevel(name);
     if (after > before) {
-      events.push({ type: 'gun', name, level: after, trait: GUN_TRAITS[after - 1] });
-      if (after === GUN_LEVELS.length) this.bump('mastered');
+      events.push({ type: 'gun', name, level: after, slot: modSlots(after) > modSlots(before), max: after >= GUN_MAX });
+      if (after >= GUN_MAX) this.bump('mastered');
       this.save();
     }
+    return after > before;
   },
 };

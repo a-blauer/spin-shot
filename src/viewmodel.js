@@ -678,7 +678,7 @@ export class ViewModel {
     this.spinAxis = null;
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
-    this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, Meta.gunLevel(W.name) >= 5); } finally { this.grading = false; }
+    this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, Meta.gunLevel(W.name) >= 30); } finally { this.grading = false; }
     const sk = Meta.skin();
     const Glove = hex(sk.glove), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
     const SightZ = spec.Sight, MuzzleAt = spec.Muzzle, EjectAt = spec.Eject, SupportRest = spec.Support;

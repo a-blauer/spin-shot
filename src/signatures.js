@@ -11,6 +11,7 @@
 //   C.g      the gun's own state, kept on its slot       C.gen    how many links down a chain reaction we are
 import * as THREE from 'three';
 import { DATA } from './data.js';
+import { Meta } from './meta.js';
 import { SIG2, sig2Tick, sig2Amp, sig2After } from './signatures2.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -332,7 +333,7 @@ Object.assign(SIG, SIG2);   // the oddities: weapons that are not guns at all
     if (typeof S.proc === 'number') S.proc = half(S.proc); else if (S.proc) for (const f in S.proc) S.proc[f] = half(S.proc[f]);
     if (S.aff) for (const f in S.aff) S.aff[f] = half(S.aff[f]); } }
 export const sigAmp = sig2Amp, sigAfter = sig2After;
-export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.name]) || null;   // __nosig: the test harness measures a gun with and without its rule
+export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.name] && (globalThis.__sigAll || Meta.gunMaxed(W.name)) && SIG[W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
 // a gun's own running state lives on its slot and is thrown away when the slot holds a different gun
 export function sigState(S) { if (!S.sg || S.sg.def !== S.def) S.sg = { def: S.def }; return S.sg; }
 // how much more often an on-hit part of kind `fx` goes off on this gun

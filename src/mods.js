@@ -5,6 +5,7 @@
 export const MODS = [
   { id: 'rate', name: 'Fire Rate', stat: 'FireRate', per: 0.06, text: 'fire rate' },
   { id: 'reload', name: 'Reload Speed', stat: 'ReloadSpeed', per: 0.05, text: 'reload speed' },
+  { id: 'mag', name: 'Magazine Size', stat: 'MagSize', per: 0.08, text: 'magazine size' },
   { id: 'split', name: 'Split Shot', stat: 'Multishot', per: 0.1, text: 'chance of an extra projectile', pct: true },
   { id: 'bounce', name: 'Bullet Bounce', stat: 'Ricochet', per: 0.3, text: 'bounces', count: true },
   { id: 'pierce', name: 'Penetration', stat: 'Pierce', per: 0.3, text: 'enemies pierced', count: true },
@@ -16,20 +17,42 @@ export const MODS = [
   { id: 'range', name: 'Effect Range', stat: 'ExplosionRadius', per: 0.06, text: 'effect range' },
   { id: 'dur', name: 'Effect Duration', stat: 'EffectDuration', per: 0.08, text: 'effect duration' },
   { id: 'heal', name: 'Heal on Kill', stat: 'KillHeal', per: 0.01, text: 'chance to heal 4% of max health on a kill' },
+  // elements (NOTES 116): a chance on hit to put the element on the enemy, scaled by the gun's fire rate (elemScale) so
+  // a fast gun and a slow one put it on about as often a second. Two elements on one enemy react, as before.
+  { id: 'fire', name: 'Fire', stat: 'ElemFire', base: 0.07, per: 0.03, el: 'fire', text: 'chance on hit to set enemies on fire' },
+  { id: 'ice', name: 'Frost', stat: 'ElemIce', base: 0.07, per: 0.03, el: 'ice', text: 'chance on hit to chill and slow enemies' },
+  { id: 'blood', name: 'Blood', stat: 'ElemBlood', base: 0.07, per: 0.03, el: 'blood', text: 'chance on hit to make enemies bleed' },
+  { id: 'shock', name: 'Shock', stat: 'ElemShock', base: 0.07, per: 0.03, el: 'shock', text: 'chance on hit for lightning to jump between enemies' },
+  { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
 ];
+// how much a gun's element chance is scaled by: 2.5 shots a second is x1; slower guns more (up to x3), faster less (to x0.1).
+// Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).
+export const ELEM_STAT = { fire: 'ElemFire', ice: 'ElemIce', blood: 'ElemBlood', shock: 'ElemShock' };
+export const elemScale = (W) => { if (!W) return 1; const r = (W.rate || 1) * (W.mode === 'Beam' || W.mode === 'Flame' || W.cont ? 0.25 : 1); return Math.max(0.1, Math.min(3, 2.5 / r)); };
+export const elemChance = (id, lv, W) => { const M = modOf(id); return M && M.el ? Math.min(1, ((M.base || 0) + M.per * lv) * elemScale(W)) : 0; };
+// ---- gun levels (NOTES 116): kills with a gun level it up, to 30. Levels open its mod slots; level 30 opens its special.
+// Each level takes 15% more than the last: level 2 is 40 kills, level 30 about 15,000 (fewer on harder levels).
+export const GUN_MAX = 30;
+export const gunNeed = (L) => Math.round(40 * Math.pow(1.15, L - 1));   // from level L to L+1
+export const GUN_XP = [0, 0]; for (let L = 1; L < GUN_MAX; L++) GUN_XP.push(GUN_XP[L] + gunNeed(L));   // GUN_XP[L]: total to reach level L
+export const gunLevelOf = (xp) => { let l = 1; while (l < GUN_MAX && xp >= GUN_XP[l + 1]) l++; return l; };
+// what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
+export const gunXpFor = (E, power) => (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
 export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
 export const modCost = (r) => Math.round(50 * Math.pow(1.7, Math.max(1, r) - 1));
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
-// slots on every gun: two to start, one more at each of levels 3, 6, 9, 12, 15 and 18 (eight at most)
-export const SLOT_AT = [0, 0, 3, 6, 9, 12, 15, 18];
-export const modSlots = (cleared) => SLOT_AT.filter((n) => cleared >= n).length;
+// slots on a gun, by its own level: two to start, one more at gun levels 4, 8, 12, 16, 20 and 25 (eight at most)
+export const SLOT_AT = [1, 1, 4, 8, 12, 16, 20, 25];
+export const modSlots = (gunLv) => SLOT_AT.filter((n) => gunLv >= n).length;
 // what one mod at a rank adds, as [stat, amount], and how it reads
-export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, M.per * lv] : null; };
-export const modLine = (id, lv) => {
-  const M = modOf(id); if (!M) return ''; const v = M.per * lv;
+export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M.base || 0) + M.per * lv] : null; };
+// W: the gun it is on, for an element's real chance on that gun
+export const modLine = (id, lv, W) => {
+  const M = modOf(id); if (!M) return ''; const v = (M.base || 0) + M.per * lv;
+  if (M.el) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (more on slow guns, less on fast ones)'}`;
   if (M.count) return `+${(Math.round(v * 10) / 10).toString().replace(/\.0$/, '')} ${M.text}`;
   return `+${Math.round(v * 100)}% ${M.text}`;
 };
