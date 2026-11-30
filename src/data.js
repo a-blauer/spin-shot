@@ -175,7 +175,12 @@ export const killCredit = (d) => 1 / hordeK(d);   // what a kill counts toward e
 // the bigger hordes don't race it); each level is a mutation to take (three spells, pick one). The first comes quickly,
 // then each takes 20 more than the last: about nine a run. The more of it you carry, the harder the Blight comes on.
 export const infNeed = (lv) => 25 + 20 * Math.max(0, lv);   // to go from level lv to lv + 1
-export const INFECTION = true;   // false: the room-end spell chest comes back and kills feed nothing
+export const INFECTION = false;   // off since the progression pivot (NOTES 110): kills feed nothing, and no spell chest comes back either
+// The progression pivot (NOTES 110): the roguelike systems are switched off here rather than deleted, so any one can
+// come back by setting it true. casino: the village's tables and machines; sporeLook: Infection's growth on the gun and
+// gloves; momentum: the meter and its faster firing; wallrun; evolve: guns evolving from kills (and the element chosen
+// at an evolution); mysteryBox: the box after each room; buffChests: chests that sell or give buffs and spells.
+export const FEAT = { casino: false, sporeLook: false, momentum: false, wallrun: false, evolve: false, mysteryBox: false, buffChests: false };
 export const INF_ALIVE = 0.025, INF_ELITE = 0.006;           // per level: more alive at once, more of them elites
 export const rarityPrice = (r) => [1000, 2000, 3500, 6000, 10000, 2500][r] || 1000;
 

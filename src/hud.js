@@ -4,7 +4,7 @@
 import { BUILDS, TIERS } from './builds.js';
 import { SPELL, spellHex, spellSvg, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
-import { TONICS, infNeed } from './data.js';
+import { TONICS, infNeed, INFECTION, FEAT } from './data.js';
 const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import { cash } from './data.js';
 import { diff } from './data.js';
@@ -411,7 +411,7 @@ export class Hud {
     }
     // Infection (player.js addInfection): how near the next mutation is, in the strain's glow, and the prompt when one waits
     const I = P.inf;
-    if (game.descent && I && !game.range) {
+    if (game.descent && I && !game.range && INFECTION) {
       const col = P.infHex(), bh = 7 * S, yb = y0 - 46 * S, f = clamp(I.xp / infNeed(I.lv), 0, 1);
       g.fillStyle = INK; g.fillRect(x0 - 2 * S, yb - 2 * S, tot + 4 * S, bh + 4 * S);
       g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0, yb, tot, bh);
@@ -571,7 +571,7 @@ export class Hud {
       if (P.dashCharges < P.maxDash()) { const i = P.dashCharges; g.fillStyle = 'rgba(127,211,255,0.5)'; g.fillRect(st + i * 34 * S, py, 28 * S * clamp(P.dashRecharge / P.dashCooldown(), 0, 1), ph); }
     });
     group('JUMP', P.maxAirJumps(), () => { for (let i = 0; i < P.maxAirJumps(); i++) pip(i < P.airJumps || P.grounded, BONE); });
-    group('WALL', 1, () => {
+    if (FEAT.wallrun) group('WALL', 1, () => {
       const f = clamp((P.wallStam ?? P.maxWallStam()) / P.maxWallStam(), 0, 1);
       g.fillStyle = INK; g.fillRect(px - 2 * S, py - 2 * S, 58 * S, ph + 4 * S);
       g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(px, py, 54 * S, ph);
@@ -586,7 +586,7 @@ export class Hud {
       px += 60 * S;
     });
     // momentum (player.js tickMomentum): fills with wallrunning, sliding and air time; full, it burns white
-    group('MOMENTUM', 1, () => {
+    if (FEAT.momentum) group('MOMENTUM', 1, () => {
       const m = clamp(P.mom || 0, 0, 1), full = m >= 0.98, bw = 110 * S, pu = P.momPulse || 0;
       g.fillStyle = INK; g.fillRect(px - 2 * S, py - 2 * S, bw + 4 * S, ph + 4 * S);
       g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(px, py, bw, ph);
@@ -630,7 +630,7 @@ export class Hud {
       g.fillStyle = i < filledN ? (low ? '#ffb347' : BONE) : 'rgba(255,255,255,0.12)'; g.fillRect(x - (i + 1) * pw + 1, y + 16 * S, pw - 3 * S, 12 * S);
     }
     // the Descent: how far this gun is from its next evolution, and the marks it has earned on other runs
-    if (game.descent && !game.range) {
+    if (game.descent && !game.range && FEAT.evolve) {
       const bw = 300 * S, by = y + 36 * S, t = Sl.mods.length, need = P.evoNeed(Sl), f = t >= 4 ? 1 : Math.min(1, (Sl.evoK || 0) / need), EV = '#ff8cff';
       g.fillStyle = INK; g.fillRect(x - bw - 2, by - 2, bw + 4, 6 * S + 4); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x - bw, by, bw, 6 * S); g.fillStyle = EV; g.fillRect(x - bw * f, by, bw * f, 6 * S);
       this.text(t >= 4 ? 'FULLY EVOLVED' : (sgA && sgA.evoByTie ? `EVOLVE ${ROMAN[t + 1]}   ${Math.max(0, Math.ceil(need - (Sl.evoK || 0)))} TIES TO GO` : `EVOLVE ${ROMAN[t + 1]}   ${P.killsLeft(need - (Sl.evoK || 0))} KILLS TO GO`), x, by + 28 * S, 17 * S, EV, 'right', F_TXT, 700, 0.1);   // kills: a kill counts for less deep in the Descent
@@ -932,7 +932,7 @@ export class Hud {
     const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['Q', 'quick melee'], ['X', 'draw blade'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]);
     const x = 44 * S, rh = 34 * S, w = 300 * S;
     let y = H * 0.27;
-    const tip = ['MOMENTUM: wallrun, slide, stay airborne', 'to fire and reload faster.'];
+    const tip = FEAT.momentum ? ['MOMENTUM: wallrun, slide, stay airborne', 'to fire and reload faster.'] : [];
     const h = rows.length * rh + 54 * S + tip.length * this.fs(15 * S) * 1.35 + 20 * S;
     this.g.globalAlpha = a; this.panel(x - 14 * S, y - 40 * S, w, h, 'rgba(255,205,90,0.55)', 'rgba(20,10,16,0.7)', 12 * S); this.g.globalAlpha = 1;
     this.text('CONTROLS', x + 4 * S, y - 6 * S, 24 * S, GOLD, 'left', F_BIG, 400, 0.1, a);

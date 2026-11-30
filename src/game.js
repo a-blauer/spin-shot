@@ -5,7 +5,7 @@ import { rollBuff } from './classes.js';
 import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { Meta } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT } from './data.js';
 import { Physics } from './physics.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
@@ -462,7 +462,7 @@ export class Game {
       for (let k = 0; k < Math.min(3, 1 + Math.floor(this.round / 4)) && this.spawned < this.toSpawn && (thin ? this.aliveCount() < floor : this.spawned < allowed + 2) && this.aliveCount() < cap; k++) this.spawnOne();   // they come in packs
     }
     // a new chest turns up part-way through some rounds
-    if (!this.midChest && this.round >= 2 && this.killed >= this.toSpawn * 0.5) { this.midChest = true; this.dropChest(); }
+    if (FEAT.buffChests && !this.midChest && this.round >= 2 && this.killed >= this.toSpawn * 0.5) { this.midChest = true; this.dropChest(); }
     if (this.bossRound && !this.bossSpawned && (this.killed >= this.toSpawn / 4 || this.spawned >= this.toSpawn)) {
       const loc = this.pickSpawn(false);
       if (loc) {
@@ -498,7 +498,7 @@ export class Game {
     if (this.bossRound) this.toSpawn = Math.max(6, Math.floor(this.toSpawn * 6 / 10));
     if (this.net.role === 'host') { this.toSpawn = Math.round(this.toSpawn * (1 + 0.6 * this.net.ghosts.size)); if (this.player.dead) this.player.revive(); }
     this.spawned = 0; this.killed = 0; this.bossSpawned = false; this.boss = null; this.powerupsThisRound = 0; this.tonicsThisRound = 0; this.grenadesThisRound = 0; this.ammoThisRound = 0; this.spawnTimer = 1.5; this.roundT = 0; this.midChest = false;
-    if (this.round >= 2) { this.dropChest(); if (this.round % 4 === 0) this.dropChest(); }   // two a round and a third every fourth: half as many again as before
+    if (FEAT.buffChests && this.round >= 2) { this.dropChest(); if (this.round % 4 === 0) this.dropChest(); }   // two a round and a third every fourth: half as many again as before
     this.phase = 'Round';
     if (this.barricadeT === undefined) this.casinoInit();
     Meta.roundStarted(this.round, this.map.id);

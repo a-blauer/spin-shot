@@ -12,6 +12,7 @@ import { buildPortal, tickPortal } from './portal.js';
 import { Meta } from './meta.js';
 import { makeSign, signFontsReady } from './village_signs.js';
 import { CasinoRigs } from './casino_world.js';
+import { FEAT } from './data.js';
 import { Net } from './net.js';
 import { GNOME_LOOK, gnomeOf } from './town.js';
 
@@ -88,7 +89,7 @@ export class Village {
       g.scene.add(root); const p = { key, root, name, yaw0: yaw, yaw, at: [wx, wy], t: Math.random() * 10, said: 0, need: '' }; this.people.push(p); return p;
     };
     for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
-    for (const k of ['roulette', 'blackjack', 'dice']) person(k, VSPOTS.casino[k].npc, PEOPLE[k].look, PEOPLE[k].name);
+    if (FEAT.casino) for (const k of ['roulette', 'blackjack', 'dice']) person(k, VSPOTS.casino[k].npc, PEOPLE[k].look, PEOPLE[k].name);   // the casino is closed (NOTES 110)
     VSPOTS.folk.forEach((f, i) => person('folk', f, FOLK[i % FOLK.length], ''));
     // a thing to use: a prompt within reach, and E opens its window
     const use = (kind, [x, y], prompt, arg, r = 210, can = null) => {
@@ -106,10 +107,12 @@ export class Village {
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
     use('wardrobe', VSPOTS.wardrobe.at, () => '[E] Wardrobe\nChange into anything you own', null);
     use('wardrobe', VSPOTS.wardrobe.mirror, () => '[E] Mirror\nChange into anything you own', null);
-    use('roulette', VSPOTS.casino.roulette.at, () => '[E] Roulette', null);
-    use('blackjack', VSPOTS.casino.blackjack.at, () => '[E] Blackjack', null);
-    use('dice', VSPOTS.casino.dice.at, () => '[E] High-Low dice', null);
-    VSPOTS.casino.slots.forEach((s, i) => use('slots', s, () => '[E] Slot machine', i, 150));
+    if (FEAT.casino) {
+      use('roulette', VSPOTS.casino.roulette.at, () => '[E] Roulette', null);
+      use('blackjack', VSPOTS.casino.blackjack.at, () => '[E] Blackjack', null);
+      use('dice', VSPOTS.casino.dice.at, () => '[E] High-Low dice', null);
+      VSPOTS.casino.slots.forEach((s, i) => use('slots', s, () => '[E] Slot machine', i, 150));
+    }
     // the Way Down: the same arch as the rooms' doors, lit gold, its words over it
     const gate = use('gate', VSPOTS.gate.at, () => `[E] The Way Down\n${this.g.net.role === 'client' ? 'The host starts the run' : 'Choose your run and go down'}`, null, 330);
     buildPortal(gate, 1, 0xffcd5a, false);
@@ -117,7 +120,7 @@ export class Village {
     this.signs = [];
     signFontsReady().then(() => { for (const S of VSPOTS.signs) { const [x, y] = this.w(S.at[0], S.at[1]), M = makeSign(S.kind, S.o, new THREE.Vector3(x, S.at[2], y), new THREE.Vector3(S.face[0], 0, S.face[1]), S.h, S.glow || 0); M.visible = this.on; g.scene.add(M); this.signs.push(M); } });
     this.gate = gate;
-    this.rigs = new CasinoRigs(this);
+    if (FEAT.casino) this.rigs = new CasinoRigs(this);
     for (const I of this.uses) { I.enabled = false; I.group.visible = false; }
   }
   // a gold diamond turning over Penwick's head while rewards wait to be claimed (checked twice a second)
@@ -159,7 +162,7 @@ export class Village {
     { const [fx, fy] = this.w(VSPOTS.fire[0], VSPOTS.fire[1]); this.fl = (this.fl || 0) + dt * 30;
       while (this.fl >= 1) { this.fl -= 1; const a = Math.random() * 6.28, r = Math.random() * 26; g.fx.add({ pos: new THREE.Vector3(fx + Math.cos(a) * r, 22, fy + Math.sin(a) * r), vel: new THREE.Vector3((Math.random() - 0.5) * 20, 90 + Math.random() * 70, (Math.random() - 0.5) * 20), drag: 0.6, life: 0.5 + Math.random() * 0.4, size0: 34 + Math.random() * 20, size1: 6, c0: [1, 0.72, 0.3, 0.95], c1: [1, 0.3, 0.08, 0], tex: 'FX_Flame', kind: 'add', glow: 1.6 }); if (Math.random() < 0.12) g.fx.add({ pos: new THREE.Vector3(fx, 40, fy), vel: new THREE.Vector3((Math.random() - 0.5) * 60, 150 + Math.random() * 120, (Math.random() - 0.5) * 60), drag: 0.3, life: 1.4, size0: 5, size1: 2, c0: [1, 0.8, 0.4, 1], c1: [1, 0.4, 0.1, 0], tex: 'FX_Glow', kind: 'add', glow: 2 }); } }
     // the casino hums when you are near it
-    if (g.audio && g.audio.loop) { const [cx, cy] = this.w(VSPOTS.casino.c[0], VSPOTS.casino.c[1]), d = Math.hypot(P.pos.x - cx, P.pos.z - cy); g.audio.loop('S_AmbCasino', Math.max(0, Math.min(0.35, (2600 - d) / 3000))); }
+    if (FEAT.casino && g.audio && g.audio.loop) { const [cx, cy] = this.w(VSPOTS.casino.c[0], VSPOTS.casino.c[1]), d = Math.hypot(P.pos.x - cx, P.pos.z - cy); g.audio.loop('S_AmbCasino', Math.max(0, Math.min(0.35, (2600 - d) / 3000))); }
   }
   // ---- the casino, live: sit down at a game (stand at it, look at the table), tell the party what you play, and show
   // what they play on the same tables

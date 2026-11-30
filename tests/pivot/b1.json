@@ -1,0 +1,6 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "const g=__dmh,D=g.descent,P=g.player;g.godMode=true;D.enter(1);__sim(120);let k=0;for(const E of g.enemies){if(!E.dead&&k<20){P.dealDamage(E,1e7,E.pos,E.pos.clone().sub(P.pos).normalize(),false,0,false);k++;}}__sim(30);JSON.stringify({killed:k,inf:P.inf.lv+'/'+Math.round(P.inf.xp),evoK:P.slot.evoK||0,mods:P.slot.mods.length})"},
+ {"js": "(()=>{const g=__dmh,P=g.player;for(let i=0;i<90;i++)__sim(1,{fwd:1,sprint:true,slideHeld:i>20,jump:i%30===0?1:0});return JSON.stringify({mom:P.mom||0,wall:P.wallRunning,tryWall:P.tryWallRun()});})()"},
+ {"js": "(()=>{const g=__dmh,D=g.descent;for(const E of g.enemies){E.dead=true;E.remove=true;}g.toSpawn=g.spawned;D.open();__sim(10);const kinds=g.interactables.filter(I=>I.descent||I.type).map(I=>I.type);return JSON.stringify({box:kinds.includes('MysteryBox'),chest:kinds.includes('Chest'),bench:kinds.includes('HighRoller')});})()"},
+ {"wait": 300}, {"shot": "pivot_b1"}
+]}

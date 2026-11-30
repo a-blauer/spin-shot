@@ -1820,3 +1820,15 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
   William Tell, Railroad Spike and Buzzsaw in packs, Widowmaker on lines; under: Poltergeist, Dead Man's Hand, Hocus
   Pocus, One-Armed Bandit, Wrecking Ball, Dragon's Breath, Copperhead. Bug found: the cone check (inCone, signatures2)
   measures to an enemy's feet, so the Bullwhip only hits when aimed at the feet. The bench's DPS ignores specials.
+
+## (110) The progression pivot, batch 1: the roguelike systems switched off
+- The game moves from a roguelike to traditional progression: one long level per trip through the portal, a fixed
+  power per level, unlocks for clearing, and permanent mutation mods bought up with spores (batches 2-4 to follow).
+- Switched off, not deleted (data.js FEAT, and INFECTION false), so any one can come back: the casino (its tables,
+  machines, dealers and hum in the village; the building stays until the town is redesigned), Infection (levels,
+  mutations, its bar and the growth on the gun and gloves: FEAT.sporeLook), momentum (meter, bonuses, its HUD and tip),
+  wallrunning (and its WALL meter), guns evolving from kills (so no element choice at an evolution either), the Mystery
+  Box after each room, and buff chests (the room-end chest and survival's chests).
+- Gun parts and the workbench stay.
+- Checked (tests/pivot/b1.json): kills give no Infection and no evolve progress, momentum stays 0, no wallrun, no box
+  or chest after a room; dg0 55, combat errs [].

@@ -6,7 +6,7 @@
 // told the room, its depth and what it paid, and build the same things on their own side.
 import * as THREE from 'three';
 import { buildPortal, tickPortal, W as PW, SPRING as PSPRING, PORTAL_Y } from './portal.js';
-import { DATA, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION } from './data.js';
+import { DATA, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT } from './data.js';
 import { machine, ASC } from './deeds.js';
 import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
@@ -242,10 +242,10 @@ export class Descent {
     const B = this.station('HighRoller', S.bench[0], S.bench[1], S.benchYaw, 0, -1, 'Workbench'); B.makeSolid(-12, 140, -185, 185, 0, 170);
     { const P = g.player; P.fortuneUsed = {}; }   // the Fortune Teller rerolls each buff once a room
     // the Mystery Box comes up after every room, with one free roll
-    { g.player.boxRolls = 1; g.box = this.station('MysteryBox', S.box[0], S.box[1], S.chestYaw, 0, -1, 'Mystery Box'); }
+    if (FEAT.mysteryBox) { g.player.boxRolls = 1; g.box = this.station('MysteryBox', S.box[0], S.box[1], S.chestYaw, 0, -1, 'Mystery Box'); }
     // the chest: three spells to choose from, one to take (each player has their own pick); it looks richer deeper down.
     // With Infection on, the spells come from its levels instead (player.openMutation) and there is no chest.
-    if (S.chest && !INFECTION) {
+    if (S.chest && !INFECTION && FEAT.buffChests) {
       // a destination keeps its chest spot where the mystery box now stands: the chest goes beside the box, toward the bench
       let [cx, cy] = S.chest; if (S.box && S.bench && Math.hypot(cx - S.box[0], cy - S.box[1]) < 150) { const dx = S.bench[0] - S.box[0], dy = S.bench[1] - S.box[1], L = Math.hypot(dx, dy) || 1; cx = S.box[0] + dx / L * 300; cy = S.box[1] + dy / L * 300; }
       const C = this.station('Chest', cx, cy, S.chestYaw || 0, 0, [0, 1, 1, 2, 3][Math.max(0, Math.min(4, this.room - 1))], 'Chest'); C.spells = true; C.free = true; C.keep = true; this.chestAt = [cx, cy];

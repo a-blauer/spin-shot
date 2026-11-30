@@ -5,7 +5,7 @@
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { chestSpells, SPELL } from './spells.js';
-import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed } from './data.js';
+import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
 import { strainRGB } from './blight.js';
 const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import * as THREE from 'three';
@@ -426,7 +426,7 @@ export class Player {
       this.aiming = false;
     }
     if (In.grenade && !menu) this.throwGrenade();
-    if (In.mutate && !menu) this.openMutation();
+    if (In.mutate && !menu && INFECTION) this.openMutation();
     this.tickMutation(dt);
     this.tickGrenades(dt);
     if (this.spells) this.spells.tick(dt);
@@ -727,6 +727,7 @@ export class Player {
     this.lastFall = 0;
   }
   tryWallRun() {
+    if (!FEAT.wallrun) return false;
     if (this.wallRunCd > 0 || this.timeSinceJump < 0.08 || this.inFwd < 0.3 || this.slamming || this.wallStam < 0.4) return false;
     if (Math.hypot(this.vel.x, this.vel.z) < 350 || this.vel.y < -900) return false;
     const G = this.game, R = this.right();
@@ -2576,6 +2577,7 @@ export class Player {
     if (!S || S.def < 0) return;
     if (this.game.descent) this.partXp(S, n);   // its parts level from its kills
     { const sg = sigOf(DATA.weapons[S.def]); if (sg && sg.evoByTie) return; }   // a gun that grows another way (the Lariat: by what it ties)
+    if (!FEAT.evolve) return;   // guns no longer evolve from kills (NOTES 110)
     if (this.S.Catalyst && (E.burnT > 0) + (E.bleedT > 0) + (E.slowT > 0) + (E.shockT > this.game.time) >= 2) S.evoK = (S.evoK || 0) + n;   // Catalyst: it counts twice
     this.addEvo(S, n);
   }
@@ -2595,7 +2597,7 @@ export class Player {
   // it. Full, the gun fires 35% faster and reloads 50% faster and spells recharge 60% faster, in proportion below that.
   // It never touches damage.
   tickMomentum(dt) {
-    if (this.dead) { this.mom = 0; return; }
+    if (this.dead || !FEAT.momentum) { this.mom = 0; return; }
     const sp = Math.hypot(this.vel.x, this.vel.z), moving = this.wallRunning || this.sliding || this.grappling || !this.grounded;
     let gain = 0;
     if (this.wallRunning) gain = 0.55; else if (this.sliding || this.grappling) gain = 0.45; else if (!this.grounded) gain = 0.3;
@@ -2895,7 +2897,7 @@ export class Player {
   // ---- Infection (NOTES 108): kills feed it, each level is a mutation (one of three spells) taken with T. While you
   // choose, nothing can touch you (up to 8 s). A level that has nothing left to give heals you instead.
   addInfection(n) {
-    const I = this.inf; if (!I || this.dead || this.game.range) return;   // not on the training ground
+    const I = this.inf; if (!I || this.dead || this.game.range || !INFECTION) return;   // not on the training ground
     I.xp += n;
     while (I.xp >= infNeed(I.lv)) {
       I.xp -= infNeed(I.lv); I.lv++; I.banked++;

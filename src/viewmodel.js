@@ -9,6 +9,7 @@ import { buildGun, dressGun, gunFeel } from './guns.js';
 import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP } from './hands.js';
 import { Meta } from './meta.js';
 import { strainRGB } from './blight.js';
+import { FEAT } from './data.js';
 
 const d2r = (d) => d * Math.PI / 180;
 const V = (x, y, z) => (y === undefined ? { X: x, Y: x, Z: x } : { X: x, Y: y, Z: z });
@@ -1526,7 +1527,7 @@ export class ViewModel {
       this.flash[2].quaternion.copy(inv);
     }
     this.gun.updateMatrixWorld(true); gunInv.value.copy(this.gun.matrixWorld).invert();
-    { const g = this.game, P = g.player, lv = g.descent && P && P.inf ? P.inf.lv : 0;   // Infection on the gun and gloves
+    { const g = this.game, P = g.player, lv = FEAT.sporeLook && g.descent && P && P.inf ? P.inf.lv : 0;   // Infection on the gun and gloves (off: FEAT.sporeLook)
       const st = lv > 0 && g.strainNow ? g.strainNow() : this.infStrain;
       if (st !== this.infStrain && st !== undefined) {   // the growth takes the colours of the strain in this part of the Descent
         this.infStrain = st; const S = strainRGB(st);
