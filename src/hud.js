@@ -5,6 +5,7 @@ import { BUILDS, TIERS } from './builds.js';
 import { SPELL, spellHex, spellSvg, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
 import { TONICS, infNeed, INFECTION, FEAT } from './data.js';
+import { levels, levelOf } from './levels.js';
 const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import { cash } from './data.js';
 import { diff } from './data.js';
@@ -15,7 +16,7 @@ import { sigOf, sigState } from './signatures.js';
 import { DATA, RARITY_HEX, SYMBOLS, luckMult, cssRGB, SUITS, SUIT_HEX, SUIT_BONUS } from './data.js';
 
 import { MELEE, MELEE_CODE, isMelee } from './melee.js';
-import { Meta, GNOMES, MACHINE_NEEDS, MACHINE_NAMES } from './meta.js';
+import { Meta, GNOMES, MACHINE_NEEDS, MACHINE_NAMES, UNLOCK_NAMES } from './meta.js';
 import { ROMAN, attuneOf, temperOf, ASC, MACHINES, machine } from './deeds.js';
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
 const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(22,14,20,0.86)';
@@ -687,13 +688,13 @@ export class Hud {
       this.text('M  -  RANGE MENU', 44 * S, 100 * S, 18 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
       return;
     }
-    const r = game.descent ? Math.min(5, game.descent.room) : game.round;   // the Descent counts its rooms, not the depth it scales by
+    const r = game.descent ? (game.descent.level ? game.descent.level.n : Math.min(5, game.descent.room)) : game.round;   // the Descent counts its rooms, not the depth it scales by
     const fl = this.roundFlash > 0 ? this.roundFlash : 0;
     this.roundFlash = Math.max(0, this.roundFlash - 0.016);
     const col = fl > 0 && Math.sin(this.time * 30) > 0 ? BONE : '#d0241d';
     let tx = 160 * S;
     { let fs = 84 * S; const tw = this.measure(`${Math.max(r, 0)}`, fs, F_BIG); if (tw > 86 * S) fs *= (86 * S) / tw;
-      this.text(game.descent ? (game.descent.room > 5 ? 'RAID' : 'ROOM') : 'ROUND', 80 * S, 70 * S, 13 * S, 'rgba(242,232,213,0.8)', 'center', F_TXT, 700, 0.1);
+      this.text(game.descent ? (game.descent.level ? 'LEVEL' : game.descent.room > 5 ? 'RAID' : 'ROOM') : 'ROUND', 80 * S, 70 * S, 13 * S, 'rgba(242,232,213,0.8)', 'center', F_TXT, 700, 0.1);
       this.text(`${Math.max(r, 0)}`, 80 * S, 104 * S + this.fs(fs) * 0.42, fs, col, 'center', F_BIG, 400, 0.08); }
     const zn = game.final && game.final.active ? game.map.final.under : game.zones[game.zone] ? `${game.zones[game.zone].name.toUpperCase()}  -  ${diff().name.toUpperCase()}` : '';
     let info = '', ic = BONE;
@@ -1370,11 +1371,19 @@ export class Hud {
   // The Descent, won: who carried it, and which gun was marked for it
   drawDescentWon(game, P, W, H, S) {
     const g = this.g, D = game.descent; if (!D.result) D.reward();
-    const R = D.result, pz = D.prize, home = D.rescued && pz && pz.kind !== 'hoard', cy = H * (home ? 0.11 : 0.2), EV = '#ff8cff';
-    this.text('THE DESCENT IS DONE', W / 2, cy, 110 * S, GOLD, 'center', F_BIG, 400, 0.06);
-    this.text(`${R.diff.toUpperCase()}   -   ${P.kills} KILLS   -   ${P.headshots} HEADSHOTS`, W / 2, cy + 46 * S, 22 * S, BONE, 'center', F_TXT, 700, 0.1);
+    const R = D.result, pz = D.prize, LV = D.level, home = !LV && D.rescued && pz && pz.kind !== 'hoard', cy = H * (home || LV ? 0.11 : 0.2), EV = '#ff8cff';
+    this.text(LV ? `LEVEL ${LV.n} CLEAR` : 'THE DESCENT IS DONE', W / 2, cy, 110 * S, GOLD, 'center', F_BIG, 400, 0.06);
+    this.text(`${LV ? LV.name.toUpperCase() : R.diff.toUpperCase()}   -   ${P.kills} KILLS   -   ${P.headshots} HEADSHOTS`, W / 2, cy + 46 * S, 22 * S, BONE, 'center', F_TXT, 700, 0.1);
     // what the last boss held, and is now home: the first thing on the page
     let top = cy + 84 * S;
+    if (LV) {   // a level (NOTES 111): what clearing it opened
+      const GR = '#9affc0', qw = 860 * S, qx = W / 2 - qw / 2, qh = 150 * S, op = D.opened || [], nx = LV.n < levels().length ? levelOf(LV.n + 1) : null;
+      this.panel(qx, top, qw, qh, GR, 'rgba(10,26,18,0.94)', 12 * S);
+      this.text(op.length ? 'OPENED IN THIMBLEWICK' : nx ? 'THE NEXT LEVEL IS OPEN' : 'THE LAST LEVEL', W / 2, top + 36 * S, 22 * S, GR, 'center', F_TXT, 800, 0.3);
+      this.text((op.length ? op.map((k) => UNLOCK_NAMES[k]).join('  &  ') : nx ? `Level ${nx.n}: ${nx.name}` : 'The valley is yours').toUpperCase(), W / 2, top + 92 * S, 48 * S, BONE, 'center', F_BIG, 400, 0.06);
+      this.text(op.length && nx ? `Level ${nx.n}, ${nx.name}, is open too.` : nx ? `Power ${nx.power}${nx.boss ? ', and a boss at the end' : ''}.` : 'Every level is cleared.', W / 2, top + 128 * S, 19 * S, '#d8ccb8', 'center', F_TXT, 600, 0.04);
+      top += qh + 24 * S;
+    }
     if (home) {
       const GR = '#9affc0', t = (performance.now() / 1000) % 100, qw = 860 * S, qx = W / 2 - qw / 2, qh = (pz.kind === 'gnome' ? 192 : 168) * S;
       const isG = pz.kind === 'gnome', G = isG ? GNOMES.find((q) => q.id === pz.id) : null, M = isG ? null : MACHINES.find((q) => q.id === pz.id);
@@ -1407,7 +1416,7 @@ export class Hud {
     }
     // who did the work
     let ty = py + ph + 44 * S;
-    this.text('DAMAGE THIS RUN', W / 2, ty, 16 * S, 'rgba(242,232,213,0.65)', 'center', F_TXT, 700, 0.2); ty += 12 * S;
+    this.text(D.level ? 'DAMAGE THIS LEVEL' : 'DAMAGE THIS RUN', W / 2, ty, 16 * S, 'rgba(242,232,213,0.65)', 'center', F_TXT, 700, 0.2); ty += 12 * S;
     for (const q of R.top) { const bw = 520 * S, bx = W / 2 - bw / 2; ty += 34 * S; g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(bx, ty - 16 * S, bw, 22 * S); g.fillStyle = q.name === R.asc ? EV : 'rgba(255,205,90,0.75)'; g.fillRect(bx, ty - 16 * S, bw * q.share, 22 * S); this.text(q.name.toUpperCase(), bx - 14 * S, ty + 2 * S, 18 * S, BONE, 'right', F_TXT, 700, 0.06); this.text(`${Math.round(q.share * 100)}%`, bx + bw + 14 * S, ty + 2 * S, 18 * S, BONE, 'left', F_TXT, 700, 0.06); }
     // deeds earned on the way
     const nd = MACHINES.filter((d) => machine(d.id)).length; ty += 50 * S;

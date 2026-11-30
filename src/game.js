@@ -91,7 +91,7 @@ export class Game {
   tips(dt) {
     const P = this.player, F = P.focus; if (P.dead) return;
     this.tipT = (this.tipT || 0) - dt; if (this.tipT > 0) return; this.tipT = 0.5;
-    if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('droom3', 'Nothing is bought down here. The ammo box is free once every minute and a half, and a gun evolves on its own as you kill with it: watch the bar under your ammo.'); if (this.descent.cleared) this.tip('ddoor3', 'The room is clear. By the far door: a workbench to fit the parts you picked up, a chest, and in every third room a Mystery Box with one free roll. The lit arch leads on.'); }
+    if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('dlevel1', 'Nothing is bought down here. The ammo box is free once every minute and a half. Enemies drop gun parts and spores to take home.'); if (this.descent.cleared) this.tip('dlevelclear', 'The level is clear. By the far door: a workbench to fit the parts you picked up. The lit arch takes you home.'); }
     else if (this.phase === 'Round' && this.round === 1) this.tip('money', 'Kills pay money. Spend it on wall guns, doors, chests and the Mystery Box. Press Tab to see what you carry.');
     if (this.round >= 2 && this.quest.def) this.tip('quest', 'The task at the top right is how you reach the final boss. Nothing pauses for it, so fit its steps in while you fight.');
     if (this.round >= 3 && this.phase === 'Round') this.tip('moves', 'Shift dashes through danger, C slides, and you can run along walls. Enemies hit harder every round: keep moving.');
@@ -453,7 +453,7 @@ export class Game {
     // faster than that, the crowd around you is topped back up to a floor, so there is always a fight and never a wait.
     this.roundT = (this.roundT || 0) + dt;
     const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0;   // the more Infection you carry, the harder it comes on (data.js)
-    const cap = Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL)), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
+    const cap = Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1)), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
     if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {

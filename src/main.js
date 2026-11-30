@@ -23,8 +23,10 @@ import { MACHINES, machine, ASC, ROMAN, temperOf, attuneOf } from './deeds.js';
 import { coreSvg, rollPart, FAMILIES, famIndex } from './cores.js';
 import { TRAINING } from './trainer.js';
 import { Range } from './range.js';
+import { LEVELS, REGIONS } from './descent.js';
+import { levels, levelOf } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
-import { Meta, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, GUN_LEVELS, GUN_TRAITS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
+import { Meta, UNLOCK_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, GUN_LEVELS, GUN_TRAITS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
 const params = new URLSearchParams(location.search);
@@ -754,7 +756,20 @@ function renderLobby() {
   const step = client ? 'loadout' : gateStep;
   if (hosting) Net.setRunInfo({ map: curMap, df: curDf, ct: Kc ? Kc.title : '' });
   const HI = client ? Net.hostRunInfo() : null;
-  if (step === 'run') {
+  if (step === 'run' && LEVELS) {
+    // ---- the levels (levels.js): down the valley a region at a time; each opens when the one before it is cleared
+    const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n);
+    h += '<section><h3>CHOOSE A LEVEL</h3>';
+    for (let r = 0; r < REGIONS.length; r++) {
+      const inR = L.filter((v) => v.region === r); if (!inR.length) continue;
+      h += group(REGIONS[r].name.toUpperCase(), inR.map((v) => chip(`data-lvl="${v.n}"`, v.n === pick, v.n > done + 1, `${v.n}. ${esc2(v.name)}`, v.n <= done ? 'cleared' : v.n === done + 1 ? 'next' : 'locked', `data-why="Clear level ${v.n - 1} to open it."`)).join(''), '');
+    }
+    h += '</section><section><h3>THE LEVEL</h3>';
+    h += group(`${cur.n}. ${esc2(cur.name).toUpperCase()}`, chip('', true, false, `Power ${cur.power}`, cur.boss ? 'a boss at the end' : `${REGIONS[cur.region].name}`),
+      `Five waves, with more of them at once in each, and none tougher than the first. Enemies drop gun parts and spores.${cur.boss ? ' When the last wave is down, the boss comes.' : ''}${opens.length ? ` <span class="gold">Clearing it opens ${opens.map((k) => UNLOCK_NAMES[k]).join(' and ')} in the town.</span>` : ''}${cur.n <= done ? ' <span class="dim2">Cleared: play it again for spores and parts.</span>' : ''}`);
+    h += '</section>';
+    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${cur.power}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
+  } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
     h += '<section><h3>THE RUN</h3>';
     h += group('GAME TYPE', chip(`data-map="${dsc}"`, isD, daily, 'The Descent', `5 rooms and the raid  -  best room ${Math.min(5, Math.ceil(Meta.bestRoundOn('descent') / 3))}`) + chip(`data-map="${window.__survMap || 0}"`, !isD, daily, 'Survival', 'one map, endless rounds'),
@@ -809,6 +824,7 @@ function renderLobby() {
   if (q('#lbleave')) q('#lbleave').onclick = (e) => { e.stopPropagation(); Net.leave(); lobbyMsg = ''; renderLobby(); };
   if (q('#lbcustom')) q('#lbcustom').onclick = (e) => { e.stopPropagation(); locker.style.display = 'block'; renderLocker(); };
   lobby.querySelectorAll('.lbpick[data-drop]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.takeContract(''); renderLobby(); }; });
+  lobby.querySelectorAll('.lbpick[data-lvl]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setLevelPick(+el.dataset.lvl); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-cls]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setCls(el.dataset.cls); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-map]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setMap(+el.dataset.map); Net.setMap(+el.dataset.map); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick.locked[data-why]').forEach((el) => { el.addEventListener('click', (e) => { e.stopPropagation(); lobbyInfo[el.dataset.grp] = `${el.querySelector('b').textContent}: ${el.dataset.why}`; renderLobby(); }, true); });
@@ -831,7 +847,8 @@ async function beginRun() {
   const hm = Net.role === 'client' ? Net.hostMap() : K ? (K.mode === 'descent' ? DSC : K.map) : Meta.map(), want = MAPS[hm] ? hm : DSC;
   vui.close(); vmode = ''; if (game.village) game.village.leave();
   if (want !== game.mapId && game.round === 0) { beginning = true; lobby.style.display = 'none'; await rebuildGame(want); beginning = false; }
-  if (Net.role !== 'client') { setDifficulty(K ? K.diff : Meta.difficulty()); setMutators(K ? K.muts : Meta.pages(), 0); }
+  if (Net.role !== 'client') { setDifficulty(LEVELS ? 0 : K ? K.diff : Meta.difficulty()); setMutators(K && !LEVELS ? K.muts : Meta.pages(), 0); }   // levels: one difficulty, the level's power does the rest
+  if (LEVELS && game.descent && Net.role !== 'client') game.descent.setLevel(Meta.levelPick());
   // the Descent: through the Way Down and straight into the first room (a guest follows the host down)
   if (game.descent && (game.phase === 'Village' || game.phase === 'PreGame') && Net.role !== 'client') { game.phase = 'PreGame'; game.phaseTimer = 0.01; }
   if (game.round === 0) { game.player.setBody(Meta.look()); game.player.setClass(Meta.cls()); }

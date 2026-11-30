@@ -1,0 +1,12 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const g=__dmh,D=g.descent;return JSON.stringify({phase:g.phase,level:D.level&&D.level.n,cleared:__meta.Meta.levelsCleared(),trainer:__meta.Meta.gnomeHome('trainer')});})()"},
+ {"js": "(()=>{__openLobby&&__openLobby();return document.querySelector('#lobby')?document.querySelector('#lobby').style.display:'no lobby';})()"},
+ {"wait": 400}, {"shot": "pivot_gate"},
+ {"js": "(()=>{const g=__dmh,D=g.descent,P=g.player;document.querySelector('#lobby').style.display='none';g.godMode=true;D.setLevel(1);D.enter(1);__sim(30);const r={depth:D.depth,round:g.round,toSpawn:g.toSpawn,stageN:D.stageN,boss:D.isBossRoom(),name:D.nameOf(),strain:g.strainNow()};return JSON.stringify(r);})()"},
+ {"js": "(()=>{const g=__dmh,D=g.descent,out=[];for(let s=0;s<5;s++){g.spawned=D.stageBase+D.stageN;__sim(2);out.push([D.stage,g.round,+D.capK().toFixed(2)]);}return JSON.stringify(out);})()"},
+ {"js": "(()=>{const g=__dmh,D=g.descent;g.spawned=g.toSpawn;for(const E of g.enemies){E.dead=true;E.remove=true;}__sim(60);return JSON.stringify({cleared:D.cleared,levels:__meta.Meta.levelsCleared(),pick:__meta.Meta.levelPick(),trainer:__meta.Meta.gnomeHome('trainer'),forge:__meta.Meta.gnomeHome('forge')});})()"},
+ {"wait": 300}, {"shot": "pivot_clear"},
+ {"js": "(()=>{const g=__dmh,D=g.descent;D.next();__sim(30);return JSON.stringify({victory:g.victory,levelDone:g.levelDone});})()"},
+ {"wait": 300}, {"shot": "pivot_won"},
+ {"js": "(()=>{const D=__dmh.descent;D.setLevel(5);return JSON.stringify({n:D.level.n,name:D.level.name,boss:D.level.boss,bossPick:__dmh.data.bosses[D.bossPick[0]].name});})()"}
+]}

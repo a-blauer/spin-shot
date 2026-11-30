@@ -75,6 +75,10 @@ export const GNOMES = [
   { id: 'lectern', name: 'Mother Inkcap', title: 'the Wizard', opens: 'The Lectern', text: 'Reads from her book to make a run harder in a chosen way, and its spoils richer: more gold, more gun parts, more renown, more class points.' },
 ];
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
+// The town's stations open as levels are cleared (NOTES 111): the level that opens each. The Fortune Teller rerolled
+// buffs, which are gone, so it never opens.
+export const UNLOCK_AT = { trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 };
+export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Forge', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };
 // held only by the last boss of a Hard (or Nightmare) Descent
 export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
 const OLD_MACHINE_RANK = { compressor: 2, showcase: 5, fortune: 13, fusion: 17, crucible: 20 };   // where ranks used to open them (saves from then keep them)
@@ -473,7 +477,12 @@ export const Meta = {
   cosCount() { let n = 0, t = 0; for (const s of SLOTS) for (const I of COSMETICS[s]) { t++; if (this.cosUnlocked(s, I.id)) n++; } return [n, t]; },
   popEvents() { return events.splice(0, events.length); },
   // a machine is running once the rank that brings it has been reached and its reward claimed
-  machineOn(id) { return unlockAll || !!(S.town && S.town.machines[id]); },
+  machineOn(id) { return unlockAll || this.levelsCleared() >= (UNLOCK_AT[id] ?? 999); },
+  // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
+  levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
+  clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n); },
+  levelPick() { return Math.max(1, Math.min((S.levels && S.levels.pick) || 1, this.levelsCleared() + 1)); },
+  setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then it can be found at the bottom of the Descent` : 'Found at the bottom of the Descent, guarded by its last boss'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
   cpEarned(cls) { return (S.cp && S.cp[cls]) || 0; },
@@ -495,7 +504,7 @@ export const Meta = {
   trainedMods(cls) { const out = []; for (const I of TRAINING[cls] || []) if (I.mods && this.trained(cls, I.id)) out.push(...I.mods); return out; },
   variant(cls) { const v = (S.variant || {})[cls] || ''; return v && this.trained(cls, v) ? v : ''; },
   setVariant(cls, id) { if (id && !this.trained(cls, id)) return; S.variant = S.variant || {}; S.variant[cls] = id || ''; dirty = true; this.save(); },
-  gnomeHome(id) { return unlockAll || !!(S.town && S.town.gnomes[id]); },
+  gnomeHome(id) { return unlockAll || this.levelsCleared() >= (UNLOCK_AT[id] ?? 999); },   // opened by clearing levels now (NOTES 111), not rescues
   // ---- the prize: what the last boss of a run holds. The player picks it at the Way Down from everything still lost
   // (an upgrade only once its machine is home); some are held only on Hard or harder. Nothing left: a hoard of gold.
   prizeOptions() {

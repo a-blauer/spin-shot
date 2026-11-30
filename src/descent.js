@@ -13,11 +13,15 @@ import { V, R } from './mapkit.js';
 import { Interactable } from './interact.js';
 import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS } from './map_descent.js';
 import { rollPart } from './cores.js';
-import { Meta } from './meta.js';
+import { Meta, UNLOCK_NAMES } from './meta.js';
 import { Raid } from './raid.js';
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { STRAINS } from './blight.js';
+import { levelOf, LEVEL_STRETCHES } from './levels.js';
+// Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
+// behind this switch.
+export const LEVELS = true;
 // boss health multiplier by the boss's tier, on top of the room's usual health curve
 const BOSS_HP = [2.3, 2.5, 2.7, 2.9];
 
@@ -59,20 +63,26 @@ export class Descent {
     const last = lastOrder();
     this.order = REGIONS.map((Rg, r) => { const L0 = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest && ARENAS[a].dest.region === r), L1 = L0.filter((a) => ARENAS[a].dest.key !== last[r]), L = L1.length ? L1 : L0; return L.length ? L[randInt(0, L.length - 1)] : old[r % old.length]; });
     this.bossPick = this.pickBosses();
+    this.level = null; if (LEVELS) this.setLevel(Meta.levelPick());
     // test builds: ?test&dest=key puts that destination in its region's room
     { const fd = typeof location !== 'undefined' && /[?&]test\b/.test(location.search) && new URLSearchParams(location.search).get('dest'); const a = fd && DEST_ARENAS.find((i) => ARENAS[i] && ARENAS[i].dest && ARENAS[i].dest.key === fd); if (a) this.order[ARENAS[a].dest.region] = a; }
     this.result = null;
     // what the last boss holds this run (each player's own: the next of their gnomes, or one of their machines)
     this.prize = Meta.prizeFor(difficulty()); this.rescued = false; this.prizeO = null;
   }
+  // the level this trip is for (chosen at the portal), and its boss if it has one: tougher bosses deeper down the valley
+  setLevel(n) {
+    this.level = levelOf(n);
+    if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]]; }
+  }
   bed() { return bedOf(this.arena); }
   get host() { return this.g.net.role !== 'client'; }
-  isBossRoom(r = this.room) { return BOSS_ROOMS.includes(r) || r >= ROOMS; }   // the raid's room counts as one: it is done when its boss is, not when a horde is
+  isBossRoom(r = this.room) { if (LEVELS) return !!this.level.boss; return BOSS_ROOMS.includes(r) || r >= ROOMS; }   // the raid's room counts as one: it is done when its boss is, not when a horde is
   // rooms 2 and 4 are ordinary rooms whose boss comes when the horde is done; the sixth is the raid's, and no other's
-  arenaFor(room) { return room >= ROOMS ? N_ROOMS + 1 : this.order[room - 1]; }
+  arenaFor(room) { if (LEVELS) return this.level.arena; return room >= ROOMS ? N_ROOMS + 1 : this.order[room - 1]; }
   // what this room is called: a destination's own name, or the old room's that stands in for one not built yet
   nameOf(room = this.room) { const A = ARENAS[this.arenaFor(room)]; return room >= ROOMS ? 'The Root' : A && A.dest ? A.dest.name : (A && A.title) || REGIONS[room - 1].name; }
-  regionOf(room = this.room) { return REGIONS[Math.max(0, Math.min(DESTS - 1, room - 1))]; }
+  regionOf(room = this.room) { if (LEVELS) return REGIONS[this.level.region]; return REGIONS[Math.max(0, Math.min(DESTS - 1, room - 1))]; }
   flipFor(room) { const A = ARENAS[this.arenaFor(room)]; return A && A.dest ? A.dest.flip || 1 : room % 2 ? 1 : -1; }   // a destination has its own way round
   A() { return ARENAS[this.arena]; }
   S() { return spots(this.A(), this.flip); }
@@ -128,13 +138,13 @@ export class Descent {
     g.hazards.clear(); g.boss = null; g.bossSpawned = false; g.bossRound = false; this.zones = [];
     const boss = this.isBossRoom(), raidR = room >= ROOMS, n = g.net.role === 'host' ? g.net.ghosts.size : 0;
     // the horde comes in three stretches, each as deep as one of the old rooms; the raid is a step past the last of them
-    this.stage = 0; this.depth = raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
+    this.stage = 0; this.depth = LEVELS ? this.level.power : raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
     g.round = this.depth; g.phase = 'Round';
-    this.stageBase = 0; this.stageN = raidR ? 0 : hordeOf(this.depth, n); this.stageT = 0;
-    g.toSpawn = raidR ? 0 : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a boss's room has its horde first; the raid holds the raid and nothing else
+    this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
+    g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
     g.spawned = 0; g.killed = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;
-    const last = raidR ? RAID_DEPTH : depthOf(room, STAGES - 1);   // the crowd and the wall guns are drawn for the deepest stretch
+    const last = LEVELS ? this.depth : raidR ? RAID_DEPTH : depthOf(room, STAGES - 1);   // the crowd and the wall guns are drawn for the deepest stretch
     this.roster = this.rollRoster(last);
     // two guns for the walls, the better ones the deeper you are; and what the chest at the end will be
     const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], want = (last < 6 ? [0, 1] : last < 11 ? [1, 2] : last < 16 ? [2, 3] : [3, 4]).map((k) => RAR[k]);
@@ -165,9 +175,9 @@ export class Descent {
     const boss = this.isBossRoom();
     g.banner(raidRoom ? 'THE ROOT' : this.nameOf().toUpperCase(), boss || raidRoom ? lin(1, 0.25, 0.15) : lin(0.85, 0.08, 0.06), 3.2, 'round');
     g.hud.roundFlash = 1;
-    if (!raidRoom) g.hud.toast(`Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
+    if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
-    if (room === 1) g.hud.toast('Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    if (room === 1) g.hud.toast(LEVELS ? `Hold out through ${LEVEL_STRETCHES} waves. Enemies drop parts; when the last is down, a workbench and the portal home open.` : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     g.navRebuild(P.pos);
@@ -199,6 +209,11 @@ export class Descent {
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
     this.progress();
     if (this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
+    if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
+      const opened = (this.opened = Meta.clearLevel(this.level.n));
+      g.hud.toast(`Level ${this.level.n + 1} is open. The portal home has opened.`, '#ffd24d');
+      for (const k of opened) g.hud.toast(`${UNLOCK_NAMES[k]} has opened in the town.`, '#8affc1');
+    }
     this.open();
     g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, this.isBossRoom() ? lin(1, 0.75, 0.2) : [0.95, 0.95, 0.92], 3);
   }
@@ -208,6 +223,13 @@ export class Descent {
   stageTick(dt) {
     const g = this.g; if (this.room >= ROOMS || this.cleared) return;
     this.stageT += dt;
+    if (LEVELS) {   // a level: the next stretch lets more out at once; nothing gets tougher
+      if (this.stage >= LEVEL_STRETCHES - 1 || g.spawned < this.stageBase + this.stageN) return;
+      this.stageBase += this.stageN; this.stage++; this.stageT = 0;
+      g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
+      g.hud.toast(this.stage >= LEVEL_STRETCHES - 1 ? `Wave ${this.stage + 1} of ${LEVEL_STRETCHES}: the last of them, and more at once` : `Wave ${this.stage + 1} of ${LEVEL_STRETCHES}: more of them at once`, '#ffb05a');
+      return;
+    }
     if (this.stage >= STAGES - 1 || g.spawned < this.stageBase + this.stageN) return;
     this.stageBase += this.stageN; this.stage++; this.stageT = 0;
     this.stepDeeper(depthOf(this.room, this.stage));
@@ -224,8 +246,10 @@ export class Descent {
     g.hud.toast(this.stage >= STAGES - 1 ? 'The last of them are coming' : 'More are coming, and they are tougher', '#ffb05a');
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
+  // how many may be out at once, as a share of the usual: a level lets out more with each stretch
+  capK() { return LEVELS ? 1 + 0.2 * this.stage : 1; }
   allowed(span) { return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.2 + 0.8 * this.stageT / span)); }
-  next() { if (this.host && this.cleared && this.room < ROOMS) this.enter(this.room + 1); }
+  next() { if (this.host && this.cleared && this.room < ROOMS) { if (LEVELS) { this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
   need() { const g = this.g; return (g.player.dead ? [] : ['host']).concat([...g.net.ghosts.entries()].filter(([, G]) => !G.dead).map(([k]) => k)); }
   ready(id) {

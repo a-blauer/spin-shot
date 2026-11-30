@@ -1832,3 +1832,22 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Gun parts and the workbench stay.
 - Checked (tests/pivot/b1.json): kills give no Infection and no evolve progress, momentum stays 0, no wallrun, no box
   or chest after a room; dg0 55, combat errs [].
+
+## (111) Pivot batch 2: levels
+- levels.js: the 19 destinations in valley order are levels 1-19 (the Vale 1-4, the Wildwood 5-8, the Works 9-12,
+  Under the Hill 13-15, the Rot 16-19). Power = level number (the old depth), the same for the whole level. Every
+  fifth level and the last end with a boss (tiers 1-2 to power 5, 2-3 to 10, 3-4 after).
+- descent.js LEVELS (true): a trip through the portal is one level. Its horde is five waves, each as big as a whole old
+  room (3 x hordeOf(power)), so a level is about five old rooms long. Nothing gets tougher; each wave lets 20% more
+  out at once (capK, used by game.js's alive cap: 1.0 to 1.8). Clearing it records it (Meta.clearLevel), opens the next
+  level and any station it unlocks, and opens the workbench and the portal; the portal ends the level (reward, the
+  win screen: LEVEL n CLEAR, what opened) and Enter goes home. The old run (rooms, raid, rescues) is behind LEVELS.
+- Difficulty is fixed at Normal for levels; the level's power does the rest. The prize and rescue are gone from the
+  gate.
+- Stations open by levels cleared (meta.js UNLOCK_AT; gnomeHome and machineOn read it): Training Yard 1, Forge 2,
+  Compressor 3, Lectern 4, Showcase 6, Fusion 9, Crucible 14. The Fortune Teller never opens (buffs are gone).
+- The Way Down shows a level picker by region (cleared / next / locked) and what the chosen level is and opens, then
+  the loadout as before. The HUD badge says LEVEL n.
+- Co-op: a guest is not yet told the host's level (to do).
+- Checked (tests/pivot/b2.json): level 1 is 435 enemies in 5 waves at power 1, caps 1.0-1.8, clearing records it and
+  opens level 2 and the Training Yard; level 5 has a boss.
