@@ -1,5 +1,5 @@
 // Doors, wall buys and casino stations (port of ADMHInteractable). Built from toon primitives in UE-local space.
-import { cash } from './data.js';
+import { cash, FEAT } from './data.js';
 import * as THREE from 'three';
 import { V, R, UVec } from './mapkit.js';
 import { toonMaterial, hex } from './render.js';
@@ -165,7 +165,7 @@ export class Interactable {
     const r = rollBoxRarity(G.round);   // never a Common: the box is always a step up from what you started with
     let prize = rollWeaponOfRarity(r, P.weapons[0].def, P.weapons[1].def);
     if (G.descent) for (let k = 0; k < 12 && G.data.weapons[prize].cash; k++) prize = rollWeaponOfRarity(r, P.weapons[0].def, P.weapons[1].def);   // nothing that is fed with money
-    if (Math.random() < (P.cls.id === 'brawler' ? 0.35 : 0.1) && r >= 1) { const m = rollMelee(r, P.meleeDef); if (m >= 0 && MELEE[m]) prize = MELEE_CODE + m; }
+    if (FEAT.melee && Math.random() < (P.cls.id === 'brawler' ? 0.35 : 0.1) && r >= 1) { const m = rollMelee(r, P.meleeDef); if (m >= 0 && MELEE[m]) prize = MELEE_CODE + m; }
     B.prize2 = -1; B.pick = 0;
     if (G.descent && machine('showcase')) {   // a second gun of the same rarity, not the first and not one you carry
       let p2 = -1; for (let k = 0; k < 16; k++) { const c = rollWeaponOfRarity(r, P.weapons[0].def, P.weapons[1].def); if (c !== prize && !G.data.weapons[c].cash) { p2 = c; break; } }
@@ -252,7 +252,7 @@ export class Interactable {
     if (r === 5) { W.state = 'idle'; this.game.audio.playAt('S_Lose', this.pos, 0.8); P.toast('Bust. The wheel stopped on black.', '#ff4d40'); return; }
     // a weapon of exactly the rarity it stopped on (now and then a melee weapon of that rarity)
     let prize = rollWeaponOfRarity(r, P.weapons[0].def, P.weapons[1].def);
-    if (Math.random() < 0.15 && r >= 1) { const m = rollMelee(r, P.meleeDef); if (m >= 0 && MELEE[m] && rarityIndex(MELEE[m].rarity) === r) prize = MELEE_CODE + m; }
+    if (FEAT.melee && Math.random() < 0.15 && r >= 1) { const m = rollMelee(r, P.meleeDef); if (m >= 0 && MELEE[m] && rarityIndex(MELEE[m].rarity) === r) prize = MELEE_CODE + m; }
     const D = isMelee(prize) ? MELEE[prize - MELEE_CODE] : this.game.data.weapons[prize];
     W.state = 'prize'; W.prize = prize; W.keep = 60;
     this.game.audio.playAt(r >= 4 ? 'S_Jackpot' : 'S_Win', this.pos, 0.9);

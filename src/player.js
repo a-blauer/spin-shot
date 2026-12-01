@@ -6,6 +6,7 @@ import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } fr
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
 import { matOfLevel, matChance } from './jewels.js';
+import { CLASS_MELEE, CLASS_GRENADE } from './class_melee.js';
 import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
@@ -331,7 +332,7 @@ export class Player {
     else if (type === 'Tonic') this.gainTonic(amount);
     else if (type === 'Buff' && isCore(amount)) { this.gainCore(amount); this.play('S_Part', 0.9); return; }
     else if (type === 'Buff') { if (this.upgradeStacks[amount] >= DATA.upgrades[amount].stacks) { const u = rollBuff(rarityIndex(DATA.upgrades[amount].rarity), this.upgradeStacks, this.cls.id); if (u >= 0) this.addUpgrade(u); else { this.addMoney(500, true); this.toast('Nothing left to learn  +$50', '#ffd23a'); } } else this.addUpgrade(amount); this.play('S_Upgrade', 0.9); this.game.fx.flash(this.pos, lin(1, 0.9, 0.5), 90, 0.3, true); }
-    else if (type === 'Grenade') { const N = GRENADES[amount]; if (this.grenades.length >= this.grenadeMax()) this.grenades.shift(); this.grenades.push(amount); this.toast(`${N.name} grenade  -  ${N.desc}`, N.hex); this.play('S_MagIn', 0.8, 0.8); }
+    else if (type === 'Grenade') { amount = this.classGrenade(amount); const N = GRENADES[amount]; if (this.grenades.length >= this.grenadeMax()) this.grenades.shift(); this.grenades.push(amount); this.toast(`${N.name} grenade  -  ${N.desc}`, N.hex); this.play('S_MagIn', 0.8, 0.8); }
     else if (type === 'Ammo') { for (const S of this.weapons) if (S.def >= 0) S.reserve = Math.min(this.reserveSize(S), S.reserve + this.magSize(S)); this.toast('+1 magazine', '#7fb4ff'); this.play('S_MagIn', 0.8, 1.2); }
     else { this.play('S_PowerUp', 0.9); this.game.activatePowerup(type); }
   }
@@ -430,7 +431,7 @@ export class Player {
     if (In.grapple && !menu) this.useAbility();
     if (In.reload && !menu && !this.wield) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
-    if (In.melee && !menu) this.meleeBuffer = 0.3;
+    if (In.melee && !menu) { if (FEAT.melee) this.meleeBuffer = 0.3; else this.castMelee(); }   // Q: the class's melee spell (NOTES 131)
     if (this.flowWin > 0) this.flowWin -= dt;
     if (this.flowT > 0) { this.flowT -= dt; if (this.flowT <= 0) this.flow = 0; }
     if (!this.wield) this.meleeCharge = 0;
@@ -967,6 +968,32 @@ export class Player {
     const GP = G.projectiles.spawn({ pos: from, vel: dir.clone().multiplyScalar(1200).add(V3(0, 260, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: N.radius, gtype: t, gravity: 1, bounces: 3, bounceDamp: 0.45, fuse: 1.3, life: 4, kind: 'Grenade', radius: 12, color: N.color, procCoef: 0, fromProc: true });
     this.grenadeCd = 0.7; this.play('S_Dash', 0.5, 1.3); if (G.vm.jolt) G.vm.jolt(1.2);
   }
+  classGrenade(t) { const ct = this.cls && CLASS_GRENADE[this.cls.id]; return ct !== undefined && t < 5 ? ct : t; }
+  // ---- the class melee spell on Q (NOTES 131): close range, knocks back, damage a share of spell power
+  meleeSpell() { return (this.cls && CLASS_MELEE[this.cls.id]) || CLASS_MELEE.gunner; }
+  meleeCdMax() { return this.meleeSpell().cd / (1 + (this.stat('SpellHaste') || 0)); }
+  castMelee() {
+    const M = this.meleeSpell(), G = this.game; if (this.dead || !G) return;
+    if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }
+    this.mcd = this.meleeCdMax();
+    const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Math.min(360, M.arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct, X = M.extra || {};
+    let n = 0;
+    for (const E of G.enemies) {
+      if (E.dead || E.burrowed) continue;
+      const d = E.pos.clone().sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
+      if (L > M.range + r || Math.abs(E.pos.y - at.y) > 260) continue;
+      const u = L > 1 ? d.divideScalar(L) : f.clone();
+      if (M.arc < 360 && L > r && u.dot(f) < cosA) continue;
+      this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, X.burn ? dmg * X.burn : 0, X.slow || 0, 0, M.col);
+      if (!E.dead) { E.applyKnock(u.clone().multiplyScalar(M.knock).add(V3(0, M.lift, 0))); if (X.stun && !E.isBoss) E.staggerT = Math.max(E.staggerT || 0, X.stun); if (X.slow && E.applySlow) E.applySlow(X.slow, 2.5); }
+      n++;
+    }
+    const c = at.clone().add(f.clone().multiplyScalar(M.arc < 360 ? M.range * 0.45 : 0)); c.y = at.y + 60;
+    if (G.fx.ring) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
+    if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
+    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.jolt) G.vm.jolt(1.6);
+    this.meleeCast = { t: 0.25, n };
+  }
   grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
   grenadeBlast(t, at, P) {
     this.grenadeBlast0(t, at, P);
@@ -984,6 +1011,8 @@ export class Player {
   }
   tickGrenades(dt) {
     if (this.grenadeCd > 0) this.grenadeCd -= dt;
+    if (this.mcd > 0) this.mcd = Math.max(0, this.mcd - dt);
+    { const ct = this.cls && CLASS_GRENADE[this.cls.id]; if (ct !== undefined && this.grenades.some((t) => t !== ct && t < 5)) this.grenades = this.grenades.map((t) => (t < 5 ? ct : t)); }   // the class's own grenade only
     const G = this.game;
     for (let i = this.wells.length - 1; i >= 0; i--) {
       const Z = this.wells[i]; Z.t -= dt;

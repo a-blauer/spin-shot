@@ -162,7 +162,7 @@ function readInput() {
     lookX: lookX * sens(), lookY: lookY * sens(),
     jump: edges.jump, slide: edges.slide, slideUp: edges.slideUp, dash: edges.dash, grapple: edges.grapple, reload: edges.reload,
     useHeld: keys.has('KeyE'), ping: edges.ping,
-    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: FEAT.melee ? edges.melee : 0, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, firePressed: edges.firePressed, choice: edges.choice.slice(),
+    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, firePressed: edges.firePressed, choice: edges.choice.slice(),
   };
   if (window.__dmhInput) Object.assign(In, window.__dmhInput(In) || {});
   lookX = lookY = 0;
@@ -406,7 +406,7 @@ function recordsHTML() {
       h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
     });
   } else if (recTab === 'classes') {
-    h += `<p class="rnote">Every class levels up as you play it: +5 max health a level with that class, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy lessons from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, is lost at the bottom of the Descent.'}</p>`;
+    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy lessons from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, is lost at the bottom of the Descent.'}</p>`;
     for (const C of CLASS_META) {
       const CL = CLASSES.find((x) => x.id === C.id), T = TRAINING[C.id] || [], got = T.filter((L) => Meta.trained(C.id, L.id)).length, LI = Meta.clsLevelInfo(C.id);
       h += recCard({ st: got >= T.length && T.length ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${Meta.clsHp(C.id)} max health.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, T.length)}%"></i></div><div class="rc-d">${got} of ${T.length} lessons learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
@@ -820,7 +820,7 @@ function renderLobby() {
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
     h += '<section><h3>Your loadout</h3>';
     h += group('Class', CLASSES.filter((K) => Meta.classOpen(K.id) || K.id !== 'gunslinger').map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${ukGnome(Meta.classOpen(K.id) ? K.hex : '#5a5048', 52)}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : 'Rescue to unlock'); }).join(''),
-      `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50: +${Meta.clsHp(C.id)} max health. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
+      `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
     h += group(`Starting guns  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
       `${own.length < cap ? 'You’re taking every gun you own.' : cap === 1 ? 'The sniper takes the Widowmaker. Pick one more.' : 'Pick two guns. Picking a third swaps out the oldest pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned.</span>`);
@@ -1114,7 +1114,7 @@ if (TOUCH) {
   btn('taim', 'AIM', '', () => { touchAim = !touchAim; });
   btn('treload', 'RELOAD', 'sm', () => { edges.reload = 1; });
   btn('tuse', 'USE', 'sm', () => { edges.interact = 1; });
-  if (FEAT.melee) btn('tmelee', 'MELEE', '', () => { edges.melee = 1; });
+  btn('tmelee', 'MELEE', '', () => { edges.melee = 1; });
   btn('tgren', 'NADE', 'sm', () => { edges.grenade = 1; });
   btn('thook', 'HOOK', 'sm', () => { edges.grapple = 1; });
   btn('tswap', 'SWAP', 'sm', () => { edges.next = 1; });

@@ -13,7 +13,7 @@ export const CLASSES = [
   // class levels (spells.js CLASS_SPELLS), and a passive: every 2 spell power adds 1 damage to every shot.
   { id: 'gunner', name: 'Gunner', ability: '', short: '', cd: 0, hex: '#ffcd5a',
     blurb: 'Two guns, four spells and a steady hand.',
-    kit: ['Spells on keys 1 to 4: Unload, Sentry, Imbue, Dual Wield. More open as the class levels', 'Passive: +1 damage per shot for every 2 spell power'],
+    kit: ['Spells on keys 1 to 4: Unload, Sentry, Imbue, Dual Wield. More open as the class levels', 'Q - Concussive Blast: knocks enemies back for 30% of spell power', 'Grenades: Firebombs', 'Passive: +1 damage per shot for every 2 spell power'],
     stats: [] },
   { id: 'gunslinger', name: 'Gunslinger', ability: 'Deadeye', short: 'DEADEYE', cd: 40, hex: '#ffcd5a',
     blurb: 'Rifles and SMGs, and a third gun on the belt.',

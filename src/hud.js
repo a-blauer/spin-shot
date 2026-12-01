@@ -646,6 +646,7 @@ export class Hud {
     // melee weapon, with the three-swing chain
     { if (FEAT.melee) { const MW = MELEE[P.meleeDef || 0], mn = MW.name.toUpperCase() + (P.meleeTier ? ` +${P.meleeTier}` : ''); this.text(mn, x, y - 232 * S, 26 * S, RARITY_HEX[MW.rarity], 'right', F_BIG, 400, 0.1); const tw = this.measure(mn, 26 * S, F_BIG);
       this.key('Q', x - tw - 38 * S, y - 241 * S, 24 * S); }
+      else if (P.meleeSpell) { const M = P.meleeSpell(), cd = P.mcd || 0, mn = cd > 0 ? `${M.name.toUpperCase()}  ${cd.toFixed(1)}` : M.name.toUpperCase(); this.text(mn, x, y - 232 * S, 22 * S, cd > 0 ? 'rgba(255,255,255,0.4)' : M.hex, 'right', F_BIG, 400, 0.1); this.key('Q', x - this.measure(mn, 22 * S, F_BIG) - 38 * S, y - 240 * S, 22 * S); }   // the class melee spell (NOTES 131)
       // grenades: what V throws next, and how many are on the belt
       { const n = P.grenades.length, N = n ? GRENADES[P.grenades[n - 1]] : null, label = N ? `${N.name.toUpperCase()}  x${n}` : 'NO GRENADES';
         this.text(label, x, y - 270 * S, 22 * S, N ? N.hex : 'rgba(255,255,255,0.35)', 'right', F_BIG, 400, 0.1);

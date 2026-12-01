@@ -407,7 +407,7 @@ export const Meta = {
   clsRounds(id) { return S.stats['cls_' + id] || 0; },
   clsLevel(id) { return classLevelOf(this.clsRounds(id)).level; },
   clsLevelInfo(id) { return classLevelOf(this.clsRounds(id)); },
-  clsHp(id) { return (this.clsLevel(id) - 1) * CLASS_HP_PER_LEVEL; },
+  clsHp() { return 0; },   // class levels no longer give max health (NOTES 131); they give spell power
   // ---- lookups
   howToUnlock(kind, name) { for (const M of MILESTONES) { const R = M.reward; if ((kind === 'skin' ? R.skin === name : (R[kind] || []).includes(name)) && M.how) return M.how; } return ''; },
   challengeDone(id) { const A = ACHIEVEMENTS.find((a) => a.id === id); return !!A && val(A.stat) >= A.need; },

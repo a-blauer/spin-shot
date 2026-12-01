@@ -1,0 +1,4 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta,g=__dmh;M.setUnlockAll(false);g.godMode=true;g.descent.setLevel(2);g.descent.enter(1);__sim(200);const P=g.player;P.recompute();const o={hpMax:P.maxHealth,gren:P.grenades.slice()};P.pickup&&0;const f=P.forward();const live=g.enemies.filter(E=>!E.dead);o.alive=live.length;const E=live[0];if(E){E.pos.copy(P.pos.clone().add(f.clone().multiplyScalar(200)));E.pos.y=P.pos.y;o.hp0=E.health;}P.castMelee();o.cd=+P.mcd.toFixed(2);__sim(2);if(E){o.hp1=E.health;o.vel=E.vel?Math.round(E.vel.length()):-1;}P.castMelee();o.cd2=+P.mcd.toFixed(2);return JSON.stringify(o);})()"},
+ {"wait": 300, "shot": "qblast"}
+]}
