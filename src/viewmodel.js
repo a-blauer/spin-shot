@@ -721,8 +721,8 @@ export class ViewModel {
     };
     const handGeo = (side) => {
       const parts = [], y = (v) => -side * v;   // the thumb is on the inside: +y for the left hand
-      parts.push({ kind: 'palm', pts: [[0, y(-2.4), 2.3], [0, y(2.4), 2.3]], r0: 2.9, r1: 2.8, flat: 0.5, up: [1, 0, 0] });   // across the knuckles
-      parts.push({ kind: 'palm', pts: [[0, y(-1.3), 0.3], [0, y(1.5), 0.3]], r0: 2.8, r1: 2.8, flat: 0.52, up: [1, 0, 0] });   // the palm narrows toward the wrist
+      parts.push({ kind: 'palm', pts: [[0, y(-0.75), 2.3], [0, y(0.85), 2.3]], r0: 2.9, r1: 2.9, flat: 0.5, up: [1, 0, 0] });   // across the knuckles: its ends stop at the outer edges of the index and little fingers (NOTES 162)
+      parts.push({ kind: 'palm', pts: [[0, y(-0.3), 0.3], [0, y(0.6), 0.3]], r0: 2.8, r1: 2.8, flat: 0.52, up: [1, 0, 0] });   // the palm narrows toward the wrist
       parts.push({ kind: 'palm', pts: [[0.1, y(-0.9), -1.3], [0.1, y(0.9), -1.3]], r0: 2.2, r1: 2.2, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand, no wider than the cuff
       { const a = WRIST, e = [-Math.cos(a) * 3.2, 0, -2.4 - Math.sin(a) * 3.2]; parts.push({ kind: 'palm', pts: [[0, 0, -1.9], e], r0: 2.45, flat: 0.66, up: [Math.sin(a), 0, -Math.cos(a)] }); }   // the wrist: a flat oval running down the forearm into the cuff (NOTES 160)
       const F = [['index', 2.75, 0.1], ['middle', 0.9, 0.02], ['ring', -0.95, -0.06], ['pinky', -2.7, -0.15]];
