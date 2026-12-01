@@ -219,7 +219,7 @@ export class Descent {
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
       const opened = (this.opened = Meta.clearLevel(this.level.n));
       g.hud.toast(`Level ${this.level.n + 1} unlocked. The portal home is open.`, '#ffd24d');
-      for (const k of opened) g.hud.toast(`${UNLOCK_NAMES[k]} has opened in the town.`, '#8affc1');
+      for (const k of opened) g.hud.toast(k === 'mage' ? 'New class: the Mage. Pick it in the lobby.' : `${UNLOCK_NAMES[k]} has opened in the town.`, k === 'mage' ? '#b98cff' : '#8affc1');
     }
     this.open();
     g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, this.isBossRoom() ? lin(1, 0.75, 0.2) : [0.95, 0.95, 0.92], 3);
@@ -445,7 +445,7 @@ export class Descent {
     if (this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }
     const opened = Meta.clearLevel(this.level.n), g = this.g;
     if (this.level.n >= Meta.levelsCleared()) g.hud.toast(`Level ${this.level.n + 1} unlocked.`, '#ffd24d');
-    for (const k of opened) g.hud.toast(`${UNLOCK_NAMES[k]} has opened in the town.`, '#8affc1');
+    for (const k of opened) g.hud.toast(k === 'mage' ? 'New class: the Mage. Pick it in the lobby.' : `${UNLOCK_NAMES[k]} has opened in the town.`, k === 'mage' ? '#b98cff' : '#8affc1');
   }
   sync(d) {
     const g = this.g, room = d[0] | 0, seq = d[4] | 0;

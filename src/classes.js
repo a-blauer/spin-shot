@@ -15,6 +15,12 @@ export const CLASSES = [
     blurb: 'Two guns, four spells and a steady hand.',
     kit: ['Spells on keys 1 to 4: Unload, Sentry, Imbue, Dual Wield. More open as the class levels', 'Q - Concussive Blast: knocks enemies back for 30% of spell power', 'Grenades: Firebombs', 'Passive: +1 damage per shot for every 2 spell power'],
     stats: [] },
+  // The Mage (NOTES 154): the second class, open once level 5 is cleared. Guns like everyone, and four spells of its own on
+  // 1 to 4 (spells.js CLASS_SPELLS.mage). Passive: every 2 shield is +1 spell power.
+  { id: 'mage', name: 'Mage', ability: '', short: '', cd: 0, hex: '#b98cff',
+    blurb: 'Fire, storms and a bubble nothing gets through.',
+    kit: ['Spells on keys 1 to 4: Fireball, Arcane Bubble, Lightning Storm, Wild Magic. More open as the class levels', 'Q - Warping Blast: hurts and throws back what it does not kill', 'Grenades: Frost', 'Passive: every 2 shield is +1 spell power'],
+    stats: [] },
   { id: 'gunslinger', name: 'Gunslinger', ability: 'Deadeye', short: 'DEADEYE', cd: 40, hex: '#ffcd5a',
     blurb: 'Rifles and SMGs, and a third gun on the belt.',
     kit: ['Carries three guns', '+10% fire rate, +15% reload speed', 'F - Deadeye: 5 seconds of faster fire, free ammo and no spread'],
@@ -48,6 +54,7 @@ const FIT = {
   brawler: { stats: ['MaxHealth', 'Armor', 'Thorns', 'DashDamage', 'SlamDamage', 'Lifesteal', 'LowHealthDamage', 'HealthRegen', 'CloseDamage', 'HealthDamage', 'BlockChance', 'PlateArmor', 'KillHealth', 'HealBoost'], trig: ['OnHurt', 'OnMeleeKill'], fx: [], melee: true },
   sniper: { stats: ['HeadshotDamage', 'CritChance', 'CritDamage', 'BossDamage', 'EliteDamage', 'GrappleCooldown', 'AirDamage', 'Pierce', 'SteadyAim', 'FirstShot', 'AltRail', 'Spread', 'FarDamage', 'FullHealthDamage', 'CritHeal', 'EliteExecute', 'AirGuard'], trig: ['OnGrapple', 'OnHeadshot', 'OnCrit'], fx: [] },
   gunner: { stats: ['FireRate', 'ReloadSpeed', 'MagSize', 'Damage'], trig: [], fx: [] },
+  mage: { stats: ['SpellPower', 'SpellHaste', 'ShieldRegen'], trig: [], fx: [] },
   gunslinger: { stats: ['FireRate', 'ReloadSpeed', 'MagSize', 'AmmoSave', 'Damage', 'SpeedDamage', 'MoveSpeed', 'Multishot', 'FullAuto', 'EchoShot', 'KillReload', 'ActiveReload', 'LastRounds', 'Ricochet', 'AltBuck', 'StreakDamage', 'HealthyDamage', 'DashGuard'], trig: ['OnReload', 'OnMultiKill'], fx: [] },
   bomber: { stats: ['ExplosionRadius', 'Knockback', 'AltLauncher', 'AltGravity', 'Shrapnel', 'StatusDamage'], trig: [], fx: ['Explode', 'Missile', 'Nova', 'Shockwave', 'Ignite'] },
   engineer: { stats: ['ProcChance', 'ReserveAmmo', 'Armor', 'PickupRange', 'ShieldRegen', 'Overheal', 'MoneyDamage', 'RoundMoney'], trig: ['Periodic', 'OnShieldBreak', 'OnPickup'], fx: ['Shield', 'Chain', 'Freeze'] },

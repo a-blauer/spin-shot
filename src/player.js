@@ -154,7 +154,7 @@ export class Player {
   flatScale() { return zombieHealth(Math.max(1, this.game.round)) / 150; }
   power() { return Math.max(25, this.weaponDps(true) * 0.5); }
   // spell power (NOTES 115): what class spells scale with: 30, +3 a class level past the first, and whatever adds SpellPower
-  spellPower() { return 30 + 3 * (Meta.clsLevel(this.cls.id) - 1) + this.stat('SpellPower'); }
+  spellPower() { return 30 + 3 * (Meta.clsLevel(this.cls.id) - 1) + this.stat('SpellPower') + (this.cls.id === 'mage' ? Math.floor((this.overshield || 0) / 2) : 0); }   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
   // the Gunner's passive: every 2 spell power is 1 more damage on every shot (shared between a shotgun's pellets)
   passiveDmg(W) { return this.cls.id === 'gunner' ? this.spellPower() / 2 / Math.max(1, W.pellets || 1) : 0; }
   // the class's spells on 1 to 4, each in its slot once the class is level enough (spells.js CLASS_SPELLS)
@@ -567,6 +567,7 @@ export class Player {
     // gravity
     if (!this.grounded || this.launchedT > 0) this.vel.y -= 980 * this.gravityScale * dt;
     else this.vel.y = Math.min(this.vel.y, -40);
+    if (this.spells && this.spells.lift) { const L = this.spells.lift; this.vel.y = (L.y - this.pos.y) * 5 + Math.sin(this.game.time * 3) * 18; this.grounded = false; }   // Wild Magic: held up in the air
     // Buzzard Feather: hold jump on the way down to spread your coat and glide
     this.gliding = !!(this.S.Glide && !this.grounded && this.input && this.input.jumpHeld && this.vel.y < -240 && this.dashT <= 0 && !this.grappling && !this.wallRunning && this.timeSinceJump > 0.25);
     if (this.gliding) {
@@ -1018,9 +1019,10 @@ export class Player {
       n++;
     }
     const c = at.clone().add(f.clone().multiplyScalar(M.arc < 360 ? M.range * 0.45 : 0)); c.y = at.y + 60;
-    if (G.fx.ring) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
+    if (G.fx.ring && !M.warp) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
     if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
-    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
+    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
+    if (M.warp && this.spells) this.spells.warpFx(at, f, reach, M.arc);   // the Mage's Warping Blast: the air folds out of the palm
     this.meleeCast = { t: 0.25, n };
   }
   grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
@@ -1413,6 +1415,7 @@ export class Player {
   receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false) {
     if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode) return;
     if (this.rushT > 0) return;                               // nothing lands on a Brawler mid-charge
+    if (this.spells && this.spells.on('bubble')) { this.spells.bubbleHit(source); return; }   // Arcane Bubble: nothing gets through (NOTES 154)
     if (!silent && source && this.body.evade > 0 && Math.random() < this.body.evade) {   // a thin body slips a blow now and then
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'EVADED', [0.75, 1, 0.8], 1); this.play('S_Dash', 0.35, 1.5, 0.05); return;
     }
@@ -1589,6 +1592,7 @@ export class Player {
     if (this.swapBuffT > 0) this.swapBuffT -= dt;
     if (this.echoT > 0) { this.echoT -= dt; if (this.echoT <= 0 && !this.reloading && this.slot.def >= 0) this.fireWeapon(true); }   // Echo Chamber's second shot
     // Feel: a crank gun has to wind up (holding the sights keeps it turning), and the rail gun charges for a beat before it lets go.
+    if (this.spells && this.spells.on('wild')) return;   // Wild Magic: both hands are busy and the gun is let down
     const FL = this.slot.def >= 0 ? gunFeel(this.W) : null, trig = this.fireHeld && !this.inMenu() && !this.dead && !this.reloading;
     if (FL && FL.spool) this.spool = clamp((this.spool || 0) + dt * (trig && this.slot.ammo > 0 ? 1.5 : this.aiming ? (this.spool < 0.45 ? 1.2 : -0.2) : -1.1), 0, 1); else this.spool = 0;
     if (this.railT > 0) {

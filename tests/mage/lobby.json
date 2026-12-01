@@ -1,0 +1,1 @@
+{"w":1280,"h":800,"query":"","steps":[{"js":"(()=>{const M=__meta.Meta;M.setUnlockAll(false);for(let n=1;n<=5;n++)M.clearLevel(n);return JSON.stringify({open:M.classOpen('mage'),lv:M.levelsCleared()});})()"},{"js":"(()=>{__openLobby();return 1;})()"},{"wait":600,"shot":"m_lobby"}]}

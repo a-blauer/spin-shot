@@ -37,7 +37,7 @@ export const DIFF_XP = [1, 1.5, 2];
 // The Descent is the game: renown from it climbs these ranks, and each rank opens something new to go down with. The
 // thirty ordinary guns and every part and buff found today are there from the start; ranks add the oddities (the strange
 // guns, roughly commonest first) and the machines (account-wide helpers that appear in the Descent).
-export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Showcase', fortune: 'The Fortune Teller', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };   // (the Recycler is gone with scrap)
+export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Showcase', fortune: 'The Fortune Teller', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible', mage: 'The Mage' };   // (the Recycler is gone with scrap)
 // a gun every other rank from rank 3, none of them oddities: those are for hard challenges (NOTES 149)
 export const RANKS = [
   { name: 'Drifter' },
@@ -83,6 +83,7 @@ export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // The town's stations open as levels are cleared (NOTES 111): the level that opens each. The Fortune Teller rerolled
 // buffs, which are gone, so it never opens.
 export const UNLOCK_AT = { trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 };
+export const CLASS_AT = { mage: 5 };   // classes opened by clearing levels (NOTES 154)
 export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };
 // held only by the last boss of a Hard (or Nightmare) Descent
 export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
@@ -104,6 +105,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 export const CLASS_MAX_LEVEL = 50, CLASS_HP_PER_LEVEL = 5;
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
+  { id: 'mage', name: 'Mage', rewards: [] },
   { id: 'gunslinger', name: 'Gunslinger', rewards: [{ cos: ['hat:gambler'], renown: 300 }, { cos: ['outfit:duster'], renown: 800 }, { cos: ['waist:quickdraw'], renown: 3000 }] },
   { id: 'brawler', name: 'Brawler', rewards: [{ cos: ['hat:flatcap'], renown: 300 }, { cos: ['gloves:knuckles'], renown: 800 }, { cos: ['outfit:singlet'], renown: 3000 }] },
   { id: 'engineer', name: 'Engineer', rewards: [{ cos: ['hat:welder'], renown: 300 }, { cos: ['outfit:apron'], renown: 800 }, { cos: ['back:toolpack'], renown: 3000 }] },
@@ -509,7 +511,7 @@ export const Meta = {
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },
   cls() { const c = typeof S.cls === 'string' ? S.cls : 'gunner'; return this.classOpen(c) ? c : 'gunner'; },
   // a class is open once its gnome is rescued; the Gunner always is (NOTES 115)
-  classOpen(id) { return id === 'gunner' || !!(S.classes && S.classes[id]); },
+  classOpen(id) { return id === 'gunner' || unlockAll || (id === 'mage' && this.levelsCleared() >= CLASS_AT.mage) || !!(S.classes && S.classes[id]); },
   openClass(id) { S.classes = S.classes || {}; S.classes[id] = 1; dirty = true; this.save(); },
   setCls(id) { S.cls = id; dirty = true; this.save(); },
   // today's challenge: the same map, difficulty and two handicaps for everyone, changing at midnight UTC
@@ -564,7 +566,7 @@ export const Meta = {
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
-  clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n); },
+  clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] > was && CLASS_AT[k] <= n)); },
   levelPick() { return Math.max(1, Math.min((S.levels && S.levels.pick) || 1, this.levelsCleared() + 1)); },
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },

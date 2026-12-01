@@ -36,7 +36,7 @@ import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing } from './ui_kit.js';
 import { GUNS_OUT } from './meta.js';
-import { Meta, UNLOCK_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
+import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
 const params = new URLSearchParams(location.search);
@@ -784,7 +784,7 @@ function renderLobby() {
   const HI = client ? Net.hostRunInfo() : null;
   if (step === 'run' && LEVELS) {
     // ---- the levels (levels.js): down the valley a region at a time; each opens when the one before it is cleared
-    const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n);
+    const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n), opensCls = Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] === cur.n);
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
@@ -798,9 +798,10 @@ function renderLobby() {
       // first clear
       h += `<div class="lgcard first"><h4>${cleared ? 'Unlocked by clearing it' : 'Clear it to unlock'}</h4>`;
       for (const k of opens) h += row('<span class="lgic town">⌂</span>', UNLOCK_NAMES[k], 'opens in Thimblewick', cleared);
+      for (const k of opensCls) h += row('<span class="lgic town">✦</span>', UNLOCK_NAMES[k], 'a new class to play', cleared);
       for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.rarity || ''} ${W.cls || ''}`.trim(), Meta.ownsGun(gname)); }
       if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, 'the next level', cleared);
-      if (!opens.length && !guns.length && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
+      if (!opens.length && !opensCls.length && !guns.length && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
       h += '</div>';
       // found only here
       h += '<div class="lgcard here"><h4>Found only here</h4>';

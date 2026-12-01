@@ -8,8 +8,8 @@ import { RARITY_HEX } from './data.js';
 
 export const SPELL_RARITY = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 export const spellHex = (sp) => RARITY_HEX[SPELL_RARITY[sp.rar]];
-export const CLASS_HEX = { gunner: '#ffcd5a', gunslinger: '#ffcd5a', brawler: '#ff6a4d', engineer: '#6ec8ff', sniper: '#8fe08f', bomber: '#ffa23a' };
-export const CLASS_NAME = { gunner: 'Gunner', gunslinger: 'Gunslinger', brawler: 'Brawler', engineer: 'Engineer', sniper: 'Sniper', bomber: 'Bomber' };
+export const CLASS_HEX = { mage: '#b98cff', gunner: '#ffcd5a', gunslinger: '#ffcd5a', brawler: '#ff6a4d', engineer: '#6ec8ff', sniper: '#8fe08f', bomber: '#ffa23a' };
+export const CLASS_NAME = { mage: 'Mage', gunner: 'Gunner', gunslinger: 'Gunslinger', brawler: 'Brawler', engineer: 'Engineer', sniper: 'Sniper', bomber: 'Bomber' };
 
 // a 24x24 drawing in one ink, set on a round medallion in the rarity's colour; var(--c) is the medallion's own colour
 const S = (d) => `<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</g>`;
@@ -143,13 +143,22 @@ export const SPELLS = [
     sym: S('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M12 7v4M12 14v3M10 9h4"/>') },
   { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Ultimate. Fire your primary and secondary together for 15 seconds.', s2: '',
     sym: S('<path d="M3 9h8v3H7l-1 5H4zM21 9h-8v3h4l1 5h2z"/>') },
+  // ================================================================ the Mage's own: on keys 1 to 4, opened by class level
+  { key: 'm_fireball', name: 'Fireball', rar: 0, cls: 'mage', kind: 'active', hex: '#ff8a3a', cd: [6, 6], s1: 'Throw a fireball that bursts where it lands and sets enemies on fire.', s2: '',
+    sym: '<circle cx="15" cy="9" r="6"/>' + S('<path d="M10.6 13.4L3 21M7.6 10.2L2.5 13M13.8 15.4l-2.6 6"/>') },
+  { key: 'bubble', name: 'Arcane Bubble', rar: 1, cls: 'mage', kind: 'active', hex: '#b98cff', cd: [15, 15], s1: 'For 3 seconds a bubble surrounds you. Nothing can hurt you, and enemies that touch it are hurt.', s2: '',
+    sym: S('<circle cx="12" cy="12" r="9.5"/>') + '<circle cx="12" cy="13.5" r="3.4"/><path d="M7.4 8.2a6 6 0 0 1 4-2.6" fill="none" stroke="var(--c,#fff)" stroke-width="2" stroke-linecap="round"/>' },
+  { key: 'storm', name: 'Lightning Storm', rar: 2, cls: 'mage', kind: 'active', hex: '#8fc8ff', cd: [25, 25], s1: 'A storm gathers where you aim and strikes enemies under it. An enemy struck three times is stunned.', s2: '',
+    sym: '<path d="M5.5 11a4 4 0 0 1-.3-8 5.4 5.4 0 0 1 10.3 1.3 3.4 3.4 0 0 1 .9 6.7z"/><path d="M8 12.5l-2 4.2h2.2L7 21.5l4-5.6H8.8l1.4-3.4zM15 12.5l-2 4.2h2.2L14 21.5l4-5.6h-2.2l1.4-3.4z"/>' },
+  { key: 'wildmagic', name: 'Wild Magic', rar: 4, cls: 'mage', kind: 'active', hex: '#ff7ad8', cd: [90, 90], s1: 'Ultimate. Rise into the air and fire missiles of every element from both hands for 6 seconds.', s2: '',
+    sym: '<circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="3.6" r="2"/>' + S('<path d="M6.5 21c0-4 1.5-7 5.5-7s5.5 3 5.5 7M12 14v-4M7 8.6l3 3M17 8.6l-3 3"/>') },
 ];
 export const SPELL = Object.fromEntries(SPELLS.map((sp, i) => [sp.key, Object.assign(sp, { i })]));
 
 // the medallion's drawing: the symbol in dark ink
 export const spellSvg = (sp, ink = '#17120f') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="color:${ink};--c:${spellHex(sp)}">${sp.sym}</svg>`;
 // the Gunner's spells, by slot, and the class level each opens at
-export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5], ['dualwield', 8]] };
+export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5], ['dualwield', 8]], mage: [['m_fireball', 1], ['bubble', 3], ['storm', 5], ['wildmagic', 8]] };
 export const spellCd = (sp, n) => sp.cd[Math.max(0, Math.min(1, (n | 0) - 1))];
 export const cdText = (s) => (s % 1 ? s.toFixed(1) : String(s)) + 's';
 
