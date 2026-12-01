@@ -177,7 +177,8 @@ export const Net = {
       G.char.rotation.x += ((G.down ? -Math.PI / 2 : 0) - G.char.rotation.x) * Math.min(1, dt * 8);   // a downed teammate lies where they fell
       if (G.down) { G.pulse = (G.pulse || 0) - dt; if (G.pulse <= 0) { G.pulse = 1.1; g.fx.ring(new THREE.Vector3(G.pos.x, G.pos.y - 88, G.pos.z), 150, [1, 0.3, 0.25], 0.9); } }
       if (G.queue > 0) { G.shotT = (G.shotT || 0) - dt; if (G.shotT <= 0) { G.shotT = Math.min(0.09, 0.1 / G.queue); G.queue--; this.ghostShot(G); } }
-      G.animT = (G.animT || 0) + dt; G.spd = (G.spd || 0) + (Math.hypot(G.vel.x, G.vel.z) - (G.spd || 0)) * Math.min(1, dt * 8); animateCharacter(G.char, G.animT, G.spd);
+      G.animT = (G.animT || 0) + dt; G.spd = (G.spd || 0) + (Math.hypot(G.vel.x, G.vel.z) - (G.spd || 0)) * Math.min(1, dt * 4);   // speed eased slower: positions come about ten times a second
+      { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (R && R.gun) R.gun.visible = !town; }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
     }
     // getting a teammate up: stand by them and hold E
     this.reviveTarget = null; this.rvPeer = '';

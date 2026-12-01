@@ -1086,8 +1086,14 @@ export function buildCharacter(look) {
 
 // walk / idle / aim pose. `speed` in world units per second.
 export function animateCharacter(root, t, speed, opts = {}) {
-  const R = root.userData.rig, k = Math.min(1, speed / 500), w = t * (6 + k * 7), s = Math.sin(w);
-  R.legL.rotation.x = s * 0.75 * k; R.legR.rotation.x = -s * 0.75 * k;
+  // NOTES 161: the stride's place is kept as a running count. It used to be t x cadence, so with t in the hundreds (a
+  // teammate's clock runs from when they joined) every small change in their speed threw the legs to a new point in the
+  // stride each frame and the feet flickered. Cadence is a normal stride (up to about 3.3 steps a second); faster
+  // movement makes longer steps, not quicker ones.
+  const R = root.userData.rig, k = Math.min(1, speed / 500), rate = Math.PI * 2 * (0.9 + 0.75 * k);
+  { const lt = R.lt, d = lt === undefined || t < lt || t - lt > 0.5 ? 0 : t - lt; R.ph = lt === undefined ? t * rate : (R.ph || 0) + d * rate; R.lt = t; }
+  const w = R.ph, s = Math.sin(w), amp = 0.55 + 0.35 * k;
+  R.legL.rotation.x = s * amp * k; R.legR.rotation.x = -s * amp * k;
   R.body.position.y = (R.hipY || 62) + Math.abs(Math.cos(w)) * 5 * k + Math.sin(t * 2.2) * 1.2 * (1 - k);
   R.body.rotation.z = s * 0.05 * k; R.body.rotation.x = 0.08 * k;
   R.armL.rotation.x = opts.preview ? -0.15 + Math.sin(t * 1.6) * 0.06 - s * 0.6 * k : -0.9 + s * 0.12 * k; R.armL.rotation.z = opts.preview ? -0.12 : 0.35;
