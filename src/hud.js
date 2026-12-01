@@ -248,9 +248,9 @@ export class Hud {
     this.g.globalAlpha = 1;
   }
   wrap(str, maxW, size, font = F_TXT, weight = 600) {
-    const g = this.g; size = this.fs(size); g.font = `${font === F_BIG ? '' : weight + ' '}${Math.round(size)}px ${font}`;
+    // measured in the font it will be drawn in (in the village the fonts are swapped, NOTES 139), so lines stay in their box
     const words = str.split(' '), out = []; let line = '';
-    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (this.measure(t, size, font, weight) > maxW && line) { out.push(line); line = w; } else line = t; }
     if (line) out.push(line);
     return out;
   }

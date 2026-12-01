@@ -2022,3 +2022,11 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - Ammo and grenade drops: with seamless levels, the drop chance was still divided by the whole level's horde (toSpawn), so a level of ~765 enemies gave about 7 ammo boxes and 2 grenades. Chances are now paced per stretch (toSpawn / 5 in a level, the caps already reset each stretch): the same level gives about 19 ammo and 9 grenades (test pivot/drops.json).
 - The UNLOCKED card after a run: the mouse stayed captured, so Continue could not be clicked. Showing the card frees the mouse (panelIn) and Continue takes it back; Enter, Space, E or Esc also close it.
 - The Drifter's wool mantle is gone (it came through every beard and the sleeves); its hood stays, fallen back behind the neck. Checked with twin, braid, long and round beards from the front, side and back.
+
+(139) Casts are animated in first person (viewmodel.js castBuild / cast / tickCast). The off arm (sleeve, cuff and an open glove) comes up and the gun hand eases aside (cDip, as mDip did for melee):
+- Concussive Blast (Q): the palm thrusts forward from low left and a ring of force leaves it (colour from the class's melee spell).
+- Unload: the gun twirls twice round the trigger finger (cSpin added to gunSpin); no arm.
+- Sentry: the arm swings a little crate up and throws it underhand; the crate sails off and shrinks away.
+- Imbue: a glowing palm runs along the top of the gun from the grip to the muzzle while the gun turns its flank to it (keyframes are hand positions; the shoulder is worked back from them).
+- Any other active spell (other classes): a short push with the spell's colour.
+Spellbook.go calls vm.cast for every active spell; Player.castMelee calls it for Q. Also: HUD text wrapping measures in the font it is drawn in (the village swaps fonts), so tips no longer run out of their box.

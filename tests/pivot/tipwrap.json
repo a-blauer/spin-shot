@@ -1,0 +1,4 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{window.__village.enterVillage();__sim(20);__dmh.hud.tipQ=[];__dmh.hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.');return 1;})()"},
+ {"wait": 1500, "shot": "tipwrap"}
+]}

@@ -702,6 +702,7 @@ export class Spellbook {
     try { r = F.go(this, n, ctx); } catch (e) { console.error(e); r = false; }
     if (r === false || typeof r === 'string') return r;
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
+    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') vm.cast({ unload: 'unload', sentry: 'sentry', imbue: 'imbue' }[k] || 'push', sp.hex); }   // the cast, in first person (NOTES 139)
     return true;
   }
   // ---- once a frame
