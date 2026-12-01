@@ -27,7 +27,7 @@ export const MATS = [
 export const MAT = Object.fromEntries(MATS.map((m) => [m.id, m]));
 export const matOfLevel = (key) => MATS.find((m) => m.level === key) || null;
 // drop chances per kill on a material's own level
-export const matChance = (E) => (E.isBoss ? 0.5 : E.elite ? 0.03 : 0.0015);
+export const matChance = (E) => (E.isBoss ? 0.5 : E.champion ? 0.2 : E.elite ? 0.03 : 0.0015);
 const P = (id, kind, name, stat, v, text, cost, gold, metal, gem) => ({ id, kind, name, mods: [[stat, v]], text, cost, gold, metal, gem });
 export const PIECES = [
   P('r_copper', 'ring', 'Copper Band', 'Damage', 0.05, '+5% damage', { copper: 3, grit: 2 }, 200, 'copper', 'amber'),

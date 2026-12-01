@@ -176,6 +176,12 @@ export const maxAlive = (r) => Math.max(8, Math.round(Math.min(64, 11 + r * 3.5)
 export let HORDE = true;
 export const setHorde = (v) => { HORDE = !!v; };   // a test hook (window.__setHorde): compare the two
 export const hordeK = (d) => 1 + 0.18 * (Math.max(1, d) - 1);                                   // how many times the old horde a stretch holds
+// Enemy builds (NOTES 147): in the levels a creature's health comes from how it is built, not one size for all. The small
+// and quick die to one body shot from a starting gun at level 1; the ordinary ones take two headshots or about four to
+// the body; the heavy ones soak a magazine or more. Everything still climbs with the level's power (hordeHealth), so
+// mods, talents and gun levels show as the smaller ones going down in fewer shots again.
+export const BUILD = { Runner: 0.45, Crawler: 0.45, Flyer: 0.4, Walker: 1.5, Spitter: 1.4, Leaper: 1.3, Screamer: 1.8, Priest: 1.8, Gilded: 2.5, Bloater: 3.5, Burrower: 3, Shield: 5, Brute: 7 };
+export const HEAVY = ['Bloater', 'Burrower', 'Shield', 'Brute'];
 export const hordeHealth = (r) => 0.85 * DF.hp * 150 * (1 + 0.045 * (effRound(r) - 1));       // a plain enemy's health
 export const hordeElite = (r) => 2.5 * (1 + 0.12 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout)
 export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 * (Math.max(1, d) - 1)) * DF.alive));   // alive at once (was at most 48 on Normal, 64 on Nightmare)

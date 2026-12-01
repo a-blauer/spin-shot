@@ -635,7 +635,7 @@ export class Game {
     const loc = this.pickSpawn(fly);
     if (!loc) return;
     let elite = false;
-    if (this.round >= 4 && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.02 + 0.006 * (this.round - 4), 0.1) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
+    if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; }
   }
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {

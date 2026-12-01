@@ -6,7 +6,7 @@
 // told the room, its depth and what it paid, and build the same things on their own side.
 import * as THREE from 'three';
 import { buildPortal, tickPortal, W as PW, SPRING as PSPRING, PORTAL_Y } from './portal.js';
-import { DATA, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT } from './data.js';
+import { DATA, AFFIX, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT, HEAVY } from './data.js';
 import { machine, ASC } from './deeds.js';
 import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
@@ -233,12 +233,23 @@ export class Descent {
       this.stage = k;
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
       { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
+      if (this.host && this.level && this.level.n >= 2) this.champion();   // each new stretch from level 2: a champion comes with it (NOTES 147)
       return;
     }
     if (this.stage >= STAGES - 1 || g.spawned < this.stageBase + this.stageN) return;
     this.stageBase += this.stageN; this.stage++; this.stageT = 0;
     this.stepDeeper(depthOf(this.room, this.stage));
     this.stageN = hordeOf(this.depth, this.more || 0);
+  }
+  // a champion: the heaviest kind in the level's crowd as an elite, a third as big again, with two affixes and one and a half
+  // times an elite's health. It walks in with the horde; nothing announces it but its size and its aura.
+  champion() {
+    const g = this.g, R = this.roster, E = DATA.enemies; if (!R) return;
+    const L = (R.h || []).concat(R.m || [], R.o, R.f).filter((i) => E[i] && !E[i].boss && E[i].ai !== 'Gilded' && E[i].ai !== 'Flyer');
+    const i = L.find((j) => HEAVY.includes(E[j].ai)) ?? L[0]; if (i === undefined) return;
+    const loc = g.pickSpawn(false); if (!loc) return;
+    const pool = [AFFIX.Armored, AFFIX.Shielded, AFFIX.Vampiric, AFFIX.Hasted, AFFIX.Blazing, AFFIX.Frozen, AFFIX.Volatile], a = pool.splice(randInt(0, pool.length - 1), 1)[0], b = pool[randInt(0, pool.length - 1)];
+    const C = g.spawnEnemy(i, loc, true, -1, 1.3, 1.5, (1 << a) | (1 << b), false); if (C) { C.champion = true; C.money *= 2; }
   }
   stepDeeper(depth) {
     const g = this.g, P = g.player;
@@ -329,13 +340,27 @@ export class Descent {
     // one entry per kind of creature (several maps' entries share a creature): never two of the same in one room's crowd
     const take = (L, n, used = new Set()) => { const out = []; L = L.slice(); while (out.length < n && L.length) { const i = L.splice(randInt(0, L.length - 1), 1)[0], k = E[i].model || E[i].art; if (used.has(k)) continue; used.add(k); out.push(i); } return out; };
     const seen = new Set(), R0 = take(fodder, room < 4 ? 2 : 3, seen), R1 = take(odd, Math.min(5, 1 + Math.floor(room / 3)), seen);
+    // a level (NOTES 147): small, ordinary and heavy kinds in every crowd, so it is never all one-shot fodder: one or two
+    // small kinds, one or two ordinary ones (the Rotcap is always one that can come), and a heavy one from level 2
+    if (LEVELS) {
+      const cap = room * 1.25 + 1, SMALL = ['Runner', 'Crawler', 'Flyer'], MID = ['Walker', 'Spitter', 'Leaper', 'Screamer', 'Priest'], of = (A, c) => E.map((D, i) => (!D.boss && A.includes(D.ai) && D.minRound <= c ? i : -1)).filter((i) => i >= 0);
+      const used = new Set(), sm = take(of(SMALL, cap), room < 5 ? 1 : 2, used), md = take(of(MID, cap + 1), room < 4 ? 1 : 2, used), hv = room >= 2 ? take(of(HEAVY, cap + 4), 1, used) : [];
+      const gilded = E.map((D, i) => (D.ai === 'Gilded' ? i : -1)).filter((i) => i >= 0);
+      return { lv: true, s: sm, m: md, h: hv, f: [], o: [], gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
+    }
+    // a level from 2 on always has one heavy kind in its crowd (NOTES 147), drawn from a little deeper than its power allows
+    const heavy = []; if (LEVELS && room >= 2) { const H = []; E.forEach((D, i) => { if (!D.boss && HEAVY.includes(D.ai) && D.minRound <= room * 1.25 + 4 && !R1.some((j) => E[j].ai === D.ai)) H.push(i); }); heavy.push(...take(H, 1, seen)); }
     const gilded = E.map((D, i) => (D.ai === 'Gilded' ? i : -1)).filter((i) => i >= 0);
-    return { f: R0, o: R1, gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
+    return { h: heavy, f: R0, o: R1, gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
   }
   pick() {
     const Rr = this.roster, E = DATA.enemies; if (!Rr) return 0;
     if (Rr.gold >= 0 && Math.random() < 0.012) return Rr.gold;
-    const L = Rr.f.map((i) => [i, Math.max(3, E[i].weight) * 1.6]).concat(Rr.o.map((i) => [i, Math.max(0.6, E[i].weight)]));
+    if (Rr.lv) {   // a level: about half small, two fifths ordinary, the rest heavy (more heavy the deeper)
+      const hv = Rr.h.length ? Math.min(0.22, 0.08 + 0.008 * this.depth) : 0, r = Math.random(), G = r < hv ? Rr.h : r < hv + 0.42 ? Rr.m : Rr.s, L = G.length ? G : Rr.m.length ? Rr.m : Rr.s;
+      return L[randInt(0, L.length - 1)];
+    }
+    const L = Rr.f.map((i) => [i, Math.max(3, E[i].weight) * 1.6]).concat(Rr.o.map((i) => [i, Math.max(0.6, E[i].weight)]), (Rr.h || []).map((i) => [i, 0.5 + 0.05 * this.depth]));
     let tot = 0; for (const l of L) tot += l[1];
     let r = Math.random() * tot; for (const l of L) { r -= l[1]; if (r <= 0) return l[0]; }
     return L[0][0];
