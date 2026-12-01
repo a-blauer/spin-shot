@@ -16,9 +16,9 @@ export const PAGES = [
 ];
 // Sliders, each from -1 to 1 with 0 the ordinary gnome. The first three change how you play; the rest are only looks.
 export const SHAPES = [
-  { id: 'arms', name: 'Arm length', lo: 'Short', hi: 'Long', stat: true, page: 'build' },
-  { id: 'legs', name: 'Leg length', lo: 'Short', hi: 'Long', stat: true, page: 'build' },
-  { id: 'weight', name: 'Weight', lo: 'Skinny', hi: 'Heavy', stat: true, page: 'build' },
+  { id: 'arms', name: 'Arm length', lo: 'Short', hi: 'Long', page: 'build' },   // looks only now (NOTES 137)
+  { id: 'legs', name: 'Leg length', lo: 'Short', hi: 'Long', page: 'build' },
+  { id: 'weight', name: 'Weight', lo: 'Skinny', hi: 'Heavy', page: 'build' },
   { id: 'head', name: 'Head and hat size', lo: 'Small', hi: 'Large', page: 'build' },
   { id: 'hatH', name: 'Hat height', lo: 'Squat', hi: 'Towering', page: 'hat' },
   { id: 'hatF', name: 'Hat flop', lo: 'Stiff', hi: 'Floppy', page: 'hat' },
@@ -33,7 +33,10 @@ export const DEFAULT_SHAPE = { arms: 0, legs: 0, weight: 0, head: 0, hatH: 0, ha
 export const shapeOf = (look) => { const o = {}, s = (look && look.shape) || {}; for (const K of SHAPES) o[K.id] = s[K.id] === undefined ? DEFAULT_SHAPE[K.id] : cl(s[K.id]); return o; };
 // What a body is worth in a fight. Long arms reach further with a blade and hold a kicking gun less steadily; long legs
 // jump and dash further and run slower; weight is health against being easy to hit, and the thin can slip a blow.
-export function bodyStats(look) {
+export function bodyStats(look) {   // the body no longer changes how you play (NOTES 137): every build is the same in a fight
+  return { reach: 1, spread: 1, jump: 1, dash: 1, speed: 1, health: 1, hit: 1, evade: 0 };
+}
+export function bodyStatsOld(look) {
   const s = shapeOf(look), a = s.arms, l = s.legs, w = s.weight;
   return {
     reach: 1 + 0.15 * a, spread: 1 + 0.2 * a,
@@ -44,7 +47,10 @@ export function bodyStats(look) {
 const pc = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
 // the same, in words, for the creator: [text, good?] per line, by slider
 export function bodyStatLines(look) {
-  const B = bodyStats(look), s = shapeOf(look), L = { arms: [], legs: [], weight: [] };
+  return { arms: [], legs: [], weight: [] };   // nothing to say: looks only (NOTES 137)
+}
+export function bodyStatLinesOld(look) {
+  const B = bodyStatsOld(look), s = shapeOf(look), L = { arms: [], legs: [], weight: [] };
   if (s.arms) { L.arms.push([`${pc(B.reach - 1)} melee spell reach`, s.arms > 0]); L.arms.push([`${pc(B.spread - 1)} spread on automatic guns`, s.arms < 0]); }
   if (s.legs > 0) { L.legs.push([`${pc(B.jump - 1)} jump height`, true]); L.legs.push([`${pc(B.dash - 1)} dash distance`, true]); L.legs.push([`${pc(B.speed - 1)} movement speed`, false]); }
   if (s.legs < 0) { L.legs.push([`${pc(B.speed - 1)} movement speed`, true]); L.legs.push([`${pc(B.dash - 1)} dash distance`, false]); }

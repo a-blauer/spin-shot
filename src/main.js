@@ -197,6 +197,7 @@ async function boot() {
   status('');
   document.body.classList.add('ready'); progBadge();
   resize();
+  if (!RANGE && !TEST) titleScene();
   if (RANGE) startRange();
   if (TEST) start();
 }
@@ -491,7 +492,7 @@ function lockerStats() {
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
   menusTheme(); locker.classList.add('uk-cab');
-  let h = `${ukCorners()}<div class="ph"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Wardrobe</h1><small>${have} of ${total} pieces are yours. Bramble &amp; Bolt in the square sells more.</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><button id="lrand" class="alt">Random look</button><button id="lclose">Done</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><div class="lstats"><h4>What this body does</h4><div id="lstats"></div></div></div><div class="lside"><div class="ltabs">`;
+  let h = `${ukCorners()}<div class="ph"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'Shape your gnome and pick a look. You can change it any time at your wardrobe in town.' : `${have} of ${total} pieces are yours. More drop on the levels.`}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div></div><div class="lside"><div class="ltabs">`;
   for (const P of PAGES) h += `<button class="ltab ${P.id === lockPage ? 'on' : ''}" data-page="${P.id}">${cap1(P.name)}</button>`;
   h += '</div><div class="lscroll">';
   const page = PAGES.find((P) => P.id === lockPage) || PAGES[0];
@@ -517,7 +518,8 @@ function renderLocker() {
   locker.innerHTML = h;
   { const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = top0; }
   lockerStats();
-  locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
+  locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
+    Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
   locker.querySelectorAll('.ltab').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); lockPage = el.dataset.page; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; renderLocker(); }; });
   cosThumbs();
   locker.querySelectorAll('.litem').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; if (el.dataset.face !== undefined) Meta.setLooks(FACE_PRESETS[+el.dataset.face].set); else Meta.setLook(el.dataset.slot, el.dataset.id); lockerRebuild(); renderLocker(); }; });
@@ -934,9 +936,51 @@ function tickLobby(dt) {
 }
 lobby.addEventListener('click', (e) => e.stopPropagation());
 Net.init().then(() => { Net.tried = true; });
-document.getElementById('playbtn').addEventListener('click', (e) => { e.stopPropagation(); if (game) goVillage(); });
-document.getElementById('setbtn').addEventListener('click', (e) => { e.stopPropagation(); pauseEl.classList.add('menu'); pauseEl.querySelector('h2').textContent = 'SETTINGS'; pauseEl.querySelector('#presume').textContent = 'DONE'; pauseEl.style.display = 'flex'; });
-document.getElementById('charbtn').addEventListener('click', (e) => { e.stopPropagation(); locker.style.display = 'block'; renderLocker(); });   // the same character screen the lobby opens
+// ---- the title (NOTES 137): Thimblewick behind it, seen from a slow camera drifting round the village at dusk, its
+// people idling and the fireflies out. A few shots, each a gentle dolly, crossfaded by the overlay's vignette.
+let titleT = 0;
+const TITLE_SHOTS = [
+  { a: [110, -3150, 230], b: [130, -2620, 245], at: [0, -300, 240] },   // over the bridge toward the arch
+  { a: [-260, -1950, 270], b: [240, -1650, 280], at: [0, -650, 200] },   // across the square
+  { a: [-560, -150, 270], b: [-640, -1150, 270], at: [-1750, -650, 180] },   // past the shops by the water
+  { a: [380, -1750, 330], b: [880, -2150, 300], at: [1500, -2700, 150] },   // down to the Training Yard
+];   // village coordinates [x, y, height]; 14 seconds a shot
+function titleScene() { if (!game || !game.villageRT) return; try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; titleT = 0; } catch (e) { console.warn('title scene', e); } }
+function titleCam(dt) {
+  const V = game && game.villageRT; if (!V || !V.on) return false;
+  titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT, D = 14, k = Math.floor(T / D) % TITLE_SHOTS.length, u = (T % D) / D, Sh = TITLE_SHOTS[k];
+  const e = u * u * (3 - 2 * u), L = (i) => Sh.a[i] + (Sh.b[i] - Sh.a[i]) * e, [x, z] = V.w(L(0), L(1)), [tx, tz] = V.w(Sh.at[0], Sh.at[1]);
+  const C = game.camera; C.position.set(x, L(2), z); C.lookAt(tx, Sh.at[2], tz); C.updateMatrixWorld();
+  try { V.tick(dt); game.fx.update(dt); } catch (err) { /* the village keeps still */ }
+  const f = Math.min(u, 1 - u) * D; title.style.setProperty('--tfade', String(Math.max(0, 1 - f / 1.2)));   // a dip to dark between shots
+  return true;
+}
+let creating = false;   // the first PLAY makes your gnome first (NOTES 137)
+// ---- playing with friends, from the pause and settings menu (NOTES 137): host a lobby and share its code, or join one.
+// Friends who join follow the host: when the host goes through the Way Down, they come too.
+let partyMsg = '', partyBusy = false;
+function renderParty() {
+  const el = pauseEl.querySelector('#pparty'); if (!el) return;
+  const a = document.activeElement; if (a && el.contains(a) && a.tagName === 'INPUT') return;   // do not wipe what is being typed
+  const e2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let h = '<h3 class="psec">PLAY WITH FRIENDS</h3>';
+  if (!Net.lobby) h += `<p class="pdim">${Net.tried ? 'Playing with friends is not available in this view.' : 'Connecting...'}</p>`;
+  else if (!Net.active) h += `<div class="pprow"><label>Your name <input id="ppname" maxlength="16" value="${e2(myName())}"></label></div><div class="pprow"><button id="ppinvite">INVITE FRIENDS</button><span>Opens a lobby and gives you a code to share.</span></div><div class="pprow"><input id="ppcode" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="ppjoin">JOIN</button><span>Type a friend's code.</span></div>`;
+  else h += `<div class="ppcode"><span>LOBBY CODE</span><b>${e2(Net.code)}</b></div><div class="pplist">${Net.lobbyList().map((q) => `<div><b>${e2(q.name)}</b><i>${q.host ? 'Host' : ''}${q.me ? (q.host ? ', you' : 'You') : ''}</i></div>`).join('')}</div><div class="pprow"><button id="ppleave">${Net.role === 'host' ? 'CLOSE LOBBY' : 'LEAVE LOBBY'}</button><span>${Net.role === 'host' ? 'Friends type this code under Play with friends and press JOIN.' : 'You go down with the host.'}</span></div>`;
+  if (partyMsg) h += `<p class="pmsg">${e2(partyMsg)}</p>`;
+  el.innerHTML = h;
+  const q = (s) => el.querySelector(s), stop = (x) => { if (!x) return; for (const ev of ['keydown', 'keyup']) x.addEventListener(ev, (e) => e.stopPropagation()); };
+  stop(q('#ppname')); stop(q('#ppcode'));
+  const nm = () => { const n = q('#ppname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };
+  if (q('#ppname')) q('#ppname').addEventListener('change', nm);
+  if (q('#ppinvite')) q('#ppinvite').onclick = async (e) => { e.stopPropagation(); if (partyBusy) return; partyBusy = true; partyMsg = 'Opening your lobby...'; const n = nm(); renderParty(); try { await Net.host(n); partyMsg = ''; } catch (err) { partyMsg = 'Could not open a lobby right now.'; } partyBusy = false; renderParty(); };
+  if (q('#ppjoin')) q('#ppjoin').onclick = async (e) => { e.stopPropagation(); if (partyBusy) return; partyBusy = true; const n = nm(), code = q('#ppcode').value; partyMsg = 'Joining...'; renderParty(); try { await Net.join(code, n); partyMsg = 'Joined. You go down with the host.'; } catch (err) { partyMsg = err && err.message === 'code' ? 'Enter the lobby code your friend sees.' : 'No lobby found with that code.'; } partyBusy = false; renderParty(); };
+  if (q('#ppleave')) q('#ppleave').onclick = (e) => { e.stopPropagation(); Net.leave(); partyMsg = ''; renderParty(); };
+}
+setInterval(() => { if (pauseEl.style.display === 'flex') renderParty(); }, 1000);   // the party list changes as friends come and go
+document.getElementById('playbtn').addEventListener('click', (e) => { e.stopPropagation(); if (!game) return; if (!Meta.created()) { creating = true; lockPage = 'build'; locker.style.display = 'block'; renderLocker(); return; } goVillage(); });
+document.getElementById('setbtn').addEventListener('click', (e) => { e.stopPropagation(); pauseEl.classList.add('menu'); renderParty(); pauseEl.querySelector('h2').textContent = 'SETTINGS'; pauseEl.querySelector('#presume').textContent = 'DONE'; pauseEl.style.display = 'flex'; });
+// (the CHARACTER button is gone from the title: the wardrobe is in town, and the first PLAY makes your gnome, NOTES 137)
 hudCanvas.addEventListener('click', () => {
   if (!game) return;
   if (game.player.dead && !game.coopDown && game.time - (game.deathTime || 0) > 2) { restartRun(); return; }
@@ -978,6 +1022,7 @@ function setPaused(p) {
   else { mode = 'play'; if (settings.fullscreen && !fsOn()) setFullscreen(true, true); requestLock(); }
   pauseEl.style.display = p ? 'flex' : 'none';
   pauseEl.classList.toggle('town', !!(p && game && game.villageRT && game.villageRT.on));   // Reset Progress shows in town too, never mid-level
+  if (p) renderParty();
   const box = pauseEl.querySelector('#pdmg');
   if (box && p && game) { const R = game.player.damageReport().slice(0, 6); box.innerHTML = R.length ? '<h3>DAMAGE TAKEN THIS RUN</h3>' + R.map((r) => `<div><b>${r.pct}%</b> ${r.who.replace(/[<>&]/g, '')} <i>${r.total} over ${r.hits} hit${r.hits > 1 ? 's' : ''}, biggest ${r.max}</i></div>`).join('') : ''; }
 }
@@ -986,7 +1031,7 @@ const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', '
 const fmtSet = (k, v) => { v = parseFloat(v); return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
 levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
-menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div><div class="pfs preset-row"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases your rank, unlocks, gun levels, mods, spores, talents, jewelry and clothes. Your settings stay.</span></div></div><div class="pcol"><div id="pdmg"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div><div class="pfs preset-row"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases your rank, unlocks, gun levels, mods, spores, talents, jewelry and clothes. Your settings stay.</span></div></div><div class="pcol"><div id="pdmg"></div><div id="pparty"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
 { // starting over: rank, unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
   // name and settings stay. Two presses: the first arms it for six seconds.
   const b = pauseEl.querySelector('#preset'); let armed = 0;
@@ -1066,7 +1111,7 @@ async function restartRun(toMenu) {
   await game.build();
   window.__dmh = game;
   status(''); document.body.classList.add('ready'); restarting = false;
-  if (toMenu === 'title') { if (TOUCH) document.getElementById('touch').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock(); audio.music('off'); return; }
+  if (toMenu === 'title') { if (TOUCH) document.getElementById('touch').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock(); audio.music('off'); titleScene(); return; }
   enterVillage();
 }
 // ---- Thimblewick: PLAY puts you in the village (built into the Descent's map); runs start at the Way Down
@@ -1079,7 +1124,7 @@ function enterVillage() {
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
   autoUnlock(600);
-  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E.'); Meta.tipMark('records1'); }
+  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to a shop or a gnome and press E to talk or use it.'); Meta.tipMark('records1'); }
   else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.'); }
 }
@@ -1168,7 +1213,7 @@ const vui = makeVillageUI({
   records: { html: recordsHTML, wire: recordsWire },
   rigs: () => game.villageRT.rigs, seat: (k, i) => game.villageRT.seat(k, i), broadcast: (cz) => game.villageRT.broadcast(cz), me: () => (Net.active ? Net.name : myName()),
 });
-window.__vui = vui; window.__setPaused = setPaused; window.__metaOff = () => Meta.setUnlockAll(false); window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };
+window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => { mode = 'title'; title.style.display = 'flex'; titleScene(); }; window.__metaOff = () => Meta.setUnlockAll(false); window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1199,9 +1244,7 @@ function frame(now) {
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
   } else if (mode === 'title') {
     game.vm.hidden = true;
-    // slow attract camera while on the title card
-    game.player.yaw += dt * 0.05;
-    game.player.updateCamera(dt);
+    if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }   // Thimblewick from the air (NOTES 137), or the old slow turn
     game.env.update(dt, game.camera.position, game.zone);
   }
   game.render();

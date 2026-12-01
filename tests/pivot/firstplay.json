@@ -1,0 +1,10 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;M.reset();window.__titleScene();return JSON.stringify({created:M.created(),char:!!document.getElementById('charbtn')});})()"},
+ {"wait": 800},
+ {"js": "(()=>{document.getElementById('playbtn').click();return document.getElementById('locker').style.display;})()"},
+ {"wait": 1200, "shot": "fp_locker"},
+ {"js": "(()=>{document.getElementById('lclose').click();return JSON.stringify({created:__meta.Meta.created(),vil:!!(__dmh.villageRT&&__dmh.villageRT.on),title:document.getElementById('title').style.display});})()"},
+ {"wait": 800},
+ {"js": "(()=>{window.__setPaused(true);return document.querySelector('#pparty').textContent.slice(0,120);})()"},
+ {"wait": 600, "shot": "fp_pause"}
+]}

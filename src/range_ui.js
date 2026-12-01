@@ -201,7 +201,7 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
 // ---- the first screen: one click starts it (the browser needs a click before sound and mouse lock)
 export function rangeSplash(onGo) {
   const el = document.createElement('div'); el.id = 'rg-start';
-  el.innerHTML = `<h1>POLYSHOT</h1><div class="sub">TRAINING GROUND</div><p>Every gun, any target, and a meter that shows what the gun really does. Press M for the range menu: pick a gun, choose targets, then shoot.</p><div class="go">Click to start</div>`;
+  el.innerHTML = `<h1>GNOMES WITH GUNS</h1><div class="sub">TRAINING GROUND</div><p>Every gun, any target, and a meter that shows what the gun really does. Press M for the range menu: pick a gun, choose targets, then shoot.</p><div class="go">Click to start</div>`;
   document.body.appendChild(el);
   el.addEventListener('click', () => { el.remove(); onGo(); });
 }

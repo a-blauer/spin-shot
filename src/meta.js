@@ -342,6 +342,9 @@ export const Meta = {
     events.length = 0;
   },
   save() { if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable: progress lasts for this session only */ } },
+  // the first PLAY makes a gnome; a save with any progress already has one (NOTES 137)
+  created() { return !!S.created || (S.stats.lvClears || 0) > 0 || (S.stats.kills || 0) > 0; },
+  setCreated() { S.created = 1; dirty = true; this.save(); },
   reset() { S = fresh(); dirty = true; recompute(); this.save(); },
   setUnlockAll(v) { unlockAll = v; },
   allOn() { return unlockAll; },
