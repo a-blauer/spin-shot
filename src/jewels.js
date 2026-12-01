@@ -32,20 +32,20 @@ export const matChance = (E) => (E.isBoss ? 0.5 : E.champion ? 0.2 : E.elite ? 0
 // `perk` is what the game asks for (Player.jewel(perk)); `mods` is left for the one that is also a stat.
 const P = (id, kind, name, perk, text, cost, gold, metal, gem, mods = []) => ({ id, kind, name, perk, mods, text, cost, gold, metal, gem });
 export const PIECES = [
-  P('r_copper', 'ring', 'Copper Band', 'bounceFull', 'Bounces set off your gun\'s on-hit effects as often as a direct hit does.', { copper: 3, grit: 2 }, 200, 'copper', 'amber'),
-  P('r_amber', 'ring', 'Amber Ring', 'healAmmo', 'Healing past full health turns into ammo for the gun in your hand.', { amber: 3, ciderpearl: 2 }, 200, 'brass', 'amber'),
-  P('r_moss', 'ring', 'Moss Ring', 'twinMod', 'Each gun can hold one of its mods twice.', { mossagate: 3, bogpearl: 2 }, 300, 'steel', 'mossagate'),
-  P('r_lantern', 'ring', 'Lantern Ring', 'castReload', 'Casting a spell reloads the gun in your hand.', { lanternglass: 3, quartz: 2 }, 300, 'brass', 'lanternglass'),
-  P('r_brass', 'ring', 'Brass Ring', 'swapReload', 'The gun you swap to comes up reloaded.', { brass: 3, coaldiamond: 2 }, 450, 'brass', 'coaldiamond'),
-  P('r_jade', 'ring', 'Jade Ring', 'contagion', 'When a burning, chilled, bleeding or shocked enemy dies, what it had spreads to the two nearest.', { hopjade: 3, slag: 2 }, 450, 'steel', 'hopjade'),
-  P('r_crystal', 'ring', 'Crystal Ring', 'critFree', 'A shot that crits gives its round back.', { hum: 3, seam: 2 }, 600, 'silver', 'hum'),
-  P('r_silver', 'ring', 'Gnomesilver Ring', 'pierceRamp', 'Each enemy a shot goes through makes it 15% stronger for the next.', { gnomesilver: 3, boneopal: 2 }, 600, 'silver', 'boneopal', [['PierceRamp', 0.15]]),
-  P('r_garnet', 'ring', 'Garnet Ring', 'overkill', 'Damage left over from a kill carries on to the nearest enemy.', { garnet: 3, abbeygold: 2 }, 750, 'gold', 'garnet'),
-  P('a_vale', 'amulet', 'Vale Amulet', 'spellKillCd', 'Every kill made by a spell takes a second off your spells\' cooldowns.', { amber: 2, ciderpearl: 2, grit: 2, copper: 2 }, 400, 'brass', 'ciderpearl'),
-  P('a_wood', 'amulet', 'Wildwood Amulet', 'spellElems', 'Your spells can set off your gun\'s element mods when they hit.', { mossagate: 2, bogpearl: 2, lanternglass: 2, quartz: 2 }, 600, 'steel', 'mossagate'),
-  P('a_works', 'amulet', 'Works Amulet', 'killRounds', 'Every kill with a gun puts two rounds back in its magazine.', { coaldiamond: 2, brass: 2, hopjade: 2, slag: 2 }, 800, 'brass', 'hopjade'),
-  P('a_hill', 'amulet', 'Hill Amulet', 'spellCrit', 'Your spells can crit, using your crit chance and crit damage.', { seam: 2, hum: 2, gnomesilver: 2, boneopal: 2 }, 1000, 'silver', 'hum'),
-  P('a_rot', 'amulet', 'Rot Amulet', 'killQ', 'Every kill takes half a second off your Q.', { garnet: 2, abbeygold: 2, willowtear: 3 }, 1250, 'gold', 'willowtear'),
+  P('r_copper', 'ring', 'Copper Band', 'bounceFull', 'Bounces set off your gun\'s on-hit effects as often as a direct hit does.', { copper: 6, grit: 4 }, 800, 'copper', 'amber'),
+  P('r_amber', 'ring', 'Amber Ring', 'healAmmo', 'Healing past full health turns into ammo for the gun in your hand.', { amber: 6, ciderpearl: 4 }, 800, 'brass', 'amber'),
+  P('r_moss', 'ring', 'Moss Ring', 'twinMod', 'Each gun can hold one of its mods twice.', { mossagate: 6, bogpearl: 4 }, 1200, 'steel', 'mossagate'),
+  P('r_lantern', 'ring', 'Lantern Ring', 'castReload', 'Casting a spell reloads the gun in your hand.', { lanternglass: 6, quartz: 4 }, 1200, 'brass', 'lanternglass'),
+  P('r_brass', 'ring', 'Brass Ring', 'swapReload', 'The gun you swap to comes up reloaded.', { brass: 6, coaldiamond: 4 }, 1800, 'brass', 'coaldiamond'),
+  P('r_jade', 'ring', 'Jade Ring', 'contagion', 'When a burning, chilled, bleeding or shocked enemy dies, what it had spreads to the two nearest.', { hopjade: 6, slag: 4 }, 1800, 'steel', 'hopjade'),
+  P('r_crystal', 'ring', 'Crystal Ring', 'critFree', 'A shot that crits gives its round back.', { hum: 6, seam: 4 }, 2400, 'silver', 'hum'),
+  P('r_silver', 'ring', 'Gnomesilver Ring', 'pierceRamp', 'Each enemy a shot goes through makes it 15% stronger for the next.', { gnomesilver: 6, boneopal: 4 }, 2400, 'silver', 'boneopal', [['PierceRamp', 0.15]]),
+  P('r_garnet', 'ring', 'Garnet Ring', 'overkill', 'Damage left over from a kill carries on to the nearest enemy.', { garnet: 6, abbeygold: 4 }, 3000, 'gold', 'garnet'),
+  P('a_vale', 'amulet', 'Vale Amulet', 'spellKillCd', 'Every kill made by a spell takes a second off your spells\' cooldowns.', { amber: 4, ciderpearl: 4, grit: 4, copper: 4 }, 1600, 'brass', 'ciderpearl'),
+  P('a_wood', 'amulet', 'Wildwood Amulet', 'spellElems', 'Your spells can set off your gun\'s element mods when they hit.', { mossagate: 4, bogpearl: 4, lanternglass: 4, quartz: 4 }, 2400, 'steel', 'mossagate'),
+  P('a_works', 'amulet', 'Works Amulet', 'killRounds', 'Every kill with a gun puts two rounds back in its magazine.', { coaldiamond: 4, brass: 4, hopjade: 4, slag: 4 }, 3200, 'brass', 'hopjade'),
+  P('a_hill', 'amulet', 'Hill Amulet', 'spellCrit', 'Your spells can crit, using your crit chance and crit damage.', { seam: 4, hum: 4, gnomesilver: 4, boneopal: 4 }, 4000, 'silver', 'hum'),
+  P('a_rot', 'amulet', 'Rot Amulet', 'killQ', 'Every kill takes half a second off your Q.', { garnet: 4, abbeygold: 4, willowtear: 6 }, 5000, 'gold', 'willowtear'),
 ];
 export const PIECE = Object.fromEntries(PIECES.map((p) => [p.id, p]));
 export const jewelPic = (id, size = 64) => `<img class="jwpic" src="ui/items/${id}.webp" alt="" width="${size}" height="${size}" draggable="false">`;

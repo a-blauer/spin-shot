@@ -720,8 +720,10 @@ export class ViewModel {
     };
     const handGeo = (side) => {
       const parts = [], y = (v) => -side * v;   // the thumb is on the inside: +y for the left hand
-      parts.push({ kind: 'palm', pts: [[0, y(-2.5), 1.5], [0, y(2.4), 1.5]], r0: 3.3, r1: 3.1, flat: 0.5, up: [1, 0, 0] });
-      parts.push({ kind: 'palm', pts: [[0.2, y(-1.6), -1.6], [0.2, y(1.6), -1.6]], r0: 2.4, r1: 2.4, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand
+      parts.push({ kind: 'palm', pts: [[0, y(-2.4), 2.3], [0, y(2.4), 2.3]], r0: 2.9, r1: 2.8, flat: 0.5, up: [1, 0, 0] });   // across the knuckles
+      parts.push({ kind: 'palm', pts: [[0, y(-1.3), 0.3], [0, y(1.5), 0.3]], r0: 2.8, r1: 2.8, flat: 0.52, up: [1, 0, 0] });   // the palm narrows toward the wrist
+      parts.push({ kind: 'palm', pts: [[0.1, y(-0.9), -1.3], [0.1, y(0.9), -1.3]], r0: 2.25, r1: 2.25, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand, no wider than the cuff
+      parts.push({ kind: 'tube', pts: [[-0.2, 0, -1.4], [-1.6, 0, -2.1], [-3.6, 0, -2.25]], r0: 2.45, r1: 2.6 });   // the wrist, bending back into the cuff (NOTES 159)
       const F = [['index', 2.75, 0.1], ['middle', 0.9, 0.02], ['ring', -0.95, -0.06], ['pinky', -2.7, -0.15]];
       const LEN = { index: [4.5, 3.0, 2.2, 1.28], middle: [4.7, 3.1, 2.3, 1.34], ring: [4.4, 2.9, 2.2, 1.28], pinky: [3.6, 2.4, 2.0, 1.16] };
       for (const [nm, yy, spread] of F) { const [a, b, c, r] = LEN[nm], R = fingerRun([0.35, y(yy * 0.92), 4.3 - (nm === 'pinky' ? 0.6 : 0)], [0, y(Math.sin(spread * 0.7)), Math.cos(spread * 0.7)], [a * 0.92, b * 0.92, c], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: r * 1.08, r1: r * 0.9 }); }
