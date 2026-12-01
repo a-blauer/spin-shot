@@ -26,7 +26,7 @@ export const ASC = [
   { name: 'Crowned', text: 'It takes one more part than any other gun, and evolves a third faster.' },
 ];
 export const TEMPERS = [
-  { id: '', name: 'Balanced', text: 'As it came.', mods: [] },
+  { id: '', name: 'Balanced', text: 'Standard.', mods: [] },
   { id: 'quick', name: 'Quick', text: '+18% fire rate, -12% damage', mods: [['FireRate', 0.18], ['Damage', -0.12]] },
   { id: 'heavy', name: 'Heavy', text: '+20% damage, -14% fire rate', mods: [['Damage', 0.2], ['FireRate', -0.14]] },
   { id: 'deep', name: 'Deep', text: '+40% magazine, -15% reload speed', mods: [['MagSize', 0.4], ['ReloadSpeed', -0.15]] },

@@ -2,7 +2,7 @@
 // cleared, bosses beaten, the Descent finished), and spends them here on that class alone:
 //   perk       always on once learned: a little more of what keeps the class standing (mods: stats, as buffs carry)
 //   ability    a lesson for the class ability, always on once learned
-//   variant    another way to use the class ability. Learn either or both; one is fitted at a time (or none: as it came)
+//   variant    another way to use the class ability. Learn either or both; one is fitted at a time (or none: standard)
 //   gear       the class's own clothes (they used to come with class levels)
 // Each tier opens once anything in the tier before it is learned.
 export const CP_RATES = { room: 1, boss: 3, finalBoss: 6, win: 10 };

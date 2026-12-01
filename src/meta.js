@@ -553,7 +553,11 @@ export const Meta = {
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
-    const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && !modOf(id).body).slice(0, cap); },
+    const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), seen = {}; let doubled = false;
+    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled)) return false; if (n === 2) doubled = true; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
+  // the Moss Ring: a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
+  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && new Set(E).size === E.length && E.length < modSlots(this.gunLevel(gun)); },
+  twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
   // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
   bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
   toggleBodyMod(cls, id) { if (!this.modLevel(id) || !modOf(id) || !modOf(id).body) return false; S.modsBody = S.modsBody || {}; const E = this.bodyModsOn(cls); if (E.includes(id)) S.modsBody[cls] = E.filter((k) => k !== id); else if (E.length < bodySlots(this.clsLevel(cls))) S.modsBody[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
@@ -563,7 +567,7 @@ export const Meta = {
   modBlocked(gun, id) { const h = this.modHome(id, gun); return h && this.loadout().includes(h) ? h : null; },
   unfitEverywhere(id, except) { const G = S.modsGun || {}; for (const g in G) if (g !== except) G[g] = (G[g] || []).filter((k) => k !== id); },
   toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body) return false;
-    if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; this.unfitEverywhere(id, gun); this.bump('fits'); } S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) S.modsGun[gun] = E.filter((k) => k !== id); else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
+    if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; this.unfitEverywhere(id, gun); this.bump('fits'); } S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
@@ -674,6 +678,7 @@ export const Meta = {
   worn() { const W = S.worn || {}; const r = (W.r || []).filter((id) => PIECE[id] && PIECE[id].kind === 'ring'); const ok = r.filter((id, i) => r.slice(0, i + 1).filter((x) => x === id).length <= this.jewelOwned(id)).slice(0, 2); return { r: ok, a: W.a && PIECE[W.a] && this.jewelOwned(W.a) ? W.a : '' }; },
   wearJewel(id) { const P = PIECE[id]; if (!P || !this.jewelOwned(id)) return false; const W = this.worn(); if (P.kind === 'amulet') W.a = id; else { const have = W.r.filter((x) => x === id).length; if (have >= this.jewelOwned(id)) return false; if (W.r.length >= 2) W.r.shift(); W.r.push(id); } S.worn = W; dirty = true; this.save(); return true; },
   removeJewel(slot) { const W = this.worn(); if (slot === 'a') W.a = ''; else W.r.splice(slot | 0, 1); S.worn = W; dirty = true; this.save(); },
+  jewelPerks() { const W = this.worn(), out = new Set(); for (const id of [...W.r, W.a]) if (id && PIECE[id].perk) out.add(PIECE[id].perk); return out; },
   jewelMods() { const W = this.worn(), out = []; for (const id of [...W.r, W.a]) if (id) out.push(...PIECE[id].mods); return out; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },

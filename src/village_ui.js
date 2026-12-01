@@ -337,7 +337,7 @@ export function makeVillageUI(H) {
       const baseSym = sp ? sp.sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>';
       h += `<div class="tvrow ${got ? '' : 'shut'}" style="--bc:${hex}"><header><i>${sl.key === 'q' ? 'Q' : sl.key}</i><b>${esc(sl.name)}</b><span>${got ? '' : `Class level ${sl.at}`}</span></header><div class="tvcards">`;
       const card = (id, name, sym, cls, tag) => `<div class="tvc ${cls} ${id === vsel ? 'sel' : ''}" data-vsel="${id}">${medal(sym, hex, cls.includes('fit') || cls.includes('own'))}<b>${esc(name)}</b><small>${tag}</small></div>`;
-      h += card('base:' + sl.key, 'As it came', baseSym, !pick ? 'fit' : '', !pick ? 'Equipped' : 'Free');
+      h += card('base:' + sl.key, 'Standard', baseSym, !pick ? 'fit' : '', !pick ? 'Equipped' : 'Free');
       for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (pick === v.id ? 'fit' : own ? 'own' : '') + ' var', pick === v.id ? 'Equipped' : own ? 'Learned' : `${VAR_COST} pts`); }
       h += '<em class="tvsep"></em>';
       for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (own ? 'own' : '') + ' alt', own ? 'Always on' : `${ALT_COST} pts`); }
@@ -346,7 +346,7 @@ export function makeVillageUI(H) {
     // the picked card
     const X = all.find((x) => x.id === vsel), sl = X.sl, sp = sl.spell ? SPELL[sl.spell] : null, hex = sp && sp.hex ? sp.hex : C.hex, own = X.kind === 'base' || Meta.varOwned(C.id, X.id), pick = Meta.varPick(C.id, sl.key);
     const name = X.kind === 'base' ? sl.name : X.v.name, text = X.kind === 'base' ? (sl.base || (sp ? sp.s1 : '')) : X.v.text, cost = X.kind === 'var' ? VAR_COST : ALT_COST;
-    const sub = X.kind === 'base' ? `${sl.name} as it came` : X.kind === 'var' ? `A variant of ${sl.name}. One can be equipped at a time.` : `An alteration to ${sl.name}. Always on once learned, whatever form it takes.`;
+    const sub = X.kind === 'base' ? `Standard ${sl.name}` : X.kind === 'var' ? `A variant of ${sl.name}. One can be equipped at a time.` : `An alteration to ${sl.name}. Always on once learned, whatever form it takes.`;
     let act = '';
     if (X.kind === 'base') act = pick ? `<button class="vp-btn" data-vpick="${sl.key}:">Equip</button>` : '<span class="tywhy ok">Equipped</span>';
     else if (!own) act = `<button class="vp-btn" data-vlearn="${X.id}" ${cp >= cost ? '' : 'disabled'}>Learn  ·  ${cost} pts</button>${cp >= cost ? '' : `<span class="tywhy">Needs ${cost} points</span>`}`;
@@ -375,7 +375,7 @@ export function makeVillageUI(H) {
       h += '</div>';
     }
     const v = Meta.variant(C.id), V = v && T.find((q) => q.id === v);
-    h += C.ability ? `</div><div class="sum"><b>${esc(C.ability)}</b>: ${V ? `equipped with ${esc(V.name)}.` : 'as it came.'} Changes take effect on your next level.</div>` : '</div>';
+    h += C.ability ? `</div><div class="sum"><b>${esc(C.ability)}</b>: ${V ? `equipped with ${esc(V.name)}.` : 'standard.'} Changes take effect on your next level.</div>` : '</div>';
     return h + '</div></div>';
   }
   function wireTrainer() {

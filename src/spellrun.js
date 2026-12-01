@@ -942,6 +942,7 @@ export class Spellbook {
     try { r = F.go(this, n, ctx); } catch (e) { console.error(e); r = false; }
     if (r === false || typeof r === 'string') return r;
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
+    if (this.P.jewel('castReload') && SPELL[k] && SPELL[k].kind === 'active' && this.P.topUp() > 0) { this.P.play('S_MagIn', 0.7, 1.3); this.G.fx.sparks(this.G.vm.muzzleWorld(), UP, [1, 0.85, 0.45], 5); }   // Lantern Ring
     { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, V = { m_fireball: P.vari('1'), bubble: P.vari('2'), storm: P.vari('3'), unload: P.vari('1'), sentry: P.vari('2'), imbue: P.vari('3') }[k], kind = { volley: 'volley', comet: 'comet', mirror: 'mirror', sanct: 'sanct', ball: 'ball', field: 'field', bstorm: 'bstorm', steady: 'steady', twin: 'sentry', mortar: 'sentry' }[V] || { unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild', dualwield: 'none' }[k] || 'push'; vm.cast(kind, { boomI: '#ff9a4a', pierceI: '#bfe6ff' }[V] || sp.hex); } }   // the cast, in first person (NOTES 139)
     return true;
   }
@@ -1024,7 +1025,13 @@ export class Spellbook {
     out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]);
   }
   // soft: a hit that comes round many times a second (saws, a beam, chains) makes the enemy flinch without the white flash
-  hurt(E, amt, at, dir, col, soft = false) { if (!this.ok(E) || !(amt > 0)) return 0; if (E.warpT > this.G.time) amt *= 1.3; if (soft) E.dotHit = true; try { return this.P.dealDamage(E, amt, at || E.pos.clone(), dir || V3(), false, 0, true, 0, 0, 0, 0, col || [1, 0.8, 0.5]); } finally { if (soft) E.dotHit = false; } }
+  hurt(E, amt, at, dir, col, soft = false) {
+    if (!this.ok(E) || !(amt > 0)) return 0; const P = this.P, G = this.G; if (E.warpT > G.time) amt *= 1.3;
+    if (P.jewel('spellCrit') && Math.random() < Math.min(0.75, 0.05 + P.stat('CritChance'))) { amt *= 1.5 + P.stat('CritDamage'); col = [1, 0.85, 0.2]; }   // Hill Amulet: spells crit
+    if (soft) E.dotHit = true; this.hurting = true;
+    try { const d = P.dealDamage(E, amt, at || E.pos.clone(), dir || V3(), false, 0, true, 0, 0, 0, 0, col || [1, 0.8, 0.5]);
+      if (d > 0 && !E.dead && P.jewel('spellElems') && G.time > (E.seT || 0)) { E.seT = G.time + 0.3; P.procDepth++; try { P.runProcs('OnHit', E, at || E.pos.clone(), d, 0.5); } finally { P.procDepth--; } }   // Wildwood Amulet: spells set off the gun's elements
+      return d; } finally { if (soft) E.dotHit = false; this.hurting = false; } }
   blast(at, r, amt, col) { this.P.explodeAt(at, r, amt, 0, true, false, col || [1, 0.55, 0.2], null); }
   burn(E, dps, t = 3) { if (this.ok(E)) E.applyBurn(dps, t); }
   chill(E, s, t) { if (this.ok(E)) E.applySlow(E.isBoss ? Math.min(s, 0.35) : s, t); }

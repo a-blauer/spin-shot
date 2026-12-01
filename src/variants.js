@@ -1,6 +1,6 @@
 // Ability variants and alterations (NOTES 155): what Old Hobnail teaches now, in place of stat talents. Each of a
 // class's five abilities (Q and the spells on 1 to 4) has
-//   two variants: another way the ability works. Learn either or both; one is fitted at a time, or none (as it came)
+//   two variants: another way the ability works. Learn either or both; one is fitted at a time, or none (standard)
 //   two alterations: an addition to the ability that is always on once learned, whichever form it takes
 // Learning costs class points; unlearning gives them back. What each one does is in spellrun.js / player.js (they ask
 // Player.vari(slot) and Player.alt(id)); this file is the names, words, costs and pictures.

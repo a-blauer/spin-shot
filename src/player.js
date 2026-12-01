@@ -202,6 +202,7 @@ export class Player {
     this.recompute();
     if (this.stat('SwapGuard') > 0) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }   // Holster II: the gun you swap to guards the swap
     if (this.stat('SwapReload') > 0 && prev.def >= 0) { const take = Math.min(this.magSize(prev) - prev.ammo, prev.reserve); if (take > 0) { prev.ammo += take; prev.reserve -= take; } this.swapBuffT = 2; this.swapBuffAmt = this.stat('SwapReload'); }   // Two-Gun Kid
+    if (this.jewel('swapReload')) this.topUp(this.weapons[i]);   // Brass Ring
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
   cycleWeapon(dir) {
@@ -253,7 +254,7 @@ export class Player {
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     if (this.cls) this.trainMods = Meta.trainedMods(this.cls.id);   // talents can change in town between levels (NOTES 129)
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;
-    for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val;   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
+    for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
       const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { const m = modStat(id, Hy.lv); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
     for (const id of Meta.bodyModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // character mods (NOTES 117)
@@ -982,6 +983,9 @@ export class Player {
   // ---- the class melee spell on Q (NOTES 131): close range, knocks back, damage a share of spell power
   // ability variants and alterations (variants.js, NOTES 156): the variant fitted to a slot, and whether an alteration is learned
   vari(key) { return this.cls ? Meta.varPick(this.cls.id, key) : ''; }
+  jewel(perk) { return !!(this.jp && this.jp.has(perk)); }   // rings and amulet (jewels.js, NOTES 158)
+  // put rounds from the reserve into the gun in hand (Lantern Ring, Brass Ring, Works Amulet)
+  topUp(S = this.slot, n = Infinity) { if (!S || S.def < 0) return 0; const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve), n); if (take > 0) { S.ammo += take; S.reserve -= take; if (S === this.slot && this.reloading) this.reloading = false; } return take; }
   alt(id) { return !!this.cls && Meta.varOwned(this.cls.id, id); }
   meleeSpell() { return (this.cls && CLASS_MELEE[this.cls.id]) || CLASS_MELEE.gunner; }
   meleeCdMax() { return this.meleeSpell().cd / (1 + (this.stat('SpellHaste') || 0)); }
@@ -1078,6 +1082,18 @@ export class Player {
     if (this.alt('echo') && sp) { const from = at.clone(); sp.after(0.4, () => { if (this.dead) return; hitOnce(from, 0.5); if (v === 'blink') sp.ringWarp(from, reach, 0.5); else if (v === 'implode') sp.implodeFx(from, f, reach, arc, 0.5); else sp.warpFx(from, f, reach, arc, 0.5); }); }
     this.play('S_Dash', 0.8, 0.7); this.fovKick += v === 'blink' ? 9 : 4; if (G.vm.cast) G.vm.cast(v === 'implode' ? 'implode' : v === 'blink' ? 'blinkcast' : 'warp', M.hex);
     this.meleeCast = { t: 0.25, n };
+  }
+  // what the rings and amulet do on a kill (NOTES 158)
+  jewelKill(E) {
+    const G = this.game, sp = this.spells, bySpell = !!(sp && sp.hurting);
+    if (this.jewel('contagion') && G.time > (this.ctgT || 0)) {   // Jade Ring: what it had goes on to the two nearest
+      const has = { burn: E.burnT > 0 ? E.burnDps : 0, slow: E.slowT > 0 ? E.slowAmt : 0, bleed: E.bleedT > 0 ? E.bleedDps * E.bleedT : 0, shock: E.shockT > G.time };
+      if (has.burn || has.slow || has.bleed || has.shock) { this.ctgT = G.time + 0.05; const near = G.enemies.filter((O) => O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < 450).sort((a, b) => a.pos.distanceTo(E.pos) - b.pos.distanceTo(E.pos)).slice(0, 2);
+        const from = E.pos.clone().add(V3(0, 40, 0)), col = has.burn ? [1, 0.5, 0.12] : has.shock ? [0.6, 0.8, 1] : has.bleed ? [0.85, 0.1, 0.15] : [0.55, 0.88, 1];
+        for (const O of near) { if (has.burn) O.applyBurn(has.burn, 3); if (has.slow) O.applySlow(has.slow, 2.5); if (has.bleed) O.applyBleed(has.bleed * 0.6); if (has.shock) O.shockT = G.time + 3; G.fx.toward ? G.fx.tracer(from, O.pos.clone().add(V3(0, 40, 0)), col, 4, 0.18) : 0; G.fx.partHit(has.burn ? 'fire' : has.shock ? 'shock' : has.bleed ? 'blood' : 'ice', O.pos.clone().add(V3(0, 40, 0))); } } }
+    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting) { const S = this.slot, m = this.magSize(S); if (S.ammo < m) S.ammo = Math.min(m, S.ammo + 2); }   // Works Amulet
+    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.5);   // Rot Amulet
+    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 1); }   // Vale Amulet
   }
   // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while the trigger is held, from its own
   // magazine that never runs dry. Crossfire aims it at the nearest enemy you are not aiming at, and it fires at that
@@ -1417,6 +1433,7 @@ export class Player {
     a *= 1 + (this.S.HealBoost || 0);
     const over = this.health + a - this.maxHealth;
     this.health = Math.min(this.maxHealth, this.health + a);
+    if (over > 0 && this.jewel('healAmmo') && this.slot && this.slot.def >= 0 && this.game.descent) { const S = this.slot, n = Math.ceil(over / Math.max(1, this.maxHealth) * this.magSize(S)), room = this.reserveSize(S) - S.reserve; if (n > 0 && room > 0) { S.reserve += Math.min(n, room); if (this.game.time > (this.haT || 0)) { this.haT = this.game.time + 1; this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(130)).add(V3(0, -30, 0)), `+${Math.min(n, room)} AMMO`, [1, 0.85, 0.4], 0.7); } } }   // Amber Ring
     if (over > 0 && this.S.Overheal) this.overshield = Math.max(this.overshield, Math.min(this.S.Overheal, this.shieldCap(), this.overshield + over));   // Aegis: healing you cannot hold becomes shield
   }
   // healing earned by fighting (kills, lifesteal) comes out of a small bucket that refills at 8 health a second,
@@ -1883,12 +1900,12 @@ export class Player {
       let nx = null, nd = 750; for (const E of G.enemies) { if (E.dead || E.burrowed || ignore.has(E)) continue; const d = E.pos.distanceTo(at0); if (d < nd && G.phys.lineOfSight(at0, E.pos)) { nd = d; nx = E; } }
       if (!nx) {
         // Trick Shot with nobody else to hit: off the floor and back into the first one
-        if (R && R.self && first && !first.dead && at0 === final) { const to = first.pos.clone(); G.fx.sparks(V3(to.x, first.feet().y, to.z), UP, color, 4); if (R.crit) C.forceCrit = true; this.dealDamage(first, rd * R.self, to, dir, false, procCoef * 0.5, false, W.critBonus, W.burn, W.slow, 0); }
+        if (R && R.self && first && !first.dead && at0 === final) { const to = first.pos.clone(); G.fx.sparks(V3(to.x, first.feet().y, to.z), UP, color, 4); if (R.crit) C.forceCrit = true; this.dealDamage(first, rd * R.self, to, dir, false, procCoef * (this.jewel('bounceFull') ? 1 : 0.5), false, W.critBonus, W.burn, W.slow, 0); }
         break;
       }
       const to = nx.pos.clone(); to.y += (nx.hitH || 100) * 0.1; G.fx.tracer(at0, to, color, 2, 0.08);
       if (R && R.crit) C.forceCrit = true;
-      this.dealDamage(nx, rd, to, to.clone().sub(at0).normalize(), false, procCoef * 0.5, false, W.critBonus, W.burn, W.slow, 0); ignore.add(nx); at0 = to;
+      this.dealDamage(nx, rd, to, to.clone().sub(at0).normalize(), false, procCoef * (this.jewel('bounceFull') ? 1 : 0.5), false, W.critBonus, W.burn, W.slow, 0); ignore.add(nx); at0 = to;
       if (R) rd *= R.grow;
       rd *= 1 + this.stat('BounceDamage');   // Ricochet, pressed
     }
@@ -2000,8 +2017,12 @@ export class Player {
     if (G.instaKill > 0 && !E.isBoss) dmg = Math.max(dmg, E.health + E.shield + 1);
     if (head && !E.isBoss && this.S.HeadExecute && E.health < E.maxHealth * this.S.HeadExecute) dmg = Math.max(dmg, E.health + E.shield + 1);   // Killshot
     if (E.itFrozen > G.time) dmg *= 1.5;   // frozen solid by a spell (Frost Nova, Frozen Orb): half again from everything
-    const dealt = E.takeHit(dmg, at, dir || V3(0, 0, 0), head);
+    const hp0 = E.health + (E.shield || 0), dealt = E.takeHit(dmg, at, dir || V3(0, 0, 0), head);
     if (dealt <= 0) return 0;
+    if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo++; }   // Crystal Ring: a crit gives its round back
+    if (E.dead && this.jewel('overkill') && dmg > hp0 + 1 && this.procDepth < 1) {   // Garnet Ring: what is left over carries on
+      let nx = null, nd = 600; for (const O of G.enemies) { if (O === E || O.dead || O.burrowed) continue; const d = O.pos.distanceTo(E.pos); if (d < nd) { nd = d; nx = O; } }
+      if (nx) { const to = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.5, 0)); G.fx.tracer(E.pos.clone().add(V3(0, 40, 0)), to, [0.85, 0.15, 0.2], 4, 0.12); this.procDepth++; try { this.dealDamage(nx, dmg - hp0, to, to.clone().sub(E.pos).normalize(), false, 0, true, 0, 0, 0, 0, [0.95, 0.3, 0.3]); } finally { this.procDepth--; } } }
     if (!fromProc && !this.meleeHitting && this.spells) this.spells.hit({ E, dealt, crit, head, at, dir });
     if (E.tetherUntil > G.time) this.tetherShare(E, dealt);
     if (!fromProc && this.procDepth < 1) buildHit(this, E, at, dealt, crit, head);
@@ -2123,6 +2144,7 @@ export class Player {
     const G = this.game;
     sigDeath(this, E, headshot);
     if (this.spells) this.spells.onKill(E);   // Feeding Frenzy
+    this.jewelKill(E);
     this.kills++; if (headshot) this.headshots++;
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)

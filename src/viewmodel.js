@@ -6,7 +6,7 @@ import { toonMaterial, hex, sprite, Atlas, G } from './render.js';
 import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
-import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP } from './hands.js';
+import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand } from './hands.js';
 import { Meta } from './meta.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
@@ -677,7 +677,7 @@ export class ViewModel {
     const g = new THREE.Group(), sk = Meta.skin(); g.add(m);
     // a fist round the grip (hands.js), the cuff and the sleeve going down out of view
     const ax = [-Math.sin(d2r(14)), 0, -Math.cos(d2r(14))], F = fistParts([-3.3, 0, -0.6], ax, 2.6, [1, 0, 0]);
-    for (const q of F.parts) g.add(new THREE.Mesh(partGeo(q), vmMat(hex(sk.glove), 0)));
+    g.add(new THREE.Mesh(solidHand(F.parts, 'offfist'), vmMat(hex(sk.glove), 0)));   // one piece (NOTES 158)
     const W0 = P3({ X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }), E = P3({ X: -40, Y: -10, Z: -40 }), d = E.clone().sub(W0), L = d.length();
     const sl = new THREE.Mesh(TAPER, vmMat(hex(sk.sleeve), 0)); sl.position.copy(W0).add(E).multiplyScalar(0.5); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); sl.scale.set(9, L, 9); g.add(sl);
     const cf = new THREE.Mesh(PRIM.GEOS[1], vmMat(hex(sk.cuff), 0)); cf.position.copy(W0).addScaledVector(d.clone().normalize(), 2); cf.quaternion.copy(sl.quaternion); cf.scale.set(7.6, 3, 7.6); g.add(cf);
@@ -726,7 +726,7 @@ export class ViewModel {
       const LEN = { index: [4.5, 3.0, 2.2, 1.28], middle: [4.7, 3.1, 2.3, 1.34], ring: [4.4, 2.9, 2.2, 1.28], pinky: [3.6, 2.4, 2.0, 1.16] };
       for (const [nm, yy, spread] of F) { const [a, b, c, r] = LEN[nm], R = fingerRun([0.35, y(yy * 0.92), 4.3 - (nm === 'pinky' ? 0.6 : 0)], [0, y(Math.sin(spread * 0.7)), Math.cos(spread * 0.7)], [a * 0.92, b * 0.92, c], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: r * 1.08, r1: r * 0.9 }); }
       { const R = fingerRun([0.7, y(3.3), 0.4], [0.45, y(0.5), 0.74], [3.0, 2.5, 0.01], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: 1.55, r1: 1.3 }); }   // the thumb, out to the side
-      const g = new THREE.Group(); for (const q of parts) g.add(new THREE.Mesh(partGeo(q), gl)); g.scale.setScalar(HS); return g;
+      const g = new THREE.Group(); g.add(new THREE.Mesh(solidHand(parts, 'open' + side), gl)); g.scale.setScalar(HS); return g;   // one piece (NOTES 158)
     };
     const sleeveGeo = new THREE.LatheGeometry([[0, 0], [1.25, 0.1], [1.32, 2], [1.62, ARM * 0.45], [1.95, ARM * 0.78], [2.05, ARM * 1.05], [0, ARM * 1.1]].map(([r, h]) => new THREE.Vector2(r, h)), 16);
     const arm = (side) => {

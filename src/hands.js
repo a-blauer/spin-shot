@@ -3,6 +3,7 @@
 // thumb on the far side. Everything here is in gun coordinates (x forward, y right, z up), the same as guns.js, and is
 // made as smooth swept bodies (sculptGeo), so the hands read as gloved hands rather than a stack of rods.
 import { sweepPath, sweepSide, sculptGeo } from './guns.js';
+import * as SD from './sdf.js';
 
 const d2r = (d) => (d * Math.PI) / 180;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -245,3 +246,33 @@ export function partGeo(q) {
   return null;
 }
 export const handVec = { add, sub, mul, nrm, len };
+
+// One whole hand (NOTES 158, the user: fingers properly attached to the palm, not separate shapes). The parts above are
+// melted into one signed-distance field (sdf.js: each finger a run of capsules, the palm an oriented flattened pad,
+// blended into each other) and meshed with surface nets, so the fingers grow out of the palm. Parts of kind 'side' (the
+// palm swept round a gun's grip) are not melted: those hands keep their sculpted pieces.
+const orientEll = (p, a, b, r0, flat, up) => {   // a flattened capsule-like pad from a to b, radius r0, its thickness r0*flat along `up`
+  const T = nrm(sub(b, a)), N = nrm(sub(up, mul(T, dot(up, T)))), B = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]];
+  const m = mul(add(a, b), 0.5), d = sub(p, m), L = len(sub(b, a)) / 2 + r0;
+  return SD.ell([dot(d, T), dot(d, N), dot(d, B)], [0, 0, 0], [L, r0 * flat, r0]);
+};
+export function solidHand(parts, key, h = 0.17, blend = 0.9) {
+  return sculptGeo('hsolid' + key, () => {
+    const runs = parts.map((q) => q.kind === 'palm' ? q : Object.assign({}, q, { pts: q.pts.filter((_, i, A) => i % 3 === 0 || i === A.length - 1) }));
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const q of runs) for (const p of q.pts) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - 4.5); hi[k] = Math.max(hi[k], p[k] + 4.5); }
+    const C0 = [1, 1, 1];
+    const f = (p) => {
+      SD.reset();
+      for (const q of runs) {
+        if (q.kind === 'palm') SD.U(orientEll(p, q.pts[0], q.pts[1], q.r0, q.flat || 0.6, q.up || [0, 0, 1]), C0, blend);
+        else { let d = 1e9; for (let i = 0; i < q.pts.length - 1; i++) { const t0 = i / (q.pts.length - 1), t1 = (i + 1) / (q.pts.length - 1); d = Math.min(d, SD.cap(p, q.pts[i], q.pts[i + 1], q.r0 + (q.r1 - q.r0) * t0, q.r0 + (q.r1 - q.r0) * t1)); } SD.U(d, C0, q.kind === 'finger' ? blend * 0.7 : blend); }
+      }
+      return SD.getD();
+    };
+    const M = SD.mesh(f, lo, hi, h, 0.02), pos = Array.from(M.pos), idx = Array.from(M.idx);
+    let top = 0; for (let i = 0; i < pos.length / 3; i++) if (pos[i * 3 + 2] > pos[top * 3 + 2]) top = i;   // the highest point: its normal points up
+    return { pos, idx, check: () => [top, [0, 0, 1]] };
+  });
+}
+
