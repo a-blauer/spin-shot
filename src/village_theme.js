@@ -131,7 +131,7 @@ const CSS = `
 #vpanel .tysp { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; color: #8a8068; border-bottom: 1px dashed rgba(200,184,144,.15); }
 #vpanel .tysp:last-child { border: 0; }
 #vpanel .tysp.on { color: #f0e4c4; } #vpanel .tysp.on span { color: #a8d870; }
-#vpanel .tytot { flex: 1; min-height: 60px; }
+#vpanel .tytot { flex: 1; min-height: 60px; overflow-y: auto; }
 #vpanel .tyreset { margin-top: auto; }
 #vpanel .tytree { display: flex; flex-direction: column; min-height: 0; padding: 12px 14px 12px; gap: 10px; }
 #vpanel .tybrs { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; min-height: 0; }

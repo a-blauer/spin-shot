@@ -419,15 +419,52 @@ FX.frenzy = { go(I, n) { I.buff('frenzy', n > 1 ? 9 : 6); I.G.banner('FRENZY', [
   tick(I) { if (I.st.fzOn && !I.on('frenzy')) { I.st.fzOn = false; I.P.play('S_Deny', 0.4, 0.7); } else if (I.on('frenzy')) I.st.fzOn = true; } };
 
 // ---- the Gunner's (NOTES 115)
-FX.unload = { go(I) { I.buff('unload', 3 + (I.P.stat('UnloadTime') || 0)); I.G.banner('UNLOAD', [1, 0.8, 0.3], 1); I.P.play('S_PowerUp', 0.8, 1.2); I.P.fovKick += 5; } };
-FX.sentry = {
+FX.unload = {   // NOTES 157: Bullet Storm (three rounds a shot in a spread, half damage each), Steady Hands (4 s, no spread, +25%)
+  go(I) { const P = I.P, v = P.vari('1'), T = (v === 'steady' ? 4 : 3) + (P.stat('UnloadTime') || 0); I.buff('unload', T); I.st.unloadWas = true;
+    I.G.banner(v === 'bstorm' ? 'BULLET STORM' : v === 'steady' ? 'STEADY HANDS' : 'UNLOAD', v === 'steady' ? [0.6, 0.85, 1] : [1, 0.8, 0.3], 1); P.play('S_PowerUp', 0.8, v === 'steady' ? 0.9 : 1.2); P.fovKick += v === 'steady' ? -4 : 5;
+    if (v === 'bstorm') P.play('S_Rack', 0.8, 1.3); },
+  tick(I) { if (I.st.unloadWas && !I.on('unload')) { I.st.unloadWas = false; const P = I.P; if (P.alt('topoff')) { const S = P.slot; if (S.def >= 0) { S.ammo = Math.max(S.ammo, P.magSize(S)); P.play('S_MagIn', 0.8, 1.1); I.G.hud.floater(P.eye().add(I.aimDir().multiplyScalar(120)), 'TOPPED OFF', [1, 0.85, 0.4], 0.8); } } } },
+};
+FX.sentry = {   // NOTES 157: Twin Sentries, Mortar Sentry; Tesla Coil (zaps the nearest every second), Scrap Charge (blows up at the end)
   go(I) {
-    const at = I.floor(I.aimAt(700)), T = new Turret(I.G, at, true); T.dmgOverride = I.P.spellPower() * 0.8 * (1 + (I.P.stat('SentryDamage') || 0)); const secs = 20 + (I.P.stat('SentryTime') || 0);
-    (I.st.sentries = I.st.sentries || []).push({ T, t: secs }); I.P.play('S_MagIn', 0.9, 0.6); I.P.toast(`Sentry: ${secs} seconds`, '#ffcd5a');
+    const P = I.P, v = P.vari('2'), at = I.floor(I.aimAt(700)), mult = 1 + (P.stat('SentryDamage') || 0);
+    if (v === 'mortar') return FX.sentry.mortar(I, at);
+    const f = flat(I.aimDir()), r = V3(-f.z, 0, f.x), spots = v === 'twin' ? [at.clone().addScaledVector(r, -90), at.clone().addScaledVector(r, 90)] : [at];
+    const secs = (v === 'twin' ? 15 : 20) + (P.stat('SentryTime') || 0);
+    for (const p of spots) { const T = new Turret(I.G, I.floor(p), true); T.dmgOverride = P.spellPower() * 0.8 * mult * (v === 'twin' ? 0.6 : 1); if (v === 'twin') T.group.scale.setScalar(0.8); (I.st.sentries = I.st.sentries || []).push({ T, t: secs, z: 1 }); }
+    P.play('S_MagIn', 0.9, 0.6); P.toast(`${v === 'twin' ? 'Twin sentries' : 'Sentry'}: ${secs} seconds`, '#ffcd5a');
   },
-  tick(I, n, dt) { const L = I.st.sentries; if (!L) return; for (const q of L) { q.t -= dt; if (q.t > 0) q.T.update(dt); else FX.sentry.gone(I, q); } I.st.sentries = L.filter((q) => q.t > 0); },
-  gone(I, q) { const G = I.G; G.scene.remove(q.T.group); G.interactables = G.interactables.filter((o) => o !== q.T); G.fx.flash(q.T.pos.clone().add(V3(0, 60, 0)), [1, 0.8, 0.4], 120, 0.2, false); },
-  room(I) { for (const q of I.st.sentries || []) FX.sentry.gone(I, q); I.st.sentries = []; },
+  tick(I, n, dt) {
+    FX.sentry.tickMortars(I, dt);
+    const L = I.st.sentries; if (!L) return;
+    for (const q of L) { q.t -= dt; if (q.t > 0) { q.T.update(dt); FX.sentry.coil(I, q, dt); } else FX.sentry.gone(I, q); }
+    I.st.sentries = L.filter((q) => q.t > 0);
+  },
+  // Tesla Coil: a spark leaps from the sentry's head to the nearest enemy every second
+  coil(I, q, dt) { if (!I.P.alt('shockS')) return; q.z -= dt; if (q.z > 0) return; q.z = 1; const top = q.T.pos.clone().add(V3(0, 120, 0)), E = I.nearest(top, 650); if (!E) return; I.zapTo(top, E, I.P.spellPower() * 0.4); I.G.fx.flash(top, ZAP, 80, 0.08, false); },
+  gone(I, q) { const G = I.G; G.scene.remove(q.T.group); G.interactables = G.interactables.filter((o) => o !== q.T); G.fx.flash(q.T.pos.clone().add(V3(0, 60, 0)), [1, 0.8, 0.4], 120, 0.2, false); if (I.P.alt('salvage') && !q.quiet) FX.sentry.boom(I, q.T.pos.clone().add(V3(0, 50, 0))); },
+  boom(I, at) { I.blast(at, 300, I.P.spellPower() * 1.5, [1, 0.6, 0.25]); I.G.fx.explosion(at, 300, [1, 0.6, 0.25]); for (let k = 0; k < 10; k++) I.G.fx.add({ pos: at.clone(), vel: V3(rnd(-400, 400), rnd(200, 600), rnd(-400, 400)), gravity: 980, life: 0.9, size0: 14, size1: 14, rot: rnd(0, 360), rotVel: rnd(-600, 600), c0: [0.55, 0.5, 0.45, 1], c1: [0.4, 0.38, 0.35, 1], tex: 'FX_Shard' }); I.G.audio.playAt('S_Explosion', at, 0.8, 1); },
+  // Mortar Sentry: a squat brass tube on three legs that lobs a shell at the thickest crowd every 1.2 seconds
+  mortar(I, at) {
+    const G = I.G, g = grp(); mk(g, 1, 0, 10, 0, 64, 18, 64, IRON, 0.05); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; mk(g, 1, Math.cos(a) * 26, 22, Math.sin(a) * 26, 7, 46, 7, STEELD, 0.1, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }
+    const tube = grp(g); tube.position.set(0, 40, 0); mk(tube, 1, 0, 34, 0, 30, 76, 30, BRASS, 0.3); mk(tube, 8, 0, 72, 0, 36, 36, 12, BRASSD, 0.2, Math.PI / 2); mk(tube, 1, 0, 73, 0, 20, 4, 20, IRON, 0); tube.rotation.x = -0.5;
+    g.position.copy(at); G.scene.add(g); (I.st.mortars = I.st.mortars || []).push({ g, tube, at: at.clone(), t: 20 + (I.P.stat('SentryTime') || 0), next: 0.8, z: 1, kick: 0 }); I.P.play('S_Stomp', 0.8, 1.2); I.P.toast('Mortar sentry: 20 seconds', '#ffcd5a');
+  },
+  tickMortars(I, dt) {
+    const L = I.st.mortars; if (!L || !L.length) return; const G = I.G, P = I.P;
+    for (const Q of L) {
+      Q.t -= dt; Q.next -= dt; Q.kick = Math.max(0, Q.kick - dt * 4); Q.tube.position.y = 40 - Q.kick * 10;
+      if (P.alt('shockS')) FX.sentry.coil(I, { T: { pos: Q.at }, get z() { return Q.z; }, set z(v) { Q.z = v; } }, dt);
+      let best = null, bs = 0; for (const E of I.near(Q.at, 1600)) { if (E.pos.distanceTo(Q.at) < 200) continue; const n = I.near(E.pos, 250).length; if (n > bs) { bs = n; best = E; } }
+      if (best) { const d = flat(best.pos.clone().sub(Q.at)); Q.g.rotation.y += (Math.atan2(-d.x, -d.z) - Q.g.rotation.y) * Math.min(1, dt * 6); }
+      if (Q.next <= 0 && best) { Q.next = 1.2; Q.kick = 1; const from = Q.at.clone().add(V3(0, 110, 0)), to = I.floor(best.pos.clone());
+        I.lob(from, to, 1.0, { mesh: M.shell(), r: 12, onEnd: (p) => { I.blast(p, 200, P.spellPower() * 1.5, [1, 0.6, 0.25]); G.fx.explosion(p, 200, [1, 0.6, 0.25]); G.audio.playAt('S_Explosion', p, 0.5, 1.2); } });
+        G.fx.puff(from.clone(), [0.6, 0.58, 0.55], 60, 0.7, V3(0, 120, 0)); G.audio.playAt('S_Launcher', from, 0.6, 0.8); }
+      if (Q.t <= 0) { G.scene.remove(Q.g); if (P.alt('salvage')) FX.sentry.boom(I, Q.at.clone().add(V3(0, 50, 0))); }
+    }
+    I.st.mortars = L.filter((Q) => Q.t > 0);
+  },
+  room(I) { for (const q of I.st.sentries || []) { q.quiet = true; FX.sentry.gone(I, q); } I.st.sentries = []; for (const Q of I.st.mortars || []) I.G.scene.remove(Q.g); I.st.mortars = []; },
 };
 FX.imbue = {
   go(I) {
@@ -435,7 +472,12 @@ FX.imbue = {
     P.imbue = { per: P.spellPower() * (1 + (P.stat('ImbueBonus') || 0)) / S.ammo, left: S.ammo, def: S.def }; I.G.banner('IMBUED', [0.75, 0.5, 1], 1); P.play('S_Energy', 0.9, 0.8);
   },
 };
-FX.dualwield = { go() { return 'NOT YET'; } };   // batch 7
+FX.dualwield = {   // NOTES 157: your other gun comes out in the off hand and fires alongside for 15 seconds
+  go(I) { const P = I.P; if (P.offIdx() < 0) return 'NO SECOND GUN'; const T = P.vari('4') === 'bottomless' ? 10 : 15; I.buff('dual', T); P.offCd = 0.1;
+    const S = P.weapons[P.offIdx()]; if (I.G.vm.dualOn) I.G.vm.dualOn(S.def, S.tier || 0); I.G.banner('DUAL WIELD', [1, 0.8, 0.3], 1.2); P.play('S_Rack', 0.9, 0.9); P.play('S_PowerUp', 0.6, 1.1); },
+  tick(I) { if (!I.on('dual') && I.st.dualWas) { I.st.dualWas = false; if (I.G.vm.dualOff) I.G.vm.dualOff(); I.P.play('S_Switch', 0.6, 0.9); } else if (I.on('dual')) { I.st.dualWas = true; const P = I.P, S = P.weapons[P.offIdx()]; if (S && I.G.vm.dualDef !== S.def && I.G.vm.dualOn) I.G.vm.dualOn(S.def, S.tier || 0); } },
+  room(I) { I.st.dualWas = false; if (I.G.vm.dualOff) I.G.vm.dualOff(); },
+};
 
 // ---- the Mage's (NOTES 154). Damage is a share of spell power, like the Gunner's. Nothing here draws runes or circles
 // of script: fire is a ball of flame, the bubble is a skin of light, the storm is a cloud, wild magic is bolts of colour.
@@ -900,7 +942,7 @@ export class Spellbook {
     try { r = F.go(this, n, ctx); } catch (e) { console.error(e); r = false; }
     if (r === false || typeof r === 'string') return r;
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
-    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, V = { m_fireball: P.vari('1'), bubble: P.vari('2'), storm: P.vari('3') }[k], kind = { volley: 'volley', comet: 'comet', mirror: 'mirror', sanct: 'sanct', ball: 'ball', field: 'field' }[V] || { unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild' }[k] || 'push'; vm.cast(kind, sp.hex); } }   // the cast, in first person (NOTES 139)
+    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, V = { m_fireball: P.vari('1'), bubble: P.vari('2'), storm: P.vari('3'), unload: P.vari('1'), sentry: P.vari('2'), imbue: P.vari('3') }[k], kind = { volley: 'volley', comet: 'comet', mirror: 'mirror', sanct: 'sanct', ball: 'ball', field: 'field', bstorm: 'bstorm', steady: 'steady', twin: 'sentry', mortar: 'sentry' }[V] || { unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild', dualwield: 'none' }[k] || 'push'; vm.cast(kind, { boomI: '#ff9a4a', pierceI: '#bfe6ff' }[V] || sp.hex); } }   // the cast, in first person (NOTES 139)
     return true;
   }
   // ---- once a frame
@@ -934,12 +976,21 @@ export class Spellbook {
   afterBlast(t, at, GP) { this.passive('grenade', { t, at, GP }); }
   room() { for (const k of this.keys()) { const F = FX[k]; if (F && F.room) { try { F.room(this); } catch (e) { console.error(e); } } } for (const P of this.pj) if (P.mesh) this.G.scene.remove(P.mesh); this.pj = []; this.zones = []; this.timers = []; for (const Q of this.pops) this.G.scene.remove(Q.m); this.pops = []; for (const A of this.anims) this.G.scene.remove(A.m); this.anims = []; this.lift = null; }
   // ---- what the timed effects do to your gun, your blade and the hits you take
-  rate() { let m = 1; if (this.on('unload')) m *= 1.3; if (this.on('frenzy')) m *= 1.6; if (this.on('timewarp') && this.lvOf('timewarp') > 1) m *= 1.3; if (this.on('quickhands')) m *= 1.25; return m; }
-  free() { return !!this.on('frenzy') || !!this.on('unload'); }
-  pierce() { return (this.on('overcharge') ? 2 : 0) + (this.on('frenzy') ? 2 : 0) + (this.on('eagle') && this.lvOf('eagle') > 1 ? 2 : 0); }
-  pre(C) { if (this.on('frenzy')) C.tracer = [1, 0.45, 0.2]; else if (this.on('overcharge')) C.tracer = [0.55, 0.8, 1]; else if (this.on('eagle')) C.tracer = [1, 0.85, 0.4]; else if (this.on('ricochet')) C.tracer = [1, 0.8, 0.45]; if (this.on('eagle')) C.freeCrit = true; }
+  rate() { let m = 1; if (this.on('dual') && this.P.vari('4') === 'bottomless') m *= 1.2; if (this.on('unload') && !this.P.vari('1')) m *= 1.3; if (this.on('frenzy')) m *= 1.6; if (this.on('timewarp') && this.lvOf('timewarp') > 1) m *= 1.3; if (this.on('quickhands')) m *= 1.25; return m; }
+  free() { return !!this.on('frenzy') || !!this.on('unload') || (!!this.on('dual') && this.P.vari('4') === 'bottomless'); }
+  pierce() { return (this.P.imbue && this.P.vari('3') === 'pierceI' && this.P.cls.id === 'gunner' ? 3 : 0) + (this.on('overcharge') ? 2 : 0) + (this.on('frenzy') ? 2 : 0) + (this.on('eagle') && this.lvOf('eagle') > 1 ? 2 : 0); }
+  pre(C) { if (this.on('unload') && this.P.cls.id === 'gunner') { const v = this.P.vari('1'); if (v === 'bstorm') { C.pelletMul = 3; C.mult *= 0.5; C.tracer = [1, 0.6, 0.2]; return; } if (v === 'steady') { C.mult *= 1.25; C.tracer = [0.6, 0.85, 1]; return; } }
+    if (this.P.dualFiring) C.tracer = [1, 0.85, 0.5];
+    if (this.on('frenzy')) C.tracer = [1, 0.45, 0.2]; else if (this.on('overcharge')) C.tracer = [0.55, 0.8, 1]; else if (this.on('eagle')) C.tracer = [1, 0.85, 0.4]; else if (this.on('ricochet')) C.tracer = [1, 0.8, 0.45]; if (this.on('eagle')) C.freeCrit = true; }
   hit(h) {
-    const G = this.G, E = h.E;
+    const G = this.G, E = h.E, P = this.P;
+    if (P.cls.id === 'gunner') {
+      if (this.on('unload') && P.alt('hotbrass') && this.ok(E)) this.burn(E, P.spellPower() * 0.12, 2);   // Hot Brass
+      const im = P.imbue && P.slot && P.imbue.def === P.slot.def && !P.dualFiring;
+      if (im && P.vari('3') === 'boomI' && G.time > (this.st.biX || 0)) { this.st.biX = G.time + 0.04; this.blast(h.at, 130, P.imbue.per * 1.2, [0.75, 0.5, 1]); G.fx.add({ pos: h.at.clone(), life: 0.25, size0: 40, size1: 160, c0: [0.85, 0.7, 1, 0.9], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); }   // Blasting Rounds
+      if (im && P.alt('arcI') && G.time > (this.st.aiX || 0)) { const nx = this.nearest(E.pos, 500, new Set([E])); if (nx) { this.st.aiX = G.time + 0.05; this.zapTo(h.at, nx, P.imbue.per * 0.33); } }   // Arcing Rounds
+      if (P.dualFiring && P.alt('ricoD')) { const nx = this.nearest(E.pos, 600, new Set([E])); if (nx) { const at = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.4, 0)); G.fx.tracer(h.at.clone(), at, [1, 0.85, 0.5], 3, 0.07); this.hurt(nx, Math.max(h.dealt * 0.7, 1), at, at.clone().sub(h.at).normalize(), [1, 0.85, 0.5]); } }   // Carom
+    }
     if (this.on('overcharge')) { if (!E.isBoss && !E.dead) { this.stun(E, 0.6); this.knock(E, flat(h.dir || V3()).multiplyScalar(260).add(V3(0, 220, 0))); }
       if (this.lvOf('overcharge') > 1 && G.time > (this.st.ocX || 0)) { this.st.ocX = G.time + 0.07; this.blast(h.at, 150, this.ref() * 0.35, ZAP); } }
     if (this.on('frenzy') && this.lvOf('frenzy') > 1 && G.time > (this.st.fzX || 0)) { this.st.fzX = G.time + 0.07; this.blast(h.at, 150, this.ref() * 0.35, [1, 0.45, 0.2]); }
@@ -950,7 +1001,7 @@ export class Spellbook {
         this.hurt(nx, amt, at, at.clone().sub(from).normalize(), [1, 0.8, 0.45]); from = at; src = nx; amt *= 0.8; }
       if (G.time > (this.st.rcSnd || 0)) { this.st.rcSnd = G.time + 0.1; G.audio.playAt('S_Ricochet', h.at, 0.35, 1.2 + Math.random() * 0.3); } }
   }
-  taken() { let m = 1; if (this.on('stone')) m *= this.lvOf('stone') > 1 ? 0.3 : 0.5; if (this.on('battlecry')) m *= this.lvOf('battlecry') > 1 ? 0.4 : 0.6; return m; }
+  taken() { let m = 1; if (this.on('dual') && this.P.alt('nerves')) m *= 0.75; if (this.on('stone')) m *= this.lvOf('stone') > 1 ? 0.3 : 0.5; if (this.on('battlecry')) m *= this.lvOf('battlecry') > 1 ? 0.4 : 0.6; return m; }
   meleeMult() { return this.on('bloodrage') ? (this.lvOf('bloodrage') > 1 ? 3 : 2) : 1; }
   meleeHit() { if (this.on('bloodrage')) this.P.combatHeal(this.P.maxHealth * 0.02); }
   // ---- helpers the spells share
@@ -1013,6 +1064,20 @@ export class Spellbook {
     }
     for (let j = 0; j < 14; j++) { const d = f.clone().applyAxisAngle(UP, rnd(-0.6, 0.6)).add(V3(0, rnd(-0.15, 0.25), 0)).normalize(); G.fx.add({ pos: base.clone().addScaledVector(d, 60), vel: d.multiplyScalar(rnd(900, 1500)), drag: 3, life: 0.35, size0: 14, size1: 40, rot: rnd(0, 360), rotVel: rnd(-400, 400), c0: [0.85, 0.75, 1, 0.5], c1: [0.55, 0.35, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1 }); }
     G.fx.flash(base.clone().addScaledVector(f, 80), ARC, 140, 0.1, true); P.play('S_Phase', 0.35, 1.8); P.play('S_Energy', 0.6, 0.7);
+  }
+  // Point Blank: a short, hard cone of brass-coloured force and sparks
+  palmFx(at, f, reach) {
+    const G = this.G, P = this.P, base = P.eye().addScaledVector(f, 70).add(V3(0, -20, 0));
+    for (let j = 0; j < 20; j++) { const d = f.clone().applyAxisAngle(UP, rnd(-0.4, 0.4)).add(V3(0, rnd(-0.12, 0.18), 0)).normalize(); G.fx.add({ mode: 'streak', axis: d.clone(), pos: base.clone(), vel: d.multiplyScalar(rnd(1100, 1700)), drag: 4, life: 0.22, size0: 10, size1: 4, stretch: 4, c0: [1, 0.9, 0.5, 1], c1: [1, 0.6, 0.2, 0], tex: 'FX_Spark', kind: 'add', glow: 2 }); }
+    G.fx.add({ pos: base.clone().addScaledVector(f, 80), life: 0.18, size0: 80, size1: 220, c0: [1, 0.9, 0.6, 0.8], c1: [1, 0.6, 0.2, 0], tex: 'FX_Shock', kind: 'add', glow: 2 }); G.fx.flash(base.clone(), [1, 0.85, 0.5], 160, 0.1, true); P.play('S_Shotgun', 0.5, 1.3);
+  }
+  // Shrapnel: six brass shards out of the blast, each going through enemies
+  shrapnel(f) {
+    const G = this.G, P = this.P, e = P.eye();
+    for (let k = 0; k < 6; k++) { const d = f.clone().applyAxisAngle(UP, (k - 2.5) * 0.09).add(V3(0, rnd(-0.04, 0.06), 0)).normalize(), m = grp(); mk(m, 3, 0, 0, 0, 7, 22, 4, BRASS, 0.6, -Math.PI / 2); mk(m, 0, 0, 0, 8, 5, 3, 10, BRASSD, 0.3);
+      this.shoot({ pos: e.clone().addScaledVector(d, 60).add(V3(0, -14, 0)), vel: d.multiplyScalar(2600), mesh: m, r: 12, life: 0.8, gravity: 0.05, pierce: 3, spin: 30,
+        onHit: (E, at) => { this.hurt(E, P.spellPower() * 0.4, at, null, [1, 0.8, 0.4]); G.fx.sparks(at, UP, [1, 0.85, 0.5], 4); } }); }
+    P.play('S_Ricochet', 0.5, 1.6);
   }
   // Implosion: the folds roll inward from the edge of the cone to a point in front of you, and the air there snaps shut
   implodeFx(at, f, reach, arc, K = 1) {

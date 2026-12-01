@@ -243,7 +243,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   // ---- the panels
   function headHtml(p) {
     const n = bagList().length;
-    const sub = `<kbd>Click</kbd> a part in your bag to fit it to the gun on the table, or one on the gun to take it off. <kbd>F</kbd> fits everything${n ? '' : ' you pick up'}.`;
+    const sub = `<kbd>Click</kbd> a part in your bag to equip it on the gun on the table, or one on the gun to take it off. <kbd>F</kbd> equips everything${n ? '' : ' you pick up'}.`;
     return `<div class="ch"><h1>WORKBENCH</h1><div class="sub">${sub}</div><button class="hbtn ghost" id="chelp">${helpOpen ? 'HIDE HELP' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">DONE  [F]</button></div>`;
   }
   function tabsHtml(p) {
@@ -359,11 +359,11 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   }
   function bagHtml(p) {
     const L = bagList(), used = p.fortuneUsed || {};
-    const modes = [['fit', 'FIT', '#ffcd5a']].concat(machine('fortune') ? [['reroll', 'REROLL', '#c9a0ff'], ['trade', 'TRADE 2 UP', '#c9a0ff']] : []);
+    const modes = [['fit', 'EQUIP', '#ffcd5a']].concat(machine('fortune') ? [['reroll', 'REROLL', '#c9a0ff'], ['trade', 'TRADE 2 UP', '#c9a0ff']] : []);
     if (!modes.some((m) => m[0] === mode)) mode = 'fit';
     trade = trade.filter((u) => L.includes(u));
     let h = `<div class="bagbar" id="cbag"><h2>YOUR BAG<i>${L.length ? `${L.length} part${L.length > 1 ? 's' : ''}` : 'empty'}</i></h2><div class="bag">`;
-    if (!L.length) h += '<div class="empty">Nothing waiting. Parts you pick up fit themselves when they can; the rest wait here.</div>';
+    if (!L.length) h += '<div class="empty">Nothing waiting. Parts you pick up equip themselves when they can; the rest wait here.</div>';
     for (const u of L) {
       const F = famOf(u), r = rankOf(u), n = p.coreInv[u] || 0, m = mode;
       const fp = m === 'fit' ? fitPlan(u) : null;   // in fit mode: dim what has nowhere to go, or would only replace a part as high or higher
@@ -437,7 +437,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     }
     const S = sel(), plan = fitPlan(u, S);
     if (!plan.ok) { deny(u); say(plan.why, '#ff9a8a'); return; }
-    if (p.fitCore(S, u)) { say(plan.k >= 0 ? `${U(u).name} fitted. The ${U(plan.old).name} went to your bag.` : `${U(u).name} fitted.`, F.hex); bump = 1; H.audio.play('S_Fit', 0.9); hover = null; render(true); pop(F.hex); }
+    if (p.fitCore(S, u)) { say(plan.k >= 0 ? `${U(u).name} equipped. The ${U(plan.old).name} went to your bag.` : `${U(u).name} equipped.`, F.hex); bump = 1; H.audio.play('S_Fit', 0.9); hover = null; render(true); pop(F.hex); }
   }
   function clickSlot(u) {
     const p = P(), S = sel(), F = famOf(u); if (!F) return;
@@ -464,7 +464,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
         if (!done) break; n++;
       }
     }
-    if (n) { say(`${n} part${n > 1 ? 's' : ''} fitted.`, '#9affc0'); bump = 1; H.audio.play('S_Fit', 0.9); render(true); pop('#9affc0'); } else { deny(); say(bagList().length ? 'Nothing in your bag beats what your guns carry, and there are no free slots.' : 'Your bag is empty.', '#ff9a8a'); }
+    if (n) { say(`${n} part${n > 1 ? 's' : ''} equipped.`, '#9affc0'); bump = 1; H.audio.play('S_Fit', 0.9); render(true); pop('#9affc0'); } else { deny(); say(bagList().length ? 'Nothing in your bag beats what your guns carry, and there are no free slots.' : 'Your bag is empty.', '#ff9a8a'); }
   }
 
   // ---- dragging: from the bag onto the gun to fit it, from the gun onto the bag to take it off

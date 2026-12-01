@@ -157,7 +157,7 @@ export const ACHIEVEMENTS = [
   { id: 'boss3', group: 1, name: 'Boss Hunter', desc: 'Defeat 12 bosses', stat: 'bosses', need: 12, parts: ['Bloodstorm'] },
   { id: 'boss40', group: 1, name: 'Kingslayer', desc: 'Defeat 40 bosses', stat: 'bosses', need: 40, renown: 2500 },
   { id: 'rooms100', group: 1, name: 'Long Way Down', desc: 'Clear 30 rooms of the Descent', stat: 'dRooms', need: 90, per: 3, renown: 1500 },   // dRooms counts the old rooms' worth: three to a room
-  { id: 'fit50', group: 2, name: 'Tinkerer', desc: 'Fit 50 parts at the workbench', stat: 'fits', need: 50, renown: 400 },
+  { id: 'fit50', group: 2, name: 'Tinkerer', desc: 'Equip 50 parts at the workbench', stat: 'fits', need: 50, renown: 400 },
   { id: 'evo10', group: 2, name: 'Evolution', desc: 'Evolve guns 10 times', stat: 'mods', need: 10, renown: 600 },
   { id: 'evo4', group: 2, name: 'Fully Evolved', desc: 'Evolve one gun all the way to IV', stat: 'dEvo', need: 4, parts: ['Thermal Shock'] },
   { id: 'press10', group: 2, name: 'Under Pressure', desc: 'Press 10 pairs of parts into one slot at the Compressor', stat: 'packed', need: 10, renown: 500 },
@@ -184,7 +184,7 @@ export const ACHIEVEMENTS = [
     dwin5: [1, 'The Whole Valley', 'Clear every level', 'lvCleared', 19, 3000], rooms100: [1, 'Regular', 'Clear 30 levels (repeats count)', 'lvClears', 30, 1500],
     dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
     dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
-    fit50: [2, 'Tinkerer', 'Fit mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
+    fit50: [2, 'Tinkerer', 'Equip mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
     maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 28, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
     fort15: [2, 'Binder', 'Find 5 Myconid Bindings', 'bindsFound', 5, 600], asc1: [2, 'Shard', 'Find a Psiloshard', 'shardsFound', 1, 1000],
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],

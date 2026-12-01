@@ -33,7 +33,7 @@ export function lootMesh(L) {
 export function grantLoot(P, L) {
   const D = P.game;
   if (L.kind === 'mod') {
-    if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod. Fit it at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 1.1); }
+    if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod. Equip it at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 1.1); }
     else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate. Recycle it for spores at the Mutation Bench.'); P.play('S_Part', 0.7); }
   } else if (L.kind === 'mat') { Meta.addMat(L.id); (P.matsRun = P.matsRun || []).push(L.id); pop(L, L.name, 'For the Jeweler.'); P.play('S_Part', 0.8, 1.2); }
   else if (L.kind === 'cos') {

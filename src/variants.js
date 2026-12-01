@@ -12,6 +12,53 @@ export const VAR_COST = 30, ALT_COST = 20;
 const S = (d) => `<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</g>`;
 
 export const VARIANTS = {
+  gunner: [
+    { key: 'q', name: 'Concussive Blast', spell: null, at: 1, base: 'A blast from the muzzle that knocks enemies back.',
+      vars: [
+        { id: 'cpalm', name: 'Point Blank', text: 'A short, tight blast that hits twice as hard and stuns for a second.', sym: S('<path d="M3 12h7M10 7v10"/><path d="M13 9l8-3M13 12h9M13 15l8 3"/>') },
+        { id: 'repulse', name: 'Repulsor', text: 'The blast goes out all round you, a little weaker, and slows what it throws for 2 seconds.', sym: S('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2"/>') },
+      ],
+      alts: [
+        { id: 'shrap', name: 'Shrapnel', text: 'The blast throws six brass shards forward that go through enemies.', sym: '<path d="M4 6l7 3-7 2zM4 13l7 1-7 3zM13 5l8 4-8 1zM13 15l8 1-8 4z"/>' },
+        { id: 'kick', name: 'Kick Reload', text: 'The blast fills your gun\'s magazine.', sym: '<rect x="8" y="3" width="8" height="12" rx="1.5"/>' + S('<path d="M12 17v5M9 20l3 3 3-3"/>') },
+      ] },
+    { key: '1', name: 'Unload', spell: 'unload', at: 1,
+      vars: [
+        { id: 'bstorm', name: 'Bullet Storm', text: 'For 3 seconds every shot fires three rounds in a spread, each at half damage, and uses no ammo.', sym: S('<path d="M3 12h9M3 7l9 3M3 17l9-3"/>') + '<path d="M14 9l7 3-7 3z"/>' },
+        { id: 'steady', name: 'Steady Hands', text: 'For 4 seconds your shots go exactly where you aim and hit 25% harder, and use no ammo.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>') + '<circle cx="12" cy="12" r="2"/>' },
+      ],
+      alts: [
+        { id: 'hotbrass', name: 'Hot Brass', text: 'Shots while it lasts set enemies on fire.', sym: '<rect x="9" y="8" width="6" height="13" rx="1.5"/><path d="M12 1c.5 2.5 3 3 3 5.5a3 3 0 0 1-6 0c0-1.5 1-2.5 3-5.5z"/>' },
+        { id: 'topoff', name: 'Topped Off', text: 'When it ends your magazine is full.', sym: '<rect x="7" y="4" width="10" height="16" rx="2"/>' + S('<path d="M10 9h4M10 12h4M10 15h4"/>') },
+      ] },
+    { key: '2', name: 'Sentry', spell: 'sentry', at: 3,
+      vars: [
+        { id: 'twin', name: 'Twin Sentries', text: 'Two smaller sentries side by side, each hitting 60% as hard, for 15 seconds.', sym: S('<path d="M6 13v7M18 13v7M3 13h6l-1-4H4zM15 13h6l-1-4h-4z"/>') },
+        { id: 'mortar', name: 'Mortar Sentry', text: 'A squat mortar that lobs a shell at the thickest crowd every 1.2 seconds for 20 seconds.', sym: S('<path d="M5 21l4-8M19 21l-4-8M9 13l3-9 3 9z"/>') + '<circle cx="18" cy="4" r="2"/>' },
+      ],
+      alts: [
+        { id: 'shockS', name: 'Tesla Coil', text: 'The sentry also zaps the nearest enemy every second.', sym: S('<path d="M12 3l-3 7h5l-3 7"/><path d="M6 21h12"/>') },
+        { id: 'salvage', name: 'Scrap Charge', text: 'When the sentry runs out it blows up.', sym: '<circle cx="11" cy="14" r="6"/>' + S('<path d="M15 8l3-4M17 2l2 2"/>') },
+      ] },
+    { key: '3', name: 'Imbue', spell: 'imbue', at: 5,
+      vars: [
+        { id: 'boomI', name: 'Blasting Rounds', text: 'Imbued rounds burst where they hit instead, the bonus spread over everything close by.', sym: '<rect x="9" y="12" width="6" height="10" rx="1.5"/>' + S('<path d="M12 2v4M5 4l2.5 3M19 4l-2.5 3M3 10h3M18 10h3"/>') },
+        { id: 'pierceI', name: 'Needle Rounds', text: 'Imbued rounds go through 3 more enemies.', sym: S('<path d="M2 12h20M18 8l4 4-4 4"/>') + '<circle cx="8" cy="12" r="2.6"/><circle cx="14" cy="12" r="2.6"/>' },
+      ],
+      alts: [
+        { id: 'lasting', name: 'Lasting Charge', text: 'After a reload, the next magazine is imbued again at half strength.', sym: '<rect x="4" y="5" width="7" height="14" rx="1.5"/><rect x="13" y="9" width="7" height="10" rx="1.5" opacity=".55"/>' },
+        { id: 'arcI', name: 'Arcing Rounds', text: 'Imbued hits arc to one more enemy for a third of the bonus.', sym: '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/>' + S('<path d="M7 15l3-4 2 2 3-4"/>') },
+      ] },
+    { key: '4', name: 'Dual Wield', spell: 'dualwield', at: 8,
+      vars: [
+        { id: 'kata', name: 'Crossfire', text: 'The gun in your off hand picks its own target: the nearest enemy you are not aiming at.', sym: S('<path d="M3 3l18 18M21 3L3 21"/>') + '<circle cx="12" cy="12" r="3"/>' },
+        { id: 'bottomless', name: 'Bottomless', text: 'Only 10 seconds, but both guns use no ammo and fire 20% faster.', sym: S('<path d="M5 12c0-4 3-6 7-6s7 2 7 6-3 6-7 6-7-2-7-6z"/><path d="M9 12a3 3 0 0 0 6 0 3 3 0 0 0-6 0"/>') },
+      ],
+      alts: [
+        { id: 'ricoD', name: 'Carom', text: 'Off-hand shots bounce on to one more enemy.', sym: S('<path d="M2 20l7-14 6 12 7-10" stroke-dasharray="2.6 2.2"/>') },
+        { id: 'nerves', name: 'Steel Nerves', text: 'You take 25% less damage while both guns are out.', sym: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>' },
+      ] },
+  ],
   mage: [
     { key: 'q', name: 'Warping Blast', spell: null, at: 1, base: 'A cone of warped air that hurts and throws back what it does not kill.',
       vars: [

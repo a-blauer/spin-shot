@@ -669,6 +669,36 @@ export class ViewModel {
     }
     this.meleeArm2();
   }
+  // ---- Dual Wield (NOTES 157): the other gun comes up in the left hand, held the way the right holds its own, and kicks
+  // on its own shots. The left hand leaves the main gun's fore grip to hold it.
+  dualOn(def, tier = 0) {
+    if (this.offG && this.dualDef === def) return; this.dualOff(true);
+    let m; try { m = ViewModel.displayModel(this.game, def, tier); } catch (e) { return; }
+    const g = new THREE.Group(), sk = Meta.skin(); g.add(m);
+    // a fist round the grip (hands.js), the cuff and the sleeve going down out of view
+    const ax = [-Math.sin(d2r(14)), 0, -Math.cos(d2r(14))], F = fistParts([-3.3, 0, -0.6], ax, 2.6, [1, 0, 0]);
+    for (const q of F.parts) g.add(new THREE.Mesh(partGeo(q), vmMat(hex(sk.glove), 0)));
+    const W0 = P3({ X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }), E = P3({ X: -40, Y: -10, Z: -40 }), d = E.clone().sub(W0), L = d.length();
+    const sl = new THREE.Mesh(TAPER, vmMat(hex(sk.sleeve), 0)); sl.position.copy(W0).add(E).multiplyScalar(0.5); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); sl.scale.set(9, L, 9); g.add(sl);
+    const cf = new THREE.Mesh(PRIM.GEOS[1], vmMat(hex(sk.cuff), 0)); cf.position.copy(W0).addScaledVector(d.clone().normalize(), 2); cf.quaternion.copy(sl.quaternion); cf.scale.set(7.6, 3, 7.6); g.add(cf);
+    // where its muzzle is: the front of the model
+    const bb = new THREE.Box3().setFromObject(m); this.offTip = new THREE.Object3D(); this.offTip.position.set(0, (bb.max.y + bb.min.y) / 2 + 2, bb.min.z); g.add(this.offTip);
+    this.root.add(g); this.offG = g; this.dualDef = def; this.offT = 0; this.offOut = 0; this.offKickV = 0; this.offFlash = 0;
+  }
+  dualOff(now = false) { if (!this.offG) return; if (now) { this.offG.removeFromParent(); this.offG = null; this.dualDef = -1; return; } this.offOut = 1e-3; }
+  offKick(k = 1) { this.offKickV = Math.min(1.5, (this.offKickV || 0) + 0.5 + 0.4 * Math.min(2, k)); this.offFlash = 0.06; }
+  offMuzzle() { if (!this.offG) return this.muzzleWorld(); this.offG.updateMatrixWorld(true); return this.toWorld(this.offTip, 60); }
+  tickDual(dt) {
+    const g = this.offG; if (!g) return;
+    this.offT += dt; if (this.offOut) this.offOut += dt;
+    const up = Math.min(1, this.offT / 0.25) * (this.offOut ? Math.max(0, 1 - this.offOut / 0.25) : 1), s = up * up * (3 - 2 * up);
+    if (this.offOut && this.offOut > 0.25) { g.removeFromParent(); this.offG = null; this.dualDef = -1; return; }
+    this.offKickV = Math.max(0, (this.offKickV || 0) - dt * 9);
+    const p = this.gun.position, k = this.offKickV;
+    g.position.set(-p.x - 4, p.y - 22 * (1 - s) + 0.5, p.z + 3 * k); g.scale.setScalar(0.92);
+    { const q = this.gun.quaternion; g.quaternion.set(q.x, -q.y, -q.z, q.w).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * k, 0, 0))); }   // the main gun's hold, mirrored to the left
+    this.offFlash = Math.max(0, (this.offFlash || 0) - dt); g.visible = s > 0.02 && !this.hidden;
+  }
   // ---- spell casts in first person (NOTES 139): the off arm comes up for the class melee spell and each active spell.
   // Each has its own move: a palm thrust (Concussive Blast), a twirl of the gun (Unload), a box thrown underhand
   // (Sentry), a glowing hand run along the gun (Imbue). Others use a short push with the spell's colour. The gun hand
@@ -725,9 +755,9 @@ export class ViewModel {
     Object.assign(this, { cg: g, cpivot: L.pivot, chand: L.hand, corb: L.orb, chalo: L.halo, czaps: L.zaps, ccrate: crate, cring: ring, cfly: fly, cg2: g2, cR: R });
   }
   cast(kind, hex) {
-    this.castBuild(); if (this.hidden) return;
+    this.castBuild(); if (this.hidden || kind === 'none') return;
     if (kind === 'wild') { this.wildOn(hex); return; }
-    const D = { blast: 0.62, unload: 0.5, sentry: 0.8, imbue: 0.85, push: 0.55, warp: 0.6, fireball: 0.55, bubble: 0.7, storm: 0.8, implode: 0.62, blinkcast: 0.5, volley: 0.55, comet: 0.75, mirror: 0.7, sanct: 0.8, ball: 0.7, field: 0.8 };
+    const D = { palm: 0.45, repulse: 0.7, bstorm: 0.45, steady: 0.8, blast: 0.62, unload: 0.5, sentry: 0.8, imbue: 0.85, push: 0.55, warp: 0.6, fireball: 0.55, bubble: 0.7, storm: 0.8, implode: 0.62, blinkcast: 0.5, volley: 0.55, comet: 0.75, mirror: 0.7, sanct: 0.8, ball: 0.7, field: 0.8 };
     this.cK = D[kind] ? kind : 'push'; this.cT = 0; this.cDur = D[this.cK]; this.cThrown = false; this.cRingT = -1;
     const col = new THREE.Color(hex || { blast: 0xffd27a, unload: 0xffb347, sentry: 0xffcd5a, imbue: 0xb98cff }[this.cK] || 0xffd27a);
     this.corb.material.color.copy(col); this.chalo.material.color.copy(col); this.cring.material.color.copy(col);
@@ -759,7 +789,7 @@ export class ViewModel {
     const on = this.cK && this.cT < this.cDur && !this.hidden && !this.scoped;
     if (on) this.cT += dt;
     const t = on ? Math.min(1, this.cT / this.cDur) : 1, sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-    const arm = this.cK !== 'unload', up = on && arm ? sm(0, 0.18, t) * (1 - sm(0.8, 1, t)) : 0;
+    const arm = this.cK !== 'unload' && this.cK !== 'bstorm', up = on && arm ? sm(0, 0.18, t) * (1 - sm(0.8, 1, t)) : 0;
     this.cDip = (this.cDip || 0) + (up - (this.cDip || 0)) * Math.min(1, dt * 18);
     this.cRoll = 0; this.cSpin = 0;
     if (!on) { this.cg.visible = false; this.cK = this.cT >= this.cDur ? null : this.cK; if (this.cRingT < 0) this.cring.visible = false; }
@@ -771,7 +801,7 @@ export class ViewModel {
     if (this.cBall) { const F = this.cBall; F.t += dt; this.cfly.visible = true; this.cfly.position.addScaledVector(F.v, dt); this.cfly.scale.setScalar(Math.max(0.01, 1.0 * (1 - F.t / 0.16))); if (F.t > 0.16) { this.cfly.visible = false; this.cBall = null; } }
     if (!on) return;
     const K = this.cK;
-    if (K === 'unload') { this.cSpin = 720 * sm(0.02, 0.8, t); this.cg.visible = false; return; }   // the gun twirled twice round the trigger finger
+    if (K === 'unload' || K === 'bstorm') { this.cSpin = (K === 'bstorm' ? 1080 : 720) * sm(0.02, 0.8, t); this.cg.visible = false; return; }   // Bullet Storm: three turns, quicker   // the gun twirled twice round the trigger finger
     // keyframes: [time, x, y, z, pitch, yaw, hand pitch, orb size, crate, hand roll]
     const KF = {
       blast: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0], [0.3, -7, -14, 1, 0.3, 0.32, -0.2, 0.5, 0], [0.48, -3.5, -12.5, -5, 0.38, 0.1, 0.15, 1.3, 0], [0.7, -4, -13, -3.5, 0.36, 0.14, 0.1, 0.4, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0]],
@@ -786,6 +816,12 @@ export class ViewModel {
       bubble: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -5, -13, -2, 0.18, 0.22, -1.2, 1.0, 0, 0], [0.55, -4.5, -12, -2, 0.26, 0.16, -1.3, 1.6, 0, 0], [0.72, -6, -13, -3, 0.38, 0.22, 0.1, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
       // Lightning Storm: the arm goes up to the sky, fingers spread, and sparks jump between them
       storm: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.32, -11, -13, -13, 0.8, 0.3, 0.4, 0.6, 0, 0], [0.62, -11, -12, -14, 0.88, 0.26, 0.5, 1.0, 0, 0.2], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // ---- the Gunner's variants (NOTES 157). Point Blank: a short hard shove of the palm, straight out
+      palm: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, -6, -15, 3, 0.3, 0.3, -0.4, 0.6, 0, 0], [0.4, -3, -12.5, -7, 0.4, 0.05, 0.3, 1.3, 0, 0], [0.6, -3.5, -12.8, -6, 0.4, 0.07, 0.25, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Repulsor: the palm turns down and slaps the air below it, and the wave goes out all round
+      repulse: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -6, -9, -8, 0.7, 0.2, -1.3, 0.8, 0, 0], [0.5, -6, -18, -7, 0.0, 0.2, -1.5, 1.4, 0, 0], [0.7, -6, -17, -7, 0.05, 0.2, -1.5, 0.4, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Steady Hands: the off hand comes to cup the gun from below and holds it still
+      steady: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, 3, -12.5, -15, 0.35, -0.25, -1.4, 0.6, 0, 0], [0.8, 3, -12.5, -15, 0.35, -0.25, -1.4, 0.6, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
       // ---- the Mage's variants (NOTES 156)
       // Implosion: the hand reaches out wide open, then is snatched back toward the chest as if pulling the air in after it
       implode: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -4, -12.5, -6, 0.4, 0.06, 0.3, 1.2, 0, 0], [0.5, -5, -13.5, -1, 0.3, 0.2, -0.5, 0.4, 0, 1.2], [0.7, -6, -15, 1, 0.22, 0.25, -0.6, 0.2, 0, 1.4], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
@@ -816,7 +852,7 @@ export class ViewModel {
     if ((K === 'storm' || K === 'ball' || K === 'field') && t > 0.25 && t < 0.85) for (const z of this.czaps) if (Math.random() < 0.5) { z.material.opacity = 0.9; z.position.set((Math.random() - 0.5) * 2.4, 2.2 + Math.random() * 1.6, -0.3); z.rotation.z = (Math.random() - 0.5) * 1.6; }
     if (K === 'fireball' || K === 'volley' || K === 'comet') { const c = this.corb.material.color; c.setRGB(1, 0.55 + 0.25 * Math.sin(this.cT * 50), 0.15); this.chalo.material.color.setRGB(1, 0.35, 0.05); }
     // the blast: a ring of force leaves the palm at full stretch
-    if ((K === 'blast' || K === 'push' || K === 'warp' || K === 'blinkcast') && t >= (K === 'blast' ? 0.46 : K === 'warp' ? 0.48 : 0.52) && this.cRingT < 0 && !this.cThrown) {
+    if ((K === 'blast' || K === 'push' || K === 'warp' || K === 'blinkcast' || K === 'palm' || K === 'repulse') && t >= (K === 'blast' ? 0.46 : K === 'warp' ? 0.48 : K === 'palm' ? 0.38 : 0.52) && this.cRingT < 0 && !this.cThrown) {
       this.cThrown = true; this.cWarp = K === 'warp' || K === 'blinkcast'; this.cg.updateMatrixWorld(true); const p = this.chand.localToWorld(new THREE.Vector3(0, 0.6, -2)); this.cring.position.copy(p); this.cring.rotation.set(0, 0, 0); this.cRingT = 0;
     }
     // the fireball leaves the hand at the top of the throw
@@ -1645,13 +1681,14 @@ export class ViewModel {
     this.gun.position.copy(p3);
     { const dip = Math.max(this.mDip || 0, this.cDip || 0); if (dip > 0.001) { this.gun.position.y -= dip * 4; this.gun.position.x += dip * 3; } }   // gun hand eases aside to make room
     if (this.wildDown > 0.001) { this.gun.position.y -= this.wildDown * 26; this.gun.position.x += this.wildDown * 6; this.gun.rotation.x -= this.wildDown * 0.6; }   // Wild Magic: the gun is let down out of the way
-    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cDip || 0, this.wildDown || 0) > 0.15);   // the left hand is busy swinging
+    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cDip || 0, this.wildDown || 0) > 0.15) && !this.offG;   // the left hand is busy swinging
     // UE pitch (nose up) -> rotation about view x; yaw (right) -> about -y; roll -> about -z
     const P = rot.P + (this.swayRot.x * still + bobRot.x + this.recoilRot.x) * MOVE;
     const Y = rot.Y + (this.swayRot.y * still + bobRot.y + this.recoilRot.y) * MOVE;
     const Rr = rot.R + (this.swayRot.z * still + bobRot.z + this.recoilRot.z) * MOVE;
     this.gun.quaternion.copy(quatVM(R(P, Y, Rr)));
     if (this.cRoll) this.gun.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.cRoll));   // a cast turns the gun (NOTES 139)
+    this.tickDual(dt);
     if (this.inspect) { this.gun.position.copy(P3({ X: this.inspect[0], Y: this.inspect[1], Z: this.inspect[2] })); this.gun.quaternion.copy(quatVM(R(this.inspect[3], this.inspect[4], this.inspect[5]))); if (!this.inspectHands) { if (this.hand) this.hand.visible = false; if (this.support) this.support.visible = false; } }   // (inspectHands: a test hook that keeps the hands on to check grips from the side)
     gunSpin += this.cSpin || 0;   // Unload twirls the gun round the trigger finger (NOTES 139)
     if (gunSpin) {   // a spin around the trigger finger: the gun turns, the hand holding it does not

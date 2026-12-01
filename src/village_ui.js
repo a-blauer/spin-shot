@@ -328,7 +328,7 @@ export function makeVillageUI(H) {
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
     h += `<div class="tycls" style="--cc:${C.hex}">${ukGnome(C.hex, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
     h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
-    h += '<div class="tybox tytot"><h4>Fitted</h4>';
+    h += '<div class="tybox tytot"><h4>Equipped</h4>';
     for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${sl.key === 'q' ? 'Q' : sl.key}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
     h += `</div><button class="vp-btn alt tyreset" data-vreset ${Object.keys(Meta.varState(C.id).own).length ? '' : 'disabled'}>Unlearn all</button></aside><section class="tytree"><div class="tvrows">`;
     const medal = (sym, hex, on) => `<div class="tvm ${on ? 'lit' : ''}" style="--mc:${hex}">${varSvg(sym)}</div>`;
@@ -337,8 +337,8 @@ export function makeVillageUI(H) {
       const baseSym = sp ? sp.sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>';
       h += `<div class="tvrow ${got ? '' : 'shut'}" style="--bc:${hex}"><header><i>${sl.key === 'q' ? 'Q' : sl.key}</i><b>${esc(sl.name)}</b><span>${got ? '' : `Class level ${sl.at}`}</span></header><div class="tvcards">`;
       const card = (id, name, sym, cls, tag) => `<div class="tvc ${cls} ${id === vsel ? 'sel' : ''}" data-vsel="${id}">${medal(sym, hex, cls.includes('fit') || cls.includes('own'))}<b>${esc(name)}</b><small>${tag}</small></div>`;
-      h += card('base:' + sl.key, 'As it came', baseSym, !pick ? 'fit' : '', !pick ? 'Fitted' : 'Free');
-      for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (pick === v.id ? 'fit' : own ? 'own' : '') + ' var', pick === v.id ? 'Fitted' : own ? 'Learned' : `${VAR_COST} pts`); }
+      h += card('base:' + sl.key, 'As it came', baseSym, !pick ? 'fit' : '', !pick ? 'Equipped' : 'Free');
+      for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (pick === v.id ? 'fit' : own ? 'own' : '') + ' var', pick === v.id ? 'Equipped' : own ? 'Learned' : `${VAR_COST} pts`); }
       h += '<em class="tvsep"></em>';
       for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (own ? 'own' : '') + ' alt', own ? 'Always on' : `${ALT_COST} pts`); }
       h += '</div></div>';
@@ -346,11 +346,11 @@ export function makeVillageUI(H) {
     // the picked card
     const X = all.find((x) => x.id === vsel), sl = X.sl, sp = sl.spell ? SPELL[sl.spell] : null, hex = sp && sp.hex ? sp.hex : C.hex, own = X.kind === 'base' || Meta.varOwned(C.id, X.id), pick = Meta.varPick(C.id, sl.key);
     const name = X.kind === 'base' ? sl.name : X.v.name, text = X.kind === 'base' ? (sl.base || (sp ? sp.s1 : '')) : X.v.text, cost = X.kind === 'var' ? VAR_COST : ALT_COST;
-    const sub = X.kind === 'base' ? `${sl.name} as it came` : X.kind === 'var' ? `A variant of ${sl.name}. One is fitted at a time.` : `An alteration to ${sl.name}. Always on once learned, whatever form it takes.`;
+    const sub = X.kind === 'base' ? `${sl.name} as it came` : X.kind === 'var' ? `A variant of ${sl.name}. One can be equipped at a time.` : `An alteration to ${sl.name}. Always on once learned, whatever form it takes.`;
     let act = '';
-    if (X.kind === 'base') act = pick ? `<button class="vp-btn" data-vpick="${sl.key}:">Fit it</button>` : '<span class="tywhy ok">Fitted</span>';
+    if (X.kind === 'base') act = pick ? `<button class="vp-btn" data-vpick="${sl.key}:">Equip</button>` : '<span class="tywhy ok">Equipped</span>';
     else if (!own) act = `<button class="vp-btn" data-vlearn="${X.id}" ${cp >= cost ? '' : 'disabled'}>Learn  ·  ${cost} pts</button>${cp >= cost ? '' : `<span class="tywhy">Needs ${cost} points</span>`}`;
-    else act = (X.kind === 'var' ? (pick === X.id ? `<button class="vp-btn alt" data-vpick="${sl.key}:">Take it off</button>` : `<button class="vp-btn" data-vpick="${sl.key}:${X.id}">Fit it</button>`) : '') + `<button class="vp-btn alt" data-vunlearn="${X.id}">Unlearn</button>`;
+    else act = (X.kind === 'var' ? (pick === X.id ? `<button class="vp-btn alt" data-vpick="${sl.key}:">Unequip</button>` : `<button class="vp-btn" data-vpick="${sl.key}:${X.id}">Equip</button>`) : '') + `<button class="vp-btn alt" data-vunlearn="${X.id}">Unlearn</button>`;
     h += `</div><div class="tydet" style="--bc:${hex}"><div class="tvm big lit" style="--mc:${hex}">${varSvg(X.kind === 'base' ? (sp ? sp.sym : '<circle cx="12" cy="12" r="6"/>') : X.v.sym)}</div><div class="tyinfo"><small>${esc(sub)}</small><h3>${esc(name)}</h3><p>${esc(text)}</p>${LI.level < sl.at ? `<p class="nx">${esc(sl.name)} opens at class level ${sl.at}.</p>` : ''}</div><div class="tyact">${act}</div></div>`;
     return h + '</section></div></div>';
   }
@@ -367,7 +367,7 @@ export function makeVillageUI(H) {
         const st = Meta.trainState(C.id, I.id), nm = I.kind === 'gear' ? cosItem(...I.cos.split(':')).name : I.name;
         const tx = I.kind === 'gear' ? 'Class gear, yours to wear.' : I.text, fit = I.kind === 'variant' && Meta.variant(C.id) === I.id;
         h += `<div class="lesson k-${I.kind} ${st}" style="--cc:${C.hex}"><div class="lk">${KIND_NAMES[I.kind].toUpperCase()}${fit ? '<span class="fit">FITTED</span>' : ''}</div><h5>${esc(nm)}</h5><p>${esc(tx)}</p>`;
-        if (st === 'have') h += I.kind === 'variant' ? `<button class="vp-btn ${fit ? 'alt' : 'blue'}" data-fit="${fit ? '' : I.id}">${fit ? 'Take it off' : 'Fit it'}</button>` : '<div class="got">LEARNED</div>';
+        if (st === 'have') h += I.kind === 'variant' ? `<button class="vp-btn ${fit ? 'alt' : 'blue'}" data-fit="${fit ? '' : I.id}">${fit ? 'Unequip' : 'Equip it'}</button>` : '<div class="got">LEARNED</div>';
         else if (st === 'shut') h += `<div class="pc">${fmt(I.cost)} pts</div>`;
         else h += `<button class="vp-btn" data-learn="${I.id}" ${st === 'can' ? '' : 'disabled'}>Learn  ·  ${fmt(I.cost)} pts</button>`;
         h += '</div>';
@@ -375,7 +375,7 @@ export function makeVillageUI(H) {
       h += '</div>';
     }
     const v = Meta.variant(C.id), V = v && T.find((q) => q.id === v);
-    h += C.ability ? `</div><div class="sum"><b>${esc(C.ability)}</b>: ${V ? `fitted with ${esc(V.name)}.` : 'as it came.'} Changes take effect on your next level.</div>` : '</div>';
+    h += C.ability ? `</div><div class="sum"><b>${esc(C.ability)}</b>: ${V ? `equipped with ${esc(V.name)}.` : 'as it came.'} Changes take effect on your next level.</div>` : '</div>';
     return h + '</div></div>';
   }
   function wireTrainer() {

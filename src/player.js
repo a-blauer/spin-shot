@@ -161,6 +161,7 @@ export class Player {
   classSpells() { const L = CLASS_SPELLS[this.cls.id]; if (!L || !this.spells) return; const lv = Meta.clsLevel(this.cls.id); L.forEach(([k, at], i) => { if (lv >= at && this.spells.slots[i] !== k) this.spells.add(k, i); }); }   // half the gun's DPS before damage bonuses: dealDamage applies those, once
   spreadDeg() {
     const W = this.W;
+    if (this.spells && this.spells.on('unload') && this.cls.id === 'gunner' && this.vari('1') === 'steady') return 0;   // Steady Hands
     let s = W.spread * (this.aiming ? 0.55 : 1) * Math.max(0.15, 1 - this.stat('Spread')) * (1 + this.bloom);
     if (W.auto && this.body) s *= this.body.spread;   // long arms hold a gun that keeps firing less steadily, short arms more
     if (!this.grounded) s *= 1.15;
@@ -214,6 +215,7 @@ export class Player {
   refillMags() { for (const S of this.weapons) if (S.def >= 0) { const take = Math.min(this.magSize(S) - S.ammo, S.reserve); if (take > 0) { S.ammo += take; S.reserve -= take; } } }
   refillAll() { for (const S of this.weapons) if (S.def >= 0) { S.ammo = this.magSize(S); S.reserve = this.reserveSize(S); } }
   startReload() {
+    if (this.imbue && !this.imbue.again && this.alt('lasting')) this.imbueNext = { k: 0.5, def: this.imbue.def };   // Lasting Charge: the next magazine is imbued again at half
     this.imbue = null;   // Imbue lasts until you reload
     if (this.reloading) return;
     const S = this.slot;
@@ -233,6 +235,8 @@ export class Player {
     const S = this.slot;
     const take = Math.min(this.magSize(S) - S.ammo, S.reserve);
     S.ammo += take; S.reserve -= take;
+    if (this.imbueNext && this.imbueNext.def === S.def && S.ammo > 0) { this.imbue = { per: this.spellPower() * (1 + (this.stat('ImbueBonus') || 0)) * this.imbueNext.k / S.ammo, left: S.ammo, def: S.def, again: true }; this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(120)), 'IMBUED', [0.75, 0.5, 1], 0.8); }
+    this.imbueNext = null;
   }
   // the body you built: reach, steadiness, legs, health, how much of you there is to hit
   setBody(look) {
@@ -1006,10 +1010,11 @@ export class Player {
     if (hit.length) { this.play('S_Blade', 0.8, 1, 0.08); this.addKick(0.4, this.qmStep ? 1 : -1); }
   }
   castMelee() {
-    const M = this.meleeSpell(), G = this.game; if (this.dead || !G) return;
+    let M = this.meleeSpell(); const G = this.game; if (this.dead || !G) return;
     if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }
     this.mcd = this.meleeCdMax();
     if (M.warp) { this.castWarp(M); return; }
+    const M0 = M; M = this.blastForm(M0);
     const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Math.min(360, M.arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct, X = M.extra || {}, reach = M.range * ((this.body && this.body.reach) || 1);   // long arms reach further
     let n = 0;
     for (const E of G.enemies) {
@@ -1023,11 +1028,22 @@ export class Player {
       n++;
     }
     const c = at.clone().add(f.clone().multiplyScalar(M.arc < 360 ? M.range * 0.45 : 0)); c.y = at.y + 60;
-    if (G.fx.ring && !M.warp) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
+    if (G.fx.ring && !M.warp && !M.palm && M.arc < 360) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
+    if (M.palm && this.spells) this.spells.palmFx(at, f, M.range);   // Point Blank: a short hard cone
+    if (this.alt('shrap') && this.cls.id === 'gunner' && this.spells) this.spells.shrapnel(f);   // Shrapnel
+    if (this.alt('kick') && this.cls.id === 'gunner') { const S = this.slot; if (S.def >= 0 && S.ammo < this.magSize(S)) { const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve)); S.ammo += take; S.reserve -= take; if (this.reloading) { this.reloading = false; } this.play('S_MagIn', 0.9, 1.2); G.fx.sparks(G.vm.muzzleWorld(), UP, [1, 0.85, 0.4], 6); } }   // Kick Reload
     if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
-    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
+    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : M.palm ? 'palm' : M.arc >= 360 && this.cls.id === 'gunner' ? 'repulse' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
     if (M.warp && this.spells) this.spells.warpFx(at, f, reach, M.arc);   // the Mage's Warping Blast: the air folds out of the palm
     this.meleeCast = { t: 0.25, n };
+  }
+  // the Gunner's Concussive Blast and its forms (NOTES 157): Point Blank is short, tight and twice as hard with a stun;
+  // Repulsor goes all round you, a little weaker, and slows what it throws
+  blastForm(M) {
+    if (this.cls.id !== 'gunner') return M; const v = this.vari('q');
+    if (v === 'cpalm') return Object.assign({}, M, { range: 260, arc: 70, pct: M.pct * 2, knock: M.knock * 0.7, extra: { stun: 1 }, palm: true });
+    if (v === 'repulse') return Object.assign({}, M, { range: 340, arc: 360, pct: M.pct * 0.8, knock: M.knock * 0.8, extra: { slow: 0.5 } });
+    return M;
   }
   // the Mage's Warping Blast and its variants (NOTES 156): Implosion pulls them together, Blink Blast goes off round where
   // you land; Rift Echo repeats it at half strength, Unmoored leaves them Warped (spells hurt them 30% more for 3 s)
@@ -1062,6 +1078,23 @@ export class Player {
     if (this.alt('echo') && sp) { const from = at.clone(); sp.after(0.4, () => { if (this.dead) return; hitOnce(from, 0.5); if (v === 'blink') sp.ringWarp(from, reach, 0.5); else if (v === 'implode') sp.implodeFx(from, f, reach, arc, 0.5); else sp.warpFx(from, f, reach, arc, 0.5); }); }
     this.play('S_Dash', 0.8, 0.7); this.fovKick += v === 'blink' ? 9 : 4; if (G.vm.cast) G.vm.cast(v === 'implode' ? 'implode' : v === 'blink' ? 'blinkcast' : 'warp', M.hex);
     this.meleeCast = { t: 0.25, n };
+  }
+  // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while the trigger is held, from its own
+  // magazine that never runs dry. Crossfire aims it at the nearest enemy you are not aiming at, and it fires at that
+  // one even when you are not shooting.
+  offIdx() { for (let k = 1; k < this.weapons.length; k++) { const i = (this.active + k) % this.weapons.length; if (this.weapons[i].def >= 0) return i; } return -1; }
+  tickOffhand(dt) {
+    const G = this.game; this.offCd = (this.offCd || 0) - dt; if (this.offCd > 0) return;
+    const i = this.offIdx(); if (i < 0 || this.inMenu()) return;
+    const held = this.fireHeld, kata = this.vari('4') === 'kata'; let T = null;
+    if (kata) { const mine = this.spells.aimTarget(2000, 0.12); T = this.spells.inView(1600, 1.0).find((E) => E !== mine) || null; }
+    if (!held && !T) return;
+    const a = this.active, cd = this.fireCd, rl = this.reloading, rT = this.reloadT, sp = this.spool;
+    this.active = i; this.reloading = false; this.dualFiring = true;
+    if (T) this.aimOverride = T.pos.clone().add(V3(0, (T.half || 40) * 0.6, 0)).sub(G.camera.position).normalize();
+    try { const S = this.slot; if (S.ammo <= 0) S.ammo = this.magSize(S); this.fireCd = 0; this.fireWeapon(false); this.offCd = Math.max(0.05, this.fireCd) / (this.vari('4') === 'bottomless' ? 1.2 : 1); }
+    catch (e) { console.error(e); this.offCd = 0.2; }
+    finally { this.fireCd = cd; this.active = a; this.reloading = rl; this.reloadT = rT; this.spool = sp; this.dualFiring = false; this.aimOverride = null; }
   }
   grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
   grenadeBlast(t, at, P) {
@@ -1631,6 +1664,7 @@ export class Player {
     if (this.echoT > 0) { this.echoT -= dt; if (this.echoT <= 0 && !this.reloading && this.slot.def >= 0) this.fireWeapon(true); }   // Echo Chamber's second shot
     // Feel: a crank gun has to wind up (holding the sights keeps it turning), and the rail gun charges for a beat before it lets go.
     if (this.spells && this.spells.on('wild')) return;   // Wild Magic: both hands are busy and the gun is let down
+    if (this.spells && this.spells.on('dual') && !this.dead) this.tickOffhand(dt);   // Dual Wield: the second gun fires alongside
     const FL = this.slot.def >= 0 ? gunFeel(this.W) : null, trig = this.fireHeld && !this.inMenu() && !this.dead && !this.reloading;
     if (FL && FL.spool) this.spool = clamp((this.spool || 0) + dt * (trig && this.slot.ammo > 0 ? 1.5 : this.aiming ? (this.spool < 0.45 ? 1.2 : -0.2) : -1.1), 0, 1); else this.spool = 0;
     if (this.railT > 0) {
@@ -1680,7 +1714,7 @@ export class Player {
     let pellets = W.pellets + Math.floor(multi);
     if (Math.random() < multi - Math.floor(multi)) pellets++;
     const own = W.pellets * (C.pelletMul || 1); if (C.pelletMul) pellets *= C.pelletMul;
-    let damage = (W.dmg + this.passiveDmg(W) + (this.imbue && this.imbue.def === S.def ? this.imbue.per / Math.max(1, W.pellets) : 0)) * this.evoMult(S) * C.mult;   // the Gunner's passive, and an imbued round
+    let damage = (W.dmg + this.passiveDmg(W) + (this.imbue && this.imbue.def === S.def && this.vari('3') !== 'boomI' ? this.imbue.per / Math.max(1, W.pellets) : 0)) * this.evoMult(S) * C.mult;   // the Gunner's passive, and an imbued round
     if (echo) damage *= 0.5;
     else {
       if (full) damage *= 1 + this.stat('FirstShot');                       // Opening Hand
@@ -1695,10 +1729,10 @@ export class Player {
     this.aimHold = 0;
     const pierce = W.pierce + this.statRoll('Pierce') + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
     C.base = damage;
-    const muzzle = G.vm.muzzleWorld();
+    const muzzle = this.dualFiring && G.vm.offMuzzle ? G.vm.offMuzzle() : G.vm.muzzleWorld();
     const eye = G.camera.position.clone();
-    const baseDir = new THREE.Vector3(); G.camera.getWorldDirection(baseDir);
-    const aim = this.aimPoint(eye, baseDir);
+    const baseDir = new THREE.Vector3(); G.camera.getWorldDirection(baseDir); if (this.aimOverride) baseDir.copy(this.aimOverride);   // Crossfire: the off hand picks its own target
+    const aim = this.aimOverride ? eye.clone().addScaledVector(baseDir, 2000) : this.aimPoint(eye, baseDir);
     let projDir = aim.clone().sub(muzzle).normalize();
     if (projDir.dot(baseDir) < 0.5) projDir = baseDir.clone();
     const spread = this.deadeyeT > 0 ? 0 : this.spreadDeg() * D2R;
@@ -1775,7 +1809,7 @@ export class Player {
       G.fx.glowAt(e.clone().addScaledVector(f, 150), lin(0.45, 0.33, 0.15), (180 + kick * 90) * 1.8, 0.06);   // light on the scene only: the flash itself is on the gun
       if (navigator.vibrate && this.game.touch) { try { navigator.vibrate(Math.round(Math.min(40, 8 + kick * 10))); } catch (err) { /* unsupported */ } }
     }
-    this.game.vm.fire(kick, continuous);
+    if (this.dualFiring) { if (this.game.vm.offKick) this.game.vm.offKick(kick); } else this.game.vm.fire(kick, continuous);   // Dual Wield: the off-hand gun kicks, not the main one
     // every gun has its own synthesized voice (gunsound.js); held beams and hoses tick quietly instead of blasting
     this.shotSeq = ((this.shotSeq || 0) + 1) % 100000;   // teammates see and hear this shot
     const sgS = sigOf(W);
@@ -2952,7 +2986,7 @@ export class Player {
       this.partsSeen = (this.partsSeen || 0) + 1;
       const W = this.placePart(u), F = famOf(u), gun = W.S && W.S.def >= 0 ? DATA.weapons[W.S.def].name : '', nm = `${F.name} ${RANK_NAME[W.to]}`;
       if (W.how === 'bag') this.coreNew = (this.coreNew || 0) + 1;
-      this.toast(W.how === 'swap' ? `${nm} fitted to ${gun}  -  its ${RANK_NAME[rankOf(W.old)]} went to your bag` : W.how === 'fit' ? `${nm} fitted to ${gun}` : `${nm} in your bag  -  fit it at a workbench`, F.hex, 'U_' + W.u);
+      this.toast(W.how === 'swap' ? `${nm} equipped on ${gun}  -  its ${RANK_NAME[rankOf(W.old)]} went to your bag` : W.how === 'fit' ? `${nm} equipped on ${gun}` : `${nm} in your bag  -  fit it at a workbench`, F.hex, 'U_' + W.u);
     }
     this.play('S_Upgrade', 0.8, 1.1); this.game.fx.flash(this.pos, lin(1, 0.9, 0.5), 80, 0.25, true);
   }

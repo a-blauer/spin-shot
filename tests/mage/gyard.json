@@ -1,0 +1,6 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(true);M.gnomeHome=()=>true;M.setCls('gunner');M.addCp('gunner',200);const o={cp0:M.cp('gunner')};o.l1=M.learnVar('gunner','cpalm');o.l2=M.learnVar('gunner','hotbrass');o.l3=M.learnVar('gunner','mortar');o.p=M.pickVar('gunner','2','mortar');o.cp1=M.cp('gunner');o.pick1=M.varPick('gunner','1');o.pickq=M.varPick('gunner','q');window.__village.onVillage('trainer');return JSON.stringify(o);})()"},
+ {"wait": 1200, "shot": "gy_1"},
+ {"js": "(()=>{document.querySelector('[data-vsel=\"kata\"]').click();return 1;})()"},
+ {"wait": 300, "shot": "gy_2"}
+]}

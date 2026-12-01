@@ -36,6 +36,7 @@ import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing } from './ui_kit.js';
 import { GUNS_OUT } from './meta.js';
+import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
@@ -425,8 +426,9 @@ function recordsHTML() {
   } else if (recTab === 'classes') {
     h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
     for (const C of CLASS_META.filter((K) => Meta.classOpen(K.id))) {   // only classes you can play (NOTES 135)
-      const CL = CLASSES.find((x) => x.id === C.id), TT = TREES[C.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[C.id] || [], got = TT ? T.reduce((a, n) => a + Meta.talentRank(C.id, n.id), 0) : T.filter((L) => Meta.trained(C.id, L.id)).length, all = TT ? T.reduce((a, n) => a + n.max, 0) : T.length, LI = Meta.clsLevelInfo(C.id);
-      h += recCard({ st: got >= all && all ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${3 * (LI.level - 1)} spell power.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, all)}%"></i></div><div class="rc-d">${got} of ${all} ${TT ? 'talent ranks' : 'lessons'} learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
+      const CL = CLASSES.find((x) => x.id === C.id), VV = VARIANTS[C.id], TT = VV ? null : TREES[C.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[C.id] || [], got = TT ? T.reduce((a, n) => a + Meta.talentRank(C.id, n.id), 0) : T.filter((L) => Meta.trained(C.id, L.id)).length, all = TT ? T.reduce((a, n) => a + n.max, 0) : T.length, LI = Meta.clsLevelInfo(C.id), vGot = VV ? Object.keys(Meta.varState(C.id).own).length : 0;
+      const got2 = VV ? vGot : got, all2 = VV ? VV.reduce((a, q) => a + q.vars.length + q.alts.length, 0) : all;
+      h += recCard({ st: got2 >= all2 && all2 ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${3 * (LI.level - 1)} spell power.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got2, all2)}%"></i></div><div class="rc-d">${got2} of ${all2} ${VV ? 'variants and alterations' : TT ? 'talent ranks' : 'lessons'} learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
     }
   } else if (recTab === 'arsenal') {
     h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 8, 16 and 24 (five at most). At 30 the Lectern can wake the gun’s special.</p>`;
