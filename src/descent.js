@@ -291,7 +291,7 @@ export class Descent {
       const C = this.station('Chest', cx, cy, S.chestYaw || 0, 0, [0, 1, 1, 2, 3][Math.max(0, Math.min(4, this.room - 1))], 'Chest'); C.spells = true; C.free = true; C.keep = true; this.chestAt = [cx, cy];
     }
     // the Compressor stands by the workbench after every room
-    if (machine('compressor')) {
+    if (!LEVELS && machine('compressor')) {   // a level has no Compressor (NOTES 148)
       const a = (S.benchYaw * Math.PI) / 180, side = (k) => [S.bench[0] - Math.sin(a) * 470 * k, S.bench[1] + Math.cos(a) * 470 * k], far = (q) => Math.min(...[S.box, S.chest, S.exit].filter(Boolean).map((o) => Math.hypot(o[0] - q[0], o[1] - q[1])));
       const at = S.press || (far(side(1)) >= far(side(-1)) ? side(1) : side(-1));   // a destination says where it goes
       const C = this.station('Compressor', at[0], at[1], S.press && S.pressYaw !== undefined ? S.pressYaw : S.benchYaw, 0, -1, 'Compressor'); C.makeSolid(0, 150, -160, 160, 0, 470);
