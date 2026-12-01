@@ -1,0 +1,10 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);window.__village.enterVillage();__sim(10);M.gnomeHome=()=>true;window.__village.onVillage('records');return 1;})()"},
+ {"wait": 1200, "shot": "rec_ranks"},
+ {"js": "(()=>{document.querySelector('.vp-tab[data-rt=\"challenges\"]').click();return 1;})()"},
+ {"wait": 800, "shot": "rec_ch"},
+ {"js": "(()=>{document.querySelector('.vp-tab[data-rt=\"arsenal\"]').click();return 1;})()"},
+ {"wait": 800, "shot": "rec_ars"},
+ {"js": "(()=>{document.querySelector('.vp-x').click();window.__village.onVillage('trainer');return 1;})()"},
+ {"wait": 1200, "shot": "rec_ref"}
+]}

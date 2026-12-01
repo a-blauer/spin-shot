@@ -33,6 +33,54 @@ const CSS = `
 #vpanel .vp-card.uk-cab .it.gun.sel { box-shadow: inset 0 3px 0 var(--rc, #888), 0 0 0 2.5px #9fd060, 0 0 14px rgba(160,220,90,.35); }
 #vpanel .vp-card.uk-cab .it .pr { color: #e8d070; }
 #vpanel .vp-card.uk-cab .rc, #vpanel .vp-card.uk-cab .rec-box { border: 0; border-radius: 14px 10px 14px 11px; background: linear-gradient(180deg, #4a3220, #352414); box-shadow: inset 0 1px 0 rgba(255,220,170,.14), 0 2px 0 rgba(0,0,0,.45); }
+/* the Hall of Records (NOTES 146): the felt column with the medal, a ladder of ranks, challenges with their progress rings, guns with their pictures */
+#vpanel .vp-card.uk-cab.k-records .rec-left { margin: 6px 0 6px 4px; border-right: 0; padding: 18px 16px; gap: 12px; }
+#vpanel .vp-card.uk-cab.k-records .rec-rank .uk-ring b { font-size: 46px; }
+#vpanel .vp-card.uk-cab.k-records .rec-rank h3 { font-size: 30px; color: #f4e7c8; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+#vpanel .vp-card.uk-cab.k-records .rec-rank .rnum { font-size: 14px; color: #c8bc98; }
+#vpanel .vp-card.uk-cab.k-records .rec-next { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+#vpanel .vp-card.uk-cab.k-records .rec-next h5 { margin: 0; font: 800 16px "Fraunces", serif; color: #3a2410; }
+#vpanel .vp-card.uk-cab.k-records .rec-next .rch { background: rgba(60,36,14,.12); border-color: rgba(60,36,14,.25); color: #2a1a08; } #vpanel .vp-card.uk-cab.k-records .rec-next .rch em { color: #6a4a28; }
+#vpanel .vp-card.uk-cab.k-records .rec-next .rpic { background: rgba(60,36,14,.14); } #vpanel .vp-card.uk-cab.k-records .rec-next .rpic em { color: #2a1a08; }
+#vpanel .vp-card.uk-cab.k-records .rec-next .dim { color: #6a4a28; }
+#vpanel .rec-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#vpanel .rec-mini div { padding: 8px 10px; border-radius: 10px 8px 11px 9px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(232,220,188,.08); }
+#vpanel .rec-mini b { display: block; font: 900 22px "Fraunces", serif; color: #e8d070; line-height: 1.1; }
+#vpanel .rec-mini span { font: 700 12.5px "Nunito", sans-serif; color: #b8c890; }
+#vpanel .vp-card.uk-cab.k-records .rec-how { font-size: 13px; color: #a8b088; }
+/* a gun's picture, or a reward's */
+#vpanel .rpic { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 10px; background: rgba(0,0,0,.25); box-shadow: inset 3px 0 0 var(--c); }
+#vpanel .rpic img { width: 58px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#vpanel .rpic em { font: 700 14px "Fraunces", serif; font-style: normal; color: #f4e7c8; }
+/* the ladder */
+#vpanel .rladder { grid-column: 1 / -1; position: relative; display: flex; flex-direction: column; gap: 8px; padding-left: 4px; }
+#vpanel .rladder::before { content: ""; position: absolute; left: 31px; top: 26px; bottom: 26px; width: 4px; border-radius: 2px; background: rgba(0,0,0,.35); }
+#vpanel .rl { position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 14px 8px 4px; border-radius: 14px 10px 14px 11px; }
+#vpanel .rl:nth-child(odd) { background: rgba(0,0,0,.12); }
+#vpanel .rl-m { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; z-index: 1; background: radial-gradient(circle at 40% 35%, #5a4630, #2e2216); box-shadow: 0 0 0 3px #1a1208, inset 0 0 0 2px rgba(232,220,188,.18); }
+#vpanel .rl-m b { font: 900 22px "Fraunces", serif; color: #9a8a70; }
+#vpanel .rl.got .rl-m { background: radial-gradient(circle at 38% 32%, #ffe9a0 0 14%, #ffcd5a 15% 58%, #b8862a 59% 100%); box-shadow: 0 0 0 3px #1a1208, 0 0 12px rgba(255,205,90,.35); } #vpanel .rl.got .rl-m b { color: #3a2408; }
+#vpanel .rl.next { background: linear-gradient(90deg, rgba(159,224,255,.14), rgba(159,224,255,.03)); box-shadow: inset 0 0 0 2px rgba(159,224,255,.5); }
+#vpanel .rl.next .rl-m { box-shadow: 0 0 0 3px #9fe0ff, 0 0 14px rgba(159,224,255,.4); } #vpanel .rl.next .rl-m b { color: #cfefff; }
+#vpanel .rl-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#vpanel .rl-t { display: flex; align-items: baseline; gap: 12px; }
+#vpanel .rl-t b { font: 900 20px "Fraunces", serif; color: #f4e7c8; } #vpanel .rl:not(.got):not(.next) .rl-t b { color: #c8bc98; }
+#vpanel .rl-t span { font: 700 13px "Nunito", sans-serif; color: #b8c890; }
+#vpanel .rl-rw .rc-rw { gap: 8px; }
+#vpanel .rl-ok { font-style: normal; font: 900 20px "Nunito", sans-serif; color: #a8e070; flex: none; }
+#vpanel .rl .dim { color: #9a8f86; font-size: 13px; }
+/* challenges and guns: a picture or a ring at the left of the card */
+#vpanel .vp-card.uk-cab .rc.ch, #vpanel .vp-card.uk-cab .rc.gun { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; }
+#vpanel .rc .rc-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#vpanel .rgrid.t-challenges, #vpanel .rgrid.t-arsenal { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+#vpanel .rc.ch .rc-t span { font-size: 13px; }
+#vpanel .chring { flex: none; } #vpanel .chring .uk-ring b { font-size: 13px; }
+#vpanel .vp-card.uk-cab .rc.ch.locked .rc-t b { color: #f4e7c8; }
+#vpanel .gthumb { position: relative; flex: none; width: 104px; height: 64px; border-radius: 10px; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 22%, transparent), rgba(0,0,0,.35) 75%); box-shadow: inset 0 -3px 0 var(--c); }
+#vpanel .gthumb img { width: 96%; height: 90%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+#vpanel .gthumb i { position: absolute; top: 3px; left: 5px; font: 900 13px "Fraunces", serif; font-style: normal; color: #fff3c4; text-shadow: 0 1px 2px #000; }
+#vpanel .gthumb span { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20,12,6,.45); border-radius: 10px; }
+#vpanel .rc.gun.locked .gthumb img { filter: grayscale(1) brightness(.45); }
 #vpanel .vp-card.uk-cab .rec-box.ready { box-shadow: 0 0 0 2px #e8d070, 0 0 18px rgba(232,208,112,.3); }
 #vpanel .vp-card.uk-cab .rec-box h5 { color: #e8d070; }
 #vpanel .vp-card.uk-cab .lesson { border: 0; border-left: 4px solid var(--cc, #9fd060); border-radius: 6px 12px 10px 14px; background: linear-gradient(180deg, #4a3220, #352414); box-shadow: inset 0 1px 0 rgba(255,220,170,.14), 0 2px 0 rgba(0,0,0,.45); }

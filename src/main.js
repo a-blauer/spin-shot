@@ -34,7 +34,7 @@ import { levels, levelOf, LEVEL_LINE } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
-import { ukCorners, ukIvy, ukLock, ukGnome } from './ui_kit.js';
+import { ukCorners, ukIvy, ukLock, ukGnome, ukRing } from './ui_kit.js';
 import { GUNS_OUT } from './meta.js';
 import { Meta, UNLOCK_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
@@ -361,15 +361,21 @@ function rewardChips(R) {
 const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
 const pct = (v, n) => Math.round(Math.max(0, Math.min(1, n > 0 ? v / n : 1)) * 100);
 // one card: a title (and a number on the right), what it takes, how far along, what it pays, and claim or claimed
-function recCard({ key = '', st = '', title, num = '', desc = '', bar = null, chips = '', extra = '', cls = '' }) {
-  let h = `<div class="rc ${st} ${cls}"><div class="rc-t"><b>${title}</b>${num ? `<span>${num}</span>` : ''}</div>`;
+function recCard({ key = '', st = '', title, num = '', desc = '', bar = null, chips = '', extra = '', cls = '', lead = '' }) {
+  let h = `<div class="rc ${st} ${cls}">${lead}${lead ? '<div class="rc-in">' : ''}<div class="rc-t"><b>${title}</b>${num ? `<span>${num}</span>` : ''}</div>`;
   if (desc) h += `<div class="rc-d">${desc}</div>`;
   if (bar !== null) h += `<div class="rc-bar"><i style="width:${bar}%"></i></div>`;
   h += extra;
   if (chips) h += `<div class="rc-rw">${chips}</div>`;
-  
-  else if (st === 'claimed') h += '<div class="rc-ok">Claimed</div>';
-  return h + '</div>';
+  if (st === 'ready' && key) h += `<button class="rc-claim sm" data-claim="${key}">Claim</button>`;
+  return h + (lead ? '</div>' : '') + '</div>';
+}
+// what a reward is, as pictures where it has one (a gun's model, a piece of clothing's colour chip) and chips for the rest
+function rewardPics(R) {
+  if (!R) return '';
+  const guns = (R.guns || []).map((g) => { const W = DATA.weapons.find((w) => w.name === g) || {}; return `<span class="rpic" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', g)}" alt=""><em>${esc(g)}</em></span>`; }).join('');
+  const rest = rewardChips(Object.assign({}, R, { guns: [] }));
+  return guns || rest ? `<div class="rc-rw">${guns}${rest}</div>` : '';
 }
 // a reward on a line of its own inside a card (a map has two: its round and its clear)
 function recRow(key, lead) {
@@ -380,21 +386,23 @@ function recordsHTML() {
   const I = Meta.rankInfo(), ready = Meta.claimable(), per = {}; for (const M of ready) per[tabOf(M.key)] = (per[tabOf(M.key)] || 0) + 1;
   const weapons = game ? game.data.weapons : DATA.weapons;
   let h = `<div class="vp-head"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Hall of Records</h1><small>Penwick’s book: your rank, deeds and medals.</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div style="flex:1"></div><button class="vp-x">Done<kbd>E</kbd></button></div><div class="vp-body">`;
-  // ---- the left: your rank, the next one, and what is waiting
-  h += `<div class="rec-left"><div class="rec-rank"><div class="rk-medal"><span>RANK</span><b>${I.rank}</b></div><h3>${esc(I.name)}</h3>`;
-  h += `<div class="rbar"><i style="width:${I.max ? 100 : pct(I.into, I.span)}%"></i></div><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
-  if (!I.max) h += `<div class="rec-box"><h5>Next: rank ${I.next.rank}, ${esc(I.next.name)}</h5><div class="rc-rw">${rewardChips(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div></div>`;
-  if (ready.length) h += `<div class="rec-box ready"><h5>${ready.length} reward${ready.length > 1 ? 's' : ''} waiting</h5><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="vp-btn" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim it'}</button></div>`;
-  else h += '<div class="rec-box quiet"><p>Unlocks are yours as soon as you come home.</p></div>';
-  h += `<div class="rec-how"><b>Renown</b> comes from every level you clear and every boss you kill.</div></div>`;
+  // ---- the left (NOTES 146): your rank as a medal in a ring of renown, what the next one gives, what is waiting, your record
+  h += `<div class="rec-left uk-felt"><div class="rec-rank">${ukRing(I.max ? 1 : I.into / I.span, I.rank, 'RANK', { size: 132, col: '#ffcd5a', top: I.max })}<h3>${esc(I.name)}</h3><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
+  if (!I.max) h += `<div class="rec-next uk-plaque"><h5>Rank ${I.next.rank}: ${esc(I.next.name)}</h5>${rewardPics(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div>`;
+  if (ready.length) h += `<div class="rec-box ready"><h5>${ready.length} reward${ready.length > 1 ? 's' : ''} waiting</h5><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="vp-btn" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim'}</button></div>`;
+  { const T = (k) => Meta.stat(k).toLocaleString(); h += `<div class="rec-mini"><div><b>${T('lvCleared')}</b><span>Highest level</span></div><div><b>${T('kills')}</b><span>Kills</span></div><div><b>${T('bosses')}</b><span>Bosses</span></div><div><b>${T('sporesEarned')}</b><span>Spores earned</span></div></div>`; }
+  h += `<div class="rec-how">Renown comes from every level you clear and every boss you kill.</div></div>`;
   // ---- the right: the pages
   const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash).length}` };
-  h += '<div class="rec-right"><div class="vp-tabs">' + RTABS.map(([id, label]) => `<div class="vp-tab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</div>`).join('') + '</div><div class="vp-scroll"><div class="rgrid">';
-  if (recTab === 'ranks') {
+  h += '<div class="rec-right"><div class="vp-tabs">' + RTABS.map(([id, label]) => `<div class="vp-tab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</div>`).join('') + '</div><div class="vp-scroll"><div class="rgrid t-' + recTab + '">';
+  if (recTab === 'ranks') {   // a ladder: each rank's medal on the rail, its name and renown, and what it gives as pictures
+    h += '<div class="rladder">';
     RANKS.forEach((R, i) => {
-      if (i === 0) return; const key = 'r' + (i + 1), st = Meta.stateOf(key), M = Meta.milestone(key), nx = i + 1 === I.rank + 1;
-      h += recCard({ key, st, cls: nx ? 'next' : '', title: `<i class="rk-n">${i + 1}</i>${esc(R.name)}`, num: `${rankXp(i + 1).toLocaleString()} renown`, bar: nx ? pct(I.into, I.span) : null, chips: rewardChips(M ? M.reward : R) });
+      const n = i + 1, key = 'r' + n, st = i === 0 ? 'claimed' : Meta.stateOf(key), M = i ? Meta.milestone(key) : null, got = n <= I.rank, nx = n === I.rank + 1;
+      const pics = i ? rewardPics(M ? M.reward : R) : '<span class="dim">Where everyone starts</span>';
+      h += `<div class="rl ${got ? 'got' : ''} ${nx ? 'next' : ''} ${st === 'ready' ? 'ready' : ''}"><div class="rl-m"><b>${n}</b></div><div class="rl-b"><div class="rl-t"><b>${esc(R.name)}</b><span>${i ? `${rankXp(n).toLocaleString()} renown` : ''}</span></div>${nx ? `<div class="rc-bar"><i style="width:${pct(I.into, I.span)}%"></i></div>` : ''}<div class="rl-rw">${pics}</div></div>${st === 'ready' ? `<button class="rc-claim sm" data-claim="${key}">Claim</button>` : got ? '<i class="rl-ok">✓</i>' : ''}</div>`;
     });
+    h += '</div>';
   } else if (recTab === 'challenges') {
     GROUPS.forEach((G, gi) => {
       const L = ACHIEVEMENTS.filter((A) => A.group === gi && !/^clear_/.test(A.stat)); if (!L.length) return;
@@ -403,7 +411,7 @@ function recordsHTML() {
       h += `<h4>${esc(G)}<span>${L.filter((A) => Meta.stat(A.stat) >= A.need).length} / ${L.length}</span></h4>`;
       for (const A of L) {
         const v = Math.min(A.need, Meta.stat(A.stat)), st = Meta.stateOf('a:' + A.id), pr = A.per || 1, M = Meta.milestone('a:' + A.id);   // some count in parts of what they show
-        h += recCard({ key: 'a:' + A.id, st, title: esc(A.name), num: A.need > 1 ? `${Math.floor(v / pr).toLocaleString()} / ${Math.ceil(A.need / pr).toLocaleString()}` : st === 'locked' ? '' : 'Done', desc: esc(A.desc), bar: st === 'locked' && A.need > 1 ? pct(v, A.need) : null, chips: M ? rewardChips(M.reward) : '' });
+        h += recCard({ key: 'a:' + A.id, st, cls: 'ch', lead: `<div class="chring">${ukRing(v / A.need, st === 'locked' ? `${pct(v, A.need)}%` : '✓', '', { size: 58, col: st === 'locked' ? '#ffcd5a' : '#8fe08a', top: st !== 'locked' })}</div>`, title: esc(A.name), num: A.need > 1 ? `${Math.floor(v / pr).toLocaleString()} / ${Math.ceil(A.need / pr).toLocaleString()}` : st === 'locked' ? '' : 'Done', desc: esc(A.desc), chips: M ? rewardChips(M.reward) : '' });
       }
     });
   } else if (recTab === 'maps') {
@@ -425,8 +433,8 @@ function recordsHTML() {
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
       const asc = LEVELS ? (Meta.gunEvolved(W.name) ? '<span class="rc-own">Evolved</span>' : '') : `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
-      const own = state === 'owned' ? '<div class="rc-own">Yours to start runs with</div>' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
-      return recCard({ st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
+      const own = state === 'owned' ? '' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
+      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
     };
     const G = weapons.filter((W) => !W.cash && !GUNS_OUT.has(W.name));
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
