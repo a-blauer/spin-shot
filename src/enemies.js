@@ -777,6 +777,8 @@ export class Enemy {
     if (this.finalInv > 0) return 0;
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
     if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);
+    // the Crystal Shroom (NOTES 152): a hit can make its crystals ring and throw shards back at whoever is nearest
+    if (this.def.shards && !(this.shardT > this.game.time) && Math.random() < 0.3) { const P = this.game.player; if (P && !P.dead) { this.shardT = this.game.time + 1.2; this.fireAt(P.pos.clone().add(new THREE.Vector3(0, 40, 0)), 1500, 0, this.attackDamage * 0.4, 0, 'Card', lin(0.85, 0.5, 1), 3, 12); } }
     if (this.isBoss && this.boss.tier && amount < 1e8) { amount = hitX(this, amount, fromDir, headshot); if (amount <= 0) return 0; }
     this.netKiller = this._netHit || null;
     let dmg = amount;
@@ -864,7 +866,7 @@ export class Enemy {
       for (const E of caught) E.takeHit(this.maxHealth * 0.5, E.pos, new THREE.Vector3(), false);
     }
     if (this.has('Volatile')) { const H = G.hazards.marker(this.feet(), this.attackDamage * 0.9, 280, 1.0, lin(1, 0.2, 0.1)); if (H) H.label = 'Volatile death blast'; }   // was 1.5x damage on a 0.7s fuse: too much at point-blank
-    if (this.has('Splitting') && !this.splitChild) {
+    if ((this.has('Splitting') || this.def.split) && !this.splitChild) {   // the Hollow Husk always splits (NOTES 152)
       for (let i = 0; i < 2; i++) {
         const out = G.findFreeLocationNear(loc, 60, 200);
         if (out) G.spawnEnemy(this.defIndex, out.add(new THREE.Vector3(0, 60, 0)), false, -1, 0.7, 0.4, 0, true);

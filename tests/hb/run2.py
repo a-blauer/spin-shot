@@ -12,7 +12,10 @@ one = """(() => { const g=__dmh, out=[]; for (const [kind,i,name,ai,model] of __
   return JSON.stringify(out); })()"""
 N=int(sys.argv[1]) if len(sys.argv)>1 else 24
 steps=[{"js":"const g=__dmh;g.godMode=true;__sim(10);'a'"},{"wait":300},{"js":js},{"js":rj}]
-for a in range(0,67,6): steps.append({"js":one%(a,a+6,N)})
+import os
+ONLY=os.environ.get("ONLY")
+if ONLY: steps.append({"js":"window.__hbList=__hbList.filter(r=>%s.includes(r[4]));__hbList.length" % json.dumps(ONLY.split(","))})
+for a in range(0,(12 if ONLY else 90),6): steps.append({"js":one%(a,a+6,N)})
 json.dump({"w":640,"h":360,"query":"&map=6","steps":steps},open('hb/r.json','w'))
 o=subprocess.run(['python3','shot_fl.py','hb/r.json'],capture_output=True,text=True,timeout=3000).stdout
 rows=[]

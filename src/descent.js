@@ -365,8 +365,13 @@ export class Descent {
     // a level (NOTES 147): small, ordinary and heavy kinds in every crowd, so it is never all one-shot fodder: one or two
     // small kinds, one or two ordinary ones (the Rotcap is always one that can come), and a heavy one from level 2
     if (LEVELS) {
-      const cap = room * 1.25 + 1, SMALL = ['Runner', 'Crawler', 'Flyer'], MID = ['Walker', 'Spitter', 'Leaper', 'Screamer', 'Priest'], of = (A, c) => E.map((D, i) => (!D.boss && A.includes(D.ai) && D.minRound <= c ? i : -1)).filter((i) => i >= 0);
-      const used = new Set(), sm = take(of(SMALL, cap), room < 5 ? 1 : 2, used), md = take(of(MID, cap + 1), room < 4 ? 1 : 2, used), hv = room >= 2 ? take(of(HEAVY, cap + 4), 1, used) : [];
+      // each region of the valley has its own creatures (content.json region, NOTES 152): none come before their region,
+      // one more is met at each level of it (minRound is that level), and a level's crowd takes one of its own region's
+      // kinds first in each group it has one for
+      const reg = (this.level && this.level.region) || 0, ok = (D) => (D.region || 0) <= reg && (!D.region || D.minRound <= room);
+      const cap = room * 1.25 + 1, SMALL = ['Runner', 'Crawler', 'Flyer'], MID = ['Walker', 'Spitter', 'Leaper', 'Screamer', 'Priest'], of = (A, c) => E.map((D, i) => (!D.boss && A.includes(D.ai) && ok(D) && (D.region ? true : D.minRound <= c) ? i : -1)).filter((i) => i >= 0);
+      const native = (L, n, used) => { const N = L.filter((i) => (E[i].region || 0) === reg && reg > 0), a = N.length ? take(N, 1, used) : []; return a.concat(take(L.filter((i) => !a.includes(i)), n - a.length, used)); };
+      const used = new Set(), sm = native(of(SMALL, cap), room < 5 ? 1 : 2, used), md = native(of(MID, cap + 1), room < 4 ? 1 : 2, used), hv = room >= 2 ? native(of(HEAVY, cap + 4), 1, used) : [];
       const gilded = E.map((D, i) => (D.ai === 'Gilded' ? i : -1)).filter((i) => i >= 0);
       return { lv: true, s: sm, m: md, h: hv, f: [], o: [], gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
     }
