@@ -703,6 +703,8 @@ export class ViewModel {
     if (!on) { this.cg.visible = false; this.cK = this.cT >= this.cDur ? null : this.cK; if (this.cRingT < 0) this.cring.visible = false; }
     // the ring keeps spreading after the arm has gone
     if (this.cRingT >= 0) { this.cRingT += dt; const r = this.cRingT / 0.35; if (r >= 1) { this.cring.visible = false; this.cRingT = -1; } else { this.cring.visible = true; this.cring.scale.setScalar(1.5 + 9 * r); this.cring.material.opacity = 0.9 * (1 - r); } }
+    // the sentry's crate flies on after the cast is over (it used to freeze in view when the cast ended first; NOTES 144)
+    if (this.cFly) { const F = this.cFly; F.t += dt; F.v.y -= 90 * dt; F.m.position.addScaledVector(F.v, dt); F.m.rotation.x += dt * 6; F.m.scale.setScalar(Math.max(0.01, 1 - F.t / 0.5)); if (F.t > 0.5) { this.scene.remove(F.m); this.cFly = null; } }
     if (!on) return;
     const K = this.cK;
     if (K === 'unload') { this.cSpin = 720 * sm(0.02, 0.8, t); this.cg.visible = false; return; }   // the gun twirled twice round the trigger finger
@@ -732,7 +734,6 @@ export class ViewModel {
       const p = this.ccrate.getWorldPosition(new THREE.Vector3()), m = new THREE.Group(); this.ccrate.children.forEach((c) => m.add(c.clone())); m.position.copy(p); this.scene.add(m);
       this.cFly = { m, v: new THREE.Vector3(2, 26, -70), t: 0 };
     }
-    if (this.cFly) { const F = this.cFly; F.t += dt; F.v.y -= 90 * dt; F.m.position.addScaledVector(F.v, dt); F.m.rotation.x += dt * 6; F.m.scale.setScalar(Math.max(0.01, 1 - F.t / 0.5)); if (F.t > 0.5) { this.scene.remove(F.m); this.cFly = null; } }
   }
   setWeapon(def, tier, animate) {
     if (!this.game.data.weapons[def]) return;   // an empty slot has no model to show

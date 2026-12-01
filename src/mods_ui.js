@@ -8,6 +8,8 @@ import { DATA, RARITY_HEX } from './data.js';
 import { SIG } from './signatures.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
+import { FUSIONS, TRIOS, duoOf } from './cores.js';
+import { UNLOCK_AT } from './meta.js';
 import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome, ukIvy } from './ui_kit.js';
 
 const CSS = `
@@ -48,6 +50,14 @@ const CSS = `
 #mb .sig .lk { flex: none; margin-top: 1px; }
 #mb .sig.hy { background: linear-gradient(180deg, rgba(160,120,255,.22), rgba(100,70,180,.12)); box-shadow: inset 0 0 0 1.5px rgba(192,168,255,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #d8c8ff; }
 #mb .sig.hy .pair { display: flex; flex: none; } #mb .sig.hy .pair .modart { width: 40px; height: 40px; }
+/* element combinations under the sockets */
+#mb .combos { display: flex; flex-direction: column; gap: 6px; }
+#mb .combo { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--h) 24%, transparent), rgba(0,0,0,.25) 70%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--h) 70%, transparent), 0 0 16px color-mix(in srgb, var(--h) 18%, transparent); font: 600 14px "Nunito", sans-serif; color: #e8dcc4; line-height: 1.3; }
+#mb .combo .pair { display: flex; align-items: center; flex: none; } #mb .combo .pair .modart { width: 38px; height: 38px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#mb .combo .pair em { font: 700 16px "Fraunces", serif; font-style: normal; color: var(--h); margin: 0 1px; }
+#mb .combo b { display: block; font: 800 17px "Fraunces", serif; color: var(--h); }
+#mb .combo .why { display: block; color: #c8a878; font-size: 13px; margin-top: 2px; }
+#mb .combo.off { filter: saturate(.35); opacity: .8; }
 /* the sockets */
 #mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 12px; border-radius: 26px 18px 24px 20px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.12) 5px 6px), linear-gradient(180deg, #6a4a2c, #452e1a 55%, #33210f); box-shadow: inset 0 2px 0 rgba(255,220,170,.18), inset 0 -4px 0 rgba(0,0,0,.4), 0 2px 0 #140c06; position: relative; }
 #mb .sock { aspect-ratio: 1 / 1.18; border-radius: 16px 14px 18px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 4px; box-sizing: border-box;
@@ -142,7 +152,20 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id); h += `<div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, Meta.modLevel(id), W))}. Click to take it off."><i>${Meta.modLevel(id)}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div>`; }
       else h += '<div class="sock empty">Empty</div>';
     }
-    h += `</div><div class="drawer"><h3>${me ? 'Character mods' : 'Gun mods'}<small>${owned.length} of ${LIST.length} found</small></h3>`;
+    h += '</div>';
+    // two elements on this gun (fitted, or in its hybrid): what they set off together (NOTES 144)
+    if (!me) {
+      const Hy = Meta.hybridOf(gun), els = [...new Set(fitted.filter(Boolean).concat(Hy ? [Hy.a, Hy.b] : []).map((id) => (GUN_MODS.find((m) => m.id === id) || {}).el).filter(Boolean))];
+      if (els.length >= 2) {
+        const fus = Meta.machineOn('fusion'), cru = Meta.machineOn('crucible'), cards = [];
+        if (els.length >= 3) for (const T of TRIOS) if (T.els.every((e) => els.includes(e))) cards.push({ R: T, els: T.els, off: !cru || Meta.upgradeLocked(T.name), why: !cru ? `Works once level ${UNLOCK_AT.crucible} is cleared` : `Needs the ${T.need} deed` });
+        for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const D = duoOf(els[i], els[j]); if (D) cards.push({ R: D, els: [D.a, D.b], off: !fus, why: `Works once level ${UNLOCK_AT.fusion} is cleared` }); }
+        h += '<div class="combos">';
+        for (const c of cards) h += `<div class="combo${c.off ? ' off' : ''}" style="--h:${c.R.hex}"><span class="pair">${c.els.map((e) => modArt(e, { glow: false })).join('<em>+</em>')}</span><div><b>${esc(c.R.name)}</b>${esc(c.R.desc)}${c.off ? `<span class="why">${esc(c.why)}</span>` : ''}</div></div>`;
+        h += '</div>';
+      }
+    }
+    h += `<div class="drawer"><h3>${me ? 'Character mods' : 'Gun mods'}<small>${owned.length} of ${LIST.length} found</small></h3>`;
     // ---- the drawer, by family
     const fams = me ? ['Body'] : FAMS_GUN;
     for (const F of fams) {

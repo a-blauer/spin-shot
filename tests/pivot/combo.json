@@ -1,0 +1,6 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;window.__village.enterVillage();__sim(20);for(const id of ['fire','ice','shock','dmg'])M.giveMod(id);const g=M.loadout?null:null;const gun='Tin Star';const r=[M.toggleMod(gun,'fire'),M.toggleMod(gun,'ice')];window.__village.onVillage('mods');return [r,M.modsOn(gun)];})()"},
+ {"wait": 1500, "shot": "combo_a"},
+ {"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(true);M.toggleMod('Tin Star','shock');document.querySelector('#mb .it[data-gun=\"Tin Star\"]')?.click();return M.modsOn('Tin Star');})()"},
+ {"wait": 1200, "shot": "combo_b"}
+]}
