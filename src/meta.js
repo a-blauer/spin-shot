@@ -294,6 +294,7 @@ export const Meta = {
     if (!S.got || typeof S.got !== 'object') S.got = {};
     if (!S.claimed || typeof S.claimed !== 'object') S.claimed = {};
     if (!S.stats || typeof S.stats !== 'object') S.stats = {};
+    if ((S.gold | 0) > 0) { S.spores = (S.spores || 0) + (S.gold | 0); S.gold = 0; }   // spores are the only currency (NOTES 133): old gold becomes spores
     if (!S.cos || typeof S.cos !== 'object') S.cos = {};
     if (!S.gunXp || typeof S.gunXp !== 'object') S.gunXp = {};
     // the village came: a purse to start with, the starter gun you had chosen, and whatever you were already wearing
@@ -419,9 +420,10 @@ export const Meta = {
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
   buyCos(slot, id) { const I = cosItem(slot, id), p = this.cosPrice(slot, id); if (this.cosOwned(slot, id) || I.need || !p || !this.spend(p)) return false; S.owned.cos[slot + ':' + I.id] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
   // gold
-  gold() { return S.gold | 0; },
-  addGold(n, why = '') { if (why && why !== 'hoard' && why !== 'contract') n *= mutBoon('gold'); n = Math.max(0, Math.round(n)); if (!n) return 0; S.gold = (S.gold | 0) + n; run.gold = (run.gold || 0) + n; if (why) (run.goldWhy = run.goldWhy || {})[why] = (run.goldWhy[why] || 0) + n; this.bump('goldEarned', n); dirty = true; return n; },
-  spend(n) { n = Math.round(n); if (n < 0 || (S.gold | 0) < n) return false; S.gold -= n; dirty = true; this.save(); return true; },
+  gold() { return this.spores(); },   // spores are the only currency now (NOTES 133); 'gold' is just the old name
+  addGold() { return 0; },   // nothing pays gold any more (NOTES 133)
+  addGoldOld(n, why = '') { if (why && why !== 'hoard' && why !== 'contract') n *= mutBoon('gold'); n = Math.max(0, Math.round(n)); if (!n) return 0; S.gold = (S.gold | 0) + n; run.gold = (run.gold || 0) + n; if (why) (run.goldWhy = run.goldWhy || {})[why] = (run.goldWhy[why] || 0) + n; this.bump('goldEarned', n); dirty = true; return n; },
+  spend(n) { n = Math.round(n); if (n < 0 || this.spores() < n) return false; S.spores -= n; dirty = true; this.save(); return true; },
   // the casino: a stake comes off when you bet and the winnings go on when it pays; both are saved at once
   stake(n) { return this.spend(n); },
   payout(n) { n = Math.max(0, Math.round(n)); if (n) { S.gold = (S.gold | 0) + n; dirty = true; this.save(); } },

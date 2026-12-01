@@ -23,12 +23,12 @@ import { SIG } from './signatures.js';
 import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
-import { ukCorners, ukIvy, ukGnome, ukLock } from './ui_kit.js';
+import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore } from './ui_kit.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString();
 const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
-const coin = (s = '') => `<i class="coin ${s}"></i>`;
+const coin = (s = '') => `<span class="spcoin ${s}">${ukSpore(s ? 16 : 22)}</span>`;   // spores are the money now (NOTES 133)
 const apt = (s = '') => `<i class="apt ${s}"></i>`;   // an ascension point: the ascension mark, a pink diamond
 const AP_HELP = 'A gun ascends when it carries a cleared level, once on each difficulty. Its first ascension pays 1 point, its second 2, its third 3.';
 const SHOP_TABS = [
@@ -254,7 +254,7 @@ export function makeVillageUI(H) {
       const own = Meta.jewelOwned(P.id), worn = [...W.r, W.a].filter((x) => x === P.id).length, can = Meta.canCraft(P.id);
       h += `<div class="jwc ${own ? 'own' : ''}"><div class="jwtop">${jewelPic(P.id, 72)}<div><h5>${esc(P.name)}</h5><p>${esc(P.text)}</p>${own ? `<span class="jwown">Made: ${own}${worn ? `, ${worn} worn` : ''}</span>` : ''}</div></div><div class="jwcost">`;
       for (const [m, n] of Object.entries(P.cost)) { const have = Meta.matCount(m); h += `<span class="${have >= n ? 'ok' : ''}" title="${esc(MAT[m].name)}. Drops on ${esc(lvName(MAT[m].level))}">${jewelPic(m, 28)}${Math.min(have, n)}/${n}</span>`; }
-      h += `<span class="g ${Meta.gold() >= P.gold ? 'ok' : ''}">${fmt(P.gold)} gold</span></div><div class="jwbtns"><button class="vp-btn" data-jmake="${P.id}" ${can ? '' : 'disabled'}>Make</button>${own > worn ? `<button class="vp-btn blue" data-jwear="${P.id}">Wear</button>` : ''}</div></div>`;
+      h += `<span class="g ${Meta.gold() >= P.gold ? 'ok' : ''}">${ukSpore(16)} ${fmt(P.gold)}</span></div><div class="jwbtns"><button class="vp-btn" data-jmake="${P.id}" ${can ? '' : 'disabled'}>Make</button>${own > worn ? `<button class="vp-btn blue" data-jwear="${P.id}">Wear</button>` : ''}</div></div>`;
     }
     return h + '</div></section></div></div>';
   }

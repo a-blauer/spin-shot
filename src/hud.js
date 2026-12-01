@@ -319,9 +319,9 @@ export class Hud {
       this.text('a gnome village in the valley', 42 * S, 90 * S, 18 * S, 'rgba(255,244,220,0.75)', 'left', F_TXT, 700, 0.1);
       // the purse
       const gold = Meta.gold().toLocaleString(), w = Math.max(190 * S, (gold.length * 22 + 110) * S), x = W - 40 * S - w;
-      this.panel(x, 30 * S, w, 64 * S, 'rgba(255,205,90,0.55)', 'rgba(20,12,8,0.72)', 12 * S);
-      g.fillStyle = '#ffcd5a'; g.beginPath(); g.arc(x + 36 * S, 62 * S, 15 * S, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c8962a'; g.beginPath(); g.arc(x + 36 * S, 62 * S, 9 * S, 0, Math.PI * 2); g.fill();
-      this.text(gold, x + w - 20 * S, 75 * S, 38 * S, '#ffcd5a', 'right', F_BIG, 400, 0.06);
+      this.panel(x, 30 * S, w, 64 * S, 'rgba(168,216,112,0.55)', 'rgba(12,18,8,0.72)', 12 * S);   // spores (NOTES 133)
+      g.fillStyle = '#d8f0a0'; g.beginPath(); g.arc(x + 36 * S, 62 * S, 15 * S, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7fa548'; for (const [dx, dy, r] of [[-5, -4, 4], [5, -2, 3.5], [-1, 6, 3]]) { g.beginPath(); g.arc(x + (36 + dx) * S, (62 + dy) * S, r * S, 0, Math.PI * 2); g.fill(); }
+      this.text(gold, x + w - 20 * S, 75 * S, 38 * S, '#d8f0a0', 'right', F_BIG, 400, 0.06);
       const c = Meta.contract();
       if (c) this.text(`Contract: ${c.title}`, W - 40 * S, 124 * S, 18 * S, '#bfe8ff', 'right', F_TXT, 700, 0.1);
       // a small dot in the middle

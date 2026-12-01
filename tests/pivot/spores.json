@@ -1,0 +1,4 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);M.gnomeHome=()=>true;const s0=M.spores();M.addGold(500,'rooms');const o={same:M.gold()===M.spores(),after:M.spores()-s0};M.addSpores(3000);o.spend=M.spend(100);o.left=M.spores();window.__village.onVillage('gunshop');return JSON.stringify(o);})()"},
+ {"wait": 1200, "shot": "sp_jw"}
+]}

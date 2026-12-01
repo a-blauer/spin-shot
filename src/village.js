@@ -101,7 +101,7 @@ export class Village {
       I.q = { usable: () => this.on, prompt: () => prompt(), use: () => { if (can && !can()) return; if (g.onVillage) g.onVillage(kind, arg); } };
       g.scene.add(I.group); g.interactables.push(I); this.uses.push(I); return I;
     };
-    use('shop', VSPOTS.shop.at, () => `[E] Clothes  -  Mossbottom’s counter\nGold: ${Meta.gold().toLocaleString()}`, null, 260);
+    use('shop', VSPOTS.shop.at, () => `[E] Clothes  -  Mossbottom’s counter\nSpores: ${Meta.spores().toLocaleString()}`, null, 260);
     // the rescued: each station stands empty, and tells you so, until its gnome is home
     const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
     use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));

@@ -163,6 +163,10 @@ const CSS = `
 #vpanel .jwbtns { display: flex; gap: 6px; }
 #vpanel .jwbtns .vp-btn { flex: 1; padding: 6px 0; font-size: 15px; }
 
+/* spores as the money (NOTES 133) */
+#vpanel .spcoin { display: inline-flex; vertical-align: middle; margin: 0 2px; }
+#vpanel .vp-card.uk-cab .vp-purse b { color: #d8f0a0; }
+
 `;
 let done = false;
 export function villageTheme() { if (done) return; done = true; ukInject(); const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
