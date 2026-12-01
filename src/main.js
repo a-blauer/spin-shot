@@ -318,7 +318,8 @@ function showClaim(list) {
   h += '<button id="cok">Continue</button></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0;
   audio.play('S_LevelUp', 0.7);
-  claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; };
+  const held = mode === 'play'; if (held) panelIn();   // free the mouse so Continue can be clicked (NOTES 138)
+  claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; if (held && mode === 'craft' && !vmode && !vui.isOpen?.()) { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } };
   claimEl.querySelectorAll('.cequip').forEach((el) => { el.onclick = () => { Meta.setSkin(el.dataset.skin); if (game) game.vm.setWeapon(game.vm.weaponDef, game.vm.weaponTier, false); el.textContent = 'EQUIPPED'; el.disabled = true; vui.refresh(); }; });
 }
 // the title's footer: your rank, and whether rewards are waiting at the Hall of Records in town
@@ -1135,6 +1136,7 @@ async function goVillage() {
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
 // anything unlocked is given at once, with the popup (NOTES 127): on coming home, on opening a window, on closing one
+addEventListener('keydown', (e) => { if (claimEl.style.display !== 'flex') return; if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = claimEl.querySelector('#cok'); if (b) b.click(); } }, true);   // the unlock card closes from the keyboard too
 function autoUnlock(delay = 0) { const got = []; for (let k = 0; k < 12; k++) { const L = Meta.claimAll(); if (!L.length) break; got.push(...L); } if (got.length) setTimeout(() => showClaim(got), delay); return got.length; }   // renown from one can reach a rank: keep going
 function onVillage(kind, arg) {
   autoUnlock();

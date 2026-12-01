@@ -451,11 +451,10 @@ export function buildCharacter(look) {
       return [a * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / 2.1), y - (t > 0.96 ? 2.4 * Math.max(0, Math.cos(8 * ph)) : 0), b * Math.sign(c) * Math.pow(Math.abs(c), 2 / 2.1)]; };
     // anything worn at the neck would vanish under the mantle, so the mantle comes off for it
     if (NK.id === 'none') {
-    const cpo = (ph, y) => cp(ph, 66 - (66 - y) * (1 - 0.86 * Math.pow(Math.max(0, Math.cos(ph)), 1.4)));   // short at the front, under the beard (NOTES 135)
-    wrapSurf(body, 'wmant2' + OKY, rowsOf(42, 66, 1.2, [44.6, 46]), 112, cpo, (ph, y, y0) => (y0 > 44.6 && y0 < 46 ? shade(WOOL, 0.68) : y0 < 44.6 ? shade(WOOL, 0.9) : WOOL));
-    for (const [x, y, z, sx, sy, sz] of [[0, 65, -18, 30, 13, 13], [0, 59, -24.5, 22, 12, 8]]) add(body, G.ball, shade(WOOL, 0.95 - (66 - y) * 0.01), sx, sy, sz, x, y, z);
-    { const m = add(body, G.tor, shade(WOOL, 0.86), 26, 24, 10, 0, 64, -19); m.rotation.x = Math.PI / 2 - 0.55; }   // the hood's rim, fallen back
-    { const m = add(body, G.tor, shade(WOOL, 0.8), 34, 31, 16, 0, 64.6, 0); m.rotation.x = Math.PI / 2; }   // the rolled neck of the mantle
+    // (NOTES 138) the wool mantle is gone: wrapped round the shoulders it came through every beard and the sleeves.
+    // What is left of it is the hood, fallen back behind the neck in bunched folds, clear of the beard and the arms.
+    for (const [x, y, z, sx, sy, sz] of [[0, 63, -19, 24, 11, 11], [0, 57, -24, 18, 10, 7]]) add(body, G.ball, shade(WOOL, 0.95 - (66 - y) * 0.01), sx, sy, sz, x, y, z);
+    { const m = add(body, G.tor, shade(WOOL, 0.86), 21, 19, 8, 0, 62, -19); m.rotation.x = Math.PI / 2 - 0.55; }   // the hood's rim
     }
   } else if (st === 'duster') {   // a long riding duster: open down the front over a shirt, a short cape across the shoulders, skirts to the boots
     const xo = opening(26, 2, 12);

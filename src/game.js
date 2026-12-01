@@ -667,7 +667,8 @@ export class Game {
     }
     // Supplies off the dead are budgeted per round, not per kill, so a horde of four hundred does not bury you in
     // them: `per` is the chance that spreads the round's allowance over the round's kills, and each kind has a cap.
-    const nKills = Math.max(10, this.toSpawn || 10), sup = (allow, most) => Math.min(most, allow / nKills) * (E.elite ? 5 : E.variant ? 2.5 : 1);
+    const nKills = Math.max(10, (this.toSpawn || 10) / (this.descent && this.descent.level ? 5 : 1)), sup =   // a level is five stretches of horde: drops are paced per stretch (NOTES 138)
+      (allow, most) => Math.min(most, allow / nKills) * (E.elite ? 5 : E.variant ? 2.5 : 1);
     // tonics are permanent, so they are rare: about one every three rounds, never two in a round
     if (!(this.descent && this.descent.level) && !E.isBoss && this.tonicsThisRound < 1 && Math.random() < sup(0.3, 0.02)) { this.tonicsThisRound++; this.pickups.spawn('Tonic', loc.clone().add(V3(-40, 0, 30)), P.rollTonic()); }
     // every boss leaves a buff; later bosses lean toward the higher rarities
