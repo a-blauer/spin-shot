@@ -41,7 +41,7 @@ export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Show
 export const RANKS = [
   { name: 'Drifter' },
   { name: 'Greenhorn' },
-  { name: 'Ranch Hand', parts: ['Holster'], guns: ['Bullwhip'] },
+  { name: 'Ranch Hand', parts: ['Holster'] },   // (the Bullwhip is out of the game, NOTES 141)
   { name: 'Deputy', guns: ['Come-Back Kid'] },
   { name: 'Gunhand' },
   { name: 'Trailblazer', parts: ['Pin'], guns: ['Bear Trap'] },
@@ -194,7 +194,7 @@ export const ACHIEVEMENTS = [
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
-{ const by = { 1: ["Copperhead", "Back-Alley"], 2: ["Quarter Horse"], 3: ["Sawbuck", "Saloon Six"], 4: ["Hornet's Nest"], 5: ["Lawman AR", "Homesteader"], 6: ["Iron Mule"], 7: ["Dynamite Dan", "Frostbite Beam"], 8: ["Sidewinders"], 9: ["Rustler", "Long Rider"], 10: ["Stampede"], 11: ["Widowmaker", "Boomtown"], 12: ["Tesla Coil"], 13: ["Will-o'-Wisp", "Hellfire Hose"], 14: ["Dragon's Breath"], 15: ["Thresher", "Railroad Spike"], 16: ["Fireworks Finale"], 17: ["Buzzsaw", "Thunderhead"], 18: ["Fan of Knives"], 19: ["Black Cat"] };
+{ const by = { 1: ["Saloon Six", "Hornet's Nest"], 2: ["Lawman AR"], 3: ["Homesteader"], 4: ["Iron Mule", "Dynamite Dan"], 5: ["Frostbite Beam"], 6: ["Sidewinders"], 7: ["Rustler"], 8: ["Long Rider", "Stampede"], 9: ["Widowmaker"], 10: ["Boomtown"], 11: ["Tesla Coil"], 12: ["Will-o'-Wisp", "Hellfire Hose"], 13: ["Dragon's Breath"], 14: ["Thresher"], 15: ["Railroad Spike"], 16: ["Fireworks Finale", "Buzzsaw"], 17: ["Thunderhead"], 18: ["Fan of Knives"], 19: ["Black Cat"] };
   for (const [n, guns] of Object.entries(by)) ACHIEVEMENTS.push({ id: 'lvgun' + n, group: 1, name: `Level ${n} Armory`, desc: `Clear level ${n}`, stat: 'lvCleared', need: +n, guns }); }
 
 
@@ -261,7 +261,8 @@ export const GUN_PRICE = { Common: 300, Uncommon: 600, Rare: 1100, Epic: 1800, L
 // the Forge: guns cost ascension points. A gun ascends when it carries a won Descent (once per difficulty), and its
 // n-th ascension pays n points: 1, then 2, then 3. The Tin Star is everyone's; every other gun is forged.
 export const AP_COST = { Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
-export const shopGuns = () => DATA.weapons.filter((w) => !w.cash);
+export const GUNS_OUT = new Set(['Bullwhip']);   // taken out of the game (NOTES 141)
+export const shopGuns = () => DATA.weapons.filter((w) => !w.cash && !GUNS_OUT.has(w.name));
 const commonGun = (name) => DATA.weapons.some((w) => w.name === name && w.rarity === 'Common' && !w.cash);
 export const FREE_GUN = 'Tin Star';
 // cosmetics: the gnome's own face and colouring are free to change; what they wear is bought, earned, or in the starter kit
@@ -442,7 +443,7 @@ export const Meta = {
   // guns to start a run with
   gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? AP_COST[W.rarity] || 4 : 0; },   // in ascension points
   ap() { return S.ap | 0; },
-  ownsGun(name) { return unlockAll || name === FREE_GUN || !!(S.owned && S.owned.guns[name]); },   // the Tin Star is everyone's
+  ownsGun(name) { if (GUNS_OUT.has(name)) return false; return unlockAll || name === FREE_GUN || commonGun(name) || !!(S.owned && S.owned.guns[name]); },   // every common gun is yours from the start (NOTES 141)   // the Tin Star is everyone's
   gunState(name) { return this.ownsGun(name) ? 'owned' : this.gunLocked(name) ? 'locked' : 'buy'; },
   // forging a gun: its points spent, it is yours, to start any run with
   buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || (S.ap | 0) < p) return false; S.ap -= p; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },

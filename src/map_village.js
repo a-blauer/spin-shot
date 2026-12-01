@@ -250,7 +250,7 @@ export function buildVillage(M, cx, cy) {
       for (const v of [-280, 280]) hang(...RL(200, v), 300, 236);
       // the notice board of deeds and medals along its north side, facing the road up to the Way Down
       S(noticeBoard(260), ...RL(10, 322), 0, yS); for (const u of [-130, 130]) Solid(at(10 + u, 322, 170), V(20, 20, 340), false, yS);
-      VSPOTS.signs.push({ kind: 'wood', o: { text: 'Hall of Records', sub: 'ranks, deeds and medals', w: 1100, h: 260, seed: 41 }, at: [...RL(232, 0), 300], face: RF, h: 60 });
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'records', text: 'Hall of Records', sub: 'ranks, deeds and medals', w: 1100, h: 260, seed: 41 }, at: [...RL(232, 0), 300], face: RF, h: 60 });
     }
 
     // ---- the old giants, moss thick round their feet; their roots arch out across the ground
@@ -318,7 +318,7 @@ export function buildVillage(M, cx, cy) {
       S(dressForm(0x8a4a5a), ct[0] + 120, ct[1] - 470, 0, 180); Solid(V(ct[0] + 120, ct[1] - 470, 110), V(70, 70, 220), false);
       // a rack of cloth on bolts against the house, south of the counter: a frame and five rolls in the shop's colours
       S(clothRack(220, 1), x + 410, y + 440, 0, 0); Solid(V(x + 410, y + 440, 70), V(70, 236, 140), false); avoid.push([x + 410, y + 440, 150]);   // bolts of cloth on a draper's rack, ends to the street
-      VSPOTS.signs.push({ kind: 'wood', o: { text: 'Bramble & Bolt', sub: 'clothes, hats & trinkets', w: 1000, h: 280, leaves: true, seed: 3 }, at: [x + 490, y, 430], face: [1, 0], h: 110 });
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'clothes', text: 'Bramble & Bolt', sub: 'every piece, and where it turns up', w: 1000, h: 280, leaves: true, seed: 3 }, at: [x + 490, y, 430], face: [1, 0], h: 110 });
       for (const s of [-1, 1]) Box(V(x + 486, y + s * 150, 520), V(3, 3, 70), VC.iron, false, false);
       for (const [dx, dy] of [[150, 560], [215, 600]]) { const [k, b] = barrel(0x7a5232, 0x2a2420); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); }
       S(crate(64, 2), x + 280, y + 640, 0, 12); Solid(V(x + 280, y + 640, 27), V(64, 64, 54), false); }
@@ -353,7 +353,7 @@ export function buildVillage(M, cx, cy) {
       // a target on a post, powder kegs, a crate of shot by the counter
       { const tx = x + 120, ty = y + 320; Cyl(V(tx, ty, 90), 12, 180, dark2, true, false); for (const [d, c] of [[110, 0xf2e4c6], [80, 0xc8392e], [50, 0xf2e4c6], [22, 0xc8392e]]) Cyl(V(tx + 8 - d * 0.01, ty, 200), d, 4 + (110 - d) * 0.02, c, false, false, R(0, 90, 90)); }
       for (const [dx, dy] of [[640, 330], [705, 380], [630, 410]]) { const [k, b] = barrel(0x5a3a22, 0x1a1410); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); Box(V(x + dx, y + dy, 112), V(30, 30, 4), 0xc8392e, false, false); }
-      VSPOTS.signs.push({ kind: 'wood', o: { text: 'The Jeweler', sub: 'rings and amulets', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'jeweler', text: 'The Jeweler', sub: 'rings and amulets', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
       Box(V(x + 296, y, 517), V(56, 380, 16), 0x3a2a1e, false, false); for (const s of [-1, 1]) { Box(V(x + 312, y + s * 160, 480), V(3, 3, 60), VC.iron, false, false); Box(V(x + 300, y + s * 186, 470), V(14, 14, 110), 0x3a2a1e, false, false); } }
 
     // ---- home: your thatched cottage in the north-west, and before its door the dressing porch: a deck under a pergola
@@ -381,7 +381,7 @@ export function buildVillage(M, cx, cy) {
         Box(V(sx, sy, 124), V(30, 40, 18), 0x8a2a3a, false, false); Lamp(V(sx, sy, 200), { r: 1, g: 0.8, b: 0.55 }, 2, 600, false); }
       Cyl(V(dx + 30, dy - 250, 50), 50, 10, 0x8a3a4a, false, false); Solid(V(dx + 30, dy - 250, 50), V(44, 44, 54), false); for (const [u, v] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) Cyl(V(dx + 30 + u, dy - 250 + v, 24), 5, 48, VC.woodD, false, false);
       for (const [px, py, c] of [[dx + DW / 2 + 40, dy - 300, 0xf08aa8], [dx + DW / 2 + 40, dy + 300, 0xf6d04a], [dx + DW / 2 + 40, dy, 0xa070d0]]) { Cyl(V(px, py, 22), 50, 44, 0xb8643a, true, false); Cyl(V(px, py, 45), 56, 5, 0x8a4a2a, false, false); S(bush(36, VC.leaf2, c, Math.round(py)), px, py, 40, 0); Solid(V(px, py, 60), V(64, 64, 120), false); }
-      VSPOTS.signs.push({ kind: 'wood', o: { text: 'Dressing Porch', w: 700, h: 170, leaves: true, seed: 9 }, at: [dx + DW / 2 - 10, dy, 292], face: [1, 0], h: 56 }); for (const s of [-1, 1]) Box(V(dx + DW / 2 - 14, dy + s * 90, 330), V(3, 3, 30), VC.iron, false, false); avoid.push([dx, dy, 520], [dx + DW / 2 + 200, dy, 220]);
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'porch', text: 'Dressing Porch', w: 700, h: 170, leaves: true, seed: 9 }, at: [dx + DW / 2 - 10, dy, 292], face: [1, 0], h: 56 }); for (const s of [-1, 1]) Box(V(dx + DW / 2 - 14, dy + s * 90, 330), V(3, 3, 30), VC.iron, false, false); avoid.push([dx, dy, 520], [dx + DW / 2 + 200, dy, 220]);
       // the kitchen garden west of the cottage: beds of cabbages and pumpkins, a fence round three sides, a scarecrow
       { const gx = x - 800, gy = y - 150; Box(V(gx, gy, 2), V(560, 400, 3), 0x4a3424, false, false);
         for (let r2 = 0; r2 < 3; r2++) for (let c = 0; c < 4; c++) { const px = gx - 210 + c * 140, py = gy - 120 + r2 * 120; if (r2 === 1) S(pumpkin(rr(32, 44)), px, py, 0, rr(0, 360)); else S(cabbage(rr(22, 30)), px, py, 0, rr(0, 360)); Solid(V(px, py, 25), V(50, 50, 50), false); }
@@ -428,7 +428,7 @@ export function buildVillage(M, cx, cy) {
       S(stump(26, 40, 2), x + 20, y - 220, 0, 0); Solid(V(x + 20, y - 220, 20), V(50, 50, 40), false);
       // the sign, on a post where the lane comes in
       { const px = x - 300, py = y - 250; Cyl(V(px, py, 170), 14, 340, 0x4a2e1e, true, false); Box(V(px + 30, py + 30, 330), V(110, 12, 12), 0x4a2e1e, false, false, 45); Box(V(px + 70, py + 70, 300), V(3, 3, 50), VC.iron, false, false);
-        VSPOTS.signs.push({ kind: 'wood', o: { text: 'The Lectern', sub: 'a harder road, a richer haul', w: 1000, h: 250, seed: 5 }, at: [px + 70, py + 70, 250], face: [-0.7, -0.7], h: 56 }); avoid.push([px, py, 80]); } }
+        VSPOTS.signs.push({ kind: 'wood', o: { style: 'lectern', text: 'The Lectern', sub: 'hybrid mods and evolved guns', w: 1000, h: 250, seed: 5 }, at: [px + 70, py + 70, 250], face: [-0.7, -0.7], h: 56 }); avoid.push([px, py, 80]); } }
 
     // ---- the Training Yard, across the stream south-east: a sanded ring fenced round, straw dummies, archery butts at the
     // far side, the practice weapons in a rack, hay bales to sit on, and a banner for each class on its pole
@@ -452,7 +452,7 @@ export function buildVillage(M, cx, cy) {
           Cyl(V(bx, by, 220), 12, 440, 0x3a2a1e, true, false); Ball(V(bx, by, 446), V(18, 18, 18), VC.brass); Box(V(bx, by, 410), V(8, 120, 8), 0x3a2a1e, false, false); Box(V(bx, by, 340), V(4, 110, 130), cols[i], false, false); Box(V(bx, by, 272), V(4, 110, 10), 0x2a1a12, false, false); } }
       // the gate: two lamp posts and the sign on a beam between them
       { const gx = x - R0 - 40, gy = y + 100; for (const s of [-1, 1]) post(gx, gy + s * 200, 360, -1, true);
-        VSPOTS.signs.push({ kind: 'wood', o: { text: 'Training Yard', sub: 'Old Hobnail teaches every class', w: 1100, h: 260, seed: 21 }, at: [gx, gy, 330], face: [-1, 0], h: 70 }); Box(V(gx, gy, 372), V(14, 420, 14), 0x3a2a1e, false, false); }
+        VSPOTS.signs.push({ kind: 'wood', o: { style: 'yard', text: 'Training Yard', sub: 'Old Hobnail teaches every class', w: 1100, h: 260, seed: 21 }, at: [gx, gy, 330], face: [-1, 0], h: 70 }); Box(V(gx, gy, 372), V(14, 420, 14), 0x3a2a1e, false, false); }
       avoid.push([x, y, R0 + 160]); bodies.push([x, y, 300, 900]); }
 
     // ---- the Lucky Toadstool: a giant cap on twisted roots at the end of the east street, a wooden floor, lamps under the
@@ -623,7 +623,7 @@ export function buildVillage(M, cx, cy) {
     // ---- the welcome arch over the south road, its board hung both ways, a lantern each side, and the road running on
     // into the dark of the wood where nobody goes
     { const y = WELCOME; S(welcomeArch(520, 430), 0, y, 0, 0); for (const s of [-1, 1]) Solid(V(s * 260, y, 230), V(80, 80, 460), true); avoid.push([0, y, 420]);
-      for (const [fy, f] of [[y + 3, 1], [y - 3, -1]]) VSPOTS.signs.push({ kind: 'wood', o: { text: 'Thimblewick', sub: f > 0 ? 'mind the roots' : 'home of the gnomes', w: 1000, h: 250, leaves: true, seed: 31 }, at: [0, fy, 300], face: [0, f], h: 70 });
+      for (const [fy, f] of [[y + 3, 1], [y - 3, -1]]) VSPOTS.signs.push({ kind: 'wood', o: { style: 'welcome', text: 'Thimblewick', sub: f > 0 ? 'mind the roots' : 'home of the gnomes', w: 1000, h: 250, leaves: true, seed: 31 }, at: [0, fy, 300], face: [0, f], h: 70 });
       for (const s of [-1, 1]) { Glow(V(s * 326, y, 346), V(18, 18, 22), 0xffd27a, 2); Lamp(V(s * 326, y, 350), { r: 1, g: 0.78, b: 0.45 }, 1.8, 700, false); }
       for (const s of [-1, 1]) { const fir = s > 0; S(tree(fir ? 1500 : 1300, VC.leaf3, 300 + s, fir ? 1 : 0), s * 520, y - 420, 0, s * 40); }
       for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const px = s * (380 + k * 90), py = y + rr(-60, 60); S(bush(90 + k * 20, k % 2 ? VC.leaf : VC.leaf3, k === 1 ? 0xf6f0e0 : 0, 80 + k + s), px, py, 0, rr(0, 360)); Solid(V(px, py, 50), V(150, 150, 100), false); avoid.push([px, py, 120]); } }

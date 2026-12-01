@@ -142,6 +142,7 @@ export class Descent {
     g.round = this.depth; g.phase = 'Round';
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
+    if (LEVELS && !raidR && this.level && this.level.n === 1) g.toSpawn = Math.ceil(g.toSpawn / 2);   // the first level is half as long (NOTES 141)
     if (LEVELS && !raidR) this.stageN = g.toSpawn;   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
     g.spawned = 0; g.killed = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;

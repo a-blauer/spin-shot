@@ -3,9 +3,10 @@
 // chases its bulbs round the rim.
 import * as THREE from 'three';
 import { G } from './render.js';
+import { paintFancy } from './sign_art.js';
 
 const SERIF = '"Fraunces", Georgia, serif', ROUND = '"Nunito", Arial, sans-serif';
-export const signFontsReady = () => (document.fonts && document.fonts.load ? Promise.all(['900 80px Fraunces', 'italic 600 40px Fraunces', '800 30px Nunito'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
+export const signFontsReady = () => (document.fonts && document.fonts.load ? Promise.all(['900 80px Fraunces', 'italic 600 40px Fraunces', '800 30px Nunito', '40px "Big Shoulders Display"'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
 
 // ---- painting helpers
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -40,6 +41,7 @@ function toadstool(g, x, y, s) {
 
 // ---- the boards
 function paint(kind, o) {
+  if (kind === 'wood' && o.style) { const F = paintFancy(o.style, o); if (F) return F; }   // each station's own sign (NOTES 140)
   const c = document.createElement('canvas'), g = c.getContext('2d'); let draw = null;
   if (kind === 'marquee') {
     c.width = 1400; c.height = 720;
@@ -137,3 +139,4 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
   grp.userData.tick = P.draw ? (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; P.draw(ph); tex.needsUpdate = true; } } : null;
   return grp;
 }
+if (typeof window !== 'undefined') window.__paintFancy = paintFancy;   // tests draw the signs flat

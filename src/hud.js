@@ -706,13 +706,14 @@ export class Hud {
       this.text(`${Math.max(r, 0)}`, 80 * S, 104 * S + this.fs(fs) * 0.42, fs, col, 'center', F_BIG, 400, 0.08); }
     const zn = game.final && game.final.active ? game.map.final.under : game.zones[game.zone] ? `${game.zones[game.zone].name.toUpperCase()}  -  ${diff().name.toUpperCase()}` : '';
     let info = '', ic = BONE;
+    const zn2 = game.descent && game.descent.level ? diff().name.toUpperCase() : zn;   // the level's name is the line above (NOTES 141)
     if (game.final && (game.final.active || game.final.gate)) { info = game.final.active ? game.map.final.arena : game.map.final.open; ic = GOLD; }
-    else if (game.phase === 'Round') info = `${game.remaining()} LEFT`;
+    else if (game.phase === 'Round') info = game.descent && game.descent.level ? game.descent.level.name.toUpperCase() : `${game.remaining()} LEFT`;   // no count of what is left in a level (NOTES 141)
     else if (game.phase === 'PreGame') info = `STARTS IN ${Math.ceil(game.phaseTimer)}`;
     else if (game.phase === 'Intermission') info = game.descent ? (game.descent.level ? 'LEVEL CLEAR  -  THE PORTAL HOME IS OPEN' : 'ROOM CLEAR  -  GO ON WHEN READY') : `NEXT ROUND IN ${Math.ceil(game.phaseTimer)}`;
     else if (game.phase === 'Casino') { info = `BREAK  ${Math.ceil(game.phaseTimer)}`; ic = GOLD; }
     this.text(info, tx, y - 46 * S, 28 * S, ic, 'left', F_BIG, 400, 0.12);
-    this.text(zn, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
+    this.text(zn2, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
     if (game.descent && game.descent.level) { const P = game.player, nm = (P.modsRun || []).length; this.text(`SPORES  +${(P.sporesRun || 0).toLocaleString()}${nm ? `   -   ${nm} NEW MOD${nm > 1 ? 'S' : ''}` : ''}`, tx, y + 10 * S, 19 * S, '#c8f5a0', 'left', F_TXT, 700, 0.14); }   // what this level has paid so far
     // the job in hand on the way to the last boss: top right, out of the way
     const Q = game.quest && !(game.final && game.final.active) ? game.quest.hud() : null;
@@ -1354,9 +1355,9 @@ export class Hud {
   drawRenown(W, S, y, a = 1) {
     const g = this.g, R = Meta.runSummary(), I = R.info, bw = 520 * S, x0 = W / 2 - bw / 2;
     const up = I.rank > R.rank0;
-    this.text(`RENOWN  +${R.xp.toLocaleString()}      GOLD  +${(R.gold || 0).toLocaleString()}`, W / 2, y, 30 * S, GOLD, 'center', F_BIG, 400, 0.1, a);
+    this.text(`RENOWN  +${R.xp.toLocaleString()}`, W / 2, y, 30 * S, GOLD, 'center', F_BIG, 400, 0.1, a);
     { const ex = [R.cp ? `${Meta.cls().toUpperCase()} POINTS  +${R.cp}` : '', R.ap ? `ASCENSION POINTS  +${R.ap}` : ''].filter(Boolean).join('      '); if (ex) this.text(ex, W / 2, y - 34 * S, 19 * S, '#ffb070', 'center', F_TXT, 700, 0.1, a); }
-    if (R.contract) this.text(`CONTRACT PAID: ${R.contract.title.toUpperCase()}  (+${R.contract.gold.toLocaleString()} gold, +${R.contract.renown.toLocaleString()} renown)`, W / 2, y - 34 * S, 19 * S, '#9fe0ff', 'center', F_TXT, 700, 0.1, a);
+    if (R.contract) this.text(`CONTRACT PAID: ${R.contract.title.toUpperCase()}  (+${R.contract.renown.toLocaleString()} renown)`, W / 2, y - 34 * S, 19 * S, '#9fe0ff', 'center', F_TXT, 700, 0.1, a);
     this.text(`RANK ${I.rank}  -  ${I.name.toUpperCase()}`, x0, y + 34 * S, 19 * S, up ? '#7dff8a' : BONE, 'left', F_BIG, 400, 0.1, a);
     this.text(I.max ? 'TOP RANK' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()}`, x0 + bw, y + 34 * S, 17 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.1, a);
     g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x0, y + 44 * S, bw, 10 * S); g.fillStyle = up ? '#7dff8a' : '#ffcd5a'; g.fillRect(x0, y + 44 * S, bw * (I.max ? 1 : clamp(I.into / Math.max(1, I.span), 0, 1)), 10 * S); g.globalAlpha = 1;

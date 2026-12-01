@@ -32,6 +32,7 @@ import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome } from './ui_kit.js';
+import { GUNS_OUT } from './meta.js';
 import { Meta, UNLOCK_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
@@ -423,7 +424,7 @@ function recordsHTML() {
       const own = state === 'owned' ? '<div class="rc-own">Yours to start runs with</div>' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
       return recCard({ st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
     };
-    const G = weapons.filter((W) => !W.cash);
+    const G = weapons.filter((W) => !W.cash && !GUNS_OUT.has(W.name));
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
     const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Highest level cleared', T('lvCleared')], ['Levels cleared', T('lvClears')], ['Spores earned', T('sporesEarned')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
@@ -1032,7 +1033,18 @@ const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', '
 const fmtSet = (k, v) => { v = parseFloat(v); return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
 levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
-menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2></div><div class="pcols"><div class="pcol">' + SET_GROUPS.map(([t, ks]) => `<h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('')).join('') + `<div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'In fullscreen the game also holds Ctrl+W, Ctrl+Tab and Ctrl+T, so sliding on Ctrl cannot close or switch the tab.' : 'This browser cannot stop Ctrl+W closing the tab: slide with C rather than Ctrl.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>Tips explain each thing once, the first time you meet it.</span></div><div class="pfs preset-row"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases your rank, unlocks, gun levels, mods, spores, talents, jewelry and clothes. Your settings stay.</span></div></div><div class="pcol"><div id="pdmg"></div><div id="pparty"></div>` + '<div class="pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser and are never uploaded. In co-op only the host needs songs: everyone hears the host’s radio.</p></div>' + `<h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div>` + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2><div class="ptabs"><button data-pt="set" class="on">Settings</button><button data-pt="party">Friends</button><button data-pt="music">Music</button></div></div>'
+  // three pages (NOTES 141): the settings, playing with friends, and music. Same controls as before, laid out in cards
+  + '<div class="pcols"><div class="ppane set">'
+  + '<div class="pgrid">' + SET_GROUPS.map(([t, ks]) => `<div class="pcard"><h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('') + '</div>').join('')
+  + `<div class="pcard"><h3 class="psec">SCREEN AND TIPS</h3><div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'Also stops Ctrl+W closing the tab while you slide.' : 'Slide with C: here Ctrl+W can close the tab.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>See every tip once more.</span></div></div></div>`
+  + '<div id="pdmg"></div><div class="pcard preset-row"><h3 class="psec">PROGRESS</h3><div class="pfs"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases all progress. Settings stay.</span></div></div>'
+  + '</div><div class="ppane party"><div class="pcard"><div id="pparty"></div></div></div>'
+  + '<div class="ppane music"><div class="pcard pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser. In co-op everyone hears the host’s radio.</p></div>'
+  + `<div class="pcard"><h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div></div>`
+  + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+pauseEl.dataset.tab = 'set';
+pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pauseEl.dataset.tab = b.dataset.pt; pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.pt === 'party') renderParty(); }; });
 { // starting over: rank, unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
   // name and settings stay. Two presses: the first arms it for six seconds.
   const b = pauseEl.querySelector('#preset'); let armed = 0;
