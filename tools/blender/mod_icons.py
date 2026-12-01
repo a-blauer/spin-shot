@@ -330,4 +330,4 @@ def run():
     if ONLY and k not in ONLY: continue
     sc = setup(HUE[k]); fn(); frame(sc)
     sc.render.filepath = os.path.join(OUT, k + '.png'); bpy.ops.render.render(write_still=True); print('icon', k)
-run()
+if __name__ == '__main__': run()

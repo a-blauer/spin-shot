@@ -21,7 +21,7 @@ import { GNOME_LOOK, gnomeOf } from './town.js';
 const look = (o) => { const L = Object.assign({}, DEFAULT_LOOK, o); for (const k of Object.keys(o)) if (COSMETICS[k] && !COSMETICS[k].some((I) => I.id === o[k])) L[k] = DEFAULT_LOOK[k]; return L; };
 const PEOPLE = {
   // the three brought home from the bottom of the Descent: here only once rescued
-  gunshop: { name: 'Old Flintwhistle', look: GNOME_LOOK.forge, need: 'forge' },
+  gunshop: { name: 'Pennywhistle', look: GNOME_LOOK.forge, need: 'forge' },
   trainer: { name: 'Old Hobnail', look: GNOME_LOOK.trainer, need: 'trainer' },
   lectern: { name: 'Mother Inkcap', look: GNOME_LOOK.lectern, need: 'lectern' },
   shop: { name: 'Mossbottom', look: look({ hat: 'acorn', outfit: 'apron', beard: 'round', haircol: 'grey', nose: 'potato', tone: 't3', hatcol: 'mustard', face: 'none' }) },
@@ -39,7 +39,7 @@ const FOLK = [
 ];
 // what each says when you walk up, before you open their window
 const HELLO = {
-  gunshop: ['Need something with more kick?', 'Mind the anvil. It bites.'],
+  gunshop: ['Bring me something shiny.', 'Every level has its own stone.'],
   trainer: ['Back again? Good. Stance first.', 'Show me what you learned out there.'],
   lectern: ['Bring me two good mods and I’ll bind them, dear.', 'Sit down. I’ve found my spectacles.'],
   mods: ['Spores go in the jar. Don’t touch the vat.', 'Fresh specimens? Let’s have a look.'],
@@ -104,7 +104,7 @@ export class Village {
     use('shop', VSPOTS.shop.at, () => `[E] Clothes  -  Mossbottom’s counter\nGold: ${Meta.gold().toLocaleString()}`, null, 260);
     // the rescued: each station stands empty, and tells you so, until its gnome is home
     const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
-    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Forge  -  Flintwhistle\nAscension points: ${Meta.ap().toLocaleString()}` : `The Forge stands cold.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
+    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
     use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[E] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
     use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[E] The Lectern  -  Mother Inkcap\nBindings: ${Meta.bindings()}  -  Psiloshards: ${Meta.shards()}`; }, null, 260, () => Meta.gnomeHome('lectern'));
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);

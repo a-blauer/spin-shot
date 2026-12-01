@@ -11,6 +11,8 @@ import { MAPS } from './maps.js';
 import { SYM } from './casino_symbols.js';
 import { WHEEL } from './casino_world.js';
 import { TRAINING, KIND_NAMES } from './trainer.js';
+import { MATS, MAT, PIECES, PIECE, jewelPic } from './jewels.js';
+import { levels } from './levels.js';
 import { TREES, TIER_NEED, nodeOf, talentMods, STAT_TXT } from './talents.js';
 import { SPELL, CLASS_SPELLS } from './spells.js';
 import { CLASSES } from './classes.js';
@@ -75,7 +77,8 @@ export function makeVillageUI(H) {
   const head = (title, line, fr) => `<div class="vp-head"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${title}</h1><small>${line}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div style="flex:1"></div><div class="vp-purse${fr ? ' ap' : ''}"${fr ? ` title="${AP_HELP}"` : ''}>${fr ? apt() : coin()}<b>${fmt(fr ? Meta.ap() : Meta.gold())}</b>${fr ? '<i class="qm">?</i>' : ''}</div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
   function render() {
     let h = '';
-    if (kind === 'shop' || kind === 'gunshop') h = renderShop();
+    if (kind === 'gunshop') h = renderJeweler();   // the Forge is the Jeweler now (NOTES 130)
+    else if (kind === 'shop') h = renderShop();
     else if (kind === 'lectern') h = renderLectern();
     else if (kind === 'trainer') h = renderTrainer();
     else if (kind === 'records') h = H.records.html();   // the Hall of Records (main.js draws it: it holds the ranks and rewards)
@@ -83,7 +86,7 @@ export function makeVillageUI(H) {
     const bar = ['slots', 'roulette', 'blackjack', 'dice'].includes(kind); el.classList.toggle('bar', bar);
     villageTheme(); el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card uk-cab k-${kind}">${ukCorners()}${h}</div>`;   // the earthy kit (village_theme.js, NOTES 125)
     el.querySelector('.vp-x').onclick = (e) => { e.stopPropagation(); close(); };
-    if (kind === 'shop' || kind === 'gunshop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
+    if (kind === 'gunshop') wireJeweler(); else if (kind === 'shop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
   }
 
   // ------------------------------------------------------------------ the shop
@@ -236,6 +239,33 @@ export function makeVillageUI(H) {
   }
 
   // ------------------------------------------------------------------ the Training Yard: Old Hobnail's lessons
+  // ------------------------------------------------------------------ the Jeweler (NOTES 130): worn pieces and the pouch on
+  // the left, what can be made on the right
+  let jtab = 'ring';
+  const lvName = (key) => { const L = levels().find((q) => q.key === key); return L ? `Level ${L.n}, ${L.name}` : ''; };
+  function renderJeweler() {
+    const W = Meta.worn(); let h = head('The Jeweler', 'Pennywhistle makes rings and amulets from what each level drops.');
+    const slot = (id, k, lab) => `<div class="jwslot ${id ? 'full' : ''}" ${id ? `data-joff="${k}"` : ''} title="${id ? 'Take it off' : ''}">${id ? jewelPic(id, 70) : `<i>${lab}</i>`}<b>${id ? esc(PIECE[id].name) : 'Empty'}</b>${id ? `<small>${esc(PIECE[id].text)}</small>` : ''}</div>`;
+    h += `<div class="vp-body"><div class="jw"><aside class="jwside"><h4>Worn</h4><div class="jwworn">${slot(W.r[0], 0, 'Ring')}${slot(W.r[1], 1, 'Ring')}${slot(W.a, 'a', 'Amulet')}</div>`;
+    h += '<h4>Pouch</h4><div class="jwpouch">';
+    for (const M of MATS) { const n = Meta.matCount(M.id); h += `<div class="jwm ${n ? '' : 'none'}" title="${esc(M.name)}. Drops on ${esc(lvName(M.level))}">${jewelPic(M.id, 40)}<b>${n}</b></div>`; }
+    h += `</div><p class="jwhint">Each level drops its own material. Elites drop it more often, and bosses nearly always.</p></aside><section class="jwmain"><div class="jwtabs">${[['ring', 'Rings'], ['amulet', 'Amulets']].map(([k, n]) => `<div class="vp-tab ${jtab === k ? 'on' : ''}" data-jtab="${k}">${n}</div>`).join('')}</div><div class="jwgrid">`;
+    for (const P of PIECES.filter((q) => q.kind === jtab)) {
+      const own = Meta.jewelOwned(P.id), worn = [...W.r, W.a].filter((x) => x === P.id).length, can = Meta.canCraft(P.id);
+      h += `<div class="jwc ${own ? 'own' : ''}"><div class="jwtop">${jewelPic(P.id, 72)}<div><h5>${esc(P.name)}</h5><p>${esc(P.text)}</p>${own ? `<span class="jwown">Made: ${own}${worn ? `, ${worn} worn` : ''}</span>` : ''}</div></div><div class="jwcost">`;
+      for (const [m, n] of Object.entries(P.cost)) { const have = Meta.matCount(m); h += `<span class="${have >= n ? 'ok' : ''}" title="${esc(MAT[m].name)}. Drops on ${esc(lvName(MAT[m].level))}">${jewelPic(m, 28)}${Math.min(have, n)}/${n}</span>`; }
+      h += `<span class="g ${Meta.gold() >= P.gold ? 'ok' : ''}">${fmt(P.gold)} gold</span></div><div class="jwbtns"><button class="vp-btn" data-jmake="${P.id}" ${can ? '' : 'disabled'}>Make</button>${own > worn ? `<button class="vp-btn blue" data-jwear="${P.id}">Wear</button>` : ''}</div></div>`;
+    }
+    return h + '</div></section></div></div>';
+  }
+  function wireJeweler() {
+    const on = (q, fn) => el.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); fn(b); if (H.changed) H.changed(); render(); }; });
+    on('[data-jtab]', (b) => { jtab = b.dataset.jtab; sound('S_UISelect', 0.6); });
+    on('[data-jmake]', (b) => { const P = PIECE[b.dataset.jmake]; if (Meta.craftJewel(P.id)) { sound('S_Upgrade', 0.8); H.toast(`Made: ${P.name}`, '#ffd24d'); purse(); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
+    on('[data-jwear]', (b) => { if (Meta.wearJewel(b.dataset.jwear)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
+    on('[data-joff]', (b) => { Meta.removeJewel(b.dataset.joff); sound('S_Fit', 0.6); });
+  }
+
   let tcls = '', tsel = '';
   // the talent trees (NOTES 129): three branches of five tiers, a node picked shows below the tree
   function renderTrainer() {

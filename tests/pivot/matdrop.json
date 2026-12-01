@@ -1,0 +1,4 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta,g=__dmh;M.setUnlockAll(false);g.godMode=true;g.descent.setLevel(4);g.descent.enter(1);__sim(30);const P=g.player;for(let i=0;i<40;i++)P.sporeDrop({isBoss:true,elite:true});for(let i=0;i<2000;i++)P.sporeDrop({});return JSON.stringify({key:g.descent.level.key,copper:M.matCount('copper'),run:(P.matsRun||[]).length});})()"},
+ {"wait": 400, "shot": "matdrop"}
+]}

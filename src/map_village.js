@@ -353,7 +353,7 @@ export function buildVillage(M, cx, cy) {
       // a target on a post, powder kegs, a crate of shot by the counter
       { const tx = x + 120, ty = y + 320; Cyl(V(tx, ty, 90), 12, 180, dark2, true, false); for (const [d, c] of [[110, 0xf2e4c6], [80, 0xc8392e], [50, 0xf2e4c6], [22, 0xc8392e]]) Cyl(V(tx + 8 - d * 0.01, ty, 200), d, 4 + (110 - d) * 0.02, c, false, false, R(0, 90, 90)); }
       for (const [dx, dy] of [[640, 330], [705, 380], [630, 410]]) { const [k, b] = barrel(0x5a3a22, 0x1a1410); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); Box(V(x + dx, y + dy, 112), V(30, 30, 4), 0xc8392e, false, false); }
-      VSPOTS.signs.push({ kind: 'wood', o: { text: 'The Forge', sub: 'guns forged for ascension points', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
+      VSPOTS.signs.push({ kind: 'wood', o: { text: 'The Jeweler', sub: 'rings and amulets', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
       Box(V(x + 296, y, 517), V(56, 380, 16), 0x3a2a1e, false, false); for (const s of [-1, 1]) { Box(V(x + 312, y + s * 160, 480), V(3, 3, 60), VC.iron, false, false); Box(V(x + 300, y + s * 186, 470), V(14, 14, 110), 0x3a2a1e, false, false); } }
 
     // ---- home: your thatched cottage in the north-west, and before its door the dressing porch: a deck under a pergola

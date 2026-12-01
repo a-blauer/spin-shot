@@ -125,6 +125,44 @@ const CSS = `
 #vpanel .tyact { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 170px; }
 #vpanel .tywhy { font-size: 12px; color: #8a3a1c; text-align: center; }
 
+/* the Jeweler (NOTES 130) */
+#vpanel .vp-card.k-gunshop { --acc: #ffd24d; }
+#vpanel .jw { display: grid; grid-template-columns: 300px 1fr; flex: 1; width: 100%; height: 100%; min-height: 0; color: #f0e4c4; }
+#vpanel .jwside { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-right: 2px solid rgba(0,0,0,.35); background: radial-gradient(ellipse at 50% 10%, rgba(255,210,77,.10), rgba(0,0,0,0) 60%), rgba(0,0,0,.18); overflow-y: auto; min-height: 0; }
+#vpanel .jwside h4 { margin: 2px 0 0; font: 700 15px "Fraunces", serif; color: #e8d070; }
+#vpanel .jwworn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#vpanel .jwslot { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 118px; padding: 6px; border-radius: 50% 50% 14px 14px / 40% 40% 14px 14px; background: radial-gradient(circle at 50% 38%, rgba(60,44,26,.9), rgba(22,16,10,.9)); box-shadow: inset 0 0 0 2px rgba(200,170,110,.28), inset 0 4px 12px rgba(0,0,0,.6); text-align: center; }
+#vpanel .jwslot:nth-child(3) { grid-column: 1 / 3; min-height: 104px; }
+#vpanel .jwslot i { font: 700 13px "Fraunces", serif; font-style: normal; color: #7a6c54; border: 2px dashed rgba(200,170,110,.25); border-radius: 50%; width: 58px; height: 58px; display: grid; place-items: center; }
+#vpanel .jwslot b { margin-top: 4px; font: 700 13px "Fraunces", serif; color: #e8dcbc; }
+#vpanel .jwslot small { font-size: 11px; color: #c8e090; }
+#vpanel .jwslot.full { cursor: pointer; box-shadow: inset 0 0 0 2px #e8c860, 0 0 12px rgba(232,200,96,.25), inset 0 4px 12px rgba(0,0,0,.5); }
+#vpanel .jwslot.full:hover { filter: brightness(1.12); }
+#vpanel .jwpouch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.25); }
+#vpanel .jwm { position: relative; display: grid; place-items: center; height: 46px; border-radius: 10px; background: rgba(255,255,255,.04); cursor: help; }
+#vpanel .jwm.none img { filter: grayscale(1) brightness(.35); }
+#vpanel .jwm b { position: absolute; right: 3px; bottom: 1px; font: 800 12px "Fraunces", serif; color: #fff4d0; text-shadow: 0 1px 2px #000; }
+#vpanel .jwm.none b { color: #6a604c; }
+#vpanel .jwhint { margin: 0; font-size: 12px; color: #a89c80; }
+#vpanel .jwmain { display: flex; flex-direction: column; min-height: 0; padding: 12px 14px; gap: 10px; }
+#vpanel .jwtabs { display: flex; gap: 8px; }
+#vpanel .jwtabs .vp-tab { padding: 7px 18px; font: 700 16px "Fraunces", serif; cursor: pointer; }
+#vpanel .jwtabs .vp-tab.on { background: linear-gradient(180deg, #c89a3a, #8a6420); color: #fff4d0; }
+#vpanel .jwgrid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: min-content; gap: 10px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+#vpanel .jwc { display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 14px 10px 14px 12px; background: linear-gradient(180deg, rgba(74,50,32,.9), rgba(46,32,20,.9)); box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.4); }
+#vpanel .jwc.own { box-shadow: inset 0 0 0 2px rgba(232,200,96,.55), 0 2px 0 rgba(0,0,0,.4); }
+#vpanel .jwtop { display: flex; gap: 8px; align-items: center; }
+#vpanel .jwtop img { flex: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+#vpanel .jwtop h5 { margin: 0; font: 800 16px "Fraunces", serif; color: #f4e7c8; }
+#vpanel .jwtop p { margin: 2px 0; font-size: 13px; color: #c8e090; }
+#vpanel .jwown { font-size: 12px; color: #e8d070; }
+#vpanel .jwcost { display: flex; flex-wrap: wrap; gap: 4px; }
+#vpanel .jwcost span { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 2px; border-radius: 10px; font: 700 12px "Fraunces", serif; color: #c89080; background: rgba(0,0,0,.3); }
+#vpanel .jwcost span.ok { color: #c8f0a0; }
+#vpanel .jwcost span.g { padding-left: 7px; }
+#vpanel .jwbtns { display: flex; gap: 6px; }
+#vpanel .jwbtns .vp-btn { flex: 1; padding: 6px 0; font-size: 15px; }
+
 `;
 let done = false;
 export function villageTheme() { if (done) return; done = true; ukInject(); const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }

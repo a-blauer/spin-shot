@@ -1,6 +1,7 @@
 // The level-clear screen (NOTES 125), in the village's earthy kit rather than drawn on the canvas: the level's picture,
 // what it opened in town, the spores it paid, the mods found (with their pictures), and the way home. It shows itself
 // while a level stands won and goes when you leave (main.js: Enter, or the button).
+import { MAT } from './jewels.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
 import { levels, levelOf } from './levels.js';
 import { MODS, itemPic } from './mods.js';
@@ -41,7 +42,7 @@ function build(game) {
   if (op.length) h += `<h3>OPENED IN THIMBLEWICK</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
   else h += `<h3>${nx ? 'UNLOCKED' : 'THE VALLEY'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? ', with a boss at the end.' : '.'}` : ''}</small></div>`;
   h += `<h3>SPORES</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div></div></div>`;
-  h += `<div class="bed uk-felt"><h3>FOUND</h3>${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : '<div class="none">None this time. Elites and bosses drop them most often.</div>'}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}${P.bindRun || P.shardRun ? `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>` : ''}</div>`;
+  h += `<div class="bed uk-felt"><h3>FOUND</h3>${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : '<div class="none">None this time. Elites and bosses drop them most often.</div>'}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}${(P.matsRun || []).length ? `<div class="sp" style="font-size:20px;gap:16px">${[...new Set(P.matsRun)].map((id) => { const n = P.matsRun.filter((x) => x === id).length; return `<span>${itemPic(id, 34)} ${n} ${MAT[id].name}</span>`; }).join('')}</div>` : ''}${P.bindRun || P.shardRun ? `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>` : ''}</div>`;
   h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village  [Enter]</button></div></div>';
   return h;
 }

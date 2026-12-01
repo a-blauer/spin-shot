@@ -9,6 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
+import { MAT, PIECE } from './jewels.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
@@ -73,14 +74,14 @@ export const RANKS = [
 // has something: a gnome held hostage in a cage, or one of the machines it is sitting on. Beat it and it comes home.
 export const GNOMES = [
   { id: 'trainer', name: 'Old Hobnail', title: 'the Trainer', opens: 'The Training Yard', text: 'Teaches every class new tricks: class points earned on your runs buy perks, abilities and new kinds of class ability, and class gear.' },
-  { id: 'forge', name: 'Flintwhistle', title: 'the Smith', opens: 'The Forge', text: 'Forges guns for ascension points, and every gun forged is yours to start a run with. A gun ascends when it carries a won Descent: 1 point the first time, 2 the second, 3 the third.' },
+  { id: 'forge', name: 'Pennywhistle', title: 'the Jeweler', opens: 'The Jeweler', text: 'Makes rings and amulets from the materials each level drops. Wear two rings and one amulet.' },
   { id: 'lectern', name: 'Mother Inkcap', title: 'the Wizard', opens: 'The Lectern', text: 'Reads from her book to make a run harder in a chosen way, and its spoils richer: more gold, more gun parts, more renown, more class points.' },
 ];
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // The town's stations open as levels are cleared (NOTES 111): the level that opens each. The Fortune Teller rerolled
 // buffs, which are gone, so it never opens.
 export const UNLOCK_AT = { trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 };
-export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Forge', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };
+export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };
 // held only by the last boss of a Hard (or Nightmare) Descent
 export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
 const OLD_MACHINE_RANK = { compressor: 2, showcase: 5, fortune: 13, fusion: 17, crucible: 20 };   // where ranks used to open them (saves from then keep them)
@@ -185,6 +186,10 @@ export const ACHIEVEMENTS = [
     melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
+// the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
+// weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
+{ const by = { 1: ["Copperhead", "Back-Alley"], 2: ["Quarter Horse"], 3: ["Sawbuck", "Saloon Six"], 4: ["Hornet's Nest"], 5: ["Lawman AR", "Homesteader"], 6: ["Iron Mule"], 7: ["Dynamite Dan", "Frostbite Beam"], 8: ["Sidewinders"], 9: ["Rustler", "Long Rider"], 10: ["Stampede"], 11: ["Widowmaker", "Boomtown"], 12: ["Tesla Coil"], 13: ["Will-o'-Wisp", "Hellfire Hose"], 14: ["Dragon's Breath"], 15: ["Thresher", "Railroad Spike"], 16: ["Fireworks Finale"], 17: ["Buzzsaw", "Thunderhead"], 18: ["Fan of Knives"], 19: ["Black Cat"] };
+  for (const [n, guns] of Object.entries(by)) ACHIEVEMENTS.push({ id: 'lvgun' + n, group: 1, name: `Level ${n} Armory`, desc: `Clear level ${n}`, stat: 'lvCleared', need: +n, guns }); }
 
 
 const fresh = () => ({ stats: {}, got: {}, claimed: {}, gunXp: {}, skin: 'drifter', look: Object.assign({}, DEFAULT_LOOK), cos: {} });
@@ -616,6 +621,17 @@ export const Meta = {
   canEvolve(name) { return this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
   evolveGun(name) { if (!this.canEvolve(name) || this.shards() < EVOLVE_SHARDS) return false; S.shards -= EVOLVE_SHARDS; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
   // the Lectern's two resources
+  // ---- the Jeweler (NOTES 130): level materials, pieces made and owned, and what is worn (2 rings, 1 amulet)
+  matCount(id) { return (S.mats && S.mats[id]) || 0; },
+  addMat(id, n = 1) { if (!MAT[id]) return; S.mats = S.mats || {}; S.mats[id] = (S.mats[id] || 0) + n; this.bump('matsFound', n); dirty = true; },
+  jewelOwned(id) { return (S.jewels && S.jewels[id]) || 0; },
+  canCraft(id) { const P = PIECE[id]; return !!P && this.gnomeHome('forge') && this.gold() >= P.gold && Object.entries(P.cost).every(([m, n]) => this.matCount(m) >= n); },
+  craftJewel(id) { if (!this.canCraft(id)) return false; const P = PIECE[id]; S.gold -= P.gold; for (const [m, n] of Object.entries(P.cost)) S.mats[m] -= n; S.jewels = S.jewels || {}; S.jewels[id] = (S.jewels[id] || 0) + 1; this.bump('crafted'); dirty = true; this.save(); return true; },
+  // worn: { r: [ring, ring], a: amulet }; a ring can be worn twice only if two were made
+  worn() { const W = S.worn || {}; const r = (W.r || []).filter((id) => PIECE[id] && PIECE[id].kind === 'ring'); const ok = r.filter((id, i) => r.slice(0, i + 1).filter((x) => x === id).length <= this.jewelOwned(id)).slice(0, 2); return { r: ok, a: W.a && PIECE[W.a] && this.jewelOwned(W.a) ? W.a : '' }; },
+  wearJewel(id) { const P = PIECE[id]; if (!P || !this.jewelOwned(id)) return false; const W = this.worn(); if (P.kind === 'amulet') W.a = id; else { const have = W.r.filter((x) => x === id).length; if (have >= this.jewelOwned(id)) return false; if (W.r.length >= 2) W.r.shift(); W.r.push(id); } S.worn = W; dirty = true; this.save(); return true; },
+  removeJewel(slot) { const W = this.worn(); if (slot === 'a') W.a = ''; else W.r.splice(slot | 0, 1); S.worn = W; dirty = true; this.save(); },
+  jewelMods() { const W = this.worn(), out = []; for (const id of [...W.r, W.a]) if (id) out.push(...PIECE[id].mods); return out; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
   // a gun's hybrid: { a, b, lv } or null. Made once, for good; the two mods go back to rank 1
