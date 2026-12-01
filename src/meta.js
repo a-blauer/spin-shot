@@ -536,7 +536,7 @@ export const Meta = {
   clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n); },
   levelPick() { return Math.max(1, Math.min((S.levels && S.levels.pick) || 1, this.levelsCleared() + 1)); },
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
-  machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then it can be found at the bottom of the Descent` : 'Found at the bottom of the Descent, guarded by its last boss'; },
+  machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
   cpEarned(cls) { return (S.cp && S.cp[cls]) || 0; },
   cp(cls) { if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },

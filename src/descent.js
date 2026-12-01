@@ -378,7 +378,7 @@ export class Descent {
     if (this.prize && !this.rescued) {
       this.rescued = Meta.rescue(this.prize); res.prize = this.prize; if (this.prizeO) this.prizeO.free();
       const nm = Meta.prizeName(this.prize), P0 = this.prize;
-      this.g.hud.toast(P0.kind === 'gnome' ? `${nm} is free, and on the way up to Thimblewick.` : P0.kind === 'machine' ? `${nm} is yours: it waits for you in every Descent from now on.` : `The boss's hoard: 600 gold.`, '#9affc0');
+      this.g.hud.toast(P0.kind === 'gnome' ? `${nm} is free, and on the way up to Thimblewick.` : P0.kind === 'machine' ? `${nm} is yours: it waits for you on every level from now on.` : `The boss's hoard: 600 gold.`, '#9affc0');
     }
     this.progress(); Meta.runWon('descent', this.g.mapId, df, mutators()); Meta.save();
   }

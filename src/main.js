@@ -406,7 +406,7 @@ function recordsHTML() {
       h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
     });
   } else if (recTab === 'classes') {
-    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy lessons from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, is lost at the bottom of the Descent.'}</p>`;
+    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy lessons from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
     for (const C of CLASS_META) {
       const CL = CLASSES.find((x) => x.id === C.id), T = TRAINING[C.id] || [], got = T.filter((L) => Meta.trained(C.id, L.id)).length, LI = Meta.clsLevelInfo(C.id);
       h += recCard({ st: got >= T.length && T.length ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${Meta.clsHp(C.id)} max health.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, T.length)}%"></i></div><div class="rc-d">${got} of ${T.length} lessons learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
@@ -423,7 +423,7 @@ function recordsHTML() {
     const G = weapons.filter((W) => !W.cash);
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
-    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Descents won', T('dWins')], ['Ascensions', T('dAsc')], ['Ascension points earned', T('apEarned')], ['Runs', T('runs')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
+    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Highest level cleared', T('lvCleared')], ['Levels cleared', T('lvClears')], ['Spores earned', T('sporesEarned')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
     h += '<div class="rstats">' + cells.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('') + '</div>';
   }
   return h + '</div></div></div></div>';
@@ -787,14 +787,14 @@ function renderLobby() {
   } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
     h += '<section><h3>THE RUN</h3>';
-    h += group('GAME TYPE', chip(`data-map="${dsc}"`, isD, daily, 'The Descent', `5 rooms and the raid  -  best room ${Math.min(5, Math.ceil(Meta.bestRoundOn('descent') / 3))}`) + chip(`data-map="${window.__survMap || 0}"`, !isD, daily, 'Survival', 'one map, endless rounds'),
+    h += group('GAME TYPE', chip(`data-map="${dsc}"`, isD, daily, 'The Valley', `5 rooms and the raid  -  best room ${Math.min(5, Math.ceil(Meta.bestRoundOn('descent') / 3))}`) + chip(`data-map="${window.__survMap || 0}"`, !isD, daily, 'Survival', 'one map, endless rounds'),
       isD ? esc2(MAPS[dsc].blurb) : 'Hold one map round after round, and work its task to open the way to the last boss.', daily ? 'set by your contract' : '');
     if (!isD) h += group('MAP', MAPS.map((M, i) => (M.mode ? '' : chip(`data-map="${i}"`, curMap === i, daily, esc2(M.name), `best ${Meta.bestRoundOn(M.id)}${MEDALS.map((n, d) => `<i class="med" title="${n}" style="${Meta.medal(M.id) > d ? `background:${MEDAL_HEX[d]};border-color:${MEDAL_HEX[d]}` : ''}"></i>`).join('')}`))).join(''),
       `${esc2(MAPS[curMap].blurb)} <span class="dim2">${MAPS[curMap].rounds} rounds.</span>`, daily ? 'set by your contract' : '');
     h += group('DIFFICULTY', DIFFS.map((D, i) => chip(`data-df="${i}"`, curDf === i, daily, D.name, '')).join(''), esc2(DIFFS[curDf].desc), daily ? 'set by your contract' : '');
     h += '</section><section><h3>THE LECTERN</h3>';
     { const pg = Meta.pages(), read = MUTATORS.filter((M, i) => (pg >> i) & 1);
-      if (!Meta.gnomeHome('lectern')) h += group('Nobody reading', chip('', true, false, 'A plain run', 'no pages'), 'The Lectern stands empty. Mother Inkcap, who reads from it, is lost somewhere at the bottom of the Descent.');
+      if (!Meta.gnomeHome('lectern')) h += group('Nobody reading', chip('', true, false, 'A plain run', 'no pages'), 'The Lectern stands empty. Mother Inkcap, who reads from it, is still lost.');
       else if (!read.length) h += group('No pages read', chip('', true, false, 'A plain run', 'no pages'), 'At the Lectern in the square, Mother Inkcap can read pages for your run: each makes it harder one way and pays more another.');
       else h += group(`${read.length} page${read.length > 1 ? 's' : ''} read`, read.map((M) => chip('', true, true, M.name, M.boon)).join(''), `<span class="dim2">${read.map((M) => `${M.name}: ${M.desc} Pays ${M.boon}.`).join(' ')}</span>`); }
     h += '</section>';
@@ -806,10 +806,10 @@ function renderLobby() {
         h += '<section><h3>THE PRIZE</h3>';
         if (!opts.length) h += group('Nothing lost', chip('', true, false, 'A hoard of gold', '600 gold'), 'Every gnome and every machine is home. The last boss sits on a hoard of gold.');
         else h += group('Last boss holds', opts.map((P) => chip(`data-prize="${K(P)}"`, cur.kind === P.kind && cur.id === P.id, P.hard && curDf < 1, esc2(nm(P)), P.kind === 'gnome' ? (P.hard ? 'gnome · Hard+' : 'gnome') : P.hard ? 'machine · Hard+' : 'machine')).join(''),
-          esc2(cur.kind === 'hoard' ? 'Nothing it can hold on this difficulty: a hoard of gold.' : what(cur)) + (pk && !Meta.prizeOk(pk, curDf) ? `<br><span class="gold">${esc2(nm(pk))} is only held on Hard or Nightmare. On ${DIFFS[curDf].name} it holds ${esc2(cur.kind === 'hoard' ? 'gold' : nm(cur))} instead.</span>` : '') + '<br><span class="dim2">Beat the last boss of the Descent to bring it home. The Wizard and the Crucible are held only on Hard or harder.</span>');
+          esc2(cur.kind === 'hoard' ? 'Nothing it can hold on this difficulty: a hoard of gold.' : what(cur)) + (pk && !Meta.prizeOk(pk, curDf) ? `<br><span class="gold">${esc2(nm(pk))} is only held on Hard or Nightmare. On ${DIFFS[curDf].name} it holds ${esc2(cur.kind === 'hoard' ? 'gold' : nm(cur))} instead.</span>` : '') + '<br><span class="dim2">Beat the last boss of a level to bring it home. The Wizard and the Crucible are held only on Hard or harder.</span>');
         h += '</section>'; }
-      h += '<section><h3>THE DESCENT</h3>' + group('MACHINES', MACHINES.map((D) => { const ok = machine(D.id), r = Meta.machineHow(D.id); return chip(`data-deed="${D.id}"`, ok, !ok, esc2(D.name), ok ? 'Home' : 'Not found', `data-why="${esc2(r + '. ' + D.text)}" data-grp="d"`); }).join(''),
-        info('d') || (nd ? `<ul class="lbkit">${MACHINES.filter((D) => machine(D.id)).map((D) => `<li><b>${esc2(D.name)}:</b> ${esc2(D.short)}</li>`).join('')}</ul>` : 'Machines are helpers that turn up in the Descent. The last boss of every Descent holds one, or a lost gnome of Thimblewick: beat it to bring them home.')) + '</section>'; }
+      h += '<section><h3>THE VALLEY</h3>' + group('MACHINES', MACHINES.map((D) => { const ok = machine(D.id), r = Meta.machineHow(D.id); return chip(`data-deed="${D.id}"`, ok, !ok, esc2(D.name), ok ? 'Home' : 'Not found', `data-why="${esc2(r + '. ' + D.text)}" data-grp="d"`); }).join(''),
+        info('d') || (nd ? `<ul class="lbkit">${MACHINES.filter((D) => machine(D.id)).map((D) => `<li><b>${esc2(D.name)}:</b> ${esc2(D.short)}</li>`).join('')}</ul>` : 'Machines are helpers that turn up on the levels. The last boss of a level holds one, or a lost gnome of Thimblewick: beat it to bring them home.')) + '</section>'; }
     h += `</main></div><div class="lbfoot"><div class="lbsum"><b>${esc2(MAPS[curMap].name)}</b><span>${DIFFS[curDf].name}</span>${Kc ? `<span class="gold">contract: ${esc2(Kc.title)}</span>` : ''}</div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
   } else {
     // the run as it stands (the host's, for a guest)

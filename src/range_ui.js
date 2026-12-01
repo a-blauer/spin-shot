@@ -102,7 +102,7 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
       <div class="row"><label>Layout</label><div class="chips" data-k="layout">${LAYOUTS.map((l) => `<span class="chip" data-v="${l.id}">${l.name}</span>`).join('')}</div></div>
       <div class="row" data-show="count"><label>How many</label><div class="slide"><input type="range" min="2" max="30" data-k="count"><output></output></div></div>
       <div class="row"><label>Distance</label><div class="slide"><input type="range" min="2" max="30" data-k="dist"><output></output></div></div>
-      <div class="row"><label>Health <span class="q" title="Dummy: can't die, and sits at half health so bonuses against full-health targets don't count. Real: the health a creature has in that room of the Descent.">?</span></label><div class="chips" data-k="health"><span class="chip" data-v="dummy">Dummy</span><span class="chip" data-v="real">Real</span></div></div>
+      <div class="row"><label>Health <span class="q" title="Dummy: can't die, and sits at half health so bonuses against full-health targets don't count. Real: the health a creature has on that level.">?</span></label><div class="chips" data-k="health"><span class="chip" data-v="dummy">Dummy</span><span class="chip" data-v="real">Real</span></div></div>
       <div class="row" data-show="level"><label>Room</label><div class="slide"><input type="range" min="1" max="20" data-k="level"><output></output></div></div>
       <div class="row"><label>Behaviour</label><div class="chips" data-k="move"><span class="chip" data-v="still">Stand still</span><span class="chip" data-v="free">Come at me</span></div></div>
       <label class="tog" data-show="level"><input type="checkbox" data-k="elite">Elite</label>

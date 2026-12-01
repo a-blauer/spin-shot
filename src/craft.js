@@ -258,7 +258,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   }
   function ascHtml(S) {
     const W = DATA.weapons[S.def], a = Meta.asc(W.name), dia = '◆'.repeat(a) + '◇'.repeat(3 - a);
-    if (!a) return `<details class="asc"><summary>NOT YET ASCENDED  ${dia}</summary>Finish a Descent with this gun doing the most damage and it ascends: once on each difficulty. I: choose its temper. II: bind it to an element. III: crowned, one more part slot.</details>`;
+    if (!a) return `<details class="asc"><summary>NOT YET ASCENDED  ${dia}</summary>Clear a level with this gun doing the most damage and it ascends: once on each difficulty. I: choose its temper. II: bind it to an element. III: crowned, one more part slot.</details>`;
     const T = temperOf(W.name), A = attuneOf(W.name);
     let h = `<details class="asc"><summary>ASCENDED ${ROMAN[a]}  ${dia}</summary>`;
     h += `<div class="ar"><label>TEMPER</label>${TEMPERS.map((x) => `<span class="ap${x.id === T.id ? ' on' : ''}" data-k="temper" data-v="${x.id}" title="${esc(x.text)}">${x.name}</span>`).join('')}</div><em>${esc(T.text)}</em>`;
@@ -327,7 +327,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     let h = `<div class="insp" style="--c:${E.hex}"><div class="grp">Element</div><h3>${E.name}</h3><div class="short">${esc(E.text)}.</div>`;
     h += '<div class="note">Reactions, when it goes off on an enemy carrying another element:</div>';
     for (const x of ELEMS) { if (x.key === key) continue; const D = duoOf(key, x.key); h += `<div class="rx"><b style="color:${x.hex}">${esc(x.name)}</b>: <b style="color:${D.hex}">${esc(D.name)}</b><br>${esc(D.desc.replace(/^[^:]*: /, ''))}</div>`; }
-    if (!machine('fusion')) h += '<div class="note">Reactions need Compressor: Fusion, brought home from the bottom of the Descent.</div>';
+    if (!machine('fusion')) h += '<div class="note">Reactions need Compressor: Fusion.</div>';
     else if (machine('crucible')) h += `<div class="note">With the Crucible, an enemy carrying two other elements reacts as a trio (${TRIOS.filter((T) => T.els.includes(key)).map((T) => esc(T.name)).join(', ')}).</div>`;
     if (hover.where === 'tune') h += `<div class="what" style="--w:#9affc0">Click: gives this gun ${E.name} for the rest of the run.</div>`;
     else if (have) h += '<div class="note">Primer, a common part, adds to the chance.</div>';

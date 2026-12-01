@@ -316,7 +316,7 @@ export class Hud {
     if (game.net && game.net.active) this.drawTeam(game, W, H, S);
     if (!busy) {
       this.text('Thimblewick', 40 * S, 62 * S, 44 * S, '#fff4dc', 'left', F_BIG, 400, 0.14, 0.95);
-      this.text('the village above the Descent', 42 * S, 90 * S, 18 * S, 'rgba(255,244,220,0.75)', 'left', F_TXT, 700, 0.1);
+      this.text('a gnome village in the valley', 42 * S, 90 * S, 18 * S, 'rgba(255,244,220,0.75)', 'left', F_TXT, 700, 0.1);
       // the purse
       const gold = Meta.gold().toLocaleString(), w = Math.max(190 * S, (gold.length * 22 + 110) * S), x = W - 40 * S - w;
       this.panel(x, 30 * S, w, 64 * S, 'rgba(255,205,90,0.55)', 'rgba(20,12,8,0.72)', 12 * S);
@@ -1381,7 +1381,7 @@ export class Hud {
   drawDescentWon(game, P, W, H, S) {
     const g = this.g, D = game.descent; if (!D.result) D.reward();
     const R = D.result, pz = D.prize, LV = D.level, home = !LV && D.rescued && pz && pz.kind !== 'hoard', cy = H * (home || LV ? 0.11 : 0.2), EV = '#ff8cff';
-    this.text(LV ? `LEVEL ${LV.n} CLEAR` : 'THE DESCENT IS DONE', W / 2, cy, 110 * S, GOLD, 'center', F_BIG, 400, 0.06);
+    this.text(LV ? `LEVEL ${LV.n} CLEAR` : 'ALL CLEAR', W / 2, cy, 110 * S, GOLD, 'center', F_BIG, 400, 0.06);
     this.text(`${LV ? LV.name.toUpperCase() : R.diff.toUpperCase()}   -   ${P.kills} KILLS   -   ${P.headshots} HEADSHOTS`, W / 2, cy + 46 * S, 22 * S, BONE, 'center', F_TXT, 700, 0.1);
     // what the last boss held, and is now home: the first thing on the page
     let top = cy + 84 * S;
@@ -1404,8 +1404,8 @@ export class Hud {
       if (isG) { const w = G.text.split(' '), half = Math.ceil(w.length / 2), two = G.text.length > 80;   // long: two lines
         if (two) { this.text(w.slice(0, half).join(' '), W / 2, top + 156 * S, 16 * S, '#9a9080', 'center', F_TXT, 600, 0.04); this.text(w.slice(half).join(' '), W / 2, top + 176 * S, 16 * S, '#9a9080', 'center', F_TXT, 600, 0.04); }
         else this.text(G.text, W / 2, top + 156 * S, 17 * S, '#9a9080', 'center', F_TXT, 600, 0.04); }
-      else if (M && MACHINE_NEEDS[M.id]) this.text(`An upgrade to ${MACHINE_NAMES[MACHINE_NEEDS[M.id]]}: it takes its place from your next Descent.`, W / 2, top + 156 * S, 17 * S, '#9a9080', 'center', F_TXT, 600, 0.04);
-      else this.text('It turns up in every Descent from your next one.', W / 2, top + 156 * S, 17 * S, '#9a9080', 'center', F_TXT, 600, 0.04);
+      else if (M && MACHINE_NEEDS[M.id]) this.text(`An upgrade to ${MACHINE_NAMES[MACHINE_NEEDS[M.id]]}: it takes its place from your next level.`, W / 2, top + 156 * S, 17 * S, '#9a9080', 'center', F_TXT, 600, 0.04);
+      else this.text('It turns up on every level from your next one.', W / 2, top + 156 * S, 17 * S, '#9a9080', 'center', F_TXT, 600, 0.04);
       top += qh + 24 * S;
     }
     // the ascension

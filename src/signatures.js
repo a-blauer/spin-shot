@@ -57,8 +57,8 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ SMGs
   'Back-Alley': {
-    name: 'Mugger', short: 'Within 4.5 m: +50% damage, life steal, and kills pay extra (in the Descent they count twice toward evolving). Weak at range.',
-    text: 'Inside four and a half metres it hits 50% harder, steals life with every bullet and shakes extra cash out of anything it kills; in the Descent, where there is no cash, those kills count twice toward evolving. Past fifteen metres it does a quarter less.',
+    name: 'Mugger', short: 'Within 4.5 m: +50% damage and life steal. Weak at range.',
+    text: 'Inside four and a half metres it hits 50% harder and steals life with every bullet. Past fifteen metres it does a quarter less.',
     play: 'Stay in their faces. The closer the fight, the more it pays and the more it heals.', fav: ['Leech Rounds', 'Heavy Rounds', 'Rapid Bolt'], aff: { Lifesteal: 2 }, proc: { Money: 2 },
     pre: (p, E) => { const d = dist(p, E); return d < 450 ? 1.5 : 1.5 - 0.75 * clamp((d - 450) / 1050, 0, 1); },
     post(p, E, C, g, h) { if (dist(p, E) < 450 + E.radius) p.combatHeal(h.dealt * (0.015 + p.stat('Lifesteal'))); },

@@ -30,7 +30,7 @@ const fmt = (n) => Math.round(n).toLocaleString();
 const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
 const coin = (s = '') => `<i class="coin ${s}"></i>`;
 const apt = (s = '') => `<i class="apt ${s}"></i>`;   // an ascension point: the ascension mark, a pink diamond
-const AP_HELP = 'A gun ascends when it carries a won Descent, once on each difficulty. Its first ascension pays 1 point, its second 2, its third 3.';
+const AP_HELP = 'A gun ascends when it carries a cleared level, once on each difficulty. Its first ascension pays 1 point, its second 2, its third 3.';
 const SHOP_TABS = [
   { id: 'hats', name: 'Hats', slots: ['hat', 'hattip'] },
   { id: 'clothes', name: 'Clothes', slots: ['outfit', 'legs'] },

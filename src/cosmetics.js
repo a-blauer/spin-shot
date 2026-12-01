@@ -54,7 +54,7 @@ export function bodyStatLines(look) {
 }
 const STAT_TEXT = { kills: 'Kill # enemies', headshots: 'Get # headshot kills', bestRound: 'Reach round #', bosses: 'Defeat # bosses', runs: 'Play # runs', eliteKills: 'Kill # elites',
   chests: 'Open # chests', moneyEarned: 'Earn $# in total', wins: 'Clear Deadwater Gulch', mastered: 'Master # guns', airKills: 'Get # kills in the air', tier3: 'Give one gun three modifiers',
-  dRoom: 'Reach room # of the Descent', dAsc: 'Ascend guns # times', meleeKills: 'Get # melee kills', dWins: 'Clear the Descent # times', dRooms: 'Clear # Descent rooms', mods: 'Evolve guns # times', dEvo: 'Evolve one gun # times', wallKills: 'Get # kills while wall-running' };
+  dRoom: 'Clear level #', dAsc: 'Ascend guns # times', meleeKills: 'Get # melee kills', dWins: 'Clear every level # times', dRooms: 'Clear # levels', mods: 'Evolve guns # times', dEvo: 'Evolve one gun # times', wallKills: 'Get # kills while wall-running' };
 export const needText = (I) => (!I.need ? '' : I.needLabel ? I.needLabel : (STAT_TEXT[I.need[0]] || 'Keep playing').replace('#', I.need[1].toLocaleString()).replace(/\b1 (bosses|runs|guns|times)/, (m, w) => '1 ' + w.replace(/e?s$/, '')));
 
 export const COSMETICS = {

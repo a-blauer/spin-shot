@@ -133,7 +133,7 @@ export const MAPS = [
     final: { arena: 'UNDER THE GALLOWS', open: 'THE TRAP IS SPRUNG', toast: 'Step into the light to go down through the trap', under: 'UNDER THE GALLOWS', acts: ['THE TIDE COMES IN', 'THE ROPE TIGHTENS'], taunt: 'Every neck has its day',
       win: 'Gallows Wharf is quiet. The Hangman has taken the drop.' } },
   // not a place but a way of playing: five places down the valley, one from each region, then the raid at the Root
-  { id: 'descent', name: 'The Descent', mode: 'descent', blurb: 'Five places down the valley, from the farms to the Root, one from each region. Clear each of the Blight, fit what you found at its workbench, and go on. Bosses wait at the end of the second and the fourth; the raid waits at the bottom.',
+  { id: 'descent', name: 'The Valley', mode: 'descent', blurb: 'Five places down the valley, from the farms to the Root, one from each region. Clear each of the Blight, fit what you found at its workbench, and go on. Bosses wait at the end of the second and the fourth; the raid waits at the bottom.',
     pack: [6, 7, 0, 1, 2, 3, 4, 5], loading: 'Going down...', build: buildDescent, noSky: true, wind: 0.02, spawnYaw: Math.PI,
     palette(P, zone) {
       // the village: a warm late afternoon, blue overhead and a golden haze on the hills
