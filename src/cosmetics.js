@@ -45,7 +45,7 @@ const pc = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
 // the same, in words, for the creator: [text, good?] per line, by slider
 export function bodyStatLines(look) {
   const B = bodyStats(look), s = shapeOf(look), L = { arms: [], legs: [], weight: [] };
-  if (s.arms) { L.arms.push([`${pc(B.reach - 1)} melee reach`, s.arms > 0]); L.arms.push([`${pc(B.spread - 1)} spread on automatic guns`, s.arms < 0]); }
+  if (s.arms) { L.arms.push([`${pc(B.reach - 1)} melee spell reach`, s.arms > 0]); L.arms.push([`${pc(B.spread - 1)} spread on automatic guns`, s.arms < 0]); }
   if (s.legs > 0) { L.legs.push([`${pc(B.jump - 1)} jump height`, true]); L.legs.push([`${pc(B.dash - 1)} dash distance`, true]); L.legs.push([`${pc(B.speed - 1)} movement speed`, false]); }
   if (s.legs < 0) { L.legs.push([`${pc(B.speed - 1)} movement speed`, true]); L.legs.push([`${pc(B.dash - 1)} dash distance`, false]); }
   if (s.weight > 0) { L.weight.push([`${pc(B.health - 1)} health`, true]); L.weight.push([`${pc(B.hit - 1)} bigger to hit`, false]); }

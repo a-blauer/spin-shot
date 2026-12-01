@@ -131,7 +131,7 @@ export const SKINS = [
 ];
 
 // ---- challenges. stat = lifetime counter (or best value) the challenge reads; the rest is what it unlocks.
-export const GROUPS = ['Combat', 'The Levels', 'Mods and Guns', 'Survival'];
+export const GROUPS = ['Combat', 'The Levels', 'Mods and Guns', 'Town and Gear'];   // Survival maps are gone (NOTES 135)
 export const ACHIEVEMENTS = [
   { id: 'kills25', group: 0, name: 'First Blood', desc: 'Kill 300 enemies', stat: 'kills', need: 300, renown: 250 },
   { id: 'kills250', group: 0, name: 'Exterminator', desc: 'Kill 3,000 enemies', stat: 'kills', need: 3000, parts: ['Black Lightning'] },
@@ -184,6 +184,11 @@ export const ACHIEVEMENTS = [
     maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 24, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
     fort15: [2, 'Binder', 'Find 5 Myconid Bindings', 'bindsFound', 5, 600], asc1: [2, 'Shard', 'Find a Psiloshard', 'shardsFound', 1, 1000],
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
+    kills250: [0, 'Exterminator', 'Kill 3,000 enemies', 'kills', 3000, 1500],
+    // the Survival maps' clears (NOTES 135): the Jeweler, clothes and the Training Yard instead
+    win: [3, 'First Ring', 'Make a piece of jewelry at the Jeweler', 'crafted', 1, 400], win_mine: [3, 'Jeweler\u2019s Friend', 'Make 5 pieces of jewelry', 'crafted', 5, 1200],
+    win_frost: [3, 'Rockhound', 'Find 10 level materials', 'matsFound', 10, 500], win_bayou: [3, 'New Look', 'Find a piece of clothing', 'cosFound', 1, 300],
+    win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Learn 10 talent ranks', 'trained', 10, 800],
     melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }

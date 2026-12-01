@@ -103,7 +103,7 @@ export class Game {
       else if (F.type === 'Door') this.tip('door', 'Doors cost money and stay open for everyone. New areas hold better wall guns, chests and the steps of the task.');
       else if (F.type === 'WallBuy') this.tip('wall', 'A wall gun can be bought again for a fraction of the price to refill its ammo.');
     }
-    if (P.slot && P.slot.def >= 0 && P.slot.ammo === 0 && P.slot.reserve === 0) this.tip('dry', 'Out of ammo: buy it back at that gun\u2019s wall outline, pick up a blue ammo drop, or draw your blade with X.');
+    if (P.slot && P.slot.def >= 0 && P.slot.ammo === 0 && P.slot.reserve === 0) this.tip('dry', this.descent ? 'Out of ammo: pick up a blue ammo drop, or refill at the ammo box.' : 'Out of ammo: buy it back at that gun\u2019s wall outline or pick up a blue ammo drop.');
     if (P.benchJob && P.benchJob.t <= 0) this.tip('claim', 'Your workbench upgrade is ready. It is not on the gun until you go back and claim it.');
     if (this.net.active && this.net.ghosts.size) this.tip('coop', 'Press G to ping what you are looking at. If a teammate goes down, stand beside them and hold E to get them up.');
     if (this.quest && this.quest.def && !this.quest.done && this.quest.S && this.quest.S.type === 'order') this.tip('order', 'This step needs the right order. Each one shows one, two or three lights: use them from fewest to most. A wrong one resets them all.');

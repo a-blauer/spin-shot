@@ -978,12 +978,12 @@ export class Player {
     const M = this.meleeSpell(), G = this.game; if (this.dead || !G) return;
     if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }
     this.mcd = this.meleeCdMax();
-    const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Math.min(360, M.arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct, X = M.extra || {};
+    const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Math.min(360, M.arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct, X = M.extra || {}, reach = M.range * ((this.body && this.body.reach) || 1);   // long arms reach further
     let n = 0;
     for (const E of G.enemies) {
       if (E.dead || E.burrowed) continue;
       const d = E.pos.clone().sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
-      if (L > M.range + r || Math.abs(E.pos.y - at.y) > 260) continue;
+      if (L > reach + r || Math.abs(E.pos.y - at.y) > 260) continue;
       const u = L > 1 ? d.divideScalar(L) : f.clone();
       if (M.arc < 360 && L > r && u.dot(f) < cosA) continue;
       this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, X.burn ? dmg * X.burn : 0, X.slow || 0, 0, M.col);

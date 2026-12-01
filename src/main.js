@@ -23,6 +23,7 @@ import { Game } from './game.js';
 import { MACHINES, machine, ASC, ROMAN, temperOf, attuneOf } from './deeds.js';
 import { coreSvg, rollPart, FAMILIES, famIndex } from './cores.js';
 import { TRAINING } from './trainer.js';
+import { TREES } from './talents.js';
 import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
@@ -406,13 +407,13 @@ function recordsHTML() {
       h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
     });
   } else if (recTab === 'classes') {
-    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy lessons from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
-    for (const C of CLASS_META) {
-      const CL = CLASSES.find((x) => x.id === C.id), T = TRAINING[C.id] || [], got = T.filter((L) => Meta.trained(C.id, L.id)).length, LI = Meta.clsLevelInfo(C.id);
-      h += recCard({ st: got >= T.length && T.length ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${Meta.clsHp(C.id)} max health.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, T.length)}%"></i></div><div class="rc-d">${got} of ${T.length} lessons learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
+    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
+    for (const C of CLASS_META.filter((K) => Meta.classOpen(K.id))) {   // only classes you can play (NOTES 135)
+      const CL = CLASSES.find((x) => x.id === C.id), TT = TREES[C.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[C.id] || [], got = TT ? T.reduce((a, n) => a + Meta.talentRank(C.id, n.id), 0) : T.filter((L) => Meta.trained(C.id, L.id)).length, all = TT ? T.reduce((a, n) => a + n.max, 0) : T.length, LI = Meta.clsLevelInfo(C.id);
+      h += recCard({ st: got >= all && all ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${3 * (LI.level - 1)} spell power.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, all)}%"></i></div><div class="rc-d">${got} of ${all} ${TT ? 'talent ranks' : 'lessons'} learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
     }
   } else if (recTab === 'arsenal') {
-    h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 4, 8, 12, 16, 20 and 25, and the gun’s special at 30.</p>`;
+    h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 4, 8, 12, 16, 20 and 25. At 30 the Lectern can wake the gun’s special.</p>`;
     const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
@@ -1079,7 +1080,7 @@ function enterVillage() {
   autoUnlock(600);
   if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to anything lit and press E.'); Meta.tipMark('records1'); }
   else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
-  else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Forge, the Lectern and others.'); }
+  else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.'); }
 }
 async function goVillage() {
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));

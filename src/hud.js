@@ -17,6 +17,7 @@ import { DATA, RARITY_HEX, SYMBOLS, luckMult, cssRGB, SUITS, SUIT_HEX, SUIT_BONU
 
 import { MELEE, MELEE_CODE, isMelee } from './melee.js';
 import { Meta, GNOMES, MACHINE_NEEDS, MACHINE_NAMES, UNLOCK_NAMES } from './meta.js';
+import { MODS } from './mods.js';
 import { ROMAN, attuneOf, temperOf, ASC, MACHINES, machine } from './deeds.js';
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
 const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(22,14,20,0.86)';
@@ -938,7 +939,7 @@ export class Hud {
     this.helpT = (this.helpT || 0) + dt;
     if (game.round > 1 || this.helpT > 900 || game.player.menu) return;   // shown for the first round only
     const a = 1;
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]);
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['F', game.player.cls.ability.toLowerCase()]] : [], game.player.meleeSpell ? [['Q', game.player.meleeSpell().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]));
     const x = 44 * S, rh = 34 * S, w = 300 * S;
     let y = H * 0.27;
     const tip = FEAT.momentum ? ['MOMENTUM: wallrun, slide, stay airborne', 'to fire and reload faster.'] : [];
@@ -1225,14 +1226,16 @@ export class Hud {
       g.fillStyle = GOLD; g.fillRect(lx, ly, lw - 20 * S, 2 * S); ly += 30 * S;
       const pc = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`, st = (n) => P.stat(n);
       const rows = [['Health', `${Math.ceil(P.health)} / ${Math.round(P.maxHealth)}`], ['Move speed', `${Math.round(P.maxWalk)}`], ['Damage', pc(st('Damage'))], ['Fire rate', pc(st('FireRate'))], ['Reload speed', pc(st('ReloadSpeed'))],
-        ['Crit chance', pc(st('CritChance'))], ['Crit damage', pc(st('CritDamage'))], ['Headshot damage', pc(st('HeadshotDamage'))], ['Armor', pc(st('Armor'))], ['Health regen', `${(+st('HealthRegen')).toFixed(1)} /s`], ['Money gain', pc(st('MoneyGain'))], ['Luck', `${Math.round(P.luck)}`]];
+        ['Crit chance', pc(st('CritChance'))], ['Crit damage', pc(st('CritDamage'))], ['Headshot damage', pc(st('HeadshotDamage'))], ['Armor', pc(st('Armor'))], ['Health regen', `${(+st('HealthRegen')).toFixed(1)} /s`], ].concat(game.descent ? [['Spell power', `${Math.round(P.spellPower())}`], ['Dodge chance', pc(st('Evasion'))], ['Shield', `${Math.round(st('ShieldRegen'))}`]] : [['Money gain', pc(st('MoneyGain'))], ['Luck', `${Math.round(P.luck)}`]]);   // (NOTES 135)
       for (const [k, v] of rows) { this.text(k, lx, ly, 17 * S, 'rgba(242,232,213,0.7)', 'left', F_TXT, 600, 0.04); this.text(v, rx, ly, 18 * S, BONE, 'right', F_TXT, 700, 0.04); ly += 25 * S; }
       ly += 22 * S; this.text('WEAPONS', lx, ly, 28 * S, GOLD, 'left', F_BIG, 400, 0.08); ly += 12 * S; g.fillStyle = GOLD; g.fillRect(lx, ly, lw - 20 * S, 2 * S); ly += 32 * S;
       P.weapons.forEach((Sl, i) => {
         if (Sl.def < 0) return; const Wd = DATA.weapons[Sl.def], col = RARITY_HEX[Wd.rarity];
         this.text(`${i + 1}`, lx, ly, 16 * S, 'rgba(242,232,213,0.5)', 'left', F_TXT, 700); this.text(Wd.name.toUpperCase(), lx + 22 * S, ly, 22 * S, col, 'left', F_BIG, 400, 0.08);
-        { const t = Math.min(3, Sl.tier), ew = t < 3 ? this.text('\u2605'.repeat(3 - t), rx, ly, 16 * S, 'rgba(242,232,213,0.18)', 'right', F_TXT, 700) : 0, fw = t ? this.text('\u2605'.repeat(t), rx - ew, ly, 16 * S, GOLD, 'right', F_TXT, 700) : 0; this.text(Wd.cls, rx - ew - fw - 8 * S, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); } ly += 22 * S;
-        if (Sl.cores && (Sl.cores.length || (Sl.packs && Sl.packs.length) || (Sl.tunes && Sl.tunes.length))) {   // the Descent: its parts (kind and level), its pressed pairs, then its elements
+        if (game && game.descent) { const I = Meta.gunLevelInfo(Wd.name), ev = Meta.gunEvolved(Wd.name); this.text(`LV ${I.level}${ev ? '  EVOLVED' : ''}`, rx, ly, 16 * S, ev ? '#ffd24d' : '#9ad0ff', 'right', F_TXT, 700); }   // a gun's level, not old stars (NOTES 135)
+        else { const t = Math.min(3, Sl.tier), ew = t < 3 ? this.text('\u2605'.repeat(3 - t), rx, ly, 16 * S, 'rgba(242,232,213,0.18)', 'right', F_TXT, 700) : 0, fw = t ? this.text('\u2605'.repeat(t), rx - ew, ly, 16 * S, GOLD, 'right', F_TXT, 700) : 0; this.text(Wd.cls, rx - ew - fw - 8 * S, ly, 15 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.06); } ly += 22 * S;
+        if (game && game.descent) { const L = Meta.modsOn(Wd.name).map((id) => (MODS.find((m) => m.id === id) || {}).name).filter(Boolean); if (Meta.hybridOf(Wd.name)) L.unshift('Hybrid'); this.text(L.length ? L.join(', ') : 'No mods fitted', lx + 22 * S, ly, 14 * S, L.length ? '#8affc1' : 'rgba(242,232,213,0.4)', 'left', F_TXT, 700, 0.04); ly += 20 * S; }   // its mods (NOTES 135)
+        else if (Sl.cores && (Sl.cores.length || (Sl.packs && Sl.packs.length) || (Sl.tunes && Sl.tunes.length))) {   // the Descent: its parts (kind and level), its pressed pairs, then its elements
           let px = lx + 22 * S;
           for (const u of Sl.cores.concat(...(Sl.packs || []), Sl.tunes || [])) { const U = DATA.upgrades[u]; if (!U) continue; const w = this.text(U.name, px, ly, 15 * S, U.hex || BONE, 'left', F_TXT, 700, 0.06); px += w + 14 * S; if (px > rx - 90 * S) { px = lx + 22 * S; ly += 18 * S; } }
           ly += 20 * S;
@@ -1440,7 +1443,7 @@ export class Hud {
     const cy = H * 0.36;
     this.text('PAUSED', W / 2, cy, 120 * S, GOLD, 'center', F_BIG, 400, 0.06);
     this.text('Click to resume', W / 2, cy + 52 * S, 26 * S, BONE, 'center', F_TXT, 700, 0.1);
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide'], ['F', (game.player.cls.ability || 'ability').toLowerCase()], ['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['4', 'blade'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]);
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['F', game.player.cls.ability.toLowerCase()]] : [], game.player.meleeSpell ? [['Q', game.player.meleeSpell().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['V', 'grenade'], ['E', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]));
     const cols = 3, cw = 300 * S, rh = 42 * S, x0 = W / 2 - (cols * cw) / 2, y0 = cy + 110 * S;
     this.panel(x0 - 24 * S, y0 - 36 * S, cols * cw + 48 * S, Math.ceil(rows.length / cols) * rh + 40 * S, 'rgba(255,205,90,0.7)', 'rgba(20,10,16,0.85)', 12 * S);
     rows.forEach(([k, d], i) => {

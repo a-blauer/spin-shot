@@ -451,11 +451,11 @@ export function buildCharacter(look) {
       return [a * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / 2.1), y - (t > 0.96 ? 2.4 * Math.max(0, Math.cos(8 * ph)) : 0), b * Math.sign(c) * Math.pow(Math.abs(c), 2 / 2.1)]; };
     // anything worn at the neck would vanish under the mantle, so the mantle comes off for it
     if (NK.id === 'none') {
-    wrapSurf(body, 'wmant' + OKY, rowsOf(42, 66, 1.2, [44.6, 46]), 112, cp, (ph, y, y0) => (y0 > 44.6 && y0 < 46 ? shade(WOOL, 0.68) : y0 < 44.6 ? shade(WOOL, 0.9) : WOOL));
+    const cpo = (ph, y) => cp(ph, 66 - (66 - y) * (1 - 0.86 * Math.pow(Math.max(0, Math.cos(ph)), 1.4)));   // short at the front, under the beard (NOTES 135)
+    wrapSurf(body, 'wmant2' + OKY, rowsOf(42, 66, 1.2, [44.6, 46]), 112, cpo, (ph, y, y0) => (y0 > 44.6 && y0 < 46 ? shade(WOOL, 0.68) : y0 < 44.6 ? shade(WOOL, 0.9) : WOOL));
     for (const [x, y, z, sx, sy, sz] of [[0, 65, -18, 30, 13, 13], [0, 59, -24.5, 22, 12, 8]]) add(body, G.ball, shade(WOOL, 0.95 - (66 - y) * 0.01), sx, sy, sz, x, y, z);
     { const m = add(body, G.tor, shade(WOOL, 0.86), 26, 24, 10, 0, 64, -19); m.rotation.x = Math.PI / 2 - 0.55; }   // the hood's rim, fallen back
     { const m = add(body, G.tor, shade(WOOL, 0.8), 34, 31, 16, 0, 64.6, 0); m.rotation.x = Math.PI / 2; }   // the rolled neck of the mantle
-    for (const sg of [-1, 1]) { const g = disc(0xb8a070, sg * 5, 57.6, 3.2, 3.4); add(g, G.box, 0x6a5a3a, 1, 3.6, 1, 0, 0, 0.8); }   // two horn toggles at the throat
     }
   } else if (st === 'duster') {   // a long riding duster: open down the front over a shirt, a short cape across the shoulders, skirts to the boots
     const xo = opening(26, 2, 12);
@@ -501,10 +501,11 @@ export function buildCharacter(look) {
     const PAL = [O.a, O.b, 0x6a5a2e, 0x3a4a22, 0x8a7a4a, 0x5a6a2a];
     for (let i = 0; i < 96; i++) {   // strips of burlap and grass sewn on in rows, hanging down off the netting
       const row = i % 4, ph = (Math.floor(i / 4) / 24) * Math.PI * 2 + row * 0.13, y = 58 - row * 12 + ((i * 7) % 5), [P, n] = on(ph, y, 0.6), len = 10 + ((i * 13) % 7) + row * 2;
+      if (Math.cos(ph) > 0.75) continue;   // not under the beard (NOTES 135)
       const g = grp(body, P.x, P.y, P.z); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
       const m = add(g, taper(0.5, 0.15), PAL[(i * 5) % PAL.length], 4 + ((i * 3) % 3), len, 1, ((i * 11) % 5) - 2, -len / 2 + 1, 0.6); m.rotation.z = (((i * 17) % 9) - 4) * 0.06;
     }
-    for (let i = 0; i < 40; i++) { const ph = (i / 40) * Math.PI * 2, [P] = on(ph, 14.6, -0.4), len = 6 + ((i * 7) % 6); add(body, taper(0.5, 0.15), PAL[(i * 3) % PAL.length], 3.4, len, 1.4, P.x, P.y - len / 2, P.z); }   // the ragged hem
+    for (let i = 0; i < 40; i++) { const ph = (i / 40) * Math.PI * 2; if (Math.cos(ph) > 0.85) continue; const [P] = on(ph, 14.6, -0.4), len = 6 + ((i * 7) % 6); add(body, taper(0.5, 0.15), PAL[(i * 3) % PAL.length], 3.4, len, 1.4, P.x, P.y - len / 2, P.z); }   // the ragged hem
   } else if (st === 'quilted') {   // a blast jacket: thick quilted panels, a padded collar, straps buckled across the chest
     const E = []; for (let i = 0; i < 6; i++) E.push(12 + i * 8.4, 13.2 + i * 8.4);
     torso(63, (ph, y, y0) => (E.some((e, k) => k % 2 === 0 && y0 > e && y0 < E[k + 1]) ? shade(O.a, 0.7) : shade(O.a, 0.94 + 0.06 * Math.cos(ph * 14))), E);   // rows of padding, stitched between
@@ -695,9 +696,9 @@ export function buildCharacter(look) {
   // ear to ear, then hangs down the chest; its locks are cut into it, darker in the grooves, and end in a scalloped hem.
   {
     // over a poncho it is tipped out to clear it, and hangs straight again below the poncho's hem
-    const bl = 1 + 0.4 * SV.beardL, bw = 1 + 0.3 * SV.beardW, z0 = HF - 2.5, bgP = grp(head, 0, 6, 8), bg = grp(bgP, 0, -6, -8); bgP.rotation.x = st === 'poncho' ? -0.3 : -0.05;
+    const bl = 1 + 0.4 * SV.beardL, bw = 1 + 0.3 * SV.beardW, z0 = HF - 2.5, bgP = grp(head, 0, 6, 8), bg = grp(bgP, 0, -6, -8); bgP.rotation.x = st === 'poncho' ? -0.3 : st === 'ghillie' ? -0.4 : -0.05;   // tipped out over a poncho or a ghillie cloak (NOTES 135)
     const lum = new THREE.Color(HC).getHSL({}).l, pale = lum > 0.62, BCm = pale ? shade(HC, 0.92) : HC, BDm = pale ? shade(HC, 0.8) : BD, mc = pale ? HC : new THREE.Color(HC).offsetHSL(0, 0.03, 0.13).getHex();
-    const bz = (y) => (st === 'poncho' && y < -40 ? (y + 40) * 0.31 : 0);
+    const bz = (y) => (st === 'poncho' && y < -40 ? (y + 40) * 0.31 : st === 'ghillie' && y < -62 ? (y + 62) * 0.42 : 0);
     const room = (HIP + 60) / HS - 22, cap = (L, k) => Math.min(L, room / k);
     // style: length, half width down it, thickness down it, locks across, hem shape, how deep the grooves are, how much the hem scallops
     const ST0 = {
@@ -730,7 +731,7 @@ export function buildCharacter(look) {
         T *= 1 - P.A + P.A * Math.sqrt(k);
         return [x, y, z, n.x, n.y, n.z, T, P.curly ? 0.55 + 0.45 * Math.sqrt(k) : 0.68 + 0.32 * Math.pow(k, 0.6)];
       };
-      const key = 'beard' + JSON.stringify([BE, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), st === 'poncho', Math.round(room)]);
+      const key = 'beard' + JSON.stringify([BE, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), st === 'poncho' ? 1 : st === 'ghillie' ? 2 : 0, Math.round(room)]);
       front = shell(bg, BCm, key, P.N * (P.curly ? 9 : 8), P.curly ? 72 : 44, F);
       if (BE === 'braid') plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm);
       if (BE === 'twin') for (const s of [-1, 1]) plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm);

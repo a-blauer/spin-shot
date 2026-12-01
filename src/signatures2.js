@@ -8,6 +8,7 @@
 //   pTick / pHit / pWall / pEnd / pGone    the life of a projectile this weapon threw
 import * as THREE from 'three';
 import { V3, clamp, GOLD, near, say, front, later, mark, dist, camDir, cone, asShot } from './sigkit.js';
+import { Meta } from './meta.js';
 
 const UP = V3(0, 1, 0);
 const T_ = (p) => p.game.time;
@@ -42,7 +43,7 @@ export const SIG2 = {
   // ------------------------------------------------------------------ thrown and returning
   'Come-Back Kid': {
     name: 'Catch', short: 'A boomerang. It hits on the way out and back, harder each time, and you catch it.',
-    text: 'One boomerang, no ammunition. It cuts through everything on the way out and again on the way back, 20% deadlier for each thing it hits, six times over. Each evolution throws it faster and farther. Catch it and the next throw keeps half of what it built; walls send it home early.',
+    text: 'One boomerang, no ammunition. It cuts through everything on the way out and again on the way back, 20% deadlier for each thing it hits, six times over. Catch it and the next throw keeps half of what it built; walls send it home early.',
     play: 'Throw past them, not at them, then step so the return passes through the pack. Stand still and it comes straight back.', fav: ['Heavy Rounds', 'Serrated', 'Swiftness'],
     free: true, snd: ['S_SwingBig', 0.7, 1.15],
     ammo: (p, S, W, g) => [g.out && T_(p) < g.lost ? '0' : '1', g.out && T_(p) < g.lost ? 'IN THE AIR' : 'IN HAND'],
@@ -205,7 +206,7 @@ export const SIG2 = {
   // ------------------------------------------------------------------ light and sound
   'Hall of Mirrors': {
     name: 'Bank Shot', short: 'A beam that bounces off walls three times, 50% stronger after each bounce.',
-    text: 'A beam of light that goes through everything and bounces off three walls. Every bounce makes it half as strong again, and each new leg can hit the same enemy again. Each ricochet part is two more bounces.',
+    text: 'A beam of light that goes through everything and bounces off three walls. Every bounce makes it half as strong again, and each new leg can hit the same enemy again. The Bullet Bounce mod adds more bounces.',
     play: 'The straight shot is the weak one. Find the corner that sends it back through the room twice.', fav: ['Ricochet', 'Heavy Rounds', 'Hollow Tip'], aff: { Ricochet: 1 },
     fire(p, S, W, g, C, F) {
       const G = p.game, col = [1, 0.4, 0.85], n = 3 + 2 * Math.round(Math.max(0, p.stat('Ricochet')));
@@ -319,19 +320,17 @@ export const SIG2 = {
     hud: (p, S, W, g) => (g.hot > 0 ? [`LET IT RIDE  +${g.hot * 15}%`, g.hot >= 6 ? '#ffd23a' : '#ffb347'] : null),
   },
   'House Edge': {
-    name: 'Raise', short: 'Fires chips and is fed with money. Hold the trigger to raise: dearer and deadlier.',
-    text: 'It shoots chips and it is loaded with your money: a dollar a chip to start. Every chip in a burst raises the stake, another dollar every third chip and 5% more damage every one, up to +165%. A kill pays $15 plus three times the stake. Broke, it fires at 40%.',
-    play: 'Short bursts are cheap and weak; long ones are ruinous and devastating. Kill with the big chips and it pays for itself.', fav: ['Hollow Tip', 'Heavy Rounds', 'Rapid Bolt'], aff: { MoneyGain: 1.5 }, proc: { Money: 2 },
-    free: true, stake: (g) => 1 + Math.floor((g.raise || 0) / 3),
-    ammo(p, S, W, g) { return ['$' + this.stake(g), 'A CHIP']; },
+    name: 'Raise', short: 'Fires chips with no ammo. Hold the trigger to raise: every chip in a burst hits harder, and big kills pay spores.',
+    text: 'It shoots chips and never runs dry. Every chip in a burst raises the stake: 5% more damage each, up to +165%. Let go for half a second and the stake resets. A kill pays a spore for every eleven chips of the burst so far.',
+    play: 'Short bursts are cheap and weak; long ones are ruinous and devastating. Kill with the big chips and it pays for itself.', fav: ['Hollow Tip', 'Heavy Rounds', 'Rapid Bolt'], aff: { FireRate: 1.25 },
+    free: true, stake: (g) => 1 + Math.floor((g.raise || 0) / 11),
+    ammo(p, S, W, g) { return ['+' + (g.raise || 0) * 5 + '%', 'RAISE']; },
     shot(p, S, W, g, C) {
       const T = T_(p); if (T - (g.lastT || -9) > 0.5) g.raise = 0; g.lastT = T;
-      const st = this.stake(g) * 10;
-      if (p.money >= st) { p.money -= st; C.stake = st; C.mult *= 1 + 0.05 * (g.raise || 0); C.tracer = [0.3 + 0.02 * (g.raise || 0), 0.85, 0.45]; }
-      else { C.mult *= 0.4; C.stake = 0; if (T > (g.sayT || 0)) { g.sayT = T + 2; say(p, front(p), 'BROKE', [1, 0.4, 0.35]); } }
+      C.stake = this.stake(g); C.mult *= 1 + 0.05 * (g.raise || 0); C.tracer = [0.3 + 0.02 * (g.raise || 0), 0.85, 0.45];   // no money any more (NOTES 135)
       g.raise = Math.min(33, (g.raise || 0) + 1);
     },
-    kill(p, E, C) { if (C.stake && !C.paid) { C.paid = true; p.addMoney(150 + C.stake * 3, true); } },
+    kill(p, E, C) { if (C.stake > 1 && !C.paid) { C.paid = true; const n = C.stake - 1; Meta.addSpores(n); p.sporesRun = (p.sporesRun || 0) + n; say(p, E.pos, `+${n} SPORE${n > 1 ? 'S' : ''}`, [0.75, 1, 0.5]); } },
     tick(p, S, W, g) { if (g.raise > 0 && T_(p) - (g.lastT || 0) > 0.5) g.raise = 0; },
     hud: (p, S, W, g) => (g.raise > 1 ? [`RAISE  +${g.raise * 5}%`, g.raise >= 33 ? '#ffd23a' : '#7fe0a0'] : null),
   },
@@ -352,7 +351,7 @@ export const SIG2 = {
   },
   'One-Armed Bandit': {
     name: 'Pull the Lever', short: 'Every reload spins three reels that decide what the magazine does.',
-    text: 'Every reload spins three reels and the magazine does what they say. Cherries burn, bells arc to the enemy beside the one you hit, bars burst every third round, sevens crit and pay. Two the same doubles it. Three the same is the jackpot: all of it twice over and half as much damage again.',
+    text: 'Every reload spins three reels and the magazine does what they say. Cherries burn, bells arc to the enemy beside the one you hit, bars burst every third round, sevens crit and shake loose spores. Two the same doubles it. Three the same is the jackpot: all of it twice over and half as much damage again.',
     play: 'Do not like the spin? Reload. Reload speed is how often you get to pull, and a jackpot magazine is worth waiting for.', fav: ['Quick Hands', 'Extended Mag', 'Keen Sight'], aff: { ReloadSpeed: 2 },
     spin(p, g) {
       const r = []; for (let k = 0; k < 3; k++) r.push(k && Math.random() < 0.3 ? r[k - 1] : Math.floor(Math.random() * 4));
@@ -366,7 +365,7 @@ export const SIG2 = {
     post(p, E, C, g, h) {
       const G = p.game, ch = this.n(g, 0), be = this.n(g, 1), ba = this.n(g, 2), sv = this.n(g, 3);
       if (ch && !h.killed) E.applyBurn(h.dealt * 0.25 * ch, 3);
-      if (sv && !h.killed) p.addMoney(10 * sv, true);
+      if (sv && !h.killed && Math.random() < 0.03 * sv) { Meta.addSpores(1); p.sporesRun = (p.sporesRun || 0) + 1; }   // sevens pay spores now (NOTES 135)
       if (be && G.time > (g.arcT || 0)) { g.arcT = G.time + 0.14; let k = 0; for (const O of near(G, E.pos, 620, E)) { if (k++ >= Math.min(3, be)) break; G.fx.arc(E.pos, O.pos, [0.6, 0.85, 1]); p.dealDamage(O, h.dealt * 0.35, O.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.6, 0.85, 1]); } }
       if (ba && g.shotN % 3 === 0 && !C.barDone) { C.barDone = true; p.explodeAt(h.at, 150 * (1 + p.stat('ExplosionRadius')), C.base * 0.6 * ba, 0, true, false, [1, 0.6, 0.25], E); }
     },

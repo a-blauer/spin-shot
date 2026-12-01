@@ -184,7 +184,7 @@ export function makeVillageUI(H) {
         if (!host || !ch || !open || (kind !== 'shop' && kind !== 'gunshop')) return;
         const w = Math.max(200, host.clientWidth | 0), h2 = Math.max(200, host.clientHeight | 0);
         P.R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); P.R.setSize(w, h2, false); cam.aspect = w / h2; cam.updateProjectionMatrix();
-        t += dt; ch.rotation.y = spin + Math.sin(t * 0.5) * 0.25; animateCharacter(ch, t, 0, { preview: true });
+        t += dt; ch.rotation.y = S.fixed !== undefined ? S.fixed : spin + Math.sin(t * 0.5) * 0.25;   // fixed: tests hold a view animateCharacter(ch, t, 0, { preview: true });
         zoom += (want - zoom) * Math.min(1, dt * 5);
         // the whole hat in view however tall it is: from the shoulders to the tip, with room round it
         const R = ch.userData.rig, top = (R.topY || 220) + 12, hy = R.headY || 130, z = Math.max(0, zoom), lo = Math.max(0, -zoom), span = top - (hy - 60);
@@ -192,7 +192,7 @@ export function makeVillageUI(H) {
         cam.position.set(0, ty + 20, dist); cam.lookAt(0, ty, 0); P.R.render(scene, cam);
       },
     };
-    return S;
+    window.__vstage = S; return S;
   }
 
   // ------------------------------------------------------------------ the Lectern: Mother Inkcap's book of pages

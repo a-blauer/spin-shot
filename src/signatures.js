@@ -35,8 +35,8 @@ export const SIG = {
     hud: (p, S, W, g) => (g.gold > 0 ? [`GOLD ROUNDS  x${g.gold}`, '#ffd23a'] : null),
   },
   'Saloon Six': {
-    name: 'Sixth Chamber', short: 'Six rounds, always. The sixth crits for double. Magazine parts add damage.',
-    text: 'The cylinder always holds six: anything that would add rounds adds that much damage instead. The sixth round always crits and hits twice as hard.',
+    name: 'Sixth Chamber', short: 'Six rounds, always. The sixth crits for double. Magazine size adds damage instead.',
+    text: 'The cylinder always holds six: magazine size adds that much damage instead. The sixth round always crits and hits twice as hard.',
     play: 'Count your shots. Spend five on the crowd and save the sixth for something that deserves it.', fav: ['Extended Mag', 'Quick Hands', 'Hollow Tip'], aff: { MagSize: 1.5, ReloadSpeed: 1.5 },
     mag: () => 6,
     sheet: (p, S) => ({ dmg: 1 + Math.max(0, p.stat('MagSize')) + 0.1 * p.evoTier(S) }),
@@ -57,12 +57,12 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ SMGs
   'Back-Alley': {
-    name: 'Mugger', short: 'Within 4.5 m: +50% damage and life steal. Weak at range.',
-    text: 'Inside four and a half metres it hits 50% harder and steals life with every bullet. Past fifteen metres it does a quarter less.',
-    play: 'Stay in their faces. The closer the fight, the more it pays and the more it heals.', fav: ['Leech Rounds', 'Heavy Rounds', 'Rapid Bolt'], aff: { Lifesteal: 2 }, proc: { Money: 2 },
+    name: 'Mugger', short: 'Within 4.5 m: +50% damage, life steal, and close kills drop a spore. Weak at range.',
+    text: 'Inside four and a half metres it hits 50% harder and steals life with every bullet, and a kill up close shakes loose a spore. Past fifteen metres it does a quarter less.',
+    play: 'Stay in their faces. The closer the fight, the more it pays and the more it heals.', fav: ['Leech Rounds', 'Heavy Rounds', 'Rapid Bolt'], aff: { Lifesteal: 2 },
     pre: (p, E) => { const d = dist(p, E); return d < 450 ? 1.5 : 1.5 - 0.75 * clamp((d - 450) / 1050, 0, 1); },
     post(p, E, C, g, h) { if (dist(p, E) < 450 + E.radius) p.combatHeal(h.dealt * (0.015 + p.stat('Lifesteal'))); },
-    kill(p, E) { if (dist(p, E) < 450 + E.radius) { const pay = Math.round((E.money || 0) * 0.5) + 50; p.addMoney(pay, true); if (p.game.descent && C && C.S) C.S.evoK = (C.S.evoK || 0) + (E.isBoss ? 10 : E.elite ? 3 : 1); say(p, E.pos, 'MUGGED', GOLD, 0.95); } },
+    kill(p, E) { if (dist(p, E) < 450 + E.radius) { Meta.addSpores(1); p.sporesRun = (p.sporesRun || 0) + 1; say(p, E.pos, 'MUGGED', GOLD, 0.95); } },   // a spore, not money (NOTES 135)
   },
   "Hornet's Nest": {
     name: 'Swarm', short: 'Each hit on one target adds +2.5% damage, to +75%, then spills over.',
@@ -104,7 +104,7 @@ export const SIG = {
   },
   'Lawman AR': {
     name: 'Warrant', short: 'Hits make the target take +3% from everything, to +36%.',
-    text: 'Every hit serves a warrant: the target takes 3% more damage from everything (your other gun, fire, blasts, the blade) up to +36%, for six seconds. The first four rounds of a burst go exactly where you point.',
+    text: 'Every hit serves a warrant: the target takes 3% more damage from everything (your other gun, fire, blasts, your spells) up to +36%, for six seconds. The first four rounds of a burst go exactly where you point.',
     play: 'The set-up gun. Paint the big one, then swap to something heavy while the warrant stands.', fav: ['Extended Mag', 'Split Barrel', 'Cryo Cell'], aff: { MagSize: 1.5, Multishot: 1.5 },
     shot(p, S, W, g) { const T = p.game.time; if (T - (g.lastT || -9) > 0.3) g.burst = 0; g.burst = (g.burst || 0) + 1; g.lastT = T; },
     spread: (p, S, W, g) => ((g.burst || 0) <= 4 ? 0.12 : 1),
@@ -123,10 +123,11 @@ export const SIG = {
     kill(p, E, C, g, h) { if (dist(p, E) > 2900 && p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 1.5; say(p, E.pos, 'LONG SHOT', [0.8, 0.9, 1]); } },
   },
   'Gold Rush': {
-    name: 'Paydirt', short: 'Pays on every hit, and hits harder the richer you are: up to +100% at $6,000.',
-    text: 'Every hit pays, and the gun hits harder the more money you are carrying: +1% for every $60, up to +100% at $6,000.',
-    play: 'A reason not to spend. Hoard and it becomes a monster; every purchase is a choice to weaken it.', fav: ['Heavy Rounds', 'Rapid Bolt', 'Keen Sight'], aff: { MoneyGain: 1.5 }, proc: { Money: 2 },
-    rich: (p) => clamp(p.money / 60000, 0, 1),
+    name: 'Paydirt', short: 'Hits can shake loose spores, and it hits harder the more spores you find in a level: up to +100% at 500.',
+    text: 'One hit in twenty-five shakes a spore loose. The gun hits harder the more spores you have found on this level: +1% for every 5, up to +100% at 500.',
+    play: 'A reason not to spend. Hoard and it becomes a monster; every purchase is a choice to weaken it.', fav: ['Heavy Rounds', 'Rapid Bolt', 'Keen Sight'], aff: { HeadshotDamage: 1.25 },
+    rich: (p) => clamp((p.sporesRun || 0) / 500, 0, 1),   // spores found this level, not money (NOTES 135)
+    post(p, E, C, g, h) { if (Math.random() < 0.04) { Meta.addSpores(1); p.sporesRun = (p.sporesRun || 0) + 1; } },
     sheet(p) { return { dmg: 1 + this.rich(p) }; },
     shot(p, S, W, g, C) { C.mult *= 1 + this.rich(p); },
     hud(p) { const r = this.rich(p); return [`PAYDIRT  +${Math.round(r * 100)}%`, r >= 1 ? '#ffd23a' : '#d8c890']; },
@@ -172,8 +173,8 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ machine guns
   'Iron Mule': {
-    name: 'Mule Kick', short: 'Every sixth round is a triple-damage slug. On-hit parts go off twice as often.',
-    text: 'Every sixth round is a heavy slug: triple damage, a small blast, and it floors what it hits. Parts that trigger on a hit (fire, frost, bleed, arc, blast, gold) go off twice as often on this gun.',
+    name: 'Mule Kick', short: 'Every sixth round is a triple-damage slug. Element mods go off twice as often.',
+    text: 'Every sixth round is a heavy slug: triple damage, a small blast, and it floors what it hits. Element mods (fire, ice, blood, shock) go off twice as often on this gun.',
     play: 'The gun to hang effects on. Stack the elemental parts and the belt does the rest.', fav: ['Incendiary', 'Cryo Cell', 'Arc Coil', 'Blast Cap', 'Serrated'], proc: 2,
     shot(p, S, W, g, C) { g.n = (g.n || 0) + 1; if (g.n % 6 === 0) { C.mult *= 3; C.slug = true; C.tracer = [1, 0.6, 0.2]; p.addShake(0.45); p.play('S_Blunt', 0.35, 0.8); } },
     post(p, E, C, g, h) {
@@ -283,7 +284,7 @@ export const SIG = {
   // ------------------------------------------------------------------ wonder weapons
   Buzzsaw: {
     name: 'Rip Saw', short: 'Blades hit 30% harder after each wall bounce, and every cut bleeds.',
-    text: 'A blade hits 30% harder after every wall it bounces off, and every cut bleeds for 40% more. Each ricochet part adds two bounces.',
+    text: 'A blade hits 30% harder after every wall it bounces off, and every cut bleeds for 40% more. The Bullet Bounce mod adds more bounces.',
     play: 'A small-room gun. Fire into corners and along walls, not at the enemy: the third bounce is the one that counts.', fav: ['Ricochet', 'Serrated', 'Piercing Tip'], aff: { Ricochet: 2 }, proc: { Bleed: 2 }, bounceGain: 0.3,
     sawBounces: (p) => 2 * Math.round(Math.max(0, p.stat('Ricochet'))),
     post(p, E, C, g, h) { if (!h.killed) E.applyBleed(h.dealt * 0.4); },
@@ -312,7 +313,7 @@ export const SIG = {
     hud: (p, S) => (S.ammo > 0 && S.ammo < p.magSize(S) ? [`RELOAD THROWS  ${Math.min(45, S.ammo * 3)}`, '#cfd6de'] : null),
   },
   'Black Cat': {
-    name: 'Jinx', short: 'No crit ceiling: past 100% it rolls double crits. Each non-crit adds +20% luck.',
+    name: 'Jinx', short: 'No crit ceiling: past 100% it rolls double crits. Each shot that does not crit adds +20% crit chance to the next.',
     text: 'Crit chance has no ceiling on this rifle: anything past 100% is the chance of a double crit, half as hard again. Every shot that fails to crit, or hits nothing, adds +20% to the next until one does.',
     play: 'The luck gun. Stack crit chance past the point of sense and every shot is the lucky one.', fav: ['Keen Sight', 'Hollow Tip', 'Marksman Scope'], aff: { CritChance: 1.5, CritDamage: 1.5 }, critCap: 9,
     critAdd: (p, E, C, g) => 0.2 * (g.pity || 0),
