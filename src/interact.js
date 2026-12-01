@@ -669,53 +669,53 @@ export class Interactable {
       case 'Door': {
         let where = this.label;
         if (G.zones[this.zoneA] && G.zones[this.zoneB]) where = G.zones[this.zoneA].unlocked ? G.zones[this.zoneB].name : G.zones[this.zoneA].name;
-        return `[E] Open ${where}  $${cash(this.cost)}`;
+        return `[F] Open ${where}  $${cash(this.cost)}`;
       }
       case 'WallBuy': {
         const n = G.data.weapons[this.weapon].name;
-        if (G.descent) { const D = G.data.weapons[this.weapon]; return player && player.hasWeapon(this.weapon) ? `[E] ${n}: refill its ammo` : `[E] Take ${n}\n${D.rarity} ${D.cls.toLowerCase()}.  ${D.desc}`; }
-        if (player && player.hasWeapon(this.weapon)) return `[E] ${n} ammo  $${cash(Math.floor(this.cost / 2))}`;
-        return `[E] ${n}  $${cash(this.cost)}`;
+        if (G.descent) { const D = G.data.weapons[this.weapon]; return player && player.hasWeapon(this.weapon) ? `[F] ${n}: refill its ammo` : `[F] Take ${n}\n${D.rarity} ${D.cls.toLowerCase()}.  ${D.desc}`; }
+        if (player && player.hasWeapon(this.weapon)) return `[F] ${n} ammo  $${cash(Math.floor(this.cost / 2))}`;
+        return `[F] ${n}  $${cash(this.cost)}`;
       }
       case 'Chest': {
-        if (this.spells) return player && player.spellChestDone && player.spellChestDone(this) ? 'You have taken your spell from this chest' : '[E] Open the chest\nTake one of three spells for the rest of this run.';
+        if (this.spells) return player && player.spellChestDone && player.spellChestDone(this) ? 'You have taken your spell from this chest' : '[F] Open the chest\nTake one of three spells for the rest of this run.';
         const names = ['Wooden', 'Iron', 'Gilded', 'Reliquary'], T = this.tier;
-        if (this.free) return `[E] Open the ${names[T]} chest  (free)\nOne ${RARITIES[T].toLowerCase()} or ${RARITIES[T + 1].toLowerCase()} buff: your pick of three.`;
-        return `[E] Open the ${names[T]} chest  $${cash(player ? player.chestPrice(T) : 100)}\nOne ${RARITIES[T].toLowerCase()} or ${RARITIES[T + 1].toLowerCase()} buff. Every chest you open makes the next one dearer.`;
+        if (this.free) return `[F] Open the ${names[T]} chest  (free)\nOne ${RARITIES[T].toLowerCase()} or ${RARITIES[T + 1].toLowerCase()} buff: your pick of three.`;
+        return `[F] Open the ${names[T]} chest  $${cash(player ? player.chestPrice(T) : 100)}\nOne ${RARITIES[T].toLowerCase()} or ${RARITIES[T + 1].toLowerCase()} buff. Every chest you open makes the next one dearer.`;
       }
       case 'MysteryBox': {
         const B = this.box;
-        if (B.state === 'offer') { const tk = B.prize2 >= 0 && B.pick === 1 ? B.prize2 : B.prize, D = isMelee(tk) ? MELEE[tk - MELEE_CODE] : G.data.weapons[tk]; return `${B.prize2 >= 0 ? 'Look at the one you want.  ' : ''}[E] Take ${D.name}${isMelee(tk) ? `  (replaces your ${MELEE[player.meleeDef || 0].name})` : ''}\n${D.rarity}${isMelee(tk) ? ` melee weapon, for your melee slot.  Damage ${D.dmg}, ${(D.range / 100).toFixed(1)} m reach` : ' ' + (D.cls === 'Wonder' ? 'wonder weapon' : D.cls.toLowerCase()) + `.  Damage ${D.dmg}${D.pellets > 1 ? ' x' + D.pellets : ''}, ${D.rate.toFixed(1)}/s, mag ${D.mag}`}.  ${D.desc}`; }
+        if (B.state === 'offer') { const tk = B.prize2 >= 0 && B.pick === 1 ? B.prize2 : B.prize, D = isMelee(tk) ? MELEE[tk - MELEE_CODE] : G.data.weapons[tk]; return `${B.prize2 >= 0 ? 'Look at the one you want.  ' : ''}[F] Take ${D.name}${isMelee(tk) ? `  (replaces your ${MELEE[player.meleeDef || 0].name})` : ''}\n${D.rarity}${isMelee(tk) ? ` melee weapon, for your melee slot.  Damage ${D.dmg}, ${(D.range / 100).toFixed(1)} m reach` : ' ' + (D.cls === 'Wonder' ? 'wonder weapon' : D.cls.toLowerCase()) + `.  Damage ${D.dmg}${D.pellets > 1 ? ' x' + D.pellets : ''}, ${D.rate.toFixed(1)}/s, mag ${D.mag}`}.  ${D.desc}`; }
         if (B.state !== 'idle') return '';
-        if (G.descent) { const n = player ? player.boxRolls || 0 : 0; return n > 0 ? `[E] Mystery box  (free: ${n} roll${n > 1 ? 's' : ''} left in this room)\nA random weapon. Take it or leave it.` : 'The mystery box is spent for this room'; }
-        return `[E] Mystery box  $${cash(Math.round(950 * (player ? player.priceMult() : 1)))}\nA random weapon. It moves on after a few uses.`;
+        if (G.descent) { const n = player ? player.boxRolls || 0 : 0; return n > 0 ? `[F] Mystery box  (free: ${n} roll${n > 1 ? 's' : ''} left in this room)\nA random weapon. Take it or leave it.` : 'The mystery box is spent for this room'; }
+        return `[F] Mystery box  $${cash(Math.round(950 * (player ? player.priceMult() : 1)))}\nA random weapon. It moves on after a few uses.`;
       }
-      case 'Compressor': return '[E] The Compressor\nPress two parts at V into one slot.';
+      case 'Compressor': return '[F] The Compressor\nPress two parts at V into one slot.';
       case 'HighRoller': {
-        if (player && player.wield) { const MW = MELEE[player.meleeDef || 0], mt = player.meleeTier || 0; return mt >= HONE_MAX ? `${MW.name} +${mt} is as sharp as it gets` : `[E] Hone ${MW.name}${mt ? ' +' + mt : ''}  $${cash(player.honeCost())}\n+30% damage, more reach and a faster swing (${mt} of ${HONE_MAX}). Honing stays with you if you change blades.`; }
-        if (G.descent && player) { const n = Object.values(player.coreInv || {}).reduce((x, y) => x + y, 0), t = player.weapons.reduce((x, S) => x + (S.def >= 0 && player.tuneOffer(S) ? 1 : 0), 0); return `[E] Workbench\n${[n ? `${n} part${n > 1 ? 's' : ''} in your bag` : '', t ? `${t} element${t > 1 ? 's' : ''} to choose` : ''].filter(Boolean).join('  -  ') || 'Your guns and their parts'}`; }
+        if (player && player.wield) { const MW = MELEE[player.meleeDef || 0], mt = player.meleeTier || 0; return mt >= HONE_MAX ? `${MW.name} +${mt} is as sharp as it gets` : `[F] Hone ${MW.name}${mt ? ' +' + mt : ''}  $${cash(player.honeCost())}\n+30% damage, more reach and a faster swing (${mt} of ${HONE_MAX}). Honing stays with you if you change blades.`; }
+        if (G.descent && player) { const n = Object.values(player.coreInv || {}).reduce((x, y) => x + y, 0), t = player.weapons.reduce((x, S) => x + (S.def >= 0 && player.tuneOffer(S) ? 1 : 0), 0); return `[F] Workbench\n${[n ? `${n} part${n > 1 ? 's' : ''} in your bag` : '', t ? `${t} element${t > 1 ? 's' : ''} to choose` : ''].filter(Boolean).join('  -  ') || 'Your guns and their parts'}`; }
         const J = player && player.benchJob;
-        if (J) return J.t > 0 ? `Working on ${G.data.weapons[J.def].name}  -  ${Math.ceil(J.t)}s` : `[E] Claim the ${G.data.weapons[J.def].name} upgrade`;
+        if (J) return J.t > 0 ? `Working on ${G.data.weapons[J.def].name}  -  ${Math.ceil(J.t)}s` : `[F] Claim the ${G.data.weapons[J.def].name} upgrade`;
         const S = player && player.slot, W = S && S.def >= 0 ? G.data.weapons[S.def] : null;
         if (!W) return 'Hold a gun to work on it';
         if (S.mods.length >= 4) return `${W.name} is fully tuned`;
-        return `[E] Tune ${W.name}  $${cash(player.benchCost(S))}\nTune-up ${S.mods.length + 1} of 4: +20% damage, +15% magazine and reserve, +5% fire rate and reload on this gun.${G.descent ? '' : ' Takes 10 seconds, then claim it here.'} Draw your blade (X) to hone it instead.`;
+        return `[F] Tune ${W.name}  $${cash(player.benchCost(S))}\nTune-up ${S.mods.length + 1} of 4: +20% damage, +15% magazine and reserve, +5% fire rate and reload on this gun.${G.descent ? '' : ' Takes 10 seconds, then claim it here.'} Draw your blade (X) to hone it instead.`;
       }
-      case 'AmmoCrate': { const w = player ? Math.ceil((player.ammoReady || 0) - G.time) : 0; if (w > 0) return `Ammo box ready in ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}`; return this.cost > 0 ? `[E] Refill ammo  $${cash(this.cost)}` : '[E] Refill ammo  (free)\nOnce every 1:30.'; }
-      case 'ExitBell': return (this.game.barricadeT > 0 ? `[E] Lower the barricade  (${Math.ceil(this.game.barricadeT)}s left)` : this.game.barricadeCd > 0 ? `Barricade ready in ${Math.ceil(this.game.barricadeCd)}s` : '[E] Barricade the doors for 3 minutes');
-      case 'Slots': return this.slot.busy ? '' : `[E] Pull the lever  $${cash(player ? player.slotPrice() : this.cost)}\nThree of a kind or a pair pays a better upgrade. Every pull pays something.`;
+      case 'AmmoCrate': { const w = player ? Math.ceil((player.ammoReady || 0) - G.time) : 0; if (w > 0) return `Ammo box ready in ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}`; return this.cost > 0 ? `[F] Refill ammo  $${cash(this.cost)}` : '[F] Refill ammo  (free)\nOnce every 1:30.'; }
+      case 'ExitBell': return (this.game.barricadeT > 0 ? `[F] Lower the barricade  (${Math.ceil(this.game.barricadeT)}s left)` : this.game.barricadeCd > 0 ? `Barricade ready in ${Math.ceil(this.game.barricadeCd)}s` : '[F] Barricade the doors for 3 minutes');
+      case 'Slots': return this.slot.busy ? '' : `[F] Pull the lever  $${cash(player ? player.slotPrice() : this.cost)}\nThree of a kind or a pair pays a better upgrade. Every pull pays something.`;
       case 'ArmsRoulette': {
         const W = this.wheel;
         if (W.state === 'spin') return '';
-        if (W.state === 'prize') { const D = isMelee(W.prize) ? MELEE[W.prize - MELEE_CODE] : G.data.weapons[W.prize]; return `[E] Claim ${D.name}\n${D.rarity}${isMelee(W.prize) ? ` melee weapon.  Damage ${D.dmg}, ${(D.range / 100).toFixed(1)} m reach` : ' ' + (D.cls === 'Wonder' ? 'wonder weapon' : D.cls.toLowerCase()) + `.  Damage ${D.dmg}${D.pellets > 1 ? ' x' + D.pellets : ''}, ${D.rate.toFixed(1)}/s, mag ${D.mag}`}.  ${D.desc}`; }
-        return `[E] Spin the wheel  $${cash(Math.round(950 * (player ? player.priceMult() : 1)))}\nYou win a weapon of the colour it stops on. Black is a bust.`;
+        if (W.state === 'prize') { const D = isMelee(W.prize) ? MELEE[W.prize - MELEE_CODE] : G.data.weapons[W.prize]; return `[F] Claim ${D.name}\n${D.rarity}${isMelee(W.prize) ? ` melee weapon.  Damage ${D.dmg}, ${(D.range / 100).toFixed(1)} m reach` : ' ' + (D.cls === 'Wonder' ? 'wonder weapon' : D.cls.toLowerCase()) + `.  Damage ${D.dmg}${D.pellets > 1 ? ' x' + D.pellets : ''}, ${D.rate.toFixed(1)}/s, mag ${D.mag}`}.  ${D.desc}`; }
+        return `[F] Spin the wheel  $${cash(Math.round(950 * (player ? player.priceMult() : 1)))}\nYou win a weapon of the colour it stops on. Black is a bust.`;
       }
       case 'UpgradeCounter': case 'StatBooth': {
         const w = player && player.focusWare; if (!w) return 'Look at an item to see it';
         const f = w.info(player);
-        return `${f.price != null ? '[E] ' : ''}${f.name}${f.price != null ? '  $' + f.price.toLocaleString() : ''}${f.desc ? '\n' + f.desc : ''}`;
+        return `${f.price != null ? '[F] ' : ''}${f.name}${f.price != null ? '  $' + f.price.toLocaleString() : ''}${f.desc ? '\n' + f.desc : ''}`;
       }
-      default: return `[E] ${STATION_NAMES[this.type] || this.type}`;
+      default: return `[F] ${STATION_NAMES[this.type] || this.type}`;
     }
   }
 

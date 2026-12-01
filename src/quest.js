@@ -85,9 +85,9 @@ export class Quest {
     } else if (D.type === 'order') {
       const seq = D.at.map((a, k) => k); for (let k = seq.length - 1; k > 0; k--) { const j = Math.floor(rand() * (k + 1)); [seq[k], seq[j]] = [seq[j], seq[k]]; }
       S.seq = seq; S.k = 0;
-      S.bells = D.at.map((a) => this.spot(a)).map((a, k) => { const I = this.bell(a, a[3] || 0, col, seq.indexOf(k) + 1); I.q.usable = () => this.S === S && !I.rung; I.q.prompt = () => `[E] ${D.prompt || 'Ring it'}`; I.q.use = () => this.event(['o', this.i, k]); return I; });
+      S.bells = D.at.map((a) => this.spot(a)).map((a, k) => { const I = this.bell(a, a[3] || 0, col, seq.indexOf(k) + 1); I.q.usable = () => this.S === S && !I.rung; I.q.prompt = () => `[F] ${D.prompt || 'Ring it'}`; I.q.use = () => this.event(['o', this.i, k]); return I; });
     } else if (D.type === 'use') {
-      const at = this.spot(D.at), I = this.lever(at, at[3] || 0, col); I.q.usable = () => this.S === S; I.q.prompt = () => `[E] ${D.prompt || 'Use'}`; I.q.use = () => this.event(['u', this.i]);
+      const at = this.spot(D.at), I = this.lever(at, at[3] || 0, col); I.q.usable = () => this.S === S; I.q.prompt = () => `[F] ${D.prompt || 'Use'}`; I.q.use = () => this.event(['u', this.i]);
     } else if (D.type === 'hold') {
       const c = this.spot(D.at); S.pos = to3(c); S.r = D.r || 550; S.time = D.time || 35; S.t = 0;
       for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; this.post(this.spot([c[0] + Math.cos(a) * S.r, c[1] + Math.sin(a) * S.r, c[2]]), col); }

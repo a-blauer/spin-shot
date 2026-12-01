@@ -576,6 +576,7 @@ export class ViewModel {
   meleeShow(W) { this.meleeBuild(W); this.mT = 0; this.mDur = 0.5; this.mStep = 3; }   // new weapon: flourish it once
   meleeSwing(W, step, dur) { if (this.mgName !== W.name || !this.mg) this.meleeBuild(W); this.mT = 0; this.mDur = dur; this.mStep = step; this.mReach = W.range; }
   tickMelee(dt) {
+    if (typeof window !== "undefined" && window.__mFreeze != null) { this.mT = window.__mFreeze; this.mDur = 1; }   // tests: hold a swing at one point
     if (!this.mg) { this.mDip = 0; return; }
     const active = this.mT !== undefined && this.mT < this.mDur && !this.hidden && !this.scoped;
     this.mDip = (this.mDip || 0) + ((active ? 1 : 0) - (this.mDip || 0)) * Math.min(1, dt * (active ? 40 : 14));   // gun drops out of the way, then comes back up

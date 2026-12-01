@@ -191,7 +191,7 @@ export const Net = {
     const g = this.game, all = g.enemies.filter((E) => !E.dead), n = Math.max(1, Math.ceil(all.length / 45));
     this.seq++;
     for (let i = 0; i < n; i++) {
-      this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0), E.bossIndex, E.affixes | 0,
+      this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 100),
         (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0)]) });
     }
@@ -263,7 +263,7 @@ export const Net = {
       if (!E) {
         const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 3) | 0, boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
         this.remoteSpawn = true;
-        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2));
+        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true;
         this.remoteSpawn = false;
         E.id = id; E.remote = true; E.netPos = E.pos.clone(); g.enemies.push(E);
         if (E.isBoss) { if (g.boss && !g.boss.dead && g.boss.bossIndex === E.bossIndex && g.boss.boss && g.boss.boss.mech === 'split') { E.splitRoot = g.boss.splitRoot || g.boss; E.introDone = true; E.splitRoot.splitMax = (E.splitRoot.splitMax || 0) + E.maxHealth; } else g.boss = E; }

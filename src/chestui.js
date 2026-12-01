@@ -128,7 +128,7 @@ export function makeChestUI(H) {
       const m = /^Digit([1-4])$/.exec(e.code) || /^Numpad([1-4])$/.exec(e.code); if (m) { e.preventDefault(); pickSlot(+m[1] - 1); }
       return;
     }
-    if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'Tab') { e.preventDefault(); close(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyF' || e.code === 'Tab') { e.preventDefault(); close(); return; }
     const m = /^Digit([1-3])$/.exec(e.code) || /^Numpad([1-3])$/.exec(e.code); if (m) { e.preventDefault(); pick(+m[1] - 1); }
   }, true);
   addEventListener('keyup', (e) => { if (open) e.stopImmediatePropagation(); }, true);

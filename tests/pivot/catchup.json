@@ -1,0 +1,4 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;window.__village.enterVillage();__sim(10);M.addGunKill('Tin Star',4000);const lv0=M.gunLevel('Tin Star');const k=M.gunCatchUp('Copperhead');M.addGunKill('Copperhead',1);const st=M.gunLevel('Copperhead');window.__village.onVillage('mods');return [lv0,k,st,M.gunCatchUp('Copperhead'),M.gunCatchUp('Tin Star')];})()"},
+ {"wait": 1200, "shot": "catchup"}
+]}

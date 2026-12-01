@@ -65,7 +65,7 @@ export class Mech {
       I.useRadius = bare ? 330 : 210;
       const ready = () => this.g.quest.past(L.need || 0);
       I.q.usable = () => this.cd <= 0;
-      I.q.prompt = () => (ready() ? `[E] Ride the lift ${k ? 'up' : 'down'}` : L.dead || 'The lift has no power');
+      I.q.prompt = () => (ready() ? `[F] Ride the lift ${k ? 'up' : 'down'}` : L.dead || 'The lift has no power');
       I.q.use = (P) => { if (!ready()) { this.g.audio.play('S_Deny', 0.8); return; } this.cd = 2.5; this.send(P, to3(ends[1 - k].at), undefined); this.g.audio.play('S_Chain', 1, 0.6); };
       return I;
     });
@@ -82,7 +82,7 @@ export class Mech {
       for (let s = 0; s < 5; s++) I.part(null, 2, V(52, -56 + s * 28, 286), V(12, 12, 12), C(col), null, 2.6);
       I.useRadius = 200; I.glow = [C(col).r, C(col).g, C(col).b];
       I.q.usable = () => this.cd <= 0;
-      I.q.prompt = () => `[E] Step into the cabinet\n${this.M.cabinetNames ? 'It comes out at ' + this.M.cabinetNames[idx][1 - k] : ''}`;
+      I.q.prompt = () => `[F] Step into the cabinet\n${this.M.cabinetNames ? 'It comes out at ' + this.M.cabinetNames[idx][1 - k] : ''}`;
       I.q.use = (P) => { const o = ends[1 - k].at, yaw = ((pair[1 - k][3] || 0) * Math.PI / 180), out = V3(o[0] + Math.cos(yaw) * 170, o[2] || 0, o[1] + Math.sin(yaw) * 170); this.cd = 6; this.send(P, out); this.g.fx.flash(I.pos.clone().add(V3(0, 150, 0)), I.glow, 400, 0.5, true); };
       return I;
     });
@@ -159,7 +159,7 @@ export class Mech {
     if (!W.bare) { I.part(null, 0, V(0, 0, 60), V(60, 110, 120), C(0x5a1a2a)); I.part(null, 0, V(0, 0, 126), V(70, 120, 12), BRASS); } I.part(null, 2, V(0, 0, W.bare ? 290 : 160), V(34, 34, 34), C(0xffd24d), null, 2.6);
     I.useRadius = 200;
     I.q.usable = () => !this.ride;
-    I.q.prompt = (P) => `[E] Ride the wheel  $${W.cost}\nOne turn, out of reach`;
+    I.q.prompt = (P) => `[F] Ride the wheel  $${W.cost}\nOne turn, out of reach`;
     I.q.use = (P) => { if (!P.spend(W.cost)) return; this.ride = { t: 0 }; this.g.audio.play('S_SlotPull', 1, 0.6); };
     const car = this.mk(W.c, 0, false); car.part(null, 0, V(0, 0, -20), V(150, 130, 12), C(0x5a1a2a)); for (const s of [-1, 1]) { car.part(null, 0, V(0, s * 62, 30), V(150, 8, 90), C(0x7a2e38)); car.part(null, 0, V(s * 72, 0, 30), V(8, 130, 90), C(0x7a2e38)); }
     car.part(null, 0, V(0, 0, 170), V(10, 10, 280), BRASS); car.group.visible = false;
@@ -232,7 +232,7 @@ export class Mech {
     if (D.kind === 'bell') { I.part(null, 0, V(0, 0, 265), V(12, 12, 80), TIMBER); I.part(null, 0, V(0, 0, 305), V(12, 110, 12), TIMBER); I.part(null, 3, V(0, 40, 272), V(50, 50, 56), BRASS); }
     I.useRadius = 190; I.glow = info.col.slice();
     I.q.usable = () => true;
-    I.q.prompt = (P) => T.run > 0 ? `${D.name.toUpperCase()}\nRunning` : T.cool > 0 ? `${D.name.toUpperCase()}\nResetting  ${Math.ceil(T.cool)}s` : `[E] ${D.name}  -  $${Math.round(info.cost * (P ? P.priceMult() : 1) / 10)}\n${info.say}`;
+    I.q.prompt = (P) => T.run > 0 ? `${D.name.toUpperCase()}\nRunning` : T.cool > 0 ? `${D.name.toUpperCase()}\nResetting  ${Math.ceil(T.cool)}s` : `[F] ${D.name}  -  $${Math.round(info.cost * (P ? P.priceMult() : 1) / 10)}\n${info.say}`;
     I.q.use = (P) => {
       if (T.run > 0 || T.cool > 0) { P.play('S_Deny', 0.4); return; }
       if (!P.spend(Math.round(info.cost * P.priceMult()))) return;

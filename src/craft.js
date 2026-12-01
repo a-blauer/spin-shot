@@ -244,7 +244,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   function headHtml(p) {
     const n = bagList().length;
     const sub = `<kbd>Click</kbd> a part in your bag to fit it to the gun on the table, or one on the gun to take it off. <kbd>F</kbd> fits everything${n ? '' : ' you pick up'}.`;
-    return `<div class="ch"><h1>WORKBENCH</h1><div class="sub">${sub}</div><button class="hbtn ghost" id="chelp">${helpOpen ? 'HIDE HELP' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">DONE  [E]</button></div>`;
+    return `<div class="ch"><h1>WORKBENCH</h1><div class="sub">${sub}</div><button class="hbtn ghost" id="chelp">${helpOpen ? 'HIDE HELP' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">DONE  [F]</button></div>`;
   }
   function tabsHtml(p) {
     let h = '<div class="tabs">'; let n = 1;

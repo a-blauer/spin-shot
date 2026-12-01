@@ -6,12 +6,12 @@ import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } fr
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
 import { matOfLevel, matChance } from './jewels.js';
-import { CLASS_MELEE, CLASS_GRENADE } from './class_melee.js';
+import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
-import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
+import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
 const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import * as THREE from 'three';
@@ -436,6 +436,7 @@ export class Player {
     if (In.reload && !menu && !this.wield) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
     if (In.melee && !menu) { if (FEAT.melee) this.meleeBuffer = 0.3; else this.castMelee(); }   // Q: the class's melee spell (NOTES 131)
+    if (In.quick && !menu) this.quickMelee();   // V: the class's quick melee (NOTES 151)
     if (this.flowWin > 0) this.flowWin -= dt;
     if (this.flowT > 0) { this.flowT -= dt; if (this.flowT <= 0) this.flow = 0; }
     if (!this.wield) this.meleeCharge = 0;
@@ -976,6 +977,30 @@ export class Player {
   // ---- the class melee spell on Q (NOTES 131): close range, knocks back, damage a share of spell power
   meleeSpell() { return (this.cls && CLASS_MELEE[this.cls.id]) || CLASS_MELEE.gunner; }
   meleeCdMax() { return this.meleeSpell().cd / (1 + (this.stat('SpellHaste') || 0)); }
+  // the class's quick melee (class_melee.js CLASS_QUICK): a fast blow at what is right in front of you
+  quickDef() { return (this.cls && CLASS_QUICK[this.cls.id]) || CLASS_QUICK.gunner; }
+  quickMelee() {
+    const Q = this.quickDef(), G = this.game; if (this.dead || !G || (this.qmT || 0) > 0) return;
+    this.qmT = Q.cd; this.qmStep = ((this.qmStep || 0) + 1) % 2; this.fireCd = Math.max(this.fireCd || 0, Q.cd * 0.6);
+    const W = Object.assign({}, MELEE[0], { name: 'q:' + Q.name, model: Q.model, range: Q.range });
+    G.vm.meleeSwing(W, this.qmStep, Q.cd * 0.85); this.play('S_Swing', 0.7, 1.1, 0.06);
+    const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Q.arc / 2) * Math.PI / 180), base = (HORDE && G.descent ? hordeHealth(G.round) : 150) * Q.share;
+    const hit = [];
+    for (const E of G.enemies) {
+      if (E.dead || E.burrowed || E.isBoss && E.untargetable) continue;
+      const d = E.pos.clone().sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
+      if (L > Q.range + r || Math.abs(E.pos.y - at.y) > 220) continue;
+      const u = L > 1 ? d.clone().divideScalar(L) : f.clone(); if (L > r && u.dot(f) < cosA) continue;
+      hit.push([L, E, u]);
+    }
+    hit.sort((a, b) => a[0] - b[0]);
+    for (const [, E, u] of hit.slice(0, Q.cleave)) {
+      const back = E.forward ? E.forward().dot(u) > 0.4 : false, dmg = base * (back || E.staggerT > 0 ? 2 : 1) * (1 + (this.stat('MeleeDamage') || 0));
+      this.dealDamage(E, dmg, E.pos.clone().add(V3(0, 60, 0)), u.clone(), false, 0, true, 0, 0, 0, 0, [1, 0.95, 0.85]);
+      if (!E.dead && !E.isBoss) E.applyKnock(u.clone().multiplyScalar(Q.knock).add(V3(0, 120, 0)));
+    }
+    if (hit.length) { this.play('S_Blade', 0.8, 1, 0.08); this.addKick(0.4, this.qmStep ? 1 : -1); }
+  }
   castMelee() {
     const M = this.meleeSpell(), G = this.game; if (this.dead || !G) return;
     if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }
@@ -1016,6 +1041,7 @@ export class Player {
   tickGrenades(dt) {
     if (this.grenadeCd > 0) this.grenadeCd -= dt;
     if (this.mcd > 0) this.mcd = Math.max(0, this.mcd - dt);
+    if (this.qmT > 0) this.qmT = Math.max(0, this.qmT - dt);
     { const ct = this.cls && CLASS_GRENADE[this.cls.id]; if (ct !== undefined && this.grenades.some((t) => t !== ct && t < 5)) this.grenades = this.grenades.map((t) => (t < 5 ? ct : t)); }   // the class's own grenade only
     const G = this.game;
     for (let i = this.wells.length - 1; i >= 0; i--) {
@@ -3121,13 +3147,13 @@ export class Player {
     switch (M.type) {
       case 'Slots':
         title = 'SLOTS';
-        help.push({ kind: 'info', text: `Press E to stop each reel, left to right. What lines up sets the rarity of the three upgrades you choose from. Luck (${this.luck}) slows the reels. Each spin costs more than the last.`, color: dim });
+        help.push({ kind: 'info', text: `Press F to stop each reel, left to right. What lines up sets the rarity of the three upgrades you choose from. Luck (${this.luck}) slows the reels. Each spin costs more than the last.`, color: dim });
         help.push({ kind: 'pay', rows: [['NO MATCH', 'Common', RARITY_HEX.Common], ['BELL or BAR x2', 'Uncommon', RARITY_HEX.Uncommon], ['CHERRY x3', 'Uncommon', RARITY_HEX.Uncommon], ['SEVEN x2', 'Rare', RARITY_HEX.Rare], ['BELL or BAR x3', 'Rare', RARITY_HEX.Rare], ['CROWN x2', 'Epic', RARITY_HEX.Epic], ['SEVEN x3', 'Epic', RARITY_HEX.Epic], ['CROWN x3', 'Legendary', RARITY_HEX.Legendary], ['CLOVER x3', '+3 Luck, Rare', '#7dff8a'], ['SKULL x3', 'Cursed', RARITY_HEX.Cursed]] });
         if (M.stage === 0) {
           if (M.result) res(M.result, M.resultColor);
-          opt('E', 'Spin', { price: this.slotPrice() });
+          opt('F', 'Spin', { price: this.slotPrice() });
           footer = '[Tab] Leave';
-        } else if (M.stage === 1) { footer = '[E] Stop reel'; }
+        } else if (M.stage === 1) { footer = '[F] Stop reel'; }
         else {
           const rn = RARITIES[M.rarity];
           res(`${rn.toUpperCase()}${M.reroll ? '  (LUCK REROLL)' : ''}`, RARITY_HEX[rn]);
@@ -3137,15 +3163,15 @@ export class Player {
         break;
       case 'Roulette':
         title = 'WEAPON ROULETTE';
-        help.push({ kind: 'info', text: `The wheel holds ten wedges: weapons and one or two busts. Press E to pay and spin; the wheel stops on its own, and E again claims whatever is under the pointer. Luck (${this.luck}) puts better weapons on the wheel, can remove a bust and slows the spin. Taking the weapon fills an empty slot, or replaces the one you are holding.`, color: dim });
-        if (M.stage === 0) { if (M.result) res(M.result, M.resultColor); opt('E', 'Spin again', { price: Math.round(950 * this.priceMult()) }); footer = '[Tab] Leave'; }
+        help.push({ kind: 'info', text: `The wheel holds ten wedges: weapons and one or two busts. Press F to pay and spin; the wheel stops on its own, and E again claims whatever is under the pointer. Luck (${this.luck}) puts better weapons on the wheel, can remove a bust and slows the spin. Taking the weapon fills an empty slot, or replaces the one you are holding.`, color: dim });
+        if (M.stage === 0) { if (M.result) res(M.result, M.resultColor); opt('F', 'Spin again', { price: Math.round(950 * this.priceMult()) }); footer = '[Tab] Leave'; }
         else if (M.stage === 1) { lines.push({ kind: 'wheel' }); const w = this.roulettePointed(); if (w < 0) res('BUST', '#ff4d40'); else res(wdef(w).name.toUpperCase(), RARITY_HEX[wdef(w).rarity]); footer = ''; }
         else {
           const W = DATA.weapons[M.pending];
           res(`${W.name.toUpperCase()}${M.reroll ? '  (LUCK RE-SPIN)' : ''}`, RARITY_HEX[W.rarity]);
           add(`${W.rarity} ${W.cls === 'Wonder' ? 'wonder weapon' : W.cls.toLowerCase()}. ${W.desc}`);
           lines.push({ kind: 'stats', items: [['DAMAGE', `${W.dmg}${W.pellets > 1 ? ' x' + W.pellets : ''}`], ['RATE', `${W.rate.toFixed(1)}/s`], ['MAG', `${W.mag}`]] });
-          opt('E', 'Claim', { color: gold });
+          opt('F', 'Claim', { color: gold });
           footer = '[Tab] Leave it';
         }
         break;
@@ -3168,7 +3194,7 @@ export class Player {
             opt('1', 'Hit'); opt('2', 'Stand');
             if (M.hand.length === 2) opt('3', 'Double', { price: M.stake });
             footer = '[Tab] Forfeit';
-          } else { res(M.result, M.resultColor); footer = '[E] Again   [Tab] Leave'; }
+          } else { res(M.result, M.resultColor); footer = '[F] Again   [Tab] Leave'; }
         }
         break;
       case 'Pawn':
@@ -3181,7 +3207,7 @@ export class Player {
           const U = DATA.upgrades[u]; const have = this.upgradeStacks[u];
           opt(String(i + 1), U.name, { icon: `U_${u}`, suit: U.suit, tag: U.rarity.toUpperCase(), tagColor: RARITY_HEX[U.rarity], color: RARITY_HEX[U.rarity], desc: U.desc, price: Math.round(rarityPrice(rarityIndex(U.rarity)) * this.priceMult()), note: have ? `owned x${have}` : '' });
         });
-        opt('E', 'Restock', { price: Math.round(400 * (1 + this.pawnRerolls) * this.priceMult()), color: '#cfc5b4' });
+        opt('F', 'Restock', { price: Math.round(400 * (1 + this.pawnRerolls) * this.priceMult()), color: '#cfc5b4' });
         footer = '[Tab] Leave';
         break;
       case 'Tonic':
@@ -3191,7 +3217,7 @@ export class Player {
           const idx = M.page * 4 + k, T = TONICS[idx], lv = this.tonicLevels[idx], max = lv >= T.max;
           opt(String(k + 1), T.desc, { icon: `TN_${idx}`, tag: max ? 'MAX' : `${lv}/${T.max}`, tagColor: max ? '#7dff8a' : '#cfc5b4', price: max ? undefined : this.tonicPrice(idx), disabled: max, color: '#ffd9a0' });
         }
-        footer = `[E] Page ${M.page + 1}/2   [Tab] Leave`;
+        footer = `[F] Page ${M.page + 1}/2   [Tab] Leave`;
         break;
       case 'Chest': {
         title = `${['WOODEN', 'IRON', 'GILDED', 'RELIQUARY'][M.tier] || ''} CHEST`;

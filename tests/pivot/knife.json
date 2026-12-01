@@ -1,0 +1,5 @@
+{"w": 1280, "h": 720, "query": "&map=6&dest=market", "steps": [
+ {"js": "const g=__dmh,D=g.descent,P=g.player;g.godMode=true;g.tip=()=>{};g.hud.toast=()=>{};g.banner=()=>{};__sim(30);if(D.room!==1){D.enter(1);__sim(5);}g.toSpawn=0;for(const E of g.enemies)E.remove=true;__sim(3);const f=P.forward();f.y=0;f.normalize();const R=D.roster;window.__sm=g.spawnEnemy(R.s[0],P.pos.clone().addScaledVector(f,120),false,-1,1,1,0,false);window.__md=g.spawnEnemy(R.m[0],P.pos.clone().addScaledVector(f,140).add(new P.pos.constructor(f.z*80,0,-f.x*80)),false,-1,1,1,0,false);__sim(2);[Math.round(__sm.health),Math.round(__md.health)]"},
+ {"js": "(()=>{const g=__dmh,P=g.player;for(const E of g.enemies){E.pos.copy(E===__sm?E.pos:E.pos);E.frozenT=9;}P.quickMelee();__sim(6);return 1;})()", "shot": "knife_a"},
+ {"js": "(()=>{const g=__dmh,P=g.player;__sim(40);const a=[__sm.dead,Math.round(__md.health)];P.quickMelee();__sim(40);a.push(__sm.dead,Math.round(__md.health));P.quickMelee();__sim(40);a.push(Math.round(__md.health),__md.dead);return a;})()"}
+]}

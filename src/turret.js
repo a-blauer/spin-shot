@@ -1,4 +1,4 @@
-// The Engineer's turret. It fires whatever gun is bound to it: press E on it while holding a gun and that gun is the
+// The Engineer's turret. It fires whatever gun is bound to it: press F on it while holding a gun and that gun is the
 // turret's from then on (you get back whatever it held before). With nothing bound it fires a built-in sentry gun.
 import * as THREE from 'three';
 import { DATA, hexRGB, RARITY_HEX, zombieHealth } from './data.js';
@@ -49,7 +49,7 @@ export class Turret {
     const cur = `Turret gun: ${this.W.name}.`;
     if (!held) return cur;
     if (P.gunCount() < 2) return `${cur}\nPick up a second gun and you can bind one to the turret.`;
-    return `[E] Bind ${held.name} to the turret\n${cur} ${this.bound ? `You get the ${this.W.name} back.` : 'It is the turret\'s from then on.'}`;
+    return `[F] Bind ${held.name} to the turret\n${cur} ${this.bound ? `You get the ${this.W.name} back.` : 'It is the turret\'s from then on.'}`;
   }
   muzzle() { const v = new THREE.Vector3(0, 6, this.len + 6); return this.head.localToWorld(v); }
   update(dt) {

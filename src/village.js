@@ -101,24 +101,24 @@ export class Village {
       I.q = { usable: () => this.on, prompt: () => prompt(), use: () => { if (can && !can()) return; if (g.onVillage) g.onVillage(kind, arg); } };
       g.scene.add(I.group); g.interactables.push(I); this.uses.push(I); return I;
     };
-    use('shop', VSPOTS.shop.at, () => `[E] Clothes  -  Mossbottom’s counter\nSpores: ${Meta.spores().toLocaleString()}`, null, 260);
+    use('shop', VSPOTS.shop.at, () => `[F] Clothes  -  Mossbottom’s counter\nSpores: ${Meta.spores().toLocaleString()}`, null, 260);
     // the rescued: each station stands empty, and tells you so, until its gnome is home
     const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
-    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[E] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
-    use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[E] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
-    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[E] The Lectern  -  Mother Inkcap\nBindings: ${Meta.bindings()}  -  Psiloshards: ${Meta.shards()}`; }, null, 260, () => Meta.gnomeHome('lectern'));
-    use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[E] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
-    use('mods', VSPOTS.mods.at, () => `[E] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
-    use('wardrobe', VSPOTS.wardrobe.at, () => '[E] Wardrobe\nChange into anything you own', null);
-    use('wardrobe', VSPOTS.wardrobe.mirror, () => '[E] Mirror\nChange into anything you own', null);
+    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[F] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
+    use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[F] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
+    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[F] The Lectern  -  Mother Inkcap\nBindings: ${Meta.bindings()}  -  Psiloshards: ${Meta.shards()}`; }, null, 260, () => Meta.gnomeHome('lectern'));
+    use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[F] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
+    use('mods', VSPOTS.mods.at, () => `[F] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
+    use('wardrobe', VSPOTS.wardrobe.at, () => '[F] Wardrobe\nChange into anything you own', null);
+    use('wardrobe', VSPOTS.wardrobe.mirror, () => '[F] Mirror\nChange into anything you own', null);
     if (FEAT.casino) {
-      use('roulette', VSPOTS.casino.roulette.at, () => '[E] Roulette', null);
-      use('blackjack', VSPOTS.casino.blackjack.at, () => '[E] Blackjack', null);
-      use('dice', VSPOTS.casino.dice.at, () => '[E] High-Low dice', null);
-      VSPOTS.casino.slots.forEach((s, i) => use('slots', s, () => '[E] Slot machine', i, 150));
+      use('roulette', VSPOTS.casino.roulette.at, () => '[F] Roulette', null);
+      use('blackjack', VSPOTS.casino.blackjack.at, () => '[F] Blackjack', null);
+      use('dice', VSPOTS.casino.dice.at, () => '[F] High-Low dice', null);
+      VSPOTS.casino.slots.forEach((s, i) => use('slots', s, () => '[F] Slot machine', i, 150));
     }
     // the Way Down: the same arch as the rooms' doors, lit gold, its words over it
-    const gate = use('gate', VSPOTS.gate.at, () => { if (this.g.net.role === 'client') return '[E] The Way Down\nThe host chooses the level'; const n = Math.min(levels().length, Meta.levelsCleared() + 1), L = levelOf(n); return `[E] The Way Down\nChoose a level and go down  -  next: Level ${L.n}, ${L.name}`; }, null, 330);
+    const gate = use('gate', VSPOTS.gate.at, () => { if (this.g.net.role === 'client') return '[F] The Way Down\nThe host chooses the level'; const n = Math.min(levels().length, Meta.levelsCleared() + 1), L = levelOf(n); return `[F] The Way Down\nChoose a level and go down  -  next: Level ${L.n}, ${L.name}`; }, null, 330);
     buildPortal(gate, 1, 0xffcd5a, false);
     // the painted signs, once the village's lettering has loaded
     this.signs = [];

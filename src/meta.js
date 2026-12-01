@@ -307,6 +307,9 @@ function boardFor(key) {
 const bits = (m) => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
 const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
 
+// a gun you have not used yet stands at half your best gun's level (NOTES 151)
+function bestGun() { let b = 1; for (const n in S.gunXp) b = Math.max(b, gunLevelOf(S.gunXp[n] || 0)); return b; }
+function xpOfGun(name) { if (S.gunXp[name] !== undefined) return S.gunXp[name]; const st = Math.floor(bestGun() / 2); return st > 1 ? GUN_XP[st] : 0; }
 export const Meta = {
   load() {
     let old = false, preClaim = false;
@@ -638,10 +641,10 @@ export const Meta = {
     return { id: 'look', name: 'Your look', glove, gloveL: lift(glove), cuff: gl.b != null ? gl.b : (o.c != null ? o.c : 0x4E3324), sleeve: o.a != null ? o.a : 0xB0603A, stripe: o.b != null ? o.b : 0xE8C24A };
   },
   setSkin(id) { if (this.skinUnlocked(id)) { S.skin = id; dirty = true; this.save(); } },
-  gunXp(name) { return S.gunXp[name] || 0; },
-  gunLevel(name) { return gunLevelOf(S.gunXp[name] || 0); },
+  gunXp(name) { return xpOfGun(name); },
+  gunLevel(name) { return gunLevelOf(xpOfGun(name)); },
   // [into this level, the span of it] for a bar; span 0 at the top
-  gunLevelInfo(name) { const x = S.gunXp[name] || 0, L = gunLevelOf(x); return { level: L, into: L >= GUN_MAX ? 0 : x - GUN_XP[L], span: L >= GUN_MAX ? 0 : GUN_XP[L + 1] - GUN_XP[L] }; },
+  gunLevelInfo(name) { const x = xpOfGun(name), L = gunLevelOf(x); return { level: L, into: L >= GUN_MAX ? 0 : x - GUN_XP[L], span: L >= GUN_MAX ? 0 : GUN_XP[L + 1] - GUN_XP[L] }; },
   // a gun's special works once it has been evolved at the Lectern, which it can be at level 30 (the test harness has
   // every one: unlockAll) (NOTES 126)
   gunMaxed(name) { return unlockAll || !!(S.evolved && S.evolved[name]); },
@@ -671,7 +674,14 @@ export const Meta = {
     this.bump('hybrids'); dirty = true; this.save(); return true;
   },
   levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = bindCost(H.lv); if (this.bindings() < c) return false; S.bindings -= c; H.lv++; dirty = true; this.save(); return true; },
+  // Catching up (NOTES 151): a gun behind your best one learns faster, a quarter again for every level it is behind, up to
+  // four times; and a gun's first kill starts it at half your best gun's level. So a new gun is never a step back to
+  // level 1 with two sockets: it is a few levels behind and closes the gap quickly.
+  bestGunLevel() { return bestGun(); },
+  gunCatchUp(name) { const gap = this.bestGunLevel() - this.gunLevel(name); return gap > 0 ? Math.min(4, 1 + 0.25 * gap) : 1; },
   addGunKill(name, xp = 1) {
+    if (S.gunXp[name] === undefined) S.gunXp[name] = xpOfGun(name);
+    xp *= this.gunCatchUp(name);
     const before = this.gunLevel(name);
     S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;
     const after = this.gunLevel(name);

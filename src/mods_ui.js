@@ -50,6 +50,7 @@ const CSS = `
 #mb .sig .lk { flex: none; margin-top: 1px; }
 #mb .sig.hy { background: linear-gradient(180deg, rgba(160,120,255,.22), rgba(100,70,180,.12)); box-shadow: inset 0 0 0 1.5px rgba(192,168,255,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #d8c8ff; }
 #mb .sig.hy .pair { display: flex; flex: none; } #mb .sig.hy .pair .modart { width: 40px; height: 40px; }
+#mb .it small em.cu { font-style: normal; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: rgba(138,255,193,.16); color: #8affc1; font-weight: 800; }
 /* element combinations under the sockets */
 #mb .combos { display: flex; flex-direction: column; gap: 6px; }
 #mb .combo { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--h) 24%, transparent), rgba(0,0,0,.25) 70%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--h) 70%, transparent), 0 0 16px color-mix(in srgb, var(--h) 18%, transparent); font: 600 14px "Nunito", sans-serif; color: #e8dcc4; line-height: 1.3; }
@@ -131,7 +132,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     h += `<div class="rack uk-felt"><h3>YOU</h3><div class="it${me ? ' on' : ''}" data-gun="@me" tabindex="0" style="--c:${K.hex}"><div class="pic">${ukGnome(K.hex, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length}/${bodySlots(CL.level)} mods</small><div class="xb"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></div></div></div><h3>GUNS</h3>`;
     for (const g of G) {
       const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length;
-      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${modSlots(J.level)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
+      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${modSlots(J.level)} mods${Meta.gunCatchUp(g) > 1 ? `<em class="cu">${(Math.round(Meta.gunCatchUp(g) * 10) / 10)}x XP</em>` : ''}</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
     h += '</div><div class="main">';
     // ---- the stage
@@ -199,7 +200,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     const sc2 = el.querySelector('.main'); if (sc2 && !t.dataset.gun) sc2.scrollTop = y; const rk2 = el.querySelector('.rack'); if (rk2) rk2.scrollTop = ry;
   });
   el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.gun) { e.preventDefault(); e.target.click(); } });
-  addEventListener('keydown', (e) => { if (open && (e.code === 'Escape' || e.code === 'KeyE')) { e.preventDefault(); close(); } });
+  addEventListener('keydown', (e) => { if (open && (e.code === 'Escape' || e.code === 'KeyF')) { e.preventDefault(); close(); } });
   function show(changed) { onChange = changed; open = true; el.classList.add('on'); render(); onOpen(); }
   function close() { if (!open) return; open = false; el.classList.remove('on'); onClose(); }
   return { show, close, isOpen: () => open };

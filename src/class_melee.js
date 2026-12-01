@@ -12,3 +12,17 @@ export const CLASS_MELEE = {
 };
 // each class's own grenade (an index into GRENADES): the only kind it finds
 export const CLASS_GRENADE = { gunner: 1, gunslinger: 0, brawler: 0, engineer: 3, sniper: 2, bomber: 4 };
+
+// Quick melee on V (NOTES 151): each class's own close blow, separate from the Q spell. Damage is a share of what an
+// ordinary enemy of this level is built with (data.js hordeHealth), so it keeps up with the levels: the Gunner's knife
+// drops a small enemy in one, an ordinary one in three. It hits the nearest enemy in front (cleave: how many it can go
+// through), and a hit from behind or on a staggered enemy does double.
+//   { name, model (viewmodel melee model), range, arc, cd, share (of hordeHealth), cleave, knock }
+export const CLASS_QUICK = {
+  gunner: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
+  gunslinger: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
+  brawler: { name: 'Knuckles', model: 'knife', range: 160, arc: 90, cd: 0.45, share: 0.6, cleave: 2, knock: 500 },
+  engineer: { name: 'Wrench', model: 'knife', range: 190, arc: 80, cd: 0.6, share: 0.55, cleave: 2, knock: 380 },
+  sniper: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
+  bomber: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
+};

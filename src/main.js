@@ -85,7 +85,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 
 // ------------------------------------------------------------------ input
 const keys = new Set();
-const edges = { mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+const edges = { quick: 0, mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
 let mouseL = false, mouseR = false, lookX = 0, lookY = 0;
 let settings = {};
 try { settings = JSON.parse(localStorage.getItem('dmh-settings') || '{}') || {}; } catch (e) { settings = {}; }
@@ -108,14 +108,15 @@ function onKey(e, down) {
       case 'ArrowLeft': if (mode === 'play') audio.radio.press(false); break;    // radio: this song again from the top
       case 'KeyC': case 'ControlLeft': edges.slide = 1; break;
       case 'ShiftLeft': case 'ShiftRight': edges.dash = 1; break;
-      case 'KeyF': edges.grapple = 1; break;
+      case 'KeyZ': edges.grapple = 1; break;   // the class ability (NOTES 151: was F)
       case 'KeyR': edges.reload = 1; break;
-      case 'KeyE': edges.interact = 1; break;
+      case 'KeyF': edges.interact = 1; break;   // use and talk (NOTES 151: was E)
       case 'KeyG': edges.ping = 1; break;
       case 'KeyB': edges.barricade = 1; break;
       case 'KeyQ': edges.melee = 1; break;
       case 'KeyX': edges.wield = 1; break;
-      case 'KeyV': edges.grenade = 1; break;
+      case 'KeyE': edges.grenade = 1; break;   // grenade (NOTES 151: was V)
+      case 'KeyV': edges.quick = 1; break;   // the class's quick melee (NOTES 151)
       case 'KeyT': edges.mutate = 1; break;   // Infection: take a mutation you have earned (player.openMutation)
       case 'Tab': edges.back = 1; break;
       case 'Digit1': edges.choice[0] = 1; break;
@@ -166,8 +167,8 @@ function readInput() {
     fire: mouseL || touchFire, aim: mouseR || touchAim,
     lookX: lookX * sens(), lookY: lookY * sens(),
     jump: edges.jump, slide: edges.slide, slideUp: edges.slideUp, dash: edges.dash, grapple: edges.grapple, reload: edges.reload,
-    useHeld: keys.has('KeyE'), ping: edges.ping,
-    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, firePressed: edges.firePressed, choice: edges.choice.slice(),
+    useHeld: keys.has('KeyF'), ping: edges.ping,
+    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, quick: edges.quick, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, firePressed: edges.firePressed, choice: edges.choice.slice(),
   };
   if (window.__dmhInput) Object.assign(In, window.__dmhInput(In) || {});
   lookX = lookY = 0;
@@ -1031,7 +1032,7 @@ document.addEventListener('pointerlockchange', () => {
 // browser takes those before the page hears of them. In a fullscreen the page itself asked for, Chromium browsers
 // (Chrome, Edge, Opera) let it hold named keys with every modifier, so sliding on Ctrl while moving forward, opening the
 // upgrade list or reloading is safe. Esc is not held: it still leaves fullscreen and frees the mouse.
-const LOCK_KEYS = ['KeyG', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyT', 'KeyN', 'KeyQ', 'KeyE', 'KeyF', 'KeyX', 'KeyV', 'KeyC', 'KeyB', 'KeyH', 'KeyP', 'Tab', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'F3', 'PageUp', 'PageDown'];
+const LOCK_KEYS = ['KeyG', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyT', 'KeyN', 'KeyQ', 'KeyE', 'KeyF', 'KeyX', 'KeyV', 'KeyZ', 'KeyC', 'KeyB', 'KeyH', 'KeyP', 'Tab', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'F3', 'PageUp', 'PageDown'];
 const fsOn = () => !!document.fullscreenElement;
 const canHoldKeys = () => !!(navigator.keyboard && navigator.keyboard.lock);
 function holdKeys() {
@@ -1173,7 +1174,7 @@ function enterVillage() {
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
   autoUnlock(600);
-  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to a shop or a gnome and press E to talk or use it.'); Meta.tipMark('records1'); }
+  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to a shop or a gnome and press F to talk or use it.'); Meta.tipMark('records1'); }
   else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.'); }
 }
@@ -1184,7 +1185,7 @@ async function goVillage() {
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
 // anything unlocked is given at once, with the popup (NOTES 127): on coming home, on opening a window, on closing one
-addEventListener('keydown', (e) => { if (claimEl.style.display !== 'flex') return; if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = claimEl.querySelector('#cok'); if (b) b.click(); } }, true);   // the unlock card closes from the keyboard too
+addEventListener('keydown', (e) => { if (claimEl.style.display !== 'flex') return; if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = claimEl.querySelector('#cok'); if (b) b.click(); } }, true);   // the unlock card closes from the keyboard too
 function autoUnlock(delay = 0) { const got = []; for (let k = 0; k < 12; k++) { const L = Meta.claimAll(); if (!L.length) break; got.push(...L); } if (got.length) setTimeout(() => showClaim(got), delay); return got.length; }   // renown from one can reach a rank: keep going
 function onVillage(kind, arg) {
   autoUnlock();

@@ -477,7 +477,7 @@ export function makeVillageUI(H) {
     if (stage) stage.tick(dt);
   }
   // E or Esc closes whatever window is up (the slider and the name fields keep their own keys)
-  addEventListener('keydown', (e) => { if (!open) return; if (e.code === 'Escape' || e.code === 'KeyE') { e.preventDefault(); e.stopPropagation(); close(); } }, true);
+  addEventListener('keydown', (e) => { if (!open) return; if (e.code === 'Escape' || e.code === 'KeyF') { e.preventDefault(); e.stopPropagation(); close(); } }, true);
   el.addEventListener('click', (e) => e.stopPropagation());
   return { show, close, tick, isOpen: () => open, kind: () => kind, refresh: () => { if (open) render(); } };
 }

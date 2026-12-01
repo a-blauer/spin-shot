@@ -183,7 +183,7 @@ export class Descent {
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1) g.hud.toast(LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
-    this.nightmare = false; if (LEVELS && this.level && !raidRoom && this.level.n <= Meta.levelsCleared()) this.statue();   // a level you have cleared: the Nightmare statue by the way in (NOTES 149)
+    this.nightmare = false; if (LEVELS && this.host && this.level && !raidRoom && this.level.n <= Meta.levelsCleared()) this.statue();   // a level you have cleared: the Nightmare statue by the way in (NOTES 149)
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
@@ -268,7 +268,7 @@ export class Descent {
       c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; G.add(c3); }
     const ring = I.part(G, 8, V(0, 0, 6), V(230, 230, 8), GLOW, null, 1.5);
     { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, 0).to3()); b.expandByPoint(V(x + 80, y + 80, 300).to3()); I.solids = [g.phys.addDoor(b)]; }
-    I.q = { usable: () => !this.nightmare && !this.cleared, prompt: () => '[E] Wake the Nightmare\nTwice as many at once, coming twice as fast.',
+    I.q = { usable: () => !this.nightmare && !this.cleared && this.host, prompt: () => '[F] Wake the Nightmare\nTwice as many at once, coming twice as fast.',
       use: () => { if (this.nightmare) return; this.nightmare = true; const red = lin(1, 0.18, 0.12); ring.material = ring.material.clone(); ring.material.uniforms.uColor.value.set(0xff3020); if (this.stoneM) this.stoneM.uniforms.uColor.value.set(0x6a3236);   // the stone darkens to the colour of old blood
         g.banner('NIGHTMARE', red, 2.6); g.fx.flash(I.pos.clone().add(new THREE.Vector3(0, 200, 0)), red, 420, 0.6, true); g.fx.ring(I.pos.clone().add(new THREE.Vector3(0, 6, 0)), 520, red, 0.6); g.audio.play('S_BossRoar', 0.8, 0.7); P.addShake(0.6); } };
     g.scene.add(I.group); g.interactables.push(I); this.things.push(I); this.statueI = I;
@@ -286,8 +286,8 @@ export class Descent {
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
   capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1); }   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
-  allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }
-  next() { if (this.host && this.cleared && this.room < ROOMS) { if (LEVELS) { this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
+  allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1) * (1 + 0.12 * (this.more || 0)); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }   // co-op (NOTES 151): 60% more enemies a teammate, let out over only 12% longer, with room for half again as many at once and a spawn timer to match
+  next() { if (this.host && this.cleared && this.room < ROOMS) { if (LEVELS) { this.done = true; this.seq++; this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
   need() { const g = this.g; return (g.player.dead ? [] : ['host']).concat([...g.net.ghosts.entries()].filter(([, G]) => !G.dead).map(([k]) => k)); }
   ready(id) {
@@ -327,7 +327,7 @@ export class Descent {
       I.solids = [solid(-PW - 96, -PW - 2, PORTAL_Y - 48, PORTAL_Y + 48, 0, PSPRING + 20), solid(PW + 2, PW + 96, PORTAL_Y - 48, PORTAL_Y + 48, 0, PSPRING + 20), solid(-PW - 100, PW + 100, PORTAL_Y - 48, PORTAL_Y + 48, PSPRING + PW - 20, PSPRING + PW + 110)]; }
     const where = LEVELS ? 'THIMBLEWICK' : nxt >= ROOMS ? 'THE ROOT' : this.nameOf(nxt).toUpperCase();   // a level's portal goes home, and says only that
     I.text(null, V(0, f * 20, 900), S.textYaw, 96, where, hex); if (!LEVELS) I.text(null, V(0, f * 20, 840), S.textYaw, 40, nxt >= ROOMS ? 'where the Blight comes up' : `room ${nxt} of ${DESTS}  -  ${this.regionOf(nxt).name}${this.isBossRoom(nxt) ? '  -  a boss waits there' : ''}`, '#e8e0d0');
-    I.q = { usable: () => this.cleared, prompt: () => `${LEVELS ? '[E] Go home to Thimblewick' : `[E] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.`}${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
+    I.q = { usable: () => this.cleared, prompt: () => `${LEVELS ? '[F] Go home to Thimblewick' : `[F] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.`}${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
       use: () => { if (this.host) this.ready('host'); else { g.net.emit('door', { g: 0 }); g.hud.toast('You are at the door. Waiting for the others.', '#ffcd5a'); } } };
     g.scene.add(I.group); g.interactables.push(I); this.gates.push(I);
     g.fx.ring(V3(x, 6, y), 300, lin(1, 0.8, 0.35), 0.5); if (!LEVELS) { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; if (ch) g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
@@ -432,9 +432,24 @@ export class Descent {
   }
 
   // ------------------------------------------------------------------ co-op
-  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage]; }
+  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0]; }   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
+  clientClear() {
+    Meta.bump('dRooms');
+    if (!LEVELS || !this.level) return;
+    if (this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }
+    const opened = Meta.clearLevel(this.level.n), g = this.g;
+    if (this.level.n >= Meta.levelsCleared()) g.hud.toast(`Level ${this.level.n + 1} unlocked.`, '#ffd24d');
+    for (const k of opened) g.hud.toast(`${UNLOCK_NAMES[k]} has opened in the town.`, '#8affc1');
+  }
   sync(d) {
     const g = this.g, room = d[0] | 0, seq = d[4] | 0;
+    // (NOTES 151) the host's level, so a teammate plays, scales and is credited for the same one; its Nightmare; and the way
+    // home: when the host goes through, everyone does (a teammate used to be left in the level, waiting on a vote)
+    if (LEVELS && (d[12] | 0) > 0 && (!this.level || this.level.n !== (d[12] | 0))) this.setLevel(d[12] | 0);
+    if (!this.nightmare && d[13]) g.banner('NIGHTMARE', lin(1, 0.18, 0.12), 2.6);
+    this.nightmare = !!d[13];
+    if (LEVELS && d[14] && !this.done && this.cleared) { this.done = true; this.reward(); g.levelComplete(); return; }
     if (Array.isArray(d[7])) this.zones = d[7].slice(0, 6).map((Z) => Z.slice(0, 7).map(Number));
     if (Array.isArray(d[8])) this.rdyN = [d[8][0] | 0, Math.max(1, d[8][1] | 0)];
     if (this.raid && Array.isArray(d[9])) this.raid.sync(d[9]);
@@ -448,6 +463,6 @@ export class Descent {
       if (g.player.dead) g.player.revive();
       this.arrive(true);
     }
-    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.open(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
+    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.open(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
   }
 }

@@ -98,14 +98,14 @@ export class Game {
     if (F) {
       if (this.mech.traps && this.mech.traps.some((T) => T.I === F)) this.tip('trap', 'A trap: pay to throw the switch and it works the doorway beside it for a while, then needs time to reset. Fire and blast traps hurt you too.');
       if (F.type === 'Chest') this.tip('chest', 'A chest sells you a buff: you choose one of three, and nothing can hurt you for five seconds while you do. Each chest costs more than the last.');
-      else if (F.type === 'Workbench') this.tip('bench', 'The workbench adds a random modifier to the gun in your hands, up to four. It takes ten seconds: come back and press E to claim it.');
+      else if (F.type === 'Workbench') this.tip('bench', 'The workbench adds a random modifier to the gun in your hands, up to four. It takes ten seconds: come back and press F to claim it.');
       else if (F.type === 'MysteryBox') this.tip('box', 'The Mystery Box sells a random gun from the ones you have unlocked. Take it or leave it.');
       else if (F.type === 'Door') this.tip('door', 'Doors cost money and stay open for everyone. New areas hold better wall guns, chests and the steps of the task.');
       else if (F.type === 'WallBuy') this.tip('wall', 'A wall gun can be bought again for a fraction of the price to refill its ammo.');
     }
     if (P.slot && P.slot.def >= 0 && P.slot.ammo === 0 && P.slot.reserve === 0) this.tip('dry', this.descent ? 'Out of ammo: pick up a blue ammo drop, or refill at the ammo box.' : 'Out of ammo: buy it back at that gun\u2019s wall outline or pick up a blue ammo drop.');
     if (P.benchJob && P.benchJob.t <= 0) this.tip('claim', 'Your workbench upgrade is ready. It is not on the gun until you go back and claim it.');
-    if (this.net.active && this.net.ghosts.size) this.tip('coop', 'Press G to ping what you are looking at. If a teammate goes down, stand beside them and hold E to get them up.');
+    if (this.net.active && this.net.ghosts.size) this.tip('coop', 'Press G to ping what you are looking at. If a teammate goes down, stand beside them and hold F to get them up.');
     if (this.quest && this.quest.def && !this.quest.done && this.quest.S && this.quest.S.type === 'order') this.tip('order', 'This step needs the right order. Each one shows one, two or three lights: use them from fewest to most. A wrong one resets them all.');
     if (this.quest && this.quest.def && !this.quest.done && this.quest.S && this.quest.S.type === 'hold') this.tip('hold', 'Stand inside the marked ring to fill the timer. It only counts during a round, while enemies are still alive.');
   }
@@ -454,12 +454,12 @@ export class Game {
     // faster than that, the crowd around you is topped back up to a floor, so there is always a fight and never a wait.
     this.roundT = (this.roundT || 0) + dt;
     const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0;   // the more Infection you carry, the harder it comes on (data.js)
-    const cap = Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1))), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
+    const cap = Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
     if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {
       const thin = alive < floor;   // the crowd has been cut down: refill it quickly
-      this.spawnTimer = Math.max(0.15, 1.2 - this.round * 0.07) * diff().spawn * (thin ? 0.5 : 1) * (this.questHeat > 0 ? 0.6 : 1) * (this.descent && this.descent.nightmare ? 0.5 : 1); this.spawnOne();   // holding ground for a job draws them faster
+      this.spawnTimer = Math.max(0.15, 1.2 - this.round * 0.07) * diff().spawn * (thin ? 0.5 : 1) * (this.questHeat > 0 ? 0.6 : 1) * (this.descent && this.descent.nightmare ? 0.5 : 1) / (this.descent && this.descent.more ? 1 + 0.6 * this.descent.more : 1); this.spawnOne();   // holding ground for a job draws them faster
       for (let k = 0; k < Math.min(3, 1 + Math.floor(this.round / 4)) && this.spawned < this.toSpawn && (thin ? this.aliveCount() < floor : this.spawned < allowed + 2) && this.aliveCount() < cap; k++) this.spawnOne();   // they come in packs
     }
     // a new chest turns up part-way through some rounds
@@ -646,12 +646,12 @@ export class Game {
     return E;
   }
   enemyKilled(E, headshot) {
-    if (E.champion) Meta.bump('champs');   // NOTES 149
     this.killed++; this.totalKills++;
     this.quest.killed(E);
     this.net.killed(E, headshot);
     if (this.net.role === 'host' && E.netKiller && !E.isBoss) return;   // a teammate's kill: their client pays them
     const P = this.player, loc = E.pos.clone();
+    if (E.champion) Meta.bump('champs');   // whoever killed it (NOTES 149, 151)
     P.onEnemyKilled(E, headshot);
     if (!this.descent && (E.has('Gilded') || E.ai === 'Gilded')) this.pickups.spawn('MoneyBag', loc.clone().add(V3(60, 0, 0)), 300 + this.round * 40);
     // a boss that has split (or has a twin) is beaten when the last of it goes, not each piece

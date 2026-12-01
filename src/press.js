@@ -175,7 +175,7 @@ export function makePress(H) {   // H: { game(), audio, entered(), left() }
   }
   function render() {
     const p = P(), S = gun(), [A, B] = dish, plan = A && B ? p.pressPlan(S, A, B) : null;
-    el.innerHTML = `<div class="pw"><div class="ph"><h1>THE COMPRESSOR</h1><p>Press two parts at level V into one. It takes <b>one slot</b>, keeps what both parts do, and each part <b>gains its pressed effect</b>.</p><button class="pq${help ? ' on' : ''}" id="phelp" title="How it works">?</button><button class="pbtn" id="pdone">DONE  [E]</button></div>
+    el.innerHTML = `<div class="pw"><div class="ph"><h1>THE COMPRESSOR</h1><p>Press two parts at level V into one. It takes <b>one slot</b>, keeps what both parts do, and each part <b>gains its pressed effect</b>.</p><button class="pq${help ? ' on' : ''}" id="phelp" title="How it works">?</button><button class="pbtn" id="pdone">DONE  [F]</button></div>
       <div class="pb">${gunsHtml()}<div class="machine${goT > 0 ? ' go' : ''}"><div class="frame"><div class="platen"><i></i><i></i><i></i></div><div class="dishes">${dishHtml(0)}<div class="plus">+</div>${dishHtml(1)}</div></div><div class="chute">ONE PART COMES OUT</div>${outHtml()}
         <div class="go-row"><button class="pbtn" id="ppress" ${plan && plan.ok ? '' : 'disabled'}>PRESS</button></div><div class="why">${plan && !plan.ok ? esc(plan.why) : ''}</div></div>${pairsHtml()}</div>
       ${trayHtml()}</div>`;
@@ -210,7 +210,7 @@ export function makePress(H) {   // H: { game(), audio, entered(), left() }
   }
   addEventListener('keydown', (e) => {
     if (!open) return; e.stopImmediatePropagation();
-    if (e.code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); close(); return; }
+    if (e.code === 'KeyF' || e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); close(); return; }
     if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); doPress(); return; }
     const m = /^Digit([1-9])$/.exec(e.code); if (m) { const G = guns(), k = +m[1] - 1; if (k < G.length) pickGun(G[k]); }
   }, true);
