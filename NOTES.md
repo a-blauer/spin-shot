@@ -2013,3 +2013,5 @@ No words for any of it (PINNED, STAGGER, MARKED and +1 SCRAP are gone); each has
 - HUD: the controls list drops F when the class has no ability and adds Q; the Tab panel shows each gun's level and fitted mods instead of stars and "No parts yet", and spell power, dodge and shield instead of money gain and luck. The out-of-ammo tip no longer mentions wall outlines or the blade; the town tip names the Jeweler.
 - Records: the Classes tab lists only playable classes, with spell power from levels and talent ranks learned; the Arsenal note says the special is woken at the Lectern. The Survival group (unreachable maps) is now Town and Gear: First Ring, Jeweler's Friend, Rockhound, New Look, Dressed Up, Well Taught. Exterminator pays renown instead of a part.
 - Long arms: "+15% melee spell reach", and it scales the Q spell's range.
+
+(136) Reset Progress is in the pause menu when you are in town (#pause.town; index.html hides it only mid-level now). Before, it showed only in the title screen's Settings. Its note lists what it erases in the level game. window.__setPaused is exposed for tests.
