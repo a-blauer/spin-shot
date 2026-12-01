@@ -453,92 +453,182 @@ M.bubble = () => { const g = grp(); const inner = new THREE.Mesh(geoOf('bub', ()
 M.storm = () => { const g = grp(); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, d = rnd(80, 210); mk(g, 2, Math.cos(a) * d, rnd(-20, 30), Math.sin(a) * d, rnd(150, 230), rnd(70, 110), rnd(150, 220), i % 3 ? [0.22, 0.23, 0.3] : [0.3, 0.31, 0.4], 0.05); }
   mk(g, 2, 0, -24, 0, 380, 80, 380, [0.17, 0.18, 0.24], 0.05); const glow = mk(g, 2, 0, -40, 0, 300, 50, 300, addMat([0.6, 0.75, 1], 0)); g.userData.glow = glow; return g; };
 
+// the burst every Mage fireball ends in, with the alterations: Living Flame (burning ground), Cinders (five that bounce once)
+const fireBurst = (I, at, r, dmg) => {
+  const G = I.G, P = I.P;
+  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.35, 3); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
+  G.audio.playAt('S_Explosion', at, 0.6, 1.25); G.audio.playAt('S_Flame', at, 0.8, 0.9); if (at.distanceTo(P.pos) < 900) P.addShake(0.2);
+  if (P.alt('pyre')) I.fire(I.floor(at.clone().add(V3(0, 40, 0))), r * 0.8, 4, SP(I) * 0.3);
+  if (P.alt('cinders')) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rnd(-0.3, 0.3), to = I.floor(at.clone().add(V3(Math.cos(a) * rnd(160, 260), 60, Math.sin(a) * rnd(160, 260)))); let bounced = false;
+    const fly = (from, dest, T) => I.lob(from, dest, T, { mesh: M.wisp(), r: 10, gravity: 1, onEnd: (p) => { if (!bounced) { bounced = true; G.fx.sparks(p, UP, [1, 0.7, 0.3], 5); const a2 = a + rnd(-0.6, 0.6); fly(p.clone().add(V3(0, 6, 0)), I.floor(p.clone().add(V3(Math.cos(a2) * 120, 60, Math.sin(a2) * 120))), 0.35); return; }
+      I.blast(p, 110, SP(I) * 0.5, FIRE); G.fx.fireBurst(p, 110); } });
+    fly(at.clone().add(V3(0, 20, 0)), to, 0.5); }
+};
 FX.m_fireball = { go(I) {
-  const G = I.G, P = I.P, dmg = SP(I) * 2.5, r = 260;
-  I.after(0.16, () => {   // it leaves the hand as the arm comes through (viewmodel 'fireball')
-    const e0 = I.P.eye(), ad = I.aimDir(), from = e0.addScaledVector(ad, 95).add(V3(0, -12, 0)), to = I.aimAt(3200), d = to.clone().sub(from).normalize();
-    I.shoot({ pos: from, vel: d.multiplyScalar(2400), mesh: M.mfire(), r: 24, life: 2.2, gravity: 0.08, face: true, spin: 9, onHit: () => {},
-      trail: [0.014, (Q) => { I.flame(Q.pos.clone().add(V3(rnd(-10, 10), rnd(-10, 10), rnd(-10, 10))), 1.3, 0.25); if (Math.random() < 0.3) G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(20, 60), rnd(-20, 20)), life: 0.7, size0: 30, size1: 80, rot: rnd(0, 360), c0: [0.25, 0.2, 0.18, 0.45], c1: [0.2, 0.18, 0.16, 0], tex: 'FX_Smoke' }); }],
-      onEnd: (at) => { I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.35, 3); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
-        G.audio.playAt('S_Explosion', at, 0.6, 1.25); G.audio.playAt('S_Flame', at, 0.8, 0.9); if (at.distanceTo(P.pos) < 900) P.addShake(0.2); } });
-    P.play('S_Flame', 0.7, 1.4); G.audio.playAt('S_Launcher', from, 0.35, 1.6);
+  const G = I.G, P = I.P, v = P.vari('1');
+  const throwBall = (delay, yaw, size, dmg, r) => I.after(delay, () => {   // it leaves the hand as the arm comes through
+    const e0 = I.P.eye(), ad = I.aimDir(), from = e0.addScaledVector(ad, 95).add(V3(0, -12, 0)), to = I.aimAt(3200), d = to.clone().sub(from).normalize().applyAxisAngle(UP, yaw), m = M.mfire(); m.scale.setScalar(size);
+    I.shoot({ pos: from, vel: d.multiplyScalar(2400), mesh: m, r: 24 * size, life: 2.2, gravity: 0.08, face: true, spin: 9, onHit: () => {},
+      trail: [0.014, (Q) => { I.flame(Q.pos.clone().add(V3(rnd(-10, 10), rnd(-10, 10), rnd(-10, 10))), 1.3 * size, 0.25); if (Math.random() < 0.3) G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(20, 60), rnd(-20, 20)), life: 0.7, size0: 30 * size, size1: 80 * size, rot: rnd(0, 360), c0: [0.25, 0.2, 0.18, 0.45], c1: [0.2, 0.18, 0.16, 0], tex: 'FX_Smoke' }); }],
+      onEnd: (at) => fireBurst(I, at, r, dmg) });
+    P.play('S_Flame', 0.6, 1.4 + (size < 1 ? 0.3 : 0)); G.audio.playAt('S_Launcher', from, 0.3, 1.6);
   });
-} };
+  if (v === 'volley') { for (let k = 0; k < 3; k++) throwBall(0.1 + k * 0.1, (k - 1) * 0.09, 0.6, SP(I) * 1.1, 170); return; }
+  if (v === 'comet') { I.after(0.4, () => FX.m_fireball.comet(I)); return; }
+  throwBall(0.16, 0, 1, SP(I) * 2.5, 260);
+},
+  // Rolling Comet: a ball of fire as tall as a gnome rolls along the ground where you aim, setting fire to its path
+  comet(I) {
+    const G = I.G, P = I.P, f = flat(I.aimDir()), from = I.floor(P.pos.clone().addScaledVector(f, 90)).add(V3(0, 55, 0)), m = M.mfire(); m.scale.setScalar(2.2); let trailT = 0;
+    I.shoot({ pos: from, vel: f.clone().multiplyScalar(760), mesh: m, r: 60, life: 2.6, face: false, spinY: 0, pierce: 99,
+      onTick: (Q, dt) => { const gy = G.fx.groundY(Q.pos.clone().add(V3(0, 80, 0)), 400); if (gy > -1e8) Q.pos.y += (gy + 58 - Q.pos.y) * Math.min(1, dt * 10); Q.mesh.rotation.x -= dt * 9;
+        trailT -= dt; if (trailT <= 0) { trailT = 0.22; I.fire(I.floor(Q.pos.clone()), 90, 2.5, SP(I) * 0.25); } for (let k = 0; k < 2; k++) I.flame(Q.pos.clone().add(V3(rnd(-40, 40), rnd(-30, 40), rnd(-40, 40))), 1.8, 0.4); },
+      onHit: (E, at) => { I.hurt(E, SP(I) * 1.2, at, f, FIRE); I.burn(E, SP(I) * 0.4, 3); I.knock(E, f.clone().multiplyScalar(300).add(V3(0, 260, 0))); G.fx.fireBurst(at, 80); return true; },
+      onEnd: (at) => fireBurst(I, at, 520, SP(I) * 2.5) });
+    P.play('S_Flame', 0.9, 0.7); G.audio.playAt('S_Launcher', from, 0.5, 0.8);
+  },
+};
 FX.bubble = {
-  go(I) { const G = I.G, P = I.P; I.buff('bubble', 3); FX.bubble.clear(I); const m = M.bubble(); m.position.copy(P.pos); G.scene.add(m); I.st.bub = { m, t: 0, hitT: new Map() };
-    G.fx.flash(P.pos.clone(), ARC, 220, 0.25, true); P.play('S_Shield', 0.9, 0.8); P.play('S_Energy', 0.6, 1.3); I.G.banner('ARCANE BUBBLE', ARC, 1); },
+  go(I) { const G = I.G, P = I.P, v = P.vari('2');
+    if (v === 'sanct') return FX.bubble.sanct(I);
+    I.buff('bubble', 3); FX.bubble.clear(I); const m = M.bubble(); if (v === 'mirror') { m.userData.inner.material = addMat([0.85, 0.9, 1], 0.12); m.userData.skin.material.color.setRGB(1, 1, 1); }
+    m.position.copy(P.pos); G.scene.add(m); I.st.bub = { m, t: 0, hitT: new Map(), mirror: v === 'mirror' };
+    G.fx.flash(P.pos.clone(), v === 'mirror' ? [0.9, 0.95, 1] : ARC, 220, 0.25, true); P.play('S_Shield', 0.9, v === 'mirror' ? 1.2 : 0.8); P.play('S_Energy', 0.6, 1.3); I.G.banner(v === 'mirror' ? 'MIRROR SKIN' : 'ARCANE BUBBLE', ARC, 1); },
   tick(I, n, dt) {
+    FX.bubble.tickSanct(I, dt);
     const B = I.st.bub; if (!B) return; const G = I.G, P = I.P, left = I.on('bubble');
     B.t += dt; const grow = Math.min(1, B.t / 0.18), out = left > 0 ? 0 : 1; const sc = grow * (1 + 0.03 * Math.sin(B.t * 9)) * (out ? 1.25 : 1);
-    B.m.position.copy(P.pos).add(V3(0, -10, 0)); B.m.scale.setScalar(Math.max(0.01, sc)); const U = B.m.userData; U.skin.rotation.y += dt * 0.6; U.skin.rotation.x += dt * 0.25; U.bands.forEach((b, i) => { b.rotation.y += dt * (0.9 + i * 0.4); b.rotation.x += dt * 0.5; });
-    U.skin.material.opacity = 0.16 + (left > 0 && left < 0.6 ? 0.2 * Math.abs(Math.sin(B.t * 20)) : 0);   // it flickers just before it goes
+    B.m.position.copy(P.pos).add(V3(0, -10, 0)); B.m.scale.setScalar(Math.max(0.01, sc)); const U = B.m.userData; U.skin.rotation.y += dt * 0.6; U.skin.rotation.x += dt * 0.25;
+    U.skin.material.opacity = Math.max(0.16 + (left > 0 && left < 0.6 ? 0.2 * Math.abs(Math.sin(B.t * 20)) : 0), U.skin.material.opacity - dt * 2);   // it flickers just before it goes; a blow lights it
     if (!left) { FX.bubble.pop(I); return; }
-    if (Math.random() < dt * 14) { const v = V3(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: P.pos.clone().addScaledVector(v, 105), vel: v.multiplyScalar(-30), life: 0.6, size0: 16, size1: 4, c0: [0.9, 0.8, 1, 0.9], c1: [0.7, 0.5, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); }
+    if (Math.random() < dt * 14) { const v = V3(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: P.pos.clone().addScaledVector(v, 105), vel: v.multiplyScalar(-30), life: 0.6, size0: 16, size1: 4, c0: B.mirror ? [1, 1, 1, 0.9] : [0.9, 0.8, 1, 0.9], c1: [0.7, 0.5, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); }
     for (const E of I.near(P.pos, 118)) { if (G.time < (B.hitT.get(E) || 0)) continue; B.hitT.set(E, G.time + 0.3); const u = flat(E.pos.clone().sub(P.pos)), at = P.pos.clone().addScaledVector(u, 100).add(V3(0, 10, 0));
       I.hurt(E, SP(I) * 0.5, at, u, ARC); I.knock(E, u.clone().multiplyScalar(650).add(V3(0, 180, 0)));
       G.fx.sparks(at, u, ARCL, 8); G.fx.add({ pos: at, life: 0.25, size0: 50, size1: 120, c0: [0.85, 0.7, 1, 0.9], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2 }); G.audio.playAt('S_Zap', at, 0.35, 1.5); }
   },
-  pop(I) { const B = I.st.bub; if (!B) return; const G = I.G; G.scene.remove(B.m); I.st.bub = null; G.fx.flash(I.P.pos.clone(), ARC, 200, 0.2, false);
-    for (let i = 0; i < 18; i++) { const v = V3(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: I.P.pos.clone().addScaledVector(v, 100), vel: v.multiplyScalar(rnd(120, 260)), drag: 2, life: 0.45, size0: 22, size1: 6, c0: [0.9, 0.8, 1, 1], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
-    I.P.play('S_ShieldBreak', 0.5, 1.4); },
+  pop(I) { const B = I.st.bub; if (!B) return; const G = I.G, P = I.P; G.scene.remove(B.m); I.st.bub = null; G.fx.flash(P.pos.clone(), ARC, 200, 0.2, false);
+    for (let i = 0; i < 18; i++) { const v = V3(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: P.pos.clone().addScaledVector(v, 100), vel: v.multiplyScalar(rnd(120, 260)), drag: 2, life: 0.45, size0: 22, size1: 6, c0: [0.9, 0.8, 1, 1], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
+    P.play('S_ShieldBreak', 0.5, 1.4);
+    if (P.alt('burst')) FX.bubble.burst(I, P.pos.clone()); },
+  // Breaking Point: the skin goes out in a hard ring when the bubble ends
+  burst(I, at) { const G = I.G, r = 380; I.ringWarp(at.clone().add(V3(0, 40, 0)), r); for (const E of I.near(at, r)) { const u = flat(E.pos.clone().sub(at)); I.hurt(E, SP(I) * 1.5, E.pos.clone(), u, ARC); I.knock(E, u.multiplyScalar(900).add(V3(0, 260, 0))); }
+    G.fx.flash(at.clone(), ARC, 320, 0.2, true); G.audio.playAt('S_Explosion', at, 0.5, 1.6); I.P.addShake(0.3); },
+  // Sanctuary: a wide dome set down on the ground; inside it you can't be hurt and enemies wade at half speed
+  sanct(I) {
+    const G = I.G, P = I.P, at = I.feet(), R = 260, m = M.bubble(); m.userData.inner.scale.setScalar(R); m.userData.skin.scale.setScalar(R + 2); m.position.copy(at); G.scene.add(m);
+    FX.bubble.clearSanct(I); I.st.sanct = { m, at, R, t: 0, T: 5 };
+    G.fx.decal('FX_Disc', at.clone().add(V3(0, 2, 0)), UP, R * 2, [0.6, 0.45, 1, 0.25], 5, true);
+    G.fx.flash(at.clone().add(V3(0, 60, 0)), ARC, 300, 0.25, true); P.play('S_Shield', 0.9, 0.6); P.play('S_Stomp', 0.6, 1.2); G.banner('SANCTUARY', ARC, 1);
+  },
+  tickSanct(I, dt) {
+    const Z = I.st.sanct; if (!Z) return; const G = I.G; Z.t += dt; const k = Math.min(1, Z.t / 0.25) * (Z.t > Z.T - 0.3 ? Math.max(0, (Z.T - Z.t) / 0.3) : 1);
+    Z.m.scale.set(k, k * 0.82, k); Z.m.userData.skin.rotation.y += dt * 0.3;
+    if (Math.random() < dt * 20) { const a = rnd(0, TAU), d = rnd(0, Z.R); G.fx.add({ pos: Z.at.clone().add(V3(Math.cos(a) * d, 5, Math.sin(a) * d)), vel: V3(0, rnd(50, 110), 0), life: 0.9, size0: 10, size1: 3, c0: [0.9, 0.8, 1, 0.8], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.3 }); }
+    if (G.time > (Z.slowT || 0)) { Z.slowT = G.time + 0.25; for (const E of I.near(Z.at, Z.R)) I.chill(E, 0.5, 0.4); }
+    if (Z.t >= Z.T) FX.bubble.clearSanct(I);
+  },
+  inSanct(I) { const Z = I.st.sanct; if (!Z) return false; const p = I.P.pos; return Math.hypot(p.x - Z.at.x, p.z - Z.at.z) < Z.R && p.y - Z.at.y < Z.R; },
+  clearSanct(I) { if (I.st.sanct) { I.G.scene.remove(I.st.sanct.m); I.st.sanct = null; } },
   clear(I) { if (I.st.bub) { I.G.scene.remove(I.st.bub.m); I.st.bub = null; } },
-  room(I) { FX.bubble.clear(I); },
+  room(I) { FX.bubble.clear(I); FX.bubble.clearSanct(I); },
+};
+// a lightning strike on one enemy, with the stun every third and the alterations (Forked Strikes, Thunderclap)
+const stormHit = (I, E, top, dmg, fork = true) => {
+  const G = I.G, P = I.P; E.stormLast = G.time; const hit = E.pos.clone().add(V3(0, (E.half || 40) * 0.6, 0)); FX.storm.bolt(I, top, hit);
+  I.hurt(E, dmg, hit, V3(0, -1, 0), ZAP); I.shock(E); E.stormN = (E.stormN || 0) + 1;
+  if (E.stormN >= 3 && !E.dead) { E.stormN = 0; I.stun(E, 2); G.hud.floater(hit.clone().add(V3(0, 40, 0)), 'STUNNED', ARCL, 0.9); G.fx.partHit('shock', hit);
+    if (P.alt('clap')) { const at = I.floor(E.pos.clone()); G.fx.shockStrike(at, 240, ZAP); G.fx.ring(at.clone().add(V3(0, 10, 0)), 240, ZAP, 0.3); G.audio.playAt('S_Slam', at, 0.6, 1.3);
+      for (const O of I.near(at, 240, E)) { const u = flat(O.pos.clone().sub(at)); I.hurt(O, SP(I) * 0.6, O.pos.clone(), u, ZAP); I.knock(O, u.multiplyScalar(700).add(V3(0, 260, 0))); } } }
+  if (fork && P.alt('chainS')) { const nx = I.nearest(E.pos, 420, new Set([E])); if (nx) I.after(0.05, () => { if (I.ok(nx)) { G.fx.arc(hit, nx.pos.clone().add(V3(0, 30, 0)), ZAP); stormHit(I, nx, hit, dmg * 0.6, false); } }); }
 };
 FX.storm = {
   go(I) {
-    const G = I.G, at = I.floor(I.aimAt(2200)), R = 460, m = M.storm(); m.position.copy(at).add(V3(0, 560, 0)); m.scale.setScalar(0.01); G.scene.add(m);
-    const S = { at, R, m, t: 0, T: 5.5, next: 0.5, dry: 0 }; (I.st.storms = I.st.storms || []).push(S);
-    G.fx.decal('FX_Disc', at.clone().add(V3(0, 2, 0)), UP, R * 2, [0.05, 0.05, 0.1, 0.35], 6, true);   // the storm's shadow
-    I.P.play('S_Wings', 0.5, 0.6); G.audio.playAt('S_Phase', at, 0.4, 0.8);
+    const G = I.G, P = I.P, v = P.vari('3');
+    if (v === 'ball') return FX.storm.ball(I);
+    const field = v === 'field', at = field ? I.feet() : I.floor(I.aimAt(2200)), R = field ? 320 : 460, m = M.storm(); if (field) m.scale.setScalar(0.7); m.position.copy(at).add(V3(0, field ? 380 : 560, 0)); m.scale.setScalar(0.01); G.scene.add(m);
+    const S = { at, R, m, t: 0, T: 5.5, next: 0.5, dry: 0, field, every: field ? 0.16 : 0.24, hi: field ? 380 : 520, sc: field ? 0.75 : 1.15 }; (I.st.storms = I.st.storms || []).push(S);
+    if (!field) G.fx.decal('FX_Disc', at.clone().add(V3(0, 2, 0)), UP, R * 2, [0.05, 0.05, 0.1, 0.35], 6, true);   // the storm's shadow
+    P.play('S_Wings', 0.5, 0.6); G.audio.playAt('S_Phase', at, 0.4, 0.8);
   },
   tick(I, n, dt) {
+    FX.storm.tickBalls(I, dt);
     const L = I.st.storms; if (!L || !L.length) return; const G = I.G;
     for (const S of L) {
       S.t += dt; const k = Math.min(1, S.t / 0.6) * (S.t > S.T - 0.6 ? Math.max(0, (S.T - S.t) / 0.6) : 1);
-      S.m.scale.set(k * 1.15, k, k * 1.15); S.m.rotation.y += dt * 0.25; const gl = S.m.userData.glow; gl.material.opacity = Math.max(0, gl.material.opacity - dt * 4);
+      if (S.field) { S.at.copy(I.feet()); S.m.position.copy(S.at).add(V3(0, S.hi, 0)); }
+      S.m.scale.set(k * S.sc, k * S.sc * 0.87, k * S.sc); S.m.rotation.y += dt * 0.25; const gl = S.m.userData.glow; gl.material.opacity = Math.max(0, gl.material.opacity - dt * 4);
       // rain under the cloud
-      if (k > 0.3) for (let j = 0; j < 3; j++) { const p = S.at.clone().add(V3(rnd(-S.R, S.R) * 0.8, 520, rnd(-S.R, S.R) * 0.8)); G.fx.add({ mode: 'streak', axis: V3(0.05, -1, 0), pos: p, vel: V3(30, -1400, 0), life: 0.36, size0: 6, size1: 6, stretch: 7, c0: [0.7, 0.8, 1, 0.45], c1: [0.7, 0.8, 1, 0], tex: 'FX_Drop' }); }
+      if (k > 0.3) for (let j = 0; j < 3; j++) { const p = S.at.clone().add(V3(rnd(-S.R, S.R) * 0.8, S.hi - 40, rnd(-S.R, S.R) * 0.8)); G.fx.add({ mode: 'streak', axis: V3(0.05, -1, 0), pos: p, vel: V3(30, -1400, 0), life: S.hi / 1450, size0: 6, size1: 6, stretch: 7, c0: [0.7, 0.8, 1, 0.45], c1: [0.7, 0.8, 1, 0], tex: 'FX_Drop' }); }
       if (S.t < 0.5 || S.t > S.T - 0.4) continue;
-      S.next -= dt; if (S.next > 0) continue; S.next = 0.24;
+      S.next -= dt; if (S.next > 0) continue; S.next = S.every;
       const E = I.near(S.at.clone().add(V3(0, 40, 0)), S.R).sort((a, b) => (a.stormLast || 0) - (b.stormLast || 0))[0];
-      const top = S.at.clone().add(V3(rnd(-120, 120), 500, rnd(-120, 120)));
-      if (E) { E.stormLast = G.time; const hit = E.pos.clone().add(V3(0, (E.half || 40) * 0.6, 0)); FX.storm.bolt(I, top, hit);
-        I.hurt(E, SP(I) * 0.9, hit, V3(0, -1, 0), ZAP); I.shock(E); E.stormN = (E.stormN || 0) + 1;
-        if (E.stormN >= 3 && !E.dead) { E.stormN = 0; I.stun(E, 2); G.hud.floater(hit.clone().add(V3(0, 40, 0)), 'STUNNED', ARCL, 0.9); G.fx.partHit('shock', hit); } }
+      const top = S.at.clone().add(V3(rnd(-120, 120), S.hi - 20, rnd(-120, 120)));
+      if (E) stormHit(I, E, top, SP(I) * 0.9);
       else if ((S.dry += 1) % 2 === 0) FX.storm.bolt(I, top, I.floor(S.at.clone().add(V3(rnd(-S.R, S.R) * 0.7, 0, rnd(-S.R, S.R) * 0.7))));
     }
     I.st.storms = L.filter((S) => { if (S.t < S.T) return true; G.scene.remove(S.m); return false; });
   },
   bolt(I, a, b) { const G = I.G; G.fx.arc(a, b, ZAP); G.fx.arc(a, b, [1, 1, 1]); G.fx.flash(b.clone(), ZAP, 200, 0.12, true); G.fx.add({ pos: b.clone(), life: 0.3, size0: 60, size1: 160, c0: [0.8, 0.9, 1, 0.9], c1: [0.5, 0.6, 1, 0], tex: 'FX_Spark', kind: 'add', glow: 2 });
     for (const S of I.st.storms || []) if (S.m.userData.glow) S.m.userData.glow.material.opacity = 0.45; G.audio.playAt('S_Zap', b, 0.55, 0.7 + Math.random() * 0.3); },
-  room(I) { for (const S of I.st.storms || []) I.G.scene.remove(S.m); I.st.storms = []; },
+  // Ball Lightning: a crackling ball rolls toward where you aim and keeps following your aim for 6 seconds
+  ball(I) {
+    const G = I.G, P = I.P, f = flat(I.aimDir()), at = I.floor(P.pos.clone().addScaledVector(f, 120)).add(V3(0, 60, 0)), g = grp();
+    mk(g, 2, 0, 0, 0, 40, 40, 40, [0.85, 0.92, 1], 3); mk(g, 2, 0, 0, 0, 80, 80, 80, addMat(ZAP, 0.35)); mk(g, 2, 0, 0, 0, 130, 130, 130, addMat([0.5, 0.6, 1], 0.12)); g.position.copy(at); G.scene.add(g);
+    (I.st.balls = I.st.balls || []).push({ g, pos: at.clone(), t: 0, T: 6, next: 0.3 }); P.play('S_Zap', 0.8, 0.6); G.audio.playAt('S_Energy', at, 0.6, 0.7);
+  },
+  tickBalls(I, dt) {
+    const L = I.st.balls; if (!L || !L.length) return; const G = I.G;
+    for (const B of L) {
+      B.t += dt; const goal = I.floor(I.aimAt(2400)).add(V3(0, 60, 0)), v = goal.sub(B.pos); v.y = 0; const d = v.length(); if (d > 20) B.pos.addScaledVector(v.normalize(), Math.min(d, 520 * dt));
+      const gy = G.fx.groundY(B.pos.clone().add(V3(0, 80, 0)), 400); if (gy > -1e8) B.pos.y += (gy + 60 - B.pos.y) * Math.min(1, dt * 8);
+      const k = Math.min(1, B.t / 0.3) * (B.t > B.T - 0.3 ? Math.max(0, (B.T - B.t) / 0.3) : 1); B.g.position.copy(B.pos); B.g.scale.setScalar(k * (1 + 0.08 * Math.sin(B.t * 30))); B.g.rotation.y += dt * 4;
+      if (Math.random() < dt * 25) { const u = V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); G.fx.arc(B.pos.clone().addScaledVector(u, 20), B.pos.clone().addScaledVector(u, rnd(70, 110)), ZAP); }
+      B.next -= dt; if (B.next <= 0 && B.t > 0.2 && B.t < B.T - 0.2) { B.next = 0.3; const near = I.near(B.pos, 320).sort((a, b) => (a.stormLast || 0) - (b.stormLast || 0)).slice(0, 2); for (const E of near) stormHit(I, E, B.pos.clone(), SP(I) * 0.7); }
+    }
+    I.st.balls = L.filter((B) => { if (B.t < B.T) return true; G.scene.remove(B.g); G.fx.flash(B.pos.clone(), ZAP, 200, 0.15, true); return false; });
+  },
+  room(I) { for (const S of I.st.storms || []) I.G.scene.remove(S.m); I.st.storms = []; for (const B of I.st.balls || []) I.G.scene.remove(B.g); I.st.balls = []; },
 };
 FX.wildmagic = {
-  go(I) { const G = I.G, P = I.P; I.buff('wild', 6); I.st.wild = { next: 0.35, hand: 0 }; I.lift = { y: P.pos.y + 150 }; P.launchedT = 0.12;
-    G.banner('WILD MAGIC', [1, 0.5, 0.85], 1.4); P.play('S_PowerUp', 0.9, 0.9); P.play('S_Wings', 0.7, 0.8); P.fovKick += 6;
+  go(I) { const G = I.G, P = I.P, v = P.vari('4'), els = ['fire', 'ice', 'shock', 'blood']; I.buff('wild', 6); I.st.wild = { next: 0.35, hand: 0, v, el: v === 'focus' ? els[Math.floor(Math.random() * 4)] : null, cyc: 0, beamT: 0 }; I.lift = { y: P.pos.y + (P.alt('high') ? 300 : 150) }; P.launchedT = 0.12;
+    G.banner(v === 'focus' ? `WILD MAGIC: ${I.st.wild.el.toUpperCase()}` : v === 'prism' ? 'PRISM BEAMS' : 'WILD MAGIC', [1, 0.5, 0.85], 1.4); P.play('S_PowerUp', 0.9, 0.9); P.play('S_Wings', 0.7, 0.8); P.fovKick += 6;
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; G.fx.add({ pos: I.feet().add(V3(Math.cos(a) * 40, 6, Math.sin(a) * 40)), vel: V3(Math.cos(a) * 260, 60, Math.sin(a) * 260), drag: 3, life: 0.6, size0: 40, size1: 90, rot: rnd(0, 360), c0: [0.7, 0.66, 0.6, 0.6], c1: [0.6, 0.55, 0.5, 0], tex: 'FX_Puff' }); } },
   tick(I, n, dt) {
     const W = I.st.wild; if (!W) return; const G = I.G, P = I.P;
     if (!I.on('wild') || P.dead) { FX.wildmagic.end(I); return; }
-    if (Math.random() < dt * 30) { const s = Math.random() < 0.5 ? -1 : 1, el = ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)]; G.fx.add({ pos: FX.wildmagic.palm(I, s), vel: V3(rnd(-30, 30), rnd(10, 60), rnd(-30, 30)), life: 0.3, size0: 14, size1: 3, c0: [...ELEM[el].l, 1], c1: [...ELEM[el].c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
+    if (W.v === 'prism') { FX.wildmagic.prism(I, dt); return; }
+    if (Math.random() < dt * 30) { const s = Math.random() < 0.5 ? -1 : 1, el = W.el || ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)]; G.fx.add({ pos: FX.wildmagic.palm(I, s), vel: V3(rnd(-30, 30), rnd(10, 60), rnd(-30, 30)), life: 0.3, size0: 14, size1: 3, c0: [...ELEM[el].l, 1], c1: [...ELEM[el].c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
     W.next -= dt; if (W.next > 0) return; W.next = 0.11; W.hand = W.hand ? 0 : 1;
-    const s = W.hand ? 1 : -1, from = FX.wildmagic.palm(I, s), el = ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)], E0 = ELEM[el];
+    const s = W.hand ? 1 : -1, from = FX.wildmagic.palm(I, s), el = W.el || ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)], E0 = ELEM[el];
     const T = I.aimTarget(2600, 0.35) || I.inView(2200, 0.7)[Math.floor(Math.random() * 3)] || null;
     const aim = T ? T.pos.clone().add(V3(0, (T.half || 40) * 0.5, 0)) : I.aimAt(2600);
     const d = aim.clone().sub(from).normalize().applyAxisAngle(UP, s * rnd(0.1, 0.3)).add(V3(0, rnd(0.05, 0.2), 0)).normalize();
     I.shoot({ pos: from, vel: d.multiplyScalar(1700), mesh: M.missile(el), r: 16, life: 2.2, homing: 6, target: T, seek: 900, face: true,
       trail: [0.02, (Q) => Q.age > 0.08 && G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(-20, 20), rnd(-20, 20)), life: 0.28, size0: 22, size1: 6, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: el === 'fire' ? 'FX_Flame' : el === 'ice' ? 'FX_Snow' : 'FX_Glow', kind: 'add', glow: 1.3 })],
       onHit: (E, at) => FX.wildmagic.hit(I, E, at, el),
-      onEnd: (at, Q, why) => { if (why !== 'hit') { G.fx.flash(at, E0.c, 90, 0.1, false); G.fx.sparks(at, UP, E0.l, 5); } } });
+      onEnd: (at, Q, why) => { if (why !== 'hit') { G.fx.flash(at, E0.c, 90, 0.1, false); G.fx.sparks(at, UP, E0.l, 5); } if (P.alt('high')) { I.blast(at, 90, SP(I) * 0.3, E0.c); G.fx.add({ pos: at.clone(), life: 0.25, size0: 40, size1: 180, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); } } });
     P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.3, 1.3 + Math.random() * 0.3);
     if (G.vm && G.vm.wildPush) G.vm.wildPush(s, E0.c);
   },
-  hit(I, E, at, el) {
-    const G = I.G, dmg = SP(I) * 0.6, E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c);
+  hit(I, E, at, el, k = 1) {
+    const G = I.G, W = I.st.wild, dmg = SP(I) * 0.6 * k * (W && W.el ? 1.4 : 1), E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c); if (k < 1 && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
     if (el === 'fire') { I.burn(E, SP(I) * 0.25, 2.5); G.fx.fireBurst(at, 90); }
     else if (el === 'ice') { I.chill(E, 0.5, 2.5); G.fx.frostBurst(at, 90); if (Math.random() < 0.15) I.freeze(E, 1); }
     else if (el === 'shock') { I.shock(E); const nx = I.nearest(E.pos, 450, new Set([E])); if (nx) I.zapTo(at, nx, dmg * 0.5); G.fx.partHit('shock', at); }
     else { I.bleed(E, dmg * 0.8); G.fx.bloodBurst(at, 70); }
+  },
+  // Prism Beams: a beam from each hand to where you aim, changing element every half second
+  prism(I, dt) {
+    const G = I.G, P = I.P, W = I.st.wild, els = ['fire', 'ice', 'shock', 'blood'];
+    W.cyc += dt; const el = els[Math.floor(W.cyc / 0.5) % 4], E0 = ELEM[el], aim = I.aimAt(2400);
+    for (const s of [-1, 1]) { const from = FX.wildmagic.palm(I, s), d = aim.clone().sub(from), L = d.length(); d.normalize(); const hit = I.rayFirst(from, d, L + 40), end = hit && hit.at ? hit.at : aim;
+      G.fx.beam(from, end, E0.c, 16, 0.05, false); G.fx.beam(from, end, E0.l, 6, 0.05, true); if (Math.random() < dt * 20) G.fx.sparks(end, d.clone().negate(), E0.l, 2);
+      if (G.vm && G.vm.wildPush) G.vm.wildPush(s, E0.c); }
+    W.beamT -= dt; if (W.beamT > 0) return; W.beamT = 0.1;
+    const e = P.eye(), d = I.aimDir(), seen = new Set();
+    for (const E of I.near(aim, 120)) { if (seen.has(E)) continue; seen.add(E); FX.wildmagic.hit(I, E, E.pos.clone().add(V3(0, 30, 0)), el, 0.55); }
+    const R = I.rayFirst(e, d, 2400); if (R && R.E && !seen.has(R.E)) FX.wildmagic.hit(I, R.E, R.at, el, 0.55);
+    if (Math.random() < 0.3) P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.2, 1.2);
   },
   palm(I, s) { const e = I.P.eye(), d = I.aimDir(), r = V3(-d.z, 0, d.x).normalize(); return e.addScaledVector(d, 72).addScaledVector(r, s * 26).add(V3(0, -20, 0)); },
   end(I) { if (!I.st.wild) return; I.st.wild = null; I.lift = null; I.P.play('S_Land', 0.6, 0.8); if (I.G.vm && I.G.vm.wildEnd) I.G.vm.wildEnd(); },
@@ -810,7 +900,7 @@ export class Spellbook {
     try { r = F.go(this, n, ctx); } catch (e) { console.error(e); r = false; }
     if (r === false || typeof r === 'string') return r;
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
-    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') vm.cast({ unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild' }[k] || 'push', sp.hex); }   // the cast, in first person (NOTES 139)
+    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, V = { m_fireball: P.vari('1'), bubble: P.vari('2'), storm: P.vari('3') }[k], kind = { volley: 'volley', comet: 'comet', mirror: 'mirror', sanct: 'sanct', ball: 'ball', field: 'field' }[V] || { unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild' }[k] || 'push'; vm.cast(kind, sp.hex); } }   // the cast, in first person (NOTES 139)
     return true;
   }
   // ---- once a frame
@@ -834,6 +924,7 @@ export class Spellbook {
     }
     this.tickPj(dt); this.tickZones(dt); this.tickPops(dt);
     if (!P.dead) for (const E of G.enemies) if (!E.dead && E.itFrozen > G.time && Math.random() < dt * 5) G.fx.add({ pos: E.pos.clone().add(V3(rnd(-25, 25), rnd(10, 90), rnd(-25, 25))), life: 0.4, size0: 50, size1: 90, rot: rnd(0, 360), c0: [0.85, 0.95, 1, 0.8], c1: [0.6, 0.85, 1, 0], tex: 'FX_Snow', glow: 0.8 });
+    if (!P.dead) for (const E of G.enemies) if (!E.dead && E.warpT > G.time && Math.random() < dt * 8) G.fx.add({ pos: E.pos.clone().add(V3(rnd(-30, 30), rnd(10, 100), rnd(-30, 30))), vel: V3(0, 40, 0), life: 0.5, size0: 14, size1: 30, rot: rnd(0, 360), rotVel: 300, c0: [0.85, 0.7, 1, 0.8], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1.2 });   // Warped (Unmoored)
     this.root.visible = !P.dead;
   }
   // ---- what the player tells it
@@ -882,7 +973,7 @@ export class Spellbook {
     out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]);
   }
   // soft: a hit that comes round many times a second (saws, a beam, chains) makes the enemy flinch without the white flash
-  hurt(E, amt, at, dir, col, soft = false) { if (!this.ok(E) || !(amt > 0)) return 0; if (soft) E.dotHit = true; try { return this.P.dealDamage(E, amt, at || E.pos.clone(), dir || V3(), false, 0, true, 0, 0, 0, 0, col || [1, 0.8, 0.5]); } finally { if (soft) E.dotHit = false; } }
+  hurt(E, amt, at, dir, col, soft = false) { if (!this.ok(E) || !(amt > 0)) return 0; if (E.warpT > this.G.time) amt *= 1.3; if (soft) E.dotHit = true; try { return this.P.dealDamage(E, amt, at || E.pos.clone(), dir || V3(), false, 0, true, 0, 0, 0, 0, col || [1, 0.8, 0.5]); } finally { if (soft) E.dotHit = false; } }
   blast(at, r, amt, col) { this.P.explodeAt(at, r, amt, 0, true, false, col || [1, 0.55, 0.2], null); }
   burn(E, dps, t = 3) { if (this.ok(E)) E.applyBurn(dps, t); }
   chill(E, s, t) { if (this.ok(E)) E.applySlow(E.isBoss ? Math.min(s, 0.35) : s, t); }
@@ -911,25 +1002,58 @@ export class Spellbook {
   anim(m, T, upd) { this.G.scene.add(m); this.anims.push({ m, t: 0, T, upd }); }
   tickAnims(dt) { if (!this.anims.length) return; for (const A of this.anims) { A.t += dt; const k = Math.min(1, A.t / A.T); try { A.upd(A.m, k, dt); } catch (e) { console.error(e); } if (k >= 1) { this.G.scene.remove(A.m); A.done = true; } } this.anims = this.anims.filter((A) => !A.done); }
   // the Mage's Warping Blast (NOTES 154): folds of bent air roll out of the palm and twist as they go
-  warpFx(at, f, reach, arc) {
+  warpFx(at, f, reach, arc, K = 1) {
     const G = this.G, P = this.P, eye = P.eye(), base = eye.clone().addScaledVector(f, 110).add(V3(0, -16, 0)), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), f);
     for (let i = 0; i < 4; i++) {
-      const g = grp(), t = new THREE.Mesh(geoOf('warp', () => new THREE.TorusGeometry(1, 0.08, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.35)); g.add(t);
-      const t2 = new THREE.Mesh(geoOf('warp2', () => new THREE.TorusGeometry(1, 0.22, 6, 40)), addMat([0.55, 0.35, 1], 0.1)); g.add(t2); g.quaternion.copy(q);
+      const g = grp(), t = new THREE.Mesh(geoOf('warp', () => new THREE.TorusGeometry(1, 0.08, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.35).clone()); g.add(t);
+      const t2 = new THREE.Mesh(geoOf('warp2', () => new THREE.TorusGeometry(1, 0.22, 6, 40)), addMat([0.55, 0.35, 1], 0.1).clone()); g.add(t2); g.quaternion.copy(q);
       const delay = i * 0.06, spin = (i % 2 ? 1 : -1) * 5, wide = Math.tan(Math.min(170, arc) / 2 * Math.PI / 180);
       this.anim(g, 0.42 + delay, (m, k) => { const u = Math.max(0, (k * (0.42 + delay) - delay) / 0.42); m.visible = u > 0; const d = reach * 0.85 * u, w = Math.max(6, 20 + d * wide * 0.8);
-        m.position.copy(base).addScaledVector(f, d); m.scale.set(w, w * (0.55 + 0.2 * Math.sin(u * 9 + i)), w); m.rotateZ(spin * 0.016); t.material.opacity = 0.35 * (1 - u) * Math.min(1, u * 4); t2.material.opacity = 0.1 * (1 - u) * Math.min(1, u * 4); });
+        m.position.copy(base).addScaledVector(f, d); m.scale.set(w, w * (0.55 + 0.2 * Math.sin(u * 9 + i)), w); m.rotateZ(spin * 0.016); t.material.opacity = 0.35 * K * (1 - u) * Math.min(1, u * 4); t2.material.opacity = 0.1 * K * (1 - u) * Math.min(1, u * 4); });
     }
     for (let j = 0; j < 14; j++) { const d = f.clone().applyAxisAngle(UP, rnd(-0.6, 0.6)).add(V3(0, rnd(-0.15, 0.25), 0)).normalize(); G.fx.add({ pos: base.clone().addScaledVector(d, 60), vel: d.multiplyScalar(rnd(900, 1500)), drag: 3, life: 0.35, size0: 14, size1: 40, rot: rnd(0, 360), rotVel: rnd(-400, 400), c0: [0.85, 0.75, 1, 0.5], c1: [0.55, 0.35, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1 }); }
     G.fx.flash(base.clone().addScaledVector(f, 80), ARC, 140, 0.1, true); P.play('S_Phase', 0.35, 1.8); P.play('S_Energy', 0.6, 0.7);
   }
+  // Implosion: the folds roll inward from the edge of the cone to a point in front of you, and the air there snaps shut
+  implodeFx(at, f, reach, arc, K = 1) {
+    const G = this.G, P = this.P, eye = P.eye(), pt = eye.clone().addScaledVector(f, reach * 0.55 + 40).add(V3(0, -30, 0)), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), f), wide = Math.tan(Math.min(170, arc) / 2 * Math.PI / 180);
+    for (let i = 0; i < 4; i++) {
+      const g = grp(), t = new THREE.Mesh(geoOf('warpT', () => new THREE.TorusGeometry(1, 0.05, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.4).clone()); g.add(t); g.quaternion.copy(q); const delay = i * 0.05;
+      this.anim(g, 0.35 + delay, (m, k) => { const u = Math.max(0, (k * (0.35 + delay) - delay) / 0.35); m.visible = u > 0; const w = Math.max(3, (1 - u) * (30 + reach * 0.32 * wide)); m.position.copy(pt); m.scale.set(w, w * 0.7, w); m.rotateZ(0.05); t.material.opacity = 0.22 * K * Math.min(1, u * 3) * (1 - u * 0.5); });
+    }
+    for (let j = 0; j < 18; j++) { const a = j / 18 * TAU, off = V3(Math.cos(a) * 1, Math.sin(a) * 0.6, 0).applyQuaternion(q).multiplyScalar(rnd(140, 240)); G.fx.add({ pos: pt.clone().add(off), vel: off.clone().multiplyScalar(-3.2), drag: 1, life: 0.3, size0: 18, size1: 4, c0: [0.9, 0.8, 1, 0.9 * K], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.4 }); }
+    this.after(0.32, () => { G.fx.flash(pt.clone(), ARC, 220, 0.14, true); G.fx.add({ pos: pt.clone(), life: 0.3, size0: 160, size1: 20, c0: [0.95, 0.85, 1, 0.9 * K], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2 }); G.audio.playAt('S_Phase', pt, 0.4 * K, 2.2); });
+    P.play('S_Energy', 0.6 * K, 0.6);
+  }
+  // Blink Blast: you twist out of one place and into another
+  blinkFx(a, b) {
+    const G = this.G;
+    for (const [p, out] of [[a, false], [b, true]]) for (let j = 0; j < 22; j++) { const v = V3(rnd(-1, 1), rnd(-0.5, 1.2), rnd(-1, 1)).normalize(), at = p.clone().add(V3(0, rnd(-60, 50), 0));
+      G.fx.add({ pos: out ? at.clone() : at.clone().addScaledVector(v, 70), vel: v.multiplyScalar(out ? 260 : -200), drag: 2, life: 0.4, size0: out ? 10 : 22, size1: out ? 24 : 4, c0: [0.9, 0.8, 1, 0.9], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); }
+    for (let k = 1; k < 6; k++) G.fx.add({ pos: a.clone().lerp(b, k / 6).add(V3(0, -10, 0)), life: 0.25, size0: 70, size1: 20, rot: rnd(0, 360), rotVel: 500, c0: [0.75, 0.6, 1, 0.5], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1.2 });
+    this.P.play('S_Blink', 0.9, 0.9); this.P.play('S_Phase', 0.3, 2);
+  }
+  // a ring of bent air all round a point (Blink Blast's landing)
+  ringWarp(at, reach, K = 1) {
+    const G = this.G, base = at.clone().add(V3(0, -40, 0));
+    for (let i = 0; i < 3; i++) { const g = grp(), t = new THREE.Mesh(geoOf('warp', () => new THREE.TorusGeometry(1, 0.08, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.4).clone()); g.add(t); t.rotation.x = Math.PI / 2; const delay = i * 0.06;
+      this.anim(g, 0.45 + delay, (m, k) => { const u = Math.max(0, (k * (0.45 + delay) - delay) / 0.45); m.visible = u > 0; const w = 30 + reach * u; m.position.copy(base).add(V3(0, 20 * Math.sin(u * 6 + i), 0)); m.scale.set(w, w, w * (1 + 0.2 * Math.sin(u * 9))); m.rotation.y += 0.08; t.material.opacity = 0.4 * K * (1 - u); }); }
+    G.fx.flash(at.clone(), ARC, 220 * K, 0.14, true); this.P.addShake(0.2 * K);
+  }
+  // spells hurt a Warped enemy (Unmoored) 30% more, and a few motes drift off it
+  onKill(E) { if (this.on('wild') && this.st.wild && this.P.alt('feast') && (this.st.wild.extra || 0) < 3) { this.st.wild.extra = (this.st.wild.extra || 0) + 0.25; const b = this.bf.wild; if (b) { b.t += 0.25; b.T += 0.25; } this.G.hud.floater(this.P.eye().add(this.aimDir().multiplyScalar(140)).add(V3(0, 30, 0)), '+0.25s', [1, 0.6, 0.9], 0.6); } }
   // Arcane Bubble: a blow lands on the skin and rings off it
   bubbleHit(src) {
     const G = this.G, P = this.P, B = this.st.bub; if (!B || G.time < (this.st.bubFx || 0)) return; this.st.bubFx = G.time + 0.08;
     const from = src && src.pos ? src.pos.clone() : P.eye().add(this.aimDir().multiplyScalar(100)), v = from.sub(P.pos); v.y *= 0.4; const u = v.lengthSq() > 1 ? v.normalize() : V3(0, 0, -1), at = P.pos.clone().addScaledVector(u, 108).add(V3(0, 10, 0));
     G.fx.add({ pos: at, life: 0.3, size0: 40, size1: 140, c0: [0.95, 0.85, 1, 1], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2.2 }); G.fx.sparks(at, u, ARCL, 6);
     B.m.userData.skin.material.opacity = 0.45; P.play('S_Shield', 0.45, 1.5, 0.05);
+    if (P.alt('feed')) P.combatShield(P.maxHealth * 0.04);   // Drinking Skin: a little shield per blow stopped (combatShield keeps it from running away)
+    if (B.mirror && src && src.pos && this.ok(src) && G.time > (src.mirT || 0)) { src.mirT = G.time + 0.3; const to = src.pos.clone().add(V3(0, (src.half || 40) * 0.6, 0));   // Mirror Skin: the blow goes back the way it came
+      G.fx.beam(at.clone(), to, [0.9, 0.95, 1], 14, 0.12, false); G.fx.beam(at.clone(), to, [0.75, 0.6, 1], 30, 0.1, false); G.fx.sparks(to, u.clone().negate(), [1, 1, 1], 8);
+      this.hurt(src, SP(this) * 1.0, to, u.clone().negate(), [0.9, 0.95, 1]); this.knock(src, u.clone().multiplyScalar(-400).add(V3(0, 120, 0))); G.audio.playAt('S_Ricochet', to, 0.5, 0.9); }
   }
+  inSanct() { return FX.bubble.inSanct(this); }
   // ---- the spells' own projectiles
   shoot(o) { const P = Object.assign({ age: 0, r: 14, life: 3, gravity: 0, pierce: 0, homing: 0, target: null, seek: 0, hit: new Set(), done: false, face: true, tz: 0 }, o); if (P.mesh) { P.mesh.position.copy(P.pos); this.G.scene.add(P.mesh); } this.pj.push(P); return P; }
   lob(from, to, T, o) { const g = 980 * (o.gravity || 1), d = to.clone().sub(from), vel = V3(d.x / T, (d.y + 0.5 * g * T * T) / T, d.z / T); return this.shoot(Object.assign({ pos: from.clone(), vel, gravity: o.gravity || 1, life: T + 0.6, face: true }, o)); }

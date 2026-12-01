@@ -1,0 +1,6 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(true);M.gnomeHome=()=>true;M.setCls('mage');M.addCp('mage',200);const o={cp0:M.cp('mage')};o.l1=M.learnVar('mage','implode');o.l2=M.learnVar('mage','pyre');o.l3=M.learnVar('mage','comet');o.p=M.pickVar('mage','1','comet');o.cp1=M.cp('mage');o.pick1=M.varPick('mage','1');o.pickq=M.varPick('mage','q');window.__village.onVillage('trainer');return JSON.stringify(o);})()"},
+ {"wait": 1200, "shot": "vy_1"},
+ {"js": "(()=>{document.querySelector('[data-vsel=\"mirror\"]').click();return 1;})()"},
+ {"wait": 300, "shot": "vy_2"}
+]}

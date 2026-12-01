@@ -15,6 +15,7 @@ import { MATS, MAT, PIECES, PIECE, jewelPic } from './jewels.js';
 import { levels } from './levels.js';
 import { cosSource } from './cos_drops.js';
 import { TREES, TIER_NEED, nodeOf, talentMods, STAT_TXT } from './talents.js';
+import { VARIANTS, VAR_COST, ALT_COST, varOf, varSvg } from './variants.js';
 import { SPELL, CLASS_SPELLS } from './spells.js';
 import { CLASSES } from './classes.js';
 import { cosItem } from './cosmetics.js';
@@ -274,6 +275,7 @@ export function makeVillageUI(H) {
   // the talent trees (NOTES 129): three branches of five tiers, a node picked shows below the tree
   function renderTrainer() {
     if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls();
+    if (VARIANTS[tcls]) return renderVariants();
     if (!TREES[tcls]) return renderLessons();
     const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), B3 = TREES[C.id], R = Meta.talents(C.id), LI = Meta.clsLevelInfo(C.id);
     if (!nodeOf(C.id, tsel)) tsel = B3[0].tiers[0][0].id;
@@ -313,6 +315,45 @@ export function makeVillageUI(H) {
     h += `</div><div class="tyact">${why ? `<span class="tywhy">${esc(why)}</span>` : ''}${r < x.max ? `<button class="vp-btn" data-tlearn="${x.id}" ${st === 'can' ? '' : 'disabled'}>Learn  ·  ${fmt(x.cost)} pts</button>` : ''}${r ? `<button class="vp-btn alt" data-tunlearn="${x.id}" ${Meta.canUnlearn(C.id, x.id) ? '' : 'disabled title="Something above needs this rank"'}>Unlearn</button>` : ''}</div></div>`;
     return h + '</section></div></div>';
   }
+  // ability variants and alterations (NOTES 156): a row for each ability. Variants are another form of it (one fitted at
+  // a time, or none), alterations add to it whatever form it takes. A card picked shows below with what it does.
+  let vsel = '';
+  function renderVariants() {
+    const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), SL = VARIANTS[C.id], LI = Meta.clsLevelInfo(C.id);
+    const all = []; for (const sl of SL) { all.push({ id: 'base:' + sl.key, sl, kind: 'base' }); for (const v of sl.vars) all.push({ id: v.id, v, sl, kind: 'var' }); for (const v of sl.alts) all.push({ id: v.id, v, sl, kind: 'alt' }); }
+    if (!all.some((x) => x.id === vsel)) vsel = all[1].id;
+    let h = head('The Training Yard', 'Old Hobnail teaches every class new ways to use its abilities. Points come from clearing levels as that class.');
+    h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
+    const open = CLASSES.filter((K) => Meta.classOpen(K.id));
+    if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
+    h += `<div class="tycls" style="--cc:${C.hex}">${ukGnome(C.hex, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
+    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
+    h += '<div class="tybox tytot"><h4>Fitted</h4>';
+    for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${sl.key === 'q' ? 'Q' : sl.key}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
+    h += `</div><button class="vp-btn alt tyreset" data-vreset ${Object.keys(Meta.varState(C.id).own).length ? '' : 'disabled'}>Unlearn all</button></aside><section class="tytree"><div class="tvrows">`;
+    const medal = (sym, hex, on) => `<div class="tvm ${on ? 'lit' : ''}" style="--mc:${hex}">${varSvg(sym)}</div>`;
+    for (const sl of SL) {
+      const sp = sl.spell ? SPELL[sl.spell] : null, hex = sp && sp.hex ? sp.hex : C.hex, got = LI.level >= sl.at, pick = Meta.varPick(C.id, sl.key);
+      const baseSym = sp ? sp.sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>';
+      h += `<div class="tvrow ${got ? '' : 'shut'}" style="--bc:${hex}"><header><i>${sl.key === 'q' ? 'Q' : sl.key}</i><b>${esc(sl.name)}</b><span>${got ? '' : `Class level ${sl.at}`}</span></header><div class="tvcards">`;
+      const card = (id, name, sym, cls, tag) => `<div class="tvc ${cls} ${id === vsel ? 'sel' : ''}" data-vsel="${id}">${medal(sym, hex, cls.includes('fit') || cls.includes('own'))}<b>${esc(name)}</b><small>${tag}</small></div>`;
+      h += card('base:' + sl.key, 'As it came', baseSym, !pick ? 'fit' : '', !pick ? 'Fitted' : 'Free');
+      for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (pick === v.id ? 'fit' : own ? 'own' : '') + ' var', pick === v.id ? 'Fitted' : own ? 'Learned' : `${VAR_COST} pts`); }
+      h += '<em class="tvsep"></em>';
+      for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (own ? 'own' : '') + ' alt', own ? 'Always on' : `${ALT_COST} pts`); }
+      h += '</div></div>';
+    }
+    // the picked card
+    const X = all.find((x) => x.id === vsel), sl = X.sl, sp = sl.spell ? SPELL[sl.spell] : null, hex = sp && sp.hex ? sp.hex : C.hex, own = X.kind === 'base' || Meta.varOwned(C.id, X.id), pick = Meta.varPick(C.id, sl.key);
+    const name = X.kind === 'base' ? sl.name : X.v.name, text = X.kind === 'base' ? (sl.base || (sp ? sp.s1 : '')) : X.v.text, cost = X.kind === 'var' ? VAR_COST : ALT_COST;
+    const sub = X.kind === 'base' ? `${sl.name} as it came` : X.kind === 'var' ? `A variant of ${sl.name}. One is fitted at a time.` : `An alteration to ${sl.name}. Always on once learned, whatever form it takes.`;
+    let act = '';
+    if (X.kind === 'base') act = pick ? `<button class="vp-btn" data-vpick="${sl.key}:">Fit it</button>` : '<span class="tywhy ok">Fitted</span>';
+    else if (!own) act = `<button class="vp-btn" data-vlearn="${X.id}" ${cp >= cost ? '' : 'disabled'}>Learn  ·  ${cost} pts</button>${cp >= cost ? '' : `<span class="tywhy">Needs ${cost} points</span>`}`;
+    else act = (X.kind === 'var' ? (pick === X.id ? `<button class="vp-btn alt" data-vpick="${sl.key}:">Take it off</button>` : `<button class="vp-btn" data-vpick="${sl.key}:${X.id}">Fit it</button>`) : '') + `<button class="vp-btn alt" data-vunlearn="${X.id}">Unlearn</button>`;
+    h += `</div><div class="tydet" style="--bc:${hex}"><div class="tvm big lit" style="--mc:${hex}">${varSvg(X.kind === 'base' ? (sp ? sp.sym : '<circle cx="12" cy="12" r="6"/>') : X.v.sym)}</div><div class="tyinfo"><small>${esc(sub)}</small><h3>${esc(name)}</h3><p>${esc(text)}</p>${LI.level < sl.at ? `<p class="nx">${esc(sl.name)} opens at class level ${sl.at}.</p>` : ''}</div><div class="tyact">${act}</div></div>`;
+    return h + '</section></div></div>';
+  }
   function renderLessons() {
     if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls(); const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], T = TRAINING[C.id] || [], cp = Meta.cp(C.id);
     let h = head('The Training Yard', 'Old Hobnail teaches every class. Each class earns its own points on runs played as it, and spends them here.');
@@ -340,6 +381,11 @@ export function makeVillageUI(H) {
   function wireTrainer() {
     const on = (q, fn) => el.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); fn(b); if (H.changed) H.changed(); render(); }; });
     on('[data-tn]', (b) => { tsel = b.dataset.tn; sound('S_UISelect', 0.5); });
+    on('[data-vsel]', (b) => { vsel = b.dataset.vsel; sound('S_UISelect', 0.5); });
+    on('[data-vlearn]', (b) => { const f = varOf(tcls, b.dataset.vlearn); if (Meta.learnVar(tcls, b.dataset.vlearn)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${f.v.name}`, '#d8f090'); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
+    on('[data-vunlearn]', (b) => { if (Meta.unlearnVar(tcls, b.dataset.vunlearn)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
+    on('[data-vpick]', (b) => { const [k, id] = b.dataset.vpick.split(':'); if (Meta.pickVar(tcls, k, id)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
+    on('[data-vreset]', () => { Meta.resetVars(tcls); sound('S_Fit', 0.7); });
     on('[data-tlearn]', (b) => { const f = nodeOf(tcls, b.dataset.tlearn); if (Meta.learnTalent(tcls, b.dataset.tlearn)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${f.n.name} ${Meta.talentRank(tcls, f.n.id)}/${f.n.max}`, f.B.hex); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
     on('[data-tunlearn]', (b) => { if (Meta.unlearnTalent(tcls, b.dataset.tunlearn)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
     on('[data-treset]', () => { Meta.resetTalents(tcls); sound('S_Fit', 0.7); });

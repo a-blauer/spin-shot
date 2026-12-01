@@ -976,6 +976,9 @@ export class Player {
   }
   classGrenade(t) { const ct = this.cls && CLASS_GRENADE[this.cls.id]; return ct !== undefined && t < 5 ? ct : t; }
   // ---- the class melee spell on Q (NOTES 131): close range, knocks back, damage a share of spell power
+  // ability variants and alterations (variants.js, NOTES 156): the variant fitted to a slot, and whether an alteration is learned
+  vari(key) { return this.cls ? Meta.varPick(this.cls.id, key) : ''; }
+  alt(id) { return !!this.cls && Meta.varOwned(this.cls.id, id); }
   meleeSpell() { return (this.cls && CLASS_MELEE[this.cls.id]) || CLASS_MELEE.gunner; }
   meleeCdMax() { return this.meleeSpell().cd / (1 + (this.stat('SpellHaste') || 0)); }
   // the class's quick melee (class_melee.js CLASS_QUICK): a fast blow at what is right in front of you
@@ -1006,6 +1009,7 @@ export class Player {
     const M = this.meleeSpell(), G = this.game; if (this.dead || !G) return;
     if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }
     this.mcd = this.meleeCdMax();
+    if (M.warp) { this.castWarp(M); return; }
     const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Math.min(360, M.arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct, X = M.extra || {}, reach = M.range * ((this.body && this.body.reach) || 1);   // long arms reach further
     let n = 0;
     for (const E of G.enemies) {
@@ -1023,6 +1027,40 @@ export class Player {
     if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
     this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
     if (M.warp && this.spells) this.spells.warpFx(at, f, reach, M.arc);   // the Mage's Warping Blast: the air folds out of the palm
+    this.meleeCast = { t: 0.25, n };
+  }
+  // the Mage's Warping Blast and its variants (NOTES 156): Implosion pulls them together, Blink Blast goes off round where
+  // you land; Rift Echo repeats it at half strength, Unmoored leaves them Warped (spells hurt them 30% more for 3 s)
+  castWarp(M) {
+    const G = this.game, v = this.vari('q'), f = this.forward(), sp = this.spells, X = M.extra || {};
+    let at = this.pos.clone(), arc = M.arc, reach = M.range * ((this.body && this.body.reach) || 1);
+    if (v === 'blink') {   // a step through folded air: as far as 350 forward, short of any wall
+      const w = G.phys.raycast(this.pos.clone(), f, 380), d = w ? Math.max(0, w.distance - 50) : 350;
+      if (sp) sp.blinkFx(this.pos.clone(), this.pos.clone().addScaledVector(f, d));
+      this.pos.addScaledVector(f, d); at = this.pos.clone(); arc = 360; reach = 330; this.invuln = Math.max(this.invuln || 0, 0.25);
+    }
+    const hitOnce = (from, k) => {
+      const cosA = Math.cos((Math.min(360, arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct * k, pt = from.clone().addScaledVector(f, reach * 0.55); let n = 0;
+      for (const E of G.enemies) {
+        if (E.dead || E.burrowed) continue;
+        const d = E.pos.clone().sub(from); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
+        if (L > reach + r || Math.abs(E.pos.y - from.y) > 260) continue;
+        const u = L > 1 ? d.divideScalar(L) : f.clone();
+        if (arc < 360 && L > r && u.dot(f) < cosA) continue;
+        this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, 0, 0, 0, M.col);
+        if (!E.dead) {
+          if (v === 'implode') { const to = pt.clone().sub(E.pos); to.y = 0; if (!E.isBoss) E.applyKnock(to.multiplyScalar(4.2).add(V3(0, 160, 0))); if (!E.isBoss) E.staggerT = Math.max(E.staggerT || 0, 1); }
+          else E.applyKnock(u.clone().multiplyScalar(M.knock * k).add(V3(0, M.lift * k, 0)));
+          if (this.alt('warped')) { E.warpT = G.time + 3; }
+        }
+        n++;
+      }
+      return n;
+    };
+    const n = hitOnce(at, 1);
+    if (sp) { if (v === 'implode') sp.implodeFx(at, f, reach, arc); else if (v === 'blink') sp.ringWarp(at, reach); else sp.warpFx(at, f, reach, arc); }
+    if (this.alt('echo') && sp) { const from = at.clone(); sp.after(0.4, () => { if (this.dead) return; hitOnce(from, 0.5); if (v === 'blink') sp.ringWarp(from, reach, 0.5); else if (v === 'implode') sp.implodeFx(from, f, reach, arc, 0.5); else sp.warpFx(from, f, reach, arc, 0.5); }); }
+    this.play('S_Dash', 0.8, 0.7); this.fovKick += v === 'blink' ? 9 : 4; if (G.vm.cast) G.vm.cast(v === 'implode' ? 'implode' : v === 'blink' ? 'blinkcast' : 'warp', M.hex);
     this.meleeCast = { t: 0.25, n };
   }
   grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
@@ -1415,7 +1453,7 @@ export class Player {
   receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false) {
     if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode) return;
     if (this.rushT > 0) return;                               // nothing lands on a Brawler mid-charge
-    if (this.spells && this.spells.on('bubble')) { this.spells.bubbleHit(source); return; }   // Arcane Bubble: nothing gets through (NOTES 154)
+    if (this.spells && (this.spells.on('bubble') || this.spells.inSanct())) { this.spells.bubbleHit(source); return; }   // Arcane Bubble, Sanctuary   // Arcane Bubble: nothing gets through (NOTES 154)
     if (!silent && source && this.body.evade > 0 && Math.random() < this.body.evade) {   // a thin body slips a blow now and then
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'EVADED', [0.75, 1, 0.8], 1); this.play('S_Dash', 0.35, 1.5, 0.05); return;
     }
@@ -2050,6 +2088,7 @@ export class Player {
     if (this.game.descent && !this.game.range && !E.netKiller) this.sporeDrop(E);
     const G = this.game;
     sigDeath(this, E, headshot);
+    if (this.spells) this.spells.onKill(E);   // Feeding Frenzy
     this.kills++; if (headshot) this.headshots++;
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)

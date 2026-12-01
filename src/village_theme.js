@@ -173,6 +173,29 @@ const CSS = `
 #vpanel .tyact { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 170px; }
 #vpanel .tywhy { font-size: 12px; color: #8a3a1c; text-align: center; }
 
+/* the Training Yard: ability variants and alterations (NOTES 156) */
+#vpanel .tvrows { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+#vpanel .tvrow { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px 10px 14px 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 14%, rgba(40,28,16,.6)), rgba(24,18,10,.45)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bc) 26%, transparent), 0 2px 0 rgba(0,0,0,.35); }
+#vpanel .tvrow header { display: grid; grid-template-columns: 30px 1fr; align-items: center; column-gap: 8px; }
+#vpanel .tvrow header i { grid-row: span 2; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font: 800 16px "Fraunces", serif; font-style: normal; color: #1c140a; background: var(--bc); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+#vpanel .tvrow header b { font: 800 16px "Fraunces", serif; color: #f4e7c8; line-height: 1.1; }
+#vpanel .tvrow header span { font-size: 12px; color: #c8b890; }
+#vpanel .tvrow.shut { filter: saturate(.55); }
+#vpanel .tvcards { display: flex; align-items: center; gap: 6px; }
+#vpanel .tvsep { width: 2px; align-self: stretch; margin: 6px 6px; background: rgba(200,184,144,.25); border-radius: 2px; }
+#vpanel .tvc { width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; border-radius: 12px; cursor: pointer; transition: background .12s; }
+#vpanel .tvc:hover { background: rgba(255,240,200,.07); }
+#vpanel .tvc.sel { background: rgba(255,240,200,.13); box-shadow: inset 0 0 0 2px #f4e7c8; }
+#vpanel .tvc b { font: 700 12px "Fraunces", serif; color: #e8dcbc; text-align: center; line-height: 1.1; }
+#vpanel .tvc small { font-size: 11px; color: #a89c80; }
+#vpanel .tvc.fit small { color: #d8f090; font-weight: 700; } #vpanel .tvc.own small { color: #c8e0a0; }
+#vpanel .tvm { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--mc) 55%, #fff), var(--mc) 70%); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 0 rgba(0,0,0,.45); filter: grayscale(.85) brightness(.6); }
+#vpanel .tvm svg { width: 28px; height: 28px; }
+#vpanel .tvm.lit { filter: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 12px color-mix(in srgb, var(--mc) 50%, transparent), 0 2px 0 rgba(0,0,0,.45); }
+#vpanel .tvc.fit .tvm { outline: 3px solid #d8f090; outline-offset: 2px; }
+#vpanel .tydet .tvm.big { width: 70px; height: 70px; } #vpanel .tydet .tvm.big svg { width: 42px; height: 42px; }
+#vpanel .tywhy.ok { color: #3a6a1c; font-weight: 700; }
+
 /* the Jeweler (NOTES 130) */
 #vpanel .vp-card.k-gunshop { --acc: #ffd24d; }
 #vpanel .jw { display: grid; grid-template-columns: 300px 1fr; flex: 1; width: 100%; height: 100%; min-height: 0; color: #f0e4c4; }

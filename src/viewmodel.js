@@ -727,7 +727,7 @@ export class ViewModel {
   cast(kind, hex) {
     this.castBuild(); if (this.hidden) return;
     if (kind === 'wild') { this.wildOn(hex); return; }
-    const D = { blast: 0.62, unload: 0.5, sentry: 0.8, imbue: 0.85, push: 0.55, warp: 0.6, fireball: 0.55, bubble: 0.7, storm: 0.8 };
+    const D = { blast: 0.62, unload: 0.5, sentry: 0.8, imbue: 0.85, push: 0.55, warp: 0.6, fireball: 0.55, bubble: 0.7, storm: 0.8, implode: 0.62, blinkcast: 0.5, volley: 0.55, comet: 0.75, mirror: 0.7, sanct: 0.8, ball: 0.7, field: 0.8 };
     this.cK = D[kind] ? kind : 'push'; this.cT = 0; this.cDur = D[this.cK]; this.cThrown = false; this.cRingT = -1;
     const col = new THREE.Color(hex || { blast: 0xffd27a, unload: 0xffb347, sentry: 0xffcd5a, imbue: 0xb98cff }[this.cK] || 0xffd27a);
     this.corb.material.color.copy(col); this.chalo.material.color.copy(col); this.cring.material.color.copy(col);
@@ -786,6 +786,23 @@ export class ViewModel {
       bubble: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -5, -13, -2, 0.18, 0.22, -1.2, 1.0, 0, 0], [0.55, -4.5, -12, -2, 0.26, 0.16, -1.3, 1.6, 0, 0], [0.72, -6, -13, -3, 0.38, 0.22, 0.1, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
       // Lightning Storm: the arm goes up to the sky, fingers spread, and sparks jump between them
       storm: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.32, -11, -13, -13, 0.8, 0.3, 0.4, 0.6, 0, 0], [0.62, -11, -12, -14, 0.88, 0.26, 0.5, 1.0, 0, 0.2], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // ---- the Mage's variants (NOTES 156)
+      // Implosion: the hand reaches out wide open, then is snatched back toward the chest as if pulling the air in after it
+      implode: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -4, -12.5, -6, 0.4, 0.06, 0.3, 1.2, 0, 0], [0.5, -5, -13.5, -1, 0.3, 0.2, -0.5, 0.4, 0, 1.2], [0.7, -6, -15, 1, 0.22, 0.25, -0.6, 0.2, 0, 1.4], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Blink Blast: the hand cuts down and across in front of you as you step through
+      blinkcast: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, -6, -10, -4, 0.55, 0.3, 0.2, 0.8, 0, -0.6], [0.55, 2, -16, -6, 0.1, -0.3, -0.2, 1.2, 0, 0.6], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Fire Volley: three quick flicks of the wrist
+      volley: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.15, -5, -13, -4, 0.4, 0.15, -0.3, 0.8, 0, 0], [0.25, -4.5, -12.5, -6, 0.42, 0.1, 0.4, 0.3, 0, 0], [0.35, -5, -13, -4, 0.4, 0.15, -0.3, 0.8, 0, 0], [0.45, -4.5, -12.5, -6, 0.42, 0.1, 0.4, 0.3, 0, 0], [0.55, -5, -13, -4, 0.4, 0.15, -0.3, 0.8, 0, 0], [0.65, -4.5, -12.5, -6, 0.42, 0.1, 0.4, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Rolling Comet: a heavy underhand bowl, the flame swelling in the low hand first
+      comet: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -8, -22, 5, -0.3, 0.3, -1.2, 2.0, 0, 0], [0.5, -6, -17, -5, 0.15, 0.15, -1.3, 2.2, 0, 0], [0.58, -5, -15, -7, 0.3, 0.1, -0.6, 0, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Mirror Skin: the palm comes up flat in front of the face and turns, like holding up a glass
+      mirror: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -3, -11, -4, 0.35, 0.02, 0.1, 1.2, 0, 0], [0.6, -3, -11, -4, 0.35, 0.02, 0.1, 1.6, 0, 1.2], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Sanctuary: the hand presses down toward the ground, palm flat
+      sanct: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -5, -10, -8, 0.6, 0.15, -1.3, 1.2, 0, 0], [0.6, -5, -16, -7, 0.1, 0.15, -1.4, 1.8, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Ball Lightning: the hand rolls the ball out along the ground like a bowler
+      ball: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -8, -20, 5, -0.2, 0.3, -1.1, 1.5, 0, 0], [0.55, -5, -16, -6, 0.2, 0.12, -0.8, 0, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
+      // Static Field: the hand sweeps in a circle over the head
+      field: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, -11, -13, -13, 0.85, 0.4, 0.4, 0.8, 0, 0], [0.5, -4, -12, -14, 0.9, -0.1, 0.4, 1.0, 0, 0], [0.75, -11, -13, -13, 0.85, 0.4, 0.4, 0.8, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
     }[K];
     let i = 0; while (i < KF.length - 2 && t > KF[i + 1][0]) i++;
     const A = KF[i], B = KF[i + 1], u = sm(A[0], B[0], t), L = (k) => (A[k] || 0) + ((B[k] || 0) - (A[k] || 0)) * u;
@@ -796,11 +813,11 @@ export class ViewModel {
     const pulse = 1 + 0.12 * Math.sin(this.cT * 40), os = L(7);
     this.corb.visible = os > 0.02; this.corb.scale.setScalar(Math.max(0.01, os * pulse)); this.ccrate.visible = L(8) > 0.5;
     if (K === 'imbue') this.cRoll = -0.5 * sm(0.1, 0.3, t) * (1 - sm(0.75, 1, t));   // the gun turns its flank to the hand
-    if (K === 'storm' && t > 0.25 && t < 0.85) for (const z of this.czaps) if (Math.random() < 0.5) { z.material.opacity = 0.9; z.position.set((Math.random() - 0.5) * 2.4, 2.2 + Math.random() * 1.6, -0.3); z.rotation.z = (Math.random() - 0.5) * 1.6; }
-    if (K === 'fireball') { const c = this.corb.material.color; c.setRGB(1, 0.55 + 0.25 * Math.sin(this.cT * 50), 0.15); this.chalo.material.color.setRGB(1, 0.35, 0.05); }
+    if ((K === 'storm' || K === 'ball' || K === 'field') && t > 0.25 && t < 0.85) for (const z of this.czaps) if (Math.random() < 0.5) { z.material.opacity = 0.9; z.position.set((Math.random() - 0.5) * 2.4, 2.2 + Math.random() * 1.6, -0.3); z.rotation.z = (Math.random() - 0.5) * 1.6; }
+    if (K === 'fireball' || K === 'volley' || K === 'comet') { const c = this.corb.material.color; c.setRGB(1, 0.55 + 0.25 * Math.sin(this.cT * 50), 0.15); this.chalo.material.color.setRGB(1, 0.35, 0.05); }
     // the blast: a ring of force leaves the palm at full stretch
-    if ((K === 'blast' || K === 'push' || K === 'warp') && t >= (K === 'blast' ? 0.46 : K === 'warp' ? 0.48 : 0.52) && this.cRingT < 0 && !this.cThrown) {
-      this.cThrown = true; this.cWarp = K === 'warp'; this.cg.updateMatrixWorld(true); const p = this.chand.localToWorld(new THREE.Vector3(0, 0.6, -2)); this.cring.position.copy(p); this.cring.rotation.set(0, 0, 0); this.cRingT = 0;
+    if ((K === 'blast' || K === 'push' || K === 'warp' || K === 'blinkcast') && t >= (K === 'blast' ? 0.46 : K === 'warp' ? 0.48 : 0.52) && this.cRingT < 0 && !this.cThrown) {
+      this.cThrown = true; this.cWarp = K === 'warp' || K === 'blinkcast'; this.cg.updateMatrixWorld(true); const p = this.chand.localToWorld(new THREE.Vector3(0, 0.6, -2)); this.cring.position.copy(p); this.cring.rotation.set(0, 0, 0); this.cRingT = 0;
     }
     // the fireball leaves the hand at the top of the throw
     if (K === 'fireball' && t >= 0.36 && !this.cThrown) { this.cThrown = true; this.cg.updateMatrixWorld(true); this.cfly.position.copy(this.corb.getWorldPosition(new THREE.Vector3())); this.cfly.material.color.setRGB(1, 0.6, 0.2); this.cBall = { t: 0, v: new THREE.Vector3(30, 10, -160) }; }
