@@ -1,0 +1,1 @@
+{"w":1000,"h":500,"url":"?x","steps":[{"js":"(()=>{location.href=\"fspec/rev.svg\";return 1;})()"},{"wait":1200,"shot":"rev"}]}
