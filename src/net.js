@@ -26,10 +26,25 @@ class Ghost {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '700 40px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(20,12,18,0.7)'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#ffcd5a'; x.fillText(this.name, 128, 46);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })); sp.scale.set(150, 38, 1); sp.position.set(0, 225, 0); sp.renderOrder = 999; g.add(sp);
-    scene.add(g); this.group = g; this.skin = lookStr; this.builtName = this.name;
+    scene.add(g); this.group = g; this.skin = lookStr; this.builtName = this.name; this.gunFor = undefined;
+  }
+  // the gun they are actually holding (it used to be the rig's stand-in pistol whatever they had): the same display
+  // model a wall-buy shows, turned to point where the stand-in did and sized so a pistol fills the hand as it did
+  fitGun(game) {
+    const R = this.char && this.char.userData.rig; this.gunFor = this.wdef; if (!R || !R.gun) return;
+    if (!R.gunStock) R.gunStock = R.gun.children.slice();
+    if (this.gunModel) { this.gunModel.removeFromParent(); this.gunModel = null; }
+    const W = this.wdef >= 0 ? game.data.weapons[this.wdef] : null;
+    if (!W) { for (const c of R.gunStock) c.visible = true; return; }
+    let m = null; try { m = game.vm.constructor.displayModel(game, this.wdef, 0); } catch (e) { m = null; }
+    if (!m) { for (const c of R.gunStock) c.visible = true; return; }
+    for (const c of R.gunStock) c.visible = false;
+    const holder = new THREE.Group(); holder.add(m); m.rotation.y = Math.PI; m.scale.setScalar(1.3); holder.position.set(0, 1, -2); holder.scale.set(1 / (R.gun.scale.x || 1), 1, 1 / (R.gun.scale.z || 1));
+    R.gun.add(holder); this.gunModel = holder;
   }
 }
 
+if (typeof window !== "undefined") window.__Ghost = Ghost;   // for the teammate-model stills
 export const Net = {
   lobby: null, room: null, role: 'solo', game: null, ghosts: new Map(), me: '', name: 'Player', code: '', hostPeer: '', offs: [], tp: 0, te: 0, ts: 0, tl: 0, seq: 0,
   hits: new Map(), netRem: 0, lastHost: 0, onChange: null, snap: null,
@@ -155,6 +170,7 @@ export const Net = {
     for (const G of this.ghosts.values()) {
       if (!G.fresh) continue;
       if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name) G.build(g.scene, G.wantSkin);
+      if (G.gunFor !== G.wdef) G.fitGun(g);
       const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
       G.forward.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
       G.group.visible = !G.dead || G.down; G.group.position.set(G.pos.x, G.pos.y - (G.down ? 70 : 95), G.pos.z); G.group.rotation.y = G.yaw + Math.PI;

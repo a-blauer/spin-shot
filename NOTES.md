@@ -2068,3 +2068,7 @@ Spellbook.go calls vm.cast for every active spell; Player.castMelee calls it for
 - Passive: every 2 shield is +1 spell power (Player.spellPower).
 - Grenade: Frost. V: Staff, a crooked blackthorn staff with three roots wrapped round a violet stone (viewmodel 'staff'), jab, jab, haul.
 - Spellbook.anim(m, T, upd) plays a mesh out over time; cleared with the room. No runes or script circles in any of it.
+
+(155) The cast arm and teammates' guns.
+- The off arm that comes up for Q and every spell (viewmodel castBuild) is rebuilt the way the gun hands are: an open gloved hand from hands.js parts (two palm pads, four fingers in three joints, relaxed and a little curled, a thumb), the glove's cuff on the wrist, and a lathed sleeve that tapers to the wrist with the skin's stripe band. Before it was a box palm, rods for fingers and two cylinders. arm(side) makes either hand; Wild Magic's right hand is the mirror.
+- Co-op: a teammate now holds the gun they are actually using (net.js Ghost.fitGun: the wall-buy display model of their weapon, sized 1.3, turned to point as the rig's stand-in did, refitted whenever they swap). Before, every teammate held the rig's stand-in pistol. window.__Ghost is exposed for the stills.

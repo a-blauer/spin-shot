@@ -12,6 +12,7 @@ import { TRAINING, CP_RATES } from './trainer.js';
 import { MAT, PIECE } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
+import { VARIANTS, varOf, varCost } from './variants.js';
 import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
@@ -572,7 +573,7 @@ export const Meta = {
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
   cpEarned(cls) { return (S.cp && S.cp[cls]) || 0; },
-  cp(cls) { if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
+  cp(cls) { if (VARIANTS[cls]) return this.cpEarned(cls) - this.varSpent(cls); if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
   addCp(cls, n) { if (!TRAINING[cls]) return 0; run.cpAcc = (run.cpAcc || 0) + n * mutBoon('cls'); n = Math.floor(run.cpAcc + 1e-6); run.cpAcc -= n; if (n <= 0) return 0; S.cp = S.cp || {}; S.cp[cls] = (S.cp[cls] || 0) + n; run.cp = (run.cp || 0) + n; dirty = true; return n; },
   // a class's gear was earned the old way if its class-level reward was claimed
   gearOld(cls, I) { return I.kind === 'gear' && !!S.stats['claim:c:' + cls + ':' + I.id.slice(4)]; },
@@ -587,7 +588,16 @@ export const Meta = {
     this.bump('trained'); dirty = true; this.save(); return true;
   },
   // what learning has done to a class: the stats of its perks and ability lessons
-  trainedMods(cls) { if (TREES[cls]) return talentMods(cls, this.talents(cls)); const out = []; for (const I of TRAINING[cls] || []) if (I.mods && this.trained(cls, I.id)) out.push(...I.mods); return out; },
+  // ---- ability variants and alterations (NOTES 155): learned with class points, one variant fitted per ability
+  varState(cls) { S.vars = S.vars || {}; const V = S.vars[cls] = S.vars[cls] || { own: {}, pick: {} }; V.own = V.own || {}; V.pick = V.pick || {}; return V; },
+  varOwned(cls, id) { return !!(S.vars && S.vars[cls] && S.vars[cls].own && S.vars[cls].own[id]); },
+  varPick(cls, key) { return (S.vars && S.vars[cls] && S.vars[cls].pick && S.vars[cls].pick[key]) || ''; },
+  varSpent(cls) { const V = (S.vars && S.vars[cls]) || {}; return Object.keys(V.own || {}).reduce((a, id) => a + varCost(cls, id), 0); },
+  learnVar(cls, id) { const f = varOf(cls, id); if (!f || this.varOwned(cls, id) || this.cp(cls) < varCost(cls, id)) return false; const V = this.varState(cls); V.own[id] = 1; if (f.kind === 'var' && !V.pick[f.sl.key]) V.pick[f.sl.key] = id; dirty = true; this.save(); return true; },
+  unlearnVar(cls, id) { const f = varOf(cls, id); if (!f || !this.varOwned(cls, id)) return false; const V = this.varState(cls); delete V.own[id]; if (V.pick[f.sl.key] === id) V.pick[f.sl.key] = ''; dirty = true; this.save(); return true; },
+  pickVar(cls, key, id) { const V = this.varState(cls); if (id && !V.own[id]) return false; V.pick[key] = id || ''; dirty = true; this.save(); return true; },
+  resetVars(cls) { if (S.vars) delete S.vars[cls]; dirty = true; this.save(); },
+  trainedMods(cls) { if (VARIANTS[cls]) return []; if (TREES[cls]) return talentMods(cls, this.talents(cls)); const out = []; for (const I of TRAINING[cls] || []) if (I.mods && this.trained(cls, I.id)) out.push(...I.mods); return out; },
   // ---- talent trees (NOTES 129): ranks per node, bought with class points; unlearning is free
   talents(cls) { return (S.talents && S.talents[cls]) || {}; },
   talentRank(cls, id) { return this.talents(cls)[id] || 0; },

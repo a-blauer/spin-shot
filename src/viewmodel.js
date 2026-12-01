@@ -678,17 +678,35 @@ export class ViewModel {
     const g = new THREE.Group(), sk = Meta.skin(), M = (c, glow = 0) => vmMat(new THREE.Color(c), glow);
     const ARM = 21, gl = M(sk.glove), gd = M(new THREE.Color(sk.glove).multiplyScalar(0.8).getHex());
     // an arm: sleeve, cuff and an open glove, palm forward, fingers up; side -1 is the left hand (thumb inward), 1 the right
+    // an arm: a sleeve that tapers to the wrist, the glove's cuff, and an open gloved hand built the way the hands on the
+    // guns are (hands.js: a palm pad, fingers in three joints, a thumb), palm forward and fingers up, relaxed and a little
+    // curled. side -1 is the left hand (thumb inward, to the right), 1 the right.
+    const HS = ViewScale * 1.3;   // the gun hands' own size, a touch nearer the eye
+    const fingerRun = (K, dir, bones, curl) => {   // a dense run of points from the knuckle along three bones, bending toward the palm side (+x) at each joint
+      const pts = [K.slice()], marks = []; let d = dir.slice(), p = K.slice(), acc = 0;
+      bones.forEach((L, b) => { const n = Math.max(3, Math.ceil(L / 0.5)); for (let k = 1; k <= n; k++) { p = [p[0] + d[0] * L / n, p[1] + d[1] * L / n, p[2] + d[2] * L / n]; pts.push(p.slice()); } acc += L; marks.push(acc);
+        const c = Math.cos(curl), sn = Math.sin(curl); d = [d[0] * c + d[2] * sn, d[1], d[2] * c - d[0] * sn]; });
+      return { pts, joints: marks.slice(0, 2).map((m) => m / acc) };
+    };
+    const handGeo = (side) => {
+      const parts = [], y = (v) => -side * v;   // the thumb is on the inside: +y for the left hand
+      parts.push({ kind: 'palm', pts: [[0, y(-2.5), 1.5], [0, y(2.4), 1.5]], r0: 3.3, r1: 3.1, flat: 0.5, up: [1, 0, 0] });
+      parts.push({ kind: 'palm', pts: [[0.2, y(-1.6), -1.6], [0.2, y(1.6), -1.6]], r0: 2.4, r1: 2.4, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand
+      const F = [['index', 2.75, 0.1], ['middle', 0.9, 0.02], ['ring', -0.95, -0.06], ['pinky', -2.7, -0.15]];
+      const LEN = { index: [4.5, 3.0, 2.2, 1.28], middle: [4.7, 3.1, 2.3, 1.34], ring: [4.4, 2.9, 2.2, 1.28], pinky: [3.6, 2.4, 2.0, 1.16] };
+      for (const [nm, yy, spread] of F) { const [a, b, c, r] = LEN[nm], R = fingerRun([0.35, y(yy * 0.92), 4.3 - (nm === 'pinky' ? 0.6 : 0)], [0, y(Math.sin(spread * 0.7)), Math.cos(spread * 0.7)], [a * 0.92, b * 0.92, c], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: r * 1.08, r1: r * 0.9 }); }
+      { const R = fingerRun([0.7, y(3.3), 0.4], [0.45, y(0.5), 0.74], [3.0, 2.5, 0.01], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: 1.55, r1: 1.3 }); }   // the thumb, out to the side
+      const g = new THREE.Group(); for (const q of parts) g.add(new THREE.Mesh(partGeo(q), gl)); g.scale.setScalar(HS); return g;
+    };
+    const sleeveGeo = new THREE.LatheGeometry([[0, 0], [1.25, 0.1], [1.32, 2], [1.62, ARM * 0.45], [1.95, ARM * 0.78], [2.05, ARM * 1.05], [0, ARM * 1.1]].map(([r, h]) => new THREE.Vector2(r, h)), 16);
     const arm = (side) => {
       const pivot = new THREE.Group(), hand = new THREE.Group(); hand.position.set(0, 0, -ARM); pivot.add(hand); pivot.rotation.order = 'YXZ';
-      const palm = new THREE.Mesh(BOXG, gl); palm.scale.set(2.6, 2.5, 1.0); palm.position.set(0, 0.2, 0); hand.add(palm);
-      for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.25 - Math.abs(k - 1.5) * 0.22, 3, 8), k % 2 ? gd : gl); f.position.set(-0.95 + k * 0.63, 2.15 - Math.abs(k - 1.5) * 0.12, -0.05); f.rotation.z = (k - 1.5) * 0.12; hand.add(f); }
-      const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.0, 3, 8), gl); th.position.set(-side * 1.7, 0.5, -0.2); th.rotation.z = side * 0.95; hand.add(th);
-      const wr = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 8), gl); wr.position.set(0, -1.2, 0.7); hand.add(wr);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.5, ARM * 0.5, 10), M(sk.sleeve)); fore.rotation.x = Math.PI / 2; fore.position.set(0, 0, -ARM * 0.72); pivot.add(fore);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.1, ARM * 0.6, 10), M(sk.sleeve)); upper.rotation.x = Math.PI / 2; upper.position.set(0, 0, -ARM * 0.25); pivot.add(upper);
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 1.4, 10), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, -ARM + 2.1); pivot.add(cuff);
+      hand.add(handGeo(side));
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.42, 1.5, 16), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, -0.9, -ARM + 1.2); pivot.add(cuff);   // the glove's cuff, turned back at the wrist
+      const sleeve = new THREE.Mesh(sleeveGeo, M(sk.sleeve)); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, -0.9, -ARM + 1.6); pivot.add(sleeve);   // from the wrist back past the elbow, out of view
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.52, 1.1, 16), M(sk.stripe || sk.cuff)); band.rotation.x = Math.PI / 2; band.position.set(0, -0.9, -ARM + 4.2); pivot.add(band);
       // a glow in the palm
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); orb.position.set(0, 0.6, -1.4); hand.add(orb);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); orb.position.set(0, 0.7, -1.6); hand.add(orb);
       const halo = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); orb.add(halo); halo.scale.setScalar(1.9);
       // little crackles of light that jump between the fingers (Lightning Storm)
       const zaps = []; for (let k = 0; k < 3; k++) { const z = new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); z.scale.set(0.12, 2.2, 0.12); hand.add(z); zaps.push(z); }
