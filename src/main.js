@@ -5,6 +5,9 @@ import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter } from './character.js';
+import { matOfLevel } from './jewels.js';
+import { cosOfLevel } from './cos_drops.js';
+import { BIND_FROM } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
@@ -776,7 +779,28 @@ function renderLobby() {
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
-    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>${opens.length ? `<p class="gold">Clear it to open ${opens.map((k) => UNLOCK_NAMES[k]).join(' and ')} in town.</p>` : ''}</div></section>`;
+    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p></div></section>`;
+    // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
+    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.id === 'lvgun' + cur.n), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
+      const M = matOfLevel(cur.key), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
+      const row = (img, name, sub, got) => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
+      h += '<section class="lvgive">';
+      // first clear
+      h += `<div class="lgcard first"><h4>${cleared ? 'Unlocked by clearing it' : 'Clear it to unlock'}</h4>`;
+      for (const k of opens) h += row('<span class="lgic town">⌂</span>', UNLOCK_NAMES[k], 'opens in Thimblewick', cleared);
+      for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.rarity || ''} ${W.cls || ''}`.trim(), Meta.ownsGun(gname)); }
+      if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, 'the next level', cleared);
+      if (!opens.length && !guns.length && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
+      h += '</div>';
+      // found only here
+      h += '<div class="lgcard here"><h4>Found only here</h4>';
+      if (M) h += row(`<img class="lgitem" src="ui/items/${M.id}.webp" alt="">`, M.name, `${Meta.matCount(M.id)} in your pouch  -  the Jeweler uses it`, false);
+      if (CL.length) { const have = CL.filter((k) => { const [sl, id] = k.split(':'); return Meta.cosOwned(sl, id); }).length;
+        h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
+      h += '</div>';
+      // every run
+      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.power >= BIND_FROM ? row(`<img class="lgitem" src="ui/items/binding.webp" alt="">`, 'Myconid Bindings', 'from elites and bosses', false) : ''}${row(`<img class="lgitem" src="ui/items/shard.webp" alt="">`, 'Psiloshards', 'very rare', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      h += '</section>'; }
     h += '<section><h3>Choose a level</h3>';
     for (let r = 0; r < REGIONS.length; r++) {
       const inR = L.filter((v) => v.region === r); if (!inR.length) continue;
@@ -836,6 +860,7 @@ function renderLobby() {
     else h += `</main></div><div class="lbfoot">${sum}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `WAITING FOR ${esc2(waiting.join(', ').toUpperCase())}` : Kc ? 'GO DOWN ON CONTRACT' : 'GO DOWN'}</button></div>`;
   }
   lobby.innerHTML = h;
+  if (lobby.querySelector('.lvgive img.lth')) cosThumbs(lobby);   // the clothes found only on the picked level
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
   const saveName = () => { const n = q('#lname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };

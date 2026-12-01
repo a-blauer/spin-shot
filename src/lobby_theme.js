@@ -39,6 +39,30 @@ const CSS = `
 #lobby.uk-cab .lvfeat { display: grid; grid-template-columns: minmax(280px, 1.25fr) 1fr; gap: 18px; align-items: start; }
 #lobby.uk-cab .lvfeat .ph { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; box-shadow: 0 0 0 3px #e8dcbc, 0 0 0 5px #3a2614, 0 10px 20px rgba(0,0,0,.5); transform: rotate(-.6deg); }
 #lobby.uk-cab .lvfeat .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#lobby.uk-cab .lvgive { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 4px; }
+#lobby.uk-cab .lgcard { padding: 12px 14px; border-radius: 14px 10px 14px 12px; background: linear-gradient(180deg, rgba(74,50,32,.85), rgba(46,32,20,.85)); box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.4); }
+#lobby.uk-cab .lgcard h4 { margin: 0 0 8px; font: 800 17px "Fraunces", serif; color: #f2cf6a; }
+#lobby.uk-cab .lgcard.here h4 { color: #a8e070; } #lobby.uk-cab .lgcard.every h4 { color: #9fd0ff; }
+#lobby.uk-cab .lgrow { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 10px; }
+#lobby.uk-cab .lgrow + .lgrow { border-top: 1px dashed rgba(232,220,188,.12); }
+#lobby.uk-cab .lgrow b { display: block; font: 700 15px "Fraunces", serif; color: #f4e7c8; line-height: 1.15; }
+#lobby.uk-cab .lgrow span { font-size: 12.5px; color: #c8bc98; }
+#lobby.uk-cab .lgrow .ok { margin-left: auto; font-style: normal; color: #a8e070; font-weight: 900; }
+#lobby.uk-cab .lgrow.got b { color: #c8e8a0; }
+#lobby.uk-cab .lggun { width: 74px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#lobby.uk-cab .lgpic { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; box-shadow: 0 0 0 2px #e8dcbc; }
+#lobby.uk-cab .lgitem { width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#lobby.uk-cab .lgic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 20px; background: rgba(0,0,0,.3); color: #f2cf6a; }
+#lobby.uk-cab .lgic.sp { color: #a8e070; } #lobby.uk-cab .lgic.md { color: #8affc1; } #lobby.uk-cab .lgic.cl { color: #ffb0d0; } #lobby.uk-cab .lgic.bs { color: #ff8a7a; } #lobby.uk-cab .lgic.town { color: #f2cf6a; }
+#lobby.uk-cab .lgcos { margin-top: 6px; }
+#lobby.uk-cab .lgcl { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 6px; }
+#lobby.uk-cab .lgcl b { font: 700 15px "Fraunces", serif; color: #f4e7c8; } #lobby.uk-cab .lgcl span { font-size: 12.5px; color: #c8bc98; }
+#lobby.uk-cab .lgthumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#lobby.uk-cab .lgt { aspect-ratio: 1; border-radius: 10px; background: rgba(0,0,0,.3); overflow: hidden; box-shadow: inset 0 0 0 1.5px rgba(232,220,188,.12); }
+#lobby.uk-cab .lgt img { width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: grayscale(.5) brightness(.85); }
+#lobby.uk-cab .lgt img.in { opacity: 1; } #lobby.uk-cab .lgt.got img { filter: none; } #lobby.uk-cab .lgt.got { box-shadow: inset 0 0 0 2px #a8e070; }
+#lobby.uk-cab .lgnone { color: #c8bc98; font-size: 14px; margin: 4px 6px; }
+@media (max-width: 980px) { #lobby.uk-cab .lvgive { grid-template-columns: 1fr; } }
 #lobby.uk-cab .lvfeat h2 { font: 900 34px "Fraunces", serif; color: #f4e7c8; margin: 2px 0 4px; flex: none; line-height: 1.05; }
 #lobby.uk-cab .lvfeat .rg { font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; }
 #lobby.uk-cab .lvfeat .tags { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
