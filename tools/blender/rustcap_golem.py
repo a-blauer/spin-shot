@@ -52,14 +52,14 @@ def _teeth(v):
     if r < 12: return v
     k = 1.0 if (a * 12 / (2 * math.pi)) % 1 < 0.5 else 0.78
     return Vector((v.x * k, v.y, v.z * k))
-deform(cog, _teeth); bake_world(transform(cog, Matrix.Translation((0, 112, -34)) @ Matrix.Rotation(math.pi / 2, 4, 'X')))
-BODY.add(cog, lambda m, n: RUST, 300); BODY.add(blob((0, 112, -38), (5, 5, 4), name='hub'), lambda m, n: IRON_L, 40)
+deform(cog, _teeth); bake_world(transform(cog, Matrix.Translation((0, 112, -27)) @ Matrix.Rotation(math.pi / 2, 4, 'X')))
+BODY.add(cog, lambda m, n: RUST, 300); BODY.add(blob((0, 112, -31.5), (5, 5, 4), name='hub'), lambda m, n: IRON_L, 40)
 # the fungus showing through where plates have fallen away
 for c, d, r in (((-34, 90, 14), (-1, 0, 0.4), 8), ((30, 74, -16), (1, 0, -0.3), 7)):
     BODY.add(decal(pj, c, d, r, seg=20, rings=2, lift=0.9, wobble=0.4, seed=int(r)), lambda m, n: FLESH(0.9))
     grow_mushrooms(BODY, pj, [(c, d, 7, 5)])
 sore(BODY.add, pj, (24, 92, 22), (0.7, 0, 0.7), 4.5, 3)
-for k, (c, d, r) in enumerate((((-30, 112, 16), (-0.8, 0, 0.5), 9), ((34, 104, -12), (1, 0, -0.3), 10), ((-10, 80, -32), (-0.2, 0, -1), 11), ((0, 128, 22), (0, 0.4, 1), 7))): rust(BODY, pj, c, d, r, 80 + k * 3)
+for k, (c, d, r) in enumerate((((-26, 108, 16), (-0.8, 0, 0.5), 7), ((30, 100, -8), (1, 0, -0.2), 7), ((-8, 92, -26), (-0.2, 0, -1), 7), ((0, 128, 22), (0, 0.4, 1), 7))): rust(BODY, pj, c, d, r, 80 + k * 3)
 # smokestack off one shoulder
 BODY.add(skin([(-22, 128, -18), (-24, 150, -22)], [5, 5], sub=1, name='stack'), lambda m, n: IRON_D, 120)
 BODY.add(blob((-24, 151, -22), (6.4, 2, 6.4), name='lip'), lambda m, n: RUST_D, 40)
@@ -85,9 +85,9 @@ SA.add(sh, shield_paint, 1400)
 ps = projector(sh)
 rivets(SA, ps, [tuple(SC + Vector((math.cos(a) * 38, math.sin(a) * 47, 12))) for a in [k * math.pi / 6 for k in range(12)]], tuple(SC), r=2.4)
 rivets(SA, ps, [tuple(SC + Vector((x, y, 12))) for x, y in ((0, 22), (0, -22), (20, 0), (-20, 0))], tuple(SC), r=2.2)
-SA.add(ribbon(ps, [tuple(SC + Vector((x, y, 8))) for x, y in ((-30, 30), (-18, 12), (-24, -6), (-12, -26))], 2.2, lambda p: (0, 0, 1), lift=0.8), lambda m, n: RUST_D)
+SA.add(ribbon(ps, [tuple(SC + Vector((x, y, 8))) for x, y in ((-24, 26), (-14, 10), (-20, -6), (-10, -24))], 2.2, lambda p: (0, 0, 1), lift=0.8), lambda m, n: RUST_D)
 sore(SA.add, ps, tuple(SC + Vector((18, -22, 8))), (0, 0, 1), 4.5, 30)
-for k, (x, y, r) in enumerate(((-22, 26, 10), (24, 18, 8), (-6, -34, 9), (28, -36, 6))): rust(SA, ps, tuple(SC + Vector((x, y, 10))), (0, 0, 1), r, 60 + k * 3)
+for k, (x, y, r) in enumerate(((-16, 20, 9), (18, 14, 8), (-4, -26, 8), (16, -30, 6))): rust(SA, ps, tuple(SC + Vector((x, y, 10))), (0, 0, 1), r, 60 + k * 3)
 parts.append(SA)
 
 # ---------------------------------------------------------------- head: a small helmet, a glowing slit, a rusted cap bolted on
@@ -101,7 +101,7 @@ rivets(HEAD, ph, [(math.sin(a) * 21, 140, math.cos(a) * 21) for a in [k * 0.7 - 
 M = Matrix.Translation((0, 164, 4)) @ Matrix.Rotation(0.1, 4, 'Z')
 cap, cpaint, brim = rotten_cap([(0, 20), (16, 19), (28, 14), (36, 6), (38, 0), (32, -2), (14, 2), (0, 3)], M, [(0.8, 0.3, 5), (3.6, 0.3, 6)], rim_from=24, rim_to=38)
 HEAD.add(cap, lambda m, n: mix(cpaint(m, n), RUST, 0.45), 1200)
-cap_spots(HEAD, cap, M, [(0, 0, 6), (1.2, 18, 5), (3.0, 20, 5), (4.8, 17, 4.5)], rim=38, glow=True)
+cap_spots(HEAD, cap, M, [(0, 0, 5), (1.2, 0.48, 4.5), (3.0, 0.53, 4.5), (4.8, 0.45, 4)], rim=38, glow=True)
 for a in (0.4, 2.5, 4.6):
     HEAD.add(blob((math.cos(a) * 30, 166, math.sin(a) * 30 + 4), (3, 3, 3), name='bolt'), lambda m, n: IRON_L, 30)
 parts.append(HEAD)

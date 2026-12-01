@@ -29,8 +29,10 @@ def wing(s):
     wo, wp = fuse(bones, voxel=0.4, smooth=1, tris=500, name='bones')
     P.add(wo, wp)
     # the membrane, as a thin flattened ellipsoid so its paint stays fine
-    mem = blob((s * 44, 62, -6), (30, 0.8, 15), rot=(0.25, 0, s * 0.18), seg=40, name='mem')
-    P.add(mem, lambda m, n: mix(MEM, CAP(1), 0.25) if (m - wr).length < 14 else MEM, 600)
+    flank = Vector((s * 12, 52, -8))
+    mpaint = lambda m, n: mix(MEM, CAP(1), 0.25) if (m - wr).length < 14 else MEM
+    P.add(fan(tuple(wr), [tuple(el), tuple(tips[0]), tuple(tips[1]), tuple(tips[2]), tuple(tips[3]), tuple(flank)], t=0.9, scallop=0.22, name='mem'), mpaint, 400)
+    P.add(fan(tuple(sh), [tuple(el), tuple(wr), tuple(flank)], t=0.9, name='mem2'), mpaint, 120)
     for t in tips[:3]:
         st, cp = mushroom(tuple(t), (s * 0.3, 1, 0), 3, 2.6)
         P.add(st, lambda m, n: FLESH(0.9), 20); P.add(cp, lambda m, n: GLOW(0.9), 30)

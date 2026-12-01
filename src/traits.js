@@ -77,6 +77,19 @@ export const TRAITS = {
   Jack: { death: { type: 'pop', r: 300 } },
   Scorpion: { hit: { bleed: 0.6, bleedT: 4, slow: 0.3, slowT: 2 } },
   'Nugget Thief': { hit: { steal: 300 } },
+  // ---- the valley's own (NOTES 153): each of the creatures met deeper in has a way of its own
+  'Mossback Stag': { charge: { cd: 6, speed: 3.2, min: 280, name: 'CHARGES' }, hit: { knock: 1300 } },                        // lowers its antlers, charges and tosses you
+  'Bogwater Toadstool': { spit: { type: 'lob', r: 280, color: [0.45, 0.6, 0.25] }, hook: { cd: 7, range: 1000 } },   // lobs bog spit; its tongue drags you in
+  Lanternfly: { aura: { type: 'flash', cd: 5, r: 480 }, death: { type: 'burst', r: 230, life: 4, color: [1, 0.75, 0.3], dps: 0.4 } },   // its lantern flashes and dazzles; it bursts into burning oil
+  Cogspider: { charge: { cd: 5, speed: 3, name: 'POUNCES' }, move: 'flank', hit: { slow: 0.6, slowT: 1.6 } },        // circles round, pounces, its bite numbs
+  'Boiler Puff': { aura: { type: 'steam', cd: 3.5, r: 300 }, death: { type: 'cloud', r: 420, life: 7, color: [0.95, 0.95, 0.9], dps: 0.4 } },   // vents scalding steam; dies in a cloud of it
+  'Rustcap Golem': { brace: 1, quake: 1 },                                                                          // braces behind its plate; its blows shake the ground
+  'Crystal Shroom': { death: { type: 'pop', r: 300 } },                                                             // throws shards when hit (enemies.js); shatters when it dies
+  'Cave Bat': { pack: 1, move: 'zigzag', aura: { type: 'screech', cd: 7, r: 480 }, hit: { drain: 0.25 } },           // a darting pack that screeches and drinks
+  'Glowworm Lurker': { erupt: 1, hook: { cd: 8, range: 900 } },                                                     // bursts up under you; its lure reels you in
+  'Hollow Husk': { hit: { slow: 0.6, slowT: 1.5 } },                                                                // splits in two when it dies (enemies.js); grabs
+  'Weeping Widow': { ward: 1, trail: { every: 1.8, r: 170, life: 5, color: [1, 0.45, 0.2], dps: 0.3 } },            // shields those near it; weeps burning tears where it walks
+  'Rootbound Knight': { charge: { cd: 8, speed: 2.6, min: 300, name: 'CHARGES' }, brace: 1, hit: { bleed: 0.5, bleedT: 3 } },   // braces, charges, and its club leaves you bleeding
 };
 export const traitOf = (E) => E.tr || (E.tr = (!E.isBoss && TRAITS[E.def.name]) || {});
 const say = (E, text, col = [1, 0.85, 0.5]) => E.game.hud.floater(E.pos.clone().add(V3(0, E.half * 0.8, 0)), text, col, 0.8);
@@ -86,7 +99,7 @@ const ranks = (G) => [G.player, ...G.net.ghosts.values()].filter((T) => !T.dead)
 // ---------------------------------------------------------------- once a frame, before it decides where to go
 export function traitTick(E, dt, C) {
   const T = traitOf(E), G = E.game, { P, Pl, dist, los } = C; if (!T || E.emerge > 0) return;
-  const X = E.tx || (E.tx = { r: 2 + Math.random() * 3, h: 3 + Math.random() * 3, a: 2 + Math.random() * 2, t: 0, b: 2 + Math.random() * 2, c: 3 + Math.random() * 3, ro: 4 });
+  const X = E.tx || (E.tx = { r: 2 + Math.random() * 3, h: 3 + Math.random() * 3, a: 2 + Math.random() * 2, t: 0, b: 2 + Math.random() * 2, c: 0.8 + Math.random() * 1.5, ro: 4 });   // a charger goes for you soon after it sees you
   if (E.braceT > 0) E.braceT -= dt;
   if (E.dodgeCd > 0) E.dodgeCd -= dt;
   if (T.regen && E.sinceHit > 3 && E.health < E.maxHealth) E.health = Math.min(E.maxHealth, E.health + E.maxHealth * T.regen * dt);
@@ -98,20 +111,28 @@ export function traitTick(E, dt, C) {
   if (X.hookT > 0) { X.hookT -= dt; E.stop(); if (X.hookT <= 0) { E.windup = 0; const Q = X.hookAt; if (Q && !Q.dead && E.canSee(Q.pos) && Q.pos.distanceTo(E.pos) < T.hook.range + 200) { const d = flatN(E.pos.clone().sub(Q.pos)); G.fx.arc(E.pos, Q.pos, [1, 0.9, 0.7]); Q.applyKnockback(d.multiplyScalar(1250).add(V3(0, 260, 0))); Q.receiveDamage(E.attackDamage * 0.4, E, false); G.audio.playAt('S_Grapple', E.pos, 0.8, 0.8); } } }
   if (T.trail && E.grounded && (X.t += dt) > T.trail.every) { X.t = 0; G.hazards.fire(ground(G, E.pos), E.attackDamage * T.trail.dps, T.trail.r, T.trail.life, T.trail.color); }
   if (T.bomb && (X.b -= dt) <= 0 && Math.hypot(Pl.x - E.pos.x, Pl.z - E.pos.z) < 260) { X.b = T.bomb.cd; const at = ground(G, Pl); G.hazards.marker(at, E.attackDamage * 0.6, T.bomb.r, 0.7, T.bomb.color); G.hazards.fire(at, E.attackDamage * T.bomb.dps, T.bomb.r, T.bomb.life, T.bomb.color); }
-  if (T.aura && (X.a -= dt) <= 0 && dist < T.aura.r) {
-    X.a = T.aura.cd; const c = T.aura.type === 'shock' ? [0.5, 0.8, 1] : [0.8, 0.6, 1];
-    G.fx.ring(E.pos.clone(), T.aura.r, c, 0.35); G.audio.playAt(T.aura.type === 'shock' ? 'S_Zap' : 'S_Screech', E.pos, 0.6, T.aura.type === 'shock' ? 1 : 1.3);
-    for (const Q of ranks(G)) if (Q.pos.distanceTo(E.pos) < T.aura.r) Q.receiveDamage(T.aura.type === 'shock' ? E.attackDamage * 0.5 : 1, E, false, T.aura.type === 'shock' ? 0 : 0.45, 2);
-  }
+  auraTick(E, T, X, dt, dist);
   if (T.roar && los && (X.ro -= dt) <= 0 && dist < T.roar.r) {
     X.ro = T.roar.cd; G.fx.ring(E.feet(), T.roar.r, [1, 0.8, 0.4], 0.5); G.audio.playAt('S_BossRoar', E.pos, 0.7, 1.4); say(E, 'ROARS'); G.shakeAt(E.pos, 300);
     for (const Q of ranks(G)) if (Q.pos.distanceTo(E.pos) < T.roar.r) Q.receiveDamage(1, E, false, 0.5, 1.8);
     for (const K of G.enemies) if (!K.dead && K !== E && K.pos.distanceTo(E.pos) < 900) K.hurryT = 4;
   }
-  if (T.charge && !E.chT && los && (X.c -= dt) <= 0 && dist > 450 && dist < 1500 && E.grounded) { X.c = T.charge.cd; E.chW = 0.6; E.windup = 1; say(E, T.charge.name); G.audio.playAt('S_Snarl', E.pos, 0.9, 0.8); }
+  if (T.charge && !E.chT && los && (X.c -= dt) <= 0 && dist > (T.charge.min || 450) && dist < 1500 && E.grounded) { X.c = T.charge.cd; E.chW = 0.6; E.windup = 1; say(E, T.charge.name); G.audio.playAt('S_Snarl', E.pos, 0.9, 0.8); }
   if (E.pend) { E.pend.t -= dt; if (E.pend.t <= 0) { for (const Q of ranks(G)) if (Math.hypot(Q.pos.x - E.pend.at.x, Q.pos.z - E.pend.at.z) < E.pend.r) Q.receiveDamage(1, E, false, 0.8, 1.6); E.pend = null; } }
   if (E.sprayN > 0 && (E.sprayT -= dt) <= 0) { E.sprayN--; E.sprayT = 0.22; E.fireAt(Pl.clone().add(V3(0, 20, 0)), 1150, 1, E.attackDamage * 0.6, 60, 'Acid', [0.5, 1, 0.3], 1, 3); }
 }
+// an aura goes off on its own clock, attacking or not (NOTES 153): a bat at your face still screeches
+function auraTick(E, T, X, dt, dist) {
+  const G = E.game;
+  if (T.aura && (X.a -= dt) <= 0 && dist < T.aura.r) {
+    // shock hurts; a screech slows; a flash (the Lanternfly) dazzles: slows hard, briefly; steam (the Boiler Puff) scalds
+    const ty = T.aura.type, AU = { shock: [[0.5, 0.8, 1], 'S_Zap', 1, 0.5, 0, 0], screech: [[0.8, 0.6, 1], 'S_Screech', 1.3, 0, 0.45, 2], flash: [[1, 0.9, 0.55], 'S_Zap', 1.6, 0, 0.6, 1.2], steam: [[0.95, 0.95, 0.92], 'S_Spit', 0.6, 0.45, 0, 0] }[ty] || [[0.8, 0.6, 1], 'S_Screech', 1.3, 0, 0.45, 2];
+    X.a = T.aura.cd; G.fx.ring(E.pos.clone(), T.aura.r, AU[0], 0.35); G.audio.playAt(AU[1], E.pos, 0.6, AU[2]);
+    if (ty === 'flash') G.fx.flash(E.pos.clone(), AU[0], T.aura.r * 0.5, 0.25, true);
+    for (const Q of ranks(G)) if (Q.pos.distanceTo(E.pos) < T.aura.r) Q.receiveDamage(AU[3] ? E.attackDamage * AU[3] : 1, E, false, AU[4], AU[5]);
+  }
+}
+export function traitAura(E, dt, dist) { const T = traitOf(E); if (!T || !T.aura || E.emerge > 0) return; const X = E.tx || (E.tx = { r: 3, h: 4, a: 2 + Math.random() * 2, t: 0, b: 3, c: 2, ro: 4 }); auraTick(E, T, X, dt, dist); }
 function shoot(E, R, Pl) {
   const G = E.game;
   if (R.type === 'lob') { const at = ground(G, Pl); G.hazards.marker(at, E.attackDamage * 1.1, R.r, 1.2, R.color); E.lungeT = 0.25; G.audio.playAt('S_Spit', E.pos, 0.8, 0.7); }

@@ -36,6 +36,7 @@ for k in range(5):
     t = k / 4; c = Vector((-16 + 32 * t, 150 - 26 * t, 18))
     h = pj.ray_cast(c + Vector((0, 0, 30)), Vector((0, 0, -1)), 60)
     if h[0] is not None: BODY.add(blob(tuple(h[0]), (3.6, 3.6, 3.6), name='sac'), lambda m, n: GLOW(0.9), 40)
+BODY.add(blob((0, 62, 0), (20, 12, 14), name='pelvis'), lambda m, n: ASH_D, 200)   # hidden in the robe: the legs hang from it
 parts.append(BODY)
 
 # ---------------------------------------------------------------- arms: thin, grey, long clawed fingers held out

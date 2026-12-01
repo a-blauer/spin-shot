@@ -27,8 +27,9 @@ for y in (42, 78):
 for k, (c, d) in enumerate((((-38, 56, 14), (-1, 0, 0.35)), ((30, 60, -26), (0.8, 0, -0.6)), ((10, 50, -40), (0.2, 0, -1)), ((-26, 80, -18), (-0.7, 0.3, -0.5)))):
     h = pj.ray_cast(Vector(c) + Vector(d).normalized() * 40, -Vector(d).normalized(), 90)
     if h[0] is None: continue
-    BODY.add(blob(tuple(h[0] + h[1] * 2), (11, 13, 11), name='bulge'), lambda m, n: FLESH(0.95), 200)
-    BODY.add(blob(tuple(h[0] + h[1] * 7), (5, 7, 5), name='glowgap'), lambda m, n: GLOW(0.9), 80)
+    BODY.add(decal(pj, tuple(h[0]), tuple(h[1]), 12, seg=20, rings=2, lift=0.6, wobble=0.5, seed=k * 7 + 1), lambda m, n: BLACK)   # the torn edge of the split copper
+    BODY.add(blob(tuple(h[0] - h[1] * 3), (10, 12, 10), name='bulge'), lambda m, n: FLESH(0.95), 200)
+    BODY.add(blob(tuple(h[0] + h[1] * 4.5), (4, 6, 4), name='glowgap'), lambda m, n: GLOW(0.9), 80)
 # verdigris: green-blue stains run down the copper
 for k, (c, d, r) in enumerate((((22, 86, 20), (0.5, 0.3, 0.8), 8), ((-30, 62, -18), (-0.8, 0, -0.5), 8))):
     BODY.add(decal(pj, c, d, r, seg=20, rings=2, lift=0.7, wobble=0.45, seed=k * 5), lambda m, n: VERD)
@@ -38,16 +39,17 @@ for s in (-1, 1):
     BODY.add(blob((s * 51, 66, 0), (2, 7, 7), name='wheel'), lambda m, n: C(0xa02a1e), 60)
 # the whistle on top, and the lid round it
 BODY.add(blob((0, 88, 0), (24, 7, 23), name='lid'), lambda m, n: IRON_D, 200)
-BODY.add(skin([(0, 90, -4), (0, 106, -6), (0, 111, -6)], [4.6, 4, 5.6], sub=1, name='whistle'), lambda m, n: BRASS, 120)
+BODY.add(skin([(0, 92, -4), (0, 98, -4), (0, 100, -4), (0, 108, -4), (0, 112, -4)], [6, 4, 3.6, 3.8, 5.4], sub=1, name='whistle'), lambda m, n: BRASS, 140)
+BODY.add(blob((0, 104, -0.6), (2.4, 2, 1.2), name='slot'), lambda m, n: BLACK, 20)
 grow_mushrooms(BODY, pj, [((24, 80, 14), (0.7, 0.7, 0.2), 9, 7), ((-24, 82, -6), (-0.7, 0.7, -0.1), 7, 5.5)], glow_spots=True)
 sore(BODY.add, pj, (-20, 34, 30), (-0.5, -0.2, 0.8), 4.5, 7)
 parts.append(BODY)
 
 # ---------------------------------------------------------------- legs: four stubby pipes on iron feet
 for role, sx, sz in (('LegFront', 1, -1), ('LegBack', -1, -1), ('ArmFront', 1, 1), ('ArmBack', -1, 1)):
-    hip = Vector((sx * 24, 30, sz * 20)); knee = Vector((sx * 32, 18, sz * 26)); ft = Vector((sx * 33, 6, sz * 28))
+    hip = Vector((sx * 22, 40, sz * 18)); knee = Vector((sx * 32, 20, sz * 26)); ft = Vector((sx * 33, 6, sz * 28))
     P = Part(role, list(hip))
-    lg, lp = fuse([(skin([tuple(hip), tuple(knee), tuple(ft)], [8, 6.5, 6], sub=2, name='pipe'), lambda m, n: IRON),
+    lg, lp = fuse([(skin([tuple(hip), tuple(knee), tuple(ft)], [8, 6.5, 6], sub=2, name='pipe'), lambda m, n: IRON), (blob(tuple(hip), (10, 10, 10), name='hipball'), lambda m, n: IRON_D),
                    (blob(tuple(knee), (8, 8, 8), name='joint'), lambda m, n: BRASS), (blob(tuple(ft + Vector((0, -1, sz * 3))), (9, 5, 11), name='foot'), lambda m, n: IRON_D)],
                   voxel=0.6, smooth=2, tris=700, name='leg')
     P.add(lg, lp); parts.append(P)

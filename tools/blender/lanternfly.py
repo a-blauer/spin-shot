@@ -50,7 +50,7 @@ def wing(s):
     def hpaint(m, n):
         d = (m - r).length
         return GLOW(0.6) if d < 32 else DARK
-    hw = blob((s * 30, 70, -22), (21, 0.9, 13), rot=(0.1, s * 0.5, s * -0.12), seg=40, name='hindwing')
+    hw = blob((s * 30, 78, -16), (24, 0.9, 14), rot=(-0.05, s * 0.4, s * 0.16), seg=40, name='hindwing')
     fw = blob((s * 38, 86, -2), (30, 1.0, 17), rot=(-0.12, s * 0.28, s * 0.22), seg=48, name='forewing')
     P.add(hw, hpaint, 700)
     P.add(fw, fpaint, 1000)

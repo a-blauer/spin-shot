@@ -12,7 +12,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const flat = (v) => new THREE.Vector3(v.x, 0, v.z);
 const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4 ? f.divideScalar(l) : f.set(0, 0, 0); };
 const EyeYellow = [1, 0.93, 0.48];
-import { traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
+import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName } from './bossx.js';
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -458,6 +458,7 @@ export class Enemy {
       return;
     }
     if (this.windup > 0) {
+      traitAura(this, dt, dist);
       this.windup -= dt * hasteMul;
       if (this.windup <= 0) this.meleeStrike();
       if (!this.anchored) this.moveToward(safeN2(To), 0.25);

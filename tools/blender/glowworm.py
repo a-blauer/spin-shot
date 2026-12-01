@@ -12,7 +12,7 @@ LEG = C(0x4a3a30)
 reset(); parts = []
 def seg_paint(z0):
     return lambda m, n: GRUB_L if n.y < -0.4 else GRUB
-def rings(P, pts, rads, every=10):
+def rings(P, pts, rads, every=10, bvh=None):
     """Soft ridges between the segments: thin flattened rings along a path, each a little proud of the body."""
     from mathutils import Vector as V
     pts = [V(p) for p in pts]
@@ -26,6 +26,12 @@ def rings(P, pts, rads, every=10):
                 dirv = (pts[i + 1] - pts[i]).normalized(); q = V((0, 0, 1)).rotation_difference(dirv)
                 ring = blob((0, 0, 0), (r[0] + 1.2, r[1] + 1.2, 1.6), seg=28, name='ridge')
                 ring.matrix_world = Matrix.Translation(c) @ q.to_matrix().to_4x4(); bake_world(ring)
+                if bvh is not None:   # hug the real surface: each ring vertex sits just proud of the body
+                    for v in ring.data.vertices:
+                        o = v.co - c; ax = dirv * o.dot(dirv); rd = o - ax
+                        if rd.length < 1e-6: continue
+                        rd.normalize(); h = bvh.ray_cast(c + ax + rd * 80, -rd, 160)
+                        if h[0] is not None: v.co = h[0] + rd * (1.1 if (o - ax).length > (h[0] - c - ax).length - 0.01 else 1.1)
                 P.add(ring, lambda m, n: GRUB_D, 140); break
             acc += seg
         d += every
@@ -35,7 +41,8 @@ BODY = Part('Body', [0, 26, 0])
 bpts = [(0, 26, -40), (0, 28, -18), (0, 32, 4), (0, 46, 22), (0, 66, 32)]
 bd, bp = fuse([(skin(bpts, [(26, 22), (30, 26), (29, 25), (25, 22), (21, 19)], sub=2, name='body'), seg_paint(0))], voxel=1.0, smooth=5, tris=2400, name='body')
 BODY.add(bd, bp); pj = projector(bd)
-rings(BODY, bpts, [(26, 22), (30, 26), (29, 25), (25, 22), (21, 19)], every=11)
+rings(BODY, bpts[:3], [(26, 22), (30, 26), (29, 25)], every=11, bvh=pj)   # the flat rear, then the rearing front: no ring across the bend
+rings(BODY, [(0, 40, 15), (0, 52, 26), (0, 66, 32)], [(27, 24), (24, 21), (21, 19)], every=10, bvh=pj)
 # rows of glowing spots along each side
 for s in (-1, 1):
     for k, (y, z) in enumerate(((30, -34), (32, -20), (34, -6), (38, 8), (48, 20), (60, 28))):
@@ -55,15 +62,15 @@ sore(BODY.add, pj, (24, 34, -10), (1, 0.1, 0), 4.5, 5)
 parts.append(BODY)
 
 # ---------------------------------------------------------------- tail: the last segments, tapering
-TAIL = Part('Tail', [0, 26, -44])
-tl, tlp = fuse([(skin([(0, 26, -40), (0, 22, -62), (0, 16, -80), (0, 12, -92)], [24, 18, 12, 6], sub=2, name='tail'), seg_paint(-40))], voxel=0.9, smooth=4, tris=1000, name='tail')
+TAIL = Part('Tail', [0, 26, -36])
+tl, tlp = fuse([(skin([(0, 26, -26), (0, 24, -44), (0, 20, -64), (0, 15, -82), (0, 12, -94)], [24, 23, 18, 12, 6], sub=2, name='tail'), seg_paint(-40))], voxel=0.9, smooth=4, tris=1100, name='tail')
 TAIL.add(tl, tlp)
-rings(TAIL, [(0, 26, -40), (0, 22, -62), (0, 16, -80)], [(24, 24), (18, 18), (12, 12)], every=10)
+rings(TAIL, [(0, 24, -44), (0, 20, -64), (0, 15, -82)], [(23, 23), (18, 18), (12, 12)], every=10, bvh=projector(tl))
 parts.append(TAIL)
 
 # ---------------------------------------------------------------- head: the maw, a ring of hooked teeth, the lure over it
-HEAD = Part('Head', [0, 70, 36])
-hd, hp = fuse([(skin([(0, 66, 32), (0, 76, 42), (0, 82, 50)], [21, 20, 18], sub=2, name='neck'), seg_paint(30)),
+HEAD = Part('Head', [0, 62, 30])
+hd, hp = fuse([(skin([(0, 56, 26), (0, 66, 32), (0, 76, 42), (0, 82, 50)], [22, 21, 20, 18], sub=2, name='neck'), seg_paint(30)),
                (lathe([(15, 0), (19, 2), (18, 6), (12, 6)], seg=28, name='lip'), lambda m, n: GRUB_D)], voxel=0.7, smooth=3, tris=1600, name='head')
 # the lip ring has to sit at the mouth: built at the origin, move it
 HEAD.add(hd, hp)

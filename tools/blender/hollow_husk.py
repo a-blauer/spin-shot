@@ -44,7 +44,7 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- head: sunken face, gaping jaw, a torn papery cap
 EYES = [{'at': [s * 8, 128, 26], 'r': 4.2, 's': s, 'out': [s * 0.3, 0, 0.95]} for s in (-1, 1)]
 HEAD = Part('Head', [0, 116, 8], eyes=EYES)
-fo, fp = fuse([(skin([(0, 112, 8), (0, 124, 14), (0, 136, 14)], [15, 16, 14], sub=2, name='face'), lambda m, n: HUSK_L if n.z > 0.3 else HUSK)]
+fo, fp = fuse([(skin([(0, 106, 6), (0, 114, 9), (0, 124, 14), (0, 136, 14)], [14, 15, 16, 14], sub=2, name='face'), lambda m, n: HUSK_L if n.z > 0.3 else HUSK)]
               + [(blob((s * 8, 134, 24), (7, 2.8, 4), rot=(0, 0, s * 0.15), name='brow'), lambda m, n: HUSK_D) for s in (-1, 1)], voxel=0.6, smooth=3, tris=1200, name='face')
 HEAD.add(fo, fp); pf = projector(fo)
 seat_eyes(EYES, pf)

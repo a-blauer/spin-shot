@@ -64,8 +64,8 @@ parts += [leg(-1, False), leg(1, False), leg(-1, True), leg(1, True)]
 
 # ---------------------------------------------------------------- tail: a short ragged flag
 TAIL = Part('Tail', [0, 104, -46])
-tl, _ = fuse([(skin([(0, 106, -46), (0, 102, -58), (0, 94, -66)], [7, 6, 3.5], sub=2, name='tail'), lambda m, n: HIDE_L)], voxel=0.7, smooth=3, tris=0, name='tail')
-sharpen(tl, Vector((0, 98, -62)), Vector((0, 94, -66)), 4); decimate(tl, 400)
+tl, _ = fuse([(skin([(0, 106, -36), (0, 104, -50), (0, 100, -60), (0, 92, -68)], [8, 7, 6, 3.5], sub=2, name='tail'), lambda m, n: HIDE_L)], voxel=0.7, smooth=3, tris=0, name='tail')
+sharpen(tl, Vector((0, 96, -64)), Vector((0, 92, -68)), 4); decimate(tl, 400)
 TAIL.add(tl, lambda m, n: HIDE_L if n.y < 0 else HIDE)
 parts.append(TAIL)
 

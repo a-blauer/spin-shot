@@ -33,11 +33,13 @@ BODY.add(body, bp); pj = projector(body)
 # crystal veins: lit cracks down the trunk, and crystals pushing out of the back and a shoulder
 for pts in (((-8, 118, 24), (-12, 100, 28), (-6, 84, 29), (-12, 70, 26)), ((14, 112, -22), (18, 94, -26), (12, 76, -26))):
     BODY.add(ribbon(pj, list(pts), 2.2, lambda p: (p.x * 0.03, 0, 1 if p.z > 0 else -1), lift=0.6), lambda m, n: GLOW(0.85))
-for base, up, L, r in (((10, 104, -24), (0.3, 0.4, -1), 24, 5), ((-6, 96, -26), (-0.2, 0.2, -1), 18, 4), ((2, 112, -22), (0, 0.8, -0.6), 16, 3.6), ((26, 122, 0), (0.7, 1, -0.1), 16, 4)):
+for base, up, L, r in (((10, 104, -24), (0.3, 0.4, -1), 24, 5), ((-6, 96, -26), (-0.2, 0.2, -1), 18, 4), ((2, 112, -22), (0, 0.8, -0.6), 16, 3.6), ((26, 122, 0), (0.7, 1, -0.1), 16, 4), ((-24, 124, 2), (-0.6, 1, 0.1), 12, 3.4), ((-18, 121, -6), (-0.5, 0.8, -0.5), 9, 2.6), ((-14, 86, 22), (-0.5, 0.1, 1), 9, 2.6), ((-18, 90, 18), (-0.8, 0.5, 0.6), 6, 1.9), ((20, 72, -18), (0.6, -0.1, -0.8), 8, 2.2)):
     h = pj.ray_cast(Vector(base) + Vector(up).normalized() * 30, -Vector(up).normalized(), 80)
     b = h[0] - Vector(up).normalized() * 2 if h[0] is not None else Vector(base)
     BODY.add(prism(tuple(b), up, L, r), crystal_paint, 60)
 sore(BODY.add, pj, (-22, 78, 14), (-0.8, 0, 0.6), 4, 3)
+for k, (c, d, r) in enumerate((((10, 104, 24), (0.4, 0, 1), 8), ((-20, 66, -14), (-0.6, 0, -0.8), 9), ((24, 96, 6), (1, 0, 0.2), 6))):   # paler weathered stone
+    BODY.add(decal(pj, c, d, r, seg=18, rings=2, lift=0.35, wobble=0.5, seed=k * 3 + 2), lambda m, n: STONE_L)
 rot_patch(BODY.add, pj, (20, 90, 18), (0.8, 0, 0.6), 7, 7, mold=False)
 parts.append(BODY)
 

@@ -32,7 +32,14 @@ socks = [blob((s * 20, 82, 0), (16, 14, 15), name='hip') for s in (-1, 1)] + [bl
 body, bp = fuse([(tr, steel)] + [(o, steel) for o in socks], voxel=1.0, smooth=3, tris=2200, name='body')
 BODY.add(body, bp); pj = projector(body)
 # the tabard: a torn cloth hanging down the front
-tab = blob((0, 98, 30), (20, 30, 3), name='tabard'); BODY.add(tab, lambda m, n: CLOTH, 300)
+tab = skin([(0, 114, 30), (0, 92, 31), (0, 70, 29), (0, 58, 28)], [(17, 2.4), (18, 2.4), (19, 2.2), (17, 2)], sub=2, name='tabard')
+deform(tab, lambda v: Vector((v.x, v.y + (6 * abs(math.sin(v.x * 0.45)) if v.y < 64 else 0), v.z)))   # the torn hem
+pt = projector(tr)
+def _hug(v):   # lay the cloth on the breastplate
+    h = pt.ray_cast(Vector((v.x, v.y, 80)), Vector((0, 0, -1)), 200)
+    return Vector((v.x, v.y, (h[0].z if h[0] is not None and v.y > 76 else 27) + (v.z - 30) + 2.2)) if True else v
+deform(tab, _hug); BODY.add(tab, lambda m, n: CLOTH, 300)
+BODY.add(ribbon(pj, [(math.sin(a) * 34, 113, math.cos(a) * 27) for a in [k * 0.35 - 2.8 for k in range(17)]], 3.2, lambda p: (p.x, 0, p.z), lift=0.8), lambda m, n: C(0x3a2a1c))   # the belt
 # the split: a lit crack down the breastplate with roots bursting out of it
 BODY.add(ribbon(pj, [(-2, 152, 30), (4, 140, 32), (-3, 126, 33), (3, 114, 33)], 3.4, lambda p: (0, 0, 1), lift=0.7), lambda m, n: GLOW(0.9))
 for base, tip in (((2, 138, 30), (18, 160, 46)), ((-2, 124, 32), (-20, 136, 50)), ((0, 116, 32), (12, 108, 52))):
@@ -54,7 +61,8 @@ parts.append(PB)
 CA = Part('ArmFront', [38, 150, 2])
 arm, ap = fuse([(skin([(40, 149, 2), (52, 120, 10), (54, 94, 22)], [13, 11, 11], sub=2, name='arm'), lambda m, n: ROOT), (blob((40, 149, 2), (14, 14, 14), name='ball'), steel)], voxel=0.9, smooth=3, tris=900, name='arm')
 CA.add(arm, ap)
-club, cp = fuse([(skin([(54, 94, 22), (56, 70, 36), (57, 48, 50)], [11, 14, 17], sub=2, name='club'), lambda m, n: ROOT)]
+club, cp = fuse([(skin([(54, 94, 22), (56, 70, 36), (57, 48, 50)], [11, 14, 17], sub=2, name='club'), lambda m, n: ROOT), (blob((54, 96, 20), (13, 13, 13), name='elbow'), lambda m, n: ROOT_D)]
+                + [(skin([(54 + math.cos(a) * 12, 104, 16 + math.sin(a) * 12), (55 + math.cos(a) * 13, 86, 28 + math.sin(a) * 13)], [3, 2.6], sub=1, name='strand'), lambda m, n: ROOT_D) for a in (0.5, 2.6, 4.4)]
                 + [(blob((56 + math.cos(a) * 14, 56 + k * 6, 46 + math.sin(a) * 14), (5, 5, 5), name='knot'), lambda m, n: ROOT_D) for k, a in enumerate((0.3, 1.9, 3.4, 4.9))], voxel=0.9, smooth=3, tris=1200, name='club')
 CA.add(club, cp); pc = projector(club)
 spikes(CA, pc, [(56 + math.cos(a) * 15, 58 + (a * 3) % 12, 46 + math.sin(a) * 15) for a in (0.6, 1.6, 2.6, 3.6, 4.6, 5.6)], lambda p: (p.x - 56, 0.3, p.z - 46), 10, 2.6, lambda m, n: ROOT_D)
@@ -63,7 +71,7 @@ parts.append(CA)
 
 # ---------------------------------------------------------------- head: a great helm, a lit slit, roots up out of it
 HEAD = Part('Head', [0, 156, 4])
-hm, hp = fuse([(skin([(0, 154, 4), (0, 170, 5), (0, 188, 4)], [(19, 20), (21, 22), (18, 19)], sub=2, name='helm'), steel)], voxel=0.7, smooth=2, tris=1400, name='helm')
+hm, hp = fuse([(skin([(0, 154, 4), (0, 170, 5), (0, 188, 4)], [(19, 20), (21, 22), (18, 19)], sub=2, name='helm'), steel), (skin([(0, 140, 2), (0, 156, 4)], [17, 18], sub=1, name='gorget'), lambda m, n: STEEL_D)], voxel=0.7, smooth=2, tris=1500, name='helm')
 HEAD.add(hm, hp); ph = projector(hm)
 HEAD.add(decal(ph, (0, 174, 25), (0, 0, 1), 13, seg=24, rings=2, lift=0.5, squash=(1, 0.16)), lambda m, n: BLACK)
 HEAD.add(decal(ph, (0, 174, 25), (0, 0, 1), 9, seg=24, rings=1, lift=0.7, squash=(1, 0.12)), lambda m, n: GLOW(1))

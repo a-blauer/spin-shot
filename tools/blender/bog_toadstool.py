@@ -22,7 +22,7 @@ pj = projector(body)
 M = Matrix.Translation((0, 50, -12)) @ Matrix.Rotation(-0.22, 4, 'X')
 cap, cpaint, brim = rotten_cap([(0, 30), (14, 29), (28, 24), (38, 15), (43, 5), (41, 0), (32, 2), (14, 6), (0, 7)], M, [(0.6, 0.3, 6), (2.4, 0.35, 5), (4.2, 0.25, 6)], rim_from=28, rim_to=43)
 BODY.add(cap, cpaint, 1800)
-cap_spots(BODY, cap, M, [(0, 0, 7), (0.9, 20, 6), (2.2, 22, 6.5), (3.4, 19, 5), (4.6, 23, 6), (5.6, 16, 4.5)], rim=43, glow=True)
+cap_spots(BODY, cap, M, [(0, 0, 6), (0.9, 0.5, 5), (2.2, 0.56, 5.5), (3.4, 0.46, 4.5), (4.6, 0.6, 5), (5.6, 0.36, 4)], rim=43, glow=True)
 drips(BODY, brim, [0.3, 2.8, 5.3], 43, M)
 BODY.add(skin([(0, 44, -10), (0, 54, -12)], [14, 11], sub=1, name='stalk'), lambda m, n: FLESH(0.9), 200)
 # warts, a few of them glowing
@@ -43,9 +43,9 @@ def hind(s):
     P = Part('LegFront' if s > 0 else 'LegBack', [X(24), 28, -22]); P.add(ob, paint); return P
 def fore(s):
     X = lambda x: s * x
-    pts = [(X(22), 30, 18), (X(34), 16, 26), (X(36), 4, 30)]; rad = [8, 6, 5.2]
+    pts = [(X(22), 32, 18), (X(34), 18, 26), (X(36), 7, 30)]; rad = [8, 6, 5.2]
     edges = [(0, 1), (1, 2)]
-    tips = digits(pts, rad, edges, 2, [([(X(36 + k * 4), 3, 34), (X(36 + k * 6), 2, 40)], 3.0) for k in (-1, 0, 1)])
+    tips = digits(pts, rad, edges, 2, [([(X(36 + k * 4), 5.5, 34), (X(36 + k * 6), 4.5, 40)], 3.0) for k in (-1, 0, 1)])
     ob, paint = solid_limb(pts, rad, edges, [((X(20), 30, 18), 9)], tips, lambda m, n: BELLY if n.y < -0.5 else SKIN, 900, floor=0.8)
     P = Part('ArmFront' if s > 0 else 'ArmBack', [X(20), 30, 18]); P.add(ob, paint); return P
 parts += [hind(-1), hind(1), fore(-1), fore(1)]
@@ -55,13 +55,13 @@ EYES = [{'at': [s * 15, 58, 30], 'r': 6.2, 'out': [s * 0.55, 0.6, 0.55], 's': s}
 HEAD = Part('Head', [0, 38, 18], eyes=EYES)
 headm = skin([(0, 40, 16), (0, 42, 34), (0, 38, 48)], [(28, 18), (30, 17), (20, 12)], sub=2, name='head')
 lumps = [blob((s * 15, 54, 30), (9, 9, 9), name='eyelump') for s in (-1, 1)]
-jaw = skin([(0, 30, 18), (0, 28, 36), (0, 30, 48)], [(26, 10), (26, 9), (18, 7)], sub=2, name='jaw')
+jaw = skin([(0, 32, 18), (0, 31, 36), (0, 32, 48)], [(26, 10), (26, 9), (18, 7)], sub=2, name='jaw')
 head, hp = fuse([(headm, skp), (jaw, lambda m, n: BELLY if n.y < 0 else SKIN)] + [(l, lambda m, n: SKIN_D) for l in lumps], voxel=0.8, smooth=4, tris=2200, name='head')
 HEAD.add(head, hp)
 ph = projector(head)
 # the mouth: a dark slot right across, a lolling tongue out of it, little bone teeth along the lip
 HEAD.add(decal(ph, (0, 35, 56), (0, -0.05, 1), 11, seg=30, rings=2, lift=0.6, squash=(1.55, 0.24)), lambda m, n: MOUTH)
-HEAD.add(skin([(0, 34, 50), (0, 32, 58), (2, 25, 62), (3, 19, 60)], [5, 4.6, 4, 3.2], sub=2, name='tongue'), lambda m, n: TONGUE, 300)
+HEAD.add(skin([(0, 34, 50), (0, 32, 58), (2, 27, 62), (3, 23, 60)], [5, 4.6, 4, 3.2], sub=2, name='tongue'), lambda m, n: TONGUE, 300)
 for k in range(-4, 5):
     if k == 0: continue
     x = k * 2.6; z = 56.5 - abs(k) * abs(k) * 0.3
