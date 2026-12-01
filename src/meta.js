@@ -312,7 +312,8 @@ const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${Str
 
 // a gun you have not used yet stands at half your best gun's level (NOTES 151)
 function bestGun() { let b = 1; for (const n in S.gunXp) b = Math.max(b, gunLevelOf(S.gunXp[n] || 0)); return b; }
-function xpOfGun(name) { if (S.gunXp[name] !== undefined) return S.gunXp[name]; const st = Math.floor(bestGun() / 2); return st > 1 ? GUN_XP[st] : 0; }
+function xpOfGun(name) { return S.gunXp[name] || 0; }
+const gunRarity = (name) => { const W = DATA.weapons.find((w) => w.name === name); return W ? W.rarity : 'Rare'; };
 export const Meta = {
   load() {
     let old = false, preClaim = false;
@@ -553,10 +554,10 @@ export const Meta = {
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
-    const cap = modSlots(this.gunLevel(gun)), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), seen = {}; let doubled = false;
+    const cap = this.gunSlots(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), seen = {}; let doubled = false;
     return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled)) return false; if (n === 2) doubled = true; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
   // the Moss Ring: a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
-  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && new Set(E).size === E.length && E.length < modSlots(this.gunLevel(gun)); },
+  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && new Set(E).size === E.length && E.length < this.gunSlots(gun); },
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
   // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
   bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
@@ -567,7 +568,7 @@ export const Meta = {
   modBlocked(gun, id) { const h = this.modHome(id, gun); return h && this.loadout().includes(h) ? h : null; },
   unfitEverywhere(id, except) { const G = S.modsGun || {}; for (const g in G) if (g !== except) G[g] = (G[g] || []).filter((k) => k !== id); },
   toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body) return false;
-    if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; this.unfitEverywhere(id, gun); this.bump('fits'); } S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < modSlots(this.gunLevel(gun))) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
+    if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; this.unfitEverywhere(id, gun); this.bump('fits'); } S.modsGun = S.modsGun || {}; const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.gunSlots(gun)) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
@@ -691,19 +692,16 @@ export const Meta = {
     this.bump('hybrids'); dirty = true; this.save(); return true;
   },
   levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = bindCost(H.lv); if (this.bindings() < c) return false; S.bindings -= c; H.lv++; dirty = true; this.save(); return true; },
-  // Catching up (NOTES 151): a gun behind your best one learns faster, a quarter again for every level it is behind, up to
-  // four times; and a gun's first kill starts it at half your best gun's level. So a new gun is never a step back to
-  // level 1 with two sockets: it is a few levels behind and closes the gap quickly.
+  // (NOTES 164) the catch-up (NOTES 151) is gone at the user's word: every gun starts at level 1 and learns at the same
+  // rate. Instead a gun's rarity sets how many mod slots it can open (mods.js slotCap).
   bestGunLevel() { return bestGun(); },
-  gunCatchUp(name) { const gap = this.bestGunLevel() - this.gunLevel(name); return gap > 0 ? Math.min(4, 1 + 0.25 * gap) : 1; },
+  gunSlots(name) { return modSlots(this.gunLevel(name), gunRarity(name)); },
   addGunKill(name, xp = 1) {
-    if (S.gunXp[name] === undefined) S.gunXp[name] = xpOfGun(name);
-    xp *= this.gunCatchUp(name);
     const before = this.gunLevel(name);
     S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;
     const after = this.gunLevel(name);
     if (after > before) {
-      events.push({ type: 'gun', name, level: after, slot: modSlots(after) > modSlots(before), max: after >= GUN_MAX });   // at 30: ready to evolve at the Lectern
+      events.push({ type: 'gun', name, level: after, slot: modSlots(after, gunRarity(name)) > modSlots(before, gunRarity(name)), max: after >= GUN_MAX });   // at 30: ready to evolve at the Lectern
       if (after >= GUN_MAX) this.bump('mastered');
       this.save();
     }

@@ -23,6 +23,9 @@ export const MODS = [
   { id: 'ice', name: 'Frost', stat: 'ElemIce', base: 0.07, per: 0.03, el: 'ice', text: 'chance on hit to chill and slow enemies' },
   { id: 'blood', name: 'Blood', stat: 'ElemBlood', base: 0.07, per: 0.03, el: 'blood', text: 'chance on hit to make enemies bleed' },
   { id: 'shock', name: 'Shock', stat: 'ElemShock', base: 0.07, per: 0.03, el: 'shock', text: 'chance on hit for lightning to jump between enemies' },
+  // (NOTES 164) Weaken: a chance on hit (scaled by fire rate like the elements) to weaken the enemy against magic. It
+  // stacks up to WEAK_MAX; the next spell to hit it uses every stack for WEAK_PER more damage each.
+  { id: 'weaken', name: 'Weaken', stat: 'Weaken', base: 0.08, per: 0.03, weak: true, text: 'chance on hit to weaken an enemy. Up to 10 stacks; a spell hit uses them for 10% more damage each' },
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
   { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },
@@ -44,7 +47,8 @@ export const bodySlots = (clsLv) => BODY_SLOT_AT.filter((n) => clsLv >= n).lengt
 // Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).
 export const ELEM_STAT = { fire: 'ElemFire', ice: 'ElemIce', blood: 'ElemBlood', shock: 'ElemShock' };
 export const elemScale = (W) => { if (!W) return 1; const r = (W.rate || 1) * (W.mode === 'Beam' || W.mode === 'Flame' || W.cont ? 0.25 : 1); return Math.max(0.1, Math.min(3, 2.5 / r)); };
-export const elemChance = (id, lv, W) => { const M = modOf(id); return M && M.el ? Math.min(1, ((M.base || 0) + M.per * lv) * elemScale(W)) : 0; };
+export const WEAK_MAX = 10, WEAK_PER = 0.1, WEAK_LAST = 8;   // Weaken: most stacks, extra spell damage per stack, seconds a stack lasts without a new one
+export const elemChance = (id, lv, W) => { const M = modOf(id); return M && (M.el || M.weak) ? Math.min(1, ((M.base || 0) + M.per * lv) * elemScale(W)) : 0; };
 // ---- gun levels (NOTES 116): kills with a gun level it up, to 30. Levels open its mod slots; level 30 opens its special.
 // Each level takes 15% more than the last: level 2 is 40 kills, level 30 about 15,000 (fewer on harder levels).
 export const GUN_MAX = 30;
@@ -59,15 +63,17 @@ export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 export const modCost = (r) => Math.round(100 * Math.pow(1.7, Math.max(1, r) - 1));   // doubled (NOTES 145)
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
-// slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149)
+// slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149). How many
+// a gun can have depends on its rarity (NOTES 164): a Common gun three, an Uncommon four, Rare and up five.
 export const SLOT_AT = [1, 1, 8, 16, 24];
-export const modSlots = (gunLv) => SLOT_AT.filter((n) => gunLv >= n).length;
+export const slotCap = (rarity) => (rarity === 'Common' ? 3 : rarity === 'Uncommon' ? 4 : 5);
+export const modSlots = (gunLv, rarity) => Math.min(slotCap(rarity), SLOT_AT.filter((n) => gunLv >= n).length);
 // what one mod at a rank adds, as [stat, amount], and how it reads
 export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M.base || 0) + M.per * lv] : null; };
 // W: the gun it is on, for an element's real chance on that gun
 export const modLine = (id, lv, W) => {
   const M = modOf(id); if (!M) return ''; const v = (M.base || 0) + M.per * lv;
-  if (M.el) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (more on slow guns, less on fast ones)'}`;
+  if (M.el || M.weak) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (more on slow guns, less on fast ones)'}`;
   if (M.flat) return `+${Math.round(v)} ${M.text}`;
   if (M.count) return `+${(Math.round(v * 10) / 10).toString().replace(/\.0$/, '')} ${M.text}`;
   return `+${Math.round(v * 100)}% ${M.text}`;

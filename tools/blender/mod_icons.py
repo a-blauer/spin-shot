@@ -13,7 +13,7 @@ HUE = {
   'split': '#5fd6ff', 'bounce': '#5fd6ff', 'pierce': '#5fd6ff', 'size': '#5fd6ff', 'speed': '#5fd6ff',
   'range': '#c08bff', 'dur': '#c08bff', 'heal': '#7dff8a', 'fire': '#ff7a1a', 'ice': '#7fd8ff', 'blood': '#e0303a',
   'shock': '#9a8cff', 'eldmg': '#ff9ad0', 'vit': '#7dff8a', 'shield': '#7fc8ff', 'armor': '#c9b48a', 'move': '#8affc1', 'evade': '#b8f0ff',
-  'reserve': '#e8c070', 'ammodrop': '#7fb0ff', 'nadedrop': '#8ad860', 'spellcd': '#c08bff',
+  'reserve': '#e8c070', 'ammodrop': '#7fb0ff', 'nadedrop': '#8ad860', 'spellcd': '#c08bff', 'weaken': '#b06cff',
 }
 def hx(h, a=1):
   h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -302,6 +302,18 @@ def I_spellcd():   # Quick Hands: an hourglass with its sand running fast and gl
   cyl(0.32, 0.3, glow('#c08bff', 3), (0, 0, 0.35), r2=0.08, bev=0.0); cyl(0.42, 0.25, glow('#c08bff', 3), (0, 0, -0.82), r2=0.2, bev=0.0)
   tube([(0, 0, 0.1), (0, 0, -0.7)], 0.03, glow('#e0c8ff', 5))
   for a0 in (200, 320): tube(arc_pts(1.25, a0, a0 + 70, y=-0.1), 0.05, glow('#c08bff', 3))
+
+def I_weaken():   # Weaken (NOTES 164): a round buckler split by a jagged crack with violet light coming through it, and three stacked pips
+  zz = [(0.0, 1.02), (0.14, 0.7), (-0.1, 0.42), (0.16, 0.12), (-0.12, -0.2), (0.12, -0.5), (-0.06, -0.78), (0.04, -1.02)]
+  ring = lambda a0, a1, n=28: [(1.0 * math.cos(math.radians(a0 + (a1 - a0) * i / n)), 1.0 * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+  L = [(x - 0.09, z) for x, z in zz] + [p for p in ring(272, 88)[1:-1]]
+  R = [(x + 0.09, z) for x, z in reversed(zz)] + [p for p in ring(-88, 88)[1:-1]]
+  wd = mat('buckler', '#8a5a34', 0, 0.55, coat=0.3)
+  puff(L, 0.26, wd, (-0.08, 0, 0), bev=0.07, seg=4); puff(R, 0.26, wd, (0.08, 0, 0), bev=0.07, seg=4)
+  for z in (0.48, -0.48):   # iron bands across the planks, broken where the crack runs
+    box(0.62, 0.08, 0.13, DSTEEL(), (-0.55, -0.16, z), bev=0.03); box(0.62, 0.08, 0.13, DSTEEL(), (0.57, -0.16, z), bev=0.03)
+  tube([(x, 0.02, z) for x, z in zz], 0.1, glow('#b06cff', 4))
+  for k in range(3): sph(0.17, glow('#b06cff', 4), (-0.5 + k * 0.5, -0.1, -1.42))
 
 # ---- items (NOTES 126): the Lectern's two resources
 def I_binding():   # a Myconid Binding: a knot of pale mycelium cord with little caps growing on it

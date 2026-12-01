@@ -9,7 +9,7 @@ import { matOfLevel, matChance } from './jewels.js';
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
-import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance } from './mods.js';
+import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -270,7 +270,8 @@ export class Player {
     // element mods (NOTES 116): the element's on-hit effect, at the mod's chance scaled by this gun's fire rate
     this.modEl = {};
     { const W = this.slot && this.slot.def >= 0 && !this.wield ? DATA.weapons[this.slot.def] : null;
-      if (W) for (const k of ELEMENTS) { const c = this.stats[STAT[ELEM_STAT[k]]]; if (c > 0) { const u = elemIndex(k); this.modEl[k] = Math.min(1, c * elemScale(W)); eff.set(u, (eff.get(u) || 0) + 1); } } }
+      if (W) for (const k of ELEMENTS) { const c = this.stats[STAT[ELEM_STAT[k]]]; if (c > 0) { const u = elemIndex(k); this.modEl[k] = Math.min(1, c * elemScale(W)); eff.set(u, (eff.get(u) || 0) + 1); } }
+      this.weakCh = W ? Math.min(1, (this.stats[STAT.Weaken] || 0) * elemScale(W)) : 0; }   // Weaken (NOTES 164): its chance, scaled by fire rate like the elements
     if (this.game.vm) { const els = Object.keys(this.modEl); if (this.game.descent && this.slot && this.slot.tunes && !this.wield) for (const u of this.slot.tunes) { const E = elemOf(u); if (E && !els.includes(E.key)) els.push(E.key); } this.game.vm.elems = els; }   // the gun shows its element when it fires (viewmodel)
     for (const u of this.bladeCores || []) { const T = BLADE[DATA.upgrades[u].name]; if (T) for (const [k, v] of T[0]) this.stats[STAT[k]] += v; }
     this.eff = eff;
@@ -2081,6 +2082,12 @@ export class Player {
       const knock = this.stat('Knockback');
       if (knock > 0 && dir && dir.lengthSq() > 0) E.applyKnock(safeN2(dir).multiplyScalar(400 * knock).add(V3(0, 100 * knock, 0)));
     }
+    // Weaken (NOTES 164): a stack of weakness against magic, used up by the next spell to hit (spellrun hurt)
+    if (!killed && !fromProc && !this.meleeHitting && this.weakCh > 0 && Math.random() < this.weakCh * Math.min(1, procCoef)) {
+      if (G.time - (E.weakT || -99) > WEAK_LAST) E.weakN = 0;
+      E.weakN = Math.min(WEAK_MAX, (E.weakN || 0) + 1); E.weakT = G.time;
+      if (G.time - (E.weakFx || -9) > 0.35) { E.weakFx = G.time; G.hud.floater(E.pos.clone().add(V3(0, 70, 0)), `WEAK ${E.weakN}`, [0.74, 0.5, 1], 0.8); }
+    }
     if (!fromProc) {
       this.runProcs('OnHit', E, at, dealt, procCoef);
       if (crit) this.runProcs('OnCrit', E, at, dealt, procCoef);
@@ -2811,10 +2818,14 @@ export class Player {
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
     // what drops now lies on the ground where the enemy fell, to be walked over (loot.js, NOTES 143)
     const drop = (L) => { const at = E.pos.clone(); at.x += (Math.random() - 0.5) * 80; at.z += (Math.random() - 0.5) * 80; this.game.pickups.spawn('Loot', at, L); };
+    let modDrop = false;
     if (Math.random() < modChance(E)) {
       const left = MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : MODS, pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
-      drop({ kind: 'mod', id: pick.id, name: pick.name });
+      drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true;
     }
+    // the tutorial (NOTES 164): the first time through level 1, a Weapon Damage mod drops about halfway through the horde
+    { const g = this.game; if (D && D.level && D.level.n === 1 && !Meta.tipSeen('tutDmg') && g.toSpawn > 0 && g.killed >= Math.floor(g.toSpawn / 2)) { Meta.tipMark('tutDmg'); const M = modOf('dmg'); drop({ kind: 'mod', id: M.id, name: M.name }); modDrop = true; } }
+    if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
     { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) drop({ kind: 'mat', id: M.id, name: M.name }); }
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about

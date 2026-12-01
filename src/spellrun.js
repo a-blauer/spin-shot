@@ -13,6 +13,7 @@ import { zombieHealth } from './data.js';
 import { GRENADES } from './grenades.js';
 import { SPELL, spellCd } from './spells.js';
 import { Turret } from './turret.js';
+import { WEAK_PER, WEAK_LAST } from './mods.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V3(0, 1, 0);
@@ -1028,6 +1029,7 @@ export class Spellbook {
   hurt(E, amt, at, dir, col, soft = false) {
     if (!this.ok(E) || !(amt > 0)) return 0; const P = this.P, G = this.G; if (E.warpT > G.time) amt *= 1.3;
     if (P.jewel('spellCrit') && Math.random() < Math.min(0.75, 0.05 + P.stat('CritChance'))) { amt *= 1.5 + P.stat('CritDamage'); col = [1, 0.85, 0.2]; }   // Hill Amulet: spells crit
+    if (E.weakN > 0) { if (G.time - (E.weakT || -99) <= WEAK_LAST) { const k = 1 + WEAK_PER * E.weakN; amt *= k; col = [0.78, 0.52, 1]; G.hud.floater(E.pos.clone().add(V3(0, 90, 0)), `WEAKENED x${k.toFixed(1)}`, [0.78, 0.52, 1], 1.1); G.fx.ring(E.pos.clone().add(V3(0, 40, 0)), 110, [0.7, 0.42, 1], 0.45); } E.weakN = 0; }   // Weaken (NOTES 164): the stacks are used up for extra damage
     if (soft) E.dotHit = true; this.hurting = true;
     try { const d = P.dealDamage(E, amt, at || E.pos.clone(), dir || V3(), false, 0, true, 0, 0, 0, 0, col || [1, 0.8, 0.5]);
       if (d > 0 && !E.dead && P.jewel('spellElems') && G.time > (E.seT || 0)) { E.seT = G.time + 0.3; P.procDepth++; try { P.runProcs('OnHit', E, at || E.pos.clone(), d, 0.5); } finally { P.procDepth--; } }   // Wildwood Amulet: spells set off the gun's elements
