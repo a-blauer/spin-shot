@@ -3,10 +3,11 @@
 // chases its bulbs round the rim.
 import * as THREE from 'three';
 import { G } from './render.js';
-import { paintFancy } from './sign_art.js';
+import { paintFancy, DISPLAY, SCRIPT } from './sign_art.js';
+import { toonMaterial } from './render.js';
 
 const SERIF = '"Fraunces", Georgia, serif', ROUND = '"Nunito", Arial, sans-serif';
-export const signFontsReady = () => (document.fonts && document.fonts.load ? Promise.all(['900 80px Fraunces', 'italic 600 40px Fraunces', '800 30px Nunito', '40px "Big Shoulders Display"'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
+export const signFontsReady = () => (document.fonts && document.fonts.load ? Promise.all(['900 80px Fraunces', 'italic 600 40px Fraunces', '800 30px Nunito', '40px "Big Shoulders Display"', '80px Sancreek', '80px Yesteryear'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
 
 // ---- painting helpers
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -54,10 +55,9 @@ function paint(kind, o) {
     // a soft sheen across the lacquer
     b.save(); shape(b, 18); b.clip(); const sh = b.createLinearGradient(0, 120, 0, 420); sh.addColorStop(0, 'rgba(255,255,255,0.18)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); b.fillStyle = sh; b.fillRect(0, 0, 1400, 420); b.restore();
     toadstool(b, 700, 190, 1.25);
-    letter(b, 'The Lucky', 700, 330, 66, { font: `italic 600 66px ${SERIF}`, fill: ['#fff3d0', '#f6d88a'], stroke: '#3a0c08', sw: 0.1 });
-    letter(b, 'TOADSTOOL', 700, 500, 168, { fill: ['#fff2b8', '#e8a83a'], stroke: '#3a0c08', sw: 0.13, maxW: 1120, track: 6 });
+    letter(b, 'The Lucky', 700, 345, 88, { font: `88px ${SCRIPT}`, fill: ['#fff3d0', '#f6d88a'], stroke: '#3a0c08', sw: 0.08 });
+    letter(b, 'Toadstool', 700, 540, 196, { font: `196px ${DISPLAY}`, fill: ['#fff2b8', '#e8a83a'], stroke: '#3a0c08', sw: 0.11, maxW: 1120, track: 4 });
     for (const sx of [190, 1210]) { b.fillStyle = '#f0c860'; b.font = `900 64px ${SERIF}`; b.textAlign = 'center'; b.fillText('♦', sx, 470); }
-    b.fillStyle = 'rgba(255,240,200,0.85)'; b.font = `800 34px ${ROUND}`; b.textAlign = 'center'; if ('letterSpacing' in b) b.letterSpacing = '8px'; b.fillText('GAMES OF CHANCE  ·  EST. 1742', 700, 600); if ('letterSpacing' in b) b.letterSpacing = '0px';
     // the bulbs round the rim: their places along the outline
     const pts = []; { const P = new Path2D(); const tmp = document.createElement('canvas').getContext('2d'); void tmp; const L = [];
       const seg = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) L.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]); };
@@ -95,9 +95,8 @@ function paint(kind, o) {
     b.beginPath(); b.moveTo(-86, 8); b.bezierCurveTo(-86, -86, 86, -86, 86, 8); b.quadraticCurveTo(0, 22, -86, 8); b.fill(); b.lineWidth = 5; b.stroke();
     b.strokeStyle = 'rgba(13,40,36,0.5)'; b.lineWidth = 2; for (let k = -5; k <= 5; k++) { b.beginPath(); b.moveTo(k * 14, 14); b.lineTo(k * 6, 4); b.stroke(); }
     b.restore();
-    letter(b, 'The Mycelarium', 700, 360, 70, { font: `italic 600 70px ${SERIF}`, fill: ['#e8fff4', '#b8f5d8'], stroke: '#0a1f1c', sw: 0.1 });
-    letter(b, 'MUTATION BENCH', 700, 520, 150, { fill: ['#f2fff8', '#8affc1'], stroke: '#0a1f1c', sw: 0.13, maxW: 1140, track: 5 });
-    b.fillStyle = 'rgba(200,255,225,0.85)'; b.font = `800 34px ${ROUND}`; b.textAlign = 'center'; if ('letterSpacing' in b) b.letterSpacing = '8px'; b.fillText('MODS WORN  ·  MODS GROWN', 700, 618); if ('letterSpacing' in b) b.letterSpacing = '0px';
+    letter(b, 'The Mycelarium', 700, 372, 92, { font: `92px ${SCRIPT}`, fill: ['#e8fff4', '#b8f5d8'], stroke: '#0a1f1c', sw: 0.08 });
+    letter(b, 'Mutation Bench', 700, 560, 170, { font: `170px ${DISPLAY}`, fill: ['#f2fff8', '#8affc1'], stroke: '#0a1f1c', sw: 0.11, maxW: 1140, track: 4 });
     // drifting spores: fixed places, each glowing a little brighter in turn
     let sd = 5; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), spores = Array.from({ length: 34 }, () => [120 + rnd() * 1160, 260 + rnd() * 380, 4 + rnd() * 7]);
     draw = (phase) => {
@@ -120,8 +119,53 @@ function paint(kind, o) {
 }
 
 // a painted sign, h cm tall, standing at a world point (three.js coordinates) and facing a direction in the ground plane
+// ---- the hanging hardware and the trade figure on top (NOTES 165)
+const IRON = 0x24201c;
+function ironMat() { return toonMaterial({ color: IRON }); }
+// a wrought-iron rail with a curl at each end and a ball finial, centred on (0, 0) in the board's plane
+function rail(w, r) {
+  const grp = new THREE.Group(), m = ironMat(), tube = (pts, rad) => grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, rad, 8), m));
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 10), m); bar.rotation.z = Math.PI / 2; grp.add(bar);
+  const spiral = (cx, cy, R0, turns, s, a0) => { const pts = []; for (let i = 0; i <= 48; i++) { const t = i / 48, a = a0 + s * t * turns * Math.PI * 2, rr = R0 * (1 - t * 0.72); pts.push(new THREE.Vector3(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 0)); } return pts; };
+  for (const s of [-1, 1]) {
+    // the end of the bar curls up and back in on itself, a tighter curl under it hangs down: an S of flat iron
+    const R1 = w * 0.05; tube(spiral(s * (w / 2), R1, R1, 1.15, s, -Math.PI / 2), r * 0.85);
+    const R2 = w * 0.035; tube(spiral(s * (w / 2 - R2 * 0.2), -R2, R2, 1.0, -s, Math.PI / 2), r * 0.7);
+    // and a small C-scroll each side of the middle, cradling the figure
+    const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = Math.PI * (0.1 + 1.25 * t); pts.push(new THREE.Vector3(s * (w * 0.07 + Math.cos(a) * w * 0.04 * -1), Math.sin(a) * w * 0.035 + w * 0.035, 0)); } tube(pts, r * 0.6);
+  }
+  return grp;
+}
+// a chain of oval links from y0 down to y1 at x
+function chain(x, y0, y1, r) {
+  const grp = new THREE.Group(), m = ironMat(), L = r * 3.2, n = Math.max(2, Math.round((y0 - y1) / (L * 0.78)));
+  for (let i = 0; i < n; i++) { const k = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.3, 6, 12), m); k.scale.set(0.7, 1.25, 1); k.position.set(x, y0 - (i + 0.5) * (y0 - y1) / n, 0); if (i % 2) k.rotation.y = Math.PI / 2; grp.add(k); }
+  return grp;
+}
+const T = (col, glow = 0) => toonMaterial({ color: col, glow });
+const add = (grp, geo, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, glow = 0) => { const m = new THREE.Mesh(geo, T(col, glow)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
+// each shop's trade figure, standing on the rail, built about 2 units tall around (0, 1)
+const EMBLEM = {
+  book(g) { add(g, new THREE.BoxGeometry(1.25, 1.65, 0.42), 0x8a1e1a, 0, 0.85, 0, 0, 0.35); add(g, new THREE.BoxGeometry(1.14, 1.55, 0.36), 0xf2e6c6, 0.07, 0.85, 0, 0, 0.35); add(g, new THREE.BoxGeometry(0.16, 1.66, 0.44), 0x5e1210, -0.6, 0.85, 0.22, 0, 0.35);
+    for (const y of [0.3, 1.4]) add(g, new THREE.BoxGeometry(0.17, 0.12, 0.46), 0xe0b048, -0.6, y, 0.22, 0, 0.35); add(g, new THREE.BoxGeometry(0.12, 0.5, 0.02), 0xc8a040, 0.3, -0.05, 0.25, 0, 0.35, 0.1); },
+  ring(g) { add(g, new THREE.TorusGeometry(0.62, 0.15, 12, 28), 0xe9b84a, 0, 0.75, 0); const gem = add(g, new THREE.OctahedronGeometry(0.42, 0), 0x2fbf7a, 0, 1.55, 0, 0, 0.4); gem.scale.set(1, 1.25, 1); add(g, new THREE.CylinderGeometry(0.3, 0.2, 0.18, 8), 0xe9b84a, 0, 1.3, 0); },
+  hat(g) { const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector2(0.66 * (1 - t) ** 1.1, t * 1.7)); } const c = add(g, new THREE.LatheGeometry(pts, 22), 0xc8392e, 0, 0.16, 0);
+    const tip = []; for (let i = 0; i <= 12; i++) { const t = i / 12; tip.push(new THREE.Vector3(0.36 * Math.sin(t * 1.9), 1.82 + 0.28 * Math.sin(t * 1.3), 0)); } const tt = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tip), 12, 0.07, 6), T(0xc8392e)); g.add(tt); void c;
+    add(g, new THREE.CylinderGeometry(0.62, 0.66, 0.16, 22), 0x3a2a1a, 0, 0.32, 0); add(g, new THREE.BoxGeometry(0.2, 0.2, 0.05), 0xe0b048, 0, 0.32, 0.64); add(g, new THREE.TorusGeometry(0.74, 0.14, 8, 26), 0xf2e2bc, 0, 0.14, 0, Math.PI / 2); add(g, new THREE.SphereGeometry(0.13, 10, 8), 0xf2e2bc, 0.36 * Math.sin(1.9), 1.82 + 0.28 * Math.sin(1.3), 0); },
+  target(g) { [[0xf2e6c6, 0.85], [0xc8392e, 0.68], [0xf2e6c6, 0.5], [0xc8392e, 0.32], [0xf2c24a, 0.15]].forEach(([c, r], i) => add(g, new THREE.CylinderGeometry(r, r, 0.12, 28), c, 0, 0.95, i * 0.012, Math.PI / 2)); add(g, new THREE.CylinderGeometry(0.88, 0.88, 0.1, 28), 0x5a3a1e, 0, 0.95, -0.05, Math.PI / 2);
+    const ar = new THREE.Group(); add(ar, new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6), 0x8a5a2e, 0, 0.55, 0); for (const r of [0, Math.PI / 2]) add(ar, new THREE.BoxGeometry(0.02, 0.28, 0.22), 0xf2e6c6, 0, 1.0, 0, 0, r); ar.position.set(0.1, 1.05, 0.1); ar.rotation.set(-0.9, 0, -0.55); g.add(ar); },
+  openbook(g) { for (const s of [-1, 1]) { add(g, new THREE.BoxGeometry(0.82, 0.06, 1.0), 0x4a2a6a, s * 0.4, 0.62, 0, 0, 0, s * 0.22); add(g, new THREE.BoxGeometry(0.76, 0.1, 0.92), 0xf2e6c6, s * 0.38, 0.69, 0, 0, 0, s * 0.22); }
+    add(g, new THREE.CylinderGeometry(0.12, 0.2, 0.55, 8), 0x6a4020, 0, 0.28, 0); add(g, new THREE.CylinderGeometry(0.09, 0.09, 0.42, 8), 0xf6ecd0, 0.72, 0.95, 0); add(g, new THREE.SphereGeometry(0.09, 8, 6), 0xffc860, 0.72, 1.24, 0, 0, 0, 0, 1).scale.set(1, 1.7, 1); },
+  mirror(g) { add(g, new THREE.TorusGeometry(0.55, 0.11, 10, 28), 0xd8a848, 0, 1.15, 0); add(g, new THREE.CylinderGeometry(0.5, 0.5, 0.05, 28), 0xdbeaf0, 0, 1.15, 0, Math.PI / 2); add(g, new THREE.CylinderGeometry(0.1, 0.13, 0.75, 8), 0x8a5a2e, 0, 0.3, 0); },
+  toad(g) { const st = []; for (let i = 0; i <= 10; i++) { const t = i / 10; st.push(new THREE.Vector2(0.28 + 0.1 * Math.sin(t * Math.PI) - t * 0.06, t * 0.9)); } add(g, new THREE.LatheGeometry(st, 16), 0xf6ecd0, 0, 0, 0);
+    const cap = add(g, new THREE.SphereGeometry(0.9, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0xd4443a, 0, 0.82, 0); cap.scale.set(1, 0.72, 1);
+    for (const [a, b, r] of [[0.4, 0.5, 0.13], [-0.35, 0.4, 0.11], [0.0, 0.75, 0.12], [0.6, 0.15, 0.08], [-0.62, 0.12, 0.09], [0.15, 0.35, 0.09]]) { const y = 0.82 + Math.sqrt(Math.max(0, 0.81 - a * a - 0.0)) * 0.72 * 0.98 - 0.02; add(g, new THREE.SphereGeometry(r, 8, 6), 0xfff6e4, a, Math.min(y, 0.82 + 0.72 * Math.sqrt(Math.max(0, 1 - (a * a + b * b * 0.2) / 0.81))), b * 0.8); } },
+  coins(g) { for (let i = 0; i < 4; i++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.13, 20), i % 2 ? 0xd8a840 : 0xf0c860, (i % 2) * 0.04 - 0.35, 0.07 + i * 0.14, 0); for (let i = 0; i < 6; i++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.13, 20), i % 2 ? 0xd8a840 : 0xf0c860, 0.42 + (i % 2) * 0.03, 0.07 + i * 0.14, 0); },   // two stacks of coins
+};
+
 export function makeSign(kind, o, at, face, h, glow = 0) {
   const P = paint(kind, o), tex = new THREE.CanvasTexture(P.canvas); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
+  if (P.normal) return makeBoard(P, tex, o, at, face, h);
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: tex }, fogColor: G.fogColor, fogParams: G.fogParams, uGlow: { value: glow }, uLit: G.litTint },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -144,4 +188,51 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
   grp.userData.tick = P.draw ? (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; P.draw(ph); tex.needsUpdate = true; } } : null;
   return grp;
 }
-if (typeof window !== 'undefined') window.__paintFancy = paintFancy;   // tests draw the signs flat
+// a hanging trade sign (NOTES 165): the painted board lit through its relief map, cut from a plank, hung on two chains
+// from an iron rail, swinging a little; the shop's figure stands on the rail
+function makeBoard(P, tex, o, at, face, h) {
+  const nt = new THREE.CanvasTexture(P.normal); nt.colorSpace = THREE.NoColorSpace; nt.anisotropy = 8;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, nmap: { value: nt }, fogColor: G.fogColor, fogParams: G.fogParams, sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint },
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; varying vec3 vX; varying vec3 vY; varying vec3 vZ; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vX = normalize(mat3(modelMatrix) * vec3(1,0,0)); vY = normalize(mat3(modelMatrix) * vec3(0,1,0)); vZ = normalize(mat3(modelMatrix) * vec3(0,0,1)); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D map; uniform sampler2D nmap; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint;
+      varying vec2 vUv; varying vec3 vW; varying vec3 vX; varying vec3 vY; varying vec3 vZ;
+      void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.5) discard; vec4 q = texture2D(nmap, vUv); vec2 nxy = q.xy * 2.0 - 1.0; vec3 nt = vec3(nxy, sqrt(max(0.0, 1.0 - dot(nxy, nxy)))); float gloss = q.b;
+        vec3 n = normalize(vX * nt.x + vY * nt.y + vZ * nt.z);
+        // the board's own light: the sun on its face (in shadow when it faces away, like the walls), and a carving light from
+        // above-left-front so the relief always reads
+        float face = smoothstep(-0.35, 0.35, dot(vZ, sunDir));
+        vec3 base = mix(t.rgb * mix(shadowTint.rgb, vec3(1.0), 0.45), t.rgb * litTint.rgb, face);
+        vec3 key = normalize(-vX * 0.45 + vY * 0.75 + vZ * 0.55);
+        float rel = dot(n, key) - dot(vZ, key);
+        vec3 c = base * (1.0 + rel * 1.5);
+        vec3 v = normalize(cameraPosition - vW), hv = normalize(key + v);
+        c += gloss * vec3(1.0, 0.9, 0.62) * pow(max(dot(n, hv), 0.0), 28.0) * 0.55;   // gold leaf catches the light
+        float d = distance(vW, cameraPosition); float f = clamp(1.0 - exp(-max(d - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w;
+        gl_FragColor = vec4(mix(c, fogColor, f), 1.0); }`,
+  });
+  const aspect = P.canvas.width / P.canvas.height, w = h * aspect, grp = new THREE.Group(), swing = new THREE.Group(), board = new THREE.Group();
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); board.add(front);
+  const k = h / P.canvas.height, sh = new THREE.Shape(P.outline.map(([x, y]) => new THREE.Vector2((x - P.canvas.width / 2) * k, (P.canvas.height / 2 - y) * k)));
+  const Td = Math.max(3, h * 0.08), geo = new THREE.ExtrudeGeometry(sh, { depth: Td, bevelEnabled: true, bevelThickness: Td * 0.25, bevelSize: Td * 0.22, bevelSegments: 2, curveSegments: 4 });
+  const slab = new THREE.Mesh(geo, toonMaterial({ color: 0x3e2612 })); slab.position.z = -Td * 1.25 - 0.6; board.add(slab);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); back.rotation.y = Math.PI; back.position.z = -Td * 1.5 - 1.2; board.add(back);   // painted both sides, as hanging signs are
+  // where the board's top edge is at the two chains
+  const topAt = (x) => { let best = -1e9; const n = P.outline.length; for (let i = 0; i < n; i++) { const [ax, ay] = P.outline[i], [bx, by] = P.outline[(i + 1) % n]; const X0 = (ax - P.canvas.width / 2) * k, X1 = (bx - P.canvas.width / 2) * k; if ((X0 - x) * (X1 - x) <= 0 && X0 !== X1) { const t = (x - X0) / (X1 - X0), y = (P.canvas.height / 2 - (ay + (by - ay) * t)) * k; best = Math.max(best, y); } } return best > -1e9 ? best : h / 2; };
+  const hang = o.hang !== false, cx = w * 0.34, railY = h / 2 + h * 0.22, rr = Math.max(1, h * 0.03);
+  if (hang) {
+    const R = rail(w * 0.92, rr); R.position.set(0, railY, -Td * 0.7); grp.add(R);
+    for (const s of [-1, 1]) { const y1 = topAt(s * cx); { const C = chain(s * cx, 0, y1 - railY + rr * 1.2, rr * 1.5); C.position.z = -Td * 0.7; swing.add(C); } const eye = new THREE.Mesh(new THREE.TorusGeometry(rr * 1.4, rr * 0.4, 6, 12), ironMat()); eye.position.set(s * cx, y1 - railY + rr * 0.8, -Td * 0.6); board.add(eye); eye.position.y -= -railY; }
+    board.position.y = -railY; swing.add(board); grp.add(swing); swing.position.y = railY;
+  } else grp.add(board);
+  if (P.emblem && EMBLEM[P.emblem] && o.emblem !== false) {   // the shop's figure, standing on the rail (or the board's top)
+    const e = new THREE.Group(); EMBLEM[P.emblem](e); const s = h * (o.emblemScale || 0.6); e.scale.setScalar(s); e.position.set(0, hang ? railY + rr : topAt(0), -Td * 0.7); grp.add(e);
+    e.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
+  }
+  grp.position.copy(at); grp.rotation.y = Math.atan2(face.x, face.z);
+  let t = Math.random() * 10; const ph = Math.random() * 6;
+  grp.userData.tick = hang ? (dt) => { t += dt; swing.rotation.x = Math.sin(t * 1.3 + ph) * 0.028 + Math.sin(t * 0.47 + ph * 2) * 0.012; } : null;
+  grp.userData.depth = Td;
+  return grp;
+}
+if (typeof window !== 'undefined') { window.__paintFancy = paintFancy; window.__makeSign = makeSign; }   // tests draw the signs flat
