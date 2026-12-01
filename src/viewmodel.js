@@ -712,6 +712,7 @@ export class ViewModel {
     // guns are (hands.js: a palm pad, fingers in three joints, a thumb), palm forward and fingers up, relaxed and a little
     // curled. side -1 is the left hand (thumb inward, to the right), 1 the right.
     const HS = ViewScale * 1.3;   // the gun hands' own size, a touch nearer the eye
+    const WRIST = 0.7;   // how far the forearm drops below level behind the wrist (radians): the wrist bends about 50 degrees, not 90
     const fingerRun = (K, dir, bones, curl) => {   // a dense run of points from the knuckle along three bones, bending toward the palm side (+x) at each joint
       const pts = [K.slice()], marks = []; let d = dir.slice(), p = K.slice(), acc = 0;
       bones.forEach((L, b) => { const n = Math.max(3, Math.ceil(L / 0.5)); for (let k = 1; k <= n; k++) { p = [p[0] + d[0] * L / n, p[1] + d[1] * L / n, p[2] + d[2] * L / n]; pts.push(p.slice()); } acc += L; marks.push(acc);
@@ -722,8 +723,8 @@ export class ViewModel {
       const parts = [], y = (v) => -side * v;   // the thumb is on the inside: +y for the left hand
       parts.push({ kind: 'palm', pts: [[0, y(-2.4), 2.3], [0, y(2.4), 2.3]], r0: 2.9, r1: 2.8, flat: 0.5, up: [1, 0, 0] });   // across the knuckles
       parts.push({ kind: 'palm', pts: [[0, y(-1.3), 0.3], [0, y(1.5), 0.3]], r0: 2.8, r1: 2.8, flat: 0.52, up: [1, 0, 0] });   // the palm narrows toward the wrist
-      parts.push({ kind: 'palm', pts: [[0.1, y(-0.9), -1.3], [0.1, y(0.9), -1.3]], r0: 2.25, r1: 2.25, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand, no wider than the cuff
-      parts.push({ kind: 'tube', pts: [[-0.2, 0, -1.4], [-1.6, 0, -2.1], [-3.6, 0, -2.25]], r0: 2.45, r1: 2.6 });   // the wrist, bending back into the cuff (NOTES 159)
+      parts.push({ kind: 'palm', pts: [[0.1, y(-0.9), -1.3], [0.1, y(0.9), -1.3]], r0: 2.2, r1: 2.2, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand, no wider than the cuff
+      { const a = WRIST, e = [-Math.cos(a) * 3.2, 0, -2.4 - Math.sin(a) * 3.2]; parts.push({ kind: 'palm', pts: [[0, 0, -1.9], e], r0: 2.45, flat: 0.66, up: [Math.sin(a), 0, -Math.cos(a)] }); }   // the wrist: a flat oval running down the forearm into the cuff (NOTES 160)
       const F = [['index', 2.75, 0.1], ['middle', 0.9, 0.02], ['ring', -0.95, -0.06], ['pinky', -2.7, -0.15]];
       const LEN = { index: [4.5, 3.0, 2.2, 1.28], middle: [4.7, 3.1, 2.3, 1.34], ring: [4.4, 2.9, 2.2, 1.28], pinky: [3.6, 2.4, 2.0, 1.16] };
       for (const [nm, yy, spread] of F) { const [a, b, c, r] = LEN[nm], R = fingerRun([0.35, y(yy * 0.92), 4.3 - (nm === 'pinky' ? 0.6 : 0)], [0, y(Math.sin(spread * 0.7)), Math.cos(spread * 0.7)], [a * 0.92, b * 0.92, c], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: r * 1.08, r1: r * 0.9 }); }
@@ -734,9 +735,11 @@ export class ViewModel {
     const arm = (side) => {
       const pivot = new THREE.Group(), hand = new THREE.Group(); hand.position.set(0, 0, -ARM); pivot.add(hand); pivot.rotation.order = 'YXZ';
       hand.add(handGeo(side));
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.42, 1.5, 16), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, -0.9, -ARM + 1.2); pivot.add(cuff);   // the glove's cuff, turned back at the wrist
-      const sleeve = new THREE.Mesh(sleeveGeo, M(sk.sleeve)); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, -0.9, -ARM + 1.6); pivot.add(sleeve);   // from the wrist back past the elbow, out of view
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.52, 1.1, 16), M(sk.stripe || sk.cuff)); band.rotation.x = Math.PI / 2; band.position.set(0, -0.9, -ARM + 4.2); pivot.add(band);
+      // the forearm leaves the wrist down and back (WRIST below level), so the arm rises into the hand instead of meeting it square (NOTES 160)
+      const fore = new THREE.Group(); fore.position.set(0, -2.4 * HS, -ARM); fore.rotation.x = WRIST; pivot.add(fore);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.32, 1.5, 16), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, 1.35); fore.add(cuff);   // the glove's cuff, turned back at the wrist
+      const sleeve = new THREE.Mesh(sleeveGeo, M(sk.sleeve)); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, 0, 1.75); fore.add(sleeve);   // from the wrist back past the elbow, out of view
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.52, 1.1, 16), M(sk.stripe || sk.cuff)); band.rotation.x = Math.PI / 2; band.position.set(0, 0, 4.35); fore.add(band);
       // a glow in the palm
       const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); orb.position.set(0, 0.7, -1.6); hand.add(orb);
       const halo = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); orb.add(halo); halo.scale.setScalar(1.9);
@@ -774,7 +777,7 @@ export class ViewModel {
     W.t += dt; if (W.out !== undefined) W.out += dt;
     const up = sm(0, 0.25, W.t) * (W.out !== undefined ? 1 - sm(0, 0.3, W.out) : 1);
     if (W.out !== undefined && W.out > 0.3 || this.hidden) { this.wild = null; this.cg.visible = false; this.cg2.visible = false; this.cDip = 0; this.wildDown = 0; return false; }
-    this.wildDown = up; this.cDip = 0;
+    this.wildDown = up; this.cDip = 0; this.ccrate.visible = false;
     this.cg.visible = up > 0.01; this.cg2.visible = up > 0.01;
     for (const [i, A] of [[0, { pivot: this.cpivot, hand: this.chand, orb: this.corb, halo: this.chalo }], [1, this.cR]]) {
       const s = i ? 1 : -1; W.push[i] = Math.max(0, W.push[i] - dt); const p = W.push[i] / 0.14, sway = Math.sin(W.t * 5 + i * 2) * 0.4;
