@@ -1,0 +1,3 @@
+{"w": 320, "h": 180, "query": "", "steps": [
+ {"js": "(()=>{const M=__meta.Meta,W=__DATA.weapons;return W.filter(w=>!w.cash).map(w=>[w.name,w.rarity,w.cls,M.howToUnlock('guns',w.name)||'start'].join('|')).join('\\n');})()"}
+]}

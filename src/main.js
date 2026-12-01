@@ -428,7 +428,7 @@ function recordsHTML() {
       h += recCard({ st: got >= all && all ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${3 * (LI.level - 1)} spell power.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got, all)}%"></i></div><div class="rc-d">${got} of ${all} ${TT ? 'talent ranks' : 'lessons'} learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
     }
   } else if (recTab === 'arsenal') {
-    h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 4, 8, 12, 16, 20 and 25. At 30 the Lectern can wake the gun’s special.</p>`;
+    h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 8, 16 and 24 (five at most). At 30 the Lectern can wake the gun’s special.</p>`;
     const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;

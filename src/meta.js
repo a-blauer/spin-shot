@@ -38,38 +38,39 @@ export const DIFF_XP = [1, 1.5, 2];
 // thirty ordinary guns and every part and buff found today are there from the start; ranks add the oddities (the strange
 // guns, roughly commonest first) and the machines (account-wide helpers that appear in the Descent).
 export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Showcase', fortune: 'The Fortune Teller', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };   // (the Recycler is gone with scrap)
+// a gun every other rank from rank 3, none of them oddities: those are for hard challenges (NOTES 149)
 export const RANKS = [
   { name: 'Drifter' },
   { name: 'Greenhorn' },
-  { name: 'Ranch Hand', parts: ['Holster'] },   // (the Bullwhip is out of the game, NOTES 141)
-  { name: 'Deputy', guns: ['Come-Back Kid'] },
-  { name: 'Gunhand' },
-  { name: 'Trailblazer', parts: ['Pin'], guns: ['Bear Trap'] },
-  { name: 'Bounty Hunter', guns: ['Lariat'] },
-  { name: 'Regulator', parts: ['Draw'], guns: ['Tumbleweed'] },
-  { name: 'Marshal' },
-  { name: 'Pathfinder', guns: ['Barn Door'] },
-  { name: 'Outrider', parts: ['Affliction'], guns: ['Old Faithful'] },
-  { name: 'Pistolero', guns: ['Whaler'] },
-  { name: 'Vigilante' },
-  { name: 'Desperado', guns: ['Jack-in-the-Box'] },
-  { name: 'Nightrider', guns: ['William Tell'] },
-  { name: 'Warden', guns: ['Calliope'] },
-  { name: 'Reaper' },
-  { name: 'Gravewalker', parts: ['Mark'], guns: ['Loaded Dice'] },
+  { name: 'Ranch Hand', parts: ['Holster'], guns: ['Iron Mule'] },   // (the Bullwhip is out of the game, NOTES 141)
+  { name: 'Deputy'},
+  { name: 'Gunhand', guns: ['Frostbite Beam'] },
+  { name: 'Trailblazer', parts: ['Pin']},
+  { name: 'Bounty Hunter', guns: ['Dynamite Dan'] },
+  { name: 'Regulator', parts: ['Draw']},
+  { name: 'Marshal', guns: ['Barn Door'] },
+  { name: 'Pathfinder'},
+  { name: 'Outrider', parts: ['Affliction'], guns: ['Sidewinders'] },
+  { name: 'Pistolero'},
+  { name: 'Vigilante', guns: ['Rustler'] },
+  { name: 'Desperado'},
+  { name: 'Nightrider', guns: ['Stampede'] },
+  { name: 'Warden'},
+  { name: 'Reaper', guns: ['Tesla Coil'] },
+  { name: 'Gravewalker', parts: ['Mark']},
   { name: 'Dead Shot', guns: ['Sawbones'] },
-  { name: 'Tunnel Rat', guns: ['Live Wire'] },
-  { name: 'Lamplighter', guns: ['Gusher'] },
-  { name: 'Gravedigger', parts: ['Bind'], guns: ['High Striker'] },
-  { name: 'Undertaker', guns: ['Wrecking Ball'] },
-  { name: 'Hellhound', guns: ['Hall of Mirrors'] },
-  { name: 'Bone Collector', guns: ['House Edge'] },
-  { name: 'Deep Walker', guns: ['Tilt'] },
-  { name: 'Abyss Walker', guns: ['Homing Pigeon'] },
-  { name: 'Iron Prophet', guns: ['One-Armed Bandit'] },
-  { name: 'Last Light', guns: ['Poltergeist'] },
-  { name: 'Underlord', guns: ['Hocus Pocus'] },
-  { name: 'Legend', guns: ["Dead Man's Hand"] },
+  { name: 'Tunnel Rat'},
+  { name: 'Lamplighter', guns: ["Will-o'-Wisp"] },
+  { name: 'Gravedigger', parts: ['Bind']},
+  { name: 'Undertaker', guns: ['Hellfire Hose'] },
+  { name: 'Hellhound'},
+  { name: 'Bone Collector', guns: ["Dragon's Breath"] },
+  { name: 'Deep Walker'},
+  { name: 'Abyss Walker', guns: ['One-Armed Bandit'] },
+  { name: 'Iron Prophet'},
+  { name: 'Last Light', guns: ['Fireworks Finale'] },
+  { name: 'Underlord'},
+  { name: 'Legend', guns: ['Thunderhead'] },
 ];
 // ---- the town: who has been brought up from the bottom of the Descent, and which machines. The last room's boss always
 // has something: a gnome held hostage in a cage, or one of the machines it is sitting on. Beat it and it comes home.
@@ -194,8 +195,20 @@ export const ACHIEVEMENTS = [
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
-{ const by = { 1: ["Saloon Six", "Hornet's Nest"], 2: ["Lawman AR"], 3: ["Homesteader"], 4: ["Iron Mule", "Dynamite Dan"], 5: ["Frostbite Beam"], 6: ["Sidewinders"], 7: ["Rustler"], 8: ["Long Rider", "Stampede"], 9: ["Widowmaker"], 10: ["Boomtown"], 11: ["Tesla Coil"], 12: ["Will-o'-Wisp", "Hellfire Hose"], 13: ["Dragon's Breath"], 14: ["Thresher"], 15: ["Railroad Spike"], 16: ["Fireworks Finale", "Buzzsaw"], 17: ["Thunderhead"], 18: ["Fan of Knives"], 19: ["Black Cat"] };
+{ const by = { 2: ["Saloon Six"], 4: ["Lawman AR"], 6: ["Homesteader"], 8: ["Hornet's Nest"], 10: ["Long Rider"], 12: ["Widowmaker"], 14: ["Boomtown"], 16: ["Thresher"], 17: ["Railroad Spike"], 18: ["Buzzsaw"], 19: ["Black Cat"] };
   for (const [n, guns] of Object.entries(by)) ACHIEVEMENTS.push({ id: 'lvgun' + n, group: 1, name: `Level ${n} Armory`, desc: `Clear level ${n}`, stat: 'lvCleared', need: +n, guns }); }
+// the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
+// Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
+ACHIEVEMENTS.push(
+  { id: 'champ10', group: 0, name: 'Champion Slayer', desc: 'Kill 10 champions', stat: 'champs', need: 10, renown: 600 },
+  { id: 'champ50', group: 0, name: 'Giant Killer', desc: 'Kill 50 champions', stat: 'champs', need: 50, renown: 1500 },
+  { id: 'champ150', group: 0, name: 'Champion of Champions', desc: 'Kill 150 champions', stat: 'champs', need: 150, renown: 3000 },
+  { id: 'nm1', group: 1, name: 'Bad Dream', desc: 'Clear a level with its Nightmare statue woken', stat: 'nmClears', need: 1, renown: 600 },
+  { id: 'nm5', group: 1, name: 'Night Terrors', desc: 'Clear 5 levels with the Nightmare statue woken', stat: 'nmClears', need: 5, renown: 1500 },
+  { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmClears', need: 10, renown: 3000 },
+  { id: 'nm19', group: 1, name: 'Endless Night', desc: 'Clear level 19 with its Nightmare statue woken', stat: 'nmBest', need: 19, renown: 5000 });
+{ const ODD = { elite25: 'Come-Back Kid', head100: 'Lariat', air100: 'Tumbleweed', kills250: 'Bear Trap', champ10: 'Old Faithful', melee1: 'Live Wire', nm1: 'Whaler', evo4: 'William Tell', press10: 'Calliope', rooms100: 'Loaded Dice', maps3: 'Gusher', champ50: 'High Striker', nm5: 'Jack-in-the-Box', kills1000: 'Wrecking Ball', asc6: 'Hall of Mirrors', champ150: 'Tilt', nm10: 'Homing Pigeon', dwin5: 'Poltergeist', maps6: 'Hocus Pocus', nm19: "Dead Man's Hand", boss40: 'Fan of Knives' };
+  for (const A of ACHIEVEMENTS) if (ODD[A.id]) A.guns = [ODD[A.id]]; }
 
 
 const fresh = () => ({ stats: {}, got: {}, claimed: {}, gunXp: {}, skin: 'drifter', look: Object.assign({}, DEFAULT_LOOK), cos: {} });

@@ -54,8 +54,8 @@ export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 export const modCost = (r) => Math.round(100 * Math.pow(1.7, Math.max(1, r) - 1));   // doubled (NOTES 145)
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
-// slots on a gun, by its own level: two to start, one more at gun levels 4, 8, 12, 16, 20 and 25 (eight at most)
-export const SLOT_AT = [1, 1, 4, 8, 12, 16, 20, 25];
+// slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149)
+export const SLOT_AT = [1, 1, 8, 16, 24];
 export const modSlots = (gunLv) => SLOT_AT.filter((n) => gunLv >= n).length;
 // what one mod at a rank adds, as [stat, amount], and how it reads
 export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M.base || 0) + M.per * lv] : null; };

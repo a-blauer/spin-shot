@@ -59,7 +59,7 @@ const CSS = `
 #mb .combo .why { display: block; color: #c8a878; font-size: 13px; margin-top: 2px; }
 #mb .combo.off { filter: saturate(.35); opacity: .8; }
 /* the sockets */
-#mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 12px; border-radius: 26px 18px 24px 20px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.12) 5px 6px), linear-gradient(180deg, #6a4a2c, #452e1a 55%, #33210f); box-shadow: inset 0 2px 0 rgba(255,220,170,.18), inset 0 -4px 0 rgba(0,0,0,.4), 0 2px 0 #140c06; position: relative; }
+#mb .rail { display: grid; grid-template-columns: repeat(8, 1fr); justify-content: center; gap: 8px; padding: 12px; border-radius: 12px; border-radius: 26px 18px 24px 20px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.12) 5px 6px), linear-gradient(180deg, #6a4a2c, #452e1a 55%, #33210f); box-shadow: inset 0 2px 0 rgba(255,220,170,.18), inset 0 -4px 0 rgba(0,0,0,.4), 0 2px 0 #140c06; position: relative; }
 #mb .sock { aspect-ratio: 1 / 1.18; border-radius: 16px 14px 18px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 4px; box-sizing: border-box;
   background: radial-gradient(circle at 50% 40%, rgba(138,255,193,.08), rgba(0,0,0,.55)); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(120,160,70,.45); font: 600 12px "Barlow Condensed", sans-serif; color: #8fae9c; }
 #mb .sock.empty::before { content: "+"; font: 400 30px "Fraunces", serif; color: rgba(138,255,193,.45); line-height: 1; margin-bottom: 2px; }
@@ -146,7 +146,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       h += Hy ? `<div class="sig hy"><span class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</span><div><b>Hybrid, level ${Hy.lv}</b>${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}</div></div>` : '<div class="sig off"><div style="color:#b8a888">Hybrid socket empty. Mother Inkcap can bind two rank 10 mods into it at the Lectern.</div></div>';
     }
     else h += `<div class="sig off" style="color:#c8b896"><div>Each class has its own loadout. Mod ranks are shared.</div></div>`;
-    h += '</div></div><div class="rail">';
+    h += `</div></div><div class="rail" style="grid-template-columns:repeat(${AT.length}, minmax(0, 118px))">`;   // as many sockets as it can ever have (a gun five, a class eight)
     for (let i = 0; i < AT.length; i++) {
       if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
       else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id); h += `<div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, Meta.modLevel(id), W))}. Click to take it off."><i>${Meta.modLevel(id)}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div>`; }

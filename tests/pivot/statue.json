@@ -1,0 +1,6 @@
+{"w": 1280, "h": 720, "query": "&map=6", "steps": [
+ {"js": "(()=>{const g=__dmh,D=g.descent,M=__meta.Meta,P=g.player;g.godMode=true;g.tip=()=>{};g.hud.toast=()=>{};g.banner=()=>{};__sim(30);M.clearLevel(1);M.clearLevel(2);M.setLevelPick(2);D.setLevel(2);D.enter(1);__sim(5);g.toSpawn=0;for(const E of g.enemies)E.remove=true;__sim(3);const I=D.statueI;if(!I)return 'no statue';const C=g.camera;window.__dmhHold=true;const p=I.group.position;const d=P.pos.clone().sub(p).setY(0).normalize();C.position.set(p.x+d.x*420,p.y+170,p.z+d.z*420);C.lookAt(p.x,p.y+170,p.z);C.updateMatrixWorld();g.vm.hidden=true;return [Math.round(p.distanceTo(P.pos)),I.q.prompt()];})()"},
+ {"wait": 800, "shot": "statue0"},
+ {"js": "(()=>{const g=__dmh,D=g.descent;D.statueI.q.use(g.player);__sim(10);const C=g.camera,p=D.statueI.group.position;const d=g.player.pos.clone().sub(p).setY(0).normalize();C.position.set(p.x+d.x*420,p.y+170,p.z+d.z*420);C.lookAt(p.x,p.y+170,p.z);g.hud.banners=[];__sim(1);C.position.set(p.x+d.x*420,p.y+170,p.z+d.z*420);C.lookAt(p.x,p.y+150,p.z);C.updateMatrixWorld();return [D.nightmare,D.capK(),D.statueI.q.usable()];})()"},
+ {"wait": 800, "shot": "statue1"}
+]}

@@ -11,6 +11,8 @@ import { machine, ASC } from './deeds.js';
 import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
 import { Interactable } from './interact.js';
+import { buildCharacter, animateCharacter } from './character.js';
+import { toonMaterial } from './render.js';
 import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS } from './map_descent.js';
 import { rollPart } from './cores.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
@@ -181,6 +183,7 @@ export class Descent {
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1) g.hud.toast(LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
+    this.nightmare = false; if (LEVELS && this.level && !raidRoom && this.level.n <= Meta.levelsCleared()) this.statue();   // a level you have cleared: the Nightmare statue by the way in (NOTES 149)
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
@@ -212,6 +215,7 @@ export class Descent {
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
     this.progress();
     if (this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
+    if (LEVELS && this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
       const opened = (this.opened = Meta.clearLevel(this.level.n));
       g.hud.toast(`Level ${this.level.n + 1} unlocked. The portal home is open.`, '#ffd24d');
@@ -251,6 +255,24 @@ export class Descent {
     const pool = [AFFIX.Armored, AFFIX.Shielded, AFFIX.Vampiric, AFFIX.Hasted, AFFIX.Blazing, AFFIX.Frozen, AFFIX.Volatile], a = pool.splice(randInt(0, pool.length - 1), 1)[0], b = pool[randInt(0, pool.length - 1)];
     const C = g.spawnEnemy(i, loc, true, -1, 1.3, 1.5, (1 << a) | (1 << b), false); if (C) { C.champion = true; C.money *= 2; }
   }
+  // The Nightmare statue: a stone gnome on a plinth near where you come in, on a level you have cleared before. Wake it
+  // (E) and the level turns to its Nightmare: twice as many out at once, let out twice as fast (game.js spawn pacing).
+  statue() {
+    const g = this.g, P = g.player, f = P.forward(), rx = -f.z, rz = f.x, x = P.pos.x + f.x * 260 + rx * 380, y = P.pos.z + f.z * 260 + rz * 380;
+    const I = new Interactable(g, 'Quest', V(x, y, 0), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 230;
+    const C = (h) => new THREE.Color(h), STONE = C(0x8a8494), DARK = C(0x55505e), MOSS = C(0x5a7a3a), GLOW = C(0x9a70ff);
+    const G = new THREE.Group(); G.rotation.y = Math.atan2(P.pos.x - x, P.pos.z - y); I.group.add(G);
+    I.part(G, 0, V(0, 0, 22), V(150, 150, 44), DARK); I.part(G, 0, V(0, 0, 54), V(124, 124, 20), STONE); I.part(G, 0, V(0, 0, 47), V(156, 156, 6), MOSS);
+    // the gnome on it: your own gnome, built as you look and turned to stone, half as big again (character.js)
+    { const c3 = buildCharacter(Meta.look()); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const stone = (this.stoneM = toonMaterial({ color: 0x8a8494 }));
+      c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; G.add(c3); }
+    const ring = I.part(G, 8, V(0, 0, 6), V(230, 230, 8), GLOW, null, 1.5);
+    { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, 0).to3()); b.expandByPoint(V(x + 80, y + 80, 300).to3()); I.solids = [g.phys.addDoor(b)]; }
+    I.q = { usable: () => !this.nightmare && !this.cleared, prompt: () => '[E] Wake the Nightmare\nTwice as many at once, coming twice as fast.',
+      use: () => { if (this.nightmare) return; this.nightmare = true; const red = lin(1, 0.18, 0.12); ring.material = ring.material.clone(); ring.material.uniforms.uColor.value.set(0xff3020); if (this.stoneM) this.stoneM.uniforms.uColor.value.set(0x6a3236);   // the stone darkens to the colour of old blood
+        g.banner('NIGHTMARE', red, 2.6); g.fx.flash(I.pos.clone().add(new THREE.Vector3(0, 200, 0)), red, 420, 0.6, true); g.fx.ring(I.pos.clone().add(new THREE.Vector3(0, 6, 0)), 520, red, 0.6); g.audio.play('S_BossRoar', 0.8, 0.7); P.addShake(0.6); } };
+    g.scene.add(I.group); g.interactables.push(I); this.things.push(I); this.statueI = I;
+  }
   stepDeeper(depth) {
     const g = this.g, P = g.player;
     if (!P.dead) P.onRoundEnded(this.depth, true);   // the stretch just finished is written down at its own depth
@@ -263,8 +285,8 @@ export class Descent {
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
-  capK() { return LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1; }   // a level: more at once as it goes on, smoothly
-  allowed(span) { const sp = LEVELS ? span * LEVEL_STRETCHES : span; return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }
+  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1); }   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
+  allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }
   next() { if (this.host && this.cleared && this.room < ROOMS) { if (LEVELS) { this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
   need() { const g = this.g; return (g.player.dead ? [] : ['host']).concat([...g.net.ghosts.entries()].filter(([, G]) => !G.dead).map(([k]) => k)); }
