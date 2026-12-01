@@ -51,7 +51,7 @@ export const gunXpFor = (E, power) => (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0
 export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
-export const modCost = (r) => Math.round(50 * Math.pow(1.7, Math.max(1, r) - 1));
+export const modCost = (r) => Math.round(100 * Math.pow(1.7, Math.max(1, r) - 1));   // doubled (NOTES 145)
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
 // slots on a gun, by its own level: two to start, one more at gun levels 4, 8, 12, 16, 20 and 25 (eight at most)
