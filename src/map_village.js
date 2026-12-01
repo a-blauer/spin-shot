@@ -250,7 +250,7 @@ export function buildVillage(M, cx, cy) {
       for (const v of [-280, 280]) hang(...RL(200, v), 300, 236);
       // the notice board of deeds and medals along its north side, facing the road up to the Way Down
       S(noticeBoard(260), ...RL(10, 322), 0, yS); for (const u of [-130, 130]) Solid(at(10 + u, 322, 170), V(20, 20, 340), false, yS);
-      VSPOTS.signs.push({ kind: 'wood', o: { style: 'records', text: 'Hall of Records', sub: 'ranks, deeds and medals', w: 1100, h: 260, seed: 41 }, at: [...RL(232, 0), 300], face: RF, h: 60 });
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'records', text: 'Hall of Records', w: 1100, h: 260, seed: 41, emblem: false, hang: false }, at: [...RL(238, 0), 326], face: RF, h: 56 });
     }
 
     // ---- the old giants, moss thick round their feet; their roots arch out across the ground
@@ -318,7 +318,7 @@ export function buildVillage(M, cx, cy) {
       S(dressForm(0x8a4a5a), ct[0] + 120, ct[1] - 470, 0, 180); Solid(V(ct[0] + 120, ct[1] - 470, 110), V(70, 70, 220), false);
       // a rack of cloth on bolts against the house, south of the counter: a frame and five rolls in the shop's colours
       S(clothRack(220, 1), x + 410, y + 440, 0, 0); Solid(V(x + 410, y + 440, 70), V(70, 236, 140), false); avoid.push([x + 410, y + 440, 150]);   // bolts of cloth on a draper's rack, ends to the street
-      VSPOTS.signs.push({ kind: 'wood', o: { style: 'clothes', text: 'Bramble & Bolt', w: 1000, h: 280, seed: 3, emblem: false }, at: [x + 500, y, 372], face: [1, 0], h: 110 });
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'clothes', text: 'Bramble & Bolt', w: 1000, h: 280, seed: 3, emblem: false, hang: false }, at: [x + 492, y, 416], face: [1, 0], h: 110 });
       for (const s of [-1, 1]) Box(V(x + 486, y + s * 150, 520), V(3, 3, 70), VC.iron, false, false);
       for (const [dx, dy] of [[150, 560], [215, 600]]) { const [k, b] = barrel(0x7a5232, 0x2a2420); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); }
       S(crate(64, 2), x + 280, y + 640, 0, 12); Solid(V(x + 280, y + 640, 27), V(64, 64, 54), false); }
@@ -353,7 +353,7 @@ export function buildVillage(M, cx, cy) {
       // a target on a post, powder kegs, a crate of shot by the counter
       { const tx = x + 120, ty = y + 320; Cyl(V(tx, ty, 90), 12, 180, dark2, true, false); for (const [d, c] of [[110, 0xf2e4c6], [80, 0xc8392e], [50, 0xf2e4c6], [22, 0xc8392e]]) Cyl(V(tx + 8 - d * 0.01, ty, 200), d, 4 + (110 - d) * 0.02, c, false, false, R(0, 90, 90)); }
       for (const [dx, dy] of [[640, 330], [705, 380], [630, 410]]) { const [k, b] = barrel(0x5a3a22, 0x1a1410); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); Box(V(x + dx, y + dy, 112), V(30, 30, 4), 0xc8392e, false, false); }
-      VSPOTS.signs.push({ kind: 'wood', o: { style: 'jeweler', text: 'The Jeweler', w: 1100, h: 280, seed: 12 }, at: [x + 316, y, 378], face: [1, 0], h: 104 });
+      VSPOTS.signs.push({ kind: 'wood', o: { style: 'jeweler', text: 'The Jeweler', w: 1100, h: 280, seed: 12, emblem: false, hang: false }, at: [x + 316, y, 400], face: [1, 0], h: 104 });
       Box(V(x + 296, y, 517), V(56, 380, 16), 0x3a2a1e, false, false); for (const s of [-1, 1]) { Box(V(x + 312, y + s * 160, 480), V(3, 3, 60), VC.iron, false, false); Box(V(x + 300, y + s * 186, 470), V(14, 14, 110), 0x3a2a1e, false, false); } }
 
     // ---- home: your thatched cottage in the north-west, and before its door the dressing porch: a deck under a pergola

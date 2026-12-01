@@ -661,32 +661,104 @@ body:not(.ready) #title { background: #0e1409 !important; }
 #pause.town #prestart { display: none; }
 #pause .ptabs button { white-space: nowrap; }
 @media (max-width: 760px) { #pause .pgrid { grid-template-columns: 1fr; } #pause .ptabs { margin-left: 0; } }
+
+/* the title, third pass (NOTES 166): the name is a sign hanging in the village (drawn in 3D on the left third); the menu is
+   a column of painted planks on the right, lettered like the shop signs */
+#title h1.gwg { position: absolute; left: max(4vw, 24px); top: 50%; transform: translateY(-54%); width: min(48vw, 860px) !important; margin: 0; }
+#title h1.gwg, #title h1.gwg * { -webkit-text-stroke: 0 !important; text-shadow: none !important; }   /* the old heading style stroked the SVG letters over their own outlines */
+body:not(.ready) #title h1.gwg { position: static; transform: none; width: min(720px, 80vw) !important; }
+@media (max-aspect-ratio: 11/10) { #title h1.gwg { left: 50%; top: 6vh; transform: translateX(-50%); width: min(92vw, 640px) !important; } }
+#title { align-items: flex-end !important; justify-content: center !important; padding-right: max(6vw, 40px); box-sizing: border-box;
+  background: linear-gradient(90deg, rgba(6,8,4,0.0) 0%, rgba(6,8,4,0) 55%, rgba(6,8,4,0.55) 100%), radial-gradient(ellipse 80% 70% at 35% 45%, rgba(10,14,8,0) 0%, rgba(6,8,4,0.55) 100%) !important; }
+body:not(.ready) #title { align-items: center !important; padding-right: 0; }
+#title .menu { width: min(330px, 80vw); gap: 18px !important; margin-top: 0 !important; }
+#title .menu button { position: relative; font-family: "Sancreek", "Fraunces", serif !important; font-size: 31px !important; letter-spacing: 1px !important; color: #fbeed0 !important; padding: 13px 30px 17px !important;
+  border-radius: 6px 12px 8px 14px / 10px 6px 12px 8px !important; border: 0 !important; transform: rotate(var(--tilt, -1.2deg));
+  background: repeating-linear-gradient(179deg, rgba(0,0,0,0) 0 6px, rgba(40,20,6,0.13) 6px 8px, rgba(0,0,0,0) 8px 15px, rgba(255,220,170,0.05) 15px 16px), linear-gradient(180deg, #a06838 0%, #7a4824 55%, #5c3216 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255,222,170,0.4), inset 0 -4px 0 rgba(0,0,0,0.3), 0 6px 0 #24130a, 0 12px 20px rgba(0,0,0,0.5) !important;
+  text-shadow: 1px 1px 0 #24130a, 2px 2px 0 #24130a, 3px 3px 0 #3a1c0a; }
+#title .menu button:nth-child(2) { --tilt: 1deg; }
+#title .menu button::before, #title .menu button::after { content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f0e0b8 0%, #8a7a5a 45%, #2a2016 100%); box-shadow: 0 1px 0 rgba(0,0,0,0.5); }
+#title .menu button::before { left: 12px; } #title .menu button::after { right: 12px; }
+#title .menu #playbtn { font-size: 42px !important; padding: 16px 30px 20px !important; color: #ffe29a !important;
+  background: repeating-linear-gradient(179deg, rgba(0,0,0,0) 0 6px, rgba(30,6,4,0.16) 6px 8px, rgba(0,0,0,0) 8px 15px), linear-gradient(180deg, #a8301f 0%, #7c1a12 55%, #5a0e0a 100%) !important; }
+#title .menu button:not(:disabled):hover { transform: rotate(0deg) translateY(-2px) !important; filter: brightness(1.1); box-shadow: inset 0 2px 0 rgba(255,222,170,0.4), inset 0 -4px 0 rgba(0,0,0,0.3), 0 8px 0 #24130a, 0 16px 24px rgba(0,0,0,0.55) !important; }
+#title .menu button:not(:disabled):active { transform: rotate(0deg) translateY(3px) !important; box-shadow: inset 0 2px 0 rgba(255,222,170,0.4), 0 2px 0 #24130a !important; }
+#title .tfoot { left: auto !important; right: max(6vw, 40px) !important; width: min(330px, 80vw); text-align: center; }
+#title .tfoot { white-space: nowrap; width: auto !important; }
+#title .tfoot b { font-family: "Sancreek", "Fraunces", serif !important; font-size: 19px !important; letter-spacing: 1px !important; color: #ffd98a !important; text-transform: none; }
+@media (max-aspect-ratio: 11/10) { #title { align-items: center !important; justify-content: flex-end !important; padding: 0 0 18vh 0; } #title .tfoot { right: 0 !important; left: 0 !important; margin: 0 auto; } }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
 <div id="title">
-  <h1 class="gwg" aria-label="Gnomes with Guns"><svg viewBox="0 0 1000 560" role="img" aria-hidden="true">
+  <h1 class="gwg" aria-label="Gnomes with Guns"><svg viewBox="0 0 1000 700" role="img" aria-hidden="true">
     <defs>
-      <linearGradient id="gwfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#f0d9a6"/></linearGradient>
-      <linearGradient id="gwhat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8503c"/><stop offset="1" stop-color="#9e2218"/></linearGradient>
-      <g id="gwl1"><text x="500" y="250" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="212" letter-spacing="-3">GNOMES</text></g>
-      <g id="gwl3"><text x="500" y="500" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="212" letter-spacing="2">GUNS</text></g>
+      <!-- the logotype (NOTES 166): Sancreek on an arch and a smile, a deep block extrusion, a dark outline with a brass rule
+           inside it, burnished gold faces with a fine highlight; "with" in brush script on a folded ribbon; a gnome hat on the G -->
+      <path id="gwarc1" d="M 60 310 Q 500 110 940 310"/>
+      <path id="gwarc2" d="M 130 590 Q 500 680 870 590"/>
+      <linearGradient id="gwgold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fffbe6"/><stop offset="0.28" stop-color="#ffe08a"/><stop offset="0.5" stop-color="#e8a83a"/><stop offset="0.56" stop-color="#c97a1c"/><stop offset="0.72" stop-color="#f6c75a"/><stop offset="1" stop-color="#9a5a12"/>
+      </linearGradient>
+      <linearGradient id="gwbrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc8e"/><stop offset="1" stop-color="#8a5418"/></linearGradient>
+      <linearGradient id="gwrib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8402e"/><stop offset="1" stop-color="#8a1a12"/></linearGradient>
+      <linearGradient id="gwhat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ea5a42"/><stop offset="1" stop-color="#9e2218"/></linearGradient>
+      <clipPath id="gwclip1"><text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" ><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text></clipPath><clipPath id="gwclip2"><text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" ><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text></clipPath>
+      <filter id="gwdrop" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000" flood-opacity="0.45"/></filter>
     </defs>
-    <g class="shade" fill="#24130a" stroke="#24130a" stroke-width="26" stroke-linejoin="round">
-      <use href="#gwl1" transform="translate(0,14)"/><use href="#gwl1" transform="translate(0,10)"/><use href="#gwl1" transform="translate(0,6)"/>
-      <use href="#gwl3" transform="translate(0,14)"/><use href="#gwl3" transform="translate(0,10)"/><use href="#gwl3" transform="translate(0,6)"/>
-    </g>
-    <g fill="url(#gwfill)" stroke="#24130a" stroke-width="26" stroke-linejoin="round" paint-order="stroke"><use href="#gwl1"/><use href="#gwl3"/></g>
-    <g class="with"><line x1="300" y1="312" x2="420" y2="312" stroke="#e9c46a" stroke-width="5" stroke-linecap="round"/><line x1="580" y1="312" x2="700" y2="312" stroke="#e9c46a" stroke-width="5" stroke-linecap="round"/>
-      <text x="500" y="330" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-weight="600" font-size="58" fill="#e9c46a" stroke="#24130a" stroke-width="10" paint-order="stroke">with</text></g>
-    <g class="hat" transform="translate(176,30) rotate(-12)">
-      <path d="M-74 66 C-40 20 -18 -40 26 -92 C40 -60 52 -6 82 58 Z" fill="url(#gwhat)" stroke="#24130a" stroke-width="12" stroke-linejoin="round"/>
-      <path d="M-92 62 Q0 92 100 56 Q104 76 96 84 Q0 116 -96 84 Q-102 72 -92 62 Z" fill="#7a3a1c" stroke="#24130a" stroke-width="10" stroke-linejoin="round"/>
+    <g filter="url(#gwdrop)">
+      <!-- the extrusion: copies stepping down, dark red to near black, each outlined so the whole block has one dark edge -->
+      <!-- the extrusion: copies stepping down, warm brown to near black, each outlined so the block has one dark edge -->
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-2.8,24)" fill="#160904" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-2.4,21)" fill="#24100a" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-2.1,18)" fill="#34160c" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-1.8,15)" fill="#46200e" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-1.4,12)" fill="#5a2a10" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-1.0,9)" fill="#6e3412" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-0.7,6)" fill="#843f14" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-0.3,3)" fill="#9a4a18" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-2.8,24)" fill="#160904" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-2.4,21)" fill="#24100a" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-2.1,18)" fill="#34160c" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-1.8,15)" fill="#46200e" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-1.4,12)" fill="#5a2a10" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-1.0,9)" fill="#6e3412" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-0.7,6)" fill="#843f14" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+        <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-0.3,3)" fill="#9a4a18" stroke="#160904" stroke-width="28" stroke-linejoin="round" paint-order="stroke"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+      <!-- the face: a dark outline, a brass rule inside it, the gold, a fine highlight kept inside the letters -->
+      <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" fill="none" stroke="#160904" stroke-width="38" stroke-linejoin="round"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" fill="none" stroke="#160904" stroke-width="38" stroke-linejoin="round"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" fill="none" stroke="#fbe9c2" stroke-width="19" stroke-linejoin="round"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" fill="none" stroke="#fbe9c2" stroke-width="19" stroke-linejoin="round"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" fill="none" stroke="#3a1a08" stroke-width="7" stroke-linejoin="round"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" fill="none" stroke="#3a1a08" stroke-width="7" stroke-linejoin="round"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" fill="url(#gwgold)"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text>
+      <text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" fill="url(#gwgold)"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text>
+      <g clip-path="url(#gwclip1)"><text font-family="Sancreek, Georgia, serif" font-size="196" letter-spacing="4" transform="translate(-2,5)" fill="none" stroke="#fffdf0" stroke-width="5" stroke-opacity="0.75"><textPath href="#gwarc1" startOffset="50%" text-anchor="middle">Gnomes</textPath></text></g>
+      <g clip-path="url(#gwclip2)"><text font-family="Sancreek, Georgia, serif" font-size="236" letter-spacing="6" transform="translate(-2,5)" fill="none" stroke="#fffdf0" stroke-width="5" stroke-opacity="0.75"><textPath href="#gwarc2" startOffset="50%" text-anchor="middle">Guns</textPath></text></g>
+      <!-- the ribbon with "with" -->
+      <g class="with">
+        <path d="M 300 372 L 250 362 L 272 392 L 250 424 L 318 418 Z" fill="#6a120c" stroke="#160904" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M 700 372 L 750 362 L 728 392 L 750 424 L 682 418 Z" fill="#6a120c" stroke="#160904" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M 308 352 Q 500 330 692 352 L 692 410 Q 500 388 308 410 Z" fill="url(#gwrib)" stroke="#160904" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M 322 362 Q 500 342 678 362" fill="none" stroke="#ffd98a" stroke-width="3" stroke-opacity="0.7"/>
+        <path d="M 322 400 Q 500 380 678 400" fill="none" stroke="#ffd98a" stroke-width="3" stroke-opacity="0.7"/>
+        <text x="500" y="398" text-anchor="middle" font-family="Yesteryear, Georgia, cursive" font-size="64" fill="#fff3d2" stroke="#3a0a06" stroke-width="7" paint-order="stroke">with</text>
+      </g>
+      <!-- the gnome's hat, tipped onto the G -->
+      <g class="hat" transform="translate(112,70) rotate(-24) scale(0.6)">
+        <path d="M-70 60 C-40 18 -12 -40 34 -104 C44 -62 54 -10 80 54 Z" fill="url(#gwhat)" stroke="#160904" stroke-width="11" stroke-linejoin="round"/>
+        <path d="M-6 -40 C6 -60 18 -80 30 -98" fill="none" stroke="#ffb8a0" stroke-width="5" stroke-linecap="round" stroke-opacity="0.6"/>
+        <path d="M-88 56 Q0 86 96 50 Q102 70 94 80 Q0 112 -92 80 Q-98 68 -88 56 Z" fill="#7a3a1c" stroke="#160904" stroke-width="10" stroke-linejoin="round"/>
+        <circle cx="38" cy="-104" r="13" fill="#f4e4be" stroke="#160904" stroke-width="7"/>
+      </g>
     </g>
   </svg></h1>
-  <div class="menu"><button id="playbtn">PLAY</button><button id="setbtn">SETTINGS</button></div>
+  <div class="menu"><button id="playbtn">Play</button><button id="setbtn">Settings</button></div>
   <div id="loading">Loading...</div>
 </div>
 <div id="lobby"></div>

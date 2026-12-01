@@ -1,0 +1,1 @@
+{"w": 1440, "h": 900, "url": "?x", "steps": [{"wait": 9000, "shot": "ts_new0"}, {"js": "(()=>{window.__titleT=3;return 1;})()"}, {"wait": 1500, "shot": "ts_new1"}, {"js": "(()=>{window.__titleT=17;return 1;})()"}, {"wait": 1500, "shot": "ts_new2"}, {"js": "(()=>{window.__titleT=45;return 1;})()"}, {"wait": 1500, "shot": "ts_new3"}]}

@@ -193,15 +193,15 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
 function makeBoard(P, tex, o, at, face, h) {
   const nt = new THREE.CanvasTexture(P.normal); nt.colorSpace = THREE.NoColorSpace; nt.anisotropy = 8;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: tex }, nmap: { value: nt }, fogColor: G.fogColor, fogParams: G.fogParams, sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint },
+    uniforms: { map: { value: tex }, nmap: { value: nt }, fogColor: G.fogColor, fogParams: G.fogParams, sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, uLit: { value: o.lit ? 1 : 0 } },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; varying vec3 vX; varying vec3 vY; varying vec3 vZ; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vX = normalize(mat3(modelMatrix) * vec3(1,0,0)); vY = normalize(mat3(modelMatrix) * vec3(0,1,0)); vZ = normalize(mat3(modelMatrix) * vec3(0,0,1)); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D map; uniform sampler2D nmap; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint;
+    fragmentShader: `uniform sampler2D map; uniform sampler2D nmap; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform float uLit;
       varying vec2 vUv; varying vec3 vW; varying vec3 vX; varying vec3 vY; varying vec3 vZ;
       void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.5) discard; vec4 q = texture2D(nmap, vUv); vec2 nxy = q.xy * 2.0 - 1.0; vec3 nt = vec3(nxy, sqrt(max(0.0, 1.0 - dot(nxy, nxy)))); float gloss = q.b;
         vec3 n = normalize(vX * nt.x + vY * nt.y + vZ * nt.z);
         // the board's own light: the sun on its face (in shadow when it faces away, like the walls), and a carving light from
         // above-left-front so the relief always reads
-        float face = smoothstep(-0.35, 0.35, dot(vZ, sunDir));
+        float face = max(uLit, smoothstep(-0.35, 0.35, dot(vZ, sunDir)));   // the title's sign is always in the light
         vec3 base = mix(t.rgb * mix(shadowTint.rgb, vec3(1.0), 0.45), t.rgb * litTint.rgb, face);
         vec3 key = normalize(-vX * 0.45 + vY * 0.75 + vZ * 0.55);
         float rel = dot(n, key) - dot(vZ, key);
@@ -215,18 +215,19 @@ function makeBoard(P, tex, o, at, face, h) {
   const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); board.add(front);
   const k = h / P.canvas.height, sh = new THREE.Shape(P.outline.map(([x, y]) => new THREE.Vector2((x - P.canvas.width / 2) * k, (P.canvas.height / 2 - y) * k)));
   const Td = Math.max(3, h * 0.08), geo = new THREE.ExtrudeGeometry(sh, { depth: Td, bevelEnabled: true, bevelThickness: Td * 0.25, bevelSize: Td * 0.22, bevelSegments: 2, curveSegments: 4 });
-  const slab = new THREE.Mesh(geo, toonMaterial({ color: 0x3e2612 })); slab.position.z = -Td * 1.25 - 0.6; board.add(slab);
+  const slab = new THREE.Mesh(geo, toonMaterial({ color: 0x3e2612 })); if (o.lit) slab.renderOrder = 1; slab.position.z = -Td * 1.25 - 0.6; board.add(slab);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); back.rotation.y = Math.PI; back.position.z = -Td * 1.5 - 1.2; board.add(back);   // painted both sides, as hanging signs are
   // where the board's top edge is at the two chains
   const topAt = (x) => { let best = -1e9; const n = P.outline.length; for (let i = 0; i < n; i++) { const [ax, ay] = P.outline[i], [bx, by] = P.outline[(i + 1) % n]; const X0 = (ax - P.canvas.width / 2) * k, X1 = (bx - P.canvas.width / 2) * k; if ((X0 - x) * (X1 - x) <= 0 && X0 !== X1) { const t = (x - X0) / (X1 - X0), y = (P.canvas.height / 2 - (ay + (by - ay) * t)) * k; best = Math.max(best, y); } } return best > -1e9 ? best : h / 2; };
-  const hang = o.hang !== false, cx = w * 0.34, railY = h / 2 + h * 0.22, rr = Math.max(1, h * 0.03);
+  const hang = o.hang !== false, cx = w * 0.34, railY = h / 2 + h * (o.railRise || 0.22), rr = Math.max(1, h * 0.03);
   if (hang) {
     const R = rail(w * 0.92, rr); R.position.set(0, railY, -Td * 0.7); grp.add(R);
     for (const s of [-1, 1]) { const y1 = topAt(s * cx); { const C = chain(s * cx, 0, y1 - railY + rr * 1.2, rr * 1.5); C.position.z = -Td * 0.7; swing.add(C); } const eye = new THREE.Mesh(new THREE.TorusGeometry(rr * 1.4, rr * 0.4, 6, 12), ironMat()); eye.position.set(s * cx, y1 - railY + rr * 0.8, -Td * 0.6); board.add(eye); eye.position.y -= -railY; }
     board.position.y = -railY; swing.add(board); grp.add(swing); swing.position.y = railY;
   } else grp.add(board);
   if (P.emblem && EMBLEM[P.emblem] && o.emblem !== false) {   // the shop's figure, standing on the rail (or the board's top)
-    const e = new THREE.Group(); EMBLEM[P.emblem](e); const s = h * (o.emblemScale || 0.6); e.scale.setScalar(s); e.position.set(0, hang ? railY + rr : topAt(0), -Td * 0.7); grp.add(e);
+    const e = new THREE.Group(); EMBLEM[P.emblem](e); const s = h * (o.emblemScale || 0.6); e.scale.setScalar(s);
+    if (o.emblemOnBoard) { e.position.set(0, topAt(0) - h * 0.03, -Td * 0.7); board.add(e); } else { e.position.set(0, hang ? railY + rr : topAt(0), -Td * 0.7); grp.add(e); }   // on the board's crest, swinging with it
     e.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
   }
   grp.position.copy(at); grp.rotation.y = Math.atan2(face.x, face.z);

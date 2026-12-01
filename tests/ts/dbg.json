@@ -1,0 +1,1 @@
+{"w":1440,"h":900,"url":"?x","steps":[{"wait":3000},{"js":"(()=>{const t=[...document.querySelectorAll('#title h1.gwg text')];return JSON.stringify(t.slice(16,22).map(e=>{const c=getComputedStyle(e);return [e.getAttribute('stroke'),c.stroke,c.strokeWidth,c.fill,c.webkitTextStrokeWidth,c.paintOrder];}));})()"}]}
