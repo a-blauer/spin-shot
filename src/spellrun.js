@@ -667,7 +667,7 @@ export class Spellbook {
   keys() { return this.slots.filter(Boolean); }
   lvOf(k) { return k && this.slots.includes(k) ? this.lv[k] || 1 : 0; }
   full() { return this.slots.every(Boolean); }
-  maxCd(k) { const sp = SPELL[k]; return sp ? spellCd(sp, this.lvOf(k) || 1) / (1 + (this.P.stat('SpellHaste') || 0)) : 1; }
+  maxCd(k) { const sp = SPELL[k]; return sp ? spellCd(sp, this.lvOf(k) || 1) / (1 + (this.P.stat('SpellHaste') || 0)) * Math.max(0.5, 1 - (this.P.stat('SpellCooldown') || 0)) : 1; }   // Quick Hands (character mod): up to a quarter off
   left(k) { return this.cd[k] || 0; }
   ready(k) { return !(this.cd[k] > 0); }
   charge(k) { return 1 - clamp(this.left(k) / this.maxCd(k), 0, 1); }

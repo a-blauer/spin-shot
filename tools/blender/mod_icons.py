@@ -13,6 +13,7 @@ HUE = {
   'split': '#5fd6ff', 'bounce': '#5fd6ff', 'pierce': '#5fd6ff', 'size': '#5fd6ff', 'speed': '#5fd6ff',
   'range': '#c08bff', 'dur': '#c08bff', 'heal': '#7dff8a', 'fire': '#ff7a1a', 'ice': '#7fd8ff', 'blood': '#e0303a',
   'shock': '#9a8cff', 'eldmg': '#ff9ad0', 'vit': '#7dff8a', 'shield': '#7fc8ff', 'armor': '#c9b48a', 'move': '#8affc1', 'evade': '#b8f0ff',
+  'reserve': '#e8c070', 'ammodrop': '#7fb0ff', 'nadedrop': '#8ad860', 'spellcd': '#c08bff',
 }
 def hx(h, a=1):
   h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -271,6 +272,36 @@ def I_evade():
   for dx, a in ((-0.95, 0.18), (-0.48, 0.38)): gnome(loc=(dx, 0.25, -0.9), ghost=mat('ghost' + str(a), '#b8f0ff', 0, 0.3, emit=0.6, alpha=a))
   gnome(loc=(0.3, 0, -0.9))
   tube([(-1.6, -0.6, 0.15), (1.5, -0.6, 0.15)], 0.03, glow('#ff5a4a', 3)); cone_tip((1.5, -0.6, 0.15), (1, 0, 0), 0.1, 0.22, glow('#ff5a4a', 3))
+
+# ---- supply and spell mods (NOTES 150)
+def I_reserve():   # Deep Pockets: a fat leather pouch, flap open, cartridges spilling out of it
+  lea = mat('pouch', '#8a5430', 0, 0.55, coat=0.25)
+  box(1.3, 0.7, 1.05, lea, (0, 0, -0.25), bev=0.28, seg=5)
+  box(1.34, 0.74, 0.12, mat('pstrap', '#5a3418', 0, 0.5), (0, 0, 0.05), bev=0.05)
+  box(1.36, 0.2, 0.62, lea, (0, -0.42, 0.42), (-28, 0, 0), bev=0.12)
+  sph(0.1, BRASS(), (0, -0.56, 0.18))
+  for i, (x, a) in enumerate(((-0.42, -14), (-0.14, -4), (0.14, 6), (0.42, 16))): bullet(L=0.9, r=0.13, loc=(x, -0.05, 0.2), rot=(0, -90 - a, 0))
+  for x, z, a in ((-0.95, -0.85, 20), (0.85, -0.88, -30)): bullet(L=0.8, r=0.12, loc=(x, -0.3, z), rot=(0, a, 0))
+def I_ammodrop():   # Scavenger: an ammo box with its lid off and a glowing arrow coming down on it
+  ol = mat('olive', '#5a6a32', 0, 0.5, coat=0.2)
+  box(1.5, 0.8, 0.8, ol, (0, 0, -0.55), bev=0.08); box(1.56, 0.84, 0.1, mat('oliveD', '#3a4420', 0, 0.5), (0, 0, -0.12), bev=0.03)
+  for x in (-0.55, 0.55): box(0.08, 0.86, 0.84, mat('oliveD', '#3a4420', 0, 0.5), (x, 0, -0.55), bev=0.02)
+  for k in range(6): bullet(L=0.7, r=0.11, loc=(-0.6 + k * 0.24, 0.05, -0.12), rot=(0, -90, 0))
+  tube([(0, -0.2, 1.25), (0, -0.2, 0.55)], 0.1, glow('#7fb0ff', 4)); cone_tip((0, -0.2, 0.55), (0, 0, -1), 0.28, 0.4, glow('#7fb0ff', 4))
+def I_nadedrop():   # Bandolier: a leather strap across, three grenades hung on it
+  tube([(-1.5, 0, 0.9), (-0.5, 0, 0.35), (0.5, 0, -0.1), (1.5, 0, -0.45)], 0.13, mat('band', '#7a4a28', 0, 0.55, coat=0.2))
+  for i, (x, z) in enumerate(((-0.75, 0.05), (0.15, -0.38), (1.0, -0.72))):
+    sph(0.36, gloss('#6a8a3a', 'nade'), (x, -0.15, z), (1, 1, 1.15))
+    for zz in (-0.12, 0.08): torus(0.33, 0.035, DARK(), (x, -0.15, z + zz), (0, 0, 0))
+    cyl(0.14, 0.18, DSTEEL(), (x, -0.15, z + 0.44), bev=0.02); torus(0.12, 0.03, BRASS(), (x + 0.18, -0.15, z + 0.5), (0, 90, 0))
+def I_spellcd():   # Quick Hands: an hourglass with its sand running fast and glowing
+  wd = WOOD()
+  for z in (-1.05, 1.05): cyl(0.78, 0.16, wd, (0, 0, z), bev=0.04)
+  for a in (45, 135, 225, 315): cyl(0.06, 2.0, wd, (0.62 * math.cos(math.radians(a)), 0.62 * math.sin(math.radians(a)), 0), bev=0.0)
+  cyl(0.55, 0.95, glass('#e8f4ff'), (0, 0, 0.5), r2=0.06, bev=0.0); cyl(0.06, 0.95, glass('#e8f4ff'), (0, 0, -0.5), r2=0.55, bev=0.0)
+  cyl(0.32, 0.3, glow('#c08bff', 3), (0, 0, 0.35), r2=0.08, bev=0.0); cyl(0.42, 0.25, glow('#c08bff', 3), (0, 0, -0.82), r2=0.2, bev=0.0)
+  tube([(0, 0, 0.1), (0, 0, -0.7)], 0.03, glow('#e0c8ff', 5))
+  for a0 in (200, 320): tube(arc_pts(1.25, a0, a0 + 70, y=-0.1), 0.05, glow('#c08bff', 3))
 
 # ---- items (NOTES 126): the Lectern's two resources
 def I_binding():   # a Myconid Binding: a knot of pale mycelium cord with little caps growing on it

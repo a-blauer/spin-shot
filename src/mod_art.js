@@ -8,8 +8,9 @@ export const MOD_HUE = {
   range: '#c08bff', dur: '#c08bff', heal: '#7dff8a',
   fire: '#ff7a1a', ice: '#7fd8ff', blood: '#e0303a', shock: '#9a8cff', eldmg: '#ff9ad0',
   vit: '#7dff8a', shield: '#7fc8ff', armor: '#c9b48a', move: '#8affc1', evade: '#b8f0ff',
+  reserve: '#e8c070', ammodrop: '#7fb0ff', nadedrop: '#8ad860', spellcd: '#c08bff',
 };
-export const MOD_FAMILY = (id) => ({ rate: 'Handling', reload: 'Handling', mag: 'Handling', dmg: 'Damage', crit: 'Damage', critx: 'Damage', split: 'Projectile', bounce: 'Projectile', pierce: 'Projectile', size: 'Projectile', speed: 'Projectile', range: 'Effect', dur: 'Effect', heal: 'Effect', fire: 'Element', ice: 'Element', blood: 'Element', shock: 'Element', eldmg: 'Element', vit: 'Body', shield: 'Body', armor: 'Body', move: 'Body', evade: 'Body' }[id] || 'Mod');
+export const MOD_FAMILY = (id) => ({ rate: 'Handling', reload: 'Handling', mag: 'Handling', dmg: 'Damage', crit: 'Damage', critx: 'Damage', split: 'Projectile', bounce: 'Projectile', pierce: 'Projectile', size: 'Projectile', speed: 'Projectile', range: 'Effect', dur: 'Effect', heal: 'Effect', fire: 'Element', ice: 'Element', blood: 'Element', shock: 'Element', eldmg: 'Element', vit: 'Body', shield: 'Body', armor: 'Body', move: 'Body', evade: 'Body', reserve: 'Body', ammodrop: 'Body', nadedrop: 'Body', spellcd: 'Body' }[id] || 'Mod');
 
 // the picture, with its family's glow behind it unless glow is false
 export function modArt(id, { glow = true } = {}) {

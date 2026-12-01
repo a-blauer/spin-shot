@@ -26,10 +26,15 @@ export const MODS = [
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
   { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },
-  { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'shield: soaks damage, refills after 4 seconds unhurt' },
+  { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'shield at most: kills build it up, and it fades when the killing stops or slows' },
   { id: 'armor', name: 'Armor', stat: 'Armor', per: 10, body: true, flat: true, text: 'armor (100 armor halves damage)' },
   { id: 'move', name: 'Movement Speed', stat: 'MoveSpeed', per: 0.03, body: true, text: 'movement speed' },
   { id: 'evade', name: 'Evasion', stat: 'Evasion', per: 0.03, body: true, text: 'chance to dodge a hit completely' },
+  // (NOTES 150) supply and spells
+  { id: 'reserve', name: 'Deep Pockets', stat: 'ReserveAmmo', per: 0.05, body: true, text: 'ammo reserves' },
+  { id: 'ammodrop', name: 'Scavenger', stat: 'AmmoDrops', per: 0.2, body: true, text: 'more ammo drops' },
+  { id: 'nadedrop', name: 'Bandolier', stat: 'GrenadeDrops', per: 0.2, body: true, text: 'more grenade drops' },
+  { id: 'spellcd', name: 'Quick Hands', stat: 'SpellCooldown', per: 0.025, body: true, text: 'shorter spell cooldowns' },
 ];
 export const GUN_MODS = MODS.filter((m) => !m.body), BODY_MODS = MODS.filter((m) => m.body);
 // character slots, by the class's level: two to start, one more at class levels 5, 10, 15, 20, 30 and 40

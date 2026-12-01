@@ -684,10 +684,11 @@ export class Game {
     }
     { // grenades: about one a round (the Bomber finds nearly two), never more than two (four)
       const bomber = P.cls.id === 'bomber';
-      if (!E.isBoss && this.grenadesThisRound < (bomber ? 4 : 2) && Math.random() < sup(bomber ? 1.8 : 0.9, 0.03)) { this.grenadesThisRound++; this.pickups.spawn('Grenade', loc.clone().add(V3(-40, 0, 0)), P.classGrenade(GRENADE_ROLL())); }   // drawn as the grenade you will get
+      const gk = 1 + P.stat('GrenadeDrops'), ak = 1 + P.stat('AmmoDrops');   // Bandolier and Scavenger (character mods): up to three times as often
+      if (!E.isBoss && this.grenadesThisRound < (bomber ? 4 : 2) * gk && Math.random() < sup(bomber ? 1.8 : 0.9, 0.03) * gk) { this.grenadesThisRound++; this.pickups.spawn('Grenade', loc.clone().add(V3(-40, 0, 0)), P.classGrenade(GRENADE_ROLL())); }   // drawn as the grenade you will get
       // magazines: two or three a round, a little more as the hordes grow, capped
       const am = this.descent ? 1.5 : 1;   // the Descent has no max-ammo drops, so its ammo comes half again as often
-      if (!E.isBoss && this.ammoThisRound < (4 + Math.floor(this.round / 8)) * am && Math.random() < Math.min(0.035, (2.2 + this.round * 0.08) / nKills) * am) { this.ammoThisRound++; this.pickups.spawn('Ammo', loc.clone().add(V3(40, 0, 0))); }
+      if (!E.isBoss && this.ammoThisRound < (4 + Math.floor(this.round / 8)) * am * ak && Math.random() < Math.min(0.035, (2.2 + this.round * 0.08) / nKills) * am * ak) { this.ammoThisRound++; this.pickups.spawn('Ammo', loc.clone().add(V3(40, 0, 0))); }
       // power-ups: about one a round, two at most
       if (!E.isBoss && !this.descent && this.powerupsThisRound < 2 && Math.random() < Math.min(0.022, 1.1 / nKills)) {
         this.powerupsThisRound++;

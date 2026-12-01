@@ -393,7 +393,9 @@ export class Player {
     if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; }
     if (this.dashGuardT > 0) this.dashGuardT -= dt;
     if (this.headCritT > 0) this.headCritT -= dt;
-    if (this.S.ShieldRegen && this.sinceDamage > 4 && this.overshield < this.S.ShieldRegen) this.overshield = Math.min(this.S.ShieldRegen, this.overshield + Math.max(12, this.S.ShieldRegen / 3) * dt);   // a big shield refills in about 3 seconds
+    // the Shield mod (NOTES 150): kills build it (onEnemyKilled), up to the mod's amount; a second and a half without a kill
+    // and it fades, a third of the top a second. Its share of the overshield is kShield; what a hit took off comes off it too.
+    if (this.kShield > 0) { this.kShield = Math.min(this.kShield, this.overshield); if (this.game.time - (this.kshT || 0) > 1.5) { const d = Math.min(this.kShield, (this.S.ShieldRegen || this.kShield) * 0.33 * dt); this.kShield -= d; this.overshield = Math.max(0, this.overshield - d); } }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
     this.invuln = Math.max(0, this.invuln - dt); this.safeT = Math.min(Math.max(0, (this.safeT || 0) - dt), this.invuln);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
@@ -2011,6 +2013,7 @@ export class Player {
     return best;
   }
   onEnemyKilled(E, headshot) {
+    { const cap = this.S.ShieldRegen || 0; if (cap > 0 && !this.dead) { const add = Math.min(cap * (E.isBoss ? 1 : E.elite ? 0.3 : 0.12), cap - (this.kShield || 0)); if (add > 0) { this.kShield = (this.kShield || 0) + add; this.overshield += add; } this.kshT = this.game.time; } }   // the Shield mod: each kill builds it (NOTES 150)
     // Heal on Kill (weapon mod): a chance to heal 4% of max health, never more than once every 0.4 s, so it can't snowball
     if (this.stat('KillHeal') > 0 && !this.dead && this.game.time - (this.killHealT || -9) > 0.4 && Math.random() < this.stat('KillHeal')) { this.killHealT = this.game.time; this.heal(this.maxHealth * 0.04); }
     // spores, and now and then a mutation mod, banked for good the moment they drop (not on the training ground)

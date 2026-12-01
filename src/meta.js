@@ -182,7 +182,7 @@ export const ACHIEVEMENTS = [
     dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
     dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
     fit50: [2, 'Tinkerer', 'Fit mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
-    maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 24, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
+    maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 28, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
     fort15: [2, 'Binder', 'Find 5 Myconid Bindings', 'bindsFound', 5, 600], asc1: [2, 'Shard', 'Find a Psiloshard', 'shardsFound', 1, 1000],
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
     kills250: [0, 'Exterminator', 'Kill 3,000 enemies', 'kills', 3000, 1500],
