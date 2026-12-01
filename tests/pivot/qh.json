@@ -1,0 +1,7 @@
+{"w": 800, "h": 450, "query": "&map=6", "steps": [
+ {"js": "const g=__dmh,P=g.player;g.godMode=true;g.tip=()=>{};g.banner=()=>{};g.hud.toast=()=>{};__sim(30);g.toSpawn=0;for(const E of g.enemies)E.remove=true;const idx=(n)=>g.data.weapons.findIndex(w=>w.name===n);P.giveWeapon(idx('Quarter Horse'));__sim(60);document.getElementById('hud').style.visibility='hidden';'a'"},
+ {"js": "1", "shot": "qh0"},
+ {"js": "(()=>{const g=__dmh,P=g.player;P.fireWeapon();__sim(2);return 1;})()", "shot": "qh1"},
+ {"js": "(()=>{__sim(4);return 1;})()", "shot": "qh2"},
+ {"js": "(()=>{__sim(5);return 1;})()", "shot": "qh3"}
+]}

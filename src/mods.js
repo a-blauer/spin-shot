@@ -68,7 +68,7 @@ export const modLine = (id, lv, W) => {
   return `+${Math.round(v * 100)}% ${M.text}`;
 };
 // what a kill pays in spores, and its chance of a mod: elites and bosses far more; deeper levels pay more spores
-export const sporesFor = (E, power) => (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));
+export const sporesFor = (E, power) => 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
 export const modChance = (E) => (E.isBoss ? 1 : E.elite ? 0.06 : 0.004);
 
 // ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its

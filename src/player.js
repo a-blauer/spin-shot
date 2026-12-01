@@ -141,7 +141,7 @@ export class Player {
   // evolve is a part slot (the first also an element to choose), and each after the first is +10% damage, nothing more.
   evoTier(S) { return S && !this.game.descent ? S.tier || 0 : 0; }
   evoMult(S) { const t = (S && S.tier) || 0; return this.game.descent ? 1 + 0.1 * Math.max(0, t - 1) : 1 + 0.2 * t; }
-  reserveSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; return Math.max(0, Math.ceil(W.reserve * (1 + this.stat('ReserveAmmo')) * (1 + 0.1 * this.evoTier(S)))); }
+  reserveSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; return Math.max(0, Math.ceil(W.reserve * 1.5 * (1 + this.stat('ReserveAmmo')) * (1 + 0.1 * this.evoTier(S)))); }
   weaponDps(raw) {
     const S = this.slot; if (S.def < 0) return 50;
     const W = DATA.weapons[S.def];
@@ -334,7 +334,7 @@ export class Player {
     else if (type === 'Tonic') this.gainTonic(amount);
     else if (type === 'Buff' && isCore(amount)) { this.gainCore(amount); this.play('S_Part', 0.9); return; }
     else if (type === 'Buff') { if (this.upgradeStacks[amount] >= DATA.upgrades[amount].stacks) { const u = rollBuff(rarityIndex(DATA.upgrades[amount].rarity), this.upgradeStacks, this.cls.id); if (u >= 0) this.addUpgrade(u); else { this.addMoney(500, true); this.toast('Nothing left to learn  +$50', '#ffd23a'); } } else this.addUpgrade(amount); this.play('S_Upgrade', 0.9); this.game.fx.flash(this.pos, lin(1, 0.9, 0.5), 90, 0.3, true); }
-    else if (type === 'Grenade') { amount = this.classGrenade(amount); const N = GRENADES[amount]; if (this.grenades.length >= this.grenadeMax()) this.grenades.shift(); this.grenades.push(amount); this.toast(`${N.name} grenade  -  ${N.desc}`, N.hex); this.play('S_MagIn', 0.8, 0.8); }
+    else if (type === 'Grenade') { amount = this.classGrenade(amount); const N = GRENADES[amount]; if (this.grenades.length >= this.grenadeMax()) this.grenades.shift(); this.grenades.push(amount); this.play('S_MagIn', 0.8, 0.8); }   // no words: the HUD's grenade line shows it (NOTES 143)
     else if (type === 'Ammo') { for (const S of this.weapons) if (S.def >= 0) S.reserve = Math.min(this.reserveSize(S), S.reserve + this.magSize(S)); this.toast('+1 magazine', '#7fb4ff'); this.play('S_MagIn', 0.8, 1.2); }
     else { this.play('S_PowerUp', 0.9); this.game.activatePowerup(type); }
   }
@@ -2681,21 +2681,22 @@ export class Player {
     const D = this.game.descent, pw = D && D.level ? D.level.power : this.game.round || 1;
     this.sporeAcc = (this.sporeAcc || 0) + sporesFor(E, pw); const n = Math.floor(this.sporeAcc);
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
+    // what drops now lies on the ground where the enemy fell, to be walked over (loot.js, NOTES 143)
+    const drop = (L) => { const at = E.pos.clone(); at.x += (Math.random() - 0.5) * 80; at.z += (Math.random() - 0.5) * 80; this.game.pickups.spawn('Loot', at, L); };
     if (Math.random() < modChance(E)) {
       const left = MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : MODS, pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
-      if (Meta.giveMod(pick.id)) { (this.modsRun = this.modsRun || []).push(pick.id); this.game.banner(`MOD FOUND: ${pick.name.toUpperCase()}`, [0.55, 1, 0.75], 2.6); this.toast(`New mod: ${pick.name}. Fit it at the Mutation Bench.`, '#8affc1'); this.play('S_LevelUp', 0.8); this.modsRun = (this.modsRun || []).concat(pick.id); }
-      else { this.toast(`Duplicate ${pick.name}. Recycle it for spores at the Mutation Bench.`, '#c8f5a0'); this.sparesRun = (this.sparesRun || 0) + 1; }
+      drop({ kind: 'mod', id: pick.id, name: pick.name });
     }
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
-    { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) { Meta.addMat(M.id); (this.matsRun = this.matsRun || []).push(M.id); this.game.banner(M.name.toUpperCase(), [1, 0.85, 0.5], 2.4); this.toast(`${M.name}. The Jeweler can use it.`, M.hex); this.play('S_Upgrade', 0.7, 1.5); } }
-    // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own
+    { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) drop({ kind: 'mat', id: M.id, name: M.name }); }
+    // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
     if (D && D.level && Math.random() < cosChance(E)) {
-      const L = cosDropPool(D.level.key).filter((k) => { const [sl, id] = k.split(':'); return !Meta.cosOwned(sl, id); });
-      if (L.length) { const k = L[Math.floor(Math.random() * L.length)], [sl, id] = k.split(':'), I = cosItem(sl, id); if (Meta.giveCos(sl, id)) { (this.cosRun = this.cosRun || []).push(k); this.game.banner(`NEW LOOK: ${I.name.toUpperCase()}`, [1, 0.75, 0.85], 2.6); this.toast(`${I.name} (${(SLOT_NAMES[sl] || sl).toLowerCase()}). Wear it at Bramble & Bolt.`, '#ffb0d0'); this.play('S_LevelUp', 0.6, 1.2); } }
+      const pend = (this.cosPend = this.cosPend || new Set()), L = cosDropPool(D.level.key).filter((k) => { const [sl, id] = k.split(':'); return !Meta.cosOwned(sl, id) && !pend.has(k); });
+      if (L.length) { const k = L[Math.floor(Math.random() * L.length)], [sl, id] = k.split(':'), I = cosItem(sl, id); pend.add(k); drop({ kind: 'cos', id: k, name: I.name }); }
     }
     // the Lectern's resources (NOTES 126): a Myconid Binding now and then from elites on level 15 on; a Psiloshard, rarely
-    if (Math.random() < bindChance(E, pw)) { Meta.addBindings(1); this.bindRun = (this.bindRun || 0) + 1; this.toast('Myconid Binding. Level a hybrid mod with it at the Lectern.', '#bfff9a'); this.play('S_Upgrade', 0.7, 1.3); }
-    if (Math.random() < shardChance(E)) { Meta.addShards(1); this.shardRun = (this.shardRun || 0) + 1; this.game.banner('PSILOSHARD', [0.7, 0.55, 1], 3); this.toast('Psiloshard. Evolve a level 30 gun with it at the Lectern.', '#c0a8ff'); this.play('S_LevelUp', 0.9, 1.2); }
+    if (Math.random() < bindChance(E, pw)) drop({ kind: 'bind' });
+    if (Math.random() < shardChance(E)) drop({ kind: 'shard' });
   }
   // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes
   killCredit() { return this.game.descent && HORDE ? killCredit(this.game.round) : 1; }

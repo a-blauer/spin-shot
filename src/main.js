@@ -317,7 +317,8 @@ function showClaim(list) {
     h = `<div class="cbox uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${esc(M.title.toUpperCase())}</h3><div class="chow">${esc(M.how && M.how !== M.title ? M.how : 'Rank reached')}</div><div class="citems">${rewardCards(M).map((C) => card(C)).join('')}</div>`;
   } else {
     // several at once: one list of everything, each card saying where it came from
-    h = `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${list.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div><div class="citems">${list.map((M) => rewardCards(M).map((C) => card(C, M.title)).join('')).join('')}</div>`;
+    { const cards = list.flatMap((M) => rewardCards(M).map((C) => card(C, M.title)));   // the count is of what is shown (NOTES 143)
+    h = `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${cards.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div><div class="citems">${cards.join('')}</div>`; }
   }
   h += '<button id="cok">Continue</button></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0;
@@ -777,9 +778,9 @@ function renderLobby() {
     const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n);
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
-    h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
+    h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
-    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p></div></section>`;
+    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p></div>`;   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.id === 'lvgun' + cur.n), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
       const M = matOfLevel(cur.key), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
@@ -801,6 +802,7 @@ function renderLobby() {
       // every run
       h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.power >= BIND_FROM ? row(`<img class="lgitem" src="ui/items/binding.webp" alt="">`, 'Myconid Bindings', 'from elites and bosses', false) : ''}${row(`<img class="lgitem" src="ui/items/shard.webp" alt="">`, 'Psiloshards', 'very rare', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
       h += '</section>'; }
+    h += '</section>';
     h += '<section><h3>Choose a level</h3>';
     for (let r = 0; r < REGIONS.length; r++) {
       const inR = L.filter((v) => v.region === r); if (!inR.length) continue;
@@ -1137,6 +1139,7 @@ async function rebuildGame(mapId) {
 let restarting = false;
 async function restartRun(toMenu) {
   if (restarting) return; restarting = true;
+  if (game && game.pickups && game.descent && !(game.villageRT && game.villageRT.on)) { try { game.pickups.collectLoot(); } catch (e) { /* the run is over either way */ } }   // leaving a level any way at all: the loot still lying there is yours
   if (toMenu === 'title' && Net.active) Net.leave();   // home to the village keeps the party together; the title ends it
   vui.close(); vmode = ''; locker.style.display = 'none'; lobby.style.display = 'none';
   mode = 'title'; title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); status(toMenu === 'title' ? 'Dealing a new hand...' : 'Walking home to Thimblewick...');

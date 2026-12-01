@@ -268,7 +268,7 @@ export class Descent {
   station(type, x, y, yaw, cost, weapon, label, z = 0) { const W = this.g.world; W.rt = true; let I; try { I = W.Station(type, V(x, y, z), yaw, cost, weapon, label); } finally { W.rt = false; } I.descent = true; this.things.push(I); return I; }
   open() {
     const g = this.g, S = this.S(), nxt = this.room + 1, boss = this.isBossRoom(nxt) || nxt >= ROOMS, col = boss ? 0xff5a4a : 0xffcd5a, hex = boss ? '#ff5a4a' : '#ffcd5a';
-    const B = this.station('HighRoller', S.bench[0], S.bench[1], S.benchYaw, 0, -1, 'Workbench'); B.makeSolid(-12, 140, -185, 185, 0, 170);
+    if (!LEVELS) { const B = this.station('HighRoller', S.bench[0], S.bench[1], S.benchYaw, 0, -1, 'Workbench'); B.makeSolid(-12, 140, -185, 185, 0, 170); }   // a level has no workbench (NOTES 143)
     { const P = g.player; P.fortuneUsed = {}; }   // the Fortune Teller rerolls each buff once a room
     // the Mystery Box comes up after every room, with one free roll
     if (FEAT.mysteryBox) { g.player.boxRolls = 1; g.box = this.station('MysteryBox', S.box[0], S.box[1], S.chestYaw, 0, -1, 'Mystery Box'); }
@@ -292,13 +292,13 @@ export class Descent {
     // its pillars and crown are solid (and so something to grapple to); the room's own doorway behind it is hidden
     { const solid = (x0, x1, y0, y1, z0, z1) => { const b = new THREE.Box3(); for (let k = 0; k < 8; k++) b.expandByPoint(V(x + ((k & 1) ? x1 : x0), y + f * ((k & 2) ? y1 : y0), (k & 4) ? z1 : z0).to3()); return g.phys.addDoor(b); };
       I.solids = [solid(-PW - 96, -PW - 2, PORTAL_Y - 48, PORTAL_Y + 48, 0, PSPRING + 20), solid(PW + 2, PW + 96, PORTAL_Y - 48, PORTAL_Y + 48, 0, PSPRING + 20), solid(-PW - 100, PW + 100, PORTAL_Y - 48, PORTAL_Y + 48, PSPRING + PW - 20, PSPRING + PW + 110)]; }
-    const where = nxt >= ROOMS ? 'THE ROOT' : this.nameOf(nxt).toUpperCase();
-    I.text(null, V(0, f * 20, 900), S.textYaw, 96, where, hex); I.text(null, V(0, f * 20, 840), S.textYaw, 40, nxt >= ROOMS ? 'where the Blight comes up' : `room ${nxt} of ${DESTS}  -  ${this.regionOf(nxt).name}${this.isBossRoom(nxt) ? '  -  a boss waits there' : ''}`, '#e8e0d0');
-    I.q = { usable: () => this.cleared, prompt: () => `[E] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
+    const where = LEVELS ? 'THIMBLEWICK' : nxt >= ROOMS ? 'THE ROOT' : this.nameOf(nxt).toUpperCase();   // a level's portal goes home, and says only that
+    I.text(null, V(0, f * 20, 900), S.textYaw, 96, where, hex); if (!LEVELS) I.text(null, V(0, f * 20, 840), S.textYaw, 40, nxt >= ROOMS ? 'where the Blight comes up' : `room ${nxt} of ${DESTS}  -  ${this.regionOf(nxt).name}${this.isBossRoom(nxt) ? '  -  a boss waits there' : ''}`, '#e8e0d0');
+    I.q = { usable: () => this.cleared, prompt: () => `${LEVELS ? '[E] Go home to Thimblewick' : `[E] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.`}${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
       use: () => { if (this.host) this.ready('host'); else { g.net.emit('door', { g: 0 }); g.hud.toast('You are at the door. Waiting for the others.', '#ffcd5a'); } } };
     g.scene.add(I.group); g.interactables.push(I); this.gates.push(I);
-    g.fx.ring(V3(x, 6, y), 300, lin(1, 0.8, 0.35), 0.5); { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
-    g.audio.play('S_Clear', 0.9);
+    g.fx.ring(V3(x, 6, y), 300, lin(1, 0.8, 0.35), 0.5); if (!LEVELS) { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; if (ch) g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
+    g.audio.play('S_Clear', LEVELS ? 0.5 : 0.9);
   }
   wipe() {
     const g = this.g;

@@ -36,10 +36,12 @@ const CSS = `
 #lobby.uk-cab .lbstart { font-size: 26px; padding: 10px 40px; }
 #lobby.uk-cab canvas#lbline { border-radius: 12px; }
 /* the level postcards */
-#lobby.uk-cab .lvfeat { display: grid; grid-template-columns: minmax(280px, 1.25fr) 1fr; gap: 18px; align-items: start; }
+#lobby.uk-cab .lvfeat { display: grid; grid-template-columns: minmax(300px, 1.15fr) 1fr; grid-template-areas: "ph info" "give give"; gap: 16px 22px; align-items: start; }
+#lobby.uk-cab .lvfeat .ph { grid-area: ph; } #lobby.uk-cab .lvinfo { grid-area: info; } #lobby.uk-cab .lvfeat .lvgive { grid-area: give; margin-top: 0; }
+@media (min-width: 1700px) { #lobby.uk-cab .lvfeat { grid-template-columns: minmax(300px, min(44%, 860px)) 1fr; grid-template-areas: "ph info" "ph give"; grid-template-rows: auto 1fr; } }
 #lobby.uk-cab .lvfeat .ph { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; box-shadow: 0 0 0 3px #e8dcbc, 0 0 0 5px #3a2614, 0 10px 20px rgba(0,0,0,.5); transform: rotate(-.6deg); }
 #lobby.uk-cab .lvfeat .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-#lobby.uk-cab .lvgive { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 4px; }
+#lobby.uk-cab .lvgive { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 16px; align-items: start; }
 #lobby.uk-cab .lgcard { padding: 12px 14px; border-radius: 14px 10px 14px 12px; background: linear-gradient(180deg, rgba(74,50,32,.85), rgba(46,32,20,.85)); box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.4); }
 #lobby.uk-cab .lgcard h4 { margin: 0 0 8px; font: 800 17px "Fraunces", serif; color: #f2cf6a; }
 #lobby.uk-cab .lgcard.here h4 { color: #a8e070; } #lobby.uk-cab .lgcard.every h4 { color: #9fd0ff; }
@@ -62,7 +64,7 @@ const CSS = `
 #lobby.uk-cab .lgt img { width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: grayscale(.5) brightness(.85); }
 #lobby.uk-cab .lgt img.in { opacity: 1; } #lobby.uk-cab .lgt.got img { filter: none; } #lobby.uk-cab .lgt.got { box-shadow: inset 0 0 0 2px #a8e070; }
 #lobby.uk-cab .lgnone { color: #c8bc98; font-size: 14px; margin: 4px 6px; }
-@media (max-width: 980px) { #lobby.uk-cab .lvgive { grid-template-columns: 1fr; } }
+
 #lobby.uk-cab .lvfeat h2 { font: 900 34px "Fraunces", serif; color: #f4e7c8; margin: 2px 0 4px; flex: none; line-height: 1.05; }
 #lobby.uk-cab .lvfeat .rg { font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; }
 #lobby.uk-cab .lvfeat .tags { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }

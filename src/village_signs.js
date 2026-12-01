@@ -133,7 +133,12 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
   const back = new THREE.MeshBasicMaterial({ color: kind === 'stone' ? 0x8a8274 : kind === 'marquee' || kind === 'spore' ? 0x3a1e0c : 0x5a3a1e });
   const aspect = P.canvas.width / P.canvas.height, w = h * aspect, grp = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); grp.add(front);
-  const rear = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), back); rear.rotation.y = Math.PI; rear.position.z = -1.5; grp.add(rear);
+  if (P.outline) {   // a board with thickness, cut to the painted shape (NOTES 143): its edge and back are bare wood
+    const k = h / P.canvas.height, sh = new THREE.Shape(P.outline.map(([x, y]) => new THREE.Vector2((x - P.canvas.width / 2) * k, (P.canvas.height / 2 - y) * k)));
+    const T = Math.max(3, h * 0.07), geo = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: true, bevelThickness: T * 0.25, bevelSize: T * 0.25, bevelSegments: 2, curveSegments: 4 });
+    const wood = new THREE.MeshBasicMaterial({ color: 0x4a2e16 }), slab = new THREE.Mesh(geo, wood); slab.position.z = -T * 1.25 - 0.6; grp.add(slab);
+    grp.userData.depth = T;
+  } else { const rear = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), back); rear.rotation.y = Math.PI; rear.position.z = -1.5; grp.add(rear); }
   grp.position.copy(at); grp.rotation.y = Math.atan2(face.x, face.z);
   let t = 0, ph = 0;
   grp.userData.tick = P.draw ? (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; P.draw(ph); tex.needsUpdate = true; } } : null;

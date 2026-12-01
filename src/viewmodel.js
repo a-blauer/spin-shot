@@ -1251,7 +1251,7 @@ export class ViewModel {
     const play = (n, v = 0.8, p = 1) => audio.play(n, v, p);
 
     const pumpCycle = (r) => { mv('pump', -7 * r); };
-    const leverCycle = (r) => { rx('lever', 46 * r); handOff.add(U(1.6 * r, 0, -4.4 * r)); handRot += 16 * r; addR(-9, 0, 7, r); add(1.5, 0, -1.5, r); };
+    const leverCycle = (r) => { rx('lever', 46 * r); handOff.add(U(1.6 * r, 0, -4.4 * r)); handRot += 16 * r; addR(-9, 0, 0, r); add(0, 0, -1.5, r); };   // works the lever straight down and back: no cant or drift to the right (NOTES 143)
     const boltCycle = (u) => {
       const reach = bump(u, 0, 0.16, 0.84, 1), lift = bump(u, 0.14, 0.28, 0.7, 0.84), pull = bump(u, 0.26, 0.42, 0.5, 0.7), mid = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
       rz('bolt', 58 * lift); mv('bolt', -7.5 * pull);

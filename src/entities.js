@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { toonMaterial, sprite, Cam } from './render.js';
 import { PRIM } from './world.js';
 import { textMesh } from './text.js';
+import { lootMesh, grantLoot, LOOT_HUE } from './loot.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
 
 const matCache = new Map();
@@ -305,6 +306,27 @@ export class Hazards {
 }
 
 // ================================================================== pickups
+// a grenade lying on the ground: a pineapple grenade drawn in that grenade's colour, both faces, so it reads from any side
+const NADE_TEX = {}, NADE_GEO = new THREE.PlaneGeometry(1, 1);
+function nadeIcon(hex) {
+  if (!NADE_TEX[hex]) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), INK = '#1a0e06';
+    g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = INK;
+    g.lineWidth = 6; g.beginPath(); g.arc(80, 26, 13, 0, Math.PI * 2); g.stroke();   // the pull ring
+    g.fillStyle = '#8a8f96'; g.beginPath(); g.moveTo(52, 24); g.lineTo(86, 34); g.lineTo(90, 62); g.lineTo(80, 66); g.lineTo(76, 42); g.lineTo(50, 38); g.closePath(); g.fill(); g.lineWidth = 5; g.stroke();   // the lever
+    g.fillStyle = '#9aa0a8'; g.fillRect(48, 28, 30, 18); g.strokeRect(48, 28, 30, 18);   // the fuse cap
+    const bg = g.createRadialGradient(54, 70, 6, 63, 82, 44); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.25, hex); bg.addColorStop(1, hex);
+    g.fillStyle = bg; g.beginPath(); g.ellipse(63, 84, 36, 40, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.clip(); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(63, 40, 50, 90); g.restore();
+    g.lineWidth = 3.5; g.strokeStyle = 'rgba(26,14,6,0.6)';
+    for (const y of [70, 88, 106]) { g.beginPath(); g.moveTo(29, y - 2); g.quadraticCurveTo(63, y + 8, 97, y - 2); g.stroke(); }
+    for (const x of [47, 63, 79]) { g.beginPath(); g.moveTo(x, 46); g.quadraticCurveTo(x + (x - 63) * 0.5, 84, x, 122); g.stroke(); }
+    g.lineWidth = 6; g.strokeStyle = INK; g.beginPath(); g.ellipse(63, 84, 36, 40, 0, 0, Math.PI * 2); g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; NADE_TEX[hex] = t;
+  }
+  const m = new THREE.Mesh(NADE_GEO, new THREE.MeshBasicMaterial({ map: NADE_TEX[hex], transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  m.renderOrder = 2; return m;
+}
 const PICKUP_COLOR = { Tonic: lin(1, 0.7, 0.35), Grenade: lin(0.45, 0.85, 0.4), Buff: lin(1, 1, 1), Ammo: lin(0.5, 0.7, 1), Clover: lin(0.3, 1, 0.35), MoneyBag: lin(1, 0.8, 0.2), MaxAmmo: lin(0.4, 0.75, 1), InstaKill: lin(1, 0.2, 0.18), DoublePoints: lin(1, 0.85, 0.2), Nuke: lin(1, 0.5, 0.1), FireSale: lin(0.95, 0.35, 1) };
 const PICKUP_ICON = { Tonic: 'TN_0', Grenade: 'I_Nuke', Buff: 'I_Card', Ammo: 'I_MaxAmmo', Clover: 'I_Clover', MoneyBag: 'I_MoneyBag', MaxAmmo: 'I_MaxAmmo', InstaKill: 'I_InstaKill', DoublePoints: 'I_DoublePoints', Nuke: 'I_Nuke', FireSale: 'I_FireSale' };
 
@@ -317,8 +339,8 @@ export class Pickups {
     if (h) L.copy(h.point).add(V3(0, 70, 0));
     const buff = type === 'Buff' ? DATA.upgrades[amount] : null;
     const nade = type === 'Grenade' ? GRENADES[amount] : null;
-    const tonic = type === 'Tonic';
-    const power = type !== 'Clover' && type !== 'MoneyBag' && type !== 'Ammo' && !buff && !nade && !tonic;
+    const tonic = type === 'Tonic', loot = type === 'Loot';
+    const power = type !== 'Clover' && type !== 'MoneyBag' && type !== 'Ammo' && !buff && !nade && !tonic && !loot;
     const K = { type, amount, base: L, pos: L.clone(), age: 0, life: power ? 25 : 30, power, size: power ? 90 : 64, color: PICKUP_COLOR[type], spr: sprite(PICKUP_ICON[type]) };
     if (buff) {   // an upgrade lying on the ground: its own icon, tinted and labelled by rarity
       const h = RARITY_HEX[buff.rarity];
@@ -327,7 +349,8 @@ export class Pickups {
       if (buff.core) { const c = new THREE.Color(buff.hex); K.white = false; K.color = [c.r, c.g, c.b]; }   // a part glows its own colour
     }
     if (tonic) { K.spr = sprite('TN_' + amount) || K.spr; K.size = 78; K.white = true; K.life = Infinity; K.label = textMesh(TONICS[amount].name.toUpperCase(), 20, '#ffb359', 0.8); this.scene.add(K.label); }
-    if (nade) { K.color = lin(...nade.color); K.size = 58; K.label = textMesh(nade.name.toUpperCase() + ' GRENADE', 20, nade.hex, 0.8); this.scene.add(K.label); }
+    if (loot) { const c = new THREE.Color(LOOT_HUE[amount.kind] || '#ffffff'); K.color = [c.r, c.g, c.b]; K.size = amount.kind === 'mod' || amount.kind === 'cos' ? 86 : 70; K.spr = null; K.life = Infinity; K.loot = true; K.icon = lootMesh(amount); this.scene.add(K.icon); }   // loot: its picture, facing you, in a column of its colour
+    if (nade) { K.color = lin(...nade.color); K.size = 64; K.spr = null; K.icon = nadeIcon(nade.hex); this.scene.add(K.icon); }   // just the grenade, in its own colour: no words (NOTES 143)
     if (power) {
       const c = K.color;
       K.label = textMesh(PICKUP_NAMES[type], 26, `rgb(${c.map((x) => Math.round(x * 255)).join(',')})`, 0.8);
@@ -347,9 +370,11 @@ export class Pickups {
         K.label.rotation.y = Math.atan2(P.pos.x - K.pos.x, P.pos.z - K.pos.z);
         K.label.visible = !K.hidden;
       }
-      if (!P.dead && P.pos.distanceTo(K.pos) < P.pickupRadius()) { P.collectPickup(K.type, K.amount); K.done = true; }
+      if (!P.dead && P.pos.distanceTo(K.pos) < P.pickupRadius()) { if (K.loot) grantLoot(P, K.amount); else P.collectPickup(K.type, K.amount); K.done = true; }
       if (K.age >= K.life) K.done = true;
+      if (K.icon) { K.icon.position.copy(K.pos); if (K.loot) K.icon.quaternion.copy(G.camera.quaternion); else K.icon.rotation.y = K.age * 150 * Math.PI / 180 + Math.PI / 2; K.icon.visible = !K.hidden; K.icon.scale.setScalar(K.size); }
       if (K.done && K.label) this.scene.remove(K.label);
+      if (K.done && K.icon) this.scene.remove(K.icon);
     }
     this.list = this.list.filter((K) => !K.done);
   }
@@ -360,9 +385,12 @@ export class Pickups {
       if (K.hidden) continue;
       const a = K.age * 150 * Math.PI / 180;
       r.set(Math.cos(a), 0, -Math.sin(a));
-      sprB.pushBasis(K.spr, K.pos, r, UP, K.size, K.size, 1, 1, 1, 1, 0, 0, 0.35);
-      addB.pushBasis(glow, K.pos, Cam.right, Cam.up, K.size * 3, K.size * 3, K.color[0], K.color[1], K.color[2], 0.8, 0, 0, 1.8);
+      if (K.spr) sprB.pushBasis(K.spr, K.pos, r, UP, K.size, K.size, 1, 1, 1, 1, 0, 0, 0.35);
+      if (K.loot) addB.pushBasis(glow, V3(K.pos.x, K.pos.y + 260, K.pos.z), Cam.right, UP, 60, 760, K.color[0], K.color[1], K.color[2], 0.45, 0, 0, 1.8);   // the column, to find it from across the field
+      { const gs = K.icon ? 2 : 3; addB.pushBasis(glow, K.pos, Cam.right, Cam.up, K.size * gs, K.size * gs, K.color[0], K.color[1], K.color[2], K.icon ? 0.35 : 0.8, 0, 0, 1.8); }   // a grenade's glow stays soft so the grenade shows through it
     }
   }
-  clear() { for (const K of this.list) if (K.label) this.scene.remove(K.label); this.list = []; }
+  // leaving the level: whatever loot is still lying about is yours anyway
+  collectLoot() { const P = this.game.player; for (const K of this.list) if (K.loot && !K.done) { grantLoot(P, K.amount); K.done = true; if (K.icon) this.scene.remove(K.icon); } this.list = this.list.filter((K) => !K.done); }
+  clear() { for (const K of this.list) { if (K.label) this.scene.remove(K.label); if (K.icon) this.scene.remove(K.icon); } this.list = []; }
 }

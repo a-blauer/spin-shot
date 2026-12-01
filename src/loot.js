@@ -1,0 +1,58 @@
+// Loot on the ground (NOTES 143). A mod, a jeweler's material, a piece of clothing, a Myconid Binding or a Psiloshard
+// now falls where the enemy died as a floating picture in a column of its colour; walk over it to take it. Anything
+// still lying there is gathered up when you leave the level. Taking one shows a card with its picture and its name.
+import * as THREE from 'three';
+import { Meta } from './meta.js';
+import { ICON } from './sign_art.js';
+
+// what each kind looks like and what its card says
+export const LOOT_HUE = { mod: '#8affc1', mat: '#ffcf7a', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff' };
+const PIC = { mod: (L) => `ui/mods/${L.id}.webp`, mat: (L) => `ui/items/${L.id}.webp`, bind: () => 'ui/items/binding.webp', shard: () => 'ui/items/shard.webp' };
+export const lootPic = (L) => (PIC[L.kind] ? PIC[L.kind](L) : clothesPic());
+
+// clothing has no picture file: a hat on a hanger in a soft pink disc, drawn once
+let CLOTHES = '';
+function clothesPic() {
+  if (CLOTHES) return CLOTHES;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const rg = g.createRadialGradient(128, 128, 20, 128, 128, 124); rg.addColorStop(0, 'rgba(255,154,208,0.55)'); rg.addColorStop(1, 'rgba(255,154,208,0)'); g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+  g.translate(128, 138); g.scale(1.05, 1.05); ICON.clothes(g);
+  return (CLOTHES = c.toDataURL('image/png'));
+}
+
+// ---- the thing in the world: the picture, always facing you
+const TEX = new Map(), GEO = new THREE.PlaneGeometry(1, 1), LOADER = new THREE.TextureLoader();
+export function lootMesh(L) {
+  const url = lootPic(L);
+  if (!TEX.has(url)) { const t = LOADER.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TEX.set(url, t); }
+  const m = new THREE.Mesh(GEO, new THREE.MeshBasicMaterial({ map: TEX.get(url), transparent: true, alphaTest: 0.25, depthWrite: false }));
+  m.renderOrder = 3; return m;
+}
+
+// ---- taking it: the same gifts the kill used to give at once, then the card
+export function grantLoot(P, L) {
+  const D = P.game;
+  if (L.kind === 'mod') {
+    if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod. Fit it at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 1.1); }
+    else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate. Recycle it for spores at the Mutation Bench.'); P.play('S_Part', 0.7); }
+  } else if (L.kind === 'mat') { Meta.addMat(L.id); (P.matsRun = P.matsRun || []).push(L.id); pop(L, L.name, 'For the Jeweler.'); P.play('S_Part', 0.8, 1.2); }
+  else if (L.kind === 'cos') {
+    const [sl, id] = L.id.split(':');
+    if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New look. Wear it from the Dressing Porch.'); P.play('S_Upgrade', 0.8, 1.3); }
+    else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
+  } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Level a hybrid mod with it at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
+  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Evolve a level 30 gun with it at the Lectern.'); P.play('S_Upgrade', 0.8, 0.8); }
+}
+
+// ---- the card: top right, a few at once, each for three and a half seconds
+let box = null;
+function pop(L, name, line) {
+  if (typeof document === 'undefined') return;
+  if (!box) { box = document.createElement('div'); box.id = 'lootpop'; document.body.appendChild(box); }
+  const hue = LOOT_HUE[L.kind] || '#f4e4be', el = document.createElement('div');
+  el.className = 'lp'; el.style.setProperty('--hue', hue);
+  el.innerHTML = `<img src="${lootPic(L)}" alt=""><div><b></b><span></span></div>`;
+  el.querySelector('b').textContent = name; el.querySelector('span').textContent = line;
+  box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), 3500); setTimeout(() => el.remove(), 4000);
+}
