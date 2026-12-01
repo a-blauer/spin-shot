@@ -10,6 +10,7 @@
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
 import { MAT, PIECE } from './jewels.js';
+import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
@@ -371,7 +372,7 @@ export const Meta = {
     }
     if (changed) { recompute(); if (!silent) this.save(); }
     for (const slot of SLOTS) for (const I of COSMETICS[slot]) {
-      if (!I.need || S.cos[slot + ':' + I.id] || (S.stats[I.need[0]] || 0) < I.need[1]) continue;
+      if (!I.need || COS_SLOTS.includes(slot) || S.cos[slot + ':' + I.id] || (S.stats[I.need[0]] || 0) < I.need[1]) continue;   // clothes drop now (NOTES 134)
       S.cos[slot + ':' + I.id] = true; dirty = true;
       if (!silent) events.push({ type: 'cos', name: I.name });
     }
@@ -416,8 +417,11 @@ export const Meta = {
   // by a goal, or bought. Only what is owned can be worn.
   cosEarned(slot, id) { const I = cosItem(slot, id); return unlockAll || !I.need || !!S.cos[slot + ':' + I.id]; },
   cosPrice(slot, id) { const I = cosItem(slot, id); if (BODY_SLOTS.includes(slot) || I.need || (STARTER_COS[slot] || []).includes(I.id)) return 0; if (I.price) return I.price; const k = COSMETICS[slot].indexOf(I); return (COS_BASE[slot] || 200) + 40 * (k % 4); },
-  cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; if (I.need) return !!S.cos[slot + ':' + I.id]; return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
+  cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; if (I.need && S.cos[slot + ':' + I.id]) return true;   // earned the old way (pieces with a need now drop too, NOTES 134)
+     return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
+  // a dropped piece (NOTES 134): yours from now on
+  giveCos(slot, id) { const I = cosItem(slot, id); if (!I || this.cosOwned(slot, id)) return false; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.cos = S.owned.cos || {}; S.owned.cos[slot + ':' + I.id] = 1; this.bump('cosFound'); dirty = true; this.save(); return true; },
   buyCos(slot, id) { const I = cosItem(slot, id), p = this.cosPrice(slot, id); if (this.cosOwned(slot, id) || I.need || !p || !this.spend(p)) return false; S.owned.cos[slot + ':' + I.id] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
   // gold
   gold() { return this.spores(); },   // spores are the only currency now (NOTES 133); 'gold' is just the old name

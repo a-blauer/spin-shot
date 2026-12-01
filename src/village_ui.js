@@ -13,6 +13,7 @@ import { WHEEL } from './casino_world.js';
 import { TRAINING, KIND_NAMES } from './trainer.js';
 import { MATS, MAT, PIECES, PIECE, jewelPic } from './jewels.js';
 import { levels } from './levels.js';
+import { cosSource } from './cos_drops.js';
 import { TREES, TIER_NEED, nodeOf, talentMods, STAT_TXT } from './talents.js';
 import { SPELL, CLASS_SPELLS } from './spells.js';
 import { CLASSES } from './classes.js';
@@ -93,17 +94,17 @@ export function makeVillageUI(H) {
   function shopItems(t) {
     if (t === 'guns') return shopGuns().map((w) => ({ gun: true, name: w.name, w, state: Meta.gunState(w.name), price: Meta.gunPrice(w.name) })).sort((a, b) => ['owned', 'buy', 'locked'].indexOf(a.state) - ['owned', 'buy', 'locked'].indexOf(b.state) || a.price - b.price);
     const T = SHOP_TABS.find((q) => q.id === t), out = [];
-    for (const slot of T.slots) for (const I of COSMETICS[slot]) { const own = Meta.cosOwned(slot, I.id), earn = !!I.need; out.push({ slot, I, name: I.name, state: own ? 'owned' : earn ? 'locked' : 'buy', price: Meta.cosPrice(slot, I.id) }); }
+    for (const slot of T.slots) for (const I of COSMETICS[slot]) { const own = Meta.cosOwned(slot, I.id), earn = !!I.need; out.push({ slot, I, name: I.name, state: own ? 'owned' : 'drop', src: cosSource(slot, I.id), price: 0 }); }   // clothes drop now, they are not sold (NOTES 134)
     return out;
   }
   function renderShop() {
-    const items = shopItems(tab); if (!pick || pick.tab !== tab) { const first = items.find((x) => x.state === 'buy') || items[0]; pick = first ? { tab, key: first.gun ? first.name : first.slot + ':' + first.I.id } : null; }
+    const items = shopItems(tab); if (!pick || pick.tab !== tab) { const first = items.find((x) => x.state === 'drop' || x.state === 'buy') || items[0]; pick = first ? { tab, key: first.gun ? first.name : first.slot + ':' + first.I.id } : null; }
     const gs = kind === 'gunshop', TABS = SHOP_TABS.filter((T) => (T.id === 'guns') === gs);
-    let h = gs ? head('The Forge', 'Flintwhistle forges guns for ascension points. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Mossbottom’s counter: hats, clothes and trinkets');
+    let h = gs ? head('The Forge', 'Flintwhistle forges guns for ascension points. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Mossbottom keeps a book of every piece and where it turns up. Wear what you have found.');
     h += '<div class="vp-body"><div class="shop-left"><div class="shop-stage" id="sstage"></div><div class="shop-info" id="sinfo"></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column">';
     h += `<div class="vp-tabs">${TABS.map((T) => { const L = shopItems(T.id), n = L.filter((x) => x.state === 'owned').length; const nw = gs ? 0 : L.filter((x) => Meta.cosNew(x.slot, x.I.id)).length; return `<div class="vp-tab ${T.id === tab ? 'on' : ''}" data-tab="${T.id}">${T.name}<i>${n}/${L.length}</i>${nw ? `<b class="tnew">${nw} new</b>` : ''}</div>`; }).join('')}</div>`;
-    if (!gs) { const n = { all: items.length, buy: items.filter((x) => x.state === 'buy').length, owned: items.filter((x) => x.state === 'owned').length, locked: items.filter((x) => x.state === 'locked').length };
-      h += `<div class="vp-filter">${[['all', 'All'], ['buy', 'For sale'], ['owned', 'Yours'], ['locked', 'Earned']].map(([k, nm]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${nm}<i>${n[k]}</i></button>`).join('')}</div>`; }
+    if (!gs) { const n = { all: items.length, drop: items.filter((x) => x.state === 'drop').length, owned: items.filter((x) => x.state === 'owned').length, locked: items.filter((x) => x.state === 'locked').length };
+      h += `<div class="vp-filter">${[['all', 'All'], ['owned', 'Yours'], ['drop', 'Not found yet']].map(([k, nm]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${nm}<i>${n[k]}</i></button>`).join('')}</div>`; }
     h += '<div class="vp-scroll"><div class="grid">';
     if (tab === 'guns') {
       for (const x of items) {
@@ -113,18 +114,21 @@ export function makeVillageUI(H) {
     } else {
       const T = SHOP_TABS.find((q) => q.id === tab); let shown = 0;
       for (const slot of T.slots) {
-        const L = items.filter((q) => q.slot === slot && (filt === 'all' || q.state === filt)); if (filt === 'buy') L.sort((p, q) => p.price - q.price); if (!L.length) continue; shown += L.length;
+        const L = items.filter((q) => q.slot === slot && (filt === 'all' || q.state === filt)); if (filt === 'buy') filt = 'all'; if (!L.length) continue; shown += L.length;
         h += `<h4>${esc(cap1(SLOT_NAMES[slot] || slot))}</h4>`;
         for (const x of L) {
           const k = slot + ':' + x.I.id, sel = pick && pick.key === k, worn = Meta.look()[slot] === x.I.id;
           const pic = H.cosPic && H.cosPic(slot);
-          h += `<div class="it ${pic ? 'pic' : ''} ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}">${worn ? '<span class="star">WEARING</span>' : ''}${Meta.cosNew(slot, x.I.id) ? '<span class="nw">New</span>' : ''}${pic ? `<img class="lth" data-k="${esc(k)}" alt="">` : ''}<b>${esc(x.name)}</b>${x.state === 'owned' ? `<div class="ok">${x.price || x.I.need ? 'OWNED' : 'STARTER KIT'}</div>` : x.state === 'locked' ? `<div class="nd">${esc(needText(x.I))}</div>` : `<div class="pr ${Meta.gold() < x.price ? 'poor' : ''}">${coin('s')}${fmt(x.price)}</div>`}</div>`;
+          h += `<div class="it ${pic ? 'pic' : ''} ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}">${worn ? '<span class="star">WEARING</span>' : ''}${Meta.cosNew(slot, x.I.id) ? '<span class="nw">New</span>' : ''}${pic ? `<img class="lth" data-k="${esc(k)}" alt="">` : ''}<b>${esc(x.name)}</b>${x.state === 'owned' ? `<div class="ok">${x.price || x.I.need ? 'OWNED' : 'STARTER KIT'}</div>` : x.state === 'locked' ? `<div class="nd">${esc(needText(x.I))}</div>` : `<div class="nd src">${esc(srcShort(x.src))}</div>`}</div>`;
         }
       }
-      if (!shown) h += `<p class="empty">${filt === 'buy' ? 'You own everything Mossbottom sells here.' : filt === 'owned' ? 'Nothing of yours here yet.' : 'Nothing to earn here.'}</p>`;
+      if (!shown) h += `<p class="empty">${filt === 'drop' ? 'You have found everything here.' : filt === 'owned' ? 'Nothing of yours here yet.' : 'Nothing to earn here.'}</p>`;
     }
     return h + '</div></div></div></div>';
   }
+  // where a piece comes from, in the book's words
+  const srcShort = (S2) => (S2.kind === 'any' ? 'Any level' : S2.kind === 'level' ? (() => { const L = levels().find((q) => q.key === S2.key); return L ? `Level ${L.n} only` : 'One level'; })() : '');
+  const srcLong = (S2) => (S2.kind === 'any' ? 'Drops on any level.' : S2.kind === 'level' ? `Drops only on ${lvName(S2.key)}.` : '');
   function shopPick() { if (!pick) return null; const L = shopItems(tab); return L.find((x) => (x.gun ? x.name : x.slot + ':' + x.I.id) === pick.key) || null; }
   function shopInfo() {
     const x = shopPick(), box = el.querySelector('#sinfo'), stg = el.querySelector('#sstage'); if (!box) return;
@@ -144,8 +148,8 @@ export function makeVillageUI(H) {
       const worn = Meta.look()[x.slot] === x.I.id;
       h += `<span class="tag">${esc(SLOT_NAMES[x.slot] || x.slot)}</span>${x.state === 'owned' ? '<span class="tag own">Owned</span>' : x.state === 'locked' ? '<span class="tag lock">Locked</span>' : ''}${worn ? '<span class="tag start">Wearing</span>' : ''}</div>`;
       if (x.state === 'owned') h += `<div class="desc">${worn ? 'You have it on.' : 'Yours. Put it on here, or change at your wardrobe at home.'}</div><div class="row"><button class="vp-btn blue" id="swear" ${worn ? 'disabled' : ''}>${worn ? 'Wearing it' : 'Wear it'}</button></div>`;
-      else if (x.state === 'locked') h += `<div class="why">Earned, not sold: ${esc(needText(x.I))}</div><div class="desc">Shown on you on the left, so you know what you are working toward.</div>`;
-      else h += `<div class="desc">Shown on you on the left.</div><div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Buy and wear  ${coin()} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.gold())} more gold.</div>` : ''}`;
+      else if (x.state === 'locked') h += `<div class="why">From a challenge: ${esc(needText(x.I))}</div><div class="desc">Shown on you on the left, so you know what you are working toward.</div>`;
+      else h += `<div class="why src">${esc(srcLong(x.src))}</div><div class="desc">A rare drop: elites drop pieces more often, and bosses most often. Shown on you on the left.</div>`;
       if (stg && (!stage || !stg.contains(stage.canvas))) { stg.innerHTML = '<div class="hint">Drag to turn</div>'; stage = stage || makeStage(); stage.attach(stg); }
       if (stage) stage.dress(Object.assign(Meta.look(), { [x.slot]: x.I.id }), x.slot);
     }

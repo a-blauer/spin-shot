@@ -7,6 +7,8 @@ import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
 import { matOfLevel, matChance } from './jewels.js';
 import { CLASS_MELEE, CLASS_GRENADE } from './class_melee.js';
+import { cosDropPool, cosChance } from './cos_drops.js';
+import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT } from './data.js';
@@ -2686,6 +2688,11 @@ export class Player {
     }
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
     { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) { Meta.addMat(M.id); (this.matsRun = this.matsRun || []).push(M.id); this.game.banner(M.name.toUpperCase(), [1, 0.85, 0.5], 2.4); this.toast(`${M.name}. The Jeweler can use it.`, M.hex); this.play('S_Upgrade', 0.7, 1.5); } }
+    // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own
+    if (D && D.level && Math.random() < cosChance(E)) {
+      const L = cosDropPool(D.level.key).filter((k) => { const [sl, id] = k.split(':'); return !Meta.cosOwned(sl, id); });
+      if (L.length) { const k = L[Math.floor(Math.random() * L.length)], [sl, id] = k.split(':'), I = cosItem(sl, id); if (Meta.giveCos(sl, id)) { (this.cosRun = this.cosRun || []).push(k); this.game.banner(`NEW LOOK: ${I.name.toUpperCase()}`, [1, 0.75, 0.85], 2.6); this.toast(`${I.name} (${(SLOT_NAMES[sl] || sl).toLowerCase()}). Wear it at Bramble & Bolt.`, '#ffb0d0'); this.play('S_LevelUp', 0.6, 1.2); } }
+    }
     // the Lectern's resources (NOTES 126): a Myconid Binding now and then from elites on level 15 on; a Psiloshard, rarely
     if (Math.random() < bindChance(E, pw)) { Meta.addBindings(1); this.bindRun = (this.bindRun || 0) + 1; this.toast('Myconid Binding. Level a hybrid mod with it at the Lectern.', '#bfff9a'); this.play('S_Upgrade', 0.7, 1.3); }
     if (Math.random() < shardChance(E)) { Meta.addShards(1); this.shardRun = (this.shardRun || 0) + 1; this.game.banner('PSILOSHARD', [0.7, 0.55, 1], 3); this.toast('Psiloshard. Evolve a level 30 gun with it at the Lectern.', '#c0a8ff'); this.play('S_LevelUp', 0.9, 1.2); }
