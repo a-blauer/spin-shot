@@ -8,6 +8,7 @@ import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
 import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand } from './hands.js';
 import { Meta } from './meta.js';
+import { buildCharacter } from './character.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
 
@@ -114,6 +115,41 @@ function gunMaterial(color, glow, metal, grain = 0) {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
+}
+// The gnome's own cloth and skin seen up close (the cast arm, NOTES 163): the gun's lighting (key light pulled toward the
+// eye, a second lit band, a cool rim) without metal or infection, and the vertex colours the character's pieces are painted with.
+const skinMats = new Map();
+function vmClothMat(color, glow, vcol) {
+  const key = color.getHexString() + '|' + glow + '|' + (vcol ? 1 : 0);
+  if (skinMats.has(key)) return skinMats.get(key);
+  const m = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, vertexColors: !!vcol,
+    uniforms: { sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow } },
+    vertexShader: /* glsl */`
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); vCol = vec3(1.0);
+        #ifdef USE_COLOR
+          vCol = color;
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow;
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol;
+      void main() {
+        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = normalize(-vW);
+        vec3 L = normalize(sunDir + vec3(-0.25, 0.55, 0.45));
+        float ndl = dot(n, L), b1 = smoothstep(-0.04, 0.06, ndl), b2 = smoothstep(0.62, 0.7, ndl);
+        vec3 base = uColor * vCol;
+        vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
+        c *= 1.0 + b2 * 0.12;
+        c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
+        c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * 0.3;
+        c += base * uGlow;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  skinMats.set(key, m); return m;
 }
 // a polygon with each corner rounded off: cut back along both edges by up to r (a third of the shorter edge at most) and
 // joined with a short curve
@@ -732,16 +768,38 @@ export class ViewModel {
       const g = new THREE.Group(); g.add(new THREE.Mesh(solidHand(parts, 'open' + side), gl)); g.scale.setScalar(HS); return g;   // one piece (NOTES 158)
     };
     const sleeveGeo = new THREE.LatheGeometry([[0, 0], [1.25, 0.1], [1.32, 2], [1.62, ARM * 0.45], [1.95, ARM * 0.78], [2.05, ARM * 1.05], [0, ARM * 1.1]].map(([r, h]) => new THREE.Vector2(r, h)), 16);
+    // NOTES 163: the arm is your gnome's own arm (character.js, built with open hands): the same sleeve and its trim, the
+    // cuff, the gloves you wear and the gnome's thick hand, so it looks like the arm you see on your gnome. The arm is taken
+    // off the body, bent up at the wrist (palm forward, fingers up), and the forearm rises from below at WRIST. The left
+    // hand on screen is the gnome's right arm and the other way about, so each thumb points in toward the middle.
+    let body = null; try { body = buildCharacter(Meta.look(), { open: true }); const G0 = body.userData.rig.gun; if (G0) G0.removeFromParent(); } catch (e) { body = null; }   // no gun in the casting hand
+    const CK = 0.3;   // gnome units to view units
+    const wrists = [];
+    const gnomeArm = (side, hand) => {
+      const RR = body.userData.rig, src = side < 0 ? 'R' : 'L', s = side < 0 ? 1 : -1, a = WRIST, bend = Math.PI / 2 - a;
+      const A = RR['arm' + src], sl = RR['sleeve' + src], wr = RR['wrist' + src], H = RR['hand' + src];
+      const limb = new THREE.Group(), ball = A.children.find((o) => o.isMesh && o.position.lengthSq() < 1e-6); limb.add(sl); limb.add(wr); if (ball) limb.add(ball);   // the shoulder's ball closes the top of the sleeve limb.scale.set(A.scale.x * RR.body.scale.x, 1, A.scale.z * RR.body.scale.z);
+      const wb = new THREE.Group(); wb.position.set(H.position.x, H.position.y + 6, H.position.z); wr.add(wb); wb.add(H); H.position.set(0, -6, 0); wb.rotation.z = s * bend;   // bend at the wrist, just under the glove's cuff
+      const d = new THREE.Vector3(0, Math.sin(a), -Math.cos(a));   // along the forearm toward the hand
+      limb.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, s * Math.cos(a), s * Math.sin(a)), d.clone().negate(), new THREE.Vector3(s, 0, 0)));
+      const Dw = 44 + 43 * ((RR.aK || 1) - 1); limb.position.copy(d).multiplyScalar(-Dw);
+      const g0 = new THREE.Group(); g0.scale.setScalar(CK); g0.position.copy(hand.position); g0.add(limb); hand.parent.add(g0);   // the forearm stays with the arm; only the hand turns at the wrist (wristSync)
+      wrists.push({ hand, wb, Ql: limb.quaternion.clone(), Qb: wb.quaternion.clone() });
+      limb.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        const U = o.material && o.material.uniforms; if (U && U.uColor) o.material = vmClothMat(U.uColor.value, U.uGlow ? U.uGlow.value : 0, o.material.vertexColors); });   // lit like the gun, not the world (the world's fog greyed it)
+    };
     const arm = (side) => {
       const pivot = new THREE.Group(), hand = new THREE.Group(); hand.position.set(0, 0, -ARM); pivot.add(hand); pivot.rotation.order = 'YXZ';
-      hand.add(handGeo(side));
-      // the forearm leaves the wrist down and back (WRIST below level), so the arm rises into the hand instead of meeting it square (NOTES 160)
-      const fore = new THREE.Group(); fore.position.set(0, -2.4 * HS, -ARM); fore.rotation.x = WRIST; pivot.add(fore);
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.32, 1.5, 16), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, 1.35); fore.add(cuff);   // the glove's cuff, turned back at the wrist
-      const sleeve = new THREE.Mesh(sleeveGeo, M(sk.sleeve)); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, 0, 1.75); fore.add(sleeve);   // from the wrist back past the elbow, out of view
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.52, 1.1, 16), M(sk.stripe || sk.cuff)); band.rotation.x = Math.PI / 2; band.position.set(0, 0, 4.35); fore.add(band);
+      if (body) gnomeArm(side, hand);
+      else {   // the old drawn arm, if the gnome could not be built
+        hand.add(handGeo(side));
+        const fore = new THREE.Group(); fore.position.set(0, -2.4 * HS, -ARM); fore.rotation.x = WRIST; pivot.add(fore);
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.32, 1.5, 16), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, 1.35); fore.add(cuff);
+        const sleeve = new THREE.Mesh(sleeveGeo, M(sk.sleeve)); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, 0, 1.75); fore.add(sleeve);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.52, 1.1, 16), M(sk.stripe || sk.cuff)); band.rotation.x = Math.PI / 2; band.position.set(0, 0, 4.35); fore.add(band);
+      }
       // a glow in the palm
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); orb.position.set(0, 0.7, -1.6); hand.add(orb);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); orb.position.set(0, body ? 2.6 : 0.7, body ? -2.4 : -1.6); hand.add(orb);
       const halo = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); orb.add(halo); halo.scale.setScalar(1.9);
       // little crackles of light that jump between the fingers (Lightning Storm)
       const zaps = []; for (let k = 0; k < 3; k++) { const z = new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); z.scale.set(0.12, 2.2, 0.12); hand.add(z); zaps.push(z); }
@@ -757,10 +815,19 @@ export class ViewModel {
     const fly = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })); fly.visible = false;
     g.add(L.pivot); const g2 = new THREE.Group(); g2.add(R.pivot); g2.visible = false;
     this.scene.add(g); this.scene.add(g2); this.scene.add(ring); this.scene.add(fly); g.visible = false; ring.visible = false;
+    this.cWrists = wrists;
     Object.assign(this, { cg: g, cpivot: L.pivot, chand: L.hand, corb: L.orb, chalo: L.halo, czaps: L.zaps, ccrate: crate, cring: ring, cfly: fly, cg2: g2, cR: R });
   }
+  // the hand turns at the wrist as its anchor (chand / cR.hand) is turned; the forearm stays where it is (NOTES 163)
+  wristSync() {
+    for (const W of this.cWrists || []) { const qa = new THREE.Quaternion().setFromEuler(W.hand.rotation); W.wb.quaternion.copy(W.Ql).invert().multiply(qa).multiply(W.Ql).multiply(W.Qb); }
+  }
+  castFresh() {   // the arm is your gnome's: build it again when the look has changed since
+    const L = Meta.lookStr(); if (this.cg && this.cLook !== L) { for (const o of [this.cg, this.cg2, this.cring, this.cfly]) if (o) o.removeFromParent(); this.cg = null; }
+    this.cLook = L; this.castBuild();
+  }
   cast(kind, hex) {
-    this.castBuild(); if (this.hidden || kind === 'none') return;
+    this.castFresh(); if (this.hidden || kind === 'none') return;
     if (kind === 'wild') { this.wildOn(hex); return; }
     const D = { palm: 0.45, repulse: 0.7, bstorm: 0.45, steady: 0.8, blast: 0.62, unload: 0.5, sentry: 0.8, imbue: 0.85, push: 0.55, warp: 0.6, fireball: 0.55, bubble: 0.7, storm: 0.8, implode: 0.62, blinkcast: 0.5, volley: 0.55, comet: 0.75, mirror: 0.7, sanct: 0.8, ball: 0.7, field: 0.8 };
     this.cK = D[kind] ? kind : 'push'; this.cT = 0; this.cDur = D[this.cK]; this.cThrown = false; this.cRingT = -1;
@@ -768,7 +835,7 @@ export class ViewModel {
     this.corb.material.color.copy(col); this.chalo.material.color.copy(col); this.cring.material.color.copy(col);
   }
   // Wild Magic (NOTES 154): the gun goes down, both hands come up and take turns throwing bolts for six seconds
-  wildOn(hex) { this.castBuild(); this.wild = { t: 0, push: [0, 0], col: [new THREE.Color(hex || 0xff7ad8), new THREE.Color(hex || 0xff7ad8)] }; this.cK = null; }
+  wildOn(hex) { this.castFresh(); this.wild = { t: 0, push: [0, 0], col: [new THREE.Color(hex || 0xff7ad8), new THREE.Color(hex || 0xff7ad8)] }; this.cK = null; }
   wildPush(s, rgb) { if (!this.wild) return; const i = s > 0 ? 1 : 0; this.wild.push[i] = 0.14; this.wild.col[i].setRGB(rgb[0], rgb[1], rgb[2]); }
   wildEnd() { if (this.wild) this.wild.out = 0; }
   tickWild(dt) {
@@ -782,7 +849,7 @@ export class ViewModel {
     for (const [i, A] of [[0, { pivot: this.cpivot, hand: this.chand, orb: this.corb, halo: this.chalo }], [1, this.cR]]) {
       const s = i ? 1 : -1; W.push[i] = Math.max(0, W.push[i] - dt); const p = W.push[i] / 0.14, sway = Math.sin(W.t * 5 + i * 2) * 0.4;
       A.pivot.position.set(s * (6.5 + 2.5 * (1 - up)) + s * sway * 0.3, -13 - 14 * (1 - up) + sway, -4 - 4 * p);
-      A.pivot.rotation.set(0.32 + 0.06 * p, -s * 0.14, 0); A.hand.rotation.set(0.12 - 0.25 * p, 0, s * 0.15 * p);
+      A.pivot.rotation.set(0.32 + 0.06 * p, -s * 0.14, 0); A.hand.rotation.set(0.12 - 0.25 * p, 0, s * 0.15 * p); this.wristSync();
       A.orb.material.color.copy(W.col[i]); A.halo.material.color.copy(W.col[i]); A.orb.visible = true; A.orb.scale.setScalar(0.6 + 0.9 * p + 0.1 * Math.sin(W.t * 30 + i));
     }
     return true;
@@ -850,7 +917,7 @@ export class ViewModel {
     this.cg.visible = true;
     if (K === 'imbue') { const pp = L(4), yy = L(5); this.cpivot.position.set(L(1) + 21 * Math.sin(yy) * Math.cos(pp), L(2) - 21 * Math.sin(pp), L(3) + 21 * Math.cos(yy) * Math.cos(pp)); }   // the shoulder, back along the arm from the hand
     else this.cpivot.position.set(L(1), L(2), L(3));
-    this.cpivot.rotation.set(L(4), L(5), 0); this.chand.rotation.set(L(6), 0, L(9));
+    this.cpivot.rotation.set(L(4), L(5), 0); this.chand.rotation.set(L(6), 0, L(9)); this.wristSync();
     const pulse = 1 + 0.12 * Math.sin(this.cT * 40), os = L(7);
     this.corb.visible = os > 0.02; this.corb.scale.setScalar(Math.max(0.01, os * pulse)); this.ccrate.visible = L(8) > 0.5;
     if (K === 'imbue') this.cRoll = -0.5 * sm(0.1, 0.3, t) * (1 - sm(0.75, 1, t));   // the gun turns its flank to the hand

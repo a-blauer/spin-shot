@@ -174,7 +174,7 @@ const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex()
 export const charMat = mat, charShade = shade, charMix = mix;
 const grp = (p, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
 
-export function buildCharacter(look) {
+export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fingers out straight (the first-person cast arm, NOTES 163)
   // The body: a frame (how broad the shoulder, how narrow the waist) and ten sliders. Everything worn hangs on the same
   // groups the body is made of, so a piece fits whatever the body under it is: thick limbs scale what is on them, long
   // limbs stretch the sleeve or the trouser leg and carry the hand, the boot and the gun with them.
@@ -189,7 +189,7 @@ export function buildCharacter(look) {
   const O = cosItem('outfit', look.outfit), L = cosItem('legs', look.legs), H = cosItem('hat', look.hat), F = cosItem('face', look.face), B = cosItem('back', look.back);
   const NS = cosItem('nose', look.nose), BL = cosItem('blush', look.blush), BE = cosItem('beard', look.beard).id, ST = cosItem('stache', look.stache).id;
   const HCI = cosItem('hatcol', look.hatcol), HP = cosItem('hatpat', look.hatpat).id, TIP = cosItem('hattip', look.hattip).id;
-  const root = new THREE.Group(), R = { root, hipY: HIP };
+  const root = new THREE.Group(), R = { root, hipY: HIP, aK };
   const body = R.body = grp(root, 0, HIP, 0); body.scale.set(WX, 1, WZ);
   const st = O.style;
 
@@ -546,7 +546,7 @@ export function buildCharacter(look) {
   // ---- arms: shoulder pivots; the sleeve takes the arm's length and carries the hand (and the gun) out with it
   for (const s of [-1, 1]) {
     const arm = grp(body, s * 36 * SW, 54, 0); R[s < 0 ? 'armL' : 'armR'] = arm; arm.scale.set(ARMW / WX, 1, ARMW / WZ);
-    const sl = grp(arm, 0, 0, 0), wr = grp(arm, 0, -43 * (aK - 1), 0); sl.scale.y = aK; R[s < 0 ? 'wristL' : 'wristR'] = wr;
+    const sl = grp(arm, 0, 0, 0), wr = grp(arm, 0, -43 * (aK - 1), 0); sl.scale.y = aK; R[s < 0 ? 'wristL' : 'wristR'] = wr; R[s < 0 ? 'sleeveL' : 'sleeveR'] = sl;
     // shoulder, upper arm, an elbow, a forearm into the cuff, and a hand with a thumb and fingers
     const SLC = st === 'singlet' ? tone : O.a;   // a singlet leaves the arms bare
     add(arm, G.ball, SLC, 25, 23, 25, 0, 0, 0);
@@ -572,6 +572,7 @@ export function buildCharacter(look) {
     add(sl, G.cyl, st === 'singlet' ? tone : O.c, 18.5, 6, 18.5, 0, -40, 0);                              // cuff
     const bare = GL.id === 'bare', hc = bare ? (st === 'hazmat' || st === 'bones' ? O.b : tone) : GL.a, big = GL.style === 'big' ? 1.3 : GL.style === 'mitt' ? 1.12 : 1, hk = Math.pow(ARMW, -0.5) * (1 - 0.06 * FM);
     const hand = grp(wr, 0, -50, 0); hand.scale.set(big * hk, big, big * hk);     // a thick arm does not mean a hand to match
+    R[s < 0 ? 'handL' : 'handR'] = hand;
     // the hand: hangs down (y), palm facing in toward the body (-s across x), width front to back (z). A sculpted palm,
     // four fingers curled in toward the palm and a thumb across the front: a loose fist, which also holds a gun.
     const HKY = [GL.id, hc, s].join(':'), IN = -s;
@@ -582,9 +583,15 @@ export function buildCharacter(look) {
     } else {
       const sk = (k) => shade(hc, k);
       sweepAB(hand, 'palm' + HKY, [[0, 8, 0], [0, 1, 0], [IN * 0.6, -6, 0]], (t) => [cprof([[0, 4.2], [0.5, 5], [1, 4.4]], t), cprof([[0, 6.6], [0.5, 8.6], [1, 8.4]], t)], () => hc, -1e9, 0.7);
+      if (opts.open) {   // open: the fingers run on out of the palm, a little apart and barely curled; the thumb stands off the front edge
+        for (let k = 0; k < 4; k++) { const z = -6 + k * 4, len = k === 0 || k === 3 ? 0.86 : 1, sp = (k - 1.5) * 0.08;
+          sweepAB(hand, 'fo' + k + HKY, [[s * 0.6, -4.6, z], [s * 0.5, -9 * len, z + sp * 6], [IN * 0.6, -12.6 * len, z + sp * 11], [IN * 1.8, -14.6 * len, z + sp * 13]], (t) => [cprof([[0, 2.5], [1, 2.2]], t), cprof([[0, 2.3], [1, 2.1]], t)], () => sk(k % 2 ? 0.94 : 1), -1e9, 1); }
+        sweepAB(hand, 'to' + HKY, [[IN * 2, 3, 5.4], [IN * 3, -1, 9.6], [IN * 3.2, -5.4, 12.4]], (t) => [cprof([[0, 3], [1, 2.3]], t), cprof([[0, 2.8], [1, 2.2]], t)], () => hc, -1e9, 1);
+      } else {
       for (let k = 0; k < 4; k++) { const z = -6 + k * 4, len = k === 0 || k === 3 ? 0.86 : 1;   // knuckle, down, curled under toward the palm
         sweepAB(hand, 'fg' + k + HKY, [[s * 0.6, -4.6, z], [s * 0.8, -9.6 * len, z], [IN * 2.6, -12.6 * len, z * 0.96], [IN * 5, -10.8 * len, z * 0.94]], (t) => [cprof([[0, 2.3], [1, 2]], t), cprof([[0, 2.1], [1, 1.9]], t)], () => sk(k % 2 ? 0.94 : 1), -1e9, 1); }
       sweepAB(hand, 'th' + HKY, [[IN * 2, 3, 5.4], [IN * 4.6, -1.6, 8.6], [IN * 5, -6.4, 9.2]], (t) => [cprof([[0, 3], [1, 2.3]], t), cprof([[0, 2.8], [1, 2.2]], t)], () => hc, -1e9, 1);
+      }
     }
     if (!bare) {
       // the glove's cuff, flaring a little over the sleeve's cuff; a gauntlet runs up the forearm
