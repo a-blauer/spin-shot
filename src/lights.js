@@ -28,6 +28,10 @@ export const Lights = {
       pick.push({ p: q.p, c: q.c, rad: Math.min(640, 240 + q.size * 7), pow: Math.min(0.5, 0.24 + q.size / 200) * fade, score: q.p.distanceTo(at) });
     }
     pick.sort((a, b) => a.score - b.score);
+    // what reaches the eye itself, for the gun and the hands (drawn in their own space): colour, and the way it comes from
+    const ec = G.lxEye.value.set(0, 0, 0), ed = new THREE.Vector3(), tmp = new THREE.Vector3();
+    for (let i = 0; i < Math.min(MAXL, pick.length); i++) { const q = pick[i], d = q.p.distanceTo(eye), a = Math.max(0, 1 - d / (q.rad * 1.15)); if (a <= 0) continue; const k = a * a * q.pow; ec.x += q.c.r * k; ec.y += q.c.g * k; ec.z += q.c.b * k; ed.addScaledVector(tmp.copy(q.p).sub(eye).normalize(), k); }
+    { const sum = ec.x * 0.45 + ec.y * 0.45 + ec.z * 0.45; ec.multiplyScalar(1 / (1 + sum * 1.6)); if (ed.lengthSq() > 1e-8) G.lxEyeDir.value.copy(ed.normalize().applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()).invert())); }
     for (let i = 0; i < MAXL; i++) { const q = pick[i]; if (!q) { P[i].set(0, -1e6, 0, 1); C[i].set(0, 0, 0); continue; } P[i].set(q.p.x, q.p.y, q.p.z, q.rad); C[i].set(q.c.r * q.pow, q.c.g * q.pow, q.c.b * q.pow); }
   },
 };

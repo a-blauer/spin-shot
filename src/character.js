@@ -6,7 +6,7 @@ import { cosItem, shapeOf } from './cosmetics.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const mats = new Map();
-function mat(c, glow = 0) { const k = c + ':' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow }); m.uniforms.uColor.value.setHex(c); mats.set(k, m); } return mats.get(k); }
+function mat(c, glow = 0) { const k = c + ':' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow, rim: true }); m.uniforms.uColor.value.setHex(c); mats.set(k, m); } return mats.get(k); }
 const G = { dome: new THREE.SphereGeometry(0.5, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 14), cone: new THREE.ConeGeometry(0.5, 1, 14), ball: new THREE.SphereGeometry(0.5, 14, 10), tor: new THREE.TorusGeometry(0.5, 0.09, 6, 18) };
 const geo = new Map();
 function taper(top, bot) { const k = top + '/' + bot; if (!geo.has(k)) geo.set(k, new THREE.CylinderGeometry(top, bot, 1, 14)); return geo.get(k); }
@@ -35,7 +35,7 @@ function sweep(p, c, pts, rads, o = {}) {
   const m = new THREE.Mesh(geo.get(key), mat(c)); p.add(m); return m;
 }
 // the same toon material, shaded per vertex as well (the grooves between locks of hair)
-function matV(c) { const k = 'v' + c; if (!mats.has(k)) { const m = toonMaterial({}); m.uniforms.uColor.value.setHex(c); m.vertexColors = true; mats.set(k, m); } return mats.get(k); }
+function matV(c) { const k = 'v' + c; if (!mats.has(k)) { const m = toonMaterial({ rim: true }); m.uniforms.uColor.value.setHex(c); m.vertexColors = true; mats.set(k, m); } return mats.get(k); }
 // A shell laid over the body: F(u, v) gives, for u across (-1..1) and v down (0..1), a point on the surface under it, that
 // surface's outward direction, how thick the shell stands there and how light it is. The thickness is zero all round the
 // edge, so the front and a shallow back meet and close into one solid piece. Beards and hair are made this way: one

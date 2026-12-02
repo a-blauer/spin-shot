@@ -2331,3 +2331,12 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Wardrobe fix: lower lamp strength ceiling, stronger soft ceiling on summed lamp light, higher glow threshold and lower glow strength. The white flare beside the wardrobe is the old halo sprite and was there before.
 - Tests: tests/lx/ba.py (before/after pairs in the village or a Descent room). Regressions pass.
 - Not done yet: rim light on enemies and gnomes; sun shadows for open-air places; lamp light on the gun and hands (the view model has its own scene); a settings switch for glow; frame-time measurement on real hardware (the harness is software-rendered).
+
+## 199. Lighting, part two (shipped): sun shadows in the village, rim light, lamp light on the gun, settings
+- shadow.js `SunShadow`: one 2048 depth map from the sun over 1500 units ahead of the eye, redrawn every other frame with a plain override material; sprites, lights, the sky and anything with `userData.noShadow` cast nothing. On only in the village (game.render). `top` (760): nothing higher casts, because the great canopy over Thimblewick would otherwise put the whole village in shade.
+- THE RENDERER KEEPS DEPTH REVERSED (near 1, far 0; projection element [10] is positive). The first shadow tests showed nothing for that reason. `G.shRev` tells the shader which way to compare.
+- Rim light (`lxRim` in LX_GLSL, `G.rim`): a bright edge on top of figures where they turn from the eye. On gnomes (character.js materials made with `rim: true`, which sets the LX_RIM define in toonMaterial), enemies (blight.js) and creatures (body3d.js). Not on walls and floors: at a grazing angle a whole flat face would light up.
+- Gun and hands: lights.js works out what the lamps give at the eye and from which side (`G.lxEye`, `G.lxEyeDir`, view space); gunMaterial and vmClothMat add it, so the gun warms beside a fire and flashes with the muzzle.
+- Settings, new LIGHTING group: Light glow (0 to 150%, 0 turns the pass off) and Sun shadows (On/Off).
+- Tests: tests/lx/ba.py now switches all of it off for the "before" side. Regressions pass. Enemy shaders checked by spawning four beside a lamp in a Descent room.
+- Not measured: frame time on real hardware. Not done: sun shadows received by enemies; Descent rooms have no open-sky flag, so none of them has sun shadows.

@@ -25,6 +25,7 @@ import { Projectiles, Hazards, Pickups } from './entities.js';
 import { G as UNI, updateCamBasis, Cam, sprite } from './render.js';
 import { Lights } from './lights.js';
 import { Bloom } from './post.js';
+import { SunShadow } from './shadow.js';
 
 const INF = 1e9;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -962,7 +963,9 @@ export class Game {
     this.drawCable(B.add);
     this.fx.end();
     Lights.update(this.world, cam);   // the eight lights that matter to this view (NOTES 198)
-    if (!this.bloom) { this.bloom = new Bloom(); if (typeof location !== 'undefined' && /[?&]glow=0/.test(location.search)) this.bloom.on = false; }
+    SunShadow.on = !!(this.villageRT && this.villageRT.on) && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5; SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
+    if (!this.bloom) { this.bloom = new Bloom(); this.bloomOff = typeof location !== 'undefined' && /[?&]glow=0/.test(location.search); }
+    { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff; }   // Settings: Light glow (0 turns the pass off)
     R.autoClear = false;
     R.setClearColor(UNI.fogColor.value, 1);
     this.bloom.render(R, () => {

@@ -152,6 +152,7 @@ function material(atlas) {
         vec3 vd = normalize(cameraPosition - vW); float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0);
         c *= 1.0 - smoothstep(0.72, 1.0, rim) * 0.35;
         c += base * (lxLocal(n, vW) + lxBounce(n, band, fogColor));   // lit by the room's lamps (NOTES 198)
+        c += lxRim(n, vW, base, vec3(1.0, 0.98, 0.94));   // a rim of light so it stands off the room (NOTES 199)
         c *= vTint.rgb * spriteTint;
         c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0));   // a status on it (enemies.js animate)
         vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);

@@ -1104,7 +1104,7 @@ document.addEventListener('fullscreenchange', holdKeys);
 // ---- pause / settings panel
 const pauseEl = document.getElementById('pause');
 function applySettings() {
-  if (game) { game.settings.fov = settings.fov || 100; game.settings.shake = settings.shake ?? 1; }
+  if (game) { game.settings.fov = settings.fov || 100; game.settings.shake = settings.shake ?? 1; game.settings.glow = settings.glow ?? 1; game.settings.shadows = settings.shadows ?? 1; }
   audio.setMasterVol(settings.volume ?? 0.8); audio.setSfxVol(settings.sfx ?? 1); audio.setMusicVol(settings.music ?? 0.5);
 }
 function setPaused(p) {
@@ -1117,9 +1117,9 @@ function setPaused(p) {
   const box = pauseEl.querySelector('#pdmg');
   if (box && p && game) { const R = game.player.damageReport().slice(0, 6); box.innerHTML = R.length ? '<h3>DAMAGE TAKEN THIS RUN</h3>' + R.map((r) => `<div><b>${r.pct}%</b> ${r.who.replace(/[<>&]/g, '')} <i>${r.total} over ${r.hits} hit${r.hits > 1 ? 's' : ''}, biggest ${r.max}</i></div>`).join('') : ''; }
 }
-const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', 'Field of view', 80, 120, 1, 100], ['volume', 'Master volume', 0, 1, 0.05, 0.8], ['sfx', 'Sound effects', 0, 1, 0.05, 1], ['music', 'Music', 0, 1, 0.05, 0.5], ['shake', 'Screen shake', 0, 1.5, 0.1, 1]];
-const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']]];
-const fmtSet = (k, v) => { v = parseFloat(v); return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
+const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', 'Field of view', 80, 120, 1, 100], ['volume', 'Master volume', 0, 1, 0.05, 0.8], ['sfx', 'Sound effects', 0, 1, 0.05, 1], ['music', 'Music', 0, 1, 0.05, 0.5], ['shake', 'Screen shake', 0, 1.5, 0.1, 1], ['glow', 'Light glow', 0, 1.5, 0.1, 1], ['shadows', 'Sun shadows', 0, 1, 1, 1]];
+const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']], ['LIGHTING', ['glow', 'shadows']]];
+const fmtSet = (k, v) => { v = parseFloat(v); if (k === 'shadows') return v >= 0.5 ? 'On' : 'Off'; return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
 levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
 menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2><div class="ptabs"><button data-pt="set" class="on">Settings</button><button data-pt="party">Friends</button><button data-pt="music">Music</button></div></div>'

@@ -49,11 +49,12 @@ const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.Icosa
 const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 } };
 function gunMaterial(color, glow, metal, grain = 0) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...INF, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain } },
+    uniforms: { ...INF, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain } },
     vertexShader: /* glsl */`
       uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = (uGunInv * w).xyz; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
+      uniform vec3 uLxEye; uniform vec3 uLxEyeDir;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
       uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
@@ -112,6 +113,7 @@ function gunMaterial(color, glow, metal, grain = 0) {
         c += mix(base, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * metal * 0.5;
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
         c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal);
+        if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);   // the lamps near the shooter light the gun too (NOTES 199)
         c += uColor * uGlow + infLight;
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -140,7 +142,7 @@ function vmClothMat(color, glow, vcol) {
   if (skinMats.has(key)) return skinMats.get(key);
   const m = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, vertexColors: !!vcol,
-    uniforms: { sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow } },
+    uniforms: { uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow } },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); vCol = vec3(1.0);
@@ -149,6 +151,7 @@ function vmClothMat(color, glow, vcol) {
         #endif
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
+      uniform vec3 uLxEye; uniform vec3 uLxEyeDir;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       void main() {
@@ -161,6 +164,7 @@ function vmClothMat(color, glow, vcol) {
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
         c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * 0.3;
+        if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);
         c += base * uGlow;
         gl_FragColor = vec4(c, 1.0);
       }`,

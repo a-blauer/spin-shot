@@ -11,7 +11,7 @@ for a in cams:
         n, r = a.split(':'); c, t = r.split('>'); c = c.split(','); t = t.split(',')
         js = f"const g=__dmh,V=g.villageRT,C=g.camera;const [a,b]=V.w({c[0]},{c[1]}),[e,f]=V.w({t[0]},{t[1]});C.position.set(a,{c[2]},b);C.up.set(0,1,0);C.lookAt(e,{t[2]},f);C.fov=62;C.updateProjectionMatrix();C.updateMatrixWorld();'c'"
     names.append(n)
-    steps += [{"js": js}, {"js": "__lxG.lx.value.set(0,0,0,0);__dmh.bloom&&(__dmh.bloom.on=false);'off'"}, {"wait": 450}, {"shot": f"ba_{n}_0"}, {"js": "__lxG.lx.value.set(1,0,1,0.6);__dmh.bloom.on=true;JSON.stringify([(__dmh.world.lights||[]).length])"}, {"wait": 450}, {"shot": f"ba_{n}_1"}]
+    steps += [{"js": js}, {"js": "__dmh.noSunShadow=true;__lxG.lx.value.set(0,0,0,0);__dmh.bloomOff=true;window.__lxRim&&(__lxRim.value=0);'off'"}, {"wait": 450}, {"shot": f"ba_{n}_0"}, {"js": "__dmh.noSunShadow=false;__lxG.lx.value.set(1,0,1,0.6);__dmh.bloomOff=false;window.__lxRim&&(__lxRim.value=1);JSON.stringify([(__dmh.world.lights||[]).length])"}, {"wait": 450}, {"shot": f"ba_{n}_1"}]
 json.dump({"w": 1120, "h": 630, "query": "&map=6", "steps": steps}, open('/tmp/ba.json', 'w'))
 r = subprocess.run(['python3', '/tmp/shot_fl2.py', '/tmp/ba.json'], capture_output=True, text=True, timeout=1200).stdout
 print([l[:160] for l in r.splitlines() if 'pageerror' in l or 'rror:' in l][:6], [l for l in r.splitlines() if 'js> [' in l][:2])

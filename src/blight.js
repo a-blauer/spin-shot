@@ -160,6 +160,7 @@ export function blightMaterial() {
         vec3 vd = normalize(cameraPosition - vW); float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0);
         c *= 1.0 - smoothstep(0.7, 1.0, rim) * 0.32 * (1.0 - bStyle.x);
         c += base * (lxLocal(n, vW) + lxBounce(n, band, fogColor));   // the room's lamps light them as they light the room (NOTES 198)
+        c += lxRim(n, vW, base, litTint.rgb);   // a rim of light so it stands off the room (NOTES 199)
         c *= vTint.rgb * spriteTint;
         // the glow: the strain's own light, not shaded
         c = mix(c, vGlowC * 1.15, clamp(vGlow, 0.0, 1.0));

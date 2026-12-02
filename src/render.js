@@ -21,9 +21,11 @@ export const G = {
   lx: { value: new THREE.Vector4(1, 0, 1, 0.6) },
   lxPos: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1e5, 0, 1)) },
   lxCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 0)) },
-  shMap: { value: null }, shMat: { value: new THREE.Matrix4() },
+  rim: { value: 1 },   // rim light on figures (NOTES 199)
+  lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
+  shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
 };
-if (typeof window !== 'undefined') window.__lxG = G;
+if (typeof window !== 'undefined') { window.__lxG = G; window.__lxRim = G.rim; }
 export const GRADE_GLSL = /* glsl */`
   uniform vec4 uGrade;
   vec3 gradeCol(vec3 c, vec3 air) {
@@ -37,7 +39,7 @@ export const GRADE_GLSL = /* glsl */`
   }`;
 
 // ---- local light, sky and ground bounce (NOTES 198): shared by every lit material
-export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol };
+export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol, uRim: G.rim };
 export const LX_GLSL = /* glsl */`
   uniform vec4 uLx; uniform vec4 uLxPos[8]; uniform vec3 uLxCol[8];
   // what the lamps near this point add to a surface facing n: two steps, as the sun gives, and it cannot pile up to white
@@ -50,6 +52,13 @@ export const LX_GLSL = /* glsl */`
       s += uLxCol[i] * (smoothstep(0.035, 0.06, v) * 0.4 + smoothstep(0.2, 0.26, v) * 0.6);
     }
     return s * uLx.x / (1.0 + dot(s, vec3(0.7)));
+  }
+  uniform float uRim;
+  // a figure's rim light: a bright edge where it turns away from the eye, strongest on top, so it stands off what is behind it
+  vec3 lxRim(vec3 n, vec3 wp, vec3 base, vec3 lit) {
+    if (uRim <= 0.0) return vec3(0.0);
+    float r = 1.0 - max(dot(n, normalize(cameraPosition - wp)), 0.0);
+    return (base * 0.45 + lit * 0.14) * smoothstep(0.62, 0.8, r) * clamp(n.y * 0.6 + 0.55, 0.0, 1.0) * uRim;
   }
   // the sky tints what faces up in shade, the ground warms what faces down
   vec3 lxBounce(vec3 n, float band, vec3 air) {
@@ -69,13 +78,14 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false } = {}) {
   return new THREE.ShaderMaterial({
+    defines: rim ? { LX_RIM: 1 } : {},
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
       uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade,
-      ...LXU, uShMap: G.shMap, uShMat: G.shMat,
+      ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShRev: G.shRev,
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
@@ -111,7 +121,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       ${FOG}
       ${LX_GLSL}
-      uniform sampler2D uShMap; uniform mat4 uShMat;
+      uniform sampler2D uShMap; uniform mat4 uShMat; uniform float uShRev;
       ${GRADE_GLSL}
       void main() {
         vec3 col = uColor * vCol;
@@ -121,10 +131,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float ndl = dot(n, sunDir);
         float band = smoothstep(-0.03, 0.07, ndl);
         if (uLx.y > 0.0 && band > 0.0) {   // the sun's own shadows: hard-edged, and tinted like every other shaded face
-          vec4 sc = uShMat * vec4(vW + n * 3.0, 1.0); vec3 sp = sc.xyz / sc.w * 0.5 + 0.5;
-          if (sp.x > 0.0 && sp.x < 1.0 && sp.y > 0.0 && sp.y < 1.0 && sp.z < 1.0) {
+          vec4 sc = uShMat * vec4(vW + n * 3.0, 1.0); vec3 sp = sc.xyz / sc.w; sp.xy = sp.xy * 0.5 + 0.5; if (uShRev < 0.5) sp.z = sp.z * 0.5 + 0.5;
+          if (sp.x > 0.0 && sp.x < 1.0 && sp.y > 0.0 && sp.y < 1.0 && sp.z < 1.0 && sp.z > 0.0) {
             float lit = 0.0, e = 1.0 / 2048.0;
-            for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i - (i / 2) * 2) - 0.5, float(i / 2) - 0.5) * e * 1.6; lit += texture2D(uShMap, sp.xy + o).r + 0.0012 > sp.z ? 0.25 : 0.0; }
+            for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i - (i / 2) * 2) - 0.5, float(i / 2) - 0.5) * e * 1.6; float d = texture2D(uShMap, sp.xy + o).r; lit += (uShRev > 0.5 ? sp.z + 0.0012 > d : d + 0.0012 > sp.z) ? 0.25 : 0.0; }
             band *= mix(1.0, smoothstep(0.2, 0.8, lit), uLx.y);
           }
         }
@@ -134,6 +144,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
         c += col * lxBounce(n, band, fogColor);
         if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them
+        #ifdef LX_RIM
+          if (uGlow <= 0.0) c += lxRim(n, vW, col, litTint.rgb);
+        #endif
         c += col * uGlow;
         float f = fogAmount(vW) * clamp(1.0 - uGlow * 0.2, 0.0, 1.0);
         vec3 fc = fogColor;
