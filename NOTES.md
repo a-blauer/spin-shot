@@ -2379,3 +2379,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - This is every lamp in the village and in all levels (they all go through World.Lamp). Lights recorded at load: 616 to 714.
 - Also 204, shadows at the start (the user: "when starting the game the shadows move to where they're supposed to be and you see it happen"): env.js eased the sun toward a place's own angle over several seconds, and the shadows slid with it. The sun is now set at once (the air's colours still ease). shadow.js also holds shadows back until the sun has stood still for a quarter of a second, then brings them up over half a second.
 - With the sun at its true angle the village's dusk sun is low (my earlier village stills were all taken mid-ease, with the sun too high) and long shadows put most of the square in shade. In the village only things up to 420 units cast (`SunShadow.top`) and shadows are at 70% (`SunShadow.max`). Levels: 1100 and full.
+
+## 205. Title logo redrawn
+- The user: the gnome hat and the guns looked poorly designed, "with" looked bad, and the stroke on the text looked corny.
+- `tools/logo/logo_svg.py`: the hat is now a tall soft gnome cap with a flopped, curled tip, a fold, a rolled brown brim and one bullet hole (a stitched patch was tried and dropped: with the hole it read as a pair of eyes). The revolvers are redrawn as single-action six-shooters (long barrel with ejector housing, fluted cylinder, hammer spur, trigger guard, plough-handle grip), larger, tilted, muzzles out, a curl of smoke each.
+- "with" is set in the title's own lettering (Griffy, bone, slim ink line) instead of red script with a bone stroke.
+- "Gnomes"/"Guns": the fat black outline, offset black copy and white inline are gone; a slim ink line and a narrow darker lower edge remain. Hatching fainter.
+- Check with `lx/logo.py out` (logo alone on dark and mid-tone). Not seen on the live title screen in the harness (test mode skips the title).
