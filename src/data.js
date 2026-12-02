@@ -4,7 +4,7 @@ import content from './content.json';
 export const DATA = content;
 // The gun roster (NOTES 168): these are out of the game. They keep their place in the list (saves and the net protocol
 // name guns by their index) but are never offered, owned or shown. Guns have no rarity: every gun is Standard.
-export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Long Rider', 'Lawman AR', "Dragon's Breath", 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box']);
+export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Long Rider', 'Lawman AR', "Dragon's Breath", 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist']);
 for (const w of DATA.weapons) { w.rarity = 'Standard'; w.out = GUNS_OUT.has(w.name); }
 // buffs retired for doing the same job as another one. They keep their slot (saves and the net protocol index
 // upgrades by position) but are never offered again.

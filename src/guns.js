@@ -86,7 +86,7 @@ const FEEL_GUN = {
   Buzzsaw: { cant: [-60, 6, -10], action: 'saw', cycle: 0.3, pos: 4, rise: 2, side: 3, shake: 0.12, reload: 'mag', rp: [10, -12, 34], charge: 'rev', weight: 1.3, cam: { up: 0.4, snap: 0.9, side: 0.5, pat: 'zig' }, flash: 0 },
   'Thunderhead': { pos: 4, rise: 3.4, shake: 0.25, reload: 'charge', rp: [6, -22, 30], action: 'reels', cam: { up: 0.9, snap: 1.3, side: 0.25, fov: 2 }, flash: 1.4, flashTint: [1, 0.9, 0.45] },
   "Fan of Knives": { pos: 3, rise: 3.2, side: 1.6, reload: 'deck', rp: [16, -12, 24], cam: { up: 0.8, snap: 1.1, side: 0.3, pat: 'zig' }, flash: 0 },
-  'Black Cat': { action: 'bolt', cycle: 0.66, shellAt: 0.42, shell: 'rifle', reload: 'mag', rp: [14, -8, 30], charge: 'bolt', weight: 1.3, pos: 9, rise: 5.5, k: 150, d: 15, shake: 0.3, cam: { up: 1.4, snap: 2, side: 0.12, fov: 3 }, flash: 0.25 },
+  'Intervention': { adsNoHand: true, action: 'bolt', cycle: 0.66, shellAt: 0.42, shell: 'rifle', reload: 'mag', rp: [14, -8, 30], charge: 'bolt', weight: 1.3, pos: 9, rise: 5.5, k: 150, d: 15, shake: 0.3, cam: { up: 1.4, snap: 2, side: 0.12, fov: 3 }, flash: 0.25 },
   // --- oddities
   'Come-Back Kid': { odd: true, atk: 'throw', pos: 2.6, rise: 2, side: 1.4, k: 160, weight: 0.8, cam: { up: 0.6, snap: 1.4, side: 0.4 } },
   Whaler: { odd: true, reload: 'muzzle', rp: [-12, -28, 12], pos: 3, rise: 1, k: 110, d: 12, shake: 0.4, weight: 1.6, cam: { up: 1.6, snap: 2.4, side: 0.2, fov: 3.5 } },
@@ -829,19 +829,24 @@ function buildGunWith(vm, W, tier, PAL) {
       Muzzle = V(34, 0, 8); Support = V(16, 0, 2); Sight = 15;
       break;
     }
-    case 'Black Cat': {
-      const eye = C(0x7CFF4A);
-      E([[-10, 3.4], [-30, 0], [-34, 2], [-36, 8], [-33, 9.6], [-30, 7], [-20, 9.4], [-8, 8], [0, 6.4], [28, 6.4], [30, 5], [28, 3.6], [8, 3.4], [2, 2.6], [-2, 0], [-7, -1.6]], 4.4, PAL.black, { bevel: 1.2, round: true, soft: 1.2 });   // stock that curls like a tail
-      T(-6, 14, 4.4, 8.2, PAL.black); T(14, 60, 2.8, 8.2, PAL.steelD); T(60, 72, 4.8, 8.2, PAL.black);                    // integral suppressor
-      part('bolt', -4, 0, 8.2, () => { T(-9.6, 2, 3.2, 8.2, PAL.steelD); Pt(1, -4, 3.2, 7.2, 1.4, 1.4, 5, PAL.steelD, R(0, 0, 55)); Ball(-4, 5.6, 5.6, 2.8, eye, 1.4); });
-      guard(-2, 2.8, PAL.steelD, 7, 4.2);
-      grip(-4.1, 2.6, PAL.black, 10.6, 20, 5.6, 4.2);                                                    // a full grip under the stock's stub, for the hand
-      scope(-2, 20, 12.8, 3.6, PAL.black, eye, 0.55);
-      for (const s of [-1, 1]) E([[-3.4, 14.2], [-0.2, 14.2], [-1.6, 17.4]], 1, PAL.black, { y: s * 1.5, bevel: 0.25 });     // ears on the scope
-      hideAds(() => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) Pt(1, 21, s * 3, 12.6 + (i - 1) * 0.9, 0.25, 0.25, 5, PAL.bone, R(0, 0, 90 + s * (i - 1) * 12)); });   // whiskers at the objective
-      for (const s of [-1, 1]) { E([[2, 5.2], [3.4, 6.4], [4.8, 5.2], [3.4, 4.2]], 0.3, eye, { y: s * 2.3, bevel: 0.04, glow: 1.4 }); }
-      vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => E([[3, 0.4], [-3, 0.4], [-3, -4], [3, -4]], 3.2, PAL.steelD, { bevel: 0.4 }));
-      Muzzle = V(72.5, 0, 8.2); Support = V(22, 0, 2.6); Sight = 13.6;
+    case 'Intervention': {   // after the CheyTac M200 as Modern Warfare 2 had it (NOTES 169): skeleton stock, long railed handguard, fluted barrel, big brake
+      const eye = C(0x7CFF4A), gm = C(0x3a3d44), ink = C(0x1e1f24); gm.metal = 0.7;
+      E([[-6, 3.6], [-6, 9.6], [14, 9.6], [14, 4.2], [10, 3.4]], 4.6, ink, { bevel: 0.5 });                                     // receiver
+      E([[14, 4.2], [14, 8.8], [44, 8.8], [44, 4.8]], 5, gm, { bevel: 0.6, holes: [[[17, 5.4], [17, 7.6], [23, 7.6], [23, 5.4]], [[25, 5.4], [25, 7.6], [31, 7.6], [31, 5.4]], [[33, 5.4], [33, 7.6], [39, 7.6], [39, 5.4]]] });   // long handguard, cut out along both sides
+      rail(-6, 14, 9.6, 2.6, ink); rail(14, 44, 8.8, 2.6, ink);                                                              // rails along the top, a step down onto the handguard
+      T(14, 70, 2.8, 6.8, PAL.steelD); flutes(46, 68, 6.8, 2.8, 6, ink);                                                           // the fluted barrel, free of the handguard
+      E(rect(69, 4.2, 77, 9.4), 4.4, ink, { bevel: 0.2 }); E(rect(69.6, 9.4, 76.4, 9.8), 3.4, PAL.steelD, { bevel: 0.1 }); for (let i = 0; i < 3; i++) both((s) => B(71 + i * 2.2, s * 2.12, 6.8, 1.1, 0.2, 3.4, PAL.black));   // the boxy muzzle brake and its ports
+      part('bolt', -4, 0, 8.2, () => { T(-9.6, 2, 3.2, 8.2, PAL.steelD); Pt(1, -4, 3.2, 7.2, 1.4, 1.4, 5, PAL.steelD, R(0, 0, 55)); Ball(-4, 5.6, 5.6, 2.6, ink); });   // bolt and its knob
+      guard(-2, 2.8, ink, 7, 4.2);
+      grip(-4.1, 2.6, ink, 10.6, 20, 5.6, 4.2);
+      E([[-6, 9.6], [-33, 9.6], [-36, 10.4], [-37.4, 8], [-37.4, -1.2], [-34, -1.8], [-30, -0.6], [-12, 2.2], [-6, 3.8]], 4, ink, { bevel: 0.6, holes: [[[-11, 4.6], [-30, 1.2], [-30, 7.8], [-11, 7.8]]] });   // skeleton stock
+      E(rect(-29, 9.6, -13, 11.4), 3.6, gm, { bevel: 0.6 });                                                                   // cheek riser
+      E(rect(-39.2, -1.6, -37.2, 10.6), 4.6, PAL.black, { bevel: 0.5 });                                                     // recoil pad
+      Tz(-26, -5.4, -0.4, 1.2, PAL.steelD); E(rect(-28, -6.4, -24, -5.4), 2.6, ink, { bevel: 0.3 });                        // the rear monopod
+      scope(-2, 27, 12.8, 3.6, PAL.black, eye, 0.55);   // a long scope; the eyepiece (and so the aimed view) is where the Black Cat's was
+      both((s) => E([[24, 3.6], [40, 4.2], [40, 4.8], [24, 4.2]], 0.8, PAL.steelD, { y: s * 1.6, bevel: 0.15 })); Ty(41, 4.6, 1.6, 4.4, PAL.steelD);   // bipod folded under the handguard
+      vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => E([[3, 0.4], [-3, 0.4], [-3, -4.6], [3, -4.6]], 3.4, ink, { bevel: 0.4 }));
+      Muzzle = V(77.5, 0, 6.8); Support = V(22, 0, 2.6); Sight = 13.6;
       break;
     }
     // ============================================================ ODDITIES: weapons that are not guns
@@ -1577,15 +1582,11 @@ function buildGunWith(vm, W, tier, PAL) {
       pinT(-5, 5, 5.6, 1, BR);
       break;
     }
-    case 'Black Cat': {
-      const eye = C(0x7CFF4A), gold = C(0xE8B62A); gold.metal = 1;
-      for (const x of [61, 64, 67, 70]) Ring(x, 8.2, 5, 0.3, C(0x2c2c36)); T(72, 72.6, 4.2, 8.2, C(0x2c2c36)); Ring(14.4, 8.2, 4.6, 0.6, C(0x2c2c36));   // suppressor bands
-      Ring(-0.6, 8.2, 5, 0.9, PAL.red); Ball(-0.6, 0, 5.4, 1.6, gold);                                    // collar and bell
-      both((s) => { Ball(-20, s * 2.22, 5.2, 1.6, C(0x3a3a46)); for (let i = 0; i < 3; i++) Ball(-21.6 + i * 1.6, s * 2.22, 7.2, 0.9, C(0x3a3a46)); });   // paw print in the stock
-      both((s) => { for (let i = 0; i < 3; i++) B(16 + i * 1.6, s * 2.22, 5, 0.3, 0.12, 2.4, C(0x3a3a46), R(0, 0, 0)); });   // claw marks on the forend
+    case 'Intervention': {
+      groove(-5.6, 13.6, 6.9, 4.62, PAL.black, 0.28); pinT(-4.4, 5, 4.6, 1); pinT(12.6, 6, 4.6, 1);                         // receiver seam and pins
+      screw(-20, 9.2, 4, 1, PAL.steelD); screw(-34.6, 4, 4, 1, PAL.steelD); swivel(-20, 1.2, PAL.steelD); swivel(40, 4.2);   // stock screws, sling studs
+      Ring(14.6, 6.8, 3.2, 0.5, PAL.steelL); crown(77.2, 6.8, 2.8, PAL.steelD);                                               // barrel nut, crown
       on('bolt', () => { for (let i = 0; i < 3; i++) Ring(-8.6 + i * 1.2, 8.2, 3.3, 0.3, C(0x3a3a46)); });
-      screw(-1, 4.2, 4.5, 1, C(0x3a3a46)); swivel(24, 3.5, C(0x3a3a46));
-      both((s) => E([[2, 5.2], [3.4, 6.4], [4.8, 5.2], [3.4, 4.2]], 0.2, BK, { y: s * 2.36, bevel: 0.02 }));
       break;
     }
     default: break;
@@ -1742,10 +1743,10 @@ function buildGunWith(vm, W, tier, PAL) {
         if (t2) { for (let i = 0; i < 4; i++) B(-2 + i * 5, 0, 12.2, 4.4, 1.6, 0.25, C(0xC9CED8), R(14, 0, 0), 0.2); }   // II spare blades racked on top
         if (t3) { Ball(26, 0, 8, 3, g, 3); for (let i = 0; i < 2; i++) Ring(24 - i * 4, 8, 12 - i * 2, 0.6, g, 2.6); E([[-6.2, 11.4], [-1.8, 11.4], [-1.6, 14.6], [-2.6, 16.4], [-5.4, 16.4], [-6.4, 14.6]], 3, PAL.bone, { bevel: 0.6 }); both((s) => Ball(-4, s * 0.7, 14.4, 1.1, g, 2.6)); E(rect(-5, 12, -3, 12.4), 3.1, PAL.black, { bevel: 0.05 }); }   // III a death's head standing on the receiver, eyes lit
         break;
-      case 'Black Cat':
-        both((s) => E([[-36, 8], [-40, 12], [-44, 8], [-42, 14], [-37, 13]], 0.8, PAL.black, { y: s * 0.6, bevel: 0.2 }));   // I tail tip curl
-        if (t2) both((s) => E([[62, 8.2], [68, 8.2], [66, 5.6], [64, 4.6]], 0.5, PAL.bone, { y: s * 1.8, bevel: 0.1 }));     // II claws at the muzzle
-        if (t3) { hideAds(() => both((s) => Ball(19, s * 1.5, 12.8, 1.8, C(0x7CFF4A), 3))); for (let i = 0; i < 4; i++) Ring(40 + i * 5, 8.2, 4.4, 0.5, C(0x7CFF4A), 2.4); }   // III glowing eyes and barrel
+      case 'Intervention':
+        E(rect(-28.6, 11.4, -13.4, 12.2), 3, C(0x8a7a5a), { bevel: 0.3 });                                                   // I a tan cheek pad
+        if (t2) { both((s) => E([[40, 4.6], [42, 4.6], [37, -5.6], [35.6, -5.6]], 0.9, PAL.steelD, { y: s * 2.6, bevel: 0.2 })); }   // II the bipod let down
+        if (t3) { hideAds(() => Hol(28.2, 32, 5.1, 12.8, PAL.black)); for (let i = 0; i < 3; i++) Ring(50 + i * 7, 6.8, 3.4, 0.4, C(0x7CFF4A), 2.4); }   // III a sunshade on the scope, lit bands on the barrel
         break;
       // ---- the oddities: three looks each, every piece set on the body it belongs to
       case 'Come-Back Kid': {

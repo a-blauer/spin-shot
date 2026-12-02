@@ -312,18 +312,18 @@ export const SIG = {
     },
     hud: (p, S) => (S.ammo > 0 && S.ammo < p.magSize(S) ? [`RELOAD THROWS  ${Math.min(45, S.ammo * 3)}`, '#cfd6de'] : null),
   },
-  'Black Cat': {
-    name: 'Jinx', short: 'No crit ceiling: past 100% it rolls double crits. Each shot that does not crit adds +20% crit chance to the next.',
-    text: 'Crit chance has no ceiling on this rifle: anything past 100% is the chance of a double crit, half as hard again. Every shot that fails to crit, or hits nothing, adds +20% to the next until one does.',
-    play: 'The luck gun. Stack crit chance past the point of sense and every shot is the lucky one.', fav: ['Keen Sight', 'Hollow Tip', 'Marksman Scope'], aff: { CritChance: 1.5, CritDamage: 1.5 }, critCap: 9,
+  Intervention: {
+    name: 'Zeroed In', short: 'Each shot that does not crit adds +20% crit chance to the next. Past 100% it can double crit.',
+    text: 'Every shot that fails to crit, or hits nothing, adds +20% crit chance to the next until one does. Crit chance has no ceiling on this rifle: anything past 100% is the chance of a double crit, half as hard again.',
+    play: 'Stack crit chance and every shot lands as a crit.', fav: ['Keen Sight', 'Hollow Tip', 'Marksman Scope'], aff: { CritChance: 1.5, CritDamage: 1.5 }, critCap: 9,
     critAdd: (p, E, C, g) => 0.2 * (g.pity || 0),
     crit(p, E, C, g, rolled, cc) {
-      if (C.cat === undefined) { C.cat = rolled; C.dbl = rolled && cc > 1 && Math.random() < cc - 1; if (rolled) g.pity = 0; if (C.dbl) say(p, E.pos, 'JINX', [0.8, 0.5, 1], 1.3); }
+      if (C.cat === undefined) { C.cat = rolled; C.dbl = rolled && cc > 1 && Math.random() < cc - 1; if (rolled) g.pity = 0; if (C.dbl) say(p, E.pos, 'DOUBLE CRIT', [0.8, 0.95, 1], 1.3); }
       return C.cat;
     },
     pre: (p, E, C) => (C.dbl ? 1.5 : 1),
     after(p, S, W, g, C) { if (!C.cat) g.pity = Math.min(5, (g.pity || 0) + 1); },
-    hud: (p, S, W, g) => (g.pity > 0 ? [`LUCK  +${g.pity * 20}%`, '#c79aff'] : null),
+    hud: (p, S, W, g) => (g.pity > 0 ? [`ZEROED  +${g.pity * 20}%`, '#9fe0ff'] : null),
   },
 };
 

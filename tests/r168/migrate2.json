@@ -1,0 +1,3 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);const old={got:{},claimed:{'a:dwin5':1},stats:{lvCleared:19,'claim:a:dwin5':1},gunXp:{'Black Cat':7000,'Poltergeist':300},owned:{guns:{'Poltergeist':1},cos:{}},modsGun:{'Black Cat':['dmg'],'Poltergeist':['crit']},mods:{dmg:3,crit:1},loadout:['Black Cat','Poltergeist'],rosterV:1,apV:1};localStorage.setItem('dmh-meta-v1',JSON.stringify(old));M.load();return JSON.stringify({own:M.ownedGuns(),xp:M.gunXp('Intervention'),mods:M.modsOn('Intervention'),critHome:M.modHome('crit'),loadout:M.loadout(),sash:M.cosOwned('waist','sash'),dwin5:M.milestone('a:dwin5').reward});})()"}
+]}

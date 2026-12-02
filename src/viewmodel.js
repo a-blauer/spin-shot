@@ -950,7 +950,7 @@ export class ViewModel {
   build() {
     this.clear();
     const W = this.game.data.weapons[this.weaponDef];
-    this.cls = W.feelCls || W.cls;   // the Black Cat is a sniper but keeps the sight it always had (NOTES 168)
+    this.cls = W.feelCls || W.cls;   // the Intervention is a sniper but keeps the sight it always had (NOTES 168)
     const Accent = hex(W.color);
     const Trim = this.weaponTier > 0 ? hex(0xF2C43A) : MetalLight;
     const TrimGlow = this.weaponTier > 0 ? 0.6 + 0.25 * this.weaponTier : 0;
@@ -1752,7 +1752,7 @@ export class ViewModel {
     this.gun.position.copy(p3);
     { const dip = Math.max(this.mDip || 0, this.cDip || 0); if (dip > 0.001) { this.gun.position.y -= dip * 4; this.gun.position.x += dip * 3; } }   // gun hand eases aside to make room
     if (this.wildDown > 0.001) { this.gun.position.y -= this.wildDown * 26; this.gun.position.x += this.wildDown * 6; this.gun.rotation.x -= this.wildDown * 0.6; }   // Wild Magic: the gun is let down out of the way
-    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cDip || 0, this.wildDown || 0) > 0.15) && !this.offG;   // the left hand is busy swinging
+    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cDip || 0, this.wildDown || 0) > 0.15) && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
     // UE pitch (nose up) -> rotation about view x; yaw (right) -> about -y; roll -> about -z
     const P = rot.P + (this.swayRot.x * still + bobRot.x + this.recoilRot.x) * MOVE;
     const Y = rot.Y + (this.swayRot.y * still + bobRot.y + this.recoilRot.y) * MOVE;

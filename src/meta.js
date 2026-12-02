@@ -96,7 +96,7 @@ export const roundXp = (round, diff) => Math.round((30 + 12 * Math.max(1, round 
 export const bossXp = (final, diff) => Math.round((final ? 800 : 120) * (DIFF_XP[diff] || 1));
 
 // starting weapon choices for the lobby loadout
-export const STARTER_GUNS = ['Copperhead', 'Quarter Horse', 'Lawman', 'Sawbuck', 'Iron Mule', 'Black Cat'];   // everyone's from the start (NOTES 168)
+export const STARTER_GUNS = ['Copperhead', 'Quarter Horse', 'Lawman', 'Sawbuck', 'Iron Mule', 'Intervention'];   // everyone's from the start (NOTES 168)
 export const STARTERS = STARTER_GUNS.map((w) => ({ w }));
 
 // ---- class mastery: rounds cleared while playing the class
@@ -212,9 +212,9 @@ ACHIEVEMENTS.push(
   { id: 'nm5', group: 1, name: 'Night Terrors', desc: 'Clear 5 levels with the Nightmare statue woken', stat: 'nmClears', need: 5, renown: 1500 },
   { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmClears', need: 10, renown: 3000 },
   { id: 'nm19', group: 1, name: 'Endless Night', desc: 'Clear level 19 with its Nightmare statue woken', stat: 'nmBest', need: 19, renown: 5000 });
-{ const ODD = { elite25: 'Come-Back Kid', kills250: 'Bear Trap', champ10: 'Old Faithful', nm1: 'Whaler', evo4: 'William Tell', rooms100: 'Loaded Dice', maps3: 'Gusher', dwin5: 'Poltergeist', boss40: 'Fan of Knives' };
+{ const ODD = { elite25: 'Come-Back Kid', kills250: 'Bear Trap', champ10: 'Old Faithful', nm1: 'Whaler', evo4: 'William Tell', rooms100: 'Loaded Dice', maps3: 'Gusher', boss40: 'Fan of Knives' };
   // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
-  const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown' };
+  const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown', dwin5: 'waist:sash' };   // the Poltergeist left too (NOTES 169)
   for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.guns = [ODD[A.id]]; else if (COS[A.id]) A.cos = [COS[A.id]]; } }
 // every piece of clothing a rank or challenge gives: these never drop (cos_drops.js)
 export const REWARD_COS = new Map();
@@ -347,13 +347,15 @@ export const Meta = {
     }
     S.owned.guns = S.owned.guns || {}; S.owned.cos = S.owned.cos || {};
     // the gun roster (NOTES 168): the Gold Rush is the Lawman now, and mods on a gun that left the game come off it
-    if (S.rosterV !== 1) {
-      const ren = (o) => { if (o && typeof o === 'object' && o['Gold Rush'] !== undefined) { if (o.Lawman === undefined) o.Lawman = o['Gold Rush']; delete o['Gold Rush']; } };
+    // (NOTES 169: and the Black Cat is the Intervention)
+    if ((S.rosterV | 0) < 2) {
+      const NEWN = { 'Gold Rush': 'Lawman', 'Black Cat': 'Intervention' };
+      const ren = (o) => { if (!o || typeof o !== 'object') return; for (const a in NEWN) if (o[a] !== undefined) { if (o[NEWN[a]] === undefined) o[NEWN[a]] = o[a]; delete o[a]; } };
       ren(S.gunXp); ren(S.owned.guns); ren(S.asc); ren(S.modsGun); ren(S.hybrid);
-      if (Array.isArray(S.loadout)) S.loadout = S.loadout.map((g) => (g === 'Gold Rush' ? 'Lawman' : g));
-      if (S.starter === 'Gold Rush') S.starter = 'Lawman';
+      if (Array.isArray(S.loadout)) S.loadout = S.loadout.map((g) => NEWN[g] || g);
+      if (NEWN[S.starter]) S.starter = NEWN[S.starter];
       if (S.modsGun) for (const g of Object.keys(S.modsGun)) if (GUNS_OUT.has(g)) delete S.modsGun[g];
-      S.rosterV = 1; dirty = true;
+      S.rosterV = 2; dirty = true;
     }
     // the Forge went from weapon fragments to ascension points: a save from before gets the points its ascensions would
     // have paid (1 + 2 + 3 for a gun's three), a point for every 8 fragments it held, and keeps the Common guns it could

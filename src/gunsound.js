@@ -44,7 +44,7 @@ const P = {
   'Buzzsaw':         { crack: [3800, 2.5, 0.4, 0.05], body: [200, 90, 0.08, 0.4, 'sawtooth'], tone: ['sawtooth', 880, 1500, 0.3, 0.2, 70] },
   'Thunderhead': { crack: [2600, 1.0, 0.6, 0.05], body: [180, 55, 0.12, 0.7, 'sine'], tail: [1400, 0.35, 0.25], tone: ['sine', 1320, 1980, 0.22, 0.16, 0] },
   "Fan of Knives": { crack: [2300, 0.9, 0.75, 0.07], body: [150, 44, 0.15, 0.8, 'sine'], tail: [1100, 0.45, 0.3], tone: ['triangle', 330, 165, 0.35, 0.12, 0] },
-  'Black Cat':       { crack: [1500, 0.5, 1.0, 0.1], body: [90, 22, 0.5, 1.1, 'sine'], tail: [600, 1.6, 0.55], tone: ['sawtooth', 1900, 240, 0.45, 0.14, 11] },
+  'Intervention':    { crack: [1500, 0.5, 1.0, 0.1], body: [90, 22, 0.5, 1.1, 'sine'], tail: [600, 1.6, 0.55], tone: ['sawtooth', 1900, 240, 0.45, 0.14, 11] },
   // oddities: none of these is a powder shot, so each is a voice of its own
   'Whaler':          { crack: [900, 0.6, 0.6, 0.1], tail: [600, 0.3, 0.3], tone: ['triangle', 160, 70, 0.22, 0.3, 0] },
   'Bear Trap':       { crack: [700, 0.6, 0.5, 0.09], tail: [500, 0.25, 0.25], tone: ['triangle', 300, 120, 0.14, 0.18, 0] },
@@ -90,7 +90,7 @@ const REC = {
   'Lawman AR':       ['D', 2, 1.00, 0.6, 1, 0, 0, 0.35],       // 5.56
   'Long Rider':      ['U', 3, 0.97, 0.8, 0, 0, 0, 0.55],       // 7.62x39 carbine
   'Lawman':          ['C', 3, 1.03, 0.6, 1, 0, 0, 0.4],        // AK
-  'Black Cat':       ['W', 2, 0.94, 1.0, 0, 0, 0, 0.9],        // .30-06 bolt action: the sniper rifle (NOTES 168)
+  'Intervention':    ['M', 3, 0.84, 1.0, 0, 0, 0, 1],          // 7.62x54R slowed: a big-bore bolt gun: the sniper rifle (NOTES 168)
   'Sawbuck':         ['O', 2, 0.96, 1.0, 0, 0, 0, 0.9],        // 12 gauge
   "Homesteader":     ['K', 2, 0.94, 1.0, 0, 0, 0, 0.85],       // 12 gauge pump
   'Stampede':        ['H', 2, 1.06, 0.78, 0, 0, 0, 0.65],      // 12 gauge

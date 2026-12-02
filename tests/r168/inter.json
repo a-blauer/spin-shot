@@ -1,0 +1,8 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "window.__dmhHold=true;const g=__dmh,P=g.player;g.godMode=true;g.phase='Intermission';g.phaseTimer=1e9;__sim(30);window.__gi=(n)=>__DATA.weapons.findIndex(w=>w.name===n);P.giveWeapon(__gi('Intervention'));__sim(60);P.W.name+' '+P.W.cls"},
+{"shot": "int_hip"},
+{"js": "const P=__dmh.player;__sim(1,{aim:true});__sim(30,{aim:true});'a'"},
+{"shot": "int_ads"},
+{"js": "(()=>{__sim(30);const u=__modelThumb('gun','Intervention');const d=document.createElement('div');d.id='tt';d.style.cssText='position:fixed;inset:0;background:#c9c2b4;z-index:99999;display:flex;align-items:center;justify-content:center';const i=new Image();i.src=u;i.style.width='1200px';d.appendChild(i);document.body.appendChild(d);return u.length;})()"},
+{"wait": 500, "shot": "int_thumb"}
+]}
