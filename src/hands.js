@@ -24,8 +24,8 @@ export const STD_GRIP = { x: -2, z: 3.8, len: 11.4, rake: 14, th: 5.4, w: 4 };
 export const STD_TRIG = { x: 4.2, z: 2.0 };
 
 // Finger sizes [proximal, middle, distal] and radius at the knuckle. A gnome's gloved hand: short, thick fingers.
-const FING = { index: [4.7, 3.1, 2.3, 1.3], middle: [4.8, 3.1, 2.4, 1.36], ring: [4.5, 2.9, 2.3, 1.3], pinky: [3.8, 2.5, 2.1, 1.18] };
-const THUMB = [3.3, 2.7, 1.5];   // proximal, distal, radius
+const FING = { index: [3.9, 2.6, 2.1, 1.55], middle: [4.0, 2.7, 2.2, 1.62], ring: [3.8, 2.5, 2.1, 1.55], pinky: [3.1, 2.1, 1.9, 1.38] };   // (NOTES 187: shorter and thicker, a gnome's stubby fingers; they were long thin sticks)
+const THUMB = [3.3, 2.7, 1.8];   // proximal, distal, radius
 
 // a finger (or thumb): one smooth tube through its joints, a little fuller at each knuckle, narrowing to a round tip
 function fingerGeo(pts, joints, r0, r1) {
@@ -84,7 +84,7 @@ export function gripHandParts(opt = {}) {
   const parts = [];   // { geo builder args } in gun coordinates, mirrored at the end for a left hand
   const fingers = [['middle', 0.37], ['ring', 0.59], ['pinky', 0.81]];
   if (opt.trigger === false) fingers.unshift(['index', 0.15]);
-  const knuckle = G.straight ? 74 : 110;   // where the fingers leave the palm: just behind the middle of the right side (low on the right of a stock's wrist)
+  const knuckle = G.straight ? 74 : 56;   // where the fingers leave the palm: at the front of the right side, so they go straight round the front strap (NOTES 187: they left from behind the middle and lay flat along the side first)
   for (const [nm, t] of fingers) {
     const [p, m, d, r] = FING[nm], s = t * L, total = p + m + d;
     const pts = cutRun(run(s, knuckle + 14, r + 0.08, -1), total + 1.0);   // starts inside the palm, so the knuckle rises out of it
@@ -93,7 +93,7 @@ export function gripHandParts(opt = {}) {
   if (opt.trigger !== false) {
     // the index: from its knuckle high on the right side, along the frame, in through the guard, its tip on the trigger's face
     const [p, m, d, r] = FING.index, T = opt.trig || STD_TRIG;
-    const A = around(0.15 * L, G.straight ? 62 : 94, r * 0.82), tip = [T.x + 0.95, 0.15, T.z];
+    const A = around(0.15 * L, G.straight ? 62 : 64, r * 0.82), tip = [T.x + 0.95, 0.15, T.z];
     const D = add(tip, mul(nrm([-0.36, 1, 0.16]), d));
     const [Pj, D2] = twoBone(A, D, p, m, [0, 1, 0.45]);
     const tip2 = add(D2, sub(tip, D));
@@ -103,11 +103,11 @@ export function gripHandParts(opt = {}) {
   }
   // the thumb: its root in the ball of the thumb behind and left, forward along the left of the frame
   if (opt.thumb !== false) {
-    const [p, d, r] = THUMB, s = 0.1 * L;
-    const base = around(0.24 * L, G.straight ? 224 : 212, 0.4), mcp = around(s, G.straight ? 262 : 242, r + 0.05);
+    const [p, d, r0t] = THUMB, r = r0t * (G.straight ? 0.84 : 1), s = 0.1 * L;   // slimmer where it lies over the top of a stock, under the sight line
+    const base = around(0.24 * L, G.straight ? 146 : 212, 0.4), mcp = around(s, G.straight ? 132 : 242, r + 0.05);   // on a stock's wrist the thumb lies forward along the right of the top, not across it: the sights stay clear (NOTES 187)
     const fwd = nrm(G.straight ? [1, 0.04, -0.16] : [1, 0.05, -0.06]), ip = add(mcp, mul(fwd, p)), tip = add(ip, mul(nrm([1, 0.28, -0.1]), d));
     const pts = [base, add(base, mul(sub(mcp, base), 0.5)), mcp, ip, tip];
-    parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, base)), len(sub(mcp, base)) + p]), r0: r * 1.12, r1: r * 0.86 });
+    parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, base)), len(sub(mcp, base)) + p]), r0: r * 1.12, r1: r * 0.86, thumb: 1 });
   }
   // the palm and the back of the hand, as one body swept down the grip: thick over the right side behind the knuckles
   // and across the back strap, the ball of the thumb on the left behind the web, and inside the grip everywhere else
@@ -123,9 +123,31 @@ export function gripHandParts(opt = {}) {
     };
     parts.push({ kind: 'side', c, sec: sec2, key: 'palm' + JSON.stringify(G) + span + (opt.thenar === false ? 'n' : '') });
   }
+  // The same hand as solid pads (NOTES 187), for the one-piece mesh (handMesh): the back of the hand over the
+  // metacarpals behind the knuckles, the heel of the palm on the back strap, the ball of the thumb. Each lies on the
+  // grip's own surface (around) and faces out from it.
+  {
+    const out = (s, phi) => nrm(sub(around(s, phi, 1.5), around(s, phi, 0.5)));
+    const K = knuckle, pad = (s0, s1, phi, d, r0, flat) => parts.push({ kind: 'palm', solid: 1, pts: [around(s0 * L, phi, d), around(s1 * L, phi, d)], r0, r1: r0, flat, up: out((s0 + s1) / 2 * L, phi) });
+    // the back of the hand and the heel: a shell of pads side by side from just behind the knuckles round to the back strap
+    // (on a stock's wrist the palm is on the right side only: nothing over the top, where the sights are)
+    if (G.straight) for (const phi of [K + 10, K + 34, K + 56]) pad(0.22, 0.84, phi, 0.55, 2.0, 0.6);
+    else for (const phi of [80, 108, 138, 168, 192]) pad(0.2, 0.85, phi, 0.9, 2.2, 0.72);
+    if (opt.thenar !== false && !G.straight) pad(0.14, 0.52, 226, 0.9, 2.5, 0.74);   // the ball of the thumb
+  }
+  // (the bones of the palm are added below, once the wrist is known)
   // the wrist: out of the back of the palm, behind the grip at the middle of the hand
   const sw = 0.64 * L, wrist = G.straight ? P(L + 2.4, sec(L).f * 0.3, sec(L).w + 0.9) : P(sw, -(sec(sw).b + 3.9), 1.1), inPalm = G.straight ? P(0.8 * L, sec(0.8 * L).f * 0.15, sec(0.8 * L).w - 0.5) : P(0.56 * L, -(sec(0.56 * L).b - 0.4), 1.0);
-  parts.push({ kind: 'tube', pts: [inPalm, wrist], r0: 2.5, r1: 2.9 });
+  parts.push({ kind: 'tube', pts: [inPalm, wrist], r0: 2.5, r1: 2.9, flat: 0.74, up: [0, 1, 0] });   // (flat, up: the wrist's oval in the one-piece mesh)
+  // The bones of the palm (NOTES 187, the user: the fingers did not look attached to the palm): from the wrist a
+  // metacarpal runs to the root of every finger and of the thumb, over the grip's surface, so each finger grows out of
+  // the palm and the palm out of the wrist whatever the grip's size.
+  {
+    const st = [['index', 0.15], ['middle', 0.37], ['ring', 0.59], ['pinky', 0.81]];
+    for (const [nm, t] of st) { const r = FING[nm][3], s = t * L, sm = s * 0.55 + 0.56 * L * 0.45;
+      parts.push({ kind: 'meta', solid: 1, pts: G.straight ? [inPalm, around(sm, knuckle + 30, 0.9), around(s, knuckle + 8, r * 0.9)] : [inPalm, around(sm, 150, 1.1), around(sm * 0.5 + s * 0.5, 104, 1.2), around(s, knuckle + 8, r * 0.9)], r0: 2.0, r1: r * 1.06 }); }
+    if (opt.thumb !== false) parts.push({ kind: 'meta', solid: 1, pts: G.straight ? [inPalm, around(0.24 * L, 146, 0.4)] : [inPalm, around(0.36 * L, 196, 1.0), around(0.24 * L, 212, 0.4)], r0: 2.0, r1: 2.0 });
+  }
   // a left hand is the mirror image; then the whole hand moves across to where the grip is
   const Y0 = G.y || 0, shift = (q) => (q.kind === 'side' ? Object.assign({}, q, { dy: Y0 }) : Object.assign({}, q, { pts: q.pts.map((p) => [p[0], p[1] + Y0, p[2]]) }));
   const out = parts.map((q) => shift(side > 0 ? q : mirrorPart(q))), w = M(wrist);
@@ -133,7 +155,7 @@ export function gripHandParts(opt = {}) {
 }
 function mirrorPart(q) {
   if (q.kind === 'side') { const s = q.sec; return { kind: 'side', c: q.c, sec: (t, a) => s(t, Math.PI - a), key: q.key + 'M' }; }
-  return Object.assign({}, q, { pts: q.pts.map(mirror) });
+  return Object.assign({}, q, { pts: q.pts.map(mirror) }, q.up ? { up: mirror(q.up) } : {});
 }
 
 // ------------------------------------------------------------------------------------------------ the off hand
@@ -164,8 +186,9 @@ export function cupHandParts(held) {
     const [p, d, r] = THUMB, base = [1.8, yc - hw * 0.55, top - pr - 0.4], mcp = [2.9, yc - hw - r * 0.85, H.zB + 0.5];
     const ip = add(mcp, mul(nrm([1, 0.02, 0.18]), p)), tip = add(ip, mul(nrm([1, 0.2, 0.1]), d));
     const pts = [base, mcp, ip, tip];
-    parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, base)), len(sub(mcp, base)) + p]), r0: r * 1.12, r1: r * 0.86 });
+    parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, base)), len(sub(mcp, base)) + p]), r0: r * 1.12, r1: r * 0.86, thumb: 1 });
   }
+  for (const q of parts.slice()) if (q.kind === 'finger') parts.push({ kind: 'meta', solid: 1, pts: [add(heel, [0, 0, -0.4]), q.pts[0]], r0: 1.9, r1: q.thumb ? 1.9 : q.r0 * 1.04 });   // the bones of the palm (NOTES 187)
   // the wrist goes down and back from the heel to the cuff
   const wrist = [-2.2, yc - hw * 0.95 - 0.6, top - 5.2];
   parts.push({ kind: 'tube', pts: [add(heel, [0, 0.4, 0.4]), wrist], r0: 2.6, r1: 2.8 });
@@ -192,8 +215,10 @@ export function fistParts(c, axis, r, up = [0, 0, 1]) {
     const mcp = add(add(c, mul(ax, 3.8)), add(mul(f, -0.4), mul(w, -(r + 1.9))));
     const ip = add(mcp, add(mul(ax, -1.4), mul(f, p * 0.9))), tip = add(ip, add(mul(ax, -1.8), mul(f, d * 0.6)));
     const pts = [b0, mcp, ip, tip];
-    parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, b0)), len(sub(mcp, b0)) + p]), r0: tr * 1.1, r1: tr * 0.86 });
+    parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, b0)), len(sub(mcp, b0)) + p]), r0: tr * 1.1, r1: tr * 0.86, thumb: 1 });
   }
+  for (const q of parts.slice()) if (q.kind === 'finger') parts.push({ kind: 'meta', solid: 1, pts: [add(back, mul(f, -1.2)), q.pts[0]], r0: 1.9, r1: q.thumb ? 1.9 : q.r0 * 1.04 });   // the bones of the palm (NOTES 187)
+  parts.push({ kind: 'tube', solid: 1, pts: [back, add(back, mul(f, -2.4))], r0: 2.5, r1: 2.8, flat: 0.74, up: w });
   return { parts, wrist: add(back, mul(f, -2.4)) };
 }
 
@@ -224,6 +249,7 @@ export function stockGrip(St) {
 
 // geometry for a part (gun coordinates in, viewmodel geometry out)
 export function partGeo(q) {
+  if (q.solid) return null;
   if (q.kind === 'finger') return fingerGeo(q.pts, q.joints, q.r0, q.r1);
   if (q.kind === 'tube') return sculptGeo('ht' + key(q.pts) + q.r0 + '|' + q.r1, () => sweepPath(q.pts, (t) => q.r0 + (q.r1 - q.r0) * t, 14));
   if (q.kind === 'palm') {
@@ -276,3 +302,97 @@ export function solidHand(parts, key, h = 0.17, blend = 0.9) {
   });
 }
 
+
+// ---- One whole hand on a gun (NOTES 187, the user: the hands on the guns were a pile of separate sausages, not a
+// hand). Every hand made above (round a grip, cupped under a handguard, a fist on a bar) is meshed as one body: each
+// finger a chain of capsules through its joints, fuller at the knuckles and narrowing to a round tip; the fingers are
+// kept apart from each other (a crease between neighbours) and melted into the palm's pads where they leave it, so the
+// knuckles rise out of the back of the hand and there is webbing at their roots; the wrist is a flattened oval. Parts
+// of kind 'side' (the old swept palm) are left out: the pads take their place. mitt: one padded glove, fingers together.
+const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k)); return b + (a - b) * h - k * h * (1 - h); };
+const resample = (pts, step) => { const out = [pts[0]]; let last = pts[0]; for (let i = 1; i < pts.length; i++) if (len(sub(pts[i], last)) >= step || i === pts.length - 1) { out.push(pts[i]); last = pts[i]; } return out; };
+// opt.arm { w, dir }: the wrist and the way the forearm leaves it (toward the elbow). The hand's own wrist then runs a
+// little way along the forearm at the forearm's size, so the hand meets the arm in one line (the sleeve's cuff goes over it).
+export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {}) {
+  return sculptGeo('hmeshB' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') : ''), () => {
+    const chains = [], pads = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], PAD = 3.2;
+    const grow = (p) => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - PAD); hi[k] = Math.max(hi[k], p[k] + PAD); } };
+    const chain = (pts0, radOf, group) => { const pts = resample(pts0, 0.7), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
+      const T = cum[cum.length - 1] || 1, rad = cum.map((c) => radOf(c / T, c)); let c = [0, 0, 0]; for (const p of pts) { c = add(c, p); grow(p); } c = mul(c, 1 / pts.length); let R = 0; for (let i = 0; i < pts.length; i++) R = Math.max(R, len(sub(pts[i], c)) + rad[i]);
+      chains.push({ pts, rad, c, R: R + 0.6, group }); };
+    for (const q of parts) {
+      if (q.kind === 'side') continue;
+      if (q.kind === 'palm' || (q.kind === 'tube' && q.flat)) {
+        const a = q.pts[0], b = q.pts[q.pts.length - 1], m = mul(add(a, b), 0.5), r0 = q.kind === 'tube' ? (q.r0 + q.r1) / 2 : q.r0; grow(a); grow(b);
+        pads.push({ a, b, r0: r0 * (mitt ? 1.08 : 1), flat: q.flat || 0.6, up: q.up || [0, 0, 1], c: m, R: len(sub(b, a)) / 2 + r0 + 0.6 });
+        continue;
+      }
+      if (q.kind === 'meta' || q.kind === 'tube') { chain(q.pts, (t) => q.r0 + (q.r1 - q.r0) * t, 'P'); continue; }
+      const J = q.joints || [], fat = mitt ? 1.22 : 1;
+      chain(q.pts, (t, c) => { let k = (q.r0 + (q.r1 - q.r0) * t) * fat; for (const j of J) k *= 1 + 0.1 * Math.exp(-(((t - j) / 0.055) ** 2)); return k * (1 + 0.14 * Math.exp(-(((c - 1.1) / 0.9) ** 2))); }, 'F');   // fuller at each joint and at the knuckle
+    }
+    if (arm) { const d = nrm(arm.dir), w = arm.w; chain([add(w, mul(d, -2.6)), w, add(w, mul(d, 3.2))], (t) => 2.5 + 0.75 * t, 'P'); }
+    const kF = mitt ? 1.5 : 0.14, kP = 1.0, kFP = mitt ? 1.2 : 0.55;
+    // (written out flat, with nothing allocated per call: this runs a few hundred thousand times per hand)
+    const CH = chains.map((F) => ({ n: F.pts.length, x: Float64Array.from(F.pts.map((p) => p[0])), y: Float64Array.from(F.pts.map((p) => p[1])), z: Float64Array.from(F.pts.map((p) => p[2])), r: Float64Array.from(F.rad), cx: F.c[0], cy: F.c[1], cz: F.c[2], R: F.R, P: F.group === 'P' }));
+    const f0 = (px, py, pz) => {
+      let dF = 1e9, dP = 1e9, far = 1e9;
+      for (let q = 0; q < CH.length; q++) {
+        const F = CH[q], ex = px - F.cx, ey = py - F.cy, ez = pz - F.cz, db = Math.sqrt(ex * ex + ey * ey + ez * ez) - F.R; if (db > 1.6) { if (db + 0.6 < far) far = db + 0.6; continue; }
+        let d = 1e9; const X = F.x, Y = F.y, Z = F.z, Rr = F.r;
+        for (let i = 0; i < F.n - 1; i++) { const bx = X[i + 1] - X[i], by = Y[i + 1] - Y[i], bz = Z[i + 1] - Z[i], ax = px - X[i], ay = py - Y[i], az = pz - Z[i]; let t = (ax * bx + ay * by + az * bz) / (bx * bx + by * by + bz * bz); t = t < 0 ? 0 : t > 1 ? 1 : t; const ux = ax - bx * t, uy = ay - by * t, uz = az - bz * t, dd = Math.sqrt(ux * ux + uy * uy + uz * uz) - (Rr[i] + (Rr[i + 1] - Rr[i]) * t); if (dd < d) d = dd; }
+        if (F.P) dP = dP === 1e9 ? d : smin(d, dP, kP); else dF = dF === 1e9 ? d : smin(d, dF, kF);
+      }
+      for (let q = 0; q < pads.length; q++) {
+        const Q = pads[q], ex = px - Q.c[0], ey = py - Q.c[1], ez = pz - Q.c[2], db = Math.sqrt(ex * ex + ey * ey + ez * ez) - Q.R; if (db > 1.6) { if (db + 0.6 < far) far = db + 0.6; continue; }
+        const d = orientEll([px, py, pz], Q.a, Q.b, Q.r0, Q.flat, Q.up); dP = dP === 1e9 ? d : smin(d, dP, kP);
+      }
+      const d = dF === 1e9 ? dP : dP === 1e9 ? dF : smin(dF, dP, kFP);
+      return d < far ? d : far;
+    };
+    // Surface nets over a grid (as sdf.js mesh, without its lighting pass: the mesh's normals are worked out from its
+    // faces afterwards). Most of the box is empty air: the field is asked once per block of cells, and in full only in
+    // blocks near the surface.
+    const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1, Fv = new Float32Array(nx * ny * nz), I = (i, j, k) => i + nx * (j + ny * k);
+    const BS = 5, reach = BS * h * 0.9 + h;
+    for (let k0 = 0; k0 < nz; k0 += BS) for (let j0 = 0; j0 < ny; j0 += BS) for (let i0 = 0; i0 < nx; i0 += BS) {
+      const c = f0(lo[0] + (i0 + BS / 2) * h, lo[1] + (j0 + BS / 2) * h, lo[2] + (k0 + BS / 2) * h), farB = Math.abs(c) > reach + 0.9;
+      for (let k = k0; k < Math.min(nz, k0 + BS); k++) for (let j = j0; j < Math.min(ny, j0 + BS); j++) for (let i = i0; i < Math.min(nx, i0 + BS); i++) Fv[I(i, j, k)] = farB ? c : f0(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+    }
+    const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [];
+    const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], co = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], v = new Float32Array(8);
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      let inn = 0; for (let c = 0; c < 8; c++) { v[c] = Fv[I(i + co[c][0], j + co[c][1], k + co[c][2])]; if (v[c] < 0) inn++; } if (inn === 0 || inn === 8) continue;
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (const [a, b] of E) { if ((v[a] < 0) === (v[b] < 0)) continue; const t = v[a] / (v[a] - v[b]); sx += co[a][0] + (co[b][0] - co[a][0]) * t; sy += co[a][1] + (co[b][1] - co[a][1]) * t; sz += co[a][2] + (co[b][2] - co[a][2]) * t; n++; }
+      vid[I(i, j, k)] = pos.length / 3; pos.push(lo[0] + (i + sx / n) * h, lo[1] + (j + sy / n) * h, lo[2] + (k + sz / n) * h);
+    }
+    const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, d, c, a, c, b); else idx.push(a, b, c, a, c, d); };
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const sN = Fv[I(i, j, k)] < 0;
+      if (sN !== (Fv[I(i + 1, j, k)] < 0)) quad(vid[I(i, j - 1, k - 1)], vid[I(i, j, k - 1)], vid[I(i, j, k)], vid[I(i, j - 1, k)], sN);
+      if (sN !== (Fv[I(i, j + 1, k)] < 0)) quad(vid[I(i - 1, j, k - 1)], vid[I(i - 1, j, k)], vid[I(i, j, k)], vid[I(i, j, k - 1)], sN);
+      if (sN !== (Fv[I(i, j, k + 1)] < 0)) quad(vid[I(i - 1, j - 1, k)], vid[I(i, j - 1, k)], vid[I(i, j, k)], vid[I(i - 1, j, k)], sN);
+    }
+    let top = 0; for (let i = 0; i < pos.length / 3; i++) if (pos[i * 3 + 2] > pos[top * 3 + 2]) top = i;
+    return { pos, idx, check: () => [top, [0, 0, 1]] };
+  });
+}
+// a key for a hand's parts (what handMesh caches on)
+export const handKey = (parts) => { let hsh = 0; const eat = (v) => { hsh = (Math.imul(hsh, 31) + Math.round(v * 50)) | 0; }; for (const q of parts) { if (q.kind === 'side') continue; for (const pt of q.pts) for (const v of pt) eat(v); eat(q.r0 || 0); eat(q.r1 || 0); } return parts.length + ':' + (hsh >>> 0).toString(36); };
+
+// What a glove adds to a fitted hand (NOTES 187): for each finger but the thumb, the stretch of it between two
+// distances from its root (a ring of brass knuckles, a turn of hand wrap), a little proud of the finger; and the line
+// through the fingers at one distance (the bar that joins the rings). Each is a part for partGeo.
+export function fingerBands(parts, a0, a1, lift = 0.26) {
+  const out = [], mids = [];
+  for (const q of parts) {
+    if (q.kind !== 'finger' || q.thumb) continue;
+    const run = [], P = q.pts; let acc = 0;
+    for (let i = 1; i < P.length; i++) { const d = len(sub(P[i], P[i - 1])); if (acc + d >= a0 && acc <= a1) { if (!run.length) run.push(add(P[i - 1], mul(sub(P[i], P[i - 1]), Math.max(0, (a0 - acc) / d)))); run.push(acc + d > a1 ? add(P[i - 1], mul(sub(P[i], P[i - 1]), (a1 - acc) / d)) : P[i]); } acc += d; }
+    if (run.length < 2) continue;
+    out.push({ kind: 'tube', pts: run, r0: q.r0 * 1.14 + lift, r1: q.r0 * 1.14 + lift }); mids.push(run[Math.floor(run.length / 2)]);
+  }
+  if (mids.length > 1) { mids.sort((u, v) => (u[2] - v[2]) || (u[0] - v[0])); out.push({ kind: 'tube', pts: mids, r0: 0.7, r1: 0.7, bar: 1 }); }
+  return out;
+}

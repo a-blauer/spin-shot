@@ -6,8 +6,9 @@ import { toonMaterial, hex, sprite, Atlas, G } from './render.js';
 import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
-import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand } from './hands.js';
+import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand, handMesh, handKey, fingerBands } from './hands.js';
 import { Meta } from './meta.js';
+import { COSMETICS } from './cosmetics.js';
 import { buildCharacter } from './character.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
@@ -115,6 +116,21 @@ function gunMaterial(color, glow, metal, grain = 0) {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
+}
+// Your gnome's arms without their hands, built once per look (NOTES 187): the sleeve group and the wrist group of each
+// arm, to be cloned onto the forearms behind the gun hands.
+let ARMKIT = null;
+function armKit() {
+  const L = Meta.lookStr(); if (ARMKIT && ARMKIT.look === L) return ARMKIT.kit;
+  let kit = null;
+  try {
+    const body = buildCharacter(Meta.look(), {}), RR = body.userData.rig; if (RR.gun) RR.gun.removeFromParent();
+    for (const s of ['L', 'R']) RR['hand' + s].removeFromParent();
+    const pick = (slot) => (COSMETICS[slot] || []).find((it) => it.id === Meta.look()[slot]) || {}, cloth = new THREE.Color(pick('outfit').style === 'singlet' ? (pick('tone').c != null ? pick('tone').c : 0xe2b48a) : Meta.skin().sleeve);   // what the upper sleeve is made of
+    kit = { slL: RR.sleeveL, slR: RR.sleeveR, wrL: RR.wristL, wrR: RR.wristR, aK: RR.sleeveR.scale.y || 1, cloth };
+    for (const k of ['slL', 'slR', 'wrL', 'wrR']) kit[k].removeFromParent();
+  } catch (e) { kit = null; }
+  ARMKIT = { look: L, kit }; return kit;
 }
 // The gnome's own cloth and skin seen up close (the cast arm, NOTES 163): the gun's lighting (key light pulled toward the
 // eye, a second lit band, a cool rim) without metal or infection, and the vertex colours the character's pieces are painted with.
@@ -392,6 +408,25 @@ export class ViewModel {
   }
   // A sculpted piece (its geometry already in viewmodel coordinates) placed at pos in the given parent.
   Mesh(parent, geo, color, glow, pos) { const m = new THREE.Mesh(geo, vmMat(this.grading ? gunGrade(color, glow) : color, glow)); m.position.copy(pos); (parent || this.gun).add(m); this.parts.push(m); return m; }
+  // The forearm behind a hand on the gun is your gnome's own (NOTES 187, the user: show the outfit at the hands): the
+  // sleeve with its stripes, bands, buttons and rolled cuffs, the cuff, the glove's cuff or gauntlet and the wraps round
+  // the wrist, taken off the gnome (character.js) as the cast arm's are (NOTES 163). `at`: the wrist, `to`: the elbow,
+  // both in the gun's coordinates (V); the sleeve runs from the wrist toward the elbow at the gnome's own proportions and
+  // a plain run of the sleeve's cloth carries on to the elbow below the screen. Returns false if the gnome could not be built.
+  gnomeForearm(parent, side, at, to, wK = 1) {
+    const kit = armKit(); if (!kit) return false;
+    const K = 0.41, W3 = P3(at), d3 = P3(to).sub(W3), dist = d3.length(); d3.normalize();
+    const fa = new THREE.Group(), src = side > 0 ? 'R' : 'L', sl = kit['sl' + src].clone(true), wr = kit['wr' + src].clone(true);
+    fa.add(sl); fa.add(wr); fa.scale.set(K * wK, K, K * wK);
+    const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d3);
+    // turn it about its own length so the back of the sleeve (its buttons) is uppermost
+    const v = new THREE.Vector3(0, 0, -1).applyQuaternion(q0), up = new THREE.Vector3(0, 1, 0).addScaledVector(d3, -d3.y); if (up.lengthSq() > 1e-4) { up.normalize(); const ang = Math.atan2(new THREE.Vector3().crossVectors(v, up).dot(d3), v.dot(up)); q0.premultiply(new THREE.Quaternion().setFromAxisAngle(d3, ang)); }
+    fa.quaternion.copy(q0); const yW = 44.2 * kit.aK * K; fa.position.copy(W3).addScaledVector(d3, yW);
+    fa.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; const U = o.material && o.material.uniforms; if (U && U.uColor) o.material = vmClothMat(U.uColor.value, U.uGlow ? U.uGlow.value : 0, o.material.vertexColors); });
+    parent.add(fa);
+    if (dist > yW + 2) { const pt = (k) => V(at.X + (to.X - at.X) * k / dist, at.Y + (to.Y - at.Y) * k / dist, at.Z + (to.Z - at.Z) * k / dist); this.Cap(parent, to, pt(yW - 1.2), 5.1 * wK, kit.cloth, 6.4 * wK); }
+    return true;
+  }
   // Capsule between two points (fingers, wrists, sleeves).
   Cap(parent, a, b, r, color, r2 = r) {
     const A = P3(a), Bv = P3(b), d = Bv.clone().sub(A), len = d.length();
@@ -959,7 +994,10 @@ export class ViewModel {
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
     this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, Meta.gunLevel(W.name) >= 30); } finally { this.grading = false; }
-    const sk = Meta.skin();
+    const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
+    // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
+    const gloveOn = (grp, parts) => { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
+      for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) this.Mesh(grp, geo, hex(GLV.b), 0, O); } };
     const Glove = hex(sk.glove), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
     const SightZ = spec.Sight, MuzzleAt = spec.Muzzle, EjectAt = spec.Eject, SupportRest = spec.Support;
     // Parts fitted at the bench no longer change the model (it made the guns look cluttered); evolving is what changes it.
@@ -999,16 +1037,17 @@ export class ViewModel {
     }
     const g = this.hand = this.scene_(V(0, 0, 0)), O = new THREE.Vector3();
     const RH = gripHandParts({ grip: gs, trig: ts, trigger: !(this.handFit && this.handFit.trigger === false) });
-    for (const q of RH.parts) this.Mesh(g, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
+    { const E0 = [-46, 13.2, -50], W = RH.wrist; this.Mesh(g, handMesh(RH.parts, handKey(RH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(g, RH.parts);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     // the body shows in the arms: weight thickens the sleeve (the hand stays the size the grip was made for), and long
     // arms hold the gun further out at the hip. Down the sights it comes back to the same place whatever the arm.
     const shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight; this.armOff = shp.arms * 2.4;
     {   // the glove's cuff at the wrist, then the sleeve back to the elbow below the screen
       const E = [-46, 13.2, -50], W0 = RH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
       const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
-      this.Cap(g, at(0.4), at(3.6), 3.8, Cuff);
-      this.Cap(g, V(E[0], E[1], E[2]), at(3.2), 5.0 * wK, Sleeve, 6.6 * wK);
-      this.Cap(g, at(6.4), at(7.6), 5.5 * wK, SleeveStripe);
+      if (!this.gnomeForearm(g, 1, at(0.2), V(E[0], E[1], E[2]), wK)) {
+        this.Cap(g, at(0.4), at(3.6), 3.8, Cuff);
+        this.Cap(g, V(E[0], E[1], E[2]), at(3.2), 5.0 * wK, Sleeve, 6.6 * wK);
+        this.Cap(g, at(6.4), at(7.6), 5.5 * wK, SleeveStripe); }
     }
     this.support = this.scene_(SupportRest);
     const sp = this.support;
@@ -1023,13 +1062,14 @@ export class ViewModel {
       const post = this.measurePost(SR);   // an upright fore grip is held like a pistol grip; anything else is cupped from below
       LH = post ? leftGripParts({ x: post.cx, z: 0.8, len: 10.5, rake: 3, th: Math.max(2.2, post.th), w: Math.max(2, post.w) }, { x: 0, y: 0, z: 0 }) : cupHandParts(this.measureHeld(SR));
     }
-    for (const q of LH.parts) this.Mesh(hp, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
+    { const E0 = [-14, -33, -57], W = LH.wrist; this.Mesh(hp, handMesh(LH.parts, handKey(LH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hp, LH.parts);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     const armG = this.supArm = new THREE.Group(); sp.add(armG);
     {   // the forearm comes up from below, so it never crosses the view when the hand works the gun
       const E = [-14, -33, -57], W0 = LH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
       const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
-      this.Cap(armG, at(0.4), at(3.4), 3.6, Cuff);
-      this.Cap(armG, V(E[0], E[1], E[2]), at(3.0), 4.2 * wK, Sleeve, 5.6 * wK);
+      if (!this.gnomeForearm(armG, -1, at(0.2), V(E[0], E[1], E[2]), wK)) {
+        this.Cap(armG, at(0.4), at(3.4), 3.6, Cuff);
+        this.Cap(armG, V(E[0], E[1], E[2]), at(3.0), 4.2 * wK, Sleeve, 5.6 * wK); }
     }
     // The hand that carries a magazine (NOTES 177). Whatever the off hand is shaped to at rest (a fist on a fore grip, a
     // cup under a handguard), a magazine or a cell is carried in a hand made for it: measured from the magazine itself,
@@ -1046,11 +1086,12 @@ export class ViewModel {
         const CH = bar ? cupHandParts({ yR: br, yL: -br, zB: 0.05, zT: Math.min(7, 2 * br) }) : cupHandParts({ yR: hd, yL: -hd, zB: 0.1, zT: Math.max(2.4, Math.min(7, wd)) });   // a magazine: round its front, the palm on its left side, the knuckles upright, the thumb up its back
         this.carryQ = bar ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), d2r(90)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), d2r(-90)));
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
-        for (const q of CH.parts) this.Mesh(cg, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
+        this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT }), Glove, 0, O); gloveOn(cg, CH.parts);   // one whole hand (NOTES 187)
         // its forearm is posed each frame (update): from the wrist, wherever the hand has been turned to, back to the elbow below the screen
         const ca = this.supCarryArm = new THREE.Group(); ca.visible = false; sp.add(ca); this.carryWrist = P3(V(CH.wrist[0], CH.wrist[1], CH.wrist[2]));
-        this.Cap(ca, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, Cuff);
-        this.Cap(ca, V(0, 0, 76), V(0, 0, 3.0), 4.2 * wK, Sleeve, 5.6 * wK);
+        if (!this.gnomeForearm(ca, -1, V(0, 0, 0.2), V(0, 0, 76), wK)) {
+          this.Cap(ca, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, Cuff);
+          this.Cap(ca, V(0, 0, 76), V(0, 0, 3.0), 4.2 * wK, Sleeve, 5.6 * wK); }
         this.magGrab = new THREE.Vector3(bx.min.x - 0.15, bx.min.y + Math.min(3.6, h * 0.5), (bx.min.z + bx.max.z) / 2);   // on its left face, low on it
         if (bar) this.magGrab.set((bx.min.x + bx.max.x) / 2, bx.min.y - 0.05, Math.max((bx.min.z + bx.max.z) / 2, bx.max.z - 4));   // under its tail
       }
