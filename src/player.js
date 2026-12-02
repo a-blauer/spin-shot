@@ -2826,7 +2826,11 @@ export class Player {
       drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true;
     }
     // the tutorial (NOTES 164): the first time through level 1, a Weapon Damage mod drops about halfway through the horde
-    { const g = this.game; if (D && D.level && D.level.n === 1 && !Meta.tipSeen('tutDmg') && g.toSpawn > 0 && g.killed >= Math.floor(g.toSpawn / 2)) { Meta.tipMark('tutDmg'); const M = modOf('dmg'); drop({ kind: 'mod', id: M.id, name: M.name }); modDrop = true; } }
+    { const g = this.game; if (D && D.level && D.level.n === 1 && !Meta.tipSeen('tutDmg') && g.toSpawn > 0 && g.killed >= Math.floor(g.toSpawn / 2)) { Meta.tipMark('tutDmg'); const M = modOf('dmg'); drop({ kind: 'mod', id: M.id, name: M.name }); modDrop = true; this.guarDone = true; } }   // (it is that level's certain new mod)
+    // NOTES 175: every level drops one mod you do not have yet, for certain, from a kill somewhere between a fifth and four fifths of the way through
+    { const g = this.game; if (D && D.level && !this.guarDone && g.toSpawn > 0) {
+      if (this.guarAt === undefined) this.guarAt = Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
+      if (g.killed >= this.guarAt) { this.guarDone = true; const left = MODS.filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = left[Math.floor(Math.random() * left.length)]; drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
     { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) drop({ kind: 'mat', id: M.id, name: M.name }); }

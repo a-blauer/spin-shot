@@ -294,7 +294,7 @@ function rewardLine(R) {
 // what a claimed reward puts on the popup: one card per thing, with a picture
 function rewardCards(M) {
   const R = M.reward, out = [], ups = game.data.upgrades, guns = game.data.weapons;
-  const gun = (name, starter) => { const W = guns.find((w) => w.name === name) || {}; out.push({ img: modelThumb('gun', name), wide: true, name, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: starter ? 'Starting gun' : `${W.cls || 'Gun'}`, desc: (W.desc || '') + (starter ? ' Pick it as your starting gun in the lobby.' : ' Yours now. Pick it in your loadout at the portal.') }); };
+  const gun = (name, starter) => { const W = guns.find((w) => w.name === name) || {}; out.push({ cat: 'Guns', img: modelThumb('gun', name), wide: true, name, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: starter ? 'Starting gun' : `${W.cls || 'Gun'}`, desc: (W.desc || '') + (starter ? ' Pick it as your starting gun in the lobby.' : ' Yours now. Pick it in your loadout at the portal.') }); };
   if (R.starter) gun(R.starter, true);
   if (R.machine && !LEVELS) { const D = MACHINES.find((m) => m.id === R.machine) || {}; out.push({ name: D.name, col: '#9affc0', kind: 'Machine', desc: D.text }); }
   (R.guns || []).forEach((g) => gun(g, false));
@@ -303,8 +303,8 @@ function rewardCards(M) {
   if (!LEVELS) (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
   if (!LEVELS) (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
   if (R.heirloom && !LEVELS) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
-  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your character. Wear it from the character screen.' }); }
-  if (R.renown) out.push({ name: `+${R.renown.toLocaleString()} renown`, col: '#ffcd5a', kind: 'Renown', desc: 'Added to your rank right away.' });
+  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ cat: 'Clothes', sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your gnome. Wear it at Bramble & Bolt.' }); }
+  // (renown is not shown as an unlock: it only fills the rank bar, NOTES 175)
   return out;
 }
 const claimEl = document.createElement('div'); claimEl.id = 'claim'; document.body.appendChild(claimEl);
@@ -316,15 +316,16 @@ function showClaim(list) {
     s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
     return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">EQUIP NOW</button>` : ''}</div></div>`;
   };
-  let h;
-  if (list.length === 1) {
-    const M = list[0];
-    h = `<div class="cbox uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${esc(M.title.toUpperCase())}</h3><div class="chow">${esc(M.how && M.how !== M.title ? M.how : 'Rank reached')}</div><div class="citems">${rewardCards(M).map((C) => card(C)).join('')}</div>`;
-  } else {
-    // several at once: one list of everything, each card saying where it came from
-    { const cards = list.flatMap((M) => rewardCards(M).map((C) => card(C, M.title)));   // the count is of what is shown (NOTES 143)
-    h = `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${cards.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div><div class="citems">${cards.join('')}</div>`; }
-  }
+  // what each brings, by kind (NOTES 175): guns, then clothes, then the rest; renown is left out (it only fills the rank
+  // bar), and a goal that paid only renown shows nothing here at all
+  const CATS = ['Guns', 'Clothes', 'Town', 'Other'], all = list.flatMap((M) => rewardCards(M).map((C) => ({ C, M })));
+  if (!all.length) return;
+  const one = list.filter((M) => rewardCards(M).length).length === 1, M0 = all[0].M;
+  const groups = CATS.map((c) => [c, all.filter((x) => (x.C.cat || 'Other') === c)]).filter(([, L]) => L.length);
+  const body = groups.map(([c, L]) => `<div class="cgrp">${groups.length > 1 || !one ? `<h4>${c}<span>${L.length}</span></h4>` : ''}<div class="citems">${L.map((x) => card(x.C, one ? '' : x.M.title)).join('')}</div></div>`).join('');
+  let h = one
+    ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${esc(M0.title.toUpperCase())}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Rank reached')}</div>${body}`
+    : `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${all.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div>${body}`;
   h += '<button id="cok">Continue</button></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0;
   audio.play('S_LevelUp', 0.7);

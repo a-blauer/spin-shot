@@ -1,0 +1,6 @@
+{"w": 1280, "h": 900, "query": "", "steps": [
+{"js": "(()=>{const g=__dmh,P=g.player;g.godMode=true;g.tip=()=>{};g.descent.setLevel(4);g.descent.enter(1);__sim(30);P.modsRun=['fire','quick','weaken'];P.sparesRun=2;P.cosRun=['neck:bowtie','face:goggles'];P.matsRun=[];P.bindRun=1;P.sporesRun=943;g.victory=true;g.levelDone=true;return 1;})()"},
+{"wait": 1500, "shot": "lvdone"},
+{"js": "(()=>{const g=__dmh;g.victory=false;g.levelDone=false;const M=__meta.Meta;M.setUnlockAll(false);localStorage.clear();M.load();M.setCreated&&M.setCreated();for(let i=0;i<8;i++)M.bump&&M.bump('lvCleared');const s=JSON.parse(localStorage.getItem('dmh-meta-v1')||'{}');s.stats=s.stats||{};s.stats.lvCleared=8;s.stats.xp=2700;s.stats.kills=400;localStorage.setItem('dmh-meta-v1',JSON.stringify(s));M.load();window.__village.enterVillage&&window.__village.enterVillage();__sim(10);g.onVillage('records');return 1;})()"},
+{"wait": 1500, "shot": "claim"}
+]}

@@ -1,0 +1,4 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "(()=>{const g=__dmh;g.godMode=true;g.tip=()=>{};const M=__meta.Meta;M.setUnlockAll(false);window.__res=[];return 1;})()"},
+{"js": "(()=>{const g=__dmh,P=g.player;const runs=[];for(const lv of [4,9]){g.descent.setLevel(lv);g.descent.enter(1);__sim(60);let mods=0,guar=null;const sp=g.pickups.spawn.bind(g.pickups);g.pickups.spawn=(ty,a,am)=>{if(ty==='Loot'&&am.kind==='mod'){mods++;}return sp(ty,a,am);};P.guarDone=false;P.guarAt=undefined;for(let f=0;f<9000&&g.killed<g.toSpawn;f++){for(const E of g.enemies){if(!E.dead&&Math.random()<0.3)E.kill(P,false);}__sim(1);if(P.guarDone&&guar===null)guar=g.killed;}g.pickups.spawn=sp;runs.push({lv,killed:g.killed,toSpawn:g.toSpawn,mods,guarAt:P.guarAt,guarHit:guar});}return JSON.stringify(runs);})()"}
+]}

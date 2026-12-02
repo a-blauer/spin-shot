@@ -183,6 +183,10 @@ body:not(.ready) #title .menu { display: none; }
 #claim h3 { font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 34px; letter-spacing: 0.4px; color: #ffcd5a; margin: 6px 0 0; line-height: 1.05; }
 #claim .chow { color: #b8aa9a; font-size: 16px; font-weight: 600; margin: 4px 0 14px; }
 #claim .citems { display: grid; gap: 10px; }
+#claim .cgrp { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+#claim .cgrp h4 { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 15px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; text-transform: uppercase; color: #b8c890; }
+#claim .cgrp h4 span { color: #8a9a70; font-weight: 600; }
+#claim .cgrp h4::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,165,72,.5), transparent); }
 #claim .cbox.many { width: min(1040px, 100%); } #claim .cbox.many .citems { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); } #claim .cbox.many .cimg { flex-basis: 72px; height: 72px; } #claim .cbox.many .citem.wide .cimg { flex-basis: 132px; height: 72px; } #claim .cbox.many .ctxt b { font-size: 20px; } #claim .cbox.many .ctxt p { font-size: 14px; }
 #claim .citem { display: flex; gap: 14px; align-items: center; background: #38291c; border: 1px solid rgba(255,255,255,0.06); border-left: 4px solid #ffcd5a; border-radius: 12px; padding: 10px 14px; }
 #claim .cimg { flex: 0 0 96px; height: 96px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; } #claim .cimg img { width: 100%; height: 100%; object-fit: contain; }
