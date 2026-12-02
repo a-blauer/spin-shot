@@ -17,6 +17,7 @@ import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lan
 import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, dummy, archeryButt, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
 import { awning, barrel, hay, bench, table, bookcase } from './descent_shapes.js';
 import { wob } from './propkit.js';
+import { mutationBench, mutationRig, labBottle, specimenCage, microscope, balanceScale, fieldBook, mortar, petriTray, sporeVat, VAT, BENCH_TOP } from './village_lab.js';
 import { FEAT } from './data.js';
 
 export const VSIZE = 3000;   // the walkable square, half its side
@@ -147,33 +148,38 @@ export function buildVillage(M, cx, cy) {
     for (const sd of [-1, 1]) { Cyl(V(ex, y + sd * 330, 200), 50, 400, VC.woodD, true, false); Glow(V(ex, y + sd * 330, 420), V(40, 40, 40), GL, 2); }
     VSPOTS.signs.push({ kind: 'spore', o: {}, at: [ex - 14, y, 540], face: [-1, 0], h: 330, glow: 1 });
     Box(V(ex + 260, y, 23), V(560, 220, 1), 0x2e4a3a, false, false); Box(V(ex + 260, y, 23.4), V(520, 180, 1), 0x3e6a52, false, false);
-    // the spore vat
-    const vx = x + 150;
-    Cyl(V(vx, y, 40), 600, 50, stone, true, true); Cyl(V(vx, y, 70), 540, 14, stoneD, false, false);
-    Cyl(V(vx, y, 82), 460, 12, VC.brass, false, false);
-    Glow(V(vx, y, 300), V(380, 380, 430), 0x22c46a, 1); Glow(V(vx, y, 300), V(300, 300, 380), 0x6aff9a, 1);   // the brew, brighter at its heart
-    for (const z of [110, 300, 500]) Cyl(V(vx, y, z), 410, 14, VC.brass, false, false);
-    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; Box(V(vx + Math.cos(a) * 200, y + Math.sin(a) * 200, 300), V(10, 10, 420), VC.brass, false, false); }
-    Ball(V(vx, y, 520), V(410, 410, 150), VC.brass); Cyl(V(vx, y, 600), 50, 60, VC.brass, false, false); Ball(V(vx, y, 640), V(60, 60, 60), GL);
-    Solid(V(vx, y, 280), V(430, 430, 560), true);
-    Lamp(V(vx, y, 330), { r: 0.45, g: 1, b: 0.7 }, 2.4, 1400, false);
+    // the spore vat (NOTES 179): the brew glows inside a brass and stone frame (village_lab.js sporeVat). The brew is
+    // three layers, dim enough to keep their colour: dregs, the body of it, a paler froth; above that the dark headspace.
+    const vx = x + 150, FZ = 18;
+    S(sporeVat(), vx, y, FZ, 0);
+    { const D = VAT.R * 2 - 6, L = (z0, z1, c) => Glow(V(vx, y, FZ + VAT.Z0 + (z0 + z1) / 2), V(D, D, z1 - z0), c, 1);
+      L(-6, 80, 0x0c4a34); L(80, 196, 0x168a58); L(196, 212, 0x2fa878); L(212, 266, 0x0a3226); }
+    for (let i = 0; i < 4; i++) { const a = Math.PI + (i - 1.5) * 0.62; Glow(V(vx + Math.cos(a) * (VAT.R + 26), y + Math.sin(a) * (VAT.R + 26), FZ + 118), V(30, 30, 30), 0x2fae78, 2); }   // the portholes in the boiler band
+    Solid(V(vx, y, 60), V(600, 600, 90), true); Solid(V(vx, y, 290), V(450, 450, 540), true);
+    Lamp(V(vx, y, 330), { r: 0.45, g: 1, b: 0.7 }, 2, 1400, false);   // in the brew, where its flare is out of sight
     // spores hanging in the air round it
     { let sd2 = 11; const r = () => ((sd2 = (sd2 * 16807) % 2147483647) / 2147483647);
       for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 260 + r() * 640, z = 120 + r() * 420, s2 = 7 + r() * 9; Glow(V(vx + Math.cos(a) * d, y + Math.sin(a) * d, z), V(s2, s2, s2), r() < 0.5 ? PALE : GL, 2); } }
     // pipes from the vat to the bench
     for (const sd of [-1, 1]) { Box(V(x - 205, y + sd * 120, 27), V(250, 14, 14), VC.brass, false, false); Box(V(x - 334, y + sd * 120, 50), V(14, 14, 46), VC.brass, false, false); for (const px of [x - 110, x - 300]) Box(V(px, y + sd * 120, 27), V(10, 22, 22), VC.iron, false, false); }   // along the floor, up into the bench
-    // the Mutation Bench: a long table across the room, facing the door; jars of mods glowing on it, a scale, a book
-    const bx = x - 420;
-    S(table(560, 170, 0x6e4a2a, 0x4a2e18), bx, y, 18, 90); Solid(V(bx, y, 50), V(170, 560, 100), true);
+    // the Mutation Bench (NOTES 179): a gunsmith's bench a mycologist has taken over. In the middle a rifle lies in a
+    // cradle with mycelium over it, under the injector arm; to one side the mods themselves, each a fat specimen under
+    // a wire cloche, with bottles of brew behind and the microscope at the end; to the other the growth dishes, the
+    // balance, the field book and the mortar.
+    const bx = x - 420, BZ = 18 + BENCH_TOP;
+    S(mutationBench(600, 190), bx, y, 18, 0); Solid(V(bx, y, 58), V(190, 600, 116), true);
     const MODC = [0xff6a5a, 0x8affc1, 0xffd23a, 0x6ab0ff, 0xd88aff, 0xffa04a];
-    MODC.forEach((c, i) => { const jy = y - 225 + i * 90, jx = bx + (i % 2 ? 20 : -20); Cyl(V(jx, jy, 92), 50, 8, VC.brass, false, false); Glow(V(jx, jy, 122), V(44, 44, 54), c, 1); Cyl(V(jx, jy, 153), 50, 8, VC.brass, false, false); Cyl(V(jx, jy, 162), 18, 10, VC.brass, false, false); });   // jars of mods, glowing through
-    Box(V(bx - 30, y + 250, 98), V(70, 52, 6), 0xe8dcc0, false, false); Box(V(bx - 30, y + 250, 101), V(3, 50, 2), 0x6a4a2a, false, false);   // an open book
-    Cyl(V(bx + 30, y + 250, 104), 30, 14, 0x8a7a5a, false, false);   // a mortar
+    S(mutationRig(0x5fd8a8), bx + 2, y - 8, BZ, 0); Glow(V(bx + 2, y - 10, BZ + 46), V(7, 7, 12), 0x3ad69a, 2);   // the ampoule, lit
+    MODC.forEach((c, i) => { const jy = y - 128 - (i % 3) * 52, jx = bx + (i < 3 ? -44 : 26) + (i % 3 === 1 ? 8 : 0); S(specimenCage(c, i + 1), jx, jy, BZ, i * 40); Glow(V(jx, jy, BZ + 30), V(13, 13, 7), dark(c, 0.72), 2); });   // the mods: six specimens under wire
+    [[0, 1, 64, -108], [2, 3, 70, -150], [1, 5, 62, -196], [4, 0, 66, -244], [3, 2, -6, -282]].forEach(([k, ci, ox, oy]) => S(labBottle(k, MODC[ci]), bx + ox, y + oy, BZ, ox * 7));   // brew, bottled behind them
+    S(microscope(), bx - 46, y - 274, BZ, 0);
+    S(petriTray(MODC), bx - 40, y + 142, BZ, 0); S(balanceScale(), bx + 34, y + 176, BZ, 12); S(fieldBook(), bx - 36, y + 232, BZ, -6); S(mortar(), bx + 44, y + 268, BZ, 30);
+    [[2, 4, 58, 122], [0, 2, 20, 118], [1, 1, 70, 226]].forEach(([k, ci, ox, oy]) => S(labBottle(k, MODC[ci]), bx + ox, y + oy, BZ, oy));
     // shelves of jars and books round the back wall
     for (const [a, len] of [[0, 520], [0.75, 420], [-0.75, 420]]) {
       const px = x + Math.cos(a) * (Rr - 170), py = y + Math.sin(a) * (Rr - 170), yaw = (a * 180) / Math.PI + 90;
       S(bookcase(len, 300, 70, 0x6e4a2a, [0x2e5a4a, 0x5a3a2a, 0x8a6a3a, 0x3a4a6a], 3 + Math.round(a * 10), true), px, py, 18, yaw); Solid(V(px, py, 170), V(len * Math.abs(Math.sin(a)) + 80, len * Math.abs(Math.cos(a)) + 80, 300), true);
-      for (let k = 0; k < 4; k++) { const t = (k - 1.5) / 4, qx = px - Math.sin(a) * len * t, qy = py + Math.cos(a) * len * t; Glow(V(qx, qy, 345), V(26, 26, 34), MODC[(k + Math.round(a * 3) + 6) % 6], 1); }
+      for (let k = 0; k < 4; k++) { const t = (k - 1.5) / 4, qx = px - Math.sin(a) * len * t, qy = py + Math.cos(a) * len * t; S(labBottle((k + Math.round(a * 3) + 6) % 5, MODC[(k + Math.round(a * 3) + 6) % 6], 1.3), qx, qy, 330, k * 70 + 180); }   // bottles along the tops (they were glowing lumps)
     }
     // drying racks: mushrooms hung on lines between the roots
     for (const sd of [-1, 1]) { const ry = y + sd * 640, rx = x + 160; Box(V(rx, ry, 330), V(380, 3, 3), 0x4a3a2a, false, false); for (let k = 0; k < 6; k++) { const hx2 = rx - 170 + k * 68; Box(V(hx2, ry, 305), V(2, 2, 50), 0x4a3a2a, false, false); Ball(V(hx2, ry, 272), V(34, 34, 22), k % 2 ? 0xc8a878 : 0x9a7a54); Cyl(V(hx2, ry, 258), 10, 26, 0xe8dcc0, false, false); } for (const e of [-1, 1]) { Cyl(V(rx + e * 200, ry, 165), 16, 330, VC.woodD, true, false); } }
