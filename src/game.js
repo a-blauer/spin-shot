@@ -64,7 +64,7 @@ export class Game {
     this.pickups = new Pickups(this, this.scene);
     this.vm = new ViewModel(this);
     this.player = new Player(this);
-    this.vm.setWeapon(0, 0, false);
+    this.vm.setWeapon(this.player.weapons[0].def, 0, false);
     this.quest = new Quest(this); this.mech = new Mech(this);
     if (this.map.mode === 'descent') { this.descent = new Descent(this); this.villageRT = new Village(this); }
     this.unlockZone(0, true);

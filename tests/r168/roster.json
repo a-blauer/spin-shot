@@ -1,0 +1,5 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "(()=>{const M=__meta.Meta,W=__DATA.weapons;const inGame=W.filter(w=>!w.out&&!w.cash).map(w=>w.name);const owned=M.ownedGuns();const ms=[];for(const k of ['r3','r5','r7','r9','r11','r13','r15','r17','r19','r21','r23','r25','r27','r29','r31']){const X=M.milestone(k);ms.push(k+':'+((X.reward.guns||[]).concat(X.reward.cos||[]).join('/')))}\nconst lv=[];for(const n of [2,4,6,8,10,12,14,16,17,18,19]){const X=M.milestone('a:lvgun'+n);lv.push(n+':'+((X.reward.guns||[]).concat(X.reward.cos||[]).join('/')))}\nconst unl=new Set();for(const k of Object.keys(window.__metaKeys||{}));\nreturn JSON.stringify({n:inGame.length,inGame,owned,rar:[...new Set(W.map(w=>w.rarity))],slots:inGame.map(n=>M.gunSlots(n)).join(''),loadout:M.loadout(),ms,lv});})()"},
+{"js": "(()=>{const M=__meta.Meta,W=__DATA.weapons;const inGame=W.filter(w=>!w.out&&!w.cash).map(w=>w.name);const how=inGame.filter(n=>!M.ownsGun(n)).map(n=>n+' <- '+(M.howToUnlock('guns',n)||'??'));return JSON.stringify(how);})()"},
+{"js": "(async()=>{const cd=await import('/x.js').catch(()=>null);return 'x'})()"}
+]}

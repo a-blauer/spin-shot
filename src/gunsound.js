@@ -19,7 +19,7 @@ const P = {
   'Quarter Horse':   { crack: [2400, 0.8, 0.7, 0.06], body: [170, 52, 0.11, 0.7, 'sine'], tail: [1300, 0.36, 0.26], mech: [0.2, 2200, 0.08, 2] },
   'Lawman AR':       { crack: [3000, 1.0, 0.55, 0.04], body: [200, 70, 0.07, 0.55, 'triangle'], tail: [1700, 0.16, 0.16], mech: [0.04, 4600, 0.04, 1] },
   'Long Rider':       { crack: [2100, 0.7, 0.78, 0.07], body: [150, 44, 0.14, 0.8, 'sine'], tail: [1000, 0.5, 0.32] },
-  'Gold Rush':         { crack: [3400, 1.6, 0.5, 0.036], body: [220, 80, 0.06, 0.5, 'triangle'], tail: [1900, 0.13, 0.13], tone: ['sine', 2100, 2100, 0.09, 0.06, 0] },
+  'Lawman':          { crack: [3000, 1.0, 0.55, 0.04], body: [200, 70, 0.07, 0.55, 'triangle'], tail: [1700, 0.16, 0.16], mech: [0.04, 4600, 0.04, 1] },
   // shotguns
   'Sawbuck':         { crack: [1300, 0.5, 0.95, 0.11], body: [120, 34, 0.2, 0.95, 'sine'], tail: [800, 0.5, 0.42] },
   "Homesteader":   { crack: [1100, 0.5, 1.0, 0.12], body: [105, 30, 0.24, 1.0, 'sine'], tail: [700, 0.6, 0.46], mech: [0.26, 1500, 0.16, 2] },
@@ -37,7 +37,7 @@ const P = {
   'Fireworks Finale':{ crack: [1800, 0.8, 0.5, 0.06], body: [260, 110, 0.1, 0.5, 'triangle'], tail: [3000, 0.4, 0.25], tone: ['sine', 700, 2600, 0.28, 0.12, 0] },
   // energy
   'Tesla Coil':      { crack: [5200, 3.0, 0.5, 0.05], tail: [4200, 0.18, 0.16], tone: ['sawtooth', 1500, 180, 0.16, 0.2, 55] },
-  "Will-o'-Wisp":    { crack: [2400, 2.0, 0.2, 0.05], tail: [1500, 0.25, 0.1], tone: ['sine', 480, 1250, 0.22, 0.26, 9] },
+  "Will-o'-Wisp":    { crack: [900, 1.2, 0.18, 0.06], tail: [700, 0.22, 0.1], tone: ['sine', 300, 150, 0.16, 0.18, 0] },   // a soft low puff (NOTES 168: it was a high rising whine)
   'Frostbite Beam':  { crack: [6800, 4.0, 0.18, 0.03], tone: ['triangle', 2300, 2050, 0.07, 0.1, 30], soft: true },
   'Hellfire Hose':   { crack: [900, 0.4, 0.3, 0.09], tail: [1700, 0.16, 0.2], tone: ['sawtooth', 130, 100, 0.09, 0.07, 24], soft: true },
   // wonder weapons
@@ -89,7 +89,8 @@ const REC = {
   'Quarter Horse':   ['I', 2, 1.00, 0.85, 0, 0, 0, 0.55],      // .30-30 lever action
   'Lawman AR':       ['D', 2, 1.00, 0.6, 1, 0, 0, 0.35],       // 5.56
   'Long Rider':      ['U', 3, 0.97, 0.8, 0, 0, 0, 0.55],       // 7.62x39 carbine
-  'Gold Rush':       ['C', 3, 1.03, 0.6, 1, 0, 0, 0.4],        // AK
+  'Lawman':          ['C', 3, 1.03, 0.6, 1, 0, 0, 0.4],        // AK
+  'Black Cat':       ['W', 2, 0.94, 1.0, 0, 0, 0, 0.9],        // .30-06 bolt action: the sniper rifle (NOTES 168)
   'Sawbuck':         ['O', 2, 0.96, 1.0, 0, 0, 0, 0.9],        // 12 gauge
   "Homesteader":     ['K', 2, 0.94, 1.0, 0, 0, 0, 0.85],       // 12 gauge pump
   'Stampede':        ['H', 2, 1.06, 0.78, 0, 0, 0, 0.65],      // 12 gauge

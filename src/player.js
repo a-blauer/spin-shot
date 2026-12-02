@@ -43,6 +43,7 @@ const SOFT_ROUNDS = new Set(["Will-o'-Wisp"]);
 const HIT_PAD = 4;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // a wheel wedge or shop offer can be a gun index or a melee code
+const START_DEF = Math.max(0, DATA.weapons.findIndex((w) => w.name === 'Copperhead'));   // what you hold before a loadout is given (the Tin Star is gone, NOTES 168)
 const wdef = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
 const flat = (v) => V3(v.x, 0, v.z);
 const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4 ? f.divideScalar(l) : f.set(0, 0, 0); };
@@ -82,7 +83,7 @@ export class Player {
     this.upgradeOrder = [];
     this.procCd = new Array(DATA.upgrades.length).fill(0);
     this.periodic = new Array(DATA.upgrades.length).fill(0);
-    this.weapons = [0, 1, 2, 3].map((i) => ({ def: i ? -1 : 0, tier: 0, ammo: 0, reserve: 0, mods: [], cores: [], coreXp: [], packs: [], tunes: [], tunePend: 0, altCd: 0, hot: 0 }));
+    this.weapons = [0, 1, 2, 3].map((i) => ({ def: i ? -1 : START_DEF, tier: 0, ammo: 0, reserve: 0, mods: [], cores: [], coreXp: [], packs: [], tunes: [], tunePend: 0, altCd: 0, hot: 0 }));
     this.coreInv = {};   // gun parts carried but not fitted: upgrade index -> how many
     this.bagXp = {};   // and how far each of them is to its next level
     this.turretCores = []; this.turretK = 0; this.turretTier = 0;   // the engineer's turret takes no parts: it evolves from its own kills
@@ -1647,8 +1648,8 @@ export class Player {
     cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip, this.pos.z);
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
     let zoom = 1;
-    switch (this.W.cls) { case 'Sniper': zoom = 0.38; break; case 'Rifle': zoom = 0.7; break; case 'LMG': zoom = 0.75; break; default: zoom = 0.77; }
-    { const O = G.vm.optic; if (O && O.zoom && this.W.cls !== 'Sniper') zoom = Math.min(zoom, O.zoom); }   // a scope magnifies a little; only a sniper's fills the view
+    switch (this.W.feelCls || this.W.cls) { case 'Sniper': zoom = 0.38; break; case 'Rifle': zoom = 0.7; break; case 'LMG': zoom = 0.75; break; default: zoom = 0.77; }
+    { const O = G.vm.optic; if (O && O.zoom && (this.W.feelCls || this.W.cls) !== 'Sniper') zoom = Math.min(zoom, O.zoom); }   // a scope magnifies a little; only a sniper's fills the view
     this.fovKick = interpTo(this.fovKick, 0, dt, 6);
     let tf = (G.settings.fov || 100) + clamp((sp - 700) / 60, 0, 14) + (this.sliding ? 6 : 0) + this.fovKick;
     tf = tf + ((G.settings.fov || 100) * zoom - tf) * this.adsAlpha();
@@ -2005,7 +2006,7 @@ export class Player {
     }
     const fresh = E.health >= E.maxHealth * 0.9;
     let dmg = base * mult;
-    if (SG && SG.pre) dmg *= SG.pre(this, E, C, sgG);
+    if (SG && SG.pre) dmg *= SG.pre(this, E, C, sgG, headshot && !fromProc);
     if (E.sgFrozen > G.time && !(SG && SG.frost)) dmg *= 1 + (E.sgFrozenAmt || 1);
     dmg *= sigAmp(this, E, SG);   // frozen solid: everything but the beam that froze it hits double
     if (crit) dmg *= 2 + this.stat('CritDamage');
@@ -2116,7 +2117,8 @@ export class Player {
     this.game.quest.blast(at, radius);
     const G = this.game;
     G.fx.explosion(at, radius, color, soft);
-    G.audio.playAt('S_Explosion', at, clamp(radius / 300, 0.5, 1.2), 1, 0.1);
+    if (soft) G.audio.playAt('S_Explosion', at, 0.35, 0.62, 0.08);   // a soft round (the Will-o'-Wisp) lands with a low, quiet pop (NOTES 168)
+    else G.audio.playAt('S_Explosion', at, clamp(radius / 300, 0.5, 1.2), 1, 0.1);
     const d = at.distanceTo(this.pos);
     this.addShake(clamp(1 - d / (radius * 4 + 400), 0, 1) * clamp(radius / 250, 0.3, 1.2));
     const skip = ignore instanceof Set ? ignore : null;
@@ -3279,7 +3281,7 @@ export class Player {
         else {
           const W = DATA.weapons[M.pending];
           res(`${W.name.toUpperCase()}${M.reroll ? '  (LUCK RE-SPIN)' : ''}`, RARITY_HEX[W.rarity]);
-          add(`${W.rarity} ${W.cls === 'Wonder' ? 'wonder weapon' : W.cls.toLowerCase()}. ${W.desc}`);
+          add(`${W.cls === 'Wonder' ? 'Wonder weapon' : W.cls}. ${W.desc}`);
           lines.push({ kind: 'stats', items: [['DAMAGE', `${W.dmg}${W.pellets > 1 ? ' x' + W.pellets : ''}`], ['RATE', `${W.rate.toFixed(1)}/s`], ['MAG', `${W.mag}`]] });
           opt('F', 'Claim', { color: gold });
           footer = '[Tab] Leave it';

@@ -1,0 +1,11 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+{"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);localStorage.clear();M.load();window.__village.enterVillage&&window.__village.enterVillage();__sim(60);return 1;})()"},
+{"js": "(()=>{__dmh.onVillage('records');return 1;})()"},
+{"wait": 900},
+{"js": "(()=>{const t=document.querySelector('.vp-tab[data-rt=\"arsenal\"]');t&&t.click();return !!t;})()"},
+{"wait": 1500, "shot": "rec_arsenal"},
+{"js": "(()=>{const t=document.querySelector('.vp-tab[data-rt=\"ranks\"]');t&&t.click();return !!t;})()"},
+{"wait": 900, "shot": "rec_ranks"},
+{"js": "(()=>{const t=document.querySelector('.vp-tab[data-rt=\"challenges\"]');t&&t.click();return !!t;})()"},
+{"wait": 900, "shot": "rec_chal"}
+]}

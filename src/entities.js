@@ -55,9 +55,10 @@ export class Projectiles {
         P.body = part(g, 1, V3(0, 0, 0), V3(D * 0.8, D * 1.8, D * 0.8), [0.9, 0.2, 0.15]);
         part(g, 0, V3(0, D, 0), V3(4, D * 0.6, 4), [1, 0.93, 0.66], 1.3);
         break;
-      case 'Saw':
-        P.body = part(g, 1, V3(0, 0, 0), V3(D * 2.2, 5, D * 2.2), P.color, 0.3);
-        break;
+      case 'Saw': {   // stood on edge like a wheel, rolling forward (NOTES 168: it used to fly flat)
+        const wheel = new THREE.Group(); g.add(wheel); P.wheel = wheel;
+        P.body = part(wheel, 1, V3(0, 0, 0), V3(D * 2.2, 5, D * 2.2), P.color, 0.3); P.body.rotation.z = Math.PI / 2;
+        break; }
       case 'Card':
         P.body = part(g, 0, V3(0, 0, 0), V3(D * 2.2, 2, D * 0.5), [0.8, 0.82, 0.86], 0.5);                 // a spinning blade: long, thin, steel
         part(g, 0, V3(0, 0, 0), V3(D * 0.5, 2.4, D * 0.9), [0.16, 0.14, 0.16], 0.1);
@@ -188,7 +189,7 @@ export class Projectiles {
       if (P.kind === 'Rocket' || P.kind === 'Missile' || P.kind === 'Dagger') { if (P.vel.lengthSq() > 1) P.group.lookAt(P.pos.x + P.vel.x, P.pos.y + P.vel.y, P.pos.z + P.vel.z); if (P.kind === 'Dagger') { P.trail -= dt; if (P.trail <= 0) { P.trail = 0.03; G.fx.puff(P.pos, [0.6, 0.9, 1], 14, 0.25); } } }
       if (P.vel.lengthSq() > 1) {
         if (P.spin) P.group.rotation.y += P.spin * dt;
-        else if (P.kind === 'Saw') P.body.rotation.y += 25 * dt;
+        else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt;
         else if (P.kind === 'Grenade') P.group.rotation.x += 12 * dt;
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());

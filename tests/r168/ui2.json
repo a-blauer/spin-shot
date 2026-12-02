@@ -1,0 +1,10 @@
+{"w": 1440, "h": 900, "query": "", "steps": [
+{"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);localStorage.clear();M.load();window.__village.enterVillage&&window.__village.enterVillage();__sim(60);__dmh.onVillage('gate');return 1;})()"},
+{"wait": 1500, "shot": "gate"},
+{"js": "(()=>{const b=[...document.querySelectorAll('button,div')].find(e=>/^(Next|Loadout|Choose guns)/i.test(e.textContent.trim())&&e.children.length<3);if(b)b.click();return b?b.textContent.trim().slice(0,30):'none';})()"},
+{"wait": 1200, "shot": "gate2"},
+{"js": "(()=>{document.querySelectorAll('#lobby').forEach(e=>e.style.display='none');__dmh.onVillage('shop');return 1;})()"},
+{"wait": 1200},
+{"js": "(()=>{const it=[...document.querySelectorAll('.it')].find(e=>/Tassel/.test(e.textContent));if(it){it.click();it.scrollIntoView({block:'center'});}return it?it.textContent.slice(0,60):'none';})()"},
+{"wait": 900, "shot": "shop_tassel"}
+]}

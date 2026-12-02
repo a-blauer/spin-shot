@@ -1,0 +1,7 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "window.__dmhHold=true;const g=__dmh,P=g.player;g.godMode=true;g.phase='Intermission';g.phaseTimer=1e9;__sim(30);window.__gi=(n)=>__DATA.weapons.findIndex(w=>w.name===n);P.giveWeapon(__gi('Buzzsaw'));__sim(60);__sim(1,{fire:true,firePressed:1});__sim(7);const S=g.projectiles.list.filter(q=>q.kind==='Saw');window.__saw=S[0];S.length+' '+(S[0]&&S[0].pos.toArray().map(Math.round))"},
+{"js": "const g=__dmh,Q=__saw;const c=g.camera;const v=Q.vel.clone().normalize();const side=new __THREE.Vector3(-v.z,0,v.x);c.position.copy(Q.pos).addScaledVector(side,160).add(new __THREE.Vector3(0,30,0));c.lookAt(Q.pos);g.vm&&g.vm.group&&(g.vm.group.visible=false);g.renderer.render(g.scene,c);'ok'"},
+{"shot": "saw_side"},
+{"js": "const g=__dmh,Q=__saw;__sim(2);const c=g.camera;const v=Q.vel.clone().normalize();c.position.copy(Q.pos).addScaledVector(v,-170).add(new __THREE.Vector3(0,40,0));c.lookAt(Q.pos);g.renderer.render(g.scene,c);'ok'"},
+{"shot": "saw_back"}
+]}

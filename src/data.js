@@ -2,6 +2,10 @@
 import content from './content.json';
 
 export const DATA = content;
+// The gun roster (NOTES 168): these are out of the game. They keep their place in the list (saves and the net protocol
+// name guns by their index) but are never offered, owned or shown. Guns have no rarity: every gun is Standard.
+export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Long Rider', 'Lawman AR', "Dragon's Breath", 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box']);
+for (const w of DATA.weapons) { w.rarity = 'Standard'; w.out = GUNS_OUT.has(w.name); }
 // buffs retired for doing the same job as another one. They keep their slot (saves and the net protocol index
 // upgrades by position) but are never offered again.
 const CUT = new Set(["Twin Mount", "Remote Detonator", "Coin Purse", "Paymaster", "Tax Collector", "Trade License", "Tyrant's Purse", "Master Key", "Surgeon's Kit", "Vampire Fang", "Trophy Rack", "Titan's Belt", "Hard Hat", "Second Skin", "Iron Lung", "Barrier Coil", "Close Quarters", "Sharpshooter's Creed", "Hot Streak", "High Ground", "Featherfall", "Wind Chime", "Cowboy Spurs", "Dash Blades", "Fuel Cell", "Wind Walker", "Tailwind Ribbon", "Rattlesnake Skin", "Momentum Core", "Vulture's Due", "Bounty Poster", "Wisp Jar", "Brass Knuckles", "Reaper's Whetstone", "Warlord's Banner", "Lead Weight", "Fencer's Glove", "Wide Swing", "Iron Curtain", "Powder Charge", "Reel Spring", "Grapple Shock", "Eagle Eye", "Haymaker", "Deep Pockets", "Tri-Tip", "Hex Bullets", "Sticky Dynamite", "Chain Reaction", "Avalanche", "Loose Wire", "Air Supremacy", "Hermes' Wings", "Massacre", "Cursed Coin", "Death Warrant", "Apex Predator", "Predator", "Opportunist", "Spotter's Scope", "Thick Skull", "Tool Belt", "Iron Gut", "Gun Belt", "Dead Aim", "Light Pack", "Knuckle Wraps", "Vanguard", "Split Rounds", "Overflow Rounds", "Hangman's Mask", "Overwatch", "Bigger Boom", "Spring Heels", "Thunderclap Boots", "Mantle Spikes", "Colossus"]);
@@ -25,7 +29,7 @@ for (const u of DATA.upgrades) {
   else u.suit = 'Iron';
 }
 export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Cursed'];
-export const RARITY_HEX = { Common: '#d8d8d8', Uncommon: '#5bd65b', Rare: '#4aa3ff', Epic: '#b565f0', Legendary: '#ffb22e', Cursed: '#ff3b3b' };
+export const RARITY_HEX = { Standard: '#f2e8d5', Common: '#d8d8d8', Uncommon: '#5bd65b', Rare: '#4aa3ff', Epic: '#b565f0', Legendary: '#ffb22e', Cursed: '#ff3b3b' };
 export const rarityIndex = (r) => RARITIES.indexOf(r);
 
 export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 'JumpPower', 'ExtraJumps', 'DashCharges', 'DashCooldown', 'GrappleCooldown',
@@ -117,12 +121,10 @@ export function rollUpgradeOfRarity(rarity, stacks) {
   }
   return pool.length ? pool[randInt(0, pool.length - 1)] : -1;
 }
-export function rollWeaponOfRarity(rarity, exA, exB) {
-  let pool = [];
-  for (let tier = rarity; tier >= 0 && pool.length === 0; tier--) {
-    for (let i = 0; i < DATA.weapons.length; i++) if (i !== exA && i !== exB && rarityIndex(DATA.weapons[i].rarity) === tier && !Meta.gunLocked(DATA.weapons[i].name)) pool.push(i);
-  }
-  return pool.length ? pool[randInt(0, pool.length - 1)] : 1;
+export function rollWeaponOfRarity(rarity, exA, exB) {   // guns have no rarity now (NOTES 168): any gun in the game you have unlocked
+  const pool = [];
+  for (let i = 0; i < DATA.weapons.length; i++) { const w = DATA.weapons[i]; if (i !== exA && i !== exB && !w.out && !w.cash && !Meta.gunLocked(w.name)) pool.push(i); }
+  return pool.length ? pool[randInt(0, pool.length - 1)] : DATA.weapons.findIndex((w) => w.name === 'Copperhead');
 }
 // The level is 15 rounds. Difficulty formulas were written for 25, so they read an effective round that covers the same climb.
 // Three difficulties. Nightmare is the game as it was tuned; Hard and Normal scale down from it.

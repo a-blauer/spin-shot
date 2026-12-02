@@ -110,7 +110,7 @@ export function makeVillageUI(H) {
     if (tab === 'guns') {
       for (const x of items) {
         const k = x.name, sel = pick && pick.key === k, st = Meta.starter() === k;
-        h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">STARTING</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.rarity)} ${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">OWNED</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by progress')}</div>` : `<div class="pr ${Meta.ap() < x.price ? 'poor' : ''}">${apt('s')}${fmt(x.price)}</div>`}</div></div>`;
+        h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">STARTING</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">OWNED</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by progress')}</div>` : `<div class="pr ${Meta.ap() < x.price ? 'poor' : ''}">${apt('s')}${fmt(x.price)}</div>`}</div></div>`;
       }
     } else {
       const T = SHOP_TABS.find((q) => q.id === tab); let shown = 0;
@@ -128,8 +128,8 @@ export function makeVillageUI(H) {
     return h + '</div></div></div></div>';
   }
   // where a piece comes from, in the book's words
-  const srcShort = (S2) => (S2.kind === 'any' ? 'Any level' : S2.kind === 'level' ? (() => { const L = levels().find((q) => q.key === S2.key); return L ? `Level ${L.n} only` : 'One level'; })() : '');
-  const srcLong = (S2) => (S2.kind === 'any' ? 'Drops on any level.' : S2.kind === 'level' ? `Drops only on ${lvName(S2.key)}.` : '');
+  const srcShort = (S2) => (S2.kind === 'reward' ? 'Reward' : S2.kind === 'any' ? 'Any level' : S2.kind === 'level' ? (() => { const L = levels().find((q) => q.key === S2.key); return L ? `Level ${L.n} only` : 'One level'; })() : '');
+  const srcLong = (S2) => (S2.kind === 'reward' ? `Reward for ${S2.from}.` : S2.kind === 'any' ? 'Drops on any level.' : S2.kind === 'level' ? `Drops only on ${lvName(S2.key)}.` : '');
   function shopPick() { if (!pick) return null; const L = shopItems(tab); return L.find((x) => (x.gun ? x.name : x.slot + ':' + x.I.id) === pick.key) || null; }
   function shopInfo() {
     const x = shopPick(), box = el.querySelector('#sinfo'), stg = el.querySelector('#sstage'); if (!box) return;
@@ -138,7 +138,7 @@ export function makeVillageUI(H) {
     let h = `<h3>${esc(x.name)}</h3><div class="tags">`;
     if (x.gun) {
       const W = x.w, st = Meta.starter() === x.name;
-      h += `<span class="tag" style="color:${RARITY_HEX[W.rarity]}">${esc(W.rarity)}</span><span class="tag">${esc(W.cls || 'gun')}</span>${x.state === 'owned' ? '<span class="tag own">Owned</span>' : x.state === 'locked' ? '<span class="tag lock">Locked</span>' : ''}${st ? '<span class="tag start">Starting gun</span>' : ''}</div>`;
+      h += `<span class="tag">${esc(W.cls || 'gun')}</span>${x.state === 'owned' ? '<span class="tag own">Owned</span>' : x.state === 'locked' ? '<span class="tag lock">Locked</span>' : ''}${st ? '<span class="tag start">Starting gun</span>' : ''}</div>`;
       h += `<div class="desc">${esc(W.desc || '')}</div><div class="stats"><div><span>DAMAGE</span><b>${Math.round(W.dmg * (W.pellets || 1))}</b></div><div><span>RATE</span><b>${(+W.rate || 0).toFixed(1)}/s</b></div><div><span>MAG</span><b>${W.mag}</b></div><div><span>RELOAD</span><b>${(+W.reload || 0).toFixed(1)}s</b></div></div>`;
       if (x.state === 'owned') h += `<div class="row"><button class="vp-btn ${st ? 'alt' : 'blue'}" id="sact" ${st ? 'disabled' : ''}>${st ? 'Your starting gun' : 'Start runs with it'}</button></div>`;
       else if (x.state === 'locked') h += `<div class="why">${esc(Meta.howToUnlock('guns', x.name) || 'Unlocked by progress, then sold here.')}</div>`;
@@ -150,7 +150,7 @@ export function makeVillageUI(H) {
       h += `<span class="tag">${esc(SLOT_NAMES[x.slot] || x.slot)}</span>${x.state === 'owned' ? '<span class="tag own">Owned</span>' : x.state === 'locked' ? '<span class="tag lock">Locked</span>' : ''}${worn ? '<span class="tag start">Wearing</span>' : ''}</div>`;
       if (x.state === 'owned') h += `<div class="desc">${worn ? 'You have it on.' : 'Yours. Put it on here, or change at your wardrobe at home.'}</div><div class="row"><button class="vp-btn blue" id="swear" ${worn ? 'disabled' : ''}>${worn ? 'Wearing it' : 'Wear it'}</button></div>`;
       else if (x.state === 'locked') h += `<div class="why">From a challenge: ${esc(needText(x.I))}</div><div class="desc">Shown on you on the left, so you know what you are working toward.</div>`;
-      else h += `<div class="why src">${esc(srcLong(x.src))}</div><div class="desc">A rare drop: elites drop pieces more often, and bosses most often. Shown on you on the left.</div>`;
+      else h += `<div class="why src">${esc(srcLong(x.src))}</div><div class="desc">${x.src.kind === 'reward' ? 'It does not drop. Shown on you on the left.' : 'A rare drop: elites drop pieces more often, and bosses most often. Shown on you on the left.'}</div>`;
       if (stg && (!stage || !stg.contains(stage.canvas))) { stg.innerHTML = '<div class="hint">Drag to turn</div>'; stage = stage || makeStage(); stage.attach(stg); }
       if (stage) stage.dress(Object.assign(Meta.look(), { [x.slot]: x.I.id }), x.slot);
     }
@@ -202,7 +202,7 @@ export function makeVillageUI(H) {
   // socket of its own, and evolves a level 30 gun to wake its special. Guns down the left; the picked one on the right.
   let lgun = '', lpick = [];
   function renderLectern() {
-    const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Tin Star']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
+    const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
     const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hy = Meta.hybridOf(lgun), sg = SIGS()[lgun];
     let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
     h += `<div class="vp-body"><div class="lx"><div class="lxguns">`;

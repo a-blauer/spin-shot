@@ -152,7 +152,7 @@ export class Descent {
     this.roster = this.rollRoster(last);
     // two guns for the walls, the better ones the deeper you are; and what the chest at the end will be
     const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'], want = (last < 6 ? [0, 1] : last < 11 ? [1, 2] : last < 16 ? [2, 3] : [3, 4]).map((k) => RAR[k]);
-    const pool = DATA.weapons.map((w, i) => i).filter((i) => i > 0 && !DATA.weapons[i].cash), pick = [];   // nothing that runs on money: there is none down here
+    const pool = DATA.weapons.map((w, i) => i).filter((i) => i > 0 && !DATA.weapons[i].cash && !DATA.weapons[i].out), pick = [];   // nothing that runs on money: there is none down here
     for (let k = 0; k < 2; k++) { const L = pool.filter((i) => !pick.includes(i) && want.includes(DATA.weapons[i].rarity)), L2 = L.length ? L : pool.filter((i) => !pick.includes(i)); pick.push(L2[randInt(0, L2.length - 1)]); }
     this.guns = pick; this.tier = Math.min(3, chestTier(last) + (boss ? 1 : 0));
     this.arrive(true);

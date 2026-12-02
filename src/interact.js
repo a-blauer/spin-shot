@@ -673,7 +673,7 @@ export class Interactable {
       }
       case 'WallBuy': {
         const n = G.data.weapons[this.weapon].name;
-        if (G.descent) { const D = G.data.weapons[this.weapon]; return player && player.hasWeapon(this.weapon) ? `[F] ${n}: refill its ammo` : `[F] Take ${n}\n${D.rarity} ${D.cls.toLowerCase()}.  ${D.desc}`; }
+        if (G.descent) { const D = G.data.weapons[this.weapon]; return player && player.hasWeapon(this.weapon) ? `[F] ${n}: refill its ammo` : `[F] Take ${n}\n${D.cls}.  ${D.desc}`; }
         if (player && player.hasWeapon(this.weapon)) return `[F] ${n} ammo  $${cash(Math.floor(this.cost / 2))}`;
         return `[F] ${n}  $${cash(this.cost)}`;
       }

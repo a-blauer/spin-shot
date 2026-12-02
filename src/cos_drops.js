@@ -2,6 +2,7 @@
 // and drop only there (finer pieces on later levels). Bramble & Bolt shows where each piece comes from.
 import { COSMETICS } from './cosmetics.js';
 import { MATS } from './jewels.js';
+import { REWARD_COS } from './meta.js';   // used inside build() only, after both modules have loaded
 
 export const COS_SLOTS = ['hat', 'hattip', 'outfit', 'legs', 'boots', 'gloves', 'neck', 'shoulder', 'waist', 'face', 'back'];
 export const LEVEL_KEYS = MATS.map((m) => m.level);   // the levels in order, down the valley
@@ -15,6 +16,7 @@ function build() {
   for (const slot of COS_SLOTS) for (const I of COSMETICS[slot] || []) {
     const k = slot + ':' + I.id;
     if ((STARTER[slot] || []).includes(I.id)) SRC[k] = { kind: 'start' };
+    else if (REWARD_COS.has(k)) SRC[k] = { kind: 'reward', from: REWARD_COS.get(k) };   // a rank or challenge gives it; it never drops (NOTES 168)
     else pool.push({ k, w: worth(slot, I) });
   }
   pool.sort((a, b) => a.w - b.w || (a.k < b.k ? -1 : 1));

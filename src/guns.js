@@ -45,6 +45,7 @@ const FEEL_CLASS = {
   Energy: { pos: 0.3, rise: 0.22, side: 0.8, k: 300, d: 24, shake: 0, weight: 1, hip: [0, 0, 0, 0, -1.5, -6], action: 'pulse', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.35, snap: 0.5, side: 0.2 }, flash: 1 },
   Wonder: { pos: 1, rise: 1, side: 1, k: 220, d: 18, shake: 0.15, weight: 1.1, hip: [0, 0, 0, 0, -1.5, -6], action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.5, snap: 0.5, side: 0.2 }, flash: 1 },
   Oddity: { pos: 1, rise: 0.8, side: 0.8, k: 220, d: 18, shake: 0.1, weight: 1.1, hip: [0, 0, 0, 0, -1.5, -6], action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.5, snap: 0.6, side: 0.2 }, flash: 0 },
+  Crossbow: { pos: 1, rise: 0.8, side: 0.8, k: 220, d: 18, shake: 0.1, weight: 1.1, hip: [0, 0, 0, 0, -1.5, -6], action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.5, snap: 0.6, side: 0.2 }, flash: 0 },   // William Tell (NOTES 168): feels as it did as an oddity
 };
 const FEEL_GUN = {
   // --- pistols
@@ -60,7 +61,7 @@ const FEEL_GUN = {
   'Quarter Horse': { action: 'lever', cycle: 0.17, shellAt: 0.42, reload: 'shell', rp: [12, -12, 30], shells: 3, charge: 'lever', pos: 1.3, rise: 1.5, k: 240, cam: { up: 1, snap: 1.7, side: 0.15, fov: 2 }, flash: 1.2 },
   'Lawman AR': { pos: 0.85, rise: 0.75, cam: { up: 0.4, snap: 0.45, side: 0.2, pat: 'S', taper: 0.07 } },
   'Long Rider': { pos: 1.5, rise: 1.4, k: 220, d: 18, shake: 0.12, weight: 1.25, cycle: 0.1, cam: { up: 0.75, snap: 1.2, side: 0.12, pat: 'rand', taper: 0.1, fov: 1.6 }, flash: 1.3 },
-  'Gold Rush': { pos: 0.7, rise: 0.6, side: 0.8, k: 340, cam: { up: 0.3, snap: 0.4, side: 0.12, pat: 'left', taper: 0.08 }, flash: 1, flashTint: [1, 0.85, 0.4] },
+  'Lawman': { pos: 0.7, rise: 0.6, side: 0.8, k: 340, cam: { up: 0.3, snap: 0.4, side: 0.12, pat: 'left', taper: 0.08 } },
   // --- shotguns
   Sawbuck: { reload: 'break', rp: [8, -16, 26], pos: 2.6, rise: 1.6, k: 140, d: 14, shake: 0.45, action: 'hammers', shell: null, weight: 1, cam: { up: 2.6, snap: 3.6, side: 0.5, pat: 'zig', fov: 4.5 }, flash: 2 },
   "Homesteader": { action: 'pump', cycle: 0.42, shellAt: 0.5, supOn: 'pump', charge: 'pump', cam: { up: 1.9, snap: 2.4, side: 0.35, fov: 3 } },
@@ -114,8 +115,8 @@ const FEEL_GUN = {
   'One-Armed Bandit': { odd: true, action: 'reels', shell: null, pos: 0.8, rise: 0.6, cam: { up: 0.36, snap: 0.42, side: 0.18, pat: 'S', taper: 0.07 }, flashTint: [1, 0.85, 0.4] },
 };
 export const gunFeel = (W) => {
-  const f = Object.assign({ action: 'none', weight: 1, flash: 1 }, FEEL_CLASS[W.cls] || FEEL_CLASS.Rifle, FEEL_GUN[W.name] || {});
-  f.cam = Object.assign({ up: 0.4, snap: 0.5, side: 0.2, pat: 'rand', taper: 0, fov: 0 }, (FEEL_CLASS[W.cls] || FEEL_CLASS.Rifle).cam, (FEEL_GUN[W.name] || {}).cam);
+  const f = Object.assign({ action: 'none', weight: 1, flash: 1 }, FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle, FEEL_GUN[W.name] || {});
+  f.cam = Object.assign({ up: 0.4, snap: 0.5, side: 0.2, pat: 'rand', taper: 0, fov: 0 }, (FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle).cam, (FEEL_GUN[W.name] || {}).cam);
   if (f.cycle === undefined) f.cycle = 0.08;
   if (f.shellAt === undefined) f.shellAt = 0;
   return f;
@@ -528,16 +529,16 @@ function buildGunWith(vm, W, tier, PAL) {
       Muzzle = V(59.5, 0, 7.4); Support = V(24, 0, 3); Sight = 13.4;
       break;
     }
-    case 'Gold Rush': {
-      const gold = C(0xE0AC2A), goldD = C(0xA87818); gold.metal = 1; goldD.metal = 0.9;
-      E([[-7, 4.4], [-7, 9.6], [14, 9.6], [14, 4.4]], 4.2, gold, { bevel: 0.5, glow: 0.15 });
+    case 'Lawman': {
+      const gold = PAL.steel, goldD = PAL.steelD;   // a plain working rifle now (NOTES 168): blued steel and walnut
+      E([[-7, 4.4], [-7, 9.6], [14, 9.6], [14, 4.4]], 4.2, gold, { bevel: 0.5 });
       E([[-5, 9.6], [-5, 12.6], [9, 12.6], [11, 9.6]], 1.6, goldD, { bevel: 0.3, holes: [[[-3.6, 10.2], [-3.6, 11.6], [8, 11.6], [9, 10.2]]] });   // carry handle
-      E([[-7, 9.4], [-7, 5], [-24, 2.4], [-26, 2.6], [-26, 10], [-24, 10.2]], 4, PAL.bone, { bevel: 0.9, round: true, soft: 1.2 });   // ivory stock
-      T(14, 32, 5.4, 7.2, PAL.bone); for (let i = 0; i < 6; i++) Ring(16.4 + i * 2.6, 7.2, 5.9, 0.5, goldD);
-      T(32, 46, 2.4, 7.2, gold, 0, 0.15); E([[36, 7.6], [38, 7.6], [37.6, 12.6], [36.4, 12.6]], 1.4, goldD, { bevel: 0.2 }); T(46, 50, 3.4, 7.2, goldD);
-      grip(-2, 4.6, PAL.bone, 11.4, 16, 5.2, 3.8); guard(0.6, 4.4, goldD, 6.6, 4.4);
-      for (const s of [-1, 1]) { Ty(4, 7, 3.6, 0.3, PAL.bone, s * 2.2); E([[2.6, 6.2], [5.4, 7.8], [5, 8.2], [4, 7.6], [3, 8], [2.4, 7.4], [3.4, 7]], 0.2, gold, { y: s * 2.4, bevel: 0.03 }); }   // pickaxe medallion
-      part('charge', 8, -2.3, 8.4, () => { Ball(8, -3.2, 8.4, 1.8, PAL.bone); B(8, -2.5, 8.4, 1, 1.2, 0.9, goldD); }); B(5, -2.2, 8.4, 8, 0.3, 1.4, PAL.black);
+      E([[-7, 9.4], [-7, 5], [-24, 2.4], [-26, 2.6], [-26, 10], [-24, 10.2]], 4, PAL.wood, { bevel: 0.9, round: true, soft: 1.2 });   // walnut stock
+      T(14, 32, 5.4, 7.2, PAL.wood); for (let i = 0; i < 6; i++) Ring(16.4 + i * 2.6, 7.2, 5.9, 0.5, goldD);
+      T(32, 46, 2.4, 7.2, gold); E([[36, 7.6], [38, 7.6], [37.6, 12.6], [36.4, 12.6]], 1.4, goldD, { bevel: 0.2 }); T(46, 50, 3.4, 7.2, goldD);
+      grip(-2, 4.6, PAL.woodD, 11.4, 16, 5.2, 3.8); guard(0.6, 4.4, goldD, 6.6, 4.4);
+      for (const s of [-1, 1]) { Ty(4, 7, 3.6, 0.3, PAL.brass, s * 2.2); E(star(4, 7, 2), 0.2, PAL.steelD, { y: s * 2.4, bevel: 0.03 }); }   // lawman's star on a brass disc
+      part('charge', 8, -2.3, 8.4, () => { Ball(8, -3.2, 8.4, 1.8, PAL.steelL); B(8, -2.5, 8.4, 1, 1.2, 0.9, goldD); }); B(5, -2.2, 8.4, 8, 0.3, 1.4, PAL.black);
       vm.MagRoot = group(9, 0, 4.4); into(vm.MagRoot, () => banana(0, 0, 12, 3, goldD, 16, 5));
       Muzzle = V(50.5, 0, 7.2); Support = V(22, 0, 3.4); Sight = 12.6;
       break;
@@ -916,7 +917,6 @@ function buildGunWith(vm, W, tier, PAL) {
       T(4, 35, 0.9, 10, C(0x8a5a32)); Cone(37, 10, 1.9, 4.4, PAL.steelL); both((s) => B(7, s * 0.6, 10.5, 5, 0.3, 1.5, PAL.red)); B(7, 0, 11, 5, 0.3, 1.2, PAL.red);   // the bolt
       E(rect(36, 3.6, 41.4, 11.4), 0.9, PAL.steelD, { bevel: 0.2, holes: [rect(37.2, 4.8, 40.2, 10.2)] });                  // stirrup
       Ty(4, 9.5, 2.6, 2.6, PAL.brass); E([[2, 4.2], [15, 3.2], [15, 2.6], [2, 3.4]], 1.2, PAL.steelL, { bevel: 0.2 });       // nut and tickler
-      hideAds(() => { Ball(-3, 0, 11.4, 3.6, PAL.red); Tz(-3, 13, 13.9, 0.4, PAL.woodD); E([[-3, 13.4], [-1.4, 14.4], [-2.4, 13]], 0.3, C(0x4a8a3a), { bevel: 0.05 }); });   // the apple
       grip(-2, 4.2, PAL.woodD, 10.4, 14, 5, 3.8); guard(0.6, 4, PAL.steelD, 6.4, 4.2);
       vm.MagRoot = group(18, 0, 4.6); into(vm.MagRoot, () => { E(rect(-3, -7, 3, 0), 3.4, C(0x5a3a22), { bevel: 0.6 }); for (let i = 0; i < 3; i++) { Tz(-1.7 + i * 1.7, 0, 2.2, 0.7, C(0x8a5a32)); B(-1.7 + i * 1.7, 0, 2.4, 0.3, 1.2, 1.2, PAL.red); } });
       post(34.4, 8.6, 2.6); notch(-5, 8.8);
@@ -1367,14 +1367,14 @@ function buildGunWith(vm, W, tier, PAL) {
       both((s) => B(5, s * 2.14, 5.4, 5, 0.14, 0.3, S));
       break;
     }
-    case 'Gold Rush': {
-      const gold = C(0xE0AC2A), goldD = C(0xA87818), goldL = C(0xFFD860); gold.metal = 1; goldD.metal = 0.9; goldL.metal = 1;
-      plate([[-5.6, 5.2], [-5.6, 8.8], [0.6, 8.8], [0.6, 5.2]], 4.2, goldD, 0.2); plate([[7.6, 5.2], [7.6, 8.8], [13, 8.8], [13, 5.2]], 4.2, goldD, 0.2);   // engraved panels either side of the medallion
-      both((s) => { for (let i = 0; i < 3; i++) { B(-4.4 + i * 1.8, s * 2.34, 7, 0.3, 0.1, 2.6, goldL); B(8.6 + i * 1.6, s * 2.34, 7, 0.3, 0.1, 2.6, goldL); } });   // scroll lines
+    case 'Lawman': {
+      const gold = PAL.steelD, goldD = SD, goldL = SL;
+      plate([[-5.6, 5.2], [-5.6, 8.8], [0.6, 8.8], [0.6, 5.2]], 4.2, goldD, 0.2); plate([[7.6, 5.2], [7.6, 8.8], [13, 8.8], [13, 5.2]], 4.2, goldD, 0.2);   // panels either side of the star
+      both((s) => { for (let i = 0; i < 3; i++) { B(-4.4 + i * 1.8, s * 2.34, 7, 0.3, 0.1, 2.6, goldL); B(8.6 + i * 1.6, s * 2.34, 7, 0.3, 0.1, 2.6, goldL); } });   // machining lines
       pinT(-6, 5, 4.2, 1, goldL); pinT(13, 5.2, 4.2, 1, goldL);
-      E(rect(-27, 2.2, -25.8, 10.2), 4.2, gold, { bevel: 0.3 }); both((s) => E(star(-15, 6.6, 2), 0.2, gold, { y: s * 2.04, bevel: 0.04 }));   // gold butt plate, star inlay in the ivory
+      E(rect(-27, 2.2, -25.8, 10.2), 4.2, PAL.black, { bevel: 0.3 });   // rubber butt pad
       slotsS(46.4, 49.6, 7.2, 3.42, 3, 1.6, 0.5); Ring(32.4, 7.2, 3.4, 0.6, goldL); Ring(45.8, 7.2, 3.7, 0.4, goldL);
-      into(vm.MagRoot, () => { for (let i = 0; i < 3; i++) Ty(0.3 + i * 0.5, -3 - i * 3, 1.6, 3.3, goldL); });   // gold showing through the magazine
+      
       break;
     }
     // ---------------------------------------------------------------- SHOTGUNS
@@ -1647,10 +1647,10 @@ function buildGunWith(vm, W, tier, PAL) {
         if (t2) both((s) => E([[38.2, 5.6], [39.8, 5.6], [34, -6], [33, -5]], 1, gold, { y: s * 2.3, bevel: 0.2 }));      // II deployed bipod, from the clamp
         if (t3) { hideAds(() => { T(12, 16.4, 5, 13.2, PAL.steelD); T(16, 16.6, 4.4, 13.2, g, 0, 2.6); }); for (let i = 0; i < 5; i++) Ring(36 + i * 3.6, mz, 4.6, 0.5, g, 2.2); }   // III big objective lens, rifled glow
         break;
-      case 'Gold Rush':
-        for (let i = 0; i < 3; i++) Ball(16 + i * 5, 0, 10.6, 2, [C(0xFF4050), C(0xFFE060), C(0x60E060)][i], 1.6);      // I three gemstones
-        if (t2) { E([[mx - 8, mz - 2], [mx + 6, mz - 2.4], [mx + 10, mz - 3.2], [mx + 5, mz - 4.4], [mx - 8, mz - 4]], 0.7, gold, { bevel: 0.2, glow: 0.3 }); }   // II gold bayonet
-        if (t3) { for (let i = 0; i < 6; i++) Ty(9, -9 - i * 1.3, 6, 3.4, i % 2 ? gold : C(0xFFE27A), 0, 0.8); Cone(mx + 2.4, mz, 4.6, 5, gold, false, 0, 1.2); }   // III gold-bar magazine, trumpet muzzle
+      case 'Lawman':
+        for (let i = 0; i < 3; i++) Ring(16.4 + i * 5.2, 7.2, 5.8, 0.5, PAL.brass);                                       // I brass bands on the handguard
+        if (t2) { E([[mx - 8, mz - 2], [mx + 6, mz - 2.4], [mx + 10, mz - 3.2], [mx + 5, mz - 4.4], [mx - 8, mz - 4]], 0.7, C(0xd8dce6), { bevel: 0.2 }); }   // II bayonet
+        if (t3) { E(star(-16, 6, 3.2), 5, gold, { bevel: 0.2, glow: 0.6 }); Cone(mx + 2.4, mz, 3.8, 4, PAL.steelD, false, 0, 0.6); }   // III badge in the stock, a muzzle brake
         break;
       case 'Sawbuck':
         on('barrels', () => both((s) => T(36, 44, 3.9, 8.4, PAL.steelD, s * 2)));                                       // I longer barrels (on the barrels, so they open with them)

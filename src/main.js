@@ -213,7 +213,7 @@ function startRange() {
   game.descent.enter(1);
   game.range = new Range(game);
   game.hud.toasts = []; game.hud.banners = []; game.hud.roundBanner = null; game.tip = () => {};   // the room's welcome and the run's tips don't belong here
-  game.range.equip(Math.max(0, DATA.weapons.findIndex((w) => w.name === 'Tin Star')));
+  game.range.equip(Math.max(0, DATA.weapons.findIndex((w) => w.name === 'Copperhead')));
   rangeUI = makeRangeUI({ game, thumb: (name) => modelThumb('gun', name),
     onOpen: () => { mode = 'craft'; keys.clear(); mouseL = mouseR = false; if (document.pointerLockElement) document.exitPointerLock(); },
     onClose: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } } });
@@ -291,7 +291,7 @@ function rewardLine(R) {
 // what a claimed reward puts on the popup: one card per thing, with a picture
 function rewardCards(M) {
   const R = M.reward, out = [], ups = game.data.upgrades, guns = game.data.weapons;
-  const gun = (name, starter) => { const W = guns.find((w) => w.name === name) || {}; out.push({ img: modelThumb('gun', name), wide: true, name, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: starter ? 'Starting gun' : `${W.rarity || ''} ${(W.cls || 'gun').toLowerCase()}`, desc: (W.desc || '') + (starter ? ' Pick it as your starting gun in the lobby.' : ' Yours now. Pick it in your loadout at the portal.') }); };
+  const gun = (name, starter) => { const W = guns.find((w) => w.name === name) || {}; out.push({ img: modelThumb('gun', name), wide: true, name, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: starter ? 'Starting gun' : `${W.cls || 'Gun'}`, desc: (W.desc || '') + (starter ? ' Pick it as your starting gun in the lobby.' : ' Yours now. Pick it in your loadout at the portal.') }); };
   if (R.starter) gun(R.starter, true);
   if (R.machine && !LEVELS) { const D = MACHINES.find((m) => m.id === R.machine) || {}; out.push({ name: D.name, col: '#9affc0', kind: 'Machine', desc: D.text }); }
   (R.guns || []).forEach((g) => gun(g, false));
@@ -395,7 +395,7 @@ function recordsHTML() {
   { const T = (k) => Meta.stat(k).toLocaleString(); h += `<div class="rec-mini"><div><b>${T('lvCleared')}</b><span>Highest level</span></div><div><b>${T('kills')}</b><span>Kills</span></div><div><b>${T('bosses')}</b><span>Bosses</span></div><div><b>${T('sporesEarned')}</b><span>Spores earned</span></div></div>`; }
   h += `<div class="rec-how">Renown comes from every level you clear and every boss you kill.</div></div>`;
   // ---- the right: the pages
-  const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash).length}` };
+  const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && !W.out && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash && !W.out).length}` };
   h += '<div class="rec-right"><div class="vp-tabs">' + RTABS.map(([id, label]) => `<div class="vp-tab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</div>`).join('') + '</div><div class="vp-scroll"><div class="rgrid t-' + recTab + '">';
   if (recTab === 'ranks') {   // a ladder: each rank's medal on the rail, its name and renown, and what it gives as pictures
     h += '<div class="rladder">';
@@ -801,7 +801,7 @@ function renderLobby() {
       h += `<div class="lgcard first"><h4>${cleared ? 'Unlocked by clearing it' : 'Clear it to unlock'}</h4>`;
       for (const k of opens) h += row('<span class="lgic town">⌂</span>', UNLOCK_NAMES[k], 'opens in Thimblewick', cleared);
       for (const k of opensCls) h += row('<span class="lgic town">✦</span>', UNLOCK_NAMES[k], 'a new class to play', cleared);
-      for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.rarity || ''} ${W.cls || ''}`.trim(), Meta.ownsGun(gname)); }
+      for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.cls || ''}`.trim(), Meta.ownsGun(gname)); }
       if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, 'the next level', cleared);
       if (!opens.length && !opensCls.length && !guns.length && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
       h += '</div>';
@@ -866,10 +866,10 @@ function renderLobby() {
       `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
     h += group(`Starting guns  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
-      `${own.length < cap ? 'You’re taking every gun you own.' : cap === 1 ? 'The sniper takes the Widowmaker. Pick one more.' : 'Pick two guns. Picking a third swaps out the oldest pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned.</span>`);
+      `${own.length < cap ? 'You’re taking every gun you own.' : cap === 1 ? 'The sniper takes the Black Cat. Pick one more.' : 'Pick two guns. Picking a third swaps out the oldest pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned.</span>`);
     h += '</section>';
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
-    const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Widowmaker</span>' : ''}</div>`;
+    const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Black Cat</span>' : ''}</div>`;
     if (client) h += `</main></div><div class="lbfoot">${sum}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'READY  -  click to change' : 'I’M READY'}</button></div>`;
     else h += `</main></div><div class="lbfoot">${sum}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `WAITING FOR ${esc2(waiting.join(', ').toUpperCase())}` : Kc ? 'GO DOWN ON CONTRACT' : 'GO DOWN'}</button></div>`;
   }
@@ -914,7 +914,7 @@ async function beginRun() {
   if (game.descent && (game.phase === 'Village' || game.phase === 'PreGame') && Net.role !== 'client') { game.phase = 'PreGame'; game.phaseTimer = 0.01; }
   if (game.round === 0) { game.player.setBody(Meta.look()); game.player.setClass(Meta.cls()); }
   lobby.style.display = 'none'; locker.style.display = 'none';
-  // the guns you chose at the Way Down: the first in your hands, the second on your back (a sniper brings the Widowmaker as well)
+  // the guns you chose at the Way Down: the first in your hands, the second on your back (a sniper brings the Black Cat as well)
   const P = game.player, picks = Meta.loadout().map((n) => game.data.weapons.findIndex((w) => w.name === n)).filter((i) => i >= 0);
   if (game.round === 0 && !game.metaRun && picks.length) {
     P.weapons[0].def = picks[0]; P.weapons[0].tier = 0; P.refillAll(); game.vm.setWeapon(picks[0], 0, false);
@@ -925,7 +925,7 @@ async function beginRun() {
     game.metaRun = true; Meta.beginRun();
     // what each class carries in from the start: the sniper has a sniper rifle on the back as well as the starting gun,
     // and the brawler brings a katana instead of a knife
-    if (P.cls.id === 'sniper') { const si = game.data.weapons.findIndex((w) => w.name === 'Widowmaker'), first = P.active; if (si > 0 && !P.weapons.some((S) => S.def === si)) { P.giveWeapon(si); P.switchTo(first); game.vm.setWeapon(P.weapons[first].def, 0, false); } }
+    if (P.cls.id === 'sniper') { const si = game.data.weapons.findIndex((w) => w.name === 'Black Cat'), first = P.active; if (si > 0 && !P.weapons.some((S) => S.def === si)) { P.giveWeapon(si); P.switchTo(first); game.vm.setWeapon(P.weapons[first].def, 0, false); } }
     if (P.cls.id === 'brawler') { const ki = MELEE.findIndex((m) => /katana/i.test(m.name)); if (ki >= 0) P.meleeDef = ki; }
   }
   if (Net.role === 'client') Net.setReady(false);

@@ -1,0 +1,4 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "(()=>{const M=__meta.Meta,W=__DATA.weapons;M.setUnlockAll(false);localStorage.clear();M.load();const inGame=W.filter(w=>!w.out&&!w.cash).map(w=>w.name);const how=inGame.filter(n=>!M.ownsGun(n)).map(n=>n+' <- '+(M.howToUnlock('guns',n)||'??')+' ['+M.gunState(n)+']');return JSON.stringify({owned:M.ownedGuns(),how,loadout:M.loadout()});})()"},
+{"js": "(()=>{const M=__meta.Meta;const save=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/meta|dmh|poly/i.test(k)))||'{}');return JSON.stringify(Object.keys(localStorage));})()"}
+]}

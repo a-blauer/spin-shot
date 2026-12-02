@@ -126,24 +126,17 @@ export const SIG2 = {
     kill(p, E, C) { if (C.box && !C.box.done) C.box.act = Math.min(16, C.box.act + 1); },
     hud: (p) => { const L = (p.sgBoxes || []).filter((q) => !q.done && q.stuck); return L.length ? [`ON STAGE  ${L.map((q) => Math.max(0, q.act).toFixed(0) + 's').join('  ')}`, '#ff8ac0'] : null; },
   },
-  'William Tell': {
-    name: 'Bullseye', short: 'A crossbow you hold to draw. Loose it the instant it is full: a certain crit that pierces.',
-    text: 'Hold the trigger to draw and let go to loose: the longer the draw, the harder and flatter the bolt. Loose it in the instant the string reaches full and it is a bullseye: a certain crit that goes through three more and puts the bolt back in the quiver. No other crits.',
-    play: 'Count the draw. One bolt at the right moment is worth five snapped off early.', fav: ['Hollow Tip', 'Marksman Scope', 'Heavy Rounds'], aff: { CritDamage: 1.5, HeadshotDamage: 1.5 }, noCrit: true,
-    snd: ['S_Swing', 0.8, 1.7],
-    charge(p, S, W, g, dt, held) {
-      if (held) { g.draw = Math.min(1.6, (g.draw || 0) + dt / (0.75 / (1 + Math.max(0, p.stat('FireRate'))))); if (!g.was) p.play('S_Rack', 0.3, 0.7); g.was = true; return false; }
-      if (g.was) { g.was = false; g.rel = g.draw; g.draw = 0; return g.rel > 0.12; }
-      g.draw = 0; return false;
-    },
-    bar: (p, S, W, g) => (g.draw > 0 ? { v: g.draw / 1.6, a: 1 / 1.6, b: 1.2 / 1.6, fill: true } : null),
-    shot(p, S, W, g, C) {
-      const r = g.rel || 0, d = Math.min(1, r); C.draw = d; C.mult *= 0.2 + 0.8 * d;
-      if (r >= 1 && r <= 1.2) { C.forceCrit = true; C.pierce += 3; C.mult *= 1.25; S.reserve++; say(p, front(p), 'BULLSEYE', GOLD, 1.25); p.play('S_Crit', 0.6, 1.2); p.fovKick += 3; }
-    },
-    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.vel.multiplyScalar(0.4 + 0.6 * C.draw); P.gravity = 0.55 * (1 - C.draw); P.life = 4; },
+  'William Tell': {   // a plain crossbow now (NOTES 168): pull the trigger to loose, crank to draw it again
+    name: 'Heavy Bolt', short: 'Headshots hit 50% harder. A headshot kill gives the bolt back.',
+    text: 'A crossbow: one heavy bolt, then a crank to draw the string again. Bolts fly fast and drop a little at long range. Headshots hit 50% harder, and a headshot kill puts the bolt back in the quiver.',
+    play: 'Take your time and aim for the head.', fav: ['Marksman Scope', 'Heavy Rounds', 'Quick Hands'], aff: { HeadshotDamage: 1.5, ReloadSpeed: 1.5 },
+    snd: ['S_Blunt', 0.7, 1.6],
+    pre: (p, E, C, g, head) => (head ? 1.5 : 1),
+    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.gravity = 0.12; P.life = 4; },
+    kill(p, E, C, g, h) { if (!h.head || C.fed) return; C.fed = true; C.S.reserve++; say(p, E.pos, 'BOLT BACK', [0.85, 0.95, 1]); },
     after(p) { p.startReload(); },
   },
+
   // ------------------------------------------------------------------ held and swung
   'Wrecking Ball': {
     name: 'Momentum', short: 'An iron ball on a chain, held where you aim. The faster you swing it, the harder it hits.',

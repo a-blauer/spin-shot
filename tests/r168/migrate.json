@@ -1,0 +1,3 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "(()=>{const M=__meta.Meta;M.setUnlockAll(false);const old={got:{},claimed:{r3:1,'a:lvgun4':1},stats:{xp:900,lvCleared:5,'claim:r3':1,'claim:a:lvgun4':1},gunXp:{'Gold Rush':5000,'Lawman AR':800},owned:{guns:{'Gold Rush':1,'Lawman AR':1},cos:{}},modsGun:{'Gold Rush':['dmg'],'Lawman AR':['crit','rate']},mods:{dmg:3,crit:1,rate:1},loadout:['Gold Rush','Lawman AR'],starter:'Gold Rush',apV:1,spores:10};localStorage.setItem('dmh-meta-v1',JSON.stringify(old));M.load();return JSON.stringify({own:M.ownedGuns(),lawXp:M.gunXp('Lawman'),lawMods:M.modsOn('Lawman'),home:M.modHome('crit'),loadout:M.loadout(),tassel:M.cosOwned('hattip','tassel'),bell:M.cosOwned('hattip','bell'),state:M.stateOf('r3')});})()"}
+]}

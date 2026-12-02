@@ -7,7 +7,7 @@
 //   * per-gun XP that unlocks permanent traits for that gun.
 // A reward is EARNED when its goal is met and UNLOCKED when the player claims it on the Progress screen.
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
-import { MUTATORS, mutXp, mutBoon, DATA, DIFFS } from './data.js';
+import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
 import { MAT, PIECE } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
@@ -43,13 +43,13 @@ export const MACHINE_NAMES = { compressor: 'The Compressor', showcase: 'The Show
 export const RANKS = [
   { name: 'Drifter' },
   { name: 'Greenhorn' },
-  { name: 'Ranch Hand', parts: ['Holster'], guns: ['Iron Mule'] },   // (the Bullwhip is out of the game, NOTES 141)
+  { name: 'Ranch Hand', parts: ['Holster'], cos: ['hattip:tassel'] },   // guns that left the game became clothes (NOTES 168)
   { name: 'Deputy'},
-  { name: 'Gunhand', guns: ['Frostbite Beam'] },
+  { name: 'Gunhand', cos: ['neck:kerchief'] },
   { name: 'Trailblazer', parts: ['Pin']},
   { name: 'Bounty Hunter', guns: ['Dynamite Dan'] },
   { name: 'Regulator', parts: ['Draw']},
-  { name: 'Marshal', guns: ['Barn Door'] },
+  { name: 'Marshal', cos: ['gloves:leather'] },
   { name: 'Pathfinder'},
   { name: 'Outrider', parts: ['Affliction'], guns: ['Sidewinders'] },
   { name: 'Pistolero'},
@@ -59,17 +59,17 @@ export const RANKS = [
   { name: 'Warden'},
   { name: 'Reaper', guns: ['Tesla Coil'] },
   { name: 'Gravewalker', parts: ['Mark']},
-  { name: 'Dead Shot', guns: ['Sawbones'] },
+  { name: 'Dead Shot', cos: ['neck:bolo'] },
   { name: 'Tunnel Rat'},
   { name: 'Lamplighter', guns: ["Will-o'-Wisp"] },
   { name: 'Gravedigger', parts: ['Bind']},
   { name: 'Undertaker', guns: ['Hellfire Hose'] },
   { name: 'Hellhound'},
-  { name: 'Bone Collector', guns: ["Dragon's Breath"] },
+  { name: 'Bone Collector', cos: ['waist:holster'] },
   { name: 'Deep Walker'},
-  { name: 'Abyss Walker', guns: ['One-Armed Bandit'] },
+  { name: 'Abyss Walker', cos: ['hat:beanie'] },
   { name: 'Iron Prophet'},
-  { name: 'Last Light', guns: ['Fireworks Finale'] },
+  { name: 'Last Light', cos: ['face:pipe'] },
   { name: 'Underlord'},
   { name: 'Legend', guns: ['Thunderhead'] },
 ];
@@ -96,7 +96,8 @@ export const roundXp = (round, diff) => Math.round((30 + 12 * Math.max(1, round 
 export const bossXp = (final, diff) => Math.round((final ? 800 : 120) * (DIFF_XP[diff] || 1));
 
 // starting weapon choices for the lobby loadout
-export const STARTERS = ['Tin Star', 'Copperhead', 'Back-Alley', 'Sawbuck', 'Quarter Horse', 'Saloon Six', 'Homesteader'].map((w) => ({ w }));
+export const STARTER_GUNS = ['Copperhead', 'Quarter Horse', 'Lawman', 'Sawbuck', 'Iron Mule', 'Black Cat'];   // everyone's from the start (NOTES 168)
+export const STARTERS = STARTER_GUNS.map((w) => ({ w }));
 
 // ---- class mastery: rounds cleared while playing the class
 export const CLASS_LEVELS = [8, 25, 60];
@@ -198,8 +199,9 @@ export const ACHIEVEMENTS = [
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
-{ const by = { 2: ["Saloon Six"], 4: ["Lawman AR"], 6: ["Homesteader"], 8: ["Hornet's Nest"], 10: ["Long Rider"], 12: ["Widowmaker"], 14: ["Boomtown"], 16: ["Thresher"], 17: ["Railroad Spike"], 18: ["Buzzsaw"], 19: ["Black Cat"] };
-  for (const [n, guns] of Object.entries(by)) ACHIEVEMENTS.push({ id: 'lvgun' + n, group: 1, name: `Level ${n} Armory`, desc: `Clear level ${n}`, stat: 'lvCleared', need: +n, guns }); }
+// The gun roster (NOTES 168): where a gun left the game, the level gives a plain piece of clothing instead
+{ const by = { 2: ['Saloon Six'], 4: 'hattip:bell', 6: ['Homesteader'], 8: 'neck:bowtie', 10: 'face:straw', 12: 'gloves:woolg', 14: ['Boomtown'], 16: ['Thresher'], 17: 'waist:canteen', 18: ['Buzzsaw'], 19: 'boots:cowboy' };
+  for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, group: 1, name: `Level ${n} Armory`, desc: `Clear level ${n}`, stat: 'lvCleared', need: +n }, Array.isArray(r) ? { guns: r } : { cos: [r] })); }
 // the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
 // Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
 ACHIEVEMENTS.push(
@@ -210,8 +212,14 @@ ACHIEVEMENTS.push(
   { id: 'nm5', group: 1, name: 'Night Terrors', desc: 'Clear 5 levels with the Nightmare statue woken', stat: 'nmClears', need: 5, renown: 1500 },
   { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmClears', need: 10, renown: 3000 },
   { id: 'nm19', group: 1, name: 'Endless Night', desc: 'Clear level 19 with its Nightmare statue woken', stat: 'nmBest', need: 19, renown: 5000 });
-{ const ODD = { elite25: 'Come-Back Kid', head100: 'Lariat', air100: 'Tumbleweed', kills250: 'Bear Trap', champ10: 'Old Faithful', melee1: 'Live Wire', nm1: 'Whaler', evo4: 'William Tell', press10: 'Calliope', rooms100: 'Loaded Dice', maps3: 'Gusher', champ50: 'High Striker', nm5: 'Jack-in-the-Box', kills1000: 'Wrecking Ball', asc6: 'Hall of Mirrors', champ150: 'Tilt', nm10: 'Homing Pigeon', dwin5: 'Poltergeist', maps6: 'Hocus Pocus', nm19: "Dead Man's Hand", boss40: 'Fan of Knives' };
-  for (const A of ACHIEVEMENTS) if (ODD[A.id]) A.guns = [ODD[A.id]]; }
+{ const ODD = { elite25: 'Come-Back Kid', kills250: 'Bear Trap', champ10: 'Old Faithful', nm1: 'Whaler', evo4: 'William Tell', rooms100: 'Loaded Dice', maps3: 'Gusher', dwin5: 'Poltergeist', boss40: 'Fan of Knives' };
+  // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
+  const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown' };
+  for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.guns = [ODD[A.id]]; else if (COS[A.id]) A.cos = [COS[A.id]]; } }
+// every piece of clothing a rank or challenge gives: these never drop (cos_drops.js)
+export const REWARD_COS = new Map();
+RANKS.forEach((R, i) => (R.cos || []).forEach((c) => REWARD_COS.set(c, `Rank ${i + 1}: ${R.name}`)));
+for (const A of ACHIEVEMENTS) (A.cos || []).forEach((c) => REWARD_COS.set(c, A.name));
 
 
 const fresh = () => ({ stats: {}, got: {}, claimed: {}, gunXp: {}, skin: 'drifter', look: Object.assign({}, DEFAULT_LOOK), cos: {} });
@@ -256,7 +264,13 @@ const BY_KEY = new Map(MILESTONES.map((M) => [M.key, M]));
 const hasReward = (M) => !!rewardText(M.reward);
 // 'locked' (goal not met), 'ready' (met, waiting to be claimed) or 'claimed'
 const stateOf = (M) => (!M.ok() ? 'locked' : S.claimed[M.key] || !hasReward(M) ? 'claimed' : 'ready');
-const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.renown; if (n) S.stats.xp = (S.stats.xp || 0) + n; if (M.reward && M.reward.guns) { S.owned = S.owned || { guns: {} }; S.owned.guns = S.owned.guns || {}; for (const g of M.reward.guns) S.owned.guns[g] = 1; } };   // a gun it unlocks is yours at once (NOTES 127)
+// what a claimed reward puts in your hands: its guns and its clothes (NOTES 127, 168)
+function grantReward(R) {
+  if (!R) return; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.guns = S.owned.guns || {}; S.owned.cos = S.owned.cos || {};
+  for (const g of R.guns || []) S.owned.guns[g] = 1;
+  for (const c of R.cos || []) S.owned.cos[c] = 1;
+}
+const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.renown; if (n) S.stats.xp = (S.stats.xp || 0) + n; grantReward(M.reward); };   // a gun it unlocks is yours at once (NOTES 127)
 function recompute() {
   lockedGuns = new Set(); lockedUps = new Set(); lockedBlades = new Set(); earnedSkins = new Set(['drifter']);
   for (const M of MILESTONES) {
@@ -275,12 +289,11 @@ export const GOLD_RATES = { room: 12, round: 8, boss: 40, finalBoss: 150, win: 2
 // a gun to start runs with: bought once, chosen at the gate before any run
 export const GUN_PRICE = { Common: 300, Uncommon: 600, Rare: 1100, Epic: 1800, Legendary: 2800 };
 // the Forge: guns cost ascension points. A gun ascends when it carries a won Descent (once per difficulty), and its
-// n-th ascension pays n points: 1, then 2, then 3. The Tin Star is everyone's; every other gun is forged.
-export const AP_COST = { Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
-export const GUNS_OUT = new Set(['Bullwhip']);   // taken out of the game (NOTES 141)
+// n-th ascension pays n points: 1, then 2, then 3. The starting guns are everyone's.
+export const AP_COST = { Standard: 2, Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
+export { GUNS_OUT };   // out of the game (data.js, NOTES 168)
 export const shopGuns = () => DATA.weapons.filter((w) => !w.cash && !GUNS_OUT.has(w.name));
-const commonGun = (name) => DATA.weapons.some((w) => w.name === name && w.rarity === 'Common' && !w.cash);
-export const FREE_GUN = 'Tin Star';
+export const FREE_GUN = 'Copperhead';
 // cosmetics: the gnome's own face and colouring are free to change; what they wear is bought, earned, or in the starter kit
 export const BODY_SLOTS = ['hair', 'haircol', 'tone', 'nose', 'blush', 'beard', 'stache', 'hatcol', 'hatpat'];
 export const STARTER_COS = { hat: ['gnome', 'stocking'], hattip: ['none', 'pompom'], outfit: ['drifter'], legs: ['denim'], boots: ['work'], gloves: ['bare'], neck: ['none'], shoulder: ['none'], waist: ['belt'], face: ['none'], back: ['none'] };
@@ -328,11 +341,20 @@ export const Meta = {
     if (typeof S.gold !== 'number') { S.gold = GOLD_START; dirty = true; }
     if (!S.owned || typeof S.owned !== 'object') {
       S.owned = { guns: {}, cos: {} };
-      if (S.starter && S.starter !== 'Tin Star') S.owned.guns[S.starter] = 1;
+      if (S.starter && S.starter !== FREE_GUN) S.owned.guns[S.starter] = 1;
       for (const sl of SLOTS) { const id = (S.look || {})[sl], I = id !== undefined && COSMETICS[sl] && COSMETICS[sl].find((i) => i.id === id); if (I && !I.need) S.owned.cos[sl + ':' + I.id] = 1; }
       dirty = true;
     }
     S.owned.guns = S.owned.guns || {}; S.owned.cos = S.owned.cos || {};
+    // the gun roster (NOTES 168): the Gold Rush is the Lawman now, and mods on a gun that left the game come off it
+    if (S.rosterV !== 1) {
+      const ren = (o) => { if (o && typeof o === 'object' && o['Gold Rush'] !== undefined) { if (o.Lawman === undefined) o.Lawman = o['Gold Rush']; delete o['Gold Rush']; } };
+      ren(S.gunXp); ren(S.owned.guns); ren(S.asc); ren(S.modsGun); ren(S.hybrid);
+      if (Array.isArray(S.loadout)) S.loadout = S.loadout.map((g) => (g === 'Gold Rush' ? 'Lawman' : g));
+      if (S.starter === 'Gold Rush') S.starter = 'Lawman';
+      if (S.modsGun) for (const g of Object.keys(S.modsGun)) if (GUNS_OUT.has(g)) delete S.modsGun[g];
+      S.rosterV = 1; dirty = true;
+    }
     // the Forge went from weapon fragments to ascension points: a save from before gets the points its ascensions would
     // have paid (1 + 2 + 3 for a gun's three), a point for every 8 fragments it held, and keeps the Common guns it could
     // start runs with then (they were free)
@@ -355,6 +377,7 @@ export const Meta = {
     // a save from before rewards had to be claimed keeps everything it had already unlocked
     if (preClaim) { for (const M of MILESTONES) if (M.ok()) S.claimed[M.key] = 1; dirty = true; }
     for (const k of Object.keys(S.claimed)) if (!S.stats['claim:' + k]) { S.stats['claim:' + k] = 1; dirty = true; }
+    for (const M of MILESTONES) if (S.claimed[M.key] && M.ok()) grantReward(M.reward);   // a reward that was changed after you claimed it (NOTES 168)
     this.check(true);
     recompute();
     // the town: a save from before rescues keeps every machine its ranks had already opened
@@ -463,7 +486,7 @@ export const Meta = {
   // guns to start a run with
   gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? AP_COST[W.rarity] || 4 : 0; },   // in ascension points
   ap() { return S.ap | 0; },
-  ownsGun(name) { if (GUNS_OUT.has(name)) return false; return unlockAll || name === FREE_GUN || commonGun(name) || !!(S.owned && S.owned.guns[name]); },   // every common gun is yours from the start (NOTES 141)   // the Tin Star is everyone's
+  ownsGun(name) { if (GUNS_OUT.has(name)) return false; return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
   gunState(name) { return this.ownsGun(name) ? 'owned' : this.gunLocked(name) ? 'locked' : 'buy'; },
   // forging a gun: its points spent, it is yours, to start any run with
   buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || (S.ap | 0) < p) return false; S.ap -= p; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
@@ -507,7 +530,7 @@ export const Meta = {
   loadoutSize(cls = this.cls()) { return cls === 'sniper' ? 1 : 2; },
   loadout(cls = this.cls()) {
     const own = this.ownedGuns(), n = this.loadoutSize(cls), L = (Array.isArray(S.loadout) ? S.loadout : [S.starter]).filter((g, i, a) => g && own.includes(g) && a.indexOf(g) === i).slice(0, n);
-    for (const g of ['Tin Star', 'Copperhead', ...own]) { if (L.length >= n) break; if (own.includes(g) && !L.includes(g)) L.push(g); }
+    for (const g of [...STARTER_GUNS, ...own]) { if (L.length >= n) break; if (own.includes(g) && !L.includes(g)) L.push(g); }
     return L;
   },
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },

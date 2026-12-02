@@ -82,7 +82,7 @@ const RG_KIT = `
 `;
 export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   const R = game.range, st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-  const W = DATA.weapons, CLASSES = ['All', ...new Set(W.map((w) => w.cls))];
+  const W = DATA.weapons, CLASSES = ['All', ...new Set(W.filter((w) => !w.out && !w.cash).map((w) => w.cls))];   // only the guns still in the game (NOTES 168)
   let filt = 'All', q = '';
   // ---- the menu
   const menu = document.createElement('div'); menu.id = 'rg-menu'; document.body.appendChild(menu);
@@ -120,8 +120,8 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   const thumbs = new Map(), queue = [];
   function drawGuns() {
     const cur = game.player.slot && game.player.slot.def;
-    const L = W.map((w, i) => ({ w, i })).filter(({ w }) => (filt === 'All' || w.cls === filt) && (!q || w.name.toLowerCase().includes(q)));
-    $('.guns').innerHTML = L.map(({ w, i }) => `<div class="gun${i === cur ? ' on' : ''}" data-def="${i}" style="--c:${RARITY_HEX[w.rarity] || '#fff'}"><div class="pic" style="${thumbs.get(i) ? `background-image:url(${thumbs.get(i)})` : ''}"></div><b>${esc(w.name)}</b><small>${esc(w.cls)} - ${esc(w.rarity)}</small></div>`).join('') || '<div style="color:#bfae96">No gun by that name.</div>';
+    const L = W.map((w, i) => ({ w, i })).filter(({ w }) => !w.out && !w.cash && (filt === 'All' || w.cls === filt) && (!q || w.name.toLowerCase().includes(q)));
+    $('.guns').innerHTML = L.map(({ w, i }) => `<div class="gun${i === cur ? ' on' : ''}" data-def="${i}" style="--c:${RARITY_HEX[w.rarity] || '#fff'}"><div class="pic" style="${thumbs.get(i) ? `background-image:url(${thumbs.get(i)})` : ''}"></div><b>${esc(w.name)}</b><small>${esc(w.cls)}</small></div>`).join('') || '<div style="color:#bfae96">No gun by that name.</div>';
     for (const { i } of L) if (!thumbs.has(i) && !queue.includes(i)) queue.push(i);
   }
   function drawSheet() {

@@ -1,0 +1,12 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "window.__dmhHold=true;const g=__dmh,P=g.player;g.godMode=true;g.phase='Intermission';g.phaseTimer=1e9;__sim(30);window.__gi=(n)=>__DATA.weapons.findIndex(w=>w.name===n);P.giveWeapon(__gi('Lawman'));__sim(60);P.W.name"},
+{"shot": "vm_lawman"},
+{"js": "const P=__dmh.player;P.giveWeapon(__gi('William Tell'));__sim(60);P.W.name"},
+{"shot": "vm_xbow"},
+{"js": "const P=__dmh.player;__sim(1,{fire:true,firePressed:1});__sim(3,{fire:true});__sim(2);P.slot.ammo+'/'+P.reloading"},
+{"shot": "vm_xbow_fire"},
+{"js": "const P=__dmh.player;P.giveWeapon(__gi('Black Cat'));__sim(60);__sim(1,{aim:true});__sim(30,{aim:true});P.W.name+' '+P.W.cls"},
+{"shot": "vm_cat_aim"},
+{"js": "const P=__dmh.player;__sim(30);P.giveWeapon(__gi('Sawbuck'));__sim(60);P.W.name"},
+{"shot": "vm_sawbuck"}
+]}

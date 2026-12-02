@@ -328,6 +328,7 @@ export const SIG = {
 };
 
 Object.assign(SIG, SIG2);   // the oddities: weapons that are not guns at all
+SIG.Lawman = SIG['Lawman AR'];   // the Gold Rush became the Lawman and carries the old Lawman AR's Warrant (NOTES 168)
 // A gun's favoured parts work harder on it, but only half as much harder as they first did: x2 is x1.5, x1.5 is x1.25.
 { const half = (m) => 1 + (m - 1) * 0.5;
   for (const k in SIG) { const S = SIG[k];

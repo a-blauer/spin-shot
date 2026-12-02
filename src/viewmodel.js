@@ -950,7 +950,7 @@ export class ViewModel {
   build() {
     this.clear();
     const W = this.game.data.weapons[this.weaponDef];
-    this.cls = W.cls;
+    this.cls = W.feelCls || W.cls;   // the Black Cat is a sniper but keeps the sight it always had (NOTES 168)
     const Accent = hex(W.color);
     const Trim = this.weaponTier > 0 ? hex(0xF2C43A) : MetalLight;
     const TrimGlow = this.weaponTier > 0 ? 0.6 + 0.25 * this.weaponTier : 0;
@@ -1339,7 +1339,6 @@ export class ViewModel {
     const ej = this.eject ? this.gun.worldToLocal(this.eject.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3(), mz = this.muzzle ? this.gun.worldToLocal(this.muzzle.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3();
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     if (this.Cards) { this.cardT = 0; for (const q of this.flash) q.visible = false; return; }
-    if (name === 'Gold Rush') this.fling(2, [1.5, 1.2, 1.4], 0xFFC83C, 0.5, ej, V3(r(40, 70), r(70, 110), r(-10, 10)), V3(r(16, 26), 0, r(8, 14)), 0.65, 300);   // a fleck of gold off every shot
     else if (name === 'Thunderhead') for (let i = 0; i < 3; i++) this.fling(2, [1, 1, 1], 0xBFEFFF, 1.3, mz, V3(r(-60, 60), r(-20, 90), r(-30, 30)), V3(0, 0, 0), 0.25, 120);   // sparks
     else if (name === 'Fireworks Finale') for (let i = 0; i < 5; i++) this.fling(2, [1.3, 1.3, 1.3], [0xFF5078, 0xFFE070, 0x60E0FF, 0x90FF70, 0xFFA040][i], 1.2, mz, V3(r(-70, 70), r(-20, 90), r(-40, 40)), V3(0, 0, 0), 0.4, 200);
     else if (cls === 'Energy' && !continuous) for (let i = 0; i < 3; i++) this.fling(2, [1, 1, 1], (this.game.data.weapons[this.weaponDef] || {}).color || 0x9CE8FF, 1.3, mz, V3(r(-60, 60), r(-30, 70), r(-30, 30)), V3(0, 0, 0), 0.22, 120);   // sparks off the emitter

@@ -35,7 +35,7 @@ export const CLASSES = [
     stats: [['Armor', 15]] },
   { id: 'sniper', name: 'Sniper', ability: 'Grapple', short: 'HOOK', cd: 3, hex: '#8fe08f',
     blurb: 'High ground and head shots.',
-    kit: ['The only class with the grapple hook (F)', 'Starts with a Widowmaker sniper rifle as well as the starting gun', '+40% headshot damage', 'Aimed shots deal +15% damage and pierce 2 more enemies'],
+    kit: ['The only class with the grapple hook (F)', 'Starts with a Black Cat sniper rifle as well as the starting gun', '+40% headshot damage', 'Aimed shots deal +15% damage and pierce 2 more enemies'],
     stats: [['HeadshotDamage', 0.4]] },
   { id: 'bomber', name: 'Bomber', ability: 'Satchel Charge', short: 'SATCHEL', cd: 12, hex: '#ffa23a',
     blurb: 'Everything is a blast radius.',
