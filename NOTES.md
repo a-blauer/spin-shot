@@ -2293,3 +2293,12 @@ Still to do from the same review (the user's list): the hand shapes while carryi
   - Magazines and cells: a fist round the lower half, palm on the left side, fingers round the front.
   - Belt box: taken by its near left corner, palm on its left face; the cover is slapped shut palm-down.
 - Trap hit again: a `//` comment added after `:` in a one-line ternary swallowed the else branch and the game hung on load. Use `/* */` mid-line.
+
+## 194. Hand and wrist pass: the forearm carries on from the hand
+- The user: the hand/wrist/arm "still reads as chunky shapes that aren't moving naturally (wrist still bends at a 90 degree angle instead of with the forearm)"; do another pass and keep the arms and hands the gnome's own.
+- Cause: `fistParts` put the wrist behind the BACK of the hand, so the forearm left through the back of the hand at a right angle. Now the hand is laid out as a hand: knuckles up-and-behind the bar, the back of the hand running down to the heel, the wrist below the heel, and `arm` (returned with `wrist`) the direction the forearm leaves in, a little extended.
+- viewmodel.js `fistFor(axis, elbow, palm, r)`: each carrying fist is turned so its own forearm runs toward the elbow, and the object lies obliquely in it (up to 31 degrees) as in a real grip. Elbows: EL_L (left, for overhand grips) and EL_D (below).
+- Each frame the forearm points from the wrist toward a fixed elbow point (supportRest + elbow direction * 70), limited to 29 degrees away from the hand's own line (57 for the hand over a speedloader), so the forearm swings about the elbow as the hand travels.
+- handMesh: knuckle and joint bulges cut to 3%, wider blends (kP 1.5, kFP 0.95) so the back of the hand is one smooth surface; the wrist stub's reach is an option (0.5 on the carry hand, so it no longer pokes through the gnome's wrist band). Cache key hmeshF.
+- The sleeve, cuff and wrist band are still the gnome's own (gnomeForearm clones them from the character).
+- Judged from stills. Not yet redone: the trigger hand and the resting off hand (gripHandParts) still have the older, lumpier finger build seen close up.

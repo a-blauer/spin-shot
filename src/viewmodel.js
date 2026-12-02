@@ -1105,14 +1105,28 @@ export class ViewModel {
         // under it, the index finger foremost), the wrist out to the left where the forearm comes from. A magazine is held
         // upright the same way: the palm on its left side, the fingers round its front, the thumb up its back.
         const fr = Math.max(0.9, Math.min(3.2, Math.min(wd, h) / 2));
-        const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2))) : bar ? (
-          // Which way the hand is turned depends on where the thing goes in (NOTES 193, researched per action):
-          fl.reload === 'shell' && !fl.gate ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0.87, -0.5])    // a pump gun's port is in its belly: the hand comes up from underneath, the shell lying in the curled fingers, the thumb behind it
-          : fl.reload === 'shell' ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0, -1])                     // a lever rifle's gate is in its side: the palm faces the receiver, thumb on top, pressing the round in
-          : fistParts([0, 0, 0], [-1, 0, 0], fl.reload === 'drumtop' ? Math.max(1.2, Math.min(2.6, wd / 2)) : fr, [0, 0.7, 0.7])) :   /* shells dropped into an open breech, a rocket fed into a muzzle, a drum lifted off the top: overhand, the back of the hand to the eye */   /* turned a little palm-upward of square (40 degrees), so the wrist is below and to the left of the round and the forearm does not come between it and the eye */ fistParts([0, 0, 0], [0, 0, 1], Math.max(1.4, Math.min(3.3, hd)), [1, 0, 0]);   // a magazine: the palm on its left side, the fingers round its front, the thumb round its back, the index finger uppermost
+        // (NOTES 194) The fist is turned so that its own forearm runs toward the elbow, wherever that is: the hand is built
+        // for the arm it is on, and the wrist never has to bend to reach it. ax: the thing's axis; el: toward the elbow
+        // (gun coordinates: forward, right, up); palm: the way the palm must face.
+        const EL_L = [-16, -60, -50], EL_D = [-30, -42, -48], v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+        const fistFor = (ax0, el0, palm, r) => {
+          let ax = v3(ax0).normalize(); const el = v3(el0).normalize();
+          let w = el.clone().addScaledVector(ax, -el.dot(ax)).normalize().negate();
+          const fOf = (a) => new THREE.Vector3(a.y * w.z - a.z * w.y, a.z * w.x - a.x * w.z, a.x * w.y - a.y * w.x);
+          if (fOf(ax).dot(v3(palm)) < 0) ax.negate();
+          const ph = Math.max(-0.55, Math.min(0.55, Math.asin(Math.max(-1, Math.min(1, el.dot(ax))))));   // the thing lies obliquely in the fist, as it does in a real one
+          const w2 = w.clone().multiplyScalar(Math.cos(ph)).addScaledVector(ax, -Math.sin(ph)), ax2 = ax.clone().multiplyScalar(Math.cos(ph)).addScaledVector(w, Math.sin(ph));
+          return fistParts([0, 0, 0], [ax2.x, ax2.y, ax2.z], r, [w2.x, w2.y, w2.z]);
+        };
+        const belly = fl.reload === 'shell' && !fl.gate, left = fl.reload === 'revolver' || (bar && !belly);
+        const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2)))
+          : belly ? fistFor([1, 0, 0], EL_D, [0, 0, 1], fr)                 /* a pump gun's port is in its belly: the hand comes up from underneath, the shell lying in the curled fingers */
+          : bar ? fistFor([1, 0, 0], EL_L, [0, 0.4, -1], fl.reload === 'drumtop' ? Math.max(1.2, Math.min(2.6, wd / 2)) : fr)   /* a side gate, an open breech, a muzzle, a drum on top: overhand */
+          : fistFor([0, 0, 1], EL_D, [0, 1, 0], Math.max(1.4, Math.min(3.3, hd)));   /* a magazine, a cell or a box: the palm on its left side, the fingers round its front */
+        { const e = left ? EL_L : EL_D; this.carryElT = new THREE.Vector3(e[1], e[2], -e[0]).normalize(); this.carryArm = new THREE.Vector3(CH.arm[1], CH.arm[2], -CH.arm[0]).normalize(); }
         this.carryQ = new THREE.Quaternion();
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
-        this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT }), Glove, 0, O); gloveOn(cg, CH.parts);   // one whole hand (NOTES 187)
+        this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT, arm: { w: CH.wrist, dir: CH.arm, reach: 0.5 } }), Glove, 0, O); gloveOn(cg, CH.parts);   // one whole hand (NOTES 187)
         // its forearm is posed each frame (update): from the wrist, wherever the hand has been turned to, back to the elbow below the screen
         const ca = this.supCarryArm = new THREE.Group(); ca.visible = false; sp.add(ca); this.carryWrist = P3(V(CH.wrist[0], CH.wrist[1], CH.wrist[2]));
         if (!this.gnomeForearm(ca, -1, V(0, 0, 0.2), V(0, 0, 76), wK)) {
@@ -1953,7 +1967,7 @@ export class ViewModel {
         if (this.supCarry) { this.supCarry.visible = cOn; this.supHand.visible = !cOn; this.supArm.visible = !cOn;
           this.supCarryArm.visible = cOn;
           if (cOn) { if (this.carryView) this.supCarry.quaternion.copy(this.carryQ); else this.supCarry.quaternion.copy(unRel).invert().multiply(this.carryQ);   // square to the gun: palm flat on the magazine's left side, fingers round its front, wrist below
-            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = (['revolver', 'break', 'muzzle', 'drumtop'].includes(this.feel.reload) || (this.feel.reload === 'shell' && this.feel.gate) ? new THREE.Vector3(-60, -50, 16) : new THREE.Vector3(-42, -48, 30)).normalize();   // back, down and a little left of the wrist, as the resting arm is (NOTES 190)
+            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = this.carryArm.clone().applyQuaternion(this.supCarry.quaternion); { const tg = this.supportRest.clone().addScaledVector(this.carryElT, 70).sub(supPos).sub(wp).normalize(), ang = el.angleTo(tg), mx = this.feel.reload === 'revolver' ? 1.0 : 0.5; if (ang > 1e-3) el.lerp(tg, Math.min(1, mx / ang) * 0.999).normalize(); }   /* the elbow stays where it is while the hand travels, so the forearm swings about it */   /* the forearm carries on from the hand, eased up to 23 degrees toward the elbow; the hand over a speedloader bends more at the wrist, as it does (NOTES 194) */
             this.supCarryArm.position.copy(wp); this.supCarryArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), el); } }
       } else if (this.supCarry) { this.supCarry.visible = false; this.supCarryArm.visible = false; this.supHand.visible = true; this.supArm.visible = true; }
       this.poseSupArm();
