@@ -2307,3 +2307,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Turnarounds (r177/handturn.py) of the trigger hand and the resting left hand on a rifle, a crank gun (Thresher), a fore-grip gun (Stampede), a pistol (Copperhead) and a pump gun (Homesteader): with 194's smoother skin they read as hands and their wrists run into their forearms. No change needed.
 - Dual Wield's left hand (dualOn) was still the old one-piece fist on a plain tapered sleeve. It is now the same skinned hand (handMesh) on the gnome's own sleeve, cuff and wrist band (gnomeForearm), the forearm carrying on from the hand.
 - The lever rifle's loading arm filled the lower left of the screen: its elbow is lower and further back (EL_G), so the arm comes up steeply.
+
+## 196. Loose ends: hold-Q verified, boxing gloves, cell guns checked
+- Hold Q: `window.__readInput` (test mode only) and tests/r196/holdq.json. Read from the live frame loop: a 120 ms tap gives the quick melee only; a 500 ms hold gives the empowered melee once at about 220 ms and no quick melee on release.
+- All 55 reloads filmed again (r177/reloads.py, no errors). The cell-fed guns all carry their cell under the gun, so the magazine grip is right for them; Old Faithful has no reload.
+- Boxing gloves and mittens: wider blends (kF 2.4, kFP 1.8) so the glove is one rounded mitt, not a bag of fingers.
+- handMesh: the palm bones are joined by a plain minimum (they share a start point); the empty-block skip is more cautious (reach + 1.7). Cache key hmeshI.
+- Known and left: a pin-sized bright dot on the underside of the resting left hand's palm, seen only from below-left in the turnaround, never in first person. It is in the hand mesh itself (not a gun part, not the palm-bone join); cause not found.

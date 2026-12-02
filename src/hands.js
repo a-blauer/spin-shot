@@ -338,7 +338,7 @@ const resample = (pts, step) => { const out = [pts[0]]; let last = pts[0]; for (
 // opt.arm { w, dir }: the wrist and the way the forearm leaves it (toward the elbow). The hand's own wrist then runs a
 // little way along the forearm at the forearm's size, so the hand meets the arm in one line (the sleeve's cuff goes over it).
 export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {}) {
-  return sculptGeo('hmeshF' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') + (arm.reach == null ? '' : 'r' + arm.reach) : ''), () => {
+  return sculptGeo('hmeshI' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') + (arm.reach == null ? '' : 'r' + arm.reach) : ''), () => {
     const chains = [], pads = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], PAD = 3.2;
     const grow = (p) => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - PAD); hi[k] = Math.max(hi[k], p[k] + PAD); } };
     const chain = (pts0, radOf, group) => { const pts = resample(pts0, 0.7), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
@@ -351,26 +351,27 @@ export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {
         pads.push({ a, b, r0: r0 * (mitt ? 1.08 : 1), flat: q.flat || 0.6, up: q.up || [0, 0, 1], c: m, R: len(sub(b, a)) / 2 + r0 + 0.6 });
         continue;
       }
-      if (q.kind === 'meta' || q.kind === 'tube') { chain(q.pts, (t) => q.r0 + (q.r1 - q.r0) * t, 'P'); continue; }
+      if (q.kind === 'meta' || q.kind === 'tube') { chain(q.pts, (t) => q.r0 + (q.r1 - q.r0) * t, q.kind === 'meta' ? 'M' : 'P'); continue; }
       const J = q.joints || [], fat = mitt ? 1.22 : 1;
       chain(q.pts, (t, c) => { let k = (q.r0 + (q.r1 - q.r0) * t) * fat; for (const j of J) k *= 1 + 0.025 * Math.exp(-(((t - j) / 0.07) ** 2)); return k * (1 + 0.03 * Math.exp(-(((c - 1.1) / 0.9) ** 2))); }, 'F');   // fuller at each joint and at the knuckle
     }
     if (arm) { const d = nrm(arm.dir), w = arm.w; const rc = arm.reach == null ? 2.2 : arm.reach; chain([add(w, mul(d, -2.6)), w, add(w, mul(d, rc))], (t) => 2.5 + 0.6 * t * rc / 2.2, 'P'); }
-    const kF = mitt ? 1.5 : 0.16, kP = 1.5, kFP = mitt ? 1.2 : 0.95;
+    const kF = mitt ? 2.4 : 0.16, kP = 1.5, kFP = mitt ? 1.8 : 0.95;
     // (written out flat, with nothing allocated per call: this runs a few hundred thousand times per hand)
-    const CH = chains.map((F) => ({ n: F.pts.length, x: Float64Array.from(F.pts.map((p) => p[0])), y: Float64Array.from(F.pts.map((p) => p[1])), z: Float64Array.from(F.pts.map((p) => p[2])), r: Float64Array.from(F.rad), cx: F.c[0], cy: F.c[1], cz: F.c[2], R: F.R, P: F.group === 'P' }));
+    const CH = chains.map((F) => ({ n: F.pts.length, x: Float64Array.from(F.pts.map((p) => p[0])), y: Float64Array.from(F.pts.map((p) => p[1])), z: Float64Array.from(F.pts.map((p) => p[2])), r: Float64Array.from(F.rad), cx: F.c[0], cy: F.c[1], cz: F.c[2], R: F.R, P: F.group === 'P', M: F.group === 'M' }));
     const f0 = (px, py, pz) => {
-      let dF = 1e9, dP = 1e9, far = 1e9;
+      let dF = 1e9, dP = 1e9, dM = 1e9, far = 1e9;   // dM: the bones of the palm all start at one point, so they are joined by a plain minimum (blended together they raised a pimple there, NOTES 196)
       for (let q = 0; q < CH.length; q++) {
         const F = CH[q], ex = px - F.cx, ey = py - F.cy, ez = pz - F.cz, db = Math.sqrt(ex * ex + ey * ey + ez * ez) - F.R; if (db > 1.6) { if (db + 0.6 < far) far = db + 0.6; continue; }
         let d = 1e9; const X = F.x, Y = F.y, Z = F.z, Rr = F.r;
         for (let i = 0; i < F.n - 1; i++) { const bx = X[i + 1] - X[i], by = Y[i + 1] - Y[i], bz = Z[i + 1] - Z[i], ax = px - X[i], ay = py - Y[i], az = pz - Z[i]; let t = (ax * bx + ay * by + az * bz) / (bx * bx + by * by + bz * bz); t = t < 0 ? 0 : t > 1 ? 1 : t; const ux = ax - bx * t, uy = ay - by * t, uz = az - bz * t, dd = Math.sqrt(ux * ux + uy * uy + uz * uz) - (Rr[i] + (Rr[i + 1] - Rr[i]) * t); if (dd < d) d = dd; }
-        if (F.P) dP = dP === 1e9 ? d : smin(d, dP, kP); else dF = dF === 1e9 ? d : smin(d, dF, kF);
+        if (F.M) { if (d < dM) dM = d; } else if (F.P) dP = dP === 1e9 ? d : smin(d, dP, kP); else dF = dF === 1e9 ? d : smin(d, dF, kF);
       }
       for (let q = 0; q < pads.length; q++) {
         const Q = pads[q], ex = px - Q.c[0], ey = py - Q.c[1], ez = pz - Q.c[2], db = Math.sqrt(ex * ex + ey * ey + ez * ez) - Q.R; if (db > 1.6) { if (db + 0.6 < far) far = db + 0.6; continue; }
         const d = orientEll([px, py, pz], Q.a, Q.b, Q.r0, Q.flat, Q.up); dP = dP === 1e9 ? d : smin(d, dP, kP);
       }
+      if (dM < 1e9) dP = dP === 1e9 ? dM : smin(dM, dP, kP);
       const d = dF === 1e9 ? dP : dP === 1e9 ? dF : smin(dF, dP, kFP);
       return d < far ? d : far;
     };
@@ -380,7 +381,7 @@ export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {
     const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1, Fv = new Float32Array(nx * ny * nz), I = (i, j, k) => i + nx * (j + ny * k);
     const BS = 5, reach = BS * h * 0.9 + h;
     for (let k0 = 0; k0 < nz; k0 += BS) for (let j0 = 0; j0 < ny; j0 += BS) for (let i0 = 0; i0 < nx; i0 += BS) {
-      const c = f0(lo[0] + (i0 + BS / 2) * h, lo[1] + (j0 + BS / 2) * h, lo[2] + (k0 + BS / 2) * h), farB = Math.abs(c) > reach + 0.9;
+      const c = f0(lo[0] + (i0 + BS / 2) * h, lo[1] + (j0 + BS / 2) * h, lo[2] + (k0 + BS / 2) * h), farB = Math.abs(c) > reach + 1.7;
       for (let k = k0; k < Math.min(nz, k0 + BS); k++) for (let j = j0; j < Math.min(ny, j0 + BS); j++) for (let i = i0; i < Math.min(nx, i0 + BS); i++) Fv[I(i, j, k)] = farB ? c : f0(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
     }
     const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [];
