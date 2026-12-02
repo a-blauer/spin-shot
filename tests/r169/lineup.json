@@ -1,0 +1,6 @@
+{"w": 1280, "h": 540, "url": "?x", "query": "", "steps": [
+{"wait": 4000},
+{"js": "(()=>{document.querySelector('#title').style.display='none';const T=__titleFight;T.stop();T.start('bramble');window.__titleT=0.5;const names=[];const seen={};const L=[];for(const M of T.mobs){if(!seen[M.cr+M.pup.baseScale]){seen[M.cr+M.pup.baseScale]=1;L.push(M);}}T.mobs.forEach(M=>M.live=false);L.forEach((M,i)=>{M.live=true;M.dead=false;M.hp=1e9;M.sp=0.001;M.pos.copy(T.at(-900+i*180,700,0));M.pos.y=T.ground(M.pos);names.push(M.cr);});T.squad.forEach(S=>S.root.visible=false);T.fires=[];return names.join(',');})()"},
+{"js": "(()=>{const T=__titleFight;T.cam=function(){const C=this.g.camera,p=this.at(0,-200,160);C.position.copy(p);const t=this.at(0,700,80);C.lookAt(t);C.updateMatrixWorld();return 0.5;};return 1;})()"},
+{"wait": 2000, "shot": "lineup"}
+]}

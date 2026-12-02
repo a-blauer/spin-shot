@@ -993,7 +993,7 @@ const TITLE_SHOTS = [
 function titleScene() {
   if (!game || !game.villageRT) return;
   try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; titleT = 0; } catch (e) { console.warn('title scene', e); }
-  try { titleFight = new TitleBattle(game); if (!titleFight.start()) titleFight = null; } catch (e) { console.warn('title fight', e); titleFight = null; }   // the last stand on Bramble Farm (NOTES 170); the village shots if it cannot be built
+  try { titleFight = new TitleBattle(game); if (!titleFight.start()) titleFight = null; window.__titleFight = titleFight; } catch (e) { console.warn('title fight', e); titleFight = null; }   // the last stand on Bramble Farm (NOTES 170); the village shots if it cannot be built
 }
 let titleFight = null;
 function endTitleFight() { if (!titleFight) return; try { titleFight.stop(); } catch (e) { /* gone anyway */ } titleFight = null; if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
@@ -1001,7 +1001,7 @@ function titleCam(dt) {
   if (titleFight && titleFight.on) {
     titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT;
     try { titleFight.tick(dt); game.fx.update(dt); } catch (err) { if (!window.__tfErr) { window.__tfErr = true; console.error(err); } }
-    const u = titleFight.cam(T), f = Math.min(u, 1 - u) * 9; title.style.setProperty('--tfade', String(Math.max(0, 1 - f / 0.8)));
+    const u = titleFight.cam(T), f = Math.min(u, 1 - u) * 6.5; title.style.setProperty('--tfade', String(Math.max(0, 1 - f / 0.45)));   // a quick dip to dark between cuts
     return true;
   }
   const V = game && game.villageRT; if (!V || !V.on) return false;
