@@ -1115,3 +1115,51 @@ export function animateCharacter(root, t, speed, opts = {}) {
   if (R.prop) R.prop.rotation.y = t * 11;   // the propeller cap's propeller turns
   if (R.wingL) { const f = Math.sin(t * 3) * 0.2; R.wingL.rotation.y = -0.3 - f; R.wingR.rotation.y = 0.3 + f; }
 }
+
+// ---- a gun held in both hands, seen by others (NOTES 171). The gun used to hang off the right wrist wherever the
+// stand-in pistol had been, so a real gun's grip was nowhere near the hand and the left hand held nothing. Now the gun
+// hangs on the body, level, pointing where the gnome faces; the right hand is on its grip and the left on its fore-end
+// (or over the right hand, on a pistol). An arm is one stiff piece from the shoulder, so each is turned to point its
+// hand at what it holds, and the off arm may stretch a little (a gnome's arms are short) or take hold nearer the grip.
+// hold: { grip, support } in the model's own space (ViewModel.displayModel puts them on userData.hold).
+const _HY = new THREE.Vector3(0, -1, 0);
+export function fitHeld(root, model, k = 1.3) {
+  const R = root.userData.rig; if (!R) return null;
+  if (R.held) { R.held.holder.removeFromParent(); R.held = null; }
+  if (!model) { if (R.gun) R.gun.visible = true; return null; }
+  if (R.gun) R.gun.visible = false;
+  const H = model.userData.hold || { grip: new THREE.Vector3(0, -3, 2), support: new THREE.Vector3(0, -2, -20) };
+  const holder = new THREE.Group(), turn = new THREE.Group(); holder.add(turn); turn.add(model);
+  model.position.set(0, 0, 0); model.rotation.set(0, Math.PI, 0); model.scale.setScalar(k);   // the model points down its -z: turned to point down the body's +z
+  const B = R.body, sx = 1 / (B.scale.x || 1), sz = 1 / (B.scale.z || 1); holder.scale.set(sx, 1, sz);   // the body's girth must not squash the gun
+  const conv = (p) => new THREE.Vector3(-p.x * k, p.y * k, -p.z * k);   // the model's turn and size
+  B.add(holder);
+  R.held = { holder, turn, model, grip: conv(H.grip), support: conv(H.support), sx, sz };
+  return R.held;
+}
+// after animateCharacter each frame: kick (0..1) pushes the gun back and up; pitch tips it to aim up or down
+export function poseHeld(root, kick = 0, pitch = 0) {
+  const R = root.userData.rig, Hd = R && R.held; if (!Hd) return;
+  const lenOf = (s) => -(R['wrist' + s].position.y + R['hand' + s].position.y) + 4;   // shoulder to the middle of the fist
+  // the gnome faces +z, so its right hand is the arm on -x (the rig's armL): that hand takes the grip
+  const rs = R.armL.position.x < 0 ? 'L' : 'R', ls = rs === 'L' ? 'R' : 'L', AR = R['arm' + rs], AL = R['arm' + ls];
+  const SR = AR.position, SL = AL.position, LR = lenOf(rs), LL = lenOf(ls);
+  // the grip: a little right of the middle and low on the chest, as far out as the right arm reaches
+  const side = Math.sign(SR.x) || -1, gx = side * 9, gy = SR.y - 20, dx = gx - SR.x, dy = gy - SR.y, gz = Math.sqrt(Math.max(64, LR * LR - dx * dx - dy * dy));
+  const grip = new THREE.Vector3(gx, gy, gz - kick * 5);
+  Hd.turn.rotation.set(-pitch - kick * 0.14, 0, 0);
+  const toBody = (p) => p.clone().applyEuler(Hd.turn.rotation).multiply(new THREE.Vector3(Hd.sx, 1, Hd.sz));   // a point of the gun, in the body's own frame, relative to where the gun hangs
+  Hd.holder.position.copy(grip).sub(toBody(Hd.grip));
+  const sup = Hd.holder.position.clone().add(toBody(Hd.support)), gp = grip.clone();
+  // the left hand: on the fore-end if the arm (stretched up to a third) reaches it, else as far along toward it as it can
+  let q = sup, stretch = sup.distanceTo(SL) / LL;
+  if (stretch > 1.3) {
+    let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, p = gp.clone().lerp(sup, m); if (p.distanceTo(SL) / LL > 1.3) hi = m; else lo = m; }
+    q = gp.clone().lerp(sup, lo); stretch = Math.min(1.3, q.distanceTo(SL) / LL);
+  }
+  stretch = Math.max(0.75, stretch);
+  const aim = (arm, at, s) => { const d = at.clone().sub(arm.position).normalize(); arm.quaternion.setFromUnitVectors(_HY, d); arm.scale.y = s; };
+  aim(AR, grip, Math.max(0.8, Math.min(1.3, grip.distanceTo(SR) / LR))); aim(AL, q, stretch);
+}
+// the arm's own length back to normal when nothing is held (the village)
+export function unposeHeld(root) { const R = root.userData.rig; if (!R) return; R.armR.scale.y = 1; R.armL.scale.y = 1; if (R.held) R.held.holder.visible = false; }

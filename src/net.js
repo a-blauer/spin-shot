@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Enemy } from './enemies.js';
 import { Meta } from './meta.js';
 import { PeerLobby } from './peernet.js';
-import { buildCharacter, animateCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 
@@ -31,16 +31,10 @@ class Ghost {
   // the gun they are actually holding (it used to be the rig's stand-in pistol whatever they had): the same display
   // model a wall-buy shows, turned to point where the stand-in did and sized so a pistol fills the hand as it did
   fitGun(game) {
-    const R = this.char && this.char.userData.rig; this.gunFor = this.wdef; if (!R || !R.gun) return;
-    if (!R.gunStock) R.gunStock = R.gun.children.slice();
-    if (this.gunModel) { this.gunModel.removeFromParent(); this.gunModel = null; }
+    const R = this.char && this.char.userData.rig; this.gunFor = this.wdef; if (!R) return;
     const W = this.wdef >= 0 ? game.data.weapons[this.wdef] : null;
-    if (!W) { for (const c of R.gunStock) c.visible = true; return; }
-    let m = null; try { m = game.vm.constructor.displayModel(game, this.wdef, 0); } catch (e) { m = null; }
-    if (!m) { for (const c of R.gunStock) c.visible = true; return; }
-    for (const c of R.gunStock) c.visible = false;
-    const holder = new THREE.Group(); holder.add(m); m.rotation.y = Math.PI; m.scale.setScalar(1.3); holder.position.set(0, 1, -2); holder.scale.set(1 / (R.gun.scale.x || 1), 1, 1 / (R.gun.scale.z || 1));
-    R.gun.add(holder); this.gunModel = holder;
+    let m = null; if (W) { try { m = game.vm.constructor.displayModel(game, this.wdef, 0); } catch (e) { m = null; } }
+    fitHeld(this.char, m);   // held in both hands: grip in the right, fore-end in the left (NOTES 171)
   }
 }
 
@@ -178,7 +172,7 @@ export const Net = {
       if (G.down) { G.pulse = (G.pulse || 0) - dt; if (G.pulse <= 0) { G.pulse = 1.1; g.fx.ring(new THREE.Vector3(G.pos.x, G.pos.y - 88, G.pos.z), 150, [1, 0.3, 0.25], 0.9); } }
       if (G.queue > 0) { G.shotT = (G.shotT || 0) - dt; if (G.shotT <= 0) { G.shotT = Math.min(0.09, 0.1 / G.queue); G.queue--; this.ghostShot(G); } }
       G.animT = (G.animT || 0) + dt; G.spd = (G.spd || 0) + (Math.hypot(G.vel.x, G.vel.z) - (G.spd || 0)) * Math.min(1, dt * 4);   // speed eased slower: positions come about ten times a second
-      { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (R && R.gun) R.gun.visible = !town; }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
+      { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (town) unposeHeld(G.char); else { if (R && R.held) R.held.holder.visible = true; G.kick = Math.max(0, (G.kick || 0) - dt * 6); poseHeld(G.char, G.kick, Math.max(-0.6, Math.min(0.6, G.pitch || 0))); } }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
     }
     // getting a teammate up: stand by them and hold E
     this.reviveTarget = null; this.rvPeer = '';
@@ -223,6 +217,7 @@ export const Net = {
   },
   // a teammate fired: flash at their muzzle, a tracer down their line of sight, and the report of their gun
   ghostShot(G) {
+    G.kick = 1;   // the held gun bucks (NOTES 171)
     const g = this.game, cp = Math.cos(G.pitch || 0), aim = new THREE.Vector3(-Math.sin(G.yaw) * cp, Math.sin(G.pitch || 0), -Math.cos(G.yaw) * cp).normalize();   // the same way Player.forward() reads yaw
     const side = new THREE.Vector3(aim.z, 0, -aim.x).normalize(), muzzle = G.pos.clone().addScaledVector(aim, 70).addScaledVector(side, -22).add(new THREE.Vector3(0, 28, 0));
     const W = G.wdef >= 0 ? g.data.weapons[G.wdef] : null, d = G.pos.distanceTo(g.player.pos);

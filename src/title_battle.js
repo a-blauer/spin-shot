@@ -8,7 +8,7 @@ import { DATA } from './data.js';
 import { ARENAS, spots } from './map_descent.js';
 import { Body3D } from './body3d.js';
 import { isBlight, strainRGB } from './blight.js';
-import { buildCharacter, animateCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
 import { DEFAULT_LOOK } from './cosmetics.js';
 import { Meta } from './meta.js';
 
@@ -49,10 +49,7 @@ export class TitleBattle {
       const root = new THREE.Group(), char = buildCharacter(look); root.add(char); g.scene.add(root);
       const at = this.at(Q.at[0], Q.at[1], 0); root.position.copy(at);
       const def = DATA.weapons.findIndex((w) => w.name === Q.gun), R = char.userData.rig; let gun = null;
-      if (R && R.gun && def >= 0) {
-        try { const m = g.vm.constructor.displayModel(g, def, 0); for (const c2 of R.gun.children.slice()) c2.visible = false;
-          gun = new THREE.Group(); gun.add(m); m.rotation.y = Math.PI; m.scale.setScalar(1.3); gun.position.set(0, 1, -2); gun.scale.set(1 / (R.gun.scale.x || 1), 1, 1 / (R.gun.scale.z || 1)); R.gun.add(gun); } catch (e) { gun = null; }
-      }
+      if (R && def >= 0) { try { const H = fitHeld(char, g.vm.constructor.displayModel(g, def, 0)); gun = H ? H.model : null; } catch (e) { gun = null; } }   // held in both hands (NOTES 171)
       return { Q, root, char, gun, yaw: Math.atan2(this.F.x, this.F.z), cd: rnd(0.2, 1), burst: 0, kick: 0, t: rnd(0, 5), target: null };
     });
     // the horde
@@ -162,7 +159,7 @@ export class TitleBattle {
         else { this.fire(S); S.cd = rnd(1.4, 1.9); }
       }
       animateCharacter(S.char, S.t, 0);
-      const R = S.char.userData.rig; if (R) { R.armR.rotation.x -= S.kick * 0.35; R.armL.rotation.x -= S.kick * 0.2; R.body.rotation.x -= S.kick * 0.06; }
+      poseHeld(S.char, Math.min(1, S.kick), 0); const R = S.char.userData.rig; if (R) R.body.rotation.x -= S.kick * 0.05;
     }
     this.boomT -= dt; if (this.boomT <= 0) { this.boom(); this.boomT = rnd(2.2, 3.4); }
     // the air: embers rising off the fields, the fires out there, smoke rolling over

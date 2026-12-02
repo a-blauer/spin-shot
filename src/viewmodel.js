@@ -986,6 +986,10 @@ export class ViewModel {
     const st = near(this.stockSpecs, (q) => Math.hypot(q.x + 6, q.zTop - 9.5));   // no pistol grip: the stock's wrist
     const gs = near(this.gripSpecs, (q) => Math.hypot(q.x + 1.6, q.z - 3.6)) || (st ? stockGrip(st) : STD_GRIP);
     const ts = (this.handFit && this.handFit.trig) || near(this.trigSpecs, (q) => Math.hypot(q.x - (gs.x + 6.2), q.z - (gs.z - 1.8))) || { x: gs.x + 6.2, z: gs.z - 1.8 };
+    {   // where a third-person gnome takes hold of this gun (NOTES 171): the middle of the grip, and the support
+      const rk = ((gs.rake || 14) * Math.PI) / 180, dn = (gs.len || 11.4) * 0.38;
+      this.holdSpec = { grip: P3(V(gs.x - Math.sin(rk) * dn, 0, gs.z - Math.cos(rk) * dn)), support: this.supportRest.clone() };
+    }
     const g = this.hand = this.scene_(V(0, 0, 0)), O = new THREE.Vector3();
     const RH = gripHandParts({ grip: gs, trig: ts, trigger: !(this.handFit && this.handFit.trigger === false) });
     for (const q of RH.parts) this.Mesh(g, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
@@ -1160,6 +1164,7 @@ export class ViewModel {
       o.material = worldMats.get(key);
     });
     g.position.set(0, 0, 0); g.quaternion.identity();
+    if (vm.holdSpec) g.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone() };   // the hands' places, in the model's own space
     return g;
   }
 

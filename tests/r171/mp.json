@@ -1,0 +1,6 @@
+{"w": 1280, "h": 720, "query": "", "steps": [{"js": "(()=>{const g=__dmh;g.godMode=true;g.tip=()=>{};g.descent.setLevel(2);g.descent.enter(1);__sim(300);for(const E of g.enemies)E.remove=true;__sim(2);g.hud.helpT=999;g.vm.hidden=true;\nconst N=g.net,P=g.player;N.game=g;N.room={presence:()=>Promise.resolve(),emit:()=>Promise.resolve(),peers:()=>[],on:()=>()=>{},onPeers:()=>()=>{}};N.role='host';N.started=true;\nconst G=new __Ghost(N,'gx');G.name='Partner';G.wdef=g.data.weapons.findIndex(w=>w.name==='Lawman');G.fresh=true;G.dead=false;G.wantSkin=__meta.Meta.lookStr();N.ghosts.set('gx',G);\nconst f=P.forward(),r=new P.pos.constructor(-f.z,0,f.x);G.to.copy(P.pos).addScaledVector(f,320);G.pos.copy(G.to);G.yaw=Math.atan2(r.x,r.z);window.__G=G;window.__dmhHold=true;__sim(30);return 1;})()"},
+{"shot":"mp_side"},
+{"js":"(()=>{const G=__G;G.yaw+=Math.PI/2;__sim(20);return 1;})()"},{"shot":"mp_front"},
+{"js":"(()=>{const G=__G;G.yaw+=Math.PI/2;__sim(20);return 1;})()"},{"shot":"mp_side2"},
+{"js":"(()=>{const G=__G;G.wdef=__DATA.weapons.findIndex(w=>w.name==='Intervention');G.yaw-=Math.PI*1.25;__sim(20);return 1;})()"},{"shot":"mp_snip"}
+]}
