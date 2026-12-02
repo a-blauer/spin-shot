@@ -6,22 +6,32 @@ import { G } from './render.js';
 
 const SIZE = 2048, SPAN = 1500, DIST = 5000;
 export const SunShadow = {
-  on: false, top: 760, frame: 0, rt: null, cam: null, mat: null, hid: [],
+  on: false, top: 760, base: 0, frame: 0, rt: null, cam: null, mat: null, hid: [],
   update(R, scene, camera) {
     if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; return; }
     if (!this.rt) {
       this.rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true }); this.rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE); this.rt.depthTexture.type = THREE.UnsignedIntType;
       this.cam = new THREE.OrthographicCamera(-SPAN, SPAN, SPAN, -SPAN, 10, DIST * 2);
-      this.mat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+      // the caster pass: depth only, and nothing higher than uTop (a canopy over a whole place would put all of it in shade)
+      this.mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uTop: { value: 1e9 } },
+        vertexShader: `varying float vY; void main() { vec4 p = vec4(position, 1.0);
+          #ifdef USE_INSTANCING
+            p = instanceMatrix * p;
+          #endif
+          vec4 w = modelMatrix * p; vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });
     }
     if (this.frame++ % 2) return;                                   // every other frame is plenty for a shadow
-    const sun = G.sunDir.value, fwd = camera.getWorldDirection(new THREE.Vector3()); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
-    const at = camera.position.clone().addScaledVector(fwd, SPAN * 0.62); at.y = Math.min(at.y, camera.position.y) - 100;
-    const C = this.cam; C.position.copy(at).addScaledVector(sun, DIST); C.up.set(0, 1, 0); C.lookAt(at); C.updateMatrixWorld();
-    C.near = Math.max(10, DIST - (this.top - at.y) / Math.max(0.2, sun.y));   // nothing higher than `top` casts: a canopy over the whole village would put all of it in shade
-    // keep the map still on its own grid as the eye moves, so shadow edges do not crawl
-    const inv = C.matrixWorld.clone().invert(), p = at.clone().applyMatrix4(inv), tx = (2 * SPAN) / SIZE; p.x = Math.round(p.x / tx) * tx; p.y = Math.round(p.y / tx) * tx; const snapped = p.applyMatrix4(C.matrixWorld);
-    C.position.add(snapped.sub(at)); C.updateMatrixWorld(); C.updateProjectionMatrix();
+    // The map is centred on the eye (not on where it looks: turning must not change what casts) and moves only in whole
+    // texels of its own grid, so a shadow's edge stays put as the player walks (NOTES 202: shadows slid about and whole
+    // areas went dark and light with the player's position).
+    const sun = G.sunDir.value, at = camera.position.clone(); at.y = this.base;
+    const C = this.cam; C.position.copy(at).addScaledVector(sun, DIST); C.up.set(0, 1, 0); C.lookAt(at); C.near = 10; C.updateMatrixWorld();
+    { const e = C.matrixWorld.elements, Rx = new THREE.Vector3(e[0], e[1], e[2]), Uy = new THREE.Vector3(e[4], e[5], e[6]), tx = (2 * SPAN) / SIZE;
+      const da = Math.round(at.dot(Rx) / tx) * tx - at.dot(Rx), db = Math.round(at.dot(Uy) / tx) * tx - at.dot(Uy);
+      at.addScaledVector(Rx, da).addScaledVector(Uy, db); C.position.copy(at).addScaledVector(sun, DIST); C.updateMatrixWorld(); }
+    C.updateProjectionMatrix();
+    this.mat.uniforms.uTop.value = this.base + this.top;            // nothing above this height casts, measured in the world, not along the sun's slant
     const hid = this.hid; hid.length = 0;
     scene.traverseVisible((m) => { if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow) { hid.push(m); } });
     for (const m of hid) m.visible = false;

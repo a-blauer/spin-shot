@@ -970,7 +970,7 @@ export class Game {
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
     }
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
-      SunShadow.top = inV ? 760 : 1100; SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
+      SunShadow.top = inV ? 760 : 1100; SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
     if (!this.bloom) { this.bloom = new Bloom(); this.bloomOff = typeof location !== 'undefined' && /[?&]glow=0/.test(location.search); }
     { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff; }   // Settings: Light glow (0 turns the pass off)
     R.autoClear = false;
@@ -988,6 +988,12 @@ export class Game {
     vmSun.value.copy(UNI.sunDir.value).applyQuaternion(q);
     if (!vm.hidden) { R.clearDepth(); R.render(vm.scene, vm.camera); }
     });
+  }
+  // the ground level a place's shadows are measured from: fixed per place, so it cannot change as the player climbs or jumps
+  shadowBase(inV, A) {
+    const key = inV ? 'v' : A ? 'a' + this.descent.arena : ''; if (this._sbKey === key) return this._sb;
+    this._sbKey = key; const P = this.player; this._sb = Math.round(((P && P.pos ? P.pos.y : 0) - 90) / 50) * 50;   // where the player stands on arriving (feet about 90 under the body's middle)
+    return this._sb;
   }
   drawCable(add) {
     const P = this.player;

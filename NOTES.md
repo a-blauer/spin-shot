@@ -2359,3 +2359,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Lighting and surfaces rechecked on live levels (tests/lx/ba.py "name@key"): sun shadows are on in every level under the open sky (arena H >= 2000) and off in the mine, caves, hold and catacombs; `SunShadow.top` is 1100 in levels. The Blight's creep goes by level number, 0.1 at level 1 to 0.6 at level 19 (it was garish at full strength on the Abbey's brickwork), with thinner veins and softer caps.
 - tests/fl/wt.json moved to Bramble Farm (the old one kept as wt_old_rooms.json).
 - Not done: the retired files are still in the bundle (they are tangled with shared code: see "Shared code" in CONTENT.md). Removing them from the build is a separate, careful job.
+
+## 202. Sun shadows held still (the user: "the shadows seem to move when my character moves in the village")
+- Two screenshots from the bridge into the village: the bridge all in shade in one, sunlit in the other.
+- Causes, all in shadow.js: (1) tall casters were cut off with the shadow camera's near plane, which is square to the SUN, so the cut was a slanted plane that swept through trees and the arch as the eye moved; (2) the map was centred on a point ahead of where the eye LOOKED, so turning changed what was in it; (3) its height followed the eye, so climbing the bridge changed it; (4) the texel snapping did nothing (it rounded a point that was already on the axis).
+- Now: the map is centred on the eye's position at a fixed ground level per place (`SunShadow.base`, from where the player stands on arriving, via game.shadowBase); it moves only in whole texels of its own grid; and the caster pass is a small shader that discards anything above `base + top` in world height.
+- Test: tests/lx/shadow_steady.json reads the shadow at 169 fixed ground points round the village square from seven eye positions, headings and heights; the answers match but for one to four points on shadow edges (the probe reads the map at a quarter of its size).
+- Seen on a phone: the artifact runs there with touch controls.
