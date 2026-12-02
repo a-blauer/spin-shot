@@ -417,6 +417,7 @@ export class ViewModel {
     for (const m of this.lumps || []) m.removeFromParent(); this.lumps = []; this.lumpJob = null;   // Infection's growths go with the gun they were fitted to
     for (const p of this.parts) { p.removeFromParent(); if (p.userData.merged) p.geometry.dispose(); }
     this.parts = [];
+    this.bow = null; this.bowStr = null;
     this.MagRoot = this.PumpRoot = this.SpinPart = this.CylPart = this.DoorRoot = this.support = this.supHand = this.muzzle = this.eject = this.hand = null; this.WhipCoil = null; this.whipPts = null;
     this.A = {};   // named moving parts: slide, hammer, bolt, lever, barrels, cover, charge, crank, emit, mag, pump, cyl...
     this.Cards = null; this.cardT = 9;
@@ -977,6 +978,12 @@ export class ViewModel {
       this.adsPose = { X: -t.z, Y: t.x, Z: t.y, P: p };
     }
     this.supportRest = P3(SupportRest);
+    this.bowStr = null;
+    if (this.bow) {   // a crossbow's string: two straight runs from the tips of the prod to wherever its middle is held (update moves them)
+      const mk = () => { const h = new THREE.Group(), m = new THREE.Mesh(PRIM.GEOS[1], vmMat(this.bow.col, 0)); h.add(m); this.gun.add(h); this.parts.push(h, m); return m; };   // (each in a group of its own, so the gun's static parts are not welded to it)
+      this.bowStr = { segs: [mk(), mk()], tips: this.bow.tips.map(P3), nut: P3(this.bow.nut), rest: P3(this.bow.rest), k: 1 };
+      this.gunPartCount = this.parts.length; this.setBow(1);
+    }
     this.muzzle = this.scene_(MuzzleAt);
     this.eject = this.scene_(EjectAt);
     // --- hands: gloves fitted to what they hold, cuffs, sleeves (hands.js) -------------------------------------
@@ -1017,11 +1024,36 @@ export class ViewModel {
       LH = post ? leftGripParts({ x: post.cx, z: 0.8, len: 10.5, rake: 3, th: Math.max(2.2, post.th), w: Math.max(2, post.w) }, { x: 0, y: 0, z: 0 }) : cupHandParts(this.measureHeld(SR));
     }
     for (const q of LH.parts) this.Mesh(hp, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
+    const armG = this.supArm = new THREE.Group(); sp.add(armG);
     {   // the forearm comes up from below, so it never crosses the view when the hand works the gun
       const E = [-14, -33, -57], W0 = LH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
       const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
-      this.Cap(sp, at(0.4), at(3.4), 3.6, Cuff);
-      this.Cap(sp, V(E[0], E[1], E[2]), at(3.0), 4.2 * wK, Sleeve, 5.6 * wK);
+      this.Cap(armG, at(0.4), at(3.4), 3.6, Cuff);
+      this.Cap(armG, V(E[0], E[1], E[2]), at(3.0), 4.2 * wK, Sleeve, 5.6 * wK);
+    }
+    // The hand that carries a magazine (NOTES 177). Whatever the off hand is shaped to at rest (a fist on a fore grip, a
+    // cup under a handguard), a magazine or a cell is carried in a hand made for it: measured from the magazine itself,
+    // laid against its left side with the fingers under its foot and the thumb over, with its own cuff and sleeve. It
+    // takes the place of the resting hand while the hand is away from the gun.
+    this.supCarry = null; this.magGrab = null;
+    if (['mag', 'cell', 'muzzle', 'revolver'].includes(fl.reload) && this.MagRoot && fl.carry !== false) {
+      this.gun.updateMatrixWorld(true);
+      const bx = new THREE.Box3(), inv = new THREE.Matrix4().copy(this.MagRoot.matrixWorld).invert(), bb = new THREE.Box3();
+      this.MagRoot.traverse((o) => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); bx.union(bb); } });
+      if (!bx.isEmpty()) {
+        const h = bx.max.y - bx.min.y, wd = bx.max.x - bx.min.x, hd = Math.max(1.6, Math.min(4.2, (bx.max.z - bx.min.z) / 2));
+        const bar = fl.reload === 'muzzle' || fl.reload === 'revolver', br = Math.max(1.6, Math.min(3.6, wd / 2));   // a rocket or a harpoon lies along the bore: it is carried from underneath, the fingers over its far side
+        const CH = bar ? cupHandParts({ yR: br, yL: -br, zB: 0.05, zT: Math.min(7, 2 * br) }) : cupHandParts({ yR: hd, yL: -hd, zB: 0.1, zT: Math.max(2.4, Math.min(7, wd)) });   // a magazine: round its front, the palm on its left side, the knuckles upright, the thumb up its back
+        this.carryQ = bar ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), d2r(90)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), d2r(-90)));
+        const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
+        for (const q of CH.parts) this.Mesh(cg, partGeo(q), Glove, 0, q.dy ? new THREE.Vector3(q.dy, 0, 0) : O);
+        // its forearm is posed each frame (update): from the wrist, wherever the hand has been turned to, back to the elbow below the screen
+        const ca = this.supCarryArm = new THREE.Group(); ca.visible = false; sp.add(ca); this.carryWrist = P3(V(CH.wrist[0], CH.wrist[1], CH.wrist[2]));
+        this.Cap(ca, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, Cuff);
+        this.Cap(ca, V(0, 0, 76), V(0, 0, 3.0), 4.2 * wK, Sleeve, 5.6 * wK);
+        this.magGrab = new THREE.Vector3(bx.min.x - 0.15, bx.min.y + Math.min(3.6, h * 0.5), (bx.min.z + bx.max.z) / 2);   // on its left face, low on it
+        if (bar) this.magGrab.set((bx.min.x + bx.max.x) / 2, bx.min.y - 0.05, Math.max((bx.min.z + bx.max.z) / 2, bx.max.z - 4));   // under its tail
+      }
     }
     // muzzle flash: star facing the camera, flame along the barrel, additive glow
     const big = ['Shotgun', 'Sniper', 'Launcher'].includes(this.cls);
@@ -1081,6 +1113,12 @@ export class ViewModel {
   }
   // What the off hand closes on: the gun's own extent across and up around the point S (gun coordinates), taken from
   // the finished model's vertices. Relative to S: { yR, yL, zB, zT } of the body above the point, or null.
+  // the crossbow's string with its middle k of the way from loosed (straight between the tips) to drawn (on the nut)
+  setBow(k) {
+    const B = this.bowStr; if (!B) return; B.k = k; const mid = B.rest.clone().lerp(B.nut, k), up = new THREE.Vector3(0, 1, 0);
+    B.mid = mid;
+    for (let i = 0; i < 2; i++) { const d = mid.clone().sub(B.tips[i]), L = d.length(), m = B.segs[i]; m.position.copy(B.tips[i]).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(up, d.normalize()); m.scale.set(0.36, L, 0.36); }
+  }
   measureHeld(S) {
     this.gun.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(this.gun.matrixWorld).invert(), v = new THREE.Vector3(), m = new THREE.Matrix4(), skip = new Set();
@@ -1452,6 +1490,7 @@ export class ViewModel {
     const supPos = this.supportRest.clone(), handOff = new THREE.Vector3(); let handRot = 0, gunSpin = 0;
     const supTo = (t, k) => { if (k > 0) supPos.lerp(t, Math.min(1, k)); };
     const magOff = new THREE.Vector3();
+    let carry = false;   // the off hand is carrying a magazine this frame (NOTES 177)
     const bump = (x, a, b, c, d) => sstep(a, b, x) * (1 - sstep(c, d, x));
     const OFF = U(6, -12, -38);                                    // where the off hand goes when it leaves the view
     const play = (n, v = 0.8, p = 1) => audio.play(n, v, p);
@@ -1509,7 +1548,7 @@ export class ViewModel {
         const front = this.magRest.clone().add(U(15, 0, 0));
         const mp = U(26, -16, -30).lerp(front, sstep(0.22, 0.6, u)).lerp(this.magRest, sstep(0.64, 0.86, u));
         A.mag.position.copy(mp); A.mag.visible = u > 0.22;
-        supTo(mp.clone().add(U(3, -2.5, -3)), bump(u, 0.04, 0.22, 0.88, 1));
+        supTo(mp.clone().add(this.supCarry && this.magGrab ? this.magGrab : U(3, -2.5, -3)), bump(u, 0.04, 0.22, 0.88, 1)); carry = true;
         if (!this.cycSnd && u >= 0.84) { this.cycSnd = true; play('S_ShellIn', 0.7, 0.8); this.jolt(0.5); }
       }
     }
@@ -1536,6 +1575,7 @@ export class ViewModel {
       const magSwap = (t, dir, grab, inSnd = 'S_MagIn') => {
         const k = sstep(t[1], t[2], T) * (1 - sstep(t[3], t[4], T));
         magOff.copy(dir).multiplyScalar(k);
+        if (this.supCarry && this.magGrab) { grab = this.magGrab; carry = true; }
         supTo(this.magRest.clone().add(magOff).add(grab), sstep(t[0], t[1], T) * (1 - sstep(t[4] + 0.02, t[5], T)));
         cue(t[1], () => play('S_MagOut', 0.7));
         cue(t[4], () => { play(inSnd, 0.8); this.jolt(0.7); });
@@ -1585,7 +1625,7 @@ export class ViewModel {
           const mp = OFF.clone().lerp(back, sstep(0.28, 0.48, T)).lerp(cylAt, sstep(0.5, 0.58, T)).lerp(back, sstep(0.6, 0.66, T)).lerp(OFF, sstep(0.66, 0.78, T));
           if (A.mag) { A.mag.position.copy(mp); A.mag.visible = T > 0.28 && T < 0.78; }
           if (A.loaderRounds) A.loaderRounds.visible = T < 0.58;                            // the rounds stay in the cylinder; the empty loader comes away
-          supTo(mp.clone().add(U(-4, -1.5, -2)), bump(T, 0.22, 0.32, 0.7, 0.8));
+          supTo(mp.clone().add(this.supCarry && this.magGrab ? this.magGrab : U(-4, -1.5, -2)), bump(T, 0.22, 0.32, 0.7, 0.8)); carry = true;   // the loader sits in the cupped hand, brought up from below (NOTES 177)
           cue(0.58, () => { play('S_ShellIn', 0.8); this.jolt(0.5); });
           cue(0.8, () => { play('S_Rack', 0.8, 1.35); this.jolt(0.9); });
           cue(0.91, () => play('S_Rack', 0.35, 1.9));
@@ -1608,15 +1648,15 @@ export class ViewModel {
         }
         case 'shell': {
           pose(0, 0.1, wasEmpty ? 0.8 : 0.88, wasEmpty ? 0.94 : 1, -1, -2, 7);
-          const n = f.shells || 3, w0 = 0.12, len = ((wasEmpty ? 0.74 : 0.88) - w0) / n, port = this.magRest.clone().add(U(0, 0, -3.6));   // fed up through the gate in its belly
+          const n = f.shells || 3, w0 = 0.12, len = ((wasEmpty ? 0.74 : 0.88) - w0) / n, gate = f.gate ? P3(V(f.gate[0], f.gate[1], f.gate[2])) : null, port = gate || this.magRest.clone().add(U(0, 0, -3.6)), from = gate ? U(-5, -4.5, -2.5) : U(-3, -2, -8), hold = gate ? U(-2.5, -2.2, -2.6) : U(-3, -1.5, -3.5);   // fed up through the gate in its belly, or (a lever rifle) pressed in through the gate in its side (NOTES 177)
           let vis = false; const mp = OFF.clone();
           for (let i = 0; i < n; i++) {
             const v = (T - w0 - i * len) / len; if (v <= 0 || v >= 1) continue;
-            mp.copy(OFF).lerp(port.clone().add(U(-3, -2, -8)), sstep(0, 0.5, v)).lerp(port, sstep(0.55, 0.82, v)); vis = v < 0.86;
+            mp.copy(OFF).lerp(port.clone().add(from), sstep(0, 0.5, v)).lerp(port, sstep(0.55, 0.82, v)); vis = v < 0.86;
             cue(w0 + (i + 0.8) * len, () => { play('S_ShellIn', 0.75, 0.95 + i * 0.06); this.jolt(0.35); });
           }
           if (A.mag) { A.mag.position.copy(mp); A.mag.visible = vis; }
-          supTo(mp.clone().add(U(-3, -1.5, -3.5)), bump(T, 0.05, 0.14, wasEmpty ? 0.72 : 0.86, wasEmpty ? 0.8 : 0.94));
+          supTo(mp.clone().add(hold), bump(T, 0.05, 0.14, wasEmpty ? 0.72 : 0.86, wasEmpty ? 0.8 : 0.94));
           finish(0.78, 0.97);
           break;
         }
@@ -1639,21 +1679,32 @@ export class ViewModel {
           cue(0.79, () => play('S_Rack', 0.7, 0.9)); cue(0.88, () => play('S_Rack', 0.4, 1.6));
           break;
         }
-        case 'muzzle': {   // the muzzle is tipped down and across to the off hand, so a round goes in at arm's length, not overhead
-          pose(0, 0.14, 0.84, 1, -7, -3, -2);
-          const front = this.magRest.clone().add(U(16, 0, 0));
+        case 'muzzle': {   // (NOTES 177) the gun is drawn back and its muzzle swung up and across to the middle of the view, where the off hand brings the round up from below and pushes it home
+          pose(0, 0.14, 0.8, 1, -9, -2, 5);
+          const front = this.magRest.clone().add(U(16, 0, 0)), gr = this.supCarry && this.magGrab ? this.magGrab : U(3, -2.5, -3); carry = true;
           if (wasEmpty) {
-            const mp = U(26, -16, -30).lerp(front, sstep(0.26, 0.5, T)).lerp(this.magRest, sstep(0.54, 0.7, T));
-            if (A.mag) { A.mag.position.copy(mp); A.mag.visible = T > 0.26; }
-            supTo(mp.clone().add(U(3, -2.5, -3)), bump(T, 0.1, 0.26, 0.72, 0.84));
-            if (f.beats) for (let i = 0; i < f.beats; i++) cue(0.56 + i * 0.045, () => { play('S_ShellIn', 0.8, 0.9 + i * 0.08); this.jolt(0.4); });
-            else cue(0.68, () => { play('S_MagIn', 0.9, 0.8); this.jolt(0.9); });
+            const mp = U(30, -20, -34).lerp(front, sstep(0.16, 0.4, T)).lerp(this.magRest, sstep(0.44, 0.6, T));
+            if (A.mag) { A.mag.position.copy(mp); A.mag.visible = T > 0.16; }
+            supTo(mp.clone().add(gr), bump(T, 0.08, 0.18, 0.62, 0.76));
+            if (f.beats) for (let i = 0; i < f.beats; i++) cue(0.46 + i * 0.045, () => { play('S_ShellIn', 0.8, 0.9 + i * 0.08); this.jolt(0.4); });
+            else cue(0.58, () => { play('S_MagIn', 0.9, 0.8); this.jolt(0.9); });
           } else {   // the round in the tube stays where it is: the hand checks it is seated
             const press = bump(T, 0.34, 0.44, 0.5, 0.6);
-            supTo(this.magRest.clone().add(U(8 - 3 * press, -2.5, -3)), bump(T, 0.12, 0.32, 0.62, 0.8));
+            supTo(this.magRest.clone().add(U(8 - 3 * press, 0, 0)).add(gr), bump(T, 0.12, 0.32, 0.62, 0.8));
             cue(0.44, () => { play('S_MagIn', 0.7, 0.8); this.jolt(0.6); });
           }
-          cue(0.86, () => { play('S_Rack', 0.5, 0.7); this.jolt(0.3); });
+          cue(0.84, () => { play('S_Rack', 0.5, 0.7); this.jolt(0.3); });
+          break;
+        }
+        case 'bow': {   // a crossbow (NOTES 177): the off hand takes the string at its middle and hauls it back onto the nut, then lays a bolt in the groove
+          pose(0, 0.1, 0.88, 1, -3, -1, 2);
+          const B = this.bowStr, draw = sstep(0.16, 0.46, T);
+          if (B) { this.setBow(draw); supTo(B.mid.clone().add(U(0.6, 0, -1.2)), bump(T, 0.04, 0.15, 0.48, 0.56)); }
+          cue(0.17, () => play('S_Chain', 0.3, 0.8)); cue(0.46, () => { play('S_Rack', 0.7, 1.2); this.jolt(0.6); });
+          const Q = A.quarrel;
+          if (Q) { const home = Q.userData.rest, qp = OFF.clone().add(U(14, 0, 6)).lerp(home.clone().add(U(-3, -2.5, 5)), sstep(0.52, 0.7, T)).lerp(home, sstep(0.72, 0.84, T)); Q.position.copy(qp); Q.visible = T > 0.54;
+            supTo(qp.clone().add(U(-4, -1, -1.6)), bump(T, 0.5, 0.58, 0.86, 0.95)); }
+          cue(0.83, () => { play('S_ShellIn', 0.7, 1.3); this.jolt(0.3); });
           break;
         }
         case 'cell': {
@@ -1710,6 +1761,7 @@ export class ViewModel {
       if (f.reload === 'revolver' && A.mag) A.mag.visible = false;                    // the speedloader lives in a pocket
       if (f.reload === 'muzzle' && A.mag && In.empty) A.mag.visible = false;          // nothing left in the tube
       if (f.reload === 'deck' && A.mag && In.empty) A.mag.visible = false;            // the last hand has been thrown
+      if (this.bowStr) { this.setBow(In.empty ? 0 : 1); if (A.quarrel) A.quarrel.visible = !In.empty; }   // loosed: the string is forward and the groove is bare
     }
     void pumpOff;
     if (A.emit) { A.emit.scale.setScalar(Math.max(0.05, emitScale)); if (this.cls === 'Energy') A.emit.position.y += Math.sin(this.time * 2.3) * 0.35; }
@@ -1763,6 +1815,8 @@ export class ViewModel {
     const Y = rot.Y + (this.swayRot.y * still + bobRot.y + this.recoilRot.y) * MOVE;
     const Rr = rot.R + (this.swayRot.z * still + bobRot.z + this.recoilRot.z) * MOVE;
     this.gun.quaternion.copy(quatVM(R(P, Y, Rr)));
+    // what the reload's turn of the gun comes to, exactly (the three angles do not simply add): the off arm is turned back by it, so the forearm keeps coming from the body however far the gun is rolled (NOTES 177)
+    const unRel = this.gun.quaternion.clone().invert().multiply(quatVM(R(P - rel.P, Y - rel.Y, Rr - rel.R)));
     if (this.cRoll) this.gun.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.cRoll));   // a cast turns the gun (NOTES 139)
     this.tickDual(dt);
     if (this.inspect) { this.gun.position.copy(P3({ X: this.inspect[0], Y: this.inspect[1], Z: this.inspect[2] })); this.gun.quaternion.copy(quatVM(R(this.inspect[3], this.inspect[4], this.inspect[5]))); if (!this.inspectHands) { if (this.hand) this.hand.visible = false; if (this.support) this.support.visible = false; } }   // (inspectHands: a test hook that keeps the hands on to check grips from the side)
@@ -1772,7 +1826,7 @@ export class ViewModel {
       this.gun.quaternion.multiply(sq);
       if (this.hand) this.hand.quaternion.copy(sq).invert();
       if (this.support) { supPos.applyQuaternion(sq.clone().invert()); this.support.quaternion.copy(sq).invert(); }
-    } else if (this.support) this.support.quaternion.copy(quatVM(R(rel.P, rel.Y, rel.R))).invert();   // the forearm keeps coming from the body, however the gun is turned
+    } else if (this.support) this.support.quaternion.copy(unRel);   // the forearm keeps coming from the body, however the gun is turned
     if (this.MagRoot && magOff.lengthSq() > 0) this.MagRoot.position.copy(this.magRest).add(magOff);
     // the off hand rides whatever it is holding (a pump, the barrels) and goes wherever the reload sent it
     if (this.support) {
@@ -1787,7 +1841,13 @@ export class ViewModel {
         // magazine, a handle, a rocket, never an open palm held up beside the gun.
         const away = Math.min(1, supPos.distanceTo(this.supportRest) / 6);
         if (away > 0.01 && this.supHand) this.supHand.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), d2r(-90 * away));
-      }
+        const cOn = carry && away > 0.5 && !!this.supCarry;
+        if (this.supCarry) { this.supCarry.visible = cOn; this.supHand.visible = !cOn; this.supArm.visible = !cOn;
+          this.supCarryArm.visible = cOn;
+          if (cOn) { this.supCarry.quaternion.copy(unRel).invert().multiply(this.carryQ);   // square to the gun: palm flat on the magazine's left side, fingers round its front, wrist below
+            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = new THREE.Vector3(-33, -57, 14).sub(wp).normalize();
+            this.supCarryArm.position.copy(wp); this.supCarryArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), el); } }
+      } else if (this.supCarry) { this.supCarry.visible = false; this.supCarryArm.visible = false; this.supHand.visible = true; this.supArm.visible = true; }
     }
     if (this.hand) { this.hand.position.copy(handOff); if (!gunSpin) this.hand.rotation.set(d2r(handRot), 0, 0); }
     if (this.SpinPart && f.action === 'saw') {

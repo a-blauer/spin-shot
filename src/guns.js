@@ -41,7 +41,7 @@ const FEEL_CLASS = {
   Shotgun: { pos: 1.9, rise: 1.15, side: 0.8, k: 170, d: 16, shake: 0.28, weight: 1.15, hip: [0, 0, 0, 0, -1.5, -6], action: 'none', shell: 'shot', reload: 'shell', rp: [12, -12, 26], shells: 3, cam: { up: 1.8, snap: 2.1, side: 0.4, fov: 3 }, flash: 1.5 },
   LMG: { pos: 0.8, rise: 0.5, side: 1.9, k: 260, d: 20, shake: 0.06, weight: 1.7, hip: [-2, 0.5, -1.5, 0, -2, -7], action: 'recip', cycle: 0.07, shell: 'rifle', reload: 'box', rp: [4, -18, 34], charge: 'handle', cam: { up: 0.45, snap: 0.6, side: 0.3, taper: 0.12 }, flash: 1.2, draw: 'heavy' },
   Sniper: { pos: 2.6, rise: 0.85, side: 0.5, k: 120, d: 13, shake: 0.4, weight: 1.4, hip: [-1, 0, -0.5, 0, -1.5, -6], action: 'none', shell: 'rifle', reload: 'mag', rp: [14, -8, 30], charge: 'bolt', cam: { up: 2.4, snap: 2.9, side: 0.2, fov: 4 }, flash: 1.5 },
-  Launcher: { pos: 2.5, rise: 1, side: 0.6, k: 110, d: 12, shake: 0.45, weight: 1.6, hip: [-2, 0, -2, 0, -2, -6], action: 'load', cycle: 0.55, shell: null, reload: 'muzzle', rp: [-14, -32, 12], cam: { up: 1.5, snap: 1.8, side: 0.3, fov: 3.5 }, flash: 1.6, draw: 'heavy' },
+  Launcher: { pos: 2.5, rise: 1, side: 0.6, k: 110, d: 12, shake: 0.45, weight: 1.6, hip: [-2, 0, -2, 0, -2, -6], action: 'load', cycle: 0.55, shell: null, reload: 'muzzle', rp: [20, -38, 10], cam: { up: 1.5, snap: 1.8, side: 0.3, fov: 3.5 }, flash: 1.6, draw: 'heavy' },
   Energy: { pos: 0.3, rise: 0.22, side: 0.8, k: 300, d: 24, shake: 0, weight: 1, hip: [0, 0, 0, 0, -1.5, -6], action: 'pulse', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.35, snap: 0.5, side: 0.2 }, flash: 1 },
   Wonder: { pos: 1, rise: 1, side: 1, k: 220, d: 18, shake: 0.15, weight: 1.1, hip: [0, 0, 0, 0, -1.5, -6], action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.5, snap: 0.5, side: 0.2 }, flash: 1 },
   Oddity: { pos: 1, rise: 0.8, side: 0.8, k: 220, d: 18, shake: 0.1, weight: 1.1, hip: [0, 0, 0, 0, -1.5, -6], action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], cam: { up: 0.5, snap: 0.6, side: 0.2 }, flash: 0 },
@@ -58,7 +58,7 @@ const FEEL_GUN = {
   "Hornet's Nest": { pos: 0.45, rise: 0.3, side: 2.4, k: 440, d: 28, cycle: 0.045, charge: 'slap', cam: { up: 0.13, snap: 0.2, side: 0.24, pat: 'rand', taper: 0.02 }, flash: 0.7, flashTint: [1, 0.9, 0.4] },
   'Rustler': { pos: 0.45, rise: 0.35, side: 0.7, cam: { up: 0.22, snap: 0.25, side: 0.09, pat: 'right', taper: 0.08 }, flash: 0.3 },
   // --- rifles
-  'Quarter Horse': { action: 'lever', cycle: 0.17, shellAt: 0.42, reload: 'shell', rp: [12, -12, 30], shells: 3, charge: 'lever', pos: 1.3, rise: 1.5, k: 240, cam: { up: 1, snap: 1.7, side: 0.15, fov: 2 }, flash: 1.2 },
+  'Quarter Horse': { action: 'lever', cycle: 0.17, shellAt: 0.42, reload: 'shell', rp: [12, -12, 30], gate: [4.4, -2.1, 7.2], shells: 3, charge: 'lever', pos: 1.3, rise: 1.5, k: 240, cam: { up: 1, snap: 1.7, side: 0.15, fov: 2 }, flash: 1.2 },
   'Lawman AR': { pos: 0.85, rise: 0.75, cam: { up: 0.4, snap: 0.45, side: 0.2, pat: 'S', taper: 0.07 } },
   'Long Rider': { pos: 1.5, rise: 1.4, k: 220, d: 18, shake: 0.12, weight: 1.25, cycle: 0.1, cam: { up: 0.75, snap: 1.2, side: 0.12, pat: 'rand', taper: 0.1, fov: 1.6 }, flash: 1.3 },
   'Lawman': { pos: 0.7, rise: 0.6, side: 0.8, k: 340, cam: { up: 0.3, snap: 0.4, side: 0.12, pat: 'left', taper: 0.08 } },
@@ -86,13 +86,13 @@ const FEEL_GUN = {
   Buzzsaw: { cant: [-60, 6, -10], action: 'saw', cycle: 0.3, pos: 4, rise: 2, side: 3, shake: 0.12, reload: 'mag', rp: [10, -12, 34], charge: 'rev', weight: 1.3, cam: { up: 0.4, snap: 0.9, side: 0.5, pat: 'zig' }, flash: 0 },
   'Thunderhead': { pos: 4, rise: 3.4, shake: 0.25, reload: 'charge', rp: [6, -22, 30], action: 'reels', cam: { up: 0.9, snap: 1.3, side: 0.25, fov: 2 }, flash: 1.4, flashTint: [1, 0.9, 0.45] },
   "Fan of Knives": { pos: 3, rise: 3.2, side: 1.6, reload: 'deck', rp: [16, -12, 24], cam: { up: 0.8, snap: 1.1, side: 0.3, pat: 'zig' }, flash: 0 },
-  'Intervention': { adsNoHand: true, action: 'bolt', cycle: 0.66, shellAt: 0.42, shell: 'rifle', reload: 'mag', rp: [14, -8, 30], charge: 'bolt', weight: 1.3, pos: 9, rise: 5.5, k: 150, d: 15, shake: 0.3, cam: { up: 1.4, snap: 2, side: 0.12, fov: 3 }, flash: 0.25 },
+  'Intervention': { adsNoHand: true, action: 'bolt', cycle: 0.66, shellAt: 0.42, shell: 'rifle', reload: 'mag', rp: [14, -8, 30], charge: 'bolt', weight: 1.3, pos: 4.6, rise: 3, k: 150, d: 15, shake: 0.3, cam: { up: 1.4, snap: 2, side: 0.12, fov: 3 }, flash: 0.25 },
   // --- oddities
-  'Come-Back Kid': { odd: true, atk: 'throw', pos: 2.6, rise: 2, side: 1.4, k: 160, weight: 0.8, cam: { up: 0.6, snap: 1.4, side: 0.4 } },
-  Whaler: { odd: true, reload: 'muzzle', rp: [-12, -28, 12], pos: 3, rise: 1, k: 110, d: 12, shake: 0.4, weight: 1.6, cam: { up: 1.6, snap: 2.4, side: 0.2, fov: 3.5 } },
+  'Come-Back Kid': { odd: true, carry: false, atk: 'throw', pos: 2.6, rise: 2, side: 1.4, k: 160, weight: 0.8, cam: { up: 0.6, snap: 1.4, side: 0.4 } },
+  Whaler: { odd: true, reload: 'muzzle', rp: [20, -38, 10], pos: 3, rise: 1, k: 110, d: 12, shake: 0.4, weight: 1.6, cam: { up: 1.6, snap: 2.4, side: 0.2, fov: 3.5 } },
   'Bear Trap': { odd: true, atk: 'throw', pos: 2.2, rise: 1.2, k: 130, shake: 0.3, weight: 1.5, cam: { up: 1.4, snap: 1.8, side: 0.3, fov: 2.5 } },
   'Jack-in-the-Box': { odd: true, pos: 2, rise: 1.4, k: 140, shake: 0.25, weight: 1.3, cam: { up: 1.2, snap: 1.6, side: 0.4, fov: 2 } },
-  'William Tell': { odd: true, pos: 2.2, rise: 0.6, k: 150, d: 14, shake: 0.2, weight: 1.2, cam: { up: 1, snap: 2, side: 0.15, fov: 3 } },
+  'William Tell': { odd: true, reload: 'bow', rp: [10, -16, 22], pos: 2.2, rise: 0.6, k: 150, d: 14, shake: 0.2, weight: 1.2, cam: { up: 1, snap: 2, side: 0.15, fov: 3 } },
   'Wrecking Ball': { odd: true, pos: 0.3, rise: 0.15, side: 1.6, weight: 2, cam: { up: 0.03, snap: 0.08, side: 0.1 } },
   'Hall of Mirrors': { odd: true, pos: 1.2, rise: 0.5, k: 200, cam: { up: 0.5, snap: 1.1, side: 0.1, fov: 2 }, flash: 1.2, flashTint: [1, 0.5, 0.9] },
   Calliope: { odd: true, pos: 2.4, rise: 1, k: 150, shake: 0.3, weight: 1.6, cam: { up: 1, snap: 1.6, side: 0.3, fov: 3 }, flash: 0.8, flashTint: [1, 0.9, 0.5] },
@@ -103,8 +103,8 @@ const FEEL_GUN = {
   Tilt: { odd: true, pos: 2.2, rise: 1, k: 170, shake: 0.2, cam: { up: 0.8, snap: 1.4, side: 0.3, fov: 2 } },
   Poltergeist: { odd: true, pos: 1.4, rise: 0.6, k: 180, shake: 0.15, cam: { up: 0.4, snap: 1, side: 0.3, fov: 2 }, flash: 0.9, flashTint: [0.6, 1, 0.85] },
   Bullwhip: { odd: true, atk: 'lash', pos: 3.4, rise: 2.6, side: 2, k: 190, weight: 0.6, hip: [3, -1.5, 2, 0, -1, -4], cam: { up: 0.5, snap: 1.6, side: 0.6 } },
-  'Live Wire': { odd: true, reload: 'muzzle', rp: [-12, -28, 12], pos: 2, rise: 0.9, k: 150, shake: 0.2, weight: 1.3, cam: { up: 1, snap: 1.5, side: 0.2, fov: 2 }, flash: 0.8, flashTint: [0.6, 0.9, 1] },
-  Tumbleweed: { odd: true, pos: 2.2, rise: 1.0, k: 150, shake: 0.22, weight: 1.5, reload: 'muzzle', rp: [-12, -28, 12], cam: { up: 0.9, snap: 1.2, side: 0.25, fov: 2 } },
+  'Live Wire': { odd: true, reload: 'muzzle', rp: [20, -38, 10], pos: 2, rise: 0.9, k: 150, shake: 0.2, weight: 1.3, cam: { up: 1, snap: 1.5, side: 0.2, fov: 2 }, flash: 0.8, flashTint: [0.6, 0.9, 1] },
+  Tumbleweed: { odd: true, pos: 2.2, rise: 1.0, k: 150, shake: 0.22, weight: 1.5, reload: 'muzzle', rp: [20, -38, 10], cam: { up: 0.9, snap: 1.2, side: 0.25, fov: 2 } },
   Gusher: { odd: true, pos: 0.2, rise: 0.1, side: 1.4, weight: 1.5, cam: { up: 0.03, snap: 0.04, side: 0.06 } },
   'Hocus Pocus': { odd: true, atk: 'flick', pos: 1.6, rise: 2, k: 190, weight: 0.7, hip: [3, -1.5, 2, 0, -1, -4], cam: { up: 0.6, snap: 1.2, side: 0.3, fov: 2 }, flash: 1, flashTint: [1, 0.6, 0.9] },
   "Dead Man's Hand": { odd: true, atk: 'throw', pos: 1.6, rise: 1.6, side: 1.4, k: 220, weight: 0.7, hip: [3, -1.5, 2, 0, -1, -4], cam: { up: 0.5, snap: 0.9, side: 0.3 } },
@@ -418,7 +418,7 @@ function buildGunWith(vm, W, tier, PAL) {
       autoPistol({ len: 15, slide: PAL.steelD, frame: Accent, gripCol: PAL.black });
       T(15, 21, 3.4, 7.6, PAL.steelD); for (let i = 0; i < 3; i++) for (const a of [0, 90, 180, 270]) Ball(16.4 + i * 1.7, Math.cos(d2r(a)) * 1.6, 7.6 + Math.sin(d2r(a)) * 1.6, 0.9, PAL.black);
       E([[9, 3.2], [12, 3.2], [11.4, -3.6], [9.4, -3.6]], 2.6, PAL.black, { bevel: 0.6, round: true, soft: 1.2 });         // fore grip
-      wireStock(-5, 7.5, PAL.steelD, 13, 7);
+      E([[-5, 8.4], [-5, 6.6], [-9.6, 6.6], [-9.6, 1.2], [-11.2, 1.2], [-11.2, 8.4]], 1.6, PAL.steelD, { bevel: 0.3 });   // the wire stock, pushed in: it is fired from the hands, and an open stock stopped in front of the face (NOTES 177)
       vm.MagRoot = part('mag', -2.4, 0, -6.4, () => { E([[-0.4, 1.6], [-3.4, 1.6], [-7.6, -17.4], [-3.2, -17.4]], 3, PAL.steelD, { bevel: 0.3 }); for (let i = 0; i < 4; i++) B(-4.6 - i * 0.55, 1.55, -8 - i * 2.4, 1.6, 0.2, 1.2, C(0xC8743A), null, 0.4); });   // long stick, copper rounds showing through the witness holes
       Muzzle = V(21.5, 0, 7.6); Support = V(10.4, 0, -1);
       break;
@@ -773,6 +773,7 @@ function buildGunWith(vm, W, tier, PAL) {
       grip(-2, 4.2, PAL.black, 11, 14, 5.4, 4); guard(0.6, 4, PAL.steelD, 6.6, 4.4);
       E([[22, 4.4], [26, 4.4], [25.4, -3], [22.6, -3]], 3.4, PAL.black, { bevel: 0.9 });
       Ty(4, 10.6, 3, 2, PAL.brass); Tz(4, 10, 12, 1.2, PAL.steelL);                                                     // valve wheel
+      E([[9.8, 4.2], [9.8, 2.2], [10.6, 1.2], [12.6, 1.2], [13.4, 2.2], [13.4, 4.2]], 4.4, PAL.steelD, { bevel: 0.3 }); both((sd) => Ty(11.6, 2.9, 0.7, 0.4, PAL.steelL, sd * 2.3));   // the saddle the canister clips into (it hung in the air under the receiver, NOTES 177)
       vm.MagRoot = group(11.6, 0, 1.6); into(vm.MagRoot, () => Ty(0, 0, 3, 9, PAL.brass));                       // fuel canister, forward of the guard
       Muzzle = V(50, 0, 7); Support = V(24, 0, -0.4); Sight = 12.4;
       break;
@@ -811,7 +812,7 @@ function buildGunWith(vm, W, tier, PAL) {
       Ball(38, 0, 9, 3.4, C(0xBFEFFF), 3);
       stock(-8, 12, PAL.woodD, 18, 6, 9.6, 4.6);
       grip(-2, 3.8, C(0x55301c), 11.4, 14, 5.4, 4); guard(0.6, 3.6, gold, 6.6, 4.4);
-      vm.MagRoot = group(8, 0, 3.6); into(vm.MagRoot, () => { for (let i = 0; i < 5; i++) Tz(0, -1.6 - i * 1.5, -0.4 - i * 1.5, 6, i % 2 ? gold : C(0x4FA8FF), 0, 0.4); });   // capacitor stack
+      vm.MagRoot = group(8, 0, 3.6); into(vm.MagRoot, () => { Tz(0, -7.8, 0.4, 2.2, PAL.steelD); for (let i = 0; i < 5; i++) Tz(0, -1.6 - i * 1.5, -0.4 - i * 1.5, 6, i % 2 ? gold : C(0x4FA8FF), 0, 0.4); });   // capacitor stack, threaded on a core (the plates hung apart)
       Muzzle = V(44.5, 0, 9); Support = V(22, 0, 4); Sight = 18.4;
       break;
     }
@@ -918,8 +919,9 @@ function buildGunWith(vm, W, tier, PAL) {
       E([[-8, 4], [-8, 8.6], [34, 8.6], [36, 7.4], [34, 5.4], [10, 4.2]], 3.6, PAL.wood, { bevel: 0.9 });                     // the tiller
       stock(-8, 8.4, PAL.woodD, 20, 4.5, 9, 4.2);
       E(rect(-6, 8.6, 30, 9.2), 1.6, PAL.steelD, { bevel: 0.1 });
-      both((s) => { B(33, s * 8, 7.6, 3, 16.4, 1.7, PAL.steelD, R(0, s * 14, 0)); B(30.2, s * 17.6, 7.6, 2.4, 6, 1.4, PAL.steelL, R(0, s * 30, 0)); hose([[28.8, s * 20.2, 7.6], [4, s * 0.6, 9.5]], 0.36, str); Ball(28.8, s * 20.2, 7.6, 1.4, PAL.brass); });   // the prod and the string, drawn
-      T(4, 35, 0.9, 10, C(0x8a5a32)); Cone(37, 10, 1.9, 4.4, PAL.steelL); both((s) => B(7, s * 0.6, 10.5, 5, 0.3, 1.5, PAL.red)); B(7, 0, 11, 5, 0.3, 1.2, PAL.red);   // the bolt
+      both((s) => { B(33, s * 8, 7.6, 3, 16.4, 1.7, PAL.steelD, R(0, s * 14, 0)); B(30.2, s * 17.6, 7.6, 2.4, 6, 1.4, PAL.steelL, R(0, s * 30, 0)); Ball(28.8, s * 20.2, 7.6, 1.4, PAL.brass); });   // the prod; its string is two runs the view model draws to wherever the string is (NOTES 177)
+      vm.bow = { tips: [V(28.8, -20.2, 7.6), V(28.8, 20.2, 7.6)], nut: V(4, 0, 9.5), rest: V(28.8, 0, 7.6), col: str };
+      part('quarrel', 20, 0, 10, () => { T(4, 35, 0.9, 10, C(0x8a5a32)); Cone(37, 10, 1.9, 4.4, PAL.steelL); both((s) => B(7, s * 0.6, 10.5, 5, 0.3, 1.5, PAL.red)); B(7, 0, 11, 5, 0.3, 1.2, PAL.red); });   // the bolt: gone when it is loosed, laid in the groove again on the reload
       E(rect(36, 3.6, 41.4, 11.4), 0.9, PAL.steelD, { bevel: 0.2, holes: [rect(37.2, 4.8, 40.2, 10.2)] });                  // stirrup
       Ty(4, 9.5, 2.6, 2.6, PAL.brass); E([[2, 4.2], [15, 3.2], [15, 2.6], [2, 3.4]], 1.2, PAL.steelL, { bevel: 0.2 });       // nut and tickler
       grip(-2, 4.2, PAL.woodD, 10.4, 14, 5, 3.8); guard(0.6, 4, PAL.steelD, 6.4, 4.2);
@@ -1124,8 +1126,8 @@ function buildGunWith(vm, W, tier, PAL) {
     case 'Gusher': {
       const tank = C(0x1C1C20), body = C(0x3A3A40);
       E([[-8, 3.6], [-8, 10], [16, 10], [16, 3.6]], 5.2, body, { bevel: 0.8 });
-      both((s) => { T(-10, 12, 4.2, 6.6, tank, s * 4.9); Ball(-10, s * 4.9, 6.6, 4.2, tank); Ball(12, s * 4.9, 6.6, 4.2, tank); Ring(-3, 6.6, 4.7, 0.7, Accent, 0, s * 4.9); Ring(5, 6.6, 4.7, 0.7, Accent, 0, s * 4.9); }); E(rect(8, 1, 14, 4), 9, PAL.steelD, { bevel: 0.3 });   // crude tanks strapped along the sides, a pump block under the front
-      T(16, 40, 3.4, 7.4, PAL.steelD); T(16, 25, 5.2, 7.4, PAL.steel); Cone(42.2, 7.4, 5.6, 5, tank, false); Ball(44.8, 0, 5.4, 1.5, tank); Ball(44.6, 0, 3.4, 1, tank);   // the nozzle drips
+      both((s) => { T(-10, 12, 4.2, 6.6, tank, s * 4.9); Ball(-10, s * 4.9, 6.6, 4.2, tank); Ball(12, s * 4.9, 6.6, 4.2, tank); Ring(-3, 6.6, 4.7, 0.7, Accent, 0, s * 4.9); Ring(5, 6.6, 4.7, 0.7, Accent, 0, s * 4.9); }); E(rect(8, 0.2, 14, 5.4), 9, PAL.steelD, { bevel: 0.3 });   // crude tanks strapped along the sides, a pump block under the front (taller: it reaches the body above and the canister below)
+      T(16, 40, 3.4, 7.4, PAL.steelD); T(16, 25, 5.2, 7.4, PAL.steel); Cone(42.2, 7.4, 5.6, 5, tank, false); Ball(44.8, 0, 5.2, 1.7, tank);   // the nozzle drips: one fat drop hanging from its lip (the second hung in the air)
       hideAds(() => { Tz(8, 10, 13.4, 1.6, PAL.steelD);
       part('lever', 8, 0, 13.4, () => { E([[-2, 13], [18, 14.4], [18, 15.6], [-2, 14.4]], 1.3, Accent, { bevel: 0.25 }); E([[18, 12.4], [20.4, 12.8], [21, 15.4], [18, 16]], 1.6, Accent, { bevel: 0.4 }); E(rect(-5, 12, -2, 15.6), 2.4, PAL.steelD, { bevel: 0.3 }); }); });   // the nodding donkey
       hideAds(() => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) hose([[-2 + sx * 4.4, sy * 2.3, 10], [-2 + sx * 0.8, sy * 0.5, 21]], 0.6, PAL.steelL); for (const z of [13, 16.6]) { const k = 1 - (z - 10) / 13; hose([[-2 - 4.4 * k, -2.3 * k, z], [-2 + 4.4 * k, -2.3 * k, z], [-2 + 4.4 * k, 2.3 * k, z], [-2 - 4.4 * k, 2.3 * k, z], [-2 - 4.4 * k, -2.3 * k, z]], 0.4, PAL.steelL); } B(-2, 0, 21.4, 2.6, 2, 0.8, PAL.steelD); });   // the derrick
@@ -1289,7 +1291,7 @@ function buildGunWith(vm, W, tier, PAL) {
     case 'Copperhead': {
       E(rect(15.4, 5.8, 20.6, 6.4), 3.5, SD, { bevel: 0.1 }); Ring(21.2, 7.6, 3.7, 0.4, SL);      // shroud collar
       screw(10.5, 2.2, 2.8, 0.8); screw(10.6, -2.4, 2.8, 0.8);
-      B(-10, 0, 8.4, 9, 1.9, 0.3, SL); Ty(-5.2, 7.5, 1.4, 2.2, SL);                             // stock rail and hinge pin
+      Ty(-5.2, 7.5, 1.4, 2.2, SL); Ty(-10.4, 4, 0.9, 1.9, SL);                                  // the stock's hinge pin and the latch on its plate
       break;
     }
     case 'Sidewinders': {
@@ -1412,7 +1414,7 @@ function buildGunWith(vm, W, tier, PAL) {
       pinT(-5.6, 5, 5.6, 1.1); pinT(18, 5, 5.6, 1.1); both((s) => { B(-2.4, s * 2.86, 8, 1.8, 0.2, 0.5, BN); });
       both((s) => { for (let i = 0; i < 4; i++) B(-5.6 + i * 1.5, s * 2.84, 9.4, 0.4, 0.12, 2.4, BN); B(-3.4, s * 2.86, 9.4, 7, 0.12, 0.4, BN, R(-24, 0, 0)); });   // a tally of five scratched in the receiver
       slotsS(31.4, 39, 7.6, 4.22, 4, 1.2, 1); crown(40.3, 7.6, 4, SD); Ring(20.4, 7.6, 6.9, 0.6, SL); Ring(29.8, 7.6, 6.9, 0.5, SL);
-      both((s) => B(-16, s * 2.52, 7.2, 9, 0.14, 0.4, dk(Accent, 0.5))); E([[-10, 10.8], [-20, 10.6], [-20, 11.6], [-11, 11.8]], 4, BK, { bevel: 0.5, round: true, soft: 0.6 });   // cheek pad
+      both((s) => B(-16, s * 2.52, 7.2, 9, 0.14, 0.4, dk(Accent, 0.5))); hideAds(() => E([[-10, 10.8], [-20, 10.6], [-20, 11.6], [-11, 11.8]], 4, BK, { bevel: 0.5, round: true, soft: 0.6 }));   // cheek pad (under the cheek when aimed, not across the sights)
       both((s) => { for (let i = 0; i < 3; i++) B(15.9 - i * 0.1, s * 1.72, 1.6 - i * 1.6, 3, 0.14, 0.35, SD); });
       break;
     }

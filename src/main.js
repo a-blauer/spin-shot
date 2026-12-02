@@ -347,7 +347,35 @@ function progBadge() {
 // next one brings and anything waiting to be claimed; on the right, one page at a time: ranks, challenges, medals,
 // classes, the guns and your record. Every card says what it takes, how far along you are, and what it pays.
 const RTABS = [['ranks', 'Ranks'], ['challenges', 'Challenges'], ['classes', 'Classes'], ['arsenal', 'Arsenal'], ['record', 'Record']];   // (no Medals: those were the old Survival maps)
-if (TEST) { window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld }; }   // tests draw a gun's picture on its own
+// tests: one gun alone from eight sides on one sheet, and its parts that touch nothing else (NOTES 177)
+function gunSheet(name, S = 380) { const SW = 560, SH = 330;
+  const def = game.data.weapons.findIndex((w) => w.name === name), obj = game.vm.constructor.displayModel(game, def, 0);
+  if (!gunSheet.R) { gunSheet.R = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); gunSheet.R.setPixelRatio(1); gunSheet.R.setSize(SW, SH, false); }
+  const Rr = gunSheet.R; Rr.setClearColor(0x6a7480, 1);
+  const sc = new THREE.Scene(); sc.add(obj); obj.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(obj), ctr = box.getCenter(new THREE.Vector3()), far = box.getSize(new THREE.Vector3()).length() + 20;
+  const DIRS = [[0, 0, 1, 'muzzle'], [0, 0, -1, 'butt'], [1, 0, 0, 'right side'], [-1, 0, 0, 'left side'], [0.001, 1, 0, 'top'], [0.001, -1, 0, 'under'], [1, 0.5, 1, '3/4 a'], [-1, 0.5, -1, '3/4 b'], [1, -0.6, -1, '3/4 under a'], [-1, -0.6, 1, '3/4 under b'], [1, 0.4, -1, '3/4 c'], [-1, 0.4, 1, '3/4 d']];
+  const cv = document.createElement('canvas'); cv.width = SW * 4; cv.height = SH * 3; const g = cv.getContext('2d');
+  DIRS.forEach((D, i) => {
+    const dir = new THREE.Vector3(D[0], D[1], D[2]).normalize(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, far * 2); cam.position.copy(ctr).addScaledVector(dir, far); cam.lookAt(ctr); cam.updateMatrixWorld(true);
+    const Rv = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Uv = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); let hw = 1, hh = 1;
+    for (let q = 0; q < 8; q++) { const p = new THREE.Vector3(q & 1 ? box.max.x : box.min.x, q & 2 ? box.max.y : box.min.y, q & 4 ? box.max.z : box.min.z).sub(ctr); hw = Math.max(hw, Math.abs(p.dot(Rv))); hh = Math.max(hh, Math.abs(p.dot(Uv))); }
+    const k = Math.max(hw / (SW / SH), hh, i < 2 ? 12 : 0) * 1.08; cam.left = -k * SW / SH; cam.right = k * SW / SH; cam.top = k; cam.bottom = -k; cam.updateProjectionMatrix();
+    Rr.render(sc, cam); g.drawImage(Rr.domElement, (i % 4) * SW, Math.floor(i / 4) * SH); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(name + '  ' + D[3], (i % 4) * SW + 6, Math.floor(i / 4) * SH + 16);
+  });
+  // floating parts: meshes whose vertices come within 0.35 of no other mesh's surface box... measured vertex to vertex
+  const M = []; obj.traverse((o) => { if (o.isMesh && o.visible && o.geometry.attributes.position) { const P = o.geometry.attributes.position, pts = [], v = new THREE.Vector3(); const st = Math.max(1, Math.floor(P.count / 400)); for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pts.push(v.x, v.y, v.z); } M.push({ o, pts, b: new THREE.Box3().setFromObject(o) }); } });
+  const par = M.map((_, i) => i), find = (i) => (par[i] === i ? i : (par[i] = find(par[i])));
+  for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) { if (find(i) === find(j)) continue; const A = M[i], B = M[j]; if (!A.b.clone().expandByScalar(0.3).intersectsBox(B.b)) continue;
+    // touching: a vertex of one within 0.7 of a vertex of the other, or inside the other's own box (a pin through a plate, a rod in a block)
+    const inB = (pts, b) => { for (let k = 0; k < pts.length; k += 3) if (pts[k] >= b.min.x && pts[k] <= b.max.x && pts[k + 1] >= b.min.y && pts[k + 1] <= b.max.y && pts[k + 2] >= b.min.z && pts[k + 2] <= b.max.z) return true; return false; };
+    const nearV = (p, q) => { for (let a = 0; a < p.length; a += 3) for (let c = 0; c < q.length; c += 3) { const dx = p[a] - q[c], dy = p[a + 1] - q[c + 1], dz = p[a + 2] - q[c + 2]; if (dx * dx + dy * dy + dz * dz < 0.49) return true; } return false; };
+    const eA = A.b.clone().expandByScalar(0.15), eB = B.b.clone().expandByScalar(0.15);
+    if (inB(A.pts, eB) || inB(B.pts, eA) || nearV(A.pts, B.pts)) par[find(i)] = find(j); }
+  const groups = {}; M.forEach((m, i) => { (groups[find(i)] = groups[find(i)] || []).push(m); });
+  const G = Object.values(groups).sort((a, b) => b.length - a.length), loose = G.slice(1).map((L) => { const b = new THREE.Box3(); L.forEach((m) => b.union(m.b)); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return { n: L.length, at: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), size: [z.x, z.y, z.z].map((x) => +x.toFixed(1)), name: L[0].o.name || L[0].o.parent?.name || '' }; });
+  return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
+}
+if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld }; }   // tests draw a gun's picture on its own
 let recTab = 'ranks';
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (key[0] === 'r' ? 'ranks' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
