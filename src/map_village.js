@@ -12,6 +12,7 @@
 // the brook to the east, and Old Hobnail's training yard across the water to the south-east. The edge of the hollow is
 // thicket, roots and the giants themselves. Stations and people are added at run time (village.js) from VSPOTS.
 import * as THREE from 'three';
+import { lanternFrame, lanternGlass, flames, fireRing, logSeat, cookTripod, fishBucket, fishingRod, mooring } from './village_camp.js';
 import { dresser, DRESSER_LAMP_Y, DRESSER_BULB_Z, stool, flowerPot, POT_SOIL, roundRug, porchPost, climbingRose, roseSwag } from './village_home.js';
 import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase, weaponRack, classBanner } from './village_yard.js';
 import { V, R } from './mapkit.js';
@@ -97,23 +98,18 @@ export function buildVillage(M, cx, cy) {
   const lit = (x, y, z, c = { r: 1, g: 0.78, b: 0.45 }, r = 900) => { Glow(V(x, y, z), V(22, 22, 26), 0xffd27a, 2); Lamp(V(x, y, z + 10), c, 2.2, r, false); };
   // a lantern on a rope: an iron cap, a warm glass, a little cage; every other one throws light
   let lampN = 0;
+  // the lantern itself (NOTES 183): an iron frame and a glowing glass, both shapes, at any size; z is the flame's height
+  const LF = lanternFrame(), LG = lanternGlass();
+  const lantern = (x, y, z, s, col) => { Shape(LF[0], LF[1], V(x, y, z), R(0, 0, 0), 0xffffff, s); Shape(LG[0], LG[1], V(x, y, z), R(0, 0, 0), col, s, true); };
   const hang = (x, y, top, z, col = 0xffc870) => {
-    Box(V(x, y, (top + z + 30) / 2), V(2.4, 2.4, top - z - 30), 0x2a2018, false, false);
-    Cyl(V(x, y, z + 26), 26, 8, VC.iron, false, false); Glow(V(x, y, z), V(24, 24, 34), col, 2); Cyl(V(x, y, z - 22), 20, 6, VC.iron, false, false);
-    for (const [u, v] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) Box(V(x + u, y + v, z + 2), V(1.6, 1.6, 44), VC.iron, false, false);
+    Box(V(x, y, (top + z + 42) / 2), V(2.4, 2.4, Math.max(2, top - z - 42)), 0x2a2018, false, false); lantern(x, y, z, 1, col);
     if (lampN++ % 2 === 0) Lamp(V(x, y, z - 10), { r: 1, g: 0.72, b: 0.42 }, 1.9, 800, false);
   };
   // a lantern standing on a counter or a sill: z is the top it stands on
-  const tableLamp = (x, y, z, col = 0xffd27a) => {
-    Cyl(V(x, y, z + 3), 15, 6, VC.iron, false, false); Glow(V(x, y, z + 21), V(17, 17, 24), col, 2); Cyl(V(x, y, z + 37), 17, 6, VC.iron, false, false); Cyl(V(x, y, z + 43), 7, 6, VC.iron, false, false);
-    for (const [u, v] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) Box(V(x + u, y + v, z + 20), V(1.6, 1.6, 32), VC.iron, false, false);
-    for (const s of [-1, 1]) Box(V(x, y + s * 7, z + 52), V(2, 2, 14), VC.iron, false, false); Box(V(x, y, z + 59), V(2, 16, 2), VC.iron, false, false);
-  };
+  const tableLamp = (x, y, z, col = 0xffd27a) => { lantern(x, y, z + 21, 0.7, col); };
   // a small lantern on a short chain from a ceiling at `top`, its flame at z
   const lampHang = (x, y, top, z, col = 0xffd27a) => {
-    Box(V(x, y, (top + z + 18) / 2), V(2, 2, top - z - 18), 0x2a2018, false, false); Cyl(V(x, y, z + 15), 15, 5, VC.iron, false, false); Cyl(V(x, y, z + 20), 6, 5, VC.iron, false, false);
-    Glow(V(x, y, z), V(15, 15, 22), col, 2); Cyl(V(x, y, z - 13), 12, 4, VC.iron, false, false);
-    for (const [u, v] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) Box(V(x + u, y + v, z + 1), V(1.5, 1.5, 28), VC.iron, false, false);
+    Box(V(x, y, (top + z + 27) / 2), V(2, 2, Math.max(2, top - z - 27)), 0x2a2018, false, false); lantern(x, y, z, 0.64, col);
   };
   const post = (x, y, h = 300, side = 1, light = true) => { S(lanternPost(h, Math.abs(Math.round(x + y)) % 4), x, y, 0, side < 0 ? 0 : 180); Solid(V(x, y, h / 2), V(24, 24, h), false); if (light) lit(x + (side < 0 ? 62 : -62), y, h - 58); };
   const avoid = [];   // circles kept clear of planting: [x, y, r]
@@ -590,24 +586,15 @@ export function buildVillage(M, cx, cy) {
     // a pot on a tripod, a woodpile and two stumps to sit on
     { const [x, y] = FIRE; avoid.push([x, y, 330]);
       patch(x, y, 560, 0x5a4a32); Cyl(V(x, y, 2.4 + gN * 0.03), 120, 1, 0x2a1a10, false, false);
-      for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2; Oct(V(x + Math.cos(a) * 74, y + Math.sin(a) * 74, 12), V(40, 34, 26), mix(VC.stone, VC.stoneD, (i % 3) / 2), false, false, R(0, (a * 180) / Math.PI, 0)); }
-      for (let k = 0; k < 5; k++) { const a = (k / 5) * 360; M.Cyl(V(x + Math.cos((a * Math.PI) / 180) * 18, y + Math.sin((a * Math.PI) / 180) * 18, 30), 14, 80, k % 2 ? VC.woodD : VC.wood, false, false, R(-62, a + 180, 0)); }
-      Glow(V(x, y, 14), V(60, 60, 20), 0xff6a1a, 2); Glow(V(x, y, 26), V(30, 30, 30), 0xffc04a, 2); Solid(V(x, y, 40), V(170, 170, 80), false);
+      S(fireRing(), x, y, 2.4, 0);
+      { const [k, b] = flames(40, 84, 1); Shape(k, b, V(x, y, 8), R(0, 0, 0), 0xffffff, 1, true); }
+      Glow(V(x, y, 9), V(64, 64, 10), 0xff5a14, 2); Solid(V(x, y, 40), V(170, 170, 80), false);
       Lamp(V(x, y, 90), { r: 1, g: 0.55, b: 0.25 }, 2.6, 1400, false);
-      for (let k = 0; k < 2; k++) { const a = (k / 2) * Math.PI + 0.9, bx = x + Math.cos(a) * 250, by = y + Math.sin(a) * 250, yaw = (a * 180) / Math.PI + 90; M.Cyl(V(bx, by, 24), 46, 190, VC.wood, false, false, R(90, yaw, 0)); Solid(V(bx, by, 24), V(186, 44, 48), true, yaw); for (const e of [-1, 1]) Cyl(V(bx + Math.cos(a + Math.PI / 2) * e * 95, by + Math.sin(a + Math.PI / 2) * e * 95, 24), 40, 3, 0xd8b07a, false, false); }
+      for (let k = 0; k < 2; k++) { const a = (k / 2) * Math.PI + 0.9, bx = x + Math.cos(a) * 250, by = y + Math.sin(a) * 250, yaw = (a * 180) / Math.PI + 90; S(logSeat(190, k + 1), bx, by, 0, yaw - 90 + 180); Solid(V(bx, by, 26), V(186, 44, 52), true, yaw); }
       for (const [a, d] of [[4.1, 240], [5.0, 260]]) { const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; S(stump(30, 42, Math.round(a)), px, py, 0, a * 50); Solid(V(px, py, 21), V(64, 64, 42), false); }
       S(woodpile(180, 3, 4), x + 60, y + 300, 0, 10); Solid(V(x + 60, y + 300, 35), V(180, 60, 70), false, 10);
       // the tripod: three iron legs from the ground meeting at a lashed apex over the fire, a chain down to the pot's bail
-      { const AZ = 210, legs = [0, 1, 2].map((k) => { const a = (k / 3) * Math.PI * 2 + 0.5; return [x + Math.cos(a) * 96, y + Math.sin(a) * 96]; });
-        const rod = (ax, ay, az, bx, by, bz, t, col) => { const L = Math.hypot(bx - ax, by - ay, bz - az), yaw = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI, pitch = (Math.atan2(bz - az, Math.hypot(bx - ax, by - ay)) * 180) / Math.PI; M.BoxRot(V((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), V(L + t, t, t), col, R(pitch, yaw, 0), false); };
-        for (const [lx, ly] of legs) { rod(lx, ly, 0, x + (lx - x) * 0.02, y + (ly - y) * 0.02, AZ + 6, 7, VC.iron); Oct(V(lx, ly, 3), V(16, 16, 6), VC.iron, false, false); }
-        Cyl(V(x, y, AZ), 16, 22, 0x8a6a3a, false, false); Cyl(V(x, y, AZ + 12), 10, 6, VC.iron, false, false);
-        for (let k = 0; k < 7; k++) { const z = AZ - 12 - k * 9; Box(V(x, y, z), V(k % 2 ? 2 : 6, k % 2 ? 6 : 2, 9), VC.iron, false, false); }
-        Box(V(x, y, 140), V(2, 2, 12), VC.iron, false, false);
-        rod(x - 24, y, 112, x, y, 140, 2.5, VC.iron); rod(x, y, 140, x + 24, y, 112, 2.5, VC.iron);
-        Ball(V(x, y, 96), V(50, 50, 40), 0x2a2a2e); Cyl(V(x, y, 116), 44, 4, 0x3a3a40, false, false); Cyl(V(x, y, 117), 38, 2, 0x6a4a2a, false, false);
-        for (const s2 of [-1, 1]) Box(V(x + s2 * 24, y, 110), V(4, 6, 8), VC.iron, false, false);
-        Solid(V(x, y, 105), V(70, 70, 210), false); }
+      S(cookTripod(), x, y, 0, 0); Solid(V(x, y, 105), V(70, 70, 210), false);
     }
 
     // ---- the fishing jetty on the brook, below the Lucky Toadstool: a plank deck on posts out over the water, a ramp up to
@@ -616,12 +603,11 @@ export function buildVillage(M, cx, cy) {
       Ramp(V(jx, y0 + 90, 0), V(jx, y0, top), 130, VC.woodL); Box(V(jx, mid, top - 8), V(130, L, 16), VC.woodL, true, false);
       for (let k = 0; k < Math.round(L / 30); k++) Box(V(jx, y1 + 15 + k * 30, top + 0.6), V(134, 3, 1.4), VC.woodD, false, false);
       for (const sx of [-1, 1]) { for (let k = 0; k <= 2; k++) Cyl(V(jx + sx * 58, y1 + 10 + k * ((L - 20) / 2), top / 2 - 10), 14, top + 26, VC.woodD, false, false); Box(V(jx + sx * 64, mid, top + 4), V(8, L, 8), VC.wood, false, false); }
-      Cyl(V(jx + 58, y1 + 10, top + 50), 12, 110, VC.woodD, false, false); Box(V(jx + 58, y1 + 10, top + 104), V(40, 4, 4), VC.iron, false, false); Cyl(V(jx + 78, y1 + 10, top + 98), 18, 6, VC.iron, false, false); Glow(V(jx + 78, y1 + 10, top + 82), V(14, 14, 20), 0xffc870, 2); Lamp(V(jx + 78, y1 + 10, top + 80), { r: 1, g: 0.76, b: 0.46 }, 1.6, 500, false);
-      S(rowboat(300, 0x7a5a3a, 1), jx - 150, mid - 30, 2, 82); Box(V(jx - 95, y1 + 40, top + 2), V(60, 2, 2), 0xc8b48a, false, false);
+      Cyl(V(jx + 58, y1 + 10, top + 50), 12, 110, VC.woodD, false, false); Box(V(jx + 74, y1 + 10, top + 104), V(44, 4, 4), VC.iron, false, false); hang(jx + 90, y1 + 10, top + 103, top + 70);
+      S(rowboat(300, 0x7a5a3a, 1), jx - 150, mid - 30, 2, 82); S(mooring(70, 22), jx - 58, y1 + 40, top + 1, 0);
       for (const sx of [-1, 1]) Solid(V(jx + sx * 64, mid, top + 30), V(10, L, 60), false);
       Solid(V(jx - 150, mid - 30, 40), V(90, 300, 80), false, 82 - 90);
-      Cyl(V(jx + 30, y0 - 50, top + 18), 30, 34, VC.wood, false, false); Cyl(V(jx + 30, y0 - 50, top + 34), 26, 2, 0x3a5a66, false, false);
-      M.Cyl(V(jx - 40, y0 - 40, top + 80), 3, 170, VC.woodL, false, false, R(-30, 90, 0));
+      S(fishBucket(), jx + 30, y0 - 50, top + 1, 30); S(fishingRod(top), jx + 36, y1 + 120, top + 1, -90);
       avoid.push([jx, mid, 200], [jx - 150, mid - 30, 190]); }
     // ---- the welcome arch over the south road, its board hung both ways, a lantern each side, and the road running on
     // into the dark of the wood where nobody goes
