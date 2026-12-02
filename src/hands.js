@@ -84,7 +84,7 @@ export function gripHandParts(opt = {}) {
   const parts = [];   // { geo builder args } in gun coordinates, mirrored at the end for a left hand
   const fingers = [['middle', 0.37], ['ring', 0.59], ['pinky', 0.81]];
   if (opt.trigger === false) fingers.unshift(['index', 0.15]);
-  const knuckle = G.straight ? 74 : 56;   // where the fingers leave the palm: at the front of the right side, so they go straight round the front strap (NOTES 187: they left from behind the middle and lay flat along the side first)
+  const knuckle = G.straight ? 36 : 56;   // where the fingers leave the palm: at the front of the right side, so they go straight round the front strap (NOTES 187: they left from behind the middle and lay flat along the side first)
   for (const [nm, t] of fingers) {
     const [p, m, d, r] = FING[nm], s = t * L, total = p + m + d;
     const pts = cutRun(run(s, knuckle + 14, r + 0.08, -1), total + 1.0);   // starts inside the palm, so the knuckle rises out of it
@@ -93,7 +93,7 @@ export function gripHandParts(opt = {}) {
   if (opt.trigger !== false) {
     // the index: from its knuckle high on the right side, along the frame, in through the guard, its tip on the trigger's face
     const [p, m, d, r] = FING.index, T = opt.trig || STD_TRIG;
-    const A = around(0.15 * L, G.straight ? 62 : 64, r * 0.82), tip = [T.x + 0.95, 0.15, T.z];
+    const A = around(0.15 * L, G.straight ? 40 : 64, r * 0.82), tip = [T.x + 0.95, 0.15, T.z];
     const D = add(tip, mul(nrm([-0.36, 1, 0.16]), d));
     const [Pj, D2] = twoBone(A, D, p, m, [0, 1, 0.45]);
     const tip2 = add(D2, sub(tip, D));
@@ -104,7 +104,7 @@ export function gripHandParts(opt = {}) {
   // the thumb: its root in the ball of the thumb behind and left, forward along the left of the frame
   if (opt.thumb !== false) {
     const [p, d, r0t] = THUMB, r = r0t * (G.straight ? 0.84 : 1), s = 0.1 * L;   // slimmer where it lies over the top of a stock, under the sight line
-    const base = around(0.24 * L, G.straight ? 146 : 212, 0.4), mcp = around(s, G.straight ? 132 : 242, r + 0.05);   // on a stock's wrist the thumb lies forward along the right of the top, not across it: the sights stay clear (NOTES 187)
+    const base = around(0.24 * L, G.straight ? 104 : 212, 0.4), mcp = around(s, G.straight ? 96 : 242, r + 0.05);   // on a stock's wrist the thumb lies forward along the right side, below the top: the sights stay clear (NOTES 187, 188)
     const fwd = nrm(G.straight ? [1, 0.04, -0.16] : [1, 0.05, -0.06]), ip = add(mcp, mul(fwd, p)), tip = add(ip, mul(nrm([1, 0.28, -0.1]), d));
     const pts = [base, add(base, mul(sub(mcp, base), 0.5)), mcp, ip, tip];
     parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, base)), len(sub(mcp, base)) + p]), r0: r * 1.12, r1: r * 0.86, thumb: 1 });
@@ -131,13 +131,13 @@ export function gripHandParts(opt = {}) {
     const K = knuckle, pad = (s0, s1, phi, d, r0, flat) => parts.push({ kind: 'palm', solid: 1, pts: [around(s0 * L, phi, d), around(s1 * L, phi, d)], r0, r1: r0, flat, up: out((s0 + s1) / 2 * L, phi) });
     // the back of the hand and the heel: a shell of pads side by side from just behind the knuckles round to the back strap
     // (on a stock's wrist the palm is on the right side only: nothing over the top, where the sights are)
-    if (G.straight) for (const phi of [K + 10, K + 34, K + 56]) pad(0.22, 0.84, phi, 0.55, 2.0, 0.6);
+    if (G.straight) for (const phi of [K + 8, K + 30, K + 50]) pad(0.22, 0.84, phi, 0.5, 2.0, 0.6);   // (NOTES 188: the hand is seated low, wrapping the wrist from underneath; nothing of it stands above the stock when aiming)
     else for (const phi of [80, 108, 138, 168, 192]) pad(0.2, 0.85, phi, 0.9, 2.2, 0.72);
     if (opt.thenar !== false && !G.straight) pad(0.14, 0.52, 226, 0.9, 2.5, 0.74);   // the ball of the thumb
   }
   // (the bones of the palm are added below, once the wrist is known)
   // the wrist: out of the back of the palm, behind the grip at the middle of the hand
-  const sw = 0.64 * L, wrist = G.straight ? P(L + 2.4, sec(L).f * 0.3, sec(L).w + 0.9) : P(sw, -(sec(sw).b + 3.9), 1.1), inPalm = G.straight ? P(0.8 * L, sec(0.8 * L).f * 0.15, sec(0.8 * L).w - 0.5) : P(0.56 * L, -(sec(0.56 * L).b - 0.4), 1.0);
+  const sw = 0.64 * L, wrist = G.straight ? P(L + 2.4, sec(L).f * 1.25, sec(L).w + 0.7) : P(sw, -(sec(sw).b + 3.9), 1.1), inPalm = G.straight ? P(0.8 * L, sec(0.8 * L).f * 0.75, sec(0.8 * L).w - 0.5) : P(0.56 * L, -(sec(0.56 * L).b - 0.4), 1.0);
   parts.push({ kind: 'tube', pts: [inPalm, wrist], r0: 2.5, r1: 2.9, flat: 0.74, up: [0, 1, 0] });   // (flat, up: the wrist's oval in the one-piece mesh)
   // The bones of the palm (NOTES 187, the user: the fingers did not look attached to the palm): from the wrist a
   // metacarpal runs to the root of every finger and of the thumb, over the grip's surface, so each finger grows out of
@@ -146,7 +146,7 @@ export function gripHandParts(opt = {}) {
     const st = [['index', 0.15], ['middle', 0.37], ['ring', 0.59], ['pinky', 0.81]];
     for (const [nm, t] of st) { const r = FING[nm][3], s = t * L, sm = s * 0.55 + 0.56 * L * 0.45;
       parts.push({ kind: 'meta', solid: 1, pts: G.straight ? [inPalm, around(sm, knuckle + 30, 0.9), around(s, knuckle + 8, r * 0.9)] : [inPalm, around(sm, 150, 1.1), around(sm * 0.5 + s * 0.5, 104, 1.2), around(s, knuckle + 8, r * 0.9)], r0: 2.0, r1: r * 1.06 }); }
-    if (opt.thumb !== false) parts.push({ kind: 'meta', solid: 1, pts: G.straight ? [inPalm, around(0.24 * L, 146, 0.4)] : [inPalm, around(0.36 * L, 196, 1.0), around(0.24 * L, 212, 0.4)], r0: 2.0, r1: 2.0 });
+    if (opt.thumb !== false) parts.push({ kind: 'meta', solid: 1, pts: G.straight ? [inPalm, around(0.24 * L, 104, 0.4)] : [inPalm, around(0.36 * L, 196, 1.0), around(0.24 * L, 212, 0.4)], r0: 2.0, r1: 2.0 });
   }
   // a left hand is the mirror image; then the whole hand moves across to where the grip is
   const Y0 = G.y || 0, shift = (q) => (q.kind === 'side' ? Object.assign({}, q, { dy: Y0 }) : Object.assign({}, q, { pts: q.pts.map((p) => [p[0], p[1] + Y0, p[2]]) }));
@@ -314,7 +314,7 @@ const resample = (pts, step) => { const out = [pts[0]]; let last = pts[0]; for (
 // opt.arm { w, dir }: the wrist and the way the forearm leaves it (toward the elbow). The hand's own wrist then runs a
 // little way along the forearm at the forearm's size, so the hand meets the arm in one line (the sleeve's cuff goes over it).
 export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {}) {
-  return sculptGeo('hmeshB' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') : ''), () => {
+  return sculptGeo('hmeshC' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') : ''), () => {
     const chains = [], pads = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], PAD = 3.2;
     const grow = (p) => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - PAD); hi[k] = Math.max(hi[k], p[k] + PAD); } };
     const chain = (pts0, radOf, group) => { const pts = resample(pts0, 0.7), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));

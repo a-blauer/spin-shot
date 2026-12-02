@@ -1062,10 +1062,15 @@ export class ViewModel {
       const post = this.measurePost(SR);   // an upright fore grip is held like a pistol grip; anything else is cupped from below
       LH = post ? leftGripParts({ x: post.cx, z: 0.8, len: 10.5, rake: 3, th: Math.max(2.2, post.th), w: Math.max(2, post.w) }, { x: 0, y: 0, z: 0 }) : cupHandParts(this.measureHeld(SR));
     }
-    { const E0 = [-14, -33, -57], W = LH.wrist; this.Mesh(hp, handMesh(LH.parts, handKey(LH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hp, LH.parts);   // one whole hand, its wrist running on into the forearm (NOTES 187)
+    // Where the off arm's elbow is. Under a handguard or on a fore grip the forearm comes up from below. A hand on a
+    // pistol's grip (both hands on one pistol, or the second pistol of a pair) is held as the shooting hand is, so its
+    // forearm runs back and down from the wrist in line with the hand, a little out to the left (NOTES 188, the user:
+    // the arm stood upright under the hand and did not meet it).
+    const pistolHold = fl.action !== 'crank' && (spec.twoHandPistol || (fl.twin && this.A.twin)), EL = pistolHold ? [LH.wrist[0] - 0.6 * 70, LH.wrist[1] - 0.36 * 70, LH.wrist[2] - 0.72 * 70] : [-14, -33, -57];
+    { const E0 = EL, W = LH.wrist; this.Mesh(hp, handMesh(LH.parts, handKey(LH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hp, LH.parts);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     const armG = this.supArm = new THREE.Group(); sp.add(armG);
-    {   // the forearm comes up from below, so it never crosses the view when the hand works the gun
-      const E = [-14, -33, -57], W0 = LH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
+    {   // the forearm comes up from below, so it never crosses the view when the hand works the gun (a hand on a pistol's grip: see EL)
+      const E = EL, W0 = LH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
       const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
       if (!this.gnomeForearm(armG, -1, at(0.2), V(E[0], E[1], E[2]), wK)) {
         this.Cap(armG, at(0.4), at(3.4), 3.6, Cuff);
