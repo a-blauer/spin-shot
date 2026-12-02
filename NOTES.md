@@ -2266,3 +2266,13 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - The Gunner's Concussive Blast: knock 900 -> 1900, lift 320 -> 420 (the Mage's is 1500, the Brawler's 1300; the Gunner's did not move anything far). Point Blank and Repulsor scale from it as before.
 - The cast arm's end: the gnome's arm ended at the shoulder, which came into view at full reach. A plain run of the sleeve's cloth now carries on 170 units past the shoulder.
 - The off forearm stood upright under the hand (under a pump or a handguard, on a fore grip): its elbow is now back, down and a little left of the wrist on every hold but the crank (EL), and the magazine-carrying hand's the same, so the forearm runs on from the hand at an angle.
+
+## 191. Hands that hold things the way hands do; dry-magazine reload; the Iron Mule's belt
+- The user: the left hand kept doing things palm up, "that's not how hands work... do some research". Researched: a magazine is gripped round its body with the base toward the heel of the hand and seated with the heel; a speedloader is held by its body with the muzzle tipped down; a shell is held in curled fingers along the gun and pushed in with the thumb.
+- Rule from now on for every off-hand action: fingers wrapped round the object, thumb opposing, wrist on the arm's side of it. Never an open upturned palm.
+- viewmodel.js: the carrying hand is now `fistParts` for everything. A round, shell, pair of shells or speedloader: a fist round its body along the bore, thumb on top, turned 40 degrees so the wrist is below-left (`up = [0, 0.64, -0.77]`). A magazine or cell: a fist round its lower half, palm on its left side, fingers round the front, thumb round the back (`axis [0,0,1], up [1,0,0]`). `carryQ` is identity; cupHandParts is no longer used for carrying. Carry elbow direction (-42,-48,30). Shell reloads now use the carry hand too.
+- Revolver: the gun tips 20 degrees muzzle-down while the loader goes in.
+- `dryMag()`: on an empty magazine the hand strips it, the empty one falls away (a clone pushed to flyers), the hand fetches a fresh one, brings it up canted, rocks it in and the heel of the hand slaps it home. A non-empty reload keeps the swap, with the rock-in and slap.
+- guns.js: the Iron Mule's belt no longer floats beside the gun: nine linked rounds rise out of a slot in the box lid and curve into the feed tray.
+- Tools: r177/reloads.py films all 55; r177/hands.py for close-ups. Judged from stills only.
+- Still weak: the box (Iron Mule) and drum-top reloads use the resting hand, which reads as a blob at some moments; the boxing-glove mitt is lumpy.

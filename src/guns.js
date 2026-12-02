@@ -626,7 +626,14 @@ function buildGunWith(vm, W, tier, PAL) {
       grip(-2, 3.8, PAL.black, 11.4, 14, 5.4, 4); guard(0.6, 3.6, PAL.steelD, 6.6, 4.4);
       vm.MagRoot = group(8, -5, 3.6); into(vm.MagRoot, () => {
         E(rect(-6.5, -10, 6.5, 0), 7, C(0x5A6040), { y: -3, bevel: 0.7 }); E(rect(-7, -1, 7, 0.6), 7.6, C(0x444a30), { y: -3, bevel: 0.3 });
-        for (let i = 0; i < 6; i++) Pt(1, -4 + i * 1.7, 0.5 - i * 0.2, 4 + i * 0.9, 1.4, 1.4, 4.4, PAL.brass, R(0, 0, 90));   // belt up into the feed tray
+        // The belt (NOTES 191, the user: the rounds hung in the air beside the gun and did not run into the box). It comes up
+        // out of a slot in the box's lid, rises, and curves over into the feed tray in the receiver's left side: rounds lying
+        // fore and aft, nose forward, side by side along the curve, a dark link between each pair.
+        E(rect(-2.6, 0.3, 2.6, 0.9), 2.2, PAL.black, { y: -3.2, bevel: 0.1 });                               // the slot it leaves by
+        { const path = [[-3.2, 0.2], [-3.6, 2.4], [-3.4, 4.4], [-2.6, 6.0], [-1.4, 7.0], [0.2, 7.4], [2.2, 7.3]], at = (d) => { for (let i = 1; i < path.length; i++) { const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (d <= L || i === path.length - 1) { const t = Math.min(1, d / L); return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * t, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * t]; } d -= L; } return path[0]; };
+          for (let i = 0; i < 9; i++) { const [y, z] = at(0.5 + i * 1.3), [y2, z2] = at(0.5 + i * 1.3 + 0.65);
+            T(-1.9, 1.3, 0.6, z, PAL.brass, y); T(1.3, 1.9, 0.5, z, PAL.brass, y); T(1.9, 2.9, 0.4, z, C(0xB8703A), y);   // case, neck, bullet
+            if (i < 8) B(-0.2, y2, z2, 1.5, 0.5, 0.5, PAL.steelD); } }
       });
       Muzzle = V(58.6, 0, 8); Support = V(26, 0, 2); Sight = 14.4;
       break;
