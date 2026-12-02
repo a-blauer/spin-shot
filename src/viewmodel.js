@@ -6,7 +6,7 @@ import { toonMaterial, hex, sprite, Atlas, G } from './render.js';
 import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
-import { gripHandParts, cupHandParts, fistParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand, handMesh, handKey, fingerBands } from './hands.js';
+import { gripHandParts, cupHandParts, fistParts, clawParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand, handMesh, handKey, fingerBands } from './hands.js';
 import { Meta } from './meta.js';
 import { COSMETICS } from './cosmetics.js';
 import { buildCharacter } from './character.js';
@@ -1105,7 +1105,7 @@ export class ViewModel {
         // under it, the index finger foremost), the wrist out to the left where the forearm comes from. A magazine is held
         // upright the same way: the palm on its left side, the fingers round its front, the thumb up its back.
         const fr = Math.max(0.9, Math.min(3.2, Math.min(wd, h) / 2));
-        const CH = bar ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0.64, -0.77]) :   /* turned a little palm-upward of square (40 degrees), so the wrist is below and to the left of the round and the forearm does not come between it and the eye */ fistParts([0, 0, 0], [0, 0, 1], Math.max(1.4, Math.min(3.3, hd)), [1, 0, 0]);   // a magazine: the palm on its left side, the fingers round its front, the thumb round its back, the index finger uppermost
+        const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2))) : bar ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0.64, -0.77]) :   /* turned a little palm-upward of square (40 degrees), so the wrist is below and to the left of the round and the forearm does not come between it and the eye */ fistParts([0, 0, 0], [0, 0, 1], Math.max(1.4, Math.min(3.3, hd)), [1, 0, 0]);   // a magazine: the palm on its left side, the fingers round its front, the thumb round its back, the index finger uppermost
         this.carryQ = new THREE.Quaternion();
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
         this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT }), Glove, 0, O); gloveOn(cg, CH.parts);   // one whole hand (NOTES 187)
@@ -1116,6 +1116,7 @@ export class ViewModel {
           this.Cap(ca, V(0, 0, 76), V(0, 0, 3.0), 4.2 * wK, Sleeve, 5.6 * wK); }
         this.magGrab = new THREE.Vector3((bx.min.x + bx.max.x) / 2, bx.min.y + Math.min(4.2, h * 0.45), (bx.min.z + bx.max.z) / 2);   // round its lower half
         if (bar) this.magGrab.set((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, Math.max((bx.min.z + bx.max.z) / 2, bx.max.z - 3.6));   // round its body, toward its tail
+        if (fl.reload === 'revolver') this.magGrab.set((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z);   // over its tail: the palm behind it, the fingers round its rim (NOTES 192)
         this.magDims = [bx.max.x - bx.min.x, bx.max.y - bx.min.y, bx.max.z - bx.min.z];
       }
     }
@@ -1946,7 +1947,7 @@ export class ViewModel {
         if (this.supCarry) { this.supCarry.visible = cOn; this.supHand.visible = !cOn; this.supArm.visible = !cOn;
           this.supCarryArm.visible = cOn;
           if (cOn) { if (this.carryView) this.supCarry.quaternion.copy(this.carryQ); else this.supCarry.quaternion.copy(unRel).invert().multiply(this.carryQ);   // square to the gun: palm flat on the magazine's left side, fingers round its front, wrist below
-            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = new THREE.Vector3(-42, -48, 30).normalize();   // back, down and a little left of the wrist, as the resting arm is (NOTES 190)
+            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = (this.feel.reload === 'revolver' ? new THREE.Vector3(-60, -50, 16) : new THREE.Vector3(-42, -48, 30)).normalize();   // back, down and a little left of the wrist, as the resting arm is (NOTES 190)
             this.supCarryArm.position.copy(wp); this.supCarryArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), el); } }
       } else if (this.supCarry) { this.supCarry.visible = false; this.supCarryArm.visible = false; this.supHand.visible = true; this.supArm.visible = true; }
       this.poseSupArm();

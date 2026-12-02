@@ -2276,3 +2276,8 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - guns.js: the Iron Mule's belt no longer floats beside the gun: nine linked rounds rise out of a slot in the box lid and curve into the feed tray.
 - Tools: r177/reloads.py films all 55; r177/hands.py for close-ups. Judged from stills only.
 - Still weak: the box (Iron Mule) and drum-top reloads use the resting hand, which reads as a blob at some moments; the boxing-glove mitt is lumpy.
+
+## 192. Revolver: the loader is held over its end, back of the hand to the player
+- The user: the hand "would hold it the opposite way (where the thumb is facing down and the back of the hand is facing the player)".
+- hands.js `clawParts(r)`: the way a jar lid is taken. Palm behind the loader's tail facing forward, four fingers reaching forward round its rim (index lowest on the right, pinky upper left), thumb underneath, wrist out to the left. viewmodel.js uses it for `reload === 'revolver'`, with `magGrab` at the loader's tail and the carry elbow at (-60,-50,16) so the forearm comes in diagonally from the lower left.
+- Judged from stills (r177/hands.py).

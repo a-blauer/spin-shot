@@ -222,6 +222,26 @@ export function fistParts(c, axis, r, up = [0, 0, 1]) {
   return { parts, wrist: add(back, mul(f, -2.4)) };
 }
 
+// A hand over the end of a short round thing (a speedloader), the way a jar lid is taken: the palm behind its tail
+// facing forward, the fingers and thumb reaching forward round its rim, the thumb underneath, the back of the hand
+// toward the eye, the wrist out to the left (NOTES 192). The thing lies along +X with its tail at the origin; r its radius.
+export function clawParts(r) {
+  const parts = [], dir = (a) => [0, Math.sin(d2r(a)), Math.cos(d2r(a))], at = (x, a, R) => add([x, 0, 0], mul(dir(a), R));
+  const back = [-2.9, -1.2, 0.1];
+  for (const [nm, a] of [['index', 118], ['middle', 62], ['ring', 8], ['pinky', -44]]) {
+    const fr = FING[nm][3], k = nm === 'pinky' ? 0.8 : 1;
+    const pts = [at(-2.2, a, r + 0.2), at(-0.7, a, r + fr + 0.9), at(1.2 * k, a, r + fr + 0.55), at(2.8 * k, a, r + fr + 0.1), at(3.9 * k, a, r + fr - 0.25)];
+    parts.push({ kind: 'finger', pts, joints: along(pts, [2.5, 4.6 * k]), r0: fr, r1: fr * 0.84 });
+  }
+  { const tr = THUMB[2], a = 206, pts = [at(-2.4, a - 20, r + 0.1), at(-0.9, a, r + tr + 0.8), at(1.0, a, r + tr + 0.4), at(2.6, a, r + tr - 0.1)];
+    parts.push({ kind: 'finger', pts, joints: along(pts, [2.2, 4.0]), r0: tr * 1.1, r1: tr * 0.86, thumb: 1 }); }
+  parts.push({ kind: 'palm', pts: [[-2.7, -0.3, -1.5], [-2.7, 0.5, 1.7]], r0: 2.9, r1: 2.9, flat: 0.6, up: [1, 0, 0] });
+  for (const q of parts.slice()) if (q.kind === 'finger') parts.push({ kind: 'meta', solid: 1, pts: [back, q.pts[0]], r0: 1.9, r1: q.thumb ? 1.9 : q.r0 * 1.04 });
+  const wrist = [-2.9, -5.0, -0.5];
+  parts.push({ kind: 'tube', solid: 1, pts: [back, wrist], r0: 2.5, r1: 2.8, flat: 0.74, up: [1, 0, 0] });
+  return { parts, wrist };
+}
+
 // The off hand over the shooting hand on a pistol (a two-handed hold): the left palm fills the left of the grip over
 // the right hand's fingertips, its fingers lie over the right hand's fingers round the front, its thumb forward along
 // the left of the frame. It is a left hand round the grip as the right hand leaves it (thicker at the front by the
