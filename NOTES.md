@@ -2234,3 +2234,7 @@ Animated warp rings each have their own material now (they shared one, so two at
 - Their door pots are the terracotta flowerPot, their door lamp the new lantern on its bracket.
 - lanternPost and welcomeArch no longer carry their own solid iron bulb: the map hangs the six-sided lantern on their hooks (lit()), so the square's posts, the road posts, the gates and the arch all match.
 - FEAT.casino is false: the Lucky Toadstool's interior is not built, so it was left alone.
+
+(185) The grove's books and what households keep outside. New file village_bits.js.
+- The grove: the stacks of slabs are piles of bound books (boards, page blocks, spine bands, clasps, one open face down); the crate of cylinders is a slatted crate of ribboned scrolls; the sign's post is a barked post in a stone ring with a braced arm; the lectern's two candle flames are small glowing flame shapes.
+- Round the houses: a letter box on a post (painted the cap's colour) and a watering can by each mushroom cottage; two straw skeps on stands and a wheelbarrow of earth by the kitchen garden; a bird house on a pole by home.

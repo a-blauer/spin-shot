@@ -12,6 +12,7 @@
 // the brook to the east, and Old Hobnail's training yard across the water to the south-east. The edge of the hollow is
 // thicket, roots and the giants themselves. Stations and people are added at run time (village.js) from VSPOTS.
 import * as THREE from 'three';
+import { bookPile, scrollCrate, signPost, beehive, letterBox, wheelbarrow, birdHouse, wateringCan } from './village_bits.js';
 import { lanternFrame, lanternGlass, flames, fireRing, logSeat, cookTripod, fishBucket, fishingRod, mooring } from './village_camp.js';
 import { dresser, DRESSER_LAMP_Y, DRESSER_BULB_Z, stool, flowerPot, POT_SOIL, roundRug, porchPost, climbingRose, roseSwag } from './village_home.js';
 import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase, weaponRack, classBanner } from './village_yard.js';
@@ -403,7 +404,7 @@ export function buildVillage(M, cx, cy) {
     { const [gx, gy] = GROVE, [x, y] = LECT, AI = M.world.AddInstance.bind(M.world), PR = 250, SR = 470;
       avoid.push([gx, gy, SR + 60]); bodies.push([gx, gy, SR, 300]);
       S(lecternStand(), x, y, 0, 0); Solid(V(x, y, 80), V(120, 140, 160), true);
-      for (const s of [-1, 1]) Glow(V(x + 6, y + s * 74, s < 0 ? 182 : 170), V(6, 6, 11), 0xffc860, 2);
+      { const [k, b] = flames(40, 84, 1); for (const s of [-1, 1]) Shape(k, b, V(x + 6, y + s * 74, (s < 0 ? 182 : 170) - 6), R(0, s * 70, 0), 0xffffff, 0.13, true); }
       Lamp(V(x + 4, y, 178), { r: 0.78, g: 0.72, b: 1 }, 2, 640, false);   // the book's own light: its glare sits on the pages
       // the pool: dark still water, a lip of stones round it, lily pads, reeds on the far side
       patch(gx, gy, (SR + 120) * 2, 0x4a7a2e);
@@ -425,11 +426,11 @@ export function buildVillage(M, cx, cy) {
         for (let k = 0; k < 2; k++) { const b = a + (k ? 0.22 : -0.22), px = gx + Math.cos(b) * (SR + 70), py = gy + Math.sin(b) * (SR + 70), [kk, bb] = toadstoolCluster(0.9 + k * 0.4, 0x7ad8c4, 40 + i * 2 + k); Shape(kk, bb, V(px, py, 0), R(0, rr(0, 360), 0)); }
       });
       // books stacked on the grass by the lectern, a crate of scrolls, a stump to sit on
-      for (const [u, v, n] of [[-60, -150, 3], [30, 150, 2]]) for (let b = 0; b < n; b++) Box(V(x + u, y + v, 6 + b * 13), V(56 - b * 6, 40 - b * 4, 12), [0x6a2a3a, 0x2a3a6a, 0x3a5a2a][(b + n) % 3], false, false, b * 17 + n * 30);
-      S(crate(56, 3), x - 60, y + 230, 0, 20); Solid(V(x - 60, y + 230, 24), V(56, 56, 48), false); for (let k = 0; k < 4; k++) M.Cyl(V(x - 60 - 14 + k * 9, y + 230, 54), 8, 50, 0xe8dcb8, false, false, R(80, 20 + k * 30, 0));
+      S(bookPile(4, 1), x - 60, y - 150, 0, 30); S(bookPile(2, 3), x + 30, y + 150, 0, 110); S(bookPile(3, 2), x + 20, y - 220, 40, 60);
+      S(scrollCrate(1), x - 60, y + 230, 0, 20); Solid(V(x - 60, y + 230, 24), V(56, 56, 48), false);
       S(stump(26, 40, 2), x + 20, y - 220, 0, 0); Solid(V(x + 20, y - 220, 20), V(50, 50, 40), false);
       // the sign, on a post where the lane comes in
-      { const px = x - 300, py = y - 250; Cyl(V(px, py, 170), 14, 340, 0x4a2e1e, true, false); Box(V(px + 92, py + 92, 290), V(270, 12, 12), 0x4a2e1e, false, false, 45);   // the bracket arm, out from the post toward the lane (NOTES 165: the board hangs along it)
+      { const px = x - 300, py = y - 250; S(signPost(340, 230, 290), px, py, 0, 45); Solid(V(px, py, 170), V(16, 16, 340), true);   // the bracket arm, out from the post toward the lane (NOTES 165: the board hangs along it)
         VSPOTS.signs.push({ kind: 'wood', o: { style: 'lectern', text: 'The Lectern', w: 1000, h: 250, seed: 5 }, at: [px + 100, py + 100, 252], face: [0.7, -0.7], h: 56 }); avoid.push([px, py, 80]); } }
 
     // ---- the Training Yard, across the stream south-east: a sanded ring fenced round, straw dummies, archery butts at the
@@ -570,6 +571,15 @@ export function buildVillage(M, cx, cy) {
       const ya = (yaw * Math.PI) / 180, fx = w / 2 + 9; for (const sd of [-1, 1]) { const ly = sd * d * 0.3; Glow(V(x + Math.cos(ya) * fx - Math.sin(ya) * ly, y + Math.sin(ya) * fx + Math.cos(ya) * ly, h * 0.55), V(3, 80, 68), 0xffc870, 0, R(0, yaw, 0)); }
       const cx2 = -w * 0.25, cy2 = -d * 0.2; VSPOTS.smoke.push([x + cx2 * Math.cos(ya) - cy2 * Math.sin(ya), y + cx2 * Math.sin(ya) + cy2 * Math.cos(ya), h - 60 + h * 1.05 + 150]);
     }
+
+    // ---- what a household keeps outside (NOTES 185): a letter box and a watering can by each cottage, hives and a
+    // barrow by the kitchen garden, a bird house by home
+    COTS.forEach(([x, y, , r, cap], i) => { S(letterBox(cap), x + r + 150, y + 190, 0, 0); Solid(V(x + r + 150, y + 190, 65), V(26, 26, 130), false); S(wateringCan(i ? 0x5a8a7a : 0x8a6a9a), x + r + 44, y + 158, 0, 140 + i * 60); avoid.push([x + r + 150, y + 190, 50]); });
+    { const gx = HOME[0] - 800, gy = HOME[1] - 150;
+      for (const [u, v, k] of [[-150, 320, 1], [-30, 345, 2]]) { S(beehive(k), gx + u, gy + v, 0, -90 + k * 20); Solid(V(gx + u, gy + v, 48), V(56, 56, 96), false); avoid.push([gx + u, gy + v, 70]); }
+      S(wheelbarrow(1), gx + 200, gy - 300, 0, 200); Solid(V(gx + 200, gy - 300, 28), V(120, 56, 56), false, 200); avoid.push([gx + 200, gy - 300, 90]);
+      S(wateringCan(0xb86a4a), gx + 300, gy - 190, 0, 40);
+      S(birdHouse(0x3a6a9a, 230), HOME[0] + 330, HOME[1] - 430, 0, -50); Solid(V(HOME[0] + 330, HOME[1] - 430, 130), V(16, 16, 260), false); avoid.push([HOME[0] + 330, HOME[1] - 430, 50]); }
 
     // ---- the treehouse up the north-east giant: a ring deck round the trunk on joists and knee braces that run into the
     // bark, a railing open where the ladder comes up, a little cottage on it, lanterns hung from the rim
