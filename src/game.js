@@ -962,6 +962,11 @@ export class Game {
     this.projectiles.draw(B.add);
     this.pickups.draw(B.sprite, B.add);
     this.drawCable(B.add);
+    { // lamp halos: one small soft glow per lamp, always facing the eye, gone when you are right up against it (NOTES 204)
+      const H = this.world.halos, sh = this.world.lxShown === undefined ? -1 : this.world.lxShown, spr = H && H.length ? sprite('FX_Glow') : null, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      if (spr) for (const q of H) { if (!(q.ch < 0 || sh < 0 || q.ch === sh)) continue; const d = q.p.distanceTo(cam.position); if (d > 3200) continue;
+        const a = 0.32 * ss(90, 420, d) * (1 - ss(2400, 3200, d)); if (a > 0.01) B.add.pushBasis(spr, q.p, Cam.right, Cam.up, q.s, q.s, q.c.r, q.c.g, q.c.b, a); }
+    }
     this.fx.end();
     Lights.update(this.world, cam);   // the eight lights that matter to this view (NOTES 198)
     { // how far the Blight has crept over this room, and in which strain's colours (NOTES 200): none in the village, more the deeper the room
@@ -970,7 +975,7 @@ export class Game {
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
     }
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
-      SunShadow.top = inV ? 760 : 1100; SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
+      SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
     if (!this.bloom) { this.bloom = new Bloom(); this.bloomOff = typeof location !== 'undefined' && /[?&]glow=0/.test(location.search); }
     { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff; }   // Settings: Light glow (0 turns the pass off)
     R.autoClear = false;

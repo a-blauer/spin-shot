@@ -400,10 +400,15 @@ export class World {
     const pc = this.chunk;
     for (const L of this.pendingLamps) {
       this.chunk = L.ch;   // its halo and ground glow belong to the chunk the lamp was hung in
-      this.GlowCross(L.loc, L.c, Math.min(520, Math.max(160, L.radius * 0.42)), 0.55);
+      // (NOTES 204) A lamp used to be three big flat glow cards crossed in the air: bright, and plainly flat from most
+      // sides. Now it is a real light on what is near it (lights.js) and one small soft halo that always faces the eye
+      // (drawn each frame by game.render from this list).
+      { const p3 = L.loc.to3(), col = new THREE.Color(L.c.r, L.c.g, L.c.b), ch = L.ch === undefined || L.ch === null ? -1 : L.ch;
+        (this.halos || (this.halos = [])).push({ p: p3, c: col, s: Math.min(190, Math.max(90, L.radius * 0.2)), ch });
+        Lights.record(this, p3, Math.min(110, Math.max(40, L.radius * 0.1)), col, ch); }
       const g = this.GroundAt(V2(L.loc.X, L.loc.Y));
       if (g && L.loc.Z - g.p.Z < 900 && L.loc.Z > g.p.Z) {
-        this.SurfaceDecal('FX_Glow', g.p, g.n, V2(L.radius * 1.1, L.radius * 1.1), 0, [L.c.r, L.c.g, L.c.b, 0.35], 'add');
+        this.SurfaceDecal('FX_Glow', g.p, g.n, V2(L.radius * 1.1, L.radius * 1.1), 0, [L.c.r, L.c.g, L.c.b, 0.14], 'add');   // faint: the lamp's own light does this job now
       }
     }
     this.chunk = pc;

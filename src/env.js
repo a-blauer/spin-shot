@@ -72,7 +72,7 @@ export class Environment {
     const k = Math.min(1, dt * 1.6);
     const P = this.cur;
     P.fog.lerp(T.fog, k); P.sky.lerp(T.sky, k); P.lit.lerp(T.lit, k); P.shadow.lerp(T.shadow, k); P.sprite.lerp(T.sprite, k);
-    P.sun.lerp(T.sun, k).normalize();
+    P.sun.copy(T.sun).normalize();   // the sun is where the place has it at once (NOTES 204): eased, its shadows were seen sliding into place on arrival. The air's colours still ease.
     P.fogStart += (T.fogStart - P.fogStart) * k; P.fogDensity += (T.fogDensity - P.fogDensity) * k; P.fogMax += (T.fogMax - P.fogMax) * k;
     G.fogColor.value.copy(P.fog);
     G.skyTop.value.copy(P.sky);

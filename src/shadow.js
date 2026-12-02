@@ -11,7 +11,15 @@ const CASC = [{ span: 1500, every: 2, phase: 0 }, { span: 7000, every: 6, phase:
 export const SunShadow = {
   on: false, top: 760, base: 0, frame: 0, mat: null, hid: [], casc: null,
   update(R, scene, camera) {
-    if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; return; }
+    if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; this.str = 0; this.still = 0; return; }
+    // (NOTES 204) The sun eases to a place's own angle over the first moments there (env.js blends the air), and the
+    // shadows used to be seen sliding across the ground with it. They now stay out until the sun has stood still for a
+    // quarter of a second and the place's ground level is known, then come up softly over about half a second.
+    { const sunNow = G.sunDir.value, now = performance.now(), dt = Math.min(0.1, (now - (this.tLast || now)) / 1000); this.tLast = now;
+      if (!this.sunPrev) this.sunPrev = sunNow.clone();
+      const moved = this.sunPrev.angleTo(sunNow) > 0.0006 || this.basePrev !== this.base; this.sunPrev.copy(sunNow); this.basePrev = this.base;
+      if (moved) { this.still = 0; this.str = 0; if (this.casc) for (const c of this.casc) c.drawn = false; } else this.still = (this.still || 0) + dt;
+      this.str = this.still > 0.25 ? Math.min(1, (this.str || 0) + dt * 2) : 0; }
     if (!this.casc) {
       this.casc = CASC.map((c) => { const rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true }); rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE); rt.depthTexture.type = THREE.UnsignedIntType;
         return Object.assign({ rt, cam: new THREE.OrthographicCamera(-c.span, c.span, c.span, -c.span, 10, DIST * 2), drawn: false }, c); });
@@ -25,7 +33,7 @@ export const SunShadow = {
           vec4 w = modelMatrix * p; vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
         fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });
     }
-    const f = this.frame++, todo = this.casc.filter((c) => !c.drawn || f % c.every === c.phase % c.every); if (!todo.length) return;
+    const f = this.frame++, todo = this.still > 0.2 ? this.casc.filter((c) => !c.drawn || f % c.every === c.phase % c.every) : []; if (!todo.length) { G.lx.value.y = this.ready && this.casc.every((c) => c.drawn) ? this.str * (this.max === undefined ? 1 : this.max) : 0; return; }
     const sun = G.sunDir.value; this.mat.uniforms.uTop.value = this.base + this.top;   // nothing above this height casts, measured in the world, not along the sun's slant
     const hid = this.hid; hid.length = 0;
     scene.traverseVisible((m) => { if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow) { hid.push(m); } });
@@ -45,7 +53,7 @@ export const SunShadow = {
       G.shRev.value = C.projectionMatrix.elements[10] > 0 ? 1 : 0;
     }
     R.setRenderTarget(tgt); R.autoClear = ac; scene.overrideMaterial = om; for (const m of hid) m.visible = true;
-    G.lx.value.y = this.casc.every((c) => c.drawn) ? 1 : y0;
+    this.ready = this.casc.every((c) => c.drawn); G.lx.value.y = this.ready ? this.str * (this.max === undefined ? 1 : this.max) : 0;
   },
 };
 if (typeof window !== 'undefined') window.__sunShadow = SunShadow;
