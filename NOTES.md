@@ -2314,3 +2314,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Boxing gloves and mittens: wider blends (kF 2.4, kFP 1.8) so the glove is one rounded mitt, not a bag of fingers.
 - handMesh: the palm bones are joined by a plain minimum (they share a start point); the empty-block skip is more cautious (reach + 1.7). Cache key hmeshI.
 - Known and left: a pin-sized bright dot on the underside of the resting left hand's palm, seen only from below-left in the turnaround, never in first person. It is in the hand mesh itself (not a gun part, not the palm-bone join); cause not found.
+
+## 197. Lighting study (nothing shipped; the switches are in the source, all off)
+- The user wants the lighting improved drastically: research, then examples.
+- Where we are (render.js toon shader): one sun direction, a two-tone band, a top-face boost, underside darkening, distance fog and the room grade. Lamps glow (uGlow) but light nothing; nothing casts a shadow; no bloom.
+- Study switches added to render.js, default off: `G.lx` (x local lights, y sun shadows, z sky and ground bounce, w low mist and sun haze), `G.lxPos/lxCol` (8 lights), `G.shMap/shMat` (one sun shadow map). `window.__lxG` exposes G.
+- Harness: tests/lx/lx.py with tests/lx/setup.js. It gathers glow instances as light sources, takes the 8 nearest, renders a sun depth map, and wraps g.render with a bloom pass (bright pass, two quarter-size blurs).
+- Found: (1) lamp light is the big win, since nearly every place is night or indoors; (2) sun shadows only suit open-air places, indoors they just darken the room; (3) the village's ground and the gnomes use other materials, so they took neither lamp light nor shadows: every material has to join; (4) tiny glows (wall studs) must not count as lamps, lights need authored radius and strength; (5) bloom blows out big glowing surfaces (the pool), it needs a per-surface cap.
