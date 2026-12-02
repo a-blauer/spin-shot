@@ -23,6 +23,8 @@ import { Quest } from './quest.js';
 import { Mech } from './mech.js';
 import { Projectiles, Hazards, Pickups } from './entities.js';
 import { G as UNI, updateCamBasis, Cam, sprite } from './render.js';
+import { Lights } from './lights.js';
+import { Bloom } from './post.js';
 
 const INF = 1e9;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -959,8 +961,11 @@ export class Game {
     this.pickups.draw(B.sprite, B.add);
     this.drawCable(B.add);
     this.fx.end();
+    Lights.update(this.world, cam);   // the eight lights that matter to this view (NOTES 198)
+    if (!this.bloom) { this.bloom = new Bloom(); if (typeof location !== 'undefined' && /[?&]glow=0/.test(location.search)) this.bloom.on = false; }
     R.autoClear = false;
     R.setClearColor(UNI.fogColor.value, 1);
+    this.bloom.render(R, () => {
     R.clear();
     R.render(this.scene, cam);
     // view model overlay
@@ -972,6 +977,7 @@ export class Game {
     const q = cam.getWorldQuaternion(new THREE.Quaternion()).invert();
     vmSun.value.copy(UNI.sunDir.value).applyQuaternion(q);
     if (!vm.hidden) { R.clearDepth(); R.render(vm.scene, vm.camera); }
+    });
   }
   drawCable(add) {
     const P = this.player;

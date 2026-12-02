@@ -2,6 +2,7 @@
 // gibs that bounce and settle, puffs, shock rings, tracers, lightning, coins and persistent decals.
 // CPU-simulated particles drawn through three instanced sprite batches (masked / translucent / additive).
 import * as THREE from 'three';
+import { Lights } from './lights.js';
 import { SpriteBatch, sprite, Cam, Atlas } from './render.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -164,6 +165,7 @@ export class Fx {
     this.add({ pos: pos.clone(), vel: (vel ? vel.clone() : new THREE.Vector3()).add(new THREE.Vector3(0, 40, 0)), drag: 2, life, size0: size * 0.6, size1: size * 1.4, rot: rnd(0, 360), rotVel: rnd(-60, 60), c0: [color[0], color[1], color[2], 0.9], c1: [color[0], color[1], color[2], 0], fadeOut: 0.7, tex: 'FX_Puff' });
   }
   explosion(pos, radius, color, soft = false) {
+    Lights.flash(pos, color && color.isColor ? color : new THREE.Color(1, 0.72, 0.4), Math.max(320, Math.min(900, radius * 2.2)), 0.9, 0.24);   // (NOTES 198)
     const R = Math.max(60, radius);
     const ground = this.groundY(pos, R + 200);
     if (soft) return this.mistBurst(pos, R, color, ground);

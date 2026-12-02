@@ -1,6 +1,7 @@
 // Runtime map builder (port of ADMHMapBuilder): instanced toon geometry, collision (BVH), nav blocking,
 // zones, doors, wall buys, casino stations, signs and Sulfur-style sprite dressing.
 import * as THREE from 'three';
+import { Lights } from './lights.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { V, V2, R, UVec, UVec2, URot, RotFromXY, cross, Pal, FMath, randInit, frand } from './mapkit.js';
@@ -167,6 +168,7 @@ export class World {
     const key = meshId + '|' + (glow ? 1 : 0) + '|' + (this.chunk === undefined || this.chunk === null ? -1 : this.chunk);   // a map can build in chunks, and show one at a time
     if (!this.inst.has(key)) this.inst.set(key, []);
     const E = { m, c: hex(color) }; this.inst.get(key).push(E); const G = this.grp; if (G) G.inst.push([this.inst.get(key), E]);
+    if (glow) { const gg = GEOS[meshId]; if (!gg.boundingBox) gg.computeBoundingBox(); const b = gg.boundingBox.clone().applyMatrix4(m), sz = b.getSize(new THREE.Vector3()); Lights.record(this, b.getCenter(new THREE.Vector3()), Math.max(sz.x, sz.y, sz.z), E.c, this.chunk === undefined || this.chunk === null ? -1 : this.chunk); }   // what glows lights what is near it (NOTES 198)
     if (SCAN) { const gg = GEOS[meshId]; if (!gg.boundingBox) gg.computeBoundingBox(); (this.scanAll || (this.scanAll = [])).push([meshId, glow ? 1 : 0, this.chunk, gg.boundingBox.clone().applyMatrix4(m), m.elements.slice(), SCAN_STACK ? new Error().stack.split('\n').slice(2, 6).join('|') : 0, hex(color)]); }
     if ((SCAN || this.recordProps) && !glow) { const gg = GEOS[meshId]; if (!gg.boundingBox) gg.computeBoundingBox(); (this.scanDraw || (this.scanDraw = [])).push({ id: meshId, ch: this.chunk, b: gg.boundingBox.clone().applyMatrix4(m), fill: (() => { const u = gg.boundingBox, uv = (u.max.x - u.min.x) * (u.max.y - u.min.y) * (u.max.z - u.min.z), w = gg.boundingBox.clone().applyMatrix4(m), wv = (w.max.x - w.min.x) * (w.max.y - w.min.y) * (w.max.z - w.min.z); return wv > 0 ? (Math.abs(m.determinant()) * uv) / wv : 0; })(), collide: !!collide, shape: gg.userData.shape || '' }); }
     if (collide) {
@@ -944,6 +946,7 @@ export class World {
 
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   showChunk(c) {
+    this.lxShown = c;
     for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c;
     // the signs too: a place's sign must not stand on the next place's skyline
     for (const m of (this.signs && this.signs.children) || []) m.visible = c < 0 || !(m.userData.chunk >= 0) || m.userData.chunk === c;

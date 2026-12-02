@@ -1,0 +1,33 @@
+// Local light (NOTES 198). Lamps, fires and anything else that glows light what is near them, in two steps like the
+// sun. The world records a light for each glowing thing as it is built (world.js AddInstance); flashes (a muzzle, an
+// explosion) are added as they happen. Each frame the eight that matter most to the eye are handed to the shaders.
+import * as THREE from 'three';
+import { G } from './render.js';
+
+const MAXL = 8, FAR0 = 1700, FAR1 = 2400;
+export const Lights = {
+  flashes: [],
+  // a glowing thing of this size (its longest side, world units) and colour, in this chunk
+  record(world, p, size, c, ch) {
+    if (size < 9 || size > 340) return;                      // a stud is not a lamp; a pool or a lit wall is not one either
+    const mx = Math.max(c.r, c.g, c.b); if (mx < 0.3) return;
+    const L = world.lights || (world.lights = []);
+    for (const q of L) if (q.ch === ch && q.p.distanceToSquared(p) < 110 * 110) { if (size > q.size) { q.size = size; q.p.copy(p); q.c.copy(c).multiplyScalar(1 / mx); } q.n++; return; }   // the panes of one lantern are one light
+    L.push({ p: p.clone(), c: c.clone().multiplyScalar(1 / mx), size, ch, n: 1 });
+  },
+  // a short light at a point: a muzzle flash, an explosion
+  flash(p, color, rad = 420, pow = 0.8, dur = 0.07) { if (this.flashes.length < 24) this.flashes.push({ p: p.clone(), c: color.isColor ? color.clone() : new THREE.Color().setHex(color, THREE.NoColorSpace), rad, pow, t: 0, dur }); },
+  update(world, cam) {
+    const now = performance.now(), dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now;
+    const P = G.lxPos.value, C = G.lxCol.value, eye = cam.position, fwd = cam.getWorldDirection(new THREE.Vector3()), at = eye.clone().addScaledVector(fwd, 320), shown = world.lxShown === undefined ? -1 : world.lxShown, pick = [];
+    for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; f.t += dt; if (f.t >= f.dur) { this.flashes.splice(i, 1); continue; } const k = 1 - f.t / f.dur; pick.push({ p: f.p, c: f.c, rad: f.rad, pow: f.pow * k, score: -1e9 }); }
+    for (const q of world.lights || []) {
+      if (!(q.ch < 0 || shown < 0 || q.ch === shown)) continue;
+      const d = q.p.distanceTo(eye); if (d > FAR1) continue;
+      const fade = 1 - Math.min(1, Math.max(0, (d - FAR0) / (FAR1 - FAR0)));     // gone before it can be dropped from the eight
+      pick.push({ p: q.p, c: q.c, rad: Math.min(640, 240 + q.size * 7), pow: Math.min(0.5, 0.24 + q.size / 200) * fade, score: q.p.distanceTo(at) });
+    }
+    pick.sort((a, b) => a.score - b.score);
+    for (let i = 0; i < MAXL; i++) { const q = pick[i]; if (!q) { P[i].set(0, -1e6, 0, 1); C[i].set(0, 0, 0); continue; } P[i].set(q.p.x, q.p.y, q.p.z, q.rad); C[i].set(q.c.r * q.pow, q.c.g * q.pow, q.c.b * q.pow); }
+  },
+};

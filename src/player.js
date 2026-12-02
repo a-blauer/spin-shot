@@ -15,6 +15,7 @@ import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNe
 import { strainRGB } from './blight.js';
 const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import * as THREE from 'three';
+import { Lights } from './lights.js';
 import { Meta } from './meta.js';
 import { bodyStats } from './cosmetics.js';
 import {
@@ -1749,6 +1750,7 @@ export class Player {
     const pierce = W.pierce + this.statRoll('Pierce') + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
     C.base = damage;
     const muzzle = this.dualFiring && G.vm.offMuzzle ? G.vm.offMuzzle() : G.vm.muzzleWorld();
+    Lights.flash(muzzle, 0xffc478, 460, 0.7, 0.06);   // the shot lights the room for a moment (NOTES 198)
     const eye = G.camera.position.clone();
     const baseDir = new THREE.Vector3(); G.camera.getWorldDirection(baseDir); if (this.aimOverride) baseDir.copy(this.aimOverride);   // Crossfire: the off hand picks its own target
     const aim = this.aimOverride ? eye.clone().addScaledVector(baseDir, 2000) : this.aimPoint(eye, baseDir);

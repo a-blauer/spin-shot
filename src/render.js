@@ -17,8 +17,8 @@ export const G = {
   // (the fog's hue) is in everything, y the most saturated a painted surface may be, z the knee above which
   // whites are pressed down (nothing painted outshines the lights), w on/off
   grade: { value: new THREE.Vector4(0.14, 0.62, 0.72, 1) },
-  // ---- lighting study (NOTES 197): all off by default. x local lights, y sun shadows, z sky and ground bounce, w low mist and sun haze
-  lx: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // ---- lighting (NOTES 197, 198): x local lights, y sun shadows (off: study only), z sky and ground bounce, w low mist and sun haze
+  lx: { value: new THREE.Vector4(1, 0, 1, 0.6) },
   lxPos: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1e5, 0, 1)) },
   lxCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 0)) },
   shMap: { value: null }, shMat: { value: new THREE.Matrix4() },
@@ -36,6 +36,26 @@ export const GRADE_GLSL = /* glsl */`
     return mix(c, k * (dot(c, W) / max(dot(k, W), 1e-3)), uGrade.x);
   }`;
 
+// ---- local light, sky and ground bounce (NOTES 198): shared by every lit material
+export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol };
+export const LX_GLSL = /* glsl */`
+  uniform vec4 uLx; uniform vec4 uLxPos[8]; uniform vec3 uLxCol[8];
+  // what the lamps near this point add to a surface facing n: two steps, as the sun gives, and it cannot pile up to white
+  vec3 lxLocal(vec3 n, vec3 wp) {
+    vec3 s = vec3(0.0); if (uLx.x <= 0.0) return s;
+    for (int i = 0; i < 8; i++) {
+      vec3 L = uLxPos[i].xyz - wp; float d = length(L), a = clamp(1.0 - d / uLxPos[i].w, 0.0, 1.0);
+      if (a <= 0.0) continue;
+      float v = a * a * (max(dot(n, L / max(d, 1.0)), 0.0) * 0.8 + 0.2);
+      s += uLxCol[i] * (smoothstep(0.035, 0.06, v) * 0.4 + smoothstep(0.2, 0.26, v) * 0.6);
+    }
+    return s * uLx.x / (1.0 + dot(s, vec3(0.7)));
+  }
+  // the sky tints what faces up in shade, the ground warms what faces down
+  vec3 lxBounce(vec3 n, float band, vec3 air) {
+    if (uLx.z <= 0.0) return vec3(0.0);
+    return (air * 0.22 * clamp(n.y, 0.0, 1.0) * (1.0 - band) + vec3(0.16, 0.11, 0.06) * clamp(-n.y, 0.0, 1.0)) * uLx.z;
+  }`;
 export const hex = (h) => new THREE.Color().setHex(h, THREE.NoColorSpace);
 export const rgb = (r, g, b) => new THREE.Color(r, g, b);
 
@@ -55,7 +75,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
       uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade,
-      uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol, uShMap: G.shMap, uShMat: G.shMat,
+      ...LXU, uShMap: G.shMap, uShMat: G.shMat,
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
@@ -90,7 +110,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       ${FOG}
-      uniform vec4 uLx; uniform vec4 uLxPos[8]; uniform vec3 uLxCol[8]; uniform sampler2D uShMap; uniform mat4 uShMat;
+      ${LX_GLSL}
+      uniform sampler2D uShMap; uniform mat4 uShMat;
       ${GRADE_GLSL}
       void main() {
         vec3 col = uColor * vCol;
@@ -111,18 +132,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0);
         c *= mix(1.0, litTint.a, top * band);
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-        if (uLx.z > 0.0) {   // the sky tints what faces up in shade, the ground warms what faces down
-          float up = clamp(n.y, 0.0, 1.0), dn = clamp(-n.y, 0.0, 1.0);
-          c += col * (fogColor * 0.22 * up * (1.0 - band) + vec3(0.16, 0.11, 0.06) * dn) * uLx.z;
-        }
-        if (uLx.x > 0.0 && uGlow <= 0.0) {   // lamps, fires and flashes light what is near them, in two steps like the sun
-          for (int i = 0; i < 8; i++) {
-            vec3 L = uLxPos[i].xyz - vW; float d = length(L), a = clamp(1.0 - d / uLxPos[i].w, 0.0, 1.0);
-            if (a <= 0.0) continue;
-            float v = a * a * (max(dot(n, L / max(d, 1.0)), 0.0) * 0.8 + 0.2);
-            c += col * uLxCol[i] * (smoothstep(0.035, 0.06, v) * 0.4 + smoothstep(0.2, 0.26, v) * 0.6) * uLx.x;
-          }
-        }
+        c += col * lxBounce(n, band, fogColor);
+        if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them
         c += col * uGlow;
         float f = fogAmount(vW) * clamp(1.0 - uGlow * 0.2, 0.0, 1.0);
         vec3 fc = fogColor;

@@ -3,7 +3,7 @@
 // (body3d.js) animates like any other. Every vertex carries a fixed colour plus how much of its STRAIN's three colours
 // (cap, flesh, glow) shows there, so one sculpt is every strain: a strain is three colours per creature, set per instance.
 import * as THREE from 'three';
-import { G as UNI } from './render.js';
+import { G as UNI, LXU, LX_GLSL } from './render.js';
 import { getParts } from './puppet.js';
 import { smoothPart } from './blight_smooth.js';
 
@@ -119,7 +119,7 @@ export function blightOutlineMaterial() {
 export function blightMaterial() {
   if (MAT) return MAT;
   MAT = new THREE.ShaderMaterial({
-    uniforms: { sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, bStyle: BLIGHT_STYLE, uGrade: UNI.grade },
+    uniforms: { ...LXU, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, bStyle: BLIGHT_STYLE, uGrade: UNI.grade },
     vertexShader: /* glsl */`
       uniform vec4 bStyle; attribute vec3 color; attribute vec3 aW; attribute float aAo; attribute vec4 iTint; attribute vec3 iCap; attribute vec3 iFlesh; attribute vec3 iGlow; attribute vec4 iStat;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC; varying vec4 vStat;
@@ -132,6 +132,7 @@ export function blightMaterial() {
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 spriteTint; uniform vec4 bStyle; uniform vec4 uGrade;
+      ${LX_GLSL}
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC; varying vec4 vStat;
       // snap to n flat steps, per pixel, each step easing into the next (no hard contour line, no triangle-shaped edges)
       float snapSoft(float x, float n) { float y = x * n, k = floor(y), t = y - k, e = max(0.22, fwidth(y)); return (k + smoothstep(0.5 - e, 0.5 + e, t)) / n; }
@@ -158,6 +159,7 @@ export function blightMaterial() {
         // a little dark at grazing angles, so the round edge reads against the room
         vec3 vd = normalize(cameraPosition - vW); float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0);
         c *= 1.0 - smoothstep(0.7, 1.0, rim) * 0.32 * (1.0 - bStyle.x);
+        c += base * (lxLocal(n, vW) + lxBounce(n, band, fogColor));   // the room's lamps light them as they light the room (NOTES 198)
         c *= vTint.rgb * spriteTint;
         // the glow: the strain's own light, not shaded
         c = mix(c, vGlowC * 1.15, clamp(vGlow, 0.0, 1.0));

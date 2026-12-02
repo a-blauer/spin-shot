@@ -17,7 +17,7 @@
 //  COST       Each part of each kind of creature is one instanced mesh, so a room of sixty enemies of eight kinds is some
 //             sixty draw calls and no per-frame geometry work; a creature is two to four thousand triangles.
 import * as THREE from 'three';
-import { Atlas, G as UNI, toonMaterial } from './render.js';
+import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL } from './render.js';
 import { gearGeos, armorAnchors, barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
 import { IronhideRig } from './ironhide.js';
@@ -119,7 +119,7 @@ const MATS = new Map();
 function material(atlas) {
   if (MATS.has(atlas)) return MATS.get(atlas);
   const m = new THREE.ShaderMaterial({
-    uniforms: { map: { value: Atlas.tex[atlas] }, sunDir: UNI.sunDir, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint },
+    uniforms: { ...LXU, map: { value: Atlas.tex[atlas] }, sunDir: UNI.sunDir, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint },
     side: THREE.DoubleSide,
     vertexShader: /* glsl */`
       attribute float aSide; attribute vec4 iTint; attribute vec4 iStat; attribute vec3 color;
@@ -133,6 +133,7 @@ function material(atlas) {
       }`,
     fragmentShader: /* glsl */`
       uniform sampler2D map; uniform vec3 sunDir; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 spriteTint;
+      ${LX_GLSL}
       varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vSide; varying vec4 vTint; varying vec4 vStat;
       void main() {
         vec4 t = texture2D(map, vUv);
@@ -150,6 +151,7 @@ function material(atlas) {
         // a little of the outline's dark at grazing angles, so the round edge reads against the room
         vec3 vd = normalize(cameraPosition - vW); float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0);
         c *= 1.0 - smoothstep(0.72, 1.0, rim) * 0.35;
+        c += base * (lxLocal(n, vW) + lxBounce(n, band, fogColor));   // lit by the room's lamps (NOTES 198)
         c *= vTint.rgb * spriteTint;
         c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0));   // a status on it (enemies.js animate)
         vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);
