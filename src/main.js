@@ -194,7 +194,7 @@ async function boot() {
   for (const b of DATA.bosses) if (b.model && b.model.startsWith('B_')) loadBlightBoss(b.model);   // the bosses come down in the background
   const img = new Image(); img.src = Atlas.blobUrl.fx; await img.decode().catch(() => {});
   hud.setAtlas(img, Atlas.meta);
-  const DESCENT_MAP = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent')), map0 = RANGE ? DESCENT_MAP : MAPS[URLMAP >= 0 ? URLMAP : Meta.map()] ? (URLMAP >= 0 ? URLMAP : Meta.map()) : DESCENT_MAP;
+  const DESCENT_MAP = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent')), map0 = TEST && !RANGE && URLMAP >= 0 && MAPS[URLMAP] ? URLMAP : DESCENT_MAP;   // the game is the Valley (the village and its levels). The old survival maps are retired (CONTENT.md): only a test build can still load one, with ?test&map=N
   status(MAPS[map0].loading);
   await loadCreaturePack(MAPS[map0].pack);
   await new Promise((r) => setTimeout(r, 20));

@@ -2350,3 +2350,12 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - game.render sets the creep: none in the village; in the Descent 0.22 at room 1 rising to 1 at room 20, eased; `game.noCreep` turns it off.
 - Tests: tests/lx/ba.py takes a room number for Descent shots ("name@arena:dx,dz,h:room"). Regressions pass.
 - NOT done from the plan: (1) painted detail on chosen hero surfaces (doors, shop fronts); (2) the gnomes' own motif language (carved and stitched trims); (3) lighter worn edges and darker bases, which need per-piece knowledge the shader does not have (stacked boxes would stripe).
+
+## 201. Live and retired content set apart (CONTENT.md)
+- The user: the game has only the new levels; the old CoD-zombies maps and Descent rooms are not in it, and old systems keep being pulled up and worked on. My lighting and surface examples (197 to 200) had been made in Main Street, the old mine, the docks and old Descent rooms: all retired.
+- CONTENT.md at the repository root lists what is LIVE, PARKED and RETIRED. Read it first.
+- main.js: the game always loads the Valley; a saved pick of an old map is ignored. A test build can still load one with `?test&map=N`.
+- map_descent.js: the old rooms and their boss hall are no longer built (`?test&old=1` builds them). The world's first footing is the village. Lights recorded at load fell from 5590 to 616.
+- Lighting and surfaces rechecked on live levels (tests/lx/ba.py "name@key"): sun shadows are on in every level under the open sky (arena H >= 2000) and off in the mine, caves, hold and catacombs; `SunShadow.top` is 1100 in levels. The Blight's creep goes by level number, 0.1 at level 1 to 0.6 at level 19 (it was garish at full strength on the Abbey's brickwork), with thinner veins and softer caps.
+- tests/fl/wt.json moved to Bramble Farm (the old one kept as wt_old_rooms.json).
+- Not done: the retired files are still in the bundle (they are tangled with shared code: see "Shared code" in CONTENT.md). Removing them from the build is a separate, careful job.

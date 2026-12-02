@@ -357,7 +357,10 @@ export function buildDescent(M) {
     ARENAS[i] = A; M.world.chunk = null;
   };
   ARENAS.length = 0;
-  for (let i = 0; i < N_ROOMS + 2; i++) one(i, (i % COLS) * SP, Math.floor(i / COLS) * SP, i >= N_ROOMS);
+  // RETIRED (CONTENT.md): the old Descent rooms and their boss hall are no longer part of the game and are not built.
+  // A test build can still put them up for reference with ?test&old=1. The Root (the raid's arena, parked) is built with them.
+  const OLD_ROOMS = typeof location !== 'undefined' && /[?&]test\b/.test(location.search) && /[?&]old=1/.test(location.search);
+  if (OLD_ROOMS) for (let i = 0; i < N_ROOMS + 2; i++) one(i, (i % COLS) * SP, Math.floor(i / COLS) * SP, i >= N_ROOMS);
   // the village, past the last row of rooms: its own chunk, open to the sky
   { const VI = VILLAGE_IDX, vc = [3 * SP, rowsN * SP + 2600];
     M.world.chunk = VI; M.world.recordProps = true;
@@ -370,5 +373,5 @@ export function buildDescent(M) {
   // a place still being built (wip) is only put on the map in test builds; the run takes an old room in its stead
   const WIP = typeof location !== 'undefined' && /[?&]test\b/.test(location.search);
   DEST_DEFS.forEach((D, d) => { if (D.wip && !WIP) return; const ai = VILLAGE_IDX + 1 + d; ARENAS[ai] = buildDest(M, GM, d, ai); DEST_ARENAS.push(ai); });
-  const S0 = spots(ARENAS[0], 1); M.Spawn(V(S0.spawn[0], S0.spawn[1], 100));
+  { const A0 = ARENAS[0] || ARENAS[VILLAGE_IDX], S0 = A0.village ? { spawn: A0.c } : spots(A0, 1); M.Spawn(V(S0.spawn[0], S0.spawn[1], 100)); }   // the world's first footing: the village, now that the old rooms are gone
 }

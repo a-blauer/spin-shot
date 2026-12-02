@@ -159,14 +159,14 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             float msk = svn(vW * 0.0021 + 7.0) * 0.62 + svn(vW * 0.0063 + 1.7) * 0.38, th = 1.0 - 0.6 * uSurf.z, inn = smoothstep(th, th + 0.04, msk);
             if (inn > 0.0) {
               float deep = smoothstep(th + 0.03, th + 0.2, msk);
-              col = mix(col, col * 0.5 + uBlCap * 0.09, inn * 0.85);                                               // a dark, damp stain in the strain's own hue
+              col = mix(col, col * 0.55 + uBlCap * 0.08, inn * 0.7);                                               // a dark, damp stain in the strain's own hue
               col = mix(col, uBlFlesh * 0.62, inn * (1.0 - smoothstep(th + 0.04, th + 0.07, msk)) * 0.4);          // a pale fringe of mould at its edge
               vec2 cc = scell(vW * 0.0125); float r = 0.2 + 0.22 * cc.y;
               float cap = (1.0 - smoothstep(r - 0.03, r, cc.x)) * step(0.35, cc.y) * deep;
-              col = mix(col, uBlCap * (0.7 + 0.5 * (1.0 - cc.x / r)), cap);                                        // caps fruiting in the stain, lighter at the crown
+              col = mix(col, max(uBlCap, vec3(0.16)) * (0.7 + 0.5 * (1.0 - cc.x / r)), cap * 0.8);                                        // caps fruiting in the stain, lighter at the crown
               col = mix(col, uBlFlesh, (1.0 - smoothstep(r * 0.16, r * 0.24, cc.x)) * step(0.35, cc.y) * deep * step(0.6, fract(cc.y * 7.3)));   // some carry a pale spot
-              float ridge = abs(svn(vW * 0.011 + 11.0) - 0.5), vein = smoothstep(0.02, 0.007, ridge) * inn * (1.0 - cap);
-              blightGlow = uBlGlow * vein * (0.5 + 0.25 * sin(uSurf.w * 2.2 + msk * 40.0));                        // veins that glow and slowly pulse
+              float ridge = abs(svn(vW * 0.011 + 11.0) - 0.5), vein = smoothstep(0.011, 0.004, ridge) * deep * (1.0 - cap);
+              blightGlow = uBlGlow * vein * (0.38 + 0.2 * sin(uSurf.w * 2.2 + msk * 40.0));                        // veins that glow and slowly pulse
             }
           }
         }
