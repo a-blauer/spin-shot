@@ -313,7 +313,7 @@ function showClaim(list) {
   if (!list.length) return;
   const card = (C, from) => {
     let s = `<div class="citem${C.wide ? ' wide' : ''}" style="border-color:${C.col}">`;
-    if (C.cos) s += `<div class="cimg cpic"><img class="lth" data-k="${esc(C.cos)}" alt="">${C.sw.length ? `<span class="cdots">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</span>` : ''}</div>`;   // the piece itself, on your gnome (NOTES 176)
+    if (C.cos) s += `<div class="cimg cpic"><img class="lth" data-k="${esc(C.cos)}" alt=""></div>`;   // the piece itself, on your gnome (NOTES 176)
     else s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
     return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">EQUIP NOW</button>` : ''}</div></div>`;
   };

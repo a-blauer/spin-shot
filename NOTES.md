@@ -2173,6 +2173,6 @@ Animated warp rings each have their own material now (they shared one, so two at
 - Tests: tests/r175/drops.json, ui.json.
 
 (176) The unlock popup shows the clothes themselves (the user: the clothing pictures in the unlock screen were blank).
-- A clothes card in the unlock popup (main.js showClaim) now draws the piece on your own gnome with the wardrobe's thumbnail painter (cosThumbs), at 104 px, with its colours as small dots in the corner. Before, it showed only colour swatches, and pieces with no colours (Tassel, Bell) were an empty box.
+- A clothes card in the unlock popup (main.js showClaim) now draws the piece on your own gnome with the wardrobe's thumbnail painter (cosThumbs), at 104 px, with no colour swatches (the picture shows the colours). Before, it showed only colour swatches, and pieces with no colours (Tassel, Bell) were an empty box.
 - Neck-piece pictures (here and in the wardrobe) leave the moustache off as well as the beard, since a drooping moustache covered the collar, and the camera sits a little closer (COS_FRAME.neck -20, 145).
 - Test: tests/r175/claimpic.json.
