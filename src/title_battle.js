@@ -1,10 +1,12 @@
-// The title's last stand (NOTES 170, 172): five gnomes holding a line against the Blight, cut like a trailer across
-// five of the levels: Bramble Farm burning at dusk, Sporefall Wood in its green haze, the Ironworks gate at night,
-// the Weeping Garden under the moon, the Glimmer Caves. Everything is the game's own: each place is its level's chunk
-// (world.showChunk), the creatures are the sculpted Blight (Body3D, drawn through game.render's titleDraw hook), the
-// gnomes are buildCharacter holding the guns' display models in both hands (fitHeld/poseHeld), the shots, flames
-// and blasts are game.fx. Nothing here touches the game's own enemies or physics: the creatures are puppets walked
-// in a straight line at the guns, and they die on a schedule the guns keep.
+// The title's last stand (NOTES 170, 172, 173): five gnomes holding a line against the Blight, behind the logo. It is
+// shot the way a menu background is: three places, one long slow move each (twenty seconds, eased in and out, steady
+// as a tripod: no cuts inside a place, no shake, no slow motion), the fight framed into the gap between the logo and
+// the menu, a fade through dark only when the place changes, and the faintest drift with the mouse. Everything is the
+// game's own: each place is its level's chunk (world.showChunk), the creatures are the sculpted Blight (Body3D, drawn
+// through game.render's titleDraw hook), the gnomes are buildCharacter holding the guns' display models in both hands
+// (fitHeld/poseHeld), the shots, flames and blasts are game.fx. The levels' playable ground is flat at their way in,
+// so the line, the horde and the camera all stand on one height (a ground probe found treetops and roofs: the camera
+// jumped up whenever it passed under one).
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { ARENAS, spots } from './map_descent.js';
@@ -20,7 +22,7 @@ const pick = (L) => L[Math.floor(Math.random() * L.length)];
 const UP = V3(0, 1, 0);
 // [creature, size, speed, hits it takes]
 const KINDS = [['Sporeling', 0.95, 480, 1], ['Sporeling', 0.95, 480, 1], ['Rotcap', 1, 270, 2], ['Rotcap', 1, 270, 2], ['Creeper', 0.8, 310, 1], ['BlightRat', 0.9, 440, 1],
-  ['Inkcap', 1, 280, 2], ['Puffball', 1.25, 230, 3], ['Bracketback', 1.6, 210, 6], ['Bracketback', 2.2, 170, 12], ['Shrieker', 1, 300, 2]];
+  ['Inkcap', 1, 280, 2], ['Puffball', 1.25, 230, 3], ['Bracketback', 1.6, 210, 6], ['Bracketback', 1.9, 170, 12], ['Shrieker', 1, 300, 2]];
 // the squad: where each stands (right, forward from the middle of the line), its gun and how it fires
 const SQUAD = [
   { at: [0, 0], gun: 'Iron Mule', mode: 'auto', look: null },
@@ -30,31 +32,26 @@ const SQUAD = [
   { at: [350, -150], gun: 'Dynamite Dan', mode: 'lob', look: { hat: 'beanie', beard: 'long', outfit: 'lumber', tone: 't1', neck: 'scarf', haircol: 'grey' } },
 ];
 // the places: each its level, its air (fog, sky, light, shadow, sprite tint, sun height, fog start and density, fog
-// cap), what floats in it, how wide the horde comes (narrow through a gate), and its three shots
+// cap), what floats in it, how wide the horde comes, and its one move: the camera's start and end (a, b) in the line's
+// frame [right, forward, up from the ground], the point it frames (na, nb: a little ahead of the line, so the line and
+// the horde both show) and where on the screen that point sits (sa, sb, 0..1 from the top left): right of the middle and
+// low, in the clear space under the logo and left of the menu, whatever the shape of the screen.
 const SCENES = [
-  { key: 'bramble', air: [0x7a3a2c, 0x1c0a18, [1.18, 0.86, 0.66, 1.06], [0.4, 0.3, 0.5, 0.84], [1.1, 0.86, 0.72], 0.22, 600, 0.00016, 0.86], mote: 'ember', spread: 1, shots: ['over', 'chase', 'crane'] },
-  { key: 'sporefall', air: [0x40502e, 0x0c120a, [0.98, 1.06, 0.82, 1.02], [0.32, 0.42, 0.36, 0.84], [0.9, 1.05, 0.8], 0.3, 400, 0.0002, 0.88], mote: 'spore', spread: 0.6, shots: ['low', 'boom', 'orbit'] },
-  { key: 'iron', air: [0x4a1a14, 0x0c0406, [1.22, 0.8, 0.6, 1.06], [0.38, 0.28, 0.42, 0.84], [1.1, 0.82, 0.7], 0.12, 500, 0.00018, 0.86], mote: 'ember', spread: 0.14, shots: ['side', 'chase', 'over'] },
-  { key: 'garden', air: [0x2a3450, 0x070a1c, [0.82, 0.92, 1.16, 1.02], [0.3, 0.34, 0.62, 0.86], [0.86, 0.92, 1.1], 0.45, 500, 0.00018, 0.86], mote: 'wisp', spread: 0.55, shots: ['crane', 'boom', 'low'] },
-  { key: 'caves', air: [0x1c1632, 0x05040c, [0.86, 0.86, 1.18, 1.02], [0.34, 0.28, 0.62, 0.86], [0.92, 0.86, 1.12], 0.6, 400, 0.0002, 0.88], mote: 'spark', spread: 0.45, shots: ['orbit', 'side', 'over'] },
+  { key: 'bramble', air: [0x7a3a2c, 0x1c0a18, [1.18, 0.86, 0.66, 1.06], [0.4, 0.3, 0.5, 0.84], [1.1, 0.86, 0.72], 0.22, 700, 0.00014, 0.86], mote: 'ember', spread: 0.55,
+    move: { a: [-700, -1500, 900], b: [-520, -820, 330], na: [0, 700, 80], nb: [0, 420, 90], sa: [0.6, 0.66], sb: [0.6, 0.7] } },   // the crane: the whole field, coming down behind the line
+  { key: 'sporefall', air: [0x40502e, 0x0c120a, [0.98, 1.06, 0.82, 1.02], [0.32, 0.42, 0.36, 0.84], [0.9, 1.05, 0.8], 0.3, 600, 0.00017, 0.88], mote: 'spore', spread: 0.5,
+    move: { a: [-680, -640, 330], b: [220, -620, 290], na: [0, 320, 70], nb: [0, 300, 70], sa: [0.58, 0.66], sb: [0.6, 0.66] } },   // through the dead pines behind them, sideways: the pines slide past the line
+  { key: 'garden', air: [0x2a3450, 0x070a1c, [0.82, 0.92, 1.16, 1.02], [0.3, 0.34, 0.62, 0.86], [0.86, 0.92, 1.1], 0.45, 600, 0.00016, 0.86], mote: 'wisp', spread: 0.45,
+    move: { a: [-220, -500, 115], b: [-360, -880, 680], na: [0, 300, 90], nb: [0, 800, 50], sa: [0.6, 0.72], sb: [0.6, 0.64] } },   // the reveal: low at their backs, rising and drawing back over the whole horde
 ];
-// the camera's moves, in the line's frame [right, forward, up]; pan turns it after it looks, so the fight sits in the gap
-// between the logo (left) and the menu (right)
-const MOVES = {
-  over: { type: 'dolly', a: [60, -700, 300], b: [40, -500, 245], at: [0, 1300, 120], pan: 0.16 },        // behind them and above: the guns, and the horde coming
-  low: { type: 'dolly', a: [-560, 720, 60], b: [-470, 520, 70], at: [0, 0, 135], pan: 0.04 },           // low among the horde, the guns firing back at us
-  side: { type: 'dolly', a: [-620, 460, 95], b: [-620, 200, 95], at: [0, 380, 110], pan: -0.36 },      // from the side, the horde coming in from the right
-  crane: { type: 'dolly', a: [-500, -900, 1000], b: [300, -800, 760], at: [0, 1100, 0], pan: 0 },      // up on the crane, the whole field
-  orbit: { type: 'orbit', r: 420, h: 150, a0: -0.9, a1: 0.5, at: [0, 500, 110], pan: 0.1 },            // swinging round behind the line
-  chase: { type: 'chase', pan: 0.12 },                                                                 // riding behind one of them as it charges
-  boom: { type: 'boom', slow: 0.3, pan: 0.1 },                                                         // a blast in slow time
-};
-const SHOT = 6.5;   // seconds a shot
+const HOLD = 20;   // seconds in a place
 
 export class TitleBattle {
-  constructor(game) { this.g = game; this.on = false; this.t = 0; this.scene = -1; this.shot = -1; }
+  static mouse = [0, 0];   // where the pointer is over the page, -1..1 each way (main.js keeps it)
+  constructor(game) { this.g = game; this.on = false; this.t = 0; this.scene = -1; }
   start(only = null) {
     const g = this.g; this.oldPal = g.env.palette; g.env.palette = (P) => this.air(P);
+    this.oldFov = g.player.fov; g.player.fov = 64;   // a longer lens than play's: less stretch at the edges, more like a film camera
     this.only = only;
     this.squad = SQUAD.map((Q) => {
       const look = Object.assign({}, DEFAULT_LOOK, Q.look || this.myLook());
@@ -63,8 +60,8 @@ export class TitleBattle {
       if (def >= 0) { try { const H = fitHeld(char, g.vm.constructor.displayModel(g, def, 0)); gun = H ? H.model : null; } catch (e) { gun = null; } }
       return { Q, root, char, gun, yaw: 0, cd: rnd(0.2, 1), burst: 0, kick: 0, t: rnd(0, 5), target: null };
     });
-    this.mobs = []; for (let i = 0; i < 50; i++) { const M = this.mob(); if (M) this.mobs.push(M); }
-    this.lobs = []; this.t = 0; this.slow = 1; this.shot = -1; this.on = true;
+    this.mobs = []; for (let i = 0; i < 42; i++) { const M = this.mob(); if (M) this.mobs.push(M); }
+    this.lobs = []; this.t = 0; this.on = true;
     if (!this.setScene(only !== null ? this.sceneIndex(only) : 0)) { this.stop(); return false; }
     g.titleDraw = (B) => { for (const M of this.mobs) if (M.pup.feet && M.live) M.pup.draw(B.creature, B.fx, B.add, !M.dead); };
     return true;
@@ -73,7 +70,7 @@ export class TitleBattle {
   stop() {
     if (!this.on) return; const g = this.g; this.on = false;
     for (const S of this.squad || []) S.root.removeFromParent();
-    this.squad = []; this.mobs = []; this.lobs = []; g.titleDraw = null; g.env.palette = this.oldPal || null;
+    this.squad = []; this.mobs = []; this.lobs = []; g.titleDraw = null; g.env.palette = this.oldPal || null; if (this.oldFov) g.player.fov = this.oldFov;
   }
   myLook() { try { return Meta.look() || {}; } catch (e) { return {}; } }
   // a new place: its chunk, its air at once, the line set down on its way in and the horde spread over its ground
@@ -82,7 +79,7 @@ export class TitleBattle {
     this.scene = i; this.SC = SC; this.arena = ARENAS.indexOf(A);
     const S = spots(A, A.dest.flip || 1), c = V3(A.c[0], 0, A.c[1]), sp = V3(S.spawn[0], 0, S.spawn[1]);
     this.F = c.clone().sub(sp).setY(0).normalize(); this.R = V3(-this.F.z, 0, this.F.x);
-    this.O = sp.clone().addScaledVector(this.F, 450); this.O.y = 0; this.O.y = this.ground(this.O);
+    this.O = null; const o = sp.clone().addScaledVector(this.F, 450); o.y = this.probe(o); this.O = o;
     g.world.showChunk(this.arena);
     try { g.env.update(1, g.camera.position, g.zone); } catch (e) { /* the air settles next frame */ }   // a cut, not a fade: the new air at once
     for (const S2 of this.squad) { const p = this.at(S2.Q.at[0], S2.Q.at[1], 0); p.y = this.ground(p); S2.root.position.copy(p); S2.yaw = Math.atan2(this.F.x, this.F.z); S2.target = null; }
@@ -98,7 +95,8 @@ export class TitleBattle {
     return P;
   }
   at(r, f, h) { return this.O.clone().addScaledVector(this.R, r).addScaledVector(this.F, f).add(V3(0, h, 0)); }
-  ground(p) { const base = this.O ? this.O.y : 0, y = this.g.fx.groundY(V3(p.x, base + 400, p.z), 1400); return y > -1e8 ? y : base; }
+  ground(p) { return this.O ? this.O.y : this.probe(p); }   // the way in is flat: one height for everything (see the top)
+  probe(p) { const y = this.g.fx.groundY(V3(p.x, 400, p.z), 1400); return y > -1e8 ? y : 0; }
   mob() {
     const [cr, sc, sp, hp] = pick(KINDS); if (!isBlight(cr)) return null;
     let pup; try { pup = new Body3D(cr, sc, [1, 1, 1], [1, 0.4, 0.2], 0); } catch (e) { return null; }
@@ -165,7 +163,7 @@ export class TitleBattle {
     const g = this.g;
     g.fx.explosion(at, 460, [1, 0.5, 0.15]); g.fx.fireBurst(at, 280); g.fx.glowAt(at.clone().add(V3(0, 120, 0)), [1, 0.55, 0.2], 1400, 0.35);
     for (const M of this.mobs) if (!M.dead && M.pos.distanceTo(at) < 460) this.kill(M, M.pos.clone().sub(at).setY(0.3).normalize(), true);
-    const dc = g.camera.position.distanceTo(at); this.shake = Math.max(this.shake || 0, Math.min(1.6, 2600 / Math.max(600, dc)));
+    const dc = g.camera.position.distanceTo(at); this.shake = Math.max(this.shake || 0, Math.min(1, 1400 / Math.max(600, dc)));
   }
   cluster(lo = 700, hi = 2200) {
     const L = this.mobs.filter((M) => !M.dead && M.live && this.dist(M) > lo && this.dist(M) < hi); if (!L.length) return null;
@@ -173,13 +171,13 @@ export class TitleBattle {
     return best;
   }
   tick(dt0) {
-    if (!this.on) return; const g = this.g, dt = dt0 * this.slow; this.t += dt;
+    if (!this.on) return; const g = this.g, dt = dt0; this.t += dt;
     for (const M of this.mobs) {
       if (!M.live) continue;
       if (M.dead) { M.deathT += dt; if (M.deathT > 1.9) this.place(M, rnd(0.65, 1)); }
       else {
         const to = this.O.clone().sub(M.pos).setY(0), d = to.length();
-        if (d < 330) { this.kill(M, to.clone().normalize().negate(), true); continue; }   // nothing reaches them
+        if (d < 520) { this.kill(M, to.clone().normalize().negate(), true); continue; }   // nothing reaches them: the line and the horde stay two shapes
         to.divideScalar(d); M.vel.copy(to).multiplyScalar(M.sp); M.pos.addScaledVector(M.vel, dt); M.pos.y = this.ground(M.pos);
         if (M.burnT > 0) { M.burnT -= dt; if (Math.random() < dt * 20) g.fx.add({ pos: this.chest(M).add(V3(rnd(-30, 30), rnd(-40, 30), rnd(-30, 30))), vel: V3(0, rnd(120, 220), 0), life: rnd(0.4, 0.6), size0: 40, size1: 90, rot: rnd(0, 360), c0: [1, 0.7, 0.25, 1], c1: [0.8, 0.15, 0.05, 0], fadeOut: 0.5, tex: 'FX_Puff', kind: 'add', glow: 1.5 }); }
       }
@@ -197,11 +195,11 @@ export class TitleBattle {
       }
       if (S.target) { const v = S.target.pos.clone().sub(S.root.position), want = Math.atan2(v.x, v.z); let dd = want - S.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); S.yaw += dd * Math.min(1, dt * 7); }
       S.root.rotation.y = S.yaw;
-      if (mode === 'flame') { if (S.target && this.dist(S.target) < 1000) this.flame(S, dt); }
+      if (mode === 'flame') { S.duty = ((S.duty || 0) + dt) % 3.6; if (S.target && this.dist(S.target) < 1000 && S.duty < 1.5) this.flame(S, dt); }   // in bursts, not a wall of fire
       else if (S.target && S.cd <= 0) {
         this.fire(S);
         if (mode === 'auto') { S.burst = (S.burst || 0) + 1; S.cd = S.burst % 7 === 0 ? rnd(0.3, 0.5) : 0.085; }
-        else S.cd = mode === 'shotgun' ? rnd(0.6, 0.9) : mode === 'lob' ? rnd(1.6, 2.4) : rnd(1.2, 1.7);
+        else S.cd = mode === 'shotgun' ? rnd(0.8, 1.1) : mode === 'lob' ? rnd(3.6, 4.8) : rnd(1.6, 2.2);
       }
       animateCharacter(S.char, S.t, 0); poseHeld(S.char, Math.min(1, S.kick), 0);
       const R = S.char.userData.rig; if (R) R.body.rotation.x -= S.kick * 0.05;
@@ -227,40 +225,23 @@ export class TitleBattle {
       if (Math.random() < 0.35) g.fx.add({ pos: p.clone().add(V3(0, 200, 0)), vel: V3(rnd(-40, 40), rnd(120, 200), rnd(-40, 40)), drag: 0.3, life: rnd(2.5, 3.5), size0: 160, size1: 520, rot: rnd(0, 360), rotVel: rnd(-20, 20), c0: [0.22, 0.14, 0.12, 0.7], c1: [0.3, 0.2, 0.18, 0], fadeOut: 0.6, tex: 'FX_Puff' });
       if (Math.random() < 0.2) g.fx.glowAt(f.clone().add(V3(0, 80, 0)), [1, 0.5, 0.15], 700, 0.3);
     }
-    this.shake = Math.max(0, (this.shake || 0) - dt0 * 2.5);
+    this.shake = Math.max(0, (this.shake || 0) - dt0 * 1.5);
   }
-  // the camera: which place and which shot T falls in, set a shot up when it starts, and move it; returns how far into
-  // the shot (0..1) for the dip to dark between shots
-  cam(T) {
-    const per = 3, k = Math.floor(T / SHOT), sceneI = this.only !== null ? this.sceneIndex(this.only) : Math.floor(k / per) % SCENES.length;
+  // the camera: which place T falls in, and the one move there, eased in and out (a sine, so it starts and settles
+  // like a dolly on rails); the mouse drifts it a little. Returns how far through the place (0..1), for the fade
+  // through dark when the place changes.
+  cam(T, dt = 1 / 60) {
+    const sceneI = this.only !== null ? this.sceneIndex(this.only) : Math.floor(T / HOLD) % SCENES.length;
     if (sceneI !== this.scene) this.setScene(sceneI);
-    const u = (T % SHOT) / SHOT, Mv = MOVES[this.SC.shots[k % per]];
-    if (k !== this.shot) { this.shot = k; this.startShot(Mv); }
-    this.slow = Mv.slow && u > 0.12 ? Mv.slow : 1;
-    const e = u * u * (3 - 2 * u), C = this.g.camera; let p, tg;
-    if (Mv.type === 'dolly') {
-      const L = (i) => Mv.a[i] + (Mv.b[i] - Mv.a[i]) * e; p = this.at(L(0), L(1), 0); p.y = this.ground(p) + L(2);
-      tg = this.at(Mv.at[0], Mv.at[1], 0); tg.y = this.O.y + Mv.at[2];
-    } else if (Mv.type === 'orbit') {
-      const a = Mv.a0 + (Mv.a1 - Mv.a0) * e, c = this.at(0, 120, 0); p = c.clone().addScaledVector(this.F, -Math.cos(a) * Mv.r).addScaledVector(this.R, Math.sin(a) * Mv.r); p.y = this.ground(p) + Mv.h;
-      tg = this.at(Mv.at[0], Mv.at[1], 0); tg.y = this.O.y + Mv.at[2];
-    } else if (Mv.type === 'chase') {   // behind and beside the runner, looking past it at the guns
-      const M = this.rider; if (M && !M.dead) this.ride = M.pos.clone();
-      const at = this.ride || this.at(0, 1200, 0); p = at.clone().addScaledVector(this.F, 380).addScaledVector(this.R, 150); p.y = Math.max(this.ground(p), at.y) + 150;
-      tg = at.clone().lerp(this.O, 0.35); tg.y = at.y + 70;
-    } else {   // boom: low beside the crowd the blast will hit, and the blast lands on it in slow time
-      const c = this.boomAt || this.at(0, 1200, 0); p = c.clone().addScaledVector(this.R, -660 + 90 * e).addScaledVector(this.F, -380); p.y = this.ground(p) + 120;
-      tg = c.clone(); tg.y = c.y + 110;
-      if (!this.boomed && u > 0.28) { this.boomed = true; this.boom(c.clone().add(V3(0, 30, 0))); }
-    }
-    const s = this.shake || 0;
-    C.position.copy(p).add(V3(rnd(-1, 1) * s * 16, rnd(-1, 1) * s * 12, rnd(-1, 1) * s * 16)); C.lookAt(tg); if (Mv.pan) C.rotateOnWorldAxis(UP, Mv.pan); C.updateMatrixWorld();
+    const u = (T % HOLD) / HOLD, e = 0.5 - 0.5 * Math.cos(Math.PI * u), Mv = this.SC.move, L = (A, B, i) => A[i] + (B[i] - A[i]) * e;
+    const k = Math.min(1, dt * 2.5); this.mx = (this.mx || 0) + ((TitleBattle.mouse[0] || 0) - (this.mx || 0)) * k; this.my = (this.my || 0) + ((TitleBattle.mouse[1] || 0) - (this.my || 0)) * k;
+    const p = this.at(L(Mv.a, Mv.b, 0), L(Mv.a, Mv.b, 1), 0).addScaledVector(this.R, this.mx * 40); p.y = this.O.y + L(Mv.a, Mv.b, 2) - this.my * 20;
+    const n = this.at(L(Mv.na, Mv.nb, 0), L(Mv.na, Mv.nb, 1), 0); n.y = this.O.y + L(Mv.na, Mv.nb, 2);
+    const s = this.shake || 0, C = this.g.camera, w = this.t * 9;
+    C.position.copy(p).add(V3(Math.sin(w * 1.3) * s * 4, Math.sin(w * 1.7) * s * 3, Math.cos(w * 1.1) * s * 4)); C.lookAt(n);   // a blast nudges it, smoothly
+    // then turn it so that point lands where the move wants it on the screen
+    const tH = Math.tan(((C.fov || 60) * Math.PI) / 360), tW = tH * (C.aspect || 1.6);
+    C.rotateY(Math.atan((L(Mv.sa, Mv.sb, 0) - 0.5) * 2 * tW)); C.rotateX(Math.atan((L(Mv.sa, Mv.sb, 1) - 0.5) * 2 * tH)); C.updateMatrixWorld();
     return u;
-  }
-  startShot(Mv) {
-    if (this.rider) this.rider.hp = this.rider.hp0;   // the last shot's rider can die again
-    this.boomed = false; this.ride = null; this.rider = null;
-    if (Mv.type === 'chase') { const L = this.mobs.filter((M) => !M.dead && M.live && this.dist(M) > 1600 && this.dist(M) < 2700 && M.sp > 380); this.rider = L.length ? pick(L) : null; if (this.rider) this.rider.hp = 1e9; }   // the one we ride with lasts the shot
-    if (Mv.type === 'boom') { const M = this.cluster(900, 1700); this.boomAt = M ? M.pos.clone() : this.at(0, 1200, 0); this.boomAt.y = this.ground(this.boomAt); }
   }
 }
