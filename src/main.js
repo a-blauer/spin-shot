@@ -303,7 +303,7 @@ function rewardCards(M) {
   if (!LEVELS) (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
   if (!LEVELS) (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
   if (R.heirloom && !LEVELS) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
-  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ cat: 'Clothes', sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your gnome. Wear it at Bramble & Bolt.' }); }
+  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ cat: 'Clothes', cos: c, sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your gnome. Wear it at Bramble & Bolt.' }); }
   // (renown is not shown as an unlock: it only fills the rank bar, NOTES 175)
   return out;
 }
@@ -313,7 +313,8 @@ function showClaim(list) {
   if (!list.length) return;
   const card = (C, from) => {
     let s = `<div class="citem${C.wide ? ' wide' : ''}" style="border-color:${C.col}">`;
-    s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
+    if (C.cos) s += `<div class="cimg cpic"><img class="lth" data-k="${esc(C.cos)}" alt="">${C.sw.length ? `<span class="cdots">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</span>` : ''}</div>`;   // the piece itself, on your gnome (NOTES 176)
+    else s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
     return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">EQUIP NOW</button>` : ''}</div></div>`;
   };
   // what each brings, by kind (NOTES 175): guns, then clothes, then the rest; renown is left out (it only fills the rank
@@ -327,7 +328,7 @@ function showClaim(list) {
     ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${esc(M0.title.toUpperCase())}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Rank reached')}</div>${body}`
     : `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${all.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div>${body}`;
   h += '<button id="cok">Continue</button></div>';
-  claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0;
+  claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0; cosThumbs(claimEl);
   audio.play('S_LevelUp', 0.7);
   const held = mode === 'play'; if (held) panelIn();   // free the mouse so Continue can be clicked (NOTES 138)
   claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; if (held && mode === 'craft' && !vmode && !vui.isOpen?.()) { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } };
@@ -346,7 +347,7 @@ function progBadge() {
 // next one brings and anything waiting to be claimed; on the right, one page at a time: ranks, challenges, medals,
 // classes, the guns and your record. Every card says what it takes, how far along you are, and what it pays.
 const RTABS = [['ranks', 'Ranks'], ['challenges', 'Challenges'], ['classes', 'Classes'], ['arsenal', 'Arsenal'], ['record', 'Record']];   // (no Medals: those were the old Survival maps)
-if (TEST) { window.__modelThumb = modelThumb; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld }; }   // tests draw a gun's picture on its own
+if (TEST) { window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld }; }   // tests draw a gun's picture on its own
 let recTab = 'ranks';
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (key[0] === 'r' ? 'ranks' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
@@ -476,7 +477,7 @@ function ensureLock() {
 // few a frame after the page opens (so the page never stalls), cached against your current look.
 let cosR = null; const cosCache = new Map(); let cosQ = [];
 const COS_FRAME = { hat: [34, 230, 0.45], hatcol: [34, 230, 0.45], hatpat: [34, 230, 0.45], hattip: [40, 230, 0.6], hair: [4, 190, 2.3], haircol: [0, 190, 0.5], nose: [-10, 140, 0.35], blush: [-10, 140, 0.35], tone: [-10, 160, 0.35],
-  beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-18, 170, 0.35], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.7], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.45] };
+  beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-20, 145, 0.3], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.7], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.45] };
 const cosKey = (slot, id) => slot + ':' + id + ':' + Meta.lookStr();
 function cosThumbDraw() {
   if (!cosQ.length) return;
@@ -487,7 +488,7 @@ function cosThumbDraw() {
       const TW = 160, TH = 160;
       if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setSize(TW, TH, false); cosR.setClearColor(0x000000, 0); }
       const look = Object.assign({}, Meta.look(), { [slot]: id }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape);
-      if (slot === 'outfit' || slot === 'neck') look.beard = 'none';   // a long beard hides the shirt and the collar in a small picture
+      if (slot === 'outfit' || slot === 'neck') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; }   // a long beard hides the shirt and the collar in a small picture
       const c3 = buildCharacter(look); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const R = c3.userData.rig;
       const F = (COSMETICS[slot] || []).find((J) => J.id === id)?.tf || COS_FRAME[slot] || [0, 220, 0.4], hy = F[0] === 'legs' ? (R.hipY || 62) * 0.55 : F[0] === 'feet' ? 14 : (R.headY || 130) + F[0];
       c3.rotation.y = F[2]; const sc = new THREE.Scene(); sc.add(c3);
