@@ -21,6 +21,10 @@ export const G = {
   lx: { value: new THREE.Vector4(1, 0, 1, 0.6) },
   lxPos: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1e5, 0, 1)) },
   lxCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 0)) },
+  // ---- surfaces (NOTES 200): x how much big painted patches vary a flat colour, y how much small pieces differ from
+  // their neighbours, z how far the Blight has crept over this room (0 none), w time
+  surf: { value: new THREE.Vector4(1, 1, 0, 0) },
+  blCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, blFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, blGlow: { value: new THREE.Color(0.77, 1, 0.35) },
   rim: { value: 1 },   // rim light on figures (NOTES 199)
   lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
   shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
@@ -78,21 +82,28 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false } = {}) {
   return new THREE.ShaderMaterial({
-    defines: rim ? { LX_RIM: 1 } : {},
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
       uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade,
       ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShRev: G.shRev,
+      uSurf: G.surf, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow,
     },
     vertexShader: /* glsl */`
-      varying vec3 vN; varying vec3 vW; varying vec3 vCol;
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ;
       void main() {
-        vec4 p = vec4(position, 1.0);
+        vec4 p = vec4(position, 1.0); vJ = 0.5;
         vec3 n = normal;
         #ifdef USE_INSTANCING
+          #ifdef LX_SURF
+          { // a small piece (a plank, a stone, a crate) is a touch its own shade; big pieces that make up one wall are left alike
+            vec3 ip = vec3(instanceMatrix[3]); float sz = max(length(vec3(instanceMatrix[0])), max(length(vec3(instanceMatrix[1])), length(vec3(instanceMatrix[2]))));
+            vJ = mix(0.5, fract(sin(dot(ip, vec3(12.9898, 78.233, 37.719))) * 43758.5453), 1.0 - smoothstep(90.0, 150.0, sz));
+          }
+          #endif
           p = instanceMatrix * p;
           // a stretched instance (a squashed ball, an oval column) keeps true normals: rotate, then divide by scale squared
           mat3 im = mat3(instanceMatrix);
@@ -122,10 +133,44 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       ${FOG}
       ${LX_GLSL}
       uniform sampler2D uShMap; uniform mat4 uShMat; uniform float uShRev;
+      uniform vec4 uSurf; uniform vec3 uBlCap; uniform vec3 uBlFlesh; uniform vec3 uBlGlow; varying float vJ;
+      #ifdef LX_SURF
+      float sh31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+      float svn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(sh31(i), sh31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sh31(i + vec3(0.0, 1.0, 0.0)), sh31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+                   mix(mix(sh31(i + vec3(0.0, 0.0, 1.0)), sh31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sh31(i + vec3(0.0, 1.0, 1.0)), sh31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+      // the nearest scattered point: its distance and its own random number
+      vec2 scell(vec3 x) { vec3 p = floor(x), f = fract(x); float d1 = 9.0, id = 0.0;
+        for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec3 b = vec3(float(i), float(j), float(k)), q = p + b; vec3 r = b + vec3(sh31(q), sh31(q + 17.31), sh31(q + 41.73)) * 0.8 + 0.1 - f; float d = dot(r, r); if (d < d1) { d1 = d; id = sh31(q + 5.7); } }
+        return vec2(sqrt(d1), id); }
+      #endif
       ${GRADE_GLSL}
       void main() {
         vec3 col = uColor * vCol;
         if (uGlow <= 0.0) col = gradeCol(col, fogColor);   // lights keep their colour; everything painted is graded
+        vec3 blightGlow = vec3(0.0);
+        #ifdef LX_SURF
+        if (uGlow <= 0.0) {
+          // painted, not printed: broad patches a step lighter or darker, and each small piece its own shade (NOTES 200)
+          float m = svn(vW * 0.0045) * 0.65 + svn(vW * 0.017 + 3.1) * 0.35;
+          col *= 1.0 + (smoothstep(0.4, 0.44, m) * 0.5 + smoothstep(0.56, 0.6, m) * 0.5 - 0.5) * 0.09 * uSurf.x;
+          col *= 1.0 + (vJ - 0.5) * 0.09 * uSurf.y;
+          if (uSurf.z > 0.0) {   // the Blight creeps over the room: damp stains, pale mould at their edges, caps fruiting inside, veins that glow
+            float msk = svn(vW * 0.0021 + 7.0) * 0.62 + svn(vW * 0.0063 + 1.7) * 0.38, th = 1.0 - 0.6 * uSurf.z, inn = smoothstep(th, th + 0.04, msk);
+            if (inn > 0.0) {
+              float deep = smoothstep(th + 0.03, th + 0.2, msk);
+              col = mix(col, col * 0.5 + uBlCap * 0.09, inn * 0.85);                                               // a dark, damp stain in the strain's own hue
+              col = mix(col, uBlFlesh * 0.62, inn * (1.0 - smoothstep(th + 0.04, th + 0.07, msk)) * 0.4);          // a pale fringe of mould at its edge
+              vec2 cc = scell(vW * 0.0125); float r = 0.2 + 0.22 * cc.y;
+              float cap = (1.0 - smoothstep(r - 0.03, r, cc.x)) * step(0.35, cc.y) * deep;
+              col = mix(col, uBlCap * (0.7 + 0.5 * (1.0 - cc.x / r)), cap);                                        // caps fruiting in the stain, lighter at the crown
+              col = mix(col, uBlFlesh, (1.0 - smoothstep(r * 0.16, r * 0.24, cc.x)) * step(0.35, cc.y) * deep * step(0.6, fract(cc.y * 7.3)));   // some carry a pale spot
+              float ridge = abs(svn(vW * 0.011 + 11.0) - 0.5), vein = smoothstep(0.02, 0.007, ridge) * inn * (1.0 - cap);
+              blightGlow = uBlGlow * vein * (0.5 + 0.25 * sin(uSurf.w * 2.2 + msk * 40.0));                        // veins that glow and slowly pulse
+            }
+          }
+        }
+        #endif
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;   // two-sided cloth, and sculpted shapes lit the same whichever way they are wound
         float ndl = dot(n, sunDir);
@@ -147,7 +192,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #ifdef LX_RIM
           if (uGlow <= 0.0) c += lxRim(n, vW, col, litTint.rgb);
         #endif
-        c += col * uGlow;
+        c += col * uGlow + blightGlow;
         float f = fogAmount(vW) * clamp(1.0 - uGlow * 0.2, 0.0, 1.0);
         vec3 fc = fogColor;
         if (uLx.w > 0.0) {   // mist lies low and thickens with distance; looking toward the sun the air takes its warmth

@@ -2340,3 +2340,13 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Settings, new LIGHTING group: Light glow (0 to 150%, 0 turns the pass off) and Sun shadows (On/Off).
 - Tests: tests/lx/ba.py now switches all of it off for the "before" side. Regressions pass. Enemy shaders checked by spawning four beside a lamp in a Descent room.
 - Not measured: frame time on real hardware. Not done: sun shadows received by enemies; Descent rooms have no open-sky flag, so none of them has sun shadows.
+
+## 200. Surfaces: painted variation and the Blight's creep (shipped)
+- The user asked whether texturing everything would give the game a stronger identity. Answer given: no; keep flat colour and hard light, and use a small set of surface treatments on purpose. The user: "I trust you, lets implement that."
+- render.js toonMaterial `surface: true` (define LX_SURF; world.js gives it to every non-glowing world instance) and `G.surf` (x patches, y piece jitter, z Blight creep, w time):
+  - Painted patches: two octaves of world-space noise cut into three steps, plus or minus 4.5% value. It is in world space, so it runs unbroken across the boxes that make up one wall.
+  - Piece jitter: each small instance (longest side under about 120) is up to 4.5% lighter or darker than its neighbours, from a hash of its position. Big pieces are left alike so a wall built of several boxes shows no seams.
+  - Blight creep: inside a slow noise mask, a dark damp stain in the strain's hue, a pale mould fringe, caps fruiting (cell pattern), and glowing veins that pulse (added after lighting, so they bloom). `G.blCap/blFlesh/blGlow` are the region's strain (strainRGB).
+- game.render sets the creep: none in the village; in the Descent 0.22 at room 1 rising to 1 at room 20, eased; `game.noCreep` turns it off.
+- Tests: tests/lx/ba.py takes a room number for Descent shots ("name@arena:dx,dz,h:room"). Regressions pass.
+- NOT done from the plan: (1) painted detail on chosen hero surfaces (doors, shop fronts); (2) the gnomes' own motif language (carved and stitched trims); (3) lighter worn edges and darker bases, which need per-piece knowledge the shader does not have (stacked boxes would stripe).

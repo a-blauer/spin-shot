@@ -964,7 +964,7 @@ export class World {
     // instanced render batches
     for (const [key, list] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number);
-      const sh = !!GEOS[meshId].userData.shape, mesh = new THREE.InstancedMesh(GEOS[meshId], toonMaterial({ glow: glow ? 1.1 : 0, double: sh, vcol: sh }), list.length);
+      const sh = !!GEOS[meshId].userData.shape, mesh = new THREE.InstancedMesh(GEOS[meshId], toonMaterial({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow }), list.length);
       list.forEach((it, i) => { mesh.setMatrixAt(i, it.m); mesh.setColorAt(i, it.c); });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
