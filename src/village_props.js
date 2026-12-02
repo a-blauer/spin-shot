@@ -297,7 +297,7 @@ export function welcomeArch(span = 520, h = 430) {
       const pts = []; for (let i = 0; i <= 26; i++) { const t = i / 26, a = t * Math.PI * 7 + e; pts.push([x + Math.cos(a) * 25, Math.sin(a) * 25, 10 + t * h * 0.85]); } G.tube(pts, 2.2, VC.leaf3, { S: 4, caps: false });
       for (let i = 0; i < 14; i++) { const t = i / 14, a = t * Math.PI * 7 + e + 0.3; G.blob(x + Math.cos(a) * 28, Math.sin(a) * 28, 16 + t * h * 0.85, 8, 8, 4, i % 2 ? VC.leaf2 : VC.leaf, { nu: 6, nv: 4 }); }
       G.tube([[x + e * 26, 0, h - 40], [x + e * 62, 0, h - 40], [x + e * 66, 0, h - 52]], 3, VC.iron, { S: 5 });
-      G.lathe([[0, -22], [11, -20], [13, -6], [11, 9], [0, 12]], VC.iron, 8, [x + e * 66, 0, h - 76]); G.blob(x + e * 66, 0, h - 84, 9, 9, 11, VC.glass, { nu: 8, nv: 6 });
+      G.tube([[x + e * 66, 0, h - 50], [x + e * 66, 0, h - 59]], 1.2, VC.iron, { S: 4 });
     }
     G.tube([[-span / 2 - 80, 0, h + 6], [0, 0, h + 18], [span / 2 + 80, 0, h + 6]], (t) => 30 - Math.abs(t - 0.5) * 10, lg, { S: 12 });
     G.tube([[-span / 2 + 20, 0, h - 70], [0, 0, h - 64], [span / 2 - 20, 0, h - 70]], 11, BARK, { S: 8 });

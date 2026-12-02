@@ -23,7 +23,7 @@ export function stemR(h, r, z) { const P = stemProfile(h, r); for (let i = 1; i 
 // ---- a mushroom cottage: a fat stem with a round door, windows and a flower box, under a spotted cap with a chimney
 export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
   h = q(h); r = q(r);
-  return ['vshroomhouse2|' + [h, r, hx(cap), hx(stem), seed % 7].join('|'), shape((G) => {
+  return ['vshroomhouse3|' + [h, r, hx(cap), hx(stem), seed % 7].join('|'), shape((G) => {
     const R = rng(seed * 97 + h);
     // the stem bulges a little and leans; stone footing ring
     const prof = stemProfile(h, r);
@@ -34,7 +34,14 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
     // everything on the front sits on the stem's own skin (it bulges as it rises), so the stem never shows through the door
     const skin = (x, z, inset) => Math.sqrt(Math.max(0, stemR(h, r, Math.max(0, z)) ** 2 - x * x)) + inset;
     const door = (u, v, inset) => { const x = (u - 0.5) * dw, top = dh - dw / 2, z = v * (top + Math.sqrt(Math.max(0, (dw / 2) ** 2 - x * x))); return [skin(x, z, inset), x, z]; };
-    G.surf((u, v) => door(u, v, 6), 0, 1, 16, 0, 1, 10, (u) => ((Math.floor(u * 4) % 2) ? VC.wood : dark(VC.wood, 0.9)));
+    const DC = mix(cap, 0x4a3424, 0.4), IR = 0x2e2e34;                                               // the door is painted to go with the cap
+    G.surf((u, v) => door(u, v, 6), 0, 1, 30, 0, 1, 10, (u) => { const f = (u * 5) % 1; return f < 0.07 || f > 0.93 ? dark(DC, 0.55) : (Math.floor(u * 5) % 2) ? DC : dark(DC, 0.9); });
+    // two iron strap hinges with a leaf end, a plate behind the knob, a keyhole; a keystone and the joints of the arch; a mat on the step
+    for (const z of [dh * 0.31, dh * 0.62]) { for (let y = -dw / 2 + 5; y <= 14; y += 7) G.box(skin(y, z, 7.4), y, z, 1.1, 4, 3.2, IR); G.blob(skin(20, z, 7.6), 20, z, 1.2, 5, 5.4, IR, { e: 1.3, nu: 6, nv: 4 }); for (const y of [-dw / 2 + 10, -10, 8]) G.blob(skin(y, z, 8.8), y, z, 1, 1.5, 1.5, 0x55555e, { nu: 5, nv: 3 }); }
+    G.blob(skin(34, dh * 0.45, 7.6), 34, dh * 0.45, 1.2, 6, 13, VC.brass, { e: 5, nu: 6, nv: 4 }); G.blob(skin(34, dh * 0.45 - 8, 8.8), 34, dh * 0.45 - 8, 0.8, 1.2, 2.2, 0x1a1410, { nu: 5, nv: 3 });
+    G.blob(skin(0, dh + 10, 9), 0, dh + 10, 7, 11, 17, VC.stoneD, { e: 4, nu: 8, nv: 5 });
+    for (let i = 1; i < 8; i++) { if (i === 4) continue; const a = (Math.PI * i) / 8, rr = dw / 2 + 10, y = Math.cos(a) * rr, z = dh - dw / 2 - 6 + Math.sin(a) * (rr + 6), k = G.n; G.box(0, 0, 0, 0.8, 1, 10, VC.stoneD); G.place(k, { roll: (a * 180) / Math.PI - 90, x: skin(y, z, 6.6), y, z }); }
+    G.box(skin(0, 0, 24), 0, 11.8, 13, 32, 0.9, 0x9a7a4a); for (const yy of [-22, -8, 8, 22]) G.box(skin(0, 0, 24), yy, 12.1, 13.2, 2.2, 0.8, 0x6a3a2a);
     G.surf((u, v) => { const a = Math.PI * u, rr = dw / 2 + v * 18, y = Math.cos(a) * rr, z = dh - dw / 2 - 6 + Math.sin(a) * (rr + 6); return [skin(y, z, 6), y, z]; }, 0, 1, 16, 0, 1, 1, VC.stone);   // the arch's ends sit down on the jambs and it meets the door's head: one piece with them
     for (const s of [-1, 1]) G.blob(skin(s * (dw / 2 + 11), (dh - dw / 2) / 2, 3), s * (dw / 2 + 11), (dh - dw / 2) / 2, 8, 7, (dh - dw / 2) / 2, VC.stone, { e: 6 });
     G.blob(skin(34, dh * 0.45, 12), 34, dh * 0.45, 5, 5, 5, VC.brass);
@@ -45,6 +52,7 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
       G.surf((u, v) => { const t = u * Math.PI * 2, k = v * wr; return [0, Math.cos(t) * k, Math.sin(t) * k]; }, 0, 1, 14, 0, 1, 1, VC.glass);
       G.surf((u, v) => { const t = u * Math.PI * 2, k = wr + v * 10; return [2, Math.cos(t) * k, Math.sin(t) * k]; }, 0, 1, 14, 0, 1, 1, VC.woodD);
       G.blob(3, 0, 0, 2, wr, 3, VC.woodD, { e: 6, nu: 6, nv: 3 }); G.blob(3, 0, 0, 2, 3, wr, VC.woodD, { e: 6, nu: 6, nv: 3 });
+      if (Math.abs(a) === 50 || a === 130) for (const e of [-1, 1]) { G.blob(-1, e * (wr + 20), 0, 3.4, 9.5, wr * 0.92, mix(cap, 0x4a3424, 0.4), { e: 5, nu: 6, nv: 6 }); for (let l = -3; l <= 3; l++) G.box(2.5, e * (wr + 20), l * wr * 0.24, 0.5, 7.6, 1, dark(mix(cap, 0x4a3424, 0.4), 0.7)); G.box(2, e * (wr + 11.5), 0, 1, 1.4, 5, 0x2e2e34); }
       G.place(b, { x: Math.cos(ar) * (rr + 1), y: Math.sin(ar) * (rr + 1), z, yaw: a });
       if (Math.abs(a) === 50) {
         const b2 = G.n; G.blob(10, 0, -wr - 14, 20, wr + 12, 12, VC.woodL, { e: 8 });
@@ -52,6 +60,10 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
         G.place(b2, { x: Math.cos(ar) * rr, y: Math.sin(ar) * rr, z, yaw: a });
       }
     }
+    // ivy up the wall to the right of the door: two stems that wander up the skin, leaves all the way
+    for (let c = 0; c < 2; c++) { const A = (t) => ((-88 - c * 14 - 16 * Math.sin(t * 3.3 + c * 2) - t * 10) * Math.PI) / 180, P = (t, o = 2) => { const z = 6 + t * h * (0.78 - c * 0.2), rr = stemR(h, r, z) + o; return [Math.cos(A(t)) * rr, Math.sin(A(t)) * rr, z]; };
+      const pts = []; for (let i = 0; i <= 18; i++) pts.push(P(i / 18)); G.tube(pts, (t) => 2.6 - t * 1.6, 0x5a4a2a, { S: 4 });
+      for (let i = 1; i < 34; i++) { const t = i / 34, side = (i % 2 ? 1 : -1) * (6 + R() * 12), [x, y, z] = P(t, 3.4), an = A(t), k = G.n; G.blob(0, 0, 0, 2.2, 8 + R() * 4, 7 + R() * 3, i % 3 ? VC.leaf : VC.leaf3, { e: 1.5, nu: 6, nv: 4 }); G.place(k, { roll: R() * 60 - 30, x: x - Math.sin(an) * side, y: y + Math.cos(an) * side, z: z + R() * 8, yaw: (an * 180) / Math.PI }); } }
     // the cap: a deep dome, a curled lip, gills under it, and spots
     const CR = r * 2.15, CH = r * 1.35, z0 = h - 20;
     const capP = [[CR * 0.92, z0 - 22], [CR, z0 + 2], [CR * 0.97, z0 + CH * 0.22], [CR * 0.86, z0 + CH * 0.5], [CR * 0.64, z0 + CH * 0.78], [CR * 0.36, z0 + CH * 0.95], [0, z0 + CH]];
@@ -154,14 +166,11 @@ export function fence(len, col = 0xe8dcc0, h = 90) {
 // ---- a lantern post: a crooked wooden post with a hook arm and a caged lantern hanging off it (lit by the map)
 export function lanternPost(h = 300, seed = 1) {
   h = q(h);
-  return ['vlpost|' + [h, seed % 4].join('|'), shape((G) => {
+  return ['vlpost2|' + [h, seed % 4].join('|'), shape((G) => {
     const k = ((seed % 4) - 1.5) * 6;
     G.tube([[0, 0, 0], [k, 0, h * 0.5], [-k * 0.5, 0, h]], (t) => 9 - t * 2, (t, a) => (Math.sin(a * 3 + t * 30) > 0.7 ? VC.woodD : VC.wood), { S: 8 });
     G.tube([[-k * 0.5, 0, h - 10], [30, 0, h + 6], [62, 0, h - 4]], 3.5, VC.iron, { S: 6 });
-    G.lathe([[0, -22], [12, -20], [14, -6], [12, 10], [0, 14]], VC.iron, 8, [62, 0, h - 58]);
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.785; G.tube([[62 + Math.cos(a) * 13, Math.sin(a) * 13, h - 78], [62 + Math.cos(a) * 13, Math.sin(a) * 13, h - 50]], 1.3, VC.iron, { S: 4, caps: false }); }
-    G.blob(62, 0, h - 64, 10, 10, 13, VC.glass, { nu: 10, nv: 6 });
-    G.tube([[62, 0, h - 44], [62, 0, h - 6]], 1.2, VC.iron, { S: 4 });
+    G.tube([[62, 0, h - 38], [62, 0, h - 6]], 1.2, VC.iron, { S: 4 });   // the lantern itself is the map's (village_camp.js lanternFrame), hung here
   })];
 }
 

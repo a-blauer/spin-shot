@@ -95,12 +95,13 @@ export function buildVillage(M, cx, cy) {
   const { Box, Cyl, Glow, Lamp, Ball, Shape, Solid, Blocker, Ramp, Oct } = M;
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a);
   const S = (pair, x, y, z = 0, yaw = 0, s = 1) => Shape(pair[0], pair[1], V(x, y, z), R(0, yaw, 0), 0xffffff, s);
-  const lit = (x, y, z, c = { r: 1, g: 0.78, b: 0.45 }, r = 900) => { Glow(V(x, y, z), V(22, 22, 26), 0xffd27a, 2); Lamp(V(x, y, z + 10), c, 2.2, r, false); };
+  
   // a lantern on a rope: an iron cap, a warm glass, a little cage; every other one throws light
   let lampN = 0;
   // the lantern itself (NOTES 183): an iron frame and a glowing glass, both shapes, at any size; z is the flame's height
   const LF = lanternFrame(), LG = lanternGlass();
   const lantern = (x, y, z, s, col) => { Shape(LF[0], LF[1], V(x, y, z), R(0, 0, 0), 0xffffff, s); Shape(LG[0], LG[1], V(x, y, z), R(0, 0, 0), col, s, true); };
+  const lit = (x, y, z, c = { r: 1, g: 0.78, b: 0.45 }, r = 900) => { lantern(x, y, z - 6, 0.66, 0xffd27a); Lamp(V(x, y, z + 10), c, 2.2, r, false); };
   const hang = (x, y, top, z, col = 0xffc870) => {
     Box(V(x, y, (top + z + 42) / 2), V(2.4, 2.4, Math.max(2, top - z - 42)), 0x2a2018, false, false); lantern(x, y, z, 1, col);
     if (lampN++ % 2 === 0) Lamp(V(x, y, z - 10), { r: 1, g: 0.72, b: 0.42 }, 1.9, 800, false);
@@ -552,8 +553,8 @@ export function buildVillage(M, cx, cy) {
     const shroomExtras = (x, y, h, r, yaw, lamp = true) => {
       const ya = (yaw * Math.PI) / 180, L = (u, v) => [x + Math.cos(ya) * u - Math.sin(ya) * v, y + Math.sin(ya) * u + Math.cos(ya) * v];
       const CR = r * 2.15, CH = r * 1.35, [smx, smy] = L(-CR * 0.35, CR * 0.25); VSPOTS.smoke.push([smx, smy, h - 20 + CH * 0.72 + 146]);
-      const fx = stemR(h, r, 40) + 70; for (const sd of [-1, 1]) { const [px, py] = L(fx, sd * 100); Cyl(V(px, py, 18), 42, 36, 0xb8643a, false, false); Cyl(V(px, py, 37), 48, 5, 0x8a4a2a, false, false); S(bush(30, VC.leaf2, sd > 0 ? 0xf6d04a : 0xf08aa8, 70 + sd + Math.round(Math.abs(x)) % 5), px, py, 30, 0); Solid(V(px, py, 35), V(56, 56, 70), false); }
-      if (lamp) { const lr = stemR(h, r, 200), [lx, ly] = L(lr + 26, 96), [bx, by] = L(lr + 8, 96); Box(V(bx, by, 228), V(30, 4, 4), VC.iron, false, false, yaw); Cyl(V(lx, ly, 232), 22, 6, VC.iron, false, false); Glow(V(lx, ly, 212), V(16, 16, 24), 0xffc870, 2); Cyl(V(lx, ly, 196), 16, 4, VC.iron, false, false); Lamp(V(lx + Math.cos(ya) * 30, ly + Math.sin(ya) * 30, 220), { r: 1, g: 0.76, b: 0.46 }, 1.8, 560, false); }
+      const fx = stemR(h, r, 40) + 70; for (const sd of [-1, 1]) { const [px, py] = L(fx, sd * 100); S(flowerPot(), px, py, 0, 0, 0.84); S(bush(30, VC.leaf2, sd > 0 ? 0xf6d04a : 0xf08aa8, 70 + sd + Math.round(Math.abs(x)) % 5), px, py, 30, 0); Solid(V(px, py, 35), V(56, 56, 70), false); }
+      if (lamp) { const lr = stemR(h, r, 200), [lx, ly] = L(lr + 26, 96), [bx, by] = L(lr + 8, 96); Box(V(bx, by, 228), V(30, 4, 4), VC.iron, false, false, yaw); lantern(lx, ly, 200, 0.66, 0xffc870); Lamp(V(lx + Math.cos(ya) * 30, ly + Math.sin(ya) * 30, 220), { r: 1, g: 0.76, b: 0.46 }, 1.8, 560, false); }
     };
     COTS.forEach(([x, y, h, r, cap, yaw], i) => { bodies.push([x, y, r * 2.3, h * 2]); S(shroomHouse(h, r, cap, i % 2 ? VC.cream2 : VC.cream, 10 + i), x, y, 0, yaw); stemBody(x, y, h, r); avoid.push([x, y, r * 1.5]); shroomExtras(x, y, h, r, yaw); });
     shroomExtras(SHOP[0], SHOP[1], 500, 310, 0, false);
@@ -613,7 +614,7 @@ export function buildVillage(M, cx, cy) {
     // into the dark of the wood where nobody goes
     { const y = WELCOME; S(welcomeArch(520, 430), 0, y, 0, 0); for (const s of [-1, 1]) Solid(V(s * 260, y, 230), V(80, 80, 460), true); avoid.push([0, y, 420]);
       for (const [fy, f] of [[y, 1]]) VSPOTS.signs.push({ kind: 'wood', o: { style: 'welcome', text: 'Thimblewick', sub: f > 0 ? 'mind the roots' : 'home of the gnomes', w: 1000, h: 250, leaves: true, seed: 31 }, at: [0, fy, 300], face: [0, f], h: 70 });
-      for (const s of [-1, 1]) { Glow(V(s * 326, y, 346), V(18, 18, 22), 0xffd27a, 2); Lamp(V(s * 326, y, 350), { r: 1, g: 0.78, b: 0.45 }, 1.8, 700, false); }
+      for (const s of [-1, 1]) { lantern(s * 326, y, 346, 0.62, 0xffd27a); Lamp(V(s * 326, y, 350), { r: 1, g: 0.78, b: 0.45 }, 1.8, 700, false); }
       for (const s of [-1, 1]) { const fir = s > 0; S(tree(fir ? 1500 : 1300, VC.leaf3, 300 + s, fir ? 1 : 0), s * 520, y - 420, 0, s * 40); }
       for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const px = s * (380 + k * 90), py = y + rr(-60, 60); S(bush(90 + k * 20, k % 2 ? VC.leaf : VC.leaf3, k === 1 ? 0xf6f0e0 : 0, 80 + k + s), px, py, 0, rr(0, 360)); Solid(V(px, py, 50), V(150, 150, 100), false); avoid.push([px, py, 120]); } }
 

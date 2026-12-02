@@ -2228,3 +2228,9 @@ Animated warp rings each have their own material now (they shared one, so two at
 - The lantern: hang, tableLamp and lampHang were a glowing box between two discs and four sticks. Now one six-sided iron frame (stepped foot with a drop finial, posts, guard hoops, peaked cap with a vent collar and a ring) round a glass drawn as a glowing shape, at three sizes. Shapes can glow: world.Shape's last argument.
 - The campfire: eleven lumpy field stones sooted on the inside over an ash bed, five charred logs leaned together, kindling; the flames are a glowing shape of separate tongues (orange outside, yellow at the heart) in place of two glowing boxes. Log seats are fallen trunks on cross-billets with a planed top, end grain, a branch stub and moss. The tripod is one shape: legs on flat feet, rope lashing, chain links, an S hook, the bail, a round-bellied cauldron with a rolled rim and feet, stew and a ladle.
 - The jetty: a staved bucket with hoops and a rope bail; a rod propped in a forked stick with a reel, its line down to a float in the water, a tackle box and a worm tin; a cleat, a coil and a mooring rope to the boat; its lantern hangs from the arm.
+
+(184) The mushroom cottages and the last of the old lanterns.
+- shroomHouse: the door is painted to go with the cap, with plank grooves, two iron strap hinges with leaf ends and studs, a brass plate and keyhole behind the knob, a keystone and arch joints, a striped mat on the step; slatted shutters on three windows; ivy up the wall right of the door. Applies to both cottages and Bramble & Bolt.
+- Their door pots are the terracotta flowerPot, their door lamp the new lantern on its bracket.
+- lanternPost and welcomeArch no longer carry their own solid iron bulb: the map hangs the six-sided lantern on their hooks (lit()), so the square's posts, the road posts, the gates and the arch all match.
+- FEAT.casino is false: the Lucky Toadstool's interior is not built, so it was left alone.
