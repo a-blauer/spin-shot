@@ -2238,3 +2238,8 @@ Animated warp rings each have their own material now (they shared one, so two at
 (185) The grove's books and what households keep outside. New file village_bits.js.
 - The grove: the stacks of slabs are piles of bound books (boards, page blocks, spine bands, clasps, one open face down); the crate of cylinders is a slatted crate of ribboned scrolls; the sign's post is a barked post in a stone ring with a braced arm; the lectern's two candle flames are small glowing flame shapes.
 - Round the houses: a letter box on a post (painted the cap's colour) and a watering can by each mushroom cottage; two straw skeps on stands and a wheelbarrow of earth by the kitchen garden; a bird house on a pole by home.
+
+(186) The square's benches, the treehouse, and the discs of light on the cobbles.
+- The white discs beside two of the square's benches were the Mycelarium street's mushroom beds: each had a glowing cylinder floating under it, and the first three pairs stood on the cobbles. The discs are gone, the caps glow themselves (the cluster drawn as a glowing shape, in a dim teal so it keeps its colour), and none stand within the square.
+- gardenBench (village_bits.js) replaces the plank bench in the square and at the south-west cottage: end frames with scrolled arms, four seat slats, a slatted back under a curved top rail with a heart cut in it. The back is at -Y; in the square it is away from the well.
+- The treehouse: the ladder is a rope ladder with lashed rungs and hooks (its old rungs pointed along the rails, not across them); bunting round the rail; a hoist with a pulley and a basket of apples hanging half way down; a spyglass on a tripod; a barrel and crates by the door. Nobody can climb up: it is to be seen from below.

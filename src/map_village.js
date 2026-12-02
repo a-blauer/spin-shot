@@ -12,7 +12,7 @@
 // the brook to the east, and Old Hobnail's training yard across the water to the south-east. The edge of the hollow is
 // thicket, roots and the giants themselves. Stations and people are added at run time (village.js) from VSPOTS.
 import * as THREE from 'three';
-import { bookPile, scrollCrate, signPost, beehive, letterBox, wheelbarrow, birdHouse, wateringCan } from './village_bits.js';
+import { gardenBench, ropeLadder, buntingRing, hoist, spyglass, bookPile, scrollCrate, signPost, beehive, letterBox, wheelbarrow, birdHouse, wateringCan } from './village_bits.js';
 import { lanternFrame, lanternGlass, flames, fireRing, logSeat, cookTripod, fishBucket, fishingRod, mooring } from './village_camp.js';
 import { dresser, DRESSER_LAMP_Y, DRESSER_BULB_Z, stool, flowerPot, POT_SOIL, roundRug, porchPost, climbingRose, roseSwag } from './village_home.js';
 import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase, weaponRack, classBanner } from './village_yard.js';
@@ -185,7 +185,7 @@ export function buildVillage(M, cx, cy) {
     // drying racks: mushrooms hung on lines between the roots
     for (const sd of [-1, 1]) { const ry = y + sd * 640, rx = x + 160; Box(V(rx, ry, 330), V(380, 3, 3), 0x4a3a2a, false, false); for (let k = 0; k < 6; k++) { const hx2 = rx - 170 + k * 68; Box(V(hx2, ry, 305), V(2, 2, 50), 0x4a3a2a, false, false); Ball(V(hx2, ry, 272), V(34, 34, 22), k % 2 ? 0xc8a878 : 0x9a7a54); Cyl(V(hx2, ry, 258), 10, 26, 0xe8dcc0, false, false); } for (const e of [-1, 1]) { Cyl(V(rx + e * 200, ry, 165), 16, 330, VC.woodD, true, false); } }
     // glowing beds of mushrooms along the street to the door, and a few by the walls outside
-    for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) { const px = x - Rr - 760 + i * 130, py = y + sd * (290 + (i % 2) * 40); if (Math.hypot(px - x, py - y) < Rr + 120) continue; S(toadstoolCluster(0.9 + (i % 3) * 0.15, i % 2 ? 0x5fa08e : 0x8ad8b8, i + (sd > 0 ? 7 : 0)), px, py, 0, i * 47); Glow(V(px, py, 18), V(70, 70, 6), GL, 1); }
+    for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) { const px = x - Rr - 760 + i * 130, py = y + sd * (290 + (i % 2) * 40); if (Math.hypot(px - x, py - y) < Rr + 120 || Math.hypot(px, py) < SQ + 90) continue; const [kk, bb] = toadstoolCluster(1.5 + (i % 3) * 0.25, i % 2 ? 0x1f6e5a : 0x2a8a70, i + (sd > 0 ? 7 : 0)); Shape(kk, bb, V(px, py, 0), R(0, i * 47, 0), 0xffffff, 1, true); }   // the caps glow themselves (NOTES 186): no disc of light under them, none on the square's cobbles
   }
   M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => {
     // ---- the ground: deep moss, darker and mossier under the giants, sunnier meadow where the canopy opens, worn earth
@@ -218,7 +218,7 @@ export function buildVillage(M, cx, cy) {
     S(wellFine(), 0, 0, 0, 0); Solid(V(0, 0, 60), V(236, 236, 120), true); for (const sy of [-1, 1]) Solid(V(0, sy * 88, 200), V(20, 20, 180), false);
     const SQH = 560, SQL = 600, lampA = [0, 1, 2, 3].map((i) => (i / 4) * Math.PI * 2 + Math.PI / 4);
     for (const a of lampA) { const x = Math.cos(a) * SQL, y = Math.sin(a) * SQL; S(lanternPost(SQH, Math.round(a * 3)), x, y, 0, (a * 180) / Math.PI + 180); Solid(V(x, y, SQH / 2), V(24, 24, SQH), false); lit(x - Math.cos(a) * 62, y - Math.sin(a) * 62, SQH - 58, undefined, 1200);
-      const bx = Math.cos(a) * 470, by = Math.sin(a) * 470, yw = (a * 180) / Math.PI + 90; S(bench(200, VC.woodL, VC.woodD), bx, by, 0, yw); Solid(V(bx, by, 22), V(200, 44, 44), false, yw); }
+      const bx = Math.cos(a) * 470, by = Math.sin(a) * 470, yw = (a * 180) / Math.PI + 90; S(gardenBench(200, VC.woodL, VC.woodD), bx, by, 0, yw); Solid(V(bx, by, 22), V(200, 44, 44), false, yw); }
     for (const ax of [0, 90, 180, 270]) for (const s of [-1, 1]) { const a = ((ax + s * 27) * Math.PI) / 180, x = Math.cos(a) * 610, y = Math.sin(a) * 610; S(planter(46, [0xf08aa8, 0xf6d04a, 0xffffff, 0xa070d0][(ax / 90 + (s > 0 ? 1 : 0)) % 4], ax / 90 + s), x, y, 0, rr(0, 360)); Solid(V(x, y, 30), V(84, 84, 60), false); }
     // string lights: paper lanterns hung from post to post round the square
     const paper = (x0, y0, z0, x1, y1, z1, sag = 60) => {
@@ -561,7 +561,7 @@ export function buildVillage(M, cx, cy) {
     shroomExtras(SHOP[0], SHOP[1], 500, 310, 0, false);
     // the south-west cottage: a woodpile against its north side with the chopping block, a vegetable bed and a bench
     { const [x, y] = COTS[0]; S(woodpile(200, 3, 3), x - 40, y + 300, 0, 0); Solid(V(x - 40, y + 300, 35), V(200, 60, 70), false); S(choppingBlock(), x - 300, y + 330, 0, 200); Solid(V(x - 300, y + 330, 25), V(56, 56, 50), false);
-      S(bench(160, VC.wood, VC.woodD), x + 300, y - 230, 0, 90); Solid(V(x + 300, y - 230, 22), V(44, 160, 44), false, 0); avoid.push([x + 300, y - 230, 100]);
+      S(gardenBench(160, VC.wood, VC.woodD), x + 300, y - 230, 0, 90); Solid(V(x + 300, y - 230, 22), V(44, 160, 44), false, 0); avoid.push([x + 300, y - 230, 100]);
       { const gx = x - 20, gy = y - 420; Box(V(gx, gy, 2), V(360, 160, 3), 0x4a3424, false, false); for (let c = 0; c < 4; c++) { S(cabbage(26), gx - 120 + c * 80, gy - 30, 0, c * 50); S(cabbage(22), gx - 80 + c * 80, gy + 40, 0, c * 70); } S(fence(380), gx, gy - 110, 0, 0); Solid(V(gx, gy - 110, 45), V(380, 12, 90), false); avoid.push([gx, gy, 230]); } }
     // the west cottage, at the end of its lane past the forge: a washing line to the north, a cart and sacks by the path
     { const [x, y] = COTS[1]; S(washLine(380, 2), x + 40, y + 520, 0, 10); for (const e of [-1, 1]) Solid(V(x + 40 + e * 187, y + 520 + e * 33, 100), V(14, 14, 200), false); avoid.push([x + 40, y + 520, 240]);
@@ -588,10 +588,14 @@ export function buildVillage(M, cx, cy) {
       { const a = Math.PI * 1.2, hx2 = gx + Math.cos(a) * (R0 + R1) / 2, hy2 = gy + Math.sin(a) * (R0 + R1) / 2; S(shroomHouse(260, 150, 0x6a8a3a, VC.cream2, 31), hx2, hy2, z, 200); }
       // the ladder: two rails from the ground to a handhold above the deck, rungs up to the deck's edge
       { const a = LADDER_A, ca = Math.cos(a), sa = Math.sin(a), lx = gx + ca * (R1 + 12), ly = gy + sa * (R1 + 12), top = z + 70;
-        for (const s of [-1, 1]) Cyl(V(lx - sa * s * 26, ly + ca * s * 26, top / 2), 6, top, 0xa8885a, false, false);
-        for (let k = 1; k <= 12; k++) Box(V(lx, ly, k * (z / 12.5)), V(8, 58, 5), VC.woodD, false, false, (a * 180) / Math.PI + 90);
+        S(ropeLadder(top, 52), lx, ly, 0, (a * 180) / Math.PI);
         Solid(V(lx, ly, top / 2), V(30, 70, top), false, (a * 180) / Math.PI); avoid.push([lx, ly, 120]); }
-      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; hang(gx + Math.cos(a) * (R1 - 14), gy + Math.sin(a) * (R1 - 14), z - 30, z - 140); } }
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; hang(gx + Math.cos(a) * (R1 - 14), gy + Math.sin(a) * (R1 - 14), z - 30, z - 140); }
+      // the deck's dressing (NOTES 186): bunting round the rail, a hoist with a basket of apples half way down, a spyglass, a barrel and crates by the door
+      S(buntingRing(R1 - 10, 18, LADDER_A), gx, gy, z + 96, 0);
+      { const a = Math.PI * 1.08, hx3 = gx + Math.cos(a) * (R1 - 24), hy3 = gy + Math.sin(a) * (R1 - 24); S(hoist(480, 110), hx3, hy3, z, (a * 180) / Math.PI); }
+      { const a = Math.PI * 1.5, r = R1 - 90; S(spyglass(), gx + Math.cos(a) * r, gy + Math.sin(a) * r, z, (a * 180) / Math.PI); }
+      { const a = Math.PI * 1.3, r = (R0 + R1) / 2 + 60, bx = gx + Math.cos(a) * r, by = gy + Math.sin(a) * r, [k, b] = barrel(0x6a4a2a, 0x2a2420); Shape(k, b, V(bx, by, z), R(0, 30, 0)); S(crate(56, 5), bx + 70, by - 40, z, 20); S(crate(44, 6), bx + 66, by - 36, z + 48, 50); } }
 
     // ---- the campfire on the brook, east of the bridge: a ring of stones, a teepee of logs, embers, log seats round it,
     // a pot on a tripod, a woodpile and two stumps to sit on
