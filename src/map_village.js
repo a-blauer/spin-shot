@@ -12,6 +12,7 @@
 // the brook to the east, and Old Hobnail's training yard across the water to the south-east. The edge of the hollow is
 // thicket, roots and the giants themselves. Stations and people are added at run time (village.js) from VSPOTS.
 import * as THREE from 'three';
+import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase, weaponRack, classBanner } from './village_yard.js';
 import { V, R } from './mapkit.js';
 import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lanternPost, rock, hill, cabbage, pumpkin, mirror, wellFine, toadstoolCap, rootPillar, slotMachine, rouletteTable, cardTable, diceTable, hatStand, grassTuft, toadstoolCluster, fern, mossLog, stemR, giantTree, giantLimbs, giantRoots, rootArch, wardrobeFine, dressScreen, VC, dark, mix } from './village_shapes.js';
 import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, dummy, archeryButt, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
@@ -243,11 +244,9 @@ export function buildVillage(M, cx, cy) {
       Box(at(10, 0, 3), V(600, 420, 6), VC.woodL, false, false, yS);                               // the floor boards
       for (let k = -4; k <= 4; k++) Box(at(10, k * 66, 6.5), V(3, 420, 1), VC.woodD, false, false, yS);
       S(table(250, 100, VC.woodL, VC.woodD), ...RL(60, 0), 0, yS); Solid(at(60, 0, 40), V(250, 100, 80), false, yS);
-      // the book, open on the desk: a red cover, two pages with lines of writing, a ribbon down the middle
-      Box(at(70, 0, 80), V(120, 80, 4), 0x6a2030, false, false, yS);
-      for (const s of [-1, 1]) { Box(at(70, s * 29, 84), V(54, 72, 5), 0xf2e8cc, false, false, yS); for (let l = 0; l < 6; l++) Box(at(92 - l * 9, s * 29, 86.8), V(40, 1.6, 0.6), 0x4a3a30, false, false, yS); }
-      Box(at(70, 0, 86), V(3, 76, 1), 0x2a1a14, false, false, yS); Box(at(40, 0, 84), V(30, 4, 1.5), 0xb02a3a, false, false, yS);
-      Cyl(at(72, 98, 85), 14, 12, 0x1a1a2a, false, false); M.BoxRot(at(72, 104, 104), V(3, 3, 40), 0xf6efe0, R(0, yS, 24), false);   // the inkwell and its quill
+      // on the desk (NOTES 181): the town's book open, the inkwell and quills, the sealing kit, rolled deeds, old ledgers, a case of medals
+      S(ledgerOpen(), ...RL(74, 0), 78, yF); S(inkQuills(), ...RL(84, 92), 78, yF); S(sealKit(), ...RL(24, 44), 78, yF);
+      S(scrollPile(1), ...RL(22, -44), 78, yF + 8); S(ledgerStack(), ...RL(38, 104), 78, yF); S(medalCase(), ...RL(92, -66), 78, yF);
       tableLamp(...RL(55, -98), 78);
       // the shelves of old ledgers behind him
       S(bookcase(320, 230, 46, VC.woodD, [0x6a2030, 0x2a4a7a, 0x3a5a2a, 0x8a5a2a, 0x4a2a5a], 4, true), ...RL(-150, 0), 0, yS); Solid(at(-150, 0, 124), V(336, 60, 248), false, yS);
@@ -445,15 +444,13 @@ export function buildVillage(M, cx, cy) {
       // two straw butts at the far side
       for (const s of [-1, 1]) { const tx = x + 320, ty = y + s * 150; S(archeryButt(), tx, ty, 0, 180 + s * 12); Solid(V(tx, ty, 100), V(60, 150, 200), false); }
       // the rack of practice weapons: wooden swords, staves and a pair of padded mallets
-      { const rx = x - 120, ry = y - 330; Box(V(rx, ry, 70), V(220, 30, 14), 0x5a3a22, false, false); Box(V(rx, ry, 150), V(220, 30, 14), 0x5a3a22, false, false); for (const s of [-1, 1]) Cyl(V(rx + s * 100, ry, 90), 14, 180, 0x4a2e1e, true, false);
-        for (let i = 0; i < 6; i++) { const wx = rx - 80 + i * 32; Box(V(wx, ry + 8, 120), V(8, 8, 200), i % 3 === 2 ? 0x8a6a42 : 0xb8945a, false, false); if (i % 3 === 0) Box(V(wx, ry + 8, 70), V(28, 10, 6), 0x5a3a22, false, false); if (i % 3 === 2) Ball(V(wx, ry + 8, 220), V(24, 24, 30), 0x8a3a2a); }
-        Solid(V(rx, ry, 100), V(230, 50, 200), false); }
+      { const rx = x - 120, ry = y - 330; S(weaponRack(), rx, ry, 0, 90); Solid(V(rx, ry, 100), V(250, 70, 200), false); }
       // hay bales by the fence, a water barrel
       for (const [u, v, yw] of [[-260, 260, 30], [-170, 330, 60], [-210, 300, 45]]) { if (u === -210) { const [k, b] = hay(0xd8bc6e); Shape(k, b, V(x + u, y + v, 80), R(0, yw, 0)); continue; } const [k, b] = hay(0xd8bc6e); Shape(k, b, V(x + u, y + v, 0), R(0, yw, 0)); Solid(V(x + u, y + v, 40), V(140, 90, 80), false, yw); }
       { const [k, b] = barrel(0x6a4a2a, 0x2a2420); Shape(k, b, V(x + 60, y - 330, 0), R(0, 20, 0)); Solid(V(x + 60, y - 330, 55), V(84, 84, 110), true); Cyl(V(x + 60, y - 330, 104), 70, 2, 0x3a5a66, false, false); }
       // the class banners, each on its pole round the ring
       { const cols = [0xffcd5a, 0xff6a4d, 0x6ec8ff, 0x8fe08f, 0xffa23a]; for (let i = 0; i < 5; i++) { const a = -0.3 + i * 0.62, bx = x + Math.cos(a) * (R0 + 70), by = y + Math.sin(a) * (R0 + 70);
-          Cyl(V(bx, by, 220), 12, 440, 0x3a2a1e, true, false); Ball(V(bx, by, 446), V(18, 18, 18), VC.brass); Box(V(bx, by, 410), V(8, 120, 8), 0x3a2a1e, false, false); Box(V(bx, by, 340), V(4, 110, 130), cols[i], false, false); Box(V(bx, by, 272), V(4, 110, 10), 0x2a1a12, false, false); } }
+          S(classBanner(cols[i], i), bx, by, 0, (Math.atan2(y - by, x - bx) * 180) / Math.PI); Solid(V(bx, by, 220), V(14, 14, 440), true); } }
       // the gate: two lamp posts and the sign on a beam between them
       { const gx = x - R0 - 40, gy = y + 100; for (const s of [-1, 1]) post(gx, gy + s * 200, 360, -1, true);
         VSPOTS.signs.push({ kind: 'wood', o: { style: 'yard', text: 'Training Yard', sub: 'Old Hobnail teaches every class', w: 1100, h: 260, seed: 21 }, at: [gx, gy, 330], face: [-1, 0], h: 70 }); Box(V(gx, gy, 372), V(14, 420, 14), 0x3a2a1e, false, false); }
