@@ -308,7 +308,7 @@ export class ViewModel {
     // where the eye is, in gun terms, when this gun is aimed (the pose update() takes): growths stay out of the middle of
     // the view from there
     const cant = (this.feel && this.feel.cant) || this.autoCant || null;
-    const ads = cant ? { X: 25, Y: cant[1], Z: cant[2] } : this.adsPose || { X: 26, Y: 0, Z: -(this.sightTop ?? this.sightZ) - 0.45 };
+    const ads = cant ? { X: 25, Y: cant[1], Z: cant[2] } : this.adsPose || { X: ((typeof window !== "undefined" && window.__adsX) || this.feel.adsX) || 26, Y: 0, Z: -(this.sightTop ?? this.sightZ) - 0.45 };
     const qi = quatVM(R(this.adsPose && !cant ? this.adsPose.P : 0, cant ? (cant[3] || 0) : 0, cant ? cant[0] : 0)).invert();
     const eyeG = P3(ads).negate().applyQuaternion(qi), fwdG = new V3(0, 0, -1).applyQuaternion(qi), rightG = new V3(1, 0, 0).applyQuaternion(qi), upG = new V3(0, 1, 0).applyQuaternion(qi);
     const inSights = (p, nrm, r) => { const v = p.clone().addScaledVector(nrm, r).sub(eyeG), dz = v.dot(fwdG); if (dz < 1) return false; const m = 1.3 * r / dz; return Math.abs(v.dot(rightG)) / dz < 0.14 + m && Math.abs(v.dot(upG)) / dz < 0.1 + m; };   // aimed, the view narrows to about 50 degrees
@@ -1036,13 +1036,13 @@ export class ViewModel {
     // laid against its left side with the fingers under its foot and the thumb over, with its own cuff and sleeve. It
     // takes the place of the resting hand while the hand is away from the gun.
     this.supCarry = null; this.magGrab = null;
-    if (['mag', 'cell', 'muzzle', 'revolver'].includes(fl.reload) && this.MagRoot && fl.carry !== false) {
+    if (['mag', 'cell', 'muzzle', 'revolver', 'break'].includes(fl.reload) && this.MagRoot && fl.carry !== false) {
       this.gun.updateMatrixWorld(true);
       const bx = new THREE.Box3(), inv = new THREE.Matrix4().copy(this.MagRoot.matrixWorld).invert(), bb = new THREE.Box3();
       this.MagRoot.traverse((o) => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); bx.union(bb); } });
       if (!bx.isEmpty()) {
         const h = bx.max.y - bx.min.y, wd = bx.max.x - bx.min.x, hd = Math.max(1.6, Math.min(4.2, (bx.max.z - bx.min.z) / 2));
-        const bar = fl.reload === 'muzzle' || fl.reload === 'revolver', br = Math.max(1.6, Math.min(3.6, wd / 2));   // a rocket or a harpoon lies along the bore: it is carried from underneath, the fingers over its far side
+        const bar = fl.reload === 'muzzle' || fl.reload === 'revolver' || fl.reload === 'break', br = Math.max(1.6, Math.min(3.6, wd / 2));   // a rocket or a harpoon lies along the bore: it is carried from underneath, the fingers over its far side
         const CH = bar ? cupHandParts({ yR: br, yL: -br, zB: 0.05, zT: Math.min(7, 2 * br) }) : cupHandParts({ yR: hd, yL: -hd, zB: 0.1, zT: Math.max(2.4, Math.min(7, wd)) });   // a magazine: round its front, the palm on its left side, the knuckles upright, the thumb up its back
         this.carryQ = bar ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), d2r(90)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), d2r(-90)));
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
@@ -1465,7 +1465,7 @@ export class ViewModel {
     // A gun with something big on top of it (a drum, a tank, a saw arm) is not sighted down: it is rolled onto its side and
     // held low and to the right, so the middle of the view is clear and the barrel still points where you look.
     const cant = f.cant || this.autoCant || null;
-    const ads = cant ? { X: 25, Y: cant[1], Z: cant[2] } : this.adsPose || { X: 26, Y: 0, Z: -(this.sightTop ?? this.sightZ) - 0.45 };
+    const ads = cant ? { X: 25, Y: cant[1], Z: cant[2] } : this.adsPose || { X: ((typeof window !== "undefined" && window.__adsX) || this.feel.adsX) || 26, Y: 0, Z: -(this.sightTop ?? this.sightZ) - 0.45 };
     const hb = HIP_BIG[this.cls] || [0, 0, 0], hp = { X: HipPos.X + hb[0] + (this.armOff || 0), Y: HipPos.Y + hb[1], Z: HipPos.Z + hb[2] };
     const pos = { X: hp.X + (ads.X - hp.X) * this.aimA, Y: hp.Y + (ads.Y - hp.Y) * this.aimA, Z: hp.Z + (ads.Z - hp.Z) * this.aimA };
     const rot = { P: this.adsPose && !cant ? this.adsPose.P * this.aimA : 0, Y: cant ? (cant[3] || 0) * this.aimA : 0, R: cant ? cant[0] * this.aimA : 0 };
@@ -1600,14 +1600,14 @@ export class ViewModel {
       const vents = f.vent !== undefined ? f.vent : this.cls === 'Energy' || this.cls === 'Wonder';   // a spent cell vents and the new one hums; a box of nails does not
       switch (f.reload) {
         case 'twin': {   // no free hand: both magazines are thumbed out, the guns dip out of sight and come back loaded
-          const tip = bump(T, 0.04, 0.16, 0.74, 0.86), dip = bump(T, 0.26, 0.4, 0.58, 0.74), fall = sstep(0.18, 0.34, T);
+          const tip = bump(T, 0.04, 0.16, 0.74, 0.86), dip = bump(T, 0.28, 0.4, 0.52, 0.66), fall = sstep(0.18, 0.34, T);   // out of sight for a shorter spell (NOTES 178)
           addR(26, 0, 0, tip); add(0, 0, 3, tip); add(-4, 0, -30, dip);
           if (this.A.twin) this.A.twin.rotation.z += d2r(-24 * tip);
           rot.R += 20 * tip;
-          const gone = T > 0.3 && T < 0.5;
+          const gone = T > 0.3 && T < 0.46;
           for (const n of ['mag', 'mag2']) if (A[n]) { A[n].position.y -= (T < 0.5 ? fall * fall * 46 : 0); A[n].visible = !gone; }
           if (wasEmpty) { mv('slide', -3.4 * (1 - sstep(0.8, 0.84, T))); mv('slide2', -3.4 * (1 - sstep(0.87, 0.91, T))); }
-          cue(0.18, () => play('S_MagOut', 0.8)); cue(0.5, () => { play('S_MagIn', 0.8); this.jolt(0.5); }); cue(0.56, () => play('S_MagIn', 0.7, 1.1));
+          cue(0.18, () => play('S_MagOut', 0.8)); cue(0.46, () => { play('S_MagIn', 0.8); this.jolt(0.5); }); cue(0.52, () => play('S_MagIn', 0.7, 1.1));
           if (wasEmpty) { cue(0.81, () => { play('S_Rack', 0.6, 1.4); this.jolt(0.4); }); cue(0.88, () => { play('S_Rack', 0.6, 1.5); this.jolt(-0.4); }); }
           supPos.copy(this.supportRest);
           break;
@@ -1640,7 +1640,7 @@ export class ViewModel {
           const mp = OFF.clone().lerp(home.clone().addScaledVector(axis, -9), sstep(0.3, 0.48, T)).lerp(home, sstep(0.5, 0.6, T));
           if (A.mag) { A.mag.position.copy(T < 0.3 ? home : mp); A.mag.quaternion.copy(q); A.mag.visible = T < 0.16 || T > 0.3; }
           cue(0.16, () => { play('S_HullDrop', 0.9); this.jolt(-0.5); for (const s of [-1, 1]) this.fling(1, [3.2, 5.2, 3.2], 0xB0262C, 0.2, home.clone().add(new THREE.Vector3(s * 2, 0, 0)), new THREE.Vector3(s * 14, 60 + Math.random() * 30, 70 + Math.random() * 30), new THREE.Vector3(6 + Math.random() * 8, 0, Math.random() * 8), 0.7, 320); const p = this.toWorld(this.eject, 60); this.game.fx.puff(p, [0.75, 0.73, 0.7], 18, 0.5, this.game.player.vel); });
-          supTo(mp.clone().add(U(-4, -1.5, -2)), bump(T, 0.2, 0.32, 0.6, 0.7));
+          supTo(mp.clone().add(this.supCarry && this.magGrab ? this.magGrab.clone().applyQuaternion(q) : U(-4, -1.5, -2)), bump(T, 0.2, 0.32, 0.6, 0.7)); carry = T > 0.2 && T < 0.66;   // the pair of shells lies in the cupped hand (NOTES 178)
           const sr = this.supportRest.clone().sub(piv).applyQuaternion(q).add(piv); supPos.lerp(sr, T < 0.2 ? 1 - sstep(0.16, 0.2, T) : sstep(0.6, 0.7, T));
           cue(0.58, () => { play('S_ShellIn', 0.8); this.jolt(0.4); }); cue(0.61, () => play('S_ShellIn', 0.7, 1.15));
           cue(0.75, () => { play('S_Rack', 0.9, 0.9); this.jolt(1.1); });

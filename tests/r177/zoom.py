@@ -10,7 +10,8 @@ JS = r"""
   const fresh = () => { for (const s of P.weapons) s.def = -1; P.active = 0; P.reloading = false; P.giveWeapon(def); __sim(70); return P.slot; };
   for (const m of marks) {
     const S = fresh(), v = parseFloat(m.slice(1));
-    if (m === 'idle') snap('idle');
+    if (m[0] === 'x') { window.__adsX = v; __sim(40, () => ({ aim: true })); snap('aimed, gun ' + v + ' ahead'); __sim(20); window.__adsX = undefined; }
+    else if (m === 'idle') snap('idle');
     else if (m === 'aim') { __sim(40, () => ({ aim: true })); snap('aimed'); __sim(20); }
     else if (m[0] === 'd') { for (const s of P.weapons) s.def = -1; P.giveWeapon(def); __sim(Math.round(v * 60)); snap('draw ' + v + 's'); }
     else if (m[0] === 's') { __sim(1, { fire: true, firePressed: 1 }); __sim(Math.max(1, v)); snap('shot +' + v + 'f'); }

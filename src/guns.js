@@ -613,13 +613,15 @@ function buildGunWith(vm, W, tier, PAL) {
       part('cover', 20, 0, 12.2, () => {
         E([[-6, 12], [20, 12], [18, 13.4], [-4, 13.4]], 6, PAL.steelD, { bevel: 0.4 });                               // feed cover, hinged at the front
         for (let i = 0; i < 5; i++) B(-2 + i * 4, 0, 13.5, 2, 5, 0.4, PAL.steel);
-        E([[-6.6, 11.6], [-5.4, 11.6], [-5.4, 13.6], [-6.6, 13.6]], 3, PAL.steelL, { bevel: 0.2 });                   // latch
+        E([[-6.6, 11.6], [-5.4, 11.6], [-5.4, 13.2], [-6.6, 13.2]], 2.4, PAL.steelD, { bevel: 0.2 });                 // latch (dark and low: it stood grey across the sights, NOTES 178)
+        E([[-5, 13.4], [-3.4, 13.4], [-3.4, 13.9], [-5, 13.9]], 4.2, PAL.black, { bevel: 0.1 });                      // rear sight: a leaf on the cover with two ears
+        for (const sd of [-1, 1]) E([[-5, 13.9], [-3.6, 13.9], [-3.8, 14.9], [-4.8, 14.9]], 1, PAL.black, { y: sd * 1.5, bevel: 0.1 });
       });
       E([[24, 9.6], [26, 9.6], [30, 14], [38, 14], [38, 12.6], [31, 12.6], [28, 9.6]], 1.6, PAL.steelD, { bevel: 0.3 }); // carry handle on the barrel
       part('charge', 0, -3.7, 9.6, () => { Ball(0, -4.7, 9.6, 2.4, PAL.steelL); B(0, -3.9, 9.6, 1.2, 1.6, 1, PAL.steelL); }); B(-2, -3.55, 9.6, 10, 0.3, 1.6, PAL.black);
       stock(-8, 11, PAL.wood, 20, 4, 10, 5, 6.4);
       T(22, 54, 3.6, 8, PAL.steelD); fins(23, 40, 8, 5.8, 9, PAL.steel); T(54, 58, 4.8, 8, PAL.steel);
-      E([[44, 8], [46, 8], [45.6, 12.6], [44.4, 12.6]], 1.4, PAL.steelD, { bevel: 0.2 });
+      E([[44, 8], [46, 8], [45.5, 14.7], [44.5, 14.7]], 1, PAL.steelD, { bevel: 0.2 }); for (const sd of [-1, 1]) E([[43.8, 8], [46.2, 8], [45.8, 13.6], [44.2, 13.6]], 0.6, PAL.steelD, { y: sd * 1.5, bevel: 0.1 });   // front post, tall enough to meet the rear leaf, between two guard wings
       for (const s of [-1, 1]) E([[48, 6], [49.6, 6], [38, -1], [37, -0.2]], 1, PAL.steelD, { y: s * 2.6, bevel: 0.2 });   // bipod
       grip(-2, 3.8, PAL.black, 11.4, 14, 5.4, 4); guard(0.6, 3.6, PAL.steelD, 6.6, 4.4);
       vm.MagRoot = group(8, -5, 3.6); into(vm.MagRoot, () => {
@@ -925,7 +927,7 @@ function buildGunWith(vm, W, tier, PAL) {
       E(rect(36, 3.6, 41.4, 11.4), 0.9, PAL.steelD, { bevel: 0.2, holes: [rect(37.2, 4.8, 40.2, 10.2)] });                  // stirrup
       Ty(4, 9.5, 2.6, 2.6, PAL.brass); E([[2, 4.2], [15, 3.2], [15, 2.6], [2, 3.4]], 1.2, PAL.steelL, { bevel: 0.2 });       // nut and tickler
       grip(-2, 4.2, PAL.woodD, 10.4, 14, 5, 3.8); guard(0.6, 4, PAL.steelD, 6.4, 4.2);
-      vm.MagRoot = group(18, 0, 4.6); into(vm.MagRoot, () => { E(rect(-3, -7, 3, 0), 3.4, C(0x5a3a22), { bevel: 0.6 }); for (let i = 0; i < 3; i++) { Tz(-1.7 + i * 1.7, 0, 2.2, 0.7, C(0x8a5a32)); B(-1.7 + i * 1.7, 0, 2.4, 0.3, 1.2, 1.2, PAL.red); } });
+      vm.MagRoot = group(18, 0, 4.6); into(vm.MagRoot, () => { E([[-5, 0.2], [-5, -3.2], [5.4, -2.6], [6.4, -1.4], [6.4, 0.2]], 4, C(0x5a3a22), { bevel: 0.6 }); both((sd) => E(rect(-4.4, -3, -3.4, 0.4), 0.3, PAL.brass, { y: sd * 2.05 })); for (let i = 0; i < 3; i++) { T(-11, -4.6, 0.7, -1.5, C(0x8a5a32), (i - 1) * 1.15); B(-9.8, (i - 1) * 1.15, -1.5, 2.6, 0.25, 1.5, PAL.red); } });   // a leather quiver slung under the tiller, three spare bolts tail-out toward the hand (it was a plain box, NOTES 178)
       post(34.4, 8.6, 2.6); notch(-5, 8.8);
       Muzzle = V(41, 0, 10); Support = V(20, 0, 4); Sight = 11.9;
       break;
