@@ -755,10 +755,16 @@ export class ViewModel {
     const g = new THREE.Group(), sk = Meta.skin(); g.add(m);
     // a fist round the grip (hands.js), the cuff and the sleeve going down out of view
     const ax = [-Math.sin(d2r(14)), 0, -Math.cos(d2r(14))], F = fistParts([-3.3, 0, -0.6], ax, 2.6, [1, 0, 0]);
-    g.add(new THREE.Mesh(solidHand(F.parts, 'offfist'), vmMat(hex(sk.glove), 0)));   // one piece (NOTES 158)
-    const W0 = P3({ X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }), E = P3({ X: -40, Y: -10, Z: -40 }), d = E.clone().sub(W0), L = d.length();
-    const sl = new THREE.Mesh(TAPER, vmMat(hex(sk.sleeve), 0)); sl.position.copy(W0).add(E).multiplyScalar(0.5); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); sl.scale.set(9, L, 9); g.add(sl);
-    const cf = new THREE.Mesh(PRIM.GEOS[1], vmMat(hex(sk.cuff), 0)); cf.position.copy(W0).addScaledVector(d.clone().normalize(), 2); cf.quaternion.copy(sl.quaternion); cf.scale.set(7.6, 3, 7.6); g.add(cf);
+    // (NOTES 195) the same hand and the same arm as everywhere else: one skinned hand, the gnome's own sleeve, cuff and
+    // wrist band, the forearm carrying on from the hand toward an elbow down and to the left
+    const E0 = [-40, -10, -40], dE = [E0[0] - F.wrist[0], E0[1] - F.wrist[1], E0[2] - F.wrist[2]], lE = Math.hypot(dE[0], dE[1], dE[2]) || 1;
+    const ad = [F.arm[0] * 0.6 + dE[0] / lE * 0.4, F.arm[1] * 0.6 + dE[1] / lE * 0.4, F.arm[2] * 0.6 + dE[2] / lE * 0.4], la = Math.hypot(ad[0], ad[1], ad[2]) || 1, an = [ad[0] / la, ad[1] / la, ad[2] / la];
+    g.add(new THREE.Mesh(handMesh(F.parts, 'offfist' + handKey(F.parts), { arm: { w: F.wrist, dir: an, reach: 0.5 } }), vmMat(hex(sk.glove), 0)));
+    const Wv = { X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }, Ev = { X: F.wrist[0] + an[0] * 60, Y: F.wrist[1] + an[1] * 60, Z: F.wrist[2] + an[2] * 60 };
+    if (!this.gnomeForearm(g, -1, { X: Wv.X + an[0] * 0.2, Y: Wv.Y + an[1] * 0.2, Z: Wv.Z + an[2] * 0.2 }, Ev, 1)) {
+      const W0 = P3(Wv), E = P3(Ev), d = E.clone().sub(W0), L = d.length();
+      const sl = new THREE.Mesh(TAPER, vmMat(hex(sk.sleeve), 0)); sl.position.copy(W0).add(E).multiplyScalar(0.5); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); sl.scale.set(9, L, 9); g.add(sl);
+    }
     // where its muzzle is: the front of the model
     const bb = new THREE.Box3().setFromObject(m); this.offTip = new THREE.Object3D(); this.offTip.position.set(0, (bb.max.y + bb.min.y) / 2 + 2, bb.min.z); g.add(this.offTip);
     this.root.add(g); this.offG = g; this.dualDef = def; this.offT = 0; this.offOut = 0; this.offKickV = 0; this.offFlash = 0;
@@ -1108,7 +1114,7 @@ export class ViewModel {
         // (NOTES 194) The fist is turned so that its own forearm runs toward the elbow, wherever that is: the hand is built
         // for the arm it is on, and the wrist never has to bend to reach it. ax: the thing's axis; el: toward the elbow
         // (gun coordinates: forward, right, up); palm: the way the palm must face.
-        const EL_L = [-16, -60, -50], EL_D = [-30, -42, -48], v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+        const EL_L = [-16, -60, -50], EL_D = [-30, -42, -48], EL_G = [-26, -42, -64], v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
         const fistFor = (ax0, el0, palm, r) => {
           let ax = v3(ax0).normalize(); const el = v3(el0).normalize();
           let w = el.clone().addScaledVector(ax, -el.dot(ax)).normalize().negate();
@@ -1121,9 +1127,9 @@ export class ViewModel {
         const belly = fl.reload === 'shell' && !fl.gate, left = fl.reload === 'revolver' || (bar && !belly);
         const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2)))
           : belly ? fistFor([1, 0, 0], EL_D, [0, 0, 1], fr)                 /* a pump gun's port is in its belly: the hand comes up from underneath, the shell lying in the curled fingers */
-          : bar ? fistFor([1, 0, 0], EL_L, [0, 0.4, -1], fl.reload === 'drumtop' ? Math.max(1.2, Math.min(2.6, wd / 2)) : fr)   /* a side gate, an open breech, a muzzle, a drum on top: overhand */
+          : bar ? fistFor([1, 0, 0], fl.reload === 'shell' ? EL_G : EL_L, [0, 0.4, -1], fl.reload === 'drumtop' ? Math.max(1.2, Math.min(2.6, wd / 2)) : fr)   /* a side gate, an open breech, a muzzle, a drum on top: overhand */
           : fistFor([0, 0, 1], EL_D, [0, 1, 0], Math.max(1.4, Math.min(3.3, hd)));   /* a magazine, a cell or a box: the palm on its left side, the fingers round its front */
-        { const e = left ? EL_L : EL_D; this.carryElT = new THREE.Vector3(e[1], e[2], -e[0]).normalize(); this.carryArm = new THREE.Vector3(CH.arm[1], CH.arm[2], -CH.arm[0]).normalize(); }
+        { const e = fl.reload === 'shell' && fl.gate ? EL_G : left ? EL_L : EL_D;   /* (a lever rifle's gate is high and near the eye: its arm comes up more steeply, so it does not fill the screen) */ this.carryElT = new THREE.Vector3(e[1], e[2], -e[0]).normalize(); this.carryArm = new THREE.Vector3(CH.arm[1], CH.arm[2], -CH.arm[0]).normalize(); }
         this.carryQ = new THREE.Quaternion();
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
         this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT, arm: { w: CH.wrist, dir: CH.arm, reach: 0.5 } }), Glove, 0, O); gloveOn(cg, CH.parts);   // one whole hand (NOTES 187)

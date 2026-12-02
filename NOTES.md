@@ -2302,3 +2302,8 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - handMesh: knuckle and joint bulges cut to 3%, wider blends (kP 1.5, kFP 0.95) so the back of the hand is one smooth surface; the wrist stub's reach is an option (0.5 on the carry hand, so it no longer pokes through the gnome's wrist band). Cache key hmeshF.
 - The sleeve, cuff and wrist band are still the gnome's own (gnomeForearm clones them from the character).
 - Judged from stills. Not yet redone: the trigger hand and the resting off hand (gripHandParts) still have the older, lumpier finger build seen close up.
+
+## 195. Hand pass, part two: every hand checked from all sides; dual-wield hand; lever rifle arm
+- Turnarounds (r177/handturn.py) of the trigger hand and the resting left hand on a rifle, a crank gun (Thresher), a fore-grip gun (Stampede), a pistol (Copperhead) and a pump gun (Homesteader): with 194's smoother skin they read as hands and their wrists run into their forearms. No change needed.
+- Dual Wield's left hand (dualOn) was still the old one-piece fist on a plain tapered sleeve. It is now the same skinned hand (handMesh) on the gnome's own sleeve, cuff and wrist band (gnomeForearm), the forearm carrying on from the hand.
+- The lever rifle's loading arm filled the lower left of the screen: its elbow is lower and further back (EL_G), so the arm comes up steeply.
