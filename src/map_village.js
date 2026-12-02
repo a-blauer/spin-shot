@@ -12,6 +12,7 @@
 // the brook to the east, and Old Hobnail's training yard across the water to the south-east. The edge of the hollow is
 // thicket, roots and the giants themselves. Stations and people are added at run time (village.js) from VSPOTS.
 import * as THREE from 'three';
+import { dresser, DRESSER_LAMP_Y, DRESSER_BULB_Z, stool, flowerPot, POT_SOIL, roundRug, porchPost, climbingRose, roseSwag } from './village_home.js';
 import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase, weaponRack, classBanner } from './village_yard.js';
 import { V, R } from './mapkit.js';
 import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lanternPost, rock, hill, cabbage, pumpkin, mirror, wellFine, toadstoolCap, rootPillar, slotMachine, rouletteTable, cardTable, diceTable, hatStand, grassTuft, toadstoolCluster, fern, mossLog, stemR, giantTree, giantLimbs, giantRoots, rootArch, wardrobeFine, dressScreen, VC, dark, mix } from './village_shapes.js';
@@ -367,23 +368,24 @@ export function buildVillage(M, cx, cy) {
       Box(V(dx, dy, 12), V(DW, DD, 24), VC.woodL, true, false); for (let i = 0; i < 9; i++) Box(V(dx + (i - 4) * 44, dy, 25), V(4, DD, 2), VC.woodD, false, false);
       Box(V(dx + DW / 2 + 6, dy, 14), V(14, DD + 12, 28), VC.woodD, false, false);
       // the pergola: four posts, two beams, slats across, roses climbing the front posts
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) Cyl(V(dx + sx * (DW / 2 - 20), dy + sy * (DD / 2 - 20), 170), 18, 340, VC.woodD, true, false);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const px = dx + sx * (DW / 2 - 20), py = dy + sy * (DD / 2 - 20); S(porchPost(336), px, py, 0, 0); Solid(V(px, py, 170), V(24, 24, 340), true); }
       for (const sx of [-1, 1]) Box(V(dx + sx * (DW / 2 - 20), dy, 346), V(20, DD + 60, 22), VC.woodD, false, false);
       for (let i = 0; i < 9; i++) Box(V(dx, dy - DD / 2 + 30 + i * ((DD - 60) / 8), 362), V(DW + 60, 12, 12), VC.wood, false, false);
-      for (const sy of [-1, 1]) for (let k = 0; k < 7; k++) { const z = 40 + k * 44, px = dx + DW / 2 - 20 + Math.sin(k * 1.7) * 14, py = dy + sy * (DD / 2 - 20) + Math.cos(k * 1.3) * 14; Ball(V(px, py, z), V(30, 30, 26), k % 2 ? VC.leaf2 : VC.leaf); if (k % 2 === 0) Ball(V(px + 12, py, z + 8), V(12, 12, 12), [0xf08aa8, 0xc8392e, 0xf6f0e0][k % 3]); }
-      for (let i = 0; i < 8; i++) { const py = dy - DD / 2 + 60 + i * ((DD - 120) / 7); Ball(V(dx + (i % 2 ? 60 : -40), py, 372), V(50, 40, 18), i % 2 ? VC.leaf : VC.leaf2); if (i % 3 === 0) Ball(V(dx + (i % 2 ? 70 : -30), py + 10, 382), V(12, 12, 10), 0xf08aa8); }
+      for (const sy of [-1, 1]) S(climbingRose(330, 10, sy > 0 ? 1 : 3), dx + DW / 2 - 20, dy + sy * (DD / 2 - 20), 0, sy * 40);
+      S(climbingRose(250, 10, 2), dx - DW / 2 + 20, dy + DD / 2 - 20, 0, 120);
+      S(roseSwag(DD - 100, DW, 1), dx, dy, 368, 0);
       // a round rug in the middle, the wardrobe and the mirror facing out, the screen between them
-      Cyl(V(dx, dy, 25.4), 300, 1, 0x8a3a4a, false, false); Cyl(V(dx, dy, 25.8), 250, 1, 0xd8b878, false, false); Cyl(V(dx, dy, 26.2), 190, 1, 0x6a2a3a, false, false);
+      S(roundRug(150), dx, dy, 26, 0);
       S(wardrobeFine(), dx - 130, dy - 260, 24, 0); Solid(V(dx - 130, dy - 260, 160), V(100, 190, 320), true);
       S(mirror(), dx - 110, dy + 260, 24, 0); Solid(V(dx - 115, dy + 260, 120), V(30, 120, 240), false);
       S(dressScreen(), dx - 150, dy, 24, 0); Solid(V(dx - 150, dy, 120), V(60, 200, 240), false);
       S(hatStand(), dx + 120, dy + 380, 24, 0); Solid(V(dx + 120, dy + 380, 110), V(60, 60, 180), false);
       // the dresser: a low chest with two lamps and a jewellery box; a stool before it
-      { const sx = dx + 110, sy = dy - 380; Box(V(sx, sy, 70), V(80, 160, 92), 0x6a4428, true, true); for (const z of [52, 88]) Box(V(sx + 41, sy, z), V(3, 140, 28), 0x7a5232, false, false); for (const z of [52, 88]) Ball(V(sx + 43, sy, z), V(6, 6, 6), VC.brass);
-        for (const s of [-1, 1]) { Cyl(V(sx, sy + s * 56, 124), 14, 24, VC.brass, false, false); Glow(V(sx, sy + s * 56, 152), V(30, 30, 30), 0xffd8a0, 2); }
-        Box(V(sx, sy, 124), V(30, 40, 18), 0x8a2a3a, false, false); Lamp(V(sx, sy, 200), { r: 1, g: 0.8, b: 0.55 }, 2, 600, false); }
-      Cyl(V(dx + 30, dy - 250, 50), 50, 10, 0x8a3a4a, false, false); Solid(V(dx + 30, dy - 250, 50), V(44, 44, 54), false); for (const [u, v] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) Cyl(V(dx + 30 + u, dy - 250 + v, 24), 5, 48, VC.woodD, false, false);
-      for (const [px, py, c] of [[dx + DW / 2 + 40, dy - 300, 0xf08aa8], [dx + DW / 2 + 40, dy + 300, 0xf6d04a], [dx + DW / 2 + 40, dy, 0xa070d0]]) { Cyl(V(px, py, 22), 50, 44, 0xb8643a, true, false); Cyl(V(px, py, 45), 56, 5, 0x8a4a2a, false, false); S(bush(36, VC.leaf2, c, Math.round(py)), px, py, 40, 0); Solid(V(px, py, 60), V(64, 64, 120), false); }
+      { const sx = dx + 110, sy = dy - 380; S(dresser(), sx, sy, 24, 0); Solid(V(sx, sy, 70), V(86, 166, 92), true);
+        for (const s of [-1, 1]) Glow(V(sx, sy + s * DRESSER_LAMP_Y, 24 + DRESSER_BULB_Z), V(25.6, 25.6, 24), 0xd89a50, 1);
+        Lamp(V(sx, sy, 200), { r: 1, g: 0.8, b: 0.55 }, 2, 600, false); }
+      S(stool(), dx + 30, dy - 250, 24, 0); Solid(V(dx + 30, dy - 250, 50), V(44, 44, 54), false);
+      for (const [px, py, c] of [[dx + DW / 2 + 40, dy - 300, 0xf08aa8], [dx + DW / 2 + 40, dy + 300, 0xf6d04a], [dx + DW / 2 + 40, dy, 0xa070d0]]) { S(flowerPot(), px, py, 0, 0); S(bush(36, VC.leaf2, c, Math.round(py)), px, py, POT_SOIL - 2, 0); Solid(V(px, py, 60), V(64, 64, 120), false); }
       VSPOTS.signs.push({ kind: 'wood', o: { style: 'porch', text: 'Dressing Porch', w: 700, h: 170, seed: 9, emblem: false }, at: [dx + DW / 2 - 10, dy, 292], face: [1, 0], h: 56 }); avoid.push([dx, dy, 520], [dx + DW / 2 + 200, dy, 220]);
       // the kitchen garden west of the cottage: beds of cabbages and pumpkins, a fence round three sides, a scarecrow
       { const gx = x - 800, gy = y - 150; Box(V(gx, gy, 2), V(560, 400, 3), 0x4a3424, false, false);
