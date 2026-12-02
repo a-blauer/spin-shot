@@ -314,7 +314,7 @@ const resample = (pts, step) => { const out = [pts[0]]; let last = pts[0]; for (
 // opt.arm { w, dir }: the wrist and the way the forearm leaves it (toward the elbow). The hand's own wrist then runs a
 // little way along the forearm at the forearm's size, so the hand meets the arm in one line (the sleeve's cuff goes over it).
 export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {}) {
-  return sculptGeo('hmeshC' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') : ''), () => {
+  return sculptGeo('hmeshD' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') : ''), () => {
     const chains = [], pads = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], PAD = 3.2;
     const grow = (p) => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - PAD); hi[k] = Math.max(hi[k], p[k] + PAD); } };
     const chain = (pts0, radOf, group) => { const pts = resample(pts0, 0.7), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
@@ -331,7 +331,7 @@ export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {
       const J = q.joints || [], fat = mitt ? 1.22 : 1;
       chain(q.pts, (t, c) => { let k = (q.r0 + (q.r1 - q.r0) * t) * fat; for (const j of J) k *= 1 + 0.1 * Math.exp(-(((t - j) / 0.055) ** 2)); return k * (1 + 0.14 * Math.exp(-(((c - 1.1) / 0.9) ** 2))); }, 'F');   // fuller at each joint and at the knuckle
     }
-    if (arm) { const d = nrm(arm.dir), w = arm.w; chain([add(w, mul(d, -2.6)), w, add(w, mul(d, 3.2))], (t) => 2.5 + 0.75 * t, 'P'); }
+    if (arm) { const d = nrm(arm.dir), w = arm.w; chain([add(w, mul(d, -2.6)), w, add(w, mul(d, 2.2))], (t) => 2.5 + 0.6 * t, 'P'); }
     const kF = mitt ? 1.5 : 0.14, kP = 1.0, kFP = mitt ? 1.2 : 0.55;
     // (written out flat, with nothing allocated per call: this runs a few hundred thousand times per hand)
     const CH = chains.map((F) => ({ n: F.pts.length, x: Float64Array.from(F.pts.map((p) => p[0])), y: Float64Array.from(F.pts.map((p) => p[1])), z: Float64Array.from(F.pts.map((p) => p[2])), r: Float64Array.from(F.rad), cx: F.c[0], cy: F.c[1], cz: F.c[2], R: F.R, P: F.group === 'P' }));

@@ -427,6 +427,12 @@ export class ViewModel {
     if (dist > yW + 2) { const pt = (k) => V(at.X + (to.X - at.X) * k / dist, at.Y + (to.Y - at.Y) * k / dist, at.Z + (to.Z - at.Z) * k / dist); this.Cap(parent, to, pt(yW - 1.2), 5.1 * wK, kit.cloth, 6.4 * wK); }
     return true;
   }
+  // the off hand's forearm, from its wrist (turned as the hand is turned) to the elbow
+  poseSupArm() {
+    if (!this.supArm || !this.supWrist) return;
+    const wp = this.supWrist.clone(); if (this.supHand) wp.applyQuaternion(this.supHand.quaternion);
+    this.supArm.position.copy(wp); this.supArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.supElbow.clone().sub(wp).normalize());
+  }
   // Capsule between two points (fingers, wrists, sleeves).
   Cap(parent, a, b, r, color, r2 = r) {
     const A = P3(a), Bv = P3(b), d = Bv.clone().sub(A), len = d.length();
@@ -453,7 +459,7 @@ export class ViewModel {
     for (const p of this.parts) { p.removeFromParent(); if (p.userData.merged) p.geometry.dispose(); }
     this.parts = [];
     this.bow = null; this.bowStr = null;
-    this.MagRoot = this.PumpRoot = this.SpinPart = this.CylPart = this.DoorRoot = this.support = this.supHand = this.muzzle = this.eject = this.hand = null; this.WhipCoil = null; this.whipPts = null;
+    this.supWrist = null; this.MagRoot = this.PumpRoot = this.SpinPart = this.CylPart = this.DoorRoot = this.support = this.supHand = this.muzzle = this.eject = this.hand = null; this.WhipCoil = null; this.whipPts = null;
     this.A = {};   // named moving parts: slide, hammer, bolt, lever, barrels, cover, charge, crank, emit, mag, pump, cyl...
     this.Cards = null; this.cardT = 9;
     for (const f of this.flyers || []) f.m.removeFromParent(); this.flyers = [];
@@ -1069,12 +1075,13 @@ export class ViewModel {
     const pistolHold = fl.action !== 'crank' && (spec.twoHandPistol || (fl.twin && this.A.twin)), EL = pistolHold ? [LH.wrist[0] - 0.6 * 70, LH.wrist[1] - 0.36 * 70, LH.wrist[2] - 0.72 * 70] : [-14, -33, -57];
     { const E0 = EL, W = LH.wrist; this.Mesh(hp, handMesh(LH.parts, handKey(LH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hp, LH.parts);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     const armG = this.supArm = new THREE.Group(); sp.add(armG);
-    {   // the forearm comes up from below, so it never crosses the view when the hand works the gun (a hand on a pistol's grip: see EL)
-      const E = EL, W0 = LH.wrist, dl = Math.hypot(E[0] - W0[0], E[1] - W0[1], E[2] - W0[2]), dir = [(E[0] - W0[0]) / dl, (E[1] - W0[1]) / dl, (E[2] - W0[2]) / dl];
-      const at = (k) => V(W0[0] + dir[0] * k, W0[1] + dir[1] * k, W0[2] + dir[2] * k);
-      if (!this.gnomeForearm(armG, -1, at(0.2), V(E[0], E[1], E[2]), wK)) {
-        this.Cap(armG, at(0.4), at(3.4), 3.6, Cuff);
-        this.Cap(armG, V(E[0], E[1], E[2]), at(3.0), 4.2 * wK, Sleeve, 5.6 * wK); }
+    {   // the forearm comes up from below, so it never crosses the view when the hand works the gun (a hand on a pistol's grip: see EL).
+      // It is built along its own length and posed every frame (update) from the wrist, wherever the hand has turned to,
+      // back to the elbow: when the hand rolls over to take hold of a magazine or a shell its wrist swings round the
+      // point it holds, and the arm must follow it (NOTES 189: the hand came away from its arm in reloads).
+      const W0 = LH.wrist, dl = Math.hypot(EL[0] - W0[0], EL[1] - W0[1], EL[2] - W0[2]);
+      if (!this.gnomeForearm(armG, -1, V(0, 0, 0.2), V(0, 0, dl), wK)) { this.Cap(armG, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, Cuff); this.Cap(armG, V(0, 0, dl), V(0, 0, 3.0), 4.2 * wK, Sleeve, 5.6 * wK); }
+      this.supWrist = P3(V(W0[0], W0[1], W0[2])); this.supElbow = P3(V(EL[0], EL[1], EL[2])); this.poseSupArm();
     }
     // The hand that carries a magazine (NOTES 177). Whatever the off hand is shaped to at rest (a fist on a fore grip, a
     // cup under a handguard), a magazine or a cell is carried in a hand made for it: measured from the magazine itself,
@@ -1894,6 +1901,7 @@ export class ViewModel {
             const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = new THREE.Vector3(-33, -57, 14).sub(wp).normalize();
             this.supCarryArm.position.copy(wp); this.supCarryArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), el); } }
       } else if (this.supCarry) { this.supCarry.visible = false; this.supCarryArm.visible = false; this.supHand.visible = true; this.supArm.visible = true; }
+      this.poseSupArm();
     }
     if (this.hand) { this.hand.position.copy(handOff); if (!gunSpin) this.hand.rotation.set(d2r(handRot), 0, 0); }
     if (this.SpinPart && f.action === 'saw') {
