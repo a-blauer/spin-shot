@@ -940,7 +940,7 @@ export class Hud {
     this.helpT = (this.helpT || 0) + dt;
     if (game.round > 1 || this.helpT > 900 || game.player.menu) return;   // shown for the first round only
     const a = 1;
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['Z', game.player.cls.ability.toLowerCase()]] : [], game.player.meleeSpell ? [['Q', game.player.meleeSpell().name.toLowerCase()]] : [], game.player.quickDef ? [['V', game.player.quickDef().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['E', 'grenade'], ['F', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]));
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['Z', game.player.cls.ability.toLowerCase()]] : [], game.player.quickDef ? [['Q', game.player.quickDef().name.toLowerCase()]] : [], game.player.meleeSpell ? [['HOLD Q', game.player.meleeSpell().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['E', 'grenade'], ['F', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['TAB', 'upgrades']]));
     const x = 44 * S, rh = 34 * S, w = 300 * S;
     let y = H * 0.27;
     const tip = FEAT.momentum ? ['MOMENTUM: wallrun, slide, stay airborne', 'to fire and reload faster.'] : [];
@@ -1444,7 +1444,7 @@ export class Hud {
     const cy = H * 0.36;
     this.text('PAUSED', W / 2, cy, 120 * S, GOLD, 'center', F_BIG, 400, 0.06);
     this.text('Click to resume', W / 2, cy + 52 * S, 26 * S, BONE, 'center', F_TXT, 700, 0.1);
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['Z', game.player.cls.ability.toLowerCase()]] : [], game.player.meleeSpell ? [['Q', game.player.meleeSpell().name.toLowerCase()]] : [], game.player.quickDef ? [['V', game.player.quickDef().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['E', 'grenade'], ['F', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]));
+    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['Z', game.player.cls.ability.toLowerCase()]] : [], game.player.quickDef ? [['Q', game.player.quickDef().name.toLowerCase()]] : [], game.player.meleeSpell ? [['HOLD Q', game.player.meleeSpell().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['E', 'grenade'], ['F', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]));
     const cols = 3, cw = 300 * S, rh = 42 * S, x0 = W / 2 - (cols * cw) / 2, y0 = cy + 110 * S;
     this.panel(x0 - 24 * S, y0 - 36 * S, cols * cw + 48 * S, Math.ceil(rows.length / cols) * rh + 40 * S, 'rgba(255,205,90,0.7)', 'rgba(20,10,16,0.85)', 12 * S);
     rows.forEach(([k, d], i) => {

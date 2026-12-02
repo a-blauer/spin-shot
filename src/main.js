@@ -88,6 +88,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 
 // ------------------------------------------------------------------ input
 const keys = new Set();
+let qDownAt = 0, qFired = false; const Q_HOLD = 200;   // ms Q must be held for the empowered melee
 const edges = { quick: 0, mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
 let mouseL = false, mouseR = false, lookX = 0, lookY = 0;
 let settings = {};
@@ -116,7 +117,7 @@ function onKey(e, down) {
       case 'KeyF': edges.interact = 1; break;   // use and talk (NOTES 151: was E)
       case 'KeyG': edges.ping = 1; break;
       case 'KeyB': edges.barricade = 1; break;
-      case 'KeyQ': edges.melee = 1; break;
+      case 'KeyQ': qDownAt = performance.now(); qFired = false; break;   // Q: tap for the quick melee, hold for the class's empowered melee (NOTES 190)
       case 'KeyX': edges.wield = 1; break;
       case 'KeyE': edges.grenade = 1; break;   // grenade (NOTES 151: was V)
       case 'KeyV': edges.quick = 1; break;   // the class's quick melee (NOTES 151)
@@ -136,6 +137,7 @@ function onKey(e, down) {
   } else {
     keys.delete(c);
     if (c === 'KeyC' || c === 'ControlLeft') edges.slideUp = 1;
+    if (c === 'KeyQ') { if (!qFired && qDownAt) edges.quick = 1; qDownAt = 0; }   // let go before the hold: the quick melee
   }
 }
 function saveSettings() { try { localStorage.setItem('dmh-settings', JSON.stringify(settings)); } catch (e) { /* storage unavailable */ } }
@@ -162,6 +164,7 @@ addEventListener('wheel', (e) => { if (mode !== 'play') return; if (e.ctrlKey ||
   if (e.deltaY > 0) edges.next = 1; else if (e.deltaY < 0) edges.prev = 1; }, { passive: false });
 
 function readInput() {
+  if (qDownAt && !qFired && keys.has('KeyQ') && performance.now() - qDownAt >= Q_HOLD) { edges.melee = 1; qFired = true; }
   const In = {
     fwd: Math.max(-1, Math.min(1, (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + stick.y)),
     right: Math.max(-1, Math.min(1, (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + stick.x)),

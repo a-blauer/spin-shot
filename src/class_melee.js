@@ -3,7 +3,7 @@
 //   { name, cd (seconds), range, arc (degrees, 360 = all round), pct (of spell power), knock, lift, col, extra }
 //   extra: 'stun' (seconds of stagger), 'slow', 'burn', 'pull' (drags them in instead of pushing)
 export const CLASS_MELEE = {
-  gunner: { name: 'Concussive Blast', cd: 6, range: 380, arc: 110, pct: 0.3, knock: 900, lift: 320, col: [1, 0.8, 0.35], hex: '#ffcd5a', text: 'A blast from the muzzle that knocks enemies back. 30% of spell power as damage.' },
+  gunner: { name: 'Concussive Blast', cd: 6, range: 380, arc: 110, pct: 0.3, knock: 1900, lift: 420, col: [1, 0.8, 0.35], hex: '#ffcd5a', text: 'A blast from the muzzle that knocks enemies back. 30% of spell power as damage.' },
   mage: { name: 'Warping Blast', cd: 6, range: 400, arc: 100, pct: 0.6, knock: 1500, lift: 260, col: [0.75, 0.5, 1], hex: '#b98cff', warp: true, text: 'A wave of warped air out of the palm. Enemies it does not kill are thrown back. 60% of spell power as damage.' },
   gunslinger: { name: 'Pistol Whip', cd: 4, range: 260, arc: 70, pct: 0.5, knock: 500, lift: 200, col: [1, 0.85, 0.4], hex: '#ffcd5a', extra: { stun: 1.2 }, text: 'A quick strike that knocks back and dazes. 50% of spell power as damage.' },
   brawler: { name: 'Haymaker', cd: 5, range: 300, arc: 90, pct: 0.6, knock: 1300, lift: 450, col: [1, 0.45, 0.3], hex: '#ff6a4d', text: 'A huge swing that sends enemies flying. 60% of spell power as damage.' },

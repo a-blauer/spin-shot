@@ -821,6 +821,9 @@ export class ViewModel {
       const RR = body.userData.rig, src = side < 0 ? 'R' : 'L', s = side < 0 ? 1 : -1, a = WRIST, bend = Math.PI / 2 - a;
       const A = RR['arm' + src], sl = RR['sleeve' + src], wr = RR['wrist' + src], H = RR['hand' + src];
       const limb = new THREE.Group(), ball = A.children.find((o) => o.isMesh && o.position.lengthSq() < 1e-6); limb.add(sl); limb.add(wr); if (ball) limb.add(ball);   // the shoulder's ball closes the top of the sleeve limb.scale.set(A.scale.x * RR.body.scale.x, 1, A.scale.z * RR.body.scale.z);
+      { // the upper arm carries on past the shoulder, far out of view: at full reach (a blast, a thrown box) the arm's end must never show (NOTES 190)
+        const pk = (slot) => (COSMETICS[slot] || []).find((it) => it.id === Meta.look()[slot]) || {}, cc = new THREE.Color(pk('outfit').style === 'singlet' ? (pk('tone').c != null ? pk('tone').c : 0xe2b48a) : sk.sleeve);
+        const up = new THREE.Mesh(new THREE.CylinderGeometry(13.2, 11.7, 170, 14), vmClothMat(cc, 0, false)); up.position.set(0, 86, 0); up.userData.keepMat = true; limb.add(up); }
       const wb = new THREE.Group(); wb.position.set(H.position.x, H.position.y + 6, H.position.z); wr.add(wb); wb.add(H); H.position.set(0, -6, 0); wb.rotation.z = s * bend;   // bend at the wrist, just under the glove's cuff
       const d = new THREE.Vector3(0, Math.sin(a), -Math.cos(a));   // along the forearm toward the hand
       limb.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, s * Math.cos(a), s * Math.sin(a)), d.clone().negate(), new THREE.Vector3(s, 0, 0)));
@@ -828,6 +831,7 @@ export class ViewModel {
       const g0 = new THREE.Group(); g0.scale.setScalar(CK); g0.position.copy(hand.position); g0.add(limb); hand.parent.add(g0);   // the forearm stays with the arm; only the hand turns at the wrist (wristSync)
       wrists.push({ hand, wb, Ql: limb.quaternion.clone(), Qb: wb.quaternion.clone() });
       limb.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        if (o.userData.keepMat) return;
         const U = o.material && o.material.uniforms; if (U && U.uColor) o.material = vmClothMat(U.uColor.value, U.uGlow ? U.uGlow.value : 0, o.material.vertexColors); });   // lit like the gun, not the world (the world's fog greyed it)
     };
     const arm = (side) => {
@@ -1072,7 +1076,7 @@ export class ViewModel {
     // pistol's grip (both hands on one pistol, or the second pistol of a pair) is held as the shooting hand is, so its
     // forearm runs back and down from the wrist in line with the hand, a little out to the left (NOTES 188, the user:
     // the arm stood upright under the hand and did not meet it).
-    const pistolHold = fl.action !== 'crank' && (spec.twoHandPistol || (fl.twin && this.A.twin)), EL = pistolHold ? [LH.wrist[0] - 0.6 * 70, LH.wrist[1] - 0.36 * 70, LH.wrist[2] - 0.72 * 70] : [-14, -33, -57];
+    const EL = fl.action === 'crank' ? [-14, -33, -57] : [LH.wrist[0] - 0.6 * 70, LH.wrist[1] - 0.36 * 70, LH.wrist[2] - 0.72 * 70];   // (NOTES 190: under a handguard and on a fore grip too; the arm stood upright under the hand there as well)
     { const E0 = EL, W = LH.wrist; this.Mesh(hp, handMesh(LH.parts, handKey(LH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hp, LH.parts);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     const armG = this.supArm = new THREE.Group(); sp.add(armG);
     {   // the forearm comes up from below, so it never crosses the view when the hand works the gun (a hand on a pistol's grip: see EL).
@@ -1898,7 +1902,7 @@ export class ViewModel {
         if (this.supCarry) { this.supCarry.visible = cOn; this.supHand.visible = !cOn; this.supArm.visible = !cOn;
           this.supCarryArm.visible = cOn;
           if (cOn) { this.supCarry.quaternion.copy(unRel).invert().multiply(this.carryQ);   // square to the gun: palm flat on the magazine's left side, fingers round its front, wrist below
-            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = new THREE.Vector3(-33, -57, 14).sub(wp).normalize();
+            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = new THREE.Vector3(-25, -50, 42).normalize();   // back, down and a little left of the wrist, as the resting arm is (NOTES 190)
             this.supCarryArm.position.copy(wp); this.supCarryArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), el); } }
       } else if (this.supCarry) { this.supCarry.visible = false; this.supCarryArm.visible = false; this.supHand.visible = true; this.supArm.visible = true; }
       this.poseSupArm();
