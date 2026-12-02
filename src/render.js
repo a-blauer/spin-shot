@@ -27,7 +27,7 @@ export const G = {
   blCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, blFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, blGlow: { value: new THREE.Color(0.77, 1, 0.35) },
   rim: { value: 1 },   // rim light on figures (NOTES 199)
   lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
-  shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
+  shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shMap2: { value: null }, shMat2: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
 };
 if (typeof window !== 'undefined') { window.__lxG = G; window.__lxRim = G.rim; }
 export const GRADE_GLSL = /* glsl */`
@@ -89,7 +89,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
       uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade,
-      ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShRev: G.shRev,
+      ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShMap2: G.shMap2, uShMat2: G.shMat2, uShRev: G.shRev,
       uSurf: G.surf, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow,
     },
     vertexShader: /* glsl */`
@@ -132,7 +132,16 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       ${FOG}
       ${LX_GLSL}
-      uniform sampler2D uShMap; uniform mat4 uShMat; uniform float uShRev;
+      uniform sampler2D uShMap; uniform mat4 uShMat; uniform sampler2D uShMap2; uniform mat4 uShMat2; uniform float uShRev;
+      // how much of the sun reaches this point by one shadow map (1 lit, 0 shaded), and how near the map's edge it is (0.5 at the edge)
+      float shLook(sampler2D m, mat4 M, vec3 wp, float bias, out float edge) {
+        vec4 sc = M * vec4(wp, 1.0); vec3 sp = sc.xyz / sc.w; sp.xy = sp.xy * 0.5 + 0.5; if (uShRev < 0.5) sp.z = sp.z * 0.5 + 0.5;
+        edge = max(abs(sp.x - 0.5), abs(sp.y - 0.5));
+        if (edge >= 0.5 || sp.z >= 1.0 || sp.z <= 0.0) { edge = 0.5; return 1.0; }
+        float lit = 0.0, e = 1.6 / 2048.0;
+        for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i - (i / 2) * 2) - 0.5, float(i / 2) - 0.5) * e; float d = texture2D(m, sp.xy + o).r; lit += (uShRev > 0.5 ? sp.z + bias > d : d + bias > sp.z) ? 0.25 : 0.0; }
+        return smoothstep(0.2, 0.8, lit);
+      }
       uniform vec4 uSurf; uniform vec3 uBlCap; uniform vec3 uBlFlesh; uniform vec3 uBlGlow; varying float vJ;
       #ifdef LX_SURF
       float sh31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
@@ -176,12 +185,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float ndl = dot(n, sunDir);
         float band = smoothstep(-0.03, 0.07, ndl);
         if (uLx.y > 0.0 && band > 0.0) {   // the sun's own shadows: hard-edged, and tinted like every other shaded face
-          vec4 sc = uShMat * vec4(vW + n * 3.0, 1.0); vec3 sp = sc.xyz / sc.w; sp.xy = sp.xy * 0.5 + 0.5; if (uShRev < 0.5) sp.z = sp.z * 0.5 + 0.5;
-          if (sp.x > 0.0 && sp.x < 1.0 && sp.y > 0.0 && sp.y < 1.0 && sp.z < 1.0 && sp.z > 0.0) {
-            float lit = 0.0, e = 1.0 / 2048.0;
-            for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i - (i / 2) * 2) - 0.5, float(i / 2) - 0.5) * e * 1.6; float d = texture2D(uShMap, sp.xy + o).r; lit += (uShRev > 0.5 ? sp.z + 0.0012 > d : d + 0.0012 > sp.z) ? 0.25 : 0.0; }
-            band *= mix(1.0, smoothstep(0.2, 0.8, lit), uLx.y);
-          }
+          float e1, e2, near = shLook(uShMap, uShMat, vW + n * 3.0, 0.0012, e1), far = shLook(uShMap2, uShMat2, vW + n * 9.0, 0.0022, e2);
+          float lit = mix(near, far, smoothstep(0.4, 0.49, e1));          // the close map hands over to the wide one before its own edge
+          lit = mix(lit, 1.0, smoothstep(0.4, 0.49, e2));                  // and the wide one fades out, far off, instead of stopping at a line
+          band *= mix(1.0, lit, uLx.y);
         }
         vec3 c = mix(col * shadowTint.rgb, col * litTint.rgb, band);
         float top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0);

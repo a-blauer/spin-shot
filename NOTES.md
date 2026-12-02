@@ -2366,3 +2366,8 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Now: the map is centred on the eye's position at a fixed ground level per place (`SunShadow.base`, from where the player stands on arriving, via game.shadowBase); it moves only in whole texels of its own grid; and the caster pass is a small shader that discards anything above `base + top` in world height.
 - Test: tests/lx/shadow_steady.json reads the shadow at 169 fixed ground points round the village square from seven eye positions, headings and heights; the answers match but for one to four points on shadow edges (the probe reads the map at a quarter of its size).
 - Seen on a phone: the artifact runs there with touch controls.
+
+## 203. No edge to the shadows (the user: "I can see where the shadow render cutoff is in front of me in the distance")
+- The one shadow map covered 1500 units round the player and stopped dead at its edge.
+- shadow.js now keeps two maps (`CASC`): a close one (1500 units, redrawn every other frame) and a wide one (7000 units, every sixth frame), both centred on the player, snapped to their own grids and cut at the same world height. render.js `shLook` reads either; the close map hands over to the wide one between 80% and 98% of its half-width, and the wide one fades to no shadow over the same band at its own edge, far off in the haze.
+- tests/lx/shadow_steady.json still passes; long views in Bramble Farm and Market Town show shadows running into the distance with no line.
