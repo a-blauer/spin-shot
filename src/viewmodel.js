@@ -1092,20 +1092,24 @@ export class ViewModel {
     // laid against its left side with the fingers under its foot and the thumb over, with its own cuff and sleeve. It
     // takes the place of the resting hand while the hand is away from the gun.
     this.supCarry = null; this.magGrab = null; this.carryView = false;
-    if (['mag', 'cell', 'muzzle', 'revolver', 'break', 'shell'].includes(fl.reload) && this.MagRoot && fl.carry !== false) {
+    if (['mag', 'cell', 'muzzle', 'revolver', 'break', 'shell', 'box', 'drumtop'].includes(fl.reload) && this.MagRoot && fl.carry !== false) {
       this.gun.updateMatrixWorld(true);
       const bx = new THREE.Box3(), inv = new THREE.Matrix4().copy(this.MagRoot.matrixWorld).invert(), bb = new THREE.Box3();
       this.MagRoot.traverse((o) => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); bx.union(bb); } });
       if (!bx.isEmpty()) {
         const h = bx.max.y - bx.min.y, wd = bx.max.x - bx.min.x, hd = Math.max(1.6, Math.min(4.2, (bx.max.z - bx.min.z) / 2));
-        const bar = fl.reload === 'muzzle' || fl.reload === 'revolver' || fl.reload === 'break' || fl.reload === 'shell', br = Math.max(1.6, Math.min(3.6, wd / 2));   // a rocket or a harpoon lies along the bore: it is carried from underneath, the fingers over its far side
+        const bar = fl.reload === 'muzzle' || fl.reload === 'revolver' || fl.reload === 'break' || fl.reload === 'shell' || fl.reload === 'drumtop', br = Math.max(1.6, Math.min(3.6, wd / 2));   // a rocket or a harpoon lies along the bore: it is carried from underneath, the fingers over its far side
         // What the hand does with it (NOTES 191, the user: the left hand kept doing things palm up, which is not how a hand
         // takes hold of anything). A round, a shell, a pair of shells or a speedloader lies along the bore: it is held in a
         // fist round its body, the hand in its natural turn (palm facing in toward the gun, thumb on top, fingers curled
         // under it, the index finger foremost), the wrist out to the left where the forearm comes from. A magazine is held
         // upright the same way: the palm on its left side, the fingers round its front, the thumb up its back.
         const fr = Math.max(0.9, Math.min(3.2, Math.min(wd, h) / 2));
-        const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2))) : bar ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0.64, -0.77]) :   /* turned a little palm-upward of square (40 degrees), so the wrist is below and to the left of the round and the forearm does not come between it and the eye */ fistParts([0, 0, 0], [0, 0, 1], Math.max(1.4, Math.min(3.3, hd)), [1, 0, 0]);   // a magazine: the palm on its left side, the fingers round its front, the thumb round its back, the index finger uppermost
+        const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2))) : bar ? (
+          // Which way the hand is turned depends on where the thing goes in (NOTES 193, researched per action):
+          fl.reload === 'shell' && !fl.gate ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0.87, -0.5])    // a pump gun's port is in its belly: the hand comes up from underneath, the shell lying in the curled fingers, the thumb behind it
+          : fl.reload === 'shell' ? fistParts([0, 0, 0], [1, 0, 0], fr, [0, 0, -1])                     // a lever rifle's gate is in its side: the palm faces the receiver, thumb on top, pressing the round in
+          : fistParts([0, 0, 0], [-1, 0, 0], fl.reload === 'drumtop' ? Math.max(1.2, Math.min(2.6, wd / 2)) : fr, [0, 0.7, 0.7])) :   /* shells dropped into an open breech, a rocket fed into a muzzle, a drum lifted off the top: overhand, the back of the hand to the eye */   /* turned a little palm-upward of square (40 degrees), so the wrist is below and to the left of the round and the forearm does not come between it and the eye */ fistParts([0, 0, 0], [0, 0, 1], Math.max(1.4, Math.min(3.3, hd)), [1, 0, 0]);   // a magazine: the palm on its left side, the fingers round its front, the thumb round its back, the index finger uppermost
         this.carryQ = new THREE.Quaternion();
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
         this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT }), Glove, 0, O); gloveOn(cg, CH.parts);   // one whole hand (NOTES 187)
@@ -1116,6 +1120,8 @@ export class ViewModel {
           this.Cap(ca, V(0, 0, 76), V(0, 0, 3.0), 4.2 * wK, Sleeve, 5.6 * wK); }
         this.magGrab = new THREE.Vector3((bx.min.x + bx.max.x) / 2, bx.min.y + Math.min(4.2, h * 0.45), (bx.min.z + bx.max.z) / 2);   // round its lower half
         if (bar) this.magGrab.set((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, Math.max((bx.min.z + bx.max.z) / 2, bx.max.z - 3.6));   // round its body, toward its tail
+        if (!bar && wd > 2 * Math.max(1.4, Math.min(3.3, hd)) + 1.2) { const r0 = Math.max(1.4, Math.min(3.3, hd)); this.magGrab.x = bx.min.x + r0 * 0.9; this.magGrab.z = Math.min(this.magGrab.z, bx.min.z + r0 + 0.4); }   // a wide box or drum is taken by its near left corner: the palm on its left face, the fingers round its front (NOTES 193)
+        if (fl.reload === 'drumtop') this.magGrab.set((bx.min.x + bx.max.x) / 2, bx.max.y - Math.max(1.2, Math.min(2.6, wd / 2)) * 0.6, (bx.min.z + bx.max.z) / 2);   // over the top of its rim
         if (fl.reload === 'revolver') this.magGrab.set((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z);   // over its tail: the palm behind it, the fingers round its rim (NOTES 192)
         this.magDims = [bx.max.x - bx.min.x, bx.max.y - bx.min.y, bx.max.z - bx.min.z];
       }
@@ -1947,7 +1953,7 @@ export class ViewModel {
         if (this.supCarry) { this.supCarry.visible = cOn; this.supHand.visible = !cOn; this.supArm.visible = !cOn;
           this.supCarryArm.visible = cOn;
           if (cOn) { if (this.carryView) this.supCarry.quaternion.copy(this.carryQ); else this.supCarry.quaternion.copy(unRel).invert().multiply(this.carryQ);   // square to the gun: palm flat on the magazine's left side, fingers round its front, wrist below
-            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = (this.feel.reload === 'revolver' ? new THREE.Vector3(-60, -50, 16) : new THREE.Vector3(-42, -48, 30)).normalize();   // back, down and a little left of the wrist, as the resting arm is (NOTES 190)
+            const wp = this.carryWrist.clone().applyQuaternion(this.supCarry.quaternion), el = (['revolver', 'break', 'muzzle', 'drumtop'].includes(this.feel.reload) || (this.feel.reload === 'shell' && this.feel.gate) ? new THREE.Vector3(-60, -50, 16) : new THREE.Vector3(-42, -48, 30)).normalize();   // back, down and a little left of the wrist, as the resting arm is (NOTES 190)
             this.supCarryArm.position.copy(wp); this.supCarryArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), el); } }
       } else if (this.supCarry) { this.supCarry.visible = false; this.supCarryArm.visible = false; this.supHand.visible = true; this.supArm.visible = true; }
       this.poseSupArm();

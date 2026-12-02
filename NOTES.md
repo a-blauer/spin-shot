@@ -2281,3 +2281,15 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - The user: the hand "would hold it the opposite way (where the thumb is facing down and the back of the hand is facing the player)".
 - hands.js `clawParts(r)`: the way a jar lid is taken. Palm behind the loader's tail facing forward, four fingers reaching forward round its rim (index lowest on the right, pinky upper left), thumb underneath, wrist out to the left. viewmodel.js uses it for `reload === 'revolver'`, with `magGrab` at the loader's tail and the carry elbow at (-60,-50,16) so the forearm comes in diagonally from the lower left.
 - Judged from stills (r177/hands.py).
+
+## 193. The hand's turn is chosen per action (researched), not one rule for all
+- The user: remember the revolver lesson for the next guns, but "the overhand position should only apply to certain reloads. The pump shotgun loads from the bottom so it wouldn't make sense for that one. Do some research and see what hand position makes sense for each gun."
+- THE RULE: before posing a hand, ask where the thing goes in and which side of it the hand must be on to push it there. The forearm always comes in diagonally from the lower left; never straight up at the camera. Check each hold in full-frame stills.
+- By action (viewmodel.js, where the carry hand is built):
+  - Revolver (speedloader into a swung-out cylinder): over the loader's end, back of the hand to the player, thumb underneath (`clawParts`).
+  - Pump shotgun, port in the belly (`reload 'shell'`, no `gate`): the hand comes up from UNDERNEATH, shell lying in the curled fingers parallel to the receiver, thumb behind it pushing it up into the tube. `fistParts(.., [1,0,0], fr, [0,0.87,-0.5])`, default elbow.
+  - Lever rifle, gate in the side (`gate` set): palm facing the receiver, thumb on top, round pressed in from the side. `fistParts(.., [1,0,0], fr, [0,0,-1])`, left elbow.
+  - Break action, muzzle-loaded rockets and harpoons, a drum lifted off the top: OVERHAND, back of the hand to the player. `fistParts(.., [-1,0,0], fr, [0,0.7,0.7])`, left elbow. The drum is taken over the top of its rim.
+  - Magazines and cells: a fist round the lower half, palm on the left side, fingers round the front.
+  - Belt box: taken by its near left corner, palm on its left face; the cover is slapped shut palm-down.
+- Trap hit again: a `//` comment added after `:` in a one-line ternary swallowed the else branch and the game hung on load. Use `/* */` mid-line.
