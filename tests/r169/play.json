@@ -1,0 +1,9 @@
+{"w": 1280, "h": 720, "url": "?x", "query": "", "steps": [
+{"wait": 4000},
+{"js": "(()=>{localStorage.setItem('dmh-meta-v1',JSON.stringify({created:1,stats:{},got:{},claimed:{}}));return 1;})()"},
+{"js": "(()=>{location.reload();return 1;})()"},
+{"wait": 9000},
+{"js": "(()=>{document.getElementById('playbtn').click();return 1;})()"},
+{"wait": 5000, "shot": "after_play"},
+{"js": "(()=>{const g=window.__dmh||null;return JSON.stringify({td:g?!!g.titleDraw:'nog',on:g&&g.village&&g.village.on});})()"}
+]}

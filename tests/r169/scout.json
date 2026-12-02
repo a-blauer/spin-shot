@@ -1,0 +1,9 @@
+{"w": 1280, "h": 720, "query": "", "steps": [
+{"js": "window.__dmhHold=true;const g=__dmh;g.godMode=true;window.__lv=(n)=>{g.descent.setLevel(n);g.descent.enter(1);__sim(5);for(const E of g.enemies)E.remove=true;g.hud.toasts=[];g.hud.banners=[];g.hud.roundBanner=null;g.vm.hidden=true;const A=g.descent.A();return A.dest.name+' '+JSON.stringify([A.c,A.hx,A.hy])};'ok'"},
+{"js": "__lv(1)"}, {"wait":300,"shot":"sc_1"},
+{"js": "__lv(7)"}, {"wait":300,"shot":"sc_7"},
+{"js": "__lv(12)"}, {"wait":300,"shot":"sc_12"},
+{"js": "__lv(16)"}, {"wait":300,"shot":"sc_16"},
+{"js": "__lv(18)"}, {"wait":300,"shot":"sc_18"},
+{"js": "__lv(19)"}, {"wait":300,"shot":"sc_19"}
+]}

@@ -1,4 +1,6 @@
 // Boot: fonts, atlases, audio, world build, input (pointer lock + keyboard), fixed-ish game loop.
+import { TitleBattle } from './title_battle.js';
+import { VILLAGE_IDX } from './map_descent.js';
 import { CLASSES, rollBuff, rollGunMod } from './classes.js';
 import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
@@ -222,6 +224,7 @@ function startRange() {
   if (!TEST) rangeSplash(() => start());
 }
 function start() {
+  endTitleFight();
   audio.unlock();
   preloadGunSounds(audio);
   audio.preload(['S_AimIn', 'S_AimOut', 'S_ShellDrop', 'S_HullDrop', 'S_ShellIn', 'S_Rack', 'S_HitFlesh', 'S_HitFlesh2', 'S_HitMarker', 'S_Kill', 'S_Step0', 'S_Step1', 'S_Step2', 'S_Step3', 'S_Jump', 'S_Land', 'S_Groan0', 'S_Groan1', 'S_EnemyDie', 'S_Coin', 'S_Explosion', 'S_RoundStart', 'S_Swing', 'S_SwingBig', 'S_Blade', 'S_Blunt', 'S_Zap', 'S_Part', 'S_Gib', 'S_Hurt', 'S_Enter', 'S_Clear']);
@@ -987,8 +990,20 @@ const TITLE_SHOTS = [
   { a: [-560, -150, 270], b: [-640, -1150, 270], at: [-1750, -650, 180] },   // past the shops by the water
   { a: [380, -1750, 330], b: [880, -2150, 300], at: [1500, -2700, 150] },   // down to the Training Yard
 ];   // village coordinates [x, y, height]; 14 seconds a shot
-function titleScene() { if (!game || !game.villageRT) return; try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; titleT = 0; } catch (e) { console.warn('title scene', e); } }
+function titleScene() {
+  if (!game || !game.villageRT) return;
+  try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; titleT = 0; } catch (e) { console.warn('title scene', e); }
+  try { titleFight = new TitleBattle(game); if (!titleFight.start()) titleFight = null; } catch (e) { console.warn('title fight', e); titleFight = null; }   // the last stand on Bramble Farm (NOTES 170); the village shots if it cannot be built
+}
+let titleFight = null;
+function endTitleFight() { if (!titleFight) return; try { titleFight.stop(); } catch (e) { /* gone anyway */ } titleFight = null; if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
 function titleCam(dt) {
+  if (titleFight && titleFight.on) {
+    titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT;
+    try { titleFight.tick(dt); game.fx.update(dt); } catch (err) { if (!window.__tfErr) { window.__tfErr = true; console.error(err); } }
+    const u = titleFight.cam(T), f = Math.min(u, 1 - u) * 9; title.style.setProperty('--tfade', String(Math.max(0, 1 - f / 0.8)));
+    return true;
+  }
   const V = game && game.villageRT; if (!V || !V.on) return false;
   titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT, D = 14, k = Math.floor(T / D) % TITLE_SHOTS.length, u = (T % D) / D, Sh = TITLE_SHOTS[k];
   const e = u * u * (3 - 2 * u), L = (i) => Sh.a[i] + (Sh.b[i] - Sh.a[i]) * e, [x, z] = V.w(L(0), L(1)), [tx, tz] = V.w(Sh.at[0], Sh.at[1]);
