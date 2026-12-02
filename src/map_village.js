@@ -17,6 +17,7 @@ import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lan
 import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, dummy, archeryButt, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
 import { awning, barrel, hay, bench, table, bookcase } from './descent_shapes.js';
 import { wob } from './propkit.js';
+import { shopCounter, COUNTER_TOP, till, hatPile, foldedShirts, gunRack, gemTray, gemStand, counterRevolver, shellBox, forgeHearth, bellows, axleHouse } from './village_goods.js';
 import { mutationBench, mutationRig, labBottle, specimenCage, microscope, balanceScale, fieldBook, mortar, petriTray, sporeVat, VAT, BENCH_TOP } from './village_lab.js';
 import { FEAT } from './data.js';
 
@@ -311,14 +312,11 @@ export function buildVillage(M, cx, cy) {
     // ---- Bramble & Bolt: Mossbottom's red-capped cottage at the end of the west street, its counter facing the square.
     // Clothes only now: hats piled on the counter, shirts folded, bolts of cloth on a rack, a dress form and a hat stand
     { const [x, y] = SHOP; S(shroomHouse(500, 310, 0xc8392e, VC.cream, 3), x, y, 0, 0); stemBody(x, y, 500, 310); avoid.push([x, y, 760]); bodies.push([x, y, 310 * 2.3, 1100]);
-      const ct = [x + 590, y]; Box(V(ct[0], ct[1], 42), V(90, 620, 84), VC.woodL, true, true); Box(V(ct[0] + 4, ct[1], 88), V(110, 650, 12), VC.woodD, false, false);
-      for (let i = 0; i < 6; i++) Box(V(ct[0] + 46, ct[1] - 270 + i * 108, 42), V(4, 80, 64), dark(VC.woodL, 0.85), false, false);
+      const ct = [x + 590, y]; S(shopCounter(620, 90, VC.woodL, VC.woodD), ct[0], ct[1], 0, 0); Solid(V(ct[0] + 4, ct[1], 47), V(112, 646, 94), true);   // (NOTES 180: a panelled counter, and real goods on it)
       { const [k, b] = awning(760, 300, 70, 0xc8392e, 0xf4ecd6, 8); Shape(k, b, V(ct[0] - 110, ct[1], 330), R(0, -90, 0)); }
       for (const s of [-1, 1]) Cyl(V(ct[0] + 40, ct[1] + s * 370, 160), 16, 320, VC.woodD, true, false);
       // on the counter: a brass till, a pile of hats, folded shirts, a lantern; a hat stand and a dress form beside it
-      Box(V(ct[0], ct[1] + 220, 116), V(50, 70, 44), VC.brass, false, false); Box(V(ct[0], ct[1] + 220, 144), V(40, 60, 14), dark(VC.brass, 0.7), false, false);
-      for (let i = 0; i < 3; i++) Cyl(V(ct[0], ct[1] - 200 + i * 10, 100 + i * 14), 60 - i * 8, 12, [0xc8392e, 0x3a6a8a, 0x5a8a3a][i], false, false);
-      for (let i = 0; i < 4; i++) Box(V(ct[0], ct[1] + 20 + (i % 2) * 6, 98 + i * 9), V(60, 70, 8), [0xe8d8b0, 0x8a4a5a, 0x4a6a8a, 0xd8a03a][i], false, false);
+      S(till(), ct[0] - 4, ct[1] + 226, COUNTER_TOP, 0); S(hatPile(), ct[0] + 6, ct[1] - 176, COUNTER_TOP, 0, 0.82); S(foldedShirts(), ct[0] + 4, ct[1] + 26, COUNTER_TOP, 0); S(foldedShirts([0x5a8a3a, 0xf2e4c6, 0xc8392e]), ct[0] + 2, ct[1] + 112, COUNTER_TOP, 8);
       tableLamp(ct[0] - 10, ct[1] - 290, 94); Lamp(V(ct[0] + 60, ct[1], 260), { r: 1, g: 0.8, b: 0.5 }, 2, 700, false);
       S(hatStand(), ct[0] + 120, ct[1] + 470, 0, 0); Solid(V(ct[0] + 120, ct[1] + 470, 90), V(60, 60, 180), false);
       S(dressForm(0x8a4a5a), ct[0] + 120, ct[1] - 470, 0, 180); Solid(V(ct[0] + 120, ct[1] - 470, 110), V(70, 70, 220), false);
@@ -334,19 +332,19 @@ export function buildVillage(M, cx, cy) {
     // waterwheel in the stream drives the bellows down its axle. An anvil, a quench trough, a grindstone, coal, kegs
     { const [x, y] = FORGE; S(thatchCottage(600, 480, 300, 0x9a8c78, 6), x, y, 0, 0); Solid(V(x, y, 230), V(640, 520, 460), true); avoid.push([x, y, 560]); bodies.push([x, y, 470, 900], [x + 120, y - 400, 160, 600]);
       const ct = [x + 520, y], dark2 = 0x3a2a1e;
-      Box(V(ct[0], ct[1], 42), V(90, 600, 84), 0x5a4030, true, true); Box(V(ct[0] + 4, ct[1], 88), V(110, 630, 12), dark2, false, false); for (const s of [-1, 1]) Box(V(ct[0] + 47, ct[1] + s * 250, 42), V(4, 40, 70), VC.iron, false, false);
+      S(shopCounter(600, 90, 0x5a4030, dark2), ct[0], ct[1], 0, 0); Solid(V(ct[0] + 4, ct[1], 47), V(112, 626, 94), true);
       { const [k, b] = awning(740, 300, 70, 0x3a4a5a, 0xd8c8a0, 8); Shape(k, b, V(ct[0] - 110, ct[1], 330), R(0, -90, 0)); }
       for (const s of [-1, 1]) Cyl(V(ct[0] + 40, ct[1] + s * 360, 160), 16, 320, dark2, true, false);
       // the rack behind the counter: a board on two posts, six long guns on pegs
-      { const rx = ct[0] - 205; Box(V(rx, ct[1], 190), V(14, 520, 190), dark2, false, false); for (const s of [-1, 1]) Box(V(rx, ct[1] + s * 270, 150), V(20, 20, 300), dark2, true, false);
-        for (let i = 0; i < 6; i++) { const gy = ct[1] - 210 + i * 84, l = 150 + (i % 3) * 20; Box(V(rx + 12, gy, 160 + l / 2), V(8, 8, l), VC.iron, false, false); Box(V(rx + 12, gy + 4, 140), V(10, 22, 50), [0x7a4a2a, 0x5a3a22, 0x8a5a34][i % 3], false, false); Box(V(rx + 14, gy, 210), V(6, 14, 24), VC.brass, false, false); } }
+      { const rx = ct[0] - 186; S(gunRack(520, 6, 1), rx, ct[1], 0, 0);   // (clear of the cottage's shutters, which came through the boards)
+        Solid(V(rx - 4, ct[1], 150), V(30, 580, 300), true); }
       // on the counter: a revolver on a cloth, a box of shells, a lantern
-      Box(V(ct[0], ct[1] - 100, 95), V(70, 110, 2), 0x2a4a3a, false, false); Box(V(ct[0], ct[1] - 100, 100), V(14, 60, 8), VC.iron, false, false); Box(V(ct[0], ct[1] - 124, 104), V(10, 18, 16), 0x7a4a2a, false, false);
-      Box(V(ct[0], ct[1] + 160, 106), V(40, 60, 24), 0x8a2a22, false, false); tableLamp(ct[0] - 10, ct[1] + 260, 94); Lamp(V(ct[0] + 60, ct[1], 260), { r: 1, g: 0.78, b: 0.5 }, 2, 700, false);
+      Box(V(ct[0], ct[1] - 100, 95), V(70, 110, 2), 0x2a4a3a, false, false); S(counterRevolver(), ct[0], ct[1] - 104, 96, 0);
+      S(shellBox(), ct[0] - 4, ct[1] + 168, COUNTER_TOP, 0); S(gemTray(), ct[0] + 8, ct[1] + 44, COUNTER_TOP, 0); S(gemStand(), ct[0] + 14, ct[1] - 222, COUNTER_TOP, 0);   // the jeweler's stock: a tray of cut stones, the best of them up on a stand tableLamp(ct[0] - 10, ct[1] + 260, 94); Lamp(V(ct[0] + 60, ct[1], 260), { r: 1, g: 0.78, b: 0.5 }, 2, 700, false);
       // the hearth in the yard: a stone hearth, coals, a hood and a stack, its bellows by it
-      { const fx = x + 120, fy = y - 400; Box(V(fx, fy, 50), V(200, 160, 100), 0x6a645a, true, true); Box(V(fx, fy, 101), V(150, 110, 4), 0x2a1a10, false, false); Glow(V(fx, fy, 104), V(130, 90, 6), 0xff6a1a, 2); Glow(V(fx, fy, 116), V(80, 50, 20), 0xffb04a, 2);
-        Box(V(fx, fy, 260), V(220, 180, 40), 0x4a4038, false, false); for (const sx of [-1, 1]) for (const sy of [-1, 1]) Box(V(fx + sx * 96, fy + sy * 76, 160), V(14, 14, 120), 0x4a4038, false, false); Box(V(fx, fy, 420), V(70, 70, 300), 0x5a5048, true, false); Lamp(V(fx, fy, 160), { r: 1, g: 0.5, b: 0.2 }, 2.4, 800, false); VSPOTS.smoke.push([fx, fy, 600]);
-        Box(V(fx - 150, fy, 60), V(90, 60, 40), 0x6a3a22, false, false); Box(V(fx - 150, fy, 84), V(70, 50, 8), 0x3a2a1e, false, false); Box(V(fx - 104, fy, 70), V(24, 12, 10), 0x3a2a1e, false, false);
+      { const fx = x + 120, fy = y - 400; S(forgeHearth(), fx, fy, 0, 0); Solid(V(fx, fy, 50), V(200, 160, 100), true); Solid(V(fx, fy, 400), V(80, 80, 420), true); Glow(V(fx, fy, 105), V(140, 100, 8), 0xd8480e, 2); for (const [u, v, r] of [[0, 0, 26], [-34, 14, 18], [30, -16, 20], [14, 26, 14], [-20, -24, 15]]) Glow(V(fx + u, fy + v, 110), V(r, r, 10), 0xff9a2a, 2);   // the bed of the fire, and its bright heart showing between the coals
+        Lamp(V(fx, fy, 160), { r: 1, g: 0.5, b: 0.2 }, 2.4, 800, false); VSPOTS.smoke.push([fx, fy, 630]);
+        S(bellows(), fx - 166, fy + 60, 0, 0, 0.8); Solid(V(fx - 170, fy + 60, 40), V(90, 56, 80), false);   // its nozzle into the hearth's side, its pole lying over the waterwheel's axle, which works it
         // the anvil and its hammer east of the hearth, the quench trough and the grindstone toward the counter, coal heaped
         // against the smithy wall, fuel stacked on the west wall
         S(anvil(), fx + 230, fy + 40, 0, 20); Solid(V(fx + 230, fy + 40, 50), V(70, 70, 100), false);
@@ -355,7 +353,7 @@ export function buildVillage(M, cx, cy) {
         for (let i = 0; i < 9; i++) { const a = i * 0.7, d = (i % 3) * 16; Ball(V(fx - 140 + Math.cos(a) * d, fy + 98 + Math.sin(a) * d, 10 + (2 - (i % 3)) * 8), V(30 - (i % 3) * 5, 28, 20), 0x1e1e22); }
         S(woodpile(200, 4, 2), x - 352, y - 60, 0, 90); Solid(V(x - 352, y - 60, 45), V(60, 200, 90), false); }
       // the waterwheel in the stream, its axle running back through the bellows housing to the smithy wall
-      { const wx = x - 100, wy = streamY(wx) + 230; S(waterwheel(170, 70, wy + 300 > y - 240 ? y - 240 - wy : 300), wx, wy, 90, 0); Solid(V(wx, wy, 120), V(380, 110, 240), false); Box(V(wx, y - 300, 60), V(90, 80, 120), 0x4a4038, true, false); Box(V(wx, y - 300, 124), V(100, 90, 8), 0x3a2a1e, false, false); }
+      { const wx = x - 100, wy = streamY(wx) + 230; S(waterwheel(170, 70, wy + 300 > y - 240 ? y - 240 - wy : 300), wx, wy, 90, 0); Solid(V(wx, wy, 120), V(380, 110, 240), false); S(axleHouse(), wx, y - 300, 0, 0); Solid(V(wx, y - 300, 62), V(94, 84, 124), true); }
       // a target on a post, powder kegs, a crate of shot by the counter
       { const tx = x + 120, ty = y + 320; Cyl(V(tx, ty, 90), 12, 180, dark2, true, false); for (const [d, c] of [[110, 0xf2e4c6], [80, 0xc8392e], [50, 0xf2e4c6], [22, 0xc8392e]]) Cyl(V(tx + 8 - d * 0.01, ty, 200), d, 4 + (110 - d) * 0.02, c, false, false, R(0, 90, 90)); }
       for (const [dx, dy] of [[640, 330], [705, 380], [630, 410]]) { const [k, b] = barrel(0x5a3a22, 0x1a1410); Shape(k, b, V(x + dx, y + dy, 0), R(0, dx, 0)); Solid(V(x + dx, y + dy, 55), V(84, 84, 110), true); Box(V(x + dx, y + dy, 112), V(30, 30, 4), 0xc8392e, false, false); }
