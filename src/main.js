@@ -1002,7 +1002,7 @@ function titleCam(dt) {
   if (titleFight && titleFight.on) {
     titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT;
     try { titleFight.tick(dt); game.fx.update(dt); } catch (err) { if (!window.__tfErr) { window.__tfErr = true; console.error(err); } }
-    const u = titleFight.cam(T, dt), f = Math.min(u, 1 - u) * 20; title.style.setProperty('--tfade', String(Math.max(0, 1 - f / 1.1)));   // a fade through dark only when the place changes
+    title.style.setProperty('--tfade', String(titleFight.cam(T, dt)));   // a quick dip through dark only when the place changes
     return true;
   }
   const V = game && game.villageRT; if (!V || !V.on) return false;
@@ -1314,7 +1314,7 @@ function frame(now) {
     const In = readInput();
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
   } else if (mode === 'title') {
-    game.vm.hidden = true;
+    if (!(titleFight && titleFight.on)) game.vm.hidden = true;   // the trailer shows the gun in its first-person beats
     if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }   // Thimblewick from the air (NOTES 137), or the old slow turn
     game.env.update(dt, game.camera.position, game.zone);
   }
