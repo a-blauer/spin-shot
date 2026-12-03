@@ -658,7 +658,21 @@ export class ViewModel {
     if (!this.mslash) { this.mslash = flashMesh('FX_Slash', true); this.scene.add(this.mslash); }
   }
   // string the second arm from the off-side shoulder to the second fist (view space)
+  // (NOTES 227) A hand can turn round the handle it holds. Each frame each fist is rolled about the hilt so its wrist faces
+  // its own elbow, and tipped a little toward it, so the forearm always leaves in the line of the wrist; what is left
+  // over is an ordinary bend of the wrist. Before, the fist was fixed to the sword and the forearm met it at any angle.
+  meleeAim(F, elbowWorld) {
+    const e = F.parent.worldToLocal(elbowWorld.clone()).sub(F.position), w = F.userData.wrist, sx = Math.sign(F.scale.x) || 1;
+    let want = Math.atan2(e.x, e.z) - Math.atan2(w.x * sx, w.z), d = want - F.rotation.y; d -= Math.round(d / 6.2832) * 6.2832;
+    F.rotation.y += F.userData.aimed ? d * 0.4 : d;
+    // tip: how far above or below the fist the elbow sits, against the slope the wrist is built with; kept small, a wrist only bends so far
+    const flat = Math.hypot(e.x, e.z) || 1, slope = Math.atan2(e.y, flat) - Math.atan2(w.y, Math.hypot(w.x, w.z) || 1), tip = Math.max(-0.4, Math.min(0.4, slope * 0.6));
+    const ax = Math.cos(F.rotation.y), az = -Math.sin(F.rotation.y);   // the axis across the hand, level with the hilt's cross-section
+    const tx = -tip * ax, tz = -tip * az; F.rotation.x += ((tx) - F.rotation.x) * (F.userData.aimed ? 0.4 : 1); F.rotation.z += ((tz) - F.rotation.z) * (F.userData.aimed ? 0.4 : 1);
+    F.rotation.order = 'YXZ'; F.userData.aimed = true;
+  }
   meleeArm2() {
+    if (this.mg && this.mg.visible && this.mhand1 && this.mhand1.userData.wrist) { this.mg.updateMatrixWorld(true); this.meleeAim(this.mhand1, this.mpivot.localToWorld(this.mElbow.clone())); if (this.mhand2 && this.wield) this.meleeAim(this.mhand2, new THREE.Vector3(-8.5, -19, 4)); }
     if (this.marm1 && this.mg && this.mg.visible) {   // the right forearm: elbow (on the shoulder pivot) to the right fist's wrist
       this.mg.updateMatrixWorld(true); const to = this.mhand1.localToWorld(this.mhand1.userData.wrist.clone()), from = this.mpivot.localToWorld(this.mElbow.clone()), d = to.clone().sub(from), len = d.length(); d.normalize();
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); this.marm1.position.copy(from).addScaledVector(d, len * 0.5); this.marm1.quaternion.copy(q); this.marm1.scale.set(1, Math.max(1, len), 1);
@@ -688,7 +702,8 @@ export class ViewModel {
       this.mg.visible = true; this.mg.position.set(0, 0, 0); this.mg.rotation.set(0, 0, 0);
       const C = this.mCur || (this.mCur = TP.slice()), a = 1 - Math.exp(-dt * ease);
       for (let k = 0; k < 7; k++) C[k] += (TP[k] - C[k]) * a;
-      P.position.set(C[0], C[1], C[2]); P.rotation.set(C[3], C[4], 0); tool.rotation.set(C[5], 0, C[6]); this.mshaft.rotation.y = flip;
+      P.position.set(C[0], C[1], C[2]); P.rotation.set(C[3], C[4], 0); tool.rotation.set(C[5], 0, C[6]);
+      { let d = flip - (this.mFlip || 0); d -= Math.round(d / 6.2832) * 6.2832; this.mFlip = (this.mFlip || 0) + d * (1 - Math.exp(-dt * 24)); this.mshaft.rotation.y = this.mFlip; }   // the blade turns over in the hand; it used to snap
     };
     if (!active) {
       if (this.mslash) this.mslash.visible = false;
@@ -702,8 +717,7 @@ export class ViewModel {
       // show one under the other with an arm to each. Before, you looked straight down the right forearm and the left hand hid behind it.
       TP[0] = 15 - cs * 1.5 + sh; TP[1] = -12.5 - (1 - e) * 10 + bob + cs * 4; TP[2] = -1 + cs * 2; TP[3] = 0.5 + cs * 0.62; TP[4] = 0.6 - cs * 0.3; TP[5] = -0.4 + cs * 1.2; TP[6] = 0.3 - cs * 0.2;
       if (r < 1) this.mCur = null;   // still coming up from below: follow exactly
-      // at rest the cutting edge faces in and down, toward what is in front of you, never back at your own shoulder
-      apply(EDGED ? Math.PI : 0, 15);
+      apply(EDGED ? Math.PI / 2 : 0, 15);   // (NOTES 227) at rest the cutting edge faces out, away from you, and the blade curves back toward you
       this.meleeArm2();
       return;
     }

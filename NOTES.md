@@ -2521,3 +2521,8 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Both forearms are strung each frame from elbow to that hand's wrist (`meleeArm2` now does the right arm too), so arm, cuff and hand always meet.
 - LEARNED: the hand builder's axes come out as (y, z, -x) of what you pass in, and it builds a left hand. Pass a bar along [0,0,1] with up [1,0,0] to get a fist round the local Y axis with the wrist toward +Z. `window.__fist` (tests) exposes the builder; /tmp-style check: render it alone with axes before using it anywhere new.
 - Checked in stills at rest and through the three swings.
+
+## 227. Katana: edge out, hands that turn with the arms
+- At rest the cutting edge faces out, away from you (shaft turn pi/2), with the spine and the curve toward you; it faced sideways. The turn of the blade in the hand between rest and each cut is eased (`mFlip`); it snapped.
+- `meleeAim(F, elbow)`: every frame each fist is rolled round the hilt so its wrist faces its own elbow, and tipped up to 0.4 rad toward it, eased. The forearm now always leaves in the line of the wrist and what is left is an ordinary wrist bend. Before, the fist was fixed to the sword and the forearm met it at whatever angle the swing gave.
+- Checked in stills: rest and four points of the swing.
