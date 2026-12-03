@@ -99,16 +99,20 @@ const ranks = (G) => [G.player, ...G.net.ghosts.values()].filter((T) => !T.dead)
 // ---------------------------------------------------------------- once a frame, before it decides where to go
 export function traitTick(E, dt, C) {
   const T = traitOf(E), G = E.game, { P, Pl, dist, los } = C; if (!T || E.emerge > 0) return;
-  const X = E.tx || (E.tx = { r: 2 + Math.random() * 3, h: 3 + Math.random() * 3, a: 2 + Math.random() * 2, t: 0, b: 2 + Math.random() * 2, c: 0.8 + Math.random() * 1.5, ro: 4 });   // a charger goes for you soon after it sees you
+  const X = E.tx || (E.tx = { r: 2 + Math.random() * 3, h: 5 + Math.random() * 5, a: 2 + Math.random() * 2, t: 0, b: 2 + Math.random() * 2, c: 0.8 + Math.random() * 1.5, ro: 4 });   // a charger goes for you soon after it sees you
   if (E.braceT > 0) E.braceT -= dt;
   if (E.dodgeCd > 0) E.dodgeCd -= dt;
   if (T.regen && E.sinceHit > 3 && E.health < E.maxHealth) E.health = Math.min(E.maxHealth, E.health + E.maxHealth * T.regen * dt);
   if (T.ward) G.hasWard = true;
   if (T.ranged && los && (X.r -= dt) <= 0 && dist > T.ranged.min && dist < T.ranged.max) { X.r = T.ranged.cd * (0.8 + Math.random() * 0.4); shoot(E, T.ranged, Pl); }
-  if (T.hook && los && (X.h -= dt) <= 0 && dist > 350 && dist < T.hook.range) {
-    X.h = T.hook.cd; X.hookT = 0.55; X.hookAt = P; E.windup = 1; G.fx.arc(E.pos, Pl, [0.8, 0.8, 0.7]); say(E, 'HOOK');
+  // (NOTES 214) Hooks were each enemy's own business: every one pulled every 7 s, so a pack of frogs pulled you again and
+  // again with no way out, and it was half the damage a player took in the Fen. Now the pack shares one hook: after any
+  // hook starts, nothing else starts one at that player for 6 s; each enemy's own wait is longer and uneven; the wind-up
+  // is longer; a dash at the moment it lands slips it; the pull is shorter and hurts half as much.
+  if (T.hook && los && (X.h -= dt) <= 0 && dist > 350 && dist < T.hook.range && G.time >= (P.hookFreeT || 0)) {
+    X.h = T.hook.cd * 1.6 * (0.8 + Math.random() * 0.5); P.hookFreeT = G.time + 6; X.hookT = 0.8; X.hookAt = P; E.windup = 1; G.fx.arc(E.pos, Pl, [0.8, 0.8, 0.7]); say(E, 'HOOK');
   }
-  if (X.hookT > 0) { X.hookT -= dt; E.stop(); if (X.hookT <= 0) { E.windup = 0; const Q = X.hookAt; if (Q && !Q.dead && E.canSee(Q.pos) && Q.pos.distanceTo(E.pos) < T.hook.range + 200) { const d = flatN(E.pos.clone().sub(Q.pos)); G.fx.arc(E.pos, Q.pos, [1, 0.9, 0.7]); Q.applyKnockback(d.multiplyScalar(1250).add(V3(0, 260, 0))); Q.receiveDamage(E.attackDamage * 0.4, E, false); G.audio.playAt('S_Grapple', E.pos, 0.8, 0.8); } } }
+  if (X.hookT > 0) { X.hookT -= dt; E.stop(); if (X.hookT <= 0) { E.windup = 0; const Q = X.hookAt; if (Q && !Q.dead && !(Q.dashT > 0) && E.canSee(Q.pos) && Q.pos.distanceTo(E.pos) < T.hook.range + 100) { const d = flatN(E.pos.clone().sub(Q.pos)); G.fx.arc(E.pos, Q.pos, [1, 0.9, 0.7]); Q.applyKnockback(d.multiplyScalar(900).add(V3(0, 220, 0))); Q.receiveDamage(E.attackDamage * 0.2, E, false); G.audio.playAt('S_Grapple', E.pos, 0.8, 0.8); } } }
   if (T.trail && E.grounded && (X.t += dt) > T.trail.every) { X.t = 0; G.hazards.fire(ground(G, E.pos), E.attackDamage * T.trail.dps, T.trail.r, T.trail.life, T.trail.color); }
   if (T.bomb && (X.b -= dt) <= 0 && Math.hypot(Pl.x - E.pos.x, Pl.z - E.pos.z) < 260) { X.b = T.bomb.cd; const at = ground(G, Pl); G.hazards.marker(at, E.attackDamage * 0.6, T.bomb.r, 0.7, T.bomb.color); G.hazards.fire(at, E.attackDamage * T.bomb.dps, T.bomb.r, T.bomb.life, T.bomb.color); }
   auraTick(E, T, X, dt, dist);

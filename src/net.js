@@ -174,9 +174,12 @@ export const Net = {
       G.animT = (G.animT || 0) + dt; G.spd = (G.spd || 0) + (Math.hypot(G.vel.x, G.vel.z) - (G.spd || 0)) * Math.min(1, dt * 4);   // speed eased slower: positions come about ten times a second
       { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (town) unposeHeld(G.char); else { if (R && R.held) R.held.holder.visible = true; G.kick = Math.max(0, (G.kick || 0) - dt * 6); poseHeld(G.char, G.kick, Math.max(-0.6, Math.min(0.6, G.pitch || 0))); } }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
     }
-    // getting a teammate up: stand by them and hold E
+    // getting a teammate up: stand by them
     this.reviveTarget = null; this.rvPeer = '';
-    if (!P.dead) { let bd = 240; for (const G of this.ghosts.values()) { if (!G.down || !G.fresh) continue; const d = G.pos.distanceTo(P.pos); if (d < bd) { bd = d; this.reviveTarget = G; } } if (this.reviveTarget && P.input && P.input.useHeld && !P.inMenu()) this.rvPeer = this.reviveTarget.peer; }
+    if (!P.dead) { let bd = 260; for (const G of this.ghosts.values()) { if (!G.down || !G.fresh) continue; const d = G.pos.distanceTo(P.pos); if (d < bd) { bd = d; this.reviveTarget = G; } } if (this.reviveTarget) this.rvPeer = this.reviveTarget.peer; }   /* (NOTES 214) it was hold F: a phone or a pad has no F to hold, so there a teammate could not be got up at all. Now standing beside them does it. */
+    // (NOTES 214) dead for good with a teammate still up: you watch through a camera behind one of them; fire or jump moves to the next
+    { const live = P.dead && !P.downed && g.phase !== 'GameOver' && !g.victory ? [...this.ghosts.values()].filter((G) => G.fresh && !G.dead) : [];
+      if (!live.length) this.spec = null; else { if (P.input && (P.input.firePressed || P.input.jump || P.input.next)) this.specI = (this.specI | 0) + 1; this.spec = live[(this.specI | 0) % live.length]; } }
     if (P.downed) { let by = null; for (const G of this.ghosts.values()) if (!G.dead && G.fresh && G.rv === this.me && G.pos.distanceTo(P.pos) < 300) by = G; P.tickDowned(dt, !!by, by ? by.name : ''); }
     if (P.input && P.input.ping && !P.dead && !P.inMenu()) g.ping();
     this.tp -= dt;

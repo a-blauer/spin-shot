@@ -335,7 +335,12 @@ SIG.Lawman = SIG['Lawman AR'];   // the Gold Rush became the Lawman and carries 
     if (typeof S.proc === 'number') S.proc = half(S.proc); else if (S.proc) for (const f in S.proc) S.proc[f] = half(S.proc[f]);
     if (S.aff) for (const f in S.aff) S.aff[f] = half(S.aff[f]); } }
 export const sigAmp = sig2Amp, sigAfter = sig2After;
-export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.name] && (globalThis.__sigAll || Meta.gunMaxed(W.name)) && SIG[W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
+// (NOTES 214) The oddities (signatures2.js) are not guns with a rule on top: the rule IS how they fire and feed. Gated
+// behind level 30 with the rest, a Come-Back Kid was one boomerang that never came back and an Old Faithful had one
+// shot. Theirs is always on.
+const ODD = new Set(Object.keys(SIG2));
+export const sigCore = (name) => ODD.has(name);
+export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.name] && (globalThis.__sigAll || ODD.has(W.name) || Meta.gunMaxed(W.name)) && SIG[W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
 // a gun's own running state lives on its slot and is thrown away when the slot holds a different gun
 export function sigState(S) { if (!S.sg || S.sg.def !== S.def) S.sg = { def: S.def }; return S.sg; }
 // how much more often an on-hit part of kind `fx` goes off on this gun

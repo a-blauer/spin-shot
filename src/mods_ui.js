@@ -5,7 +5,7 @@
 import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
-import { SIG } from './signatures.js';
+import { SIG, sigCore } from './signatures.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
 import { FUSIONS, TRIOS, duoOf } from './cores.js';
@@ -151,7 +151,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Sockets open at levels 4, 8, 12, 16, 20 and 25, and the special at ${GUN_MAX}.">?</span></div></div>`;
     h += '</div>';
     if (!me) {
-      const sg = SIG[gun], ev = Meta.gunEvolved(gun), Hy = Meta.hybridOf(gun);
+      const sg = SIG[gun], ev = Meta.gunEvolved(gun) || sigCore(gun), Hy = Meta.hybridOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
       if (sg) h += ev ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">${top ? 'Ready to evolve at the Lectern.' : `Evolve it at the Lectern once it reaches level ${GUN_MAX}.`}</span></div></div>`;
       h += Hy ? `<div class="sig hy"><span class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</span><div><b>Hybrid, level ${Hy.lv}</b>${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}</div></div>` : '<div class="sig off"><div style="color:#b8a888">Hybrid socket empty. Mother Inkcap can bind two rank 10 mods into it at the Lectern.</div></div>';
     }

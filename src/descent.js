@@ -460,6 +460,11 @@ export class Descent {
     if (this.raid && Array.isArray(d[9])) this.raid.sync(d[9]);
     // a stretch deeper in the same room: the same steps the host took (the round number, the caps, the round hooks)
     { const dp = d[10] | 0, stg = d[11] | 0; if (room === this.room && !this.cleared && dp > this.depth && dp <= RAID_DEPTH) { this.stage = Math.min(STAGES - 1, stg); this.stepDeeper(dp); } }
+    // (NOTES 214) A level's five stretches: the host counts them off the horde, which a teammate's game never sees, so a
+    // teammate stayed on the first all level: one class-level credit where the host got five, no refreshed drop caps, no
+    // class spells coming up. The host's stretch number is in the packet; a teammate takes the same steps when it moves.
+    if (LEVELS && room === this.room && !this.cleared && !this.host) { const stg = Math.min(LEVEL_STRETCHES - 1, d[11] | 0);
+      while (this.stage < stg) { this.stage++; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } } }
     if (seq === this.seen || room < 1 || room > ROOMS) return;
     this.seen = seq;
     if (room !== this.room) {

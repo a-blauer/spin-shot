@@ -928,7 +928,7 @@ export class Player {
     const G = this.game;
     if (helped) { this.reviveP = Math.min(1, (this.reviveP || 0) + dt / 3); if (this.reviveP >= 1) { this.pickedUp(by); return; } }
     else { this.reviveP = Math.max(0, (this.reviveP || 0) - dt * 0.5); this.bleed -= dt; }
-    if (this.bleed <= 0) { this.downed = false; G.fx.gibs(this.pos, hexRGB(0xB0603A), 1, 16); this.play('S_Gib', 0.8); this.toast('You bled out. You respawn next round if a teammate survives.', '#ff9a4d'); }
+    if (this.bleed <= 0) { this.downed = false; G.fx.gibs(this.pos, hexRGB(0xB0603A), 1, 16); this.play('S_Gib', 0.8); this.toast('You bled out. You are watching your team now.', '#ff9a4d'); }
   }
   pickedUp(by) {
     const G = this.game; this.dead = false; this.downed = false; this.health = Math.round(this.maxHealth * 0.4); this.invuln = 3; this.safeT = 3; this.vel.set(0, 0, 0); G.vm.hidden = false; G.coopDown = false;
@@ -1687,6 +1687,18 @@ export class Player {
       G.audio.setMuffle(low ? 0.35 + 0.5 * k : 0);
       if (low) { this.heartbeat -= dt; if (this.heartbeat <= 0) { this.heartbeat = 0.9 - 0.3 * k; this.play('S_Heartbeat', 0.6 + 0.25 * k, 1 + 0.12 * k); } }
     }
+    // (NOTES 214) spectating: the camera sits behind and above the teammate being watched, pulled in if a wall is in the
+    // way, and eased so it does not snap about with their ten-a-second positions. You go where they go, so the world
+    // around them is the one that is drawn.
+    { const sp = G.net && G.net.spec;
+      if (sp && this.dead && !this.downed) {
+        const tgt = sp.pos.clone(); tgt.y += 40; const back = sp.forward.clone().multiplyScalar(-1); back.y = 0.42; back.normalize();
+        let d = 340; const h = G.phys.raycast(tgt, back, d + 30); if (h && h.distance < d + 30) d = Math.max(60, h.distance - 30);
+        const want = tgt.clone().addScaledVector(back, d);
+        if (!this.specCam || this.specCam.distanceTo(want) > 1500) this.specCam = want.clone(); else this.specCam.lerp(want, Math.min(1, dt * 6));
+        cam.position.copy(this.specCam); cam.lookAt(tgt.x + sp.forward.x * 120, tgt.y + 20, tgt.z + sp.forward.z * 120); cam.updateMatrixWorld();
+        this.pos.copy(sp.pos); this.vel.set(0, 0, 0);
+      } else this.specCam = null; }
   }
 
   // ------------------------------------------------------------------ combat

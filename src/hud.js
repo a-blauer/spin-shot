@@ -338,6 +338,7 @@ export class Hud {
 
   drawVignette(game, P) {
     const g = this.g, W = this.W, H = this.H;
+    if (game.net && game.net.spec && P.dead && !P.downed) { this.hurtFx = []; return; }   // spectating: a clean lens
     if (this.hurtFx && this.hurtFx.length && this.icons) {
       const dt = 1 / 60, I = this.icons.img;
       for (const f of this.hurtFx) {
@@ -900,7 +901,7 @@ export class Hud {
     const T = game.net.reviveTarget;
     if (T && !P.dead && !P.menu) {
       const y = H * 0.62, w = 300 * S;
-      this.hints(`[F] Hold to get ${T.name} up`, W / 2, y, 22 * S, 'center');
+      this.text(`GETTING ${String(T.name).toUpperCase()} UP  -  STAY CLOSE`, W / 2, y, 22 * S, '#7fe0ff', 'center', F_BIG, 400, 0.06);
       g.fillStyle = 'rgba(10,6,10,0.7)'; g.fillRect(W / 2 - w / 2, y + 16 * S, w, 10 * S); g.fillStyle = '#7fe0ff'; g.fillRect(W / 2 - w / 2, y + 16 * S, w * clamp(T.rp || 0, 0, 1), 10 * S);
     }
   }
@@ -1314,6 +1315,15 @@ export class Hud {
   }
   drawDeath(game, P, W, H, S) {
     const g = this.g;
+    { const sp = game.net && game.net.spec;   // (NOTES 214) dead with a teammate up: you are watching them, so no red curtain
+      if (sp && !P.downed) {
+        const w = 460 * S, x = W / 2 - w / 2, y = 26 * S;
+        g.fillStyle = 'rgba(12,8,12,0.72)'; g.fillRect(x, y, w, 74 * S); g.fillStyle = '#ffd24a'; g.fillRect(x, y, w, 3 * S);
+        this.text(`SPECTATING ${String(sp.name).toUpperCase()}`, W / 2, y + 32 * S, 26 * S, '#f2e8d5', 'center', F_BIG, 400, 0.06);
+        g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(x + 30 * S, y + 42 * S, w - 60 * S, 6 * S); g.fillStyle = '#7fd35a'; g.fillRect(x + 30 * S, y + 42 * S, (w - 60 * S) * clamp(sp.hp || 0, 0, 1), 6 * S);
+        this.text(game.touch ? 'Tap fire for the next teammate' : 'Click or jump for the next teammate', W / 2, y + 66 * S, 15 * S, 'rgba(242,232,213,0.75)', 'center', F_TXT, 600, 0.04);
+        return;
+      } }
     const t = game.time - (game.deathTime || game.time);
     g.fillStyle = `rgba(30,4,8,${clamp(t * 0.6, 0, 0.78)})`; g.fillRect(0, 0, W, H);
     if (t < 0.8) return;

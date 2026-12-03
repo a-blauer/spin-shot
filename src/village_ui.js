@@ -21,7 +21,7 @@ import { CLASSES } from './classes.js';
 import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
 import { DATA } from './data.js';
-import { SIG } from './signatures.js';
+import { SIG, sigCore } from './signatures.js';
 import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
@@ -214,7 +214,8 @@ export function makeVillageUI(H) {
     if (!sg) h += '<p class="dim">This gun has no special to wake.</p>';
     else {
       h += `<p><b>${esc(sg.name)}</b>: ${esc(sg.short || '')}</p>`;
-      if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. Its special is on.</p>';
+      if (sigCore(lgun)) h += '<p class="ok">This is how it works, so it is always on. Nothing to evolve.</p>';
+      else if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. Its special is on.</p>';
       else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}.</p>`;
       else h += `<button class="vp-btn" data-evolve ${Meta.shards() >= EVOLVE_SHARDS ? '' : 'disabled'}>Evolve  ${itemPic('shard', 24)} ${EVOLVE_SHARDS}</button>${Meta.shards() < EVOLVE_SHARDS ? '<p class="dim">You need a Psiloshard. Any enemy can drop one; elites and bosses far more often.</p>' : ''}`;
     }

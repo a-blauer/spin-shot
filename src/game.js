@@ -587,7 +587,7 @@ export class Game {
   }
   openCasino() {} closeCasino() {}
   ringBell() { this.toggleBarricade(); }
-  playerDied() { if (this.net.active && !this.net.allDead()) { this.deathTime = this.time; this.coopDown = true; this.hud.toast(this.player.downed ? 'You are down. A teammate can get you up: they hold E beside you.' : 'You are down. You respawn next round if a teammate survives.', '#ff9a4d'); return; } this.gameOver(); }
+  playerDied() { if (this.net.active && !this.net.allDead()) { this.deathTime = this.time; this.coopDown = true; this.hud.toast(this.player.downed ? 'You are down. A teammate can get you up by standing beside you.' : 'You are down. You respawn next round if a teammate survives.', '#ff9a4d'); return; } this.gameOver(); }
   gameOver() { if (this.phase === 'GameOver') return; this.coopDown = false; Meta.bump('runs'); Meta.save(); this.phase = 'GameOver'; this.deathTime = this.time; this.audio.play('S_Lose', 1, 0.7); }
 
   // which strain of the Blight grows here: in the Descent it changes every four rooms down; each map has its own
