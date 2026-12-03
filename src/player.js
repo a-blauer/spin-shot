@@ -214,7 +214,7 @@ export class Player {
     this.recompute();
     if (this.stat('SwapGuard') > 0) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }   // Holster II: the gun you swap to guards the swap
     if (this.stat('SwapReload') > 0 && prev.def >= 0) { const take = Math.min(this.magSize(prev) - prev.ammo, prev.reserve); if (take > 0) { prev.ammo += take; prev.reserve -= take; } this.swapBuffT = 2; this.swapBuffAmt = this.stat('SwapReload'); }   // Two-Gun Kid
-    if (this.jewel('swapReload')) this.topUp(this.weapons[i]);   // Brass Ring
+    if (this.jewel('swapReload')) { const S2 = this.weapons[i]; if (S2 && S2.def >= 0 && S2.ammo <= 0 && S2.reserve > 0) { S2.ammo = 1; S2.reserve--; } }   // (NOTES 218) Copper Band now: an empty gun comes up with one round, out of its reserve (it was a full reload)
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
   cycleWeapon(dir) {
@@ -1120,9 +1120,9 @@ export class Player {
       if (has.burn || has.slow || has.bleed || has.shock) { this.ctgT = G.time + 0.05; const near = G.enemies.filter((O) => O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < 450).sort((a, b) => a.pos.distanceTo(E.pos) - b.pos.distanceTo(E.pos)).slice(0, 2);
         const from = E.pos.clone().add(V3(0, 40, 0)), col = has.burn ? [1, 0.5, 0.12] : has.shock ? [0.6, 0.8, 1] : has.bleed ? [0.85, 0.1, 0.15] : [0.55, 0.88, 1];
         for (const O of near) { if (has.burn) O.applyBurn(has.burn, 3); if (has.slow) O.applySlow(has.slow, 2.5); if (has.bleed) O.applyBleed(has.bleed * 0.6); if (has.shock) O.shockT = G.time + 3; G.fx.toward ? G.fx.tracer(from, O.pos.clone().add(V3(0, 40, 0)), col, 4, 0.18) : 0; G.fx.partHit(has.burn ? 'fire' : has.shock ? 'shock' : has.bleed ? 'blood' : 'ice', O.pos.clone().add(V3(0, 40, 0))); } } }
-    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting) { const S = this.slot, m = this.magSize(S); if (S.ammo < m) S.ammo = Math.min(m, S.ammo + 2); }   // Works Amulet
-    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.5);   // Rot Amulet
-    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 1); }   // Vale Amulet
+    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting) { const S = this.slot, m = this.magSize(S), v = m / 15, n = Math.floor(v) + (Math.random() < v - Math.floor(v) ? 1 : 0); if (n > 0 && S.ammo < m) S.ammo = Math.min(m, S.ammo + n); }   // Works Amulet (NOTES 218): by the magazine's size, one round for every 15 it holds, the remainder a chance (it was 2 for every gun, a sniper's included)
+    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.5);   // Vale Amulet (NOTES 218; was the Rot Amulet's)
+    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 0.5); }   // Rot Amulet (NOTES 218; was the Vale Amulet's, a full second)
   }
   // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while the trigger is held, from its own
   // magazine that never runs dry. Crossfire aims it at the nearest enemy you are not aiming at, and it fires at that

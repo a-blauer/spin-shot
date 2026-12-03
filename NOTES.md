@@ -2467,3 +2467,8 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Pictures: none of their own yet; mod_art.js ART_OF borrows the nearest general mod's picture in the spell's colour.
 - Check: tests/r217/spellmods.json (sockets, wrong-class refused, stats at rank 10, every spell cast with them on, 41 Sentry element procs in 8 s with all four at rank 10).
 - Not done: variants (Triple Fireball, Comet, Ball Lightning, Prism) take the mods only where they share the code above (the Comet's burst and Triple do; Ball Lightning and Prism's beam do not take Forking/Stunning; Prism takes Power).
+
+## 218. Jewellery reordered by strength (the user's list)
+- Effects moved between pieces; names, costs and materials stay. Copper Band (levels 1-4) <-> Brass Ring (9-12): the Copper Band now has the swap effect, the Brass Ring has full-rate bounce procs. Moss Ring (5-8) <-> Crystal Ring (13-16): Moss gives a crit its round back, Crystal lets a gun hold one mod twice (UI text says Crystal Ring now). Vale Amulet (1-4) <-> Rot Amulet (17-19): Vale takes 0.5 s off Q a kill, Rot takes time off spell cooldowns on spell kills.
+- Altered: swap effect: an EMPTY gun you swap to comes up with one round from its reserve (was a full reload). Lantern Ring: the reload on a cast, once every 15 s. Spell-kill cooldown: 0.5 s a kill (was 1). Works Amulet: rounds back by magazine size, one for every 15 it holds, the remainder a chance (Intervention 0.31 a kill, Quarter Horse 0.94, Copperhead 1.77, Iron Mule 6.65; it was 2 for every gun).
+- A player already wearing one of the swapped pieces now has its new effect.
