@@ -92,11 +92,11 @@ export const SPELLS = [
   // ---------------------------------------------------------------- gunslinger
   { key: 'quickhands', name: 'Quick Hands', rar: 0, cls: 'gunslinger', kind: 'passive', on: 'reload', cd: [10, 6], s1: 'When you start a reload, it finishes at once.', s2: 'Your gun also fires 25% faster for 4 seconds after.',
     sym: '<path d="M9 2h7v6.5l-1.6 13h-3.8L9 8.5z"/>' + C('<path d="M11.2 5h2.6M11.2 8h2.6"/>') + S('<path d="M1.5 9h4.5M1 13h5M2 17h4"/>') },
-  { key: 'fan', name: 'Fan the Hammer', rar: 1, cls: 'gunslinger', kind: 'active', cd: [8, 5], s1: 'Fire 6 quick shots, each at a different enemy in front of you.', s2: 'Fire 10 shots that hit harder.',
+  { key: 'fan', name: 'Fan the Hammer', rar: 1, cls: 'gunslinger', kind: 'active', cd: [8, 5], s1: 'Draw a golden revolver and fan 6 quick shots, each at a different enemy in front of you.', s2: 'Fire 10 shots that hit harder.',
     sym: '<circle cx="7" cy="17" r="5.2"/><circle cx="7" cy="14.6" r="1.2" fill="var(--c,#fff)"/><circle cx="9.3" cy="17.9" r="1.2" fill="var(--c,#fff)"/><circle cx="4.7" cy="17.9" r="1.2" fill="var(--c,#fff)"/>' + S('<path d="M11.5 12.5l9-8M12.8 15.6l9.4-3M10.2 10.2l3.4-8"/>') },
   { key: 'ricochet', name: 'Ricochet Rounds', rar: 2, cls: 'gunslinger', kind: 'active', cd: [18, 12], s1: 'For 8 seconds, each of your hits bounces to another enemy nearby.', s2: 'For 12 seconds, and each hit bounces on to 2 more enemies.',
     sym: S('<path d="M2.5 20L8.5 5l6 15 4.6-11.5" stroke-dasharray="2.6 2.4"/>') + '<rect x="18.3" y="2" width="3.6" height="6.4" rx="1.8" transform="rotate(22 20.1 5.2)"/>' },
-  { key: 'highnoon', name: 'High Noon', rar: 3, cls: 'gunslinger', kind: 'active', cd: [30, 20], s1: 'Lock onto up to 6 enemies you can see. A second later, every one of them is shot for heavy damage.', s2: 'Up to 12 enemies, and each shot explodes.',
+  { key: 'highnoon', name: 'High Noon', rar: 3, cls: 'gunslinger', kind: 'active', cd: [30, 20], s1: 'Draw the golden revolver and mark up to 10 enemies you can see. A second later, every one of them is shot for heavy damage.', s2: 'Up to 16 enemies, and each shot explodes.',
     sym: '<circle cx="12" cy="12" r="6"/>' + S('<path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>') + C('<path d="M12 12V7.6"/>', 2.2) + '<circle cx="12" cy="12" r="1.3" fill="var(--c,#fff)"/>' },
   // ---------------------------------------------------------------- brawler
   { key: 'haymaker', name: 'Haymaker', rar: 0, cls: 'brawler', kind: 'active', cd: [6, 4], s1: 'Punch a shockwave forward that hurls the enemies in front of you.', s2: 'A wider, harder wave that stuns them.',

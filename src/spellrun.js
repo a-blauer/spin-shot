@@ -717,21 +717,24 @@ FX.quickhands = { go(I, n) {
   const P = I.P; if (!P.reloading) return false; P.reloadT = Math.min(P.reloadT, 0.06); if (n > 1) I.buff('quickhands', 4);
   const h = I.hand(); I.G.fx.sparks(h, UP, GOLDC, 8); I.G.fx.flash(h, GOLDC, 60, 0.08, false); P.play('S_MagIn', 0.8, 1.35); P.play('S_Rack', 0.5, 1.4);
 } };
+const GOLD_GUN = 'Saloon Six';   // the Gunslinger's spell gun: the big revolver, in gold (viewmodel.spellGun)
 FX.fan = { go(I, n) {
   const G = I.G, P = I.P, R = hn(I), N = n > 1 ? 10 : 6, L = I.inView(1900, 0.85).slice(0, N); if (!L.length) return false;
+  if (G.vm.spellGun) G.vm.spellGun(GOLD_GUN, 0.22 + N * 0.065 + 0.45); P.fireCd = Math.max(P.fireCd, 0.22 + N * 0.065 + 0.3); P.reloading = false; P.play('S_Switch', 0.8, 1.3);   // (NOTES 220) out comes the golden revolver
   for (let j = 0; j < N; j++) { const E = L[j % L.length];
-    I.after(j * 0.065, () => { if (P.dead) return; const mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(); const T = I.ok(E) ? E : I.inView(1900, 0.85)[0]; if (!T) return;
+    I.after(0.22 + j * 0.065, () => { if (P.dead) return; if (G.vm.fire) G.vm.fire(0.9); const mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(); const T = I.ok(E) ? E : I.inView(1900, 0.85)[0]; if (!T) return;
       const at = T.pos.clone().add(V3(rnd(-8, 8), (T.half || 50) * 0.4, rnd(-8, 8))); G.fx.tracer(mz, at, [1, 0.85, 0.45], 5, 0.07); G.fx.flash(mz, [1, 0.85, 0.5], 50, 0.05, false);
       I.hurt(T, R * (n > 1 ? 0.9 : 0.7), at, at.clone().sub(mz).normalize(), [1, 0.85, 0.45]); G.fx.sparks(at, UP, [1, 0.85, 0.45], 4);
       P.play('S_Revolver', 0.75, 1.05 + Math.random() * 0.1, 0.05); P.addKick(0.6, rnd(-0.4, 0.4)); P.addShake(0.15); }); }
 } };
 FX.ricochet = { go(I, n) { I.buff('ricochet', n > 1 ? 12 : 8); I.G.hud.floater(I.P.eye().add(I.aimDir().multiplyScalar(160)), 'RICOCHET', GOLDC, 1); I.P.play('S_Ricochet', 0.8, 1); } };
 FX.highnoon = {
-  go(I, n) { const L = I.inView(3200, 1.0).slice(0, n > 1 ? 12 : 6); if (!L.length) return false; I.st.hn = { t: 1, L, z: 0 }; I.P.play('S_Bell', 0.7, 1.6); I.P.play('S_AimIn', 0.8, 0.8); I.G.fx.flash(I.P.pos, GOLDC, 200, 0.2, false); },
+  go(I, n) { const L = I.inView(3200, 1.0).slice(0, n > 1 ? 16 : 10); if (!L.length) return false; I.st.hn = { t: 1, L, z: 0 };   // (NOTES 220) ten marks (it was six), sixteen upgraded
+    if (I.G.vm.spellGun) I.G.vm.spellGun(GOLD_GUN, 1 + L.length * 0.045 + 0.6); I.P.fireCd = Math.max(I.P.fireCd, 1 + L.length * 0.045 + 0.35); I.P.reloading = false; I.P.play('S_Switch', 0.8, 1.2); I.P.play('S_Bell', 0.7, 1.6); I.P.play('S_AimIn', 0.8, 0.8); I.G.fx.flash(I.P.pos, GOLDC, 200, 0.2, false); },
   tick(I, n, dt) { const H = I.st.hn; if (!H) return; const G = I.G, P = I.P; H.t -= dt; H.z -= dt;
     if (H.t > 0) { if (H.z <= 0) { H.z = 0.1; for (const E of H.L) if (I.ok(E)) G.fx.add({ pos: E.pos.clone().add(V3(0, (E.half || 60) + 46, 0)), life: 0.12, size0: 52 - H.t * 16, size1: 52 - H.t * 16, rot: 45, c0: [1, 0.82, 0.3, 0.95], tex: 'FX_Cross', glow: 2.2 }); if (Math.random() < 0.6) P.play('S_SlotTick', 0.35, 1.4); } return; }
     I.st.hn = null; const R = hn(I);
-    H.L.forEach((E, j) => I.after(j * 0.045, () => { if (!I.ok(E) || P.dead) return; const mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(), at = E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
+    H.L.forEach((E, j) => I.after(j * 0.045, () => { if (!I.ok(E) || P.dead) return; if (G.vm.fire) G.vm.fire(1.2); const mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(), at = E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
       G.fx.tracer(mz, at, [1, 0.9, 0.55], 7, 0.1); G.fx.flash(mz, GOLDC, 70, 0.06, false); G.fx.execute(at, [1, 0.8, 0.3]);
       I.hurt(E, R * (n > 1 ? 3 : 2.5), at, at.clone().sub(mz).normalize(), GOLDC); if (n > 1) I.blast(at, 160, R * 0.8, [1, 0.7, 0.3]);
       P.play('S_Revolver', 0.9, 0.85 + j * 0.02, 0.03); P.addKick(0.9, rnd(-0.5, 0.5)); P.addShake(0.25); })); },

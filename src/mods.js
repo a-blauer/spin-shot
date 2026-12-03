@@ -50,10 +50,6 @@ export const MODS = [
   { id: 'st_stun', name: 'Storm: Stunning', stat: 'StormStun', per: 0.03, spell: 'storm', cls: 'mage', text: 'chance for a lightning bolt to stun' },
   { id: 'ult_dur', name: 'Wild Magic: Duration', stat: 'WildDur', per: 0.05, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic duration' },
   { id: 'ult_pow', name: 'Wild Magic: Power', stat: 'WildPower', per: 0.08, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic damage from spell power' },
-  { id: 'tur_fire', name: 'Sentry: Fire Rounds', stat: 'TurFire', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to set enemies on fire' },
-  { id: 'tur_ice', name: 'Sentry: Frost Rounds', stat: 'TurIce', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to chill and slow enemies' },
-  { id: 'tur_blood', name: 'Sentry: Barbed Rounds', stat: 'TurBlood', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to make enemies bleed' },
-  { id: 'tur_shock', name: 'Sentry: Shock Rounds', stat: 'TurShock', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to send lightning between enemies' },
 ];
 export const GUN_MODS = MODS.filter((m) => !m.body && !m.spell), BODY_MODS = MODS.filter((m) => m.body), SPELL_MODS = MODS.filter((m) => m.spell);
 // spell sockets, by the class's level: they open with the class's four spells

@@ -2478,3 +2478,9 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - modfit.js `modNote(id, W)`: '' if the mod works, else a reason. Rules from the firing code: Bullet Bounce only on Hitscan guns or a signature that reads Ricochet; Projectile Speed only on things that fly (Rocket, Plasma, Grenade, Saw, or a signature that calls fireProjectile); an oddity with its own `fire` takes Penetration / Split Shot / Projectile Size only if its code uses them (read from the function's text at run time). tests/r219/modfit.json lists what is flagged on all 55 guns.
 - mods_ui.js: a red "Does nothing on this gun" strip with the reason on the mod's tag, the button reads "Equip anyway", and a fitted one carries a red ! on its socket.
 - FOUND, not changed: Split Shot and Projectile Size DO work on the Frostbite Beam and Hellfire Hose today (extra streams at half damage; a wider hit), so they are not flagged. Asked the user whether to switch them off there.
+
+## 220. Gunslinger's golden revolver; Sentry mods removed
+- viewmodel.js `spellGun(name, secs)` / `tickSpellGun`: for a few seconds the hand holds the named gun in its gold finish (buildGun's mastered palette) instead of the carried one, then the real gun comes back with the usual draw. A real swap ends it.
+- Fan the Hammer and High Noon draw the golden revolver (the Saloon Six model): each shot plays the gun's own fire animation and leaves its muzzle; firing your own gun is held off until it is put away. High Noon marks 10 (was 6), 16 upgraded (was 12). Damage unchanged (a share of the level's enemy health, no ammunition).
+- The four Sentry element mods are gone (mods.js, mod_art.js, the turret hook): only the Mage's spells are modded for now. A save that had them keeps the rank but it is not shown or used.
+- Tool: tests/r220/cls_stills.py <out> <class> "<slot>:<ms>,..." films any class's spells in first person in front of a frozen crowd.

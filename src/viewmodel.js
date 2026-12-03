@@ -992,7 +992,20 @@ export class ViewModel {
       this.cFly = { m, v: new THREE.Vector3(2, 26, -70), t: 0 };
     }
   }
+  // (NOTES 220) A spell's own gun: for a few seconds the hand holds this gun, in its gold finish, instead of the one you
+  // carry (the Gunslinger's Fan the Hammer and High Noon draw a golden revolver). It comes up with the usual draw, and
+  // when the time is out whatever you are really holding comes back the same way.
+  spellGun(name, secs) {
+    const d = this.game.data.weapons.findIndex((w) => w.name === name); if (d < 0) return;
+    const fresh = !(this.spellGunT > 0); this.spellGunT = Math.max(this.spellGunT || 0, secs);
+    if (fresh || this.weaponDef !== d) { this.goldGun = true; this.weaponDef = d; this.weaponTier = 0; this.pendingDef = undefined; this.build(); this.switchDur = 0.16; this.switchT = 0.08; this.swapped = true; }
+  }
+  tickSpellGun(dt) {
+    if (!(this.spellGunT > 0)) return; this.spellGunT -= dt; if (this.spellGunT > 0) return;
+    this.goldGun = false; const P = this.game.player, S = P && P.slot; if (S && S.def >= 0) this.setWeapon(S.def, Math.min(3, S.tier || 0), true);
+  }
   setWeapon(def, tier, animate) {
+    if (this.spellGunT > 0 && this.goldGun) { this.spellGunT = 0; this.goldGun = false; }   // a real swap ends it
     if (!this.game.data.weapons[def]) return;   // an empty slot has no model to show
     if (animate && this.parts.length) {
       this.switchDur = 0.3 + 0.1 * gunFeel(this.game.data.weapons[def]).weight;
@@ -1013,7 +1026,7 @@ export class ViewModel {
     this.spinAxis = null;
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
-    this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, Meta.gunLevel(W.name) >= 30); } finally { this.grading = false; }
+    this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30); } finally { this.grading = false; }
     const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
     // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
     const gloveOn = (grp, parts) => { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
@@ -1512,6 +1525,7 @@ export class ViewModel {
 
   // ---------------------------------------------------------------- per frame
   update(dt, In) {
+    this.tickSpellGun(dt);
     if (dt <= 0) return;
     dt = Math.min(dt, 0.05);
     this.time += dt;
