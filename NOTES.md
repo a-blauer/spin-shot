@@ -2578,3 +2578,11 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - content.json: boss row "The Drowned Bell".
 - Tests: tests/r231_flow.json (the water hurts, a valve turns in 8 s, a slam breaks a platform and it comes back, the lantern lays 32 marks, three valves dry it, the bell stuns it, damage, flood, final stand, level 18 clears), mp/duo_bell.py (two players turn a valve in 4 s, the teammate rings the bell and hurts it, both clear).
 - Not done: not played by hand; water damage, valve time and its hits are guesses. The design's "damage pauses a valve" is not in. One left: the Weeping Garden's (after old level 19).
+
+## 233. The Drowned Bell's Leviathan: a new head and face, a jaw that opens, a sail
+The user: "The third behemoth needs a much better model- and the head and face needs a lot of work."
+- `bell.js` `headMesh` rebuilt: a long wedge skull that narrows to a hooked snout, striped and mottled plates on top, pale lip, brow ridges over deep sockets, cheek plates, a horn swept back over each brow, a crest of plates and spines, a seven-ray fan fin behind each cheek, needle teeth round the upper lip, nostrils, the lure stalk from the brow.
+- New `jawMesh`, its own piece hinged under the skull: slack and breathing at rest, gaping when it rears to slam and while it thrashes, hanging open when stunned. A glow in the throat grows as the jaw opens.
+- Eyes are now real: a yellow slit-pupil eye in each socket (turns red in the final coil, dims when stunned).
+- Each body segment has a sail of spines and skin down its back and a line of pale lights along each flank.
+- Checked by stills from the front, three-quarter, side and behind, stunned on the floor and swimming. The rearing pose was not filmed (camera ended in a wall). Flow and two-player tests unchanged.

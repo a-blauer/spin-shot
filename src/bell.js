@@ -41,22 +41,56 @@ const plateCol = (nx, ny, nz) => (nz > 0.3 ? (wob(nx * 8, ny * 8) > 0.5 ? PLATEL
 function segMesh(r, len, fin) {
   return mesh((G) => {
     G.blob(0, 0, 0, r, len * 0.62, r * 0.86, (nx, ny, nz) => (nz < -0.35 ? BELLY : Math.abs(Math.sin(ny * 9)) < 0.12 ? 0xb8ad8e : FLESH), { e: 2.2, nu: 22, nv: 14 });
+    { const sp = []; for (let k = 0; k < 5; k++) { const y = len * (0.5 - k * 0.25), h = r * (0.75 + 0.35 * Math.sin((k + 0.5) / 5 * Math.PI)); sp.push([y, h]); G.tube([[0, y, r * 0.8], [0, y - 30, r * 0.8 + h]], (t) => 13 - t * 9, FIN2, { S: 5, M: 4 }); }
+      G.surf((u, v) => { const f = u * 4, i = Math.min(3, Math.floor(f)), q = f - i, y = sp[i][0] + (sp[i + 1][0] - sp[i][0]) * q, h = (sp[i][1] + (sp[i + 1][1] - sp[i][1]) * q) * (1 - 0.22 * Math.sin(q * Math.PI)); return [Math.sin(u * 9) * 6 * v, y - 30 * v, r * 0.8 + h * v]; }, 0, 1, 16, 0, 1, 4, (u, v) => (v > 0.8 ? FIN2 : Math.sin(u * 50) > 0.6 ? FIN2 : FIN)); }   // (NOTES 233) the sail
+    for (const e of [-1, 1]) for (let k = 0; k < 4; k++) G.blob(e * r * 0.93, len * (0.36 - k * 0.24), r * 0.08, 16, 26, 22, 0xd8f08a, { e: 2, nu: 6, nv: 4 });   // a line of pale lights down each flank
     for (let k = 0; k < 3; k++) G.blob(0, len * (0.3 - k * 0.3), r * (0.72 + (k === 1 ? 0.1 : 0)), r * (1.06 - k * 0.06), len * 0.3, r * 0.2, plateCol, { e: 2.3, nu: 20, nv: 8, warp: (x, y, z) => [x, y, z - (x * x) / (r * 3.2)] });
     if (fin) for (const e of [-1, 1]) { G.surf((u, v) => [e * (r * 0.8 + v * r * 1.15), (u - 0.5) * len * 0.8 - v * len * 0.28, -r * 0.1 - v * r * 0.3 + Math.sin(u * 14) * 10 * v], 0, 1, 10, 0, 1, 4, (u, v) => (Math.sin(u * 30) > 0.5 ? FIN2 : FIN)); for (let k = 0; k < 4; k++) { const u = 0.12 + k * 0.25; G.tube([[e * r * 0.8, (u - 0.5) * len * 0.8, -r * 0.1], [e * (r * 1.95), (u - 0.5) * len * 0.8 - len * 0.28, -r * 0.4]], (t) => 10 - t * 6, FIN2, { S: 5, M: 4 }); } }
     for (let k = 0; k < 5; k++) { const a = k * 1.9 + r, x = Math.cos(a) * r * 0.75; G.blob(x, Math.sin(a * 1.3) * len * 0.3, -Math.abs(Math.sin(a)) * r * 0.5 + r * 0.1, 26 + (k % 3) * 10, 26 + (k % 3) * 10, 20, k % 2 ? PLATEL : 0xd8cfb0, { e: 2, nu: 8, nv: 6 }); }
   });
 }
-// the head, origin at the back of the skull, the snout along +y: a blunt, plated skull, a long jaw of teeth hung a little
-// open, a pale eye-spot each side, a frill of fin-rays round the neck, and the stalk of the lure curving up and forward
+// (NOTES 233) The head, rebuilt: it was a blunt lump with a flat jaw. Origin at the back of the skull, the snout along +y,
+// z up, 950 long. A long wedge of a skull, armoured on top and pale below, narrowing to a hooked snout with two nostril
+// pits; a heavy brow over each deep eye socket (the eyes themselves are lights, set in by the fight); cheek plates; a
+// crest of shelf-fungus plates and spines down the middle of the skull; a great fan fin behind each cheek; the roof of
+// the mouth dark, with a row of long needle teeth round the upper lip; and the stalk of the lure rising from the brow.
 function headMesh() {
   return mesh((G) => {
-    G.blob(0, 280, 20, 300, 420, 230, (nx, ny, nz) => (nz > 0.1 ? plateCol(nx, ny, 1) : FLESH), { e: 2.3, nu: 28, nv: 16, warp: (x, y, z) => [x * (1 - 0.35 * Math.max(0, (y - 280) / 420)), y, z * (1 - 0.3 * Math.max(0, (y - 280) / 420))] });
-    G.blob(0, 300, -150, 250, 400, 90, BELLY, { e: 2.4, nu: 22, nv: 10, warp: (x, y, z) => [x * (1 - 0.4 * Math.max(0, (y - 300) / 400)), y, z - Math.max(0, (y - 200) / 500) * 110] });   // the jaw, dropped at the front
-    G.blob(0, 360, -70, 210, 330, 60, MAW, { e: 2.2, nu: 16, nv: 8 });
-    for (let k = 0; k < 9; k++) { const t = k / 8, x = (t - 0.5) * 2, y = 620 - Math.abs(x) * 330; for (const up of [1, -1]) { const b = G.n; G.lathe([[24, 0], [14, 50], [0, 96]], TOOTH, 6); G.place(b, { x: x * 150, y, z: up > 0 ? -34 : -150 - Math.max(0, (y - 200) / 500) * 110, roll: up > 0 ? 180 : 0 }); } }
-    for (const e of [-1, 1]) { G.blob(e * 215, 360, 80, 46, 70, 60, 0xf2ecd4, { e: 2, nu: 12, nv: 8 }); G.blob(e * 236, 372, 80, 22, 34, 30, PIT, { e: 2, nu: 8, nv: 6 }); }
-    for (let k = 0; k < 13; k++) { const a = -0.25 + (k / 12) * (Math.PI + 0.5), c = Math.cos(a), s = Math.sin(a); G.surf((u, v) => [c * (250 + v * 330) + (u - 0.5) * 110 * s, -20 - v * 190, s * (210 + v * 300) - (u - 0.5) * 110 * c], 0, 1, 3, 0, 1, 3, (u, v) => (v > 0.7 ? FIN2 : FIN)); G.tube([[c * 240, -10, s * 200], [c * 590, -210, s * 520]], (t) => 16 - t * 10, FIN2, { S: 5, M: 4 }); }   // the frill
-    G.tube([[0, 240, 210], [0, 330, 520], [0, 560, 720], [0, 800, 700]], (t) => 34 - t * 18, (t) => (((t * 9) | 0) % 2 ? FLESH : 0xb8ad8e), { S: 8, M: 22 });   // the stalk of the lure
+    const taper = (y) => 1 - 0.55 * Math.pow(Math.max(0, Math.min(1, (y - 200) / 750)), 1.4);
+    const skin = (nx, ny, nz) => (nz > 0.35 ? (Math.sin(ny * 22 + nx * 7) > 0.55 ? PLATE2 : wob(nx * 9, ny * 7) > 0.45 ? PLATEL : PLATE) : nz > -0.05 ? (Math.abs(Math.sin(ny * 16)) < 0.1 ? PLATE2 : 0x5a8a78) : FLESH);
+    G.blob(0, 420, 70, 290, 540, 230, skin, { e: 2.5, nu: 36, nv: 20, warp: (x, y, z) => { const k = taper(y); return [x * k, y + (z > 0 ? 0 : -20), (z > 0 ? z * (0.75 + 0.25 * k) : z * 0.42) + (y > 820 ? -(y - 820) * 0.5 : 0)]; } });   // the skull: flat underneath, hooked at the tip
+    G.blob(0, 470, -40, 250, 470, 60, MAW, { e: 2.3, nu: 22, nv: 8, warp: (x, y, z) => [x * taper(y), y, z] });   // the roof of the mouth
+    for (const e of [-1, 1]) {
+      G.blob(e * 205, 500, 120, 86, 120, 84, PIT, { e: 2.2, nu: 14, nv: 10 });                                             // the socket
+      G.tube([[e * 120, 660, 196], [e * 215, 560, 232], [e * 268, 430, 214], [e * 262, 330, 160]], (t) => 44 - Math.abs(t - 0.4) * 30, PLATE2, { S: 8, M: 14 });   // the brow over it
+      G.tube([[e * 262, 330, 160], [e * 286, 400, 60], [e * 250, 560, 20], [e * 190, 680, 40]], (t) => 30 - t * 10, 0x5a8a78, { S: 7, M: 12 });   // the bone under it
+      for (let k = 0; k < 3; k++) G.blob(e * (268 - k * 6), 250 - k * 90, 40 + k * 16, 30, 80, 96 - k * 12, plateCol, { e: 2.4, nu: 12, nv: 8 });
+      { const lip = []; for (let k = 0; k <= 8; k++) { const y = 240 + k * 84; lip.push([e * 252 * taper(y), y, -34 + (y > 820 ? -(y - 820) * 0.5 : 0)]); } G.tube(lip, 22, 0xcfc6a8, { S: 6, M: 18 }); }   /* the lip */
+      G.tube([[e * 190, 400, 236], [e * 300, 190, 400], [e * 350, -90, 500], [e * 330, -330, 470]], (t) => 46 - t * 40, (t) => (t > 0.6 ? TOOTH : PLATE2), { S: 8, M: 16 });   /* a horn swept back over each brow */   // cheek plates
+      G.blob(e * 70, 912, 118, 20, 26, 16, PIT, { e: 2, nu: 8, nv: 6 });                                                   // a nostril
+      // the fan behind the cheek: seven rays and the skin between them
+      const rays = []; for (let k = 0; k < 7; k++) { const a = -0.5 + k * 0.33, L = 520 - Math.abs(k - 3) * 55; rays.push([e * (250 + Math.cos(a) * L * 0.85), 90 - Math.abs(Math.cos(a)) * L * 0.55 - 60, 40 + Math.sin(a) * L]); }
+      rays.forEach((r) => G.tube([[e * 250, 110, 40], [(e * 250 + r[0]) / 2, (110 + r[1]) / 2 - 20, (40 + r[2]) / 2], r], (t) => 20 - t * 14, FIN2, { S: 5, M: 6 }));
+      G.surf((u, v) => { const f = u * 6, i = Math.min(5, Math.floor(f)), q = f - i, a = rays[i], b = rays[i + 1], tx = a[0] + (b[0] - a[0]) * q, ty = a[1] + (b[1] - a[1]) * q, tz = a[2] + (b[2] - a[2]) * q, sag = Math.sin(q * Math.PI) * 26 * v; return [e * 250 + (tx - e * 250) * v, 110 + (ty - 110) * v + sag, 40 + (tz - 40) * v]; }, 0, 1, 24, 0, 1, 5, (u, v) => (v > 0.82 ? FIN2 : Math.sin(u * 6 * Math.PI * 2) > 0.7 ? FIN2 : FIN));
+    }
+    // the crest: plates stepping back over the skull, a spine behind each
+    for (let k = 0; k < 6; k++) { const y = 640 - k * 118, zt = 250 + Math.sin(k * 0.6) * 26 - (k === 0 ? 40 : 0); G.blob(0, y, zt, 150 - k * 6, 96, 30, plateCol, { e: 2.3, nu: 16, nv: 8, warp: (x, y2, z) => [x, y2, z - (x * x) / 700] }); const b = G.n; G.lathe([[26, 0], [16, 110], [0, 250 + k * 16]], FIN2, 6); G.place(b, { x: 0, y: y - 50, z: zt + 10, roll: 22 }); }
+    // the upper teeth: long needles round the lip, longest at the front
+    for (let k = 0; k < 15; k++) { const t = (k / 14 - 0.5) * 2, y = 920 - Math.pow(Math.abs(t), 1.3) * 620, x = t * 250 * taper(y) * 1.02, L = 150 - Math.abs(t) * 70 + (k % 2 ? 20 : 0), b = G.n; G.lathe([[20, 0], [12, L * 0.5], [0, L]], TOOTH, 6); G.place(b, { x, y, z: -44 + (y > 820 ? -(y - 820) * 0.5 : 0), roll: 180 - t * 14 }); }
+    G.tube([[0, 560, 260], [0, 640, 520], [0, 860, 700], [0, 1060, 640]], (t) => 36 - t * 20, (t) => (((t * 9) | 0) % 2 ? FLESH : 0xb8ad8e), { S: 8, M: 24 });   // the stalk of the lure
+  });
+}
+// the lower jaw, its own piece so it can open: origin at the hinge, running forward +y. A deep trough of pale flesh with a
+// plated chin, a dark tongue in it, needle teeth round the rim pointing up, and four barbels hanging from the chin.
+function jawMesh() {
+  return mesh((G) => {
+    const taper = (y) => 1 - 0.5 * Math.pow(Math.max(0, Math.min(1, (y - 120) / 760)), 1.3);
+    G.blob(0, 400, -70, 270, 500, 120, (nx, ny, nz) => (nz < -0.25 ? (Math.abs(Math.sin(ny * 13)) < 0.14 ? 0xcfc6a8 : BELLY) : FLESH), { e: 2.5, nu: 30, nv: 14, warp: (x, y, z) => [x * taper(y), y, z > 0 ? z * 0.25 : z * (0.6 + 0.4 * taper(y))] });
+    G.blob(0, 380, -30, 190, 400, 30, MAW, { e: 2.3, nu: 18, nv: 6, warp: (x, y, z) => [x * taper(y), y, z] });
+    G.blob(0, 330, -14, 90, 300, 34, 0x7a2030, { e: 2.2, nu: 14, nv: 8 });                                                 // the tongue
+    for (let k = 0; k < 13; k++) { const t = (k / 12 - 0.5) * 2, y = 860 - Math.pow(Math.abs(t), 1.3) * 600, x = t * 236 * taper(y), L = 170 - Math.abs(t) * 80 + (k % 2 ? 0 : 26), b = G.n; G.lathe([[22, 0], [12, L * 0.5], [0, L]], TOOTH, 6); G.place(b, { x, y, z: -26, roll: t * 12 }); }
+    for (let k = 0; k < 3; k++) G.blob(0, 760 - k * 150, -150 + k * 4, 130 - k * 10, 90, 36, plateCol, { e: 2.3, nu: 12, nv: 6 });   // chin plates
+    for (const [x, y, L] of [[-120, 640, 420], [120, 640, 420], [-70, 780, 300], [70, 780, 300]]) G.tube([[x, y, -150], [x * 1.2, y - 60, -150 - L * 0.5], [x * 1.1, y - 160, -150 - L]], (t) => 16 - t * 11, (t) => (t > 0.85 ? TOOTH : FLESH), { S: 6, M: 12 });   // barbels
   });
 }
 // the tail, origin at its root, running back along -y: a taper and a fan of fin
@@ -104,6 +138,9 @@ export class Bell {
     const S = (this.root = new THREE.Group()); this.g.scene.add(S);
     // the Leviathan: head, segments thinning toward the tail, tail
     this.segs = []; for (let i = 0; i < N; i++) { const r = i === 0 ? 0 : 250 - i * 14, m = i === 0 ? headMesh() : i === N - 1 ? tailMesh() : segMesh(r, GAP * 1.12, i === 2 || i === 4 || i === 6); m.matrixAutoUpdate = false; S.add(m); this.segs.push(m); }
+    this.jawM = jawMesh(); this.jawM.matrixAutoUpdate = false; S.add(this.jawM); this.jawK = 0.2;
+    this.eyes = [-1, 1].map((e) => { const G2 = new THREE.Group(); S.add(G2); const iris = new THREE.Mesh(new THREE.SphereGeometry(62, 14, 10), glowMat([1, 0.85, 0.3])); iris.scale.set(0.6, 1.2, 1.5); const pupil = new THREE.Mesh(new THREE.SphereGeometry(30, 10, 8), new THREE.MeshBasicMaterial({ color: 0x08060a })); pupil.scale.set(0.5, 1.9, 0.5); pupil.position.x = e * 30; G2.add(iris, pupil); return { G: G2, e, iris }; });
+    this.throat = new THREE.Mesh(new THREE.SphereGeometry(120, 12, 8), glowMat([1, 0.5, 0.25], 0.8)); S.add(this.throat);
     // its lure, its eyes' glint, and the gills down its neck that open when it is stunned
     this.lure = new THREE.Group(); S.add(this.lure); this.lure.add(new THREE.Mesh(new THREE.SphereGeometry(70, 14, 10), glowMat([1, 0.9, 0.5])), new THREE.Mesh(new THREE.SphereGeometry(200, 14, 10), glowMat([1, 0.75, 0.3], 0.22)));
     this.gills = []; for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), glowMat([1, 0.45, 0.2], 0.95)); S.add(m); this.gills.push(m); }
@@ -153,7 +190,13 @@ export class Bell {
       const roll = Math.sin(time * 1.6 - i * 0.6) * (this.ph === PH.bell ? 0.5 : 0.14); X.applyAxisAngle(Z, roll); Y.applyAxisAngle(Z, roll);
       m.makeBasis(X, Y, Z).setPosition(this.c[0] + this.P[i].x, this.P[i].y, this.c[1] + this.P[i].z); this.segs[i].matrix.copy(m); this.segs[i].matrixWorldNeedsUpdate = true; void b; }
     // the lure rides the end of its stalk; the gills sit along the first two segments
-    const hm = this.segs[0].matrix; this.lure.position.set(0, 700, 820).applyMatrix4(hm); const lp = 1 + Math.sin(time * 5) * 0.12; this.lure.scale.setScalar(lp * (this.ph === PH.dmg ? 0.4 : 1));
+    const hm = this.segs[0].matrix; this.lure.position.set(0, 640, 1070).applyMatrix4(hm);
+    // the jaw: slack and breathing at rest, gaping as it rears to strike and while it thrashes, hanging open when it is stunned
+    { const S2 = this.slam, rear = S2 && S2.k >= 0 && S2.t < S2.T * 1.1 ? 1 : 0, want = this.ph === PH.dmg ? 0.62 : this.ph === PH.dead ? 0.8 : rear ? 0.95 : this.ph === PH.bell ? 0.55 + Math.sin(time * 6) * 0.3 : this.ph === PH.final ? 0.5 + Math.sin(time * 3) * 0.3 : 0.16 + Math.sin(time * 1.4) * 0.06;
+      this.jawK += (want - this.jawK) * Math.min(1, dt * 6 + (snap ? 1 : 0)); const jm = this._jm || (this._jm = new THREE.Matrix4()), rx = this._rx || (this._rx = new THREE.Matrix4());
+      jm.makeTranslation(0, -50, 90); rx.makeRotationX(this.jawK); this.jawM.matrix.copy(hm).multiply(jm).multiply(rx); this.jawM.matrixWorldNeedsUpdate = true;
+      for (const Y of this.eyes) { Y.G.position.set(Y.e * 266, 124, 500).applyMatrix4(hm); Y.G.quaternion.setFromRotationMatrix(hm); const dim = this.ph === PH.dmg || this.ph === PH.dead ? 0.6 : 1; Y.iris.material.opacity = dim; Y.iris.material.color.setRGB(1, this.ph === PH.final ? 0.4 : 0.85, this.ph === PH.final ? 0.2 : 0.3); }
+      this.throat.position.set(0, -10, 200).applyMatrix4(hm); this.throat.scale.setScalar(0.4 + this.jawK * 1.1); this.throat.material.opacity = Math.min(0.9, this.jawK * 1.2); } const lp = 1 + Math.sin(time * 5) * 0.12; this.lure.scale.setScalar(lp * (this.ph === PH.dmg ? 0.4 : 1));
     const open = this.ph === PH.dmg || this.ph === PH.final ? 1 : 0; this.gillK = (this.gillK || 0) + (open - (this.gillK || 0)) * Math.min(1, dt * 4 + (snap ? 1 : 0));
     this.gills.forEach((g2, j) => { const sg = this.segs[1 + (j >> 1) % 2].matrix, e = j % 2 ? 1 : -1, row = j >> 1; g2.position.set(e * 205, 60 - row * 6, 90 - row * 150).applyMatrix4(this.segs[1].matrix); void sg; g2.scale.set(30 + this.gillK * 26, 70 + this.gillK * 60 + Math.sin(time * 9 + j) * 10 * this.gillK, 60 + this.gillK * 50); g2.visible = this.gillK > 0.05; g2.material.opacity = 0.5 + 0.45 * this.gillK; });
   }
