@@ -32,3 +32,11 @@ Never use retired content for examples, stills, tests or tuning, and never "fix"
 - Village: `tests/vs/look.py`, `tests/lx/ba.py out "name:cx,cy,cz>tx,ty,tz"`.
 - A level: `tests/lx/ba.py out "name@key"` (for example `"farm@bramble"`).
 - `tests/fl/wt.json` (the weapon checks) now stands in Bramble Farm. `tests/fl/wt_old_rooms.json` and the other `fl/` scans that name an arena number are for the retired rooms.
+
+
+## Classes (NOTES 215)
+All seven classes are LIVE: Gunner (start), Mage (opens at level 5), Gunslinger (7), Brawler (9), Engineer (11), Sniper (13), Bomber (15). Each has four class spells on keys 1 to 4 (spells.js CLASS_SPELLS). Blades and melee wield (FEAT.melee), the mystery box and the workbench stay retired.
+
+## Testing notes
+- Test builds unlock everything; call `__metaOff()` to see what a player sees (NOTES 214).
+- Co-op changes: test with `tests/mp/duo.py` (two connected players in one browser).
