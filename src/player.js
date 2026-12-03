@@ -197,8 +197,8 @@ export class Player {
   }
   // Melee in hand. Q is still a quick swing with a gun out; drawing the blade (X, 4 or the wheel) puts the gun away:
   // fire swings, aim is a heavy blow, and the blade hits harder, reaches further and you move faster for it.
-  setWield(on) {
-    if (!FEAT.melee && on) return;   // no melee in the game any more (NOTES 128)
+  setWield(on, force) {
+    if (!FEAT.melee && on && !force) return;   // no melee in the game any more (NOTES 128), but a spell can put a blade in your hand (Bloodrage, NOTES 221)
     if (this.dead || this.inMenu() || !!this.wield === !!on) return;
     if (!on && this.slot.def < 0) return;
     this.wield = !!on; this.reloading = false; this.fireCd = 0.3; this.meleeCd = Math.max(this.meleeCd || 0, 0.22); this.railT = 0; this.spool = 0;
@@ -483,7 +483,7 @@ export class Player {
     if (In.prev) this.cycleWeapon(-1);
     for (let i = 0; i < 4; i++) if (In.choice[i]) this.handleChoice(i);
     if (In.firePressed) this.fireConsumed = false;
-    this.fireHeld = In.fire && !this.wield;
+    this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = In.fire && !this.wield && !this.chop;   // riding the gunship (NOTES 223): fire is its gun, not yours
 
     this.tickMobility(dt);
     this.tickCombat(dt);
@@ -517,6 +517,7 @@ export class Player {
   }
   addKick(p, y) { this.camKickVel.x = clamp(this.camKickVel.x + p * 22, -70, 70); this.camKickVel.y = clamp(this.camKickVel.y + y * 22, -70, 70); }
   inputDir() {
+    if (this.chop) return V3(0, 0, 0);   // you are up in the gunship; your body stays put (NOTES 223)
     const d = this.forward().multiplyScalar(this.inFwd).add(this.right().multiplyScalar(this.inRight));
     if (d.length() > 1) d.normalize();
     return d;
@@ -895,7 +896,7 @@ export class Player {
   endGrapple(jump) {
     if (!this.grappling) return;
     this.grappling = false;
-    this.grappleCd = this.grappleCooldown(); if (this.cv === 'roll') this.rollT = 3;
+    this.grappleCd = this.grappleCooldown() * (this.hookFast ? 0.6 : 1); if (this.cv === 'roll') this.rollT = 3;
     this.gravityScale = BaseGravity;
     if (jump) { this.launch(V3(this.vel.x * 0.9, Math.max(this.vel.y, 0) + 700, this.vel.z * 0.9), true, true); this.airJumps = this.maxAirJumps(); }
     else { this.vel.multiplyScalar(0.8); this.vel.y += 250; }
@@ -1531,7 +1532,7 @@ export class Player {
   combatHeal(a) { const h = Math.min(a, this.healBucket); if (h > 0) { this.healBucket -= h; this.heal(h); } }
   receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false) {
     if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode) return;
-    if (this.rushT > 0) return;                               // nothing lands on a Brawler mid-charge
+    if (this.rushT > 0 || this.chop) return;                  // nothing lands on a Brawler mid-charge, or on a Sniper up in the gunship
     if (this.spells && (this.spells.on('bubble') || this.spells.inSanct())) { this.spells.bubbleHit(source); return; }   // Arcane Bubble, Sanctuary   // Arcane Bubble: nothing gets through (NOTES 154)
     if (!silent && source && this.body.evade > 0 && Math.random() < this.body.evade) {   // a thin body slips a blow now and then
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'EVADED', [0.75, 1, 0.8], 1); this.play('S_Dash', 0.35, 1.5, 0.05); return;
@@ -1709,6 +1710,7 @@ export class Player {
         cam.position.copy(this.specCam); cam.lookAt(tgt.x + sp.forward.x * 120, tgt.y + 20, tgt.z + sp.forward.z * 120); cam.updateMatrixWorld();
         this.pos.copy(sp.pos); this.vel.set(0, 0, 0);
       } else this.specCam = null; }
+    if (this.chop && !this.dead) { cam.position.copy(this.chop.cam); cam.updateMatrixWorld(); }   // the gunship's chin camera (NOTES 223)
   }
 
   // ------------------------------------------------------------------ combat

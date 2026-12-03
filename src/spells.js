@@ -101,22 +101,30 @@ export const SPELLS = [
   // ---------------------------------------------------------------- brawler
   { key: 'haymaker', name: 'Haymaker', rar: 0, cls: 'brawler', kind: 'active', cd: [6, 4], s1: 'Punch a shockwave forward that hurls the enemies in front of you.', s2: 'A wider, harder wave that stuns them.',
     sym: '<path d="M6 9.5a2 2 0 0 1 2-2h8.5a3.5 3.5 0 0 1 3.5 3.5v4a5 5 0 0 1-5 5h-4.5A4.5 4.5 0 0 1 6 15.5z"/>' + C('<path d="M9.6 7.6v4M12.8 7.6v4M16 7.8v3.8"/>', 1.4) + S('<path d="M1.5 10h2M1 13.5h2.6M1.5 17h2"/>') },
-  { key: 'whirlwind', name: 'Whirlwind', rar: 1, cls: 'brawler', kind: 'active', cd: [10, 7], s1: 'Spin for 2 seconds, cutting everything around you.', s2: 'A longer spin on a wider ring that pulls enemies in.',
+  { key: 'whirlwind', name: 'Whirlwind', rar: 1, cls: 'brawler', kind: 'active', cd: [10, 7], s1: 'Three saw blades circle you for 3 seconds, cutting everything they reach. You can keep shooting.', s2: 'Longer, on a wider ring that pulls enemies in.',
     sym: '<path d="M12 2.5c4 0 7 2.4 7.8 5.6-2.4-1.8-5-2.2-7.8-1.4z"/><path d="M20.2 15.6c-2 3.4-5.6 4.8-8.8 3.9 2.8-1.2 4.4-3.2 5.2-6z"/><path d="M3.6 16.2C1.6 12.8 2.2 9 4.6 6.8c-.4 3 .6 5.4 2.6 7.4z"/><circle cx="12" cy="12" r="2.6"/>' },
   { key: 'battlecry', name: 'Battle Cry', rar: 2, cls: 'brawler', kind: 'active', heal: true, cd: [18, 12], s1: 'Enemies near you are stunned for 1.5 seconds, and you take 40% less damage for 6 seconds.', s2: 'They are stunned for 2.5 seconds, and you take 60% less damage.',
     sym: '<path d="M3 8.5h4l5.5-5v17L7 15.5H3z"/>' + S('<path d="M15.5 8.5a5 5 0 0 1 0 7M18.4 5.5a9 9 0 0 1 0 13"/>') },
-  { key: 'bloodrage', name: 'Bloodrage', rar: 3, cls: 'brawler', kind: 'passive', on: 'low', cd: [30, 20], s1: 'When your health drops below half, your melee hits twice as hard for 8 seconds, and each swing that lands heals you 2% of your health.', s2: 'For 10 seconds, and three times as hard.',
+  { key: 'bloodrage', name: 'Bloodrage', rar: 3, cls: 'brawler', kind: 'active', cd: [30, 20], s1: 'Draw a katana for 8 seconds. It hits twice as hard as a blade should, and each swing that lands heals you 2% of your health.', s2: 'For 10 seconds, and three times as hard.',
     sym: '<path d="M12 2.5c3 4.6 6.5 8 6.5 12a6.5 6.5 0 0 1-13 0c0-4 3.5-7.4 6.5-12z"/>' + C('<path d="M9.4 12.4l1.6 5.2M12.6 11.4l1.6 5.2"/>') },
   // ---------------------------------------------------------------- engineer
+  { key: 'orbital', name: 'Orbital Ray', rar: 3, cls: 'engineer', kind: 'active', cd: [45, 35], s1: 'Mark the spot you aim at. A beam from the sky burns everything there for 2.4 seconds, then bursts.', s2: 'A wider beam that burns for 3.2 seconds.',
+    sym: S('<path d="M12 2v13"/><path d="M9.5 2v9M14.5 2v9" opacity=".55"/>') + '<ellipse cx="12" cy="18.5" rx="7.5" ry="2.6" fill="none" stroke="var(--c,#fff)" stroke-width="1.6"/><circle cx="12" cy="18.5" r="1.5" fill="var(--c,#fff)"/>' },
   { key: 'hornets', name: 'Hornet Swarm', rar: 0, cls: 'engineer', kind: 'active', cd: [8, 5], s1: 'Release 5 hornet drones that hunt down enemies and sting them.', s2: '8 drones whose stings burst on impact.',
     sym: '<ellipse cx="12" cy="13" rx="5" ry="3.6"/><circle cx="12" cy="13" r="1.4" fill="var(--c,#fff)"/>' + S('<path d="M3 7h7M14 7h7M6.5 7v3.5M17.5 7v3.5M12 16.6V20"/>') },
   { key: 'mines', name: 'Mine Field', rar: 1, cls: 'engineer', kind: 'active', cd: [12, 8], s1: 'Scatter 5 mines around you. They leap up and blow when enemies come near.', s2: '7 mines with bigger blasts.',
     sym: '<path d="M4 17a8 6 0 0 1 16 0z"/><rect x="3" y="17" width="18" height="3" rx="1"/><circle cx="12" cy="9.2" r="1.6" fill="var(--c,#fff)"/>' + S('<path d="M12 3.5v2M6.8 6.5l1.2 1.4M17.2 6.5L16 7.9"/>') },
   { key: 'repair', name: 'Repair Drone', rar: 2, cls: 'engineer', kind: 'active', heal: true, cd: [26, 18], s1: 'A drone hovers over you for 8 seconds, healing 5% of your health every second.', s2: 'For 10 seconds, and it zaps enemies near you.',
     sym: '<path d="M14.5 2.5a5 5 0 0 0-4.6 6.8L2.8 16.4a2 2 0 0 0 2.8 2.8l7.1-7.1a5 5 0 0 0 6.8-4.6l-3 3-3-.5-.5-3z"/>' + S('<path d="M18.5 14.5v7M15 18h7"/>') },
-  { key: 'tesla', name: 'Tesla Coil', rar: 3, cls: 'engineer', kind: 'active', cd: [22, 15], s1: 'Drop a tesla coil beside you. For 8 seconds it zaps 3 enemies every second.', s2: 'For 12 seconds, zapping 5 enemies every second.',
+  { key: 'tesla', name: 'Tesla Coil', rar: 3, cls: 'engineer', kind: 'active', cd: [22, 15], s1: 'A coil on an arm unfolds from your shoulder. For 8 seconds it zaps 3 enemies near you every second.', s2: 'For 12 seconds, zapping 5 enemies every second.',
     sym: '<circle cx="12" cy="4.5" r="3"/><path d="M9.5 8h5v10h-5z"/><path d="M6 18h12l1 3.5H5z"/>' + S('<path d="M8.5 10.5h7M8.5 13.5h7M3 3.5l2 1.5-1.5 1.5L5.5 8M21 3.5l-2 1.5 1.5 1.5L18.5 8"/>') },
   // ---------------------------------------------------------------- sniper
+  { key: 'grapple', name: 'Grappling Hook', rar: 0, cls: 'sniper', kind: 'active', cd: [1, 1], s1: 'Fire a hook where you aim and fly to it. Press again to let go with a jump.', s2: 'The hook is ready again much sooner.',
+    sym: S('<path d="M4 20L14 10"/><path d="M11 5a5 5 0 1 1 8 6"/><path d="M14 10l3-3"/>') },
+  { key: 'rift', name: 'Vortex Rift', rar: 3, cls: 'sniper', kind: 'active', cd: [20, 14], s1: 'Tear a rift where you aim. It drags up to 5 enemies into a line pointing away from you and holds them for 3 seconds.', s2: 'Up to 8 enemies for 4 seconds, and it hurts them more as it shuts.',
+    sym: S('<path d="M3 20L7 9l3 6 2-11 2 11 3-6 4 11"/>') + '<path d="M4 21h16" stroke="var(--c,#fff)" stroke-width="1.6"/>' },
+  { key: 'chopper', name: 'Chopper Gunner', rar: 3, cls: 'sniper', kind: 'active', cd: [120, 120], s1: 'Ride a gunship for 8 seconds and hold fire to rake the ground. Nothing can hurt you and enemies lose track of you.', s2: 'Its rounds burst wider.',
+    sym: S('<path d="M2 6h16M10 6v3"/><path d="M5 9h9a4 4 0 0 1 4 4v1H9l-4-3z"/><path d="M5 11H2M8 18h9M10 14v4M15 14v4"/>') },
   { key: 'snare', name: 'Snare Trap', rar: 0, cls: 'sniper', kind: 'active', cd: [10, 7], s1: 'Throw a trap where you aim. It holds the first 3 enemies that step in for 3 seconds.', s2: 'It holds up to 6 enemies for 4 seconds, and hurts them.',
     sym: S('<path d="M3.5 16a8.5 8.5 0 0 1 17 0"/>') + '<rect x="2" y="15.5" width="20" height="3.2" rx="1"/><path d="M6.2 13.4l.6-3.4 2 2.6zM11 10.6l1-3.4 1 3.4zM15.2 12.6l2-2.6.6 3.4z"/>' },
   { key: 'rail', name: 'Rail Shot', rar: 1, cls: 'sniper', kind: 'active', cd: [8, 5], s1: 'Fire a rail shot that goes through every enemy in a line.', s2: 'Twice the damage, and it blows up where it stops.',
@@ -161,7 +169,7 @@ export const spellSvg = (sp, ink = '#17120f') => `<svg xmlns="http://www.w3.org/
 export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5], ['dualwield', 8]], mage: [['m_fireball', 1], ['bubble', 3], ['storm', 5], ['wildmagic', 8]],
   // (NOTES 215) the five older classes, each with the four spells that were written for it
   gunslinger: [['fan', 1], ['ricochet', 3], ['quickhands', 5], ['highnoon', 8]], brawler: [['haymaker', 1], ['whirlwind', 3], ['battlecry', 5], ['bloodrage', 8]],
-  engineer: [['tesla', 1], ['mines', 3], ['repair', 5], ['hornets', 8]], sniper: [['snare', 1], ['eagle', 3], ['owl', 5], ['rail', 8]], bomber: [['napalm', 1], ['cluster', 3], ['mortar', 5], ['carpet', 8]] };
+  engineer: [['tesla', 1], ['mines', 3], ['repair', 5], ['orbital', 8]], sniper: [['grapple', 1], ['rift', 3], ['owl', 5], ['chopper', 8]], bomber: [['napalm', 1], ['cluster', 3], ['mortar', 5], ['carpet', 8]] };
 export const spellCd = (sp, n) => sp.cd[Math.max(0, Math.min(1, (n | 0) - 1))];
 export const cdText = (s) => (s % 1 ? s.toFixed(1) : String(s)) + 's';
 

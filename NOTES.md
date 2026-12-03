@@ -2484,3 +2484,21 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Fan the Hammer and High Noon draw the golden revolver (the Saloon Six model): each shot plays the gun's own fire animation and leaves its muzzle; firing your own gun is held off until it is put away. High Noon marks 10 (was 6), 16 upgraded (was 12). Damage unchanged (a share of the level's enemy health, no ammunition).
 - The four Sentry element mods are gone (mods.js, mod_art.js, the turret hook): only the Mage's spells are modded for now. A save that had them keeps the rank but it is not shown or used.
 - Tool: tests/r220/cls_stills.py <out> <class> "<slot>:<ms>,..." films any class's spells in first person in front of a frozen crowd.
+
+## 221. Brawler: saw blades and a katana
+- Whirlwind (spellrun.js `M.saws`, FX.whirlwind): three toothed saw blades ride a ring about you for 3 s (3.6 s upgraded, wider ring) instead of you spinning. Each blade is one extruded 16-tooth outline with a red band, a ground face, a brass hub and a streak behind it; they swing out at the start and fold in at the end, and throw sparks on hits. You keep your gun and can shoot throughout. Damage per tick is unchanged.
+- Bloodrage is now a spell you cast (was a passive at half health): you draw the katana for 8 s (10 s upgraded). Fire swings, hold aim to wind up. `Player.setWield(on, force)`: a spell may put a blade in your hand though melee is off in the game. The x2 / x3 damage and the 2% heal per landed swing still read the same buff. Cooldown 30 / 20 s.
+- Check: tests/r221_rage.json (cast, 8 swings land for 8241 on a held target, the gun is back when it ends).
+
+## 222. Engineer: Tesla arm and Orbital Ray
+- Tesla Coil: a two-jointed brass arm unfolds from the left shoulder (`M.teslaArm`, a child of the camera) and its coil zaps 3 (5) enemies within 780 of you every second for 8 s (12 s). It unfolds with a small overshoot, sways, kicks on each discharge and folds away. It no longer drops a coil that stays behind.
+- Orbital Ray replaces Hornet Swarm on key 4 (class level 8): mark the ground you aim at (up to 3000 away); a ring closes on it for 0.9 s, then a beam burns a 240 (300) radius for 2.4 s (3.2 s): 0.75 of level enemy health every 0.2 s plus a burn, and a burst of 2x as it shuts. Cooldown 45 / 35 s. `M.orbital`, FX.orbital. Hornet Swarm's code is still in the file, unused.
+
+## 223. Sniper: hook on a key, Vortex Rift, Chopper Gunner
+- These three were asked for after the Engineer's with no class named; they are on the Sniper (the class that owns the hook).
+- Grappling Hook replaces Snare Trap on key 1 (F still fires it). A second press lets go with a jump. Upgraded: the hook recharges 40% sooner.
+- Vortex Rift replaces Eagle Eye on key 2: where you aim, up to 5 (8) non-boss enemies within 760 (900) are dragged into single file running away from you, spaced by their own size, and held 3 s (4 s); it hurts them as it shuts. `M.rift`: a ragged tear along the row with a small cross tear and a ground ring at each place. Cooldown 20 / 14 s. On a teammate's screen in co-op the enemies are stunned but only the host moves them.
+- Chopper Gunner replaces Rail Shot on key 4: 8 s riding a gunship that circles 1050 over where you stood; hold fire for a round every 0.08 s, each a 150 (190) blast. You take no damage (`P.chop` in receiveDamage), your body stays put, and enemies chase the helicopter's shadow (the Decoy's `lure`). Cooldown 120 s. The camera flies up from your eyes and back; your view direction is restored. hud.drawChopper is the sight and timer. As a co-op teammate you are immune, but the host's enemies may still walk to your body.
+- Snare Trap, Eagle Eye and Rail Shot code is still in the file, unused.
+- Tool: r220/cls_stills.py takes EXT="back,up,side[,ahead,height]" for an outside camera, FIRE=1 to hold fire, HELI="x,y,z" to film the gunship.
+- Not tested: balance of any of these in a real fight; sound (cannot hear it); how teammates see these spells (they are drawn on the caster's screen).

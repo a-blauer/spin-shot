@@ -6,6 +6,7 @@
 // Spell damage is pitched against a basic enemy's health at the depth you are at (ref), so a spell keeps its bite all
 // the way down; it goes through dealDamage as a proc, so it never sets off gun effects. Heals are on cooldowns: nothing
 // here heals on a kill, and Bloodrage's healing goes through the same bucket as every other heal from fighting.
+import { MELEE } from './melee.js';
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { PRIM } from './world.js';
@@ -72,6 +73,53 @@ const M = {
   },
   medic() { const g = M.drone(HEAL); mk(g, 2, 0, -6, 0, 9, 7, 9, HEAL, 2.6); mk(g, 2, 0, -6, 0, 30, 24, 30, addMat(HEAL, 0.25)); for (const [w, h] of [[7, 2], [2, 7]]) mk(g, 0, 0, 1, -8.4, w, h, 0.6, [1, 1, 1], 1.5); return g; },
   mine() { const g = grp(); mk(g, 1, 0, 3, 0, 34, 6, 34, [0.22, 0.23, 0.2], 0.05); mk(g, 2, 0, 6, 0, 26, 12, 26, [0.3, 0.31, 0.27], 0.05); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; mk(g, 1, Math.cos(a) * 9, 12, Math.sin(a) * 9, 2, 6, 2, STEEL, 0.1); } const l = mk(g, 2, 0, 13, 0, 5, 5, 5, [1, 0.15, 0.1], 2.6); g.userData.light = l; return g; },
+  // (NOTES 222) the Engineer's Tesla arm: a two-jointed brass arm that unfolds from the left shoulder and carries a small coil.
+  // Built in camera space, up the arm's own +Y from the shoulder pivot; userData holds the joints for the tick to pose.
+  teslaArm() {
+    const g = grp(), j1 = grp(g); mk(g, 0, 0, -7, 2, 30, 10, 24, IRON, 0.05); mk(g, 0, 0, -1, 2, 22, 4, 16, BRASSD, 0.1); for (const sx of [-1, 1]) mk(g, 0, sx * 10, 3, 0, 4, 12, 14, STEELD, 0.1);   // the shoulder plate and the hinge cheeks
+    mk(j1, 1, 0, 0, 0, 14, 16, 14, BRASS, 0.2, 0, 0, Math.PI / 2); mk(j1, 0, 0, 26, 0, 8, 46, 7, STEELD, 0.1); mk(j1, 0, 0, 26, 4.5, 3, 34, 3, BRASS, 0.2); mk(j1, 1, -6, 20, -2, 3, 30, 3, [0.7, 0.72, 0.78], 0.2);   // upper strut, its brass spine and a piston
+    const j2 = grp(j1); j2.position.set(0, 50, 0); mk(j2, 1, 0, 0, 0, 12, 14, 12, BRASS, 0.2, 0, 0, Math.PI / 2); mk(j2, 0, 0, 21, 0, 6, 38, 6, STEELD, 0.1); mk(j2, 1, 5, 18, 0, 2.4, 26, 2.4, [0.85, 0.5, 0.25], 0.4);   // elbow, forearm, a copper lead
+    const head = grp(j2); head.position.set(0, 42, 0); mk(head, 1, 0, 0, 0, 11, 6, 11, BRASSD, 0.1); mk(head, 1, 0, 12, 0, 5, 22, 5, STEELD, 0.1);
+    for (let i = 0; i < 4; i++) mk(head, 8, 0, 4 + i * 5.5, 0, 17 - i * 2.2, 17 - i * 2.2, 11, [0.85, 0.5, 0.25], 0.5, Math.PI / 2);
+    const top = mk(head, 2, 0, 28, 0, 11, 11, 11, [0.7, 0.88, 1], 2.6), halo = mk(head, 2, 0, 28, 0, 20, 20, 20, addMat([0.5, 0.8, 1], 0.35)); for (const sx of [-1, 1]) mk(head, 3, sx * 9, 22, 0, 3, 12, 3, BRASS, 0.3, 0, 0, sx * 0.5);   // the ball, its glow, two prongs
+    g.userData = { j1, j2, head, top, halo }; return g;
+  },
+  // (NOTES 222) the Engineer's Orbital Ray, built at the strike point: a ground ring with four closing marks, a thin aiming
+  // line from the sky, the beam itself (a white core in an orange sleeve), rings that climb it, and a glow on the ground.
+  orbital(r) {
+    const g = grp(), H = 6000, u = {}; const own = (rgb, op) => addMat(rgb, op).clone();
+    u.ring = grp(g); mk(u.ring, 8, 0, 3, 0, r * 2, r * 2, 14, addMat([1, 0.45, 0.2], 0.9), 0, Math.PI / 2); u.marks = []; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, h = grp(u.ring); h.rotation.y = a; const c = mk(h, 3, r, 5, 0, 22, 46, 5, addMat([1, 0.6, 0.3], 0.9), 0, 0, 0, Math.PI / 2); u.marks.push(c); }
+    u.line = mk(g, 1, 0, H / 2, 0, 4, H, 4, addMat([1, 0.25, 0.15], 0.8));
+    u.sleeveM = own([1, 0.5, 0.15], 0.34); u.coreM = own([1, 0.95, 0.85], 0.95); u.sleeve = mk(g, 1, 0, H / 2, 0, 1, H, 1, u.sleeveM); u.core = mk(g, 1, 0, H / 2, 0, 1, H, 1, u.coreM);
+    u.rise = []; for (let i = 0; i < 5; i++) u.rise.push(mk(g, 8, 0, 0, 0, 1, 1, 18, addMat([1, 0.75, 0.4], 0.55), 0, Math.PI / 2));
+    u.glowM = own([1, 0.6, 0.25], 0.3); u.glow = mk(g, 1, 0, 4, 0, 1, 2, 1, u.glowM); u.sleeve.visible = u.core.visible = u.glow.visible = false; for (const m of u.rise) m.visible = false;
+    g.userData = u; return g;
+  },
+  // (NOTES 223) the Sniper's Vortex Rift: a tear in the air, built along local X (length 1, scaled to fit), standing on a dark
+  // slit in the ground. Two ragged sheets, a bright one behind a near-black one, so it reads as a hole with a lit edge.
+  rift(len, slots) {
+    const g = grp(), u = {}; const tear = geoOf('rifttear', () => { const sh = new THREE.Shape(), N = 14; sh.moveTo(-0.5, 0); for (let i = 0; i <= N; i++) { const x = -0.5 + i / N, env = Math.sin(i / N * Math.PI); sh.lineTo(x, (0.25 + 0.75 * env) * (i % 2 ? 1 : 0.62)); } sh.lineTo(0.5, 0); return new THREE.ShapeGeometry(sh); });
+    u.body = grp(g); const dark = geoOf('riftdarkM', () => new THREE.MeshBasicMaterial({ color: 0x0b0316, side: THREE.DoubleSide }));
+    u.glow = new THREE.Mesh(tear, addMat([0.7, 0.35, 1], 0.75)); u.glow.scale.set(len * 1.06, 235, 1); u.body.add(u.glow);
+    for (const z of [-1.5, 1.5]) { const d = new THREE.Mesh(tear, dark); d.scale.set(len * 0.98, 205, 1); d.position.set(0, 2, z); u.body.add(d); }
+    u.edge = new THREE.Mesh(tear, addMat([1, 0.8, 1], 0.5)); u.edge.scale.set(len * 0.6, 120, 1); u.edge.position.set(0, 2, 3.2); u.body.add(u.edge); const e2 = u.edge.clone(); e2.position.z = -3.2; u.body.add(e2);
+    mk(g, 0, 0, 1.5, 0, len * 1.02, 3, 44, [0.05, 0.02, 0.09], 0); mk(g, 0, 0, 2, 0, len * 1.1, 2, 84, addMat([0.6, 0.3, 1], 0.45));   // the slit in the ground and its glow
+    u.rings = []; for (let i = 0; i < slots; i++) { const x = (i - (slots - 1) / 2) * (len / slots), h = grp(g); h.position.set(x, 4, 0); mk(h, 8, 0, 0, 0, 80, 80, 8, addMat([0.75, 0.45, 1], 0.7), 0, Math.PI / 2); mk(h, 8, 0, 0, 0, 46, 46, 8, addMat([1, 0.85, 1], 0.6), 0, Math.PI / 2); const cr = grp(g); cr.position.set(x, 0, 0); cr.rotation.y = Math.PI / 2; const c1 = new THREE.Mesh(tear, addMat([0.7, 0.35, 1], 0.5)); c1.scale.set(110, 190, 1); cr.add(c1); const c2 = new THREE.Mesh(tear, dark); c2.scale.set(84, 160, 1); c2.position.z = 1; cr.add(c2); const c3 = c2.clone(); c3.position.z = -1; cr.add(c3); h.userData.cross = cr; u.rings.push(h); }   // a ring on the ground and a small tear across the line at each place, so it reads from the caster's end too
+    g.userData = u; return g;
+  },
+  // (NOTES 223) the Sniper's gunship, nose along +X, about 420 long: fuselage, glazed nose, tail boom and fin, skids, a
+  // two-blade main rotor and a tail rotor that the tick spins, and a three-barrel gun under the chin (userData.gun).
+  chopper() {
+    const g = grp(), u = {}, OL = [0.3, 0.36, 0.24], OLD = [0.2, 0.25, 0.17];
+    mk(g, 0, 0, 0, 0, 170, 78, 74, OL, 0.05); mk(g, 0, 96, -6, 0, 60, 60, 66, OL, 0.05); mk(g, 2, 118, 8, 0, 74, 62, 62, [0.25, 0.5, 0.62], 0.5); mk(g, 0, -60, 26, 0, 110, 30, 50, OLD, 0.05);   // cabin, nose, canopy, engine hump
+    mk(g, 0, -190, 16, 0, 230, 20, 18, OL, 0.05, 0, 0, 0.07); mk(g, 0, -296, 52, 0, 34, 76, 8, OLD, 0.05, 0, 0, -0.3); mk(g, 0, -290, 22, 0, 26, 6, 70, OLD, 0.05);   // tail boom, fin, stabiliser
+    for (const sz of [-1, 1]) { mk(g, 0, 10, -62, sz * 44, 190, 7, 7, STEELD, 0.05); for (const sx of [-45, 60]) mk(g, 0, sx, -48, sz * 40, 6, 30, 6, STEELD, 0.05, sz * 0.25); mk(g, 0, -10, -12, sz * 46, 60, 12, 26, OLD, 0.05); }   // skids, struts, stub wings
+    mk(g, 1, -20, 50, 0, 12, 26, 12, STEELD, 0.1); u.rotor = grp(g); u.rotor.position.set(-20, 66, 0); mk(u.rotor, 1, 0, 0, 0, 26, 8, 26, IRON, 0.05); for (let i = 0; i < 2; i++) mk(u.rotor, 0, 0, 2, 0, 520, 3, 22, [0.1, 0.1, 0.12], 0, 0, i * Math.PI / 2); mk(u.rotor, 1, 0, 3, 0, 520, 1, 520, addMat([0.7, 0.7, 0.7], 0.035));   // mast, blades, and the blur disc they make
+    u.tail = grp(g); u.tail.position.set(-300, 60, 8); for (let i = 0; i < 2; i++) mk(u.tail, 0, 0, 0, 0, 5, 74, 3, [0.1, 0.1, 0.12], 0, 0, 0, i * Math.PI / 2);
+    u.gun = grp(g); u.gun.position.set(104, -44, 0); mk(u.gun, 2, 0, 6, 0, 24, 20, 24, STEELD, 0.1); u.barrel = grp(u.gun); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; mk(u.barrel, 1, 34, Math.cos(a) * 4, Math.sin(a) * 4, 3.4, 60, 3.4, [0.12, 0.12, 0.14], 0, 0, 0, Math.PI / 2); } mk(u.barrel, 1, 14, 0, 0, 13, 22, 13, IRON, 0.05, 0, 0, Math.PI / 2);
+    mk(g, 0, -150, 30, 6, 6, 4, 2, [1, 0.2, 0.2], 3);   // a red lamp on the boom
+    g.userData = u; return g;
+  },
   coil() {
     const g = grp(); mk(g, 1, 0, 6, 0, 56, 12, 56, IRON, 0.05); mk(g, 1, 0, 14, 0, 44, 6, 44, BRASSD, 0.1); mk(g, 1, 0, 70, 0, 14, 110, 14, STEELD, 0.1);
     for (let i = 0; i < 7; i++) mk(g, 8, 0, 26 + i * 13, 0, 34 - i * 2, 34 - i * 2, 22, [0.85, 0.5, 0.25], 0.5, Math.PI / 2);
@@ -133,6 +181,24 @@ const M = {
     g.userData = { prop, body }; return g;
   },
   wave(w, rgb = [0.75, 0.92, 1]) { const g = grp(), t = new THREE.Mesh(geoOf('wave' + w, () => new THREE.TorusGeometry(w, 9, 6, 28, Math.PI * 0.7)), addMat(rgb, 0.75)); t.rotation.set(Math.PI / 2, 0, Math.PI * 1.15); t.position.z = w * 0.75; g.add(t); const t2 = new THREE.Mesh(geoOf('wave2' + w, () => new THREE.TorusGeometry(w * 0.96, 4, 6, 28, Math.PI * 0.7)), addMat([1, 1, 1], 0.9)); t2.rotation.copy(t.rotation); t2.position.copy(t.position); g.add(t2); return g; },
+  // (NOTES 221) the Brawler's Whirlwind: three saw blades that ride a ring about you. Each is a real toothed disc (one
+  // extruded outline, hooked teeth raked the way it turns), with a brass hub and bolt, a ground bevel ring, and a faint
+  // streak of light behind it along the ring. userData.blades are the discs, spun on their own axles in the tick.
+  saws(R) {
+    const g = grp(), N = 3, br = Math.max(58, R * 0.3), orbit = R - br * 0.55; g.userData.blades = [];
+    const disc = geoOf('sawdisc', () => { const sh = new THREE.Shape(), T = 16; for (let i = 0; i < T; i++) { const a0 = i / T * TAU, a1 = (i + 0.62) / T * TAU, a2 = (i + 1) / T * TAU; if (!i) sh.moveTo(Math.cos(a0) * 0.8, Math.sin(a0) * 0.8); sh.lineTo(Math.cos(a1) * 1.0, Math.sin(a1) * 1.0); sh.lineTo(Math.cos(a2) * 0.8, Math.sin(a2) * 0.8); }
+      const hole = new THREE.Path(); hole.absarc(0, 0, 0.12, 0, TAU, true); sh.holes.push(hole); const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 6 }); ge.translate(0, 0, -0.025); ge.rotateX(Math.PI / 2); return ge; });
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, arm = grp(g); arm.rotation.y = a; const hold = grp(arm); hold.position.set(orbit, 0, 0); hold.rotation.z = 0.2;   // each leans into the turn a little
+      const b = grp(hold); g.userData.blades.push(b);
+      const d = new THREE.Mesh(disc, mat([0.36, 0.39, 0.45], 0)); d.scale.setScalar(br); b.add(d);
+      mk(b, 1, 0, 0, 0, br * 1.36, 5, br * 1.36, [0.6, 0.12, 0.1], 0); mk(b, 1, 0, 0, 0, br * 1.1, 6, br * 1.1, [0.5, 0.53, 0.6], 0);   // a red painted band inside the teeth, and the ground face
+      mk(b, 1, 0, 0, 0, br * 0.42, 9, br * 0.42, [0.85, 0.62, 0.22], 0.3); mk(b, 1, 0, 0, 0, br * 0.16, 13, br * 0.16, [0.25, 0.25, 0.28], 0);   // hub and bolt
+      for (let k = 0; k < 4; k++) { const q = k * Math.PI / 2 + 0.4; mk(b, 1, Math.cos(q) * br * 0.5, 0, Math.sin(q) * br * 0.5, br * 0.14, 6, br * 0.14, [0.2, 0.2, 0.24], 0); }   // the lightening holes, as dark plugs
+      const tr = new THREE.Mesh(geoOf('sawtrail' + Math.round(orbit), () => new THREE.TorusGeometry(orbit, 3.5, 4, 20, Math.PI * 0.3)), addMat([1, 0.86, 0.6], 0.22)); tr.rotation.set(Math.PI / 2, 0, -a); g.add(tr);   // the streak it leaves on the ring
+    }
+    return g;
+  },
   whirl(R) {
     const g = grp();
     for (let i = 0; i < 3; i++) {
@@ -753,12 +819,13 @@ FX.haymaker = { go(I, n) {
   I.P.play('S_SwingBig', 0.8, 0.8); I.P.play('S_Blunt', 0.8, 0.6); I.P.addKick(1.2, 0); I.P.addShake(0.4); I.P.fovKick += 4;
 } };
 FX.whirlwind = {
-  go(I, n) { const s = I.st; FX.whirlwind.remove(I); const r = n > 1 ? 270 : 210, m = M.whirl(r); I.root.add(m); s.ww = { m, r, z: 0, snd: 0 }; I.buff('whirlwind', n > 1 ? 2.6 : 2); I.P.play('S_SwingBig', 0.8, 1.1); },
+  go(I, n) { const s = I.st; FX.whirlwind.remove(I); const r = n > 1 ? 290 : 230, m = M.saws(r); m.scale.setScalar(0.01); I.root.add(m); s.ww = { m, r, z: 0, snd: 0, t: 0 }; I.buff('whirlwind', n > 1 ? 3.6 : 3); I.P.play('S_SwingBig', 0.8, 1.1); I.P.play('S_Rack', 0.7, 0.7); },   // (NOTES 221) saw blades on a ring about you; you no longer spin, so you keep shooting
   tick(I, n, dt) { const s = I.st, W = s.ww; if (!W) return; const G = I.G, P = I.P; if (!I.on('whirlwind') || P.dead) { FX.whirlwind.remove(I); return; }
-    W.m.position.set(P.pos.x, P.pos.y - 45, P.pos.z); W.m.rotation.y += dt * 16; W.z -= dt; W.snd -= dt;
-    if (W.snd <= 0) { W.snd = 0.22; P.play('S_Swing', 0.55, 1 + Math.random() * 0.3); }
+    W.t += dt; const left = I.on('whirlwind'), k = Math.min(1, W.t / 0.25) * Math.min(1, left / 0.3), e = k * k * (3 - 2 * k);   // they swing out from you at the start and fold back in at the end
+    W.m.position.set(P.pos.x, P.pos.y - 8 + Math.sin(W.t * 5) * 4, P.pos.z); W.m.scale.setScalar(Math.max(0.01, e)); W.m.rotation.y += dt * 7.5; for (const b of W.m.userData.blades) b.rotation.y -= dt * 34; W.z -= dt; W.snd -= dt;
+    if (W.snd <= 0) { W.snd = 0.16; P.play('S_Swing', 0.4, 1.5 + Math.random() * 0.3); }
     if (n > 1) for (const E of I.near(P.pos, 560)) { if (E.isBoss || E.remote) continue; const v = P.pos.clone().sub(E.pos); v.y = 0; const d = v.length(); if (d > W.r * 0.8) E.vel.addScaledVector(v.normalize(), 1800 * dt); }
-    if (W.z <= 0) { W.z = 0.18; const R = hn(I); W.k = (W.k || 0) + 1; for (const E of I.near(P.pos, W.r)) { I.hurt(E, R * (n > 1 ? 0.3 : 0.28), E.pos, flat(E.pos.clone().sub(P.pos)), [1, 0.9, 0.75], true); if (W.k % 2) G.fx.add({ pos: E.pos.clone(), life: 0.14, size0: 46, size1: 70, rot: rnd(0, 360), c0: [1, 0.95, 0.85, 0.9], tex: 'FX_Slash', glow: 1.6 }); } } },
+    if (W.z <= 0) { W.z = 0.18; const R = hn(I); W.k = (W.k || 0) + 1; for (const E of I.near(P.pos, W.r)) { I.hurt(E, R * (n > 1 ? 0.3 : 0.28), E.pos, flat(E.pos.clone().sub(P.pos)), [1, 0.9, 0.75], true); if (W.k % 2) { G.fx.add({ pos: E.pos.clone(), life: 0.14, size0: 46, size1: 70, rot: rnd(0, 360), c0: [1, 0.95, 0.85, 0.9], tex: 'FX_Slash', glow: 1.6 }); G.fx.sparks(E.pos.clone().add(V3(0, 10, 0)), flat(E.pos.clone().sub(P.pos)), [1, 0.8, 0.4], 5); } } } },
   remove(I) { if (I.st.ww) I.root.remove(I.st.ww.m); I.st.ww = null; },
 };
 FX.battlecry = { go(I, n) {
@@ -766,7 +833,15 @@ FX.battlecry = { go(I, n) {
   for (let k = 0; k < 3; k++) I.after(k * 0.1, () => G.fx.ring(at, 200 + k * 170, [1, 0.6, 0.3], 0.4)); G.fx.dust(at, [0.55, 0.47, 0.36], 300);
   P.play('S_BossRoar', 0.6, 1.7); P.play('S_Slam', 0.5, 1.3); P.addShake(0.7); P.fovKick += 6;
 } };
-FX.bloodrage = { low: 0.5, go(I, n) { I.buff('bloodrage', n > 1 ? 10 : 8); I.P.play('S_Heartbeat', 1, 1); I.P.play('S_PowerUp', 0.5, 0.8); I.G.hud.floater(I.P.eye().add(I.aimDir().multiplyScalar(170)), 'BLOODRAGE', [1, 0.25, 0.2], 1.2); } };
+// (NOTES 221) Bloodrage: you draw a katana and fight with it for the duration (fire swings, hold aim to wind up). It was a
+// passive that waited for low health and strengthened blades the game no longer has.
+FX.bloodrage = {
+  go(I, n) { const P = I.P; I.buff('bloodrage', n > 1 ? 10 : 8); const ki = MELEE.findIndex((m) => /katana/i.test(m.name)); if (ki >= 0) P.meleeDef = ki; P.setWield(true, true); I.st.rage = true;
+    P.play('S_Heartbeat', 1, 1); P.play('S_PowerUp', 0.5, 0.8); I.G.banner('BLOODRAGE', [1, 0.25, 0.2], 1.2); I.G.fx.flash(P.pos.clone(), [1, 0.2, 0.15], 260, 0.3, true); },
+  tick(I) { if (!I.st.rage) return; const P = I.P; if (!I.on('bloodrage') || P.dead) FX.bloodrage.end(I); },
+  end(I) { if (!I.st.rage) return; I.st.rage = false; const P = I.P; if (P.wield) P.setWield(false, true); },
+  remove(I) { FX.bloodrage.end(I); }, room(I) { FX.bloodrage.end(I); },
+};
 
 // ---- engineer
 FX.hornets = { go(I, n) {
@@ -802,21 +877,50 @@ FX.repair = {
     if (D.t <= 0 || P.dead) FX.repair.remove(I); },
   remove(I) { if (I.st.rep) I.root.remove(I.st.rep.m); I.st.rep = null; },
 };
+// (NOTES 222) Tesla Coil: a brass arm unfolds from your left shoulder and its coil zaps what is near you while it is out.
+// It used to drop a coil on the ground beside you, which stayed behind as you moved on.
 FX.tesla = {
-  go(I, n) { const s = I.st, G = I.G; s.coils = s.coils || []; const right = V3(-I.aimDir().z, 0, I.aimDir().x).normalize(), at = I.floor(I.P.pos.clone().addScaledVector(right, 130).addScaledVector(flat(I.aimDir()), 60).add(V3(0, 60, 0))), m = M.coil(); m.position.copy(at).add(V3(0, 520, 0)); G.scene.add(m);
-    s.coils.push({ m, at, t: n > 1 ? 12 : 8, fall: 0.35, z: 0.6 }); while (s.coils.length > 2) { const x = s.coils.shift(); G.scene.remove(x.m); } },
-  tick(I, n, dt) { const s = I.st, G = I.G; if (!s.coils || !s.coils.length) return; const R = hn(I);
-    for (const T of s.coils) {
-      if (T.fall > 0) { T.fall -= dt; T.m.position.y = T.at.y + Math.max(0, T.fall / 0.35) * 520; if (T.fall <= 0) { G.fx.quake(T.at, 160); G.fx.dust(T.at, [0.45, 0.38, 0.3], 200); for (const E of I.near(T.at, 160)) I.hurt(E, R * 0.6, E.pos, UP, ZAP); G.audio.playAt('S_Slam', T.at, 0.8, 1.2); } continue; }
-      T.t -= dt; T.z -= dt; const top = T.m.position.clone().add(V3(0, 132, 0)); T.m.userData.top.scale.setScalar(30 + Math.sin(G.time * 20) * 4);
-      if (Math.random() < dt * 10) G.fx.arc(top, top.clone().add(V3(rnd(-60, 60), rnd(-90, -20), rnd(-60, 60))), ZAP);
-      if (T.z <= 0) { T.z = 1; const L = I.near(top, 680).slice(0, n > 1 ? 5 : 3); for (const E of L) { G.fx.arc(top, E.pos, ZAP); G.fx.arc(top, E.pos, [1, 1, 1]); I.hurt(E, R * 0.6, E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); } if (L.length) G.audio.playAt('S_Zap', top, 0.7, 0.9); }
-      if (T.t <= 0) { G.scene.remove(T.m); G.fx.shockStrike(T.at, 120); } }
-    s.coils = s.coils.filter((T) => T.t > 0); },
-  room(I) { for (const T of I.st.coils || []) I.G.scene.remove(T.m); I.st.coils = []; },
+  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const m = M.teslaArm(); m.position.set(-50, -30, -58); m.scale.setScalar(0.5); m.rotation.set(0, 0.3, 0.1); G.camera.add(m); s.arm = { m, t: 0, z: 0.45, kick: 0, out: 0 }; I.buff('tesla', n > 1 ? 12 : 8); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Fit', 0.6, 1.3); },
+  tick(I, n, dt) { const s = I.st, A = s.arm; if (!A) return; const G = I.G, P = I.P, U = A.m.userData, left = I.on('tesla');
+    if ((left <= 0 || P.dead) && !A.out) { A.out = 0.001; P.play('S_Rack', 0.5, 1.1); }
+    A.t += dt; if (A.out) { A.out += dt; if (A.out > 0.32) { FX.tesla.remove(I); return; } }
+    // unfold with a little overshoot, fold away at the end
+    let k = Math.min(1, A.t / 0.42); k = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); if (A.out) { const q = 1 - Math.min(1, A.out / 0.32); k *= q * q; }
+    A.kick = Math.max(0, A.kick - dt * 5); const sway = Math.sin(A.t * 2.3) * 0.035, bob = Math.sin(A.t * 3.7) * 0.025;
+    U.j1.rotation.x = -2.5 + k * 2.22 + bob + A.kick * 0.1; U.j2.rotation.x = 2.75 - k * 3.2 + sway - A.kick * 0.22; U.head.rotation.x = 1.2 - k * 1.75; U.head.rotation.z = Math.sin(A.t * 1.6) * 0.12 * k;
+    const pulse = 1 + Math.sin(G.time * 22) * 0.12 + A.kick * 0.9; U.top.scale.setScalar(11 * pulse); U.halo.scale.setScalar(20 * pulse + A.kick * 14);
+    if (A.out || k < 0.9) return; const top = U.top.getWorldPosition(V3());
+    if (Math.random() < dt * 9) { const d = I.aimDir(); G.fx.arc(top, top.clone().addScaledVector(d, rnd(20, 60)).add(V3(rnd(-25, 25), rnd(-25, 25), rnd(-25, 25))), ZAP); }
+    A.z -= dt; if (A.z <= 0) { A.z = 1; const R = hn(I), L = I.near(P.pos, 780).slice(0, n > 1 ? 5 : 3);
+      for (const E of L) { G.fx.arc(top, E.pos, ZAP); G.fx.arc(top, E.pos, [1, 1, 1]); I.hurt(E, R * 0.6, E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); }
+      if (L.length) { A.kick = 1; P.play('S_Zap', 0.6, 0.9); } } },
+  remove(I) { const A = I.st.arm; if (A) { I.G.camera.remove(A.m); I.st.arm = null; } },
+  room(I) { FX.tesla.remove(I); },
 };
-
-// ---- sniper
+// (NOTES 222) Orbital Ray: mark a spot, and after a short lock a beam comes down on it from the sky and burns for a while.
+FX.orbital = {
+  go(I, n) { const s = I.st, G = I.G, at = I.floor(I.aimAt(3000)), r = n > 1 ? 300 : 240, m = M.orbital(r); m.position.copy(at); G.scene.add(m); (s.orbs || (s.orbs = [])).push({ m, at, r, t: 0, z: 0, dur: n > 1 ? 3.2 : 2.4, lock: 0.9, snd: 0, done: false });
+    I.P.play('S_Energy', 0.6, 1.6); G.audio.playAt('S_PowerUp', at, 0.8, 1.5); },
+  tick(I, n, dt) { const s = I.st, G = I.G; if (!s.orbs || !s.orbs.length) return; const R = hn(I);
+    for (const O of s.orbs) { O.t += dt; const U = O.m.userData, r = O.r, f = O.t - O.lock, endT = O.dur;
+      U.ring.rotation.y += dt * (f < 0 ? 2.4 : 5);
+      if (f < 0) { const q = O.t / O.lock, e = 1 - (1 - q) * (1 - q); U.ring.scale.setScalar(2.2 - 1.2 * e); for (const c of U.marks) c.position.x = r * (1.5 - 0.62 * e); U.line.scale.x = U.line.scale.z = 3 + Math.sin(O.t * 40) * 1.5 + q * 5; continue; }
+      if (!O.lit) { O.lit = true; U.line.visible = false; U.sleeve.visible = U.core.visible = U.glow.visible = true; for (const m of U.rise) m.visible = true; G.fx.flash(O.at.clone().add(V3(0, 60, 0)), [1, 0.7, 0.35], r * 1.3, 0.2, true); G.fx.quake(O.at, r); G.audio.playAt('S_Beam', O.at, 1, 0.6); G.audio.playAt('S_Slam', O.at, 0.9, 0.7); G.fx.decal('FX_Scorch', O.at, UP, r * 1.5); if (I.P.pos.distanceTo(O.at) < 1500) I.P.addShake(0.7); }
+      // the beam swells open, breathes while it burns, and pinches shut
+      const open = Math.min(1, f / 0.16), shut = f > endT ? Math.max(0, 1 - (f - endT) / 0.28) : 1, e = (1 - Math.pow(1 - open, 3)) * shut, flick = 1 + Math.sin(O.t * 47) * 0.07 + Math.sin(O.t * 31) * 0.05;
+      const cw = Math.max(0.5, r * 0.26 * e * flick), sw = Math.max(0.5, r * 0.62 * e * (2 - flick)); U.core.scale.x = U.core.scale.z = cw; U.sleeve.scale.x = U.sleeve.scale.z = sw; U.sleeveM.opacity = 0.26 * shut; U.coreM.opacity = 0.95 * Math.min(1, shut * 1.4);
+      U.glow.scale.x = U.glow.scale.z = r * 2.3 * e; U.glowM.opacity = 0.3 * shut * flick; U.ring.scale.setScalar(1 + 0.04 * Math.sin(O.t * 30));
+      U.rise.forEach((m, i) => { const p = ((O.t * 1.5 + i / U.rise.length) % 1), w = sw * (1.25 - p * 0.35); m.position.y = p * 900; m.scale.set(w, w, 18 * (1 - p) + 4); m.visible = shut > 0.3; });
+      if (f <= endT) { O.z -= dt; O.snd -= dt;
+        if (O.z <= 0) { O.z = 0.2; for (const E of I.near(O.at.clone().add(V3(0, 60, 0)), r)) { I.hurt(E, R * 0.75, E.pos, UP, FIRE, true); I.burn(E, R * 0.3, 2); }
+          const a = rnd(0, TAU), d = rnd(0, r * 0.8), p = O.at.clone().add(V3(Math.cos(a) * d, 4, Math.sin(a) * d)); G.fx.sparks(p, UP, [1, 0.7, 0.3], 7); G.fx.add({ pos: p.clone().add(V3(0, 30, 0)), vel: V3(0, rnd(260, 520), 0), life: 0.6, size0: rnd(30, 60), size1: 8, rot: rnd(0, 360), c0: [1, 0.8, 0.45, 0.9], c1: [1, 0.35, 0.1, 0], tex: 'FX_Spark', glow: 2 }); }
+        if (O.snd <= 0) { O.snd = 0.45; G.audio.playAt('S_Energy', O.at, 0.6, 0.55 + Math.random() * 0.1); } }
+      else if (!O.done) { O.done = true; I.blast(O.at.clone().add(V3(0, 40, 0)), r * 1.25, R * 2, FIRE); G.fx.shockStrike(O.at, r * 1.2, [1, 0.7, 0.35]); G.fx.dust(O.at, [0.4, 0.3, 0.25], r * 1.3); G.audio.playAt('S_Slam', O.at, 1, 0.55); }
+      if (f > endT + 0.3) { O.dead = true; FX.orbital.drop(I, O); } }
+    s.orbs = s.orbs.filter((O) => !O.dead); },
+  drop(I, O) { I.G.scene.remove(O.m); const U = O.m.userData; U.sleeveM.dispose(); U.coreM.dispose(); U.glowM.dispose(); },
+  room(I) { for (const O of I.st.orbs || []) FX.orbital.drop(I, O); I.st.orbs = []; },
+};
 FX.snare = {
   go(I, n) { const s = I.st, G = I.G; s.traps = s.traps || []; const to = I.floor(I.aimAt(1800));
     I.lob(I.hand(), to, 0.5, { mesh: M.trap(), r: 10, spin: 3, onEnd: (at) => { const p = I.floor(at.clone().add(V3(0, 40, 0))), m = M.trap(); m.position.copy(p); G.scene.add(m); s.traps.push({ m, at: p, t: 25, got: new Set(), max: n > 1 ? 6 : 3, shut: 0 }); G.audio.playAt('S_Fit', p, 0.6, 0.9); } });
@@ -843,6 +947,67 @@ FX.rail = { go(I, n) {
   if (n > 1) I.blast(end, 260, R * 1.2, [0.6, 0.9, 1]); else G.fx.sparks(end, UP, [0.7, 0.95, 1], 10);
   P.play('S_Beam', 0.9, 1.4); P.play('S_Energy', 0.7, 0.8); P.addKick(2, 0); P.addShake(0.5); P.fovKick += 4;
 } };
+// (NOTES 223) the Sniper's hook, now on a spell key. A second press lets go with a jump.
+FX.grapple = {
+  go(I, n) { const P = I.P; if (P.grappling) { P.endGrapple(true); return true; } if (P.grappleCd > 0) return 'RECHARGING'; P.hookFast = n > 1; P.startGrapple(); return P.grappling ? true : 'NOTHING TO HOOK'; },
+};
+// (NOTES 223) Vortex Rift: a tear opens where you aim, running away from you, and drags the nearest enemies into single
+// file along it and holds them there: a row to shoot down.
+FX.rift = {
+  go(I, n) { const s = I.st, G = I.G, d = flat(I.aimDir()).normalize(), at0 = I.floor(I.aimAt(2200)), N = n > 1 ? 8 : 5; let at = at0;
+    const L = I.near(at, n > 1 ? 900 : 760).filter((E) => !E.isBoss).slice(0, N); if (!L.length) return 'NO TARGET';
+    L.sort((a, b) => a.pos.clone().sub(at).dot(d) - b.pos.clone().sub(at).dot(d));   // nearest you stays nearest you, so nobody is dragged through anybody
+    // the row starts where you aimed and runs away from you, each enemy given the room its own size needs
+    const offs = []; let x = 0; L.forEach((E, i) => { if (i) x += ((L[i - 1].radius || 40) + (E.radius || 40)) * 1.7 + 60; offs.push(x); }); const len = Math.max(260, x + 200); at = I.floor(at0.clone().addScaledVector(d, x / 2).add(V3(0, 60, 0)));
+    const m = M.rift(len, L.length); m.userData.rings.forEach((h, i) => { h.position.x = offs[i] - x / 2; h.userData.cross.position.x = h.position.x; h.userData.k = Math.max(1, ((L[i].radius || 40) + 20) / 40); }); m.position.copy(at); m.rotation.y = Math.atan2(-d.z, d.x); G.scene.add(m);
+    const hold = n > 1 ? 4 : 3, R = { m, at, d, len, t: 0, T: hold, z: 0, got: L.map((E, i) => ({ E, slot: at0.clone().addScaledVector(d, offs[i]) })) };
+    for (const H of R.got) { I.stun(H.E, hold); G.fx.arc(H.slot.clone().add(V3(0, 70, 0)), H.E.pos, [0.75, 0.45, 1]); }
+    (s.rifts || (s.rifts = [])).push(R); G.audio.playAt('S_Phase', at, 0.9, 0.6); G.audio.playAt('S_Grapple', at, 0.7, 0.5); I.P.play('S_Energy', 0.5, 1.3); return true; },
+  tick(I, n, dt) { const s = I.st, G = I.G; if (!s.rifts || !s.rifts.length) return; const R0 = hn(I);
+    for (const R of s.rifts) { R.t += dt; const U = R.m.userData, open = Math.min(1, R.t / 0.24), shut = R.t > R.T ? Math.max(0, 1 - (R.t - R.T) / 0.28) : 1, e = (1 - Math.pow(1 - open, 3)) * shut;
+      U.body.scale.set(Math.max(0.01, e), Math.max(0.01, e * (1 + Math.sin(R.t * 9) * 0.06) + (1 - open) * 0.5), 1); U.glow.scale.y = 235 + Math.sin(R.t * 23) * 14; U.edge.scale.y = 120 + Math.sin(R.t * 17 + 1) * 22;
+      U.rings.forEach((h, i) => { h.rotation.y += dt * (i % 2 ? 5 : -5); const sc = Math.max(0.01, e * (h.userData.k || 1)); h.scale.setScalar(sc * (1 + Math.sin(R.t * 6 + i) * 0.12)); h.userData.cross.scale.set(sc, sc * (1 + Math.sin(R.t * 11 + i * 2) * 0.08), 1); });
+      if (R.t <= R.T) { for (const H of R.got) { const E = H.E; if (!I.ok(E)) continue; if (!E.remote) { const k = Math.min(1, dt * 7); E.pos.x += (H.slot.x - E.pos.x) * k; E.pos.z += (H.slot.z - E.pos.z) * k; if (E.vel) { E.vel.x = 0; E.vel.z = 0; } } }
+        R.z -= dt; if (R.z <= 0) { R.z = 0.12; const a = rnd(0, TAU), p = R.at.clone().add(V3(Math.cos(a) * rnd(200, 420), rnd(20, 240), Math.sin(a) * rnd(200, 420))), to = R.at.clone().addScaledVector(R.d, rnd(-0.4, 0.4) * R.len).add(V3(0, rnd(30, 150), 0));
+          G.fx.add({ pos: p, vel: to.sub(p).multiplyScalar(3.2), life: 0.3, size0: rnd(16, 30), size1: 4, rot: rnd(0, 360), c0: [0.8, 0.55, 1, 0.9], c1: [0.5, 0.2, 1, 0], tex: 'FX_Spark', glow: 2 }); } }
+      else if (!R.done) { R.done = true; for (const H of R.got) if (I.ok(H.E)) I.hurt(H.E, R0 * (n > 1 ? 1.2 : 0.6), H.E.pos, UP, [0.75, 0.45, 1]); G.fx.flash(R.at.clone().add(V3(0, 80, 0)), [0.7, 0.4, 1], 320, 0.18, true); G.audio.playAt('S_Phase', R.at, 0.7, 1.2); }
+      if (R.t > R.T + 0.3) { R.dead = true; G.scene.remove(R.m); } }
+    s.rifts = s.rifts.filter((R) => !R.dead); },
+  room(I) { for (const R of I.st.rifts || []) I.G.scene.remove(R.m); I.st.rifts = []; },
+};
+// (NOTES 223) Chopper Gunner: for 8 seconds you ride a gunship circling over the spot you stood on and fire its chin gun at
+// whatever you look at. Nothing can hurt you, and the enemies chase the helicopter's shadow instead of you.
+FX.chopper = {
+  go(I, n) { const s = I.st, G = I.G, P = I.P; if (s.chop) return false; if (P.grappling) P.endGrapple(false); if (P.wield) P.setWield(false, true);
+    const m = M.chopper(); G.scene.add(m); const c = P.pos.clone(), a = P.yaw + Math.PI;   // it comes in from behind you
+    s.chop = { m, c, a, yaw: P.yaw, pitch: P.pitch, t: 0, T: 8, z: 0, spin: 0, heat: 0, cam: P.eye(), snd: 0, body: P.pos.clone(), mark: { pos: c.clone(), vel: V3(0, 0, 0), dead: false, fresh: true, body: P.body, lastSwingStart: -9, receiveDamage() {}, applyKnockback() {}, eye() { return this.pos.clone().add(V3(0, 60, 0)); } } };
+    P.chop = s.chop; I.buff('chopper', 8); G.vm.hidden = true; G.banner('CHOPPER GUNNER', [1, 0.8, 0.3], 1.4); P.play('S_PowerUp', 0.7, 0.7); P.play('S_Wings', 0.8, 0.5); return true; },
+  tick(I, n, dt) { const s = I.st, C = s.chop; if (!C) return; const G = I.G, P = I.P, U = C.m.userData; C.t += dt;
+    if (P.dead || C.t >= C.T + 0.45) { FX.chopper.remove(I); return; }
+    C.a += dt * 0.3; const RAD = 900, HI = 1050, hp = V3(C.c.x + Math.sin(C.a) * RAD, C.c.y + HI + Math.sin(C.t * 1.7) * 14, C.c.z + Math.cos(C.a) * RAD), tan = V3(Math.cos(C.a), 0, -Math.sin(C.a));
+    C.m.position.copy(hp); C.m.rotation.set(0, Math.atan2(-tan.z, tan.x), 0); C.m.rotateZ(-0.1); C.m.rotateX(-0.2 + Math.sin(C.t * 1.3) * 0.03);   // nose down, banked into the turn
+    U.rotor.rotation.y += dt * 38; U.tail.rotation.z += dt * 50;
+    // the camera rides under the chin; it flies up from your eyes at the start and back down at the end
+    const seat = hp.clone().addScaledVector(tan, 96).add(V3(0, -74, 0)).addScaledVector(V3(C.c.x - hp.x, 0, C.c.z - hp.z).normalize(), 40);
+    const kin = Math.min(1, C.t / 0.55), kout = C.t > C.T ? Math.max(0, 1 - (C.t - C.T) / 0.45) : 1, k = kin * kout, e = k * k * (3 - 2 * k), eye = C.body.clone().add(V3(0, 66, 0));
+    C.cam.copy(eye).lerp(seat, e);
+    if (!C.aimed && kin > 0.02) { C.aimed = true; const to = C.c.clone().sub(seat); P.yaw = Math.atan2(-to.x, -to.z); P.pitch = Math.atan2(to.y, Math.hypot(to.x, to.z)); }
+    // you: held where you stood, safe, and no longer the thing they are after
+    P.pos.x = C.body.x; P.pos.z = C.body.z; P.vel.x = 0; P.vel.z = 0; P.invuln = Math.max(P.invuln, 0.3);
+    C.mark.pos.set(hp.x, C.c.y, hp.z); P.lure = { kind: 'chopper', pos: P.pos.clone(), until: G.time + 0.3, r: 1e9, target: C.mark };
+    C.snd -= dt; if (C.snd <= 0) { C.snd = 0.33; P.play('S_Wings', 0.5, 0.45); }
+    // the gun: spins up while you hold fire, then a round every 0.08 s, each a small blast where it lands
+    const firing = kin >= 1 && C.t < C.T && !!P.chopFire; C.heat = Math.max(0, Math.min(1, C.heat + (firing ? dt * 5 : -dt * 3))); U.barrel.rotation.x += dt * 40 * C.heat; C.z -= dt;
+    const d = I.aimDir(); U.gun.lookAt(C.cam.clone().addScaledVector(d, 3000)); U.gun.rotateY(-Math.PI / 2);
+    if (firing && C.heat > 0.6 && C.z <= 0) { C.z = 0.08; const R = hn(I), dir = d.clone().add(V3(rnd(-0.012, 0.012), rnd(-0.012, 0.012), rnd(-0.012, 0.012))).normalize();
+      let len = 7000; const wall = G.phys.raycast(C.cam, dir, len); if (wall) len = wall.distance; let hitE = null;
+      for (const E of G.enemies) { if (!I.ok(E)) continue; const t = G.rayEnemy(C.cam, dir, len, E, 30); if (t !== null && t < len) { len = t; hitE = E; } }
+      const at = C.cam.clone().addScaledVector(dir, len), mz = U.barrel.getWorldPosition(V3()).addScaledVector(dir, 70);
+      G.fx.tracer(mz, at, [1, 0.85, 0.5], 9, 0.07); G.fx.flash(mz, [1, 0.8, 0.4], 90, 0.05, false); I.blast(at, n > 1 ? 190 : 150, R * 0.55, [1, 0.7, 0.3]); if (hitE) I.hurt(hitE, R * 0.35, at, dir, [1, 0.85, 0.5]);
+      G.fx.dust(at, [0.5, 0.42, 0.32], 90); P.play('S_HitWall', 0.5, 0.55 + Math.random() * 0.1); P.addShake(0.12); } },
+  remove(I) { const s = I.st, C = s.chop; if (!C) return; const G = I.G, P = I.P; G.scene.remove(C.m); s.chop = null; P.chop = null; P.yaw = C.yaw; P.pitch = C.pitch; P.chopFire = false; P.lure = null; G.vm.hidden = false; P.invuln = Math.max(P.invuln, 1); delete I.bf.chopper; },
+  room(I) { FX.chopper.remove(I); },
+};
 FX.owl = {
   add(I, n) { const s = I.st, N = n > 1 ? 2 : 1; s.owls = s.owls || []; while (s.owls.length < N) { const m = M.owl(); I.root.add(m); s.owls.push({ m, st: 'fly', t: 0, a: s.owls.length * Math.PI, T: null, p0: null, p: I.P.pos.clone().add(V3(0, 240, 0)) }); } },
   go(I, n) { const s = I.st; if (!s.owls || !I.fighting) return false; const L = I.near(I.P.pos, 1200); if (!L.length) return false; let sent = 0;

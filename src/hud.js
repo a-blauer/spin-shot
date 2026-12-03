@@ -304,6 +304,7 @@ export class Hud {
     const busy = !!P.menu || P.showInventory || mode === 'craft' || mode === 'paused';
     this.drawBanners(dt, W, H, S, busy || !!game.victory, busy);
     this.drawToasts(dt, W, H, S, busy);
+    if (P.chop && !P.dead) this.drawChopper(game, P, W, H, S);
     if (P.dead) this.drawDeath(game, P, W, H, S);
     else if (game.victory) this.drawVictory(game, P, W, H, S);
     if (mode === 'paused' && !P.dead) { this.g.fillStyle = 'rgba(10,6,10,0.62)'; this.g.fillRect(0, 0, W, H); }
@@ -1341,6 +1342,17 @@ export class Hud {
       const dl = this.wrap(desc, w - (tx - x) - 16 * S, 17 * S), lh = this.fs(17 * S) * 1.25, maxL = Math.max(1, Math.floor((ch - 40 * S) / lh));
       dl.slice(0, maxL).forEach((l, q) => this.text(q === maxL - 1 && dl.length > maxL ? l + '...' : l, tx, by + 38 * S + (q + 0.85) * lh, 17 * S, '#d6ccbb', 'left', F_TXT, 600, 0.05));
     });
+  }
+  // (NOTES 223) the gunship's sight: dark corners, a bracketed cross, the time left, and what to press
+  drawChopper(game, P, W, H, S) {
+    const g = this.g, C = P.chop, k = Math.min(1, C.t / 0.55) * (C.t > C.T ? Math.max(0, 1 - (C.t - C.T) / 0.45) : 1); if (k <= 0.02) return;
+    g.save(); g.globalAlpha = k; const v = g.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, H * 0.8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,4,0.78)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(210,255,200,0.9)'; g.lineWidth = 2 * S; const cx = W / 2, cy = H / 2, r = 64 * S, b = 18 * S; g.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(cx + sx * r, cy + sy * (r - b)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - b), cy + sy * r); }
+    g.moveTo(cx - 26 * S, cy); g.lineTo(cx - 7 * S, cy); g.moveTo(cx + 7 * S, cy); g.lineTo(cx + 26 * S, cy); g.moveTo(cx, cy - 26 * S); g.lineTo(cx, cy - 7 * S); g.moveTo(cx, cy + 7 * S); g.lineTo(cx, cy + 26 * S); g.stroke();
+    const left = Math.max(0, C.T - C.t), w = 300 * S, x = cx - w / 2, y = H * 0.74; g.fillStyle = 'rgba(8,14,8,0.7)'; g.fillRect(x, y, w, 10 * S); g.fillStyle = '#c8f7b8'; g.fillRect(x, y, w * left / C.T, 10 * S);
+    this.text(`CHOPPER GUNNER  ${left.toFixed(1)}`, cx, y - 16 * S, 28 * S, '#d6ffca', 'center', F_BIG, 400, 0.06); this.text('HOLD FIRE TO SHOOT', cx, y + 38 * S, 18 * S, '#d6ffca', 'center');
+    g.restore();
   }
   drawDeath(game, P, W, H, S) {
     const g = this.g;
