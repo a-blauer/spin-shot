@@ -115,7 +115,7 @@ const CSS = `
 #mb .tag.unk b { color: #8a9a8e; font-size: 16px; }
 #mb .tag.unk p { font-size: 13px; color: #6a7a70; }
 #mb .note { font-size: 14px; color: #b8a888; margin: 10px 2px 4px; line-height: 1.4; }
-@media (max-width: 900px) { #mb .uk-cab { height: 100vh; width: 100vw; border-radius: 0; } #mb .body { grid-template-columns: 1fr; overflow: auto; } #mb .rack { flex-direction: row; overflow-x: auto; } #mb .it { min-width: 200px; } #mb .rack h3 { display: none; } #mb .stage { grid-template-columns: 1fr; } #mb .rail { grid-template-columns: repeat(4, 1fr); } #mb .uk-sign h1 { font-size: 24px; } }
+@media (max-width: 900px) { #mb .uk-cab { height: 100vh; width: 100vw; border-radius: 0; } #mb .body { grid-template-columns: 1fr; overflow: auto; } #mb .rack { flex-direction: row; overflow-x: auto; } #mb .it { min-width: 200px; } #mb .rack h3 { display: none; } #mb .stage { grid-template-columns: 1fr; } #mb .rail { grid-template-columns: repeat(4, 1fr); } #mb .uk-sign h1 { font-size: 17px; } #mb header { gap: 6px; } #mb .jar small, #mb .uk-sign .uk-nail { display: none; } #mb .scol .uk-btn .w { display: none; } #mb .scol .uk-btn { font-size: 12px; padding: 6px 2px; } #mb .rail { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px; padding: 8px; } }
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -160,7 +160,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     for (let i = 0; i < AT.length; i++) {
       if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
       else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
-        h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span><i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `Rank up ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
+        h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span><i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `<span class="w">Rank up</span> ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
       else h += '<div class="sock empty">Empty</div>';
     }
     h += '</div>';

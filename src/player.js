@@ -589,14 +589,29 @@ export class Player {
     if (this.launchedT > 0) this.launchedT -= dt;
     // collide
     const wasG = this.grounded;
+    const gx0 = this.pos.x, gz0 = this.pos.z, gvx = this.vel.x, gvz = this.vel.z;
     const r = G.phys.moveCapsule(this.pos, this.vel, dt, RADIUS, HALF, { stepHeight: 50, wasGrounded: wasG && this.launchedT <= 0 });
     // under a roof (the mine): nobody jumps, grapples or wall-runs out through the ceiling
     if (G.map.ceil) { const cz = G.map.ceil(this.pos.x, this.pos.z); if (cz !== null && this.pos.y > cz - HALF - 6) { this.pos.y = cz - HALF - 6; if (this.vel.y > 0) this.vel.y = 0; } }
     let grounded = r.grounded && this.vel.y <= 1 && this.launchedT <= 0;
+    // (NOTES 209) walking UP a slope the collision turns your speed along it, so vel.y is above zero and you were counted
+    // as in the air the whole way up: air control, and a long coast when you let go. On a walkable slope, not having just
+    // jumped, a rise no faster than the slope accounts for is still standing on it.
+    if (!grounded && r.grounded && this.launchedT <= 0 && this.timeSinceJump > 0.2 && r.groundNormal.y > 0.7 && r.groundNormal.y < 0.9995) {
+      const hs = Math.hypot(gvx, gvz), rise = hs * Math.sqrt(1 - r.groundNormal.y * r.groundNormal.y) / r.groundNormal.y;
+      if (this.vel.y <= rise + 30) { grounded = true; this.vel.y = 0; }
+    }
     if (grounded) this.groundNormal.copy(r.groundNormal);
     if (!grounded && wasG && this.vel.y <= 0 && this.launchedT <= 0 && this.dashT <= 0) {
       const h = G.phys.raycastDown(V3(this.pos.x, this.pos.y - HALF + 10, this.pos.z), 55, true);
       if (h && h.normal.y > 0.6) { this.pos.y = h.point.y + HALF + 0.5; grounded = true; }
+    }
+    // (NOTES 209) a gentle slope (the village bridge, a ramp) is ground like any other: the capsule used to be pushed out
+    // along the slope's normal each frame, so you drifted downhill standing still and crept going up. Walking on one now
+    // puts you where flat ground would have, set down on the surface. Not while sliding, dashing or against a wall.
+    if (grounded && wasG && this.timeSinceJump > 0.2 && r.groundNormal.y < 0.9995 && r.groundNormal.y > 0.9 && !this.sliding && this.dashT <= 0 && !r.walls.length && !r.stepped) {
+      const wx = gx0 + gvx * dt, wz = gz0 + gvz * dt, h = G.phys.raycastDown(V3(wx, this.pos.y - HALF + 60, wz), 130, true);
+      if (h && h.normal.y > 0.9) { this.pos.x = wx; this.pos.z = wz; this.pos.y = h.point.y + HALF + 0.5; this.vel.x = gvx; this.vel.z = gvz; }
     }
     if (r.ceiling && this.vel.y > 0) this.vel.y = 0;
     if (!wasG && grounded) { this.grounded = true; this.onLanded(); }
