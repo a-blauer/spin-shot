@@ -13,15 +13,9 @@ FOLD, FOLD2, DEEP, FRILL, FRILL2, ROOT, ROOT2, GLOW, PIT, FOLDL = [hexc(h) for h
 BONES = ['body'] + [f't{k}{s}' for k in range(8) for s in 'abc']
 EYES = [(-470, 60, 965, 1.0), (0, 190, 1017, 1.25), (470, 60, 965, 1.0)]
 R = random.Random(5)
-# ---- the core, and the folds laid over it front to back, side by side
-M.add(ball((0, 0, 0), (RX * 0.93, RY * 0.93, RZ * 0.93)), 'deep', 'body')
-for side in (-1, 1):
-    for i in range(8):
-        x0 = 110 + (i + 0.5) / 8 * (RX - 140); ph = i * 2.3 + (1.1 if side > 0 else 0); amp = 135 - i * 9; pts = []; rs = []
-        for k in range(23):
-            u = k / 22; th = -1.9 + u * 3.8; x = x0 + math.sin(u * 9 + ph) * amp + math.sin(u * 23 + ph * 2) * 34; kk = math.sqrt(max(0.03, 1 - (x / RX) ** 2))
-            pts.append((side * x, math.cos(th) * RY * kk, math.sin(th) * RZ * kk)); rs.append((152 - i * 5) * (0.85 + 0.15 * math.sin(u * 21 + ph)) * (0.62 + 0.38 * math.sin(min(1, u * 1.1) * math.pi)))
-        M.add(tube(pts, rs, sub=1), 'fold', 'body')
+# ---- (NOTES 241) the brain itself: two full lobes; its folds are sculpted into it afterwards (a labyrinth of deep
+# grooves), instead of worms laid over a core with gaps between them
+for side in (-1, 1): M.add(ball((side * RX * 0.2, 0, 0), (RX * 0.8, RY, RZ)), 'fold', 'body')
 # ---- three eye pits across the front, each in a puckered rim of flesh
 for x, y, z, s in EYES:
     for k in range(11):
@@ -29,10 +23,14 @@ for x, y, z, s in EYES:
     M.add(ball((x, y, z + 20), (150 * s, 115 * s, 60)), 'rim', 'body')            # filled, then cut in by the sculpt
 # ---- underneath: a gilled dome, a ragged frill of lobes round the rim, a stem, drips
 M.add(bkit.lathe([(0, -RY * 0.75), (RX * 0.5, -RY * 0.68), (RX * 0.86, -RY * 0.45), (RX * 0.93, -RY * 0.2), (0, -RY * 0.2)], seg=56), 'under', 'body')
-bpy.context.view_layer.update()
-for k in range(44):
-    a = k / 44 * TAU + R.uniform(-0.05, 0.05); L = R.uniform(150, 520); w = R.uniform(70, 130); c, s = math.cos(a), math.sin(a)
-    M.add(tube([(c * RX * 0.94, -RY * 0.22, s * RZ * 0.94), (c * RX * 0.99, -RY * 0.22 - L * 0.55, s * RZ * 0.99), (c * RX * 0.93, -RY * 0.22 - L, s * RZ * 0.93)], [w, w * 0.8, w * 0.42]), 'frill', 'body')
+for row, n, rr, y0f, wlo, whi, Llo, Lhi in ((0, 64, 0.97, 0.2, 42, 82, 150, 520), (1, 44, 0.82, 0.36, 36, 66, 120, 330)):   # a frill in two ragged rows of thin lobes
+    for k in range(n):
+        a = k / n * TAU + R.uniform(-0.04, 0.04) + row * 0.07; L = R.uniform(Llo, Lhi); w = R.uniform(wlo, whi); c, sn = math.cos(a), math.sin(a)
+        M.add(tube([(c * RX * rr, -RY * y0f, sn * RZ * rr), (c * RX * (rr + 0.04), -RY * y0f - L * 0.55, sn * RZ * (rr + 0.04)), (c * RX * (rr - 0.03), -RY * y0f - L, sn * RZ * (rr - 0.03))], [w, w * 0.72, w * 0.3]), 'frill', 'body')
+for k in range(46):                                              # clusters of polyps along the edge and up the back
+    a = R.uniform(0, TAU); up = R.uniform(-0.28, 0.25) if k % 3 else R.uniform(0.2, 0.7); kk = math.sqrt(max(0.05, 1 - up * up)); r0 = R.uniform(30, 62)
+    if abs(math.sin(a)) > 0.5 and math.sin(a) > 0 and up > -0.1 and abs(math.cos(a)) < 0.75: continue        # not over the eyes
+    M.add(ball((math.cos(a) * RX * kk * 1.0, up * RY, math.sin(a) * RZ * kk * 1.0), (r0, r0, r0)), 'polyp', 'body')
 M.add(tube([(0, -RY * 0.6, 0), (30, -RY * 0.6 - 300, 20), (-20, -RY * 0.6 - 560, -10)], [330, 240, 150]), 'stem', 'body')
 for k in range(12):
     a = k * 2.399; r = 80 + (k * 53) % 200; M.add(ball((math.cos(a) * r, -RY * 0.6 - 120 - (k * 41) % 400, math.sin(a) * r), (95, 85, 95)), 'frill', 'body')
@@ -57,35 +55,65 @@ for k in range(8):
     M.add(ball((pts[-1][0], y0 - L - 40, pts[-1][2]), (105, 140, 105)), 'club', w, prio=1)
 
 import time; T0 = time.time(); log = lambda m: print(f'[{time.time() - T0:.0f}s] {m}', flush=True)
-M.fuse(voxel=20, smooth=3); log(f'fused {len(M.body.data.vertices)}'); bkit.decimate(M.body, 240000)
+M.fuse(voxel=15, smooth=3); log(f'fused {len(M.body.data.vertices)}'); bkit.decimate(M.body, 330000)
+from mathutils import noise as _n
+def groove(p):
+    """0 on the crown of a fold .. 1 in the bottom of a groove: meandering stripes, like a brain"""
+    w = _n.noise_vector(Vector(p) / 430) * 250; q = Vector(p) + w
+    s1 = math.sin(q.x / 58 + 2.4 * math.sin(q.z / 170 + q.y / 240)); s2 = math.sin(q.z / 66 + 2.2 * math.sin(q.x / 150 - q.y / 200))
+    a = abs(s1) if _n.noise(Vector(p) / 520) < 0 else abs(s2)
+    return sstep(0.46, 0.14, a)
 def sculpt(p, n):
     for x, y, z, s in EYES:                                      # the eye pits
         q = ((p.x - x) / (150 * s)) ** 2 + ((p.y - y) / (112 * s)) ** 2
         if q < 1 and p.z > 600: return (p.x, p.y, p.z - 210 * s * (1 - q) ** 0.55)
     if abs(p.x) < 70 and p.y > 0 and n.y > 0.2: return (p.x, p.y - 120 * (1 - abs(p.x) / 70) ** 0.7, p.z)      # the cleft between the halves
     r = M.region(p)
-    if r == 'fold': return 9 * fbm(p, 70) + 6 * math.sin(p.z / 23 + p.x / 31)                                    # wrinkled
+    if r == 'fold':
+        k = sstep(-RY * 0.3, -RY * 0.05, p.y)
+        for x, y, z, sc in EYES: k *= sstep(190 * sc, 300 * sc, math.hypot(p.x - x, p.y - y)) if p.z > 500 else 1.0
+        cl = sstep(95, 20, abs(p.x)) * (p.y > -150)                 # the cleft between the halves
+        return -88 * max(groove(p) * k, cl * 1.4) + 5 * fbm(p, 38)
+    if r == 'rim':
+        for x, y, z, sc in EYES:
+            d = math.hypot(p.x - x, p.y - y)
+            if d < 330 * sc and p.z > 500: return 9 * math.sin(math.atan2(p.y - y, p.x - x) * 16) * sstep(120 * sc, 200 * sc, d)   # puckered: wrinkles running in to each eye
+        return None
+    if r == 'polyp': return 3 * fbm(p, 20)
     if r == 'under': return 22 * math.sin(math.atan2(p.z, p.x) * 46) * sstep(150, 500, math.hypot(p.x, p.z))     # gills
     if r in ('tendril', 'knot'): return 8 * math.sin(p.y / 16) + 7 * fbm(p, 60)                                   # ringed like a worm
     if r == 'frill': return 12 * fbm(p, 80)
     if r == 'root': return 14 * fbm((p.x, p.y * 0.3, p.z), 70)
     return 6 * fbm(p, 90)
-M.sculpt(sculpt); log('sculpted'); M.relax(1, 0.25); M.retopo(36000)
+M.sculpt(sculpt); log('sculpted'); M.relax(1, 0.2); M.retopo(58000)
+# veins: fine dark cords that wander over the folds, laid on the sculpted surface
+from mathutils.bvhtree import BVHTree
+_me = M.body.data; _bv = BVHTree.FromPolygons([v.co.copy() for v in _me.vertices], [tuple(q.vertices) for q in _me.polygons])
+for k in range(18):
+    a = R.uniform(0, TAU); up = R.uniform(0.15, 0.8); pts = []
+    for i in range(9):
+        a += R.uniform(-0.16, 0.16); up = max(0.05, min(0.93, up + R.uniform(-0.1, 0.06))); kk = math.sqrt(1 - up * up); d = Vector((math.cos(a) * RX * kk, up * RY, math.sin(a) * RZ * kk)); h = _bv.ray_cast(d * 1.5, -d.normalized(), 3000)
+        if h[0] is not None: pts.append(h[0] + h[1] * 5)
+    if len(pts) > 3: M.add(strand(pts, 12, 5), 'vein', 'body', hard=True)
 band = lambda c, c2, p, s, at=0.1, soft=0.06: lerp(c, c2, sstep(at - soft, at + soft, fbm(p, s)))
-def p_fold(p, n): return lerp(band(FOLD, FOLD2, p, 260), FOLDL, sstep(0.55, 0.85, n.y) * 0.55)
+def p_fold(p, n):
+    c = lerp(band(FOLD, FOLD2, p, 300), FOLDL, sstep(0.5, 0.85, n.y) * 0.5); c = lerp(c, (0.5, 0.2, 0.36), sstep(0.25, 0.6, fbm(p, 150)) * 0.5)   # mottled
+    return lerp(c, (0.4, 0.14, 0.28), sstep(-RY * 0.05, -RY * 0.35, p.y) * 0.6)
 def p_rim(p, n):
     c = lerp(FOLD2, FOLD, sstep(0.2, 0.8, n.z))
     for x, y, z, s in EYES: c = lerp(c, PIT, sstep(1.0, 0.72, math.sqrt(((p.x - x) / (150 * s)) ** 2 + ((p.y - y) / (112 * s)) ** 2)) * (p.z > 560))
     return c
 PAL = {'deep': lambda p, n: DEEP, 'fold': p_fold, 'rim': p_rim, 'under': lambda p, n: lerp(FRILL2, FOLD2, sstep(-0.2, 0.2, math.sin(math.atan2(p.z, p.x) * 46))),
-       'frill': lambda p, n: lerp(FOLD2, FRILL, sstep(-RY * 0.3, -RY * 0.8, p.y)), 'stem': lambda p, n: lerp(FOLD2, FRILL2, sstep(-RY * 0.6, -RY * 1.3, p.y)),
+       'frill': lambda p, n: lerp(lerp(FOLD2, FRILL, sstep(-RY * 0.25, -RY * 0.75, p.y)), (0.5, 0.16, 0.34), sstep(0.3, 0.5, fbm(p, 36)) * 0.6), 'stem': lambda p, n: lerp(FOLD2, FRILL2, sstep(-RY * 0.6, -RY * 1.3, p.y)),
        'root': lambda p, n: lerp(FOLD2, (0.42, 0.2, 0.3), sstep(RY * 0.6, RY + 250, p.y)), 'tendril': lambda p, n: lerp(FOLD2, (0.42, 0.2, 0.32), sstep(-0.3, 0.3, math.sin(p.y / 16))), 'knot': lambda p, n: FOLD,
+       'polyp': lambda p, n: lerp(FOLD2, FRILL, sstep(-0.2, 0.7, n.y)), 'vein': lambda p, n: (0.36, 0.08, 0.24),
        'club': lambda p, n: lerp(FRILL, GLOW, sstep(0.3, -0.6, n.y) * 0.5), 'drip': lambda p, n: FRILL}
 def detail(p, n, r, c, ao, cav):
-    if r in ('fold', 'deep') and p.y > -RY * 0.25:               # the fissures between the folds are lit from inside
-        k = sstep(0.14, 0.36, cav) * sstep(0.7, 0.45, ao); c = lerp(c, DEEP, sstep(0.05, 0.16, cav) * 0.75); c = lerp(c, GLOW, k * 0.95)
-    if r == 'deep': c = lerp(DEEP, GLOW, 0.75 * sstep(0.6, 0.3, ao))
+    if r == 'fold':                                              # the grooves between the folds go dark, and are lit from inside at the very bottom
+        g = max(sstep(0.04, 0.2, cav), sstep(0.8, 0.5, ao)); c = lerp(c, DEEP, g * 0.85); c = lerp(c, GLOW, sstep(0.16, 0.34, cav) * sstep(0.62, 0.4, ao) * 0.9)
+        c = lerp(c, FOLDL, sstep(0.05, 0.25, -cav) * 0.45)       # and their crowns catch the light
+    if r in ('rim', 'polyp'): c = tuple(x * (1 - 0.4 * sstep(0.03, 0.3, cav)) * (1 + 0.2 * sstep(0.03, 0.3, -cav)) for x in c)
     if r in ('tendril', 'knot', 'frill', 'root'): c = tuple(x * (1 - 0.4 * sstep(0.03, 0.3, cav)) * (1 + 0.18 * sstep(0.03, 0.3, -cav)) for x in c)
     return c
-M.finish(PAL, BONES, blend=16, joint=70, ao_reach=420, detail=detail); log('painted')
+M.finish(PAL, BONES, blend=12, joint=70, ao_reach=300, detail=detail); log('painted')
 M.export(sys.argv[1] if len(sys.argv) > 1 else '/home/claude/dmh-web/public/beh_hive.json', {'eyes': [e[:3] for e in EYES], 'tendrils': TEN})

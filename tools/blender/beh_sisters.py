@@ -62,8 +62,7 @@ def bloom(out):
     H = Vector((0, 1500, 40))
     M.add(ball(H, (118, 150, 128)), 'flesh', 'body'); M.add(ball(H + Vector((0, -70, 40)), (92, 88, 92)), 'flesh', 'body')        # skull and the lower face
     M.add(ball(H + Vector((0, -128, 78)), (40, 34, 36)), 'flesh', 'body')                                                        # chin
-    M.add(tube([H + Vector((0, 36, 121)), H + Vector((0, 2, 132)), H + Vector((0, -26, 139))], [8, 10, 12]), 'flesh', 'body')    # nose
-    M.add(ball(H + Vector((0, -70, 116)), (26, 9, 13)), 'lip', 'body'); M.add(ball(H + Vector((0, -85, 113)), (21, 10, 12)), 'lip', 'body')
+    M.add(tube([H + Vector((0, 34, 120)), H + Vector((0, 4, 128)), H + Vector((0, -22, 133))], [6, 7.5, 9]), 'flesh', 'body')    # nose: a slim bridge and a small tip
     # the great rose she wears, a crown of thorns under it
     rosette(M, H + Vector((0, 120, -20)), 190, 15, 'petal0', 'body')
     ring = [H + Vector((math.cos(k / 16 * TAU) * 122, 86 + math.sin(k * 3 / 16 * TAU) * 6, math.sin(k / 16 * TAU) * 132)) for k in range(17)]
@@ -91,11 +90,20 @@ def bloom(out):
         if r == 'gown': return 4 * fbm(p, 60)
         return None
     M.sculpt(sculpt); M.relax(1, 0.25); M.retopo(30000)
+    # (NOTES 241) a proper mouth: a bowed upper lip, a fuller lower lip and the dark line between them, each laid on the
+    # sculpted face at its real depth (found by casting a ray at it)
+    from mathutils.bvhtree import BVHTree
+    bme = M.body.data; bv = BVHTree.FromPolygons([v.co.copy() for v in bme.vertices], [tuple(p.vertices) for p in bme.polygons])
+    def onface(x, y, lift=0.0):
+        h = bv.ray_cast(Vector((x, H.y + y, H.z + 400)), Vector((0, 0, -1)), 600); return Vector((x, H.y + y, (h[0].z if h[0] is not None else H.z + 120) + lift))
+    def lipmesh(pts, radii): ob = bkit.skin(pts, radii, sub=2); return bkit.decimate(ob, 260)
+    M.add(lipmesh([onface(x, y, 1.5) for x, y in ((-34, -73), (-22, -69.5), (-9, -66.5), (0, -69), (9, -66.5), (22, -69.5), (34, -73))], [2.4, 5.2, 6.4, 5.4, 6.4, 5.2, 2.4]), 'lipline', 'body', hard=True)
+    M.add(lipmesh([onface(x, y, 1.5) for x, y in ((-33, -75), (-20, -81), (-8, -84.5), (0, -85.5), (8, -84.5), (20, -81), (33, -75))], [2.4, 6.2, 8.2, 8.8, 8.2, 6.2, 2.4]), 'liplow', 'body', hard=True)
+    M.add(strand([onface(x, y, 4.5) for x, y in ((-35, -74), (-18, -75.5), (0, -76.5), (18, -75.5), (35, -74))], 1.9, 1.9), 'lash', 'body', hard=True)
     # hard details: her closed eyes (a dark lash line each) and brows, drawn as fine strands so they stay crisp; thorns; the veil
     for s in (-1, 1):
         M.add(strand([H + Vector((s * 22, 14, 121)), H + Vector((s * 34, 6, 122)), H + Vector((s * 50, 3, 118)), H + Vector((s * 66, 7, 109)), H + Vector((s * 78, 16, 98))], 3.6, 2.4), 'lash', 'body', hard=True)
         for k in range(4): b = H + Vector((s * (36 + k * 12), 4 + abs(k - 1) * 1.5, 121 - k * 4.5)); M.add(cone(b, b + Vector((s * 3, -11, 6)), 1.8, seg=4), 'lash', 'body', hard=True)
-        M.add(strand([H + Vector((s * 2, -77, 131)), H + Vector((s * 14, -75, 128)), H + Vector((s * 26, -79, 120))], 4.2, 2.2), 'lipline', 'body', hard=True)
         M.add(strand([H + Vector((s * 18, 44, 122)), H + Vector((s * 44, 52, 118)), H + Vector((s * 72, 46, 104)), H + Vector((s * 88, 36, 90))], 4.6, 2.2), 'brow', 'body', hard=True)
     for k in range(14):
         a = k / 14 * TAU + 0.2; c, sn = math.cos(a), math.sin(a); b = H + Vector((c * 122, 86, sn * 132)); M.add(cone(b, b + Vector((c * (50 + (k % 2) * 30), 34 + (k % 3) * 20, sn * (54 + (k % 2) * 30))), 11), 'thorn', 'body', hard=True)
@@ -114,7 +122,7 @@ def bloom(out):
         for s in (-1, 1): c = lerp(c, (0.95, 0.6, 0.62), sstep(46, 14, math.hypot(p.x - s * 66, p.y - (H.y - 34))) * (p.z > H.z + 30) * 0.7)     # a blush on each cheek
         return c
     PAL = {'gown': lambda p, n: ROSE2, 'petal0': p_petal(0), 'petal1': p_petal(1), 'vine': lambda p, n: band(VINE, LEAF2, p, 60), 'leafv': lambda p, n: LEAF, 'leaf': lambda p, n: LEAF,
-           'flesh': p_flesh, 'bodice': lambda p, n: lerp(LEAF2, (0.07, 0.16, 0.1), sstep(0.3, -0.4, n.y)), 'lace': lambda p, n: (0.62, 0.74, 0.4), 'lipline': lambda p, n: LIP, 'bud': lambda p, n: (1.0, 0.62, 0.7), 'lid': lambda p, n: (0.8, 0.6, 0.58), 'cheek': lambda p, n: (0.93, 0.62, 0.62), 'lip': lambda p, n: LIP,
+           'flesh': p_flesh, 'bodice': lambda p, n: lerp(LEAF2, (0.07, 0.16, 0.1), sstep(0.3, -0.4, n.y)), 'lace': lambda p, n: (0.62, 0.74, 0.4), 'lipline': lambda p, n: LIP, 'liplow': lambda p, n: lerp(LIP, (0.82, 0.3, 0.36), sstep(0.2, 0.8, n.y) * 0.6), 'bud': lambda p, n: (1.0, 0.62, 0.7), 'lid': lambda p, n: (0.8, 0.6, 0.58), 'cheek': lambda p, n: (0.93, 0.62, 0.62), 'lip': lambda p, n: LIP,
            'lash': lambda p, n: (0.16, 0.05, 0.08), 'brow': lambda p, n: (0.36, 0.1, 0.14), 'thorn': lambda p, n: THORN, 'veil': lambda p, n: lerp(lerp((0.95, 0.95, 1.0), (0.78, 0.8, 0.92), sstep(0.3, 0.8, math.sin(p.x / 11))), ROSE2, sstep(1130, 1040, p.y) * 0.85)}
     def detail(p, n, r, c, ao, cav):
         if r.startswith('petal') or r in ('vine', 'leafv', 'gown'): c = ridge(c, cav, 0.45, 0.22)
@@ -190,9 +198,16 @@ def wither(out):
         if r in ('wood', 'twig'): return 5 * fbm((p.x, p.y * 0.25, p.z), 22)                                                  # grain
         return None
     M.sculpt(sculpt); M.relax(1, 0.25); M.retopo(30000)
-    for k in range(-3, 4):                                       # teeth
-        M.add(cone(H + Vector((k * 12, -104, 116 - abs(k) * 3)), H + Vector((k * 12, -122, 118 - abs(k) * 3)), 6, seg=5), 'tooth', 'body', hard=True)
-        M.add(cone(H + Vector((k * 11, -134, 112 - abs(k) * 3)), H + Vector((k * 11, -117, 115 - abs(k) * 3)), 6, seg=5), 'tooth', 'body', hard=True)
+    # (NOTES 241) teeth rooted in the bone: each one starts inside the edge of the jaw it belongs to, at the depth the
+    # sculpted surface really is there (found by casting a ray at the face), so none hangs in the dark of the mouth
+    from mathutils.bvhtree import BVHTree
+    bme = M.body.data; bv = BVHTree.FromPolygons([v.co.copy() for v in bme.vertices], [tuple(p.vertices) for p in bme.polygons])
+    def face_z(x, y):
+        h = bv.ray_cast(Vector((x, y, H.z + 400)), Vector((0, 0, -1)), 600); return h[0].z if h[0] is not None else H.z + 110
+    for k in range(-4, 5):
+        x = k * 11.5
+        zu = face_z(x, H.y - 97); M.add(cone(Vector((x, H.y - 92, zu - 7)), Vector((x, H.y - 121, zu - 3)), 7.5, seg=6), 'tooth', 'body', hard=True)        # upper: down from the upper edge
+        zl = face_z(x * 0.94, H.y - 136); M.add(cone(Vector((x * 0.94, H.y - 141, zl - 7)), Vector((x * 0.94, H.y - 114, zl - 5)), 7, seg=6), 'tooth', 'body', hard=True)   # lower: up from the jaw
     web = []
     for v in range(8):
         row = []

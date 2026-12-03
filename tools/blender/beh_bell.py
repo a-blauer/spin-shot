@@ -75,12 +75,20 @@ M.sculpt(sculpt); log('sculpted'); M.relax(1, 0.3); M.retopo(30000)
 
 # ---- hard details: teeth, sail, fins, barbels, tail fan, spines
 def hadd(ob, region, bone): M.add(ob, region, bone, hard=True)
-for k in range(15):                                              # upper teeth round the lip
-    t = (k / 14 - 0.5) * 2; z = 925 - abs(t) ** 1.3 * 640; x = t * 205 * (1 - 0.5 * sstep(300, 950, z)) * 1.18; L = 150 - abs(t) * 70 + (k % 2) * 22
-    hadd(cone((x, -85 + (z > 820) * -(z - 820) * 0.3, z), (x * 1.03, -85 - L, z + 12), 21), 'tooth', 'head')
-for k in range(14):                                              # lower teeth: shorter, set inside the upper row and between its teeth
-    t = ((k + 0.5) / 14 - 0.5) * 2; z = 830 - abs(t) ** 1.3 * 580; x = t * 204 * (1 - 0.45 * sstep(200, 880, z)); L = 100 - abs(t) * 46 + (1 - k % 2) * 16
-    ob = cone((x, -10, z), (x * 1.02, -10 + L, z + 10), 22); bkit.bake_world(ob); ob.data.transform(J); hadd(ob, 'tooth', 'jaw')
+# (NOTES 241) teeth follow the rim of the mouth, all the way round: the upper row round the outline of the snout at lip
+# height, the lower row round the rim of the jaw, set a little inside the uppers
+def lip_w(z):
+    e = lambda c, r, w: w * math.sqrt(max(0.0, 1 - ((z - c) / r) ** 2))
+    return max(e(330, 364, 254), e(660, 215, 154), e(900, 66, 80))
+UP = [260, 330, 400, 470, 540, 610, 680, 745, 805, 855, 900, 938]
+for i, z in enumerate(UP):
+    L = 84 + i * 7 + (i % 2) * 14
+    for sx in (-1, 1):
+        x = sx * lip_w(z) * 0.9; hadd(cone((x, -70 - (z > 820) * (z - 820) * 0.25, z), (x * 1.04, -78 - L, z + 10), 20), 'tooth', 'head')
+hadd(cone((0, -100, 958), (0, -250, 972), 21), 'tooth', 'head')
+for k in range(15):                                              # lower teeth, up from the jaw's rim
+    f = (k / 14 - 0.5) * 3.5; x = 190 * math.sin(f); z = 420 + 352 * math.cos(f); L = 66 + 34 * math.cos(f / 2) ** 2 + (k % 2) * 14
+    ob = cone((x, -14, z), (x * 1.02, -14 + L, z + 6), 19); bkit.bake_world(ob); ob.data.transform(J); hadd(ob, 'tooth', 'jaw')
 for x, z, L in ((-120, 640, 210), (120, 640, 210), (-70, 780, 150), (70, 780, 150)):
     ob = strand([(x, -190, z), (x * 1.2, -190 - L * 0.5, z - 60), (x * 1.1, -190 - L, z - 160)], 15, 5); bkit.bake_world(ob); ob.data.transform(J); hadd(ob, 'barbel', 'jaw')
 for e in (-1, 1):                                                # the fan behind each cheek: rays and skin
