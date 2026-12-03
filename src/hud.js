@@ -1192,7 +1192,7 @@ export class Hud {
   }
   // who is doing the work this run: kills and damage for everyone in the game, the best first
   drawLeaderboard(game, P, x, y, w, S) {
-    const g = this.g, me = { name: (game.net && game.net.name) || 'You', kills: P.kills | 0, dmg: Object.values(P.runDmg || {}).reduce((a, b) => a + b, 0), me: true, dead: P.dead };
+    const g = this.g, me = { name: (game.net && game.net.name) || 'You', kills: P.kills | 0, dmg: P.dmgAll || 0, me: true, dead: P.dead };
     const rows = [me]; if (game.net && game.net.ghosts) for (const G of game.net.ghosts.values()) if (G.fresh) rows.push({ name: G.name || 'Player', kills: G.kills | 0, dmg: G.dmg || 0, dead: G.dead });
     rows.sort((a, b) => b.dmg - a.dmg || b.kills - a.kills);
     const rh = 46 * S, h = 86 * S + rows.length * rh + 14 * S, top = rows[0].dmg || 1;
@@ -1326,6 +1326,7 @@ export class Hud {
       g.fillStyle = 'rgba(10,6,10,0.7)'; g.fillRect(W / 2 - w / 2, y + 16 * S, w, 12 * S);
       g.fillStyle = P.reviveP > 0.02 ? '#7fe0ff' : '#d0241d'; g.fillRect(W / 2 - w / 2, y + 16 * S, w * (P.reviveP > 0.02 ? P.reviveP : clamp(P.bleed / 30, 0, 1)), 12 * S);
     }
+      if (a > 0.5 && !P.downed) this.drawLeaderboard(game, P, W - 440 * S, H * 0.2, 400 * S, S);   // (NOTES 212) the run's leaderboard, when it is over for you
       // what did the damage this run, and what landed in the last few seconds
     { const R = P.damageReport().slice(0, 6), x = 40 * S; let y = H * 0.2;
       if (R.length && a > 0.5) {

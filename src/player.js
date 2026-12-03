@@ -2046,6 +2046,7 @@ export class Player {
     if (E.tetherUntil > G.time) this.tetherShare(E, dealt);
     if (!fromProc && this.procDepth < 1) buildHit(this, E, at, dealt, crit, head);
     const killed = E.dead;
+    this.dmgAll = (this.dmgAll || 0) + (dealt > 0 ? dealt : 0);   // (NOTES 212) everything you did this run, gun or not: the leaderboard's number
     this.ridersOnHit(E, dealt, killed, at, fromProc, burn > 0 || slow > 0);
     sigAfter(this, E, dealt, killed, dir);
     if (G.descent) {   // who did the work this run, and what an attuned gun leaves on what it hits

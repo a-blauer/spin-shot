@@ -40,9 +40,27 @@ const CSS = `
 #lvdone .cos i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
 #lvdone .bed { max-height: 60vh; overflow: auto; }
 #lvdone .foot { display: flex; justify-content: flex-end; }
+/* (NOTES 212) the leaderboard: everyone in the game, damage and kills, the best first */
+#lvdone .lb { display: grid; grid-template-columns: 26px 1fr 80px 100px; gap: 6px 12px; align-items: center; font: 700 18px "Barlow Condensed", sans-serif; color: #f4e7c8; }
+#lvdone .lb .hd { font-size: 13px; letter-spacing: 1.2px; color: #b8c890; }
+#lvdone .lb .r { text-align: right; }
+#lvdone .lb .n { color: #a8a488; }
+#lvdone .lb .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 18px "Fraunces", serif; }
+#lvdone .lb .nm.me { color: #ffd76a; }
+#lvdone .lb .bar { grid-column: 2 / 5; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); margin-top: -4px; }
+#lvdone .lb .bar i { display: block; height: 100%; border-radius: 2px; background: #7fa548; }
+#lvdone .lb .bar i.me { background: #ffd76a; }
 `;
-let el = null, shown = '', getGame = null;
+let el = null, shown = '', getGame = null, lbT = 0;
 const list = (L) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
+const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1000) + 'k' : Math.round(n).toLocaleString());
+const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function board(game) {
+  const P = game.player, rows = [{ name: (game.net && game.net.name) || 'You', kills: P.kills | 0, dmg: P.dmgAll || 0, me: true }];
+  if (game.net && game.net.ghosts) for (const G of game.net.ghosts.values()) if (G.fresh) rows.push({ name: G.name || 'Player', kills: G.kills | 0, dmg: G.dmg || 0 });
+  rows.sort((a, b) => b.dmg - a.dmg || b.kills - a.kills); const top = rows[0].dmg || 1;
+  return `<div class="lb"><span></span><span class="hd">PLAYER</span><span class="hd r">KILLS</span><span class="hd r">DAMAGE</span>${rows.map((r, i) => `<span class="n">${i + 1}</span><span class="nm${r.me ? ' me' : ''}">${escH(r.name)}</span><span class="r">${r.kills.toLocaleString()}</span><span class="r">${fmtN(r.dmg)}</span><div class="bar"><i class="${r.me ? 'me' : ''}" style="width:${Math.round(100 * Math.min(1, r.dmg / top))}%"></i></div>`).join('')}</div>`;
+}
 function build(game) {
   const D = game.descent, LV = D.level, P = game.player; if (!LV) return '';
   const op = D.opened || [], nx = LV.n < levels().length ? levelOf(LV.n + 1) : null, mods = (P.modsRun || []).map((id) => MODS.find((m) => m.id === id)).filter(Boolean);
@@ -58,12 +76,13 @@ function build(game) {
   if ((P.matsRun || []).length) G.push(['Materials', P.matsRun.length, `<div class="sp" style="font-size:20px;gap:16px">${[...new Set(P.matsRun)].map((id) => { const n = P.matsRun.filter((x) => x === id).length; return `<span>${itemPic(id, 34)} ${n} ${MAT[id].name}</span>`; }).join('')}</div>`]);
   if (P.bindRun || P.shardRun) G.push(['Rare finds', (P.bindRun || 0) + (P.shardRun || 0), `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>`]);
   h += `<div class="bed uk-felt"><h3>FOUND</h3>${G.length ? G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('') : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
+  h += `<div class="bed uk-felt"><h3>LEADERBOARD</h3><div id="lvlb">${board(game)}</div></div>`;
   h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village  [Enter]</button></div></div>';
   return h;
 }
 function tick() {
   const game = getGame && getGame(); const want = !!(game && game.victory && game.levelDone && game.descent && game.descent.level && !game.player.dead);
-  if (want) { const key = game.descent.level.n + ':' + (game.runId || 0) + ':' + (game.player.kills || 0); if (shown !== key) { shown = key; el.innerHTML = build(game); } el.classList.add('on'); }
+  if (want) { const key = game.descent.level.n + ':' + (game.runId || 0) + ':' + (game.player.kills || 0); if (shown !== key) { shown = key; el.innerHTML = build(game); } el.classList.add('on'); lbT = (lbT + 1) % 45; if (!lbT) { const b = el.querySelector('#lvlb'); if (b) b.innerHTML = board(game); } }   /* teammates' totals arrive a moment after the clear */
   else if (el.classList.contains('on')) { el.classList.remove('on'); shown = ''; }
   requestAnimationFrame(tick);
 }
