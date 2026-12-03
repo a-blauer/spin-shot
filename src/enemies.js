@@ -23,6 +23,8 @@ let HZ_GROUP = 1;
 
 let SERIAL = 0;
 const _probe = new THREE.Vector3();
+const ELITE_FIRST = ['Grubb', 'Mildew', 'Canker', 'Rotcap', 'Sludge', 'Gristle', 'Morel', 'Wither', 'Scab', 'Mulch', 'Blotch', 'Stinkhorn', 'Fester', 'Dank', 'Gnarl', 'Puffball', 'Mossjaw', 'Clag', 'Brackle', 'Murk', 'Thrum', 'Bile', 'Rind', 'Smut'];
+const ELITE_EPI = ['the Bloated', 'the Creeping', 'the Damp', 'the Hungry', 'Rot-Tooth', 'the Unburied', 'the Stubborn', 'Many-Caps', 'the Sour', 'the Patient', 'Gnome-Eater', 'the Wide', 'the Old', 'Root-Biter', 'the Loud', 'the Quiet', 'Black-Gill', 'the Last'];
 export class Enemy {
   constructor(game, defIndex, pos, round, elite, bossIndex, scaleMul = 1, healthMul = 1, forcedAffixes = 0, splitChild = false) {
     this.game = game;
@@ -74,7 +76,7 @@ export class Enemy {
         for (let i = 0; i < DATA.affixes.length; i++) if (!(splitChild && i === AFFIX.Splitting) && !(this.anchored && i === AFFIX.Darting)) pool.push(i);
         for (let n = 0; n < count && pool.length; n++) this.affixes |= 1 << pool.splice(randInt(0, pool.length - 1), 1)[0];
       }
-      hp *= horde ? hordeElite(this.round) : 2.5; this.bodyScale *= 1.2; this.money *= 3;
+      hp *= (horde ? hordeElite(this.round) : 2.5) * 1.4; this.attackDamage *= 1.3; this.bodyScale *= 1.2; this.money *= 3;   // (NOTES 216) elites: 40% more health and 30% harder hits than they had
     } else if (!this.isBoss) {
       // variants: an ordinary enemy carrying one modifier, more common in later rounds
       this.affixes = forcedAffixes;
@@ -146,6 +148,9 @@ export class Enemy {
     for (let i = 0; i < DATA.affixes.length; i++) if (this.affixes & (1 << i)) return hexRGB(DATA.affixes[i].color);
     return this.isBoss ? lin(1, 0.2, 0.1) : EyeYellow;
   }
+  // (NOTES 216) an elite has a name of its own. It comes from the enemy's id, which the host and every teammate share, so
+  // everyone sees the same name on the same creature.
+  eliteName() { const h = Math.abs(((+this.id || 0) * 2654435761) | 0); return `${ELITE_FIRST[h % ELITE_FIRST.length]} ${ELITE_EPI[(h >>> 7) % ELITE_EPI.length]}`; }
   displayName() {
     if (this.isBoss) return `${this.boss.name}, ${this.boss.title}`;
     let pre = '';

@@ -206,8 +206,8 @@ export const Net = {
     this.seq++;
     for (let i = 0; i < n; i++) {
       this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0), E.bossIndex, E.affixes | 0,
-        Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 100),
-        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0)]) });
+        Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
+        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth)]) });
     }
   },
   // ---------------------------------------------------------------- host: hits from clients
@@ -276,7 +276,7 @@ export const Net = {
       const id = num(r[0]); this.snap.ids.add(id);
       let E = g.enemies.find((e) => e.id === id);
       if (!E) {
-        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 3) | 0, boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
+        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 7) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
         this.remoteSpawn = true;
         E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true;
         this.remoteSpawn = false;
@@ -285,7 +285,12 @@ export const Net = {
       }
       if (E.dead) continue;
       E.netPos.set(num(r[5]), num(r[6]), num(r[7]));
-      const hp = num(r[8], 0, 100) / 100 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
+      // (NOTES 216) The host sent health as a share of ITS maximum, and a teammate's copy of the enemy was built with its own:
+      // no boss multiplier, no extra for the party, no champion's half again. A teammate's shot then took its full damage
+      // off the smaller copy (the bar dropping a lot) and the host's share put it back a moment later (the rebound). The
+      // host now sends the real maximum too, and the copy takes it.
+      { const mx = num(r[10], 0, 1e9); if (mx > 0 && Math.abs(mx - E.maxHealth) > 0.5) { const k = E.health / Math.max(1, E.maxHealth); E.maxHealth = mx; E.health = Math.max(1, k * mx); } }
+      const hp = num(r[8], 0, 1000) / 1000 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
       const st = num(r[9], 0, 15) | 0, wasB = E.burrowed; E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
       if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
       if (!(st & 8)) E.emerge = 0; else if (wasB && !E.burrowed) E.emerge = E.emergeDur = E.isBoss ? 0.5 : 0.9;   // and comes back up

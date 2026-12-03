@@ -183,7 +183,10 @@ export class Descent {
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1) g.hud.toast(LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
-    this.nightmare = false; if (LEVELS && this.host && this.level && !raidRoom && this.level.n <= Meta.levelsCleared()) this.statue();   // a level you have cleared: the Nightmare statue by the way in (NOTES 149)
+    // (NOTES 216) a second ammo box at the far end, by the way out
+    if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
+    if (LEVELS && !raidRoom && S.exit) { const at = this.spotNear(S.exit[0], S.exit[1], [420, 560, 700, 320], (x, y) => -Math.hypot(x - A.c[0], y - A.c[1])); if (at && Math.hypot(at[0] - S.ammo[0], at[1] - S.ammo[1]) > 1500) this.station('AmmoCrate', at[0], at[1], Math.atan2(A.c[0] - at[0], A.c[1] - at[1]) * 180 / Math.PI, 0, -1, 'Ammo'); }
+    this.nightmare = false; if (LEVELS && this.host && this.level && !raidRoom) this.statue();   // (NOTES 216) the Nightmare statue stands on every level, cleared before or not, somewhere different each time
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
@@ -257,8 +260,16 @@ export class Descent {
   }
   // The Nightmare statue: a stone gnome on a plinth near where you come in, on a level you have cleared before. Wake it
   // (E) and the level turns to its Nightmare: twice as many out at once, let out twice as fast (game.js spawn pacing).
+  // open, reachable ground: is the map point (x, y) clear for a cell around, and can the horde's walking field get to it
+  openAt(x, y) { const g = this.g, p = V(x, y, 0).to3(), [ix, iy] = g.cellOf(p.x, p.z); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!g.navFree(ix + a, iy + b)) return false; return !g.navDist || g.navDist[iy * g.navW + ix] < 1e8; }
+  // a clear spot on a ring about a point: the best by `score` of those tried
+  spotNear(x, y, radii, score) { let best = null, bs = -Infinity; for (const r of radii) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (!this.openAt(px, py)) continue; const sc = score(px, py) - r * 0.2; if (sc > bs) { bs = sc; best = [px, py]; } } return best; }
+  // a random clear spot in the level, away from the way in, the way out and the ammo box
+  spotRandom() { const A = this.A(), S = this.S(); for (let t = 0; t < 200; t++) { const x = A.c[0] + (Math.random() * 2 - 1) * (A.hx - 500), y = A.c[1] + (Math.random() * 2 - 1) * (A.hy - 500);
+    if (Math.hypot(x - S.spawn[0], y - S.spawn[1]) < 900 || Math.hypot(x - S.exit[0], y - S.exit[1]) < 800 || Math.hypot(x - S.ammo[0], y - S.ammo[1]) < 500) continue; if (this.openAt(x, y)) return [x, y]; } return null; }
   statue() {
-    const g = this.g, P = g.player, f = P.forward(), rx = -f.z, rz = f.x, x = P.pos.x + f.x * 260 + rx * 380, y = P.pos.z + f.z * 260 + rz * 380;
+    const g = this.g, P = g.player, f = P.forward(), rx = -f.z, rz = f.x; let x = P.pos.x + f.x * 260 + rx * 380, y = P.pos.z + f.z * 260 + rz * 380;
+    { const r = this.spotRandom(); if (r) { const p = V(r[0], r[1], 0).to3(); x = p.x; y = p.z; } }   // (NOTES 216) somewhere in the level, a different place each time (it used to stand by the way in)
     const I = new Interactable(g, 'Quest', V(x, y, 0), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 230;
     const C = (h) => new THREE.Color(h), STONE = C(0x8a8494), DARK = C(0x55505e), MOSS = C(0x5a7a3a), GLOW = C(0x9a70ff);
     const G = new THREE.Group(); G.rotation.y = Math.atan2(P.pos.x - x, P.pos.z - y); I.group.add(G);

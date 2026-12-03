@@ -293,6 +293,7 @@ export class Hud {
       this.drawWeapon(game, P, W, H, S);
       this.drawRound(game, W, H, S);
       this.drawBoss(game, W, H, S);
+      this.drawElite(game, P, W, H, S);
       this.drawPowerups(game, W, H, S);
       if (game.descent) this.drawSpells(game, P, W, H, S);
       this.drawPrompt(game, P, W, H, S);
@@ -728,6 +729,34 @@ export class Hud {
       this.text(Q.text, rx, top + 38 * S, 19 * S, BONE, 'right', F_TXT, 700, 0.02);
       if (Q.prog) { this.bar(rx - w, top + 56 * S, w - 96 * S, 9 * S, Q.frac, GOLD, 'rgba(40,30,20,0.8)', 4); this.text(Q.prog, rx, top + 66 * S, 16 * S, 'rgba(242,232,213,0.9)', 'right', F_TXT, 700, 0.04); }
     }
+  }
+  // (NOTES 216) An elite's own bar, like a boss's but smaller: its name, what it is, its health. It shows the elite that
+  // was last hurt by anyone (a teammate's copy sees its health fall, so this works for the whole party), else the nearest
+  // one close by. Under the boss's bar when there is a boss.
+  drawElite(game, P, W, H, S) {
+    const g = this.g, dt = this.dtLast || 0.016, now = game.time; let T = null, best = -1;
+    for (const E of game.enemies) { if (!E.elite || E.dead || E.isBoss || E.emerging || E.burrowed) continue;
+      if (E.hudHp !== undefined && E.health < E.hudHp - 0.5) E.hudHitT = now; E.hudHp = E.health;
+      const d = E.pos.distanceTo(P.pos), rec = E.hudHitT !== undefined ? now - E.hudHitT : 99, sc = rec < 5 ? 10000 - rec * 100 - d * 0.01 : d < 1800 ? 5000 - d : -1;
+      if (sc > best) { best = sc; T = E; } }
+    if (!T) { this.eliteIn = Math.max(0, (this.eliteIn || 0) - dt * 3); this.eliteFor = null; return; }
+    if (T !== this.eliteFor) { this.eliteFor = T; this.eliteTrail = clamp(T.health / T.maxHealth, 0, 1); }
+    this.eliteIn = Math.min(1, (this.eliteIn || 0) + dt * 3);
+    const f = clamp(T.health / T.maxHealth, 0, 1), a = this.eliteIn, bossUp = game.boss && !game.boss.dead && !game.boss.emerging;
+    if (this.eliteTrail < f) this.eliteTrail = f; else this.eliteTrail = Math.max(f, this.eliteTrail - dt * 0.5);
+    const w = 600 * S, x = (W - w) / 2, y = (bossUp ? 178 : 70) * S, h = 14 * S, ac = T.accent ? T.accent() : [1, 0.8, 0.3], col = `rgb(${Math.round(ac[0] * 255)},${Math.round(ac[1] * 255)},${Math.round(ac[2] * 255)})`;
+    g.globalAlpha = 0.8 * a; g.fillStyle = 'rgba(14,8,12,0.72)'; g.fillRect(x - 18 * S, y - 44 * S, w + 36 * S, h + 74 * S); g.globalAlpha = a;
+    g.fillStyle = INK; g.fillRect(x - 3 * S, y - 3 * S, w + 6 * S, h + 6 * S);
+    g.fillStyle = 'rgba(50,30,16,0.9)'; g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(255,236,210,0.7)'; g.fillRect(x, y, w * this.eliteTrail, h);
+    g.fillStyle = col; g.fillRect(x, y, w * f, h);
+    g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x, y, w * f, Math.max(2, h * 0.3));
+    if (T.maxShield > 0 && T.shield > 0) { g.fillStyle = '#6ab8ff'; g.fillRect(x, y - 5 * S, w * clamp(T.shield / T.maxShield, 0, 1), 3 * S); }
+    g.strokeStyle = col; g.lineWidth = 2 * S; g.strokeRect(x - 3 * S, y - 3 * S, w + 6 * S, h + 6 * S);
+    this.text(T.eliteName().toUpperCase(), x, y - 12 * S, 25 * S, BONE, 'left', F_BIG, 400, 0.1, a);
+    let kinds = ''; for (let i = 0; i < game.data.affixes.length; i++) if (T.affixes & (1 << i)) kinds += (kinds ? ', ' : '') + game.data.affixes[i].name;
+    this.text(`${T.champion ? 'CHAMPION' : 'ELITE'} ${T.def.name.toUpperCase()}${kinds ? '  -  ' + kinds.toUpperCase() : ''}`, x, y + h + 20 * S, 15 * S, 'rgba(242,232,213,0.8)', 'left', F_TXT, 600, 0.05, a);
+    g.globalAlpha = 1;
   }
   drawBoss(game, W, H, S) {
     const B = game.boss, g = this.g, dt = this.dtLast || 0.016;
