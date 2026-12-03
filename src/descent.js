@@ -25,7 +25,7 @@ import { levelOf, LEVEL_STRETCHES } from './levels.js';
 // behind this switch.
 export const LEVELS = true;
 // boss health multiplier by the boss's tier, on top of the room's usual health curve
-const BOSS_HP = [2.3, 2.5, 2.7, 2.9];
+const BOSS_HP = [3.7, 3.9, 4.1, 4.3];   // (NOTES 207) was 2.3 to 2.9: the first boss went down too fast
 
 export const DESTS = 5, ROOMS = DESTS + 1;   // five destinations, then the raid (room 6)
 export const STAGES = 3;                     // each destination is three of the old rooms deep

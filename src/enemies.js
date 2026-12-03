@@ -59,6 +59,8 @@ export class Enemy {
       this.money = B.reward;
       this.bodyColor = hexRGB(B.body);
       this.attackMask = B.attacks.map((a) => ATTACKS.indexOf(a));
+      // (NOTES 207) one move borrowed for this fight, so the same boss is not the same fight twice
+      if (B.tier && !this.anchored && B.mech !== 'twin') { const pool = ['Charge', 'Leap', 'Volley', 'Pools', 'Teleport', 'Ambush', 'Sweep', 'Barrage', 'Hook'].map((a) => ATTACKS.indexOf(a)).filter((i) => i >= 0 && !this.attackMask.includes(i)); if (pool.length) this.attackMask.push(pool[randInt(0, pool.length - 1)]); }
       if (this.anchored) this.attackMask = this.attackMask.map((i) => (ATTACKS[i] === 'Leap' ? ATTACKS.indexOf('Erupt') : ATTACKS[i] === 'Charge' ? ATTACKS.indexOf('Lash') : i));
     }
     this.affixes = 0; this.innate = 0;
@@ -930,8 +932,23 @@ export class Enemy {
         this.farT = Math.hypot(To.x, To.z) > 2000 || !this.seen ? (this.farT || 0) + dt : 0; this.stayT = (this.stayT || 0) + dt;
         if (this.farT > 3 || (this.stayT > 16 && this.bossTimer > 0.8)) { this.farT = 0; this.stayT = 0; this.startBossAttack(ATTACKS.indexOf('Burrow')); return; }
       } else {
-        const dir = this.steer(dist < 1200 && this.canSee(Pl) ? safeN2(To) : G.flowDirection(Me, false, true), 1, dt, Math.hypot(To.x, To.z));
-        this.moveToward(dir, 1);
+        // (NOTES 207) footwork: it used to walk straight at you between moves. Now it closes, circles either way, gives
+        // ground or rushes, changing its mind every second or two, weighted by how far off you are.
+        const d2 = Math.hypot(To.x, To.z), sees = dist < 1600 && this.canSee(Pl);
+        this.fwT = (this.fwT || 0) - dt;
+        if (this.fwT <= 0) {
+          const r = Math.random(), near = d2 < 650, far = d2 > 1250;
+          this.fw = far ? (r < 0.5 ? 'close' : r < 0.8 ? 'rush' : 'circle') : near ? (r < 0.45 ? 'circle' : r < 0.65 ? 'back' : r < 0.88 ? 'close' : 'rush') : (r < 0.4 ? 'circle' : r < 0.75 ? 'close' : r < 0.9 ? 'rush' : 'back');
+          this.fwSide = Math.random() < 0.5 ? -1 : 1; this.fwT = this.fw === 'rush' ? frandRange(0.5, 0.9) : this.fw === 'back' ? frandRange(0.5, 1.0) : frandRange(0.8, 2.0);
+        }
+        let want = sees ? safeN2(To) : G.flowDirection(Me, false, true), sp = 1;
+        if (sees) {
+          if (this.fw === 'circle') want = want.clone().applyAxisAngle(UP, this.fwSide * (d2 < 500 ? 1.45 : 1.1));
+          else if (this.fw === 'back') { want = want.clone().applyAxisAngle(UP, Math.PI + this.fwSide * 0.6); sp = 0.75; }
+          else if (this.fw === 'rush') sp = 1.5;
+        }
+        const dir = this.steer(want, sp, dt, d2);
+        this.moveToward(dir, sp);
       }
       if (dist < 220 * this.bodyScale * 0.5 + 120 && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;
@@ -949,7 +966,7 @@ export class Enemy {
         if (this.boss.mech === 'heat' && (this.heat = (this.heat || 0) + 1) >= 4) { this.heat = 0; pick = ATTACKS.indexOf('Vent'); }   // the Furnace: every fourth thing it does is let the heat out
         this.startBossAttack(pick);
         // later acts: less rest between moves, and more and more often one straight after another
-        { const ph = this.phase || 1; this.bossTimer = frandRange(2.0, 3.2) * [1, 0.75, 0.55][ph - 1]; if (ph > 1 && !this.comboed && Math.random() < [0, 0.4, 0.65][ph - 1]) { this.bossTimer = 0.35; this.comboed = true; } else this.comboed = false; }
+        { const ph = this.phase || 1; this.bossTimer = frandRange(1.1, 3.3) * [1, 0.75, 0.55][ph - 1]; if (!this.comboed && Math.random() < [0.22, 0.45, 0.65][ph - 1]) { this.bossTimer = 0.35; this.comboed = true; } else this.comboed = false; }
       }
       return;
     }

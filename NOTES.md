@@ -2393,3 +2393,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - `Game.build` now really yields, so `game.built` is set at its end and the frame loop skips a game that isn't built (it crashed on `vm` otherwise).
 - The bar cannot measure game.js downloading (it sits at its 3% start until the script runs), and during the world build it jumps rather than glides.
 - Checked: boot to title without test mode, walk home from pause, dg0, hold, town.
+
+## 207. Bosses tougher and less predictable; shield nerfed
+- The user: the first boss (level 5) had too little health and was too predictable; shield is too strong.
+- descent.js `BOSS_HP` 2.3..2.9 -> 3.7..4.3 (about +60%; the Brood Mother at level 5 on Normal: ~21k -> ~34k).
+- enemies.js, between moves: footwork (`fw`: close, circle either way, back off, rush), re-chosen every 0.5 to 2 s by distance, instead of walking straight at the player. Rest between moves 1.1 to 3.3 s (was 2.0 to 3.2). A second move straight after the first can happen in act 1 too (22%). Each Valley boss borrows one extra move per fight from a shared pool (not the worm, not the twins).
+- Shield (player.js): cap 60% -> 40% of max health (floor 45); shield from fighting 25% -> 15%, budget 2/s holding 6 (was 3/s, 9); shield on kill (ShieldRegen) 8% / 20% elite / 60% boss of its cap (was 12 / 30 / 100), now also held under the cap, and starts fading after 1.0 s (was 1.5); HeatShield 0.5 -> 0.35.
+- Checked by sim only (boss moves, uses its moves, no errors). Not played.

@@ -403,7 +403,7 @@ export class Player {
     if (this.headCritT > 0) this.headCritT -= dt;
     // the Shield mod (NOTES 150): kills build it (onEnemyKilled), up to the mod's amount; a second and a half without a kill
     // and it fades, a third of the top a second. Its share of the overshield is kShield; what a hit took off comes off it too.
-    if (this.kShield > 0) { this.kShield = Math.min(this.kShield, this.overshield); if (this.game.time - (this.kshT || 0) > 1.5) { const d = Math.min(this.kShield, (this.S.ShieldRegen || this.kShield) * 0.33 * dt); this.kShield -= d; this.overshield = Math.max(0, this.overshield - d); } }
+    if (this.kShield > 0) { this.kShield = Math.min(this.kShield, this.overshield); if (this.game.time - (this.kshT || 0) > 1.0) { const d = Math.min(this.kShield, (this.S.ShieldRegen || this.kShield) * 0.33 * dt); this.kShield -= d; this.overshield = Math.max(0, this.overshield - d); } }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
     this.invuln = Math.max(0, this.invuln - dt); this.safeT = Math.min(Math.max(0, (this.safeT || 0) - dt), this.invuln);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
@@ -420,7 +420,7 @@ export class Player {
     // Healing in a fight (kills, lifesteal, leech, procs) all draws on one budget that refills at 2.2% of max health a
     // second and holds 6%. It used to be 8 a second flat, which a horde of a hundred filled without you noticing.
     this.healBucket = Math.min(Math.max(8, this.maxHealth * 0.06), this.healBucket + this.maxHealth * 0.022 * dt);
-    this.shieldBucket = Math.min(9, (this.shieldBucket === undefined ? 9 : this.shieldBucket) + 3 * dt);   // combatShield's budget
+    this.shieldBucket = Math.min(6, (this.shieldBucket === undefined ? 6 : this.shieldBucket) + 2 * dt);   // combatShield's budget
     const regen = Math.min(6, this.stat('HealthRegen')) + (this.nearTurret ? 4 * this.stat('TurretAura') : 0);   // regen in a fight tops out at 6 a second
     if (regen >= 0) this.health = Math.min(this.maxHealth, this.health + (regen + (this.sinceDamage > 5 ? 25 : 0)) * dt);
     // input edges
@@ -1322,7 +1322,7 @@ export class Player {
       if (E.tetherUntil > G.time && E.tetherTo && !E.tetherTo.dead && E.tetherTo.tetherTo === E && Math.random() < 0.35) G.fx.arc(E.pos.clone().add(V3(0, 60, 0)), E.tetherTo.pos.clone().add(V3(0, 60, 0)), [0.7, 0.85, 1]);
     }
     if (bleeders) this.combatHeal(Math.min(3, bleeders) * S.BloodBank * 0.5);
-    if (burners) this.overshield = Math.min(this.shieldCap(), this.overshield + burners * S.HeatShield * 0.5);
+    if (burners) this.overshield = Math.min(this.shieldCap(), this.overshield + burners * S.HeatShield * 0.35);
   }
   // Quartermaster: what a cleared room gives back
   onRoomClear() { if (this.S.RoomReserve) for (let i = 0; i < this.maxSlots; i++) { const Q = this.weapons[i]; if (Q && Q.def >= 0) Q.reserve = Math.min(this.reserveSize(Q), Q.reserve + Math.ceil(this.reserveSize(Q) * Math.min(1, this.S.RoomReserve * 3))); } }   // a room is three of the old ones: three times the refill
@@ -1423,14 +1423,14 @@ export class Player {
   // a class level gained mid-run: the health comes at once
   levelHp() { if (!this.cls) return; const v = Meta.clsHp(this.cls.id), d = v - (this.lvlHp || 0); if (d <= 0) return; this.lvlHp = v; this.recompute(); if (!this.dead) this.health = Math.min(this.maxHealth, this.health + d); }
   // Shield from fighting (kills, hits that give shield): you kill so often that it has to be held in. One gain at most
-  // every half second, from a small budget that refills 3 a second (holds 9), and it never fills the shield past a
-  // quarter of your max health. Shield from other things (regeneration, overhealing) is not touched by this.
+  // every half second, from a small budget that refills 2 a second (holds 6), and it never fills the shield past
+  // 15% of your max health (NOTES 207). Shield from other things (regeneration, overhealing) is not touched by this.
   combatShield(a) {
     const G = this.game; if (!(a > 0) || G.time < (this.cshT || 0)) return 0;
-    a = Math.min(a, this.shieldBucket || 0); const top = Math.min(this.shieldCap(), this.maxHealth * 0.25); a = Math.min(a, top - this.overshield); if (a <= 0) return 0;
+    a = Math.min(a, this.shieldBucket || 0); const top = Math.min(this.shieldCap(), this.maxHealth * 0.15); a = Math.min(a, top - this.overshield); if (a <= 0) return 0;
     this.shieldBucket -= a; this.overshield += a; this.cshT = G.time + 0.5; return a;
   }
-  shieldCap() { return Math.max(60, this.maxHealth * 0.6); }   // overshield tops out at 60% of your health, however many things feed it
+  shieldCap() { return Math.max(45, this.maxHealth * 0.4); }   // (NOTES 207, was 60%) overshield tops out at 40% of your health, however many things feed it
   heal(a) {
     if (this.dead || a <= 0) return;
     a *= 1 + (this.S.HealBoost || 0);
@@ -2147,7 +2147,7 @@ export class Player {
     return best;
   }
   onEnemyKilled(E, headshot) {
-    { const cap = this.S.ShieldRegen || 0; if (cap > 0 && !this.dead) { const add = Math.min(cap * (E.isBoss ? 1 : E.elite ? 0.3 : 0.12), cap - (this.kShield || 0)); if (add > 0) { this.kShield = (this.kShield || 0) + add; this.overshield += add; } this.kshT = this.game.time; } }   // the Shield mod: each kill builds it (NOTES 150)
+    { const cap = this.S.ShieldRegen || 0; if (cap > 0 && !this.dead) { const add = Math.min(cap * (E.isBoss ? 0.6 : E.elite ? 0.2 : 0.08), cap - (this.kShield || 0), this.shieldCap() - this.overshield); if (add > 0) { this.kShield = (this.kShield || 0) + add; this.overshield += add; } this.kshT = this.game.time; } }   // the Shield mod: each kill builds it (NOTES 150)
     // Heal on Kill (weapon mod): a chance to heal 4% of max health, never more than once every 0.4 s, so it can't snowball
     if (this.stat('KillHeal') > 0 && !this.dead && this.game.time - (this.killHealT || -9) > 0.4 && Math.random() < this.stat('KillHeal')) { this.killHealT = this.game.time; this.heal(this.maxHealth * 0.04); }
     // spores, and now and then a mutation mod, banked for good the moment they drop (not on the training ground)
