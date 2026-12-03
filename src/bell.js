@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { DATA, lin } from './data.js';
 import { wob } from './propkit.js';
 import { geoMesh as mesh, glowMat } from './raid.js';
+import { loadRig, Rigged } from './rigged.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -139,6 +140,12 @@ export class Bell {
     // the Leviathan: head, segments thinning toward the tail, tail
     this.segs = []; for (let i = 0; i < N; i++) { const r = i === 0 ? 0 : 250 - i * 14, m = i === 0 ? headMesh() : i === N - 1 ? tailMesh() : segMesh(r, GAP * 1.12, i === 2 || i === 4 || i === 6); m.matrixAutoUpdate = false; S.add(m); this.segs.push(m); }
     this.jawM = jawMesh(); this.jawM.matrixAutoUpdate = false; S.add(this.jawM); this.jawK = 0.2;
+    // (NOTES 238) the sculpted, boned Leviathan made in Blender takes over from the code-built pieces once it has loaded:
+    // a bone at every joint of the spine and one for the jaw. It was sculpted lying straight, its jaw open by points.jaw0.
+    loadRig('bell').then((D) => { if (!D || !this.root) return;
+      try { const Rg = new Rigged(D), B = []; for (let i = 0; i < N; i++) B.push(new THREE.Matrix4().makeTranslation(0, 0, -i * GAP));
+        B.push(new THREE.Matrix4().makeTranslation(0, -50, 90).multiply(new THREE.Matrix4().makeRotationX(D.points.jaw0))); Rg.bind(B); Rg.pose(this.rigMats()); S.add(Rg.mesh); this.rig = Rg; } catch (e) { console.warn('the sculpted Leviathan could not be fitted; the built-in body is used', e); return; }
+      for (const m of this.segs) m.visible = false; this.jawM.visible = false; });
     this.eyes = [-1, 1].map((e) => { const G2 = new THREE.Group(); S.add(G2); const iris = new THREE.Mesh(new THREE.SphereGeometry(62, 14, 10), glowMat([1, 0.85, 0.3])); iris.scale.set(0.6, 1.2, 1.5); const pupil = new THREE.Mesh(new THREE.SphereGeometry(30, 10, 8), new THREE.MeshBasicMaterial({ color: 0x08060a })); pupil.scale.set(0.5, 1.9, 0.5); pupil.position.x = e * 30; G2.add(iris, pupil); return { G: G2, e, iris }; });
     this.throat = new THREE.Mesh(new THREE.SphereGeometry(120, 12, 8), glowMat([1, 0.5, 0.25], 0.8)); S.add(this.throat);
     // its lure, its eyes' glint, and the gills down its neck that open when it is stunned
@@ -181,12 +188,13 @@ export class Bell {
       for (let i = 0; i < 8; i++) { const k = w * (1 - (i / 8) * (i / 8)), tx = px * (1 + i * 0.062), tz = py * (1 + i * 0.062), h = i === 0 ? 1150 - fall * fall * 1040 : 1150 - i * 150 - fall * Math.max(0, 760 - i * 150); T[i].x += (tx - T[i].x) * k; T[i].z += (tz - T[i].z) * k; T[i].y += (h - T[i].y) * k; } }
     return T;
   }
+  rigMats() { const L = this.segs.map((m) => m.matrix); L.push(this.jawM.matrix); return L; }
   pose(dt, time, snap) {
     const T = this.spine(time), k = snap ? 1 : Math.min(1, dt * (this.ph === PH.dmg ? 3.2 : this.slam ? 9 : 5));
     for (let i = 0; i < N; i++) this.P[i].lerp(T[i], k);
     const X = V3(), Y = V3(), Z = V3(), m = this._m || (this._m = new THREE.Matrix4()), up = V3(0, 1, 0);
     for (let i = 0; i < N; i++) { const a = this.P[Math.max(0, i - 1)], b = this.P[Math.min(N - 1, i + (i === 0 ? 1 : 0))];
-      Z.copy(i === 0 ? this.P[0] : a).sub(i === 0 ? this.P[1] : this.P[i]); if (Z.lengthSq() < 1) Z.set(0, 0, 1); Z.normalize(); X.crossVectors(up, Z); if (X.lengthSq() < 1e-4) X.set(1, 0, 0); X.normalize(); Y.crossVectors(Z, X);
+      Z.copy(i === 0 ? this.P[0] : a).sub(i === 0 ? this.P[1] : this.P[Math.min(N - 1, i + 1)]);   /* (NOTES 238) each joint faces along the bend through it, not along the length ahead of it */ if (Z.lengthSq() < 1) Z.set(0, 0, 1); Z.normalize(); X.crossVectors(up, Z); if (X.lengthSq() < 1e-4) X.set(1, 0, 0); X.normalize(); Y.crossVectors(Z, X);
       const roll = Math.sin(time * 1.6 - i * 0.6) * (this.ph === PH.bell ? 0.5 : 0.14); X.applyAxisAngle(Z, roll); Y.applyAxisAngle(Z, roll);
       m.makeBasis(X, Y, Z).setPosition(this.c[0] + this.P[i].x, this.P[i].y, this.c[1] + this.P[i].z); this.segs[i].matrix.copy(m); this.segs[i].matrixWorldNeedsUpdate = true; void b; }
     // the lure rides the end of its stalk; the gills sit along the first two segments
@@ -201,9 +209,10 @@ export class Bell {
       rx.makeRotationX(aJaw + lift); this.jawM.matrix.copy(hm).multiply(jm).multiply(rx);
       this.lure.position.set(0, 640, 1070).applyMatrix4(hm); this.jawM.matrixWorldNeedsUpdate = true;
       for (const Y of this.eyes) { Y.G.position.set(Y.e * 266, 124, 500).applyMatrix4(hm); Y.G.quaternion.setFromRotationMatrix(hm); const dim = this.ph === PH.dmg || this.ph === PH.dead ? 0.6 : 1; Y.iris.material.opacity = dim; Y.iris.material.color.setRGB(1, this.ph === PH.final ? 0.4 : 0.85, this.ph === PH.final ? 0.2 : 0.3); }
-      this.throat.position.set(0, -10, 200).applyMatrix4(hm); this.throat.scale.setScalar(0.4 + this.jawK * 1.1); this.throat.material.opacity = Math.min(0.9, this.jawK * 1.2); } const lp = 1 + Math.sin(time * 5) * 0.12; this.lure.scale.setScalar(lp * (this.ph === PH.dmg ? 0.4 : 1));
+      this.throat.position.set(0, this.rig ? -150 : -10, this.rig ? 330 : 200).applyMatrix4(hm); this.throat.scale.setScalar(0.4 + this.jawK * 1.1); this.throat.material.opacity = Math.min(0.9, this.jawK * 1.2); }
+    if (this.rig) this.rig.pose(this.rigMats()); const lp = 1 + Math.sin(time * 5) * 0.12; this.lure.scale.setScalar(lp * (this.ph === PH.dmg ? 0.4 : 1));
     const open = this.ph === PH.dmg || this.ph === PH.final ? 1 : 0; this.gillK = (this.gillK || 0) + (open - (this.gillK || 0)) * Math.min(1, dt * 4 + (snap ? 1 : 0));
-    this.gills.forEach((g2, j) => { const sg = this.segs[1 + (j >> 1) % 2].matrix, e = j % 2 ? 1 : -1, row = j >> 1; g2.position.set(e * 205, 60 - row * 6, 90 - row * 150).applyMatrix4(this.segs[1].matrix); void sg; g2.scale.set(30 + this.gillK * 26, 70 + this.gillK * 60 + Math.sin(time * 9 + j) * 10 * this.gillK, 60 + this.gillK * 50); g2.visible = this.gillK > 0.05; g2.material.opacity = 0.5 + 0.45 * this.gillK; });
+    this.gills.forEach((g2, j) => { const sg = this.segs[1 + (j >> 1) % 2].matrix, e = j % 2 ? 1 : -1, row = j >> 1; if (this.rig) g2.position.set(e * 262, 6, -40 - row * 60).applyMatrix4(hm); else g2.position.set(e * 205, 60 - row * 6, 90 - row * 150).applyMatrix4(this.segs[1].matrix); void sg; g2.scale.set(30 + this.gillK * 26, 70 + this.gillK * 60 + Math.sin(time * 9 + j) * 10 * this.gillK, 60 + this.gillK * 50); g2.visible = this.gillK > 0.05; g2.material.opacity = 0.5 + 0.45 * this.gillK; });
   }
   heartWorld() { const p = this.P[1]; return V3(this.c[0] + p.x, p.y + 40, this.c[1] + p.z); }
   watch() { for (const H of this.g.hazards.list) { if (H.bellSeen || H.kind !== 'Marker') continue; H.bellSeen = true; if (same(H.color, LURE)) (this.lures || (this.lures = [])).push(H); } }

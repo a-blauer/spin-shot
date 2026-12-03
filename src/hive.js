@@ -9,6 +9,7 @@
 //     Infection: one player is marked, with a fuse; stand in a Bloom pool to be rid of it or you burst.
 // Built like raid.js: the host runs it, everything dangerous is a hazard, and the rest rides in the level's state.
 import * as THREE from 'three';
+import { loadRig, Rigged } from './rigged.js';
 import { DATA, lin } from './data.js';
 import { wob } from './propkit.js';
 import { geoMesh as mesh, glowMat } from './raid.js';
@@ -111,6 +112,14 @@ export class Hive {
     this.eyes = [[-470, 60, 1], [0, 190, 1.25], [470, 60, 1]].map(([x, z, s]) => { const y = Math.sqrt(Math.max(0.05, 1 - (x / 1250) ** 2 - (z / 760) ** 2)) * 1050, m = new THREE.Mesh(new THREE.SphereGeometry(96 * s, 14, 10), glowMat([0.75, 1, 0.4])); m.position.set(x, z, y + 30); this.body.add(m); return m; });
     this.glowIn = new THREE.Mesh(new THREE.SphereGeometry(1500, 18, 12), glowMat([0.5, 0.9, 0.3], 0.03)); B.add(this.glowIn);
     this.tendrils = []; for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + 0.2, G = new THREE.Group(); G.position.set(Math.cos(a) * 780, -330, Math.sin(a) * 660); G.add(tendrilMesh(900 + (k % 3) * 260, k * 1.7)); B.add(G); this.tendrils.push(G); }
+    // (NOTES 239) the sculpted, boned Brain made in Blender takes over once it has loaded: one bone for the body and three
+    // down each tendril, so the tendrils curl along their length instead of swinging like sticks
+    loadRig('hive').then((D) => { if (!D || !this.root) return;
+      try { const Rg = new Rigged(D), I = new THREE.Matrix4(), Bm = [I.clone()]; this.tenL = D.points.tendrils.map((t) => t[3]);
+        D.points.tendrils.forEach((t, k) => { const ry = -((k / 8) * TAU + 0.2) - Math.PI / 2, m = new THREE.Matrix4().makeTranslation(t[0], t[1], t[2]).multiply(new THREE.Matrix4().makeRotationY(ry)); this.tendrils[k].rotation.order = 'YXZ'; this.tenRy = this.tenRy || []; this.tenRy[k] = ry;   /* each tendril is turned to face out from the middle, so a swing forward splays it outward */ for (let j = 0; j < 3; j++) Bm.push(m.clone().multiply(new THREE.Matrix4().makeTranslation(0, -j * t[3] / 3, 0))); });
+        Rg.bind(Bm); this.rig = Rg; this.rigPose(0); S.add(Rg.mesh); } catch (e) { this.rig = null; console.warn('the sculpted Hive Mind could not be fitted; the built-in body is used', e); return; }
+      this.body.children[0].visible = false; for (const G of this.tendrils) G.children[0].visible = false;
+      D.points.eyes.forEach((e, i) => { if (this.eyes[i]) this.eyes[i].position.set(e[0], e[1], e[2] - 95); }); });   /* the eyes sit down in their pits */
     // the tendons it hangs by: four root cables up into the dark
     this.tendons = [[-520, -300], [520, -300], [-330, 420], [330, 420]].map(([x, y]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(70, 120, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x241a14 })); S.add(m); return { m, x, y }; });
     // the Nodes: a living one and a stump at each island, a cable from each to the Brain, and a ring on the ground
@@ -136,6 +145,17 @@ export class Hive {
     this.mist = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.mist.rotation.x = -Math.PI / 2; this.mist.position.copy(this.w(0, 0, -40)); S.add(this.mist);
     this.pose(0, 0);
   }
+  // the bones: the body, then each tendril's root (the group the fight already swings) and two more joints down it that
+  // follow a beat behind, so a swing travels down the tendril like a whip
+  rigPose(time) {
+    const Rg = this.rig; if (!Rg) return; this.brain.updateMatrixWorld(true);
+    const L = this._rm || (this._rm = Array.from({ length: 25 }, () => new THREE.Matrix4())), T = this._rt || (this._rt = new THREE.Matrix4()), Q = this._rq || (this._rq = new THREE.Matrix4()), E = this._re || (this._re = new THREE.Euler());
+    const down = this.ph === PH.dmg || this.ph === PH.drop, amp = down ? 0.42 : 0.2;
+    L[0].copy(this.body.matrixWorld);
+    this.tendrils.forEach((G, k) => { const len = this.tenL[k] / 3, o = 1 + k * 3; G.updateMatrix(); L[o].multiplyMatrices(this.body.matrixWorld, G.matrix);   /* the tendrils ride the body (its turn, its breathing, its fall), so their roots do not tear */
+      for (let j = 1; j < 3; j++) { const t = time - j * 0.32; E.set(Math.sin(t * 1.1 + k * 0.9) * amp, 0, Math.cos(t * 0.9 + k * 1.3) * amp); T.makeTranslation(0, -len, 0); Q.makeRotationFromEuler(E); L[o + j].copy(L[o + j - 1]).multiply(T).multiply(Q); } });
+    Rg.pose(L);
+  }
   dispose() { if (!this.root) return; this.g.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); this.root = null; }
   brainWorld() { return V3(this.c[0] + this.bpos.x, this.bpos.y, this.c[1] + this.bpos.z); }
   // where the Brain should be, by phase
@@ -158,7 +178,8 @@ export class Hive {
     this.body.scale.set(p, 2 - p, p); this.body.rotation.set(Math.sin(time * 0.5) * 0.04 + (this.ph === PH.dead ? Math.min(0.5, this.t * 0.15) : 0), Math.sin(time * 0.17) * 0.25, Math.sin(time * 0.37) * 0.04);
     for (let i = 0; i < 3; i++) { const m = this.eyes[i], s = open ? 1.25 + Math.sin(time * 9 + i) * 0.15 : 0.3 + Math.sin(time * 2 + i) * 0.04; m.scale.set(s, s, open ? 0.7 : 0.3); m.material.color.setRGB(this.ph === PH.final ? 1 : 0.75, this.ph === PH.final ? 0.4 : 1, this.ph === PH.final ? 0.25 : 0.4); }
     this.glowIn.material.opacity = open ? 0.055 + Math.sin(time * 7) * 0.02 : 0.012;
-    this.tendrils.forEach((G, k) => { G.rotation.set(Math.sin(time * 1.1 + k * 0.9) * (down ? 0.5 : 0.16) + (down ? 0.9 : 0), 0, Math.cos(time * 0.9 + k * 1.3) * (down ? 0.4 : 0.16)); G.rotation.y = (k / 8) * TAU; });
+    this.tendrils.forEach((G, k) => { G.rotation.set(Math.sin(time * 1.1 + k * 0.9) * (down ? 0.5 : 0.16) + (down ? 0.9 : 0), 0, Math.cos(time * 0.9 + k * 1.3) * (down ? 0.4 : 0.16)); G.rotation.y = this.tenRy ? this.tenRy[k] : (k / 8) * TAU; });
+    this.rigPose(time);
     // the tendons: taut up into the dark while it hangs, slack and gone when it has fallen or torn loose
     const taut = !(down || this.ph === PH.final || this.ph === PH.dead), bw = this.brain.position;
     for (const T of this.tendons) { T.m.visible = taut; if (!taut) continue; const a = V3(bw.x + T.x, bw.y + 760, bw.z + T.y), b = V3(bw.x + T.x * 2.2, bw.y + 6000, bw.z + T.y * 2.2), d = b.clone().sub(a); T.m.position.copy(a).addScaledVector(d, 0.5); T.m.scale.set(1, d.length(), 1); T.m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); }

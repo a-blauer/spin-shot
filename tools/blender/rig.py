@@ -33,8 +33,8 @@ def voronoi(p, scale):
 
 
 class Piece:
-    def __init__(self, ob, region, bone, hard=False):
-        self.ob, self.region, self.bone, self.hard = ob, region, bone, hard
+    def __init__(self, ob, region, bone, hard=False, prio=0):
+        self.ob, self.region, self.bone, self.hard, self.prio = ob, region, bone, hard, prio
         bkit.bake_world(ob)
         self.vs = [v.co.copy() for v in ob.data.vertices]; self.fs = [tuple(p.vertices) for p in ob.data.polygons]
         self.bvh = BVHTree.FromPolygons(self.vs, self.fs)
@@ -45,8 +45,9 @@ class Piece:
 class Model:
     def __init__(self, name):
         bkit.reset(); self.name = name; self.pieces = []; self.hard = []; self.body = None
-    def add(self, ob, region, bone, hard=False):
-        P = Piece(ob, region, bone, hard); (self.hard if hard else self.pieces).append(P); return P
+    def add(self, ob, region, bone, hard=False, prio=0):
+        """prio: where pieces meet, only the highest-priority ones nearby decide the bone weights (a limb beats the body it hangs beside)"""
+        P = Piece(ob, region, bone, hard, prio); (self.hard if hard else self.pieces).append(P); return P
 
     # ---- 2. fuse
     def fuse(self, voxel, smooth=4, factor=0.5):
@@ -138,9 +139,10 @@ class Model:
                 for d1, B in near[1:4]:                          # soft border with the next regions
                     if B.region == A.region or d1 - d0 > blend: continue
                     c = lerp(c, palette[B.region](p, n), 0.5 * (1 - (d1 - d0) / blend)); break
-                w = {}
+                w = {}; pm = max(Pc.prio for d, Pc in near if d - d0 <= joint)
                 for d, Pc in near:
                     if d - d0 > joint * 2: break
+                    if Pc.prio < pm: continue
                     k = math.exp(-((d - d0) / joint) ** 2)
                     for b, x in Pc.weights(p).items(): w[b] = max(w.get(b, 0.0), k * x)
             # ambient occlusion and cavity

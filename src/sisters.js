@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { DATA, lin } from './data.js';
 import { wob } from './propkit.js';
 import { geoMesh as mesh, glowMat } from './raid.js';
+import { loadRig, Rigged } from './rigged.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -107,10 +108,19 @@ export class Sisters {
       const arms = [-1, 1].map((e) => { const A = new THREE.Group(); A.position.set(e * 235, 1170, 0); const m = armMesh(!i); if (e < 0) m.scale.x = -1; A.add(m); body.add(A); return A; });
       const seed = new THREE.Mesh(new THREE.SphereGeometry(60, 14, 10), glowMat(i ? [1, 0.6, 0.25] : [1, 0.3, 0.45])); seed.position.set(0, 1010, 150); body.add(seed);
       const halo = new THREE.Mesh(new THREE.SphereGeometry(200, 14, 10), glowMat(i ? [1, 0.6, 0.25] : [1, 0.3, 0.45], 0.2)); halo.position.copy(seed.position); body.add(halo);
-      if (i) for (const e of [-1, 1]) { const em = new THREE.Mesh(new THREE.SphereGeometry(13, 10, 8), glowMat([1, 0.55, 0.2])); em.position.set(e * 46, 1532, 150); body.add(em); }
+      const embers = []; if (i) for (const e of [-1, 1]) { const em = new THREE.Mesh(new THREE.SphereGeometry(13, 10, 8), glowMat([1, 0.55, 0.2])); em.position.set(e * 46, 1532, 150); body.add(em); embers.push(em); }
       const shield = new THREE.Mesh(new THREE.SphereGeometry(1000, 20, 14), glowMat(i ? [0.8, 0.82, 0.9] : [1, 0.5, 0.6], 0)); shield.position.y = 900; shield.scale.set(0.7, 1, 0.7); G.add(shield);
       const ring = new THREE.Mesh(new THREE.RingGeometry(560, 600, 56), glowMat(i ? [0.85, 0.85, 0.95] : [1, 0.4, 0.5], 0.6)); ring.rotation.x = -Math.PI / 2; ring.position.y = 10; G.add(ring);
-      return { G, body, arms, seed, halo, shield, ring }; });
+      const F = { G, body, arms, seed, halo, shield, ring, rig: null };
+      // (NOTES 240) the sculpted, boned Sister made in Blender takes over once it has loaded: the hem stays planted while
+      // the body sways, and each arm bends at the elbow
+      loadRig(i ? 'wither' : 'bloom').then((D) => { if (!D || !this.root) return;
+        try { const Rg = new Rigged(D), T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), [sx, sy] = D.points.shoulder, E = D.points.elbow, B = [T(0, 0, 0), T(0, 0, 0)];
+          const RS = D.points.rest; for (const e of [-1, 1]) { const A0 = T(e * sx, sy, 0).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(RS[0], 0, e * RS[1]))); B.push(A0, A0.clone().multiply(T(e * E[0], E[1], E[2])).multiply(new THREE.Matrix4().makeRotationX(RS[2]))); }   /* sculpted with her arms held out and forward, elbows bent */
+          F.rest = RS;
+          Rg.bind(B); F.elbow = E; F.rig = Rg; this.rigPose(F, 0, 0); S.add(Rg.mesh); } catch (er) { F.rig = null; console.warn('a sculpted Sister could not be fitted; the built-in body is used', er); return; }
+        body.children[0].visible = false; for (const A of arms) A.children[0].visible = false; for (const em of embers) em.position.z = 122; });
+      return F; });
     // the thread that joins them when they meet
     this.thread = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 1, 8, 1, true), glowMat([1, 0.7, 0.8], 0.8)); this.thread.visible = false; S.add(this.thread);
     // which grove can hurt whom: a wash of light on the ground of the grove you must stand in
@@ -138,14 +148,20 @@ export class Sisters {
       // she breathes and sways; her arms hang and drift, and rise when she casts
       this.cast[i] = Math.max(0, this.cast[i] - dt * 0.9); const c = ss(this.cast[i]), br = Math.sin(time * 1.3 + i * 2);
       F.body.rotation.set(Math.sin(time * 0.7 + i) * 0.03 - c * 0.12, 0, Math.sin(time * 0.5 + i * 3) * 0.04); F.body.position.y = br * 8;
-      F.arms.forEach((A, k) => { const e = k ? 1 : -1; A.rotation.set(-0.15 - c * 1.9 + Math.sin(time * 1.1 + k + i) * 0.08, 0, e * (0.22 + c * 0.75 + Math.sin(time * 0.8 + k * 2 + i) * 0.06)); });
+      F.arms.forEach((A, k) => { const e = k ? 1 : -1; A.rotation.set(-0.5 - c * 1.5 + Math.sin(time * 1.1 + k + i) * 0.08, 0, e * (0.75 + c * 0.25 + Math.sin(time * 0.8 + k * 2 + i) * 0.06));   /* at rest the arms are held out and forward (as the sculpt has them); casting lifts them */ });
       const openNow = this.ph === PH.open, p = 1 + Math.sin(time * (openNow ? 9 : 3) + i) * (openNow ? 0.3 : 0.12); F.seed.scale.setScalar(p * (openNow ? 1.6 : 1)); F.halo.scale.setScalar(p * (openNow ? 1.5 : 1));
       const shielded = !!(E && !E.dead && E.finalInv > 0 && this.ph === PH.fight && this.hpS[i] < GRV.openAt + 0.005) || this.ph === PH.meet || this.ph === PH.part;
       F.shield.material.opacity += ((shielded ? 0.16 + Math.sin(time * 5) * 0.05 : 0) - F.shield.material.opacity) * Math.min(1, dt * 5 + (snap ? 1 : 0));
-      F.ring.rotation.z += dt * (i ? -0.5 : 0.5); F.G.visible = !(dead && sink >= 1);
+      F.ring.rotation.z += dt * (i ? -0.5 : 0.5); F.G.visible = !(dead && sink >= 1); if (F.rig) this.rigPose(F, c, time);
     }
     const meetK = this.ph === PH.open || this.ph === PH.meet; this.thread.visible = meetK;
     if (meetK) { const a = this.fig[0].G.position.clone().add(V3(0, 1010, 0)), b = this.fig[1].G.position.clone().add(V3(0, 1010, 0)), d = b.clone().sub(a); this.thread.position.copy(a).addScaledVector(d, 0.5); this.thread.scale.set(1 + Math.sin(time * 12) * 0.3, d.length(), 1 + Math.sin(time * 12) * 0.3); this.thread.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); }
+  }
+  rigPose(F, c, time) {
+    F.G.updateMatrixWorld(true); const L = F._rm || (F._rm = Array.from({ length: 6 }, () => new THREE.Matrix4())), T = this._rt || (this._rt = new THREE.Matrix4()), Q = this._rq || (this._rq = new THREE.Matrix4()), E = F.elbow;
+    L[0].copy(F.G.matrixWorld); L[1].copy(F.body.matrixWorld);
+    F.arms.forEach((A, k) => { const e = k ? 1 : -1, o = 2 + k * 2; L[o].copy(A.matrixWorld); T.makeTranslation(e * E[0], E[1], E[2]); Q.makeRotationX(F.rest[2] - c * 0.7 + Math.sin(time * 1.3 + k) * 0.07); L[o + 1].copy(A.matrixWorld).multiply(T).multiply(Q); });
+    F.rig.pose(L); F.rig.mesh.visible = F.G.visible;
   }
   watch() { for (const H of this.g.hazards.list) { if (H.sisSeen) continue; H.sisSeen = true; const c = H.color; if (same(c, THORN) || same(c, BLOSSOM) || same(c, PETAL)) this.cast[0] = 1; else if (same(c, ASH) || same(c, ASHRING)) this.cast[1] = 1; } }
 

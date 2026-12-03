@@ -10,8 +10,7 @@ import { toonMaterial } from './render.js';
 const CACHE = new Map();
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 export function loadRig(name) {
-  if (!CACHE.has(name)) CACHE.set(name, fetch('beh_' + name + '.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (!j) return null;
+  if (!CACHE.has(name)) CACHE.set(name, fetch('beh_' + name + '.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {
     const pos = new Int16Array(bytes(j.pos).buffer), nrm = new Int8Array(bytes(j.nrm).buffer), col = bytes(j.col), n = j.n;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
     for (let i = 0; i < n * 3; i++) { P[i] = pos[i]; N[i] = nrm[i] / 127; C[i] = col[i] / 255; }
