@@ -626,31 +626,32 @@ export class ViewModel {
       const F = new THREE.Group(); F.position.set(0, y, 0); F.scale.setScalar(scale); parent.add(F);
       const gl = M(sk.glove), gd = M(new THREE.Color(sk.glove).multiplyScalar(0.78).getHex());
       for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.27 - k * 0.012, 7, 14), k % 2 ? gd : gl); f.rotation.x = Math.PI / 2; f.position.y = 0.72 - k * 0.48; F.add(f); }        // four fingers closed round the handle
-      const back = new THREE.Mesh(BOXG, gl); back.scale.set(1.25, 1.95, 0.75); back.position.set(0.12, 0, 0.72); F.add(back);                                                                                          // the back of the hand, wrist side
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), gl); back.scale.set(1.5, 2.1, 1.0); back.position.set(0.1, 0, 0.62); F.add(back);   /* (NOTES 225) a rounded back to the hand; it was a box */
+      for (let k = 0; k < 4; k++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), gl); n.position.set(0.05, 0.72 - k * 0.48, -0.78); n.scale.set(1.1, 0.8, 0.8); F.add(n); }   /* knuckles on the outside of the grip */                                                                                          // the back of the hand, wrist side
       const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.9, 3, 8), gl); th.position.set(-0.5, 0.86, 0.25); th.rotation.set(0.5, 0, 1.15); F.add(th);                                                         // thumb laid over the top finger
       const kn = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), gd); kn.position.set(-0.74, 0.7, 0.42); F.add(kn);
-      const wr = new THREE.Mesh(new THREE.SphereGeometry(0.78, 10, 8), gl); wr.scale.set(1, 1.15, 1); wr.position.set(0.1, -0.05, 1.3); F.add(wr);
+      const wr = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), gl); wr.scale.set(1.05, 1.25, 1.1); wr.position.set(0.1, -0.05, 1.25); F.add(wr);
       return F;
     };
     // the fists ride the tool, not the arm, so the fingers stay round the handle however the wrist turns
-    const fist = fistOn(tool, 0, 1 / 0.62);
+    const fist = fistOn(tool, 0, 1.12 / 0.62);
     // long tools are swung with both hands: the second closes on the haft further up (only with the blade drawn; a quick swing is one-handed)
     const TWO = { bat: 2.3, katana: 2.2, sledge: 3.6, shovel: 3.8 }[W.model] || 0;
     if (TWO) {
       // A right-hander's strong hand goes on top: with both hands on, the weapon slides down through the right fist and the
       // left closes on the butt end below it. (Hafts only: a sword's grip is too short to give up that much.)
       this.mTwoDrop = ['bat', 'sledge', 'shovel'].includes(W.model) ? TWO / 0.62 : W.model === 'katana' ? 1.55 : 0;   // the katana slides down just far enough to put its guard on top of the right fist
-      this.mhand2 = fistOn(tool, W.model === 'katana' ? -3.4 : this.mTwoDrop ? -this.mTwoDrop : TWO / 0.62, 0.96 / 0.62);
+      this.mhand2 = fistOn(tool, W.model === 'katana' ? -3.75 : this.mTwoDrop ? -this.mTwoDrop : TWO / 0.62, 1.08 / 0.62);
       // its arm is not part of the tool: it is strung each frame from the left shoulder to wherever that fist is, so it
       // reads as an arm in every pose
-      const a2 = new THREE.Mesh(new THREE.CylinderGeometry(1.0 * wK, 1.5 * wK, 1, 10), M(sk.sleeve)); g.add(a2); this.marm2 = a2;
-      const c2 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1.3, 10), M(sk.cuff)); g.add(c2); this.mcuff2 = c2;
+      const a2 = new THREE.Mesh(new THREE.CylinderGeometry(0.6 * wK, 1.1 * wK, 1, 18), M(sk.sleeve)); g.add(a2); this.marm2 = a2;
+      const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * wK, 0.8 * wK, 1.1, 18), M(sk.cuff)); g.add(c2); this.mcuff2 = c2;
     } else { this.mhand2 = null; this.marm2 = null; this.mcuff2 = null; this.mTwoDrop = 0; }
     this.mModel = W.model || 'shovel';
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(1.05 * wK, 1.5 * wK, ARM * 0.5, 10), M(sk.sleeve)); fore.rotation.x = Math.PI / 2; fore.position.set(0, 0, -ARM * 0.72); pivot.add(fore);
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.5 * wK, 2.1 * wK, ARM * 0.6, 10), M(sk.sleeve)); upper.rotation.x = Math.PI / 2; upper.position.set(0, 0, -ARM * 0.25); pivot.add(upper);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.3, 10), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, -ARM + 2); pivot.add(cuff);
-    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.8, 10), M(sk.stripe)); stripe.rotation.x = Math.PI / 2; stripe.position.set(0, 0, -ARM * 0.47); pivot.add(stripe);
+    const FL = ARM * 0.53 - 2.1; const fore = new THREE.Mesh(new THREE.CylinderGeometry(1.05 * wK, 0.6 * wK, FL, 18), M(sk.sleeve)); fore.rotation.x = Math.PI / 2; fore.position.set(0, 0, -ARM * 0.47 - FL / 2); pivot.add(fore);   // (NOTES 225) the forearm stops at the wrist, behind the fist; it ran on into the middle of the hand, and was built thick end first (the wrist was wider than the elbow)
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.5 * wK, 1.05 * wK, ARM * 0.6, 18), M(sk.sleeve)); upper.rotation.x = Math.PI / 2; upper.position.set(0, 0, -ARM * 0.25); pivot.add(upper);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * wK, 0.8 * wK, 1.1, 18), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, -ARM + 2.9); pivot.add(cuff);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.07 * wK, 1.1 * wK, 0.7, 18), M(sk.stripe)); stripe.rotation.x = Math.PI / 2; stripe.position.set(0, 0, -ARM * 0.47); pivot.add(stripe);
     pivot.rotation.order = 'YXZ'; g.add(pivot); this.mpivot = pivot;
     g.visible = false; this.scene.add(g); this.mg = g; this.mgName = W.name;
     if (!this.mslash) { this.mslash = flashMesh('FX_Slash', true); this.scene.add(this.mslash); }
@@ -692,7 +693,9 @@ export class ViewModel {
       const r = this.wRaise, e = 1 - (1 - r) * (1 - r), bob = Math.sin((this.bobPhase || 0) * 2) * 0.3 * (this.bobAmp || 0);
       // winding up a heavy blow: the arm comes up and back over the shoulder, and trembles when it is as far as it goes
       const c = this.mCharge || 0, cs = c * c * (3 - 2 * c), sh = c >= 1 ? Math.sin(performance.now() * 0.06) * 0.25 : 0;
-      TP[0] = 11 - cs * 1.5 + sh; TP[1] = -15.5 - (1 - e) * 10 + bob + cs * 5; TP[2] = -1 + cs * 2; TP[3] = 0.56 + cs * 0.62; TP[4] = 0.16 - cs * 0.3; TP[5] = -0.95 + cs * 1.5; TP[6] = 0.42 - cs * 0.3;
+      // (NOTES 225) the rest pose: the right arm comes in from the right and the blade stands nearly upright, so both fists
+      // show one under the other with an arm to each. Before, you looked straight down the right forearm and the left hand hid behind it.
+      TP[0] = 15 - cs * 1.5 + sh; TP[1] = -12.5 - (1 - e) * 10 + bob + cs * 4; TP[2] = -1 + cs * 2; TP[3] = 0.5 + cs * 0.62; TP[4] = 0.6 - cs * 0.3; TP[5] = -0.4 + cs * 1.2; TP[6] = 0.3 - cs * 0.2;
       if (r < 1) this.mCur = null;   // still coming up from below: follow exactly
       // at rest the cutting edge faces in and down, toward what is in front of you, never back at your own shoulder
       apply(EDGED ? Math.PI : 0, 15);

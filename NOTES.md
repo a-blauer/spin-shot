@@ -2509,3 +2509,9 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Gunship (`M.chopper`): rebuilt with rounded hull parts, glazed nose with frame bars, tapering boom, engine pack with exhausts, four-blade rotor with yellow tips, tail rotor, stub wings with rocket pods, skids, six-barrel chin gun, lamps.
 - Gunner sight (hud.drawChopper): green wash with scan lines, corner frame, heading tape, a bracket on every enemy in view, a reticle that spreads while firing, readouts, the time left as a bar that turns yellow under 2 s.
 - A mid-line `//` comment swallowed the rest of FX.tesla.go during this batch; caught by the build. Tool: NOHUD=1 on r220/cls_stills.py.
+
+## 225. Katana hands and arms
+- The arm was built thick end first: the forearm and upper arm cylinders had their wide end at the hand (wrist wider than the elbow, and wider than the fist), and the forearm ran on into the middle of the fist. Both are turned round, slimmer (wrist 0.6, elbow 1.05, shoulder 1.5), 18-sided, and the forearm stops at the wrist with the cuff on it. The left arm matches.
+- Fists: a rounded back of the hand (was a box), a knuckle on each finger, a smaller wrist; a little larger (1.12 / 1.08).
+- Rest pose: the right arm comes in from the right and the blade stands nearly upright, so both fists show one under the other, each with its own arm. Before, the view ran straight down the right forearm and the left hand hid behind it.
+- Checked in stills at rest and at three points of each of the three swings (tests: `__mFreeze`).
