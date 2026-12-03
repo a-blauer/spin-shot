@@ -6,7 +6,7 @@ import { V } from './mapkit.js';
 import { Interactable } from './interact.js';
 import { ARENAS, VILLAGE_IDX } from './map_descent.js';
 import { VSPOTS } from './map_village.js';
-import { buildCharacter, animateCharacter } from './character.js';
+import { buildCharacter, animateCharacter, compactCharacter } from './character.js';
 import { DEFAULT_LOOK, COSMETICS } from './cosmetics.js';
 import { buildPortal, tickPortal } from './portal.js';
 import { Meta, UNLOCK_AT } from './meta.js';
@@ -89,6 +89,7 @@ export class Village {
     const person = (key, [x, y, yaw], L, name) => {
       const root = buildCharacter(L), [wx, wy] = this.w(x, y); root.position.set(wx, 0, wy); root.rotation.y = yaw + Math.PI;
       if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
+      compactCharacter(root);   // (NOTES 210) ninety draw calls a villager down to about fifteen
       g.scene.add(root); const p = { key, root, name, yaw0: yaw, yaw, at: [wx, wy], t: Math.random() * 10, said: 0, need: '' }; this.people.push(p); return p;
     };
     for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records', 'mods']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }

@@ -1163,3 +1163,49 @@ export function poseHeld(root, kick = 0, pitch = 0) {
 }
 // the arm's own length back to normal when nothing is held (the village)
 export function unposeHeld(root) { const R = root.userData.rig; if (!R) return; R.armR.scale.y = 1; R.armL.scale.y = 1; if (R.held) R.held.holder.visible = false; }
+
+// (NOTES 210) A gnome is some ninety small meshes in three dozen colours, each its own draw call: thirteen villagers were
+// 1,250 of the village's 1,500 calls a frame. Nothing moves a gnome but its groups (legs, arms, head, body, cape...), so
+// within each group the plain pieces are baked into one mesh: each piece's place and its colour go into the vertices.
+// Glowing, see-through and textured pieces, and anything the rig names directly, are left as they are.
+const cmats = new Map();
+function cmat(side) { if (!cmats.has(side)) { const m = toonMaterial({ rim: true, vcol: true }); m.side = side; cmats.set(side, m); } return cmats.get(side); }
+export function compactCharacter(root) {
+  const R = root.userData.rig || {}, keep = new Set(Object.values(R).filter((o) => o && o.isMesh)), groups = [];
+  root.traverse((o) => { if (!o.isMesh && o.children.some((c) => c.isMesh)) groups.push(o); });
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let before = 0, after = 0;
+  for (const g of groups) {
+    const buckets = new Map();
+    for (const m of g.children) {
+      if (!m.isMesh) continue; before++;
+      if (m.isInstancedMesh || m.isSkinnedMesh || keep.has(m) || !m.visible || m.children.length || m.userData.keep) continue;
+      const M = m.material, u = M && M.uniforms, A = m.geometry.attributes;
+      if (!u || !u.uColor || u.map || (u.uGlow && u.uGlow.value > 0) || M.transparent || !(M.defines && M.defines.LX_RIM) || !A.position || !A.normal) continue;
+      if (!buckets.has(M.side)) buckets.set(M.side, []); buckets.get(M.side).push(m);
+    }
+    for (const [side, L] of buckets) {
+      if (L.length < 2) continue;
+      let nv = 0, ni = 0; for (const m of L) { const G0 = m.geometry; nv += G0.attributes.position.count; ni += G0.index ? G0.index.count : G0.attributes.position.count; }
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+      for (const m of L) {
+        m.updateMatrix(); const G0 = m.geometry, P = G0.attributes.position, N = G0.attributes.normal, K = M3col(m), CA = m.material.vertexColors ? G0.attributes.color : null, flip = m.matrix.determinant() < 0;
+        nm.getNormalMatrix(m.matrix);
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
+          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[(vo + i) * 3] = v.x; nor[(vo + i) * 3 + 1] = v.y; nor[(vo + i) * 3 + 2] = v.z;
+          col[(vo + i) * 3] = K.r * (CA ? CA.getX(i) : 1); col[(vo + i) * 3 + 1] = K.g * (CA ? CA.getY(i) : 1); col[(vo + i) * 3 + 2] = K.b * (CA ? CA.getZ(i) : 1);
+        }
+        const n = G0.index ? G0.index.count : P.count;
+        for (let i = 0; i < n; i += 3) { const a = G0.index ? G0.index.getX(i) : i, b = G0.index ? G0.index.getX(i + 1) : i + 1, c = G0.index ? G0.index.getX(i + 2) : i + 2; idx[io++] = vo + a; idx[io++] = vo + (flip ? c : b); idx[io++] = vo + (flip ? b : c); }
+        vo += P.count;
+      }
+      const geo2 = new THREE.BufferGeometry(); geo2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo2.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo2.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
+      for (const m of L) g.remove(m); g.add(mesh);
+    }
+  }
+  root.traverse((o) => { if (o.isMesh) after++; });
+  root.userData.compact = [before, after];
+  return root;
+}
+function M3col(m) { return m.material.uniforms.uColor.value; }

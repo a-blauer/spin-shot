@@ -979,9 +979,9 @@ export class Game {
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
     }
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
-      SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
+      SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5 && (this.perfLv || 0) < 3; SunShadow.q = this.perfLv || 0; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
     if (!this.bloom) { this.bloom = new Bloom(); this.bloomOff = typeof location !== 'undefined' && /[?&]glow=0/.test(location.search); }
-    { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff; }   // Settings: Light glow (0 turns the pass off)
+    { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff && (this.perfLv || 0) < 4; }   // Settings: Light glow (0 turns the pass off)
     R.autoClear = false;
     R.setClearColor(UNI.fogColor.value, 1);
     this.bloom.render(R, () => {

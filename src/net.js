@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Enemy } from './enemies.js';
 import { Meta } from './meta.js';
 import { PeerLobby } from './peernet.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, compactCharacter } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 
@@ -22,7 +22,7 @@ class Ghost {
   applyKnockback() {}
   build(scene, lookStr) {
     if (this.group) scene.remove(this.group);
-    const g = new THREE.Group(), ch = buildCharacter(parseLook(lookStr)); g.add(ch); this.char = ch;
+    const g = new THREE.Group(), ch = compactCharacter(buildCharacter(parseLook(lookStr))); g.add(ch); this.char = ch;
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '700 40px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(20,12,18,0.7)'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#ffcd5a'; x.fillText(this.name, 128, 46);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })); sp.scale.set(150, 38, 1); sp.position.set(0, 225, 0); sp.renderOrder = 999; g.add(sp);

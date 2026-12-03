@@ -17,7 +17,7 @@ import { DATA } from './data.js';
 import { ARENAS, spots } from './map_descent.js';
 import { Body3D } from './body3d.js';
 import { isBlight, strainRGB } from './blight.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter } from './character.js';
 import { DEFAULT_LOOK } from './cosmetics.js';
 import { Meta } from './meta.js';
 
@@ -69,7 +69,7 @@ export class TitleBattle {
     this.oldFov = g.player.fov; this.oldDef = g.player.weapons[0].def;
     this.squad = SQUAD.map((Q, i) => {
       const look = Object.assign({}, DEFAULT_LOOK, Q.look || this.myLook());
-      const root = new THREE.Group(), char = buildCharacter(look); root.add(char); g.scene.add(root);
+      const root = new THREE.Group(), char = compactCharacter(buildCharacter(look)); root.add(char); g.scene.add(root);
       const def = DATA.weapons.findIndex((w) => w.name === Q.gun); let gun = null;
       if (def >= 0) { try { const H = fitHeld(char, g.vm.constructor.displayModel(g, def, 0)); gun = H ? H.model : null; } catch (e) { gun = null; } }
       return { Q, i, root, char, gun, yaw: 0, cd: rnd(0.2, 1), burst: 0, kick: 0, t: rnd(0, 5), target: null, ph: rnd(0, 6) };

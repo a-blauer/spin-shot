@@ -1110,6 +1110,7 @@ const pauseEl = document.getElementById('pause');
 function applySettings() {
   if (game) { game.settings.fov = settings.fov || 100; game.settings.shake = settings.shake ?? 1; game.settings.glow = settings.glow ?? 1; game.settings.shadows = settings.shadows ?? 1; }
   audio.setMasterVol(settings.volume ?? 0.8); audio.setSfxVol(settings.sfx ?? 1); audio.setMusicVol(settings.music ?? 0.5);
+  try { applyPerf(); } catch (e) { /* called before the governor exists: it applies itself on the first frame */ }
 }
 function setPaused(p) {
   pauseEl.classList.remove('menu'); pauseEl.querySelector('h2').textContent = 'PAUSED'; pauseEl.querySelector('#presume').textContent = 'RESUME';
@@ -1121,9 +1122,9 @@ function setPaused(p) {
   const box = pauseEl.querySelector('#pdmg');
   if (box && p && game) { const R = game.player.damageReport().slice(0, 6); box.innerHTML = R.length ? '<h3>DAMAGE TAKEN THIS RUN</h3>' + R.map((r) => `<div><b>${r.pct}%</b> ${r.who.replace(/[<>&]/g, '')} <i>${r.total} over ${r.hits} hit${r.hits > 1 ? 's' : ''}, biggest ${r.max}</i></div>`).join('') : ''; }
 }
-const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', 'Field of view', 80, 120, 1, 100], ['volume', 'Master volume', 0, 1, 0.05, 0.8], ['sfx', 'Sound effects', 0, 1, 0.05, 1], ['music', 'Music', 0, 1, 0.05, 0.5], ['shake', 'Screen shake', 0, 1.5, 0.1, 1], ['glow', 'Light glow', 0, 1.5, 0.1, 1], ['shadows', 'Sun shadows', 0, 1, 1, 1]];
-const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']], ['LIGHTING', ['glow', 'shadows']]];
-const fmtSet = (k, v) => { v = parseFloat(v); if (k === 'shadows') return v >= 0.5 ? 'On' : 'Off'; return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
+const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', 'Field of view', 80, 120, 1, 100], ['volume', 'Master volume', 0, 1, 0.05, 0.8], ['sfx', 'Sound effects', 0, 1, 0.05, 1], ['music', 'Music', 0, 1, 0.05, 0.5], ['shake', 'Screen shake', 0, 1.5, 0.1, 1], ['glow', 'Light glow', 0, 1.5, 0.1, 1], ['shadows', 'Sun shadows', 0, 1, 1, 1], ['perf', 'Performance', 0, 2, 1, 0]];
+const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']], ['LIGHTING', ['glow', 'shadows']], ['PERFORMANCE', ['perf']]];
+const fmtSet = (k, v) => { v = parseFloat(v); if (k === 'shadows') return v >= 0.5 ? 'On' : 'Off'; if (k === 'perf') return ['Auto', 'Best looking', 'Fastest'][Math.round(v)] || 'Auto'; return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
 levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
 menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2><div class="ptabs"><button data-pt="set" class="on">Settings</button><button data-pt="party">Friends</button><button data-pt="music">Music</button></div></div>'
@@ -1289,6 +1290,29 @@ if (TOUCH) {
   T.addEventListener('touchend', end); T.addEventListener('touchcancel', end);
 }
 
+// (NOTES 210) The quality governor. On Auto it watches the real frame rate while you play: under 45 a second for a few
+// seconds and it steps the picture down one notch (sharpness first, then how often shadows are redrawn, then shadows,
+// then glow); a steady 57+ for a while and it steps back up. A step up that is undone at once is not tried again.
+// 'Best looking' holds notch 0, 'Fastest' holds the last.
+const PERF = { lv: TOUCH ? 1 : 0, slow: 0, fast: 0, ema: 0, floor: 0, upAt: -99, t: 0 };
+const PERF_PR = [1.5, 1.25, 1.0, 1.0, 0.8];
+function perfLevel() { const m = Math.round(settings.perf || 0); return m === 1 ? 0 : m === 2 ? 4 : PERF.lv; }
+function applyPerf() {
+  const lv = perfLevel(), pr = Math.min(window.devicePixelRatio || 1, TEST && !window.__perfTest ? 1 : PERF_PR[lv]);
+  if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); resize(); }
+  if (game) game.perfLv = lv;
+}
+function perfTick(raw) {
+  if ((TEST && !window.__perfTest) || mode !== 'play' || document.hidden || raw > 0.25 || raw <= 0) return;
+  PERF.t += raw; PERF.ema = PERF.ema ? PERF.ema * 0.95 + raw * 0.05 : raw;
+  if (game && game.perfLv === undefined) applyPerf();
+  if (Math.round(settings.perf || 0) !== 0) return;
+  const fps = 1 / PERF.ema;
+  if (fps < 45) { PERF.slow += raw; PERF.fast = 0; } else if (fps > 57) { PERF.fast += raw; PERF.slow = Math.max(0, PERF.slow - raw); } else { PERF.fast = 0; PERF.slow = Math.max(0, PERF.slow - raw); }
+  if (PERF.slow > 2.5 && PERF.lv < 4) { if (PERF.t - PERF.upAt < 20) { PERF.floor = PERF.lv + 1; PERF.upAt = -99; } PERF.lv++; PERF.slow = 0; PERF.fast = 0; applyPerf(); }
+  else if (PERF.fast > 25 && PERF.lv > PERF.floor) { PERF.lv--; PERF.fast = 0; PERF.upAt = PERF.t; applyPerf(); }
+}
+if (TEST) { window.__perf = PERF; window.__perfTick = perfTick; }
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -1329,6 +1353,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (now - last) / 1000);
+  perfTick((now - last) / 1000);
   last = now;
   if (game && !game.built) return;   // (NOTES 206) a game still being built behind the loading screen is not run or drawn
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt);
