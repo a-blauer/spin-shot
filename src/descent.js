@@ -18,7 +18,8 @@ import { rollPart } from './cores.js';
 import { Meta, UNLOCK_NAMES, CLASS_AT } from './meta.js';
 import { Raid } from './raid.js';
 import { Hive } from './hive.js';
-const FIGHTS = { mold: Raid, hive: Hive };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
+import { Bell } from './bell.js';
+const FIGHTS = { mold: Raid, hive: Hive, bell: Bell };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { STRAINS } from './blight.js';

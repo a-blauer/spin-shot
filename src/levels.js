@@ -29,6 +29,7 @@ export const LEVEL_LINE = {
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
   pit: 'A stone island over the dark under the old oaks. Something vast is waiting past its edge.',
   web: 'Five islands in the dark under the Works, joined by roots. A mind hangs over the middle of them.',
+  cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming round it.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 export const BOSS_EVERY = 5;

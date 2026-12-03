@@ -88,7 +88,7 @@ export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // built. Every table below is written in those old numbers and turned into today's by LV(), so "level 7" in a table is
 // whatever number that same place has now. A save remembers how many Behemoth levels there were when it was written
 // (S.levels.beh) and is renumbered when that changes (load()).
-export const BEH_AFTER = [5, 10];
+export const BEH_AFTER = [5, 10, 15];
 export const LV = (o, after = BEH_AFTER) => o + after.filter((b) => b < o).length;
 const lvMap = (T) => { const o = {}; for (const k in T) o[k] = LV(T[k]); return o; };
 export const UNLOCK_AT = lvMap({ trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 });
