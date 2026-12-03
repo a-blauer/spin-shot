@@ -83,8 +83,16 @@ export const GNOMES = [
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // The town's stations open as levels are cleared (NOTES 111): the level that opens each. The Fortune Teller rerolled
 // buffs, which are gone, so it never opens.
-export const UNLOCK_AT = { trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 };
-export const CLASS_AT = { mage: 5, gunslinger: 7, brawler: 9, engineer: 11, sniper: 13, bomber: 15 };   // (NOTES 215) every class opens by clearing levels now; the five older ones had no way in   // classes opened by clearing levels (NOTES 154)
+// (NOTES 228) Behemoth levels: after some boss levels there is a level that is only a Behemoth fight. BEH_AFTER lists
+// the boss levels (counted as the 19 places were, before any Behemoth) that have one today; more are added as they are
+// built. Every table below is written in those old numbers and turned into today's by LV(), so "level 7" in a table is
+// whatever number that same place has now. A save remembers how many Behemoth levels there were when it was written
+// (S.levels.beh) and is renumbered when that changes (load()).
+export const BEH_AFTER = [5];
+export const LV = (o, after = BEH_AFTER) => o + after.filter((b) => b < o).length;
+const lvMap = (T) => { const o = {}; for (const k in T) o[k] = LV(T[k]); return o; };
+export const UNLOCK_AT = lvMap({ trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 });
+export const CLASS_AT = lvMap({ mage: 5, gunslinger: 7, brawler: 9, engineer: 11, sniper: 13, bomber: 15 });   // (NOTES 215) every class opens by clearing levels now; the five older ones had no way in   // classes opened by clearing levels (NOTES 154)
 export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible', mage: 'Mage', gunslinger: 'Gunslinger', brawler: 'Brawler', engineer: 'Engineer', sniper: 'Sniper', bomber: 'Bomber' };
 // held only by the last boss of a Hard (or Nightmare) Descent
 export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
@@ -180,9 +188,9 @@ export const ACHIEVEMENTS = [
 // instead. Same slot in the list, so a save that earned one keeps it; renown for a reward, since renown raises your rank.
 { const NEW = {
     wall150: [2, 'Spore Hoarder', 'Earn 5,000 spores', 'sporesEarned', 5000, 800],
-    d5: [1, 'Out the Door', 'Clear level 3', 'lvCleared', 3, 150], d10: [1, 'Into the Woods', 'Clear level 6', 'lvCleared', 6, 400],
-    d15: [1, 'The Works', 'Clear level 10', 'lvCleared', 10, 800], dwin: [1, 'Under the Hill', 'Clear level 15', 'lvCleared', 15, 1500],
-    dwin5: [1, 'The Whole Valley', 'Clear every level', 'lvCleared', 19, 3000], rooms100: [1, 'Regular', 'Clear 30 levels (repeats count)', 'lvClears', 30, 1500],
+    d5: [1, 'Out the Door', `Clear level ${LV(3)}`, 'lvCleared', LV(3), 150], d10: [1, 'Into the Woods', `Clear level ${LV(6)}`, 'lvCleared', LV(6), 400],
+    d15: [1, 'The Works', `Clear level ${LV(10)}`, 'lvCleared', LV(10), 800], dwin: [1, 'Under the Hill', `Clear level ${LV(15)}`, 'lvCleared', LV(15), 1500],
+    dwin5: [1, 'The Whole Valley', 'Clear every level', 'lvCleared', 19 + BEH_AFTER.length, 3000], rooms100: [1, 'Regular', 'Clear 30 levels (repeats count)', 'lvClears', 30, 1500],
     dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
     dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
     fit50: [2, 'Tinkerer', 'Equip mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
@@ -201,7 +209,7 @@ export const ACHIEVEMENTS = [
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
 // The gun roster (NOTES 168): where a gun left the game, the level gives a plain piece of clothing instead
 { const by = { 2: ['Saloon Six'], 4: 'hattip:bell', 6: ['Homesteader'], 8: 'neck:bowtie', 10: 'face:straw', 12: 'gloves:woolg', 14: ['Boomtown'], 16: ['Thresher'], 17: 'waist:canteen', 18: ['Buzzsaw'], 19: 'boots:cowboy' };
-  for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, group: 1, name: `Level ${n} Armory`, desc: `Clear level ${n}`, stat: 'lvCleared', need: +n }, Array.isArray(r) ? { guns: r } : { cos: [r] })); }
+  for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, lv: LV(+n), group: 1, name: `Level ${LV(+n)} Armory`, desc: `Clear level ${LV(+n)}`, stat: 'lvCleared', need: LV(+n) }, Array.isArray(r) ? { guns: r } : { cos: [r] })); }
 // the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
 // Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
 ACHIEVEMENTS.push(
@@ -211,7 +219,7 @@ ACHIEVEMENTS.push(
   { id: 'nm1', group: 1, name: 'Bad Dream', desc: 'Clear a level with its Nightmare statue woken', stat: 'nmClears', need: 1, renown: 600 },
   { id: 'nm5', group: 1, name: 'Night Terrors', desc: 'Clear 5 levels with the Nightmare statue woken', stat: 'nmClears', need: 5, renown: 1500 },
   { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmClears', need: 10, renown: 3000 },
-  { id: 'nm19', group: 1, name: 'Endless Night', desc: 'Clear level 19 with its Nightmare statue woken', stat: 'nmBest', need: 19, renown: 5000 });
+  { id: 'nm19', group: 1, name: 'Endless Night', desc: `Clear level ${LV(19)} with its Nightmare statue woken`, stat: 'nmBest', need: LV(19), renown: 5000 });
 { const ODD = { elite25: 'Come-Back Kid', kills250: 'Bear Trap', champ10: 'Old Faithful', nm1: 'Whaler', evo4: 'William Tell', rooms100: 'Loaded Dice', maps3: 'Gusher', boss40: 'Fan of Knives' };
   // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
   const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown', dwin5: 'waist:sash' };   // the Poltergeist left too (NOTES 169)
@@ -332,6 +340,15 @@ export const Meta = {
     let old = false, preClaim = false;
     try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') { old = !o.got || typeof o.got !== 'object'; preClaim = !o.claimed || typeof o.claimed !== 'object'; S = Object.assign(fresh(), o); } } } catch (e) { S = fresh(); old = false; preClaim = false; }
     if (!S.got || typeof S.got !== 'object') S.got = {};
+    // (NOTES 228) renumber the levels if Behemoth levels have been added since this save was written: each number is taken
+    // back to the place it meant, then forward to that place's number now. A Behemoth you have not fought is not marked done
+    // unless you had already gone past it.
+    { const was = (S.levels && Array.isArray(S.levels.beh)) ? S.levels.beh : [], same = was.length === BEH_AFTER.length && was.every((b, i) => b === BEH_AFTER[i]);
+      if (!same) { const back = (n) => { let o = n; for (const b of was) if (LV(b, was) + 1 <= n) o--; return o; }, isBeh = (n) => was.some((b) => LV(b, was) + 1 === n), re = (n) => (n > 0 ? LV(back(n)) + (isBeh(n) ? 1 : 0) : n);
+        if (S.levels) { S.levels.cleared = re(S.levels.cleared | 0); S.levels.pick = Math.max(1, re(S.levels.pick | 0)); }
+        if (S.stats) for (const k of ['lvCleared', 'nmBest']) if (S.stats[k] > 0) S.stats[k] = re(S.stats[k]);
+        if (S.best) for (const k of ['nmBest']) if (S.best[k] > 0) S.best[k] = re(S.best[k]);
+        S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.beh = BEH_AFTER.slice(); dirty = true; } }
     if (!S.claimed || typeof S.claimed !== 'object') S.claimed = {};
     if (!S.stats || typeof S.stats !== 'object') S.stats = {};
     if ((S.gold | 0) > 0) { S.spores = (S.spores || 0) + (S.gold | 0); S.gold = 0; }   // spores are the only currency (NOTES 133): old gold becomes spores

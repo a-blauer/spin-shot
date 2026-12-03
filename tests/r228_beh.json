@@ -1,0 +1,7 @@
+{"w":960,"h":540,"query":"","steps":[{"wait":600},
+{"js":"(()=>{const L=__meta.Meta; const lv=(window.__levels||null); const g=__dmh,D=g.descent; const out={}; const T=[]; for(let n=1;n<=21;n++){ D.setLevel(n); T.push(D.level.n+':'+D.level.key+(D.level.boss?'*':'')+(D.level.behemoth?'!':'')+':p'+D.level.power); } out.T=T.join(' '); return JSON.stringify(out)})()"},
+{"js":"(()=>{__metaOff(); const g=__dmh,D=g.descent,P=g.player; D.setLevel(6); D.enter(1); P.receiveDamage=()=>{}; window.__dmhHold=true; __sim(30,{}); return JSON.stringify({raid:!!D.raid, lvl:D.level.key, pos:[Math.round(P.pos.x-D.A().c[0]),Math.round(P.pos.z-D.A().c[1])], ph:D.raid&&D.raid.ph, boss:!!g.boss})})()"},{"wait":2500},
+{"js":"window.__dmhHold=false;1"},{"wait":900},{"js":"window.__dmhHold=true;1"},{"shot":"_b_in"},
+{"js":"(()=>{const g=__dmh,D=g.descent,P=g.player; __sim(420,{}); P.pos.set(D.A().c[0], 100, D.A().c[1]+2600); P.yaw=0; P.pitch=0.25; __sim(60,{}); return JSON.stringify({ph:D.raid.ph, boss:!!g.boss, hz:g.hazards.list.length, en:g.enemies.length})})()"},
+{"js":"window.__dmhHold=false;1"},{"wait":900},{"js":"window.__dmhHold=true;1"},{"shot":"_b_rise"},
+{"js":"(()=>{const g=__dmh,D=g.descent; let seen={}; for(let i=0;i<900;i++){ __sim(1,{}); for(const H of g.hazards.list){ const k=H.color.map(c=>c.toFixed(2)).join(','); seen[k]=(seen[k]||0)+ (H.raidCount?0:1); H.raidCount=1; } } return JSON.stringify({ph:D.raid.ph,seen})})()"}]}

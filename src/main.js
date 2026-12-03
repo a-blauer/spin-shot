@@ -833,10 +833,10 @@ function renderLobby() {
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
-    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
+    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p></div>`;   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
-    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.id === 'lvgun' + cur.n), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
+    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
       const M = matOfLevel(cur.key), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
       const row = (img, name, sub, got) => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
       h += '<section class="lvgive">';
@@ -864,7 +864,7 @@ function renderLobby() {
       h += `<div class="lvreg"><h4>${esc2(REGIONS[r].name.toUpperCase())}</h4><div class="lvcards">`;
       for (const v of inR) {
         const lk = v.n > done + 1, st = v.n <= done ? 'Cleared' : v.n === done + 1 ? 'Next to clear' : `Clear level ${v.n - 1} first`;
-        h += `<div class="lbpick lvc ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" data-why="Clear level ${v.n - 1} to open it." tabindex="0"><div class="ph"><img src="${lvPic(v)}" alt="" loading="lazy"><i class="n">${v.n}</i>${v.boss ? '<i class="bs">BOSS</i>' : ''}${v.n <= done ? '<i class="ok"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12l5 5 9-10" fill="none" stroke="#14200a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk ? `<i class="lk">${ukLock('#e8dcbc')}</i>` : ''}</div><b>${esc2(v.name)}</b><span class="${v.n === done + 1 ? 'nx' : ''}">${st}</span></div>`;
+        h += `<div class="lbpick lvc ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" data-why="Clear level ${v.n - 1} to open it." tabindex="0"><div class="ph"><img src="${lvPic(v)}" alt="" loading="lazy"><i class="n">${v.n}</i>${v.boss ? '<i class="bs">BOSS</i>' : ''}${v.behemoth ? '<i class="bs">BEHEMOTH</i>' : ''}${v.n <= done ? '<i class="ok"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12l5 5 9-10" fill="none" stroke="#14200a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk ? `<i class="lk">${ukLock('#e8dcbc')}</i>` : ''}</div><b>${esc2(v.name)}</b><span class="${v.n === done + 1 ? 'nx' : ''}">${st}</span></div>`;
       }
       h += '</div></div>';
     }

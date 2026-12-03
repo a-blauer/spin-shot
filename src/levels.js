@@ -4,6 +4,7 @@
 // region (the Vale, the Wildwood, the Works, Under the Hill, the Rot), one destination each; every fifth, and the last,
 // ends with a boss. Clearing a level opens the next (meta.js clearLevel) and, at some, a station in the town.
 import { ARENAS, DEST_ARENAS } from './map_descent.js';
+import { BEH_AFTER } from './meta.js';
 
 // one line about each place, for the portal's postcards
 export const LEVEL_LINE = {
@@ -26,15 +27,22 @@ export const LEVEL_LINE = {
   sporefall: 'Dead pines in a grey haze of spores.',
   abbey: 'A ruined abbey behind a rusted portcullis.',
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
+  pit: 'A stone island over the dark under the old oaks. Something vast is waiting past its edge.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 export const BOSS_EVERY = 5;
 let table = null;
 export function levels() {
   if (table) return table;
-  const L = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest).map((a, i) => ({ a, d: ARENAS[a].dest, i }));
+  const all = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest).map((a, i) => ({ a, d: ARENAS[a].dest, i })), L = all.filter((q) => !q.d.behemoth);
   L.sort((p, q) => p.d.region - q.d.region || p.i - q.i);   // down the valley; within a region, in the order they were built
-  table = L.map(({ a, d }, i) => ({ n: i + 1, arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: (i + 1) % BOSS_EVERY === 0 || i === L.length - 1 }));
+  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: (i + 1) % BOSS_EVERY === 0 || i === L.length - 1 }));
+  // (NOTES 228) a Behemoth level follows the boss levels that have one built (meta.js BEH_AFTER): a level that is only
+  // that fight, at the power of the boss level before it. The numbers after it move up by one.
+  table = [];
+  for (const B of base) { table.push(B); const q = BEH_AFTER.includes(B.power) && all.find((x) => x.d.behemoth && x.d.after === B.power);
+    if (q) table.push({ arena: q.a, key: q.d.key, name: q.d.name, region: B.region, power: B.power, boss: false, behemoth: q.d.behemoth, foe: q.d.foe }); }
+  table.forEach((T, i) => { T.n = i + 1; });
   return table;
 }
 export const levelOf = (n) => { const L = levels(); return L[Math.max(0, Math.min(L.length - 1, (n | 0) - 1))]; };

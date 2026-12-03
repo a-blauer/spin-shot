@@ -79,7 +79,9 @@ export class Descent {
   }
   bed() { return bedOf(this.arena); }
   get host() { return this.g.net.role !== 'client'; }
-  isBossRoom(r = this.room) { if (LEVELS) return !!this.level.boss; return BOSS_ROOMS.includes(r) || r >= ROOMS; }   // the raid's room counts as one: it is done when its boss is, not when a horde is
+  // (NOTES 228) a Behemoth level: the level is the raid fight and nothing else
+  isRaid(r = this.room) { return LEVELS ? !!(this.level && this.level.behemoth) : r >= ROOMS; }
+  isBossRoom(r = this.room) { if (LEVELS) return !!this.level.boss || !!this.level.behemoth; return BOSS_ROOMS.includes(r) || r >= ROOMS; }   // the raid's room counts as one: it is done when its boss is, not when a horde is
   // rooms 2 and 4 are ordinary rooms whose boss comes when the horde is done; the sixth is the raid's, and no other's
   arenaFor(room) { if (LEVELS) return this.level.arena; return room >= ROOMS ? N_ROOMS + 1 : this.order[room - 1]; }
   // what this room is called: a destination's own name, or the old room's that stands in for one not built yet
@@ -105,7 +107,7 @@ export class Descent {
     if (g.phase === 'PreGame') { g.phaseTimer -= dt; if (g.phaseTimer <= 0) this.enter(1); return; }
     if (g.phase === 'Round') {
       this.stageTick(dt);
-      if (this.bossT >= 0) { this.bossT -= dt; if (this.bossT < 0) { if (this.room >= ROOMS && this.raid) this.raid.begin(); else this.spawnBoss(); } }
+      if (this.bossT >= 0) { this.bossT -= dt; if (this.bossT < 0) { if (this.isRaid() && this.raid) this.raid.begin(); else this.spawnBoss(); } }
       g.tickRound(dt);
       if (this.isBossRoom() && g.bossSpawned && (!g.boss || g.boss.dead)) {
         if (!this.twinAlive() && (this.deadT = (this.deadT || 0) + dt) > 0.4) { this.deadT = 0; for (const E of g.enemies) if (!E.dead && !E.isBoss) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } g.spawned = g.toSpawn; this.clear(); }
@@ -138,7 +140,7 @@ export class Descent {
     for (const E of g.enemies) if (!E.dead) E.remove = true;
     if (g.player.spells) g.player.spells.room();   // what the spells left lying about stays in the last room
     g.hazards.clear(); g.boss = null; g.bossSpawned = false; g.bossRound = false; this.zones = [];
-    const boss = this.isBossRoom(), raidR = room >= ROOMS, n = g.net.role === 'host' ? g.net.ghosts.size : 0;
+    const boss = this.isBossRoom(), raidR = this.isRaid(room), n = g.net.role === 'host' ? g.net.ghosts.size : 0;
     // the horde comes in three stretches, each as deep as one of the old rooms; the raid is a step past the last of them
     this.stage = 0; this.depth = LEVELS ? this.level.power : raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
     g.round = this.depth; g.phase = 'Round';
@@ -166,22 +168,25 @@ export class Descent {
     P.pos.set(S.spawn[0] + (Math.random() - 0.5) * 300, 100, S.spawn[1]); P.vel.set(0, 0, 0); P.pitch = 0; P.yaw = S.yaw; P.invuln = Math.max(P.invuln || 0, 2.5);
     g.zones.forEach((Z, i) => { Z.unlocked = i === A.zone; });
     if (g.world.showChunk) g.world.showChunk(this.arena);
-    const raidRoom = this.arena === N_ROOMS + 1;
+    const raidRoom = this.arena === N_ROOMS + 1 || this.isRaid();
+    if (this.raid && (!raidRoom || this.raid.arena !== this.arena)) { this.raid.dispose(); this.raid = null; }
     if (this.raid && !raidRoom) { this.raid.dispose(); this.raid = null; }
-    if (raidRoom && !this.raid) this.raid = new Raid(g, this);
+    if (raidRoom && !this.raid) { this.raid = new Raid(g, this); this.raid.arena = this.arena; }
     if (!raidRoom) this.prizeO = null;
-    if (raidRoom && !this.prizeO && !this.rescued) this.prize = Meta.prizeFor(difficulty());
-    if (raidRoom && this.raid && this.prize && !this.prizeO) { const O = (this.prizeO = buildPrize(this.prize)), [px, py, pyaw] = this.raid.prizeAt || [0, -900, 0]; O.root.position.copy(this.raid.w(px, py, 0)); O.root.rotation.y = pyaw || 0; this.raid.root.add(O.root); }
-    if (raidRoom && this.prize && !this.rescued) { const P0 = this.prize, nm = Meta.prizeName(P0); g.hud.toast(P0.kind === 'gnome' ? `It holds ${nm} in a cage. Bring them home.` : P0.kind === 'machine' ? `It sits on ${nm}. Beat it and the machine is yours.` : 'It sits on a hoard of gold.', '#9affc0'); }
+    const prizeRoom = raidRoom && !LEVELS;   // the cage and the machine belonged to the old run's last room
+    if (prizeRoom && !this.prizeO && !this.rescued) this.prize = Meta.prizeFor(difficulty());
+    if (prizeRoom && this.raid && this.prize && !this.prizeO) { const O = (this.prizeO = buildPrize(this.prize)), [px, py, pyaw] = this.raid.prizeAt || [0, -900, 0]; O.root.position.copy(this.raid.w(px, py, 0)); O.root.rotation.y = pyaw || 0; this.raid.root.add(O.root); }
+    if (prizeRoom && this.prize && !this.rescued) { const P0 = this.prize, nm = Meta.prizeName(P0); g.hud.toast(P0.kind === 'gnome' ? `It holds ${nm} in a cage. Bring them home.` : P0.kind === 'machine' ? `It sits on ${nm}. Beat it and the machine is yours.` : 'It sits on a hoard of gold.', '#9affc0'); }
     if (this.sector) { this.sector.dispose(); this.sector = null; }
     if (!raidRoom) this.sector = new Sector(g, this);
     g.hud.hurtWhite = 0.3; g.audio.play('S_Enter', 1);
     const boss = this.isBossRoom();
-    g.banner(raidRoom ? 'THE ROOT' : this.nameOf().toUpperCase(), boss || raidRoom ? lin(1, 0.25, 0.15) : lin(0.85, 0.08, 0.06), 3.2, 'round');
+    g.banner(raidRoom && !LEVELS ? 'THE ROOT' : this.nameOf().toUpperCase(), boss || raidRoom ? lin(1, 0.25, 0.15) : lin(0.85, 0.08, 0.06), 3.2, 'round');
     g.hud.roundFlash = 1;
+    if (raidRoom && LEVELS) g.hud.toast(`Level ${this.level.n}  -  Behemoth: ${this.level.foe}  -  power ${this.level.power}`, '#ff8a6a');
     if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
-    if (room === 1) g.hud.toast(LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    if (room === 1 && !(raidRoom && LEVELS)) g.hud.toast(LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
@@ -193,7 +198,7 @@ export class Descent {
   }
   // a boss room's horde is done: after a breath, its boss comes (game.endRound calls this until it has)
   hordeDone() {
-    const g = this.g; if (g.bossSpawned || this.bossT >= 0 || this.room >= ROOMS) return;
+    const g = this.g; if (g.bossSpawned || this.bossT >= 0 || this.isRaid()) return;
     this.bossT = 2.6; g.banner('THE BOSS COMES', lin(1, 0.25, 0.15), 2.4); g.audio.play('S_Phase', 0.7);
   }
   spawnBoss() {
@@ -217,7 +222,7 @@ export class Descent {
     this.cleared = true; g.phase = 'Intermission'; g.phaseTimer = 0; this.seq++; this.zones = [];
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
     this.progress();
-    if (this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
+    if (!LEVELS && this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
     if (LEVELS && this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
       const opened = (this.opened = Meta.clearLevel(this.level.n));
@@ -231,7 +236,7 @@ export class Descent {
   // the round number (what everything scales by) steps one deeper, and the per-round caps on drops start again, so a
   // room pays and hurts like the three old rooms it stands for.
   stageTick(dt) {
-    const g = this.g; if (this.room >= ROOMS || this.cleared) return;
+    const g = this.g; if (this.room >= ROOMS || this.isRaid() || this.cleared) return;
     this.stageT += dt;
     if (LEVELS) {   // a level: one seamless fight. Every fifth of the horde let out counts toward the class's level and
       // refreshes the per-round drop caps, quietly (NOTES 123)

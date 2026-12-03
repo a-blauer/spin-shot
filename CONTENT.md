@@ -8,6 +8,7 @@ Never use retired content for examples, stills, tests or tuning, and never "fix"
 - **The 19 levels**, one destination each, in five regions down the valley (the Vale, the Wildwood, the Works, Under the Hill, the Rot): `levels.js`, `dest.js`, `dest_*.js`, `dest_props_*.js`, `level_done.js`.
   Keys: bramble, orchard, mill, inn, oakwoods, fen, lake, ridge, depot, market, brew, iron, mine, caves, hold, cata, sporefall, abbey, garden. (`root` is still being built: test builds only.)
   A level is one seamless fight at one power; every fifth and the last end with a boss, fought in the level's own place.
+- **Behemoth levels** (NOTES 228): a level that is only a raid-style fight, one after each boss level that has one built. Today: level 6, The Hollow Deep (`pit`), the Mother Mold (`raid.js`, arena `dest_behemoth.js`). Level numbers after it moved up by one; tables are written in the old numbers and passed through `LV()` (meta.js `BEH_AFTER`).
 - **The world that holds them**: map 6 ("The Valley", `mode: 'descent'`), built by `map_descent.js` (the village, then each level in its own chunk). The flow is `descent.js` with `LEVELS = true`: `D.setLevel(n)`, `D.enter(1)`.
 - **The Blight** (enemies and bosses), the 55 guns, hands and view model, classes and their melee, spells, mods, jewels, crafting, cosmetics, the gnome character, multiplayer.
 - **Lighting and surfaces** (NOTES 198 to 200): lamp light, glow, sun shadows, rim light, painted variation, the Blight's creep.
@@ -15,7 +16,7 @@ Never use retired content for examples, stills, tests or tuning, and never "fix"
 - **The title screen's battle** (`title_battle.js`), which is staged in live levels.
 
 ## PARKED (planned, not reachable by a player today)
-- **The raid** (`raid.js`, `raid_designs.md`) and its arena, the Root. Five more raid bosses are planned.
+- **More Behemoths** (`raid_designs.md`): three more are to be built, after the bosses at old levels 10, 15 and 19.
 - **The ascension rework** (alternate signatures for all 55 guns).
 
 ## RETIRED (kept in the repository for reference; not part of the game)
