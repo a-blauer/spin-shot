@@ -1,0 +1,16 @@
+(()=>{__metaOff(); const M=__meta.Meta,g=__dmh,P=g.player; P.receiveDamage=()=>{}; const out={}; const errs=[];
+for(let n=1;n<=5;n++) M.clearLevel(n); let gd=0; while(M.clsLevel('mage')<8&&gd++<4000) M.bump('cls_mage'); gd=0; while(M.clsLevel('gunner')<8&&gd++<4000) M.bump('cls_gunner');
+M.setCls('mage'); P.setClass('mage');
+const ids=['fb_size','fb_dot','fb_pow','bub_size','bub_dur','bub_knock','st_bounce','st_stun','ult_dur','ult_pow','tur_fire','tur_ice','tur_blood','tur_shock'];
+for(const id of ids){ M.giveMod(id); for(let k=0;k<9;k++){ M.addSpores(99999); M.upgradeMod(id);} }
+out.fit=['fb_size','fb_dot','fb_pow','st_bounce','ult_dur'].map(id=>M.toggleSpellMod('mage',id)); out.on=M.spellModsOn('mage'); out.wrongClass=M.toggleSpellMod('mage','tur_fire');
+P.recompute(); out.stats={FbSize:+P.stat('FbSize').toFixed(2),FbBurnTime:+P.stat('FbBurnTime').toFixed(2),FbBurnPower:+P.stat('FbBurnPower').toFixed(2),StormBounce:+P.stat('StormBounce').toFixed(2)};
+for(const E of g.enemies) E.dead=true; g.toSpawn=g.spawned;
+const mk=()=>{ for(let i=0;i<6;i++){ const f=P.forward(); g.spawnEnemy(g.map.enemies[0], P.pos.clone().addScaledVector(f,500+i*60).add(new __THREE.Vector3((i-3)*90,0,0)), false,-1,1,1,0,false);} __sim(100); };
+for(let i=0;i<4;i++){ try{ mk(); P.spells.cast(i); __sim(200,{fire:true}); }catch(e){ errs.push('mage spell '+i+': '+e.message) } }
+for(const id of M.spellModsOn('mage')) M.toggleSpellMod('mage',id); for(const id of ['bub_size','bub_dur','bub_knock','st_stun']) M.toggleSpellMod('mage',id); P.recompute();
+out.bub={BubSize:+P.stat('BubSize').toFixed(2),BubDur:+P.stat('BubDur').toFixed(2),StormStun:+P.stat('StormStun').toFixed(2)};
+for(let i=0;i<4;i++){ try{ mk(); for(const k in (P.spells.cd||{})) P.spells.cd[k]=0; P.spells.cast(i); __sim(200,{fire:true}); }catch(e){ errs.push('mage spell b '+i+': '+e.message) } }
+M.setCls('gunner'); P.setClass('gunner'); out.gfit=['tur_fire','tur_ice','tur_blood','tur_shock'].map(id=>M.toggleSpellMod('gunner',id)); P.recompute(); out.tur=+P.stat('TurFire').toFixed(2);
+try{ mk(); let n=0; const ex=P.executeProc.bind(P); P.executeProc=(...a)=>{n++; return ex(...a)}; P.spells.cast(1); __sim(500); out.sentryProcs=n; P.executeProc=ex; }catch(e){ errs.push('sentry: '+e.message) }
+return JSON.stringify({out,errs})})()

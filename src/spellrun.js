@@ -498,8 +498,8 @@ M.storm = () => { const g = grp(); for (let i = 0; i < 11; i++) { const a = i / 
 
 // the burst every Mage fireball ends in, with the alterations: Living Flame (burning ground), Cinders (five that bounce once)
 const fireBurst = (I, at, r, dmg) => {
-  const G = I.G, P = I.P;
-  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.6, 3); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
+  const G = I.G, P = I.P; r *= 1 + P.stat('FbSize');   // (NOTES 217) spell mods: a wider blast, a longer burn, a hotter one
+  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.6 * (1 + P.stat('FbBurnPower')), 3 * (1 + P.stat('FbBurnTime'))); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
   G.audio.playAt('S_Explosion', at, 0.6, 1.25); G.audio.playAt('S_Flame', at, 0.8, 0.9); if (at.distanceTo(P.pos) < 900) P.addShake(0.2);
   if (P.alt('pyre')) I.fire(I.floor(at.clone().add(V3(0, 40, 0))), r * 0.8, 4, SP(I) * 0.3);
   if (P.alt('cinders')) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rnd(-0.3, 0.3), to = I.floor(at.clone().add(V3(Math.cos(a) * rnd(160, 260), 60, Math.sin(a) * rnd(160, 260)))); let bounced = false;
@@ -534,19 +534,19 @@ FX.m_fireball = { go(I) {
 FX.bubble = {
   go(I) { const G = I.G, P = I.P, v = P.vari('2');
     if (v === 'sanct') return FX.bubble.sanct(I);
-    I.buff('bubble', 3); FX.bubble.clear(I); const m = M.bubble(); if (v === 'mirror') { m.userData.inner.material = addMat([0.85, 0.9, 1], 0.12); m.userData.skin.material.color.setRGB(1, 1, 1); }
+    I.buff('bubble', 3 * (1 + P.stat('BubDur'))); FX.bubble.clear(I); const m = M.bubble(); if (v === 'mirror') { m.userData.inner.material = addMat([0.85, 0.9, 1], 0.12); m.userData.skin.material.color.setRGB(1, 1, 1); }
     m.position.copy(P.pos); G.scene.add(m); I.st.bub = { m, t: 0, hitT: new Map(), mirror: v === 'mirror' };
     G.fx.flash(P.pos.clone(), v === 'mirror' ? [0.9, 0.95, 1] : ARC, 220, 0.25, true); P.play('S_Shield', 0.9, v === 'mirror' ? 1.2 : 0.8); P.play('S_Energy', 0.6, 1.3); I.G.banner(v === 'mirror' ? 'MIRROR SKIN' : 'ARCANE BUBBLE', ARC, 1); },
   tick(I, n, dt) {
     FX.bubble.tickSanct(I, dt);
     const B = I.st.bub; if (!B) return; const G = I.G, P = I.P, left = I.on('bubble');
     B.t += dt; const grow = Math.min(1, B.t / 0.18), out = left > 0 ? 0 : 1; const sc = grow * (1 + 0.03 * Math.sin(B.t * 9)) * (out ? 1.25 : 1);
-    B.m.position.copy(P.pos).add(V3(0, -10, 0)); B.m.scale.setScalar(Math.max(0.01, sc)); const U = B.m.userData; U.skin.rotation.y += dt * 0.6; U.skin.rotation.x += dt * 0.25;
+    const bs = 1 + P.stat('BubSize'); B.m.position.copy(P.pos).add(V3(0, -10, 0)); B.m.scale.setScalar(Math.max(0.01, sc * bs)); const U = B.m.userData; U.skin.rotation.y += dt * 0.6; U.skin.rotation.x += dt * 0.25;
     U.skin.material.opacity = Math.max(0.16 + (left > 0 && left < 0.6 ? 0.2 * Math.abs(Math.sin(B.t * 20)) : 0), U.skin.material.opacity - dt * 2);   // it flickers just before it goes; a blow lights it
     if (!left) { FX.bubble.pop(I); return; }
     if (Math.random() < dt * 14) { const v = V3(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: P.pos.clone().addScaledVector(v, 105), vel: v.multiplyScalar(-30), life: 0.6, size0: 16, size1: 4, c0: B.mirror ? [1, 1, 1, 0.9] : [0.9, 0.8, 1, 0.9], c1: [0.7, 0.5, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); }
-    for (const E of I.near(P.pos, 118)) { if (G.time < (B.hitT.get(E) || 0)) continue; B.hitT.set(E, G.time + 0.3); const u = flat(E.pos.clone().sub(P.pos)), at = P.pos.clone().addScaledVector(u, 100).add(V3(0, 10, 0));
-      I.hurt(E, SP(I) * 0.5, at, u, ARC); I.knock(E, u.clone().multiplyScalar(650).add(V3(0, 180, 0)));
+    for (const E of I.near(P.pos, 118 * bs)) { if (G.time < (B.hitT.get(E) || 0)) continue; B.hitT.set(E, G.time + 0.3); const u = flat(E.pos.clone().sub(P.pos)), at = P.pos.clone().addScaledVector(u, 100 * bs).add(V3(0, 10, 0));
+      I.hurt(E, SP(I) * 0.5, at, u, ARC); I.knock(E, u.clone().multiplyScalar(650 * (1 + P.stat('BubKnock'))).add(V3(0, 180, 0)));
       G.fx.sparks(at, u, ARCL, 8); G.fx.add({ pos: at, life: 0.25, size0: 50, size1: 120, c0: [0.85, 0.7, 1, 0.9], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2 }); G.audio.playAt('S_Zap', at, 0.35, 1.5); }
   },
   pop(I) { const B = I.st.bub; if (!B) return; const G = I.G, P = I.P; G.scene.remove(B.m); I.st.bub = null; G.fx.flash(P.pos.clone(), ARC, 200, 0.2, false);
@@ -582,7 +582,9 @@ const stormHit = (I, E, top, dmg, fork = true) => {
   if (E.stormN >= 3 && !E.dead) { E.stormN = 0; I.stun(E, 2); G.hud.floater(hit.clone().add(V3(0, 40, 0)), 'STUNNED', ARCL, 0.9); G.fx.partHit('shock', hit);
     if (P.alt('clap')) { const at = I.floor(E.pos.clone()); G.fx.shockStrike(at, 240, ZAP); G.fx.ring(at.clone().add(V3(0, 10, 0)), 240, ZAP, 0.3); G.audio.playAt('S_Slam', at, 0.6, 1.3);
       for (const O of I.near(at, 240, E)) { const u = flat(O.pos.clone().sub(at)); I.hurt(O, SP(I) * 0.6, O.pos.clone(), u, ZAP); I.knock(O, u.multiplyScalar(700).add(V3(0, 260, 0))); } } }
-  if (fork && P.alt('chainS')) { const nx = I.nearest(E.pos, 420, new Set([E])); if (nx) I.after(0.05, () => { if (I.ok(nx)) { G.fx.arc(hit, nx.pos.clone().add(V3(0, 30, 0)), ZAP); stormHit(I, nx, hit, dmg * 0.6, false); } }); }
+  if (!E.dead && Math.random() < P.stat('StormStun')) { I.stun(E, 1.2); G.hud.floater(hit.clone().add(V3(0, 40, 0)), 'STUNNED', ARCL, 0.9); }   // (NOTES 217) Storm: Stunning
+  if (fork) { let jumps = (P.alt('chainS') ? 1 : 0) + P.statRoll('StormBounce'), from = E, fromAt = hit; const seen = new Set([E]);   // Storm: Forking adds jumps to the one Chain Storm gives
+    for (let j = 0; j < jumps; j++) { const nx = I.nearest(from.pos, 420, seen); if (!nx) break; seen.add(nx); const a = fromAt, d = dmg * 0.6; I.after(0.05 * (j + 1), () => { if (I.ok(nx)) { G.fx.arc(a, nx.pos.clone().add(V3(0, 30, 0)), ZAP); stormHit(I, nx, a, d, false); } }); from = nx; fromAt = nx.pos.clone().add(V3(0, 30, 0)); } }
 };
 FX.storm = {
   go(I) {
@@ -633,7 +635,7 @@ FX.storm = {
   room(I) { for (const S of I.st.storms || []) I.G.scene.remove(S.m); I.st.storms = []; for (const B of I.st.balls || []) I.G.scene.remove(B.g); I.st.balls = []; },
 };
 FX.wildmagic = {
-  go(I) { const G = I.G, P = I.P, v = P.vari('4'), els = ['fire', 'ice', 'shock', 'blood']; I.buff('wild', 6); I.st.wild = { next: 0.35, hand: 0, v, el: v === 'focus' ? els[Math.floor(Math.random() * 4)] : null, cyc: 0, beamT: 0 }; I.lift = { y: P.pos.y + (P.alt('high') ? 300 : 150) }; P.launchedT = 0.12;
+  go(I) { const G = I.G, P = I.P, v = P.vari('4'), els = ['fire', 'ice', 'shock', 'blood']; I.buff('wild', 6 * (1 + P.stat('WildDur'))); I.st.wild = { next: 0.35, hand: 0, v, el: v === 'focus' ? els[Math.floor(Math.random() * 4)] : null, cyc: 0, beamT: 0 }; I.lift = { y: P.pos.y + (P.alt('high') ? 300 : 150) }; P.launchedT = 0.12;
     G.banner(v === 'focus' ? `WILD MAGIC: ${I.st.wild.el.toUpperCase()}` : v === 'prism' ? 'PRISM BEAMS' : 'WILD MAGIC', [1, 0.5, 0.85], 1.4); P.play('S_PowerUp', 0.9, 0.9); P.play('S_Wings', 0.7, 0.8); P.fovKick += 6;
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; G.fx.add({ pos: I.feet().add(V3(Math.cos(a) * 40, 6, Math.sin(a) * 40)), vel: V3(Math.cos(a) * 260, 60, Math.sin(a) * 260), drag: 3, life: 0.6, size0: 40, size1: 90, rot: rnd(0, 360), c0: [0.7, 0.66, 0.6, 0.6], c1: [0.6, 0.55, 0.5, 0], tex: 'FX_Puff' }); } },
   tick(I, n, dt) {
@@ -654,7 +656,7 @@ FX.wildmagic = {
     if (G.vm && G.vm.wildPush) G.vm.wildPush(s, E0.c);
   },
   hit(I, E, at, el, k = 1) {
-    const G = I.G, W = I.st.wild, dmg = SP(I) * 0.6 * k * (W && W.el ? 1.4 : 1), E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c); if (k < 1 && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
+    const G = I.G, W = I.st.wild, dmg = SP(I) * 0.6 * k * (W && W.el ? 1.4 : 1) * (1 + I.P.stat('WildPower')), E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c); if (k < 1 && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
     if (el === 'fire') { I.burn(E, SP(I) * 0.25, 2.5); G.fx.fireBurst(at, 90); }
     else if (el === 'ice') { I.chill(E, 0.5, 2.5); G.fx.frostBurst(at, 90); if (Math.random() < 0.15) I.freeze(E, 1); }
     else if (el === 'shock') { I.shock(E); const nx = I.nearest(E.pos, 450, new Set([E])); if (nx) I.zapTo(at, nx, dmg * 0.5); G.fx.partHit('shock', at); }

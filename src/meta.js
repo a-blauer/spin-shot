@@ -13,7 +13,7 @@ import { MAT, PIECE } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -587,6 +587,9 @@ export const Meta = {
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
   // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
   bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
+  // (NOTES 217) spell mods: a class's own, in its spell sockets
+  spellModsOn(cls) { const L = (S.modsSpell && S.modsSpell[cls]) || []; return L.filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).spell && modOf(id).cls === cls).slice(0, spellSlots(this.clsLevel(cls))); },
+  toggleSpellMod(cls, id) { const M = modOf(id); if (!this.modLevel(id) || !M || !M.spell || M.cls !== cls) return false; S.modsSpell = S.modsSpell || {}; const E = this.spellModsOn(cls); if (E.includes(id)) S.modsSpell[cls] = E.filter((k) => k !== id); else if (E.length < spellSlots(this.clsLevel(cls))) S.modsSpell[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
   toggleBodyMod(cls, id) { if (!this.modLevel(id) || !modOf(id) || !modOf(id).body) return false; S.modsBody = S.modsBody || {}; const E = this.bodyModsOn(cls); if (E.includes(id)) S.modsBody[cls] = E.filter((k) => k !== id); else if (E.length < bodySlots(this.clsLevel(cls))) S.modsBody[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
   // (NOTES 208) Every copy of a mod you own fits one gun: own three and it can sit on three guns at once. (It was one
   // gun per mod whatever you owned.) Fitting it somewhere with every copy in use moves a copy off a gun you are not

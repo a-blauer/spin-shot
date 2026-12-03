@@ -38,8 +38,29 @@ export const MODS = [
   { id: 'ammodrop', name: 'Scavenger', stat: 'AmmoDrops', per: 0.2, body: true, text: 'more ammo drops' },
   { id: 'nadedrop', name: 'Bandolier', stat: 'GrenadeDrops', per: 0.2, body: true, text: 'more grenade drops' },
   { id: 'spellcd', name: 'Quick Hands', stat: 'SpellCooldown', per: 0.025, body: true, text: 'shorter spell cooldowns' },
+  // (NOTES 217) SPELL MODS: each changes one of a class's own spells. They drop only while you play that class, and go in
+  // the class's spell sockets (SPELL_SLOT_AT), apart from its character sockets.
+  { id: 'fb_size', name: 'Fireball: Wide Blast', stat: 'FbSize', per: 0.06, spell: 'm_fireball', cls: 'mage', text: 'Fireball blast size' },
+  { id: 'fb_dot', name: 'Fireball: Long Burn', stat: 'FbBurnTime', per: 0.12, spell: 'm_fireball', cls: 'mage', text: 'Fireball burn duration' },
+  { id: 'fb_pow', name: 'Fireball: Hot Burn', stat: 'FbBurnPower', per: 0.1, spell: 'm_fireball', cls: 'mage', text: 'Fireball burn damage from spell power' },
+  { id: 'bub_size', name: 'Bubble: Size', stat: 'BubSize', per: 0.06, spell: 'bubble', cls: 'mage', text: 'Arcane Bubble size' },
+  { id: 'bub_dur', name: 'Bubble: Duration', stat: 'BubDur', per: 0.08, spell: 'bubble', cls: 'mage', text: 'Arcane Bubble duration' },
+  { id: 'bub_knock', name: 'Bubble: Knockback', stat: 'BubKnock', per: 0.1, spell: 'bubble', cls: 'mage', text: 'Arcane Bubble knockback' },
+  { id: 'st_bounce', name: 'Storm: Forking', stat: 'StormBounce', per: 0.3, count: true, spell: 'storm', cls: 'mage', text: 'more enemies each lightning bolt jumps to' },
+  { id: 'st_stun', name: 'Storm: Stunning', stat: 'StormStun', per: 0.03, spell: 'storm', cls: 'mage', text: 'chance for a lightning bolt to stun' },
+  { id: 'ult_dur', name: 'Wild Magic: Duration', stat: 'WildDur', per: 0.05, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic duration' },
+  { id: 'ult_pow', name: 'Wild Magic: Power', stat: 'WildPower', per: 0.08, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic damage from spell power' },
+  { id: 'tur_fire', name: 'Sentry: Fire Rounds', stat: 'TurFire', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to set enemies on fire' },
+  { id: 'tur_ice', name: 'Sentry: Frost Rounds', stat: 'TurIce', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to chill and slow enemies' },
+  { id: 'tur_blood', name: 'Sentry: Barbed Rounds', stat: 'TurBlood', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to make enemies bleed' },
+  { id: 'tur_shock', name: 'Sentry: Shock Rounds', stat: 'TurShock', base: 0.06, per: 0.03, spell: 'sentry', cls: 'gunner', text: 'chance for a Sentry hit to send lightning between enemies' },
 ];
-export const GUN_MODS = MODS.filter((m) => !m.body), BODY_MODS = MODS.filter((m) => m.body);
+export const GUN_MODS = MODS.filter((m) => !m.body && !m.spell), BODY_MODS = MODS.filter((m) => m.body), SPELL_MODS = MODS.filter((m) => m.spell);
+// spell sockets, by the class's level: they open with the class's four spells
+export const SPELL_SLOT_AT = [1, 3, 5, 8];
+export const spellSlots = (clsLv) => SPELL_SLOT_AT.filter((n) => clsLv >= n).length;
+// what can drop for a class: every general mod, and that class's own spell mods
+export const dropPool = (cls) => MODS.filter((m) => !m.cls || m.cls === cls);
 // character slots, by the class's level: two to start, one more at class levels 5, 10, 15, 20, 30 and 40
 export const BODY_SLOT_AT = [1, 1, 5, 10, 15, 20, 30, 40];
 export const bodySlots = (clsLv) => BODY_SLOT_AT.filter((n) => clsLv >= n).length;

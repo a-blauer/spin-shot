@@ -10,7 +10,7 @@ import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { grantLoot } from './loot.js';
-import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST } from './mods.js';
+import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -269,7 +269,8 @@ export class Player {
     for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
       const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { const m = modStat(id, Hy.lv); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
-    for (const id of Meta.bodyModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // character mods (NOTES 117)
+    for (const id of Meta.bodyModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+    for (const id of Meta.spellModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // spell mods (NOTES 217)   // character mods (NOTES 117)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)
@@ -2247,6 +2248,8 @@ export class Player {
       if (E.elite || E.isBoss) this.runProcs('OnEliteKill', E, E.pos, 0, 1);
     }
   }
+  // (NOTES 217) the Gunner's Sentry element rounds: each hit rolls each fitted element's chance and sets it off as a gun's would
+  sentryElems(E, at, base) { for (const [k, st] of [['fire', 'TurFire'], ['ice', 'TurIce'], ['blood', 'TurBlood'], ['shock', 'TurShock']]) { const c = this.stat(st); if (c > 0 && Math.random() < c) { const U = DATA.upgrades[elemIndex(k)]; if (U) this.executeProc(U, 1, E, at, base, 'OnHit'); } } }
   runProcs(trigger, target, at, base, procCoef) {
     if (this.dead || this.procDepth > 2) return;
     const hitT = trigger === 'OnHit' || trigger === 'OnCrit' || trigger === 'OnHeadshot';
@@ -2858,7 +2861,7 @@ export class Player {
   // or a level cleared before the count was reached): nobody finishes a level without it (NOTES 213)
   guarMod() {
     const D = this.game.descent; if (!D || !D.level || this.guarDone || this.game.range) return;
-    this.guarDone = true; const left = MODS.filter((m) => !Meta.modLevel(m.id)); if (!left.length) return;
+    this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (!left.length) return;
     const pick = left[Math.floor(Math.random() * left.length)]; grantLoot(this, { kind: 'mod', id: pick.id, name: pick.name });
   }
   sporeDrop(E) {
@@ -2869,7 +2872,7 @@ export class Player {
     const drop = (L) => { const at = E.pos.clone(); at.x += (Math.random() - 0.5) * 80; at.z += (Math.random() - 0.5) * 80; this.game.pickups.spawn('Loot', at, L); };
     let modDrop = false;
     if (Math.random() < modChance(E)) {
-      const left = MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : MODS, pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
+      const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : dropPool(this.cls.id), pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
       drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true;
     }
     // the tutorial (NOTES 164): the first time through level 1, a Weapon Damage mod drops about halfway through the horde
@@ -2880,7 +2883,7 @@ export class Player {
     // NOTES 175: every level drops one mod you do not have yet, for certain, from a kill somewhere between a fifth and four fifths of the way through
     { const g = this.game; if (D && D.level && !this.guarDone && (client || g.toSpawn > 0)) {
       if (this.guarAt === undefined) this.guarAt = client ? 4 + Math.floor(Math.random() * 12) : Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
-      if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const left = MODS.filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = left[Math.floor(Math.random() * left.length)]; drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
+      if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = left[Math.floor(Math.random() * left.length)]; drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
     { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) drop({ kind: 'mat', id: M.id, name: M.name }); }

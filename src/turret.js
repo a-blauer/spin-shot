@@ -144,7 +144,7 @@ export class Turret {
         for (const E of G.enemies) { if (E.dead || E.burrowed) continue; const t = G.rayEnemy(from, dir, bt, E, 6); if (t !== null && t < bt) { bt = t; hit = E; } }
         const at = from.clone().addScaledVector(dir, bt);
         G.fx.tracer(from, at, col, cont ? 8 : 3, 0.06);
-        if (hit) { P.dealDamage(hit, dmg, at, dir, hit.headAt(at), 0.25 / pellets, false, W.critBonus || 0, (W.burn || 0) + P.stat('TurretBurn'), W.slow || 0, 0); if (W.splash > 0) P.explodeAt(at, W.splash, dmg * 0.6, 0.1, true, false, col, hit); }
+        if (hit) { P.dealDamage(hit, dmg, at, dir, hit.headAt(at), 0.25 / pellets, false, W.critBonus || 0, (W.burn || 0) + P.stat('TurretBurn'), W.slow || 0, 0); if (this.builtinOnly && !hit.dead) P.sentryElems(hit, at, dmg);   /* (NOTES 217) Sentry element rounds */ if (W.splash > 0) P.explodeAt(at, W.splash, dmg * 0.6, 0.1, true, false, col, hit); }
         else if (wall && W.splash > 0) P.explodeAt(at, W.splash, dmg * 0.6, 0.1, true, false, col, null);
       } else if (W.mode === 'Chain') P.fireChain(from, dir, dmg, W);
       else P.fireProjectile(from, dir, dmg, 0.25 / pellets, W);
