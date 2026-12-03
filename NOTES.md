@@ -2552,3 +2552,16 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - `Fx.add` sends anything that asks for FX_Puff or FX_Smoke there, with its own motion and colours, so explosions, dust, quakes, puffs and mists all changed at once. Decals that use the puff picture (sap splats) are unchanged.
 - `explosion()`: a knot of hot lumps (white-yellow to orange, 0.3-0.5 s) and smoke lumps that roll up out of it and darken (0.7-1.15 s).
 - Check: tests/r229_boom.json films an explosion, dust and a puff over a second.
+
+## 230. The second Behemoth: the Hive Mind (level 12, The Root Web)
+- meta.js BEH_AFTER = [5, 10]: the level after the Market Town boss is now a Behemoth level, and every later level moved up one more (saves renumber on load, tests/r230_mig.json).
+- THE PLACE (dest_behemoth.js buildWeb, layout in hive.js WEB / PODS / walkable): a round island in the middle and five in a ring, each joined to the middle and to its neighbours by a root bridge, over the dark; a causeway in to the north island. The dark is paint: hive.js throws back whoever steps off (a quarter of your health).
+- THE FIGHT (hive.js Hive, same shape as raid.js; descent.js FIGHTS picks it by the level's `behemoth`):
+  - The Brain hangs over the middle, immune, tied to a Node on each island by a lit cable. A Node is an enemy that stays put (about four ordinary enemies' health, more with more players). Cut, it grows back in 12 s (15 s alone); the ring at its foot is the clock. All five cut at once and the Brain falls: 20 s of damage, its three eyes open. Then it lifts and the Nodes regrow.
+  - Its moves: a tendril lashed along the bridge at someone (a line of marks, 1.15 s then one every 0.07 s); spikes under a whole island (2.5 s to get off); a pulse round itself while it is down (2.4 s: step back onto a bridge); adds from the level's roster.
+  - The Infection: every 30 s (15 s in the final stand) one player is marked with a 15 s fuse. Standing in one of the two Bloom pools takes it off; if the fuse runs out it bursts on them and three adds come. The pools move each cycle.
+  - Under 12.5% it tears loose and drifts from island to island: the final stand, 35 s. An 8 minute clock over the whole fight.
+- THE MODEL (built in code): a brain of sixteen fat folds over a dark core with lit fissures, a cleft between its lobes, three puckered eye pits, a ragged gilled frill, eight knotted tendrils that sway (and splay when it is down), four tendons up into the dark while it hangs. Nodes: roots gripping the island, a ribbed stalk, a striped sac with a lit core, a collar of petals, a horn the cable holds; a stump when cut.
+- content.json: a boss row "The Hive Mind" (raid: true); each fight finds its own row by name.
+- Tests: tests/r230_flow.json (cut two, they grow back; cut five, it falls; damage; lift; lash, spikes and infection all lay hazards; a pool cleanses; level 12 clears), r230_final.json (the final stand drifts and wipes on its clock), mp/duo_hive.py (two players: same phases, the teammate cuts a node and hurts the brain, both clear).
+- Not done: not played by hand, so node health, the regrow window and the damage of its moves are guesses. With 3+ players the design's "two nodes light at once" is not in. Remaining: the Drowned Bell (after old level 15) and the last one (after old level 19).

@@ -31,7 +31,7 @@ import { buildRidge, ridgeAir } from './dest_ridge.js';
 import { buildIron, ironAir } from './dest_iron.js';
 import { buildCata, cataAir } from './dest_cata.js';
 import { buildRoot, rootAir } from './dest_root.js';
-import { buildPit } from './dest_behemoth.js';
+import { buildPit, buildWeb } from './dest_behemoth.js';
 
 export const DSP = 20000;   // one destination's cell on the map
 const C = (h) => new THREE.Color(h);
@@ -81,6 +81,8 @@ export const DEST_DEFS = [
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).
   { key: 'pit', behemoth: 'mold', foe: 'The Mother Mold', after: 5, region: 1, name: 'The Hollow Deep', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildPit,
     air: { sky: 0x050803, fog: 0x0a1206, fogStart: 3800, fogDensity: 0.00006, fogMax: 0.8, sun: [0.1, -0.2, 0.97], lit: [0.92, 1.0, 0.82, 1.0], shadow: [0.4, 0.46, 0.4, 0.84], sprite: [0.94, 1.0, 0.9] } },
+  { key: 'web', behemoth: 'hive', foe: 'The Hive Mind', after: 10, region: 2, name: 'The Root Web', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbCave', build: buildWeb,
+    air: { sky: 0x07040a, fog: 0x140a1a, fogStart: 4200, fogDensity: 0.00005, fogMax: 0.78, sun: [0.1, -0.2, 0.97], lit: [1.0, 0.92, 1.0, 1.0], shadow: [0.44, 0.4, 0.5, 0.84], sprite: [1.0, 0.92, 1.0] } },
 ];
 export const destOrigin = (i) => [(i % 5) * DSP, -(1 + Math.floor(i / 5)) * DSP];
 // the walking grid has to reach every destination: the box they all sit in, with room for their edges

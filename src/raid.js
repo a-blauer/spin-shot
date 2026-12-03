@@ -118,6 +118,7 @@ function handMesh() {
   });
 }
 
+export { mesh as geoMesh, glowMat };
 export class Raid {
   constructor(g, D) {
     this.g = g; this.D = D; const A = D.A(); this.A = A; this.c = A.c;

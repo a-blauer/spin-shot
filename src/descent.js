@@ -17,6 +17,8 @@ import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS } from './map_descent.js';
 import { rollPart } from './cores.js';
 import { Meta, UNLOCK_NAMES, CLASS_AT } from './meta.js';
 import { Raid } from './raid.js';
+import { Hive } from './hive.js';
+const FIGHTS = { mold: Raid, hive: Hive };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { STRAINS } from './blight.js';
@@ -171,7 +173,7 @@ export class Descent {
     const raidRoom = this.arena === N_ROOMS + 1 || this.isRaid();
     if (this.raid && (!raidRoom || this.raid.arena !== this.arena)) { this.raid.dispose(); this.raid = null; }
     if (this.raid && !raidRoom) { this.raid.dispose(); this.raid = null; }
-    if (raidRoom && !this.raid) { this.raid = new Raid(g, this); this.raid.arena = this.arena; }
+    if (raidRoom && !this.raid) { this.raid = new (FIGHTS[LEVELS && this.level && this.level.behemoth] || Raid)(g, this); this.raid.arena = this.arena; }
     if (!raidRoom) this.prizeO = null;
     const prizeRoom = raidRoom && !LEVELS;   // the cage and the machine belonged to the old run's last room
     if (prizeRoom && !this.prizeO && !this.rescued) this.prize = Meta.prizeFor(difficulty());
