@@ -61,8 +61,10 @@ export class Game {
     bodies3dInit(this.scene);
     this.env = new Environment(this.scene, this.fx.batches.fx);
     if (this.map.palette) { this.env.palette = this.map.palette; this.env.noSky = !!this.map.noSky; this.env.zone = 0; this.env.cur = this.map.palette(envBase(), 0); }
+    if (this.onLoad) await this.onLoad(0.15);   // (NOTES 206) the loading bar moves between the heavy steps
     this.world = new World(this.scene, this);
     this.world.build();
+    if (this.onLoad) await this.onLoad(0.75);
     this.projectiles = new Projectiles(this, this.scene);
     this.hazards = new Hazards(this, this.scene);
     this.pickups = new Pickups(this, this.scene);
@@ -71,12 +73,14 @@ export class Game {
     this.vm.setWeapon(this.player.weapons[0].def, 0, false);
     this.quest = new Quest(this); this.mech = new Mech(this);
     if (this.map.mode === 'descent') { this.descent = new Descent(this); this.villageRT = new Village(this); }
+    if (this.onLoad) await this.onLoad(0.92);
     this.unlockZone(0, true);
     this.player.pos.copy(this.playerSpawn).add(V3(0, 0, 0));
     // UE yaw 60 -> forward (cos60, sin60) in UE XY -> three (x, z)
     const fx = Math.cos(60 * Math.PI / 180), fz = Math.sin(60 * Math.PI / 180);
     this.player.yaw = this.map.spawnYaw !== undefined ? this.map.spawnYaw : Math.atan2(-fx, -fz);
     this.navRebuild(this.player.pos);
+    this.built = true;
   }
 
   // ------------------------------------------------------------------ registration (called by World)

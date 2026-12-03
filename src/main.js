@@ -60,7 +60,12 @@ const glCanvas = document.getElementById('gl');
 const hudCanvas = document.getElementById('hud');
 const title = document.getElementById('title');
 const loading = document.getElementById('loading');
-const status = (t) => { if (loading) loading.textContent = t; };
+const status = (t) => { if (loading && t) loading.textContent = t; };   // only a failure writes here now
+// (NOTES 206) the loading screen's bar: 0..1. It only ever moves forward within one load.
+const loadFill = document.getElementById('loadfill'), loadPct = document.getElementById('loadpct');
+let loadP = 0;
+const progress = (p, reset) => { loadP = reset ? p : Math.max(loadP, p); if (loadFill) loadFill.style.transform = 'scaleX(' + Math.max(0.03, loadP).toFixed(3) + ')'; if (loadPct) loadPct.textContent = Math.round(loadP * 100) + '%'; };
+const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the bar draw before the next heavy step
 
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true });   // float depth with a reversed range: far surfaces keep their precision, so layered map pieces stop fighting
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -185,30 +190,29 @@ function readInput() {
 
 // ------------------------------------------------------------------ boot
 async function boot() {
-  status('Loading fonts...');
+  progress(0.05, true);
   try { await Promise.all([document.fonts.load('40px "Big Shoulders Display"'), document.fonts.load('600 20px "Barlow Condensed"'), document.fonts.load('700 20px "Barlow Condensed"')]); } catch (e) { /* fallback fonts */ }
-  status('Shuffling the deck...');
-  await loadAtlas('');
-  setParts(await (await fetch('parts.json')).json());
-  await loadBlight();   // the Blight's sculpted creatures join the parts table
+  progress(0.1);
+  await loadAtlas(''); progress(0.28);
+  setParts(await (await fetch('parts.json')).json()); progress(0.38);
+  await loadBlight(); progress(0.5);   // the Blight's sculpted creatures join the parts table
   for (const b of DATA.bosses) if (b.model && b.model.startsWith('B_')) loadBlightBoss(b.model);   // the bosses come down in the background
   const img = new Image(); img.src = Atlas.blobUrl.fx; await img.decode().catch(() => {});
   hud.setAtlas(img, Atlas.meta);
   const DESCENT_MAP = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent')), map0 = TEST && !RANGE && URLMAP >= 0 && MAPS[URLMAP] ? URLMAP : DESCENT_MAP;   // the game is the Valley (the village and its levels). The old survival maps are retired (CONTENT.md): only a test build can still load one, with ?test&map=N
-  status(MAPS[map0].loading);
-  await loadCreaturePack(MAPS[map0].pack);
-  await new Promise((r) => setTimeout(r, 20));
+  await loadCreaturePack(MAPS[map0].pack); progress(0.62); await paint();
   game = new Game(renderer, audio, hud, map0);
   game.settings = Object.assign(game.settings, settings);
+  game.onLoad = async (p) => { progress(0.62 + 0.36 * p); await paint(); };
   await game.build();
   window.__dmh = game;
   window.__diffTest = { setDifficulty, zombieCount, maxAlive, zombieHealth };
   window.__roll = (r, st, c) => import('./classes.js').then((k) => k.rollBuff(r, st, c));
   window.__gs1 = (n) => import('./gunsound.js').then((m) => m.gunSound(game.audio, n, 1, false));
-  status('');
-  document.body.classList.add('ready'); progBadge();
   resize();
   if (!RANGE && !TEST) titleScene();
+  progress(1); if (!TEST) await paint();
+  document.body.classList.add('ready'); progBadge();
   if (RANGE) startRange();
   if (TEST) start();
 }
@@ -1188,15 +1192,15 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyP' && game && mode === '
 
 // ---- a fresh game on the same renderer, audio and assets (a restart, or a different map)
 async function rebuildGame(mapId) {
-  title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); status(MAPS[mapId].loading);
-  await loadCreaturePack(MAPS[mapId].pack);
-  await new Promise((r) => setTimeout(r, 30));
+  title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); progress(0.1, true);
+  await loadCreaturePack(MAPS[mapId].pack); progress(0.4); await paint();
   hud.toasts = []; hud.banners = []; hud.floaters = []; hud.roundBanner = null; hud.helpT = 99;
   game = new Game(renderer, audio, hud, mapId);
   game.settings = Object.assign(game.settings, settings);
+  game.onLoad = async (p) => { progress(0.4 + 0.58 * p); await paint(); };
   await game.build();
   window.__dmh = game;
-  status(''); document.body.classList.add('ready'); title.style.display = 'none';
+  progress(1); document.body.classList.add('ready'); title.style.display = 'none';
 }
 let restarting = false;
 async function restartRun(toMenu) {
@@ -1204,16 +1208,18 @@ async function restartRun(toMenu) {
   if (game && game.pickups && game.descent && !(game.villageRT && game.villageRT.on)) { try { game.pickups.collectLoot(); } catch (e) { /* the run is over either way */ } }   // leaving a level any way at all: the loot still lying there is yours
   if (toMenu === 'title' && Net.active) Net.leave();   // home to the village keeps the party together; the title ends it
   vui.close(); vmode = ''; locker.style.display = 'none'; lobby.style.display = 'none';
-  mode = 'title'; title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); status(toMenu === 'title' ? 'Dealing a new hand...' : 'Walking home to Thimblewick...');
-  await new Promise((r) => setTimeout(r, 30));
+  mode = 'title'; title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); progress(0.1, true);
+  await paint();
   hud.toasts = []; hud.banners = []; hud.floaters = []; hud.roundBanner = null; hud.helpT = 99;
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   if (MAPS[DSC].pack) await loadCreaturePack(MAPS[DSC].pack);
+  progress(0.4); await paint();
   game = new Game(renderer, audio, hud, DSC);
   game.settings = Object.assign(game.settings, settings);
+  game.onLoad = async (p) => { progress(0.4 + 0.58 * p); await paint(); };
   await game.build();
   window.__dmh = game;
-  status(''); document.body.classList.add('ready'); restarting = false;
+  progress(1); document.body.classList.add('ready'); restarting = false;
   if (toMenu === 'title') { if (TOUCH) document.getElementById('touch').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock(); audio.music('off'); titleScene(); return; }
   enterVillage();
 }
@@ -1323,6 +1329,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (game && !game.built) return;   // (NOTES 206) a game still being built behind the loading screen is not run or drawn
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt);
   if (rangeUI && mode !== 'title') rangeUI.tick(dt);
   if (game && !game.openCraft) game.openCraft = (blade) => craft.show(blade);

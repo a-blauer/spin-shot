@@ -2386,3 +2386,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - "with" is set in the title's own lettering (Griffy, bone, slim ink line) instead of red script with a bone stroke.
 - "Gnomes"/"Guns": the fat black outline, offset black copy and white inline are gone; a slim ink line and a narrow darker lower edge remain. Hatching fainter.
 - Check with `lx/logo.py out` (logo alone on dark and mid-tone). Not seen on the live title screen in the harness (test mode skips the title).
+
+## 206. Loading screen and bar
+- `index.html`: `#loader`, a full-screen dark panel above everything with the logo (a copy of the title's SVG with its own ids, made by a small inline script so it shows while game.js is still downloading), a bar and a percentage. It fades out when `body.ready` is set. The old "Loading..." line on the title is gone.
+- `main.js`: `progress(p, reset)` drives the bar from the real boot steps (fonts, atlas, parts, Blight, creature pack, then `game.onLoad` calls inside `Game.build`). `paint()` yields a frame so the bar draws between heavy steps. The flavour lines ("Shuffling the deck...", "Going down...", "Dealing a new hand...", "Walking home to Thimblewick...") are no longer shown; the same screen is used for the walk home and a restart. Only a load failure writes text.
+- `Game.build` now really yields, so `game.built` is set at its end and the frame loop skips a game that isn't built (it crashed on `vm` otherwise).
+- The bar cannot measure game.js downloading (it sits at its 3% start until the script runs), and during the world build it jumps rather than glides.
+- Checked: boot to title without test mode, walk home from pause, dg0, hold, town.
