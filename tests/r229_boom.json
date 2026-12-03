@@ -1,0 +1,8 @@
+{"w":960,"h":540,"query":"","steps":[{"wait":600},
+{"js":"(()=>{__metaOff(); const g=__dmh,D=g.descent,P=g.player; D.setLevel(3); D.enter(1); P.receiveDamage=()=>{}; window.__dmhHold=true; g.tip=()=>{}; g.toSpawn=g.spawned; for(const E of g.enemies)E.dead=true; __sim(20,{}); P.pitch=-0.05; const hd=g.hud; hd.draw=function(){const x=this.g||this.ctx; if(x&&x.clearRect)x.clearRect(0,0,99999,99999)}; g.vm.hidden=true; const r0=g.render.bind(g), s0=g.step.bind(g); window.__free=false; g.step=(...a)=>{ if(window.__free) return; return s0(...a) }; window.__boom=()=>{const f=P.forward(); const at=P.pos.clone().addScaledVector(f,620); at.y=g.fx.groundY(at,600)+40; g.fx.explosion(at,220,[1,0.6,0.2]); g.fx.dust(P.pos.clone().addScaledVector(f,500).add(new __THREE.Vector3(-330,-80,0)),[0.5,0.42,0.3],160); g.fx.puff(P.pos.clone().addScaledVector(f,500).add(new __THREE.Vector3(330,0,0)),[0.8,0.8,0.85],120,1.2);}; return 1})()"},{"wait":2500},
+{"js":"__boom(); __sim(3,{}); window.__free=true; window.__dmhHold=false; 1"},{"wait":300},{"shot":"_x0"},
+{"js":"window.__free=false; window.__dmhHold=true; __sim(8,{}); window.__free=true; window.__dmhHold=false; 1"},{"wait":300},{"shot":"_x1"},
+{"js":"window.__free=false; window.__dmhHold=true; __sim(10,{}); window.__free=true; window.__dmhHold=false; 1"},{"wait":300},{"shot":"_x2"},
+{"js":"window.__free=false; window.__dmhHold=true; __sim(14,{}); window.__free=true; window.__dmhHold=false; 1"},{"wait":300},{"shot":"_x3"},
+{"js":"window.__free=false; window.__dmhHold=true; __sim(16,{}); window.__free=true; window.__dmhHold=false; 1"},{"wait":300},{"shot":"_x4"},
+{"js":"window.__free=false; window.__dmhHold=true; __sim(18,{}); window.__free=true; window.__dmhHold=false; 1"},{"wait":300},{"shot":"_x5"}]}

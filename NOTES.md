@@ -2546,3 +2546,9 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - A thing players shoot that must stay put (the heart, a Node) is an enemy with `E.raidHeart = (dt) => {...}` (enemies.js 341: it is not moved or thought for), its own look drawn by the fight; `E.finalInv = 999` makes it immune; `E.raidImmune`, `E.raidSay`, `E.raidClock` drive the boss bar (hud.js 782-798).
 - Everything dangerous is a hazard (g.hazards.marker / ring), so teammates see it; anything drawn from hazards works on every machine (see `track()`).
 - Film with /tmp-style scripts like tests/r228_*.json: set `window.__cam` through a wrapped g.render; note that un-holding the game for a still lets it run on about half a second.
+
+## 229. Solid clouds for explosions, smoke and dust
+- The orange and grey puffs were flat sprites (FX_Puff, FX_Smoke) and looked pasted on now the world is modelled and lit. fx.js `Puffs`: one instanced mesh of a round cumulus (five merged balls, shaded in three bands by facing: lit top, mid sides, dark underside). A puff swells in the first 14% of its life, drifts, turns, and shrinks to nothing over the last 45% instead of fading. Up to 260 at once.
+- `Fx.add` sends anything that asks for FX_Puff or FX_Smoke there, with its own motion and colours, so explosions, dust, quakes, puffs and mists all changed at once. Decals that use the puff picture (sap splats) are unchanged.
+- `explosion()`: a knot of hot lumps (white-yellow to orange, 0.3-0.5 s) and smoke lumps that roll up out of it and darken (0.7-1.15 s).
+- Check: tests/r229_boom.json films an explosion, dust and a puff over a second.
