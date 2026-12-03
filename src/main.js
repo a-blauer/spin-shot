@@ -1,4 +1,5 @@
 // Boot: fonts, atlases, audio, world build, input (pointer lock + keyboard), fixed-ish game loop.
+import { modNote } from './modfit.js';
 import { Turret } from './turret.js';
 import { TitleBattle } from './title_battle.js';
 import { VILLAGE_IDX } from './map_descent.js';
@@ -1245,6 +1246,7 @@ async function goVillage() {
   enterVillage();
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
+if (TEST) window.__modNote = modNote;
 if (TEST) window.__modBench = modBench;
 if (TEST) window.__Turret = Turret;
 // anything unlocked is given at once, with the popup (NOTES 127): on coming home, on opening a window, on closing one

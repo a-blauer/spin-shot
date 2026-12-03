@@ -6,6 +6,7 @@ import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore } from './signatures.js';
+import { modNote } from './modfit.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
 import { FUSIONS, TRIOS, duoOf } from './cores.js';
@@ -76,6 +77,8 @@ const CSS = `
 #mb .scol .sock { width: 100%; }
 #mb .sock.full .off { position: absolute; top: 4px; left: 6px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.55); color: #f2e8d5; font: 700 14px/18px "Barlow Condensed", sans-serif; text-align: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
 #mb .scol .uk-btn { padding: 6px 4px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+#mb .tag .nouse { margin: 0 0 7px; padding: 5px 8px; border-radius: 6px; background: #5a1a14; color: #ffd9c8; font: 700 13px "Barlow Condensed", sans-serif; box-shadow: inset 0 0 0 1.5px #c8402a; }
+#mb .sock.full .bad { position: absolute; bottom: 4px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: #c8402a; color: #fff; font: 900 15px/20px "Barlow Condensed", sans-serif; text-align: center; }
 #mb .tag .own { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 7px; font: 700 13px "Barlow Condensed", sans-serif; color: #5a4a2c; }
 #mb .tag .own .n { padding: 1px 8px; border-radius: 10px; background: rgba(60,40,20,.16); color: #3a2a12; }
 #mb .tag .own .n.many { background: var(--h); color: #10180f; box-shadow: 0 1px 0 rgba(0,0,0,.35); }
@@ -161,7 +164,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     for (let i = 0; i < AT.length; i++) {
       if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
       else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
-        h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span><i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `<span class="w">Rank up</span> ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
+        h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span>${!me && modNote(id, W) ? `<span class="bad" title="Does nothing on this gun. ${esc(modNote(id, W))}">!</span>` : ''}<i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `<span class="w">Rank up</span> ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
       else h += '<div class="sock empty">Empty</div>';
     }
     h += '</div>';
@@ -191,8 +194,10 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">EQUIPPED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
         const copies = me ? 1 : Meta.modCopies(M.id), homes = me ? [] : Meta.modHomes(M.id), used = homes.length;
         if (!me) h += `<div class="own"><span class="n${copies > 1 ? ' many' : ''}">Owned x${copies}</span><span class="pips" title="${used} of ${copies} in use">${Array.from({ length: Math.min(copies, 8) }, (_, k) => `<i class="${k < used ? 'u' : ''}"></i>`).join('')}</span><span>${used ? `On ${homes.map(esc).join(', ')}` : 'Not on a gun'}</span></div>`;
+        const nouse = me ? '' : modNote(M.id, W);   // (NOTES 219) a mod that cannot do anything on this gun says so before you fit it
+        if (nouse) h += `<div class="nouse">Does nothing on this gun. ${esc(nouse)}</div>`;
         h += `<p>${esc(modLine(M.id, lv, W))}${max ? '' : `<em>Next rank: ${esc(modLine(M.id, lv + 1, W))}</em>`}</p>`;
-        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}" ${blk ? 'disabled' : ''} title="${blk ? `Every copy is on a gun in your loadout. Take one off first, or find another copy.` : home ? `Every copy is in use. Equipping it here takes it off ${esc(home)}.` : ''}">${on ? 'Unequip' : blk ? 'All in use' : home ? `Move from ${esc(home)}` : 'Equip'}</button>${on && !me && Meta.canTwin(gun, M.id) ? `<button class="uk-btn wear" data-twin="${M.id}" title="The Crystal Ring lets one mod sit twice on a gun.">Equip twice</button>` : ''}</div>`;
+        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}" ${blk ? 'disabled' : ''} title="${blk ? `Every copy is on a gun in your loadout. Take one off first, or find another copy.` : home ? `Every copy is in use. Equipping it here takes it off ${esc(home)}.` : ''}">${on ? 'Unequip' : blk ? 'All in use' : home ? `Move from ${esc(home)}` : nouse ? 'Equip anyway' : 'Equip'}</button>${on && !me && Meta.canTwin(gun, M.id) ? `<button class="uk-btn wear" data-twin="${M.id}" title="The Crystal Ring lets one mod sit twice on a gun.">Equip twice</button>` : ''}</div>`;
         if (spare && (me || Meta.modFree(M.id) > 0)) h += `<button class="rec" data-rec="${M.id}">Recycle a spare copy for ${RECYCLE} spores</button>`;
         h += '</div>';
       }
