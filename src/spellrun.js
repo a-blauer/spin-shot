@@ -76,12 +76,23 @@ const M = {
   // (NOTES 222) the Engineer's Tesla arm: a two-jointed brass arm that unfolds from the left shoulder and carries a small coil.
   // Built in camera space, up the arm's own +Y from the shoulder pivot; userData holds the joints for the tick to pose.
   teslaArm() {
-    const g = grp(), j1 = grp(g); mk(g, 0, 0, -7, 2, 30, 10, 24, IRON, 0.05); mk(g, 0, 0, -1, 2, 22, 4, 16, BRASSD, 0.1); for (const sx of [-1, 1]) mk(g, 0, sx * 10, 3, 0, 4, 12, 14, STEELD, 0.1);   // the shoulder plate and the hinge cheeks
-    mk(j1, 1, 0, 0, 0, 14, 16, 14, BRASS, 0.2, 0, 0, Math.PI / 2); mk(j1, 0, 0, 26, 0, 8, 46, 7, STEELD, 0.1); mk(j1, 0, 0, 26, 4.5, 3, 34, 3, BRASS, 0.2); mk(j1, 1, -6, 20, -2, 3, 30, 3, [0.7, 0.72, 0.78], 0.2);   // upper strut, its brass spine and a piston
-    const j2 = grp(j1); j2.position.set(0, 50, 0); mk(j2, 1, 0, 0, 0, 12, 14, 12, BRASS, 0.2, 0, 0, Math.PI / 2); mk(j2, 0, 0, 21, 0, 6, 38, 6, STEELD, 0.1); mk(j2, 1, 5, 18, 0, 2.4, 26, 2.4, [0.85, 0.5, 0.25], 0.4);   // elbow, forearm, a copper lead
-    const head = grp(j2); head.position.set(0, 42, 0); mk(head, 1, 0, 0, 0, 11, 6, 11, BRASSD, 0.1); mk(head, 1, 0, 12, 0, 5, 22, 5, STEELD, 0.1);
-    for (let i = 0; i < 4; i++) mk(head, 8, 0, 4 + i * 5.5, 0, 17 - i * 2.2, 17 - i * 2.2, 11, [0.85, 0.5, 0.25], 0.5, Math.PI / 2);
-    const top = mk(head, 2, 0, 28, 0, 11, 11, 11, [0.7, 0.88, 1], 2.6), halo = mk(head, 2, 0, 28, 0, 20, 20, 20, addMat([0.5, 0.8, 1], 0.35)); for (const sx of [-1, 1]) mk(head, 3, sx * 9, 22, 0, 3, 12, 3, BRASS, 0.3, 0, 0, sx * 0.5);   // the ball, its glow, two prongs
+    // (NOTES 224) rebuilt: a turntable on the shoulder plate, twin rails with a piston between them, a bolted elbow, a
+    // copper-wound forearm, and a proper coil head: white insulator discs, a copper winding, a brass ring with the ball in it.
+    const g = grp(), COP = [0.85, 0.48, 0.22], WHITE = [0.86, 0.85, 0.8], CH = [0.72, 0.74, 0.8];
+    mk(g, 0, 0, -8, 2, 34, 8, 26, IRON, 0.05); for (const [x, z] of [[-13, -7], [13, -7], [-13, 11], [13, 11]]) mk(g, 1, x, -3.4, z, 4, 2, 4, BRASS, 0.3); mk(g, 1, 0, -3, 2, 24, 5, 24, BRASSD, 0.1); mk(g, 1, 0, 0, 2, 18, 3, 18, STEELD, 0.1);   // plate, bolts, turntable
+    const j1 = grp(g); mk(j1, 1, 0, 0, 0, 15, 20, 15, BRASS, 0.25, 0, 0, Math.PI / 2); mk(j1, 1, 0, 0, 0, 7, 23, 7, IRON, 0.05, 0, 0, Math.PI / 2);   // shoulder hinge and its pin
+    for (const sx of [-1, 1]) { mk(j1, 0, sx * 6.5, 26, 0, 3.4, 48, 7, STEELD, 0.1); mk(j1, 0, sx * 6.5, 26, 3.8, 1.4, 44, 1, BRASS, 0.3); }   // the twin rails, each with a brass edge
+    for (const y of [12, 26, 40]) mk(j1, 0, 0, y, 0, 12, 2.4, 4, IRON, 0.05);   // rungs between them
+    mk(j1, 1, 0, 17, -5, 5, 24, 5, CH, 0.25); mk(j1, 1, 0, 34, -5, 2.6, 22, 2.6, [0.9, 0.9, 0.95], 0.4); mk(j1, 2, 0, 5, -5, 6, 6, 6, IRON, 0.05);   // the piston that lifts it
+    const j2 = grp(j1); j2.position.set(0, 50, 0); mk(j2, 1, 0, 0, 0, 14, 17, 14, BRASS, 0.25, 0, 0, Math.PI / 2); mk(j2, 1, 0, 0, 0, 6, 19, 6, IRON, 0.05, 0, 0, Math.PI / 2);
+    mk(j2, 1, 0, 21, 0, 7, 38, 7, STEELD, 0.1); for (let i = 0; i < 9; i++) mk(j2, 8, 0, 9 + i * 3, 0, 9.5, 9.5, 5, COP, 0.45, Math.PI / 2); mk(j2, 1, 0, 38, 0, 9, 3, 9, BRASS, 0.3);   // forearm with a copper winding and a collar
+    mk(j2, 1, 5.5, 20, 0, 1.6, 34, 1.6, [0.1, 0.1, 0.12], 0);   // a cable up the side
+    const head = grp(j2); head.position.set(0, 42, 0); mk(head, 1, 0, 0, 0, 13, 5, 13, BRASSD, 0.1);
+    for (let i = 0; i < 3; i++) mk(head, 1, 0, 4.5 + i * 4, 0, 12 - i * 1.5, 2.2, 12 - i * 1.5, WHITE, 0.15);   // insulator discs
+    mk(head, 1, 0, 20, 0, 5, 16, 5, STEELD, 0.1); for (let i = 0; i < 6; i++) mk(head, 8, 0, 14.5 + i * 2.4, 0, 8.4, 8.4, 4, COP, 0.6, Math.PI / 2);
+    mk(head, 8, 0, 31, 0, 24, 24, 14, BRASS, 0.45, Math.PI / 2);   // the ring on top
+    const top = mk(head, 2, 0, 31, 0, 9, 9, 9, [0.7, 0.88, 1], 2.6), halo = mk(head, 2, 0, 31, 0, 17, 17, 17, addMat([0.5, 0.8, 1], 0.3));
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; mk(head, 3, Math.cos(a) * 9, 37, Math.sin(a) * 9, 2, 8, 2, BRASS, 0.4, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }   // three prongs leaning out over it
     g.userData = { j1, j2, head, top, halo }; return g;
   },
   // (NOTES 222) the Engineer's Orbital Ray, built at the strike point: a ground ring with four closing marks, a thin aiming
@@ -110,14 +121,25 @@ const M = {
   // (NOTES 223) the Sniper's gunship, nose along +X, about 420 long: fuselage, glazed nose, tail boom and fin, skids, a
   // two-blade main rotor and a tail rotor that the tick spins, and a three-barrel gun under the chin (userData.gun).
   chopper() {
-    const g = grp(), u = {}, OL = [0.3, 0.36, 0.24], OLD = [0.2, 0.25, 0.17];
-    mk(g, 0, 0, 0, 0, 170, 78, 74, OL, 0.05); mk(g, 0, 96, -6, 0, 60, 60, 66, OL, 0.05); mk(g, 2, 118, 8, 0, 74, 62, 62, [0.25, 0.5, 0.62], 0.5); mk(g, 0, -60, 26, 0, 110, 30, 50, OLD, 0.05);   // cabin, nose, canopy, engine hump
-    mk(g, 0, -190, 16, 0, 230, 20, 18, OL, 0.05, 0, 0, 0.07); mk(g, 0, -296, 52, 0, 34, 76, 8, OLD, 0.05, 0, 0, -0.3); mk(g, 0, -290, 22, 0, 26, 6, 70, OLD, 0.05);   // tail boom, fin, stabiliser
-    for (const sz of [-1, 1]) { mk(g, 0, 10, -62, sz * 44, 190, 7, 7, STEELD, 0.05); for (const sx of [-45, 60]) mk(g, 0, sx, -48, sz * 40, 6, 30, 6, STEELD, 0.05, sz * 0.25); mk(g, 0, -10, -12, sz * 46, 60, 12, 26, OLD, 0.05); }   // skids, struts, stub wings
-    mk(g, 1, -20, 50, 0, 12, 26, 12, STEELD, 0.1); u.rotor = grp(g); u.rotor.position.set(-20, 66, 0); mk(u.rotor, 1, 0, 0, 0, 26, 8, 26, IRON, 0.05); for (let i = 0; i < 2; i++) mk(u.rotor, 0, 0, 2, 0, 520, 3, 22, [0.1, 0.1, 0.12], 0, 0, i * Math.PI / 2); mk(u.rotor, 1, 0, 3, 0, 520, 1, 520, addMat([0.7, 0.7, 0.7], 0.035));   // mast, blades, and the blur disc they make
-    u.tail = grp(g); u.tail.position.set(-300, 60, 8); for (let i = 0; i < 2; i++) mk(u.tail, 0, 0, 0, 0, 5, 74, 3, [0.1, 0.1, 0.12], 0, 0, 0, i * Math.PI / 2);
-    u.gun = grp(g); u.gun.position.set(104, -44, 0); mk(u.gun, 2, 0, 6, 0, 24, 20, 24, STEELD, 0.1); u.barrel = grp(u.gun); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; mk(u.barrel, 1, 34, Math.cos(a) * 4, Math.sin(a) * 4, 3.4, 60, 3.4, [0.12, 0.12, 0.14], 0, 0, 0, Math.PI / 2); } mk(u.barrel, 1, 14, 0, 0, 13, 22, 13, IRON, 0.05, 0, 0, Math.PI / 2);
-    mk(g, 0, -150, 30, 6, 6, 4, 2, [1, 0.2, 0.2], 3);   // a red lamp on the boom
+    // (NOTES 224) rebuilt with rounded hull parts: an egg of a cabin, a glazed nose with frame bars, a boom that tapers to
+    // the tail, an engine pack with exhausts, a four-blade rotor on a proper hub, stub wings with rocket pods, and skids.
+    const g = grp(), u = {}, OL = [0.33, 0.39, 0.25], OLD = [0.22, 0.27, 0.18], OLL = [0.42, 0.48, 0.3], GL = [0.2, 0.42, 0.5], BLK = [0.09, 0.09, 0.1], YEL = [0.9, 0.72, 0.2];
+    mk(g, 2, 0, 0, 0, 250, 100, 92, OL, 0.05); mk(g, 2, 8, -22, 0, 220, 60, 84, OLD, 0.05);   // cabin, and a darker belly
+    mk(g, 2, 86, 8, 0, 120, 78, 80, GL, 0.6); for (const z of [-1, 1]) mk(g, 0, 100, 12, z * 15, 70, 60, 2.5, OLD, 0.05, 0, 0, -0.5); mk(g, 0, 96, 30, 0, 4, 44, 78, OLD, 0.05, 0, 0, -0.9); mk(g, 2, 128, -16, 0, 64, 44, 56, OL, 0.05);   // canopy, its frame bars, the chin
+    for (const z of [-1, 1]) { mk(g, 0, -4, 4, z * 44.5, 56, 44, 3, BLK, 0); mk(g, 0, -4, 28, z * 45, 62, 3, 4, OLL, 0.05); }   // open side doors
+    mk(g, 2, -34, 44, 0, 150, 44, 60, OLD, 0.05); for (const z of [-1, 1]) { mk(g, 1, -100, 46, z * 16, 15, 34, 15, STEELD, 0.1, 0, 0, Math.PI / 2 - 0.25); mk(g, 1, -112, 49, z * 16, 10, 12, 10, BLK, 0, 0, 0, Math.PI / 2 - 0.25); mk(g, 0, 20, 50, z * 26, 26, 12, 6, BLK, 0); }   // engine pack, exhausts, intakes
+    mk(g, 3, -210, 14, 0, 46, 250, 40, OL, 0.05, 0, 0, Math.PI / 2 - 0.045); mk(g, 0, -120, 8, 0, 60, 26, 30, OL, 0.05);   // the boom, tapering aft
+    mk(g, 0, -306, 50, 0, 44, 90, 6, OL, 0.05, 0, 0, -0.42); mk(g, 0, -322, 82, 0, 30, 8, 7, YEL, 0.2, 0, 0, -0.42); mk(g, 0, -272, 16, 0, 34, 5, 96, OLD, 0.05); mk(g, 0, -240, 12, 0, 12, 22, 5, YEL, 0.2);   // fin with a yellow tip, tailplane, a band on the boom
+    for (const sz of [-1, 1]) {
+      mk(g, 1, 12, -70, sz * 46, 7, 200, 7, STEELD, 0.1, 0, 0, Math.PI / 2); mk(g, 1, 118, -64, sz * 46, 7, 22, 7, STEELD, 0.1, 0, 0, Math.PI / 2 - 0.6);   // skid with a turned-up toe
+      for (const sx of [-48, 62]) mk(g, 1, sx, -52, sz * 42, 5, 40, 5, STEELD, 0.1, sz * 0.22);
+      mk(g, 0, -6, -14, sz * 62, 54, 7, 50, OLD, 0.05); mk(g, 1, -2, -24, sz * 78, 17, 74, 17, OLD, 0.05, 0, 0, Math.PI / 2); mk(g, 3, 44, -24, sz * 78, 17, 20, 17, STEELD, 0.1, 0, 0, -Math.PI / 2); for (const [dy, dz] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) mk(g, 1, 35.6, -24 + dy, sz * 78 + dz, 3.4, 3, 3.4, BLK, 0, 0, 0, Math.PI / 2);   // stub wing and a rocket pod
+      mk(g, 2, -150, 18, sz * 13, 5, 5, 5, sz > 0 ? [0.2, 1, 0.3] : [1, 0.2, 0.2], 3); }
+    mk(g, 1, -20, 70, 0, 12, 30, 12, STEELD, 0.1); mk(g, 1, -20, 62, 0, 24, 6, 24, IRON, 0.05); u.rotor = grp(g); u.rotor.position.set(-20, 88, 0); mk(u.rotor, 1, 0, 0, 0, 30, 9, 30, IRON, 0.05); mk(u.rotor, 3, 0, 9, 0, 16, 12, 16, STEELD, 0.1);
+    for (let i = 0; i < 4; i++) { const h = grp(u.rotor); h.rotation.y = i * Math.PI / 2; mk(h, 0, 150, 1, 0, 270, 2.6, 20, BLK, 0, 0.07); mk(h, 0, 279, 1, 0, 12, 3, 20, YEL, 0.2, 0.07); mk(h, 0, 20, 0, 0, 22, 5, 8, STEELD, 0.1); }   // four blades with yellow tips, pitched a little
+    mk(u.rotor, 1, 0, 2, 0, 570, 1, 570, addMat([0.7, 0.7, 0.7], 0.03));
+    u.tail = grp(g); u.tail.position.set(-310, 60, 9); mk(u.tail, 1, 0, 0, 0, 9, 8, 9, IRON, 0.05, Math.PI / 2); for (let i = 0; i < 4; i++) mk(u.tail, 0, 0, 0, 0, 5, 80, 2, BLK, 0, 0, 0, i * Math.PI / 4); mk(u.tail, 1, 0, 0, 0, 80, 1, 80, addMat([0.7, 0.7, 0.7], 0.04), Math.PI / 2);
+    u.gun = grp(g); u.gun.position.set(124, -46, 0); mk(u.gun, 2, 0, 4, 0, 30, 24, 30, STEELD, 0.1); mk(u.gun, 1, 0, 14, 0, 16, 8, 16, IRON, 0.05); u.barrel = grp(u.gun); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; mk(u.barrel, 1, 40, Math.cos(a) * 5, Math.sin(a) * 5, 3, 64, 3, BLK, 0, 0, 0, Math.PI / 2); } mk(u.barrel, 1, 16, 0, 0, 15, 24, 15, IRON, 0.05, 0, 0, Math.PI / 2); mk(u.barrel, 1, 58, 0, 0, 14, 3, 14, STEELD, 0.1, 0, 0, Math.PI / 2); mk(u.barrel, 1, 70, 0, 0, 14, 3, 14, STEELD, 0.1, 0, 0, Math.PI / 2);   // chin turret with a six-barrel gun
     g.userData = u; return g;
   },
   coil() {
@@ -880,19 +902,20 @@ FX.repair = {
 // (NOTES 222) Tesla Coil: a brass arm unfolds from your left shoulder and its coil zaps what is near you while it is out.
 // It used to drop a coil on the ground beside you, which stayed behind as you moved on.
 FX.tesla = {
-  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const m = M.teslaArm(); m.position.set(-50, -30, -58); m.scale.setScalar(0.5); m.rotation.set(0, 0.3, 0.1); G.camera.add(m); s.arm = { m, t: 0, z: 0.45, kick: 0, out: 0 }; I.buff('tesla', n > 1 ? 12 : 8); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Fit', 0.6, 1.3); },
+  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const m = M.teslaArm(); m.position.set(-62, -38, -62); m.scale.setScalar(0.33); m.rotation.set(0, 0.42, 0.08);   /* low in the left corner, small (NOTES 224) */ G.camera.add(m); s.arm = { m, t: 0, z: 0.45, kick: 0, out: 0 }; I.buff('tesla', n > 1 ? 12 : 8); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Fit', 0.6, 1.3); },
   tick(I, n, dt) { const s = I.st, A = s.arm; if (!A) return; const G = I.G, P = I.P, U = A.m.userData, left = I.on('tesla');
     if ((left <= 0 || P.dead) && !A.out) { A.out = 0.001; P.play('S_Rack', 0.5, 1.1); }
     A.t += dt; if (A.out) { A.out += dt; if (A.out > 0.32) { FX.tesla.remove(I); return; } }
     // unfold with a little overshoot, fold away at the end
     let k = Math.min(1, A.t / 0.42); k = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); if (A.out) { const q = 1 - Math.min(1, A.out / 0.32); k *= q * q; }
     A.kick = Math.max(0, A.kick - dt * 5); const sway = Math.sin(A.t * 2.3) * 0.035, bob = Math.sin(A.t * 3.7) * 0.025;
-    U.j1.rotation.x = -2.5 + k * 2.22 + bob + A.kick * 0.1; U.j2.rotation.x = 2.75 - k * 3.2 + sway - A.kick * 0.22; U.head.rotation.x = 1.2 - k * 1.75; U.head.rotation.z = Math.sin(A.t * 1.6) * 0.12 * k;
-    const pulse = 1 + Math.sin(G.time * 22) * 0.12 + A.kick * 0.9; U.top.scale.setScalar(11 * pulse); U.halo.scale.setScalar(20 * pulse + A.kick * 14);
+    U.j1.rotation.x = -2.5 + k * 2.1 + bob + A.kick * 0.1; U.j2.rotation.x = 2.75 - k * 3.45 + sway - A.kick * 0.22; U.head.rotation.x = 1.2 - k * 1.65; U.head.rotation.z = Math.sin(A.t * 1.6) * 0.12 * k;
+    const pulse = 1 + Math.sin(G.time * 22) * 0.12 + A.kick * 0.9; U.top.scale.setScalar(9 * pulse); U.halo.scale.setScalar(17 * pulse + A.kick * 12);
     if (A.out || k < 0.9) return; const top = U.top.getWorldPosition(V3());
-    if (Math.random() < dt * 9) { const d = I.aimDir(); G.fx.arc(top, top.clone().addScaledVector(d, rnd(20, 60)).add(V3(rnd(-25, 25), rnd(-25, 25), rnd(-25, 25))), ZAP); }
+    const out = top.clone().addScaledVector(I.aimDir(), 110);   /* bolts start a little ahead of the coil: drawn right at the eye they filled the screen (NOTES 224) */
+    if (Math.random() < dt * 4) G.fx.arc(out, out.clone().add(V3(rnd(-30, 30), rnd(-30, 30), rnd(-30, 30))), ZAP);
     A.z -= dt; if (A.z <= 0) { A.z = 1; const R = hn(I), L = I.near(P.pos, 780).slice(0, n > 1 ? 5 : 3);
-      for (const E of L) { G.fx.arc(top, E.pos, ZAP); G.fx.arc(top, E.pos, [1, 1, 1]); I.hurt(E, R * 0.6, E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); }
+      for (const E of L) { G.fx.arc(out, E.pos, ZAP); I.hurt(E, R * 0.6, E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); }
       if (L.length) { A.kick = 1; P.play('S_Zap', 0.6, 0.9); } } },
   remove(I) { const A = I.st.arm; if (A) { I.G.camera.remove(A.m); I.st.arm = null; } },
   room(I) { FX.tesla.remove(I); },
@@ -988,7 +1011,7 @@ FX.chopper = {
     C.m.position.copy(hp); C.m.rotation.set(0, Math.atan2(-tan.z, tan.x), 0); C.m.rotateZ(-0.1); C.m.rotateX(-0.2 + Math.sin(C.t * 1.3) * 0.03);   // nose down, banked into the turn
     U.rotor.rotation.y += dt * 38; U.tail.rotation.z += dt * 50;
     // the camera rides under the chin; it flies up from your eyes at the start and back down at the end
-    const seat = hp.clone().addScaledVector(tan, 96).add(V3(0, -74, 0)).addScaledVector(V3(C.c.x - hp.x, 0, C.c.z - hp.z).normalize(), 40);
+    const seat = hp.clone().addScaledVector(tan, 120).add(V3(0, -96, 0)).addScaledVector(V3(C.c.x - hp.x, 0, C.c.z - hp.z).normalize(), 40);
     const kin = Math.min(1, C.t / 0.55), kout = C.t > C.T ? Math.max(0, 1 - (C.t - C.T) / 0.45) : 1, k = kin * kout, e = k * k * (3 - 2 * k), eye = C.body.clone().add(V3(0, 66, 0));
     C.cam.copy(eye).lerp(seat, e);
     if (!C.aimed && kin > 0.02) { C.aimed = true; const to = C.c.clone().sub(seat); P.yaw = Math.atan2(-to.x, -to.z); P.pitch = Math.atan2(to.y, Math.hypot(to.x, to.z)); }

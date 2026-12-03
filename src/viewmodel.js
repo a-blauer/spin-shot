@@ -578,11 +578,12 @@ export class ViewModel {
         break;
       }
       case 'katana': {   // wrapped hilt with a cap, a round guard and collar, and a long blade with a real curve and a ridge line
-        cyl(0.5, 5.6, 0x7a1b20, 0, 1.4, 0); mcyl(0.56, 0.4, brass, 0, -1.55, 0);
-        for (let k = 0; k < 8; k++) { const d = new THREE.Mesh(BOXG, Mw(0x16131a)); d.scale.set(0.62, 0.34, 1.06); d.rotation.z = k % 2 ? 0.55 : -0.55; put(d, 0, -1.0 + k * 0.66, 0); }
+        // (NOTES 224) the hilt is long enough for two fists, one under the other, with the guard clear above the top one
+        cyl(0.5, 7.6, 0x7a1b20, 0, 0.4, 0); mcyl(0.6, 0.5, brass, 0, -3.55, 0);
+        for (let k = 0; k < 11; k++) { const d = new THREE.Mesh(BOXG, Mw(0x16131a)); d.scale.set(0.62, 0.34, 1.06); d.rotation.z = k % 2 ? 0.55 : -0.55; put(d, 0, -2.9 + k * 0.66, 0); }
         ball(0.18, brass, 0.5, 1.5, 0.3, 0, true);
         mcyl(1.45, 0.2, 0x2a2430, 0, 4.4, 0); mcyl(1.3, 0.24, brass, 0, 4.4, 0); mbox(1.0, 0.9, 0.6, brass, 0.1, 5.0, 0);
-        { const S = []; for (let k = 0; k <= 12; k++) { const y = 5.4 + k * 1.2, c = -0.011 * (y - 5.4) * (y - 5.4), w = k > 10 ? 1.05 * (12 - k) / 2 + 0.04 : 1.05; S.push([y, -0.5 + c + (k > 10 ? (k - 10) * 0.28 : 0), -0.5 + c + w + (k > 10 ? (k - 10) * 0.05 : 0)]); } blade(S, 0.22, 0.42); }
+        { const S = []; for (let k = 0; k <= 16; k++) { const y = 5.4 + k * 1.2, c = -0.0075 * (y - 5.4) * (y - 5.4), w = k > 14 ? 1.25 * (16 - k) / 2 + 0.04 : 1.25; S.push([y, -0.6 + c + (k > 14 ? (k - 14) * 0.32 : 0), -0.6 + c + w + (k > 14 ? (k - 14) * 0.05 : 0)]); } blade(S, 0.24, 0.42); }
         break;
       }
       default: {   // the gravedigger's shovel: a D-grip, a long shaft into a socket, and a pointed spade with stepped shoulders and grave dirt on it
@@ -638,8 +639,8 @@ export class ViewModel {
     if (TWO) {
       // A right-hander's strong hand goes on top: with both hands on, the weapon slides down through the right fist and the
       // left closes on the butt end below it. (Hafts only: a sword's grip is too short to give up that much.)
-      this.mTwoDrop = ['bat', 'sledge', 'shovel'].includes(W.model) ? TWO / 0.62 : 0;
-      this.mhand2 = fistOn(tool, this.mTwoDrop ? -this.mTwoDrop : TWO / 0.62, 0.96 / 0.62);
+      this.mTwoDrop = ['bat', 'sledge', 'shovel'].includes(W.model) ? TWO / 0.62 : W.model === 'katana' ? 1.55 : 0;   // the katana slides down just far enough to put its guard on top of the right fist
+      this.mhand2 = fistOn(tool, W.model === 'katana' ? -3.4 : this.mTwoDrop ? -this.mTwoDrop : TWO / 0.62, 0.96 / 0.62);
       // its arm is not part of the tool: it is strung each frame from the left shoulder to wherever that fist is, so it
       // reads as an arm in every pose
       const a2 = new THREE.Mesh(new THREE.CylinderGeometry(1.0 * wK, 1.5 * wK, 1, 10), M(sk.sleeve)); g.add(a2); this.marm2 = a2;

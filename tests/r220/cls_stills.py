@@ -15,6 +15,7 @@ if os.environ.get('EXT'):
     b, u, sd, *la = [float(x) for x in os.environ['EXT'].split(',')]; lh = la[1] if len(la) > 1 else 0; la = la[0] if la else 120
     steps += [{"js": """(()=>{const g=__dmh,P=g.player,T=__THREE; g.vm.hidden=true; const hd=g.hud; hd.draw=function(){const x=this.g||this.ctx; if(x&&x.clearRect)x.clearRect(0,0,99999,99999)}; const r0=g.render.bind(g); g.render=(...a)=>{ const f=P.forward(), r=new T.Vector3(-f.z,0,f.x), c=g.camera; if(window.__heli&&P.chop){ const h=P.chop.m.position, o=window.__heli; c.position.set(h.x+o[0],h.y+o[1],h.z+o[2]); c.lookAt(h); c.updateMatrixWorld(true); return r0(...a) } c.position.copy(P.pos).addScaledVector(f,-(%f)).addScaledVector(r,%f); c.position.y+=%f; c.lookAt(P.pos.x+f.x*%f,P.pos.y+%f,P.pos.z+f.z*%f); c.updateMatrixWorld(true); return r0(...a) }; return !!g.camera})()""" % (b, sd, u, la, lh, la)}]
 names = []
+if os.environ.get('NOHUD'): steps += [{"js": "(()=>{const hd=__dmh.hud; hd.draw=function(){const x=this.g||this.ctx; if(x&&x.clearRect)x.clearRect(0,0,99999,99999)}; return 1})()"}]
 for sp in specs:
     slot, times = sp.split(':'); times = [int(t) for t in times.split(',')]
     steps += [{"js": crowd % ()}, {"js": "(()=>{const P=__dmh.player; %s return String(P.spells.cast(%s))})()" % ("P.health=P.maxHealth*0.3;" if 'low' in sp else "", slot)}]

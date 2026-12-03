@@ -2502,3 +2502,10 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Snare Trap, Eagle Eye and Rail Shot code is still in the file, unused.
 - Tool: r220/cls_stills.py takes EXT="back,up,side[,ahead,height]" for an outside camera, FIRE=1 to hold fire, HELI="x,y,z" to film the gunship.
 - Not tested: balance of any of these in a real fight; sound (cannot hear it); how teammates see these spells (they are drawn on the caster's screen).
+
+## 224. Katana grip; Tesla arm and gunship rebuilt
+- Katana (viewmodel.js): the two fists overlapped and sat over the guard and the foot of the blade, so the blade seemed to grow out of the hand. The hilt is longer (7.6), the sword slides down so the guard sits on top of the right fist (`mTwoDrop` 1.55 for the katana), and the left fist closes below the right (-3.4). The blade is longer (16 segments) and a little wider.
+- Tesla arm (`M.teslaArm`): rebuilt (turntable, twin rails with a piston, bolted elbow, copper-wound forearm, a coil head with insulator discs, winding, brass ring, ball and three prongs). A third smaller (scale 0.33), low in the left corner, leaning further forward. Its bolts start 110 ahead of the coil: drawn at the eye they whited out the view.
+- Gunship (`M.chopper`): rebuilt with rounded hull parts, glazed nose with frame bars, tapering boom, engine pack with exhausts, four-blade rotor with yellow tips, tail rotor, stub wings with rocket pods, skids, six-barrel chin gun, lamps.
+- Gunner sight (hud.drawChopper): green wash with scan lines, corner frame, heading tape, a bracket on every enemy in view, a reticle that spreads while firing, readouts, the time left as a bar that turns yellow under 2 s.
+- A mid-line `//` comment swallowed the rest of FX.tesla.go during this batch; caught by the build. Tool: NOHUD=1 on r220/cls_stills.py.

@@ -1345,13 +1345,33 @@ export class Hud {
   }
   // (NOTES 223) the gunship's sight: dark corners, a bracketed cross, the time left, and what to press
   drawChopper(game, P, W, H, S) {
+    // (NOTES 224) a gunsight, not just a cross: a green wash with scan lines, a frame with corner readouts, a heading tape,
+    // a box on every enemy in view, the reticle (it spreads while the gun runs), and the time left as a bar.
     const g = this.g, C = P.chop, k = Math.min(1, C.t / 0.55) * (C.t > C.T ? Math.max(0, 1 - (C.t - C.T) / 0.45) : 1); if (k <= 0.02) return;
-    g.save(); g.globalAlpha = k; const v = g.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, H * 0.8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,4,0.78)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(210,255,200,0.9)'; g.lineWidth = 2 * S; const cx = W / 2, cy = H / 2, r = 64 * S, b = 18 * S; g.beginPath();
+    const cx = W / 2, cy = H / 2, GR = 'rgba(190,255,180,0.92)', DIM = 'rgba(190,255,180,0.45)';
+    g.save(); g.globalAlpha = k; g.fillStyle = 'rgba(20,60,24,0.2)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(0,0,0,0.1)'; for (let y = (game.time * 40) % (6 * S); y < H; y += 6 * S) g.fillRect(0, y, W, 2 * S);
+    const v = g.createRadialGradient(cx, cy, H * 0.36, cx, cy, H * 0.82); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(2,8,3,0.86)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    // enemies in view
+    g.lineWidth = 2 * S; g.strokeStyle = GR; const q = this._cv || (this._cv = game.camera.position.clone());
+    for (const E of game.enemies) { if (E.dead || E.burrowed) continue; q.copy(E.pos).project(game.camera); if (q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) continue; const x = cx + q.x * W / 2, y = cy - q.y * H / 2, r = (E.isBoss ? 30 : 15) * S, b = r * 0.45;
+      g.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + sx * r, y + sy * (r - b)); g.lineTo(x + sx * r, y + sy * r); g.lineTo(x + sx * (r - b), y + sy * r); } g.stroke(); }
+    // frame
+    const m = 70 * S, L = 46 * S; g.strokeStyle = DIM; g.lineWidth = 3 * S; g.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = cx + sx * (W / 2 - m), y = cy + sy * (H / 2 - m); g.moveTo(x, y - sy * L); g.lineTo(x, y); g.lineTo(x - sx * L, y); } g.stroke();
+    // heading tape along the top
+    const hd = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360, ty = m + 26 * S; g.lineWidth = 2 * S; g.beginPath(); for (let d = -40; d <= 40; d += 5) { const a = Math.round(hd / 5) * 5 + d, x = cx + (a - hd) * 7 * S; g.moveTo(x, ty); g.lineTo(x, ty + (a % 15 === 0 ? 14 : 7) * S); if (((a % 360) + 360) % 360 % 45 === 0) this.text(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][(((a % 360) + 360) % 360) / 45], x, ty - 8 * S, 15 * S, GR, 'center'); } g.stroke();
+    g.fillStyle = GR; g.beginPath(); g.moveTo(cx, ty + 20 * S); g.lineTo(cx - 6 * S, ty + 30 * S); g.lineTo(cx + 6 * S, ty + 30 * S); g.fill();
+    // reticle
+    const sp = (C.heat || 0) * 8 * S + (C.z > 0.04 ? 3 * S : 0), r = 78 * S + sp, b = 20 * S; g.strokeStyle = GR; g.lineWidth = 2.5 * S; g.beginPath();
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(cx + sx * r, cy + sy * (r - b)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - b), cy + sy * r); }
-    g.moveTo(cx - 26 * S, cy); g.lineTo(cx - 7 * S, cy); g.moveTo(cx + 7 * S, cy); g.lineTo(cx + 26 * S, cy); g.moveTo(cx, cy - 26 * S); g.lineTo(cx, cy - 7 * S); g.moveTo(cx, cy + 7 * S); g.lineTo(cx, cy + 26 * S); g.stroke();
-    const left = Math.max(0, C.T - C.t), w = 300 * S, x = cx - w / 2, y = H * 0.74; g.fillStyle = 'rgba(8,14,8,0.7)'; g.fillRect(x, y, w, 10 * S); g.fillStyle = '#c8f7b8'; g.fillRect(x, y, w * left / C.T, 10 * S);
-    this.text(`CHOPPER GUNNER  ${left.toFixed(1)}`, cx, y - 16 * S, 28 * S, '#d6ffca', 'center', F_BIG, 400, 0.06); this.text('HOLD FIRE TO SHOOT', cx, y + 38 * S, 18 * S, '#d6ffca', 'center');
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(cx + dx * (10 * S + sp), cy + dy * (10 * S + sp)); g.lineTo(cx + dx * (40 * S + sp), cy + dy * (40 * S + sp)); } g.stroke();
+    g.beginPath(); g.arc(cx, cy, 2.5 * S, 0, Math.PI * 2); g.fill(); g.lineWidth = 1.5 * S; g.strokeStyle = DIM; g.beginPath(); g.arc(cx, cy, 150 * S, 0, Math.PI * 2); g.stroke();
+    // readouts
+    const left = Math.max(0, C.T - C.t), lx = m + 16 * S, rx = W - m - 16 * S, by = H - m - 14 * S;
+    this.text('CHOPPER GUNNER', lx, m + 34 * S, 24 * S, GR, 'left', F_BIG, 400, 0.06); this.text('25MM  ' + ((C.heat || 0) > 0.6 ? 'FIRING' : 'READY'), lx, m + 60 * S, 16 * S, GR, 'left');
+    this.text('ALT 1050', rx, m + 34 * S, 16 * S, GR, 'right'); this.text('HDG ' + String(Math.round(hd)).padStart(3, '0'), rx, m + 56 * S, 16 * S, GR, 'right');
+    const w = 360 * S, x0 = cx - w / 2, y0 = H * 0.76; g.fillStyle = 'rgba(8,20,8,0.75)'; g.fillRect(x0, y0, w, 12 * S); g.fillStyle = left < 2 ? '#ffd24a' : '#c8f7b8'; g.fillRect(x0, y0, w * left / C.T, 12 * S); g.strokeStyle = DIM; g.lineWidth = 1.5 * S; g.strokeRect(x0, y0, w, 12 * S);
+    this.text(left.toFixed(1), cx, y0 - 12 * S, 30 * S, GR, 'center', F_BIG, 400, 0.06); this.text('HOLD FIRE TO SHOOT', cx, y0 + 38 * S, 18 * S, GR, 'center');
     g.restore();
   }
   drawDeath(game, P, W, H, S) {
