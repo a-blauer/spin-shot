@@ -40,7 +40,12 @@ function bloomMesh() {
     for (let k = 0; k < 7; k++) { const a = k * 2.399, r = 20 + k * 9; petal(G, 190 + Math.cos(a) * r, 120 + Math.sin(a) * r, 860 + k * 3, 90, 100, (a * 180) / Math.PI - 90, 0, k % 2 ? ROSE : ROSEL, ROSEL); }
     G.tube([[0, 0, 1220], [0, 16, 1330], [0, 24, 1400]], (t) => 56 - t * 14, FLESH, { S: 10, M: 8 });   // the neck
     G.blob(0, 40, 1500, 118, 128, 150, FLESH, { e: 2.2, nu: 22, nv: 14, warp: (x, y, z) => [x * (1 - 0.28 * Math.max(0, -z / 150)), y, z] });   // the face
-    for (const e of [-1, 1]) G.blob(e * 46, 150, 1516, 26, 12, 12, 0x5a2030, { e: 2.2, nu: 8, nv: 6 }); G.blob(0, 158, 1446, 20, 10, 8, ROSE2, { e: 2, nu: 8, nv: 4 });
+    // her face: closed eyes with dark lashes under a soft brow, a nose, a blush on each cheek, rose lips, a chin; a crown of thorns round her brow
+    for (const e of [-1, 1]) { G.blob(e * 46, 150, 1520, 30, 14, 13, 0xd0a096, { e: 2.2, nu: 10, nv: 6 }); G.tube([[e * 18, 160, 1514], [e * 46, 167, 1507], [e * 78, 152, 1516]], 5, 0x3a1420, { S: 5, M: 8 }); G.tube([[e * 14, 163, 1548], [e * 48, 166, 1556], [e * 86, 146, 1546]], 7, 0xc49488, { S: 5, M: 8 }); G.blob(e * 70, 132, 1466, 30, 22, 22, 0xe8a09c, { e: 2, nu: 10, nv: 6 }); }
+    G.tube([[0, 166, 1540], [0, 178, 1500], [0, 186, 1474]], (t) => 9 + t * 7, FLESH, { S: 6, M: 8 }); G.blob(0, 182, 1470, 17, 12, 10, 0xdcb0a4, { e: 2, nu: 8, nv: 6 });
+    G.blob(0, 166, 1438, 26, 10, 8, ROSE, { e: 2, nu: 10, nv: 4 }); G.blob(0, 163, 1426, 20, 10, 8, ROSE2, { e: 2, nu: 10, nv: 4 }); G.blob(0, 126, 1388, 30, 26, 22, FLESH, { e: 2, nu: 10, nv: 6 });
+    { const ring = []; for (let k = 0; k <= 16; k++) { const a = (k / 16) * TAU; ring.push([Math.cos(a) * 120, 40 + Math.sin(a) * 130, 1590 + Math.sin(a * 3) * 8]); } G.tube(ring, 12, VINE, { S: 6, M: 34 });
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU + 0.2, c = Math.cos(a), sn = Math.sin(a); G.tube([[c * 120, 40 + sn * 130, 1590], [c * (170 + (k % 2) * 30), 40 + sn * (184 + (k % 2) * 30), 1620 + (k % 3) * 22]], (t) => 11 - t * 10, THORNC, { S: 5, M: 4 }); } }
     for (let k = 0; k < 16; k++) { const a = k * 2.399, r = 16 + k * 10; petal(G, Math.cos(a) * r, -20 + Math.sin(a) * r, 1610 + k * 2.5, 150, 170, (a * 180) / Math.PI - 90, 0, k % 2 ? ROSE : ROSE2, ROSEL); }   // the great rose she wears
     G.surf((u, v) => { const a = (u - 0.5) * 3.6 - Math.PI / 2, r = 150 + v * 150; return [Math.cos(a) * r, 20 + Math.sin(a) * r * 0.9, 1640 - v * (520 + wob(u * 14) * 90)]; }, 0, 1, 26, 0, 1, 8, (u, v) => (Math.sin(u * 60) > 0.75 || v > 0.92 ? ROSEL : VEIL));   // the veil, down her back and sides
     for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU; G.tube([[Math.cos(a) * 260, Math.sin(a) * 260, 30], [Math.cos(a) * 420, Math.sin(a) * 420, 12], [Math.cos(a + 0.4) * 620, Math.sin(a + 0.4) * 620, 6]], (t) => 30 - t * 20, VINE, { S: 6, M: 8 }); }   // roots out over the dais
@@ -58,7 +63,11 @@ function witherMesh() {
     for (let t = 0; t < 3; t++) for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU + t * 0.3; G.blob(Math.cos(a) * (210 - t * 40), Math.sin(a) * (170 - t * 34), 1200 + t * 36, 80 - t * 12, 60 - t * 8, 14, shelf, { e: 2.2, nu: 10, nv: 6 }); }   // the collar
     G.tube([[0, 0, 1240], [0, 14, 1350], [0, 22, 1420]], (t) => 44 - t * 12, BONE, { S: 10, M: 8 });
     G.blob(0, 40, 1516, 110, 122, 150, BONE, { e: 2.2, nu: 22, nv: 14, warp: (x, y, z) => [x * (1 - 0.34 * Math.max(0, -z / 150)), y, z] });
-    for (const e of [-1, 1]) { G.blob(e * 46, 138, 1532, 34, 20, 30, 0x0c0a0c, { e: 2.2, nu: 10, nv: 6 }); G.blob(e * 70, 120, 1470, 24, 20, 50, ASH2, { e: 2.2, nu: 8, nv: 6 }); } G.blob(0, 150, 1462, 12, 10, 22, 0x0c0a0c, { e: 2, nu: 6, nv: 4 }); G.blob(0, 142, 1410, 40, 10, 8, 0x0c0a0c, { e: 2, nu: 8, nv: 4 });
+    for (const e of [-1, 1]) { G.blob(e * 46, 138, 1532, 34, 20, 30, 0x0c0a0c, { e: 2.2, nu: 10, nv: 6 }); G.blob(e * 70, 120, 1470, 24, 20, 50, ASH2, { e: 2.2, nu: 8, nv: 6 }); } G.blob(0, 150, 1462, 12, 10, 22, 0x0c0a0c, { e: 2, nu: 6, nv: 4 }); G.blob(0, 140, 1408, 46, 12, 16, 0x0c0a0c, { e: 2, nu: 8, nv: 4 });
+    // her face is a skull: brow ridges, cheekbones, a row of teeth in the dark of the mouth, a jaw, a crack down the forehead
+    for (const e of [-1, 1]) { G.tube([[e * 96, 116, 1566], [e * 48, 152, 1580], [0, 156, 1564]], 13, BONE, { S: 6, M: 10 }); G.tube([[e * 104, 84, 1492], [e * 86, 132, 1484], [e * 50, 150, 1476]], 12, BONE, { S: 6, M: 10 }); G.tube([[e * 96, 70, 1440], [e * 70, 110, 1392], [0, 138, 1378]], 13, BONE, { S: 6, M: 10 }); }
+    for (let k = -3; k <= 3; k++) { G.blob(k * 12, 150 - Math.abs(k) * 2, 1418, 5, 5, 9, 0xf2eee2, { e: 2.4, nu: 6, nv: 4 }); G.blob(k * 12, 148 - Math.abs(k) * 2, 1398, 5, 5, 8, 0xf2eee2, { e: 2.4, nu: 6, nv: 4 }); }
+    G.tube([[10, 160, 1640], [-6, 166, 1610], [12, 164, 1588], [2, 160, 1568]], 3.5, 0x0c0a0c, { S: 4, M: 8 });
     for (let k = 0; k < 9; k++) { const a = -0.5 + (k / 8) * (Math.PI + 1), c = Math.cos(a), s = Math.sin(a), L = 240 + ((k * 97) % 220), bx = c * 96, bz = 1640; G.tube([[bx, -10, bz], [bx * 1.5, -30 + s * 30, bz + L * 0.55], [bx * 1.5 + c * 60, -20 + s * 60, bz + L]], (t) => 20 - t * 14, TWIG, { S: 6, M: 8 }); G.tube([[bx * 1.5, -30 + s * 30, bz + L * 0.55], [bx * 2.3, -60, bz + L * 0.8]], (t) => 11 - t * 7, TWIG, { S: 5, M: 4 }); }   // the crown of dead branches
     G.surf((u, v) => { const a = (u - 0.5) * 3.8 - Math.PI / 2, r = 140 + v * 190; return [Math.cos(a) * r, 16 + Math.sin(a) * r * 0.9, 1660 - v * (640 + wob(u * 17) * 160)]; }, 0, 1, 28, 0, 1, 9, (u, v) => (wob(u * 40, v * 9) > 0.45 ? ASHD : Math.sin(u * 70) > 0.6 ? ASH2 : LACE));   // cobweb veil
     for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU; G.tube([[Math.cos(a) * 300, Math.sin(a) * 300, 24], [Math.cos(a) * 470, Math.sin(a) * 470, 10], [Math.cos(a - 0.4) * 640, Math.sin(a - 0.4) * 640, 6]], (t) => 22 - t * 14, TWIG, { S: 6, M: 8 }); }
@@ -98,6 +107,7 @@ export class Sisters {
       const arms = [-1, 1].map((e) => { const A = new THREE.Group(); A.position.set(e * 235, 1170, 0); const m = armMesh(!i); if (e < 0) m.scale.x = -1; A.add(m); body.add(A); return A; });
       const seed = new THREE.Mesh(new THREE.SphereGeometry(60, 14, 10), glowMat(i ? [1, 0.6, 0.25] : [1, 0.3, 0.45])); seed.position.set(0, 1010, 150); body.add(seed);
       const halo = new THREE.Mesh(new THREE.SphereGeometry(200, 14, 10), glowMat(i ? [1, 0.6, 0.25] : [1, 0.3, 0.45], 0.2)); halo.position.copy(seed.position); body.add(halo);
+      if (i) for (const e of [-1, 1]) { const em = new THREE.Mesh(new THREE.SphereGeometry(13, 10, 8), glowMat([1, 0.55, 0.2])); em.position.set(e * 46, 1532, 150); body.add(em); }
       const shield = new THREE.Mesh(new THREE.SphereGeometry(1000, 20, 14), glowMat(i ? [0.8, 0.82, 0.9] : [1, 0.5, 0.6], 0)); shield.position.y = 900; shield.scale.set(0.7, 1, 0.7); G.add(shield);
       const ring = new THREE.Mesh(new THREE.RingGeometry(560, 600, 56), glowMat(i ? [0.85, 0.85, 0.95] : [1, 0.4, 0.5], 0.6)); ring.rotation.x = -Math.PI / 2; ring.position.y = 10; G.add(ring);
       return { G, body, arms, seed, halo, shield, ring }; });
@@ -169,8 +179,9 @@ export class Sisters {
   }
   run(dt) {
     const g = this.g, B = this.sis(0), W = this.sis(1), L = this.players(), alive = L.filter((p) => !p.dead);
-    if (!B || !W) { if (this.ph !== PH.dead && this.ph !== PH.rise) this.go(PH.dead); return; }
-    if (B.dead && W.dead) { if (this.ph !== PH.dead) this.go(PH.dead); return; }
+    const bd = !B || B.dead, wd = !W || W.dead;
+    if (bd && wd) { if (this.ids[0] && this.ph !== PH.dead) this.go(PH.dead); return; }
+    if (bd !== wd) { const E = bd ? W : B; E.finalInv = 0; E.takeHit(1e12, E.pos, V3(0, 1, 0), false); return; }   /* they fall together */
     if (this.ph !== PH.wipe && this.ph !== PH.rise) { this.enrage -= dt; if (this.enrage <= 0) return this.wipe('THE GARDEN KEEPS YOU'); }
     const hb = B.dead ? 0 : B.health / B.maxHealth, hw = W.dead ? 0 : W.health / W.maxHealth, dmg = (B.dead ? W : B).attackDamage;
     for (const Z of g.enemies) { if (Z.dead || Z === B || Z === W) continue; const [x, y] = this.loc(Z.pos); if (riftAt(x, y, 20)) { Z.pos.x = this.c[0] + (x >= 0 ? 1 : -1) * (GRV.rift + 120); Z.vel.set(0, 0, 0); } }
@@ -178,14 +189,12 @@ export class Sisters {
       case PH.rise: if (this.t > 4) { this.go(PH.fight); this.say('EACH IS HURT ONLY FROM HER SISTER’S GROVE', [1, 0.7, 0.8], 4); } return;
       case PH.fight: {
         // a Sister under a quarter shields until her twin is as hurt; one that has died leaves the other open from anywhere
-        for (const [E, h, o] of [[B, hb, hw], [W, hw, hb]]) { if (E.dead) continue; const twinDead = E === B ? W.dead : B.dead; E.finalInv = !twinDead && h < GRV.openAt && o >= GRV.openAt ? 999 : 0; if (!twinDead && h < GRV.openAt * 0.6) E.health = E.maxHealth * GRV.openAt * 0.6; if (twinDead) E.sideGuard = false; }
-        if (B.dead !== W.dead) { const E = B.dead ? W : B; E.raidImmune = false; }
+        for (const [E, h, o] of [[B, hb, hw], [W, hw, hb]]) { E.finalInv = h < GRV.openAt && o >= GRV.openAt ? 999 : 0; if (h < GRV.openAt * 0.6) E.health = E.maxHealth * GRV.openAt * 0.6; }
         if (!B.dead && !W.dead && hb < GRV.openAt && hw < GRV.openAt) { this.go(PH.meet); B.finalInv = W.finalInv = 999; this.say('THEY MEET ON THE BRIDGE', [1, 0.85, 0.5]); g.audio.play('S_BossRoar', 1, 1.2); return; }
         this.moves(dt, dmg, alive, 1 + this.cycle * 0.25, B, W); this.adds(dt, 1); return; }
       case PH.meet: if (this.t > 2.6) { this.go(PH.open); this.openLeft = GRV.openT; B.finalInv = W.finalInv = 0; g.audio.play('S_Phase', 1); const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.6, 900, 5200, PETAL); if (H) H.label = 'The Sisters meet'; } return;
       case PH.open: { this.openLeft = Math.max(0, GRV.openT - this.t); this.adds(dt, 0.5);
         // they share what is left: split evenly every moment, so neither can go without the other
-        if (B.dead !== W.dead) { const E = B.dead ? W : B; E.takeHit(1e12, E.pos, V3(0, 1, 0), false); return; }
         const tot = B.health + W.health; B.health = W.health = tot / 2;
         this.atk[0] -= dt; if (this.atk[0] <= 0) { this.atk[0] = 4.5; const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.7, 1200, 5200, this.t % 9 < 4.5 ? PETAL : ASHRING); if (H) H.label = 'The Sisters'; }
         if (this.openLeft <= 0) { this.go(PH.part); this.cycle++; B.finalInv = W.finalInv = 999; B.health = B.maxHealth * GRV.heal; W.health = W.maxHealth * GRV.heal; this.say('THEY HEAL AND PART', [1, 0.6, 0.7], 2.6); g.audio.play('S_BossRoar', 1, 1.4); } return; }

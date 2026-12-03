@@ -90,7 +90,7 @@ function jawMesh() {
     G.blob(0, 330, -14, 90, 300, 34, 0x7a2030, { e: 2.2, nu: 14, nv: 8 });                                                 // the tongue
     for (let k = 0; k < 13; k++) { const t = (k / 12 - 0.5) * 2, y = 860 - Math.pow(Math.abs(t), 1.3) * 600, x = t * 236 * taper(y), L = 170 - Math.abs(t) * 80 + (k % 2 ? 0 : 26), b = G.n; G.lathe([[22, 0], [12, L * 0.5], [0, L]], TOOTH, 6); G.place(b, { x, y, z: -26, roll: t * 12 }); }
     for (let k = 0; k < 3; k++) G.blob(0, 760 - k * 150, -150 + k * 4, 130 - k * 10, 90, 36, plateCol, { e: 2.3, nu: 12, nv: 6 });   // chin plates
-    for (const [x, y, L] of [[-120, 640, 420], [120, 640, 420], [-70, 780, 300], [70, 780, 300]]) G.tube([[x, y, -150], [x * 1.2, y - 60, -150 - L * 0.5], [x * 1.1, y - 160, -150 - L]], (t) => 16 - t * 11, (t) => (t > 0.85 ? TOOTH : FLESH), { S: 6, M: 12 });   // barbels
+    for (const [x, y, L] of [[-120, 640, 200], [120, 640, 200], [-70, 780, 140], [70, 780, 140]]) G.tube([[x, y, -150], [x * 1.2, y - 60, -150 - L * 0.5], [x * 1.1, y - 160, -150 - L]], (t) => 16 - t * 11, (t) => (t > 0.85 ? TOOTH : FLESH), { S: 6, M: 12 });   // barbels
   });
 }
 // the tail, origin at its root, running back along -y: a taper and a fan of fin
@@ -190,11 +190,16 @@ export class Bell {
       const roll = Math.sin(time * 1.6 - i * 0.6) * (this.ph === PH.bell ? 0.5 : 0.14); X.applyAxisAngle(Z, roll); Y.applyAxisAngle(Z, roll);
       m.makeBasis(X, Y, Z).setPosition(this.c[0] + this.P[i].x, this.P[i].y, this.c[1] + this.P[i].z); this.segs[i].matrix.copy(m); this.segs[i].matrixWorldNeedsUpdate = true; void b; }
     // the lure rides the end of its stalk; the gills sit along the first two segments
-    const hm = this.segs[0].matrix; this.lure.position.set(0, 640, 1070).applyMatrix4(hm);
+    const hm = this.segs[0].matrix;
     // the jaw: slack and breathing at rest, gaping as it rears to strike and while it thrashes, hanging open when it is stunned
     { const S2 = this.slam, rear = S2 && S2.k >= 0 && S2.t < S2.T * 1.1 ? 1 : 0, want = this.ph === PH.dmg ? 0.62 : this.ph === PH.dead ? 0.8 : rear ? 0.95 : this.ph === PH.bell ? 0.55 + Math.sin(time * 6) * 0.3 : this.ph === PH.final ? 0.5 + Math.sin(time * 3) * 0.3 : 0.16 + Math.sin(time * 1.4) * 0.06;
       this.jawK += (want - this.jawK) * Math.min(1, dt * 6 + (snap ? 1 : 0)); const jm = this._jm || (this._jm = new THREE.Matrix4()), rx = this._rx || (this._rx = new THREE.Matrix4());
-      jm.makeTranslation(0, -50, 90); rx.makeRotationX(this.jawK); this.jawM.matrix.copy(hm).multiply(jm).multiply(rx); this.jawM.matrixWorldNeedsUpdate = true;
+      jm.makeTranslation(0, -50, 90);
+      // (NOTES 235) the jaw must not go through the floor: it opens only as far as the ground lets it, and the rest of the gape lifts the skull instead
+      const e = hm.elements, hingeY = e[5] * -50 + e[9] * 90 + e[13], pitch = Math.asin(Math.max(-1, Math.min(1, e[9]))), aMax = Math.max(0.02, pitch - Math.asin(Math.max(-1, Math.min(1, (230 - hingeY) / 900)))), aJaw = Math.min(this.jawK, aMax), lift = this.jawK - aJaw;
+      if (lift > 0.001) { rx.makeRotationX(-lift); hm.multiply(jm).multiply(rx).multiply(jm.clone().invert()); }
+      rx.makeRotationX(aJaw + lift); this.jawM.matrix.copy(hm).multiply(jm).multiply(rx);
+      this.lure.position.set(0, 640, 1070).applyMatrix4(hm); this.jawM.matrixWorldNeedsUpdate = true;
       for (const Y of this.eyes) { Y.G.position.set(Y.e * 266, 124, 500).applyMatrix4(hm); Y.G.quaternion.setFromRotationMatrix(hm); const dim = this.ph === PH.dmg || this.ph === PH.dead ? 0.6 : 1; Y.iris.material.opacity = dim; Y.iris.material.color.setRGB(1, this.ph === PH.final ? 0.4 : 0.85, this.ph === PH.final ? 0.2 : 0.3); }
       this.throat.position.set(0, -10, 200).applyMatrix4(hm); this.throat.scale.setScalar(0.4 + this.jawK * 1.1); this.throat.material.opacity = Math.min(0.9, this.jawK * 1.2); } const lp = 1 + Math.sin(time * 5) * 0.12; this.lure.scale.setScalar(lp * (this.ph === PH.dmg ? 0.4 : 1));
     const open = this.ph === PH.dmg || this.ph === PH.final ? 1 : 0; this.gillK = (this.gillK || 0) + (open - (this.gillK || 0)) * Math.min(1, dt * 4 + (snap ? 1 : 0));
