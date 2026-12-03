@@ -499,7 +499,7 @@ M.storm = () => { const g = grp(); for (let i = 0; i < 11; i++) { const a = i / 
 // the burst every Mage fireball ends in, with the alterations: Living Flame (burning ground), Cinders (five that bounce once)
 const fireBurst = (I, at, r, dmg) => {
   const G = I.G, P = I.P;
-  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.35, 3); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
+  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.6, 3); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
   G.audio.playAt('S_Explosion', at, 0.6, 1.25); G.audio.playAt('S_Flame', at, 0.8, 0.9); if (at.distanceTo(P.pos) < 900) P.addShake(0.2);
   if (P.alt('pyre')) I.fire(I.floor(at.clone().add(V3(0, 40, 0))), r * 0.8, 4, SP(I) * 0.3);
   if (P.alt('cinders')) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rnd(-0.3, 0.3), to = I.floor(at.clone().add(V3(Math.cos(a) * rnd(160, 260), 60, Math.sin(a) * rnd(160, 260)))); let bounced = false;
@@ -516,9 +516,9 @@ FX.m_fireball = { go(I) {
       onEnd: (at) => fireBurst(I, at, r, dmg) });
     P.play('S_Flame', 0.6, 1.4 + (size < 1 ? 0.3 : 0)); G.audio.playAt('S_Launcher', from, 0.3, 1.6);
   });
-  if (v === 'volley') { for (let k = 0; k < 3; k++) throwBall(0.1 + k * 0.1, (k - 1) * 0.09, 0.6, SP(I) * 1.1, 170); return; }
+  if (v === 'volley') { for (let k = 0; k < 3; k++) throwBall(0.1 + k * 0.1, (k - 1) * 0.09, 0.6, SP(I) * 1.8, 190); return; }
   if (v === 'comet') { I.after(0.4, () => FX.m_fireball.comet(I)); return; }
-  throwBall(0.16, 0, 1, SP(I) * 2.5, 260);
+  throwBall(0.16, 0, 1, SP(I) * 4.2, 320);   // (NOTES 215) was 2.5 over 260: too weak
 },
   // Rolling Comet: a ball of fire as tall as a gnome rolls along the ground where you aim, setting fire to its path
   comet(I) {
@@ -527,7 +527,7 @@ FX.m_fireball = { go(I) {
       onTick: (Q, dt) => { const gy = G.fx.groundY(Q.pos.clone().add(V3(0, 80, 0)), 400); if (gy > -1e8) Q.pos.y += (gy + 58 - Q.pos.y) * Math.min(1, dt * 10); Q.mesh.rotation.x -= dt * 9;
         trailT -= dt; if (trailT <= 0) { trailT = 0.22; I.fire(I.floor(Q.pos.clone()), 90, 2.5, SP(I) * 0.25); } for (let k = 0; k < 2; k++) I.flame(Q.pos.clone().add(V3(rnd(-40, 40), rnd(-30, 40), rnd(-40, 40))), 1.8, 0.4); },
       onHit: (E, at) => { I.hurt(E, SP(I) * 1.2, at, f, FIRE); I.burn(E, SP(I) * 0.4, 3); I.knock(E, f.clone().multiplyScalar(300).add(V3(0, 260, 0))); G.fx.fireBurst(at, 80); return true; },
-      onEnd: (at) => fireBurst(I, at, 520, SP(I) * 2.5) });
+      onEnd: (at) => fireBurst(I, at, 520, SP(I) * 4.2) });
     P.play('S_Flame', 0.9, 0.7); G.audio.playAt('S_Launcher', from, 0.5, 0.8);
   },
 };

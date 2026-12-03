@@ -105,6 +105,7 @@ const CSS = `
 #vpanel .lxmods { display: flex; flex-wrap: wrap; gap: 8px; }
 #vpanel .lxm { width: 96px; padding: 6px 4px; border-radius: 12px 9px 12px 10px; text-align: center; cursor: pointer; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1.5px rgba(255,220,170,.12); }
 #vpanel .lxm.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
+#vpanel .lxm.lxbuy { width: 118px; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; } #vpanel .lxm.lxbuy span { font: 600 12px "Barlow Condensed", sans-serif; } #vpanel .lxm.lxbuy .vp-btn { padding: 5px 10px; font-size: 14px; margin: 2px 0 0; }
 #vpanel .lxm .modart { width: 68px; height: 68px; display: block; margin: 0 auto; } #vpanel .lxm b { font: 700 13px "Fraunces", serif; }
 #vpanel .lxhy { display: flex; align-items: center; gap: 14px; } #vpanel .lxhy .pair { display: flex; align-items: center; } #vpanel .lxhy .pair .modart { width: 76px; height: 76px; }
 #vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #c8b0ff; font-style: normal; margin: 0 -4px; }

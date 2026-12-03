@@ -22,7 +22,7 @@ import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
 import { DATA } from './data.js';
 import { SIG, sigCore } from './signatures.js';
-import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic } from './mods.js';
+import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic, SHOP_MODS, SHOP_MOD_COST } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
 import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore } from './ui_kit.js';
@@ -232,10 +232,16 @@ export function makeVillageUI(H) {
       else h += `<div class="lxmods">${top.map((M) => `<div class="lxm ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
       if (lpick.length === 2) { const [a, b] = lpick; h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p><button class="vp-btn" data-bind>Bind them to ${esc(lgun)}</button>`; }
     }
-    h += '</div></div></div></div>';
+    h += '</div>';
+    // (NOTES 215) the shop: the five plain gun mods, 750 spores a copy. A first copy if you have none, else one more for another gun.
+    h += `<div class="lxbox"><h4>BASIC MODS</h4><p class="dim">${fmt(SHOP_MOD_COST)} spores each. You have ${fmt(Meta.spores())}. Each copy fits one gun.</p><div class="lxmods">`;
+    for (const id of SHOP_MODS) { const M = MODS.find((m) => m.id === id), n = Meta.modCopies(id); h += `<div class="lxm lxbuy" style="--h:${MOD_HUE[id]}">${modArt(id)}<b>${esc(M.name)}</b><span class="dim">${n ? `Owned x${n}` : 'Not owned'}</span><button class="vp-btn" data-buymod="${id}" ${Meta.spores() >= SHOP_MOD_COST ? '' : 'disabled'}>Buy  ${fmt(SHOP_MOD_COST)}</button></div>`; }
+    h += '</div></div>';
+    h += '</div></div></div>';
     return h;
   }
   function wireLectern() {
+    el.querySelectorAll('[data-buymod]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (Meta.buyMod(b.dataset.buymod)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; });
     el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; sound('S_UIMove', 0.5); render(); }; });
     el.querySelectorAll('[data-lm]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.lm; lpick = lpick.includes(id) ? lpick.filter((k) => k !== id) : lpick.concat([id]).slice(-2); sound('S_UISelect', 0.5); render(); }; });
     const q = (k) => el.querySelector(k);

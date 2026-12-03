@@ -144,7 +144,7 @@ export const SPELLS = [
   { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Ultimate. Fire your primary and secondary together for 15 seconds.', s2: '',
     sym: S('<path d="M3 9h8v3H7l-1 5H4zM21 9h-8v3h4l1 5h2z"/>') },
   // ================================================================ the Mage's own: on keys 1 to 4, opened by class level
-  { key: 'm_fireball', name: 'Fireball', rar: 0, cls: 'mage', kind: 'active', hex: '#ff8a3a', cd: [6, 6], s1: 'Throw a fireball that bursts where it lands and sets enemies on fire.', s2: '',
+  { key: 'm_fireball', name: 'Fireball', rar: 0, cls: 'mage', kind: 'active', hex: '#ff8a3a', cd: [5, 5], s1: 'Throw a fireball that bursts where it lands and sets enemies on fire.', s2: '',
     sym: '<circle cx="15" cy="9" r="6"/>' + S('<path d="M10.6 13.4L3 21M7.6 10.2L2.5 13M13.8 15.4l-2.6 6"/>') },
   { key: 'bubble', name: 'Arcane Bubble', rar: 1, cls: 'mage', kind: 'active', hex: '#b98cff', cd: [15, 15], s1: 'For 3 seconds a bubble surrounds you. Nothing can hurt you, and enemies that touch it are hurt.', s2: '',
     sym: S('<circle cx="12" cy="12" r="9.5"/>') + '<circle cx="12" cy="13.5" r="3.4"/><path d="M7.4 8.2a6 6 0 0 1 4-2.6" fill="none" stroke="var(--c,#fff)" stroke-width="2" stroke-linecap="round"/>' },
@@ -158,7 +158,10 @@ export const SPELL = Object.fromEntries(SPELLS.map((sp, i) => [sp.key, Object.as
 // the medallion's drawing: the symbol in dark ink
 export const spellSvg = (sp, ink = '#17120f') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="color:${ink};--c:${spellHex(sp)}">${sp.sym}</svg>`;
 // the Gunner's spells, by slot, and the class level each opens at
-export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5], ['dualwield', 8]], mage: [['m_fireball', 1], ['bubble', 3], ['storm', 5], ['wildmagic', 8]] };
+export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5], ['dualwield', 8]], mage: [['m_fireball', 1], ['bubble', 3], ['storm', 5], ['wildmagic', 8]],
+  // (NOTES 215) the five older classes, each with the four spells that were written for it
+  gunslinger: [['fan', 1], ['ricochet', 3], ['quickhands', 5], ['highnoon', 8]], brawler: [['haymaker', 1], ['whirlwind', 3], ['battlecry', 5], ['bloodrage', 8]],
+  engineer: [['tesla', 1], ['mines', 3], ['repair', 5], ['hornets', 8]], sniper: [['snare', 1], ['eagle', 3], ['owl', 5], ['rail', 8]], bomber: [['napalm', 1], ['cluster', 3], ['mortar', 5], ['carpet', 8]] };
 export const spellCd = (sp, n) => sp.cd[Math.max(0, Math.min(1, (n | 0) - 1))];
 export const cdText = (s) => (s % 1 ? s.toFixed(1) : String(s)) + 's';
 

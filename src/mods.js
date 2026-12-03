@@ -80,6 +80,8 @@ export const modLine = (id, lv, W) => {
 };
 // what a kill pays in spores, and its chance of a mod: elites and bosses far more; deeper levels pay more spores
 export const sporesFor = (E, power) => 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
+// (NOTES 215) the five plain gun mods Mother Inkcap sells at the Lectern, a copy at a time
+export const SHOP_MODS = ['dmg', 'rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
 export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.012 : 0.0004);   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
 
 // ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its

@@ -21,25 +21,29 @@ export const CLASSES = [
     blurb: 'Fire, storms and a bubble nothing gets through.',
     kit: ['Spells on keys 1 to 4: Fireball, Arcane Bubble, Lightning Storm, Wild Magic. More open as the class levels', 'Q - Warping Blast: hurts and throws back what it does not kill', 'Grenades: Frost', 'Passive: every 2 shield is +1 spell power'],
     stats: [] },
+  // (NOTES 215) The five older classes, brought into the same shape as the Gunner and the Mage: four spells of their own
+  // on 1 to 4 that open as the class levels (spells.js CLASS_SPELLS), opened by clearing levels (meta.js CLASS_AT). Each
+  // keeps its F ability and its numbers. What belonged to things the game no longer has (blades, the mystery box, the
+  // workbench) is gone from them.
   { id: 'gunslinger', name: 'Gunslinger', ability: 'Deadeye', short: 'DEADEYE', cd: 40, hex: '#ffcd5a',
-    blurb: 'Rifles and SMGs, and a third gun on the belt.',
-    kit: ['Carries three guns', '+10% fire rate, +15% reload speed', 'F - Deadeye: 5 seconds of faster fire, free ammo and no spread'],
+    blurb: 'Fast hands, and a third gun on the belt.',
+    kit: ['Spells on keys 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon. More open as the class levels', 'Carries three guns', '+10% fire rate, +15% reload speed', 'F - Deadeye: 5 seconds of faster fire, free ammo and no spread'],
     stats: [['FireRate', 0.1], ['ReloadSpeed', 0.15]] },
   { id: 'brawler', name: 'Brawler', ability: 'Bull Rush', short: 'RUSH', cd: 7, hex: '#ff6a4d',
-    blurb: 'Lives in melee range.',
-    kit: ['Starts with a katana', '+30% melee damage, +15% swing speed, +40 max health', 'Melee kills heal you a little, and the mystery box offers you blades far more often', 'F - Bull Rush: charge through a crowd, untouchable, hitting everything in the way'],
-    stats: [['MeleeDamage', 0.3], ['MeleeSpeed', 0.15], ['MaxHealth', 40]] },
+    blurb: 'Fights at arm’s length and takes the hits.',
+    kit: ['Spells on keys 1 to 4: Haymaker, Whirlwind, Battle Cry, Bloodrage. More open as the class levels', '+20% damage to enemies close by, +40 max health, +10 armor', 'F - Bull Rush: charge through a crowd, untouchable, hitting everything in the way'],
+    stats: [['CloseDamage', 0.2], ['MaxHealth', 40], ['Armor', 10]] },
   { id: 'engineer', name: 'Engineer', ability: 'Turret', short: 'TURRET', cd: 30, hex: '#6ec8ff',
     blurb: 'A turret on the shoulder that picks its own targets.',
-    kit: ['F - the shoulder turret comes out for 10 seconds and fires on whatever it sees (30s cooldown)', 'At the workbench: choose its type (Sentry, Scattergun, Tesla Coil, Flamer) and fit gun parts to it', '+15 armor'],
+    kit: ['Spells on keys 1 to 4: Tesla Coil, Mine Field, Repair Drone, Hornet Swarm. More open as the class levels', 'F - the shoulder turret comes out for 10 seconds and fires on whatever it sees. It grows stronger from its own kills', '+15 armor'],
     stats: [['Armor', 15]] },
   { id: 'sniper', name: 'Sniper', ability: 'Grapple', short: 'HOOK', cd: 3, hex: '#8fe08f',
     blurb: 'High ground and head shots.',
-    kit: ['The only class with the grapple hook (F)', 'Starts with a Intervention sniper rifle as well as the starting gun', '+40% headshot damage', 'Aimed shots deal +15% damage and pierce 2 more enemies'],
+    kit: ['Spells on keys 1 to 4: Snare Trap, Eagle Eye, Clockwork Owl, Rail Shot. More open as the class levels', 'F - the grapple hook: only the Sniper has one', 'Carries an Intervention as well as the gun you bring', '+40% headshot damage. Aimed shots deal +15% damage and pierce 2 more enemies'],
     stats: [['HeadshotDamage', 0.4]] },
   { id: 'bomber', name: 'Bomber', ability: 'Satchel Charge', short: 'SATCHEL', cd: 12, hex: '#ffa23a',
     blurb: 'Everything is a blast radius.',
-    kit: ['Carries 6 grenades, starts with 4, and finds them more often', '+25% explosion radius', 'F - Satchel Charge: a heavy bomb, no grenade needed'],
+    kit: ['Spells on keys 1 to 4: Napalm, Cluster Payload, Mortar Barrage, Carpet Bomb. More open as the class levels', 'Carries 6 grenades, starts with 4, and finds them more often', '+25% explosion radius', 'F - Satchel Charge: a heavy bomb, no grenade needed'],
     stats: [['ExplosionRadius', 0.25]] },
 ];
 export const classById = (id) => CLASSES.find((C) => C.id === id) || CLASSES[0];

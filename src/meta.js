@@ -13,7 +13,7 @@ import { MAT, PIECE } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -84,8 +84,8 @@ export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // The town's stations open as levels are cleared (NOTES 111): the level that opens each. The Fortune Teller rerolled
 // buffs, which are gone, so it never opens.
 export const UNLOCK_AT = { trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 };
-export const CLASS_AT = { mage: 5 };   // classes opened by clearing levels (NOTES 154)
-export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible' };
+export const CLASS_AT = { mage: 5, gunslinger: 7, brawler: 9, engineer: 11, sniper: 13, bomber: 15 };   // (NOTES 215) every class opens by clearing levels now; the five older ones had no way in   // classes opened by clearing levels (NOTES 154)
+export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible', mage: 'Mage', gunslinger: 'Gunslinger', brawler: 'Brawler', engineer: 'Engineer', sniper: 'Sniper', bomber: 'Bomber' };
 // held only by the last boss of a Hard (or Nightmare) Descent
 export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
 const OLD_MACHINE_RANK = { compressor: 2, showcase: 5, fortune: 13, fusion: 17, crucible: 20 };   // where ranks used to open them (saves from then keep them)
@@ -538,7 +538,7 @@ export const Meta = {
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },
   cls() { const c = typeof S.cls === 'string' ? S.cls : 'gunner'; return this.classOpen(c) ? c : 'gunner'; },
   // a class is open once its gnome is rescued; the Gunner always is (NOTES 115)
-  classOpen(id) { return id === 'gunner' || unlockAll || (id === 'mage' && this.levelsCleared() >= CLASS_AT.mage) || !!(S.classes && S.classes[id]); },
+  classOpen(id) { return id === 'gunner' || unlockAll || (CLASS_AT[id] > 0 && this.levelsCleared() >= CLASS_AT[id]) || !!(S.classes && S.classes[id]); },
   openClass(id) { S.classes = S.classes || {}; S.classes[id] = 1; dirty = true; this.save(); },
   setCls(id) { S.cls = id; dirty = true; this.save(); },
   // today's challenge: the same map, difficulty and two handicaps for everyone, changing at midnight UTC
@@ -575,6 +575,7 @@ export const Meta = {
   modLevel(id) { return (S.mods && S.mods[id]) || 0; },
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
+  buyMod(id) { if (!SHOP_MODS.includes(id) || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
   giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id) || this.modFree(id) < 1) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },   // only a copy that is not on a gun
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit

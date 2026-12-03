@@ -157,11 +157,20 @@ export class Player {
   flatScale() { return zombieHealth(Math.max(1, this.game.round)) / 150; }
   power() { return Math.max(25, this.weaponDps(true) * 0.5); }
   // spell power (NOTES 115): what class spells scale with: 30, +3 a class level past the first, and whatever adds SpellPower
-  spellPower() { return 30 + 3 * (Meta.clsLevel(this.cls.id) - 1) + this.stat('SpellPower') + (this.cls.id === 'mage' ? Math.floor((this.overshield || 0) / 2) : 0); }   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
+  // (NOTES 215) The Mage's spells are its damage, and enemies get tougher every level while spell power only moved with
+  // the class's level: by the Fen a Fireball was a tickle. A Mage now also gains spell power from the level being played
+  // (+12 for each level of power past the first) and +5 a class level instead of +3.
+  spellPower() { const mage = this.cls.id === 'mage', D = this.game.descent, pw = D && D.level ? D.level.power : 1;
+    return 30 + (mage ? 5 : 3) * (Meta.clsLevel(this.cls.id) - 1) + (mage ? 12 * Math.max(0, pw - 1) : 0) + this.stat('SpellPower') + (mage ? Math.floor((this.overshield || 0) / 2) : 0); }   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
   // the Gunner's passive: every 2 spell power is 1 more damage on every shot (shared between a shotgun's pellets)
   passiveDmg(W) { return this.cls.id === 'gunner' ? this.spellPower() / 2 / Math.max(1, W.pellets || 1) : 0; }
   // the class's spells on 1 to 4, each in its slot once the class is level enough (spells.js CLASS_SPELLS)
-  classSpells() { const L = CLASS_SPELLS[this.cls.id]; if (!L || !this.spells) return; const lv = Meta.clsLevel(this.cls.id); L.forEach(([k, at], i) => { if (lv >= at && this.spells.slots[i] !== k) this.spells.add(k, i); }); }   // half the gun's DPS before damage bonuses: dealDamage applies those, once
+  classSpells() {   // (NOTES 215) and a class spell that is not this class's, or not opened yet, comes OUT of its slot: switching to the Mage used to leave the Gunner's Sentry on key 2 until the Mage's own second spell opened
+    if (!this.spells) return; const L = CLASS_SPELLS[this.cls.id] || [], lv = Meta.clsLevel(this.cls.id); this.clsGiven = this.clsGiven || new Set();
+    for (let i = 0; i < 4; i++) { const want = L[i] && lv >= L[i][1] ? L[i][0] : null, have = this.spells.slots[i];
+      if (have && have !== want && this.clsGiven.has(have)) { this.spells.drop(i); this.clsGiven.delete(have); }
+      if (want && this.spells.slots[i] !== want) { this.spells.add(want, i); this.clsGiven.add(want); } }
+  }
   spreadDeg() {
     const W = this.W;
     if (this.spells && this.spells.on('unload') && this.cls.id === 'gunner' && this.vari('1') === 'steady') return 0;   // Steady Hands
