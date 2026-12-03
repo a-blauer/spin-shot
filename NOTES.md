@@ -2515,3 +2515,9 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Fists: a rounded back of the hand (was a box), a knuckle on each finger, a smaller wrist; a little larger (1.12 / 1.08).
 - Rest pose: the right arm comes in from the right and the blade stands nearly upright, so both fists show one under the other, each with its own arm. Before, the view ran straight down the right forearm and the left hand hid behind it.
 - Checked in stills at rest and at three points of each of the three swings (tests: `__mFreeze`).
+
+## 226. Katana held in real hands
+- The melee fists were a stack of four rings with a ball behind them. They are now the sculpted hand the guns are held with (hands.js `fistParts` + `handMesh`): four jointed fingers round the hilt, a thumb, the back of the hand, and a wrist that runs on toward the forearm. The right hand is the same hand mirrored.
+- Both forearms are strung each frame from elbow to that hand's wrist (`meleeArm2` now does the right arm too), so arm, cuff and hand always meet.
+- LEARNED: the hand builder's axes come out as (y, z, -x) of what you pass in, and it builds a left hand. Pass a bar along [0,0,1] with up [1,0,0] to get a fist round the local Y axis with the wrist toward +Z. `window.__fist` (tests) exposes the builder; /tmp-style check: render it alone with axes before using it anywhere new.
+- Checked in stills at rest and through the three swings.

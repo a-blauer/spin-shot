@@ -7,6 +7,7 @@ import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
 import { gripHandParts, cupHandParts, fistParts, clawParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand, handMesh, handKey, fingerBands } from './hands.js';
+if (typeof window !== 'undefined') window.__fist = { fistParts, handMesh, handKey };   // tests: look at a hand on its own
 import { Meta } from './meta.js';
 import { COSMETICS } from './cosmetics.js';
 import { buildCharacter } from './character.js';
@@ -622,35 +623,35 @@ export class ViewModel {
     // The handle passes through the fist and the butt shows below it. `shaft` carries the model so the fist stays put
     // while the weapon is slid down in the grip.
     const shaft = new THREE.Group(); while (tool.children.length) shaft.add(tool.children[0]); shaft.position.y = -0.75; tool.add(shaft); this.mshaft = shaft;
-    const fistOn = (parent, y, scale = 1) => {
-      const F = new THREE.Group(); F.position.set(0, y, 0); F.scale.setScalar(scale); parent.add(F);
-      const gl = M(sk.glove), gd = M(new THREE.Color(sk.glove).multiplyScalar(0.78).getHex());
-      for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.27 - k * 0.012, 7, 14), k % 2 ? gd : gl); f.rotation.x = Math.PI / 2; f.position.y = 0.72 - k * 0.48; F.add(f); }        // four fingers closed round the handle
-      const back = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), gl); back.scale.set(1.5, 2.1, 1.0); back.position.set(0.1, 0, 0.62); F.add(back);   /* (NOTES 225) a rounded back to the hand; it was a box */
-      for (let k = 0; k < 4; k++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), gl); n.position.set(0.05, 0.72 - k * 0.48, -0.78); n.scale.set(1.1, 0.8, 0.8); F.add(n); }   /* knuckles on the outside of the grip */                                                                                          // the back of the hand, wrist side
-      const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.9, 3, 8), gl); th.position.set(-0.5, 0.86, 0.25); th.rotation.set(0.5, 0, 1.15); F.add(th);                                                         // thumb laid over the top finger
-      const kn = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), gd); kn.position.set(-0.74, 0.7, 0.42); F.add(kn);
-      const wr = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), gl); wr.scale.set(1.05, 1.25, 1.1); wr.position.set(0.1, -0.05, 1.25); F.add(wr);
+    // (NOTES 226) the fists are the same sculpted hand the guns are held with (hands.js fistParts: four jointed fingers
+    // round the handle, a thumb over them, the back of the hand and a wrist), not a stack of rings. side 1 is the right
+    // hand, -1 the left (the same hand mirrored). The handle runs up the fist's own Y; the wrist leaves toward +Z.
+    const HK = 0.24, AD = [-0.71, -0.5, -0.5];   // hand units to fist units; the way the forearm leaves the wrist (back toward you, out to the side, down), in the hand builder's own axes: its (x, y, z) come out here as (y, z, -x), and what it builds is a left hand
+    const fistOn = (parent, y, scale = 1, side = 1) => {
+      const F = new THREE.Group(); F.position.set(0, y, 0); F.scale.set(-scale * side, scale, scale); parent.add(F);
+      const H = fistParts([0, 0, 0], [0, 0, 1], 1.15, [1, 0, 0]), m = new THREE.Mesh(handMesh(H.parts, 'mfist' + handKey(H.parts), { arm: { w: H.wrist, dir: AD, reach: 2.2 } }), M(sk.glove)); m.scale.setScalar(HK); F.add(m);
+      F.userData.wrist = new THREE.Vector3((H.wrist[1] + AD[1] * 1.6) * HK, (H.wrist[2] + AD[2] * 1.6) * HK, -(H.wrist[0] + AD[0] * 1.6) * HK);
       return F;
     };
     // the fists ride the tool, not the arm, so the fingers stay round the handle however the wrist turns
-    const fist = fistOn(tool, 0, 1.12 / 0.62);
+    const fist = fistOn(tool, -0.25, 1.12 / 0.62, 1); this.mhand1 = fist;
     // long tools are swung with both hands: the second closes on the haft further up (only with the blade drawn; a quick swing is one-handed)
     const TWO = { bat: 2.3, katana: 2.2, sledge: 3.6, shovel: 3.8 }[W.model] || 0;
     if (TWO) {
       // A right-hander's strong hand goes on top: with both hands on, the weapon slides down through the right fist and the
       // left closes on the butt end below it. (Hafts only: a sword's grip is too short to give up that much.)
       this.mTwoDrop = ['bat', 'sledge', 'shovel'].includes(W.model) ? TWO / 0.62 : W.model === 'katana' ? 1.55 : 0;   // the katana slides down just far enough to put its guard on top of the right fist
-      this.mhand2 = fistOn(tool, W.model === 'katana' ? -3.75 : this.mTwoDrop ? -this.mTwoDrop : TWO / 0.62, 1.08 / 0.62);
+      this.mhand2 = fistOn(tool, W.model === 'katana' ? -3.6 : this.mTwoDrop ? -this.mTwoDrop : TWO / 0.62, 1.08 / 0.62, -1);
       // its arm is not part of the tool: it is strung each frame from the left shoulder to wherever that fist is, so it
       // reads as an arm in every pose
       const a2 = new THREE.Mesh(new THREE.CylinderGeometry(0.6 * wK, 1.1 * wK, 1, 18), M(sk.sleeve)); g.add(a2); this.marm2 = a2;
       const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * wK, 0.8 * wK, 1.1, 18), M(sk.cuff)); g.add(c2); this.mcuff2 = c2;
     } else { this.mhand2 = null; this.marm2 = null; this.mcuff2 = null; this.mTwoDrop = 0; }
     this.mModel = W.model || 'shovel';
-    const FL = ARM * 0.53 - 2.1; const fore = new THREE.Mesh(new THREE.CylinderGeometry(1.05 * wK, 0.6 * wK, FL, 18), M(sk.sleeve)); fore.rotation.x = Math.PI / 2; fore.position.set(0, 0, -ARM * 0.47 - FL / 2); pivot.add(fore);   // (NOTES 225) the forearm stops at the wrist, behind the fist; it ran on into the middle of the hand, and was built thick end first (the wrist was wider than the elbow)
+    // the forearm is strung each frame from the elbow to the right fist's wrist (meleeArms), so it always meets the hand
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.6 * wK, 1.05 * wK, 1, 18), M(sk.sleeve)); g.add(fore); this.marm1 = fore; this.mElbow = new THREE.Vector3(0, 0, -ARM * 0.47);
     const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.5 * wK, 1.05 * wK, ARM * 0.6, 18), M(sk.sleeve)); upper.rotation.x = Math.PI / 2; upper.position.set(0, 0, -ARM * 0.25); pivot.add(upper);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * wK, 0.8 * wK, 1.1, 18), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, -ARM + 2.9); pivot.add(cuff);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.76 * wK, 0.8 * wK, 1.1, 18), M(sk.cuff)); g.add(cuff); this.mcuff1 = cuff;
     const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.07 * wK, 1.1 * wK, 0.7, 18), M(sk.stripe)); stripe.rotation.x = Math.PI / 2; stripe.position.set(0, 0, -ARM * 0.47); pivot.add(stripe);
     pivot.rotation.order = 'YXZ'; g.add(pivot); this.mpivot = pivot;
     g.visible = false; this.scene.add(g); this.mg = g; this.mgName = W.name;
@@ -658,15 +659,19 @@ export class ViewModel {
   }
   // string the second arm from the off-side shoulder to the second fist (view space)
   meleeArm2() {
+    if (this.marm1 && this.mg && this.mg.visible) {   // the right forearm: elbow (on the shoulder pivot) to the right fist's wrist
+      this.mg.updateMatrixWorld(true); const to = this.mhand1.localToWorld(this.mhand1.userData.wrist.clone()), from = this.mpivot.localToWorld(this.mElbow.clone()), d = to.clone().sub(from), len = d.length(); d.normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); this.marm1.position.copy(from).addScaledVector(d, len * 0.5); this.marm1.quaternion.copy(q); this.marm1.scale.set(1, Math.max(1, len), 1);
+      this.mcuff1.position.copy(to).addScaledVector(d, -0.7); this.mcuff1.quaternion.copy(q); }
     const F = this.mhand2, A = this.marm2, C = this.mcuff2; if (!A) return;
     const on = !!this.wield && this.mg.visible; A.visible = C.visible = F.visible = on;
     if (this.mshaft) this.mshaft.position.y = -0.75 - (on ? this.mTwoDrop || 0 : 0);   // a quick one-handed swing holds it by the end, as before
     if (!on) return;
     this.mg.updateMatrixWorld(true);
-    const to = F.localToWorld(new THREE.Vector3(0.1, -0.05, 1.3)), from = new THREE.Vector3(-8.5, -19, 4), d = to.clone().sub(from), len = d.length(); d.normalize();
+    const to = F.localToWorld(F.userData.wrist.clone()), from = new THREE.Vector3(-8.5, -19, 4), d = to.clone().sub(from), len = d.length(); d.normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-    A.position.copy(from).addScaledVector(d, len * 0.5 - 0.6); A.quaternion.copy(q); A.scale.set(1, Math.max(1, len - 1.2), 1);
-    C.position.copy(to).addScaledVector(d, -1.5); C.quaternion.copy(q);
+    A.position.copy(from).addScaledVector(d, len * 0.5); A.quaternion.copy(q); A.scale.set(1, Math.max(1, len), 1);
+    C.position.copy(to).addScaledVector(d, -0.7); C.quaternion.copy(q);
   }
   meleeShow(W) { this.meleeBuild(W); this.mT = 0; this.mDur = 0.5; this.mStep = 3; }   // new weapon: flourish it once
   meleeSwing(W, step, dur) { if (this.mgName !== W.name || !this.mg) this.meleeBuild(W); this.mT = 0; this.mDur = dur; this.mStep = step; this.mReach = W.range; }
