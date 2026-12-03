@@ -12,6 +12,8 @@ MATS = {}
 for m in re.finditer(r"id: '(\w+)', name: '[^']+', level: '\w+', shape: '(\w+)', hex: '(#\w+)'", SRC): MATS[m.group(1)] = {'shape': m.group(2), 'hex': m.group(3)}
 PIECES = {}
 for m in re.finditer(r"P\('(\w+)', '(ring|amulet)', '[^']+', '\w+', [\d.]+, '[^']*', \{[^}]*\}, \d+, '(\w+)', '(\w+)'\)", SRC): PIECES[m.group(1)] = {'kind': m.group(2), 'metal': m.group(3), 'gem': m.group(4)}
+# the pieces as jewels.js writes them now (the pattern above is from an older layout and finds none of them)
+for m in re.finditer(r"P\('(\w+)', '(ring|amulet)', '[^']+', '\w*', '(?:[^'\\]|\\.)*', \{[^}]*\}, \d+, '(\w+)', '(\w+)'", SRC): PIECES[m.group(1)] = {'kind': m.group(2), 'metal': m.group(3), 'gem': m.group(4)}
 METAL = {'copper': '#d9784a', 'brass': '#e0a83a', 'steel': '#b8b4ac', 'silver': '#e4e8f0', 'gold': '#f2c24a'}
 
 def gemmat(h, k=''):
@@ -51,6 +53,12 @@ def ring(p):
   for i in range(4):
     a = math.radians(45 + 90 * i); cyl(0.05, 0.32, mm, (0.33 * math.cos(a), 0.33 * math.sin(a), 1.0), (0, 0, 0), n=8, bev=0)
   cut_gem(g, 0.5, (0, 0, 1.12), (0, 0, 0))
+CHEAP = ('r_twig', 'r_acorn', 'r_pebble', 'r_tin', 'r_thimble', 'r_button')
+def band(p):   # (NOTES 211) a cheap ring: a plain thin band, a small rubbed-over setting, a small round stone
+  mm = metal(METAL[p['metal']]); g = MATS[p['gem']]['hex']
+  torus(0.92, 0.12, mm, (0, 0, -0.1), (90, 0, 0))
+  cyl(0.27, 0.16, mm, (0, 0, 0.84), (0, 0, 0), n=24, bev=0.03)
+  sph(0.2, gemmat(g, 'c'), (0, 0, 0.98))
 def amulet(p):
   mm = metal(METAL[p['metal']]); g = MATS[p['gem']]['hex']
   tube([(1.05 * math.cos(math.radians(a)), 0.05, 0.55 + 0.95 * math.sin(math.radians(a))) for a in range(20, 161, 4)], 0.05, mm)
@@ -61,7 +69,7 @@ def amulet(p):
   cut_gem(g, 0.42, (0, -0.22, -0.55), (90, 0, 0))
 ICONS = {}
 for k, v in MATS.items(): ICONS[k] = (v['hex'], (lambda v=v: globals()['S_' + v['shape']](v['hex'])))
-for k, p in PIECES.items(): ICONS[k] = (MATS[p['gem']]['hex'], (lambda p=p: (ring if p['kind'] == 'ring' else amulet)(p)))
+for k, p in PIECES.items(): ICONS[k] = (MATS[p['gem']]['hex'], (lambda p=p, k=k: (band if k in CHEAP else ring if p['kind'] == 'ring' else amulet)(p)))
 os.makedirs(OUT, exist_ok=True)
 for k, (hue, fn) in ICONS.items():
   if ONLY and k not in ONLY: continue

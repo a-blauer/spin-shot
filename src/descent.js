@@ -199,10 +199,10 @@ export class Descent {
     const c0 = A.bossAt ? V3(A.c[0] + A.bossAt[0], 0, A.c[1] + A.bossAt[1]) : V3(A.c[0], 0, A.c[1] + this.flip * A.hy * 0.3), f = g.findFreeLocationNear(c0, 0, A.bossAt ? 900 : Math.min(A.hx, A.hy) * 0.5) || c0, at = V3(f.x, (f.y || 0) + 260, f.z);
     g.bossSpawned = true;
     // a boss is a fight, not a speed bump: deeper ones carry more, and each extra player adds most of another one
-    const hpK = BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0], more = g.net.role === 'host' ? g.net.ghosts.size : 0;
-    g.boss = g.spawnEnemy(B.minion, at, false, bi, 1, hpK * (1 + 0.6 * more), 0, false);
-    if (g.boss) g.boss.hpMul = hpK * (1 + 0.6 * more);
-    if (B.mech === 'twin') { const T = g.spawnEnemy(B.minion, at.clone().add(V3(500, 0, 0)), false, bi, 1, hpK * 0.72 * (1 + 0.6 * more), 0, false); T.twin = g.boss; g.boss.twin = T; }
+    const hpK = BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0], more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
+    g.boss = g.spawnEnemy(B.minion, at, false, bi, 1, hpK * (1 + 1.0 * more), 0, false);
+    if (g.boss) g.boss.hpMul = hpK * (1 + 1.0 * more);
+    if (B.mech === 'twin') { const T = g.spawnEnemy(B.minion, at.clone().add(V3(500, 0, 0)), false, bi, 1, hpK * 0.72 * (1 + 1.0 * more), 0, false); T.twin = g.boss; g.boss.twin = T; }
     // the entrance: the room holds its breath, the name goes up big, then it comes for you
     g.hitstop = Math.max(g.hitstop || 0, 0.45); g.shakeAt(at, 1400); g.fx.flash(at, [1, 0.3, 0.2], 900, 0.6, true);
     g.audio.play('S_BossRoar', 1, 0.8); g.audio.play('S_Phase', 0.8);

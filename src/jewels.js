@@ -32,6 +32,14 @@ export const matChance = (E) => (E.isBoss ? 0.5 : E.champion ? 0.2 : E.elite ? 0
 // `perk` is what the game asks for (Player.jewel(perk)); `mods` is left for the one that is also a stat.
 const P = (id, kind, name, perk, text, cost, gold, metal, gem, mods = []) => ({ id, kind, name, perk, mods, text, cost, gold, metal, gem });
 export const PIECES = [
+  // (NOTES 211) the cheap rings: a small plain buff each, made from a few of the first levels' materials, for a new gnome
+  // who cannot afford a rule-changer yet. No perk: they are their stat.
+  P('r_twig', 'ring', 'Twig Band', '', 'One more dash.', { amber: 3 }, 300, 'copper', 'amber', [['DashCharges', 1]]),
+  P('r_acorn', 'ring', 'Acorn Ring', '', 'One more jump in the air.', { ciderpearl: 3 }, 300, 'copper', 'ciderpearl', [['ExtraJumps', 1]]),
+  P('r_pebble', 'ring', 'Pebble Ring', '', '+15 max health.', { grit: 3 }, 250, 'steel', 'grit', [['MaxHealth', 15]]),
+  P('r_tin', 'ring', 'Tin Ring', '', '+5% movement speed.', { copper: 3 }, 250, 'steel', 'copper', [['MoveSpeed', 0.05]]),
+  P('r_thimble', 'ring', 'Thimble Ring', '', '+8% reload speed.', { amber: 2, grit: 2 }, 300, 'brass', 'grit', [['ReloadSpeed', 0.08]]),
+  P('r_button', 'ring', 'Button Ring', '', '+10 armor.', { ciderpearl: 2, copper: 2 }, 300, 'brass', 'copper', [['Armor', 10]]),
   P('r_copper', 'ring', 'Copper Band', 'bounceFull', 'Bounces set off your gun\'s on-hit effects as often as a direct hit does.', { copper: 6, grit: 4 }, 800, 'copper', 'amber'),
   P('r_amber', 'ring', 'Amber Ring', 'healAmmo', 'Healing past full health turns into ammo for the gun in your hand.', { amber: 6, ciderpearl: 4 }, 800, 'brass', 'amber'),
   P('r_moss', 'ring', 'Moss Ring', 'twinMod', 'Each gun can hold one of its mods twice.', { mossagate: 6, bogpearl: 4 }, 1200, 'steel', 'mossagate'),

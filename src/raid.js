@@ -264,7 +264,7 @@ export class Raid {
   begin() {
     const g = this.g, bi = DATA.bosses.findIndex((b) => b.raid); if (bi < 0) return;
     const more = g.net.role === 'host' ? g.net.ghosts.size : 0;
-    const E = g.spawnEnemy(0, this.heartWorld(), false, bi, 1, 2.9 * 1.25 * (1 + 0.6 * more), 0, false);
+    const E = g.spawnEnemy(0, this.heartWorld(), false, bi, 1, 2.9 * 1.25 * (1 + 1.0 * more), 0, false);
     E.raidHeart = (dt) => this.heartTick(E, dt); E.finalInv = 999; E.emerge = 5.5; E.hitR = 330; E.hitH = 660; E.feetOffset = 330; E.radius = 330; E.half = 330;
     g.boss = E; g.bossSpawned = true; this.ph = PH.rise; this.t = 0;
     g.audio.play('S_BossRoar', 1, 0.6); g.audio.play('S_Phase', 0.9); g.hitstop = Math.max(g.hitstop || 0, 0.3);

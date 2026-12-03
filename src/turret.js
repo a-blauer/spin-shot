@@ -19,15 +19,45 @@ export class Turret {
     this.bound = null;                              // { def, tier, mods }
     this.cd = 0; this.scan = 0; this.target = null; this.shock = 0; this.age = 0; this.kick = 0;
     this.group = new THREE.Group(); this.pos = this.group.position;
-    // tripod
-    for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, leg = box(this.group, Math.cos(a) * 26, 30, Math.sin(a) * 26, 7, 70, 7, 0x2b2d33); leg.rotation.z = -Math.cos(a) * 0.42; leg.rotation.x = Math.sin(a) * 0.42; box(this.group, Math.cos(a) * 42, 3, Math.sin(a) * 42, 16, 6, 16, 0x1b1c20); }
-    box(this.group, 0, 66, 0, 18, 20, 18, 0x3a3d45, 0, 1); box(this.group, 0, 78, 0, 30, 6, 30, 0x1b1c20, 0, 1);
+    // (NOTES 211) Rebuilt as a machine that could stand and work: a tripod whose legs run from a socket head down to
+    // spiked feet and are braced to each other; a pintle and a brass traverse ring; a yoke whose cheeks carry the gun on
+    // trunnions, so it tips about its own middle; a water-cooled gun with spade grips, a belt coming up out of its
+    // ammunition box into the feed, and a lit sight that goes red when it has something.
+    const G0 = this.group, strut = (par, a, b, d, col, geo = 1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = box(par, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2, d, A.distanceTo(B), d, col, 0, geo); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+    const HUB = 60, mids = [];
+    for (let k = 0; k < 3; k++) {   // one leg straight back, two splayed forward
+      const a = Math.PI / 2 + k * 2.0944 + Math.PI, cx = Math.cos(a), sz = Math.sin(a), top = [cx * 9, HUB - 2, sz * 9], knee = [cx * 36, 30, sz * 36], foot = [cx * 62, 5, sz * 62];
+      strut(G0, top, knee, 8, GUNMETAL); strut(G0, [cx * 31, 34, sz * 31], foot, 5.5, 0x5a5e68);   // the upper tube and the thinner one that slides out of it
+      const cl = box(G0, knee[0], knee[1], knee[2], 11, 5, 11, BRASS, 0, 1); cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(cx * 53, -55, sz * 53).normalize());   // its clamp
+      box(G0, foot[0], 2.5, foot[2], 17, 5, 17, DARK, 0, 1); box(G0, foot[0] + cx * 5, 4, foot[2] + sz * 5, 5, 9, 5, DARK, 0, 3).rotation.x = Math.PI;   // the foot plate and its spike
+      box(G0, cx * 13, HUB - 3, sz * 13, 9, 9, 9, 0x454953, 0, 2);   // the knuckle it hangs from
+      mids.push([cx * 24, 41, sz * 24]);
+    }
+    for (let k = 0; k < 3; k++) strut(G0, mids[k], mids[(k + 1) % 3], 3, 0x5a5e68);   // braces, leg to leg
+    cylA(G0, 0, HUB, 0, 24, 12, 'y', GUNMETAL); torus(G0, 0, HUB + 6, 0, 25, 'y', BRASS); cylA(G0, 0, HUB + 13, 0, 11, 16, 'y', 0x454953);   // the socket head and the pintle
     this.yawG = new THREE.Group(); this.yawG.position.y = 84; this.group.add(this.yawG);
-    box(this.yawG, -19, 14, 0, 5, 30, 26, 0x4a4e58); box(this.yawG, 19, 14, 0, 5, 30, 26, 0x4a4e58); box(this.yawG, 0, 1, 0, 42, 5, 26, 0x2b2d33);
-    this.head = new THREE.Group(); this.head.position.y = 20; this.yawG.add(this.head);
-    box(this.head, 0, -4, 4, 26, 14, 40, 0x3a3d45); box(this.head, 22, -2, 6, 14, 18, 22, 0x56704a);            // cradle and ammo box
-    this.eyeM = box(this.head, 0, 8, -14, 7, 7, 7, 0x6ec8ff, 1.2, 2);
-    this.gunG = new THREE.Group(); this.gunG.position.set(0, 6, -4); this.head.add(this.gunG);
+    const Y = this.yawG;
+    cylA(Y, 0, 0, 0, 34, 5, 'y', GUNMETAL); torus(Y, 0, 2.6, 0, 33, 'y', BRASS); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; box(Y, Math.cos(a) * 15, 3, Math.sin(a) * 15, 1.6, 1.2, 1.6, DARK); }   // the turntable, its ring, its bolts
+    for (const x of [-18, 18]) { box(Y, x, 13, 0, 4.5, 22, 20, 0x454953, 0, 7); cylA(Y, x, 22, 0, 20, 4.5, 'x', 0x454953); cylA(Y, x * 1.17, 22, 0, 9, 3, 'x', BRASS); box(Y, x * 1.26, 22, 0, 1.5, 4, 4, DARK, 0, 2); }   // the cheeks, rounded over the trunnions, and their caps
+    box(Y, 0, 3.5, -8, 36, 3, 5, GUNMETAL);   // the tie bar behind
+    { const w = new THREE.Group(); w.position.set(25, 9, 9); Y.add(w); torus(w, 0, 0, 0, 13, 'x', BRASS); cylA(w, 0, 0, 0, 3.5, 4, 'x', DARK); box(w, 0, 0, 0, 1.4, 11, 1.4, BRASS); box(w, 0, 0, 0, 1.4, 1.4, 11, BRASS); cylA(w, 2.5, 5.5, 0, 2.4, 5, 'x', LEATHER); cylA(Y, 21.5, 9, 9, 3, 5, 'x', GUNMETAL); }   // the elevating wheel
+    this.head = new THREE.Group(); this.head.position.y = 22; this.yawG.add(this.head);
+    const H = this.head;
+    cylA(H, 0, 0, 0, 7, 31, 'x', DARK);   // the trunnion pin, through the gun's middle
+    box(H, 0, 0, -10, 15, 17, 38, GUNMETAL, 0, 7); box(H, 0, 9, -10, 12.5, 2.4, 34, 0x454953, 0, 7); box(H, 0, 10.6, -22, 6, 1.4, 5, BRASS);   // the receiver, its top cover and the catch
+    for (const [y, z] of [[5, -24], [-5, -24], [5, 4], [-5, 4]]) for (const x of [-7.7, 7.7]) box(H, x, y, z, 1, 2, 2, BRASS, 0, 2);   // rivets
+    box(H, 0, 1, 12, 20, 9, 9, DARK, 0, 7); box(H, -10.4, 1, 12, 1, 5, 6, 0x0c0c0e);   // the feed block, and the slot the belt goes in at
+    box(H, 9, -6, 6, 5, 7, 9, 0x2a2c33, 0, 7);   // the chute the empties drop from
+    for (const y of [-6.5, 6.5]) box(H, 0, y, -31, 17, 2.2, 7, DARK, 0, 7); for (const x of [-6, 6]) { cylA(H, x, 0, -33.5, 4.2, 12, 'y', LEATHER); for (const y of [-6.5, 6.5]) cylA(H, x, y, -33.5, 5, 1.6, 'y', BRASS); }   // the spade grips
+    box(H, 0, 0, -31.5, 5, 5, 2.5, BRASS, 0, 7);   // the thumb trigger between them
+    // the ammunition box hangs off the left cheek's side of the gun, and the belt climbs out of it into the feed
+    box(H, -22, -9, 10, 15, 17, 26, 0x56704a, 0, 7); box(H, -22, 0.4, 10, 16, 2, 27, 0x47603c, 0, 7); box(H, -29.8, -6, 10, 0.8, 4, 6, BRASS); box(H, -22, -9, 23.2, 9, 5, 0.6, 0x47603c);
+    for (let i = 0; i < 7; i++) { const t = i / 6, bx = -19 + t * 8.5, by = 2 + Math.sin(t * Math.PI) * 5.5 - t * 0.6; const r = cylA(H, bx, by, 12, 2.2, 7, 'z', BRASS); r.rotation.z = 0; box(H, bx, by, 15.8, 1.6, 1.6, 1.6, COPPER, 0, 3).rotation.x = Math.PI / 2; }
+    // the sight: a hooded lens on the top cover (the light the turret looks with), and a stub of aerial
+    cylA(H, 0, 14.5, -6, 9, 10, 'z', DARK); torus(H, 0, 14.5, -0.6, 9, 'z', BRASS); box(H, 0, 10.6, -6, 6, 2, 8, 0x2a2c33);
+    this.eyeM = box(H, 0, 14.5, -0.4, 6.4, 6.4, 3, 0x6ec8ff, 1.2, 2);
+    cylA(H, 5.4, 17, -20, 0.8, 14, 'y', DARK); box(H, 5.4, 24.5, -20, 2, 2, 2, 0xff5a3a, 1.4, 2);
+    this.gunG = new THREE.Group(); this.gunG.position.set(0, 0, 0); this.head.add(this.gunG);
     this.setGun(null);
     this.place(pos);
     game.scene.add(this.group);
@@ -40,7 +70,14 @@ export class Turret {
     if (b) {
       try { const g = ViewModel.displayModel(this.game, b.def, Math.min(4, b.tier || 0)); const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()); g.position.sub(c); const s = 1.5; const h = new THREE.Group(); h.add(g); h.scale.setScalar(s); h.rotation.y = Math.PI; this.gunG.add(h); this.len = (bb.max.z - bb.min.z) * s * 0.5; }
       catch (e) { this.len = 30; }
-    } else { box(this.gunG, 0, 0, 22, 9, 9, 50, 0x23252b); box(this.gunG, 0, 0, 48, 12, 12, 8, 0x111215); this.len = 52; }
+    } else {   // its own gun: the barrel in a water jacket, which is the part that kicks back
+      const g = this.gunG;
+      cylA(g, 0, 0, 38, 14.5, 44, 'z', 0x4a4e58); for (const z of [17, 59]) { cylA(g, 0, 0, z, 16, 3, 'z', BRASS); } for (const z of [27, 38, 49]) torus(g, 0, 0, z, 15.4, 'z', GUNMETAL);   // the jacket, its end caps and bands
+      cylA(g, 0, 8, 24, 4, 3, 'y', BRASS); cylA(g, 0, -7.6, 54, 3, 3, 'y', BRASS);   // the filler cap on top, the steam port underneath
+      cylA(g, 0, 0, 65, 6, 10, 'z', DARK); cylA(g, 0, 0, 71.5, 10, 4, 'z', GUNMETAL); cylA(g, 0, 0, 73.8, 5, 0.8, 'z', 0x0c0c0e);   // the muzzle and its recoil booster
+      box(g, 0, 9.5, 57, 1.4, 5, 1.4, DARK); box(g, 0, 12, 57, 2.4, 1, 2.4, BRASS);   // the foresight
+      this.len = 68;
+    }
   }
   place(p) { this.group.position.copy(p); this.target = null; this.game.fx.ring(p, 120, [0.43, 0.78, 1], 0.4); }
   isUsable() { return !this.builtinOnly && this.game.player.cls.id === 'engineer'; }
@@ -51,31 +88,35 @@ export class Turret {
     if (P.gunCount() < 2) return `${cur}\nPick up a second gun and you can bind one to the turret.`;
     return `[F] Bind ${held.name} to the turret\n${cur} ${this.bound ? `You get the ${this.W.name} back.` : 'It is the turret\'s from then on.'}`;
   }
-  muzzle() { const v = new THREE.Vector3(0, 6, this.len + 6); return this.head.localToWorld(v); }
+  muzzle() { const v = new THREE.Vector3(0, 0, this.len + 6); return this.head.localToWorld(v); }
   update(dt) {
     const G = this.game, P = G.player, W = this.W;
     this.age += dt; this.cd -= dt; this.scan -= dt; this.kick = Math.max(0, this.kick - dt * 8);
-    this.gunG.position.z = -4 - this.kick * 6;
-    const eye = new THREE.Vector3(this.pos.x, this.pos.y + 108, this.pos.z), range = Math.min(W.range || 2200, 2600) * (1 + P.stat('TurretRange'));
+    this.gunG.position.z = -this.kick * 5;
+    const eye = new THREE.Vector3(this.pos.x, this.pos.y + 106 * this.group.scale.y, this.pos.z), range = Math.min(W.range || 2200, 2600) * (1 + P.stat('TurretRange'));
     if (this.scan <= 0 || (this.target && (this.target.dead || this.target.burrowed))) {
       this.scan = 0.25; let best = null, bd = range;
       for (const E of G.enemies) {
         if (E.dead || E.burrowed) continue;
         const d = E.pos.distanceTo(eye); if (d >= bd) continue;
-        if (!G.phys.lineOfSight(eye, E.pos)) continue;
+        const see = E.pos.clone(); see.y += (E.hitH || 100) * 0.15;   // it looks at what it will shoot at, not at the thing's feet
+        if (!G.phys.lineOfSight(eye, see)) continue;
         bd = d; best = E;
       }
       this.target = best;
     }
     const T = this.target;
-    if (!T) { this.yawG.rotation.y += dt * 0.6; this.head.rotation.x += (0 - this.head.rotation.x) * Math.min(1, dt * 4); }
+    if (!T) {   // nothing to shoot: it sweeps an arc about where it last pointed (it used to spin round and round like a fan)
+      if (this.home === undefined || this.had) { this.home = this.yawG.rotation.y; this.sw = 0; this.had = false; }
+      this.sw += dt; const want0 = this.home + Math.sin(this.sw * 0.9) * 1.1; this.yawG.rotation.y += (want0 - this.yawG.rotation.y) * Math.min(1, dt * 5); this.head.rotation.x += (0 - this.head.rotation.x) * Math.min(1, dt * 4); }
     else {
-      const aim = T.pos.clone(); aim.y += (T.hitH || 100) * 0.15;
+      this.had = true; const aim = T.pos.clone(); aim.y += (T.hitH || 100) * 0.15;
       const dx = aim.x - eye.x, dz = aim.z - eye.z, want = Math.atan2(dx, dz);
       let dy = want - this.yawG.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
       this.yawG.rotation.y += dy * Math.min(1, dt * 12);
-      this.head.rotation.x += (-Math.atan2(aim.y - eye.y, Math.hypot(dx, dz)) - this.head.rotation.x) * Math.min(1, dt * 12);
-      if (this.cd <= 0 && Math.abs(dy) < 0.25) this.fire(T, aim, W, P);
+      const wp = Math.max(-0.9, Math.min(0.6, -Math.atan2(aim.y - eye.y, Math.hypot(dx, dz)))), dp = wp - this.head.rotation.x;   // the yoke lets it tip 50 degrees up, 35 down
+      this.head.rotation.x += dp * Math.min(1, dt * 12);
+      if (this.cd <= 0 && Math.abs(dy) < 0.12 && Math.abs(dp) < 0.12) this.fire(T, aim, W, P);
     }
     // Shock Fence: anything that gets close is zapped and slowed
     const shock = P.stat('TurretShock');
