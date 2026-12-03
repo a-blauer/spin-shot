@@ -718,6 +718,18 @@ export class Hud {
     this.text(info, tx, y - 46 * S, 28 * S, ic, 'left', F_BIG, 400, 0.12);
     this.text(zn2, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
     if (game.descent && game.descent.level) { const P = game.player, nm = (P.modsRun || []).length; this.text(`SPORES  +${(P.sporesRun || 0).toLocaleString()}${nm ? `   -   ${nm} NEW MOD${nm > 1 ? 'S' : ''}` : ''}`, tx, y + 10 * S, 19 * S, '#c8f5a0', 'left', F_TXT, 700, 0.14); }   // what this level has paid so far
+    // (NOTES 237) how far through the level you are: the horde let out and killed, and on a boss level the boss's health as the last fifth. Not on Behemoth levels.
+    if (game.descent && game.descent.level && !game.descent.level.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) {
+      const D = game.descent, key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lpMax = 0; this._lp = 0; }
+      this._lpMax = Math.max(this._lpMax, rem, game.net.role === 'client' ? 0 : game.toSpawn || 0);
+      const boss = !!D.level.boss, horde = this._lpMax > 0 ? 1 - Math.min(1, rem / this._lpMax) : 0, B = game.boss, bk = game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0;
+      let pr = game.phase === 'Intermission' || D.cleared ? 1 : boss ? (game.bossSpawned ? 0.8 + 0.2 * bk : 0.8 * horde) : horde; pr = Math.max(this._lp, Math.min(1, pr)); this._lp = pr;
+      const g2 = this.g, bw = 300 * S, bh = 9 * S, bx = tx, by = y + 24 * S;
+      g2.fillStyle = 'rgba(14,10,12,0.6)'; g2.fillRect(bx - 2 * S, by - 2 * S, bw + 4 * S, bh + 4 * S); g2.fillStyle = 'rgba(242,232,213,0.16)'; g2.fillRect(bx, by, bw, bh);
+      g2.fillStyle = pr >= 1 ? '#c8f5a0' : boss && game.bossSpawned ? '#d0241d' : GOLD; g2.fillRect(bx, by, bw * pr, bh);
+      if (boss) { g2.fillStyle = 'rgba(242,232,213,0.7)'; g2.fillRect(bx + bw * 0.8 - S, by - 2 * S, 2 * S, bh + 4 * S); }   // where the boss begins
+      this.text(`${Math.floor(pr * 100)}%${boss && game.bossSpawned && pr < 1 ? '  BOSS' : ''}`, bx + bw + 12 * S, by + bh, 16 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.1);
+    }
     // the job in hand on the way to the last boss: top right, out of the way
     const Q = game.quest && !(game.final && game.final.active) ? game.quest.hud() : null;
     if (Q) {

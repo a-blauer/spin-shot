@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { DATA, lin } from './data.js';
 import { Geo, wob } from './propkit.js';
 import { toonMaterial } from './render.js';
+import { loadRig, Rigged } from './rigged.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -148,6 +149,13 @@ export class Raid {
     this.arms = [-1, 1].map((e) => { const A = { e, up: boneMesh(ARM.A, 400, 320, true), lo: boneMesh(ARM.B, 320, 230, false), hand: handMesh(), act: null, T: null, rest: null, flat: 0.75 };
       S.add(A.up, A.lo, A.hand); return A; });
     this.reach = ARM.A + ARM.B + 900;
+    // (NOTES 236) the sculpted, boned body made in Blender takes over from the code-built pieces as soon as it has loaded
+    loadRig('mold').then((D) => { if (!D || !this.root) return;
+      try { const Rg = new Rigged(D); this.bindRig(Rg); this.king.updateMatrixWorld(true); Rg.pose(this.rigMats()); S.add(Rg.mesh); this.rig = Rg; } catch (e) { console.warn('the sculpted Mother Mold could not be fitted; the built-in body is used', e); return; }
+      this.torso.children[0].visible = false; this.head.children[0].visible = false; for (const A of this.arms) { A.up.visible = false; A.lo.visible = false; A.hand.visible = false; }
+      // the eyes and the heart sit where the sculpt has them
+      const K = 1.7 * 1.15, hp = D.points.head; D.points.eyes.forEach((p, i) => { if (this.eyes[i]) this.eyes[i].position.set((p[0] - hp[0]) / K, (p[1] - hp[1]) / K, (p[2] - hp[2]) / K); });
+      this.heartCore.scale.setScalar(1.5); });
     // a pale ring of light behind it, so the shape of it reads against the dark from anywhere on the island
     { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), gr = q.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(120,90,200,0.0)'); gr.addColorStop(0.55, 'rgba(150,110,255,0.10)'); gr.addColorStop(0.78, 'rgba(200,170,255,0.42)'); gr.addColorStop(0.84, 'rgba(150,110,255,0.12)'); gr.addColorStop(1, 'rgba(120,90,200,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; this.halo = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); this.halo.position.copy(this.w(0, -5900, 3900)); S.add(this.halo); }
@@ -196,6 +204,17 @@ export class Raid {
     this.king.updateMatrixWorld(true);
   }
   heartWorld() { return this.heart.getWorldPosition(V3(0, 0, 0)); }
+  // the bones of the sculpted body are the parts the fight already moves: the foot of the stalk, the torso, the head, and each length of each arm
+  rigMats() { const L = [this.king.matrixWorld, this.torso.matrixWorld, this.head.matrixWorld]; for (const A of this.arms) L.push(A.up.matrix, A.lo.matrix, A.hand.matrix); return L; }
+  // stand her as she was sculpted (upright at the origin, hands reaching down and forward), note every bone there, and put her back
+  bindRig(Rg) {
+    const K = this.king, kp = K.position.clone(), tr = this.torso.rotation.clone(), hr = this.head.rotation.clone(), keep = this.arms.map((A) => [A.flat, A.up.matrix.clone(), A.lo.matrix.clone(), A.hand.matrix.clone()]), T = Rg.D.points.bindT;
+    K.position.set(0, 0, 0); this.torso.rotation.set(0, 0, 0); this.head.rotation.set(0, 0, 0); K.updateMatrixWorld(true);
+    this.arms.forEach((A, i) => { A.flat = Rg.D.points.flat; this.ik(A, V3(T[i][0], T[i][1], T[i][2])); });
+    Rg.bind(this.rigMats());
+    K.position.copy(kp); this.torso.rotation.copy(tr); this.head.rotation.copy(hr); K.updateMatrixWorld(true);
+    this.arms.forEach((A, i) => { A.flat = keep[i][0]; A.up.matrix.copy(keep[i][1]); A.lo.matrix.copy(keep[i][2]); A.hand.matrix.copy(keep[i][3]); });
+  }
   // two bones from the shoulder to the hand: the elbow out and back, away from the island
   ik(A, T0) {
     // (NOTES 228) T0 is where the fingertips come down. The wrist sits back toward the shoulder and above it by how flat
@@ -260,6 +279,7 @@ export class Raid {
       else A.T = A.T ? A.T.lerp(T, A.act ? 1 : Math.min(1, dt * 5)) : T.clone();
       A.flat += (flat - A.flat) * Math.min(1, dt * (flat > A.flat ? 16 : 6)); this.ik(A, A.T);
     }
+    if (this.rig) { this.king.updateMatrixWorld(true); this.rig.pose(this.rigMats()); }
     // the beam: from its eyes to wherever the sweep has got to
     { const B = this.track('beams', time);
       if (B) { const e = this.eyes[0].getWorldPosition(V3(0, 0, 0)).add(this.eyes[1].getWorldPosition(V3(0, 0, 0))).multiplyScalar(0.5), p = B.p.clone(), d = p.clone().sub(e), w = (0.25 + 0.75 * B.k) * (1 + Math.sin(time * 41) * 0.08 + Math.sin(time * 67) * 0.05);
