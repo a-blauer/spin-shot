@@ -2431,3 +2431,9 @@ Still to do from the same review (the user's list): the hand shapes while carryi
 - Leaderboard: the numbers were already shared (presence `kl`, `dm`; Ghost.kills / Ghost.dmg) and drawn on the Tab screen (hud.drawLeaderboard), but not after a game. Now: a LEADERBOARD panel in the level-clear window (level_done.js `board`, refreshed while open since teammates' totals arrive a moment later) and the same board on the death screen (top right).
 - Damage is now `Player.dmgAll`: everything dealDamage lands (guns, melee, spells, procs). It was the per-gun `runDmg` total, which left out anything not from a gun. Each player counts their own and shares it.
 - Checked with two fake teammates (tests/r212/lb.json). Not checked with real players connected.
+
+## 213. Co-op teammates get mods
+- The user: co-op partners were not getting mods. Cause (player.js sporeDrop): nearly every mod comes from the level's one certain drop (NOTES 175), which waits for `g.killed` to pass a share of `g.toSpawn`. A teammate's game counts only the kills that are theirs (plus bosses) and is never given the horde's size, so the count was never reached; they were left with the 0.04% random roll. The level 1 tutorial drop had the same fault.
+- Now a teammate (net.role 'client') goes by their own kills: the certain mod drops at a kill between their 4th and 15th; the tutorial mod at their 6th. The host and solo play are unchanged.
+- `Player.guarMod()`, called from `Game.levelComplete` for everyone: if the certain mod never dropped (few kills, a fast clear), it is handed over at the clear.
+- Checked by setting the role to client in the harness (tests/r213/coopmods.json): dropped at kill 11, fallback grants once. Not checked with two real players.

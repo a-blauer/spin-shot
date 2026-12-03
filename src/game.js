@@ -385,6 +385,7 @@ export class Game {
     const F = this.final; if (F) { F.active = false; F.done = true; F.beam = null; F.safeR = 0; }
     for (const E of this.enemies) if (!E.dead && !E.isBoss) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); }
     this.hazards.list.forEach((H) => { H.life = Math.min(H.life, H.age + 0.1); });
+    if (this.descent && this.descent.level && this.player.guarMod) this.player.guarMod();   // (NOTES 213) the level's certain mod, if it never dropped
     if (this.pickups) this.pickups.collectLoot();   // loot left lying about comes home with you
     this.victory = true; this.levelDone = true; Meta.won(this.map.id, difficulty()); Meta.dailyRound(this.round, true); Meta.runWon(this.descent ? 'descent' : 'survival', this.mapId, difficulty(), mutators());
     if (!(this.descent && this.descent.level)) { this.audio.play('S_LevelUp', 1); this.player.addShake(2.5); this.hitstop = 0.4; }   // going home from a level: no chime, no shake, no freeze (NOTES 143)
