@@ -71,6 +71,15 @@ const CSS = `
 #mb .sock.full i { position: absolute; top: 5px; right: 7px; font: 700 12px "Barlow Condensed", sans-serif; font-style: normal; color: #fff3c4; }
 #mb .sock.lock { background: repeating-linear-gradient(135deg, rgba(0,0,0,.35) 0 6px, rgba(0,0,0,.5) 6px 12px); box-shadow: inset 0 3px 8px rgba(0,0,0,.8), inset 0 0 0 2px rgba(120,100,70,.4); color: #9a8a70; }
 #mb .sock.lock svg { margin-bottom: 3px; }
+/* (NOTES 208) a fitted socket is a column: the mod, then its own rank-up button, so nobody scrolls to the drawer for it */
+#mb .scol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#mb .scol .sock { width: 100%; }
+#mb .sock.full .off { position: absolute; top: 4px; left: 6px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.55); color: #f2e8d5; font: 700 14px/18px "Barlow Condensed", sans-serif; text-align: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+#mb .scol .uk-btn { padding: 6px 4px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+#mb .tag .own { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 7px; font: 700 13px "Barlow Condensed", sans-serif; color: #5a4a2c; }
+#mb .tag .own .n { padding: 1px 8px; border-radius: 10px; background: rgba(60,40,20,.16); color: #3a2a12; }
+#mb .tag .own .n.many { background: var(--h); color: #10180f; box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+#mb .tag .own .pips { display: inline-flex; gap: 3px; } #mb .tag .own .pips i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #5a4a2c; } #mb .tag .own .pips i.u { background: #5a4a2c; }
 /* the drawer */
 #mb .drawer h3 { display: flex; align-items: baseline; gap: 10px; margin: 6px 2px 8px; font: 900 22px "Fraunces", serif; color: #f6e6c4; }
 #mb .drawer h3 small { font: 600 15px "Barlow Condensed", sans-serif; color: #c8b896; }
@@ -150,7 +159,8 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     h += `</div></div><div class="rail" style="grid-template-columns:repeat(${AT.length}, minmax(0, 118px))">`;   // as many sockets as it can ever have (a gun five, a class eight)
     for (let i = 0; i < AT.length; i++) {
       if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
-      else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id); h += `<div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, Meta.modLevel(id), W))}. Click to take it off."><i>${Meta.modLevel(id)}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div>`; }
+      else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
+        h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span><i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `Rank up ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
       else h += '<div class="sock empty">Empty</div>';
     }
     h += '</div>';
@@ -178,14 +188,16 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
         if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>Drops from enemies. Elites and bosses drop more.</p></div>`; continue; }
         const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, sp = Meta.modSpare(M.id), home = !me && !on ? Meta.modHome(M.id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, M.id) : null;   // one gun at a time (NOTES 127)
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">EQUIPPED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
+        const copies = me ? 1 : Meta.modCopies(M.id), homes = me ? [] : Meta.modHomes(M.id), used = homes.length;
+        if (!me) h += `<div class="own"><span class="n${copies > 1 ? ' many' : ''}">Owned x${copies}</span><span class="pips" title="${used} of ${copies} in use">${Array.from({ length: Math.min(copies, 8) }, (_, k) => `<i class="${k < used ? 'u' : ''}"></i>`).join('')}</span><span>${used ? `On ${homes.map(esc).join(', ')}` : 'Not on a gun'}</span></div>`;
         h += `<p>${esc(modLine(M.id, lv, W))}${max ? '' : `<em>Next rank: ${esc(modLine(M.id, lv + 1, W))}</em>`}</p>`;
-        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}" ${blk ? 'disabled' : ''} title="${blk ? `On ${esc(blk)}, which is in your loadout. Take it off there first.` : home ? `On ${esc(home)}. Equipping it here takes it off there.` : ''}">${on ? 'Unequip' : blk ? 'In use' : home ? 'Move here' : 'Equip'}</button>${on && !me && Meta.canTwin(gun, M.id) ? `<button class="uk-btn wear" data-twin="${M.id}" title="The Moss Ring lets one mod sit twice on a gun.">Equip twice</button>` : ''}</div>${home ? `<span class="home">On ${esc(home)}</span>` : ''}`;
-        if (sp) h += `<button class="rec" data-rec="${M.id}">Recycle a spare (${sp}) for ${RECYCLE} spores</button>`;
+        h += `<div class="row"><button class="uk-btn" data-up="${M.id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `${ukSpore(16)} ${fmt(c)}`}</button><button class="uk-btn wear${on ? ' on' : ''}" data-fit="${M.id}" ${blk ? 'disabled' : ''} title="${blk ? `Every copy is on a gun in your loadout. Take one off first, or find another copy.` : home ? `Every copy is in use. Equipping it here takes it off ${esc(home)}.` : ''}">${on ? 'Unequip' : blk ? 'All in use' : home ? `Move from ${esc(home)}` : 'Equip'}</button>${on && !me && Meta.canTwin(gun, M.id) ? `<button class="uk-btn wear" data-twin="${M.id}" title="The Moss Ring lets one mod sit twice on a gun.">Equip twice</button>` : ''}</div>`;
+        if (sp && (me || Meta.modFree(M.id) > 0)) h += `<button class="rec" data-rec="${M.id}">Recycle a spare copy for ${RECYCLE} spores</button>`;
         h += '</div>';
       }
       h += '</div>';
     }
-    h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod sits on one gun at a time. Take it off a gun in your loadout to use it elsewhere. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
+    h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'Each copy of a mod fits one gun: own two and it can be on two guns at once. Ranks are shared by every copy. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {

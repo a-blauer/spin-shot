@@ -1243,6 +1243,7 @@ async function goVillage() {
   enterVillage();
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
+if (TEST) window.__modBench = modBench;
 // anything unlocked is given at once, with the popup (NOTES 127): on coming home, on opening a window, on closing one
 addEventListener('keydown', (e) => { if (claimEl.style.display !== 'flex') return; if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyF' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = claimEl.querySelector('#cok'); if (b) b.click(); } }, true);   // the unlock card closes from the keyboard too
 function autoUnlock(delay = 0) { const got = []; for (let k = 0; k < 12; k++) { const L = Meta.claimAll(); if (!L.length) break; got.push(...L); } if (got.length) setTimeout(() => showClaim(got), delay); return got.length; }   // renown from one can reach a rank: keep going
