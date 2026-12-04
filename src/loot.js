@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
+import { modOf } from './mods.js';
 
 // what each kind looks like and what its card says
 export const LOOT_HUE = { mod: '#8affc1', mat: '#ffcf7a', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff' };
@@ -33,6 +34,11 @@ export function lootMesh(L) {
 export function grantLoot(P, L) {
   const D = P.game;
   if (L.kind === 'mod') {
+    if (modOf(L.id) && modOf(L.id).key) {   // (NOTES 260) a keystone: one is all you need, so another copy pays spores
+      if (Meta.modLevel(L.id)) { const n = 300; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Keystone you already have: ${n} spores instead.`); P.play('S_Part', 0.7); }
+      else { Meta.giveMod(L.id); (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New keystone! Set it in a gun\u2019s keystone socket at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 0.9); }
+      return;
+    }
     if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod. Equip it at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 1.1); }
     else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate. Recycle it for spores at the Mutation Bench.'); P.play('S_Part', 0.7); }
   } else if (L.kind === 'mat') { Meta.addMat(L.id); (P.matsRun = P.matsRun || []).push(L.id); pop(L, L.name, 'For the Jeweler.'); P.play('S_Part', 0.8, 1.2); }

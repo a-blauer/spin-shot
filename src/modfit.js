@@ -17,3 +17,14 @@ export function modNote(id, W) {
   if (id === 'size') { if (own && !/fireProjectile|ProjSize/.test(code)) return 'It fires its own way and its size is fixed.'; return ''; }
   return '';
 }
+// (NOTES 260) a keystone that would break this gun's special, or do nothing on it: '' when it works, else the reason.
+// A refused keystone can still sit in the socket; it does nothing until it is on a gun that takes it.
+export function keyNote(id, W) {
+  if (!W) return '';
+  const n = W.name, free = !!(SIG[n] && SIG[n].free), oneShot = W.mag <= 1;
+  if (id === 'k_bottom') { if (free) return 'It uses no ammo.'; if (n === 'Saloon Six') return 'Its special needs the cylinder to run down.'; if (n === 'Fan of Knives') return 'Its special is the reload.'; }
+  if (id === 'k_through' && (n === 'Come-Back Kid' || n === 'Whaler')) return 'It already goes through everything.';
+  if (id === 'k_marks') { if (['Sidewinders', 'Quarter Horse', 'Intervention'].includes(n)) return 'Its special decides its crits.'; if (W.mode === 'Chain' || W.mode === 'Flame' || n === 'Bear Trap') return 'None of its damage can land on a head.'; }
+  if (id === 'k_spin') { if (n === 'Stampede') return 'Its special already builds fire rate.'; if (oneShot) return 'It fires once between reloads, so it never spins up.'; }
+  return '';
+}

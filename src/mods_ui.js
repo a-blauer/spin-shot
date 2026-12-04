@@ -6,8 +6,8 @@ import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
-import { modOf } from './mods.js';
-import { modNote } from './modfit.js';
+import { modOf, KEY_MODS, KEY_AT } from './mods.js';
+import { modNote, keyNote } from './modfit.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
 import { FUSIONS, TRIOS, duoOf } from './cores.js';
@@ -85,6 +85,16 @@ const CSS = `
 #mb .tag .own .n { padding: 1px 8px; border-radius: 10px; background: rgba(60,40,20,.16); color: #3a2a12; }
 #mb .tag .own .n.many { background: var(--h); color: #10180f; box-shadow: 0 1px 0 rgba(0,0,0,.35); }
 #mb .tag .own .pips { display: inline-flex; gap: 3px; } #mb .tag .own .pips i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #5a4a2c; } #mb .tag .own .pips i.u { background: #5a4a2c; }
+/* (NOTES 260) the keystone socket */
+#mb .krow { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 18px 14px 20px 12px; background: linear-gradient(90deg, rgba(60,36,80,.55), rgba(20,14,26,.5)); box-shadow: inset 0 0 0 2px rgba(217,168,255,.45); color: #d8c8e8; font-size: 14px; line-height: 1.3; }
+#mb .krow b { display: block; font: 800 17px "Fraunces", serif; color: #ead8ff; }
+#mb .krow .modart { width: 64px; height: 64px; flex: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
+#mb .krow.full { cursor: pointer; position: relative; box-shadow: inset 0 0 0 2px var(--h), 0 0 16px color-mix(in srgb, var(--h) 35%, transparent); } #mb .krow.full:hover { filter: brightness(1.1); }
+#mb .krow .off { position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.55); color: #f2e8d5; font: 700 15px/20px "Barlow Condensed", sans-serif; text-align: center; }
+#mb .krow .kplus { font: 400 34px "Fraunces", serif; color: rgba(217,168,255,.6); width: 64px; text-align: center; }
+#mb .krow.lock { filter: saturate(.4); opacity: .85; } #mb .krow.lock svg { flex: none; }
+#mb .krow .kbad { display: block; margin-top: 4px; color: #ffb4a0; font-weight: 700; }
+#mb .tag.key .win { background: radial-gradient(circle at 50% 50%, #2e2238, #100c14); }
 /* the drawer */
 #mb .drawer h3 { display: flex; align-items: baseline; gap: 10px; margin: 6px 2px 8px; font: 900 22px "Fraunces", serif; color: #f6e6c4; }
 #mb .drawer h3 small { font: 600 15px "Barlow Condensed", sans-serif; color: #c8b896; }
@@ -173,6 +183,13 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       else h += '<div class="sock empty">Empty</div>';
     }
     h += '</div>';
+    // (NOTES 260) the keystone socket: one per gun, from gun level KEY_AT
+    if (!me) {
+      const kid = Meta.keyOn(gun), K = kid && modOf(kid), lvl = I.level, kn = kid ? keyNote(kid, W) : '';
+      if (lvl < KEY_AT) h += `<div class="krow lock">${ukLock('#8a7a60')}<div><b>Keystone socket</b>Opens at gun level ${KEY_AT}. A keystone changes how the gun works, at a cost.</div></div>`;
+      else if (K) h += `<div class="krow full" data-key="${kid}" style="--h:${MOD_HUE[kid]}" title="Click to take it out">${modArt(kid, { glow: false })}<div><b>Keystone: ${esc(K.name)}</b>${esc(modLine(kid, 1, W))}${kn ? `<span class="kbad">Does nothing on this gun. ${esc(kn)}</span>` : ''}</div><span class="off">&times;</span></div>`;
+      else h += `<div class="krow empty"><span class="kplus">+</span><div><b>Keystone socket</b>${KEY_MODS.some((m) => Meta.modLevel(m.id)) ? 'Empty. Pick a keystone below.' : 'Empty. Keystones drop from champions and bosses.'}</div></div>`;
+    }
     // two elements on this gun (fitted, or in its hybrid): what they set off together (NOTES 144)
     if (!me) {
       const Hy = Meta.hybridOf(gun), els = [...new Set(fitted.filter(Boolean).concat(Hy ? [Hy.a, Hy.b] : []).map((id) => (GUN_MODS.find((m) => m.id === id) || {}).el).filter(Boolean))];
@@ -186,6 +203,19 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       }
     }
     h += `<div class="drawer"><h3>${sp ? 'Spell mods' : me ? 'Character mods' : 'Gun mods'}<small>${owned.length} of ${LIST.length} found</small></h3>`;
+    // ---- (NOTES 260) keystones first: one per gun, no ranks
+    if (!me) {
+      const kid = Meta.keyOn(gun), open = I.level >= KEY_AT;
+      h += '<div class="fam">KEYSTONES</div><div class="grid">';
+      for (const M of KEY_MODS) {
+        if (!Meta.modLevel(M.id)) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>A keystone. Drops from champions and bosses.</p></div>`; continue; }
+        const on = kid === M.id, kn = keyNote(M.id, W), homes = Meta.keyHomes ? Meta.keyHomes(M.id) : [];
+        h += `<div class="tag uk-parch key${on ? ' on' : ''}" style="--h:${MOD_HUE[M.id]}">${on ? '<span class="fit">SET</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="own"><span class="n many">Keystone</span><span>${homes.length ? `On ${homes.map(esc).join(', ')}` : 'Not on a gun'}</span></div>`;
+        if (kn) h += `<div class="nouse">Does nothing on this gun. ${esc(kn)}</div>`;
+        h += `<p>${esc(modLine(M.id, 1, W))}</p><div class="row"><button class="uk-btn wear${on ? ' on' : ''}" data-key="${M.id}" ${open ? '' : 'disabled'} title="${open ? '' : `Opens at gun level ${KEY_AT}`}">${on ? 'Remove' : open ? 'Set' : `Gun level ${KEY_AT}`}</button></div></div>`;
+      }
+      h += '</div>';
+    }
     // ---- the drawer, by family
     const fams = sp ? ['Spell'] : me ? ['Body'] : FAMS_GUN;
     for (const F of fams) {
@@ -212,12 +242,13 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     void W; el.innerHTML = h;
   }
   el.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-a],[data-up],[data-fit],[data-twin],[data-gun],[data-rec]'); if (!t) { if (e.target === el) close(); return; }
+    const t = e.target.closest('[data-a],[data-up],[data-fit],[data-twin],[data-gun],[data-rec],[data-key]'); if (!t) { if (e.target === el) close(); return; }
     if (t.dataset.a === 'close') { close(); return; }
     if (t.dataset.gun) { gun = t.dataset.gun; sound('S_UIMove'); }
     else if (t.dataset.up) { if (Meta.upgradeMod(t.dataset.up)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.twin) { if (Meta.twinMod(gun, t.dataset.twin)) sound('S_UISelect'); else sound('S_Deny'); }
     else if (t.dataset.fit) { if (gun === '@spells' ? Meta.toggleSpellMod(Meta.cls(), t.dataset.fit) : gun === '@me' ? Meta.toggleBodyMod(Meta.cls(), t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
+    else if (t.dataset.key) { if (Meta.setKey(gun, t.dataset.key)) sound('S_UISelect'); else sound('S_Deny'); }
     else if (t.dataset.rec) { if (Meta.recycleMod(t.dataset.rec)) sound('S_Cash'); }
     const sc = el.querySelector('.main'), y = sc ? sc.scrollTop : 0, rk = el.querySelector('.rack'), ry = rk ? rk.scrollTop : 0;
     render(); if (onChange) onChange();

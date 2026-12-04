@@ -13,7 +13,7 @@ import { MAT, PIECE } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -596,9 +596,13 @@ export const Meta = {
   giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id) || this.modFree(id) < 1) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },   // only a copy that is not on a gun
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
+  // (NOTES 260) a gun's keystone: one socket, open from gun level KEY_AT; a keystone you own fits every gun
+  keyOn(gun) { const id = S.keyGun && S.keyGun[gun]; return id && this.modLevel(id) > 0 && this.gunLevelInfo(gun).level >= KEY_AT ? id : null; },
+  setKey(gun, id) { if (!gun || (id && (!this.modLevel(id) || !modOf(id) || !modOf(id).key)) || this.gunLevelInfo(gun).level < KEY_AT) return false; S.keyGun = S.keyGun || {}; if (!id || S.keyGun[gun] === id) delete S.keyGun[gun]; else S.keyGun[gun] = id; dirty = true; this.save(); return true; },
+  keyHomes(id) { const K = S.keyGun || {}; return Object.keys(K).filter((g) => K[g] === id && this.ownsGun(g)); },
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
     const cap = this.gunSlots(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), seen = {}; let doubled = false;
-    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled)) return false; if (n === 2) doubled = true; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
+    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled)) return false; if (n === 2) doubled = true; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
   // the Crystal Ring (the Moss Ring until NOTES 218): a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
   canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && new Set(E).size === E.length && E.length < this.gunSlots(gun); },
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
@@ -616,11 +620,11 @@ export const Meta = {
   modFree(id) { const m = modOf(id); if (m && m.body) return 1; return this.modCopies(id) - this.modHomes(id).length; },   // copies not on any gun
   modHome(id, except) { const H = this.modHomes(id, except); if (H.length < this.modCopies(id)) return null; const L = this.loadout(); return H.find((g) => !L.includes(g)) || H[0] || null; },   // the gun a copy would have to come off to fit it here (null: a copy is free)
   modBlocked(gun, id) { const h = this.modHome(id, gun); return h && this.loadout().includes(h) ? h : null; },
-  toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body) return false;
+  toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body || modOf(id).key) return false;
     S.modsGun = S.modsGun || {};
     if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; if (this.modsOn(gun).length >= this.gunSlots(gun)) return false; const h = this.modHome(id, gun); if (h) S.modsGun[h] = (S.modsGun[h] || []).filter((k) => k !== id); this.bump('fits'); }
     const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.gunSlots(gun)) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
-  upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
+  upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
   clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] > was && CLASS_AT[k] <= n)); },

@@ -42,6 +42,16 @@ export const MODS = [
   { id: 'hair', name: 'Light Trigger', stats: [['FireRate', 0, 0.09], ['MagSize', -0.25, 0]], fam: 'Trade-off', text: 'fire rate' },
   { id: 'drum', name: 'Drum Feed', stats: [['MagSize', 0, 0.15], ['ReloadSpeed', -0.25, 0]], fam: 'Trade-off', text: 'magazine size' },
   { id: 'light', name: 'Speed Loader', stats: [['ReloadSpeed', 0, 0.1], ['Damage', -0.12, 0]], fam: 'Trade-off', text: 'reload speed' },
+  // (NOTES 260) keystones: one per gun, in its own socket from gun level 12. Each changes a rule and has a cost. No ranks:
+  // found only (champions, bosses, rarely elites), and one you own fits every gun. player.js reads `keyId`.
+  { id: 'k_glass', name: 'Glass Cannon', key: true, fam: 'Keystone', line: () => 'x1.5 damage from this gun. You take 35% more damage while you hold it.' },
+  { id: 'k_bottom', name: 'Bottomless', key: true, fam: 'Keystone', line: () => 'No reloads: every shot comes straight from your reserve. -30% fire rate.' },
+  { id: 'k_through', name: 'Through and Through', key: true, fam: 'Keystone', line: () => '+2 enemies pierced and +1 bounce on every shot. x0.7 damage.' },
+  { id: 'k_sat', name: 'Saturate', key: true, fam: 'Keystone', line: () => 'Element mods on this gun trigger 75% more often, but no two elements react while you hold it.' },
+  { id: 'k_cull', name: 'Culling', key: true, fam: 'Keystone', line: () => 'A hit that leaves an enemy under 15% health kills it (not champions or bosses). x0.85 damage.' },
+  { id: 'k_marks', name: 'Marksman', key: true, fam: 'Keystone', line: () => 'No random crits. Every headshot is a crit.' },
+  { id: 'k_mom', name: 'Momentum', key: true, fam: 'Keystone', line: () => 'Up to +75% damage the faster you move (+54% at a run). -25% damage while standing still.' },
+  { id: 'k_spin', name: 'Spin Up', key: true, fam: 'Keystone', line: () => 'Fire rate starts at -30% and climbs to +60% over 2 s of firing.' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
   { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },
   { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'shield at most: kills build it up, and it fades when the killing stops or slows' },
@@ -66,12 +76,15 @@ export const MODS = [
   { id: 'ult_dur', name: 'Wild Magic: Duration', stat: 'WildDur', per: 0.05, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic duration' },
   { id: 'ult_pow', name: 'Wild Magic: Power', stat: 'WildPower', per: 0.08, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic damage from spell power' },
 ];
-export const GUN_MODS = MODS.filter((m) => !m.body && !m.spell), BODY_MODS = MODS.filter((m) => m.body), SPELL_MODS = MODS.filter((m) => m.spell);
+export const KEY_MODS = MODS.filter((m) => m.key), KEY_AT = 12;
+export const GUN_MODS = MODS.filter((m) => !m.body && !m.spell && !m.key), BODY_MODS = MODS.filter((m) => m.body), SPELL_MODS = MODS.filter((m) => m.spell);
 // spell sockets, by the class's level: they open with the class's four spells
 export const SPELL_SLOT_AT = [1, 3, 5, 8];
 export const spellSlots = (clsLv) => SPELL_SLOT_AT.filter((n) => clsLv >= n).length;
 // what can drop for a class: every general mod, and that class's own spell mods
-export const dropPool = (cls) => MODS.filter((m) => !m.cls || m.cls === cls);
+export const dropPool = (cls) => MODS.filter((m) => (!m.cls || m.cls === cls) && !m.key);
+// (NOTES 260) a keystone's chance from a kill, on its own roll
+export const keyChance = (E) => (E.isBoss ? 0.15 : E.champion ? 0.1 : E.elite ? 0.004 : 0);
 // character slots, by the class's level: two to start, one more at class levels 5, 10, 15, 20, 30 and 40
 export const BODY_SLOT_AT = [1, 1, 5, 10];   // (NOTES 249) four character mod slots at most (was eight, the last at class level 40)
 export const bodySlots = (clsLv) => BODY_SLOT_AT.filter((n) => clsLv >= n).length;
@@ -103,7 +116,7 @@ export const modSlots = (gunLv, rarity) => Math.min(slotCap(rarity), SLOT_AT.fil
 // what one mod at a rank adds, as [stat, amount], and how it reads
 export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M.base || 0) + M.per * lv] : null; };
 // every [stat, amount] one mod at a rank adds: most mods add one stat, a trade-off adds two (its cost does not scale)
-export const modStats = (id, lv) => { const M = modOf(id); if (!M) return []; return M.stats ? M.stats.map(([k, b, p]) => [k, b + p * lv]) : [[M.stat, (M.base || 0) + M.per * lv]]; };
+export const modStats = (id, lv) => { const M = modOf(id); if (!M || M.key) return []; return M.stats ? M.stats.map(([k, b, p]) => [k, b + p * lv]) : [[M.stat, (M.base || 0) + M.per * lv]]; };
 const STAT_WORD = { Damage: 'damage', ReloadSpeed: 'reload speed', FireRate: 'fire rate', MagSize: 'magazine size' };
 // W: the gun it is on, for an element's real chance on that gun
 export const modLine = (id, lv, W) => {

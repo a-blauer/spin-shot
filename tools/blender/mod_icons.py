@@ -378,6 +378,52 @@ def I_light():   # Speed Loader: a loader holding six rounds nose-down, arrows o
     a = math.radians(60 * i); bullet(L=0.9, r=0.14, loc=(0.4 * math.cos(a), 0.4 * math.sin(a), 0.45), rot=(0, 90, 0))
   for x in (-1.0, 1.0): tube([(x, -0.3, 0.7), (x, -0.3, -0.5)], 0.05, glow('#e6d27a', 3)); [cone_tip((x, -0.3, -0.5), (0, 0, -1), 0.13, 0.25, glow('#e6d27a', 3)) for _ in (0,)]
 
+# ---- keystones (NOTES 260): each sits on a carved keystone of violet stone
+def keystone():
+  out = [(-0.72, 1.05), (0.72, 1.05), (0.5, -1.05), (-0.5, -1.05)]
+  puff(out, 0.3, mat('kstone', '#5a4a6e', 0, 0.55, coat=0.3), (0, 0.45, 0), bev=0.1, seg=4)
+  puff([(x * 0.86, z * 0.88) for x, z in out], 0.08, mat('kface', '#2e2440', 0, 0.5, coat=0.4), (0, 0.28, 0), bev=0.03)
+  tube([(x * 0.93, 0.25, z * 0.95) for x, z in out], 0.03, glow('#d9a8ff', 3), cyclic=True)
+def I_k_glass():
+  keystone(); g = glass('#dff4ff')
+  cyl(0.24, 1.3, g, (0.15, 0, 0.2), (0, 70, 0), r2=0.3, bev=0.04); sph(0.32, g, (-0.45, 0, -0.02))
+  for x in (-0.35, 0.25): cyl(0.3, 0.1, WOOD(), (x, -0.32, -0.42), (90, 0, 0), bev=0.02)
+  tube([(0.2, -0.32, 0.25), (0.35, -0.32, 0.1), (0.3, -0.32, -0.05)], 0.02, glow('#ffffff', 5))
+def I_k_bottom():
+  keystone()
+  tube([(0.6 * math.sin(t), -0.2, 0.25 + 0.28 * math.sin(2 * t)) for t in [2 * math.pi * i / 64 for i in range(64)]], 0.08, glow('#d9a8ff', 3), cyclic=True)
+  for i in range(5): bullet(L=0.5, r=0.08, loc=(-0.5 + 0.25 * i, -0.3, -0.75), rot=(0, -90, 0))
+def I_k_through():
+  keystone()
+  for x in (-0.4, 0.05, 0.5): box(0.12, 0.4, 0.9, mat('plank', '#b07a42', 0, 0.65), (x, -0.1, 0.1), bev=0.03)
+  tube([(-1.0, -0.2, 0.1), (0.75, -0.2, 0.1), (1.0, -0.2, 0.6)], 0.035, glow('#4ad0ff', 3)); bullet(L=0.55, r=0.09, loc=(0.85, -0.2, 0.45), rot=(0, -60, 0))
+def I_k_sat():
+  keystone()
+  cyl(0.55, 0.7, glass('#eef6ff'), (0, -0.1, -0.25), r2=0.35, bev=0.03); cyl(0.14, 0.35, glass('#eef6ff'), (0, -0.1, 0.25), bev=0.02)
+  for (x, z, c) in ((-0.2, -0.35, '#ff7a1a'), (0.2, -0.4, '#7fd8ff'), (0.0, -0.1, '#e0303a'), (0.15, -0.15, '#9a8cff')): sph(0.17, glow(c, 3), (x, -0.1, z))
+  for (x, z, c) in ((-0.3, 0.75, '#ff7a1a'), (0.3, 0.85, '#9a8cff'), (0.0, 0.6, '#7fd8ff')): puff(drop(0.15), 0.1, glow(c, 3), (x, -0.25, z), bev=0.03)
+def I_k_cull():
+  keystone()
+  cyl(0.05, 1.8, WOOD(), (0.15, -0.2, -0.05), (0, 18, 0), bev=0.0)
+  blade = chaikin([(0.4, 0.85), (-0.2, 0.95), (-0.75, 0.7), (-0.95, 0.35), (-0.55, 0.55), (-0.1, 0.65), (0.35, 0.62)], 2)
+  puff(blade, 0.06, STEEL(), (0, -0.25, 0), bev=0.02); tube([(x, -0.3, z - 0.02) for x, z in blade[2:9]], 0.015, glow('#d9a8ff', 4))
+def I_k_marks():
+  keystone(); bone = mat('bone', '#efe6d0', 0, 0.5, coat=0.2)
+  sph(0.38, bone, (0, -0.15, 0.1)); box(0.4, 0.3, 0.22, bone, (0, -0.2, -0.22), bev=0.08)
+  for x in (-0.14, 0.14): sph(0.09, DARK(), (0, -0.45, 0.06) if False else (x, -0.46, 0.06), (1, 0.5, 1.1))
+  torus(0.62, 0.035, glow('#ffd24d', 4), (0, -0.4, 0.05), (90, 0, 0))
+  for a in (0, 90, 180, 270): box(0.3 if a % 180 == 0 else 0.05, 0.05, 0.05 if a % 180 == 0 else 0.3, glow('#ffd24d', 4), (0.75 * math.cos(math.radians(a)), -0.4, 0.05 + 0.75 * math.sin(math.radians(a))), bev=0.01)
+def I_k_mom():
+  keystone()
+  for i, x in enumerate((-0.45, 0.0, 0.45)): puff([(-0.18, 0.4), (0.22, 0.0), (-0.18, -0.4), (-0.02, -0.4), (0.38, 0.0), (-0.02, 0.4)], 0.14, glow('#ffb347', 2 + i), (x, -0.25, 0.05), bev=0.03)
+  for z in (-0.65, 0.75): tube([(-0.8, -0.25, z), (0.6, -0.25, z)], 0.03, glow('#ffb347', 3))
+def I_k_spin():
+  keystone()
+  for i in range(6):
+    a = math.radians(60 * i); cyl(0.11, 1.4, DSTEEL(), (0.3 * math.cos(a), -0.2 + 0.3 * math.sin(a) * 0.4, 0.05 + 0.3 * math.sin(a)), (0, 90, 0), bev=0.02)
+  cyl(0.42, 0.14, STEEL(), (-0.45, -0.2, 0.05), (0, 90, 0), bev=0.03); cyl(0.42, 0.14, STEEL(), (0.45, -0.2, 0.05), (0, 90, 0), bev=0.03)
+  for a0 in (40, 220): tube(arc_pts(0.75, a0, a0 + 100, y=-0.5), 0.04, glow('#d9a8ff', 4))
+
 # ---- items (NOTES 126): the Lectern's two resources
 def I_binding():   # a Myconid Binding: a knot of pale mycelium cord with little caps growing on it
   m = mat('cord', '#e8dcc0', 0, 0.55, coat=0.2)
@@ -395,7 +441,7 @@ def I_shard():   # a Psiloshard: a blue-violet crystal shard that glows from ins
   sph(0.5, mat('rock', '#4a4048', 0, 0.8), (0, 0.1, -1.0), (1.5, 0.9, 0.4))
   for (x, z, s2) in ((0.9, 0.9, 0.22), (-0.9, 1.0, 0.16)): puff(star(4, s2, s2 * 0.28), 0.05, glow('#e0d0ff', 5), (x, -0.4, z), bev=0.015)
 HUE.update({'binding': '#bfff9a', 'shard': '#9a7aff'})
-HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')})
+HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')}); HUE.update({k: '#d9a8ff' for k in ('k_glass', 'k_bottom', 'k_through', 'k_sat', 'k_cull', 'k_marks', 'k_mom', 'k_spin')})
 ICONS = {k[2:]: v for k, v in globals().items() if k.startswith('I_')}
 
 # ------------------------------------------------------------------ render
