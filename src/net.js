@@ -187,7 +187,7 @@ export const Net = {
       this.tp = 0.1;
       this.started = true;
       this.room.presence({ isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(P.pos.x), y: Math.round(P.pos.y), z: Math.round(P.pos.z), yaw: Math.round(P.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
-      if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100]) }); this.hits.clear(); }
+      if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100, h.ap ? 1 : 0, Math.round(h.s || 0)]) }); this.hits.clear(); }
     }
     if (this.role === 'host') {
       this.te -= dt; this.ts -= dt; this.tl -= dt;
@@ -205,7 +205,7 @@ export const Net = {
     const g = this.game, all = g.enemies.filter((E) => !E.dead), n = Math.max(1, Math.ceil(all.length / 45));
     this.seq++;
     for (let i = 0; i < n; i++) {
-      this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0), E.bossIndex, E.affixes | 0,
+      this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
         (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth)]) });
     }
@@ -214,9 +214,10 @@ export const Net = {
   hostHit(h, peer) {
     if (!Array.isArray(h)) return;
     const E = this.game.enemies.find((e) => e.id === h[0]); if (!E || E.dead) return;
-    E._netHit = peer;
-    E.takeHit(num(h[1], 0, 200000), E.pos, new THREE.Vector3(num(h[3], -1, 1), 0, num(h[4], -1, 1)), !!h[2]);
-    E._netHit = null;
+    E._netHit = peer; E.apHit = !!h[5]; const dir = new THREE.Vector3(num(h[3], -1, 1), 0, num(h[4], -1, 1)), a = num(h[1], 0, 200000), sh = num(h[6], 0, 200000);
+    if (a > 0 || !sh) E.takeHit(a, E.pos, dir, !!h[2]);
+    if (sh > 0 && !E.dead) { E.hitEl = 'shock'; E.takeHit(sh, E.pos, dir, false); E.hitEl = null; }
+    E._netHit = null; E.apHit = false;
   },
   // a teammate fired: flash at their muzzle, a tracer down their line of sight, and the report of their gun
   ghostShot(G) {
@@ -259,9 +260,9 @@ export const Net = {
     E._netHit = null;
   },
   // ---------------------------------------------------------------- client: mirrors
-  sendHit(E, amount, fromDir, headshot) {
-    const h = this.hits.get(E.id) || { a: 0, hs: 0, x: 0, z: 0 };
-    h.a += amount; if (headshot) h.hs = 1; h.x = fromDir.x; h.z = fromDir.z; this.hits.set(E.id, h);
+  sendHit(E, amount, fromDir, headshot, ap, el) {
+    const h = this.hits.get(E.id) || { a: 0, hs: 0, x: 0, z: 0, ap: 0, s: 0 };
+    if (el === 'shock') h.s += amount; else h.a += amount; if (headshot) h.hs = 1; if (ap) h.ap = 1; h.x = fromDir.x; h.z = fromDir.z; this.hits.set(E.id, h);   // (NOTES 263) lightning and armour-piercing go separately: the host's copy has the shield and the armour
     E.health = Math.max(1, E.health - amount); E.sinceHit = 0;
     if (fromDir.lengthSq() > 0) E.lastHitDir.copy(fromDir);
     E.puppet.hurt(Math.min(1, Math.max(0.25, amount / Math.max(E.maxHealth * 0.25, 1))));
@@ -276,9 +277,9 @@ export const Net = {
       const id = num(r[0]); this.snap.ids.add(id);
       let E = g.enemies.find((e) => e.id === id);
       if (!E) {
-        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 7) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
+        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 15) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
         this.remoteSpawn = true;
-        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true;
+        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : fl & 8 ? 0.6 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true; if (fl & 8) E.swarm = true;
         this.remoteSpawn = false;
         E.id = id; E.remote = true; E.netPos = E.pos.clone(); g.enemies.push(E);
         if (E.isBoss) { if (g.boss && !g.boss.dead && g.boss.bossIndex === E.bossIndex && g.boss.boss && g.boss.boss.mech === 'split') { E.splitRoot = g.boss.splitRoot || g.boss; E.introDone = true; E.splitRoot.splitMax = (E.splitRoot.splitMax || 0) + E.maxHealth; } else g.boss = E; }

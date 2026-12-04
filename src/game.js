@@ -4,6 +4,7 @@ import { traitsPlayerTick } from './traits.js';
 import { rollBuff } from './classes.js';
 import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
+import { asksOf } from './levels.js';
 import { Meta } from './meta.js';
 import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT } from './data.js';
 import { Physics } from './physics.js';
@@ -645,6 +646,13 @@ export class Game {
     if (!loc) return;
     let elite = false;
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
+    // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
+    { const Q = this.descent && this.descent.level ? asksOf(this.descent.level) : null, ai = DATA.enemies[type].ai;
+      if (Q && Q.swarm && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && Math.random() < Q.swarm) {
+        const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
+        for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, 0.6, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; } }
+        this.spawned += n; this.tip('askSwarm', 'A swarm: many small, weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return;
+      } }
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; }
   }
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {

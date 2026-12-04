@@ -204,6 +204,7 @@ export class Puppet {
 
   // Gear and effects for modifiers, pinned to body parts so they move with the animation.
   drawMods(fx, add) {
+    if (!this.toCam) return;   // (NOTES 263) not placed yet: drawing a variant's marks before its first update threw
     const T = this.time, s = this.baseScale, sd = this.seed || 0;
     const find = (role) => this.parts.find((p) => p.role === role && p.visible);
     const body = find('Body') || find('Head') || this.parts[0], head = find('Head') || body;

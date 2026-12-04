@@ -1,0 +1,20 @@
+# (NOTES 263) a teammate's lightning breaks a shield 3x on the host's copy; a teammate's piercing gun gets through armour; swarms reach the teammate flagged
+await H("__dmh.descent.setLevel(14); __dmh.descent.enter(1); 1")
+await tick(200)
+for f in (H, C): await f("__dmh.player.receiveDamage=()=>{}; 1")
+SETUP = "(()=>{const g=__dmh,P=g.player,V=__THREE.Vector3; for(const E of g.enemies) if(!E.isBoss) E.dead=true; const ix=(n)=>__DATA.affixes.findIndex(a=>a.name===n); const S=g.spawnEnemy(g.map.enemies[0], P.pos.clone().add(new V(500,0,0)), false,-1,1,1,1<<ix('Shielded'),false); S.maxHealth=S.health=1e6; S.shield=2000; S.tag='S'; const A=g.spawnEnemy(g.map.enemies[0], P.pos.clone().add(new V(-500,0,0)), false,-1,1,1,1<<ix('Armored'),false); A.maxHealth=A.health=1e6; A.tag='A'; g.toSpawn=g.spawned+1000; return JSON.stringify([S.id,A.id])})()"
+ids = await H(SETUP)
+say('host spawned', ids)
+await tick(500)
+say('burrowed on client', await C("JSON.stringify(__dmh.enemies.filter(e=>e.id===%s[0]||e.id===%s[1]).map(e=>[e.burrowed,!!e.emerging]))" % (ids, ids)))
+HIT = "(()=>{const g=__dmh,P=g.player,V=__THREE.Vector3; const [sid,aid]=%s; const S=g.enemies.find(e=>e.id===sid), A=g.enemies.find(e=>e.id===aid); if(!S||!A) return 'missing '+!!S+' '+!!A; P.procEl='shock'; P.dealDamage(S,100,S.pos.clone(),new V(1,0,0),false,0,true); P.procEl=null; const st0=P.stat; P.stat=function(k){return k==='Pierce'?1:k==='CritChance'?-5:st0.call(this,k)}; P.shotCtx={hits:0,seen:new Set()}; P.dealDamage(A,100,A.pos.clone(),new V(1,0,0),false,1,false); P.shotCtx=null; P.stat=st0; delete P.stat; return 'hit'})()"
+say('client hits', await C(HIT % ids))
+say('client probe', await C("(()=>{const g=__dmh,V=__THREE.Vector3; const E=g.enemies.find(e=>e.id===%s[0]); const r=E.takeHit(50,E.pos,new V(1,0,0),false); return JSON.stringify({remote:E.remote,dead:E.dead,r,raid:!!E.raidImmune,hits:[...g.net.hits.entries()], role:g.net.role})})()" % ids))
+say('client queue', await C("JSON.stringify([...__dmh.net.hits.entries()])"))
+await H("(()=>{const n=__dmh.net; window.__hh=[]; const o=n.hostHit.bind(n); n.hostHit=(h,p)=>{window.__hh.push(h); return o(h,p)}; return 1})()")
+await tick(120)
+say('host got', await H("JSON.stringify(window.__hh)"))
+say('host after', await H("(()=>{const g=__dmh; const S=g.enemies.find(e=>e.tag==='S'), A=g.enemies.find(e=>e.tag==='A'); return JSON.stringify({shieldLost:Math.round(2000-S.shield), armorTook:Math.round(1e6-A.health)})})()"))
+say('host swarm', await H("(()=>{const g=__dmh; let sw=0; for(let i=0;i<400&&!sw;i++){ g.spawnOne(); sw=g.enemies.filter(e=>!e.dead&&e.swarm).length; } return sw})()"))
+await tick(180)
+say('client swarm', await C("(()=>{const g=__dmh; const L=g.enemies.filter(e=>!e.dead&&e.swarm); return JSON.stringify({n:L.length, scale:L[0]?+L[0].bodyScale.toFixed(2):0})})()"))

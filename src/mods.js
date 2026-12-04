@@ -113,7 +113,7 @@ export const gunNeed = (L) => Math.round(40 * Math.pow(1.15, L - 1));   // from 
 export const GUN_XP = [0, 0]; for (let L = 1; L < GUN_MAX; L++) GUN_XP.push(GUN_XP[L] + gunNeed(L));   // GUN_XP[L]: total to reach level L
 export const gunLevelOf = (xp) => { let l = 1; while (l < GUN_MAX && xp >= GUN_XP[l + 1]) l++; return l; };
 // what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
-export const gunXpFor = (E, power) => (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
+export const gunXpFor = (E, power) => (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
 export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
@@ -144,10 +144,10 @@ export const modLine = (id, lv, W) => {
   return `+${Math.round(v * 100)}% ${M.text}`;
 };
 // what a kill pays in spores, and its chance of a mod: elites and bosses far more; deeper levels pay more spores
-export const sporesFor = (E, power) => 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
+export const sporesFor = (E, power) => (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
 // (NOTES 215) the five plain gun mods Mother Inkcap sells at the Lectern, a copy at a time
 export const SHOP_MODS = ['dmg', 'rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
-export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.012 : 0.0004);   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
+export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.012 : E.swarm ? 0.00015 : 0.0004);   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
 
 // ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its
 // own socket. At level L it gives both mods as they are at rank L; it starts at 1 and climbs on Myconid Bindings.

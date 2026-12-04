@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { isBlight, blightPending } from './blight.js';
 import { DATA, AFFIX, ENEMY_CREATURES, BOSS_CREATURES, zombieHealth, effRound, payScale, hexRGB, lerp3, lin, frandRange, randInt, HORDE, hordeHealth, hordeElite, BUILD } from './data.js';
 import { Puppet } from './puppet.js';
+import { asksOf } from './levels.js';
 import { Body3D } from './body3d.js';
 
 const GRAV = 980 * 1.6;
@@ -82,10 +83,12 @@ export class Enemy {
       this.affixes = forcedAffixes;
       if (!this.affixes && !splitChild && !game.net.remoteSpawn && this.round >= 2 && Math.random() < Math.min(0.32, 0.04 + this.round * 0.02)) {
         const pool = [AFFIX.Armored, AFFIX.Armored, AFFIX.Volatile, AFFIX.Volatile, AFFIX.Blazing, AFFIX.Frozen, AFFIX.Hasted, AFFIX.Shielded, AFFIX.Vampiric, AFFIX.Splitting].concat(this.anchored ? [] : [AFFIX.Darting]);
+        { const Q = game.descent && game.descent.level ? asksOf(game.descent.level) : null; if (Q) { for (let k = 0; k < Q.armor; k++) pool.push(AFFIX.Armored); for (let k = 0; k < Q.shield; k++) pool.push(AFFIX.Shielded); } }   // (NOTES 263) this stretch of the valley's questions
         if (Math.random() < 0.06) pool.length = 0, pool.push(AFFIX.Gilded);
         this.affixes = 1 << pool[randInt(0, pool.length - 1)];
       }
       if (this.affixes) { this.variant = true; this.money = Math.round(this.money * 1.5); }
+      if (this.affixes && game.descent && game.tip) { if (this.has('Armored')) game.tip('askArmor', 'Armored: body shots do half damage. Headshots and guns that pierce get through the armour.'); else if (this.has('Shielded')) game.tip('askShield', 'Shielded: lightning breaks a shield three times as fast. Fire does nothing until the shield is gone.'); }   // (NOTES 263)
     }
     if (this.affixes | this.innate) {
       if (this.has('Hasted')) this.baseSpeed *= this.elite ? 1.6 : 1.35;
@@ -357,7 +360,7 @@ export class Enemy {
       this.dotTick = 0.25;
       let dot = 0;
       if (this.burnT > 0) {
-        dot += this.burnDps * 0.25; this.burnT -= 0.25;
+        if (!(this.shield > 0)) dot += this.burnDps * 0.25; this.burnT -= 0.25;   // (NOTES 263) fire does nothing to a shield, or through it
         // on fire: flames standing on the body and smoke coming off it
         for (let q = 0; q < 2; q++) { const o = randDir().multiplyScalar(26 * this.bodyScale); o.y = Math.abs(o.y) * 1.4 - 10; const h = (34 + Math.random() * 26) * this.bodyScale; G.fx.add({ pos: this.pos.clone().add(o), vel: new THREE.Vector3(0, 150, 0), drag: 1, life: 0.34, size0: h, size1: h * 0.45, rot: (Math.random() - 0.5) * 24, c0: [1, 0.9, 0.5, 1], c1: [1, 0.35, 0.05, 1], fadeOut: 0.5, tex: 'FX_FlameUp', kind: 'add', glow: 2 }); }
         if (Math.random() < 0.5) G.fx.add({ pos: this.pos.clone().add(new THREE.Vector3(0, 50 * this.bodyScale, 0)), vel: new THREE.Vector3(0, 140, 0), drag: 1, life: 0.8, size0: 26 * this.bodyScale, size1: 70 * this.bodyScale, rot: Math.random() * 360, c0: [0.14, 0.12, 0.12, 0.6], c1: [0.1, 0.1, 0.1, 0], fadeOut: 0.7, tex: 'FX_Smoke' });
@@ -785,7 +788,7 @@ export class Enemy {
   takeHit(amount, at, fromDir, headshot) {
     if (this.dead || amount <= 0 || this.burrowed) return 0;
     if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
-    if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot);
+    if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl);
     if (this.finalInv > 0) return 0;
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
     if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);
@@ -800,7 +803,7 @@ export class Enemy {
       const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       if (fwd.dot(safeN2(fromDir).negate()) > 0.45 && !headshot) dmg *= 0.3;
     }
-    if (this.has('Armored') && !headshot) dmg *= 0.5;
+    if (this.has('Armored') && !headshot && !this.apHit) dmg *= 0.5;   // (NOTES 263) a gun that pierces goes through the armour
     this.sinceHit = 0;
     if (fromDir.lengthSq() > 0) this.lastHitDir.copy(fromDir);
     if (this.dotHit) this.puppet.hurtT = Math.max(this.puppet.hurtT, 0.15);   // burning or bleeding: a small flinch, no white flash, so the status colour stays readable
@@ -813,7 +816,7 @@ export class Enemy {
       this.gateSum += dmg; dmg -= over * 0.7;
     }
     const dealt = dmg;
-    if (this.shield > 0) { const a = Math.min(this.shield, dmg); this.shield -= a; dmg -= a; }
+    if (this.shield > 0) { const k = this.hitEl === 'shock' ? 3 : 1, a = Math.min(this.shield, dmg * k); this.shield -= a; dmg -= a / k; }   // (NOTES 263) lightning tears a shield three times as fast
     const before = this.health;
     this.health -= dmg;
     if (this.health > 0 && at && !this.isBoss) {

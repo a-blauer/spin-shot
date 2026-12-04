@@ -2084,7 +2084,8 @@ export class Player {
     if (head && !E.isBoss && this.S.HeadExecute && E.health < E.maxHealth * this.S.HeadExecute) dmg = Math.max(dmg, E.health + E.shield + 1);   // Killshot
     if (this.keyId === 'k_cull' && this.shotCtx && !this.meleeHitting && !E.isBoss && !E.champion && !(E.shield > 0) && E.health - dmg > 0 && E.health - dmg < E.maxHealth * 0.15) { dmg = (E.health + 1) / 0.15; culled = true; }   // Culling (enough to get through armour; no overkill carries on from it)
     if (E.itFrozen > G.time) dmg *= 1.5;   // frozen solid by a spell (Frost Nova, Frozen Orb): half again from everything
-    const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0;   // a culled enemy counts as what it had left
+    E.apHit = !fromProc && !this.meleeHitting && !!this.shotCtx && !!this.W && ((this.W.pierce || 0) > 0 || this.stat('Pierce') >= 1); E.hitEl = this.procEl || (!this.meleeHitting && !fromProc && this.W && this.W.mode === 'Chain' ? 'shock' : null);   // (NOTES 263) what the armour and shield ask
+    const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0; E.apHit = false; E.hitEl = null;   // a culled enemy counts as what it had left
     if (dealt <= 0) return 0;
     if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo++; }   // Crystal Ring: a crit gives its round back
     if (E.dead && !culled && this.jewel('overkill') && dmg > hp0 + 1 && this.procDepth < 1) {   // Garnet Ring: what is left over carries on
@@ -2326,7 +2327,7 @@ export class Player {
         this.explodeAt(p, 230 * (1 + this.stat('ExplosionRadius')), mag * base, 0, true, false, lin(1, 0.55, 0.15), null);
         break;
       }
-      case 'Chain': {
+      case 'Chain': { this.procEl = 'shock';   // (NOTES 263) lightning, for a shield
         let from = target ? target.pos.clone() : Me.clone();
         const done = new Set(target ? [target] : []);
         const cc = lin(0.5, 0.8, 1);
@@ -2346,7 +2347,7 @@ export class Player {
           best.shockT = G.time + 3; if (carry && !best.dead) { if (carry.burn) best.applyBurn(carry.burn, 3); if (carry.bleed) best.applyBleed(carry.bleed); }
           done.add(best); from = best.pos.clone();
         }
-        G.audio.playAt('S_Zap', from, 0.5);
+        G.audio.playAt('S_Zap', from, 0.5); this.procEl = null;
         break;
       }
       case 'Ignite':

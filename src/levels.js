@@ -34,6 +34,10 @@ export const LEVEL_LINE = {
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 export const BOSS_EVERY = 5;
+// (NOTES 263) the questions each stretch of the valley asks: a chance that a spawn is a swarm of small quick ones (pierce,
+// splash and split answer it), and extra weight for Armored (headshots and pierce) and Shielded (lightning) variants
+export const asksOf = (L) => { const p = (L && L.power) || 1;
+  return { swarm: p < 2 ? 0 : p < 5 ? 0.02 : p < 9 ? 0.04 : p < 13 ? 0.02 : p < 17 ? 0.05 : 0.04, armor: p < 4 ? 0 : p < 9 ? 3 : p < 13 ? 4 : 2, shield: p < 8 ? 0 : p < 13 ? 3 : p < 17 ? 4 : 3 }; };
 let table = null;
 export function levels() {
   if (table) return table;
