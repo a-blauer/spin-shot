@@ -1,0 +1,2109 @@
+{
+ "0|pack3": {
+  "gun": "Tin Star",
+  "rarity": "Common",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "split"
+  ],
+  "base": 421,
+  "best": 3260,
+  "spread": [
+   3184,
+   3478
+  ],
+  "singles": {
+   "rate": 599,
+   "reload": 459,
+   "mag": 448,
+   "split": 706,
+   "bounce": 805,
+   "pierce": 1058,
+   "crit": 659,
+   "critx": 427,
+   "dmg": 899,
+   "size": 395,
+   "speed": 384,
+   "range": 395,
+   "dur": 416,
+   "fire": 422,
+   "ice": 436,
+   "blood": 448,
+   "shock": 512,
+   "eldmg": 395
+  },
+  "base600": 384
+ },
+ "1|pack3": {
+  "gun": "Saloon Six",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "critx",
+   "dmg",
+   "fire",
+   "mag"
+  ],
+  "base": 1238,
+  "best": 9534,
+  "spread": [
+   7823,
+   9803
+  ],
+  "singles": {
+   "rate": 1677,
+   "reload": 1410,
+   "mag": 2494,
+   "split": 1973,
+   "bounce": 1869,
+   "pierce": 1560,
+   "crit": 1290,
+   "critx": 1350,
+   "dmg": 2062,
+   "size": 1115,
+   "speed": 1120,
+   "range": 1147,
+   "dur": 1230,
+   "fire": 1840,
+   "ice": 1298,
+   "blood": 1482,
+   "shock": 2159,
+   "eldmg": 1152
+  },
+  "base600": 1120
+ },
+ "2|pack3": {
+  "gun": "Copperhead",
+  "rarity": "Common",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce"
+  ],
+  "base": 1168,
+  "best": 5694,
+  "spread": [
+   5468,
+   5813
+  ],
+  "singles": {
+   "rate": 1221,
+   "reload": 1347,
+   "mag": 1417,
+   "split": 1667,
+   "bounce": 2318,
+   "pierce": 3285,
+   "crit": 1508,
+   "critx": 1248,
+   "dmg": 1757,
+   "size": 1267,
+   "speed": 1305,
+   "range": 1210,
+   "dur": 921,
+   "fire": 1226,
+   "ice": 1300,
+   "blood": 1360,
+   "shock": 1275,
+   "eldmg": 1241
+  },
+  "base600": 1278
+ },
+ "3|pack3": {
+  "gun": "Sidewinders",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "critx",
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 593,
+  "best": 10804,
+  "spread": [
+   10281,
+   11139
+  ],
+  "singles": {
+   "rate": 984,
+   "reload": 680,
+   "mag": 739,
+   "split": 1172,
+   "bounce": 1204,
+   "pierce": 1619,
+   "crit": 635,
+   "critx": 903,
+   "dmg": 1135,
+   "size": 625,
+   "speed": 635,
+   "range": 635,
+   "dur": 625,
+   "fire": 671,
+   "ice": 686,
+   "blood": 665,
+   "shock": 665,
+   "eldmg": 635
+  },
+  "base600": 635
+ },
+ "4|pack3": {
+  "gun": "Back-Alley",
+  "rarity": "Common",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "split"
+  ],
+  "base": 632,
+  "best": 4078,
+  "spread": [
+   3974,
+   4187
+  ],
+  "singles": {
+   "rate": 873,
+   "reload": 773,
+   "mag": 779,
+   "split": 944,
+   "bounce": 1263,
+   "pierce": 1662,
+   "crit": 836,
+   "critx": 683,
+   "dmg": 1180,
+   "size": 630,
+   "speed": 627,
+   "range": 664,
+   "dur": 636,
+   "fire": 657,
+   "ice": 727,
+   "blood": 636,
+   "shock": 651,
+   "eldmg": 672
+  },
+  "base600": 622
+ },
+ "5|pack3": {
+  "gun": "Hornet's Nest",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "mag",
+   "pierce",
+   "split"
+  ],
+  "base": 890,
+  "best": 8526,
+  "spread": [
+   8502,
+   8675
+  ],
+  "singles": {
+   "rate": 1046,
+   "reload": 1153,
+   "mag": 1142,
+   "split": 1535,
+   "bounce": 1817,
+   "pierce": 2391,
+   "crit": 1275,
+   "critx": 984,
+   "dmg": 1475,
+   "size": 1167,
+   "speed": 987,
+   "range": 1142,
+   "dur": 1027,
+   "fire": 1021,
+   "ice": 1041,
+   "blood": 1174,
+   "shock": 976,
+   "eldmg": 1189
+  },
+  "base600": 1030
+ },
+ "6|pack3": {
+  "gun": "Rustler",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "bounce",
+   "crit",
+   "dmg",
+   "rate",
+   "split"
+  ],
+  "base": 1636,
+  "best": 20157,
+  "spread": [
+   19694,
+   20195
+  ],
+  "singles": {
+   "rate": 2583,
+   "reload": 1678,
+   "mag": 1895,
+   "split": 2770,
+   "bounce": 2936,
+   "pierce": 2287,
+   "crit": 3371,
+   "critx": 1938,
+   "dmg": 2668,
+   "size": 1598,
+   "speed": 1493,
+   "range": 1479,
+   "dur": 1523,
+   "fire": 1589,
+   "ice": 1747,
+   "blood": 1662,
+   "shock": 1554,
+   "eldmg": 1471
+  },
+  "base600": 1540
+ },
+ "7|pack3": {
+  "gun": "Quarter Horse",
+  "rarity": "Common",
+  "scen": "pack3",
+  "mods": [
+   "bounce",
+   "dmg",
+   "split"
+  ],
+  "base": 738,
+  "best": 8230,
+  "spread": [
+   8220,
+   8496
+  ],
+  "singles": {
+   "rate": 967,
+   "reload": 897,
+   "mag": 944,
+   "split": 1107,
+   "bounce": 3327,
+   "pierce": 1219,
+   "crit": 746,
+   "critx": 935,
+   "dmg": 1320,
+   "size": 746,
+   "speed": 746,
+   "range": 746,
+   "dur": 746,
+   "fire": 810,
+   "ice": 823,
+   "blood": 812,
+   "shock": 835,
+   "eldmg": 746
+  },
+  "base600": 746
+ },
+ "8|pack3": {
+  "gun": "Lawman AR",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 765,
+  "best": 5779,
+  "spread": [
+   5710,
+   5868
+  ],
+  "singles": {
+   "rate": 1109,
+   "reload": 818,
+   "mag": 862,
+   "split": 1245,
+   "bounce": 1580,
+   "pierce": 1941,
+   "crit": 927,
+   "critx": 772,
+   "dmg": 1219,
+   "size": 762,
+   "speed": 753,
+   "range": 754,
+   "dur": 746,
+   "fire": 788,
+   "ice": 864,
+   "blood": 893,
+   "shock": 800,
+   "eldmg": 770
+  },
+  "base600": 770
+ },
+ "9|pack3": {
+  "gun": "Long Rider",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "bounce",
+   "crit",
+   "critx",
+   "dmg",
+   "split"
+  ],
+  "base": 1364,
+  "best": 8486,
+  "spread": [
+   8259,
+   8644
+  ],
+  "singles": {
+   "rate": 1939,
+   "reload": 1652,
+   "mag": 1520,
+   "split": 2269,
+   "bounce": 2359,
+   "pierce": 2049,
+   "crit": 1962,
+   "critx": 1616,
+   "dmg": 2617,
+   "size": 1567,
+   "speed": 1538,
+   "range": 1568,
+   "dur": 1578,
+   "fire": 1781,
+   "ice": 1684,
+   "blood": 1630,
+   "shock": 1816,
+   "eldmg": 1562
+  },
+  "base600": 1562
+ },
+ "10|pack3": {
+  "gun": "Lawman",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "bounce",
+   "dmg",
+   "pierce",
+   "size",
+   "split"
+  ],
+  "base": 736,
+  "best": 7186,
+  "spread": [
+   7138,
+   7214
+  ],
+  "singles": {
+   "rate": 861,
+   "reload": 862,
+   "mag": 822,
+   "split": 1223,
+   "bounce": 1631,
+   "pierce": 2000,
+   "crit": 956,
+   "critx": 886,
+   "dmg": 1276,
+   "size": 805,
+   "speed": 804,
+   "range": 808,
+   "dur": 766,
+   "fire": 814,
+   "ice": 882,
+   "blood": 861,
+   "shock": 941,
+   "eldmg": 812
+  },
+  "base600": 777
+ },
+ "11|pack3": {
+  "gun": "Sawbuck",
+  "rarity": "Common",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "reload"
+  ],
+  "base": 477,
+  "best": 7309,
+  "spread": [
+   7006,
+   7563
+  ],
+  "singles": {
+   "rate": 467,
+   "reload": 1428,
+   "mag": 790,
+   "split": 781,
+   "bounce": 1015,
+   "pierce": 1355,
+   "crit": 738,
+   "critx": 499,
+   "dmg": 960,
+   "size": 561,
+   "speed": 487,
+   "range": 480,
+   "dur": 483,
+   "fire": 563,
+   "ice": 476,
+   "blood": 511,
+   "shock": 483,
+   "eldmg": 497
+  },
+  "base600": 496
+ },
+ "12|pack3": {
+  "gun": "Homesteader",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 407,
+  "best": 3799,
+  "spread": [
+   3750,
+   3825
+  ],
+  "singles": {
+   "rate": 601,
+   "reload": 495,
+   "mag": 538,
+   "split": 612,
+   "bounce": 847,
+   "pierce": 1146,
+   "crit": 486,
+   "critx": 434,
+   "dmg": 728,
+   "size": 443,
+   "speed": 409,
+   "range": 429,
+   "dur": 413,
+   "fire": 439,
+   "ice": 453,
+   "blood": 424,
+   "shock": 442,
+   "eldmg": 412
+  },
+  "base600": 411
+ },
+ "13|pack3": {
+  "gun": "Stampede",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "mag",
+   "pierce",
+   "split"
+  ],
+  "base": 641,
+  "best": 9533,
+  "spread": [
+   9452,
+   9933
+  ],
+  "singles": {
+   "rate": 727,
+   "reload": 729,
+   "mag": 1301,
+   "split": 1052,
+   "bounce": 1460,
+   "pierce": 1900,
+   "crit": 863,
+   "critx": 755,
+   "dmg": 1245,
+   "size": 736,
+   "speed": 693,
+   "range": 734,
+   "dur": 682,
+   "fire": 694,
+   "ice": 765,
+   "blood": 707,
+   "shock": 720,
+   "eldmg": 688
+  },
+  "base600": 701
+ },
+ "14|pack3": {
+  "gun": "Dragon's Breath",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "pierce",
+   "size",
+   "split"
+  ],
+  "base": 1122,
+  "best": 10493,
+  "spread": [
+   10271,
+   10762
+  ],
+  "singles": {
+   "rate": 1461,
+   "reload": 1247,
+   "mag": 1173,
+   "split": 1769,
+   "bounce": 2444,
+   "pierce": 3064,
+   "crit": 1552,
+   "critx": 1292,
+   "dmg": 2278,
+   "size": 1326,
+   "speed": 1194,
+   "range": 1286,
+   "dur": 1281,
+   "fire": 1280,
+   "ice": 1346,
+   "blood": 1320,
+   "shock": 1304,
+   "eldmg": 1196
+  },
+  "base600": 1281
+ },
+ "15|pack3": {
+  "gun": "Iron Mule",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "pierce",
+   "split"
+  ],
+  "base": 856,
+  "best": 5991,
+  "spread": [
+   5987,
+   6162
+  ],
+  "singles": {
+   "rate": 1325,
+   "reload": 1161,
+   "mag": 1130,
+   "split": 1626,
+   "bounce": 2056,
+   "pierce": 2485,
+   "crit": 1435,
+   "critx": 1178,
+   "dmg": 2071,
+   "size": 1025,
+   "speed": 1204,
+   "range": 1388,
+   "dur": 1182,
+   "fire": 1155,
+   "ice": 1177,
+   "blood": 1234,
+   "shock": 1360,
+   "eldmg": 1134
+  },
+  "base600": 1157
+ },
+ "16|pack3": {
+  "gun": "Thresher",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 724,
+  "best": 11630,
+  "spread": [
+   11627,
+   11878
+  ],
+  "singles": {
+   "rate": 1037,
+   "reload": 991,
+   "mag": 1038,
+   "split": 1505,
+   "bounce": 2079,
+   "pierce": 2784,
+   "crit": 1216,
+   "critx": 1087,
+   "dmg": 1863,
+   "size": 1043,
+   "speed": 1010,
+   "range": 1021,
+   "dur": 1024,
+   "fire": 1043,
+   "ice": 1066,
+   "blood": 1045,
+   "shock": 1083,
+   "eldmg": 999
+  },
+  "base600": 979
+ },
+ "17|pack3": {
+  "gun": "Widowmaker",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "fire",
+   "rate",
+   "shock"
+  ],
+  "base": 2460,
+  "best": 23539,
+  "spread": [
+   22512,
+   25625
+  ],
+  "singles": {
+   "rate": 3222,
+   "reload": 3010,
+   "mag": 2845,
+   "split": 3371,
+   "bounce": 2596,
+   "pierce": 2489,
+   "crit": 3439,
+   "critx": 2759,
+   "dmg": 5201,
+   "size": 2932,
+   "speed": 2630,
+   "range": 2649,
+   "dur": 2314,
+   "fire": 4742,
+   "ice": 2759,
+   "blood": 3667,
+   "shock": 4399,
+   "eldmg": 2923
+  },
+  "base600": 2314
+ },
+ "18|pack3": {
+  "gun": "Railroad Spike",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "fire",
+   "shock"
+  ],
+  "base": 3619,
+  "best": 16294,
+  "spread": [
+   14000,
+   16846
+  ],
+  "singles": {
+   "rate": 3712,
+   "reload": 3712,
+   "mag": 3712,
+   "split": 5449,
+   "bounce": 3712,
+   "pierce": 4655,
+   "crit": 5096,
+   "critx": 3712,
+   "dmg": 6000,
+   "size": 6233,
+   "speed": 3712,
+   "range": 4040,
+   "dur": 4105,
+   "fire": 9095,
+   "ice": 3755,
+   "blood": 4870,
+   "shock": 8300,
+   "eldmg": 3712
+  },
+  "base600": 3712
+ },
+ "19|pack3": {
+  "gun": "Dynamite Dan",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "eldmg",
+   "shock"
+  ],
+  "base": 1449,
+  "best": 7206,
+  "spread": [
+   6811,
+   7416
+  ],
+  "singles": {
+   "rate": 1734,
+   "reload": 1594,
+   "mag": 1621,
+   "split": 2387,
+   "bounce": 1614,
+   "pierce": 1654,
+   "crit": 1899,
+   "critx": 1744,
+   "dmg": 2848,
+   "size": 1342,
+   "speed": 1609,
+   "range": 1905,
+   "dur": 1650,
+   "fire": 2057,
+   "ice": 1714,
+   "blood": 2026,
+   "shock": 2369,
+   "eldmg": 1650
+  },
+  "base600": 1609
+ },
+ "20|pack3": {
+  "gun": "Boomtown",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "fire",
+   "pierce",
+   "shock"
+  ],
+  "base": 2025,
+  "best": 14934,
+  "spread": [
+   13800,
+   15392
+  ],
+  "singles": {
+   "rate": 2318,
+   "reload": 2332,
+   "mag": 2112,
+   "split": 3066,
+   "bounce": 1991,
+   "pierce": 1466,
+   "crit": 2587,
+   "critx": 2233,
+   "dmg": 3803,
+   "size": 2086,
+   "speed": 1975,
+   "range": 2426,
+   "dur": 2153,
+   "fire": 3337,
+   "ice": 2113,
+   "blood": 2922,
+   "shock": 3450,
+   "eldmg": 2004
+  },
+  "base600": 2056
+ },
+ "21|pack3": {
+  "gun": "Fireworks Finale",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "mag",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 2538,
+  "best": 16897,
+  "spread": [
+   16643,
+   16986
+  ],
+  "singles": {
+   "rate": 3436,
+   "reload": 3122,
+   "mag": 2930,
+   "split": 5947,
+   "bounce": 2612,
+   "pierce": 4334,
+   "crit": 3391,
+   "critx": 2751,
+   "dmg": 4254,
+   "size": 2557,
+   "speed": 2590,
+   "range": 2936,
+   "dur": 2563,
+   "fire": 2761,
+   "ice": 2830,
+   "blood": 2876,
+   "shock": 2907,
+   "eldmg": 2705
+  },
+  "base600": 2603
+ },
+ "22|pack3": {
+  "gun": "Tesla Coil",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "rate",
+   "shock",
+   "split"
+  ],
+  "base": 1303,
+  "best": 10265,
+  "spread": [
+   9977,
+   10277
+  ],
+  "singles": {
+   "rate": 1927,
+   "reload": 1468,
+   "mag": 1696,
+   "split": 2090,
+   "bounce": 1384,
+   "pierce": 2599,
+   "crit": 1765,
+   "critx": 1448,
+   "dmg": 2513,
+   "size": 1391,
+   "speed": 1405,
+   "range": 1354,
+   "dur": 1404,
+   "fire": 1489,
+   "ice": 1566,
+   "blood": 1476,
+   "shock": 1751,
+   "eldmg": 1399
+  },
+  "base600": 1355
+ },
+ "23|pack3": {
+  "gun": "Will-o'-Wisp",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "range",
+   "rate",
+   "shock"
+  ],
+  "base": 709,
+  "best": 7969,
+  "spread": [
+   7968,
+   8224
+  ],
+  "singles": {
+   "rate": 1057,
+   "reload": 755,
+   "mag": 932,
+   "split": 1140,
+   "bounce": 763,
+   "pierce": 2133,
+   "crit": 958,
+   "critx": 820,
+   "dmg": 1492,
+   "size": 675,
+   "speed": 763,
+   "range": 1494,
+   "dur": 718,
+   "fire": 773,
+   "ice": 731,
+   "blood": 821,
+   "shock": 919,
+   "eldmg": 764
+  },
+  "base600": 788
+ },
+ "24|pack3": {
+  "gun": "Frostbite Beam",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 801,
+  "best": 18000,
+  "spread": [
+   18000,
+   18000
+  ],
+  "singles": {
+   "rate": 3993,
+   "reload": 770,
+   "mag": 951,
+   "split": 2471,
+   "bounce": 726,
+   "pierce": 3933,
+   "crit": 2337,
+   "critx": 804,
+   "dmg": 3781,
+   "size": 727,
+   "speed": 727,
+   "range": 715,
+   "dur": 704,
+   "fire": 726,
+   "ice": 709,
+   "blood": 739,
+   "shock": 736,
+   "eldmg": 721
+  },
+  "base600": 715
+ },
+ "25|pack3": {
+  "gun": "Hellfire Hose",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 2247,
+  "best": 13072,
+  "spread": [
+   12938,
+   13149
+  ],
+  "singles": {
+   "rate": 3714,
+   "reload": 2252,
+   "mag": 2686,
+   "split": 3456,
+   "bounce": 2265,
+   "pierce": 3701,
+   "crit": 2852,
+   "critx": 2266,
+   "dmg": 3826,
+   "size": 2152,
+   "speed": 2160,
+   "range": 2158,
+   "dur": 2294,
+   "fire": 2266,
+   "ice": 2484,
+   "blood": 2196,
+   "shock": 2319,
+   "eldmg": 2158
+  },
+  "base600": 2150
+ },
+ "26|pack3": {
+  "gun": "Buzzsaw",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "mag",
+   "rate",
+   "size",
+   "split"
+  ],
+  "base": 2677,
+  "best": 11436,
+  "spread": [
+   10271,
+   11717
+  ],
+  "singles": {
+   "rate": 3369,
+   "reload": 2730,
+   "mag": 3133,
+   "split": 3303,
+   "bounce": 2336,
+   "pierce": 2452,
+   "crit": 3613,
+   "critx": 2544,
+   "dmg": 4000,
+   "size": 4010,
+   "speed": 2396,
+   "range": 2376,
+   "dur": 2154,
+   "fire": 3194,
+   "ice": 2958,
+   "blood": 3723,
+   "shock": 2950,
+   "eldmg": 1838
+  },
+  "base600": 2449
+ },
+ "27|pack3": {
+  "gun": "Thunderhead",
+  "rarity": "Legendary",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "critx",
+   "dmg",
+   "range",
+   "split"
+  ],
+  "base": 1858,
+  "best": 10470,
+  "spread": [
+   10369,
+   10629
+  ],
+  "singles": {
+   "rate": 2522,
+   "reload": 2171,
+   "mag": 2036,
+   "split": 2974,
+   "bounce": 1997,
+   "pierce": 2174,
+   "crit": 2608,
+   "critx": 2330,
+   "dmg": 3764,
+   "size": 2010,
+   "speed": 2003,
+   "range": 2989,
+   "dur": 2124,
+   "fire": 2368,
+   "ice": 2210,
+   "blood": 2073,
+   "shock": 2274,
+   "eldmg": 2031
+  },
+  "base600": 1968
+ },
+ "28|pack3": {
+  "gun": "Fan of Knives",
+  "rarity": "Legendary",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 1763,
+  "best": 9797,
+  "spread": [
+   9699,
+   9903
+  ],
+  "singles": {
+   "rate": 2513,
+   "reload": 2046,
+   "mag": 2285,
+   "split": 2675,
+   "bounce": 1833,
+   "pierce": 2993,
+   "crit": 2244,
+   "critx": 2176,
+   "dmg": 3288,
+   "size": 1792,
+   "speed": 1817,
+   "range": 2302,
+   "dur": 1813,
+   "fire": 1996,
+   "ice": 2024,
+   "blood": 2004,
+   "shock": 2041,
+   "eldmg": 1871
+  },
+  "base600": 1826
+ },
+ "29|pack3": {
+  "gun": "Intervention",
+  "rarity": "Legendary",
+  "scen": "pack3",
+  "mods": [
+   "critx",
+   "dmg",
+   "dur",
+   "fire",
+   "shock"
+  ],
+  "base": 1609,
+  "best": 10233,
+  "spread": [
+   8391,
+   10857
+  ],
+  "singles": {
+   "rate": 1634,
+   "reload": 1729,
+   "mag": 1445,
+   "split": 2078,
+   "bounce": 1580,
+   "pierce": 1580,
+   "crit": 1988,
+   "critx": 1784,
+   "dmg": 2561,
+   "size": 1952,
+   "speed": 1492,
+   "range": 1445,
+   "dur": 1445,
+   "fire": 3502,
+   "ice": 1754,
+   "blood": 2605,
+   "shock": 3249,
+   "eldmg": 1445
+  },
+  "base600": 1698
+ },
+ "30|pack3": {
+  "gun": "Come-Back Kid",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "shock",
+   "size"
+  ],
+  "base": 5967,
+  "best": 23400,
+  "spread": [
+   22101,
+   24990
+  ],
+  "singles": {
+   "rate": 5738,
+   "reload": 5910,
+   "mag": 5778,
+   "split": 5754,
+   "bounce": 6246,
+   "pierce": 6349,
+   "crit": 6232,
+   "critx": 6864,
+   "dmg": 8095,
+   "size": 7737,
+   "speed": 5904,
+   "range": 5255,
+   "dur": 5287,
+   "fire": 8520,
+   "ice": 6336,
+   "blood": 5816,
+   "shock": 9247,
+   "eldmg": 6303
+  },
+  "base600": 6215
+ },
+ "31|pack3": {
+  "gun": "Whaler",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "eldmg",
+   "reload",
+   "shock"
+  ],
+  "base": 1195,
+  "best": 21446,
+  "spread": [
+   19667,
+   22070
+  ],
+  "singles": {
+   "rate": 1321,
+   "reload": 1852,
+   "mag": 1466,
+   "split": 1642,
+   "bounce": 1290,
+   "pierce": 2052,
+   "crit": 1676,
+   "critx": 1348,
+   "dmg": 2133,
+   "size": 2169,
+   "speed": 1290,
+   "range": 1290,
+   "dur": 1438,
+   "fire": 2725,
+   "ice": 1976,
+   "blood": 1867,
+   "shock": 3333,
+   "eldmg": 1700
+  },
+  "base600": 1231
+ },
+ "32|pack3": {
+  "gun": "Bear Trap",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "range",
+   "shock"
+  ],
+  "base": 1099,
+  "best": 5894,
+  "spread": [
+   5310,
+   6369
+  ],
+  "singles": {
+   "rate": 1324,
+   "reload": 1232,
+   "mag": 1295,
+   "split": 1236,
+   "bounce": 1279,
+   "pierce": 1270,
+   "crit": 1607,
+   "critx": 1213,
+   "dmg": 2201,
+   "size": 1229,
+   "speed": 1283,
+   "range": 2194,
+   "dur": 1236,
+   "fire": 1437,
+   "ice": 1264,
+   "blood": 1352,
+   "shock": 1386,
+   "eldmg": 1197
+  },
+  "base600": 1210
+ },
+ "33|pack3": {
+  "gun": "Jack-in-the-Box",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "eldmg",
+   "rate",
+   "shock"
+  ],
+  "base": 377,
+  "best": 4656,
+  "spread": [
+   4456,
+   5075
+  ],
+  "singles": {
+   "rate": 638,
+   "reload": 360,
+   "mag": 336,
+   "split": 342,
+   "bounce": 342,
+   "pierce": 360,
+   "crit": 438,
+   "critx": 408,
+   "dmg": 630,
+   "size": 360,
+   "speed": 0,
+   "range": 354,
+   "dur": 372,
+   "fire": 408,
+   "ice": 412,
+   "blood": 512,
+   "shock": 547,
+   "eldmg": 348
+  },
+  "base600": 360
+ },
+ "34|pack3": {
+  "gun": "William Tell",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "pierce",
+   "shock",
+   "size"
+  ],
+  "base": 1829,
+  "best": 15258,
+  "spread": [
+   14818,
+   15909
+  ],
+  "singles": {
+   "rate": 1827,
+   "reload": 2162,
+   "mag": 1910,
+   "split": 1910,
+   "bounce": 1910,
+   "pierce": 3406,
+   "crit": 2413,
+   "critx": 2158,
+   "dmg": 3637,
+   "size": 1827,
+   "speed": 1827,
+   "range": 2075,
+   "dur": 1992,
+   "fire": 3472,
+   "ice": 2104,
+   "blood": 2678,
+   "shock": 3233,
+   "eldmg": 1827
+  },
+  "base600": 1910
+ },
+ "35|pack3": {
+  "gun": "Wrecking Ball",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "critx",
+   "dmg",
+   "mag",
+   "rate"
+  ],
+  "base": 456,
+  "best": 2599,
+  "spread": [
+   2390,
+   2744
+  ],
+  "singles": {
+   "rate": 607,
+   "reload": 471,
+   "mag": 462,
+   "split": 461,
+   "bounce": 471,
+   "pierce": 479,
+   "crit": 662,
+   "critx": 488,
+   "dmg": 762,
+   "size": 497,
+   "speed": 474,
+   "range": 488,
+   "dur": 465,
+   "fire": 526,
+   "ice": 539,
+   "blood": 500,
+   "shock": 520,
+   "eldmg": 465
+  },
+  "base600": 462
+ },
+ "36|pack3": {
+  "gun": "Hall of Mirrors",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "eldmg",
+   "rate",
+   "shock"
+  ],
+  "base": 1114,
+  "best": 7331,
+  "spread": [
+   6880,
+   7619
+  ],
+  "singles": {
+   "rate": 1632,
+   "reload": 1374,
+   "mag": 1472,
+   "split": 1166,
+   "bounce": 1110,
+   "pierce": 1138,
+   "crit": 1353,
+   "critx": 1267,
+   "dmg": 1886,
+   "size": 1147,
+   "speed": 1166,
+   "range": 1166,
+   "dur": 1083,
+   "fire": 1564,
+   "ice": 1300,
+   "blood": 1535,
+   "shock": 1411,
+   "eldmg": 1115
+  },
+  "base600": 1110
+ },
+ "37|pack3": {
+  "gun": "Calliope",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "mag",
+   "rate",
+   "shock"
+  ],
+  "base": 1900,
+  "best": 9101,
+  "spread": [
+   8661,
+   9552
+  ],
+  "singles": {
+   "rate": 2479,
+   "reload": 2469,
+   "mag": 2615,
+   "split": 1945,
+   "bounce": 1998,
+   "pierce": 1951,
+   "crit": 2496,
+   "critx": 2062,
+   "dmg": 3532,
+   "size": 1936,
+   "speed": 1963,
+   "range": 1914,
+   "dur": 2044,
+   "fire": 2348,
+   "ice": 2178,
+   "blood": 2741,
+   "shock": 2470,
+   "eldmg": 1951
+  },
+  "base600": 2012
+ },
+ "38|pack3": {
+  "gun": "Lariat",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "shock"
+  ],
+  "base": 4281,
+  "best": 14132,
+  "spread": [
+   10362,
+   14889
+  ],
+  "singles": {
+   "rate": 6000,
+   "reload": 4925,
+   "mag": 7000,
+   "split": 4468,
+   "bounce": 4468,
+   "pierce": 5695,
+   "crit": 6841,
+   "critx": 5367,
+   "dmg": 7158,
+   "size": 4468,
+   "speed": 4412,
+   "range": 4424,
+   "dur": 4480,
+   "fire": 4853,
+   "ice": 4579,
+   "blood": 4824,
+   "shock": 5998,
+   "eldmg": 4523
+  },
+  "base600": 4412
+ },
+ "39|pack3": {
+  "gun": "Loaded Dice",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "fire",
+   "ice"
+  ],
+  "base": 2733,
+  "best": 3240,
+  "spread": [
+   2870,
+   3870
+  ],
+  "singles": {
+   "rate": 3212,
+   "reload": 2884,
+   "mag": 3282,
+   "split": 3729,
+   "bounce": 2215,
+   "pierce": 3202,
+   "crit": 3676,
+   "critx": 2416,
+   "dmg": 3913,
+   "size": 2903,
+   "speed": 3675,
+   "range": 4373,
+   "dur": 2012,
+   "fire": 6591,
+   "ice": 5009,
+   "blood": 2773,
+   "shock": 5440,
+   "eldmg": 3842
+  },
+  "base600": 2603
+ },
+ "40|pack3": {
+  "gun": "House Edge",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 2177,
+  "best": 24968,
+  "spread": [
+   23765,
+   26547
+  ],
+  "singles": {
+   "rate": 4102,
+   "reload": 2190,
+   "mag": 2055,
+   "split": 3280,
+   "bounce": 4291,
+   "pierce": 5193,
+   "crit": 2848,
+   "critx": 2383,
+   "dmg": 3599,
+   "size": 2174,
+   "speed": 2082,
+   "range": 2082,
+   "dur": 2055,
+   "fire": 2544,
+   "ice": 2274,
+   "blood": 2212,
+   "shock": 2541,
+   "eldmg": 2109
+  },
+  "base600": 2109
+ },
+ "41|pack3": {
+  "gun": "Sawbones",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "pierce",
+   "rate",
+   "shock"
+  ],
+  "base": 676,
+  "best": 7928,
+  "spread": [
+   7251,
+   8767
+  ],
+  "singles": {
+   "rate": 1093,
+   "reload": 658,
+   "mag": 698,
+   "split": 1043,
+   "bounce": 1396,
+   "pierce": 1746,
+   "crit": 974,
+   "critx": 698,
+   "dmg": 1178,
+   "size": 678,
+   "speed": 698,
+   "range": 678,
+   "dur": 717,
+   "fire": 740,
+   "ice": 781,
+   "blood": 771,
+   "shock": 907,
+   "eldmg": 698
+  },
+  "base600": 717
+ },
+ "42|pack3": {
+  "gun": "Tilt",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "bounce",
+   "dmg",
+   "mag",
+   "pierce",
+   "shock"
+  ],
+  "base": 8233,
+  "best": 30835,
+  "spread": [
+   30667,
+   31333
+  ],
+  "singles": {
+   "rate": 9557,
+   "reload": 9438,
+   "mag": 9707,
+   "split": 8225,
+   "bounce": 14291,
+   "pierce": 9639,
+   "crit": 10150,
+   "critx": 7372,
+   "dmg": 13865,
+   "size": 8559,
+   "speed": 7802,
+   "range": 8085,
+   "dur": 8590,
+   "fire": 9878,
+   "ice": 9139,
+   "blood": 8696,
+   "shock": 12336,
+   "eldmg": 7895
+  },
+  "base600": 7688
+ },
+ "43|pack3": {
+  "gun": "Poltergeist",
+  "rarity": "Legendary",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "mag",
+   "rate",
+   "shock"
+  ],
+  "base": 4376,
+  "best": 16987,
+  "spread": [
+   15916,
+   18946
+  ],
+  "singles": {
+   "rate": 5801,
+   "reload": 4398,
+   "mag": 5033,
+   "split": 4490,
+   "bounce": 4277,
+   "pierce": 4441,
+   "crit": 5256,
+   "critx": 4571,
+   "dmg": 7557,
+   "size": 4279,
+   "speed": 4482,
+   "range": 4803,
+   "dur": 4269,
+   "fire": 4159,
+   "ice": 4413,
+   "blood": 4859,
+   "shock": 4695,
+   "eldmg": 4283
+  },
+  "base600": 4414
+ },
+ "44|pack3": {
+  "gun": "Bullwhip",
+  "rarity": "Common",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "shock"
+  ],
+  "base": 375,
+  "best": 2171,
+  "spread": [
+   2065,
+   2242
+  ],
+  "singles": {
+   "rate": 563,
+   "reload": 383,
+   "mag": 383,
+   "split": 383,
+   "bounce": 383,
+   "pierce": 383,
+   "crit": 383,
+   "critx": 383,
+   "dmg": 689,
+   "size": 383,
+   "speed": 383,
+   "range": 383,
+   "dur": 383,
+   "fire": 503,
+   "ice": 423,
+   "blood": 622,
+   "shock": 671,
+   "eldmg": 383
+  },
+  "base600": 383
+ },
+ "45|pack3": {
+  "gun": "Live Wire",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "dmg",
+   "eldmg",
+   "fire",
+   "shock"
+  ],
+  "base": 906,
+  "best": 8453,
+  "spread": [
+   7301,
+   8901
+  ],
+  "singles": {
+   "rate": 804,
+   "reload": 1189,
+   "mag": 896,
+   "split": 648,
+   "bounce": 856,
+   "pierce": 624,
+   "crit": 1040,
+   "critx": 756,
+   "dmg": 1166,
+   "size": 1085,
+   "speed": 648,
+   "range": 645,
+   "dur": 685,
+   "fire": 1788,
+   "ice": 675,
+   "blood": 1323,
+   "shock": 1527,
+   "eldmg": 922
+  },
+  "base600": 1106
+ },
+ "46|pack3": {
+  "gun": "Tumbleweed",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "rate",
+   "shock"
+  ],
+  "base": 959,
+  "best": 6662,
+  "spread": [
+   6502,
+   6926
+  ],
+  "singles": {
+   "rate": 1293,
+   "reload": 1093,
+   "mag": 1096,
+   "split": 925,
+   "bounce": 906,
+   "pierce": 953,
+   "crit": 1234,
+   "critx": 1158,
+   "dmg": 1789,
+   "size": 939,
+   "speed": 906,
+   "range": 906,
+   "dur": 975,
+   "fire": 1218,
+   "ice": 1008,
+   "blood": 1430,
+   "shock": 1471,
+   "eldmg": 925
+  },
+  "base600": 953
+ },
+ "47|pack3": {
+  "gun": "Gusher",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "fire",
+   "mag",
+   "range",
+   "size"
+  ],
+  "base": 9295,
+  "best": 24624,
+  "spread": [
+   24334,
+   25003
+  ],
+  "singles": {
+   "rate": 10950,
+   "reload": 9814,
+   "mag": 3297,
+   "split": 5600,
+   "bounce": 9078,
+   "pierce": 9443,
+   "crit": 9666,
+   "critx": 5592,
+   "dmg": 7033,
+   "size": 10113,
+   "speed": 8998,
+   "range": 5812,
+   "dur": 9552,
+   "fire": 14479,
+   "ice": 9351,
+   "blood": 9400,
+   "shock": 9102,
+   "eldmg": 5621
+  },
+  "base600": 5561
+ },
+ "48|pack3": {
+  "gun": "Hocus Pocus",
+  "rarity": "Legendary",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "pierce",
+   "shock",
+   "size"
+  ],
+  "base": 1713,
+  "best": 10694,
+  "spread": [
+   9675,
+   11651
+  ],
+  "singles": {
+   "rate": 1805,
+   "reload": 1874,
+   "mag": 1933,
+   "split": 1647,
+   "bounce": 1748,
+   "pierce": 3263,
+   "crit": 2156,
+   "critx": 1916,
+   "dmg": 2805,
+   "size": 1667,
+   "speed": 1672,
+   "range": 2684,
+   "dur": 1699,
+   "fire": 2146,
+   "ice": 1801,
+   "blood": 1941,
+   "shock": 2775,
+   "eldmg": 1679
+  },
+  "base600": 1710
+ },
+ "49|pack3": {
+  "gun": "Dead Man's Hand",
+  "rarity": "Legendary",
+  "scen": "pack3",
+  "mods": [
+   "speed"
+  ],
+  "base": 1193,
+  "best": 1849,
+  "spread": [
+   1053,
+   1963
+  ],
+  "singles": {
+   "rate": 2133,
+   "reload": 2270,
+   "mag": 1329,
+   "split": 2133,
+   "bounce": 956,
+   "pierce": 2230,
+   "crit": 1424,
+   "critx": 842,
+   "dmg": 2390,
+   "size": 1118,
+   "speed": 2698,
+   "range": 2195,
+   "dur": 1905,
+   "fire": 1906,
+   "ice": 1073,
+   "blood": 1101,
+   "shock": 1306,
+   "eldmg": 1415
+  },
+  "base600": 2068
+ },
+ "50|pack3": {
+  "gun": "Barn Door",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "rate",
+   "split"
+  ],
+  "base": 283,
+  "best": 2313,
+  "spread": [
+   2274,
+   2419
+  ],
+  "singles": {
+   "rate": 366,
+   "reload": 322,
+   "mag": 348,
+   "split": 396,
+   "bounce": 575,
+   "pierce": 766,
+   "crit": 371,
+   "critx": 298,
+   "dmg": 514,
+   "size": 295,
+   "speed": 267,
+   "range": 274,
+   "dur": 289,
+   "fire": 295,
+   "ice": 287,
+   "blood": 281,
+   "shock": 295,
+   "eldmg": 278
+  },
+  "base600": 271
+ },
+ "51|pack3": {
+  "gun": "Old Faithful",
+  "rarity": "Uncommon",
+  "scen": "pack3",
+  "mods": [
+   "crit",
+   "critx",
+   "dmg",
+   "rate"
+  ],
+  "base": 2178,
+  "best": 8072,
+  "spread": [
+   8042,
+   8393
+  ],
+  "singles": {
+   "rate": 3509,
+   "reload": 1941,
+   "mag": 1995,
+   "split": 1999,
+   "bounce": 1983,
+   "pierce": 1937,
+   "crit": 2604,
+   "critx": 2083,
+   "dmg": 3499,
+   "size": 2140,
+   "speed": 2004,
+   "range": 1988,
+   "dur": 2025,
+   "fire": 2033,
+   "ice": 2119,
+   "blood": 2053,
+   "shock": 2143,
+   "eldmg": 1993
+  },
+  "base600": 1917
+ },
+ "52|pack3": {
+  "gun": "Homing Pigeon",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "eldmg",
+   "fire",
+   "reload",
+   "shock"
+  ],
+  "base": 2238,
+  "best": 15818,
+  "spread": [
+   15234,
+   17000
+  ],
+  "singles": {
+   "rate": 2089,
+   "reload": 3003,
+   "mag": 2759,
+   "split": 2080,
+   "bounce": 2071,
+   "pierce": 2080,
+   "crit": 2908,
+   "critx": 2158,
+   "dmg": 3664,
+   "size": 1997,
+   "speed": 2149,
+   "range": 2658,
+   "dur": 2080,
+   "fire": 3285,
+   "ice": 2287,
+   "blood": 3204,
+   "shock": 3533,
+   "eldmg": 2026
+  },
+  "base600": 2047
+ },
+ "53|pack3": {
+  "gun": "High Striker",
+  "rarity": "Rare",
+  "scen": "pack3",
+  "mods": [
+   "critx",
+   "dmg",
+   "range",
+   "rate"
+  ],
+  "base": 3164,
+  "best": 10433,
+  "spread": [
+   10025,
+   12030
+  ],
+  "singles": {
+   "rate": 4036,
+   "reload": 3844,
+   "mag": 3262,
+   "split": 3050,
+   "bounce": 3034,
+   "pierce": 3589,
+   "crit": 4584,
+   "critx": 3670,
+   "dmg": 4023,
+   "size": 3620,
+   "speed": 3630,
+   "range": 5122,
+   "dur": 2984,
+   "fire": 2846,
+   "ice": 3898,
+   "blood": 4155,
+   "shock": 4413,
+   "eldmg": 3055
+  },
+  "base600": 3062
+ },
+ "54|pack3": {
+  "gun": "One-Armed Bandit",
+  "rarity": "Epic",
+  "scen": "pack3",
+  "mods": [
+   "dmg",
+   "pierce",
+   "range",
+   "split"
+  ],
+  "base": 718,
+  "best": 5312,
+  "spread": [
+   5258,
+   6174
+  ],
+  "singles": {
+   "rate": 1246,
+   "reload": 827,
+   "mag": 1457,
+   "split": 989,
+   "bounce": 1949,
+   "pierce": 1888,
+   "crit": 1311,
+   "critx": 803,
+   "dmg": 2184,
+   "size": 820,
+   "speed": 739,
+   "range": 731,
+   "dur": 1095,
+   "fire": 800,
+   "ice": 965,
+   "blood": 737,
+   "shock": 1060,
+   "eldmg": 767
+  },
+  "base600": 776
+ }
+}
