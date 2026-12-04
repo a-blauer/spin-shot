@@ -283,7 +283,7 @@ export class Raid {
     // the beam: from its eyes to wherever the sweep has got to
     { const B = this.track('beams', time);
       if (B) { const e = this.eyes[0].getWorldPosition(V3(0, 0, 0)).add(this.eyes[1].getWorldPosition(V3(0, 0, 0))).multiplyScalar(0.5), p = B.p.clone(), d = p.clone().sub(e), w = (0.25 + 0.75 * B.k) * (1 + Math.sin(time * 41) * 0.08 + Math.sin(time * 67) * 0.05);
-        this.beam.visible = true; this.beam.position.copy(e).addScaledVector(d, 0.5); this.beam.scale.set(w, d.length(), w); this.beam.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); this.beam.rotation.y += time * 3;
+        this.beam.visible = true; this.beam.position.copy(e).addScaledVector(d, 0.5); this.beam.scale.set(w, d.length(), w); this.beam.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); this.beam.rotateY(time * 3);   /* (NOTES 242) spin it about its own length: adding to rotation.y turned the whole beam, so its start wandered off her eyes */
         this.beamHit.visible = true; this.beamHit.position.copy(p).add(V3(0, 30, 0)); this.beamHit.scale.setScalar(w * (1 + Math.sin(time * 30) * 0.1)); this.beamRing.scale.setScalar(1 + ((time * 2.2) % 1) * 1.6); this.beamRing.material.opacity = 0.8 * (1 - ((time * 2.2) % 1));
         this.lookAt = p.clone();
         if (B.k > 0.6 && Math.random() < dt * 60) this.g.fx.add({ pos: p.clone().add(V3((Math.random() - 0.5) * 160, 20, (Math.random() - 0.5) * 160)), vel: V3((Math.random() - 0.5) * 500, 300 + Math.random() * 600, (Math.random() - 0.5) * 500), life: 0.5, size0: 40, size1: 6, c0: [1, 0.7, 0.95, 1], c1: [1, 0.3, 0.6, 0], fadeOut: 0.3, tex: 'FX_Spark', kind: 'add', glow: 2 });
