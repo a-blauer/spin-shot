@@ -2682,3 +2682,8 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 ## 252. Psiloshards and the Jeweler's gems drop half as often
 - The user: psiloshards and other gems are too common, halve the drop rate. `mods.js shardChance`: 0.5% -> 0.25% from elites and bosses, 0.01% -> 0.005% from anything else. `jewels.js matChance` (each level's gem or material for the Jeweler): boss 50% -> 25%, champion 20% -> 10%, elite 3% -> 1.5%, anything else 0.15% -> 0.075%.
 - Not changed: Myconid Bindings (8% from elites and bosses on level 15 on), which are not gems. Other ways to get shards (if any shop or reward gives them) are as they were.
+
+## 253. No shield gain for four seconds after a hit lands
+- The user: shield is still too strong; a 4 second cooldown after being hit before it starts gaining again. `player.js`: a hit that gets through (not evaded, blocked, parried or deflected) stamps `shieldHurtT`; `shieldReady()` is false for 4 s after. It gates every passive source: shield from fighting (`combatShield`: on-hit and on-kill effects, gun specials such as Homesteader), the Shield mod's gain on kills, Heat Shield from burning enemies, and Aegis overheal. Each new hit restarts the four seconds.
+- Not gated: a spell you cast that gives shield (the cast is a choice with its own cooldown). The existing limits stay: one gain per half second, the small refill budget, 15% of max health from fighting, 40% overall.
+- Test `r253_shield.json`: a gain of 3 before the hit; 0 right after, at 2 s and at 3.9 s; 3 again at 4.2 s.

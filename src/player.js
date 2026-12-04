@@ -1352,7 +1352,7 @@ export class Player {
       if (E.tetherUntil > G.time && E.tetherTo && !E.tetherTo.dead && E.tetherTo.tetherTo === E && Math.random() < 0.35) G.fx.arc(E.pos.clone().add(V3(0, 60, 0)), E.tetherTo.pos.clone().add(V3(0, 60, 0)), [0.7, 0.85, 1]);
     }
     if (bleeders) this.combatHeal(Math.min(3, bleeders) * S.BloodBank * 0.5);
-    if (burners) this.overshield = Math.min(this.shieldCap(), this.overshield + burners * S.HeatShield * 0.35);
+    if (burners && this.shieldReady()) this.overshield = Math.min(this.shieldCap(), this.overshield + burners * S.HeatShield * 0.35);
   }
   // Quartermaster: what a cleared room gives back
   onRoomClear() { if (this.S.RoomReserve) for (let i = 0; i < this.maxSlots; i++) { const Q = this.weapons[i]; if (Q && Q.def >= 0) Q.reserve = Math.min(this.reserveSize(Q), Q.reserve + Math.ceil(this.reserveSize(Q) * Math.min(1, this.S.RoomReserve * 3))); } }   // a room is three of the old ones: three times the refill
@@ -1455,8 +1455,10 @@ export class Player {
   // Shield from fighting (kills, hits that give shield): you kill so often that it has to be held in. One gain at most
   // every half second, from a small budget that refills 2 a second (holds 6), and it never fills the shield past
   // 15% of your max health (NOTES 207). Shield from other things (regeneration, overhealing) is not touched by this.
+  // (NOTES 253) no shield from fighting, kills, fire or overhealing for four seconds after a hit lands on you
+  shieldReady() { return this.game.time - (this.shieldHurtT === undefined ? -99 : this.shieldHurtT) >= 4; }
   combatShield(a) {
-    const G = this.game; if (!(a > 0) || G.time < (this.cshT || 0)) return 0;
+    const G = this.game; if (!(a > 0) || G.time < (this.cshT || 0) || !this.shieldReady()) return 0;
     a = Math.min(a, this.shieldBucket || 0); const top = Math.min(this.shieldCap(), this.maxHealth * 0.15); a = Math.min(a, top - this.overshield); if (a <= 0) return 0;
     this.shieldBucket -= a; this.overshield += a; this.cshT = G.time + 0.5; return a;
   }
@@ -1467,7 +1469,7 @@ export class Player {
     const over = this.health + a - this.maxHealth;
     this.health = Math.min(this.maxHealth, this.health + a);
     if (over > 0 && this.jewel('healAmmo') && this.slot && this.slot.def >= 0 && this.game.descent) { const S = this.slot, n = Math.ceil(over / Math.max(1, this.maxHealth) * this.magSize(S)), room = this.reserveSize(S) - S.reserve; if (n > 0 && room > 0) { S.reserve += Math.min(n, room); if (this.game.time > (this.haT || 0)) { this.haT = this.game.time + 1; this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(130)).add(V3(0, -30, 0)), `+${Math.min(n, room)} AMMO`, [1, 0.85, 0.4], 0.7); } } }   // Amber Ring
-    if (over > 0 && this.S.Overheal) this.overshield = Math.max(this.overshield, Math.min(this.S.Overheal, this.shieldCap(), this.overshield + over));   // Aegis: healing you cannot hold becomes shield
+    if (over > 0 && this.S.Overheal && this.shieldReady()) this.overshield = Math.max(this.overshield, Math.min(this.S.Overheal, this.shieldCap(), this.overshield + over));   // Aegis: healing you cannot hold becomes shield
   }
   // healing earned by fighting (kills, lifesteal) comes out of a small bucket that refills at 8 health a second,
   // so a horde of a hundred is not a hundred heals
@@ -1589,6 +1591,7 @@ export class Player {
     if (this.S.HitCap) dmg = Math.min(dmg, this.maxHealth * Math.max(0.2, this.S.HitCap));
     if (this.S.GroundRod && source && source.shockT > this.game.time) dmg = Math.min(dmg, this.maxHealth * this.S.GroundRod);   // Grounding Rod
     if (this.meleeGuardT > 0) dmg *= 1 - Math.min(0.6, this.stat('MeleeGuard'));
+    if (dmg > 0) this.shieldHurtT = this.game.time;   // (NOTES 253) a hit that lands stops all shield gain for SHIELD_WAIT seconds
     if (this.overshield > 0) { const a = Math.min(this.overshield, dmg); this.overshield -= a; dmg -= a; if (this.overshield <= 0 && !silent) this.runProcs('OnShieldBreak', null, this.pos, 0, 1); }
     this.health -= dmg;
     if (this.spells && dmg > 0) this.spells.onHurt(dmg);   // Thorn Burst
@@ -2191,7 +2194,7 @@ export class Player {
     return best;
   }
   onEnemyKilled(E, headshot) {
-    { const cap = this.S.ShieldRegen || 0; if (cap > 0 && !this.dead) { const add = Math.min(cap * (E.isBoss ? 0.6 : E.elite ? 0.2 : 0.08), cap - (this.kShield || 0), this.shieldCap() - this.overshield); if (add > 0) { this.kShield = (this.kShield || 0) + add; this.overshield += add; } this.kshT = this.game.time; } }   // the Shield mod: each kill builds it (NOTES 150)
+    { const cap = this.S.ShieldRegen || 0; if (cap > 0 && !this.dead && this.shieldReady()) { const add = Math.min(cap * (E.isBoss ? 0.6 : E.elite ? 0.2 : 0.08), cap - (this.kShield || 0), this.shieldCap() - this.overshield); if (add > 0) { this.kShield = (this.kShield || 0) + add; this.overshield += add; } this.kshT = this.game.time; } }   // the Shield mod: each kill builds it (NOTES 150)
     // Heal on Kill (weapon mod): a chance to heal 4% of max health, never more than once every 0.4 s, so it can't snowball
     if (this.stat('KillHeal') > 0 && !this.dead && this.game.time - (this.killHealT || -9) > 0.4 && Math.random() < this.stat('KillHeal')) { this.killHealT = this.game.time; this.heal(this.maxHealth * 0.04); }
     // spores, and now and then a mutation mod, banked for good the moment they drop (not on the training ground)
