@@ -58,7 +58,7 @@ export const spellSlots = (clsLv) => SPELL_SLOT_AT.filter((n) => clsLv >= n).len
 // what can drop for a class: every general mod, and that class's own spell mods
 export const dropPool = (cls) => MODS.filter((m) => !m.cls || m.cls === cls);
 // character slots, by the class's level: two to start, one more at class levels 5, 10, 15, 20, 30 and 40
-export const BODY_SLOT_AT = [1, 1, 5, 10, 15, 20, 30, 40];
+export const BODY_SLOT_AT = [1, 1, 5, 10];   // (NOTES 249) four character mod slots at most (was eight, the last at class level 40)
 export const bodySlots = (clsLv) => BODY_SLOT_AT.filter((n) => clsLv >= n).length;
 // how much a gun's element chance is scaled by: 2.5 shots a second is x1; slower guns more (up to x3), faster less (to x0.1).
 // Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).

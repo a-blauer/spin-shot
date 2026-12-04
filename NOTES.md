@@ -2665,3 +2665,10 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 - `signatures.js`: Chain Reaction (kills dropped lit sticks, four deep) is gone. The evolved trait is Blast Jump: a stick of yours that goes off close to you throws you away and up. `entities.js`: a Dynamite Dan stick only passes the self-knock to the blast when the gun's special is on; every other launcher is unchanged (Boomtown still throws you without evolving).
 - Kept: right click still sets off every stick you have out, and still only on the evolved gun. It was written into the old trait's text, and it is what lets you jump on purpose (drop a stick at your feet, set it off). Easy to drop if the user meant that to go too.
 - Test `r248_dan.json`: a stick at your feet lifts you 0 units with the plain gun, 250 with the evolved one, 250 with Boomtown as before. dg0 and the weapon checks pass.
+
+## 249. Four character mod slots at most
+- `mods.js BODY_SLOT_AT = [1, 1, 5, 10]` (was eight slots, the last at class level 40). Anyone with more than four fitted keeps the first four; the rest stay owned, just not fitted. Test `r249_slots.json`: 2 slots at class level 1, 3 at 5, 4 at 10, 4 at 50.
+
+## 250. Gun special text rewritten in a plain tooltip voice
+- The user: the gun descriptions and gun text sounded prompt-y and AI-written. Every special's one-line summary (`short`) and full text (`text`) in `signatures.js` and `signatures2.js` (55 guns) is rewritten: short sentences, the numbers stated as numbers (+25%, 3 s, up to 6), game words used the same way every time (pierce, crit, stack, refund, launch), no figures of speech ("shakes loose a spore", "the slug gathers force", "built for someone who can take a hit" are gone). The rules themselves are unchanged; only the wording.
+- Not touched: the one-line gun descriptions in the shop (`content.json desc`, already terse; the odd guns have none), and the `play` tips, which no live screen shows.
