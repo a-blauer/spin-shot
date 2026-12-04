@@ -1,6 +1,7 @@
-// Mod art (NOTES 118, 120): one small lit 3D piece per mod, rendered in Blender (tools/blender/mod_icons.py) to
-// public/ui/mods/<id>.webp, 256 square with a clear background. Each sits in a glow tinted by its family: handling
-// amber, damage red, crit gold, projectile teal, effects violet, healing and the body green, elements their own colours.
+// Mod art (NOTES 268): hand-drawn 2D icons, one per mod, made in tools/icons2d (icons.py draws each as SVG with the kit's
+// ink outline, flat paint and cel shadow; render.py rasterises them) to public/ui/mods/<id>.webp, 256 square with a
+// clear background. (NOTES 118-120's Blender renders were replaced: they did not fit the game.) Each sits in a glow
+// tinted by its family.
 export const MOD_HUE = {
   rate: '#ffb347', reload: '#ffb347', mag: '#ffb347',
   dmg: '#ff5a4a', crit: '#ffd24d', critx: '#ffd24d',
