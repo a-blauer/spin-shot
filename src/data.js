@@ -192,8 +192,8 @@ export const hordeK = (d) => 1 + 0.18 * (Math.max(1, d) - 1);                   
 // mods, talents and gun levels show as the smaller ones going down in fewer shots again.
 export const BUILD = { Runner: 0.45, Crawler: 0.45, Flyer: 0.4, Walker: 1.5, Spitter: 1.4, Leaper: 1.3, Screamer: 1.8, Priest: 1.8, Gilded: 2.5, Bloater: 3.5, Burrower: 3, Shield: 5, Brute: 7 };
 export const HEAVY = ['Bloater', 'Burrower', 'Shield', 'Brute'];
-export const hordeHealth = (r) => 0.85 * DF.hp * 150 * (1 + 0.045 * (effRound(r) - 1));       // a plain enemy's health
-export const hordeElite = (r) => 2.5 * (1 + 0.12 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout)
+export const hordeHealth = (r) => { const x = effRound(r) - 1; return 0.85 * DF.hp * 150 * (1 + 0.03 * x + 0.006 * x * x); };   // a plain enemy's health: x1.8 by level 19 was x3.5 (NOTES 267), growing faster late, where builds come together
+export const hordeElite = (r) => 2.5 * (1 + 0.07 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout; 0.12 a level until NOTES 267, when plain ones grew faster)
 export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 * (Math.max(1, d) - 1)) * DF.alive));   // alive at once (was at most 48 on Normal, 64 on Nightmare)
 export const killCredit = (d) => 1 / hordeK(d);   // what a kill counts toward evolves and part levels, so bigger hordes don't race them
 // Infection (NOTES 108): in the Descent each kill feeds it (a plain one 1, an elite 3, a boss 10, times killCredit, so
