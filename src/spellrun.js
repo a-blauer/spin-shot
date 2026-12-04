@@ -1129,6 +1129,7 @@ export class Spellbook {
     if (!this.ready(k)) return deny('');
     const r = this.go(k);
     if (r !== true) return deny(typeof r === 'string' ? r : 'NO TARGET');
+    P.slingT = P.game.time + 3;   // (NOTES 262) Spellslinger
     return true;
   }
   go(k, ctx) {

@@ -68,6 +68,12 @@ export const MODS = [
   { id: 'reserve', name: 'Deep Pockets', stat: 'ReserveAmmo', per: 0.05, body: true, text: 'ammo reserves' },
   { id: 'ammodrop', name: 'Scavenger', stat: 'AmmoDrops', per: 0.2, body: true, text: 'more ammo drops' },
   { id: 'nadedrop', name: 'Bandolier', stat: 'GrenadeDrops', per: 0.2, body: true, text: 'more grenade drops' },
+  // (NOTES 262) character mods that work through your guns. None of them heals or gives shield.
+  { id: 'qdraw', name: 'Quick Draw', stats: [['SwapSpeed', 0, 0.1], ['QuickDraw', 0, 0.03]], body: true, fam: 'Body', line: (v, lv) => `Swap guns ${10 * lv}% faster. For 2 s after a swap, +${3 * lv}% damage (once every 5 s)` },
+  { id: 'sling', name: 'Spellslinger', stat: 'SpellSling', per: 0.04, body: true, fam: 'Body', text: 'gun damage for 3 seconds after you cast a spell' },
+  { id: 'bloodround', name: 'Blood Rounds', stat: 'BloodRounds', base: 0.15, per: -0.01, body: true, fam: 'Body', line: (v) => `With no ammo in reserve, a reload loads the magazine with your health: ${Math.round(v * 100)}% of max health a full magazine. Never takes you below 25%` },
+  { id: 'holster', name: 'Holster', stat: 'HolsterMod', per: 0.25, body: true, fam: 'Body', line: (v) => `The gun on your belt reloads itself ${+(3.5 - v).toFixed(2)} s after you put it away` },
+  { id: 'adren', name: 'Adrenaline', stat: 'Adrenaline', per: 0.05, body: true, fam: 'Body', text: 'fire rate for 3 seconds after you are hit' },
   { id: 'spellcd', name: 'Quick Hands', stat: 'SpellCooldown', per: 0.025, body: true, text: 'shorter spell cooldowns' },
   // (NOTES 217) SPELL MODS: each changes one of a class's own spells. They drop only while you play that class, and go in
   // the class's spell sockets (SPELL_SLOT_AT), apart from its character sockets.

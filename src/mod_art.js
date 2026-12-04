@@ -12,6 +12,7 @@ export const MOD_HUE = {
   close: '#ff8a5a', far: '#ff8a5a', air: '#ff8a5a', slide: '#ff8a5a', low: '#ff8a5a', still: '#ff8a5a', giant: '#ff8a5a', head: '#ff8a5a',
   k_glass: '#d9a8ff', k_bottom: '#d9a8ff', k_through: '#d9a8ff', k_sat: '#d9a8ff', k_cull: '#d9a8ff', k_marks: '#d9a8ff', k_mom: '#d9a8ff', k_spin: '#d9a8ff',
   kindle: '#ff7a1a', brittle: '#7fd8ff', hemo: '#e0303a', overload: '#9a8cff', exploit: '#ff9ad0',
+  qdraw: '#8affc1', sling: '#c08bff', bloodround: '#e0303a', holster: '#e8c070', adren: '#ff8a5a',
   heavy: '#e6d27a', hair: '#e6d27a', drum: '#e6d27a', light: '#e6d27a',
   fb_size: '#ff8a3a', fb_dot: '#ff8a3a', fb_pow: '#ff8a3a', bub_size: '#b98cff', bub_dur: '#b98cff', bub_knock: '#b98cff', st_bounce: '#8ab4ff', st_stun: '#8ab4ff', ult_dur: '#ff7ad0', ult_pow: '#ff7ad0',
 };

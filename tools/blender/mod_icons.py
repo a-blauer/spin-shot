@@ -378,6 +378,37 @@ def I_light():   # Speed Loader: a loader holding six rounds nose-down, arrows o
     a = math.radians(60 * i); bullet(L=0.9, r=0.14, loc=(0.4 * math.cos(a), 0.4 * math.sin(a), 0.45), rot=(0, 90, 0))
   for x in (-1.0, 1.0): tube([(x, -0.3, 0.7), (x, -0.3, -0.5)], 0.05, glow('#e6d27a', 3)); [cone_tip((x, -0.3, -0.5), (0, 0, -1), 0.13, 0.25, glow('#e6d27a', 3)) for _ in (0,)]
 
+# ---- character mods that work through guns (NOTES 262)
+def _pistol(loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
+  e = bpy.data.objects.new('pistol', None); bpy.context.scene.collection.objects.link(e); e.parent = ROOT
+  for p in (box(1.2, 0.26, 0.3, DSTEEL(), (0.1, 0, 0.2), bev=0.05), box(0.32, 0.24, 0.75, WOOD(), (-0.32, 0, -0.25), (0, -15, 0), bev=0.08), cyl(0.2, 0.3, STEEL(), (-0.05, 0, 0.12), (90, 0, 0), bev=0.03)): p.parent = e
+  e.location = loc; e.rotation_euler = [math.radians(a) for a in rot]; e.scale = (s, s, s); return e
+def I_qdraw():   # Quick Draw: a pistol coming up out of its holster, swap arrows round it
+  lea = mat('leather', '#7a4a28', 0, 0.55, coat=0.3)
+  box(0.6, 0.4, 1.1, lea, (-0.2, 0.1, -0.45), (0, 15, 0), bev=0.14); _pistol((0.15, -0.05, 0.35), (0, -35, 0), 0.9)
+  for a0 in (20, 200): tube(arc_pts(1.15, a0, a0 + 120, y=-0.35), 0.06, glow('#6affb0', 3)); 
+  cone_tip((1.15 * math.cos(math.radians(140)), -0.35, 1.15 * math.sin(math.radians(140))), (-0.5, 0, -0.87), 0.15, 0.3, glow('#6affb0', 3))
+  cone_tip((1.15 * math.cos(math.radians(320)), -0.35, 1.15 * math.sin(math.radians(320))), (0.5, 0, 0.87), 0.15, 0.3, glow('#6affb0', 3))
+def I_sling():   # Spellslinger: a pistol, a trail of violet sparks winding round its barrel
+  _pistol((-0.1, 0, -0.1), (0, -10, 0), 1.0)
+  tube([(-0.6 + 0.12 * t, -0.3 * math.cos(t * 0.9), 0.25 + 0.35 * math.sin(t * 0.9)) for t in range(16)], 0.04, glow('#c08bff', 4))
+  for (x, z, r) in ((1.1, 0.6, 0.22), (1.35, 0.15, 0.14), (0.9, 0.95, 0.12)): puff(star(4, r, r * 0.3), 0.05, glow('#e0c8ff', 5), (x, -0.4, z), bev=0.015)
+def I_bloodround():   # Blood Rounds: cartridges of glass, full of blood
+  for i, x in enumerate((-0.55, 0.0, 0.55)):
+    bullet(glass('#ffe0e0'), gloss('#c8202c', 'bloodred'), L=1.5, r=0.22, loc=(x, 0, -0.75), rot=(0, -90, 0))
+    cyl(0.17, 0.7 - 0.12 * i, gloss('#c8202c', 'bloodred'), (x, 0, -0.4 - 0.06 * i), bev=0.02)
+  puff(drop(0.28), 0.2, gloss('#c8202c', 'bloodred'), (0.0, -0.1, 0.95), bev=0.08)
+def I_holster():   # Holster: a holstered pistol, a little clock face beside it
+  lea = mat('leather', '#7a4a28', 0, 0.55, coat=0.3)
+  box(0.7, 0.45, 1.3, lea, (-0.25, 0, -0.2), (0, 12, 0), bev=0.16); box(0.75, 0.5, 0.12, mat('pstrap', '#5a3418', 0, 0.5), (-0.2, 0, 0.25), (0, 12, 0), bev=0.04)
+  box(0.32, 0.24, 0.6, WOOD(), (-0.38, 0, 0.6), (0, 12, 0), bev=0.08)
+  cyl(0.5, 0.12, gloss('#f4efe4'), (0.75, -0.1, 0.1), (90, 0, 0), n=48, bev=0.03); torus(0.5, 0.04, BRASS(), (0.75, -0.17, 0.1), (90, 0, 0))
+  box(0.05, 0.04, 0.32, DARK(), (0.75, -0.2, 0.23), bev=0.01); box(0.24, 0.04, 0.05, DARK(), (0.85, -0.2, 0.1), bev=0.01)
+def I_adren():   # Adrenaline: a heart with a jolt through it
+  puff(heart(0.95), 0.5, gloss('#d8263a', 'vitred'), (0, 0, 0), bev=0.2, seg=5)
+  puff(chaikin(BOLT, 1), 0.2, glow('#ffe14a', 3), (0.05, -0.32, 0.0), bev=0.05)
+  for (x, z) in ((-1.15, 0.5), (1.15, 0.45)): tube([(x - 0.2, -0.2, z), (x, -0.2, z + 0.15), (x + 0.15, -0.2, z - 0.1)], 0.035, glow('#ff8a5a', 3))
+
 # ---- element payoffs (NOTES 261)
 def I_kindle():   # Kindling: a little stack of split sticks catching
   for i, (x, z, a) in enumerate(((-0.35, -0.55, 25), (0.35, -0.55, -25), (0.0, -0.75, 90), (-0.1, -0.35, 60), (0.15, -0.38, -60))): cyl(0.1, 1.3, WOOD(), (x, 0.05 * i, z), (0, a, 0), n=8, bev=0.02)
@@ -467,6 +498,7 @@ def I_shard():   # a Psiloshard: a blue-violet crystal shard that glows from ins
   sph(0.5, mat('rock', '#4a4048', 0, 0.8), (0, 0.1, -1.0), (1.5, 0.9, 0.4))
   for (x, z, s2) in ((0.9, 0.9, 0.22), (-0.9, 1.0, 0.16)): puff(star(4, s2, s2 * 0.28), 0.05, glow('#e0d0ff', 5), (x, -0.4, z), bev=0.015)
 HUE.update({'binding': '#bfff9a', 'shard': '#9a7aff'})
+HUE.update({'qdraw': '#8affc1', 'sling': '#c08bff', 'bloodround': '#e0303a', 'holster': '#e8c070', 'adren': '#ff8a5a'})
 HUE.update({'kindle': '#ff7a1a', 'brittle': '#7fd8ff', 'hemo': '#e0303a', 'overload': '#9a8cff', 'exploit': '#ff9ad0'})
 HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')}); HUE.update({k: '#d9a8ff' for k in ('k_glass', 'k_bottom', 'k_through', 'k_sat', 'k_cull', 'k_marks', 'k_mom', 'k_spin')})
 ICONS = {k[2:]: v for k, v in globals().items() if k.startswith('I_')}

@@ -215,6 +215,7 @@ export class Player {
     this.recompute();
     if (this.stat('SwapGuard') > 0) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }   // Holster II: the gun you swap to guards the swap
     if (this.stat('SwapReload') > 0 && prev.def >= 0) { const take = Math.min(this.magSize(prev) - prev.ammo, prev.reserve); if (take > 0) { prev.ammo += take; prev.reserve -= take; } this.swapBuffT = 2; this.swapBuffAmt = this.stat('SwapReload'); }   // Two-Gun Kid
+    if (this.stat('QuickDraw') > 0 && this.game.time > (this.qdCd || 0)) { this.qdCd = this.game.time + 5; this.swapBuffT = 2; this.swapBuffAmt = Math.max(this.swapBuffT > 0 ? this.swapBuffAmt || 0 : 0, this.stat('QuickDraw')); }   // (NOTES 262) Quick Draw
     if (this.jewel('swapReload')) { const S2 = this.weapons[i]; if (S2 && S2.def >= 0 && S2.ammo <= 0 && S2.reserve > 0) { S2.ammo = 1; S2.reserve--; } }   // (NOTES 218) Copper Band now: an empty gun comes up with one round, out of its reserve (it was a full reload)
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
@@ -234,6 +235,10 @@ export class Player {
     if (this.reloading) return;
     const S = this.slot;
     if (S.def >= 0) { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.rkey && sg.rkey(this, S, W0, sigState(S)) === true) return; }
+    if (S.def >= 0 && S.reserve <= 0 && S.ammo < this.magSize(S) && this.stat('BloodRounds') > 0 && !this.wield) {   // (NOTES 262) Blood Rounds: the magazine filled from your health
+      const W0 = DATA.weapons[S.def], sg0 = sigOf(W0), mag = this.magSize(S), need = mag - S.ammo, cost = this.maxHealth * this.stat('BloodRounds') * need / mag;
+      if (!(sg0 && sg0.free) && this.health - cost >= this.maxHealth * 0.25) { this.health -= cost; S.reserve += need; this.game.fx.flash(this.eye().add(this.forward().multiplyScalar(60)), [0.9, 0.15, 0.2], 80, 0.15, true); this.play('S_Hurt', 0.35, 1.4); }
+    }
     if (S.def < 0 || S.ammo >= this.magSize(S) || S.reserve <= 0) return;
     { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.reload) sg.reload(this, S, W0, sigState(S)); }   // some guns do something with what is left in the magazine
     this.reloading = true;
@@ -1344,8 +1349,9 @@ export class Player {
     // HolsterReload: a gun on the belt with Holster Loader fills itself after a moment
     for (let i = 0; i < this.maxSlots; i++) { const Q = this.weapons[i]; if (!Q || Q.def < 0 || (i === this.active && !this.wield)) { if (Q) Q.holT = 0; continue; }
       let hv = 0; for (const u of (Q.cores || []).concat(...(Q.packs || []))) for (const m of DATA.upgrades[u].mods || []) if (m[0] === 'HolsterReload') hv = Math.max(hv, m[1]);
-      if (!hv) continue;
-      Q.holT = (Q.holT || 0) + dt; if (Q.holT > Math.max(0.5, 3 - 0.5 * hv)) { const need = this.magSize(Q) - Q.ammo, take = Math.min(need, Q.reserve); if (take > 0) { Q.ammo += take; Q.reserve -= take; } } }
+      const hm = this.stat('HolsterMod');   // (NOTES 262) the Holster character mod
+      if (!hv && !hm) continue;
+      Q.holT = (Q.holT || 0) + dt; if (Q.holT > Math.max(0.5, Math.min(hv ? 3 - 0.5 * hv : 9, hm ? 3.5 - hm : 9))) { const need = this.magSize(Q) - Q.ammo, take = Math.min(need, Q.reserve); if (take > 0) { Q.ammo += take; Q.reserve -= take; } } }
     this.bodyT = (this.bodyT || 0) - dt; if (this.bodyT > 0) return; this.bodyT = 0.5;
     let bleeders = 0, burners = 0;
     for (const E of G.enemies) {
@@ -1596,7 +1602,7 @@ export class Player {
     if (this.S.HitCap) dmg = Math.min(dmg, this.maxHealth * Math.max(0.2, this.S.HitCap));
     if (this.S.GroundRod && source && source.shockT > this.game.time) dmg = Math.min(dmg, this.maxHealth * this.S.GroundRod);   // Grounding Rod
     if (this.meleeGuardT > 0) dmg *= 1 - Math.min(0.6, this.stat('MeleeGuard'));
-    if (dmg > 0) this.shieldHurtT = this.game.time;   // (NOTES 253) a hit that lands stops all shield gain for SHIELD_WAIT seconds
+    if (dmg > 0) { this.shieldHurtT = this.game.time; this.adrenT = this.game.time + 3; }   // Adrenaline (NOTES 262) runs off the same hit   // (NOTES 253) a hit that lands stops all shield gain for SHIELD_WAIT seconds
     if (this.overshield > 0) { const a = Math.min(this.overshield, dmg); this.overshield -= a; dmg -= a; if (this.overshield <= 0 && !silent) this.runProcs('OnShieldBreak', null, this.pos, 0, 1); }
     this.health -= dmg;
     if (this.spells && dmg > 0) this.spells.onHurt(dmg);   // Thorn Burst
@@ -1778,7 +1784,7 @@ export class Player {
     const C = this.shotCtx = { sig, W, S, def: S.def, g: sg, echo, mult: 1, pierce: 0, chains: 0, last: wasLast, seen: new Set(), hits: 0, gen: 0 };
     if (!echo && this.spells) this.spells.pre(C);
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
-    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
+    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
     if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } if (this.imbue && --this.imbue.left <= 0) this.imbue = null; } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
@@ -2029,6 +2035,7 @@ export class Player {
     if (this.S.StreakDamage) m += Math.min(0.6, this.S.StreakDamage * Math.min(10, this.streak || 0));   // a horde keeps a streak alive for free, so it has a ceiling
     if (this.S.HealthDamage) m += this.S.HealthDamage * Math.max(0, this.maxHealth - 150) / 25;
     if (this.S.StillDamage && this.aiming && Math.hypot(this.vel.x, this.vel.z) < 160) m += this.S.StillDamage;
+    if (this.S.SpellSling && this.slingT > this.game.time && !this.meleeHitting) m += this.S.SpellSling;   // (NOTES 262) Spellslinger
     if (this.keyId === 'k_mom') { const sp = Math.hypot(this.vel.x, this.vel.z); m += sp < 160 ? -0.25 : Math.min(0.75, Math.max(0, (sp - 300) / 1000)); }   // (NOTES 260) Momentum
     // Combination guard: every bonus above adds into one pool, and past +250% each further point counts half. Ten
     // conditional buffs that all happen to be true at once are strong, not a different game.
