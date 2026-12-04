@@ -35,12 +35,12 @@ export const SIG = {
     hud: (p, S, W, g) => (g.gold > 0 ? [`GOLD ROUNDS  x${g.gold}`, '#ffd23a'] : null),
   },
   'Saloon Six': {
-    name: 'Sixth Chamber', short: 'Always 6 rounds. The 6th always crits for double. Magazine size becomes damage.',
-    text: 'The cylinder always holds 6. Bonus magazine size is added as damage instead. The 6th round always crits and deals double damage.',
+    name: 'Sixth Chamber', short: 'Always 6 rounds. The 6th always crits for double. Magazine size becomes damage (up to +150%).',
+    text: 'The cylinder always holds 6. Bonus magazine size is added as damage instead, up to +150%. The 6th round always crits and deals double damage.',
     play: 'Count your shots. Spend five on the crowd and save the sixth for something that deserves it.', fav: ['Extended Mag', 'Quick Hands', 'Hollow Tip'], aff: { MagSize: 1.5, ReloadSpeed: 1.5 },
     mag: () => 6,
-    sheet: (p, S) => ({ dmg: 1 + Math.max(0, p.stat('MagSize')) + 0.1 * p.evoTier(S) }),
-    shot(p, S, W, g, C) { C.mult *= 1 + Math.max(0, p.stat('MagSize')) + 0.1 * p.evoTier(S); if (C.last) { C.forceCrit = true; C.mult *= 2; C.tracer = [1, 0.35, 0.2]; p.addShake(0.7); p.fovKick += 3; say(p, front(p), 'SIXTH CHAMBER', [1, 0.45, 0.25]); } },
+    sheet: (p, S) => ({ dmg: 1 + Math.min(1.5, Math.max(0, p.stat('MagSize'))) + 0.1 * p.evoTier(S) }),
+    shot(p, S, W, g, C) { C.mult *= 1 + Math.min(1.5, Math.max(0, p.stat('MagSize'))) + 0.1 * p.evoTier(S); if (C.last) { C.forceCrit = true; C.mult *= 2; C.tracer = [1, 0.35, 0.2]; p.addShake(0.7); p.fovKick += 3; say(p, front(p), 'SIXTH CHAMBER', [1, 0.45, 0.25]); } },
     hud: (p, S) => (S.ammo === 1 ? ['SIXTH CHAMBER', '#ff7a4a'] : null),
   },
   Copperhead: {
@@ -134,11 +134,11 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ shotguns
   Sawbuck: {
-    name: 'Both Barrels', short: 'Reload speed also adds damage. A kill reloads one barrel.',
-    text: 'Each 1% of reload speed also gives +1% damage. A shot that kills reloads one barrel instantly.',
+    name: 'Both Barrels', short: 'Reload speed also adds damage (up to +80%). A kill reloads one barrel.',
+    text: 'Each 1% of reload speed also gives +1% damage, up to +80%. A shot that kills reloads one barrel instantly.',
     play: 'Two shots, then the reload is the fight. Quick Hands is its damage part and its speed part at once.', fav: ['Quick Hands', 'Heavy Rounds', 'Split Barrel'], aff: { ReloadSpeed: 2 },
-    sheet: (p) => ({ dmg: 1 + Math.max(0, p.stat('ReloadSpeed')) }),
-    shot(p, S, W, g, C) { C.mult *= 1 + Math.max(0, p.stat('ReloadSpeed')); },
+    sheet: (p) => ({ dmg: 1 + Math.min(0.8, Math.max(0, p.stat('ReloadSpeed'))) }),
+    shot(p, S, W, g, C) { C.mult *= 1 + Math.min(0.8, Math.max(0, p.stat('ReloadSpeed'))); },   /* (NOTES 258) a ceiling, so Speed Loader cannot double it */
     kill(p, E, C) { const S = C.S; if (C.fed || S.reserve <= 0 || S.ammo >= p.magSize(S)) return; C.fed = true; S.ammo++; S.reserve--; p.play('S_Switch', 0.6, 1.5); },
   },
   Homesteader: {

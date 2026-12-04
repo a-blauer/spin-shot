@@ -27,6 +27,21 @@ export const MODS = [
   // stacks up to WEAK_MAX; the next spell to hit it uses every stack for WEAK_PER more damage each.
   { id: 'weaken', name: 'Weaken', stat: 'Weaken', base: 0.08, per: 0.03, weak: true, text: 'chance on hit to weaken an enemy. Up to 10 stacks; a spell hit uses them for 10% more damage each' },
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
+  // (NOTES 258) conditional mods: more than Weapon Damage, but only while something is true. They add into the same
+  // damage pool as Weapon Damage (player.damageMult), so stacking them has diminishing returns past +250%.
+  { id: 'close', name: 'Point Blank', stat: 'CloseDamage', per: 0.1, fam: 'Conditional', text: 'damage to enemies close to you' },
+  { id: 'far', name: 'Long Shot', stat: 'FarDamage', per: 0.14, fam: 'Conditional', text: 'damage to enemies far away' },
+  { id: 'air', name: 'Airborne', stat: 'AirDamage', per: 0.1, fam: 'Conditional', text: 'damage while you are in the air' },
+  { id: 'slide', name: 'Slide Shot', stat: 'SlideDamage', per: 0.12, fam: 'Conditional', text: 'damage while sliding and for 1 second after' },
+  { id: 'low', name: 'Cornered', stat: 'LowHealthDamage', per: 0.15, fam: 'Conditional', text: 'damage while you are below 35% health' },
+  { id: 'still', name: 'Planted', stat: 'StillDamage', per: 0.1, fam: 'Conditional', text: 'damage while aiming and standing nearly still' },
+  { id: 'giant', name: 'Big Game', stats: [['EliteDamage', 0, 0.08], ['BossDamage', 0, 0.08]], fam: 'Conditional', text: 'damage to elites, champions and bosses' },
+  { id: 'head', name: 'Skull Splitter', stat: 'HeadshotDamage', per: 0.1, fam: 'Conditional', line: (v) => `Headshots deal x${(1.75 + v).toFixed(2).replace(/0$/, '')} damage instead of x1.75` },
+  // (NOTES 258) trade-off mods: one thing much better than its plain mod, one thing worse. The cost does not grow with rank.
+  { id: 'heavy', name: 'Heavy Rounds', stats: [['Damage', 0, 0.11], ['ReloadSpeed', -0.3, 0]], fam: 'Trade-off', text: 'damage' },
+  { id: 'hair', name: 'Light Trigger', stats: [['FireRate', 0, 0.09], ['MagSize', -0.25, 0]], fam: 'Trade-off', text: 'fire rate' },
+  { id: 'drum', name: 'Drum Feed', stats: [['MagSize', 0, 0.15], ['ReloadSpeed', -0.25, 0]], fam: 'Trade-off', text: 'magazine size' },
+  { id: 'light', name: 'Speed Loader', stats: [['ReloadSpeed', 0, 0.1], ['Damage', -0.12, 0]], fam: 'Trade-off', text: 'reload speed' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
   { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },
   { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'shield at most: kills build it up, and it fades when the killing stops or slows' },
@@ -87,9 +102,17 @@ export const slotCap = (rarity) => (rarity === 'Common' ? 3 : rarity === 'Uncomm
 export const modSlots = (gunLv, rarity) => Math.min(slotCap(rarity), SLOT_AT.filter((n) => gunLv >= n).length);
 // what one mod at a rank adds, as [stat, amount], and how it reads
 export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M.base || 0) + M.per * lv] : null; };
+// every [stat, amount] one mod at a rank adds: most mods add one stat, a trade-off adds two (its cost does not scale)
+export const modStats = (id, lv) => { const M = modOf(id); if (!M) return []; return M.stats ? M.stats.map(([k, b, p]) => [k, b + p * lv]) : [[M.stat, (M.base || 0) + M.per * lv]]; };
+const STAT_WORD = { Damage: 'damage', ReloadSpeed: 'reload speed', FireRate: 'fire rate', MagSize: 'magazine size' };
 // W: the gun it is on, for an element's real chance on that gun
 export const modLine = (id, lv, W) => {
-  const M = modOf(id); if (!M) return ''; const v = (M.base || 0) + M.per * lv;
+  const M = modOf(id); if (!M) return '';
+  if (M.stats) { const L = modStats(id, lv); if (M.line) return M.line(L[0][1], lv);
+    if (M.stats[0][0] === 'EliteDamage') return `+${Math.round(L[0][1] * 100)}% ${M.text}`;
+    return L.map(([k, v]) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}% ${STAT_WORD[k] || k}`).join(', '); }
+  const v = (M.base || 0) + M.per * lv;
+  if (M.line) return M.line(v, lv);
   if (M.el || M.weak) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (more on slow guns, less on fast ones)'}`;
   if (M.flat) return `+${Math.round(v)} ${M.text}`;
   if (M.count) return `+${(Math.round(v * 10) / 10).toString().replace(/\.0$/, '')} ${M.text}`;

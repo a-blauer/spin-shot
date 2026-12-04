@@ -10,7 +10,7 @@ import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { grantLoot } from './loot.js';
-import { modStat, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool } from './mods.js';
+import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -267,10 +267,10 @@ export class Player {
     if (this.cls) this.trainMods = Meta.trainedMods(this.cls.id);   // talents can change in town between levels (NOTES 129)
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;
     for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
-    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
-      const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { const m = modStat(id, Hy.lv); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
-    for (const id of Meta.bodyModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
-    for (const id of Meta.spellModsOn(this.cls.id)) { const m = modStat(id, Meta.modLevel(id)); if (m && STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // spell mods (NOTES 217)   // character mods (NOTES 117)
+    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+      const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
+    for (const id of Meta.bodyModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+    for (const id of Meta.spellModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // spell mods (NOTES 217)   // character mods (NOTES 117)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)
@@ -303,6 +303,7 @@ export class Player {
     this.stats[STAT.MoveSpeed] += 0.07 * tiers.Wind; this.stats[STAT.DashCooldown] += 0.15 * tiers.Wind;
     if (this.suitTiers) for (const k of SUITS) if (tiers[k] > this.suitTiers[k]) { this.game.banner(`${k.toUpperCase()} SET ${'I'.repeat(tiers[k])}`, lin(1, 0.8, 0.2), 3); this.toast(`${SUIT_BONUS[k]} (x${tiers[k]})`, SUIT_HEX[k]); }
     this.suitCounts = sc; this.suitTiers = tiers;
+    { const k = STAT.FireRate; if (this.stats[k] > 1) this.stats[k] = 1 + (this.stats[k] - 1) * 0.5; }   // (NOTES 258) past +100% fire rate, each further point counts half
     this.maxHealth = Math.max(30, Math.round((150 + this.stat('MaxHealth')) * mutHealth() * this.body.health));
     this.health = Math.min(this.health, this.maxHealth);
     this.dashCharges = Math.min(this.dashCharges ?? 1, this.maxDash());

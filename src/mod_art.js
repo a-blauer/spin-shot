@@ -9,11 +9,14 @@ export const MOD_HUE = {
   fire: '#ff7a1a', ice: '#7fd8ff', blood: '#e0303a', shock: '#9a8cff', eldmg: '#ff9ad0',
   vit: '#7dff8a', shield: '#7fc8ff', armor: '#c9b48a', move: '#8affc1', evade: '#b8f0ff',
   reserve: '#e8c070', ammodrop: '#7fb0ff', nadedrop: '#8ad860', spellcd: '#c08bff', weaken: '#b06cff',
+  close: '#ff8a5a', far: '#ff8a5a', air: '#ff8a5a', slide: '#ff8a5a', low: '#ff8a5a', still: '#ff8a5a', giant: '#ff8a5a', head: '#ff8a5a',
+  heavy: '#e6d27a', hair: '#e6d27a', drum: '#e6d27a', light: '#e6d27a',
   fb_size: '#ff8a3a', fb_dot: '#ff8a3a', fb_pow: '#ff8a3a', bub_size: '#b98cff', bub_dur: '#b98cff', bub_knock: '#b98cff', st_bounce: '#8ab4ff', st_stun: '#8ab4ff', ult_dur: '#ff7ad0', ult_pow: '#ff7ad0',
 };
 // (NOTES 217) the spell mods have no pictures of their own yet: each borrows the nearest general mod's, in its spell's colour
 const ART_OF = { fb_size: 'range', fb_dot: 'dur', fb_pow: 'fire', bub_size: 'size', bub_dur: 'dur', bub_knock: 'shield', st_bounce: 'bounce', st_stun: 'shock', ult_dur: 'dur', ult_pow: 'eldmg' };
-export const MOD_FAMILY = (id) => ({ rate: 'Handling', reload: 'Handling', mag: 'Handling', dmg: 'Damage', crit: 'Damage', critx: 'Damage', split: 'Projectile', bounce: 'Projectile', pierce: 'Projectile', size: 'Projectile', speed: 'Projectile', range: 'Effect', dur: 'Effect', heal: 'Effect', fire: 'Element', ice: 'Element', blood: 'Element', shock: 'Element', eldmg: 'Element', weaken: 'Element', vit: 'Body', shield: 'Body', armor: 'Body', move: 'Body', evade: 'Body', reserve: 'Body', ammodrop: 'Body', nadedrop: 'Body', spellcd: 'Body' }[id] || (ART_OF[id] ? 'Spell' : 'Mod'));
+import { modOf } from './mods.js';
+export const MOD_FAMILY = (id) => (modOf(id) && modOf(id).fam) || ({ rate: 'Handling', reload: 'Handling', mag: 'Handling', dmg: 'Damage', crit: 'Damage', critx: 'Damage', split: 'Projectile', bounce: 'Projectile', pierce: 'Projectile', size: 'Projectile', speed: 'Projectile', range: 'Effect', dur: 'Effect', heal: 'Effect', fire: 'Element', ice: 'Element', blood: 'Element', shock: 'Element', eldmg: 'Element', weaken: 'Element', vit: 'Body', shield: 'Body', armor: 'Body', move: 'Body', evade: 'Body', reserve: 'Body', ammodrop: 'Body', nadedrop: 'Body', spellcd: 'Body' }[id] || (ART_OF[id] ? 'Spell' : 'Mod'));
 
 // the picture, with its family's glow behind it unless glow is false
 export function modArt(id, { glow = true } = {}) {

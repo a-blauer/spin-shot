@@ -12,6 +12,8 @@ export function modNote(id, W) {
   if (id === 'pierce') { if (own && !/fireProjectile|fireHitscan|\.pierce|Pierce/.test(code)) return 'It fires its own way and has nothing to pierce with.'; return ''; }
   if (id === 'speed') { if (!flies && !/ProjSpeed/.test(code)) return own ? 'It fires its own way and nothing of it flies faster.' : 'Its shots hit at once: there is nothing to speed up.'; return ''; }
   if (id === 'split') { if (own && !/pellets|Multishot/.test(code)) return 'It fires its own way and does not split.'; return ''; }
+  if (id === 'head') { if (W.mode === 'Chain' || W.mode === 'Flame' || W.name === 'Bear Trap') return 'None of its damage can land on a head.'; return ''; }   // (NOTES 258)
+  if (id === 'still') { if (sig && sig.aimKey) return 'Right-click does something else on this gun, so it never aims.'; return ''; }
   if (id === 'size') { if (own && !/fireProjectile|ProjSize/.test(code)) return 'It fires its own way and its size is fixed.'; return ''; }
   return '';
 }

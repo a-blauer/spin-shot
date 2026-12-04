@@ -315,6 +315,69 @@ def I_weaken():   # Weaken (NOTES 164): a round buckler split by a jagged crack 
   tube([(x, 0.02, z) for x, z in zz], 0.1, glow('#b06cff', 4))
   for k in range(3): sph(0.17, glow('#b06cff', 4), (-0.5 + k * 0.5, -0.1, -1.42))
 
+# ---- conditional and trade-off mods (NOTES 258)
+def I_close():   # Point Blank: a short barrel right up against a target, the flash between them
+  cyl(0.3, 1.2, DSTEEL(), (-1.05, 0, 0), (0, 90, 0), bev=0.05); cyl(0.36, 0.18, STEEL(), (-0.5, 0, 0), (0, 90, 0), bev=0.04); cyl(0.12, 0.2, DARK(), (-0.42, 0, 0), (0, 90, 0), bev=0)
+  for i, (r, c) in enumerate([(1.0, '#f4efe4'), (0.75, '#d83a2e'), (0.5, '#f4efe4'), (0.25, '#d83a2e')]): cyl(r, 0.12, gloss(c), (0.95 + 0.03 * i, 0.1 - 0.05 * i, 0), (90, 0, -40), n=64, bev=0.02)
+  puff(star(9, 0.55, 0.25, 0), 0.12, glow('#ffb02a', 4), (0.18, -0.35, 0), (0, 0, 0), bev=0.03); puff(star(9, 0.3, 0.14, 20), 0.14, glow('#fff3b0', 5), (0.18, -0.42, 0), bev=0.02)
+def I_far():   # Long Shot: a scope, and far down a dotted line a small target
+  cyl(0.24, 1.7, DSTEEL(), (-0.6, 0, 0.35), (0, 90, 0), bev=0.04); cyl(0.36, 0.45, DSTEEL(), (0.35, 0, 0.35), (0, 90, 0), r2=0.26, bev=0.04)
+  cyl(0.3, 0.06, glass('#9fd8ff'), (0.58, 0, 0.35), (0, 90, 0), bev=0); cyl(0.12, 0.28, STEEL(), (-0.6, 0, 0.66), bev=0.02)
+  for k in range(5): sph(0.06, glow('#ff8a5a', 4), (0.75 + 0.2 * k, -0.1, 0.35 - 0.16 * k))
+  for i, (r, c) in enumerate([(0.3, '#f4efe4'), (0.2, '#d83a2e'), (0.1, '#f4efe4')]): cyl(r, 0.06, gloss(c), (1.55, -0.03 * i, -0.55), (90, 0, 0), n=48, bev=0.01)
+def I_air():   # Airborne: a bullet carried on two feathers, clouds below
+  bullet(L=1.3, r=0.24, loc=(-0.55, 0, 0.25), rot=(0, -18, 0))
+  for k, a in enumerate((165, 125, 95)): puff(leaf(0.95 - 0.1 * k, 0.2), 0.08, mat('fth' + str(k), ('#f6f2e8', '#ece6d8', '#e0dccc')[k], 0, 0.45, coat=0.4), (-0.45 + 0.12 * k, 0.15 + 0.05 * k, 0.4), (0, -a, 0), bev=0.04)
+  for (x, z, r) in ((-0.6, -0.75, 0.32), (-0.2, -0.68, 0.4), (0.25, -0.78, 0.3), (0.6, -0.72, 0.22)): sph(r, mat('cloud', '#eef4ff', 0, 0.7), (x, 0.2, z), (1.2, 0.6, 0.8))
+  for z in (0.0, 0.3): tube([(-1.9, -0.2, z - 0.2), (-1.2, -0.2, z + 0.05)], 0.04, glow('#ff8a5a', 3))
+def I_slide():   # Slide Shot: a boot skidding flat along the ground, dust thrown up behind it
+  lea = mat('leather', '#7a4a28', 0, 0.55, coat=0.3)
+  box(1.4, 0.62, 0.45, lea, (0.25, 0, -0.35), (0, 8, 0), bev=0.16); box(0.55, 0.6, 0.75, lea, (-0.2, 0, 0.12), (0, 8, 0), bev=0.12); box(1.5, 0.66, 0.11, DARK(), (0.25, 0, -0.62), (0, 8, 0), bev=0.04)
+  box(2.8, 0.9, 0.08, mat('ground', '#8a6a44', 0, 0.8), (0, 0.1, -0.8), bev=0.02)
+  for (x, z, r) in ((-1.0, -0.55, 0.22), (-1.3, -0.35, 0.17), (-0.75, -0.3, 0.15), (-1.5, -0.6, 0.12)): sph(r, mat('dust', '#d8c8a8', 0, 0.8), (x, -0.1, z))
+  for z in (0.1, 0.4): tube([(-1.6, -0.3, z), (-0.6, -0.3, z)], 0.035, glow('#ff8a5a', 3))
+def I_low():   # Cornered: a glass heart, nearly empty, its last bit glowing hot
+  hz = heart(1.0); puff(hz, 0.5, glass('#ffd8d8'), (0, 0, 0), bev=0.2, seg=5)
+  puff([(x * 0.86, z * 0.86) for x, z in hz if z < -0.35] or [(0, -0.9)], 0.42, glow('#ff3a2a', 3), (0, 0, -0.05), bev=0.06)
+  tube([(0.05, -0.32, 0.75), (-0.12, -0.32, 0.45), (0.1, -0.32, 0.2), (-0.05, -0.32, -0.05)], 0.035, mat('crack', '#2a1010', 0, 0.6))
+def I_still():   # Steady Aim: a rifle on a bipod, perfectly level, a crosshair at its muzzle
+  cyl(0.15, 2.2, DSTEEL(), (-0.1, 0, 0.25), (0, 90, 0), bev=0.03); box(0.7, 0.3, 0.34, WOOD(), (-1.05, 0, 0.12), bev=0.08)
+  for a in (-22, 22): cyl(0.05, 0.95, STEEL(), (0.45 + a * 0.012, 0, -0.18), (0, a, 0), bev=0.0)
+  torus(0.42, 0.04, glow('#ff8a5a', 3), (1.35, -0.1, 0.25), (90, 0, 0))
+  for a in (0, 90, 180, 270): box(0.25 if a % 180 == 0 else 0.05, 0.05, 0.05 if a % 180 == 0 else 0.25, glow('#ff8a5a', 3), (1.35 + 0.42 * math.cos(math.radians(a)), -0.1, 0.25 + 0.42 * math.sin(math.radians(a))), bev=0.01)
+def I_giant():   # Giant Slayer: a great horned helmet, a small bullet driven into it
+  sph(0.9, STEEL(), (0, 0, 0), (1.05, 0.9, 0.85)); box(1.9, 0.9, 0.18, DSTEEL(), (0, 0, -0.62), bev=0.06)
+  for sx in (-1, 1): cyl(0.24, 1.0, mat('horn', '#efe0c0', 0, 0.45, coat=0.3), (sx * 1.05, 0, 0.45), (0, sx * 40, 0), r2=0.02, bev=0.02)
+  box(0.12, 0.2, 0.7, DSTEEL(), (0, -0.62, -0.15), bev=0.03)
+  bullet(L=0.9, r=0.14, loc=(-1.1, -0.35, 0.55), rot=(0, 20, 0)); puff(star(6, 0.28, 0.1), 0.05, glow('#ff8a5a', 5), (-0.3, -0.75, 0.32), bev=0.02)
+def I_head():   # Skull Splitter: a skull with a glowing crack across the crown
+  bone = mat('bone', '#efe6d0', 0, 0.5, coat=0.2)
+  sph(0.9, bone, (0, 0, 0.2), (1, 0.95, 0.95)); box(0.9, 0.7, 0.5, bone, (0, -0.12, -0.55), bev=0.2)
+  for x in (-0.33, 0.33): sph(0.22, DARK(), (x, -0.72, 0.05), (1, 0.5, 1.1))
+  sph(0.09, DARK(), (0, -0.82, -0.25), (1, 0.6, 1.3))
+  for x in (-0.24, -0.08, 0.08, 0.24): box(0.11, 0.08, 0.16, mat('tooth', '#fff8ea', 0, 0.4), (x, -0.5, -0.72), bev=0.03)
+  tube([(-0.55, -0.55, 0.85), (-0.25, -0.75, 0.6), (0.0, -0.8, 0.78), (0.2, -0.8, 0.5), (0.45, -0.7, 0.7)], 0.05, glow('#ff8a5a', 4))
+def I_heavy():   # Heavy Rounds: a fat round bowing the plank it rests on
+  bullet(mat('dkbrass', '#c88a2a', 1, 0.3), mat('lead', '#8a8a92', 1, 0.35), L=2.1, r=0.5, loc=(-1.0, 0, 0.0), rot=(0, 0, 0))
+  for x, a in ((-0.9, 8), (0.9, -8)): box(1.2, 0.8, 0.14, mat('plank', '#b07a42', 0, 0.65), (x, 0, -0.6 - 0.06), (0, a, 0), bev=0.03)
+  for x in (-0.25, 0.3): tube([(x, -0.45, -0.55), (x + 0.1, -0.45, -0.75)], 0.03, mat('crack', '#2a1010', 0, 0.6))
+  for z in (0.75, 0.95): tube([(-0.6, 0, z), (0.6, 0, z)], 0.03, glow('#e6d27a', 3))
+def I_hair():   # Hair Trigger: a trigger and its guard, a single fine glowing hair across it
+  out = chaikin([(0.0, 0.6), (0.2, 0.4), (0.25, 0.0), (0.15, -0.5), (-0.15, -0.85), (-0.35, -0.7), (-0.1, -0.35), (-0.05, 0.05), (-0.15, 0.55)], 3)
+  puff(out, 0.3, STEEL(), (0, 0, 0), bev=0.08)
+  tube(arc_pts(0.95, 190, 350, y=0.05, cx=0.0, cz=-0.05), 0.11, DSTEEL()); box(2.2, 0.4, 0.25, DSTEEL(), (0, 0.05, 0.75), bev=0.06)
+  tube([(-1.2, -0.3, -0.1), (1.2, -0.3, -0.3)], 0.015, glow('#fff3b0', 6)); puff(star(6, 0.22, 0.08), 0.04, glow('#e6d27a', 6), (0.2, -0.35, -0.2), bev=0.01)
+def I_drum():   # Drum Magazine: a round drum, its face spiral and cartridges on top
+  cyl(1.0, 0.6, DSTEEL(), (0, 0, -0.15), (90, 0, 0), n=64, bev=0.06); cyl(0.85, 0.05, STEEL(), (0, -0.32, -0.15), (90, 0, 0), n=64, bev=0.01)
+  tube([(0.75 * (1 - t / 40) * math.cos(t * 0.5), -0.36, -0.15 + 0.75 * (1 - t / 40) * math.sin(t * 0.5)) for t in range(40)], 0.03, BRASS())
+  cyl(0.18, 0.1, BRASS(), (0, -0.36, -0.15), (90, 0, 0), bev=0.02); box(0.5, 0.45, 0.45, DSTEEL(), (0, 0, 0.95), bev=0.06)
+  for i in range(3): bullet(L=0.7, r=0.12, loc=(-0.15 + 0.15 * i, 0, 1.15), rot=(0, -75, 0))
+def I_light():   # Speed Loader: a loader holding six rounds nose-down, arrows of speed beside it
+  cyl(0.62, 0.28, DSTEEL(), (0, 0, 0.55), n=48, bev=0.05); cyl(0.2, 0.55, STEEL(), (0, 0, 0.95), bev=0.04); sph(0.24, BRASS(), (0, 0, 1.25), (1, 1, 0.6))
+  for i in range(6):
+    a = math.radians(60 * i); bullet(L=0.9, r=0.14, loc=(0.4 * math.cos(a), 0.4 * math.sin(a), 0.45), rot=(0, 90, 0))
+  for x in (-1.0, 1.0): tube([(x, -0.3, 0.7), (x, -0.3, -0.5)], 0.05, glow('#e6d27a', 3)); [cone_tip((x, -0.3, -0.5), (0, 0, -1), 0.13, 0.25, glow('#e6d27a', 3)) for _ in (0,)]
+
 # ---- items (NOTES 126): the Lectern's two resources
 def I_binding():   # a Myconid Binding: a knot of pale mycelium cord with little caps growing on it
   m = mat('cord', '#e8dcc0', 0, 0.55, coat=0.2)
@@ -332,6 +395,7 @@ def I_shard():   # a Psiloshard: a blue-violet crystal shard that glows from ins
   sph(0.5, mat('rock', '#4a4048', 0, 0.8), (0, 0.1, -1.0), (1.5, 0.9, 0.4))
   for (x, z, s2) in ((0.9, 0.9, 0.22), (-0.9, 1.0, 0.16)): puff(star(4, s2, s2 * 0.28), 0.05, glow('#e0d0ff', 5), (x, -0.4, z), bev=0.015)
 HUE.update({'binding': '#bfff9a', 'shard': '#9a7aff'})
+HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')})
 ICONS = {k[2:]: v for k, v in globals().items() if k.startswith('I_')}
 
 # ------------------------------------------------------------------ render

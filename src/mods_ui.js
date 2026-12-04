@@ -122,7 +122,7 @@ const CSS = `
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const FAMS_GUN = ['Handling', 'Damage', 'Projectile', 'Effect', 'Element'];
+const FAMS_GUN = ['Handling', 'Damage', 'Conditional', 'Trade-off', 'Projectile', 'Effect', 'Element'];
 
 export function makeModBench({ onOpen, onClose, sound, thumb }) {
   ukInject();
