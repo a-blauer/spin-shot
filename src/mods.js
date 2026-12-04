@@ -14,8 +14,8 @@ export const MODS = [
   { id: 'dmg', name: 'Weapon Damage', stat: 'Damage', per: 0.08, text: 'damage' },
   { id: 'size', name: 'Projectile Size', stat: 'ProjSize', per: 0.06, text: 'projectile size' },
   { id: 'speed', name: 'Projectile Speed', stat: 'ProjSpeed', per: 0.08, text: 'projectile speed' },
-  { id: 'range', name: 'Effect Range', stat: 'ExplosionRadius', per: 0.06, text: 'effect range' },
-  { id: 'dur', name: 'Effect Duration', stat: 'EffectDuration', per: 0.08, text: 'effect duration' },
+  { id: 'range', name: 'Effect Range', stat: 'ExplosionRadius', per: 0.06, text: 'effect range: blasts, reactions and how far lightning jumps' },
+  { id: 'dur', name: 'Effect Duration', stat: 'EffectDuration', per: 0.08, text: 'effect duration: burns, chills, bleeds and reactions last longer' },
   { id: 'heal', name: 'Heal on Kill', stat: 'KillHeal', per: 0.01, text: 'chance to heal 4% of max health on a kill' },
   // elements (NOTES 116): a chance on hit to put the element on the enemy, scaled by the gun's fire rate (elemScale) so
   // a fast gun and a slow one put it on about as often a second. Two elements on one enemy react, as before.
@@ -27,6 +27,12 @@ export const MODS = [
   // stacks up to WEAK_MAX; the next spell to hit it uses every stack for WEAK_PER more damage each.
   { id: 'weaken', name: 'Weaken', stat: 'Weaken', base: 0.08, per: 0.03, weak: true, text: 'chance on hit to weaken an enemy. Up to 10 stacks; a spell hit uses them for 10% more damage each' },
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
+  // (NOTES 261) payoffs: each one rewards a gun that already puts its element on enemies (in the Element drawer)
+  { id: 'kindle', name: 'Kindling', stat: 'BurnDamage', per: 0.1, fam: 'Element', text: 'damage to burning enemies' },
+  { id: 'brittle', name: 'Brittle', stat: 'BrittleCrit', per: 0.04, fam: 'Element', text: 'crit chance against chilled enemies' },
+  { id: 'hemo', name: 'Hemorrhage', stat: 'BleedPower', per: 0.1, fam: 'Element', text: 'damage from your bleeds' },
+  { id: 'overload', name: 'Overload', stats: [['ShockJumps', 0, 0.2], ['ShockPower', 0, 0.05]], fam: 'Element', line: (v, lv) => `Lightning jumps to ${Math.round(0.2 * lv * 10) / 10} more enemies and hits ${Math.round(5 * lv)}% harder` },
+  { id: 'exploit', name: 'Exploit', stat: 'StatusDamage', per: 0.06, fam: 'Element', text: 'damage to enemies that are burning, chilled or bleeding' },
   // (NOTES 258) conditional mods: more than Weapon Damage, but only while something is true. They add into the same
   // damage pool as Weapon Damage (player.damageMult), so stacking them has diminishing returns past +250%.
   { id: 'close', name: 'Point Blank', stat: 'CloseDamage', per: 0.1, fam: 'Conditional', text: 'damage to enemies close to you' },

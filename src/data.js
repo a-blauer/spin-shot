@@ -69,7 +69,9 @@ export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 
   'SpellHaste', 'SentryTime', 'SentryDamage', 'ImbueBonus', 'UnloadTime',
   'AmmoDrops', 'GrenadeDrops', 'SpellCooldown', 'Weaken',
   // (NOTES 217) spell mods: the Mage's four spells and the Gunner's Sentry
-  'FbSize', 'FbBurnTime', 'FbBurnPower', 'BubSize', 'BubDur', 'BubKnock', 'StormBounce', 'StormStun', 'WildDur', 'WildPower', 'TurFire', 'TurIce', 'TurBlood', 'TurShock'];
+  'FbSize', 'FbBurnTime', 'FbBurnPower', 'BubSize', 'BubDur', 'BubKnock', 'StormBounce', 'StormStun', 'WildDur', 'WildPower', 'TurFire', 'TurIce', 'TurBlood', 'TurShock',
+  // (NOTES 261) element payoff mods
+  'BurnDamage', 'BleedPower', 'ShockJumps', 'ShockPower'];
 
 export const AFFIX = { Blazing: 0, Frozen: 1, Shielded: 2, Vampiric: 3, Splitting: 4, Hasted: 5, Armored: 6, Darting: 7, Gilded: 8, Volatile: 9 };
 export const ENEMY_CREATURES = DATA.enemies.map((e) => e.model || e.art);   // the Blight's sculpted creature (art stays the key bosses look kinds up by)

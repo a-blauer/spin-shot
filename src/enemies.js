@@ -765,7 +765,8 @@ export class Enemy {
   applyBurn(dps, time) { if (this.remote) { this.game.net.sendFx(this, 'burn', dps, time); return; } this.dotPeer = this._netHit || null; this.burnDps = Math.max(this.burnDps, dps); this.burnT = Math.max(this.burnT, time * this.statusK()); }
   // (NOTES 256) each bleed is its own stack that runs out 3 s after it landed: a new one no longer restarts the old ones,
   // which let bleed climb for as long as hits kept coming. bleedDps is the sum of the live stacks; bleedT the longest left.
-  applyBleed(total) { if (this.remote) { this.game.net.sendFx(this, 'bleed', total); return; } this.dotPeer = this._netHit || null; const t = 3 * this.statusK(); (this.bleeds || (this.bleeds = [])).push([total / t, t]); if (this.bleeds.length > 40) this.bleeds.shift(); this.bleedSum(); }
+  applyBleed(total, raw) { if (!raw) { const P = this.game.player; if (P && P.stat) total *= 1 + Math.max(0, P.stat('BleedPower')); }   // Hemorrhage (NOTES 261)
+    if (this.remote) { this.game.net.sendFx(this, 'bleed', total); return; } this.dotPeer = this._netHit || null; const t = 3 * this.statusK(); (this.bleeds || (this.bleeds = [])).push([total / t, t]); if (this.bleeds.length > 40) this.bleeds.shift(); this.bleedSum(); }
   bleedSum() { let d = 0, t = 0; for (const b of this.bleeds || []) { d += b[0]; t = Math.max(t, b[1]); } this.bleedDps = d; this.bleedT = t; }
   applySlow(amount, time) {
     if (this.remote) { this.game.net.sendFx(this, 'slow', amount, time); return; }

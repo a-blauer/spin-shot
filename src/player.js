@@ -2020,6 +2020,7 @@ export class Player {
     if (E && E.pos) {
       if (this.S.FullHealthDamage && E.health >= E.maxHealth * 0.9) m += this.S.FullHealthDamage;
       if (this.S.StatusDamage && (E.burnT > 0 || E.slowT > 0 || E.bleedT > 0)) m += this.S.StatusDamage;
+      if (this.S.BurnDamage && E.burnT > 0) m += this.S.BurnDamage;   // Kindling (NOTES 261)
       if (this.S.PinDamage && E.pinT > this.game.time) m += this.S.PinDamage;   // Pinning Bolt, pressed
       if (this.S.CloseDamage || this.S.FarDamage) { const d = E.pos.distanceTo(this.pos); if (d < 650) m += this.S.CloseDamage || 0; else if (d > 2000) m += this.S.FarDamage || 0; }
     }
@@ -2328,12 +2329,13 @@ export class Player {
         }
         const carry = this.S.Conductor && target ? { burn: target.burnT > 0 ? target.burnDps : 0, bleed: target.bleedT > 0 ? target.bleedDps * target.bleedT : 0 } : null;   // Conductor
         if (target) { target.shockT = G.time + 3; if (G.time - (target.zpFx || -9) > 0.4) { target.zpFx = G.time; G.fx.partHit('shock', target.pos.clone().add(V3(0, 30, 0))); } }
-        for (let c = 0; c < 3 + (this.S.Conductor ? 1 : 0); c++) {
-          let best = null, bd = 700 * 700;
-          for (const E of near(from, 700, null)) { if (done.has(E)) continue; const d = E.pos.distanceToSquared(from); if (d < bd) { bd = d; best = E; } }
+        const jumps = 3 + (this.S.Conductor ? 1 : 0) + this.statRoll('ShockJumps'), reach = 700 * (1 + Math.min(0.8, Math.max(0, this.stat('ExplosionRadius'))));   // (NOTES 261) Overload adds jumps; Effect Range stretches them
+        for (let c = 0; c < jumps; c++) {
+          let best = null, bd = reach * reach;
+          for (const E of near(from, reach, null)) { if (done.has(E)) continue; const d = E.pos.distanceToSquared(from); if (d < bd) { bd = d; best = E; } }
           if (!best) break;
           G.fx.arc(from, best.pos, cc);
-          this.dealDamage(best, mag * base, best.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1));
+          this.dealDamage(best, mag * base * (1 + this.stat('ShockPower')), best.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1));
           best.shockT = G.time + 3; if (carry && !best.dead) { if (carry.burn) best.applyBurn(carry.burn, 3); if (carry.bleed) best.applyBleed(carry.bleed); }
           done.add(best); from = best.pos.clone();
         }

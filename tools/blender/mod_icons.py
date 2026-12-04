@@ -378,6 +378,32 @@ def I_light():   # Speed Loader: a loader holding six rounds nose-down, arrows o
     a = math.radians(60 * i); bullet(L=0.9, r=0.14, loc=(0.4 * math.cos(a), 0.4 * math.sin(a), 0.45), rot=(0, 90, 0))
   for x in (-1.0, 1.0): tube([(x, -0.3, 0.7), (x, -0.3, -0.5)], 0.05, glow('#e6d27a', 3)); [cone_tip((x, -0.3, -0.5), (0, 0, -1), 0.13, 0.25, glow('#e6d27a', 3)) for _ in (0,)]
 
+# ---- element payoffs (NOTES 261)
+def I_kindle():   # Kindling: a little stack of split sticks catching
+  for i, (x, z, a) in enumerate(((-0.35, -0.55, 25), (0.35, -0.55, -25), (0.0, -0.75, 90), (-0.1, -0.35, 60), (0.15, -0.38, -60))): cyl(0.1, 1.3, WOOD(), (x, 0.05 * i, z), (0, a, 0), n=8, bev=0.02)
+  puff([(x * 0.7, z * 0.7 + 0.3) for x, z in FLAME], 0.3, glow('#ff6a10', 2.4), (0, -0.25, 0), bev=0.1)
+  puff([(x * 0.4, z * 0.4 + 0.15) for x, z in FLAME], 0.36, glow('#ffd23a', 3.5), (0, -0.3, 0), bev=0.06)
+def I_brittle():   # Brittle: a block of ice, cracked through
+  m = mat('ice', '#9fe4ff', 0, 0.08, coat=1, trans=0.6, ior=1.31, emit=0.25)
+  box(1.3, 1.0, 1.3, m, (0, 0, 0), (0, 0, 12), bev=0.1)
+  tube([(-0.55, -0.55, 0.6), (-0.15, -0.6, 0.2), (0.1, -0.6, 0.35), (0.25, -0.62, -0.1), (0.6, -0.6, -0.45)], 0.04, glow('#ffffff', 5))
+  for (x, z, r) in ((0.95, -0.7, 0.12), (1.1, -0.5, 0.08), (-0.95, -0.75, 0.1)): cyl(r, r * 2.2, m, (x, -0.3, z), (0, 30, 0), n=5, bev=0.01)
+def I_hemo():   # Hemorrhage: a jagged slash, drops running from it
+  puff([(-0.9, 0.55), (-0.5, 0.25), (-0.2, 0.42), (0.15, 0.05), (0.45, 0.2), (0.9, -0.3), (0.4, -0.05), (0.1, -0.15), (-0.25, 0.2), (-0.55, 0.05)], 0.16, gloss('#8a1018', 'wound'), (0, 0, 0.3), bev=0.05)
+  for (x, z, s2) in ((-0.3, -0.35, 0.3), (0.25, -0.55, 0.26), (0.65, -0.75, 0.2)): puff(drop(s2), 0.2, gloss('#c8202c', 'bloodred'), (x, -0.15, z), bev=0.08)
+def I_overload():   # Overload: one bolt splitting into three
+  puff(chaikin(BOLT, 1), 0.3, glow('#ffe14a', 2.2), (-0.55, 0, 0.1), bev=0.08, seg=4)
+  for a in (-35, 0, 35):
+    pts = [(-0.1, -0.1, 0.1)]; x, z = -0.1, 0.1
+    for k in range(5): x += 0.22; z += 0.22 * math.tan(math.radians(a)) + (0.08 if k % 2 else -0.08); pts.append((x, -0.1, z))
+    tube(pts, 0.05, glow('#9a8cff', 4)); sph(0.11, glow('#ffffff', 5), pts[-1])
+def I_exploit():   # Exploit: a crosshair over three little marks of fire, frost and blood
+  torus(0.85, 0.05, glow('#ff9ad0', 3), (0, -0.2, 0), (90, 0, 0))
+  for a in (0, 90, 180, 270): box(0.36 if a % 180 == 0 else 0.06, 0.06, 0.06 if a % 180 == 0 else 0.36, glow('#ff9ad0', 3), (1.0 * math.cos(math.radians(a)), -0.2, 1.0 * math.sin(math.radians(a))), bev=0.01)
+  puff([(x * 0.28, z * 0.28) for x, z in FLAME], 0.16, glow('#ff6a10', 2.5), (-0.32, 0, 0.18), bev=0.05)
+  puff(drop(0.24), 0.16, gloss('#c8202c', 'bloodred'), (0.32, 0, 0.18), bev=0.07)
+  cyl(0.12, 0.42, mat('ice', '#9fe4ff', 0, 0.08, coat=1, trans=0.6, ior=1.31, emit=0.25), (0, 0, -0.32), n=6, bev=0.02)
+
 # ---- keystones (NOTES 260): each sits on a carved keystone of violet stone
 def keystone():
   out = [(-0.72, 1.05), (0.72, 1.05), (0.5, -1.05), (-0.5, -1.05)]
@@ -441,6 +467,7 @@ def I_shard():   # a Psiloshard: a blue-violet crystal shard that glows from ins
   sph(0.5, mat('rock', '#4a4048', 0, 0.8), (0, 0.1, -1.0), (1.5, 0.9, 0.4))
   for (x, z, s2) in ((0.9, 0.9, 0.22), (-0.9, 1.0, 0.16)): puff(star(4, s2, s2 * 0.28), 0.05, glow('#e0d0ff', 5), (x, -0.4, z), bev=0.015)
 HUE.update({'binding': '#bfff9a', 'shard': '#9a7aff'})
+HUE.update({'kindle': '#ff7a1a', 'brittle': '#7fd8ff', 'hemo': '#e0303a', 'overload': '#9a8cff', 'exploit': '#ff9ad0'})
 HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')}); HUE.update({k: '#d9a8ff' for k in ('k_glass', 'k_bottom', 'k_through', 'k_sat', 'k_cull', 'k_marks', 'k_mom', 'k_spin')})
 ICONS = {k[2:]: v for k, v in globals().items() if k.startswith('I_')}
 
