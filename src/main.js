@@ -38,7 +38,7 @@ import { levels, levelOf, LEVEL_LINE } from './levels.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
-import { ukCorners, ukIvy, ukLock, ukGnome, ukRing } from './ui_kit.js';
+import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
 import { GUNS_OUT } from './meta.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
@@ -918,7 +918,7 @@ function renderLobby() {
     else h += `<section><h3>THE RUN</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
     h += '<section><h3>Your loadout</h3>';
-    h += group('Class', CLASSES.map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${ukGnome(Meta.classOpen(K.id) ? K.hex : '#5a5048', 52)}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : 'Rescue to unlock'); }).join(''),
+    h += group('Class', CLASSES.map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${clsArt(K.id, 52, !Meta.classOpen(K.id))}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : 'Rescue to unlock'); }).join(''),
       `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
     h += group(`Starting guns  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),

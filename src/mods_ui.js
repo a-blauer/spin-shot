@@ -12,7 +12,7 @@ import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
 import { FUSIONS, TRIOS, duoOf } from './cores.js';
 import { UNLOCK_AT } from './meta.js';
-import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome, ukIvy } from './ui_kit.js';
+import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome, ukIvy, clsArt } from './ui_kit.js';
 
 const CSS = `
 #mb { display: none; position: fixed; inset: 0; z-index: 8; background: radial-gradient(80% 70% at 50% 40%, rgba(20,40,30,.55), rgba(6,10,8,.88)); cursor: default; align-items: center; justify-content: center; }
@@ -30,6 +30,7 @@ const CSS = `
 #mb .it.on { background: linear-gradient(90deg, rgba(138,255,193,.16), rgba(138,255,193,.04)); box-shadow: inset 0 0 0 2px rgba(138,255,193,.7); }
 #mb .it .pic { height: 42px; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.12), rgba(0,0,0,.25)); display: grid; place-items: center; overflow: hidden; }
 #mb .it .pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#mb .it .pic img.clsart { width: auto; height: 42px; aspect-ratio: 1; }
 #mb .it b { display: block; font: 700 16px "Fraunces", serif; color: var(--c); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mb .it small { display: block; font: 600 13px "Barlow Condensed", sans-serif; color: #b8a888; margin-top: 2px; }
 #mb .it .xb { height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); margin-top: 4px; overflow: hidden; } #mb .it .xb i { display: block; height: 100%; background: #7fd3ff; }
@@ -53,6 +54,7 @@ const CSS = `
 #mb .sig .rd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font: 700 13px "Barlow Condensed", sans-serif; color: #8a7a58; } #mb .sig .rd i { font-style: normal; padding: 1px 7px; border-radius: 8px; background: color-mix(in srgb, var(--h) 30%, #fff8e8); color: #2a1e10; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 70%, transparent); }
 #mb .sig.hy { background: linear-gradient(180deg, rgba(160,120,255,.22), rgba(100,70,180,.12)); box-shadow: inset 0 0 0 1.5px rgba(192,168,255,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #d8c8ff; }
 #mb .sig.hy .pair { display: flex; flex: none; } #mb .sig.hy .pair .modart { width: 40px; height: 40px; }
+#mb .it.sub { margin-left: 18px; grid-template-columns: 56px 1fr; } #mb .it b em.cu { font: 800 11px "Barlow Condensed", sans-serif; letter-spacing: 1px; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: rgba(138,255,193,.16); color: #8affc1; vertical-align: middle; }
 #mb .it small em.cu { font-style: normal; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: rgba(138,255,193,.16); color: #8affc1; font-weight: 800; }
 /* element combinations under the sockets */
 #mb .combos { display: flex; flex-direction: column; gap: 6px; }
@@ -147,11 +149,12 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mb'; document.body.appendChild(el);
   let open = false, onChange = null;
-  let gun = '';
+  let gun = '', mcls = '';
   const guns = () => { const own = Meta.ownedGuns ? Meta.ownedGuns() : []; return own.length ? own : ['Copperhead']; };
   const pic = (g) => { let u = ''; try { u = thumb ? thumb(g) : ''; } catch (e) { u = ''; } return u ? `<img src="${u}" alt="">` : ''; };
   function render() {
-    const G = guns(), sp = gun === '@spells', me = gun === '@me' || sp, cls = Meta.cls(),   /* (NOTES 217) '@spells': the class's spell mods, a second page beside its character mods */
+    if (!mcls || !Meta.classOpen(mcls)) mcls = Meta.cls();   /* (NOTES 269) the class being modded: any unlocked one */
+    const G = guns(), sp = gun === '@spells', me = gun === '@me' || sp, cls = mcls,   /* (NOTES 217) '@spells': the class's spell mods, a second page beside its character mods */
        K = CLASSES.find((c) => c.id === cls) || { name: cls, hex: '#f2e8d5' };
     if (!me && !G.includes(gun)) gun = (Meta.loadout && Meta.loadout()[0]) || G[0];
     const LIST = sp ? SPELL_MODS.filter((m) => m.cls === cls) : me ? BODY_MODS : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
@@ -163,7 +166,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       h += `<div class="pres"><span class="lbl">Loadout sets</span>${PR.map((P, i) => `<div class="pre${P ? '' : ' none'}" title="${P ? esc(`${P.guns.join(' + ')}. ${P.body.length} character mods.`) : 'Empty'}"><b>Set ${i + 1}</b><small>${P ? esc(P.guns.join(' + ')) : 'Empty'}</small><span><button class="uk-btn" data-psave="${i}" title="Save your loadout guns, their mods and keystones, and this class's character and spell mods">Save</button><button class="uk-btn" data-pload="${i}" ${P ? '' : 'disabled'}>Load</button></span></div>`).join('')}</div>`; }
     h += '<div class="body">';
     // ---- the rack
-    h += `<div class="rack uk-felt"><h3>YOU</h3><div class="it${me && !sp ? ' on' : ''}" data-gun="@me" tabindex="0" style="--c:${K.hex}"><div class="pic">${ukGnome(K.hex, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${Meta.bodyModsOn(cls).length}/${bodySlots(CL.level)} mods</small><div class="xb"><i style="width:${CL.span ? (100 * CL.into / CL.span).toFixed(1) : 100}%"></i></div></div></div>${SPELL_MODS.some((m) => m.cls === cls) ? `<div class="it${sp ? ' on' : ''}" data-gun="@spells" tabindex="0" style="--c:${K.hex}"><div class="pic">${ukGnome(K.hex, 44)}</div><div><b>${esc(K.name)} spells</b><small>${Meta.spellModsOn(cls).length}/${spellSlots(CL.level)} spell mods</small></div></div>` : ''}<h3>GUNS</h3>`;
+    h += '<div class="rack uk-felt"><h3>CLASSES</h3>';   // (NOTES 269) every unlocked class, each with its own character and spell mods
+    for (const Q of CLASSES) { if (!Meta.classOpen(Q.id)) continue; const QL = Meta.clsLevelInfo(Q.id), on = me && Q.id === cls;
+      h += `<div class="it${on && !sp ? ' on' : ''}" data-cls="${Q.id}" data-gun="@me" tabindex="0" style="--c:${Q.hex}"><div class="pic">${clsArt(Q.id, 44)}</div><div><b>${esc(Q.name)}${Q.id === Meta.cls() ? '<em class="cu">PLAYING</em>' : ''}</b><small>Class level ${QL.level}  -  ${Meta.bodyModsOn(Q.id).length}/${bodySlots(QL.level)} mods</small><div class="xb"><i style="width:${QL.span ? (100 * QL.into / QL.span).toFixed(1) : 100}%"></i></div></div></div>`;
+      if (on && SPELL_MODS.some((m) => m.cls === Q.id)) h += `<div class="it sub${sp ? ' on' : ''}" data-cls="${Q.id}" data-gun="@spells" tabindex="0" style="--c:${Q.hex}"><div class="pic">${clsArt(Q.id, 36)}</div><div><b>${esc(Q.name)} spells</b><small>${Meta.spellModsOn(Q.id).length}/${spellSlots(QL.level)} spell mods</small></div></div>`; }
+    h += '<h3>GUNS</h3>';
     for (const g of G) {
       const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length;
       h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
@@ -171,7 +178,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     h += '</div><div class="main">';
     // ---- the stage
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5';
-    h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? ukGnome(K.hex, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
+    h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? clsArt(K.id, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
     if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}${sp ? ' spells' : ''}</h2><div class="sub">${sp ? 'Spell mods.' : 'Character mods.'}  ${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Sockets open at levels 4, 8, 12, 16, 20 and 25, and the special at ${GUN_MAX}.">?</span></div></div>`;
     h += '</div>';
@@ -253,12 +260,12 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
   el.addEventListener('click', (e) => {
     const t = e.target.closest('[data-a],[data-up],[data-fit],[data-twin],[data-gun],[data-rec],[data-key],[data-psave],[data-pload]'); if (!t) { if (e.target === el) close(); return; }
     if (t.dataset.a === 'close') { close(); return; }
-    if (t.dataset.gun) { gun = t.dataset.gun; sound('S_UIMove'); }
+    if (t.dataset.gun) { gun = t.dataset.gun; if (t.dataset.cls) mcls = t.dataset.cls; sound('S_UIMove'); }
     else if (t.dataset.up) { if (Meta.upgradeMod(t.dataset.up)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.twin) { if (Meta.twinMod(gun, t.dataset.twin)) sound('S_UISelect'); else sound('S_Deny'); }
-    else if (t.dataset.fit) { if (gun === '@spells' ? Meta.toggleSpellMod(Meta.cls(), t.dataset.fit) : gun === '@me' ? Meta.toggleBodyMod(Meta.cls(), t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
-    else if (t.dataset.psave) { if (Meta.savePreset(+t.dataset.psave)) sound('S_UISelect'); }
-    else if (t.dataset.pload) { if (Meta.loadPreset(+t.dataset.pload)) sound('S_Upgrade'); else sound('S_Deny'); }
+    else if (t.dataset.fit) { if (gun === '@spells' ? Meta.toggleSpellMod(mcls, t.dataset.fit) : gun === '@me' ? Meta.toggleBodyMod(mcls, t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
+    else if (t.dataset.psave) { if (Meta.savePreset(+t.dataset.psave, mcls)) sound('S_UISelect'); }
+    else if (t.dataset.pload) { if (Meta.loadPreset(+t.dataset.pload, mcls)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.key) { if (Meta.setKey(gun, t.dataset.key)) sound('S_UISelect'); else sound('S_Deny'); }
     else if (t.dataset.rec) { if (Meta.recycleMod(t.dataset.rec)) sound('S_Cash'); }
     const sc = el.querySelector('.main'), y = sc ? sc.scrollTop : 0, rk = el.querySelector('.rack'), ry = rk ? rk.scrollTop : 0;

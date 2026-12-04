@@ -2,10 +2,11 @@
 #   python3 render.py <out_dir> [id ...]
 import sys, os, asyncio, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from icons import I
+import importlib
 from kit import svg
 from playwright.async_api import async_playwright
-OUT = sys.argv[1]; ONLY = sys.argv[2:]
+OUT = sys.argv[1]; SET = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] in ('icons', 'items', 'classes') else 'icons'; ONLY = [a for a in sys.argv[2:] if a != SET]
+I = importlib.import_module(SET).I   # (NOTES 269) icons: the mods; items: the Jeweler's and the Lectern's; classes: the class portraits
 async def go():
   os.makedirs(OUT, exist_ok=True)
   async with async_playwright() as p:

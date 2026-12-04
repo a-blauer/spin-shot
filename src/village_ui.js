@@ -25,7 +25,7 @@ import { SIG, sigCore } from './signatures.js';
 import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic, SHOP_MODS, SHOP_MOD_COST } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
-import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore } from './ui_kit.js';
+import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore, clsArt } from './ui_kit.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -290,7 +290,7 @@ export function makeVillageUI(H) {
     h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
-    h += `<div class="tycls" style="--cc:${C.hex}">${ukGnome(C.hex, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
+    h += `<div class="tycls" style="--cc:${C.hex}">${clsArt(C.id, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
     h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
     const CS = CLASS_SPELLS[C.id] || [];
     if (CS.length) { h += '<div class="tybox"><h4>Spells</h4>'; for (const [k, lv] of CS) { const sp = SPELL[k]; if (!sp) continue; const got = LI.level >= lv; h += `<div class="tysp ${got ? 'on' : ''}"><b>${esc(sp.name)}</b><span>${got ? 'Known' : `Class level ${lv}`}</span></div>`; } h += '</div>'; }
@@ -333,7 +333,7 @@ export function makeVillageUI(H) {
     h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
-    h += `<div class="tycls" style="--cc:${C.hex}">${ukGnome(C.hex, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
+    h += `<div class="tycls" style="--cc:${C.hex}">${clsArt(C.id, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
     h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
     h += '<div class="tybox tytot"><h4>Equipped</h4>';
     for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${sl.key === 'q' ? 'Q' : sl.key}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
