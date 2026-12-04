@@ -44,14 +44,14 @@ export const SIG = {
     hud: (p, S) => (S.ammo === 1 ? ['SIXTH CHAMBER', '#ff7a4a'] : null),
   },
   Copperhead: {
-    name: 'Venom', short: 'Hits poison, and poison stacks with no limit. Poisoned enemies burst when they die.',
-    text: 'Each hit adds poison worth 40% of the hit over 3 s. Poison stacks with no limit. A poisoned enemy bursts when it dies and passes half its poison to enemies nearby.',
+    name: 'Venom', short: 'Hits poison, and poison stacks. Poisoned enemies burst when they die. Elemental Damage makes the poison stronger.',
+    text: 'Each hit adds poison worth 40% of the hit over 3 s, and up to 80% with Elemental Damage. Poison stacks. A poisoned enemy bursts when it dies and passes half its poison to enemies nearby.',
     play: 'Tap through a pack, move on, and let them rot. Crits do nothing for the poison; more bullets do.', fav: ['Serrated', 'Split Barrel', 'Extended Mag'], aff: { Multishot: 1.5, MagSize: 1.5 }, proc: { Bleed: 2 },
-    post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
+    post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4 * (1 + Math.min(1, Math.max(0, p.stat('ElementDamage'))))); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
   },
   Sidewinders: {
-    name: 'Twin Fangs', short: 'No random crits. If both bullets hit the same enemy, the second crits.',
-    text: 'Fires 2 bullets per shot. No random crits. If both bullets of a shot hit the same enemy, the second one always crits.',
+    name: 'Twin Fangs', short: 'No random crits. A second bullet on the same enemy crits. Split Shot counts for more.',
+    text: 'Fires 2 bullets per shot. No random crits. If more than one bullet of a shot hits the same enemy, every one after the first crits. Split Shot counts for more on this gun, and its extra bullets are fangs too.',
     play: 'Get close or aim down the sights so both land. Crit damage is everything; crit chance is wasted.', fav: ['Hollow Tip', 'Split Barrel', 'Marksman Scope'], aff: { CritDamage: 1.5, Multishot: 1.5 }, noCrit: true,
     crit(p, E, C) { if (C.seen.has(E)) return true; C.seen.add(E); return false; },
   },
@@ -82,15 +82,15 @@ export const SIG = {
     hud: (p, S, W, g) => (g.n > 0 && g.nT > p.game.time ? [`STINGS  ${g.n}/30`, g.n >= 30 ? '#ffe36a' : '#d8c890'] : null),
   },
   Rustler: {
-    name: 'Hot Hand', short: 'Crits refund the round and speed up the gun. A non-crit slows it again.',
-    text: 'A crit refunds its round. Each crit also adds 6% fire rate, up to +60%. A shot that does not crit removes 2 stacks.',
+    name: 'Hot Hand', short: 'Crits refund the round and speed up the gun. Effect Duration keeps the heat longer.',
+    text: 'A crit refunds its round. Each crit also adds 6% fire rate, up to +60%. A shot that does not crit removes 2 stacks. The heat lasts 1.5 s after you stop, longer with Effect Duration.',
     play: 'A crit-chance gun through and through: past half, the magazine almost never runs dry.', fav: ['Keen Sight', 'Hollow Tip', 'Marksman Scope'], aff: { CritChance: 1.5 },
     rate: (p, S, W, g) => 1 + 0.06 * (g.heat || 0),
     post(p, E, C, g, h) {
       if (C.echo) return;
       if (h.crit) { if (!C.refund) { C.refund = true; if (C.S.ammo < p.magSize(C.S)) C.S.ammo++; } g.heat = Math.min(10, (g.heat || 0) + 1); }
       else if (!C.cool) { C.cool = true; g.heat = Math.max(0, (g.heat || 0) - 2); }
-      g.heatT = p.game.time + 1.5;
+      g.heatT = p.game.time + 1.5 * (1 + Math.max(0, p.stat('EffectDuration')));
     },
     tick(p, S, W, g) { if (g.heat > 0 && p.game.time > (g.heatT || 0)) g.heat = 0; },
     hud: (p, S, W, g) => (g.heat > 0 ? [`HOT HAND  +${g.heat * 6}%`, g.heat >= 10 ? '#ff7a4a' : '#ffb347'] : null),
@@ -98,20 +98,20 @@ export const SIG = {
   // ------------------------------------------------------------------ rifles
   'Quarter Horse': {
     name: 'Trick Shot', short: 'No random crits. Hits bounce to another enemy, and bounces always crit.',
-    text: 'No random crits. Each hit bounces to another enemy. Bounced bullets always crit, and each further bounce deals +25%. With no other target, the bullet returns to the same enemy for less.',
+    text: 'No random crits. Each hit bounces to another enemy. Bounced bullets always crit, and each further bounce deals +25%. With no other target, the bullet returns to the same enemy for less. Bullet Bounce adds bounces.',
     play: 'Shoot the one in front to hit the one behind. Ricochet parts turn one bullet into a room clear.', fav: ['Ricochet', 'Hollow Tip', 'Heavy Rounds'], aff: { Ricochet: 2, CritDamage: 1.5 }, noCrit: true,
     ric: { add: 1, mul: 0.6, grow: 1.25, crit: true, self: 0.4 },
   },
   'Lawman AR': {
-    name: 'Warrant', short: 'Hits mark the target: +3% damage taken per hit, up to +36%.',
-    text: 'Each hit marks the target for 6 s. A marked target takes +3% damage from all sources per mark, up to +36%. The first 4 rounds of a burst have no spread.',
+    name: 'Warrant', short: 'Hits mark the target: +3% damage taken per hit, up to +36%. Magazine Size raises the cap.',
+    text: 'Each hit marks the target for 6 s. A marked target takes +3% damage from all sources per mark, up to +36%, and up to +60% with Magazine Size. The first 4 rounds of a burst have no spread.',
     play: 'The set-up gun. Paint the big one, then swap to something heavy while the warrant stands.', fav: ['Extended Mag', 'Split Barrel', 'Cryo Cell'], aff: { MagSize: 1.5, Multishot: 1.5 },
     shot(p, S, W, g) { const T = p.game.time; if (T - (g.lastT || -9) > 0.3) g.burst = 0; g.burst = (g.burst || 0) + 1; g.lastT = T; },
     spread: (p, S, W, g) => ((g.burst || 0) <= 4 ? 0.12 : 1),
     post(p, E, C, g, h) {
       if (h.killed) return; const G = p.game;
-      const n = Math.min(12, (E.sgWarT > G.time ? E.sgWar || 0 : 0) + 1); E.sgWar = n; E.sgWarT = G.time + 6; mark(G, E, 0.03 * n, 6);
-      if (n === 12 && !E.sgWanted) { E.sgWanted = true; say(p, E.pos, 'WANTED  +36%', [1, 0.85, 0.4], 1.2); p.play('S_Bell', 0.3, 1.4); }
+      const cap = Math.min(20, Math.round(12 * (1 + 0.5 * Math.max(0, p.stat('MagSize'))))), n = Math.min(cap, (E.sgWarT > G.time ? E.sgWar || 0 : 0) + 1); E.sgWar = n; E.sgWarT = G.time + 6; mark(G, E, 0.03 * n, 6);   /* (NOTES 259) Magazine Size raises the most marks, to 20 */
+      if (n === cap && !E.sgWanted) { E.sgWanted = true; say(p, E.pos, `WANTED  +${3 * cap}%`, [1, 0.85, 0.4], 1.2); p.play('S_Bell', 0.3, 1.4); }
     },
   },
   'Long Rider': {
@@ -155,13 +155,13 @@ export const SIG = {
     hud(p) { const t = this.tough(p); return t > 0 ? [`HOLD THE LINE  +${Math.round(t * 100)}%`, '#9fd0ff'] : null; },
   },
   Stampede: {
-    name: 'Stampede', short: 'Each shell makes the next 8% faster and 4% stronger, until you reload.',
-    text: 'Each shell fired makes the next one 8% faster and 4% stronger. The bonus resets when you reload or stop firing for 1 s. A bigger drum builds a bigger bonus.',
+    name: 'Stampede', short: 'Each shell makes the next 8% faster and 4% stronger. Reload Speed keeps some of it through a reload.',
+    text: 'Each shell fired makes the next one 8% faster and 4% stronger. The bonus resets when you stop firing for 1 s. A reload keeps as much of it as your Reload Speed bonus, up to 60%. A bigger drum builds a bigger bonus.',
     play: 'Starts as a thump and ends as a roar. Magazine and ammo-saving parts are worth double here.', fav: ['Extended Mag', 'Feed Loop', 'Heavy Rounds'], aff: { MagSize: 2, AmmoSave: 2 },
     shot(p, S, W, g, C) { const T = p.game.time; if (T - (g.lastT || -9) > 1) g.run = 0; C.mult *= 1 + Math.min(1, 0.04 * (g.run || 0)); g.run = (g.run || 0) + 1; g.lastT = T; },
     rate: (p, S, W, g) => 1 + Math.min(2, 0.08 * Math.max(0, (g.run || 0) - 1)),
-    reload(p, S, W, g) { g.run = 0; },
-    tick(p, S, W, g) { if (g.run > 0 && p.game.time - (g.lastT || 0) > 1) g.run = 0; },
+    reload(p, S, W, g) { const k = Math.min(0.6, Math.max(0, p.stat('ReloadSpeed'))); g.run = Math.floor((g.run || 0) * k); g.keepT = p.game.time + W.reload / (1 + Math.max(-0.5, p.stat('ReloadSpeed'))) + 1; },   /* (NOTES 259) Reload Speed keeps part of the run through a reload */
+    tick(p, S, W, g) { if (g.run > 0 && p.game.time - (g.lastT || 0) > 1 && p.game.time > (g.keepT || 0)) g.run = 0; },
     hud: (p, S, W, g) => (g.run > 1 ? [`STAMPEDE  +${Math.round(Math.min(2, 0.08 * (g.run - 1)) * 100)}%`, g.run > 12 ? '#ff7a4a' : '#ffb347'] : null),
   },
   "Dragon's Breath": {
@@ -185,10 +185,10 @@ export const SIG = {
     hud: (p, S, W, g) => { const k = 5 - ((g.n || 0) % 6); return k === 0 ? ['SLUG UP', '#ff9a3a'] : null; },
   },
   Thresher: {
-    name: 'Harvest', short: 'Each kill returns 4 rounds to the drum.',
-    text: 'Each kill puts 4 rounds back in the drum at no cost.',
+    name: 'Harvest', short: 'Each kill returns 4 rounds to the drum, more with Magazine Size.',
+    text: 'Each kill puts 4 rounds back in the drum at no cost. Magazine Size adds to that in step, up to 10.',
     play: 'Useless on its own for the first second, unstoppable in a horde. Against one big target the drum still runs dry.', fav: ['Feed Loop', 'Rapid Bolt', 'Piercing Tip'], aff: { AmmoSave: 2 },
-    kill(p, E, C) { const S = C.S, m = p.magSize(S); if (S.ammo < m) S.ammo = Math.min(m, S.ammo + 4); },
+    kill(p, E, C) { const S = C.S, m = p.magSize(S); if (S.ammo < m) S.ammo = Math.min(m, S.ammo + Math.min(10, Math.round(4 * (1 + Math.max(0, p.stat('MagSize')))))); },   /* (NOTES 259) */
   },
   // ------------------------------------------------------------------ snipers
   Widowmaker: {
@@ -208,9 +208,10 @@ export const SIG = {
   'Dynamite Dan': {
     // (NOTES 248) was Chain Reaction (kills dropped lit sticks). Being thrown by your own stick used to work for anyone
     // holding the gun; it is now what evolving it gives you, and nothing else throws you (entities.js)
-    name: 'Blast Jump', short: 'Your own sticks launch you into the air.',
-    text: 'A stick that explodes near you launches you up and away from it. Right click detonates all your sticks. This gun cannot aim down sights.',
+    name: 'Blast Jump', short: 'Your own sticks launch you into the air. Projectile Speed shortens the fuse.',
+    text: 'A stick that explodes near you launches you up and away from it. Right click detonates all your sticks. Projectile Speed shortens the fuse, down to half. This gun cannot aim down sights.',
     blastJump: true,
+    fuse: (p) => Math.max(0.7, 1.4 / (1 + Math.max(0, p.stat('ProjSpeed')))),   // (NOTES 259) Projectile Speed shortens the fuse
     aimKey(p, S) {
       const G = p.game; let n = 0;
       for (const P of G.projectiles.list) if (!P.done && P.kind === 'Grenade' && P.sx && P.sx.S === S) { G.projectiles.detonate(P, P.pos.clone()); n++; }
@@ -219,10 +220,10 @@ export const SIG = {
     play: 'Drop a stick at your feet and set it off with right click to fly; hit something point blank to be thrown back from it.', fav: ['Blast Cap', 'Heavy Rounds', 'Spring Step'], aff: { ExplosionRadius: 1.5 },
   },
   Boomtown: {
-    name: 'Death From Above', short: 'In the air: +80% damage and a bigger blast. Your rockets launch you further.',
-    text: 'While airborne, rockets deal +80% damage with a 30% wider blast. Your own blasts do not hurt you and launch you 50% further.',
+    name: 'Death From Above', short: 'In the air: +80% damage and a bigger blast. Projectile Size makes it bigger still. Your rockets launch you further.',
+    text: 'While airborne, rockets deal +80% damage with a 30% wider blast, up to 60% with Projectile Size. Your own blasts do not hurt you and launch you 50% further.',
     play: 'Fire at your feet, fly, and shoot down. Extra jumps keep you up there longer.', fav: ['Spring Step', 'Heavy Rounds', 'Quick Hands'], aff: { ExplosionRadius: 1.5, AirDamage: 1.5 }, selfLaunch: 1.5,
-    shot(p, S, W, g, C) { if (!p.grounded) { C.mult *= 1.8; C.splashMul = 1.3; if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
+    shot(p, S, W, g, C) { if (!p.grounded) { C.mult *= 1.8; C.splashMul = 1.3 + 0.5 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
     hud: (p) => (!p.grounded ? ['AIRBORNE  +80%', '#ff9a3a'] : null),
   },
   'Fireworks Finale': {
@@ -266,17 +267,18 @@ export const SIG = {
     },
   },
   'Hellfire Hose': {
-    name: 'Scorched Earth', short: 'Sets the ground on fire. Enemies in your fire take +25% damage.',
-    text: 'Flames leave the ground burning for 4 s. Enemies standing in it burn and take +25% damage from all sources.',
+    name: 'Scorched Earth', short: 'Sets the ground on fire. Enemies in your fire take +25% damage. Effect Range widens the fire.',
+    text: 'Flames leave the ground burning for 4 s, in patches that Effect Range makes up to 80% wider. Enemies standing in it burn and take +25% damage from all sources.',
     play: 'Paint the floor, not the enemy. Lay a road of fire and fight on the far side of it.', fav: ['Incendiary', 'Extended Mag', 'Feed Loop'], aff: { MagSize: 1.5, AmmoSave: 1.5 }, proc: { Ignite: 2 },
     flameEnd(p, C, g, at, hit) { if (hit || !C.flameAt) { if (!C.flameHit) C.flameAt = at.clone(); if (hit) C.flameHit = true; } },
     after(p, S, W, g, C) {
       const G = p.game; if (!C.flameAt || G.time < (g.zT || 0)) return; g.zT = G.time + 0.18;
       const fl = G.phys.raycast(C.flameAt.clone().add(V3(0, 20, 0)), V3(0, -1, 0), 500); if (!fl) return;
       const P0 = fl.point;
-      for (const Z of p.gzones) if (Z.hose && Z.at.distanceTo(P0) < 120) { Z.t = 4; return; }
+      const rk = 1 + Math.min(0.8, Math.max(0, p.stat('ExplosionRadius')));   /* (NOTES 259) Effect Range widens the burning ground */
+      for (const Z of p.gzones) if (Z.hose && Z.at.distanceTo(P0) < 120 * rk) { Z.t = 4; return; }
       let n = 0, old = -1; p.gzones.forEach((Z, i) => { if (Z.hose) { n++; if (old < 0) old = i; } }); if (n >= 16) p.gzones.splice(old, 1);
-      p.gzones.push({ at: P0.clone(), r: 165, t: 4, tick: 0, dps: C.base * 6, hose: true, mark: 0.25 });
+      p.gzones.push({ at: P0.clone(), r: 165 * rk, t: 4, tick: 0, dps: C.base * 6, hose: true, mark: 0.25 });
     },
   },
   // ------------------------------------------------------------------ wonder weapons
@@ -288,38 +290,38 @@ export const SIG = {
     post(p, E, C, g, h) { if (!h.killed) E.applyBleed(h.dealt * 0.4); },
   },
   Thunderhead: {
-    name: 'Static', short: 'Moving builds charge: up to +150% damage and 3 more jumps.',
-    text: 'Moving builds charge and standing still drains it. Each shot uses some. At full charge it deals +150% damage, jumps 3 more times and has a wider blast. Charge builds faster the faster you move.',
+    name: 'Static', short: 'Moving builds charge: up to +150% damage and 3 more jumps. Effect Duration slows the drain.',
+    text: 'Moving builds charge and standing still drains it, more slowly with Effect Duration. Each shot uses some. At full charge it deals +150% damage, jumps 3 more times and has a wider blast. Charge builds faster the faster you move.',
     play: 'Never stand still with it. Sprint, slide and dash between shots and it stays full.', fav: ['Swiftness', 'Quick Step', 'Arc Coil'], proc: { Chain: 1.5 },
-    tick(p, S, W, g, dt) { const sp = Math.hypot(p.vel.x, p.vel.z); const k = sp / 840; g.c = clamp((g.c || 0) + (sp > 200 ? dt * 0.3 * Math.min(4, k * k) : -dt * 0.3), 0, 1); },   // 840 is a plain run: anything faster fills it faster than firing drains it
+    tick(p, S, W, g, dt) { const sp = Math.hypot(p.vel.x, p.vel.z); const k = sp / 840; g.c = clamp((g.c || 0) + (sp > 200 ? dt * 0.3 * Math.min(4, k * k) : -dt * 0.3 / (1 + Math.max(0, p.stat('EffectDuration')))), 0, 1); },   // 840 is a plain run: anything faster fills it faster than firing drains it
     shot(p, S, W, g, C) { const c = g.c || 0; C.mult *= 1 + 1.5 * c; C.chains += Math.round(3 * c); C.splashMul = 1 + 0.5 * c; g.c = Math.max(0, c - 0.09); if (c > 0.9) p.game.fx.flash(p.game.vm.muzzleWorld(), [1, 0.95, 0.5], 90, 0.12, true); },
     hud: (p, S, W, g) => [`STATIC  ${Math.round((g.c || 0) * 100)}%`, (g.c || 0) > 0.9 ? '#fff27a' : '#d8c890'],
   },
   'Fan of Knives': {
-    name: '52 Pickup', short: 'Reload early to throw the rest of the deck at once.',
-    text: 'Reloading with rounds left throws them all: 3 knives per round, in a wide fan. A bigger magazine means a bigger throw.',
+    name: '52 Pickup', short: 'Reload early to throw the rest of the deck at once. Split Shot throws more.',
+    text: 'Reloading with rounds left throws them all: 3 knives per round in a wide fan, up to 5 with Split Shot, 45 at most. A bigger magazine means a bigger throw.',
     play: 'Throw a few fans, then reload on purpose with the pack on top of you. Reload speed is your fire rate.', fav: ['Quick Hands', 'Extended Mag', 'Piercing Tip'], aff: { ReloadSpeed: 2, MagSize: 1.5 },
     reload(p, S, W, g) {
       const n = S.ammo; if (n <= 0 || S.reserve <= 0) return;
-      const G = p.game, k = Math.min(45, n * 3), dmg = W.dmg * p.evoMult(S);
+      const G = p.game, k = Math.min(45, Math.round(n * (3 + 2 * Math.min(1, Math.max(0, p.stat('Multishot')))))), dmg = W.dmg * p.evoMult(S);
       const muzzle = G.vm.muzzleWorld(), dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
       const up = new THREE.Vector3().setFromMatrixColumn(G.camera.matrixWorld, 1), prev = p.shotCtx;
       p.shotCtx = { sig: this, W, S, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 };
       for (let i = 0; i < k; i++) p.fireProjectile(muzzle, dir.clone().applyAxisAngle(up, -(i - (k - 1) / 2) * Math.min(0.07, 1.4 / k)).add(V3(0, (Math.random() - 0.5) * 0.05, 0)).normalize(), dmg, 0.2, W);
       p.shotCtx = prev; S.ammo = 0; p.addShake(0.8); p.play('S_SwingBig', 0.8, 1.2); say(p, front(p), '52 PICKUP', [0.9, 0.9, 1], 1.2);
     },
-    hud: (p, S) => (S.ammo > 0 && S.ammo < p.magSize(S) ? [`RELOAD THROWS  ${Math.min(45, S.ammo * 3)}`, '#cfd6de'] : null),
+    hud: (p, S) => (S.ammo > 0 && S.ammo < p.magSize(S) ? [`RELOAD THROWS  ${Math.min(45, Math.round(S.ammo * (3 + 2 * Math.min(1, Math.max(0, p.stat('Multishot'))))))}`, '#cfd6de'] : null),
   },
   Intervention: {
-    name: 'Zeroed In', short: 'Each non-crit adds +20% crit chance to the next shot. Over 100% can double crit.',
-    text: 'Each shot that does not crit, or misses, adds +20% crit chance to the next. The bonus resets on a crit. Crit chance over 100% is the chance of a double crit, which deals 50% more.',
+    name: 'Zeroed In', short: 'Each non-crit adds +20% crit chance to the next shot. Over 100% can double crit. Crit Damage makes it bigger.',
+    text: 'Each shot that does not crit, or misses, adds +20% crit chance to the next. The bonus resets on a crit. Crit chance over 100% is the chance of a double crit, which deals 50% more, up to double with Crit Damage.',
     play: 'Stack crit chance and every shot lands as a crit.', fav: ['Keen Sight', 'Hollow Tip', 'Marksman Scope'], aff: { CritChance: 1.5, CritDamage: 1.5 }, critCap: 9,
     critAdd: (p, E, C, g) => 0.2 * (g.pity || 0),
     crit(p, E, C, g, rolled, cc) {
       if (C.cat === undefined) { C.cat = rolled; C.dbl = rolled && cc > 1 && Math.random() < cc - 1; if (rolled) g.pity = 0; if (C.dbl) say(p, E.pos, 'DOUBLE CRIT', [0.8, 0.95, 1], 1.3); }
       return C.cat;
     },
-    pre: (p, E, C) => (C.dbl ? 1.5 : 1),
+    pre: (p, E, C) => (C.dbl ? 1.5 + 0.5 * Math.min(1, Math.max(0, p.stat('CritDamage'))) : 1),
     after(p, S, W, g, C) { if (!C.cat) g.pity = Math.min(5, (g.pity || 0) + 1); },
     hud: (p, S, W, g) => (g.pity > 0 ? [`ZEROED  +${g.pity * 20}%`, '#9fe0ff'] : null),
   },
@@ -389,3 +391,11 @@ export function sigDeath(p, E, head) {
 
 // the card text every station shows: the gun's rule in a line
 for (const W of DATA.weapons) { const s = SIG[W.name]; if (s) { W.base = W.desc; W.desc = `${s.name}: ${s.short}`; } }
+// (NOTES 259) the mods each live gun's special gets more from, shown under the special at the Mutation Bench
+export const READS = {
+  'Saloon Six': ['mag', 'drum'], Copperhead: ['eldmg'], Sidewinders: ['split'], Rustler: ['dur'], 'Quarter Horse': ['bounce'], Lawman: ['mag', 'drum'],
+  Sawbuck: ['reload', 'light'], Homesteader: ['vit', 'armor'], Stampede: ['reload', 'light'], 'Iron Mule': ['fire', 'ice', 'blood', 'shock', 'range'], Thresher: ['mag', 'drum'],
+  'Dynamite Dan': ['speed'], Boomtown: ['size'], 'Tesla Coil': ['pierce'], "Will-o'-Wisp": ['range'], 'Hellfire Hose': ['range'], Buzzsaw: ['bounce'], Thunderhead: ['dur'],
+  'Fan of Knives': ['split'], Intervention: ['critx'], 'Come-Back Kid': ['bounce'], Whaler: ['reload', 'light'], 'Bear Trap': ['mag', 'drum', 'range'], 'William Tell': ['head', 'reload'],
+  'Loaded Dice': ['split', 'range'], Gusher: ['mag', 'range'], 'Old Faithful': ['range'],
+};

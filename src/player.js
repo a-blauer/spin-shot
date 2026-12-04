@@ -1999,7 +1999,7 @@ export class Player {
     radius *= 1 + this.stat('ProjSize');   // weapon mods (NOTES 114): bigger and faster projectiles
     const o = { soft, pos: start.clone(), vel: dir.clone().multiplyScalar(W.projSpeed * (1 + this.stat('ProjSpeed'))), damage, splash: W.splash > 0 ? W.splash * (1 + this.stat('ExplosionRadius')) * ((this.shotCtx && this.shotCtx.splashMul) || 1) : 0, sx: this.shotCtx || null,
       pierce: W.pierce + this.statRoll('Pierce') + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
-    if (kind === 'Grenade') Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: 1.4 }), o.vel.y += 260;
+    if (kind === 'Grenade') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
     else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
     return this.game.projectiles.spawn(o);
   }

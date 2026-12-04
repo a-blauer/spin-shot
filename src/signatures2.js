@@ -42,8 +42,8 @@ function pokerHand(h) {
 export const SIG2 = {
   // ------------------------------------------------------------------ thrown and returning
   'Come-Back Kid': {
-    name: 'Catch', short: 'A boomerang. Hits on the way out and back, and you catch it.',
-    text: 'One boomerang, no ammo. It pierces everything on the way out and on the way back. Each hit adds 20% damage, up to 6 times. Catch it and the next throw keeps half the bonus. Walls send it back early.',
+    name: 'Catch', short: 'A boomerang. Hits on the way out and back, and you catch it. Bullet Bounce adds to its build-up.',
+    text: 'One boomerang, no ammo. It pierces everything on the way out and on the way back. Each hit adds 20% damage, up to 6 times, or 8 with Bullet Bounce. Catch it and the next throw keeps half the bonus. Walls send it back early.',
     play: 'Throw past them, not at them, then step so the return passes through the pack. Stand still and it comes straight back.', fav: ['Heavy Rounds', 'Serrated', 'Swiftness'],
     nomod: { rate: 'You can only throw again once you catch it, so a faster fire rate changes nothing.' },
     free: true, snd: ['S_SwingBig', 0.7, 1.15],
@@ -63,14 +63,14 @@ export const SIG2 = {
       P.vel.lerp(to.normalize().multiplyScalar(2300 * B.k), Math.min(1, dt * 7));
       return false;
     },
-    pHit(p, P, E, at) { if (P.bm.n < 6) { P.bm.n++; P.damage *= 1.2; } p.game.fx.sparks(at, UP, [1, 0.8, 0.4], 4); return true; },
+    pHit(p, P, E, at) { if (P.bm.n < Math.min(8, 6 + Math.round(Math.max(0, p.stat('Ricochet'))))) { P.bm.n++; P.damage *= 1.2; } p.game.fx.sparks(at, UP, [1, 0.8, 0.4], 4); return true; },
     pWall(p, P, wall) { const B = P.bm; if (!B.back) { B.back = true; P.hit.clear(); p.game.fx.sparks(wall.point, wall.normal, [1, 0.9, 0.66], 5); p.game.audio.playAt('S_HitWall', wall.point, 0.5, 1.2); } P.pos.addScaledVector(P.vel, 1 / 60); return true; },
     pGone(p, P) { if (p.sgBoom === P) { P.sx.g.out = false; p.sgBoom = null; } },
     hud: (p, S, W, g) => (!g.out && g.keep > 0.15 ? [`HOT CATCH  +${Math.round(g.keep * 100)}%`, '#ffb347'] : null),
   },
   Whaler: {
     name: 'Run Through', short: 'A harpoon that pierces every enemy in its path.',
-    text: 'The harpoon pierces every enemy in its path for full damage and stops at a wall. A kill loads the next harpoon instantly.',
+    text: 'The harpoon pierces every enemy in its path for full damage and stops at a wall. A kill loads the next harpoon instantly. Reload Speed counts for more on this gun.',
     play: 'Line them up. A corridor, a doorway, a queue on the stairs: one throw takes the whole file.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 },
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); if (P) P.pierce = 999; },
     pHit(p, P, E, at) {
@@ -82,7 +82,7 @@ export const SIG2 = {
   },
   'Bear Trap': {
     name: 'Patience', short: 'Lays traps that gain 25% damage per second, up to 4x.',
-    text: 'Throws a trap that arms where it lands. A set trap gains 25% damage per second, up to 4x after 12 s. It goes off when an enemy comes near and roots everything in the blast. You can have as many set as the magazine holds. Each evolution makes the trap and its blast bigger.',
+    text: 'Throws a trap that arms where it lands. A set trap gains 25% damage per second, up to 4x after 12 s. It goes off when an enemy comes near and roots everything in the blast. You can have as many set as the magazine holds. Each evolution makes the trap and its blast bigger. Magazine Size and Effect Range count for more on this gun.',
     play: 'Lay the room before the fight comes to you. The trap you set first is the one that kills the big one.', fav: ['Extended Mag', 'Blast Cap', 'Heavy Rounds'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 },
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, 0, 0.5, W); P.gravity = 1; P.vel.y += 220; P.life = 60; P.dmg0 = F.damage; P.spin = 5; P.sz = 1 + 0.1 * p.evoTier(S); P.splash *= P.sz; if (P.group) P.group.scale.setScalar(P.sz); },
     snap(p, P, ripe) {
@@ -129,7 +129,7 @@ export const SIG2 = {
   },
   'William Tell': {   // a plain crossbow now (NOTES 168): pull the trigger to loose, crank to draw it again
     name: 'Heavy Bolt', short: 'Headshots deal +50%. A headshot kill refunds the bolt.',
-    text: 'A crossbow with 1 bolt per draw. Bolts are fast and drop slightly at long range. Headshots deal +50% damage, and a headshot kill refunds the bolt.',
+    text: 'A crossbow with 1 bolt per draw. Bolts are fast and drop slightly at long range. Headshots deal +50% damage, and a headshot kill refunds the bolt. Skull Splitter and Reload Speed count for more on this gun.',
     play: 'Take your time and aim for the head.', fav: ['Marksman Scope', 'Heavy Rounds', 'Quick Hands'], aff: { HeadshotDamage: 1.5, ReloadSpeed: 1.5 },
     snd: ['S_Blunt', 0.7, 1.6],
     pre: (p, E, C, g, head) => (head ? 1.5 : 1),
@@ -272,7 +272,7 @@ export const SIG2 = {
   },
   Gusher: {
     name: 'Strike a Match', short: 'Sprays oil that slows. Fire, or your reload key, ignites it.',
-    text: 'Sprays oil that deals almost no damage but slows enemies and stacks up to 40 times. When an oiled enemy is set on fire by anything, the oil explodes. Each stack adds to the blast, and the fire spreads to other oiled enemies. The reload key ignites it.',
+    text: 'Sprays oil that deals almost no damage but slows enemies and stacks up to 40 times. When an oiled enemy is set on fire by anything, the oil explodes. Each stack adds to the blast, and the fire spreads to other oiled enemies. The reload key ignites it. Magazine Size and Effect Range count for more on this gun.',
     play: 'Hose the whole pack down first. Light it once. Fire parts, fire grenades and your other gun are all matches too.', fav: ['Extended Mag', 'Incendiary', 'Blast Cap'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 }, proc: { Ignite: 2 },
     snd: ['S_Slide', 0.35, 1.5],
     fire(p, S, W, g, C, F) {
@@ -291,7 +291,7 @@ export const SIG2 = {
   // ------------------------------------------------------------------ games of chance
   'Loaded Dice': {
     name: 'Let It Ride', short: 'Throws 2 dice. Higher rolls deal more damage. Doubles have extra effects.',
-    text: 'Throws 2 exploding dice. Each die deals damage based on the number it shows. Double 1 freezes enemies nearby. Double 6 is a triple blast. Any other double explodes twice. A roll of 7 or more adds 15% to the next throw, and the bonus lasts until you roll under 7.',
+    text: 'Throws 2 exploding dice. Each die deals damage based on the number it shows. Double 1 freezes enemies nearby. Double 6 is a triple blast. Any other double explodes twice. A roll of 7 or more adds 15% to the next throw, and the bonus lasts until you roll under 7. Split Shot adds dice, and it and Effect Range count for more on this gun.',
     play: 'A gamble with good odds. Extra projectiles are extra dice, and three dice roll doubles a lot more often.', fav: ['Split Barrel', 'Blast Cap', 'Heavy Rounds'], aff: { Multishot: 1.5, ExplosionRadius: 1.5 },
     snd: ['S_SlotStop', 0.7, 0.9],
     shot(p, S, W, g, C) { C.mult *= 1 + 0.15 * (g.hot || 0); },
@@ -395,7 +395,7 @@ export const SIG2 = {
   },
   'Old Faithful': {
     name: 'Pressure', short: 'No ammo. Heat adds damage, up to double. Vent with reload before it overheats.',
-    text: 'Uses pressure, not ammo. The longer you fire, the more damage it deals, up to double. At full pressure it burns you and locks for 2 s. The reload key vents it early as a blast around you, sized by the pressure.',
+    text: 'Uses pressure, not ammo. The longer you fire, the more damage it deals, up to double. At full pressure it burns you and locks for 2 s. The reload key vents it early as a blast around you, sized by the pressure and by Effect Range.',
     play: 'Ride it to nine-tenths, walk into the middle of them, and vent. Then do it again.', fav: ['Heavy Rounds', 'Blast Cap', 'Plating'], aff: { ExplosionRadius: 1.5 },
     free: true, snd: ['S_Slide', 0.3, 2],
     ammo: (p, S, W, g) => [`${Math.round((g.h || 0) * 100)}%`, T_(p) < (g.lock || 0) ? 'SCALDED' : 'PRESSURE'],

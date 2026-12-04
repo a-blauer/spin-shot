@@ -5,7 +5,8 @@
 import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
-import { SIG, sigCore } from './signatures.js';
+import { SIG, sigCore, READS } from './signatures.js';
+import { modOf } from './mods.js';
 import { modNote } from './modfit.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
@@ -49,6 +50,7 @@ const CSS = `
 #mb .sig.off { background: rgba(0,0,0,.25); color: #a8a488; box-shadow: inset 0 0 0 1.5px rgba(150,190,100,.3); border-radius: 12px; }
 #mb .sig.off b { color: #c8d098; }
 #mb .sig .lk { flex: none; margin-top: 1px; }
+#mb .sig .rd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font: 700 13px "Barlow Condensed", sans-serif; color: #8a7a58; } #mb .sig .rd i { font-style: normal; padding: 1px 7px; border-radius: 8px; background: color-mix(in srgb, var(--h) 30%, #fff8e8); color: #2a1e10; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 70%, transparent); }
 #mb .sig.hy { background: linear-gradient(180deg, rgba(160,120,255,.22), rgba(100,70,180,.12)); box-shadow: inset 0 0 0 1.5px rgba(192,168,255,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #d8c8ff; }
 #mb .sig.hy .pair { display: flex; flex: none; } #mb .sig.hy .pair .modart { width: 40px; height: 40px; }
 #mb .it small em.cu { font-style: normal; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: rgba(138,255,193,.16); color: #8affc1; font-weight: 800; }
@@ -156,7 +158,10 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     h += '</div>';
     if (!me) {
       const sg = SIG[gun], ev = Meta.gunEvolved(gun) || sigCore(gun), Hy = Meta.hybridOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
-      if (sg) h += ev ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}<br><span style="color:#b8d070">${top ? 'Ready to evolve at the Lectern.' : `Evolve it at the Lectern once it reaches level ${GUN_MAX}.`}</span></div></div>`;
+      const AFF_MODS = { Damage: ['dmg', 'heavy'], CritDamage: ['critx'], CritChance: ['crit'], Multishot: ['split'], MagSize: ['mag', 'drum'], ReloadSpeed: ['reload', 'light'], Ricochet: ['bounce'], Pierce: ['pierce'], HeadshotDamage: ['head'], ExplosionRadius: ['range'], AirDamage: ['air'] }, xk = {};
+      for (const k in (sg && sg.aff) || {}) for (const id of AFF_MODS[k] || []) xk[id] = sg.aff[k];   /* its leanings: those mods count for more on it */
+      const ids = [...new Set((READS[gun] || []).concat(Object.keys(xk)))], rd = ids.map((id) => modOf(id)).filter(Boolean), rdl = rd.length ? `<span class="rd">Gets more from: ${rd.map((m) => `<i style="--h:${MOD_HUE[m.id]}" title="${xk[m.id] ? `Counts ${xk[m.id]}x on this gun` : 'Its special uses it'}">${esc(m.name)}${xk[m.id] ? ` x${xk[m.id]}` : ''}</i>`).join(' ')}</span>` : '';   /* (NOTES 259) */
+      if (sg) h += ev ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}${rdl}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}${rdl}<span style="color:#b8d070">${top ? 'Ready to evolve at the Lectern.' : `Evolve it at the Lectern once it reaches level ${GUN_MAX}.`}</span></div></div>`;
       h += Hy ? `<div class="sig hy"><span class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</span><div><b>Hybrid, level ${Hy.lv}</b>${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}</div></div>` : '<div class="sig off"><div style="color:#b8a888">Hybrid socket empty. Mother Inkcap can bind two rank 10 mods into it at the Lectern.</div></div>';
     }
     else h += `<div class="sig off" style="color:#c8b896"><div>${sp ? 'Each of these changes one of this class’s own spells. They drop only while you play this class.' : 'Each class has its own loadout. Mod ranks are shared.'}</div></div>`;
