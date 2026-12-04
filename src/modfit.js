@@ -6,6 +6,7 @@ const FLY = ['Rocket', 'Plasma', 'Grenade', 'Saw'];
 const src = (name) => { const s = SIG[name]; let t = ''; if (s) for (const k in s) if (typeof s[k] === 'function') t += String(s[k]); return t; };
 export function modNote(id, W) {
   if (!W) return '';
+  { const own0 = SIG[W.name]; if (own0 && own0.nomod && own0.nomod[id]) return own0.nomod[id]; }   // (NOTES 254) a gun can say outright that a mod does nothing on it, and why
   const sig = SIG[W.name], own = !!(sig && sig.fire), code = own ? src(W.name) : '', flies = FLY.includes(W.mode) || /fireProjectile/.test(code), kind = own ? 'It fires its own way' : W.mode === 'Beam' ? 'A beam' : W.mode === 'Flame' ? 'A flame' : '';
   if (id === 'bounce') { if (/Ricochet/.test(src(W.name))) return ''; if (own) return 'It fires its own way and nothing of it bounces.'; if (W.mode !== 'Hitscan') return `Only bullets bounce. ${kind || 'This gun’s shots'} ${kind ? 'does' : 'do'} not.`; return ''; }
   if (id === 'pierce') { if (own && !/fireProjectile|fireHitscan|\.pierce|Pierce/.test(code)) return 'It fires its own way and has nothing to pierce with.'; return ''; }

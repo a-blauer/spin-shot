@@ -1,0 +1,1 @@
+{"w":960,"h":540,"query":"","steps":[{"wait":600},{"js":"(()=>{const W=(n)=>__dmh.data.weapons.find(w=>w.name===n); return JSON.stringify({kidRate:__modNote('rate',W('Come-Back Kid')), kidSize:__modNote('size',W('Come-Back Kid')), tinRate:__modNote('rate',W('Tin Star')), whalerRate:__modNote('rate',W('Whaler'))})})()"}]}

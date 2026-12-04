@@ -2687,3 +2687,6 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 - The user: shield is still too strong; a 4 second cooldown after being hit before it starts gaining again. `player.js`: a hit that gets through (not evaded, blocked, parried or deflected) stamps `shieldHurtT`; `shieldReady()` is false for 4 s after. It gates every passive source: shield from fighting (`combatShield`: on-hit and on-kill effects, gun specials such as Homesteader), the Shield mod's gain on kills, Heat Shield from burning enemies, and Aegis overheal. Each new hit restarts the four seconds.
 - Not gated: a spell you cast that gives shield (the cast is a choice with its own cooldown). The existing limits stay: one gain per half second, the small refill budget, 15% of max health from fighting, 40% overall.
 - Test `r253_shield.json`: a gain of 3 before the hit; 0 right after, at 2 s and at 3.9 s; 3 again at 4.2 s.
+
+## 254. The mods screen warns that Fire Rate does nothing on the Come-Back Kid
+- The user asked for the existing "Does nothing on this gun" warning (modfit.js, NOTES 219) to apply here. A gun's special can now carry `nomod: { <mod id>: reason }`, which `modNote` returns first. Come-Back Kid: `rate` -> "You can only throw again once you catch it, so a faster fire rate changes nothing." Other guns and other mods are unchanged (`r254_note.json`).

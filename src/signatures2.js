@@ -45,6 +45,7 @@ export const SIG2 = {
     name: 'Catch', short: 'A boomerang. Hits on the way out and back, and you catch it.',
     text: 'One boomerang, no ammo. It pierces everything on the way out and on the way back. Each hit adds 20% damage, up to 6 times. Catch it and the next throw keeps half the bonus. Walls send it back early.',
     play: 'Throw past them, not at them, then step so the return passes through the pack. Stand still and it comes straight back.', fav: ['Heavy Rounds', 'Serrated', 'Swiftness'],
+    nomod: { rate: 'You can only throw again once you catch it, so a faster fire rate changes nothing.' },
     free: true, snd: ['S_SwingBig', 0.7, 1.15],
     ammo: (p, S, W, g) => [g.out && T_(p) < g.lost ? '0' : '1', g.out && T_(p) < g.lost ? 'IN THE AIR' : 'IN HAND'],
     can: (p, S, W, g) => !g.out || T_(p) > g.lost,
