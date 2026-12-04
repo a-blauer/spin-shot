@@ -168,7 +168,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     h += '</div>';
     if (!me) {
       const sg = SIG[gun], ev = Meta.gunEvolved(gun) || sigCore(gun), Hy = Meta.hybridOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
-      const AFF_MODS = { Damage: ['dmg', 'heavy'], CritDamage: ['critx'], CritChance: ['crit'], Multishot: ['split'], MagSize: ['mag', 'drum'], ReloadSpeed: ['reload', 'light'], Ricochet: ['bounce'], Pierce: ['pierce'], HeadshotDamage: ['head'], ExplosionRadius: ['range'], AirDamage: ['air'] }, xk = {};
+      const AFF_MODS = { Damage: ['dmg', 'heavy'], CritDamage: ['critx'], CritChance: ['crit'], Multishot: ['split'], MagSize: ['mag', 'drum'], ReloadSpeed: ['reload', 'light'], Ricochet: ['bounce'], Pierce: ['pierce'], HeadshotDamage: ['head'], ExplosionRadius: ['range'], }, xk = {};
       for (const k in (sg && sg.aff) || {}) for (const id of AFF_MODS[k] || []) xk[id] = sg.aff[k];   /* its leanings: those mods count for more on it */
       const ids = [...new Set((READS[gun] || []).concat(Object.keys(xk)))], rd = ids.map((id) => modOf(id)).filter(Boolean), rdl = rd.length ? `<span class="rd">Gets more from: ${rd.map((m) => `<i style="--h:${MOD_HUE[m.id]}" title="${xk[m.id] ? `Counts ${xk[m.id]}x on this gun` : 'Its special uses it'}">${esc(m.name)}${xk[m.id] ? ` x${xk[m.id]}` : ''}</i>`).join(' ')}</span>` : '';   /* (NOTES 259) */
       if (sg) h += ev ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}${rdl}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}${rdl}<span style="color:#b8d070">${top ? 'Ready to evolve at the Lectern.' : `Evolve it at the Lectern once it reaches level ${GUN_MAX}.`}</span></div></div>`;
@@ -217,10 +217,10 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
       h += '</div>';
     }
     // ---- the drawer, by family
-    const fams = sp ? ['Spell'] : me ? ['Body'] : FAMS_GUN;
+    const fams = sp ? ['Spell'] : me ? ['Body', 'Conditional'] : FAMS_GUN;
     for (const F of fams) {
       const L = LIST.filter((M) => MOD_FAMILY(M.id) === F); if (!L.length) continue;
-      if (!me) h += `<div class="fam">${F.toUpperCase()}</div>`;
+      if (!sp) h += `<div class="fam">${F === 'Body' && me ? 'CHARACTER' : F.toUpperCase()}</div>`;
       h += '<div class="grid">';
       for (const M of L) {
         const lv = Meta.modLevel(M.id), hue = MOD_HUE[M.id];

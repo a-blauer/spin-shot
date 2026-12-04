@@ -33,16 +33,17 @@ export const MODS = [
   { id: 'hemo', name: 'Hemorrhage', stat: 'BleedPower', per: 0.1, fam: 'Element', text: 'damage from your bleeds' },
   { id: 'overload', name: 'Overload', stats: [['ShockJumps', 0, 0.2], ['ShockPower', 0, 0.05]], fam: 'Element', line: (v, lv) => `Lightning jumps to ${Math.round(0.2 * lv * 10) / 10} more enemies and hits ${Math.round(5 * lv)}% harder` },
   { id: 'exploit', name: 'Exploit', stat: 'StatusDamage', per: 0.06, fam: 'Element', text: 'damage to enemies that are burning, chilled or bleeding' },
-  // (NOTES 258) conditional mods: more than Weapon Damage, but only while something is true. They add into the same
+  // (NOTES 258, 264) conditional mods are character mods: on you, for every gun, in the class's character sockets. Most
+  // grow with how far the condition goes (closer, higher, faster, longer still, lower health). All add into the same
   // damage pool as Weapon Damage (player.damageMult), so stacking them has diminishing returns past +250%.
-  { id: 'close', name: 'Point Blank', stat: 'CloseDamage', per: 0.1, fam: 'Conditional', text: 'damage to enemies close to you' },
-  { id: 'far', name: 'Long Shot', stat: 'FarDamage', per: 0.14, fam: 'Conditional', text: 'damage to enemies far away' },
-  { id: 'air', name: 'Airborne', stat: 'AirDamage', per: 0.1, fam: 'Conditional', text: 'damage while you are in the air' },
-  { id: 'slide', name: 'Slide Shot', stat: 'SlideDamage', per: 0.12, fam: 'Conditional', text: 'damage while sliding and for 1 second after' },
-  { id: 'low', name: 'Cornered', stat: 'LowHealthDamage', per: 0.15, fam: 'Conditional', text: 'damage while you are below 35% health' },
-  { id: 'still', name: 'Planted', stat: 'StillDamage', per: 0.1, fam: 'Conditional', text: 'damage while aiming and standing nearly still' },
-  { id: 'giant', name: 'Big Game', stats: [['EliteDamage', 0, 0.08], ['BossDamage', 0, 0.08]], fam: 'Conditional', text: 'damage to elites, champions and bosses' },
-  { id: 'head', name: 'Skull Splitter', stat: 'HeadshotDamage', per: 0.1, fam: 'Conditional', line: (v) => `Headshots deal x${(1.75 + v).toFixed(2).replace(/0$/, '')} damage instead of x1.75` },
+  { id: 'close', name: 'Close Quarters', stat: 'ProxDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The closer the enemy, the more damage: up to +${Math.round(v * 100)}% at arm's length, nothing at long range` },
+  { id: 'far', name: 'Long Shot', stat: 'RangeDamage', per: 0.14, body: true, fam: 'Conditional', line: (v) => `The farther the enemy, the more damage: up to +${Math.round(v * 100)}% at long range, nothing up close` },
+  { id: 'air', name: 'High Ground', stat: 'AltDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The higher you are above the enemy, the more damage: up to +${Math.round(v * 100)}% from about three of you up` },
+  { id: 'slide', name: 'Velocity', stat: 'SpeedBonus', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The faster you move, the more damage: up to +${Math.round(v * 100)}% at a slide or dash, about half that at a run` },
+  { id: 'low', name: 'Cornered', stat: 'HurtDamage', per: 0.15, body: true, fam: 'Conditional', line: (v) => `The lower your health, the more damage: up to +${Math.round(v * 100)}% at a quarter health or less` },
+  { id: 'still', name: 'Planted', stat: 'StillBuild', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Standing still builds damage: up to +${Math.round(v * 100)}% after 2 s. Moving loses it` },
+  { id: 'giant', name: 'Big Game', stats: [['EliteDamage', 0, 0.08], ['BossDamage', 0, 0.08]], body: true, fam: 'Conditional', text: 'damage to elites, champions and bosses' },
+  { id: 'head', name: 'Skull Splitter', stat: 'HeadshotDamage', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Headshots deal x${(1.75 + v).toFixed(2).replace(/0$/, '')} damage instead of x1.75` },
   // (NOTES 258) trade-off mods: one thing much better than its plain mod, one thing worse. The cost does not grow with rank.
   { id: 'heavy', name: 'Heavy Rounds', stats: [['Damage', 0, 0.11], ['ReloadSpeed', -0.3, 0]], fam: 'Trade-off', text: 'damage' },
   { id: 'hair', name: 'Light Trigger', stats: [['FireRate', 0, 0.09], ['MagSize', -0.25, 0]], fam: 'Trade-off', text: 'fire rate' },
@@ -56,7 +57,7 @@ export const MODS = [
   { id: 'k_sat', name: 'Saturate', key: true, fam: 'Keystone', line: () => 'Element mods on this gun trigger 75% more often, but no two elements react while you hold it.' },
   { id: 'k_cull', name: 'Culling', key: true, fam: 'Keystone', line: () => 'A hit that leaves an enemy under 15% health kills it (not champions or bosses). x0.85 damage.' },
   { id: 'k_marks', name: 'Marksman', key: true, fam: 'Keystone', line: () => 'No random crits. Every headshot is a crit.' },
-  { id: 'k_mom', name: 'Momentum', key: true, fam: 'Keystone', line: () => 'Up to +75% damage the faster you move (+54% at a run). -25% damage while standing still.' },
+  { id: 'k_focus', name: 'Focus', key: true, fam: 'Keystone', line: () => 'Each hit on the same enemy adds 6% damage, up to +60%. Hitting a different enemy starts over, and the first hit on it deals 20% less.' },
   { id: 'k_spin', name: 'Spin Up', key: true, fam: 'Keystone', line: () => 'Fire rate starts at -30% and climbs to +60% over 2 s of firing.' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
   { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },

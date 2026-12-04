@@ -395,6 +395,7 @@ export class Player {
 
   // ------------------------------------------------------------------ per-frame
   update(dt, In) {
+    this.stillT = Math.hypot(this.vel.x, this.vel.z) < 60 && this.grounded ? (this.stillT || 0) + dt : 0;   // (NOTES 264) Planted
     this.input = In;
     const G = this.game;
     // Mercury Sandals: at a full run you go through a crowd like a train
@@ -2036,7 +2037,15 @@ export class Player {
     if (this.S.HealthDamage) m += this.S.HealthDamage * Math.max(0, this.maxHealth - 150) / 25;
     if (this.S.StillDamage && this.aiming && Math.hypot(this.vel.x, this.vel.z) < 160) m += this.S.StillDamage;
     if (this.S.SpellSling && this.slingT > this.game.time && !this.meleeHitting) m += this.S.SpellSling;   // (NOTES 262) Spellslinger
-    if (this.keyId === 'k_mom') { const sp = Math.hypot(this.vel.x, this.vel.z); m += sp < 160 ? -0.25 : Math.min(0.75, Math.max(0, (sp - 300) / 1000)); }   // (NOTES 260) Momentum
+    { const S = this.S, cl = (x) => Math.max(0, Math.min(1, x));   // (NOTES 264) the conditional character mods, each growing with its condition
+      if (E && E.pos && (S.ProxDamage || S.RangeDamage || S.AltDamage)) { const d = E.pos.distanceTo(this.pos);
+        if (S.ProxDamage) m += S.ProxDamage * cl((1500 - d) / 1300);                                   // full within 200, none past 1,500
+        if (S.RangeDamage) m += S.RangeDamage * cl((d - 600) / 1900);                                  // none within 600, full past 2,500
+        if (S.AltDamage) m += S.AltDamage * cl((this.pos.y - HALF - E.feet().y) / 480); }               // full from 480 above its feet (three of you)
+      if (S.SpeedBonus) m += S.SpeedBonus * cl((Math.hypot(this.vel.x, this.vel.z) - 300) / 900);      // a run (840) is 60%, a slide or dash all of it
+      if (S.HurtDamage) m += S.HurtDamage * cl((1 - this.health / this.maxHealth) / 0.75);             // full at a quarter health
+      if (S.StillBuild) m += S.StillBuild * cl((this.stillT || 0) / 2); }                               // 2 s standing still
+    if (this.keyId === 'k_focus') m += E && E === this.focusE ? Math.min(0.6, 0.06 * (this.focusN || 0)) : -0.2;   // (NOTES 264) Focus
     // Combination guard: every bonus above adds into one pool, and past +250% each further point counts half. Ten
     // conditional buffs that all happen to be true at once are strong, not a different game.
     if (m > 3.5) m = 3.5 + (m - 3.5) * 0.5;
@@ -2087,6 +2096,7 @@ export class Player {
     E.apHit = !fromProc && !this.meleeHitting && !!this.shotCtx && !!this.W && ((this.W.pierce || 0) > 0 || this.stat('Pierce') >= 1); E.hitEl = this.procEl || (!this.meleeHitting && !fromProc && this.W && this.W.mode === 'Chain' ? 'shock' : null);   // (NOTES 263) what the armour and shield ask
     const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0; E.apHit = false; E.hitEl = null;   // a culled enemy counts as what it had left
     if (dealt <= 0) return 0;
+    if (this.keyId === 'k_focus' && !fromProc && !this.meleeHitting) { if (this.focusE === E) this.focusN = (this.focusN || 0) + 1; else { this.focusE = E; this.focusN = 1; } }   // (NOTES 264) Focus
     if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo++; }   // Crystal Ring: a crit gives its round back
     if (E.dead && !culled && this.jewel('overkill') && dmg > hp0 + 1 && this.procDepth < 1) {   // Garnet Ring: what is left over carries on
       let nx = null, nd = 600; for (const O of G.enemies) { if (O === E || O.dead || O.burrowed) continue; const d = O.pos.distanceTo(E.pos); if (d < nd) { nd = d; nx = O; } }

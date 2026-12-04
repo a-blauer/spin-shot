@@ -73,7 +73,9 @@ export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 
   // (NOTES 261) element payoff mods
   'BurnDamage', 'BleedPower', 'ShockJumps', 'ShockPower',
   // (NOTES 262) character mods that work through your guns
-  'QuickDraw', 'SpellSling', 'BloodRounds', 'HolsterMod', 'Adrenaline'];
+  'QuickDraw', 'SpellSling', 'BloodRounds', 'HolsterMod', 'Adrenaline',
+  // (NOTES 264) the conditional character mods, which grow with their condition
+  'ProxDamage', 'RangeDamage', 'AltDamage', 'SpeedBonus', 'HurtDamage', 'StillBuild'];
 
 export const AFFIX = { Blazing: 0, Frozen: 1, Shielded: 2, Vampiric: 3, Splitting: 4, Hasted: 5, Armored: 6, Darting: 7, Gilded: 8, Volatile: 9 };
 export const ENEMY_CREATURES = DATA.enemies.map((e) => e.model || e.art);   // the Blight's sculpted creature (art stays the key bosses look kinds up by)

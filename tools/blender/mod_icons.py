@@ -474,6 +474,11 @@ def I_k_mom():
   keystone()
   for i, x in enumerate((-0.45, 0.0, 0.45)): puff([(-0.18, 0.4), (0.22, 0.0), (-0.18, -0.4), (-0.02, -0.4), (0.38, 0.0), (-0.02, 0.4)], 0.14, glow('#ffb347', 2 + i), (x, -0.25, 0.05), bev=0.03)
   for z in (-0.65, 0.75): tube([(-0.8, -0.25, z), (0.6, -0.25, z)], 0.03, glow('#ffb347', 3))
+def I_k_focus():   # Focus: a bullseye with three hits stacked in its middle
+  keystone()
+  for i, (r, c) in enumerate([(0.62, '#f4efe4'), (0.46, '#d83a2e'), (0.3, '#f4efe4'), (0.15, '#d83a2e')]): cyl(r, 0.08, gloss(c), (0, -0.05 - 0.04 * i, 0.05), (90, 0, 0), n=48, bev=0.015)
+  for k, (dx, dz) in enumerate(((0.0, 0.05), (0.07, 0.1), (-0.06, 0.0))): sph(0.07, glow('#ffd24d', 4 + k), (dx, -0.3 - 0.02 * k, dz))
+  for z in (0.85, -0.75): tube([(-0.45, -0.3, z), (0.45, -0.3, z)], 0.03, glow('#d9a8ff', 3))
 def I_k_spin():
   keystone()
   for i in range(6):
@@ -500,7 +505,7 @@ def I_shard():   # a Psiloshard: a blue-violet crystal shard that glows from ins
 HUE.update({'binding': '#bfff9a', 'shard': '#9a7aff'})
 HUE.update({'qdraw': '#8affc1', 'sling': '#c08bff', 'bloodround': '#e0303a', 'holster': '#e8c070', 'adren': '#ff8a5a'})
 HUE.update({'kindle': '#ff7a1a', 'brittle': '#7fd8ff', 'hemo': '#e0303a', 'overload': '#9a8cff', 'exploit': '#ff9ad0'})
-HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')}); HUE.update({k: '#d9a8ff' for k in ('k_glass', 'k_bottom', 'k_through', 'k_sat', 'k_cull', 'k_marks', 'k_mom', 'k_spin')})
+HUE.update({k: '#ff8a5a' for k in ('close', 'far', 'air', 'slide', 'low', 'still', 'giant', 'head')}); HUE.update({k: '#e6d27a' for k in ('heavy', 'hair', 'drum', 'light')}); HUE.update({k: '#d9a8ff' for k in ('k_glass', 'k_bottom', 'k_through', 'k_sat', 'k_cull', 'k_marks', 'k_mom', 'k_focus', 'k_spin')})
 ICONS = {k[2:]: v for k, v in globals().items() if k.startswith('I_')}
 
 # ------------------------------------------------------------------ render
