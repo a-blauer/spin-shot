@@ -2645,3 +2645,6 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 
 ## 243. Mother Mold's upper teeth were there but did not read
 - The user could not see the upper teeth. Both rows were set at the lips and met in one zigzag, and the dark "inside the mouth" paint ran 340 units up the front of the upper jaw, so the upper row looked like it belonged to the lower jaw under a tall dark gap. `beh_mold.py`: each jaw's lip is now found by casting rays in from the front (`rim`), the teeth are shorter so the rows stay apart, and the dark paint is kept to the roof and floor of the mouth, so the upper jaw is bone down to the roots of its teeth.
+
+## 244. The named health bar is for champions, not elites
+- The user: elites were getting special names and the big health bar at the top; that was meant for champions (far rarer, much tougher). `hud.js`: the bar now picks only champions. Elites are back to being ordinary enemies with no name and no top bar. Test `r244_champ.json`: an elite alone shows no bar; a champion beside it does.

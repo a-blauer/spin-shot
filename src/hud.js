@@ -748,7 +748,7 @@ export class Hud {
   // one close by. Under the boss's bar when there is a boss.
   drawElite(game, P, W, H, S) {
     const g = this.g, dt = this.dtLast || 0.016, now = game.time; let T = null, best = -1;
-    for (const E of game.enemies) { if (!E.elite || E.dead || E.isBoss || E.emerging || E.burrowed) continue;
+    for (const E of game.enemies) { if (!E.champion || E.dead || E.isBoss || E.emerging || E.burrowed) continue;   // (NOTES 244) champions only: a name and the big bar are for the rare heavy ones, not every elite
       if (E.hudHp !== undefined && E.health < E.hudHp - 0.5) E.hudHitT = now; E.hudHp = E.health;
       const d = E.pos.distanceTo(P.pos), rec = E.hudHitT !== undefined ? now - E.hudHitT : 99, sc = rec < 5 ? 10000 - rec * 100 - d * 0.01 : d < 1800 ? 5000 - d : -1;
       if (sc > best) { best = sc; T = E; } }
@@ -768,7 +768,7 @@ export class Hud {
     g.strokeStyle = col; g.lineWidth = 2 * S; g.strokeRect(x - 3 * S, y - 3 * S, w + 6 * S, h + 6 * S);
     this.text(T.eliteName().toUpperCase(), x, y - 12 * S, 25 * S, BONE, 'left', F_BIG, 400, 0.1, a);
     let kinds = ''; for (let i = 0; i < game.data.affixes.length; i++) if (T.affixes & (1 << i)) kinds += (kinds ? ', ' : '') + game.data.affixes[i].name;
-    this.text(`${T.champion ? 'CHAMPION' : 'ELITE'} ${T.def.name.toUpperCase()}${kinds ? '  -  ' + kinds.toUpperCase() : ''}`, x, y + h + 20 * S, 15 * S, 'rgba(242,232,213,0.8)', 'left', F_TXT, 600, 0.05, a);
+    this.text(`CHAMPION ${T.def.name.toUpperCase()}${kinds ? '  -  ' + kinds.toUpperCase() : ''}`, x, y + h + 20 * S, 15 * S, 'rgba(242,232,213,0.8)', 'left', F_TXT, 600, 0.05, a);
     g.globalAlpha = 1;
   }
   drawBoss(game, W, H, S) {
