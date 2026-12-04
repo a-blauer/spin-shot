@@ -553,6 +553,18 @@ export const Meta = {
     return L;
   },
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },
+  // (NOTES 265) loadout presets, three a class: the loadout guns with their mods and keystones, and the character and spell mods
+  presets(cls = this.cls()) { const P = (S.presets && S.presets[cls]) || []; return [0, 1, 2].map((i) => P[i] || null); },
+  savePreset(i, cls = this.cls()) { if (!(i >= 0 && i < 3)) return false; S.presets = S.presets || {}; const P = (S.presets[cls] = S.presets[cls] || []), L = this.loadout(cls);
+    P[i] = { guns: L.slice(), mods: Object.fromEntries(L.map((g) => [g, this.modsOn(g).slice()])), keys: Object.fromEntries(L.map((g) => [g, (S.keyGun && S.keyGun[g]) || null])), body: this.bodyModsOn(cls).slice(), spell: this.spellModsOn(cls).slice() };
+    dirty = true; this.save(); return true; },
+  loadPreset(i, cls = this.cls()) { const P = this.presets(cls)[i]; if (!P) return false;
+    const own = this.ownedGuns(), guns = (P.guns || []).filter((g) => own.includes(g)).slice(0, this.loadoutSize(cls)); if (guns.length) { S.loadout = guns; S.starter = guns[0]; }
+    S.modsGun = S.modsGun || {}; S.keyGun = S.keyGun || {};
+    for (const g of guns) { S.modsGun[g] = ((P.mods && P.mods[g]) || []).filter((id) => this.modLevel(id) > 0).slice(0, this.gunSlots(g)); const k = P.keys && P.keys[g]; if (k && this.modLevel(k) > 0) S.keyGun[g] = k; else delete S.keyGun[g]; }
+    S.modsBody = S.modsBody || {}; S.modsBody[cls] = (P.body || []).filter((id) => this.modLevel(id) > 0);
+    S.modsSpell = S.modsSpell || {}; S.modsSpell[cls] = (P.spell || []).filter((id) => this.modLevel(id) > 0);
+    dirty = true; this.save(); return true; },
   cls() { const c = typeof S.cls === 'string' ? S.cls : 'gunner'; return this.classOpen(c) ? c : 'gunner'; },
   // a class is open once its gnome is rescued; the Gunner always is (NOTES 115)
   classOpen(id) { return id === 'gunner' || unlockAll || (CLASS_AT[id] > 0 && this.levelsCleared() >= CLASS_AT[id]) || !!(S.classes && S.classes[id]); },
@@ -592,9 +604,9 @@ export const Meta = {
   modLevel(id) { return (S.mods && S.mods[id]) || 0; },
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
-  buyMod(id) { if (!SHOP_MODS.includes(id) || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
+  buyMod(id) { if (!SHOP_MODS.includes(id) || this.modLevel(id) > 0 || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
   giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.save(); return true; },
-  recycleMod(id) { if (!this.modSpare(id) || this.modFree(id) < 1) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },   // only a copy that is not on a gun
+  recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },   // only a copy that is not on a gun
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
   // (NOTES 260) a gun's keystone: one socket, open from gun level KEY_AT; a keystone you own fits every gun
   keyOn(gun) { const id = S.keyGun && S.keyGun[gun]; return id && this.modLevel(id) > 0 && this.gunLevelInfo(gun).level >= KEY_AT ? id : null; },
@@ -615,14 +627,16 @@ export const Meta = {
   // (NOTES 208) Every copy of a mod you own fits one gun: own three and it can sit on three guns at once. (It was one
   // gun per mod whatever you owned.) Fitting it somewhere with every copy in use moves a copy off a gun you are not
   // taking down; if every copy is on a loadout gun it has to come off one of those first.
+  // (NOTES 265) A mod you own fits every gun at once (each gun still has its own sockets). A copy found again is a spare,
+  // only for recycling. (NOTES 208 had each copy fit one gun.)
   modCopies(id) { return this.modLevel(id) > 0 ? 1 + this.modSpare(id) : 0; },
   modHomes(id, except) { const G = S.modsGun || {}, out = []; for (const g in G) if (g !== except && this.ownsGun(g) && this.modsOn(g).includes(id)) out.push(g); return out; },
-  modFree(id) { const m = modOf(id); if (m && m.body) return 1; return this.modCopies(id) - this.modHomes(id).length; },   // copies not on any gun
-  modHome(id, except) { const H = this.modHomes(id, except); if (H.length < this.modCopies(id)) return null; const L = this.loadout(); return H.find((g) => !L.includes(g)) || H[0] || null; },   // the gun a copy would have to come off to fit it here (null: a copy is free)
-  modBlocked(gun, id) { const h = this.modHome(id, gun); return h && this.loadout().includes(h) ? h : null; },
+  modFree(id) { return this.modSpare(id); },
+  modHome() { return null; },
+  modBlocked() { return null; },
   toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body || modOf(id).key) return false;
     S.modsGun = S.modsGun || {};
-    if (!this.modsOn(gun).includes(id)) { if (this.modBlocked(gun, id)) return false; if (this.modsOn(gun).length >= this.gunSlots(gun)) return false; const h = this.modHome(id, gun); if (h) S.modsGun[h] = (S.modsGun[h] || []).filter((k) => k !== id); this.bump('fits'); }
+    if (!this.modsOn(gun).includes(id)) { if (this.modsOn(gun).length >= this.gunSlots(gun)) return false; this.bump('fits'); }
     const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.gunSlots(gun)) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)

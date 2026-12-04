@@ -2784,3 +2784,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The old flat stats (CloseDamage, AirDamage, SlideDamage, StillDamage, LowHealthDamage) are left for the parts that use them.
 - Keystone Momentum is gone (Velocity does that now). In its place Focus (`k_focus`): each hit on the same enemy +6%, up to +60%; the first hit on a new enemy -20% (pool). New picture.
 - Test `r264_cond.json`: Close Quarters x2.2 / x1.65 / x1 at 150 / 800 / 2,000; Long Shot x1 / x1.66 / x2.4 at 300 / 1,500 / 3,000; High Ground x1 / x1.67 / x2.2 level, 270 and 770 above; Velocity x1 / x1.72 / x2.2 at 0 / 840 / 1,400; Cornered x1 / x1.8 / x2.5 at full / 60% / 20% health; Planted x1 / x1.5 / x2 at 0 / 1 / 3 s. Still `r264_bench.png`.
+
+## 265. A mod you own fits every gun; loadout sets (build-craft batch G)
+- meta.js: owning a mod lets it sit on every gun at once (each gun still its own sockets and limits). `modHome`/`modBlocked` are always null, `toggleMod` no longer moves a copy off another gun, `modFree` is the spare count, and a spare copy is only for recycling (40 spores). The Lectern shop sells only basic mods you do not own. No save change needed: existing per-gun lists stay as they are.
+- Loadout sets (`Meta.presets/savePreset/loadPreset`, save field `presets[cls]`): three per class. A set keeps the loadout guns, each one's mods and keystone, and the class's character and spell mods; loading skips anything no longer owned and trims to today's socket counts. Mutation Bench: a "Loadout sets" row under the title with Save and Load for each.
+- Bench text: tags say "Fits every gun", where it is fitted, and how many spares; the footer explains it.
+- Test `r265_presets.json`: Weapon Damage on Copperhead and Lawman from one copy; a spare recycles for 40 and the mod stays fitted; a set saved, the gun refitted, the set loaded back. Still `r265_bench.png`.

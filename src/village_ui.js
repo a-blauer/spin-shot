@@ -233,9 +233,9 @@ export function makeVillageUI(H) {
       if (lpick.length === 2) { const [a, b] = lpick; h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p><button class="vp-btn" data-bind>Bind them to ${esc(lgun)}</button>`; }
     }
     h += '</div>';
-    // (NOTES 215) the shop: the five plain gun mods, 750 spores a copy. A first copy if you have none, else one more for another gun.
-    h += `<div class="lxbox"><h4>BASIC MODS</h4><p class="dim">${fmt(SHOP_MOD_COST)} spores each. You have ${fmt(Meta.spores())}. Each copy fits one gun.</p><div class="lxmods">`;
-    for (const id of SHOP_MODS) { const M = MODS.find((m) => m.id === id), n = Meta.modCopies(id); h += `<div class="lxm lxbuy" style="--h:${MOD_HUE[id]}">${modArt(id)}<b>${esc(M.name)}</b><span class="dim">${n ? `Owned x${n}` : 'Not owned'}</span><button class="vp-btn" data-buymod="${id}" ${Meta.spores() >= SHOP_MOD_COST ? '' : 'disabled'}>Buy  ${fmt(SHOP_MOD_COST)}</button></div>`; }
+    // (NOTES 215) the shop: the five plain gun mods, 750 spores a copy. (NOTES 265) only ones you do not own: one fits every gun.
+    h += `<div class="lxbox"><h4>BASIC MODS</h4><p class="dim">${fmt(SHOP_MOD_COST)} spores each. You have ${fmt(Meta.spores())}. One you own fits every gun.</p><div class="lxmods">`;
+    for (const id of SHOP_MODS) { const M = MODS.find((m) => m.id === id), n = Meta.modCopies(id); h += `<div class="lxm lxbuy" style="--h:${MOD_HUE[id]}">${modArt(id)}<b>${esc(M.name)}</b><span class="dim">${n ? 'Owned: fits every gun' : 'Not owned'}</span><button class="vp-btn" data-buymod="${id}" ${!n && Meta.spores() >= SHOP_MOD_COST ? '' : 'disabled'}>${n ? 'Owned' : `Buy  ${fmt(SHOP_MOD_COST)}`}</button></div>`; }
     h += '</div></div>';
     h += '</div></div></div>';
     return h;
