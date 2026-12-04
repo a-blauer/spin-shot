@@ -2648,3 +2648,10 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 
 ## 244. The named health bar is for champions, not elites
 - The user: elites were getting special names and the big health bar at the top; that was meant for champions (far rarer, much tougher). `hud.js`: the bar now picks only champions. Elites are back to being ordinary enemies with no name and no top bar. Test `r244_champ.json`: an elite alone shows no bar; a champion beside it does.
+
+## 245. A picture of what you picked up, in the middle of the screen (clothes and mods)
+- The user: when you get a cosmetic, show a mockup of the actual item in the centre of the screen; then "same for mods".
+- Clothes: `main.js window.__cosPic(slot, id)` renders your own gnome wearing the piece with the dressing room's renderer, framed on the part of the body it goes on (head for hats, face for beards and noses, torso, legs, or from behind for things on the back). `loot.js showCos` shows it on a card: NEW LOOK, the picture, the name, the slot and where to wear it.
+- Mods: the same card (`showPick`) with the mod's own picture, its name and what it does at rank 1 (`modLine`), and where to equip it.
+- The card is in the middle of the screen (a little above centre), takes no clicks, fades after about four seconds, and a second pickup replaces it. Only for a piece or mod you did not already have; duplicates keep just the small card at the side. The small side card still shows too.
+- Test `r245_cos.json` (a hat already owned gives no card; a guitar, an outfit and a mod each do). The first picture makes the dressing room's renderer if it was not already made, which may hitch for a moment the first time.
