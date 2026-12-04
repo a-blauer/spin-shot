@@ -145,14 +145,24 @@ M.retopo(40000); log('retopo')
 from mathutils.bvhtree import BVHTree
 _me = M.body.data; _bv = BVHTree.FromPolygons([v.co.copy() for v in _me.vertices], [tuple(q.vertices) for q in _me.polygons])
 MY, MZ = 3455, 600                                               # the middle of the mouth's gap (after the face was scaled)
-for k in range(11):
-    a = (k / 10 - 0.5) * 2.6; rr = 300 - 40 * math.cos(a); o = Vector((math.sin(a) * rr, MY, MZ + math.cos(a) * rr))
-    up = _bv.ray_cast(o, Vector((0, 1, 0)), 500)
-    if up[0] is not None and up[3] > 8: L = min(170, 60 + up[3] * 0.9) + (k % 2) * 26; M.add(cone(up[0] + Vector((0, 34, 0)), up[0] + Vector((math.sin(a) * 14, -L, math.cos(a) * 14)), 62), 'claw', 'head', hard=True)
-    a2 = ((k + 0.5) / 10 - 0.5) * 2.4; o2 = Vector((math.sin(a2) * (rr - 26), MY, MZ + math.cos(a2) * (rr - 26)))
-    dn = _bv.ray_cast(o2, Vector((0, -1, 0)), 500)
-    if k < 10 and dn[0] is not None and dn[3] > 8: L = min(130, 50 + dn[3] * 0.8) + (1 - k % 2) * 20; M.add(cone(dn[0] + Vector((0, -30, 0)), dn[0] + Vector((0, L, 0)), 56), 'claw', 'head', hard=True)
-    log(f'tooth {k}: up {up[3] if up[0] is not None else None}, down {dn[3] if dn[0] is not None else None}') if k in (0, 5) else None
+def rim(a, sign):
+    """the front edge of a jaw at angle a: step away from the gap (up for the upper jaw, down for the lower) casting rays in
+    from the front until one lands on the outside of the jaw; that is its lip"""
+    d = Vector((math.sin(a), 0, math.cos(a)))
+    for i in range(1, 16):
+        o = Vector((0, MY + sign * i * 14, MZ)) + d * 900; h = _bv.ray_cast(o, -d, 620)
+        if h[0] is not None: return h[0], d
+    return None, d
+nu = nl = 0
+for k in range(11):                                              # upper teeth: on the outer lip of the upper jaw, pointing down, in plain sight
+    a = (k / 10 - 0.5) * 2.5; p, d = rim(a, 1)
+    if p is None: continue
+    L = 118 - abs(k - 5) * 7 + (k % 2) * 24; M.add(cone(p - d * 34 + Vector((0, 46, 0)), p - d * 20 + Vector((0, -L, 0)), 64), 'claw', 'head', hard=True); nu += 1
+for k in range(10):                                              # lower teeth: on the lip of the jaw, pointing up, between the uppers and just inside them
+    a = ((k + 0.5) / 10 - 0.5) * 2.3; p, d = rim(a, -1)
+    if p is None: continue
+    L = 80 - abs(k - 4.5) * 5 + (1 - k % 2) * 16; M.add(cone(p - d * 62 + Vector((0, -40, 0)), p - d * 52 + Vector((0, L, 0)), 56), 'claw', 'head', hard=True); nl += 1
+log(f'teeth: {nu} upper, {nl} lower')
 
 # ---- paint
 def band(c, c2, p, scale, at=0.1, soft=0.06): return lerp(c, c2, sstep(at - soft, at + soft, fbm(p, scale)))     # two flat tones with a crisp edge
@@ -174,7 +184,7 @@ def p_face(p, n):
         d = math.sqrt(((p.x - ex) / 230) ** 2 + ((p.y - ey) / 180) ** 2); c = lerp(c, CAV, sstep(1.05, 0.8, d) * (p.z > 520))
     wn = 40 + (4290 - p.y) * 0.42
     if 4030 < p.y < 4300 and p.z > 760: c = lerp(c, CAV, sstep(1.1, 0.8, abs(p.x) / wn))
-    if 3560 < p.y < 3900 and abs(p.x) < 420 and p.z > 300 and abs(n.y) > 0.35: c = lerp(c, (0.14, 0.04, 0.04), 0.9)        # inside the mouth
+    if 3360 < p.y < 3640 and abs(p.x) < 400 and p.z > 300 and (n.y < -0.55 or (n.y > 0.55 and p.y < 3440)) and math.hypot(p.x, p.z - 600) < 300: c = lerp(c, (0.14, 0.04, 0.04), 0.9)   # inside the mouth only: the roof and the floor, not the face above it
     return c
 def p_root(p, n): return lerp(band(ROOT, ROOT2, p, 230), ROOTL, sstep(0.55, 0.9, n.y) * 0.5)
 PAL = {'bark': p_bark, 'bark2': lambda p, n: lerp(p_bark(p, n), MOLD2, 0.3), 'lip': lambda p, n: band(LIP, MOLD2, p, 200), 'stalk': p_stalk,
