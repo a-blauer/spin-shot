@@ -2655,3 +2655,4 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 - Mods: the same card (`showPick`) with the mod's own picture, its name and what it does at rank 1 (`modLine`), and where to equip it.
 - The card is in the middle of the screen (a little above centre), takes no clicks, fades after about four seconds, and a second pickup replaces it. Only for a piece or mod you did not already have; duplicates keep just the small card at the side. The small side card still shows too.
 - Test `r245_cos.json` (a hat already owned gives no card; a guitar, an outfit and a mod each do). The first picture makes the dressing room's renderer if it was not already made, which may hitch for a moment the first time.
+- (246) The user: make the popup way smaller and at the top centre. The pickup card is now a small strip at the top centre: picture on the left (about a third the size), title, name and one line beside it. It can briefly sit over a boss bar.

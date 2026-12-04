@@ -71,10 +71,10 @@ export function showPick(title, src, name, line, hue, w) {
   if (typeof document === 'undefined' || !src) return;
   if (cosEl) cosEl.remove(); clearTimeout(cosT);
   const el = (cosEl = document.createElement('div'));
-  el.style.cssText = 'position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(0.9);z-index:40;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;text-align:center;padding:14px 22px 16px;border:3px solid ' + hue + ';border-radius:10px;background:radial-gradient(circle at 50% 38%,rgba(70,52,64,0.94),rgba(20,13,18,0.94));box-shadow:0 8px 40px rgba(0,0,0,0.6);font-family:inherit;color:#f4e4be;max-width:80vw';
-  el.innerHTML = '<div style="font-size:15px;letter-spacing:.14em;font-weight:700;color:' + hue + '"></div><img alt="" style="display:block;width:min(' + w + 'px,44vw);height:auto;margin:8px auto 6px"><b style="display:block;font-size:26px;letter-spacing:.04em"></b><span style="display:block;font-size:14px;opacity:.85;margin-top:2px"></span>';
-  el.firstChild.textContent = title; el.querySelector('img').src = src; el.querySelector('b').textContent = name; el.querySelector('span').textContent = line;
-  document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,-50%) scale(1)'; });
+  el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translate(-50%,-12px);display:flex;align-items:center;gap:12px;text-align:left;z-index:40;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;padding:8px 16px 8px 10px;border:2px solid ' + hue + ';border-radius:8px;background:radial-gradient(circle at 50% 38%,rgba(70,52,64,0.94),rgba(20,13,18,0.94));box-shadow:0 8px 40px rgba(0,0,0,0.6);font-family:inherit;color:#f4e4be;max-width:80vw';
+  el.innerHTML = '<img alt="" style="display:block;width:' + Math.round(w * 0.36) + 'px;height:auto;flex:none"><div><i style="display:block;font-style:normal;font-size:11px;letter-spacing:.14em;font-weight:700;color:' + hue + '"></i><b style="display:block;font-size:17px;letter-spacing:.03em"></b><span style="display:block;font-size:12px;opacity:.85"></span></div>';
+  el.querySelector('i').textContent = title; el.querySelector('img').src = src; el.querySelector('b').textContent = name; el.querySelector('span').textContent = line;
+  document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,0)'; });
   cosT = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { if (cosEl === el) cosEl = null; el.remove(); }, 300); }, 4200);
 }
 if (typeof window !== 'undefined') { window.__cosPop = showCos; window.__lootGrant = grantLoot; }
