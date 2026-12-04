@@ -56,6 +56,7 @@ if (TEST) window.__DATA = DATA;
 if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();
+if (TEST) window.__onVillage = (k, a) => onVillage(k, a);   // (NOTES 271) open a village window from a test
 if (TEST) window.__meta = { Meta, RANKS, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, rollBuff, rollGunMod, rollMelee, rankXp };
 
 const glCanvas = document.getElementById('gl');
@@ -552,7 +553,7 @@ function lockerStats() {
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
   menusTheme(); locker.classList.add('uk-cab');
-  let h = `${ukCorners()}<div class="ph"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'Shape your gnome and pick a look. You can change it any time at your wardrobe in town.' : `${have} of ${total} pieces are yours. More drop on the levels.`}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div></div><div class="lside"><div class="ltabs">`;
+  let h = `${ukCorners()}<div class="ph"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'Shape your gnome and pick a look. You can change it any time at your wardrobe in town.' : `${have} of ${total} pieces are yours. More drop on the levels.`}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label></div><div class="lside"><div class="ltabs">`;
   for (const P of PAGES) h += `<button class="ltab ${P.id === lockPage ? 'on' : ''}" data-page="${P.id}">${cap1(P.name)}</button>`;
   h += '</div><div class="lscroll">';
   const page = PAGES.find((P) => P.id === lockPage) || PAGES[0];
@@ -578,6 +579,8 @@ function renderLocker() {
   locker.innerHTML = h;
   { const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = top0; }
   lockerStats();
+  { const N = locker.querySelector('#lnameIn'); if (N) { const keep = () => { const v = N.value.replace(/[^\w .\-']/g, '').slice(0, 16).trim(); try { localStorage.setItem('dmh-name', v || 'Player'); } catch (err) { /* private mode */ } if (!Net.active || Net.role) Net.name = v || 'Player'; };   // (NOTES 271) the name, here and in the lobby, the same one
+      N.addEventListener('input', keep); N.addEventListener('change', () => { keep(); Net.refreshPresence(); }); for (const ev of ['keydown', 'keyup', 'pointerdown']) N.addEventListener(ev, (e) => e.stopPropagation()); } }
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
   locker.querySelectorAll('.ltab').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); lockPage = el.dataset.page; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; renderLocker(); }; });
@@ -847,7 +850,9 @@ function renderLobby() {
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
-    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p></div>`;   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
+    h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
+    if (endlessOk(cur)) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'ENDLESS: ON' : 'ENDLESS: OFF'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)
+    h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
       const M = matOfLevel(cur.key), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
@@ -882,7 +887,7 @@ function renderLobby() {
       h += '</div></div>';
     }
     h += '</section>';
-    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${cur.power}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
+    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${cur.power}${endlessOn && endlessOk(cur) ? '  -  Endless' : ''}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
   } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
     h += '<section><h3>THE RUN</h3>';
@@ -942,6 +947,7 @@ function renderLobby() {
   if (q('#lbcustom')) q('#lbcustom').onclick = (e) => { e.stopPropagation(); locker.style.display = 'block'; renderLocker(); };
   lobby.querySelectorAll('.lbpick[data-drop]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.takeContract(''); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-lvl]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setLevelPick(+el.dataset.lvl); renderLobby(); }; });
+  lobby.querySelectorAll('[data-endless]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); endlessOn = !endlessOn; renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-cls]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (!Meta.classOpen(el.dataset.cls)) { lobbyMsg = CLASS_AT[el.dataset.cls] ? `Clear level ${CLASS_AT[el.dataset.cls]} to open this class.` : 'This class is not open yet.'; renderLobby(); return; } Meta.setCls(el.dataset.cls); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-map]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setMap(+el.dataset.map); Net.setMap(+el.dataset.map); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick.locked[data-why]').forEach((el) => { el.addEventListener('click', (e) => { e.stopPropagation(); lobbyInfo[el.dataset.grp] = `${el.querySelector('b').textContent}: ${el.dataset.why}`; renderLobby(); }, true); });
@@ -956,6 +962,9 @@ function renderLobby() {
   if (q('#lbready')) q('#lbready').onclick = (e) => { e.stopPropagation(); Net.setReady(!Net.ready); Net.refreshPresence(); renderLobby(); };
   if (q('#lbstart')) q('#lbstart').onclick = (e) => { e.stopPropagation(); if (Net.role === 'host' && !Net.allReady()) return; saveName(); if (!Net.active) Net.name = myName(); beginRun(); };
 }
+// (NOTES 270) Endless: a level the whole party has already cleared can be played with no end; never a Behemoth level
+let endlessOn = false;
+const endlessOk = (L) => !!L && !L.behemoth && L.n <= Net.partyCleared();
 let beginning = false;
 async function beginRun() {
   if (beginning) return;
@@ -965,7 +974,7 @@ async function beginRun() {
   vui.close(); vmode = ''; if (game.village) game.village.leave();
   if (want !== game.mapId && game.round === 0) { beginning = true; lobby.style.display = 'none'; await rebuildGame(want); beginning = false; }
   if (Net.role !== 'client') { setDifficulty(LEVELS ? 0 : K ? K.diff : Meta.difficulty()); setMutators(LEVELS ? 0 : K ? K.muts : Meta.pages(), 0); }   // levels: one difficulty, the level's power does the rest
-  if (LEVELS && game.descent && Net.role !== 'client') game.descent.setLevel(Meta.levelPick());
+  if (LEVELS && game.descent && Net.role !== 'client') { game.descent.setLevel(Meta.levelPick()); game.descent.endless = endlessOn && endlessOk(levelOf(Meta.levelPick())); }   // (NOTES 270) checked again at the start: the party may have changed
   // the Descent: through the Way Down and straight into the first room (a guest follows the host down)
   if (game.descent && (game.phase === 'Village' || game.phase === 'PreGame') && Net.role !== 'client') { game.phase = 'PreGame'; game.phaseTimer = 0.01; }
   if (game.round === 0) { game.player.setBody(Meta.look()); game.player.setClass(Meta.cls()); }

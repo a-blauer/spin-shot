@@ -61,7 +61,7 @@ export const Net = {
     this.name = cleanName(name); this.code = c;
     this.room = await this.lobby.join('spin-' + c.toLowerCase(), true); if (this.room.me) this.me = this.room.me;
     this.role = 'host'; this.hostPeer = this.me; this.wire();
-    this.started = false; await this.room.presence({ isHost: 1, name: this.name, look: Meta.lookStr(), started: 0, map: Meta.map() });
+    this.started = false; await this.room.presence({ isHost: 1, name: this.name, look: Meta.lookStr(), started: 0, map: Meta.map(), lc: Meta.levelsCleared() });
   },
   // join by lobby code: enter the room, then wait for whoever is hosting it to show up in presence
   async join(code, name) {
@@ -72,7 +72,7 @@ export const Net = {
     for (const t0 = performance.now(); !host && performance.now() - t0 < 4000;) { host = R.peers().find((p) => !p.isMe && p.presence && p.presence.isHost); if (!host) await new Promise((r) => setTimeout(r, 100)); }
     if (!host) { R.leave().catch(() => {}); throw new Error('nogame'); }
     this.name = cleanName(name); this.code = code; this.hostPeer = host.peer; this.room = R; this.role = 'client'; this.lastHost = performance.now(); this.wire(); this.started = false;
-    R.presence({ name: this.name, look: Meta.lookStr() }).catch(() => {});
+    R.presence({ name: this.name, look: Meta.lookStr(), lc: Meta.levelsCleared() }).catch(() => {});
   },
   leave() {
     for (const o of this.offs) try { o(); } catch (e) { /* gone */ }
@@ -381,6 +381,8 @@ export const Net = {
   hostStarted() { if (this.role !== 'client' || !this.room) return false; const h = this.room.peers().find((p) => p.peer === this.hostPeer); return !!(h && h.presence && h.presence.run); },   // the host is on a run (not up in the village)
   setMap(i) { if (this.role === 'host' && this.room) this.room.presence({ map: i }).catch(() => {}); },
   hostMap() { if (this.role !== 'client' || !this.room) return -1; const h = this.room.peers().find((p) => p.peer === this.hostPeer); const m = h && h.presence ? h.presence.map : -1; return Number.isInteger(m) ? m : -1; },
-  refreshPresence() { if (this.room) this.room.presence({ name: this.name, look: Meta.lookStr() }).catch(() => {}); },
+  refreshPresence() { if (this.room) this.room.presence({ name: this.name, look: Meta.lookStr(), lc: Meta.levelsCleared() }).catch(() => {}); },
+  // (NOTES 270) the furthest level everyone in the party has cleared (a teammate who has not said counts as none)
+  partyCleared() { let n = Meta.levelsCleared(); if (this.room) for (const p of this.room.peers()) if (!p.isMe) n = Math.min(n, Math.max(0, +((p.presence || {}).lc) || 0)); return n; },
   team() { const out = []; for (const G of this.ghosts.values()) if (G.fresh) out.push({ name: G.name, hp: G.hp, dead: G.dead, host: G.peer === this.hostPeer }); return out; },
 };

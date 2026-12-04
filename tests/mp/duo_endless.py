@@ -1,0 +1,12 @@
+# (NOTES 270) endless in co-op: the teammate gets the endless flag and the open portal; both pressing it takes everyone home
+await H("(()=>{const M=__meta.Meta; for(let n=1;n<=3;n++) M.clearLevel(n); const D=__dmh.descent; D.setLevel(3); D.endless=true; D.enter(1); return 1})()")
+await tick(240)
+for f in (H, C): await f("__dmh.player.receiveDamage=()=>{}; 1")
+say('client', await C("JSON.stringify({endless:__dmh.descent.endless, gates:__dmh.descent.gates.length, usable:__dmh.descent.gates[0]&&__dmh.descent.gates[0].q.usable()})"))
+await H("(()=>{const g=__dmh,D=g.descent; g.spawned=D.lapN*1+2; return 1})()")
+await tick(120)
+say('stretch', await H("__dmh.descent.estage"), await C("__dmh.descent.estage"))
+await C("(()=>{__dmh.descent.gates[0].q.use(); return 1})()")
+await H("(()=>{__dmh.descent.gates[0].q.use(); return 1})()")
+await tick(120)
+say('home', await H("JSON.stringify({done:__dmh.descent.done, v:!!__dmh.victory})"), await C("JSON.stringify({done:__dmh.descent.done, v:!!__dmh.victory})"))

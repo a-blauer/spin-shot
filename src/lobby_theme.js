@@ -69,6 +69,9 @@ const CSS = `
 #lobby.uk-cab .lvfeat .rg { font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; }
 #lobby.uk-cab .lvfeat .tags { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 #lobby.uk-cab .lvfeat .tags i { font: 700 15px "Barlow Condensed", sans-serif; font-style: normal; padding: 3px 10px; border-radius: 10px; background: rgba(0,0,0,.3); color: #e8dcbc; box-shadow: inset 0 0 0 1.5px rgba(127,165,72,.45); }
+#lobby.uk-cab .lbendless { display: inline-block; margin: 4px 10px 4px 0; padding: 8px 18px; border: 0; border-radius: 12px; cursor: pointer; font: 900 17px "Fraunces", serif; letter-spacing: .5px; color: #e8dcbc; background: linear-gradient(180deg, #4a3a5a, #2e2238); box-shadow: inset 0 0 0 2px rgba(217,168,255,.5), 0 3px 0 #120c18; }
+#lobby.uk-cab .lbendless.on { color: #1a1020; background: linear-gradient(180deg, #f0d8ff, #b98cff); box-shadow: 0 0 16px rgba(185,140,255,.5), 0 3px 0 #3a2050; }
+#lobby.uk-cab .lbendtxt { display: inline-block; vertical-align: middle; max-width: 420px; font: 600 15px "Barlow Condensed", sans-serif; color: #c8b8d8; }
 #lobby.uk-cab .lvfeat .tags i.boss { color: #ffb0a0; box-shadow: inset 0 0 0 1.5px rgba(220,80,60,.6); }
 #lobby.uk-cab .lvfeat p { margin: 0; font-size: 16px; line-height: 1.45; color: #ddd4bc; }
 #lobby.uk-cab .lvreg { margin-top: 4px; }

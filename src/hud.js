@@ -719,7 +719,8 @@ export class Hud {
     this.text(zn2, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
     if (game.descent && game.descent.level) { const P = game.player, nm = (P.modsRun || []).length; this.text(`SPORES  +${(P.sporesRun || 0).toLocaleString()}${nm ? `   -   ${nm} NEW MOD${nm > 1 ? 'S' : ''}` : ''}`, tx, y + 10 * S, 19 * S, '#c8f5a0', 'left', F_TXT, 700, 0.14); }   // what this level has paid so far
     // (NOTES 237) how far through the level you are: the horde let out and killed, and on a boss level the boss's health as the last fifth. Not on Behemoth levels.
-    if (game.descent && game.descent.level && !game.descent.level.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) {
+    if (game.descent && game.descent.endless && game.phase === 'Round') this.text(`ENDLESS  -  STRETCH ${(game.descent.estage || 0) + 1}  -  POWER ${game.descent.depth}  -  THE PORTAL HOME IS OPEN`, tx, y + 34 * S, 16 * S, '#d8b8ff', 'left', F_TXT, 700, 0.1);   // (NOTES 270)
+    else if (game.descent && game.descent.level && !game.descent.level.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) {
       const D = game.descent, key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lpMax = 0; this._lp = 0; }
       this._lpMax = Math.max(this._lpMax, rem, game.net.role === 'client' ? 0 : game.toSpawn || 0);
       const boss = !!D.level.boss, horde = this._lpMax > 0 ? 1 - Math.min(1, rem / this._lpMax) : 0, B = game.boss, bk = game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0;
