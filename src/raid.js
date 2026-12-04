@@ -332,7 +332,10 @@ export class Raid {
     // the King's rise and kneel follow the phase on every machine
     const wantK = this.ph === PH.kneel || this.ph === PH.dmg || this.ph === PH.final ? 1 : this.ph === PH.dead ? 0.4 : 0;
     this.kneel += (wantK - this.kneel) * Math.min(1, dt * (wantK > this.kneel ? 1.8 : 1.4));
-    this.riseK = this.ph === PH.rise ? Math.min(1, this.t / 5) : this.ph === PH.dead ? Math.max(0, 1 - Math.max(0, this.t - 1.5) / 5) : 1;
+    // (NOTES 242) she stays down in the dark until the fight has begun (her heart exists), then rises once: the rise used to run
+    // from the moment the level was built and start again when the fight began
+    if (this.ph === PH.rise) this.riseT = this.g.boss && !this.g.boss.dead ? (this.riseT || 0) + dt : 0;
+    this.riseK = this.ph === PH.rise ? Math.min(1, (this.riseT || 0) / 5) : this.ph === PH.dead ? Math.max(0, 1 - Math.max(0, this.t - 1.5) / 5) : 1;
     if (this.ph === PH.dead && this.t > 1.5) this.torso.rotation.z = Math.min(0.5, (this.t - 1.5) * 0.12);
     this.animate(dt, time);
     // the fight's words, on the boss bar

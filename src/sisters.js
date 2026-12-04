@@ -177,7 +177,7 @@ export class Sisters {
   say(t, col = [1, 0.6, 0.7], d = 3) { this.g.banner(t, col, d); }
   go(ph) { this.ph = ph; this.t = 0; }
   tick(dt) {
-    const g = this.g, time = g.time || 0; this.t += dt;
+    const g = this.g, time = g.time || 0; this.t += dt; if (this.ph === PH.rise && !this.sis(0)) this.t = 0;   /* (NOTES 242) it does not start to rise until the fight has begun, so it rises once, not twice */
     if (this.host) this.run(dt);
     this.watch(); this.place(dt, time, false);
     // which Sister this player can hurt from where they stand, and what the bar says about it

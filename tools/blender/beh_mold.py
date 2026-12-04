@@ -107,10 +107,6 @@ arm(-1, (-1955, 2890, 0), (-4711, 1075, 54), (-2733, -896, 1400), (-3400, -1500,
 arm(1, (1955, 2890, 0), (4711, 1075, 54), (2733, -896, 1400), (3400, -1500, 2600), (-0.20, -0.92, -0.35), 'upR', 'loR', 'handR')
 
 # ---- hard details: the gill-blades across the open chest, teeth, the veil of threads under the cap
-for k in range(9):
-    t = (k / 8 - 0.5) * 2; x = t * 330; z = 1010 - abs(t) * 190
-    M.add(cone((x, 3890, z), (x * 1.05, 3890 - 330 + abs(t) * 90, z + 50), 74), 'claw', 'head', hard=True)
-    if k % 2 == 0: M.add(cone((x * 0.9, 3590, z - 40), (x * 0.9, 3590 + 270, z + 10), 68), 'claw', 'head', hard=True)
 for k in range(20):
     a = (k + 0.3 * math.sin(k * 5)) / 20 * TAU; L = 260 + (k * 337) % 620; x, z = math.cos(a) * 2120, math.sin(a) * 2120 - 150; sw = 60 * math.sin(k * 2.3)
     M.add(strand([(x, 4700, z), (x * 1.01 + sw * 0.3, 4700 - L * 0.5, z + sw * 0.4), (x * 0.99 + sw, 4700 - L, z + sw)], 44, 8), 'thread', 'head', hard=True)
@@ -144,6 +140,19 @@ def sculpt(p, n):
     return 14 * fbm(p, 200)
 M.sculpt(sculpt); log('sculpted'); M.relax(1, 0.35)
 M.retopo(40000); log('retopo')
+# (NOTES 242) teeth rooted in the jaws: for each place round the front of the mouth a ray is cast up to find the upper jaw
+# and down to find the lower, and a tooth is set into each at that spot (they used to sit at fixed points in the gap)
+from mathutils.bvhtree import BVHTree
+_me = M.body.data; _bv = BVHTree.FromPolygons([v.co.copy() for v in _me.vertices], [tuple(q.vertices) for q in _me.polygons])
+MY, MZ = 3455, 600                                               # the middle of the mouth's gap (after the face was scaled)
+for k in range(11):
+    a = (k / 10 - 0.5) * 2.6; rr = 300 - 40 * math.cos(a); o = Vector((math.sin(a) * rr, MY, MZ + math.cos(a) * rr))
+    up = _bv.ray_cast(o, Vector((0, 1, 0)), 500)
+    if up[0] is not None and up[3] > 8: L = min(170, 60 + up[3] * 0.9) + (k % 2) * 26; M.add(cone(up[0] + Vector((0, 34, 0)), up[0] + Vector((math.sin(a) * 14, -L, math.cos(a) * 14)), 62), 'claw', 'head', hard=True)
+    a2 = ((k + 0.5) / 10 - 0.5) * 2.4; o2 = Vector((math.sin(a2) * (rr - 26), MY, MZ + math.cos(a2) * (rr - 26)))
+    dn = _bv.ray_cast(o2, Vector((0, -1, 0)), 500)
+    if k < 10 and dn[0] is not None and dn[3] > 8: L = min(130, 50 + dn[3] * 0.8) + (1 - k % 2) * 20; M.add(cone(dn[0] + Vector((0, -30, 0)), dn[0] + Vector((0, L, 0)), 56), 'claw', 'head', hard=True)
+    log(f'tooth {k}: up {up[3] if up[0] is not None else None}, down {dn[3] if dn[0] is not None else None}') if k in (0, 5) else None
 
 # ---- paint
 def band(c, c2, p, scale, at=0.1, soft=0.06): return lerp(c, c2, sstep(at - soft, at + soft, fbm(p, scale)))     # two flat tones with a crisp edge

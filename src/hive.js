@@ -244,7 +244,7 @@ export class Hive {
   }
   say(t, col = [0.85, 0.6, 1], d = 3) { this.g.banner(t, col, d); }
   tick(dt) {
-    const g = this.g, time = g.time || 0; this.t += dt;
+    const g = this.g, time = g.time || 0; this.t += dt; if (this.ph === PH.rise && !this.g.boss) this.t = 0;   /* (NOTES 242) it does not start to rise until the fight has begun, so it rises once, not twice */
     if (this.host) this.run(dt);
     this.watch(); this.animate(dt, time);
     const E = this.brainE(); if (E) {

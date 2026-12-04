@@ -261,7 +261,7 @@ export class Bell {
   say(t, col = [0.5, 0.9, 0.8], d = 3) { this.g.banner(t, col, d); }
   go(ph) { this.ph = ph; this.t = 0; const E = this.heartE(); if (E) E.finalInv = ph === PH.dmg || ph === PH.final || ph === PH.dead ? 0 : 999; }
   tick(dt) {
-    const g = this.g, time = g.time || 0; this.t += dt;
+    const g = this.g, time = g.time || 0; this.t += dt; if (this.ph === PH.rise && !this.g.boss) this.t = 0;   /* (NOTES 242) it does not start to rise until the fight has begun, so it rises once, not twice */
     if (this.host) this.run(dt);
     else { this.swimA += dt * (this.ph === PH.bell ? 0.9 : 0.3); if (this.slam) this.slam.t += dt; }
     this.watch(); this.animate(dt, time);
