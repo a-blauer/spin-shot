@@ -110,5 +110,5 @@ export const EVOLVE_SHARDS = 1;
 export const BIND_FROM = 15;   // bindings drop from level 15 on
 // what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
 export const bindChance = (E, power) => ((E.elite || E.isBoss) && power >= BIND_FROM ? 0.08 : 0);
-export const shardChance = (E) => (E.elite || E.isBoss ? 0.005 : 0.0001);
+export const shardChance = (E) => (E.elite || E.isBoss ? 0.0025 : 0.00005);   // (NOTES 252) halved: they were too common
 export const itemPic = (k, size = 28) => `<img src="ui/items/${k}.webp" alt="" width="${size}" height="${size}" style="vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;

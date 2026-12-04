@@ -2678,3 +2678,7 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 - Effect Range (+6% a rank): the reach of every chain reaction (Plasma Arc, Hemorrhage, Bloodstorm, Black Lightning), the size of Steam Vent, Storm Cloud and Tempest, and the on-death bursts of Boiling Blood, Black Ice and Thermal Shock (the size is noted on the enemy when the reaction lands).
 - Effect Duration (+8% a rank): how long Steam Vent, Storm Cloud and Tempest stay, and how long an enemy stays primed for the Boiling Blood, Black Ice and Thermal Shock bursts. Burn and slow inside reactions were already lengthened by it.
 - Not changed: bleed still spreads the same total over a longer time. Test `r251_react.json`: with +50% of each, a steam vent goes from 240 wide for 3 s to 360 for 4.5 s, a Plasma Arc reaches an enemy 800 away that it could not before, and Boiling Blood primes for 6 s instead of 4 with a 1.5x burst.
+
+## 252. Psiloshards and the Jeweler's gems drop half as often
+- The user: psiloshards and other gems are too common, halve the drop rate. `mods.js shardChance`: 0.5% -> 0.25% from elites and bosses, 0.01% -> 0.005% from anything else. `jewels.js matChance` (each level's gem or material for the Jeweler): boss 50% -> 25%, champion 20% -> 10%, elite 3% -> 1.5%, anything else 0.15% -> 0.075%.
+- Not changed: Myconid Bindings (8% from elites and bosses on level 15 on), which are not gems. Other ways to get shards (if any shop or reward gives them) are as they were.
