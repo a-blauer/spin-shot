@@ -6,7 +6,7 @@ import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { asksOf } from './levels.js';
 import { Meta } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK } from './data.js';
 import { Physics } from './physics.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
@@ -464,12 +464,13 @@ export class Game {
     // faster than that, the crowd around you is topped back up to a floor, so there is always a fight and never a wait.
     this.roundT = (this.roundT || 0) + dt;
     const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0;   // the more Infection you carry, the harder it comes on (data.js)
-    const cap = Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))), span = Math.min(150, 34 + this.round * 7), floor = Math.max(3, Math.round(cap * 0.4));
+    const cap = Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))), span = this.descent && this.descent.level ? Math.min(48, 34 + this.round * 7) : Math.min(150, 34 + this.round * 7), floor =   /* (NOTES 272) a level lets its horde out over the same time at every depth */ Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
     if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {
       const thin = alive < floor;   // the crowd has been cut down: refill it quickly
-      this.spawnTimer = Math.max(0.15, 1.2 - this.round * 0.07) * diff().spawn * (thin ? 0.5 : 1) * (this.questHeat > 0 ? 0.6 : 1) * (this.descent && this.descent.nightmare ? 0.5 : 1) / (this.descent && this.descent.more ? 1 + 0.6 * this.descent.more : 1); this.spawnOne();   // holding ground for a job draws them faster
+      const lvK = this.descent && this.descent.level && this.round >= 2 ? levelK(this.round) : 0, packs = 1 + Math.min(3, 1 + Math.floor(this.round / 4));   // (NOTES 272) a level from 2 on: the top spawn rate is level 2's times levelK, so a bigger horde still comes out in the same time
+      this.spawnTimer = (lvK ? Math.max(0.1, (packs / 2) * 1.06 / lvK) : Math.max(0.15, 1.2 - this.round * 0.07)) * diff().spawn * (thin ? 0.5 : 1) * (this.questHeat > 0 ? 0.6 : 1) * (this.descent && this.descent.nightmare ? 0.5 : 1) / (this.descent && this.descent.more ? 1 + 0.6 * this.descent.more : 1); this.spawnOne();   // holding ground for a job draws them faster
       for (let k = 0; k < Math.min(3, 1 + Math.floor(this.round / 4)) && this.spawned < this.toSpawn && (thin ? this.aliveCount() < floor : this.spawned < allowed + 2) && this.aliveCount() < cap; k++) this.spawnOne();   // they come in packs
     }
     // a new chest turns up part-way through some rounds

@@ -195,7 +195,11 @@ export const HEAVY = ['Bloater', 'Burrower', 'Shield', 'Brute'];
 export const hordeHealth = (r) => { const x = effRound(r) - 1; return 0.85 * DF.hp * 150 * (1 + 0.03 * x + 0.006 * x * x); };   // a plain enemy's health: x1.8 by level 19 was x3.5 (NOTES 267), growing faster late, where builds come together
 export const hordeElite = (r) => 2.5 * (1 + 0.07 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout; 0.12 a level until NOTES 267, when plain ones grew faster)
 export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 * (Math.max(1, d) - 1)) * DF.alive));   // alive at once (was at most 48 on Normal, 64 on Nightmare)
-export const killCredit = (d) => 1 / hordeK(d);   // what a kill counts toward evolves and part levels, so bigger hordes don't race them
+// (NOTES 272) Levels are about the same length all the way down the valley. A deeper level has more enemies, let out
+// faster, in step with how much faster a growing build kills: x1 at level 2's power, x2.9 by power 19 (it was x12, and
+// the horde was let out over a longer and longer stretch, so late levels took several times as long).
+export const levelK = (r) => 1 + 0.11 * Math.max(0, effRound(r) - 2);
+export const killCredit = (d) => 1 / levelK(d);   // what a kill counts toward evolves and turret levels, so bigger hordes don't race them
 // Infection (NOTES 108): in the Descent each kill feeds it (a plain one 1, an elite 3, a boss 10, times killCredit, so
 // the bigger hordes don't race it); each level is a mutation to take (three spells, pick one). The first comes quickly,
 // then each takes 20 more than the last: about nine a run. The more of it you carry, the harder the Blight comes on.

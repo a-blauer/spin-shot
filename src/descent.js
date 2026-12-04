@@ -6,7 +6,7 @@
 // told the room, its depth and what it paid, and build the same things on their own side.
 import * as THREE from 'three';
 import { buildPortal, tickPortal, W as PW, SPRING as PSPRING, PORTAL_Y } from './portal.js';
-import { DATA, AFFIX, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT, HEAVY } from './data.js';
+import { DATA, AFFIX, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT, HEAVY, levelK } from './data.js';
 import { machine, ASC } from './deeds.js';
 import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
@@ -45,6 +45,7 @@ const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
 // how deep a stretch of a room is, in the old rooms' terms (room 1 is 1-3, room 5 is 13-15), and how many it holds
 export const depthOf = (room, stage) => (room - 1) * STAGES + 1 + stage;
+const LEVEL_HORDE = 585;   // (NOTES 272) a level's horde at level 2's power (what it was), before levelK and co-op
 const hordeOf = (depth, more) => Math.round((24 + depth * 4.5) * (HORDE ? hordeK(depth) : 1) * (1 + 0.6 * more));   // the horde scaling: data.js
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const C = (h) => new THREE.Color(h);
@@ -151,6 +152,7 @@ export class Descent {
     g.round = this.depth; g.phase = 'Round';
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
+    if (LEVELS && !raidR && this.depth >= 2) g.toSpawn = Math.round(LEVEL_HORDE * levelK(this.depth) * (1 + 0.6 * n));   // (NOTES 272) the same length every level: more enemies, let out faster (game.tickRound), not a longer fight
     if (LEVELS && !raidR && this.level && this.level.n === 1) g.toSpawn = Math.ceil(g.toSpawn / 2);   // the first level is half as long (NOTES 141)
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
     this.lapN = g.toSpawn; this.estage = 0; if (raidR) this.endless = false;   // (NOTES 270) endless: the horde is let out again lap after lap   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
