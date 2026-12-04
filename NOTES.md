@@ -2659,3 +2659,9 @@ The user: model the Behemoths in Blender, with bones so movement is smooth, scul
 
 ## 247. Pickup pictures: back to the side card only
 - The user changed their mind: no separate popup. The top-centre card (245, 246) is removed for both clothes and mods. The card that was always at the right side now shows a piece of clothing as it looks on your own gnome (`__cosPic`, 92 x 110) instead of the generic hanger picture; mods show there exactly as before. `showPick` and `showCos` are gone.
+
+## 248. Dynamite Dan: being thrown by your own stick is now its evolved trait
+- The user: remove the point-blank self-launch from the plain gun, make it the trait you gain by evolving it, and remove the current evolution trait.
+- `signatures.js`: Chain Reaction (kills dropped lit sticks, four deep) is gone. The evolved trait is Blast Jump: a stick of yours that goes off close to you throws you away and up. `entities.js`: a Dynamite Dan stick only passes the self-knock to the blast when the gun's special is on; every other launcher is unchanged (Boomtown still throws you without evolving).
+- Kept: right click still sets off every stick you have out, and still only on the evolved gun. It was written into the old trait's text, and it is what lets you jump on purpose (drop a stick at your feet, set it off). Easy to drop if the user meant that to go too.
+- Test `r248_dan.json`: a stick at your feet lifts you 0 units with the plain gun, 250 with the evolved one, 250 with Boomtown as before. dg0 and the weapon checks pass.

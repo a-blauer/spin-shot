@@ -206,19 +206,17 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ launchers
   'Dynamite Dan': {
-    name: 'Chain Reaction', short: 'Anything a blast kills drops a lit stick of its own.',
-    text: 'Anything killed by the blast drops a lit stick of its own, which goes off for 70% a moment later. Those kills drop sticks too, four deep. Right click sets off every stick you have in the air or on the ground, there and then; it never aims down the sights.',
+    // (NOTES 248) was Chain Reaction (kills dropped lit sticks). Being thrown by your own stick used to work for anyone
+    // holding the gun; it is now what evolving it gives you, and nothing else throws you (entities.js)
+    name: 'Blast Jump', short: 'Your own sticks throw you into the air.',
+    text: 'A stick of yours that goes off close to you throws you away from it and up into the air. Right click sets off every stick you have in the air or on the ground, there and then; it never aims down the sights.',
+    blastJump: true,
     aimKey(p, S) {
       const G = p.game; let n = 0;
       for (const P of G.projectiles.list) if (!P.done && P.kind === 'Grenade' && P.sx && P.sx.S === S) { G.projectiles.detonate(P, P.pos.clone()); n++; }
       if (n) p.play('S_UIMove', 0.6, 0.7); else p.play('S_Deny', 0.4);
     },
-    play: 'Never fire at one enemy. Fire at the weakest one in the thickest part of the crowd.', fav: ['Blast Cap', 'Heavy Rounds', 'Split Barrel'], aff: { ExplosionRadius: 1.5 }, proc: { Explode: 2 },
-    kill(p, E, C) {
-      const gen = C.gen || 0; if (gen >= 4) return;
-      const G = p.game, W = C.W, C2 = Object.assign({}, C, { gen: gen + 1, base: C.base * 0.7, seen: new Set(), hits: 0 });
-      G.projectiles.spawn({ pos: E.pos.clone().add(V3(0, 40, 0)), vel: V3((Math.random() - 0.5) * 240, 380, (Math.random() - 0.5) * 240), damage: C2.base, splash: W.splash * 0.8 * (1 + p.stat('ExplosionRadius')), gravity: 1, bounces: 2, bounceDamp: 0.4, fuse: 0.55, kind: 'Grenade', radius: 10, color: [1, 0.5, 0.2], procCoef: 0.5, sx: C2 });
-    },
+    play: 'Drop a stick at your feet and set it off with right click to fly; hit something point blank to be thrown back from it.', fav: ['Blast Cap', 'Heavy Rounds', 'Spring Step'], aff: { ExplosionRadius: 1.5 },
   },
   Boomtown: {
     name: 'Death From Above', short: 'Airborne: +80% damage, bigger blast. Your own rockets throw you, unharmed.',
