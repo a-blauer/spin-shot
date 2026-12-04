@@ -4,7 +4,7 @@ window.__dpsInit = () => {
   const g = __dmh, P = g.player, M = __Meta;
   window.requestAnimationFrame = () => 0;   // stop drawing: only the simulation is needed, and drawing eats the CPU
   __metaOff();
-  M.modsOn = () => window.__M || []; M.modLevel = () => 10; M.hybridOf = () => window.__HY || null; M.gunMaxed = () => true;
+  M.modsOn = () => window.__M || []; M.keyOn = () => window.__K || null; M.modLevel = () => 10; M.hybridOf = () => (window.__HY && window.__HY.a ? window.__HY : null); M.gunMaxed = () => true;
   M.jewelMods = () => []; M.jewelPerks = () => new Set(); M.bodyModsOn = () => []; M.spellModsOn = () => []; M.trainedMods = () => [];
   globalThis.__sigAll = true; globalThis.__nosig = false;
   g.godMode = true; g.tip = () => {}; g.hud.helpT = 0; g.phase = 'Intermission'; g.phaseTimer = 1e9;
@@ -21,7 +21,7 @@ window.__dpsInit = () => {
 };
 window.__dpsRun = (gi, mods, scen, frames, hy) => {
   const g = __dmh, P = g.player, W = (g.data || window.__DATA).weapons, V = P.pos.constructor, w = W[gi], nm = w.name;
-  window.__M = mods; window.__HY = hy || null;
+  window.__M = mods; window.__HY = hy && hy.a ? hy : null; window.__K = hy && hy.key ? hy.key : null;   // (NOTES 266) hy {key} tries a keystone
   for (const O of g.enemies) { O.dead = true; O.remove = true; } __sim(2);
   for (const p of g.projectiles.list) p.done = true;
   P.fzones = []; P.health = P.maxHealth; P.sporesRun = 0; P.kShield = 0; P.overshield = 0;
@@ -30,7 +30,7 @@ window.__dpsRun = (gi, mods, scen, frames, hy) => {
   P.slot.ammo = P.magSize ? P.magSize(P.slot) : P.slot.ammo;
   const Y = window.__yaw, fw = new V(-Math.sin(Y), 0, -Math.cos(Y)), rt = new V(Math.cos(Y), 0, -Math.sin(Y)); P.yaw = Y;
   const HP = scen === 'pack3' ? 5000 : 600, spots = scen === 'single' ? [[400, 0]] : [[-120, -120], [-120, 0], [-120, 120], [0, -120], [0, 0], [0, 120], [120, -120], [120, 0], [120, 120]].map(([a, b]) => [600 + a, b]);
-  const base = window.__base.clone(), mk = (d, s) => { const at = base.clone().addScaledVector(fw, d).addScaledVector(rt, s); const E = g.spawnEnemy(0, at, false, -1, 1, 1, 0, false); if (scen === 'single') { E.maxHealth = 1e8; E.health = 5e7; } else { E.maxHealth = HP; E.health = HP; } E.emerge = 0; return { E, at, last: E.health }; };
+  const base = window.__base.clone(), mk = (d, s) => { const at = base.clone().addScaledVector(fw, d).addScaledVector(rt, s); const E = g.spawnEnemy(0, at, false, -1, 1, 1, 0, false); E.affixes = 0; E.innate = 0; E.shield = 0; E.maxShield = 0; E.swarm = false; if (scen === 'single') { E.maxHealth = 1e8; E.health = 5e7; } else { E.maxHealth = HP; E.health = HP; } E.emerge = 0; return { E, at, last: E.health }; };
   const L = spots.map(([d, s]) => mk(d, s));
   for (let q = 0; q < 10; q++) { for (const T of L) { T.E.pos.copy(T.at); if (T.E.vel) T.E.vel.set(0, 0, 0); } __sim(1); }
   for (const T of L) { T.at = T.E.pos.clone(); T.last = T.E.health; }

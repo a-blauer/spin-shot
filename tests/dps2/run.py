@@ -1,7 +1,7 @@
 # Parallel job runner: K pages, each runs __dpsRun jobs from a queue. Results cached in results.jsonl by key.
 import asyncio, json, os, sys, http.server, threading, functools, time
 from playwright.async_api import async_playwright
-DIST = '/tmp/fldist'; HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, 'results.jsonl')
+DIST = '/tmp/fldist'; HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.environ.get('DPS_RES') or os.path.join(HERE, 'results.jsonl')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 def key(j): return f"{j[0]}|{','.join(sorted(j[1]))}|{j[2]}|{j[3]}|{json.dumps(j[4]) if len(j) > 4 and j[4] else ''}|{j[5] if len(j) > 5 else 0}"
@@ -12,7 +12,7 @@ def load():
             try: r = json.loads(l); D[r['k']] = r['v']
             except Exception: pass
     return D
-async def run_jobs(jobs, pages=2, frames=600):
+async def run_jobs(jobs, pages=int(os.environ.get('DPS_PAGES', '2')), frames=600):
     have = load(); todo = [j for j in jobs if key(j) not in have]
     if not todo: return have
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8779), functools.partial(Q, directory=DIST)); threading.Thread(target=srv.serve_forever, daemon=True).start()

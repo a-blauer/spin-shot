@@ -45,7 +45,7 @@ export const MODS = [
   { id: 'giant', name: 'Big Game', stats: [['EliteDamage', 0, 0.08], ['BossDamage', 0, 0.08]], body: true, fam: 'Conditional', text: 'damage to elites, champions and bosses' },
   { id: 'head', name: 'Skull Splitter', stat: 'HeadshotDamage', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Headshots deal x${(1.75 + v).toFixed(2).replace(/0$/, '')} damage instead of x1.75` },
   // (NOTES 258) trade-off mods: one thing much better than its plain mod, one thing worse. The cost does not grow with rank.
-  { id: 'heavy', name: 'Heavy Rounds', stats: [['Damage', 0, 0.11], ['ReloadSpeed', -0.3, 0]], fam: 'Trade-off', text: 'damage' },
+  { id: 'heavy', name: 'Heavy Rounds', stats: [['Damage', 0, 0.1], ['ReloadSpeed', -0.4, 0]], fam: 'Trade-off', text: 'damage' },
   { id: 'hair', name: 'Light Trigger', stats: [['FireRate', 0, 0.09], ['MagSize', -0.25, 0]], fam: 'Trade-off', text: 'fire rate' },
   { id: 'drum', name: 'Drum Feed', stats: [['MagSize', 0, 0.15], ['ReloadSpeed', -0.25, 0]], fam: 'Trade-off', text: 'magazine size' },
   { id: 'light', name: 'Speed Loader', stats: [['ReloadSpeed', 0, 0.1], ['Damage', -0.12, 0]], fam: 'Trade-off', text: 'reload speed' },
@@ -53,10 +53,10 @@ export const MODS = [
   // found only (champions, bosses, rarely elites), and one you own fits every gun. player.js reads `keyId`.
   { id: 'k_glass', name: 'Glass Cannon', key: true, fam: 'Keystone', line: () => 'x1.5 damage from this gun. You take 35% more damage while you hold it.' },
   { id: 'k_bottom', name: 'Bottomless', key: true, fam: 'Keystone', line: () => 'No reloads: every shot comes straight from your reserve. -30% fire rate.' },
-  { id: 'k_through', name: 'Through and Through', key: true, fam: 'Keystone', line: () => '+2 enemies pierced and +1 bounce on every shot. x0.7 damage.' },
+  { id: 'k_through', name: 'Through and Through', key: true, fam: 'Keystone', line: () => '+2 enemies pierced and +1 bounce on every shot. x0.8 damage.' },
   { id: 'k_sat', name: 'Saturate', key: true, fam: 'Keystone', line: () => 'Element mods on this gun trigger 75% more often, but no two elements react while you hold it.' },
-  { id: 'k_cull', name: 'Culling', key: true, fam: 'Keystone', line: () => 'A hit that leaves an enemy under 15% health kills it (not champions or bosses). x0.85 damage.' },
-  { id: 'k_marks', name: 'Marksman', key: true, fam: 'Keystone', line: () => 'No random crits. Every headshot is a crit.' },
+  { id: 'k_cull', name: 'Culling', key: true, fam: 'Keystone', line: () => 'A hit that leaves an enemy under 15% health kills it (not champions or bosses). x0.9 damage.' },
+  { id: 'k_marks', name: 'Marksman', key: true, fam: 'Keystone', line: () => 'No random crits. Every headshot is a crit, but body shots deal 30% less.' },
   { id: 'k_focus', name: 'Focus', key: true, fam: 'Keystone', line: () => 'Each hit on the same enemy adds 6% damage, up to +60%. Hitting a different enemy starts over, and the first hit on it deals 20% less.' },
   { id: 'k_spin', name: 'Spin Up', key: true, fam: 'Keystone', line: () => 'Fire rate starts at -30% and climbs to +60% over 2 s of firing.' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.

@@ -2078,7 +2078,7 @@ export class Player {
     }
     const fresh = E.health >= E.maxHealth * 0.9;
     let dmg = base * mult, culled = false;
-    if (this.keyId && this.shotCtx && !this.meleeHitting) dmg *= this.keyId === 'k_glass' ? 1.5 : this.keyId === 'k_through' ? 0.7 : this.keyId === 'k_cull' ? 0.85 : 1;   // (NOTES 260) keystones that change the gun's damage
+    if (this.keyId && this.shotCtx && !this.meleeHitting) dmg *= this.keyId === 'k_glass' ? 1.5 : this.keyId === 'k_through' ? 0.8 : this.keyId === 'k_cull' ? 0.9 : this.keyId === 'k_marks' && !headshot ? 0.7 : 1;   // (NOTES 260) keystones that change the gun's damage
     if (SG && SG.pre) dmg *= SG.pre(this, E, C, sgG, headshot && !fromProc);
     if (E.sgFrozen > G.time && !(SG && SG.frost)) dmg *= 1 + (E.sgFrozenAmt || 1);
     dmg *= sigAmp(this, E, SG);   // frozen solid: everything but the beam that froze it hits double
