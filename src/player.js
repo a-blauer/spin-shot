@@ -1185,51 +1185,54 @@ export class Player {
   fuseProc(kind, d, T, alive, at) {
     const G = this.game, near = (c, r, skip) => G.enemies.filter((E) => E !== skip && !E.dead && !E.emerging && E.pos.distanceTo(c) < r).sort((a, b) => a.pos.distanceTo(c) - b.pos.distanceTo(c));
     const c = alive ? T.pos.clone() : at.clone(), zap = (from, E, col) => { G.fx.arc(from.clone().add(V3(0, 60, 0)), E.pos.clone().add(V3(0, 60, 0)), col); this.dealDamage(E, d * 0.6, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); };
+    // (NOTES 251) Effect Range and Effect Duration on the gun that set it off: every reaction's reach and area grow with
+    // the first, and its clouds, vents and delayed bursts last longer with the second (burn and slow already did)
+    const KR = 1 + Math.max(0, this.stat('ExplosionRadius')), KD = 1 + Math.max(0, this.stat('EffectDuration'));
     (this.fzones || (this.fzones = []));
     // a zone near one of the same kind feeds it instead of stacking another on top: one storm, not a ceiling of them
     const addZone = (Z) => { const o = this.fzones.find((q) => q.kind === Z.kind && Math.hypot(q.at.x - Z.at.x, q.at.z - Z.at.z) < q.r * 0.8); if (o) { o.t = Math.max(o.t, Z.t); o.d = Math.max(o.d, Z.d); if (Z.burn) o.burn = true; } else if (this.fzones.length < 4) this.fzones.push(Z); };
     switch (kind) {
       case 'fire+ice':   // Steam Vent
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.4, 2.5); }
-        addZone({ kind: 'steam', at: c, r: 240, t: 3, tick: 0, d });
-        if (G.time - (this.steamFx || -9) > 0.6) { this.steamFx = G.time; G.fx.frostBurst(c, 240, [0.95, 0.95, 1]); } this.play('S_Frost', 0.35, 0.7);
+        addZone({ kind: 'steam', at: c, r: 240 * KR, t: 3 * KD, tick: 0, d });
+        if (G.time - (this.steamFx || -9) > 0.6) { this.steamFx = G.time; G.fx.frostBurst(c, 240 * KR, [0.95, 0.95, 1]); } this.play('S_Frost', 0.35, 0.7);
         break;
       case 'fire+shock': {   // Plasma Arc
         const col = [1, 0.6, 0.25]; if (alive) T.applyBurn(d, 3);
-        let from = c; for (const E of near(c, 650, alive ? T : null).slice(0, 3)) { zap(from, E, col); E.applyBurn(d, 3); from = E.pos; }
+        let from = c; for (const E of near(c, 650 * KR, alive ? T : null).slice(0, 3)) { zap(from, E, col); E.applyBurn(d, 3); from = E.pos; }
         this.play('S_Zap', 0.4, 1.2); break;
       }
       case 'fire+blood':   // Boiling Blood
-        if (alive) { T.applyBurn(d, 3); T.applyBleed(d); T.boilT = G.time + 4; T.boilD = d; }
+        if (alive) { T.applyBurn(d, 3); T.applyBleed(d); T.boilT = G.time + 4 * KD; T.reactKR = KR; T.boilD = d; }
         break;
       case 'ice+shock':   // Storm Cloud
         if (alive) T.applySlow(0.35, 2);
-        addZone({ kind: 'cloud', at: c.clone().add(V3(0, 260, 0)), r: 260, t: 4, tick: 0, d });
+        addZone({ kind: 'cloud', at: c.clone().add(V3(0, 260, 0)), r: 260 * KR, t: 4 * KD, tick: 0, d });
         this.play('S_Zap', 0.35, 0.8); break;
       case 'ice+blood':   // Black Ice
-        if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2); T.shatterT = G.time + 3; G.fx.frostBurst(T.pos, 90); }
+        if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2); T.shatterT = G.time + 3 * KD; T.reactKR = KR; G.fx.frostBurst(T.pos, 90); }
         break;
       case 'shock+blood': {   // Hemorrhage
         const col = [0.9, 0.25, 0.45]; if (alive) T.applyBleed(d);
-        let from = c; for (const E of near(c, 600, alive ? T : null).slice(0, 2)) { zap(from, E, col); E.applyBleed(d); from = E.pos; }
+        let from = c; for (const E of near(c, 600 * KR, alive ? T : null).slice(0, 2)) { zap(from, E, col); E.applyBleed(d); from = E.pos; }
         this.play('S_Zap', 0.4, 1.05); break;
       }
       // the trios (cores.js TRIOS): three elements on one gun, with the Crucible
       case 'fire+ice+shock':   // Tempest: a storm that burns, chills and strikes everything under it
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.4, 2); }
-        addZone({ kind: 'cloud', burn: true, at: c.clone().add(V3(0, 260, 0)), r: 300, t: 4, tick: 0, d });
+        addZone({ kind: 'cloud', burn: true, at: c.clone().add(V3(0, 260, 0)), r: 300 * KR, t: 4 * KD, tick: 0, d });
         this.play('S_Zap', 0.4, 0.7); break;
       case 'fire+ice+blood':   // Thermal Shock: all three, and when it dies all three go out from it
-        if (alive) { T.applyBurn(d, 3); T.applySlow(0.45, 3); T.applyBleed(d * 1.5); T.thermT = G.time + 4; T.thermD = d; G.fx.frostBurst(T.pos, 80, [1, 0.8, 0.85]); }
+        if (alive) { T.applyBurn(d, 3); T.applySlow(0.45, 3); T.applyBleed(d * 1.5); T.thermT = G.time + 4 * KD; T.reactKR = KR; T.thermD = d; G.fx.frostBurst(T.pos, 80, [1, 0.8, 0.85]); }
         break;
       case 'fire+blood+shock': {   // Bloodstorm: lightning through four, each set alight and bleeding
         const col = [1, 0.4, 0.35]; if (alive) { T.applyBurn(d, 3); T.applyBleed(d); }
-        let from = c; for (const E of near(c, 700, alive ? T : null).slice(0, 4)) { zap(from, E, col); E.applyBurn(d, 3); E.applyBleed(d); from = E.pos; }
+        let from = c; for (const E of near(c, 700 * KR, alive ? T : null).slice(0, 4)) { zap(from, E, col); E.applyBurn(d, 3); E.applyBleed(d); from = E.pos; }
         this.play('S_Zap', 0.45, 1.15); break;
       }
       case 'ice+blood+shock': {   // Black Lightning: lightning through three, each chilled and bleeding twice as fast
         const col = [0.6, 0.7, 1]; if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2); }
-        let from = c; for (const E of near(c, 650, alive ? T : null).slice(0, 3)) { zap(from, E, col); E.applySlow(0.45, 3); E.applyBleed(d * 2); from = E.pos; }
+        let from = c; for (const E of near(c, 650 * KR, alive ? T : null).slice(0, 3)) { zap(from, E, col); E.applySlow(0.45, 3); E.applyBleed(d * 2); from = E.pos; }
         this.play('S_Zap', 0.45, 0.9); break;
       }
     }
@@ -2228,9 +2231,9 @@ export class Player {
     buildKill(this, E);
     this.ridersOnKill(E);
     // fused parts that wait for a death: Boiling Blood bursts into flame, Black Ice shatters
-    if (E.boilT > G.time && this.procDepth < 1) { this.procDepth++; const R = 300; G.fx.fireBurst(E.pos, R); this.play('S_Explode', 0.35, 1.2); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applyBurn(E.boilD || 20, 3); this.procDepth--; }
-    if (E.shatterT > G.time) { const R = 320; G.fx.frostBurst(E.pos, R); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applySlow(0.5, 2.5); }
-    if (E.thermT > G.time) { const R = 320, d = E.thermD || this.power() * 0.5; G.fx.frostBurst(E.pos, R, [1, 0.85, 0.9]); G.fx.fireBurst(E.pos, R * 0.8); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) { O.applyBurn(d, 3); O.applySlow(0.45, 2.5); O.applyBleed(d); } }   // Thermal Shock
+    if (E.boilT > G.time && this.procDepth < 1) { this.procDepth++; const R = 300 * (E.reactKR || 1); G.fx.fireBurst(E.pos, R); this.play('S_Explode', 0.35, 1.2); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applyBurn(E.boilD || 20, 3); this.procDepth--; }
+    if (E.shatterT > G.time) { const R = 320 * (E.reactKR || 1); G.fx.frostBurst(E.pos, R); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applySlow(0.5, 2.5); }
+    if (E.thermT > G.time) { const R = 320 * (E.reactKR || 1), d = E.thermD || this.power() * 0.5; G.fx.frostBurst(E.pos, R, [1, 0.85, 0.9]); G.fx.fireBurst(E.pos, R * 0.8); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) { O.applyBurn(d, 3); O.applySlow(0.45, 2.5); O.applyBleed(d); } }   // Thermal Shock
     if (this.S.EliteBlast && E.elite && this.procDepth < 1) { this.procDepth++; this.explodeAt(E.pos, 440, this.power() * 2 * this.S.EliteBlast, 0, true, false, [1, 0.5, 0.2], E); this.procDepth--; }   // Rusty Shiv: an elite goes up when it goes down
     if (this.S.KillRush) { this.krN = Math.min(5, (this.krT > 0 ? this.krN || 0 : 0) + 1); this.krT = 5; }           // Energy Drink
     if (this.S.KillTempo) { this.ktN = Math.min(6, (this.ktT > 0 ? this.ktN || 0 : 0) + 1); this.ktT = 2; }        // Fanning Practice
