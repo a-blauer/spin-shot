@@ -124,7 +124,7 @@ export class Enemy {
     this.special = frandRange(1.5, 4);
     this.attackCd = 0.5;
     this.windup = 0; this.lungeT = 0; this.groan = frandRange(1, 6);
-    this.slowT = 0; this.slowAmt = 0; this.frenzyT = 0; this.burnT = 0; this.burnDps = 0; this.bleedT = 0; this.bleedDps = 0; this.dotTick = 0;
+    this.slowT = 0; this.slowAmt = 0; this.frenzyT = 0; this.burnT = 0; this.burnDps = 0; this.bleedT = 0; this.bleedDps = 0; this.bleeds = null; this.dotTick = 0;
     this.climb = 0; this.stuck = 0; this.affixT = 0; this.fireTrail = 0; this.life = 0; this.sinceHit = 99;
     this.leaping = false; this.leapHit = false; this.burrowed = false; this.burrowT = 0;
     this.enraged = false; this.bossAttack = -1; this.bossT = 0; this.bossStep = 0; this.bossTimer = 2.5; this.chargeDir = new THREE.Vector3();
@@ -362,7 +362,7 @@ export class Enemy {
         for (let q = 0; q < 2; q++) { const o = randDir().multiplyScalar(26 * this.bodyScale); o.y = Math.abs(o.y) * 1.4 - 10; const h = (34 + Math.random() * 26) * this.bodyScale; G.fx.add({ pos: this.pos.clone().add(o), vel: new THREE.Vector3(0, 150, 0), drag: 1, life: 0.34, size0: h, size1: h * 0.45, rot: (Math.random() - 0.5) * 24, c0: [1, 0.9, 0.5, 1], c1: [1, 0.35, 0.05, 1], fadeOut: 0.5, tex: 'FX_FlameUp', kind: 'add', glow: 2 }); }
         if (Math.random() < 0.5) G.fx.add({ pos: this.pos.clone().add(new THREE.Vector3(0, 50 * this.bodyScale, 0)), vel: new THREE.Vector3(0, 140, 0), drag: 1, life: 0.8, size0: 26 * this.bodyScale, size1: 70 * this.bodyScale, rot: Math.random() * 360, c0: [0.14, 0.12, 0.12, 0.6], c1: [0.1, 0.1, 0.1, 0], fadeOut: 0.7, tex: 'FX_Smoke' });
       }
-      if (this.bleedT > 0) { dot += this.bleedDps * 0.25; this.bleedT -= 0.25;
+      if (this.bleedT > 0) { dot += this.bleedDps * 0.25; if (this.bleeds) { for (const b of this.bleeds) b[1] -= 0.25; this.bleeds = this.bleeds.filter((b) => b[1] > 1e-6); this.bleedSum(); } else this.bleedT -= 0.25;
         // bleeding: it drips
         G.fx.add({ mode: 'streak', pos: this.pos.clone().addScaledVector(randDir(), 20 * this.bodyScale), vel: new THREE.Vector3((Math.random() - 0.5) * 120, 60, (Math.random() - 0.5) * 120), gravity: 1700, life: 0.9, size0: 9, size1: 8, stretch: 3, groundY: this.pos.y - this.half, splat: Math.random() < 0.3, c0: [0.75, 0.05, 0.08, 1], fadeOut: 0.1, tex: 'FX_Drop' }); }
       // chilled: frost hangs on it
@@ -371,7 +371,7 @@ export class Enemy {
       if (this.dead) return;
     }
     if (this.burnT <= 0) this.burnDps = 0;
-    if (this.bleedT <= 0) this.bleedDps = 0;
+    if (this.bleedT <= 0) { this.bleedDps = 0; this.bleeds = null; }
     if (this.has('Vampiric')) this.health = Math.min(this.maxHealth, this.health + this.maxHealth * 0.01 * dt);
 
     this.moveDir.set(0, 0, 0);
@@ -763,7 +763,10 @@ export class Enemy {
   // Lingering (a part on the gun in the local player's hands) makes what it applies last longer
   statusK() { const P = this.game.player; return (1 + ((P && P.S && P.S.StatusTime) || 0)) * (1 + ((P && P.stat && P.stat('EffectDuration')) || 0)); }   // Effect Duration (weapon mod, NOTES 114) lengthens every effect you put on them
   applyBurn(dps, time) { if (this.remote) { this.game.net.sendFx(this, 'burn', dps, time); return; } this.dotPeer = this._netHit || null; this.burnDps = Math.max(this.burnDps, dps); this.burnT = Math.max(this.burnT, time * this.statusK()); }
-  applyBleed(total) { if (this.remote) { this.game.net.sendFx(this, 'bleed', total); return; } this.dotPeer = this._netHit || null; const t = 3 * this.statusK(); this.bleedDps += total / t; this.bleedT = t; }
+  // (NOTES 256) each bleed is its own stack that runs out 3 s after it landed: a new one no longer restarts the old ones,
+  // which let bleed climb for as long as hits kept coming. bleedDps is the sum of the live stacks; bleedT the longest left.
+  applyBleed(total) { if (this.remote) { this.game.net.sendFx(this, 'bleed', total); return; } this.dotPeer = this._netHit || null; const t = 3 * this.statusK(); (this.bleeds || (this.bleeds = [])).push([total / t, t]); if (this.bleeds.length > 40) this.bleeds.shift(); this.bleedSum(); }
+  bleedSum() { let d = 0, t = 0; for (const b of this.bleeds || []) { d += b[0]; t = Math.max(t, b[1]); } this.bleedDps = d; this.bleedT = t; }
   applySlow(amount, time) {
     if (this.remote) { this.game.net.sendFx(this, 'slow', amount, time); return; }
     const resist = this.isBoss ? 0.4 : 1;

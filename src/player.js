@@ -2292,7 +2292,11 @@ export class Player {
   executeProc(U, stacks, target, at, base, trigger) {
     const G = this.game;
     this.procDepth++;
-    const N = Math.max(1, stacks), mag = U.mag * N * (U.elem ? 1 + this.stat('ElementDamage') : 1);   // Elemental Damage (mod): the element's hit, and so its reaction
+    // (NOTES 256) an element from a mod is set off up to 3x as often on a slow gun (elemScale), so that it comes about as often
+    // a second as on a fast one; its size comes from the hit, so on a slow gun with big hits it was up to 3x stronger. Each
+    // one is now that much smaller, so what an element adds follows the gun's damage a second, not the size of its hits.
+    const slowK = U.elem && this.modEl && this.modEl[U.elem] && this.W ? 1 / Math.max(1, elemScale(this.W)) : 1;
+    const N = Math.max(1, stacks), mag = U.mag * N * (U.elem ? 1 + this.stat('ElementDamage') : 1) * slowK;   // Elemental Damage (mod): the element's hit, and so its reaction
     const selfC = !['OnHit', 'OnCrit', 'OnHeadshot', 'OnKill', 'OnEliteKill', 'OnMultiKill', 'Periodic'].includes(trigger);
     const Me = this.pos;
     const alive = target && !target.dead;
