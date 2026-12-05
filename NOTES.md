@@ -3240,3 +3240,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - With one class and no elite kills: level 10 after five level clears, 15 after nine.
 - Class gear (each class's three pieces of clothing) comes at class levels 3, 8 and 13 (was 5, 15 and 25). The Engineer's turret gains 3.5% a level (was 1%), still +49% at the top. The lobby says "Level N of 15".
 - Test `r331_cls.json`. dg0 [82,[],[]], lobby test clean.
+
+## 332. Ordinary creatures' shockwaves come less often
+- The user: regular enemies with shockwaves set them off too much.
+- traits.js `quakeOk`: a golem's blow (Stone Golem, Rustcap Golem: a ring on every hit that landed) shakes the ground at most every 7 s per golem, and a ring from any ordinary creature (golem blows, and the erupt ring a freshly split creature leaves when it dies) comes at most every 3 s across the whole room. Bosses' and Behemoths' rings are untouched. dg0 [82,[],[]].

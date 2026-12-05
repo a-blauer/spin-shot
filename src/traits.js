@@ -178,10 +178,13 @@ export function traitMove(E, dt, C, desired, speedScale) {
   }
   return [desired, speedScale];
 }
+// (NOTES 332) an ordinary creature's shockwave: each one at most every `own` seconds, and only one from any of them every
+// 3 seconds, so a room of golems doesn't fill the floor with rings
+function quakeOk(E, own) { const G = E.game, t = G.time || 0; if (own && t < (E.quakeAt || -99) + own) return false; if (t < (G.quakeAt || -99) + 3) return false; E.quakeAt = G.quakeAt = t; return true; }
 // ---------------------------------------------------------------- its blow has landed
 export function traitHit(E, P) {
   const T = traitOf(E), H = T && T.hit, G = E.game;
-  if (T && T.quake) G.hazards.ring(E.feet(), E.attackDamage * 0.5, 900, 1500, lin(0.6, 0.55, 0.5));
+  if (T && T.quake && quakeOk(E, 7)) G.hazards.ring(E.feet(), E.attackDamage * 0.5, 900, 1500, lin(0.6, 0.55, 0.5));
   if (!H) return;
   if (H.slow) P.receiveDamage(1, E, false, H.slow, H.slowT);
   if (H.knock) P.applyKnockback(flatN(P.pos.clone().sub(E.pos)).multiplyScalar(H.knock).add(V3(0, 380, 0)));
@@ -201,7 +204,7 @@ export function traitDamage(E, amount) {
 // ---------------------------------------------------------------- it has died
 export function traitDeath(E) {
   const T = traitOf(E), D = T && T.death, G = E.game; if (!T) return;
-  if (T.erupt || !D) { if (T.erupt && E.life < 4) G.hazards.ring(E.feet(), E.attackDamage * 0.4, 800, 1300, lin(0.6, 0.45, 0.3)); if (!D) return; }
+  if (T.erupt || !D) { if (T.erupt && E.life < 4 && quakeOk(E, 0)) G.hazards.ring(E.feet(), E.attackDamage * 0.4, 800, 1300, lin(0.6, 0.45, 0.3)); if (!D) return; }
   const at = ground(G, E.pos);
   switch (D.type) {
     case 'burst': case 'cloud': G.hazards.fire(at, E.attackDamage * D.dps, D.r, D.life, D.color); break;
