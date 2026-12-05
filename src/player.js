@@ -2903,15 +2903,15 @@ export class Player {
     if (this.S.Catalyst && (E.burnT > 0) + (E.bleedT > 0) + (E.slowT > 0) + (E.shockT > this.game.time) >= 2) S.evoK = (S.evoK || 0) + n;   // Catalyst: it counts twice
     this.addEvo(S, n);
   }
-  // the turret evolves as a gun does, from the kills it makes itself: four times, each +25% damage, +10% fire rate and
+  // the turret evolves as a gun does, from the kills it makes itself: four times, each +15% damage, +5% fire rate and
   // +10% longer out
-  turretNeed() { return this.turretTier >= 4 ? Infinity : Math.round(EVO_NEED[this.turretTier] * 0.8); }
+  turretNeed() { return this.turretTier >= 4 ? Infinity : Math.round(EVO_NEED[this.turretTier] * 1.5); }   // (NOTES 316) 45, 135, 270, 450 kills (was 0.8 of a gun's)
   turretEvo(n) {
     if (this.turretTier >= 4) return; this.turretK += n;
     while (this.turretTier < 4 && this.turretK >= this.turretNeed()) {
       this.turretK -= this.turretNeed(); this.turretTier++; this.play('S_Upgrade', 0.9); Meta.bump('turretEvo');
       this.game.banner(`TURRET EVOLVED  -  ${ROMAN[this.turretTier]}`, lin(0.43, 0.78, 1), 2.6);
-      this.toast(`Turret ${ROMAN[this.turretTier]}: +25% damage, +10% fire rate, out 10% longer.${this.turretTier < 4 ? `  ${this.killsLeft(this.turretNeed())} turret kills to the next.` : '  Fully evolved.'}`, '#6ec8ff');
+      this.toast(`Turret ${ROMAN[this.turretTier]}: +15% damage, +5% fire rate, out 10% longer.${this.turretTier < 4 ? `  ${this.killsLeft(this.turretNeed())} turret kills to the next.` : '  Fully evolved.'}`, '#6ec8ff');
     }
   }
   // Momentum (NOTES 107): moving well fuels the gun. Wallrunning, sliding, a grapple and time in the air fill it, a dash

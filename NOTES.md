@@ -3133,3 +3133,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user still could not open the loadout page right after NOTES 314 went up. The page works in tests (every class, a save with hybrids old and new, every gun at level 30). GitHub Pages serves game.js with a 10 minute cache and index.html loaded plain `game.js`, so browsers kept the broken build.
 - ship.sh now loads `game.js?v=<first 10 of its md5>` in docs/index.html and docs/range.html, so each new build is a new address and is fetched straight away.
 - Test `r315_lb.json` (the loadout page for every class with hybrids on two guns).
+
+## 316. Engineer turret: less damage, slower to evolve
+- The user: engineer turrets do too much damage; they keep evolving.
+- Its shots were 2x (24% of an enemy's health a shot at depth, before its type) and also took every damage bonus you carry (damageMult); four evolutions made it 2x damage and 1.4x fire rate, after 24/72/144/240 turret kills.
+- Now: base 1.3x (35% less), each evolution +15% damage and +5% fire rate (full: 1.6x and 1.2x), needing 45/135/270/450 kills (1.5x a gun's evolve count, was 0.8x). Fully evolved it does about 55% less than before; fresh, 35% less. The toast says the new numbers.
+- dg0 [82,[],[]], lobby test clean.

@@ -183,7 +183,7 @@ export function turretStats(P) {
   const T = turretType(P.turretType), s = (k) => m[k] || 0;
   return {
     T, procs,
-    tier: ev, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * (1 + 0.25 * ev), rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * (P.cv === 'over' ? 1.6 : 1) * (1 + 0.1 * ev), crit: s('CritChance'),
+    tier: ev, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * (1 + 0.15 * ev), rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * (P.cv === 'over' ? 1.6 : 1) * (1 + 0.05 * ev),   /* (NOTES 316) each evolution +15% damage, +5% fire rate (was +25%, +10%) */ crit: s('CritChance'),
     time: TURRET_TIME * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1) * (1 + 0.1 * ev), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1) * (P.alt && P.alt('turCd') ? 0.75 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
     chains: (T.chains || 0) + Math.round(s('Pierce') + s('Ricochet')), range: T.range * (1 + P.stat('TurretRange')), steal: s('Lifesteal'), burn: P.stat('TurretBurn') + (P.alt && P.alt('turFire') ? 0.6 : 0),   /* Incendiary Rounds (NOTES 302) */
   };
@@ -278,7 +278,7 @@ export class ShoulderTurret {
   }
   fire(E, aim, S, P) {
     const G = this.game, T = S.T, rate = T.rate * S.rate; this.cd = 1 / rate; this.kick = 1;
-    const round = Math.max(1, G.round), base = 2 * Math.max(26 * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12) * S.dmg * T.dmg;
+    const round = Math.max(1, G.round), base = 1.3 * Math.max(26 * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12) * S.dmg * T.dmg;   // (NOTES 316) 1.3 (was 2): it also takes your damage bonuses
     const from = this.muzzle(), col = hexRGB(T.col);
     if (!T.flame || Math.random() < 0.3) gunSound(G.audio, T.snd, T.flame ? 0.18 : 0.28, false);
     const hit = (O, d, at, dir, coef) => {
