@@ -2227,7 +2227,7 @@ export class Player {
     // Heal on Kill (weapon mod): a chance to heal 4% of max health, never more than once every 0.4 s, so it can't snowball
     if (this.stat('KillHeal') > 0 && !this.dead && this.game.time - (this.killHealT || -9) > 0.4 && Math.random() < this.stat('KillHeal')) { this.killHealT = this.game.time; this.heal(this.maxHealth * 0.04); }
     // spores, and now and then a mutation mod, banked for good the moment they drop (not on the training ground)
-    if (this.game.descent && !this.game.range && !E.netKiller) this.sporeDrop(E);
+    if (this.game.descent && !this.game.range) this.sporeDrop(E);   // (NOTES 275) a boss a teammate finished pays here too
     const G = this.game;
     sigDeath(this, E, headshot);
     if (this.spells) this.spells.onKill(E);   // Feeding Frenzy

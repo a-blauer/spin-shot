@@ -301,7 +301,7 @@ export const Net = {
   onKill(d) {
     const g = this.game, E = g && g.enemies.find((e) => e.id === d.id); if (!E || E.dead) return;
     E.netDying = true; E.kill(null, !!d.hs);
-    if (d.by === this.me || E.isBoss) g.enemyKilled(E, !!d.hs);
+    if (d.by === this.me || E.isBoss) g.enemyKilled(E, !!d.hs); else g.enemyKilled(E, !!d.hs, true);   // (NOTES 275) a teammate's kill: its drops come here too
   },
   onState(d) {
     const g = this.game; if (!g) return;

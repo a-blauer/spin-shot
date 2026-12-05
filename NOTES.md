@@ -2850,3 +2850,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - A gun you have not used starts at +0%, where the mod used to fit any gun at its rank.
 - Saves (meta.load, `dmgV`): the mod's shop price and every rank bought come back in spores (spares at the recycle price), it comes off every gun and loadout set, and a hybrid with it comes apart (the other mod back at rank 10, or that rank's spores; its bindings back). A one-off message in the village says so (`Meta.takeNotes`). Tested with `r274_mig.json`.
 - Shown: the Mutation Bench gun header ("+34% damage"), its help (socket levels corrected to 8, 16 and 24), the Hall of Records gun cards and note, and the level-up message.
+
+## 275. Drops for every party member on every kill
+- The user: drops should come for each party member on any enemy kill, whoever made it.
+- Before: only the killer's game rolled drops (the host returned early on a teammate's kill; a client only paid its own kills and bosses; the host skipped spores on a boss a teammate finished).
+- Now `game.enemyKilled(E, hs, shared)`: a kill that is someone else's (on the host, `E.netKiller`; on a client, a kill message for another player, net.onKill) runs only the drops: spores and everything `sporeDrop` rolls (mods, keystones, materials, clothes, bindings, shards) and the supply drops (ammo, grenades). Its kill stays with the killer: kill count, gun XP, kill effects, specials, quests. Pickups are each player's own (not networked), so everyone gets their own.
+- In co-op each player now gets the whole party's horde in spores (about 1.6x a solo level's for two, as the horde is 60% bigger per teammate).
+- Tested `mp/duo_share.py`: host kills 14, client kills none: both +8 spores, client's kills and gun XP unchanged; then the client kills 16: both +9.

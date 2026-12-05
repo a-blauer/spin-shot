@@ -664,17 +664,17 @@ export class Game {
     this.enemies.push(E);
     return E;
   }
-  enemyKilled(E, headshot) {
-    this.killed++; this.totalKills++;
-    this.quest.killed(E);
-    this.net.killed(E, headshot);
-    if (this.net.role === 'host' && E.netKiller && !E.isBoss) return;   // a teammate's kill: their client pays them
+  // shared (NOTES 275): someone else in the party killed it. Its kill (gun XP, kill effects, counts) is theirs, but
+  // every player's game rolls its own drops for every enemy that dies: spores, mods and the rest, ammo and grenades.
+  enemyKilled(E, headshot, shared) {
+    if (!shared) { this.killed++; this.totalKills++; this.quest.killed(E); this.net.killed(E, headshot); }
+    shared = !!shared || (this.net.role === 'host' && !!E.netKiller && !E.isBoss);   // a teammate's kill: their client pays its kill
     const P = this.player, loc = E.pos.clone();
+    const rest = E.isBoss && this.enemies.some((O) => O !== E && !O.dead && O.isBoss && !O.decoy && O.bossIndex === E.bossIndex);   // a boss that has split (or has a twin) is beaten when the last of it goes
+    if (shared) { if (this.descent && !this.range) P.sporeDrop(E); } else {
     if (E.champion) Meta.bump('champs');   // whoever killed it (NOTES 149, 151)
     P.onEnemyKilled(E, headshot);
     if (!this.descent && (E.has('Gilded') || E.ai === 'Gilded')) this.pickups.spawn('MoneyBag', loc.clone().add(V3(60, 0, 0)), 300 + this.round * 40);
-    // a boss that has split (or has a twin) is beaten when the last of it goes, not each piece
-    const rest = E.isBoss && this.enemies.some((O) => O !== E && !O.dead && O.isBoss && !O.decoy && O.bossIndex === E.bossIndex);
     if (E.isBoss && !rest) {
       this.splitSaid = 0;
       if (!this.descent) this.pickups.spawn('MaxAmmo', loc.clone().add(V3(0, 0, 150)));
@@ -686,6 +686,7 @@ export class Game {
       for (let i = 0; i < 5; i++) { const at = loc.clone().add(V3((Math.random() - 0.5) * 220 * E.bodyScale, (40 + Math.random() * 160) * E.bodyScale, (Math.random() - 0.5) * 220 * E.bodyScale)); this.fx.explosion(at, 260 + i * 60, lin(1, 0.55 + Math.random() * 0.3, 0.2)); }
       this.audio.play('S_BossRoar', 0.8, 0.6);
     }
+    }   // (NOTES 275) the killer's part ends here; the drops below come in everyone's game
     // Supplies off the dead are budgeted per round, not per kill, so a horde of four hundred does not bury you in
     // them: `per` is the chance that spreads the round's allowance over the round's kills, and each kind has a cap.
     const nKills = Math.max(10, ((this.descent && this.descent.endless ? this.descent.lapN : this.toSpawn) || 10) / (this.descent && this.descent.level ? 5 : 1)), sup =   /* (NOTES 270) endless: paced by one lap of the horde */   // a level is five stretches of horde: drops are paced per stretch (NOTES 138)
