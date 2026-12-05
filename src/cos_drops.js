@@ -26,6 +26,6 @@ function build() {
 export const cosSource = (slot, id) => { if (!SRC) build(); return SRC[slot + ':' + id] || { kind: 'start' }; };
 // what can drop on a level: the any-level pieces and that level's own
 export function cosDropPool(levelKey) { if (!SRC) build(); return Object.entries(SRC).filter(([, s]) => s.kind === 'any' || (s.kind === 'level' && s.key === levelKey)).map(([k]) => k); }
-export const cosChance = (E) => (E.isBoss ? 0.12 : E.elite ? 0.01 : 0.0008);
+export const cosChance = (E) => (E.isBoss ? 0.12 : E.elite ? 0.003 : 0.0005);   // (NOTES 299) elites 0.01 to 0.003, others 0.0008 to 0.0005
 // the pieces that drop only on this level
 export function cosOfLevel(levelKey) { if (!SRC) build(); return Object.entries(SRC).filter(([, s]) => s.kind === 'level' && s.key === levelKey).map(([k]) => k); }

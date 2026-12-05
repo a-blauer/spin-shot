@@ -114,6 +114,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // Class levels (meta progression): every round or Descent room cleared playing a class counts toward its level. Level L
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
 export const CLASS_MAX_LEVEL = 50, CLASS_HP_PER_LEVEL = 5;
+export const CLS_XP_K = 1.25;
 export const CP_PER_LV = 10;   // (NOTES 277, 284) class points a class level gives: 490 by level 50, about a whole class's talents
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
@@ -519,7 +520,8 @@ export const Meta = {
   beginRun() { run = { xp: 0, xp0: this.xp(), unlocked: [], gold: 0, goldWhy: {}, contract: this.contract(), contractPaid: null }; },
   runSummary() { return { xp: run.xp, rank0: rankOf(run.xp0), unlocked: run.unlocked.slice(), info: this.rankInfo(), gold: run.gold || 0, ap: run.ap || 0, cp: run.cp || 0, contract: run.contractPaid || null }; },
   roundStarted(round, mapId) { this.best('bestRound', round); if (mapId) this.best('best_' + mapId, round); },
-  roundCleared(round, mapId, clsId, diff) { if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId); const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
+  // (NOTES 299) class levels come 25% faster
+  roundCleared(round, mapId, clsId, diff) { if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId, CLS_XP_K); const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
   bossKilled(final, diff) { this.addCp(this.cls(), final ? CP_RATES.finalBoss : CP_RATES.boss); this.bump('bosses'); this.addXp(bossXp(final, diff)); this.addGold((final ? GOLD_RATES.finalBoss : GOLD_RATES.boss) * (DIFF_GOLD[diff] || 1), 'bosses'); },
   won(mapId, diff) { this.bump('wins'); if (mapId) { this.bump('wins_' + mapId); this.best('clear_' + mapId, diff + 1); } this.save(); },
   // ---- maps

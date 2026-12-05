@@ -3012,3 +3012,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Solid: when it is down, drifting or dead (drop, dmg, final, dead), the Brain's body is an ellipsoid taken from its own model (0.42 of the box, inside the frill). A player inside it is moved out to the surface at their height over a few frames, and walking into it stops (`shoulder`). Started at its middle, the player was out at 1.2k within 12 frames.
 - Edge: stepping past the web's edge now holds you 15 units inside it, like a rail (`nearestWalk`, the nearest point on the islands, bridges, ring and causeway). Speed heading off the edge stops; speed along it carries on. A small ring shows where you touched. The old throw-back (25% health) is still there for anyone who ends up under the web some other way.
 - Test `mp/duo_hive2.py`.
+
+## 299. Fewer mods, keystones and outfits deep and in a party; class levels 25% faster
+- The user: mods and cosmetics still drop too often (11 mods from one map); class XP +25%.
+- Why: a deep level has more kills (`LEVEL_HORDE × levelK`, ~1,400 at level 15), a party's horde is 1 + 0.6 per teammate bigger, and every player rolls every kill (NOTES 274). Elites, 12–14% of a deep level, were most of the drops. The Nightmare makes it denser, not longer, so it was not the cause.
+- Now per kill, ordinary and elite drop chances (mods, keystones, outfits) are divided by levelK × the party factor, champions by the party factor, bosses unchanged. Gems by the party factor only (NOTES 294 set them for a solo level). Elite mod chance 0.012 to 0.008; outfit chance elites 0.01 to 0.003, others 0.0008 to 0.0005. The certain mod each level is kept.
+- Expected per player per level (with the certain mod): mods solo level 15: 4.0 to 2.2; party of 5, level 15: 10.0 to 2.1; level 20: 13.5 to 2.2. Outfits solo level 15: 2.8 to 0.6; party of 5: 9.2 to 0.6. Keystones party of 5, level 15: 2.6 to 0.5.
+- Class XP: each clear counts 1.25 (`CLS_XP_K`).

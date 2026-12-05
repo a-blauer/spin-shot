@@ -168,7 +168,7 @@ export const modLine = (id, lv, W) => {
 export const sporesFor = (E, power) => { const p = Math.max(1, power); return (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (p - 1)) * (E.isBoss ? 1 : 1 + 0.18 * Math.max(0, p - 2)); };   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
 // (NOTES 215) the five plain gun mods Mother Inkcap sells at the Lectern, a copy at a time
 export const SHOP_MODS = ['rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
-export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.012 : E.swarm ? 0.00015 : 0.0004);   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
+export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.008 : E.swarm ? 0.00015 : 0.0004);   // (NOTES 299) elites 0.012 to 0.008: in a deep level they were most of the drops   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
 
 // ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its
 // own socket. At level L it gives both mods as they are at rank L; it starts at 1 and climbs on Myconid Bindings.

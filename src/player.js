@@ -22,7 +22,7 @@ import { Lights } from './lights.js';
 import { Meta } from './meta.js';
 import { bodyStats } from './cosmetics.js';
 import {
-  diff, DATA, STATS, TONICS, zombieHealth, payScale, effRound, SUITS, SUIT_BONUS, SUIT_HEX, SYMBOLS, VAULT_COST, RARITIES, RARITY_HEX, rarityIndex, luckMult, luckRerollChance, rollRarity, rollUpgradeOfRarity,
+  diff, DATA, STATS, TONICS, zombieHealth, payScale, effRound, levelK, SUITS, SUIT_BONUS, SUIT_HEX, SYMBOLS, VAULT_COST, RARITIES, RARITY_HEX, rarityIndex, luckMult, luckRerollChance, rollRarity, rollUpgradeOfRarity,
   rollWeaponOfRarity, rarityPrice, hexRGB, lerp3, lin, randInt, frandRange,
 } from './data.js';
 
@@ -2930,12 +2930,17 @@ export class Player {
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
     // what drops now lies on the ground where the enemy fell, to be walked over (loot.js, NOTES 143)
     const drop = (L) => { const at = E.pos.clone(); at.x += (Math.random() - 0.5) * 80; at.z += (Math.random() - 0.5) * 80; this.game.pickups.spawn('Loot', at, L); };
+    // (NOTES 299) a deeper level has more kills (levelK) and a party's horde is bigger (1 + 0.6 a teammate), while every player
+    // rolls every kill (NOTES 274): per kill, ordinary drops come down by both, so a level gives each player about what a
+    // solo level 3 does. A champion by the party only; a boss as it was.
+    const party = 1 + 0.6 * (this.game.net ? this.game.net.ghosts.size : 0), lvK = D && D.level ? levelK(this.game.round) : 1;
+    const dk = E.isBoss ? 1 : E.champion ? 1 / party : 1 / (party * lvK), roll = (p) => Math.random() < p * dk;
     let modDrop = false;
-    if (Math.random() < modChance(E)) {
+    if (roll(modChance(E))) {
       const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : dropPool(this.cls.id), pick = pickMod(L, levelFav(D && D.level, dropPool(this.cls.id).map((m) => m.id)), this.gotRun);   // mostly ones you don't have yet; the level's own twice as often until you have had one (NOTES 276)
       drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true;
     }
-    if (Math.random() < keyChance(E)) {   // (NOTES 260) a keystone, on its own roll: one you do not have if there is one
+    if (roll(keyChance(E))) {   // (NOTES 260) a keystone, on its own roll: one you do not have if there is one
       const left = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length ? left : KEY_MODS, pick = L[Math.floor(Math.random() * L.length)];
       drop({ kind: 'mod', id: pick.id, name: pick.name });
     }
@@ -2951,9 +2956,9 @@ export class Player {
       if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = pickMod(left, levelFav(D && D.level, dropPool(this.cls.id).map((m) => m.id)), this.gotRun); drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
-    { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) drop({ kind: 'mat', id: M.id, name: M.name }); }
+    { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E) * (E.isBoss ? 1 : 1 / party)) drop({ kind: 'mat', id: M.id, name: M.name }); }   // gems by the party only: NOTES 294 set them for a solo level
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
-    if (D && D.level && Math.random() < cosChance(E)) {
+    if (D && D.level && roll(cosChance(E))) {
       const pend = (this.cosPend = this.cosPend || new Set()), L = cosDropPool(D.level.key).filter((k) => { const [sl, id] = k.split(':'); return !Meta.cosOwned(sl, id) && !pend.has(k); });
       if (L.length) { const k = L[Math.floor(Math.random() * L.length)], [sl, id] = k.split(':'), I = cosItem(sl, id); pend.add(k); drop({ kind: 'cos', id: k, name: I.name }); }
     }
