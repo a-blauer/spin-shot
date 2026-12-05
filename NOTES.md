@@ -3244,3 +3244,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 332. Ordinary creatures' shockwaves come less often
 - The user: regular enemies with shockwaves set them off too much.
 - traits.js `quakeOk`: a golem's blow (Stone Golem, Rustcap Golem: a ring on every hit that landed) shakes the ground at most every 7 s per golem, and a ring from any ordinary creature (golem blows, and the erupt ring a freshly split creature leaves when it dies) comes at most every 3 s across the whole room. Bosses' and Behemoths' rings are untouched. dg0 [82,[],[]].
+
+## 333. Hold-Q spells reach further and hit like it
+- The user: the Q abilities don't feel impactful, don't reach far enough, and their animation and effects are weak.
+- class_melee.js: about twice the reach (Concussive Blast 760, was 380; Warping Blast 780; Gilded Strike 650; Haymaker 600; Arc Wrench 650; Stock Bash 600; Powder Burst 650 all round) and half as much damage again; more knockback. They catch enemies up to 400 above or below you (was 260). Gilded Strike's ring form 520 (was 300), the Mage's blink burst 520 (was 330). The "N% of spell power" lines are gone from their descriptions.
+- player.js `qImpact` on every Q spell (and the Mage's): a wave of coloured air thrown out across the whole reach and arc, dust kicked up along it, cracked ground where it starts, a flash the size of its reach, a low bang, a screen shake, and a beat of hit-stop that grows with each enemy it catches.
+- Test `r333_q.json`: the Gunner's blast catches five enemies from 2.5 to 7.3 m; still of the blast. dg0 [82,[],[]].

@@ -1085,7 +1085,7 @@ export class Player {
     for (const E of G.enemies) {
       if (E.dead || E.burrowed) continue;
       const d = E.pos.clone().sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
-      if (L > reach + r || Math.abs(E.pos.y - at.y) > 260) continue;
+      if (L > reach + r || Math.abs(E.pos.y - at.y) > 400) continue;
       const u = L > 1 ? d.divideScalar(L) : f.clone();
       if (M.arc < 360 && L > r && u.dot(f) < cosA) continue;
       this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, X.burn ? dmg * X.burn : 0, X.slow || 0, 0, M.col);
@@ -1103,16 +1103,29 @@ export class Player {
     if (this.alt('shrap') && this.cls.id === 'gunner' && this.spells) this.spells.shrapnel(f);   // Shrapnel
     if (this.alt('kick') && this.cls.id === 'gunner') { const S = this.slot; if (S.def >= 0 && S.ammo < this.magSize(S)) { const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve)); S.ammo += take; S.reserve -= take; if (this.reloading) { this.reloading = false; } this.play('S_MagIn', 0.9, 1.2); G.fx.sparks(G.vm.muzzleWorld(), UP, [1, 0.85, 0.4], 6); } }   // Kick Reload
     if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
+    this.qImpact(at, f, reach, M.arc, M.col, n);
     this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : M.palm ? 'palm' : M.arc >= 360 && this.cls.id === 'gunner' ? 'repulse' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
     if (M.warp && this.spells) this.spells.warpFx(at, f, reach, M.arc);   // the Mage's Warping Blast: the air folds out of the palm
     this.meleeCast = { t: 0.25, n };
+  }
+  // (NOTES 333) what makes a Q spell land: a wave of air and grit thrown out across its whole reach and arc, the ground
+  // torn where it goes, a flash, a bang, a shake, and a beat of hit-stop for each enemy it catches
+  qImpact(at, f, reach, arc, col, n) {
+    const G = this.game, A = Math.min(360, arc) * Math.PI / 180, base = Math.atan2(f.x, f.z), ground = (p) => G.fx.floorAt ? G.fx.floorAt(p) : p.clone();
+    const N = arc >= 360 ? 36 : Math.max(12, Math.round(18 * A / 1.6));
+    for (let k = 0; k < N; k++) { const a = base + (arc >= 360 ? (k / N) * Math.PI * 2 : (k / (N - 1) - 0.5) * A), d = V3(Math.sin(a), 0, Math.cos(a)), sp = reach * (2.2 + Math.random() * 0.8);
+      G.fx.add({ pos: at.clone().add(V3(0, 50, 0)).addScaledVector(d, 60), vel: d.clone().multiplyScalar(sp).add(V3(0, 40 + Math.random() * 80, 0)), drag: 3.2, life: 0.4, size0: 40, size1: 110, rot: Math.random() * 360, c0: [col[0], col[1], col[2], 0.6], c1: [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7, 0], tex: 'FX_Puff', glow: 1.2 });
+      if (k % 3 === 0) { const p = at.clone().addScaledVector(d, reach * (0.45 + Math.random() * 0.5)); G.fx.dust(ground(p), lin(0.45, 0.4, 0.33), 70); } }
+    { const c = at.clone().addScaledVector(f, arc >= 360 ? 0 : reach * 0.5); c.y = at.y + 40; G.fx.flash(c, col, reach * 1.1, 0.18, true); if (G.fx.decal) G.fx.decal('FX_Crack', ground(at.clone().addScaledVector(f, arc >= 360 ? 0 : 140)), V3(0, 1, 0), arc >= 360 ? reach * 0.7 : 220, [col[0] * 0.6, col[1] * 0.5, col[2] * 0.4, 1], 4); }
+    this.play('S_Explosion', 0.55, 0.62); this.addShake(1 + Math.min(6, n) * 0.18); this.fovKick += 4;
+    if (n > 0) { G.hitstop = Math.max(G.hitstop || 0, 0.05 + Math.min(6, n) * 0.012); this.play('S_HitFlesh2', 0.8, 0.7); }
   }
   // the Gunner's Concussive Blast and its forms (NOTES 157): Point Blank is short, tight and twice as hard with a stun;
   // Repulsor goes all round you, a little weaker, and slows what it throws
   blastForm(M) {
     if (this.cls.id === 'gunslinger') { const v = this.vari('q'), B = this.alt('gsBrand'), X = Object.assign({}, M.extra, B ? { mark: 0.35, markT: 8 } : {});   // (NOTES 307) Gilded Strike's forms
       if (v === 'gsLine') return Object.assign({}, M, { range: M.range * 2.2, arc: 24, pct: M.pct * 1.3, knock: M.knock * 0.6, extra: X, lance: true });
-      if (v === 'gsRing') return Object.assign({}, M, { range: 300, arc: 360, pct: M.pct * 0.8, extra: X });
+      if (v === 'gsRing') return Object.assign({}, M, { range: 520, arc: 360, pct: M.pct * 0.8, extra: X });
       return Object.assign({}, M, { extra: X }); }
     if (this.cls.id !== 'gunner') return M; const v = this.vari('q');
     if (v === 'cpalm') return Object.assign({}, M, { range: 260, arc: 70, pct: M.pct * 2, knock: M.knock * 0.7, extra: { stun: 1 }, palm: true });
@@ -1127,14 +1140,14 @@ export class Player {
     if (v === 'blink') {   // a step through folded air: as far as 350 forward, short of any wall
       const w = G.phys.raycast(this.pos.clone(), f, 380), d = w ? Math.max(0, w.distance - 50) : 350;
       if (sp) sp.blinkFx(this.pos.clone(), this.pos.clone().addScaledVector(f, d));
-      this.pos.addScaledVector(f, d); at = this.pos.clone(); arc = 360; reach = 330; this.invuln = Math.max(this.invuln || 0, 0.25);
+      this.pos.addScaledVector(f, d); at = this.pos.clone(); arc = 360; reach = 520; this.invuln = Math.max(this.invuln || 0, 0.25);
     }
     const hitOnce = (from, k) => {
       const cosA = Math.cos((Math.min(360, arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct * k, pt = from.clone().addScaledVector(f, reach * 0.55); let n = 0;
       for (const E of G.enemies) {
         if (E.dead || E.burrowed) continue;
         const d = E.pos.clone().sub(from); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
-        if (L > reach + r || Math.abs(E.pos.y - from.y) > 260) continue;
+        if (L > reach + r || Math.abs(E.pos.y - from.y) > 400) continue;
         const u = L > 1 ? d.divideScalar(L) : f.clone();
         if (arc < 360 && L > r && u.dot(f) < cosA) continue;
         this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, 0, 0, 0, M.col);
@@ -1150,6 +1163,7 @@ export class Player {
     const n = hitOnce(at, 1);
     if (sp) { if (v === 'implode') sp.implodeFx(at, f, reach, arc); else if (v === 'blink') sp.ringWarp(at, reach); else sp.warpFx(at, f, reach, arc); }
     if (this.alt('echo') && sp) { const from = at.clone(); sp.after(0.4, () => { if (this.dead) return; hitOnce(from, 0.5); if (v === 'blink') sp.ringWarp(from, reach, 0.5); else if (v === 'implode') sp.implodeFx(from, f, reach, arc, 0.5); else sp.warpFx(from, f, reach, arc, 0.5); }); }
+    this.qImpact(at, f, reach, arc, M.col, n);   // (NOTES 333)
     this.play('S_Dash', 0.8, 0.7); this.fovKick += v === 'blink' ? 9 : 4; if (G.vm.cast) G.vm.cast(v === 'implode' ? 'implode' : v === 'blink' ? 'blinkcast' : 'warp', M.hex);
     this.meleeCast = { t: 0.25, n };
   }
