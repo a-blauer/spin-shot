@@ -59,7 +59,7 @@ if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();
 if (TEST) window.__onVillage = (k, a) => onVillage(k, a);   // (NOTES 271) open a village window from a test
-if (TEST) window.__meta = { Meta, RANKS, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, rollBuff, rollGunMod, rollMelee, rankXp };
+if (TEST) window.__meta = { Meta, RANKS, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, VARIANTS, rollBuff, rollGunMod, rollMelee, rankXp };
 
 const glCanvas = document.getElementById('gl');
 const hudCanvas = document.getElementById('hud');

@@ -3031,3 +3031,16 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Bench: the first socket shows the hybrid (both mods' pictures, "Hybrid, Level n, bound", a lock, a gold edge); it cannot be clicked off. The gun list counts it ("5/5 mods"). Loadout slot cards show it as the first socket and count it in "slots used". The Lectern's warning says it takes the gun's first mod slot for good.
 - Old saves: a gun that had a hybrid and every slot full loses its last fitted mod on load (it goes back to the drawer).
 - Test `r301_hyb.json`: 5 slots full, bind: 4 mods left, room 4, a fifth fit refused.
+
+## 302. The five older classes learn variants, like the Gunner and the Mage
+- The user: the newer classes had stat talent trees; they should alter their abilities or give variants as the Mage and Gunner do.
+- `VARIANTS` now has gunslinger, brawler, engineer, sniper and bomber. Each has its F ability (key `f`, open at class level 1) and its four spells, at their own levels. Each slot has two variants (another way it works; one fitted at a time) and two alterations (always on once learned), at 30 and 20 class points. The Sniper's hook is on F and on 1, so it has one row (F); it is 4 rows. The talent trees are no longer used for them. Class points are counted against variants (`cpRaw`), so points spent on talents come back.
+- F variants: the old Training Yard's (Rapid Eye and Dead Calm, Long Charge and Shoulder Check, Overclock and Long Watch, Long Line and Landing Roll, Cluster Charge and Twin Satchel). `Meta.variant` reads the F pick, so `P.cv` works as before. F alterations: Full Chamber, Called Shot; Trample, Iron Hide; Incendiary Rounds, Quick Assembly; Quick Reel, Slingshot; Sticky Fire, Big Bang.
+- Spells:
+  - Gunslinger: Fan (Powder Rounds, Six for One; Speed Loader, Hobble), Ricochet (Scattershot, Long Bounce; Hot Lead, Tumble), Quick Hands (Snap Shot, Hair Trigger; Practiced Hands, Quick Step), High Noon (Quick Draw, Sunset; Holster, Branded).
+  - Brawler: Haymaker (Shockwave, Haul; Ringing, Split Knuckles), Whirlwind (Wide Arc, Long Spin; Serrated, Deflect), Battle Cry (War Cry, Terror; Big Lungs, Second Wind), Bloodrage (Iron Fists, Long Rage; Fury, Thick Blood).
+  - Engineer: Tesla (Arc Lance, Chain Coil; Long Coil, Lockdown), Mines (Heavy Mine, Shock Mines; Extra Mines, Firebomb Mines), Repair Drone (Patch Kit, Guard Drone; Armed Drone, Long Battery), Orbital (Sweeping Ray, Strike Package; Quick Lock, Scorched Earth).
+  - Sniper: Rift (Collapse, Long Tear; Exposed, Aftershock), Owl (Hawk, Sparrows; Talons, Spotter), Chopper (Rocket Pods, Long Patrol; Ground Crew, Incendiary).
+  - Bomber: Napalm (Fire Wall, Sticky Napalm; Slow Burn, Tar), Cluster (Big Bomblets, Firelets; More Bomblets, Concussion), Mortar (Creeping Barrage, Heavy Shell; Extra Shells, Incendiary Shells), Carpet (Crossing Runs, Firebombing; Long Run, Ground Crew).
+- Helpers: `CDK` (cooldown alterations), `refill(P)`, the `qhrate` and `brfist` buffs; marks use `E.markUntil`/`markAmt`; healing from these is one-off (Second Wind 15%, Patch Kit 35%), none from kills.
+- Training Yard labels use the key in capitals (F). Test `r302_vars.json` casts every ability of every class with each variant and all alterations: no errors. `r302_yard.json`: still.

@@ -762,7 +762,8 @@ export const Meta = {
   unlearnTalent(cls, id) { if (!this.canUnlearn(cls, id)) return false; const R = { ...this.talents(cls) }; R[id]--; if (!R[id]) delete R[id]; S.talents[cls] = R; dirty = true; this.save(); return true; },
   resetTalents(cls) { if (!S.talents || !S.talents[cls]) return; S.talents[cls] = {}; dirty = true; this.save(); },
   talentBranchRanks(cls, key) { return branchRanks(cls, key, this.talents(cls)); },
-  variant(cls) { const v = (S.variant || {})[cls] || ''; return v && this.trained(cls, v) ? v : ''; },
+  variant(cls) { if (VARIANTS[cls] && VARIANTS[cls].some((s) => s.key === 'f')) return this.varPick(cls, 'f');   // (NOTES 302) the F ability's variant is learned like the spells'
+    const v = (S.variant || {})[cls] || ''; return v && this.trained(cls, v) ? v : ''; },
   setVariant(cls, id) { if (id && !this.trained(cls, id)) return; S.variant = S.variant || {}; S.variant[cls] = id || ''; dirty = true; this.save(); },
   gnomeHome(id) { return unlockAll || this.levelsCleared() >= (UNLOCK_AT[id] ?? 999); },   // opened by clearing levels now (NOTES 111), not rescues
   // ---- the prize: what the last boss of a run holds. The player picks it at the Way Down from everything still lost

@@ -184,8 +184,8 @@ export function turretStats(P) {
   return {
     T, procs,
     tier: ev, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * (1 + 0.25 * ev), rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * (P.cv === 'over' ? 1.6 : 1) * (1 + 0.1 * ev), crit: s('CritChance'),
-    time: TURRET_TIME * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1) * (1 + 0.1 * ev), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
-    chains: (T.chains || 0) + Math.round(s('Pierce') + s('Ricochet')), range: T.range * (1 + P.stat('TurretRange')), steal: s('Lifesteal'), burn: P.stat('TurretBurn'),
+    time: TURRET_TIME * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1) * (1 + 0.1 * ev), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1) * (P.alt && P.alt('turCd') ? 0.75 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
+    chains: (T.chains || 0) + Math.round(s('Pierce') + s('Ricochet')), range: T.range * (1 + P.stat('TurretRange')), steal: s('Lifesteal'), burn: P.stat('TurretBurn') + (P.alt && P.alt('turFire') ? 0.6 : 0),   /* Incendiary Rounds (NOTES 302) */
   };
 }
 // ---- the shoulder turret's body, shared by the turret itself and the workbench. Built about its swivel: the mount below,

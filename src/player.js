@@ -132,7 +132,7 @@ export class Player {
   maxDash() { return 1 + Math.round(this.stat('DashCharges')); }
   maxAirJumps() { return 1 + Math.round(this.stat('ExtraJumps')); }
   dashCooldown() { return 1.8 / (1 + Math.max(0, this.stat('DashCooldown'))); }
-  grappleCooldown() { return 3 / (1 + Math.max(0, this.stat('GrappleCooldown'))); }
+  grappleCooldown() { return 3 / (1 + Math.max(0, this.stat('GrappleCooldown'))) * (this.alt && this.alt('hookCd') ? 0.6 : 1); }   // Quick Reel (NOTES 302)
   maxWallRun() { return 1.4 + this.stat('WallRunTime'); }
   // wall-run stamina: drains while on a wall, only comes back with your feet on the ground
   maxWallStam() { return 3 + this.stat('WallRunTime') * 2; }
@@ -923,7 +923,7 @@ export class Player {
     this.grappling = false;
     this.grappleCd = this.grappleCooldown() * (this.hookFast ? 0.6 : 1); if (this.cv === 'roll') this.rollT = 3;
     this.gravityScale = BaseGravity;
-    if (jump) { this.launch(V3(this.vel.x * 0.9, Math.max(this.vel.y, 0) + 700, this.vel.z * 0.9), true, true); this.airJumps = this.maxAirJumps(); }
+    if (jump) { const k = this.alt('hookSling') ? 1.3 : 1; this.launch(V3(this.vel.x * 0.9 * k, (Math.max(this.vel.y, 0) + 700) * k, this.vel.z * 0.9 * k), true, true); this.airJumps = this.maxAirJumps(); }   // Slingshot (NOTES 302)
     else { this.vel.multiplyScalar(0.8); this.vel.y += 250; }
   }
   doSlam() {
@@ -1180,6 +1180,10 @@ export class Player {
     if (t === 6) { this.wells.push({ at: at.clone(), t: 2.2, r: R, dmg }); G.fx.rune(at, R, N.color, 2.2); this.play('S_Grapple', 0.7, 0.5); return; }   // gravity: pull first, burst later
     const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.pos.distanceTo(at) < R + 40 * E.bodyScale);
     this.explodeAt(at, R, dmg, 0, true, false, N.color, null);
+    if (P && P.satchel) {   // (NOTES 302) Sticky Fire, Big Bang
+      if (this.alt('satFire')) this.gzones.push({ at: at.clone(), r: R * 0.8, t: 5, tick: 0, dps: dmg * 0.35 });
+      if (this.alt('satKnock')) for (const E of near()) { if (!E.isBoss) { E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(900).add(V3(0, 380, 0))); this.stun(E, 1); } }
+    }
     if (t === 1) { this.gzones.push({ at: at.clone(), r: R * 0.85, t: 6, tick: 0, dps: dmg * 0.45 }); for (const E of near()) E.applyBurn(dmg * 0.25, 4); }
     else if (t === 2) { for (const E of near()) E.applySlow(E.isBoss ? 0.35 : 0.75, E.isBoss ? 3 : 6); G.fx.frostBurst(at, R, N.color); }
     else if (t === 3) { const L = near(); let prev = null; for (const E of L) { if (!E.isBoss) { E.staggerT = Math.max(E.staggerT || 0, 2.5); E.applySlow(0.9, 2.5); } if (prev) G.fx.arc(prev.pos, E.pos, N.color); prev = E; } G.fx.shockStrike(at, R, N.color); G.fx.ring(at, R, N.color, 0.4); }
@@ -1582,7 +1586,7 @@ export class Player {
     if (this.spells) amount *= this.spells.taken();   // Stone Skin, Battle Cry
     buildHurt(this, source, amount);
     if (this.buildRank && this.buildRank.Bulwark > 2) amount *= 0.75;
-    if (this.rushGuardT > 0) amount *= 1 - this.stat('RushGuard');
+    if (this.rushGuardT > 0) amount *= 1 - Math.min(0.8, this.stat('RushGuard') + (this.alt('rushGuard') ? 0.4 : 0));   // Iron Hide (NOTES 302)
     const raw = amount;
     // Duelist's Sash: a blow that lands just as you swing is turned aside, and whoever threw it is left reeling
     if (melee && this.S.Parry && this.wield && !silent && this.game.time - (this.swingAt || -9) < 0.4) {
@@ -2792,7 +2796,7 @@ export class Player {
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
     if (id === 'gunslinger') {
       this.deadeyeT = (this.cv === 'fan' ? 3 : this.cv === 'calm' ? 6 : 5) + this.stat('AbilityDuration'); this.deadeyeExt = 0; this.abilityCd = this.abilityMax();
-      if (this.S.DeadeyeReload) { this.refillMags(); this.reloading = false; }
+      if (this.S.DeadeyeReload || this.alt('deFill')) { this.refillMags(); this.reloading = false; }   // Full Chamber (NOTES 302)
       this.play('S_PowerUp', 0.8, 1.3); this.fovKick += 6; G.banner('DEADEYE', lin(1, 0.8, 0.35), 1.2);
     } else if (id === 'brawler') {
       const f = safeN2(flat(dir.clone())); if (f.lengthSq() < 0.1) return;
@@ -2802,7 +2806,7 @@ export class Player {
     } else if (id === 'bomber') {
       const from = this.eye().addScaledVector(dir, 40).add(V3(0, -12, 0));
       const gt = this.cv === 'cluster' ? 4 : 5;   // Cluster Charge: the satchel is a cluster bomb
-      G.projectiles.spawn({ pos: from, vel: dir.clone().multiplyScalar(1100).add(V3(0, 280, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: GRENADES[gt].radius * (this.cv === 'twin' ? 0.75 : 1), gtype: gt, gravity: 1, bounces: 2, bounceDamp: 0.35, fuse: 1.5, life: 4, kind: 'Grenade', radius: 18, color: GRENADES[gt].color, procCoef: 0, fromProc: true });
+      G.projectiles.spawn({ satchel: true, pos: from, vel: dir.clone().multiplyScalar(1100).add(V3(0, 280, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: GRENADES[gt].radius * (this.cv === 'twin' ? 0.75 : 1), gtype: gt, gravity: 1, bounces: 2, bounceDamp: 0.35, fuse: 1.5, life: 4, kind: 'Grenade', radius: 18, color: GRENADES[gt].color, procCoef: 0, fromProc: true });
       this.abilityCd = this.abilityMax() * (this.cv === 'twin' ? 0.6 : 1); this.play('S_Dash', 0.6, 0.9); if (G.vm.jolt) G.vm.jolt(1.6);
     } else if (id === 'engineer') {
       // the shoulder turret comes out for a while and finds its own targets; the cooldown runs from now
@@ -2830,7 +2834,7 @@ export class Player {
         if (Math.hypot(E.pos.x - this.pos.x, E.pos.z - this.pos.z) > 150 + (E.hitR || E.radius) || Math.abs(E.pos.y - this.pos.y) > 260) continue;
         this.rushHits.add(E); this.meleeHitting = true;
         this.dealDamage(E, dmg, E.pos, this.rushDir, false, 1, false, 0, 0, 0, 0, [1, 0.6, 0.3]);
-        if (!E.dead && !E.isBoss) { E.applyKnock(this.rushDir.clone().multiplyScalar(700).add(V3(0, 320, 0))); if (pw > 0) E.staggerT = Math.max(E.staggerT || 0, 1.2); }
+        if (!E.dead && !E.isBoss) { E.applyKnock(this.rushDir.clone().multiplyScalar(700).add(V3(0, 320, 0))); if (pw > 0) E.staggerT = Math.max(E.staggerT || 0, 1.2); if (this.alt('rushStun')) this.stun(E, 1); }   // Trample (NOTES 302)
         this.addShake(0.25); G.hitstop = Math.max(G.hitstop || 0, 0.03);
       }
       this.inRush = false; this.meleeHitting = false;
