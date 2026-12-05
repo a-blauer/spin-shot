@@ -3,7 +3,7 @@
 // In the middle, the one picked, on the felt: its picture, its level ring, its special, and its sockets. Below, the
 // specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
 import { Meta } from './meta.js';
-import { MOD_MAX, modCost, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
+import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
 import { modOf, KEY_MODS, KEY_AT, gunDamage, GUN_DMG } from './mods.js';
@@ -209,7 +209,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     for (let i = 0; i < AT.length; i++) {
       if (i < o0) { const HyS = HyL[i]; h += `<div class="scol"><div class="sock full hyb" title="The hybrid is bound into this socket for good.">${ukLock('#e8d070')}<span class="pair">${modArt(HyS.a, { glow: false })}${modArt(HyS.b, { glow: false })}</span><b>Hybrid</b><small>Level ${HyS.lv}  bound</small></div></div>`; }
       else if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
-      else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
+      else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCostOf(id, lv);
         h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span>${!me && modNote(id, W) ? `<span class="bad" title="Does nothing on this gun. ${esc(modNote(id, W))}">!</span>` : ''}<i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `<span class="w">Rank up</span> ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
       else h += '<div class="sock empty">Empty</div>';
     }
@@ -258,7 +258,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
         if (!lv && Meta.modFound(M.id)) { const hy = Meta.hybridsWith(M.id);   /* (NOTES 291) one you had, gone into a hybrid (or used up): its name, and that you own none */
           h += `<div class="tag uk-parch gone" style="--h:${hue}"><span class="fit none">OWN NONE</span><div class="win">${modArt(M.id, { glow: false })}</div><b>${esc(M.name)}</b><p>${hy.length ? `Bound into the ${hy.map(esc).join(' and the ')}'s hybrid. ` : ''}Find another copy to use it here.</p></div>`; continue; }
         if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>${sp ? `Drops from enemies while you play the ${esc(K.name)}.` : 'Drops from enemies. Elites and bosses drop more.'}</p></div>`; continue; }
-        const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, spare = Meta.modSpare(M.id), home = !me && !on ? Meta.modHome(M.id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, M.id) : null;   // one gun at a time (NOTES 127)
+        const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCostOf(M.id, lv), can = !max && Meta.spores() >= c, spare = Meta.modSpare(M.id), home = !me && !on ? Meta.modHome(M.id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, M.id) : null;   // one gun at a time (NOTES 127)
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">EQUIPPED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
         const homes = me ? [] : Meta.modHomes(M.id);   // (NOTES 265) one you own fits every gun
         if (!me) h += `<div class="own"><span class="n">Fits every gun</span><span>${homes.length ? `On ${homes.map(esc).join(', ')}` : 'Not on a gun'}</span>${spare ? `<span>${spare} spare</span>` : ''}</div>`;

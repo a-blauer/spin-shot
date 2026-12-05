@@ -11,7 +11,7 @@ import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
 import { matOfLevel } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
-import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT } from './mods.js';
+import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
@@ -54,7 +54,7 @@ const RANGE = !!window.POLYSHOT_RANGE || params.has('range');   // the training 
 Meta.load(); Meta.setUnlockAll(TEST);
 if (TEST) import('./signatures.js').then((m) => { window.__sig = m; });
 if (TEST) window.__trn = TRAINING;
-if (TEST) { window.__DATA = DATA; window.__cosOfLevel = cosOfLevel; }
+if (TEST) { window.__DATA = DATA; window.__cosOfLevel = cosOfLevel; window.__modCostOf = modCostOf; }
 if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();

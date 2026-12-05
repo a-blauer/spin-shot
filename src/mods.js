@@ -136,6 +136,8 @@ export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
 export const modCost = (r) => Math.round(100 * Math.pow(1.7, Math.max(1, r) - 1));   // doubled (NOTES 145)
+// (NOTES 320) what a rank up costs for this mod: character mods 2x, Shield and Armor 3x
+export const modCostOf = (id, r) => { const M = modOf(id); return modCost(r) * (M && M.body ? (id === 'shield' || id === 'armor' ? 3 : 2) : 1); };
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
 // slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149). How many

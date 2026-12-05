@@ -13,7 +13,7 @@ import { MAT, PIECE, JEWEL_MAX, rankCost, rankMods } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost } from './mods.js';
+import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -717,7 +717,7 @@ export const Meta = {
     S.modsGun = S.modsGun || {};
     if (!this.modsOn(gun).includes(id)) { if (this.modsOn(gun).length >= this.modRoom(gun)) return false; this.bump('fits'); }
     const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.modRoom(gun)) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
-  upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
+  upgradeMod(id) { const lv = this.modLevel(id), c = modCostOf(id, lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
   clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] > was && CLASS_AT[k] <= n)); },
@@ -862,8 +862,8 @@ export const Meta = {
   payoffs(cls = this.cls()) { const sp = this.spores(), L = [], seen = new Set();
     const add = (t, c, k) => { if (c > 0 && !seen.has(t)) { seen.add(t); L.push({ t, c, k }); } };
     for (const g of this.loadout(cls)) { if (this.canEvolve(g)) add(`Evolve the ${g}`, EVOLVE_COST, 0); for (const H of this.hybridsOf(g)) if (H.lv < HYBRID_MAX) add(`The ${g}'s ${modOf(H.a).name} + ${modOf(H.b).name} hybrid to level ${H.lv + 1}`, hybridCost(H.lv), 2);
-      for (const id of this.modsOn(g)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); } }
-    for (const id of this.bodyModsOn(cls)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); }
+      for (const id of this.modsOn(g)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCostOf(id, lv), 1); } }
+    for (const id of this.bodyModsOn(cls)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCostOf(id, lv), 1); }
     // (NOTES 280) no Forge guns here: the Forge's gnome is the Jeweler now, and guns are not sold anywhere
     const can = L.filter((x) => x.c <= sp).sort((a, b) => a.k - b.k || a.c - b.c).slice(0, 3), next = L.filter((x) => x.c > sp).sort((a, b) => a.c - b.c)[0] || null;
     return { can, next, have: sp }; },

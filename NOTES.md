@@ -3158,3 +3158,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Now one number: spell damage, a percent. `spellBonus()` is a share (Spell Focus +4% a rank, +40% at rank 10; the Mage +1% for every 2 shield). `spellK()` = 1 + bonus, `spellPower()` = the level's base x (1 + bonus), so spells still keep up with the level on their own and the bonus counts the same everywhere. The Gunner's per-shot bonus is 15 x (1 + bonus) a shot (split across pellets).
 - Text: Spell Focus reads "+N% spell damage (your Q and your spells)"; the HUD stat sheet shows "Spell damage +N%"; the lobby line says the one percent and where it comes from. Kit lines no longer quote "N% of spell power as damage"; the Gunner, Mage, Imbue, Sentry and Drinking Skin lines say spell damage. The Engineer kit no longer says the turret grows from kills (NOTES 317).
 - Test `r319_sp.json`: +0.4 bonus gives spellK 1.4 on level 3. Lobby test clean, dg0 [82,[],[]].
+
+## 320. Character mods cost more to rank up
+- The user: character mods 2x as expensive to upgrade; Shield and Armor 3x.
+- mods.js `modCostOf(id, r)`: modCost(r) x 2 for body (character) mods, x 3 for Shield and Armor; gun, spell and keystone mods unchanged. Used by Meta.upgradeMod, the payoffs list and both places in the Mutation Bench that show a rank-up price.
+- From rank 1 / 5 / 9: gun mods 100 / 835 / 6,976; character mods 200 / 1,670 / 13,952; Shield and Armor 300 / 2,505 / 20,928. Ranks already bought are kept.
+- Test `r320_mc.json` (test hook `__modCostOf`). dg0 [82,[],[]], lobby test clean.

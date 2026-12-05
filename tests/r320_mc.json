@@ -1,0 +1,1 @@
+{"w":640,"h":360,"query":"","steps":[{"wait":600},{"js":"(()=>{const M=__meta.Meta; const s0=M.spores(); return JSON.stringify(['crit','vit','shield','armor','spellpow'].map(id=>[id, [1,5,9].map(r=>__modCostOf(id,r))]))})()"}]}
