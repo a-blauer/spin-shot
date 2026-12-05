@@ -3232,3 +3232,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: having to kill every enemy before the next event starts is annoying; allow about 25.
 - game.js tickRound: in a level (not endless, not a Behemoth), once the horde is all let out, the event starts with up to 25 of it still alive; and once the event is done, the finale (or the boss) starts with up to 25 still alive. They stay and fight on. Only the end of the level (the clear) still waits for every last one; a boss's death still takes the rest with it.
 - Test `r330_len.json`: with the horde out and 5 left, the event (hold) starts. r310 (Nightmare clear) and r322 (Brain) still pass. dg0 [82,[],[]].
+
+## 331. Classes top out at 15, level faster, and harder fights pay more
+- The user: no need for 50 class levels when everything is open by 10 to 15; harder enemies should give more class XP; classes still level too slowly.
+- meta.js: CLASS_MAX_LEVEL 15 (was 50). Class points 40 a level (was 10): 560 by level 15, and a class's whole Training Yard costs 500 (the Sniper's 400). A save past 15 counts as 15, and every level's points are more than before, so nothing learned is lost.
+- Class XP: a stretch gives 2.5 (was 1.25) times 1 + 12% for each point of the level's power past the first (hard mode at power 22: 3.5x). Kills add class XP: an elite 0.15, a champion 0.6, a boss 4 (a final boss 8) (`Meta.addClsXp`).
+- With one class and no elite kills: level 10 after five level clears, 15 after nine.
+- Class gear (each class's three pieces of clothing) comes at class levels 3, 8 and 13 (was 5, 15 and 25). The Engineer's turret gains 3.5% a level (was 1%), still +49% at the top. The lobby says "Level N of 15".
+- Test `r331_cls.json`. dg0 [82,[],[]], lobby test clean.

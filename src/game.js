@@ -685,7 +685,7 @@ export class Game {
       this.splitSaid = 0;
       if (!this.descent) this.pickups.spawn('MaxAmmo', loc.clone().add(V3(0, 0, 150)));
       if (!this.descent) this.pickups.spawn('MoneyBag', loc.clone().add(V3(0, 0, -150)), 1500 + this.round * 100);
-      Meta.bossKilled(!!E.boss.final, difficulty());
+      Meta.bossKilled(!!E.boss.final, difficulty()); if (this.player.cls) Meta.addClsXp(this.player.cls.id, E.boss.final ? 8 : 4);   // (NOTES 331) a boss is worth a lot of class XP
       if (E.boss.final && !this.range) this.levelComplete();
       // its fall: the world slows, it comes apart in fire, and the name goes up one last time
       this.hud.bossDown = { t: 0, name: E.boss.name }; this.hitstop = Math.max(this.hitstop || 0, 0.8); this.shakeAt(loc, 1600);

@@ -1,0 +1,1 @@
+{"w":320,"h":200,"query":"","steps":[{"wait":500},{"js":"(()=>{const M=__meta.Meta; const out=[]; for(let lv=1;lv<=20;lv++){ for(let s=0;s<5;s++) M.roundCleared(lv,'d','gunner',0); if(lv%5===0) M.addClsXp('gunner',4); out.push(M.clsLevel('gunner')); } return JSON.stringify({perLevel:out, cp:M.cp('gunner')})})()"}]}

@@ -180,7 +180,7 @@ export const turretType = (id) => TURRET_TYPES.find((t) => t.id === id) || TURRE
 export const TURRET_TIME = 10;
 // what the fitted parts add up to
 export function turretStats(P) {
-  const m = {}, procs = [], lvK = 1 + 0.01 * Math.max(0, Meta.clsLevel('engineer') - 1);   // no parts: what it has is its type, the class's own stats and (NOTES 317) +1% damage per Engineer class level past the first
+  const m = {}, procs = [], lvK = 1 + 0.035 * Math.max(0, Meta.clsLevel('engineer') - 1);   /* (NOTES 331) 3.5% a level, up to +49% at 15 */   // no parts: what it has is its type, the class's own stats and (NOTES 317) +1% damage per Engineer class level past the first
   const T = turretType(P.turretType), s = (k) => m[k] || 0;
   return {
     T, procs,

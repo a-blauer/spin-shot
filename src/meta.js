@@ -114,9 +114,9 @@ export const CLASS_LEVELS = [8, 25, 60];
 export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // Class levels (meta progression): every round or Descent room cleared playing a class counts toward its level. Level L
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
-export const CLASS_MAX_LEVEL = 50, CLASS_HP_PER_LEVEL = 5;
-export const CLS_XP_K = 1.25;
-export const CP_PER_LV = 10;   // (NOTES 277, 284) class points a class level gives: 490 by level 50, about a whole class's talents
+export const CLASS_MAX_LEVEL = 15, CLASS_HP_PER_LEVEL = 5;   // (NOTES 331) was 50: everything a class has is open well before that
+export const CLS_XP_K = 2.5;   // (NOTES 331) a stretch's class XP at power 1 (was 1.25); harder levels give more (roundCleared)
+export const CP_PER_LV = 40;   // (NOTES 277, 284, 331) class points a class level gives: 560 by level 15; a class's whole Training Yard costs 500
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
   { id: 'mage', name: 'Mage', rewards: [] },
@@ -540,7 +540,7 @@ export const Meta = {
   runSummary() { return { xp: run.xp, rank0: rankOf(run.xp0), unlocked: run.unlocked.slice(), info: this.rankInfo(), gold: run.gold || 0, ap: run.ap || 0, cp: run.cp || 0, contract: run.contractPaid || null }; },
   roundStarted(round, mapId) { this.best('bestRound', round); if (mapId) this.best('best_' + mapId, round); },
   // (NOTES 299) class levels come 25% faster
-  roundCleared(round, mapId, clsId, diff) { if (practice) return; if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId, CLS_XP_K); const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
+  roundCleared(round, mapId, clsId, diff) { if (practice) return; if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId, CLS_XP_K * (1 + 0.12 * Math.max(0, (round || 1) - 1)));   /* (NOTES 331) harder levels, more class XP */ const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
   bossKilled(final, diff) { if (practice) return; this.addCp(this.cls(), final ? CP_RATES.finalBoss : CP_RATES.boss); this.bump('bosses'); this.addXp(bossXp(final, diff)); this.addGold((final ? GOLD_RATES.finalBoss : GOLD_RATES.boss) * (DIFF_GOLD[diff] || 1), 'bosses'); },
   won(mapId, diff) { if (practice) return; this.bump('wins'); if (mapId) { this.bump('wins_' + mapId); this.best('clear_' + mapId, diff + 1); } this.save(); },
   // ---- maps
@@ -553,6 +553,8 @@ export const Meta = {
   // ---- classes
   clsRounds(id) { return S.stats['cls_' + id] || 0; },
   clsLevel(id) { return classLevelOf(this.clsRounds(id)).level; },
+  // (NOTES 331) class XP from a kill worth it: elites, champions and bosses
+  addClsXp(id, n) { if (practice || !id || !(n > 0)) return; const L0 = this.clsLevel(id); this.bump('cls_' + id, n); const L1 = this.clsLevel(id); if (L1 > L0) events.push({ type: 'clslevel', cls: id, level: L1 }); },
   clsLevelInfo(id) { return classLevelOf(this.clsRounds(id)); },
   clsHp() { return 0; },   // class levels no longer give max health (NOTES 131); they give spell power
   // ---- lookups
@@ -562,8 +564,8 @@ export const Meta = {
   // by a goal, or bought. Only what is owned can be worn.
   cosEarned(slot, id) { const I = cosItem(slot, id); return unlockAll || !I.need || !!S.cos[slot + ':' + I.id]; },
   cosPrice(slot, id) { const I = cosItem(slot, id); if (BODY_SLOTS.includes(slot) || I.need || (STARTER_COS[slot] || []).includes(I.id)) return 0; if (I.price) return I.price; const k = COSMETICS[slot].indexOf(I); return (COS_BASE[slot] || 200) + 40 * (k % 4); },
-  // (NOTES 285) a class's own three pieces of clothing (its old lessons' gear) come with its class level: 5, 15 and 25
-  classGear(slot, id) { const k = slot + ':' + id; for (const cls in TRAINING) for (const I of TRAINING[cls]) if (I.kind === 'gear' && I.cos === k) return { cls, at: [5, 5, 15, 25][I.tier] || 25 }; return null; },
+  // (NOTES 285) a class's own three pieces of clothing (its old lessons' gear) come with its class level: 3, 8 and 13 (NOTES 331)
+  classGear(slot, id) { const k = slot + ':' + id; for (const cls in TRAINING) for (const I of TRAINING[cls]) if (I.kind === 'gear' && I.cos === k) return { cls, at: [3, 3, 8, 13][I.tier] || 13 }   /* (NOTES 331) 3, 8 and 13 now that a class tops out at 15 */; return null; },
   cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; { const G = this.classGear(slot, I.id); if (G && this.clsLevel(G.cls) >= G.at) return true; } if (I.need && S.cos[slot + ':' + I.id]) return true;   // earned the old way (pieces with a need now drop too, NOTES 134)
      return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
