@@ -3272,3 +3272,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 337. Hybrids cost twice as much to level
 - The user: hybrid mods should cost 2x as much to level up. `hybridCost` = bindings x 600 x 2 (1,200 to 7,200 spores a level).
+
+## 338. Fan the Hammer: the revolver comes up in the left hand, and your gun keeps firing
+- The user: the Gunslinger's 1 ability should not stop you using your gun; draw the revolver in the left hand, and no raised open hand to cast it.
+- spellrun.js `goldDraw`/`goldShot`: Fan the Hammer and High Noon draw the golden Saloon Six in the left hand (viewmodel `dualOn(def, 0, gold, secs)`, the Dual Wield hold, 0.8 scale), for as long as their shots take, then it goes away (`offAuto`). Their shots come from its muzzle and kick it (`offKick`). They no longer swap out your gun, hold your fire (`fireCd`) or stop a reload, and their camera kick is gone (a little shake stays). No palm cast for either (`vm.cast` 'none').
+- `ViewModel.displayModel(..., gold)` builds the golden finish.
+- Test `r338_fan.json`: during the fan the left hand holds the revolver and the main gun fires 2 shots on held fire; 1.5 s later the revolver is put away. dg0 [82,[],[]].

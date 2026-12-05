@@ -788,9 +788,11 @@ export class ViewModel {
   }
   // ---- Dual Wield (NOTES 157): the other gun comes up in the left hand, held the way the right holds its own, and kicks
   // on its own shots. The left hand leaves the main gun's fore grip to hold it.
-  dualOn(def, tier = 0) {
-    if (this.offG && this.dualDef === def) return; this.dualOff(true);
-    let m; try { m = ViewModel.displayModel(this.game, def, tier); } catch (e) { return; }
+  // (NOTES 338) gold and secs: the Gunslinger's golden revolver, drawn in the left hand for a few seconds and put away again
+  dualOn(def, tier = 0, gold = false, secs = 0) {
+    if (this.offG && this.dualDef === def && !!this.dualGold === !!gold && !this.offOut) { if (secs > 0) this.offAuto = Math.max(this.offAuto || 0, secs); return; }
+    this.dualOff(true); this.dualGold = !!gold; this.offAuto = secs > 0 ? secs : 0;
+    let m; try { m = ViewModel.displayModel(this.game, def, tier, null, gold); } catch (e) { return; }
     const g = new THREE.Group(), sk = Meta.skin(); g.add(m);
     // a fist round the grip (hands.js), the cuff and the sleeve going down out of view
     const ax = [-Math.sin(d2r(14)), 0, -Math.cos(d2r(14))], F = fistParts([-3.3, 0, -0.6], ax, 2.6, [1, 0, 0]);
@@ -814,11 +816,12 @@ export class ViewModel {
   tickDual(dt) {
     const g = this.offG; if (!g) return;
     this.offT += dt; if (this.offOut) this.offOut += dt;
+    if (this.offAuto > 0) { this.offAuto -= dt; if (this.offAuto <= 0) { this.offAuto = 0; this.dualOff(); } }   // (NOTES 338) the golden revolver goes back in its holster
     const up = Math.min(1, this.offT / 0.25) * (this.offOut ? Math.max(0, 1 - this.offOut / 0.25) : 1), s = up * up * (3 - 2 * up);
     if (this.offOut && this.offOut > 0.25) { g.removeFromParent(); this.offG = null; this.dualDef = -1; return; }
     this.offKickV = Math.max(0, (this.offKickV || 0) - dt * 9);
     const p = this.gun.position, k = this.offKickV;
-    g.position.set(-p.x - 4, p.y - 22 * (1 - s) + 0.5, p.z + 3 * k); g.scale.setScalar(0.92);
+    g.position.set(-p.x - 4, p.y - 22 * (1 - s) + 0.5, p.z + 3 * k); g.scale.setScalar(this.dualGold ? 0.8 : 0.92);   /* (NOTES 338) the big golden revolver a little smaller */
     { const q = this.gun.quaternion; g.quaternion.set(q.x, -q.y, -q.z, q.w).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * k, 0, 0))); }   // the main gun's hold, mirrored to the left
     this.offFlash = Math.max(0, (this.offFlash || 0) - dt); g.visible = s > 0.02 && !this.hidden;
   }
@@ -1327,8 +1330,8 @@ export class ViewModel {
   }
 
   // Static copy of a weapon model (no hands, no flash) lit like the world: for wall-buy plaques.
-  static displayModel(game, def, tier = 0, cores = null) {
-    const vm = new ViewModel(game); vm.coresOverride = cores || [];
+  static displayModel(game, def, tier = 0, cores = null, gold = false) {
+    const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = !!gold;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
     vm.weaponDef = def; vm.weaponTier = tier; vm.noMerge = true;
     vm.build();
     vm.parts.forEach((o, i) => { o.userData.extra = i >= vm.gunPartCount; });

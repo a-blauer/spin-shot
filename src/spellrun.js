@@ -813,30 +813,34 @@ FX.quickhands = { go(I, n) {
   const h = I.hand(); I.G.fx.sparks(h, UP, GOLDC, 8); I.G.fx.flash(h, GOLDC, 60, 0.08, false); P.play('S_MagIn', 0.8, 1.35); P.play('S_Rack', 0.5, 1.4);
 } };
 const GOLD_GUN = 'Saloon Six';   // the Gunslinger's spell gun: the big revolver, in gold (viewmodel.spellGun)
+// (NOTES 338) it comes up in the left hand (the Dual Wield hold, viewmodel.dualOn) for the time the shots take, so the gun in
+// your right hand never stops: no raised palm, no lowered gun, no held fire or broken reload. Its shots come from its muzzle.
+const goldDraw = (G, secs) => { const d = G.data.weapons.findIndex((w) => w.name === GOLD_GUN); if (d >= 0 && G.vm.dualOn) G.vm.dualOn(d, 0, true, secs); };
+const goldShot = (G, P, k) => { if (G.vm.offKick && G.vm.offG) { G.vm.offKick(k); return G.vm.offMuzzle(); } return G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(); };
 FX.fan = { go(I, n) {
   const G = I.G, P = I.P, R = hn(I), N = n > 1 ? 10 : 6, v = P.vari('1'), k = v === 'fanBoom' ? 0.8 : v === 'fanFocus' ? 1.4 : 1;   // (NOTES 302) Powder Rounds, Six for One
   let L = I.inView(1900, 0.85).slice(0, N); if (v === 'fanFocus') { const F = I.aimTarget(2000, 0.2) || L[0]; L = F ? [F] : []; } if (!L.length) return false;
   if (P.alt('fanLoad')) I.after(0.22 + N * 0.065 + 0.1, () => refill(P));
-  if (G.vm.spellGun) G.vm.spellGun(GOLD_GUN, 0.22 + N * 0.065 + 0.45); P.fireCd = Math.max(P.fireCd, 0.22 + N * 0.065 + 0.3); P.reloading = false; P.play('S_Switch', 0.8, 1.3);   // (NOTES 220) out comes the golden revolver
+  goldDraw(G, 0.22 + N * 0.065 + 0.5); P.play('S_Switch', 0.8, 1.3);   // (NOTES 338) the golden revolver comes up in the left hand; the gun in the right keeps working
   for (let j = 0; j < N; j++) { const E = L[j % L.length];
-    I.after(0.22 + j * 0.065, () => { if (P.dead) return; if (G.vm.fire) G.vm.fire(0.9); const mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(); const T = I.ok(E) ? E : I.inView(1900, 0.85)[0]; if (!T) return;
+    I.after(0.22 + j * 0.065, () => { if (P.dead) return; const mz = goldShot(G, P, 0.9); const T = I.ok(E) ? E : I.inView(1900, 0.85)[0]; if (!T) return;
       const at = T.pos.clone().add(V3(rnd(-8, 8), (T.half || 50) * 0.4, rnd(-8, 8))); G.fx.tracer(mz, at, [1, 0.85, 0.45], 5, 0.07); G.fx.flash(mz, [1, 0.85, 0.5], 50, 0.05, false);
       I.hurt(T, R * (n > 1 ? 0.9 : 0.7) * k, at, at.clone().sub(mz).normalize(), [1, 0.85, 0.45]); G.fx.sparks(at, UP, [1, 0.85, 0.45], 4);
       if (v === 'fanBoom') I.blast(at, 120, R * 0.3, [1, 0.7, 0.3]); if (P.alt('fanHobble')) I.chill(T, 0.4, 2);
-      P.play('S_Revolver', 0.75, 1.05 + Math.random() * 0.1, 0.05); P.addKick(0.6, rnd(-0.4, 0.4)); P.addShake(0.15); }); }
+      P.play('S_Revolver', 0.75, 1.05 + Math.random() * 0.1, 0.05); P.addShake(0.12); }); }
 } };
 FX.ricochet = { go(I, n) { I.buff('ricochet', (n > 1 ? 12 : 8) * (I.P.vari('2') === 'ricLong' ? 2 : 1)); I.G.hud.floater(I.P.eye().add(I.aimDir().multiplyScalar(160)), 'RICOCHET', GOLDC, 1); I.P.play('S_Ricochet', 0.8, 1); } };
 FX.highnoon = {
   go(I, n) { const v = I.P.vari('4'), L = I.inView(3200, 1.0).slice(0, Math.ceil((n > 1 ? 16 : 10) * (v === 'hnDraw' ? 0.5 : 1))); if (!L.length) return false; I.st.hn = { t: v === 'hnDraw' ? 0.3 : 1, L, z: 0 };   // (NOTES 302) Quick Draw   // (NOTES 220) ten marks (it was six), sixteen upgraded
-    if (I.G.vm.spellGun) I.G.vm.spellGun(GOLD_GUN, 1 + L.length * 0.045 + 0.6); I.P.fireCd = Math.max(I.P.fireCd, 1 + L.length * 0.045 + 0.35); I.P.reloading = false; I.P.play('S_Switch', 0.8, 1.2); I.P.play('S_Bell', 0.7, 1.6); I.P.play('S_AimIn', 0.8, 0.8); I.G.fx.flash(I.P.pos, GOLDC, 200, 0.2, false); },
+    goldDraw(I.G, 1 + L.length * 0.045 + 0.7); I.P.play('S_Switch', 0.8, 1.2); I.P.play('S_Bell', 0.7, 1.6); I.P.play('S_AimIn', 0.8, 0.8); I.G.fx.flash(I.P.pos, GOLDC, 200, 0.2, false); },
   tick(I, n, dt) { const H = I.st.hn; if (!H) return; const G = I.G, P = I.P; H.t -= dt; H.z -= dt;
     if (H.t > 0) { if (H.z <= 0) { H.z = 0.1; for (const E of H.L) if (I.ok(E)) G.fx.add({ pos: E.pos.clone().add(V3(0, (E.half || 60) + 46, 0)), life: 0.12, size0: 52 - H.t * 16, size1: 52 - H.t * 16, rot: 45, c0: [1, 0.82, 0.3, 0.95], tex: 'FX_Cross', glow: 2.2 }); if (Math.random() < 0.6) P.play('S_SlotTick', 0.35, 1.4); } return; }
     I.st.hn = null; const R = hn(I);
-    H.L.forEach((E, j) => I.after(j * 0.045, () => { if (!I.ok(E) || P.dead) return; if (G.vm.fire) G.vm.fire(1.2); const mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(), at = E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
+    H.L.forEach((E, j) => I.after(j * 0.045, () => { if (!I.ok(E) || P.dead) return; const mz = goldShot(G, P, 1.2), at = E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
       G.fx.tracer(mz, at, [1, 0.9, 0.55], 7, 0.1); G.fx.flash(mz, GOLDC, 70, 0.06, false); G.fx.execute(at, [1, 0.8, 0.3]);
       I.hurt(E, R * (n > 1 ? 3 : 2.5), at, at.clone().sub(mz).normalize(), GOLDC); if (n > 1 || P.vari('4') === 'hnSun') I.blast(at, n > 1 ? 200 : 160, R * 0.8, [1, 0.7, 0.3]); if (P.vari('4') === 'hnSun') I.burn(E, R * 0.4, 3);   // Sunset
       if (P.alt('hnBrand') && I.ok(E)) { E.markUntil = G.time + 6; E.markAmt = Math.max(E.markAmt || 0, 0.2); } if (P.alt('hnFill') && j === H.L.length - 1) I.after(0.1, () => refill(P));
-      P.play('S_Revolver', 0.9, 0.85 + j * 0.02, 0.03); P.addKick(0.9, rnd(-0.5, 0.5)); P.addShake(0.25); })); },
+      P.play('S_Revolver', 0.9, 0.85 + j * 0.02, 0.03); P.addShake(0.2); })); },
   room(I) { I.st.hn = null; },
 };
 
@@ -1169,7 +1173,7 @@ export class Spellbook {
     if (r === false || typeof r === 'string') return r;
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
     if (this.P.jewel('castReload') && SPELL[k] && SPELL[k].kind === 'active' && this.G.time >= (this.P.castReloadT || 0) && this.P.topUp() > 0) { this.P.castReloadT = this.G.time + [15, 15, 12, 9][this.P.jewelRank('castReload')];   /* (NOTES 218) once every 15 s */ this.P.play('S_MagIn', 0.7, 1.3); this.G.fx.sparks(this.G.vm.muzzleWorld(), UP, [1, 0.85, 0.45], 5); }   // Lantern Ring
-    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, V = { m_fireball: P.vari('1'), bubble: P.vari('2'), storm: P.vari('3'), unload: P.vari('1'), sentry: P.vari('2'), imbue: P.vari('3') }[k], kind = { volley: 'volley', comet: 'comet', mirror: 'mirror', sanct: 'sanct', ball: 'ball', field: 'field', bstorm: 'bstorm', steady: 'steady', twin: 'sentry', mortar: 'sentry' }[V] || { unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild', dualwield: 'none' }[k] || 'push'; vm.cast(kind, { boomI: '#ff9a4a', pierceI: '#bfe6ff' }[V] || sp.hex); } }   // the cast, in first person (NOTES 139)
+    { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, V = { m_fireball: P.vari('1'), bubble: P.vari('2'), storm: P.vari('3'), unload: P.vari('1'), sentry: P.vari('2'), imbue: P.vari('3') }[k], kind = { volley: 'volley', comet: 'comet', mirror: 'mirror', sanct: 'sanct', ball: 'ball', field: 'field', bstorm: 'bstorm', steady: 'steady', twin: 'sentry', mortar: 'sentry' }[V] || { unload: 'unload', sentry: 'sentry', imbue: 'imbue', m_fireball: 'fireball', bubble: 'bubble', storm: 'storm', wildmagic: 'wild', dualwield: 'none', fan: 'none', highnoon: 'none' }[k] || 'push'; vm.cast(kind, { boomI: '#ff9a4a', pierceI: '#bfe6ff' }[V] || sp.hex); } }   // the cast, in first person (NOTES 139)
     return true;
   }
   // ---- once a frame
