@@ -224,6 +224,7 @@ async function boot() {
 // The training ground: the Descent's first room with its rules handed to range.js, a menu on M, and a damage meter
 let rangeUI = null;
 function startRange() {
+  Meta.setPractice(true);   // (NOTES 324) the Training Ground counts toward nothing
   game.descent.enter(1);
   game.range = new Range(game);
   game.hud.toasts = []; game.hud.banners = []; game.hud.roundBanner = null; game.tip = () => {};   // the room's welcome and the run's tips don't belong here
@@ -1459,6 +1460,7 @@ const vui = makeVillageUI({
   audio, preview: () => { ensureLock(); return lockR ? { R: lockR, canvas: lockCanvas } : null; }, thumb: (k, n) => modelThumb(k, n), cosThumbs: (root) => cosThumbs(root), cosPic: (slot) => !!COS_FRAME[slot] && !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined),
   entered: panelIn, left: panelOut, toast: (t, c) => hud.toast(t, c), looked: () => { Net.refreshPresence(); if (game) game.player.setBody(Meta.look()); },
   records: { html: recordsHTML, wire: recordsWire },
+  rangeGuns: () => game.villageRT.rangeGuns(), rangeEquip: (n) => game.villageRT.rangeEquip(n),   // (NOTES 324) the Firing Range's gun rack
   rigs: () => game.villageRT.rigs, seat: (k, i) => game.villageRT.seat(k, i), broadcast: (cz) => game.villageRT.broadcast(cz), me: () => (Net.active ? Net.name : myName()),
 });
 window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => { mode = 'title'; title.style.display = 'flex'; titleScene(); }; window.__metaOff = () => Meta.setUnlockAll(false); window.__levelFav = favOf; window.__dropPool = dropPool;   /* (NOTES 276) tests */ window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };

@@ -16,6 +16,7 @@ import { VARIANTS, varOf, varCost } from './variants.js';
 import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
+let practice = false;
 
 export const OLD_GONE = true;   // parts, buffs, heirlooms, machines and blades are no longer earned or shown (NOTES 127)
 // gun levels are in mods.js now (NOTES 116): 30 of them, opening mod slots and, at 30, the gun's special and a gold finish
@@ -354,6 +355,10 @@ function bestGun() { let b = 1; for (const n in S.gunXp) b = Math.max(b, gunLeve
 function xpOfGun(name) { return S.gunXp[name] || 0; }
 const gunRarity = (name) => { const W = DATA.weapons.find((w) => w.name === name); return W ? W.rarity : 'Rare'; };
 export const Meta = {
+  // (NOTES 324) practice: the Training Ground page and the town's Firing Range. Nothing you do there counts: no stats, no
+  // challenges, no renown, no class or gun XP, no spores, mods or anything else earned
+  setPractice(on) { practice = !!on; },
+  practice() { return practice; },
   load() {
     let old = false, preClaim = false;
     try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') { old = !o.got || typeof o.got !== 'object'; preClaim = !o.claimed || typeof o.claimed !== 'object'; S = Object.assign(fresh(), o); } } } catch (e) { S = fresh(); old = false; preClaim = false; }
@@ -497,8 +502,8 @@ export const Meta = {
   takeNotes() { const N = S.notes || []; if (N.length) { S.notes = []; dirty = true; this.save(); } return N; },   // one-off messages for the next visit to the village (NOTES 274)
   tipMark(k) { (S.tips = S.tips || {})[k] = 1; dirty = true; },
   tipsReset() { S.tips = {}; dirty = true; },
-  bump(k, n = 1) { S.stats[k] = (S.stats[k] || 0) + n; dirty = true; this.check(); },
-  best(k, v) { if (v > (S.stats[k] || 0)) { S.stats[k] = v; dirty = true; this.check(); } },
+  bump(k, n = 1) { if (practice) return; S.stats[k] = (S.stats[k] || 0) + n; dirty = true; this.check(); },
+  best(k, v) { if (practice) return; if (v > (S.stats[k] || 0)) { S.stats[k] = v; dirty = true; this.check(); } },
   check(silent) {
     let changed = false;
     for (const M of MILESTONES) {
@@ -529,15 +534,15 @@ export const Meta = {
     const xp = this.xp(), r = rankOf(xp), max = r >= RANKS.length, lo = rankXp(r), hi = max ? lo : rankXp(r + 1);
     return { rank: r, name: RANKS[r - 1].name, xp, into: xp - lo, span: hi - lo, max, next: max ? null : { rank: r + 1, name: RANKS[r].name, reward: rewardText(RANKS[r]) } };
   },
-  addXp(n) { n = Math.max(0, Math.round(n * mutXp())); if (!n) return; S.stats.xp = (S.stats.xp || 0) + n; run.xp += n; dirty = true; this.check(); },
+  addXp(n) { if (practice) return; n = Math.max(0, Math.round(n * mutXp())); if (!n) return; S.stats.xp = (S.stats.xp || 0) + n; run.xp += n; dirty = true; this.check(); },
   // ---- what a run reports
   beginRun() { run = { xp: 0, xp0: this.xp(), unlocked: [], gold: 0, goldWhy: {}, contract: this.contract(), contractPaid: null }; },
   runSummary() { return { xp: run.xp, rank0: rankOf(run.xp0), unlocked: run.unlocked.slice(), info: this.rankInfo(), gold: run.gold || 0, ap: run.ap || 0, cp: run.cp || 0, contract: run.contractPaid || null }; },
   roundStarted(round, mapId) { this.best('bestRound', round); if (mapId) this.best('best_' + mapId, round); },
   // (NOTES 299) class levels come 25% faster
-  roundCleared(round, mapId, clsId, diff) { if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId, CLS_XP_K); const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
-  bossKilled(final, diff) { this.addCp(this.cls(), final ? CP_RATES.finalBoss : CP_RATES.boss); this.bump('bosses'); this.addXp(bossXp(final, diff)); this.addGold((final ? GOLD_RATES.finalBoss : GOLD_RATES.boss) * (DIFF_GOLD[diff] || 1), 'bosses'); },
-  won(mapId, diff) { this.bump('wins'); if (mapId) { this.bump('wins_' + mapId); this.best('clear_' + mapId, diff + 1); } this.save(); },
+  roundCleared(round, mapId, clsId, diff) { if (practice) return; if (clsId) { const L0 = this.clsLevel(clsId); this.bump('cls_' + clsId, CLS_XP_K); const L1 = this.clsLevel(clsId); if (L1 > L0) events.push({ type: 'clslevel', cls: clsId, level: L1 }); if (mapId === 'descent') this.addCp(clsId, CP_RATES.room); } this.bump('rounds'); this.addXp(roundXp(round, diff)); this.addGold((mapId === 'descent' ? GOLD_RATES.room : GOLD_RATES.round) * (DIFF_GOLD[diff] || 1), 'rooms'); this.save(); },
+  bossKilled(final, diff) { if (practice) return; this.addCp(this.cls(), final ? CP_RATES.finalBoss : CP_RATES.boss); this.bump('bosses'); this.addXp(bossXp(final, diff)); this.addGold((final ? GOLD_RATES.finalBoss : GOLD_RATES.boss) * (DIFF_GOLD[diff] || 1), 'bosses'); },
+  won(mapId, diff) { if (practice) return; this.bump('wins'); if (mapId) { this.bump('wins_' + mapId); this.best('clear_' + mapId, diff + 1); } this.save(); },
   // ---- maps
   medal(mapId) { return Math.min(3, S.stats['clear_' + mapId] || 0); },
   bestRoundOn(mapId) { return S.stats['best_' + mapId] || 0; },
@@ -563,7 +568,7 @@ export const Meta = {
      return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
   // a dropped piece (NOTES 134): yours from now on
-  giveCos(slot, id) { const I = cosItem(slot, id); if (!I || this.cosOwned(slot, id)) return false; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.cos = S.owned.cos || {}; S.owned.cos[slot + ':' + I.id] = 1; this.bump('cosFound'); dirty = true; this.save(); return true; },
+  giveCos(slot, id) { if (practice) return false; const I = cosItem(slot, id); if (!I || this.cosOwned(slot, id)) return false; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.cos = S.owned.cos || {}; S.owned.cos[slot + ':' + I.id] = 1; this.bump('cosFound'); dirty = true; this.save(); return true; },
   buyCos(slot, id) { const I = cosItem(slot, id), p = this.cosPrice(slot, id); if (this.cosOwned(slot, id) || I.need || !p || !this.spend(p)) return false; S.owned.cos[slot + ':' + I.id] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
   // gold
   gold() { return this.spores(); },   // spores are the only currency now (NOTES 133); 'gold' is just the old name
@@ -672,7 +677,7 @@ export const Meta = {
   // fitted to any number of guns (each gun its own loadout, as many slots as levels cleared allow). A mod found again
   // is kept as a spare copy, to recycle into spores at the Mutation Bench.
   spores() { return S.spores || 0; },
-  addSpores(n) { S.spores = (S.spores || 0) + n; if (n > 0) S.stats.sporesEarned = (S.stats.sporesEarned || 0) + n; dirty = true; },
+  addSpores(n) { if (practice && n > 0) return; S.spores = (S.spores || 0) + n; if (n > 0) S.stats.sporesEarned = (S.stats.sporesEarned || 0) + n; dirty = true; },
   modLevel(id) { return (S.mods && S.mods[id]) || 0; },
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
   // (NOTES 291) a mod you no longer own comes off every gun and loadout set (binding a hybrid calls this; it had gone
@@ -684,7 +689,7 @@ export const Meta = {
   buyMod(id) { if (!SHOP_MODS.includes(id) || this.modLevel(id) > 0 || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
   // (NOTES 286) how many of the mods anyone can find (a class's own spell mods aside) you have found
   foundAll() { const F = S.found || {}; S.stats.modsFoundAll = MODS.filter((m) => !m.cls && F[m.id]).length; },
-  giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.foundAll(); this.save(); return true; },
+  giveMod(id) { if (practice) return; S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.foundAll(); this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },   // only a copy that is not on a gun
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
   // (NOTES 260) a gun's keystone: one socket, open from gun level KEY_AT; a keystone you own fits every gun
@@ -720,7 +725,7 @@ export const Meta = {
   upgradeMod(id) { const lv = this.modLevel(id), c = modCostOf(id, lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
-  clearLevel(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] > was && CLASS_AT[k] <= n)); },
+  clearLevel(n) { if (practice) return; S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] > was && CLASS_AT[k] <= n)); },
   levelPick() { return Math.max(1, Math.min((S.levels && S.levels.pick) || 1, this.levelsCleared() + 1)); },
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },
@@ -791,7 +796,7 @@ export const Meta = {
   rollPrize() { return this.prizeFor(this.difficulty()); },
   prizeName(P) { if (!P) return ''; if (P.kind === 'gnome') { const G = GNOMES.find((q) => q.id === P.id); return G ? `${G.name}, ${G.title}` : ''; } if (P.kind === 'machine') return MACHINE_NAMES[P.id] || ''; return 'a hoard of gold'; },
   // the boss is beaten: what it held comes home
-  rescue(P) {
+  rescue(P) { if (practice) return;
     if (!P) return false; S.town = S.town || { gnomes: {}, machines: {} };
     if (P.kind === 'gnome') { if (S.town.gnomes[P.id]) return false; S.town.gnomes[P.id] = 1; this.bump('rescued'); }
     else if (P.kind === 'machine') { if (S.town.machines[P.id]) return false; S.town.machines[P.id] = 1; this.bump('machines'); }
@@ -823,11 +828,11 @@ export const Meta = {
   // the Lectern's two resources
   // ---- the Jeweler (NOTES 130): level materials, pieces made and owned, and what is worn (2 rings, 1 amulet)
   matCount(id) { return (S.mats && S.mats[id]) || 0; },
-  addMat(id, n = 1) { if (!MAT[id]) return; S.mats = S.mats || {}; S.mats[id] = (S.mats[id] || 0) + n; this.bump('matsFound', n); dirty = true; },
+  addMat(id, n = 1) { if (practice) return; if (!MAT[id]) return; S.mats = S.mats || {}; S.mats[id] = (S.mats[id] || 0) + n; this.bump('matsFound', n); dirty = true; },
   spendMat(id, n = 1) { if (this.matCount(id) < n) return false; S.mats[id] -= n; dirty = true; return true; },
   // (NOTES 283) legendary guns, won from hard mode bosses: the gun's legendary version is yours for good
   legendary(gun) { return !!(S.legend && S.legend[gun]); },
-  setLegendary(gun) { S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); const L = 'Legendary ' + gun; S.gunXp = S.gunXp || {}; S.gunXp[L] = Math.max(S.gunXp[L] || 0, S.gunXp[gun] || 0); dirty = true; this.save(); },   // (NOTES 303) a gun of its own, at the plain gun's level
+  setLegendary(gun) { if (practice) return; S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); const L = 'Legendary ' + gun; S.gunXp = S.gunXp || {}; S.gunXp[L] = Math.max(S.gunXp[L] || 0, S.gunXp[gun] || 0); dirty = true; this.save(); },   // (NOTES 303) a gun of its own, at the plain gun's level
   legendaries() { return Object.keys(S.legend || {}); },
   jewelOwned(id) { return (S.jewels && S.jewels[id]) || 0; },
   canCraft(id) { const P = PIECE[id]; return !!P && this.gnomeHome('forge') && this.gold() >= P.gold && Object.entries(P.cost).every(([m, n]) => this.matCount(m) >= n); },
@@ -873,7 +878,7 @@ export const Meta = {
   bestGunLevel() { return bestGun(); },
   gunSlots(name) { return modSlots(this.gunLevel(name), gunRarity(name)); },
   modRoom(name) { return Math.max(0, this.gunSlots(name) - this.hybridsOf(name).length); },   // (NOTES 301, 313) hybrids sit in the first slots for good
-  addGunKill(name, xp = 1) {
+  addGunKill(name, xp = 1) { if (practice) return;
     const before = this.gunLevel(name);
     S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;
     const after = this.gunLevel(name);

@@ -82,13 +82,14 @@ export function makeVillageUI(H) {
     if (kind === 'gunshop') h = renderJeweler();   // the Forge is the Jeweler now (NOTES 130)
     else if (kind === 'shop') h = renderShop();
     else if (kind === 'lectern') h = renderLectern();
+    else if (kind === 'rangeguns') h = renderRangeGuns();
     else if (kind === 'trainer') h = renderTrainer();
     else if (kind === 'records') h = H.records.html();   // the Hall of Records (main.js draws it: it holds the ranks and rewards)
     else h = renderCasino();
     const bar = ['slots', 'roulette', 'blackjack', 'dice'].includes(kind); el.classList.toggle('bar', bar);
     villageTheme(); el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card uk-cab k-${kind}">${ukCorners()}${h}</div>`;   // the earthy kit (village_theme.js, NOTES 125)
     el.querySelector('.vp-x').onclick = (e) => { e.stopPropagation(); close(); };
-    if (kind === 'gunshop') wireJeweler(); else if (kind === 'shop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
+    if (kind === 'gunshop') wireJeweler(); else if (kind === 'shop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'rangeguns') wireRangeGuns(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
   }
 
   // ------------------------------------------------------------------ the shop
@@ -247,6 +248,16 @@ export function makeVillageUI(H) {
     h += '</div></div></div>';
     return h;
   }
+  // ---- the Firing Range's gun rack (NOTES 324): every gun you own; pick one and it goes into your hands at once
+  function renderRangeGuns() {
+    const G = Meta.ownedGuns ? Meta.ownedGuns() : [], cur = H.rangeGuns ? H.rangeGuns() : [];
+    let h = head('Gun Rack', 'Pick any gun you own to try it here. It goes in your hand.');
+    h += `<div class="vp-body"><div class="vp-scroll"><div class="lxguns rgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;width:auto;max-height:none;overflow:visible">`;
+    for (const g of G) { const J = Meta.gunLevelInfo(g), on = cur[0] === g, held = cur.includes(g); h += `<div class="it gun lxg ${on ? 'sel' : ''}" data-rg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${on ? '  -  in your hand' : held ? '  -  carried' : ''}</span></div></div>`; }
+    h += '</div></div></div>';
+    return h;
+  }
+  function wireRangeGuns() { el.querySelectorAll('[data-rg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (H.rangeEquip) H.rangeEquip(b.dataset.rg); sound('S_UISelect', 0.6); close(); }; }); }
   function wireLectern() {
     el.querySelectorAll('[data-buymod]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (Meta.buyMod(b.dataset.buymod)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; });
     el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; bindSure = false; sound('S_UIMove', 0.5); render(); }; });

@@ -114,6 +114,7 @@ export class Village {
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[F] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
     use('mods', VSPOTS.mods.at, () => `[F] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
     use('wardrobe', VSPOTS.wardrobe.at, () => '[F] Wardrobe\nChange into anything you own', null);
+    use('rangeguns', VSPOTS.range.rack, () => '[F] Gun Rack\nPick any gun you own to try here', null, 240);   // (NOTES 324)
     use('wardrobe', VSPOTS.wardrobe.mirror, () => '[F] Mirror\nChange into anything you own', null);
     if (FEAT.casino) {
       use('roulette', VSPOTS.casino.roulette.at, () => '[F] Roulette', null);
@@ -194,7 +195,7 @@ export class Village {
     this.rng.seen.set(E, E.health); return E;
   }
   rangeIn() {
-    const g = this.g, P = g.player, R = this.rng, RS = VSPOTS.range; R.on = true;
+    const g = this.g, P = g.player, R = this.rng, RS = VSPOTS.range; R.on = true; Meta.setPractice(true);   // (NOTES 324) nothing here counts toward progress
     R.saved = { w: P.weapons.map((S) => Object.assign({}, S)), active: P.active };
     if (!P.cls || P.cls.id !== Meta.cls()) P.setClass(Meta.cls());
     const picks = Meta.loadout().map((n) => g.data.weapons.findIndex((w) => w.name === n)).filter((i) => i >= 0);
@@ -209,8 +210,17 @@ export class Village {
     R.meter.reset();
     g.hud.toast('Firing Range: you have your loadout guns. The damage you deal is counted at the top left. Walk out to put them away.', '#ffd27a');
   }
+  // (NOTES 324) the rack: the guns in your hands now, and swapping the one you hold for any gun you own
+  rangeGuns() { const P = this.g.player, D = this.g.data.weapons, a = P.weapons[P.active], L = P.weapons.filter((S) => S.def >= 0).map((S) => D[S.def].name); return a && a.def >= 0 ? [D[a.def].name, ...L.filter((n) => n !== D[a.def].name)] : L; }
+  rangeEquip(name) {
+    const g = this.g, P = g.player, d = g.data.weapons.findIndex((w) => w.name === name); if (d < 0) return;
+    if (!this.rng.on) return;
+    const have = P.weapons.findIndex((S) => S.def === d); if (have >= 0) { P.switchTo(have); g.vm.setWeapon(d, 0, false); return; }
+    const S = P.weapons[P.active]; S.def = d; S.tier = 0; S.cores = []; S.mods = []; S.sg = null; P.refillAll(); P.recompute(); g.vm.setWeapon(d, 0, false);
+    this.rng.meter.reset(); g.hud.toast(`${name} in your hand`, '#ffd27a');
+  }
   rangeOut() {
-    const R = this.rng; if (!R.on) return; R.on = false; const g = this.g, P = g.player;
+    const R = this.rng; if (!R.on) return; R.on = false; const g = this.g, P = g.player; Meta.setPractice(false);
     for (const S of R.slots) { const E = S.E; if (E && !E.dead) { E.dead = true; E.remove = true; if (E.puppet) E.puppet.visible = false; } }
     R.slots = []; R.seen.clear();
     if (R.saved) { R.saved.w.forEach((o, i) => { if (P.weapons[i]) Object.assign(P.weapons[i], o); }); P.active = R.saved.active; R.saved = null; P.recompute(); }

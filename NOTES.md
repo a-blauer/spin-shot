@@ -3185,3 +3185,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - hud.js `drawRangeHud`: in the range the village HUD shows the gun's sights and ammo, the damage numbers, and a board: damage a second now, average since your first hit, total (then the last fight's average, best second and total).
 - net.js: range dummies are each player's own: the host does not send them, and a guest in the village ignores enemy packets.
 - Test `r323_rng.json`: enter, two loadout guns, 9 dummies; firing for 4 s counts damage; walking out clears them and hides the gun. Village clip/float scans: nothing new in the range; floating 0. dg0 [82,[],[]], lobby test clean.
+
+## 324. Practice counts for nothing; a gun rack at the Firing Range
+- The user: the Training Ground was completing challenges; it must give no progress or XP. And at the range, let players pick any of their guns easily.
+- meta.js `setPractice` / `practice()`: while on, bump, best, addXp, roundCleared, bossKilled, won, giveMod, addMat, giveCos, rescue, clearLevel, addGunKill, setLegendary and earning spores do nothing. So no stats, challenges, renown, class or gun XP, spores, mods or drops. Spending still works. On for the whole Training Ground page (startRange) and while you are in the town's Firing Range (rangeIn / rangeOut).
+- The Firing Range has a Gun Rack station by the south rack ([F]): a window of every gun you own (village_ui `rangeguns`); pick one and it goes into your hand (into the slot you hold; a gun you already carry is switched to), and the damage board starts again.
+- Test `r324_rg.json`: in the range, bump / addXp / addSpores / gun XP change nothing; the rack puts the Widowmaker in hand; leaving turns practice off. dg0 [82,[],[]], lobby and range tests clean.

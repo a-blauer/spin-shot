@@ -92,7 +92,7 @@ export const VSPOTS = {
   // the market cart, one with the standing stones
   folk: [[-150, -205, -1.39], [95, -250, 1.75], [1990, -1330, 0.15], [FIRE[0] + 255, FIRE[1] + 52, 1.37], [560, 920, 1.02], [GROVE[0] - 140, GROVE[1] - 560, -2.6]],
   fire: FIRE,
-  range: { ...RNG, lanes: RLANES, sign: [RNG.x1 - 40, RNG.cy] },   // (NOTES 323) village.js stands the targets and hands you your guns here
+  range: { ...RNG, lanes: RLANES, sign: [RNG.x1 - 40, RNG.cy], rack: [RNG.x1 - 260, RNG.y0 + 120] },   // (NOTES 323) village.js stands the targets and hands you your guns here
   signs: [],   // painted signs: { kind, o, at: [x, y, z], face: [x, y], h, glow } (filled in as the village is built; hung by village.js)
   smoke: [],   // chimney tops, for the smoke
 };
