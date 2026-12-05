@@ -3168,3 +3168,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 321. Spell Focus: twice the value, twice the price
 - The user: double Spell Focus's value and make it 2x price.
 - +8% spell damage a rank (+80% at rank 10; was +4%). Rank ups cost 4x a gun mod's (twice the character-mod 2x): 400 / 3,340 / 27,904 from ranks 1 / 5 / 9. The lobby line says 8% a rank.
+
+## 322. The Brain (and the Behemoth) can't get stuck in the air
+- The user: the Brain rose, stayed immune and never came down; the party had to quit.
+- Ways the fight could hang, all closed:
+  - The Brain is found by `g.boss`. If the boss slot pointed at something else, `brainE()` was null: in the rise phase the clock held at 0 for good (raised and immune). `brainE()` now finds the Brain among the enemies and puts it back in the slot; the rise clock waits on `brainE()`.
+  - Sever phase: a Node that left the fight without dying stayed "alive" in its slot and could never be cut, and a missing Node with no cut timer never grew back. Both now regrow (`work`).
+  - Wipe phase (enrage or the final stand timer): its lethal markers went off once. Anyone who lived through them (in the air, out of reach, or not taking damage) left the fight hanging with the Brain up and immune. The wipe now goes off again every 4 s while anyone is alive. Same for the Behemoth's wipe (raid.js).
+- Test `r322_hive.json` (level 12 solo): boss slot stolen, then found again; a Node removed, then regrown; all five cut, the Brain drops (phase 3); enrage forces the wipe and it repeats. dg0 [82,[],[]].

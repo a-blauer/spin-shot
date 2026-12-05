@@ -371,6 +371,8 @@ export class Raid {
         if (this.t > RAID.dmgT) this.purge(dmgA); return;
       case PH.purge: if (this.t > 3) { this.go(PH.gather); this.bearT = 4; this.cycle++; } this.adds(dt, 0.6); return;
       case PH.final: this.finalLeft = Math.max(0, RAID.finalT - this.t); this.pressure(dt, dmgA, alive, 2.2); if (this.finalLeft <= 0) this.wipe('IT WILL NOT DIE'); return;
+      case PH.wipe: if (this.t > 4 && alive.length) this.wipe('THE DEEP TAKES YOU');   // (NOTES 322) again until it ends
+        return;
       default:
     }
   }

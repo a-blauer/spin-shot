@@ -115,7 +115,10 @@ export class Hive {
   me() { return this.g.net.me || 'me'; }
   players() { const g = this.g, L = [{ id: this.me(), pos: g.player.pos, vel: g.player.vel, dead: g.player.dead }]; for (const [k, G] of g.net.ghosts) if (G && G.pos) L.push({ id: k, pos: G.pos, dead: !!G.dead }); return L; }
   who(id) { return this.players().find((p) => p.id === id); }
-  brainE() { const B = this.g.boss; return B && B.boss && B.boss.name === 'The Hive Mind' ? B : null; }
+  brainE() { const g = this.g, is = (B) => B && B.boss && B.boss.name === 'The Hive Mind';
+    if (is(g.boss)) return g.boss;
+    const B = g.enemies.find((E) => is(E) && !E.dead); if (B) g.boss = B;   // (NOTES 322) the boss slot was taken by something else: find the Brain again rather than hang in the air for good
+    return B || null; }
   solo() { return this.players().length < 2; }
 
   // ---------------------------------------------------------------- the visuals (every machine)
@@ -257,7 +260,7 @@ export class Hive {
   }
   say(t, col = [0.85, 0.6, 1], d = 3) { this.g.banner(t, col, d); }
   tick(dt) {
-    const g = this.g, time = g.time || 0; this.t += dt; if (this.ph === PH.rise && !this.g.boss) this.t = 0;   /* (NOTES 242) it does not start to rise until the fight has begun, so it rises once, not twice */
+    const g = this.g, time = g.time || 0; this.t += dt; if (this.ph === PH.rise && !this.brainE()) this.t = 0;   /* (NOTES 242) it does not start to rise until the fight has begun, so it rises once, not twice */
     if (this.host) this.run(dt);
     this.watch(); this.animate(dt, time);
     const E = this.brainE(); if (E) {
@@ -317,13 +320,17 @@ export class Hive {
       case PH.lift: this.adds(dt, 0.6); if (this.t > 3) { for (let k = 0; k < 5; k++) { if (this.nodes[k] && !this.nodes[k].dead) continue; this.growNode(k); } this.cut = [0, 0, 0, 0, 0]; this.go(PH.sever); } return;
       case PH.final: this.finalLeft = Math.max(0, WEB.finalT - this.t); this.driftT -= dt; if (this.driftT <= 0) { this.driftT = 6; this.drift = (this.drift + 2) % 5; }
         this.pressure(dt, dmg, alive, 1.8); this.infection(dt, dmg, alive, 15); if (this.finalLeft <= 0) this.wipe('IT WILL NOT DIE'); return;
+      case PH.wipe: if (this.t > 4 && alive.length) this.wipe('THE HIVE TAKES YOU');   // (NOTES 322) anyone who lived through it (in the air, out of reach, or not hurt) gets it again, so it always ends
+        return;
       default:
     }
   }
   // the work: a Node that dies is cut for a while, then grows back; all five cut at once is what it takes
   work(dt) {
     const g = this.g, T = this.regrowT();
-    for (let k = 0; k < 5; k++) { const N = this.nodes[k];
+    for (let k = 0; k < 5; k++) { let N = this.nodes[k];
+      if (N && !N.dead && !g.enemies.includes(N)) { this.nodes[k] = N = null; }   // (NOTES 322) gone from the fight without dying
+      if (!N && this.cut[k] <= 0) { this.growNode(k); continue; }   // missing and not cut: it grows back, or the fight could never go on
       if (N && N.dead && this.cut[k] <= 0) { this.cut[k] = T; this.nodes[k] = null; const n = this.cut.filter((c) => c > 0).length; g.audio.playAt('S_Explosion', this.w(...PODS[k]), 0.7, 0.8); g.fx.flash(this.w(PODS[k][0], PODS[k][1], 440), [0.7, 1, 0.4], 800, 0.4, true); if (n < 5) this.say(`A NODE IS CUT  ${n} / 5`, [0.7, 1, 0.4], 1.6); }
       else if (this.cut[k] > 0) { this.cut[k] -= dt; if (this.cut[k] <= 0 && !this.cut.every((c) => c > 0)) { this.cut[k] = 0; this.growNode(k); g.hud.toast('A node has grown back.', '#c8ff9a'); } } }
   }
