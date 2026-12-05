@@ -571,7 +571,7 @@ export const Meta = {
   // guns to start a run with
   gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? (AP_COST[W.rarity] || 4) * AP_SPORES : 0; },   // in spores (NOTES 277; was ascension points)
   ap() { return S.ap | 0; },
-  ownsGun(name) { if (GUNS_OUT.has(name)) return false; return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
+  ownsGun(name) { if (GUNS_OUT.has(name)) return false; if (/^Legendary /.test(name)) return this.legendary(name.slice(10));   /* (NOTES 303) a legendary is yours once its boss gives it */ return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
   gunState(name) { return this.ownsGun(name) ? 'owned' : this.gunLocked(name) ? 'locked' : 'buy'; },
   // forging a gun: its points spent, it is yours, to start any run with
   buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || !this.spend(p)) return false; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
@@ -822,7 +822,7 @@ export const Meta = {
   spendMat(id, n = 1) { if (this.matCount(id) < n) return false; S.mats[id] -= n; dirty = true; return true; },
   // (NOTES 283) legendary guns, won from hard mode bosses: the gun's legendary version is yours for good
   legendary(gun) { return !!(S.legend && S.legend[gun]); },
-  setLegendary(gun) { S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); dirty = true; this.save(); },
+  setLegendary(gun) { S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); const L = 'Legendary ' + gun; S.gunXp = S.gunXp || {}; S.gunXp[L] = Math.max(S.gunXp[L] || 0, S.gunXp[gun] || 0); dirty = true; this.save(); },   // (NOTES 303) a gun of its own, at the plain gun's level
   legendaries() { return Object.keys(S.legend || {}); },
   jewelOwned(id) { return (S.jewels && S.jewels[id]) || 0; },
   canCraft(id) { const P = PIECE[id]; return !!P && this.gnomeHome('forge') && this.gold() >= P.gold && Object.entries(P.cost).every(([m, n]) => this.matCount(m) >= n); },

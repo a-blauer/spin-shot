@@ -93,7 +93,7 @@ export function makeVillageUI(H) {
 
   // ------------------------------------------------------------------ the shop
   function shopItems(t) {
-    if (t === 'guns') return shopGuns().map((w) => ({ gun: true, name: w.name, w, state: Meta.gunState(w.name), price: Meta.gunPrice(w.name) })).sort((a, b) => ['owned', 'buy', 'locked'].indexOf(a.state) - ['owned', 'buy', 'locked'].indexOf(b.state) || a.price - b.price);
+    if (t === 'guns') return shopGuns().filter((w) => !w.legend).map((w) => ({ gun: true, name: w.name, w, state: Meta.gunState(w.name), price: Meta.gunPrice(w.name) })).sort((a, b) => ['owned', 'buy', 'locked'].indexOf(a.state) - ['owned', 'buy', 'locked'].indexOf(b.state) || a.price - b.price);
     const T = SHOP_TABS.find((q) => q.id === t), out = [];
     for (const slot of T.slots) for (const I of COSMETICS[slot]) { const own = Meta.cosOwned(slot, I.id), earn = !!I.need; out.push({ slot, I, name: I.name, state: own ? 'owned' : 'drop', src: cosSource(slot, I.id), price: 0 }); }   // clothes drop now, they are not sold (NOTES 134)
     return out;
@@ -203,7 +203,7 @@ export function makeVillageUI(H) {
   let lgun = '', lpick = [], bindSure = false;
   function renderLectern() {
     const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
-    const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hy = Meta.hybridOf(lgun), sg = SIGS()[lgun];
+    const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hy = Meta.hybridOf(lgun), sg = SIGS()[lgun.replace(/^Legendary /, '')];
     let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
     h += `<div class="vp-body"><div class="lx"><div class="lxguns">`;
     for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridOf(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? '  -  hybrid' : ''}</span></div></div>`; }

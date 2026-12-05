@@ -115,8 +115,8 @@ const FEEL_GUN = {
   'One-Armed Bandit': { odd: true, action: 'reels', shell: null, pos: 0.8, rise: 0.6, cam: { up: 0.36, snap: 0.42, side: 0.18, pat: 'S', taper: 0.07 }, flashTint: [1, 0.85, 0.4] },
 };
 export const gunFeel = (W) => {
-  const f = Object.assign({ action: 'none', weight: 1, flash: 1 }, FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle, FEEL_GUN[W.name] || {});
-  f.cam = Object.assign({ up: 0.4, snap: 0.5, side: 0.2, pat: 'rand', taper: 0, fov: 0 }, (FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle).cam, (FEEL_GUN[W.name] || {}).cam);
+  const f = Object.assign({ action: 'none', weight: 1, flash: 1 }, FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle, FEEL_GUN[W.legendOf || W.name] || {});
+  f.cam = Object.assign({ up: 0.4, snap: 0.5, side: 0.2, pat: 'rand', taper: 0, fov: 0 }, (FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle).cam, (FEEL_GUN[W.legendOf || W.name] || {}).cam);
   if (f.cycle === undefined) f.cycle = 0.08;
   if (f.shellAt === undefined) f.shellAt = 0;
   return f;
@@ -150,7 +150,7 @@ const TIER_PAL = [
 const TIER_GLOW = [0, 0xF2C43A, 0xFF9A3A, 0xFF6A2A, 0xB8F06A, 0xFF9A2A];   // gold, lantern amber, ember, and the Blight's own green when it has fully turned
 
 export function buildGun(vm, W, tier, mastered = false) {
-  const N = W.name;
+  const N = W.legendOf || W.name;
   const BASE = PAL;
   // eslint-disable-next-line no-shadow
   const PAL_T = Object.assign({}, BASE);
@@ -209,7 +209,7 @@ export function sculptGeo(key, build) {
   g.userData.sculpt = key; sculptCache.set(key, g); return g;
 }
 function buildGunWith(vm, W, tier, PAL) {
-  const N = W.name;
+  const N = W.legendOf || W.name;
   const Accent = tier >= 5 ? C(W.color).lerp(new THREE.Color(0xC0123E), 0.55) : tier >= 4 ? C(W.color).lerp(new THREE.Color(0x2a7480), 0.3) :   /* (NOTES 283) legendary: the gun's colour gone to ruby */ tier >= 3 ? C(W.color).lerp(new THREE.Color(1, 1, 1), 0.1) : C(W.color);
   Accent.metal = ['Energy', 'Wonder'].includes(W.cls) ? 0.5 : 0.4;
   if (tier >= 5) Accent.grain = 2;   // (NOTES 283) a legendary's coloured panels are engraved too

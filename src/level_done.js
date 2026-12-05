@@ -44,6 +44,9 @@ const CSS = `
 #lvdone .cos i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
 #lvdone .bed { max-height: 60vh; overflow: auto; }
 #lvdone .foot { display: flex; justify-content: flex-end; }
+#lvdone .legw { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 0 0 2px #ffcd5a, 0 0 18px rgba(255,190,70,.35); }
+#lvdone .legw img { width: 200px; filter: drop-shadow(0 0 12px rgba(255,190,70,.7)); }
+#lvdone .legw h3 { margin: 0; color: #ffd76a; } #lvdone .legw b { display: block; font: 900 26px "Fraunces", serif; color: #fff2c8; } #lvdone .legw small { font: 700 14px "Nunito", sans-serif; color: #f4e7c8; }
 /* (NOTES 212) the leaderboard: everyone in the game, damage and kills, the best first */
 #lvdone .lb { display: grid; grid-template-columns: 26px 1fr 80px 100px; gap: 6px 12px; align-items: center; font: 700 18px "Barlow Condensed", sans-serif; color: #f4e7c8; }
 #lvdone .lb .hd { font-size: 13px; letter-spacing: 1.2px; color: #b8c890; }
@@ -67,9 +70,13 @@ function board(game) {
 }
 function build(game) {
   const D = game.descent, LV = D.level, P = game.player; if (!LV) return '';
+  { const lw = document.getElementById('legwin'); if (lw) lw.classList.remove('on'); }   // the reveal gives way to this screen, which shows the gun too
   const op = D.opened || [], nx = LV.n < levels().length ? levelOf(LV.n + 1) : null, mods = (P.modsRun || []).map((id) => MODS.find((m) => m.id === id)).filter(Boolean);
   let h = `<div class="uk-cab">${ukCorners()}<div class="top"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Level ${LV.n} clear</h1><small>${LV.name}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><div class="kills"><b>${(P.kills || 0).toLocaleString()}</b>kills  -  ${(P.headshots || 0).toLocaleString()} headshots</div></div>`;
   h += `<div class="row"><div class="ph"><img src="ui/levels/${LV.key}.webp" alt=""></div><div class="bed uk-felt">`;
+  { const LG = D.legendGot;   /* (NOTES 303) a hard mode won: the legendary, first */
+    if (LG && LG.gun) { let img = ''; try { img = game.gunThumb ? game.gunThumb('Legendary ' + LG.gun) : ''; } catch (e) { /* none */ } h += `<div class="legw">${img ? `<img src="${img}" alt="">` : ''}<div><h3>LEGENDARY GUN</h3><b>Legendary ${escH(LG.gun)}</b><small>A new gun of its own, beside your ${escH(LG.gun)}. Pick it in your loadout.</small></div></div>`; }
+    else if (LG && LG.spores) h += `<div class="legw"><div><h3>HARD MODE WON</h3><b>+${LG.spores.toLocaleString()} spores</b><small>You have every legendary this boss holds.</small></div></div>`; }
   if (op.length) h += `<h3>OPENED IN THIMBLEWICK</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
   else h += `<h3>${nx ? 'UNLOCKED' : 'THE VALLEY'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? ', with a boss at the end.' : '.'}` : ''}</small></div>`;
   h += `<h3>SPORES</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div>`;

@@ -1061,7 +1061,7 @@ export class ViewModel {
     this.spinAxis = null;
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
-    this.grading = true; let spec; try { spec = buildGun(this, W, Meta.legendary(W.name) && !this.goldGun ? 5 : this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30);   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
+    this.grading = true; let spec; try { spec = buildGun(this, W, W.legend && !this.goldGun ? 5 : this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30);   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
     const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
     // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
     const gloveOn = (grp, parts) => { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
@@ -1521,7 +1521,7 @@ export class ViewModel {
         else if (el === 'shock') this.fling(2, [0.8, 0.8, 0.8], c, 1.6, mz0.clone(), new THREE.Vector3(q(-70, 70), q(-30, 70), q(-40, 20)), new THREE.Vector3(0, 0, 0), 0.18, 0);
       }
     }
-    const name = (this.game.data.weapons[this.weaponDef] || {}).name, cls = this.cls, G0 = this.game, r = (a, b) => a + Math.random() * (b - a);
+    const name = (() => { const W0 = this.game.data.weapons[this.weaponDef] || {}; return W0.legendOf || W0.name; })(), cls = this.cls, G0 = this.game, r = (a, b) => a + Math.random() * (b - a);
     const ej = this.eject ? this.gun.worldToLocal(this.eject.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3(), mz = this.muzzle ? this.gun.worldToLocal(this.muzzle.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3();
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     if (this.Cards) { this.cardT = 0; for (const q of this.flash) q.visible = false; return; }

@@ -83,7 +83,7 @@ export class Descent {
   }
   // the level this trip is for (chosen at the portal), and its boss if it has one: tougher bosses deeper down the valley
   setLevel(n) {
-    this.endless = false; this.hard = false;   // (NOTES 270, 283) set again by the lobby after it picks the level
+    this.endless = false; this.hard = false; this.legendGot = null;   // (NOTES 270, 283) set again by the lobby after it picks the level
     this.level = levelOf(n);
     if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]]; }
   }
@@ -235,7 +235,7 @@ export class Descent {
     if (this.cleared) return;
     this.cleared = true; g.phase = 'Intermission'; g.phaseTimer = 0; this.seq++; this.zones = [];
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
-    this.progress();
+    this.progress(); this.legendWon();
     if (!LEVELS && this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
     if (LEVELS && this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
@@ -461,6 +461,15 @@ export class Descent {
   }
   // The run is won. The gun that did the most of it is marked for this difficulty, if it has not been already; if it
   // has, the mark goes to the next gun down that pulled its weight (a tenth of the run or more).
+  // (NOTES 303) a hard mode won: the legendary is given the moment the level is cleared (it waited for the door home,
+  // so leaving another way gave nothing), once, and shown big (main.js showLegend)
+  legendWon() {
+    if (!(LEVELS && this.hard && !this.endless && this.level) || this.legendGot) return this.legendGot;
+    Meta.bump('hardWins'); const G = this.legendGot = grantLegend(this.level); Meta.save();
+    if (this.g.onLegend) this.g.onLegend(G);
+    else { this.g.hud.toast(G.gun ? `Legendary ${G.gun}!` : `${G.spores.toLocaleString()} spores`, '#ffb040'); }
+    return G;
+  }
   reward() {
     if (this.result) return;
     const P = this.g.player, df = difficulty(), R = P.runDmg || {}, tot = Object.values(R).reduce((a, b) => a + b, 0) || 1;
@@ -476,9 +485,7 @@ export class Descent {
       const nm = Meta.prizeName(this.prize), P0 = this.prize;
       this.g.hud.toast(P0.kind === 'gnome' ? `${nm} is free, and on the way up to Thimblewick.` : P0.kind === 'machine' ? `${nm} is yours: it waits for you on every level from now on.` : `The boss's hoard: 600 gold.`, '#9affc0');
     }
-    if (LEVELS && this.hard && !this.endless) { Meta.bump('hardWins'); const G = grantLegend(this.level); res.legend = G;   // (NOTES 283) a hard mode boss: a legendary gun from its pool
-      this.g.hud.toast(G.gun ? `Legendary ${G.gun}! It hits a quarter harder and wears a legendary finish.` : `Every legendary this boss holds is yours: ${G.spores.toLocaleString()} spores instead.`, '#ffb040');
-      if (G.gun) this.g.banner(`LEGENDARY ${G.gun.toUpperCase()}`, [1, 0.7, 0.25], 4); }
+    if (LEVELS && this.hard && !this.endless) res.legend = this.legendWon();   // (NOTES 283, 303) given at the clear already; here only if it was not
     this.progress(); Meta.runWon('descent', this.g.mapId, df, mutators()); Meta.save();
   }
 
@@ -524,6 +531,6 @@ export class Descent {
       this.arrive(true);
       if (this.endless && LEVELS) this.open(true);   // (NOTES 270) a teammate's way home, open from the start too
     }
-    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.open(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
+    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.legendWon(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.open(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
   }
 }

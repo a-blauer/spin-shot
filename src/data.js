@@ -6,6 +6,14 @@ export const DATA = content;
 // name guns by their index) but are never offered, owned or shown. Guns have no rarity: every gun is Standard.
 export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Long Rider', 'Lawman AR', "Dragon's Breath", 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist']);
 for (const w of DATA.weapons) { w.rarity = 'Standard'; w.out = GUNS_OUT.has(w.name); }
+// (NOTES 303) a legendary gun is a gun of its own: 'Legendary Copperhead' beside the Copperhead, with its own level, mods
+// and keystone. Every one is added here, always in the same order, so the list's indexes (saves, the net protocol) agree
+// between players whatever they own. `legendOf` names the gun it is built from: its model, its feel and its special.
+export const LEGEND_BASES = ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter Horse', 'Lawman', 'Intervention', 'William Tell', 'Sawbuck', 'Homesteader', 'Stampede', 'Rustler', 'Iron Mule', 'Thresher', 'Gusher',
+  'Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'];
+export const legendName = (base) => 'Legendary ' + base;
+export const gunKey = (W) => (W && (W.legendOf || W.name)) || '';   // the gun a gun is built from (a legendary's plain gun, or itself)
+for (const b of LEGEND_BASES) { const w = DATA.weapons.find((q) => q.name === b); if (!w || DATA.weapons.some((q) => q.name === legendName(b))) continue; const L = JSON.parse(JSON.stringify(w)); L.name = legendName(b); L.legendOf = b; L.legend = true; DATA.weapons.push(L); }
 // buffs retired for doing the same job as another one. They keep their slot (saves and the net protocol index
 // upgrades by position) but are never offered again.
 const CUT = new Set(["Twin Mount", "Remote Detonator", "Coin Purse", "Paymaster", "Tax Collector", "Trade License", "Tyrant's Purse", "Master Key", "Surgeon's Kit", "Vampire Fang", "Trophy Rack", "Titan's Belt", "Hard Hat", "Second Skin", "Iron Lung", "Barrier Coil", "Close Quarters", "Sharpshooter's Creed", "Hot Streak", "High Ground", "Featherfall", "Wind Chime", "Cowboy Spurs", "Dash Blades", "Fuel Cell", "Wind Walker", "Tailwind Ribbon", "Rattlesnake Skin", "Momentum Core", "Vulture's Due", "Bounty Poster", "Wisp Jar", "Brass Knuckles", "Reaper's Whetstone", "Warlord's Banner", "Lead Weight", "Fencer's Glove", "Wide Swing", "Iron Curtain", "Powder Charge", "Reel Spring", "Grapple Shock", "Eagle Eye", "Haymaker", "Deep Pockets", "Tri-Tip", "Hex Bullets", "Sticky Dynamite", "Chain Reaction", "Avalanche", "Loose Wire", "Air Supremacy", "Hermes' Wings", "Massacre", "Cursed Coin", "Death Warrant", "Apex Predator", "Predator", "Opportunist", "Spotter's Scope", "Thick Skull", "Tool Belt", "Iron Gut", "Gun Belt", "Dead Aim", "Light Pack", "Knuckle Wraps", "Vanguard", "Split Rounds", "Overflow Rounds", "Hangman's Mask", "Overwatch", "Bigger Boom", "Spring Heels", "Thunderclap Boots", "Mantle Spikes", "Colossus"]);
@@ -131,7 +139,7 @@ export function rollUpgradeOfRarity(rarity, stacks) {
 }
 export function rollWeaponOfRarity(rarity, exA, exB) {   // guns have no rarity now (NOTES 168): any gun in the game you have unlocked
   const pool = [];
-  for (let i = 0; i < DATA.weapons.length; i++) { const w = DATA.weapons[i]; if (i !== exA && i !== exB && !w.out && !w.cash && !Meta.gunLocked(w.name)) pool.push(i); }
+  for (let i = 0; i < DATA.weapons.length; i++) { const w = DATA.weapons[i]; if (i !== exA && i !== exB && !w.out && !w.cash && !w.legend && !Meta.gunLocked(w.name)) pool.push(i); }
   return pool.length ? pool[randInt(0, pool.length - 1)] : DATA.weapons.findIndex((w) => w.name === 'Copperhead');
 }
 // The level is 15 rounds. Difficulty formulas were written for 25, so they read an effective round that covers the same climb.

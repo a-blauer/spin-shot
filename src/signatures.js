@@ -339,8 +339,8 @@ export const sigAmp = sig2Amp, sigAfter = sig2After;
 // behind level 30 with the rest, a Come-Back Kid was one boomerang that never came back and an Old Faithful had one
 // shot. Theirs is always on.
 const ODD = new Set(Object.keys(SIG2));
-export const sigCore = (name) => ODD.has(name);
-export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.name] && (globalThis.__sigAll || ODD.has(W.name) || Meta.gunMaxed(W.name)) && SIG[W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
+export const sigCore = (name) => ODD.has(String(name).replace(/^Legendary /, ''));
+export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.legendOf || W.name] && (globalThis.__sigAll || ODD.has(W.legendOf || W.name) || Meta.gunMaxed(W.name)) && SIG[W.legendOf || W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
 // a gun's own running state lives on its slot and is thrown away when the slot holds a different gun
 export function sigState(S) { if (!S.sg || S.sg.def !== S.def) S.sg = { def: S.def }; return S.sg; }
 // how much more often an on-hit part of kind `fx` goes off on this gun
@@ -390,7 +390,7 @@ export function sigDeath(p, E, head) {
 }
 
 // the card text every station shows: the gun's rule in a line
-for (const W of DATA.weapons) { const s = SIG[W.name]; if (s) { W.base = W.desc; W.desc = `${s.name}: ${s.short}`; } }
+for (const W of DATA.weapons) { const s = SIG[W.legendOf || W.name]; if (s) { W.base = W.desc; W.desc = `${s.name}: ${s.short}`; } }
 // (NOTES 259) the mods each live gun's special gets more from, shown under the special at the Mutation Bench
 export const READS = {
   'Saloon Six': ['mag', 'drum'], Copperhead: ['eldmg'], Sidewinders: ['split'], Rustler: ['dur'], 'Quarter Horse': ['bounce'], Lawman: ['mag', 'drum'],

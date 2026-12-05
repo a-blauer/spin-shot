@@ -117,7 +117,7 @@ export class Projectiles {
         G.audio.playAt('S_Splat', at, 0.8);
         if (G.player.pos.distanceTo(at) < P.splash + 40) G.player.receiveDamage(P.damage, P, false, P.slow, P.slow > 0 ? 2 : 0);
       } else if (P.gtype != null) G.player.grenadeBlast(P.gtype, at, P);
-      else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const dan = P.sx && P.sx.W && P.sx.W.name === 'Dynamite Dan', jump = !dan || !!(P.sx.sig && P.sx.sig.blastJump);   /* (NOTES 248) Dynamite Dan's sticks throw you only once it is evolved */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
+      else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const dan = P.sx && P.sx.W && (P.sx.W.legendOf || P.sx.W.name) === 'Dynamite Dan', jump = !dan || !!(P.sx.sig && P.sx.sig.blastJump);   /* (NOTES 248) Dynamite Dan's sticks throw you only once it is evolved */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
     } else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
     this.scene.remove(P.group);
   }
