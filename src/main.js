@@ -284,7 +284,7 @@ function showLegend(G) {
 @media (prefers-reduced-motion: reduce) { #legwin .rays, #legwin img { animation: none; } }`; document.head.appendChild(st); }
   if (G.gun) { const nm = 'Legendary ' + G.gun; let img = ''; try { img = modelThumb('gun', nm); } catch (e) { /* no picture */ }
     legEl.innerHTML = `<div class="lw"><div class="rays"></div><small>Legendary gun</small>${img ? `<img src="${img}" alt="">` : ''}<h2>${esc2(nm)}</h2><p>A new gun, added next to your ${esc2(G.gun)}. It deals 25% more damage and has the legendary finish. Pick it in your loadout at the portal.</p></div>`; }
-  else legEl.innerHTML = `<div class="lw"><div class="rays"></div><small>Hard mode won</small><h2>+${G.spores.toLocaleString()} spores</h2><p>You already have every legendary this boss holds.</p></div>`;
+  else legEl.innerHTML = `<div class="lw"><div class="rays"></div><small>Behemoth beaten</small><h2>+${G.spores.toLocaleString()} spores</h2><p>You already have every legendary this boss holds.</p></div>`;
   legEl.classList.remove('on'); void legEl.offsetWidth; legEl.classList.add('on');
   if (game) { game.audio.play('S_Jackpot', 1, 1); game.audio.play('S_PowerUp', 0.8, 0.8); game.hitstop = Math.max(game.hitstop || 0, 0.15); game.hud.toast(G.gun ? `Legendary ${G.gun}: a new gun in your loadout` : `+${G.spores.toLocaleString()} spores`, '#ffb040'); }
   clearTimeout(legT); legT = setTimeout(() => legEl.classList.remove('on'), 7500);
@@ -535,7 +535,7 @@ function recordsHTML() {
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
     const T = (k) => Meta.stat(k).toLocaleString();   // (NOTES 292) grouped; the old Survival numbers are gone
-    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Hard mode wins', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level events done', 'events']]],
+    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level events done', 'events']]],
       ['Fighting', [['Kills', 'kills'], ['Headshots', 'headshots'], ['Kills in the air', 'airKills'], ['Elites killed', 'eliteKills'], ['Champions killed', 'champs'], ['Bosses killed', 'bosses']]],
       ['Collecting', [['Renown', 'xp'], ['Spores earned', 'sporesEarned'], ['Legendary guns', 'legends'], ['Element reactions', 'reacts']]]];
     for (const [title, cells] of SEC) h += `<h4>${title}</h4><div class="rstats">${cells.map(([k, v]) => `<div><b>${T(v)}</b><span>${k}</span></div>`).join('')}</div>`;
@@ -949,7 +949,7 @@ function renderLobby() {
       h += '</div></div>';
     }
     h += '</section>';
-    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${hardOn && hardReady(cur) ? `${HARD_POWER}  -  Hard mode` : cur.power}${endlessOn && endlessOk(cur) && !hardOn ? '  -  Endless' : ''}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
+    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${hardOn && hardReady(cur) ? `${HARD_POWER}  -  Behemoth` : cur.power}${endlessOn && endlessOk(cur) && !hardOn ? '  -  Endless' : ''}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
   } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
     h += '<section><h3>THE RUN</h3>';

@@ -110,7 +110,7 @@ export class Village {
     const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
     use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[F] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
     use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[F] The Training Yard  -  Old Hobnail\nNew ways to use each class’s abilities' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
-    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[F] The Lectern  -  Mother Inkcap\nBindings: ${Meta.bindings()}  -  Psiloshards: ${Meta.shards()}`; }, null, 260, () => Meta.gnomeHome('lectern'));
+    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[F] The Lectern  -  Mother Inkcap${Meta.shards() ? `\nPsiloshards: ${Meta.shards()}` : ''}`; }, null, 260, () => Meta.gnomeHome('lectern'));
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[F] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
     use('mods', VSPOTS.mods.at, () => `[F] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
     use('wardrobe', VSPOTS.wardrobe.at, () => '[F] Wardrobe\nChange into anything you own', null);

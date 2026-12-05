@@ -13,7 +13,7 @@ import { MAT, PIECE, JEWEL_MAX, rankCost, rankMods } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost } from './mods.js';
+import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, GREATER_DMG, GREATER_SHARDS, GREATER_HY_SHARDS } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
@@ -115,7 +115,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // Class levels (meta progression): every round or Descent room cleared playing a class counts toward its level. Level L
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
 export const CLASS_MAX_LEVEL = 15, CLASS_HP_PER_LEVEL = 5;   // (NOTES 331) was 50: everything a class has is open well before that
-export const CLS_XP_K = 2.5;   // (NOTES 331) a stretch's class XP at power 1 (was 1.25); harder levels give more (roundCleared)
+export const CLS_XP_K = 1.25;   // (NOTES 335) halved again: 331's 2.5 levelled too fast. A stretch's class XP at power 1; harder levels give more (roundCleared)
 export const CP_PER_LV = 40;   // (NOTES 277, 284, 331) class points a class level gives: 560 by level 15; a class's whole Training Yard costs 500
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
@@ -214,8 +214,8 @@ export const ACHIEVEMENTS = [
   { const A = ACHIEVEMENTS.find((q) => q.id === 'dwin5'); if (A) A.need = VALLEY_LEVELS + BEH_AFTER.length; } }
 // (NOTES 286) the newer systems: hard mode and legendary guns, level events, jewelry ranks, endless, talents
 ACHIEVEMENTS.push(
-  { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat a Behemoth on hard mode', stat: 'hardWins', need: 1, renown: 2000 },
-  { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 8 Behemoths on hard mode (repeats count)', stat: 'hardWins', need: 8, renown: 5000 },
+  { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat a Behemoth', stat: 'hardWins', need: 1, renown: 2000 },
+  { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 8 Behemoths (repeats count)', stat: 'hardWins', need: 8, renown: 5000 },
   { id: 'legend1', group: 2, name: 'Legendary', desc: 'Win a legendary gun', stat: 'legends', need: 1, renown: 2000 },
   { id: 'legend10', group: 2, name: 'Hall of Legends', desc: 'Win 10 legendary guns', stat: 'legends', need: 10, renown: 6000 },
   { id: 'events10', group: 1, name: 'Eventful', desc: 'Finish 10 level events (squads, holds, carriers, surges)', stat: 'events', need: 10, renown: 1000 },
@@ -554,7 +554,7 @@ export const Meta = {
   clsRounds(id) { return S.stats['cls_' + id] || 0; },
   clsLevel(id) { return classLevelOf(this.clsRounds(id)).level; },
   // (NOTES 331) class XP from a kill worth it: elites, champions and bosses
-  addClsXp(id, n) { if (practice || !id || !(n > 0)) return; const L0 = this.clsLevel(id); this.bump('cls_' + id, n); const L1 = this.clsLevel(id); if (L1 > L0) events.push({ type: 'clslevel', cls: id, level: L1 }); },
+  addClsXp(id, n) { if (practice || !id || !(n > 0)) return; const L0 = this.clsLevel(id); this.bump('cls_' + id, n * 0.5);   /* (NOTES 335) halved */ const L1 = this.clsLevel(id); if (L1 > L0) events.push({ type: 'clslevel', cls: id, level: L1 }); },
   clsLevelInfo(id) { return classLevelOf(this.clsRounds(id)); },
   clsHp() { return 0; },   // class levels no longer give max health (NOTES 131); they give spell power
   // ---- lookups
@@ -851,7 +851,14 @@ export const Meta = {
   canRankJewel(id) { const P = PIECE[id], r = this.jewelRank(id); if (!P || !r || r >= JEWEL_MAX || !this.gnomeHome('forge')) return false; const C = rankCost(P, r); return this.gold() >= C.gold && Object.entries(C.mats).every(([m, n]) => this.matCount(m) >= n); },
   rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); if (r + 1 >= JEWEL_MAX) this.bump('jewel3'); dirty = true; this.save(); return true; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
-  shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
+  shards() { return S.shards || 0; }, addShards(n) { if (practice && n > 0) return; S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
+  // (NOTES 334) greater mods. S.greater[id] stays with the mod for good (a spare that takes its place, or a copy found again,
+  // is greater too); a hybrid's is H.g. The damage they add: GREATER_DMG at the top rank, a share of it below.
+  greater(id) { return !!(S.greater && S.greater[id]); },
+  greaterDmg(id, lv) { if (!this.greater(id)) return 0; const M = modOf(id); return GREATER_DMG * (M && M.key ? 1 : Math.min(MOD_MAX, lv === undefined ? this.modLevel(id) : lv) / MOD_MAX); },
+  hyGreaterDmg(H, lv) { return H && H.g ? GREATER_DMG * Math.min(HYBRID_MAX, lv === undefined ? H.lv : lv) / HYBRID_MAX : 0; },
+  enhanceMod(id) { if (!this.modLevel(id) || !modOf(id) || this.greater(id) || this.shards() < GREATER_SHARDS) return false; S.shards -= GREATER_SHARDS; S.greater = S.greater || {}; S.greater[id] = 1; this.bump('greaterMade'); dirty = true; this.save(); return true; },
+  enhanceHybrid(gun, i = 0) { const H = this.hybridsOf(gun)[i]; if (!H || H.g || this.shards() < GREATER_HY_SHARDS) return false; S.shards -= GREATER_HY_SHARDS; H.g = 1; this.bump('greaterMade'); dirty = true; this.save(); return true; },
   // a gun's hybrids: a list of { a, b, lv }. Each is made for good and takes one of the gun's mod slots; the two mods go back to rank 1.
   // (NOTES 313) a gun can hold as many as it has mod slots (and always at least one)
   hybridsOf(gun) { const H = S.hybrid && S.hybrid[gun]; return Array.isArray(H) ? H : H ? [H] : []; },
@@ -859,7 +866,8 @@ export const Meta = {
   canHybrid(gun) { const n = this.hybridsOf(gun).length; return n === 0 || n < this.gunSlots(gun); },
   makeHybrid(gun, a, b) {
     const A = modOf(a), B = modOf(b); if (!gun || !this.canHybrid(gun) || !A || !B || a === b || A.body || B.body || this.modLevel(a) < MOD_MAX || this.modLevel(b) < MOD_MAX) return false;
-    S.hybrid = S.hybrid || {}; S.hybrid[gun] = this.hybridsOf(gun).concat([{ a, b, lv: 1 }]);
+    const g = this.greater(a) && this.greater(b) ? 1 : 0;   /* (NOTES 334) two greater mods make a greater hybrid; a greater mod bound in is used up, greatness and all */
+    S.hybrid = S.hybrid || {}; S.hybrid[gun] = this.hybridsOf(gun).concat([g ? { a, b, lv: 1, g } : { a, b, lv: 1 }]); if (S.greater) { delete S.greater[a]; delete S.greater[b]; }
     if (S.modsGun && S.modsGun[gun]) S.modsGun[gun] = this.modsOn(gun);   // (NOTES 301) it takes a slot: the last mod fitted comes off if they were all full
     for (const id of [a, b]) { if (this.modSpare(id) > 0) { S.modSpare[id]--; S.mods[id] = 1; } else delete S.mods[id]; this.unfitEverywhere(id); }   // used up (NOTES 127): a spare copy, if there is one, takes its place at rank 1
     this.bump('hybrids'); dirty = true; this.save(); return true;

@@ -136,6 +136,24 @@ const CSS = `
 #vpanel .lxm.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
 #vpanel .lxm.lxbuy { width: 118px; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; } #vpanel .lxm.lxbuy span { font: 600 12px "Barlow Condensed", sans-serif; } #vpanel .lxm.lxbuy .vp-btn { padding: 5px 10px; font-size: 14px; margin: 2px 0 0; }
 #vpanel .lxm .modart { width: 68px; height: 68px; display: block; margin: 0 auto; } #vpanel .lxm b { font: 700 13px "Fraunces", serif; }
+/* (NOTES 334) the Lectern's tabs and its psiloshard page */
+#vpanel .lxtabs { display: flex; gap: 6px; margin-bottom: 6px; } #vpanel .lxtabs .vp-tab { flex: 1 1 auto; padding: 7px 6px; font: 700 14px "Fraunces", serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; } #vpanel .lxtabs .vp-tab b { font: 700 16px "Barlow Condensed", sans-serif; }
+#vpanel .psp { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 6px; text-align: center; } #vpanel .psp p { margin: 0; font-size: 14px; line-height: 1.45; color: #e6dac0; } #vpanel .psp .dim { color: #b8a888; }
+#vpanel .pspic { width: 150px; height: 150px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgba(190,140,255,.35), rgba(120,70,200,.08) 60%, transparent 70%); }
+#vpanel .pscount { display: flex; align-items: baseline; gap: 8px; } #vpanel .pscount b { font: 900 44px "Fraunces", serif; color: #e6d2ff; line-height: 1; } #vpanel .pscount span { font: 700 18px "Fraunces", serif; color: #cdb8f0; }
+#vpanel .pscost { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.22); font-size: 14px; color: #e6dac0; text-align: left; } #vpanel .pscost span { display: flex; width: 44px; } #vpanel .pscost b { font: 700 20px "Barlow Condensed", sans-serif; color: #e6d2ff; width: 14px; }
+#vpanel .psdet { position: sticky; top: -16px; z-index: 2; width: 100%; box-sizing: border-box; } #vpanel .psdet.empty p { color: #c8b8a0; font-style: italic; }
+#vpanel .psdet.isgr { box-shadow: inset 0 0 0 2px #b88cff, 0 0 22px rgba(170,120,255,.35), 0 2px 0 rgba(0,0,0,.45); }
+#vpanel .pshead { display: flex; align-items: center; gap: 14px; } #vpanel .pshead .modart { width: 84px; height: 84px; } #vpanel .pshead .pair { display: flex; } #vpanel .pshead .pair .modart { width: 70px; height: 70px; }
+#vpanel .pshead h3 { margin: 0; font: 900 26px "Fraunces", serif; color: #f4e7c8; } #vpanel .psdet.isgr .pshead h3 { color: #e6d2ff; } #vpanel .pshead span { color: #c8c098; font-size: 14px; }
+#vpanel .psvs { display: grid; grid-template-columns: 1fr auto 1.2fr; gap: 10px; align-items: stretch; width: 100%; } #vpanel .psvs.one { grid-template-columns: 1fr; }
+#vpanel .psvs > div { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.25); } #vpanel .psvs > i { align-self: center; font: 900 34px "Fraunces", serif; color: #b88cff; font-style: normal; }
+#vpanel .psvs h5 { margin: 0 0 4px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: 1px; color: #b8a888; } #vpanel .psvs .gr { background: linear-gradient(180deg, rgba(120,70,200,.35), rgba(60,30,110,.35)); box-shadow: inset 0 0 0 1.5px rgba(190,150,255,.5); } #vpanel .psvs .gr h5 { color: #d8c0ff; }
+#vpanel .psvs p { margin: 0; font-size: 15px; } #vpanel .psvs .add { margin-top: 4px; font: 700 20px "Barlow Condensed", sans-serif; color: #f0e2ff; } #vpanel .psvs small { color: #c8b8e0; font-size: 13px; }
+#vpanel .vp-card.uk-cab .vp-btn.psgo, #vpanel .vp-btn.psgo { background: linear-gradient(180deg, #c9a6ff, #8a5ad8 55%, #6a3fb8); color: #1a0d2e; box-shadow: inset 0 1px 0 #efe2ff, 0 2px 0 #3e2370; } #vpanel .psbtns { display: flex; gap: 8px; }
+#vpanel .lxm.psc { width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; } #vpanel .lxm.psc span { font: 600 12px "Barlow Condensed", sans-serif; color: #c8c098; } #vpanel .lxm.psc .pair { display: flex; } #vpanel .lxm.psc .pair .modart { width: 50px; height: 50px; }
+#vpanel .lxm.psc.gr { background: linear-gradient(180deg, rgba(120,70,200,.4), rgba(50,25,90,.4)); box-shadow: inset 0 0 0 1.5px rgba(190,150,255,.65), 0 0 12px rgba(170,120,255,.3); } #vpanel .lxm.psc.gr span { color: #e0ccff; font-weight: 700; }
+#vpanel .lxm.psc.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
 #vpanel .lxhy { display: flex; align-items: center; gap: 14px; } #vpanel .lxhy .pair { display: flex; align-items: center; } #vpanel .lxhy .pair .modart { width: 76px; height: 76px; }
 #vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #c8b0ff; font-style: normal; margin: 0 -4px; }
 #vpanel .lxhy b { display: block; font: 900 19px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhy span { color: #c8b0ff; font-size: 14px; }

@@ -187,5 +187,8 @@ export const EVOLVE_COST = 6000;   // spores to evolve a level 30 gun
 export const hybridCost = (L) => bindCost(L) * BIND_SPORES;   // spores to take a hybrid from level L to L+1
 // what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
 export const bindChance = () => 0;   // (NOTES 277) no longer drop: spores pay for what they did
-export const shardChance = () => 0;   // (NOTES 252) halved: they were too common
+export const shardChance = () => 0.00005;   // (NOTES 334) back, 1 in 20,000 from anything: they make a mod greater
+// (NOTES 334) a greater mod: what it did, and more damage, up to +50% at the top rank (a keystone, which has no ranks, +50%).
+// A shard makes any mod you own greater; a hybrid on a gun takes two.
+export const GREATER_DMG = 0.5, GREATER_SHARDS = 1, GREATER_HY_SHARDS = 2;
 export const itemPic = (k, size = 28) => `<img src="ui/items/${k}.webp" alt="" width="${size}" height="${size}" style="vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;

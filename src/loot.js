@@ -48,7 +48,7 @@ export function grantLoot(P, L) {
     if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New look. Wear it from the Dressing Porch.', window.__cosPic ? window.__cosPic(sl, id) : null); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself, on your own gnome */
     else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
   } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Level a hybrid mod with it at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
-  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Evolve a level 30 gun with it at the Lectern.'); P.play('S_Upgrade', 0.8, 0.8); }
+  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Make a mod greater with it at the Lectern.'); P.play('S_Upgrade', 0.8, 0.8); }
 }
 
 // ---- the card: top right, a few at once, each for three and a half seconds
