@@ -14,6 +14,7 @@ import { zombieHealth } from './data.js';
 import { GRENADES } from './grenades.js';
 import { SPELL, spellCd } from './spells.js';
 import { Turret } from './turret.js';
+import { mkWrap } from './netmesh.js';
 import { WEAK_PER, WEAK_LAST } from './mods.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -238,6 +239,7 @@ const M = {
   ironChain() { const g = grp(); for (let i = 0; i < 6; i++) mk(g, 8, 0, 10 + i * 16, 0, 15, 20, 10, [0.45, 0.45, 0.5], 0.2, 0, i % 2 ? Math.PI / 2 : 0, 0); return g; },
   hole() { const g = grp(); mk(g, 2, 0, 0, 0, 1, 1, 1, [0.02, 0.01, 0.04], 0); mk(g, 2, 0, 0, 0, 1.7, 1.7, 1.7, addMat([0.55, 0.3, 1], 0.4)); mk(g, 8, 0, 0, 0, 2.6, 2.6, 0.4, addMat([0.7, 0.5, 1], 0.5), 0, Math.PI / 2); return g; },
 };
+mkWrap('sp.', M);   // (NOTES 339) what these build is tagged, so co-op partners can draw it too (netmesh.js)
 if (typeof window !== 'undefined') { window.__spellModels = { M }; window.__SPELLS = SPELL; }   // for the model stills and spell tests
 
 // ------------------------------------------------------------------ the spells
@@ -926,7 +928,7 @@ FX.repair = {
 // (NOTES 222) Tesla Coil: a brass arm unfolds from your left shoulder and its coil zaps what is near you while it is out.
 // It used to drop a coil on the ground beside you, which stayed behind as you moved on.
 FX.tesla = {
-  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const m = M.teslaArm(); m.position.set(-62, -38, -62); m.scale.setScalar(0.33); m.rotation.set(0, 0.42, 0.08);   /* low in the left corner, small (NOTES 224) */ G.camera.add(m); s.arm = { m, t: 0, z: 0.45, kick: 0, out: 0 }; I.buff('tesla', n > 1 ? 12 : 8); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Fit', 0.6, 1.3); },
+  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const m = M.teslaArm(); m.position.set(-72, -24, -52); m.scale.setScalar(0.3); m.rotation.set(-0.15, 0.3, -0.75);   /* (NOTES 340) reaching in from over your left shoulder, off the left edge: low in the corner it read as a pole standing in the air */ G.camera.add(m); s.arm = { m, t: 0, z: 0.45, kick: 0, out: 0 }; I.buff('tesla', n > 1 ? 12 : 8); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Fit', 0.6, 1.3); },
   tick(I, n, dt) { const s = I.st, A = s.arm; if (!A) return; const G = I.G, P = I.P, U = A.m.userData, left = I.on('tesla');
     if ((left <= 0 || P.dead) && !A.out) { A.out = 0.001; P.play('S_Rack', 0.5, 1.1); }
     A.t += dt; if (A.out) { A.out += dt; if (A.out > 0.32) { FX.tesla.remove(I); return; } }

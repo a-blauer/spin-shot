@@ -35,6 +35,7 @@ import { gunSound } from './gunsound.js';
 import { gunFeel } from './guns.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
+import { mkCollect } from './netmesh.js';
 import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIndex, pressIndex, reactionFor, FAM, FAMILIES, ELEM, ELEMS, RANK_NAME, MAX_LV, LV_XP, EVO_MARK, favOf, hasElement, ELEMENTS } from './cores.js';
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
 import { sigOf, sigState, sigProc, sigTick, sigDeath, sigAmp, sigAfter } from './signatures.js';
@@ -1079,6 +1080,10 @@ export class Player {
   // (NOTES 336) co-op: record the effects drawn while the abilities run (Fx.rec), and send them a few times a second
   fxRecOn() { const F = this.game.fx, N = this.game.net; if (!N || !N.active || !N.room || F.rec) return false; F.rec = this.fxOut || (this.fxOut = []); return true; }
   fxRecOff(on, dt) { if (!on) return; const F = this.game.fx, N = this.game.net; F.rec = null; this.fxSendT = (this.fxSendT || 0) - dt;
+    this.obSendT = (this.obSendT || 0) - dt;   /* (NOTES 339) and the things the abilities put in the world */
+    if (this.obSendT <= 0) { this.obSendT = 0.1; const ex = [];
+      /* (NOTES 340) the shoulder turret and the Tesla Coil ride on the teammate's own model (presence st/tc, net.js ghostGear) */
+      const L = mkCollect(this.game.scene, [this.spells && this.spells.root], ex); if (L.length || this.obWas) N.emit('ob', { l: L }); this.obWas = L.length > 0; }
     if (this.fxOut.length && this.fxSendT <= 0) { this.fxSendT = 0.1; const L = this.fxOut.splice(0, this.fxOut.length); let out = [], n = 0; for (const c of L) { const s = JSON.stringify(c).length; if (n + s > 11000) break; out.push(c); n += s; } N.emit('ab', { l: out }); } }
   castMelee() {
     let M = this.meleeSpell(); const G = this.game; if (this.dead || !G) return;

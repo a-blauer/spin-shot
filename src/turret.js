@@ -7,6 +7,7 @@ import { PRIM } from './world.js';
 import { ViewModel } from './viewmodel.js';
 import { gunSound } from './gunsound.js';
 import { Meta } from './meta.js';
+import { MK, mkTag } from './netmesh.js';
 
 const mats = new Map();
 const mat = (hexc, glow = 0) => { const k = hexc + '|' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow }); m.uniforms.uColor.value.set(hexc); mats.set(k, m); } return mats.get(k); };
@@ -61,7 +62,7 @@ export class Turret {
     this.gunG = new THREE.Group(); this.gunG.position.set(0, 0, 0); this.head.add(this.gunG);
     this.setGun(null);
     this.place(pos);
-    game.scene.add(this.group);
+    game.scene.add(this.group); mkTag(this.group, 'turret', [(game.player && game.player.turretType) || null]); this.group.userData.mkNoCh = true;   // (NOTES 339) partners draw it too
     game.interactables.push(this);
   }
   get W() { return this.bound ? DATA.weapons[this.bound.def] : SENTRY; }
@@ -241,6 +242,7 @@ export function dressTurret(barrel, T, stripe) {
   }
 }
 // the turret as the workbench shows it: the whole thing at rest, its head tipped up a touch
+MK.turret = (t) => turretModel(t);   // (NOTES 339) how a partner draws a turret (and a shoulder turret)
 export function turretModel(typeId) { const b = turretBody(); dressTurret(b.barrel, turretType(typeId), b.stripe); b.head.rotation.x = 0.12; b.yawG.rotation.y = 0.5; return b.group; }
 
 export class ShoulderTurret {
@@ -251,7 +253,9 @@ export class ShoulderTurret {
     // (NOTES 318) seen from your own eyes the shoulder plate and its straps hung in the air as loose blocks: they are hidden, and a
     // strut runs from the swivel down and out of the corner of the screen to the shoulder
     for (const m of b.arm.children) if (m !== b.yawG && m.position.y < -4.5) m.visible = false;
-    { const s = box(b.arm, 6.5, -15, 3, 3, 24, 3, GUNMETAL, 0, 7); s.rotation.z = 0.55; s.rotation.x = -0.25; const c = box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x454953, 0, 7); void c; }
+    // (NOTES 340) a boom from the swivel out past the right edge of the screen, back toward your shoulder: hung down out of the
+    // corner the strut read as a pole in the air
+    { const s = box(b.arm, 16, -5.6, 5, 30, 2.6, 3, GUNMETAL, 0, 7); s.rotation.y = -0.35; s.rotation.z = -0.12; box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x454953, 0, 7); cylA(b.arm, 3.2, -5.4, 1.2, 3.2, 3.6, 'z', BRASS); }
   }
   dress(T) { if (this.typeId === T.id) return; this.typeId = T.id; dressTurret(this.barrel, T, this.stripe); }
   deploy(P) { const S = turretStats(P); this.t = S.time; this.cd = 0.3; this.dress(S.T); }
@@ -263,8 +267,8 @@ export class ShoulderTurret {
     if (!this.group.visible) return;
     // on the right shoulder, just in view at the top right
     const cam = G.camera, q = cam.quaternion, r = new THREE.Vector3(1, 0, 0).applyQuaternion(q), u = new THREE.Vector3(0, 1, 0).applyQuaternion(q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-    const W0 = cam.position.clone().addScaledVector(r, 34).addScaledVector(u, -10 + 25 * this.out).addScaledVector(f, 52);   // where it sits, in the world
-    if (this.host === G.scene) { this.group.position.copy(W0); this.group.quaternion.copy(q); } else { this.group.position.set(34, -10 + 25 * this.out, -52); this.group.quaternion.identity(); }
+    const W0 = cam.position.clone().addScaledVector(r, 15).addScaledVector(u, -26 + 21 * this.out).addScaledVector(f, 40);   // where it sits, in the world
+    if (this.host === G.scene) { this.group.position.copy(W0); this.group.quaternion.copy(q); } else { this.group.position.set(15, -26 + 21 * this.out, -40); this.group.quaternion.identity(); }
     this.arm.scale.setScalar(Math.max(0.01, this.out * 0.55)); this.group.updateMatrixWorld(true);
     this.barrel.position.z = this.kick * 1.6;
     if (this.t <= 0) return;

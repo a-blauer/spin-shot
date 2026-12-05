@@ -10,6 +10,7 @@ import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, compac
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
+import { MkMirror, MK } from './netmesh.js';
 
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
@@ -104,7 +105,8 @@ export const Net = {
       on('k', fromHost((d) => this.onKill(d)));
       on('d', fromHost((d) => { if (d.to === this.me && this.game) this.game.player.receiveDamage(num(d.a, 0, 500), null, !!d.m, num(d.s, 0, 1), num(d.t, 0, 5)); }));
     }
-    on('ab', (d, m) => this.onAbility(d, m.peer));   // (NOTES 336) a partner's ability effects
+    on('ab', (d, m) => this.onAbility(d, m.peer));
+    on('ob', (d, m) => this.onObjects(d, m.peer));   // (NOTES 339) the things a partner's abilities put in the world   // (NOTES 336) a partner's ability effects
     on('door', (d, m) => { if (d && Array.isArray(d.t)) { if (this.game && this.game.mech) this.game.mech.trapRemote(num(d.t[0], 0, 20) | 0); } else if (d && Array.isArray(d.a)) { if (this.game && this.game.audio.radio) this.game.audio.radio.net(d.a, !!m && m.peer === this.hostPeer); } else if (d && d.r) { if (this.role === 'host' && this.game && this.game.audio.radio) this.game.audio.radio.command(d.r === 1); } else if (Array.isArray(d.q)) { if (this.game) this.game.quest.apply(d.q.slice(0, 4).map((v, k) => (k ? num(v, 0, 999) : String(v).slice(0, 2)))); } else if (Array.isArray(d.m)) { if (this.game) this.game.mech.net(d.m); } else if (d && d.g != null) { if (this.role === 'host' && this.game && this.game.descent) this.game.descent.ready(m && m.peer || 'guest'); } else this.openDoorIdx(num(d.i, 0, 999)); });
   },
   // Chests that turn up during a run: the host places them and lists them in its state message, and every guest puts
@@ -139,7 +141,7 @@ export const Net = {
       if (s.x === undefined) continue;
       G.to.set(num(s.x), num(s.y), num(s.z)); if (!G.fresh) { G.pos.copy(G.to); G.fresh = true; }
       G.down = !!s.dn; G.bleed = num(s.bl, 0, 60); G.rp = num(s.rp, 0, 1); G.rv = typeof s.rv === 'string' ? s.rv.slice(0, 80) : '';
-      G.pitch = num(s.pt, -2, 2); G.wdef = num(s.w, -1, 500) | 0;
+      G.pitch = num(s.pt, -2, 2); G.wdef = num(s.w, -1, 500) | 0; G.stOn = typeof s.st === 'string' ? s.st.slice(0, 24) : null; G.tcOn = !!s.tc;   // (NOTES 340)
       { const sh = num(s.sh, 0, 100000) | 0; if (G.fresh && G.shot !== undefined && sh !== G.shot && !s.dead) G.queue = Math.min(10, (G.queue || 0) + Math.min(10, (sh - G.shot + 100000) % 100000)); G.shot = sh; }
       if (Array.isArray(s.pg) && s.pg.length >= 4) { const q = num(s.pg[3], 0, 1e6) | 0; if (G.pingSeq !== undefined && q !== G.pingSeq && this.game) this.game.showPing(new THREE.Vector3(num(s.pg[0], -1e5, 1e5), num(s.pg[1], -1e5, 1e5), num(s.pg[2], -1e5, 1e5)), cleanName(s.name), num(s.pg[4], 0, 3) | 0); G.pingSeq = q; } else if (G.pingSeq === undefined) G.pingSeq = 0;
       G.kills = num(s.kl, 0, 1e7) | 0; G.dmg = num(s.dm, 0, 1e12); G.yaw = num(s.yaw, -100, 100); G.hp = num(s.hp, 0, 1); G.dead = !!s.dead; G.name = cleanName(s.name); G.wantSkin = String(s.look || '').slice(0, 240);
@@ -180,6 +182,7 @@ export const Net = {
   tick(dt) {
     if (this.rejoining) { this.rejoinTick(); return; }
     const g = this.game; if (!g || !this.room) return;
+    this.tickMirrors(dt);
     if (!this.started) this.lastHost = performance.now();
     const P = g.player;
     for (const G of this.ghosts.values()) {
@@ -193,7 +196,7 @@ export const Net = {
       if (G.down) { G.pulse = (G.pulse || 0) - dt; if (G.pulse <= 0) { G.pulse = 1.1; g.fx.ring(new THREE.Vector3(G.pos.x, G.pos.y - 88, G.pos.z), 150, [1, 0.3, 0.25], 0.9); } }
       if (G.queue > 0) { G.shotT = (G.shotT || 0) - dt; if (G.shotT <= 0) { G.shotT = Math.min(0.09, 0.1 / G.queue); G.queue--; this.ghostShot(G); } }
       G.animT = (G.animT || 0) + dt; G.spd = (G.spd || 0) + (Math.hypot(G.vel.x, G.vel.z) - (G.spd || 0)) * Math.min(1, dt * 4);   // speed eased slower: positions come about ten times a second
-      { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (town) unposeHeld(G.char); else { if (R && R.held) R.held.holder.visible = true; G.kick = Math.max(0, (G.kick || 0) - dt * 6); poseHeld(G.char, G.kick, Math.max(-0.6, Math.min(0.6, G.pitch || 0))); } }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
+      { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (town) unposeHeld(G.char); else { if (R && R.held) R.held.holder.visible = true; G.kick = Math.max(0, (G.kick || 0) - dt * 6); poseHeld(G.char, G.kick, Math.max(-0.6, Math.min(0.6, G.pitch || 0))); } this.ghostGear(G, R, dt); }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
     }
     // getting a teammate up: stand by them
     this.reviveTarget = null; this.rvPeer = '';
@@ -207,7 +210,7 @@ export const Net = {
     if (this.tp <= 0) {
       this.tp = 0.1;
       this.started = true;
-      this.room.presence({ hb: ++this.hbN, isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(P.pos.x), y: Math.round(P.pos.y), z: Math.round(P.pos.z), yaw: Math.round(P.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
+      this.room.presence({ hb: ++this.hbN, isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(P.pos.x), y: Math.round(P.pos.y), z: Math.round(P.pos.z), yaw: Math.round(P.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, st: P.shoulder && P.shoulder.active ? (P.shoulder.typeId || 'x') : null, tc: P.spells && P.spells.st && P.spells.st.arm && !P.spells.st.arm.out ? 1 : null, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
       if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100, h.ap ? 1 : 0, Math.round(h.s || 0)]) }); this.hits.clear(); }
     }
     if (this.role === 'host') {
@@ -290,6 +293,24 @@ export const Net = {
     return amount;
   },
   // (NOTES 336) a partner used an ability: draw what it drew (fx.js MIRROR). Only while they are in this level with us.
+  // (NOTES 340) a teammate's shoulder gear, on their own model: the Engineer's shoulder turret on the right shoulder, the Tesla
+  // Coil's arm on the left, both on the body so they move with it
+  ghostGear(G, R, dt) {
+    if (!R || !R.body) return; const B = R.body, sx = B.scale.x || 1, sz = B.scale.z || 1;
+    const want = (on, key, make, place) => { const o = G[key];
+      if (on && (!o || o.parent !== B)) { let m = null; try { m = make(); } catch (e) { m = null; } if (!m) return; place(m); m.userData.out = 0; B.add(m); G[key] = m; }
+      const m = G[key]; if (!m) return; m.userData.out = Math.max(0, Math.min(1, m.userData.out + (on ? dt : -dt) * 4)); const k = m.userData.out, s0 = m.userData.s0;
+      m.scale.set(s0 * k / sx, s0 * k, s0 * k / sz); m.visible = k > 0.02; if (!on && k <= 0) { B.remove(m); G[key] = null; } };
+    want(G.stOn && !G.dead, 'stM', () => MK.turret(G.stOn === 'x' ? null : G.stOn), (m) => { m.userData.s0 = 3; m.position.set(-19, 66, -2); m.rotation.y = Math.PI;   /* its front is its -z, the model's is +z */ });
+    want(G.tcOn && !G.dead, 'tcM', () => { const m = MK['sp.teslaArm'](); const U = m.userData; if (U.j1) U.j1.rotation.x = -0.25; if (U.j2) U.j2.rotation.x = -0.55; if (U.head) U.head.rotation.x = -0.35; return m; }, (m) => { m.userData.s0 = 0.62; m.position.set(19, 60, -6); m.rotation.set(0, Math.PI, 0.1); });
+    if (G.tcM && G.tcM.userData.top) { const t = performance.now() / 1000, p = 1 + Math.sin(t * 22) * 0.12; G.tcM.userData.top.scale.setScalar(9 * p); if (G.tcM.userData.halo) G.tcM.userData.halo.scale.setScalar(17 * p); }
+  },
+  onObjects(d, peer) {
+    const g = this.game, G = this.ghosts.get(peer); if (!g || !g.scene || !d || !G || !G.group) return;
+    this.mko = this.mko || new Map(); let Mi = this.mko.get(peer); if (Mi && Mi.scene !== g.scene) { Mi.clear(); Mi = null; }
+    if (!Mi) { Mi = new MkMirror(g.scene); this.mko.set(peer, Mi); } Mi.apply(d.l);
+  },
+  tickMirrors(dt) { if (!this.mko) return; const g = this.game, now = performance.now(); for (const [peer, Mi] of this.mko) { if (!g || Mi.scene !== g.scene || now - Mi.last > 1500 || !this.ghosts.has(peer)) { Mi.clear(); this.mko.delete(peer); } else Mi.tick(dt); } },
   onAbility(d, peer) {
     const g = this.game, G = this.ghosts.get(peer); if (!g || !g.fx || !d || !Array.isArray(d.l) || !G || !G.group) return;
     for (const c of d.l.slice(0, 200)) { if (!Array.isArray(c) || !FX_MIRROR.has(c[0]) || !Array.isArray(c[1])) continue; try { g.fx[c[0]](...c[1].map((y) => fxUnpack(y))); } catch (e) { /* bad call */ } }

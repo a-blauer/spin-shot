@@ -1,0 +1,10 @@
+await H("__dmh.descent.setLevel(2); __dmh.descent.enter(1); 1")
+await tick(200)
+for f in (H, C): await f("__dmh.player.receiveDamage=()=>{}; __dmh.spawned=__dmh.toSpawn=1e9; __dmh.enemies.forEach(e=>e.remove=true); 1")
+await tick(60)
+say('cast', await H("(()=>{const P=__dmh.player; P.setClass('engineer'); P.classSpells(); P.abilityCd=0; P.useAbility(); P.spells.add('tesla',0); P.spells.cast(0); P.yaw=0; return !!P.shoulder.active})()"))
+for i,(dx,dz,yaw) in enumerate([(0,-400,'0'),(400,0,'-Math.PI/2'),(0,400,'Math.PI'),(-300,-300,'Math.PI*0.25')]):
+    await C(f"(()=>{{const P=__dmh.player, h=[...__dmh.net.ghosts.values()][0]; P.pos.set(h.pos.x+({dx}), h.pos.y+20, h.pos.z+({dz})); const d=new __THREE.Vector3(h.pos.x-P.pos.x,0,h.pos.z-P.pos.z); P.yaw=Math.atan2(-d.x,-d.z); P.pitch=-0.12; return 1}})()")
+    await tick(12)
+    await shot('client', f'r340_tp{i}')
+say('gear', await C("(()=>{const h=[...__dmh.net.ghosts.values()][0]; return JSON.stringify({st:h.stOn, tc:h.tcOn, stM:!!h.stM, tcM:!!h.tcM})})()"))

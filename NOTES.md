@@ -3278,3 +3278,14 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - spellrun.js `goldDraw`/`goldShot`: Fan the Hammer and High Noon draw the golden Saloon Six in the left hand (viewmodel `dualOn(def, 0, gold, secs)`, the Dual Wield hold, 0.8 scale), for as long as their shots take, then it goes away (`offAuto`). Their shots come from its muzzle and kick it (`offKick`). They no longer swap out your gun, hold your fire (`fireCd`) or stop a reload, and their camera kick is gone (a little shake stays). No palm cast for either (`vm.cast` 'none').
 - `ViewModel.displayModel(..., gold)` builds the golden finish.
 - Test `r338_fan.json`: during the fan the left hand holds the revolver and the main gun fires 2 shots on held fire; 1.5 s later the revolver is put away. dg0 [82,[],[]].
+
+## 339. Co-op partners see what your abilities put in the world
+- The user: fix it (after 336, the things abilities place still showed only for their owner).
+- New `netmesh.js`. `mkWrap('sp.', M)` in spellrun.js tags everything the spell factories build (userData.mk = [name, args]); `Turret` tags its group 'turret' (`MK.turret` = `turretModel`). The player, ten times a second in co-op, sends 'ob': every tagged thing directly in the scene or in the Spellbook's root (sentries, the dragon, owls, saws, totems, storms, mines, bombs in flight, bubbles, rifts, airships, orbital marks...), with its transform and its children's (`mkCollect`, up to 60). net.js `onObjects`: a `MkMirror` per partner builds the same thing from the same factory, eases it to each update and removes it when it stops being listed (or the partner leaves, or 1.5 s pass with nothing).
+- Test `mp/duo_ob.py`: the host's sentry stands on the guest's screen at the same spot.
+
+## 340. Shoulder gear looks attached, in first person and on your teammates
+- The user (with a screenshot of the Tesla Coil standing like a pole in the bottom-left corner): the turrets look like they are floating, not attached to the player; make it right in first person and for people looking at your character.
+- First person: the Tesla Coil's arm reaches in from over your left shoulder, off the left edge of the screen (`-72, -24, -52`, tilted in), instead of standing up from the bottom-left corner. The Engineer's shoulder turret sits just above and behind the gun in your right hand (`15, -5, -40`), on a boom that runs out past the right edge toward your shoulder (the strut that hung down out of the corner is gone).
+- Teammates: presence carries `st` (shoulder turret out, its type) and `tc` (Tesla Coil out); `ghostGear` puts a turret on their right shoulder and the coil's arm, unfolded and glowing, on their left, both on the body so they move with it, growing in and out.
+- Stills from four sides (`mp/duo_gear.py`), and first person at 16:9 and 21:9 (`r340_fp.json`, `r340_fpw.json`). dg0 [82,[],[]].
