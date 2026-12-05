@@ -105,7 +105,7 @@ export const SPELLS = [
     sym: '<path d="M12 2.5c4 0 7 2.4 7.8 5.6-2.4-1.8-5-2.2-7.8-1.4z"/><path d="M20.2 15.6c-2 3.4-5.6 4.8-8.8 3.9 2.8-1.2 4.4-3.2 5.2-6z"/><path d="M3.6 16.2C1.6 12.8 2.2 9 4.6 6.8c-.4 3 .6 5.4 2.6 7.4z"/><circle cx="12" cy="12" r="2.6"/>' },
   { key: 'battlecry', name: 'Battle Cry', rar: 2, cls: 'brawler', kind: 'active', heal: true, cd: [18, 12], s1: 'Enemies near you are stunned for 1.5 seconds, and you take 40% less damage for 6 seconds.', s2: 'They are stunned for 2.5 seconds, and you take 60% less damage.',
     sym: '<path d="M3 8.5h4l5.5-5v17L7 15.5H3z"/>' + S('<path d="M15.5 8.5a5 5 0 0 1 0 7M18.4 5.5a9 9 0 0 1 0 13"/>') },
-  { key: 'bloodrage', name: 'Bloodrage', rar: 3, cls: 'brawler', kind: 'active', cd: [30, 20], s1: 'Draw a katana for 8 seconds. It hits twice as hard as a blade should, and each swing that lands heals you 2% of your health.', s2: 'For 10 seconds, and three times as hard.',
+  { key: 'bloodrage', name: 'Bloodrage', rar: 3, cls: 'brawler', kind: 'active', cd: [30, 20], s1: 'Draw a katana for 8 seconds. It hits double damage as a blade should, and each swing that lands heals you 2% of your health.', s2: 'For 10 seconds, and three times as hard.',
     sym: '<path d="M12 2.5c3 4.6 6.5 8 6.5 12a6.5 6.5 0 0 1-13 0c0-4 3.5-7.4 6.5-12z"/>' + C('<path d="M9.4 12.4l1.6 5.2M12.6 11.4l1.6 5.2"/>') },
   // ---------------------------------------------------------------- engineer
   { key: 'orbital', name: 'Orbital Ray', rar: 3, cls: 'engineer', kind: 'active', cd: [45, 35], s1: 'Mark the spot you aim at. A beam from the sky burns everything there for 2.4 seconds, then bursts.', s2: 'A wider beam that burns for 3.2 seconds.',

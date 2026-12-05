@@ -20,7 +20,7 @@ export const EVENTS = {
   squad: { name: 'Elite squad', text: 'Elites came in together. Put them all down.' },
   hold: { name: 'Hold the ground', text: 'Stand in the ring until it fills. The horde keeps coming.' },
   carrier: { name: 'Spore carrier', text: 'A carrier runs with a sack of spores. Catch it before it gets away.' },
-  surge: { name: 'Swarm surge', text: 'Swarms pour in. Last it out.' },
+  surge: { name: 'Swarm surge', text: 'Swarms of small enemies come in. Survive until it ends.' },
 };
 const KINDS = ['squad', 'hold', 'carrier', 'surge'], ENDLESS_KINDS = ['squad', 'surge'];
 export const HOLD_T = 30, HOLD_R = 450, CARRIER_T = 45, SURGE_T = 30, ENDLESS_EVERY = 3;

@@ -3080,3 +3080,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Deadeye is gone (`ability: ''`), so hold Q is the Gunslinger's blast, as for the Gunner and the Mage. Pistol Whip became Gilded Strike (class_melee.js): cooldown 5 s, range 320, 70% of spell power, dazes for 1 s, and marks what it hits (`extra.mark`: 20% more damage from you for 4 s, through `E.markUntil`/`markAmt`). Look: a gold slash where it lands and a flash.
 - Training Yard, Q row: Gilded Lance (a narrow line 2.2× as long, 30% harder) and Gilded Ring (all round you, 20% less hard); Branding (marks last 8 s and are worth 35%) and Reload Charm (tops up the magazine). Points spent on the Deadeye row come back (their ids no longer exist, so they cost nothing).
 - Test `r307_gs.json`: the strike hits 2 within its range, the Lance 4 out to 700, the Ring 2 round you; marks at 35% with Branding; the magazine topped up.
+
+## 308. Plain wording across the game
+- The user: review every sentence and description and make sure it reads plainly, not like AI.
+- Gun tips (signatures.js, signatures2.js): all 53 `play:` lines rewritten as plain how-to-use lines.
+- Stat wording: "half again" → 50%, "N% less hard" → N% less damage, "harder" → more damage, "a quarter" → 25%, "round you" → around you, "dearer" → more expensive, "for a moment" → briefly, "alight" → on fire.
+- Class blurbs, builds lines, level and beat text, Brain banner, legendary reveal, Gilded Strike, village greetings (village.js HELLO) and NPC descriptions (Trainer, Lectern) now say what the thing does.
+- Challenge Board contracts keep their names; the flavour line under each is now "Win the run with these rules for a one-time bonus."
+- No long dashes left in on-screen strings. dg0 [82,[],[]].

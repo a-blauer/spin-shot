@@ -339,7 +339,7 @@ export function makeVillageUI(H) {
     const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), SL = VARIANTS[C.id], LI = Meta.clsLevelInfo(C.id);
     const all = []; for (const sl of SL) { all.push({ id: 'base:' + sl.key, sl, kind: 'base' }); for (const v of sl.vars) all.push({ id: v.id, v, sl, kind: 'var' }); for (const v of sl.alts) all.push({ id: v.id, v, sl, kind: 'alt' }); }
     if (!all.some((x) => x.id === vsel)) vsel = all[1].id;
-    let h = head('The Training Yard', `Old Hobnail teaches every class new ways to use its abilities. Each class level gives ${CP_PER_LV} points.`);
+    let h = head('The Training Yard', `Spend class points on new ways to use each class’s abilities. Each class level gives ${CP_PER_LV} points.`);
     h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;

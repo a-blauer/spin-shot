@@ -15,8 +15,8 @@ export const VARIANTS = {
   gunner: [
     { key: 'q', name: 'Concussive Blast', spell: null, at: 1, base: 'A blast from the muzzle that knocks enemies back.',
       vars: [
-        { id: 'cpalm', name: 'Point Blank', text: 'A short, tight blast that hits twice as hard and stuns for a second.', sym: S('<path d="M3 12h7M10 7v10"/><path d="M13 9l8-3M13 12h9M13 15l8 3"/>') },
-        { id: 'repulse', name: 'Repulsor', text: 'The blast goes out all round you, a little weaker, and slows what it throws for 2 seconds.', sym: S('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2"/>') },
+        { id: 'cpalm', name: 'Point Blank', text: 'A short, tight blast that hits double damage and stuns for a second.', sym: S('<path d="M3 12h7M10 7v10"/><path d="M13 9l8-3M13 12h9M13 15l8 3"/>') },
+        { id: 'repulse', name: 'Repulsor', text: 'The blast goes out all around you, a little weaker, and slows what it throws for 2 seconds.', sym: S('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2"/>') },
       ],
       alts: [
         { id: 'shrap', name: 'Shrapnel', text: 'The blast throws six brass shards forward that go through enemies.', sym: '<path d="M4 6l7 3-7 2zM4 13l7 1-7 3zM13 5l8 4-8 1zM13 15l8 1-8 4z"/>' },
@@ -25,7 +25,7 @@ export const VARIANTS = {
     { key: '1', name: 'Unload', spell: 'unload', at: 1,
       vars: [
         { id: 'bstorm', name: 'Bullet Storm', text: 'For 3 seconds every shot fires three rounds in a spread, each at half damage, and uses no ammo.', sym: S('<path d="M3 12h9M3 7l9 3M3 17l9-3"/>') + '<path d="M14 9l7 3-7 3z"/>' },
-        { id: 'steady', name: 'Steady Hands', text: 'For 4 seconds your shots go exactly where you aim and hit 25% harder, and use no ammo.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>') + '<circle cx="12" cy="12" r="2"/>' },
+        { id: 'steady', name: 'Steady Hands', text: 'For 4 seconds your shots go exactly where you aim and deal 25% more damage, and use no ammo.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>') + '<circle cx="12" cy="12" r="2"/>' },
       ],
       alts: [
         { id: 'hotbrass', name: 'Hot Brass', text: 'Shots while it lasts set enemies on fire.', sym: '<rect x="9" y="8" width="6" height="13" rx="1.5"/><path d="M12 1c.5 2.5 3 3 3 5.5a3 3 0 0 1-6 0c0-1.5 1-2.5 3-5.5z"/>' },
@@ -63,7 +63,7 @@ export const VARIANTS = {
     { key: 'q', name: 'Warping Blast', spell: null, at: 1, base: 'A cone of warped air that hurts and throws back what it does not kill.',
       vars: [
         { id: 'implode', name: 'Implosion', text: 'The air folds inward instead: enemies in front are pulled together to a point and dazed for a second.', sym: S('<path d="M3 4l6 6M21 4l-6 6M3 20l6-6M21 20l-6-6"/>') + '<circle cx="12" cy="12" r="3"/>' },
-        { id: 'blink', name: 'Blink Blast', text: 'You warp 350 forward and the blast goes off all round where you land.', sym: S('<path d="M3 12h10M10 8l4 4-4 4"/><circle cx="18.5" cy="12" r="3.5"/>') },
+        { id: 'blink', name: 'Blink Blast', text: 'You warp 350 forward and the blast goes off all around where you land.', sym: S('<path d="M3 12h10M10 8l4 4-4 4"/><circle cx="18.5" cy="12" r="3.5"/>') },
       ],
       alts: [
         { id: 'echo', name: 'Rift Echo', text: 'A second, half-strength blast follows from the same place a moment later.', sym: S('<path d="M5 6c3 3 3 9 0 12M10 4c4 4 4 12 0 16M15 6c3 3 3 9 0 12"/>') },
@@ -98,22 +98,22 @@ export const VARIANTS = {
       ] },
     { key: '4', name: 'Wild Magic', spell: 'wildmagic', at: 8,
       vars: [
-        { id: 'focus', name: 'Focused Magic', text: 'Every missile is one element, picked when you cast, and each hits 40% harder.', sym: '<circle cx="12" cy="12" r="4"/>' + S('<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>') },
+        { id: 'focus', name: 'Focused Magic', text: 'Every missile is one element, picked when you cast, and each deals 40% more damage.', sym: '<circle cx="12" cy="12" r="4"/>' + S('<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>') },
         { id: 'prism', name: 'Prism Beams', text: 'Two beams pour from your hands and meet where you aim, changing element as they go.', sym: S('<path d="M3 20L12 8M21 20L12 8"/>') + '<circle cx="12" cy="6" r="3"/>' },
       ],
       alts: [
         { id: 'high', name: 'Higher Ground', text: 'You rise twice as high, and every missile bursts where it lands.', sym: S('<path d="M12 21V6M7 11l5-5 5 5M4 21h16"/>') },
-        { id: 'feast', name: 'Feeding Frenzy', text: 'Every kill while it lasts adds a quarter of a second to it, up to 3 seconds more.', sym: S('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>') },
+        { id: 'feast', name: 'Feeding Frenzy', text: 'Every kill while it lasts adds 25% of a second to it, up to 3 seconds more.', sym: S('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>') },
       ] },
   ],
 
   // (NOTES 302) the five older classes, like the Gunner and the Mage: F (their own ability) and the four spells, each with two
   // ways to work and two additions. The F variants are the ones the old Training Yard taught (player.js reads them as cv).
   gunslinger: [
-    { key: 'q', name: 'Gilded Strike', spell: null, at: 1, base: 'A strike of golden light that dazes, and marks what it hits: 20% more damage from you for 4 seconds.',   // (NOTES 307) in place of Deadeye
+    { key: 'q', name: 'Gilded Strike', spell: null, at: 1, base: 'A golden strike that dazes enemies and marks them. Marked enemies take 20% more damage from you for 4 seconds.',   // (NOTES 307) in place of Deadeye
       vars: [
-        { id: 'gsLine', name: 'Gilded Lance', text: 'A narrow lance of light that reaches twice as far and hits 30% harder.', sym: S('<path d="M3 21L21 3M14 3h7v7"/>') },
-        { id: 'gsRing', name: 'Gilded Ring', text: 'The light bursts all round you, 20% less hard.', sym: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>') },
+        { id: 'gsLine', name: 'Gilded Lance', text: 'A narrow line that reaches twice as far and deals 30% more damage.', sym: S('<path d="M3 21L21 3M14 3h7v7"/>') },
+        { id: 'gsRing', name: 'Gilded Ring', text: 'Hits all around you, for 20% less damage.', sym: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>') },
       ],
       alts: [
         { id: 'gsBrand', name: 'Branding', text: 'Marks last 8 seconds, and marked enemies take 35% more damage from you.', sym: S('<path d="M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="9"/>') },
@@ -121,8 +121,8 @@ export const VARIANTS = {
       ] },
     { key: '1', name: 'Fan the Hammer', spell: 'fan', at: 1,
       vars: [
-        { id: 'fanBoom', name: 'Powder Rounds', text: 'Each shot bursts where it hits, hurting what is close by. The shots hit 20% less hard.', sym: S('<path d="M12 3v4M5 6l3 3M19 6l-3 3M3 13h4M17 13h4"/>') + '<circle cx="12" cy="15" r="5"/>' },
-        { id: 'fanFocus', name: 'Six for One', text: 'Every shot goes into the enemy you are aiming at, each 40% harder.', sym: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>') },
+        { id: 'fanBoom', name: 'Powder Rounds', text: 'Each shot bursts where it hits, hurting what is close by. The shots deal 20% less damage.', sym: S('<path d="M12 3v4M5 6l3 3M19 6l-3 3M3 13h4M17 13h4"/>') + '<circle cx="12" cy="15" r="5"/>' },
+        { id: 'fanFocus', name: 'Six for One', text: 'Every shot goes into the enemy you are aiming at, each dealing 40% more damage.', sym: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>') },
       ],
       alts: [
         { id: 'fanLoad', name: 'Speed Loader', text: 'Your gun’s magazine is full when the fan ends.', sym: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="8" r="1.5"/><circle cx="8" cy="14" r="1.5"/><circle cx="16" cy="14" r="1.5"/>') },
@@ -159,8 +159,8 @@ export const VARIANTS = {
   brawler: [
     { key: 'f', name: 'Bull Rush', spell: null, at: 1, base: 'A straight charge: everything it touches is hit hard and thrown aside.',
       vars: [
-        { id: 'long', name: 'Long Charge', text: 'Bull Rush runs nearly twice as far; it recharges a quarter slower.', sym: S('<path d="M2 12h18M15 7l5 5-5 5M2 8h6M2 16h6"/>') },
-        { id: 'check', name: 'Shoulder Check', text: 'A short, sharp Bull Rush that heals you 12% of your health and recharges a third faster.', sym: S('<path d="M4 12h10M10 7l5 5-5 5"/><path d="M19 8v8"/>') },
+        { id: 'long', name: 'Long Charge', text: 'Bull Rush runs nearly twice as far; it recharges 25% slower.', sym: S('<path d="M2 12h18M15 7l5 5-5 5M2 8h6M2 16h6"/>') },
+        { id: 'check', name: 'Shoulder Check', text: 'A short, sharp Bull Rush that heals you 12% of your health and recharges 33% faster.', sym: S('<path d="M4 12h10M10 7l5 5-5 5"/><path d="M19 8v8"/>') },
       ],
       alts: [
         { id: 'rushStun', name: 'Trample', text: 'Everything the rush hits is stunned for a second.', sym: S('<path d="M5 17l3-8 3 8 3-8 3 8"/>') },
@@ -168,17 +168,17 @@ export const VARIANTS = {
       ] },
     { key: '1', name: 'Haymaker', spell: 'haymaker', at: 1,
       vars: [
-        { id: 'hayFar', name: 'Shockwave', text: 'The wave goes twice as far and half again as wide, and hits a quarter less hard.', sym: S('<path d="M3 12c3-6 6-6 9 0s6 6 9 0"/><path d="M3 17c3-6 6-6 9 0s6 6 9 0" opacity=".5"/>') },
+        { id: 'hayFar', name: 'Shockwave', text: 'The wave goes twice as far and 50% wider, and deals 25% less damage.', sym: S('<path d="M3 12c3-6 6-6 9 0s6 6 9 0"/><path d="M3 17c3-6 6-6 9 0s6 6 9 0" opacity=".5"/>') },
         { id: 'hayPull', name: 'Haul', text: 'The wave drags what it hits toward you instead of throwing it away.', sym: S('<path d="M20 12H6M10 7l-5 5 5 5"/>') },
       ],
       alts: [
-        { id: 'hayStun', name: 'Ringing', text: 'What it hits is stunned for a moment.', sym: S('<circle cx="12" cy="12" r="3"/><path d="M5 5l2 2M19 5l-2 2M5 19l2-2M19 19l-2-2"/>') },
+        { id: 'hayStun', name: 'Ringing', text: 'Stuns what it hits briefly.', sym: S('<circle cx="12" cy="12" r="3"/><path d="M5 5l2 2M19 5l-2 2M5 19l2-2M19 19l-2-2"/>') },
         { id: 'hayBleed', name: 'Split Knuckles', text: 'What it hits bleeds.', sym: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>' },
       ] },
     { key: '2', name: 'Whirlwind', spell: 'whirlwind', at: 3,
       vars: [
-        { id: 'wwWide', name: 'Wide Arc', text: 'The blades swing half again as wide, and hit 20% less hard.', sym: S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>') },
-        { id: 'wwLong', name: 'Long Spin', text: 'Spins twice as long, and hits 30% less hard.', sym: S('<path d="M12 3a9 9 0 1 1-9 9"/><path d="M3 5v7h7"/>') },
+        { id: 'wwWide', name: 'Wide Arc', text: 'The blades swing 50% wider, and deal 20% less damage.', sym: S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>') },
+        { id: 'wwLong', name: 'Long Spin', text: 'Spins twice as long, and deals 30% less damage.', sym: S('<path d="M12 3a9 9 0 1 1-9 9"/><path d="M3 5v7h7"/>') },
       ],
       alts: [
         { id: 'wwBleed', name: 'Serrated', text: 'The blades make what they hit bleed.', sym: S('<path d="M4 12l3-3 2 2 3-3 2 2 3-3 3 3"/>') },
@@ -190,13 +190,13 @@ export const VARIANTS = {
         { id: 'bcFear', name: 'Terror', text: 'Enemies near you are thrown back and slowed by half for 4 seconds instead of stunned.', sym: S('<path d="M12 12L4 4M12 12l8-8M12 12l-8 8M12 12l8 8"/>') },
       ],
       alts: [
-        { id: 'bcWide', name: 'Big Lungs', text: 'Reaches half again as far.', sym: S('<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="11" opacity=".5"/>') },
+        { id: 'bcWide', name: 'Big Lungs', text: 'Reaches 50% farther.', sym: S('<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="11" opacity=".5"/>') },
         { id: 'bcHeal', name: 'Second Wind', text: 'Heals you 15% of your health.', sym: S('<path d="M12 5v14M5 12h14"/>') },
       ] },
     { key: '4', name: 'Bloodrage', spell: 'bloodrage', at: 8,
       vars: [
-        { id: 'brFist', name: 'Iron Fists', text: 'No katana: you keep your gun, and hit 50% harder with everything while it lasts.', sym: S('<rect x="6" y="9" width="12" height="9" rx="3"/><path d="M8 9V6M11 9V5M14 9V5M17 9V6"/>') },
-        { id: 'brLong', name: 'Long Rage', text: 'Lasts half again as long; the katana hits 25% less hard.', sym: S('<path d="M5 19L19 5M15 5h4v4"/>') },
+        { id: 'brFist', name: 'Iron Fists', text: 'No katana: you keep your gun, and deal 50% more damage with everything while it lasts.', sym: S('<rect x="6" y="9" width="12" height="9" rx="3"/><path d="M8 9V6M11 9V5M14 9V5M17 9V6"/>') },
+        { id: 'brLong', name: 'Long Rage', text: 'Lasts 50% longer; the katana deals 25% less damage.', sym: S('<path d="M5 19L19 5M15 5h4v4"/>') },
       ],
       alts: [
         { id: 'brSpeed', name: 'Fury', text: 'You move 25% faster while it lasts.', sym: S('<path d="M3 12h10M6 7h10M6 17h10M16 7l5 5-5 5"/>') },
@@ -215,12 +215,12 @@ export const VARIANTS = {
       ] },
     { key: '1', name: 'Tesla Coil', spell: 'tesla', at: 1,
       vars: [
-        { id: 'teslaOne', name: 'Arc Lance', text: 'Zaps one enemy three times a second, each zap half again as hard.', sym: S('<path d="M4 20L20 4"/><path d="M13 4h7v7"/>') },
+        { id: 'teslaOne', name: 'Arc Lance', text: 'Zaps one enemy three times a second, each zap 50% harder.', sym: S('<path d="M4 20L20 4"/><path d="M13 4h7v7"/>') },
         { id: 'teslaChain', name: 'Chain Coil', text: 'Each zap jumps on to two more enemies at half strength.', sym: S('<path d="M3 12l5-5 4 4 4-4 5 5"/>') },
       ],
       alts: [
-        { id: 'teslaLong', name: 'Long Coil', text: 'Reaches half again as far.', sym: S('<path d="M12 3v18M6 9l6-6 6 6"/>') },
-        { id: 'teslaStun', name: 'Lockdown', text: 'Zapped enemies are stunned for a moment.', sym: S('<path d="M12 3l-3 7h5l-3 7"/><circle cx="12" cy="12" r="10" opacity=".5"/>') },
+        { id: 'teslaLong', name: 'Long Coil', text: 'Reaches 50% farther.', sym: S('<path d="M12 3v18M6 9l6-6 6 6"/>') },
+        { id: 'teslaStun', name: 'Lockdown', text: 'Zapped enemies are stunned briefly.', sym: S('<path d="M12 3l-3 7h5l-3 7"/><circle cx="12" cy="12" r="10" opacity=".5"/>') },
       ] },
     { key: '2', name: 'Mine Field', spell: 'mines', at: 3,
       vars: [
@@ -238,12 +238,12 @@ export const VARIANTS = {
       ],
       alts: [
         { id: 'repZap', name: 'Armed Drone', text: 'The drone zaps the nearest enemy twice a second.', sym: S('<path d="M12 3l-3 7h5l-3 7"/>') },
-        { id: 'repLong', name: 'Long Battery', text: 'The drone flies half again as long.', sym: S('<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M21 11v2M6 12h6"/>') },
+        { id: 'repLong', name: 'Long Battery', text: 'The drone flies 50% longer.', sym: S('<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M21 11v2M6 12h6"/>') },
       ] },
     { key: '4', name: 'Orbital Ray', spell: 'orbital', at: 8,
       vars: [
         { id: 'orbSweep', name: 'Sweeping Ray', text: 'The beam follows where you aim while it burns.', sym: S('<path d="M12 2v10M5 20c2-4 12-4 14 0"/>') },
-        { id: 'orbBarrage', name: 'Strike Package', text: 'Three smaller beams round the mark.', sym: S('<path d="M6 2v10M12 2v12M18 2v10"/>') },
+        { id: 'orbBarrage', name: 'Strike Package', text: 'Three smaller beams around the mark.', sym: S('<path d="M6 2v10M12 2v12M18 2v10"/>') },
       ],
       alts: [
         { id: 'orbFast', name: 'Quick Lock', text: 'The beam comes down after a third of a second, not nearly a second.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/>') },
@@ -262,7 +262,7 @@ export const VARIANTS = {
       ] },
     { key: '2', name: 'Vortex Rift', spell: 'rift', at: 3,
       vars: [
-        { id: 'riftCrush', name: 'Collapse', text: 'Holds them a second less, and two and a half times as hard when it shuts.', sym: S('<path d="M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/><circle cx="12" cy="12" r="2"/>') },
+        { id: 'riftCrush', name: 'Collapse', text: 'Holds them a second less, and 2.5 times the damage when it shuts.', sym: S('<path d="M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/><circle cx="12" cy="12" r="2"/>') },
         { id: 'riftLong', name: 'Long Tear', text: 'Drags in twice as many, from further, and holds them a second less.', sym: S('<path d="M2 12h20"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>') },
       ],
       alts: [
@@ -271,7 +271,7 @@ export const VARIANTS = {
       ] },
     { key: '3', name: 'Clockwork Owl', spell: 'owl', at: 5,
       vars: [
-        { id: 'owlHawk', name: 'Hawk', text: 'One bird that dives twice as hard, half as often.', sym: S('<path d="M2 10l10 4 10-4-10 8z"/>') },
+        { id: 'owlHawk', name: 'Hawk', text: 'One bird that dives double damage, half as often.', sym: S('<path d="M2 10l10 4 10-4-10 8z"/>') },
         { id: 'owlFlock', name: 'Sparrows', text: 'Three small birds, each hitting less than half as hard.', sym: S('<path d="M3 8l4 2 4-2M13 6l4 2 4-2M8 15l4 2 4-2"/>') },
       ],
       alts: [
@@ -281,7 +281,7 @@ export const VARIANTS = {
     { key: '4', name: 'Chopper Gunner', spell: 'chopper', at: 8,
       vars: [
         { id: 'chopRocket', name: 'Rocket Pods', text: 'Rockets instead of the chin gun: slower, with much bigger blasts.', sym: S('<path d="M5 19l10-10M12 4l8 8-4 1-5-5z"/>') },
-        { id: 'chopLong', name: 'Long Patrol', text: 'You fly for 12 seconds, not 8, and the gun hits 20% less hard.', sym: S('<circle cx="12" cy="13" r="8"/><path d="M12 9v4h4"/>') },
+        { id: 'chopLong', name: 'Long Patrol', text: 'You fly for 12 seconds, not 8, and the gun deals 20% less damage.', sym: S('<circle cx="12" cy="13" r="8"/><path d="M12 9v4h4"/>') },
       ],
       alts: [
         { id: 'chopCd', name: 'Ground Crew', text: 'Comes round 30% sooner.', sym: S('<path d="M14 4l6 6-10 10H4v-6z"/>') },
@@ -292,7 +292,7 @@ export const VARIANTS = {
     { key: 'f', name: 'Satchel Charge', spell: null, at: 1, base: 'Throw a satchel that bounces and blows.',
       vars: [
         { id: 'cluster', name: 'Cluster Charge', text: 'The satchel is a cluster bomb: it bursts into smaller bombs.', sym: '<circle cx="12" cy="9" r="4"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/>' },
-        { id: 'twin', name: 'Twin Satchel', text: 'The satchel recharges 40% faster; its blast is a quarter smaller.', sym: '<rect x="3" y="8" width="8" height="10" rx="2"/><rect x="13" y="8" width="8" height="10" rx="2"/>' },
+        { id: 'twin', name: 'Twin Satchel', text: 'The satchel recharges 40% faster; its blast is 25% smaller.', sym: '<rect x="3" y="8" width="8" height="10" rx="2"/><rect x="13" y="8" width="8" height="10" rx="2"/>' },
       ],
       alts: [
         { id: 'satFire', name: 'Sticky Fire', text: 'The satchel leaves fire where it blows.', sym: '<path d="M12 2c1 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-5 6-10z"/>' },
@@ -328,10 +328,10 @@ export const VARIANTS = {
     { key: '4', name: 'Carpet Bomb', spell: 'carpet', at: 8,
       vars: [
         { id: 'carpetCross', name: 'Crossing Runs', text: 'A second airship crosses the first at a right angle.', sym: S('<path d="M3 12h18M12 3v18"/>') },
-        { id: 'carpetFire', name: 'Firebombing', text: 'The bombs leave fire behind, and blast 20% less hard.', sym: '<path d="M12 2c1 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-5 6-10z"/>' },
+        { id: 'carpetFire', name: 'Firebombing', text: 'The bombs leave fire behind, and blast 20% less damage.', sym: '<path d="M12 2c1 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-5 6-10z"/>' },
       ],
       alts: [
-        { id: 'carpetLong', name: 'Long Run', text: 'Bombs fall for half again as long.', sym: S('<path d="M2 8h20"/>') + '<circle cx="5" cy="15" r="2"/><circle cx="10" cy="15" r="2"/><circle cx="15" cy="15" r="2"/><circle cx="20" cy="15" r="2"/>' },
+        { id: 'carpetLong', name: 'Long Run', text: 'Bombs fall for 50% longer.', sym: S('<path d="M2 8h20"/>') + '<circle cx="5" cy="15" r="2"/><circle cx="10" cy="15" r="2"/><circle cx="15" cy="15" r="2"/><circle cx="20" cy="15" r="2"/>' },
         { id: 'carpetCd', name: 'Ground Crew', text: 'Comes round 30% sooner.', sym: S('<path d="M14 4l6 6-10 10H4v-6z"/>') },
       ] },
   ],

@@ -21,7 +21,7 @@ export const TREES = {
         [N('quick', 'Quickened', 3, 8, [['SpellHaste', 0.04]], (r) => `Spells recharge ${pct(0.04 * r)} faster`, 'dur'), N('base', 'Steady Base', 2, 8, [['SentryTime', 3]], (r) => `Sentry stays ${3 * r} seconds longer`, 'range')],
         [N('over', 'Overcharge', 2, 12, [['ImbueBonus', 0.15]], (r) => `Imbue adds ${pct(0.15 * r)} more damage`, 'fire'), N('burst', 'Long Burst', 2, 12, [['UnloadTime', 0.5]], (r) => `Unload lasts ${(0.5 * r).toFixed(1)} seconds longer`, 'split')],
         [N('well', 'Deep Well', 2, 16, [['SpellPower', 8]], (r) => `+${8 * r} spell power`, 'shock')],
-        [N('sling', 'Spellslinger', 1, 30, [['SpellPower', 15], ['SentryDamage', 0.3]], () => '+15 spell power, and Sentry hits 30% harder', 'ice')],
+        [N('sling', 'Spellslinger', 1, 30, [['SpellPower', 15], ['SentryDamage', 0.3]], () => '+15 spell power, and Sentry deals 30% more damage', 'ice')],
       ] },
     { key: 'surv', name: 'Survivor', hex: '#7dff8a', blurb: 'Staying on your feet',
       tiers: [

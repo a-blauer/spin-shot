@@ -263,7 +263,7 @@ export class Hive {
     const E = this.brainE(); if (E) {
       E.raidImmune = !(this.ph === PH.dmg || this.ph === PH.final);
       const n = this.cut.filter((c) => c > 0).length, first = Math.min(...this.cut.filter((c) => c > 0).concat([99])), mine = this.inf && this.inf.id === this.me();
-      E.raidSay = mine ? `YOU ARE INFECTED  -  STAND IN A BLOOM POOL  (${Math.ceil(this.inf.t)}s)` : this.ph === PH.rise ? 'IT WAKES' : this.ph === PH.sever ? (n ? `NODES CUT ${n} / 5  -  THE FIRST GROWS BACK IN ${Math.ceil(first)}s` : 'IMMUNE  -  CUT ALL FIVE NODES AT ONCE') : this.ph === PH.drop ? 'IT FALLS' : this.ph === PH.dmg ? 'THE BRAIN IS DOWN  -  POUR IT ON' : this.ph === PH.lift ? 'IT LIFTS  -  THE NODES GROW BACK' : this.ph === PH.final ? 'IT TEARS LOOSE  -  KILL IT' : this.ph === PH.wipe ? '' : 'IT DIES';
+      E.raidSay = mine ? `YOU ARE INFECTED  -  STAND IN A BLOOM POOL  (${Math.ceil(this.inf.t)}s)` : this.ph === PH.rise ? 'IT WAKES' : this.ph === PH.sever ? (n ? `NODES CUT ${n} / 5  -  THE FIRST GROWS BACK IN ${Math.ceil(first)}s` : 'IMMUNE  -  CUT ALL FIVE NODES AT ONCE') : this.ph === PH.drop ? 'IT FALLS' : this.ph === PH.dmg ? 'THE BRAIN IS DOWN  -  SHOOT IT' : this.ph === PH.lift ? 'IT LIFTS  -  THE NODES GROW BACK' : this.ph === PH.final ? 'IT TEARS LOOSE  -  KILL IT' : this.ph === PH.wipe ? '' : 'IT DIES';
       E.raidClock = this.ph === PH.final ? this.finalLeft : this.ph === PH.dmg ? this.dmgLeft : this.enrage; E.raidClockCol = this.ph === PH.final ? '#ff5a3a' : this.ph === PH.dmg ? '#ffd24d' : this.enrage < 60 ? '#ff5a3a' : '#e0b8ff';
     }
     // (NOTES 298) the edge of the web holds you, like a rail: you slide along it instead of being thrown back onto an island

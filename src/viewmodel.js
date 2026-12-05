@@ -1180,7 +1180,7 @@ export class ViewModel {
         const CH = fl.reload === 'revolver' ? clawParts(Math.max(1.6, Math.min(3.4, Math.min(wd, h) / 2)))
           : belly ? fistFor([1, 0, 0], EL_D, [0, 0, 1], fr)                 /* a pump gun's port is in its belly: the hand comes up from underneath, the shell lying in the curled fingers */
           : bar ? fistFor([1, 0, 0], fl.reload === 'shell' ? EL_G : EL_L, [0, 0.4, -1], fl.reload === 'drumtop' ? Math.max(1.2, Math.min(2.6, wd / 2)) : fr)   /* a side gate, an open breech, a muzzle, a drum on top: overhand */
-          : fistFor([0, 0, 1], EL_D, [0, 1, 0], Math.max(1.4, Math.min(3.3, hd)));   /* a magazine, a cell or a box: the palm on its left side, the fingers round its front */
+          : fistFor([0, 0, 1], EL_D, [0, 1, 0], Math.max(1.4, Math.min(3.3, hd)));   /* a magazine, a cell or a box: the palm on its left side, the fingers around its front */
         { const e = fl.reload === 'shell' && fl.gate ? EL_G : left ? EL_L : EL_D;   /* (a lever rifle's gate is high and near the eye: its arm comes up more steeply, so it does not fill the screen) */ this.carryElT = new THREE.Vector3(e[1], e[2], -e[0]).normalize(); this.carryArm = new THREE.Vector3(CH.arm[1], CH.arm[2], -CH.arm[0]).normalize(); }
         this.carryQ = new THREE.Quaternion();
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);

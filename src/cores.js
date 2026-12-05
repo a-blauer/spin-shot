@@ -88,7 +88,7 @@ export const FAMILIES = [
   T('std', 'Steady Barrel', 0, { hex: '#d8d0c0', look: 'barrel', short: 'Tighter spread', w: 0.9,
     lv: (L) => ({ mods: [['Spread', 0.1 * L]], text: `${10 * L}% tighter spread` }), blade: (L) => [[['MeleeArc', 0.03 * L]], `+${3 * L}% wider swing`] }),
   T('primer', 'Primer', 0, { hex: '#ffd08a', sym: 'Catalyst', look: 'vial', short: 'Sets off the gun\'s element more', need: 'el', w: 1.2,
-    lv: (L) => ({ mods: [['ElementChance', 0.03 * L]], text: `+${3 * L}% chance on each hit to set off this gun's element` }), blade: (L) => [[['MeleeBurn', 3 * L]], 'Blade hits set enemies alight'] }),
+    lv: (L) => ({ mods: [['ElementChance', 0.03 * L]], text: `+${3 * L}% chance on each hit to set off this gun's element` }), blade: (L) => [[['MeleeBurn', 3 * L]], 'Blade hits set enemies on fire'] }),
   // ---- shot
   T('blast', 'Blast Cap', 1, { hex: '#ff5a3a', look: 'gold', short: 'Hits can explode',
     lv: (L) => ({ mods: [], proc: P('OnHit', 'Explode', [0.06, 0.08, 0.1, 0.12, 0.15][L - 1], 1.0), text: `${[6, 8, 10, 12, 15][L - 1]}% chance for a hit to explode` }), blade: (L) => [[['MeleeKnock', 0.1 * L]], `+${10 * L}% knockback`] }),
@@ -142,7 +142,7 @@ const PRESS = {
   mag: [[['KillReload', 2]], 'Kills put 2 rounds back in the magazine'],
   res: [[['GrenadeCap', 2]], 'Carry 2 more grenades'],
   rld: [[['TapedMag', 1]], 'Every second reload is instant'],
-  crt: [[['CritFlash', 1]], 'Crits daze the enemies near the target for a moment'],
+  crt: [[['CritFlash', 1]], 'Crits daze the enemies near the target briefly'],
   crx: [[['CritHeal', 2]], 'Crits heal you 2, within the usual healing limit'],
   hed: [[['HeadMark', 0.3]], 'Headshots mark the target: it takes 30% more damage from you for 5 seconds'],
   amo: [[['FreeCrit', 1]], 'Shots that cost no ammo are always crits'],
@@ -152,7 +152,7 @@ const PRESS = {
   concuss: [[['Bulwark', 1]], 'Once every 10 seconds a hit on you rings off: no damage, and everything near you is thrown back'],
   lode: [[['BlastBurn', 0.15]], 'Everything your blasts hit catches fire'],
   split: [[['PointBlank', 1]], 'Shots from within 4 m knock ordinary enemies off their feet'],
-  splitter: [[['Shrapnel', 0.25]], 'Kills burst into shrapnel, hitting enemies nearby for a quarter of the shot'],
+  splitter: [[['Shrapnel', 0.25]], 'Kills burst into shrapnel, hitting enemies nearby for 25% of the shot'],
   grape: [[['HeadPop', 0.5]], 'Headshot kills burst, hitting the enemies nearby'],
   pierce: [[['PierceSlow', 0.5]], 'Shots that go through an enemy slow the ones behind it by half for 2.5 seconds'],
   bounce: [[['BounceDamage', 0.25]], 'Each bounce makes the shot 25% stronger'],
@@ -197,8 +197,8 @@ export const OLD_PART = {
 // (and that trio earned). Once every second and a half on the same enemy (player.react).
 export const FUSIONS = [
   { a: 'fire', b: 'ice', name: 'Steam Vent', hex: '#e8e4ff', glyph: 'STM', desc: 'Fire and frost meet: a cloud of scalding steam bursts from the enemy, burning and slowing everything in it for 3 seconds' },
-  { a: 'fire', b: 'shock', name: 'Plasma Arc', hex: '#ff9a3a', glyph: 'PLS', desc: 'Fire and shock meet: lightning leaps to 3 enemies nearby and sets each of them alight' },
-  { a: 'fire', b: 'blood', name: 'Boiling Blood', hex: '#ff4a2a', glyph: 'BOL', desc: 'Fire and blood meet: the enemy burns and bleeds, and if it dies within 4 seconds it bursts, setting everything near it alight' },
+  { a: 'fire', b: 'shock', name: 'Plasma Arc', hex: '#ff9a3a', glyph: 'PLS', desc: 'Fire and shock meet: lightning leaps to 3 enemies nearby and sets each of them on fire' },
+  { a: 'fire', b: 'blood', name: 'Boiling Blood', hex: '#ff4a2a', glyph: 'BOL', desc: 'Fire and blood meet: the enemy burns and bleeds, and if it dies within 4 seconds it bursts, setting everything near it on fire' },
   { a: 'ice', b: 'shock', name: 'Storm Cloud', hex: '#8ab8ff', glyph: 'STR', desc: 'Frost and shock meet: a storm cloud hangs over the enemy for 4 seconds, chilling everything under it and striking it with lightning' },
   { a: 'ice', b: 'blood', name: 'Black Ice', hex: '#9ad8e8', glyph: 'BLK', desc: 'Frost and blood meet: the enemy bleeds twice as fast while chilled, and when it dies it shatters and chills what is near' },
   { a: 'shock', b: 'blood', name: 'Hemorrhage', hex: '#d0306a', glyph: 'HEM', desc: 'Shock and blood meet: lightning arcs to 2 enemies nearby, and everything it touches bleeds' },
@@ -206,7 +206,7 @@ export const FUSIONS = [
 export const TRIOS = [
   { els: ['fire', 'ice', 'shock'], name: 'Tempest', hex: '#ffd08a', glyph: 'TMP', need: 'Hardened', desc: 'Fire, frost and shock: a storm hangs over the enemy for 4 seconds, burning, chilling and striking everything under it' },
   { els: ['fire', 'ice', 'blood'], name: 'Thermal Shock', hex: '#ff9ad0', glyph: 'THS', need: 'Fully Evolved', desc: 'Fire, frost and blood: the enemy burns, chills and bleeds, and when it dies it bursts and does all three to everything near' },
-  { els: ['fire', 'blood', 'shock'], name: 'Bloodstorm', hex: '#ff6a5a', glyph: 'BST', need: 'Boss Hunter', desc: 'Fire, blood and shock: lightning leaps to 4 enemies, setting each alight and making it bleed' },
+  { els: ['fire', 'blood', 'shock'], name: 'Bloodstorm', hex: '#ff6a5a', glyph: 'BST', need: 'Boss Hunter', desc: 'Fire, blood and shock: lightning leaps to 4 enemies, setting each on fire and making it bleed' },
   { els: ['ice', 'blood', 'shock'], name: 'Black Lightning', hex: '#a8b8ff', glyph: 'BLT', need: 'Exterminator', desc: 'Frost, blood and shock: lightning leaps to 3 enemies, chilling each and making it bleed twice as fast' },
 ];
 

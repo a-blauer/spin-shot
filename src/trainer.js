@@ -33,10 +33,10 @@ export const TRAINING = {
     { id: 'gear0', kind: 'gear', tier: 1, cost: 20, name: 'Flat Cap', cos: 'hat:flatcap' },
     { id: 'breath', kind: 'perk', tier: 2, cost: 30, name: 'Second Breath', text: 'Regenerate 1 health a second.', mods: [['HealthRegen', 1]] },
     { id: 'shield', kind: 'ability', tier: 2, cost: 30, name: 'Shoulder Shield', text: 'Bull Rush leaves you with 40 shield when it ends.', mods: [['RushShield', 40]] },
-    { id: 'long', kind: 'variant', tier: 2, cost: 40, name: 'Long Charge', text: 'Bull Rush runs nearly twice as far; it recharges a quarter slower.' },
+    { id: 'long', kind: 'variant', tier: 2, cost: 40, name: 'Long Charge', text: 'Bull Rush runs nearly twice as far; it recharges 25% slower.' },
     { id: 'gear1', kind: 'gear', tier: 2, cost: 40, name: 'Brass Knuckles', cos: 'gloves:knuckles' },
     { id: 'guard', kind: 'perk', tier: 3, cost: 50, name: 'Guard Up', text: '+25 armor.', mods: [['Armor', 25]] },
-    { id: 'check', kind: 'variant', tier: 3, cost: 50, name: 'Shoulder Check', text: 'A short, sharp Bull Rush that heals you 12% of your health and recharges a third faster.' },
+    { id: 'check', kind: 'variant', tier: 3, cost: 50, name: 'Shoulder Check', text: 'A short, sharp Bull Rush that heals you 12% of your health and recharges 33% faster.' },
     { id: 'gear2', kind: 'gear', tier: 3, cost: 70, name: 'Singlet', cos: 'outfit:singlet' },
   ],
   engineer: [
@@ -69,7 +69,7 @@ export const TRAINING = {
     { id: 'cluster', kind: 'variant', tier: 2, cost: 40, name: 'Cluster Charge', text: 'The satchel is a cluster bomb: it bursts into five smaller bombs.' },
     { id: 'gear1', kind: 'gear', tier: 2, cost: 40, name: 'Quilted Coat', cos: 'outfit:quilted' },
     { id: 'bang', kind: 'perk', tier: 3, cost: 50, name: 'Bigger Bang', text: '+12% explosion radius.', mods: [['ExplosionRadius', 0.12]] },
-    { id: 'twin', kind: 'variant', tier: 3, cost: 50, name: 'Twin Satchel', text: 'The satchel recharges 40% faster; its blast is a quarter smaller.' },
+    { id: 'twin', kind: 'variant', tier: 3, cost: 50, name: 'Twin Satchel', text: 'The satchel recharges 40% faster; its blast is 25% smaller.' },
     { id: 'gear2', kind: 'gear', tier: 3, cost: 70, name: 'Powder Keg', cos: 'back:keg' },
   ],
 };

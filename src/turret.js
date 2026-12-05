@@ -173,7 +173,7 @@ export const TURRET_TYPES = [
   { id: 'sentry', name: 'Sentry', text: 'A quick hitscan gun that is good at any range.', rate: 3, dmg: 1, range: 2400, pellets: 1, spread: 1.2, col: 0x9ccbff, snd: 'Back-Alley' },
   { id: 'scatter', name: 'Scattergun', text: 'Blasts of six pellets. Murderous up close, useless far off.', rate: 1.1, dmg: 0.5, range: 1000, pellets: 6, spread: 7, col: 0xffc070, snd: 'Sawbuck' },
   { id: 'tesla', name: 'Tesla Coil', text: 'Lightning that jumps on to 3 more enemies and slows everything it touches.', rate: 0.9, dmg: 2.4, range: 1500, chains: 3, col: 0x9a8cff, snd: 'Tesla Coil' },
-  { id: 'flamer', name: 'Flamer', text: 'A short cone of fire that sets everything in it alight.', rate: 8, dmg: 0.13, range: 650, flame: true, col: 0xff7a1a, snd: 'Hellfire Hose' },
+  { id: 'flamer', name: 'Flamer', text: 'A short cone of fire that sets everything in it on fire.', rate: 8, dmg: 0.13, range: 650, flame: true, col: 0xff7a1a, snd: 'Hellfire Hose' },
 ];
 export const turretType = (id) => TURRET_TYPES.find((t) => t.id === id) || TURRET_TYPES[0];
 export const TURRET_TIME = 10;

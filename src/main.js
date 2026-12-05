@@ -281,7 +281,7 @@ function showLegend(G) {
 #legwin p { position: relative; margin: 0; max-width: 560px; font: 700 18px "Nunito", sans-serif; color: #f4e7c8; text-shadow: 0 2px 4px #000; }
 @media (prefers-reduced-motion: reduce) { #legwin .rays, #legwin img { animation: none; } }`; document.head.appendChild(st); }
   if (G.gun) { const nm = 'Legendary ' + G.gun; let img = ''; try { img = modelThumb('gun', nm); } catch (e) { /* no picture */ }
-    legEl.innerHTML = `<div class="lw"><div class="rays"></div><small>Legendary gun</small>${img ? `<img src="${img}" alt="">` : ''}<h2>${esc2(nm)}</h2><p>A new gun of its own, beside your ${esc2(G.gun)}. It hits a quarter harder and wears the legendary finish. Pick it in your loadout at the portal.</p></div>`; }
+    legEl.innerHTML = `<div class="lw"><div class="rays"></div><small>Legendary gun</small>${img ? `<img src="${img}" alt="">` : ''}<h2>${esc2(nm)}</h2><p>A new gun, added next to your ${esc2(G.gun)}. It deals 25% more damage and has the legendary finish. Pick it in your loadout at the portal.</p></div>`; }
   else legEl.innerHTML = `<div class="lw"><div class="rays"></div><small>Hard mode won</small><h2>+${G.spores.toLocaleString()} spores</h2><p>You already have every legendary this boss holds.</p></div>`;
   legEl.classList.remove('on'); void legEl.offsetWidth; legEl.classList.add('on');
   if (game) { game.audio.play('S_Jackpot', 1, 1); game.audio.play('S_PowerUp', 0.8, 0.8); game.hitstop = Math.max(game.hitstop || 0, 0.15); game.hud.toast(G.gun ? `Legendary ${G.gun}: a new gun in your loadout` : `+${G.spores.toLocaleString()} spores`, '#ffb040'); }
@@ -959,7 +959,7 @@ function renderLobby() {
     h += '</section><section><h3>THE LECTERN</h3>';
     { const pg = Meta.pages(), read = MUTATORS.filter((M, i) => (pg >> i) & 1);
       if (!Meta.gnomeHome('lectern')) h += group('Nobody reading', chip('', true, false, 'A plain run', 'no pages'), 'The Lectern stands empty. Mother Inkcap, who reads from it, is still lost.');
-      else if (!read.length) h += group('No pages read', chip('', true, false, 'A plain run', 'no pages'), 'At the Lectern in the square, Mother Inkcap can read pages for your run: each makes it harder one way and pays more another.');
+      else if (!read.length) h += group('No pages read', chip('', true, false, 'A plain run', 'no pages'), 'At the Lectern in the square, Mother Inkcap can make your run harder in one way for bigger rewards.');
       else h += group(`${read.length} page${read.length > 1 ? 's' : ''} read`, read.map((M) => chip('', true, true, M.name, M.boon)).join(''), `<span class="dim2">${read.map((M) => `${M.name}: ${M.desc} Pays ${M.boon}.`).join(' ')}</span>`); }
     h += '</section>';
     if (isD) { const nd = MACHINES.filter((D) => machine(D.id)).length;

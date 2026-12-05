@@ -12,13 +12,13 @@ export const CLASSES = [
   // The Gunner (NOTES 115): the class every player starts as. No F ability: four spells on 1 to 4 instead, opened as the
   // class levels (spells.js CLASS_SPELLS), and a passive: every 2 spell power adds 1 damage to every shot.
   { id: 'gunner', name: 'Gunner', ability: '', short: '', cd: 0, hex: '#ffcd5a',
-    blurb: 'Two guns, four spells and a steady hand.',
+    blurb: 'Two guns and four support spells. Spell power adds damage to every shot.',
     kit: ['Spells on 1 to 4: Unload, Sentry, Imbue, Dual Wield (they open at class levels 1, 3, 5 and 8)', 'Hold Q - Concussive Blast: knocks enemies back, 30% of spell power as damage', 'Grenades: Firebombs', 'Passive: every 2 spell power adds 1 damage to every shot', 'Two guns. The Training Yard teaches other ways for every ability'],
     stats: [] },
   // The Mage (NOTES 154): the second class, open once level 5 is cleared. Guns like everyone, and four spells of its own on
   // 1 to 4 (spells.js CLASS_SPELLS.mage). Passive: every 2 shield is +1 spell power.
   { id: 'mage', name: 'Mage', ability: '', short: '', cd: 0, hex: '#b98cff',
-    blurb: 'Fire, storms and a bubble nothing gets through.',
+    blurb: 'Damage spells: fireballs, lightning and a protective bubble.',
     kit: ['Spells on 1 to 4: Fireball, Arcane Bubble, Lightning Storm, Wild Magic (class levels 1, 3, 5 and 8)', 'Hold Q - Warping Blast: throws back what it does not kill, 60% of spell power as damage', 'Grenades: Frost', 'Passive: every 2 shield is +1 spell power, and spell power grows with the level’s power', 'Two guns. The Training Yard teaches other ways for every ability'],
     stats: [] },
   // (NOTES 215) The five older classes, brought into the same shape as the Gunner and the Mage: four spells of their own
@@ -26,23 +26,23 @@ export const CLASSES = [
   // keeps its F ability and its numbers. What belonged to things the game no longer has (blades, the mystery box, the
   // workbench) is gone from them.
   { id: 'gunslinger', name: 'Gunslinger', ability: '', short: '', cd: 0,   /* (NOTES 307) no Deadeye: hold Q is Gilded Strike */ hex: '#ffcd5a',
-    blurb: 'Fast hands, and a third gun on the belt.',
-    kit: ['Spells on 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon (class levels 1, 3, 5 and 8)', 'Hold Q - Gilded Strike: a strike of golden light that dazes and marks; marked enemies take 20% more damage from you for 4 seconds. 70% of spell power as damage', 'Three guns. +10% fire rate, +15% reload speed', 'Grenades: Frag'],
+    blurb: 'Carries three guns and shoots and reloads faster.',
+    kit: ['Spells on 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon (class levels 1, 3, 5 and 8)', 'Hold Q - Gilded Strike: dazes and marks enemies. Marked enemies take 20% more damage from you for 4 seconds. Deals 70% of spell power', 'Three guns. +10% fire rate, +15% reload speed', 'Grenades: Frag'],
     stats: [['FireRate', 0.1], ['ReloadSpeed', 0.15]] },
   { id: 'brawler', name: 'Brawler', ability: 'Bull Rush', short: 'RUSH', cd: 7, hex: '#ff6a4d',
-    blurb: 'Fights at arm’s length and takes the hits.',
+    blurb: 'Fights up close, with more health and armor.',
     kit: ['Spells on 1 to 4: Haymaker, Whirlwind, Battle Cry, Bloodrage (class levels 1, 3, 5 and 8)', 'Hold Q - Bull Rush: a charge through a crowd; nothing can hurt you while you charge', 'Z - Haymaker: sends enemies flying, 60% of spell power as damage', '+20% damage to enemies close by, +40 max health, +10 armor', 'Bloodrage puts a katana in your hands: fire swings it, hold aim to wind up a heavy blow'],
     stats: [['CloseDamage', 0.2], ['MaxHealth', 40], ['Armor', 10]] },
   { id: 'engineer', name: 'Engineer', ability: 'Turret', short: 'TURRET', cd: 30, hex: '#6ec8ff',
-    blurb: 'A turret on the shoulder that picks its own targets.',
+    blurb: 'Uses turrets, mines and drones.',
     kit: ['Spells on 1 to 4: Tesla Coil, Mine Field, Repair Drone, Orbital Ray (class levels 1, 3, 5 and 8)', 'Hold Q - the shoulder turret comes out for 10 seconds and fires on whatever it sees. It grows stronger from its own kills', 'Z - Arc Wrench: shocks and stuns, 35% of spell power as damage', '+15 armor', 'Grenades: Shock'],
     stats: [['Armor', 15]] },
   { id: 'sniper', name: 'Sniper', ability: 'Grapple', short: 'HOOK', cd: 3, hex: '#8fe08f',
-    blurb: 'High ground and head shots.',
-    kit: ['Spells on 2 to 4: Vortex Rift, Clockwork Owl, Chopper Gunner (class levels 3, 5 and 8). The hook is on 1 and on hold Q', 'Hold Q - Grapple: fire a hook and reel yourself in; only the Sniper has one', 'Z - Stock Bash: knocks back and slows, 40% of spell power as damage', 'Brings one gun and an Intervention. +40% headshot damage; aimed shots hit 15% harder and go through 2 more enemies', 'Grenades: Frost'],
+    blurb: 'Long range and headshots, with a grappling hook.',
+    kit: ['Spells on 2 to 4: Vortex Rift, Clockwork Owl, Chopper Gunner (class levels 3, 5 and 8). The hook is on 1 and on hold Q', 'Hold Q - Grapple: fire a hook and reel yourself in; only the Sniper has one', 'Z - Stock Bash: knocks back and slows, 40% of spell power as damage', 'Brings one gun and an Intervention. +40% headshot damage; aimed shots deal 15% more damage and go through 2 more enemies', 'Grenades: Frost'],
     stats: [['HeadshotDamage', 0.4]] },
   { id: 'bomber', name: 'Bomber', ability: 'Satchel Charge', short: 'SATCHEL', cd: 12, hex: '#ffa23a',
-    blurb: 'Everything is a blast radius.',
+    blurb: 'Explosives, fire and extra grenades.',
     kit: ['Spells on 1 to 4: Napalm, Cluster Payload, Mortar Barrage, Carpet Bomb (class levels 1, 3, 5 and 8)', 'Hold Q - Satchel Charge: a heavy bomb, no grenade needed', 'Z - Powder Burst: a ring of fire that knocks back and burns, 35% of spell power as damage', 'Carries 6 grenades (Cluster), starts with 4, and finds them twice as often', '+25% explosion radius'],
     stats: [['ExplosionRadius', 0.25]] },
 ];

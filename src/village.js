@@ -38,15 +38,15 @@ const FOLK = [
   look({ hat: 'gnome', hatcol: 'pink', outfit: 'quilted', beard: 'braid', haircol: 'ginger', tone: 't1', hattip: 'flower' }),
 ];
 // what each says when you walk up, before you open their window
-const HELLO = {
-  gunshop: ['Bring me something shiny.', 'Every level has its own stone.'],
-  trainer: ['Back again? Good. Stance first.', 'Show me what you learned out there.'],
-  lectern: ['Bring me two good mods and I’ll bind them, dear.', 'Sit down. I’ve found my spectacles.'],
-  mods: ['Spores go in the jar. Don’t touch the vat.', 'Fresh specimens? Let’s have a look.'],
-  shop: ['Hats, boots, coats and buttons. Gold only.', 'Fresh off the tinker’s cart. Have a look.'],
-  gate: ['The Way Down. Mind your step.', 'Gather your party first.'],
-  records: ['Every run goes in the book.', 'Come to see your name in ink?'],
-  roulette: ['Red or black? Place your bets.'], blackjack: ['Twenty-one, dear. Sit down.'], dice: ['Over or under? Roll the bones!'],
+const HELLO = {   // (NOTES 308) plain: who they are and what they do
+  gunshop: ['I make rings and amulets.', 'Every level drops its own gem. Bring them here.'],
+  trainer: ['Class points buy new ways to use your abilities.', 'Ready to train?'],
+  lectern: ['I can bind two rank 10 mods into one.', 'Bring me two maxed mods.'],
+  mods: ['Fit and rank up your mods here.', 'Got new mods? Let’s fit them.'],
+  shop: ['Hats, boots, coats and buttons.', 'New clothes in stock.'],
+  gate: ['The Way Down. Pick a level and go.', 'Gather your party first.'],
+  records: ['Your rank and challenges are in the book.', 'Rewards to claim? Come in.'],
+  roulette: ['Red or black? Place your bets.'], blackjack: ['Twenty-one. Take a seat.'], dice: ['Over or under? Place your bet.'],
 };
 
 export class Village {
@@ -106,7 +106,7 @@ export class Village {
     // the rescued: each station stands empty, and tells you so, until its gnome is home
     const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
     use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[F] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
-    use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[F] The Training Yard  -  Old Hobnail\nNew perks, abilities and gear for every class' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
+    use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[F] The Training Yard  -  Old Hobnail\nNew ways to use each class’s abilities' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
     use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[F] The Lectern  -  Mother Inkcap\nBindings: ${Meta.bindings()}  -  Psiloshards: ${Meta.shards()}`; }, null, 260, () => Meta.gnomeHome('lectern'));
     use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[F] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
     use('mods', VSPOTS.mods.at, () => `[F] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)

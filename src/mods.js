@@ -38,9 +38,9 @@ export const MODS = [
   // damage pool as a gun's level damage (player.damageMult), so stacking them has diminishing returns past +250%.
   { id: 'close', name: 'Close Quarters', stat: 'ProxDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The closer the enemy, the more damage: up to +${Math.round(v * 100)}% at arm's length, nothing at long range` },
   { id: 'far', name: 'Long Shot', stat: 'RangeDamage', per: 0.14, body: true, fam: 'Conditional', line: (v) => `The farther the enemy, the more damage: up to +${Math.round(v * 100)}% at long range, nothing up close` },
-  { id: 'air', name: 'High Ground', stat: 'AltDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The higher you are above the enemy, the more damage: up to +${Math.round(v * 100)}% from about three of you up` },
+  { id: 'air', name: 'High Ground', stat: 'AltDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The higher you are above the enemy, the more damage: up to +${Math.round(v * 100)}% when you are about 5 m above it` },
   { id: 'slide', name: 'Velocity', stat: 'SpeedBonus', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The faster you move, the more damage: up to +${Math.round(v * 100)}% at a slide or dash, about half that at a run` },
-  { id: 'low', name: 'Cornered', stat: 'HurtDamage', per: 0.15, body: true, fam: 'Conditional', line: (v) => `The lower your health, the more damage: up to +${Math.round(v * 100)}% at a quarter health or less` },
+  { id: 'low', name: 'Cornered', stat: 'HurtDamage', per: 0.15, body: true, fam: 'Conditional', line: (v) => `The lower your health, the more damage: up to +${Math.round(v * 100)}% at 25% health or less` },
   { id: 'still', name: 'Planted', stat: 'StillBuild', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Standing still builds damage: up to +${Math.round(v * 100)}% after 2 s. Moving loses it` },
   { id: 'giant', name: 'Big Game', stats: [['EliteDamage', 0, 0.08], ['BossDamage', 0, 0.08]], body: true, fam: 'Conditional', text: 'damage to elites, champions and bosses' },
   { id: 'head', name: 'Skull Splitter', stat: 'HeadshotDamage', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Headshots deal x${(1.75 + v).toFixed(2).replace(/0$/, '')} damage instead of x1.75` },

@@ -28,10 +28,10 @@ export const LEVEL_LINE = {
   sporefall: 'Dead pines in a grey haze of spores.',
   abbey: 'A ruined abbey behind a rusted portcullis.',
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
-  pit: 'A stone island over the dark under the old oaks. Something vast is waiting past its edge.',
-  web: 'Five islands in the dark under the Works, joined by roots. A mind hangs over the middle of them.',
+  pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
+  web: 'Five islands in the dark under the Works, joined by roots. A giant brain hangs over the middle.',
   grove: 'A walled garden cut in two by a rift of thorns. A Sister stands at each end, and each can only be hurt from the other side.',
-  cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming round it.',
+  cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 export const BOSS_EVERY = 5;

@@ -8,19 +8,19 @@ import { DATA, lin } from './data.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TIERS = [2, 5, 8];
 export const BUILDS = {
-  Ember: { hex: '#ff8a3a', col: [1, 0.5, 0.15], p: ['Your hits can set enemies alight. Burning enemies burst into flame when they die and set light to whatever is near.', 'Every burst heals you, and a ring of fire rolls out from you every 7 seconds.', 'Everything burning takes 30% more from you, and the ring comes twice as often.'] },
-  Frost: { hex: '#8ad8ff', col: [0.5, 0.85, 1], p: ['Your hits can chill enemies. Chilled enemies shatter when they die: the shards cut and chill everything near.', 'Shatters freeze what they hit solid for a moment and give you overshield.', 'A blizzard breaks from you every 8 seconds and freezes everything near solid.'] },
+  Ember: { hex: '#ff8a3a', col: [1, 0.5, 0.15], p: ['Your hits can set enemies on fire. Burning enemies burst into flame when they die and set fire to whatever is near.', 'Every burst heals you, and a ring of fire rolls out from you every 7 seconds.', 'Everything burning takes 30% more from you, and the ring comes twice as often.'] },
+  Frost: { hex: '#8ad8ff', col: [0.5, 0.85, 1], p: ['Your hits can chill enemies. Chilled enemies shatter when they die: the shards cut and chill everything near.', 'Shards briefly freeze what they hit and give you overshield.', 'Every 8 seconds a blizzard bursts from you and freezes nearby enemies solid.'] },
   Storm: { hex: '#b8a8ff', col: [0.7, 0.65, 1], p: ['Every sixth hit calls lightning down on the target for 150% of the hit.', 'Every fourth hit for 120%, and the bolt forks to two more for 40% and leaves them dazed.', 'Every third hit.'] },
   Blood: { hex: '#ff4a5a', col: [1, 0.2, 0.25], p: ['Your hits can open wounds. Bleeding enemies burst when they die, wounding everything near and making it bleed.', 'Every burst heals you, and three kills in quick succession send you into a blood rage.', 'You heal for 3% of all damage you deal, and a burst that kills sets off another.'] },
   Powder: { hex: '#ffcf5a', col: [1, 0.8, 0.3], p: ['Every eighth hit fires a seeking rocket for 250% of the hit.', 'Every fifth hit for 200%, and enemies killed by a blast drop a live bomb.', 'Three smaller rockets at a time.'] },
   Deadeye: { hex: '#ffe9a0', col: [1, 0.9, 0.6], p: ['Crits throw a tracer on to the nearest other enemy.', 'The tracer hits three, and a kill with a crit gives you overshield.', 'A kill with a crit loads a golden round: your next shot is a certain crit for double.'] },
-  Bulwark: { hex: '#9ab8d8', col: [0.6, 0.72, 0.85], p: ['Anything that hits you is shocked and thrown back; kills top up your overshield.', 'While you hold overshield it pulses every 6 seconds, hurting everything near for twice what you hold.', 'A quarter of every blow is turned and thrown back threefold.'] },
+  Bulwark: { hex: '#9ab8d8', col: [0.6, 0.72, 0.85], p: ['Anything that hits you is shocked and thrown back; kills top up your overshield.', 'While you hold overshield it pulses every 6 seconds, hurting everything near for twice what you hold.', '25% of the damage you take is dealt back to the attacker, tripled.'] },
   Rush: { hex: '#7affc0', col: [0.45, 1, 0.75], p: ['Your dash leaves a live wire: everything you pass through is struck.', 'Kills give dash charge back, and the dash ends in a blast.', 'At a run you crackle: lightning leaps from you to the nearest enemy twice a second.'] },
-  Fortune: { hex: '#ffd24d', col: [1, 0.82, 0.3], p: ['The dead throw two coins that seek out the living.', 'Three coins, and each one that lands pays you.', 'Four coins that hit harder and pay more.'] },
+  Fortune: { hex: '#ffd24d', col: [1, 0.82, 0.3], p: ['Enemies you kill drop two coins that fly at nearby enemies.', 'Three coins, and each one that lands pays you.', 'Four coins that hit harder and pay more.'] },
   Blade: { hex: '#e0e6f0', col: [0.88, 0.9, 0.95], p: ['A kill with a blade throws a spinning saw down the line.', 'Blade hits heal you, and two saws fly.', 'Every blade hit throws a saw.'] },
 };
 const RULES = [
-  ['Ember', ['Ignite'], ['LowBurn', 'HotBarrel', 'BlastBurn', 'TurretBurn', 'MeleeBurn'], /ignit|burn|alight|on fire|flame/i],
+  ['Ember', ['Ignite'], ['LowBurn', 'HotBarrel', 'BlastBurn', 'TurretBurn', 'MeleeBurn'], /ignit|burn|on fire|on fire|flame/i],
   ['Frost', ['Freeze'], ['PierceSlow'], /chill|slow|freez/i],
   ['Storm', ['Chain'], ['LightBolt', 'MeleeShock', 'TurretShock'], /lightning|\barc\b|bolt of light/i],
   ['Blood', ['Bleed', 'Execute', 'Heal'], ['Lifesteal', 'KillHealth', 'MeleeBleed', 'MeleeLifesteal', 'CritHeal', 'EliteExecute', 'HeadExecute', 'MeleeExecute', 'HealBoost', 'HealthRegen'], /bleed|heals?\b|healing/i],
@@ -61,8 +61,8 @@ export function buildChanged(P) {
 }
 export const DUOS = [
   ['Thermal Shock', 'Ember', 'Frost', 'an enemy that is both burning and chilled when you hit it goes off in a burst of steam.'],
-  ['Superconductor', 'Storm', 'Frost', 'your lightning freezes what it strikes.'],
-  ['Napalm', 'Ember', 'Powder', 'your rockets and bombs set everything they catch alight.'],
+  ['Superconductor', 'Storm', 'Frost', 'your lightning freezes the enemies it hits.'],
+  ['Napalm', 'Ember', 'Powder', 'your rockets and bombs set everything they catch on fire.'],
   ['Arterial', 'Blood', 'Deadeye', 'crits open a wound: the target bleeds for the whole hit.'],
   ['Live Current', 'Storm', 'Rush', 'everything your dash strikes is hit by lightning as well.'],
   ['Loaded Dice', 'Fortune', 'Powder', 'your coins explode where they land.'],

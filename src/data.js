@@ -157,8 +157,8 @@ export const DIFFS = [
 //   f: what it does to the run; bf: what it pays (a factor on gold, renown, gun parts found, class points;
 //   bossPart: gun parts every boss leaves besides; ap: ascension points added when the run's win ascends a gun)
 export const MUTATORS = [
-  { id: 'hides', name: 'Thick Hides', desc: 'Enemies have half again as much health.', boon: '+40% gold', f: { hp: 1.5 }, bf: { gold: 1.4 } },
-  { id: 'blood', name: 'Bad Blood', desc: 'Everything hits you half again as hard.', boon: '+40% renown', f: { dmg: 1.5 }, bf: { renown: 1.4 } },
+  { id: 'hides', name: 'Thick Hides', desc: 'Enemies have 50% more health.', boon: '+40% gold', f: { hp: 1.5 }, bf: { gold: 1.4 } },
+  { id: 'blood', name: 'Bad Blood', desc: 'Everything hits you 50% harder.', boon: '+40% renown', f: { dmg: 1.5 }, bf: { renown: 1.4 } },
   { id: 'yard', name: 'The Whole Graveyard', desc: 'Bigger hordes, and more of them up at once.', boon: '+40% gun parts and buffs found', f: { count: 1.4, alive: 1.3 }, bf: { parts: 1.4 } },
   { id: 'climb', name: 'Steep Climb', desc: 'Every round gets harder faster.', boon: '+40% class points', f: { slope: 1.3 }, bf: { cls: 1.4 } },
   { id: 'purse', name: 'Short Purse', desc: 'You earn 40% less money in the run.', boon: 'a win that ascends a gun pays 1 more ascension point', money: 0.6, bf: { ap: 1 } },

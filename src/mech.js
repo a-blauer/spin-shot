@@ -21,7 +21,7 @@ const TRAPS = {
   wharf: [{ kind: 'shock', name: 'Harpoon Wire', door: 0 }, { kind: 'blast', name: 'Powder Hoist', door: 0.5 }],
 };
 const TRAP_INFO = {
-  fire: { cost: 10000, run: 12, cool: 60, col: [1, 0.5, 0.15], say: 'Sets the doorway alight for 12 seconds' },
+  fire: { cost: 10000, run: 12, cool: 60, col: [1, 0.5, 0.15], say: 'Sets the doorway on fire for 12 seconds' },
   shock: { cost: 10000, run: 12, cool: 60, col: [0.5, 0.8, 1], say: 'Pins and fries whatever comes through for 12 seconds' },
   blast: { cost: 12500, run: 1.6, cool: 75, col: [1, 0.75, 0.3], say: 'Blows the doorway after a short fuse' },
   bell: { cost: 15000, run: 6, cool: 90, col: [1, 0.9, 0.5], say: 'Staggers everything in earshot for 6 seconds' },

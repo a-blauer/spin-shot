@@ -23,7 +23,7 @@ export const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 export const ASC = [
   { name: 'Tempered', text: 'Choose its temper at any workbench: one strength traded for another.' },
   { name: 'Attuned', text: 'Bind it to an element at any workbench: its hits carry it.' },
-  { name: 'Crowned', text: 'It takes one more part than any other gun, and evolves a third faster.' },
+  { name: 'Crowned', text: 'It takes one more part than any other gun, and evolves 33% faster.' },
 ];
 export const TEMPERS = [
   { id: '', name: 'Balanced', text: 'Standard.', mods: [] },
@@ -35,7 +35,7 @@ export const TEMPERS = [
 ];
 export const ATTUNES = [
   { id: '', name: 'None', text: 'No element.', col: null },
-  { id: 'ember', name: 'Ember', text: 'Hits can set the target alight.', col: [1, 0.5, 0.15], hex: '#ff7a1a' },
+  { id: 'ember', name: 'Ember', text: 'Hits can set the target on fire.', col: [1, 0.5, 0.15], hex: '#ff7a1a' },
   { id: 'frost', name: 'Frost', text: 'Hits can chill and slow the target.', col: [0.55, 0.85, 1], hex: '#7fd8ff' },
   { id: 'storm', name: 'Storm', text: 'Hits can arc to two enemies nearby.', col: [0.65, 0.6, 1], hex: '#9a8cff' },
   { id: 'venom', name: 'Venom', text: 'Hits can poison the target.', col: [0.5, 0.9, 0.35], hex: '#8fe08a' },

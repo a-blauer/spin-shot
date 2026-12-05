@@ -76,9 +76,9 @@ export const RANKS = [
 // ---- the town: who has been brought up from the bottom of the Descent, and which machines. The last room's boss always
 // has something: a gnome held hostage in a cage, or one of the machines it is sitting on. Beat it and it comes home.
 export const GNOMES = [
-  { id: 'trainer', name: 'Old Hobnail', title: 'the Trainer', opens: 'The Training Yard', text: 'Teaches every class new tricks: class points earned on your runs buy perks, abilities and new kinds of class ability, and class gear.' },
+  { id: 'trainer', name: 'Old Hobnail', title: 'the Trainer', opens: 'The Training Yard', text: 'Spend class points on new ways to use each class’s abilities.' },
   { id: 'forge', name: 'Pennywhistle', title: 'the Jeweler', opens: 'The Jeweler', text: 'Makes rings and amulets from the materials each level drops. Wear two rings and one amulet.' },
-  { id: 'lectern', name: 'Mother Inkcap', title: 'the Wizard', opens: 'The Lectern', text: 'Reads from her book to make a run harder in a chosen way, and its spoils richer: more gold, more gun parts, more renown, more class points.' },
+  { id: 'lectern', name: 'Mother Inkcap', title: 'the Wizard', opens: 'The Lectern', text: 'Makes a run harder in a way you choose, for bigger rewards.' },
 ];
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // The town's stations open as levels are cleared (NOTES 111): the level that opens each. The Fortune Teller rerolled
@@ -327,10 +327,10 @@ const COS_BASE = { hat: 260, hattip: 120, outfit: 520, legs: 260, boots: 220, gl
 // ---- THE CHALLENGE BOARD: six contracts a day, the same for everyone. Each is a run with its rules set: the mode, the
 // difficulty and the modifiers. Win it with the contract taken and it pays its bonus, once.
 const CONTRACT_NAMES = [
-  ['Mushroom Patrol', 'The cellar folk want the way kept clear.'], ['A Hat Full of Trouble', 'Someone dropped the mayor’s hat down the hole. Bring back the honour.'],
-  ['Root and Branch', 'Dig out the rot, all of it.'], ['The Long Dig', 'Go all the way down and come back with a story.'], ['Toadstool Tithe', 'The council pays well for brave beards.'],
-  ['Lantern Duty', 'Carry the light where nobody else will.'], ['Cobble Breaker', 'Something under the square keeps knocking.'], ['The Beekeeper’s Bet', 'He says you won’t. Prove him wrong.'],
-  ['Moss and Mettle', 'Old gnomes did it in worse boots.'], ['Thimble Rigged', 'Odds stacked, pockets light. Win anyway.'], ['Pickle Barrel Run', 'Grandma’s pickles are down there. Do not ask.'], ['Brass Buttons', 'A soldier’s errand for a tinker’s pay.'],
+  ['Mushroom Patrol', 'Win the run with these rules for a one-time bonus.'], ['A Hat Full of Trouble', 'Win the run with these rules for a one-time bonus.'],
+  ['Root and Branch', 'Win the run with these rules for a one-time bonus.'], ['The Long Dig', 'Win the run with these rules for a one-time bonus.'], ['Toadstool Tithe', 'Win the run with these rules for a one-time bonus.'],
+  ['Lantern Duty', 'Win the run with these rules for a one-time bonus.'], ['Cobble Breaker', 'Win the run with these rules for a one-time bonus.'], ['The Beekeeper’s Bet', 'Win the run with these rules for a one-time bonus.'],
+  ['Moss and Mettle', 'Win the run with these rules for a one-time bonus.'], ['Thimble Rigged', 'Win the run with these rules for a one-time bonus.'], ['Pickle Barrel Run', 'Win the run with these rules for a one-time bonus.'], ['Brass Buttons', 'Win the run with these rules for a one-time bonus.'],
 ];
 const hashStr = (k) => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
 function boardFor(key) {

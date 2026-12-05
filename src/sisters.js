@@ -224,7 +224,7 @@ export class Sisters {
     const inGrove = (e) => { const L = alive.filter((p) => { const [x] = this.loc(p.pos); return e < 0 ? x < 0 : x >= 0; }); return L.length ? L : alive; }, pick = (L) => L[Math.floor(Math.random() * L.length)];
     for (let i = 0; i < 2; i++) { const E = i ? W : B; if (E.dead) continue; this.atk[i] -= dt * k; this.atk2[i] -= dt * k; const e = i ? 1 : -1;
       if (this.atk[i] <= 0) { this.atk[i] = 3.4 + Math.random() * 1.2; const P = pick(inGrove(e)), q = P.pos.clone(); q.y = 0; if (P.vel) q.addScaledVector(V3(P.vel.x || 0, 0, P.vel.z || 0), 0.4);
-        if (!i) { // thorns: one under you and a ring of them round you, going off a beat later
+        if (!i) { // thorns: one under you and a ring of them around you, going off a beat later
           const H = g.hazards.marker(q, dmg * 1.2, 300, 1.2, THORN); if (H) H.label = 'Sister Bloom’s thorns'; for (let j = 0; j < 5; j++) { const a = (j / 5) * TAU + Math.random(), p2 = q.clone().add(V3(Math.cos(a) * 560, 0, Math.sin(a) * 560)), [x2, y2] = this.loc(p2); if (riftAt(x2, y2, 60) || Math.abs(x2) > GRV.hx - 100 || Math.abs(y2) > GRV.hy - 100) continue; const H2 = g.hazards.marker(p2, dmg * 1.0, 240, 1.7, THORN); if (H2) H2.label = 'Sister Bloom’s thorns'; } }
         else { // a wall of ash crossing her grove from her side to the rift, one gap in it
           const gap = (Math.random() - 0.5) * GRV.hy * 1.5; for (let c = 0; c < 3; c++) { const x = GRV.hx - 700 - c * 1150; for (let y = -GRV.hy + 250; y < GRV.hy - 100; y += 430) { if (Math.abs(y - gap) < 520) continue; const H = g.hazards.marker(this.w(x, y, 0), dmg * 1.1, 250, 1.5 + c * 0.65, ASH); if (H) H.label = 'Sister Wither’s ash'; } } this.atk[i] += 1.5; } }
