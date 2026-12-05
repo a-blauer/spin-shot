@@ -1,0 +1,1 @@
+{"w":1280,"h":800,"query":"","steps":[{"wait":8000},{"js":"(()=>{__openLobby(); return 1})()"},{"wait":600},{"js":"(()=>{const b=document.querySelector('#lbnext'); if(!b) return 'nonext'; try{ b.click(); }catch(e){ return 'ERR '+e.message+' '+e.stack.slice(0,300); } return 'clicked'})()"},{"wait":600},{"shot":"r314_lb.png"}]}

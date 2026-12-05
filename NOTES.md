@@ -3124,3 +3124,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Each hybrid takes one mod slot for good, so a gun holds up to as many as it has open slots (2 at level 1, up to 5).
 - Lectern: HYBRIDS n/slots box lists each hybrid with its own Level up button (`data-hylv` = index) and offers another bind while there is room. Mutation Bench: one plaque and one bound socket per hybrid, first in the rail. Loadout cards, the gun list counts, the HUD gun card ("3 hybrids") and the player's stats count every hybrid.
 - Test `r313_hy.json`: an old save's hybrid is migrated; two more bound on a level 30 Copperhead (3 of 5 slots, 2 left for mods); Lectern and Bench stills. dg0 [82,[],[]].
+
+## 314. Fix: the lobby's NEXT: LOADOUT button did nothing
+- NOTES 313 renamed the loadout card's `Hy` to `Hys`/`nh`, but the "N of M mod slots used" line further down still read `Hy`, so building the loadout page threw (ReferenceError) and the page never drew. It counts `fit.length + nh` now. No other stray hybrid names (checked every file).
+- Test `r314_lb.json`: open the lobby, press NEXT: LOADOUT, no page errors, the loadout page shows. Run it after any change to the lobby.
