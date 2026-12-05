@@ -29,6 +29,19 @@ export function walkable(x, y, pad = 0) {
     if (segD(x, y, px, py, qx, qy) < WEB.ring - pad) return true; }
   return Math.abs(x) < WEB.cause - pad && y > PODS[0][1];
 }
+// (NOTES 298) the nearest point on the web to one off it, `pad` inside the edge (negative: past it): the edge holds you like
+// a rail instead of the dark throwing you back
+export function nearestWalk(x, y, pad = 0) {
+  let best = null, bd = 1e18;
+  const take = (qx, qy) => { const d = (qx - x) ** 2 + (qy - y) ** 2; if (d < bd) { bd = d; best = [qx, qy]; } };
+  const disc = (cx, cy, r) => { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d <= r) take(x, y); else take(cx + (dx / d) * r, cy + (dy / d) * r); };
+  const cap = (ax, ay, bx, by, r) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); disc(ax + dx * t, ay + dy * t, r); };
+  disc(0, 0, WEB.R0 - pad);
+  for (let k = 0; k < 5; k++) { const [px, py] = PODS[k], [qx, qy] = PODS[(k + 1) % 5]; disc(px, py, WEB.podR - pad); cap(0, 0, px, py, WEB.bridge - pad); cap(px, py, qx, qy, WEB.ring - pad); }
+  { const hw = WEB.cause - pad; take(Math.max(-hw, Math.min(hw, x)), Math.max(PODS[0][1], y)); }
+  return best;
+}
+const G_EDGE_FX = (H, P, t) => { if (t - (H.edgeFx || -9) < 0.5) return false; H.edgeFx = t; return true; };
 const LASH = [0.85, 0.35, 0.9], SPIKE = [0.55, 0.95, 0.4], PULSE = [1, 0.45, 0.75], BURST = [0.6, 1, 0.3];
 const same = (a, b) => a && Math.abs(a[0] - b[0]) < 0.02 && Math.abs(a[1] - b[1]) < 0.02 && Math.abs(a[2] - b[2]) < 0.02;
 const PH = { rise: 0, sever: 1, drop: 2, dmg: 3, lift: 4, final: 5, dead: 6, wipe: 7 };
@@ -253,13 +266,35 @@ export class Hive {
       E.raidSay = mine ? `YOU ARE INFECTED  -  STAND IN A BLOOM POOL  (${Math.ceil(this.inf.t)}s)` : this.ph === PH.rise ? 'IT WAKES' : this.ph === PH.sever ? (n ? `NODES CUT ${n} / 5  -  THE FIRST GROWS BACK IN ${Math.ceil(first)}s` : 'IMMUNE  -  CUT ALL FIVE NODES AT ONCE') : this.ph === PH.drop ? 'IT FALLS' : this.ph === PH.dmg ? 'THE BRAIN IS DOWN  -  POUR IT ON' : this.ph === PH.lift ? 'IT LIFTS  -  THE NODES GROW BACK' : this.ph === PH.final ? 'IT TEARS LOOSE  -  KILL IT' : this.ph === PH.wipe ? '' : 'IT DIES';
       E.raidClock = this.ph === PH.final ? this.finalLeft : this.ph === PH.dmg ? this.dmgLeft : this.enrage; E.raidClockCol = this.ph === PH.final ? '#ff5a3a' : this.ph === PH.dmg ? '#ffd24d' : this.enrage < 60 ? '#ff5a3a' : '#e0b8ff';
     }
-    // the dark throws back whoever steps off the web
-    const P = g.player, [px, py] = this.loc(P.pos);
+    // (NOTES 298) the edge of the web holds you, like a rail: you slide along it instead of being thrown back onto an island
+    const P = g.player; let [px, py] = this.loc(P.pos);
+    if (!P.dead && !P.chop && !walkable(px, py, 5) && P.pos.y > -100) {
+      const q = nearestWalk(px, py, 15), nx = px - q[0], ny = py - q[1], nl = Math.hypot(nx, ny) || 1;
+      P.pos.x = this.c[0] + q[0]; P.pos.z = this.c[1] + q[1]; px = q[0]; py = q[1];
+      const vo = (P.vel.x * nx + P.vel.z * ny) / nl; if (vo > 0) { P.vel.x -= (nx / nl) * vo; P.vel.z -= (ny / nl) * vo; }   // what was heading off the edge stops; along it keeps going
+      if (G_EDGE_FX(this, P, time)) g.fx.ring(P.feet ? P.feet() : P.pos.clone(), 120, [0.75, 0.55, 1], 0.25);
+    }
+    // the Brain is solid: down on the middle island, or drifting in the end, it shoulders you out of its body instead of swallowing you
+    if (!P.dead && this.brain && (this.ph === PH.drop || this.ph === PH.dmg || this.ph === PH.final || this.ph === PH.dead)) this.shoulder(P, dt);
+    // the dark throws back whoever still ends up off the web (thrown off, or under it)
     if (!P.dead && !P.chop && !walkable(px, py, -90) && P.pos.y < 400) {
       let best = [0, 0], bd = Math.hypot(px, py); for (const [x, y] of PODS) { const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = [x, y]; } }
       const back = this.w(best[0] + (px - best[0]) * 0.3, best[1] + (py - best[1]) * 0.3, 140), [bx, by] = this.loc(back); if (!walkable(bx, by, 120)) back.copy(this.w(best[0], best[1], 140));
       P.pos.copy(back); P.vel.set(0, 0, 0); P.receiveDamage(P.maxHealth ? P.maxHealth * 0.25 : 40, { pos: back }, false); g.hud.toast('The dark throws you back.', '#e0b8ff');
     }
+  }
+  // the Brain's body as an ellipsoid (from its own model, a little inside the frill): a player inside it is moved out to its
+  // surface at their height, quickly but not in one jump
+  shoulder(P, dt) {
+    if (!this.bodyR) { const b = new THREE.Box3().setFromObject(this.body), sz = b.getSize(V3(0, 0, 0)); this.bodyR = [sz.x * 0.42, sz.y * 0.42, sz.z * 0.42]; this.bodyC = b.getCenter(V3(0, 0, 0)).sub(this.brain.getWorldPosition(V3(0, 0, 0))); }
+    const c = this.brain.position.clone().add(this.bodyC), [rx, ry, rz] = this.bodyR;
+    const dx = P.pos.x - c.x, dy = P.pos.y - c.y, dz = P.pos.z - c.z, e = (dx / rx) ** 2 + (dy / ry) ** 2 + (dz / rz) ** 2;
+    if (e >= 1) return;
+    const s = Math.sqrt(Math.max(0.05, 1 - (dy / ry) ** 2)), h = Math.hypot(dx / rx, dz / rz);
+    let ux = dx / rx, uz = dz / rz; if (h < 1e-3) { ux = 1; uz = 0; } else { ux /= h; uz /= h; }
+    const tx = c.x + ux * s * rx, tz = c.z + uz * s * rz, k = Math.min(1, dt * 14);
+    P.pos.x += (tx - P.pos.x) * k; P.pos.z += (tz - P.pos.z) * k;
+    const vo = P.vel.x * -ux + P.vel.z * -uz; if (vo > 0) { P.vel.x += ux * vo; P.vel.z += uz * vo; }   // no walking on into it
   }
   go(ph) { this.ph = ph; this.t = 0; const E = this.brainE(); if (E) E.finalInv = ph === PH.dmg || ph === PH.final || ph === PH.dead ? 0 : 999; }
   run(dt) {

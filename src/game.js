@@ -325,7 +325,7 @@ export class Game {
   // test. E.rayRole / E.rayY record which part the last hit landed on, for headshots (E.headAt).
   rayEnemy(o, d, maxT, E, extra = 0) {
     const B = E.puppet;
-    if (B && B.hitReady && B.hitReady() && !E.raidHeart) {
+    if (B && B.hitReady && B.hitReady() && !E.raidHeart && !E.ownHit) {
       const hb = B.hitBound(), c0 = B.feet, t0 = this.rayCyl(o, d, maxT, c0.x, c0.z, hb.r + extra, hb.y0 - extra, hb.y1 + extra);
       if (t0 === null) return null;
       const h = B.rayParts(o, d, maxT, extra); if (!h) return null;

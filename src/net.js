@@ -226,7 +226,7 @@ export const Net = {
     for (let i = 0; i < n; i++) {
       this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
-        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth)]) });
+        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0]) });   // (NOTES 298) a raid part's own hit shape
     }
   },
   // ---------------------------------------------------------------- host: hits from clients
@@ -310,6 +310,9 @@ export const Net = {
       // off the smaller copy (the bar dropping a lot) and the host's share put it back a moment later (the rebound). The
       // host now sends the real maximum too, and the copy takes it.
       { const mx = num(r[10], 0, 1e9); if (mx > 0 && Math.abs(mx - E.maxHealth) > 0.5) { const k = E.health / Math.max(1, E.maxHealth); E.maxHealth = mx; E.health = Math.max(1, k * mx); } }
+      // (NOTES 298) a raid boss or Node is a big cylinder the host set by hand (its model is the arena's, not the rig's). A guest built
+      // its copy from the rig: the rig's body was the hit shape, small and in the wrong place, so teammates could barely hit it.
+      if (Array.isArray(r[11]) && r[11].length >= 5) { E.ownHit = true; E.hitR = num(r[11][0], 1, 5000); E.hitH = num(r[11][1], 1, 5000); E.feetOffset = num(r[11][2], 0, 5000); E.radius = num(r[11][3], 1, 5000); E.half = num(r[11][4], 1, 5000); }
       const hp = num(r[8], 0, 1000) / 1000 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
       const st = num(r[9], 0, 15) | 0, wasB = E.burrowed; E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
       if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
