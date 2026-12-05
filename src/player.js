@@ -1089,12 +1089,17 @@ export class Player {
       const u = L > 1 ? d.divideScalar(L) : f.clone();
       if (M.arc < 360 && L > r && u.dot(f) < cosA) continue;
       this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, X.burn ? dmg * X.burn : 0, X.slow || 0, 0, M.col);
-      if (!E.dead) { E.applyKnock(u.clone().multiplyScalar(M.knock).add(V3(0, M.lift, 0))); if (X.stun && !E.isBoss) E.staggerT = Math.max(E.staggerT || 0, X.stun); if (X.slow && E.applySlow) E.applySlow(X.slow, 2.5); }
+      if (!E.dead) { E.applyKnock(u.clone().multiplyScalar(M.knock).add(V3(0, M.lift, 0))); if (X.stun && !E.isBoss) E.staggerT = Math.max(E.staggerT || 0, X.stun); if (X.slow && E.applySlow) E.applySlow(X.slow, 2.5); if (X.mark) { E.markUntil = G.time + (X.markT || 4); E.markAmt = Math.max(E.markUntil > G.time && E.markAmt || 0, X.mark); } }
       n++;
     }
     const c = at.clone().add(f.clone().multiplyScalar(M.arc < 360 ? M.range * 0.45 : 0)); c.y = at.y + 60;
     if (G.fx.ring && !M.warp && !M.palm && M.arc < 360) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
     if (M.palm && this.spells) this.spells.palmFx(at, f, M.range);   // Point Blank: a short hard cone
+    if (M.gild) {   // (NOTES 307) Gilded Strike: a gold slash where it lands (a line of light for the Lance), and the Reload Charm
+      if (M.lance) for (let k = 1; k <= 8; k++) G.fx.add({ pos: at.clone().add(V3(0, 60, 0)).addScaledVector(f, M.range * k / 8), life: 0.3, size0: 70, size1: 30, rot: 0, c0: [1, 0.85, 0.4, 1], c1: [1, 0.6, 0.2, 0], tex: 'FX_Spark', glow: 2 });
+      else G.fx.add({ pos: c.clone(), life: 0.22, size0: M.range * 0.7, size1: M.range * (M.arc >= 360 ? 2 : 1.1), rot: Math.random() * 360, c0: [1, 0.9, 0.5, 1], c1: [1, 0.7, 0.25, 0], tex: M.arc >= 360 ? 'FX_Ring' : 'FX_Slash', glow: 2.2 });
+      G.fx.flash(c, [1, 0.8, 0.35], 160, 0.12, true);
+      if (this.alt('gsLoad')) { const S = this.slot; if (S.def >= 0 && S.ammo < this.magSize(S)) { const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve)); S.ammo += take; S.reserve -= take; } } }
     if (this.alt('shrap') && this.cls.id === 'gunner' && this.spells) this.spells.shrapnel(f);   // Shrapnel
     if (this.alt('kick') && this.cls.id === 'gunner') { const S = this.slot; if (S.def >= 0 && S.ammo < this.magSize(S)) { const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve)); S.ammo += take; S.reserve -= take; if (this.reloading) { this.reloading = false; } this.play('S_MagIn', 0.9, 1.2); G.fx.sparks(G.vm.muzzleWorld(), UP, [1, 0.85, 0.4], 6); } }   // Kick Reload
     if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
@@ -1105,6 +1110,10 @@ export class Player {
   // the Gunner's Concussive Blast and its forms (NOTES 157): Point Blank is short, tight and twice as hard with a stun;
   // Repulsor goes all round you, a little weaker, and slows what it throws
   blastForm(M) {
+    if (this.cls.id === 'gunslinger') { const v = this.vari('q'), B = this.alt('gsBrand'), X = Object.assign({}, M.extra, B ? { mark: 0.35, markT: 8 } : {});   // (NOTES 307) Gilded Strike's forms
+      if (v === 'gsLine') return Object.assign({}, M, { range: M.range * 2.2, arc: 24, pct: M.pct * 1.3, knock: M.knock * 0.6, extra: X, lance: true });
+      if (v === 'gsRing') return Object.assign({}, M, { range: 300, arc: 360, pct: M.pct * 0.8, extra: X });
+      return Object.assign({}, M, { extra: X }); }
     if (this.cls.id !== 'gunner') return M; const v = this.vari('q');
     if (v === 'cpalm') return Object.assign({}, M, { range: 260, arc: 70, pct: M.pct * 2, knock: M.knock * 0.7, extra: { stun: 1 }, palm: true });
     if (v === 'repulse') return Object.assign({}, M, { range: 340, arc: 360, pct: M.pct * 0.8, knock: M.knock * 0.8, extra: { slow: 0.5 } });

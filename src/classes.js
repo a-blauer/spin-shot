@@ -25,9 +25,9 @@ export const CLASSES = [
   // on 1 to 4 that open as the class levels (spells.js CLASS_SPELLS), opened by clearing levels (meta.js CLASS_AT). Each
   // keeps its F ability and its numbers. What belonged to things the game no longer has (blades, the mystery box, the
   // workbench) is gone from them.
-  { id: 'gunslinger', name: 'Gunslinger', ability: 'Deadeye', short: 'DEADEYE', cd: 40, hex: '#ffcd5a',
+  { id: 'gunslinger', name: 'Gunslinger', ability: '', short: '', cd: 0,   /* (NOTES 307) no Deadeye: hold Q is Gilded Strike */ hex: '#ffcd5a',
     blurb: 'Fast hands, and a third gun on the belt.',
-    kit: ['Spells on 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon (class levels 1, 3, 5 and 8)', 'Hold Q - Deadeye: 5 seconds of 50% faster fire, no spread and no ammo used', 'Z - Pistol Whip: knocks back and dazes, 50% of spell power as damage', 'Three guns. +10% fire rate, +15% reload speed', 'Grenades: Frag'],
+    kit: ['Spells on 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon (class levels 1, 3, 5 and 8)', 'Hold Q - Gilded Strike: a strike of golden light that dazes and marks; marked enemies take 20% more damage from you for 4 seconds. 70% of spell power as damage', 'Three guns. +10% fire rate, +15% reload speed', 'Grenades: Frag'],
     stats: [['FireRate', 0.1], ['ReloadSpeed', 0.15]] },
   { id: 'brawler', name: 'Brawler', ability: 'Bull Rush', short: 'RUSH', cd: 7, hex: '#ff6a4d',
     blurb: 'Fights at arm’s length and takes the hits.',

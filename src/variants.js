@@ -110,14 +110,14 @@ export const VARIANTS = {
   // (NOTES 302) the five older classes, like the Gunner and the Mage: F (their own ability) and the four spells, each with two
   // ways to work and two additions. The F variants are the ones the old Training Yard taught (player.js reads them as cv).
   gunslinger: [
-    { key: 'f', name: 'Deadeye', spell: null, at: 1, base: 'Five seconds of 50% faster fire, no spread and no ammo used.',
+    { key: 'q', name: 'Gilded Strike', spell: null, at: 1, base: 'A strike of golden light that dazes, and marks what it hits: 20% more damage from you for 4 seconds.',   // (NOTES 307) in place of Deadeye
       vars: [
-        { id: 'fan', name: 'Rapid Eye', text: 'Deadeye lasts 3 seconds instead of 5, and you fire 60% faster through it.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 6v6l4 3"/><path d="M2 4l3 3M22 4l-3 3"/>') },
-        { id: 'calm', name: 'Dead Calm', text: 'Deadeye lasts 6 seconds, and you take 40% less damage through it.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>') },
+        { id: 'gsLine', name: 'Gilded Lance', text: 'A narrow lance of light that reaches twice as far and hits 30% harder.', sym: S('<path d="M3 21L21 3M14 3h7v7"/>') },
+        { id: 'gsRing', name: 'Gilded Ring', text: 'The light bursts all round you, 20% less hard.', sym: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>') },
       ],
       alts: [
-        { id: 'deFill', name: 'Full Chamber', text: 'Deadeye fills your magazines.', sym: '<rect x="8" y="3" width="8" height="16" rx="2"/>' },
-        { id: 'deMark', name: 'Called Shot', text: 'Enemies you hit during Deadeye take 15% more damage from you for 4 seconds.', sym: S('<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>') },
+        { id: 'gsBrand', name: 'Branding', text: 'Marks last 8 seconds, and marked enemies take 35% more damage from you.', sym: S('<path d="M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="9"/>') },
+        { id: 'gsLoad', name: 'Reload Charm', text: 'The strike tops up your gun’s magazine.', sym: '<rect x="8" y="3" width="8" height="16" rx="2"/>' },
       ] },
     { key: '1', name: 'Fan the Hammer', spell: 'fan', at: 1,
       vars: [

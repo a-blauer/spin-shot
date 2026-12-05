@@ -3074,3 +3074,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - (The ability key was Z since NOTES 151; F is use and talk.) For a class with an ability (Brawler, Engineer, Sniper, Bomber; the Gunslinger until NOTES 307), holding Q now uses it, and their Q blast (Haymaker, Arc Wrench, Stock Bash, Powder Burst) moved to Z. The Gunner and the Mage keep their blast on hold Q. A tap of Q is still the quick melee.
 - HUD: the blast shows its key (Z for these classes); the controls list says HOLD Q for the ability and Z for the blast. The class lists in the loadout say the same, and the Training Yard's F row is labelled Q.
 - Test `r306_q.json`: Brawler hold Q: Bull Rush; Z: the blast. Gunner hold Q: the blast.
+
+## 307. The Gunslinger: Gilded Strike in place of Deadeye
+- The user: Deadeye (faster fire, no spread, free ammo) is too like the Gunner; make the Gunslinger's Q a magical melee ability like the others.
+- Deadeye is gone (`ability: ''`), so hold Q is the Gunslinger's blast, as for the Gunner and the Mage. Pistol Whip became Gilded Strike (class_melee.js): cooldown 5 s, range 320, 70% of spell power, dazes for 1 s, and marks what it hits (`extra.mark`: 20% more damage from you for 4 s, through `E.markUntil`/`markAmt`). Look: a gold slash where it lands and a flash.
+- Training Yard, Q row: Gilded Lance (a narrow line 2.2× as long, 30% harder) and Gilded Ring (all round you, 20% less hard); Branding (marks last 8 s and are worth 35%) and Reload Charm (tops up the magazine). Points spent on the Deadeye row come back (their ids no longer exist, so they cost nothing).
+- Test `r307_gs.json`: the strike hits 2 within its range, the Lance 4 out to 700, the Ring 2 round you; marks at 35% with Branding; the magazine topped up.
