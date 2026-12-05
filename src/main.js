@@ -856,7 +856,7 @@ function renderLobby() {
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
       const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);
       h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'HARD MODE: ON' : 'HARD MODE: OFF'}</button>`
-        + `<span class="lbendtxt">An endgame fight at power ${HARD_POWER}, the same strength for every boss. Costs one of each (spent when the run starts):</span>`
+        + `<span class="lbendtxt">An endgame fight at power ${HARD_POWER}, the same strength for every Behemoth. Costs one of each (spent when the run starts):</span>`
         + `<div class="lbgems">${G.map((m) => `<span class="${Meta.matCount(m) ? 'ok' : ''}" title="${esc2(gemName(m))}"><img src="ui/items/${m}.webp" alt="">${Meta.matCount(m)}</span>`).join('')}</div>`
         + `<span class="lbendtxt">Beat it for a legendary: ${P.map((g) => `${esc2(g)}${Meta.legendary(g) ? ' (yours)' : ''}`).join(', ')}.</span></div>`; }
     if (endlessOk(cur) && !hardOn) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'ENDLESS: ON' : 'ENDLESS: OFF'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)

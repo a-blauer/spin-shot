@@ -1,4 +1,4 @@
-// (NOTES 283) Hard mode: an endgame fight against any boss, Behemoths too. To take one on you need one of each material
+// (NOTES 283, 287) Hard mode: an endgame fight against a Behemoth. To take one on you need one of each material
 // from the five levels before it (the host's are spent when the run starts). Every hard mode is the same strength,
 // whichever boss: the level is played at HARD_POWER, its boss with the strongest boss's health and a third more.
 // Beating it gives each player a legendary gun from that boss's own pool (one they do not have yet; spores once they
@@ -9,19 +9,16 @@ import { matOfLevel, MAT } from './jewels.js';
 import { Meta } from './meta.js';
 
 export const HARD_POWER = 22, HARD_BOSS_HP = 1.35, LEGEND_DMG = 1.25, LEGEND_DUP = 5000;
-// the bosses in the order you meet them (the levels with a boss, and the Behemoths), and each one's guns
+// (NOTES 287) hard mode is for the Behemoths only (the user: not the level bosses). Each Behemoth's guns, in the order you
+// meet them; together they are all 27 live guns.
 const POOLS = [
-  ['Copperhead', 'Saloon Six', 'Sidewinders'],                          // the first boss: the pistols
-  ['Quarter Horse', 'Lawman', 'Intervention'],                          // the first Behemoth: the rifles
-  ['Sawbuck', 'Homesteader', 'Stampede'],                               // the shotguns
-  ['Rustler', 'Iron Mule', 'Thresher', 'Gusher'],                       // the bullet hoses
-  ['Dynamite Dan', 'Boomtown', 'Bear Trap'],                            // the things that go bang
-  ['Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose'],       // fire, frost and lightning
-  ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice'],         // the thrown ones
-  ['Whaler', 'William Tell', 'Old Faithful'],                           // the oddities, for the last boss
+  ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter Horse', 'Lawman', 'Intervention', 'William Tell'],   // the first: pistols and rifles
+  ['Sawbuck', 'Homesteader', 'Stampede', 'Rustler', 'Iron Mule', 'Thresher', 'Gusher'],                       // shotguns and bullet hoses
+  ['Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose'],     // explosives and elements
+  ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'],                     // thrown guns and oddities
 ];
-export const hardBosses = () => levels().filter((L) => L.boss || L.behemoth);
-export const isHardBoss = (L) => !!L && (L.boss || !!L.behemoth);
+export const hardBosses = () => levels().filter((L) => L.behemoth);
+export const isHardBoss = (L) => !!L && !!L.behemoth;
 export const poolOf = (L) => { const i = hardBosses().findIndex((q) => q.n === (L && L.n)); return i < 0 ? [] : POOLS[i % POOLS.length]; };
 // the materials a hard mode asks for: one each from the five levels before it that have one (and its own, if it is
 // one of the first and there are not five before it)

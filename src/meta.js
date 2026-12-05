@@ -89,6 +89,7 @@ export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // whatever number that same place has now. A save remembers how many Behemoth levels there were when it was written
 // (S.levels.beh) and is renumbered when that changes (load()).
 export const BEH_AFTER = [5, 10, 15, 19];
+export const VALLEY_LEVELS = 20;   // (NOTES 286) levels down the valley, Behemoths aside (levels.js builds them from the map list)
 export const LV = (o, after = BEH_AFTER) => o + after.filter((b) => b < o).length;
 const lvMap = (T) => { const o = {}; for (const k in T) o[k] = LV(T[k]); return o; };
 export const UNLOCK_AT = lvMap({ trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 });
@@ -195,7 +196,7 @@ export const ACHIEVEMENTS = [
     dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
     dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
     fit50: [2, 'Tinkerer', 'Equip mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
-    maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 28, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
+    maps6: [2, 'Every Mod', `Find every mod (${MODS.filter((m) => !m.cls).length}; a class's own spell mods aside)`, 'modsFoundAll', MODS.filter((m) => !m.cls).length, 3000],   // (NOTES 286) was 28, from before the build-craft mods press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
     fort15: [2, 'Binder', 'Make a hybrid mod at the Lectern', 'hybrids', 1, 600], asc1: [2, 'Spore Hoard', 'Earn 50,000 spores', 'sporesEarned', 50000, 1000],   // (NOTES 277) were: find bindings, find a shard
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
     kills250: [0, 'Exterminator', 'Kill 3,000 enemies', 'kills', 3000, 1500],
@@ -205,7 +206,22 @@ export const ACHIEVEMENTS = [
     win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Learn 10 talent ranks', 'trained', 10, 800],
     melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
-  for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; } }
+  for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; }
+  // (NOTES 286) every level: 20 down the valley and the Behemoths (was 19, from before the twentieth level). levels.js
+  // cannot be asked here: building its table this early leaves it empty.
+  { const A = ACHIEVEMENTS.find((q) => q.id === 'dwin5'); if (A) A.need = VALLEY_LEVELS + BEH_AFTER.length; } }
+// (NOTES 286) the newer systems: hard mode and legendary guns, level events, jewelry ranks, endless, talents
+ACHIEVEMENTS.push(
+  { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat a Behemoth on hard mode', stat: 'hardWins', need: 1, renown: 2000 },
+  { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 8 Behemoths on hard mode (repeats count)', stat: 'hardWins', need: 8, renown: 5000 },
+  { id: 'legend1', group: 2, name: 'Legendary', desc: 'Win a legendary gun', stat: 'legends', need: 1, renown: 2000 },
+  { id: 'legend10', group: 2, name: 'Hall of Legends', desc: 'Win 10 legendary guns', stat: 'legends', need: 10, renown: 6000 },
+  { id: 'events10', group: 1, name: 'Eventful', desc: 'Finish 10 level events (squads, holds, carriers, surges)', stat: 'events', need: 10, renown: 1000 },
+  { id: 'events50', group: 1, name: 'Seen It All', desc: 'Finish 50 level events', stat: 'events', need: 50, renown: 3000 },
+  { id: 'endless10', group: 1, name: 'No End in Sight', desc: 'Reach stretch 10 in an endless level', stat: 'endlessBest', need: 10, renown: 1500 },
+  { id: 'jewel3', group: 3, name: 'Polished', desc: 'Take a piece of jewelry to rank 3', stat: 'jewel3', need: 1, renown: 1200 },
+  { id: 'talents30', group: 3, name: 'Old Hobnail\u2019s Best', desc: 'Learn 30 talent ranks', stat: 'trained', need: 30, renown: 2000 },
+  { id: 'spores250', group: 2, name: 'Spore Tycoon', desc: 'Earn 250,000 spores', stat: 'sporesEarned', need: 250000, renown: 2500 });
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
 // The gun roster (NOTES 168): where a gun left the game, the level gives a plain piece of clothing instead
@@ -363,6 +379,7 @@ export const Meta = {
     // (NOTES 282) at a tenth of those rates: the user found 277's too generous. A save converted at the full rates gives
     // nine tenths back: what it held is worked out from what it had found less what its hybrids' levels and evolves took
     // (ascension points cannot be, and were next to none).
+    S.stats = S.stats || {}; { const F = S.found || {}; S.stats.modsFoundAll = MODS.filter((m) => !m.cls && F[m.id]).length; }   // (NOTES 286)
     if ((S.curV | 0) === 1) {
       let bl = (S.stats.bindsFound || 0); for (const g in (S.hybrid || {})) for (let L = 1; L < ((S.hybrid[g] && S.hybrid[g].lv) || 1); L++) bl -= bindCost(L);
       const sl = (S.stats.shardsFound || 0) - Object.keys(S.evolved || {}).length, over = Math.round(0.9 * (Math.max(0, bl) * BIND_SPORES + Math.max(0, sl) * SHARD_SPORES));
@@ -643,7 +660,9 @@ export const Meta = {
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
   buyMod(id) { if (!SHOP_MODS.includes(id) || this.modLevel(id) > 0 || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
-  giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.save(); return true; },
+  // (NOTES 286) how many of the mods anyone can find (a class's own spell mods aside) you have found
+  foundAll() { const F = S.found || {}; S.stats.modsFoundAll = MODS.filter((m) => !m.cls && F[m.id]).length; },
+  giveMod(id) { S.mods = S.mods || {}; dirty = true; if (S.mods[id]) { S.modSpare = S.modSpare || {}; S.modSpare[id] = (S.modSpare[id] || 0) + 1; this.save(); return false; } S.mods[id] = 1; S.found = S.found || {}; if (!S.found[id]) { S.found[id] = 1; this.bump('modsFound'); } this.foundAll(); this.save(); return true; },
   recycleMod(id) { if (!this.modSpare(id)) return 0; S.modSpare[id]--; this.bump('recycled'); this.addSpores(RECYCLE); this.save(); return RECYCLE; },   // only a copy that is not on a gun
   // a gun's loadout (by gun name); a gun never fitted yet starts with the mods you own, as many as fit
   // (NOTES 260) a gun's keystone: one socket, open from gun level KEY_AT; a keystone you own fits every gun
@@ -800,7 +819,7 @@ export const Meta = {
   jewelRank(id) { return this.jewelOwned(id) ? Math.max(1, Math.min(JEWEL_MAX, (S.jrank && S.jrank[id]) || 1)) : 0; },
   jewelRanks() { const W = this.worn(), out = new Map(); for (const id of [...W.r, W.a]) if (id && PIECE[id].perk) out.set(PIECE[id].perk, Math.max(out.get(PIECE[id].perk) || 0, this.jewelRank(id))); return out; },
   canRankJewel(id) { const P = PIECE[id], r = this.jewelRank(id); if (!P || !r || r >= JEWEL_MAX || !this.gnomeHome('forge')) return false; const C = rankCost(P, r); return this.gold() >= C.gold && Object.entries(C.mats).every(([m, n]) => this.matCount(m) >= n); },
-  rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); dirty = true; this.save(); return true; },
+  rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); if (r + 1 >= JEWEL_MAX) this.bump('jewel3'); dirty = true; this.save(); return true; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
   // a gun's hybrid: { a, b, lv } or null. Made once, for good; the two mods go back to rank 1

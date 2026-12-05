@@ -108,7 +108,8 @@ export class Beats {
     g.audio.play(ok ? 'S_Upgrade' : 'S_Deny', 0.7);
   }
   // each player, once per event done well: the spore bonus
-  pay() { if (this.paidSeq === this.seq || this.g.range) return; this.paidSeq = this.seq; const n = bonusOf(this.D.depth || this.power()), P = this.g.player;
+  pay() { if (this.paidSeq === this.seq || this.g.range) return; this.paidSeq = this.seq; Meta.bump('events');   // (NOTES 286)
+    const n = bonusOf(this.D.depth || this.power()), P = this.g.player;
     Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; this.g.hud.toast(`Event bonus: +${n.toLocaleString()} spores`, '#c8f5a0'); }
   // endless: a squad or a surge every few stretches, alongside the horde (no objectives there)
   endlessStretch(s) { if (this.kind || s <= 0 || s % ENDLESS_EVERY) return; this.start(ENDLESS_KINDS[(s / ENDLESS_EVERY) % 2]); }

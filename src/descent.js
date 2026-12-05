@@ -255,7 +255,7 @@ export class Descent {
     if (LEVELS && this.endless) {   // (NOTES 270) endless: the horde never runs out; every fifth of a lap is a stretch, every lap a step stronger
       if (g.spawned >= g.toSpawn - 6) { g.toSpawn += this.lapN; this.stageN += this.lapN; }
       const s = Math.floor(LEVEL_STRETCHES * g.spawned / Math.max(1, this.lapN)); if (s <= this.estage) return;
-      this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s); this.beats.endlessStretch(s);   // (NOTES 279) a squad or a surge now and then
+      this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s); Meta.best('endlessBest', s + 1);   // (NOTES 286) this.beats.endlessStretch(s);   // (NOTES 279) a squad or a surge now and then
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
       { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
       if (this.host && this.level && this.level.n >= 2) this.champion();
@@ -475,7 +475,7 @@ export class Descent {
       const nm = Meta.prizeName(this.prize), P0 = this.prize;
       this.g.hud.toast(P0.kind === 'gnome' ? `${nm} is free, and on the way up to Thimblewick.` : P0.kind === 'machine' ? `${nm} is yours: it waits for you on every level from now on.` : `The boss's hoard: 600 gold.`, '#9affc0');
     }
-    if (LEVELS && this.hard && !this.endless) { const G = grantLegend(this.level); res.legend = G;   // (NOTES 283) a hard mode boss: a legendary gun from its pool
+    if (LEVELS && this.hard && !this.endless) { Meta.bump('hardWins'); const G = grantLegend(this.level); res.legend = G;   // (NOTES 283) a hard mode boss: a legendary gun from its pool
       this.g.hud.toast(G.gun ? `Legendary ${G.gun}! It hits a quarter harder and wears a legendary finish.` : `Every legendary this boss holds is yours: ${G.spores.toLocaleString()} spores instead.`, '#ffb040');
       if (G.gun) this.g.banner(`LEGENDARY ${G.gun.toUpperCase()}`, [1, 0.7, 0.25], 4); }
     this.progress(); Meta.runWon('descent', this.g.mapId, df, mutators()); Meta.save();
@@ -511,7 +511,7 @@ export class Descent {
     // (NOTES 214) A level's five stretches: the host counts them off the horde, which a teammate's game never sees, so a
     // teammate stayed on the first all level: one class-level credit where the host got five, no refreshed drop caps, no
     // class spells coming up. The host's stretch number is in the packet; a teammate takes the same steps when it moves.
-    if (LEVELS && this.endless && room === this.room && !this.host) { const es = d[16] | 0; while ((this.estage || 0) < es) { this.estage = (this.estage || 0) + 1; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } } }
+    if (LEVELS && this.endless && room === this.room && !this.host) { const es = d[16] | 0; while ((this.estage || 0) < es) { this.estage = (this.estage || 0) + 1; Meta.best('endlessBest', this.estage + 1); g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } } }
     else if (LEVELS && room === this.room && !this.cleared && !this.host) { const stg = Math.min(LEVEL_STRETCHES - 1, d[11] | 0);
       while (this.stage < stg) { this.stage++; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } } }
     if (seq === this.seen || room < 1 || room > ROOMS) return;

@@ -1,0 +1,1 @@
+{"w":800,"h":600,"query":"","steps":[{"wait":600},{"js":"(()=>{const M=__meta.Meta, A=__meta.ACHIEVEMENTS; const f=(id)=>{const a=A.find(q=>q.id===id); return a?{name:a.name,desc:a.desc,stat:a.stat,need:a.need}:null}; return JSON.stringify({maps6:f('maps6'), dwin5:f('dwin5'), hard1:f('hard1'), legend10:f('legend10'), found:M.stat('modsFoundAll'), total:A.length})})()"}]}

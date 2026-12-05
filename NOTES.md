@@ -2932,3 +2932,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
   Only stats the game already applies; no healing from kills. About 500 points a class, as the Gunner's.
 - Each class's three old lesson outfits now come with its class level (5, 15, 25) and say so in the wardrobe.
 - Test `r285_trees.json` (a first talent learned in each tree; the Gunslinger's tree in the yard).
+
+## 286. Achievements brought up to date
+- The user got "Find every mod" without the newer mods; achievements should be current and relevant.
+- "Every Mod" counted 28 (from before the build-craft mods); now every mod anyone can find, keystones and character mods included, a class's own spell mods aside (58), on its own count (`modsFoundAll`, from what you have found; a Mage's spell mods no longer stand in for others).
+- "The Whole Valley" needed 19 levels + the Behemoths (from before the twentieth level): now 24 (`VALLEY_LEVELS` 20 + 4; levels.js cannot be imported into meta: building its table that early leaves it empty and the game will not start).
+- New: Hard Target / No Mercy (beat a Behemoth on hard mode, 1 / 8), Legendary / Hall of Legends (1 / 10 legendary guns), Eventful / Seen It All (finish 10 / 50 level events), No End in Sight (stretch 10 in an endless level), Polished (a piece of jewelry to rank 3), Old Hobnail's Best (30 talent ranks), Spore Tycoon (250,000 spores). The counts come from where they happen (`hardWins`, `legends`, `events`, `endlessBest`, `jewel3`).
+- The rest were checked: bindings and shards went in 277; the others count things that still happen.
+
+## 287. Hard mode is for the Behemoths only
+- The user: hard mode was meant for Behemoth levels only. `isHardBoss` is a Behemoth level; the four Behemoths' pools hold all 27 live guns: pistols and rifles; shotguns and bullet hoses; explosives and elements; thrown guns and oddities. Test `r287_hard.json` (hard level 6 at power 22, a legendary from the first pool).
