@@ -298,8 +298,9 @@ export class Enemy {
     if (sp > 30) this.yaw = Math.atan2(this.vel.x, this.vel.z);
   }
 
-  canSee(where) {
-    return this.game.phys.lineOfSight(new THREE.Vector3(this.pos.x, this.pos.y + 40, this.pos.z), where);
+  canSee(where) {   // (NOTES 289) the answer is kept for about a tenth of a second for the same target: a crowd of 200 asked every frame
+    const t = this.game.time; if (where === this.losAt && t < this.losT) return this.losV;
+    this.losAt = where; this.losT = t + 0.08 + Math.random() * 0.05; return (this.losV = this.game.phys.lineOfSight(new THREE.Vector3(this.pos.x, this.pos.y + 40, this.pos.z), where));
   }
   // the line to the player at knee height is clear too: a basin, a trough or a low wall is seen over but not walked
   // through, so a creature that went straight at you would push into it; it takes the flow round instead
@@ -390,13 +391,22 @@ export class Enemy {
         if (Math.random() < 0.3) G.audio.playAt('S_Step' + randInt(0, 3), this.pos, 0.5, 0.6, 0.2);
       }
       this.stop();
-    } else if (this.isBoss) this.thinkBoss(dt); else this.think(dt);
+    } else if (this.isBoss) this.thinkBoss(dt);
+    else {   // (NOTES 289) more than 30 m from every player, an ordinary enemy decides every third frame (with the time that passed), and keeps going meanwhile
+      const P = G.player, near = (q) => q && Math.abs(q.x - this.pos.x) + Math.abs(q.z - this.pos.z) < 3600; let far = !this.elite && !this.squad && !this.carrier && !near(P && P.pos);
+      if (far && G.net.ghosts && G.net.ghosts.size) for (const Q of G.net.ghosts.values()) if (near(Q.pos)) { far = false; break; }
+      this.lodFar = far;
+      this.thinkAcc = (this.thinkAcc || 0) + dt;
+      if (!far || (this.lodN = ((this.lodN || (Math.random() * 3) | 0) + 1) % 3) === 0) { this.think(this.thinkAcc); this.thinkAcc = 0; }
+    }
     if (!this.remove && !this.dead) {
       if (this.bossMoveOverride) { this.desiredSpeed = this.bossMoveOverride; this.bossMoveOverride = 0; }
-      this.physics(dt);
+      // (NOTES 289) far off, it moves every other frame with the time that passed
+      if (this.lodFar && !this.isBoss) { this.physAcc = (this.physAcc || 0) + dt; if ((this.physN = ((this.physN || 0) + 1) % 2) === 0) { this.physics(this.physAcc); this.physAcc = 0; } }
+      else { if (this.physAcc) { dt += this.physAcc; this.physAcc = 0; } this.physics(dt); }
       if (this.anchored && !this.burrowed) this.holdHole();
     }
-    this.animate(dt);
+    if (this.lodFar && !this.isBoss) { this.animAcc = (this.animAcc || 0) + dt; if (this.physN !== 1) { this.animate(this.animAcc); this.animAcc = 0; } } else { this.animate(dt + (this.animAcc || 0)); this.animAcc = 0; }
   }
 
   animate(dt) {

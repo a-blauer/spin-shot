@@ -2942,3 +2942,12 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 287. Hard mode is for the Behemoths only
 - The user: hard mode was meant for Behemoth levels only. `isHardBoss` is a Behemoth level; the four Behemoths' pools hold all 27 live guns: pistols and rifles; shotguns and bullet hoses; explosives and elements; thrown guns and oddities. Test `r287_hard.json` (hard level 6 at power 22, a legendary from the first pool).
+
+## 288. Enemies no longer slow you
+- The user: remove enemy abilities that slow; very annoying. Every enemy slow reached the player through `receiveDamage`'s slow arguments (the Frozen affix's hits and shots, roars, freezes, auras, trait hits); it is ignored now, and a "hit" of 1 damage that was only there to slow (roars, freezes, auras) does nothing at all. The Frozen affix keeps its look. The Mire Mold floor (a sector hazard, not an enemy) still drags.
+
+## 289. Big crowds cost less
+- The user: lag with a lot of enemies on screen; an easy fix that does not change the game much. Measured (headless, 230 enemies, one step): about 4.5-5.4 ms, 70% in enemy updates (movement physics ~37%, deciding ~20%, sight checks ~9%). Enemies are instanced (no extra draw calls), and the game already lowers its resolution when frames run slow.
+- `Enemy.canSee` keeps its answer about a tenth of a second for the same target (0.38 -> 0.13 ms).
+- An ordinary enemy more than 30 m (Manhattan 36 m) from every player decides every third frame and moves and animates every other frame, with the time that passed (elites, squads, carriers and bosses never). With most of the crowd that far: 3.1 ms a step (was 5.4). A crowd packed round you costs what it did.
+- Checked: dg0, the level beats run, co-op shared drops.

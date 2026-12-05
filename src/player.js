@@ -1552,6 +1552,7 @@ export class Player {
   }
   combatHeal(a) { const h = Math.min(a, this.healBucket); if (h > 0) { this.healBucket -= h; this.heal(h); } }
   receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false) {
+    if (slowAmt > 0 && amount <= 1) return;   // (NOTES 288) a 'hit' that was only there to slow you (roars, freezes, auras) does nothing now
     if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode) return;
     if (this.rushT > 0 || this.chop) return;                  // nothing lands on a Brawler mid-charge, or on a Sniper up in the gunship
     if (this.spells && (this.spells.on('bubble') || this.spells.inSanct())) { this.spells.bubbleHit(source); return; }   // Arcane Bubble, Sanctuary   // Arcane Bubble: nothing gets through (NOTES 154)
@@ -1638,7 +1639,7 @@ export class Player {
       const sp = source && source.pos ? source.pos : null;
       if (sp) { this.damageInd.push({ at: sp.clone(), t: 1.4, s: st }); if (this.damageInd.length > 8) this.damageInd.shift(); }
     }
-    if (slowAmt > 0) { this.slowAmt = Math.max(this.slowAmt * (this.slowT > 0 ? 1 : 0), slowAmt); this.slowT = Math.max(this.slowT, slowTime); }
+    // (NOTES 288) enemies no longer slow you (the user: too annoying): their slow is ignored (the Mire Mold floor still drags)
     if (melee && source && source.takeHit) {
       const thorns = this.stat('Thorns');
       if (thorns > 0) this.dealDamage(source, thorns * this.flatScale(), source.pos, source.pos.clone().sub(this.pos).normalize(), false, 1, true, 0, 0, 0, 0, lin(0.6, 1, 0.5));
