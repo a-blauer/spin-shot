@@ -2891,3 +2891,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Shown: a banner and a toast, the event panel top right (what to do and how far), and the level bar in three parts (horde to 60%, event to 80%, then the finale or the boss; marks at both).
 - Co-op: the host runs it; the state goes to teammates (descent state index 17) for the panel, the banner and their own bonus.
 - Tests: `r279_beats.json` (level 2 through each event, level 5 with its boss: all clear; instant-kill times: the event 13-47 s, the finale 15-55 s), `r279_still.json` (the ring and the panel), `mp/duo_beats.py` (a squad: both see it, both paid, both clear). In real play the two new beats add about 2-4 minutes to a level.
+
+## 280. No Forge guns in the payoff list
+- The user asked what the Forge is. It was the old gun shop (guns bought with ascension points). In the level game its gnome, Pennywhistle, is the Jeweler, the gun tab only opened from the old gun shop spot, and guns are earned by clearing levels: nothing sells guns now.
+- NOTES 277's payoff list could still name "Forge the X" for a gun in the 'buy' state once the Jeweler was home; taken out. The Forge price in spores (277) stays in the code unused.

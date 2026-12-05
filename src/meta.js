@@ -796,7 +796,7 @@ export const Meta = {
     for (const g of this.loadout(cls)) { if (this.canEvolve(g)) add(`Evolve the ${g}`, EVOLVE_COST, 0); const H = this.hybridOf(g); if (H && H.lv < HYBRID_MAX) add(`The ${g}'s hybrid to level ${H.lv + 1}`, hybridCost(H.lv), 2);
       for (const id of this.modsOn(g)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); } }
     for (const id of this.bodyModsOn(cls)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); }
-    if (this.gnomeHome('forge')) for (const w of shopGuns()) if (this.gunState(w.name) === 'buy') add(`Forge the ${w.name}`, this.gunPrice(w.name), 3);
+    // (NOTES 280) no Forge guns here: the Forge's gnome is the Jeweler now, and guns are not sold anywhere
     const can = L.filter((x) => x.c <= sp).sort((a, b) => a.k - b.k || a.c - b.c).slice(0, 3), next = L.filter((x) => x.c > sp).sort((a, b) => a.c - b.c)[0] || null;
     return { can, next, have: sp }; },
   levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = hybridCost(H.lv); if (!this.spend(c)) return false; H.lv++; dirty = true; this.save(); return true; },
