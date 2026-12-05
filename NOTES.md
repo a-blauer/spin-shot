@@ -3196,3 +3196,34 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: clicking something in a menu scrolled it back to the top.
 - ui_scroll.js `keepScroll(root, draw)`: notes the scroll of every scrolled box in a menu, redraws it, and puts each box (matched by tag, class and order) back where it was. Used by the village windows (same window only; a new window opens at the top), the Mutation Bench, the lobby, the wardrobe and the party panel.
 - Test `r325_sc.json`: the Lectern's gun list at 400 stays at 400 after picking a gun; the Bench's list and main column stay at 250 after picking a gun. dg0 [82,[],[]], lobby test clean.
+
+## 326. The Leviathan
+- The user: the Drowned Bell should be called the Leviathan; the water level was inconsistent and should only drop once all three levers are turned; a knocked-down platform needs to show clearly it is out for a while; its slams were jarring and its moves too quick and sudden; it did nothing threatening in its last stand.
+- Name: the Behemoth is "The Leviathan" (content.json, dest.js, bell.js). The ordinary level boss that was also called The Leviathan (ward mech, "Most Of It Is Still Below") is now "The Kraken", so the two can't be mixed up (the Behemoth's lookup found the other one first). `heartE()` finds it again if the boss slot points elsewhere (as NOTES 322).
+- Water: stays full while any valve is still to turn; when the third is open it drains over a few seconds (water follows its level at dt*1.2). A valve within 0.5% of open counts as open (rounding left one stuck at 99.99%).
+- Broken platform (12 s, was 10): it sinks right under the water and tilts; a bright red ring and a red wash lie on the water over it; twenty marks round it light up one by one as its time runs out; bubbles rise where it went down; a burst of dust and a crash when it breaks. Guests get its timer (state[13]).
+- Movement: the body turns toward where it wants to go at a set pace (`steer`, `swimTo`) and never jumps round the ring (the slam used to set its angle outright; guests corrected by snapping). Every joint follows its target more slowly (2.8, was 5; 4.2 in a slam, was 9). The slam: 3.4 s warning (was 2.3), an eased rise, a hold over the platform, the drop, a slow pull back. Stranded, it thrashes slower (2.6, was 5). Shake on a break 1600 (was 2600).
+- New threats, all hazards (guests see them):
+  - Draining: it spits bile at whoever is turning a valve (a mark, then a pool that burns for 6 s, so you have to step off and the valve stops); slams every 5.5 to 8.5 s; the lantern sweeps every 7 to 11 s.
+  - Stunned (damage phase): it writhes where it lies (the body still moves), thrashes rings out from its middle every 4 s, strikes at whoever is in its reach every 3.2 s (the head draws back and lunges at the mark; `aimHead`), spits pools of bile at up to three of you every 5 s; out of reach it spits instead of striking.
+  - Final stand: the water comes back as it dies (up to 70%: the floor hurts more and more), it strikes every 2.2 s, sweeps its lantern every 9 s, thrashes a ring every 5 s, and more adds come.
+- Tests: `r326_lev.json` (stills of the slam, the break, the stunned phase and the final stand; one valve leaves the water full; all three drain it; hazards in the damage phase; strikes and rising water in the final stand), `mp/duo_bell.py` (two players: valves, water, the bell, damage, the clear).
+
+## 327. The other Behemoths are dangerous in every phase
+- The user: the Behemoths are one-dimensional; while you do the mechanic there is little danger, and in the damage phase it lies still with no threat.
+- The Mother Mold (raid.js): kneeling for damage, its hands and gaze keep coming (pressure at 0.75) and its open chest breathes out a ring of spores every 4.5 s (`chest`; in the final stand too). While you gather, whoever carries a cinder is hunted: a hand (or its gaze, out of reach) comes down where they are going every 2.2 to 3.4 s (`hunt`).
+- The Hive Mind (hive.js): down on the island it keeps lashing tendrils, raising spikes and sending adds (pressure at 0.7), and pulses every 5 s (was 6.5). While you cut, its pressure runs at 1.25 and infection comes a little sooner.
+- The Graft Sisters (sisters.js): back to back on the bridge they still use their moves on you (at 0.75), on top of their rings (which now keep their own clock instead of Bloom's).
+- Test `r327_beh.json` (the Mother's and the Sisters' damage phases lay hazards).
+
+## 328. Behemoth spoils
+- The user: Behemoths don't give anything worthwhile.
+- descent.js `spoils()`, at the clear, for every player who was there (host and guests): 3,000 + 200 x power spores (doubled the first time you beat that Behemoth), two mods from the drop pool, and a keystone you don't own yet (or 1,500 more spores if you have them all). A banner "BEHEMOTH SLAIN" and toasts list them. Stats `beh_<key>` and `behemoths`. Practice (NOTES 324) gives nothing.
+- Test `r328_sp.json`: level 18 (power 15) gives 12,000 spores, two mods and a keystone the first time; 6,000 the next.
+
+## 329. Burrowing worms can't drag a fight out
+- The user: you can't hit worms while they are burrowed, they move often, they are usually the last creature left and take forever to kill.
+- Shoot the churned ground over a digging worm (a hitscan shot into the floor within 130 of it) or blow something up near it, and it is driven up where it is, taking half the shot's damage, and stays up a while before it can dig again (`Player.flushWorms`; on the host's own worms).
+- With three or fewer creatures left (bosses and raid pieces aside) a worm stops digging: one under the ground comes up at once, and none goes down again (`Enemy.lastFew`).
+- They stay up longer between digs (4 s, was 2.5) and dig for at most 5 s (was 7.5) before coming up.
+- Test `r329_worm.json`. dg0 [82,[],[]]; lobby, range and hive tests clean.

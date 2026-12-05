@@ -468,9 +468,10 @@ export class Enemy {
       this.burrowT += dt; this.diveK = Math.min(1, this.burrowT / 0.6);
       if (this.burrowT < 0.6) { this.stop(); return; }   // going down
       const [bx, bz] = G.cellOf(Me.x, Me.z);
-      if (!this.upT && !this.surface && dist2D > 220 && this.burrowT < 7.5) { this.moveToward(G.flowDirection(Me, false, this.wide), 1.45); this.tunnelFx(dt, 1); return; }
+      if (this.lastFew() && !this.upT && this.burrowT > 0.6) this.burrowT = 99;   // (NOTES 329) one of the last few: it comes up where it is
+      if (!this.upT && !this.surface && dist2D > 220 && this.burrowT < 5) { this.moveToward(G.flowDirection(Me, false, this.wide), 1.45); this.tunnelFx(dt, 1); return; }
       if (!this.upT) {
-        if (!G.navFree(bx, bz) && this.burrowT < 9) { this.moveToward(G.flowDirection(Me, false, this.wide), 1); this.tunnelFx(dt, 1); return; }   // not up through a wall or a crate
+        if (!G.navFree(bx, bz) && this.burrowT < 6.5) { this.moveToward(G.flowDirection(Me, false, this.wide), 1); this.tunnelFx(dt, 1); return; }   // not up through a wall or a crate
         this.upT = 0.55; G.fx.ring(this.feet().add(new THREE.Vector3(0, 5, 0)), 170 * this.bodyScale, lin(0.35, 0.25, 0.15), 0.5); G.audio.playAt('S_Stomp', Me, 0.7, 0.75);
       }
       this.stop(); this.upT -= dt;
@@ -582,7 +583,7 @@ export class Enemy {
         // digs after you (above). Up, it is a thing standing still that you can shoot.
         this.upFor = (this.upFor || 0) + dt;
         this.offT = dist2D > 300 || Math.abs(To.y) > 240 ? (this.offT || 0) + dt : 0;
-        if (this.grounded && this.upFor > 2.5 && this.offT > 1.6 && !(this.rootT > G.time)) { this.dive(); return; }
+        if (this.grounded && this.upFor > 4 && this.offT > 2.2 && !(this.rootT > G.time) && !this.lastFew()) { this.dive(); return; }   // (NOTES 329) up longer, and never again once it is one of the last few
         this.stop();
         break;
       }
@@ -732,6 +733,8 @@ export class Enemy {
     this.pos.x = A.x; this.pos.z = A.z; this.vel.x = 0; this.vel.z = 0;
     if (this.vel.y > 0) { this.vel.y = 0; this.pos.y = A.y; this.launched = 0; }
   }
+  // (NOTES 329) three or fewer creatures left (not counting bosses): a worm stops hiding, so the end of a fight never waits on one
+  lastFew() { const G = this.game; let n = 0; for (const Z of G.enemies) if (!Z.dead && !Z.isBoss && !Z.bellTarget && Z.hiveNode == null) { n++; if (n > 3) return false; } return true; }
   // A worm goes down into the floor: it sinks for 0.6 s, and then it digs.
   dive() {
     const G = this.game;

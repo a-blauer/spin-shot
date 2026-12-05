@@ -19,7 +19,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2;
 // the layout, in the arena's own frame (x east, y north, z up)
-export const CIS = { R: 3800, platAt: 2400, platR: 620, dais: 540, land: [0, 3420], landR: 430, swim: 3150, water: 22, turn: 8, enrage: 480, dmgT: 22, finalT: 35, finalAt: 0.125, floodT: 6, breakT: 10 };
+export const CIS = { R: 3800, platAt: 2400, platR: 620, dais: 540, land: [0, 3420], landR: 430, swim: 3150, water: 22, turn: 8, enrage: 480, dmgT: 22, finalT: 35, finalAt: 0.125, floodT: 6, breakT: 12, slamT: 3.4 };
 export const PLATS = [0, 1, 2, 3, 4, 5].map((k) => { const a = Math.PI / 6 + (k * TAU) / 6; return [Math.cos(a) * CIS.platAt, Math.sin(a) * CIS.platAt]; });   // 1 is the north one, by the way in
 export const VALVES = [0, 2, 4];
 // dry ground: a platform that is standing, the dais under the bell, the landing you come in on and its pier
@@ -123,7 +123,7 @@ export class Bell {
   constructor(g, D) {
     this.g = g; this.D = D; const A = D.A(); this.A = A; this.c = A.c;
     this.ph = PH.rise; this.t = 0; this.enrage = CIS.enrage; this.valve = [0, 0, 0]; this.level = 1; this.broken = -1; this.brokenT = 0; this.cycle = 0; this.hp = 1;
-    this.swimA = Math.PI * 1.5; this.slam = null; this.slamT = 7; this.lureT = 11; this.addT = 4; this.thrashT = 2.5; this.stunA = 0; this.bellId = 0; this.rung = 0; this.wetT = 0;
+    this.swimA = Math.PI * 1.5; this.slam = null; this.slamT = 7; this.lureT = 11; this.addT = 4; this.thrashT = 2.5; this.stunA = 0; this.bellId = 0; this.rung = 0; this.wetT = 0; this.swimTo = null; this.spitT = 6; this.biteT = 3; this.bileT = 4; this.strike = null; this.strikeT = 2;
     this.P = []; for (let i = 0; i < N; i++) this.P.push(V3(0, -900, 0));
     this.build();
   }
@@ -132,7 +132,7 @@ export class Bell {
   get host() { return this.g.net.role !== 'client'; }
   me() { return this.g.net.me || 'me'; }
   players() { const g = this.g, L = [{ id: this.me(), pos: g.player.pos, vel: g.player.vel, dead: g.player.dead }]; for (const [k, G] of g.net.ghosts) if (G && G.pos) L.push({ id: k, pos: G.pos, dead: !!G.dead }); return L; }
-  heartE() { const B = this.g.boss; return B && B.boss && B.boss.name === 'The Drowned Bell' ? B : null; }
+  heartE() { const g = this.g, is = (B) => B && B.boss && B.boss.name === 'The Leviathan'; if (is(g.boss)) return g.boss; const B = g.enemies.find((E) => is(E) && !E.dead); if (B) g.boss = B; return B || null; }   // (NOTES 322, 326)
 
   // ---------------------------------------------------------------- the visuals (every machine)
   build() {
@@ -159,7 +159,13 @@ export class Bell {
     this.glint = new THREE.Mesh(new THREE.CircleGeometry(CIS.R + 40, 64), glowMat([0.3, 0.9, 0.6], 0.07)); this.glint.rotation.x = -Math.PI / 2; this.glint.position.copy(this.w(0, 0, CIS.water + 2)); S.add(this.glint);
     // the platforms' tops, the valves on three of them
     const pg = platMesh().geometry, pm = platMesh().material;
-    this.plats = PLATS.map(([x, y], k) => { const G = new THREE.Group(); G.position.copy(this.w(x, y, 0)); S.add(G); G.add(new THREE.Mesh(pg, pm)); return { G, k, sink: 0 }; });
+    this.plats = PLATS.map(([x, y], k) => { const G = new THREE.Group(); G.position.copy(this.w(x, y, 0)); S.add(G); G.add(new THREE.Mesh(pg, pm));
+      // (NOTES 326) what shows a broken platform: a red ring on the water over it, and twenty marks round it that light one by one until it is back
+      const W2 = new THREE.Group(); W2.position.copy(this.w(x, y, CIS.water + 6)); W2.visible = false; S.add(W2);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(CIS.platR - 90, CIS.platR + 10, 56), glowMat([1, 0.2, 0.1], 0.8)); ring.rotation.x = -Math.PI / 2; W2.add(ring);
+      const fill = new THREE.Mesh(new THREE.CircleGeometry(CIS.platR - 40, 48), glowMat([1, 0.2, 0.1], 0.12)); fill.rotation.x = -Math.PI / 2; W2.add(fill);
+      const marks = []; for (let j = 0; j < 20; j++) { const a = (j / 20) * TAU, m = new THREE.Mesh(new THREE.BoxGeometry(70, 6, 30), glowMat([1, 0.3, 0.2], 0.9)); m.position.set(Math.cos(a) * (CIS.platR + 50), 2, Math.sin(a) * (CIS.platR + 50)); m.rotation.y = -a; W2.add(m); marks.push(m); }
+      return { G, k, sink: 0, W2, ring, fill, marks }; });
     this.valves = VALVES.map((k, i) => { const P = this.plats[k], base = valveMesh(), tilt = new THREE.Group(), wheel = wheelMesh(); tilt.position.y = 420; tilt.rotation.y = Math.atan2(PLATS[k][0], PLATS[k][1]); tilt.rotation.order = 'YXZ'; tilt.rotation.x = -1.05; tilt.add(wheel); P.G.add(base, tilt);   /* the wheel leans back like a ship's, facing the middle */
       const ticks = []; for (let j = 0; j < 28; j++) { const a = (j / 28) * TAU, m = new THREE.Mesh(new THREE.BoxGeometry(26, 4, 70), glowMat([1, 0.8, 0.3], 0.95)); m.position.set(Math.cos(a) * (CIS.platR - 110), 46, Math.sin(a) * (CIS.platR - 110)); m.rotation.y = -a + Math.PI / 2; P.G.add(m); ticks.push(m); }
       const ring = new THREE.Mesh(new THREE.RingGeometry(CIS.platR - 150, CIS.platR - 140, 48), glowMat([1, 0.8, 0.3], 0.5)); ring.rotation.x = -Math.PI / 2; ring.position.y = 44; P.G.add(ring);
@@ -179,18 +185,21 @@ export class Bell {
   // where each joint of its spine wants to be (arena frame: x, up, y), by what it is doing
   spine(time) {
     const T = [], ph = this.ph, stranded = ph === PH.bell, sw = (i, r, hBase, amp, sp) => { const a = this.swimA - i * (GAP / r); return V3(Math.cos(a) * r, hBase + Math.sin(time * sp - i * 0.75) * amp + (i === 0 ? 110 : 0), Math.sin(a) * r); };
-    if (ph === PH.dmg || ph === PH.dead) { const c = Math.cos(this.stunA), s = Math.sin(this.stunA); for (let i = 0; i < N; i++) { const d = 760 + i * GAP * 0.92, wv = Math.sin(i * 0.95) * 300; T.push(V3(c * d - s * wv, (ph === PH.dead ? 110 : 190) - i * 6 + (i === 0 ? 40 : 0), s * d + c * wv)); } return T; }
-    if (ph === PH.final) { for (let i = 0; i < N; i++) { const a = time * 0.55 - i * 0.5, r = 1120 - i * 26; T.push(V3(Math.cos(a) * r, 760 - i * 62 + Math.sin(time * 2 - i) * 40, Math.sin(a) * r)); } return T; }
+    if (ph === PH.dmg || ph === PH.dead) { const c = Math.cos(this.stunA), s = Math.sin(this.stunA), live = ph === PH.dmg ? 1 : 0; for (let i = 0; i < N; i++) { const d = 760 + i * GAP * 0.92, wv = Math.sin(i * 0.95 + live * time * 0.9) * (300 + live * 90 * (i / N)); T.push(V3(c * d - s * wv, (ph === PH.dead ? 110 : 190) - i * 6 + (i === 0 ? 40 : 0) + live * Math.max(0, Math.sin(time * 1.3 - i * 0.5)) * 50, s * d + c * wv)); } this.aimHead(T, time); return T; }
+    if (ph === PH.final) { for (let i = 0; i < N; i++) { const a = time * 0.4 - i * 0.5, r = 1120 - i * 26; T.push(V3(Math.cos(a) * r, 760 - i * 62 + Math.sin(time * 1.4 - i) * 40, Math.sin(a) * r)); } this.aimHead(T, time); return T; }
     const r = stranded ? 1750 : CIS.swim, rise = ph === PH.rise ? (1 - ss(this.t / 3.6)) * -700 : 0;
-    for (let i = 0; i < N; i++) T.push(sw(i, r, (stranded ? 210 : -40 + 190 * (1 - this.level)) + rise, stranded ? 150 : 70, stranded ? 5 : 2));
+    for (let i = 0; i < N; i++) T.push(sw(i, r, (stranded ? 210 : -40 + 190 * (1 - this.level)) + rise, stranded ? 110 : 70, stranded ? 2.6 : 1.6));
     // a slam: the head and neck leave the ring, rear up over the platform, and come down on it
-    const S = this.slam; if (S && S.k >= 0) { const [px, py] = PLATS[S.k], u = S.t / S.T, up = u < 0.86 ? ss(u / 0.6) : 1, fall = u < 0.86 ? 0 : Math.min(1, (u - 0.86) / 0.14), back = u > 1.25 ? ss((u - 1.25) / 0.5) : 0, w = up * (1 - back);
+    const S = this.slam; if (S && S.k >= 0) { const [px, py] = PLATS[S.k], u = S.t / S.T, up = ss(u / 0.7), fall = u < 0.84 ? 0 : Math.pow(Math.min(1, (u - 0.84) / 0.16), 2), back = u > 1.3 ? ss((u - 1.3) / 0.9) : 0, w = up * (1 - back);   /* (NOTES 326) a slow rise, a hold over the platform, the drop, a slow pull back */
       for (let i = 0; i < 8; i++) { const k = w * (1 - (i / 8) * (i / 8)), tx = px * (1 + i * 0.062), tz = py * (1 + i * 0.062), h = i === 0 ? 1150 - fall * fall * 1040 : 1150 - i * 150 - fall * Math.max(0, 760 - i * 150); T[i].x += (tx - T[i].x) * k; T[i].z += (tz - T[i].z) * k; T[i].y += (h - T[i].y) * k; } }
     return T;
   }
+  // (NOTES 326) a strike: the head draws back, then lunges down at the marked spot, and is pulled back
+  aimHead(T, time) { const S = this.strike; if (!S) return; const u = S.t / S.T, back = u < 0.75 ? ss(u / 0.75) : 1, hit = u < 0.75 ? 0 : Math.pow(Math.min(1, (u - 0.75) / 0.25), 2), rec = u > 1.15 ? ss((u - 1.15) / 0.7) : 0, w = (u < 0.75 ? back * 0.35 : 0.35 + 0.65 * hit) * (1 - rec);
+    for (let i = 0; i < 4; i++) { const k = w * (1 - i / 4), tx = S.x * (1 - i * 0.14), tz = S.y * (1 - i * 0.14), h = i === 0 ? 120 + (1 - hit) * 700 : 300 + i * 160; T[i].x += (tx - T[i].x) * k; T[i].z += (tz - T[i].z) * k; T[i].y += (h - T[i].y) * k; } }
   rigMats() { const L = this.segs.map((m) => m.matrix); L.push(this.jawM.matrix); return L; }
   pose(dt, time, snap) {
-    const T = this.spine(time), k = snap ? 1 : Math.min(1, dt * (this.ph === PH.dmg ? 3.2 : this.slam ? 9 : 5));
+    const T = this.spine(time), k = snap ? 1 : Math.min(1, dt * (this.ph === PH.dmg ? 2.4 : this.slam ? 4.2 : this.strike ? 3.6 : 2.8));   // (NOTES 326) heavier: it follows its targets more slowly
     for (let i = 0; i < N; i++) this.P[i].lerp(T[i], k);
     const X = V3(), Y = V3(), Z = V3(), m = this._m || (this._m = new THREE.Matrix4()), up = V3(0, 1, 0);
     for (let i = 0; i < N; i++) { const a = this.P[Math.max(0, i - 1)], b = this.P[Math.min(N - 1, i + (i === 0 ? 1 : 0))];
@@ -214,6 +223,8 @@ export class Bell {
     const open = this.ph === PH.dmg || this.ph === PH.final ? 1 : 0; this.gillK = (this.gillK || 0) + (open - (this.gillK || 0)) * Math.min(1, dt * 4 + (snap ? 1 : 0));
     this.gills.forEach((g2, j) => { const sg = this.segs[1 + (j >> 1) % 2].matrix, e = j % 2 ? 1 : -1, row = j >> 1; if (this.rig) g2.position.set(e * 262, 6, -40 - row * 60).applyMatrix4(hm); else g2.position.set(e * 205, 60 - row * 6, 90 - row * 150).applyMatrix4(this.segs[1].matrix); void sg; g2.scale.set(30 + this.gillK * 26, 70 + this.gillK * 60 + Math.sin(time * 9 + j) * 10 * this.gillK, 60 + this.gillK * 50); g2.visible = this.gillK > 0.05; g2.material.opacity = 0.5 + 0.45 * this.gillK; });
   }
+  // (NOTES 326) it turns toward where it wants to be at a set pace; it never jumps round the ring
+  steer(dt, base) { this.swimA += dt * base; if (this.swimTo == null) return; let d = this.swimTo - this.swimA; d = Math.atan2(Math.sin(d), Math.cos(d)); const m = dt * 0.9; if (Math.abs(d) <= m) { this.swimA += d; this.swimTo = null; } else this.swimA += Math.sign(d) * m; }
   heartWorld() { const p = this.P[1]; return V3(this.c[0] + p.x, p.y + 40, this.c[1] + p.z); }
   watch() { for (const H of this.g.hazards.list) { if (H.bellSeen || H.kind !== 'Marker') continue; H.bellSeen = true; if (same(H.color, LURE)) (this.lures || (this.lures = [])).push(H); } }
   track(key, time) {
@@ -227,10 +238,14 @@ export class Bell {
   animate(dt, time) {
     this.pose(dt, time, false);
     // the water: its height follows the level; its skin drifts
-    const wy = CIS.water * this.level - 46 * (1 - this.level); this.water.position.y += (wy - this.water.position.y) * Math.min(1, dt * 3); this.glint.position.y = this.water.position.y + 2; this.water.visible = this.glint.visible = this.water.position.y > -40;
+    const wy = CIS.water * this.level - 46 * (1 - this.level); this.water.position.y += (wy - this.water.position.y) * Math.min(1, dt * 1.2);   // (NOTES 326) it drains over a few seconds this.glint.position.y = this.water.position.y + 2; this.water.visible = this.glint.visible = this.water.position.y > -40;
     this.waterTex.offset.x = time * 0.012; this.waterTex.offset.y = Math.sin(time * 0.3) * 0.05; this.glint.material.opacity = 0.05 + Math.sin(time * 1.3) * 0.02;
     // platforms: one may be broken down into the water for a while
-    for (const P of this.plats) { const want = P.k === this.broken ? 1 : 0; P.sink += (want - P.sink) * Math.min(1, dt * (want ? 9 : 2)); P.G.position.y = -P.sink * 120; P.G.rotation.z = P.sink * 0.16; P.G.rotation.x = P.sink * -0.1; }
+    for (const P of this.plats) { const want = P.k === this.broken ? 1 : 0; P.sink += (want - P.sink) * Math.min(1, dt * (want ? 5 : 1.5)); P.G.position.y = -P.sink * 260; P.G.rotation.z = P.sink * 0.22; P.G.rotation.x = P.sink * -0.14;
+      // (NOTES 326) broken: under the water, ringed in red, the marks filling in as its time runs out, bubbles where it went down
+      P.W2.visible = P.sink > 0.05 && want > 0; if (P.W2.visible) { const left = Math.max(0, this.brokenT) / CIS.breakT, lit = Math.round((1 - left) * 20), pulse = 0.65 + Math.sin(time * 6) * 0.25; P.ring.material.opacity = pulse; P.fill.material.opacity = 0.18 + pulse * 0.15;
+        P.marks.forEach((m, j) => { const on = j < lit; m.material.color.setRGB(on ? 0.9 : 1, on ? 0.95 : 0.25, on ? 0.8 : 0.15); m.material.opacity = on ? 0.95 : 0.55; });
+        if (Math.random() < dt * 10) { const a = Math.random() * TAU, r = Math.random() * CIS.platR * 0.8, [px, py] = PLATS[P.k]; this.g.fx.add({ pos: this.w(px + Math.cos(a) * r, py + Math.sin(a) * r, CIS.water + 4), vel: V3(0, 80 + Math.random() * 80, 0), life: 0.6, size0: 14 + Math.random() * 14, size1: 4, c0: [0.75, 0.95, 0.85, 0.8], c1: [0.6, 0.9, 0.8, 0], fadeOut: 0.3 }); } } }
     // valves: the wheel turns with its progress, the ticks round the platform fill in, the ring pulses while it waits
     for (const V of this.valves) { const p = this.valve[V.i]; V.wheel.rotation.y = p * TAU * 3; V.ticks.forEach((m, j) => { m.visible = j < Math.round(p * 28); }); V.ring.material.opacity = p >= 1 ? 0.15 : 0.35 + Math.sin(time * 4 + V.i) * 0.2; V.ring.material.color.setRGB(p >= 1 ? 0.5 : 1, p >= 1 ? 1 : 0.8, p >= 1 ? 0.6 : 0.3); }
     // the bell: it glows when it can be rung, swings and sends a ring out when it is
@@ -250,7 +265,7 @@ export class Bell {
 
   // ---------------------------------------------------------------- the fight
   begin() {
-    const g = this.g, bi = DATA.bosses.findIndex((b) => b.name === 'The Drowned Bell'); if (bi < 0) return;
+    const g = this.g, bi = DATA.bosses.findIndex((b) => b.name === 'The Leviathan'); if (bi < 0) return;
     const more = g.net.role === 'host' ? g.net.ghosts.size : 0;
     const E = g.spawnEnemy(0, this.heartWorld(), false, bi, 1, 2.9 * 1.25 * (1 + 1.0 * more), 0, false);
     E.raidHeart = (dt) => { E.pos.copy(this.heartWorld()); E.vel.set(0, 0, 0); if (E.emerge > 0) E.emerge -= dt; };
@@ -263,12 +278,12 @@ export class Bell {
   tick(dt) {
     const g = this.g, time = g.time || 0; this.t += dt; if (this.ph === PH.rise && !this.g.boss) this.t = 0;   /* (NOTES 242) it does not start to rise until the fight has begun, so it rises once, not twice */
     if (this.host) this.run(dt);
-    else { this.swimA += dt * (this.ph === PH.bell ? 0.9 : 0.3); if (this.slam) this.slam.t += dt; }
+    else { this.steer(dt, this.ph === PH.bell ? 0.5 : 0.3); if (this.slam) this.slam.t += dt; if (this.strike) this.strike.t += dt; }
     this.watch(); this.animate(dt, time);
     const E = this.heartE(); if (E) {
       E.raidImmune = !(this.ph === PH.dmg || this.ph === PH.final);
       const n = this.valve.filter((p) => p >= 1).length, me = g.player, [mx, my] = this.loc(me.pos), on = this.valves.find((V) => this.valve[V.i] < 1 && V.k !== this.broken && Math.hypot(mx - PLATS[V.k][0], my - PLATS[V.k][1]) < CIS.platR);
-      E.raidSay = this.ph === PH.rise ? 'IT SURFACES' : this.ph === PH.drain ? (on ? `TURNING THE VALVE  ${Math.round(this.valve[on.i] * 100)}%  -  STAY ON THE PLATFORM` : `IMMUNE  -  STAND ON THE VALVE PLATFORMS TO DRAIN THE WATER  ${n} / 3`) : this.ph === PH.bell ? 'IT IS STRANDED  -  SHOOT THE BELL' : this.ph === PH.dmg ? 'STUNNED  -  ITS GILLS ARE OPEN' : this.ph === PH.flood ? 'THE WATER RISES  -  GET TO A PLATFORM' : this.ph === PH.final ? 'IT COILS ROUND THE BELL  -  KILL IT' : this.ph === PH.wipe ? '' : 'IT DIES';
+      E.raidSay = this.ph === PH.rise ? 'IT SURFACES' : this.ph === PH.drain ? (on ? `TURNING THE VALVE  ${Math.round(this.valve[on.i] * 100)}%  -  STAY ON THE PLATFORM` : `IMMUNE  -  OPEN ALL 3 VALVES TO DRAIN THE WATER  ${n} / 3`) : this.ph === PH.bell ? 'IT IS STRANDED  -  SHOOT THE BELL' : this.ph === PH.dmg ? 'STUNNED  -  ITS GILLS ARE OPEN' : this.ph === PH.flood ? 'THE WATER RISES  -  GET TO A PLATFORM' : this.ph === PH.final ? 'IT COILS ROUND THE BELL  -  KILL IT' : this.ph === PH.wipe ? '' : 'IT DIES';
       E.raidClock = this.ph === PH.final ? this.finalLeft : this.ph === PH.dmg ? this.dmgLeft : this.enrage; E.raidClockCol = this.ph === PH.final ? '#ff5a3a' : this.ph === PH.dmg ? '#ffd24d' : this.enrage < 60 ? '#ff5a3a' : '#a8e8d8';
     }
     // the water: whoever stands in it while there is any is hurt and slowed (each player's own machine sees to its own)
@@ -282,21 +297,26 @@ export class Bell {
     this.hp = E.health / E.maxHealth;
     if (this.ph !== PH.final && this.ph !== PH.wipe && this.ph !== PH.rise) { this.enrage -= dt; if (this.enrage <= 0) return this.wipe('THE CISTERN KEEPS YOU'); }
     const dmg = E.attackDamage;
-    this.swimA += dt * (this.ph === PH.bell ? 0.9 : 0.3);
+    this.steer(dt, this.ph === PH.bell ? 0.5 : 0.3);
     if (this.broken >= 0) { this.brokenT -= dt; if (this.brokenT <= 0) { this.broken = -1; g.hud.toast('The platform is back.', '#a8e8d8'); } }
-    if (this.slam) { this.slam.t += dt; if (this.slam.t > this.slam.T * 1.8) this.slam = null; else if (!this.slam.hit && this.slam.t >= this.slam.T) { this.slam.hit = true; this.broken = this.slam.k; this.brokenT = CIS.breakT; const at = this.w(PLATS[this.slam.k][0], PLATS[this.slam.k][1], 0); g.shakeAt(at, 2600); g.fx.quake(at, 700); g.audio.playAt('S_Slam', at, 1, 0.6); } }
+    if (this.bile) this.bile = this.bile.filter((B) => { B.t -= dt; if (B.t > 0) return true; const H = g.hazards.fire(B.at, dmg * 0.35, 280, 6, lin(0.55, 0.85, 0.15)); if (H) H.label = 'The Leviathan’s bile'; return false; });   // (NOTES 326)
+    if (this.ph !== PH.dmg && this.ph !== PH.final && this.strike) { this.strike.t += dt; if (this.strike.t > this.strike.T * 1.9) this.strike = null; }
+    if (this.slam) { this.slam.t += dt; if (this.slam.t > this.slam.T * 2.3) this.slam = null; else if (!this.slam.hit && this.slam.t >= this.slam.T) { this.slam.hit = true; this.broken = this.slam.k; this.brokenT = CIS.breakT; const at = this.w(PLATS[this.slam.k][0], PLATS[this.slam.k][1], 0); g.shakeAt(at, 1600); g.fx.quake(at, 700); g.fx.dust(at, lin(0.45, 0.42, 0.38), 220); g.audio.playAt('S_Slam', at, 1, 0.6); g.audio.playAt('S_Explosion', at, 0.6, 0.6); } }
     switch (this.ph) {
       case PH.rise: if (this.t > 4) { this.go(PH.drain); this.say('DRAIN THE CISTERN', [1, 0.8, 0.3]); } return;
-      case PH.drain: this.work(dt, alive); this.pressure(dt, dmg, alive, 1);
-        if (this.valve.every((p) => p >= 1)) { this.go(PH.bell); this.level = 0; this.thrashT = 2; this.say('IT IS STRANDED  -  SHOOT THE BELL', [1, 0.85, 0.4]); g.audio.play('S_BossRoar', 1, 0.8); this.hangBell(); } return;
+      case PH.drain: this.work(dt, alive); this.pressure(dt, dmg, alive, 1); this.spit(dt, dmg, alive);
+        if (this.valve.every((p) => p >= 1)) { this.go(PH.bell); this.level = 0; this.thrashT = 3; this.say('IT IS STRANDED  -  SHOOT THE BELL', [1, 0.85, 0.4]); g.audio.play('S_BossRoar', 1, 0.8); this.hangBell(); } return;
       case PH.bell: this.adds(dt, 0.5); this.thrashT -= dt; if (this.thrashT <= 0) { this.thrashT = 3.4; const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.7, 1300, 5200, THRASH); if (H) H.label = 'The Leviathan’s thrashing'; }
         { const Bz = g.enemies.find((Z) => Z.id === this.bellId); if (!Bz || Bz.dead) { this.rung = 2.4; this.stunA = Math.random() * TAU; this.go(PH.dmg); g.audio.play('S_Phase', 1, 0.5); g.audio.play('S_SlotStop', 1, 0.4); this.say('THE BELL RINGS  -  ITS GILLS ARE OPEN', [1, 0.85, 0.4]); g.shakeAt(this.w(0, 0), 4000); } } return;
-      case PH.dmg: this.dmgLeft = Math.max(0, CIS.dmgT - this.t); this.adds(dt, 0.4);
+      case PH.dmg: this.dmgLeft = Math.max(0, CIS.dmgT - this.t); this.adds(dt, 0.6); this.writhe(dt, dmg, alive);
         if (this.hp < CIS.finalAt) { this.go(PH.final); this.finalLeft = CIS.finalT; this.thrashT = 3; this.say('FINAL STAND', [1, 0.3, 0.2], 3.5); g.audio.play('S_BossRoar', 1, 0.5); return; }
         if (this.t > CIS.dmgT) { this.go(PH.flood); this.cycle++; this.say('THE WATER RISES', [0.5, 0.9, 0.8], 2.6); g.audio.play('S_BossRoar', 1, 0.9); } return;
       case PH.flood: this.level = Math.min(1, this.t / CIS.floodT); this.valve = this.valve.map(() => Math.max(0, 1 - this.t / (CIS.floodT * 0.7))); if (this.t > CIS.floodT) { this.valve = [0, 0, 0]; this.level = 1; this.go(PH.drain); this.slamT = 4; } return;
-      case PH.final: this.finalLeft = Math.max(0, CIS.finalT - this.t); this.level = 0; this.adds(dt, 1.2); this.thrashT -= dt;
-        if (this.thrashT <= 0) { this.thrashT = 4.2; const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.9, 1500, 5200, THRASH); if (H) H.label = 'The Leviathan’s tail'; const P = alive[Math.floor(Math.random() * Math.max(1, alive.length))]; if (P) { const q = P.pos.clone(); q.y = 0; const H2 = g.hazards.marker(q, dmg * 1.2, 420, 1.5, SLAM); if (H2) H2.label = 'The Leviathan’s tail'; } }
+      case PH.final: this.finalLeft = Math.max(0, CIS.finalT - this.t); this.level = Math.min(0.7, this.t / CIS.finalT);   // (NOTES 326) the water comes back as it dies: the floor hurts more and more
+        this.adds(dt, 1.4); this.thrashT -= dt; this.lureT -= dt;
+        if (this.thrashT <= 0) { this.thrashT = 5; const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.9, 1500, 5200, THRASH); if (H) H.label = 'The Leviathan’s tail'; }
+        this.strikeAt(dt, dmg, alive, 2.2, 1.7);   // it strikes at you, one after another
+        if (this.lureT <= 0) { this.lureT = 9; this.sweep(dmg); }
         if (this.finalLeft <= 0) this.wipe('IT WILL NOT DIE'); return;
       default:
     }
@@ -308,24 +328,50 @@ export class Bell {
   work(dt, alive) {
     const g = this.g;
     for (const V of this.valves) { if (this.valve[V.i] >= 1 || V.k === this.broken) continue; const [x, y] = PLATS[V.k]; let n = 0; for (const P of alive) { const [px, py] = this.loc(P.pos); if (Math.hypot(px - x, py - y) < CIS.platR) n++; }
-      if (n) { this.valve[V.i] = Math.min(1, this.valve[V.i] + (dt / CIS.turn) * n); if (this.valve[V.i] >= 1) { const k = this.valve.filter((p) => p >= 1).length; g.audio.playAt('S_Upgrade', this.w(x, y, 200), 0.8, 0.8); if (k < 3) this.say(`A VALVE IS OPEN  ${k} / 3`, [1, 0.8, 0.3], 1.8); } } }
-    this.level = 1 - (this.valve[0] + this.valve[1] + this.valve[2]) / 3;
+      if (n) { this.valve[V.i] = Math.min(1, this.valve[V.i] + (dt / CIS.turn) * n); if (this.valve[V.i] > 0.995) this.valve[V.i] = 1; if (this.valve[V.i] >= 1) { const k = this.valve.filter((p) => p >= 1).length; g.audio.playAt('S_Upgrade', this.w(x, y, 200), 0.8, 0.8); if (k < 3) this.say(`A VALVE IS OPEN  ${k} / 3`, [1, 0.8, 0.3], 1.8); } } }
+    this.level = 1;   // (NOTES 326) the water stays up until all three valves are open, then drains (the drain phase ends)
   }
   pressure(dt, dmg, alive, k) {
     const g = this.g; if (!alive.length) return;
     this.slamT -= dt * k; this.lureT -= dt * k; this.adds(dt, k);
     if (this.slamT <= 0 && !this.slam && this.broken < 0) {
-      this.slamT = Math.max(6, 10 - this.cycle * 1.5);
+      this.slamT = Math.max(5.5, 8.5 - this.cycle * 1.2);
       // the platform somebody is standing on, if anyone is; else one with a valve still to turn
       let k2 = -1; const P = alive[Math.floor(Math.random() * alive.length)], [px, py] = this.loc(P.pos); for (let i = 0; i < 6; i++) if (Math.hypot(px - PLATS[i][0], py - PLATS[i][1]) < CIS.platR + 200) k2 = i;
       if (k2 < 0) { const L = this.valves.filter((V) => this.valve[V.i] < 1); if (L.length) k2 = L[Math.floor(Math.random() * L.length)].k; }
-      if (k2 >= 0) { const T = 2.3, H = g.hazards.marker(this.w(PLATS[k2][0], PLATS[k2][1], 0), dmg * 1.5, CIS.platR, T, SLAM); if (H) H.label = 'The Leviathan'; this.slam = { k: k2, t: 0, T, hit: false }; this.swimA = Math.atan2(PLATS[k2][1], PLATS[k2][0]) + 0.5; this.say('IT COMES DOWN ON A PLATFORM', [0.4, 0.8, 1], 1.8); g.audio.play('S_BossRoar', 0.7, 1.1); }
+      if (k2 >= 0) { const T = CIS.slamT, H = g.hazards.marker(this.w(PLATS[k2][0], PLATS[k2][1], 0), dmg * 1.5, CIS.platR, T, SLAM); if (H) H.label = 'The Leviathan'; this.slam = { k: k2, t: 0, T, hit: false }; this.swimTo = Math.atan2(PLATS[k2][1], PLATS[k2][0]) + 0.5; this.say('IT COMES DOWN ON A PLATFORM', [0.4, 0.8, 1], 1.8); g.audio.play('S_BossRoar', 0.7, 1.1); }
     }
     if (this.lureT <= 0 && !this.slam) {
-      this.lureT = 15 - Math.min(6, this.cycle * 2);
-      const a = Math.random() * Math.PI, dx = Math.cos(a), dy = Math.sin(a), dirn = Math.random() < 0.5 ? 1 : -1;
-      for (let i = 0; i <= 31; i++) { const s = dirn * (-3500 + i * 226), x = dx * s, y = dy * s; if (Math.hypot(x, y) > CIS.R - 100) continue; const H = g.hazards.marker(this.w(x, y, 0), dmg * 0.9, 240, 1.6 + i * 0.06, LURE); if (H) H.label = 'The Leviathan’s lantern'; }
+      this.lureT = 11 - Math.min(4, this.cycle * 1.5); this.sweep(dmg);
     }
+  }
+  // (NOTES 326) the threats added to every phase
+  // a strike: a ring under one of you, the head draws back and comes down on it
+  strikeAt(dt, dmg, alive, every, warn, reach = 2400) {
+    const g = this.g; if (this.strike) { this.strike.t += dt; if (this.strike.t > this.strike.T * 1.9) this.strike = null; } this.strikeT -= dt; if (this.strikeT > 0 || this.strike || !alive.length) return; this.strikeT = every;
+    const h = this.P[Math.min(3, N - 1)], near = alive.filter((Q) => { const [qx, qy] = this.loc(Q.pos); return Math.hypot(qx - h.x, qy - h.z) < reach; });
+    if (!near.length) { const Q = alive[Math.floor(Math.random() * alive.length)], q = Q.pos.clone(); q.y = 0; const H0 = g.hazards.marker(q, dmg * 0.7, 300, 1.4, [0.6, 0.85, 0.2]); if (H0) H0.label = 'The Leviathan’s bile'; (this.bile || (this.bile = [])).push({ at: q, t: 1.4 }); return; }   // out of its reach: it spits instead
+    const P = near[Math.floor(Math.random() * near.length)], [x, y] = this.loc(P.pos), H = g.hazards.marker(this.w(x, y, 0), dmg * 1.4, 380, warn, SLAM); if (H) H.label = 'The Leviathan’s bite';
+    this.strike = { x, y, t: 0, T: warn }; g.audio.play('S_BossRoar', 0.5, 1.3);
+  }
+  // the lantern's beam swept across the cistern
+  sweep(dmg) { const g = this.g, a = Math.random() * Math.PI, dx = Math.cos(a), dy = Math.sin(a), dirn = Math.random() < 0.5 ? 1 : -1;
+    for (let i = 0; i <= 31; i++) { const s = dirn * (-3500 + i * 226), x = dx * s, y = dy * s; if (Math.hypot(x, y) > CIS.R - 100) continue; const H = g.hazards.marker(this.w(x, y, 0), dmg * 0.9, 240, 1.6 + i * 0.06, LURE); if (H) H.label = 'The Leviathan’s lantern'; } }
+  // while you drain the cistern: it spits bile at whoever is turning a valve, and the bile burns where it lands for a while
+  spit(dt, dmg, alive) {
+    const g = this.g; this.spitT -= dt; if (this.spitT > 0) return; this.spitT = Math.max(5, 8 - this.cycle);
+    const on = alive.filter((P) => { const [px, py] = this.loc(P.pos); return this.valves.some((V) => this.valve[V.i] < 1 && Math.hypot(px - PLATS[V.k][0], py - PLATS[V.k][1]) < CIS.platR); });
+    const P = (on.length ? on : alive)[Math.floor(Math.random() * (on.length || alive.length))]; if (!P) return;
+    const q = P.pos.clone(); q.y = 0; const H = g.hazards.marker(q, dmg * 0.8, 300, 1.4, [0.6, 0.85, 0.2]); if (H) H.label = 'The Leviathan’s bile';
+    (this.bile || (this.bile = [])).push({ at: q, t: 1.4 }); g.audio.play('S_Spit', 0.6, 0.8);
+  }
+  // stunned on the dry floor it is still dangerous: it thrashes rings out from its body, bites at whoever comes near its
+  // head, and spits pools of bile; then strikes
+  writhe(dt, dmg, alive) {
+    const g = this.g; this.thrashT -= dt; this.bileT -= dt;
+    if (this.thrashT <= 0) { this.thrashT = 4; const m = this.P[Math.floor(N / 2)], H = g.hazards.ring(this.w(m.x, m.z, 0), dmg * 0.7, 1100, 2600, THRASH); if (H) H.label = 'The Leviathan’s thrashing'; }
+    this.strikeAt(dt, dmg, alive, 3.2, 1.6);
+    if (this.bileT <= 0 && alive.length) { this.bileT = 5; for (let i = 0; i < Math.min(3, alive.length); i++) { const P = alive[i], q = P.pos.clone(); q.y = 0; q.x += (Math.random() - 0.5) * 300; q.z += (Math.random() - 0.5) * 300; const H = g.hazards.marker(q, dmg * 0.6, 280, 1.5, [0.6, 0.85, 0.2]); if (H) H.label = 'The Leviathan’s bile'; (this.bile || (this.bile = [])).push({ at: q, t: 1.5 }); } }
   }
   adds(dt, k) {
     const g = this.g, D = this.D; this.addT -= dt * k; if (this.addT > 0) return; this.addT = 7.5;
@@ -335,14 +381,15 @@ export class Bell {
   }
   wipe(text) { const g = this.g; this.go(PH.wipe); this.say(text, [1, 0.25, 0.2], 4); for (let i = 0; i < 7; i++) { const a = (i / 6) * TAU, r = i < 6 ? 2300 : 0; g.hazards.marker(this.w(Math.cos(a) * r, Math.sin(a) * r, 0), 1e6, 1700, 3, SLAM); } }
   // ---------------------------------------------------------------- what the guests need to know
-  state() { return [this.ph, Math.round(this.t * 10) / 10, this.valve.map((p) => Math.round(p * 100)), Math.round(this.level * 100), this.broken, Math.round(this.enrage), Math.round((this.dmgLeft || 0) * 10) / 10, Math.round((this.finalLeft || 0) * 10) / 10, this.bellId, Math.round(this.swimA * 100) / 100, this.slam ? [this.slam.k, Math.round(this.slam.t * 100) / 100, this.slam.T] : 0, Math.round(this.stunA * 100) / 100, this.rung > 0 ? 1 : 0]; }
+  state() { return [this.ph, Math.round(this.t * 10) / 10, this.valve.map((p) => Math.round(p * 100)), Math.round(this.level * 100), this.broken, Math.round(this.enrage), Math.round((this.dmgLeft || 0) * 10) / 10, Math.round((this.finalLeft || 0) * 10) / 10, this.bellId, Math.round(this.swimA * 100) / 100, this.slam ? [this.slam.k, Math.round(this.slam.t * 100) / 100, this.slam.T] : 0, Math.round(this.stunA * 100) / 100, this.rung > 0 ? 1 : 0, Math.round(this.brokenT * 10) / 10, this.strike ? [Math.round(this.strike.x), Math.round(this.strike.y), Math.round(this.strike.t * 100) / 100, this.strike.T] : 0]; }
   sync(d) {
     if (!Array.isArray(d)) return;
     const ph = d[0] | 0; if (ph !== this.ph) { if (ph === PH.dmg && this.ph === PH.bell) this.rung = 2.4; this.ph = ph; this.t = +d[1] || 0; }
     if (Array.isArray(d[2])) this.valve = d[2].slice(0, 3).map((p) => (+p || 0) / 100);
     this.level = (+d[3] || 0) / 100; this.broken = d[4] | 0; this.enrage = +d[5] || 0; this.dmgLeft = +d[6] || 0; this.finalLeft = +d[7] || 0; this.bellId = d[8] | 0;
-    if (Math.abs((+d[9] || 0) - this.swimA) > 0.25) this.swimA = +d[9] || 0;
+    if (Math.abs(Math.atan2(Math.sin((+d[9] || 0) - this.swimA), Math.cos((+d[9] || 0) - this.swimA))) > 0.25) this.swimTo = +d[9] || 0;   // (NOTES 326) eased, not snapped
     this.slam = Array.isArray(d[10]) ? { k: d[10][0] | 0, t: Math.max(this.slam ? this.slam.t : 0, +d[10][1] || 0), T: +d[10][2] || 2.3, hit: true } : null; this.stunA = +d[11] || 0;
+    this.brokenT = +d[13] || 0; this.strike = Array.isArray(d[14]) ? { x: +d[14][0] || 0, y: +d[14][1] || 0, t: Math.max(this.strike ? this.strike.t : 0, +d[14][2] || 0), T: +d[14][3] || 1.6 } : null;   // (NOTES 326)
     for (const Z of this.g.enemies) if (Z.id === this.bellId) Z.bellTarget = true;
   }
 }

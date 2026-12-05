@@ -1958,7 +1958,7 @@ export class Player {
       }
       if (!best) {
         if (wall) {
-          final = wall.point;
+          final = wall.point; this.flushWorms(wall.point, 130, dmg);   // (NOTES 329) a shot into the churned ground over a worm drives it up
           if (width > 0) {
             G.fx.sparks(wall.point, wall.normal, [1, 0.93, 0.73], 3);
             if (Math.random() < 0.3) G.audio.playAt(Math.random() < 0.3 ? 'S_Ricochet' : 'S_HitWall', wall.point, 0.6, 1, 0.15);
@@ -2227,6 +2227,14 @@ export class Player {
     }
     this.shotCtx = prevC;
   }
+  // (NOTES 329) a worm digging under the floor is driven up by a shot into the ground over it, or a blast near it: it comes
+  // up where it is (half the shot's damage to it), and can be shot like anything else
+  flushWorms(at, r, dmg) {
+    const G = this.game;
+    for (const E of G.enemies) { if (!E.burrowed || E.dead || E.remote || (E.burrowT || 0) < 0.6 || !E.comeUp) continue; if (Math.hypot(E.pos.x - at.x, E.pos.z - at.z) > r + 70 * E.bodyScale || Math.abs(E.pos.y - at.y) > 260) continue;
+      E.comeUp(150 * E.bodyScale, 0, 0.45); E.upFor = -2;   // it stays up a while before it can dig again
+      if (dmg > 0) this.dealDamage(E, dmg * 0.5, E.pos.clone(), V3(0, 1, 0), false, 0.5, false); }
+  }
   explodeAt(at, radius, damage, procCoef, fromProc, selfKnock, color, ignore, soft = false) {
     this.game.quest.blast(at, radius);
     const G = this.game;
@@ -2236,6 +2244,7 @@ export class Player {
     const d = at.distanceTo(this.pos);
     this.addShake(clamp(1 - d / (radius * 4 + 400), 0, 1) * clamp(radius / 250, 0.3, 1.2));
     const skip = ignore instanceof Set ? ignore : null;
+    this.flushWorms(at, radius, 0);   // (NOTES 329) a blast drives a digging worm up out of the ground
     const hits = G.enemies.filter((E) => E !== ignore && !(skip && skip.has(E)) && !E.dead && E.pos.distanceTo(at) < radius + 40 * E.bodyScale);
     for (const E of hits) {
       const fall = 1 - 0.5 * clamp(E.pos.distanceTo(at) / Math.max(1, radius), 0, 1);

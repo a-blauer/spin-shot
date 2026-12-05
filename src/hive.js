@@ -310,11 +310,11 @@ export class Hive {
     for (const Z of g.enemies) { if (Z.dead || Z === E || Z.hiveNode != null) continue; const [x, y] = this.loc(Z.pos); if (!walkable(x, y, -60)) { const [px, py] = PODS[Math.floor(Math.random() * 5)], a = Math.random() * TAU, r = Math.random() * (WEB.podR - 250); Z.pos.copy(this.w(px + Math.cos(a) * r, py + Math.sin(a) * r, Z.half + 20)); Z.vel.set(0, 0, 0); } }
     switch (this.ph) {
       case PH.rise: if (this.t > 4.8) { for (let k = 0; k < 5; k++) this.growNode(k); this.go(PH.sever); this.say('CUT ALL FIVE NODES AT ONCE', [0.7, 1, 0.4]); } return;
-      case PH.sever: this.work(dt); this.pressure(dt, dmg, alive, 1); this.infection(dt, dmg, alive, 30);
+      case PH.sever: this.work(dt); this.pressure(dt, dmg, alive, 1.25); this.infection(dt, dmg, alive, 26);   // (NOTES 327) a little more pressure while you cut
         if (this.cut.every((c) => c > 0)) { this.go(PH.drop); this.say('THE BRAIN FALLS', [1, 0.85, 0.4]); g.audio.play('S_BossRoar', 1, 0.7); this.pulseT = 5; } return;
       case PH.drop: if (this.t > 1.3) { this.go(PH.dmg); g.shakeAt(this.w(0, 0), 3500); g.fx.quake(this.w(0, 0, 0), 1400); g.audio.play('S_Slam', 1, 0.6); const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.6, 900, 5200, PULSE); if (H) H.label = 'The Brain’s fall'; } return;
-      case PH.dmg: this.dmgLeft = Math.max(0, WEB.dmgT - this.t); this.adds(dt, 0.5); this.infection(dt, dmg, alive, 30);
-        this.pulseT -= dt; if (this.pulseT <= 0) { this.pulseT = 6.5; const H = g.hazards.marker(this.w(0, 0, 0), dmg * 1.3, 1280, 2.4, PULSE); if (H) H.label = 'The Brain’s pulse'; this.say('IT PULSES  -  STEP BACK ONTO A BRIDGE', [1, 0.5, 0.8], 2.2); }
+      case PH.dmg: this.dmgLeft = Math.max(0, WEB.dmgT - this.t); this.pressure(dt, dmg, alive, 0.7); this.infection(dt, dmg, alive, 24);   // (NOTES 327) down on the island it still lashes, raises spikes and sends adds
+        this.pulseT -= dt; if (this.pulseT <= 0) { this.pulseT = 5; const H = g.hazards.marker(this.w(0, 0, 0), dmg * 1.3, 1280, 2.4, PULSE); if (H) H.label = 'The Brain’s pulse'; this.say('IT PULSES  -  STEP BACK ONTO A BRIDGE', [1, 0.5, 0.8], 2.2); }
         if (this.hp < WEB.finalAt) { this.go(PH.final); this.finalLeft = WEB.finalT; this.driftT = 2; this.say('FINAL STAND', [1, 0.3, 0.2], 3.5); g.audio.play('S_BossRoar', 1, 0.5); for (const N of this.nodes) if (N && !N.dead) { N.dead = true; N.remove = true; } return; }
         if (this.t > WEB.dmgT) { this.go(PH.lift); this.cycle++; this.say('IT LIFTS', [0.85, 0.6, 1], 2.4); this.blooms = this.pickBlooms(); } return;
       case PH.lift: this.adds(dt, 0.6); if (this.t > 3) { for (let k = 0; k < 5; k++) { if (this.nodes[k] && !this.nodes[k].dead) continue; this.growNode(k); } this.cut = [0, 0, 0, 0, 0]; this.go(PH.sever); } return;

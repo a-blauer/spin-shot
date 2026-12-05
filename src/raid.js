@@ -364,13 +364,13 @@ export class Raid {
     for (const Z of g.enemies) { if (Z.dead || Z === E) continue; const [x, y] = this.loc(Z.pos); if (!walkable(x, y)) { const a = Math.random() * 6.28, r = Math.random() * (RAID.R - 600); Z.pos.copy(this.w(RAID.isle[0] + Math.cos(a) * r, RAID.isle[1] + Math.sin(a) * r, Z.half + 20)); Z.vel.set(0, 0, 0); } }
     switch (this.ph) {
       case PH.rise: if (this.t > 5.5) { this.go(PH.gather); this.say('LIGHT THE THREE PYRES', [1, 0.75, 0.35]); } return;
-      case PH.gather: this.pressure(dt, dmgA, alive, 1); this.work(dt, L); if (this.lit.every(Boolean)) { this.go(PH.kneel); this.say('THE MOTHER KNEELS', [1, 0.85, 0.4]); g.audio.play('S_BossRoar', 1, 0.7); g.shakeAt(this.w(0, -2000), 3000); } return;
+      case PH.gather: this.pressure(dt, dmgA, alive, 1); this.work(dt, L); this.hunt(dt, dmgA, L); if (this.lit.every(Boolean)) { this.go(PH.kneel); this.say('THE MOTHER KNEELS', [1, 0.85, 0.4]); g.audio.play('S_BossRoar', 1, 0.7); g.shakeAt(this.w(0, -2000), 3000); } return;
       case PH.kneel: this.adds(dt, 0.5); if (this.t > 2.6) { this.go(PH.dmg); E.finalInv = 0; g.audio.play('S_Phase', 1); } return;
-      case PH.dmg: this.dmgLeft = Math.max(0, RAID.dmgT - this.t); this.adds(dt, 0.4);
+      case PH.dmg: this.dmgLeft = Math.max(0, RAID.dmgT - this.t); this.pressure(dt, dmgA, alive, 0.75); this.chest(dt, dmgA);   // (NOTES 327) on its knees it still fights: its hands, its gaze, and its open chest breathing out rings of spores
         if (this.hp < RAID.finalAt) { this.go(PH.final); this.finalLeft = RAID.finalT; this.say('FINAL STAND', [1, 0.3, 0.2], 3.5); g.audio.play('S_BossRoar', 1, 0.5); return; }
         if (this.t > RAID.dmgT) this.purge(dmgA); return;
       case PH.purge: if (this.t > 3) { this.go(PH.gather); this.bearT = 4; this.cycle++; } this.adds(dt, 0.6); return;
-      case PH.final: this.finalLeft = Math.max(0, RAID.finalT - this.t); this.pressure(dt, dmgA, alive, 2.2); if (this.finalLeft <= 0) this.wipe('IT WILL NOT DIE'); return;
+      case PH.final: this.finalLeft = Math.max(0, RAID.finalT - this.t); this.pressure(dt, dmgA, alive, 2.2); this.chest(dt, dmgA, 0.7); if (this.finalLeft <= 0) this.wipe('IT WILL NOT DIE'); return;
       case PH.wipe: if (this.t > 4 && alive.length) this.wipe('THE DEEP TAKES YOU');   // (NOTES 322) again until it ends
         return;
       default:
@@ -404,6 +404,13 @@ export class Raid {
       for (let i = 0; i <= 29; i++) { const s = dirn * (-3200 + i * 220), x = RAID.isle[0] + dx * s, y = RAID.isle[1] + dy * s; if (!walkable(x, y)) continue; const H = g.hazards.marker(this.w(x, y, 0), dmg * 0.9, 235, 1.6 + i * 0.058, BEAM); if (H) { H.gid = gid; H.label = 'The Mother’s gaze'; } }
     }
   }
+  // (NOTES 327) while it kneels: rings of spores out of the open chest you have to jump, every few seconds
+  chest(dt, dmg, every = 1) { const g = this.g; this.chestT = (this.chestT == null ? 2.5 : this.chestT) - dt; if (this.chestT > 0) return; this.chestT = 4.5 * every;
+    const at = this.w(0, RAID.isle[1] - RAID.R + 300, 0), H = g.hazards.ring(at, dmg * 0.65, 1300, 6000, PURGE); if (H) H.label = 'The Mother’s breath'; g.audio.play('S_BossRoar', 0.45, 1.4); }
+  // (NOTES 327) whoever carries a cinder is hunted: its hand follows them to the pyre
+  hunt(dt, dmg, L) { const g = this.g, C = this.cinders.find((c) => c.by); this.huntT = (this.huntT == null ? 2 : this.huntT) - dt; if (!C || this.huntT > 0) return; this.huntT = Math.max(2.2, 3.4 - this.cycle * 0.4);
+    const P = this.who(C.by); if (!P || P.dead) return; const q = P.pos.clone(); if (P.vel) q.addScaledVector(V3(P.vel.x || 0, 0, P.vel.z || 0), 0.6); q.y = 0; const [x, y] = this.loc(q); if (!walkable(x, y)) return;
+    const H = this.canReach(q) ? g.hazards.marker(q, dmg * 1.2, 480, 1.4, SLAM) : g.hazards.marker(q, dmg, 300, 1.2, BEAM); if (H) H.label = 'The Mother’s hand'; }
   adds(dt, k) {
     const g = this.g, D = this.D; this.addT -= dt * k; if (this.addT > 0) return; this.addT = 6.5;
     const more = g.net.role === 'host' ? g.net.ghosts.size : 0, cap = 12 + more * 4, live = g.enemies.filter((Z) => !Z.dead && !Z.isBoss).length; if (live >= cap) return;

@@ -27,6 +27,7 @@ import { Beats } from './beats.js';
 import { HARD_POWER, HARD_BOSS_HP, grantLegend } from './hard.js';   // (NOTES 283) hard mode   // (NOTES 279) a level's three beats
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
+import { dropPool, KEY_MODS, modOf } from './mods.js';
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
 // behind this switch.
 export const LEVELS = true;
@@ -235,7 +236,7 @@ export class Descent {
     if (this.cleared) return;
     this.cleared = true; g.phase = 'Intermission'; g.phaseTimer = 0; this.seq++; this.zones = [];
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
-    this.progress(); this.legendWon();
+    this.progress(); this.legendWon(); this.spoils();
     if (!LEVELS && this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
     if (LEVELS && this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
@@ -463,6 +464,22 @@ export class Descent {
   // has, the mark goes to the next gun down that pulled its weight (a tenth of the run or more).
   // (NOTES 303) a hard mode won: the legendary is given the moment the level is cleared (it waited for the door home,
   // so leaving another way gave nothing), once, and shown big (main.js showLegend)
+  // (NOTES 328) a Behemoth's spoils, to every player who was there: a heap of spores (twice as many the first time you
+  // beat that one), two mods, and a keystone you do not have yet (or more spores if you have them all)
+  spoils() {
+    if (!(LEVELS && this.level && this.level.behemoth && !this.endless) || this.spoilsGot) return; this.spoilsGot = true;
+    const g = this.g, key = this.level.behemoth, first = !(Meta.stat('beh_' + key) > 0), cls = g.player.cls ? g.player.cls.id : '';
+    let sp = 3000 + 200 * (this.level.power || 1); if (first) sp *= 2;
+    const pool = dropPool(cls), mods = [0, 1].map(() => pool[Math.floor(Math.random() * pool.length)]).filter(Boolean).map((m) => m.id);
+    const keys = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), kid = keys.length ? keys[Math.floor(Math.random() * keys.length)].id : null; if (!kid) sp += 1500;
+    Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.save();
+    if (Meta.practice && Meta.practice()) return;
+    const names = mods.concat(kid ? [kid] : []).map((id) => (modOf(id) || {}).name).filter(Boolean);
+    g.banner(first ? 'BEHEMOTH SLAIN  -  FIRST TIME' : 'BEHEMOTH SLAIN', lin(1, 0.75, 0.25), 4);
+    g.hud.toast(`Spoils: ${sp.toLocaleString()} spores${first ? ' (doubled: your first time)' : ''}`, '#ffd24d');
+    if (names.length) g.hud.toast(`Spoils: ${names.join(', ')}${kid ? ' (keystone)' : ''}`, '#8affc1');
+    this.spoilsOut = { sp, mods: names, first };
+  }
   legendWon() {
     if (!(LEVELS && this.hard && !this.endless && this.level) || this.legendGot) return this.legendGot;
     Meta.bump('hardWins'); const G = this.legendGot = grantLegend(this.level); Meta.save();
@@ -493,7 +510,7 @@ export class Descent {
   state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
-    Meta.bump('dRooms');
+    Meta.bump('dRooms'); this.spoils();
     if (!LEVELS || !this.level) return;
     if (this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }
     const opened = Meta.clearLevel(this.level.n), g = this.g;

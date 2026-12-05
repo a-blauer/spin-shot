@@ -85,7 +85,7 @@ export const DEST_DEFS = [
     air: { sky: 0x07040a, fog: 0x140a1a, fogStart: 4200, fogDensity: 0.00005, fogMax: 0.78, sun: [0.1, -0.2, 0.97], lit: [1.0, 0.92, 1.0, 1.0], shadow: [0.44, 0.4, 0.5, 0.84], sprite: [1.0, 0.92, 1.0] } },
   { key: 'grove', behemoth: 'sisters', foe: 'The Graft Sisters', after: 19, region: 5, name: 'The Split Garden', hx: 4500, hy: 3500, H: 3200, flip: 1, bed: 'S_AmbWind', build: buildGrove,
     air: { sky: 0x1a1016, fog: 0x2a1c22, fogStart: 4200, fogDensity: 0.00005, fogMax: 0.7, sun: [0.3, -0.3, 0.9], lit: [1.0, 0.94, 0.94, 1.0], shadow: [0.5, 0.44, 0.48, 0.84], sprite: [1.0, 0.94, 0.94] } },
-  { key: 'cistern', behemoth: 'bell', foe: 'The Drowned Bell', after: 15, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
+  { key: 'cistern', behemoth: 'bell', foe: 'The Leviathan', after: 15, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
     air: { sky: 0x040807, fog: 0x0c1a17, fogStart: 3600, fogDensity: 0.00006, fogMax: 0.8, sun: [0.1, -0.2, 0.97], lit: [0.94, 1.0, 0.98, 1.0], shadow: [0.42, 0.48, 0.5, 0.84], sprite: [0.94, 1.0, 0.98] } },
 ];
 export const destOrigin = (i) => [(i % 5) * DSP, -(1 + Math.floor(i / 5)) * DSP];

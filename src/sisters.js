@@ -209,10 +209,10 @@ export class Sisters {
         if (!B.dead && !W.dead && hb < GRV.openAt && hw < GRV.openAt) { this.go(PH.meet); B.finalInv = W.finalInv = 999; this.say('THEY MEET ON THE BRIDGE', [1, 0.85, 0.5]); g.audio.play('S_BossRoar', 1, 1.2); return; }
         this.moves(dt, dmg, alive, 1 + this.cycle * 0.25, B, W); this.adds(dt, 1); return; }
       case PH.meet: if (this.t > 2.6) { this.go(PH.open); this.openLeft = GRV.openT; B.finalInv = W.finalInv = 0; g.audio.play('S_Phase', 1); const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.6, 900, 5200, PETAL); if (H) H.label = 'The Sisters meet'; } return;
-      case PH.open: { this.openLeft = Math.max(0, GRV.openT - this.t); this.adds(dt, 0.5);
+      case PH.open: { this.openLeft = Math.max(0, GRV.openT - this.t); this.adds(dt, 0.6); this.moves(dt, dmg, alive, 0.75, B, W);   // (NOTES 327) back to back they still use their moves on you
         // they share what is left: split evenly every moment, so neither can go without the other
         const tot = B.health + W.health; B.health = W.health = tot / 2;
-        this.atk[0] -= dt; if (this.atk[0] <= 0) { this.atk[0] = 4.5; const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.7, 1200, 5200, this.t % 9 < 4.5 ? PETAL : ASHRING); if (H) H.label = 'The Sisters'; }
+        this.ringT = (this.ringT == null ? 3 : this.ringT) - dt; if (this.ringT <= 0) { this.ringT = 4.5; const H = g.hazards.ring(this.w(0, 0, 0), dmg * 0.7, 1200, 5200, this.t % 9 < 4.5 ? PETAL : ASHRING); if (H) H.label = 'The Sisters'; }   // its own clock: atk[0] is Bloom's
         if (this.openLeft <= 0) { this.go(PH.part); this.cycle++; B.finalInv = W.finalInv = 999; B.health = B.maxHealth * GRV.heal; W.health = W.maxHealth * GRV.heal; this.say('THEY HEAL AND PART', [1, 0.6, 0.7], 2.6); g.audio.play('S_BossRoar', 1, 1.4); } return; }
       case PH.part: if (this.t > 3) { this.go(PH.fight); B.finalInv = W.finalInv = 0; this.atk = [2, 3]; } return;
       default:
