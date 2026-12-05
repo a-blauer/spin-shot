@@ -2984,3 +2984,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - `Meta.setLoadoutSlot(i, name)`.
 - Class chips: a locked class now says "Clear level N" (was "Rescue to unlock"). The class line drops the old Training Yard lessons and shows class points to spend instead.
 - Test `r293_load.json`.
+
+## 294. Gems 60% rarer
+- The user: gems drop too often; cut them by 60%.
+- `matChance` ×0.4: a boss 25% to 10%, a champion 10% to 4%, an elite 1.5% to 0.6%, an ordinary enemy 0.075% to 0.03%. Each party member still rolls their own.

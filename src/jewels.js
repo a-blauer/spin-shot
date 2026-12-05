@@ -27,7 +27,7 @@ export const MATS = [
 export const MAT = Object.fromEntries(MATS.map((m) => [m.id, m]));
 export const matOfLevel = (key) => MATS.find((m) => m.level === key) || null;
 // drop chances per kill on a material's own level
-export const matChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.1 : E.elite ? 0.015 : 0.00075);   // (NOTES 252) halved: they were too common
+export const matChance = (E) => (E.isBoss ? 0.1 : E.champion ? 0.04 : E.elite ? 0.006 : 0.0003);   // (NOTES 252) halved: they were too common; (NOTES 294) 60% fewer again
 // NOTES 158: every piece changes a rule instead of adding a number (the user: rings and amulets make new synergies).
 // `perk` is what the game asks for (Player.jewel(perk)); `mods` is left for the one that is also a stat.
 const P = (id, kind, name, perk, text, cost, gold, metal, gem, mods = []) => ({ id, kind, name, perk, mods, text, cost, gold, metal, gem });
