@@ -658,6 +658,11 @@ export const Meta = {
   addSpores(n) { S.spores = (S.spores || 0) + n; if (n > 0) S.stats.sporesEarned = (S.stats.sporesEarned || 0) + n; dirty = true; },
   modLevel(id) { return (S.mods && S.mods[id]) || 0; },
   modsOwned() { return MODS.filter((m) => this.modLevel(m.id) > 0).map((m) => m.id); },
+  // (NOTES 291) a mod you no longer own comes off every gun and loadout set (binding a hybrid calls this; it had gone
+  // missing, so a bind stopped halfway, the first mod already used up)
+  unfitEverywhere(id) { if (this.modLevel(id) > 0) return; for (const g in (S.modsGun || {})) S.modsGun[g] = (S.modsGun[g] || []).filter((k) => k !== id); for (const c in (S.presets || {})) for (const P of S.presets[c] || []) if (P && P.mods) for (const g in P.mods) P.mods[g] = (P.mods[g] || []).filter((k) => k !== id); for (const c in (S.modsBody || {})) S.modsBody[c] = (S.modsBody[c] || []).filter((k) => k !== id); dirty = true; },
+  modFound(id) { return !!(S.found && S.found[id]); },   // (NOTES 291) ever had it
+  hybridsWith(id) { const H = S.hybrid || {}; return Object.keys(H).filter((g) => H[g] && (H[g].a === id || H[g].b === id)); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
   buyMod(id) { if (!SHOP_MODS.includes(id) || this.modLevel(id) > 0 || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
   // (NOTES 286) how many of the mods anyone can find (a class's own spell mods aside) you have found

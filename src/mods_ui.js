@@ -30,6 +30,7 @@ const CSS = `
 #mb .it.on { background: linear-gradient(90deg, rgba(138,255,193,.16), rgba(138,255,193,.04)); box-shadow: inset 0 0 0 2px rgba(138,255,193,.7); }
 #mb .it .pic { height: 42px; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.12), rgba(0,0,0,.25)); display: grid; place-items: center; overflow: hidden; }
 #mb .it .pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#mb .tag.gone { opacity: .62; filter: saturate(.45); } #mb .tag.gone .fit.none { background: #6a3a30; color: #ffd0c4; } #mb .tag.gone p { font-size: 12px; }
 #mb .dpsfig { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; color: #f2e8d5; }
 #mb .dpsfig b { font: 800 26px 'Fraunces', serif; color: #ffd27a; } #mb .dpsfig span { font-size: 13px; color: #c8b896; }
 #mb .dpsfig i { font-style: normal; font-weight: 700; font-size: 14px; padding: 1px 7px; border-radius: 8px; } #mb .dpsfig i.up { color: #a8e070; background: rgba(120,200,80,.15); } #mb .dpsfig i.dn { color: #ff8a7a; background: rgba(220,90,70,.15); }
@@ -247,6 +248,8 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       h += '<div class="grid">';
       for (const M of L) {
         const lv = Meta.modLevel(M.id), hue = MOD_HUE[M.id];
+        if (!lv && Meta.modFound(M.id)) { const hy = Meta.hybridsWith(M.id);   /* (NOTES 291) one you had, gone into a hybrid (or used up): its name, and that you own none */
+          h += `<div class="tag uk-parch gone" style="--h:${hue}"><span class="fit none">OWN NONE</span><div class="win">${modArt(M.id, { glow: false })}</div><b>${esc(M.name)}</b><p>${hy.length ? `Bound into the ${hy.map(esc).join(' and the ')}'s hybrid. ` : ''}Find another copy to use it here.</p></div>`; continue; }
         if (!lv) { h += `<div class="tag unk"><div class="win">${modArt(M.id, { glow: false })}<span>?</span></div><b>Not found yet</b><p>${sp ? `Drops from enemies while you play the ${esc(K.name)}.` : 'Drops from enemies. Elites and bosses drop more.'}</p></div>`; continue; }
         const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCost(lv), can = !max && Meta.spores() >= c, spare = Meta.modSpare(M.id), home = !me && !on ? Meta.modHome(M.id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, M.id) : null;   // one gun at a time (NOTES 127)
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">EQUIPPED</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;

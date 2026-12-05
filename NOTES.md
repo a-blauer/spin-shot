@@ -2957,3 +2957,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Step-up (physics.moveCapsule): 64 high (was 50), and also off a hop or a drop (not on the way up a jump: vel.y <= 80 and 0.15 s after it), with a little give in the "is the raised spot clear" check (6, was 2: a bevelled edge stopped you dead).
 - A jump while touching a wall in the air (contact in the last 0.25 s) kicks you off it, away and up, without using an air jump (0.3 s between kicks). Wall-run jumps already cost none.
 - Test `r290_move.json`: boxes 40 and 60 high walked over (60 used to stop you), 100 still blocks; a jump against a tall box kicked off it with air jumps unchanged.
+
+## 291. Bound mods keep their name; binding warns first; a binding bug
+- The user: a mod bound into a hybrid showed "Not found yet"; it should say what it is, with a mark that you own none. And warn, when binding, that it binds to THAT gun.
+- The bench: a mod you have had (`Meta.modFound`) but own none of shows its name and picture, dimmed, tagged OWN NONE, with "Bound into the X's hybrid" when it is (`Meta.hybridsWith`) and "Find another copy to use it here".
+- The Lectern: choosing two mods shows a warning: it binds them to this gun only, for good, it works on no other gun, and for each mod whether a spare takes its place at rank 1 or you will own none. Binding takes a second press ("Yes, bind them to the X" / "Not yet").
+- Bug: `makeHybrid` called `unfitEverywhere`, which had gone missing (NOTES 265's refactor), so a bind threw halfway: the first mod already used up. It is back (the mod comes off every gun, loadout set and character loadout).
+- Test `r291_bind.json`.

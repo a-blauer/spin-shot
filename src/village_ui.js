@@ -200,7 +200,7 @@ export function makeVillageUI(H) {
   // Each page read makes your runs harder in one way and pays more in another, until you close it again.
   // ---- the Lectern (NOTES 126): Mother Inkcap binds two top-rank mods into one hybrid, fixed for good to one gun in a
   // socket of its own, and evolves a level 30 gun to wake its special. Guns down the left; the picked one on the right.
-  let lgun = '', lpick = [];
+  let lgun = '', lpick = [], bindSure = false;
   function renderLectern() {
     const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
     const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hy = Meta.hybridOf(lgun), sg = SIGS()[lgun];
@@ -230,7 +230,10 @@ export function makeVillageUI(H) {
       h += `<p class="dim">Pick two gun mods at rank ${MOD_MAX}. They become one hybrid in this gun’s own socket, for good. The hybrid starts at level 1 and both mods go back to rank 1.</p>`;
       if (!top.length) h += `<p class="dim">You have no gun mods at rank ${MOD_MAX} yet.</p>`;
       else h += `<div class="lxmods">${top.map((M) => `<div class="lxm ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
-      if (lpick.length === 2) { const [a, b] = lpick; h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p><button class="vp-btn" data-bind>Bind them to ${esc(lgun)}</button>`; }
+      if (lpick.length === 2) { const [a, b] = lpick, A = MODS.find((m) => m.id === a), B = MODS.find((m) => m.id === b), sa = Meta.modSpare(a), sb = Meta.modSpare(b);   /* (NOTES 291) say plainly what binding does */
+        h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p>`;
+        h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
+        h += bindSure ? `<button class="vp-btn red" data-bind>Yes, bind them to the ${esc(lgun)}</button><button class="vp-btn alt" data-bindno>Not yet</button>` : `<button class="vp-btn" data-bindask>Bind them to the ${esc(lgun)}</button>`; }
     }
     h += '</div>';
     // (NOTES 215) the shop: the five plain gun mods, 750 spores a copy. (NOTES 265) only ones you do not own: one fits every gun.
@@ -242,11 +245,13 @@ export function makeVillageUI(H) {
   }
   function wireLectern() {
     el.querySelectorAll('[data-buymod]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (Meta.buyMod(b.dataset.buymod)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; });
-    el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; sound('S_UIMove', 0.5); render(); }; });
-    el.querySelectorAll('[data-lm]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.lm; lpick = lpick.includes(id) ? lpick.filter((k) => k !== id) : lpick.concat([id]).slice(-2); sound('S_UISelect', 0.5); render(); }; });
+    el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; bindSure = false; sound('S_UIMove', 0.5); render(); }; });
+    el.querySelectorAll('[data-lm]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.lm; lpick = lpick.includes(id) ? lpick.filter((k) => k !== id) : lpick.concat([id]).slice(-2); bindSure = false; sound('S_UISelect', 0.5); render(); }; });
     const q = (k) => el.querySelector(k);
     if (q('[data-evolve]')) q('[data-evolve]').onclick = (e) => { e.stopPropagation(); if (Meta.evolveGun(lgun)) { sound('S_LevelUp', 0.9); if (H.changed) H.changed(); } render(); };
-    if (q('[data-bind]')) q('[data-bind]').onclick = (e) => { e.stopPropagation(); if (lpick.length === 2 && Meta.makeHybrid(lgun, lpick[0], lpick[1])) { lpick = []; sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } render(); };
+    if (q('[data-bindask]')) q('[data-bindask]').onclick = (e) => { e.stopPropagation(); bindSure = true; sound('S_UISelect', 0.6); render(); };   // (NOTES 291) a second press to be sure
+    if (q('[data-bindno]')) q('[data-bindno]').onclick = (e) => { e.stopPropagation(); bindSure = false; render(); };
+    if (q('[data-bind]')) q('[data-bind]').onclick = (e) => { e.stopPropagation(); bindSure = false; if (lpick.length === 2 && Meta.makeHybrid(lgun, lpick[0], lpick[1])) { lpick = []; sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } render(); };
     if (q('[data-hylv]')) q('[data-hylv]').onclick = (e) => { e.stopPropagation(); if (Meta.levelHybrid(lgun)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); };
   }
 

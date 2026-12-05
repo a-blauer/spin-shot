@@ -232,6 +232,7 @@ const CSS = `
 #vpanel .jwcost span { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 2px; border-radius: 10px; font: 700 12px "Fraunces", serif; color: #c89080; background: rgba(0,0,0,.3); }
 #vpanel .jwcost span.ok { color: #c8f0a0; }
 #vpanel .jwcost span.g { padding-left: 7px; }
+#vpanel .lxwarn { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(200,60,40,.18); box-shadow: inset 0 0 0 1.5px rgba(255,120,90,.45); color: #f6dccf; font-size: 13px; line-height: 1.35; } #vpanel .lxwarn b { color: #ffb09a; }
 #vpanel .jwrank { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(232,220,188,.12); display: flex; flex-direction: column; gap: 6px; } #vpanel .jwrank b { font-size: 13px; color: #f2cf6a; } #vpanel .jwrank.top b { color: #a8e070; } #vpanel .jwrank .vp-btn { align-self: flex-start; }
 #vpanel .jwbtns { display: flex; gap: 6px; }
 #vpanel .jwbtns .vp-btn { flex: 1; padding: 6px 0; font-size: 15px; }
