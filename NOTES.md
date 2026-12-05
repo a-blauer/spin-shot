@@ -3145,3 +3145,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Removed `turretEvo`, `turretNeed`, `turretK`, `turretTier`, the TURRET EVOLVED banner and toast. Turret kills give nothing extra.
 - Its strength is fixed in a run: base 1.5x (was 2x fresh, up to 4x damage and 1.4x fire rate fully evolved before NOTES 316), plus 1% damage per Engineer class level past the first (up to +49% at class level 50), the way guns grow with their own level. Time out and fire rate no longer grow either.
 - Test `r317_tur.json`: an engineer on level 3 calls the turret (hold Q); it fires and kills (19 kills in about 10 s), no errors. dg0 [82,[],[]].
+
+## 318. The engineer's shoulder turret looks right in first person
+- The user: the hold Q turret model is glitchy.
+- It was a world object placed in front of the camera every frame: it fell a frame behind when you turned, went into walls, and took the world's fog. It is now drawn in the gun-in-hand layer (vm.scene, the camera's own space, depth cleared), so it sits still at the top right and is always crisp. Its aim works from where it sits in the world (W0) and `muzzle()` turns its point back into the world for the shots.
+- The shoulder plate, leather straps and rivets hung below it as loose blocks: hidden in first person, and a gunmetal strut now runs from the swivel down out of the corner of the screen. The workbench model is unchanged.
+- Only one shoulder turret exists at a time (`game._shoulderT`).
+- Test `r318_tur.json` (four stills while turning). r317_tur still kills, dg0 [82,[],[]].

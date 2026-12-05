@@ -246,21 +246,26 @@ export function turretModel(typeId) { const b = turretBody(); dressTurret(b.barr
 export class ShoulderTurret {
   constructor(game) {
     this.game = game; this.t = 0; this.out = 0; this.cd = 0; this.scan = 0; this.target = null; this.kick = 0; this.typeId = '';
-    this.group = new THREE.Group(); this.group.visible = false; game.scene.add(this.group);
+    this.group = new THREE.Group(); this.group.visible = false; this.host = game.vm ? game.vm.scene : game.scene; this.host.add(this.group); if (game._shoulderT && game._shoulderT !== this) game._shoulderT.destroy(); game._shoulderT = this;   // one at a time: a new player's replaces the last one's   // (NOTES 318) drawn with the gun in hand, over the world: it never lags the camera, clips into walls or fades in fog
     const b = turretBody(); this.group.add(b.group); this.arm = b.arm; this.yawG = b.yawG; this.head = b.head; this.barrel = b.barrel; this.eyeM = b.eye; this.stripe = b.stripe;
+    // (NOTES 318) seen from your own eyes the shoulder plate and its straps hung in the air as loose blocks: they are hidden, and a
+    // strut runs from the swivel down and out of the corner of the screen to the shoulder
+    for (const m of b.arm.children) if (m !== b.yawG && m.position.y < -4.5) m.visible = false;
+    { const s = box(b.arm, 6.5, -15, 3, 3, 24, 3, GUNMETAL, 0, 7); s.rotation.z = 0.55; s.rotation.x = -0.25; const c = box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x454953, 0, 7); void c; }
   }
   dress(T) { if (this.typeId === T.id) return; this.typeId = T.id; dressTurret(this.barrel, T, this.stripe); }
   deploy(P) { const S = turretStats(P); this.t = S.time; this.cd = 0.3; this.dress(S.T); }
   get active() { return this.t > 0; }
-  muzzle() { const v = new THREE.Vector3(0, 0, -15); return this.head.localToWorld(v); }
+  muzzle() { const v = this.head.localToWorld(new THREE.Vector3(0, 0, -15)); return this.host === this.game.scene ? v : v.applyMatrix4(this.game.camera.matrixWorld); }   // the gun-in-hand's space is the camera's own
   update(dt, P) {
     const G = this.game; this.t = Math.max(0, this.t - dt); this.out += ((this.t > 0 ? 1 : 0) - this.out) * Math.min(1, dt * 9); this.kick = Math.max(0, this.kick - dt * 8);
     this.group.visible = this.out > 0.02 && !P.dead;
     if (!this.group.visible) return;
     // on the right shoulder, just in view at the top right
     const cam = G.camera, q = cam.quaternion, r = new THREE.Vector3(1, 0, 0).applyQuaternion(q), u = new THREE.Vector3(0, 1, 0).applyQuaternion(q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-    this.group.position.copy(cam.position).addScaledVector(r, 34).addScaledVector(u, -10 + 25 * this.out).addScaledVector(f, 52);
-    this.group.quaternion.copy(q); this.arm.scale.setScalar(Math.max(0.01, this.out * 0.55));
+    const W0 = cam.position.clone().addScaledVector(r, 34).addScaledVector(u, -10 + 25 * this.out).addScaledVector(f, 52);   // where it sits, in the world
+    if (this.host === G.scene) { this.group.position.copy(W0); this.group.quaternion.copy(q); } else { this.group.position.set(34, -10 + 25 * this.out, -52); this.group.quaternion.identity(); }
+    this.arm.scale.setScalar(Math.max(0.01, this.out * 0.55)); this.group.updateMatrixWorld(true);
     this.barrel.position.z = this.kick * 1.6;
     if (this.t <= 0) return;
     const S = turretStats(P), T = S.T; this.dress(T);
@@ -273,7 +278,7 @@ export class ShoulderTurret {
     }
     const E = this.target;
     // turn the head toward it (in the camera's frame)
-    if (E) { const aim = E.pos.clone(); aim.y += (E.hitH || 100) * 0.15; const loc = aim.clone().sub(this.group.position).applyQuaternion(q.clone().invert()); this.yawG.rotation.y += (Math.atan2(-loc.x, -loc.z) - this.yawG.rotation.y) * Math.min(1, dt * 14); this.head.rotation.x += (Math.atan2(loc.y, Math.hypot(loc.x, loc.z)) - this.head.rotation.x) * Math.min(1, dt * 14); if (this.cd <= 0) this.fire(E, aim, S, P); }
+    if (E) { const aim = E.pos.clone(); aim.y += (E.hitH || 100) * 0.15; const loc = aim.clone().sub(W0).applyQuaternion(q.clone().invert()); this.yawG.rotation.y += (Math.atan2(-loc.x, -loc.z) - this.yawG.rotation.y) * Math.min(1, dt * 14); this.head.rotation.x += (Math.atan2(loc.y, Math.hypot(loc.x, loc.z)) - this.head.rotation.x) * Math.min(1, dt * 14); if (this.cd <= 0) this.fire(E, aim, S, P); }
     else { this.yawG.rotation.y *= 1 - Math.min(1, dt * 4); this.head.rotation.x *= 1 - Math.min(1, dt * 4); }
     this.eyeM.material = mat(E ? 0xff5a3a : 0x6ec8ff, 1.2);
   }
@@ -311,5 +316,5 @@ export class ShoulderTurret {
       if (best) hit(best, base, at, dir, 0.5 / S.pellets);
     }
   }
-  destroy() { this.game.scene.remove(this.group); }
+  destroy() { this.host.remove(this.group); }
 }
