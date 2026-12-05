@@ -330,6 +330,7 @@ export class Descent {
   next() { if (this.host && (this.cleared || this.endless) && this.room < ROOMS) { if (LEVELS) { this.done = true; this.seq++; this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
   need() { const g = this.g; return (g.player.dead ? [] : ['host']).concat([...g.net.ghosts.entries()].filter(([, G]) => !G.dead).map(([k]) => k)); }
+  recheck() { if (this.rdy && this.rdy.size && this.host && (this.cleared || this.endless)) { const N = this.need(); if (N.length && N.every((k) => this.rdy.has(k))) this.next(); } }   // (NOTES 296) someone left: the rest may be all there
   ready(id) {
     if (!this.host || !(this.cleared || this.endless) || this.room >= ROOMS) return;
     this.rdy.add(id); const N = this.need(), n = N.filter((k) => this.rdy.has(k)).length;

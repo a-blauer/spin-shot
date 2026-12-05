@@ -120,7 +120,7 @@ function onKey(e, down) {
       case 'Space': edges.jump = 1; break;
       case 'ArrowRight': if (mode === 'play') audio.radio.press(true); break;    // radio: next song
       case 'ArrowLeft': if (mode === 'play') audio.radio.press(false); break;    // radio: this song again from the top
-      case 'KeyC': case 'ControlLeft': edges.slide = 1; break;
+      case 'KeyC': case 'ControlLeft': edges.slide = 1; if (c === 'ControlLeft' && !ctrlTipped && !fsOn() && mode === 'play' && game) { ctrlTipped = true; game.hud.toast('Ctrl+W closes the browser tab. Slide with C, or turn on Fullscreen in Settings so Ctrl is safe.', [1, 0.85, 0.5]); } break;   // (NOTES 296) once a session
       case 'ShiftLeft': case 'ShiftRight': edges.dash = 1; break;
       case 'KeyZ': edges.grapple = 1; break;   // the class ability (NOTES 151: was F)
       case 'KeyR': edges.reload = 1; break;
@@ -153,7 +153,7 @@ function onKey(e, down) {
 function saveSettings() { try { localStorage.setItem('dmh-settings', JSON.stringify(settings)); } catch (e) { /* storage unavailable */ } }
 addEventListener('keydown', (e) => onKey(e, true));
 // a second net for anything that still tries to leave mid-run (a browser that will not let the page stop Ctrl+R, a closed tab)
-addEventListener('beforeunload', (e) => { if (!TEST && game && (mode === 'play' || mode === 'paused') && game.round > 0 && !game.player.dead && !game.victory) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', (e) => { if (!TEST && game && ((mode === 'play' || mode === 'paused') && !game.victory || Net.role)) { e.preventDefault(); e.returnValue = ''; } });   // (NOTES 296) in a level at any point (dead and watching too), and anywhere in a co-op session: Ctrl+W asks first
 addEventListener('keyup', (e) => onKey(e, false));
 addEventListener('blur', () => { keys.clear(); mouseL = mouseR = false; });
 glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1164,6 +1164,7 @@ document.addEventListener('pointerlockchange', () => {
 // upgrade list or reloading is safe. Esc is not held: it still leaves fullscreen and frees the mouse.
 const LOCK_KEYS = ['KeyG', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyT', 'KeyN', 'KeyQ', 'KeyE', 'KeyF', 'KeyX', 'KeyV', 'KeyZ', 'KeyC', 'KeyB', 'KeyH', 'KeyP', 'Tab', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'F3', 'PageUp', 'PageDown'];
 const fsOn = () => !!document.fullscreenElement;
+let ctrlTipped = false;
 const canHoldKeys = () => !!(navigator.keyboard && navigator.keyboard.lock);
 function holdKeys() {
   try { if (canHoldKeys()) { if (fsOn()) navigator.keyboard.lock(LOCK_KEYS).catch(() => {}); else navigator.keyboard.unlock(); } } catch (e) { /* not allowed here */ }

@@ -40,7 +40,7 @@ class Ghost {
 
 if (typeof window !== "undefined") window.__Ghost = Ghost;   // for the teammate-model stills
 export const Net = {
-  lobby: null, room: null, role: 'solo', game: null, ghosts: new Map(), me: '', name: 'Player', code: '', hostPeer: '', offs: [], tp: 0, te: 0, ts: 0, tl: 0, seq: 0,
+  lobby: null, room: null, role: 'solo', game: null, ghosts: new Map(), stale: new Map(), hbN: 0, hbT: null, me: '', name: 'Player', code: '', hostPeer: '', offs: [], tp: 0, te: 0, ts: 0, tl: 0, seq: 0,
   hits: new Map(), netRem: 0, lastHost: 0, onChange: null, snap: null,
   get active() { return this.role !== 'solo'; },
   async init() {
@@ -79,11 +79,14 @@ export const Net = {
     this.offs = [];
     if (this.room) this.room.leave().catch(() => {});
     for (const G of this.ghosts.values()) if (G.group && this.game) this.game.scene.remove(G.group);
-    this.ghosts.clear(); this.room = null; this.role = 'solo'; this.hits.clear();
+    this.ghosts.clear(); this.stale.clear(); clearInterval(this.hbT); this.hbT = null; this.room = null; this.role = 'solo'; this.hits.clear();
   },
   emit(topic, data) { if (this.room) this.room.emit(topic, data).catch(() => {}); },
   attach(game) { this.rejoining = null; this.game = game; game.net = this; this.chests = []; for (const G of this.ghosts.values()) G.group = null; },
   wire() {
+    // (NOTES 296) a heartbeat that runs outside the game loop too (menus, a hidden tab), so a player whose tab is gone
+    // (closed, crashed, rejoined under a new id) is noticed even when the room keeps listing them
+    clearInterval(this.hbT); this.hbT = setInterval(() => { if (!this.room) return; this.room.presence({ hb: ++this.hbN }).catch(() => {}); this.pruneStale(); }, 2000);
     const R = this.room, on = (t, f) => this.offs.push(R.on(t, (m) => { if (m.isMe && m.sameTab) return; try { f(m.data || {}, m); } catch (e) { /* bad packet */ } }, () => {}));
     this.offs.push(R.onPeers(() => this.syncPeers(), () => {}));
     if (this.role === 'host') {
@@ -120,9 +123,17 @@ export const Net = {
     const here = new Set();
     for (const p of this.room.peers()) {
       if (p.isMe) continue;
+      const s = p.presence || {}, now = performance.now();
+      if (this.stale.has(p.peer)) { if (s.hb === this.stale.get(p.peer)) continue; this.stale.delete(p.peer); }   // gone quiet: not here until it beats again
       here.add(p.peer);
-      let G = this.ghosts.get(p.peer); if (!G) { G = new Ghost(this, p.peer); this.ghosts.set(p.peer, G); if (this.game) this.game.hud.toast('A player joined', '#7fd3ff'); }
-      const s = p.presence || {};
+      let G = this.ghosts.get(p.peer);
+      if (!G) {
+        G = new Ghost(this, p.peer); this.ghosts.set(p.peer, G); G.seen = now; G.hb = s.hb;
+        const nm = cleanName(s.name);   // the same player back under a new id: the old body goes
+        for (const [k, O] of this.ghosts) if (O !== G && O.name === nm && now - (O.seen || 0) > 2500) { this.dropGhost(k, O, true); }
+        if (this.game) this.game.hud.toast('A player joined', '#7fd3ff');
+      }
+      if (s.hb !== G.hb) { G.hb = s.hb; G.seen = now; }
       if (s.x === undefined) continue;
       G.to.set(num(s.x), num(s.y), num(s.z)); if (!G.fresh) { G.pos.copy(G.to); G.fresh = true; }
       G.down = !!s.dn; G.bleed = num(s.bl, 0, 60); G.rp = num(s.rp, 0, 1); G.rv = typeof s.rv === 'string' ? s.rv.slice(0, 80) : '';
@@ -131,12 +142,20 @@ export const Net = {
       if (Array.isArray(s.pg) && s.pg.length >= 4) { const q = num(s.pg[3], 0, 1e6) | 0; if (G.pingSeq !== undefined && q !== G.pingSeq && this.game) this.game.showPing(new THREE.Vector3(num(s.pg[0], -1e5, 1e5), num(s.pg[1], -1e5, 1e5), num(s.pg[2], -1e5, 1e5)), cleanName(s.name), num(s.pg[4], 0, 3) | 0); G.pingSeq = q; } else if (G.pingSeq === undefined) G.pingSeq = 0;
       G.kills = num(s.kl, 0, 1e7) | 0; G.dmg = num(s.dm, 0, 1e12); G.yaw = num(s.yaw, -100, 100); G.hp = num(s.hp, 0, 1); G.dead = !!s.dead; G.name = cleanName(s.name); G.wantSkin = String(s.look || '').slice(0, 240);
     }
-    for (const [peer, G] of this.ghosts) if (!here.has(peer)) {
-      if (G.group && this.game) this.game.scene.remove(G.group);
-      this.ghosts.delete(peer);
-      if (this.game) this.game.hud.toast(`${G.name} left`, '#ff9a4d');
-      if (this.role === 'client' && peer === this.hostPeer) this.hostGone();
-    }
+    for (const [peer, G] of this.ghosts) if (!here.has(peer)) this.dropGhost(peer, G);
+  },
+  dropGhost(peer, G, quiet) {
+    if (G.group && this.game) this.game.scene.remove(G.group);
+    this.ghosts.delete(peer);
+    if (this.game && !quiet) this.game.hud.toast(`${G.name} left`, '#ff9a4d');
+    if (this.game && this.game.descent && this.game.descent.rdy) this.game.descent.rdy.delete(peer);
+    if (this.role === 'client' && peer === this.hostPeer) this.hostGone();
+  },
+  // (NOTES 296) a player with no heartbeat for 20 s is gone: their body leaves, enemies stop chasing it, the door stops waiting
+  pruneStale() {
+    const now = performance.now();
+    for (const [peer, G] of this.ghosts) if (G.seen && now - G.seen > 20000 && !(this.role === 'client' && peer === this.hostPeer)) { this.stale.set(peer, G.hb); this.dropGhost(peer, G); }
+    if (this.role === 'host' && this.game && this.game.descent && this.game.descent.recheck) this.game.descent.recheck();
   },
   hostGone() {
     const g = this.game, code = this.code, name = this.name; this.leave();
@@ -186,7 +205,7 @@ export const Net = {
     if (this.tp <= 0) {
       this.tp = 0.1;
       this.started = true;
-      this.room.presence({ isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(P.pos.x), y: Math.round(P.pos.y), z: Math.round(P.pos.z), yaw: Math.round(P.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
+      this.room.presence({ hb: ++this.hbN, isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(P.pos.x), y: Math.round(P.pos.y), z: Math.round(P.pos.z), yaw: Math.round(P.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
       if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100, h.ap ? 1 : 0, Math.round(h.s || 0)]) }); this.hits.clear(); }
     }
     if (this.role === 'host') {
@@ -371,7 +390,7 @@ export const Net = {
   doorOpened(D) { if (this.active && !this._door) this.emit('door', { i: this.game.interactables.indexOf(D) }); },
   killed(E, headshot) { if (this.role === 'host') this.emit('k', { id: E.id, by: E.netKiller || this.me, hs: headshot ? 1 : 0 }); },
   // lobby (before the run starts): who is here, and has the host started
-  lobbyList() { if (!this.room) return []; return this.room.peers().map((p) => ({ name: p.isMe ? this.name : cleanName((p.presence || {}).name), host: p.isMe ? this.role === 'host' : p.peer === this.hostPeer, me: p.isMe, rdy: p.isMe ? !!this.ready : !!(p.presence || {}).rdy, look: p.isMe ? Meta.lookStr() : String((p.presence || {}).look || '').slice(0, 240) })); },
+  lobbyList() { if (!this.room) return []; return this.room.peers().filter((p) => p.isMe || !this.stale.has(p.peer)).map((p) => ({ name: p.isMe ? this.name : cleanName((p.presence || {}).name), host: p.isMe ? this.role === 'host' : p.peer === this.hostPeer, me: p.isMe, rdy: p.isMe ? !!this.ready : !!(p.presence || {}).rdy, look: p.isMe ? Meta.lookStr() : String((p.presence || {}).look || '').slice(0, 240) })); },
   // the Way Down: a guest says they are ready; the host says what the run is
   setReady(on) { this.ready = !!on; if (this.room) this.room.presence({ rdy: on ? 1 : 0 }).catch(() => {}); },
   setRunInfo(o) { if (this.role === 'host' && this.room) this.room.presence({ ri: o }).catch(() => {}); },
