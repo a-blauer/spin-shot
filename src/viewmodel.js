@@ -47,7 +47,7 @@ const gunInv = { value: new THREE.Matrix4() };
 const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.IcosahedronGeometry(1, 0), STALK_GEO = new THREE.CylinderGeometry(1, 1.2, 1, 6), CAP_GEO = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), GILL_GEO = new THREE.CircleGeometry(1, 8);
 // Infection (NOTES 108): one set of uniforms shared by every gun and glove material. uInf grows with the level: first
 // thin glowing veins, then round colonies of mould that spread and fruit into tiny caps, in the strain's colours.
-const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 } };
+const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 }, uLegT: { value: 0 } };   // uLegT: the legendary finish's clock (NOTES 283)
 function gunMaterial(color, glow, metal, grain = 0) {
   return new THREE.ShaderMaterial({
     uniforms: { ...INF, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain } },
@@ -57,7 +57,7 @@ function gunMaterial(color, glow, metal, grain = 0) {
     fragmentShader: /* glsl */`
       uniform vec3 uLxEye; uniform vec3 uLxEyeDir;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
-      uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT;
+      uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT; uniform float uLegT;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
       float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -105,7 +105,19 @@ function gunMaterial(color, glow, metal, grain = 0) {
         vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
         c *= 1.0 + b2 * mix(0.12, 0.3, metal);
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-        if (uGrain > 0.5) {   // long dark streaks and the odd pale one, running the length of the gun
+        if (uGrain > 1.5) {   // (NOTES 283) a legendary gun. 2: black enamel with gold scrollwork and molten veins; 3: pearl ivory
+          // with gold inlay lines; 4: polished gold that glints. A bright sheen sweeps the length of the gun every few seconds.
+          vec3 q = vL * 0.9; vec3 gold = vec3(1.0, 0.8, 0.36) * (0.62 + 0.75 * b1);
+          if (uGrain > 3.5) { float sp2 = step(0.9965, h31(floor(vL * 1.6) + floor(uLegT * 5.0))); c += vec3(1.0, 0.95, 0.8) * sp2 * 1.4 + vec3(1.0, 0.6, 0.15) * (0.12 + 0.12 * sin(uLegT * 2.6)); }   // glints, and a slow warm pulse
+          else if (uGrain > 2.5) { vec3 r = q * 1.4; float st = max(smoothstep(0.975, 0.995, abs(sin(r.x * 0.5 + r.y * 0.5))), smoothstep(0.975, 0.995, abs(sin(r.x * 0.5 - r.y * 0.5 + r.z * 0.3)))); c = mix(c, gold, st * 0.9);   // a fine gold lattice inlaid in the ivory
+            float fr = pow(1.0 - max(dot(n, v), 0.0), 2.2); c += vec3(0.22, 0.16, 0.34) * fr * 0.9 + vec3(0.1, 0.2, 0.22) * fr * fr; }
+          else { float a = sin(q.x * 0.9 + sin(q.y * 0.7 + q.z * 0.5) * 2.6), vine = smoothstep(0.1, 0.0, abs(a));
+            vec2 cell = fract(q.xz * 0.17) - 0.5; float rr = length(cell), curl = smoothstep(0.12, 0.0, abs(sin(rr * 30.0 + atan(cell.y, cell.x)))) * smoothstep(0.42, 0.22, rr) * 0.8;
+            c = mix(c, gold, max(vine, curl) * 0.95);
+            float vein = smoothstep(0.06, 0.0, abs(sin(q.z * 1.3 + sin(q.x * 0.45 + uLegT * 0.5) * 2.0))) * (0.45 + 0.55 * sin(uLegT * 2.4 + q.x * 0.35));
+            c += vec3(1.0, 0.42, 0.08) * max(0.0, vein) * 1.7; }
+          float sw = smoothstep(0.86, 1.0, sin(vL.x * 0.05 - uLegT * 1.6)); c += vec3(1.0, 0.93, 0.72) * sw * 0.45;
+        } else if (uGrain > 0.5) {   // long dark streaks and the odd pale one, running the length of the gun
           float g = sin(vL.y * 1.9 + vL.x * 0.9 + sin(vL.z * 0.22 + vL.y * 0.7) * 1.7);
           c *= 1.0 - 0.16 * smoothstep(0.55, 0.75, g);
           c *= 1.0 + 0.1 * smoothstep(0.8, 0.95, -g);
@@ -220,7 +232,7 @@ function atkPose(k, t) {
 }
 function vmMat(color, glow) {
   const metal = color.metal === undefined ? 0.2 : color.metal;
-  const grain = color.grain ? 1 : 0;
+  const grain = color.grain > 1 ? color.grain : color.grain ? 1 : 0;   // 2-4: the legendary finish (NOTES 283)
   const key = color.getHexString() + glow + '|' + metal + '|' + grain;
   if (!matCache.has(key)) matCache.set(key, gunMaterial(color, glow, metal, grain));
   return matCache.get(key);
@@ -1049,7 +1061,7 @@ export class ViewModel {
     this.spinAxis = null;
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
-    this.grading = true; let spec; try { spec = buildGun(this, W, this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30); } finally { this.grading = false; }
+    this.grading = true; let spec; try { spec = buildGun(this, W, Meta.legendary(W.name) && !this.goldGun ? 5 : this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30);   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
     const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
     // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
     const gloveOn = (grp, parts) => { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
@@ -1548,6 +1560,7 @@ export class ViewModel {
 
   // ---------------------------------------------------------------- per frame
   update(dt, In) {
+    INF.uLegT.value += Math.max(0, Math.min(dt, 0.05));   // (NOTES 283)
     this.tickSpellGun(dt);
     if (dt <= 0) return;
     dt = Math.min(dt, 0.05);

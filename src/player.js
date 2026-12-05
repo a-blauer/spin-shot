@@ -2,7 +2,8 @@
 // mantle, grapple, ground slam, jump pads), camera feel (bob, roll, FOV kick, recoil springs, shake), gunplay
 // (hitscan/pierce, beams, flames, chain lightning, projectiles, crits, headshots), 120 upgrades with proc
 // triggers, and every casino station.
-import { favOf as levelFav } from './levels.js';   // (NOTES 276) the mods a level favours
+import { favOf as levelFav } from './levels.js';
+import { LEGEND_DMG } from './hard.js';   // (NOTES 283)   // (NOTES 276) the mods a level favours
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
@@ -163,7 +164,7 @@ export class Player {
   // the class's level: by the Fen a Fireball was a tickle. A Mage now also gains spell power from the level being played
   // (+12 for each level of power past the first) and +5 a class level instead of +3.
   spellPower() { const mage = this.cls.id === 'mage', D = this.game.descent, pw = D && D.level ? D.level.power : 1;
-    return 30 + (mage ? 5 : 3) * (Meta.clsLevel(this.cls.id) - 1) + (mage ? 12 * Math.max(0, pw - 1) : 0) + this.stat('SpellPower') + (mage ? Math.floor((this.overshield || 0) / 2) : 0); }   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
+    return 30 + (mage ? 12 * Math.max(0, pw - 1) : 0)   /* (NOTES 284) class levels no longer add spell power: they are for talents and unlocks */ + this.stat('SpellPower') + (mage ? Math.floor((this.overshield || 0) / 2) : 0); }   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
   // the Gunner's passive: every 2 spell power is 1 more damage on every shot (shared between a shotgun's pellets)
   passiveDmg(W) { return this.cls.id === 'gunner' ? this.spellPower() / 2 / Math.max(1, W.pellets || 1) : 0; }
   // the class's spells on 1 to 4, each in its slot once the class is level enough (spells.js CLASS_SPELLS)
@@ -276,7 +277,8 @@ export class Player {
     for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks(); this.jr = Meta.jewelRanks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
     this.keyId = null;
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
-      this.stats[STAT.Damage] += gunDamage(Meta.gunLevel(W.name));   // (NOTES 274) the gun's own level: its damage grows with every level
+      this.stats[STAT.Damage] += gunDamage(Meta.gunLevel(W.name));
+      this.legendK = Meta.legendary(W.name) ? LEGEND_DMG : 1;   // (NOTES 283) a legendary gun: a quarter more base damage   // (NOTES 274) the gun's own level: its damage grows with every level
       { const k = Meta.keyOn(W.name); this.keyId = k && !this.wield && !keyNote(k, W) ? k : null; if (this.keyId === 'k_through') { this.stats[STAT.Pierce] += 2; this.stats[STAT.Ricochet] += 1; } }   // (NOTES 260) its keystone
       const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
     for (const id of Meta.bodyModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
@@ -2080,7 +2082,7 @@ export class Player {
       }
     }
     const fresh = E.health >= E.maxHealth * 0.9;
-    let dmg = base * mult, culled = false;
+    let dmg = base * mult * (this.legendK > 1 && this.shotCtx && !this.meleeHitting && !fromProc ? this.legendK : 1), culled = false;
     if (this.keyId && this.shotCtx && !this.meleeHitting) dmg *= this.keyId === 'k_glass' ? 1.5 : this.keyId === 'k_through' ? 0.8 : this.keyId === 'k_cull' ? 0.9 : this.keyId === 'k_marks' && !headshot ? 0.7 : 1;   // (NOTES 260) keystones that change the gun's damage
     if (SG && SG.pre) dmg *= SG.pre(this, E, C, sgG, headshot && !fromProc);
     if (E.sgFrozen > G.time && !(SG && SG.frost)) dmg *= 1 + (E.sgFrozenAmt || 1);
@@ -2237,7 +2239,7 @@ export class Player {
     this.kills++; if (headshot) this.headshots++;
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
-      const D = G.descent, pw = D && D.level ? D.level.power : 1;
+      const D = G.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1;
       if (Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened
     }
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
@@ -2909,7 +2911,7 @@ export class Player {
     const pick = left[Math.floor(Math.random() * left.length)]; grantLoot(this, { kind: 'mod', id: pick.id, name: pick.name });
   }
   sporeDrop(E) {
-    const D = this.game.descent, pw = D && D.level ? D.level.power : this.game.round || 1;
+    const D = this.game.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : this.game.round || 1;   // (NOTES 283) a hard mode pays at its own power
     this.sporeAcc = (this.sporeAcc || 0) + sporesFor(E, pw); const n = Math.floor(this.sporeAcc);
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
     // what drops now lies on the ground where the enemy fell, to be walked over (loot.js, NOTES 143)
@@ -3175,7 +3177,7 @@ export class Player {
     const S = this.slot; if (S.def < 0) return null; const W = DATA.weapons[S.def], st = (n) => this.stat(n);
     const extra = Math.min(this.game.descent ? 6 : 2, st('Multishot'));
     const sg = sigOf(W), sh = sg && sg.sheet ? sg.sheet(this, S, W) : null;
-    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
+    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1) * (this.legendK || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
     const crit = sg && sg.noCrit ? 0 : Math.min((sg && sg.critCap) || 0.75, 0.05 + (W.critBonus || 0) + st('CritChance')), critX = 2 + st('CritDamage');
     const perShot = dmg * W.pellets * (1 + extra * 0.5);
     return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed')),

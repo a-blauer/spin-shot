@@ -36,6 +36,7 @@ import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
 import { modArt } from './mod_art.js';
+import { isHardBoss, poolOf, gemsFor, hardReady, spendHard, gemName, HARD_POWER } from './hard.js';   // (NOTES 283)
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
@@ -469,7 +470,7 @@ function recordsHTML() {
       h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
     });
   } else if (recTab === 'classes') {
-    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each class level also gives ${CP_PER_LV} class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
+    h += `<p class="rnote">Every class levels up as you play it, up to level 50. Each class level gives ${CP_PER_LV} class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
     for (const C of CLASS_META.filter((K) => Meta.classOpen(K.id))) {   // only classes you can play (NOTES 135)
       const CL = CLASSES.find((x) => x.id === C.id), VV = VARIANTS[C.id], TT = VV ? null : TREES[C.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[C.id] || [], got = TT ? T.reduce((a, n) => a + Meta.talentRank(C.id, n.id), 0) : T.filter((L) => Meta.trained(C.id, L.id)).length, all = TT ? T.reduce((a, n) => a + n.max, 0) : T.length, LI = Meta.clsLevelInfo(C.id), vGot = VV ? Object.keys(Meta.varState(C.id).own).length : 0;
       const got2 = VV ? vGot : got, all2 = VV ? VV.reduce((a, q) => a + q.vars.length + q.alts.length, 0) : all;
@@ -852,7 +853,13 @@ function renderLobby() {
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
-    if (endlessOk(cur)) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'ENDLESS: ON' : 'ENDLESS: OFF'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)
+    if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
+      const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);
+      h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'HARD MODE: ON' : 'HARD MODE: OFF'}</button>`
+        + `<span class="lbendtxt">An endgame fight at power ${HARD_POWER}, the same strength for every boss. Costs one of each (spent when the run starts):</span>`
+        + `<div class="lbgems">${G.map((m) => `<span class="${Meta.matCount(m) ? 'ok' : ''}" title="${esc2(gemName(m))}"><img src="ui/items/${m}.webp" alt="">${Meta.matCount(m)}</span>`).join('')}</div>`
+        + `<span class="lbendtxt">Beat it for a legendary: ${P.map((g) => `${esc2(g)}${Meta.legendary(g) ? ' (yours)' : ''}`).join(', ')}.</span></div>`; }
+    if (endlessOk(cur) && !hardOn) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'ENDLESS: ON' : 'ENDLESS: OFF'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
@@ -890,7 +897,7 @@ function renderLobby() {
       h += '</div></div>';
     }
     h += '</section>';
-    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${cur.power}${endlessOn && endlessOk(cur) ? '  -  Endless' : ''}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
+    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${hardOn && hardReady(cur) ? `${HARD_POWER}  -  Hard mode` : cur.power}${endlessOn && endlessOk(cur) && !hardOn ? '  -  Endless' : ''}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
   } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
     h += '<section><h3>THE RUN</h3>';
@@ -951,6 +958,7 @@ function renderLobby() {
   lobby.querySelectorAll('.lbpick[data-drop]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.takeContract(''); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-lvl]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setLevelPick(+el.dataset.lvl); renderLobby(); }; });
   lobby.querySelectorAll('[data-endless]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); endlessOn = !endlessOn; renderLobby(); }; });
+  lobby.querySelectorAll('[data-hard]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); hardOn = !hardOn; if (hardOn) endlessOn = false; renderLobby(); }; });   // (NOTES 283)
   lobby.querySelectorAll('.lbpick[data-cls]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (!Meta.classOpen(el.dataset.cls)) { lobbyMsg = CLASS_AT[el.dataset.cls] ? `Clear level ${CLASS_AT[el.dataset.cls]} to open this class.` : 'This class is not open yet.'; renderLobby(); return; } Meta.setCls(el.dataset.cls); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-map]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setMap(+el.dataset.map); Net.setMap(+el.dataset.map); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick.locked[data-why]').forEach((el) => { el.addEventListener('click', (e) => { e.stopPropagation(); lobbyInfo[el.dataset.grp] = `${el.querySelector('b').textContent}: ${el.dataset.why}`; renderLobby(); }, true); });
@@ -968,6 +976,7 @@ function renderLobby() {
 // (NOTES 270) Endless: a level the whole party has already cleared can be played with no end; never a Behemoth level
 let endlessOn = false;
 const endlessOk = (L) => !!L && !L.behemoth && L.n <= Net.partyCleared();
+let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
 async function beginRun() {
   if (beginning) return;
@@ -977,7 +986,7 @@ async function beginRun() {
   vui.close(); vmode = ''; if (game.village) game.village.leave();
   if (want !== game.mapId && game.round === 0) { beginning = true; lobby.style.display = 'none'; await rebuildGame(want); beginning = false; }
   if (Net.role !== 'client') { setDifficulty(LEVELS ? 0 : K ? K.diff : Meta.difficulty()); setMutators(LEVELS ? 0 : K ? K.muts : Meta.pages(), 0); }   // levels: one difficulty, the level's power does the rest
-  if (LEVELS && game.descent && Net.role !== 'client') { game.descent.setLevel(Meta.levelPick()); game.descent.endless = endlessOn && endlessOk(levelOf(Meta.levelPick())); }   // (NOTES 270) checked again at the start: the party may have changed
+  if (LEVELS && game.descent && Net.role !== 'client') { game.descent.setLevel(Meta.levelPick()); game.descent.endless = endlessOn && endlessOk(levelOf(Meta.levelPick())); { const L = levelOf(Meta.levelPick()); game.descent.hard = hardOn && !game.descent.endless && spendHard(L); if (game.descent.hard) game.descent.endless = false; hardOn = false; } }   // (NOTES 270) checked again at the start: the party may have changed
   // the Descent: through the Way Down and straight into the first room (a guest follows the host down)
   if (game.descent && (game.phase === 'Village' || game.phase === 'PreGame') && Net.role !== 'client') { game.phase = 'PreGame'; game.phaseTimer = 0.01; }
   if (game.round === 0) { game.player.setBody(Meta.look()); game.player.setClass(Meta.cls()); }

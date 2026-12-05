@@ -2905,3 +2905,18 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 282. The currency change paid a tenth as much
 - The user: the spores given for bindings, shards and ascension points (277) were far too many; cut by ten. A save not yet converted now gets 60 a binding, 600 a shard, 200 a point. A save already converted (`curV` 1) gives back nine tenths of what its bindings and shards paid, worked out from what it found less what its hybrid levels and evolves used (points cannot be worked out; there were next to none), never below 0 spores, with a village message. (Lectern prices are unchanged.)
 - Test `r281_jr.json`: a converted save with 10 bindings and a shard found gave back 10,800; a fresh one with 10 bindings, a shard and 3 points gets 1,800.
+
+## 283. Hard mode bosses and legendary guns
+- The user: a hard mode for each boss, needing one of each gem from the previous five levels; beating it gives a legendary version of a gun with higher base damage and a very ornate, flashy finish; each boss has its own pool of guns so you can choose which to farm; every hard mode the same endgame strength.
+- hard.js. Hard bosses: every level with a boss and every Behemoth (8). Their pools cover the 27 live guns: pistols; rifles; shotguns; bullet hoses; explosives; elemental guns; thrown guns; oddities (`POOLS`, in the order you meet them).
+- The cost (`gemsFor`): one each of the materials of the five levels before it that have one (its own if there are not five before it), spent when the host starts the run (`spendHard`); the level must be cleared. The level picker shows HARD MODE with the gems (have/need), the power and the pool (owned ones marked). Not with endless.
+- Strength: a hard level is played at HARD_POWER 22 whatever the boss (horde, events, spores and gun XP at that power; swarm/armor/shield asks of power 22); a level boss gets the strongest boss's health x1.35, a Behemoth's boss x1.35.
+- The reward (descent.reward, each player): a legendary from that boss's pool not yet owned (`S.legend`), else 5,000 spores. A legendary gun: x1.25 base damage on its own shots (player `legendK`, in the bench figure too) and the legendary finish.
+- The finish (guns.js tier 5 palette, view-model shader grain 2-4, clock `uLegT`): black-violet enamel engraved with fine gold scrollwork and curls, with molten orange veins that pulse; pearl ivory furniture inlaid with a fine gold lattice; polished gold that glints and pulses; coloured panels engraved; a bright sheen sweeps the length of the gun. No bolt-on hardware (the vault tiers' stars and badges are off at tier 5), so nothing new can float. Stills `r283_close.json` (4 guns, both sides), `r283_guns.json` (6 guns, plain vs legendary).
+- Also: the level game no longer pays ascension points (nothing spends them).
+- Tests: `r283_hard.json` (hard level 5 at power 22, cleared, a legendary from its pool), `r283_lobby.json`. A hard Behemoth run was not driven end to end (the test cannot play its phases).
+
+## 284. Class levels: 10 class points each, no spell power
+- The user: far too many class points (hundreds by class level 9); class levels should only be for class progression and talents, not health or spell power.
+- CP_PER_LV 35 -> 10 (490 by level 50, about a whole class's talents). Old-rule points no longer stack on top: `cpEarned` is the larger of them and the level-based total; points to spend never show below 0 (`cpRaw` keeps the true value).
+- `spellPower` no longer adds 3 (Mage 5) per class level; the level-up message and the records say only class points. (Max health from class levels was already 0.)

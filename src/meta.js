@@ -113,7 +113,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // Class levels (meta progression): every round or Descent room cleared playing a class counts toward its level. Level L
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
 export const CLASS_MAX_LEVEL = 50, CLASS_HP_PER_LEVEL = 5;
-export const CP_PER_LV = 35;   // (NOTES 277) class points a class level gives
+export const CP_PER_LV = 10;   // (NOTES 277, 284) class points a class level gives: 490 by level 50, about a whole class's talents
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
   { id: 'mage', name: 'Mage', rewards: [] },
@@ -682,10 +682,11 @@ export const Meta = {
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
-  // (NOTES 277) class points come with class levels: CP_PER_LV a level (bosses and wins no longer pay them); points a
-  // save earned the old way are kept on top
-  cpEarned(cls) { return ((S.cp && S.cp[cls]) || 0) + CP_PER_LV * (this.clsLevel(cls) - 1); },
-  cp(cls) { if (VARIANTS[cls]) return this.cpEarned(cls) - this.varSpent(cls); if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
+  // (NOTES 277, 284) class points come with class levels: CP_PER_LV a level (bosses and wins no longer pay them). Points a
+  // save earned the old way count until the levels pass them (they were added on top until 284)
+  cpEarned(cls) { return Math.max((S.cp && S.cp[cls]) || 0, CP_PER_LV * (this.clsLevel(cls) - 1)); },
+  cp(cls) { return Math.max(0, this.cpRaw(cls)); },   // never below 0: a save that spent more under 277's rate keeps what it learned
+  cpRaw(cls) { if (VARIANTS[cls]) return this.cpEarned(cls) - this.varSpent(cls); if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
   addCp() { return 0; },   // (NOTES 277) class points come from class levels now (cpEarned)
   // a class's gear was earned the old way if its class-level reward was claimed
   gearOld(cls, I) { return I.kind === 'gear' && !!S.stats['claim:c:' + cls + ':' + I.id.slice(4)]; },
@@ -779,6 +780,11 @@ export const Meta = {
   // ---- the Jeweler (NOTES 130): level materials, pieces made and owned, and what is worn (2 rings, 1 amulet)
   matCount(id) { return (S.mats && S.mats[id]) || 0; },
   addMat(id, n = 1) { if (!MAT[id]) return; S.mats = S.mats || {}; S.mats[id] = (S.mats[id] || 0) + n; this.bump('matsFound', n); dirty = true; },
+  spendMat(id, n = 1) { if (this.matCount(id) < n) return false; S.mats[id] -= n; dirty = true; return true; },
+  // (NOTES 283) legendary guns, won from hard mode bosses: the gun's legendary version is yours for good
+  legendary(gun) { return !!(S.legend && S.legend[gun]); },
+  setLegendary(gun) { S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); dirty = true; this.save(); },
+  legendaries() { return Object.keys(S.legend || {}); },
   jewelOwned(id) { return (S.jewels && S.jewels[id]) || 0; },
   canCraft(id) { const P = PIECE[id]; return !!P && this.gnomeHome('forge') && this.gold() >= P.gold && Object.entries(P.cost).every(([m, n]) => this.matCount(m) >= n); },
   craftJewel(id) { if (!this.canCraft(id)) return false; const P = PIECE[id]; S.gold -= P.gold; for (const [m, n] of Object.entries(P.cost)) S.mats[m] -= n; S.jewels = S.jewels || {}; S.jewels[id] = (S.jewels[id] || 0) + 1; this.bump('crafted'); dirty = true; this.save(); return true; },

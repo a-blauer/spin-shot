@@ -143,8 +143,11 @@ const TIER_PAL = [
   { steelL: 0xFFD860, brass: 0xFFE27A, steel: 0x15121c, steelD: 0x0c0a12, wood: 0x5a0f1c, woodD: 0x3a0a14, woodL: 0x7a1a28, black: 0x08070c, bone: 0xfff4d8 },
   // IV, fully evolved: white-gold and pearl over a deep teal, everything that glows burns cold and bright
   { steelL: 0xFFF2C0, brass: 0xFFF0A8, steel: 0x10303a, steelD: 0x0a1c24, wood: 0xE8E2D6, woodD: 0xC8BFB0, woodL: 0xF6F2EA, black: 0x061418, bone: 0xFFFFFF },
+  // (NOTES 283) V, legendary: black-violet enamel inlaid with bright gold, ivory furniture, ruby accents, over the gun's
+  // top-tier hardware (all three of its vault upgrades), with legendary orange glowing in it
+  { steelL: 0xFFD45A, brass: 0xFFE9A0, steel: 0x1c1430, steelD: 0x0e0a1a, wood: 0xF3EADB, woodD: 0xD8C9AE, woodL: 0xFFF7EA, black: 0x110a1e, bone: 0xFFFDF4, red: 0xC0123E },
 ];
-const TIER_GLOW = [0, 0xF2C43A, 0xFF9A3A, 0xFF6A2A, 0xB8F06A];   // gold, lantern amber, ember, and the Blight's own green when it has fully turned
+const TIER_GLOW = [0, 0xF2C43A, 0xFF9A3A, 0xFF6A2A, 0xB8F06A, 0xFF9A2A];   // gold, lantern amber, ember, and the Blight's own green when it has fully turned
 
 export function buildGun(vm, W, tier, mastered = false) {
   const N = W.name;
@@ -154,6 +157,7 @@ export function buildGun(vm, W, tier, mastered = false) {
   if (mastered && tier === 0) { PAL_T.steelL = C(0xE2B23A); PAL_T.brass = C(0xF2C43A); PAL_T.steelD = C(0x8a6a1e); }   // level 5 mastery: gold finish
   if (TIER_PAL[tier]) for (const k in TIER_PAL[tier]) PAL_T[k] = C(TIER_PAL[tier][k]);
   tagPal(PAL_T);
+  if (tier >= 5) { for (const k of ['steel', 'steelD', 'black']) PAL_T[k].grain = 2; for (const k of ['wood', 'woodD', 'woodL', 'bone']) PAL_T[k].grain = 3; for (const k of ['steelL', 'brass']) PAL_T[k].grain = 4; }   // (NOTES 283) legendary: engraved enamel, inlaid ivory, glinting gold
   return buildGunWith(vm, W, tier, PAL_T);
 }
 
@@ -206,8 +210,9 @@ export function sculptGeo(key, build) {
 }
 function buildGunWith(vm, W, tier, PAL) {
   const N = W.name;
-  const Accent = tier >= 4 ? C(W.color).lerp(new THREE.Color(0x2a7480), 0.3) : tier >= 3 ? C(W.color).lerp(new THREE.Color(1, 1, 1), 0.1) : C(W.color);
+  const Accent = tier >= 5 ? C(W.color).lerp(new THREE.Color(0xC0123E), 0.55) : tier >= 4 ? C(W.color).lerp(new THREE.Color(0x2a7480), 0.3) :   /* (NOTES 283) legendary: the gun's colour gone to ruby */ tier >= 3 ? C(W.color).lerp(new THREE.Color(1, 1, 1), 0.1) : C(W.color);
   Accent.metal = ['Energy', 'Wonder'].includes(W.cls) ? 0.5 : 0.4;
+  if (tier >= 5) Accent.grain = 2;   // (NOTES 283) a legendary's coloured panels are engraved too
   const Trim = tier > 0 ? Object.assign(C(0xF2C43A), { metal: 1 }) : PAL.steelL;
   const TG = tier > 0 ? 0.6 + 0.25 * tier : 0;
   let cur = vm.gun, oy = 0, ox = 0, oz = 0, sfx = ''; vm.adsHide = null;
@@ -1603,7 +1608,7 @@ function buildGunWith(vm, W, tier, PAL) {
     default: break;
   }
   // --- vault tier hardware: every gun has its own three upgrades (I, II, III), built on top of the re-finish ----
-  if (tier > 0) {
+  if (tier > 0 && tier < 5) {   // (NOTES 283) not on a legendary: its finish is the show, not bolt-ons
     const gold = C(0xF2C43A), g = C(TIER_GLOW[tier]), M = Muzzle, mx = Muzzle.X, mz = Muzzle.Z;
     const Spike = (x, y, z, h, col, glow = 0, d = 1.3) => vm.Part(cur, 3, V(x, y + oy, z + h / 2), V(d, d, h), col, null, glow);
     const both = (fn) => { fn(-1); fn(1); };

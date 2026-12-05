@@ -23,7 +23,8 @@ import { Sisters } from './sisters.js';
 const FIGHTS = { mold: Raid, hive: Hive, bell: Bell, sisters: Sisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
-import { Beats } from './beats.js';   // (NOTES 279) a level's three beats
+import { Beats } from './beats.js';
+import { HARD_POWER, HARD_BOSS_HP, grantLegend } from './hard.js';   // (NOTES 283) hard mode   // (NOTES 279) a level's three beats
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
@@ -82,7 +83,7 @@ export class Descent {
   }
   // the level this trip is for (chosen at the portal), and its boss if it has one: tougher bosses deeper down the valley
   setLevel(n) {
-    this.endless = false;   // (NOTES 270) set again by the lobby after it picks the level
+    this.endless = false; this.hard = false;   // (NOTES 270, 283) set again by the lobby after it picks the level
     this.level = levelOf(n);
     if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]]; }
   }
@@ -152,7 +153,7 @@ export class Descent {
     g.hazards.clear(); g.boss = null; g.bossSpawned = false; g.bossRound = false; this.zones = [];
     const boss = this.isBossRoom(), raidR = this.isRaid(room), n = g.net.role === 'host' ? g.net.ghosts.size : 0;
     // the horde comes in three stretches, each as deep as one of the old rooms; the raid is a step past the last of them
-    this.stage = 0; this.depth = LEVELS ? this.level.power : raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
+    this.stage = 0; this.depth = LEVELS ? (this.hard ? HARD_POWER : this.level.power) : raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
     g.round = this.depth; g.phase = 'Round';
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
@@ -220,7 +221,7 @@ export class Descent {
     const c0 = A.bossAt ? V3(A.c[0] + A.bossAt[0], 0, A.c[1] + A.bossAt[1]) : V3(A.c[0], 0, A.c[1] + this.flip * A.hy * 0.3), f = g.findFreeLocationNear(c0, 0, A.bossAt ? 900 : Math.min(A.hx, A.hy) * 0.5) || c0, at = V3(f.x, (f.y || 0) + 260, f.z);
     g.bossSpawned = true;
     // a boss is a fight, not a speed bump: deeper ones carry more, and each extra player adds most of another one
-    const hpK = BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0], more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
+    const hpK = this.hard ? BOSS_HP[BOSS_HP.length - 1] * HARD_BOSS_HP : BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0],   /* (NOTES 283) every hard mode boss as strong as the strongest, and a third more */ more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
     g.boss = g.spawnEnemy(B.minion, at, false, bi, 1, hpK * (1 + 1.0 * more), 0, false);
     if (g.boss) g.boss.hpMul = hpK * (1 + 1.0 * more);
     if (B.mech === 'twin') { const T = g.spawnEnemy(B.minion, at.clone().add(V3(500, 0, 0)), false, bi, 1, hpK * 0.72 * (1 + 1.0 * more), 0, false); T.twin = g.boss; g.boss.twin = T; }
@@ -465,7 +466,7 @@ export class Descent {
     if (!this.endless) { Meta.bump('dWins'); Meta.best('dDiff', df + 1); Meta.best('dRoom', DESTS); }
     const L = Object.keys(R).map(Number).sort((a, b) => R[b] - R[a]).map((i) => ({ i, name: DATA.weapons[i].name, share: R[i] / tot }));
     const res = this.result = { top: L.slice(0, 3), diff: DIFFS[df].name, asc: null, level: 0, already: false };
-    const W = L.find((q) => q.share >= 0.1 && !Meta.ascHas(q.name, df));
+    const W = LEVELS ? null : L.find((q) => q.share >= 0.1 && !Meta.ascHas(q.name, df));   // (NOTES 283) no ascension points in the level game: nothing spends them
     if (W) { res.ap = Meta.ascend(W.name, df); res.asc = W.name; res.level = Meta.asc(W.name); }
     else if (L.length) res.already = true;
     // what the boss held comes home
@@ -474,11 +475,14 @@ export class Descent {
       const nm = Meta.prizeName(this.prize), P0 = this.prize;
       this.g.hud.toast(P0.kind === 'gnome' ? `${nm} is free, and on the way up to Thimblewick.` : P0.kind === 'machine' ? `${nm} is yours: it waits for you on every level from now on.` : `The boss's hoard: 600 gold.`, '#9affc0');
     }
+    if (LEVELS && this.hard && !this.endless) { const G = grantLegend(this.level); res.legend = G;   // (NOTES 283) a hard mode boss: a legendary gun from its pool
+      this.g.hud.toast(G.gun ? `Legendary ${G.gun}! It hits a quarter harder and wears a legendary finish.` : `Every legendary this boss holds is yours: ${G.spores.toLocaleString()} spores instead.`, '#ffb040');
+      if (G.gun) this.g.banner(`LEGENDARY ${G.gun.toUpperCase()}`, [1, 0.7, 0.25], 4); }
     this.progress(); Meta.runWon('descent', this.g.mapId, df, mutators()); Meta.save();
   }
 
   // ------------------------------------------------------------------ co-op
-  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state()]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
     Meta.bump('dRooms');
@@ -497,6 +501,7 @@ export class Descent {
     this.nightmare = !!d[13];
     if (LEVELS) this.endless = !!d[15];   // (NOTES 270)
     if (LEVELS) this.beats.sync(d[17]);   // (NOTES 279)
+    if (LEVELS) this.hard = !!d[18];   // (NOTES 283)
     if (LEVELS && d[14] && !this.done && (this.cleared || this.endless)) { this.done = true; this.reward(); g.levelComplete(); return; }
     if (Array.isArray(d[7])) this.zones = d[7].slice(0, 6).map((Z) => Z.slice(0, 7).map(Number));
     if (Array.isArray(d[8])) this.rdyN = [d[8][0] | 0, Math.max(1, d[8][1] | 0)];

@@ -1,6 +1,7 @@
 // Game mode (port of ADMHGameMode): rounds, spawning, nav flow field, zones & doors, casino nights,
 // drops and power-ups. Also owns every subsystem and the frame update order.
-import { gunDamage } from './mods.js';   // (NOTES 274) a gun's damage from its level
+import { gunDamage } from './mods.js';
+import { HARD_POWER, HARD_BOSS_HP } from './hard.js';   // (NOTES 283)   // (NOTES 274) a gun's damage from its level
 import { traitsPlayerTick } from './traits.js';
 import { rollBuff } from './classes.js';
 import { GRENADE_ROLL } from './grenades.js';
@@ -649,7 +650,7 @@ export class Game {
     let elite = false;
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
-    { const Q = this.descent && this.descent.level ? asksOf(this.descent.level) : null, ai = DATA.enemies[type].ai;
+    { const Q = this.descent && this.descent.level ? asksOf(this.descent.hard ? { power: HARD_POWER } : this.descent.level) : null, ai = DATA.enemies[type].ai;
       if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
@@ -661,6 +662,7 @@ export class Game {
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {
     // a creature belongs to one map and is drawn from that map's sheet: anything asked for from another map becomes this map's creature of the same kind
     if (!this.descent && DATA.enemies[def] && DATA.enemies[def].map !== this.mapId) def = this.enemyOfAI(DATA.enemies[def].ai, 'Walker');
+    if (boss >= 0 && this.descent && this.descent.hard && this.descent.level && this.descent.level.behemoth) healthMul *= HARD_BOSS_HP;   // (NOTES 283) a hard mode Behemoth
     const E = new Enemy(this, def, loc, Math.max(1, this.round), elite, boss, scaleMul, healthMul, affixes, splitChild);
     this.enemies.push(E);
     return E;
@@ -781,7 +783,7 @@ export class Game {
     this.tickCasino(dt);
     if (this.phase !== 'GameOver') this.update(dt);
     for (const ev of Meta.popEvents()) {
-      if (ev.type === 'clslevel') { const C = this.player.cls; this.banner(`${(C && C.id === ev.cls ? C.name : ev.cls).toUpperCase()}  LEVEL ${ev.level}`, lin(0.55, 0.85, 1), 3); this.hud.toast(`${C && C.id === ev.cls ? C.name : ev.cls} reached level ${ev.level}: +3 spell power, +${CP_PER_LV} class points${ev.level >= 50 ? '. That is the top level.' : '.'}`, '#7fd3ff'); this.player.levelHp(); continue; }
+      if (ev.type === 'clslevel') { const C = this.player.cls; this.banner(`${(C && C.id === ev.cls ? C.name : ev.cls).toUpperCase()}  LEVEL ${ev.level}`, lin(0.55, 0.85, 1), 3); this.hud.toast(`${C && C.id === ev.cls ? C.name : ev.cls} reached level ${ev.level}: +${CP_PER_LV} class points${ev.level >= 50 ? '. That is the top level.' : '.'}`, '#7fd3ff'); this.player.levelHp(); continue; }
       if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (ev.max) { this.banner(`${ev.name.toUpperCase()}  LEVEL 30`, lin(1, 0.82, 0.3), 3.5); this.hud.toast(`${ev.name} reached level 30: +${Math.round(gunDamage(30) * 100)}% damage. Evolve it at the Lectern to unlock its special.`, '#ffd24d'); } else this.hud.toast(`${ev.name} reached level ${ev.level}: +${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket.' : ''}`, ev.slot ? '#8affc1' : '#7fd3ff'); if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
     }
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }
