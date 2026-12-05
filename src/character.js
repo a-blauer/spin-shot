@@ -789,8 +789,10 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       walrus: [[[0.4, 4.6, 23.4], [5.4, 3.4, 23], [9.8, -0.8, 21.8], [11.6, -6, 20.4]], [[4.8, 4.2], [5.6, 4.6], [5, 4], [3.8, 3.2]], 1.4],
       curl: [[[0.4, 6, 22.6], [6.6, 5.2, 21.8], [12.2, 2.4, 20], [14.8, -2.2, 18.6], [13.4, -5.6, 18.4], [10.6, -5, 19], [11, -2.4, 19.4]], [[3, 2.8], [3.2, 3], [2.6, 2.4], [2, 1.9], [1.6, 1.5], [1.2, 1.2], [1, 1]], 1],
     }[ST];
-    if (MS) { const pts = MS[0].map((q, i) => [q[0], q[1], Math.max(q[2], frontZ(q[0], q[1]) + MS[1][i][1] * 0.55)]);
-      for (const s of [-1, 1]) sweep(bg, mc, pts.map((q) => [s * q[0], q[1], q[2]]), MS[1], { ref: [0, 1, 0], cap: [1, MS[2]] }); }
+    // (NOTES 311) with no beard under it the moustache lies on the face itself: each point is set on the head at its height
+    const faceZ = (x, y) => { const sy = Math.max(0.3, Math.sqrt(Math.max(0, 1 - ((y - 15) / 19) ** 2))), sn = Math.min(0.97, Math.abs(x) / (21 * sy)); return 19 * sy * Math.sqrt(1 - sn * sn); };
+    if (MS) { const pts = MS[0].map((q, i) => { const fz = frontZ(q[0], q[1]); return [q[0], q[1], fz > -1e8 ? Math.max(q[2], fz + MS[1][i][1] * 0.55) : faceZ(q[0], q[1]) + MS[1][i][1] * 0.6]; });
+      for (const s of [-1, 1]) sweep(front ? bg : head, mc, pts.map((q) => [s * q[0], q[1], q[2]]), MS[1], { ref: [0, 1, 0], cap: [1, MS[2]] }); }   // (NOTES 311) on the face, not the beard's tilted group, when there is no beard
   }
   // ---- hair: it comes out from under the brim all round the back and sides, so the hat looks pulled down over it
   {
@@ -800,7 +802,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     const nape = (side, mid) => (u) => side + (mid - side) * Math.pow(Math.cos((u * Math.PI) / 2), 1.2);
     const skirt = (key, L, Tk, N, S, flare = 0, hang = false, wav = 0.18, plk = 0.3) => shell(head, hc, 'hair' + key + Math.round(back * 4), N * 8, 36, (u, v) => {
       const th = Math.PI + u * (Math.PI - 1.72), q = ((u + 1) / 2) * N + wav * v * Math.sin(v * 4 + u * 2), pl = Math.sin(Math.PI * (q - Math.floor(q)));
-      const yt = 20.6, yb = yt - L(u) * (1 - S * (1 - pl)), y = yt + (yb - yt) * v, H = headPt(th, y, 0.3);
+      const yt = 20.6, yb = yt - L(u) * (1 - S * (1 - pl)), y = yt + (yb - yt) * v, H = headPt(th, hang ? Math.max(y, 13) : y, 0.3); if (hang) H[1] = y;   // (NOTES 311) hanging hair falls straight from the widest part of the head, not in round the jaw
       // below the back of the head it hangs down the back
       // (NOTES 310) below the head it lies over the back at `hang` off the torso (and so off the clothes), not down the neck
       const w = hang ? sstep(8, -4, y) : 0, [TP, TN] = hang ? torsoAt(Math.PI + u * 0.82, 60 + y * HS, hang * (0.6 + 0.4 * sstep(4, -14, y))) : [null, null];
@@ -843,7 +845,8 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       case 'pony': { skirt('pony', nape(8, 22), (v) => 2.4, 9, 0.2);   // gathered at the back of the head and hanging down the back
         const zt = Math.min(-21, back - 2.6);
         add(head, G.cyl, red, 9, 4, 9, 0, 10, -20.4).rotation.x = PI / 2 - 0.5;
-        sweep(head, hc, [[0, 10, -19.4], [0, 5, zt - 3], [0, -10, zt - 2.4], [0, -24, zt - 1], [0, -34, zt + 0.4]], [[4.6, 4.2], [7.2, 6.2], [6.6, 5.4], [4.6, 3.8], [1.6, 1.4]], { ref: [1, 0, 0], cap: [1, 0.9] }); break; }
+        const tb = (hy, l) => { const [P] = torsoAt(Math.PI, 60 + hy * HS, l); return [0, hy, P.z * WZ / HS]; };   // (NOTES 311) over the back at a clear distance, not in at the neck
+        sweep(head, hc, [[0, 10, -19.4], [0, 4, Math.min(zt - 3, tb(4, 5)[2])], tb(-10, 5.4), tb(-24, 4.8), tb(-34, 4)], [[4.6, 4.2], [7.2, 6.2], [6.6, 5.4], [4.6, 3.8], [1.6, 1.4]], { ref: [1, 0, 0], cap: [1, 0.9] }); break; }
       default: break;
     }
   }

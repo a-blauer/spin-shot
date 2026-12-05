@@ -3104,3 +3104,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Halo hat: the ring floats 24 above the tip, flat, centred over the head, and bobs (`R.halo`, animateCharacter).
 - Nightmare challenges (Bad Dream, Night Terrors, Waking Nightmare): the statue clears were bumped into stats.nmClears, but `nmClears` is also a DERIVED stat (survival maps cleared on Nightmare), so the challenges always read 0. They count `nmLvClears` now; a save's old stats.nmClears is carried over once, so past clears are restored. Audit of every challenge stat: no other one is shadowed or never counted.
 - Tests: `cos/o310.json`, `cos/h310*.json`, `cos/halo310.json` (stills), `r310_nm.json` (wake the statue, clear the level: nmLvClears 1). dg0 [82,[],[]].
+
+## 311. Moustache on the face; long hair falls straight from the head
+- The user: with only a moustache it floats off the face (side view); long hairstyles bend in too much at the neck.
+- Moustache: its points were placed for lying on a beard (z about 22). With no beard each point is now set on the head's surface at its height (`faceZ`, the same egg as headPt) plus 60% of its thickness, and it is added to the head, not the beard group (which tilts forward under the Ghillie cloak).
+- Hanging hair (`skirt` with `hang`: long, mullet): below the widest part of the head (y 13) it no longer follows the egg in round the jaw; it falls straight and then out over the back. Ponytail: its path after the tie is laid over the back with `torsoAt` at about 5 off it instead of a fixed depth.
+- Tests: `cos/st311.json`, `cos/h311.json` (stills). dg0 [82,[],[]].
