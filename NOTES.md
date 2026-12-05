@@ -3053,3 +3053,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Getting one starts it at the plain gun's level (`setLegendary` copies the XP). Damage ×1.25 and the finish now go by `W.legend`. Unowned legendaries stay out of lists, chests, the Forge and gun counts; owned ones show in the Arsenal. The loadout shows them as gold tiles.
 - Test `r303_leg.json`: hard level 6 cleared: Legendary Lawman owned, the Lawman still there, ×1.25 when held. `r303_load.json`: loadout still.
 - `dg0.json` now prints `[82,[],[]]`: it builds every gun, and the 27 legendaries are guns now (55 + 27), all built without errors.
+
+## 304. Class descriptions that match the game; the Gunslinger takes three guns
+- The user: the class descriptions in the loadout need updating to accurate info.
+- Each class's list (classes.js `kit`) is rewritten from the code: its spells and the class levels they open at, its F ability (Deadeye is 50% faster fire, no spread and no ammo used; it never made every shot a crit), its Q with the share of spell power it deals (class_melee.js), its grenade (CLASS_GRENADE), its stats, and that the Training Yard teaches other ways for every ability. The Sniper's list says the hook is on 1 and on F. The Mage's says its spell power grows with the level's power.
+- The Gunslinger "carries three guns" (`slotBase` 3), but the loadout picked two, so the third slot started empty. `loadoutSize` is 3 for the Gunslinger.
+- Deadeye's base line in the Training Yard is corrected the same way.
+- Test `r304_cls.json`: still of the Gunslinger's panel and three picked guns.

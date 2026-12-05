@@ -13,13 +13,13 @@ export const CLASSES = [
   // class levels (spells.js CLASS_SPELLS), and a passive: every 2 spell power adds 1 damage to every shot.
   { id: 'gunner', name: 'Gunner', ability: '', short: '', cd: 0, hex: '#ffcd5a',
     blurb: 'Two guns, four spells and a steady hand.',
-    kit: ['Spells on keys 1 to 4: Unload, Sentry, Imbue, Dual Wield. More open as the class levels', 'Q - Concussive Blast: knocks enemies back for 30% of spell power', 'Grenades: Firebombs', 'Passive: +1 damage per shot for every 2 spell power'],
+    kit: ['Spells on 1 to 4: Unload, Sentry, Imbue, Dual Wield (they open at class levels 1, 3, 5 and 8)', 'Q - Concussive Blast: knocks enemies back, 30% of spell power as damage', 'Grenades: Firebombs', 'Passive: every 2 spell power adds 1 damage to every shot', 'Two guns. The Training Yard teaches other ways for every ability'],
     stats: [] },
   // The Mage (NOTES 154): the second class, open once level 5 is cleared. Guns like everyone, and four spells of its own on
   // 1 to 4 (spells.js CLASS_SPELLS.mage). Passive: every 2 shield is +1 spell power.
   { id: 'mage', name: 'Mage', ability: '', short: '', cd: 0, hex: '#b98cff',
     blurb: 'Fire, storms and a bubble nothing gets through.',
-    kit: ['Spells on keys 1 to 4: Fireball, Arcane Bubble, Lightning Storm, Wild Magic. More open as the class levels', 'Q - Warping Blast: hurts and throws back what it does not kill', 'Grenades: Frost', 'Passive: every 2 shield is +1 spell power'],
+    kit: ['Spells on 1 to 4: Fireball, Arcane Bubble, Lightning Storm, Wild Magic (class levels 1, 3, 5 and 8)', 'Q - Warping Blast: throws back what it does not kill, 60% of spell power as damage', 'Grenades: Frost', 'Passive: every 2 shield is +1 spell power, and spell power grows with the level’s power', 'Two guns. The Training Yard teaches other ways for every ability'],
     stats: [] },
   // (NOTES 215) The five older classes, brought into the same shape as the Gunner and the Mage: four spells of their own
   // on 1 to 4 that open as the class levels (spells.js CLASS_SPELLS), opened by clearing levels (meta.js CLASS_AT). Each
@@ -27,23 +27,23 @@ export const CLASSES = [
   // workbench) is gone from them.
   { id: 'gunslinger', name: 'Gunslinger', ability: 'Deadeye', short: 'DEADEYE', cd: 40, hex: '#ffcd5a',
     blurb: 'Fast hands, and a third gun on the belt.',
-    kit: ['Spells on keys 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon. More open as the class levels', 'Carries three guns', '+10% fire rate, +15% reload speed', 'F - Deadeye: 5 seconds of faster fire, free ammo and no spread'],
+    kit: ['Spells on 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon (class levels 1, 3, 5 and 8)', 'F - Deadeye: 5 seconds of 50% faster fire, no spread and no ammo used', 'Q - Pistol Whip: knocks back and dazes, 50% of spell power as damage', 'Three guns. +10% fire rate, +15% reload speed', 'Grenades: Frag'],
     stats: [['FireRate', 0.1], ['ReloadSpeed', 0.15]] },
   { id: 'brawler', name: 'Brawler', ability: 'Bull Rush', short: 'RUSH', cd: 7, hex: '#ff6a4d',
     blurb: 'Fights at arm’s length and takes the hits.',
-    kit: ['Spells on keys 1 to 4: Haymaker, Whirlwind, Battle Cry, Bloodrage. More open as the class levels', '+20% damage to enemies close by, +40 max health, +10 armor', 'Bloodrage puts a katana in your hands: fire swings it, hold aim to wind up a heavy blow', 'F - Bull Rush: charge through a crowd, untouchable, hitting everything in the way'],
+    kit: ['Spells on 1 to 4: Haymaker, Whirlwind, Battle Cry, Bloodrage (class levels 1, 3, 5 and 8)', 'F - Bull Rush: a charge through a crowd; nothing can hurt you while you charge', 'Q - Haymaker: sends enemies flying, 60% of spell power as damage', '+20% damage to enemies close by, +40 max health, +10 armor', 'Bloodrage puts a katana in your hands: fire swings it, hold aim to wind up a heavy blow'],
     stats: [['CloseDamage', 0.2], ['MaxHealth', 40], ['Armor', 10]] },
   { id: 'engineer', name: 'Engineer', ability: 'Turret', short: 'TURRET', cd: 30, hex: '#6ec8ff',
     blurb: 'A turret on the shoulder that picks its own targets.',
-    kit: ['Spells on keys 1 to 4: Tesla Coil, Mine Field, Repair Drone, Orbital Ray. More open as the class levels', 'F - the shoulder turret comes out for 10 seconds and fires on whatever it sees. It grows stronger from its own kills', '+15 armor'],
+    kit: ['Spells on 1 to 4: Tesla Coil, Mine Field, Repair Drone, Orbital Ray (class levels 1, 3, 5 and 8)', 'F - the shoulder turret comes out for 10 seconds and fires on whatever it sees. It grows stronger from its own kills', 'Q - Arc Wrench: shocks and stuns, 35% of spell power as damage', '+15 armor', 'Grenades: Shock'],
     stats: [['Armor', 15]] },
   { id: 'sniper', name: 'Sniper', ability: 'Grapple', short: 'HOOK', cd: 3, hex: '#8fe08f',
     blurb: 'High ground and head shots.',
-    kit: ['Spells on keys 1 to 4: Grappling Hook, Vortex Rift, Clockwork Owl, Chopper Gunner. More open as the class levels', 'F also fires the hook: only the Sniper has one', 'Carries an Intervention as well as the gun you bring', '+40% headshot damage. Aimed shots deal +15% damage and pierce 2 more enemies'],
+    kit: ['Spells on 2 to 4: Vortex Rift, Clockwork Owl, Chopper Gunner (class levels 3, 5 and 8). The hook is on 1 and on F', 'F - Grapple: fire a hook and reel yourself in; only the Sniper has one', 'Q - Stock Bash: knocks back and slows, 40% of spell power as damage', 'Brings one gun and an Intervention. +40% headshot damage; aimed shots hit 15% harder and go through 2 more enemies', 'Grenades: Frost'],
     stats: [['HeadshotDamage', 0.4]] },
   { id: 'bomber', name: 'Bomber', ability: 'Satchel Charge', short: 'SATCHEL', cd: 12, hex: '#ffa23a',
     blurb: 'Everything is a blast radius.',
-    kit: ['Spells on keys 1 to 4: Napalm, Cluster Payload, Mortar Barrage, Carpet Bomb. More open as the class levels', 'Carries 6 grenades, starts with 4, and finds them more often', '+25% explosion radius', 'F - Satchel Charge: a heavy bomb, no grenade needed'],
+    kit: ['Spells on 1 to 4: Napalm, Cluster Payload, Mortar Barrage, Carpet Bomb (class levels 1, 3, 5 and 8)', 'F - Satchel Charge: a heavy bomb, no grenade needed', 'Q - Powder Burst: a ring of fire that knocks back and burns, 35% of spell power as damage', 'Carries 6 grenades (Cluster), starts with 4, and finds them twice as often', '+25% explosion radius'],
     stats: [['ExplosionRadius', 0.25]] },
 ];
 export const classById = (id) => CLASSES.find((C) => C.id === id) || CLASSES[0];

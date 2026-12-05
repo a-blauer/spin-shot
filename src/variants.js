@@ -110,7 +110,7 @@ export const VARIANTS = {
   // (NOTES 302) the five older classes, like the Gunner and the Mage: F (their own ability) and the four spells, each with two
   // ways to work and two additions. The F variants are the ones the old Training Yard taught (player.js reads them as cv).
   gunslinger: [
-    { key: 'f', name: 'Deadeye', spell: null, at: 1, base: 'Five seconds of slowed time: every shot is a critical hit.',
+    { key: 'f', name: 'Deadeye', spell: null, at: 1, base: 'Five seconds of 50% faster fire, no spread and no ammo used.',
       vars: [
         { id: 'fan', name: 'Rapid Eye', text: 'Deadeye lasts 3 seconds instead of 5, and you fire 60% faster through it.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 6v6l4 3"/><path d="M2 4l3 3M22 4l-3 3"/>') },
         { id: 'calm', name: 'Dead Calm', text: 'Deadeye lasts 6 seconds, and you take 40% less damage through it.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>') },

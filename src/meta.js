@@ -612,7 +612,7 @@ export const Meta = {
   starterUnlocked(w) { return this.ownsGun(w) && (w === FREE_GUN || !this.gunLocked(w)) && DATA.weapons.some((q) => q.name === w && !q.cash); },
   starter() { return this.loadout()[0]; },
   // the guns you go down with: two of the ones you own (one for a class that brings its own, the sniper's rifle)
-  loadoutSize(cls = this.cls()) { return cls === 'sniper' ? 1 : 2; },
+  loadoutSize(cls = this.cls()) { return cls === 'sniper' ? 1 : cls === 'gunslinger' ? 3 : 2; },   // (NOTES 304) the Gunslinger carries three, so it picks three
   loadout(cls = this.cls()) {
     const own = this.ownedGuns(), n = this.loadoutSize(cls), L = (Array.isArray(S.loadout) ? S.loadout : [S.starter]).filter((g, i, a) => g && own.includes(g) && a.indexOf(g) === i).slice(0, n);
     for (const g of [...STARTER_GUNS, ...own]) { if (L.length >= n) break; if (own.includes(g) && !L.includes(g)) L.push(g); }
