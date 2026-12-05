@@ -2,6 +2,7 @@
 // Mycelarium. On the left, what you can fit mods to: you (your class) and your guns, each with its picture and level.
 // In the middle, the one picked, on the felt: its picture, its level ring, its special, and its sockets. Below, the
 // specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
+import { keepScroll } from './ui_scroll.js';
 import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
@@ -272,7 +273,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       h += '</div>';
     }
     h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod you own fits every gun, each in its own sockets. A copy found again is a spare to recycle. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
-    void W; el.innerHTML = h;
+    void W; keepScroll(el, () => { el.innerHTML = h; });   // (NOTES 325) a click keeps your place
   }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('[data-a],[data-up],[data-fit],[data-twin],[data-gun],[data-rec],[data-key],[data-psave],[data-pload]'); if (!t) { if (e.target === el) close(); return; }

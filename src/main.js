@@ -15,6 +15,7 @@ import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_A
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
+import { keepScroll } from './ui_scroll.js';
 import { makeCraft } from './craft.js';
 import { makePress } from './press.js';
 import { makeChestUI } from './chestui.js';
@@ -629,7 +630,7 @@ function renderLocker() {
     if (ot.length) h += `<div class="lsec"><h3>${page.id === 'build' ? 'Size' : 'Shape'} <i>Looks only</i></h3><div class="lsl2">${ot.map(slider).join('')}</div>${page.id === 'build' ? '<button id="lreset" class="alt">Reset every slider</button>' : ''}</div>`; }
   h += '</div></div></div>';
   const sc0 = locker.querySelector('.lscroll'), top0 = sc0 ? sc0.scrollTop : 0;
-  locker.innerHTML = h;
+  keepScroll(locker, () => { locker.innerHTML = h; });   // (NOTES 325)
   { const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = top0; }
   lockerStats();
   { const N = locker.querySelector('#lnameIn'); if (N) { const keep = () => { const v = N.value.replace(/[^\w .\-']/g, '').slice(0, 16).trim(); try { localStorage.setItem('dmh-name', v || 'Player'); } catch (err) { /* private mode */ } if (!Net.active || Net.role) Net.name = v || 'Player'; };   // (NOTES 271) the name, here and in the lobby, the same one
@@ -1010,7 +1011,7 @@ function renderLobby() {
     if (client) h += `</main></div><div class="lbfoot">${sum}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'READY  -  click to change' : 'I’M READY'}</button></div>`;
     else h += `</main></div><div class="lbfoot">${sum}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `WAITING FOR ${esc2(waiting.join(', ').toUpperCase())}` : Kc ? 'GO DOWN ON CONTRACT' : 'GO DOWN'}</button></div>`;
   }
-  lobby.innerHTML = h;
+  keepScroll(lobby, () => { lobby.innerHTML = h; });   // (NOTES 325)
   if (lobby.querySelector('.lvgive img.lth')) cosThumbs(lobby);   // the clothes found only on the picked level
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
@@ -1166,7 +1167,7 @@ function renderParty() {
   else if (!Net.active) h += `<div class="pprow"><label>Your name <input id="ppname" maxlength="16" value="${e2(myName())}"></label></div><div class="pprow"><button id="ppinvite">INVITE FRIENDS</button><span>Opens a lobby and gives you a code to share.</span></div><div class="pprow"><input id="ppcode" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="ppjoin">JOIN</button><span>Type a friend's code.</span></div>`;
   else h += `<div class="ppcode"><span>LOBBY CODE</span><b>${e2(Net.code)}</b></div><div class="pplist">${Net.lobbyList().map((q) => `<div><b>${e2(q.name)}</b><i>${q.host ? 'Host' : ''}${q.me ? (q.host ? ', you' : 'You') : ''}</i></div>`).join('')}</div><div class="pprow"><button id="ppleave">${Net.role === 'host' ? 'CLOSE LOBBY' : 'LEAVE LOBBY'}</button><span>${Net.role === 'host' ? 'Friends type this code under Play with friends and press JOIN.' : 'You go down with the host.'}</span></div>`;
   if (partyMsg) h += `<p class="pmsg">${e2(partyMsg)}</p>`;
-  el.innerHTML = h;
+  keepScroll(el, () => { el.innerHTML = h; });   // (NOTES 325)
   const q = (s) => el.querySelector(s), stop = (x) => { if (!x) return; for (const ev of ['keydown', 'keyup']) x.addEventListener(ev, (e) => e.stopPropagation()); };
   stop(q('#ppname')); stop(q('#ppcode'));
   const nm = () => { const n = q('#ppname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };

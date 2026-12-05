@@ -3191,3 +3191,8 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - meta.js `setPractice` / `practice()`: while on, bump, best, addXp, roundCleared, bossKilled, won, giveMod, addMat, giveCos, rescue, clearLevel, addGunKill, setLegendary and earning spores do nothing. So no stats, challenges, renown, class or gun XP, spores, mods or drops. Spending still works. On for the whole Training Ground page (startRange) and while you are in the town's Firing Range (rangeIn / rangeOut).
 - The Firing Range has a Gun Rack station by the south rack ([F]): a window of every gun you own (village_ui `rangeguns`); pick one and it goes into your hand (into the slot you hold; a gun you already carry is switched to), and the damage board starts again.
 - Test `r324_rg.json`: in the range, bump / addXp / addSpores / gun XP change nothing; the rack puts the Widowmaker in hand; leaving turns practice off. dg0 [82,[],[]], lobby and range tests clean.
+
+## 325. Menus keep their place when you click
+- The user: clicking something in a menu scrolled it back to the top.
+- ui_scroll.js `keepScroll(root, draw)`: notes the scroll of every scrolled box in a menu, redraws it, and puts each box (matched by tag, class and order) back where it was. Used by the village windows (same window only; a new window opens at the top), the Mutation Bench, the lobby, the wardrobe and the party panel.
+- Test `r325_sc.json`: the Lectern's gun list at 400 stays at 400 after picking a gun; the Bench's list and main column stay at 250 after picking a gun. dg0 [82,[],[]], lobby test clean.

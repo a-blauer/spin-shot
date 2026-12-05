@@ -2,6 +2,7 @@
 // card over the village (which goes on behind it). Gold moves through Meta: the shop spends it, the board pays it, and
 // the casino takes a stake when you bet and pays when you win. The house keeps a little: slots about 3%, roulette 2.7%
 // (one zero), high-low dice 2%, blackjack under 1% (3:2 naturals, the dealer stands on soft 17, no splits).
+import { keepScroll } from './ui_scroll.js';
 import * as THREE from 'three';
 import { Meta, shopGuns, CP_PER_LV } from './meta.js';
 import { COSMETICS, SLOT_NAMES, needText } from './cosmetics.js';
@@ -87,7 +88,7 @@ export function makeVillageUI(H) {
     else if (kind === 'records') h = H.records.html();   // the Hall of Records (main.js draws it: it holds the ranks and rewards)
     else h = renderCasino();
     const bar = ['slots', 'roulette', 'blackjack', 'dice'].includes(kind); el.classList.toggle('bar', bar);
-    villageTheme(); el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card uk-cab k-${kind}">${ukCorners()}${h}</div>`;   // the earthy kit (village_theme.js, NOTES 125)
+    villageTheme(); const keepK = el.dataset.k === kind; el.dataset.k = kind; const paint = () => { el.innerHTML = bar ? `<div class="vp-bar k-${kind}">${h}</div>` : `<div class="vp-card uk-cab k-${kind}">${ukCorners()}${h}</div>`; }; if (keepK) keepScroll(el, paint); else paint();   // the earthy kit (village_theme.js, NOTES 125)
     el.querySelector('.vp-x').onclick = (e) => { e.stopPropagation(); close(); };
     if (kind === 'gunshop') wireJeweler(); else if (kind === 'shop') { wireShop(); if (H.cosThumbs) H.cosThumbs(el); } else if (kind === 'lectern') wireLectern(); else if (kind === 'rangeguns') wireRangeGuns(); else if (kind === 'trainer') wireTrainer(); else if (kind === 'records') H.records.wire(el, () => { const sc = el.querySelector('.vp-scroll'), top = sc ? sc.scrollTop : 0; render(); const s2 = el.querySelector('.vp-scroll'); if (s2) s2.scrollTop = top; }); else wireCasino();
   }
