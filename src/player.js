@@ -912,7 +912,7 @@ export class Player {
     const G = this.game;
     const eye = G.camera.position.clone();
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
-    const hit = G.phys.raycast(eye, dir, GrappleRange * (this.cv === 'line' ? 1.6 : 1));
+    const hit = G.phys.raycast(eye, dir, GrappleRange * (this.vari('1') === 'line' ? 1.6 : 1));   // (NOTES 344) the hook's ways are on 1 now
     if (!hit) { this.toast('Nothing to hook', '#b3b3b3'); this.play('S_Dry', 0.5); return; }
     if (hit.point.distanceTo(this.pos) < 300) return;
     this.grappling = true; this.grappleT = 0;
@@ -929,7 +929,7 @@ export class Player {
   endGrapple(jump) {
     if (!this.grappling) return;
     this.grappling = false;
-    this.grappleCd = this.grappleCooldown() * (this.hookFast ? 0.6 : 1); if (this.cv === 'roll') this.rollT = 3;
+    this.grappleCd = this.grappleCooldown() * (this.hookFast ? 0.6 : 1); if (this.vari('1') === 'roll') this.rollT = 3;
     this.gravityScale = BaseGravity;
     if (jump) { const k = this.alt('hookSling') ? 1.3 : 1; this.launch(V3(this.vel.x * 0.9 * k, (Math.max(this.vel.y, 0) + 700) * k, this.vel.z * 0.9 * k), true, true); this.airJumps = this.maxAirJumps(); }   // Slingshot (NOTES 302)
     else { this.vel.multiplyScalar(0.8); this.vel.y += 250; }
@@ -2844,11 +2844,14 @@ export class Player {
     if (id === 'sniper') {
       // (NOTES 343) Fall Back: a leap away from where you look, and a cloud of smoke where you stood that slows whatever walks in
       const f = safeN2(dir); if (f.lengthSq() < 0.1) return; if (this.grappling) this.endGrapple(false); if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
-      this.vel.x = -f.x * 1150; this.vel.z = -f.z * 1150; this.vel.y = Math.max(this.vel.y, 560); this.grounded = false; this.rollT = Math.max(this.rollT || 0, 0.8);
-      const at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); this.fallCloud = { at, t: 4, z: 0 };
+      const far = this.cv === 'fbFar' ? 1.5 : 1; this.launch(V3(-f.x * 1150 * far, Math.max(this.vel.y, 560 * (far > 1 ? 1.15 : 1)), -f.z * 1150 * far), true, true); this.timeSinceJump = 0;   // (NOTES 344) Long Leap. launch() lifts you off the ground (setting vel and grounded did not: the ground took it back) this.rollT = Math.max(this.rollT || 0, 0.8);
+      let at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y > 220) at = this.pos.clone().add(V3(0, -140, 0)); this.fallCloud = { at, t: 4, z: 0 };   // (NOTES 344) on a ledge the floor below is not where you stood
+      const inCloud = (E) => Math.hypot(E.pos.x - at.x, E.pos.z - at.z) < 330 && Math.abs(E.pos.y - at.y) < 260;
       for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 60 + Math.random() * 160; G.fx.add({ pos: at.clone().add(V3(Math.cos(a) * r, 20 + Math.random() * 50, Math.sin(a) * r)), vel: V3(Math.cos(a) * 60, 30 + Math.random() * 30, Math.sin(a) * 60), drag: 1.2, life: 3.6, size0: 120, size1: 230, c0: [0.62, 0.66, 0.62, 0.8], c1: [0.5, 0.54, 0.5, 0.5], tex: 'FX_Smoke' }); }
       G.fx.ring(at, 300, [0.75, 0.8, 0.75], 0.5); G.fx.dust(at, [0.6, 0.58, 0.5], 200);
-      this.abilityCd = this.abilityMax(); this.play('S_Dash', 0.9, 0.8); this.play('S_Swing', 0.6, 0.7); this.fovKick += 6; return;
+      if (this.cv === 'fbFlash') { G.fx.flash(at.clone().add(V3(0, 60, 0)), [1, 0.95, 0.8], 380, 0.18, true); for (const E of G.enemies) if (!E.dead && inCloud(E)) this.stun(E, 1.5); this.play('S_Explosion', 0.5, 1.6); }   // (NOTES 344) Flash Powder
+      if (this.alt('fbLoad')) { this.refillMags(); this.reloading = false; }   // Fresh Mags
+      this.abilityCd = this.abilityMax() * (this.alt('fbCd') ? 0.7 : 1); this.play('S_Dash', 0.9, 0.8); this.play('S_Swing', 0.6, 0.7); this.fovKick += 6; return;
     }
     if (id === 'gunslinger') {
       this.deadeyeT = (this.cv === 'fan' ? 3 : this.cv === 'calm' ? 6 : 5) + this.stat('AbilityDuration'); this.deadeyeExt = 0; this.abilityCd = this.abilityMax();
@@ -2875,7 +2878,7 @@ export class Player {
   tickAbility(dt) {
     const G = this.game;
     if (this.abilityCd > 0) this.abilityCd -= dt;
-    if (this.fallCloud) { const C = this.fallCloud; C.t -= dt; C.z -= dt; if (C.t <= 0) this.fallCloud = null; else if (C.z <= 0) { C.z = 0.4; for (const E of G.enemies) if (!E.dead && !E.isBoss && E.pos.distanceTo(C.at) < 330) E.applySlow(0.5, 1); } }   // (NOTES 343) the smoke slows
+    if (this.fallCloud) { const C = this.fallCloud; C.t -= dt; C.z -= dt; if (C.t <= 0) this.fallCloud = null; else if (C.z <= 0) { C.z = 0.4; for (const E of G.enemies) if (!E.dead && !E.isBoss && Math.hypot(E.pos.x - C.at.x, E.pos.z - C.at.z) < 330 && Math.abs(E.pos.y - C.at.y) < 260) E.applySlow(0.5, 1); } }   // (NOTES 343) the smoke slows
     if (this.deadeyeT > 0) { this.deadeyeT -= dt; if (this.deadeyeT <= 0) this.play('S_Deny', 0.4, 0.7); }
     if (this.rushGuardT > 0) this.rushGuardT -= dt;
     if (this.rollT > 0) this.rollT -= dt;

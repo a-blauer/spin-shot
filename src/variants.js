@@ -251,7 +251,17 @@ export const VARIANTS = {
       ] },
   ],
   sniper: [
-    { key: 'f', label: '1', name: 'Grappling Hook', spell: null, at: 1, base: 'Fire a hook and reel yourself in. It is on 1.',
+    // (NOTES 344) hold Q is Fall Back; the hook's row is its own, on 1 (a save's pick of Long Line or Landing Roll moves with it, meta.js)
+    { key: 'f', name: 'Fall Back', spell: null, at: 1, base: 'Leap back from where you aim and leave a cloud of smoke that slows enemies for 4 seconds.',
+      vars: [
+        { id: 'fbFar', name: 'Long Leap', text: 'You leap half again as far.', sym: S('<path d="M4 18c4-10 12-10 16 0M16 18h4v-4"/>') },
+        { id: 'fbFlash', name: 'Flash Powder', text: 'The smoke goes off with a flash: enemies in it are stunned for 1.5 seconds.', sym: S('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/><circle cx="12" cy="12" r="2.5"/>') },
+      ],
+      alts: [
+        { id: 'fbCd', name: 'Light Pack', text: 'Fall Back recharges 30% faster.', sym: S('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/>') },
+        { id: 'fbLoad', name: 'Fresh Mags', text: 'Falling back reloads your guns.', sym: S('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M8 8h8M8 13h8"/>') },
+      ] },
+    { key: '1', name: 'Grappling Hook', spell: null, at: 1, base: 'Fire a hook and reel yourself in.',
       vars: [
         { id: 'line', name: 'Long Line', text: 'The grapple reaches 60% further.', sym: S('<path d="M3 21L21 3M14 3h7v7"/>') },
         { id: 'roll', name: 'Landing Roll', text: 'For 3 seconds after a grapple you take half damage.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M8 12a4 4 0 0 1 8 0"/>') },

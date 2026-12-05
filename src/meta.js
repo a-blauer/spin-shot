@@ -389,6 +389,7 @@ export const Meta = {
     // nine tenths back: what it held is worked out from what it had found less what its hybrids' levels and evolves took
     // (ascension points cannot be, and were next to none).
     // (NOTES 313) a gun can hold several hybrids now: S.hybrid[gun] is a list. An old save's single one becomes a list of one
+    { const V = S.vars && S.vars.sniper; if (V && V.pick && (V.pick.f === 'line' || V.pick.f === 'roll')) { V.pick['1'] = V.pick.f; V.pick.f = ''; } }   // (NOTES 344) the hook's ways moved from the F row to its own row on 1
     if (S.hybrid) for (const g of Object.keys(S.hybrid)) { const v = S.hybrid[g]; if (!v) delete S.hybrid[g]; else if (!Array.isArray(v)) S.hybrid[g] = [v]; }
     S.stats = S.stats || {}; { const F = S.found || {}; S.stats.modsFoundAll = MODS.filter((m) => !m.cls && F[m.id]).length; }   // (NOTES 286)
     if ((S.curV | 0) === 1) {

@@ -3300,3 +3300,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: the Sniper lists the grapple as a hold Q ability when it should be the 1 ability; it needs a hold Q ability of its own.
 - Hold Q is now Fall Back (cd 8, LEAP on the bar): a leap away from where you aim (1,150 back, 560 up; half damage for 0.8 s) and a smoke cloud where you stood for 4 seconds that slows every enemy in it (330 across, by half, renewed every 0.4 s; bosses no). The hook is only on 1 (the Grappling Hook spell, with its own recharge); `abilityMax`/`abilityReady` are the same for the Sniper as for everyone. The kit says so, and the Training Yard's hook row is labelled 1.
 - Test `r343_fb.json`: 4 m back, cloud up, the 4 enemies in it slowed, 7.7 s left on the cooldown. dg0 [82,[],[]].
+
+## 344. Fall Back has its own ways at the Training Yard
+- The user: yes, add trainer options for the Sniper's Fall Back.
+- variants.js: the Sniper's F row is Fall Back now: Long Leap (half again as far), Flash Powder (the smoke goes off with a flash and stuns what is in it for 1.5 s); Light Pack (30% faster recharge), Fresh Mags (falling back reloads your guns). The hook has its own row on 1 (Long Line, Landing Roll, Quick Reel, Slingshot as before); a save that had Long Line or Landing Roll picked on the F row has it moved to row 1 (meta.js), and the hook reads its way from `vari('1')`.
+- Fall Back now lifts you with `launch()`: setting the speed and `grounded` by hand was taken back by the ground the next frame when you stood still (NOTES 343's test happened to start in the air). The cloud is measured flat with a height limit, from under you (on a ledge the floor far below is not where you stood).
+- Test `r344_fb.json`: standard 414 back and 7.7 s cooldown; Long Leap + Light Pack 617 and 5.3 s; Flash Powder stuns all 3 in the cloud and Fresh Mags fills the magazine. Still of the trainer. dg0 [82,[],[]].
