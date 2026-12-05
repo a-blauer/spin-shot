@@ -265,6 +265,7 @@ export class Player {
     const vm = this.game.vm; if (vm && vm.weaponDef >= 0 && !this.wield) vm.setWeapon(vm.weaponDef, vm.weaponTier || 0, false);   // the arms in view are this body's arms
   }
   recompute() {
+    this.rcN = (this.rcN || 0) + 1;   // (NOTES 295) counted, so the off hand can tell it happened mid-shot
     if (!this.body) this.body = bodyStats(Meta.look());
     for (let i = 0; i < this.stats.length; i++) this.stats[i] = this.booth[i];
     this.upgradeStacks.forEach((n, u) => {
@@ -1160,12 +1161,12 @@ export class Player {
     const held = this.fireHeld, kata = this.vari('4') === 'kata'; let T = null;
     if (kata) { const mine = this.spells.aimTarget(2000, 0.12); T = this.spells.inView(1600, 1.0).find((E) => E !== mine) || null; }
     if (!held && !T) return;
-    const a = this.active, cd = this.fireCd, rl = this.reloading, rT = this.reloadT, sp = this.spool;
+    const a = this.active, cd = this.fireCd, rl = this.reloading, rT = this.reloadT, sp = this.spool, rc = this.rcN;
     this.active = i; this.reloading = false; this.dualFiring = true;
     if (T) this.aimOverride = T.pos.clone().add(V3(0, (T.half || 40) * 0.6, 0)).sub(G.camera.position).normalize();
     try { const S = this.slot; if (S.ammo <= 0) S.ammo = this.magSize(S); this.fireCd = 0; this.fireWeapon(false); this.offCd = Math.max(0.05, this.fireCd) / (this.vari('4') === 'bottomless' ? 1.2 : 1); }
     catch (e) { console.error(e); this.offCd = 0.2; }
-    finally { this.fireCd = cd; this.active = a; this.reloading = rl; this.reloadT = rT; this.spool = sp; this.dualFiring = false; this.aimOverride = null; }
+    finally { this.fireCd = cd; this.active = a; this.reloading = rl; this.reloadT = rT; this.spool = sp; this.dualFiring = false; this.aimOverride = null; if (this.rcN !== rc) this.recompute(); }   // (NOTES 295) a kill or a gun level-up while the off hand fired rebuilt the stats for the OFF gun: the main gun lost its mods and their look until a swap
   }
   grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
   grenadeBlast(t, at, P) {
@@ -2163,7 +2164,7 @@ export class Player {
     if (fromProc && numColor === WHITE) c = [0.75, 0.55, 1];
     if (crit) c = [1, 0.85, 0.2];
     if (head) c = [1, 0.3, 0.25];
-    G.hud.floater(at.clone().add(V3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15)), `${Math.round(dealt)}${crit ? '!' : ''}`, c, crit || head ? 1.3 : 0.95);
+    if (dealt >= 0.5) G.hud.floater(at.clone().add(V3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15)), `${Math.round(dealt)}${crit ? '!' : ''}`, c, crit || head ? 1.3 : 0.95);   // (NOTES 295) a sliver under half a point showed as "0"
     if (!fromProc && !killed) this.addMoney(Math.max(1, Math.round(10 * Math.min(1, procCoef * 1.5))) + moneyPerHit, true);
     if (crit && this.S.CritHeal) this.combatHeal(this.S.CritHeal);
     if (!killed && E.elite && !E.isBoss && this.S.EliteExecute && E.health < E.maxHealth * Math.min(0.3, this.S.EliteExecute)) { G.hud.floater(E.pos.clone().add(V3(0, 60, 0)), 'CULLED', [1, 0.2, 0.25], 1.2); E.kill(this, false); }

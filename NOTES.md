@@ -2988,3 +2988,8 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 294. Gems 60% rarer
 - The user: gems drop too often; cut them by 60%.
 - `matChance` ×0.4: a boss 25% to 10%, a champion 10% to 4%, an elite 1.5% to 0.6%, an ordinary enemy 0.075% to 0.03%. Each party member still rolls their own.
+
+## 295. Dual Wield no longer strips the main gun; no "0" damage numbers
+- The user: using the Gunner's 4 (Dual Wield) took the effects off the gun until a swap away and back; and fire often showed "0" damage numbers.
+- Dual Wield: the off hand fires by briefly making the other gun the active one (`tickOffhand`). A kill or a gun level-up in that moment ran `recompute()`, which builds the stats (and the gun's element glow, `vm.elems`) from the ACTIVE gun. So the main gun was left with the off gun's mods, usually none, until a swap rebuilt them. Now `recompute` is counted (`rcN`) and the off hand rebuilds the stats once the main gun is back if one happened. Old build: the fire mod 0.1 to 0 and the glow gone after an off-gun level-up; now 0.1 and fire/ice kept. Test `r295_dual.json`.
+- "0": `dealDamage` shows a number for any hit over 0, and small reaction and zone ticks (a Steam Vent's 0.5s ticks, a Plasma Arc's zaps, a tether's share of a burn tick) can be under half a point. These rounded to "0". Numbers under 0.5 are no longer shown; the damage is still dealt. Plain gun hits with the Fire mod and firebombs on a boss showed no 0s in the tests (`r295_fire.json`, `r295_boss.json`).
