@@ -372,11 +372,34 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     for (let i = 0; i < 12; i++) { const [P, n] = on(((i + 0.5) / 12) * Math.PI * 2, 33, 0.4), g = grp(body, P.x, P.y, P.z); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); add(g, G.box, O.c, 4.4, 4.4, 1, 0, 0, 0).rotation.z = Math.PI / 4; }   // a row of diamonds woven in
     for (let i = 0; i < 30; i++) { const ph = (i / 30) * Math.PI * 2, [P] = on(ph, 17.4, -0.6); add(body, taper(0.5, 0.32), i % 2 ? O.b : shade(O.b, 0.8), 2.4, 7.4, 2.4, P.x, P.y - 1.2 * Math.sin(9 * ph) - 3.4, P.z); }   // the fringe
     { const m = add(body, G.tor, O.b, 35, 32, 22, 0, 61.6, 0); m.rotation.x = Math.PI / 2; }   // trim round the neck
-  } else if (st === 'tunic') {   // (NOTES 309) a plain wool tunic: a laced V at the neck over a linen undershirt, a darker band at the hem
-    torso(63, (ph, y, y0) => (y > 44 && Math.cos(ph) > 0 && Math.abs(Math.sin(ph)) < (y - 44) * 0.02 ? O.c : y0 < 14 ? O.b : O.a), [14]);
-    const hw = (y) => 0.6 + (y - 44) * 0.4;
-    for (let i = 0; i < 3; i++) { const y = 46 + i * 4.6; for (const sg of [-1, 1]) strip('lc' + i + sg, O.b, (t) => [sg * hw(y) * (1 - 2 * t), y + t * 4.2], 1.3, 1.1); }   // the lacing crossing the V
-    for (const sg of [-1, 1]) disc(O.b, sg * hw(59), 59, 2.2, 1.2);
+  } else if (st === 'tabard') {   // (NOTES 310) a knight's tabard over mail: rings of mail on the body and arms, the tabard front and back with a trim and a toadstool crest
+    const E = []; for (let y = 10; y < 62; y += 2.6) E.push(y, y + 1.3);
+    torso(63, (ph, y, y0) => (E.some((e, k) => k % 2 === 0 && y0 > e && y0 < E[k + 1]) ? shade(O.a, 0.74) : O.a), E);
+    for (const bk of [false, true]) { panel('tbt' + bk, O.c, 9.6, 60, (y) => { const w = y > 50 ? 15 - (y - 50) * 0.7 : 15; return [-w, w]; }, 1.4, bk, 0.6); panel('tb' + bk, O.b, 10.8, 59, (y) => { const w = y > 50 ? 13.4 - (y - 50) * 0.7 : 13.4; return [-w, w]; }, 1.4, bk, 2); }
+    for (const bk of [false, true]) { const g = new THREE.Group(); body.add(g); pin(g, 0, bk ? 38 : 32, 3.6, bk);   // the crest: a toadstool
+      add(g, G.dome, O.c, 22, 13, 2.4, 0, 1, 0); add(g, G.box, 0xf2e8d5, 7, 11, 1.4, 0, -4.4, 0); for (const [x, y] of [[-5.6, 4.6], [4.8, 6], [0, 9], [6.6, 2]]) add(g, G.cyl, 0xf2e8d5, 3.2, 1, 3.2, x, y, 1.2).rotation.x = Math.PI / 2; }
+  } else if (st === 'patchwork') {   // (NOTES 310) a coat sewn from patches of different cloth, big mismatched buttons down the front, stitches across the seams
+    const P = [O.a, O.b, O.c, shade(O.a, 0.78), mix(O.b, O.c, 0.5), shade(O.b, 0.8)], RW = [10, 19, 28, 37, 46, 55];
+    const cell = (ph, y) => { const r = RW.filter((q) => y > q).length, cI = Math.floor(((ph / (Math.PI * 2)) * 7 + r * 0.5 + 7) % 7); return P[(r * 5 + cI * 3 + ((r * cI) % 4)) % P.length]; };
+    torso(63, (ph, y, y0) => cell(ph, y0), RW);
+    collar(shade(O.a, 0.7));
+    [[0xc8211b, 50], [0xe0ac2a, 40], [0x2f6a8a, 30], [0xf2e8d5, 20]].forEach(([c, y], k) => disc(c, k % 2 ? 1.2 : -1.2, y, 5, 1.2));
+    for (const bk of [false, true]) for (const y of [19, 37]) for (let k = 0; k < 7; k++) { const x = -16 + k * 5.3; strip('pst' + bk + y + k, 0xece6d6, (t) => [x - 1.2 + 2.4 * t, y - 1.6 + 3.2 * t], 0.8, 1.2, bk); }   // stitches over two seams
+  } else if (st === 'bandolier') {   // (NOTES 310) a work shirt with two cartridge belts crossed over the chest and back
+    torso(63, (ph, y, y0) => (y0 > 50.9 && y0 < 52.3 ? shade(O.a, 0.86) : O.a), [50.9, 52.3]);
+    placket(shade(O.a, 0.88)); collar(mix(O.a, 0xffffff, 0.14));
+    for (const sg of [-1, 1]) for (const bk of [false, true]) {
+      const p = (t) => [sg * (-17 + 33 * t), 60 - 48 * t];
+      strip('bdl' + sg + bk, O.b, p, 5.6, 1.6, bk, sg > 0 ? 0.3 : 2);   // the second belt lies over the first
+      const ang = Math.atan2(-48, sg * 33);
+      for (let k = 0; k < 11; k++) { const t = 0.06 + k * 0.088, [x, y] = p(t); if (Math.abs(x) < 4.2 && sg < 0) continue; const g = new THREE.Group(); body.add(g); pin(g, x, y, (sg > 0 ? 0.3 : 2) + 1.8, bk); g.rotateZ(bk ? -ang : ang); add(g, G.cyl, O.c, 2.4, 6.4, 2.4, 0, 0, 0); add(g, G.cone, shade(O.c, 0.8), 2.4, 1.8, 2.4, 0, 4.1, 0); }
+    }
+  } else if (st === 'brigandine') {   // (NOTES 310) a brigandine: cloth over rows of steel plates, rows of brass rivets, a stiff leather collar
+    torso(63, (ph, y, y0) => O.a);
+    for (const bk of [false, true]) for (let i = 0; i < 5; i++) { const y0 = 12 + i * 9.4, w = 20.5 - (i > 3 ? 2 : 0);
+      panel('bgp' + bk + i, shade(O.a, 1.12), y0, y0 + 8, () => [-w, w], 1.8, bk); for (const x of [-15, -5, 5, 15]) disc(O.b, x, y0 + 5.6, 2.4, 2.1, bk); }
+    panel('bgz', shade(O.a, 0.7), 10.5, 59, () => [-1.4, 1.4], 2.2);
+    { const m = add(body, G.tor, O.c, 34, 34, 18, 0, 62, 0); m.rotation.x = Math.PI / 2; }   // the collar
   } else if (st === 'knit') {   // (NOTES 309) a chunky knit jumper: a roll neck, a patterned band across the chest, two cables down the front and a ribbed hem
     const E = [12.4, 14.2, 41, 42.4, 43.6, 49.4, 50.6, 52];
     torso(63, (ph, y, y0) => (y0 < 12.4 || (y0 > 14.2 && y0 < 15) ? shade(O.a, 0.84) : y0 > 43.6 && y0 < 49.4 ? O.b : (y0 > 41 && y0 < 42.4) || (y0 > 50.6 && y0 < 52) ? O.c : O.a), E);
@@ -461,7 +484,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     const cp = (ph, y) => { const t = Math.max(0, Math.min(1, (66 - y) / 24)), q = 1 - Math.pow(1 - Math.min(1, t * 1.9), 2.2), k = 1 + 0.07 * t * t * Math.cos(8 * ph + 0.5), a = (17 + 27 * q + 2 * t) * k, b = (15.5 + 16 * q + 1.5 * t) * k, sn = Math.sin(ph), c = Math.cos(ph);   // it rounds over the shoulders and falls
       return [a * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / 2.1), y - (t > 0.96 ? 2.4 * Math.max(0, Math.cos(8 * ph)) : 0), b * Math.sign(c) * Math.pow(Math.abs(c), 2 / 2.1)]; };
     // anything worn at the neck would vanish under the mantle, so the mantle comes off for it
-    if (NK.id === 'none') {
+    if (NK.id === 'none' && !['long', 'mullet', 'curls', 'bun', 'shaggy', 'pony'].includes(HAIR.id)) {   // (NOTES 310) and for long hair, which lies where the hood would
     // (NOTES 138) the wool mantle is gone: wrapped round the shoulders it came through every beard and the sleeves.
     // What is left of it is the hood, fallen back behind the neck in bunched folds, clear of the beard and the arms.
     for (const [x, y, z, sx, sy, sz] of [[0, 63, -19, 24, 11, 11], [0, 57, -24, 18, 10, 7]]) add(body, G.ball, shade(WOOL, 0.95 - (66 - y) * 0.01), sx, sy, sz, x, y, z);
@@ -573,7 +596,10 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       if (st === 'apron') band(-20, -14, shade(O.c, 0.86), 0.1);
       if (st === 'quilted') for (let i = 0; i < 4; i++) band(-8 - i * 8.4, -7 - i * 8.4, shade(O.a, 0.7), -0.02);
       if (st === 'duster') band(-37.6, -33.4, shade(O.a, 0.8), 0.05);
-      if (st === 'tunic') band(-37.6, -33.4, O.b, 0.06);
+      if (st === 'tabard') for (let i = 0; i < 9; i++) band(-3 - i * 4.2, -1.6 - i * 4.2, shade(O.a, 0.74));
+      if (st === 'patchwork') { band(-24, -15, O.b, 0.05); band(-37.6, -33.4, O.c, 0.05); }   // elbow patches
+      if (st === 'bandolier') band(-37.6, -33.2, shade(O.a, 0.84), 0.09);
+      if (st === 'brigandine') band(-39, -27, O.c, 0.12);   // leather bracers
       if (st === 'knit') { band(-39, -32.6, shade(O.a, 0.84), 0.1); band(-14, -9.6, O.b, 0.02); }
       if (st === 'wanderer') { band(-21, -15.6, shade(O.a, 0.86), 0.12); band(-39, -21, tone, -0.1); }   // sleeves rolled to the elbow, bare forearms below
       const inB = (t) => B.find((q) => t > q[0] && t < q[1]);
@@ -772,16 +798,26 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     // a skirt of hair under the brim, from behind one ear round the back to behind the other. L(u): how far down it comes;
     // short hair stays on the head down to the nape, long hair (hang) carries on down the back
     const nape = (side, mid) => (u) => side + (mid - side) * Math.pow(Math.cos((u * Math.PI) / 2), 1.2);
-    const skirt = (key, L, Tk, N, S, flare = 0, hang = false) => shell(head, hc, 'hair' + key + Math.round(back * 4), N * 8, 36, (u, v) => {
-      const th = Math.PI + u * (Math.PI - 1.72), q = ((u + 1) / 2) * N + 0.18 * v * Math.sin(v * 4 + u * 2), pl = Math.sin(Math.PI * (q - Math.floor(q)));
+    const skirt = (key, L, Tk, N, S, flare = 0, hang = false, wav = 0.18, plk = 0.3) => shell(head, hc, 'hair' + key + Math.round(back * 4), N * 8, 36, (u, v) => {
+      const th = Math.PI + u * (Math.PI - 1.72), q = ((u + 1) / 2) * N + wav * v * Math.sin(v * 4 + u * 2), pl = Math.sin(Math.PI * (q - Math.floor(q)));
       const yt = 20.6, yb = yt - L(u) * (1 - S * (1 - pl)), y = yt + (yb - yt) * v, H = headPt(th, y, 0.3);
       // below the back of the head it hangs down the back
-      const w = hang ? sstep(6, -6, y) : 0, cx = Math.sin(th) * 20 * (0.9 + 0.1 * Math.abs(Math.sin(th))), cz = Math.min(H[2], back - 1.2) - 3 * Math.cos(th) * 0;
-      const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w, n = new THREE.Vector3(H[3] * (1 - w) + Math.sin(th) * 0.4 * w, H[4] * (1 - w), H[5] * (1 - w) - w).normalize();
+      // (NOTES 310) below the head it lies over the back at `hang` off the torso (and so off the clothes), not down the neck
+      const w = hang ? sstep(8, -4, y) : 0, [TP, TN] = hang ? torsoAt(Math.PI + u * 0.82, 60 + y * HS, hang * (0.6 + 0.4 * sstep(4, -14, y))) : [null, null];
+      const cx = hang ? TP.x * WX / HS : 0, cz = hang ? TP.z * WZ / HS : 0;
+      const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w, n = hang ? new THREE.Vector3(H[3] * (1 - w) + TN.x * w, H[4] * (1 - w), H[5] * (1 - w) + TN.z * w).normalize() : new THREE.Vector3(H[3], H[4], H[5]);
       const len = yt - yb, fromHem = y - yb, R = Math.min(5, len * 0.35);
-      const T = Tk(v) * Math.pow(Math.max(0, 1 - u ** 8), 0.5) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2)) * (0.7 + 0.3 * Math.sqrt(pl)) + flare * v * v * Math.min(1, fromHem / 2);
+      const T = Tk(v) * Math.pow(Math.max(0, 1 - u ** 8), 0.5) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2)) * (1 - plk + plk * Math.sqrt(pl)) + flare * v * v * Math.min(1, fromHem / 2);
       return [x, y, z, n.x, n.y, n.z, T, 0.7 + 0.3 * Math.pow(pl, 0.6)];
     });
+    // (NOTES 310) locks of hair that fall from under the hat and lie over the back, clear of the collar and the clothes:
+    // each lock is laid along the outside of the torso at `lift` off it and spread round the back at angle ph (PI the middle)
+    const toHead = (P) => [P.x * WX / HS, (P.y - 60) / HS, P.z * WZ / HS];
+    const lockPath = (ph, yEnd, lift, wave = 0) => {
+      const H = headPt(ph, 13, 0.4), pts = [[H[0], H[1], H[2]]], N = 5;
+      for (let i = 0; i <= N; i++) { const by = 57 - ((57 - yEnd) * i) / N, l = lift * Math.min(1, 0.55 + i * 0.25) + (i === 0 ? 1.5 : 0), [P] = torsoAt(ph + wave * Math.sin(i * 1.7 + ph * 3) * 0.05, by, l); pts.push(toHead(P)); }
+      return pts;
+    };
     switch (HAIR.id) {
       case 'tufts': skirt('tufts', nape(9, 24), (v) => 2.4 + 2 * v, 11, 0.45, 3); break;   // short and tufted, the ends flicking out
       case 'braids': { skirt('braids', nape(7, 24), (v) => 2.6, 9, 0.3);
@@ -789,7 +825,21 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       case 'pigtails': skirt('pig', nape(7, 24), (v) => 2.6, 9, 0.3);
         for (const s of [-1, 1]) { add(head, G.cyl, red, 7.4, 3.4, 7.4, s * 19, 15, -12.2).rotation.z = s * PI / 2;   // a bunch tied behind each ear
           sweep(head, s > 0 ? hc : hd, [[s * 17, 15, -11.6], [s * 23, 15, -13.6], [s * 29, 12, -15.4], [s * 33.4, 6, -16], [s * 35, 0.4, -15]], [[4.6, 4.2], [7, 6], [7.2, 6], [4.8, 4.2], [1.6, 1.4]], { ref: [0, 0, 1], cap: [1, 0.9] }); } break;
-      case 'long': skirt('long', (u) => 12 + 44 * (1 - Math.abs(u) ** 3), (v) => 3.6 + 1.4 * Math.sin(v * Math.PI), 9, 0.12, 0, true); break;   // down the back to the shoulder blades, short behind the ears
+      case 'long': if (st === 'ghillie') { skirt('long', nape(10, 18), (v) => 3, 9, 0.15); break; }   // tucked under the cloak's hood
+        skirt('long', (u) => 14 + 36 * (1 - Math.abs(u) ** 1.8), (v) => 3.2 - 1.8 * v * v, 17, 0.32, 0, 4.4, 0.05, 0.14); break;   // (NOTES 310) separate locks over the collar and down the back to the shoulder blades
+      case 'mullet': skirt('mullet', nape(7, 16), (v) => 2.6, 9, 0.2); if (st !== 'ghillie') skirt('mul2', (u) => 12 + 24 * (1 - Math.abs(u) ** 1.6), (v) => 3.2 - 1.4 * v * v, 13, 0.3, 0, 4, 0.06, 0.16); break;   // short at the sides, down over the collar at the back
+      case 'shaggy': skirt('shag', nape(13, 26), (v) => 3 + 2.4 * v, 14, 0.62, 4.5); break;   // thick and ragged all round
+      case 'bun': { skirt('bun', nape(7, 18), (v) => 2.4, 9, 0.2); const H = headPt(Math.PI, 5, 0);   // a low bun at the nape, tied
+        add(head, G.ball, hc, 15, 13, 12, 0, H[1], H[2] - 4.5); for (let k = 0; k < 3; k++) { const m = add(head, G.tor, hd, 12 - k * 3, 12 - k * 3, 9, 0, H[1] + 0.4 + k * 0.6, H[2] - 7.4 - k * 1.4); void m; }
+        add(head, G.tor, red, 10, 10, 6, 0, H[1] + 5.6, H[2] - 2.2).rotation.x = PI / 2 - 0.6; break; }
+      case 'curls': { skirt('curl', nape(9, 18), (v) => 3.2, 10, 0.3, 1.5);   // ringlets hanging round the back of the neck
+        for (let k = 0; k < 9; k++) { const f = k / 8 * 2 - 1, ph = Math.PI + f * 1.05, B = lockPath(ph, 42 + 5 * f * f + (k % 2) * 3, 3.8), pts = [];
+          for (let i = 0; i <= 14; i++) { const t = i / 14, q = Math.min(B.length - 1.001, t * (B.length - 1)), j = Math.floor(q), r = q - j, c = B[j].map((v, d) => v + (B[j + 1][d] - v) * r), a = t * 7 * PI + k, rr = 3.2 * Math.min(1, t * 3);
+            pts.push([c[0] + Math.cos(a) * rr * Math.cos(ph), c[1], c[2] + Math.sin(a) * rr - Math.cos(a) * rr * Math.sin(ph) * 0]); }
+          sweep(head, k % 2 ? hd : hc, pts, pts.map((q, i) => { const r = 2.6 - 1.2 * i / 14; return [r, r]; }), { cap: [0.8, 1] }); } break; }
+      case 'sidebraid': { skirt('sbr', nape(7, 24), (v) => 2.6, 9, 0.3);   // one thick braid over the left shoulder
+        const zf = HF + 3.4; plait(head, [[-17, 18, -12], [-21.4, 9, -11], [-24.6, -1, -4], [-23.6, -10, zf - 3], [-22.4, -24, zf + 0.4], [-21.6, -38, zf + 1.4]], 13, hc, hd);
+        add(head, G.tor, red, 7, 7, 4, -21.8, -31, zf + 1).rotation.x = PI / 2; break; }
       case 'pony': { skirt('pony', nape(8, 22), (v) => 2.4, 9, 0.2);   // gathered at the back of the head and hanging down the back
         const zt = Math.min(-21, back - 2.6);
         add(head, G.cyl, red, 9, 4, 9, 0, 10, -20.4).rotation.x = PI / 2 - 0.5;
@@ -926,7 +976,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
         add(g, G.ball, 0xe8b83a, 2.6, 2.6, 2, 0, 0, 0.8); }
       break; }
     case 'gnome': brim(R0); tipAt = cone(78 * hh, 7, R0, 2.4, (i) => [-0.03 * flop * i, 0.085 * flop * i]); scatter(tipAt, 0.42); break;
-    case 'halo': brim(R0); tipAt = cone(70 * hh, 6, R0, 2.4, (i) => [-0.03 * flop * i, 0.06 * flop * i]); scatter(tipAt, 0.42); { const m = add(hat, G.tor, HB, 40, 40, 26, tipAt.p.x, tipAt.p.y + 10, tipAt.p.z, 1.6); m.rotation.x = PI / 2; } break;
+    case 'halo': brim(R0); tipAt = cone(70 * hh, 6, R0, 2.4, (i) => [-0.03 * flop * i, 0.06 * flop * i]); scatter(tipAt, 0.42); { const m = add(hat, G.tor, HB, 46, 46, 18, tipAt.p.x * 0.4, tipAt.p.y + 24, tipAt.p.z * 0.4, 1.6); m.rotation.x = PI / 2; R.halo = m; } break;   // (NOTES 310) floating clear above the tip
     case 'straight': brim(R0, brimW * 0.6); tipAt = cone(84 * hh, 4, R0, 1.6, () => [0, 0]); scatter(tipAt, 0.38); break;
     case 'curl': brim(R0, brimW * 0.7); tipAt = cone(74 * hh, 8, R0, 2.6, (i) => (i < 3 ? [0, 0] : [0.52 * flop, 0])); scatter(tipAt, 0.25); break;
     case 'stocking': tipAt = cone(112 * hh, 9, R0, 3, (i) => (i < 1 ? [0, 0] : [-0.04, 0.34 * Math.min(flop, 1.25 - 0.15 * SV.hatH)]), [0, 0, 0], colOf, false);   // however floppy, the tip hangs beside the head, never down over the face scatter(tipAt, 0.28);   // a ribbed knit cuff turned up round it
@@ -1111,6 +1161,7 @@ export function animateCharacter(root, t, speed, opts = {}) {
   // stride each frame and the feet flickered. Cadence is a normal stride (up to about 3.3 steps a second); faster
   // movement makes longer steps, not quicker ones.
   const R = root.userData.rig, k = Math.min(1, speed / 500), rate = Math.PI * 2 * (0.9 + 0.75 * k);
+  if (R && R.halo) { if (R.haloY === undefined) R.haloY = R.halo.position.y; R.halo.position.y = R.haloY + 2.5 * Math.sin(t * 2.2); }   // (NOTES 310) the halo bobs
   { const lt = R.lt, d = lt === undefined || t < lt || t - lt > 0.5 ? 0 : t - lt; R.ph = lt === undefined ? t * rate : (R.ph || 0) + d * rate; R.lt = t; }
   const w = R.ph, s = Math.sin(w), amp = 0.55 + 0.35 * k;
   R.legL.rotation.x = s * amp * k; R.legR.rotation.x = -s * amp * k;

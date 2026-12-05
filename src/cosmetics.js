@@ -67,6 +67,7 @@ export const COSMETICS = {
   // what shows of the hair below the hat
   hair: [
     { id: 'none', name: 'None' }, { id: 'tufts', name: 'Side Tufts' }, { id: 'braids', name: 'Braids' }, { id: 'pigtails', name: 'Pigtails' }, { id: 'long', name: 'Long' }, { id: 'pony', name: 'Ponytail' },
+    { id: 'mullet', name: 'Mullet' }, { id: 'shaggy', name: 'Shaggy' }, { id: 'bun', name: 'Low Bun' }, { id: 'curls', name: 'Ringlets' }, { id: 'sidebraid', name: 'Side Braid' },   // (NOTES 310)
   ],
   haircol: [
     { id: 'snow', name: 'Snow', c: 0xf4f0e6 },
@@ -156,11 +157,11 @@ export const COSMETICS = {
     { id: 'bandit', name: 'Bandit', a: 0x24202a, b: 0xc8211b, c: 0xd8c6a0, style: 'vest', fresh: true, price: 560 },
     { id: 'greyduster', name: 'Grey Duster', a: 0x6a6a72, b: 0x46464e, c: 0x2a2430, style: 'duster', fresh: true, need: ['kills', 9000] },
     { id: 'marshal', name: 'Marshal', a: 0x24345a, b: 0xd8dce6, c: 0x3a2a22, style: 'badge', fresh: true, need: ['eliteKills', 400] },
-    // (NOTES 309) more outfits, most of them plain ones that drop on any level
-    { id: 'poncho', name: 'Wool Poncho', a: 0xb8743a, b: 0xe8d8b0, c: 0x7a2a24, style: 'poncho' },
-    { id: 'shepherd', name: 'Shepherd', a: 0xe6dcc6, b: 0x6a4a32, c: 0x2f4a3a, style: 'poncho' },
-    { id: 'tunic', name: 'Village Tunic', a: 0x5a7a3a, b: 0x6a4a32, c: 0xe8dcc0, style: 'tunic' },
-    { id: 'redtunic', name: 'Red Tunic', a: 0x9a2a24, b: 0x3a2a22, c: 0xe8dcc0, style: 'tunic' },
+    // (NOTES 309, 310) more outfits that drop on any level or early ones
+    { id: 'tabard', name: "Knight's Tabard", a: 0x9aa0aa, b: 0x24345a, c: 0xc8211b, style: 'tabard' },
+    { id: 'patchwork', name: 'Patchwork', a: 0x7a5034, b: 0x5a7a3a, c: 0xc98a5e, style: 'patchwork' },
+    { id: 'bandolero', name: 'Bandolero', a: 0xd8c6a0, b: 0x5a3a22, c: 0xc9a43a, style: 'bandolier' },
+    { id: 'brigandine', name: 'Brigandine', a: 0x6a1c24, b: 0xe0ac2a, c: 0x3a2a22, style: 'brigandine' },
     { id: 'knit', name: 'Winter Knit', a: 0x8a2a2a, b: 0xf2e8d5, c: 0x2f4a3a, style: 'knit' },
     { id: 'aran', name: 'Cream Knit', a: 0xe0d4b4, b: 0x7a5a3a, c: 0x9a8a6a, style: 'knit' },
     { id: 'farmhand', name: 'Farmhand', a: 0x9a5a3a, b: 0xf2e8d5, c: 0x6a4a32, style: 'shirt' },

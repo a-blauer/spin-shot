@@ -234,9 +234,9 @@ ACHIEVEMENTS.push(
   { id: 'champ10', group: 0, name: 'Champion Slayer', desc: 'Kill 10 champions', stat: 'champs', need: 10, renown: 600 },
   { id: 'champ50', group: 0, name: 'Giant Killer', desc: 'Kill 50 champions', stat: 'champs', need: 50, renown: 1500 },
   { id: 'champ150', group: 0, name: 'Champion of Champions', desc: 'Kill 150 champions', stat: 'champs', need: 150, renown: 3000 },
-  { id: 'nm1', group: 1, name: 'Bad Dream', desc: 'Clear a level with its Nightmare statue woken', stat: 'nmClears', need: 1, renown: 600 },
-  { id: 'nm5', group: 1, name: 'Night Terrors', desc: 'Clear 5 levels with the Nightmare statue woken', stat: 'nmClears', need: 5, renown: 1500 },
-  { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmClears', need: 10, renown: 3000 },
+  { id: 'nm1', group: 1, name: 'Bad Dream', desc: 'Clear a level with its Nightmare statue woken', stat: 'nmLvClears', need: 1, renown: 600 },
+  { id: 'nm5', group: 1, name: 'Night Terrors', desc: 'Clear 5 levels with the Nightmare statue woken', stat: 'nmLvClears', need: 5, renown: 1500 },
+  { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmLvClears', need: 10, renown: 3000 },
   { id: 'nm19', group: 1, name: 'Endless Night', desc: `Clear level ${LV(19)} with its Nightmare statue woken`, stat: 'nmBest', need: LV(19), renown: 5000 });
 { const ODD = { elite25: 'Come-Back Kid', kills250: 'Bear Trap', champ10: 'Old Faithful', nm1: 'Whaler', evo4: 'William Tell', rooms100: 'Loaded Dice', maps3: 'Gusher', boss40: 'Fan of Knives' };
   // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
@@ -367,6 +367,9 @@ export const Meta = {
         if (S.stats) for (const k of ['lvCleared', 'nmBest']) if (S.stats[k] > 0) S.stats[k] = re(S.stats[k]);
         if (S.best) for (const k of ['nmBest']) if (S.best[k] > 0) S.best[k] = re(S.best[k]);
         S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.beh = BEH_AFTER.slice(); dirty = true; } }
+    // (NOTES 310) Nightmare statue clears were counted as stats.nmClears, but 'nmClears' is also a derived stat (survival maps
+    // cleared on Nightmare), which hid them: every challenge read 0. They are kept as nmLvClears now, carried over once.
+    if (S.stats && S.stats.nmClears > 0 && !(S.stats.nmLvClears > 0)) { S.stats.nmLvClears = S.stats.nmClears; dirty = true; }
     if (!S.claimed || typeof S.claimed !== 'object') S.claimed = {};
     if (!S.stats || typeof S.stats !== 'object') S.stats = {};
     if ((S.gold | 0) > 0) { S.spores = (S.spores || 0) + (S.gold | 0); S.gold = 0; }   // spores are the only currency (NOTES 133): old gold becomes spores

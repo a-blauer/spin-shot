@@ -237,7 +237,7 @@ export class Descent {
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
     this.progress(); this.legendWon();
     if (!LEVELS && this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
-    if (LEVELS && this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
+    if (LEVELS && this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
       const opened = (this.opened = Meta.clearLevel(this.level.n));
       g.hud.toast(`Level ${this.level.n + 1} unlocked. The portal home is open.`, '#ffd24d');
@@ -495,7 +495,7 @@ export class Descent {
   clientClear() {
     Meta.bump('dRooms');
     if (!LEVELS || !this.level) return;
-    if (this.nightmare) { Meta.bump('nmClears'); Meta.best('nmBest', this.level.n); }
+    if (this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }
     const opened = Meta.clearLevel(this.level.n), g = this.g;
     if (this.level.n >= Meta.levelsCleared()) g.hud.toast(`Level ${this.level.n + 1} unlocked.`, '#ffd24d');
     for (const k of opened) g.hud.toast(CLASS_AT[k] ? `New class: the ${UNLOCK_NAMES[k] || k}. Pick it in the lobby.` : `${UNLOCK_NAMES[k]} has opened in the town.`, CLASS_AT[k] ? '#b98cff' : '#8affc1');
