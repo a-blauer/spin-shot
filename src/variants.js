@@ -85,7 +85,7 @@ export const VARIANTS = {
       ],
       alts: [
         { id: 'burst', name: 'Breaking Point', text: 'When it ends the bubble bursts outward, hurting and throwing back everything near you.', sym: S('<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/>') },
-        { id: 'feed', name: 'Drinking Skin', text: 'Every blow the bubble stops gives you a little shield (which feeds your spell power).', sym: S('<circle cx="12" cy="12" r="9"/>') + '<path d="M12 6l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V8z"/>' },
+        { id: 'feed', name: 'Drinking Skin', text: 'Every blow the bubble stops gives you a little shield (which raises your spell damage).', sym: S('<circle cx="12" cy="12" r="9"/>') + '<path d="M12 6l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V8z"/>' },
       ] },
     { key: '3', name: 'Lightning Storm', spell: 'storm', at: 5,
       vars: [

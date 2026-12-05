@@ -166,11 +166,11 @@ export class Player {
   // (NOTES 305) spell power: what your Q and your spells hit with. Every class's grows with the level's power (the Mage's
   // fastest); the Spell Focus character mod adds to it, and so does the Mage's shield. Class levels add none (NOTES 284).
   spellBase() { const D = this.game.descent, pw = D && D.hard ? 22 : D && D.level ? D.level.power : 1; return 30 + (this.cls.id === 'mage' ? 12 : 6) * Math.max(0, pw - 1); }
-  spellBonus() { return this.stat('SpellPower') + (this.cls.id === 'mage' ? Math.floor((this.overshield || 0) / 2) : 0); }
-  spellPower() { return this.spellBase() + this.spellBonus(); }
-  spellK() { return Math.max(0.25, this.spellPower() / Math.max(1, this.spellBase())); }   // the spells that scale with the enemies scale with this too   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
+  spellBonus() { return this.stat('SpellPower') + (this.cls.id === 'mage' ? Math.floor((this.overshield || 0) / 2) / 100 : 0); }   // (NOTES 319) spell damage: a share, +0.04 = +4%. Spell Focus, and the Mage's 1% for every 2 shield
+  spellPower() { return this.spellBase() * (1 + this.spellBonus()); }
+  spellK() { return Math.max(0.25, 1 + this.spellBonus()); }   // the spells that scale with the enemies scale with this too   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
   // the Gunner's passive: every 2 spell power is 1 more damage on every shot (shared between a shotgun's pellets)
-  passiveDmg(W) { return this.cls.id === 'gunner' ? (30 + this.spellBonus()) / 2 / Math.max(1, W.pellets || 1) : 0; }   // (NOTES 305) the per-shot bonus counts your own spell power, not the level's
+  passiveDmg(W) { return this.cls.id === 'gunner' ? 15 * (1 + this.spellBonus()) / Math.max(1, W.pellets || 1) : 0; }   // (NOTES 305) the per-shot bonus counts your own spell power, not the level's
   // the class's spells on 1 to 4, each in its slot once the class is level enough (spells.js CLASS_SPELLS)
   classSpells() {   // (NOTES 215) and a class spell that is not this class's, or not opened yet, comes OUT of its slot: switching to the Mage used to leave the Gunner's Sentry on key 2 until the Mage's own second spell opened
     if (!this.spells) return; const L = CLASS_SPELLS[this.cls.id] || [], lv = Meta.clsLevel(this.cls.id); this.clsGiven = this.clsGiven || new Set();

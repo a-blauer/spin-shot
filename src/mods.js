@@ -76,7 +76,7 @@ export const MODS = [
   { id: 'holster', name: 'Holster', stat: 'HolsterMod', per: 0.25, body: true, fam: 'Body', line: (v) => `The gun on your belt reloads itself ${+(3.5 - v).toFixed(2)} s after you put it away` },
   { id: 'adren', name: 'Adrenaline', stat: 'Adrenaline', per: 0.05, body: true, fam: 'Body', text: 'fire rate for 3 seconds after you are hit' },
   { id: 'spellcd', name: 'Quick Hands', stat: 'SpellCooldown', per: 0.025, body: true, text: 'shorter spell cooldowns' },
-  { id: 'spellpow', name: 'Spell Focus', stat: 'SpellPower', per: 3, body: true, flat: true, text: 'spell power (your Q and your spells hit harder)' },   // (NOTES 305)
+  { id: 'spellpow', name: 'Spell Focus', stat: 'SpellPower', per: 0.04, body: true, text: 'spell damage (your Q and your spells)' },   // (NOTES 305, 319) +4% spell damage a rank
   // (NOTES 217) SPELL MODS: each changes one of a class's own spells. They drop only while you play that class, and go in
   // the class's spell sockets (SPELL_SLOT_AT), apart from its character sockets.
   { id: 'fb_size', name: 'Fireball: Wide Blast', stat: 'FbSize', per: 0.06, spell: 'm_fireball', cls: 'mage', text: 'Fireball blast size' },

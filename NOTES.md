@@ -3152,3 +3152,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The shoulder plate, leather straps and rivets hung below it as loose blocks: hidden in first person, and a gunmetal strut now runs from the swivel down out of the corner of the screen. The workbench model is unchanged.
 - Only one shoulder turret exists at a time (`game._shoulderT`).
 - Test `r318_tur.json` (four stills while turning). r317_tur still kills, dg0 [82,[],[]].
+
+## 319. Spell power is now plain spell damage
+- The user: the spell power maths (your points over the level's own number, which grows with the level) is over complicated and not worth it.
+- Now one number: spell damage, a percent. `spellBonus()` is a share (Spell Focus +4% a rank, +40% at rank 10; the Mage +1% for every 2 shield). `spellK()` = 1 + bonus, `spellPower()` = the level's base x (1 + bonus), so spells still keep up with the level on their own and the bonus counts the same everywhere. The Gunner's per-shot bonus is 15 x (1 + bonus) a shot (split across pellets).
+- Text: Spell Focus reads "+N% spell damage (your Q and your spells)"; the HUD stat sheet shows "Spell damage +N%"; the lobby line says the one percent and where it comes from. Kit lines no longer quote "N% of spell power as damage"; the Gunner, Mage, Imbue, Sentry and Drinking Skin lines say spell damage. The Engineer kit no longer says the turret grows from kills (NOTES 317).
+- Test `r319_sp.json`: +0.4 bonus gives spellK 1.4 on level 3. Lobby test clean, dg0 [82,[],[]].
