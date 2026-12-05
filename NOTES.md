@@ -2951,3 +2951,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - `Enemy.canSee` keeps its answer about a tenth of a second for the same target (0.38 -> 0.13 ms).
 - An ordinary enemy more than 30 m (Manhattan 36 m) from every player decides every third frame and moves and animates every other frame, with the time that passed (elites, squads, carriers and bosses never). With most of the crowd that far: 3.1 ms a step (was 5.4). A crowd packed round you costs what it did.
 - Checked: dg0, the level beats run, co-op shared drops.
+
+## 290. Small ledges do not stop you; a jump off a wall is free
+- The user: the character catches on small objects and ledges; jumping off walls should not cost a jump.
+- Step-up (physics.moveCapsule): 64 high (was 50), and also off a hop or a drop (not on the way up a jump: vel.y <= 80 and 0.15 s after it), with a little give in the "is the raised spot clear" check (6, was 2: a bevelled edge stopped you dead).
+- A jump while touching a wall in the air (contact in the last 0.25 s) kicks you off it, away and up, without using an air jump (0.3 s between kicks). Wall-run jumps already cost none.
+- Test `r290_move.json`: boxes 40 and 60 high walked over (60 used to stop you), 100 still blocks; a jump against a tall box kicked off it with air jumps unchanged.

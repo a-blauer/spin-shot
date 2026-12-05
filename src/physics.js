@@ -111,7 +111,7 @@ export class Physics {
           const p2 = this._resolve(this.move, seg2, radius, c2);
           let stillBlocked = false;
           for (const c of c2) if (Math.abs(c.y) < 0.3) stillBlocked = true;
-          if (!stillBlocked && p2.length() < 2) {
+          if (!stillBlocked && p2.length() < 6) {   // (NOTES 290) a little give: a bevelled crate edge used to stop you dead
             // drop back down onto the step
             const down = this.raycastDown(new THREE.Vector3(tryPos.x, tryPos.y - halfHeight + 5, tryPos.z), opts.stepHeight + 10, true);
             if (down) {

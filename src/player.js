@@ -616,7 +616,9 @@ export class Player {
     // collide
     const wasG = this.grounded;
     const gx0 = this.pos.x, gz0 = this.pos.z, gvx = this.vel.x, gvz = this.vel.z;
-    const r = G.phys.moveCapsule(this.pos, this.vel, dt, RADIUS, HALF, { stepHeight: 50, wasGrounded: wasG && this.launchedT <= 0 });
+    // (NOTES 290) small objects and ledges do not stop you: you step up 64 (was 50), and also off a hop or a drop (not on the way up a jump)
+    const r = G.phys.moveCapsule(this.pos, this.vel, dt, RADIUS, HALF, { stepHeight: 64, wasGrounded: (wasG || (this.vel.y <= 80 && this.timeSinceJump > 0.15)) && this.launchedT <= 0 });
+    if (r.walls.length && !r.grounded) { this.wallTouchT = G.time; this.wallTouchN = r.walls[0].clone(); this.wallTouchN.y = 0; if (this.wallTouchN.lengthSq() > 1e-4) this.wallTouchN.normalize(); else this.wallTouchN = null; }   // (NOTES 290) for a kick off the wall
     // under a roof (the mine): nobody jumps, grapples or wall-runs out through the ceiling
     if (G.map.ceil) { const cz = G.map.ceil(this.pos.x, this.pos.z); if (cz !== null && this.pos.y > cz - HALF - 6) { this.pos.y = cz - HALF - 6; if (this.vel.y > 0) this.vel.y = 0; } }
     let grounded = r.grounded && this.vel.y <= 1 && this.launchedT <= 0;
@@ -766,6 +768,14 @@ export class Player {
       this.landDipVel += 60;
       this.runProcs('OnJump', null, this.pos, 0, 1);
       return;
+    }
+    // (NOTES 290) a jump off a wall you are touching costs no jump: a kick away from it and up
+    if (this.wallTouchN && this.game.time - (this.wallTouchT || -9) < 0.25 && this.game.time > (this.wallKickT || 0)) {
+      const n = this.wallTouchN, fl = flat(this.vel).multiplyScalar(0.5); this.wallKickT = this.game.time + 0.3; this.wallTouchN = null;
+      this.launch(V3(fl.x + n.x * 640, AirJumpZ * jm * 1.05, fl.z + n.z * 640), true, true);
+      this.timeSinceJump = 0; this.play('S_AirJump', 0.7, 1.1, 0.05); this.fovKick += 3;
+      this.game.fx.puff(V3(this.pos.x - n.x * 40, this.pos.y - 20, this.pos.z - n.z * 40), [0.95, 0.96, 1], 60, 0.3);
+      this.runProcs('OnJump', null, this.pos, 0, 1); return;
     }
     if (this.airJumps > 0) {
       this.airJumps--; this.slAir = true;
