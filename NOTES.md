@@ -3262,3 +3262,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 335. Class XP halved; no more "Hard mode" on screen
 - The user: classes level too fast after 331 (level 10 in about five clears), halve it. `CLS_XP_K` 2.5 -> 1.25, and class XP from elites, champions and bosses (`addClsXp`) is halved too: about 10 clears to level 10 and 18 to level 15.
 - The user saw "Hard mode" in my note; there is no hard mode in the game: it was the old name for the Behemoth fights (power 22). The screens that still said it now say Behemoth: the level select footer, the win banner, the stats row (Behemoths beaten) and the two Behemoth challenges.
+
+## 336. Co-op partners see your abilities
+- The user: make sure co-op partners can see your abilities. They saw your gunfire (ghostShot) and nothing else.
+- fx.js: a recorder on the effect calls (`MIRROR`: add, flash, glowAt, puff, explosion, mistBurst, tracer, arc, ground, ring, fire/frost/shock bursts, beam, toward, quake, rune, heal, dust, sparks, decal, execute). While `fx.rec` is a list, each top-level call is written down as [name, args] (vectors as {v:[x,y,z]}, numbers to 2 places; a call carrying a mesh, texture or function is drawn locally only). `fxPack`/`fxUnpack`.
+- player.js: the ability part of `update` (hold Q, the class ability, quick melee, grenades and their ticking, the Spellbook and its tick, the ability tick) runs with the recorder on in co-op (`fxRecOn`/`fxRecOff`); what it records is sent as 'ab' ten times a second, up to 11 KB a packet.
+- net.js `onAbility`: a partner's game draws the same calls, while that player is in the level with them. So the blasts, spell bursts, rings, beams, decals, turret and spell tracers show for everyone. Meshes the spells put in the world (the turret's body, the dragon, totems) are still drawn only for their owner.
+- Test `mp/duo_ab.py` (tests/duo_ab.py): the host's Q blast reaches the guest as 30 effect calls; still from the guest's eyes.
+
+## 337. Hybrids cost twice as much to level
+- The user: hybrid mods should cost 2x as much to level up. `hybridCost` = bindings x 600 x 2 (1,200 to 7,200 spores a level).

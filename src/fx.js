@@ -482,3 +482,32 @@ export class Fx {
     this.decal('FX_Blood_' + Math.floor(Math.random() * 4), h.point, h.normal, size, [1, 1, 1, 1], 26);
   }
 }
+
+// (NOTES 336) co-op: what your abilities draw is drawn for your partners too. While Fx.rec is a list, each top-level call
+// to one of these (not the calls they make inside) is written down as [name, args]; the player sends the list a few
+// times a second and a partner's game calls the same thing (net.js onAbility). Vectors go as {v:[x,y,z]}; a call that
+// carries anything else that cannot be sent (a mesh, a texture, a function) is left out.
+const MIRROR = ['add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
+const r2 = (n) => Math.round(n * 100) / 100;
+export function fxPack(x, d = 0) {
+  if (x === null || x === undefined || typeof x === 'boolean' || typeof x === 'string') return x;
+  if (typeof x === 'number') return Number.isFinite(x) ? r2(x) : 0;
+  if (x && x.isVector3) return { v: [Math.round(x.x), Math.round(x.y), Math.round(x.z)] };
+  if (d > 2 || typeof x !== 'object' || x.isObject3D || x.isTexture || x.isMaterial) throw 0;
+  if (Array.isArray(x)) return x.slice(0, 8).map((y) => fxPack(y, d + 1));
+  const o = {}; for (const k in x) { const y = x[k]; if (typeof y === 'function') throw 0; if (k === 'sprObj' || k === 'spr' || k === 'follow' || k === 'onDie') throw 0; o[k] = fxPack(y, d + 1); } return o;
+}
+export function fxUnpack(x, d = 0) {
+  if (x === null || typeof x !== 'object' || d > 3) return x;
+  if (Array.isArray(x)) return x.map((y) => fxUnpack(y, d + 1));
+  if (Array.isArray(x.v) && x.v.length === 3 && Object.keys(x).length === 1) return new THREE.Vector3(+x.v[0] || 0, +x.v[1] || 0, +x.v[2] || 0);
+  const o = {}; for (const k in x) o[k] = fxUnpack(x[k], d + 1); return o;
+}
+export const FX_MIRROR = new Set(MIRROR);
+for (const k of MIRROR) {
+  const f = Fx.prototype[k]; if (typeof f !== 'function') continue;
+  Fx.prototype[k] = function (...a) {
+    if (this.rec && !this.recIn && this.rec.length < 400) { try { this.rec.push([k, a.map((y) => fxPack(y))]); } catch (e) { /* cannot be sent: drawn here only */ } }
+    this.recIn = (this.recIn || 0) + 1; try { return f.apply(this, a); } finally { this.recIn--; }
+  };
+}

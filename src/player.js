@@ -471,6 +471,7 @@ export class Player {
     if (In.slideUp) this.onSlideReleased();
     if (In.dash && !menu) this.doDash();
     // (NOTES 306) the five older classes: their ability is on hold Q (the Gunner and the Mage have none: theirs is the blast), and their Q blast moves to Z
+    const fxRec = this.fxRecOn();   // (NOTES 336) what the abilities below draw goes to co-op partners too
     if (In.grapple && !menu) { if (this.cls.ability && !FEAT.melee) this.castMelee(); else this.useAbility(); }
     if (In.reload && !menu && !this.wield) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
@@ -497,6 +498,7 @@ export class Player {
     this.tickGrenades(dt);
     if (this.spells) this.spells.tick(dt);
     this.tickAbility(dt);
+    this.fxRecOff(fxRec, dt);
     this.tickMelee(dt, menu);
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
     if (In.next) this.cycleWeapon(1);
@@ -1074,6 +1076,10 @@ export class Player {
     }
     if (hit.length) { this.play('S_Blade', 0.8, 1, 0.08); this.addKick(0.4, this.qmStep ? 1 : -1); }
   }
+  // (NOTES 336) co-op: record the effects drawn while the abilities run (Fx.rec), and send them a few times a second
+  fxRecOn() { const F = this.game.fx, N = this.game.net; if (!N || !N.active || !N.room || F.rec) return false; F.rec = this.fxOut || (this.fxOut = []); return true; }
+  fxRecOff(on, dt) { if (!on) return; const F = this.game.fx, N = this.game.net; F.rec = null; this.fxSendT = (this.fxSendT || 0) - dt;
+    if (this.fxOut.length && this.fxSendT <= 0) { this.fxSendT = 0.1; const L = this.fxOut.splice(0, this.fxOut.length); let out = [], n = 0; for (const c of L) { const s = JSON.stringify(c).length; if (n + s > 11000) break; out.push(c); n += s; } N.emit('ab', { l: out }); } }
   castMelee() {
     let M = this.meleeSpell(); const G = this.game; if (this.dead || !G) return;
     if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }

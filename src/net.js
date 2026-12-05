@@ -9,6 +9,7 @@ import { PeerLobby } from './peernet.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, compactCharacter } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
+import { FX_MIRROR, fxUnpack } from './fx.js';
 
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
@@ -103,6 +104,7 @@ export const Net = {
       on('k', fromHost((d) => this.onKill(d)));
       on('d', fromHost((d) => { if (d.to === this.me && this.game) this.game.player.receiveDamage(num(d.a, 0, 500), null, !!d.m, num(d.s, 0, 1), num(d.t, 0, 5)); }));
     }
+    on('ab', (d, m) => this.onAbility(d, m.peer));   // (NOTES 336) a partner's ability effects
     on('door', (d, m) => { if (d && Array.isArray(d.t)) { if (this.game && this.game.mech) this.game.mech.trapRemote(num(d.t[0], 0, 20) | 0); } else if (d && Array.isArray(d.a)) { if (this.game && this.game.audio.radio) this.game.audio.radio.net(d.a, !!m && m.peer === this.hostPeer); } else if (d && d.r) { if (this.role === 'host' && this.game && this.game.audio.radio) this.game.audio.radio.command(d.r === 1); } else if (Array.isArray(d.q)) { if (this.game) this.game.quest.apply(d.q.slice(0, 4).map((v, k) => (k ? num(v, 0, 999) : String(v).slice(0, 2)))); } else if (Array.isArray(d.m)) { if (this.game) this.game.mech.net(d.m); } else if (d && d.g != null) { if (this.role === 'host' && this.game && this.game.descent) this.game.descent.ready(m && m.peer || 'guest'); } else this.openDoorIdx(num(d.i, 0, 999)); });
   },
   // Chests that turn up during a run: the host places them and lists them in its state message, and every guest puts
@@ -286,6 +288,11 @@ export const Net = {
     if (fromDir.lengthSq() > 0) E.lastHitDir.copy(fromDir);
     E.puppet.hurt(Math.min(1, Math.max(0.25, amount / Math.max(E.maxHealth * 0.25, 1))));
     return amount;
+  },
+  // (NOTES 336) a partner used an ability: draw what it drew (fx.js MIRROR). Only while they are in this level with us.
+  onAbility(d, peer) {
+    const g = this.game, G = this.ghosts.get(peer); if (!g || !g.fx || !d || !Array.isArray(d.l) || !G || !G.group) return;
+    for (const c of d.l.slice(0, 200)) { if (!Array.isArray(c) || !FX_MIRROR.has(c[0]) || !Array.isArray(c[1])) continue; try { g.fx[c[0]](...c[1].map((y) => fxUnpack(y))); } catch (e) { /* bad call */ } }
   },
   sendFx(E, k, a, b, c) { this.emit('fx', { id: E.id, k, a, b, c }); },
   onEnemies(d) {

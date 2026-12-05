@@ -184,7 +184,7 @@ export const BIND_FROM = 15;   // bindings drop from level 15 on (until NOTES 27
 // it takes in spores now. A binding was worth BIND_SPORES, a shard SHARD_SPORES, a point AP_SPORES (saves are paid so).
 export const BIND_SPORES = 600, SHARD_SPORES = 6000, AP_SPORES = 2000;
 export const EVOLVE_COST = 6000;   // spores to evolve a level 30 gun
-export const hybridCost = (L) => bindCost(L) * BIND_SPORES;   // spores to take a hybrid from level L to L+1
+export const hybridCost = (L) => bindCost(L) * BIND_SPORES * 2;   // spores to take a hybrid from level L to L+1 (NOTES 337: doubled)
 // what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
 export const bindChance = () => 0;   // (NOTES 277) no longer drop: spores pay for what they did
 export const shardChance = () => 0.00005;   // (NOTES 334) back, 1 in 20,000 from anything: they make a mod greater
