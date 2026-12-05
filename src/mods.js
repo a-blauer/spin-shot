@@ -145,7 +145,11 @@ export const modLine = (id, lv, W) => {
   return `+${Math.round(v * 100)}% ${M.text}`;
 };
 // what a kill pays in spores, and its chance of a mod: elites and bosses far more; deeper levels pay more spores
-export const sporesFor = (E, power) => (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (Math.max(1, power) - 1));   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
+// (NOTES 273) Spores scale with how hard the level is. Each power level: 15% more a kill (the enemies are tougher), and,
+// from level 2's power on, 18% more again for everything but a boss: since NOTES 272 a deep level holds no more enemies
+// than its length needs (a quarter of what it did at power 19), so a kill there pays what four did. A whole level's
+// horde comes to about what it did before NOTES 272: 390 at power 2, 4,300 at 10, 19,300 at 19 (4,800 just before this).
+export const sporesFor = (E, power) => { const p = Math.max(1, power); return (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (p - 1)) * (E.isBoss ? 1 : 1 + 0.18 * Math.max(0, p - 2)); };   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
 // (NOTES 215) the five plain gun mods Mother Inkcap sells at the Lectern, a copy at a time
 export const SHOP_MODS = ['dmg', 'rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
 export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.012 : E.swarm ? 0.00015 : 0.0004);   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
