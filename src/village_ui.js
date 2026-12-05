@@ -11,7 +11,7 @@ import { MAPS } from './maps.js';
 import { SYM } from './casino_symbols.js';
 import { WHEEL } from './casino_world.js';
 import { TRAINING, KIND_NAMES } from './trainer.js';
-import { MATS, MAT, PIECES, PIECE, jewelPic } from './jewels.js';
+import { MATS, MAT, PIECES, PIECE, jewelPic, JEWEL_MAX, rankCost, rankLine } from './jewels.js';
 import { levels } from './levels.js';
 import { cosSource } from './cos_drops.js';
 import { TREES, TIER_NEED, nodeOf, talentMods, STAT_TXT } from './talents.js';
@@ -264,9 +264,13 @@ export function makeVillageUI(H) {
     h += `</div><p class="jwhint">Each level drops its own material. Elites drop it more often, and bosses nearly always.</p></aside><section class="jwmain"><div class="jwtabs">${[['ring', 'Rings'], ['amulet', 'Amulets']].map(([k, n]) => `<div class="vp-tab ${jtab === k ? 'on' : ''}" data-jtab="${k}">${n}</div>`).join('')}</div><div class="jwgrid">`;
     for (const P of PIECES.filter((q) => q.kind === jtab)) {
       const own = Meta.jewelOwned(P.id), worn = [...W.r, W.a].filter((x) => x === P.id).length, can = Meta.canCraft(P.id);
-      h += `<div class="jwc ${own ? 'own' : ''}"><div class="jwtop">${jewelPic(P.id, 72)}<div><h5>${esc(P.name)}</h5><p>${esc(P.text)}</p>${own ? `<span class="jwown">Made: ${own}${worn ? `, ${worn} worn` : ''}</span>` : ''}</div></div><div class="jwcost">`;
+      h += `<div class="jwc ${own ? 'own' : ''}"><div class="jwtop">${jewelPic(P.id, 72)}<div><h5>${esc(P.name)}</h5><p>${esc(P.text)}</p>${own ? `<span class="jwown">Made: ${own}${worn ? `, ${worn} worn` : ''}  -  Rank ${Meta.jewelRank(P.id)} of ${JEWEL_MAX}</span>` : ''}</div></div><div class="jwcost">`;
       for (const [m, n] of Object.entries(P.cost)) { const have = Meta.matCount(m); h += `<span class="${have >= n ? 'ok' : ''}" title="${esc(MAT[m].name)}. Drops on ${esc(lvName(MAT[m].level))}">${jewelPic(m, 28)}${Math.min(have, n)}/${n}</span>`; }
-      h += `<span class="g ${Meta.gold() >= P.gold ? 'ok' : ''}">${ukSpore(16)} ${fmt(P.gold)}</span></div><div class="jwbtns"><button class="vp-btn" data-jmake="${P.id}" ${can ? '' : 'disabled'}>Make</button>${own > worn ? `<button class="vp-btn blue" data-jwear="${P.id}">Wear</button>` : ''}</div></div>`;
+      h += `<span class="g ${Meta.gold() >= P.gold ? 'ok' : ''}">${ukSpore(16)} ${fmt(P.gold)}</span></div><div class="jwbtns"><button class="vp-btn" data-jmake="${P.id}" ${can ? '' : 'disabled'}>Make</button>${own > worn ? `<button class="vp-btn blue" data-jwear="${P.id}">Wear</button>` : ''}</div>`;
+      { const r = Meta.jewelRank(P.id);   /* (NOTES 281) ranking it up */
+        if (r && r < JEWEL_MAX) { const C = rankCost(P, r); h += `<div class="jwrank"><b>Rank ${r + 1}: ${esc(rankLine(P, r + 1))}</b><div class="jwcost">${Object.entries(C.mats).map(([m, n]) => { const have = Meta.matCount(m); return `<span class="${have >= n ? 'ok' : ''}" title="${esc(MAT[m].name)}">${jewelPic(m, 24)}${Math.min(have, n)}/${n}</span>`; }).join('')}<span class="g ${Meta.gold() >= C.gold ? 'ok' : ''}">${ukSpore(16)} ${fmt(C.gold)}</span></div><button class="vp-btn" data-jrank="${P.id}" ${Meta.canRankJewel(P.id) ? '' : 'disabled'}>Rank up</button></div>`; }
+        else if (r >= JEWEL_MAX) h += '<div class="jwrank top"><b>Top rank</b></div>'; }
+      h += '</div>';
     }
     return h + '</div></section></div></div>';
   }
@@ -274,6 +278,7 @@ export function makeVillageUI(H) {
     const on = (q, fn) => el.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); fn(b); if (H.changed) H.changed(); render(); }; });
     on('[data-jtab]', (b) => { jtab = b.dataset.jtab; sound('S_UISelect', 0.6); });
     on('[data-jmake]', (b) => { const P = PIECE[b.dataset.jmake]; if (Meta.craftJewel(P.id)) { sound('S_Upgrade', 0.8); H.toast(`Made: ${P.name}`, '#ffd24d'); purse(); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
+    on('[data-jrank]', (b) => { const P = PIECE[b.dataset.jrank]; if (Meta.rankJewel(P.id)) { sound('S_Upgrade', 0.8); H.toast(`${P.name}: rank ${Meta.jewelRank(P.id)}`, '#ffd24d'); purse(); } else sound('S_Deny', 0.6); });
     on('[data-jwear]', (b) => { if (Meta.wearJewel(b.dataset.jwear)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
     on('[data-joff]', (b) => { Meta.removeJewel(b.dataset.joff); sound('S_Fit', 0.6); });
   }

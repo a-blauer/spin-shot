@@ -2895,3 +2895,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 280. No Forge guns in the payoff list
 - The user asked what the Forge is. It was the old gun shop (guns bought with ascension points). In the level game its gnome, Pennywhistle, is the Jeweler, the gun tab only opened from the old gun shop spot, and guns are earned by clearing levels: nothing sells guns now.
 - NOTES 277's payoff list could still name "Forge the X" for a gun in the 'buy' state once the Jeweler was home; taken out. The Forge price in spores (277) stays in the code unused.
+
+## 281. Jewelry ranks
+- The user liked ranking up jewelry. Every piece goes from rank 1 to 3 at the Jeweler (`Meta.rankJewel`, `S.jrank`; all copies of a piece share it): its own materials again for rank 2 and twice them for rank 3, and half again its price in spores, then three times it (`rankCost`).
+- Plain rings (`rankMods`): numbers x1.5 at rank 2 and x2 at rank 3; Twig Band and Acorn Ring give one more dash or jump at rank 3 and, from rank 2, a 20% faster dash or 15% higher jump.
+- Rule-changers (`Player.jewelRank(perk)`, the best worn): Copper Band 2/3 rounds; Amber Ring x1.5/x2 ammo; Moss Ring 2/3 rounds back; Lantern Ring every 12/9 s; Brass Ring bounces +15%/+30%; Jade Ring to the 3/4 nearest; Crystal Ring 2/3 mods may each sit twice; Gnomesilver Ring 22.5%/30%; Garnet Ring leftover x1.25/x1.5; Vale and Rot Amulets 0.75/1 s; Wildwood Amulet procs at 3/4 then full; Works Amulet one round per 12/10; Hill Amulet crits +0.25/+0.5.
+- The Jeweler shows each made piece's rank and a row for the next: what it does, the materials and spores, and Rank up. Test `r281_jr.json`.
+
+## 282. The currency change paid a tenth as much
+- The user: the spores given for bindings, shards and ascension points (277) were far too many; cut by ten. A save not yet converted now gets 60 a binding, 600 a shard, 200 a point. A save already converted (`curV` 1) gives back nine tenths of what its bindings and shards paid, worked out from what it found less what its hybrid levels and evolves used (points cannot be worked out; there were next to none), never below 0 spores, with a village message. (Lectern prices are unchanged.)
+- Test `r281_jr.json`: a converted save with 10 bindings and a shard found gave back 10,800; a fresh one with 10 bindings, a shard and 3 points gets 1,800.

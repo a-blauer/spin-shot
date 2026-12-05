@@ -217,7 +217,7 @@ export class Player {
     if (this.stat('SwapGuard') > 0) { this.swapGuardT = this.game.time + 1; this.swapBoost = this.game.time + 3; }   // Holster II: the gun you swap to guards the swap
     if (this.stat('SwapReload') > 0 && prev.def >= 0) { const take = Math.min(this.magSize(prev) - prev.ammo, prev.reserve); if (take > 0) { prev.ammo += take; prev.reserve -= take; } this.swapBuffT = 2; this.swapBuffAmt = this.stat('SwapReload'); }   // Two-Gun Kid
     if (this.stat('QuickDraw') > 0 && this.game.time > (this.qdCd || 0)) { this.qdCd = this.game.time + 5; this.swapBuffT = 2; this.swapBuffAmt = Math.max(this.swapBuffT > 0 ? this.swapBuffAmt || 0 : 0, this.stat('QuickDraw')); }   // (NOTES 262) Quick Draw
-    if (this.jewel('swapReload')) { const S2 = this.weapons[i]; if (S2 && S2.def >= 0 && S2.ammo <= 0 && S2.reserve > 0) { S2.ammo = 1; S2.reserve--; } }   // (NOTES 218) Copper Band now: an empty gun comes up with one round, out of its reserve (it was a full reload)
+    if (this.jewel('swapReload')) { const S2 = this.weapons[i]; if (S2 && S2.def >= 0 && S2.ammo <= 0 && S2.reserve > 0) { const n = Math.min(S2.reserve, this.jewelRank('swapReload')); S2.ammo = n; S2.reserve -= n; } }   // (NOTES 218) Copper Band now: an empty gun comes up with one round, out of its reserve (it was a full reload)
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
   cycleWeapon(dir) {
@@ -273,7 +273,7 @@ export class Player {
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     if (this.cls) this.trainMods = Meta.trainedMods(this.cls.id);   // talents can change in town between levels (NOTES 129)
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;
-    for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
+    for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks(); this.jr = Meta.jewelRanks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
     this.keyId = null;
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
       this.stats[STAT.Damage] += gunDamage(Meta.gunLevel(W.name));   // (NOTES 274) the gun's own level: its damage grows with every level
@@ -1026,6 +1026,7 @@ export class Player {
   // ability variants and alterations (variants.js, NOTES 156): the variant fitted to a slot, and whether an alteration is learned
   vari(key) { return this.cls ? Meta.varPick(this.cls.id, key) : ''; }
   jewel(perk) { return !!(this.jp && this.jp.has(perk)); }   // rings and amulet (jewels.js, NOTES 158)
+  jewelRank(perk) { return (this.jr && this.jr.get(perk)) || (this.jewel(perk) ? 1 : 0); }   // (NOTES 281) the worn piece's rank, 1 to 3
   // put rounds from the reserve into the gun in hand (Lantern Ring, Brass Ring, Works Amulet)
   topUp(S = this.slot, n = Infinity) { if (!S || S.def < 0) return 0; const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve), n); if (take > 0) { S.ammo += take; S.reserve -= take; if (S === this.slot && this.reloading) this.reloading = false; } return take; }
   alt(id) { return !!this.cls && Meta.varOwned(this.cls.id, id); }
@@ -1130,12 +1131,12 @@ export class Player {
     const G = this.game, sp = this.spells, bySpell = !!(sp && sp.hurting);
     if (this.jewel('contagion') && G.time > (this.ctgT || 0)) {   // Jade Ring: what it had goes on to the two nearest
       const has = { burn: E.burnT > 0 ? E.burnDps : 0, slow: E.slowT > 0 ? E.slowAmt : 0, bleed: E.bleedT > 0 ? E.bleedDps * E.bleedT : 0, shock: E.shockT > G.time };
-      if (has.burn || has.slow || has.bleed || has.shock) { this.ctgT = G.time + 0.05; const near = G.enemies.filter((O) => O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < 450).sort((a, b) => a.pos.distanceTo(E.pos) - b.pos.distanceTo(E.pos)).slice(0, 2);
+      if (has.burn || has.slow || has.bleed || has.shock) { this.ctgT = G.time + 0.05; const near = G.enemies.filter((O) => O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < 450).sort((a, b) => a.pos.distanceTo(E.pos) - b.pos.distanceTo(E.pos)).slice(0, 1 + this.jewelRank('contagion'));
         const from = E.pos.clone().add(V3(0, 40, 0)), col = has.burn ? [1, 0.5, 0.12] : has.shock ? [0.6, 0.8, 1] : has.bleed ? [0.85, 0.1, 0.15] : [0.55, 0.88, 1];
         for (const O of near) { if (has.burn) O.applyBurn(has.burn, 3); if (has.slow) O.applySlow(has.slow, 2.5); if (has.bleed) O.applyBleed(has.bleed * 0.6); if (has.shock) O.shockT = G.time + 3; G.fx.toward ? G.fx.tracer(from, O.pos.clone().add(V3(0, 40, 0)), col, 4, 0.18) : 0; G.fx.partHit(has.burn ? 'fire' : has.shock ? 'shock' : has.bleed ? 'blood' : 'ice', O.pos.clone().add(V3(0, 40, 0))); } } }
-    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting) { const S = this.slot, m = this.magSize(S), v = m / 15, n = Math.floor(v) + (Math.random() < v - Math.floor(v) ? 1 : 0); if (n > 0 && S.ammo < m) S.ammo = Math.min(m, S.ammo + n); }   // Works Amulet (NOTES 218): by the magazine's size, one round for every 15 it holds, the remainder a chance (it was 2 for every gun, a sniper's included)
-    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.5);   // Vale Amulet (NOTES 218; was the Rot Amulet's)
-    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 0.5); }   // Rot Amulet (NOTES 218; was the Vale Amulet's, a full second)
+    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting) { const S = this.slot, m = this.magSize(S), v = m / [15, 15, 12, 10][this.jewelRank('killRounds')], n = Math.floor(v) + (Math.random() < v - Math.floor(v) ? 1 : 0); if (n > 0 && S.ammo < m) S.ammo = Math.min(m, S.ammo + n); }   // Works Amulet (NOTES 218): by the magazine's size, one round for every 15 it holds, the remainder a chance (it was 2 for every gun, a sniper's included)
+    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.25 * (1 + this.jewelRank('killQ')));   // Vale Amulet (NOTES 218; was the Rot Amulet's)
+    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 0.25 * (1 + this.jewelRank('spellKillCd'))); }   // Rot Amulet (NOTES 218; was the Vale Amulet's, a full second)
   }
   // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while the trigger is held, from its own
   // magazine that never runs dry. Crossfire aims it at the nearest enemy you are not aiming at, and it fires at that
@@ -1481,7 +1482,7 @@ export class Player {
     a *= 1 + (this.S.HealBoost || 0);
     const over = this.health + a - this.maxHealth;
     this.health = Math.min(this.maxHealth, this.health + a);
-    if (over > 0 && this.jewel('healAmmo') && this.slot && this.slot.def >= 0 && this.game.descent) { const S = this.slot, n = Math.ceil(over / Math.max(1, this.maxHealth) * this.magSize(S)), room = this.reserveSize(S) - S.reserve; if (n > 0 && room > 0) { S.reserve += Math.min(n, room); if (this.game.time > (this.haT || 0)) { this.haT = this.game.time + 1; this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(130)).add(V3(0, -30, 0)), `+${Math.min(n, room)} AMMO`, [1, 0.85, 0.4], 0.7); } } }   // Amber Ring
+    if (over > 0 && this.jewel('healAmmo') && this.slot && this.slot.def >= 0 && this.game.descent) { const S = this.slot, n = Math.ceil(over / Math.max(1, this.maxHealth) * this.magSize(S) * (1 + 0.5 * (this.jewelRank('healAmmo') - 1))), room = this.reserveSize(S) - S.reserve; if (n > 0 && room > 0) { S.reserve += Math.min(n, room); if (this.game.time > (this.haT || 0)) { this.haT = this.game.time + 1; this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(130)).add(V3(0, -30, 0)), `+${Math.min(n, room)} AMMO`, [1, 0.85, 0.4], 0.7); } } }   // Amber Ring
     if (over > 0 && this.S.Overheal && this.shieldReady()) this.overshield = Math.max(this.overshield, Math.min(this.S.Overheal, this.shieldCap(), this.overshield + over));   // Aegis: healing you cannot hold becomes shield
   }
   // healing earned by fighting (kills, lifesteal) comes out of a small bucket that refills at 8 health a second,
@@ -1969,7 +1970,7 @@ export class Player {
       }
       const to = nx.pos.clone(); to.y += (nx.hitH || 100) * 0.1; G.fx.tracer(at0, to, color, 2, 0.08);
       if (R && R.crit) C.forceCrit = true;
-      this.dealDamage(nx, rd, to, to.clone().sub(at0).normalize(), false, procCoef * (this.jewel('bounceFull') ? 1 : 0.5), false, W.critBonus, W.burn, W.slow, 0); ignore.add(nx); at0 = to;
+      this.dealDamage(nx, rd * (1 + 0.15 * Math.max(0, this.jewelRank('bounceFull') - 1)), to, to.clone().sub(at0).normalize(), false, procCoef * (this.jewel('bounceFull') ? 1 : 0.5), false, W.critBonus, W.burn, W.slow, 0); ignore.add(nx); at0 = to;
       if (R) rd *= R.grow;
       rd *= 1 + this.stat('BounceDamage');   // Ricochet, pressed
     }
@@ -2099,10 +2100,10 @@ export class Player {
     const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0; E.apHit = false; E.hitEl = null;   // a culled enemy counts as what it had left
     if (dealt <= 0) return 0;
     if (this.keyId === 'k_focus' && !fromProc && !this.meleeHitting) { if (this.focusE === E) this.focusN = (this.focusN || 0) + 1; else { this.focusE = E; this.focusN = 1; } }   // (NOTES 264) Focus
-    if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo++; }   // Crystal Ring: a crit gives its round back
+    if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo = Math.min(m, C.S.ammo + this.jewelRank('critFree')); }   // Crystal Ring: a crit gives its round back
     if (E.dead && !culled && this.jewel('overkill') && dmg > hp0 + 1 && this.procDepth < 1) {   // Garnet Ring: what is left over carries on
       let nx = null, nd = 600; for (const O of G.enemies) { if (O === E || O.dead || O.burrowed) continue; const d = O.pos.distanceTo(E.pos); if (d < nd) { nd = d; nx = O; } }
-      if (nx) { const to = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.5, 0)); G.fx.tracer(E.pos.clone().add(V3(0, 40, 0)), to, [0.85, 0.15, 0.2], 4, 0.12); this.procDepth++; try { this.dealDamage(nx, dmg - hp0, to, to.clone().sub(E.pos).normalize(), false, 0, true, 0, 0, 0, 0, [0.95, 0.3, 0.3]); } finally { this.procDepth--; } } }
+      if (nx) { const to = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.5, 0)); G.fx.tracer(E.pos.clone().add(V3(0, 40, 0)), to, [0.85, 0.15, 0.2], 4, 0.12); this.procDepth++; try { this.dealDamage(nx, (dmg - hp0) * (1 + 0.25 * (this.jewelRank('overkill') - 1)), to, to.clone().sub(E.pos).normalize(), false, 0, true, 0, 0, 0, 0, [0.95, 0.3, 0.3]); } finally { this.procDepth--; } } }
     if (!fromProc && !this.meleeHitting && this.spells) this.spells.hit({ E, dealt, crit, head, at, dir });
     if (E.tetherUntil > G.time) this.tetherShare(E, dealt);
     if (!fromProc && this.procDepth < 1) buildHit(this, E, at, dealt, crit, head);

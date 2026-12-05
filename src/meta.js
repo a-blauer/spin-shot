@@ -9,7 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { MAT, PIECE } from './jewels.js';
+import { MAT, PIECE, JEWEL_MAX, rankCost, rankMods } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
@@ -360,10 +360,19 @@ export const Meta = {
     // and a hybrid made with it comes apart: its other mod back at full rank (or that rank's spores if you have it at full
     // rank again), and the Myconid Bindings spent levelling it back.
     // (NOTES 277) one currency: Myconid Bindings, Psiloshards and ascension points a save holds become spores
+    // (NOTES 282) at a tenth of those rates: the user found 277's too generous. A save converted at the full rates gives
+    // nine tenths back: what it held is worked out from what it had found less what its hybrids' levels and evolves took
+    // (ascension points cannot be, and were next to none).
+    if ((S.curV | 0) === 1) {
+      let bl = (S.stats.bindsFound || 0); for (const g in (S.hybrid || {})) for (let L = 1; L < ((S.hybrid[g] && S.hybrid[g].lv) || 1); L++) bl -= bindCost(L);
+      const sl = (S.stats.shardsFound || 0) - Object.keys(S.evolved || {}).length, over = Math.round(0.9 * (Math.max(0, bl) * BIND_SPORES + Math.max(0, sl) * SHARD_SPORES));
+      if (over > 0) { const take = Math.min(over, S.spores || 0); S.spores = (S.spores || 0) - take; S.notes = (S.notes || []).concat(`Correction: the currency change paid ten times too much for bindings and shards. ${take.toLocaleString()} spores were taken back.`); }
+      S.curV = 2; dirty = true;
+    }
     if ((S.curV | 0) < 1) {
-      const back = (S.bindings || 0) * BIND_SPORES + (S.shards || 0) * SHARD_SPORES + (S.ap | 0) * AP_SPORES;
-      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Spores are the only currency now: the Lectern and the Forge take spores. Your bindings, shards and ascension points became ${back.toLocaleString()} spores.`); }
-      S.bindings = 0; S.shards = 0; S.ap = 0; S.curV = 1; dirty = true;
+      const back = Math.round(((S.bindings || 0) * BIND_SPORES + (S.shards || 0) * SHARD_SPORES + (S.ap | 0) * AP_SPORES) / 10);
+      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Spores are the only currency now: the Lectern takes spores. Your bindings, shards and ascension points became ${back.toLocaleString()} spores.`); }
+      S.bindings = 0; S.shards = 0; S.ap = 0; S.curV = 2; dirty = true;
     }
     if ((S.dmgV | 0) < 1) {
       const ranks = (lv) => { let c = 0; for (let r = 1; r < lv; r++) c += modCost(r); return c; }; let back = 0;
@@ -640,10 +649,10 @@ export const Meta = {
   setKey(gun, id) { if (!gun || (id && (!this.modLevel(id) || !modOf(id) || !modOf(id).key)) || this.gunLevelInfo(gun).level < KEY_AT) return false; S.keyGun = S.keyGun || {}; if (!id || S.keyGun[gun] === id) delete S.keyGun[gun]; else S.keyGun[gun] = id; dirty = true; this.save(); return true; },
   keyHomes(id) { const K = S.keyGun || {}; return Object.keys(K).filter((g) => K[g] === id && this.ownsGun(g)); },
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
-    const cap = this.gunSlots(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), seen = {}; let doubled = false;
-    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled)) return false; if (n === 2) doubled = true; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
+    const cap = this.gunSlots(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), twins = this.jewelRanks().get('twinMod') || 0, seen = {}; let doubled = 0;   // (NOTES 281) a ranked Crystal Ring: more mods may sit twice
+    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled >= Math.max(1, twins))) return false; if (n === 2) doubled++; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
   // the Crystal Ring (the Moss Ring until NOTES 218): a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
-  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && new Set(E).size === E.length && E.length < this.gunSlots(gun); },
+  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && E.length - new Set(E).size < Math.max(1, this.jewelRanks().get('twinMod') || 0) && E.length < this.gunSlots(gun); },
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
   // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
   bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
@@ -778,7 +787,12 @@ export const Meta = {
   wearJewel(id) { const P = PIECE[id]; if (!P || !this.jewelOwned(id)) return false; const W = this.worn(); if (P.kind === 'amulet') W.a = id; else { const have = W.r.filter((x) => x === id).length; if (have >= this.jewelOwned(id)) return false; if (W.r.length >= 2) W.r.shift(); W.r.push(id); } S.worn = W; dirty = true; this.save(); return true; },
   removeJewel(slot) { const W = this.worn(); if (slot === 'a') W.a = ''; else W.r.splice(slot | 0, 1); S.worn = W; dirty = true; this.save(); },
   jewelPerks() { const W = this.worn(), out = new Set(); for (const id of [...W.r, W.a]) if (id && PIECE[id].perk) out.add(PIECE[id].perk); return out; },
-  jewelMods() { const W = this.worn(), out = []; for (const id of [...W.r, W.a]) if (id) out.push(...PIECE[id].mods); return out; },
+  jewelMods() { const W = this.worn(), out = []; for (const id of [...W.r, W.a]) if (id) out.push(...rankMods(PIECE[id], this.jewelRank(id))); return out; },
+  // (NOTES 281) a piece's rank (every copy of it): 1 to JEWEL_MAX, raised at the Jeweler with its own materials and spores
+  jewelRank(id) { return this.jewelOwned(id) ? Math.max(1, Math.min(JEWEL_MAX, (S.jrank && S.jrank[id]) || 1)) : 0; },
+  jewelRanks() { const W = this.worn(), out = new Map(); for (const id of [...W.r, W.a]) if (id && PIECE[id].perk) out.set(PIECE[id].perk, Math.max(out.get(PIECE[id].perk) || 0, this.jewelRank(id))); return out; },
+  canRankJewel(id) { const P = PIECE[id], r = this.jewelRank(id); if (!P || !r || r >= JEWEL_MAX || !this.gnomeHome('forge')) return false; const C = rankCost(P, r); return this.gold() >= C.gold && Object.entries(C.mats).every(([m, n]) => this.matCount(m) >= n); },
+  rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); dirty = true; this.save(); return true; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
   // a gun's hybrid: { a, b, lv } or null. Made once, for good; the two mods go back to rank 1

@@ -56,4 +56,20 @@ export const PIECES = [
   P('a_rot', 'amulet', 'Rot Amulet', 'spellKillCd', 'Every kill made by a spell takes half a second off your spells\' cooldowns.', { garnet: 4, abbeygold: 4, willowtear: 6 }, 5000, 'gold', 'willowtear'),
 ];
 export const PIECE = Object.fromEntries(PIECES.map((p) => [p.id, p]));
+// (NOTES 281) ranks: a piece goes from rank 1 to 3 with more of its own materials (its cost again for rank 2, twice it
+// for rank 3) and spores (half again its price, then three times it). A plain ring's numbers grow (x1.5, x2; one more
+// dash or jump at rank 3, and at rank 2 a faster dash or a higher jump); a rule-changer does its thing harder: RANK_UP.
+export const JEWEL_MAX = 3;
+export const rankCost = (P, r) => ({ mats: Object.fromEntries(Object.entries(P.cost).map(([m, n]) => [m, n * (r >= 2 ? 2 : 1)])), gold: Math.round(P.gold * (r >= 2 ? 3 : 1.5)) });   // to go from rank r to r + 1
+const COUNT = { DashCharges: ['DashCooldown', 0.2], ExtraJumps: ['JumpPower', 0.15] };
+export const rankMods = (P, r) => { const out = []; for (const [k, v] of P.mods) { if (COUNT[k]) { out.push([k, v + (r >= 3 ? 1 : 0)]); if (r >= 2) out.push(COUNT[k]); } else out.push([k, v * (r >= 3 ? 2 : r >= 2 ? 1.5 : 1)]); } return out; };
+// what ranks 2 and 3 do, by perk (and the plain rings by their stat), in words
+export const RANK_UP = {
+  swapReload: ['two rounds', 'three rounds'], healAmmo: ['half again as much ammo', 'twice as much ammo'], critFree: ['two rounds back', 'three rounds back'],
+  castReload: ['every 12 seconds', 'every 9 seconds'], bounceFull: ['and bounces hit 15% harder', 'and bounces hit 30% harder'], contagion: ['to the three nearest', 'to the four nearest'],
+  twinMod: ['two mods may each sit twice', 'three mods may each sit twice'], pierceRamp: ['22% stronger', '30% stronger'], overkill: ['and a quarter more of it', 'and half as much again'],
+  killQ: ['three quarters of a second', 'a whole second'], spellElems: ['three times in four', 'every time'], killRounds: ['one for every 12 it holds', 'one for every 10 it holds'],
+  spellCrit: ['crits hit a quarter harder', 'crits hit half again as hard'], spellKillCd: ['three quarters of a second', 'a whole second'],
+};
+export const rankLine = (P, r) => { if (r < 2) return ''; if (P.perk && RANK_UP[P.perk]) return RANK_UP[P.perk][r - 2]; const M = rankMods(P, r); return M.map(([k, v]) => `${k} ${v < 1 && v > 0 ? '+' + Math.round(v * 100) + '%' : '+' + Math.round(v * 100) / 100}`).join(', '); };
 export const jewelPic = (id, size = 64) => `<img class="jwpic" src="ui/items/${id}.webp" alt="" width="${size}" height="${size}" draggable="false">`;
