@@ -3068,3 +3068,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - New character mod: Spell Focus (`spellpow`), +3 spell power a rank (+30 at rank 10). Picture: Elemental Damage's. It is in the drops and in "find every mod".
 - Explained: the loadout's class panel says "Spell power N on this level. Your Q and your spells hit with it" (and the Gunner's per-shot and the Mage's shield parts), that it grows with the level's power, and what Spell Focus adds. The stat sheet already lists it.
 - Test `r305_sp.json`: Bomber, level 10, Spell Focus rank 5: base 78, +15, 93 (×1.19 on spells); the panel says 93.
+
+## 306. The older classes' ability is on hold Q
+- The user: for the newer classes, their F ability should be the hold Q ability.
+- (The ability key was Z since NOTES 151; F is use and talk.) For a class with an ability (Brawler, Engineer, Sniper, Bomber; the Gunslinger until NOTES 307), holding Q now uses it, and their Q blast (Haymaker, Arc Wrench, Stock Bash, Powder Burst) moved to Z. The Gunner and the Mage keep their blast on hold Q. A tap of Q is still the quick melee.
+- HUD: the blast shows its key (Z for these classes); the controls list says HOLD Q for the ability and Z for the blast. The class lists in the loadout say the same, and the Training Yard's F row is labelled Q.
+- Test `r306_q.json`: Brawler hold Q: Bull Rush; Z: the blast. Gunner hold Q: the blast.

@@ -470,10 +470,11 @@ export class Player {
     if (In.slide) this.onSlidePressed();
     if (In.slideUp) this.onSlideReleased();
     if (In.dash && !menu) this.doDash();
-    if (In.grapple && !menu) this.useAbility();
+    // (NOTES 306) the five older classes: their ability is on hold Q (the Gunner and the Mage have none: theirs is the blast), and their Q blast moves to Z
+    if (In.grapple && !menu) { if (this.cls.ability && !FEAT.melee) this.castMelee(); else this.useAbility(); }
     if (In.reload && !menu && !this.wield) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
-    if (In.melee && !menu) { if (FEAT.melee) this.meleeBuffer = 0.3; else this.castMelee(); }   // Q: the class's melee spell (NOTES 131)
+    if (In.melee && !menu) { if (FEAT.melee) this.meleeBuffer = 0.3; else if (this.cls.ability) this.useAbility(); else this.castMelee(); }   // hold Q: the class's melee spell (NOTES 131), or its ability (NOTES 306)
     if (In.quick && !menu) this.quickMelee();   // V: the class's quick melee (NOTES 151)
     if (this.flowWin > 0) this.flowWin -= dt;
     if (this.flowT > 0) { this.flowT -= dt; if (this.flowT <= 0) this.flow = 0; }
