@@ -777,7 +777,8 @@ export class Game {
     if (this.hitstop > 0) { this.hsRun = (this.hsRun || 0) + dt; if (this.hsRun > 0.3 && this.hitstop < 0.25) this.hitstop = 0; } else this.hsRun = Math.max(0, (this.hsRun || 0) - dt * 2);
     if (this.hitstop > 0) { this.hitstop -= dt; dt *= 0.15; }
     // in the village nothing is fought: no shooting, no aiming, no blades, grenades or class abilities, only walking about
-    if (this.village && this.village.on) { input = Object.assign({}, input, { fire: false, aim: false, firePressed: 0, reload: 0, melee: 0, wield: 0, grenade: 0, barricade: 0, grapple: 0, next: 0, prev: 0, back: 0, choice: [0, 0, 0, 0] }); this.village.tick(dt); }
+    if (this.village && this.village.on) { const rg = this.village.rng && this.village.rng.on;   // (NOTES 323) at the Firing Range your guns work: shoot, aim, reload, change guns
+      input = Object.assign({}, input, rg ? { melee: 0, wield: 0, grenade: 0, barricade: 0, grapple: 0, back: 0, choice: [0, 0, 0, 0] } : { fire: false, aim: false, firePressed: 0, reload: 0, melee: 0, wield: 0, grenade: 0, barricade: 0, grapple: 0, next: 0, prev: 0, back: 0, choice: [0, 0, 0, 0] }); this.village.tick(dt); }
     if (this.village && this.village.on) this.audio.music(this.village.nearCasino() ? 'casino' : 'village'); else
     this.audio.music(this.phase === 'GameOver' ? 'off' : this.final && this.final.active ? 'boss' : this.phase === 'Round' ? (this.boss && !this.boss.dead ? 'boss' : 'fight') : 'calm');
     this.tickCasino(dt);
@@ -840,7 +841,7 @@ export class Game {
   // fallen out of the world) is taken out where you cannot see it, and if it came from the spawner its place is given
   // back, so a fresh one comes in by the fair rule. Bosses and things that stand where they are put are never taken.
   recycle(E) {
-    if (!E || E.dead || E.isBoss || E.raidHeart || E.ai === 'Totem') return false;
+    if (!E || E.dead || E.isBoss || E.raidHeart || E.rangeTarget || E.ai === 'Totem') return false;
     E.dead = true; E.remove = true; if (E.puppet) E.puppet.visible = false;
     if (E.fromSpawner && this.spawned > 0) this.spawned--;
     return true;

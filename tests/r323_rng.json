@@ -1,0 +1,4 @@
+{"w":1280,"h":720,"query":"&map=6","steps":[{"js":"const g=__dmh;g.tip=()=>{};__sim(10);g.villageRT.enter();__sim(30);'v'"},{"wait":1500},
+{"js":"(()=>{const g=__dmh,V=g.villageRT,P=g.player; const [x,z]=V.w(-3450,1040); P.pos.set(x,30,z); P.vel.set(0,0,0); P.yaw=Math.PI/2; P.pitch=-0.02; __sim(20,{}); const R=V.rng; return JSON.stringify({on:R.on, guns:P.weapons.filter(S=>S.def>=0).map(S=>g.data.weapons[S.def].name), dummies:R.slots.length, alive:R.slots.filter(s=>s.E&&!s.E.dead).length})})()"},
+{"js":"(()=>{__sim(240,{fire:true}); const R=__dmh.villageRT.rng; return JSON.stringify({total:Math.round(R.meter.total), avg:Math.round(R.meter.avg())})})()"},{"wait":300},{"shot":"r323_fp.png"},
+{"js":"(()=>{const g=__dmh,V=g.villageRT,P=g.player; const [x,z]=V.w(-2500,900); P.pos.set(x,30,z); __sim(10,{}); return JSON.stringify({on:V.rng.on, vmHidden:g.vm.hidden, left:g.enemies.filter(E=>!E.dead).length})})()"}]}

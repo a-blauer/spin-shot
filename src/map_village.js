@@ -29,6 +29,10 @@ export const VSIZE = 3000;   // the walkable square, half its side
 const STREAM_Y = -1850, GATE = [0, 2600], CASINO = [2250, 0];
 const SHOP = [-1650, 0], FORGE = [-1800, -1250], HOME = [-1950, 1650], GROVE = [1550, 1700], YARD = [1500, -2750], FIRE = [900, -1000];
 const LECT = [GROVE[0] - 420, GROVE[1]];
+// (NOTES 323) the Firing Range: a long fenced field out past the west edge, reached by a road from the square. You stand
+// behind the firing line at its east end and shoot west down four lanes at target dummies; the town counts what you deal
+const RNG = { x0: -6300, x1: -3300, y0: 340, y1: 1460, line: -3650, cy: 900 };
+const RLANES = [490, 760, 1040, 1310];
 // the Hall of Records: Penwick's stall on the lawn north-west of the square, its front to the well
 const RECS = [-700, 640], RECA = Math.atan2(-RECS[1], -RECS[0]), RF = [Math.cos(RECA), Math.sin(RECA)], RS = [-Math.sin(RECA), Math.cos(RECA)];
 const RL = (u, v) => [RECS[0] + u * RF[0] + v * RS[0], RECS[1] + u * RF[1] + v * RS[1]];   // u toward the well, v across   // the grove is a ring of stones round a pool; the lectern stands on its west shore
@@ -46,12 +50,12 @@ const PATHS = [
   [[[-SQ - 25, 0], [SHOP[0] + 660, 0]], 360], [[[SQ + 25, 0], [CASINO[0] - 1130, 0]], 400],
   [[[-150, 950], [-650, 1180], [HOME[0] + 830, HOME[1] - 90]], 280], [[[150, 950], [650, 1250], [LECT[0] - 150, LECT[1] - 60]], 280],
   [[[-150, -1000], [-700, -1100], [FORGE[0] + 650, FORGE[1]]], 300], [[[-990, -60], [-1150, -330], [-1700, -560], [COTS[1][0] + 280, COTS[1][1]]], 240],
-  [[[150, -1000], [FIRE[0] - 260, FIRE[1]]], 260], [[[150, -2660], [700, -2670], [YARD[0] - 420, YARD[1] + 90]], 260], [[[-150, -2890], [COTS[0][0] + 280, COTS[0][1]]], 220],
+  [[[150, -1000], [FIRE[0] - 260, FIRE[1]]], 260], [[[-650, 1180], [-1100, 960], [-2000, 950], [-2600, 900], [RNG.line + 60, RNG.cy]], 280], [[[150, -2660], [700, -2670], [YARD[0] - 420, YARD[1] + 90]], 260], [[[-150, -2890], [COTS[0][0] + 280, COTS[0][1]]], 220],
 ];
 // what a giant's roots must not run into: [x, y, r]
 const STRUCTS = [[0, 0, 760], [SHOP[0], SHOP[1], 720], [RECS[0], RECS[1], 430], [FORGE[0], FORGE[1], 560], [-1900, -1700, 360], [HOME[0], HOME[1], 520], [HOME[0] + 610, HOME[1], 480], [HOME[0] - 800, HOME[1] - 150, 430],
   [CASINO[0], CASINO[1], 1300], [GATE[0], GATE[1], 760], [0, 3300, 1300], [-1050, 2600, 480], [1050, 2600, 480], [GROVE[0], GROVE[1], 600], [YARD[0], YARD[1], 580], [FIRE[0], FIRE[1], 340],
-  [0, WELCOME, 420], [GIANTS_LADDER[0], GIANTS_LADDER[1], 160], [-450, ARCH_S, 200], [450, ARCH_S, 200], [-470, ARCH_N, 200], [470, ARCH_N, 200]].concat(COTS.map(([x, y, , r]) => [x, y, r * 2.3]));
+  [0, WELCOME, 420], [-3500, RNG.cy, 700], [-4500, RNG.cy, 700], [-5500, RNG.cy, 700], [-6300, RNG.cy, 700], [GIANTS_LADDER[0], GIANTS_LADDER[1], 160], [-450, ARCH_S, 200], [450, ARCH_S, 200], [-470, ARCH_N, 200], [470, ARCH_N, 200]].concat(COTS.map(([x, y, , r]) => [x, y, r * 2.3]));
 const distSeg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
 const pathDist = (x, y) => { let d = Infinity; for (const [pts, w] of PATHS) for (let j = 1; j < pts.length; j++) d = Math.min(d, distSeg(x, y, pts[j - 1], pts[j]) - w / 2); return d; };
 // which of a giant's roots to leave out: any that would run into a building, or lie low across a path
@@ -88,6 +92,7 @@ export const VSPOTS = {
   // the market cart, one with the standing stones
   folk: [[-150, -205, -1.39], [95, -250, 1.75], [1990, -1330, 0.15], [FIRE[0] + 255, FIRE[1] + 52, 1.37], [560, 920, 1.02], [GROVE[0] - 140, GROVE[1] - 560, -2.6]],
   fire: FIRE,
+  range: { ...RNG, lanes: RLANES, sign: [RNG.x1 - 40, RNG.cy] },   // (NOTES 323) village.js stands the targets and hands you your guns here
   signs: [],   // painted signs: { kind, o, at: [x, y, z], face: [x, y], h, glow } (filled in as the village is built; hung by village.js)
   smoke: [],   // chimney tops, for the smoke
 };
@@ -456,6 +461,35 @@ export function buildVillage(M, cx, cy) {
         VSPOTS.signs.push({ kind: 'wood', o: { style: 'yard', text: 'Training Yard', sub: 'Old Hobnail teaches every class', w: 1100, h: 260, seed: 21 }, at: [gx, gy, 330], face: [-1, 0], h: 70 }); Box(V(gx, gy, 372), V(14, 420, 14), 0x3a2a1e, false, false); }
       avoid.push([x, y, R0 + 160]); bodies.push([x, y, 300, 900]); }
 
+    // ---- the Firing Range (NOTES 323): out through a gap in the west thicket, a long field fenced on both sides, a
+    // packed-earth floor, a firing line of benches and lane screens at the east end, four lanes running west to a bank
+    // of earth and hay at the far end. Village.js stands the dummies in the lanes and puts your guns in your hands here.
+    { const { x0, x1, y0, y1, line, cy } = RNG, L = x1 - x0, W0 = y1 - y0, wood = 0x6a4a2e, woodD = 0x4a3422;
+      avoid.push([x1 + 100, cy, 650]); for (let x = x1; x > x0; x -= 500) avoid.push([x, cy, 700]);   // nothing grows in the field or the gap into it
+      Box(V((x0 + x1) / 2, cy, 2), V(L, W0, 4), 0x9a8460, false, false); Box(V((line + x1) / 2, cy, 4), V(x1 - line, W0, 2), 0xb09a70, false, false);   // the floor; the shooting bay a lighter sand
+      for (const ly of RLANES.slice(0, -1).map((v, i) => (v + RLANES[i + 1]) / 2)) Box(V((x0 + line) / 2, ly, 4.5), V(line - x0, 10, 1), 0xd8c8a0, false, false);   // white lines between the lanes
+      // the fences either side, with posts and lanterns
+      for (const fy of [y0, y1]) { for (let x = x1 - 150; x > x0 + 100; x -= 300) S(fence(300, 0xd8ccb0, 100), x, fy, 0, 0);
+        for (let x = x1 - 300; x > x0 + 200; x -= 900) { Cyl(V(x, fy, 140), 16, 280, woodD, true, false); lit(x, fy + (fy === y0 ? 30 : -30), 300, { r: 1, g: 0.8, b: 0.5 }, 1000); } }
+      // the firing line: a bench in each lane, screens between the lanes, a roof of planks over the bay
+      RLANES.forEach((ly, i) => { S(table(200, 80, wood, woodD), line + 30, ly, 0, 90); if (i < RLANES.length - 1) { const sy = (ly + RLANES[i + 1]) / 2; Box(V(line + 60, sy, 90), V(150, 10, 180), woodD, true, true); } });
+      for (const sx of [line - 20, x1 - 40]) for (const sy of [y0 + 30, y1 - 30]) Cyl(V(sx, sy, 170), 22, 340, woodD, true, false);
+      Box(V((line + x1) / 2 - 10, cy, 346), V(x1 - line + 60, W0 + 40, 12), 0x5a3e28, false, true); for (let k = 0; k < 6; k++) Box(V((line + x1) / 2 - 10, y0 + 30 + k * (W0 - 60) / 5, 353), V(x1 - line + 60, 16, 3), 0x4a3220, false, false);
+      for (const ly of RLANES) lit((line + x1) / 2, ly, 320, { r: 1, g: 0.82, b: 0.52 }, 700);
+      // the guns on the racks at the back of the bay, crates of rounds
+      S(gunRack(420, 5, 3), x1 - 260, y0 + 40, 0, 90); S(gunRack(420, 5, 4), x1 - 260, y1 - 40, 0, -90);   // along the fences, clear of the way in
+      for (const [u, v] of [[x1 - 150, y0 + 70], [x1 - 220, y0 + 80], [x1 - 160, y1 - 70]]) { S(crate(70, Math.round(u + v)), u, v, 0, (u * 7) % 40); Solid(V(u, v, 35), V(70, 70, 70), false); }
+      // the bank at the far end: earth, and hay bales along its foot; straw butts behind each lane's last target
+      S(hill(900, 380, 420, 0x6a7a3a), x0 - 40, cy, -40, 90);
+      for (let k = 0; k < 6; k++) { const [kk, bb] = hay(0xd8bc6e); Shape(kk, bb, V(x0 + 160, y0 + 120 + k * (W0 - 240) / 5, 0), R(0, 90, 0)); }
+      for (const ly of RLANES) S(archeryButt(), x0 + 330, ly, 0, 0);
+      // the lane boards: how far each lane's targets stand from the firing line
+      [6, 12, 16, 25].forEach((m, i) => VSPOTS.signs.push({ kind: 'wood', o: { style: 'lane' + m, text: `${m} m`, sub: '', w: 360, h: 150, seed: 40 + i }, at: [line - m * 100 + 10, RLANES[i] + 112, 120], face: [1, 0], h: 40 }));
+      // the way in: two lamp posts and the board over the road
+      { const gx = x1 + 60; for (const sd of [-1, 1]) post(gx, cy + sd * 260, 360, 1, true);
+        VSPOTS.signs.push({ kind: 'wood', o: { style: 'range', text: 'Firing Range', sub: 'test your guns', w: 1100, h: 260, seed: 27 }, at: [gx, cy, 330], face: [1, 0], h: 70 }); Box(V(gx, cy, 372), V(14, 540, 14), 0x3a2a1e, false, false); }
+      bodies.push([(x0 + x1) / 2, cy, 400, 400]); }
+
     // ---- the Lucky Toadstool: a giant cap on twisted roots at the end of the east street, a wooden floor, lamps under the
     // gills, the tables
     if (!FEAT.casino) buildMycelarium();
@@ -653,7 +687,7 @@ export function buildVillage(M, cx, cy) {
     for (const [x, y, h, r, , yaw] of COTS) { const ya = (yaw * Math.PI) / 180, d = r * 1.12 / Math.cos(Math.PI / 8) + 46; for (const sd of [-1, 1]) { const a = ya + sd * 1.15; bed(x + Math.cos(a) * d, y + Math.sin(a) * d, yaw + sd * 66, 110, [0xf08aa8, 0xa070d0, 0xf6d04a], 3, Math.round(x / 10) + sd); } }
     bed(SHOP[0] + 280, SHOP[1] - 300, -30, 150, [0xff8a4a, 0xf6d04a], 3, 9); bed(SHOP[0] + 280, SHOP[1] + 300, 30, 150, [0xf08aa8, 0xa070d0], 3, 10);
     // drifts of wildflowers: one colour leading, another through it, in the open meadows
-    for (const [x, y, r, c1, c2, n] of [[1350, -650, 260, 0xf6d04a, 0xffffff, 12], [-450, -2450, 220, 0xa070d0, 0xf08aa8, 10], [620, -3000, 170, 0xffffff, 0xf6d04a, 8], [1800, 2480, 190, 0x6a9ae0, 0xffffff, 9], [-2250, 1000, 220, 0xf08aa8, 0xffffff, 10], [-2450, -1350, 200, 0xf6d04a, 0xff8a4a, 9], [600, 1950, 180, 0xffffff, 0xa070d0, 8]]) {
+    for (const [x, y, r, c1, c2, n] of [[1350, -650, 260, 0xf6d04a, 0xffffff, 12], [-450, -2450, 220, 0xa070d0, 0xf08aa8, 10], [620, -3000, 170, 0xffffff, 0xf6d04a, 8], [1800, 2480, 190, 0x6a9ae0, 0xffffff, 9], [-2300, 420, 220, 0xf08aa8, 0xffffff, 10], [-2450, -1350, 200, 0xf6d04a, 0xff8a4a, 9], [600, 1950, 180, 0xffffff, 0xa070d0, 8]]) {
       for (let i = 0; i < n; i++) { const a = rr(0, 6.28), d = r * Math.sqrt(rnd()), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!clear(px, py, 10)) continue; if (i % 5 === 0) { const [k, b] = flower(70, c2, 0xf6c43a, i, 6); Shape(k, b, V(px, py, 0), R(0, rr(0, 360), 0), 0xffffff, rr(0.9, 1.2)); } else S(flowerClump(i % 2 ? 36 : 46, c1, c2, i), px, py, 0, rr(0, 360)); }
       for (let i = 0; i < 6; i++) { const a = rr(0, 6.28), d = r * Math.sqrt(rnd()) * 1.2, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!clear(px, py, 10)) continue; const [k, b] = grassTuft(45, i); Shape(k, b, V(px, py, 0), R(0, rr(0, 360), 0)); } }
     // the road verges: tufts and the odd fern in clumps, thicker away from the square, none in front of a door
@@ -663,11 +697,11 @@ export function buildVillage(M, cx, cy) {
     // grass round the foot of every house and the counters, where nobody walks
     for (const [x, y, ax, ay, n] of [[SHOP[0], SHOP[1], 400, 400, 10], [FORGE[0], FORGE[1], 350, 290, 8], [HOME[0], HOME[1], 400, 330, 10], [COTS[0][0], COTS[0][1], 310, 310, 8], [COTS[1][0], COTS[1][1], 310, 310, 8]]) for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rr(-0.2, 0.2), px = x + Math.cos(a) * ax, py = y + Math.sin(a) * ay; if (pathDist(px, py) < 20 || onStream(px, py) || !clear(px, py, 4)) continue; const [kk, bb] = grassTuft(50, i); Shape(kk, bb, V(px, py, 0), R(0, rr(0, 360), 0)); }
     // a few mossy logs lying where they fell, at the edges
-    for (const [x, y, yaw, L] of [[-2550, 950, 30, 300], [2650, -800, 80, 280], [-700, -3150, 10, 260], [2400, 1250, 150, 240]]) plant(x, y, 160, () => { const [k, b] = mossLog(L, Math.round(x)); Shape(k, b, V(x, y, 0), R(0, yaw, 0)); Solid(V(x, y, 30), V(L * 0.8, 60, 60), true, yaw); });
+    for (const [x, y, yaw, L] of [[-2650, 330, 30, 300], [2650, -800, 80, 280], [-700, -3150, 10, 260], [2400, 1250, 150, 240]]) plant(x, y, 160, () => { const [k, b] = mossLog(L, Math.round(x)); Shape(k, b, V(x, y, 0), R(0, yaw, 0)); Solid(V(x, y, 30), V(L * 0.8, 60, 60), true, yaw); });
 
     // ---- the wood round the hollow: more giants' trunks and firs, fading into the haze
     for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2 + rr(-0.03, 0.03), d = rr(3800, 5200), ca = Math.cos(a), sa = Math.sin(a), k = Math.max(Math.abs(ca), Math.abs(sa)), x = (ca / k) * d, y = (sa / k) * d;
-      if (GIANTS.some(([gx, gy, , gr]) => Math.hypot(x - gx, y - gy) < (i % 4 === 0 ? 2600 : gr * 3.4))) { rr(0, 1); rr(0, 1); rr(0, 1); continue; }
+      if (GIANTS.some(([gx, gy, , gr]) => Math.hypot(x - gx, y - gy) < (i % 4 === 0 ? 2600 : gr * 3.4)) || (x < RNG.x1 + 300 && x > RNG.x0 - 900 && y > RNG.y0 - 700 && y < RNG.y1 + 700)) { rr(0, 1); rr(0, 1); rr(0, 1); continue; }
       if (i % 4 === 0) S(giantTree(rr(4200, 5600), rr(380, 520), 10 + (i % 7), 0x3a6230), x, y, 0, rr(0, 360)); else { const fir = rnd() < 0.45, h = fir ? rr(1300, 1900) : rr(1100, 1600); S(tree(h, [VC.leaf3, 0x3e6a2c, VC.leaf][i % 3], i, fir ? 1 : 0), x, y, 0, rr(0, 360)); } }
     // ---- the far hills, a blue haze of ridges
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + rr(-0.1, 0.1), d = rr(10000, 13000); S(hill(rr(4000, 7000), rr(2500, 4000), rr(1600, 3200), [0x5a8a3e, 0x669644, 0x527a38][i % 3]), Math.cos(a) * d, Math.sin(a) * d, -400, (a * 180) / Math.PI); }
@@ -682,6 +716,9 @@ export function buildVillage(M, cx, cy) {
         hung.push([px, py]); hang(px, py, top, z, col);
       } }
     // ---- the edge: nobody walks out of the hollow
-    for (const s of [-1, 1]) { Blocker(V(s * (VSIZE + 400), 0, 1500), V(200, VSIZE * 2 + 1200, 3000)); Blocker(V(0, s * (VSIZE + 400), 1500), V(VSIZE * 2 + 1200, 200, 3000)); }
+    for (const s of [-1, 1]) { if (s > 0) Blocker(V(s * (VSIZE + 400), 0, 1500), V(200, VSIZE * 2 + 1200, 3000)); Blocker(V(0, s * (VSIZE + 400), 1500), V(VSIZE * 2 + 1200, 200, 3000)); }
+    // (NOTES 323) the west edge has a gap where the road goes out to the Firing Range, and the range is walled on its three other sides
+    { const E = -(VSIZE + 400), lo = -(VSIZE + 600), hi = VSIZE + 600; Blocker(V(E, (lo + RNG.y0) / 2, 1500), V(200, RNG.y0 - lo, 3000)); Blocker(V(E, (RNG.y1 + hi) / 2, 1500), V(200, hi - RNG.y1, 3000));
+      Blocker(V((RNG.x0 + E) / 2 - 100, RNG.y0 - 100, 1500), V(E - RNG.x0 + 200, 200, 3000)); Blocker(V((RNG.x0 + E) / 2 - 100, RNG.y1 + 100, 1500), V(E - RNG.x0 + 200, 200, 3000)); Blocker(V(RNG.x0 - 100, RNG.cy, 1500), V(200, RNG.y1 - RNG.y0 + 400, 3000)); }
   });
 }

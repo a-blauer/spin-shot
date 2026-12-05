@@ -16,6 +16,7 @@ import { CasinoRigs } from './casino_world.js';
 import { FEAT } from './data.js';
 import { Net } from './net.js';
 import { GNOME_LOOK, gnomeOf } from './town.js';
+import { Meter } from './range.js';
 
 // the people of the village, dressed from the same wardrobe as you
 const look = (o) => { const L = Object.assign({}, DEFAULT_LOOK, o); for (const k of Object.keys(o)) if (COSMETICS[k] && !COSMETICS[k].some((I) => I.id === o[k])) L[k] = DEFAULT_LOOK[k]; return L; };
@@ -53,6 +54,7 @@ export class Village {
   constructor(game) {
     this.g = game; this.on = false; this.built = false; this.people = []; this.uses = []; this.t = 0;
     this.A = ARENAS[VILLAGE_IDX];
+    this.rng = { on: false, slots: [], meter: new Meter(), seen: new Map(), saved: null };   // (NOTES 323) the Firing Range
   }
   // local village coordinates to the world (three.js x, z)
   w(x, y) { return [this.A.c[0] + x, this.A.c[1] + y]; }
@@ -79,6 +81,7 @@ export class Village {
   }
   // leaving for a run: the village stays built, its people and stations hidden
   leave() {
+    this.rangeOut();
     const g = this.g; this.on = false; g.village = null; g.env.noSky = !!g.map.noSky;
     for (const p of this.people) p.root.visible = false; for (const I of this.uses) { I.enabled = false; I.group.visible = false; } for (const M of this.signs || []) M.visible = false; if (this.rigs) this.rigs.visible = false;
     g.vm.hidden = false; if (this.mark) this.mark.visible = false;
@@ -140,6 +143,7 @@ export class Village {
     if (!this.on) return;
     const g = this.g, P = g.player, t = (this.t += dt);
     if (P.health < P.maxHealth) P.health = P.maxHealth;
+    this.tickRange(dt);
     if (this.gate) tickPortal(this.gate, g, dt);
     // people: an easy idle; they turn to face you when you come near, and say hello once in a while
     for (const p of this.people) {
@@ -168,6 +172,49 @@ export class Village {
       while (this.fl >= 1) { this.fl -= 1; const a = Math.random() * 6.28, r = Math.random() * 26; g.fx.add({ pos: new THREE.Vector3(fx + Math.cos(a) * r, 22, fy + Math.sin(a) * r), vel: new THREE.Vector3((Math.random() - 0.5) * 20, 90 + Math.random() * 70, (Math.random() - 0.5) * 20), drag: 0.6, life: 0.5 + Math.random() * 0.4, size0: 34 + Math.random() * 20, size1: 6, c0: [1, 0.72, 0.3, 0.95], c1: [1, 0.3, 0.08, 0], tex: 'FX_Flame', kind: 'add', glow: 1.6 }); if (Math.random() < 0.12) g.fx.add({ pos: new THREE.Vector3(fx, 40, fy), vel: new THREE.Vector3((Math.random() - 0.5) * 60, 150 + Math.random() * 120, (Math.random() - 0.5) * 60), drag: 0.3, life: 1.4, size0: 5, size1: 2, c0: [1, 0.8, 0.4, 1], c1: [1, 0.4, 0.1, 0], tex: 'FX_Glow', kind: 'add', glow: 2 }); } }
     // the casino hums when you are near it
     if (FEAT.casino && g.audio && g.audio.loop) { const [cx, cy] = this.w(VSPOTS.casino.c[0], VSPOTS.casino.c[1]), d = Math.hypot(P.pos.x - cx, P.pos.z - cy); g.audio.loop('S_AmbCasino', Math.max(0, Math.min(0.35, (2600 - d) / 3000))); }
+  }
+  // ---- the Firing Range (NOTES 323): step past its gate and your loadout's guns are in your hands, the lanes fill with
+  // dummies that never fall, and the damage you deal is counted (hud.js draws the count); step back out and the guns go away
+  inRange() { const R = VSPOTS.range, P = this.g.player, x = P.pos.x - this.A.c[0], y = P.pos.z - this.A.c[1]; return !!R && x < R.x1 + 40 && x > R.x0 - 200 && y > R.y0 - 60 && y < R.y1 + 60; }
+  tickRange(dt) {
+    const g = this.g, R = this.rng, inR = this.inRange() && !g.player.dead;
+    if (inR && !R.on) this.rangeIn(); else if (!inR && R.on) this.rangeOut();
+    if (!R.on) return;
+    for (const S of R.slots) { const E = S.E;
+      if (E && !E.dead) { E.pos.x = S.at.x; E.pos.z = S.at.z; if (E.vel) { E.vel.x = 0; E.vel.z = 0; } E.attackDamage = 0; if (E.health < E.maxHealth * 0.2) E.health = E.maxHealth * 0.5; }
+      else { S.deadT = (S.deadT || 0) + dt; if (S.deadT > 1) { S.E = this.rangeDummy(S.at); S.deadT = 0; } } }
+    let dmg = 0;
+    for (const S of R.slots) { const E = S.E; if (!E) continue; const was = R.seen.get(E), now = E.dead ? 0 : E.health; if (was !== undefined && was > now) dmg += was - now; R.seen.set(E, now); }
+    for (const E of R.seen.keys()) if (!g.enemies.includes(E)) R.seen.delete(E);
+    R.meter.add(g.time || 0, dmg, 0);
+  }
+  rangeDummy(at) {
+    const g = this.g, def = (g.map && g.map.enemies && g.map.enemies[0]) || 0, E = g.spawnEnemy(def, at.clone(), false, -1, 1, 1, 0, false);
+    E.rangeTarget = true; E.noDrops = true; E.attackDamage = 0; E.maxHealth = 1e9; E.health = 5e8; E.emerge = 0;   // never at full health (no first-hit bonuses), never falls
+    this.rng.seen.set(E, E.health); return E;
+  }
+  rangeIn() {
+    const g = this.g, P = g.player, R = this.rng, RS = VSPOTS.range; R.on = true;
+    R.saved = { w: P.weapons.map((S) => Object.assign({}, S)), active: P.active };
+    if (!P.cls || P.cls.id !== Meta.cls()) P.setClass(Meta.cls());
+    const picks = Meta.loadout().map((n) => g.data.weapons.findIndex((w) => w.name === n)).filter((i) => i >= 0);
+    if (P.cls.id === 'sniper') { const si = g.data.weapons.findIndex((w) => w.name === 'Intervention'); if (si >= 0 && !picks.includes(si)) picks.push(si); }
+    P.weapons.forEach((S) => { S.def = -1; S.cores = []; S.mods = []; S.sg = null; }); P.active = 0;
+    for (const d of picks.length ? picks : [0]) P.giveWeapon(d);
+    P.switchTo(0); P.refillAll(); P.recompute(); g.vm.hidden = false; g.vm.setWeapon(P.weapons[0].def, 0, false);
+    // the dummies: one close, three side by side (splash), four in a row (pierce), one far off
+    const lay = [[[6, 0]], [[12, -70], [12, 0], [12, 70]], [[16, 0], [17.2, 0], [18.4, 0], [19.6, 0]], [[25, 0]]];
+    R.slots = [];
+    lay.forEach((L, i) => { for (const [m, off] of L) { const [x, z] = this.w(RS.line - m * 100, RS.lanes[i] + off), at = new THREE.Vector3(x, 0, z); R.slots.push({ at, E: this.rangeDummy(at), deadT: 0 }); } });
+    R.meter.reset();
+    g.hud.toast('Firing Range: you have your loadout guns. The damage you deal is counted at the top left. Walk out to put them away.', '#ffd27a');
+  }
+  rangeOut() {
+    const R = this.rng; if (!R.on) return; R.on = false; const g = this.g, P = g.player;
+    for (const S of R.slots) { const E = S.E; if (E && !E.dead) { E.dead = true; E.remove = true; if (E.puppet) E.puppet.visible = false; } }
+    R.slots = []; R.seen.clear();
+    if (R.saved) { R.saved.w.forEach((o, i) => { if (P.weapons[i]) Object.assign(P.weapons[i], o); }); P.active = R.saved.active; R.saved = null; P.recompute(); }
+    if (this.on) g.vm.hidden = true;
   }
   // ---- the casino, live: sit down at a game (stand at it, look at the table), tell the party what you play, and show
   // what they play on the same tables

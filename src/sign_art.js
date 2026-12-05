@@ -194,7 +194,9 @@ const BOARD = {
   porch: { shape: 'oval', ground: ['#7c4a22', '#45260e'], frame: ['#e9d9b0', '#b8a072'], gilt: true, lead: 'Dressing', name: 'Porch', emblem: 'mirror' },
   welcome: { shape: 'arch', ground: ['#6a4220', '#3a2210'], frame: ['#2a1a0e', '#140a04'], gilt: true, lead: 'welcome to', name: 'Thimblewick', emblem: 'toad', wide: true },
   cashier: { shape: 'chamfer', ground: ['#6e1f18', '#3a0c08'], frame: ['#2a1a0e', '#140a04'], gilt: true, name: 'Cashier', emblem: 'coins' },
+  range: { shape: 'pennant', ground: ['#7a2a1c', '#3e120a'], frame: ['#e9d9b0', '#b8a072'], gilt: true, lead: 'Firing', name: 'Range', emblem: 'target' },   // (NOTES 323)
 };
+for (const m of [6, 12, 16, 25]) BOARD['lane' + m] = { shape: 'chamfer', ground: ['#5a3e26', '#2e1e10'], frame: ['#2a1a0e', '#140a04'], gilt: false, name: `${m} m` };   // the lane boards at the range
 export const boardOf = (style) => BOARD[style];
 
 export function paintFancy(style, o) {

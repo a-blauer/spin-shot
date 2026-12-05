@@ -327,15 +327,33 @@ export class Hud {
       this.text(gold, x + w - 20 * S, 75 * S, 38 * S, '#d8f0a0', 'right', F_BIG, 400, 0.06);
       const c = Meta.contract();
       if (c) this.text(`Contract: ${c.title}`, W - 40 * S, 124 * S, 18 * S, '#bfe8ff', 'right', F_TXT, 700, 0.1);
-      // a small dot in the middle
-      g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(W / 2, H / 2, 3 * S, 0, Math.PI * 2); g.fill();
+      const RG = game.village.rng && game.village.rng.on;
+      if (RG) this.drawRangeHud(game, P, W, H, S, dt);   // (NOTES 323) the Firing Range: your gun, its sights and the damage count
+      else { g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(W / 2, H / 2, 3 * S, 0, Math.PI * 2); g.fill(); }   // a small dot in the middle
       this.drawPrompt(game, P, W, H, S);
-      this.text('WASD walk  ·  Space jump  ·  Shift dash  ·  E use  ·  Esc menu', W / 2, H - 30 * S, 17 * S, 'rgba(255,244,220,0.7)', 'center', F_TXT, 700, 0.14);
+      this.text(RG ? 'Left click shoot  ·  Right click aim  ·  R reload  ·  Mouse wheel change gun  ·  Walk out to leave' : 'WASD walk  ·  Space jump  ·  Shift dash  ·  E use  ·  Esc menu', W / 2, H - 30 * S, 17 * S, 'rgba(255,244,220,0.7)', 'center', F_TXT, 700, 0.14);
     }
     this.drawTip(dt, W, H, S, busy);
     this.drawBanners(dt, W, H, S, busy, busy);
     this.drawToasts(dt, W, H, S, busy);
     if (mode === 'paused') { g.fillStyle = 'rgba(10,6,10,0.62)'; g.fillRect(0, 0, W, H); }
+  }
+
+  // (NOTES 323) the Firing Range in the village: the gun's own sights and ammo, the numbers off the dummies, and a board
+  // with what you are dealing now, on average since your first hit, and the best second
+  drawRangeHud(game, P, W, H, S, dt) {
+    const M = game.village.rng.meter, fmt = (v) => Math.round(v).toLocaleString();
+    if (game.vm.scoped) this.drawScope(W, H, S);
+    this.drawFloaters(game, dt);
+    this.drawCrosshair(game, P, W, H, S);
+    this.drawWeapon(game, P, W, H, S);
+    const x = 40 * S, y = 130 * S, w = 330 * S, h = 150 * S;
+    this.panel(x, y, w, h, 'rgba(255,210,122,0.55)', 'rgba(20,14,8,0.72)', 12 * S);
+    this.text('FIRING RANGE', x + 18 * S, y + 32 * S, 20 * S, '#ffd27a', 'left', F_TXT, 700, 0.12);
+    const on = M.fightOn(), last = !on && M.prev;
+    const rows = on || !M.prev ? [['Damage a second now', fmt(M.now())], ['Average since first hit', fmt(M.avg())], ['Total', fmt(M.total)]] : [['Last average', fmt(M.prev.avg)], ['Best second', fmt(M.prev.peak)], ['Total', fmt(M.prev.total)]];
+    rows.forEach(([k, v], i) => { this.text(k, x + 18 * S, y + (66 + i * 30) * S, 16 * S, 'rgba(255,244,220,0.8)', 'left', F_TXT, 700, 0.06); this.text(v, x + w - 18 * S, y + (66 + i * 30) * S, 20 * S, '#fff4dc', 'right', F_BIG, 400, 0.04); });
+    if (!on && !last) this.text('Shoot a dummy to start', x + 18 * S, y + h + 24 * S, 15 * S, 'rgba(255,244,220,0.6)', 'left', F_TXT, 700, 0.06);
   }
 
   drawVignette(game, P) {

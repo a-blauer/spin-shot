@@ -221,7 +221,7 @@ export const Net = {
     } else if (performance.now() - this.lastHost > 12000) this.hostGone();
   },
   sendEnemies() {
-    const g = this.game, all = g.enemies.filter((E) => !E.dead), n = Math.max(1, Math.ceil(all.length / 45));
+    const g = this.game, all = g.enemies.filter((E) => !E.dead && !E.rangeTarget), n = Math.max(1, Math.ceil(all.length / 45));
     this.seq++;
     for (let i = 0; i < n; i++) {
       this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0), E.bossIndex, E.affixes | 0,
@@ -290,6 +290,7 @@ export const Net = {
   sendFx(E, k, a, b, c) { this.emit('fx', { id: E.id, k, a, b, c }); },
   onEnemies(d) {
     const g = this.game; if (!g || !Array.isArray(d.a)) return;
+    if (g.village && g.village.on) return;   // (NOTES 323) up in the village the only creatures are your own range dummies
     if (!this.snap || this.snap.q !== d.q) this.snap = { q: d.q, got: 0, ids: new Set() };
     for (const r of d.a.slice(0, 60)) {
       if (!Array.isArray(r)) continue;
