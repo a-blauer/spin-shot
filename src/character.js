@@ -372,6 +372,17 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     for (let i = 0; i < 12; i++) { const [P, n] = on(((i + 0.5) / 12) * Math.PI * 2, 33, 0.4), g = grp(body, P.x, P.y, P.z); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); add(g, G.box, O.c, 4.4, 4.4, 1, 0, 0, 0).rotation.z = Math.PI / 4; }   // a row of diamonds woven in
     for (let i = 0; i < 30; i++) { const ph = (i / 30) * Math.PI * 2, [P] = on(ph, 17.4, -0.6); add(body, taper(0.5, 0.32), i % 2 ? O.b : shade(O.b, 0.8), 2.4, 7.4, 2.4, P.x, P.y - 1.2 * Math.sin(9 * ph) - 3.4, P.z); }   // the fringe
     { const m = add(body, G.tor, O.b, 35, 32, 22, 0, 61.6, 0); m.rotation.x = Math.PI / 2; }   // trim round the neck
+  } else if (st === 'tunic') {   // (NOTES 309) a plain wool tunic: a laced V at the neck over a linen undershirt, a darker band at the hem
+    torso(63, (ph, y, y0) => (y > 44 && Math.cos(ph) > 0 && Math.abs(Math.sin(ph)) < (y - 44) * 0.02 ? O.c : y0 < 14 ? O.b : O.a), [14]);
+    const hw = (y) => 0.6 + (y - 44) * 0.4;
+    for (let i = 0; i < 3; i++) { const y = 46 + i * 4.6; for (const sg of [-1, 1]) strip('lc' + i + sg, O.b, (t) => [sg * hw(y) * (1 - 2 * t), y + t * 4.2], 1.3, 1.1); }   // the lacing crossing the V
+    for (const sg of [-1, 1]) disc(O.b, sg * hw(59), 59, 2.2, 1.2);
+  } else if (st === 'knit') {   // (NOTES 309) a chunky knit jumper: a roll neck, a patterned band across the chest, two cables down the front and a ribbed hem
+    const E = [12.4, 14.2, 41, 42.4, 43.6, 49.4, 50.6, 52];
+    torso(63, (ph, y, y0) => (y0 < 12.4 || (y0 > 14.2 && y0 < 15) ? shade(O.a, 0.84) : y0 > 43.6 && y0 < 49.4 ? O.b : (y0 > 41 && y0 < 42.4) || (y0 > 50.6 && y0 < 52) ? O.c : O.a), E);
+    for (let i = 0; i < 8; i++) { const ph = (i / 8) * Math.PI * 2, g = new THREE.Group(), [P, nn] = torsoAt(ph, 46.5, 0.5); g.position.copy(P); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nn); add(g, G.box, O.a, 3.4, 3.4, 1, 0, 0, 0).rotation.z = Math.PI / 4; body.add(g); }   // diamonds knitted into the band
+    for (const x of [-9, 9]) for (const bk of [false, true]) { panel('cb' + x + bk, shade(O.a, 0.86), 15.5, 40, () => [x - 2.6, x + 2.6], 0.9, bk); for (let k = 0; k < 6; k++) { const y = 17 + k * 4; strip('cw' + x + bk + k, shade(O.a, 1.08), (t) => [x - 2.2 + 4.4 * t, y + 2.6 * t], 1.5, 1.4, bk); } }   // cables
+    { const m = add(body, G.tor, shade(O.a, 0.92), 35, 35, 26, 0, 61.8, 0); m.rotation.x = Math.PI / 2; }   // the roll neck
   } else if (st === 'shirt' || st === 'badge' || st === 'plaid') {
     const bands = st === 'plaid' ? [18, 22, 32, 36, 46, 50] : [50.9, 52.3];
     torso(63, (ph, y, y0) => (st === 'plaid' ? ((y0 > 18 && y0 < 22) || (y0 > 32 && y0 < 36) || (y0 > 46 && y0 < 50) ? O.b : O.a) : y0 > 50.9 && y0 < 52.3 ? shade(O.a, 0.86) : O.a), bands);
@@ -562,6 +573,8 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       if (st === 'apron') band(-20, -14, shade(O.c, 0.86), 0.1);
       if (st === 'quilted') for (let i = 0; i < 4; i++) band(-8 - i * 8.4, -7 - i * 8.4, shade(O.a, 0.7), -0.02);
       if (st === 'duster') band(-37.6, -33.4, shade(O.a, 0.8), 0.05);
+      if (st === 'tunic') band(-37.6, -33.4, O.b, 0.06);
+      if (st === 'knit') { band(-39, -32.6, shade(O.a, 0.84), 0.1); band(-14, -9.6, O.b, 0.02); }
       if (st === 'wanderer') { band(-21, -15.6, shade(O.a, 0.86), 0.12); band(-39, -21, tone, -0.1); }   // sleeves rolled to the elbow, bare forearms below
       const inB = (t) => B.find((q) => t > q[0] && t < q[1]);
       const radAt = (t) => cprof([[0, 11.8], [0.25, 10.8], [0.5, 9.9], [0.62, 9.8], [0.8, 9.9], [1, 8.9]], t) * (1 + ((inB(t) || [])[3] || 0));

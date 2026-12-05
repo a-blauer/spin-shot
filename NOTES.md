@@ -3088,3 +3088,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Class blurbs, builds lines, level and beat text, Brain banner, legendary reveal, Gilded Strike, village greetings (village.js HELLO) and NPC descriptions (Trainer, Lectern) now say what the thing does.
 - Challenge Board contracts keep their names; the flavour line under each is now "Win the run with these rules for a one-time bonus."
 - No long dashes left in on-screen strings. dg0 [82,[],[]].
+
+## 309. More outfits, and outfits on early levels
+- The user: make more chest outfits and have them available at lower levels and stages.
+- 12 new outfits (cosmetics.js): Wool Poncho, Shepherd (the poncho style, which had no outfit), Village Tunic, Red Tunic, Winter Knit, Cream Knit, Farmhand, Miner, Hunter, Tinker, Postman, Deckhand. 40 outfits now.
+- Two new styles (character.js): `tunic` (a laced V neck over a linen undershirt, dark hem and cuffs) and `knit` (a patterned band with diamonds across the chest, two cables front and back, ribbed hem and cuffs, roll neck).
+- Drops (cos_drops.js): outfits cost the most, so the shared worth order put every outfit on the last levels. Outfits are now sorted on their own: 60% drop on any level, the rest are spread over every level from Bramble on. Other slots are unchanged.
+- Test hook `__cosOfLevel`. Tests `cos/o309.json`, `cos/o309c.json` (stills), `r309_src.json` (which outfits each level holds). dg0 [82,[],[]].

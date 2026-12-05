@@ -22,6 +22,10 @@ function build() {
   pool.sort((a, b) => a.w - b.w || (a.k < b.k ? -1 : 1));
   const half = Math.floor(pool.length * 0.45);
   pool.forEach((p, i) => { SRC[p.k] = i < half ? { kind: 'any' } : { kind: 'level', key: LEVEL_KEYS[Math.min(LEVEL_KEYS.length - 1, Math.floor((i - half) * LEVEL_KEYS.length / (pool.length - half)))] }; });
+  // (NOTES 309) outfits on their own: they cost the most, so the list above put them all on the last levels. Now 60% of them
+  // drop on any level and the rest are spread over every level from the first
+  const fits = pool.filter((p) => p.k.startsWith('outfit:')), fa = Math.ceil(fits.length * 0.6);
+  fits.forEach((p, i) => { SRC[p.k] = i < fa ? { kind: 'any' } : { kind: 'level', key: LEVEL_KEYS[Math.min(LEVEL_KEYS.length - 1, Math.floor((i - fa) * LEVEL_KEYS.length / Math.max(1, fits.length - fa)))] }; });
 }
 export const cosSource = (slot, id) => { if (!SRC) build(); return SRC[slot + ':' + id] || { kind: 'start' }; };
 // what can drop on a level: the any-level pieces and that level's own
