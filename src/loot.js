@@ -34,6 +34,7 @@ export function lootMesh(L) {
 export function grantLoot(P, L) {
   const D = P.game;
   if (L.kind === 'mod') {
+    (P.gotRun = P.gotRun || new Set()).add(L.id);   // (NOTES 276) had this run: the level no longer favours it
     if (modOf(L.id) && modOf(L.id).key) {   // (NOTES 260) a keystone: one is all you need, so another copy pays spores
       if (Meta.modLevel(L.id)) { const n = 300; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Keystone you already have: ${n} spores instead.`); P.play('S_Part', 0.7); }
       else { Meta.giveMod(L.id); (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New keystone! Set it in a gun\u2019s keystone socket at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 0.9); }

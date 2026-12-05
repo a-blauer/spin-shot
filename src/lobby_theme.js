@@ -45,6 +45,10 @@ const CSS = `
 #lobby.uk-cab .lgcard { padding: 12px 14px; border-radius: 14px 10px 14px 12px; background: linear-gradient(180deg, rgba(74,50,32,.85), rgba(46,32,20,.85)); box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.4); }
 #lobby.uk-cab .lgcard h4 { margin: 0 0 8px; font: 800 17px "Fraunces", serif; color: #f2cf6a; }
 #lobby.uk-cab .lgcard.here h4 { color: #a8e070; } #lobby.uk-cab .lgcard.every h4 { color: #9fd0ff; }
+#lobby.uk-cab .lgcard.fav { grid-column: 1 / -1; } #lobby.uk-cab .lgcard.fav h4 { color: #e0b4ff; } #lobby.uk-cab .lgmods { display: flex; flex-wrap: wrap; gap: 6px; }
+#lobby.uk-cab .lgmods span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 4px; border-radius: 999px; background: rgba(0,0,0,.3); font: 600 13px "Fraunces", serif; color: #f2e8d5; box-shadow: inset 0 0 0 1.5px rgba(232,220,188,.12); }
+#lobby.uk-cab .lgmods span.got { box-shadow: inset 0 0 0 1.5px #a8e070; } #lobby.uk-cab .lgmods .modart { width: 26px; height: 26px; }
+#lobby.uk-cab .lgcard .lgnote { margin: 8px 0 0; font-size: 12px; color: #c8b896; }
 #lobby.uk-cab .lgrow { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 10px; }
 #lobby.uk-cab .lgrow + .lgrow { border-top: 1px dashed rgba(232,220,188,.12); }
 #lobby.uk-cab .lgrow b { display: block; font: 700 15px "Fraunces", serif; color: #f4e7c8; line-height: 1.15; }

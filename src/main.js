@@ -11,7 +11,7 @@ import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
 import { matOfLevel } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
-import { BIND_FROM, gunDamage, GUN_DMG } from './mods.js';
+import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
@@ -34,7 +34,8 @@ import { TREES } from './talents.js';
 import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
-import { levels, levelOf, LEVEL_LINE } from './levels.js';
+import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
+import { modArt } from './mod_art.js';
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
@@ -874,6 +875,8 @@ function renderLobby() {
       h += '</div>';
       // every run
       h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.power >= BIND_FROM ? row(`<img class="lgitem" src="ui/items/binding.webp" alt="">`, 'Myconid Bindings', 'from elites and bosses', false) : ''}${row(`<img class="lgitem" src="ui/items/shard.webp" alt="">`, 'Psiloshards', 'very rare', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      { const pool = dropPool(Meta.cls()), F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
+        if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">Twice as likely to drop here, until you get one this run.</p></div>`; }
       h += '</section>'; }
     h += '</section>';
     h += '<section><h3>Choose a level</h3>';
@@ -1376,7 +1379,7 @@ const vui = makeVillageUI({
   records: { html: recordsHTML, wire: recordsWire },
   rigs: () => game.villageRT.rigs, seat: (k, i) => game.villageRT.seat(k, i), broadcast: (cz) => game.villageRT.broadcast(cz), me: () => (Net.active ? Net.name : myName()),
 });
-window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => { mode = 'title'; title.style.display = 'flex'; titleScene(); }; window.__metaOff = () => Meta.setUnlockAll(false); window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };
+window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => { mode = 'title'; title.style.display = 'flex'; titleScene(); }; window.__metaOff = () => Meta.setUnlockAll(false); window.__levelFav = favOf; window.__dropPool = dropPool;   /* (NOTES 276) tests */ window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
   requestAnimationFrame(frame);

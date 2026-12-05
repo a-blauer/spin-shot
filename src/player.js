@@ -2,6 +2,7 @@
 // mantle, grapple, ground slam, jump pads), camera feel (bob, roll, FOV kick, recoil springs, shake), gunplay
 // (hitscan/pierce, beams, flames, chain lightning, projectiles, crits, headshots), 120 upgrades with proc
 // triggers, and every casino station.
+import { favOf as levelFav } from './levels.js';   // (NOTES 276) the mods a level favours
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
@@ -10,7 +11,7 @@ import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { grantLoot } from './loot.js';
-import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, keyChance, KEY_MODS, gunDamage } from './mods.js';
+import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -2914,7 +2915,7 @@ export class Player {
     const drop = (L) => { const at = E.pos.clone(); at.x += (Math.random() - 0.5) * 80; at.z += (Math.random() - 0.5) * 80; this.game.pickups.spawn('Loot', at, L); };
     let modDrop = false;
     if (Math.random() < modChance(E)) {
-      const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : dropPool(this.cls.id), pick = L[Math.floor(Math.random() * L.length)];   // mostly ones you don't have yet
+      const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : dropPool(this.cls.id), pick = pickMod(L, levelFav(D && D.level, dropPool(this.cls.id).map((m) => m.id)), this.gotRun);   // mostly ones you don't have yet; the level's own twice as often until you have had one (NOTES 276)
       drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true;
     }
     if (Math.random() < keyChance(E)) {   // (NOTES 260) a keystone, on its own roll: one you do not have if there is one
@@ -2930,7 +2931,7 @@ export class Player {
     // NOTES 175: every level drops one mod you do not have yet, for certain, from a kill somewhere between a fifth and four fifths of the way through
     { const g = this.game; if (D && D.level && !this.guarDone && (client || g.toSpawn > 0)) {
       if (this.guarAt === undefined) this.guarAt = client ? 4 + Math.floor(Math.random() * 12) : Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
-      if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = left[Math.floor(Math.random() * left.length)]; drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
+      if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = pickMod(left, levelFav(D && D.level, dropPool(this.cls.id).map((m) => m.id)), this.gotRun); drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
     { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E)) drop({ kind: 'mat', id: M.id, name: M.name }); }

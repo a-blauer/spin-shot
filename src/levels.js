@@ -5,6 +5,7 @@
 // ends with a boss. Clearing a level opens the next (meta.js clearLevel) and, at some, a station in the town.
 import { ARENAS, DEST_ARENAS } from './map_descent.js';
 import { BEH_AFTER } from './meta.js';
+import { MOD_ORDER } from './mods.js';
 
 // one line about each place, for the portal's postcards
 export const LEVEL_LINE = {
@@ -52,4 +53,10 @@ export function levels() {
   table.forEach((T, i) => { T.n = i + 1; });
   return table;
 }
+// (NOTES 276) the mods a level favours: FAV_N in a row from MOD_ORDER, the window sliding down the list with the level's
+// power, so the first levels favour the plain ones and the last the involved ones. A Behemoth level shares its power's.
+// can: the ids the class can get (mods.js dropPool), so a class without spell mods still has FAV_N everywhere.
+export const FAV_N = 4;
+export const favOf = (L, can) => { if (!L) return []; const O = can ? MOD_ORDER.filter((id) => can.includes(id)) : MOD_ORDER, top = levels().reduce((a, q) => Math.max(a, q.power), 1), M = O.length;
+  const at = Math.round(((Math.max(1, L.power) - 1) / Math.max(1, top - 1)) * Math.max(0, M - FAV_N)); return O.slice(at, at + FAV_N); };
 export const levelOf = (n) => { const L = levels(); return L[Math.max(0, Math.min(L.length - 1, (n | 0) - 1))]; };
