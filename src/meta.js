@@ -628,7 +628,7 @@ export const Meta = {
   loadPreset(i, cls = this.cls()) { const P = this.presets(cls)[i]; if (!P) return false;
     const own = this.ownedGuns(), guns = (P.guns || []).filter((g) => own.includes(g)).slice(0, this.loadoutSize(cls)); if (guns.length) { S.loadout = guns; S.starter = guns[0]; }
     S.modsGun = S.modsGun || {}; S.keyGun = S.keyGun || {};
-    for (const g of guns) { S.modsGun[g] = ((P.mods && P.mods[g]) || []).filter((id) => this.modLevel(id) > 0).slice(0, this.gunSlots(g)); const k = P.keys && P.keys[g]; if (k && this.modLevel(k) > 0) S.keyGun[g] = k; else delete S.keyGun[g]; }
+    for (const g of guns) { S.modsGun[g] = ((P.mods && P.mods[g]) || []).filter((id) => this.modLevel(id) > 0).slice(0, this.modRoom(g)); const k = P.keys && P.keys[g]; if (k && this.modLevel(k) > 0) S.keyGun[g] = k; else delete S.keyGun[g]; }
     S.modsBody = S.modsBody || {}; S.modsBody[cls] = (P.body || []).filter((id) => this.modLevel(id) > 0);
     S.modsSpell = S.modsSpell || {}; S.modsSpell[cls] = (P.spell || []).filter((id) => this.modLevel(id) > 0);
     dirty = true; this.save(); return true; },
@@ -687,10 +687,10 @@ export const Meta = {
   setKey(gun, id) { if (!gun || (id && (!this.modLevel(id) || !modOf(id) || !modOf(id).key)) || this.gunLevelInfo(gun).level < KEY_AT) return false; S.keyGun = S.keyGun || {}; if (!id || S.keyGun[gun] === id) delete S.keyGun[gun]; else S.keyGun[gun] = id; dirty = true; this.save(); return true; },
   keyHomes(id) { const K = S.keyGun || {}; return Object.keys(K).filter((g) => K[g] === id && this.ownsGun(g)); },
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
-    const cap = this.gunSlots(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), twins = this.jewelRanks().get('twinMod') || 0, seen = {}; let doubled = 0;   // (NOTES 281) a ranked Crystal Ring: more mods may sit twice
+    const cap = this.modRoom(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), twins = this.jewelRanks().get('twinMod') || 0, seen = {}; let doubled = 0;   // (NOTES 281) a ranked Crystal Ring: more mods may sit twice
     return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled >= Math.max(1, twins))) return false; if (n === 2) doubled++; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
   // the Crystal Ring (the Moss Ring until NOTES 218): a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
-  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && E.length - new Set(E).size < Math.max(1, this.jewelRanks().get('twinMod') || 0) && E.length < this.gunSlots(gun); },
+  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && E.length - new Set(E).size < Math.max(1, this.jewelRanks().get('twinMod') || 0) && E.length < this.modRoom(gun); },
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
   // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
   bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
@@ -710,8 +710,8 @@ export const Meta = {
   modBlocked() { return null; },
   toggleMod(gun, id) { if (!this.modLevel(id) || !gun || !modOf(id) || modOf(id).body || modOf(id).key) return false;
     S.modsGun = S.modsGun || {};
-    if (!this.modsOn(gun).includes(id)) { if (this.modsOn(gun).length >= this.gunSlots(gun)) return false; this.bump('fits'); }
-    const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.gunSlots(gun)) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
+    if (!this.modsOn(gun).includes(id)) { if (this.modsOn(gun).length >= this.modRoom(gun)) return false; this.bump('fits'); }
+    const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.modRoom(gun)) S.modsGun[gun] = E.concat(id); else return false; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCost(lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
@@ -844,6 +844,7 @@ export const Meta = {
   makeHybrid(gun, a, b) {
     const A = modOf(a), B = modOf(b); if (!gun || this.hybridOf(gun) || !A || !B || a === b || A.body || B.body || this.modLevel(a) < MOD_MAX || this.modLevel(b) < MOD_MAX) return false;
     S.hybrid = S.hybrid || {}; S.hybrid[gun] = { a, b, lv: 1 };
+    if (S.modsGun && S.modsGun[gun]) S.modsGun[gun] = this.modsOn(gun);   // (NOTES 301) it takes a slot: the last mod fitted comes off if they were all full
     for (const id of [a, b]) { if (this.modSpare(id) > 0) { S.modSpare[id]--; S.mods[id] = 1; } else delete S.mods[id]; this.unfitEverywhere(id); }   // used up (NOTES 127): a spare copy, if there is one, takes its place at rank 1
     this.bump('hybrids'); dirty = true; this.save(); return true;
   },
@@ -862,6 +863,7 @@ export const Meta = {
   // rate. Instead a gun's rarity sets how many mod slots it can open (mods.js slotCap).
   bestGunLevel() { return bestGun(); },
   gunSlots(name) { return modSlots(this.gunLevel(name), gunRarity(name)); },
+  modRoom(name) { return Math.max(0, this.gunSlots(name) - (this.hybridOf(name) ? 1 : 0)); },   // (NOTES 301) a hybrid sits in the first slot for good
   addGunKill(name, xp = 1) {
     const before = this.gunLevel(name);
     S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;

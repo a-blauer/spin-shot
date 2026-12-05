@@ -232,7 +232,7 @@ export function makeVillageUI(H) {
       else h += `<div class="lxmods">${top.map((M) => `<div class="lxm ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
       if (lpick.length === 2) { const [a, b] = lpick, A = MODS.find((m) => m.id === a), B = MODS.find((m) => m.id === b), sa = Meta.modSpare(a), sb = Meta.modSpare(b);   /* (NOTES 291) say plainly what binding does */
         h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p>`;
-        h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
+        h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, it takes the gun’s first mod slot for good, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
         h += bindSure ? `<button class="vp-btn red" data-bind>Yes, bind them to the ${esc(lgun)}</button><button class="vp-btn alt" data-bindno>Not yet</button>` : `<button class="vp-btn" data-bindask>Bind them to the ${esc(lgun)}</button>`; }
     }
     h += '</div>';

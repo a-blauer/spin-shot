@@ -3024,3 +3024,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user asked whether clearing the cache deletes progress. The cache alone does not; clearing cookies and site data does. The save is `localStorage['dmh-meta-v1']`.
 - Settings, Progress card (in the village and title menus, beside Reset Progress): BACK UP SAVE downloads `gnomes-with-guns-save-YYYY-MM-DD.json` (`Meta.exportSave`: the whole save in a small wrapper). RESTORE SAVE picks a file, checks it is one of these, asks for a second press ("PRESS AGAIN: REPLACE MY PROGRESS"), writes it (`Meta.importSave`) and reloads. A line says progress lives in this browser and clearing site data erases it.
 - Test `r300_save.json`: export, a bad file refused, the good one restored.
+
+## 301. A hybrid takes the gun's first mod slot, for good
+- The user: binding two mods into one should lock it into a slot that it occupies permanently.
+- It was an extra on the gun, outside the slots. Now `Meta.modRoom(gun)` = the gun's slots less one when it has a hybrid; fitting, twins and loadout sets go by it. Binding on a gun whose slots are all full takes off the last mod fitted.
+- Bench: the first socket shows the hybrid (both mods' pictures, "Hybrid, Level n, bound", a lock, a gold edge); it cannot be clicked off. The gun list counts it ("5/5 mods"). Loadout slot cards show it as the first socket and count it in "slots used". The Lectern's warning says it takes the gun's first mod slot for good.
+- Old saves: a gun that had a hybrid and every slot full loses its last fitted mod on load (it goes back to the drawer).
+- Test `r301_hyb.json`: 5 slots full, bind: 4 mods left, room 4, a fifth fit refused.

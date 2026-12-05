@@ -76,6 +76,11 @@ const CSS = `
 #mb .sock.empty::before { content: "+"; font: 400 30px "Fraunces", serif; color: rgba(138,255,193,.45); line-height: 1; margin-bottom: 2px; }
 #mb .sock.full { cursor: pointer; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--h) 30%, transparent), rgba(0,0,0,.5)); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), inset 0 0 0 2px var(--h), 0 0 12px color-mix(in srgb, var(--h) 35%, transparent); color: #f2e8d5; }
 #mb .sock.full:hover { filter: brightness(1.12); }
+#mb .sock.hyb { cursor: default; --h: #e8d070; position: relative; box-shadow: inset 0 0 0 2px #e8d070, 0 0 12px rgba(232,208,112,.3); }   /* (NOTES 301) the hybrid, bound */
+#mb .sock.hyb:hover { filter: none; }
+#mb .sock.hyb > svg { position: absolute; top: 6px; left: 6px; width: 14px; height: 14px; }
+#mb .sock.hyb .pair { display: flex; } #mb .sock.hyb .pair .modart { width: 38px; height: 38px; margin: 0 -4px; }
+#mb .sock.hyb small { font: 700 10.5px "Nunito", sans-serif; color: #e8d070; }
 #mb .sock.full .modart { width: 66px; height: 66px; max-width: 80%; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
 #mb .sock.full b { font: 700 12px "Fraunces", serif; line-height: 1.05; }
 #mb .sock.full i { position: absolute; top: 5px; right: 7px; font: 700 12px "Barlow Condensed", sans-serif; font-style: normal; color: #fff3c4; }
@@ -178,7 +183,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       if (on && SPELL_MODS.some((m) => m.cls === Q.id)) h += `<div class="it sub${sp ? ' on' : ''}" data-cls="${Q.id}" data-gun="@spells" tabindex="0" style="--c:${Q.hex}"><div class="pic">${clsArt(Q.id, 36)}</div><div><b>${esc(Q.name)} spells</b><small>${Meta.spellModsOn(Q.id).length}/${spellSlots(QL.level)} spell mods</small></div></div>`; }
     h += '<h3>GUNS</h3>';
     for (const g of G) {
-      const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length;
+      const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length + (Meta.hybridOf(g) ? 1 : 0);   // the hybrid holds a slot (NOTES 301)
       h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
     h += '</div><div class="main">';
@@ -200,9 +205,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     }
     else h += `<div class="sig off" style="color:#c8b896"><div>${sp ? 'Each of these changes one of this class’s own spells. They drop only while you play this class.' : 'Each class has its own loadout. Mod ranks are shared.'}</div></div>`;
     h += `</div></div><div class="rail" style="grid-template-columns:repeat(${AT.length}, minmax(0, 118px))">`;   // as many sockets as it can ever have (a gun five, a class eight)
+    const HyS = !me && !sp ? Meta.hybridOf(gun) : null, o0 = HyS ? 1 : 0;   // (NOTES 301) a hybrid holds the first socket for good
     for (let i = 0; i < AT.length; i++) {
-      if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
-      else if (fitted[i]) { const id = fitted[i], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
+      if (i === 0 && HyS) h += `<div class="scol"><div class="sock full hyb" title="The hybrid is bound into this socket for good.">${ukLock('#e8d070')}<span class="pair">${modArt(HyS.a, { glow: false })}${modArt(HyS.b, { glow: false })}</span><b>Hybrid</b><small>Level ${HyS.lv}  bound</small></div></div>`;
+      else if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
+      else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
         h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span>${!me && modNote(id, W) ? `<span class="bad" title="Does nothing on this gun. ${esc(modNote(id, W))}">!</span>` : ''}<i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `<span class="w">Rank up</span> ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
       else h += '<div class="sock empty">Empty</div>';
     }
