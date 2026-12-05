@@ -3128,3 +3128,8 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 314. Fix: the lobby's NEXT: LOADOUT button did nothing
 - NOTES 313 renamed the loadout card's `Hy` to `Hys`/`nh`, but the "N of M mod slots used" line further down still read `Hy`, so building the loadout page threw (ReferenceError) and the page never drew. It counts `fit.length + nh` now. No other stray hybrid names (checked every file).
 - Test `r314_lb.json`: open the lobby, press NEXT: LOADOUT, no page errors, the loadout page shows. Run it after any change to the lobby.
+
+## 315. A new build reaches players at once
+- The user still could not open the loadout page right after NOTES 314 went up. The page works in tests (every class, a save with hybrids old and new, every gun at level 30). GitHub Pages serves game.js with a 10 minute cache and index.html loaded plain `game.js`, so browsers kept the broken build.
+- ship.sh now loads `game.js?v=<first 10 of its md5>` in docs/index.html and docs/range.html, so each new build is a new address and is fetched straight away.
+- Test `r315_lb.json` (the loadout page for every class with hybrids on two guns).
