@@ -488,7 +488,10 @@ export class Game {
         this.audio.play('S_BossRoar', 1, 0.8);
       }
     }
-    if (this.spawned >= this.toSpawn && alive === 0 && (!this.bossRound || this.bossSpawned)) this.endRound();
+    // (NOTES 330) in a level the next part (the event, then the finale or the boss) starts with up to 25 of the last lot still
+    // about: they stay and fight on. Only the end of the level waits for every one of them
+    const B = this.descent && this.descent.level && !this.descent.endless && !this.descent.isRaid() && this.descent.beats, slack = B && (B.phase === 0 || (B.phase === 1 && B.done)) ? 25 : 0;
+    if (this.spawned >= this.toSpawn && alive <= slack && (!this.bossRound || this.bossSpawned)) this.endRound();
   }
   // Chests are not all there from the start: a few are, and more turn up as the rounds go by, somewhere in a district
   // you have opened. Better ones come later. Never more than six waiting at once.

@@ -3227,3 +3227,8 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - With three or fewer creatures left (bosses and raid pieces aside) a worm stops digging: one under the ground comes up at once, and none goes down again (`Enemy.lastFew`).
 - They stay up longer between digs (4 s, was 2.5) and dig for at most 5 s (was 7.5) before coming up.
 - Test `r329_worm.json`. dg0 [82,[],[]]; lobby, range and hive tests clean.
+
+## 330. The next part of a level starts with up to 25 left
+- The user: having to kill every enemy before the next event starts is annoying; allow about 25.
+- game.js tickRound: in a level (not endless, not a Behemoth), once the horde is all let out, the event starts with up to 25 of it still alive; and once the event is done, the finale (or the boss) starts with up to 25 still alive. They stay and fight on. Only the end of the level (the clear) still waits for every last one; a boss's death still takes the rest with it.
+- Test `r330_len.json`: with the horde out and 5 left, the event (hold) starts. r310 (Nightmare clear) and r322 (Brain) still pass. dg0 [82,[],[]].
