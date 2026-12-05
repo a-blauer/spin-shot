@@ -3164,3 +3164,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - mods.js `modCostOf(id, r)`: modCost(r) x 2 for body (character) mods, x 3 for Shield and Armor; gun, spell and keystone mods unchanged. Used by Meta.upgradeMod, the payoffs list and both places in the Mutation Bench that show a rank-up price.
 - From rank 1 / 5 / 9: gun mods 100 / 835 / 6,976; character mods 200 / 1,670 / 13,952; Shield and Armor 300 / 2,505 / 20,928. Ranks already bought are kept.
 - Test `r320_mc.json` (test hook `__modCostOf`). dg0 [82,[],[]], lobby test clean.
+
+## 321. Spell Focus: twice the value, twice the price
+- The user: double Spell Focus's value and make it 2x price.
+- +8% spell damage a rank (+80% at rank 10; was +4%). Rank ups cost 4x a gun mod's (twice the character-mod 2x): 400 / 3,340 / 27,904 from ranks 1 / 5 / 9. The lobby line says 8% a rank.

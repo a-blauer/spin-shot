@@ -76,7 +76,7 @@ export const MODS = [
   { id: 'holster', name: 'Holster', stat: 'HolsterMod', per: 0.25, body: true, fam: 'Body', line: (v) => `The gun on your belt reloads itself ${+(3.5 - v).toFixed(2)} s after you put it away` },
   { id: 'adren', name: 'Adrenaline', stat: 'Adrenaline', per: 0.05, body: true, fam: 'Body', text: 'fire rate for 3 seconds after you are hit' },
   { id: 'spellcd', name: 'Quick Hands', stat: 'SpellCooldown', per: 0.025, body: true, text: 'shorter spell cooldowns' },
-  { id: 'spellpow', name: 'Spell Focus', stat: 'SpellPower', per: 0.04, body: true, text: 'spell damage (your Q and your spells)' },   // (NOTES 305, 319) +4% spell damage a rank
+  { id: 'spellpow', name: 'Spell Focus', stat: 'SpellPower', per: 0.08, body: true, text: 'spell damage (your Q and your spells)' },   // (NOTES 305, 319, 321) +8% spell damage a rank
   // (NOTES 217) SPELL MODS: each changes one of a class's own spells. They drop only while you play that class, and go in
   // the class's spell sockets (SPELL_SLOT_AT), apart from its character sockets.
   { id: 'fb_size', name: 'Fireball: Wide Blast', stat: 'FbSize', per: 0.06, spell: 'm_fireball', cls: 'mage', text: 'Fireball blast size' },
@@ -137,7 +137,7 @@ export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
 export const modCost = (r) => Math.round(100 * Math.pow(1.7, Math.max(1, r) - 1));   // doubled (NOTES 145)
 // (NOTES 320) what a rank up costs for this mod: character mods 2x, Shield and Armor 3x
-export const modCostOf = (id, r) => { const M = modOf(id); return modCost(r) * (M && M.body ? (id === 'shield' || id === 'armor' ? 3 : 2) : 1); };
+export const modCostOf = (id, r) => { const M = modOf(id); return modCost(r) * (M && M.body ? (id === 'shield' || id === 'armor' ? 3 : id === 'spellpow' ? 4 : 2) : 1); };   // (NOTES 321) Spell Focus 4x
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
 // slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149). How many
