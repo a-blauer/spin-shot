@@ -6,7 +6,7 @@ import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
-import { modOf, KEY_MODS, KEY_AT } from './mods.js';
+import { modOf, KEY_MODS, KEY_AT, gunDamage, GUN_DMG } from './mods.js';
 import { modNote, keyNote } from './modfit.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
@@ -180,7 +180,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5';
     h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? clsArt(K.id, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
     if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}${sp ? ' spells' : ''}</h2><div class="sub">${sp ? 'Spell mods.' : 'Character mods.'}  ${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
-    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}  -  ` : ''}${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Sockets open at levels 4, 8, 12, 16, 20 and 25, and the special at ${GUN_MAX}.">?</span></div></div>`;
+    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}  -  ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage  -  ${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Each level past the first adds ${Math.round(GUN_DMG * 100)}% damage. Mod sockets open at levels 8, 16 and 24, the keystone socket at ${KEY_AT}, and the special at ${GUN_MAX}.">?</span></div></div>`;
     h += '</div>';
     if (!me) {
       const sg = SIG[gun], ev = Meta.gunEvolved(gun) || sigCore(gun), Hy = Meta.hybridOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */

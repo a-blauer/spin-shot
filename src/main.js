@@ -11,7 +11,7 @@ import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
 import { matOfLevel } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
-import { BIND_FROM } from './mods.js';
+import { BIND_FROM, gunDamage, GUN_DMG } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
@@ -475,13 +475,13 @@ function recordsHTML() {
       h += recCard({ st: got2 >= all2 && all2 ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${3 * (LI.level - 1)} spell power.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got2, all2)}%"></i></div><div class="rc-d">${got2} of ${all2} ${VV ? 'variants and alterations' : TT ? 'talent ranks' : 'lessons'} learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
     }
   } else if (recTab === 'arsenal') {
-    h += `<p class="rnote">Guns level up from kills, to level 30. Mod sockets open at levels 8, 16 and 24 (five at most). At 30 the Lectern can wake the gun’s special.</p>`;
+    h += `<p class="rnote">Guns level up from kills, to level 30. Each level past the first adds ${Math.round(GUN_DMG * 100)}% damage (+${Math.round(gunDamage(30) * 100)}% at level 30). Mod sockets open at levels 8, 16 and 24 (five at most). At 30 the Lectern can wake the gun’s special.</p>`;
     const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
       const asc = LEVELS ? (Meta.gunEvolved(W.name) ? '<span class="rc-own">Evolved</span>' : '') : `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
       const own = state === 'owned' ? '' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
-      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
+      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30, +${Math.round(gunDamage(lvl) * 100)}% damage.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
     };
     const G = weapons.filter((W) => !W.cash && !GUNS_OUT.has(W.name));
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
@@ -1258,7 +1258,9 @@ function enterVillage() {
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
   autoUnlock(600);
-  if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to a shop or a gnome and press F to talk or use it.'); Meta.tipMark('records1'); }
+  const notes = Meta.takeNotes();   // (NOTES 274) a one-off message (a change to the game) comes before the usual tips
+  if (notes.length) hud.tip(notes.join(' '));
+  else if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to a shop or a gnome and press F to talk or use it.'); Meta.tipMark('records1'); }
   else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.'); }
 }

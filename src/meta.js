@@ -354,6 +354,25 @@ export const Meta = {
     if ((S.gold | 0) > 0) { S.spores = (S.spores || 0) + (S.gold | 0); S.gold = 0; }   // spores are the only currency (NOTES 133): old gold becomes spores
     if (!S.cos || typeof S.cos !== 'object') S.cos = {};
     if (!S.gunXp || typeof S.gunXp !== 'object') S.gunXp = {};
+    // (NOTES 274) the Weapon Damage mod is gone (a gun's level gives its damage now). What it cost comes back in spores
+    // (the shop price and every rank bought; spare copies at the recycle price), it comes off every gun and loadout set,
+    // and a hybrid made with it comes apart: its other mod back at full rank (or that rank's spores if you have it at full
+    // rank again), and the Myconid Bindings spent levelling it back.
+    if ((S.dmgV | 0) < 1) {
+      const ranks = (lv) => { let c = 0; for (let r = 1; r < lv; r++) c += modCost(r); return c; }; let back = 0;
+      S.mods = S.mods || {};
+      if (S.mods.dmg) { back += SHOP_MOD_COST + ranks(S.mods.dmg); delete S.mods.dmg; }
+      if (S.modSpare && S.modSpare.dmg) { back += RECYCLE * S.modSpare.dmg; delete S.modSpare.dmg; }
+      if (S.hybrid) for (const g of Object.keys(S.hybrid)) { const H = S.hybrid[g]; if (!H || (H.a !== 'dmg' && H.b !== 'dmg')) continue;
+        const o = H.a === 'dmg' ? H.b : H.a; back += SHOP_MOD_COST + ranks(MOD_MAX);
+        if (o && modOf(o)) { if ((S.mods[o] || 0) < MOD_MAX) S.mods[o] = MOD_MAX; else back += ranks(MOD_MAX); }
+        for (let L = 1; L < (H.lv || 1); L++) S.bindings = (S.bindings || 0) + bindCost(L);
+        delete S.hybrid[g]; }
+      for (const g in (S.modsGun || {})) S.modsGun[g] = (S.modsGun[g] || []).filter((id) => id !== 'dmg');
+      for (const c in (S.presets || {})) for (const P of S.presets[c] || []) if (P && P.mods) for (const g in P.mods) P.mods[g] = (P.mods[g] || []).filter((id) => id !== 'dmg');
+      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Weapon Damage is no longer a mod: every gun now gets more damage from its own level. Your Weapon Damage mod came back as ${back.toLocaleString()} spores.`); }
+      S.dmgV = 1; dirty = true;
+    }
     // the village came: a purse to start with, the starter gun you had chosen, and whatever you were already wearing
     if (typeof S.gold !== 'number') { S.gold = GOLD_START; dirty = true; }
     if (!S.owned || typeof S.owned !== 'object') {
@@ -427,6 +446,7 @@ export const Meta = {
   stat(k) { return val(k); },
   // tips are shown once per profile
   tipSeen(k) { return !!(S.tips && S.tips[k]); },
+  takeNotes() { const N = S.notes || []; if (N.length) { S.notes = []; dirty = true; this.save(); } return N; },   // one-off messages for the next visit to the village (NOTES 274)
   tipMark(k) { (S.tips = S.tips || {})[k] = 1; dirty = true; },
   tipsReset() { S.tips = {}; dirty = true; },
   bump(k, n = 1) { S.stats[k] = (S.stats[k] || 0) + n; dirty = true; this.check(); },

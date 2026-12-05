@@ -11,7 +11,7 @@ export const MODS = [
   { id: 'pierce', name: 'Penetration', stat: 'Pierce', per: 0.3, text: 'enemies pierced', count: true },
   { id: 'crit', name: 'Crit Chance', stat: 'CritChance', per: 0.03, text: 'crit chance' },
   { id: 'critx', name: 'Crit Damage', stat: 'CritDamage', per: 0.1, text: 'crit damage' },
-  { id: 'dmg', name: 'Weapon Damage', stat: 'Damage', per: 0.08, text: 'damage' },
+  // (NOTES 274) Weapon Damage ('dmg', +8% a rank) is gone: a gun's own level gives its damage (gunDamage below)
   { id: 'size', name: 'Projectile Size', stat: 'ProjSize', per: 0.06, text: 'projectile size' },
   { id: 'speed', name: 'Projectile Speed', stat: 'ProjSpeed', per: 0.08, text: 'projectile speed' },
   { id: 'range', name: 'Effect Range', stat: 'ExplosionRadius', per: 0.06, text: 'effect range: blasts, reactions and how far lightning jumps' },
@@ -35,7 +35,7 @@ export const MODS = [
   { id: 'exploit', name: 'Exploit', stat: 'StatusDamage', per: 0.06, fam: 'Element', text: 'damage to enemies that are burning, chilled or bleeding' },
   // (NOTES 258, 264) conditional mods are character mods: on you, for every gun, in the class's character sockets. Most
   // grow with how far the condition goes (closer, higher, faster, longer still, lower health). All add into the same
-  // damage pool as Weapon Damage (player.damageMult), so stacking them has diminishing returns past +250%.
+  // damage pool as a gun's level damage (player.damageMult), so stacking them has diminishing returns past +250%.
   { id: 'close', name: 'Close Quarters', stat: 'ProxDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The closer the enemy, the more damage: up to +${Math.round(v * 100)}% at arm's length, nothing at long range` },
   { id: 'far', name: 'Long Shot', stat: 'RangeDamage', per: 0.14, body: true, fam: 'Conditional', line: (v) => `The farther the enemy, the more damage: up to +${Math.round(v * 100)}% at long range, nothing up close` },
   { id: 'air', name: 'High Ground', stat: 'AltDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The higher you are above the enemy, the more damage: up to +${Math.round(v * 100)}% from about three of you up` },
@@ -113,6 +113,10 @@ export const GUN_MAX = 30;
 export const gunNeed = (L) => Math.round(40 * Math.pow(1.15, L - 1));   // from level L to L+1
 export const GUN_XP = [0, 0]; for (let L = 1; L < GUN_MAX; L++) GUN_XP.push(GUN_XP[L] + gunNeed(L));   // GUN_XP[L]: total to reach level L
 export const gunLevelOf = (xp) => { let l = 1; while (l < GUN_MAX && xp >= GUN_XP[l + 1]) l++; return l; };
+// (NOTES 274) a gun's damage grows with its own level: GUN_DMG more for each level past the first. It goes into the damage
+// pool with the rest (player.damageMult), where the Weapon Damage mod's went; the mod is gone.
+export const GUN_DMG = 0.02;   // +58% at level 30 (3% made a late build a third stronger than before: the freed socket holds another mod)
+export const gunDamage = (lv) => GUN_DMG * (Math.max(1, Math.min(GUN_MAX, lv | 0)) - 1);
 // what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
 export const gunXpFor = (E, power) => (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
 export const MOD_MAX = 10;
@@ -151,7 +155,7 @@ export const modLine = (id, lv, W) => {
 // horde comes to about what it did before NOTES 272: 390 at power 2, 4,300 at 10, 19,300 at 19 (4,800 just before this).
 export const sporesFor = (E, power) => { const p = Math.max(1, power); return (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.15 * (p - 1)) * (E.isBoss ? 1 : 1 + 0.18 * Math.max(0, p - 2)); };   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
 // (NOTES 215) the five plain gun mods Mother Inkcap sells at the Lectern, a copy at a time
-export const SHOP_MODS = ['dmg', 'rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
+export const SHOP_MODS = ['rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
 export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.012 : E.swarm ? 0.00015 : 0.0004);   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
 
 // ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its

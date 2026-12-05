@@ -5,6 +5,7 @@ window.__dpsInit = () => {
   window.requestAnimationFrame = () => 0;   // stop drawing: only the simulation is needed, and drawing eats the CPU
   __metaOff();
   M.modsOn = () => window.__M || []; M.keyOn = () => window.__K || null; M.modLevel = () => window.__LV || 10; M.hybridOf = () => (window.__HY && window.__HY.a ? window.__HY : null); M.gunMaxed = () => window.__SIG !== false;
+  M.gunLevel = () => window.__GL || 30;   // (NOTES 274) a gun's level gives its damage: hy.gl sets it (30 if not given)
   M.jewelMods = () => []; M.jewelPerks = () => new Set(); M.bodyModsOn = () => []; M.spellModsOn = () => []; M.trainedMods = () => [];
   globalThis.__sigAll = true; globalThis.__nosig = false;
   g.godMode = true; g.tip = () => {}; g.hud.helpT = 0; g.phase = 'Intermission'; g.phaseTimer = 1e9;
@@ -22,6 +23,7 @@ window.__dpsInit = () => {
 window.__dpsRun = (gi, mods, scen, frames, hy) => {
   const g = __dmh, P = g.player, W = (g.data || window.__DATA).weapons, V = P.pos.constructor, w = W[gi], nm = w.name;
   window.__M = mods; window.__HY = hy && hy.a ? hy : null; window.__K = hy && hy.key ? hy.key : null; window.__LV = (hy && hy.lv) || 10; window.__SIG = hy && hy.sig === false ? false : true; globalThis.__sigAll = window.__SIG;   // (NOTES 267) rank and special for a stage of the game   // (NOTES 266) hy {key} tries a keystone
+  window.__GL = (hy && hy.gl) || 30;
   for (const O of g.enemies) { O.dead = true; O.remove = true; } __sim(2);
   for (const p of g.projectiles.list) p.done = true;
   P.fzones = []; P.health = P.maxHealth; P.sporesRun = 0; P.kShield = 0; P.overshield = 0;

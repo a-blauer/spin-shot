@@ -10,7 +10,7 @@ import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { grantLoot } from './loot.js';
-import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, keyChance, KEY_MODS } from './mods.js';
+import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, keyChance, KEY_MODS, gunDamage } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -275,6 +275,7 @@ export class Player {
     for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
     this.keyId = null;
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+      this.stats[STAT.Damage] += gunDamage(Meta.gunLevel(W.name));   // (NOTES 274) the gun's own level: its damage grows with every level
       { const k = Meta.keyOn(W.name); this.keyId = k && !this.wield && !keyNote(k, W) ? k : null; if (this.keyId === 'k_through') { this.stats[STAT.Pierce] += 2; this.stats[STAT.Ricochet] += 1; } }   // (NOTES 260) its keystone
       const Hy = Meta.hybridOf(W.name); if (Hy) for (const id of [Hy.a, Hy.b]) { for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
     for (const id of Meta.bodyModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
@@ -2235,7 +2236,7 @@ export class Player {
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
       const D = G.descent, pw = D && D.level ? D.level.power : 1;
-      if (Meta.addGunKill(this.W.name, gunXpFor(E, pw)) && Meta.gunMaxed(this.W.name)) this.refit(this.slot);   // its special has just opened
+      if (Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened
     }
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
     this.addMoney(pay, true);
@@ -2920,11 +2921,12 @@ export class Player {
       const left = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length ? left : KEY_MODS, pick = L[Math.floor(Math.random() * L.length)];
       drop({ kind: 'mod', id: pick.id, name: pick.name });
     }
-    // the tutorial (NOTES 164): the first time through level 1, a Weapon Damage mod drops about halfway through the horde
+    // the tutorial (NOTES 164): the first time through level 1, a mod drops about halfway through the horde (Fire Rate since
+    // NOTES 274, when Weapon Damage went)
     // (NOTES 213) A teammate's game only counts the kills that are theirs and is never told the horde's size, so both of
     // these waited on numbers a teammate never has: co-op partners got no mods. A teammate goes by their own kills.
     const client = !!(this.game.net && this.game.net.role === 'client'), mine = this.kills | 0;
-    { const g = this.game; if (D && D.level && D.level.n === 1 && !Meta.tipSeen('tutDmg') && (client ? mine >= 6 : g.toSpawn > 0 && g.killed >= Math.floor(g.toSpawn / 2))) { Meta.tipMark('tutDmg'); const M = modOf('dmg'); drop({ kind: 'mod', id: M.id, name: M.name }); modDrop = true; this.guarDone = true; } }   // (it is that level's certain new mod)
+    { const g = this.game; if (D && D.level && D.level.n === 1 && !Meta.tipSeen('tutDmg') && (client ? mine >= 6 : g.toSpawn > 0 && g.killed >= Math.floor(g.toSpawn / 2))) { Meta.tipMark('tutDmg'); const M = modOf('rate'); drop({ kind: 'mod', id: M.id, name: M.name }); modDrop = true; this.guarDone = true; } }   // (it is that level's certain new mod)
     // NOTES 175: every level drops one mod you do not have yet, for certain, from a kill somewhere between a fifth and four fifths of the way through
     { const g = this.game; if (D && D.level && !this.guarDone && (client || g.toSpawn > 0)) {
       if (this.guarAt === undefined) this.guarAt = client ? 4 + Math.floor(Math.random() * 12) : Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
