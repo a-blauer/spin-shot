@@ -23,6 +23,7 @@ import { Sisters } from './sisters.js';
 const FIGHTS = { mold: Raid, hive: Hive, bell: Bell, sisters: Sisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
+import { Beats } from './beats.js';   // (NOTES 279) a level's three beats
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
@@ -62,6 +63,7 @@ const saveOrder = (keys) => { try { localStorage.setItem('dmh_lastOrder', JSON.s
 
 export class Descent {
   constructor(game) {
+    this.beats = null;
     this.g = game; this.room = 0; this.arena = 0; this.flip = 1; this.cleared = false; this.guns = [1, 2]; this.tier = 0; this.gates = []; this.things = []; this.late = []; this.seq = 0; this.bossT = -1; this.seen = -1; this.zones = []; this.zkey = ''; this.rdy = new Set(); this.rdyN = [0, 1];
     this.stage = 0; this.depth = 1; this.stageBase = 0; this.stageN = 0; this.stageT = 0;
     // one destination from each region, in order. A region with none built yet lends one of the old rooms instead.
@@ -71,6 +73,7 @@ export class Descent {
     this.order = REGIONS.map((Rg, r) => { const L0 = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest && ARENAS[a].dest.region === r), L1 = L0.filter((a) => ARENAS[a].dest.key !== last[r]), L = L1.length ? L1 : L0; return L.length ? L[randInt(0, L.length - 1)] : old[r % old.length]; });
     this.bossPick = this.pickBosses();
     this.level = null; if (LEVELS) this.setLevel(Meta.levelPick());
+    this.beats = new Beats(this);
     // test builds: ?test&dest=key puts that destination in its region's room
     { const fd = typeof location !== 'undefined' && /[?&]test\b/.test(location.search) && new URLSearchParams(location.search).get('dest'); const a = fd && DEST_ARENAS.find((i) => ARENAS[i] && ARENAS[i].dest && ARENAS[i].dest.key === fd); if (a) this.order[ARENAS[a].dest.region] = a; }
     this.result = null;
@@ -113,6 +116,7 @@ export class Descent {
     if (g.phase === 'PreGame') { g.phaseTimer -= dt; if (g.phaseTimer <= 0) this.enter(1); return; }
     if (g.phase === 'Round') {
       this.stageTick(dt);
+      if (LEVELS && this.level && !this.isRaid() && !this.cleared) this.beats.tick(dt);   // (NOTES 279) the event, if one is on
       if (this.bossT >= 0) { this.bossT -= dt; if (this.bossT < 0) { if (this.isRaid() && this.raid) this.raid.begin(); else this.spawnBoss(); } }
       g.tickRound(dt);
       if (this.isBossRoom() && g.bossSpawned && (!g.boss || g.boss.dead)) {
@@ -155,7 +159,7 @@ export class Descent {
     if (LEVELS && !raidR && this.depth >= 2) g.toSpawn = Math.round(LEVEL_HORDE * levelK(this.depth) * (1 + 0.6 * n));   // (NOTES 272) the same length every level: more enemies, let out faster (game.tickRound), not a longer fight
     if (LEVELS && !raidR && this.level && this.level.n === 1) g.toSpawn = Math.ceil(g.toSpawn / 2);   // the first level is half as long (NOTES 141)
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
-    this.lapN = g.toSpawn; this.estage = 0; if (raidR) this.endless = false;   // (NOTES 270) endless: the horde is let out again lap after lap   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
+    this.lapN = g.toSpawn; this.estage = 0; this.beats.reset(); if (raidR) this.endless = false;   // (NOTES 270) endless: the horde is let out again lap after lap   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
     g.spawned = 0; g.killed = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;
     const last = LEVELS ? this.depth : raidR ? RAID_DEPTH : depthOf(room, STAGES - 1);   // the crowd and the wall guns are drawn for the deepest stretch
@@ -250,7 +254,7 @@ export class Descent {
     if (LEVELS && this.endless) {   // (NOTES 270) endless: the horde never runs out; every fifth of a lap is a stretch, every lap a step stronger
       if (g.spawned >= g.toSpawn - 6) { g.toSpawn += this.lapN; this.stageN += this.lapN; }
       const s = Math.floor(LEVEL_STRETCHES * g.spawned / Math.max(1, this.lapN)); if (s <= this.estage) return;
-      this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s);
+      this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s); this.beats.endlessStretch(s);   // (NOTES 279) a squad or a surge now and then
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
       { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
       if (this.host && this.level && this.level.n >= 2) this.champion();
@@ -474,7 +478,7 @@ export class Descent {
   }
 
   // ------------------------------------------------------------------ co-op
-  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0]; }   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state()]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
     Meta.bump('dRooms');
@@ -492,6 +496,7 @@ export class Descent {
     if (!this.nightmare && d[13]) g.banner('NIGHTMARE', lin(1, 0.18, 0.12), 2.6);
     this.nightmare = !!d[13];
     if (LEVELS) this.endless = !!d[15];   // (NOTES 270)
+    if (LEVELS) this.beats.sync(d[17]);   // (NOTES 279)
     if (LEVELS && d[14] && !this.done && (this.cleared || this.endless)) { this.done = true; this.reward(); g.levelComplete(); return; }
     if (Array.isArray(d[7])) this.zones = d[7].slice(0, 6).map((Z) => Z.slice(0, 7).map(Number));
     if (Array.isArray(d[8])) this.rdyN = [d[8][0] | 0, Math.max(1, d[8][1] | 0)];

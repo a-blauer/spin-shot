@@ -2877,3 +2877,17 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - `Player.benchSheet(gun)`: puts the gun in your hands for a moment (a scratch slot), recomputes, reads `gunSheet()` (its mods, level, special leanings, your class, character mods, jewels), applies the keystone (Glass x1.5, Through x0.8, Cull x0.9, Marksman: no random crits and body shots x0.7, Bottomless: rate x0.7 and no reloads, Spin Up: most of a long burst at +60%), counts reload time, then puts your gun back.
 - The bench's gun header shows it: "483 damage per second", the change the last edit made ("+5%", green or red) and the damage a shot. Single target, before bonuses that depend on the moment (range, height, speed, the enemy's state); elements and specials' own effects are not in it (the ? says so).
 - Test `r278_dps.json`: Copperhead with Crit Chance 460; adding Split Shot (rank 1) 483, +5%.
+
+## 279. A level in three beats: the horde, an event, the finale
+- From the critic review: levels with a shape, in three beats. The user: endless gets no objectives, but can have the rest.
+- beats.js (`Beats`, one per descent). After the horde (game.endRound asks `beats.hordeOver()` first), the host picks an event:
+  - Elite squad: 3 + power/5 elites (+2 a teammate) of the level's heavier kinds come in together, one affix each. Put them all down.
+  - Hold the ground: a green ring (450 radius) somewhere about 15 m off. 30 s of anyone standing in it fills it; the horde keeps coming (faster with levelK; some swarms).
+  - Spore carrier: a heavy elite with four times the health runs from you (enemies.js: `carrier` flees, never attacks) and gets away after 45 s.
+  - Swarm surge: swarms of six for 30 s (game.spawnOne honours `forceSwarm`).
+  Done well (all but a carrier that got away) it pays every player a bonus: a tenth of a level horde's spores at that power (`bonusOf`).
+- Then the finale: on a boss level the boss, as before; on any other a last rush ("THE LAST OF THEM"): an eighth of the horde again and a champion per player. Clear it and the level is clear.
+- Endless: no event at the end; an elite squad or a swarm surge (alternating) every third stretch, alongside the horde, with the same bonus. No hold or carrier.
+- Shown: a banner and a toast, the event panel top right (what to do and how far), and the level bar in three parts (horde to 60%, event to 80%, then the finale or the boss; marks at both).
+- Co-op: the host runs it; the state goes to teammates (descent state index 17) for the panel, the banner and their own bonus.
+- Tests: `r279_beats.json` (level 2 through each event, level 5 with its boss: all clear; instant-kill times: the event 13-47 s, the finale 15-55 s), `r279_still.json` (the ring and the panel), `mp/duo_beats.py` (a squad: both see it, both paid, both clear). In real play the two new beats add about 2-4 minutes to a level.

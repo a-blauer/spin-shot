@@ -521,7 +521,7 @@ export class Game {
     this.player.onRoundStarted(this.round);
   }
   endRound() {
-    if (this.descent) { if (!this.descent.isBossRoom()) this.descent.clear(); else this.descent.hordeDone(); return; }
+    if (this.descent) { if (this.descent.beats && this.descent.level && this.descent.beats.hordeOver()) return; if (!this.descent.isBossRoom()) this.descent.clear(); else this.descent.hordeDone(); return; }   // (NOTES 279) the event and the finale first
     this.phase = 'Intermission'; this.phaseTimer = 8;   // long enough to reload and look round, not long enough to get bored
     this.player.onRoundEnded(this.round);
 
@@ -650,7 +650,8 @@ export class Game {
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
     { const Q = this.descent && this.descent.level ? asksOf(this.descent.level) : null, ai = DATA.enemies[type].ai;
-      if (Q && Q.swarm && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && Math.random() < Q.swarm) {
+      if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
+        if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
         for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, 0.6, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; } }
         this.spawned += n; this.tip('askSwarm', 'A swarm: many small, weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return;

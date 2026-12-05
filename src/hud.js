@@ -724,15 +724,18 @@ export class Hud {
       const D = game.descent, key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lpMax = 0; this._lp = 0; }
       this._lpMax = Math.max(this._lpMax, rem, game.net.role === 'client' ? 0 : game.toSpawn || 0);
       const boss = !!D.level.boss, horde = this._lpMax > 0 ? 1 - Math.min(1, rem / this._lpMax) : 0, B = game.boss, bk = game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0;
-      let pr = game.phase === 'Intermission' || D.cleared ? 1 : boss ? (game.bossSpawned ? 0.8 + 0.2 * bk : 0.8 * horde) : horde; pr = Math.max(this._lp, Math.min(1, pr)); this._lp = pr;
+      const Bt = D.beats, ph = Bt ? Bt.phase : 0;   /* (NOTES 279) the horde, then the event, then the finale (the boss on a boss level) */
+      if (this._lpPh !== ph || this._lpK2 !== key) { this._finMax = 0; this._lpK2 = key; } this._lpPh = ph; if (ph >= 2) this._finMax = Math.max(this._finMax || 0, rem); const fin = this._finMax > 0 ? 1 - Math.min(1, rem / this._finMax) : 0;
+      let pr = game.phase === 'Intermission' || D.cleared ? 1 : ph >= 2 ? (boss ? (game.bossSpawned ? 0.8 + 0.2 * bk : 0.8) : 0.8 + 0.2 * fin) : ph === 1 ? 0.6 + 0.2 * Math.min(1, Bt.frac()) : 0.6 * horde;
+      pr = Math.max(this._lp, Math.min(1, pr)); this._lp = pr;
       const g2 = this.g, bw = 300 * S, bh = 9 * S, bx = tx, by = y + 24 * S;
       g2.fillStyle = 'rgba(14,10,12,0.6)'; g2.fillRect(bx - 2 * S, by - 2 * S, bw + 4 * S, bh + 4 * S); g2.fillStyle = 'rgba(242,232,213,0.16)'; g2.fillRect(bx, by, bw, bh);
       g2.fillStyle = pr >= 1 ? '#c8f5a0' : boss && game.bossSpawned ? '#d0241d' : GOLD; g2.fillRect(bx, by, bw * pr, bh);
-      if (boss) { g2.fillStyle = 'rgba(242,232,213,0.7)'; g2.fillRect(bx + bw * 0.8 - S, by - 2 * S, 2 * S, bh + 4 * S); }   // where the boss begins
+      g2.fillStyle = 'rgba(242,232,213,0.7)'; for (const m of [0.6, 0.8]) g2.fillRect(bx + bw * m - S, by - 2 * S, 2 * S, bh + 4 * S);   // where the event and the finale (or the boss) begin (NOTES 279)
       this.text(`${Math.floor(pr * 100)}%${boss && game.bossSpawned && pr < 1 ? '  BOSS' : ''}`, bx + bw + 12 * S, by + bh, 16 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.1);
     }
     // the job in hand on the way to the last boss: top right, out of the way
-    const Q = game.quest && !(game.final && game.final.active) ? game.quest.hud() : null;
+    const Q = (game.quest && !(game.final && game.final.active) ? game.quest.hud() : null) || (game.descent && game.descent.beats && game.descent.level && game.phase === 'Round' ? game.descent.beats.hud() : null);   // (NOTES 279) a level's event
     if (Q) {
       const g = this.g, rx = W - 40 * S, w = 330 * S, top = 34 * S;
       const hh = ((Q.prog ? 92 : 70) + (Q.how ? 24 : 0)) * S;

@@ -488,7 +488,8 @@ export class Enemy {
     const straight = los && dist < 800 && this.kneeClear(Pl);   // straight at you only when nothing low is in the way either
     const flow = (flee = false) => G.flowDirection(Me, flee, this.wide);
     traitTick(this, dt, { P, Pl, To, dist, los });
-    switch (this.ai) {
+    if (this.carrier) { desired = dist < 2600 ? flow(true) : new THREE.Vector3(); speedScale = 1.2; }   // (NOTES 279) a spore carrier runs from you
+    else switch (this.ai) {
       case 'Flyer': {
         const goal = Pl.clone().add(new THREE.Vector3(0, 60 + 50 * Math.sin(this.life * 3), 0));
         if (dist > 600) goal.y += 250;
@@ -585,7 +586,7 @@ export class Enemy {
     }
     [desired, speedScale] = traitMove(this, dt, { P, To, dist, los }, desired, speedScale);
     const reach = this.def.range * Math.max(1, this.bodyScale * 0.8);
-    if (!['Spitter', 'Priest', 'Gilded'].includes(this.ai) && dist < reach + 40 && this.attackCd <= 0 && !(this.chT > 0) && !(this.chW > 0)) {
+    if (!this.carrier && !['Spitter', 'Priest', 'Gilded'].includes(this.ai) && dist < reach + 40 && this.attackCd <= 0 && !(this.chT > 0) && !(this.chW > 0)) {
       // take turns: only two attackers (three from round 12, four from round 22) may be mid-swing on one target at a time
       const busy = G.enemies.reduce((n, e) => n + (e !== this && !e.dead && e.windup > 0 && e.swingAt === P ? 1 : 0), 0);
       if (busy >= (this.round >= 10 ? 4 : this.round >= 5 ? 3 : 2) || G.time - (P.lastSwingStart || -9) < 0.28) { this.attackCd = 0.25 + Math.random() * 0.35; return; }
