@@ -2871,3 +2871,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Class points fold into class levels: each class level gives CP_PER_LV = 35 (meta `cpEarned`; points a save earned the old way are kept on top). Bosses and wins no longer pay them. 500 points learn every variant and alteration of a class, reached around class level 15, about where the old rate got there. The class level-up message and the Training Yard say so.
 - The payoff: the level-complete screen lists up to three things your spores buy now (an evolve first, then the cheapest ranks on the mods you use, hybrid levels, Forge guns), or the next one and how much more it needs (`Meta.payoffs`).
 - Tests: `r277_cur.json` (10 bindings, a shard and 3 points became 18,000 spores; a class at level 5 with 40 old points has 180), `r277_lx2.json` (the Lectern in spores).
+
+## 278. A live damage figure on the Mutation Bench
+- From the critic review: show a live damage figure on the bench so changes feel real.
+- `Player.benchSheet(gun)`: puts the gun in your hands for a moment (a scratch slot), recomputes, reads `gunSheet()` (its mods, level, special leanings, your class, character mods, jewels), applies the keystone (Glass x1.5, Through x0.8, Cull x0.9, Marksman: no random crits and body shots x0.7, Bottomless: rate x0.7 and no reloads, Spin Up: most of a long burst at +60%), counts reload time, then puts your gun back.
+- The bench's gun header shows it: "483 damage per second", the change the last edit made ("+5%", green or red) and the damage a shot. Single target, before bonuses that depend on the moment (range, height, speed, the enemy's state); elements and specials' own effects are not in it (the ? says so).
+- Test `r278_dps.json`: Copperhead with Crit Chance 460; adding Split Shot (rank 1) 483, +5%.

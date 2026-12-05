@@ -3180,6 +3180,23 @@ export class Player {
     return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed')),
       crit: crit * 100, critX, head: 100 * (1 + st('HeadshotDamage')), pierce: (W.pierce || 0) + st('Pierce'), bounce: st('Ricochet'), save: st('AmmoSave') * 100, steal: st('Lifesteal') * 100 };
   }
+  // (NOTES 278) the Mutation Bench's live figure: the gun's sheet as if it were in your hands now, with its mods, its
+  // level, your class, character mods and jewels, and its keystone. Single target, reloads counted, before bonuses
+  // that depend on the moment (range, height, speed, the enemy's state).
+  benchSheet(name) {
+    const i = DATA.weapons.findIndex((w) => w.name === name); if (i < 0) return null;
+    const keep = this.weapons[this.active], wield = this.wield; this.wield = null;
+    this.weapons[this.active] = { def: i, tier: 0, mods: [], cores: [], coreXp: [], packs: [], tunes: [], ammo: 0, reserve: 0 };
+    let out = null;
+    try { this.recompute(); const sh = this.gunSheet(), k = this.keyId; if (sh) {
+      const W = DATA.weapons[i]; let dps = sh.dps, rate = sh.rate, reload = sh.reload;
+      if (k === 'k_glass') dps *= 1.5; else if (k === 'k_through') dps *= 0.8; else if (k === 'k_cull') dps *= 0.9; else if (k === 'k_marks') dps *= 0.7 / (1 + (sh.crit / 100) * (sh.critX - 1));
+      else if (k === 'k_bottom') { dps *= 0.7; reload = 0; rate *= 0.7; } else if (k === 'k_spin') { dps *= 1.5; rate *= 1.5; }   /* Spin Up: most of a long burst at +60% */
+      const mag = Math.max(1, sh.mag || W.mag || 1), up = reload > 0 && !W.cont ? (mag / rate) / (mag / rate + reload) : 1;
+      out = { dps: dps * up, shot: sh.damage * (W.pellets || 1), name }; } }
+    finally { this.weapons[this.active] = keep; this.wield = wield; this.recompute(); }
+    return out;
+  }
   benchCost(S) { return Math.round([10000, 20000, 40000, 50000][Math.min(3, S.mods.length)] * this.priceMult()); /* $1,000, $2,000, $4,000, $5,000 */ }
   benchUpgrade() {
     if (this.wield) return this.honeMelee();

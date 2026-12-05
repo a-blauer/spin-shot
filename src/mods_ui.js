@@ -30,6 +30,10 @@ const CSS = `
 #mb .it.on { background: linear-gradient(90deg, rgba(138,255,193,.16), rgba(138,255,193,.04)); box-shadow: inset 0 0 0 2px rgba(138,255,193,.7); }
 #mb .it .pic { height: 42px; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.12), rgba(0,0,0,.25)); display: grid; place-items: center; overflow: hidden; }
 #mb .it .pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#mb .dpsfig { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; color: #f2e8d5; }
+#mb .dpsfig b { font: 800 26px 'Fraunces', serif; color: #ffd27a; } #mb .dpsfig span { font-size: 13px; color: #c8b896; }
+#mb .dpsfig i { font-style: normal; font-weight: 700; font-size: 14px; padding: 1px 7px; border-radius: 8px; } #mb .dpsfig i.up { color: #a8e070; background: rgba(120,200,80,.15); } #mb .dpsfig i.dn { color: #ff8a7a; background: rgba(220,90,70,.15); }
+#mb .dpsfig small { font-size: 12px; color: #9a8f86; margin-left: auto; }
 #mb .it .pic img.clsart { width: auto; height: 42px; aspect-ratio: 1; }
 #mb .it b { display: block; font: 700 16px "Fraunces", serif; color: var(--c); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mb .it small { display: block; font: 600 13px "Barlow Condensed", sans-serif; color: #b8a888; margin-top: 2px; }
@@ -144,7 +148,8 @@ const fmt = (n) => Math.round(n).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const FAMS_GUN = ['Handling', 'Damage', 'Conditional', 'Trade-off', 'Projectile', 'Effect', 'Element'];
 
-export function makeModBench({ onOpen, onClose, sound, thumb }) {
+export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
+  const lastDps = {}, dDps = {};   // (NOTES 278) the live damage figure: its last value per gun, and the change the last edit made
   ukInject();
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mb'; document.body.appendChild(el);
@@ -180,7 +185,9 @@ export function makeModBench({ onOpen, onClose, sound, thumb }) {
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5';
     h += `<div class="stage uk-felt" style="--c:${col}"><div class="hero">${me ? clsArt(K.id, 150) : pic(gun)}</div><div class="info"><div class="nm">`;
     if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'CLASS LV', { col: '#7fd3ff' })}<div><h2>${esc(K.name)}${sp ? ' spells' : ''}</h2><div class="sub">${sp ? 'Spell mods.' : 'Character mods.'}  ${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
-    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}  -  ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage  -  ${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Each level past the first adds ${Math.round(GUN_DMG * 100)}% damage. Mod sockets open at levels 8, 16 and 24, the keystone socket at ${KEY_AT}, and the special at ${GUN_MAX}.">?</span></div></div>`;
+    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'GUN LV', { top })}<div><h2>${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}  -  ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage  -  ${top ? 'Top level' : `${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}`}  <span class="uk-help" title="Gun XP comes from kills with this gun. Elites, bosses and higher levels give more. Each level past the first adds ${Math.round(GUN_DMG * 100)}% damage. Mod sockets open at levels 8, 16 and 24, the keystone socket at ${KEY_AT}, and the special at ${GUN_MAX}.">?</span></div>${(() => { const F = sheet && sheet(gun); if (!F) return ''; const v = Math.round(F.dps);   /* (NOTES 278) the live damage figure */
+      if (lastDps[gun] !== undefined && lastDps[gun] !== v && lastDps[gun] > 0) dDps[gun] = v / lastDps[gun] - 1; lastDps[gun] = v; const d = dDps[gun];
+      return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class, character mods and jewels. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b>${fmt(v)}</b><span>damage per second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}<small>${fmt(F.shot)} a shot</small></div>`; })()}</div>`;
     h += '</div>';
     if (!me) {
       const sg = SIG[gun], ev = Meta.gunEvolved(gun) || sigCore(gun), Hy = Meta.hybridOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */

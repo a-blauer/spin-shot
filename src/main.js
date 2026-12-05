@@ -1272,7 +1272,7 @@ async function goVillage() {
   if (!game || game.mapId !== DSC || game.metaRun || game.round > 0 || game.phase === 'GameOver') { await restartRun(false); return; }
   enterVillage();
 }
-const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
+const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sheet: (n) => (game && game.player && game.player.benchSheet ? game.player.benchSheet(n) : null), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
 if (TEST) window.__modNote = modNote;
 if (TEST) window.__modBench = modBench;
 if (TEST) window.__Turret = Turret;
