@@ -22,6 +22,7 @@ const CSS = `
 #lobby.uk-cab .lbguns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 #lobby.uk-cab .lbgun { position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 6px 8px 8px; border-radius: 12px 9px 12px 10px; background: linear-gradient(180deg, rgba(120,80,45,.35), rgba(60,40,22,.45)); box-shadow: inset 0 3px 0 var(--rc), inset 0 1px 0 rgba(255,220,170,.12); border: 2px solid transparent; }
 #lobby.uk-cab .lbgun:hover { background: linear-gradient(180deg, rgba(150,105,60,.45), rgba(80,55,30,.5)); }
+#lobby.uk-cab .lbsp { margin: 6px 0 0; font: 600 14px "Nunito", sans-serif; color: #c8bc98; } #lobby.uk-cab .lbsp b { color: #c89cff; }   /* (NOTES 305) */
 #lobby.uk-cab .lbgun.leg { background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 3px 0 #ffcd5a, 0 0 12px rgba(255,190,70,.35); } #lobby.uk-cab .lbgun.leg b { color: #ffd76a; }   /* (NOTES 303) */
 #lobby.uk-cab .lbgun.in { border-color: #9fd060; background: linear-gradient(180deg, rgba(127,165,72,.32), rgba(62,90,34,.3)); }
 #lobby.uk-cab .lbgun img { width: 112px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }

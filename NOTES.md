@@ -3060,3 +3060,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The Gunslinger "carries three guns" (`slotBase` 3), but the loadout picked two, so the third slot started empty. `loadoutSize` is 3 for the Gunslinger.
 - Deadeye's base line in the Training Yard is corrected the same way.
 - Test `r304_cls.json`: still of the Gunslinger's panel and three picked guns.
+
+## 305. Spell power for every class, and what it does
+- The user: add ways to raise spell power for all classes, and explain what it benefits.
+- Before, spell power was a flat 30 for everyone but the Mage (its grew with the level), with no way to raise it once talents went (NOTES 302). It set the Q for every class and the Gunner's and Mage's spells; the five older classes' spells ignored it (they scale with enemy health, `hn`).
+- Now (`player.js`): `spellBase` = 30 + 6 per level power above 1 (the Mage 12; hard mode at power 22). `spellBonus` = the SpellPower stat + the Mage's shield passive. `spellPower` = base + bonus. `spellK` = power ÷ base. The older classes' spells (`hn`) are multiplied by `spellK`, so anything that raises spell power raises their spells too. The Gunner's per-shot bonus counts 30 + its own bonus, not the level's growth (it would have run away at depth).
+- New character mod: Spell Focus (`spellpow`), +3 spell power a rank (+30 at rank 10). Picture: Elemental Damage's. It is in the drops and in "find every mod".
+- Explained: the loadout's class panel says "Spell power N on this level. Your Q and your spells hit with it" (and the Gunner's per-shot and the Mage's shield parts), that it grows with the level's power, and what Spell Focus adds. The stat sheet already lists it.
+- Test `r305_sp.json`: Bomber, level 10, Spell Focus rank 5: base 78, +15, 93 (×1.19 on spells); the panel says 93.

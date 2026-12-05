@@ -245,7 +245,7 @@ if (typeof window !== 'undefined') { window.__spellModels = { M }; window.__SPEL
 // it does not go off and keeps its cooldown); add(I, n) when taken or raised; tick(I, n, dt) every frame while you hold
 // it; room(I) clears what it left in the last room; remove(I) when it is given up for another spell.
 const FX = {};
-const hn = (I) => I.ref();
+const hn = (I) => I.ref() * (I.P.spellK ? I.P.spellK() : 1);   // (NOTES 305) the older classes' spells: the enemies' strength, times your spell power over the level's
 // (NOTES 302) alterations that bring a spell round sooner: spell -> [alteration, factor]
 const CDK = { quickhands: ['qhCd', 0.7], chopper: ['chopCd', 0.7], carpet: ['carpetCd', 0.7] };
 const refill = (P) => { const S = P.slot; if (S && S.def >= 0) { S.ammo = Math.max(S.ammo, P.magSize(S)); P.reloading = false; } };
