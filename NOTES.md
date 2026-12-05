@@ -3289,3 +3289,14 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - First person: the Tesla Coil's arm reaches in from over your left shoulder, off the left edge of the screen (`-72, -24, -52`, tilted in), instead of standing up from the bottom-left corner. The Engineer's shoulder turret sits just above and behind the gun in your right hand (`15, -5, -40`), on a boom that runs out past the right edge toward your shoulder (the strut that hung down out of the corner is gone).
 - Teammates: presence carries `st` (shoulder turret out, its type) and `tc` (Tesla Coil out); `ghostGear` puts a turret on their right shoulder and the coil's arm, unfolded and glowing, on their left, both on the body so they move with it, growing in and out.
 - Stills from four sides (`mp/duo_gear.py`), and first person at 16:9 and 21:9 (`r340_fp.json`, `r340_fpw.json`). dg0 [82,[],[]].
+
+## 341. Spectating looks the right way
+- The user: when spectating after you die, the camera faces the back of the character instead of the front. A teammate's `forward` (net.js) points the way their model's back does (their facing is the other way: the player looks down -sin/-cos of yaw), so the camera sat in front of them looking back. player.js: it sits behind them and looks where they look. `mp/duo_revive_spectate.py` still: the watched gnome's back, the way ahead past them.
+
+## 342. The class passive is shown at the Training Yard
+- The user: a class's passive is not in an obvious spot; list it at the trainer. classes.js: each class has `passive` (its standing bonus in a sentence). The Training Yard shows it in a band at the top of the class's rows, in the class's colour, "Always on".
+
+## 343. The Sniper's hook is on 1; hold Q is Fall Back
+- The user: the Sniper lists the grapple as a hold Q ability when it should be the 1 ability; it needs a hold Q ability of its own.
+- Hold Q is now Fall Back (cd 8, LEAP on the bar): a leap away from where you aim (1,150 back, 560 up; half damage for 0.8 s) and a smoke cloud where you stood for 4 seconds that slows every enemy in it (330 across, by half, renewed every 0.4 s; bosses no). The hook is only on 1 (the Grappling Hook spell, with its own recharge); `abilityMax`/`abilityReady` are the same for the Sniper as for everyone. The kit says so, and the Training Yard's hook row is labelled 1.
+- Test `r343_fb.json`: 4 m back, cloud up, the 4 enemies in it slowed, 7.7 s left on the cooldown. dg0 [82,[],[]].

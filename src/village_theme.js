@@ -175,6 +175,7 @@ const CSS = `
 #vpanel .tybox { padding: 8px 12px 10px; border-radius: 12px; background: rgba(0,0,0,.22); }
 #vpanel .tybox h4 { margin: 0 0 6px; font: 700 14px "Fraunces", serif; color: #b8c890; letter-spacing: .02em; }
 #vpanel .tybox p { margin: 2px 0; font-size: 13px; color: #e8dcbc; }
+#vpanel .tvpas { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 26%, rgba(0,0,0,.25)), rgba(0,0,0,.2)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bc) 60%, transparent); } #vpanel .tvpas > i { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font: 900 16px "Fraunces", serif; font-style: normal; color: #15200c; background: var(--bc); flex: none; } #vpanel .tvpas b { display: block; font: 900 17px "Fraunces", serif; color: #f4e7c8; } #vpanel .tvpas span { font-size: 15px; color: #e8dcbc; } #vpanel .tvpas small { margin-left: auto; font: 700 13px "Barlow Condensed", sans-serif; color: var(--bc); white-space: nowrap; }   /* (NOTES 342) */
 #vpanel .tybox p.dim { color: #9a8e74; }
 #vpanel .tysp { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; color: #8a8068; border-bottom: 1px dashed rgba(200,184,144,.15); }
 #vpanel .tysp:last-child { border: 0; }

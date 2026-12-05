@@ -418,13 +418,14 @@ export function makeVillageUI(H) {
     h += `<div class="tycls" style="--cc:${C.hex}">${clsArt(C.id, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
     h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Every ${esc(C.name)} class level gives ${CP_PER_LV} points. Unlearning gives every point back.">?</em></div>`;
     h += '<div class="tybox tytot"><h4>Equipped</h4>';
-    for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${(sl.key === 'f' ? 'Q' : sl.key.toUpperCase())}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
+    for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${sl.label || (sl.key === 'f' ? 'Q' : sl.key.toUpperCase())}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
     h += `</div><button class="vp-btn alt tyreset" data-vreset ${Object.keys(Meta.varState(C.id).own).length ? '' : 'disabled'}>Unlearn all</button></aside><section class="tytree"><div class="tvrows">`;
+    if (C.passive) h += `<div class="tvpas" style="--bc:${C.hex}"><i>P</i><div><b>Passive</b><span>${esc(C.passive)}</span></div><small>Always on</small></div>`;   // (NOTES 342) the class passive, at the top where it is seen
     const medal = (sym, hex, on) => `<div class="tvm ${on ? 'lit' : ''}" style="--mc:${hex}">${varSvg(sym)}</div>`;
     for (const sl of SL) {
       const sp = sl.spell ? SPELL[sl.spell] : null, hex = sp && sp.hex ? sp.hex : C.hex, got = LI.level >= sl.at, pick = Meta.varPick(C.id, sl.key);
       const baseSym = sp ? sp.sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>';
-      h += `<div class="tvrow ${got ? '' : 'shut'}" style="--bc:${hex}"><header><i>${(sl.key === 'f' ? 'Q' : sl.key.toUpperCase())}</i><b>${esc(sl.name)}</b><span>${got ? '' : `Class level ${sl.at}`}</span></header><div class="tvcards">`;
+      h += `<div class="tvrow ${got ? '' : 'shut'}" style="--bc:${hex}"><header><i>${sl.label || (sl.key === 'f' ? 'Q' : sl.key.toUpperCase())}</i><b>${esc(sl.name)}</b><span>${got ? '' : `Class level ${sl.at}`}</span></header><div class="tvcards">`;
       const card = (id, name, sym, cls, tag) => `<div class="tvc ${cls} ${id === vsel ? 'sel' : ''}" data-vsel="${id}">${medal(sym, hex, cls.includes('fit') || cls.includes('own'))}<b>${esc(name)}</b><small>${tag}</small></div>`;
       h += card('base:' + sl.key, 'Standard', baseSym, !pick ? 'fit' : '', !pick ? 'Equipped' : 'Free');
       for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id); h += card(v.id, v.name, v.sym, (pick === v.id ? 'fit' : own ? 'own' : '') + ' var', pick === v.id ? 'Equipped' : own ? 'Learned' : `${VAR_COST} pts`); }

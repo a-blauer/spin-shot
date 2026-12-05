@@ -1783,11 +1783,11 @@ export class Player {
     // around them is the one that is drawn.
     { const sp = G.net && G.net.spec;
       if (sp && this.dead && !this.downed) {
-        const tgt = sp.pos.clone(); tgt.y += 40; const back = sp.forward.clone().multiplyScalar(-1); back.y = 0.42; back.normalize();
+        const tgt = sp.pos.clone(); tgt.y += 40; const fw = sp.forward.clone().multiplyScalar(-1), back = fw.clone().multiplyScalar(-1); back.y = 0.42; back.normalize();   /* (NOTES 341) a ghost's forward points the way its model's back does: the way they look is the other way */
         let d = 340; const h = G.phys.raycast(tgt, back, d + 30); if (h && h.distance < d + 30) d = Math.max(60, h.distance - 30);
         const want = tgt.clone().addScaledVector(back, d);
         if (!this.specCam || this.specCam.distanceTo(want) > 1500) this.specCam = want.clone(); else this.specCam.lerp(want, Math.min(1, dt * 6));
-        cam.position.copy(this.specCam); cam.lookAt(tgt.x + sp.forward.x * 120, tgt.y + 20, tgt.z + sp.forward.z * 120); cam.updateMatrixWorld();
+        cam.position.copy(this.specCam); cam.lookAt(tgt.x + fw.x * 120, tgt.y + 20, tgt.z + fw.z * 120); cam.updateMatrixWorld();
         this.pos.copy(sp.pos); this.vel.set(0, 0, 0);
       } else this.specCam = null; }
     if (this.chop && !this.dead) { cam.position.copy(this.chop.cam); cam.updateMatrixWorld(); }   // the gunship's chin camera (NOTES 223)
@@ -2834,14 +2834,22 @@ export class Player {
   }
   gunCount() { let n = 0; for (let i = 0; i < this.maxSlots; i++) if (this.weapons[i].def >= 0) n++; return n; }
   grenadeMax() { return (this.cls.id === 'bomber' ? 6 : GRENADE_MAX) + Math.round(this.stat('GrenadeCap')); }
-  abilityMax() { return this.cls.id === 'sniper' ? this.grappleCooldown() : this.cls.cd / (1 + Math.max(0, this.stat('AbilityCooldown'))); }
-  abilityReady() { return this.cls.id === 'sniper' ? (this.grappleCd > 0 ? 1 - this.grappleCd / this.grappleCooldown() : 1) : (this.abilityCd > 0 ? 1 - this.abilityCd / this.abilityMax() : 1); }
+  abilityMax() { return this.cls.cd / (1 + Math.max(0, this.stat('AbilityCooldown'))); }   // (NOTES 343) the Sniper's hold Q is Fall Back now; the hook keeps its own recharge on 1
+  abilityReady() { return this.abilityCd > 0 ? 1 - this.abilityCd / this.abilityMax() : 1; }
   useAbility() {
     const G = this.game, id = this.cls.id;
     if (!this.cls.ability) return;   // the Gunner has spells instead (NOTES 115)
-    if (id === 'sniper') { if (this.grappling) this.endGrapple(false); else this.startGrapple(); return; }
     if (this.abilityCd > 0) { this.toast(`${this.cls.ability} recharging (${this.abilityCd.toFixed(1)}s)`, '#b3b3b3'); return; }
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
+    if (id === 'sniper') {
+      // (NOTES 343) Fall Back: a leap away from where you look, and a cloud of smoke where you stood that slows whatever walks in
+      const f = safeN2(dir); if (f.lengthSq() < 0.1) return; if (this.grappling) this.endGrapple(false); if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
+      this.vel.x = -f.x * 1150; this.vel.z = -f.z * 1150; this.vel.y = Math.max(this.vel.y, 560); this.grounded = false; this.rollT = Math.max(this.rollT || 0, 0.8);
+      const at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); this.fallCloud = { at, t: 4, z: 0 };
+      for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 60 + Math.random() * 160; G.fx.add({ pos: at.clone().add(V3(Math.cos(a) * r, 20 + Math.random() * 50, Math.sin(a) * r)), vel: V3(Math.cos(a) * 60, 30 + Math.random() * 30, Math.sin(a) * 60), drag: 1.2, life: 3.6, size0: 120, size1: 230, c0: [0.62, 0.66, 0.62, 0.8], c1: [0.5, 0.54, 0.5, 0.5], tex: 'FX_Smoke' }); }
+      G.fx.ring(at, 300, [0.75, 0.8, 0.75], 0.5); G.fx.dust(at, [0.6, 0.58, 0.5], 200);
+      this.abilityCd = this.abilityMax(); this.play('S_Dash', 0.9, 0.8); this.play('S_Swing', 0.6, 0.7); this.fovKick += 6; return;
+    }
     if (id === 'gunslinger') {
       this.deadeyeT = (this.cv === 'fan' ? 3 : this.cv === 'calm' ? 6 : 5) + this.stat('AbilityDuration'); this.deadeyeExt = 0; this.abilityCd = this.abilityMax();
       if (this.S.DeadeyeReload || this.alt('deFill')) { this.refillMags(); this.reloading = false; }   // Full Chamber (NOTES 302)
@@ -2867,6 +2875,7 @@ export class Player {
   tickAbility(dt) {
     const G = this.game;
     if (this.abilityCd > 0) this.abilityCd -= dt;
+    if (this.fallCloud) { const C = this.fallCloud; C.t -= dt; C.z -= dt; if (C.t <= 0) this.fallCloud = null; else if (C.z <= 0) { C.z = 0.4; for (const E of G.enemies) if (!E.dead && !E.isBoss && E.pos.distanceTo(C.at) < 330) E.applySlow(0.5, 1); } }   // (NOTES 343) the smoke slows
     if (this.deadeyeT > 0) { this.deadeyeT -= dt; if (this.deadeyeT <= 0) this.play('S_Deny', 0.4, 0.7); }
     if (this.rushGuardT > 0) this.rushGuardT -= dt;
     if (this.rollT > 0) this.rollT -= dt;

@@ -1,0 +1,1 @@
+{"w": 1280, "h": 800, "query": "", "steps": [{"wait": 800}, {"js": "(()=>{__metaOff&&0; __vui.show('trainer'); const t=document.querySelector('[data-cls=sniper]'); if(t) t.click(); return !!t})()"}, {"wait": 400}, {"shot": "r342_tr"}]}

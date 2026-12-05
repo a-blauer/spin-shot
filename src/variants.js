@@ -251,7 +251,7 @@ export const VARIANTS = {
       ] },
   ],
   sniper: [
-    { key: 'f', name: 'Grapple', spell: null, at: 1, base: 'Fire a hook and reel yourself in. It is on hold Q and on 1.',
+    { key: 'f', label: '1', name: 'Grappling Hook', spell: null, at: 1, base: 'Fire a hook and reel yourself in. It is on 1.',
       vars: [
         { id: 'line', name: 'Long Line', text: 'The grapple reaches 60% further.', sym: S('<path d="M3 21L21 3M14 3h7v7"/>') },
         { id: 'roll', name: 'Landing Roll', text: 'For 3 seconds after a grapple you take half damage.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M8 12a4 4 0 0 1 8 0"/>') },
