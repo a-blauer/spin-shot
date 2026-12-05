@@ -518,13 +518,15 @@ export const Meta = {
   clsLevelInfo(id) { return classLevelOf(this.clsRounds(id)); },
   clsHp() { return 0; },   // class levels no longer give max health (NOTES 131); they give spell power
   // ---- lookups
-  howToUnlock(kind, name) { for (const M of MILESTONES) { const R = M.reward; if ((kind === 'skin' ? R.skin === name : (R[kind] || []).includes(name)) && M.how) return M.how; } return ''; },
+  howToUnlock(kind, name) { if (kind === 'cos' && typeof name === 'string' && name.includes(':')) { const [sl, id] = name.split(':'), G = this.classGear(sl, id); if (G) return `Reach level ${G.at} with the ${G.cls.charAt(0).toUpperCase() + G.cls.slice(1)}`; } for (const M of MILESTONES) { const R = M.reward; if ((kind === 'skin' ? R.skin === name : (R[kind] || []).includes(name)) && M.how) return M.how; } return ''; },
   challengeDone(id) { const A = ACHIEVEMENTS.find((a) => a.id === id); return !!A && val(A.stat) >= A.need; },
   // earned: a cosmetic whose goal is met (or one with no goal). Owned: earned and either free, in the starter kit, earned
   // by a goal, or bought. Only what is owned can be worn.
   cosEarned(slot, id) { const I = cosItem(slot, id); return unlockAll || !I.need || !!S.cos[slot + ':' + I.id]; },
   cosPrice(slot, id) { const I = cosItem(slot, id); if (BODY_SLOTS.includes(slot) || I.need || (STARTER_COS[slot] || []).includes(I.id)) return 0; if (I.price) return I.price; const k = COSMETICS[slot].indexOf(I); return (COS_BASE[slot] || 200) + 40 * (k % 4); },
-  cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; if (I.need && S.cos[slot + ':' + I.id]) return true;   // earned the old way (pieces with a need now drop too, NOTES 134)
+  // (NOTES 285) a class's own three pieces of clothing (its old lessons' gear) come with its class level: 5, 15 and 25
+  classGear(slot, id) { const k = slot + ':' + id; for (const cls in TRAINING) for (const I of TRAINING[cls]) if (I.kind === 'gear' && I.cos === k) return { cls, at: [5, 5, 15, 25][I.tier] || 25 }; return null; },
+  cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; { const G = this.classGear(slot, I.id); if (G && this.clsLevel(G.cls) >= G.at) return true; } if (I.need && S.cos[slot + ':' + I.id]) return true;   // earned the old way (pieces with a need now drop too, NOTES 134)
      return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
   // a dropped piece (NOTES 134): yours from now on

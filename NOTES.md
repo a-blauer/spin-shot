@@ -2920,3 +2920,15 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: far too many class points (hundreds by class level 9); class levels should only be for class progression and talents, not health or spell power.
 - CP_PER_LV 35 -> 10 (490 by level 50, about a whole class's talents). Old-rule points no longer stack on top: `cpEarned` is the larger of them and the level-based total; points to spend never show below 0 (`cpRaw` keeps the true value).
 - `spellPower` no longer adds 3 (Mage 5) per class level; the level-up message and the records say only class points. (Max health from class levels was already 0.)
+
+## 285. Talent trees for the five newer classes
+- The user: the Gunslinger has no proper talent tree; make sure all newer classes have one.
+- The Gunslinger, Brawler, Engineer, Sniper and Bomber had only the old lessons, written for class abilities they no longer have (Deadeye and the like). Each now has a talent tree like the Gunner's (talents.js TREES: three branches of five tiers, ranks bought with class points, tiers open at 3/6/9/12 ranks in the branch, a capstone at the bottom; the Training Yard shows trees for any class with one, so the old lessons no longer apply):
+  - Gunslinger: Quickdraw (crit, reload and swap, fire rate, headshots, bounces), Showman (spell power and recharge), Drifter (speed, dash, dodge, a jump).
+  - Brawler: Iron Hide (health, armor, shield, regen), Bruiser (damage up close, knockback, slides, crit damage, elites), Battle Rage (spells, speed).
+  - Engineer: Field Kit (magazines, reload, ammo drops, fire rate, crit), Live Wire (spells, elements, blast size), Hard Shell (health, armor, shield, status damage, regen).
+  - Sniper: Eagle Eye (headshots, long range, aimed crits, standing still, crit damage), Hookshot (grapple, speed, air damage, jumps, dash), Night Owl (spells, dodge).
+  - Bomber: Demolition (blast size, grenade damage, more grenades and drops), Short Fuse (spells, elements), Bunker (armor, health, shield, dodge, regen).
+  Only stats the game already applies; no healing from kills. About 500 points a class, as the Gunner's.
+- Each class's three old lesson outfits now come with its class level (5, 15, 25) and say so in the wardrobe.
+- Test `r285_trees.json` (a first talent learned in each tree; the Gunslinger's tree in the yard).

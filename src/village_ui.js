@@ -291,7 +291,7 @@ export function makeVillageUI(H) {
     if (!TREES[tcls]) return renderLessons();
     const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), B3 = TREES[C.id], R = Meta.talents(C.id), LI = Meta.clsLevelInfo(C.id);
     if (!nodeOf(C.id, tsel)) tsel = B3[0].tiers[0][0].id;
-    let h = head('The Training Yard', 'Old Hobnail teaches every class. Points come from clearing levels as that class.');
+    let h = head('The Training Yard', `Old Hobnail teaches every class. Each class level gives ${CP_PER_LV} points.`);
     h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
@@ -334,7 +334,7 @@ export function makeVillageUI(H) {
     const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), SL = VARIANTS[C.id], LI = Meta.clsLevelInfo(C.id);
     const all = []; for (const sl of SL) { all.push({ id: 'base:' + sl.key, sl, kind: 'base' }); for (const v of sl.vars) all.push({ id: v.id, v, sl, kind: 'var' }); for (const v of sl.alts) all.push({ id: v.id, v, sl, kind: 'alt' }); }
     if (!all.some((x) => x.id === vsel)) vsel = all[1].id;
-    let h = head('The Training Yard', 'Old Hobnail teaches every class new ways to use its abilities. Points come from clearing levels as that class.');
+    let h = head('The Training Yard', `Old Hobnail teaches every class new ways to use its abilities. Each class level gives ${CP_PER_LV} points.`);
     h += '<div class="vp-body"><div class="ty"><aside class="tyside">';
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
