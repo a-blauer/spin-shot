@@ -11,7 +11,7 @@ import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
 import { matOfLevel } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
-import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool } from './mods.js';
+import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
@@ -35,7 +35,7 @@ import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
-import { modArt } from './mod_art.js';
+import { modArt, MOD_HUE } from './mod_art.js';
 import { isHardBoss, poolOf, gemsFor, hardReady, spendHard, gemName, HARD_POWER } from './hard.js';   // (NOTES 283)
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
@@ -956,11 +956,24 @@ function renderLobby() {
     else h += `<section><h3>THE RUN</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
     h += '<section><h3>Your loadout</h3>';
-    h += group('Class', CLASSES.map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${clsArt(K.id, 52, !Meta.classOpen(K.id))}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : 'Rescue to unlock'); }).join(''),
-      `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const T = TRAINING[C.id] || [], L = T.filter((I) => I.kind !== 'gear' && Meta.trained(C.id, I.id)), v = T.find((I) => I.id === Meta.variant(C.id)); return L.length ? `Learned: ${L.map((I) => I.name).join(', ')}.${v ? ` ${C.ability} fitted with ${v.name}.` : ''}` : 'Nothing learned at the Training Yard yet.'; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
-    const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();
-    h += group(`Starting guns  ${pick.length} / ${cap}`, own.map((nm) => { const W = game ? game.data.weapons.find((w) => w.name === nm) : null, k = pick.indexOf(nm); return chip(`data-w="${esc2(nm)}"`, k >= 0, false, `${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}${esc2(nm)}`, W ? `<em style="color:${RARITY_HEX[W.rarity] || '#ccc'}">${W.rarity}</em> ${W.cls || ''}` : ''); }).join(''),
-      `${own.length < cap ? 'You’re taking every gun you own.' : cap === 1 ? 'The sniper takes the Intervention. Pick one more.' : 'Pick two guns. Picking a third swaps out the oldest pick.'} <span class="dim2">${own.length} of ${shopGuns().length} owned.</span>`);
+    h += group('Class', CLASSES.map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${clsArt(K.id, 52, !Meta.classOpen(K.id))}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : CLASS_AT[K.id] ? `Clear level ${CLASS_AT[K.id]}` : 'Not open yet'); }).join(''),
+      `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of 50. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const cp = Meta.cp(C.id); return cp ? `${cp.toLocaleString()} class points to spend at the Training Yard.` : ''; })()}</span><ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
+    const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();   // (NOTES 293) your guns, then each slot with what is fitted on its gun
+    if (gunSlotSel >= cap) gunSlotSel = 0;
+    const Wof = (nm) => (game ? game.data.weapons : DATA.weapons).find((w) => w.name === nm) || {};
+    const tiles = own.filter((nm) => cap > 1 || nm !== 'Intervention').map((nm) => {   // the sniper brings its own Intervention
+ const W = Wof(nm), k = pick.indexOf(nm), n = Meta.modsOn(nm).length; return `<div class="lbgun ${k >= 0 ? 'in' : ''}" data-w="${esc2(nm)}" style="--rc:${RARITY_HEX[W.rarity] || '#c9bba9'}">${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}${k >= 0 ? `<i class="pk">${k + 1}</i>` : ''}<b>${esc2(nm)}</b><span>Lv ${Meta.gunLevelInfo(nm).level}  ${esc2(W.cls || '')}</span>${n ? `<u>${n} mod${n > 1 ? 's' : ''}</u>` : ''}</div>`; }).join('');
+    const slotCard = (nm, i, fixed) => {
+      const W = Wof(nm), lv = Meta.gunLevelInfo(nm).level, fit = Meta.modsOn(nm), open = Meta.gunSlots(nm), capS = slotCap(W.rarity), Hy = Meta.hybridOf(nm), K = Meta.keyOn(nm), socks = [];
+      for (let s2 = 0; s2 < capS; s2++) { const id = fit[s2], M = id && modOf(id); socks.push(M ? `<div class="lbsock full" style="--h:${MOD_HUE[id] || '#8affc1'}">${modArt(id, { glow: false })}<div><b>${esc2(M.name)}</b><span>Rank ${Meta.modLevel(id)}</span></div></div>` : s2 < open ? '<div class="lbsock empty"><div><b>Empty</b><span>No mod fitted</span></div></div>' : ''); }
+      const shut = SLOT_AT.slice(open, capS);   // the slots still shut, as one line
+      if (shut.length) socks.push(`<div class="lbsock shut">${ukLock('#8a7a60')}<div><b>${shut.length} more slot${shut.length > 1 ? 's' : ''}</b><span>Open at gun level ${shut.join(shut.length > 2 ? ', ' : ' and ').replace(/, (\d+)$/, ' and $1')}</span></div></div>`);
+      const more = [Hy ? `<span class="lbx hy">Hybrid: ${esc2((modOf(Hy.a) || {}).name || Hy.a)} + ${esc2((modOf(Hy.b) || {}).name || Hy.b)}, level ${Hy.lv}</span>` : '', K ? `<span class="lbx key">Keystone: ${esc2((modOf(K) || {}).name || K)}</span>` : lv >= KEY_AT ? '<span class="lbx dim">No keystone fitted</span>' : '', Meta.legendary(nm) ? '<span class="lbx leg">Legendary</span>' : '', Meta.gunEvolved(nm) ? '<span class="lbx evo">Evolved</span>' : ''].filter(Boolean).join('');
+      return `<div class="lbslot ${fixed ? 'fixed' : i === gunSlotSel ? 'on' : ''}" ${fixed ? '' : `data-slot="${i}"`} style="--rc:${RARITY_HEX[W.rarity] || '#c9bba9'}"><div class="lbsh"><em>${fixed ? 'The sniper brings it' : `Slot ${i + 1}${cap > 1 && i === gunSlotSel ? '  -  your next pick goes here' : ''}`}</em>${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}<div><b>${esc2(nm)}</b><span>Level ${lv} / 30   +${Math.round(gunDamage(lv) * 100)}% damage</span><span>${fit.length} of ${open} mod slots used</span></div></div><div class="lbsocks">${socks.join('')}</div>${more ? `<div class="lbxs">${more}</div>` : ''}</div>`;
+    };
+    const slots = pick.map((nm, i) => slotCard(nm, i, false)).join('') + (cap === 1 ? slotCard('Intervention', 1, true) : '');
+    const hint = own.length <= cap ? 'You are taking every gun you own.' : cap === 1 ? 'Click a gun to take it along with the Intervention.' : 'Click a gun to put it in the highlighted slot. Click a slot to choose which one to fill.';
+    h += `<div class="lbg"><div class="lbgl">Guns<i>${pick.length} of ${cap} picked</i></div><div class="lbgc"><div class="lbguns">${tiles}</div><div class="lbdesc">${hint} <span class="dim2">${own.length} of ${shopGuns().length} guns owned.</span></div><div class="lbslots">${slots}</div><div class="lbdesc dim2">Mods are changed at Fernwick’s Mutation Bench in the village.</div></div></div>`;
     h += '</section>';
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
     const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Intervention</span>' : ''}</div>`;
@@ -990,14 +1003,15 @@ function renderLobby() {
   lobby.querySelectorAll('.lbpick[data-prize]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setPrizePick(el.dataset.prize); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-df]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setDifficulty(+el.dataset.df); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-heir]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; delete lobbyInfo.h; Meta.setHeirloom(el.dataset.heir); renderLobby(); }; });
-  lobby.querySelectorAll('.lbpick[data-w]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.toggleLoadout(el.dataset.w); if (Net.role === 'client' && Net.ready) Net.setReady(false); renderLobby(); }; });
+  lobby.querySelectorAll('.lbgun[data-w]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setLoadoutSlot(gunSlotSel, el.dataset.w); if (Net.role === 'client' && Net.ready) Net.setReady(false); audio.play('S_UISelect', 0.5); renderLobby(); }; });   // (NOTES 293) into the highlighted slot; a gun already in the other slot swaps places
+  lobby.querySelectorAll('.lbslot[data-slot]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); gunSlotSel = +el.dataset.slot; audio.play('S_UISelect', 0.4); renderLobby(); }; });
   if (q('#lbnext')) q('#lbnext').onclick = (e) => { e.stopPropagation(); gateStep = 'loadout'; renderLobby(); };
   if (q('#lbprev')) q('#lbprev').onclick = (e) => { e.stopPropagation(); gateStep = 'run'; renderLobby(); };
   if (q('#lbready')) q('#lbready').onclick = (e) => { e.stopPropagation(); Net.setReady(!Net.ready); Net.refreshPresence(); renderLobby(); };
   if (q('#lbstart')) q('#lbstart').onclick = (e) => { e.stopPropagation(); if (Net.role === 'host' && !Net.allReady()) return; saveName(); if (!Net.active) Net.name = myName(); beginRun(); };
 }
 // (NOTES 270) Endless: a level the whole party has already cleared can be played with no end; never a Behemoth level
-let endlessOn = false;
+let endlessOn = false, gunSlotSel = 0;   // gunSlotSel (NOTES 293): the loadout slot the next gun picked goes into
 const endlessOk = (L) => !!L && !L.behemoth && L.n <= Net.partyCleared();
 let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;

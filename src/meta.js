@@ -607,6 +607,7 @@ export const Meta = {
     for (const g of [...STARTER_GUNS, ...own]) { if (L.length >= n) break; if (own.includes(g) && !L.includes(g)) L.push(g); }
     return L;
   },
+  setLoadoutSlot(i, name) { const n = this.loadoutSize(), L = this.loadout(); if (!this.ownsGun(name) || i < 0 || i >= n) return false; const j = L.indexOf(name); if (j === i) return false; if (j >= 0) { const t = L[i]; L[i] = L[j]; L[j] = t; } else L[i] = name; S.loadout = L.filter(Boolean).slice(0, n); S.starter = S.loadout[0]; dirty = true; this.save(); return true; },   // (NOTES 293) a gun into a chosen slot; one already in the other slot swaps
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },
   // (NOTES 265) loadout presets, three a class: the loadout guns with their mods and keystones, and the character and spell mods
   presets(cls = this.cls()) { const P = (S.presets && S.presets[cls]) || []; return [0, 1, 2].map((i) => P[i] || null); },

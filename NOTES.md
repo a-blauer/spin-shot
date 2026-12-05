@@ -2974,3 +2974,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Arsenal: "Level 1 / 30  +0% damage" and a bar labelled "To level 2" (the old "40 to level 2" had no unit). Locked guns that had no hint say "Opens as you progress, then sold at the Forge".
 - Record: grouped (The levels, Fighting, Collecting) with the new numbers (hard mode wins, best Endless stretch, level events, legendary guns, champions, kills in the air). The Survival numbers (rounds, best round, chests) are gone.
 - Test `r292_rec.json`.
+
+## 293. The loadout's guns: pick into a slot, and see what is on each gun
+- The user: make choosing guns in the loadout more intuitive, with an area beneath showing what is equipped on the gun.
+- Your guns are a grid of pictures. Each shows its level and how many mods it has, and a picked one has its slot number.
+- Beneath them is one card per slot, Slot 1 and Slot 2. The highlighted slot is labelled "your next pick goes here". Clicking a slot highlights it, and clicking a gun puts it there. A gun that is already in the other slot swaps places, which replaces the old "a third pick swaps out the oldest".
+- Each slot card shows the gun's picture, level, damage from levels, and "x of y mod slots used". It then shows every socket: each fitted mod with its picture and rank, empty sockets, and one line for the sockets still shut ("3 more slots open at gun level 8, 16 and 24"). It ends with the hybrid, the keystone (or "No keystone fitted" once the gun is level KEY_AT), and Legendary or Evolved. A line says mods are changed at Fernwick's Mutation Bench.
+- Sniper: one slot plus a fixed card for the Intervention it brings, with that gun's mods. The Intervention is not in the sniper's grid.
+- `Meta.setLoadoutSlot(i, name)`.
+- Class chips: a locked class now says "Clear level N" (was "Rescue to unlock"). The class line drops the old Training Yard lessons and shows class points to spend instead.
+- Test `r293_load.json`.

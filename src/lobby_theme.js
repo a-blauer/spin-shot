@@ -18,6 +18,38 @@ const CSS = `
 #lobby.uk-cab .lbgl { color: #b8c890; }
 #lobby.uk-cab .lbg { border-top-color: rgba(127,165,72,.15); }
 #lobby.uk-cab .lbpick { background: linear-gradient(180deg, rgba(120,80,45,.35), rgba(60,40,22,.45)); border: 2px solid rgba(0,0,0,0); border-radius: 12px 9px 12px 10px; box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.4); }
+/* (NOTES 293) the guns: a row of your guns to pick from, and beneath it each slot with the gun's mods, hybrid and keystone */
+#lobby.uk-cab .lbguns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+#lobby.uk-cab .lbgun { position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 6px 8px 8px; border-radius: 12px 9px 12px 10px; background: linear-gradient(180deg, rgba(120,80,45,.35), rgba(60,40,22,.45)); box-shadow: inset 0 3px 0 var(--rc), inset 0 1px 0 rgba(255,220,170,.12); border: 2px solid transparent; }
+#lobby.uk-cab .lbgun:hover { background: linear-gradient(180deg, rgba(150,105,60,.45), rgba(80,55,30,.5)); }
+#lobby.uk-cab .lbgun.in { border-color: #9fd060; background: linear-gradient(180deg, rgba(127,165,72,.32), rgba(62,90,34,.3)); }
+#lobby.uk-cab .lbgun img { width: 112px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+#lobby.uk-cab .lbgun b { font: 700 15.5px "Nunito", sans-serif; color: #f4e7c8; white-space: nowrap; }
+#lobby.uk-cab .lbgun span { font-size: 12.5px; color: #c8c098; white-space: nowrap; }
+#lobby.uk-cab .lbgun u { text-decoration: none; position: absolute; top: 6px; right: 8px; font: 800 11.5px "Nunito", sans-serif; color: #e8d070; }
+#lobby.uk-cab .lbgun .pk { position: absolute; top: 6px; left: 8px; font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #ffcd5a; color: #2a1a08; font: 900 12.5px "Nunito", sans-serif; }
+#lobby.uk-cab .lbslots { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
+#lobby.uk-cab .lbslot { cursor: pointer; border-radius: 14px 10px 14px 11px; padding: 10px 12px 12px; background: linear-gradient(180deg, #4a3220, #352414); box-shadow: inset 4px 0 0 var(--rc), 0 2px 0 rgba(0,0,0,.45); border: 2px solid transparent; display: flex; flex-direction: column; gap: 10px; }
+#lobby.uk-cab .lbslot.on { border-color: #ffcd5a; box-shadow: inset 4px 0 0 var(--rc), 0 0 16px rgba(255,205,90,.25); }
+#lobby.uk-cab .lbslot.fixed { cursor: default; opacity: .9; }
+#lobby.uk-cab .lbsh { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+#lobby.uk-cab .lbsh em { grid-column: 1 / -1; font-style: normal; font: 800 12.5px "Nunito", sans-serif; color: #a8b088; margin-bottom: 2px; }
+#lobby.uk-cab .lbslot.on .lbsh em { color: #ffcd5a; }
+#lobby.uk-cab .lbsh img { width: 120px; height: 60px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+#lobby.uk-cab .lbsh b { display: block; font: 900 20px "Fraunces", serif; color: #f4e7c8; }
+#lobby.uk-cab .lbsh span { display: block; font-size: 13.5px; color: #c8c098; white-space: pre-wrap; }
+#lobby.uk-cab .lbsocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+#lobby.uk-cab .lbsock { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; background: rgba(0,0,0,.28); min-height: 40px; }
+#lobby.uk-cab .lbsock > svg, #lobby.uk-cab .lbsock > img, #lobby.uk-cab .lbsock > span:first-child { flex: none; width: 30px; height: 30px; }
+#lobby.uk-cab .lbsock.full { box-shadow: inset 3px 0 0 var(--h); } #lobby.uk-cab .lbsock .modart { flex: none; width: 30px; height: 30px; object-fit: contain; }
+#lobby.uk-cab .lbsock b { display: block; font: 700 13.5px "Nunito", sans-serif; color: #f4e7c8; line-height: 1.15; }
+#lobby.uk-cab .lbsock span { display: block; font-size: 12px; color: #b8c890; }
+#lobby.uk-cab .lbsock.empty { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(232,220,188,.22); } #lobby.uk-cab .lbsock.empty b { color: #c8bc98; } #lobby.uk-cab .lbsock.empty span { color: #9a8f86; }
+#lobby.uk-cab .lbsock.shut { background: rgba(0,0,0,.18); grid-column: 1 / -1; } #lobby.uk-cab .lbsock.shut b { color: #9a8f86; } #lobby.uk-cab .lbsock.shut span { color: #8a8070; }
+#lobby.uk-cab .lbsock.shut svg { width: 16px; height: 16px; margin: 0 7px; }
+#lobby.uk-cab .lbxs { display: flex; flex-wrap: wrap; gap: 6px; }
+#lobby.uk-cab .lbx { font: 700 12.5px "Nunito", sans-serif; padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.3); color: #e8dcc0; }
+#lobby.uk-cab .lbx.hy { color: #d8b8ff; } #lobby.uk-cab .lbx.key { color: #ffcd5a; } #lobby.uk-cab .lbx.leg { color: #ffd88a; box-shadow: inset 0 0 0 1px #e0a040; } #lobby.uk-cab .lbx.evo { color: #9fe0ff; } #lobby.uk-cab .lbx.dim { color: #9a8f86; }
 #lobby.uk-cab .lbpick:hover { background: linear-gradient(180deg, rgba(150,105,60,.45), rgba(80,55,30,.5)); }
 #lobby.uk-cab .lbpick.sel { border-color: #9fd060; background: linear-gradient(180deg, rgba(127,165,72,.32), rgba(62,90,34,.3)); box-shadow: 0 0 14px rgba(140,200,90,.3), inset 0 1px 0 rgba(220,255,180,.2); }
 #lobby.uk-cab .lbpick span { color: #c8c098; }
