@@ -40,7 +40,7 @@ import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
-import { GUNS_OUT } from './meta.js';
+import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
@@ -469,7 +469,7 @@ function recordsHTML() {
       h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
     });
   } else if (recTab === 'classes') {
-    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each earns its own class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
+    h += `<p class="rnote">Every class levels up as you play it: +3 spell power a level, up to level 50. Each class level also gives ${CP_PER_LV} class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
     for (const C of CLASS_META.filter((K) => Meta.classOpen(K.id))) {   // only classes you can play (NOTES 135)
       const CL = CLASSES.find((x) => x.id === C.id), VV = VARIANTS[C.id], TT = VV ? null : TREES[C.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[C.id] || [], got = TT ? T.reduce((a, n) => a + Meta.talentRank(C.id, n.id), 0) : T.filter((L) => Meta.trained(C.id, L.id)).length, all = TT ? T.reduce((a, n) => a + n.max, 0) : T.length, LI = Meta.clsLevelInfo(C.id), vGot = VV ? Object.keys(Meta.varState(C.id).own).length : 0;
       const got2 = VV ? vGot : got, all2 = VV ? VV.reduce((a, q) => a + q.vars.length + q.alts.length, 0) : all;
@@ -481,7 +481,7 @@ function recordsHTML() {
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
       const asc = LEVELS ? (Meta.gunEvolved(W.name) ? '<span class="rc-own">Evolved</span>' : '') : `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
-      const own = state === 'owned' ? '' : state === 'buy' ? `<div class="rc-own buy">At the Forge for <i class="apt s"></i>${Meta.gunPrice(W.name)}</div>` : '';
+      const own = state === 'owned' ? '' : state === 'buy' ? `<div class="rc-own buy">At the Forge for ${Meta.gunPrice(W.name).toLocaleString()} spores</div>` : '';
       return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30, +${Math.round(gunDamage(lvl) * 100)}% damage.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
     };
     const G = weapons.filter((W) => !W.cash && !GUNS_OUT.has(W.name));
@@ -874,7 +874,7 @@ function renderLobby() {
         h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
       h += '</div>';
       // every run
-      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.power >= BIND_FROM ? row(`<img class="lgitem" src="ui/items/binding.webp" alt="">`, 'Myconid Bindings', 'from elites and bosses', false) : ''}${row(`<img class="lgitem" src="ui/items/shard.webp" alt="">`, 'Psiloshards', 'very rare', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
       { const pool = dropPool(Meta.cls()), F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
         if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">Twice as likely to drop here, until you get one this run.</p></div>`; }
       h += '</section>'; }

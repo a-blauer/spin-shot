@@ -13,7 +13,7 @@ import { MAT, PIECE } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT } from './mods.js';
+import { MODS, MOD_MAX, modCost, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 
@@ -113,6 +113,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // Class levels (meta progression): every round or Descent room cleared playing a class counts toward its level. Level L
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
 export const CLASS_MAX_LEVEL = 50, CLASS_HP_PER_LEVEL = 5;
+export const CP_PER_LV = 35;   // (NOTES 277) class points a class level gives
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
   { id: 'mage', name: 'Mage', rewards: [] },
@@ -195,7 +196,7 @@ export const ACHIEVEMENTS = [
     dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
     fit50: [2, 'Tinkerer', 'Equip mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
     maps6: [2, 'Every Mod', 'Find every mod', 'modsFound', 28, 3000], press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
-    fort15: [2, 'Binder', 'Find 5 Myconid Bindings', 'bindsFound', 5, 600], asc1: [2, 'Shard', 'Find a Psiloshard', 'shardsFound', 1, 1000],
+    fort15: [2, 'Binder', 'Make a hybrid mod at the Lectern', 'hybrids', 1, 600], asc1: [2, 'Spore Hoard', 'Earn 50,000 spores', 'sporesEarned', 50000, 1000],   // (NOTES 277) were: find bindings, find a shard
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
     kills250: [0, 'Exterminator', 'Kill 3,000 enemies', 'kills', 3000, 1500],
     // the Survival maps' clears (NOTES 135): the Jeweler, clothes and the Training Yard instead
@@ -358,6 +359,12 @@ export const Meta = {
     // (the shop price and every rank bought; spare copies at the recycle price), it comes off every gun and loadout set,
     // and a hybrid made with it comes apart: its other mod back at full rank (or that rank's spores if you have it at full
     // rank again), and the Myconid Bindings spent levelling it back.
+    // (NOTES 277) one currency: Myconid Bindings, Psiloshards and ascension points a save holds become spores
+    if ((S.curV | 0) < 1) {
+      const back = (S.bindings || 0) * BIND_SPORES + (S.shards || 0) * SHARD_SPORES + (S.ap | 0) * AP_SPORES;
+      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Spores are the only currency now: the Lectern and the Forge take spores. Your bindings, shards and ascension points became ${back.toLocaleString()} spores.`); }
+      S.bindings = 0; S.shards = 0; S.ap = 0; S.curV = 1; dirty = true;
+    }
     if ((S.dmgV | 0) < 1) {
       const ranks = (lv) => { let c = 0; for (let r = 1; r < lv; r++) c += modCost(r); return c; }; let back = 0;
       S.mods = S.mods || {};
@@ -523,12 +530,12 @@ export const Meta = {
   stake(n) { return this.spend(n); },
   payout(n) { n = Math.max(0, Math.round(n)); if (n) { S.gold = (S.gold | 0) + n; dirty = true; this.save(); } },
   // guns to start a run with
-  gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? AP_COST[W.rarity] || 4 : 0; },   // in ascension points
+  gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? (AP_COST[W.rarity] || 4) * AP_SPORES : 0; },   // in spores (NOTES 277; was ascension points)
   ap() { return S.ap | 0; },
   ownsGun(name) { if (GUNS_OUT.has(name)) return false; return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
   gunState(name) { return this.ownsGun(name) ? 'owned' : this.gunLocked(name) ? 'locked' : 'buy'; },
   // forging a gun: its points spent, it is yours, to start any run with
-  buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || (S.ap | 0) < p) return false; S.ap -= p; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
+  buyGun(name) { const p = this.gunPrice(name); if (this.gunState(name) !== 'buy' || !this.gnomeHome('forge') || !this.spend(p)) return false; S.owned.guns[name] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
   ownedGuns() { return shopGuns().map((w) => w.name).filter((n) => this.ownsGun(n) && (n === FREE_GUN || !this.gunLocked(n))); },
   // the challenge board
   board() { const key = dayKey(); if (!S.board || S.board.key !== key) S.board = { key, done: {} }; return boardFor(key).map((c) => Object.assign(c, { done: !!S.board.done[c.id] })); },
@@ -666,9 +673,11 @@ export const Meta = {
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
-  cpEarned(cls) { return (S.cp && S.cp[cls]) || 0; },
+  // (NOTES 277) class points come with class levels: CP_PER_LV a level (bosses and wins no longer pay them); points a
+  // save earned the old way are kept on top
+  cpEarned(cls) { return ((S.cp && S.cp[cls]) || 0) + CP_PER_LV * (this.clsLevel(cls) - 1); },
   cp(cls) { if (VARIANTS[cls]) return this.cpEarned(cls) - this.varSpent(cls); if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
-  addCp(cls, n) { if (!TRAINING[cls]) return 0; run.cpAcc = (run.cpAcc || 0) + n * mutBoon('cls'); n = Math.floor(run.cpAcc + 1e-6); run.cpAcc -= n; if (n <= 0) return 0; S.cp = S.cp || {}; S.cp[cls] = (S.cp[cls] || 0) + n; run.cp = (run.cp || 0) + n; dirty = true; return n; },
+  addCp() { return 0; },   // (NOTES 277) class points come from class levels now (cpEarned)
   // a class's gear was earned the old way if its class-level reward was claimed
   gearOld(cls, I) { return I.kind === 'gear' && !!S.stats['claim:c:' + cls + ':' + I.id.slice(4)]; },
   trained(cls, id) { const I = (TRAINING[cls] || []).find((q) => q.id === id); return !!I && (unlockAll || !!(S.trained && S.trained[cls] && S.trained[cls][id]) || this.gearOld(cls, I)); },
@@ -756,7 +765,7 @@ export const Meta = {
   gunMaxed(name) { return unlockAll || !!(S.evolved && S.evolved[name]); },
   gunEvolved(name) { return !!(S.evolved && S.evolved[name]); },
   canEvolve(name) { return this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
-  evolveGun(name) { if (!this.canEvolve(name) || this.shards() < EVOLVE_SHARDS) return false; S.shards -= EVOLVE_SHARDS; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
+  evolveGun(name) { if (!this.canEvolve(name) || !this.spend(EVOLVE_COST)) return false; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
   // the Lectern's two resources
   // ---- the Jeweler (NOTES 130): level materials, pieces made and owned, and what is worn (2 rings, 1 amulet)
   matCount(id) { return (S.mats && S.mats[id]) || 0; },
@@ -780,7 +789,17 @@ export const Meta = {
     for (const id of [a, b]) { if (this.modSpare(id) > 0) { S.modSpare[id]--; S.mods[id] = 1; } else delete S.mods[id]; this.unfitEverywhere(id); }   // used up (NOTES 127): a spare copy, if there is one, takes its place at rank 1
     this.bump('hybrids'); dirty = true; this.save(); return true;
   },
-  levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = bindCost(H.lv); if (this.bindings() < c) return false; S.bindings -= c; H.lv++; dirty = true; this.save(); return true; },
+  // (NOTES 277) what your spores buy right now: { can: up to three things you can afford (evolves first, then the
+  // cheapest ranks on the mods you use, hybrid levels, Forge guns), next: the cheapest thing you cannot afford yet }
+  payoffs(cls = this.cls()) { const sp = this.spores(), L = [], seen = new Set();
+    const add = (t, c, k) => { if (c > 0 && !seen.has(t)) { seen.add(t); L.push({ t, c, k }); } };
+    for (const g of this.loadout(cls)) { if (this.canEvolve(g)) add(`Evolve the ${g}`, EVOLVE_COST, 0); const H = this.hybridOf(g); if (H && H.lv < HYBRID_MAX) add(`The ${g}'s hybrid to level ${H.lv + 1}`, hybridCost(H.lv), 2);
+      for (const id of this.modsOn(g)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); } }
+    for (const id of this.bodyModsOn(cls)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); }
+    if (this.gnomeHome('forge')) for (const w of shopGuns()) if (this.gunState(w.name) === 'buy') add(`Forge the ${w.name}`, this.gunPrice(w.name), 3);
+    const can = L.filter((x) => x.c <= sp).sort((a, b) => a.k - b.k || a.c - b.c).slice(0, 3), next = L.filter((x) => x.c > sp).sort((a, b) => a.c - b.c)[0] || null;
+    return { can, next, have: sp }; },
+  levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = hybridCost(H.lv); if (!this.spend(c)) return false; H.lv++; dirty = true; this.save(); return true; },
   // (NOTES 164) the catch-up (NOTES 151) is gone at the user's word: every gun starts at level 1 and learns at the same
   // rate. Instead a gun's rarity sets how many mod slots it can open (mods.js slotCap).
   bestGunLevel() { return bestGun(); },

@@ -176,8 +176,13 @@ export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ?
 export const HYBRID_MAX = 10;
 export const bindCost = (L) => [1, 1, 2, 2, 3, 3, 4, 5, 6][Math.max(1, L) - 1] || 0;   // Myconid Bindings for L to L+1
 export const EVOLVE_SHARDS = 1;
-export const BIND_FROM = 15;   // bindings drop from level 15 on
+export const BIND_FROM = 15;   // bindings drop from level 15 on (until NOTES 277)
+// (NOTES 277) one currency: what the Lectern took in Myconid Bindings and Psiloshards, and the Forge in ascension points,
+// it takes in spores now. A binding was worth BIND_SPORES, a shard SHARD_SPORES, a point AP_SPORES (saves are paid so).
+export const BIND_SPORES = 600, SHARD_SPORES = 6000, AP_SPORES = 2000;
+export const EVOLVE_COST = 6000;   // spores to evolve a level 30 gun
+export const hybridCost = (L) => bindCost(L) * BIND_SPORES;   // spores to take a hybrid from level L to L+1
 // what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
-export const bindChance = (E, power) => ((E.elite || E.isBoss) && power >= BIND_FROM ? 0.08 : 0);
-export const shardChance = (E) => (E.elite || E.isBoss ? 0.0025 : 0.00005);   // (NOTES 252) halved: they were too common
+export const bindChance = () => 0;   // (NOTES 277) no longer drop: spores pay for what they did
+export const shardChance = () => 0;   // (NOTES 252) halved: they were too common
 export const itemPic = (k, size = 28) => `<img src="ui/items/${k}.webp" alt="" width="${size}" height="${size}" style="vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;

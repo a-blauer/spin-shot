@@ -3,7 +3,7 @@
 // the casino takes a stake when you bet and pays when you win. The house keeps a little: slots about 3%, roulette 2.7%
 // (one zero), high-low dice 2%, blackjack under 1% (3:2 naturals, the dealer stands on soft 17, no splits).
 import * as THREE from 'three';
-import { Meta, shopGuns } from './meta.js';
+import { Meta, shopGuns, CP_PER_LV } from './meta.js';
 import { COSMETICS, SLOT_NAMES, needText } from './cosmetics.js';
 import { buildCharacter, animateCharacter } from './character.js';
 import { MUTATORS, DIFFS, RARITY_HEX } from './data.js';
@@ -22,7 +22,7 @@ import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
 import { DATA } from './data.js';
 import { SIG, sigCore } from './signatures.js';
-import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, itemPic, SHOP_MODS, SHOP_MOD_COST } from './mods.js';
+import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
 import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore, clsArt } from './ui_kit.js';
@@ -134,7 +134,7 @@ export function makeVillageUI(H) {
   function shopInfo() {
     const x = shopPick(), box = el.querySelector('#sinfo'), stg = el.querySelector('#sstage'); if (!box) return;
     if (!x) { box.innerHTML = ''; return; }
-    const poor = x.state === 'buy' && (x.gun ? Meta.ap() : Meta.gold()) < x.price;
+    const poor = x.state === 'buy' && Meta.gold() < x.price;   // (NOTES 277) the Forge takes spores too
     let h = `<h3>${esc(x.name)}</h3><div class="tags">`;
     if (x.gun) {
       const W = x.w, st = Meta.starter() === x.name;
@@ -142,7 +142,7 @@ export function makeVillageUI(H) {
       h += `<div class="desc">${esc(W.desc || '')}</div><div class="stats"><div><span>DAMAGE</span><b>${Math.round(W.dmg * (W.pellets || 1))}</b></div><div><span>RATE</span><b>${(+W.rate || 0).toFixed(1)}/s</b></div><div><span>MAG</span><b>${W.mag}</b></div><div><span>RELOAD</span><b>${(+W.reload || 0).toFixed(1)}s</b></div></div>`;
       if (x.state === 'owned') h += `<div class="row"><button class="vp-btn ${st ? 'alt' : 'blue'}" id="sact" ${st ? 'disabled' : ''}>${st ? 'Your starting gun' : 'Start runs with it'}</button></div>`;
       else if (x.state === 'locked') h += `<div class="why">${esc(Meta.howToUnlock('guns', x.name) || 'Unlocked by progress, then sold here.')}</div>`;
-      else h += `<div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Forge  ${apt()} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.ap())} more ascension point${x.price - Meta.ap() > 1 ? 's' : ''}. ${AP_HELP}</div>` : '<div class="desc">Forged once; choose it at the Way Down before any run.</div>'}`;
+      else h += `<div class="row"><button class="vp-btn" id="sbuy" ${poor ? 'disabled' : ''}>Forge  ${coin('s')} ${fmt(x.price)}</button></div>${poor ? `<div class="why">You need ${fmt(x.price - Meta.gold())} more spores.</div>` : '<div class="desc">Forged once; choose it at the Way Down before any run.</div>'}`;
       if (stage) stage.detach();
       if (stg) stg.innerHTML = `<img src="${H.thumb('gun', x.name)}" alt="">`;
     } else {
@@ -207,7 +207,7 @@ export function makeVillageUI(H) {
     let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
     h += `<div class="vp-body"><div class="lx"><div class="lxguns">`;
     for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridOf(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? '  -  hybrid' : ''}</span></div></div>`; }
-    h += `</div><div class="lxmain"><div class="lxres"><span>${itemPic('binding', 30)} <b>${fmt(Meta.bindings())}</b> Myconid Bindings</span><span>${itemPic('shard', 30)} <b>${fmt(Meta.shards())}</b> Psiloshards</span></div>`;
+    h += `</div><div class="lxmain"><div class="lxres"><span>${coin()} <b>${fmt(Meta.spores())}</b> spores</span></div>`;
     h += `<div class="lxhero"><img src="${H.thumb('gun', lgun)}" alt=""><div><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div></div>`;
     // evolve
     h += '<div class="lxbox"><h4>EVOLVE</h4>';
@@ -217,13 +217,13 @@ export function makeVillageUI(H) {
       if (sigCore(lgun)) h += '<p class="ok">This is how it works, so it is always on. Nothing to evolve.</p>';
       else if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. Its special is on.</p>';
       else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}.</p>`;
-      else h += `<button class="vp-btn" data-evolve ${Meta.shards() >= EVOLVE_SHARDS ? '' : 'disabled'}>Evolve  ${itemPic('shard', 24)} ${EVOLVE_SHARDS}</button>${Meta.shards() < EVOLVE_SHARDS ? '<p class="dim">You need a Psiloshard. Any enemy can drop one; elites and bosses far more often.</p>' : ''}`;
+      else h += `<button class="vp-btn" data-evolve ${Meta.spores() >= EVOLVE_COST ? '' : 'disabled'}>Evolve  ${coin('s')} ${fmt(EVOLVE_COST)}</button>${Meta.spores() < EVOLVE_COST ? `<p class="dim">You need ${fmt(EVOLVE_COST - Meta.spores())} more spores.</p>` : ''}`;
     }
     h += '</div><div class="lxbox"><h4>HYBRID SOCKET</h4>';
     if (Hy) {
-      const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = bindCost(Hy.lv);
+      const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = hybridCost(Hy.lv);
       h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
-      h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv ${Meta.bindings() >= c ? '' : 'disabled'}>Level up  ${itemPic('binding', 24)} ${c}</button>${Meta.bindings() < c ? `<p class="dim">Myconid Bindings drop from elites and bosses on level ${BIND_FROM} and later.</p>` : ''}`;
+      h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv ${Meta.spores() >= c ? '' : 'disabled'}>Level up  ${coin('s')} ${fmt(c)}</button>${Meta.spores() < c ? `<p class="dim">You need ${fmt(c - Meta.spores())} more spores.</p>` : ''}`;
     } else {
       const top = GUN_MODS.filter((M) => Meta.modLevel(M.id) >= MOD_MAX);
       lpick = lpick.filter((id) => top.some((M) => M.id === id));
@@ -291,7 +291,7 @@ export function makeVillageUI(H) {
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
     h += `<div class="tycls" style="--cc:${C.hex}">${clsArt(C.id, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
-    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
+    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Every ${esc(C.name)} class level gives ${CP_PER_LV} points. Unlearning gives every point back.">?</em></div>`;
     const CS = CLASS_SPELLS[C.id] || [];
     if (CS.length) { h += '<div class="tybox"><h4>Spells</h4>'; for (const [k, lv] of CS) { const sp = SPELL[k]; if (!sp) continue; const got = LI.level >= lv; h += `<div class="tysp ${got ? 'on' : ''}"><b>${esc(sp.name)}</b><span>${got ? 'Known' : `Class level ${lv}`}</span></div>`; } h += '</div>'; }
     const sum = {}; for (const [k, v] of talentMods(C.id, R)) sum[k] = (sum[k] || 0) + v;
@@ -334,7 +334,7 @@ export function makeVillageUI(H) {
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b></div>`).join('')}</div>`;
     h += `<div class="tycls" style="--cc:${C.hex}">${clsArt(C.id, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
-    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Clearing a level as the ${esc(C.name)} earns points. Bosses give more. Unlearning gives every point back.">?</em></div>`;
+    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Every ${esc(C.name)} class level gives ${CP_PER_LV} points. Unlearning gives every point back.">?</em></div>`;
     h += '<div class="tybox tytot"><h4>Equipped</h4>';
     for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${sl.key === 'q' ? 'Q' : sl.key}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
     h += `</div><button class="vp-btn alt tyreset" data-vreset ${Object.keys(Meta.varState(C.id).own).length ? '' : 'disabled'}>Unlearn all</button></aside><section class="tytree"><div class="tvrows">`;
@@ -363,9 +363,9 @@ export function makeVillageUI(H) {
   }
   function renderLessons() {
     if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls(); const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], T = TRAINING[C.id] || [], cp = Meta.cp(C.id);
-    let h = head('The Training Yard', 'Old Hobnail teaches every class. Each class earns its own points on runs played as it, and spends them here.');
+    let h = head('The Training Yard', 'Old Hobnail teaches every class. Each class gets points as it levels up, and spends them here.');
     h += `<div class="vp-body"><div class="yard"><div class="ctabs">${CLASSES.filter((K) => Meta.classOpen(K.id)).map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}"><b>${esc(K.name)}</b><i>${fmt(Meta.cp(K.id))} pts</i></div>`).join('')}</div>`;
-    h += `<div class="cphead" style="--cc:${C.hex}"><div><b>${fmt(cp)}</b><span>${esc(C.name)} points to spend</span></div><p>Earned by clearing levels as the ${esc(C.name)}. Bosses give more. A tier opens once you learn anything in the tier before it.</p></div>`;
+    h += `<div class="cphead" style="--cc:${C.hex}"><div><b>${fmt(cp)}</b><span>${esc(C.name)} points to spend</span></div><p>Every ${esc(C.name)} class level gives ${CP_PER_LV} points. A tier opens once you learn anything in the tier before it.</p></div>`;
     h += '<div class="tiers">';
     for (const tier of [1, 2, 3]) {
       const open = Meta.tierOpen(C.id, tier);

@@ -11,6 +11,10 @@ import { ukInject, ukCorners, ukIvy, ukSpore } from './ui_kit.js';
 const CSS = `
 #lvdone { display: none; position: fixed; inset: 0; z-index: 7; align-items: center; justify-content: center; background: radial-gradient(80% 70% at 50% 40%, rgba(20,30,16,.5), rgba(6,8,4,.85)); cursor: default; }
 #lvdone.on { display: flex; }
+#lvdone .pay { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 15px; color: #f2e8d5; }
+#lvdone .pay b { font-size: 12px; letter-spacing: .04em; color: #a8e070; }
+#lvdone .pay span { display: flex; justify-content: space-between; gap: 14px; padding: 4px 10px; border-radius: 8px; background: rgba(0,0,0,.25); }
+#lvdone .pay i { font-style: normal; color: #c8f08a; }
 #lvdone .uk-cab { width: min(860px, 92vw); display: flex; flex-direction: column; gap: 14px; padding: 26px 26px 22px; }
 #lvdone .top { display: flex; align-items: center; gap: 16px; }
 #lvdone .top .grow { flex: 1; }
@@ -68,7 +72,11 @@ function build(game) {
   h += `<div class="row"><div class="ph"><img src="ui/levels/${LV.key}.webp" alt=""></div><div class="bed uk-felt">`;
   if (op.length) h += `<h3>OPENED IN THIMBLEWICK</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
   else h += `<h3>${nx ? 'UNLOCKED' : 'THE VALLEY'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? ', with a boss at the end.' : '.'}` : ''}</small></div>`;
-  h += `<h3>SPORES</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div></div></div>`;
+  h += `<h3>SPORES</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div>`;
+  { const Y = Meta.payoffs();   /* (NOTES 277) what the spores buy */
+    if (Y.can.length) h += `<div class="pay"><b>Enough for</b>${Y.can.map((x) => `<span>${escH(x.t)}<i>${x.c.toLocaleString()}</i></span>`).join('')}</div>`;
+    else if (Y.next) h += `<div class="pay"><b>Next</b><span>${escH(Y.next.t)}<i>${(Y.next.c - Y.have).toLocaleString()} more</i></span></div>`; }
+  h += '</div></div>';
   // what was found, by kind (NOTES 175): new mods, clothes, materials, rare finds
   const G = [];
   if (mods.length || P.sparesRun) G.push(['New mods', mods.length, `${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : ''}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}`]);

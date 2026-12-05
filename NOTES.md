@@ -2864,3 +2864,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - `pickMod(list, fav, got)`: a favoured mod weighs FAV_W = 2 in the pick, unless it is in `P.gotRun` (every mod picked up this run, new or a spare; loot.js). Used for the random mod drop and the one sure mod each level. The 75% lean to mods you do not own is unchanged.
 - The level picker shows "Mods found more often here" with the four (a green ring on ones you own).
 - Tested `r276_fav.json`: favoured mods dropped 2.04x as often as the rest over 40,000 rolls; after picking one up it fell back to 1x.
+
+## 277. One currency, class points from class levels, and what your spores buy
+- The user asked to merge currencies and show the payoff, and fold a few tracks together (from the critic review).
+- Spores are the only currency. The Lectern's evolve costs 6,000 spores (was a Psiloshard), a hybrid level 600 spores per binding it used to take (600 to 3,600 a level), a Forge gun 2,000 per old ascension point (Common 2,000 to Legendary 8,000). Bindings and Psiloshards no longer drop (`bindChance`/`shardChance` are 0; the pickup code stays for any lying about). Saves (`curV`): bindings x600, shards x6,000, ascension points x2,000 become spores, with a one-off village message. Milestones that asked for bindings and shards now ask for a hybrid and 50,000 spores earned (same keys).
+- Class points fold into class levels: each class level gives CP_PER_LV = 35 (meta `cpEarned`; points a save earned the old way are kept on top). Bosses and wins no longer pay them. 500 points learn every variant and alteration of a class, reached around class level 15, about where the old rate got there. The class level-up message and the Training Yard say so.
+- The payoff: the level-complete screen lists up to three things your spores buy now (an evolve first, then the cheapest ranks on the mods you use, hybrid levels, Forge guns), or the next one and how much more it needs (`Meta.payoffs`).
+- Tests: `r277_cur.json` (10 bindings, a shard and 3 points became 18,000 spores; a class at level 5 with 40 old points has 180), `r277_lx2.json` (the Lectern in spores).
