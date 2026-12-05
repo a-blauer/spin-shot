@@ -997,15 +997,19 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       break; }
     case 'acorn': add(hat, G.dome, HA, 58, 44 * hh, 54, 0, 0, 0); add(hat, G.cyl, shade(HA, 0.8), 60, 5, 56, 0, 2.5, 0); for (let k = 1; k < 4; k++) { const e = k * 0.36, m = add(hat, G.tor, HB, 58 * Math.cos(e), 54 * Math.cos(e), 16, 0, 22 * hh * Math.sin(e), 0); m.rotation.x = PI / 2; } { const st = add(hat, G.cyl, HB, 5, 10, 5, 2, 22 * hh + 3, 0); st.rotation.z = -0.3; add(hat, G.ball, 0x4f8a3a, 14, 2.4, 8, 9, 22 * hh + 6, 0).rotation.z = 0.3; } break;
     case 'pot': add(hat, G.cyl, HA, 56, 34 * hh, 52, 0, 17 * hh, 0); add(hat, G.tor, HB, 57, 53, 16, 0, 1.5, 0).rotation.x = PI / 2; add(hat, G.cyl, shade(HA, 0.8), 57, 2.4, 53, 0, 34 * hh, 0); for (const s of [-1, 1]) add(hat, G.tor, HB, 15, 12, 30, s * 30, 22 * hh, 0); add(hat, G.ball, shade(HA, 0.7), 9, 7, 3, 14, 20 * hh, 24.6); break;
-    case 'horns': add(hat, G.dome, HA, 55, 46 * hh, 51, 0, 2, 0); add(hat, G.cyl, 0xc9a43a, 56.4, 6, 52.4, 0, 4, 0); add(hat, G.box, 0xc9a43a, 5, 24 * hh, 52.6, 0, 13 * hh, 0); for (const s of [-1, 1]) { const h = add(hat, G.cone, HB, 13, 30, 13, s * 30, 16, 0); h.rotation.z = -s * 0.75; add(hat, G.cyl, 0xc9a43a, 14, 4, 14, s * 24.6, 9.6, 0).rotation.z = -s * 0.75; } break;
+    case 'horns': add(hat, G.dome, HA, 47, 44 * hh, 43.4, 0, -1.4, 0); add(hat, G.cyl, 0xc9a43a, 48.6, 5, 45, 0, 0.6, 0); add(hat, G.dome, 0xc9a43a, 5, 44 * hh + 1.6, 45, 0, -1.4, 0);   // (NOTES 312) a snug steel cap down to the brow, a brass rim and a ridge over the top
+      for (const s of [-1, 1]) { const h = add(hat, G.cone, HB, 11, 28, 11, s * 28.4, 13, 0); h.rotation.z = -s * 0.8; add(hat, G.cyl, 0xc9a43a, 12, 4, 12, s * 22.4, 8, 0).rotation.z = -s * 0.8; } break;
     case 'visor': add(hat, G.dome, HB, 54, 40, 49, 0, 0, 0); add(hat, G.cyl, shade(HB, 1.4), 55, 5, 50, 0, 2.5, 0); { const v = add(hat, G.cyl, HA, 48, 2, 40, 0, 1.4, 27, 0.25); v.rotation.x = 0.16; } break;
     case 'cowboy': case 'whitehat': {
+      // (NOTES 312) drawn a size down and a little lower so it sits on the head, with a dark sweatband closing the gap under the brim
+      const cg = grp(hat, 0, -2.4, 0); cg.scale.set(0.86, 1, 0.86);
+      clothRing(cg, 'cwsb' + HA, [[21.4, 0.4], [24, 0.6], [27.8, 1.0]], false, () => shade(HA, 0.55));
       // one felt surface, the way a hat is blocked: under the brim, round its bound edge, over the top of it, up the crown and
       // across the top. The brim curls up at the sides and dips front and back; the crown has its crease down the middle and
       // two pinches at the front; a band sits round the bottom of the crown.
       const P = [[27.6, 1.2], [36, 1.0], [43, 1.5], [45, 2.6], [43.6, 3.7], [36, 3.5], [29.2, 4], [28.8, 5.2], [28.6, 9.4], [28.6, 10.6], [28.2, 17], [27.4, 22.5], [25.6, 26.4], [22, 28.6], [16, 29.8], [9, 30.2], [0, 30.2]];
       const isBand = (i) => i === 7 || i === 8, edge = (i) => i >= 2 && i <= 4;
-      clothRing(hat, 'cowboy2' + H.id + HA + HB, P, false, (t, ph, i) => (isBand(i) ? HB : edge(i) ? shade(HA, 0.72) : i <= 1 ? shade(HA, 0.78) : shade(HA, 0.95 + 0.05 * Math.cos(ph))), (t, ph, i) => {
+      clothRing(cg, 'cowboy2' + H.id + HA + HB, P, false, (t, ph, i) => (isBand(i) ? HB : edge(i) ? shade(HA, 0.72) : i <= 1 ? shade(HA, 0.78) : shade(HA, 0.95 + 0.05 * Math.cos(ph))), (t, ph, i) => {
         const x = Math.sin(ph), z = Math.cos(ph), r = P[i][0], y = P[i][1];
         if (i <= 6) { const u = Math.max(0, Math.min(1, (r - 28) / 17)); return [0, (x * x * 11 - z * z * 2.5) * u * u * 1.1]; }   // the brim's curl
         const top = Math.max(0, Math.min(1, (y - 17) / 13)), dx = x * r;
@@ -1013,9 +1017,9 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
         const pinch = (Math.exp(-Math.pow(ph - 0.62, 2) / 0.05) + Math.exp(-Math.pow(ph - (Math.PI * 2 - 0.62), 2) / 0.05)) * top * -5.5;
         return [pinch, crease + (z > 0 ? -1.2 * top : 0)];
       });
-      for (const s of [-1, 1]) add(hat, G.ball, HB, 3.6, 2.6, 2, s * 3.2, 7.8, 28.8);   // the band's knot
-      if (H.id === 'whitehat') { for (let k = 0; k < 5; k++) add(hat, G.cone, HB, 3.4, 5, 1.6, 9 + Math.sin(k * 1.2566) * 3.2, 9 + Math.cos(k * 1.2566) * 3.2, 27.4).rotation.z = -k * 1.2566; }   // a little star on the band
-      else { const b = add(hat, G.box, 0xc9a43a, 5, 4, 1.4, 10, 9, 27.2); b.rotation.y = 0.36; const q = add(hat, G.cone, 0xf2e8d5, 4.4, 18, 1.6, -27.6, 15, 6); q.rotation.z = 0.28; add(hat, G.cone, 0xc8211b, 2.2, 7, 1.8, -28.8, 21.5, 6).rotation.z = 0.28; }   // a buckle, and a feather tucked in the band
+      for (const s of [-1, 1]) add(cg, G.ball, HB, 3.6, 2.6, 2, s * 3.2, 7.8, 28.8);   // the band's knot
+      if (H.id === 'whitehat') { for (let k = 0; k < 5; k++) add(cg, G.cone, HB, 3.4, 5, 1.6, 9 + Math.sin(k * 1.2566) * 3.2, 9 + Math.cos(k * 1.2566) * 3.2, 27.4).rotation.z = -k * 1.2566; }   // a little star on the band
+      else { const b = add(cg, G.box, 0xc9a43a, 5, 4, 1.4, 10, 9, 27.2); b.rotation.y = 0.36; const q = add(cg, G.cone, 0xf2e8d5, 4.4, 18, 1.6, -27.6, 15, 6); q.rotation.z = 0.28; add(cg, G.cone, 0xc8211b, 2.2, 7, 1.8, -28.8, 21.5, 6).rotation.z = 0.28; }   // a buckle, and a feather tucked in the band
       break; }
     case 'cap': add(hat, G.dome, HA, 54, 38, 49, 0, 0, 0); add(hat, G.cyl, shade(HA, 0.8), 54.6, 3, 49.6, 0, 1.5, 0); { const b = add(hat, G.cyl, HA, 42, 2.4, 34, 0, 1.6, 26); b.rotation.x = 0.1; } add(hat, G.dome, HB, 30, 28, 49.6, 0, 1, 0.6); add(hat, G.ball, HB, 5, 3, 5, 0, 19, 0); break;
     case 'bowler': add(hat, G.cyl, HA, 70, 3, 62, 0, 2, 0); add(hat, G.tor, HA, 69, 61, 16, 0, 2.6, 0).rotation.x = Math.PI / 2; add(hat, G.dome, HA, 52, 50, 47, 0, 3, 0); add(hat, G.cyl, HB, 53, 5, 48, 0, 6, 0); add(hat, G.box, shade(HB, 0.7), 2, 6, 6, 26.6, 6, 0); break;

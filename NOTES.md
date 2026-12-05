@@ -3110,3 +3110,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Moustache: its points were placed for lying on a beard (z about 22). With no beard each point is now set on the head's surface at its height (`faceZ`, the same egg as headPt) plus 60% of its thickness, and it is added to the head, not the beard group (which tilts forward under the Ghillie cloak).
 - Hanging hair (`skirt` with `hang`: long, mullet): below the widest part of the head (y 13) it no longer follows the egg in round the jaw; it falls straight and then out over the back. Ponytail: its path after the tie is laid over the back with `torsoAt` at about 5 off it instead of a fixed depth.
 - Tests: `cos/st311.json`, `cos/h311.json` (stills). dg0 [82,[],[]].
+
+## 312. Cowboy hats and the Horned Helm sit on the head
+- The user: the cowboy hat and the viking hat aren't snug to the head.
+- Cowboy Hat and White Hat: built into a group drawn at 0.86 across and 2.4 lower, so the crown sits close on the head; a dark sweatband ring under the brim (r 21.4 to 27.8) closes the gap that showed between brim and head.
+- Horned Helm: the steel cap is 47 x 43.4 (was 55 x 51) and comes down to the brow (y -1.4); the brass rim follows it; the square ridge plate is now a thin brass fin following the dome; the horns sit closer on the sides.
+- Test `cos/hat312.json` (front, side, back, and over long hair). dg0 [82,[],[]].
