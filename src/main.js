@@ -43,7 +43,7 @@ import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
 import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import { VARIANTS } from './variants.js';
-import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
+import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 
 THREE.ColorManagement.enabled = false;
 const params = new URLSearchParams(location.search);
@@ -388,7 +388,7 @@ function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
 }
 if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld }; }   // tests draw a gun's picture on its own
-let recTab = 'ranks';
+let recTab = 'ranks', chFilter = 'open';   // (NOTES 292) challenges: open (waiting and in progress), done, or all
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (key[0] === 'r' ? 'ranks' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
 // what a reward is, as little coloured chips: the thing's name, and what kind of thing it is
@@ -407,6 +407,7 @@ function rewardChips(R) {
   return out.join('');
 }
 const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
+const chNum = (A) => { const pr = A.per || 1; return `${Math.floor(Math.min(A.need, Meta.stat(A.stat)) / pr).toLocaleString()} / ${Math.ceil(A.need / pr).toLocaleString()}`; };   // a challenge's count, in what it shows (some count in parts)
 const pct = (v, n) => Math.round(Math.max(0, Math.min(1, n > 0 ? v / n : 1)) * 100);
 // one card: a title (and a number on the right), what it takes, how far along, what it pays, and claim or claimed
 function recCard({ key = '', st = '', title, num = '', desc = '', bar = null, chips = '', extra = '', cls = '', lead = '' }) {
@@ -438,30 +439,41 @@ function recordsHTML() {
   h += `<div class="rec-left uk-felt"><div class="rec-rank">${ukRing(I.max ? 1 : I.into / I.span, I.rank, 'RANK', { size: 132, col: '#ffcd5a', top: I.max })}<h3>${esc(I.name)}</h3><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
   if (!I.max) h += `<div class="rec-next uk-plaque"><h5>Rank ${I.next.rank}: ${esc(I.next.name)}</h5>${rewardPics(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div>`;
   if (ready.length) h += `<div class="rec-box ready"><h5>${ready.length} reward${ready.length > 1 ? 's' : ''} waiting</h5><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="vp-btn" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim'}</button></div>`;
-  { const T = (k) => Meta.stat(k).toLocaleString(); h += `<div class="rec-mini"><div><b>${T('lvCleared')}</b><span>Highest level</span></div><div><b>${T('kills')}</b><span>Kills</span></div><div><b>${T('bosses')}</b><span>Bosses</span></div><div><b>${T('sporesEarned')}</b><span>Spores earned</span></div></div>`; }
+  { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat) && Meta.stateOf('a:' + A.id) === 'locked').map((A) => [A, Math.min(1, Meta.stat(A.stat) / A.need)]).sort((a, b) => b[1] - a[1]).slice(0, 3);   // (NOTES 292) what to aim for next
+    if (L.length) h += `<div class="rec-near"><h5>Closest challenges</h5>${L.map(([A, f]) => `<div class="rn" data-goch="${A.id}"><div class="rn-t"><b>${esc(A.name)}</b><span>${chNum(A)}</span></div><div class="rc-bar"><i style="width:${Math.round(f * 100)}%"></i></div></div>`).join('')}</div>`; }
   h += `<div class="rec-how">Renown comes from every level you clear and every boss you kill.</div></div>`;
   // ---- the right: the pages
-  const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && !W.out && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash && !W.out).length}` };
+  const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && !W.out && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash && !W.out).length}`, classes: `${CLASSES.filter((K) => Meta.classOpen(K.id)).length}/${CLASSES.length}` };
   h += '<div class="rec-right"><div class="vp-tabs">' + RTABS.map(([id, label]) => `<div class="vp-tab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</div>`).join('') + '</div><div class="vp-scroll"><div class="rgrid t-' + recTab + '">';
   if (recTab === 'ranks') {   // a ladder: each rank's medal on the rail, its name and renown, and what it gives as pictures
-    h += '<div class="rladder">';
+    h += `<p class="rnote">Renown raises your rank. You get it from every level you clear and every boss you kill. Each rank gives what is shown beside it.</p><div class="rladder">`;
     RANKS.forEach((R, i) => {
       const n = i + 1, key = 'r' + n, st = i === 0 ? 'claimed' : Meta.stateOf(key), M = i ? Meta.milestone(key) : null, got = n <= I.rank, nx = n === I.rank + 1;
       const pics = i ? rewardPics(M ? M.reward : R) : '<span class="dim">Where everyone starts</span>';
       h += `<div class="rl ${got ? 'got' : ''} ${nx ? 'next' : ''} ${st === 'ready' ? 'ready' : ''}"><div class="rl-m"><b>${n}</b></div><div class="rl-b"><div class="rl-t"><b>${esc(R.name)}</b><span>${i ? `${rankXp(n).toLocaleString()} renown` : ''}</span></div>${nx ? `<div class="rc-bar"><i style="width:${pct(I.into, I.span)}%"></i></div>` : ''}<div class="rl-rw">${pics}</div></div>${st === 'ready' ? `<button class="rc-claim sm" data-claim="${key}">Claim</button>` : got ? '<i class="rl-ok">✓</i>' : ''}</div>`;
     });
     h += '</div>';
-  } else if (recTab === 'challenges') {
+  } else if (recTab === 'challenges') {   // (NOTES 292) a filter, then each group: waiting first, then nearest done
+    const ALL = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)), stOf = (A) => Meta.stateOf('a:' + A.id), nR = ALL.filter((A) => stOf(A) === 'ready').length, nD = ALL.filter((A) => stOf(A) === 'claimed').length;
+    const F = [['open', 'To do', ALL.length - nD], ['ready', 'Ready to claim', nR], ['done', 'Done', nD], ['all', 'All', ALL.length]];
+    if (chFilter === 'ready' && !nR) chFilter = 'open';
+    h += `<div class="chf">${F.filter(([id, , n]) => id !== 'ready' || n).map(([id, label, n]) => `<button class="chf-b ${chFilter === id ? 'on' : ''} ${id === 'ready' ? 'gold' : ''}" data-chf="${id}">${label}<i>${n}</i></button>`).join('')}</div>`;
+    const keep = (A) => { const st = stOf(A); return chFilter === 'all' || (chFilter === 'open' ? st !== 'claimed' : chFilter === 'ready' ? st === 'ready' : st === 'claimed'); };
+    let shown = 0;
     GROUPS.forEach((G, gi) => {
-      const L = ACHIEVEMENTS.filter((A) => A.group === gi && !/^clear_/.test(A.stat)); if (!L.length) return;
-      const ord = (A) => { const st = Meta.stateOf('a:' + A.id); return st === 'ready' ? -1 : st === 'claimed' ? 2 : 1 - Math.min(1, Meta.stat(A.stat) / A.need); };   // waiting first, then the nearest, then the claimed
-      L.sort((x, y) => ord(x) - ord(y));
-      h += `<h4>${esc(G)}<span>${L.filter((A) => Meta.stat(A.stat) >= A.need).length} / ${L.length}</span></h4>`;
+      const L = ALL.filter((A) => A.group === gi && keep(A)); if (!L.length) return;
+      const ord = (A) => { const st = stOf(A); return st === 'ready' ? -1 : st === 'claimed' ? 2 : 1 - Math.min(1, Meta.stat(A.stat) / A.need); };
+      L.sort((x, y) => ord(x) - ord(y)); shown += L.length;
+      const GA = ALL.filter((A) => A.group === gi);
+      h += `<h4>${esc(G)}<span>${GA.filter((A) => stOf(A) !== 'locked').length} of ${GA.length} done</span></h4>`;
       for (const A of L) {
-        const v = Math.min(A.need, Meta.stat(A.stat)), st = Meta.stateOf('a:' + A.id), pr = A.per || 1, M = Meta.milestone('a:' + A.id);   // some count in parts of what they show
-        h += recCard({ key: 'a:' + A.id, st, cls: 'ch', lead: `<div class="chring">${ukRing(v / A.need, st === 'locked' ? `${pct(v, A.need)}%` : '✓', '', { size: 58, col: st === 'locked' ? '#ffcd5a' : '#8fe08a', top: st !== 'locked' })}</div>`, title: esc(A.name), num: A.need > 1 ? `${Math.floor(v / pr).toLocaleString()} / ${Math.ceil(A.need / pr).toLocaleString()}` : st === 'locked' ? '' : 'Done', desc: esc(A.desc), chips: M ? rewardChips(M.reward) : '' });
+        const v = Math.min(A.need, Meta.stat(A.stat)), st = stOf(A), M = Meta.milestone('a:' + A.id);
+        const medal = `<div class="chmed ${st}">${st === 'locked' ? '' : st === 'ready' ? '!' : '✓'}</div>`;
+        const bar = st === 'claimed' ? '' : `<div class="chbar"><div class="rc-bar"><i style="width:${pct(v, A.need)}%"></i></div><span>${chNum(A)}</span></div>`;
+        h += recCard({ key: 'a:' + A.id, st, cls: 'ch', lead: medal, title: esc(A.name), num: st === 'claimed' ? 'Done' : st === 'ready' ? 'Ready' : '', desc: esc(A.desc), extra: bar, chips: M ? `<u class="rwl">Reward</u>${rewardChips(M.reward)}` : '' });
       }
     });
+    if (!shown) h += `<p class="rnote">${chFilter === 'done' ? 'None done yet. Pick one from To do and work on it.' : 'Every challenge is done.'}</p>`;
   } else if (recTab === 'maps') {
     h += `<p class="rnote">Survival maps are the side mode. Reach round ${HEIRLOOM_ROUND} on each, and clear it on Hard and Nightmare for the silver and gold medals.</p>`;
     WORLD.forEach((m) => {
@@ -469,32 +481,43 @@ function recordsHTML() {
       const pips = `<span class="meds">${MEDALS.map((n, d) => `<i title="${esc(n)}" style="${med > d ? `background:${MEDAL_HEX[d]};border-color:${MEDAL_HEX[d]}` : ''}"></i>`).join('')}</span>`;
       h += recCard({ st: med ? 'claimed done' : '', title: esc(m.name), num: pips, desc: `Best round ${best}${med ? `. Cleared on ${DIFFS[med - 1].name}.` : ''}`, bar: pct(Math.min(best, 20), 20), extra: recRow('h:' + m.id, `Round ${HEIRLOOM_ROUND}`) + (A ? recRow('a:' + A.id, 'Clear') : '') });
     });
-  } else if (recTab === 'classes') {
-    h += `<p class="rnote">Every class levels up as you play it, up to level 50. Each class level gives ${CP_PER_LV} class points${Meta.gnomeHome('trainer') ? ', which buy talents from Old Hobnail at the Training Yard.' : '. Old Hobnail, who teaches with them, opens the Training Yard once you clear level 1.'}</p>`;
-    for (const C of CLASS_META.filter((K) => Meta.classOpen(K.id))) {   // only classes you can play (NOTES 135)
-      const CL = CLASSES.find((x) => x.id === C.id), VV = VARIANTS[C.id], TT = VV ? null : TREES[C.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[C.id] || [], got = TT ? T.reduce((a, n) => a + Meta.talentRank(C.id, n.id), 0) : T.filter((L) => Meta.trained(C.id, L.id)).length, all = TT ? T.reduce((a, n) => a + n.max, 0) : T.length, LI = Meta.clsLevelInfo(C.id), vGot = VV ? Object.keys(Meta.varState(C.id).own).length : 0;
-      const got2 = VV ? vGot : got, all2 = VV ? VV.reduce((a, q) => a + q.vars.length + q.alts.length, 0) : all;
-      h += recCard({ st: got2 >= all2 && all2 ? 'done' : '', title: `<span style="color:${CL ? CL.hex : '#f2e8d5'}">${esc(C.name)}</span>`, num: `Level ${LI.level}`, bar: pct(LI.span ? LI.into : 1, LI.span || 1), desc: `+${3 * (LI.level - 1)} spell power.  ${LI.span ? `${(LI.span - LI.into).toLocaleString()} to the next level` : 'Top level'}`, extra: `<div class="rc-bar sub"><i style="width:${pct(got2, all2)}%"></i></div><div class="rc-d">${got2} of ${all2} ${VV ? 'variants and alterations' : TT ? 'talent ranks' : 'lessons'} learned.  ${Meta.cp(C.id).toLocaleString()} points to spend</div>` });
+  } else if (recTab === 'classes') {   // (NOTES 292) every class, the Gunner too; a locked one says how it opens
+    h += `<p class="rnote">A class levels up as you play it, up to level ${CLASS_MAX_LEVEL}. Each level gives ${CP_PER_LV} class points${Meta.gnomeHome('trainer') ? ' to spend on talents with Old Hobnail at the Training Yard.' : '. Old Hobnail opens the Training Yard once you clear level 1; the points wait for him.'}</p>`;
+    for (const CL of CLASSES) {
+      const open = Meta.classOpen(CL.id), art = `<div class="clsl">${clsArt(CL.id, 58, !open)}</div>`;
+      if (!open) { h += recCard({ st: 'locked', cls: 'cls', lead: art, title: `<span style="color:#9a8f86">${esc(CL.name)}</span>`, desc: `Clear level ${CLASS_AT[CL.id]} to open it.` }); continue; }
+      const VV = VARIANTS[CL.id], TT = VV ? null : TREES[CL.id], T = TT ? TT.flatMap((B) => B.tiers.flat()) : TRAINING[CL.id] || [], LI = Meta.clsLevelInfo(CL.id);
+      const got = VV ? Object.keys(Meta.varState(CL.id).own).length : TT ? T.reduce((a, n) => a + Meta.talentRank(CL.id, n.id), 0) : T.filter((L) => Meta.trained(CL.id, L.id)).length;
+      const all = VV ? VV.reduce((a, q) => a + q.vars.length + q.alts.length, 0) : TT ? T.reduce((a, n) => a + n.max, 0) : T.length, cp = Meta.cp(CL.id);
+      const lvl = `<div class="chbar"><div class="rc-bar"><i style="width:${pct(LI.span ? LI.into : 1, LI.span || 1)}%"></i></div><span>${LI.span ? `To level ${LI.level + 1}` : 'Top level'}</span></div>`;
+      const tal = all ? `<div class="clsrow"><span>${VV ? 'Variants' : TT ? 'Talents' : 'Lessons'} <b>${got} / ${all}</b></span>${cp ? `<span class="cpts">${cp.toLocaleString()} points to spend</span>` : ''}</div>` : '';
+      h += recCard({ st: Meta.cls() === CL.id ? 'cur' : '', cls: 'cls', lead: art, title: `<span style="color:${CL.hex}">${esc(CL.name)}</span>`, num: `Level ${LI.level} / ${CLASS_MAX_LEVEL}`, desc: Meta.cls() === CL.id ? 'Playing now' : '', extra: lvl + tal });
     }
   } else if (recTab === 'arsenal') {
-    h += `<p class="rnote">Guns level up from kills, to level 30. Each level past the first adds ${Math.round(GUN_DMG * 100)}% damage (+${Math.round(gunDamage(30) * 100)}% at level 30). Mod sockets open at levels 8, 16 and 24 (five at most). At 30 the Lectern can wake the gun’s special.</p>`;
+    h += `<p class="rnote">Guns level up as you kill with them, up to level 30. Each level adds ${Math.round(GUN_DMG * 100)}% damage (+${Math.round(gunDamage(30) * 100)}% at 30). More mod slots open at levels 8, 16 and 24. At 30 the Lectern can wake the gun’s special.</p>`;
     const sect = (title, L) => { if (!L.length) return; h += `<h4>${title}<span>${L.length}</span></h4>`; for (const W of L) h += gunCard(W); };
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
       const asc = LEVELS ? (Meta.gunEvolved(W.name) ? '<span class="rc-own">Evolved</span>' : '') : `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
       const own = state === 'owned' ? '' : state === 'buy' ? `<div class="rc-own buy">At the Forge for ${Meta.gunPrice(W.name).toLocaleString()} spores</div>` : '';
-      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Locked') : `Level ${lvl} / 30, +${Math.round(gunDamage(lvl) * 100)}% damage.  ${top ? 'Special open' : `${Math.ceil(I.span - I.into).toLocaleString()} to level ${lvl + 1}`}`, bar: state === 'locked' ? null : pct(top ? 1 : I.into, top ? 1 : I.span), extra: own });
+      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? esc(Meta.howToUnlock('guns', W.name) || 'Opens as you progress, then sold at the Forge.') : `Level ${lvl} / 30   +${Math.round(gunDamage(lvl) * 100)}% damage`, bar: null, extra: (state === 'locked' ? '' : `<div class="chbar"><div class="rc-bar"><i style="width:${pct(top ? 1 : I.into, top ? 1 : I.span)}%"></i></div><span>${top ? 'Top level' : `To level ${lvl + 1}`}</span></div>`) + own });
     };
     const G = weapons.filter((W) => !W.cash && !GUNS_OUT.has(W.name));
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
-    const T = (k) => Meta.stat(k).toLocaleString(), cells = [['Highest level cleared', T('lvCleared')], ['Levels cleared', T('lvClears')], ['Spores earned', T('sporesEarned')], ['Kills', T('kills')], ['Headshots', T('headshots')], ['Elites killed', T('eliteKills')], ['Bosses killed', T('bosses')], ['Chests opened', T('chests')], ['Rounds cleared', T('rounds')], ['Best round', T('bestRound')], ['Renown', T('xp')]];
-    h += '<div class="rstats">' + cells.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('') + '</div>';
+    const T = (k) => Meta.stat(k).toLocaleString();   // (NOTES 292) grouped; the old Survival numbers are gone
+    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Hard mode wins', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level events done', 'events']]],
+      ['Fighting', [['Kills', 'kills'], ['Headshots', 'headshots'], ['Kills in the air', 'airKills'], ['Elites killed', 'eliteKills'], ['Champions killed', 'champs'], ['Bosses killed', 'bosses']]],
+      ['Collecting', [['Renown', 'xp'], ['Spores earned', 'sporesEarned'], ['Legendary guns', 'legends'], ['Element reactions', 'reacts']]]];
+    for (const [title, cells] of SEC) h += `<h4>${title}</h4><div class="rstats">${cells.map(([k, v]) => `<div><b>${T(v)}</b><span>${k}</span></div>`).join('')}</div>`;
   }
   return h + '</div></div></div></div>';
 }
 function recordsWire(el, rerender) {
   el.querySelectorAll('.vp-tab[data-rt]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); recTab = t.dataset.rt; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
+  el.querySelectorAll('[data-chf]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); chFilter = b.dataset.chf; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
+  el.querySelectorAll('[data-goch]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); recTab = 'challenges'; chFilter = 'open'; rerender(); audio.play('S_UISelect', 0.5); }; });
+  if (recTab === 'ranks') { const sc = el.querySelector('.vp-scroll'), nx = el.querySelector('.rl.next'); if (sc && nx && !sc.scrollTop) sc.scrollTop = Math.max(0, nx.getBoundingClientRect().top - sc.getBoundingClientRect().top - 200); }   // open on the rank you are working toward
   el.querySelectorAll('.rc-claim').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const M = Meta.claim(b.dataset.claim); if (M) { showClaim([M]); rerender(); } }; });
   const all = el.querySelector('#rclaimall'); if (all) all.onclick = (e) => { e.stopPropagation(); const L = Meta.claimAll(); if (L.length) showClaim(L); rerender(); };
 }

@@ -81,6 +81,35 @@ const CSS = `
 #vpanel .gthumb i { position: absolute; top: 3px; left: 5px; font: 900 13px "Fraunces", serif; font-style: normal; color: #fff3c4; text-shadow: 0 1px 2px #000; }
 #vpanel .gthumb span { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20,12,6,.45); border-radius: 10px; }
 #vpanel .rc.gun.locked .gthumb img { filter: grayscale(1) brightness(.45); }
+/* (NOTES 292) the records, plainer: the challenges nearest done on the left, a filter on Challenges, a medal and a counted bar on each card, the class portraits */
+#vpanel .rec-near { display: flex; flex-direction: column; gap: 8px; }
+#vpanel .rec-near h5 { margin: 0; font: 800 15px "Fraunces", serif; color: #e8d070; }
+#vpanel .rec-near .rn { cursor: pointer; padding: 8px 10px; border-radius: 10px 8px 11px 9px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(232,220,188,.08); display: flex; flex-direction: column; gap: 6px; }
+#vpanel .rec-near .rn:hover { box-shadow: inset 0 0 0 2px rgba(232,208,112,.5); }
+#vpanel .rn-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#vpanel .rn-t b { font: 800 14.5px "Fraunces", serif; color: #f4e7c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vpanel .rn-t span { font: 700 12.5px "Nunito", sans-serif; color: #b8c890; white-space: nowrap; }
+#vpanel .chf { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 2px; }
+#vpanel .chf-b { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font: 800 14px "Nunito", sans-serif; color: #e8dcc0; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(232,220,188,.14); }
+#vpanel .chf-b i { font-style: normal; font-size: 12.5px; color: #a89a80; }
+#vpanel .chf-b.on { background: #6f9a34; color: #fff8e0; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); } #vpanel .chf-b.on i { color: #e8f8c8; }
+#vpanel .chf-b.gold { box-shadow: inset 0 0 0 2px #e8d070; } #vpanel .chf-b.gold.on { background: #c8962a; }
+#vpanel .chf-b:focus-visible { outline: 2px solid #ffcd5a; outline-offset: 2px; }
+#vpanel .chmed { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 900 22px "Fraunces", serif; background: radial-gradient(circle at 40% 35%, #4a3a28, #241a10); box-shadow: 0 0 0 3px #1a1208, inset 0 0 0 2px rgba(232,220,188,.14); }
+#vpanel .chmed svg { width: 18px; height: 18px; }
+#vpanel .chmed.ready { color: #3a2408; background: radial-gradient(circle at 38% 32%, #fff2b8 0 14%, #ffcd5a 15% 60%, #b8862a 61%); box-shadow: 0 0 0 3px #1a1208, 0 0 14px rgba(255,205,90,.55); }
+#vpanel .chmed.claimed { color: #2a4410; background: radial-gradient(circle at 38% 32%, #e8ffc0 0 14%, #9fd060 15% 60%, #5a8a2a 61%); }
+#vpanel .chbar { display: flex; align-items: center; gap: 10px; } #vpanel .chbar .rc-bar { flex: 1; }
+#vpanel .chbar span { flex: none; font: 700 13px "Nunito", sans-serif; color: #d8cca8; min-width: 70px; text-align: right; }
+#vpanel .rwl { text-decoration: none; align-self: center; font: 800 12px "Nunito", sans-serif; color: #a89a80; margin-right: 2px; }
+#vpanel .rc.ch.claimed .rc-t span { color: #a8e070; } #vpanel .rc.ch.ready .rc-t span { color: #ffcd5a; font-weight: 800; }
+#vpanel .vp-card.uk-cab .rc.ch.ready { box-shadow: 0 0 0 2px #e8d070, 0 0 16px rgba(232,208,112,.25); }
+#vpanel .vp-card.uk-cab .rc.cls { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; }
+#vpanel .vp-card.uk-cab .rc.cls.cur { box-shadow: 0 0 0 2px #9fd060, 0 2px 0 rgba(0,0,0,.45); }
+#vpanel .clsl { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 12px; background: rgba(0,0,0,.25); }
+#vpanel .clsrow { display: flex; justify-content: space-between; gap: 10px; font: 700 13.5px "Nunito", sans-serif; color: #c8bc98; } #vpanel .clsrow b { color: #f4e7c8; }
+#vpanel .clsrow .cpts { color: #9fe0ff; }
+#vpanel .rgrid.t-classes { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 #vpanel .vp-card.uk-cab .rec-box.ready { box-shadow: 0 0 0 2px #e8d070, 0 0 18px rgba(232,208,112,.3); }
 #vpanel .vp-card.uk-cab .rec-box h5 { color: #e8d070; }
 #vpanel .vp-card.uk-cab .lesson { border: 0; border-left: 4px solid var(--cc, #9fd060); border-radius: 6px 12px 10px 14px; background: linear-gradient(180deg, #4a3220, #352414); box-shadow: inset 0 1px 0 rgba(255,220,170,.14), 0 2px 0 rgba(0,0,0,.45); }

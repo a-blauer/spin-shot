@@ -2964,3 +2964,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The Lectern: choosing two mods shows a warning: it binds them to this gun only, for good, it works on no other gun, and for each mod whether a spare takes its place at rank 1 or you will own none. Binding takes a second press ("Yes, bind them to the X" / "Not yet").
 - Bug: `makeHybrid` called `unfitEverywhere`, which had gone missing (NOTES 265's refactor), so a bind threw halfway: the first mod already used up. It is back (the mod comes off every gun, loadout set and character loadout).
 - Test `r291_bind.json`.
+
+## 292. Hall of Records, plainer
+- The user: the Hall of Records is not intuitive; revise it with UX in mind.
+- Left column: the four numbers (Highest level, Kills, Bosses, Spores), which the Record tab repeats, give way to "Closest challenges": the three nearest done, each with its count and bar. Tapping one opens Challenges.
+- Ranks: a line says what renown is and where it comes from. The ladder opens scrolled to the rank you are working toward.
+- Challenges: a filter row: To do (default), Ready to claim (only when there is one), Done, All, each with its count. The group heading reads "2 of 10 done". Each card: a medal (blank, gold "!" when ready, green tick when done), the name, what it takes, a bar with "600 / 800" beside it, and the rewards after a "Reward" label. The old % ring and the corner count said the same thing twice.
+- Classes: every class shows, the Gunner too (CLASS_META never listed it, so the class everyone starts as was missing). Each has its portrait, Level x / 50, a bar to the next level, talents (or variants) learned and points to spend; the class you are playing is outlined. Locked classes say which level opens them. The stale "+N spell power" line is gone (NOTES 284). The tab shows classes open, e.g. 2/7.
+- Arsenal: "Level 1 / 30  +0% damage" and a bar labelled "To level 2" (the old "40 to level 2" had no unit). Locked guns that had no hint say "Opens as you progress, then sold at the Forge".
+- Record: grouped (The levels, Fighting, Collecting) with the new numbers (hard mode wins, best Endless stretch, level events, legendary guns, champions, kills in the air). The Survival numbers (rounds, best round, chests) are gone.
+- Test `r292_rec.json`.
