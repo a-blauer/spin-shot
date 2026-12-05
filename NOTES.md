@@ -3116,3 +3116,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Cowboy Hat and White Hat: built into a group drawn at 0.86 across and 2.4 lower, so the crown sits close on the head; a dark sweatband ring under the brim (r 21.4 to 27.8) closes the gap that showed between brim and head.
 - Horned Helm: the steel cap is 47 x 43.4 (was 55 x 51) and comes down to the brow (y -1.4); the brass rim follows it; the square ridge plate is now a thin brass fin following the dome; the horns sit closer on the sides.
 - Test `cos/hat312.json` (front, side, back, and over long hair). dg0 [82,[],[]].
+
+## 313. Several hybrids on one gun
+- The user: you should be able to put more than one hybrid into a gun.
+- Save: `S.hybrid[gun]` is a list of { a, b, lv }. On load an old save's single hybrid becomes a list of one (before the old currency and damage-mod migrations, which now walk the list).
+- Meta: `hybridsOf(gun)` (the list), `hybridOf` (the first, kept for old callers), `canHybrid(gun)` (fewer hybrids than the gun's open mod slots, or none yet), `makeHybrid` adds to the list, `levelHybrid(gun, i)`, `modRoom` = slots less the number of hybrids, `hybridsWith` and `payoffs` look at every hybrid.
+- Each hybrid takes one mod slot for good, so a gun holds up to as many as it has open slots (2 at level 1, up to 5).
+- Lectern: HYBRIDS n/slots box lists each hybrid with its own Level up button (`data-hylv` = index) and offers another bind while there is room. Mutation Bench: one plaque and one bound socket per hybrid, first in the rail. Loadout cards, the gun list counts, the HUD gun card ("3 hybrids") and the player's stats count every hybrid.
+- Test `r313_hy.json`: an old save's hybrid is migrated; two more bound on a level 30 Copperhead (3 of 5 slots, 2 left for mods); Lectern and Bench stills. dg0 [82,[],[]].

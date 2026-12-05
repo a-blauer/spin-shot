@@ -383,9 +383,11 @@ export const Meta = {
     // (NOTES 282) at a tenth of those rates: the user found 277's too generous. A save converted at the full rates gives
     // nine tenths back: what it held is worked out from what it had found less what its hybrids' levels and evolves took
     // (ascension points cannot be, and were next to none).
+    // (NOTES 313) a gun can hold several hybrids now: S.hybrid[gun] is a list. An old save's single one becomes a list of one
+    if (S.hybrid) for (const g of Object.keys(S.hybrid)) { const v = S.hybrid[g]; if (!v) delete S.hybrid[g]; else if (!Array.isArray(v)) S.hybrid[g] = [v]; }
     S.stats = S.stats || {}; { const F = S.found || {}; S.stats.modsFoundAll = MODS.filter((m) => !m.cls && F[m.id]).length; }   // (NOTES 286)
     if ((S.curV | 0) === 1) {
-      let bl = (S.stats.bindsFound || 0); for (const g in (S.hybrid || {})) for (let L = 1; L < ((S.hybrid[g] && S.hybrid[g].lv) || 1); L++) bl -= bindCost(L);
+      let bl = (S.stats.bindsFound || 0); for (const g in (S.hybrid || {})) for (const Hh of S.hybrid[g]) for (let L = 1; L < ((Hh && Hh.lv) || 1); L++) bl -= bindCost(L);
       const sl = (S.stats.shardsFound || 0) - Object.keys(S.evolved || {}).length, over = Math.round(0.9 * (Math.max(0, bl) * BIND_SPORES + Math.max(0, sl) * SHARD_SPORES));
       if (over > 0) { const take = Math.min(over, S.spores || 0); S.spores = (S.spores || 0) - take; S.notes = (S.notes || []).concat(`Correction: the currency change paid ten times too much for bindings and shards. ${take.toLocaleString()} spores were taken back.`); }
       S.curV = 2; dirty = true;
@@ -400,11 +402,11 @@ export const Meta = {
       S.mods = S.mods || {};
       if (S.mods.dmg) { back += SHOP_MOD_COST + ranks(S.mods.dmg); delete S.mods.dmg; }
       if (S.modSpare && S.modSpare.dmg) { back += RECYCLE * S.modSpare.dmg; delete S.modSpare.dmg; }
-      if (S.hybrid) for (const g of Object.keys(S.hybrid)) { const H = S.hybrid[g]; if (!H || (H.a !== 'dmg' && H.b !== 'dmg')) continue;
+      if (S.hybrid) for (const g of Object.keys(S.hybrid)) for (const H of S.hybrid[g].slice()) { if (!H || (H.a !== 'dmg' && H.b !== 'dmg')) continue;
         const o = H.a === 'dmg' ? H.b : H.a; back += SHOP_MOD_COST + ranks(MOD_MAX);
         if (o && modOf(o)) { if ((S.mods[o] || 0) < MOD_MAX) S.mods[o] = MOD_MAX; else back += ranks(MOD_MAX); }
         for (let L = 1; L < (H.lv || 1); L++) S.bindings = (S.bindings || 0) + bindCost(L);
-        delete S.hybrid[g]; }
+        S.hybrid[g] = S.hybrid[g].filter((x) => x !== H); if (!S.hybrid[g].length) delete S.hybrid[g]; }
       for (const g in (S.modsGun || {})) S.modsGun[g] = (S.modsGun[g] || []).filter((id) => id !== 'dmg');
       for (const c in (S.presets || {})) for (const P of S.presets[c] || []) if (P && P.mods) for (const g in P.mods) P.mods[g] = (P.mods[g] || []).filter((id) => id !== 'dmg');
       if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Weapon Damage is no longer a mod: every gun now gets more damage from its own level. Your Weapon Damage mod came back as ${back.toLocaleString()} spores.`); }
@@ -677,7 +679,7 @@ export const Meta = {
   // missing, so a bind stopped halfway, the first mod already used up)
   unfitEverywhere(id) { if (this.modLevel(id) > 0) return; for (const g in (S.modsGun || {})) S.modsGun[g] = (S.modsGun[g] || []).filter((k) => k !== id); for (const c in (S.presets || {})) for (const P of S.presets[c] || []) if (P && P.mods) for (const g in P.mods) P.mods[g] = (P.mods[g] || []).filter((k) => k !== id); for (const c in (S.modsBody || {})) S.modsBody[c] = (S.modsBody[c] || []).filter((k) => k !== id); dirty = true; },
   modFound(id) { return !!(S.found && S.found[id]); },   // (NOTES 291) ever had it
-  hybridsWith(id) { const H = S.hybrid || {}; return Object.keys(H).filter((g) => H[g] && (H[g].a === id || H[g].b === id)); },
+  hybridsWith(id) { const H = S.hybrid || {}; return Object.keys(H).filter((g) => this.hybridsOf(g).some((x) => x.a === id || x.b === id)); },
   modSpare(id) { return (S.modSpare && S.modSpare[id]) || 0; },
   buyMod(id) { if (!SHOP_MODS.includes(id) || this.modLevel(id) > 0 || !this.spend(SHOP_MOD_COST)) return false; this.giveMod(id); this.bump('modsBought'); this.save(); return true; },   // a first copy, or one more for another gun
   // (NOTES 286) how many of the mods anyone can find (a class's own spell mods aside) you have found
@@ -843,11 +845,14 @@ export const Meta = {
   rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); if (r + 1 >= JEWEL_MAX) this.bump('jewel3'); dirty = true; this.save(); return true; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   shards() { return S.shards || 0; }, addShards(n) { S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
-  // a gun's hybrid: { a, b, lv } or null. Made once, for good; the two mods go back to rank 1
-  hybridOf(gun) { return (S.hybrid && S.hybrid[gun]) || null; },
+  // a gun's hybrids: a list of { a, b, lv }. Each is made for good and takes one of the gun's mod slots; the two mods go back to rank 1.
+  // (NOTES 313) a gun can hold as many as it has mod slots (and always at least one)
+  hybridsOf(gun) { const H = S.hybrid && S.hybrid[gun]; return Array.isArray(H) ? H : H ? [H] : []; },
+  hybridOf(gun) { return this.hybridsOf(gun)[0] || null; },
+  canHybrid(gun) { const n = this.hybridsOf(gun).length; return n === 0 || n < this.gunSlots(gun); },
   makeHybrid(gun, a, b) {
-    const A = modOf(a), B = modOf(b); if (!gun || this.hybridOf(gun) || !A || !B || a === b || A.body || B.body || this.modLevel(a) < MOD_MAX || this.modLevel(b) < MOD_MAX) return false;
-    S.hybrid = S.hybrid || {}; S.hybrid[gun] = { a, b, lv: 1 };
+    const A = modOf(a), B = modOf(b); if (!gun || !this.canHybrid(gun) || !A || !B || a === b || A.body || B.body || this.modLevel(a) < MOD_MAX || this.modLevel(b) < MOD_MAX) return false;
+    S.hybrid = S.hybrid || {}; S.hybrid[gun] = this.hybridsOf(gun).concat([{ a, b, lv: 1 }]);
     if (S.modsGun && S.modsGun[gun]) S.modsGun[gun] = this.modsOn(gun);   // (NOTES 301) it takes a slot: the last mod fitted comes off if they were all full
     for (const id of [a, b]) { if (this.modSpare(id) > 0) { S.modSpare[id]--; S.mods[id] = 1; } else delete S.mods[id]; this.unfitEverywhere(id); }   // used up (NOTES 127): a spare copy, if there is one, takes its place at rank 1
     this.bump('hybrids'); dirty = true; this.save(); return true;
@@ -856,18 +861,18 @@ export const Meta = {
   // cheapest ranks on the mods you use, hybrid levels, Forge guns), next: the cheapest thing you cannot afford yet }
   payoffs(cls = this.cls()) { const sp = this.spores(), L = [], seen = new Set();
     const add = (t, c, k) => { if (c > 0 && !seen.has(t)) { seen.add(t); L.push({ t, c, k }); } };
-    for (const g of this.loadout(cls)) { if (this.canEvolve(g)) add(`Evolve the ${g}`, EVOLVE_COST, 0); const H = this.hybridOf(g); if (H && H.lv < HYBRID_MAX) add(`The ${g}'s hybrid to level ${H.lv + 1}`, hybridCost(H.lv), 2);
+    for (const g of this.loadout(cls)) { if (this.canEvolve(g)) add(`Evolve the ${g}`, EVOLVE_COST, 0); for (const H of this.hybridsOf(g)) if (H.lv < HYBRID_MAX) add(`The ${g}'s ${modOf(H.a).name} + ${modOf(H.b).name} hybrid to level ${H.lv + 1}`, hybridCost(H.lv), 2);
       for (const id of this.modsOn(g)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); } }
     for (const id of this.bodyModsOn(cls)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCost(lv), 1); }
     // (NOTES 280) no Forge guns here: the Forge's gnome is the Jeweler now, and guns are not sold anywhere
     const can = L.filter((x) => x.c <= sp).sort((a, b) => a.k - b.k || a.c - b.c).slice(0, 3), next = L.filter((x) => x.c > sp).sort((a, b) => a.c - b.c)[0] || null;
     return { can, next, have: sp }; },
-  levelHybrid(gun) { const H = this.hybridOf(gun); if (!H || H.lv >= HYBRID_MAX) return false; const c = hybridCost(H.lv); if (!this.spend(c)) return false; H.lv++; dirty = true; this.save(); return true; },
+  levelHybrid(gun, i = 0) { const H = this.hybridsOf(gun)[i]; if (!H || H.lv >= HYBRID_MAX) return false; const c = hybridCost(H.lv); if (!this.spend(c)) return false; H.lv++; dirty = true; this.save(); return true; },
   // (NOTES 164) the catch-up (NOTES 151) is gone at the user's word: every gun starts at level 1 and learns at the same
   // rate. Instead a gun's rarity sets how many mod slots it can open (mods.js slotCap).
   bestGunLevel() { return bestGun(); },
   gunSlots(name) { return modSlots(this.gunLevel(name), gunRarity(name)); },
-  modRoom(name) { return Math.max(0, this.gunSlots(name) - (this.hybridOf(name) ? 1 : 0)); },   // (NOTES 301) a hybrid sits in the first slot for good
+  modRoom(name) { return Math.max(0, this.gunSlots(name) - this.hybridsOf(name).length); },   // (NOTES 301, 313) hybrids sit in the first slots for good
   addGunKill(name, xp = 1) {
     const before = this.gunLevel(name);
     S.gunXp[name] = (S.gunXp[name] || 0) + xp; dirty = true;

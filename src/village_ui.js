@@ -203,10 +203,10 @@ export function makeVillageUI(H) {
   let lgun = '', lpick = [], bindSure = false;
   function renderLectern() {
     const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
-    const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hy = Meta.hybridOf(lgun), sg = SIGS()[lgun.replace(/^Legendary /, '')];
+    const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hys = Meta.hybridsOf(lgun), sg = SIGS()[lgun.replace(/^Legendary /, '')];
     let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
     h += `<div class="vp-body"><div class="lx"><div class="lxguns">`;
-    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridOf(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? '  -  hybrid' : ''}</span></div></div>`; }
+    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridsOf(g).length; h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? `  -  ${hy > 1 ? `${hy} hybrids` : 'hybrid'}` : ''}</span></div></div>`; }
     h += `</div><div class="lxmain"><div class="lxres"><span>${coin()} <b>${fmt(Meta.spores())}</b> spores</span></div>`;
     h += `<div class="lxhero"><img src="${H.thumb('gun', lgun)}" alt=""><div><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div></div>`;
     // evolve
@@ -219,20 +219,24 @@ export function makeVillageUI(H) {
       else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}.</p>`;
       else h += `<button class="vp-btn" data-evolve ${Meta.spores() >= EVOLVE_COST ? '' : 'disabled'}>Evolve  ${coin('s')} ${fmt(EVOLVE_COST)}</button>${Meta.spores() < EVOLVE_COST ? `<p class="dim">You need ${fmt(EVOLVE_COST - Meta.spores())} more spores.</p>` : ''}`;
     }
-    h += '</div><div class="lxbox"><h4>HYBRID SOCKET</h4>';
-    if (Hy) {
+    // (NOTES 313) a gun can hold as many hybrids as it has mod slots; each takes one of them for good
+    const room = Meta.canHybrid(lgun), slots = Meta.gunSlots(lgun);
+    h += `</div><div class="lxbox"><h4>HYBRIDS  ${Hys.length}/${Math.max(1, slots)}</h4>`;
+    Hys.forEach((Hy, k) => {
       const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = hybridCost(Hy.lv);
       h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
-      h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv ${Meta.spores() >= c ? '' : 'disabled'}>Level up  ${coin('s')} ${fmt(c)}</button>${Meta.spores() < c ? `<p class="dim">You need ${fmt(c - Meta.spores())} more spores.</p>` : ''}`;
-    } else {
+      h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv="${k}" ${Meta.spores() >= c ? '' : 'disabled'}>Level up  ${coin('s')} ${fmt(c)}</button>${Meta.spores() < c ? `<p class="dim">You need ${fmt(c - Meta.spores())} more spores.</p>` : ''}`;
+    });
+    if (!room) h += `<p class="dim">Every open mod slot on this gun holds a hybrid.${I.level < 24 ? ' More slots open at gun levels 8, 16 and 24.' : ''}</p>`;
+    else {
       const top = GUN_MODS.filter((M) => Meta.modLevel(M.id) >= MOD_MAX);
       lpick = lpick.filter((id) => top.some((M) => M.id === id));
-      h += `<p class="dim">Pick two gun mods at rank ${MOD_MAX}. They become one hybrid in this gun’s own socket, for good. The hybrid starts at level 1 and both mods go back to rank 1.</p>`;
+      h += `<p class="dim">${Hys.length ? 'Add another: pick' : 'Pick'} two gun mods at rank ${MOD_MAX}. They become one hybrid in one of this gun’s mod slots, for good. The hybrid starts at level 1 and both mods are used up.</p>`;
       if (!top.length) h += `<p class="dim">You have no gun mods at rank ${MOD_MAX} yet.</p>`;
       else h += `<div class="lxmods">${top.map((M) => `<div class="lxm ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
       if (lpick.length === 2) { const [a, b] = lpick, A = MODS.find((m) => m.id === a), B = MODS.find((m) => m.id === b), sa = Meta.modSpare(a), sb = Meta.modSpare(b);   /* (NOTES 291) say plainly what binding does */
         h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p>`;
-        h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, it takes the gun’s first mod slot for good, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
+        h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, it takes one of the gun’s mod slots for good, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
         h += bindSure ? `<button class="vp-btn red" data-bind>Yes, bind them to the ${esc(lgun)}</button><button class="vp-btn alt" data-bindno>Not yet</button>` : `<button class="vp-btn" data-bindask>Bind them to the ${esc(lgun)}</button>`; }
     }
     h += '</div>';
@@ -252,7 +256,7 @@ export function makeVillageUI(H) {
     if (q('[data-bindask]')) q('[data-bindask]').onclick = (e) => { e.stopPropagation(); bindSure = true; sound('S_UISelect', 0.6); render(); };   // (NOTES 291) a second press to be sure
     if (q('[data-bindno]')) q('[data-bindno]').onclick = (e) => { e.stopPropagation(); bindSure = false; render(); };
     if (q('[data-bind]')) q('[data-bind]').onclick = (e) => { e.stopPropagation(); bindSure = false; if (lpick.length === 2 && Meta.makeHybrid(lgun, lpick[0], lpick[1])) { lpick = []; sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } render(); };
-    if (q('[data-hylv]')) q('[data-hylv]').onclick = (e) => { e.stopPropagation(); if (Meta.levelHybrid(lgun)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); };
+    el.querySelectorAll('[data-hylv]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (Meta.levelHybrid(lgun, +b.dataset.hylv || 0)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; });
   }
 
   // ------------------------------------------------------------------ the Training Yard: Old Hobnail's lessons

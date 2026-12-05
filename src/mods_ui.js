@@ -183,7 +183,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       if (on && SPELL_MODS.some((m) => m.cls === Q.id)) h += `<div class="it sub${sp ? ' on' : ''}" data-cls="${Q.id}" data-gun="@spells" tabindex="0" style="--c:${Q.hex}"><div class="pic">${clsArt(Q.id, 36)}</div><div><b>${esc(Q.name)} spells</b><small>${Meta.spellModsOn(Q.id).length}/${spellSlots(QL.level)} spell mods</small></div></div>`; }
     h += '<h3>GUNS</h3>';
     for (const g of G) {
-      const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length + (Meta.hybridOf(g) ? 1 : 0);   // the hybrid holds a slot (NOTES 301)
+      const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length + Meta.hybridsOf(g).length;   // hybrids hold slots (NOTES 301, 313)
       h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
     h += '</div><div class="main">';
@@ -196,18 +196,18 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class, character mods and jewels. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b>${fmt(v)}</b><span>damage per second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}<small>${fmt(F.shot)} a shot</small></div>`; })()}</div>`;
     h += '</div>';
     if (!me) {
-      const sg = SIG[gun.replace(/^Legendary /, '')], ev = Meta.gunEvolved(gun) || sigCore(gun), Hy = Meta.hybridOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
+      const sg = SIG[gun.replace(/^Legendary /, '')], ev = Meta.gunEvolved(gun) || sigCore(gun), Hys = Meta.hybridsOf(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
       const AFF_MODS = { Damage: ['dmg', 'heavy'], CritDamage: ['critx'], CritChance: ['crit'], Multishot: ['split'], MagSize: ['mag', 'drum'], ReloadSpeed: ['reload', 'light'], Ricochet: ['bounce'], Pierce: ['pierce'], HeadshotDamage: ['head'], ExplosionRadius: ['range'], }, xk = {};
       for (const k in (sg && sg.aff) || {}) for (const id of AFF_MODS[k] || []) xk[id] = sg.aff[k];   /* its leanings: those mods count for more on it */
       const ids = [...new Set((READS[gun.replace(/^Legendary /, '')] || []).concat(Object.keys(xk)))], rd = ids.map((id) => modOf(id)).filter(Boolean), rdl = rd.length ? `<span class="rd">Gets more from: ${rd.map((m) => `<i style="--h:${MOD_HUE[m.id]}" title="${xk[m.id] ? `Counts ${xk[m.id]}x on this gun` : 'Its special uses it'}">${esc(m.name)}${xk[m.id] ? ` x${xk[m.id]}` : ''}</i>`).join(' ')}</span>` : '';   /* (NOTES 259) */
       if (sg) h += ev ? `<div class="sig uk-plaque"><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}${rdl}</div></div>` : `<div class="sig off"><span class="lk">${ukLock()}</span><div><b>Special: ${esc(sg.name)}</b>${esc(sg.short || '')}${rdl}<span style="color:#b8d070">${top ? 'Ready to evolve at the Lectern.' : `Evolve it at the Lectern once it reaches level ${GUN_MAX}.`}</span></div></div>`;
-      h += Hy ? `<div class="sig hy"><span class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</span><div><b>Hybrid, level ${Hy.lv}</b>${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}</div></div>` : '<div class="sig off"><div style="color:#b8a888">Hybrid socket empty. Mother Inkcap can bind two rank 10 mods into it at the Lectern.</div></div>';
+      h += Hys.length ? Hys.map((Hy) => `<div class="sig hy"><span class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</span><div><b>Hybrid, level ${Hy.lv}</b>${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}</div></div>`).join('') : '<div class="sig off"><div style="color:#b8a888">No hybrids. Mother Inkcap can bind two rank 10 mods into a mod slot at the Lectern.</div></div>';
     }
     else h += `<div class="sig off" style="color:#c8b896"><div>${sp ? 'Each of these changes one of this class’s own spells. They drop only while you play this class.' : 'Each class has its own loadout. Mod ranks are shared.'}</div></div>`;
     h += `</div></div><div class="rail" style="grid-template-columns:repeat(${AT.length}, minmax(0, 118px))">`;   // as many sockets as it can ever have (a gun five, a class eight)
-    const HyS = !me && !sp ? Meta.hybridOf(gun) : null, o0 = HyS ? 1 : 0;   // (NOTES 301) a hybrid holds the first socket for good
+    const HyL = !me && !sp ? Meta.hybridsOf(gun) : [], o0 = HyL.length;   // (NOTES 301, 313) hybrids hold the first sockets for good
     for (let i = 0; i < AT.length; i++) {
-      if (i === 0 && HyS) h += `<div class="scol"><div class="sock full hyb" title="The hybrid is bound into this socket for good.">${ukLock('#e8d070')}<span class="pair">${modArt(HyS.a, { glow: false })}${modArt(HyS.b, { glow: false })}</span><b>Hybrid</b><small>Level ${HyS.lv}  bound</small></div></div>`;
+      if (i < o0) { const HyS = HyL[i]; h += `<div class="scol"><div class="sock full hyb" title="The hybrid is bound into this socket for good.">${ukLock('#e8d070')}<span class="pair">${modArt(HyS.a, { glow: false })}${modArt(HyS.b, { glow: false })}</span><b>Hybrid</b><small>Level ${HyS.lv}  bound</small></div></div>`; }
       else if (i >= cap) h += `<div class="sock lock">${ukLock('#8a7a60')}${me ? 'Class' : 'Gun'} level ${AT[i]}</div>`;
       else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), mx = lv >= MOD_MAX, c = modCost(lv);
         h += `<div class="scol"><div class="sock full" data-fit="${id}" style="--h:${MOD_HUE[id]}" title="${esc(modLine(id, lv, W))}. Click to take it off."><span class="off">&times;</span>${!me && modNote(id, W) ? `<span class="bad" title="Does nothing on this gun. ${esc(modNote(id, W))}">!</span>` : ''}<i>${lv}/${MOD_MAX}</i>${modArt(id, { glow: false })}<b>${esc(M.name)}</b></div><button class="uk-btn" data-up="${id}" ${!mx && Meta.spores() >= c ? '' : 'disabled'} title="${mx ? 'Top rank' : `Rank up: ${esc(modLine(id, lv + 1, W))}`}">${mx ? 'Top rank' : `<span class="w">Rank up</span> ${ukSpore(14)} ${fmt(c)}`}</button></div>`; }
@@ -223,7 +223,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     }
     // two elements on this gun (fitted, or in its hybrid): what they set off together (NOTES 144)
     if (!me) {
-      const Hy = Meta.hybridOf(gun), els = [...new Set(fitted.filter(Boolean).concat(Hy ? [Hy.a, Hy.b] : []).map((id) => (GUN_MODS.find((m) => m.id === id) || {}).el).filter(Boolean))];
+      const els = [...new Set(fitted.filter(Boolean).concat(Meta.hybridsOf(gun).flatMap((Hy) => [Hy.a, Hy.b])).map((id) => (GUN_MODS.find((m) => m.id === id) || {}).el).filter(Boolean))];
       if (els.length >= 2) {
         const fus = Meta.machineOn('fusion'), cru = Meta.machineOn('crucible'), cards = [];
         if (els.length >= 3) for (const T of TRIOS) if (T.els.every((e) => els.includes(e))) cards.push({ R: T, els: T.els, off: !cru || Meta.upgradeLocked(T.name), why: !cru ? `Works once level ${UNLOCK_AT.crucible} is cleared` : `Needs the ${T.need} deed` });
