@@ -457,6 +457,15 @@ export const Meta = {
     S.town.gnomes = S.town.gnomes || {}; S.town.machines = S.town.machines || {};
     events.length = 0;
   },
+  // (NOTES 300) a backup of the whole save as a file, and putting one back
+  exportSave() { dirty = true; this.save(); return JSON.stringify({ game: 'gnomes-with-guns', key: KEY, at: Date.now(), save: S }); },
+  importSave(text) {
+    let o; try { o = JSON.parse(text); } catch (e) { return 'That file is not a save.'; }
+    const sv = o && o.game === 'gnomes-with-guns' && o.save ? o.save : null;
+    if (!sv || typeof sv !== 'object' || !sv.stats) return 'That file is not a Gnomes with Guns save.';
+    try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { return 'This browser would not store it.'; }
+    return '';
+  },
   save() { if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable: progress lasts for this session only */ } },
   // the first PLAY makes a gnome; a save with any progress already has one (NOTES 137)
   created() { return !!S.created || (S.stats.lvClears || 0) > 0 || (S.stats.kills || 0) > 0; },

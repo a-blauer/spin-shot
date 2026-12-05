@@ -3019,3 +3019,8 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Now per kill, ordinary and elite drop chances (mods, keystones, outfits) are divided by levelK × the party factor, champions by the party factor, bosses unchanged. Gems by the party factor only (NOTES 294 set them for a solo level). Elite mod chance 0.012 to 0.008; outfit chance elites 0.01 to 0.003, others 0.0008 to 0.0005. The certain mod each level is kept.
 - Expected per player per level (with the certain mod): mods solo level 15: 4.0 to 2.2; party of 5, level 15: 10.0 to 2.1; level 20: 13.5 to 2.2. Outfits solo level 15: 2.8 to 0.6; party of 5: 9.2 to 0.6. Keystones party of 5, level 15: 2.6 to 0.5.
 - Class XP: each clear counts 1.25 (`CLS_XP_K`).
+
+## 300. Back up and restore the save
+- The user asked whether clearing the cache deletes progress. The cache alone does not; clearing cookies and site data does. The save is `localStorage['dmh-meta-v1']`.
+- Settings, Progress card (in the village and title menus, beside Reset Progress): BACK UP SAVE downloads `gnomes-with-guns-save-YYYY-MM-DD.json` (`Meta.exportSave`: the whole save in a small wrapper). RESTORE SAVE picks a file, checks it is one of these, asks for a second press ("PRESS AGAIN: REPLACE MY PROGRESS"), writes it (`Meta.importSave`) and reloads. A line says progress lives in this browser and clearing site data erases it.
+- Test `r300_save.json`: export, a bad file refused, the good one restored.
