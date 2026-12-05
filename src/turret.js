@@ -6,6 +6,7 @@ import { toonMaterial } from './render.js';
 import { PRIM } from './world.js';
 import { ViewModel } from './viewmodel.js';
 import { gunSound } from './gunsound.js';
+import { Meta } from './meta.js';
 
 const mats = new Map();
 const mat = (hexc, glow = 0) => { const k = hexc + '|' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow }); m.uniforms.uColor.value.set(hexc); mats.set(k, m); } return mats.get(k); };
@@ -179,12 +180,12 @@ export const turretType = (id) => TURRET_TYPES.find((t) => t.id === id) || TURRE
 export const TURRET_TIME = 10;
 // what the fitted parts add up to
 export function turretStats(P) {
-  const m = {}, procs = [], ev = P.turretTier || 0;   // no parts: what it has is its type, its evolution and the class's own stats
+  const m = {}, procs = [], lvK = 1 + 0.01 * Math.max(0, Meta.clsLevel('engineer') - 1);   // no parts: what it has is its type, the class's own stats and (NOTES 317) +1% damage per Engineer class level past the first
   const T = turretType(P.turretType), s = (k) => m[k] || 0;
   return {
     T, procs,
-    tier: ev, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * (1 + 0.15 * ev), rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * (P.cv === 'over' ? 1.6 : 1) * (1 + 0.05 * ev),   /* (NOTES 316) each evolution +15% damage, +5% fire rate (was +25%, +10%) */ crit: s('CritChance'),
-    time: TURRET_TIME * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1) * (1 + 0.1 * ev), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1) * (P.alt && P.alt('turCd') ? 0.75 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
+    tier: 0, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * lvK, rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * (P.cv === 'over' ? 1.6 : 1), crit: s('CritChance'),
+    time: TURRET_TIME * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1) * (P.alt && P.alt('turCd') ? 0.75 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
     chains: (T.chains || 0) + Math.round(s('Pierce') + s('Ricochet')), range: T.range * (1 + P.stat('TurretRange')), steal: s('Lifesteal'), burn: P.stat('TurretBurn') + (P.alt && P.alt('turFire') ? 0.6 : 0),   /* Incendiary Rounds (NOTES 302) */
   };
 }
@@ -278,11 +279,11 @@ export class ShoulderTurret {
   }
   fire(E, aim, S, P) {
     const G = this.game, T = S.T, rate = T.rate * S.rate; this.cd = 1 / rate; this.kick = 1;
-    const round = Math.max(1, G.round), base = 1.3 * Math.max(26 * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12) * S.dmg * T.dmg;   // (NOTES 316) 1.3 (was 2): it also takes your damage bonuses
+    const round = Math.max(1, G.round), base = 1.5 * Math.max(26 * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12) * S.dmg * T.dmg;   // (NOTES 316, 317) 1.5 (was 2, and evolving to 4x): it also takes your damage bonuses
     const from = this.muzzle(), col = hexRGB(T.col);
     if (!T.flame || Math.random() < 0.3) gunSound(G.audio, T.snd, T.flame ? 0.18 : 0.28, false);
     const hit = (O, d, at, dir, coef) => {
-      P.turretHitting = true; try { P.dealDamage(O, d, at, dir, O.headAt(at), coef, false, S.crit, S.burn > 0 ? d * 0.3 * S.burn : 0, 0, 0); } finally { P.turretHitting = false; }   // its kills evolve it
+      P.turretHitting = true; try { P.dealDamage(O, d, at, dir, O.headAt(at), coef, false, S.crit, S.burn > 0 ? d * 0.3 * S.burn : 0, 0, 0); } finally { P.turretHitting = false; }
       if (S.steal > 0) P.combatHeal(d * S.steal);
       for (const u of S.procs) { const U = DATA.upgrades[u]; if (Math.random() < U.chance * coef * (1 + P.stat('ProcChance'))) P.executeProc(U, 1, O, at, d, 'OnHit'); }
     };

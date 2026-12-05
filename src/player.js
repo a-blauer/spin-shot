@@ -91,7 +91,7 @@ export class Player {
     this.weapons = [0, 1, 2, 3].map((i) => ({ def: i ? -1 : START_DEF, tier: 0, ammo: 0, reserve: 0, mods: [], cores: [], coreXp: [], packs: [], tunes: [], tunePend: 0, altCd: 0, hot: 0 }));
     this.coreInv = {};   // gun parts carried but not fitted: upgrade index -> how many
     this.bagXp = {};   // and how far each of them is to its next level
-    this.turretCores = []; this.turretK = 0; this.turretTier = 0;   // the engineer's turret takes no parts: it evolves from its own kills
+    this.turretCores = [];   // the engineer's turret takes no parts. (NOTES 317) It no longer evolves in a run (guns don't either): it grows with the Engineer's class level
     this.bladeCores = [];   // parts fitted to the blade: they stay with the melee slot whatever blade is in it
     this.bladeXp = [];
     this.cls = CLASSES[0];
@@ -2888,7 +2888,7 @@ export class Player {
   creditKill(E) {
     const kc = E.isBoss ? 1 : this.killCredit();   // a kill in the Descent's bigger hordes counts for less (data.js killCredit)
     if (this.game.descent) this.addInfection((E.isBoss ? 10 : E.elite ? 3 : 1) * kc);
-    if (this.turretHitting) { this.turretEvo((E.isBoss ? 10 : E.elite ? 3 : 1) * kc); return; }   // the shoulder turret's kill: its own
+    if (this.turretHitting) return;   // the shoulder turret's kill: its own
     const C = this.shotCtx || (E.sgLast && this.game.time - E.sgLast.t < 1.5 ? E.sgLast.C : null), n = (E.isBoss ? 10 : E.elite ? 3 : 1) * kc;
     if (this.meleeHitting || (this.wield && !C)) {   // the blade hones itself the same way
       if (this.game.descent) this.partXp({ blade: true }, n);
@@ -2902,17 +2902,6 @@ export class Player {
     if (!FEAT.evolve) return;   // guns no longer evolve from kills (NOTES 110)
     if (this.S.Catalyst && (E.burnT > 0) + (E.bleedT > 0) + (E.slowT > 0) + (E.shockT > this.game.time) >= 2) S.evoK = (S.evoK || 0) + n;   // Catalyst: it counts twice
     this.addEvo(S, n);
-  }
-  // the turret evolves as a gun does, from the kills it makes itself: four times, each +15% damage, +5% fire rate and
-  // +10% longer out
-  turretNeed() { return this.turretTier >= 4 ? Infinity : Math.round(EVO_NEED[this.turretTier] * 1.5); }   // (NOTES 316) 45, 135, 270, 450 kills (was 0.8 of a gun's)
-  turretEvo(n) {
-    if (this.turretTier >= 4) return; this.turretK += n;
-    while (this.turretTier < 4 && this.turretK >= this.turretNeed()) {
-      this.turretK -= this.turretNeed(); this.turretTier++; this.play('S_Upgrade', 0.9); Meta.bump('turretEvo');
-      this.game.banner(`TURRET EVOLVED  -  ${ROMAN[this.turretTier]}`, lin(0.43, 0.78, 1), 2.6);
-      this.toast(`Turret ${ROMAN[this.turretTier]}: +15% damage, +5% fire rate, out 10% longer.${this.turretTier < 4 ? `  ${this.killsLeft(this.turretNeed())} turret kills to the next.` : '  Fully evolved.'}`, '#6ec8ff');
-    }
   }
   // Momentum (NOTES 107): moving well fuels the gun. Wallrunning, sliding, a grapple and time in the air fill it, a dash
   // tops it up, standing about drains it (walking along slowly). A short grace after each landing, so a run of hops keeps

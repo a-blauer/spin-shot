@@ -3139,3 +3139,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Its shots were 2x (24% of an enemy's health a shot at depth, before its type) and also took every damage bonus you carry (damageMult); four evolutions made it 2x damage and 1.4x fire rate, after 24/72/144/240 turret kills.
 - Now: base 1.3x (35% less), each evolution +15% damage and +5% fire rate (full: 1.6x and 1.2x), needing 45/135/270/450 kills (1.5x a gun's evolve count, was 0.8x). Fully evolved it does about 55% less than before; fresh, 35% less. The toast says the new numbers.
 - dg0 [82,[],[]], lobby test clean.
+
+## 317. The engineer turret no longer evolves in a run
+- The user: guns don't evolve any more (they level up between runs and evolve at the Lectern), so the turret shouldn't either.
+- Removed `turretEvo`, `turretNeed`, `turretK`, `turretTier`, the TURRET EVOLVED banner and toast. Turret kills give nothing extra.
+- Its strength is fixed in a run: base 1.5x (was 2x fresh, up to 4x damage and 1.4x fire rate fully evolved before NOTES 316), plus 1% damage per Engineer class level past the first (up to +49% at class level 50), the way guns grow with their own level. Time out and fire rate no longer grow either.
+- Test `r317_tur.json`: an engineer on level 3 calls the turret (hold Q); it fires and kills (19 kills in about 10 s), no errors. dg0 [82,[],[]].
