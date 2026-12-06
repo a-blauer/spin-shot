@@ -30,7 +30,7 @@ export const LEVEL_LINE = {
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
   pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
   web: 'Five islands in the dark under the Works, joined by roots. A giant brain hangs over the middle.',
-  root: 'The Last Stand at the Rootgate. No boss and no end: the horde keeps coming, and every minute it grows stronger. Last as long as you can. Your best time goes on the leaderboard.',
+  root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
   grove: 'A walled garden cut in two by a rift of thorns. A Sister stands at each end, and each can only be hurt from the other side.',
   cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',
 };
