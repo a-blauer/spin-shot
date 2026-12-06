@@ -3365,3 +3365,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - lastboard.js: `lbSubmit(secs, info, kind)` / `lbTop(n, kind, myName)`. Group entries are sent by the party's host, keyed `<host uid>_<team>` (team: a hash of the names, any order), with every name. Guests read the board after the host sends. A group row is "mine" when it is this browser's or names this player.
 - game.js `lastStandOver`: alone, the solo board; in a party (anyone else in `net.team()`), the group board. Your own bests apart (`lastStand`, `lastStandGroup`).
 - Lobby: SOLO / GROUP tabs on the board (it opens on the one you are playing: group in a party); group rows are the names with the time on the right. Death screen: SOLO LEADERBOARD or GROUP LEADERBOARD, the same rows.
+
+## 357. The boards rank by kills, with the time beside
+- The user: rank the leaderboard by kills, and show the time next to it.
+- Firebase rules (console): both boards need k (a number, 0 to 10,000,000) and are indexed on k (and t); an entry can only be replaced by one with as many kills or more. Checked: fewer kills 401, more 200.
+- lastboard.js: entries carry k; ordered by k (ties by time); a run is sent when it beats your stored kills. Group: the party's kills together (the host's plus each teammate's, from presence). game.js keeps your best kills apart (`lastStandK`, `lastStandGroupK`).
+- Lobby: a KILLS / TIME header, each row the kills then the time in grey. Death screen: rows "2,841 KILLS  18:24"; under YOU LASTED: "N KILLS (TOGETHER)  -  A NEW BEST (WAS n)" or "YOUR BEST n". Lobby line: your best kills alone or in a group.
+- Fixed in passing: a `//` comment I put mid-line in hud.js broke the build once; caught by the build, made `/* */`.

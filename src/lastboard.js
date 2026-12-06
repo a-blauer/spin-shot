@@ -36,14 +36,15 @@ const PATH = { solo: 'laststand', group: 'lsgroup' };
 const teamKey = (names) => { const k = names.map((n) => n.toLowerCase()).sort().join('|'); let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return h.toString(36); };
 // Send a time (seconds). Only a better time than the one stored replaces it. Resolves true when it was saved.
 // group: info.names (everyone in the party); only the host sends it.
+// (NOTES 357) ranked by kills (k); the time stays beside it. A run replaces the stored one when it has more kills.
 export async function lbSubmit(secs, info = {}, kind = 'solo') {
-  if (!okNet() || !(secs > 0)) return false;
+  if (!okNet() || !(secs > 0)) return false; const kills = Math.max(0, info.kills | 0);
   try {
     const tok = await token(); if (!tok || !myId) return false;
-    let key = myId, body = { t: Math.round(secs * 10) / 10, name: clean(info.name), cls: String(info.cls || '').slice(0, 16), power: info.power | 0, at: Date.now() };
-    if (kind === 'group') { const names = (info.names || []).map(clean).slice(0, 8); if (names.length < 2) return false; key = `${myId}_${teamKey(names)}`; body = { t: body.t, size: names.length, names: names.join('|').slice(0, 160), power: body.power, at: body.at }; }
+    let key = myId, body = { t: Math.round(secs * 10) / 10, k: kills, name: clean(info.name), cls: String(info.cls || '').slice(0, 16), power: info.power | 0, at: Date.now() };
+    if (kind === 'group') { const names = (info.names || []).map(clean).slice(0, 8); if (names.length < 2) return false; key = `${myId}_${teamKey(names)}`; body = { t: body.t, k: kills, size: names.length, names: names.join('|').slice(0, 160), power: body.power, at: body.at }; }
     const cur = await fetch(`${FB_DB}/${PATH[kind]}/${key}.json`).then((x) => x.json()).catch(() => null);
-    if (cur && (+cur.t || 0) >= secs) return false;
+    if (cur && (+cur.k || 0) >= kills) return false;
     const res = await fetch(`${FB_DB}/${PATH[kind]}/${key}.json?auth=${tok}`, { method: 'PUT', body: JSON.stringify(body) });
     topAt[kind] = 0; return res.ok;
   } catch (e) { return false; }
@@ -54,11 +55,11 @@ export async function lbTop(n = 20, kind = 'solo', myName = '') {
   if (!okNet()) return null;
   if (tops[kind] && performance.now() - topAt[kind] < 20000) return tops[kind];
   try {
-    const o = await fetch(`${FB_DB}/${PATH[kind]}.json?orderBy=%22t%22&limitToLast=${Math.min(100, n | 0 || 20)}`).then((x) => x.json());
+    const o = await fetch(`${FB_DB}/${PATH[kind]}.json?orderBy=%22k%22&limitToLast=${Math.min(100, n | 0 || 20)}`).then((x) => x.json());
     const me = clean(myName).toLowerCase();
     tops[kind] = Object.entries(o || {}).map(([id, v]) => { v = v || {};
-      if (kind === 'group') { const names = String(v.names || '').split('|').map(clean).slice(0, 8); return { id, names, size: v.size | 0 || names.length, t: +v.t || 0, power: v.power | 0, me: (myId && id.startsWith(myId + '_')) || names.some((x) => x.toLowerCase() === me) }; }
-      return { id, name: clean(v.name), t: +v.t || 0, cls: String(v.cls || '').slice(0, 16), power: v.power | 0, me: id === myId }; }).sort((a, b) => b.t - a.t);
+      if (kind === 'group') { const names = String(v.names || '').split('|').map(clean).slice(0, 8); return { id, names, size: v.size | 0 || names.length, t: +v.t || 0, k: v.k | 0, power: v.power | 0, me: (myId && id.startsWith(myId + '_')) || names.some((x) => x.toLowerCase() === me) }; }
+      return { id, name: clean(v.name), t: +v.t || 0, k: v.k | 0, cls: String(v.cls || '').slice(0, 16), power: v.power | 0, me: id === myId }; }).sort((a, b) => b.k - a.k || b.t - a.t);
     topAt[kind] = performance.now(); return tops[kind];
   } catch (e) { return tops[kind] || []; }
 }

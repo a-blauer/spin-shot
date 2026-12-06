@@ -908,7 +908,7 @@ function renderLobby() {
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
-    if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroup' : 'lastStand') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">SOLO</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">GROUP</button></div><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${fmtTime(b)}.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
+    if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">SOLO</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">GROUP</button></div><h5 class="lshead"><span>KILLS</span><span>TIME</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
       const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);
       h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'HARD MODE: ON' : 'HARD MODE: OFF'}</button>`
@@ -1054,8 +1054,8 @@ const endlessOk = (L) => !!L && !L.behemoth && !L.last && L.n <= Net.partyCleare
 let lsPick = '';   // (NOTES 356) the board the player picked in the panel; until then, solo alone and group in a party
 const lsKind = () => lsPick || (Net.active && Net.team().length ? 'group' : 'solo');
 const lsRows = (L) => (L === null ? '<li class="dim">The leaderboard could not be reached.</li>' : !L ? '<li class="dim">Loading...</li>' : !L.length ? '<li class="dim">Nobody yet. Be the first.</li>' : L.slice(0, 10).map((r) => (r.names
-  ? `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.names.join(', '))}</b><em>${fmtTime(r.t)}</em></li>`   /* (NOTES 356) the names and the time */
-  : `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.name)}</b><span>${esc2(r.cls || '')}</span><em>${fmtTime(r.t)}</em></li>`)).join(''));
+  ? `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.names.join(', '))}</b><em>${(r.k || 0).toLocaleString()}<small>${fmtTime(r.t)}</small></em></li>`   /* (NOTES 356) the names and the time */
+  : `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.name)}</b><span>${esc2(r.cls || '')}</span><em>${(r.k || 0).toLocaleString()}<small>${fmtTime(r.t)}</small></em></li>`   /* (NOTES 357) kills, and the time beside */)).join(''));
 let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
 async function beginRun() {
