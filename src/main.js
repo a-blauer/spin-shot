@@ -45,6 +45,8 @@ import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
 import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
+import { lbTop, lbCached, lbOn, fmtTime, lbInit } from './lastboard.js';
+lbInit();   // (NOTES 353) the Last Stand's board: ask for the store early
 
 THREE.ColorManagement.enabled = false;
 const params = new URLSearchParams(location.search);
@@ -903,8 +905,9 @@ function renderLobby() {
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
-    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
+    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
+    if (cur.last) { const b = Meta.stat('lastStand') || 0; h += `<div class="lsb"><h4>LEADERBOARD</h4><ol id="lsbl">${lsRows(lbCached() || undefined)}</ol><span class="lbendtxt">${b ? `Your best: ${fmtTime(b)}.` : 'You have not tried it yet.'} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353)
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
       const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);
       h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'HARD MODE: ON' : 'HARD MODE: OFF'}</button>`
@@ -1024,6 +1027,7 @@ function renderLobby() {
   if (q('#lbcustom')) q('#lbcustom').onclick = (e) => { e.stopPropagation(); locker.style.display = 'block'; renderLocker(); };
   lobby.querySelectorAll('.lbpick[data-drop]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.takeContract(''); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-lvl]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setLevelPick(+el.dataset.lvl); renderLobby(); }; });
+  if (lobby.querySelector('#lsbl')) lbTop(10).then((L) => { const el = lobby.querySelector('#lsbl'); if (el) el.innerHTML = lsRows(L === null && !lbOn() ? null : L || []); });   // (NOTES 353)
   lobby.querySelectorAll('[data-endless]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); endlessOn = !endlessOn; renderLobby(); }; });
   lobby.querySelectorAll('[data-hard]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); hardOn = !hardOn; if (hardOn) endlessOn = false; renderLobby(); }; });   // (NOTES 283)
   lobby.querySelectorAll('.lbpick[data-cls]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (!Meta.classOpen(el.dataset.cls)) { lobbyMsg = CLASS_AT[el.dataset.cls] ? `Clear level ${CLASS_AT[el.dataset.cls]} to open this class.` : 'This class is not open yet.'; renderLobby(); return; } Meta.setCls(el.dataset.cls); renderLobby(); }; });
@@ -1043,7 +1047,9 @@ function renderLobby() {
 }
 // (NOTES 270) Endless: a level the whole party has already cleared can be played with no end; never a Behemoth level
 let endlessOn = false, gunSlotSel = 0;   // gunSlotSel (NOTES 293): the loadout slot the next gun picked goes into
-const endlessOk = (L) => !!L && !L.behemoth && L.n <= Net.partyCleared();
+const endlessOk = (L) => !!L && !L.behemoth && !L.last && L.n <= Net.partyCleared();   // (NOTES 353) the Last Stand is always endless
+// (NOTES 353) the Last Stand's board in the level panel: the cached rows at once, the fresh ones when they come
+const lsRows = (L) => (L === null ? '<li class="dim">The leaderboard is only kept when the game is played on Claude.</li>' : !L ? '<li class="dim">Loading...</li>' : !L.length ? '<li class="dim">Nobody yet. Be the first.</li>' : L.slice(0, 10).map((r) => `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.name)}</b><span>${esc2(r.cls || '')}</span><em>${fmtTime(r.t)}</em></li>`).join(''));
 let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
 async function beginRun() {

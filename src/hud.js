@@ -19,6 +19,7 @@ import { MELEE, MELEE_CODE, isMelee } from './melee.js';
 import { Meta, GNOMES, MACHINE_NEEDS, MACHINE_NAMES, UNLOCK_NAMES } from './meta.js';
 import { MODS } from './mods.js';
 import { ROMAN, attuneOf, temperOf, ASC, MACHINES, machine } from './deeds.js';
+import { fmtTime, lbOn } from './lastboard.js';
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
 const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(22,14,20,0.86)';
 const F_BIG = '"Big Shoulders Display", Impact, "Arial Narrow", sans-serif';
@@ -737,7 +738,8 @@ export class Hud {
     this.text(zn2, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
     if (game.descent && game.descent.level) { const P = game.player, nm = (P.modsRun || []).length; this.text(`SPORES  +${(P.sporesRun || 0).toLocaleString()}${nm ? `   -   ${nm} NEW MOD${nm > 1 ? 'S' : ''}` : ''}`, tx, y + 10 * S, 19 * S, '#c8f5a0', 'left', F_TXT, 700, 0.14); }   // what this level has paid so far
     // (NOTES 237) how far through the level you are: the horde let out and killed, and on a boss level the boss's health as the last fifth. Not on Behemoth levels.
-    if (game.descent && game.descent.endless && game.phase === 'Round') this.text(`ENDLESS  -  STRETCH ${(game.descent.estage || 0) + 1}  -  POWER ${game.descent.depth}  -  THE PORTAL HOME IS OPEN`, tx, y + 34 * S, 16 * S, '#d8b8ff', 'left', F_TXT, 700, 0.1);   // (NOTES 270)
+    if (game.descent && game.descent.ls && game.phase === 'Round') { const LS = game.descent.ls, b = Meta.stat('lastStand') || 0; this.text(`LAST STAND  ${fmtTime(LS.t)}   -   POWER ${game.descent.depth}   -   NEXT STEP IN ${60 - Math.floor(LS.t % 60)}s${b ? `   -   YOUR BEST ${fmtTime(b)}` : ''}`, tx, y + 34 * S, 17 * S, '#ffcf6a', 'left', F_TXT, 800, 0.1); }   // (NOTES 353)
+    else if (game.descent && game.descent.endless && game.phase === 'Round') this.text(`ENDLESS  -  STRETCH ${(game.descent.estage || 0) + 1}  -  POWER ${game.descent.depth}  -  THE PORTAL HOME IS OPEN`, tx, y + 34 * S, 16 * S, '#d8b8ff', 'left', F_TXT, 700, 0.1);   // (NOTES 270)
     else if (game.descent && game.descent.level && !game.descent.level.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) {
       const D = game.descent, key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lpMax = 0; this._lp = 0; }
       this._lpMax = Math.max(this._lpMax, rem, game.net.role === 'client' ? 0 : game.toSpawn || 0);
@@ -1427,6 +1429,15 @@ export class Hud {
     const a = clamp((t - 0.8) * 2, 0, 1);
     const cy = H * 0.38;
     this.text(game.coopDown ? 'YOU ARE DOWN' : 'YOU DIED', W / 2, cy, 140 * S, '#d0241d', 'center', F_BIG, 400, 0.06, a);
+    { const LS = game.descent && game.descent.ls; if (LS && LS.over && !game.coopDown) {   // (NOTES 353) the Last Stand: how long you lasted above, the board below the run's numbers
+      this.text(`YOU LASTED ${fmtTime(LS.t)}`, W / 2, cy - 158 * S, 56 * S, '#ffcf6a', 'center', F_BIG, 400, 0.06, a);
+      this.text(LS.newBest ? (LS.prev ? `A NEW BEST  -  YOUR LAST BEST WAS ${fmtTime(LS.prev)}` : 'YOUR FIRST LAST STAND') : `YOUR BEST  ${fmtTime(LS.best)}`, W / 2, cy - 122 * S, 22 * S, LS.newBest ? '#9affc0' : '#e8dcbc', 'center', F_TXT, 800, 0.12, a);
+      const L = LS.board, x0 = W / 2 - 230 * S; let y = cy + 362 * S;
+      if (a > 0.5) { this.text(L ? 'LEADERBOARD' : lbOn() ? 'LEADERBOARD  -  LOADING' : 'NO LEADERBOARD HERE  -  PLAY THE GAME ON CLAUDE TO GO ON IT', W / 2, y, 20 * S, GOLD, 'center', F_BIG, 400, 0.12); y += 28 * S;
+        if (L) { if (!L.length) this.text('Nobody yet.', W / 2, y, 18 * S, BONE, 'center', F_TXT, 700);
+          const mi = L.findIndex((r) => r.me), rows = L.slice(0, 5).map((r, i) => [i, r]); if (mi >= 5) rows.push([mi, L[mi]]);
+          for (const [i, r] of rows) { const c = r.me ? '#9affc0' : BONE; this.text(`${i + 1}`, x0, y, 18 * S, c, 'right', F_TXT, 800); this.text(`${r.name}${r.cls ? `  -  ${r.cls}` : ''}`, x0 + 16 * S, y, 18 * S, c, 'left', F_TXT, 700); this.text(fmtTime(r.t), x0 + 460 * S, y, 18 * S, c, 'right', F_TXT, 800); y += 23 * S; } } }
+    } }
     if (P.downed) {
       const y = H * 0.86, w = 360 * S;
       this.text(P.reviveP > 0.02 ? 'A TEAMMATE IS GETTING YOU UP' : `BLEEDING OUT  ${Math.ceil(P.bleed)}`, W / 2, y, 30 * S, P.reviveP > 0.02 ? '#7fe0ff' : '#ff8a80', 'center', F_BIG, 400, 0.08);

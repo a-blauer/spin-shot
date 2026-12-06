@@ -30,6 +30,7 @@ import { Lights } from './lights.js';
 import { Bloom } from './post.js';
 import { SunShadow } from './shadow.js';
 import { strainRGB } from './blight.js';
+import { lbSubmit, lbTop } from './lastboard.js';
 
 const INF = 1e9;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -595,7 +596,16 @@ export class Game {
   openCasino() {} closeCasino() {}
   ringBell() { this.toggleBarricade(); }
   playerDied() { if (this.net.active && !this.net.allDead()) { this.deathTime = this.time; this.coopDown = true; this.hud.toast(this.player.downed ? 'You are down. A teammate can get you up by standing beside you.' : 'You are down. You respawn next round if a teammate survives.', '#ff9a4d'); return; } this.gameOver(); }
-  gameOver() { if (this.phase === 'GameOver') return; this.coopDown = false; Meta.bump('runs'); Meta.save(); this.phase = 'GameOver'; this.deathTime = this.time; this.audio.play('S_Lose', 1, 0.7); }
+  // (NOTES 353) the Last Stand is over when everyone is down: the time goes on your record and, when it beats your
+  // best, on the leaderboard (lastboard.js)
+  lastStandOver() {
+    const D = this.descent, LS = D && D.ls; if (!LS || LS.over) return; LS.over = true;
+    const t = Math.floor(LS.t), prev = Meta.stat('lastStand') || 0; LS.prev = prev; LS.best = Math.max(prev, t); LS.newBest = t > prev;
+    Meta.best('lastStand', t);
+    let name = 'Player'; try { name = localStorage.getItem('dmh-name') || (this.net && this.net.name) || 'Player'; } catch (e) { /* private mode */ }
+    if (!Meta.practice || !Meta.practice()) lbSubmit(t, { name, cls: this.player.cls ? this.player.cls.name : '', power: D.depth }).then((ok) => { LS.sent = ok; lbTop(10).then((L) => { LS.board = L; }); });
+  }
+  gameOver() { if (this.phase === 'GameOver') return; this.lastStandOver(); this.coopDown = false; Meta.bump('runs'); Meta.save(); this.phase = 'GameOver'; this.deathTime = this.time; this.audio.play('S_Lose', 1, 0.7); }
 
   // which strain of the Blight grows here: in the Descent it changes every four rooms down; each map has its own
   strainNow() { if (this.descent) { const D = this.descent; return D.room >= ROOMS ? 4 : D.regionOf().strain; } return [1, 4, 3, 2, 0, 2, 0][this.mapId] ?? 0; }   // each region of the valley has its own strain

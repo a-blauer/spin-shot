@@ -30,6 +30,7 @@ export const LEVEL_LINE = {
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
   pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
   web: 'Five islands in the dark under the Works, joined by roots. A giant brain hangs over the middle.',
+  root: 'The Last Stand at the Rootgate. No boss and no end: the horde keeps coming, and every minute it grows stronger. Last as long as you can. Your best time goes on the leaderboard.',
   grove: 'A walled garden cut in two by a rift of thorns. A Sister stands at each end, and each can only be hurt from the other side.',
   cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',
 };
@@ -51,6 +52,8 @@ export function levels() {
   for (const B of base) { table.push(B); const q = BEH_AFTER.includes(B.power) && all.find((x) => x.d.behemoth && x.d.after === B.power);
     if (q) table.push({ arena: q.a, key: q.d.key, name: q.d.name, region: B.region, power: B.power, boss: false, behemoth: q.d.behemoth, foe: q.d.foe }); }
   table.forEach((T, i) => { T.n = i + 1; });
+  // (NOTES 353) the last level is the Last Stand: no boss and no events, only the horde, stronger every minute, for as long as you last
+  { const T = table[table.length - 1]; if (T && !T.behemoth) { T.boss = false; T.last = true; } }
   return table;
 }
 // (NOTES 276) the mods a level favours: FAV_N in a row from MOD_ORDER, the window sliding down the list with the level's

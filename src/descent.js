@@ -118,7 +118,7 @@ export class Descent {
     if (g.phase === 'PreGame') { g.phaseTimer -= dt; if (g.phaseTimer <= 0) this.enter(1); return; }
     if (g.phase === 'Round') {
       this.stageTick(dt);
-      if (LEVELS && this.level && !this.isRaid() && !this.cleared) this.beats.tick(dt);   // (NOTES 279) the event, if one is on
+      if (LEVELS && this.level && !this.isRaid() && !this.cleared && !this.ls) this.beats.tick(dt);   // (NOTES 279) the event, if one is on
       if (this.bossT >= 0) { this.bossT -= dt; if (this.bossT < 0) { if (this.isRaid() && this.raid) this.raid.begin(); else this.spawnBoss(); } }
       g.tickRound(dt);
       if (this.isBossRoom() && g.bossSpawned && (!g.boss || g.boss.dead)) {
@@ -161,6 +161,7 @@ export class Descent {
     if (LEVELS && !raidR && this.depth >= 2) g.toSpawn = Math.round(LEVEL_HORDE * levelK(this.depth) * (1 + 0.6 * n));   // (NOTES 272) the same length every level: more enemies, let out faster (game.tickRound), not a longer fight
     if (LEVELS && !raidR && this.level && this.level.n === 1) g.toSpawn = Math.ceil(g.toSpawn / 2);   // the first level is half as long (NOTES 141)
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
+    this.ls = this.lastOn() && !raidR ? { t: 0, min: 0, cleared: false } : null; if (this.ls) this.endless = true;   // (NOTES 353) the Last Stand: always endless, no portal, the clock runs
     this.lapN = g.toSpawn; this.estage = 0; this.beats.reset(); if (raidR) this.endless = false;   // (NOTES 270) endless: the horde is let out again lap after lap   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
     g.spawned = 0; g.killed = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;
@@ -172,7 +173,7 @@ export class Descent {
     for (let k = 0; k < 2; k++) { const L = pool.filter((i) => !pick.includes(i) && want.includes(DATA.weapons[i].rarity)), L2 = L.length ? L : pool.filter((i) => !pick.includes(i)); pick.push(L2[randInt(0, L2.length - 1)]); }
     this.guns = pick; this.tier = Math.min(3, chestTier(last) + (boss ? 1 : 0));
     this.arrive(true);
-    if (this.endless && LEVELS) this.open(true);   // (NOTES 270) endless: the way home is open from the start
+    if (this.endless && LEVELS && !this.ls) this.open(true);   // (NOTES 270) endless: the way home is open from the start (not in the Last Stand)
     if (g.net.role === 'host' && g.player.dead) g.player.revive();
   }
   // everyone: stand at the way in, facing the room, with the room's ammo box and wall guns in place
@@ -201,7 +202,8 @@ export class Descent {
     if (raidRoom && LEVELS) g.hud.toast(`Level ${this.level.n}  -  Behemoth: ${this.level.foe}  -  power ${this.level.power}`, '#ff8a6a');
     if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
-    if (room === 1 && !(raidRoom && LEVELS)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    if (room === 1 && this.ls) g.hud.toast('The Last Stand: the horde never stops, and every minute it grows stronger. Last as long as you can.', '#ffcf6a');
+    else if (room === 1 && !(raidRoom && LEVELS)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
@@ -253,14 +255,15 @@ export class Descent {
   stageTick(dt) {
     const g = this.g; if (this.room >= ROOMS || this.isRaid() || this.cleared) return;
     this.stageT += dt;
+    if (this.ls) this.lsTick(dt);
     if (LEVELS && this.endless) {   // (NOTES 270) endless: the horde never runs out; every fifth of a lap is a stretch, every lap a step stronger
       if (g.spawned >= g.toSpawn - 6) { g.toSpawn += this.lapN; this.stageN += this.lapN; }
       const s = Math.floor(LEVEL_STRETCHES * g.spawned / Math.max(1, this.lapN)); if (s <= this.estage) return;
       this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s); Meta.best('endlessBest', s + 1);   // (NOTES 286) this.beats.endlessStretch(s);   // (NOTES 279) a squad or a surge now and then
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
       { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
-      if (this.host && this.level && this.level.n >= 2) this.champion();
-      if (s % LEVEL_STRETCHES === 0) { const d = Math.min(this.level.power + 10, this.depth + 1); if (d > this.depth) { this.depth = d; g.round = d; g.hud.toast(`The horde grows stronger: power ${d}`, '#d8b8ff'); } }
+      if (this.host && this.level && this.level.n >= 2 && !this.ls) this.champion();
+      if (s % LEVEL_STRETCHES === 0 && !this.ls) { const d = Math.min(this.level.power + 10, this.depth + 1); if (d > this.depth) { this.depth = d; g.round = d; g.hud.toast(`The horde grows stronger: power ${d}`, '#d8b8ff'); } }
       return;
     }
     if (LEVELS) {   // a level: one seamless fight. Every fifth of the horde let out counts toward the class's level and
@@ -280,6 +283,17 @@ export class Descent {
   }
   // a champion: the heaviest kind in the level's crowd as an elite, a third as big again, with two affixes and one and a half
   // times an elite's health. It walks in with the horde; nothing announces it but its size and its aura.
+  // (NOTES 353) the Last Stand. The clock runs while the fight is on (the host's, sent to everyone). Each whole minute the
+  // horde steps one power stronger (no cap) and comes a little thicker (capK). Five minutes counts as clearing the level.
+  lastOn() { return !!(LEVELS && this.level && this.level.last && !this.hard); }
+  lsTick(dt) {
+    const g = this.g, LS = this.ls; if (g.phase !== 'Round' || g.phase === 'GameOver') return;
+    if (this.host) LS.t += dt;
+    const m = Math.floor(LS.t / 60);
+    while (LS.min < m) { LS.min++; const d = this.level.power + LS.min; this.depth = d; g.round = d;
+      g.hud.toast(`${LS.min} minute${LS.min > 1 ? 's' : ''}: the horde grows stronger  -  power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
+    if (!LS.cleared && LS.t >= 300) { LS.cleared = true; Meta.clearLevel(this.level.n); g.hud.toast('Five minutes: the Last Stand counts as cleared. Keep going.', '#9affc0'); }
+  }
   champion() {
     const g = this.g, R = this.roster, E = DATA.enemies; if (!R) return;
     const L = (R.h || []).concat(R.m || [], R.o, R.f).filter((i) => E[i] && !E[i].boss && E[i].ai !== 'Gilded' && E[i].ai !== 'Flyer');
@@ -326,7 +340,7 @@ export class Descent {
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
-  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1); }   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
+  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1) * (this.ls ? 1 + 0.08 * Math.min(15, this.ls.min) : 1); }   // (NOTES 353) the Last Stand: 8% thicker a minute, up to more than twice   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
   allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1) * (1 + 0.12 * (this.more || 0)); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }   // co-op (NOTES 151): 60% more enemies a teammate, let out over only 12% longer, with room for half again as many at once and a spawn timer to match
   next() { if (this.host && (this.cleared || this.endless) && this.room < ROOMS) { if (LEVELS) { this.done = true; this.seq++; this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
@@ -507,7 +521,7 @@ export class Descent {
   }
 
   // ------------------------------------------------------------------ co-op
-  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0, this.ls ? Math.round(this.ls.t * 10) / 10 : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
     Meta.bump('dRooms'); this.spoils();
@@ -527,6 +541,7 @@ export class Descent {
     if (LEVELS) this.endless = !!d[15];   // (NOTES 270)
     if (LEVELS) this.beats.sync(d[17]);   // (NOTES 279)
     if (LEVELS) this.hard = !!d[18];   // (NOTES 283)
+    if (LEVELS && this.ls && !this.host && d[19] > this.ls.t) this.ls.t = +d[19];   // (NOTES 353) the host's Last Stand clock
     if (LEVELS && d[14] && !this.done && (this.cleared || this.endless)) { this.done = true; this.reward(); g.levelComplete(); return; }
     if (Array.isArray(d[7])) this.zones = d[7].slice(0, 6).map((Z) => Z.slice(0, 7).map(Number));
     if (Array.isArray(d[8])) this.rdyN = [d[8][0] | 0, Math.max(1, d[8][1] | 0)];
