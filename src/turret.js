@@ -255,7 +255,7 @@ export class ShoulderTurret {
     for (const m of b.arm.children) if (m !== b.yawG && m.position.y < -4.5) m.visible = false;
     // (NOTES 340) a boom from the swivel out past the right edge of the screen, back toward your shoulder: hung down out of the
     // corner the strut read as a pole in the air
-    { const s = box(b.arm, 16, -5.6, 5, 30, 2.6, 3, GUNMETAL, 0, 7); s.rotation.y = -0.35; s.rotation.z = -0.12; box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x454953, 0, 7); cylA(b.arm, 3.2, -5.4, 1.2, 3.2, 3.6, 'z', BRASS); }
+    { const s = box(b.arm, -16, -5.6, 5, 30, 2.6, 3, GUNMETAL, 0, 7); s.rotation.y = 0.35; s.rotation.z = 0.12;   /* (NOTES 346) out to the left: it rides the left shoulder now */ box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x454953, 0, 7); cylA(b.arm, -3.2, -5.4, 1.2, 3.2, 3.6, 'z', BRASS); }
   }
   dress(T) { if (this.typeId === T.id) return; this.typeId = T.id; dressTurret(this.barrel, T, this.stripe); }
   deploy(P) { const S = turretStats(P); this.t = S.time; this.cd = 0.3; this.dress(S.T); }
@@ -267,9 +267,9 @@ export class ShoulderTurret {
     if (!this.group.visible) return;
     // on the right shoulder, just in view at the top right
     const cam = G.camera, q = cam.quaternion, r = new THREE.Vector3(1, 0, 0).applyQuaternion(q), u = new THREE.Vector3(0, 1, 0).applyQuaternion(q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-    const W0 = cam.position.clone().addScaledVector(r, 15).addScaledVector(u, -26 + 21 * this.out).addScaledVector(f, 40);   // where it sits, in the world
-    if (this.host === G.scene) { this.group.position.copy(W0); this.group.quaternion.copy(q); } else { this.group.position.set(15, -26 + 21 * this.out, -40); this.group.quaternion.identity(); }
-    this.arm.scale.setScalar(Math.max(0.01, this.out * 0.55)); this.group.updateMatrixWorld(true);
+    const W0 = cam.position.clone().addScaledVector(r, -24).addScaledVector(u, -27 + 22 * this.out).addScaledVector(f, 42);   // where it sits, in the world
+    if (this.host === G.scene) { this.group.position.copy(W0); this.group.quaternion.copy(q); } else { this.group.position.set(-24, -27 + 22 * this.out, -42);   /* (NOTES 346) left of the crosshair, low: on the right a big gun hid it */ this.group.quaternion.identity(); }
+    this.arm.scale.setScalar(Math.max(0.01, this.out * 0.46)); this.group.updateMatrixWorld(true);
     this.barrel.position.z = this.kick * 1.6;
     if (this.t <= 0) return;
     const S = turretStats(P), T = S.T; this.dress(T);

@@ -301,8 +301,8 @@ export const Net = {
       if (on && (!o || o.parent !== B)) { let m = null; try { m = make(); } catch (e) { m = null; } if (!m) return; place(m); m.userData.out = 0; B.add(m); G[key] = m; }
       const m = G[key]; if (!m) return; m.userData.out = Math.max(0, Math.min(1, m.userData.out + (on ? dt : -dt) * 4)); const k = m.userData.out, s0 = m.userData.s0;
       m.scale.set(s0 * k / sx, s0 * k, s0 * k / sz); m.visible = k > 0.02; if (!on && k <= 0) { B.remove(m); G[key] = null; } };
-    want(G.stOn && !G.dead, 'stM', () => MK.turret(G.stOn === 'x' ? null : G.stOn), (m) => { m.userData.s0 = 3; m.position.set(-19, 66, -2); m.rotation.y = Math.PI;   /* its front is its -z, the model's is +z */ });
-    want(G.tcOn && !G.dead, 'tcM', () => { const m = MK['sp.teslaArm'](); const U = m.userData; if (U.j1) U.j1.rotation.x = -0.25; if (U.j2) U.j2.rotation.x = -0.55; if (U.head) U.head.rotation.x = -0.35; return m; }, (m) => { m.userData.s0 = 0.62; m.position.set(19, 60, -6); m.rotation.set(0, Math.PI, 0.1); });
+    want(G.stOn && !G.dead, 'stM', () => MK.turret(G.stOn === 'x' ? null : G.stOn), (m) => { m.userData.s0 = 3; m.position.set(19, 66, -2);   /* (NOTES 346) the left shoulder, as in first person */ m.rotation.y = Math.PI;   /* its front is its -z, the model's is +z */ });
+    want(G.tcOn && !G.dead, 'tcM', () => { const m = MK['sp.teslaArm'](); const U = m.userData; if (U.j1) U.j1.rotation.x = -0.25; if (U.j2) U.j2.rotation.x = -0.55; if (U.head) U.head.rotation.x = -0.35; return m; }, (m) => { m.userData.s0 = 0.62; m.position.set(17, 58, -16); m.rotation.set(0, Math.PI, 0.1);   /* behind the turret on the same shoulder */ });
     if (G.tcM && G.tcM.userData.top) { const t = performance.now() / 1000, p = 1 + Math.sin(t * 22) * 0.12; G.tcM.userData.top.scale.setScalar(9 * p); if (G.tcM.userData.halo) G.tcM.userData.halo.scale.setScalar(17 * p); }
   },
   onObjects(d, peer) {

@@ -3313,3 +3313,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - data.js `hordeElite`: never past 5x a plain enemy (with the 1.4 in enemies.js). Levels up to about 9 are unchanged; level 15 elites lose about a fifth, level 22 a bit over a third.
 - enemies.js: a Priest (Weeping Widow, Sporecaller) heals 1.5% every 2 s, and an enemy takes one heal in 2 s however many are near (`healedT`). `HP_TRIM`: Rootbound Knight x0.67.
 - After: level 22's average enemy health (armour and shields counted) 7,138 -> 3,760, the elites' share 67% -> 51%; level 8 the same. Three Widows on a hurt Knight for 4 s: +1.5% (was up to +60%). dg0 [82,[],[]].
+
+## 346. The shoulder turret rides the left shoulder
+- The user (screenshot, Engineer with the Rustler): the shoulder turret is hidden behind the gun. 340 put it just above and behind the gun in your right hand; a big gun covers it. It now sits left of the crosshair, low (`-24, -5, -42`), a little smaller (0.46), its boom running out past the left edge; muzzle maths to match. On teammates it is on the left shoulder too, the Tesla Coil's arm behind it.
+- Stills with the Rustler at 16:9 and 21:9 (`r346_fp.json`, `r346_fpw.json`). dg0 [82,[],[]].
