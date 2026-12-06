@@ -3323,3 +3323,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 348. Boomtown's Death From Above: no damage bonus
 - The user: take the damage bonus out of the evolved Boomtown's special; keep the bigger blast and the further launch. signatures.js: in the air its rockets no longer deal x1.8; the 30% wider blast (up to 60% with Projectile Size), your blasts not hurting you and launching you 50% further all stay. Texts and the HUD tag (AIRBORNE  BIG BLAST) to match.
+
+## 349. Boomtown: rockets cost health when very high up
+- The user: make rockets take 15 health a shot when very high in the air. signatures.js `highCost` (Death From Above, the evolved Boomtown): fired more than about 4 m above the ground (`HIGH_UP` 420 above standing height; nothing below counts as high), each rocket costs 15 health, straight off (no armour, no difficulty), never your last point; a red flash, a grunt and TOO HIGH  -15 HEALTH A SHOT now and then. The special's text says so.
+- Test `r349_high.json`: on the ground 0, 2 m up 0, 9 m up 15 a shot, at 10 health 9 then nothing (left at 1). dg0 [82,[],[]].

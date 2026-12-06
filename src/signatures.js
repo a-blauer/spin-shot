@@ -20,6 +20,14 @@ const GOLD = [1, 0.84, 0.3];
 const near = (G, c, r, skip) => G.enemies.filter((E) => E !== skip && !E.dead && !E.emerging && E.pos.distanceTo(c) < r);
 const say = (p, pos, text, col, size = 1.05) => p.game.hud.floater(pos.clone().add(V3(0, 60, 0)), text, col, size);
 const front = (p) => p.eye().add(p.forward().multiplyScalar(150));
+// (NOTES 349) Boomtown, very high up (more than about 4 m above the ground, or nothing below): each rocket costs 15 health.
+// It never takes your last point. It keeps rocket-flying from being a way to stay out of reach.
+const HIGH_UP = 420, HIGH_COST = 15;
+function highCost(p) {
+  const g = p.game.fx.groundY ? p.game.fx.groundY(p.pos, 4000) : -1e9, h = g > -1e8 ? p.pos.y - 90 - g : 1e9; if (h < HIGH_UP || p.dead) return;
+  const n = Math.min(HIGH_COST, Math.max(0, p.health - 1)); if (n <= 0) return; p.health -= n; p.sinceDamage = 0; p.hurtFlash = Math.min(1, (p.hurtFlash || 0) + 0.25);
+  p.play('S_Hurt', 0.3, 1.3, 0.05); if (p.game.time > (p.highSayT || 0)) { p.highSayT = p.game.time + 2.5; say(p, front(p), 'TOO HIGH  -15 HEALTH A SHOT', [1, 0.45, 0.35], 1); }
+}
 const later = (p, t, fn) => { (p.sgQ || (p.sgQ = [])).push({ t, fn }); };
 const mark = (G, E, amt, time) => { const cur = E.markUntil > G.time ? E.markAmt || 0 : 0; E.markAmt = Math.max(cur, amt); E.markUntil = Math.max(E.markUntil || 0, G.time + time); };
 const dist = (p, E) => E.pos.distanceTo(p.pos);
@@ -221,9 +229,9 @@ export const SIG = {
   },
   Boomtown: {
     name: 'Death From Above', short: 'In the air: a bigger blast. Projectile Size makes it bigger still. Your rockets launch you further.',
-    text: 'While airborne, rockets have a 30% wider blast, up to 60% with Projectile Size. Your own blasts do not hurt you and launch you 50% further.',
+    text: 'While airborne, rockets have a 30% wider blast, up to 60% with Projectile Size. Your own blasts do not hurt you and launch you 50% further. Very high up (over 4 m above the ground), each rocket costs 15 health.',
     play: 'Fire at your feet to fly, then shoot down. Extra jumps keep you in the air longer.', fav: ['Spring Step', 'Heavy Rounds', 'Quick Hands'], aff: { ExplosionRadius: 1.5, AirDamage: 1.5 }, selfLaunch: 1.5,
-    shot(p, S, W, g, C) { if (!p.grounded) { C.splashMul =   /* (NOTES 348) no damage bonus in the air now (was x1.8); the bigger blast and the launch stay */ 1.3 + 0.5 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
+    shot(p, S, W, g, C) { if (!p.grounded) { highCost(p); C.splashMul =   /* (NOTES 348) no damage bonus in the air now (was x1.8); the bigger blast and the launch stay */ 1.3 + 0.5 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
     hud: (p) => (!p.grounded ? ['AIRBORNE  BIG BLAST', '#ff9a3a'] : null),
   },
   'Fireworks Finale': {
