@@ -500,6 +500,7 @@ export class Player {
     if (this.spells) this.spells.tick(dt);
     this.tickAbility(dt);
     this.fxRecOff(fxRec, dt);
+    if (this.grounded && this.rjAir) { this.rjAir = false; this.rjShots = 0; }   // (NOTES 358) Boomtown: the 2 rockets in the air come back the moment you touch the ground
     this.tickMelee(dt, menu);
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
     if (In.next) this.cycleWeapon(1);

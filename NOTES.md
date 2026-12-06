@@ -3372,3 +3372,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - lastboard.js: entries carry k; ordered by k (ties by time); a run is sent when it beats your stored kills. Group: the party's kills together (the host's plus each teammate's, from presence). game.js keeps your best kills apart (`lastStandK`, `lastStandGroupK`).
 - Lobby: a KILLS / TIME header, each row the kills then the time in grey. Death screen: rows "2,841 KILLS  18:24"; under YOU LASTED: "N KILLS (TOGETHER)  -  A NEW BEST (WAS n)" or "YOUR BEST n". Lobby line: your best kills alone or in a group.
 - Fixed in passing: a `//` comment I put mid-line in hud.js broke the build once; caught by the build, made `/* */`.
+
+## 358. Boomtown: the airborne rockets come back on landing
+- The user: reset the airborne shots as soon as you touch the ground. Before, the count only reset when you tried to fire while standing, so landing and jumping off again (without firing on the ground) kept you at 0 left. player.js: every frame on the ground clears `rjAir` and `rjShots`.
+- Test `r358_rj.json`: rocket jump, 2 in the air, the 3rd held; land (no shot); airborne again: 2 more fire. dg0 [82,[],[]].
