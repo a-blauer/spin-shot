@@ -3327,3 +3327,8 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 349. Boomtown: rockets cost health when very high up
 - The user: make rockets take 15 health a shot when very high in the air. signatures.js `highCost` (Death From Above, the evolved Boomtown): fired more than about 4 m above the ground (`HIGH_UP` 420 above standing height; nothing below counts as high), each rocket costs 15 health, straight off (no armour, no difficulty), never your last point; a red flash, a grunt and TOO HIGH  -15 HEALTH A SHOT now and then. The special's text says so.
 - Test `r349_high.json`: on the ground 0, 2 m up 0, 9 m up 15 a shot, at 10 health 9 then nothing (left at 1). dg0 [82,[],[]].
+
+## 350. Boomtown: 2 rockets in the air after a rocket jump (no health cost)
+- The user: remove the health per rocket (349), it did not work as hoped; instead, after launching yourself with a rocket jump you can shoot only 2 rockets in the air.
+- signatures.js: 349's `highCost` is gone. When your own Boomtown blast throws you (player.js self-launch with the signature's `selfLaunch`), `rjAir` is set and `rjShots` starts at 0 (a blast in mid-air does not start it again). Each rocket fired in the air after that counts; past 2 the trigger does nothing (`can`) and LAND TO FIRE AGAIN shows; on the ground it starts over. A shot that throws you from a plain jump does not count. The HUD tag shows AIRBORNE  N LEFT after a rocket jump; the texts say so.
+- Test `r350_rj.json`: rocket jump from the ground, 2 rockets in the air, the 3rd held, fires again on landing. dg0 [82,[],[]].

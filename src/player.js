@@ -2283,7 +2283,7 @@ export class Player {
       const to = this.pos.clone().sub(at);
       if (to.length() < radius * 1.1) {
         const s = 1 - clamp(to.length() / (radius * 1.1), 0, 1);
-        const k = (this.shotCtx && this.shotCtx.sig && this.shotCtx.sig.selfLaunch) || 1; this.launch(to.normalize().multiplyScalar(1300 * s * k).add(V3(0, 700 * s * k, 0)), false, false);
+        const k = (this.shotCtx && this.shotCtx.sig && this.shotCtx.sig.selfLaunch) || 1; if (k > 1 && !this.rjAir) { this.rjAir = true; this.rjShots = 0; }   /* (NOTES 350) Boomtown's 2 rockets in the air start counting */ this.launch(to.normalize().multiplyScalar(1300 * s * k).add(V3(0, 700 * s * k, 0)), false, false);
       }
     }
   }
