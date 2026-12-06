@@ -3380,3 +3380,6 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 359. The Last Stand steps up 30% sooner
 - The user: scale the last level's difficulty 30% quicker, with the most at once, toughness and damage all scaling. descent.js `LS_STEP` 46 s (was 60): each step is one power, and power drives enemy health (hordeHealth, the elite multiple), damage (+3.5% a power) and how many come at once (hordeAlive, up to 170); on top, the Last Stand's own `capK` adds 8% more at once each step, now up to 25 steps (x3; was 15), under the game's ceiling of 320. The toast says "The horde grows stronger  -  power n"; the HUD counts down to the next step.
 - Test `r359_ls.json`: power 20 at the start, 22 at 106 s; capK 1.04 -> 1.63. dg0 [82,[],[]].
+
+## 360. Death screen: Enter hint under the Last Stand board
+- hud.js drawDeath: on a Last Stand death the "[Enter] Back to the village" hint moves to just below the last leaderboard row (kept on screen), so it no longer covers the board.

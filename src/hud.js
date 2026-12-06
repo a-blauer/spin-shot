@@ -1428,7 +1428,7 @@ export class Hud {
     g.fillStyle = `rgba(30,4,8,${clamp(t * 0.6, 0, 0.78)})`; g.fillRect(0, 0, W, H);
     if (t < 0.8) return;
     const a = clamp((t - 0.8) * 2, 0, 1);
-    const cy = H * 0.38;
+    const cy = H * 0.38; let hintY = cy + 388 * S;
     this.text(game.coopDown ? 'YOU ARE DOWN' : 'YOU DIED', W / 2, cy, 140 * S, '#d0241d', 'center', F_BIG, 400, 0.06, a);
     { const LS = game.descent && game.descent.ls; if (LS && LS.over && !game.coopDown) {   // (NOTES 353) the Last Stand: how long you lasted above, the board below the run's numbers
       this.text(`YOU LASTED ${fmtTime(LS.t)}`, W / 2, cy - 158 * S, 56 * S, '#ffcf6a', 'center', F_BIG, 400, 0.06, a);
@@ -1437,7 +1437,8 @@ export class Hud {
       if (a > 0.5) { this.text(L ? (LS.kind === 'group' ? 'GROUP LEADERBOARD' : 'SOLO LEADERBOARD') : lbOn() ? 'LEADERBOARD  -  LOADING' : 'LEADERBOARD COULD NOT BE REACHED', W / 2, y, 20 * S, GOLD, 'center', F_BIG, 400, 0.12); y += 28 * S;
         if (L) { if (!L.length) this.text('Nobody yet.', W / 2, y, 18 * S, BONE, 'center', F_TXT, 700);
           const mi = L.findIndex((r) => r.me), rows = L.slice(0, 5).map((r, i) => [i, r]); if (mi >= 5) rows.push([mi, L[mi]]);
-          for (const [i, r] of rows) { const c = r.me ? '#9affc0' : BONE; this.text(`${i + 1}`, x0, y, 18 * S, c, 'right', F_TXT, 800); this.text(r.names ? r.names.join(', ').slice(0, 60) : `${r.name}${r.cls ? `  -  ${r.cls}` : ''}`, x0 + 16 * S, y, 18 * S, c, 'left', F_TXT, 700); this.text(`${(r.k || 0).toLocaleString()} KILLS`, x0 + 400 * S, y, 18 * S, c, 'right', F_TXT, 800); this.text(fmtTime(r.t), x0 + 470 * S, y, 16 * S, r.me ? c : 'rgba(242,232,213,0.6)', 'right', F_TXT, 700);   /* (NOTES 357) */ y += 23 * S; } } }
+          for (const [i, r] of rows) { const c = r.me ? '#9affc0' : BONE; this.text(`${i + 1}`, x0, y, 18 * S, c, 'right', F_TXT, 800); this.text(r.names ? r.names.join(', ').slice(0, 60) : `${r.name}${r.cls ? `  -  ${r.cls}` : ''}`, x0 + 16 * S, y, 18 * S, c, 'left', F_TXT, 700); this.text(`${(r.k || 0).toLocaleString()} KILLS`, x0 + 400 * S, y, 18 * S, c, 'right', F_TXT, 800); this.text(fmtTime(r.t), x0 + 470 * S, y, 16 * S, r.me ? c : 'rgba(242,232,213,0.6)', 'right', F_TXT, 700);   /* (NOTES 357) */ y += 23 * S; } }
+        hintY = Math.min(H - 24 * S, Math.max(hintY, y + 26 * S)); }   /* (NOTES 360) the Enter hint sits under the board */
     } }
     if (P.downed) {
       const y = H * 0.86, w = 360 * S;
@@ -1467,7 +1468,7 @@ export class Hud {
     this.drawRenown(W, S, cy + 250 * S, a);
     if (t > 2) {
       g.globalAlpha = 0.6 + 0.4 * Math.sin(this.time * 4);
-      this.hints('[Enter] Back to the village', W / 2, cy + 388 * S, 24 * S);
+      this.hints('[Enter] Back to the village', W / 2, hintY, 24 * S);
       g.globalAlpha = 1;
     }
   }
