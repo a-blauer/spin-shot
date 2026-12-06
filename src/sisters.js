@@ -185,6 +185,8 @@ export class Sisters {
     for (let i = 0; i < 2; i++) { const E = i ? W : B; if (!E) continue; if (E.puppet) E.puppet.visible = false; this.hpS[i] = E.dead ? 0 : E.health / E.maxHealth;
       const can = open || (fight && side === (i ? -1 : 1)); E.raidImmune = !can; }
     const tgt = side > 0 ? 0 : 1, cur = [B, W][tgt] && ![B, W][tgt].dead ? [B, W][tgt] : [B, W][1 - tgt]; if (cur && !cur.dead) g.boss = cur;
+    if (fight && side !== 0 && side !== this.lastSide) { const k = side > 0 ? 0 : 1, E2 = [B, W][k]; if (this.lastSide !== undefined && E2 && !E2.dead && this.hpS[k] < GRV.openAt + 0.005 && this.hpS[1 - k] >= GRV.openAt) this.say(`${k ? 'WITHER' : 'BLOOM'} IS SHIELDED  -  BRING ${k ? 'BLOOM' : 'WITHER'} DOWN TO A QUARTER FIRST`, [1, 0.75, 0.85], 3); }   // (NOTES 352) crossing to a sister who is shielded says so
+    if (side !== 0) this.lastSide = side;
     this.wash.forEach((m, i) => { const want = fight && side === (i ? 1 : -1) ? 0.05 + Math.sin(time * 3) * 0.015 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 4); });
     const E = g.boss; if (E && (E === B || E === W)) { const i = E === W ? 1 : 0, pc = (k) => `${Math.ceil(this.hpS[k] * 100)}%`, both = `BLOOM ${pc(0)}   WITHER ${pc(1)}`, sh = fight && this.hpS[i] < GRV.openAt + 0.005 && !E.dead && this.hpS[1 - i] >= GRV.openAt;
       E.raidSay = this.ph === PH.rise ? 'THE SISTERS RISE' : fight ? (sh ? `SHIELDED UNTIL HER SISTER IS AS HURT  -  ${both}` : side === 0 ? `STAND IN A GROVE  -  ${both}` : `${i ? 'WITHER' : 'BLOOM'} CAN BE HURT FROM HERE  -  ${both}`) : this.ph === PH.meet ? 'THEY MEET ON THE BRIDGE' : open ? 'THEY ARE OPEN  -  KILL THEM BOTH' : this.ph === PH.part ? 'THEY HEAL AND PART' : this.ph === PH.wipe ? '' : 'THEY FALL';

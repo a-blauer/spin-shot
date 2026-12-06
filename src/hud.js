@@ -798,7 +798,9 @@ export class Hud {
     this.drawBossCards(W, H, S, dt);
     if (!B || B.dead || B.emerging) { this.bossTrail = null; return; }
     // a new boss: its name goes up big before the bar does
-    if (B !== this.introFor) { this.introFor = B; if (!B.introDone && !B.splitRoot) { const D = B.boss || {}; this.bossIntro = { t: 0, name: D.name || B.displayName(), title: D.title || '', desc: D.desc || '' }; this.bossTrail = 1; this.barIn = 0; } }   // a piece of a boss that came apart is the same fight: no new entrance
+    if (B !== this.introFor) { this.introFor = B; const fk = `${(game.descent && game.descent.level) || 0}:${game.round || 0}`; if (this.introFight !== fk) { this.introFight = fk; this.introSeen = new Set(); }   /* (NOTES 351) one entrance a fight: the Sister Bloom hands the bar from one sister to the other as you change sides, and each hand-over put the big title up again */
+      const seen = this.introSeen.size > 0 && (B.sideGuard || this.introSeen.has(B.bossIndex)); this.introSeen.add(B.bossIndex); if (seen) B.introDone = true;
+      if (!B.introDone && !B.splitRoot) { B.introDone = true; const D = B.boss || {}; this.bossIntro = { t: 0, name: D.name || B.displayName(), title: D.title || '', desc: D.desc || '' }; this.bossTrail = 1; this.barIn = 0; } }   // a piece of a boss that came apart is the same fight: no new entrance
     // a boss that came apart: the bar is all its living pieces together, against the whole it started as
     const root = B.splitRoot || (B.boss && B.boss.mech === 'split' ? B : null), pieces = root ? game.enemies.filter((O) => !O.dead && O.isBoss && O.bossIndex === B.bossIndex) : null;
     this.barIn = Math.min(1, (this.barIn || 0) + dt * 1.6);

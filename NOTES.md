@@ -3332,3 +3332,12 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: remove the health per rocket (349), it did not work as hoped; instead, after launching yourself with a rocket jump you can shoot only 2 rockets in the air.
 - signatures.js: 349's `highCost` is gone. When your own Boomtown blast throws you (player.js self-launch with the signature's `selfLaunch`), `rjAir` is set and `rjShots` starts at 0 (a blast in mid-air does not start it again). Each rocket fired in the air after that counts; past 2 the trigger does nothing (`can`) and LAND TO FIRE AGAIN shows; on the ground it starts over. A shot that throws you from a plain jump does not count. The HUD tag shows AIRBORNE  N LEFT after a rocket jump; the texts say so.
 - Test `r350_rj.json`: rocket jump from the ground, 2 rockets in the air, the 3rd held, fires again on landing. dg0 [82,[],[]].
+
+## 351. One boss entrance a fight; the Sisters' own words
+- The user: changing sides in the Sister Bloom fight puts the big boss title up every time; and shooting Sister Wither showed the Leviathan's instructions.
+- hud.js: a boss's entrance (the big name card) shows once a fight (level and round): the bar handing over to the other Sister, or to the same boss again, does not raise it, and a boss marks `introDone` once shown.
+- content.json: NOTES 326's renaming had given Sister Bloom and Sister Wither the Leviathan's title and description (What The Cistern Kept, the valves and the bell). Now: The Green Sister / The Grey Sister, "She can only be hurt from her side of the rift. Keep the sisters' health even. When they meet on the bridge, kill them both."
+
+## 352. A shielded Sister says so
+- The user: after switching sides, crossing back would not let them hit the other side. Tested (`r352_side.json`, `r352_side2.json`): the side rule works both ways every time; what stops the hits is the rule that a Sister brought under a quarter of her health shields herself until her twin is as hurt (`finalInv`), and a shielded Sister took the shots without a word.
+- enemies.js: shooting a shielded Sister shows SHIELDED  -  HURT HER SISTER TO A QUARTER. sisters.js: crossing to the side of a shielded Sister puts up a banner: BLOOM IS SHIELDED  -  BRING WITHER DOWN TO A QUARTER FIRST (or the other way round). dg0 [82,[],[]].
