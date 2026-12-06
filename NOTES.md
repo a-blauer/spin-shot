@@ -3320,3 +3320,6 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 347. Class XP halved again
 - The user: still too fast, four class levels in one run of level 22; halve it again. `CLS_XP_K` 1.25 -> 0.625, and class XP from elites, champions and bosses a quarter of what 331 gave (`addClsXp` x0.25). Harder levels still give more (12% more per point of power).
+
+## 348. Boomtown's Death From Above: no damage bonus
+- The user: take the damage bonus out of the evolved Boomtown's special; keep the bigger blast and the further launch. signatures.js: in the air its rockets no longer deal x1.8; the 30% wider blast (up to 60% with Projectile Size), your blasts not hurting you and launching you 50% further all stay. Texts and the HUD tag (AIRBORNE  BIG BLAST) to match.

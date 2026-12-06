@@ -220,11 +220,11 @@ export const SIG = {
     play: 'Drop a stick at your feet and set it off with right click to fly. Hit something point blank to be thrown back from it.', fav: ['Blast Cap', 'Heavy Rounds', 'Spring Step'], aff: { ExplosionRadius: 1.5 },
   },
   Boomtown: {
-    name: 'Death From Above', short: 'In the air: +80% damage and a bigger blast. Projectile Size makes it bigger still. Your rockets launch you further.',
-    text: 'While airborne, rockets deal +80% damage with a 30% wider blast, up to 60% with Projectile Size. Your own blasts do not hurt you and launch you 50% further.',
+    name: 'Death From Above', short: 'In the air: a bigger blast. Projectile Size makes it bigger still. Your rockets launch you further.',
+    text: 'While airborne, rockets have a 30% wider blast, up to 60% with Projectile Size. Your own blasts do not hurt you and launch you 50% further.',
     play: 'Fire at your feet to fly, then shoot down. Extra jumps keep you in the air longer.', fav: ['Spring Step', 'Heavy Rounds', 'Quick Hands'], aff: { ExplosionRadius: 1.5, AirDamage: 1.5 }, selfLaunch: 1.5,
-    shot(p, S, W, g, C) { if (!p.grounded) { C.mult *= 1.8; C.splashMul = 1.3 + 0.5 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
-    hud: (p) => (!p.grounded ? ['AIRBORNE  +80%', '#ff9a3a'] : null),
+    shot(p, S, W, g, C) { if (!p.grounded) { C.splashMul =   /* (NOTES 348) no damage bonus in the air now (was x1.8); the bigger blast and the launch stay */ 1.3 + 0.5 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
+    hud: (p) => (!p.grounded ? ['AIRBORNE  BIG BLAST', '#ff9a3a'] : null),
   },
   'Fireworks Finale': {
     name: 'Grand Finale', short: 'Extra projectiles are full rockets. The last shot fires twice as many.',
