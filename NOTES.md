@@ -3358,3 +3358,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 355. Plainer words for the Last Stand
 - The user: the map description reads like it was written by AI. `LEVEL_LINE.root`: "The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out." The start toast: "The horde won't stop. It gets stronger every minute."
+
+## 356. Solo and group boards
+- The user: a leaderboard for solo and one for groups, showing everyone's names in the group; then: no group-size title, just the names with the time on the right.
+- Firebase rules (set in the console): `lsgroup` readable by all, indexed on t; `lsgroup/$k` written only when $k begins with the writer's uid and "_", needs t, size (2 to 8) and names (string up to 160), time only up. Checked: own 200, someone else's 401, size 1 401.
+- lastboard.js: `lbSubmit(secs, info, kind)` / `lbTop(n, kind, myName)`. Group entries are sent by the party's host, keyed `<host uid>_<team>` (team: a hash of the names, any order), with every name. Guests read the board after the host sends. A group row is "mine" when it is this browser's or names this player.
+- game.js `lastStandOver`: alone, the solo board; in a party (anyone else in `net.team()`), the group board. Your own bests apart (`lastStand`, `lastStandGroup`).
+- Lobby: SOLO / GROUP tabs on the board (it opens on the one you are playing: group in a party); group rows are the names with the time on the right. Death screen: SOLO LEADERBOARD or GROUP LEADERBOARD, the same rows.

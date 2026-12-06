@@ -600,10 +600,17 @@ export class Game {
   // best, on the leaderboard (lastboard.js)
   lastStandOver() {
     const D = this.descent, LS = D && D.ls; if (!LS || LS.over) return; LS.over = true;
-    const t = Math.floor(LS.t), prev = Meta.stat('lastStand') || 0; LS.prev = prev; LS.best = Math.max(prev, t); LS.newBest = t > prev;
-    Meta.best('lastStand', t);
-    let name = 'Player'; try { name = localStorage.getItem('dmh-name') || (this.net && this.net.name) || 'Player'; } catch (e) { /* private mode */ }
-    if (!Meta.practice || !Meta.practice()) lbSubmit(t, { name, cls: this.player.cls ? this.player.cls.name : '', power: D.depth }).then((ok) => { LS.sent = ok; lbTop(10).then((L) => { LS.board = L; }); });
+    let name = 'Player'; try { name = (this.net && this.net.active && this.net.name) || localStorage.getItem('dmh-name') || 'Player'; } catch (e) { /* private mode */ }
+    // (NOTES 356) alone: the solo board, under your name. In a party: the group board, one entry for the party, which the
+    // host sends with everyone's names; everyone sees it. Your own bests are kept apart too.
+    const mates = this.net && this.net.active ? this.net.team().map((m) => m.name) : [], kind = mates.length ? 'group' : 'solo'; LS.kind = kind; LS.myName = name;
+    const key = kind === 'group' ? 'lastStandGroup' : 'lastStand', t = Math.floor(LS.t), prev = Meta.stat(key) || 0; LS.prev = prev; LS.best = Math.max(prev, t); LS.newBest = t > prev;
+    Meta.best(key, t);
+    const done = () => lbTop(10, kind, name).then((L) => { LS.board = L; });
+    if (Meta.practice && Meta.practice()) return;
+    if (kind === 'solo') lbSubmit(t, { name, cls: this.player.cls ? this.player.cls.name : '', power: D.depth }, 'solo').then((ok) => { LS.sent = ok; done(); });
+    else if (this.net.role === 'host') lbSubmit(t, { names: [name, ...mates], power: D.depth }, 'group').then((ok) => { LS.sent = ok; done(); });
+    else setTimeout(done, 2500);
   }
   gameOver() { if (this.phase === 'GameOver') return; this.lastStandOver(); this.coopDown = false; Meta.bump('runs'); Meta.save(); this.phase = 'GameOver'; this.deathTime = this.time; this.audio.play('S_Lose', 1, 0.7); }
 

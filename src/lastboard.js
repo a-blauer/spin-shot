@@ -6,7 +6,7 @@
 // its time. Anyone can read the board. The key below only names the project; it is meant to be in a web page.
 const FB_KEY = 'AIzaSyCFMixrde8PLaxyHJ6tHZ_B2TjDwVn_Ftk', FB_DB = 'https://gnomes-with-guns-default-rtdb.firebaseio.com';
 const LS_KEY = 'dmh-fb';
-let top = null, topAt = 0, idTok = null, idExp = 0, myId = null;
+const tops = { solo: null, group: null }, topAt = { solo: 0, group: 0 }; let idTok = null, idExp = 0, myId = null;
 try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s && s.uid) myId = s.uid; } catch (e) { /* private mode */ }
 const clean = (s) => String(s || '').replace(/[^\w .\-']/g, '').slice(0, 16).trim() || 'Player';
 const okNet = () => typeof fetch === 'function';
@@ -30,27 +30,37 @@ async function token() {
 export function lbInit() { return Promise.resolve(okNet()); }
 export const lbOn = () => okNet();
 export const lbMine = () => myId;
+// (NOTES 356) Two boards. Solo: laststand/<id>, one entry a player. Group: lsgroup/<host id>_<team>, written by the party's
+// host, one entry for each party (the same names, in any order, make the same team), with its size and everyone's names.
+const PATH = { solo: 'laststand', group: 'lsgroup' };
+const teamKey = (names) => { const k = names.map((n) => n.toLowerCase()).sort().join('|'); let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return h.toString(36); };
 // Send a time (seconds). Only a better time than the one stored replaces it. Resolves true when it was saved.
-export async function lbSubmit(secs, info = {}) {
+// group: info.names (everyone in the party); only the host sends it.
+export async function lbSubmit(secs, info = {}, kind = 'solo') {
   if (!okNet() || !(secs > 0)) return false;
   try {
     const tok = await token(); if (!tok || !myId) return false;
-    const cur = await fetch(`${FB_DB}/laststand/${myId}.json`).then((x) => x.json()).catch(() => null);
+    let key = myId, body = { t: Math.round(secs * 10) / 10, name: clean(info.name), cls: String(info.cls || '').slice(0, 16), power: info.power | 0, at: Date.now() };
+    if (kind === 'group') { const names = (info.names || []).map(clean).slice(0, 8); if (names.length < 2) return false; key = `${myId}_${teamKey(names)}`; body = { t: body.t, size: names.length, names: names.join('|').slice(0, 160), power: body.power, at: body.at }; }
+    const cur = await fetch(`${FB_DB}/${PATH[kind]}/${key}.json`).then((x) => x.json()).catch(() => null);
     if (cur && (+cur.t || 0) >= secs) return false;
-    const body = { t: Math.round(secs * 10) / 10, name: clean(info.name), cls: String(info.cls || '').slice(0, 16), power: info.power | 0, at: Date.now() };
-    const res = await fetch(`${FB_DB}/laststand/${myId}.json?auth=${tok}`, { method: 'PUT', body: JSON.stringify(body) });
-    topAt = 0; return res.ok;
+    const res = await fetch(`${FB_DB}/${PATH[kind]}/${key}.json?auth=${tok}`, { method: 'PUT', body: JSON.stringify(body) });
+    topAt[kind] = 0; return res.ok;
   } catch (e) { return false; }
 }
-// The board, best first: [{ id, name, t, cls, power, me }]. Cached for 20 s. [] when it cannot be reached.
-export async function lbTop(n = 20) {
+// A board, best first. Solo rows: { id, name, t, cls, power, me }; group rows: { id, names: [...], size, t, power, me }.
+// Cached for 20 s. [] when it cannot be reached. me: a solo row of this browser; a group row naming `myName`.
+export async function lbTop(n = 20, kind = 'solo', myName = '') {
   if (!okNet()) return null;
-  if (top && performance.now() - topAt < 20000) return top;
+  if (tops[kind] && performance.now() - topAt[kind] < 20000) return tops[kind];
   try {
-    const o = await fetch(`${FB_DB}/laststand.json?orderBy=%22t%22&limitToLast=${Math.min(100, n | 0 || 20)}`).then((x) => x.json());
-    top = Object.entries(o || {}).map(([id, v]) => ({ id, name: clean(v && v.name), t: +(v && v.t) || 0, cls: String((v && v.cls) || '').slice(0, 16), power: (v && v.power) | 0, me: id === myId })).sort((a, b) => b.t - a.t);
-    topAt = performance.now(); return top;
-  } catch (e) { return top || []; }
+    const o = await fetch(`${FB_DB}/${PATH[kind]}.json?orderBy=%22t%22&limitToLast=${Math.min(100, n | 0 || 20)}`).then((x) => x.json());
+    const me = clean(myName).toLowerCase();
+    tops[kind] = Object.entries(o || {}).map(([id, v]) => { v = v || {};
+      if (kind === 'group') { const names = String(v.names || '').split('|').map(clean).slice(0, 8); return { id, names, size: v.size | 0 || names.length, t: +v.t || 0, power: v.power | 0, me: (myId && id.startsWith(myId + '_')) || names.some((x) => x.toLowerCase() === me) }; }
+      return { id, name: clean(v.name), t: +v.t || 0, cls: String(v.cls || '').slice(0, 16), power: v.power | 0, me: id === myId }; }).sort((a, b) => b.t - a.t);
+    topAt[kind] = performance.now(); return tops[kind];
+  } catch (e) { return tops[kind] || []; }
 }
-export const lbCached = () => top;
+export const lbCached = (kind = 'solo') => tops[kind];
 export const fmtTime = (s) => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60), r = s % 60; return `${m}:${r < 10 ? '0' : ''}${r}`; };
