@@ -28,6 +28,7 @@ import { HARD_POWER, HARD_BOSS_HP, grantLegend } from './hard.js';   // (NOTES 2
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
 import { dropPool, KEY_MODS, modOf } from './mods.js';
+export const LS_STEP = 46;   // (NOTES 359) seconds between the Last Stand's steps (was 60)
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
 // behind this switch.
 export const LEVELS = true;
@@ -289,9 +290,9 @@ export class Descent {
   lsTick(dt) {
     const g = this.g, LS = this.ls; if (g.phase !== 'Round' || g.phase === 'GameOver') return;
     if (this.host) LS.t += dt;
-    const m = Math.floor(LS.t / 60);
+    const m = Math.floor(LS.t / LS_STEP);   // (NOTES 359) a step every 46 s, 30% quicker than a minute: health, damage and how many come at once all rise with it
     while (LS.min < m) { LS.min++; const d = this.level.power + LS.min; this.depth = d; g.round = d;
-      g.hud.toast(`${LS.min} minute${LS.min > 1 ? 's' : ''}: the horde grows stronger  -  power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
+      g.hud.toast(`The horde grows stronger  -  power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
     if (!LS.cleared && LS.t >= 300) { LS.cleared = true; Meta.clearLevel(this.level.n); g.hud.toast('Five minutes: the Last Stand counts as cleared. Keep going.', '#9affc0'); }
   }
   champion() {
@@ -340,7 +341,7 @@ export class Descent {
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
-  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1) * (this.ls ? 1 + 0.08 * Math.min(15, this.ls.min) : 1); }   // (NOTES 353) the Last Stand: 8% thicker a minute, up to more than twice   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
+  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1) * (this.ls ? 1 + 0.08 * Math.min(25, this.ls.min) : 1); }   // (NOTES 353, 359) the Last Stand: 8% thicker each step, up to three times (the game's own ceiling of 320 at once still holds)   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
   allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1) * (1 + 0.12 * (this.more || 0)); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }   // co-op (NOTES 151): 60% more enemies a teammate, let out over only 12% longer, with room for half again as many at once and a spawn timer to match
   next() { if (this.host && (this.cleared || this.endless) && this.room < ROOMS) { if (LEVELS) { this.done = true; this.seq++; this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it

@@ -20,6 +20,7 @@ import { Meta, GNOMES, MACHINE_NEEDS, MACHINE_NAMES, UNLOCK_NAMES } from './meta
 import { MODS } from './mods.js';
 import { ROMAN, attuneOf, temperOf, ASC, MACHINES, machine } from './deeds.js';
 import { fmtTime, lbOn } from './lastboard.js';
+import { LS_STEP } from './descent.js';
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
 const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(22,14,20,0.86)';
 const F_BIG = '"Big Shoulders Display", Impact, "Arial Narrow", sans-serif';
@@ -738,7 +739,7 @@ export class Hud {
     this.text(zn2, tx, y - 16 * S, 19 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.14);
     if (game.descent && game.descent.level) { const P = game.player, nm = (P.modsRun || []).length; this.text(`SPORES  +${(P.sporesRun || 0).toLocaleString()}${nm ? `   -   ${nm} NEW MOD${nm > 1 ? 'S' : ''}` : ''}`, tx, y + 10 * S, 19 * S, '#c8f5a0', 'left', F_TXT, 700, 0.14); }   // what this level has paid so far
     // (NOTES 237) how far through the level you are: the horde let out and killed, and on a boss level the boss's health as the last fifth. Not on Behemoth levels.
-    if (game.descent && game.descent.ls && game.phase === 'Round') { const LS = game.descent.ls, b = Meta.stat('lastStand') || 0; this.text(`LAST STAND  ${fmtTime(LS.t)}   -   POWER ${game.descent.depth}   -   NEXT STEP IN ${60 - Math.floor(LS.t % 60)}s${b ? `   -   YOUR BEST ${fmtTime(b)}` : ''}`, tx, y + 34 * S, 17 * S, '#ffcf6a', 'left', F_TXT, 800, 0.1); }   // (NOTES 353)
+    if (game.descent && game.descent.ls && game.phase === 'Round') { const LS = game.descent.ls, b = Meta.stat('lastStand') || 0; this.text(`LAST STAND  ${fmtTime(LS.t)}   -   POWER ${game.descent.depth}   -   NEXT STEP IN ${LS_STEP - Math.floor(LS.t % LS_STEP)}s${b ? `   -   YOUR BEST ${fmtTime(b)}` : ''}`, tx, y + 34 * S, 17 * S, '#ffcf6a', 'left', F_TXT, 800, 0.1); }   // (NOTES 353)
     else if (game.descent && game.descent.endless && game.phase === 'Round') this.text(`ENDLESS  -  STRETCH ${(game.descent.estage || 0) + 1}  -  POWER ${game.descent.depth}  -  THE PORTAL HOME IS OPEN`, tx, y + 34 * S, 16 * S, '#d8b8ff', 'left', F_TXT, 700, 0.1);   // (NOTES 270)
     else if (game.descent && game.descent.level && !game.descent.level.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) {
       const D = game.descent, key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lpMax = 0; this._lp = 0; }

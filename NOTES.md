@@ -3376,3 +3376,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 358. Boomtown: the airborne rockets come back on landing
 - The user: reset the airborne shots as soon as you touch the ground. Before, the count only reset when you tried to fire while standing, so landing and jumping off again (without firing on the ground) kept you at 0 left. player.js: every frame on the ground clears `rjAir` and `rjShots`.
 - Test `r358_rj.json`: rocket jump, 2 in the air, the 3rd held; land (no shot); airborne again: 2 more fire. dg0 [82,[],[]].
+
+## 359. The Last Stand steps up 30% sooner
+- The user: scale the last level's difficulty 30% quicker, with the most at once, toughness and damage all scaling. descent.js `LS_STEP` 46 s (was 60): each step is one power, and power drives enemy health (hordeHealth, the elite multiple), damage (+3.5% a power) and how many come at once (hordeAlive, up to 170); on top, the Last Stand's own `capK` adds 8% more at once each step, now up to 25 steps (x3; was 15), under the game's ceiling of 320. The toast says "The horde grows stronger  -  power n"; the HUD counts down to the next step.
+- Test `r359_ls.json`: power 20 at the start, 22 at 106 s; capK 1.04 -> 1.63. dg0 [82,[],[]].
