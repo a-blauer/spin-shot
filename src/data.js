@@ -201,7 +201,7 @@ export const hordeK = (d) => 1 + 0.18 * (Math.max(1, d) - 1);                   
 export const BUILD = { Runner: 0.45, Crawler: 0.45, Flyer: 0.4, Walker: 1.5, Spitter: 1.4, Leaper: 1.3, Screamer: 1.8, Priest: 1.8, Gilded: 2.5, Bloater: 3.5, Burrower: 3, Shield: 5, Brute: 7 };
 export const HEAVY = ['Bloater', 'Burrower', 'Shield', 'Brute'];
 export const hordeHealth = (r) => { const x = effRound(r) - 1; return 0.85 * DF.hp * 150 * (1 + 0.03 * x + 0.006 * x * x); };   // a plain enemy's health: x1.8 by level 19 was x3.5 (NOTES 267), growing faster late, where builds come together
-export const hordeElite = (r) => 2.5 * (1 + 0.07 * (effRound(r) - 1));                        // an elite's health, times a plain one's (was 2.5 throughout; 0.12 a level until NOTES 267, when plain ones grew faster)
+export const hordeElite = (r) => Math.min(5 / 1.4, 2.5 * (1 + 0.07 * (effRound(r) - 1)));   // (NOTES 345) never past 5x a plain one's health (with the 1.4 in enemies.js): it reached 7.9x by level 22, where elites held two thirds of a wave's health                        // an elite's health, times a plain one's (was 2.5 throughout; 0.12 a level until NOTES 267, when plain ones grew faster)
 export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 * (Math.max(1, d) - 1)) * DF.alive));   // alive at once (was at most 48 on Normal, 64 on Nightmare)
 // (NOTES 272) Levels are about the same length all the way down the valley. A deeper level has more enemies, let out
 // faster, in step with how much faster a growing build kills: x1 at level 2's power, x2.9 by power 19 (it was x12, and

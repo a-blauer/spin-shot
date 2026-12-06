@@ -15,6 +15,7 @@ const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName } from './bossx.js';
+const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
 // what the boss bar calls each move while it is winding up, so a fight reads as a set of things to answer
@@ -40,7 +41,7 @@ export class Enemy {
     // the Rootworm and the great worms are sculpted coming up out of a hole in the floor: they never walk, they dig
     { const m = bossIndex >= 0 ? BOSS_CREATURES[bossIndex] : ENEMY_CREATURES[this.defIndex]; this.anchored = m === 'Rootworm' || m === 'B_Wyrm'; }
     const horde = HORDE && !!game.descent && bossIndex < 0;   // the Descent's horde scaling (data.js): bosses keep the old curve
-    let hp = (horde ? hordeHealth(this.round) * (BUILD[D.ai] ?? D.hp) : zombieHealth(this.round) * D.hp) * healthMul;   // a level: health by build (data.js BUILD, NOTES 147)
+    let hp = (horde ? hordeHealth(this.round) * (BUILD[D.ai] ?? D.hp) : zombieHealth(this.round) * D.hp) * healthMul * (HP_TRIM[D.name] || 1);   // a level: health by build (data.js BUILD, NOTES 147)
     this.bodyScale = D.scale * scaleMul;
     this.baseSpeed = D.speed;
     this.attackDamage = D.dmg * (1 + 0.035 * (effRound(this.round) - 1));
@@ -532,10 +533,10 @@ export class Enemy {
           G.audio.playAt('S_Attack', Me, 0.5, 1.5, 0.1);
         }
         if (this.ai === 'Priest' && this.special <= 0) {
-          this.special = 1;
+          this.special = 2;   // (NOTES 345) 1.5% every 2 s, and once in 2 s however many healers are near (was 5% a second each, stacking)
           for (const E of G.enemies) {
-            if (E !== this && !E.dead && E.pos.distanceToSquared(Me) < 700 * 700 && E.health < E.maxHealth) {
-              E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.05);
+            if (E !== this && !E.dead && E.pos.distanceToSquared(Me) < 700 * 700 && E.health < E.maxHealth && !(G.time < (E.healedT || 0))) {
+              E.healedT = G.time + 2; E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.015);
               G.fx.arc(Me.clone().add(new THREE.Vector3(0, 80, 0)), E.pos, lin(0.6, 1, 0.5));
             }
           }
