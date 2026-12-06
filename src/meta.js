@@ -115,7 +115,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // Class levels (meta progression): every round or Descent room cleared playing a class counts toward its level. Level L
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
 export const CLASS_MAX_LEVEL = 15, CLASS_HP_PER_LEVEL = 5;   // (NOTES 331) was 50: everything a class has is open well before that
-export const CLS_XP_K = 1.25;   // (NOTES 335) halved again: 331's 2.5 levelled too fast. A stretch's class XP at power 1; harder levels give more (roundCleared)
+export const CLS_XP_K = 0.625;   // (NOTES 347) halved again (was 1.25 in 335, 2.5 in 331): still four levels in one late level. A stretch's class XP at power 1; harder levels give more (roundCleared)
 export const CP_PER_LV = 40;   // (NOTES 277, 284, 331) class points a class level gives: 560 by level 15; a class's whole Training Yard costs 500
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
@@ -555,7 +555,7 @@ export const Meta = {
   clsRounds(id) { return S.stats['cls_' + id] || 0; },
   clsLevel(id) { return classLevelOf(this.clsRounds(id)).level; },
   // (NOTES 331) class XP from a kill worth it: elites, champions and bosses
-  addClsXp(id, n) { if (practice || !id || !(n > 0)) return; const L0 = this.clsLevel(id); this.bump('cls_' + id, n * 0.5);   /* (NOTES 335) halved */ const L1 = this.clsLevel(id); if (L1 > L0) events.push({ type: 'clslevel', cls: id, level: L1 }); },
+  addClsXp(id, n) { if (practice || !id || !(n > 0)) return; const L0 = this.clsLevel(id); this.bump('cls_' + id, n * 0.25);   /* (NOTES 335, 347) a quarter of what 331 gave */ const L1 = this.clsLevel(id); if (L1 > L0) events.push({ type: 'clslevel', cls: id, level: L1 }); },
   clsLevelInfo(id) { return classLevelOf(this.clsRounds(id)); },
   clsHp() { return 0; },   // class levels no longer give max health (NOTES 131); they give spell power
   // ---- lookups

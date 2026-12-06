@@ -3317,3 +3317,6 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 346. The shoulder turret rides the left shoulder
 - The user (screenshot, Engineer with the Rustler): the shoulder turret is hidden behind the gun. 340 put it just above and behind the gun in your right hand; a big gun covers it. It now sits left of the crosshair, low (`-24, -5, -42`), a little smaller (0.46), its boom running out past the left edge; muzzle maths to match. On teammates it is on the left shoulder too, the Tesla Coil's arm behind it.
 - Stills with the Rustler at 16:9 and 21:9 (`r346_fp.json`, `r346_fpw.json`). dg0 [82,[],[]].
+
+## 347. Class XP halved again
+- The user: still too fast, four class levels in one run of level 22; halve it again. `CLS_XP_K` 1.25 -> 0.625, and class XP from elites, champions and bosses a quarter of what 331 gave (`addClsXp` x0.25). Harder levels still give more (12% more per point of power).
