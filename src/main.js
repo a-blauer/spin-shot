@@ -45,8 +45,9 @@ import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
 import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
-import { lbTop, lbCached, lbOn, fmtTime, lbInit } from './lastboard.js';
-lbInit();   // (NOTES 353) the Last Stand's board: ask for the store early
+import { lbTop, lbCached, lbOn, fmtTime, lbInit, lbSubmit } from './lastboard.js';
+lbInit();   // (NOTES 353) the Last Stand's board
+if (/[?&]test/.test(location.search)) window.__lb = { lbSubmit, lbTop };   // (NOTES 354) for checking the board
 
 THREE.ColorManagement.enabled = false;
 const params = new URLSearchParams(location.search);
@@ -1049,7 +1050,7 @@ function renderLobby() {
 let endlessOn = false, gunSlotSel = 0;   // gunSlotSel (NOTES 293): the loadout slot the next gun picked goes into
 const endlessOk = (L) => !!L && !L.behemoth && !L.last && L.n <= Net.partyCleared();   // (NOTES 353) the Last Stand is always endless
 // (NOTES 353) the Last Stand's board in the level panel: the cached rows at once, the fresh ones when they come
-const lsRows = (L) => (L === null ? '<li class="dim">The leaderboard is only kept when the game is played on Claude.</li>' : !L ? '<li class="dim">Loading...</li>' : !L.length ? '<li class="dim">Nobody yet. Be the first.</li>' : L.slice(0, 10).map((r) => `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.name)}</b><span>${esc2(r.cls || '')}</span><em>${fmtTime(r.t)}</em></li>`).join(''));
+const lsRows = (L) => (L === null ? '<li class="dim">The leaderboard could not be reached.</li>' : !L ? '<li class="dim">Loading...</li>' : !L.length ? '<li class="dim">Nobody yet. Be the first.</li>' : L.slice(0, 10).map((r) => `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.name)}</b><span>${esc2(r.cls || '')}</span><em>${fmtTime(r.t)}</em></li>`).join(''));
 let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
 async function beginRun() {

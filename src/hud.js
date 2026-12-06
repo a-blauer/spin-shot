@@ -1433,7 +1433,7 @@ export class Hud {
       this.text(`YOU LASTED ${fmtTime(LS.t)}`, W / 2, cy - 158 * S, 56 * S, '#ffcf6a', 'center', F_BIG, 400, 0.06, a);
       this.text(LS.newBest ? (LS.prev ? `A NEW BEST  -  YOUR LAST BEST WAS ${fmtTime(LS.prev)}` : 'YOUR FIRST LAST STAND') : `YOUR BEST  ${fmtTime(LS.best)}`, W / 2, cy - 122 * S, 22 * S, LS.newBest ? '#9affc0' : '#e8dcbc', 'center', F_TXT, 800, 0.12, a);
       const L = LS.board, x0 = W / 2 - 230 * S; let y = cy + 362 * S;
-      if (a > 0.5) { this.text(L ? 'LEADERBOARD' : lbOn() ? 'LEADERBOARD  -  LOADING' : 'NO LEADERBOARD HERE  -  PLAY THE GAME ON CLAUDE TO GO ON IT', W / 2, y, 20 * S, GOLD, 'center', F_BIG, 400, 0.12); y += 28 * S;
+      if (a > 0.5) { this.text(L ? 'LEADERBOARD' : lbOn() ? 'LEADERBOARD  -  LOADING' : 'LEADERBOARD COULD NOT BE REACHED', W / 2, y, 20 * S, GOLD, 'center', F_BIG, 400, 0.12); y += 28 * S;
         if (L) { if (!L.length) this.text('Nobody yet.', W / 2, y, 18 * S, BONE, 'center', F_TXT, 700);
           const mi = L.findIndex((r) => r.me), rows = L.slice(0, 5).map((r, i) => [i, r]); if (mi >= 5) rows.push([mi, L[mi]]);
           for (const [i, r] of rows) { const c = r.me ? '#9affc0' : BONE; this.text(`${i + 1}`, x0, y, 18 * S, c, 'right', F_TXT, 800); this.text(`${r.name}${r.cls ? `  -  ${r.cls}` : ''}`, x0 + 16 * S, y, 18 * S, c, 'left', F_TXT, 700); this.text(fmtTime(r.t), x0 + 460 * S, y, 18 * S, c, 'right', F_TXT, 800); y += 23 * S; } } }
