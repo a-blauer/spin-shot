@@ -3383,3 +3383,9 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 360. Death screen: Enter hint under the Last Stand board
 - hud.js drawDeath: on a Last Stand death the "[Enter] Back to the village" hint moves to just below the last leaderboard row (kept on screen), so it no longer covers the board.
+
+## 361. Spores and class XP scale far less with level power
+- mods.js sporesFor: the per-kill multiplier is now 1 + 0.03 a power (was (1+0.15(p-1))(1+0.18(p-2)), about 16x by power 20, on top of the 3x bigger hordes). A power-20 level now pays about 4.7x a power-1 level in spores, down from about 49x. Event bonuses follow, since they use sporesFor.
+- meta.js roundCleared: class XP for a stretch grows 3% a power (was 12%): 1.6x at power 20, was 3.3x.
+- player.js: elite and champion class XP is scaled by killCredit, so the bigger late hordes no longer multiply it.
+- Test r361_sp: spores a kill (with the real elite mix) 0.48 at level 1, 0.84 at level 10, 1.01 at level 20.
