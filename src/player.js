@@ -229,9 +229,9 @@ export class Player {
   cycleWeapon(dir) {
     if (this.dead || this.inMenu()) return;
     // the wheel runs through the guns and then the blade
-    const order = []; for (let s = 0; s < this.maxSlots; s++) if (this.weapons[s].def >= 0) order.push(s); order.push(-1);
-    if (!this.wield && this.slot.def < 0) { if (order.length > 1) this.switchTo(order[0]); else this.setWield(true); return; }   // the hand is empty (the gun went to the turret): take the next gun
-    const at = this.wield ? order.length - 1 : Math.max(0, order.indexOf(this.active)), to = order[(at + dir + order.length * 2) % order.length];
+    const order = []; for (let s = 0; s < this.maxSlots; s++) if (this.weapons[s].def >= 0) order.push(s); if (FEAT.melee) order.push(-1);   /* (NOTES 362) no blade, no empty stop on the wheel */
+    if (!this.wield && this.slot.def < 0) { if (order.length && order[0] >= 0) this.switchTo(order[0]); else this.setWield(true); return; }   // the hand is empty (the gun went to the turret): take the next gun
+    if (!order.length) return; const at = this.wield ? order.length - 1 : Math.max(0, order.indexOf(this.active)), to = order[(at + dir + order.length * 2) % order.length];
     if (to < 0) this.setWield(true); else this.switchTo(to);
   }
   refillMags() { for (const S of this.weapons) if (S.def >= 0) { const take = Math.min(this.magSize(S) - S.ammo, S.reserve); if (take > 0) { S.ammo += take; S.reserve -= take; } } }
@@ -1608,7 +1608,7 @@ export class Player {
     this.procDepth--;
   }
   combatHeal(a) { const h = Math.min(a, this.healBucket); if (h > 0) { this.healBucket -= h; this.heal(h); } }
-  receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false) {
+  receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false, name = '') {   // name: what the death recap calls it when there is no source (NOTES 362)
     if (slowAmt > 0 && amount <= 1) return;   // (NOTES 288) a 'hit' that was only there to slow you (roars, freezes, auras) does nothing now
     if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode) return;
     if (this.rushT > 0 || this.chop) return;                  // nothing lands on a Brawler mid-charge, or on a Sniper up in the gunship
@@ -1674,10 +1674,12 @@ export class Player {
     if (this.S.SecondWind && !this.secondWindUsed && this.health > 0 && this.health < this.maxHealth * 0.25) { this.secondWindUsed = true; this.health = Math.min(this.maxHealth, this.health + this.maxHealth * Math.min(0.8, this.S.SecondWind)); this.invuln = Math.max(this.invuln, 0.6); this.toast('Second wind', '#7dff8a'); this.play('S_Revive', 0.8, 1.1); }
     this.sinceDamage = 0;
     // damage report: what hit you, totalled for the run and kept in order for the last few seconds
-    { let who = 'Other';
-      if (source && source.def) who = (source.isBoss ? source.boss.name : source.elite || source.variant ? source.displayName() : source.def.name) + (melee ? '' : ' (special)');
-      else if (source && source.label) who = source.label;
-      else if (source && source.hostile !== undefined) who = 'Enemy projectile';
+    { let who = name || 'Other';
+      if (name) { /* named by the caller */ }
+      else if (source && source.def) who = (source.isBoss ? source.boss.name : source.elite || source.variant ? source.displayName() : source.def.name) + (melee ? '' : ' (special)');
+      else if (source && source.who) who = source.who;   // (NOTES 362) a named shot, the water, the like
+      else if (source && source.label && typeof source.label === 'string') who = source.label;
+      else if (source && source.hostile !== undefined) who = 'Enemy shot';
       else if (source && source.kind) who = { Marker: 'Blast marker', Ring: 'Shockwave ring', Fire: 'Fire on the ground' }[source.kind] || source.kind;
       else if (melee) who = 'Enemy melee';
       this.dmgLog = this.dmgLog || {}; this.dmgRecent = this.dmgRecent || [];

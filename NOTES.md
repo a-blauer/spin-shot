@@ -3389,3 +3389,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - meta.js roundCleared: class XP for a stretch grows 3% a power (was 12%): 1.6x at power 20, was 3.3x.
 - player.js: elite and champion class XP is scaled by killCredit, so the bigger late hordes no longer multiply it.
 - Test r361_sp: spores a kill (with the real elite mix) 0.48 at level 1, 0.84 at level 10, 1.01 at level 20.
+
+## 362. Playtest fixes: GPU leak, gun wheel, recap names, Behemoth spoils, Hold the ground timer
+- A bot playtest (tests/playtest: bot.js plays a level, drive.py runs a fresh save level by level with spending between) found these.
+- main.js disposeGame: a trip home left the old game's meshes and textures on the GPU (about 60 meshes and 5 textures a trip; the test tab crashed after about 45 trips). The old game's scene, viewmodel scene and bloom targets are now freed once the new game is built. 10 trips: meshes stay about 60-85 (were 591 -> 1,111), textures flat at 11.
+- player.js cycleWeapon: the wheel still had a stop for the retired blade, so scrolling down from the last gun did nothing. It wraps to the first gun now (the blade stop only when FEAT.melee).
+- Death recap names: an enemy's shot carries its name ("Inkcap (shot)", "Crystal Shroom (shot)") instead of "Enemy projectile". Hazards with no source pass a name (receiveDamage's new last argument): Fire beam, Wall of fire, Night train, Deep water, Fire trap, Mine blast, Bleeding; Rot-water (the Cistern), Thorns, The dark, The deep. A guest gets the name from the host too ('d' packet n).
+- descent.js spoils: Behemoth spores 900 + 70 a power (was 3000 + 200), doubled the first time; +600 when every keystone is owned (was 1500). First kill at power 5 / 11 / 15 / 19: 2,700 / 3,340 / 3,900 / 4,460 (were 8,000 / 10,400 / 12,000 / 13,600); a repeat 1,250 to 2,230 (was 4,000 to 6,800).
+- beats.js: Hold the ground fails if the ring isn't filled in 90 s (HOLD_LIMIT): "The ring faded.", the event reads missed and the level goes on to its finale. The panel shows the seconds left; a guest gets the clock in the event state.
+- main.js (test only): window.__beginRun for the playtest bot.
+- Tests: wheel wraps both ways; a hold left alone fails at 90 s; recap shows "Inkcap (shot)"; dg0 [82,[],[]], perr clean, lobby fine; village and level stills after three trips home render normally.

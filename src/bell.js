@@ -288,7 +288,7 @@ export class Bell {
     }
     // the water: whoever stands in it while there is any is hurt and slowed (each player's own machine sees to its own)
     const P = g.player; this.wetT -= dt;
-    if (!P.dead && !P.chop && this.level > 0.1 && this.ph !== PH.rise && this.ph !== PH.dead && this.wetT <= 0) { const [px, py] = this.loc(P.pos); if (P.pos.y < 120 && !dryAt(px, py, this.broken)) { this.wetT = 0.5; P.receiveDamage((P.maxHealth || 100) * 0.035 * (0.4 + 0.6 * this.level), { pos: P.pos.clone() }, false, 0.3, 0.9); if (!this.wetSaid || g.time - this.wetSaid > 6) { this.wetSaid = g.time; g.hud.toast('The rot-water burns. Get onto a platform.', '#a8e8d8'); } } }
+    if (!P.dead && !P.chop && this.level > 0.1 && this.ph !== PH.rise && this.ph !== PH.dead && this.wetT <= 0) { const [px, py] = this.loc(P.pos); if (P.pos.y < 120 && !dryAt(px, py, this.broken)) { this.wetT = 0.5; P.receiveDamage((P.maxHealth || 100) * 0.035 * (0.4 + 0.6 * this.level), { pos: P.pos.clone(), who: 'Rot-water' }, false, 0.3, 0.9); if (!this.wetSaid || g.time - this.wetSaid > 6) { this.wetSaid = g.time; g.hud.toast('The rot-water burns. Get onto a platform.', '#a8e8d8'); } } }
   }
   run(dt) {
     const g = this.g, E = this.heartE(), L = this.players(), alive = L.filter((p) => !p.dead);

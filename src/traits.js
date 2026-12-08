@@ -217,6 +217,6 @@ export function traitDeath(E) {
 // bleeding and the like on the players themselves (host's own player; guests take theirs through the hit)
 export function traitsPlayerTick(G, dt) {
   const P = G.player, B = P.tBleed; if (!B || P.dead) return;
-  B.t -= dt; B.k = (B.k || 0) + dt; if (B.k >= 0.5) { B.k = 0; P.receiveDamage(B.dps * 0.5, null, false, 0, 0, true); }
+  B.t -= dt; B.k = (B.k || 0) + dt; if (B.k >= 0.5) { B.k = 0; P.receiveDamage(B.dps * 0.5, null, false, 0, 0, true, 'Bleeding'); }
   if (B.t <= 0) P.tBleed = null;
 }

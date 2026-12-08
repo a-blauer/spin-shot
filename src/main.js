@@ -62,6 +62,7 @@ if (TEST) { window.__DATA = DATA; window.__cosOfLevel = cosOfLevel; window.__mod
 if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();
+if (TEST) window.__beginRun = () => beginRun();   /* playtest bot */
 if (TEST) window.__onVillage = (k, a) => onVillage(k, a);   // (NOTES 271) open a village window from a test
 if (TEST) window.__meta = { Meta, RANKS, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, VARIANTS, rollBuff, rollGunMod, rollMelee, rankXp };
 
@@ -1327,6 +1328,21 @@ async function rebuildGame(mapId) {
   progress(1); document.body.classList.add('ready'); title.style.display = 'none';
 }
 let restarting = false;
+// (NOTES 362) A game left behind kept everything it had put on the GPU: about 60 meshes and 5 textures a trip home,
+// so a long session grew until the tab gave out. This frees them. Anything the new game shares (a model, the creature
+// atlas) is simply sent to the GPU again the next time it is drawn.
+function disposeGame(G) {
+  if (!G || G === game) return; const seen = new Set();
+  const kill = (o) => { if (!o || seen.has(o) || typeof o.dispose !== 'function') return; seen.add(o); try { o.dispose(); } catch (e) { /* already gone */ } };
+  const mat = (m) => { if (!m || seen.has(m)) return; for (const k in m) { const v = m[k]; if (v && v.isTexture) kill(v); }
+    if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (v && v.isTexture) kill(v); else if (Array.isArray(v)) v.forEach((x) => x && x.isTexture && kill(x)); }
+    kill(m); };
+  for (const sc of [G.scene, G.vm && G.vm.scene]) { if (!sc) continue;
+    sc.traverse((o) => { kill(o.geometry); if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); if (o.isInstancedMesh || o.isBatchedMesh) kill(o); if (o.skeleton) kill(o.skeleton); });
+    if (sc.background && sc.background.isTexture) kill(sc.background); if (sc.environment && sc.environment.isTexture) kill(sc.environment); }
+  const B = G.bloom; if (B) { for (const t of [B.A, B.B, B.C, B.D, B.E]) kill(t); for (const m of [B.bright, B.blur, B.mix]) mat(m); kill(B.quad && B.quad.geometry); }
+  try { renderer.renderLists.dispose(); } catch (e) { /* nothing cached */ }
+}
 async function restartRun(toMenu) {
   if (restarting) return; restarting = true;
   if (game && game.pickups && game.descent && !(game.villageRT && game.villageRT.on)) { try { game.pickups.collectLoot(); } catch (e) { /* the run is over either way */ } }   // leaving a level any way at all: the loot still lying there is yours
@@ -1338,11 +1354,13 @@ async function restartRun(toMenu) {
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   if (MAPS[DSC].pack) await loadCreaturePack(MAPS[DSC].pack);
   progress(0.4); await paint();
+  const oldGame = game;
   game = new Game(renderer, audio, hud, DSC);
   game.settings = Object.assign(game.settings, settings); game.onLegend = showLegend; game.gunThumb = (n) => modelThumb('gun', n);
   game.onLoad = async (p) => { progress(0.4 + 0.58 * p); await paint(); };
   await game.build();
   window.__dmh = game;
+  disposeGame(oldGame);   // (NOTES 362) the last level's meshes and textures leave the GPU
   progress(1); document.body.classList.add('ready'); restarting = false;
   if (toMenu === 'title') { if (TOUCH) document.getElementById('touch').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock(); audio.music('off'); titleScene(); return; }
   enterVillage();

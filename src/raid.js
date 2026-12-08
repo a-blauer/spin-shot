@@ -349,7 +349,7 @@ export class Raid {
     const P = g.player, [px, py] = this.loc(P.pos);
     if (!P.dead && !walkable(px, py) && Math.hypot(px - RAID.isle[0], py - RAID.isle[1]) > RAID.R + 80) {
       const a = Math.atan2(py - RAID.isle[1], px - RAID.isle[0]), back = this.w(RAID.isle[0] + Math.cos(a) * (RAID.R - 500), RAID.isle[1] + Math.sin(a) * (RAID.R - 500), 140);
-      P.pos.copy(back); P.vel.set(0, 0, 0); P.receiveDamage(P.maxHealth ? P.maxHealth * 0.25 : 40, { pos: back }, false); g.hud.toast('The deep throws you back.', '#c8b8ff');
+      P.pos.copy(back); P.vel.set(0, 0, 0); P.receiveDamage(P.maxHealth ? P.maxHealth * 0.25 : 40, { pos: back, who: 'The deep' }, false); g.hud.toast('The deep throws you back.', '#c8b8ff');
       const C = this.cinders.find((c) => c.by === this.me()); if (C && this.host) { C.by = null; [C.x, C.y] = this.loc(back); }
     }
   }

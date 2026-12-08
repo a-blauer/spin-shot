@@ -23,7 +23,7 @@ export const EVENTS = {
   surge: { name: 'Swarm surge', text: 'Swarms of small enemies come in. Survive until it ends.' },
 };
 const KINDS = ['squad', 'hold', 'carrier', 'surge'], ENDLESS_KINDS = ['squad', 'surge'];
-export const HOLD_T = 30, HOLD_R = 450, CARRIER_T = 45, SURGE_T = 30, ENDLESS_EVERY = 3;
+export const HOLD_T = 30, HOLD_LIMIT = 90, HOLD_R = 450, CARRIER_T = 45, SURGE_T = 30, ENDLESS_EVERY = 3;   // (NOTES 362) a hold not filled in 90 s is missed
 // what a finished event pays each player: a tenth of a level horde's spores at this power
 export const bonusOf = (power) => Math.round(sporesFor({}, power) * 585 * levelK(power) * 0.1);
 
@@ -91,6 +91,7 @@ export class Beats {
       this.b = HOLD_T;
       if ((this.spawnT -= dt) < 0) { this.spawnT = Math.max(0.5, 1.4 / k); this.trickle(Math.random() < 0.15); }
       if (this.a >= HOLD_T) { D.zones = D.zones.filter((Z) => Z[6] < 9000); this.finish(true); }
+      else if (this.t >= HOLD_LIMIT) { D.zones = D.zones.filter((Z) => Z[6] < 9000); g.hud.toast('The ring faded.', '#ff9a8a'); this.finish(false); }   /* (NOTES 362) */
     } else if (this.kind === 'carrier') {
       const C = this.carrier; this.a = Math.max(0, CARRIER_T - this.t); this.b = CARRIER_T;
       if ((this.spawnT -= dt) < 0) { this.spawnT = 2; this.trickle(false); }
@@ -113,10 +114,10 @@ export class Beats {
     Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; this.g.hud.toast(`Event bonus: +${n.toLocaleString()} spores`, '#c8f5a0'); }
   // endless: a squad or a surge every few stretches, alongside the horde (no objectives there)
   endlessStretch(s) { if (this.kind || s <= 0 || s % ENDLESS_EVERY) return; this.start(ENDLESS_KINDS[(s / ENDLESS_EVERY) % 2]); }
-  state() { return [this.phase, KINDS.indexOf(this.kind), Math.round(this.a * 10) / 10, Math.round(this.b * 10) / 10, this.done ? 1 : 0, this.ok ? 1 : 0, this.seq]; }
+  state() { return [this.phase, KINDS.indexOf(this.kind), Math.round(this.a * 10) / 10, Math.round(this.b * 10) / 10, this.done ? 1 : 0, this.ok ? 1 : 0, this.seq, Math.round(this.t)]; }
   sync(d) {   // a teammate
     if (!Array.isArray(d)) return; const g = this.g, kind = KINDS[d[1] | 0] || '', seq = d[6] | 0;
-    this.phase = d[0] | 0; this.a = +d[2] || 0; this.b = +d[3] || 0;
+    this.phase = d[0] | 0; this.a = +d[2] || 0; this.b = +d[3] || 0; if (d[7] != null) this.t = +d[7] || 0;
     if (kind && seq !== this.seenSeq && !d[4]) { this.seenSeq = seq; g.banner(EVENTS[kind].name.toUpperCase(), [0.55, 1, 0.65], 3); g.hud.toast(EVENTS[kind].text, '#8affc1'); }
     this.kind = kind; this.done = !!d[4]; this.ok = !!d[5];
     if (this.done && this.ok && this.paidSeq !== seq) { this.seq = seq; this.pay(); }
@@ -126,7 +127,7 @@ export class Beats {
     if (!this.kind) return null; const E = EVENTS[this.kind], k = this.kind;
     if (this.done) return { title: 'EVENT', text: this.ok ? `${E.name}: done` : `${E.name}: missed`, how: this.ok ? `+${bonusOf(this.D.depth || this.power()).toLocaleString()} spores` : '' };
     if (k === 'squad') return { title: 'EVENT', text: E.name, prog: `${this.a | 0} of ${this.b | 0} down`, frac: this.b ? this.a / this.b : 0, how: 'Put them all down' };
-    if (k === 'hold') return { title: 'EVENT', text: E.name, prog: `${Math.floor(this.b ? 100 * this.a / this.b : 0)}%`, frac: this.b ? this.a / this.b : 0, how: 'Stand in the green ring' };
+    if (k === 'hold') return { title: 'EVENT', text: E.name, prog: `${Math.floor(this.b ? 100 * this.a / this.b : 0)}%  -  ${Math.max(0, Math.ceil(HOLD_LIMIT - this.t))} s left`, frac: this.b ? this.a / this.b : 0, how: 'Stand in the green ring' };
     if (k === 'carrier') return { title: 'EVENT', text: E.name, prog: `${Math.ceil(this.a)} s`, frac: this.b ? this.a / this.b : 0, how: 'Catch it before it gets away' };
     return { title: 'EVENT', text: E.name, prog: `${Math.ceil(this.a)} s`, frac: this.b ? this.a / this.b : 0, how: 'Last it out' };
   }

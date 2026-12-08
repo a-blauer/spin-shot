@@ -192,7 +192,7 @@ export class Sisters {
       E.raidSay = this.ph === PH.rise ? 'THE SISTERS RISE' : fight ? (sh ? `SHIELDED UNTIL HER SISTER IS AS HURT  -  ${both}` : side === 0 ? `STAND IN A GROVE  -  ${both}` : `${i ? 'WITHER' : 'BLOOM'} CAN BE HURT FROM HERE  -  ${both}`) : this.ph === PH.meet ? 'THEY MEET ON THE BRIDGE' : open ? 'THEY ARE OPEN  -  KILL THEM BOTH' : this.ph === PH.part ? 'THEY HEAL AND PART' : this.ph === PH.wipe ? '' : 'THEY FALL';
       E.raidClock = open ? this.openLeft : this.enrage; E.raidClockCol = open ? '#ffd24d' : this.enrage < 60 ? '#ff5a3a' : '#ffc0cc'; }
     // the rift throws back whoever steps into the thorns
-    if (!P.dead && !P.chop && riftAt(px, py, -40) && P.pos.y < 300) { const e = (P.riftSide || (px >= 0 ? 1 : -1)); P.pos.copy(this.w(e * (GRV.rift + 160), py, 120)); P.vel.set(0, 0, 0); P.receiveDamage((P.maxHealth || 100) * 0.2, { pos: P.pos.clone() }, false); g.hud.toast('The thorns throw you back.', '#ffc0cc'); }
+    if (!P.dead && !P.chop && riftAt(px, py, -40) && P.pos.y < 300) { const e = (P.riftSide || (px >= 0 ? 1 : -1)); P.pos.copy(this.w(e * (GRV.rift + 160), py, 120)); P.vel.set(0, 0, 0); P.receiveDamage((P.maxHealth || 100) * 0.2, { pos: P.pos.clone(), who: 'Thorns' }, false); g.hud.toast('The thorns throw you back.', '#ffc0cc'); }
     else if (Math.abs(px) > GRV.rift + 40) P.riftSide = px > 0 ? 1 : -1;
   }
   run(dt) {

@@ -113,7 +113,7 @@ export class Mech {
     const x1 = tr.x + 700, x0 = tr.x - tr.len, on = (p) => p.x > x0 && p.x < x1 && Math.abs(p.z - T.y) < (T.half || 200) && p.y < (T.z || 0) + 520;
     if (Math.random() < dt * 30) g.fx.flash(V3(x1 - Math.random() * 300, (T.z || 0) + 40, T.y + (Math.random() - 0.5) * 300), [0.6, 0.9, 1], 200, 0.3, false);
     if (host) for (const E of g.enemies) if (!E.dead && !E.isBoss && E.ai !== 'Flyer' && on(E.pos)) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(1, 0.4, 0), false); }
-    if (!P.dead && on(P.pos) && !(tr.hitT > 0)) { tr.hitT = 1.5; P.receiveDamage(T.damage || 70, null, true); P.applyKnockback(V3(500, 520, (P.pos.z >= T.y ? 1 : -1) * 900)); g.hud.toast('Hit by the night train', '#9fe0ff'); }
+    if (!P.dead && on(P.pos) && !(tr.hitT > 0)) { tr.hitT = 1.5; P.receiveDamage(T.damage || 70, null, true, 0, 0, false, 'Night train'); P.applyKnockback(V3(500, 520, (P.pos.z >= T.y ? 1 : -1) * 900)); g.hud.toast('Hit by the night train', '#9fe0ff'); }
     tr.hitT = Math.max(0, (tr.hitT || 0) - dt);
     if (x0 > T.x1) { tr.x = null; tr.I.group.visible = false; tr.wait = (T.every || 80) * (0.8 + Math.random() * 0.4); }
   }
@@ -150,7 +150,7 @@ export class Mech {
     if (feet > g.zoneZ(P.pos.x, P.pos.z) + 60) return;   // over it, not in it
     this.sink += dt;
     if (this.sink > 0.7 && this.safe) {   // something takes hold: you come up coughing where you last stood
-      this.sink = 0; P.receiveDamage(this.M.drown || 25, null, true); this.send(P, this.safe.clone().sub(V3(0, HALF, 0))); g.hud.toast(this.M.drownText || 'Something in the deep water dragged you under', '#7ad0e8');
+      this.sink = 0; P.receiveDamage(this.M.drown || 25, null, true, 0, 0, false, 'Deep water'); this.send(P, this.safe.clone().sub(V3(0, HALF, 0))); g.hud.toast(this.M.drownText || 'Something in the deep water dragged you under', '#7ad0e8');
     }
   }
   // ------------------------------------------------------------------ the carnival: a turn on the big wheel, above it all
@@ -274,7 +274,7 @@ export class Mech {
     if (K === 'fire') {
       if (T.fxT <= 0) { T.fxT = 0.05; for (let k = 0; k < 3; k++) { const p = spot(); g.fx.add({ pos: p, vel: V3(rnd(30), 260 + Math.random() * 200, rnd(30)), life: 0.5 + Math.random() * 0.3, size0: 50, size1: 120, rot: Math.random() * 360, c0: [1, 0.55 + Math.random() * 0.3, 0.12, 0.8], c1: [0.9, 0.15, 0.02, 0], tex: 'FX_Puff', kind: 'add', glow: 2 }); } if (Math.random() < 0.3) g.fx.glowAt(T.c.clone().setY(floorY + 80), col, T.hw * 2.5, 0.25); }
       if (T.mine && T.hitT <= 0) { T.hitT = 0.5; for (const E of enemies()) { this.trapHit(E, E.maxHealth * (E.isBoss ? 0.012 : 0.14)); if (!E.dead && !E.remote) E.applyBurn(E.maxHealth * 0.03, 2); } }
-      const P = g.player; if (!P.dead && T.hitT > 0.44 && this.inTrap(T, P.pos, -40)) P.receiveDamage(6, null, false);   // it burns you too
+      const P = g.player; if (!P.dead && T.hitT > 0.44 && this.inTrap(T, P.pos, -40)) P.receiveDamage(6, null, false, 0, 0, false, 'Fire trap');   // it burns you too
     } else if (K === 'shock') {
       if (T.fxT <= 0) { T.fxT = 0.07; const a = T.c.clone().addScaledVector(T.t, -T.hw).setY(floorY + 40 + Math.random() * 180), b = T.c.clone().addScaledVector(T.t, T.hw).addScaledVector(T.n, rnd(T.hl * 0.7)).setY(floorY + 40 + Math.random() * 180); g.fx.arc(a, b, col, 0.09, 7); if (Math.random() < 0.25) g.audio.playAt('S_Zap', T.c, 0.5, 0.9 + Math.random() * 0.3, 0.1); }
       if (T.hitT <= 0) { T.hitT = 0.5; for (const E of enemies()) { if (!E.remote && !E.isBoss) { E.staggerT = Math.max(E.staggerT || 0, 0.6); E.applySlow(0.85, 0.7); } if (T.mine) this.trapHit(E, E.maxHealth * (E.isBoss ? 0.008 : 0.09)); g.fx.arc(T.c.clone().setY(floorY + 200), E.pos, col, 0.1, 5); } }
@@ -285,7 +285,7 @@ export class Mech {
         g.fx.explosion(p, 620, col); g.fx.ring(p.clone().setY(floorY + 6), 700, col, 0.5); g.fx.dust(p.clone().setY(floorY + 6), [0.5, 0.42, 0.33], 200); g.audio.playAt('S_Explosion', p, 1.2, 0.8, 0);
         const P = g.player, pd = P.pos.distanceTo(p); P.addShake(Math.max(0, 1.6 - pd / 900));
         if (T.mine) for (const E of g.enemies) { if (E.dead || E.emerging || E.burrowed) continue; const d = E.pos.distanceTo(p); if (d > 620) continue; this.trapHit(E, E.maxHealth * (E.isBoss ? 0.08 : 0.9) * (1 - 0.4 * d / 620), E.pos.clone().sub(p).normalize()); if (!E.dead && !E.remote && !E.isBoss) E.applyKnock(E.pos.clone().sub(p).setY(0).normalize().multiplyScalar(700).add(V3(0, 420, 0))); }
-        if (!P.dead && pd < 520) P.receiveDamage(40 * (1 - pd / 520), null, false);
+        if (!P.dead && pd < 520) P.receiveDamage(40 * (1 - pd / 520), null, false, 0, 0, false, 'Mine blast');
       }
     } else if (K === 'bell') {
       if (T.fxT <= 0) { T.fxT = 1.5; g.fx.ring(T.I.pos.clone(), 1400, col, 1.2); g.audio.playAt('S_Bell', T.I.pos, 0.8, 0.7, 0); }

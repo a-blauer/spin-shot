@@ -424,13 +424,13 @@ export class Game {
         for (let r = 160; r < VAULT.R * 2; r += 150) if (Math.random() < dt * 60 * 0.5) this.fx.flash(V3(o.x + dx * r, o.y, o.z + dz * r), armed ? lin(1, 0.25, 0.1) : lin(1, 0.8, 0.3), armed ? 110 : 40, 0.1, false);
         if (!armed) continue;
         const px = P.pos.x - o.x, pz = P.pos.z - o.z, along = px * dx + pz * dz, side = Math.abs(px * dz - pz * dx);
-        if (along > 60 && side < 55 && P.pos.y - 90 < o.y + 45) { F.beamHit = (F.beamHit || 0) - dt; if (F.beamHit <= 0) { F.beamHit = 0.5; P.receiveDamage(bm.dmg, null, false); P.addShake(0.6); } }
+        if (along > 60 && side < 55 && P.pos.y - 90 < o.y + 45) { F.beamHit = (F.beamHit || 0) - dt; if (F.beamHit <= 0) { F.beamHit = 0.5; P.receiveDamage(bm.dmg, null, false, 0, 0, false, 'Fire beam'); P.addShake(0.6); } }
       }
     }
     // all in: a wall of fire closes on the centre
     if (F.safeR > 0) {
       for (let i = 0; i < 10; i++) if (Math.random() < dt * 60 * 0.6) { const a = Math.random() * 6.28, r = F.safeR + Math.random() * 60; this.fx.flash(V3(C.x + Math.cos(a) * r, 30 + Math.random() * 160, C.z + Math.sin(a) * r), lin(1, 0.4 + Math.random() * 0.3, 0.08), 90 + Math.random() * 80, 0.25, false); }
-      if (Math.hypot(P.pos.x - C.x, P.pos.z - C.z) > F.safeR) { F.burn = (F.burn || 0) - dt; if (F.burn <= 0) { F.burn = 0.4; P.receiveDamage(14, null, false, 0, 0, true); } }
+      if (Math.hypot(P.pos.x - C.x, P.pos.z - C.z) > F.safeR) { F.burn = (F.burn || 0) - dt; if (F.burn <= 0) { F.burn = 0.4; P.receiveDamage(14, null, false, 0, 0, true, 'Wall of fire'); } }
     }
   }
 

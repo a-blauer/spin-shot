@@ -283,7 +283,7 @@ export class Hive {
     if (!P.dead && !P.chop && !walkable(px, py, -90) && P.pos.y < 400) {
       let best = [0, 0], bd = Math.hypot(px, py); for (const [x, y] of PODS) { const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = [x, y]; } }
       const back = this.w(best[0] + (px - best[0]) * 0.3, best[1] + (py - best[1]) * 0.3, 140), [bx, by] = this.loc(back); if (!walkable(bx, by, 120)) back.copy(this.w(best[0], best[1], 140));
-      P.pos.copy(back); P.vel.set(0, 0, 0); P.receiveDamage(P.maxHealth ? P.maxHealth * 0.25 : 40, { pos: back }, false); g.hud.toast('The dark throws you back.', '#e0b8ff');
+      P.pos.copy(back); P.vel.set(0, 0, 0); P.receiveDamage(P.maxHealth ? P.maxHealth * 0.25 : 40, { pos: back, who: 'The dark' }, false); g.hud.toast('The dark throws you back.', '#e0b8ff');
     }
   }
   // the Brain's body as an ellipsoid (from its own model, a little inside the frill): a player inside it is moved out to its

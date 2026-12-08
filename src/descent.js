@@ -484,9 +484,9 @@ export class Descent {
   spoils() {
     if (!(LEVELS && this.level && this.level.behemoth && !this.endless) || this.spoilsGot) return; this.spoilsGot = true;
     const g = this.g, key = this.level.behemoth, first = !(Meta.stat('beh_' + key) > 0), cls = g.player.cls ? g.player.cls.id : '';
-    let sp = 3000 + 200 * (this.level.power || 1); if (first) sp *= 2;
+    let sp = 900 + 70 * (this.level.power || 1); if (first) sp *= 2;   // (NOTES 362) was 3000 + 200 a power: a first kill paid about ten levels, a repeat four
     const pool = dropPool(cls), mods = [0, 1].map(() => pool[Math.floor(Math.random() * pool.length)]).filter(Boolean).map((m) => m.id);
-    const keys = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), kid = keys.length ? keys[Math.floor(Math.random() * keys.length)].id : null; if (!kid) sp += 1500;
+    const keys = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), kid = keys.length ? keys[Math.floor(Math.random() * keys.length)].id : null; if (!kid) sp += 600;
     Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.save();
     if (Meta.practice && Meta.practice()) return;
     const names = mods.concat(kid ? [kid] : []).map((id) => (modOf(id) || {}).name).filter(Boolean);

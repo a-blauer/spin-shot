@@ -20,7 +20,7 @@ class Ghost {
     this.net = net; this.peer = peer; this.pos = new THREE.Vector3(0, -99999, 0); this.to = new THREE.Vector3(); this.vel = new THREE.Vector3();
     this.forward = new THREE.Vector3(0, 0, 1); this.yaw = 0; this.dead = true; this.hp = 1; this.name = 'Player'; this.fresh = false; this.group = null; this.skin = '';
   }
-  receiveDamage(amount, src, melee, slow = 0, slowT = 0) { if (this.net.role === 'host' && !this.dead) this.net.emit('d', { to: this.peer, a: Math.round(amount), m: melee ? 1 : 0, s: slow, t: slowT }); }
+  receiveDamage(amount, src, melee, slow = 0, slowT = 0, silent = false, name = '') { if (this.net.role === 'host' && !this.dead) { let n = name || ''; try { if (!n && src) n = src.who || (src.recapName ? (melee ? src.recapName().replace(' (shot)', '') : src.recapName()) : ''); } catch (e) { n = ''; } this.net.emit('d', { to: this.peer, a: Math.round(amount), m: melee ? 1 : 0, s: slow, t: slowT, n: String(n).slice(0, 60) }); } }   // (NOTES 362) the recap name goes too
   applyKnockback() {}
   build(scene, lookStr) {
     if (this.group) scene.remove(this.group);
@@ -103,7 +103,7 @@ export const Net = {
       on('pj', (d, m) => { if (Array.isArray(d) && d[14] === 1) this.onProjectile(d); else fromHost((x) => this.onProjectile(x))(d, m); });
       on('hz', fromHost((d) => this.onHazard(d)));
       on('k', fromHost((d) => this.onKill(d)));
-      on('d', fromHost((d) => { if (d.to === this.me && this.game) this.game.player.receiveDamage(num(d.a, 0, 500), null, !!d.m, num(d.s, 0, 1), num(d.t, 0, 5)); }));
+      on('d', fromHost((d) => { if (d.to === this.me && this.game) this.game.player.receiveDamage(num(d.a, 0, 500), null, !!d.m, num(d.s, 0, 1), num(d.t, 0, 5), false, typeof d.n === 'string' ? d.n.slice(0, 60) : ''); }));
     }
     on('ab', (d, m) => this.onAbility(d, m.peer));
     on('ob', (d, m) => this.onObjects(d, m.peer));   // (NOTES 339) the things a partner's abilities put in the world   // (NOTES 336) a partner's ability effects

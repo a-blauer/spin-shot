@@ -691,9 +691,12 @@ export class Enemy {
         vel = fl.divideScalar(T);
         vel.y = ((aim.y - from.y) + 0.5 * 980 * gravity * T * T) / T;
       }
-      G.projectiles.spawn({ hostile: true, pos: from.clone(), vel, gravity, damage: dmg, splash, life: 6, slow: this.has('Frozen') ? 0.4 : 0, kind, color, radius: kind === 'Card' ? 14 : 16 });
+      G.projectiles.spawn({ hostile: true, who: this.recapName(), pos: from.clone(), vel, gravity, damage: dmg, splash, life: 6, slow: this.has('Frozen') ? 0.4 : 0, kind, color, radius: kind === 'Card' ? 14 : 16 });   // (NOTES 362) the death recap names the shooter
     }
   }
+
+  // the name the death recap uses for this one's shots
+  recapName() { try { return (this.isBoss && this.boss ? this.boss.name : this.elite || this.variant ? this.displayName() : this.def.name) + ' (shot)'; } catch (e) { return 'Enemy shot'; } }
 
   explode(radius, dmg, color) {
     const G = this.game, P = G.net.targetOf(this);
