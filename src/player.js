@@ -282,13 +282,14 @@ export class Player {
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;
     for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks(); this.jr = Meta.jewelRanks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
     this.keyId = null;
-    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; this.stats[STAT.Damage] += Meta.greaterDmg(id); }   /* (NOTES 334) a greater mod adds damage */
+    { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+      this.stats[STAT.Damage] += Meta.shardDmg(W.name);   // (NOTES 363) the psiloshards slotted in this gun: +10% damage each
       this.stats[STAT.Damage] += gunDamage(Meta.gunLevel(W.name));
       this.legendK = W.legend ? LEGEND_DMG : 1;   // (NOTES 283) a legendary gun: a quarter more base damage   // (NOTES 274) the gun's own level: its damage grows with every level
-      { const k = Meta.keyOn(W.name); this.keyId = k && !this.wield && !keyNote(k, W) ? k : null; if (this.keyId === 'k_through') { this.stats[STAT.Pierce] += 2; this.stats[STAT.Ricochet] += 1; } if (this.keyId) this.stats[STAT.Damage] += Meta.greaterDmg(this.keyId); }   // (NOTES 260) its keystone
-      for (const Hy of Meta.hybridsOf(W.name)) { this.stats[STAT.Damage] += Meta.hyGreaterDmg(Hy); } for (const Hy of Meta.hybridsOf(W.name)) for (const id of [Hy.a, Hy.b]) {   /* (NOTES 313) every hybrid on it */ for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
-    for (const id of Meta.bodyModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; this.stats[STAT.Damage] += Meta.greaterDmg(id); }
-    for (const id of Meta.spellModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; this.stats[STAT.SpellPower] += Meta.greaterDmg(id); }   // spell mods (NOTES 217)   // character mods (NOTES 117)
+      { const k = Meta.keyOn(W.name); this.keyId = k && !this.wield && !keyNote(k, W) ? k : null; if (this.keyId === 'k_through') { this.stats[STAT.Pierce] += 2; this.stats[STAT.Ricochet] += 1; }}   // (NOTES 260) its keystone
+      for (const Hy of Meta.hybridsOf(W.name)) for (const id of [Hy.a, Hy.b]) {   /* (NOTES 313) every hybrid on it */ for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
+    for (const id of Meta.bodyModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
+    for (const id of Meta.spellModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // spell mods (NOTES 217)   // character mods (NOTES 117)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
     // the gun in your hands brings its own modifiers; `eff` is what procs read (your buffs plus this gun's)

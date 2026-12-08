@@ -23,7 +23,7 @@ import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
 import { DATA } from './data.js';
 import { SIG, sigCore } from './signatures.js';
-import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST, BODY_MODS, SPELL_MODS, KEY_MODS, GREATER_DMG, GREATER_SHARDS, GREATER_HY_SHARDS } from './mods.js';
+import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST, BODY_MODS, SPELL_MODS, KEY_MODS, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
 import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore, clsArt } from './ui_kit.js';
@@ -202,64 +202,26 @@ export function makeVillageUI(H) {
   // Each page read makes your runs harder in one way and pays more in another, until you close it again.
   // ---- the Lectern (NOTES 126): Mother Inkcap binds two top-rank mods into one hybrid, fixed for good to one gun in a
   // socket of its own, and evolves a level 30 gun to wake its special. Guns down the left; the picked one on the right.
-  // ---- (NOTES 334) psiloshards: the Lectern's second page. Pick a mod (or a hybrid on a gun), see it now and greater, make it so
-  let ltab = 'guns', lsel = '', psSure = false;
-  const lxTabs = () => `<div class="lxtabs"><div class="vp-tab ${ltab === 'guns' ? 'on' : ''}" data-ltab="guns">Guns</div><div class="vp-tab ${ltab === 'shards' ? 'on' : ''}" data-ltab="shards">${itemPic('shard', 20)} Psiloshards <b>${Meta.shards()}</b></div></div>`;
+  // ---- (NOTES 363) psiloshards go into guns: a box on each gun's page, five sockets, +10% damage each. One can come out again.
   const pct = (v) => `+${Math.round(v * 100)}%`;
-  function psItems() {
-    const L = [], own = (M) => Meta.modLevel(M.id) > 0;
-    for (const g of (Meta.ownedGuns ? Meta.ownedGuns() : [])) Meta.hybridsOf(g).forEach((Hy, i) => { const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b); if (A && B) L.push({ key: `h:${g}:${i}`, grp: 'Hybrids on your guns', hy: Hy, gun: g, i, name: `${A.name} + ${B.name}`, sub: g, g: !!Hy.g, cost: GREATER_HY_SHARDS }); });
-    const add = (grp, list, where) => { for (const M of list.filter(own)) { const lv = Meta.modLevel(M.id); L.push({ key: `m:${M.id}`, grp, id: M.id, M, name: M.name, lv, sub: M.key ? 'Keystone' : `Rank ${lv} of ${MOD_MAX}`, g: Meta.greater(M.id), cost: GREATER_SHARDS, where }); } };
-    add('Gun mods', GUN_MODS, 'on any gun it is fitted to');
-    add('Character mods', BODY_MODS, 'to every gun, while it is worn');
-    add('Spell mods', SPELL_MODS, 'spell damage');
-    add('Keystones', KEY_MODS, 'on the gun it is set in');
-    return L;
-  }
-  function renderShards() {
-    const n = Meta.shards(), items = psItems(); if (!items.some((x) => x.key === lsel)) { lsel = ''; psSure = false; }
-    let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
-    h += `<div class="vp-body"><div class="lx"><div class="lxguns">${lxTabs()}<div class="psp"><div class="pspic">${itemPic('shard', 110)}</div><div class="pscount"><b>${n}</b><span>Psiloshard${n === 1 ? '' : 's'}</span></div>`;
-    h += `<p>A psiloshard makes a mod greater. It keeps doing what it did, and adds damage: ${pct(GREATER_DMG / MOD_MAX)} for each rank, ${pct(GREATER_DMG)} at rank ${MOD_MAX}.</p>`;
-    h += `<div class="pscost"><span>${itemPic('shard', 22)}</span><b>1</b> any mod you own</div><div class="pscost"><span>${itemPic('shard', 22)}${itemPic('shard', 22)}</span><b>2</b> a hybrid on a gun</div><p>Bind two greater mods into a hybrid and it is greater, for no more shards.</p>`;
-    h += '<p class="dim">Psiloshards are very rare. Any enemy can drop one.</p></div></div><div class="lxmain">';
-    const S = items.find((x) => x.key === lsel);
-    if (!S) h += `<div class="lxbox psdet empty"><p>${items.length ? 'Pick a mod below to see what greater does to it.' : 'You own no mods yet. Mods drop in the levels.'}</p></div>`;
-    else {
-      const art = S.hy ? `<div class="pair">${modArt(S.hy.a)}${modArt(S.hy.b)}</div>` : modArt(S.id);
-      const lv = S.hy ? S.hy.lv : S.M.key ? MOD_MAX : S.lv, top = S.hy ? HYBRID_MAX : MOD_MAX, dmg = GREATER_DMG * lv / top;
-      const line = S.hy ? `${modLine(S.hy.a, S.hy.lv)}, ${modLine(S.hy.b, S.hy.lv)}` : modLine(S.id, S.M.key ? 1 : S.lv);
-      const where = S.hy ? `on the ${S.gun} only` : S.where, what = S.M && S.M.spell ? 'spell damage' : 'damage';
-      h += `<div class="lxbox psdet ${S.g ? 'isgr' : ''}"><div class="pshead">${art}<div><h3>${S.g ? 'Greater ' : ''}${esc(S.name)}</h3><span>${esc(S.hy ? `Hybrid on the ${S.gun}, level ${S.hy.lv} of ${HYBRID_MAX}` : S.sub)}</span></div></div>`;
-      const grow = S.M && S.M.key ? '' : `<small>${lv >= top ? 'Top rank.' : `Grows to ${pct(GREATER_DMG)} at ${S.hy ? 'level' : 'rank'} ${top}.`}</small>`;
-      if (S.g) h += `<div class="psvs one"><div class="gr"><h5>Greater</h5><p>${esc(line)}</p><p class="add">${pct(dmg)} ${what} ${esc(S.M && S.M.spell ? '' : where)}</p>${grow}</div></div>`;
-      else {
-        h += `<div class="psvs"><div><h5>Now</h5><p>${esc(line)}</p></div><i>&rsaquo;</i><div class="gr"><h5>Greater</h5><p>${esc(line)}</p><p class="add">${pct(dmg)} ${what} ${esc(S.M && S.M.spell ? '' : where)}</p>${grow}</div></div>`;
-        const ok = n >= S.cost, shards = itemPic('shard', 20).repeat(S.cost);
-        if (!ok) h += `<button class="vp-btn" disabled>Make it greater  ${shards} ${S.cost}</button><p class="dim">You need ${S.cost - n} more psiloshard${S.cost - n === 1 ? '' : 's'}.</p>`;
-        else if (psSure) h += `<div class="lxwarn">This uses ${S.cost} psiloshard${S.cost > 1 ? 's' : ''} and cannot be undone. ${S.hy ? `The hybrid stays greater on the ${esc(S.gun)}.` : 'The mod stays greater on every gun it is fitted to. Binding it into a hybrid uses it up: two greater mods bound together make a greater hybrid.'}</div><div class="psbtns"><button class="vp-btn red" data-psgo>Yes, make it greater</button><button class="vp-btn alt" data-psno>Not yet</button></div>`;
-        else h += `<button class="vp-btn psgo" data-psask>Make it greater  ${shards} ${S.cost}</button>`;
-      }
-      h += '</div>';
-    }
-    let grp = '';
-    for (const x of items) {
-      if (x.grp !== grp) { h += `${grp ? '</div></div>' : ''}<div class="lxbox"><h4>${x.grp.toUpperCase()}</h4><div class="lxmods">`; grp = x.grp; }
-      const hue = x.hy ? MOD_HUE[x.hy.a] : MOD_HUE[x.id];
-      h += `<div class="lxm psc ${x.g ? 'gr' : ''} ${x.key === lsel ? 'on' : ''}" data-ps="${esc(x.key)}" style="--h:${hue}">${x.hy ? `<div class="pair">${modArt(x.hy.a, { glow: false })}${modArt(x.hy.b, { glow: false })}</div>` : modArt(x.id)}<b>${esc(x.name)}</b><span>${x.g ? 'Greater' : esc(x.sub)}</span></div>`;
-    }
-    if (grp) h += '</div></div>';
-    return h + '</div></div></div>';
+  function shardBox(gun) {
+    const n = Meta.shards(), k = Meta.gunShards(gun), full = k >= SHARD_GUN_MAX;
+    let h = `<div class="lxbox"><h4>PSILOSHARDS  ${k}/${SHARD_GUN_MAX}</h4><div class="pssock">`;
+    for (let i = 0; i < SHARD_GUN_MAX; i++) h += `<div class="pss ${i < k ? 'on' : ''}">${i < k ? itemPic('shard', 34) : ''}</div>`;
+    h += `</div><p>${k ? `${pct(Meta.shardDmg(gun))} damage with the ${esc(gun)}.` : `Each psiloshard in this gun is ${pct(SHARD_GUN_DMG)} damage with it, up to ${SHARD_GUN_MAX}.`} You have ${n} to slot.</p><div class="psbtns">`;
+    h += `<button class="vp-btn" data-shin ${n > 0 && !full ? '' : 'disabled'}>Slot a psiloshard  ${itemPic('shard', 20)}</button>`;
+    if (k) h += `<button class="vp-btn alt" data-shout>Take one out</button>`;
+    h += `</div>${full ? '<p class="ok">Full.</p>' : n ? '' : '<p class="dim">Psiloshards are very rare. Any enemy can drop one.</p>'}${k ? '<p class="dim">Taking one out puts it back with the rest, to go in any gun.</p>' : ''}</div>`;
+    return h;
   }
   let lgun = '', lpick = [], bindSure = false;
   function renderLectern() {
-    if (ltab === 'shards') return renderShards();
     const G = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead']; if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
     const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hys = Meta.hybridsOf(lgun), sg = SIGS()[lgun.replace(/^Legendary /, '')];
     let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
-    h += `<div class="vp-body"><div class="lx"><div class="lxguns">${lxTabs()}`;
-    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridsOf(g).length; h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? `  -  ${hy > 1 ? `${hy} hybrids` : 'hybrid'}` : ''}</span></div></div>`; }
-    h += `</div><div class="lxmain"><div class="lxres"><span>${coin()} <b>${fmt(Meta.spores())}</b> spores</span></div>`;
+    h += '<div class="vp-body"><div class="lx"><div class="lxguns">';
+    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridsOf(g).length; const ns = Meta.gunShards(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? `  -  ${hy > 1 ? `${hy} hybrids` : 'hybrid'}` : ''}${ns ? `  -  ${ns} shard${ns > 1 ? 's' : ''}` : ''}</span></div></div>`; }
+    h += `</div><div class="lxmain"><div class="lxres"><span>${coin()} <b>${fmt(Meta.spores())}</b> spores</span><span>${itemPic('shard', 20)} <b>${Meta.shards()}</b> psiloshard${Meta.shards() === 1 ? '' : 's'}</span></div>`;
     h += `<div class="lxhero"><img src="${H.thumb('gun', lgun)}" alt=""><div><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div></div>`;
     // evolve
     h += '<div class="lxbox"><h4>EVOLVE</h4>';
@@ -273,10 +235,10 @@ export function makeVillageUI(H) {
     }
     // (NOTES 313) a gun can hold as many hybrids as it has mod slots; each takes one of them for good
     const room = Meta.canHybrid(lgun), slots = Meta.gunSlots(lgun);
-    h += `</div><div class="lxbox"><h4>HYBRIDS  ${Hys.length}/${Math.max(1, slots)}</h4>`;
+    h += `</div>${shardBox(lgun)}<div class="lxbox"><h4>HYBRIDS  ${Hys.length}/${Math.max(1, slots)}</h4>`;
     Hys.forEach((Hy, k) => {
       const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = hybridCost(Hy.lv);
-      h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${Hy.g ? 'Greater ' : ''}${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}${Hy.g ? `  -  +${Math.round(Meta.hyGreaterDmg(Hy) * 100)}% damage` : ''}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
+      h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
       h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv="${k}" ${Meta.spores() >= c ? '' : 'disabled'}>Level up  ${coin('s')} ${fmt(c)}</button>${Meta.spores() < c ? `<p class="dim">You need ${fmt(c - Meta.spores())} more spores.</p>` : ''}`;
     });
     if (!room) h += `<p class="dim">Every open mod slot on this gun holds a hybrid.${I.level < 24 ? ' More slots open at gun levels 8, 16 and 24.' : ''}</p>`;
@@ -285,9 +247,9 @@ export function makeVillageUI(H) {
       lpick = lpick.filter((id) => top.some((M) => M.id === id));
       h += `<p class="dim">${Hys.length ? 'Add another: pick' : 'Pick'} two gun mods at rank ${MOD_MAX}. They become one hybrid in one of this gun’s mod slots, for good. The hybrid starts at level 1 and both mods are used up.</p>`;
       if (!top.length) h += `<p class="dim">You have no gun mods at rank ${MOD_MAX} yet.</p>`;
-      else h += `<div class="lxmods">${top.map((M) => `<div class="lxm psc ${Meta.greater(M.id) ? 'gr' : ''} ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b>${Meta.greater(M.id) ? '<span>Greater</span>' : ''}</div>`).join('')}</div>`;
+      else h += `<div class="lxmods">${top.map((M) => `<div class="lxm psc ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
       if (lpick.length === 2) { const [a, b] = lpick, A = MODS.find((m) => m.id === a), B = MODS.find((m) => m.id === b), sa = Meta.modSpare(a), sb = Meta.modSpare(b);   /* (NOTES 291) say plainly what binding does */
-        { const ga = Meta.greater(a), gb = Meta.greater(b); h += `<p>${ga && gb ? 'Greater hybrid' : 'Hybrid'} at level 1: ${ga && gb ? `+${Math.round(GREATER_DMG / HYBRID_MAX * 100)}% damage, ` : ''}${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p>`; if (ga !== gb) h += `<p class="dim">Only ${esc((ga ? A : B).name)} is greater. Binding it uses it up and the hybrid is not greater. Bind two greater mods for a greater hybrid.</p>`; }
+        h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p>`;
         h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, it takes one of the gun’s mod slots for good, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
         h += bindSure ? `<button class="vp-btn red" data-bind>Yes, bind them to the ${esc(lgun)}</button><button class="vp-btn alt" data-bindno>Not yet</button>` : `<button class="vp-btn" data-bindask>Bind them to the ${esc(lgun)}</button>`; }
     }
@@ -310,12 +272,9 @@ export function makeVillageUI(H) {
   }
   function wireRangeGuns() { el.querySelectorAll('[data-rg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (H.rangeEquip) H.rangeEquip(b.dataset.rg); sound('S_UISelect', 0.6); close(); }; }); }
   function wireLectern() {
-    el.querySelectorAll('[data-ltab]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); ltab = b.dataset.ltab; psSure = false; bindSure = false; sound('S_UISelect', 0.6); render(); }; });
-    el.querySelectorAll('[data-ps]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lsel = lsel === b.dataset.ps ? '' : b.dataset.ps; psSure = false; sound('S_UISelect', 0.5); render(); const d = el.querySelector('.psdet'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest' }); }; });
-    { const q = (k) => el.querySelector(k);
-      if (q('[data-psask]')) q('[data-psask]').onclick = (e) => { e.stopPropagation(); psSure = true; sound('S_UISelect', 0.6); render(); };
-      if (q('[data-psno]')) q('[data-psno]').onclick = (e) => { e.stopPropagation(); psSure = false; render(); };
-      if (q('[data-psgo]')) q('[data-psgo]').onclick = (e) => { e.stopPropagation(); psSure = false; const [k, a, i] = lsel.split(':'), ok = k === 'h' ? Meta.enhanceHybrid(a, +i || 0) : Meta.enhanceMod(a); if (ok) { sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; }
+    { const q = (k) => el.querySelector(k);   // (NOTES 363) psiloshards in and out of the gun
+      if (q('[data-shin]')) q('[data-shin]').onclick = (e) => { e.stopPropagation(); if (Meta.slotShard(lgun)) { sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); };
+      if (q('[data-shout]')) q('[data-shout]').onclick = (e) => { e.stopPropagation(); if (Meta.unslotShard(lgun)) { sound('S_UISelect', 0.7); if (H.changed) H.changed(); } render(); }; }
     el.querySelectorAll('[data-buymod]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (Meta.buyMod(b.dataset.buymod)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; });
     el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; bindSure = false; sound('S_UIMove', 0.5); render(); }; });
     el.querySelectorAll('[data-lm]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.lm; lpick = lpick.includes(id) ? lpick.filter((k) => k !== id) : lpick.concat([id]).slice(-2); bindSure = false; sound('S_UISelect', 0.5); render(); }; });

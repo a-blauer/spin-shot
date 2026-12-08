@@ -3399,3 +3399,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - beats.js: Hold the ground fails if the ring isn't filled in 90 s (HOLD_LIMIT): "The ring faded.", the event reads missed and the level goes on to its finale. The panel shows the seconds left; a guest gets the clock in the event state.
 - main.js (test only): window.__beginRun for the playtest bot.
 - Tests: wheel wraps both ways; a hold left alone fails at 90 s; recap shows "Inkcap (shot)"; dg0 [82,[],[]], perr clean, lobby fine; village and level stills after three trips home render normally.
+
+## 363. Psiloshards go into guns
+- The user: a psiloshard just slots into a gun, five at most, +10% damage with that gun each, instead of making mods greater.
+- mods.js: SHARD_GUN_MAX 5, SHARD_GUN_DMG 0.10 (GREATER_* gone). Drop rate unchanged (1 in 20,000 kills).
+- meta.js: S.gunShards[gun]; gunShards, shardDmg, slotShard (one from the pouch), unslotShard (back to the pouch, free, to go in another gun). Greater mods and greater hybrids are gone: makeHybrid no longer makes one. Migration (S.shardV 1): each greater mod gives its shard back, a greater hybrid two, with a note.
+- player.js: the gun in hand gets +10% Damage a shard (added like the other damage bonuses, e.g. the gun level's). The greater damage on mods, keystones, hybrids, body and spell mods is gone.
+- Lectern: the Psiloshards tab is gone. Each gun's page has a PSILOSHARDS box under Evolve: five sockets, the damage it gives, "Slot a psiloshard" and "Take one out". The gun list shows "n shards", the top line how many you hold. Mutation Bench: a "Psiloshards n of 5, +x% damage with this gun" line under the hybrids. The pick-up text: "Slot it into a gun at the Lectern: +10% damage."
+- Test r363: a save with two greater mods and a greater hybrid plus 1 shard migrates to 5 shards, nothing greater; three slotted then one taken out; DPS sheet x1.20 with two shards on a level 1 gun; the slot caps at 5. Stills r363_a (Lectern), r363_b (bench). dg0 [82,[],[]], perr clean, lobby fine.

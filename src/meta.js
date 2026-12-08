@@ -13,7 +13,7 @@ import { MAT, PIECE, JEWEL_MAX, rankCost, rankMods } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, GREATER_DMG, GREATER_SHARDS, GREATER_HY_SHARDS } from './mods.js';
+import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
@@ -402,6 +402,12 @@ export const Meta = {
       const back = Math.round(((S.bindings || 0) * BIND_SPORES + (S.shards || 0) * SHARD_SPORES + (S.ap | 0) * AP_SPORES) / 10);
       if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Spores are the only currency now: the Lectern takes spores. Your bindings, shards and ascension points became ${back.toLocaleString()} spores.`); }
       S.bindings = 0; S.shards = 0; S.ap = 0; S.curV = 2; dirty = true;
+    }
+    if ((S.shardV | 0) < 1) {   // (NOTES 363) greater mods are gone: each gives back its psiloshard (a greater hybrid two)
+      let back = Object.keys(S.greater || {}).length; delete S.greater;
+      if (S.hybrid) for (const g of Object.keys(S.hybrid)) for (const H of [].concat(S.hybrid[g] || [])) if (H && H.g) { back += 2; delete H.g; }
+      if (back > 0) { S.shards = (S.shards || 0) + back; S.notes = (S.notes || []).concat(`Psiloshards now go into guns at the Lectern: each one is +10% damage with that gun, up to five a gun. Your greater mods went back to normal and you got ${back} psiloshard${back === 1 ? '' : 's'} back.`); }
+      S.shardV = 1; dirty = true;
     }
     if ((S.dmgV | 0) < 1) {
       const ranks = (lv) => { let c = 0; for (let r = 1; r < lv; r++) c += modCost(r); return c; }; let back = 0;
@@ -853,13 +859,12 @@ export const Meta = {
   rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); if (r + 1 >= JEWEL_MAX) this.bump('jewel3'); dirty = true; this.save(); return true; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   shards() { return S.shards || 0; }, addShards(n) { if (practice && n > 0) return; S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
-  // (NOTES 334) greater mods. S.greater[id] stays with the mod for good (a spare that takes its place, or a copy found again,
-  // is greater too); a hybrid's is H.g. The damage they add: GREATER_DMG at the top rank, a share of it below.
-  greater(id) { return !!(S.greater && S.greater[id]); },
-  greaterDmg(id, lv) { if (!this.greater(id)) return 0; const M = modOf(id); return GREATER_DMG * (M && M.key ? 1 : Math.min(MOD_MAX, lv === undefined ? this.modLevel(id) : lv) / MOD_MAX); },
-  hyGreaterDmg(H, lv) { return H && H.g ? GREATER_DMG * Math.min(HYBRID_MAX, lv === undefined ? H.lv : lv) / HYBRID_MAX : 0; },
-  enhanceMod(id) { if (!this.modLevel(id) || !modOf(id) || this.greater(id) || this.shards() < GREATER_SHARDS) return false; S.shards -= GREATER_SHARDS; S.greater = S.greater || {}; S.greater[id] = 1; this.bump('greaterMade'); dirty = true; this.save(); return true; },
-  enhanceHybrid(gun, i = 0) { const H = this.hybridsOf(gun)[i]; if (!H || H.g || this.shards() < GREATER_HY_SHARDS) return false; S.shards -= GREATER_HY_SHARDS; H.g = 1; this.bump('greaterMade'); dirty = true; this.save(); return true; },
+  // (NOTES 363) psiloshards go into guns: S.gunShards[gun], up to SHARD_GUN_MAX, each SHARD_GUN_DMG more damage with that gun.
+  // One can be taken out again, back to the pouch, to go in another gun.
+  gunShards(gun) { return Math.min(SHARD_GUN_MAX, (S.gunShards && S.gunShards[gun]) | 0); },
+  shardDmg(gun) { return this.gunShards(gun) * SHARD_GUN_DMG; },
+  slotShard(gun) { if (!gun || this.shards() < 1 || this.gunShards(gun) >= SHARD_GUN_MAX) return false; S.shards -= 1; S.gunShards = S.gunShards || {}; S.gunShards[gun] = this.gunShards(gun) + 1; this.bump('shardsSlotted'); dirty = true; this.save(); return true; },
+  unslotShard(gun) { if (!gun || this.gunShards(gun) < 1) return false; S.gunShards[gun] -= 1; if (!S.gunShards[gun]) delete S.gunShards[gun]; S.shards = (S.shards || 0) + 1; dirty = true; this.save(); return true; },
   // a gun's hybrids: a list of { a, b, lv }. Each is made for good and takes one of the gun's mod slots; the two mods go back to rank 1.
   // (NOTES 313) a gun can hold as many as it has mod slots (and always at least one)
   hybridsOf(gun) { const H = S.hybrid && S.hybrid[gun]; return Array.isArray(H) ? H : H ? [H] : []; },
@@ -867,8 +872,7 @@ export const Meta = {
   canHybrid(gun) { const n = this.hybridsOf(gun).length; return n === 0 || n < this.gunSlots(gun); },
   makeHybrid(gun, a, b) {
     const A = modOf(a), B = modOf(b); if (!gun || !this.canHybrid(gun) || !A || !B || a === b || A.body || B.body || this.modLevel(a) < MOD_MAX || this.modLevel(b) < MOD_MAX) return false;
-    const g = this.greater(a) && this.greater(b) ? 1 : 0;   /* (NOTES 334) two greater mods make a greater hybrid; a greater mod bound in is used up, greatness and all */
-    S.hybrid = S.hybrid || {}; S.hybrid[gun] = this.hybridsOf(gun).concat([g ? { a, b, lv: 1, g } : { a, b, lv: 1 }]); if (S.greater) { delete S.greater[a]; delete S.greater[b]; }
+    S.hybrid = S.hybrid || {}; S.hybrid[gun] = this.hybridsOf(gun).concat([{ a, b, lv: 1 }]);
     if (S.modsGun && S.modsGun[gun]) S.modsGun[gun] = this.modsOn(gun);   // (NOTES 301) it takes a slot: the last mod fitted comes off if they were all full
     for (const id of [a, b]) { if (this.modSpare(id) > 0) { S.modSpare[id]--; S.mods[id] = 1; } else delete S.mods[id]; this.unfitEverywhere(id); }   // used up (NOTES 127): a spare copy, if there is one, takes its place at rank 1
     this.bump('hybrids'); dirty = true; this.save(); return true;
