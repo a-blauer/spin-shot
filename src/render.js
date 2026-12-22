@@ -85,9 +85,9 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, cloth = false, metal = 0 } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, cloth = false, metal = 0, hide = false } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
@@ -97,8 +97,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ; varying float vGr;
-      #ifdef LX_CLOTH
+      #if defined(LX_CLOTH) || defined(LX_HIDE)
         varying vec3 vP;
+      #endif
+      #ifdef LX_HIDE
+        attribute vec3 aRest;
       #endif
       #if defined(LX_LEAF) || defined(LX_WATER)
         attribute float aKind; varying float vKind;
@@ -114,6 +117,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         vec4 p = vec4(position, 1.0); vJ = 0.5;
         #ifdef LX_CLOTH
           vP = position;
+        #endif
+        #ifdef LX_HIDE
+          vP = aRest;
         #endif
         vec3 n = normal;
         #ifdef USE_INSTANCING
@@ -182,8 +188,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return smoothstep(0.2, 0.8, lit);
       }
       uniform vec4 uSurf; uniform vec3 uBlCap; uniform vec3 uBlFlesh; uniform vec3 uBlGlow; varying float vJ;
-      #ifdef LX_CLOTH
+      #if defined(LX_CLOTH) || defined(LX_HIDE)
       uniform highp sampler3D uRnd; varying vec3 vP;
+      #ifdef LX_HIDE
+        uniform vec2 uHide; uniform vec3 uVein;
+      #endif
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       #endif
       #ifdef LX_SURF
@@ -248,10 +257,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               else { vec3 sq = vec3(vW.x, 0.0, vW.z) * 0.0165; sq += (svn(sq * 7.0) - 0.5) * 0.16; vec2 st = scell2(sq.xz); float r = 0.06 + 0.13 * fract(st.y * 13.7), on = step(0.8, st.y) * fine;   // stones trodden into it, lit on top and dark at the foot
                 col = mix(col, col * 0.66, on * (1.0 - smoothstep(r + 0.03, r + 0.09, st.x))); col = mix(col, vec3(dot(col, vec3(0.4, 0.4, 0.2))) * 1.35 + 0.03, on * (1.0 - smoothstep(r - 0.02, r + 0.01, st.x)));
                 float gr = svn(vec3(vW.x * 0.021 + vW.z * 0.013, 0.0, vW.z * 0.024 - vW.x * 0.011)) * 0.6 + svn(vec3(vW.x * 0.05 - vW.z * 0.031, 3.0, vW.z * 0.047 + vW.x * 0.029)) * 0.4; col *= 1.0 + (smoothstep(0.42, 0.47, gr) * 0.5 + smoothstep(0.55, 0.6, gr) * 0.5 - 0.5) * 0.12 * fine; }
-            } else if (brown && sat > 0.28 && mxc < 0.72) {   // timber: long grain, a ring here and there
+            } else if ((brown || (!green && col.r > col.b * 1.04 && mxc < 0.42)) && sat > 0.28 && mxc < 0.72) {   // timber: long grain, a ring here and there
               vec3 q = up ? vec3(vW.x * 0.02, vW.y * 0.1, vW.z * 0.16) : vec3(vW.x * 0.14, vW.y * 0.016, vW.z * 0.14); float gr = svn(q), g2 = svn(q * 2.7 + 5.0);
               col *= 1.0 - (smoothstep(0.035, 0.0, abs(gr - 0.5)) * 0.16 + step(0.66, g2) * 0.07) * fine;
-            } else if (sat < 0.3 && mxc > 0.16) {   // stone and plaster: pits and pale chips
+            } else if (sat < 0.3 && mxc > 0.03) {   // stone and plaster: pits and pale chips
               float c1 = svn(vW * 0.07), c2 = svn(vW * 0.19 + 11.0); col *= 1.0 - (smoothstep(0.62, 0.66, c1) * step(0.45, c2) * 0.1 - smoothstep(0.7, 0.74, c2) * 0.06) * fine;
             }
           }
@@ -275,6 +284,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
         n = normalize(n + nBend);   // two-sided cloth, and sculpted shapes lit the same whichever way they are wound
+        #ifdef LX_HIDE
+          vec3 hideGlow; { vec3 q = vP * uHide.x; float big = svn(q * 1.7 + 2.0), mid = svn(q * 6.0), sm = svn(q * 19.0); col *= 0.76 + 0.26 * big + 0.16 * mid + 0.1 * sm; col *= 1.0 - 0.3 * smoothstep(0.66, 0.8, svn(q * 9.0 + 5.0)); n = normalize(n + (vec3(svn(q * 8.0), svn(q * 8.0 + 17.0), svn(q * 8.0 + 31.0)) - 0.5) * 0.35);
+            float a = abs(svn(q * 2.3 + (mid - 0.5) * 0.5 + 7.0) * 2.0 - 1.0), on = smoothstep(0.5, 0.72, svn(q * 0.9 + 3.0)), pulse = 0.45 + 0.55 * sin(uSurf.w * 1.6 - (vP.y + vP.z * 0.6) * uHide.x * 3.0); float vein = smoothstep(0.07, 0.015, a) * on; hideGlow = uVein * vein * (0.35 + 0.65 * max(0.0, pulse)) * (1.0 - smoothstep(0.55, 0.8, max(col.r, max(col.g, col.b)))); col *= 1.0 - 0.35 * smoothstep(0.16, 0.05, a) * on; }
+        #endif
         float ndl = dot(n, sunDir);
         float band = smoothstep(-0.03, 0.07, ndl);
         #ifdef LX_CLOTH   // (NOTES 369) a gnome up close: cloth, felt and hair. Cloudy wear, fibres running down it, a soft turn from light to shade, fuzz at the edge
@@ -293,6 +306,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0);
         c *= mix(1.0, litTint.a, top * band);
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        #ifdef LX_HIDE   // (NOTES 370) a Behemoth's hide: mottled, pitted, veins with light moving in them, wet where it is wet, and an edge of light that lifts it off the dark
+          { vec3 V = normalize(cameraPosition - vW); float fr = pow(1.0 - max(0.0, dot(n, V)), 2.6); c += (litTint.rgb * 0.34 + fogColor * 0.5) * (col * 1.4 + 0.06) * fr * 1.5;
+            c += hideGlow; if (uHide.y > 0.0) { float sp = pow(max(0.0, dot(n, normalize(V + vec3(0.25, 0.85, 0.35)))), 36.0); c += (litTint.rgb * 0.6 + fogColor * 0.4) * smoothstep(0.35, 0.65, sp) * 0.4 * uHide.y; } }
+        #endif
         #ifdef LX_METAL   // (NOTES 369) bare metal shows what is round it: ground below, the pale far air, one bright band of sky
           { vec3 r = reflect(normalize(vW - cameraPosition), n); float up = r.y; vec3 sky = mix(fogColor * 1.05 + 0.08, litTint.rgb * vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), env = mix(mix(vec3(0.17, 0.155, 0.13), vec3(0.42, 0.37, 0.3), smoothstep(-0.9, -0.05, up)), sky, smoothstep(-0.1, 0.12, up));
             env += vec3(0.75, 0.72, 0.66) * smoothstep(0.3, 0.36, up) * (1.0 - smoothstep(0.5, 0.6, up)) * (0.35 + 0.65 * band); vec3 tint = mix(vec3(0.5), col / max(0.06, max(col.r, max(col.g, col.b))), 0.75);

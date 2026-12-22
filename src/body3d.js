@@ -21,9 +21,7 @@ import { thin, Eye } from './lod.js';
 import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL } from './render.js';
 import { gearGeos, armorAnchors, barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
-import { IronhideRig } from './ironhide.js';
 import { BLIGHT, blightMaterial, blightOutlineMaterial, strainRGB } from './blight.js';
-const CUSTOM = new Set();   // creatures with a hand-sculpted body instead of one raised from their art
 
 const D2R = Math.PI / 180;
 const DEPTH = { Body: 0.82, Head: 1.0, ArmFront: 1.0, ArmBack: 1.0, LegFront: 1.0, LegBack: 1.0, Tail: 0.85, WingFront: 0.14, WingBack: 0.14, Prop: 0.4 };
@@ -218,7 +216,7 @@ function hullPoints(geo) {
   return out.map((i) => new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)));
 }
 // how a body goes down: the many-legged and the shelled on their backs, beasts on their sides, the rooted and the robed in a heap
-const OVER = new Set(['Cogspider', 'Creeper', 'B_Devourer', 'B_Carapace']), SIDE = new Set(['B_Reaper', 'B_BroodMother']), HEAP = new Set(['B_MirrorQueen', 'WeepingWidow', 'BogToadstool', 'BoilerPuff', 'GlowwormLurker', 'B_Toad']);
+const OVER = new Set(['Cogspider', 'Creeper', 'B_Devourer', 'B_Carapace']), SIDE = new Set(['B_Barkhide', 'B_Reaper', 'B_BroodMother']), HEAP = new Set(['B_MirrorQueen', 'WeepingWidow', 'BogToadstool', 'BoilerPuff', 'GlowwormLurker', 'B_Toad']);
 function deathWay(b, c) { return !b.sculpted ? 'fall' : OVER.has(c) ? 'over' : HEAP.has(c) ? 'heap' : b.beast || SIDE.has(c) ? 'side' : b.hasLegs ? 'fall' : b.leanK === 0 ? 'heap' : 'air'; }
 // the lowest points of a part (a band at the bottom of it, thinned to a few) for keepOnFloor()
 function contactPoints(geo) {
@@ -290,7 +288,7 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; } for (const R of CUSTOM) R.frame(); if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+  FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; } if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
 export function bodies3dEnd() {
   if (GEAR) for (const k in GEAR) { const G = GEAR[k]; G.mesh.count = G.n; if (G.n) G.mesh.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
@@ -349,12 +347,12 @@ export class Body3D extends Puppet {
     const B = this.parts.find((p) => p.role === 'Body') || this.parts[0];
     this.bodyR = Math.max(18, B.size[0] * 0.42) * scale;
     this.yaw3 = Math.random() * 6.283;
-    if (creature === 'Ironhide' && SCENE) { try { this.custom = new IronhideRig(SCENE); CUSTOM.add(this.custom); this.plates = 4; } catch (e) { this.custom = null; if (typeof window !== 'undefined') window.__ihErr = String(e && e.stack || e).slice(0, 300); } }
+    if (creature === 'B_Barkhide') this.plates = 4;
   }
   setStrain(i) { if (this.creature === 'B_Furnace') i = 4; this.strain = i; this.strainC = strainRGB(i); }   // the Furnace burns: it is Char whatever stretch it turns up in
   // ---- hit shapes: the drawn body itself. Each part's surface is cut into small boxes (sliceBoxes), in the part's own frame, so a shot hits what it is seen to hit, limb by limb (and the head is the Head part).
   // Posed once a frame; hitBound() is the upright cylinder round all of it, for a cheap first test.
-  hitReady() { return this.is3D && !!this.feet && (!!this.custom || !!this.kind); }
+  hitReady() { return this.is3D && !!this.feet && !!this.kind; }
   hitPose() {
     const key = FRAME + this.feet.x * 7.1 + this.feet.y * 3.3 + this.feet.z * 1.7 + this.yaw3 + (this.deathT || 0);
     if (this._hk === key && this._hs) return this._hs;
@@ -377,23 +375,9 @@ export class Body3D extends Puppet {
     }
     this._hb = { r, y0, y1 }; return hs;
   }
-  hitBound() { if (this.custom) { this.rigPose(); return this._hb; } this.hitPose(); return this._hb; }
-  // the hand-built rig (Old Barkhide) is hit on its own meshes: posed as drawn, then raycast (one creature, a few meshes)
-  rigPose() {
-    const key = FRAME + this.feet.x * 7.1 + this.feet.y * 3.3 + this.feet.z * 1.7 + this.yaw3 + (this.deathT || 0); if (this._hk === key && this._hb) return;
-    this._hk = key; this.rootMatrix(); this.custom.pose(this, _root, (this.heightCm / Math.max(1e-3, this.baseScale)) / 180); this.custom.root.updateMatrixWorld(true);
-    const bx = (this._rbx || (this._rbx = new THREE.Box3())).setFromObject(this.custom.root);
-    this._hb = { r: Math.max(Math.abs(bx.min.x - this.feet.x), Math.abs(bx.max.x - this.feet.x), Math.abs(bx.min.z - this.feet.z), Math.abs(bx.max.z - this.feet.z)) * 1.42, y0: bx.min.y, y1: bx.max.y };
-  }
-  rigRole(obj) { for (let o = obj; o; o = o.parent) if (o === this.custom.head) return 'Head'; return 'Body'; }
+  hitBound() { this.hitPose(); return this._hb; }
   // the nearest part a ray meets: { t, role } (t along d, as d is given), or null. pad widens every box (world units)
   rayParts(o, d, maxT, pad = 0) {
-    if (this.custom) {   // a broad shot (pad) tries its edges too: four more rays, pad out to the sides
-      this.rigPose(); _rd.set(-d.z, 0, d.x).normalize(); if (_rd.lengthSq() < 0.5) _rd.set(1, 0, 0); _ro.crossVectors(d, _rd).normalize();
-      let best = null; const offs = pad > 0 ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 0]];
-      for (const [a, b] of offs) { _p.copy(o).addScaledVector(_rd, a * pad).addScaledVector(_ro, b * pad); _rc.set(_p, d); _rc.far = best ? best.t : maxT;
-        const h = _rc.intersectObject(this.custom.root, true).find((q) => q.object.visible); if (h && (!best || h.distance < best.t)) best = { t: h.distance, role: this.rigRole(h.object) }; }
-      return best; }
     const hs = this.hitPose(); let best = null;
     for (const h of hs) {
       _ro.copy(o).applyMatrix4(h.I); _rd.copy(o).add(d).applyMatrix4(h.I).sub(_ro);   // the ray in the part's frame (same t)
@@ -420,6 +404,12 @@ export class Body3D extends Puppet {
     this.rootMatrix(); this.partMatrix(P, _m); _m.premultiply(_root); const q = new THREE.Quaternion(); _m.decompose(_v, q, _s);
     const ax = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
     P.fly = { p: at.clone(), v: vel.clone(), q, ax, w: 6 + Math.random() * 8, rest: false };
+  }
+  // (NOTES 370) Old Barkhide's shelves break off from the back forward: n are left on, the rest go flying
+  shed(n) {
+    if (this.plates === undefined || n >= this.plates) return null; let at = null; this.rootMatrix();
+    for (const P of this.parts) { const k = P.role.startsWith('Plate') ? +P.role.slice(5) : -1; if (k < n || P.fly) continue; at = this.partWorld(P); const s = Math.random() < 0.5 ? -1 : 1; this.fling(P, at, new THREE.Vector3(this.right.x * s * 420, 760, this.right.z * s * 420)); }
+    this.plates = n; return at;
   }
   flyTick(dt) {
     if (!this.feet) return;
@@ -517,6 +507,7 @@ export class Body3D extends Puppet {
       case 'Body': if (!this.jointed) roll = this.bodyRot * 0.25; break;
       case 'WingFront': case 'WingBack': { if (this.dying) { const A = Math.min(1, this.deathT / 0.4); roll = side * (-20 + 38 * A); yaw = side * 24 * A; fwd = -6; break; }   // (NOTES 366) a big creature beats its wings slowly, down hard and up soft
         const big = (this.heightCm || 100) > 220, w = T * (big ? 4.6 : 11), f = big ? Math.sin(w + 0.45 * Math.sin(w)) : Math.sin(w); roll = -side * (f * 30 - 6); yaw = side * ((big ? 6 : 20) + (big ? Math.cos(w) * 9 : f * 16)); fwd = -6; break; }
+      case 'Plate0': case 'Plate1': case 'Plate2': case 'Plate3': break;   // shelves grown to the back: they go where the trunk goes
       case 'Tail': yaw = Math.sin(T * 3.5 + P.phase) * 22 + sw * 16 * st; pitch = 12 + Math.sin(T * 2 + P.phase) * 6; fwd = -8; break;
       default: roll = side * (Math.sin(T * 1.4 + P.phase) * 4 + sw * 6 * st - this.windup * 16 + this.lunge * 10); pitch = -this.windup * 50 + this.lunge * 60 - (this.reach || 0) * 20; fwd = 4; break;
     }
@@ -576,7 +567,6 @@ export class Body3D extends Puppet {
       const d2 = _sph.center.distanceToSquared(CAMP), fd = FAR_D / Eye.k; far = d2 > (fd + h) * (fd + h); vfar = d2 > (fd * 2.3 + h * 2) * (fd * 2.3 + h * 2); }   // a big creature switches later
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     this.rootMatrix();
-    if (this.custom) { this.custom.pose(this, _root, (this.heightCm / Math.max(1e-3, this.baseScale)) / 180); return; }
     if (this.sculpted) this.keepOnFloor();
     for (let i = 0; i < this.parts.length; i++) {
       const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly)) continue;
@@ -642,7 +632,7 @@ export function bodies3dAudit(creature) {
 
 // for checking hit shapes against the bodies drawn: one creature's posed surface in world space, part by part (sampled)
 export function bodyPoints(B, per = 300) {
-  if (!B || !B.is3D || !B.kind || !B.feet || B.custom) return null; B.rootMatrix(); if (B.sculpted) B.keepOnFloor();
+  if (!B || !B.is3D || !B.kind || !B.feet) return null; B.rootMatrix(); if (B.sculpted) B.keepOnFloor();
   const out = [];
   for (let i = 0; i < B.parts.length; i++) {
     const P = B.parts[i], K = B.kind[i]; if (!K || !P.visible || P.fly) continue;
@@ -654,8 +644,7 @@ export function bodyPoints(B, per = 300) {
 // for checking hit shapes: what a ray from o along d meets first on the drawn body, and which part (null: nothing)
 const _rc = new THREE.Raycaster(), _rcMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 export function bodyRay(B, o, d, far = 1e5) {
-  if (B && B.custom && B.feet) { B.rigPose(); _rc.set(o, d); _rc.far = far; const h = _rc.intersectObject(B.custom.root, true).find((q) => q.object.visible); return h ? { t: h.distance, role: B.rigRole(h.object), y: h.point.y } : null; }
-  if (!B || !B.is3D || !B.kind || !B.feet || B.custom) return null; B.rootMatrix(); if (B.sculpted) B.keepOnFloor();
+  if (!B || !B.is3D || !B.kind || !B.feet) return null; B.rootMatrix(); if (B.sculpted) B.keepOnFloor();
   if (!B._rcM) B._rcM = []; let best = null; _rc.set(o, d); _rc.far = far;
   for (let i = 0; i < B.parts.length; i++) {
     const P = B.parts[i], K = B.kind[i]; if (!K || !P.visible || P.fly) continue;

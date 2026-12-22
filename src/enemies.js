@@ -884,7 +884,7 @@ export class Enemy {
     this.dead = true;
     if (this.isBoss && this.boss.tier) deathX(this);
     const G = this.game, loc = this.pos.clone();
-    this.bossFall = this.isBoss && this.puppet.is3D && !this.puppet.custom && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
+    this.bossFall = this.isBoss && this.puppet.is3D && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
     this.gibbed = !this.bossFall && (this.isBoss || this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3));
     const hitDir = this.lastHitDir.lengthSq() < 1e-4 ? new THREE.Vector3(0, 1, 0) : this.lastHitDir.clone().normalize();
     if (headshot && !this.gibbed && !this.bossFall) {

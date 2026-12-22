@@ -6,6 +6,9 @@
 // bones have not moved since the last one is skipped, and a vertex that follows one bone takes the short way.
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
+import { bakeAO } from './ao.js';
+// (NOTES 370) each one's hide: how fine its grain is, the light in its veins, how wet it is
+const HIDE = { mold: [0.0011, [0.45, 0.95, 0.15], 0], hive: [0.0036, [0.75, 0.95, 0.2], 0.5], bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.0042, [1, 0.3, 0.5], 0.25], wither: [0.0042, [0.95, 0.62, 0.2], 0] };
 
 const CACHE = new Map();
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -14,6 +17,7 @@ export function loadRig(name) {
     const pos = new Int16Array(bytes(j.pos).buffer), nrm = new Int8Array(bytes(j.nrm).buffer), col = bytes(j.col), n = j.n;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
     for (let i = 0; i < n * 3; i++) { P[i] = pos[i]; N[i] = nrm[i] / 127; C[i] = col[i] / 255; }
+    try { bakeAO(P, N, C); } catch (e) { /* as painted */ }
     return { name, bones: j.bones, n, P, N, C, bi: bytes(j.bi), bw: bytes(j.bw), idx: new Uint32Array(bytes(j.idx).buffer), points: j.points || {} };
   }).catch((e) => { console.warn('beh_' + name + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
   return CACHE.get(name);
@@ -27,7 +31,8 @@ export class Rigged {
     this.pos.setUsage(THREE.DynamicDrawUsage); this.nrm.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.pos); g.setAttribute('normal', this.nrm); g.setAttribute('color', new THREE.BufferAttribute(D.C, 3)); g.setIndex(new THREE.BufferAttribute(D.idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    this.mesh = new THREE.Mesh(g, toonMaterial({ vcol: true })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
+    const H = HIDE[D.name]; g.setAttribute('aRest', new THREE.BufferAttribute(D.P, 3)); const mat = toonMaterial({ vcol: true, hide: !!H }); if (H) { mat.uniforms.uHide = { value: new THREE.Vector2(H[0], H[2]) }; mat.uniforms.uVein = { value: new THREE.Vector3(...H[1]) }; }
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     this.inv = D.bones.map(() => new THREE.Matrix4()); this.M = new Float32Array(D.bones.length * 12); this._m = new THREE.Matrix4(); this.bound = false;
     this.w = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) this.w[i] = D.bw[i] / 255;
     this.one = new Uint8Array(n); for (let i = 0; i < n; i++) this.one[i] = D.bw[i * 4] === 255 ? 1 : 0;   // follows a single bone

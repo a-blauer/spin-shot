@@ -152,7 +152,7 @@ export function hitX(E, dmg, fromDir, headshot) {
       const left = M.plates / 4, open = E.exposedT > 0;
       if (open) {
         M.chip = (M.chip || 0) + dmg;
-        if (M.plates > 0 && M.chip > E.maxHealth * 0.06) { M.chip = 0; M.plates--; if (E.puppet.plates !== undefined) E.puppet.plates = M.plates; say(E, M.plates ? `A PLATE CRACKS OFF  -  ${M.plates} LEFT` : 'THE LAST PLATE IS GONE', [1, 0.8, 0.4]); G.audio.playAt('S_ShieldBreak', E.pos, 1, 0.8); G.fx.sparks(E.pos.clone().add(V3(0, E.half * 0.6, 0)), V3(0, 1, 0), [1, 0.7, 0.3], 30); }
+        if (M.plates > 0 && M.chip > E.maxHealth * 0.06) { M.chip = 0; M.plates--; const at = E.puppet.shed ? E.puppet.shed(M.plates) : null; if (at) { G.fx.withSap(E.sap, () => G.fx.gibs(at, E.bodyColor, E.bodyScale, 8)); } say(E, M.plates ? `A PLATE CRACKS OFF  -  ${M.plates} LEFT` : 'THE LAST PLATE IS GONE', [1, 0.8, 0.4]); G.audio.playAt('S_ShieldBreak', E.pos, 1, 0.8); G.fx.sparks(E.pos.clone().add(V3(0, E.half * 0.6, 0)), V3(0, 1, 0), [1, 0.7, 0.3], 30); }
         return dmg;
       }
       if (!(E.xSay > G.time) && left > 0) { E.xSay = G.time + 0.9; say(E, 'ARMOURED  -  MAKE IT MISS A CHARGE', [0.7, 0.75, 0.8]); }
