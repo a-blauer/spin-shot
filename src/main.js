@@ -704,11 +704,11 @@ window.__charSheet = (base, slot, view, cols0) => {
 // shown in the middle of the screen when you pick the piece up (loot.js)
 window.__cosPic = (slot, id) => {
   try {
-    const VW = { head: [0, 170, 300, 166, 0.45], face: [0, 160, 200, 160, 0.3], torso: [0, 130, 340, 128, 0.5], legs: [0, 48, 340, 42, 0.5], back: [0, 135, 440, 130, 2.6], full: [0, 125, 640, 115, 0.5] };
+    const VW = { head: [0, 172, 330, 168, 0.45], face: [0, 134, 230, 130, 0.3], torso: [0, 104, 270, 98, 0.4], legs: [0, 40, 210, 34, 0.6], back: [0, 118, 400, 108, 2.6], full: [0, 125, 640, 115, 0.5] };
     const view = { hat: 'head', hatcol: 'head', hatpat: 'head', hattip: 'head', hair: 'head', face: 'face', nose: 'face', blush: 'face', beard: 'face', stache: 'face', haircol: 'face', tone: 'face', outfit: 'torso', gloves: 'torso', neck: 'torso', shoulder: 'torso', waist: 'torso', legs: 'legs', boots: 'legs', back: 'back' }[slot] || 'full', V = VW[view];
     const cw = 320, ch = 380; ensureLock(); lockR.setSize(cw, ch, false);
     const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(V[0], V[1], V[2]); cam.lookAt(0, V[3], 0);
-    const sc = new THREE.Scene(), c3 = compactCharacter(buildCharacter(Object.assign({}, Meta.look(), { [slot]: id }))); c3.rotation.y = V[4]; animateCharacter(c3, 0, 0, { preview: true }); sc.add(c3);
+    const sc = new THREE.Scene(), c3 = compactCharacter(buildCharacter(Object.assign({}, Meta.look(), ['outfit', 'neck', 'waist'].includes(slot) && !['none', 'short'].includes(Meta.look().beard) ? (slot === 'neck' ? { beard: 'none', stache: 'none' } : { beard: 'short' }) : {}, { [slot]: id }))); c3.rotation.y = V[4]; animateCharacter(c3, 0, 0, { preview: true, rest: true }); sc.add(c3);
     lockR.render(sc, cam); const out = document.createElement('canvas'); out.width = cw; out.height = ch; out.getContext('2d').drawImage(lockCanvas, 0, 0, cw, ch);
     lockR.setSize(LW, LH, false); return out.toDataURL('image/png');
   } catch (e) { return null; }
@@ -729,7 +729,7 @@ window.__lookSheet = (list, cols = 6, cw = 240, ch = 320) => {
   return out.toDataURL('image/jpeg', 0.85);
 };
 // test hook: heads framed the way the NOSE AND BEARD page frames them. list: [{ label, look, yaw, dist, dy }]
-window.__buildChar = buildCharacter;
+window.__buildChar = buildCharacter; window.__COS = () => COSMETICS;
 window.__faceSheet = (list, cols = 6, cw = 260, ch = 260) => {
   const out = document.createElement('canvas'); out.width = cw * cols; out.height = ch * Math.ceil(list.length / cols);
   const g = out.getContext('2d'); g.fillStyle = '#3a2430'; g.fillRect(0, 0, out.width, out.height);

@@ -176,7 +176,7 @@ function armKit() {
   const L = Meta.lookStr(); if (ARMKIT && ARMKIT.look === L) return ARMKIT.kit;
   let kit = null;
   try {
-    const body = buildCharacter(Meta.look(), {}), RR = body.userData.rig; if (RR.gun) RR.gun.removeFromParent();
+    const body = buildCharacter(Meta.look(), { vm: true }), RR = body.userData.rig; if (RR.gun) RR.gun.removeFromParent();
     for (const s of ['L', 'R']) RR['hand' + s].removeFromParent();
     const pick = (slot) => (COSMETICS[slot] || []).find((it) => it.id === Meta.look()[slot]) || {}, cloth = new THREE.Color(pick('outfit').style === 'singlet' ? (pick('tone').c != null ? pick('tone').c : 0xe2b48a) : Meta.skin().sleeve);   // what the upper sleeve is made of
     kit = { slL: RR.sleeveL, slR: RR.sleeveR, wrL: RR.wristL, wrR: RR.wristR, aK: RR.sleeveR.scale.y || 1, cloth };
