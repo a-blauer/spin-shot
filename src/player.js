@@ -556,7 +556,7 @@ export class Player {
   // ------------------------------------------------------------------ movement
   updateMoveSpeed() {
     if (this.sliding) return;
-    let s = WalkSpeed * this.body.speed * (1 + Math.min(1, this.stat('MoveSpeed')) + (this.krT > 0 ? (this.krN || 0) * this.S.KillRush : 0) + this.haste + (this.wield ? 0.08 : 0)) * (this.meleeCharge > 0 ? 0.7 : 1);
+    let s = WalkSpeed * this.body.speed * (1 + Math.min(1, this.stat('MoveSpeed')) + (this.krT > 0 ? (this.krN || 0) * this.S.KillRush : 0) + this.haste + (this.game.descent && this.game.descent.rule ? this.game.descent.rule.hasteK() : 0) + (this.wield ? 0.08 : 0)) * (this.meleeCharge > 0 ? 0.7 : 1);
     if (this.sprintHeld && this.inFwd > 0.1 && !this.aiming) s *= SprintMult;
     if (this.aiming) s *= 0.7;
     s *= this.game.mech.slow(this);   // wading
@@ -1474,6 +1474,7 @@ export class Player {
     const range = this.meleeRange() * (thrust ? 1.5 : big ? 1.1 + 0.15 * chg : heavy ? 1.1 : 1), arc = thrust ? 40 : W.arc * (1 + this.stat('MeleeArc')) * (heavy ? 1.15 : 1);
     const T = this.meleeTargets(range, arc).slice(0, Math.round(this.meleeCleave() + (thrust ? 3 : big ? 1 + Math.round(2 * chg) : heavy ? 1 : 0)));
     if ((heavy || big) && this.S.BladeWave) this.bladeWave(W.dmg * this.meleePower() * 1.6 * this.S.BladeWave * (1 + 0.06 * Math.max(0, effRound(G.round) - 1)), T);
+    if (G.descent && G.descent.rule) G.shotAt(this.eye(), this.forward(), range, W.dmg * this.meleePower());   // (NOTES 377)
     if (!T.length) {
       const hit = G.phys.raycast(this.eye(), this.forward(), range);   // steel on stone
       if (hit) { G.fx.sparks ? G.fx.sparks(hit.point, hit.normal) : G.fx.flash(hit.point, lin(1, 0.8, 0.4), 30, 0.12, false); this.play('S_HitWall', 0.6, 1.1, 0.1); this.addShake(0.2); }
@@ -1851,7 +1852,7 @@ export class Player {
     const C = this.shotCtx = { sig, W, S, def: S.def, g: sg, echo, mult: 1, pierce: 0, chains: 0, last: wasLast, seen: new Set(), hits: 0, gen: 0 };
     if (!echo && this.spells) this.spells.pre(C);
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
-    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
+    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (G.descent && G.descent.rule ? G.descent.rule.hasteK() : 0) + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
     if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } if (this.imbue && --this.imbue.left <= 0) this.imbue = null; } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
@@ -1978,7 +1979,7 @@ export class Player {
     for (let guard = 0; guard < 16; guard++) {
       const wall = G.phys.raycast(from, dir, remaining);
       const wallD = wall ? wall.distance : remaining;
-      if (guard === 0) G.quest.shot(from, dir, wallD);
+      if (guard === 0) G.shotAt(from, dir, wallD, damage);
       let best = null, bestT = wallD;
       for (const E of G.enemies) {
         if (E.dead || ignore.has(E) || E.burrowed) continue;
@@ -2046,7 +2047,7 @@ export class Player {
     let E = null, bestT = wallD;
     for (const C of G.enemies) { if (C.dead) continue; const t = G.rayEnemy(start, dir, bestT, C, 25); if (t !== null && t < bestT) { bestT = t; E = C; } }
     const at = start.clone().addScaledVector(dir, bestT);
-    G.fx.arc(start, at, col);
+    G.fx.arc(start, at, col); G.shotAt(start, dir, bestT, damage);
     if (!E) { if (splash > 0) this.explodeAt(at, splash, damage * 0.6, 0.5, false, false, col, null); return; }
     const done = new Set([E]);
     this.dealDamage(E, damage, at, dir, E.headAt(at), 1, false, W.critBonus, W.burn, W.slow, W.moneyPerHit);
@@ -2265,7 +2266,7 @@ export class Player {
       if (dmg > 0) this.dealDamage(E, dmg * 0.5, E.pos.clone(), V3(0, 1, 0), false, 0.5, false); }
   }
   explodeAt(at, radius, damage, procCoef, fromProc, selfKnock, color, ignore, soft = false) {
-    this.game.quest.blast(at, radius);
+    this.game.blastAt(at, radius);
     const G = this.game;
     G.fx.explosion(at, radius, color, soft);
     if (soft) G.audio.playAt('S_Explosion', at, 0.35, 0.62, 0.08);   // a soft round (the Will-o'-Wisp) lands with a low, quiet pop (NOTES 168)
@@ -2310,7 +2311,7 @@ export class Player {
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15) * this.killCredit());   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
       const D = G.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1;
-      if (Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened
+      if (!E.noPay && Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened
     }
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
     this.addMoney(pay, true);
@@ -2982,6 +2983,7 @@ export class Player {
     const pick = left[Math.floor(Math.random() * left.length)]; grantLoot(this, { kind: 'mod', id: pick.id, name: pick.name });
   }
   sporeDrop(E) {
+    if (E.noPay) return;   // (NOTES 377) got up a second time, or a piece of one that has paid already
     const D = this.game.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : this.game.round || 1;   // (NOTES 283) a hard mode pays at its own power
     this.sporeAcc = (this.sporeAcc || 0) + sporesFor(E, pw); const n = Math.floor(this.sporeAcc);
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }

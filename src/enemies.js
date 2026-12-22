@@ -202,6 +202,7 @@ export class Enemy {
     }
     if (this.slowT > 0) m *= 1 - this.slowAmt;
     if (this.frenzyT > 0) m *= 1.4;
+    if (!this.isBoss && this.game.descent && this.game.descent.rule) m *= this.game.descent.rule.hordeK();
     if (this.rootT > this.game.time) m = this.isBoss ? m * 0.4 : 0;   // tied: going nowhere
     this.desiredSpeed = this.baseSpeed * m;
     this.moveDir.copy(dir);

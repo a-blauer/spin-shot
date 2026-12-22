@@ -105,6 +105,7 @@ export const Net = {
       on('k', fromHost((d) => this.onKill(d)));
       on('d', fromHost((d) => { if (d.to === this.me && this.game) this.game.player.receiveDamage(num(d.a, 0, 500), null, !!d.m, num(d.s, 0, 1), num(d.t, 0, 5), false, typeof d.n === 'string' ? d.n.slice(0, 60) : ''); }));
     }
+    on('rl', (d, m) => { const R = this.game && this.game.descent && this.game.descent.rule; if (R && (this.role === 'host' || m.peer === this.hostPeer)) R.net(d); });   // (NOTES 377) the level's own things
     on('ab', (d, m) => this.onAbility(d, m.peer));
     on('ob', (d, m) => this.onObjects(d, m.peer));   // (NOTES 339) the things a partner's abilities put in the world   // (NOTES 336) a partner's ability effects
     on('door', (d, m) => { if (d && Array.isArray(d.t)) { if (this.game && this.game.mech) this.game.mech.trapRemote(num(d.t[0], 0, 20) | 0); } else if (d && Array.isArray(d.a)) { if (this.game && this.game.audio.radio) this.game.audio.radio.net(d.a, !!m && m.peer === this.hostPeer); } else if (d && d.r) { if (this.role === 'host' && this.game && this.game.audio.radio) this.game.audio.radio.command(d.r === 1); } else if (Array.isArray(d.q)) { if (this.game) this.game.quest.apply(d.q.slice(0, 4).map((v, k) => (k ? num(v, 0, 999) : String(v).slice(0, 2)))); } else if (Array.isArray(d.m)) { if (this.game) this.game.mech.net(d.m); } else if (d && d.g != null) { if (this.role === 'host' && this.game && this.game.descent) this.game.descent.ready(m && m.peer || 'guest'); } else this.openDoorIdx(num(d.i, 0, 999)); });
@@ -169,6 +170,7 @@ export const Net = {
   // nearest living player to an enemy (host only); falls back to the local player
   targetOf(E) {
     const P = this.game.player;
+    { const L = this.game.descent && this.game.descent.rule && this.game.descent.rule.lure; if (L && !E.isBoss && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }   // (NOTES 377)
     { const L = P.lure; if (L && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }   // Decoy and Smoke Step
     if (this.role !== 'host' || !this.ghosts.size) return P;
     let best = P, bd = P.dead ? Infinity : E.pos.distanceToSquared(P.pos);
@@ -229,7 +231,7 @@ export const Net = {
     const g = this.game, all = g.enemies.filter((E) => !E.dead && !E.rangeTarget), n = Math.max(1, Math.ceil(all.length / 45));
     this.seq++;
     for (let i = 0; i < n; i++) {
-      this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0), E.bossIndex, E.affixes | 0,
+      this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0) | (E.risen ? 16 : 0) | (E.stone ? 32 : 0) | (E.noPay ? 64 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
         (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0]) });   // (NOTES 298) a raid part's own hit shape
     }
@@ -325,9 +327,9 @@ export const Net = {
       const id = num(r[0]); this.snap.ids.add(id);
       let E = g.enemies.find((e) => e.id === id);
       if (!E) {
-        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 15) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
+        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 127) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
         this.remoteSpawn = true;
-        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : fl & 8 ? 0.6 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true; if (fl & 8) E.swarm = true;
+        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : fl & 8 ? 0.6 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true; if (fl & 8) E.swarm = true; if (fl & 16) E.risen = true; if (fl & 32) E.stone = true; if (fl & 64) E.noPay = true;
         this.remoteSpawn = false;
         E.id = id; E.remote = true; E.netPos = E.pos.clone(); g.enemies.push(E);
         if (E.isBoss) { if (g.boss && !g.boss.dead && g.boss.bossIndex === E.bossIndex && g.boss.boss && g.boss.boss.mech === 'split') { E.splitRoot = g.boss.splitRoot || g.boss; E.introDone = true; E.splitRoot.splitMax = (E.splitRoot.splitMax || 0) + E.maxHealth; } else g.boss = E; }

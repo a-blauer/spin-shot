@@ -756,7 +756,7 @@ export class Hud {
       this.text(`${Math.floor(pr * 100)}%${boss && game.bossSpawned && pr < 1 ? '  BOSS' : ''}`, bx + bw + 12 * S, by + bh, 16 * S, 'rgba(242,232,213,0.85)', 'left', F_TXT, 700, 0.1);
     }
     // the job in hand on the way to the last boss: top right, out of the way
-    const Q = (game.quest && !(game.final && game.final.active) ? game.quest.hud() : null) || (game.descent && game.descent.beats && game.descent.level && game.phase === 'Round' ? game.descent.beats.hud() : null);   // (NOTES 279) a level's event
+    const Q = (game.quest && !(game.final && game.final.active) ? game.quest.hud() : null) || (game.descent && game.descent.beats && game.descent.level && game.phase === 'Round' ? game.descent.beats.hud() || (game.descent.rule ? game.descent.rule.panel() : null) : null);   // (NOTES 279) a level's event
     if (Q) {
       const g = this.g, rx = W - 40 * S, w = 330 * S, top = 34 * S;
       const hh = ((Q.prog ? 92 : 70) + (Q.how ? 24 : 0)) * S;

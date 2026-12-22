@@ -1,15 +1,6 @@
-import sys, os
+import sys
 from PIL import Image
-tag = sys.argv[1]
-for i in sys.argv[2].split(','):
-    o2 = Image.new('RGB', (8 * 300, 2 * 300))
-    for k in range(8):
-        f = f'out/anim/{tag}_{i}_{k}_side.png'
-        if os.path.exists(f): o2.paste(Image.open(f).resize((300, 300)), (k * 300, 0))
-    c = 0
-    for k in range(8, 12):
-        for v in ('side', 'front'):
-            f = f'out/anim/{tag}_{i}_{k}_{v}.png'
-            if os.path.exists(f): o2.paste(Image.open(f).resize((300, 300)), (c * 300, 300))
-            c += 1
-    o2.save(f'/tmp/anim_{tag}_{i}.jpg', quality=80)
+out=sys.argv[1]; fs=sys.argv[3:]; cols=int(sys.argv[2]); ims=[Image.open(f).convert('RGB') for f in fs]; w=min(760,ims[0].width); ims=[i.resize((w,int(i.height*w/i.width))) for i in ims]
+h=ims[0].height; S=Image.new('RGB',(w*cols,h*((len(ims)+cols-1)//cols)))
+for k,i in enumerate(ims): S.paste(i,((k%cols)*w,(k//cols)*h))
+S.save(out,quality=88)

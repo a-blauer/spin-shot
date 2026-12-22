@@ -53,7 +53,7 @@ const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.
 function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a gun on show (menus): its own block of cells, and its corners already in the gun's frame
   return new THREE.ShaderMaterial({
     defines: disp ? { DISPLAY: 1 } : {},
-    uniforms: { ...INF, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain }, uRnd: G.rnd, uOcc: Occ.tex, uOccLo: Occ.lo, uOccInv: Occ.inv, uOccCell: Occ.cell, uOccOn: Occ.on, ...(disp || {}) },
+    uniforms: { ...INF, uArt: G.art, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain }, uRnd: G.rnd, uOcc: Occ.tex, uOccLo: Occ.lo, uOccInv: Occ.inv, uOccCell: Occ.cell, uOccOn: Occ.on, ...(disp || {}) },
     vertexShader: /* glsl */`
       attribute float aEdge; attribute float aAO; varying float vE; varying float vA;
       uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying vec3 vNL;
@@ -66,7 +66,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
       precision highp sampler3D;
       uniform sampler3D uRnd; uniform sampler3D uOcc; uniform vec3 uOccLo; uniform vec3 uOccInv; uniform float uOccCell; uniform float uOccOn; varying float vE; varying float vA; varying vec3 vNL;
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
-      uniform vec3 uLxEye; uniform vec3 uLxEyeDir;
+      uniform vec3 uLxEye; uniform vec3 uLxEyeDir; uniform vec4 uArt;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
       uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT; uniform float uLegT;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
@@ -118,6 +118,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         if (uOccOn > 0.5) { vec3 nl = normalize(vNL), p0 = vL - uOccLo; float d1 = texture(uOcc, (p0 + nl * uOccCell * 1.6) * uOccInv).r, d2 = texture(uOcc, (p0 + nl * uOccCell * 4.2) * uOccInv).g;
           occ *= (1.0 - 0.62 * smoothstep(0.13, 0.5, d1)) * (1.0 - 0.45 * smoothstep(0.12, 0.6, d2)); }
         float worn = 0.0, scr = 0.0;
+        vec3 plain = base; float fine = uArt.x > 0.5 ? 0.3 : 1.0;   // (NOTES 378) a painted toy: a third of the grain, wear and grime
         if (uGlow < 0.01 && uGrain < 1.5) {
           if (uGrain < -0.5) { base *= 0.94 + 0.1 * svn(vL * 1.1); base = mix(base, base * vec3(1.05, 0.72, 0.6), (1.0 - occ) * 0.85); }   // a hand: warm where it is shut in
           else if (uGrain > 0.5) {   // timber: rings cut through lengthwise, pores, a darker figure here and there; pale where the edges are rubbed
@@ -132,6 +133,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
             base = mix(base, bare, worn * 0.75 + scr * 0.22 * metal); base = mix(base, base * vec3(0.66, 0.56, 0.46), (1.0 - occ) * 0.7);   // grime gathers where a rag does not reach
           }
         }
+        base = mix(plain, base, fine); if (uArt.x > 0.5 && uGlow < 0.01) { float g = dot(base, vec3(0.3, 0.55, 0.15)); base = max(mix(vec3(g), base, 1.22), 0.0); b1 = smoothstep(-0.45, 0.5, ndl); }
         vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
         c *= 1.0 + b2 * mix(0.12, 0.3, metal);
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
@@ -140,7 +142,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
           vec3 env = mix(mix(vec3(0.2, 0.18, 0.15), vec3(0.46, 0.4, 0.32), smoothstep(-0.9, -0.05, up)), mix(vec3(0.92, 0.95, 1.0), vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), smoothstep(-0.1, 0.12, up));
           env += vec3(0.75, 0.72, 0.66) * smoothstep(0.3, 0.36, up) * (1.0 - smoothstep(0.5, 0.6, up)) * (0.4 + 0.6 * b1);
           vec3 tint = mix(vec3(0.5), base / max(0.06, max(base.r, max(base.g, base.b))), 0.75);
-          c = mix(c, (base * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * b1) * 1.35, smoothstep(0.3, 0.9, metal) * 0.72);
+          c = mix(c, (base * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * b1) * 1.35, smoothstep(0.3, 0.9, metal) * (uArt.x > 0.5 ? 0.42 : 0.72));
         }
         if (uGrain < -0.5) c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.35) * vec3(1.06, 0.92, 0.88), base * litTint.rgb, smoothstep(-0.25, 0.3, ndl)) * (1.0 + 0.1 * smoothstep(0.5, 0.95, ndl)) * mix(0.86, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));   // skin turns softly from light to shade
         c *= mix(uGrain < -0.5 ? vec3(0.62, 0.5, 0.48) : vec3(0.42, 0.4, 0.46), vec3(1.0), occ);

@@ -95,11 +95,15 @@ export function destBounds() {
   DEST_DEFS.forEach((D, i) => { const [x, y] = destOrigin(i); x0 = Math.min(x0, x - D.hx - 1000); x1 = Math.max(x1, x + D.hx + 1000); y0 = Math.min(y0, y - D.hy - 1000); y1 = Math.max(y1, y + D.hy + 1000); });
   return [x0, y0, x1, y1];
 }
+// (NOTES 378) each region's own air, laid half over a level's: the Vale honey gold, the Wildwood mint, the Works apricot,
+// Under the Hill indigo with amber lamps, the Rot mauve. [sky, how far; far air, how far; light; how far]
+const HUES = [[0x5a94dc, 0.35, 0xf0d089, 0.4, [1.1, 0.99, 0.82], 0.5], [0x6cb4d2, 0.4, 0x9cd6b4, 0.5, [1.0, 1.05, 0.84], 0.6], [0x74a4d8, 0.35, 0xf0ae7c, 0.5, [1.12, 0.96, 0.8], 0.6], [0x0c0c22, 0.6, 0x2c2a6a, 0.7, [1.14, 0.96, 0.84], 0.7], [0x8a70a4, 0.6, 0xa884ac, 0.6, [1.12, 0.95, 0.92], 0.7]];
 // the air of a destination, for maps.js's palette
 export function destAir(P, key, sun) {
   const D = DEST_DEFS.find((d) => d.key === key); if (!D) return false; const A = D.air;
   P.sky = C(A.sky); P.fog = C(A.fog); P.fogStart = A.fogStart; P.fogDensity = A.fogDensity; P.fogMax = A.fogMax; P.sun = sun(...A.sun);
   P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite);
+  const H = D.behemoth ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }
   return true;
 }
 

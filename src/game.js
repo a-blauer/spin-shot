@@ -38,6 +38,7 @@ const INF = 1e9;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const SEP_NEXT = [[1, -1], [1, 0], [1, 1], [0, 1]];   // separation grid: the cells after this one, so each pair is met once
+const SHADES = [[0.38, 0.26, 0.44, 0.3, 1.24], [0.1, 0.32, 0.36, 0.34, 1.26], [0.44, 0.18, 0.28, 0.32, 1.24], [0.17, 0.17, 0.56, 0.46, 1.34], [0.4, 0.16, 0.44, 0.42, 1.36], [0.33, 0.26, 0.5, 0.3, 1.24]].map((c) => [new THREE.Color(c[0], c[1], c[2]), c[3], c[4]]);   // shade's colour, how far it goes there, how strong colours are
 export class Game {
   constructor(renderer, audio, hud, mapId = 0) {
     this.mapId = MAPS[mapId] ? mapId : 0; this.map = MAPS[this.mapId];
@@ -338,6 +339,9 @@ export class Game {
     const r = (E.hitR || E.radius) + extra, y0 = E.pos.y - E.feetOffset - extra, y1 = E.pos.y - E.feetOffset + (E.hitH || E.half * 2) + extra;
     return this.rayCyl(o, d, maxT, E.pos.x, E.pos.z, r, y0, y1);
   }
+  // a shot or a blast at the level's own things (rules.js) and a map's targets (quest.js)
+  shotAt(from, dir, maxT, dmg = 0) { this.quest.shot(from, dir, maxT); const R = this.descent && this.descent.rule; if (R) R.shot(from, dir, maxT, dmg); }
+  blastAt(at, r) { this.quest.blast(at, r); const R = this.descent && this.descent.rule; if (R) R.blast(at, r); }
   rayCyl(o, d, maxT, cx, cz, r, y0, y1) {
     const ox = o.x - cx, oz = o.z - cz;
     let best = null;
@@ -472,7 +476,9 @@ export class Game {
     const cap = Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))), span = this.descent && this.descent.level ? Math.min(48, 34 + this.round * 7) : Math.min(150, 34 + this.round * 7), floor =   /* (NOTES 272) a level lets its horde out over the same time at every depth */ Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
-    if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {
+    const quick = !!(this.descent && this.descent.level && !this.descent.ls);
+    if (quick) this.refill(dt, alive, cap);
+    else if (this.spawned < this.toSpawn && alive < cap && this.spawnTimer <= 0 && (this.spawned < allowed || alive < floor)) {
       const thin = alive < floor;   // the crowd has been cut down: refill it quickly
       const lvK = this.descent && this.descent.level && this.round >= 2 ? levelK(this.round) : 0, packs = 1 + Math.min(3, 1 + Math.floor(this.round / 4));   // (NOTES 272) a level from 2 on: the top spawn rate is level 2's times levelK, so a bigger horde still comes out in the same time
       this.spawnTimer = (lvK ? Math.max(0.1, (packs / 2) * 1.06 / lvK) : Math.max(0.15, 1.2 - this.round * 0.07)) * diff().spawn * (thin ? 0.5 : 1) * (this.questHeat > 0 ? 0.6 : 1) * (this.descent && this.descent.nightmare ? 0.5 : 1) / (this.descent && this.descent.more ? 1 + 0.6 * this.descent.more : 1); this.spawnOne();   // holding ground for a job draws them faster
@@ -494,7 +500,28 @@ export class Game {
     // (NOTES 330) in a level the next part (the event, then the finale or the boss) starts with up to 25 of the last lot still
     // about: they stay and fight on. Only the end of the level waits for every one of them
     const B = this.descent && this.descent.level && !this.descent.endless && !this.descent.isRaid() && this.descent.beats, slack = B && (B.phase === 0 || (B.phase === 1 && B.done)) ? 25 : 0;
+    // (NOTES 376) the event comes in while the last fifth of the horde is still to come, so a level never thins out before it
+    if (quick && B && B.phase === 0 && this.toSpawn > 0 && this.spawned >= this.toSpawn * 0.8) { B.hordeOver(); return; }
     if (this.spawned >= this.toSpawn && alive <= slack && (!this.bossRound || this.bossSpawned)) this.endRound();
+  }
+  // (NOTES 376) A level keeps the crowd full: whatever you kill is replaced as fast as you kill it, up to how many may be
+  // out at once (cap), until the horde runs out. It used to be let out over four minutes however fast you cleared it, and
+  // a crowd cut down came back only to two fifths of the cap.
+  // How full it keeps the crowd goes by how you are doing: the faster you kill the more there are, up to the whole cap, and
+  // it drops back while you are hurt (press, 0 to 1). No creature is changed. The Nightmare always fills to its cap.
+  refill(dt, alive, cap) {
+    const D = this.descent, P = this.player, team = [...this.net.ghosts.values()].filter((G) => G.fresh), hp = Math.min(P.dead ? 0 : P.health / Math.max(1, P.maxHealth), ...team.map((G) => (G.dead ? 0 : G.hp ?? 1)));
+    if (this.roundT < 0.1 || this.press === undefined) this.press = 0.3;
+    this.press = Math.max(0, Math.min(1, this.press + dt * (hp > 0.75 ? 0.04 : hp > 0.6 ? 0 : hp > 0.4 ? -0.15 : -0.5)));
+    // how many you have put down a second over the last ten or so: the crowd is about nine seconds of your own killing
+    if (this.roundT < 0.1 || this.killK === undefined) { this.killK = 0; this.killN = this.killed; }
+    this.killK += ((this.killed - this.killN) / Math.max(dt, 1e-3) - this.killK) * Math.min(1, dt / 10); this.killN = this.killed;
+    const open = this.round < 12 ? 1 : 0.5 + 0.5 * Math.min(1, this.roundT / 50);   // the late levels' crowd comes on over the first fifty seconds
+    const full = D.nightmare ? cap : Math.round(open * Math.min(cap, Math.max(cap * (0.28 + 0.2 * this.press), this.killK * 9 * (0.6 + 0.4 * this.press))));
+    const gap = Math.min(full - alive, this.toSpawn - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
+    const lvK = this.round >= 2 ? levelK(this.round) : 0.6, nm = D.nightmare ? 2 : 1, more = 1 + 0.6 * (D.more || 0);
+    this.fillN = Math.min(8, (this.fillN || 0) + dt * (1.4 * lvK * nm * more + 0.5 * gap) * (D.rule ? D.rule.fillK() : 1) * Math.min(1, 0.25 + this.roundT / 12));   // it builds over the first ten seconds
+    for (let k = 0; k < 2 && this.fillN >= 1 && this.spawned < this.toSpawn; k++) { const n0 = this.spawned; this.spawnOne(); this.fillN -= Math.max(1, this.spawned - n0); }
   }
   // Chests are not all there from the start: a few are, and more turn up as the rounds go by, somewhere in a district
   // you have opened. Better ones come later. Never more than six waiting at once.
@@ -666,22 +693,23 @@ export class Game {
     }
     return loose();
   }
-  spawnOne() {
+  // at: where (rules.js puts creatures where it likes); plain: never a swarm. Gives back the creature
+  spawnOne(at = null, plain = false) {
     const type = this.pickEnemyType();
-    const fly = DATA.enemies[type].ai === 'Flyer';
-    const loc = this.pickSpawn(fly);
-    if (!loc) return;
+    const fly = DATA.enemies[type].ai === 'Flyer', Ru = this.descent && this.descent.rule;
+    const loc = at || (Ru && Ru.spawnAt(fly)) || this.pickSpawn(fly);
+    if (!loc) return null;
     let elite = false;
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
-    { const Q = this.descent && this.descent.level ? asksOf(this.descent.hard ? { power: HARD_POWER } : this.descent.level) : null, ai = DATA.enemies[type].ai;
+    { const Q = !plain && this.descent && this.descent.level ? asksOf(this.descent.hard ? { power: HARD_POWER } : this.descent.level) : null, ai = DATA.enemies[type].ai;
       if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
         for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, 0.6, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; } }
-        this.spawned += n; this.tip('askSwarm', 'A swarm: many small, weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return;
+        this.spawned += n; this.tip('askSwarm', 'A swarm: many small, weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return null;
       } }
-    const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; }
+    const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; if (Ru) Ru.born(E); } return E;
   }
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {
     // a creature belongs to one map and is drawn from that map's sheet: anything asked for from another map becomes this map's creature of the same kind
@@ -694,6 +722,7 @@ export class Game {
   // shared (NOTES 275): someone else in the party killed it. Its kill (gun XP, kill effects, counts) is theirs, but
   // every player's game rolls its own drops for every enemy that dies: spores, mods and the rest, ammo and grenades.
   enemyKilled(E, headshot, shared) {
+    if (this.descent && this.descent.rule) { this.descent.rule.fell(E); if (this.net.role !== 'client') this.descent.rule.died(E, headshot); }   // (NOTES 377)
     if (!shared) { this.killed++; this.totalKills++; this.quest.killed(E); this.net.killed(E, headshot); }
     shared = !!shared || (this.net.role === 'host' && !!E.netKiller && !E.isBoss);   // a teammate's kill: their client pays its kill
     const P = this.player, loc = E.pos.clone();
@@ -1019,6 +1048,8 @@ export class Game {
       const D = this.descent, inV = !!(this.villageRT && this.villageRT.on), S = UNI.surf.value; let z = 0;
       if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); if (R0 && R0.strain !== undefined && this.creepStrain !== R0.strain) { this.creepStrain = R0.strain; const [cap, flesh, glow] = strainRGB(R0.strain); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
+      // (NOTES 378) shade is a colour, and each region has its own: the Vale plum, the Wildwood deep green, the Works oxblood, Under the Hill indigo, the Rot bruise; the village violet
+      { const q = inV || !D || !D.level ? SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }
     }
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
       SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5 && (this.perfLv || 0) < 3; SunShadow.q = this.perfLv || 0; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)

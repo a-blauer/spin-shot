@@ -24,13 +24,13 @@ export const FW = {
 const CAUSEWAY = [[0, -6100], [0, -5000], [200, -4000], [-100, -3000], [100, -2500], [150, -2000], [0, -1000], [-200, 0], [100, 1000], [0, 1400], [-100, 2000], [-150, 3000], [-50, 4100]];
 const CAUSE_N = [[0, 5900], [0, 6100]];
 // the dykes: their middles along x, and their width
-const DYKE_A = (x) => -2500 + 90 * Math.sin(x * 0.0012 + 0.5) + 40 * Math.sin(x * 0.004);
-const DYKE_B = (x) => 1400 + 110 * Math.sin(x * 0.001 + 2) + 40 * Math.sin(x * 0.0037 + 1);
-const DW = 300;
-const MERES = [{ c: FW.westMere, rx: 1150, ry: 800, k: 1 }, { c: FW.bigMere, rx: 1750, ry: 1200, k: 2 }, { c: FW.decoy, rx: 800, ry: 600, k: 3 }];
+export const DYKE_A = (x) => -2500 + 90 * Math.sin(x * 0.0012 + 0.5) + 40 * Math.sin(x * 0.004);
+export const DYKE_B = (x) => 1400 + 110 * Math.sin(x * 0.001 + 2) + 40 * Math.sin(x * 0.0037 + 1);
+export const DW = 300;
+export const MERES = [{ c: FW.westMere, rx: 1150, ry: 800, k: 1 }, { c: FW.bigMere, rx: 1750, ry: 1200, k: 2 }, { c: FW.decoy, rx: 800, ry: 600, k: 3 }];
 const meK = (a, k) => 1 + 0.11 * Math.sin(a * 3 + k) + 0.06 * Math.sin(a * 5 + 2 * k);
 const inMere = (x, y, m = 0) => MERES.some(({ c, rx, ry, k }) => { const dx = x - c[0], dy = y - c[1], a = Math.atan2(dy / ry, dx / rx), f = meK(a, k); return Math.hypot(dx / (rx * f + m), dy / (ry * f + m)) < 1; });
-const ISLE = { c: FW.chapel, r: 720 };
+export const ISLE = { c: FW.chapel, r: 720 };
 const inDyke = (x, y, m = 0) => Math.abs(y - DYKE_A(x)) < DW / 2 + m || Math.abs(y - DYKE_B(x)) < DW / 2 + m;
 const PEAT_PITS = [[2500, -4000, 700, 260], [3500, -4100, 600, 240], [2700, -4750, 640, 220], [3800, -4800, 520, 240]];
 const inPit = (x, y, m = 0) => PEAT_PITS.some(([px, py, w, d]) => Math.abs(x - px) < w / 2 + m && Math.abs(y - py) < d / 2 + m);

@@ -25,6 +25,7 @@ class Contact {
     Object.assign(this.sm, { blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
   }
 }
+import { G } from './render.js';
 export class Bloom {
   constructor() {
     this.on = true; this.k = 0.42; this.w = 0; this.h = 0;
@@ -32,7 +33,8 @@ export class Bloom {
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); this.scene.add(this.quad);
     this.bright = M('uniform sampler2D t; varying vec2 v; void main(){ vec3 c = texture2D(t, v).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.86, 1.04, l), 1.0); }', { t: { value: null } });
     this.blur = M('uniform sampler2D t; uniform vec2 d; varying vec2 v; void main(){ vec3 c = texture2D(t, v).rgb * 0.227; c += (texture2D(t, v + d * 1.38).rgb + texture2D(t, v - d * 1.38).rgb) * 0.316; c += (texture2D(t, v + d * 3.23).rgb + texture2D(t, v - d * 3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
-    this.mix = M('uniform sampler2D a; uniform sampler2D b; uniform sampler2D c; uniform float k; varying vec2 v; void main(){ vec3 s = texture2D(a, v).rgb, g = texture2D(b, v).rgb * 0.6 + texture2D(c, v).rgb * 0.9; g = g / (1.0 + g * 3.0); gl_FragColor = vec4(s + g * k, 1.0); }', { a: { value: null }, b: { value: null }, c: { value: null }, k: { value: 1 } });
+    this.mix = M(`uniform sampler2D a; uniform sampler2D b; uniform sampler2D c; uniform float k; uniform vec4 art; varying vec2 v;
+      void main(){ vec3 s = texture2D(a, v).rgb, g = texture2D(b, v).rgb * 0.6 + texture2D(c, v).rgb * 0.9; g = g / (1.0 + g * 3.0); vec3 o = min(s + g * k, vec3(1.0)); if (art.x > 0.5) o = mix(o, o * o * (3.0 - 2.0 * o), 0.3); gl_FragColor = vec4(o, 1.0); }`, { art: G.art, a: { value: null }, b: { value: null }, c: { value: null }, k: { value: 1 } });
   }
   size(R) {
     const w = R.domElement.width, h = R.domElement.height; if (w === this.w && h === this.h) return; this.w = w; this.h = h;

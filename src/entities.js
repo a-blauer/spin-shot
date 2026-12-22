@@ -157,6 +157,7 @@ export class Projectiles {
           if (t !== null && t < bestT) { bestT = t; best = E; }
         }
         const wall = len > 0 ? G.phys.raycast(start, dir, len + P.radius) : null;
+        if (!P.ghost && !P.ruled && len > 0 && G.descent && G.descent.rule && G.descent.rule.shot(start, dir, wall ? wall.distance : len, P.damage)) P.ruled = true;   // (NOTES 377) once a round, however long it flies
         if (best && (!wall || bestT <= wall.distance)) {
           const at = start.clone().addScaledVector(dir, bestT);
           if (P.ghost) { if (P.pierce > 0 || P.kind === 'Saw') { P.hit.add(best); G.fx.sparks(at, dir.clone().negate(), P.color, 3); P.pos.copy(end); moved = true; } else { this.detonate(P, at); continue; } } else {

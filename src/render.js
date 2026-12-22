@@ -28,6 +28,9 @@ export const G = {
   rnd: { value: (() => {   // 64 to a side of plain random numbers, wrapping: what the painted surfaces' noise is read from
     const d = new Uint8Array(64 * 64 * 64 * 4); let x = 0x9e3779b9; for (let i = 0; i < d.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; d[i] = x & 255; }
     const t = new THREE.Data3DTexture(d, 64, 64, 64); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 4; t.needsUpdate = true; return t; })() },
+  // ---- the art direction (NOTES 378): a toy box. x on (0 off), y how much fine surface detail shows (0 none), z colour,
+  // w how far shade goes to its own colour; artShade: that colour, each region's own (game.js).
+  art: { value: new THREE.Vector4(1, 0.06, 1.24, 0.3) }, artShade: { value: new THREE.Color(0.36, 0.26, 0.46) },
   rim: { value: 1 },   // rim light on figures (NOTES 199)
   lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
   shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shMap2: { value: null }, shMat2: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
@@ -46,7 +49,7 @@ export const GRADE_GLSL = /* glsl */`
   }`;
 
 // ---- local light, sky and ground bounce (NOTES 198): shared by every lit material
-export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol, uRim: G.rim };
+export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol, uRim: G.rim, uArt: G.art, uShade: G.artShade };
 export const LX_GLSL = /* glsl */`
   uniform vec4 uLx; uniform vec4 uLxPos[8]; uniform vec3 uLxCol[8];
   // what the lamps near this point add to a surface facing n: two steps, as the sun gives, and it cannot pile up to white
@@ -59,6 +62,15 @@ export const LX_GLSL = /* glsl */`
       s += uLxCol[i] * (smoothstep(0.035, 0.06, v) * 0.4 + smoothstep(0.2, 0.26, v) * 0.6);
     }
     return s * uLx.x / (1.0 + dot(s, vec3(0.7)));
+  }
+  uniform vec4 uArt; uniform vec3 uShade;
+  // painted clay under a soft lamp: a slow turn from light to shade, shade leaning to the region's own colour, a small soft shine.
+  // band: the sun, 0 to 1, with cast shadows in it. fig: 1 on a figure, which is a step brighter and stronger than what it stands before
+  vec3 artLight(vec3 col, vec3 n, float ndl, float band, vec3 lit, vec3 sh, vec3 V, float fig) {
+    float l = dot(col, vec3(0.3, 0.55, 0.15)), w = clamp(ndl * 0.5 + 0.5, 0.0, 1.0); w = w * w * (3.0 - 2.0 * w) * mix(0.55, 1.0, band);
+    vec3 s = mix(col * sh, uShade * (0.3 + 1.2 * l), uArt.w * (1.0 - 0.45 * fig)), c = mix(s, col * lit * 1.06, w);
+    float sp = pow(max(0.0, dot(n, normalize(V + vec3(0.35, 0.8, -0.3)))), 26.0), fr = pow(1.0 - max(0.0, dot(n, V)), 3.0); c += vec3(1.0, 0.97, 0.9) * (sp * 0.2 * band + fr * 0.1) * (0.4 + l);
+    float g = dot(c, vec3(0.3, 0.55, 0.15)); return max(mix(vec3(g), c, uArt.z * (1.0 + 0.12 * fig)), 0.0) * (1.0 + 0.1 * fig);
   }
   uniform float uRim;
   // a figure's rim light: a bright edge where it turns away from the eye, strongest on top, so it stands off what is behind it
@@ -170,6 +182,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
+      #ifdef LX_RIM
+        #define FIG 1.0
+      #else
+        #define FIG 0.0
+      #endif
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vGr;
       #if defined(LX_LEAF) || defined(LX_WATER)
@@ -219,7 +236,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           float near = 1.0 - smoothstep(2600.0, 5200.0, eyeD); if (near > 0.0) { vec2 lf = scell(vW * vec3(0.034, 0.042, 0.034));
           float gap = smoothstep(0.42, 0.72, lf.x); float r = abs(dot(normalize(vN), normalize(cameraPosition - vW)));
           if (r < 0.36 * near * smoothstep(0.3, 0.62, lf.x) + 0.05 * near) discard;
-          col *= mix(1.0, (0.84 + 0.34 * lf.y) * (1.0 - 0.3 * gap), 0.35 + 0.65 * near);
+          col *= mix(1.0, (0.84 + 0.34 * lf.y) * (1.0 - 0.3 * gap), (0.35 + 0.65 * near) * mix(0.45, 1.0, uArt.y));
           col = mix(col, col * vec3(1.16, 1.06, 0.7), step(0.82, lf.y) * 0.6 * near);
           nBend = (vec3(sh31(vec3(lf.y, 1.7, 4.1)), sh31(vec3(lf.y, 7.3, 2.2)), sh31(vec3(lf.y, 3.9, 9.4))) - 0.5) * 0.9 * near; }   // each leaf catches the sun its own way
           else col *= 0.9;
@@ -247,12 +264,12 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           col *= 1.0 + (smoothstep(0.4, 0.44, m) * 0.5 + smoothstep(0.56, 0.6, m) * 0.5 - 0.5) * 0.09 * uSurf.x;
           col *= 1.0 + (vJ - 0.5) * 0.09 * uSurf.y;
           // (NOTES 364) up close each surface is what it is made of: turf, trodden earth with stones in it, sawn grain, chipped stone
-          float fine = 1.0 - smoothstep(900.0, 2600.0, eyeD);
+          float fine = (1.0 - smoothstep(900.0, 2600.0, eyeD)) * uArt.y;
           #if !defined(LX_WATER) && !defined(LX_GRASS)
           #ifdef LX_LEAF
             if (vKind > 0.5) fine = 0.0;
           #endif
-          { float far = smoothstep(700.0, 1700.0, eyeD) * (1.0 - smoothstep(7000.0, 12000.0, eyeD));   // (NOTES 372) great trunks and dark timber keep their furrows from afar
+          { float far = uArt.y * smoothstep(700.0, 1700.0, eyeD) * (1.0 - smoothstep(7000.0, 12000.0, eyeD));   // (NOTES 372) great trunks and dark timber keep their furrows from afar
             if (far > 0.0 && col.r > col.g * 1.12 && col.g > col.b * 1.08 && col.r < 0.44 && abs(vN.y) < 0.5) { float gf = svn(vec3(vW.x * 0.021, vW.y * 0.0026, vW.z * 0.021)); col *= 1.0 + far * (smoothstep(0.52, 0.66, gf) * 0.2 - smoothstep(0.09, 0.0, abs(gf - 0.46)) * 0.3); } }
           if (fine > 0.0) {
             float mxc = max(col.r, max(col.g, col.b)), mnc = min(col.r, min(col.g, col.b)), sat = (mxc - mnc) / max(mxc, 1e-3);
@@ -296,8 +313,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float ndl = dot(n, sunDir);
         float band = smoothstep(-0.03, 0.07, ndl);
         #ifdef LX_CLOTH   // (NOTES 369) a gnome up close: cloth, felt and hair. Cloudy wear, fibres running down it, a soft turn from light to shade, fuzz at the edge
-          { float dc = distance(cameraPosition, vW), fine = 1.0 - smoothstep(260.0, 700.0, dc);
-            col *= 0.9 + 0.13 * svn(vP * 0.11 + 3.0) + 0.09 * svn(vP * 0.4);
+          { float dc = distance(cameraPosition, vW), fine = (1.0 - smoothstep(260.0, 700.0, dc)) * uArt.y;
+            col *= mix(1.0, 0.9 + 0.13 * svn(vP * 0.11 + 3.0) + 0.09 * svn(vP * 0.4), uArt.y);
             if (fine > 0.0) col *= 1.0 + fine * ((svn(vec3(vP.x * 1.1, vP.y * 0.2, vP.z * 1.1)) - 0.5) * 0.17 + (svn(vP * 2.6) - 0.5) * 0.12);
             band = smoothstep(-0.16, 0.2, ndl); float fz = 1.0 - max(0.0, dot(n, normalize(cameraPosition - vW))); col *= 1.0 + 0.32 * fz * fz * fz; }
         #endif
@@ -311,6 +328,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0);
         c *= mix(1.0, litTint.a, top * band);
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        if (uArt.x > 0.5 && uGlow <= 0.0) c = artLight(col, n, ndl, band, litTint.rgb * mix(1.0, litTint.a, top), shadowTint.rgb * shadowTint.a, normalize(cameraPosition - vW), FIG);
         #ifdef LX_HIDE   // (NOTES 370) a Behemoth's hide: mottled, pitted, veins with light moving in them, wet where it is wet, and an edge of light that lifts it off the dark
           { vec3 V = normalize(cameraPosition - vW); float fr = pow(1.0 - max(0.0, dot(n, V)), 2.6); c += (litTint.rgb * 0.34 + fogColor * 0.5) * (col * 1.4 + 0.06) * fr * 1.5;
             c += hideGlow; if (uHide.y > 0.0) { float sp = pow(max(0.0, dot(n, normalize(V + vec3(0.25, 0.85, 0.35)))), 36.0); c += (litTint.rgb * 0.6 + fogColor * 0.4) * smoothstep(0.35, 0.65, sp) * 0.4 * uHide.y; } }
@@ -318,7 +336,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #ifdef LX_METAL   // (NOTES 369) bare metal shows what is round it: ground below, the pale far air, one bright band of sky
           { vec3 r = reflect(normalize(vW - cameraPosition), n); float up = r.y; vec3 sky = mix(fogColor * 1.05 + 0.08, litTint.rgb * vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), env = mix(mix(vec3(0.17, 0.155, 0.13), vec3(0.42, 0.37, 0.3), smoothstep(-0.9, -0.05, up)), sky, smoothstep(-0.1, 0.12, up));
             env += vec3(0.75, 0.72, 0.66) * smoothstep(0.3, 0.36, up) * (1.0 - smoothstep(0.5, 0.6, up)) * (0.35 + 0.65 * band); vec3 tint = mix(vec3(0.5), col / max(0.06, max(col.r, max(col.g, col.b))), 0.75);
-            c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, LX_METAL * 0.75); }
+            c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, LX_METAL * 0.75 * mix(0.35, 1.0, uArt.y)); }
         #endif
         c += col * lxBounce(n, band, fogColor);
         if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them

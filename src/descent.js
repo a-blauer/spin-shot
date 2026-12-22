@@ -25,6 +25,7 @@ const FIGHTS = { mold: Raid, hive: Hive, bell: Bell, sisters: Sisters };   // a 
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';
+import { makeRule } from './rules_all.js';   // (NOTES 377) what this level does that no other does
 import { HARD_POWER, HARD_BOSS_HP, grantLegend } from './hard.js';   // (NOTES 283) hard mode   // (NOTES 279) a level's three beats
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
@@ -112,6 +113,7 @@ export class Descent {
     this.tickFx(dt);
     if (this.prizeO && this.raid) this.prizeO.tick(dt);
     if (this.raid) { this.raid.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.raid.tick(dt); }
+    if (this.rule) { this.rule.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.rule.tick(dt); }   // (NOTES 377)
     if (this.sector && g.phase !== 'Village') { this.sector.tick(dt); if (this.host) this.sector.hostTick(dt); }
     if (g.phase === 'Village') return;   // up in the village: nothing happens down here until the run starts
     if (!this.host) return;
@@ -197,6 +199,7 @@ export class Descent {
     if (prizeRoom && this.prize && !this.rescued) { const P0 = this.prize, nm = Meta.prizeName(P0); g.hud.toast(P0.kind === 'gnome' ? `It holds ${nm} in a cage. Bring them home.` : P0.kind === 'machine' ? `It sits on ${nm}. Beat it and the machine is yours.` : 'It sits on a hoard of gold.', '#9affc0'); }
     if (this.sector) { this.sector.dispose(); this.sector = null; }
     if (!raidRoom) this.sector = new Sector(g, this);
+    if (this.rule) { this.rule.dispose(); this.rule = null; }
     g.hud.hurtWhite = 0.3; g.audio.play('S_Enter', 1);
     const boss = this.isBossRoom();
     g.banner(raidRoom && !LEVELS ? 'THE ROOT' : this.nameOf().toUpperCase(), boss || raidRoom ? lin(1, 0.25, 0.15) : lin(0.85, 0.08, 0.06), 3.2, 'round');
@@ -210,10 +213,11 @@ export class Descent {
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
     if (LEVELS && !raidRoom && S.exit) { const at = this.spotNear(S.exit[0], S.exit[1], [420, 560, 700, 320], (x, y) => -Math.hypot(x - A.c[0], y - A.c[1])); if (at && Math.hypot(at[0] - S.ammo[0], at[1] - S.ammo[1]) > 1500) this.station('AmmoCrate', at[0], at[1], Math.atan2(A.c[0] - at[0], A.c[1] - at[1]) * 180 / Math.PI, 0, -1, 'Ammo'); }
-    this.nightmare = false; if (LEVELS && this.host && this.level && !raidRoom) this.statue();   // (NOTES 216) the Nightmare statue stands on every level, cleared before or not, somewhere different each time
+    this.nightmare = false; if (LEVELS && this.host && this.level && !raidRoom) this.statue();   // (NOTES 216, 376) the Nightmare statue stands on every level, cleared before or not, by the way in
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
+    if (LEVELS && !raidRoom) { this.rule = makeRule(g, this); }   // (NOTES 377) built last: it stands its things on ground that is clear. What it is shows at the top right (rule.panel)
   }
   // a boss room's horde is done: after a breath, its boss comes (game.endRound calls this until it has)
   hordeDone() {
@@ -315,7 +319,8 @@ export class Descent {
     if (Math.hypot(x - S.spawn[0], y - S.spawn[1]) < 900 || Math.hypot(x - S.exit[0], y - S.exit[1]) < 800 || Math.hypot(x - S.ammo[0], y - S.ammo[1]) < 500) continue; if (this.openAt(x, y)) return [x, y]; } return null; }
   statue() {
     const g = this.g, P = g.player, f = P.forward(), rx = -f.z, rz = f.x; let x = P.pos.x + f.x * 260 + rx * 380, y = P.pos.z + f.z * 260 + rz * 380;
-    { const r = this.spotRandom(); if (r) { const p = V(r[0], r[1], 0).to3(); x = p.x; y = p.z; } }   // (NOTES 216) somewhere in the level, a different place each time (it used to stand by the way in)
+    // (NOTES 376) beside the way in again, where you see it first and need not go looking: ahead of you and off to one side
+    { const S = this.S(), r = this.spotNear(S.spawn[0], S.spawn[1], [520, 640, 760, 420, 900], (px, py) => { const dx = px - P.pos.x, dz = py - P.pos.z, d = Math.hypot(dx, dz) || 1, c = (dx * f.x + dz * f.z) / d; return -Math.abs(c - 0.72) * 900 - (Math.hypot(px - S.ammo[0], py - S.ammo[1]) < 420 ? 2000 : 0); }) || this.spotRandom(); if (r) { const p = V(r[0], r[1], 0).to3(); x = p.x; y = p.z; } }
     const I = new Interactable(g, 'Quest', V(x, y, 0), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 230;
     const C = (h) => new THREE.Color(h), STONE = C(0x8a8494), DARK = C(0x55505e), MOSS = C(0x5a7a3a), GLOW = C(0x9a70ff);
     const G = new THREE.Group(); G.rotation.y = Math.atan2(P.pos.x - x, P.pos.z - y); I.group.add(G);
@@ -325,7 +330,7 @@ export class Descent {
       c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; const st = new THREE.Group(); st.add(c3); bakeStatic(st, { thin: 1, material: (m) => { this.stoneM = m; } }); G.add(st); }
     const ring = I.part(G, 8, V(0, 0, 6), V(230, 230, 8), GLOW, null, 1.5);
     { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, 0).to3()); b.expandByPoint(V(x + 80, y + 80, 300).to3()); I.solids = [g.phys.addDoor(b)]; }
-    I.q = { usable: () => !this.nightmare && !this.cleared && this.host, prompt: () => '[F] Wake the Nightmare\nTwice as many at once, coming twice as fast.',
+    I.q = { usable: () => !this.nightmare && !this.cleared && this.host, prompt: () => '[F] Wake the Nightmare\nTwice as many enemies at once.',
       use: () => { if (this.nightmare) return; this.nightmare = true; const red = lin(1, 0.18, 0.12); ring.material = ring.material.clone(); ring.material.uniforms.uColor.value.set(0xff3020); if (this.stoneM) this.stoneM.uniforms.uColor.value.setRGB(0.95, 0.42, 0.42);   // the stone darkens to the colour of old blood
         g.banner('NIGHTMARE', red, 2.6); g.fx.flash(I.pos.clone().add(new THREE.Vector3(0, 200, 0)), red, 420, 0.6, true); g.fx.ring(I.pos.clone().add(new THREE.Vector3(0, 6, 0)), 520, red, 0.6); g.audio.play('S_BossRoar', 0.8, 0.7); P.addShake(0.6); } };
     g.scene.add(I.group); g.interactables.push(I); this.things.push(I); this.statueI = I;
@@ -342,7 +347,7 @@ export class Descent {
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
-  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1) * (this.ls ? 1 + 0.08 * Math.min(25, this.ls.min) : 1); }   // (NOTES 353, 359) the Last Stand: 8% thicker each step, up to three times (the game's own ceiling of 320 at once still holds)   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
+  capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1) * (this.rule ? this.rule.capK() : 1) * (this.ls ? 1 + 0.08 * Math.min(25, this.ls.min) : 1); }   // (NOTES 353, 359) the Last Stand: 8% thicker each step, up to three times (the game's own ceiling of 320 at once still holds)   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
   allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1) * (1 + 0.12 * (this.more || 0)); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }   // co-op (NOTES 151): 60% more enemies a teammate, let out over only 12% longer, with room for half again as many at once and a spawn timer to match
   next() { if (this.host && (this.cleared || this.endless) && this.room < ROOMS) { if (LEVELS) { this.done = true; this.seq++; this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
@@ -523,7 +528,7 @@ export class Descent {
   }
 
   // ------------------------------------------------------------------ co-op
-  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0, this.ls ? Math.round(this.ls.t * 10) / 10 : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0, this.ls ? Math.round(this.ls.t * 10) / 10 : 0, this.rule ? this.rule.state() : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
     Meta.bump('dRooms'); this.spoils();
@@ -545,6 +550,7 @@ export class Descent {
     if (LEVELS) this.hard = !!d[18];   // (NOTES 283)
     if (LEVELS && this.ls && !this.host && d[19] > this.ls.t) this.ls.t = +d[19];   // (NOTES 353) the host's Last Stand clock
     if (LEVELS && d[14] && !this.done && (this.cleared || this.endless)) { this.done = true; this.reward(); g.levelComplete(); return; }
+    if (this.rule && room === this.room) this.rule.sync(d[20]);   // (NOTES 377)
     if (Array.isArray(d[7])) this.zones = d[7].slice(0, 6).map((Z) => Z.slice(0, 7).map(Number));
     if (Array.isArray(d[8])) this.rdyN = [d[8][0] | 0, Math.max(1, d[8][1] | 0)];
     if (this.raid && Array.isArray(d[9])) this.raid.sync(d[9]);

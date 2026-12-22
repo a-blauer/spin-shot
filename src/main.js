@@ -37,6 +37,7 @@ import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
+import { ruleOf } from './rules.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 import { isHardBoss, poolOf, gemsFor, hardReady, spendHard, gemName, HARD_POWER } from './hard.js';   // (NOTES 283)
 import { makeRangeUI, rangeSplash } from './range_ui.js';
@@ -934,6 +935,7 @@ function renderLobby() {
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
+    { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}</p>`; }   // (NOTES 377)
     if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">SOLO</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">GROUP</button></div><h5 class="lshead"><span>KILLS</span><span>TIME</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
       const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);

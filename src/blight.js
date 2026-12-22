@@ -159,6 +159,7 @@ export function blightMaterial() {
         if (bStyle.w > 0.0) c *= mix(1.0, mix(0.78, 1.0, smoothstep(-0.45, -0.35, ndl)), bStyle.w * (1.0 - band));   // a deeper step in the shadow
         float top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0); c *= mix(1.0, litTint.a, top * band);
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        if (uArt.x > 0.5) c = artLight(base, n, ndl, band, litTint.rgb * mix(1.0, litTint.a, top), shadowTint.rgb * shadowTint.a, normalize(cameraPosition - vW), 1.0);
         // a little dark at grazing angles, so the round edge reads against the room
         vec3 vd = normalize(cameraPosition - vW); float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0);
         c *= 1.0 - smoothstep(0.7, 1.0, rim) * 0.32 * (1.0 - bStyle.x);
