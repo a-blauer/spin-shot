@@ -307,7 +307,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         if (!gl_FrontFacing) n = -n;
         n = normalize(n + nBend);   // two-sided cloth, and sculpted shapes lit the same whichever way they are wound
         #ifdef LX_HIDE
-          vec3 hideGlow; { vec3 q = vP * uHide.x; float big = svn(q * 1.7 + 2.0), mid = svn(q * 6.0), sm = svn(q * 19.0); col *= 0.76 + 0.26 * big + 0.16 * mid + 0.1 * sm; col *= 1.0 - 0.3 * smoothstep(0.66, 0.8, svn(q * 9.0 + 5.0)); n = normalize(n + (vec3(svn(q * 8.0), svn(q * 8.0 + 17.0), svn(q * 8.0 + 31.0)) - 0.5) * 0.35);
+          vec3 hideGlow; { vec3 q = vP * uHide.x; float big = svn(q * 1.7 + 2.0), mid = svn(q * 6.0), sm = svn(q * 19.0); col *= mix(1.0, 0.76 + 0.26 * big + 0.16 * mid + 0.1 * sm, 0.3); n = normalize(n + (vec3(svn(q * 8.0), svn(q * 8.0 + 17.0), svn(q * 8.0 + 31.0)) - 0.5) * 0.1);
             float a = abs(svn(q * 2.3 + (mid - 0.5) * 0.5 + 7.0) * 2.0 - 1.0), on = smoothstep(0.5, 0.72, svn(q * 0.9 + 3.0)), pulse = 0.45 + 0.55 * sin(uSurf.w * 1.6 - (vP.y + vP.z * 0.6) * uHide.x * 3.0); float vein = smoothstep(0.07, 0.015, a) * on; hideGlow = uVein * vein * (0.35 + 0.65 * max(0.0, pulse)) * (1.0 - smoothstep(0.55, 0.8, max(col.r, max(col.g, col.b)))); col *= 1.0 - 0.35 * smoothstep(0.16, 0.05, a) * on; }
         #endif
         float ndl = dot(n, sunDir);

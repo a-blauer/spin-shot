@@ -111,13 +111,13 @@ hadd(fan((0, 0, -4080), tips, t=16), 'fin', 'tail')
 for q in tips: hadd(strand([(0, 0, -4080), q], 18, 5), 'ray', 'tail')
 
 # ---- paint
-mott = lambda c, c2, p, s, lo=-0.2, hi=0.5: lerp(c, c2, sstep(lo, hi, fbm(p, s)))
+mott = lambda c, c2, p, s, lo=-0.2, hi=0.5: lerp(c, c2, 0.35 * sstep(lo, hi, fbm(p, s)))
 def skin(p, n):
     h = p.y / max(60.0, rad(p.z))                                # -1 keel .. +1 spine
     bar = sstep(0.15, 0.3, math.sin(p.z / 190 + 0.6 * math.sin(p.y / 90)))                       # dark bars down the flank, like a pike
     back = lerp(PLATE2, (0.1, 0.18, 0.17), bar); side = lerp((0.62, 0.74, 0.6), PLATE, bar * sstep(-0.35, 0.3, h))
     c = lerp(side, back, sstep(0.3, 0.5, h)); c = lerp(c, BELLY, sstep(-0.3, -0.42, h)); c = lerp(c, (0.95, 0.93, 0.8), sstep(0.07, 0.0, abs(h + 0.34)))   # a crisp pale line where the belly starts
-    sc = abs(math.sin(p.z / 52 + p.y / 70)) * abs(math.sin(p.z / 52 - p.y / 70)); c = lerp(c, tuple(x * 0.72 for x in c), sstep(0.12, 0.04, sc) * (h > -0.3))   # dark between the scales
+    sc = abs(math.sin(p.z / 52 + p.y / 70)) * abs(math.sin(p.z / 52 - p.y / 70)); c = lerp(c, tuple(x * 0.84 for x in c), sstep(0.12, 0.04, sc) * (h > -0.3))   # dark between the scales
     return c
 def p_skull(p, n):
     c = skin(p, n)

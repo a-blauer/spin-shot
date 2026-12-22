@@ -113,7 +113,7 @@ export { mesh as geoMesh, glowMat };
 const PH = { rise: 0, fight: 1, fall: 2, down: 3, up: 4, dead: 6 };
 const LIP = RAID.isle[1] - RAID.R, GAP = [2.5, 1.9, 1.35], DOWN = 13;   // the island's near edge; the wait between moves by act; how long she lies
 export class Raid extends Fight {
-  constructor(g, D) { super(g, D); this.riseK = 0; this.kneel = 0; this.look = V3(0, 0, 0); this.shut = [0, 0]; this.dieT = 6.4; this.build(); }
+  constructor(g, D) { super(g, D); this.riseK = 0; this.kneel = 0; this.look = V3(0, 0, 0); this.shut = [0, 0]; this.dieT = 6.4; this.HS = 1; this.build(); }
   bossIdx() { return DATA.bosses.findIndex((b) => b.raid && b.name === 'The Mother Mold'); }
   bossE() { const b = this.g.boss; return b && b.boss && b.boss.raid ? b : null; }
   open() { return this.ph === PH.down; }
@@ -135,7 +135,7 @@ export class Raid extends Fight {
     this.sacs = this.arms.flatMap((A, i) => [new Sac(this, i * 2, { at: on(A.hand, 0, 420, -330), r: 190, hp: 3.4, up: dir(A.hand, -1) }), new Sac(this, i * 2 + 1, { at: on(A.lo, 0, 2350, 330), r: 230, hp: 3.8, up: dir(A.lo, 1) })]);
     // (NOTES 236) the sculpted, boned body made in Blender takes over from the code-built pieces as soon as it has loaded
     loadRig('mold').then((D) => { if (!D || !this.root) return;
-      try { const Rg = new Rigged(D); this.bindRig(Rg); this.king.updateMatrixWorld(true); Rg.pose(this.rigMats()); S.add(Rg.mesh); this.rig = Rg; } catch (e) { console.warn('the sculpted Mother Mold could not be fitted; the built-in body is used', e); return; }
+      try { const Rg = new Rigged(D); this.bindRig(Rg); this.HS = 1.2; this.head.scale.setScalar(1.15 * 1.16); this.king.updateMatrixWorld(true); Rg.pose(this.rigMats()); S.add(Rg.mesh); this.rig = Rg; } catch (e) { console.warn('the sculpted Mother Mold could not be fitted; the built-in body is used', e); return; }
       this.torso.children[0].visible = false; this.head.children[0].visible = false; for (const A of this.arms) { A.up.visible = false; A.lo.visible = false; A.hand.visible = false; }
       const K = 1.7 * 1.15, hp = D.points.head; D.points.eyes.forEach((p, i) => { if (this.eyes[i]) this.eyes[i].position.set((p[0] - hp[0]) / K, (p[1] - hp[1]) / K, (p[2] - hp[2]) / K); }); });
     // a pale ring of light behind her, so the shape of her reads against the dark from anywhere on the island
@@ -192,7 +192,7 @@ export class Raid extends Fight {
     // fingers touch what they are meant to touch. Each piece is turned with a chosen side up (its shelf fungus, the back
     // of the hand) instead of by the shortest turn, which let it roll about its own length from frame to frame.
     const sh = this.torso.localToWorld(V3(A.e * this.shoulder.x, this.shoulder.y, this.shoulder.z)), back = V3(sh.x - T0.x, 0, sh.z - T0.z).normalize();
-    const h = ARM.H * (0.95 - 0.73 * A.flat), T = T0.clone().add(V3(0, h, 0)).addScaledVector(back, Math.sqrt(Math.max(0, ARM.H * ARM.H - h * h)));
+    const HL = ARM.H * this.HS, h = HL * (0.95 - 0.73 * A.flat), T = T0.clone().add(V3(0, h, 0)).addScaledVector(back, Math.sqrt(Math.max(0, HL * HL - h * h)));
     const a = this.armA, b = this.armB; let d = T.clone().sub(sh); const L = Math.max(Math.abs(a - b) + 10, Math.min(a + b - 10, d.length())); d.normalize();
     const pole = V3(A.e * 0.9, 0.75, -0.55).normalize(), n = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
     const ca = (a * a + L * L - b * b) / (2 * a * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), el = sh.clone().addScaledVector(d, a * ca).addScaledVector(n, a * sa), wrist = sh.clone().addScaledVector(d, L);
@@ -200,7 +200,7 @@ export class Raid extends Fight {
     const seg = (m, p0, p1, ref, mirror) => { const Y = p1.clone().sub(p0).normalize(); Z.copy(ref).addScaledVector(Y, -ref.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(1, 0, 0).addScaledVector(Y, -Y.x); Z.normalize(); X.crossVectors(Y, Z); if (mirror) X.negate(); mtx.makeBasis(X, Y, Z); m.matrixAutoUpdate = false; m.matrix.copy(mtx).setPosition(p0); m.matrixWorldNeedsUpdate = true; };
     seg(A.up, sh, el, V3(0, 1, 0)); seg(A.lo, el, wrist, V3(0, 1, 0));
     // the palm faces the floor when the hand lies flat, and the island (away from her) when it hangs
-    seg(A.hand, wrist, wrist.clone().add(T0.clone().sub(wrist).setLength(ARM.H)), V3(-back.x * 0.5, -1, -back.z * 0.5), A.e < 0);
+    seg(A.hand, wrist, wrist.clone().add(T0.clone().sub(wrist).setLength(HL)), V3(-back.x * 0.5, -1, -back.z * 0.5), A.e < 0); if (this.HS !== 1) { const w = V3().setFromMatrixPosition(A.hand.matrix); A.hand.matrix.scale(V3(this.HS, this.HS, this.HS)).setPosition(w); }
   }
 
   // where a hand waits: on the island's lip either side of her, or planted in front of her when she is down; a finished one hangs in the dark

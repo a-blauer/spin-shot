@@ -22,7 +22,7 @@ def arm_w(e):
         t = sstep(430, 610, d); return {a: 1 - t, b: t}
     return w
 def place(ob, Mx): bkit.bake_world(ob); ob.data.transform(Mx); return ob
-band = lambda c, c2, p, s, at=0.1, soft=0.06: lerp(c, c2, sstep(at - soft, at + soft, fbm(p, s)))
+band = lambda c, c2, p, s, at=0.1, soft=0.06: lerp(c, c2, 0.34 * sstep(at - 0.3, at + 0.3, fbm(p, s * 1.6)))
 def ridge(c, cav, dark=0.4, light=0.18): return tuple(min(1, x * (1 - dark * sstep(0.03, 0.3, cav)) * (1 + light * sstep(0.03, 0.3, -cav))) for x in c)
 log = lambda m: print(m, flush=True)
 
@@ -42,11 +42,26 @@ def bloom(out):
     ROSE, ROSE2, ROSEL, FLESH, LEAF, LEAF2, VINE, THORN, VEIL, LIP = [hexc(h) for h in (0xb02a3c, 0x7c1a2c, 0xe06a7c, 0xecc9bc, 0x2f5a34, 0x1f3f26, 0x3a4a26, 0xe8dcc0, 0xf4dfe2, 0x9a2034)]
     # the gown: a bell, and four tiers of heavy petals laid over it, flaring at the hem
     M.add(bkit.lathe([(0, 900), (150, 880), (250, 640), (380, 330), (520, 60), (500, 20), (0, 20)], seg=40), 'gown', base_w)
-    for t in range(4):
-        n = 11 - t * 2; r = 500 - t * 110; y = 250 + t * 185
+    # five tiers of petals, each a thin curled sheet of its own (not melted into the bell), the lowest sweeping out over the floor
+    BELL = [(20, 520), (60, 520), (330, 380), (640, 250), (880, 150), (1000, 130)]
+    def bell_r(y):
+        for (y0, r0), (y1, r1) in zip(BELL, BELL[1:]):
+            if y <= y1: return r0 + (r1 - r0) * max(0.0, (y - y0) / (y1 - y0))
+        return 130
+    def petal(a, y0, r0, L, w, flare, reg):
+        d = Vector((math.cos(a), 0, math.sin(a))); tg = Vector((-d.z, 0, d.x)); rows = []; NV, NU = 9, 9
+        for i in range(NV):
+            v = i / (NV - 1); y = y0 - L * (0.94 * math.sin(min(1.0, v * 1.06) * math.pi / 2) - (0.1 * max(0.0, v - 0.82) / 0.18)); hw = w * (0.34 + 0.66 * math.sin(min(1.0, v * 0.8 + 0.14) * math.pi)) * (1 - 0.42 * max(0.0, v - 0.8) / 0.2)
+            out_ = bell_r(y) - 14 + 46 * min(1.0, v * 3) + L * flare * v ** 2.6
+            row = []
+            for q in range(NU):
+                u = q / (NU - 1) * 2 - 1; cup = (1 - u * u) * 34 * math.sin(v * math.pi) - abs(u) ** 3 * 22 * v; row.append(d * (out_ + cup) + tg * (u * hw) + Vector((0, y + 16 * u * u * v + (12 * math.cos(u * 7) * v ** 4), 0)))
+            rows.append(row)
+        M.add(bkit.smooth(membrane(rows, t=9)) if hasattr(bkit, 'smooth') else membrane(rows, t=9), reg, base_w, hard=True)
+    for t in range(5):
+        n = (13, 12, 10, 9, 7)[t]; y0 = (370, 520, 670, 800, 910)[t]; r0 = (330, 262, 200, 158, 128)[t]; L = (350, 345, 320, 280, 220)[t]
         for k in range(n):
-            a = k / n * TAU + t * 0.33; d = Vector((math.cos(a), 0, math.sin(a))); tg = Vector((-d.z, 0, d.x)); up = (Vector((0, 1, 0)) * -1 + d * (0.55 - t * 0.08)).normalized()   # hanging down and out
-            M.add(oball(Vector((d.x * r * 0.86, y, d.z * r * 0.86)) + up * 150, tg, up, up.cross(tg), (175 - t * 16, 250 - t * 22, 34), e=0.9), 'petal%d' % (k % 2), base_w)
+            a = (k + 0.5 * (t % 2)) / n * TAU + t * 0.21 + R.uniform(-0.05, 0.05); petal(a, y0 + R.uniform(-14, 14), r0, L * R.uniform(0.94, 1.06), r0 * 3.3 / n * 1.55 + 40, 0.26 if t else 0.55, 'pt%d' % t)
     for k in range(9):
         a = k / 9 * TAU; M.add(tube([(math.cos(a) * 300, 40, math.sin(a) * 300), (math.cos(a) * 470, 22, math.sin(a) * 470), (math.cos(a + 0.4) * 660, 14, math.sin(a + 0.4) * 660)], [38, 30, 16]), 'vine', 'base')
     # bodice, laced with vine; a bud of light at the breast
@@ -115,13 +130,16 @@ def bloom(out):
         rows.append(row)
     M.add(membrane(rows, t=10), 'veil', 'body', hard=True)
     def p_petal(k):
-        def f(p, n): c = lerp(ROSE if k == 0 else ROSE2, ROSE2 if k == 0 else (0.3, 0.05, 0.1), sstep(0.3, -0.5, n.y)); return lerp(c, (0.24, 0.04, 0.09), sstep(520, 60, p.y) * 0.45 * (p.y < 900))
+        def f(p, n): c = lerp(ROSE if k == 0 else ROSE2, ROSE2 if k == 0 else (0.3, 0.05, 0.1), sstep(0.3, -0.5, n.y)); return lerp(c, ROSEL, 0.42 * sstep(0.1, 0.9, (p.y % 1.0) * 0 + n.y))
         return f
     def p_flesh(p, n):
         c = lerp(FLESH, (0.86, 0.66, 0.6), sstep(1400, 1000, p.y) * 0.4)
         for s in (-1, 1): c = lerp(c, (0.95, 0.6, 0.62), sstep(46, 14, math.hypot(p.x - s * 66, p.y - (H.y - 34))) * (p.z > H.z + 30) * 0.7)     # a blush on each cheek
         return c
-    PAL = {'gown': lambda p, n: ROSE2, 'petal0': p_petal(0), 'petal1': p_petal(1), 'vine': lambda p, n: band(VINE, LEAF2, p, 60), 'leafv': lambda p, n: LEAF, 'leaf': lambda p, n: LEAF,
+    def p_tier(t):
+        y0 = (370, 520, 670, 800, 910)[t]; L = (350, 345, 320, 280, 220)[t]
+        return lambda p, n: lerp(lerp((0.34, 0.04, 0.12), ROSE, sstep(0.1, 0.6, (y0 - p.y) / L)), ROSEL, 0.85 * sstep(0.72, 0.98, (y0 - p.y) / L))
+    PAL = {**{'pt%d' % t: p_tier(t) for t in range(5)}, 'gown': lambda p, n: (0.3, 0.04, 0.1), 'petal0': p_petal(0), 'petal1': p_petal(1), 'vine': lambda p, n: band(VINE, LEAF2, p, 60), 'leafv': lambda p, n: LEAF, 'leaf': lambda p, n: LEAF,
            'flesh': p_flesh, 'bodice': lambda p, n: lerp(LEAF2, (0.07, 0.16, 0.1), sstep(0.3, -0.4, n.y)), 'lace': lambda p, n: (0.62, 0.74, 0.4), 'lipline': lambda p, n: LIP, 'liplow': lambda p, n: lerp(LIP, (0.82, 0.3, 0.36), sstep(0.2, 0.8, n.y) * 0.6), 'bud': lambda p, n: (1.0, 0.62, 0.7), 'lid': lambda p, n: (0.8, 0.6, 0.58), 'cheek': lambda p, n: (0.93, 0.62, 0.62), 'lip': lambda p, n: LIP,
            'lash': lambda p, n: (0.16, 0.05, 0.08), 'brow': lambda p, n: (0.36, 0.1, 0.14), 'thorn': lambda p, n: THORN, 'veil': lambda p, n: lerp(lerp((0.95, 0.95, 1.0), (0.78, 0.8, 0.92), sstep(0.3, 0.8, math.sin(p.x / 11))), ROSE2, sstep(1130, 1040, p.y) * 0.85)}
     def detail(p, n, r, c, ao, cav):

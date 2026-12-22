@@ -67,6 +67,14 @@ for e in (-1, 1):
 face(tube([(0, 4560, 930), (0, 4330, 1000), (0, 4190, 960)], [90, 95, 70]))                               # the bridge of the nose
 M.add(bkit.lathe([(0, 6250), (700, 6200), (1500, 5950), (2100, 5450), (2400, 4900), (2380, 4700), (2100, 4640), (1300, 4800), (700, 4900), (0, 4900)], c=(0, 0, -150), seg=64), 'cap', 'head')
 import random; R = random.Random(3)
+for k in range(11):
+    a = k / 11 * TAU + 0.2; r = 1560; y = 6250 - (r / 2400) ** 2.2 * 1450; M.add(ball((math.cos(a) * r, y + 60, math.sin(a) * r - 150), (250, 130, 250), e=0.9), 'wart', 'head')
+for k in range(7):
+    a = k / 7 * TAU + 0.5; r = 820; y = 6250 - (r / 2400) ** 2.2 * 1450; M.add(ball((math.cos(a) * r, y + 60, math.sin(a) * r - 150), (290, 150, 290), e=0.9), 'wart', 'head')
+for x, z, y0, h, w in ((-1500, -1050, 2700, 1500, 560), (-820, -1250, 3000, 900, 400), (1420, -1100, 2750, 1150, 460), (860, -1280, 3000, 1650, 600), (-2050, -700, 2700, 700, 340), (2080, -760, 2700, 820, 380)):
+    M.add(tube([(x, y0 - 300, z), (x * 1.04, y0 + h * 0.5, z - 60), (x * 1.1, y0 + h, z - 40)], [w * 0.3, w * 0.24, w * 0.22]), 'stalk', 'torso')
+    M.add(bkit.lathe([(0, h * 0 + w * 0.62), (w * 0.5, w * 0.5), (w * 0.88, w * 0.16), (w, -w * 0.12), (w * 0.86, -w * 0.18), (w * 0.3, 0), (0, 0)], c=(x * 1.1, y0 + h, z - 40), seg=32), 'cap', 'torso')
+    for q in range(6): a = q * 1.05 + x; M.add(ball((x * 1.1 + math.cos(a) * w * 0.55, y0 + h + w * 0.4, z - 40 + math.sin(a) * w * 0.55), (w * 0.14, w * 0.09, w * 0.14)), 'wart', 'torso')
 for k in range(30):
     a = R.uniform(0, TAU); r = R.uniform(300, 2150); y = 6250 - (r / 2400) ** 2.2 * 1450; s = R.uniform(110, 230)
     M.add(ball((math.cos(a) * r, y + 10, math.sin(a) * r - 150), (s, s * 0.45, s)), 'wart', 'head')
@@ -96,7 +104,8 @@ def arm(e, sh, el, wr, tip, handZ, up, lo, hand):
         M.add(tube([P(o, 520, -20), P(o * 1.22, 800 * f + 40, -210), P(o * 1.42, 1040 * f + 60, -190), P(o * 1.56, 1230 * f + 50, -40)], [140, 125, 105, 90]), 'root', hand)
         for q in (P(o * 1.22, 800 * f + 40, -210), P(o * 1.42, 1040 * f + 60, -190)): M.add(ball(q, (150, 150, 150)), 'knot', hand)
         M.add(tube([P(o * 1.56, 1230 * f + 50, -40), P(o * 1.62, 1380 * f + 50, 70)], [86, 62]), 'claw', hand)
-        M.add(cone(P(o * 1.6, 1340 * f + 40, 40), P(o * 1.66, 1500 * f + 40, 330), 66), 'claw', hand, hard=True)
+        M.add(cone(P(o * 1.6, 1330 * f + 40, 30), P(o * 1.72, 1560 * f + 40, 330), 88, seg=10), 'claw', hand, hard=True)
+        M.add(oball(P(o * 1.22, 800 * f + 40, -345), X, Y, Z, (165, 165, 62), e=0.9), 'cap', hand); M.add(oball(P(o * 1.42, 1040 * f + 60, -318), X, Y, Z, (112, 112, 46), e=0.9), 'cap', hand)
     s = -e if X.x > 0 else e                                              # the thumb, on the side toward her body
     M.add(tube([P(s * 360, 230, 0), P(s * 700, 480, -70), P(s * 900, 760, 20)], [140, 115, 88]), 'root', hand)
     M.add(ball(P(s * 700, 480, -70), (135, 135, 135)), 'knot', hand)
@@ -107,8 +116,8 @@ arm(-1, (-1955, 2890, 0), (-4711, 1075, 54), (-2733, -896, 1400), (-3400, -1500,
 arm(1, (1955, 2890, 0), (4711, 1075, 54), (2733, -896, 1400), (3400, -1500, 2600), (-0.20, -0.92, -0.35), 'upR', 'loR', 'handR')
 
 # ---- hard details: the gill-blades across the open chest, teeth, the veil of threads under the cap
-for k in range(20):
-    a = (k + 0.3 * math.sin(k * 5)) / 20 * TAU; L = 260 + (k * 337) % 620; x, z = math.cos(a) * 2120, math.sin(a) * 2120 - 150; sw = 60 * math.sin(k * 2.3)
+for k in range(34):
+    a = (k + 0.3 * math.sin(k * 5)) / 34 * TAU; L = 260 + (k * 337) % 620; x, z = math.cos(a) * 2120, math.sin(a) * 2120 - 150; sw = 60 * math.sin(k * 2.3)
     M.add(strand([(x, 4700, z), (x * 1.01 + sw * 0.3, 4700 - L * 0.5, z + sw * 0.4), (x * 0.99 + sw, 4700 - L, z + sw)], 44, 8), 'thread', 'head', hard=True)
 
 # ---- fuse and sculpt
@@ -125,21 +134,21 @@ def sculpt(p, n):
     wn = 40 + (4290 - p.y) * 0.42                                        # the hole of the nose, a tall triangle
     if 4040 < p.y < 4290 and abs(p.x) < wn and p.z > 900: return (p.x, p.y, p.z - 190 * (1 - abs(p.x) / wn) ** 0.5 * sstep(4290, 4230, p.y) * sstep(4040, 4080, p.y))
     r = M.region(p)
-    if r in ('bark', 'bark2'): c = crack(p); return -85 * sstep(1.25, 1.75, c) + 30 * fbm(p, 240)
+    if r in ('bark', 'bark2'): c = crack(p); return -85 * sstep(1.25, 1.75, c) + 16 * fbm(p, 420)
     if r == 'stalk':
         a = math.atan2(p.z + 70, p.x); return 34 * math.sin(a * 22 + fbm(p, 900) * 3) * sstep(-5400, -4800, p.y) + 22 * fbm(p, 200)
     if r == 'cap' and p.y > 4500:
         a = math.atan2(p.z + 150, p.x)
         if n.y < -0.2: return 26 * math.sin(a * 64)                      # gills under the cap
-        return 28 * fbm(p, 330)
-    if r in ('root', 'knot'): return 22 * fbm((p.x, p.y, p.z), 130, 3)
+        return 12 * fbm(p, 620)
+    if r in ('root', 'knot'): return 12 * fbm((p.x, p.y, p.z), 190, 3)
     if r == 'skirt': a = math.atan2(p.z + 70, p.x); k = sstep(1000, 1700, math.hypot(p.x, p.z + 70)); return (p.x, p.y - k * (130 + 150 * math.sin(a * 7 + 1) + 90 * math.sin(a * 13)), p.z)
-    if r == 'cap': return 46 * fbm(p, 260) * sstep(0.2, -0.1, abs(n.y) - 0.75)      # ruffled bracket edges
+    if r == 'cap': return 30 * fbm(p, 420) * sstep(0.2, -0.1, abs(n.y) - 0.75)      # ruffled bracket edges
     if r == 'lip': return 30 * fbm(p, 140)
-    if r == 'face': return 10 * fbm(p, 160)
+    if r == 'face': return 5 * fbm(p, 260)
     return 14 * fbm(p, 200)
 M.sculpt(sculpt); log('sculpted'); M.relax(1, 0.35)
-M.retopo(40000); log('retopo')
+M.retopo(56000); log('retopo')
 # (NOTES 242) teeth rooted in the jaws: for each place round the front of the mouth a ray is cast up to find the upper jaw
 # and down to find the lower, and a tooth is set into each at that spot (they used to sit at fixed points in the gap)
 from mathutils.bvhtree import BVHTree
@@ -157,15 +166,15 @@ nu = nl = 0
 for k in range(11):                                              # upper teeth: on the outer lip of the upper jaw, pointing down, in plain sight
     a = (k / 10 - 0.5) * 2.5; p, d = rim(a, 1)
     if p is None: continue
-    L = 118 - abs(k - 5) * 7 + (k % 2) * 24; M.add(cone(p - d * 34 + Vector((0, 46, 0)), p - d * 20 + Vector((0, -L, 0)), 64), 'claw', 'head', hard=True); nu += 1
+    L = 150 - abs(k - 5) * 9 + (k % 2) * 46; M.add(cone(p - d * 34 + Vector((0, 46, 0)), p - d * 20 + Vector((0, -L, 0)), 74, seg=10), 'claw', 'head', hard=True); nu += 1
 for k in range(10):                                              # lower teeth: on the lip of the jaw, pointing up, between the uppers and just inside them
     a = ((k + 0.5) / 10 - 0.5) * 2.3; p, d = rim(a, -1)
     if p is None: continue
-    L = 80 - abs(k - 4.5) * 5 + (1 - k % 2) * 16; M.add(cone(p - d * 62 + Vector((0, -40, 0)), p - d * 52 + Vector((0, L, 0)), 56), 'claw', 'head', hard=True); nl += 1
+    L = 100 - abs(k - 4.5) * 5 + (1 - k % 2) * 26 + (k in (1, 8)) * 150; M.add(cone(p - d * 62 + Vector((0, -40, 0)), p - d * 52 + Vector((0, L, 0)), 56), 'claw', 'head', hard=True); nl += 1
 log(f'teeth: {nu} upper, {nl} lower')
 
 # ---- paint
-def band(c, c2, p, scale, at=0.1, soft=0.06): return lerp(c, c2, sstep(at - soft, at + soft, fbm(p, scale)))     # two flat tones with a crisp edge
+def band(c, c2, p, scale, at=0.1, soft=0.06): return lerp(c, c2, 0.34 * sstep(at - 0.3, at + 0.3, fbm(p, scale * 1.6)))     # two flat tones with a crisp edge
 def p_bark(p, n):
     c = band(MOLD, MOLD2, p, 420); c = lerp(c, MOSS, sstep(0.45, 0.7, n.y) * sstep(-0.1, 0.1, fbm(p, 300)))             # moss on what faces up
     c = lerp(c, (0.08, 0.10, 0.05), sstep(1500, 300, p.y) * 0.5)
