@@ -1,73 +1,47 @@
-# Crystal Shroom (NOTES 152), Under the Hill: a stone-grey mushroom man whose cap has turned to a cluster of glowing
-# crystal prisms. A squat stone trunk with crystal veins, short root legs, long arms whose fingers have become crystal
-# shards; a shallow stone face under the crystals with glowing eyes and a slot of teeth. Hitting it makes the crystals
-# ring and throw shards back.
+# Crystal Shroom (NOTES 152, resculpted 365), Under the Hill: a hulking stone mushroom man, all slabs and broken edges, whose
+# cap has turned to a cluster of glowing prisms. Crystal has split its shoulders and back, runs in lit veins down its chest,
+# and has taken its right hand whole: a fist of shards. Hitting it makes the crystals ring and throw shards back.
 # Run: python3 tools/blender/crystal_shroom.py   (writes tools/blender/out/CrystalShroom.json)
-import sys, os, math
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-STONE, STONE_D, STONE_L = C(0x6a6670), C(0x46424c), C(0x8e8a94)
+from hum import *
+from bkit import _obj
 reset(); parts = []
-stone = lambda m, n: STONE_D if n.y < -0.4 else STONE
-
-def prism(base, up, L, r, sides=6):
-    """A crystal: a six-sided prism with a pointed top, standing on base along up."""
-    u = Vector(up).normalized(); top = Vector(base) + u * L
-    ob = lathe([(0, -1), (r, -1), (r, L * 0.72), (0, L)], seg=sides, name='prism')
-    q = Vector((0, 1, 0)).rotation_difference(u)
-    ob.matrix_world = Matrix.Translation(Vector(base)) @ q.to_matrix().to_4x4(); bake_world(ob)
-    return ob
-def crystal_paint(m, n):
-    return GLOW(0.9) if n.y > 0.55 else (CAP(1) if n.y > -0.2 else mix(CAP(1), C(0x000000), 0.3))
-
-for s in (-1, 1):
-    P, _ = root_leg(s, [s * 16, 60, 0], (s * 17, 64, 0), (s * 21, 36, 5), (s * 21, 12, 3), [14, 12, 10.5], toes=3, toe_len=18, spread=1.2, paint=stone)
-    parts.append(P)
-
-BODY = Part('Body', [0, 60, 0])
-tr = skin([(0, 58, 0), (0, 80, 3), (0, 104, 3), (0, 124, 2)], [(28, 24), (31, 27), (29, 25), (24, 21)], sub=2, name='trunk')
-socks = [blob((s * 17, 60, 0), (14, 13, 14), name='hip') for s in (-1, 1)] + [blob((s * 26, 116, 4), (12, 12, 12), name='sho') for s in (-1, 1)]
-body, bp = fuse([(tr, stone)] + [(o, stone) for o in socks], voxel=1.0, smooth=3, tris=2000, name='body')
-BODY.add(body, bp); pj = projector(body)
-# crystal veins: lit cracks down the trunk, and crystals pushing out of the back and a shoulder
-for pts in (((-8, 118, 24), (-12, 100, 28), (-6, 84, 29), (-12, 70, 26)), ((14, 112, -22), (18, 94, -26), (12, 76, -26))):
-    BODY.add(ribbon(pj, list(pts), 2.2, lambda p: (p.x * 0.03, 0, 1 if p.z > 0 else -1), lift=0.6), lambda m, n: GLOW(0.85))
-for base, up, L, r in (((10, 104, -24), (0.3, 0.4, -1), 24, 5), ((-6, 96, -26), (-0.2, 0.2, -1), 18, 4), ((2, 112, -22), (0, 0.8, -0.6), 16, 3.6), ((26, 122, 0), (0.7, 1, -0.1), 16, 4), ((-24, 124, 2), (-0.6, 1, 0.1), 12, 3.4), ((-18, 121, -6), (-0.5, 0.8, -0.5), 9, 2.6), ((-14, 86, 22), (-0.5, 0.1, 1), 9, 2.6), ((-18, 90, 18), (-0.8, 0.5, 0.6), 6, 1.9), ((20, 72, -18), (0.6, -0.1, -0.8), 8, 2.2)):
-    h = pj.ray_cast(Vector(base) + Vector(up).normalized() * 30, -Vector(up).normalized(), 80)
-    b = h[0] - Vector(up).normalized() * 2 if h[0] is not None else Vector(base)
-    BODY.add(prism(tuple(b), up, L, r), crystal_paint, 60)
-sore(BODY.add, pj, (-22, 78, 14), (-0.8, 0, 0.6), 4, 3)
-for k, (c, d, r) in enumerate((((10, 104, 24), (0.4, 0, 1), 8), ((-20, 66, -14), (-0.6, 0, -0.8), 9), ((24, 96, 6), (1, 0, 0.2), 6))):   # paler weathered stone
-    BODY.add(decal(pj, c, d, r, seg=18, rings=2, lift=0.35, wobble=0.5, seed=k * 3 + 2), lambda m, n: STONE_L)
-rot_patch(BODY.add, pj, (20, 90, 18), (0.8, 0, 0.6), 7, 7, mold=False)
-parts.append(BODY)
-
-# arms: long stone arms, the fingers grown into crystal shards
-for s in (-1, 1):
-    X = lambda x: s * x
-    P, ob = root_arm(s, [X(26), 116, 4], (X(28), 115, 4), (X(38), 90, 9), (X(40), 66, 14), [11, 9.5, 8.5], fingers=0, f_len=1, paint=stone, thumb=False)
-    W = Vector((X(40), 66, 14))
-    for k, d in enumerate(((s * 0.15, -1, 0.35), (s * 0.45, -0.9, 0.2), (-s * 0.15, -0.95, 0.45))):
-        P.add(prism(tuple(W + Vector(d) * 4), d, 16 + k * 3, 3.2), crystal_paint, 40)
-    parts.append(P)
-
-# head: a shallow stone face under a crown of crystals
-EYES = [{'at': [s * 9, 136, 22], 'r': 4.6, 's': s, 'out': [s * 0.25, 0.05, 0.96]} for s in (-1, 1)]
-HEAD = Part('Head', [0, 126, 4], eyes=EYES)
-face = [(skin([(0, 118, 3), (0, 132, 5), (0, 146, 4)], [19, 21, 19], sub=2, name='neck'), lambda m, n: STONE_L if n.z > 0.4 else STONE)]
-for s in (-1, 1): face.append((blob((s * 9.5, 143, 20), (9, 3.2, 5), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: STONE_D))
-fo, fp = fuse(face, voxel=0.6, smooth=3, tris=1300, name='face')
-HEAD.add(fo, fp); pf = projector(fo)
-seat_eyes(EYES, pf)
-HEAD.add(decal(pf, (0, 124, 22), (0, -0.1, 1), 10, seg=28, rings=2, lift=0.5, squash=(1, 0.4), wobble=0.08, seed=9), lambda m, n: MOUTH)
-for i in range(6):
-    x = -7.5 + i * 3; top = i % 2 == 0
-    h = pf.ray_cast(Vector((x, 127 if top else 121, 50)), Vector((0, 0, -1)), 60)
-    if h[0] is not None: HEAD.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 1.0 + Vector((0, -2.8 if top else 2.8, 0)))], [1.3, 0.12], sub=1, name='t'), lambda m, n: C(0xd8d0e8), 14)
-HEAD.add(blob((0, 148, 3), (17, 8, 16), name='crown'), lambda m, n: STONE_D, 300)
-for k, (x, z, L, r, lx, lz) in enumerate(((0, 0, 46, 8, 0, 0), (12, 6, 34, 6.5, 0.4, 0.2), (-13, 4, 36, 6.5, -0.4, 0.1), (6, -12, 30, 5.5, 0.2, -0.4), (-8, -10, 28, 5, -0.3, -0.4), (16, -6, 22, 4.5, 0.6, -0.2), (-17, -4, 22, 4.5, -0.6, -0.1), (2, 14, 24, 5, 0.1, 0.6))):
-    HEAD.add(prism((x, 150, z), (lx, 1, lz), L, r), crystal_paint, 60)
-parts.append(HEAD)
-
-export('CrystalShroom', parts, out_path('CrystalShroom'), height=200)
+S0, S1, S2 = C(0x676470), C(0x44424e), C(0x8a8792); ST = bark(S0, S1, S2, f=(0.07, 0.09, 0.07), seed=21); LS = bark(S0, S1, S2, f=(0.08, 0.08, 0.08), seed=22, foot=(0, 50, C(0x33313b)))
+def slab(amp=1.6, f=0.085, seed=1):                               # knocked to flat planes: stone, not flesh
+    def fn(P): n = noise3(P, f, seed); return (np.round(n * 4) / 4 - 0.5) * amp * 2
+    return fn
+def prism(P, base, d, L, r, tip=0.3, seed=0, sides=6, lit=True):
+    d = Vector(d).normalized(); u = d.orthogonal().normalized(); w = d.cross(u); bm = bmesh.new(); rg = random.Random(seed); b = Vector(base); rs = [r * rg.uniform(0.82, 1.15) for _ in range(sides)]
+    ring = lambda t, k: [bm.verts.new(b + d * L * (t + (0.05 * math.sin(i * 2.1 + seed) if t > 0.3 else 0)) + (u * math.cos(2 * math.pi * i / sides) + w * math.sin(2 * math.pi * i / sides)) * rs[i] * k) for i in range(sides)]
+    A, B = ring(0, 0.72), ring(1 - tip, 1.0); t = bm.verts.new(b + d * L + u * r * 0.2)
+    for i in range(sides): j = (i + 1) % sides; bm.faces.new((A[i], A[j], B[j], B[i])); bm.faces.new((B[i], B[j], t))
+    bm.faces.new(A[::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); ob = _obj('prism', bm); lp = Vector((-0.45, 0.75, 0.5)).normalized()
+    def paint(m, n):
+        h = (m - b).dot(d) / L; k = n.dot(lp); p = mix(CAP(1), FLESH(1), 0.5 if k > 0.55 else 0.22) if k > 0.15 else mix(CAP(0.85), C(0x120c14), 0.2)
+        return mix(p, GLOW(0.8), 0.75 if h < 0.16 and lit else 0.0)
+    P.add(ob, paint); return ob
+BODY = Part('Body', [0, 60, 0]); K = Clay(1.15); K.bump(slab(1.7))
+K.limb([(0, 66, -1), (0, 82, -3), (0, 102, -3), (0, 120, 2)], [15, 16.5, 21, 17], ST, k=0, wide=(1.15, 1, 0.9)); K.egg((0, 68, -1), (18, 10, 13.5), ST, k=4, e=3); K.egg((0, 118, 0), (31, 12, 16), ST, k=5, e=2.8)
+for s in (-1, 1): K.egg((s * 11, 107, 13), (11.5, 9.5, 7), ST, k=2, e=3, rot=(0, s * 0.2, s * 0.12)); K.egg((s * 7, 90, 12.5), (6.6, 6, 5), ST, k=1.5, e=3); K.egg((s * 6.5, 79, 12), (6, 5, 4.6), ST, k=1.5, e=3); K.egg((s * 13, 104, -15), (10, 14, 7), ST, k=3, e=2.8)
+b, bp = K.build(2100, 'body'); BODY.add(b, bp); pj = projector(b)
+def vein(pts, w=2.0): BODY.add(ribbon(pj, pts, w * 1.9, lambda p: (p.x * 0.02, 0, 1), lift=0.5), flat(C(0x2c2a34))); BODY.add(ribbon(pj, pts, w, lambda p: (p.x * 0.02, 0, 1), lift=0.9), flat(GLOW(1)))
+vein([(0, 122, 20), (-1.5, 112, 22), (1.5, 104, 22), (-1, 96, 20), (1, 86, 20)], 2.4); vein([(1, 104, 22), (8, 99, 21), (14, 100, 18), (21, 95, 14)]); vein([(-1, 96, 20), (-7, 97.5, 20), (-13, 93, 17), (-18, 94, 13)])
+for i, (x, y, dx, dy, L, r) in enumerate(((-6, 118, -0.35, 0.8, 34, 6), (5, 121, 0.2, 1, 28, 5), (12, 111, 0.6, 0.7, 24, 4.6), (-14, 107, -0.7, 0.5, 22, 4.2), (0, 104, 0.0, 0.35, 25, 5.4), (8, 95, 0.4, 0.1, 17, 3.8), (-7, 92, -0.4, 0.05, 15, 3.6))): prism(BODY, (x, y - 1, -13), (dx, dy, -1), L, r, seed=i)
+shag(BODY, (0, 68, -1), 17, 13, 20, [flat(C(0x4c4a2c)), flat(C(0x3a3a30)), flat(C(0x5c5a34))], n=18, r=3.4)
+rot_patch(BODY.add, pj, (15, 80, 10), (0.8, 0, 0.6), 6, 8); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (13, 66, -1), (15, 39, 5), (16, 13, -2), 11, LS, toes=3, foot=15, toe=8, toe_r=4.8, spread=12, claws=False, tris=760, thick=(1.0, 1.12, 1.0, 0.82, 1.0, 0.86, 0.78), extra=lambda K, s: K.bump(slab(1.5, 0.1, 3))))
+def shoulder(P, s):
+    for i, (dx, dy, dz, L, r) in enumerate(((0.35, 1, -0.1, 27, 5.4), (0.9, 0.75, 0.1, 20, 4.4), (-0.1, 0.9, 0.5, 17, 3.8))): prism(P, (s * (31 + i * 1.5), 123, i * 3 - 4), (s * dx, dy, dz), L, r, seed=20 + i + s)
+A = arm(-1, (30, 116, 0), (38, 88, -2), (38, 62, 12), 10.6, LS, fingers=3, flen=17, fr=4.0, claws=False, tris=980, aim=(0, -0.9, 0.42), thick=(1.0, 1.05, 0.94, 0.8, 1.05, 0.84, 0.7), delt=1.1, palm=1.15, extra=lambda K, s: K.bump(slab(1.4, 0.1, 5)))
+for t, d, q in A.tips: prism(A, tuple(t - d * 2), tuple(d + Vector((0, -0.4, 0.1))), 13, 3.2, seed=int(t.x * 3) % 17)
+shoulder(A, -1); parts.append(A)
+A = Part('ArmFront', [30, 116, 0]); K = Clay(1.05); K.bump(slab(1.4, 0.1, 6)); K.limb([(30, 116, 0), (34, 104, -1), (39, 88, -2), (39, 74, 6), (39, 60, 14)], [10.8, 11.2, 9, 11, 10], LS, k=0); K.egg((32, 117, 0), (12.5, 13, 12), LS, k=5); K.egg((39, 58, 15), (9.5, 7, 9), LS, k=4)
+o, pf = K.build(800); A.add(o, pf); shoulder(A, 1)
+for i, (dx, dy, dz, L, r) in enumerate(((0, -0.75, 0.65, 40, 7), (0.55, -0.75, 0.4, 30, 5.6), (-0.5, -0.7, 0.55, 29, 5.4), (0.15, -0.35, 1, 27, 5), (0.1, -1, -0.05, 24, 5), (0.8, -0.2, 0.3, 17, 3.8))): prism(A, (39 + dx * 4, 58, 15 + dz * 3), (dx, dy, dz), L, r, seed=40 + i)
+parts.append(A)
+HEAD = Part('Head', [0, 126, 4])
+face(HEAD, (0, 138, 9), 14.5, 13.5, 14, ST, eye=(6.8, 2.6, 4.2), mouth=(8, 3.8, -6.8), teeth=(6, 4.4), brow=1.35, nose=0.9, jaw=1.25, sq=2.9, neck=[([(0, 120, 2), (0, 130, 6)], [13, 13])], tris=1300, tooth=flat(C(0xb9b4c4)), extra=lambda K, zf: K.bump(slab(1.0, 0.13, 7)))
+cr = lathe([(0, 8), (11, 6), (17, 1), (18, -4), (14, -7), (0, -7)], c=(0, 150, 6), seg=11, name='crust'); HEAD.add(cr, lambda m, n: mix(S1, CAP(0.5), 0.3) if n.y > 0.2 else S1)
+for i, (x, z, dx, dz, L, r) in enumerate(((0, 2, 0.02, -0.05, 60, 9.5), (-7, 5, -0.36, 0.12, 45, 7.4), (8, 3, 0.4, 0.05, 48, 7.6), (-4, -4, -0.3, -0.42, 42, 7), (6, -5, 0.28, -0.4, 38, 6.4), (2, 11, 0.12, 0.5, 34, 6), (-12, 3, -0.8, 0.0, 30, 5.4), (13, 2, 0.85, 0.0, 28, 5.2), (-7, 11, -0.4, 0.62, 25, 4.6), (9, 10, 0.5, 0.55, 24, 4.4), (-11, -6, -0.7, -0.5, 24, 4.4), (0, -9, 0.0, -0.85, 28, 5))): prism(HEAD, (x, 150, 6 + z), (dx, 1, dz), L, r, seed=60 + i)
+parts.append(HEAD); export('CrystalShroom', parts, out_path('CrystalShroom'), height=200)

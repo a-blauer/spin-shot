@@ -1,113 +1,58 @@
-# Mossback Stag (NOTES 152), a Wildwood heavy: a big gaunt stag gone to the Blight. A heavy barrel of grey-brown hide
-# with a hump of moss down its back and bracket fungus stepping along its flanks, long legs ending in split black
-# hooves, a long neck with a shaggy ruff, a narrow skull face with glowing eyes and a snarl of teeth, and antlers grown
-# into branching roots, little glowing mushrooms on their tines. It charges.
+# Mossback Stag (NOTES 152, resculpted 365), a Wildwood heavy: a great gaunt stag gone to the Blight. Deep chest and tucked
+# flank with the ribs showing, a hump of moss and bracket fungus down its back, a shaggy ruff, long hocked legs on split black
+# hooves; its head is half skull, eyes lit deep in the sockets, lips drawn off its teeth, and its antlers have grown on into
+# branching roots hung with moss and little glowing mushrooms. It charges.
 # Run: python3 tools/blender/mossback_stag.py   (writes tools/blender/out/MossbackStag.json)
-import sys, os, math
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-HIDE, HIDE_D, HIDE_L = C(0x6a5a48), C(0x4a3e32), C(0xa6947a)
-MOSS, MOSS_D = CAP(1.0), mix(CAP(1.0), C(0x000000), 0.35)
-HOOF, ANTLER, ANTLER_D = C(0x221a16), C(0x6e5a44), C(0x4a3a2a)
+from hum import *
+from shelfkit import fan
 reset(); parts = []
-
-# ---------------------------------------------------------------- body: a deep chest, a hump of moss, bracket shelves
-BODY = Part('Body', [0, 92, 0])
-sk = skin([(0, 98, -48), (0, 102, -20), (0, 106, 12), (0, 110, 38)], [(23, 22), (26, 27), (28, 30), (21, 22)], sub=2, name='body')
-socks = [blob((s * 14, 94, -38), (13, 18, 17), name='haunch') for s in (-1, 1)] + [blob((s * 14, 98, 30), (12, 16, 13), name='shoulder') for s in (-1, 1)]
-hide = lambda m, n: HIDE_L if n.y < -0.4 else HIDE
-body, bp = fuse([(sk, hide)] + [(o, hide) for o in socks], voxel=1.1, smooth=6, tris=2600, name='body')
-BODY.add(body, bp)
-pj = projector(body)
-# the moss hump: overlapping lumps down the spine, darker underneath
-for i, z in enumerate((-36, -20, -4, 12, 28)):
-    BODY.add(blob((0, 128 - abs(z) * 0.08, z), (20 - abs(z) * 0.12, 9, 13), name='moss'), lambda m, n: MOSS if n.y > 0 else MOSS_D, 220)
-    for s in (-1, 1): BODY.add(blob((s * 14, 120, z + 6), (8, 6, 9), name='moss2'), lambda m, n: MOSS if n.y > 0 else MOSS_D, 90)
-# bracket fungus stepping along each flank: half-discs sticking straight out
+H0, H1, H2 = C(0x6a5743), C(0x3e3126), C(0x8a745a); HIDE = bark(H0, H1, H2, f=(0.09, 0.05, 0.05), seed=111); LEG = bark(H0, H1, H2, f=(0.16, 0.03, 0.16), seed=112, foot=(12, 62, C(0x241b15))); BONE = bark(C(0xc8b894), C(0x7e6e54), C(0xe0d4b4), f=(0.12, 0.12, 0.08), seed=113)
+MOSS = [flat(C(0x55702c)), flat(C(0x3f5824)), flat(C(0x6e8636))]; HOOF = flat(C(0x1a1410)); WOOD = bark(C(0x6e543a), C(0x3e2c1e), C(0x8a6e4e), f=(0.2, 0.05, 0.2), seed=114)
+BODY = Part('Body', [0, 92, 0]); K = Clay(1.25)
+K.limb([(0, 98, -46), (0, 104, -34), (0, 102, -12), (0, 101, 10), (0, 105, 30)], [16, 19, 18.5, 22, 20], HIDE, k=0, wide=(0.92, 1.06, 1)); K.egg((0, 90, 20), (19, 23, 21), HIDE, k=7); K.egg((0, 118, 18), (13, 12, 20), HIDE, k=8)      # deep chest, withers
 for s in (-1, 1):
-    for (y, z, r) in ((102, -32, 13), (92, -16, 10), (106, 2, 12), (96, 20, 9)):
-        hit = pj.ray_cast(Vector((s * 60, y, z)), Vector((-s, 0, 0)), 80)
-        x = hit[0].x if hit[0] is not None else s * 30
-        br = blob((x + s * r * 0.45, y, z), (r * 0.95, 2.4, r), name='bracket')
-        BODY.add(br, lambda m, n: CAP(0.9) if n.y > 0.2 else GILL_A, 120)
-# where the hide has rotted away: pale ribs showing in a dark wound on the left flank, lit from inside
-BODY.add(decal(pj, (-26, 100, 6), (-1, 0.05, 0), 13, seg=26, rings=3, lift=1.0, wobble=0.4, seed=11), lambda m, n: ROT, None)
-BODY.add(decal(pj, (-26, 100, 6), (-1, 0.05, 0), 7, seg=18, rings=2, lift=1.3, wobble=0.3, seed=12), lambda m, n: OOZE, None)
-for k in range(4):
-    z = -4 + k * 6.5
-    BODY.add(skin([(-27, 110, z), (-31, 101, z + 1), (-28, 91, z + 2)], [1.9, 2.1, 1.6], sub=1, name='rib'), lambda m, n: C(0xd8ccae), 60)
-# hanging moss off the hump and the neck
-for (x, y, z, L) in ((-16, 118, -24, 18), (17, 116, -6, 22), (-15, 120, 14, 16), (14, 118, 30, 20), (-12, 114, 38, 14)):
-    BODY.add(skin([(x, y, z), (x * 1.08, y - L * 0.5, z + 1), (x * 1.1, y - L, z + 1.5)], [2.6, 1.8, 0.4], sub=1, name='hang'), lambda m, n: MOSS_D, 50)
-sore(BODY.add, pj, (-30, 98, -6), (-1, 0.1, 0), 6, 3)
-rot_patch(BODY.add, pj, (28, 90, 10), (1, -0.2, 0), 9, 6)
-tuft_paint = lambda m, n: HIDE_L
-for o in tuft(Vector((0, 84, 30)), Vector((0, -1, 0.3)), 9, n=7, seed=4): BODY.add(o, tuft_paint, 60)
+    K.egg((s * 12, 97, -38), (11, 20, 15), HIDE, k=6); K.egg((s * 14, 98, 25), (9, 20, 12), HIDE, k=6)                                                    # haunch and shoulder
+    for i in range(5): z = 12 - i * 8; K.limb([(s * 6, 119 - i, z - 3), (s * 19.5, 108, z - 1), (s * 19 + s * (i < 3), 94, z + 3), (s * 8, 82 + i * 2.4, z + 7)], [1.8, 2.6, 2.4, 1.4], HIDE, k=2)
+K.limb([(0, 108, 28), (0, 118, 42), (0, 131, 52)], [17, 13, 10.5], HIDE, k=7, wide=(0.86, 1.1, 1))                                                          # the root of the neck
+b, bp = K.build(2300, 'body'); BODY.add(b, bp); pj = projector(b); rg = random.Random(4)
+for i in range(44):                                                 # the moss: shag down the spine and over the withers
+    t = rg.random(); z = -46 + 88 * t; x = rg.uniform(-11, 11) * (1 - abs(t - 0.6) * 0.5); o = Vector((x * 0.05, 1, 0)).normalized(); h = pj.ray_cast(Vector((x, 160, z)), Vector((0, -1, 0)), 90)
+    if h[0] is None: continue
+    q = h[0]; out = (h[1] + Vector((x * 0.05, 0.2, -0.5))).normalized(); L = rg.uniform(8, 15); BODY.add(skin([tuple(q - h[1] * 2), tuple(q + out * L * 0.5), tuple(q + out * L * 0.85 + Vector((x * 0.25, -L * 0.45, -2)))], [(5.4, 3.4), (3.9, 2.4), 0.3], sub=1, name='moss'), MOSS[i % 3], 30)
+for s in (-1, 1):
+    for i, (y, z, r) in enumerate(((112, 4, 10), (105, -9, 11.5), (99, -22, 9.5), (110, -32, 8.5))): h = pj.ray_cast(Vector((s * 60, y, z)), Vector((-s, 0, 0)), 60); (h[0] is not None) and fan(BODY, tuple(h[0] - Vector((s * 2.5, 0, 0))), r, 3.8, (s, 0.15, -0.35), i + s, tris=130)
+sore(BODY.add, pj, (18, 84, 14), (1, -0.2, 0.3), 4.4, 5); rot_patch(BODY.add, pj, (-17, 88, -28), (-1, -0.1, 0), 8, 7)
+for i in range(20):                                                  # the ruff
+    a = -0.5 + 4.1 * i / 19; o = Vector((math.cos(a), math.sin(a) * -1, 0.0)); c = Vector((0, 112, 37)) + Vector((o.x * 13, o.y * 15, -o.y * 5)); L = rg.uniform(13, 22); BODY.add(skin([tuple(c - o * 2 + Vector((0, 1, -3))), tuple(c + o * 3 + Vector((0, -L * 0.45, 1))), tuple(c + o * 2 + Vector((0, -L, 3)))], [(4.2, 3), (3.2, 2.2), 0.3], sub=1, name='ruff'), flat([H1, C(0x4e3e2e), C(0x2e241c)][i % 3]), 30)
 parts.append(BODY)
-
-# ---------------------------------------------------------------- legs: long, knobbed, split black hooves
-def leg(s, front):
-    X = lambda x: s * x
-    if front:
-        pts = [(X(16), 94, 30), (X(18), 64, 34), (X(17), 34, 30), (X(17), 10, 34), (X(17), 3, 37)]; rad = [13, 8.5, 6.5, 5.2, 5.4]
-    else:
-        pts = [(X(18), 92, -36), (X(20), 64, -46), (X(18), 40, -30), (X(17), 12, -36), (X(17), 3, -33)]; rad = [16, 10, 6.5, 5.2, 5.4]
-    edges = [(0, 1), (1, 2), (2, 3), (3, 4)]
-    z0 = pts[4][2]
-    tips = digits(pts, rad, edges, 4, [([(X(17 + k * 3), 3, z0 + 4), (X(17 + k * 3.4), 1.8, z0 + 9)], 4.2) for k in (-1, 1)])
-    ob, paint = solid_limb(pts, rad, edges, [((X(16 if front else 18), 92, 30 if front else -36), 14 if front else 17)], tips,
-                           lambda m, n: HOOF if m.y < 8 else (HIDE_D if m.y < 40 else HIDE), 1300, floor=0.8, tip=HOOF)
-    P = Part(('ArmFront' if s > 0 else 'ArmBack') if front else ('LegFront' if s > 0 else 'LegBack'), [X(15), 92, 30 if front else -36]); P.add(ob, paint)
-    return P
-parts += [leg(-1, False), leg(1, False), leg(-1, True), leg(1, True)]
-
-# ---------------------------------------------------------------- tail: a short ragged flag
-TAIL = Part('Tail', [0, 104, -46])
-tl, _ = fuse([(skin([(0, 106, -36), (0, 104, -50), (0, 100, -60), (0, 92, -68)], [8, 7, 6, 3.5], sub=2, name='tail'), lambda m, n: HIDE_L)], voxel=0.7, smooth=3, tris=0, name='tail')
-sharpen(tl, Vector((0, 96, -64)), Vector((0, 92, -68)), 4); decimate(tl, 400)
-TAIL.add(tl, lambda m, n: HIDE_L if n.y < 0 else HIDE)
+def fore(s):
+    K = Clay(1.0); K.limb([(s * 14, 98, 29), (s * 14.5, 82, 30), (s * 14.5, 66, 34), (s * 14.5, 52, 34), (s * 14.5, 34, 32), (s * 14.5, 18, 31), (s * 15, 9, 35)], [10.5, 9.8, 7, 5.8, 4.2, 4.0, 4.8], LEG, k=0); K.egg((s * 14.5, 52, 35.5), (6, 7, 6), LEG, k=3); K.egg((s * 14.5, 17, 29), (4.4, 4.4, 4.8), LEG, k=2); return K, (s * 15, 0, 38), [s * 15, 92, 30], 'ArmFront' if s > 0 else 'ArmBack'
+def hind(s):
+    K = Clay(1.0); K.limb([(s * 13, 100, -36), (s * 15, 84, -30), (s * 15, 70, -26), (s * 14.5, 56, -36), (s * 14.5, 45, -49), (s * 14.5, 28, -46), (s * 14.5, 14, -42), (s * 15, 8, -38)], [14, 14, 9.6, 7, 5.0, 4.2, 4.0, 4.8], LEG, k=0); K.egg((s * 14.5, 47, -51), (4.6, 7.4, 5.4), LEG, k=3); K.egg((s * 14.5, 16, -45), (4.4, 4.4, 4.8), LEG, k=2); return K, (s * 15, 0, -35), [s * 15, 92, -36], 'LegFront' if s > 0 else 'LegBack'
+for mk in (fore, hind):
+    for s in (-1, 1):
+        K, ft, pv, role = mk(s); o, p = K.build(640); P = Part(role, pv); P.add(o, p); pl = projector(o); P.joint = [[0, 52, 34], [0, 18, 31]] if mk is fore else [[0, 70, -27], [0, 47, -48]]
+        for d in (-1, 1): h = blob((ft[0] + d * 2.7, 4.6, ft[2]), (2.9, 6.0, 6.6), e=0.8, rot=(0.3, 0, 0), seg=12, name='hoof'); P.add(deform(h, lambda v: Vector((v.x, max(v.y, 0.2), v.z + (5 - v.y) * 0.35))), HOOF, 60)
+        for i in range(6): a = i * 1.047; q = Vector((ft[0] + math.cos(a) * 3.6, 14, ft[2] - 5 + math.sin(a) * 3.6)); P.add(skin([tuple(q + Vector((0, 3, 0))), tuple(q + Vector((math.cos(a) * 2, -5, math.sin(a) * 2)))], [2.4, 0.3], sub=1, name='feather'), flat(H1), 14)
+        parts.append(P)
+TAIL = Part('Tail', [0, 104, -46]); TAIL.add(skin([(0, 108, -48), (0, 111, -60), (0, 104, -71), (0, 92, -76)], [5.6, 6, 5, 0.6], sub=2, name='tail'), HIDE, 120)
+for i in range(7): x = (i - 3) * 1.6; TAIL.add(skin([(x, 106, -66), (x * 1.6, 95, -74), (x * 1.9, 82 - (i % 3) * 5, -76)], [2.8, 2.2, 0.2], sub=1, name='hair'), MOSS[i % 3] if i % 2 else flat(H1), 22)
 parts.append(TAIL)
-
-# ---------------------------------------------------------------- head and neck: a long neck with a ruff, a narrow skull, root antlers
-EYES = [{'at': [s * 8.5, 150, 76], 'r': 4.2, 'out': [s * 0.8, 0.15, 0.55], 's': s} for s in (-1, 1)]
-TEETH = [{'a': [s * 3.4, 138, 94], 'b': [s * 3.2, 131, 95], 'r': 1.6} for s in (-1, 1)] + [{'a': [s * 4.8, 138, 87], 'b': [s * 4.6, 132, 88], 'r': 1.3} for s in (-1, 1)] + [{'a': [s * 4.6, 130, 90], 'b': [s * 4.4, 135, 90.5], 'r': 1.2} for s in (-1, 1)]
-HEAD = Part('Head', [0, 112, 40], eyes=EYES, teeth=TEETH)
-neck = skin([(0, 108, 36), (0, 124, 50), (0, 140, 62)], [14, 11, 10], sub=2, name='neck')
-skull = blob((0, 148, 70), (12, 12, 14), name='skull')
-snout = skin([(0, 147, 74), (0, 141, 88), (0, 136, 98)], [9.5, 7, 5], sub=2, name='snout')
-jaw = skin([(0, 137, 72), (0, 131, 86), (0, 129, 95)], [7.5, 6, 4], sub=2, name='jaw')
-brows = [blob((s * 7.5, 154, 76), (6, 2.6, 4.5), rot=(0, 0, -s * 0.2), name='brow') for s in (-1, 1)]
-head, hp = fuse([(neck, hide), (skull, lambda m, n: HIDE_L), (snout, lambda m, n: HIDE_L), (jaw, lambda m, n: HIDE_L)] + [(b, lambda m, n: HIDE_D) for b in brows], voxel=0.7, smooth=4, tris=2200, name='head')
-HEAD.add(head, hp)
-ph = projector(head)
-HEAD.add(blob((0, 135, 88), (5.4, 3.4, 10), name='mouth'), lambda m, n: MOUTH, 120)
-HEAD.add(blob((0, 140, 99), (3.6, 3, 2.8), name='nose'), lambda m, n: BLACK, 80)
-# the ruff: shaggy points round the neck
-for k in range(9):
-    a = -1.2 + k * 0.3
-    base = Vector((math.sin(a) * 15, 118 - abs(a) * 4, 44 + math.cos(a) * 8))
-    HEAD.add(skin([tuple(base), tuple(base + Vector((math.sin(a) * 7, -10, 4)))], [4.5, 0.6], sub=1, name='ruff'), lambda m, n: HIDE_D, 50)
-# ears, laid back
+HEAD = Part('Head', [0, 112, 40]); K = Clay(1.0)
+K.limb([(0, 112, 32), (0, 124, 47), (0, 138, 57), (0, 146, 64)], [15, 12, 9.6, 9], HIDE, k=0, wide=(0.86, 1.1, 1))
+K.limb([(0, 151, 64), (0, 151, 76), (0, 144, 92), (0, 138, 104)], [10.5, 10.5, 7.4, 6.2], BONE, k=3, wide=(0.95, 1.05, 1)); K.limb([(0, 141, 68), (0, 134.5, 82), (0, 130, 100)], [6.4, 4.6, 3.5], BONE, k=2, wide=(0.95, 1, 1))
+K.limb([(0, 157, 74), (0, 151, 92), (0, 146, 104)], [3.6, 2.6, 2.2], BONE, k=3)
 for s in (-1, 1):
-    HEAD.add(blob((s * 13, 156, 66), (8, 3, 4.5), rot=(0.3, s * 0.5, s * 0.5), name='ear'), lambda m, n: HIDE, 120)
-# antlers: root branches up and out, each tine sharpened, small glowing mushrooms on a few
-def antler(s):
-    X = lambda x: s * x
-    pts = [(X(6), 158, 68), (X(12), 172, 64), (X(20), 186, 58), (X(30), 198, 54), (X(36), 210, 56)]
-    rad = [3.6, 3.2, 2.8, 2.3, 1.6]; edges = [(0, 1), (1, 2), (2, 3), (3, 4)]
-    tips = [(Vector(pts[3]), Vector(pts[4]))]
-    for root, chain in ((1, [(X(10), 182, 74), (X(9), 194, 80)]), (2, [(X(26), 196, 66), (X(28), 208, 70)]), (3, [(X(38), 202, 46), (X(46), 206, 40)]), (2, [(X(16), 196, 52), (X(14), 206, 46)])):
-        i = len(pts); pts += chain; rad += [2.2, 1.2]; edges += [(root, i), (i, i + 1)]; tips.append((Vector(chain[0]), Vector(chain[1])))
-    ob, pf = fuse([(skin(pts, rad, edges, sub=2, name='antler'), lambda m, n: ANTLER)], voxel=0.6, smooth=2, tris=0, name='antler')
-    for a, b in tips: sharpen(ob, a, b, 3.5)
-    decimate(ob, 700)
-    HEAD.add(ob, lambda m, n: ANTLER_D if n.y < -0.3 else ANTLER)
-    pa = projector(ob)
-    grow_mushrooms(HEAD, pa, [((X(20), 186, 58), (s * 0.3, 1, -0.1), 6, 4.5), ((X(28), 208, 70), (s * 0.2, 1, 0.3), 4, 3.4)], glow_spots=True)
-antler(-1); antler(1)
-seat_eyes(EYES, ph)
-sore(HEAD.add, ph, (-11, 128, 54), (-1, 0, 0.3), 3.2, 40)
-parts.append(HEAD)
-
-export('MossbackStag', parts, out_path('MossbackStag'), height=215, beast=True)
+    K.egg((s * 7.6, 156, 77), (4.4, 2.6, 7), BONE, k=2); K.egg((s * 9.4, 150.5, 80), (4.6, 4.2, 5.6), flat(C(0x1e1610)), k=1.6, cut=True); K.limb([(s * 8.6, 145, 72), (s * 7.4, 143, 84), (s * 4.6, 141, 96)], [2.4, 2.3, 1.5], BONE, k=1.6); K.egg((s * 2.6, 142.5, 109), (1.7, 2.6, 3.4), flat(C(0x1e1610)), k=0.8, cut=True); K.egg((s * 8, 138.5, 90), (5, 1.5, 15), flat(C(0x2a1210)), k=0.8, cut=True)
+    K.limb([(s * 8, 158, 64), (s * 17, 160, 58), (s * 24, 156, 52)], [3.2, 4.4, 0.6], HIDE, k=1.6, wide=(1, 1.2, 0.6))
+o, p = K.build(1900); HEAD.add(o, p); ph = projector(o); HEAD.eyes = [{'at': [s * 7.8, 150.5, 80], 'r': 4.0, 'out': [s * 0.85, 0.08, 0.5], 's': s} for s in (-1, 1)]
+for s in (-1, 1):
+    for i in range(6): z = 82 + i * 4; x = s * (6.2 - i * 0.55); HEAD.add(skin([(x, 141.6, z), (x, 136.4 - (2.6 if i == 5 else 0), z + 0.4)], [1.4, 0.35], sub=1, name='t'), flat(C(0xe6dcc0)), 16); (i % 2 == 0) and HEAD.add(skin([(x * 0.94, 134.4, z), (x * 0.94, 138.6, z)], [1.2, 0.3], sub=1, name='t'), flat(C(0xd8cca8)), 14)
+    k = Clay(1.0); A = [(s * 6, 158, 64), (s * 13, 172, 58), (s * 25, 188, 50), (s * 31, 206, 50), (s * 26, 226, 58)]; k.limb(A, [4.8, 4.2, 3.6, 2.8, 0.5], WOOD, k=0, n=6)
+    for pts, r in (([(s * 10, 166, 61), (s * 12, 178, 74), (s * 9, 192, 84)], 3.0), ([(s * 20, 182, 53), (s * 22, 196, 66), (s * 17, 211, 74)], 2.8), ([(s * 27, 192, 50), (s * 41, 202, 46), (s * 47, 216, 48)], 2.7), ([(s * 31, 206, 50), (s * 42, 218, 54), (s * 43, 230, 60)], 2.2), ([(s * 18, 179, 54), (s * 28, 180, 44), (s * 34, 188, 34)], 2.3)): k.limb(pts, [r, r * 0.7, 0.4], WOOD, k=1.6)
+    o2, p2 = k.build(760); HEAD.add(o2, p2); pa = projector(o2)
+    for q, L in (((s * 28, 194, 50), 17), ((s * 21, 184, 53), 12), ((s * 38, 200, 47), 13), ((s * 30, 182, 41), 11)): HEAD.add(skin([(q[0], q[1], q[2]), (q[0] + s, q[1] - L * 0.5, q[2] + 1), (q[0], q[1] - L, q[2])], [2.6, 2.0, 0.25], sub=1, name='moss'), MOSS[int(L) % 3], 26)
+    for q, u, h2, r in (((s * 26, 224, 57), (s * 0.2, 1, 0), 8, 6), ((s * 46, 214, 48), (s * 0.5, 1, 0), 7, 5.4), ((s * 11, 190, 82), (0, 1, 0.4), 6, 5)): st, cp = mushroom(q, u, h2, r); HEAD.add(st, flat(FLESH(0.9)), 40); HEAD.add(cp, flat(mix(CAP(1), GLOW(0.5), 0.25)), 90)
+parts.append(HEAD); export('MossbackStag', parts, out_path('MossbackStag'), height=215, beast=True)

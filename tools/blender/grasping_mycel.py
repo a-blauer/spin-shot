@@ -1,58 +1,33 @@
-# Grasping Mycel (Totem): a thick braid of three twisting strands of mycelium rising out of a mat, swaying, ending in a
-# hooked claw of three long fingers drawn to sharp dark points; a few caps and lit pores along it. Rotting.
-import sys, os, math
+# Grasping Mycel (Totem; resculpted, NOTES 365): a great arm of mycelium clawing up out of a boil of roots: five cords wound
+# round each other like a hawser, knotted at the wrist, opening into a long crooked hand with an extra joint to each finger
+# and a lit mouth in its palm. Caps and lit pores up its length. Rotting.
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
+from hum import *
 reset(); parts = []
-MYC, MAT = C(0xcfc4a8), FLESH(0.7)
-myc = lambda m, n: MYC if n.y > -0.4 else mix(MYC, ROOT_D, 0.5)
-def braid(y0, y1, r0, r1, twist0, n=10, rad=7.5):
-    obs = []
-    for i in range(3):
-        pts = []
-        for k in range(n + 1):
-            t = k / n; y = y0 + (y1 - y0) * t; a = i * 2.094 + twist0 + t * 3.0; r = r0 + (r1 - r0) * t
-            pts.append((math.cos(a) * r, y, math.sin(a) * r))
-        obs.append(skin(pts, [rad * (1 - 0.15 * k / n) for k in range(n + 1)], sub=1, name='strand'))
-    return obs
-BODY = Part('Body', [0, 0, 0])
-mat = blob((0, 1, 0), (50, 7, 50), e=0.7, name='mat'); deform(mat, lambda v: Vector((v.x, max(v.y, 0), v.z)))
-BODY.add(mat, lambda m, n: MAT if n.y > 0.3 else mix(MAT, ROOT_D, 0.5), 400); pm = projector(mat)
-for k in range(10):
-    a = k * 0.63 + 0.1; L = 56 + (k % 3) * 12
-    BODY.add(skin([(math.cos(a) * 30, 4, math.sin(a) * 30), (math.cos(a + 0.15) * L * 0.8, 2, math.sin(a + 0.15) * L * 0.8), (math.cos(a) * L, 0.6, math.sin(a) * L)], [3, 2, 0.2], sub=1, name='root'), lambda m, n: MAT, 30)
-bo, bp = fuse([(o, myc) for o in braid(0, 80, 10, 7, 0)], voxel=0.8, smooth=2, tris=1600, name='braid')
-BODY.add(bo, bp); pb = projector(bo)
-grow_mushrooms(BODY, pb, [((12, 46, 6), (0.8, 0.6, 0.3), 5, 6.5), ((-8, 24, -10), (-0.7, 0.5, -0.5), 4, 5)])
-BODY.add(decal(pb, (-8, 30, 8), (-0.6, 0, 1), 3.2, seg=12, rings=1, lift=0.6), lambda m, n: GLOW(1))
-rot_patch(BODY.add, pm, (-30, 6, 14), (0, 1, 0), 9, 4)
-sore(BODY.add, pb, (8, 62, -8), (0.6, 0, -1), 3.4, 7)
-parts.append(BODY)
-
-HEAD = Part('Head', [0, 70, 0])
-pieces = [(o, myc) for o in braid(70, 134, 7, 4, 3.0, n=8, rad=6.5)] + [(blob((0, 138, 4), (11, 10, 11), name='palm'), lambda m, n: ROOT)]
+F0, F1, F2 = mix(FLESH(0.75), C(0x6a5442), 0.3), mix(FLESH(0.35), C(0x3e2c20), 0.6), FLESH(0.95); FL = bark(F0, F1, F2, f=(0.16, 0.05, 0.16), seed=71, foot=(0, 40, ROOT_D)); RT = bark(ROOT, ROOT_D, ROOT_L, seed=72); CLAW = flat(C(0x22160f))
+cx = lambda y: 7 * math.sin(y * 0.045); cz = lambda y: 5 * math.sin(y * 0.038 + 1) - 4
+BODY = Part('Body', [0, 0, 0]); K = Clay(1.05)
+K.limb([(cx(y), y, cz(y)) for y in (2, 18, 36, 54, 72)], [13, 8.5, 7, 6.5, 7], FL, k=0)
+for i in range(5):
+    a0 = i * 1.2566; pts = []
+    for q in range(8): t = q / 7; y = 76 * t; a = a0 + t * 4.6; r = 20 * (1 - t) ** 2.4 + 8.4; pts.append((cx(y) + math.cos(a) * r, y + 1, cz(y) + math.sin(a) * r))
+    K.limb(pts, [6.4, 6.0, 5.6, 5.0, 4.8, 4.6, 4.5, 4.4], FL, k=1.6)
+rg = random.Random(5)
+for i in range(9):
+    a = i * 0.7 + rg.uniform(-0.2, 0.2); L = rg.uniform(30, 48); d = (math.cos(a), math.sin(a)); w = rg.uniform(-0.5, 0.5); K.limb([(d[0] * 10, 7, d[1] * 10), (d[0] * L * 0.45, 10, d[1] * L * 0.45), (d[0] * L * 0.75 - d[1] * w * 14, 4, d[1] * L * 0.75 + d[0] * w * 14), (d[0] * L - d[1] * w * 26, 0.8, d[1] * L + d[0] * w * 26)], [6, 5, 3.2, 0.8], RT, k=3)
+b, bp = K.build(3000, 'body', floor=0.3); BODY.add(b, bp); pj = projector(b)
+for y, a in ((22, 1.2), (34, 2.0), (45, 0.9), (57, 1.7), (30, 4.2), (50, 5.0)): d = Vector((math.cos(a), 0.1, math.sin(a))); c = Vector((cx(y), y, cz(y))); h = pj.ray_cast(c + d * 50, -d, 60); (h[0] is not None) and (BODY.add(decal(pj, h[0], d, 4.2, seg=14, rings=1, lift=0.5, wobble=0.2, seed=y), flat(F1)), BODY.add(decal(pj, h[0], d, 2.4, seg=12, rings=1, lift=0.8, wobble=0.2, seed=y), flat(GLOW(1))))
+grow_mushrooms(BODY, pj, [((17, 14, 10), (0.6, 1, 0.4), 11, 8), ((-18, 12, 8), (-0.5, 1, 0.3), 8, 6), ((10, 44, -9), (0.9, 0.5, -0.5), 8, 6), ((-10, 56, 4), (-1, 0.5, 0.2), 7, 5)]); rot_patch(BODY.add, pj, (-6, 28, 16), (-0.3, 0.1, 1), 7, 6); parts.append(BODY)
+HEAD = Part('Head', [0, 70, 0]); K = Clay(0.95); W = Vector((cx(70), 70, cz(70))); PC = Vector((-1, 92, 4))
+K.limb([tuple(W - Vector((0, 6, 0))), tuple(W + Vector((0, 6, 1))), tuple(PC)], [10, 9, 13], FL, k=0); K.egg(tuple(PC), (16, 15, 9.5), FL, k=5); K.egg((-1, 94, 14), (9, 8, 6.5), flat(MOUTH), k=1.5, cut=True)
 tips = []
-pts = [(0, 136, 4)]; rad = [9]; edges = []
-for k in (-1, 0, 1):                                          # three long hooked fingers curling forward
-    ch = [(k * 11, 150, 10), (k * 15, 156, 24), (k * 13, 146, 38), (k * 8, 132, 42)]
-    i = len(pts); pts += ch; rad += [6, 4.8, 3.2, 1.6]; edges += [(0, i), (i, i + 1), (i + 1, i + 2), (i + 2, i + 3)]
-    tips.append((Vector(ch[1]).lerp(Vector(ch[2]), 0.5), Vector(ch[3]) + (Vector(ch[3]) - Vector(ch[2])).normalized() * 4))
-cl = skin(pts, rad, edges, sub=2, name='claw')
-pieces.append((cl, lambda m, n: ROOT))
-ho, hp = fuse(pieces, voxel=0.7, smooth=2, tris=0, name='head')
-for a, b in tips: sharpen(ho, a, b, 4)
-decimate(ho, 2200)
-def hpaint(m, n):
-    for a, b in tips:
-        if (m - b).length < 7: return mix(ROOT_D, BLACK, 0.6)
-    return hp(m, n)
-HEAD.add(ho, hpaint); ph = projector(ho)
-for k in (-1, 0, 1):
-    HEAD.add(ribbon(ph, [(k * 11, 156, 14), (k * 15, 160, 24), (k * 13, 152, 36)], 1.6, lambda p: (0, 1, 0.2), lift=0.5), lambda m, n: MYC)
-grow_mushrooms(HEAD, ph, [((-6, 118, 6), (-0.6, 0.6, 0.5), 5, 6)])
-HEAD.add(decal(ph, (5, 100, 7), (0.5, 0, 1), 2.8, seg=12, rings=1, lift=0.6), lambda m, n: GLOW(1))
-rot_patch(HEAD.add, ph, (6, 138, -8), (0.5, 0.3, -1), 6, 12)
-parts.append(HEAD)
-
-export('GraspingMycel', parts, out_path('GraspingMycel'), height=140, lean=0.0)
+for x, sp, L, y0 in ((-13, -0.55, 50, 96), (-5, -0.18, 58, 103), (4.5, 0.16, 56, 103), (12.5, 0.52, 48, 97), (17, 1.25, 38, 86)):
+    p0 = Vector((x, y0, 3)); d = Vector((sp, 1, 0.12)).normalized(); p1 = p0 + d * L * 0.36; p2 = p1 + (d + Vector((0, -0.15, 0.55))).normalized() * L * 0.3; p3 = p2 + (d * 0.35 + Vector((0, -0.3, 1))).normalized() * L * 0.26; p4 = p3 + Vector((-sp * 0.2, -0.95, 0.5)).normalized() * L * 0.16
+    K.limb([tuple(PC.lerp(p0, 0.4)), tuple(p0), tuple(p1), tuple(p2), tuple(p3), tuple(p4)], [5.5, 4.8, 3.6, 3.1, 2.6, 1.9], FL, k=1.6)
+    for q, r in ((p1, 4.5), (p2, 3.9), (p3, 3.1)): K.egg(tuple(q), (r,) * 3, FL, k=1.6)
+    tips.append((p3, p4))
+o, p = K.build(2300); HEAD.add(o, p); HEAD.add(blob((-1, 94, 9.5), (7, 6, 2.5), seg=14, name='maw'), flat(GLOW(0.9)), 40)
+for i in range(9): a = i * 0.698; c = Vector((-1 + math.cos(a) * 8.6, 94 + math.sin(a) * 7.6, 13)); HEAD.add(skin([tuple(c - Vector((0, 0, 2))), tuple(c + Vector((-math.cos(a) * 2, -math.sin(a) * 2, 1.4))), tuple(c + Vector((-math.cos(a) * 5, -math.sin(a) * 4.6, 1.5)))], [1.4, 1.0, 0.15], sub=1, name='t'), flat(TOOTH), 20)
+for a, b2 in tips: d = (b2 - a).normalized(); HEAD.add(skin([tuple(b2 - d * 2), tuple(b2 + d * 4 + Vector((0, -1, -0.5))), tuple(b2 + d * 9 + Vector((0, -3, -3)))], [2.0, 1.4, 0.15], sub=1, name='claw'), CLAW, 40)
+parts.append(HEAD); export('GraspingMycel', parts, out_path('GraspingMycel'), height=140, lean=0.0)

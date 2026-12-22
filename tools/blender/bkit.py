@@ -119,6 +119,7 @@ class Part:
     gets the facet's centre and normal (game space) and returns a paint."""
     def __init__(self, role, pivot, eyes=None, teeth=None):
         self.role, self.pivot, self.eyes, self.teeth, self.pieces = role, pivot, eyes, teeth, []
+        self.joint = None                                   # [knee or elbow point, the point below it]: where the game bends it (NOTES 365)
     def add(self, ob, paint, tris=None):
         if tris: decimate(ob, tris)
         self.pieces.append((ob, paint)); return ob
@@ -146,14 +147,14 @@ def floaters(name, parts, thresh=1.5):
     print('FLOAT', name, len(pcs), 'pieces', 'floating:', bad if bad else 'none')
 
 
-LOD_RATIO = 0.28
+LOD_RATIO = 0.2
 def lod_faces(ob):
     """The faces of ob for the far mesh (NOTES 106): a big horde is mostly far away, so each piece is cut to about a
     quarter of its triangles there, small pieces to about half; the tiniest bits are kept as they are."""
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if n <= 12: return tri_faces(ob)
     c = ob.copy(); c.data = ob.data.copy(); c.modifiers.clear(); bpy.context.scene.collection.objects.link(c)
-    decimate(c, max(10, round(n * (LOD_RATIO if n > 200 else 0.45))))   # the many small pieces (spots, gills, teeth) add up too
+    decimate(c, max(10, round(n * (LOD_RATIO if n > 200 else 0.36))))   # the many small pieces (spots, gills, teeth) add up too
     f = tri_faces(c); me = c.data; bpy.data.objects.remove(c, do_unlink=True); bpy.data.meshes.remove(me)
     return f
 
@@ -167,35 +168,44 @@ def export(name, parts, path, height, beast=False, scale=1.0, lean=1.0, ao_reach
         for ob, paint in P.pieces: allt += tri_faces(ob)
     verts = [v for t in allt for v in t]
     bvh = BVHTree.FromPolygons(verts, [(i * 3, i * 3 + 1, i * 3 + 2) for i in range(len(allt))])
-    rng = random.Random(7)
-    dirs = []
-    while len(dirs) < 10:
-        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
-        if 0.1 < d.length <= 1: dirs.append(d.normalized())
+    # (NOTES 365) how sheltered each corner is, not each facet: the shade runs smoothly over the form, deep where parts meet
+    dirs = []; N = 28
+    for i in range(N):
+        y = 1 - (i + 0.5) / N; r = math.sqrt(1 - y * y); a = i * 2.399963; dirs.append((math.cos(a) * r, y, math.sin(a) * r))
+    cache = {}
+    def shade(v, n):
+        k = (round(v.x * 2), round(v.y * 2), round(v.z * 2), round(n.x * 1.5), round(n.y * 1.5), round(n.z * 1.5))
+        if k in cache: return cache[k]
+        u = n.orthogonal().normalized(); w = n.cross(u); s = 0
+        for x, y, z in dirs:
+            h = bvh.ray_cast(v + n * 0.6, u * x + n * y + w * z, ao_reach * 1.5)
+            if h[0] is not None: s += (1 - h[3] / (ao_reach * 1.5)) ** 0.7 * (0.35 + 0.65 * y) * 1.55
+        cache[k] = max(0.25, 1 - s / N * 1.25); return cache[k]
     def mesh_of(P, faces_of):
         pos, nor, rgb, w, ao = [], [], [], [], []
         for ob, paint in P.pieces:
-            for a, b, c in faces_of(ob):
+            T = faces_of(ob); vn = {}
+            for a, b, c in T:
+                n = (b - a).cross(c - a)
+                for v in (a, b, c): q = (round(v.x, 2), round(v.y, 2), round(v.z, 2)); vn[q] = vn.get(q, Vector((0, 0, 0))) + n
+            for a, b, c in T:
                 n = (b - a).cross(c - a)
                 if n.length < 1e-9: continue
                 n.normalize(); m = (a + b + c) / 3
                 p = paint(m, n)
-                hit = 0
-                for d in dirs:
-                    if d.dot(n) < 0: d = -d
-                    if bvh.ray_cast(m + n * 0.3, d, ao_reach)[0] is not None: hit += 1
-                occ = max(0.35, 1 - hit / len(dirs) * 0.8)
                 for v in (a, b, c):
+                    sn = vn[(round(v.x, 2), round(v.y, 2), round(v.z, 2))]; sn = sn.normalized() if sn.length > 1e-6 else n
+                    if sn.dot(n) < 0.3: sn = (sn + n).normalized() if (sn + n).length > 1e-3 else n
                     pos += [round(v.x, 2), round(v.y, 2), round(v.z, 2)]
                     nor += [round(n.x * 127), round(n.y * 127), round(n.z * 127)]
                     rgb += [max(0, min(255, round(p[i] * 255))) for i in range(3)]
                     w += [max(0, min(255, round(p[3 + i] * 255))) for i in range(3)]
-                    ao.append(round(occ * 255))
+                    ao.append(round(shade(v, sn) * 255))
         return {'pos': pos, 'nor': nor, 'rgb': rgb, 'w': w, 'ao': ao, 'idx': list(range(len(pos) // 3))}
     out = []
     for P in parts:
         full, far = mesh_of(P, tri_faces), mesh_of(P, lod_faces)
-        out.append({'role': P.role, 'pivot': P.pivot, 'eyes': P.eyes, 'teeth': P.teeth, 'flat': True, 'mesh': full, 'lod': far})
+        out.append({'role': P.role, 'pivot': P.pivot, 'eyes': P.eyes, 'teeth': P.teeth, 'joint': P.joint, 'flat': True, 'mesh': full, 'lod': far})
         print(f'  {name}.{P.role}: {len(full["pos"]) // 9} tris, far {len(far["pos"]) // 9}')
     json.dump({'height': height, 'beast': beast, 'scale': scale, 'lean': lean, 'reach': reach, 'parts': out}, open(path, 'w'))
     print('wrote', path)
@@ -307,7 +317,7 @@ def preview(path, out, yaws=(0.5,), el=0.06, strain=0, size=700, zoom=1.0):
             r = [m['rgb'][i * 3 + k] / 255 for k in range(3)]; r = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in r]
             w = [m['w'][i * 3 + k] / 255 for k in range(3)]; ao = m['ao'][i] / 255
             c = [r[k] + cc[k] * w[0] + fc[k] * w[1] + gc[k] * w[2] for k in range(3)]
-            k2 = 1 if w[2] > 0.5 else 0.55 + 0.45 * ao
+            k2 = 1 if w[2] > 0.5 else 0.3 + 0.7 * ao
             ca.data[i].color = (c[0] * k2, c[1] * k2, c[2] * k2, 1); ga.data[i].value = 1.0 if w[2] > 0.5 else 0.0
             v = Vector(vs[i]); lo = Vector(map(min, lo, v)); hi = Vector(map(max, hi, v))
         me.materials.append(mat)
@@ -336,7 +346,7 @@ def preview(path, out, yaws=(0.5,), el=0.06, strain=0, size=700, zoom=1.0):
         cam.location = c + Vector((math.sin(yw) * math.cos(el), math.sin(el), math.cos(yw) * math.cos(el))) * D
         f = (c - cam.location).normalized(); rt = f.cross(Vector((0, 1, 0))).normalized(); up = rt.cross(f)   # y is up here
         cam.matrix_world = Matrix((( rt.x, up.x, -f.x, cam.location.x), (rt.y, up.y, -f.y, cam.location.y), (rt.z, up.z, -f.z, cam.location.z), (0, 0, 0, 1)))
-        sc.render.filepath = f'/tmp/_pv{i}.png'; bpy.ops.render.render(write_still=True); ims.append(Image.open(f'/tmp/_pv{i}.png').convert('RGB'))
+        sc.render.filepath = f'/tmp/_pv{os.getpid()}_{i}.png'; bpy.ops.render.render(write_still=True); ims.append(Image.open(f'/tmp/_pv{os.getpid()}_{i}.png').convert('RGB'))
     o = Image.new('RGB', (size * len(ims), size))
     for i, im in enumerate(ims): o.paste(im, (size * i, 0))
     o.save(out)

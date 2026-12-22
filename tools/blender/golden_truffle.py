@@ -1,66 +1,28 @@
-# Golden Truffle (Gilded), reworked (NOTES 101): a knobbly truffle gone gold, but no longer a round pumpkin with a
-# jack-o'-lantern grin. A lumpy tuber of five fused knots and a crust of warts, tarnished dark in every crease, gold where
-# it catches the light; low on its front a small grim face: two sunk embers under a level brow and a thin crooked slit of
-# a mouth. Short fast legs on sharp toes, stubby arms with little sharp fingers, a sprig of gold caps on top. Gold
-# whatever the strain (only its eyes take the strain's light). It is a treasure: no rot.
-import sys, os, math, random
+# Golden Truffle (Gilded; resculpted, NOTES 365): a fat knobbly truffle gone gold and running for its life. Lumps of tuber
+# melted together, warted and tarnished dark in every crease; short bandy legs, stub arms flung up, and one worried face: wide
+# lit eyes under raised brows, puffed cheeks and an open gasping mouth. A sprig of gold caps on its crown. Gold whatever the
+# strain; no rot: it is a treasure.
+import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-GOLD, GOLD_D, GOLD_L, GOLD_DD = C(0xd8a830), C(0x9a7018), C(0xf6dc78), C(0x6a4a10)
-# gold with grime worked into it: bright where it catches the light, tarnished going under, near-black in the creases
-gp = lambda m, n: GOLD_L if n.y > 0.7 else (GOLD_DD if n.y < -0.55 else (GOLD_D if n.y < -0.1 else GOLD))
-wart = lambda m, n: GOLD_L if n.y > 0.6 else (GOLD_DD if n.y < -0.3 else GOLD_D)
+from hum import *
 reset(); parts = []
+AU, AU2, AU3 = C(0xd79a1e), C(0x7a4a0c), C(0xffd25a)
+def gold(m, n):
+    v = n1(m, 0.075, 5) * 0.6 + n1(m, 0.17, 8) * 0.4; p = mix(AU, AU3, max(0, min(1, (n.y - 0.1) * 1.1))) if n.y > 0.1 else mix(AU, AU2, max(0, min(1, -n.y * 0.9)))
+    return mix(p, AU2, max(0, min(0.8, (0.42 - v) * 6)))
+BODY = Part('Body', [0, 48, 0]); K = Clay(1.15)
+K.egg((0, 80, 0), (37, 40, 31), gold, k=0, e=2.2); K.egg((-20, 104, -5), (20, 18, 19), gold, k=7); K.egg((19, 101, -8), (22, 21, 20), gold, k=6); K.egg((3, 116, -6), (18, 15, 17), gold, k=6); K.egg((-24, 68, 3), (18, 20, 18), gold, k=6); K.egg((25, 66, 2), (17, 18, 19), gold, k=6); K.egg((2, 66, -20), (24, 24, 17), gold, k=6)
+K.bump(lambda P: np.maximum(0, noise3(P, 0.16, 3) - 0.6) * 9 - np.maximum(0, 0.3 - noise3(P, 0.06, 9)) * 12)
+Z = 31; 
 for s in (-1, 1):
-    P, _ = root_leg(s, [s * 18, 46, 0], (s * 19, 50, 0), (s * 22, 28, 6), (s * 21, 10, 3), [11, 9, 7.5], toes=3, toe_len=15, paint=gp, tip=GOLD_DD)
-    parts.append(P)
-
-EYES = [{'at': [s * 10.5, 104, 45], 'r': 4.2, 's': s, 'out': [s * 0.3, 0.05, 0.95]} for s in (-1, 1)]
-BODY = Part('Body', [0, 48, 0], eyes=EYES)
-rng = random.Random(7)
-KNOTS = [((0, 92, 2), (44, 42, 42), 0.72), ((-30, 106, -10), (29, 29, 28), 0.6), ((28, 112, -8), (27, 27, 27), 0.6), ((6, 130, -14), (25, 21, 23), 0.62), ((-8, 70, 8), (32, 24, 30), 0.7)]
-pieces = [(blob(c, r, e=e, rot=(rng.uniform(-0.3, 0.3), rng.uniform(0, 3), rng.uniform(-0.3, 0.3)), name='knot'), gp) for c, r, e in KNOTS]
-for k in range(26):                                                  # a crust of warts, the face left clear
-    c, r, _ = KNOTS[rng.randrange(len(KNOTS))]; u, v = rng.uniform(-0.8, 1), rng.uniform(0, 2 * math.pi); w = math.sqrt(1 - u * u)
-    p = (c[0] + r[0] * w * math.cos(v) * 0.92, c[1] + r[1] * u * 0.92, c[2] + r[2] * w * math.sin(v) * 0.92)
-    if p[2] > 20 and abs(p[0]) < 26 and 80 < p[1] < 120: continue
-    rr = rng.uniform(6, 11); pieces.append((blob(p, (rr, rr * 0.85, rr), e=0.6, rot=(v, u, 0), name='wart'), wart))
-pieces.append((skin([(-16, 110.5, 43), (0, 111.5, 46.5), (16, 110.5, 43)], [3.6, 4.1, 3.6], sub=1, name='brow'), lambda m, n: GOLD_DD))   # level, not a scowl
-for s in (-1, 1):
-    pieces.append((blob((s * 19, 48, 0), (13, 12, 13), name='hip'), gp)); pieces.append((blob((s * 42, 98, 10), (11, 11, 11), name='sho'), gp))
-body, bp = fuse(pieces, voxel=1.1, smooth=1, tris=1500, name='nugget')       # coarse: faceted like a nugget
-BODY.add(body, bp); pj = projector(body); seat_eyes(EYES, pj, sink=0.45)
-# the mouth: a thin crooked slit, a little open at one corner
-BODY.add(decal(pj, (2, 89, 46), (0, -0.08, 1), 10, seg=30, rings=2, lift=0.6, squash=(1, 0.2), spin=0.07, wobble=0.1, seed=3), lambda m, n: MOUTH)
-BODY.add(decal(pj, (8, 89.5, 45), (0.15, -0.08, 1), 3.2, seg=14, rings=1, lift=0.7, squash=(1, 0.8)), lambda m, n: MOUTH)
-for x, L in ((7.5, 2.2), (10, 1.6)):
-    h = pj.ray_cast(Vector((x, 91, 100)), Vector((0, 0, -1)), 80)
-    if h[0] is not None: BODY.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 0.8 + Vector((0, -L, 0)))], [1.0, 0.1], sub=1, name='t'), lambda m, n: C(0xb8a47a), 10)
-# deep tarnished creases wandering over it, the way a truffle's skin folds
-def crease(c, r, th, ph, steps=5):
-    pts = []
-    for k in range(steps):
-        th += rng.uniform(-0.35, 0.35); ph += rng.uniform(0.12, 0.3)
-        o = Vector((math.cos(th) * math.cos(ph), math.sin(ph), math.sin(th) * math.cos(ph)))
-        h = pj.ray_cast(Vector(c) + o * 200, -o, 260)
-        if h[0] is not None and not (h[0].z > 30 and abs(h[0].x) < 22 and 80 < h[0].y < 118): pts.append(tuple(h[0]))
-    if len(pts) >= 3: BODY.add(ribbon(pj, pts, 2.6, lambda p, cc=Vector(c): (p - cc), lift=0.5, taper=True), lambda m, n: GOLD_DD)
-for k in range(14):
-    c, r, _ = KNOTS[k % len(KNOTS)]; crease(c, r, rng.uniform(0, 2 * math.pi), rng.uniform(-0.8, 0.3))
-# glints of untarnished gold on the knots
-for c, r, _ in KNOTS[:4]:
-    o = Vector((rng.uniform(-0.6, 0.6), 1, rng.uniform(-0.6, 0.4))).normalized(); h = pj.ray_cast(Vector(c) + o * 200, -o, 260)
-    if h[0] is not None: BODY.add(decal(pj, tuple(h[0]), tuple(o), r[0] * 0.18, seg=8, rings=1, lift=0.5, wobble=0.2, seed=2), lambda m, n: C(0xfff0b0))
+    K.egg((s * 11.5, 88, Z - 1), (8.4, 9, 7), flat(C(0x4a2a08)), k=1.5, cut=True); K.limb([(s * 20.5, 98, Z - 7), (s * 13, 103.5, Z - 0.5), (s * 5, 101.5, Z + 1)], [2.6, 3.8, 2.6], gold, k=1.6); K.egg((s * 18, 73.5, Z - 5), (8.5, 7, 7), gold, k=4)
+K.egg((0, 82, Z + 2), (5, 5.5, 5), gold, k=3); K.limb([(-9, 63, Z - 2.5), (-5, 59, Z), (5, 59, Z), (9, 63, Z - 2.5)], [3, 3.2, 3.2, 3], gold, k=2.5); K.egg((0, 67.5, Z), (8, 6.4, 9), flat(C(0x3a1806)), k=1.2, cut=True)
+b, bp = K.build(3000, 'body'); BODY.add(b, bp); BODY.eyes = [{'at': [s * 11.5, 88, Z - 3.4], 'r': 7.2, 's': s, 'out': [s * 0.15, 0.03, 0.98]} for s in (-1, 1)]
+for x in (-3.4, 0.8, 4): BODY.add(skin([(x, 74, Z + 0.4), (x, 70.4, Z + 1)], [1.5, 0.6], sub=1, name='t'), flat(AU3), 16)
 parts.append(BODY)
-for s in (-1, 1):
-    P, _ = root_arm(s, [s * 42, 98, 10], (s * 43, 98, 10), (s * 54, 82, 20), (s * 56, 66, 28), [9, 7.5, 6.5], fingers=3, f_len=11, paint=gp, tip=GOLD_DD)
-    parts.append(P)
-
+for s in (-1, 1): parts.append(leg(s, (13, 50, 0), (18, 30, 8), (16, 11, -3), 9, gold, toes=3, foot=13, toe=9, toe_r=3.4, spread=9, claw=flat(AU2), tris=700, pivot=(13, 48, 0)))
+for s in (-1, 1): parts.append(arm(s, (34, 92, 0), (50, 84, 2), (56, 104, 10), 7, gold, fingers=3, flen=12, fr=2.5, claw=flat(AU2), tris=720, aim=(0.25, 1, 0.25), curl=(0.2, 0.1, 0.4), fan=0.6, delt=0.9))
 HEAD = Part('Head', [0, 144, -12])
-for base, up, h, r in (((4, 146, -14), (0.05, 1, 0), 30, 11), ((-5, 144, -10), (-0.5, 1, 0.2), 22, 8), ((13, 143, -20), (0.45, 1, -0.3), 19, 7)):
-    stl, cap = mushroom(base, up, h, r)
-    HEAD.add(stl, lambda m, n: GOLD_L, 60); HEAD.add(cap, gp, 120)
-parts.append(HEAD)
-
-export('GoldenTruffle', parts, out_path('GoldenTruffle'), height=160)
+for (x, z, h, r, dx) in ((0, -7, 26, 12, 0.03), (-10, -5, 17, 8.5, -0.45), (11, -8, 19, 9, 0.42), (3, 2, 12, 6.5, 0.12), (-3, -14, 13, 7, -0.15)):
+    st, cp = mushroom((x, 124, z), (dx, 1, -0.05), h, r); HEAD.add(st, lambda m, n: mix(AU3, AU, 0.3), 70); HEAD.add(cp, lambda m, n: gold(m, n) if n.y > -0.1 else AU2, 170)
+parts.append(HEAD); export('GoldenTruffle', parts, out_path('GoldenTruffle'), height=160)

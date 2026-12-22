@@ -17,6 +17,7 @@
 //  COST       Each part of each kind of creature is one instanced mesh, so a room of sixty enemies of eight kinds is some
 //             sixty draw calls and no per-frame geometry work; a creature is two to four thousand triangles.
 import * as THREE from 'three';
+import { thin, Eye } from './lod.js';
 import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL } from './render.js';
 import { gearGeos, armorAnchors, barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
@@ -249,6 +250,7 @@ function makeMesh(K, cap) {
   const old = K.mesh, mesh = new THREE.InstancedMesh(K.geo, K.blight ? blightMaterial() : material(K.atlas), cap);
   K.tint = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.tint.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iTint', K.tint);
   K.stat = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.stat.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iStat', K.stat);   // a status glow (draw)
+  if (K.blight) { const pb = K.bend; K.bend = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.bend.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iBend', K.bend); if (old && pb) K.bend.array.set(pb.array); }
   if (K.blight) for (const a of ['iCap', 'iFlesh', 'iGlow']) { const prev = K[a]; K[a] = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); K[a].setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute(a, K[a]); if (old && prev) K[a].array.set(prev.array); }   // the strain's three colours, per creature
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 3;
   if (old) { mesh.instanceMatrix.array.set(old.instanceMatrix.array); K.tint.array.set(K.oldTint); K.stat.array.set(K.oldStat); SCENE.remove(old); old.dispose(); }   // growing mid-frame keeps what was already queued
@@ -263,7 +265,10 @@ function kindFor(creature) {
   list = [];
   const BL = BLIGHT.get(creature);   // sculpted, not raised from art
   if (BL) { for (const pt of BL.parts) { const K = { geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', blight: true, n: 0, eyes: eyeMats(pt.eyes), teeth: toothMats(pt.teeth) }; makeMesh(K, 24);
-      if (pt.far) { K.far = { geo: pt.far, thick: 0, tris: pt.farTris, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.far, 24); }   // its far mesh (NOTES 106)
+      if (pt.far) { K.far = { geo: pt.far, thick: 0, tris: pt.farTris, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.far, 24);   // its far mesh (NOTES 106)
+        // and one for the far distance (NOTES 365): the far mesh with its corners drawn together, about the size of a dot out there
+        const F = pt.far, A = F.attributes, t = thin({ attributes: { position: A.position }, index: F.index }, Math.max(3.4, (BL.height || 200) / 42)); if (t.length && t.length < F.index.count * 0.8) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'aW', 'aAo']) g.setAttribute(a, A[a]); g.setIndex(t); g.boundingSphere = F.boundingSphere; K.vfar = { geo: g, thick: 0, tris: t.length / 3, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.vfar, 24); } }
+      if (pt.joint) K.joint = pt.joint;
       list.push(K); } KINDS.set(creature, list); return list; }
   for (const D of PARTS) { if (D.creature !== creature) continue; const m = Atlas.meta[D.tex]; if (!m || !Atlas.tex[m.atlas]) { list.push(null); continue; }
     const S = sculpt(D, D.role), K = { geo: S.geo, thick: S.thick, tris: S.tris, atlas: m.atlas, n: 0 }; makeMesh(K, 24); list.push(K); }
@@ -276,19 +281,19 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; } for (const R of CUSTOM) R.frame(); if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+  FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; } for (const R of CUSTOM) R.frame(); if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
 export function bodies3dEnd() {
   if (GEAR) for (const k in GEAR) { const G = GEAR[k]; G.mesh.count = G.n; if (G.n) G.mesh.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYES) for (const m of EYES.parts) { m.count = EYES.n; if (EYES.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) { K.shellM.count = K.shellN; if (K.shellN) K.shellM.instanceMatrix.needsUpdate = true; }
-  const flush = (K) => { K.mesh.count = K.n; if (K.line) K.line.count = K.n; if (K.n) { K.mesh.instanceMatrix.needsUpdate = true; K.tint.needsUpdate = true; K.stat.needsUpdate = true; if (K.blight) { K.iCap.needsUpdate = true; K.iFlesh.needsUpdate = true; K.iGlow.needsUpdate = true; } } };
-  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; flush(K); if (K.far) flush(K.far); }
+  const flush = (K) => { K.mesh.count = K.n; if (K.line) K.line.count = K.n; if (K.n) { K.mesh.instanceMatrix.needsUpdate = true; K.tint.needsUpdate = true; K.stat.needsUpdate = true; if (K.blight) { K.iCap.needsUpdate = true; K.iFlesh.needsUpdate = true; K.iGlow.needsUpdate = true; K.bend.needsUpdate = true; } } };
+  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; flush(K); if (K.far) flush(K.far); if (K.vfar) flush(K.vfar); }
 }
-export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0, near = 0, far = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) { if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } if (K && K.far && K.far.n) { calls++; tris += K.far.tris * K.far.n; far += K.far.n; } } } return { kinds, calls, tris, near, far }; }
+export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0, near = 0, far = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) { if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } if (K && K.far && K.far.n) { calls++; tris += K.far.tris * K.far.n; far += K.far.n; } if (K && K.vfar && K.vfar.n) { calls++; tris += K.vfar.tris * K.vfar.n; far += K.vfar.n; } } } return { kinds, calls, tris, near, far }; }
 
 // ------------------------------------------------------------------------------------------------ one creature
-const _root = new THREE.Matrix4(), _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
+const _root = new THREE.Matrix4(), _b = new THREE.Matrix4(), _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
 const _ro = new THREE.Vector3(), _rd = new THREE.Vector3();
 // a part's surface in small boxes: its triangles sorted into a grid of cells (six along its longest side, three along the
 // next) by where their middles fall, each cell boxed round whole triangles. A shot tests the boxes, then the triangles in
@@ -330,6 +335,7 @@ export class Body3D extends Puppet {
     super(creature, scale, tint, aura, auraSize);
     this.is3D = true; this.creature = creature; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.reachK = BLIGHT.has(creature) ? BLIGHT.get(creature).reach ?? 1 : 1; this.capped = CAPPED.has(creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
     this.kind = SCENE && PARTS ? kindFor(creature) : null;
+    this.jointed = !!(this.sculpted && this.kind && this.kind.some((K) => K && K.joint));
     if (!this.kind || !this.kind.some(Boolean)) { this.is3D = false; this.kind = null; return; }   // no art to sculpt from: stay a cut-out
     const B = this.parts.find((p) => p.role === 'Body') || this.parts[0];
     this.bodyR = Math.max(18, B.size[0] * 0.42) * scale;
@@ -350,7 +356,13 @@ export class Body3D extends Puppet {
       if (!K.slices) K.slices = sliceBoxes(K.geo);
       const M = (this._hm || (this._hm = []))[i] || (this._hm[i] = new THREE.Matrix4()), I = (this._hi || (this._hi = []))[i] || (this._hi[i] = new THREE.Matrix4());
       this.partMatrix(P, M); M.premultiply(_root); I.copy(M).invert();
-      const sc = Math.cbrt(Math.abs(M.determinant())) || 1;
+      const sc = Math.cbrt(Math.abs(M.determinant())) || 1, J = K.joint, an = J ? this.flex(P) : 0;
+      if (Math.abs(an) > 0.04) {   // (NOTES 365) bent at its joint: the boxes past the joint are hit where the bend has put them
+        if (!K.lowed) { K.lowed = true; const cy = Math.cos(J[2]), cz = Math.sin(J[2]); for (const b of K.slices) b.low = ((b.min.y + b.max.y) / 2 - J[0]) * cy + ((b.min.z + b.max.z) / 2 - J[1]) * cz > 0; }
+        const j = 100 + i, ML = this._hm[j] || (this._hm[j] = new THREE.Matrix4()), IL = this._hi[j] || (this._hi[j] = new THREE.Matrix4()); _a.makeRotationX(an); const e = _a.elements; e[13] = J[0] - (e[5] * J[0] + e[9] * J[1]); e[14] = J[1] - (e[6] * J[0] + e[10] * J[1]); ML.copy(M).multiply(_a); IL.copy(ML).invert();
+        for (const b of K.slices) for (const c of b.c) { _v.copy(c).applyMatrix4(b.low ? ML : M); r = Math.max(r, Math.hypot(_v.x - this.feet.x, _v.z - this.feet.z)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
+        hs.push({ role: P.role, M, I, sc, K, low: false }, { role: P.role, M: ML, I: IL, sc, K, low: true }); continue;
+      }
       for (const b of K.slices) { for (const c of b.c) { _v.copy(c).applyMatrix4(M); r = Math.max(r, Math.hypot(_v.x - this.feet.x, _v.z - this.feet.z)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); } }
       hs.push({ role: P.role, M, I, sc, K });
     }
@@ -378,6 +390,7 @@ export class Body3D extends Puppet {
       _ro.copy(o).applyMatrix4(h.I); _rd.copy(o).add(d).applyMatrix4(h.I).sub(_ro);   // the ray in the part's frame (same t)
       const p = pad / h.sc;
       for (const b of h.K.slices) {
+        if (h.low !== undefined && b.low !== h.low) continue;
         let t0 = 0, t1 = best ? best.t : maxT, ok = true;
         for (const ax of ['x', 'y', 'z']) {
           const lo = b.min[ax] - p, hi = b.max[ax] + p, oo = _ro[ax], dd = _rd[ax];
@@ -420,9 +433,33 @@ export class Body3D extends Puppet {
     this.toCam.set(Math.sin(this.yaw3), 0, Math.cos(this.yaw3)); this.right.set(Math.cos(this.yaw3), 0, -Math.sin(this.yaw3));
     const sp = Math.hypot(S.vel.x, S.vel.z);
     this.leanF = interpTo(this.leanF || 0, Math.min(1, sp / Math.max(S.speedRef || 200, 1)), dt, 5);
+    { const w = S && S.windup || 0; if (w > 0.05 && !this._wound) { this._wound = true; this.hand = Math.random() < 0.5 ? 1 : -1; } else if (w <= 0.01 && this.lunge < 0.1) this._wound = false; }   // which hand it strikes with, picked afresh each time
     if (this.dying && this.fall === undefined) this.fall = Math.random() < 0.5 ? 1 : -1;
   }
   // where each part is: [pitch (fore and aft, about its pivot), roll (in the plane of the art), lift, scale, push forward]
+  // (NOTES 365) how far a part's own joint is bent, in radians: a knee folds back as the leg comes through and gives under the
+  // weight of a wind-up; an elbow is cocked on the wind-up and snaps straight into the blow; both go slack in death
+  flex(P) {
+    const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), side = P.role === 'ArmBack' || P.role === 'LegBack' ? -1 : 1, A = this.dying ? Math.min(1, this.deathT / 0.34) : 0, L = Math.min(1, this.lunge), W = this.windup;
+    let a = 0;
+    if (P.role === 'LegFront' || P.role === 'LegBack') {
+      a = 5 + Math.max(0, side * cw) * 58 * st + Math.max(0, -side * sw) * 8 * st + W * 26 * (1 - L) + L * (side * (this.hand || 1) > 0 ? 4 : 30) + this.hurtT * 14; if (!S.grounded && !S.flying) a = 30 + side * 22; if (S.flying) a = 40;
+      return (a * (1 - A) + (38 + side * 22) * A) * D2R;
+    }
+    if (this.beast) { a = Math.max(0, -side * cw) * 62 * st + W * 40 * (1 - L) + L * 10; return (a * (1 - A) + (40 + side * 18) * A) * D2R; }   // a forelimb is a leg: the wrist folds back
+    const main = side === (this.hand || 1) ? 1 : 0.45, rk = this.reachK ?? 1;
+    a = 14 + Math.sin((this.time || 0) * 1.7 + P.phase) * 5 * (this.idle || 0) + (this.reach || 0) * rk * (26 - side * sw * 16) + Math.max(0, side * sw) * 26 * st * (1 - rk);
+    a = a * (1 - W) + 78 * main * W; a = a * (1 - L) + 4 * L; a += this.hurtT * 30; if (this.dig > 0.01) a = a * (1 - this.dig) + (30 + Math.sin((this.time || 0) * 14 + P.phase) * 26) * this.dig;
+    return -(a * (1 - A) + (34 + side * 20) * A) * D2R;
+  }
+  // the trunk: it twists against the stride, coils back on a wind-up and unwinds into the blow, gives to a hit. The head and arms go with it.
+  trunk() {
+    const st = Math.min(1.2, this.stride || 0), sw = Math.sin(this.walk), cw = Math.cos(this.walk), T = this.time || 0, L = Math.min(1, this.lunge), W = this.windup * (1 - L), h = this.hand || 1, q = this._tk || (this._tk = [0, 0, 0]), k = this.beast ? 0.3 : this.capped ? 0.75 : 1;
+    q[0] = (Math.abs(cw) * 4 * st + Math.sin(T * 1.6 + (this.seed || 0)) * 1.6 * (this.idle || 0) - W * 15 + L * 21 - this.hurtT * 17) * k;
+    q[1] = (-sw * 9 * st + h * W * 22 - h * L * 24 + this.hurtT * 15 * (this.hurtSide || 1) + Math.sin(T * 0.6 + (this.seed || 0)) * 4 * (this.idle || 0)) * k;
+    q[2] = this.bodyRot * 0.2 + h * (W * 7 - L * 6) * k; if (this.dying) { const A = Math.min(1, this.deathT / 0.34); q[0] = q[0] * (1 - A) + (this.fall || 1) * -10 * A; q[1] *= 1 - A; }
+    return q;
+  }
   pose(P) {
     const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), T = this.time, amp = this.amp || 1;
     const side = (P.role === 'ArmBack' || P.role === 'LegBack' || P.role === 'WingBack') ? -1 : 1;
@@ -431,6 +468,9 @@ export class Body3D extends Puppet {
       case 'LegFront': case 'LegBack': {
         if (S.flying) { pitch = 14 + Math.sin(T * 2 + P.phase) * 8; break; }
         pitch = side * sw * 27 * Math.min(st, 1.1) * Math.min(amp, 1.15); oz = Math.max(0, side * cw) * 9 * st;
+        if (P.splay === undefined) P.splay = this.beast && P.size[0] > P.size[1] * 0.75 && Math.abs(P.off[0]) > 10;
+        if (P.splay) { yaw = pitch * 0.85 * Math.sign(P.off[0]) * -1; pitch *= 0.15; oz *= 1.5; roll = Math.sign(P.off[0]) * Math.max(0, side * cw) * 16 * st; break; }   // a leg that stands out to the side sweeps, it does not swing
+        if (this.jointed) { pitch -= Math.max(0, side * cw) * 20 * st + 9 * st + this.windup * 14 * (1 - Math.min(1, this.lunge)); oz *= 0.45; if (this.dying) pitch += side * -26 * Math.min(1, this.deathT / 0.34); }
         roll = side * Math.sin(T * 0.8 + this.seed) * 2 * (this.idle || 0);
         if (!S.grounded) pitch = side * 22;
         break;
@@ -450,7 +490,7 @@ export class Body3D extends Puppet {
         }
         // back and overhead on the wind-up, then chopped down in front of the body (never swung behind it)
         // (under a broad cap or round a big puffball the arm comes up and out to the side, never up through the cap)
-        { const L = Math.min(1, this.lunge), top = this.capped ? -96 : -150; pitch = pitch * (1 - this.windup) + top * this.windup; pitch = pitch * (1 - L) + -46 * L; }
+        { const L = Math.min(1, this.lunge), main = !this.jointed || side === (this.hand || 1) ? 1 : 0.4, top = (this.capped ? -96 : this.jointed ? -128 : -150) * main; pitch = pitch * (1 - this.windup) + top * this.windup; pitch = pitch * (1 - L) + -46 * L; }
         roll = side * (Math.sin(T * 0.9 + P.phase * 2 + this.seed) * 6 * idle - this.windup * (this.capped ? 44 : 22) + this.lunge * 8);
         // a crawler's arms are drawn already down on the ground, splayed: they are its legs. They paw along in a short
         // stride and rise into the strike; they are never swung up off the ground (that bent them back over the body)
@@ -462,7 +502,7 @@ export class Body3D extends Puppet {
       }
       case 'Head': roll = Math.sin(T * 1.3 + P.phase) * 3 + (Math.sin(T * 0.55 + this.seed) * 7 + this.twitch * 14) * (this.idle || 0) - sw * 5 * st + this.hurtT * 10 * (this.hurtSide || 1);
         pitch = -this.windup * 14 + this.lunge * 18 + this.hurtT * -16 + Math.sin(T * 0.7 + this.seed) * 4 * (this.idle || 0); oz = Math.abs(cw) * 3 * st; sc = 1 + this.lunge * 0.06; break;
-      case 'Body': roll = this.bodyRot * 0.25; break;
+      case 'Body': if (!this.jointed) roll = this.bodyRot * 0.25; break;
       case 'WingFront': case 'WingBack': roll = -side * (Math.sin(T * 11) * 30 - 6); yaw = side * (20 + Math.sin(T * 11) * 16); fwd = -6; break;
       case 'Tail': yaw = Math.sin(T * 3.5 + P.phase) * 22 + sw * 16 * st; pitch = 12 + Math.sin(T * 2 + P.phase) * 6; fwd = -8; break;
       default: roll = side * (Math.sin(T * 1.4 + P.phase) * 4 + sw * 6 * st - this.windup * 16 + this.lunge * 10); pitch = -this.windup * 50 + this.lunge * 60 - (this.reach || 0) * 20; fwd = 4; break;
@@ -489,6 +529,10 @@ export class Body3D extends Puppet {
     _e.set(pitch * D2R, yaw * D2R, roll * D2R, 'YXZ'); _q.setFromEuler(_e); _a.makeRotationFromQuaternion(_q); out.multiply(_a);
     if (sc !== 1) { _a.makeScale(sc, sc, sc); out.multiply(_a); }
     _a.makeTranslation(P.off[0], P.off[1], 0); out.multiply(_a);
+    if (this.jointed && P.role !== 'LegFront' && P.role !== 'LegBack' && !(this.beast && (P.role === 'ArmFront' || P.role === 'ArmBack'))) {   // carried by the trunk, about its own pivot (the hips)
+      let B = this._bp; if (B === undefined) B = this._bp = this.parts.find((q) => q.role === 'Body') || null;
+      if (B) { const t = this.trunk(); _e.set(t[0] * D2R, t[1] * D2R, t[2] * D2R, 'YXZ'); _b.makeRotationFromEuler(_e); const x = B.rest[0], y = B.rest[1], z = B.rz || 0, e = _b.elements; e[12] = x - (e[0] * x + e[4] * y + e[8] * z); e[13] = y - (e[1] * x + e[5] * y + e[9] * z); e[14] = z - (e[2] * x + e[6] * y + e[10] * z); out.premultiply(_b); }
+    }
     return out;
   }
   // the flat-rig helpers the rest of the game uses (where the head is, where a limb is) answer from the solid
@@ -501,22 +545,23 @@ export class Body3D extends Puppet {
   draw(batch, fxBatch, addBatch, alive) {
     super.draw(batch, fxBatch, addBatch, alive);
     if (!this.is3D || !this.visible || !this.feet || !this.S) return;
-    let far = false;
+    let far = false, vfar = false;
     if (FRUST_ON && !this.dying) { const h = this.heightCm || 200; _sph.center.set(this.feet.x, this.feet.y + h * 0.5, this.feet.z); _sph.radius = h * 0.8 + 140; if (!FRUST.intersectsSphere(_sph)) return;
-      far = _sph.center.distanceToSquared(CAMP) > (FAR_D + h) * (FAR_D + h); }   // a big creature switches later
+      const d2 = _sph.center.distanceToSquared(CAMP), fd = FAR_D / Eye.k; far = d2 > (fd + h) * (fd + h); vfar = d2 > (fd * 2.3 + h * 2) * (fd * 2.3 + h * 2); }   // a big creature switches later
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     this.rootMatrix();
     if (this.custom) { this.custom.pose(this, _root, (this.heightCm / Math.max(1e-3, this.baseScale)) / 180); return; }
     if (this.sculpted) this.keepOnFloor();
     for (let i = 0; i < this.parts.length; i++) {
       const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly)) continue;
-      const K = far && K0.far ? K0.far : K0;
+      const K = vfar && K0.vfar ? K0.vfar : far && K0.far ? K0.far : K0;
       if (K.n >= K.cap) makeMesh(K, K.cap * 2);
       if (P.fly) { const b = this.baseScale; _m.compose(P.fly.p, P.fly.q, _s.set(b, b, b)); _a.makeTranslation(P.off[0], P.off[1], 0); _m.multiply(_a); }
       else { this.partMatrix(P, _m); _m.premultiply(_root); }
       _m.toArray(K.mesh.instanceMatrix.array, K.n * 16);
       const a = K.tint.array, o = K.n * 4; a[o] = t[0]; a[o + 1] = t[1]; a[o + 2] = t[2]; a[o + 3] = flash;
       const sa = K.stat.array; if (sg) { sa[o] = sg[0]; sa[o + 1] = sg[1]; sa[o + 2] = sg[2]; sa[o + 3] = sg[3]; } else sa[o + 3] = 0;
+      if (K.blight) { const J = K0.joint, b = K.bend.array, an = J && !P.fly ? this.flex(P) : 0; b[o] = J ? J[0] : 0; b[o + 1] = J ? J[1] : 0; b[o + 2] = an; b[o + 3] = J ? Math.max(2, Math.round(J[3] * 0.22)) * 100 + J[2] + 10 : 0; }
       if (K.blight) { const sc = this.strainC, o3 = K.n * 3; K.iCap.array.set(sc[0], o3); K.iFlesh.array.set(sc[1], o3); K.iGlow.array.set(sc[2], o3); }
       K.n++;
       if (K0.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, g = [g0[0] * dim, g0[1] * dim, g0[2] * dim];   // eyes go out as it dies
@@ -538,7 +583,8 @@ export class Body3D extends Puppet {
       if (!K.contact) K.contact = contactPoints(K.geo);
       if (!K.contact.length) continue;
       this.partMatrix(P, _m); _m.premultiply(_root);
-      for (const v of K.contact) { _v.copy(v).applyMatrix4(_m); if (_v.y - fy < low) low = _v.y - fy; }
+      const J = K.joint, an = J ? this.flex(P) : 0, cs = Math.cos(an), sn = Math.sin(an);
+      for (const v of K.contact) { _v.copy(v); if (an) { const y = v.y - J[0], z = v.z - J[1]; _v.y = J[0] + y * cs - z * sn; _v.z = J[1] + y * sn + z * cs; } _v.applyMatrix4(_m); if (_v.y - fy < low) low = _v.y - fy; }
     }
     if (low < 0) { _a.makeTranslation(0, Math.min(-low, (this.heightCm || 200) * 0.25), 0); _root.premultiply(_a); }
   }

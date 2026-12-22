@@ -1,89 +1,49 @@
-# Shrieker (Screamer): a tall faceted funnel-cap opening upward like a horn, its rim torn, its throat ribbed and lit, on a
-# thick root stalk; the face sits on the stalk just under the funnel: two glaring eyes over a stretched-open screaming
-# mouth full of teeth. Rotting in places. Slimmed (NOTES 102): thinner stalk, hips, shoulders and limbs, a narrower face,
-# uneven teeth, a dark gill panel on the chest in place of the pale one (it read as a teddy bear's tummy).
+# Shrieker (Screamer; NOTES 365, resculpted): all lungs and throat. A pigeon-chested root creature thrown back to scream, its
+# ribs flared round a great lit wind-bag, its face one stretched howl, and out of its skull a crown of three ribbed fungus
+# horns, flared and torn at the bell and lit down inside. Thin arms with long hands spread wide.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
+from hum import *
+from bkit import _obj
 reset(); parts = []
+R = bark(ROOT, ROOT_D, ROOT_L, seed=11); LIMB = bark(ROOT, ROOT_D, ROOT_L, seed=12, foot=(2, 45, mix(ROOT_D, BLACK, 0.4))); CLAW = flat(C(0x2a1a12)); BAG = mix(FLESH(0.55), C(0x5a3426), 0.35)
+BODY = Part('Body', [0, 50, 0]); K = Clay(1.0)
+K.limb([(0, 60, 0), (0, 76, -5), (0, 96, -8), (0, 118, -7), (0, 134, -2), (0, 146, 3)], [12, 9.5, 10, 11, 10, 7.6], R, k=0, wide=(1.1, 1, 0.95)); K.egg((0, 63, 0), (14, 9, 10.5), R, k=5); K.egg((0, 131, -1), (22, 8, 10), R, k=6)
+def bag(m, n): return mix(BAG, GLOW(0.55), max(0, min(1, (n1(m, 0.09, 4) - 0.55) * 5)))
+K.egg((0, 107, 9), (16.5, 19, 13), bag, k=5)                                                                                      # the wind-bag
 for s in (-1, 1):
-    P, _ = root_leg(s, [s * 14, 48, 0], (s * 15, 52, 0), (s * 20, 30, 6), (s * 20, 12, 4), [13, 11, 9.5], toes=3, toe_len=21)
-    parts.append(P)
-
-BODY = Part('Body', [0, 50, 0])
-st = skin([(0, 48, 0), (0, 74, 2), (0, 100, 2), (0, 124, 2), (0, 134, 3)], [(23, 20), (19, 17), (17, 15), (18, 15.5), (16, 14)], sub=2, name='stalk')
-socks = [blob((s * 15, 50, 0), (13, 12, 13), name='hip') for s in (-1, 1)] + [blob((s * 18, 127, 2), (10.5, 10.5, 10.5), name='sho') for s in (-1, 1)]
-body, bp = fuse([(st, lambda m, n: ROOT)] + [(o, lambda m, n: ROOT) for o in socks], voxel=0.9, smooth=3, tris=1800, name='body')
-BODY.add(body, bp); pj = projector(body)
-gill_chest(BODY.add, pj, (0, 86, 18), 12, squash=(0.9, 1.6), n=6, base=mix([0, 0, 0, 0, 1, 0], C(0x4c3222), 0.66), line=mix([0, 0, 0, 0, 1, 0], C(0x24160f), 0.86))
-for s in (-1, 1):
-    BODY.add(ribbon(pj, [(s * 11, 124, 8), (s * 12, 108, 9), (s * 13, 92, 8), (s * 15, 74, 9), (s * 17, 58, 10)], 2.2, lambda p, s=s: (s * 0.6, 0, 1), lift=0.6), lambda m, n: FLESH(0.85))
-sore(BODY.add, pj, (-9, 92, 12), (-0.4, 0, 1), 4, 3)
-sore(BODY.add, pj, (12, 68, -14), (0.6, 0, -1), 3.6, 5)
-rot_patch(BODY.add, pj, (14, 104, -10), (0.8, 0, -0.6), 7, 8)
-for o in tuft((-13, 60, 12), (-0.5, 0, 1), 3.6, n=6, seed=3): BODY.add(o, lambda m, n: MOLD, 40)
-parts.append(BODY)
-for s in (-1, 1):
-    P, _ = root_arm(s, [s * 14, 130, 2], (s * 19, 127, 2), (s * 31, 100, 12), (s * 34, 70, 20), [8.5, 7, 6.2], fingers=3, f_len=21)
-    parts.append(P)
-
-# head: the face on the upper stalk, the horn above it
-EYES = [{'at': [s * 6.8, 152, 13], 'r': 3.6, 'out': [s * 0.35, 0.05, 0.94], 's': s} for s in (-1, 1)]
-HEAD = Part('Head', [0, 150, 4], eyes=EYES)
-pieces = [(skin([(0, 128, 3), (0, 146, 4), (0, 164, 4)], [16.5, 16, 15], sub=2, name='neck'), lambda m, n: mix(ROOT_L, ROOT_D, 0.25))]
-for s in (-1, 1):
-    pieces.append((blob((s * 8, 157.5, 15.5), (8, 2.8, 4.6), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: ROOT_D))
-    pieces.append((blob((s * 11, 138, 12), (6, 8, 6), name='jaw'), lambda m, n: mix(ROOT_L, ROOT_D, 0.25)))
-ho, hp = fuse(pieces, voxel=0.55, smooth=2, tris=1600, name='face')
-HEAD.add(ho, hp)
-ph = projector(ho); seat_eyes(EYES, ph, 0.3)
-# the screaming mouth: a tall gaping oval, teeth round its edge
-HEAD.add(decal(ph, (0, 139, 17), (0, 0, 1), 8, seg=28, rings=3, lift=0.5, squash=(0.78, 1.45), wobble=0.16, seed=4), lambda m, n: MOUTH)
-import random as _rnd
-_tr = _rnd.Random(4)
-for i in range(8):
-    a = i * 2 * math.pi / 8 + 0.3 + _tr.uniform(-0.15, 0.15); e = Vector((math.cos(a) * 6.5, 139 + math.sin(a) * 11, 40))
-    h = ph.ray_cast(e, Vector((0, 0, -1)), 40)
-    if h[0] is None: continue
-    inw = Vector((-math.cos(a), -math.sin(a) * 1.4, 0)).normalized()
-    HEAD.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 1.2 + inw * _tr.uniform(1.8, 4.2))], [1.2, 0.12], sub=1, name='t'), lambda m, n: TOOTH, 16)
-# the headpiece: three curved trumpet caps blaring up and out, ruffled bells, ribbed throats lit inside
-def trumpet(pts, r0, r1, R, seed):
-    P_ = [Vector(p) for p in pts]
-    tube, _ = fuse([(skin([tuple(p) for p in P_], [r0 + (r1 - r0) * k / (len(P_) - 1) for k in range(len(P_))], sub=2, name='tube'), None)], voxel=0.7, smooth=2, tris=500, name='tube')
-    HEAD.add(tube, lambda m, n: CAP(1) if n.y > -0.2 else mix(CAP(1), ROOT_D, 0.4))
-    pt = projector(tube)
-    for k in range(4):                                               # dark ribs round the tube
-        t = 0.15 + k * 0.22; c = P_[1].lerp(P_[-1], t); d = (P_[-1] - P_[1]).normalized(); rl = r0 + (r1 - r0) * (0.33 + t * 0.67)
-        ring = lathe([(rl - 1, 2.2), (rl + 1.4, 1.2), (rl + 1.4, -1.2), (rl - 1, -2.2)], seg=12, name='rib')
-        ring.matrix_world = Matrix.Translation(c) @ Vector((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4(); bake_world(ring)
-        HEAD.add(ring, lambda m, n: mix(CAP(1), ROOT_D, 0.55), 60)
-    bell = lathe([(0, 2), (R * 0.3, 4), (R * 0.65, 10), (R * 0.92, 16), (R, 18), (R + 1.5, 16.5), (R * 0.78, 10), (R * 0.45, 2), (r1, -4), (0, -4)], seg=18, name='bell')
-    def ruff(v, R=R, seed=seed):
-        rr = math.hypot(v.x, v.z)
-        if rr < R * 0.7: return v
-        a = math.atan2(v.z, v.x); t = (rr - R * 0.7) / (R * 0.4)
-        return Vector((v.x, v.y + t * (3.5 * math.sin(a * 7 + seed) - 4 * max(0, math.sin(a * 3 + seed)) ** 3), v.z))
-    deform(bell, ruff)
-    d = (P_[-1] - P_[-2]).normalized()
-    bell.matrix_world = Matrix.Translation(P_[-1] - d * 3) @ Vector((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4(); bake_world(bell)
-    E = P_[-1] - d * 3
-    def bp(m, n, E=E, d=d, R=R):
-        q = m - E; ax = q.dot(d); rad = (q - d * ax).length
-        inside = n.dot(d) > 0.15 and rad < R * 0.95
-        if inside: return GLOW(1) if int(ax / 4) % 2 == 0 else GLOW(0.55)
-        return mix(CAP(1), ROT, 0.45) if rad > R * 0.85 else CAP(1)
-    HEAD.add(bell, bp, 700)
-    pb = projector(bell)
-    rot_patch(HEAD.add, pb, tuple(E + d * 8 + d.orthogonal().normalized() * R * 0.8), tuple(d.orthogonal()), 4.5, seed, mold=(seed % 2 == 0))
-trumpet([(0, 160, 0), (0, 178, -2), (0, 198, -8), (2, 220, -18)], 9, 11, 24, 1)
-trumpet([(-6, 160, 2), (-16, 174, 0), (-30, 188, -2), (-44, 198, -6)], 7.5, 9, 18, 2)
-trumpet([(6, 160, 2), (16, 174, 0), (30, 188, -2), (44, 198, -6)], 7.5, 9, 18, 3)
-coll = lathe([(10, 6), (17, 3), (19, -1), (14, -5), (10, -4)], seg=16, name='collar')
-deform(coll, lambda v: Vector((v.x, v.y + 2.2 * math.sin(math.atan2(v.z, v.x) * 9), v.z)))
-bake_world(transform(coll, Matrix.Translation((0, 164, 3))))
-HEAD.add(coll, lambda m, n: GILL_B if n.y < -0.2 else mix(CAP(1), ROOT_D, 0.3), 300)
-parts.append(HEAD)
-
+    for i, (y, w, zf) in enumerate(((128, 18, 15), (119, 21, 18.5), (110, 22, 19.5), (101, 21, 18), (92, 17.5, 14))):
+        K.limb([(s * 3, y + 5, -14), (s * w * 0.8, y + 4, -10), (s * w, y + 1, 1), (s * w * 0.72, y - 2, zf * 0.78), (s * w * 0.3, y - 4, zf + 4)], [2.8, 3.0, 2.8, 2.4, 1.5], R, k=1.2)
+b, bp = K.build(3000, 'body'); BODY.add(b, bp); pj = projector(b)
+sore(BODY.add, pj, (12, 74, 8), (0.8, 0, 0.6), 3.4, 4); rot_patch(BODY.add, pj, (6, 104, -14), (0.3, 0, -1), 7, 9); rot_patch(BODY.add, pj, (-12, 66, 6), (-0.8, 0, 0.6), 5, 12)
+shag(BODY, (0, 66, 0), 13.5, 10.5, 26, [flat(ROOT_D), flat(C(0x4c4a26)), flat(ROOT)], n=15, r=3.2, seed=5)
+spikes(BODY, pj, [(0, y, z) for y, z in ((136, -10), (126, -16), (115, -18), (104, -17), (92, -14))], lambda p: (0, 0.5, -1), 11, 3.0, flat(ROOT_D)); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (9.5, 64, 0), (13, 38, 9), (13, 15, -3), 8.4, LIMB, toes=3, foot=15, toe=13, toe_r=3.0, spread=8, claw=CLAW, tris=780, pivot=(10, 64, 0)))
+for s in (-1, 1): parts.append(arm(s, (22, 131, -1), (35, 107, -4), (38, 82, 12), 6.8, LIMB, fingers=4, flen=20, fr=2.0, claw=CLAW, tris=1080, aim=(0.28, -0.75, 0.55), curl=(0.05, -0.1, 0.5), fan=0.6, palm=1.1))
+HEAD = Part('Head', [0, 150, 4])
+F = bark(ROOT_L, ROOT_D, mix(ROOT_L, FLESH(0.7), 0.4), seed=13)
+def ex(K, zf):
+    for s in (-1, 1): K.limb([(s * 11, 166, 6), (s * 12.5, 156, 9), (s * 9.5, 143, 11), (s * 4, 136, 14)], [2.2, 2.4, 2.4, 2.2], F, k=2)                    # cords stretched from cheek to jaw
+face(HEAD, (0, 157, 5), 13, 15, 12, F, eye=(6.8, 7.4, 3.7), mouth=(6.8, 9.6, -6.5), teeth=(6, 5), brow=1.15, sad=0.7, jaw=0.62, nose=0.6, neck=[([(0, 138, 1), (0, 148, 3)], [8, 9.5])], extra=ex, tris=1500)
+HEAD.add(blob((0, 147, 11), (3.6, 7, 3), name='throat'), flat(GLOW(0.8)), 40)
+def horn(base, d, L, r0, r1, seed):
+    d = Vector(d).normalized(); u = Vector((0, 0, 1)).cross(d); u = (u if u.length > 0.1 else Vector((1, 0, 0))).normalized(); w = d.cross(u); N, S = 15, 26; bm = bmesh.new(); rings = []
+    def ring(t, r, ins=0):
+        c = Vector(base) + d * L * t + w * (math.sin(t * 2.6) * L * 0.1); vs = []
+        for j in range(S):
+            a = 2 * math.pi * j / S; rr = r * (1 + (0.13 * math.sin(a * 3 + seed) + 0.09 * math.sin(a * 7 + seed)) * max(0, t - 0.75) * 4); vs.append(bm.verts.new(c + (u * math.cos(a) + w * math.sin(a)) * rr + d * (4.5 * math.sin(a * 4 + seed) * max(0, t - 0.88) * 8)))
+        return vs
+    prof = [(i / N, (r0 + (r1 * 0.42 - r0) * (i / N)) * (1 + 0.13 * (1 if i % 2 else -0.4)) if i < 10 else r1 * (0.42 + 0.58 * ((i - 9) / 6) ** 1.7)) for i in range(N + 1)]
+    inner = [(1.0, r1 * 0.93), (0.9, r1 * 0.62), (0.78, r1 * 0.38), (0.62, r1 * 0.26)]
+    for t, r in prof + inner: rings.append(ring(t, r))
+    for A, B in zip(rings, rings[1:]):
+        for j in range(S): bm.faces.new((A[j], A[(j + 1) % S], B[(j + 1) % S], B[j]))
+    bm.faces.new(rings[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); ob = _obj('horn', bm); c1 = Vector(base) + d * L
+    def paint(m, n):
+        t = (m - Vector(base)).dot(d) / L; q = m - Vector(base) - d * (t * L) - w * (math.sin(t * 2.6) * L * 0.1); inside = n.dot(q) < 0 and t > 0.55
+        if inside: return GLOW(1) if t < 0.86 else mix(GLOW(0.8), CAP(0.5), 0.35)
+        return mix(CAP(1), C(0x2a120c), 0.4 if int(t * N + 0.5) % 2 == 0 and t < 0.66 else 0.05) if t < 0.9 else mix(CAP(1), ROT, 0.35)
+    HEAD.add(ob, paint, 760)
+horn((0, 164, 1), (0, 1, -0.1), 58, 8.6, 19, 1); horn((-7, 163, 1), (-0.72, 0.85, -0.12), 48, 7, 15, 2); horn((7, 163, 1), (0.72, 0.85, -0.12), 48, 7, 15, 4)
+HEAD.add(lathe([(0, 8), (9, 7), (13, 3), (13.6, 0), (11, -3), (0, -3)], c=(0, 171, 0), seg=26, name='collar'), lambda m, n: mix(CAP(0.9), C(0x2a120c), 0.25), 160); parts.append(HEAD)
 export('Shrieker', parts, out_path('Shrieker'), height=220)

@@ -1,96 +1,63 @@
-# Sporeling, redesigned lean and angular (not round): a wiry hunched sprinter of root. An open ribcage of root with the
-# blight glowing inside it, spines down its back, long arms ending in long sharp fingers, digitigrade legs on pointed
-# toes, and for a head a long forward-pointing hood of a cap, its rim fringed with points, the face sunk in its shadow:
-# glowing eyes and a jaw of jagged teeth. Bulked up (NOTES 102): thicker ribs, spine and limbs, longer spines, a wider
-# hood, so it no longer reads as a stick figure at range.
+# Sporeling (NOTES 365, resculpted): a wiry hunched sprinter of root. Its ribs stand open round the blight burning inside it,
+# spines run down its bent back, its legs are a runner's (thigh, hock, long foot), its arms end in long hooked fingers, and
+# its head is a pointed hood of a cap with the face sunk under it: lit eyes and a jaw hung with teeth.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
+from hum import *
 reset(); parts = []
-root = lambda m, n: ROOT if n.y > -0.4 else ROOT_D
+R = bark(ROOT, ROOT_D, ROOT_L, seed=1); LIMB = bark(ROOT, ROOT_D, ROOT_L, seed=2, foot=(2, 60, mix(ROOT_D, BLACK, 0.35))); CLAW = flat(C(0x2a1a12))
 
-# ---------------------------------------------------------------- body: pelvis, a spine, an open ribcage, the glow inside
-BODY = Part('Body', [0, 88, -4])
-pieces = [(skin([(0, 90, -4), (0, 104, -8), (0, 118, -10), (0, 134, -6), (0, 146, 6), (0, 152, 16)], [(15.5, 12), (11, 9.6), (10, 8.6), (10, 8.6), (12, 10.4), (10.4, 9)], sub=2, name='spine'), root),
-          (blob((0, 92, -3), (15, 10, 12), name='pelvis'), root),
-          (skin([(0, 120, 12), (0, 132, 14), (0, 142, 16)], [3.6, 4.2, 4.0], sub=1, name='sternum'), root)]
+BODY = Part('Body', [0, 88, -4]); K = Clay(0.85)
+K.limb([(0, 88, -2), (0, 100, -7), (0, 114, -11), (0, 130, -9), (0, 143, 2), (0, 151, 14)], [13, 9.6, 8.6, 9.4, 11.5, 8.5], R, k=0, wide=(1.18, 1, 0.9))      # back and neck
+K.egg((0, 89, -2), (13, 9, 9.5), R, k=6)                                                                                       # hips
+K.egg((0, 143, 4), (19.5, 8.5, 10), R, k=6)                                                                                      # the yoke of the shoulders
+K.limb([(0, 143, 13), (0, 130, 16.5), (0, 118, 13.5)], [4.6, 3.8, 2.2], R, k=3)                                                  # breastbone
 for s in (-1, 1):
-    pieces.append((blob((s * 16, 142, 8), (8, 8, 8), name='shoulder'), root))
-    pieces.append((blob((s * 12, 90, -4), (9, 9, 9), name='hip'), root))
-    for k, y in enumerate((120, 127, 134, 141)):                  # ribs: from the spine round the side to the sternum
-        w = 14 + k * 1.2
-        pieces.append((skin([(s * 4, y - 4, -10 + k * 1.5), (s * (w + 1.5), y - 2, -4 + k), (s * (w + 2.5), y - 4, 6 + k), (s * 5, y - 8, 13 + k * 0.6)], [3.2, 3, 3, 2.7], sub=1, name='rib'), root))
-body, bp = fuse(pieces, voxel=0.7, smooth=3, tris=3200, name='body')
-BODY.add(body, bp)
-BODY.add(blob((0, 128, 2), (9, 10, 8), name='heart'), lambda m, n: GLOW(1), 160)        # the blight burning inside
-pj = projector(body)
-spikes(BODY, pj, [(0, 150, 4), (0, 144, -6), (0, 136, -12), (0, 126, -14), (0, 116, -13), (0, 106, -11)], lambda p: (0, 0.5, -1), 15, 3.4, lambda m, n: ROOT_D)
-sore(BODY.add, pj, (12, 96, 6), (0.6, 0, 1), 3.2, 11)
-rot_patch(BODY.add, pj, (-12, 94, -8), (-1, 0, -0.4), 5, 14)
+    for i, (y, w) in enumerate(((139, 15.5), (131.5, 16.5), (124, 15.5), (116.5, 13))):
+        K.limb([(s * 4, y + 2, -13 + i * 0.6), (s * w * 0.86, y + 1, -9), (s * w, y - 2.5, 3), (s * w * 0.62, y - 5.5, 12.5), (s * 2, y - 5 + i * 1.2, 15 - i * 0.9)], [2.6, 2.7, 2.5, 2.2, 1.9], R, k=1.4)
+    K.limb([(s * 9, 97, 6), (s * 6, 108, 5), (s * 2, 117, 8)], [3.4, 2.4, 1.6], R, k=3)                                             # cords from hip to breastbone
+b, bp = K.build(3000, 'body'); BODY.add(b, bp)
+H = Clay(0.9); H.egg((0, 128, 2), (9.5, 11.5, 8), flat(GLOW(1)), k=0); H.egg((3, 119, 3), (6, 6, 5.5), flat(GLOW(0.8)), k=3); h, hp = H.build(260); BODY.add(h, hp)
+pj = projector(b)
+for i, (y, z, L) in enumerate(((150, 6, 13), (144.5, -3, 17), (137, -10, 19), (128, -14, 18), (118.5, -16, 15), (109, -14, 12), (99.5, -11, 9))):
+    spikes(BODY, pj, [(0, y, z)], lambda p, i=i: (0, 0.75 - i * 0.11, -1), L, 3.6 - i * 0.2, flat(ROOT_D))
+sore(BODY.add, pj, (12, 92, 7), (0.6, 0, 1), 3.2, 11); rot_patch(BODY.add, pj, (-13, 90, -8), (-1, 0, -0.5), 5, 14); shag(BODY, (0, 90, -2), 13.5, 10, 27, [flat(C(0x4c4a26)), flat(ROOT_D), flat(C(0x5c5a30))], n=15, r=3.2)
 parts.append(BODY)
 
-# ---------------------------------------------------------------- legs: digitigrade, the hock high, three pointed toes
-def leg(s):
-    X = lambda x: s * x
-    pts = [(X(13), 92, -4), (X(15), 60, 12), (X(14), 30, -10), (X(14), 6, 2)]; rad = [13.5, 10, 8, 6.4]
-    edges = [(0, 1), (1, 2), (2, 3)]
-    tips = digits(pts, rad, edges, 3, [([(X(14 + k * 3.5), 4, 9), (X(14 + k * 5), 2.4, 15), (X(14 + k * 6), 1.0, 22)], 3.2) for k in (-1, 0, 1)])
-    ob, paint = solid_limb(pts, rad, edges, [((X(13), 91, -4), 9)], tips, root, 1000, sharp_r=5, floor=0.8)
-    P = Part('LegFront' if s > 0 else 'LegBack', [X(13), 88, -4]); P.add(ob, paint)
-    pl = projector(ob)
-    P.add(ribbon(pl, [(X(17), 84, 0), (X(19), 70, 8), (X(18), 56, 12)], 1.6, lambda p: (s, 0, 0.3)), lambda m, n: OOZE)
-    return P
+for s in (-1, 1):
+    L = leg(s, (9.5, 90, -3), (14, 60, 14), (13.5, 26, -13), 8.6, LIMB, digi=True, toes=3, foot=24, toe=13, toe_r=3.0, spread=7, claw=CLAW, tris=950, thick=(1.0, 1.12, 0.86, 0.66, 0.76, 0.5, 0.46), pivot=(13, 88, -4)); pl = projector(L.main)
+    L.add(ribbon(pl, [(s * 19, 78, 5), (s * 21, 70, 9), (s * 18, 60, 14)], 1.7, lambda p: (s, 0, 0.3)), flat(OOZE)); parts.append(L)
+for s in (-1, 1):
+    A = arm(s, (17, 142, 6), (28, 111, 6), (30, 80, 27), 8.2, LIMB, fingers=3, flen=23, fr=2.3, claw=CLAW, tris=1100, aim=(0.05, -0.8, 0.6), curl=(-0.1, -0.35, -0.1), thick=(1.0, 0.98, 0.8, 0.6, 0.86, 0.6, 0.46), pivot=(14, 141, 10), fan=0.3)
+    pa = projector(A.main); spikes(A, pa, [(s * 29, 110, 0)], lambda p: (s * 0.3, 0.15, -1), 11, 2.8, flat(ROOT_D)); sore(A.add, pa, (s * 33, 96, 14), (s, 0, 0.2), 2.6, 30 + s); parts.append(A)
 
-# ---------------------------------------------------------------- arms: long, thin, three long sharp fingers and a thumb
-def arm(s):
-    X = lambda x: s * x
-    pts = [(X(16), 142, 8), (X(27), 112, 14), (X(30), 80, 28), (X(30), 72, 32)]; rad = [9.2, 7.6, 6.4, 6]
-    edges = [(0, 1), (1, 2), (2, 3)]
-    tips = digits(pts, rad, edges, 3, [([(X(30 + k * 3), 64, 38), (X(30 + k * 4), 55, 42), (X(30 + k * 4.6), 45, 44)], 2.6) for k in (-1, 0, 1)] +
-                  [([(X(26), 68, 36), (X(24), 60, 41)], 2.4)])
-    ob, paint = solid_limb(pts, rad, edges, [((X(16), 142, 8), 7.5)], tips, root, 1100, sharp_r=4.5)
-    P = Part('ArmFront' if s > 0 else 'ArmBack', [X(14), 141, 10]); P.add(ob, paint)
-    pa = projector(ob)
-    sore(P.add, pa, (X(28), 104, 16), (s, 0, 0.3), 2.6, 30 + s)
-    return P
-parts += [leg(-1), leg(1), arm(-1), arm(1)]
-
-# ---------------------------------------------------------------- head: a long pointed hood over a sunken face
-EYES = [{'at': [s * 6.2, 156, 39], 'r': 3.4, 'out': [s * 0.35, 0.05, 0.94], 's': s} for s in (-1, 1)]
+EYES = [{'at': [s * 5.6, 154.5, 37.6], 'r': 3.6, 'out': [s * 0.32, 0.02, 0.95], 's': s} for s in (-1, 1)]
 HEAD = Part('Head', [0, 150, 18], eyes=EYES)
-hood = blob((0, 168, 18), (27, 20, 42), name='hood')
+hood = blob((0, 168, 16), (28, 21, 42), seg=40, name='hood')
 def _hood(v):
-    u = max(0.0, min(1.0, (v.z + 16) / 72))
-    x = v.x * (1 - 0.55 * u)
-    dy = v.y - 167
-    if dy < 0: dy *= 0.3                                           # a flat shelf underneath, the face sheltered by it
-    y = 167 + dy * (1 - 0.45 * u) - 16 * u * u
-    return Vector((x, y, v.z))
-deform(hood, _hood)
-sharpen(hood, Vector((0, 156, 48)), Vector((0, 145, 76)), 12)
+    u = max(0.0, min(1.0, (v.z + 18) / 74)); x = v.x * (1 - 0.6 * u ** 1.3); dy = v.y - 167
+    if dy < 0: dy = dy * 0.22 - 2.2 * (abs(v.x) / 28) ** 2
+    return Vector((x, 167 + dy * (1 - 0.42 * u) - 17 * u * u + (3.5 * math.exp(-(v.x / 5) ** 2) if dy > 0 else 0), v.z))      # a crest down the middle
+deform(hood, _hood); sharpen(hood, Vector((0, 156, 48)), Vector((0, 144, 78)), 12)
 def hood_paint(m, n):
-    if n.y < -0.3: return GILL_A
-    return mix(CAP(1), ROT, 0.5) if m.z < 0 else CAP(1)
-HEAD.add(hood, hood_paint, 1800)
-ph = projector(hood)
-for k, (a, t, r) in enumerate([(0.4, 0.3, 4), (2.2, 0.5, 3.2), (4.0, 0.35, 3.6)]):
-    c = Vector((math.cos(a) * 9 * t * 2, 190, 16 + math.sin(a) * 30 * t))
-    hit = ph.ray_cast(c, Vector((0, -1, 0)), 80)
-    if hit[0] is not None: HEAD.add(decal(ph, hit[0], hit[1], r, seg=16, rings=2, lift=0.4), lambda m, n: GLOW(1))
-rot_patch(HEAD.add, ph, (-10, 172, 0), (-0.6, 1, -0.4), 7, 50)
-# a fringe of points hanging off the hood's rim
-fr = [(s * w, 158, z) for s in (-1, 1) for w, z in ((16, 4), (14, 16), (11, 28), (7, 40))] + [(0, 160, -8)]
-spikes(HEAD, ph, fr, lambda p: (p.x * 0.04, -1, 0), 7, 2.2, lambda m, n: ROOT_D)
-face = [(blob((0, 153, 28), (10, 8, 13), name='face'), lambda m, n: C(0x2a1c14)), (blob((0, 150, 18), (9, 9, 9), name='neck'), lambda m, n: C(0x2a1c14)),
-        (blob((0, 143.5, 30), (8.5, 4.2, 10), rot=(0.15, 0, 0), name='jaw'), lambda m, n: ROOT_D)]
-fo, fp = fuse(face, voxel=0.6, smooth=3, tris=900, name='face')
-HEAD.add(fo, fp)
-HEAD.add(blob((0, 147.5, 36), (5.5, 2.4, 5), name='mouth'), lambda m, n: MOUTH, 60)
-for i, x in enumerate((-6, -3.6, -1.2, 1.2, 3.6, 6)):              # jagged teeth, top row down and bottom row up
-    z = 39.5 - abs(x) * 0.8; L = 4.2 if i in (0, 5) else 3
-    HEAD.add(skin([(x, 150.5, z), (x * 1.02, 150.5 - L, z + 0.6)], [1.0, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 20)
-    HEAD.add(skin([(x * 0.9, 145, z - 1), (x * 0.92, 145 + L * 0.8, z - 0.4)], [0.9, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 20)
+    if n.y < -0.3: return GILL_B if math.sin(m.x * 1.5) > 0.2 else GILL_A
+    e = max(0, min(1, (171 - m.y - 14 * max(0, (m.z + 18) / 74) ** 2) / 10)); p = mix(CAP(1), C(0x2a1410), 0.4 * e); return mix(p, ROT, 0.45 * max(0, min(1, (-m.z) / 14)))
+HEAD.add(hood, hood_paint, 1500); ph = projector(hood)
+for a, t, r in ((0.5, 0.35, 5), (2.3, 0.5, 4), (4.0, 0.4, 4.4), (5.4, 0.7, 3)):
+    h = ph.ray_cast(Vector((math.cos(a) * 26 * t, 200, 14 + math.sin(a) * 36 * t)), Vector((0, -1, 0)), 90)
+    if h[0] is not None: HEAD.add(decal(ph, h[0], h[1], r, seg=16, rings=2, lift=0.5, wobble=0.15, seed=a), flat(GLOW(1)))
+rot_patch(HEAD.add, ph, (-11, 172, -2), (-0.6, 1, -0.4), 7, 50)
+spikes(HEAD, ph, [(s * w, 160, z) for s in (-1, 1) for w, z in ((22, -4), (20, 8), (16, 20), (12, 31), (7, 43))], lambda p: (p.x * 0.012, -1, 0.05), 7.5, 2.3, flat(mix(CAP(0.6), C(0x2a120c), 0.5)))
+DK = bark(C(0x35241a), C(0x20140e), C(0x4a3426), seed=5); F = Clay(0.7)
+F.egg((0, 154, 24), (11.5, 11, 14), DK, k=0); F.limb([(0, 149, 6), (0, 151, 16)], [8, 9], DK, k=4)
+F.egg((0, 158.5, 35.5), (10, 2.8, 4), DK, k=2.5)                                                                                # brow
+F.egg((0, 151, 38), (3, 3.4, 3.6), DK, k=2)                                                                                      # snub of a nose
+for s in (-1, 1): F.egg((s * 7, 149, 32), (4, 3.4, 5), DK, k=2.5); F.egg((s * 5.4, 154.6, 38), (3.8, 2.9, 3), DK, k=1.2, cut=True); F.limb([(s * 8.5, 150, 20), (s * 8, 142, 27), (s * 4.5, 139.4, 36), (0, 139, 38.5)], [3.4, 2.8, 2.4, 2.4], DK, k=2.4)
+F.egg((0, 145.4, 34), (6.6, 3.4, 8), flat(MOUTH), k=0.8, cut=True)
+f, fp = F.build(1300, 'face'); HEAD.add(f, fp)
+for i, x in enumerate((-6, -3.7, -1.3, 1.3, 3.7, 6)):
+    z = 39.6 - abs(x) * 0.75; L = 5.4 if i in (0, 5) else 3.6
+    HEAD.add(skin([(x, 149.6, z - 1.4), (x, 149 - L * 0.5, z), (x * 0.97, 149.4 - L, z - 0.3)], [1.15, 0.8, 0.1], sub=1, name='t'), flat(TOOTH), 24)
+    HEAD.add(skin([(x * 0.9, 139.6, z - 2.4), (x * 0.92, 141 + L * 0.7, z - 1.6)], [1.1, 0.1], sub=1, name='t'), flat(TOOTH), 20)
 parts.append(HEAD)
-
 export('Sporeling', parts, out_path('Sporeling'), height=185)

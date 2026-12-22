@@ -69,7 +69,7 @@ function decodeFile(url) {
       const parts = K.parts.map((pt, layer) => {
         const g = geoFrom(pt, bufs[layer], pt.flat), far = fars[layer] ? geoFrom(pt.far, fars[layer], pt.flat) : null;   // the far mesh: NOTES 106
         if (PARTS) PARTS.push({ creature: name, role: pt.role, tex: 'FX_Disc', pivot: [pt.pivot[0], pt.pivot[1], pt.pivot[2]], offset: pt.off, size: pt.size, layer, sculpted: true });
-        return { role: pt.role, pivot: pt.pivot, off: pt.off, size: pt.size, geo: g, tris: pt.i / 3, far, farTris: pt.far ? pt.far.i / 3 : 0, eyes: pt.eyes, teeth: pt.teeth };
+        return { role: pt.role, pivot: pt.pivot, off: pt.off, size: pt.size, geo: g, tris: pt.i / 3, far, farTris: pt.far ? pt.far.i / 3 : 0, eyes: pt.eyes, teeth: pt.teeth, joint: pt.joint };
       });
       BLIGHT.set(name, { height: K.height, beast: K.beast, lean: K.lean ?? 1, reach: K.reach ?? 1, parts });
     }
@@ -121,13 +121,16 @@ export function blightMaterial() {
   MAT = new THREE.ShaderMaterial({
     uniforms: { ...LXU, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, bStyle: BLIGHT_STYLE, uGrade: UNI.grade },
     vertexShader: /* glsl */`
-      uniform vec4 bStyle; attribute vec3 color; attribute vec3 aW; attribute float aAo; attribute vec4 iTint; attribute vec3 iCap; attribute vec3 iFlesh; attribute vec3 iGlow; attribute vec4 iStat;
+      uniform vec4 bStyle; attribute vec3 color; attribute vec3 aW; attribute float aAo; attribute vec4 iTint; attribute vec3 iCap; attribute vec3 iFlesh; attribute vec3 iGlow; attribute vec4 iStat; attribute vec4 iBend;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC; varying vec4 vStat;
       void main() {
-        vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz;
+        vec3 lp = position, ln = normal;
+        // (NOTES 365) a knee or an elbow: iBend is where the joint is (up, forward), how far it is bent, and the way the lower limb runs with its softness packed in
+        if (iBend.z != 0.0) { float k = floor(iBend.w * 0.01), da = iBend.w - k * 100.0 - 10.0; vec2 q = lp.yz - iBend.xy; float t = smoothstep(-k, k, dot(q, vec2(cos(da), sin(da)))), a = iBend.z * t, c = cos(a), s = sin(a); mat2 R = mat2(c, s, -s, c); lp.yz = iBend.xy + R * q; ln.yz = R * ln.yz; }
+        vec4 w = modelMatrix * instanceMatrix * vec4(lp, 1.0); vW = w.xyz;
         mat3 im = mat3(instanceMatrix);
-        vN = normalize(mat3(modelMatrix) * (im * (normal / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])))));
-        vCol = color; vWt = aW.xy; vCap = iCap; vFlesh = iFlesh; vGlow = aW.z; vGlowC = iGlow; vAo = mix(aAo, 1.0, bStyle.x * 0.7); vTint = iTint; vStat = iStat;
+        vN = normalize(mat3(modelMatrix) * (im * (ln / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])))));
+        vCol = color; vWt = aW.xy; vCap = iCap; vFlesh = iFlesh; vGlow = aW.z; vGlowC = iGlow; vAo = mix(aAo, 1.0, bStyle.x * 0.32); vTint = iTint; vStat = iStat;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`

@@ -1,97 +1,66 @@
-# Shelfshield (Shield): a Rotcap gone hard. A heavy bark trunk on thick root legs, a cap of three thick stacked bracket
-# shelves, faceted and banded, and its front arm grown into a great faceted bracket shield, ringed in bands like a cut
-# log, thick as a door, with a boss of flesh at its heart. The face under the shelves is shallow: a scowl and a slot of
-# teeth. Rotting: sores, olive rot with mould, a crack lit from inside.
+# Shelfshield (Shield; resculpted, NOTES 365): a Rotcap gone hard. A thickset guard of a thing in bark like boiled leather,
+# head down behind its shield: a cap of three heavy bracket shelves like a stacked helm, a scowl and a slot of teeth under
+# it; its front arm has grown into a great banded bracket, thick as a door, notched and cracked, with a boss of flesh at its
+# heart. The other hand is a fist of roots. Rot at the edges, one crack lit from inside.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
+from hum import *
+from bkit import _obj
 reset(); parts = []
-BAND_A, BAND_B = CAP(1), mix(CAP(0.75), C(0xf0e2c0), 0.3)
+R = bark(ROOT, ROOT_D, ROOT_L, f=(0.13, 0.035, 0.13), seed=61); LIMB = bark(ROOT, ROOT_D, ROOT_L, seed=62, foot=(0, 46, mix(ROOT_D, BLACK, 0.4))); PALE = bark(mix(FLESH(0.8), C(0x6e5a48), 0.25), mix(FLESH(0.5), C(0x3a2a20), 0.5), FLESH(0.92), seed=63); CLAW = flat(C(0x2a1a12))
+BODY = Part('Body', [0, 64, 0]); K = Clay(1.1)
+K.limb([(0, 66, -2), (0, 82, -4), (0, 102, -5), (0, 120, -1), (0, 128, 5)], [16, 18.5, 23, 19, 12], R, k=0, wide=(1.14, 1, 0.95)); K.egg((0, 68, -2), (18, 9, 14), R, k=5); K.egg((0, 119, -3), (30, 11, 15), R, k=6)
 for s in (-1, 1):
-    P, _ = root_leg(s, [s * 17, 64, 0], (s * 18, 68, 0), (s * 22, 38, 5), (s * 22, 13, 3), [15, 13, 11], toes=4, toe_len=20, spread=1.2)
-    parts.append(P)
-
-BODY = Part('Body', [0, 64, 0])
-tr = skin([(0, 62, 0), (0, 84, 3), (0, 108, 3), (0, 126, 2), (0, 134, 2)], [(30, 26), (33, 29), (30, 26), (26, 22), (20, 18)], sub=2, name='trunk')
-socks = [blob((s * 18, 64, 0), (15, 14, 15), name='hip') for s in (-1, 1)] + [blob((s * 27, 122, 4), (13, 13, 13), name='sho') for s in (-1, 1)]
-body, bp = fuse([(tr, lambda m, n: ROOT)] + [(o, lambda m, n: ROOT) for o in socks], voxel=1.0, smooth=4, tris=2200, name='body')
-BODY.add(body, bp); pj = projector(body)
-gill_chest(BODY.add, pj, (0, 92, 28), 21, squash=(0.9, 1.4), n=8, lift=0.9)
-for s in (-1, 1):
-    BODY.add(ribbon(pj, [(s * 26, 122, 10), (s * 30, 104, 14), (s * 31, 86, 16), (s * 28, 70, 16)], 2.4, lambda p, s=s: (s, 0, 0.4), lift=0.6), lambda m, n: FLESH(0.85))
-BODY.add(ribbon(pj, [(-12, 118, -20), (-16, 100, -26), (-14, 82, -28), (-18, 70, -24)], 2.6, lambda p: (-0.3, 0, -1), lift=0.6), lambda m, n: OOZE)
-sore(BODY.add, pj, (-20, 76, 18), (-0.7, 0, 0.7), 5, 3)
-rot_patch(BODY.add, pj, (18, 100, -20), (0.7, 0, -0.7), 9, 7)
-parts.append(BODY)
-
-P, _ = root_arm(-1, [-25, 122, 4], (-27, 121, 4), (-37, 94, 9), (-40, 68, 15), [11, 9.5, 8.5], fingers=3, f_len=15)
-parts.append(P)
-# the shield arm: shoulder, elbow, the forearm running into the back of the shield
-SA = Part('ArmFront', [25, 122, 4])
-arm = skin([(27, 121, 4), (34, 98, 18), (22, 94, 38)], [11, 9.5, 9], sub=2, name='sarm')
-ao, apaint = fuse([(arm, lambda m, n: ROOT), (blob((27, 121, 4), (12, 12, 12), name='ball'), lambda m, n: ROOT)], voxel=0.9, smooth=3, tris=900, name='sarm')
-SA.add(ao, apaint)
-SC = Vector((10, 96, 50))
-sh = lathe([(0, 10), (6.5, 9.8), (13, 9.3), (19.5, 8.6), (26, 7.8), (32.5, 6.8), (39, 5.2), (45, 2), (46, -2), (42, -5), (22, -6), (0, -6.5)], seg=10, name='shield')   # thick, faceted, domed
-def _chip(v):
-    r = math.hypot(v.x, v.z)
-    if r < 36: return v
-    a = math.atan2(v.z, v.x); bite = max(0, math.sin(a * 4 + 0.6)) ** 4 * 6 + max(0, math.sin(a * 7 + 2)) ** 6 * 3
-    return Vector((v.x * (1 - bite / r), v.y, v.z * (1 - bite / r)))
-deform(sh, _chip)
-SM = Matrix.Translation(SC) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Rotation(0.15, 4, 'Z')
-bake_world(transform(sh, SM))
-def shield_paint(m, n):
-    q = m - SC; r = math.hypot(q.x, q.y)
-    if n.z < 0.3 and r > 42: return ROOT_D                        # the bark rim
-    if n.z < -0.3: return ROOT
-    return BAND_A if int(r / 6.5) % 2 == 0 else BAND_B
-SA.add(sh, shield_paint, 2400)
-ps = projector(sh)
-SA.add(blob(tuple(SC + Vector((0, 0, 10))), (10, 10, 5), name='boss'), lambda m, n: FLESH(0.9), 140)
-for k in range(6):                                               # rivets of little caps round the boss
-    a = k * math.pi / 3 + 0.3; c = SC + Vector((math.cos(a) * 17, math.sin(a) * 17, 16))
-    h = ps.ray_cast(c, Vector((0, 0, -1)), 40)
-    if h[0] is not None: SA.add(blob(tuple(h[0]), (3.2, 3.2, 2.2), name='rivet'), lambda m, n: mix(CAP(1), ROOT_D, 0.4), 40)
-sore(SA.add, ps, tuple(SC + Vector((-24, -14, 10))), (0, 0, 1), 5, 30)
-rot_patch(SA.add, ps, tuple(SC + Vector((26, 18, 8))), (0, 0, 1), 9, 33)
-SA.add(ribbon(ps, [tuple(SC + Vector((x, y, 10))) for x, y in ((8, 40), (12, 28), (6, 18), (10, 11))], 2.4, lambda p: (0, 0, 1), lift=0.8), lambda m, n: OOZE)
-parts.append(SA)
-
-# head: a shallow face, three thick bracket shelves stacked over it
-EYES = [{'at': [s * 9.5, 143, 23.5], 'r': 5, 's': s, 'out': [s * 0.25, 0.05, 0.96]} for s in (-1, 1)]
-HEAD = Part('Head', [0, 134, 6], eyes=EYES)
-face = [(skin([(0, 122, 4), (0, 138, 6), (0, 154, 6)], [20, 22, 20], sub=2, name='neck'), lambda m, n: mix(FLESH(1), ROOT_D, 0.25))]
-for s in (-1, 1): face.append((blob((s * 10, 150, 22), (10, 3.4, 5), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: ROOT_D))
-fo, fp = fuse(face, voxel=0.6, smooth=3, tris=1500, name='face')
-HEAD.add(fo, fp); pf = projector(fo)
-HEAD.add(decal(pf, (0, 130, 24), (0, -0.1, 1), 11, seg=28, rings=3, lift=0.5, squash=(1, 0.42), wobble=0.08, seed=9), lambda m, n: MOUTH)
-for i in range(7):
-    x = -9 + i * 3; top = i % 2 == 0
-    h = pf.ray_cast(Vector((x, 133.4 if top else 126.8, 50)), Vector((0, 0, -1)), 60)
-    if h[0] is not None: HEAD.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 1.0 + Vector((0, -3.2 if top else 3.2, 0)))], [1.5, 0.12], sub=1, name='t'), lambda m, n: TOOTH, 16)
-HEAD.add(skin([(0, 150, 6), (0, 170, 3), (0, 194, -2)], [20, 17, 13], sub=2, name='stem'), lambda m, n: mix(CAP(1), ROOT_D, 0.4), 300)
-for i, (y, R, z, tilt) in enumerate(((160, 54, 6, 0.04), (173, 44, 3, -0.03), (185, 32, 0, 0.05))):
-    shelf = lathe([(0, 9), (R * 0.5, 8), (R * 0.85, 4), (R, 0), (R * 0.95, -3), (R * 0.6, -4), (0, -4)], seg=9, name='shelf')
-    def _jag(v, R=R, i=i):
-        r = math.hypot(v.x, v.z)
-        if r < R * 0.7: return v
-        a = math.atan2(v.z, v.x); bite = max(0, math.sin(a * 5 + i * 1.3)) ** 3 * R * 0.12
-        return Vector((v.x * (1 - bite / r), v.y - bite * 0.3, v.z * (1 - bite / r)))
-    deform(shelf, _jag)
-    M = Matrix.Translation((0, y, z)) @ Matrix.Rotation(tilt, 4, 'Z') @ Matrix.Rotation(0.06 * (i - 1), 4, 'X') @ Matrix.Diagonal((1, 1, 0.86, 1))
-    bake_world(transform(shelf, M))
-    def sp(m, n, y=y, R=R):
-        if n.y < -0.4: return GILL_A if int(math.hypot(m.x, m.z) / 3) % 2 else GILL_B
-        r = math.hypot(m.x, m.z)
-        if n.y < 0.35: return mix(CAP(1), ROOT_D, 0.4)                     # the thick banded edge
-        return mix(CAP(1), ROT, 0.5) if r > R * 0.8 else (BAND_A if int(r / 8) % 2 == 0 else BAND_B)
-    HEAD.add(shelf, sp, 700)
-    pc = projector(shelf)
-    if i == 0: rot_patch(HEAD.add, pc, (-22, 172, -18), (0, 1, 0), 7, 50)
-    if i == 1: sore(HEAD.add, pc, (22, 184, 10), (0, 1, 0.2), 4, 55)
-grow_mushrooms(HEAD, pc, [((-16, 192, 6), (-0.2, 1, 0), 8, 6), ((14, 196, -4), (0.3, 1, -0.1), 6, 5)])
-parts.append(HEAD)
-
+    K.egg((s * 10, 106, 13), (11, 10, 7), R, k=3); K.limb([(s * 6, 122, -13), (s * 9, 104, -21), (s * 7, 84, -16)], [6, 7.5, 5], R, k=4)
+    for i in range(3): K.limb([(s * (24 - i), 101 - i * 8, 2), (s * (17 - i), 97 - i * 8, 13), (s * 5, 95 - i * 8, 16 - i)], [2.6, 3.0, 2.0], R, k=2.4)
+b, bp = K.build(2100, 'body'); BODY.add(b, bp); pj = projector(b)
+def shelf(P, c, r, th, d, tilt, seed, tris=170, cap=1.0):
+    """A bracket fungus: a thick half disc with a ringed top, standing out along d."""
+    d = Vector(d).normalized(); side = Vector((0, 1, 0)).cross(d).normalized(); up = d.cross(side); k = Clay(0.95)
+    ob = lathe([(0, th), (r * 0.4, th * 0.95), (r * 0.75, th * 0.62), (r * 0.96, th * 0.1), (r, -th * 0.2), (r * 0.9, -th * 0.42), (r * 0.3, -th * 0.7), (0, -th * 0.8)], seg=26, name='shelf'); deform(ob, lambda v: Vector((v.x * (1 + 0.07 * math.sin(math.atan2(v.z, v.x) * 5 + seed)), v.y - tilt * v.z, max(v.z, -r * 0.25) * (0.86 + 0.06 * math.sin(math.atan2(v.z, v.x) * 3 + seed)))))
+    M = Matrix(((side.x, up.x, d.x, c[0]), (side.y, up.y, d.y, c[1]), (side.z, up.z, d.z, c[2]), (0, 0, 0, 1))); ob.matrix_world = M; bake_world(ob); MI = M.inverted()
+    def paint(m, n):
+        q = MI @ m; t = math.hypot(q.x, q.z) / r
+        if (MI.to_3x3() @ n).y < -0.25: return mix(FLESH(0.75), C(0x5a4030), 0.35)
+        if t > 0.9: return mix(CAP(0.5), FLESH(1), 0.6)
+        return mix(CAP(cap), C(0x2a120c), 0.42 if int(t * 5.5 + 0.35 * math.sin(math.atan2(q.z, q.x) * 3)) % 2 else 0.06)
+    P.add(ob, paint, tris); return ob
+for i, (x, y, z, r) in enumerate(((-7, 112, -20, 15), (9, 101, -22, 17), (-8, 90, -20, 14), (7, 79, -17, 11))): shelf(BODY, (x, y, z), r, 6, (x * 0.02, 0.1, -1), 0.1, i)
+rot_patch(BODY.add, pj, (-20, 80, 8), (-0.9, 0, 0.5), 7, 5); sore(BODY.add, pj, (17, 78, 11), (0.6, 0, 0.8), 3.8, 7); shag(BODY, (0, 68, -2), 18, 14, 24, [flat(ROOT_D), flat(C(0x4c4a26)), flat(ROOT)], n=18, r=3.8, seed=6); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (13, 68, -2), (17, 41, 9), (18, 15, -3), 11.6, LIMB, toes=3, foot=17, toe=11, toe_r=4.2, spread=11, claw=CLAW, tris=880, thick=(1.05, 1.15, 0.95, 0.76, 0.92, 0.7, 0.62)))
+# the shield arm: held across, the forearm running into the back of the shield
+A = Part('ArmFront', [25, 122, 4]); K = Clay(1.05); K.limb([(28, 119, -1), (38, 102, 4), (36, 90, 18), (20, 92, 34), (8, 95, 42)], [11, 11, 8.6, 9.6, 8], LIMB, k=0); K.egg((30, 120, -2), (13, 13.5, 13), LIMB, k=6); K.limb([(30, 94, 26), (18, 104, 38), (6, 112, 44)], [4, 4.4, 3], LIMB, k=2); K.limb([(28, 90, 26), (18, 80, 38), (8, 74, 44)], [4, 4.2, 3], LIMB, k=2)
+o, p = K.build(780); A.add(o, p); SC = Vector((3, 94, 47)); R0 = 48; SM = Matrix.Translation(SC) @ Matrix.Rotation(math.pi / 2 - 0.06, 4, 'X') @ Matrix.Rotation(0.0, 4, 'Z')
+sh = lathe([(0, 14), (7, 13.4), (10, 10.8), (13, 10.4), (21, 9.6), (24, 8.2), (32, 7.2), (35, 5.6), (42, 4.2), (46, 1.6), (48, -1.8), (45, -5.2), (36, -5), (14, -6), (0, -6.5)], seg=60, name='shield')
+def notch(v):
+    a = math.atan2(v.z, v.x); r = math.hypot(v.x, v.z); k = max(0, (r - 14) / 34); w = 1 + k * (0.05 * math.sin(a * 5 + 1) + 0.035 * math.sin(a * 9 + 2)); bite = 0
+    for a0, wd, d in ((0.5, 0.09, 13), (2.35, 0.12, 9), (4.4, 0.07, 15), (5.5, 0.1, 7)): da = (a - a0 + math.pi) % (2 * math.pi) - math.pi; bite = max(bite, d * math.exp(-(da / wd) ** 2) * k)
+    nr = r * w - bite; return Vector((v.x * nr / max(r, 1e-3), v.y, v.z * nr / max(r, 1e-3) * 1.1))
+deform(sh, notch); sh.matrix_world = SM; bake_world(sh); decimate(sh, 1700); SI = SM.inverted()
+def shp(m, n):
+    q = SI @ m; r = math.hypot(q.x, q.z / 1.1); a = math.atan2(q.z, q.x); nn = SI.to_3x3() @ n
+    if nn.y < -0.3: return mix(FLESH(0.6), C(0x4a3222), 0.5)
+    if r < 8.6: return FLESH(1)
+    ring = [CAP(1), mix(CAP(0.8), C(0x2a120c), 0.45), mix(CAP(0.9), FLESH(0.6), 0.35), mix(CAP(0.7), C(0x2a120c), 0.35)][min(3, int((r - 8.6) / 11))]
+    if r > 43: ring = mix(CAP(0.4), FLESH(1), 0.62)
+    return mix(ring, C(0x20100c), 0.28 * max(0, math.sin(a * 23 + r * 0.2)))
+A.add(sh, shp); ps = projector(sh); F = lambda x, y: tuple(SM @ Vector((x, 20, -y)))
+crack = [(6, 40), (3, 30), (9, 22), (5, 13), (11, 5), (6, -6)]
+A.add(ribbon(ps, [F(x, y) for x, y in crack], 4.6, lambda p: (0, 0, 1), lift=0.4), flat(C(0x20100c))); A.add(ribbon(ps, [F(x, y) for x, y in crack], 2.3, lambda p: (0, 0, 1), lift=0.8), flat(GLOW(1)))
+rot_patch(A.add, ps, F(23, 21), (0.2, 0.1, 1), 8.5, 3); rot_patch(A.add, ps, F(-27, -22), (-0.2, -0.1, 1), 7, 13)
+for a in (0.9, 2.0, 3.3, 4.1, 5.2): q = ps.ray_cast(SM @ Vector((math.cos(a) * 24, 40, math.sin(a) * 26)), SM.to_3x3() @ Vector((0, -1, 0)), 80); (q[0] is not None) and A.add(lathe([(0, 4.4), (2.2, 3.6), (3.8, 1), (4, -1)], c=(0, 0, 0), seg=8, name='knob'), flat(mix(ROOT_D, BLACK, 0.2)), 40) and setattr(A.pieces[-1][0], 'matrix_world', Matrix.Translation(q[0]) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+parts.append(A)
+parts.append(arm(-1, (28, 119, -1), (40, 95, -3), (39, 70, 13), 10.6, LIMB, fingers=3, flen=17, fr=3.6, claw=CLAW, tris=1050, aim=(0.05, -0.85, 0.5), curl=(-0.05, -0.2, 0.7), thick=(1.0, 1.08, 0.9, 0.78, 1.0, 0.8, 0.64), pivot=(25, 122, 4), palm=1.2))
+HEAD = Part('Head', [0, 134, 6])
+face(HEAD, (0, 141, 12), 15, 13.5, 14, PALE, eye=(7.4, 3.2, 4.4), mouth=(8.6, 3.2, -6.8), teeth=(6, 4.2), brow=1.35, nose=1.0, jaw=1.3, cheek=1.1, sq=2.5, neck=[([(0, 122, 2), (0, 132, 7)], [12, 13])], tris=1300)
+for i, (y, r, h, tx, tz) in enumerate(((160, 40, 13, -0.08, 0.06), (171, 33, 12, 0.02, -0.09), (181, 25, 13, -0.03, 0.05))):
+    M = Matrix.Translation(Vector((0, y, 7 - i * 2))) @ Matrix.Rotation(tx, 4, 'X') @ Matrix.Rotation(tz, 4, 'Z') @ Matrix.Rotation(i * 1.7, 4, 'Y'); c, cp = shroom_cap(M, r, h, droop=-0.2, lip=5.5, seg=56, gills=20, tris=560, wob=0.09, seed=i * 2 + 1, under=0.05)
+    def cp2(m, n, MI=M.inverted(), r=r, cp=cp):
+        q = MI @ m; t = math.hypot(q.x, q.z) / r; p = cp(m, n)
+        if (MI.to_3x3() @ n).y < -0.2: return p
+        return mix(CAP(0.75), FLESH(0.9), 0.4) if t > 0.94 else mix(CAP(1), C(0x2a120c), 0.4) if int(t * 5) % 2 else CAP(1)
+    HEAD.add(c, cp2)
+    if i == 2: grow_mushrooms(HEAD, projector(c), [((-9, 192, 4), (-0.3, 1, 0.1), 9, 6), ((8, 192, 1), (0.3, 1, 0), 12, 7), ((1, 193, -8), (0, 1, -0.4), 7, 5)])
+    if i == 0: rot_patch(HEAD.add, projector(c), (-22, 168, 14), (-0.5, 1, 0.4), 8, 22)
+HEAD.add(blob((0, 163, 6), (14, 16, 14), seg=14, name='core'), flat(ROOT_D), 100); parts.append(HEAD)
 export('Shelfshield', parts, out_path('Shelfshield'), height=215)

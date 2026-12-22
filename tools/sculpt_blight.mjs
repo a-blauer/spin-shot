@@ -71,7 +71,9 @@ for (const name of names) {
     const eyes = pt.eyes ? pt.eyes.map((e) => ({ at: [+(e.at[0] - pv[0] - off[0]).toFixed(2), +(e.at[1] - pv[1] - off[1]).toFixed(2), +(e.at[2] - (pv[2] || 0)).toFixed(2)], r: e.r, out: e.out, s: e.s || 1 })) : undefined;
     const loc = (v) => [+(v[0] - pv[0] - off[0]).toFixed(2), +(v[1] - pv[1] - off[1]).toFixed(2), +(v[2] - (pv[2] || 0)).toFixed(2)];
     const teeth = pt.teeth ? pt.teeth.map((t) => ({ a: loc(t.a), b: loc(t.b), r: +t.r.toFixed(2) })) : undefined;
-    parts.push({ flat: pt.flat ? 1 : undefined, eyes, teeth, role: pt.role, pivot: [pv[0], pv[1], pv[2] || 0], off: off.map((x) => +x.toFixed(2)), size: [+(mx[0] - mn[0]).toFixed(1), +(mx[1] - mn[1]).toFixed(1)], top: +mx[1].toFixed(1), ...packed, far });
+    // the knee or elbow: where it is in the part's frame, which way the lower limb runs from it (fore and aft against up), and how long that is
+    const joint = pt.joint ? (() => { const a = loc(pt.joint[0]), b = loc(pt.joint[1]), dy = b[1] - a[1], dz = b[2] - a[2]; return [a[1], a[2], +Math.atan2(dz, dy).toFixed(3), +Math.hypot(dy, dz).toFixed(1)]; })() : undefined;
+    parts.push({ flat: pt.flat ? 1 : undefined, eyes, joint, teeth, role: pt.role, pivot: [pv[0], pv[1], pv[2] || 0], off: off.map((x) => +x.toFixed(2)), size: [+(mx[0] - mn[0]).toFixed(1), +(mx[1] - mn[1]).toFixed(1)], top: +mx[1].toFixed(1), ...packed, far });
     console.log(`  ${name}.${pt.role}: ${M0.tris} -> ${M.tris} tris${far ? `, far ${far.i / 3}` : ''}`);
   }
   const rec = { height: K.height, beast: !!K.beast, scale: K.scale || 1, lean: K.lean ?? 1, reach: K.reach ?? 1, parts };

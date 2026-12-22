@@ -3417,3 +3417,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Measured on the software renderer against the last build: Old Oak Woods 1,980k to 1,609k triangles, 506 to 485 draws, frame a little faster in spite of the grass and shade; village 3,733k to about 2,000k triangles, 1,168 to 850 draws.
 - text.js: dark lettering has no dark edge (the Glimmer Caves board was unreadable).
 - maps.py OUT lv,lv (0 = village; VIEWS, TW, DIST), perf3.js, reg.sh.
+
+## 365. The Blight resculpted, with knees and elbows
+- tools/blender/sdf.py (Clay: solids melted together and cut out of each other, meshed at once), hum.py (leg, arm, face, shag, shroom_cap), cloth.py (gown), shelfkit.py (bracket fans). New sculpts: Rotcap, Sporeling, Creeper, Puffball, Inkcap, Bracketback, Shrieker, Shelfshield, Sporecaller, Golden Truffle, Rootworm, Spore Pod, Grasping Mycel, Mossback Stag, Rustcap Golem, Crystal Shroom, Glowworm Lurker, Weeping Widow, Rootbound Knight, Hollow Husk; Boiler Puff's gauge face. No floating brows, teeth or needles. run.sh NAME sculpts and draws one.
+- bkit.export: shade worked out per corner (28 looks), so it runs smoothly; far mesh at a fifth of the triangles.
+- Joints: Part.joint (knee or elbow, and the point below it) is baked into blight.json; body3d.js flex() bends it in the vertex shader (iBend), trunk() twists and coils the body and carries head and arms; a blow is struck with one hand or the other; side legs (Creeper, Cogspider) sweep instead of swinging; knees give in death. Shots follow the bend (hitPose tests the boxes past the joint where they really are).
+- A third, very far mesh (lod.js thin). All switch distances come in with the quality notch (Eye.k).
+- Tests: animation strips /tmp/an.json (now tests/anim.json) with gal.py; hitboxes: heads 88 to 100% credited; the few misses it reports are bent limbs it draws straight. dg0 [82,[],[]], perr clean, lobby fine.

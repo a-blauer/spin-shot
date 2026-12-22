@@ -1,82 +1,50 @@
-# Inkcap (Spitter): a tall shaggy bell of a cap, faceted and scaled, its lower half gone ink-black and dripping, over a
-# slim root stalk; under the rim a face gone dark with the ink running down from the cap, only the lit eyes and the teeth
-# of a ragged gash showing (NOTES 102).
+# Inkcap (Spitter; NOTES 365, resculpted): a tall shaggy bell of a cap melting into ink from the hem up, over a lean stooped
+# stalk of a body. Ink runs from the torn hem down its face, chest and forearms; under it a black face with lit eyes and a
+# throat that swells when it spits. Long hands held ready before it.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-INK, INK2 = C(0x16121a), C(0x2a2230)
-SCALE = mix(CAP(0.7), C(0xf0e6d0), 0.45)
+from hum import *
 reset(); parts = []
-
-# legs and body: a slim stalk on thin root legs
+INK, INK2 = C(0x1b1626), C(0x2e2640); STEM = bark(mix(FLESH(0.8), C(0x6e5a48), 0.25), mix(FLESH(0.6), C(0x3a2a20), 0.5), FLESH(0.92), f=(0.16, 0.025, 0.16), seed=3)
+RT = bark(ROOT, ROOT_D, ROOT_L, seed=4, foot=(2, 40, mix(ROOT_D, BLACK, 0.4))); CLAW = flat(C(0x1c1420)); BK = bark(INK2, INK, C(0x3e3454), seed=9)
+def inked(p, y0, y1):                                              # ink dried on from the bottom up (hands) or running down
+    def f(m, n):
+        v = n1(m, (0.25, 0.04, 0.25), 7) * 9; t = (y0 - m.y + v) / max(1, y0 - y1); return BK(m, n) if t > 0.6 else p(m, n)
+    return f
+BODY = Part('Body', [0, 70, 0]); K = Clay(0.95)
+def chest(m, n): return BK(m, n) if m.z > 3 and m.y > 104 + 11 * math.sin(m.x * 0.55 + 1) + 6 * math.sin(m.x * 1.3) else STEM(m, n)
+K.limb([(0, 72, -1), (0, 84, -3), (0, 100, -3), (0, 116, 0), (0, 126, 4), (0, 136, 7)], [13, 11.5, 13.5, 15.5, 11.5, 8.6], chest, k=0, wide=(1.12, 1, 0.92))
+K.egg((0, 121, 1), (22, 8, 10.5), chest, k=6); K.egg((0, 74, -1), (14.5, 9, 11), RT, k=5); K.egg((0, 126, 12), (9, 9, 7.5), BK, k=4)             # shoulders, hips, the swollen throat
+for s in (-1, 1): K.limb([(s * 4, 118, 12.5), (s * 10, 106, 11), (s * 11, 92, 8)], [3.2, 2.6, 1.5], chest, k=3); K.limb([(s * 3, 126, -7), (s * 4, 106, -13), (s * 3, 84, -11)], [3.4, 3.6, 2.4], chest, k=3)
+b, bp = K.build(2100, 'body'); BODY.add(b, bp); pj = projector(b)
+sore(BODY.add, pj, (12, 104, 10), (0.8, 0, 0.7), 3.4, 5); rot_patch(BODY.add, pj, (-8, 88, -12), (-0.4, 0, -1), 6, 8)
+shag(BODY, (0, 76, -1), 14.5, 11, 24, [flat(mix(FLESH(0.6), C(0x3a2a20), 0.35)), flat(ROOT_D), flat(C(0x54502c))], n=16, r=3.2); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (9.5, 76, -1), (12, 44, 9), (12, 16, -3), 9.2, RT, toes=3, foot=15, toe=12, toe_r=3.1, spread=8, claw=CLAW, tris=820))
 for s in (-1, 1):
-    P, _ = root_leg(s, [s * 12, 70, 0], (s * 13, 74, 0), (s * 16, 42, 6), (s * 15, 12, 2), [11.5, 9.5, 8], toes=3, toe_len=18)
-    parts.append(P)
-BODY = Part('Body', [0, 70, 0])
-st = skin([(0, 70, 0), (0, 94, 2), (0, 116, 3), (0, 128, 3)], [(19, 17), (16.5, 15), (17, 15.5), (15, 14)], sub=2, name='stalk')
-socks = [blob((s * 13, 72, 0), (12, 11, 12), name='hip') for s in (-1, 1)] + [blob((s * 17, 118, 3), (10, 10, 10), name='sho') for s in (-1, 1)]
-body, bp = fuse([(st, lambda m, n: mix(FLESH(0.9), ROOT_D, 0.3) if m.y > 84 else ROOT)] + [(o, lambda m, n: ROOT) for o in socks], voxel=0.8, smooth=3, tris=1600, name='body')
-BODY.add(body, bp); pj = projector(body)
-gill_chest(BODY.add, pj, (0, 94, 15), 11, squash=(0.95, 1.6), n=5)
-BODY.add(ribbon(pj, [(-9, 116, 6), (-8, 104, 8), (-7, 92, 9), (-8, 82, 8)], 2.2, lambda p: (-0.6, 0, 1), lift=0.6), lambda m, n: OOZE)
-sore(BODY.add, pj, (9, 98, 8), (0.6, 0, 1), 3.4, 3)
-rot_patch(BODY.add, pj, (-9, 78, -8), (-0.6, 0, -1), 6, 6)
-parts.append(BODY)
-for s in (-1, 1):
-    P, _ = root_arm(s, [s * 14, 120, 3], (s * 18, 118, 3), (s * 27, 92, 10), (s * 29, 64, 16), [8, 6.8, 6], fingers=3, f_len=19)
-    parts.append(P)
-
-# head: the face on the stalk's top, the bell over it
-EYES = [{'at': [s * 6.5, 141, 14.2], 'r': 3.4, 'out': [s * 0.3, 0.05, 0.95], 's': s} for s in (-1, 1)]
-HEAD = Part('Head', [0, 128, 3], eyes=EYES)
-CHIN = mix(FLESH(0.85), INK2, 0.3)
-def face_paint(m, n):
-    e = 128 + 3.5 * math.sin(m.x * 0.9 + 1) - 7 * max(0, math.cos(m.x * 1.3)) ** 6        # the ink's ragged lower edge, runs dribbling down
-    t = max(0.0, min(1.0, (m.y - e) / 3))
-    return mix(CHIN, INK2, t)
-face = [(skin([(0, 122, 3), (0, 140, 4), (0, 158, 4), (0, 174, 3)], [(12.5, 12), 14, 14.5, 15], sub=2, name='neck'), face_paint),     # runs on up into the cap: no bald head under a hat
-        (skin([(-12, 144.6, 11), (-6, 145.4, 14.6), (0, 145, 15.6), (6, 145.4, 14.6), (12, 144.6, 11)], [2, 2.5, 2.2, 2.5, 2], sub=2, name='brow'), face_paint)]   # one heavy ridge
-fo, fp = fuse(face, voxel=0.5, smooth=2, tris=1600, name='face')
-pf = projector(fo); HEAD.add(fo, fp); seat_eyes(EYES, pf, 0.42)
-HEAD.add(decal(pf, (0, 132, 15.5), (0, -0.1, 1), 5.4, seg=24, rings=2, lift=0.5, squash=(1.1, 0.5), wobble=0.3, seed=6), lambda m, n: MOUTH)
-for x, y, L in ((-4, 134, -1.8), (-1.2, 134.5, -3), (2.4, 134.3, -2.2), (-2.6, 129.9, 1.6), (3, 130.1, 2.1)):   # teeth: top row down, bottom row up
-    h = pf.ray_cast(Vector((x, y, 40)), Vector((0, 0, -1)), 50)
-    if h[0] is not None: HEAD.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 0.8 + Vector((0, L, 0)))], [0.85, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 10)
-HEAD.add(ribbon(pf, [(4.6, 131, 16), (5.2, 127, 15), (5.4, 123, 13.5)], 1.3, lambda p: (0.2, 0, 1), lift=0.55, taper=True), lambda m, n: INK)      # ink running from the mouth
-# the bell: tall, faceted, its brim bitten; black ink on the lower half
-bell = lathe([(0, 228), (6, 226), (14, 218), (21, 204), (26, 186), (29, 170), (29, 158), (26, 151), (20, 150), (0, 158)], seg=20, name='bell')
-def _ridge(v):
-    a = math.atan2(v.z, v.x); k = 1 + 0.07 * (abs(math.cos(a * 5)) * 2 - 1); return Vector((v.x * k, v.y, v.z * k))
-deform(bell, _ridge)
-def _bite(v):
-    if v.y > 156: return v
-    a = math.atan2(v.z, v.x); f = 0.35 + 0.65 * min(1, abs(math.atan2(math.sin(a - math.pi / 2), math.cos(a - math.pi / 2))) / 1.2)   # calmer over the face
-    k = 1 - 0.12 * f * max(0, math.sin(a * 5 + 1)); return Vector((v.x * k, v.y - f * (8 * max(0, math.sin(a * 7 + 2)) ** 2 + 3 * max(0, math.sin(a * 3))), v.z * k))
-deform(bell, _bite)
-bake_world(transform(bell, Matrix.Translation((0, 12, 3))))
+    A = arm(s, (21, 121, 1), (30, 98, -5), (24, 80, 18), 7.4, inked(STEM, 98, 84), fingers=3, flen=20, fr=2.2, claw=CLAW, tris=1000, aim=(-0.12, -0.62, 0.8), curl=(-0.15, -0.5, 0.1), fan=0.36); parts.append(A)
+    A.add(skin([(s * 24, 79, 17), (s * 24, 71, 18), (s * 24, 66, 18)], [2.0, 1.4, 0.4], sub=1, name='drip'), flat(INK), 24)
+HEAD = Part('Head', [0, 128, 3])
+face(HEAD, (0, 140, 6), 11.5, 13, 11.5, BK, eye=(5.6, 3.4, 3.7), mouth=(6.2, 4.4, -5.6), teeth=(5, 4.4), neck=[([(0, 126, 3), (0, 134, 5)], [8.5, 9.5])], tris=1200, tooth=flat(C(0xc8b890)))
+M = Matrix.Translation(Vector((0, 151, 1))) @ Matrix.Rotation(-0.06, 4, 'X')
+bell = lathe([(0, 68), (4, 66.5), (9, 61), (14, 51), (18, 39), (21, 26), (23, 13), (24.5, 2), (26, -7), (24.6, -8.5), (21, -3), (17, 4), (10, 9), (0, 10)], seg=60, name='bell')
+def tatter(v):
+    a = math.atan2(v.z, v.x); r = math.hypot(v.x, v.z); y = v.y
+    if v.y < 6 and r > 20: y -= max(0, 6 - v.y) * 0.09 * (5 + 5 * math.sin(a * 5 + 1) + 4 * math.sin(a * 9 + 2))
+    if v.y < 22: y += 15 * max(0, math.sin(a)) ** 3 * (1 - max(0, v.y + 8) / 30)      # drawn up in front, like a hood
+    k = 1 + 0.035 * math.sin(a * 8) * (1 - min(1, abs(v.y - 25) / 50)); return Vector((v.x * k, y, v.z * k))
+deform(bell, tatter); bell.matrix_world = M; bake_world(bell); decimate(bell, 1500); MI = M.inverted()
 def bell_paint(m, n):
-    if n.y < -0.4: return GILL_A
-    a = math.atan2(m.z - 3, m.x); e = 182 + 3 * math.sin(a * 5) + 2 * math.sin(a * 3 + 1)      # the ink's ragged upper edge
-    return INK if m.y < e else (mix(INK, CAP(1), 0.5) if m.y < e + 6 else CAP(1))
-HEAD.add(bell, bell_paint, 900)
-pb = projector(bell)
-# shaggy scales: pale flakes curling down off the upper bell
-for k in range(34):
-    a = k * 2.4; y = 192 + (k % 4) * 11; r = 29 - (y - 192) * 0.3
-    p = Vector((math.cos(a) * r, y, math.sin(a) * r + 3)); o = Vector((math.cos(a), 0.25, math.sin(a)))
-    hit = pb.ray_cast(p + o * 20, -o, 50)
-    if hit[0] is None: continue
-    b = hit[0] - o * 0.8
-    HEAD.add(skin([tuple(b), tuple(b + o * 1.6 + Vector((0, -6, 0))), tuple(b + o * 2.6 + Vector((0, -11, 0)))], [(4.6, 1.4), (3, 1), (0.2, 0.2)], sub=1, name='scale'), lambda m, n: mix(CAP(0.8), C(0xf0e6d0), 0.3) if y > 188 else INK2, 30)
-# ink drops hanging off the rim
-for i, a in enumerate((0.15, 3.0, 3.9, 4.8, 5.6)):                    # none at the front: they framed the face like hair
-    d = Vector((math.cos(a), 0, math.sin(a))); L = 8 + (i % 3) * 5
-    h = pb.ray_cast(Vector((0, 166, 3)) + d * 70, -d, 90)                  # hung from the rim's wall itself, so none float
+    q = MI @ m; a = math.atan2(q.z, q.x); r = math.hypot(q.x, q.z); edge = 15 + 7 * math.sin(a * 5) + 5 * math.sin(a * 11 + 1)
+    if q.y < edge: return BK(m, n)
+    if q.y < edge + 7: return mix(CAP(0.7), INK, 0.6)
+    return mix(CAP(1), C(0x2a120c), 0.35 * max(0, math.sin(a * 16))) if q.y < 52 else mix(CAP(1), FLESH(1), 0.35)
+HEAD.add(bell, bell_paint); pc = projector(bell)
+for i in range(30):                                                # the shag: curled scales lifting off the bell, in rows
+    row = i // 10; a = i * 0.6283 + row * 0.31; y = 24 + row * 13; r = 24 - row * 4.6; p = M @ Vector((math.cos(a) * r, y, math.sin(a) * r)); o = (M.to_3x3() @ Vector((math.cos(a), 0.25, math.sin(a)))).normalized(); h = pc.ray_cast(p + o * 20, -o, 40)
     if h[0] is None: continue
-    t = h[0] - d * 2.2
-    HEAD.add(skin([tuple(t + Vector((0, 3, 0))), tuple(t + d * 0.8 + Vector((0, -L * 0.6, 0))), tuple(t + d * 0.8 + Vector((0, -L, 0)))], [3.2, 2.5, 0.6], sub=1, name='drop'), lambda m, n: INK2, 60)
-rot_patch(HEAD.add, pb, (-20, 208, -12), (-0.7, 0.3, -0.6), 6, 40)
-parts.append(HEAD)
-
+    q = h[0]; dn = Vector((0, -1, 0)); HEAD.add(skin([tuple(q + Vector((0, 4.5, 0)) - o), tuple(q + o * 1.2), tuple(q + o * 4.6 + dn * 5.5)], [(2.9, 1.3), (2.6, 1.1), 0.2], sub=1, name='scale'), flat(mix(CAP(0.8), FLESH(0.7), 0.45) if row else mix(CAP(0.8), FLESH(0.7), 0.25)), 22)
+for i, a in enumerate((0.3, 1.2, 1.9, 2.9, 3.9, 4.9, 5.7)):
+    p = M @ Vector((math.cos(a) * 25, -5, math.sin(a) * 25)); L = 9 + (i * 5) % 9
+    HEAD.add(skin([tuple(p + Vector((0, 4, 0))), tuple(p - Vector((0, L * 0.6, 0))), tuple(p - Vector((0, L, 0)))], [2.6, 1.5, 1.9], sub=1, name='drip'), flat(INK), 34)
+rot_patch(HEAD.add, pc, tuple(M @ Vector((-8, 36, -17))), (-0.4, 0.3, -1), 6, 21); parts.append(HEAD)
 export('Inkcap', parts, out_path('Inkcap'), height=214)

@@ -1,122 +1,52 @@
-# Sporecaller (Priest): the veiled one. A tall faceted cone of pale mycelium veil falling almost to the floor in broad
-# folds, its hem torn into points, root feet showing under it; wide sleeves with long-fingered root hands; a tall
-# pointed morel cap, pitted like a honeycomb, the face sunk in its shadow; in one hand a crooked root staff hung with a
-# lit spore lantern. Rotting at the hem.
-import sys, os, math
+# Sporecaller (Priest; resculpted, NOTES 365): the veiled one. A tall stooped priest in a robe of pale mycelium falling in
+# deep folds to a torn hem, a stole of gill cloth down the front, a wide mantle on its shoulders; one long root hand raised
+# to call, the other round a crooked staff hung with a lit spore lantern. Its head is a tall morel, a true honeycomb of pits
+# with something lit in them, over a narrow dark face with four small eyes.
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
+from cloth import *
 from bkit import _obj
-
-VEIL, VEIL_D, HEM = C(0xcfc6ae), C(0xa89e86), FLESH(0.8)
-DARK = C(0x241a14)
-reset(); parts = []
-for s in (-1, 1):
-    P, _ = root_leg(s, [s * 12, 60, 0], (s * 12, 64, 0), (s * 13, 36, 4), (s * 12, 11, 2), [9, 7.5, 6], toes=3, toe_len=15)
-    parts.append(P)
-
-# the veil: a faceted cone, broad folds, the hem torn into points, hollow inside
+reset(); parts = []; rg = random.Random(4)
+VE = (mix(FLESH(0.9), C(0x8a7a64), 0.14), mix(FLESH(0.55), C(0x5a4a3c), 0.45), FLESH(1.0), ROT2); GI = (mix(CAP(0.75), C(0x3a1c14), 0.3), mix(CAP(0.4), C(0x20100c), 0.6), CAP(1), ROT)
+RT = bark(ROOT, ROOT_D, ROOT_L, seed=151); DK = bark(C(0x3a281c), C(0x20140e), C(0x503828), seed=152); CLAW = flat(C(0x22160f))
 BODY = Part('Body', [0, 60, 0])
-NF = 7
-def veil_r(y, a):
-    t = max(0.0, min(1.0, (168 - y) / 146)); fold = (abs(math.cos(a * NF / 2)) * 2 - 1) * 4.5 * t
-    return 16 + t * 31 + fold
-bm = bmesh.new(); rings = []
-SEG = 28
-for j, y in enumerate((170, 150, 126, 100, 74, 48, 30)):
-    ring = []
-    for i in range(SEG):
-        a = i * 2 * math.pi / SEG; r = veil_r(y, a)
-        yy = y
-        if j == 6: yy = 30 - (14 if i % 2 == 0 else 2) - 6 * max(0, math.sin(a * 3 + 1))      # the torn hem
-        ring.append(bm.verts.new((math.cos(a) * r, yy, math.sin(a) * r)))
-    rings.append(ring)
-inner = [bm.verts.new((math.cos(i * 2 * math.pi / SEG) * (veil_r(40, i * 2 * math.pi / SEG) - 3), 46, math.sin(i * 2 * math.pi / SEG) * (veil_r(40, i * 2 * math.pi / SEG) - 3))) for i in range(SEG)]
-top = bm.verts.new((0, 172, 0)); roof = bm.verts.new((0, 60, 0))
-for j in range(len(rings) - 1):
-    for i in range(SEG):
-        k = (i + 1) % SEG; bm.faces.new((rings[j][i], rings[j][k], rings[j + 1][k], rings[j + 1][i]))
-for i in range(SEG):
-    k = (i + 1) % SEG
-    bm.faces.new((top, rings[0][k], rings[0][i]))
-    bm.faces.new((rings[-1][i], rings[-1][k], inner[k], inner[i]))
-    bm.faces.new((inner[i], inner[k], roof))
-bm.normal_update()
-veil = _obj('veil', bm)
-def veil_paint(m, n):
-    if n.y < -0.3: return DARK
-    a = math.atan2(m.z, m.x); fold = abs(math.cos(a * NF / 2))
-    if m.y < 34: return mix(HEM, ROT, 0.35)
-    if m.y < 42: return HEM
-    return VEIL if n.y > -0.05 else VEIL_D
-BODY.add(veil, veil_paint)
-for s in (-1, 1): BODY.add(blob((s * 12, 64, 0), (11, 11, 11), name='hipsock'), lambda m, n: DARK, 120)          # hip sockets inside the veil
-BODY.add(blob((0, 166, 2), (12, 10, 12), name='necksock'), lambda m, n: DARK, 120)
-pv = projector(veil)
-collar = lathe([(17, 4), (21, 1.5), (21, -1.5), (17, -4)], seg=14, name='collar')
-bake_world(transform(collar, Matrix.Translation((0, 164, 1))))
-BODY.add(collar, lambda m, n: FLESH(0.75), 140)
-for i, (a, y, r) in enumerate(((2.0, 52, 8), (4.4, 46, 7), (0.6, 64, 5))):
-    rr = veil_r(y, a); rot_patch(BODY.add, pv, (math.cos(a) * rr, y, math.sin(a) * rr), (math.cos(a), 0, math.sin(a)), r, 10 + i * 3)
-BODY.add(ribbon(pv, [(math.cos(1.2) * veil_r(y, 1.2), y, math.sin(1.2) * veil_r(y, 1.2)) for y in (40, 60, 80, 96)], 2.6, lambda p: (p.x, 0, p.z), lift=0.6), lambda m, n: OOZE)
-for k in range(5):                                                      # glowing spores clinging to the veil
-    a = k * 1.3 + 0.4; y = 70 + k * 16; rr = veil_r(y, a)
-    BODY.add(decal(pv, (math.cos(a) * rr, y, math.sin(a) * rr), (math.cos(a), 0, math.sin(a)), 2.4, seg=10, rings=1, lift=0.5), lambda m, n: GLOW(1))
-parts.append(BODY)
-
-# arms: a wide sleeve, a long-fingered root hand out of it
-def sleeve(s):
-    return skin([(s * 18, 161, 2), (s * 24, 142, 6), (s * 28, 124, 11)], [(9, 9), (11, 11), (13.5, 13.5)], sub=1, name='sleeve')
-def sleeve_paint(m, n): return HEM if m.y < 128 else VEIL
-PB, _ = root_arm(-1, [-16, 160, 2], (-18, 160, 2), (-26, 136, 8), (-28, 114, 14), [6, 5, 4.4], fingers=3, f_len=14)
-PB.add(sleeve(-1), sleeve_paint, 400); parts.append(PB)
-PF, _ = root_arm(1, [16, 160, 2], (18, 160, 2), (26, 140, 10), (30, 122, 18), [6, 5, 4.6], fingers=3, f_len=10, curl=(-1, 0, 0.3))
-PF.add(sleeve(1), sleeve_paint, 400)
-# the staff: a crooked root through the fist, a hook at the top, the lantern hanging from it
-X, Z = 30, 18
-st = skin([(X + 1, 28, Z), (X - 1, 70, Z + 1), (X + 1.5, 110, Z), (X, 150, Z + 1), (X + 1, 168, Z), (X + 6, 176, Z), (X + 13, 174, Z), (X + 15, 168, Z)], [3.2, 2.8, 2.8, 2.7, 2.6, 2.4, 2.2, 1.6], sub=1, name='staff')
-PF.add(st, lambda m, n: ROOT_D, 260)
-L = Vector((X + 15, 148, Z))
-PF.add(skin([(X + 15, 168, Z), (X + 15, 158, Z)], [0.9, 0.9], sub=1, name='chain'), lambda m, n: BLACK, 20)
-lan = lathe([(0, 9), (4, 8.5), (7, 3), (7.5, -2), (5, -7), (0, -8)], seg=8, name='lantern')
-bake_world(transform(lan, Matrix.Translation(L)))
-PF.add(lan, lambda m, n: GLOW(1) if abs(n.y) < 0.6 else ROOT_D, 120)
-cp = lathe([(0, 4), (5, 3), (8.5, 0), (8, -1), (0, -0.5)], seg=8, name='lcap')
-bake_world(transform(cp, Matrix.Translation(L + Vector((0, 9, 0)))))
-PF.add(cp, lambda m, n: CAP(1), 60)
-for k in range(4):
-    a = k * math.pi / 2 + 0.4
-    PF.add(skin([tuple(L + Vector((math.cos(a) * 7.6, 6, math.sin(a) * 7.6))), tuple(L + Vector((math.cos(a) * 7.6, -6, math.sin(a) * 7.6)))], [0.9, 0.9], sub=1, name='bar'), lambda m, n: ROOT_D, 20)
-parts.append(PF)
-
-# head: a dark face in shadow, a tall pitted morel over it
-EYES = [{'at': [s * 5, 177.5, 12.2], 'r': 2.8, 's': s, 'out': [s * 0.3, 0.05, 0.95]} for s in (-1, 1)]
-HEAD = Part('Head', [0, 168, 3], eyes=EYES)
-fo, fp = fuse([(skin([(0, 160, 3), (0, 176, 4), (0, 190, 4)], [11, 12, 12], sub=2, name='neck'), lambda m, n: DARK)] +
-              [(blob((s * 5.5, 181, 11.5), (5, 1.8, 3), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: DARK) for s in (-1, 1)], voxel=0.5, smooth=2, tris=900, name='face')
-HEAD.add(fo, fp)
-mor = lathe([(0, 250), (6, 248), (13, 240), (19, 226), (23, 210), (25, 196), (26, 188), (23, 185), (12, 186), (0, 188)], seg=16, name='morel')
-def _twist(v):
-    a = math.atan2(v.z, v.x); r = math.hypot(v.x, v.z); k = 1 + 0.06 * math.sin(a * 6 + v.y * 0.15)
-    return Vector((v.x * k, v.y, v.z * k + 3))
-deform(mor, _twist)
-PIT = mix(CAP(0.55), DARK, 0.55)
-def morel_paint(m, n): return DARK if n.y < -0.4 else PIT
-HEAD.add(mor, morel_paint, 1600); pm = projector(mor)
-for k in range(9):                                                   # the ridges: a pale honeycomb lattice over the pits
-    a = k * 2 * math.pi / 9; pts = []
-    for y in (190, 202, 214, 226, 238, 246):
-        aa = a + math.sin(y * 0.3 + k) * 0.12; o = Vector((math.cos(aa), 0.15, math.sin(aa)))
-        h = pm.ray_cast(Vector((0, y, 3)) + o * 80, -o, 120)
-        if h[0] is not None: pts.append(tuple(h[0]))
-    if len(pts) >= 3: HEAD.add(ribbon(pm, pts, 3.4, lambda p: (p.x, 0.2, p.z - 3), lift=0.6, taper=False), lambda m, n: CAP(1))
-for y in (198, 212, 226, 238):
-    for k in range(9):
-        a0 = k * 2 * math.pi / 9 + (0.35 if (y // 14) % 2 else 0); pts = []
-        for j in range(3):
-            aa = a0 + j * 0.3; o = Vector((math.cos(aa), 0.1, math.sin(aa)))
-            h = pm.ray_cast(Vector((0, y + j * 1.5, 3)) + o * 80, -o, 120)
-            if h[0] is not None: pts.append(tuple(h[0]))
-        if len(pts) == 3: HEAD.add(ribbon(pm, pts, 3, lambda p: (p.x, 0.2, p.z - 3), lift=0.6, taper=False), lambda m, n: CAP(1))
-parts.append(HEAD)
-
-export('Sporecaller', parts, out_path('Sporecaller'), height=235)
+o, p = gown([(10, 158), (16, 150), (17.5, 136), (17, 120), (21, 98), (27, 72), (34, 42), (40, 12)], 80, 1.0, 13, lean=-4, cols=VE, deep=0.1); BODY.add(o, p, 1500); pj = projector(o)
+o, p = gown([(11, 163), (19, 158), (28, 147), (33, 132)], 66, 3.0, 15, k=9, deep=0.13, cols=VE); BODY.add(o, p, 620)
+o, p = gown([(9, 170), (12.5, 167), (14, 161), (11, 157)], 26, 2.0, 0, k=6, deep=0.06, cols=GI); BODY.add(o, p, 160)
+K = Clay(1.0); K.limb([(0, 146, 0), (0, 160, 1), (0, 174, 4)], [11, 8, 7], DK, k=0); K.egg((0, 152, 0), (20, 7, 10), DK, k=5); o, p = K.build(300); BODY.add(o, p)
+for a, y in ((0.9, 60), (2.2, 46), (3.6, 70), (4.6, 52), (5.6, 84)): d = Vector((math.cos(a), 0, math.sin(a))); h = pj.ray_cast(Vector((0, y, 0)) + d * 80, -d, 80); (h[0] is not None) and BODY.add(decal(pj, h[0], h[1], 3.4, seg=12, rings=1, lift=0.6, wobble=0.3, seed=a), flat(GLOW(0.9)))
+rot_patch(BODY.add, pj, (-24, 40, 24), (-0.7, 0, 0.7), 8, 5); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (10, 40, 0), (11, 24, 4), (12, 9, -2), 6.4, RT, toes=3, foot=14, toe=12, toe_r=2.8, spread=8, claw=CLAW, tris=380, pivot=(10, 40, 0)))
+def sleeve(A, a, b, r0, r1, drop):
+    a, b = Vector(a), Vector(b); bm = bmesh.new(); rows = []; ax = (b - a).normalized(); up = Vector((0, 1, 0)); up = (up - ax * up.dot(ax)).normalized(); sd = ax.cross(up); S = 14
+    for q in range(6):
+        t = q / 5; c = a.lerp(b, t); r = r0 + (r1 - r0) * t; row = []
+        for j in range(S): an = 2 * math.pi * j / S; f = 1 + 0.08 * math.sin(an * 5) * t; low = max(0, -math.sin(an)); row.append(bm.verts.new(c + sd * math.cos(an) * r * f * 0.82 + up * math.sin(an) * r * f - Vector((0, low ** 2 * drop * t * t * (0.8 + 0.2 * math.sin(j * 3)), 0))))
+        rows.append(row)
+    for A1, B1 in zip(rows, rows[1:]):
+        for j in range(S): bm.faces.new((A1[j], A1[(j + 1) % S], B1[(j + 1) % S], B1[j]))
+    inn = [bm.verts.new(a.lerp(b, 0.62) + (v.co - b) * 0.55) for v in rows[-1]]
+    for j in range(S): bm.faces.new((rows[-1][j], rows[-1][(j + 1) % S], inn[(j + 1) % S], inn[j]))
+    bm.faces.new(inn); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m0 = (a + b) / 2
+    A.add(_obj('sleeve', bm), lambda m, n: VE[1] if n.dot(ax) > 0.35 and (m - b).dot(ax) > -8 and (m - m0).dot(n) < 14 and (m - a.lerp(b, 0.8)).length < r1 * 0.7 else mix(VE[0], VE[2], max(0, n.y)) if n.y > -0.2 else mix(VE[0], VE[1], min(1, -n.y)))
+A = arm(-1, (20, 152, 0), (39, 128, 5), (45, 146, 27), 6, RT, fingers=4, flen=22, fr=1.9, claw=CLAW, tris=900, aim=(0.15, 0.85, 0.5), curl=(0, 0.1, 0.45), fan=0.5, thick=(1.1, 0.95, 0.8, 0.74, 0.8, 0.62, 0.5), palm=1.25, pivot=(20, 152, 2)); sleeve(A, (-20, 153, 0), (-40, 129, 7), 11, 13.5, 26); parts.append(A)
+A = arm(1, (20, 152, 0), (36, 122, 2), (34, 114, 27), 6, RT, fingers=3, flen=11, fr=2.1, claws=False, tris=760, aim=(0, -0.1, 1), curl=(-1.2, 0, -0.6), thick=(1.1, 0.95, 0.8, 0.74, 0.8, 0.62, 0.5), palm=1.2, pivot=(20, 152, 2)); sleeve(A, (20, 153, 0), (36, 123, 6), 11, 13.5, 26)
+K = Clay(0.9); K.limb([(35, 4, 34), (34, 40, 35), (36, 80, 33), (34, 114, 34), (36, 150, 33), (33, 180, 35), (37, 200, 38), (47, 206, 44), (55, 198, 48), (53, 190, 48)], [1.8, 2.4, 2.6, 2.5, 2.7, 3.0, 3.0, 2.7, 2.2, 1.6], DK, k=0, n=6); K.egg((35, 148, 33), (3.8, 4.4, 3.8), DK, k=2); K.egg((34, 80, 33.5), (3.6, 4, 3.6), DK, k=2); K.limb([(33, 180, 35), (26, 190, 32), (24, 200, 34)], [2.4, 1.8, 0.4], DK, k=1.5); o, p = K.build(620); A.add(o, p)
+L = Vector((53.5, 170, 48)); A.add(skin([tuple(L + Vector((0, 21, 0))), tuple(L + Vector((0, 12, 0)))], [0.8, 0.8], sub=0, name='chain'), flat(BLACK), 10); cap, cp = shroom_cap(Matrix.Translation(L + Vector((0, 7, 0))), 11.5, 8, lip=1.6, seg=24, gills=8, tris=200); A.add(cap, cp); A.add(blob(tuple(L), (7, 8.4, 7), e=0.8, seg=12, name='light'), flat(GLOW(1)), 80); A.add(blob(tuple(L - Vector((0, 9, 0))), (7.4, 1.6, 7.4), seg=12, name='base'), DK, 40)
+for i in range(5): a = i * 1.2566; A.add(skin([tuple(L + Vector((math.cos(a) * 7.2, 7, math.sin(a) * 7.2))), tuple(L + Vector((math.cos(a) * 8.2, 0, math.sin(a) * 8.2))), tuple(L + Vector((math.cos(a) * 7, -9, math.sin(a) * 7)))], [1, 1, 1], sub=0, name='rib'), DK, 24)
+parts.append(A)
+HEAD = Part('Head', [0, 168, 3]); face(HEAD, (0, 180, 7), 10, 12.5, 10.5, DK, eye=(4.4, 2.8, 3.1), mouth=(4.4, 2.2, -6.6), teeth=(5, 3.2), brow=1.0, nose=1.0, jaw=0.9, cheek=0.9, neck=[([(0, 166, 3), (0, 174, 5)], [7, 8])], tris=900); HEAD.eyes += [{'at': [s * 7.2, 187, 13.4], 'r': 1.9, 'out': [s * 0.55, 0.15, 0.8], 's': s} for s in (-1, 1)]
+M = Matrix.Translation(Vector((0, 190, 3))) @ Matrix.Rotation(-0.05, 4, 'X'); prof = [(0, 63), (4, 62), (9.5, 57), (14.5, 48), (18.5, 37), (21.5, 25), (23.4, 12), (24, 3), (22, -2), (16, -2), (8, 2), (0, 3)]; cap = lathe(prof, seg=40, name='morel'); bake_world(cap)
+bm = bmesh.new(); bm.from_mesh(cap.data); core = _obj('core', bm); core.matrix_world = M; bake_world(core); HEAD.add(core, lambda m, n: mix(CAP(0.3), C(0x1c0c08), 0.75) if n.y > -0.4 else GILL_A, 420); pc = projector(core); MI = M.inverted()
+def at(a, y):                                                            # a point of the morel's skin
+    d = M.to_3x3() @ Vector((math.cos(a), 0.0, math.sin(a))); h = pc.ray_cast(M @ Vector((math.cos(a) * 60, y, math.sin(a) * 60)), -d, 60); return (h[0] if h[0] is not None else M @ Vector((0, 62, 0))), d
+rowsY = [-1, 9, 19.5, 30, 40, 49, 56.5]; n = 11; K = []
+def ridge(p, q, r): d0 = ((p - (M @ Vector((0, 20, 0)))) + (q - (M @ Vector((0, 20, 0))))).normalized(); o = skin([tuple(p + d0 * 0.4), tuple((p + q) / 2 + d0 * 1.2), tuple(q + d0 * 0.4)], [(r, r * 1.35)] * 3, sub=0, name='ridge'); HEAD.add(o, lambda m, nn: mix(CAP(1), FLESH(0.8), 0.22) if nn.dot(d0) > 0.5 else mix(CAP(0.85), C(0x2a120c), 0.2), 16)
+nodes = [[at(2 * math.pi * (j + (0.5 if i % 2 else 0) + rg.uniform(-0.1, 0.1)) / n, y + rg.uniform(-1.4, 1.4) * (0 < i))[0] for j in range(n)] for i, y in enumerate(rowsY)]
+for i in range(len(rowsY)):
+    for j in range(n):
+        if i < 6: ridge(nodes[i][j], nodes[i][(j + 1) % n], 1.7) if (i % 2 == 0) or i == 0 else None
+        if i + 1 < len(rowsY): ridge(nodes[i][j], nodes[i + 1][j], 1.6); (i % 2 == 0) and ridge(nodes[i][j], nodes[i + 1][(j - 1) % n], 1.6)
+HEAD.add(blob(tuple(M @ Vector((0, 60, 0))), (6.4, 5, 6.4), seg=12, name='tip'), lambda m, n: mix(CAP(1), FLESH(0.8), 0.22), 60)
+for i, j in ((1, 3), (2, 7), (3, 1), (3, 5), (1, 9), (4, 8), (2, 2)): a = 2 * math.pi * (j + 0.25) / n; p, d = at(a, rowsY[i] + 5); HEAD.add(blob(tuple(p + d * 0.2), (2.4, 3.2, 2.4), seg=8, name='pit'), flat(GLOW(1)), 20)
+parts.append(HEAD); export('Sporecaller', parts, out_path('Sporecaller'), height=235)

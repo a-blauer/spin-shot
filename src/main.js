@@ -775,7 +775,7 @@ window.__bodySheet = (list, cols = 4, cw = 420, ch = 420, bg = 0x6a665c) => {
   list.forEach((Q, i) => {
     const P = new Body3D(Q.name, Q.scale || 1, [1, 1, 1], [1, 1, 1], 0); if (P.setStrain) P.setStrain(Q.strain || 0); P.yaw3 = 0; P.seed = 0.3; P.amp = 1; P.walk = Q.phase || 0;
     const S = { vel: new THREE.Vector3(0, 0, Q.walk ? 200 : 0), grounded: true, faceToward: new THREE.Vector3(0, 0, 1e4), windup: Q.windup || 0, speedRef: 200 }, feet = new THREE.Vector3(0, 0, 0);
-    for (let k = 0; k < (Q.ticks || 24); k++) P.tick(1 / 60, feet, S); P.yaw3 = 0; if (Q.lunge) P.lunge = Q.lunge;
+    for (let k = 0; k < (Q.ticks || 24); k++) P.tick(1 / 60, feet, S); P.yaw3 = 0; if (Q.hand) P.hand = Q.hand; if (Q.lunge) P.lunge = Q.lunge; if (Q.wound !== undefined) P.windup = Q.wound; if (Q.hurt) P.hurtT = Q.hurt; if (Q.phase !== undefined) P.walk = Q.phase; if (Q.dead) { P.dying = true; P.deathT = Q.dead; P.fall = Q.fall || 1; P.hurtT = 0; }
     P.visible = true; bodies3dBegin(null); try { P.draw(nil, nil, nil, false); } catch (e) { console.error('bodySheet', e.stack); } bodies3dEnd();
     const H = (P.heightCm || 200) * (Q.hk || 1), yaw = Q.yaw || 0, pitch = Q.pitch === undefined ? 0.12 : Q.pitch, r = H * 0.62 * (Q.zoom || 1), d = Q.far ? 1e4 : r / Math.tan((30 * Math.PI) / 360) * 1.08;
     const ly = H * (Q.ly === undefined ? 0.5 : Q.ly), cam = new THREE.PerspectiveCamera(30, cw / ch, 5, 60000);

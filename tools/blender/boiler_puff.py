@@ -55,18 +55,18 @@ for role, sx, sz in (('LegFront', 1, -1), ('LegBack', -1, -1), ('ArmFront', 1, 1
     P.add(lg, lp); parts.append(P)
 
 # ---------------------------------------------------------------- head: a pressure gauge for a face, a grate mouth
-EYES = [{'at': [s * 9, 64, 40], 'r': 3.4, 'out': [s * 0.4, 0.1, 0.9], 's': s} for s in (-1, 1)]
+EYES = [{'at': [s * 7.2, 68.5, 41.6], 'r': 4.6, 'out': [0, 0, 1], 's': s} for s in (-1, 1)]
 HEAD = Part('Head', [0, 58, 30], eyes=EYES)
-gb, gp = fuse([(blob((0, 62, 38), (17, 17, 7), name='gauge'), lambda m, n: BRASS if n.z < 0.6 else C(0xe8dcc0))], voxel=0.5, smooth=2, tris=500, name='gauge')
-HEAD.add(gb, gp); pg = projector(gb)
-HEAD.add(decal(pg, (0, 62, 46), (0, 0, 1), 14.5, seg=36, rings=1, lift=0.4), lambda m, n: C(0xe8dcc0))
+DM = Matrix.Translation(Vector((0, 62, 33))) @ Matrix.Rotation(math.pi / 2, 4, 'X')   # (NOTES 365) the dial set in its brass bezel, ticks and needle lying on it
+gb = lathe([(0, 9), (14, 9), (14.4, 11.4), (17.4, 11.4), (18.6, 8), (18, 0), (0, 0)], seg=30, name='gauge'); gb.matrix_world = DM; bake_world(gb); DMI = DM.inverted()
+HEAD.add(gb, lambda m, n: C(0xe8dcc0) if n.z > 0.9 and math.hypot(m.x, m.y - 62) < 13.9 else BRASS); pg = projector(gb); Z = 42.0
+HEAD.add(ribbon(pg, [(math.sin(a) * 11, 62 + math.cos(a) * 11, 50) for a in (1.0, 1.3, 1.6, 1.9, 2.2)], 3.0, lambda p: (0, 0, 1), lift=0.25, taper=False), lambda m, n: C(0xb02a1e))
 for k in range(8):   # ticks round the dial
-    a = -2.4 + k * 0.68
-    HEAD.add(skin([(math.sin(a) * 12, 62 + math.cos(a) * 12, 46.6), (math.sin(a) * 14, 62 + math.cos(a) * 14, 46.6)], [0.6, 0.6], sub=1, name='tick'), lambda m, n: BLACK, 10)
-HEAD.add(skin([(0, 62, 46.8), (7, 70, 46.8)], [0.9, 0.4], sub=1, name='needle'), lambda m, n: C(0xb02a1e), 16)
-HEAD.add(blob((0, 62, 46.8), (1.8, 1.8, 0.8), name='pin'), lambda m, n: BLACK, 10)
-HEAD.add(blob((0, 40, 34), (13, 5, 5), name='grate'), lambda m, n: MOUTH, 80)
-for x in (-8, -4, 0, 4, 8): HEAD.add(skin([(x, 44, 38.5), (x, 36, 38.5)], [1, 1], sub=1, name='bar'), lambda m, n: BRASS, 12)
+    a = -2.4 + k * 0.68; HEAD.add(ribbon(pg, [(math.sin(a) * r, 62 + math.cos(a) * r, 50) for r in (9.6, 13.2)], 1.3, lambda p: (0, 0, 1), lift=0.35, taper=False), lambda m, n: BLACK)
+HEAD.add(ribbon(pg, [(-3.4, 58, 50), (0, 62, 50), (8.4, 71.6, 50)], 2.2, lambda p: (0, 0, 1), lift=0.7), lambda m, n: C(0xb02a1e)); HEAD.add(blob((0, 62, Z), (2.4, 2.4, 1.6), seg=8, name='pin'), lambda m, n: BLACK, 16)
+for s2 in (-1, 1): HEAD.add(skin([(s2 * 15.5, 76, 36), (s2 * 9, 79.5, 42), (s2 * 1.5, 76.5, 43.6)], [(2, 3), (2.6, 3.4), (2, 3)], sub=1, name='lid'), lambda m, n: IRON_D, 50)   # two heavy iron lids over the dial: a scowl
+HEAD.add(blob((0, 38, 33), (15, 6.5, 6), e=0.8, name='grate'), lambda m, n: GLOW(0.9) if n.z > 0.5 else MOUTH, 90); HEAD.add(lathe([(13.2, -2), (16.4, -2), (16.4, 2), (13.2, 2), (13.2, -2)], seg=16, name='mouthring'), lambda m, n: IRON_D); HEAD.pieces[-1][0].matrix_world = Matrix.Translation(Vector((0, 38, 37))) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Diagonal((1, 1, 0.5, 1)); bake_world(HEAD.pieces[-1][0])
+for x in (-8, -4, 0, 4, 8): HEAD.add(skin([(x, 45, 39.4), (x, 31, 39.4)], [1.3, 1.3], sub=1, name='bar'), lambda m, n: IRON_D, 14)
 parts.append(HEAD)
 
 export('BoilerPuff', parts, out_path('BoilerPuff'), height=118, beast=True)

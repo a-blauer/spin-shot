@@ -1,71 +1,62 @@
-# Weeping Widow (NOTES 152), the Rot: a tall gaunt mourner under a drooping black cap that hangs in long weeping
-# strands like a willow, each strand ending in a glowing drop. A long ragged robe of dark gill to the ground, thin grey
-# arms with long clawed fingers held out, a narrow ash-grey face with hollow glowing eyes and a downturned mouth. It
-# calls the spores up round it.
+# Weeping Widow (NOTES 152, resculpted 365), the Rot: a tall gaunt mourner bowed under a drooping black-gilled cap whose rim
+# has grown into long weeping strands like a willow's, each ending in a lit drop. A gown of dark gill falls from her narrow
+# shoulders in torn folds; thin ash-grey arms are held out before her, the long hands turned up; under the strands a drawn
+# grey face with hollow lit eyes, tear tracks and a mouth pulled down. She calls the spores up round her.
 # Run: python3 tools/blender/weeping_widow.py   (writes tools/blender/out/WeepingWidow.json)
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-ASH, ASH_D, ROBE, ROBE_D = C(0x8e8682), C(0x5e5652), C(0x2e2426), C(0x1c1416)
+from hum import *
+from bkit import _obj
 reset(); parts = []
-
-for s in (-1, 1):
-    P, _ = root_leg(s, [s * 12, 60, 0], (s * 12, 64, 0), (s * 13, 36, 4), (s * 12, 11, 2), [9, 7.5, 6], toes=3, toe_len=15, paint=lambda m, n: ASH_D)
-    parts.append(P)
-
-# ---------------------------------------------------------------- body: a long robe, ragged at the hem, gill-ribbed
+A0, A1, A2 = C(0x8b8378), C(0x5a524c), C(0xaaa294); ASH = bark(A0, A1, A2, f=(0.15, 0.04, 0.15), seed=41); G0, G1, G2 = C(0x33262c), C(0x1b1216), C(0x4e3c42); CLAW = flat(C(0x1c1414))
+def folds(a, k=11, seed=0): return math.sin(a * k + seed) * 0.6 + math.sin(a * (k * 2 + 1) + seed * 2) * 0.25
+def gown(prof, seg, seed, hem, c=(0, 0, 0), k=11, deep=0.09, lean=0.0):
+    """A skirt of cloth: profile (radius, y) from the top down, folded all round, its hem torn; two-faced so it can be seen into."""
+    bm = bmesh.new(); R = []; y0, y1 = prof[0][1], prof[-1][1]
+    for q, (r, y) in enumerate(prof):
+        t = (y0 - y) / (y0 - y1); row = []
+        for j in range(seg):
+            a = 2 * math.pi * j / seg; f = folds(a, k, seed); rr = r * (1 + deep * f * (0.25 + t)); yy = y - (hem * (0.5 + 0.5 * math.sin(a * 5 + seed * 3)) * (0.6 + 0.4 * math.sin(a * 13 + seed)) if q == len(prof) - 1 else 0)
+            row.append(bm.verts.new((c[0] + rr * math.cos(a), c[1] + yy, c[2] + rr * math.sin(a) * 0.92 + lean * t * t)))
+        R.append(row)
+    for A, B in zip(R, R[1:]):
+        for j in range(seg): bm.faces.new((A[j], A[(j + 1) % seg], B[(j + 1) % seg], B[j]))
+    inn = [bm.verts.new((v.co.x * 0.84, v.co.y + 9, v.co.z * 0.84)) for v in R[-1]]
+    for j in range(seg): bm.faces.new((R[-1][j], R[-1][(j + 1) % seg], inn[(j + 1) % seg], inn[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); ob = _obj('gown', bm)
+    def paint(m, n):
+        a = math.atan2((m.z - c[2]) / 0.92, m.x - c[0]); t = (y0 + c[1] - m.y) / (y0 - y1); f = folds(a, k, seed); p = mix(G0, G2, max(0, f) * 0.8) if f > 0 else mix(G0, G1, min(1, -f * 1.4))
+        return mix(p, ROT2, max(0, t - 0.72) * 1.6 * (0.6 + 0.4 * math.sin(a * 7 + seed)))
+    return ob, paint
 BODY = Part('Body', [0, 60, 0])
-prof = [(0, 178), (14, 176), (18, 160), (22, 130), (28, 100), (34, 70), (40, 40), (44, 18), (42, 14), (0, 14)]
-robe = lathe([(r, y) for r, y in prof], seg=36, name='robe')
-def _hem(v):
-    if v.y > 26: return v
-    a = math.atan2(v.z, v.x); cut = (8 if int((a + math.pi) / (2 * math.pi) * 18) % 2 == 0 else 1) + 5 * max(0, math.sin(a * 3 + 1))
-    return Vector((v.x, v.y + cut * (26 - v.y) / 12, v.z))
-deform(robe, _hem)
-def robe_paint(m, n):
-    a = math.atan2(m.z, m.x)
-    return ROBE_D if (a * 9 / math.pi) % 1 < 0.18 else ROBE      # gill folds down the robe
-BODY.add(robe, robe_paint, 2400)
-pj = projector(robe)
-for k, (c, d, r) in enumerate((((-24, 110, 16), (-0.8, 0, 0.6), 6), ((20, 70, -26), (0.6, 0, -0.8), 8))):
-    sore(BODY.add, pj, c, d, r, 3 + k * 5)
-rot_patch(BODY.add, pj, (24, 120, 14), (0.8, 0, 0.6), 7, 11, mold=True)
-# a sash of glowing spore-sacs across the chest
-for k in range(5):
-    t = k / 4; c = Vector((-16 + 32 * t, 150 - 26 * t, 18))
-    h = pj.ray_cast(c + Vector((0, 0, 30)), Vector((0, 0, -1)), 60)
-    if h[0] is not None: BODY.add(blob(tuple(h[0]), (3.6, 3.6, 3.6), name='sac'), lambda m, n: GLOW(0.9), 40)
-BODY.add(blob((0, 62, 0), (20, 12, 14), name='pelvis'), lambda m, n: ASH_D, 200)   # hidden in the robe: the legs hang from it
-parts.append(BODY)
-
-# ---------------------------------------------------------------- arms: thin, grey, long clawed fingers held out
-PB, _ = root_arm(-1, [-18, 164, 2], (-20, 164, 2), (-30, 140, 12), (-34, 118, 22), [6, 5, 4.4], fingers=4, f_len=18, paint=lambda m, n: ASH)
-PF, _ = root_arm(1, [18, 164, 2], (20, 164, 2), (30, 140, 12), (34, 118, 22), [6, 5, 4.4], fingers=4, f_len=18, paint=lambda m, n: ASH)
-parts += [PB, PF]
-
-# ---------------------------------------------------------------- head: a narrow face under a drooping weeping cap
-EYES = [{'at': [s * 6.5, 196, 16], 'r': 3.8, 's': s, 'out': [s * 0.3, -0.05, 0.95]} for s in (-1, 1)]
-HEAD = Part('Head', [0, 178, 3], eyes=EYES)
-fo, fp = fuse([(skin([(0, 174, 3), (0, 190, 6), (0, 204, 6)], [10, 12, 11], sub=2, name='face'), lambda m, n: ASH if n.z > 0.2 else ASH_D)]
-              + [(blob((s * 6, 201, 14), (6, 2.6, 4), rot=(0, 0, -s * 0.3), name='brow'), lambda m, n: ASH_D) for s in (-1, 1)], voxel=0.5, smooth=3, tris=1100, name='face')
-HEAD.add(fo, fp); pf = projector(fo)
-seat_eyes(EYES, pf)
-HEAD.add(decal(pf, (0, 184, 15), (0, -0.2, 1), 5.4, seg=20, rings=2, lift=0.4, squash=(1, 0.32)), lambda m, n: MOUTH)
-for s in (-1, 1):   # tear tracks of glow down the cheeks
-    HEAD.add(ribbon(pf, [(s * 6.5, 192, 16), (s * 7.5, 186, 15), (s * 7, 180, 13)], 1.0, lambda p: (0, 0, 1), lift=0.4), lambda m, n: GLOW(0.8))
-M = Matrix.Translation((0, 206, 2))
-cap, cpaint, brim = rotten_cap([(0, 22), (12, 21), (24, 15), (32, 6), (34, -4), (30, -6), (14, -2), (0, 0)], M, [(1.0, 0.3, 4), (4.0, 0.3, 4)], rim_from=26, rim_to=34)
-HEAD.add(cap, cpaint, 1200)
-# the weeping strands: long thin hanging cords from the brim, each ending in a glowing drop
-for k in range(16):
-    a = k * 2 * math.pi / 16 + 0.1
-    if -0.6 < math.sin(a) < 0.6 and math.cos(a) > 0.2 and k % 2: continue   # keep the face clear
-    top = Vector((math.cos(a) * 31, 200, math.sin(a) * 31 + 2)); L = 44 + 18 * ((k * 7) % 5) / 4
-    if math.sin(a) > 0.5: L *= 0.55                                          # shorter in front of the face
-    pts = [tuple(top), tuple(top + Vector((math.cos(a) * 3, -L * 0.5, math.sin(a) * 3))), tuple(top + Vector((math.cos(a) * 4, -L, math.sin(a) * 4)))]
-    HEAD.add(skin(pts, [1.6, 1.3, 0.9], sub=1, name='strand'), lambda m, n: mix(CAP(1), ROBE, 0.3), 60)
-    HEAD.add(blob(pts[-1], (1.8, 2.6, 1.8), name='drop'), lambda m, n: GLOW(1), 16)
-parts.append(HEAD)
-
+o, p = gown([(8, 166), (12.5, 158), (13.5, 146), (12.2, 134), (13, 122), (18, 100), (24, 74), (30, 44), (36, 14)], 78, 1.0, 11, lean=-5); BODY.add(o, p, 1500)
+o, p = gown([(11, 163), (17.5, 158), (22, 149), (24.5, 138)], 60, 4.0, 13, k=9, deep=0.13); BODY.add(o, p, 520)                       # the shawl
+o, p = gown([(13.6, 128), (19, 116), (23.5, 102), (27, 88)], 60, 7.0, 16, k=10, deep=0.1); BODY.add(o, p, 520)                         # the overskirt, torn in points
+K = Clay(1.0); K.limb([(0, 150, 0), (0, 163, 1), (0, 176, 4), (0, 184, 8)], [9, 7.5, 5.2, 5.4], ASH, k=0); K.egg((0, 157, 0), (18.5, 6.5, 8.5), ASH, k=5)
+for s in (-1, 1): K.limb([(s * 15, 160, 2), (s * 4, 162, 7), (0, 165, 6)], [2.4, 2.2, 1.6], ASH, k=2)                                   # collarbones
+b, bp = K.build(420, 'neck'); BODY.add(b, bp); pj = projector(BODY.pieces[0][0])
+for y, a in ((120, 1.2), (96, 1.9), (70, 1.1), (52, 2.3), (84, 4.4), (60, 5.2)):
+    q = Vector((math.cos(a) * 60, y, math.sin(a) * 60)); BODY.add(decal(pj, tuple(q * 0.5 + Vector((0, y * 0.5, 0))), (math.cos(a), 0, math.sin(a)), 3.0, seg=12, rings=1, lift=0.8, wobble=0.25, seed=y), flat(GLOW(0.9)))
+sore(BODY.add, pj, (-18, 66, 14), (-0.6, 0, 0.8), 4.4, 5); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (8, 40, 0), (9, 24, 3), (10, 9, -2), 5.2, ASH, toes=3, foot=12, toe=11, toe_r=2.2, spread=6, claw=CLAW, tris=360, pivot=(8, 40, 0)))
+for s in (-1, 1):
+    A = arm(s, (18, 157, 1), (30, 130, 5), (27, 118, 33), 5.2, ASH, fingers=4, flen=24, fr=1.6, claw=CLAW, tris=900, aim=(0.02, -0.1, 1), curl=(-0.06, -0.5, -0.1), fan=0.44, thick=(1.05, 0.92, 0.76, 0.74, 0.78, 0.58, 0.5), palm=1.25)
+    bm = bmesh.new(); rows = []                                                                                                        # a sleeve hanging in rags from the forearm
+    for q in range(6):
+        t = q / 5; c = Vector((s * (27.5 + 1.8 * (1 - t)), 129 - 9 * t, 8 + 20 * t)); rows.append([bm.verts.new(c + Vector((s * 3.6, 2, 0))), bm.verts.new(c + Vector((s * 4.6, -7 - 2 * math.sin(q * 2), 0))), bm.verts.new(c + Vector((s * 2, -20 - (q * 7 % 11) * 1.4, -2))), bm.verts.new(c + Vector((-s * 1.6, -7, 0))), bm.verts.new(c + Vector((-s * 3.4, 2, 0))), bm.verts.new(c + Vector((0, 5.0, 0)))])
+    for a1, b1 in zip(rows, rows[1:]):
+        for j in range(6): bm.faces.new((a1[j], a1[(j + 1) % 6], b1[(j + 1) % 6], b1[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); A.add(_obj('sleeve', bm), lambda m, n: G0 if n.y > 0 else G1); parts.append(A)
+HEAD = Part('Head', [0, 178, 3])
+def ex(K, zf):
+    for s in (-1, 1): K.egg((s * 7.5, 183.5, 15), (3.6, 5.5, 4), ASH, k=2.4, cut=True)                                                  # sunk cheeks
+pf = face(HEAD, (0, 190, 8), 10.5, 14.5, 11, ASH, eye=(5, 3.4, 3.7), mouth=(4.2, 3.0, -8.4), teeth=(4, 2.6), brow=0.85, sad=1.0, jaw=0.7, nose=1.0, cheek=0.9, socket=1.25, extra=ex, tris=1100)
+for s in (-1, 1): HEAD.add(ribbon(pf, [(s * 5.2, 190.4, 24), (s * 6, 185, 24), (s * 5.4, 179, 24)], 1.5, lambda p: (s * 0.3, 0, 1), lift=0.5), flat(GLOW(0.85)))
+M = Matrix.Translation(Vector((0, 207, 1))) @ Matrix.Rotation(-0.08, 4, 'X'); cap, cp = shroom_cap(M, 41, 25, droop=0.12, lip=4, seg=72, gills=26, tris=1300, wob=0.07, seed=2, cap=mix(CAP(0.8), C(0x1a1014), 0.45), gill_a=G1, gill_b=G2); deform(cap, lambda v: Vector((v.x, v.y - 13 * max(0, (math.hypot(v.x, v.z - 1) - 24) / 16) ** 2 * (1 - 0.85 * max(0, (v.z - 1) / max(1, math.hypot(v.x, v.z - 1))) ** 2), v.z))); HEAD.add(cap, cp)
+import random; rg = random.Random(4); n = 23
+for i in range(n):                                                                                                                     # the strands: short before her face, long at the sides and back
+    a = 2 * math.pi * i / n + rg.uniform(-0.08, 0.08); f = max(0, math.sin(a)); L = (rg.uniform(46, 74)) * (1 - 0.86 * f ** 2); r = 37.5; b = Vector((math.cos(a) * r, 194 + 7 * f, 1 + math.sin(a) * r)); o = Vector((math.cos(a), 0, math.sin(a))); sw = rg.uniform(-3, 3)
+    pts = [b + Vector((0, 4, 0)) - o * 1.5, b + o * 1.5 - Vector((0, L * 0.3, 0)), b - o * 1.0 + Vector((sw, -L * 0.68, 0)), b - o * 3.0 + Vector((sw * 1.4, -L, 0))]
+    HEAD.add(skin([tuple(q) for q in pts], [1.9, 1.35, 1.05, 0.75], sub=1, name='strand'), flat(mix(CAP(0.75), C(0x1a1014), 0.35 + 0.3 * (i % 3) / 2)), 40); e = pts[-1]; HEAD.add(lathe([(0, 5.4), (1.0, 3.4), (2.1, 0.8), (1.7, -1.2), (0, -2.3)], c=tuple(e - Vector((0, 2.2, 0))), seg=6, name='drop'), flat(GLOW(1)))
+pc = projector(cap); rot_patch(HEAD.add, pc, (-14, 222, -14), (-0.5, 1, -0.5), 8, 31); parts.append(HEAD)
 export('WeepingWidow', parts, out_path('WeepingWidow'), height=240)
