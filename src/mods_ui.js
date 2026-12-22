@@ -7,7 +7,7 @@ import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots, XPB, itemPic } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
-import { modOf, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARD_GUN_MAX } from './mods.js';
+import { modOf, modRegion, REGION_NAME, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARD_GUN_MAX } from './mods.js';
 import { modNote, keyNote } from './modfit.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
@@ -246,7 +246,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     const fams = sp ? ['Spell'] : me ? ['Body', 'Conditional'] : FAMS_GUN, tabs = sp ? [] : me ? fams : fams.concat(['Keystone']), nameF = (F) => (F === 'Body' && me ? 'Character' : F);
     if (!tabs.includes(famSel)) famSel = '';
     if (tabs.length) h += `<div class="fchips">${['', ...tabs].map((F) => `<button class="${famSel === F ? 'on' : ''}" data-fam="${F}">${F ? nameF(F) : 'All'}</button>`).join('')}</div>`;
-    let lost = 0, gone = '';
+    let lost = 0, gone = ''; const deep = [0, 0, 0, 0, 0];   // (NOTES 390) what is left to find, by where it starts to drop
     // the mods you own, the ones on this gun first; then how many are left to find
     const byUse = (L) => { const r = (M) => (fitted.includes(M.id) ? 0 : Meta.modLevel(M.id) ? (me || !modNote(M.id, W) ? 1 : 2) : 3); return L.slice().sort((a, b) => r(a) - r(b)); };
     const keysNow = () => {
@@ -268,7 +268,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
         const lv = Meta.modLevel(M.id), hue = MOD_HUE[M.id];
         if (!lv && Meta.modFound(M.id)) { const hy = Meta.hybridsWith(M.id);   /* (NOTES 291) one you had, gone into a hybrid (or used up): its name, and that you own none */
           gone += `<div class="tag uk-parch gone" style="--h:${hue}"><span class="fit none">Own none</span><div class="win">${modArt(M.id, { glow: false })}</div><b>${esc(M.name)}</b><p>${hy.length ? `Bound into the ${hy.map(esc).join(' and the ')}'s hybrid. ` : ''}Find another copy to use it here.</p></div>`; continue; }
-        if (!lv) { lost++; continue; }
+        if (!lv) { lost++; deep[modRegion(M.id)]++; continue; }
         const on = fitted.includes(M.id), max = lv >= MOD_MAX, c = modCostOf(M.id, lv), can = !max && Meta.spores() >= c, spare = Meta.modSpare(M.id), home = !me && !on ? Meta.modHome(M.id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, M.id) : null;   // one gun at a time (NOTES 127)
         h += `<div class="tag uk-parch${on ? ' on' : ''}" style="--h:${hue}">${on ? '<span class="fit">Equipped</span>' : ''}<div class="win">${modArt(M.id)}</div><b>${esc(M.name)}</b><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}<span>${lv}/${MOD_MAX}</span></div>`;
         const homes = me ? [] : Meta.modHomes(M.id);   // (NOTES 265) one you own fits every gun
@@ -280,7 +280,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
         if (spare) h += `<button class="rec" data-rec="${M.id}">Recycle a spare copy for ${RECYCLE} spores</button>`;
         h += '</div>';
       }
-      h += `${gone}</div>`; if (lost) h += `<p class="left">${lost} more to find. ${sp ? `They drop while you play the ${esc(K.name)}.` : 'Any enemy can drop one. Elites and bosses drop more.'}</p>`;
+      h += `${gone}</div>`; if (lost) h += `<p class="left">${lost} more to find. ${sp ? `They drop while you play the ${esc(K.name)}.` : 'Any enemy can drop one. Elites and bosses drop more.'} Where: ${deep.map((n, r) => (n ? `${n} ${r === 0 ? 'on any level' : r === 4 ? 'in the Rot' : `from ${REGION_NAME[r]} down`}` : '')).filter(Boolean).join(', ')}.</p>`;
     }
     if (!me && (!famSel || famSel === 'Keystone')) keysNow();
     h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod you own fits every gun, each in its own sockets. A copy found again is a spare to recycle. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;

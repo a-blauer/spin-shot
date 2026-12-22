@@ -12,7 +12,7 @@ import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { grantLoot } from './loot.js';
-import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
+import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -2977,10 +2977,16 @@ export class Player {
   momCd() { return 1 + 0.6 * (this.mom || 0); }
   // the level's certain new mod, handed over at the clear if no kill of yours dropped it (a teammate who got few kills,
   // or a level cleared before the count was reached): nobody finishes a level without it (NOTES 213)
+  // (NOTES 390) what this level can drop, and its certain one: a mod you do not have, or an XP ball if you have them all
+  modPool() { const D = this.game.descent, L = D && D.level; return dropPool(this.cls.id, L ? L.region : undefined); }
+  guarPick() {
+    const D = this.game.descent, all = this.modPool(), left = all.filter((m) => !Meta.modLevel(m.id));
+    if (!left.length) { const t = fullBall(D.hard ? D.depth : D.level.power); return { kind: 'xp', id: t, name: XPB[t].name }; }
+    const pick = pickMod(left, levelFav(D.level, all.map((m) => m.id)), this.gotRun); return { kind: 'mod', id: pick.id, name: pick.name };
+  }
   guarMod() {
     const D = this.game.descent; if (!D || !D.level || this.guarDone || this.game.range) return;
-    this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (!left.length) return;
-    const pick = left[Math.floor(Math.random() * left.length)]; grantLoot(this, { kind: 'mod', id: pick.id, name: pick.name });
+    this.guarDone = true; grantLoot(this, this.guarPick());
   }
   sporeDrop(E) {
     if (E.noPay) return;   // (NOTES 377) got up a second time, or a piece of one that has paid already
@@ -2996,7 +3002,7 @@ export class Player {
     const dk = E.isBoss ? 1 : E.champion ? 1 / party : 1 / (party * lvK), roll = (p) => Math.random() < p * dk;
     let modDrop = false;
     if (roll(modChance(E))) {
-      const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : dropPool(this.cls.id), pick = pickMod(L, levelFav(D && D.level, dropPool(this.cls.id).map((m) => m.id)), this.gotRun);   // mostly ones you don't have yet; the level's own twice as often until you have had one (NOTES 276)
+      const all = this.modPool(), left = all.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : all, pick = pickMod(L, levelFav(D && D.level, all.map((m) => m.id)), this.gotRun);   // mostly ones you don't have yet; the level's own twice as often until you have had one (NOTES 276)
       drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true;
     }
     if (roll(keyChance(E))) {   // (NOTES 260) a keystone, on its own roll: one you do not have if there is one
@@ -3013,7 +3019,7 @@ export class Player {
     // NOTES 175: every level drops one mod you do not have yet, for certain, from a kill somewhere between a fifth and four fifths of the way through
     { const g = this.game; if (D && D.level && !this.guarDone && (client || g.toSpawn > 0)) {
       if (this.guarAt === undefined) this.guarAt = client ? 4 + Math.floor(Math.random() * 12) : Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
-      if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const left = dropPool(this.cls.id).filter((m) => !Meta.modLevel(m.id)); if (left.length) { const pick = pickMod(left, levelFav(D && D.level, dropPool(this.cls.id).map((m) => m.id)), this.gotRun); drop({ kind: 'mod', id: pick.id, name: pick.name }); modDrop = true; } } } }
+      if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const q = this.guarPick(); drop(q); modDrop = modDrop || q.kind === 'mod'; } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
     { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E) * (E.isBoss ? 1 : 1 / party)) drop({ kind: 'mat', id: M.id, name: M.name }); }   // gems by the party only: NOTES 294 set them for a solo level

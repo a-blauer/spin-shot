@@ -980,8 +980,8 @@ function renderLobby() {
       h += '</div>';
       // every run
       h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? 'three sizes, for leveling a gun or class' : 'for leveling a gun or class', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
-      { const pool = dropPool(Meta.cls()), F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
-        if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">Twice as likely to drop here, until you get one this run.</p></div>`; }
+      { const pool = dropPool(Meta.cls(), cur.region), have = pool.filter((m) => Meta.modLevel(m.id)).length, F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
+        if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">${have >= pool.length ? `You own every mod found this deep, so the sure drop here is ${cur.power >= 8 ? 'a Superior XP Ball' : cur.power >= 4 ? 'a Large XP Ball' : 'an XP Ball'}.` : `Twice as likely to drop here, until you get one this run. You own ${have} of the ${pool.length} mods found this deep.`}</p></div>`; }
       h += '</section>'; }
     h += '</section>';
     const feat = h.slice(h.lastIndexOf('<section class="lvfeat">')); h = h.slice(0, h.length - feat.length);   /* the map of levels on the left, the picked one beside it */

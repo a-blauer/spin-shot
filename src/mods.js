@@ -96,15 +96,20 @@ export const GUN_MODS = MODS.filter((m) => !m.body && !m.spell && !m.key), BODY_
 export const SPELL_SLOT_AT = [1, 3, 5, 8];
 export const spellSlots = (clsLv) => SPELL_SLOT_AT.filter((n) => clsLv >= n).length;
 // what can drop for a class: every general mod, and that class's own spell mods
-export const dropPool = (cls) => MODS.filter((m) => (!m.cls || m.cls === cls) && !m.key);
-// (NOTES 276) every mod that drops, from the simplest to the most involved: plain stats, then elements, trade-offs and
-// the first spell mods, then the conditional ones, then element payoffs and the involved character and spell mods.
-// Each level favours a stretch of this list (levels.js favOf): the top of the valley the simple ones, the bottom the rest.
-export const MOD_ORDER = ['rate', 'reload', 'mag', 'crit', 'critx', 'vit', 'move', 'reserve', 'ammodrop', 'armor', 'split', 'pierce', 'heal', 'nadedrop',
-  'bounce', 'size', 'range', 'speed', 'dur', 'shield', 'evade', 'spellcd', 'spellpow', 'fire', 'ice', 'blood', 'shock', 'eldmg', 'weaken',
-  'heavy', 'hair', 'drum', 'light', 'fb_size', 'bub_size', 'fb_pow', 'bub_dur', 'st_bounce', 'ult_dur',
-  'close', 'far', 'head', 'giant', 'still', 'air', 'slide', 'low',
-  'exploit', 'kindle', 'brittle', 'hemo', 'overload', 'qdraw', 'sling', 'bloodround', 'holster', 'adren', 'fb_dot', 'bub_knock', 'st_stun', 'ult_pow'];
+// region: only what drops that deep (NOTES 390); left out, all of them
+export const dropPool = (cls, region = 99) => MODS.filter((m) => (!m.cls || m.cls === cls) && !m.key && modRegion(m.id) <= region);
+// (NOTES 276, 390) how deep in the valley each mod starts to drop, by region: plain stats and a first element in the Vale,
+// the rest of the elements in the Wildwood, trade-offs in the Works, the harder conditions Under the Hill, and in the Rot
+// the ones that pay off a build you already have. Deeper levels drop everything from above too. A mod you own stays yours.
+export const MOD_REGION = [
+  ['rate', 'reload', 'mag', 'crit', 'critx', 'vit', 'move', 'reserve', 'ammodrop', 'armor', 'split', 'pierce', 'heal', 'nadedrop', 'bounce', 'fire', 'fb_size', 'bub_size'],
+  ['ice', 'blood', 'shock', 'eldmg', 'size', 'range', 'speed', 'dur', 'shield', 'evade', 'spellcd', 'fb_pow', 'bub_dur'],
+  ['weaken', 'heavy', 'hair', 'drum', 'light', 'close', 'far', 'head', 'spellpow', 'st_bounce', 'ult_dur'],
+  ['giant', 'still', 'air', 'slide', 'low', 'qdraw', 'holster', 'fb_dot', 'bub_knock'],
+  ['exploit', 'kindle', 'brittle', 'hemo', 'overload', 'sling', 'bloodround', 'adren', 'st_stun', 'ult_pow'],
+];
+export const REGION_NAME = ['the Vale', 'the Wildwood', 'the Works', 'the Hill', 'the Rot'];
+export const modRegion = (id) => Math.max(0, MOD_REGION.findIndex((L) => L.includes(id)));
 export const FAV_W = 2;   // a favoured mod's weight in the pick, while you have not had it this run
 // one mod from a list: a favoured one (fav, ids) counts FAV_W times, unless it is in got (ids had this run)
 export const pickMod = (L, fav, got) => { const w = L.map((m) => (fav && fav.includes(m.id) && !(got && got.has(m.id)) ? FAV_W : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0);
@@ -140,6 +145,8 @@ export const XPB = [null, { name: 'XP Ball', gun: 150, cls: 0.3, hue: '#a4ec5a',
 export const xpBallFrom = (E, power, k, r = Math.random) => {
   const [a, b, c] = E.isBoss ? [0, 0.7, 0.3] : E.champion ? [0.25, 0.15, 0.05] : E.elite ? [0.012, 0.003, 0.001] : E.swarm ? [0.0003, 0.00005, 0] : [0.0009, 0.00015, 0.00002], q = r() / Math.max(1e-6, k);
   if (power >= 8 && q < c) return 3; if (q < c + b) return 2; return q < a + b + c ? (power >= 12 && r() < 0.34 ? 2 : 1) : 0; };
+// (NOTES 390) a level's certain new mod, once you own every mod it can drop, is an XP ball in its place: this one
+export const fullBall = (power) => (power >= 8 ? 3 : power >= 4 ? 2 : 1);
 export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
