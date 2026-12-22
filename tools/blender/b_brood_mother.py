@@ -1,89 +1,46 @@
-# The Brood Mother (boss, eggs): an upright queen. A heavy pale torso plated with root, two pairs of long root arms with
-# sharp fingers, a crowned cap (a ring of tall spikes round a spotted dome) over a face of four lit eyes and a fanged
-# mouth; behind her a huge segmented egg sac dragging on the floor, studded with faceted pods split by glowing seams.
-import sys, os, math
+# The Brood Mother (boss, eggs; resculpted, NOTES 365): an upright queen grown out of her own nest. A long armoured trunk,
+# ribbed and gilled down the front, two pairs of long jointed arms, a carapace of root plates on her shoulders; behind her
+# drags a vast segmented egg sac, its skin stretched thin over lit eggs. Her face is a pale mask with four eyes and a pair
+# of hooked mandibles under a crown: a spotted cap ringed with tall horns.
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-reset(); parts = []
-SAC, SAC_D = C(0xc08c7a), C(0x8a5a4a)
-for s in (-1, 1):
-    P, _ = root_leg(s, [s * 22, 60, 26], (s * 24, 66, 26), (s * 29, 38, 32), (s * 28, 13, 30), [20, 17, 14.5], toes=4, toe_len=26)
-    parts.append(P)
-
-BODY = Part('Body', [0, 60, 20])
-pieces = [(skin([(0, 66, 24), (0, 92, 28), (0, 120, 32), (0, 146, 36), (0, 158, 38)], [(42, 34), (46, 37), (41, 33), (43, 33), (28, 24)], sub=2, name='torso'), lambda m, n: ROOT)]
-for s in (-1, 1):
-    pieces += [(blob((s * 36, 146, 36), (19, 18, 18), name='sho'), lambda m, n: ROOT), (blob((s * 32, 116, 42), (15, 15, 15), name='sho2'), lambda m, n: ROOT),
-               (blob((s * 22, 64, 26), (14, 13, 14), name='hip'), lambda m, n: ROOT)]
-# the sac: a long chain of swelling segments dragging behind
-SP = [Vector((0, 92, 8)), Vector((0, 72, -40)), Vector((0, 60, -90)), Vector((0, 52, -136)), Vector((0, 44, -168))]
-SR = [(30, 28), (52, 46), (58, 52), (50, 44), (28, 24)]
-sp_pts, sp_rad = [], []
-for i in range(21):                                                  # swelling segments
-    t = i / 20; f = t * (len(SP) - 1); k = min(int(f), len(SP) - 2); u = f - k
-    sp_pts.append(tuple(SP[k].lerp(SP[k + 1], u))); w = 1.0 if i % 4 in (1, 2) else 0.84
-    sp_rad.append(((SR[k][0] * (1 - u) + SR[k + 1][0] * u) * w, (SR[k][1] * (1 - u) + SR[k + 1][1] * u) * w))
-pieces.append((skin(sp_pts, sp_rad, sub=2, name='sac'), lambda m, n: SAC if n.y > -0.3 else SAC_D))
-body, bp = fuse(pieces, voxel=1.4, smooth=3, tris=0, name='body')
-deform(body, lambda v: Vector((v.x, max(v.y, 0.5), v.z)))
-decimate(body, 4200)
-def body_paint(m, n):
-    return bp(m, n)
-BODY.add(body, body_paint); pj = projector(body)
-BODY.add(blob((0, 160, 40), (19, 16, 18), name='necksock'), lambda m, n: FLESH(1), 300)
-gill_chest(BODY.add, pj, (0, 108, 60), 29, squash=(0.9, 1.45), n=9, lift=0.9)   # the belly: gills, not a plush belly
-for k, (x, y) in enumerate(((-14, 124), (10, 116), (-8, 96), (14, 88), (0, 140))):                 # glowing pores on it
-    BODY.add(decal(pj, (x, y, 60), (x * 0.01, 0, 1), 4.6, seg=12, rings=1, lift=1.3), lambda m, n: C(0x5a3a22))
-    BODY.add(decal(pj, (x, y, 60), (x * 0.01, 0, 1), 3, seg=12, rings=1, lift=1.6), lambda m, n: GLOW(1))
-for s in (-1, 1):
-    BODY.add(ribbon(pj, [(s * 40, 150, 46), (s * 46, 128, 50), (s * 46, 104, 52), (s * 40, 80, 50)], 2.4, lambda p, s=s: (s, 0, 0.5), lift=0.7), lambda m, n: FLESH(0.85))
-# the eggs: faceted pods sunk in the sac, each split by a glowing seam
+from hum import *
+from bkit import _obj
+reset(); parts = []; rg = random.Random(3); LEGP, ARM1, ARM2 = (22, 60, 26), (34, 150, 34), (28, 118, 40)
+R = bark(ROOT, ROOT_D, ROOT_L, f=(0.1, 0.03, 0.1), seed=201); LB = bark(ROOT, ROOT_D, ROOT_L, seed=202, foot=(0, 40, mix(ROOT_D, BLACK, 0.4))); PALE = bark(mix(FLESH(0.86), C(0x8a7a62), 0.2), mix(FLESH(0.45), C(0x3a2a20), 0.55), FLESH(1.0), f=(0.12, 0.08, 0.12), seed=203); CLAW = flat(C(0x22160f)); SK = mix(CAP(0.42), FLESH(0.72), 0.62); SKD = mix(CAP(0.45), C(0x3a1a16), 0.5)
+BODY = Part('Body', [0, 60, 20]); K = Clay(1.35)
+K.limb([(0, 62, 14), (0, 80, 10), (0, 102, 12), (0, 126, 24), (0, 144, 34), (0, 158, 40)], [24, 22, 25, 27, 21, 13], R, k=0, wide=(1.08, 1, 0.95)); K.egg((0, 62, 8), (26, 13, 21), R, k=7); K.egg((0, 140, 24), (36, 12, 18), R, k=8)
+def gill(m, n): return mix(FLESH(0.7), C(0x4a3024), 0.75) if math.sin(m.y * 0.62) > 0.45 else mix(FLESH(0.8), C(0x6a4a38), 0.25)
+K.limb([(0, 82, 27), (0, 104, 31), (0, 128, 41)], [13, 16, 12], gill, k=4)
+for i, (y, z, w) in enumerate(((150, 12, 30), (138, 3, 34), (124, -4, 32), (109, -9, 28), (94, -11, 24))): K.limb([(-w, y - 8, z + 12), (-w * 0.6, y, z + 1), (0, y + 3, z - 4), (w * 0.6, y, z + 1), (w, y - 8, z + 12)], [2.4, 6, 7.4, 6, 2.4], R, k=1.6)
+b, bp = K.build(3000, 'body'); BODY.add(b, bp); pj = projector(b)
+for i, y in enumerate((126, 115, 104, 93, 82)):
+    for s in (-1, 1): h = pj.ray_cast(Vector((s * (7 - i * 0.6), y, 90)), Vector((0, 0, -1)), 90); (h[0] is not None) and BODY.add(blob(tuple(h[0]), (2.6, 3.2, 1.8), seg=8, name='lit'), flat(GLOW(1)), 22)
+# the sac: swollen rings, each lapping the next, the eggs showing through as lit blisters
+SAX = spline([(0, 58, 2), (0, 56, -22), (0, 52, -52), (0, 47, -86), (0, 40, -118), (0, 30, -146)], 5); SR = spline([15, 27, 41, 43, 35, 15], 5); K = Clay(2.0)
+def sacp(m, n): v = n1(m, 0.05, 5); p = mix(SK, FLESH(0.95), max(0, n.y) * 0.5); return mix(p, SKD, max(0, min(0.85, (0.46 - v) * 5 + max(0, -n.y) * 0.5)))
+K.limb([tuple(p) for p in SAX], [r * 0.95 for r in SR], sacp, k=0, n=1)
+for i in range(1, 9): t = i / 9 * (len(SAX) - 1); j = int(t); c = SAX[j] + (SAX[min(j + 1, len(SAX) - 1)] - SAX[j]) * (t - j); r = float(SR[j] + (SR[min(j + 1, len(SR) - 1)] - SR[j]) * (t - j)); K.egg(tuple(c), (r * 1.07, r * 1.05, 11), sacp, k=3)
+s_, sp = K.build(2600, 'sac', floor=0.6); BODY.add(s_, sp); ps = projector(s_)
+for i in range(22):
+    t = rg.uniform(0.18, 0.86) * (len(SAX) - 1); j = int(t); c = Vector(map(float, SAX[j])); a = rg.uniform(-0.15, math.pi + 0.15); d = Vector((math.cos(a), math.sin(a), rg.uniform(-0.2, 0.2))).normalized(); h = ps.ray_cast(c + d * 90, -d, 90)
+    if h[0] is None: continue
+    r = rg.uniform(5.5, 9.5); BODY.add(decal(ps, h[0], h[1], r * 1.35, seg=16, rings=2, lift=0.5, wobble=0.18, seed=i), flat(SKD)); e = blob((0, 0, 0), (r * 0.8, r * 0.62, r), seg=10, name='egg'); e.matrix_world = Matrix.Translation(h[0] + h[1] * r * 0.08) @ Vector((0, 1, 0)).rotation_difference(h[1]).to_matrix().to_4x4(); bake_world(e); BODY.add(e, (lambda m, n, c=h[0], d2=h[1], r=r: GLOW(1) if (m - c).dot(d2) > r * 0.42 else mix(FLESH(1), GLOW(0.4), 0.4)), 60)
+for i in range(16): t = (i + 0.5) / 16 * (len(SAX) - 1); j = int(t); c = Vector(map(float, SAX[j])); r = float(SR[j]); s = 1 if i % 2 else -1; q = c + Vector((s * r * 0.86, -r * 0.4, 0)); BODY.add(skin([tuple(q), tuple(q + Vector((s * 9, -4, -3))), tuple(q + Vector((s * 16, -max(4, c.y - r * 0.4 - 3), -7)))], [4, 2.8, 0.4], sub=1, name='rootlet'), flat(ROOT_D), 30)
+rot_patch(BODY.add, ps, (-34, 66, -70), (-0.8, 0.6, 0), 12, 8); rot_patch(BODY.add, ps, (26, 74, -40), (0.6, 0.8, 0), 10, 5); shag(BODY, (0, 66, 8), 27, 21, 34, [flat(ROOT_D), flat(C(0x4c4a26)), flat(ROOT)], n=24, r=4.4, seed=2, gap=(3.9, 5.5)); parts.append(BODY)
+for s in (-1, 1): parts.append(leg(s, (19, 62, 14), (28, 38, 26), (27, 15, 14), 13, LB, toes=3, foot=20, toe=15, toe_r=4.6, spread=13, claw=CLAW, tris=900, voxel=1.15, pivot=LEGP))
+for s in (-1, 1): parts.append(arm(s, (34, 142, 26), (56, 112, 24), (52, 92, 58), 9.5, LB, fingers=3, flen=30, fr=2.8, claw=CLAW, tris=1050, voxel=1.1, aim=(-0.1, -0.35, 0.95), curl=(-0.12, -0.7, -0.1), fan=0.36, thick=(1.1, 1.0, 0.8, 0.7, 0.86, 0.62, 0.5), palm=1.2, pivot=ARM1))
+for s in (-1, 1): parts.append(arm(s, (27, 118, 22), (47, 88, 16), (40, 72, 46), 7.6, LB, fingers=3, flen=24, fr=2.3, claw=CLAW, tris=850, voxel=1.1, aim=(-0.15, -0.5, 0.85), curl=(-0.12, -0.5, -0.1), fan=0.36, thick=(1.1, 1.0, 0.8, 0.7, 0.86, 0.62, 0.5), palm=1.2, pivot=ARM2))
+HEAD = Part('Head', [0, 160, 38])
+def ex(K, zf):
+    for s in (-1, 1): K.limb([(s * 11, 169, 58), (s * 15, 160, 68)], [5.4, 4.6], PALE, k=3); K.egg((s * 18, 189, 57), (4.4, 3.6, 5), lambda m, n: mix(PALE(m, n), BLACK, 0.6), k=1.6, cut=True)
+face(HEAD, (0, 180, 48), 20, 23, 19, PALE, eye=(8.6, 4.4, 5.6), mouth=(7, 5, -13), teeth=(5, 6), brow=1.2, nose=0.7, jaw=0.7, cheek=1.0, sq=2.2, sad=-0.3, neck=[([(0, 150, 36), (0, 164, 42)], [14, 15])], extra=ex, tris=1900, voxel=0.95); HEAD.eyes += [{'at': [s * 18, 189, 58.6], 'r': 3.6, 'out': [s * 0.75, 0.15, 0.6], 's': s} for s in (-1, 1)]
+for s in (-1, 1): HEAD.add(skin([(s * 13, 161, 65), (s * 18, 152, 76), (s * 13, 142, 84), (s * 3, 138, 84)], [5.4, 4.6, 3, 0.3], sub=2, name='mandible'), lambda m, n: mix(C(0xcab47c), C(0x3a2414), max(0, min(1, (150 - m.y) / 14))), 170)
+M = Matrix.Translation(Vector((0, 196, 44))) @ Matrix.Rotation(-0.1, 4, 'X'); cap, cp = shroom_cap(M, 47, 26, droop=0.0, lip=5, seg=80, gills=26, tris=1500, wob=0.06, seed=4); HEAD.add(cap, cp); pc = projector(cap)
 for i in range(11):
-    t = (i + 0.5) / 11; f = t * (len(SP) - 1); k = min(int(f), len(SP) - 2); c = SP[k].lerp(SP[k + 1], f - k)
-    a = i * 2.4 + 0.5; o = Vector((math.cos(a) * 0.9, abs(math.sin(a)) * 0.9 + 0.3, 0)).normalized()
-    hit = pj.ray_cast(c + o * 90, -o, 140)
-    if hit[0] is None: continue
-    b = hit[0] - o * 4; r = 11 + (i % 3) * 2
-    pod = lathe([(0, r * 1.6), (r * 0.6, r * 1.3), (r, r * 0.6), (r * 0.8, 0), (0, -r * 0.2)], seg=7, name='egg')
-    pod.matrix_world = Matrix.Translation(b) @ Vector((0, 1, 0)).rotation_difference(o).to_matrix().to_4x4(); bake_world(pod)
-    BODY.add(pod, lambda m, n: CAP(1) if n.y > -0.5 else mix(CAP(1), ROOT_D, 0.5), 80)
-    pe = projector(pod); side = o.cross(Vector((0, 0, 1))).normalized()
-    BODY.add(ribbon(pe, [tuple(b + o * r * 1.4), tuple(b + o * r * 0.9 + side * r * 0.75), tuple(b + o * r * 0.2 + side * r * 0.85)], 2.0, lambda p, o=o, side=side: side + o * 0.3, lift=0.4), lambda m, n: GLOW(1))
-sore(BODY.add, pj, (-30, 100, 48), (-0.6, 0, 1), 6, 3)
-rot_patch(BODY.add, pj, (40, 70, -100), (1, 0.2, 0), 14, 5)
-rot_patch(BODY.add, pj, (-36, 90, -60), (-1, 0.5, 0), 12, 8)
-parts.append(BODY)
-
-for s in (-1, 1):
-    P, _ = root_arm(s, [s * 34, 150, 34], (s * 38, 148, 36), (s * 62, 124, 52), (s * 72, 96, 72), [15, 13, 11], fingers=3, f_len=26)
-    parts.append(P)
-for s in (-1, 1):
-    P, _ = root_arm(s, [s * 28, 118, 40], (s * 32, 116, 42), (s * 50, 96, 58), (s * 54, 72, 74), [12, 10, 8.5], fingers=3, f_len=20)
-    parts.append(P)
-
-# head: four eyes and a fanged mouth under a crowned cap
-EYES = [{'at': [x, y, z], 'r': r, 's': s, 'out': [s * 0.3, 0, 1]} for x, y, z, r, s in ((-9, 182, 70, 5, -1), (9, 182, 70, 5, 1), (-19, 190, 62, 3.6, -1), (19, 190, 62, 3.6, 1))]
-HEAD = Part('Head', [0, 160, 38], eyes=EYES)
-face = [(skin([(0, 150, 40), (0, 170, 46), (0, 190, 48), (0, 206, 44)], [(24, 22), (27, 24), (27, 23), (22, 20)], sub=2, name='face'), lambda m, n: FLESH(1))]
-for s in (-1, 1): face.append((blob((s * 13, 194, 66), (12, 3.4, 6), rot=(0, 0, s * 0.12), name='brow'), lambda m, n: ROOT_D))
-fo, fp = fuse(face, voxel=0.7, smooth=2, tris=1800, name='face')
-HEAD.add(fo, fp); pf = projector(fo); seat_eyes(EYES, pf)
-HEAD.add(decal(pf, (0, 164, 70), (0, -0.1, 1), 15, seg=30, rings=3, lift=0.5, squash=(1, 0.38), wobble=0.08, seed=5), lambda m, n: MOUTH)
-for i in range(7):
-    x = -12 + i * 4; top = i % 2 == 0; L = 8 if i in (1, 5) else 4
-    h = pf.ray_cast(Vector((x, 168 if top else 160, 110)), Vector((0, 0, -1)), 80)
-    if h[0] is not None: HEAD.add(skin([tuple(h[0] - h[1] * 0.4), tuple(h[0] + h[1] * 1.4 + Vector((0, -L if top else L, 0)))], [2.2 if L > 5 else 1.6, 0.12], sub=1, name='t'), lambda m, n: TOOTH, 16)
-CAPM = Matrix.Translation((0, 210, 40)) @ Matrix.Rotation(-0.1, 4, 'X')
-cap, cpaint, brim = rotten_cap([(0, 26), (20, 25), (42, 18), (56, 8), (62, 0), (56, -3), (28, 2), (0, 4)], CAPM, [(0.9, 0.3, 8), (2.7, 0.25, 7), (4.6, 0.35, 9)], seg=48, rim_from=42, rim_to=62)
-HEAD.add(cap, cpaint, 1800)
-pc = cap_spots(HEAD, cap, CAPM, [(0.4, 0.5, 6), (1.6, 0.7, 5), (2.6, 0.4, 6), (3.6, 0.75, 5), (4.8, 0.55, 6), (5.7, 0.8, 4.4)], rim=66)
-for i in range(8):                                                  # the crown: a ring of tall spikes
-    a = i * math.pi / 4 + 0.2; b = CAPM @ Vector((math.cos(a) * 24, 20, math.sin(a) * 24)); o = (CAPM.to_3x3() @ Vector((math.cos(a) * 0.25, 1, math.sin(a) * 0.25))).normalized()
-    L = 26 if i % 2 == 0 else 18
-    HEAD.add(skin([tuple(b - o * 3), tuple(b + o * L * 0.5), tuple(b + o * L)], [5, 3, 0.15], sub=1, name='spike'), lambda m, n: mix(CAP(1), ROOT_D, 0.5), 60)
-drips(HEAD, brim, [0.5, 1.9, 3.1, 4.2, 5.4], 62, CAPM)
-cap_rot(HEAD, pc, CAPM, [(2.0, 0.85, 8), (5.0, 0.7, 7)], rim=66)
-parts.append(HEAD)
-
-export('B_BroodMother', parts, out_path('B_BroodMother'), height=205, lean=0.0)
+    a = 2 * math.pi * i / 11 + 0.28; f = 0.5 + 0.5 * math.sin(a); L = 40 - 12 * f + (i % 2) * 7; b0 = M @ Vector((math.cos(a) * 33, 60, math.sin(a) * 33)); h = pc.ray_cast(b0, Vector((0, -1, 0)), 120)
+    if h[0] is None: continue
+    o = Vector((math.cos(a), 0, math.sin(a))); q = h[0]; HEAD.add(skin([tuple(q - Vector((0, 3, 0)) - o), tuple(q + o * 6 + Vector((0, L * 0.38, 0))), tuple(q + o * 7 + Vector((0, L * 0.72, 0))), tuple(q + o * 2 + Vector((0, L, 0)))], [5.4, 4.0, 2.4, 0.3], sub=1, name='horn'), lambda m, n, y0=q.y, L=L: mix(C(0x4a2c1c), mix(FLESH(0.9), C(0xc8a878), 0.3), max(0, min(1, (m.y - y0) / L))), 54)
+cap_spots(HEAD, cap, M, [(0, 0.0, 8), (0.9, 0.34, 6), (2.2, 0.38, 6.4), (3.5, 0.32, 5.6), (4.8, 0.4, 6)], rim=47, glow=True)
+for a in (0.5, 1.2, 2.0, 2.7, 3.6, 4.4, 5.3): h = pc.ray_cast(M @ Vector((math.cos(a) * 43, -60, math.sin(a) * 43)), Vector((0, 1, 0)), 100); L = 8 + (a * 7) % 8; (h[0] is not None) and HEAD.add(skin([tuple(h[0] + Vector((0, 1.5, 0))), tuple(h[0] - Vector((0, L * 0.6, 0))), tuple(h[0] - Vector((0, L, 0)))], [2.4, 1.4, 1.9], sub=1, name='drip'), flat(OOZE), 26)
+parts.append(HEAD); export('B_BroodMother', parts, out_path('B_BroodMother'), height=205, lean=0.0)

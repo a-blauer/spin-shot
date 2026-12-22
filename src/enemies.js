@@ -339,7 +339,8 @@ export class Enemy {
         if (this.dropTo !== null && this.pos.y > this.dropTo) { this.dropV += 2400 * dt; this.pos.y = Math.max(this.dropTo, this.pos.y - this.dropV * dt); }
         this.puppet.tick(dt, this.feet(), { vel: new THREE.Vector3(), grounded: true });
       }
-      if (this.deathAge > (this.gibbed ? 0.1 : 1.6)) this.remove = true;
+      if (this.bossFall) this.fallApart(dt);
+      else if (this.deathAge > (this.gibbed ? 0.1 : 1.6)) this.remove = true;
       return;
     }
     this.life += dt; this.sinceHit += dt;
@@ -863,14 +864,30 @@ export class Enemy {
     return dealt;
   }
 
+  // a boss on its way down: it bursts here and there along the body, quicker and quicker, and then all at once
+  fallApart(dt) {
+    const G = this.game, at = this.feet(), h = this.puppet.heightCm || 300, r = (this.puppet.bodyR || 100) * 1.1, BP = this.puppet.parts.find((P) => P.role === 'Body' && P.visible), mid = BP ? this.puppet.partWorld(BP) : at, sap = this.sap, gl = sap ? sap.glow : [1, 0.6, 0.3];
+    this.burstT -= dt;
+    if (this.burstT <= 0 && this.deathAge < 1.9) {
+      this.burstT = 0.34 - this.deathAge * 0.12; const p = new THREE.Vector3(mid.x + (Math.random() - 0.5) * 2 * r, Math.max(at.y + 30, mid.y + (Math.random() - 0.4) * h * 0.5), mid.z + (Math.random() - 0.5) * 2 * r);
+      G.fx.withSap(sap, () => { G.fx.gibs(p, this.bodyColor, this.bodyScale * 0.6, 3); G.fx.glowAt(p, gl, 300, 0.2); G.fx.bloodBurst(p, 110, sap ? sap.flesh : undefined); });
+      this.puppet.flashT = 0.04; G.audio.playAt('S_Gib', p, 0.6, 0.8, 0.2);
+    }
+    if (this.deathAge > 2.05) {
+      const p = new THREE.Vector3(mid.x, Math.max(at.y + 60, mid.y), mid.z); this.puppet.visible = false; this.remove = true;
+      G.fx.withSap(sap, () => { G.fx.gibs(p, this.bodyColor, this.bodyScale, 34); G.fx.explosion(p, 330, gl, true); G.fx.bloodBurst(p, 420, sap ? sap.flesh : undefined); G.fx.ring(new THREE.Vector3(p.x, at.y + 4, p.z), 520, gl, 0.5); for (let i = 0; i < 3; i++) { const q = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2 * r, Math.random() * h * 0.4, (Math.random() - 0.5) * 2 * r)); G.fx.explosion(q, 240 + i * 60, [1, 0.6 + Math.random() * 0.25, 0.2]); } G.fx.glowAt(p, gl, 900, 0.35); });
+      G.audio.playAt('S_Gib', p, 1, 0.7, 0.1);
+    }
+  }
   kill(killer, headshot) {
     if (this.dead || (this.remote && !this.netDying)) return;
     this.dead = true;
     if (this.isBoss && this.boss.tier) deathX(this);
     const G = this.game, loc = this.pos.clone();
-    this.gibbed = this.isBoss || this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3);
+    this.bossFall = this.isBoss && this.puppet.is3D && !this.puppet.custom && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
+    this.gibbed = !this.bossFall && (this.isBoss || this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3));
     const hitDir = this.lastHitDir.lengthSq() < 1e-4 ? new THREE.Vector3(0, 1, 0) : this.lastHitDir.clone().normalize();
-    if (headshot && !this.gibbed) {
+    if (headshot && !this.gibbed && !this.bossFall) {
       const headLoc = this.puppet.headWorld();
       const head = this.puppet.popHead();
       if (head) {
@@ -883,6 +900,10 @@ export class Enemy {
       G.fx.withSap(this.sap, () => G.fx.gibs(loc, this.bodyColor, this.bodyScale, this.isBoss ? 34 : this.elite ? 16 : 10));
       this.puppet.visible = false;
       G.audio.playAt('S_Gib', loc, 1, 1, 0.1);
+    } else if (this.bossFall) {
+      G.fx.withSap(this.sap, () => { G.fx.gibs(loc, this.bodyColor, this.bodyScale, 10); G.fx.bloodBurst(loc, 240, this.sap ? this.sap.flesh : undefined); });
+      this.puppet.deathRate = 0.55; this.puppet.startDeath(hitDir); this.burstT = 0.35;
+      G.audio.playAt('S_EnemyDie', loc, 1, 0.55, 0.05); G.audio.playAt('S_BossRoar', loc, 0.8, 0.7);
     } else {
       G.fx.withSap(this.sap, () => { G.fx.fleshHit(loc, hitDir, this.bodyScale, true); G.fx.bloodPool(loc, 110 * this.bodyScale); });
       { const limb = this.puppet.popPart(['ArmFront', 'ArmBack', 'LegFront', 'LegBack']);   // something always comes off

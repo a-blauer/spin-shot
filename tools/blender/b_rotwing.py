@@ -1,106 +1,74 @@
-# The Rotwing (boss, strafe): a dragon in flight, Blight-grown, anatomy kept. A deep chest and ribcage tapering to the
-# hips, forelegs and hind legs tucked up under the body as a flying animal carries them, claws sharp; a long S-curved neck;
-# a long tail ending in a spade of bracket; the head a long skull and snout, heavy brow ridges low over scowling eyes, horns
-# sweeping back, nostrils, the jaw hanging open on rows of teeth; a crest of caps from the head down the neck and spine. The
-# wings: a bat's arm - upper arm to the elbow, forearm to the wrist, a thumb claw at the wrist, four long finger bones
-# spreading from it - with membrane stretched between the fingers (its trailing edge scalloped between the tips), and from
-# the last finger back to the body. Rot: torn holes and olive patches on the membrane, sores on the hide.
-import sys, os, math
+# The Rotwing (boss, strafe; resculpted, NOTES 365): a dragon on the wing, long dead and kept going by the Blight. Deep keel
+# of a chest, ribs pushing at the hide, lit where it has split between them; hind legs trailing, forelegs tucked, talons
+# hooked. A long neck in a strong curve to a narrow wedge of skull: swept horns, scowling brow, jaws agape on ranks of fangs
+# with fire at the back of the throat. Bat's wings as wide as the arena's lane: arm, wrist, a thumb claw and four long
+# fingers, the skin between them veined, holed and torn along its hem. Spines and caps down the back; a spade on the tail.
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-DRG, DRG2, DRGB = C(0xd8ccb0), C(0xb0a284), C(0x8a7a5e)
-hide = lambda m, n: mix(DRG, FLESH(0.8), 0.5) if n.y < -0.4 else DRG
-reset(); parts = []
-
-def crest(P, pts, h0, h1):
+from crack import *
+from bkit import _obj
+reset(); parts = []; rg = random.Random(31)
+H0, H1, H2 = C(0x5a4a44), C(0x2c2226), C(0x80695a); HB = bark(H0, H1, H2, f=(0.06, 0.06, 0.05), seed=371); BB = bark(mix(FLESH(0.8), C(0x8a7458), 0.4), mix(FLESH(0.5), C(0x4a3a2c), 0.5), FLESH(0.95), f=(0.06, 0.04, 0.1), seed=372); BONE = lambda m, n: mix(C(0xd8c8a0), C(0x7a6444), max(0, min(1, 0.4 - n.y * 0.5 + 0.5 * n1(m, 0.1, 3))) * 0.8)
+def hide(m, n): t = max(0, min(1, (-n.y - 0.15 + 0.3 * (n1(m, 0.07, 6) - 0.5)) * 3)); return mix(HB(m, n), BB(m, n), t)
+def spines(P, pj, pts, h0, h1, back=0.7):
     for i, p in enumerate(pts):
-        t = i / max(1, len(pts) - 1); h = h0 + (h1 - h0) * t; b = Vector(p)
-        P.add(skin([tuple(b - Vector((0, 2, 0))), tuple(b + Vector((0, h * 0.6, -2))), tuple(b + Vector((0, h, -4)))], [h * 0.42, h * 0.25, 0.15], sub=1, name='crest'), lambda m, n: CAP(0.85), 24)
-
-TAIL = Part('Tail', [0, 90, -50])
-tp = [(0, 94, -46), (0, 88, -100), (4, 76, -150), (-2, 68, -186)]
-tl, _ = fuse([(skin(tp, [15, 11, 7, 4], sub=2, name='tail'), None)], voxel=0.8, smooth=2, tris=1100, name='tail')
-TAIL.add(tl, hide)
-TAIL.add(fan((-2, 68, -184), [(0, 78, -188), (16, 68, -204), (0, 60, -218), (-16, 68, -204), (0, 78, -188)], t=2.4, scallop=0.0), lambda m, n: CAP(1), 120)
-crest(TAIL, [Vector(tp[0]).lerp(Vector(tp[1]), u) + Vector((0, 12, 0)) for u in (0.2, 0.6)] + [Vector(tp[1]).lerp(Vector(tp[2]), u) + Vector((0, 8, 0)) for u in (0.2, 0.6)] + [Vector(tp[2]).lerp(Vector(tp[3]), 0.4) + Vector((0, 5, 0))], 10, 5)
-parts.append(TAIL)
-
-BODY = Part('Body', [0, 92, 0])
-pieces = [(blob((0, 102, 22), (30, 30, 40), seg=16, name='chest'), hide),
-          (skin([(0, 102, 4), (0, 98, -30), (0, 94, -60)], [27, 23, 18], sub=2, name='belly'), hide),
-          (skin([(0, 110, 50), (0, 120, 74), (0, 124, 96)], [16, 14.5, 13], sub=2, name='neck'), hide)]
+        t = i / max(1, len(pts) - 1); L = h0 + (h1 - h0) * t; h = pj.ray_cast(Vector(p) + Vector((0, 60, 0)), Vector((0, -1, 0)), 90)
+        if h[0] is not None: b = h[0]; P.add(skin([tuple(b - Vector((0, 3, 0))), tuple(b + Vector((0, L * 0.55, -L * 0.2 * back))), tuple(b + Vector((0, L, -L * back)))], [(L * 0.13, L * 0.34), (L * 0.09, L * 0.22), 0.2], sub=1, name='spine'), lambda m, n, y=b.y + L * 0.62: mix(CAP(0.9), H1, 0.15) if m.y < y else BONE(m, n), 36)
+def talon(P, K, c, d, n, L, r, sp=0.45):
+    d = Vector(d).normalized(); sd = Vector((0, 1, 0)).cross(Vector((d.x, 0, d.z)).normalized()).normalized(); E = []
+    for i in range(n): t = (i / (n - 1) * 2 - 1) if n > 1 else 0; v = (d + sd * t * sp).normalized(); K.limb([tuple(c), tuple(Vector(c) + v * L * 0.6 + Vector((0, 2.4, 0))), tuple(Vector(c) + v * L)], [r * 1.2, r, r * 0.8], HB, k=1.5); E.append((Vector(c) + v * L, v))
+    for e, v in E: P.add(skin([tuple(e - v * 2), tuple(e + v * 5 + Vector((0, 0.5, 0))), tuple(e + v * 11 + Vector((0, -7, 0)))], [r * 0.85, r * 0.6, 0.15], sub=1, name='claw'), BONE, 24)
+TAIL = Part('Tail', [0, 90, -50]); K = Clay(1.3); tp = [(0, 96, -44), (0, 91, -86), (5, 80, -130), (-3, 72, -172), (-6, 74, -208)]; K.limb(tp, [17, 12, 8.4, 5.4, 3], hide, k=0); o, p = K.build(900, 'tail'); TAIL.add(o, p); pt = projector(o); spines(TAIL, pt, [tuple(map(float, q)) for q in spline(tp, 3)[1:-2]], 19, 9)
+bm = bmesh.new(); ol = [(0, 0), (7, -9), (24, -13), (31, -27), (18, -31), (9, -44), (0, -64), (-9, -44), (-18, -31), (-31, -27), (-24, -13), (-7, -9)]; vs = [bm.verts.new((-6 + x, 74 + abs(x) * 0.22, -200 + z)) for x, z in ol]; c = bm.verts.new((-6, 78, -224)); [bm.faces.new((c, vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=3); TAIL.add(_obj('spade', bm), lambda m, n: mix(CAP(0.95), H1, 0.2) if abs(m.x + 6) > 5 else H1); parts.append(TAIL)
+BODY = Part('Body', [0, 92, 0]); K = Clay(1.6); K.egg((0, 104, 22), (29, 31, 40), hide, k=0); K.limb([(0, 82, 46), (0, 74, 22), (0, 82, -8)], [8, 10, 6], hide, k=9); K.limb([(0, 106, 6), (0, 100, -28), (0, 97, -58)], [28, 19, 17], hide, k=8); K.limb([(0, 112, 46), (0, 124, 66), (0, 132, 84), (0, 126, 104)], [19, 15.4, 13.4, 12.4], hide, k=9)
 for s in (-1, 1):
-    pieces.append((blob((s * 24, 118, 12), (11, 11, 11), name='wingsock'), hide))
-    pieces.append((skin([(s * 18, 88, 34), (s * 20, 70, 44), (s * 16, 66, 62)], [8, 6, 4.5], sub=1, name='foreleg'), lambda m, n: DRG2))
-    pieces.append((skin([(s * 20, 90, -52), (s * 26, 70, -40), (s * 20, 62, -66)], [11, 7.5, 5], sub=1, name='hindleg'), lambda m, n: DRG2))
-bo, bp = fuse(pieces, voxel=0.8, smooth=2, tris=3800, name='body')
-BODY.add(bo, bp); pj = projector(bo)
-for z in range(40, -64, -10):                                         # belly scales: plates across the underside
-    h = pj.ray_cast(Vector((0, 40, z)), Vector((0, 1, 0)), 120)
-    if h[0] is not None: BODY.add(decal(pj, h[0], h[1], 9, seg=6, rings=1, lift=0.5, squash=(1.6, 0.5)), lambda m, n: mix(DRG, FLESH(0.8), 0.6))
-for x0 in (-1, 1):                                                    # ribs showing down the flanks
-    for z in (36, 24, 12, 0):
-        BODY.add(ribbon(pj, [(x0 * 22, 120, z), (x0 * 30, 104, z - 2), (x0 * 26, 88, z - 4)], 2.4, lambda p, x0=x0: (x0, 0, 0), lift=0.6), lambda m, n: DRG2)
-for s in (-1, 1):                                                     # claws on the tucked feet
-    for k in (-1, 0, 1):
-        for base, d in (((s * 16 + k * 3, 66, 64), (0, -0.4, 1)), ((s * 20 + k * 3.5, 62, -70), (0, -0.4, -1))):
-            b = Vector(base); dd = Vector(d).normalized()
-            BODY.add(skin([tuple(b), tuple(b + dd * 5 + Vector((0, -2, 0))), tuple(b + dd * 8 + Vector((0, -5, 0)))], [2, 1.2, 0.1], sub=1, name='claw'), lambda m, n: DRGB, 12)
-crest(BODY, [(0, 128 - abs(z - 20) * 0.18 + (8 if z > 60 else 0), z) for z in (92, 72, 52, 32, 12, -8, -28, -48)], 12, 7)
-sore(BODY.add, pj, (28, 100, 0), (1, 0, 0), 4, 3)
-rot_patch(BODY.add, pj, (-26, 96, -30), (-1, -0.2, 0), 7, 6, mold=False)
-parts.append(BODY)
-
+    K.egg((s * 23, 122, 12), (13, 13, 17), hide, k=8); K.egg((s * 17, 100, -54), (12, 14, 16), hide, k=7)
+    for i in range(6): z = 44 - i * 10; r = 29 - abs(i - 1.5) * 1.8; K.limb([(s * r * 0.72, 126, z - 3), (s * r * 1.02, 106, z), (s * r * 0.84, 86, z + 4), (s * r * 0.3, 76, z + 7)], [1.8, 2.8, 2.4, 1.6], hide, k=2)
+    for i in (1, 2, 3): z = 39 - i * 10; K.limb([(s * 31, 114, z), (s * 30, 98, z + 2), (s * 24, 86, z + 5)], [1, 3.4, 1], flat(GLOW(0.9)), k=0.8, cut=True)
+b, bp = K.build(3400, 'body'); BODY.add(b, bp); pj = projector(b)
+for i in range(11): t = i / 10; q = Vector(map(float, spline([(0, 0, 112), (0, 0, 60), (0, 0, 10), (0, 0, -60)], 4)[i])); h = pj.ray_cast(Vector((0, 20, q.z)), Vector((0, 1, 0)), 130); w = 9 + 8 * math.sin(math.pi * min(1, t * 1.1)); (h[0] is not None) and BODY.add(skin([(-w, h[0].y + w * 0.34, q.z), (0, h[0].y - 1.2, q.z + 3), (w, h[0].y + w * 0.34, q.z)], [(1.4, 4.4), (2, 6), (1.4, 4.4)], sub=1, name='plate'), lambda m, n: BB(m, n) if n.z < 0.4 else FLESH(1), 60)
+spines(BODY, pj, [(0, 140, z) for z in (98, 82, 66, 50, 34, 18, 2, -14, -30, -46)], 17, 23)
+for s in (-1, 1):
+    K = Clay(1.15); K.limb([(s * 19, 94, 34), (s * 31, 76, 20), (s * 27, 63, 40), (s * 23, 60, 52)], [11, 8.4, 5.6, 4.4], hide, k=0); talon(BODY, K, (s * 23, 59, 53), (s * 0.1, -0.35, 1), 3, 13, 2.8); o, p = K.build(420, 'foreleg'); BODY.add(o, p)
+    K = Clay(1.15); K.limb([(s * 17, 98, -52), (s * 30, 82, -44), (s * 26, 68, -74), (s * 24, 62, -96)], [14, 11, 6.4, 4.8], hide, k=0); talon(BODY, K, (s * 24, 61, -97), (s * 0.1, -0.4, -1), 4, 16, 3.2); o, p = K.build(520, 'hindleg'); BODY.add(o, p)
+grow_mushrooms(BODY, pj, [((16, 134, 0), (0.5, 1, 0), 18, 11), ((20, 128, -12), (0.7, 0.9, -0.1), 12, 8), ((-16, 128, -24), (-0.5, 1, -0.1), 16, 10)]); rot_patch(BODY.add, pj, (-28, 100, -8), (-1, -0.1, 0), 10, 6); sore(BODY.add, pj, (22, 104, -36), (1, 0.1, 0), 6, 3); parts.append(BODY)
 def wing(s):
-    P = Part('WingFront' if s > 0 else 'WingBack', [s * 24, 116, 10])
-    sh, el, wr = Vector((s * 26, 118, 12)), Vector((s * 74, 146, -14)), Vector((s * 116, 150, 14))
-    tips = [Vector((s * 206, 140, -10)), Vector((s * 194, 112, -48)), Vector((s * 160, 84, -74)), Vector((s * 112, 80, -84))]
-    bones = [(skin([tuple(sh), tuple(el)], [8, 6], sub=1, name='humerus'), lambda m, n: DRG2), (skin([tuple(el), tuple(wr)], [6, 4.6], sub=1, name='radius'), lambda m, n: DRG2),
-             (blob(tuple(el), (6.5, 6.5, 6.5), name='elbow'), lambda m, n: DRGB), (blob(tuple(wr), (5.4, 5.4, 5.4), name='wrist'), lambda m, n: DRGB)]
-    for t in tips: bones.append((skin([tuple(wr), tuple(wr.lerp(t, 0.5)), tuple(t)], [3.6, 2.6, 1.0], sub=1, name='finger'), lambda m, n: DRG2))
-    wo, wp = fuse(bones, voxel=0.6, smooth=1, tris=1600, name='armbones')
-    P.add(wo, wp)
-    P.add(skin([tuple(wr), tuple(wr + Vector((s * 4, 6, 8))), tuple(wr + Vector((s * 3, 4, 16)))], [3, 1.8, 0.12], sub=1, name='thumb'), lambda m, n: DRGB, 20)
-    mem = lambda m, n: mix(CAP(0.8), C(0x241a14), 0.15) if (m - wr).length < 40 else CAP(1)
-    P.add(fan(tuple(wr), [tuple(t) for t in tips], t=1.6, scallop=0.16), mem, 400)
-    P.add(fan(tuple(el), [tuple(wr), tuple(tips[3]), (s * 70, 88, -60), (s * 30, 96, -40)], t=1.6), mem, 200)
-    P.add(fan(tuple(sh), [tuple(el), (s * 30, 96, -40)], t=1.6), mem, 80)
-    pm = projector(*[o for o, _ in P.pieces[-3:]])
-    for i, (u, v) in enumerate(((0.55, 0.3), (0.7, 0.65), (0.4, 0.8))):          # rot on the membrane: olive patches with a lit sore
-        c = wr.lerp(tips[1 + i % 3], u).lerp(wr.lerp(tips[i % 3], u), v)
-        P.add(decal(pm, tuple(c), (0, 1, 0.1), 7 + i * 2, seg=16, rings=2, lift=1.2, wobble=0.4, seed=i), lambda m, n: ROT)
-        P.add(decal(pm, tuple(c), (0, 1, 0.1), 3, seg=10, rings=1, lift=1.6), lambda m, n: OOZE)
+    P = Part('WingFront' if s > 0 else 'WingBack', [s * 24, 116, 10]); X = lambda x, y, z: Vector((s * x, y, z)); sh, el, wr = X(24, 122, 12), X(74, 152, -18), X(122, 160, 16); K = Clay(1.3)
+    K.limb([tuple(sh), tuple(sh.lerp(el, 0.45) + X(0, 5, 0)), tuple(el)], [10, 9, 6.4], hide, k=0); K.limb([tuple(el), tuple(el.lerp(wr, 0.4) + X(0, 4, 0)), tuple(wr)], [6.4, 6.4, 4.8], hide, k=2.5); K.egg(tuple(el), (7.6,) * 3, HB, k=3); K.egg(tuple(wr), (6.6,) * 3, HB, k=3)
+    F = [[wr, X(168, 182, 18), X(214, 170, -2), X(246, 138, -28)], [wr, X(164, 170, -12), X(202, 142, -46), X(214, 108, -80)], [wr, X(148, 156, -32), X(168, 126, -78), X(166, 92, -118)], [wr, X(126, 146, -34), X(124, 118, -80), X(110, 90, -122)], [el, X(66, 134, -40), X(52, 112, -72), X(28, 98, -96)]]
+    R = [[4.2, 3.2, 2.3, 0.7], [3.8, 2.9, 2.1, 0.7], [3.6, 2.7, 1.9, 0.7], [3.4, 2.5, 1.8, 0.7]]
+    for f, r in zip(F, R): K.limb([tuple(v) for v in f], r, HB, k=1.6); [K.egg(tuple(f[i]), (r[i] * 1.5,) * 3, HB, k=1.4) for i in (1, 2)]
+    o, p = K.build(1500, 'arm'); P.add(o, p); L = [[Vector(map(float, q)) for q in spline([tuple(v) for v in f], 4)] for f in F]; L[4] = [Vector(map(float, q)) for q in spline([tuple(v) for v in F[4]], 4)]
+    P.add(skin([tuple(wr), tuple(wr + X(3, 9, 9)), tuple(wr + X(8, 8, 21)), tuple(wr + X(12, -2, 27))], [4.4, 3.4, 2, 0.2], sub=1, name='thumb'), BONE, 40); bm = bmesh.new(); NU, NV = 7, 12; holes = {(0, 3, 8), (0, 4, 8), (1, 2, 6), (1, 4, 9), (2, 3, 7), (2, 2, 9), (2, 3, 8), (3, 2, 6), (3, 4, 9), (3, 5, 8)}
+    for g in range(4):
+        A, B = L[g], L[g + 1]; G = []
+        for v in range(NV + 1):
+            row = []
+            for u in range(NU + 1):
+                a = u / NU; hem = 1 - 0.2 * math.sin(math.pi * a) - (0.05 * ((u * 7 + g * 3) % 3) if 0 < u < NU else 0); t = v / NV * hem * (len(A) - 1); i = min(len(A) - 2, int(t)); q = A[i].lerp(A[i + 1], t - i).lerp(B[i].lerp(B[i + 1], t - i), a); row.append(bm.verts.new(q - Vector((0, 11 * math.sin(math.pi * a) * (v / NV) * (1 - 0.35 * v / NV), 0))))
+            G.append(row)
+        for v in range(NV):
+            for u in range(NU):
+                if (g, u, v) in holes: continue
+                bm.faces.new((G[v][u], G[v][u + 1], G[v + 1][u + 1], G[v + 1][u]))
+    # from the last finger's root to the flank: the arm's own skin
+    A = [L[4][i] for i in range(len(L[4]))]; B = [Vector((s * 22, 116 - 14 * i / (len(A) - 1), 6 - 88 * i / (len(A) - 1))) for i in range(len(A))]; G = [[bm.verts.new(a.lerp(b2, u / 4) - Vector((0, 6 * math.sin(math.pi * u / 4) * i / len(A), 0))) for u in range(5)] for i, (a, b2) in enumerate(zip(A, B))]
+    G.insert(0, [bm.verts.new(el.lerp(sh, u / 4)) for u in range(5)]); [bm.faces.new((G[v][u], G[v][u + 1], G[v + 1][u + 1], G[v + 1][u])) for v in range(len(G) - 1) for u in range(4)]
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.3); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.9); fl = [q for l in L[:4] for q in l]
+    def skn(m, n):
+        d = min((m - q).length for q in fl); e = (m - wr).length; v = n1(m, 0.05, 8); c = mix(mix(CAP(0.95), H1, 0.3), mix(CAP(0.55), H1, 0.5), max(0, min(1, v * 1.5 - 0.2))); c = mix(c, H1, max(0, 1 - d / 12) * 0.5); return mix(c, C(0x5a6a24), 0.55) if n1(m, 0.03, 12) > 0.7 else mix(c, C(0x20120e), 0.35 * max(0, e / 130 - 0.5)) if n.y > 0 else mix(c, FLESH(0.8), 0.22)
+    P.add(_obj('skin', bm), skn, 1250); pw = projector(P.pieces[-1][0])
+    for (a, b2, k) in ((0, 1, 0.5), (1, 2, 0.45), (2, 3, 0.55)):                     # veins lit in the skin
+        pts = [L[a][i].lerp(L[b2][i], k + 0.12 * math.sin(i * 1.7)) for i in range(3, len(L[a]) - 3)]; pts = [h[0] for q in pts for h in [pw.ray_cast(q + Vector((0, 40, 0)), Vector((0, -1, 0)), 80)] if h[0] is not None]; len(pts) > 3 and P.add(ribbon(pw, pts, 1.5, lambda p: (0, 1, 0), lift=0.5), flat(GLOW(0.9)))
     return P
 parts += [wing(-1), wing(1)]
-
-EYES = [{'at': [s * 11, 132, 120], 'r': 4.6, 's': s, 'out': [s * 0.7, 0.15, 0.7]} for s in (-1, 1)]
-HEAD = Part('Head', [0, 110, 74], eyes=EYES)
-pieces = [(skin([(0, 116, 78), (0, 126, 94), (0, 130, 110)], [12, 11.5, 11], sub=2, name='neck'), hide),
-          (blob((0, 128, 116), (15, 13, 16), seg=16, name='skull'), hide),
-          (skin([(0, 125, 122), (0, 122, 146), (0, 118, 168)], [(12, 10), (10, 8), (7, 6)], sub=1, name='snout'), hide),
-          (skin([(0, 108, 114), (0, 103, 140), (0, 100, 160)], [(9.5, 5.5), (8, 4), (5, 3)], sub=1, name='jaw'), lambda m, n: DRG2),
-          (skin([(0, 114, 82), (0, 110, 100), (0, 109, 114)], [(11, 9), (10, 8), (9.5, 6)], sub=2, name='throat'), hide)]
-for s in (-1, 1):                                                     # the hinge: cheek muscle from the skull down to the jaw
-    pieces.append((skin([(s * 9, 126, 112), (s * 9, 116, 116), (s * 8.5, 108, 120)], [(4, 5), (4.5, 5), (4, 4)], sub=1, name='cheek'), hide))
+HEAD = Part('Head', [0, 110, 74]); K = Clay(1.15)
+K.limb([(0, 127, 100), (0, 124, 116), (0, 122, 132)], [12.6, 12.4, 12], hide, k=0); K.egg((0, 126, 138), (15.4, 13.4, 17), hide, k=5); K.limb([(0, 127, 146), (0, 124, 164), (0, 121, 184), (0, 119, 196)], [12, 9.4, 7.6, 6], hide, k=5, wide=(1.12, 1, 1)); K.egg((0, 124, 193), (7.6, 5.4, 7), hide, k=3)
+for s in (-1, 1): K.limb([(s * 11, 114, 132), (s * 9, 103, 148), (s * 6, 96, 168), (0, 94, 184)], [6.4, 5.2, 4.4, 3.8], hide, k=4); K.limb([(s * 5, 137, 128), (s * 13, 139, 146), (s * 7, 131, 162)], [4.4, 5.4, 3.2], HB, k=2.6); K.egg((s * 14, 130.5, 150), (5.6, 5, 7), flat(BLACK), k=1.6, cut=True); K.egg((s * 4.4, 127, 199), (1.9, 1.7, 2.6), flat(BLACK), k=0.7, cut=True); K.limb([(s * 13, 120, 130), (s * 19, 117, 118), (s * 26, 118, 104)], [4, 3.4, 0.6], HB, k=2)
+K.limb([(0, 98, 146), (0, 95, 166), (0, 94, 182)], [6, 5.4, 4.4], hide, k=4); K.limb([(0, 111, 134), (0, 108, 160), (0, 107, 198)], [6.6, 7, 7.6], flat(C(0x4a1418)), k=1.6, cut=True)
+o, p = K.build(2300, 'head'); HEAD.add(o, p); HEAD.eyes = [{'at': [s * 12.2, 130.6, 150], 'r': 5.2, 's': s, 'out': [s * 0.82, 0.05, 0.56]} for s in (-1, 1)]; ph = projector(o); HEAD.add(blob((0, 110, 136), (5.4, 5.4, 6), seg=10, name='fire'), flat(GLOW(1)), 40)
 for s in (-1, 1):
-    pieces.append((skin([(s * 14, 138, 112), (s * 10, 136, 128)], [4.4, 3], sub=1, name='brow'), lambda m, n: DRG2))
-ho, hp = fuse(pieces, voxel=0.5, smooth=2, tris=2600, name='head')
-HEAD.add(ho, hp); ph = projector(ho); seat_eyes(EYES, ph, 0.3)
-HEAD.add(blob((0, 111, 140), (8, 4, 24), name='gape'), lambda m, n: MOUTH, 120)
-for i in range(6):                                                    # rows of teeth, top and bottom
-    z = 124 + i * 7.5; w = 8.6 - i * 0.9
-    for s in (-1, 1):
-        HEAD.add(skin([(s * w, 119.5 if i == 0 else 117, z), (s * w * 0.95, 109.5, z + 0.6)], [1.8, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 10)
-        HEAD.add(skin([(s * (w - 1), 101 - i * 0.5, z - 2), (s * (w - 1), 107 - i * 0.5, z - 1.5)], [1.5, 0.1], sub=1, name='t'), lambda m, n: TOOTH, 10)
-def seat(p, k=2.0):
-    """the nearest point of the head's surface to p, sunk k into it (horns and nostrils placed by hand floated, NOTES 105)"""
-    loc, nrm, _, _ = ph.find_nearest(Vector(p)); return tuple(loc - nrm * k)
-for s in (-1, 1):                                                     # horns sweeping back, nostrils
-    HEAD.add(skin([seat((s * 11, 140, 108), 2.5), (s * 17, 148, 94), (s * 22, 154, 82)], [4.4, 2.8, 0.15], sub=1, name='horn'), lambda m, n: DRGB, 40)
-    HEAD.add(skin([seat((s * 13, 128, 104), 2), (s * 17, 130, 96), (s * 20, 132, 88)], [3, 1.8, 0.12], sub=1, name='horn2'), lambda m, n: DRGB, 30)
-    HEAD.add(blob(seat((s * 4, 126, 167), 0.6), (1.8, 1.4, 1.6), name='nostril'), lambda m, n: MOUTH, 12)
-crest(HEAD, [(0, 138 - i * 4, 104 - i * 10) for i in range(3)], 10, 7)
-parts.append(HEAD)
-
-export('B_Rotwing', parts, out_path('B_Rotwing'), height=170)
+    HEAD.add(skin([(s * 9, 135, 128), (s * 15, 145, 112), (s * 21, 152, 92), (s * 23, 152, 72), (s * 20, 146, 56)], [5.4, 4.8, 3.8, 2.4, 0.3], sub=2, name='horn'), BONE, 150); HEAD.add(skin([(s * 13, 127, 124), (s * 22, 131, 110), (s * 29, 130, 94)], [3.6, 2.6, 0.2], sub=1, name='horn2'), BONE, 40)
+    for i in range(10): z = 150 + i * 5; h = ph.ray_cast(Vector((s * (9.6 - i * 0.42), 103, z)), Vector((0, 1, 0)), 40); L = (9.6 if i in (3, 8) else 4.6) + (i % 2); (h[0] is not None) and HEAD.add(skin([tuple(h[0] + Vector((0, 1.6, 0))), tuple(h[0] - Vector((0, L * 0.5, -0.8))), tuple(h[0] - Vector((0, L, 0.6)))], [1.9, 1.3, 0.12], sub=1, name='t'), BONE, 18)
+    for i in range(8): z = 152 + i * 4.4; h = ph.ray_cast(Vector((s * (6.6 - i * 0.4), 108, z)), Vector((0, -1, 0)), 30); L = (8 if i == 6 else 4) + (i % 2); (h[0] is not None) and HEAD.add(skin([tuple(h[0] - Vector((0, 1.4, 0))), tuple(h[0] + Vector((0, L * 0.5, 0.8))), tuple(h[0] + Vector((0, L, -0.4)))], [1.7, 1.2, 0.12], sub=1, name='t'), BONE, 18)
+spines(HEAD, ph, [(0, 130, z) for z in (136, 124, 112)], 11, 15); HEAD.add(skin([(0, 101, 142), (1, 100, 166), (2, 103, 186), (4, 100, 199)], [(3.6, 1.4), (3.2, 1.3), (2.4, 1), 0.3], sub=1, name='tongue'), flat(C(0x8a2a34)), 40); parts.append(HEAD); export('B_Rotwing', parts, out_path('B_Rotwing'), height=170)

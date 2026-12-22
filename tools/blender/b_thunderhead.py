@@ -1,101 +1,47 @@
-# Thunderhead (boss, storm): a storm spirit of the puffballs. A broad angular glaring face - heavy V of a brow, deep-set lit
-# eyes, cheekbones cracked with light, a jagged gaping mouth of teeth - set in a great lion's mane of dark storm-puffballs,
-# faceted and heaped highest over its crown, pale-topped, their pores lit; forked lightning crackling across the mane;
-# chimneys of spore venting on top; under it hang forked bolts of lightning and threads of beaded spore rain.
+# Thunderhead (boss, storm; resculpted, NOTES 365): a thunderstorm in the shape of a puffball. Heaped billows of dark spore
+# cloud, flat-bottomed and towering at the crown like an anvil, flickering inside; through its front a furious face of
+# storm-lit bone, brows like cliffs, cheeks split with lightning, jaws wide on a throat of light. Bolts fork across the
+# billows and hang beneath with a slant of beaded spore rain.
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-STORM, STORM_L, STORM_D = C(0x4a4258), C(0x857c9a), C(0x2a2434)
-reset(); parts = []; rng = random.Random(11)
-
-def bolt(P, start, length, seed, w=2.2, fork=True):
-    r = random.Random(seed); pts = [Vector(start)]
-    for k in range(6):
-        p = pts[-1] + Vector((r.uniform(-9, 9), -length / 6, r.uniform(-6, 6))); pts.append(p)
-    P.add(skin([tuple(p) for p in pts], [w * (1 - 0.6 * k / 6) for k in range(7)], sub=1, name='bolt'), lambda m, n: GLOW(1), 60)
-    if fork:
-        b = pts[2]; q = [b]
-        for k in range(3): q.append(q[-1] + Vector((r.uniform(4, 10) * (1 if seed % 2 else -1), -length / 7, r.uniform(-4, 4))))
-        P.add(skin([tuple(p) for p in q], [w * 0.7, w * 0.5, w * 0.35, w * 0.2], sub=1, name='fork'), lambda m, n: GLOW(1), 30)
-
+from crack import *
+from bkit import _obj
+reset(); parts = []; rg = random.Random(17)
+C0_, C1_, C2_ = C(0x4c4a66), C(0x26243a), C(0x8f8cae)
+def cloud(m, n): v = n1(m, 0.03, 5); t = max(0, min(1, (m.y - 120) / 130)); p = mix(C0_, C2_, max(0, n.y) * (0.35 + 0.5 * t)) if n.y > -0.15 else mix(C0_, C1_, min(1, -n.y * 1.3)); return mix(p, C1_, max(0, min(0.6, (0.45 - v) * 3)))
+BN = bark(mix(CAP(0.9), FLESH(0.4), 0.2), mix(CAP(0.45), C(0x1c0a10), 0.55), mix(CAP(0.95), FLESH(0.9), 0.5), f=(0.05, 0.05, 0.05), seed=301)
+def bolt(P, pts, w, seed, fork=2):
+    """A lightning bolt: a hard-edged zigzag, thin at the end, with forks."""
+    g = random.Random(seed); A = Vector(pts[0]); B = Vector(pts[1]); L = (B - A).length; q = [A]; n = 5
+    for i in range(1, n): q.append(A.lerp(B, i / n) + Vector((g.uniform(-1, 1), g.uniform(-0.3, 0.3), g.uniform(-1, 1))) * L * 0.13)
+    q.append(B); P.add(skin([tuple(v) for v in q], [w * (1 - 0.8 * i / n) for i in range(n + 1)], sub=0, name='bolt'), flat(GLOW(1)), 44)
+    for f in range(fork): i = g.randrange(1, n); d = (B - A).normalized() * L * 0.3 + Vector((g.uniform(-1, 1), 0, g.uniform(-1, 1))) * L * 0.24; m = q[i] + d * 0.5 + Vector((g.uniform(-1, 1), 0, g.uniform(-1, 1))) * L * 0.05; P.add(skin([tuple(q[i]), tuple(m), tuple(q[i] + d)], [w * 0.6, w * 0.4, w * 0.12], sub=0, name='fork'), flat(GLOW(1)), 20)
 TAIL = Part('Tail', [0, 70, 0])
-for i, (x, z) in enumerate(((-34, 10), (30, 18), (0, -16), (-60, -24), (62, -10))):
-    bolt(TAIL, (x, 104, z), 92 + (i % 3) * 18, i + 3)
-for i in range(10):
-    a = i * 2.4; r = 20 + (i % 4) * 16; x, z = math.cos(a) * r, math.sin(a) * r * 0.8; L = 40 + (i % 3) * 16
-    TAIL.add(skin([(x, 106, z), (x + 1, 96 - L, z)], [1.2, 0.5], sub=1, name='rain'), lambda m, n: GLOW(0.6), 20)
-    for k in range(2): TAIL.add(blob((x + 1, 90 - L * (0.4 + k * 0.5), z), (2.2, 3, 2.2), seg=8, name='drop'), lambda m, n: GLOW(1), 12)
+for i, (x, z, L) in enumerate(((-46, 10, 92), (-18, 26, 74), (14, -8, 104), (42, 18, 84), (30, -34, 66), (-34, -30, 78), (0, 44, 58))): bolt(TAIL, ((x, 112, z), (x * 1.18 + 6 * math.sin(i * 2), 112 - L, z * 1.1)), 3.8, i + 3)
+for i in range(24): a = i * 2.39996; r = 18 + 52 * ((i * 5) % 13) / 13; x, z = math.cos(a) * r, math.sin(a) * r; y1 = 74 - (i * 11) % 46; TAIL.add(skin([(x, 108, z), (x - 7, y1, z)], [0.6, 0.45], sub=0, name='rain'), flat(mix(C2_, GLOW(0.5), 0.4)), 8); TAIL.add(lathe([(0, 4.4), (1.9, 0.6), (0, -2.8)], c=(x - 7, y1, z), seg=5, name='drop'), flat(GLOW(1)))
 parts.append(TAIL)
-
-# the mane: storm puffballs heaped round the face and over the crown
-BODY = Part('Body', [0, 120, 0])
-puffs = [((0, 126, -10), (64, 50, 52))]
-for k in range(13):
-    a = k * 2 * math.pi / 13 + 0.12; up = math.sin(a)
-    r = 30 + 8 * max(0, up) + rng.uniform(-3, 3)
-    puffs.append(((math.cos(a) * 74, 140 + up * 60 + max(0, up) * 8, 22 - abs(math.cos(a)) * 8), (r, r * 0.9, r)))
-for x, y, z, r in ((-44, 206, -16, 30), (10, 214, -20, 34), (52, 202, -12, 28), (-20, 190, -48, 28), (30, 186, -50, 28), (-80, 168, -30, 26), (82, 166, -30, 26)):
-    puffs.append(((x, y, z), (r, r * 0.85, r)))
-pieces = [(blob(c, rr, e=0.9, seg=10, rot=(rng.uniform(-0.4, 0.4), rng.uniform(0, 3), rng.uniform(-0.4, 0.4)), name='puff'), None) for c, rr in puffs]
-bo, _ = fuse(pieces, voxel=2.0, smooth=1, tris=0, name='mane')
-deform(bo, lambda v: Vector((v.x, max(v.y, 84 + 0.0006 * (v.x * v.x + v.z * v.z)), v.z)))      # flat and dark beneath
-decimate(bo, 4200)
-def storm(m, n):
-    if n.y < -0.55: return STORM_D
-    if n.y > 0.55: return STORM_L
-    return STORM
-BODY.add(bo, storm); pj = projector(bo)
-for k in range(16):                                                    # lit pores over the puffballs
-    c, rr = puffs[1 + k % (len(puffs) - 1)]; d = (Vector(c) - Vector((0, 126, -10))).normalized() + Vector((0, 0.4, 0.3))
-    h = pj.ray_cast(Vector(c) + d.normalized() * 80, -d.normalized(), 160)
-    if h[0] is not None:
-        BODY.add(decal(pj, h[0], h[1], 4.5, seg=10, rings=1, lift=0.5), lambda m, n: STORM_D)
-        BODY.add(decal(pj, h[0], h[1], 2.6, seg=8, rings=1, lift=0.8), lambda m, n: GLOW(1))
-for k in range(7):                                                     # forked lightning crackling across the mane
-    a = k * 2 * math.pi / 7 + 0.3; pts = []
-    for j in range(5):
-        rr = 46 + j * 13; aa = a + (0.12 if j % 2 else -0.12)
-        c = Vector((math.cos(aa) * rr, 124 + math.sin(aa) * rr * 0.9, 70 - j * 6))
-        h = pj.ray_cast(c + Vector((0, 0, 80)), Vector((0, 0, -1)), 200)
-        if h[0] is not None: pts.append(tuple(h[0]))
-    if len(pts) >= 3: BODY.add(ribbon(pj, pts, 3.4, lambda p: (0, 0.2, 1), lift=1.0), lambda m, n: GLOW(1))
-for x, z, h in ((-30, -20, 16), (20, -30, 22), (46, -4, 12)):         # spore chimneys venting on top
-    hit = pj.ray_cast(Vector((x, 300, z)), Vector((0, -1, 0)), 300)
-    if hit[0] is None: continue
-    b = hit[0] - Vector((0, 3, 0))
-    BODY.add(lathe([(0, h), (5, h), (8, h * 0.5), (10, 0), (0, -2)], seg=8, name='chimney'), lambda m, n: STORM_L, 40); bake_world(transform(BODY.pieces[-1][0], Matrix.Translation(b)))
-    BODY.add(lathe([(0, 1), (5, 0.5), (0, -1)], seg=8, name='vent'), lambda m, n: GLOW(1), 12); bake_world(transform(BODY.pieces[-1][0], Matrix.Translation(b + Vector((0, h, 0)))))
-rot_patch(BODY.add, pj, (-60, 180, 10), (-0.6, 0.7, 0.2), 12, 5)
-rot_patch(BODY.add, pj, (50, 110, -50), (0.7, 0, -0.7), 12, 8)
+BODY = Part('Body', [0, 120, 0]); K = Clay(2.5); K.egg((0, 158, -14), (76, 52, 62), cloud, k=0)
+B = [(-64, 140, 18, 36), (66, 142, 16, 37), (-84, 168, -14, 36), (86, 170, -16, 37), (-58, 196, 14, 38), (58, 198, 12, 39), (0, 214, 14, 42), (-32, 236, -16, 38), (34, 240, -18, 39), (0, 262, -24, 34), (-66, 214, -40, 34), (68, 216, -42, 35), (-40, 152, -62, 40), (42, 156, -64, 41), (0, 188, -72, 44), (0, 138, -60, 36), (-34, 120, 30, 27), (36, 121, 28, 28), (0, 120, -20, 40), (-90, 146, -44, 28), (92, 148, -46, 28), (-20, 284, -26, 23), (22, 280, -20, 22), (-52, 252, -36, 23), (54, 256, -38, 23)]
+for x, y, z, r in B: K.egg((x, y, z), (r, r * 0.9, r), cloud, k=5)
+for i in range(38): x, y, z, r = B[i % len(B)]; d = Vector((rg.uniform(-1, 1), rg.uniform(-0.1, 1), rg.uniform(-1, 1))).normalized(); q = r * rg.uniform(0.34, 0.5); K.egg(tuple(Vector((x, y, z)) + d * r * 0.86), (q, q * 0.9, q), cloud, k=3)
+K.egg((0, 150, 78), (54, 47, 46), flat(C1_), k=8, cut=True)
+K.field(lambda P: P[:, 1] - 104, (-130, 60, -120), (130, 104, 120), None, k=6, cut=True)                                               # a flat base, as a storm has
+b, bp = K.build(6000, 'cloud'); BODY.add(b, lambda m, n: bp(m, n) if m.y > 107 else mix(C1_, GLOW(0.35), 0.35)); pj = projector(b)
+def skinbolt(a, y, da, dy, w, seed):
+    g = random.Random(seed); pts = []; O = Vector((0, 170, -14))
+    for i in range(7): t = i / 6; aa = a + da * t + g.uniform(-0.09, 0.09) * (0 < i < 6); yy = y + dy * t + g.uniform(-6, 6) * (0 < i < 6); d = Vector((math.cos(aa), 0, math.sin(aa))); h = pj.ray_cast(Vector((0, yy, -14)) + d * 170, -d, 170); (h[0] is not None) and pts.append(h[0] + d * 1.2)
+    len(pts) > 3 and BODY.add(skin([tuple(p) for p in pts], [w * (1 - 0.75 * i / len(pts)) for i in range(len(pts))], sub=0, name='arc'), flat(GLOW(1)), 60)
+for i, (a, y, da, dy, w) in enumerate(((0.5, 236, -0.7, -80, 3.6), (2.6, 230, 0.8, -70, 3.6), (4.0, 240, 0.7, -90, 4), (5.4, 226, -0.7, -84, 3.6), (4.8, 190, 0.6, -50, 3), (3.4, 200, -0.5, -66, 3), (6.1, 180, 0.4, -46, 3), (1.57, 262, 0.7, -40, 3))): skinbolt(a, y, da, dy, w, i)
+for i in range(20): a = i * 2.39996; y = 128 + (i * 37) % 130; d = Vector((math.cos(a), 0.2, math.sin(a))).normalized(); h = pj.ray_cast(Vector((0, y, -14)) + d * 170, -d, 170); (h[0] is not None) and h[0].z < 60 and BODY.add(decal(pj, h[0], h[1], 4.6 + i % 3, seg=12, rings=1, lift=0.8, wobble=0.2, seed=i), flat(GLOW(1) if i % 3 == 0 else C1_))
 parts.append(BODY)
-
-# the face: broad, angular, glaring
-EYES = [{'at': [s * 18, 134, 84], 'r': 8.5, 's': s, 'out': [s * 0.3, 0.05, 0.95]} for s in (-1, 1)]
-HEAD = Part('Head', [0, 120, 50], eyes=EYES)
-pieces = [(blob((0, 126, 60), (42, 38, 28), e=0.85, seg=12, name='face'), lambda m, n: CAP(1)),
-          (skin([(-44, 152, 72), (-22, 146, 86), (0, 134, 92), (22, 146, 86), (44, 152, 72)], [8, 10, 9, 10, 8], sub=1, name='brow'), lambda m, n: mix(CAP(1), ROOT_D, 0.45)),
-          (blob((0, 96, 70), (24, 14, 22), e=0.75, seg=12, name='jaw'), lambda m, n: CAP(1))]
-for s in (-1, 1): pieces.append((blob((s * 32, 120, 76), (12, 9, 10), e=0.6, seg=10, rot=(0, 0, s * 0.5), name='cheek'), lambda m, n: CAP(1)))
-ho, hp = fuse(pieces, voxel=1.0, smooth=1, tris=0, name='face')
-cut = blob((0, 106, 96), (22, 10, 22), seg=24, name='mouthcut'); carve(ho, cut)
-decimate(ho, 2400)
-inm = lambda m: (m.x / 24) ** 2 + ((m.y - 106) / 12) ** 2 + ((m.z - 96) / 24) ** 2 < 1.1
-HEAD.add(ho, lambda m, n: MOUTH if inm(m) else hp(m, n)); ph = projector(ho); seat_eyes(EYES, ph, 0.35)
-for i in range(9):
-    x = -16 + i * 4; L = 13 if i in (1, 7) else 8
-    h = ph.ray_cast(Vector((x, 113, 180)), Vector((0, 0, -1)), 200)
-    if h[0] is not None:
-        b = Vector((x, 115.5, h[0].z - 3)); HEAD.add(skin([tuple(b + Vector((0, 1, 0))), tuple(b + Vector((0, -L, 0.8)))], [3.2, 0.12], sub=1, name='t'), lambda m, n: TOOTH, 12)
-    if i % 2 == 1:
-        h = ph.ray_cast(Vector((x + 2, 99, 180)), Vector((0, 0, -1)), 200)
-        if h[0] is not None:
-            b = Vector((x + 2, 96.5, h[0].z - 3)); HEAD.add(skin([tuple(b - Vector((0, 1, 0))), tuple(b + Vector((0, 8, 0.8)))], [2.8, 0.12], sub=1, name='t'), lambda m, n: TOOTH, 12)
-for s in (-1, 1):                                                      # light cracking down the cheekbones
-    HEAD.add(ribbon(ph, [(s * 28, 126, 84), (s * 34, 116, 82), (s * 30, 106, 80), (s * 36, 98, 74)], 2.6, lambda p, s=s: (s * 0.5, 0, 1), lift=0.7), lambda m, n: GLOW(1))
-grow = lambda v: Vector((0, 120, 50)) + (v - Vector((0, 120, 50))) * 1.22 + Vector((0, 16, -8))
-for o in HEAD.pieces: deform(o[0], grow)
-for e in EYES: e['at'] = list(grow(Vector(e['at']))); e['r'] *= 1.2
-parts.append(HEAD)
-
-export('B_Thunderhead', parts, out_path('B_Thunderhead'), height=190)
+HEAD = Part('Head', [0, 120, 50]); K = Clay(1.35)
+K.egg((0, 150, 52), (50, 44, 34), BN, k=0, e=2.5); K.limb([(-56, 194, 52), (-32, 184, 78), (-6, 166, 90)], [8, 14, 9], BN, k=5); K.limb([(56, 194, 52), (32, 184, 78), (6, 166, 90)], [8, 14, 9], BN, k=5); K.limb([(0, 172, 84), (0, 152, 92)], [6, 9], BN, k=5)
+for s in (-1, 1):
+    K.egg((s * 22, 163, 86), (13, 9, 12), flat(C(0x140a12)), k=2.5, cut=True); K.limb([(s * 46, 158, 66), (s * 36, 146, 82), (s * 20, 144, 87)], [9, 10, 6], BN, k=5); K.limb([(s * 50, 166, 40), (s * 66, 176, 26), (s * 76, 194, 20)], [13, 9, 1], BN, k=5)
+    K.limb([(s * 46, 138, 50), (s * 40, 112, 60), (s * 20, 98, 72), (0, 95, 76)], [10, 10, 9.6, 9.6], BN, k=5)
+K.egg((0, 121, 78), (32, 20, 26), flat(C(0x1a0a14)), k=2, cut=True, e=2.3); o, p = K.build(3400, 'mask'); HEAD.add(o, p); ph = projector(o); HEAD.eyes = [{'at': [s * 21, 163, 80], 'r': 9.6, 's': s, 'out': [s * 0.25, 0.0, 0.97]} for s in (-1, 1)]
+HEAD.add(blob((0, 120, 60), (24, 14, 8), seg=16, name='throat'), flat(GLOW(1)), 70)
+for i in range(9): t = i / 8 * 2 - 1; x = 27 * t; L = 17 - 6 * abs(t) + (i % 2) * 4; yb = 121 + 17.5 * math.sqrt(max(0.05, 1 - t * t * 0.9)); yl = 121 - 17.5 * math.sqrt(max(0.05, 1 - t * t * 0.9)); z = 84 - 10 * t * t; HEAD.add(skin([(x, yb + 3, z - 3), (x, yb - L * 0.45, z + 1), (x * 0.96, yb - L, z)], [4, 2.8, 0.2], sub=1, name='t'), flat(C(0xe6dcc4)), 28); (i % 2 == 1) and HEAD.add(skin([(x * 0.94, yl - 3, z - 3), (x * 0.94, yl + L * 0.45, z + 1), (x * 0.92, yl + L * 0.95, z)], [3.8, 2.6, 0.2], sub=1, name='t'), flat(C(0xd8ccae)), 26)
+for s in (-1, 1):
+    for pts, w in (([(s * 30, 152, 92), (s * 34, 144, 92), (s * 30, 138, 92), (s * 36, 126, 92), (s * 33, 112, 84)], 3), ([(s * 14, 190, 92), (s * 17, 181, 92), (s * 12, 176, 92), (s * 16, 170, 92)], 2.4), ([(s * 40, 176, 92), (s * 45, 168, 92), (s * 42, 160, 92)], 2.2)): HEAD.add(ribbon(ph, pts, w * 1.9, lambda p: (0, 0, 1), lift=0.4), flat(C(0x1a0a14))); HEAD.add(ribbon(ph, pts, w, lambda p: (0, 0, 1), lift=0.9), flat(GLOW(1)))
+parts.append(HEAD); export('B_Thunderhead', parts, out_path('B_Thunderhead'), height=190)

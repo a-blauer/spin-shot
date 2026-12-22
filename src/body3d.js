@@ -211,6 +211,15 @@ function growEyes() {
     SCENE.remove(old); old.dispose(); SCENE.add(m); return m; });
   E.cap = cap;
 }
+// the outermost points of a part in 26 directions: enough to lay a body on the floor any way up
+function hullPoints(geo) {
+  const p = geo.getAttribute('position'), out = [], a = p.array, st = Math.max(1, Math.floor(p.count / 2500));
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { if (!x && !y && !z) continue; let b = -1, m = -1e9; for (let i = 0; i < p.count; i += st) { const d = p.getX(i) * x + p.getY(i) * y + p.getZ(i) * z; if (d > m) { m = d; b = i; } } if (b >= 0 && !out.includes(b)) out.push(b); }
+  return out.map((i) => new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)));
+}
+// how a body goes down: the many-legged and the shelled on their backs, beasts on their sides, the rooted and the robed in a heap
+const OVER = new Set(['Cogspider', 'Creeper', 'B_Devourer', 'B_Carapace']), SIDE = new Set(['B_Reaper', 'B_BroodMother']), HEAP = new Set(['B_MirrorQueen', 'WeepingWidow', 'BogToadstool', 'BoilerPuff', 'GlowwormLurker', 'B_Toad']);
+function deathWay(b, c) { return !b.sculpted ? 'fall' : OVER.has(c) ? 'over' : HEAP.has(c) ? 'heap' : b.beast || SIDE.has(c) ? 'side' : b.hasLegs ? 'fall' : b.leanK === 0 ? 'heap' : 'air'; }
 // the lowest points of a part (a band at the bottom of it, thinned to a few) for keepOnFloor()
 function contactPoints(geo) {
   const P = geo.attributes.position, n = P.count; let lo = Infinity; for (let i = 0; i < n; i++) lo = Math.min(lo, P.getY(i));
@@ -333,7 +342,7 @@ const CAPPED = new Set(['Rotcap', 'Inkcap', 'B_BroodMother', 'Sporeling', 'Puffb
 export class Body3D extends Puppet {
   constructor(creature, scale, tint, aura, auraSize) {
     super(creature, scale, tint, aura, auraSize);
-    this.is3D = true; this.creature = creature; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.reachK = BLIGHT.has(creature) ? BLIGHT.get(creature).reach ?? 1 : 1; this.capped = CAPPED.has(creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
+    this.is3D = true; this.creature = creature; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.reachK = BLIGHT.has(creature) ? BLIGHT.get(creature).reach ?? 1 : 1; this.capped = CAPPED.has(creature); this.nod = creature === 'B_MirrorQueen' ? 0.3 : 1; this.deathWay = deathWay(this, creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
     this.kind = SCENE && PARTS ? kindFor(creature) : null;
     this.jointed = !!(this.sculpted && this.kind && this.kind.some((K) => K && K.joint));
     if (!this.kind || !this.kind.some(Boolean)) { this.is3D = false; this.kind = null; return; }   // no art to sculpt from: stay a cut-out
@@ -434,6 +443,7 @@ export class Body3D extends Puppet {
     const sp = Math.hypot(S.vel.x, S.vel.z);
     this.leanF = interpTo(this.leanF || 0, Math.min(1, sp / Math.max(S.speedRef || 200, 1)), dt, 5);
     { const w = S && S.windup || 0; if (w > 0.05 && !this._wound) { this._wound = true; this.hand = Math.random() < 0.5 ? 1 : -1; } else if (w <= 0.01 && this.lunge < 0.1) this._wound = false; }   // which hand it strikes with, picked afresh each time
+    if (this.dying && this.deathRate) this.deathT -= dt * (1 - this.deathRate);   // a boss goes down slowly
     if (this.dying && this.fall === undefined) this.fall = Math.random() < 0.5 ? 1 : -1;
   }
   // where each part is: [pitch (fore and aft, about its pivot), roll (in the plane of the art), lift, scale, push forward]
@@ -466,6 +476,7 @@ export class Body3D extends Puppet {
     let pitch = 0, roll = 0, oz = 0, sc = 1, fwd = 0, yaw = 0;
     switch (P.role) {
       case 'LegFront': case 'LegBack': {
+        if (this.dying && this.deathWay === 'over') { const x = P.rest[0] + P.off[0]; roll = -Math.sign(x || side) * 34 * Math.min(1, this.deathT / 0.7); break; }   // legs up, folding in
         if (S.flying) { pitch = 14 + Math.sin(T * 2 + P.phase) * 8; break; }
         pitch = side * sw * 27 * Math.min(st, 1.1) * Math.min(amp, 1.15); oz = Math.max(0, side * cw) * 9 * st;
         if (P.splay === undefined) P.splay = this.beast && P.size[0] > P.size[1] * 0.75 && Math.abs(P.off[0]) > 10;
@@ -476,6 +487,7 @@ export class Body3D extends Puppet {
         break;
       }
       case 'ArmFront': case 'ArmBack': {
+        if (this.dying && this.deathWay === 'over') { const x = P.rest[0] + P.off[0]; roll = -Math.sign(x || side) * 34 * Math.min(1, this.deathT / 0.7); break; }
         const rk = this.reachK ?? 1, reach = (this.reach || 0) * rk, idle = this.idle || 0;
         // hanging at rest and swaying; up and groping forward on the chase; right back on the wind-up, then down hard
         pitch = -(reach * (58 + side * sw * 16 * amp + Math.sin(T * 2.3 + P.phase) * 6)) + Math.sin(T * 1.7 + P.phase) * 5 * idle + this.twitch * side * 12 * idle;
@@ -501,9 +513,10 @@ export class Body3D extends Puppet {
         break;
       }
       case 'Head': roll = Math.sin(T * 1.3 + P.phase) * 3 + (Math.sin(T * 0.55 + this.seed) * 7 + this.twitch * 14) * (this.idle || 0) - sw * 5 * st + this.hurtT * 10 * (this.hurtSide || 1);
-        pitch = -this.windup * 14 + this.lunge * 18 + this.hurtT * -16 + Math.sin(T * 0.7 + this.seed) * 4 * (this.idle || 0); oz = Math.abs(cw) * 3 * st; sc = 1 + this.lunge * 0.06; break;
+        pitch = (-this.windup * 14 + this.lunge * 18 + this.hurtT * -16) * (this.nod ?? 1) + Math.sin(T * 0.7 + this.seed) * 4 * (this.idle || 0); oz = Math.abs(cw) * 3 * st; sc = 1 + this.lunge * 0.06; break;
       case 'Body': if (!this.jointed) roll = this.bodyRot * 0.25; break;
-      case 'WingFront': case 'WingBack': roll = -side * (Math.sin(T * 11) * 30 - 6); yaw = side * (20 + Math.sin(T * 11) * 16); fwd = -6; break;
+      case 'WingFront': case 'WingBack': { if (this.dying) { const A = Math.min(1, this.deathT / 0.4); roll = side * (-20 + 38 * A); yaw = side * 24 * A; fwd = -6; break; }   // (NOTES 366) a big creature beats its wings slowly, down hard and up soft
+        const big = (this.heightCm || 100) > 220, w = T * (big ? 4.6 : 11), f = big ? Math.sin(w + 0.45 * Math.sin(w)) : Math.sin(w); roll = -side * (f * 30 - 6); yaw = side * ((big ? 6 : 20) + (big ? Math.cos(w) * 9 : f * 16)); fwd = -6; break; }
       case 'Tail': yaw = Math.sin(T * 3.5 + P.phase) * 22 + sw * 16 * st; pitch = 12 + Math.sin(T * 2 + P.phase) * 6; fwd = -8; break;
       default: roll = side * (Math.sin(T * 1.4 + P.phase) * 4 + sw * 6 * st - this.windup * 16 + this.lunge * 10); pitch = -this.windup * 50 + this.lunge * 60 - (this.reach || 0) * 20; fwd = 4; break;
     }
@@ -514,13 +527,26 @@ export class Body3D extends Puppet {
     // the lean into a run, the lunge and the wind-up tip it about its feet (not for a creature rooted in or dragging along the floor: leanK 0)
     let pitch = ((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8 - this.hurtT * 11) * (this.leanK ?? 1), roll = this.bodyRot * 0.45, drop = 0;
 
-    if (this.dying) { const A = Math.min(1, this.deathT / 0.34), e = 1 - (1 - A) * (1 - A); pitch += (this.fall || 1) * -86 * e; roll *= 1 - e; drop = this.deathT > 0.9 ? (this.deathT - 0.9) * 120 : -Math.sin(A * Math.PI) * 14; }
+    let sqH = 1, sqW = 1, e = 0;
+    if (this.dying) {   // (NOTES 366) each goes down its own way: over on its back or face, over on its side, down in a heap, or out of the air
+      const A = Math.min(1, this.deathT / 0.4), B = Math.min(1, Math.max(0, (this.deathT - 0.4) / 0.22)), f0 = this.fall || 1, way = this.deathWay; e = Math.pow(A, 1.7) - Math.sin(B * Math.PI) * 0.05;
+      roll *= 1 - A; pitch *= 1 - A * 0.6; drop = this.deathT > 0.9 && !this.deathRate ? (this.deathT - 0.9) * 130 : 0;
+      if (way === 'side') { roll += f0 * -84 * e; pitch += 5 * e; }
+      else if (way === 'over') { roll += f0 * -168 * e; }
+      else if (way === 'heap') { sqH = 1 - 0.6 * e; sqW = 1 + 0.2 * e; roll += f0 * 9 * e; pitch += 7 * e; }
+      else if (way === 'air') { roll += f0 * -38 * e; pitch += 24 * Math.sin(A * Math.PI) + 8 * e; sqH = 1 - 0.2 * Math.max(0, e - 0.6) * 2.5; sqW = 1 + 0.1 * Math.max(0, e - 0.6) * 2.5; }
+      else pitch += f0 * -86 * e;
+    }
     _e.set(pitch * D2R, this.yaw3, roll * D2R, 'YXZ'); _q.setFromEuler(_e);
-    _p.set(f.x, f.y + (this.offZ || 0) * s - drop, f.z);
-    _s.set(s * this.sqX, s * this.sqZ, s * this.sqX);
+    _p.set(f.x, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z);
+    _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward
     _a.makeTranslation((this.offX || 0), 0, this.lunge * 7 - this.windup * 6); _root.multiply(_a);
+    if (this.dying) {   // it lies on the floor, whatever way up it is
+      let low = 1e9; if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; for (const v of K.hull) low = Math.min(low, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); }
+      const up = low < 1e8 ? f.y - low : 0; _root.elements[13] += (up > 0 ? up : up * Math.min(1, Math.max(0, e))) - drop;
+    }
     return _root;
   }
   partMatrix(P, out) {

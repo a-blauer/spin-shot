@@ -1,67 +1,38 @@
-# The Devourer (boss, devour): a mouth that learned to walk. A great faceted lump of a body, ridged and plated with bark,
-# that is almost all maw: a huge round gape on the front ringed with rows of hooked teeth, its lip crowned with spikes,
-# lit deep inside; small mean eyes up above it; carried low on six thick jointed root legs on sharp root toes.
-import sys, os, math
+# The Devourer (boss, devour; resculpted, NOTES 365): a mouth that learned to walk. A great humped barrel of root-flesh,
+# banded with bark plates and spined down the back, whose whole front is one round maw: a swollen lip, ring behind ring of
+# hooked teeth, a lit gullet, and four short grasping arms of root set round it to push things in. Small mean eyes squint
+# above. Six powerful jointed legs, high-kneed, thorned, on splayed claws.
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-reset(); parts = []
-LEGS = [('LegFront', 56, 30), ('LegBack', 56, -6), ('LegFront', 56, -40), ('LegBack', -56, 30), ('LegFront', -56, -6), ('LegBack', -56, -40)]
-for role, x, z in LEGS:
-    s = 1 if x > 0 else -1; d = Vector((s, 0, z / 70)).normalized()
-    hip = Vector((x, 66, z)); knee = hip + d * 40 + Vector((0, 46, 0)); ank = hip + d * 84 + Vector((0, -52, 0))
-    P, ob = root_leg(s, [x, 64, z], tuple(hip), tuple(knee), tuple(ank), [18, 16, 13], toes=3, toe_len=26, spread=1.0, fwd=tuple(d))
-    P.role = role
-    pl = projector(ob); side = Vector((0, 1, 0)).cross(d).normalized()
-    P.add(ribbon(pl, [tuple(knee.lerp(hip, 0.4) + Vector((0, 4, 0))), tuple(knee + Vector((0, 6, 0))), tuple(knee.lerp(ank, 0.4) + d * 4), tuple(knee.lerp(ank, 0.8) + d * 3)], 3, lambda p, d=d: (d.x, 0.6, d.z), lift=0.7), lambda m, n: ROOT_D)
+from crack import *
+from bkit import _obj
+from shelfkit import fan
+reset(); parts = []; rg = random.Random(7); LEGS6 = [('LegFront', 1, 30, 142, 72), ('LegBack', 1, -6, 158, -6), ('LegFront', 1, -40, 140, -84), ('LegBack', -1, 30, 142, 72), ('LegFront', -1, -6, 158, -6), ('LegBack', -1, -40, 140, -84)]
+R = bark(ROOT, ROOT_D, ROOT_L, f=(0.06, 0.06, 0.03), seed=261); LG = bark(ROOT, ROOT_D, ROOT_L, f=(0.1, 0.04, 0.1), seed=262); PL = bark(C(0x553522), C(0x311e14), C(0x74513a), f=(0.05, 0.05, 0.09), seed=263); CLAW = flat(C(0x22160f)); LIP = bark(mix(FLESH(0.8), C(0x8a5a48), 0.4), mix(FLESH(0.4), C(0x4a2a22), 0.6), FLESH(0.95), f=(0.08, 0.08, 0.08), seed=264)
+BODY = Part('Body', [0, 70, 0]); K = Clay(1.9)
+K.limb([(0, 88, -92), (0, 100, -66), (0, 110, -34), (0, 110, 0), (0, 104, 34)], [22, 44, 60, 68, 64], R, k=0, wide=(1.1, 0.94, 1)); K.egg((0, 78, -10), (54, 30, 62), R, k=12)
+for i, (y, z, w, r) in enumerate(((176, 30, 58, 12), (180, 8, 64, 13), (176, -15, 62, 13), (166, -38, 54, 12), (150, -60, 44, 11), (130, -80, 32, 9))):                     # plates lapping down the back
+    K.limb([(-w * 1.12, y - 62, z + 6), (-w * 0.94, y - 30, z), (-w * 0.5, y - 8, z - 4), (0, y, z - 6), (w * 0.5, y - 8, z - 4), (w * 0.94, y - 30, z), (w * 1.12, y - 62, z + 6)], [3, r * 0.8, r, r * 1.06, r, r * 0.8, 3], PL, k=2.2)
+K.limb([(0, 104, 12), (0, 104, 140)], [54, 58], flat(C(0x2a0c0e)), k=2, cut=True)                                                  # the hollow the maw is set in
+b, bp = K.build(3600, 'body'); BODY.add(b, bp); pj = projector(b)
+for i, (y, z, L) in enumerate(((186, 26, 26), (191, 3, 34), (187, -20, 32), (177, -43, 28), (161, -65, 24), (139, -85, 18))):
+    for x, k in ((0, 1), (-26, 0.7), (26, 0.7)): h = pj.ray_cast(Vector((x, y + 40, z)), Vector((0, -1, 0)), 100); (h[0] is not None) and BODY.add(skin([tuple(h[0] - h[1] * 4), tuple(h[0] + h[1] * L * 0.42 * k), tuple(h[0] + h[1] * L * 0.85 * k + Vector((0, 0, -L * 0.42 * k)))], [7 * k + 1, 4.2 * k, 0.3], sub=1, name='spine'), flat(mix(ROOT_D, BLACK, 0.3)), 40)
+sore(BODY.add, pj, (66, 96, 4), (1, 0, 0), 7, 5); sore(BODY.add, pj, (-60, 120, -30), (-1, 0.3, 0), 6, 9); rot_patch(BODY.add, pj, (-50, 140, 10), (-0.8, 0.7, 0), 14, 3); rot_patch(BODY.add, pj, (40, 130, -50), (0.7, 0.6, -0.3), 12, 6); grow_mushrooms(BODY, pj, [((44, 160, 14), (0.6, 1, 0), 18, 12), ((52, 150, 2), (0.9, 0.8, 0), 12, 9), ((-40, 166, -26), (-0.5, 1, 0), 20, 13), ((-20, 160, -58), (-0.2, 1, -0.3), 13, 9)])
+E = []
+for x, y, r in ((-30, 172, 8.5), (30, 172, 8.5), (-50, 156, 6), (50, 156, 6)):
+    s = 1 if x > 0 else -1; d = Vector((s * 0.4, 0.45, 0.8)).normalized(); h = pj.ray_cast(Vector((x, y, 34)) + d * 60, -d, 90); c = (h[0] if h[0] is not None else Vector((x, y, 60))) + d * 1; k = Clay(0.95); k.egg(tuple(c - d * r * 0.3), (r * 1.7, r * 1.5, r * 1.5), PL, k=0); k.limb([(c.x - r * 1.5, c.y + r * 0.9 + (-s) * r * 0.3, c.z + r * 0.4), (c.x, c.y + r * 1.15, c.z + r * 0.9), (c.x + r * 1.5, c.y + r * 0.9 + s * r * 0.3, c.z + r * 0.4)], [r * 0.4, r * 0.62, r * 0.4], PL, k=r * 0.4); f = Vector((s * 0.22, 0.12, 0.97)).normalized(); k.egg(tuple(c + f * r * 1.25), (r * 1.15, r * 0.9, r), flat(BLACK), k=0.8, cut=True); o, p = k.build(230); BODY.add(o, p); E.append({'at': [*(c + f * r * 0.62)], 'r': r, 's': s, 'out': [*f]})
+BODY.eyes = E; parts.append(BODY)
+for role, s, hz, fx, fz in LEGS6:
+    K = Clay(1.35); hp = (s * 50, 74, hz); kn = (s * (54 + (fx - 54) * 0.46), 122, hz + (fz - hz) * 0.5); an = (s * (fx - 9), 40, hz + (fz - hz) * 0.92); ft = (s * fx, 10, fz)
+    K.limb([hp, lerp(add3(hp, (0, 18, 0)), kn, 0.5), kn], [17, 14.5, 11.5], LG, k=0); K.egg(kn, (13.5, 13.5, 13.5), LG, k=6); K.limb([kn, lerp(kn, an, 0.36), an], [11, 12, 7.6], LG, k=2); K.egg(an, (8.8, 8.8, 8.8), LG, k=4); K.limb([an, ft], [7.6, 6], LG, k=2)
+    o, p = K.build(900); P = Part(role, [s * 56, 64, hz]); P.add(o, p); pl = projector(o); d = Vector((ft[0] - hp[0], 0, ft[2] - hp[2])).normalized(); sd = Vector((-d.z, 0, d.x))
+    for q in (-1, 0, 1): P.add(skin([tuple(Vector(ft) + Vector((0, 4, 0))), tuple(Vector((ft[0], 8, ft[2])) + d * 7 + sd * q * 7), tuple(Vector((ft[0], 0.6, ft[2])) + d * (17 - abs(q) * 2) + sd * q * 16)], [5.8, 4.4, 0.3], sub=1, name='toe'), CLAW, 36)
+    for t, L in ((0.0, 24), (0.18, 17), (-0.16, 15)): c = Vector(kn) + d * t * 50; u = (Vector((0, 1, 0)) + d * (0.35 + t)).normalized(); h = pl.ray_cast(c + u * 40, -u, 50); (h[0] is not None) and P.add(skin([tuple(h[0] - u * 3), tuple(h[0] + u * L * 0.5), tuple(h[0] + u * L - d * 5)], [4.8, 2.9, 0.25], sub=1, name='thorn'), flat(ROOT_D), 32)
     parts.append(P)
-
-EYES = [{'at': [s * 26, 172, 92], 'r': 7.5, 's': s, 'out': [s * 0.35, 0.65, 0.7]} for s in (-1, 1)]
-BODY = Part('Body', [0, 70, 0], eyes=EYES)
-pieces = [(blob((0, 110, -6), (96, 80, 100), e=0.8, seg=12, name='body'), lambda m, n: ROOT if n.y > -0.4 else ROOT_D)]
-pieces += [(blob((x, 66, z), (22, 20, 22), name='sock'), lambda m, n: ROOT_D) for _, x, z in LEGS]
-for s in (-1, 1): pieces.append((blob((s * 26, 180, 86), (14, 5, 9), rot=(0.4, 0, -s * 0.12), name='brow'), lambda m, n: ROOT_D))
-bo, bp = fuse(pieces, voxel=1.6, smooth=1, tris=0, name='body')
-carve(bo, blob((0, 110, 120), (60, 56, 60), seg=32, name='gape'))     # the maw takes the whole front
-decimate(bo, 5000)
-def body_paint(m, n):
-    if m.z > 60 and math.hypot(m.x, m.y - 110) < 58 and n.z < 0.5: return MOUTH
-    return bp(m, n)
-BODY.add(bo, body_paint); pj = projector(bo); seat_eyes(EYES, pj, 0.3)
-for k in range(10):                                                   # bark plates over the back
-    a = k * 0.6 + 2.0; c = Vector((math.cos(a) * 70, 150 + (k % 3) * 14, math.sin(a) * 70 - 20))
-    h = pj.ray_cast(c + (c - Vector((0, 110, -6))).normalized() * 40, -(c - Vector((0, 110, -6))).normalized(), 120)
-    if h[0] is not None: BODY.add(decal(pj, h[0], h[1], 16, seg=6, rings=1, lift=1.2, wobble=0.1, seed=k), lambda m, n: ROOT_D)
-for i, (a, y) in enumerate(((2.6, 130), (3.8, 160), (5.2, 120))):
-    rot_patch(BODY.add, pj, (math.cos(a) * 96, y, math.sin(a) * 96), (math.cos(a), 0.3, math.sin(a)), 15, 3 + i * 3)
-sore(BODY.add, pj, (-80, 90, 40), (-0.9, 0, 0.4), 8, 20)
-grow_mushrooms(BODY, pj, [((-30, 190, -30), (-0.3, 1, -0.2), 14, 11), ((20, 192, -50), (0.2, 1, -0.4), 11, 9), ((40, 180, -10), (0.4, 1, 0), 9, 8)], glow_spots=True)
-parts.append(BODY)
-
-HEAD = Part('Head', [0, 100, 50])
-lip = lathe([(50, 8), (60, 5), (64, 0), (62, -6), (52, -8)], seg=20, name='lip')
-lip.matrix_world = Matrix.Translation((0, 110, 128)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(lip)
-HEAD.add(lip, lambda m, n: mix(FLESH(0.6), ROOT_D, 0.6) if n.z > 0.2 else ROOT_D, 700)
-# the throat: an open funnel going down to a lit back, its rings of teeth set in its wall (it was a solid plug, and the
-# inner rings sat shut inside it, NOTES 105)
-gw = lathe([(50, 2), (58, 2), (30, -34), (22, -34), (50, 2)], seg=24, name='gullet')
-gw.matrix_world = Matrix.Translation((0, 110, 126)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(gw)
-gwo, _ = fuse([(gw, None)], voxel=0.8, smooth=1, tris=1000, name='gullet')
-def gpaint(m, n):
-    if n.x * m.x + n.y * (m.y - 110) > 0: return ROOT_D                       # its outside, hidden in the body
-    return mix(MOUTH, GLOW(0.6), max(0.0, min(1.0, (94 - m.z - 20) / 14)))       # dark at the lip, lit deep down (z after the maw is set back 32)
-HEAD.add(gwo, gpaint, 1000)
-th_ = lathe([(0, -30), (24, -31), (24, -36), (0, -37)], seg=18, name='throat')
-th_.matrix_world = Matrix.Translation((0, 110, 126)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(th_)
-HEAD.add(th_, lambda m, n: GLOW(1) if math.hypot(m.x, m.y - 110) < 14 else MOUTH, 120)
-for ring, (R, z, L, n) in enumerate(((52, 126, 26, 16), (38.5, 112, 18, 13), (26.5, 98, 12, 10))):
-    for i in range(n):
-        a = i * 2 * math.pi / n + ring * 0.2; c = Vector((math.cos(a) * R, 110 + math.sin(a) * R, z)); inw = Vector((-math.cos(a), -math.sin(a), 0.25)).normalized()
-        HEAD.add(skin([tuple(c - inw * 2), tuple(c + inw * L * 0.6 + Vector((0, 0, 3))), tuple(c + inw * L)], [6.5 - ring * 1.2, 3.8, 0.15], sub=1, name='t'), lambda m, n: TOOTH, 20)
-for i in range(16):
-    a = i * math.pi / 8 + 0.1; b = Vector((math.cos(a) * 63, 110 + math.sin(a) * 63, 128)); o = Vector((math.cos(a), math.sin(a), 0.5)).normalized()
-    HEAD.add(skin([tuple(b - o * 3), tuple(b + o * 9), tuple(b + o * 17)], [5, 3, 0.15], sub=1, name='spike'), lambda m, n: ROOT_D, 30)
-for o in HEAD.pieces: deform(o[0], lambda v: v - Vector((0, 0, 32)))     # the maw set into the front of the body
-parts.append(HEAD)
-
-export('B_Devourer', parts, out_path('B_Devourer'), height=170)
+HEAD = Part('Head', [0, 100, 50]); D = Vector((0, 0.05, 1)).normalized()
+def ex(K, pos):
+    for i in range(4):                                                    # the arms round it that push things in
+        a = math.pi * (0.25 + 0.5 * i); K.limb([tuple(pos(a, 60, -4)), tuple(pos(a, 80, 14)), tuple(pos(a, 82, 40)), tuple(pos(a, 62, 58))], [13, 10, 7.6, 4.6], R, k=5)
+        for q in (-0.16, 0, 0.16): K.limb([tuple(pos(a, 64, 56)), tuple(pos(a + q, 50, 68)), tuple(pos(a + q * 1.2, 36, 68))], [4, 3, 1], R, k=1.4)
+maw(HEAD, (0, 104, 64), D, 58, 4, (C(0x8a3a34), C(0x2a0c0e)), LIP, R, seed=0.1, tris=3600, voxel=1.9, n0=21, L0=22, extra=ex, thick=0.2)
+parts.append(HEAD); export('B_Devourer', parts, out_path('B_Devourer'), height=170)

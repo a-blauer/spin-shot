@@ -1,71 +1,38 @@
-# The Leviathan (boss, ward): what lives under everything, one head pushed up into the room. A vast faceted dome folded
-# and ridged like a brain, a ring of five scowling eyes round its brow under a heavy ridge; under it a huge round maw ringed
-# with rings of hooked teeth, lit deep inside, its lip crowned with spikes; round its base a fringe of thick root
-# tentacles curling over the floor to sharp points. Rotting: sores and olive rot over the dome.
+# The Kraken (boss, ward; resculpted, NOTES 365): what lives under everything, one head pushed up into the room. A vast
+# mantle swept up and back into a crest, folded and pored like coral, a row of five scowling eyes under a heavy ridge; under
+# them a round maw full of hooked teeth; and round it all eight great suckered arms of root rising out of the broken floor,
+# curling at the tips. Rotting: sores and olive rot over the mantle.
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *
-
-reset(); parts = []; rng = random.Random(9)
-EYES = [{'at': [x, 178 - abs(x) * 0.3, 92 - abs(x) * 0.5], 'r': 9 if x == 0 else 7, 's': -1 if x < 0 else 1, 'out': [x / 60, 0.1, 1]} for x in (-40, -20, 0, 20, 40)]
-BODY = Part('Body', [0, 120, 0], eyes=EYES)
-dome = lathe([(0, 238), (36, 234), (68, 218), (90, 192), (104, 160), (110, 124), (114, 84), (122, 40), (134, 10), (138, 0), (0, 0)], seg=18, name='dome')
-GROOVE, FOLD = mix(CAP(1), C(0x2a1a22), 0.55), mix(CAP(1), C(0xe8c8c0), 0.35)
-pieces = [(dome, lambda m, n: GROOVE)]
-for k in range(64):                                                   # the folds: thick winding ridges over the top
-    a0 = rng.uniform(0, 2 * math.pi); el0 = rng.uniform(-0.45, 1.45); pts = []
-    for j in range(6):
-        a = a0 + j * rng.uniform(0.12, 0.3) * (1 if k % 2 else -1); el = el0 + math.sin(j * 1.3 + k) * 0.18
-        r = 112 * math.cos(max(0, el) * 0.75) + (6 if el < 0 else 0); y = 110 + 124 * math.sin(el * 0.75 + 0.1)
-        pts.append((math.cos(a) * r, min(y, 238), math.sin(a) * r))
-    if any(p[2] > 40 and 140 < p[1] < 210 and abs(p[0]) < 70 for p in pts): continue     # keep the brow and eyes clear
-    pieces.append((skin(pts, [12] * len(pts), sub=1, name='fold'), lambda m, n: FOLD))
-pieces.append((skin([(-62, 186, 64), (-30, 196, 84), (0, 198, 92), (30, 196, 84), (62, 186, 64)], [10, 12, 12, 12, 10], sub=1, name='brow'), lambda m, n: mix(CAP(1), ROOT_D, 0.4)))
-pieces.append((blob((0, 110, 60), (60, 50, 50), name='mawsock'), lambda m, n: FLESH(0.85)))
-bo, bp = fuse(pieces, voxel=1.8, smooth=1, tris=0, name='dome')
-deform(bo, lambda v: Vector((v.x, max(v.y, 0), v.z)))
-decimate(bo, 6500)
-def dome_paint(m, n):
-    if m.y < 30: return ROOT_D
-    return bp(m, n)
-BODY.add(bo, dome_paint); pj = projector(bo); seat_eyes(EYES, pj, 0.3)
-for i, (a, y, r) in enumerate(((2.0, 200, 14), (3.4, 150, 16), (4.4, 210, 12), (5.6, 130, 14), (1.0, 120, 12))):
-    rr = 100 * math.cos((y - 120) / 140); rot_patch(BODY.add, pj, (math.cos(a) * rr, y, math.sin(a) * rr), (math.cos(a), (y - 120) / 100, math.sin(a)), r, 3 + i * 3)
-for k in range(10):                                                   # slabs of floor tipped up where it broke through
-    a = k * 2 * math.pi / 10 + 0.15; r = 132 + (k % 3) * 10
-    ch = blob((math.cos(a) * r, 4, math.sin(a) * r), (22, 7, 14), rot=(0.5 * math.sin(a), -a, 0.4 * math.cos(a)), e=0.4, name='slab')
-    bake_world(ch); deform(ch, lambda v: Vector((v.x, max(v.y, 0), v.z)))
-    BODY.add(ch, lambda m, n: C(0x3c3a3e) if n.y > 0.3 else C(0x2a282c), 40)
-sore(BODY.add, pj, (-80, 120, 40), (-0.8, 0, 0.5), 9, 30)
-sore(BODY.add, pj, (70, 170, -40), (0.7, 0.5, -0.4), 7, 33)
-for i in range(11):                                                   # root tentacles curling out over the floor
-    a = i * 2 * math.pi / 11 + 0.4
-    if math.sin(a) > 0.75: continue
-    d = Vector((math.cos(a), 0, math.sin(a))); side = Vector((-d.z, 0, d.x)) * (1 if i % 2 else -1)
-    pts = [d * 92 + Vector((0, 26, 0)), d * 122 + Vector((0, 14, 0)) + side * 6, d * 150 + Vector((0, 8, 0)) + side * 16, d * 168 + Vector((0, 14, 0)) + side * 24, d * 170 + Vector((0, 26, 0)) + side * 18]
-    t, _ = fuse([(skin([tuple(p) for p in pts], [16, 12, 8, 5, 2], sub=2, name='tentacle'), None)], voxel=1.0, smooth=2, tris=0, name='tentacle')
-    deform(t, lambda v: Vector((v.x, max(v.y, 0), v.z)))
-    sharpen(t, pts[3], pts[4] + (pts[4] - pts[3]).normalized() * 6, 6)
-    BODY.add(t, lambda m, n: ROOT if n.y > -0.2 else ROOT_D, 360)
-parts.append(BODY)
-
-HEAD = Part('Head', [0, 100, 40])
-lip = lathe([(28, 6), (38, 4), (42, 0), (40, -6), (30, -8)], seg=16, name='lip')
-lip.matrix_world = Matrix.Translation((0, 110, 100)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(lip)
-HEAD.add(lip, lambda m, n: mix(FLESH(0.6), ROOT_D, 0.55) if n.z > 0.2 else ROOT_D, 600)
-gul = lathe([(0, 2), (30, 1), (18, -26), (0, -30)], seg=16, name='gullet')
-gul.matrix_world = Matrix.Translation((0, 110, 100)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); bake_world(gul)
-HEAD.add(gul, lambda m, n: GLOW(1) if math.hypot(m.x, m.y - 110) < 12 else MOUTH, 200)
-HEAD.add(blob((0, 110, 56), (36, 34, 20), name='throat'), lambda m, n: MOUTH, 300)
-for ring, (R, z, L, n) in enumerate(((30, 102, 15, 14), (21, 94, 11, 12), (12, 86, 7, 9))):
-    for i in range(n):
-        a = i * 2 * math.pi / n + ring * 0.25; c = Vector((math.cos(a) * R, 110 + math.sin(a) * R, z)); inw = Vector((-math.cos(a), -math.sin(a), -0.5)).normalized()
-        HEAD.add(skin([tuple(c - inw * 2), tuple(c + inw * L * 0.6 + Vector((0, 0, 2))), tuple(c + inw * L)], [4.2 - ring * 0.8, 2.4, 0.15], sub=1, name='t'), lambda m, n: TOOTH, 20)
-for i in range(12):
-    a = i * math.pi / 6 + 0.1; b = Vector((math.cos(a) * 41, 110 + math.sin(a) * 41, 100)); o = Vector((math.cos(a), math.sin(a), 0.6)).normalized()
-    HEAD.add(skin([tuple(b - o * 3), tuple(b + o * 10), tuple(b + o * 19)], [5, 3, 0.15], sub=1, name='spike'), lambda m, n: ROOT_D, 30)
-for o in HEAD.pieces: deform(o[0], lambda v: Vector((0, 116, 100)) + (v + Vector((0, 6, 24)) - Vector((0, 116, 100))) * 1.25)   # the maw pushes out of the dome, huge
-HEAD.add(skin([(0, 116, 60), (0, 116, 86), (0, 116, 112)], [40, 38, 36], sub=2, name='neck'), lambda m, n: mix(FLESH(0.6), ROOT_D, 0.55), 300)
-parts.append(HEAD)
-
-export('B_Leviathan', parts, out_path('B_Leviathan'), height=200, lean=0.0)
+from crack import *
+from bkit import _obj
+reset(); parts = []; rg = random.Random(11)
+A0, A1, A2 = mix(CAP(0.82), C(0x3a1a20), 0.25), mix(CAP(0.4), C(0x1c0c12), 0.6), mix(CAP(0.9), FLESH(0.7), 0.42); SKN = bark(A0, A1, A2, f=(0.045, 0.02, 0.045), seed=271); TN = bark(A0, A1, A2, f=(0.07, 0.07, 0.07), seed=272); PAL = bark(mix(FLESH(0.86), C(0x9a6a5a), 0.25), mix(FLESH(0.45), C(0x4a2a28), 0.55), FLESH(1.0), f=(0.07, 0.07, 0.07), seed=273); EARTH = [C(0x4c4850), C(0x5c5862), C(0x3a363e)]
+BODY = Part('Body', [0, 120, 0]); K = Clay(2.2)
+K.limb([(0, 6, -8), (0, 60, -8), (0, 124, -10), (0, 176, -26), (0, 212, -56), (0, 232, -92)], [76, 80, 84, 70, 48, 20], SKN, k=0, wide=(1.1, 1, 0.95))
+for s in (-1, 1):
+    for i in range(4): K.limb([(s * (16 + i * 17), 150 + i * 4, 60 - i * 14), (s * (20 + i * 17), 186 - i * 4, 30 - i * 16), (s * (15 + i * 12), 212 - i * 8, -22 - i * 12), (s * (8 + i * 6), 226 - i * 6, -66 - i * 4)], [5, 8.6, 8, 3], SKN, k=4)                                                 # folds sweeping up the mantle
+    K.limb([(s * 74, 172, -30), (s * 108, 184, -52), (s * 118, 172, -84), (s * 90, 152, -80)], [16, 11, 7, 5], TN, k=8, wide=(1, 1.5, 1))
+K.limb([(-62, 160, 52), (-38, 176, 74), (0, 183, 82), (38, 176, 74), (62, 160, 52)], [8, 12, 13, 12, 8], SKN, k=6)                                                     # the ridge over its eyes
+EY = [(0, 162, 80, 10.5), (-24, 160, 75, 8.6), (24, 160, 75, 8.6), (-46, 152, 62, 7), (46, 152, 62, 7)]
+for x, y, z, r in EY: K.egg((x, y, z + 5), (r * 1.2, r * 0.95, r * 1.1), flat(BLACK), k=2, cut=True)
+K.bump(lambda P: np.maximum(0, noise3(P, 0.09, 4) - 0.62) * 13)
+K.limb([(0, 98, 26), (0, 98, 140)], [38, 42], flat(C(0x240a10)), k=2, cut=True)
+b, bp = K.build(5200, 'body', floor=0.4); BODY.add(b, bp); pj = projector(b); BODY.eyes = [{'at': [x, y, (pj.ray_cast(Vector((x, y, 200)), Vector((0, 0, -1)), 200)[0] or Vector((0, 0, z))).z + r * 0.35], 'r': r, 's': -1 if x < 0 else 1, 'out': [x / 70, 0.0, 1]} for x, y, z, r in EY]
+for i in range(26):
+    a = rg.uniform(0, 6.28); y = rg.uniform(120, 215); d = Vector((math.cos(a), 0.35, math.sin(a))).normalized()
+    if d.z > 0.35: continue
+    h = pj.ray_cast(Vector((0, y, -30)) + d * 160, -d, 170); (h[0] is not None) and (BODY.add(decal(pj, h[0], h[1], 6 + i % 4, seg=12, rings=1, lift=0.5, wobble=0.2, seed=i), flat(A1)), BODY.add(decal(pj, h[0], h[1], 3.4 + i % 3, seg=10, rings=1, lift=0.9, wobble=0.2, seed=i), flat(GLOW(1))))
+sore(BODY.add, pj, (70, 120, 30), (0.9, 0, 0.4), 8, 5); rot_patch(BODY.add, pj, (-70, 110, 20), (-0.9, 0, 0.4), 16, 7); rot_patch(BODY.add, pj, (40, 200, -40), (0.6, 0.7, 0), 13, 3)
+for i in range(8):                                                       # the arms
+    a = math.pi / 2 + (i + 0.5) * math.pi / 4; c, s = math.cos(a), math.sin(a); f = abs(math.cos(a)); up = (62, 34, 78, 46)[i % 4] if s < 0.8 else 26; t = 1 if i % 2 else -1; u = (-s * t, c * t)
+    P = [(c * 62, 26, -8 + s * 58), (c * 104, 13, -8 + s * 94), (c * 142 + u[0] * 14, 12, -8 + s * 128 + u[1] * 14), (c * 172 + u[0] * 40, up * 0.55, -8 + s * 154 + u[1] * 40), (c * 176 + u[0] * 62, up, -8 + s * 158 + u[1] * 62), (c * 156 + u[0] * 66, up * 1.02, -8 + s * 140 + u[1] * 66), (c * 150 + u[0] * 50, up * 0.78, -8 + s * 134 + u[1] * 50)]; Rr = [25, 20, 16, 12, 9, 6, 2.6]; K = Clay(1.7); K.limb(P, Rr, TN, k=0, n=5); o, p = K.build(620, floor=0.4); BODY.add(o, p); po = projector(o); SP, SR = spline(P, 4), spline(Rr, 4)
+    for q in range(4, len(SP) - 2, 2):
+        T = Vector(map(float, SP[q + 1] - SP[q - 1])).normalized(); side = Vector((0, 1, 0)).cross(T).normalized()
+        for k in (-1, 1): d = (side * k * 0.75 + Vector((0, -0.25 if q < 12 else 0.4, 0)) + Vector((-c, 0, -s)) * 0.4).normalized(); h = po.ray_cast(Vector(map(float, SP[q])) + d * 40, -d, 44); r = float(SR[q]) * 0.36; (h[0] is not None) and h[0].y > 1.5 and BODY.add(decal(po, h[0], d, max(1.8, r), seg=10, rings=1, lift=0.6), flat(FLESH(0.95)))
+for i in range(20): a = i * 0.314 + rg.uniform(-0.1, 0.1); r = rg.uniform(86, 112); s2 = rg.uniform(10, 20); o = blob((math.cos(a) * r, rg.uniform(2, 7), -8 + math.sin(a) * r * 0.92), (s2, s2 * 0.42, s2 * 0.8), e=0.5, rot=(rg.uniform(-0.6, 0.6), a, rg.uniform(-0.6, 0.6)), seg=8, name='slab'); BODY.add(deform(o, lambda v: Vector((v.x, max(v.y, 0.2), v.z))), flat(EARTH[i % 3]), 26)
+parts.append(BODY); HEAD = Part('Head', [0, 100, 40])
+def ex(K, pos):
+    for i in range(10): a = 2 * math.pi * (i + 0.5) / 10; K.limb([tuple(pos(a, 44, -4)), tuple(pos(a, 56, 12)), tuple(pos(a, 57, 26)), tuple(pos(a, 48, 36))], [8, 6, 4, 0.8], TN, k=4)
+maw(HEAD, (0, 98, 72), (0, 0.02, 1), 44, 4, (C(0x8a3a3a), C(0x240a10)), PAL, TN, seed=0.2, tris=2900, voxel=1.7, n0=18, L0=18, extra=ex, thick=0.2)
+parts.append(HEAD); export('B_Leviathan', parts, out_path('B_Leviathan'), height=200, lean=0.0)
