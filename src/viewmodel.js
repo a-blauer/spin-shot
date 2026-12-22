@@ -13,6 +13,7 @@ import { COSMETICS } from './cosmetics.js';
 import { buildCharacter } from './character.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
+import { flashMat } from './fxmat.js';
 import { chamferBox, chamferRod, markEdges, occlusion, bindOcc, Occ } from './gunlook.js';
 
 const d2r = (d) => d * Math.PI / 180;
@@ -1256,8 +1257,8 @@ export class ViewModel {
     const big = ['Shotgun', 'Sniper', 'Launcher'].includes(this.cls);
     this.FS = big ? 21 : (this.cls === 'Pistol' ? 14 : 17);
     const tint = (this.cls === 'Energy' || this.cls === 'Wonder') ? Accent.clone().lerp(new THREE.Color(1, 1, 1), 0.35) : new THREE.Color(1, 1, 1);
-    const star = flashMesh('FX_Star', false); star.material.uniforms.tint.value.set(tint.r, tint.g, tint.b, 1);
-    const flame = flashMesh('FX_Flame', false); flame.material.uniforms.tint.value.set(tint.r, tint.g, tint.b, 1);
+    const star = flashMesh('FX_Star', false); star.material = flashMat('star'); star.material.uniforms.tint.value.set(tint.r, tint.g, tint.b, 1);
+    const flame = flashMesh('FX_Flame', false); flame.material = flashMat('flame'); flame.material.uniforms.tint.value.set(tint.r, tint.g, tint.b, 1);
     const glow = flashMesh('FX_Glow', true); glow.material.uniforms.tint.value.set(1, 0.7, 0.35, 0.6);
     // lies flat along the barrel: texture +X -> forward (-z), normal up
     flame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
@@ -1518,8 +1519,8 @@ export class ViewModel {
       const J = (0.8 + Math.random() * 0.5) * f.flash * K;
       const [star, flame, glow] = this.flash;
       for (const q of this.flash) q.visible = !this.scoped;
-      star.userData.spin = Math.random() * Math.PI * 2;
-      star.scale.set(this.FS * J * 0.75, this.FS * J * 0.75, 1);
+      star.userData.spin = Math.random() * Math.PI * 2; star.material.uniforms.uT.value = flame.material.uniforms.uT.value = Math.random() * 60;
+      star.scale.set(this.FS * J * 1.05, this.FS * J * 1.05, 1);
       flame.scale.set(this.FS * 0.8 * J, this.FS * 0.34 * J * (0.8 + Math.random() * 0.4), 1);
       glow.scale.set(this.FS * 2.6 * f.flash * K, this.FS * 2.6 * f.flash * K, 1);
       // a gun carrying elements (Descent parts) flashes in their colours, one shot each in turn

@@ -3435,3 +3435,12 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Guns on show (gunsmith, wall pictures, sheets) are welded by finish and use the same material (displayModel fine=true); guns held by others keep the world's material.
 - Sling studs became a stud and loop, and the pad screws sit on the slanted end of the butt instead of floating beside it.
 - Putting a gun together takes no longer than before (measured), about 30 draws and 55 to 95 thousand triangles (was 98 to 114).
+
+368. Effects made of real shapes (fxsolid.js, fxmat.js). fx.js keeps every call it had, so spells, gun signatures and co-op mirroring are unchanged; what they ask for is drawn differently (Fx.solid).
+- Billows: smoke, dust, steam, spores and fire are balls pushed out by rolling noise. A fireball is white hot, cools from the outside in with its cracks still alight, turns to smoke and is eaten away in holes. What was never hot is soft-edged and seen through. A flame is the same shape drawn up into a tongue. A puff asked for in the colour of fire becomes fire.
+- Chips: bits of cap, flesh, splinters and clods tumble, bounce, leave their stain, lie there and sink away. Frost raises crystals out of the ground.
+- Explosions: flash, fireball, smoke, a skirt of dust along the ground, clods and embers.
+- Standing hazards: burning ground (cracks alight, burning rim, flames), bile (bubbling), landing marks (fill from the middle with a bright front and a turning toothed rim, whole when the blow falls), shock walls (hot at the foot, torn on top), orbs in flight (a living ball of light). Hit areas and timing are unchanged.
+- Muzzle flash worked out per shot; the glow it throws sits at the muzzle and no longer whites out the crosshair, and the tracer's bright head starts further off.
+- Four draws for billows, four for chips, all instanced, only what is alive is sent; neither casts a shadow.
+- tests/fxshot.py: a strip of moments for each effect.

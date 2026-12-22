@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { Lights } from './lights.js';
 import { SpriteBatch, sprite, Cam, Atlas } from './render.js';
+import { Billows, Chips } from './fxsolid.js';
+import { FT } from './fxmat.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _a = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -22,43 +24,6 @@ export function decalBasis(n, spinDeg, outRight, outUp) {
   }
 }
 
-// (NOTES 229) Smoke, dust and the body of an explosion are solid little clouds now, not flat pictures of one: a round
-// cumulus of five balls, lit from above and dark underneath in three soft bands. Each swells fast, drifts and turns,
-// and shrinks away to nothing instead of fading. One instanced mesh draws them all. Anything that asks for an FX_Puff or
-// FX_Smoke sprite (explosions, dust, puffs, quakes, mists) gets one of these instead, with the same motion and colours.
-class Puffs {
-  constructor(scene, max = 260) {
-    // a cumulus: one round body with four smaller ones budding off it, shaded in three soft bands by which way each point faces
-    const pos = [], col = [], d = new THREE.Vector3();
-    for (const [cx, cy, cz, r] of [[0, 0, 0, 0.42], [0.27, 0.1, 0.08, 0.3], [-0.26, 0.06, -0.12, 0.31], [0.04, 0.25, -0.08, 0.27], [-0.05, -0.03, 0.27, 0.27]]) {
-      const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;   // (already unindexed)
-      for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); pos.push(cx + d.x * r, cy + d.y * r * 0.92, cz + d.z * r); const l = d.x * 0.3 + d.y * 0.88 + d.z * 0.35, sh = l > 0.5 ? 1.12 : l > -0.05 ? 0.9 : 0.66; col.push(sh, sh, sh * (l > 0.5 ? 1 : 1.05)); }
-      g.dispose(); }
-    const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    this.mesh = new THREE.InstancedMesh(g0, new THREE.MeshBasicMaterial({ vertexColors: true }), max); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 3;
-    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); scene.add(this.mesh);
-    this.max = max; this.list = []; this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.sc = new THREE.Vector3(); this.col = new THREE.Color();
-  }
-  add(o) {
-    if (this.list.length >= this.max) this.list.shift();
-    const c0 = o.c0 || [1, 1, 1, 1], c1 = o.c1 || c0, thin = (c0[3] ?? 1) < 0.6 ? 0.72 : 1;
-    this.list.push({ pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), drag: o.drag || 0, g: o.gravity || 0, life: Math.max(0.12, o.life || 0.4), age: 0, delay: o.delay || 0,
-      s0: (o.size0 || 50) * 0.8 * thin, s1: (o.size1 || o.size0 || 50) * 0.8 * thin, c0, c1, ax: vrand(), ang: rnd(0, 6.28), spin: rnd(-1.6, 1.6), sq: rnd(0.85, 1.15) });
-  }
-  update(dt) {
-    let n = 0; const keep = [];
-    for (const P of this.list) {
-      if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
-      P.age += dt; if (P.age >= P.life) continue; keep.push(P);
-      if (P.drag) P.vel.multiplyScalar(Math.exp(-P.drag * dt)); P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); P.ang += P.spin * dt;
-      const t = P.age / P.life, pop = t < 0.14 ? 1 - Math.pow(1 - t / 0.14, 3) : 1, out = t > 0.55 ? 1 - Math.pow((t - 0.55) / 0.45, 2) : 1, s = (P.s0 + (P.s1 - P.s0) * easeOut(t)) * pop * Math.max(0, out);
-      this.q.setFromAxisAngle(P.ax, P.ang); this.sc.set(s * P.sq, s, s / P.sq); this.m.compose(P.pos, this.q, this.sc); this.mesh.setMatrixAt(n, this.m);
-      const u = Math.min(1, t * 1.25); this.col.setRGB(P.c0[0] + (P.c1[0] - P.c0[0]) * u, P.c0[1] + (P.c1[1] - P.c0[1]) * u, P.c0[2] + (P.c1[2] - P.c0[2]) * u); this.mesh.setColorAt(n, this.col); n++;
-    }
-    this.list = keep; this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
-  }
-}
-
 export class Fx {
   constructor(game, scene) {
     this.game = game;
@@ -68,7 +33,7 @@ export class Fx {
       add: new SpriteBatch(scene, 'add', 'fx', 2000, 6),
       creature: new SpriteBatch(scene, 'sprite', 'creatures' + (game.map && game.map.pack ? (Array.isArray(game.map.pack) ? game.map.pack[0] : game.map.pack) : ''), 1600, 4),   // a full horde is 64 bodies of up to 7 parts, plus the dying, the summoned and the limbs on the floor: 600 ran out and the newest bodies went undrawn
     };
-    this.puffs = new Puffs(scene);
+    this.puffs = new Billows(scene); this.chips = new Chips(scene);   // (NOTES 368)
     this.scene0 = scene; this.mainAtlas = 'creatures' + (game.map && game.map.pack ? (Array.isArray(game.map.pack) ? game.map.pack[0] : game.map.pack) : '');
     this.parts = [];
     this.decals = [];
@@ -85,15 +50,30 @@ export class Fx {
     const S = this.sap, t = o.tex || '';
     const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
     if (t === 'FX_BloodSpray') { const g = mixc(S.flesh, S.glow, 0.55); o.tex = 'FX_Puff'; o.c0 = [g[0], g[1], g[2], 0.85]; o.c1 = [g[0], g[1], g[2], 0]; o.glow = 0.6; }
-    else if (t.startsWith('FX_Gib_')) { const eye = t === 'FX_Gib_Eye'; const c = eye ? S.glow : (t === 'FX_Gib_Bone' ? S.flesh : S.cap); o.tex = eye ? 'FX_Disc' : 'FX_Shard'; o.c0 = [c[0], c[1], c[2], 1]; if (eye) o.glow = 1; o.sapSplat = o.splat; o.splat = false; }
+    else if (t.startsWith('FX_Gib_')) { const eye = t === 'FX_Gib_Eye'; const c = eye ? S.glow : (t === 'FX_Gib_Bone' ? S.flesh : S.cap); o.chip = eye ? 0 : t === 'FX_Gib_Bone' ? 1 : t === 'FX_Gib_Meat_1' ? 0 : 2; o.c0 = [c[0], c[1], c[2], 1]; if (eye) o.glow = 1; o.sapSplat = o.splat; o.splat = false; }
     else if (t === 'FX_Disc' && o.splat) { const c = mixc(S.flesh, S.glow, 0.3); o.c0 = [c[0], c[1], c[2], 1]; o.sapSplat = true; o.splat = false; }
     if (o.splat) { o.sapSplat = true; o.splat = false; }
     if (o.sapSplat) o.sapC = mixc(S.flesh, [0.1, 0.08, 0.06], 0.45);
     return o;
   }
+  // what is drawn as a shape rather than a picture: true if it was taken
+  solid(o) {
+    const t = o.tex, m = !o.mode || o.mode === 'bill';
+    if ((t === 'FX_Puff' || t === 'FX_Smoke') && m) { const c = o.c0; if (c && !o.hot && c[0] > 0.84 && c[2] < 0.6 && c[0] - c[2] > 0.4 && c[1] > 0.25) { const e = o.c1 || c, h = [c[0] * 0.45 + e[0] * 0.55, c[1] * 0.45 + e[1] * 0.55, c[2] * 0.45 + e[2] * 0.55]; o = Object.assign({}, o, { hot: h[0] > 0.6 ? h : c, heat: 0.92, cool: 1, c1: [0.3, 0.24, 0.22, 1] }); }   /* the colour of fire: it is fire */ this.puffs.add(o); return true; }
+    if ((t === 'FX_Flame' || t === 'FX_FlameUp') && m) { const c = o.c0 || [1, 0.6, 0.2, 1]; this.puffs.add({ pos: o.pos, vel: o.vel, drag: o.drag, gravity: o.gravity, life: (o.life || 0.4) * 1.15, delay: o.delay, size0: (o.size0 || 50) * 0.62, size1: (o.size1 || o.size0 || 50) * 0.62, c0: [c[0] * 0.4, c[1] * 0.3, c[2] * 0.3, 1], c1: [0.14, 0.12, 0.12, 1], hot: c, heat: 0.85, flame: 1 }); return true; }
+    if (t === 'FX_BloodSpray' && m) { this.puffs.add(Object.assign({}, o, { c0: [0.62, 0.05, 0.07, 1], c1: [0.36, 0.02, 0.04, 1], size0: (o.size0 || 50) * 0.7, size1: (o.size1 || 50) * 0.8 })); return true; }
+    const gib = t && t.startsWith('FX_Gib_');
+    if (gib || t === 'FX_Shard' || (t === 'FX_Hole' && o.vel && o.gravity)) {
+      const c = o.c0 || [1, 1, 1, 1], S = this.sap, shard = t === 'FX_Shard', spl = o.sapSplat || o.splat, sz = o.size0 || 20;
+      const kind = o.chip ?? (shard && !o.bounce ? 1 : gib ? (t.endsWith('Bone') ? 1 : 0) : 0), red = [0.55, 0.06, 0.08];
+      this.chips.add({ kind, pos: o.pos, vel: o.vel, gravity: o.gravity ?? 0, size: sz * (kind === 1 ? 2.1 : 1.25), life: o.life, delay: o.delay, floor: o.groundY, c: gib && !S ? (t.endsWith('Bone') ? [0.9, 0.84, 0.7] : red) : [c[0], c[1], c[2]], inner: o.inner || (S && gib ? S.flesh : S && shard ? S.flesh : null), glow: shard && !S ? Math.min(0.85, o.glow || 0) : t.endsWith('Eye') ? 1 : 0,
+        onLand: spl ? (P) => { const s2 = rnd(30, 60) * Math.max(0.6, sz / 30); if (S) { const q = [S.flesh[0] * 0.55 + 0.045, S.flesh[1] * 0.55 + 0.036, S.flesh[2] * 0.55 + 0.027]; this.decal('FX_Puff', new THREE.Vector3(P.pos.x, P.floor, P.pos.z), UP, s2, [q[0], q[1], q[2], 0.8], 24); } else this.decal('FX_Blood_' + Math.floor(Math.random() * 4), new THREE.Vector3(P.pos.x, P.floor, P.pos.z), UP, s2 * 1.2, [1, 1, 1, 1], 24); } : null });
+      return true; }
+    return false;
+  }
   add(o) {
     if (this.sap) o = this.sapify(o);
-    if ((o.tex === 'FX_Puff' || o.tex === 'FX_Smoke') && !o.mode && o.pos && this.puffs) { this.puffs.add(o); return o; }   // solid clouds (NOTES 229)
+    if (o.pos && this.solid(o)) return o;   // clouds, flames and chips are real shapes (fxsolid.js)
     const P = Object.assign({
       mode: 'bill', pos: new THREE.Vector3(), vel: new THREE.Vector3(), axis: null, gravity: 0, drag: 0, size0: 50, size1: 50, stretch: 1,
       rot: 0, rotVel: 0, life: 0.3, age: 0, delay: 0, c0: [1, 1, 1, 1], c1: null, fadeIn: 0, fadeOut: 0.4, groundY: -1e9, bounce: 0,
@@ -111,7 +91,7 @@ export class Fx {
   }
 
   update(dt) {
-    this.puffs.update(dt);
+    FT.value = (FT.value + dt) % 1000; this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt);
     const keep = [];
     for (const P of this.parts) {
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
@@ -209,27 +189,26 @@ export class Fx {
     const R = Math.max(60, radius);
     const ground = this.groundY(pos, R + 200);
     if (soft) return this.mistBurst(pos, R, color, ground);
-    this.add({ pos: pos.clone(), life: 0.14, size0: R * 0.7, size1: R * 1.3, rot: rnd(0, 360), c0: [1, 0.95, 0.8, 1], c1: [...lerpC(color, [1, 0.6, 0.15], 0.5)], fadeOut: 0.5, tex: 'FX_Star', glow: 1.2 });
-    this.add({ pos: pos.clone(), life: 0.3, size0: R * 1.8, size1: R * 2.4, c0: [...lerpC(color, [1, 0.7, 0.3], 0.5)], c1: [color[0], color[1], color[2], 0], fadeOut: 0.4, tex: 'FX_Glow', kind: 'add', glow: 2.5 });
-    // (NOTES 229) the fireball: a tight knot of hot lumps that goes from white-yellow through orange, and smoke lumps that
-    // roll up and out of it and turn dark
-    const puffs = Math.min(8, Math.max(4, Math.round(R / 50)));
-    for (let i = 0; i < puffs; i++) {
-      const d = vrand(); d.y = Math.abs(d.y) * 0.7 + 0.2;
-      this.add({ pos: pos.clone().addScaledVector(d, R * 0.18), vel: d.clone().multiplyScalar(R * rnd(1.4, 2.4)), drag: 5, gravity: -40, life: rnd(0.32, 0.5),
-        size0: R * rnd(0.5, 0.7), size1: R * rnd(0.7, 0.95), c0: [1, 0.9, 0.5, 1], c1: [0.95, 0.36, 0.08, 1], tex: 'FX_Puff' });
+    // (NOTES 368) a flash; a knot of fire that cools from the outside in as it swells and is smoke by the end; smoke that goes on
+    // up; and if there is ground under it, dirt thrown out low and clods thrown up
+    const hot = lerpC(color, [1, 0.6, 0.16], 0.5), near = ground > -1e8 && pos.y - ground < R, big = Math.min(1.6, R / 300);
+    this.add({ pos: pos.clone(), life: 0.1, size0: R * 0.8, size1: R * 1.5, rot: rnd(0, 360), c0: [1, 0.96, 0.82, 1], c1: [...lerpC(color, [1, 0.6, 0.15], 0.5)], fadeOut: 0.5, tex: 'FX_Star', glow: 1.4 });
+    this.add({ pos: pos.clone(), life: 0.34, size0: R * 2, size1: R * 2.7, c0: [hot[0], hot[1], hot[2], 0.9], c1: [color[0], color[1], color[2], 0], fadeOut: 0.6, tex: 'FX_Glow', kind: 'add', glow: 2.2 });
+    const n = Math.min(9, Math.max(4, Math.round(R / 48)));
+    for (let i = 0; i < n; i++) {
+      const d = vrand(); d.y = Math.abs(d.y) * 0.75 + 0.12; const k = rnd(0.75, 1.2);
+      this.puffs.add({ pos: pos.clone().addScaledVector(d, R * 0.2), vel: d.clone().multiplyScalar(R * rnd(1.5, 2.6)), drag: 5.2, gravity: -70, life: rnd(0.6, 0.95) * (0.8 + 0.25 * big), size0: R * 0.42 * k, size1: R * 0.78 * k, c0: [0.4, 0.31, 0.27, 1], c1: [0.4, 0.37, 0.36, 1], hot, heat: rnd(1.1, 1.4), cool: rnd(0.5, 0.72) });
     }
-    for (let i = 0; i < puffs; i++) {
-      const d = vrand(); d.y = Math.abs(d.y) * 0.6 + 0.45;
-      this.add({ pos: pos.clone().addScaledVector(d, R * 0.3), vel: d.clone().multiplyScalar(R * rnd(0.9, 1.7)).add(new THREE.Vector3(0, 90, 0)), drag: 3, gravity: -110, delay: 0.06 + i * 0.012, life: rnd(0.7, 1.15),
-        size0: R * rnd(0.4, 0.55), size1: R * rnd(0.75, 1.05), c0: [0.9, 0.42, 0.14, 1], c1: [0.2, 0.17, 0.16, 1], tex: 'FX_Puff' });
-    }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < Math.ceil(n * 0.5); i++) { const d = vrand(); d.y = Math.abs(d.y) * 0.5 + 0.6; this.puffs.add({ pos: pos.clone().addScaledVector(d, R * 0.25), vel: d.clone().multiplyScalar(R * rnd(0.5, 1)).add(new THREE.Vector3(0, 110, 0)), drag: 2.4, gravity: -60, delay: 0.1 + i * 0.03, life: rnd(0.8, 1.3), size0: R * 0.3, size1: R * rnd(0.5, 0.72), c0: [0.36, 0.31, 0.29, 1], c1: [0.5, 0.47, 0.46, 1], hot, heat: 0.5, cool: 0.3 }); }
+    for (let i = 0; i < 9; i++) {
       const v = vrand().add(new THREE.Vector3(0, 0.7, 0)).normalize().multiplyScalar(rnd(900, 1900));
-      this.add({ mode: 'streak', pos: pos.clone(), vel: v, gravity: 1800, life: rnd(0.35, 0.7), size0: 10, size1: 10, stretch: 6, c0: [1, 0.85, 0.4, 1], c1: [1, 0.4, 0.1, 1], groundY: ground, tex: 'FX_Spark', glow: 1 });
+      this.add({ mode: 'streak', pos: pos.clone(), vel: v, gravity: 1800, life: rnd(0.35, 0.7), size0: 13 * big + 4, size1: 6, stretch: 7, c0: [1, 0.9, 0.55, 1], c1: [hot[0], hot[1] * 0.7, hot[2] * 0.6, 1], groundY: ground, tex: 'FX_Spark', kind: 'add', glow: 2 });
     }
-    if (ground > -1e8 && pos.y - ground < R) {
-      this.ring(new THREE.Vector3(pos.x, ground + 4, pos.z), R, lerpC(color, [1, 1, 1], 0.4), 0.26);
+    if (near) {
+      const g = new THREE.Vector3(pos.x, ground + 4, pos.z), m = Math.min(18, Math.round(9 + R / 50));
+      this.ground(g, 'FX_Shock', R * 0.25, R, [...lerpC(color, [1, 1, 1], 0.5).slice(0, 3), 0.55], 0.24, { glow: 1.4 });
+      for (let i = 0; i < m; i++) { const a = ((i + Math.random()) / m) * 6.283, o = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); this.puffs.add({ pos: g.clone().addScaledVector(o, R * 0.3).add(new THREE.Vector3(0, R * 0.05, 0)), vel: o.clone().multiplyScalar(R * rnd(1.9, 3)).add(new THREE.Vector3(0, rnd(20, 90), 0)), drag: 4.4, life: rnd(0.45, 0.8), size0: R * 0.1, size1: R * rnd(0.2, 0.3), c0: [0.74, 0.65, 0.5, 0.5], c1: [0.8, 0.73, 0.6, 1] }); }
+      for (let i = 0; i < Math.min(8, 3 + R / 70); i++) { const a = rnd(0, 6.283); this.chips.add({ kind: 0, pos: g.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.15, 10, Math.sin(a) * R * 0.15)), vel: new THREE.Vector3(Math.cos(a) * rnd(120, 520), rnd(450, 1050), Math.sin(a) * rnd(120, 520)), size: rnd(12, 30) * (0.7 + big * 0.3), life: rnd(1.6, 2.8), floor: ground, c: [0.4, 0.31, 0.22], inner: [0.27, 0.2, 0.15] }); }
       this.decal('FX_Scorch', new THREE.Vector3(pos.x, ground, pos.z), UP, R * 0.9, [1, 1, 1, 1], 30);
     }
   }
@@ -259,7 +238,7 @@ export class Fx {
       c0: [color[0], color[1], color[2], 0.55], c1: [color[0], color[1], color[2], 0], fadeOut: 1, tex: 'FX_Spark', kind: 'add', glow: 2 });
     if (len > 300) {
       const sz = width * 1.4;
-      this.add({ mode: 'streak', pos: a.clone().addScaledVector(d, 120), vel: d.clone().multiplyScalar(26000), life: Math.min((len - 150) / 26000, 0.25), size0: sz, size1: sz, stretch: 280 / sz,
+      this.add({ mode: 'streak', pos: a.clone().addScaledVector(d, Math.min(420, len * 0.6)), vel: d.clone().multiplyScalar(26000), life: Math.min(Math.max(0.012, (len - 450) / 26000), 0.25), size0: sz * 0.8, size1: sz, stretch: 280 / sz,
         c0: [...lerpC(color, [1, 1, 1], 0.5)], c1: [color[0], color[1], color[2], 1], fadeOut: 0, tex: 'FX_Spark', kind: 'add', glow: 3 });
     }
   }
@@ -317,7 +296,9 @@ export class Fx {
     const n = Math.min(18, Math.max(8, Math.round(R / 24)));
     for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * 6.283, v = new THREE.Vector3(Math.cos(a), rnd(0.15, 0.9), Math.sin(a)).normalize().multiplyScalar(R * rnd(2.6, 4.4));
       this.add({ mode: 'streak', pos: f.clone().add(new THREE.Vector3(0, 30, 0)), vel: v, drag: 3.5, gravity: 500, life: rnd(0.3, 0.55), size0: rnd(9, 16), size1: 4, stretch: 4, c0: [1, 1, 1, 1], c1: [color[0], color[1], color[2], 1], fadeOut: 0.4, tex: 'FX_Shard', glow: 1.4 }); }
-    for (let i = 0; i < 6; i++) { const a = rnd(0, 6.283); this.add({ pos: f.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.4, 30, Math.sin(a) * R * 0.4)), vel: new THREE.Vector3(Math.cos(a) * R, 30, Math.sin(a) * R), drag: 3, life: rnd(0.6, 1), size0: R * 0.25, size1: R * 0.6, rot: rnd(0, 360), c0: [0.9, 0.96, 1, 0.6], c1: [0.8, 0.9, 1, 0], fadeOut: 0.7, tex: 'FX_Smoke' }); }
+    { const m = Math.min(14, Math.max(6, Math.round(R / 26))); for (let i = 0; i < m; i++) { const a = (i / m) * 6.283 * 2.4 + rnd(-0.3, 0.3), d = R * (0.15 + 0.68 * (i / m)), h = R * rnd(0.2, 0.42) * (1.15 - 0.5 * (i / m)), lean = new THREE.Vector3(Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45).normalize();
+      this.chips.add({ kind: 3, pos: new THREE.Vector3(f.x + Math.cos(a) * d, f.y - 4, f.z + Math.sin(a) * d), q: new THREE.Quaternion().setFromUnitVectors(UP, lean), gravity: 0, size: h, sx: rnd(0.55, 0.85), life: rnd(0.9, 1.4), delay: (d / R) * 0.1, grow: 0.13, c: [pale[0] * 0.85, pale[1] * 0.95, pale[2]], glow: 0.62 }); } }
+    for (let i = 0; i < 4; i++) { const a = rnd(0, 6.283); this.add({ pos: f.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.4, 30, Math.sin(a) * R * 0.4)), vel: new THREE.Vector3(Math.cos(a) * R, 30, Math.sin(a) * R), drag: 3, life: rnd(0.6, 1), size0: R * 0.16, size1: R * 0.42, rot: rnd(0, 360), c0: [0.9, 0.96, 1, 0.5], c1: [0.8, 0.9, 1, 0], fadeOut: 0.7, tex: 'FX_Smoke' }); }
     this.glowAt(f.clone().add(new THREE.Vector3(0, 50, 0)), color, R * 2.2, 0.25);
   }
   // lightning: a bolt down from overhead, a white core, and forks that run out along the ground from where it lands
@@ -446,13 +427,13 @@ export class Fx {
     this.decal('FX_Hole', pos, n, rnd(9, 14), [1, 1, 1, 1], 14);
   }
   dust(pos, color, radius) {
-    const n = Math.min(10, Math.max(3, Math.round(radius / 18)));
+    const n = Math.min(14, Math.max(4, Math.round(radius / 13)));
     const light = lerpC(color, [0.85, 0.8, 0.7], 0.55);
     for (let i = 0; i < n; i++) {
       const a = rnd(0, Math.PI * 2);
       const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
       this.add({ pos: pos.clone().addScaledVector(out, radius * 0.3).add(new THREE.Vector3(0, 10, 0)), vel: out.multiplyScalar(radius * rnd(2.5, 4)).add(new THREE.Vector3(0, rnd(40, 120), 0)),
-        drag: 4, life: rnd(0.45, 0.8), size0: radius * 0.5, size1: radius * 1.1, rot: rnd(0, 360), rotVel: rnd(-40, 40), c0: [light[0], light[1], light[2], 0.9], c1: [light[0], light[1], light[2], 0], fadeOut: 0.6, tex: 'FX_Puff' });
+        drag: 4, life: rnd(0.45, 0.8), size0: radius * 0.24, size1: radius * rnd(0.45, 0.75), rot: rnd(0, 360), rotVel: rnd(-40, 40), c0: [light[0], light[1], light[2], 0.9], c1: [light[0], light[1], light[2], 0], fadeOut: 0.6, tex: 'FX_Puff' });
     }
   }
   debris(tex, pos, vel, size, life, spin, settle, sprObj = null, atlasKind = 'sprite', flip = false) {

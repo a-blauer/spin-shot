@@ -5,6 +5,7 @@ import { GRENADES } from './grenades.js';
 import * as THREE from 'three';
 import { toonMaterial, sprite, Cam } from './render.js';
 import { PRIM } from './world.js';
+import { orbMesh, poolMesh, markMesh, waveMat } from './fxmat.js';
 import { textMesh } from './text.js';
 import { lootMesh, grantLoot, LOOT_HUE } from './loot.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
@@ -93,7 +94,7 @@ export class Projectiles {
         part(g, 0, V3(0, 0, D * 1.3), V3(D * 0.8, 1.6, D * 0.9), [0.5, 0.52, 0.6], 0.3); part(g, 1, V3(0, -D * 0.75, 0), V3(D * 0.5, D * 1.6, D * 0.5), [0.8, 0.18, 0.14], 0.5).rotation.x = Math.PI / 2; part(g, 2, V3(0, -D * 0.75, D * 0.85), V3(3, 3, 3), [1, 0.9, 0.5], 3);   // the stick of dynamite it carries
         break; }
       default:
-        P.body = part(g, 2, V3(0, 0, 0), V3(D, D, D), P.color, P.soft ? 0.8 : 1.3);
+        P.body = orbMesh(P.color, D); g.add(P.body);
         break;
     }
     g.position.copy(P.pos);
@@ -234,8 +235,8 @@ export class Hazards {
   ring(ground, damage, speed, maxRadius, color) {
     const H = this._add({ kind: 'Ring', pos: ground.clone(), damage, speed, maxRadius, color, radius: 60, life: maxRadius / Math.max(1, speed), hitPlayer: false });
     // thin glowing wall: open cylinder
-    H.wall = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: new THREE.Color(color[0], color[1], color[2]), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-    H.wall.position.y = 20;
+    H.wall = new THREE.Mesh(RING_GEO, waveMat(color)); H.wall.userData.noShadow = true;
+    H.wall.position.y = 34;
     H.wall.userData.ownMat = true;
     H.group.add(H.wall);
     this.game.net.sentHazard('ring', ground, [damage, speed, maxRadius], color);
@@ -243,18 +244,13 @@ export class Hazards {
   }
   marker(ground, damage, radius, delay, color) {
     const H = this._add({ kind: 'Marker', pos: ground.clone(), damage, radius, delay, life: delay, color });
-    H.disc = part(H.group, 1, V3(0, 2, 0), V3(radius * 2, 3, radius * 2), color.map((c) => c * 0.45), 0.6);
-    H.inner = part(H.group, 1, V3(0, 4, 0), V3(10, 4, 10), color, 1.3);
-    H.rim = new THREE.Mesh(new THREE.RingGeometry(radius * 0.96, radius, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(...color), side: THREE.DoubleSide }));
-    H.rim.rotation.x = -Math.PI / 2; H.rim.position.y = 5;
-    H.rim.userData.ownGeo = H.rim.userData.ownMat = true;
-    H.group.add(H.rim);
+    H.mk = markMesh(color, radius); H.group.add(H.mk);
     this.game.net.sentHazard('marker', ground, [damage, radius, delay], color);
     return H;
   }
   fire(ground, dps, radius, life, color = lin(1, 0.35, 0.05)) {
     const H = this._add({ kind: 'Fire', pos: ground.clone(), damage: dps, radius, life, color, puff: 0 });
-    H.disc = part(H.group, 1, V3(0, 2, 0), V3(radius * 2, 4, radius * 2), color, 1.2);
+    H.goo = color[1] > color[0] * 1.08; H.disc = poolMesh(color, radius, H.goo); H.group.add(H.disc);
     this.game.net.sentHazard('fire', ground, [dps, radius, life], color);
     return H;
   }
@@ -264,8 +260,8 @@ export class Hazards {
       H.age += dt;
       if (H.kind === 'Ring') {
         H.radius = 60 + H.speed * H.age;
-        H.wall.scale.set(H.radius, 60 * (1 - 0.5 * H.age / H.life), H.radius);
-        H.wall.material.opacity = 0.85 * (1 - 0.6 * H.age / H.life);
+        H.wall.scale.set(H.radius, 96 * (1 - 0.5 * H.age / H.life), H.radius);
+        H.wall.material.uniforms.uK.value = 1 - 0.6 * H.age / H.life;
         if (!H.hitPlayer && !P.dead) {
           const d = Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z);
           const feetY = P.pos.y - 90;
@@ -277,7 +273,7 @@ export class Hazards {
         }
       } else if (H.kind === 'Marker') {
         const t = Math.min(1, H.age / H.delay);
-        H.inner.scale.set(H.radius * 2 * t, 4, H.radius * 2 * t);
+        H.mk.material.uniforms.uK.value = t;
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
             G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color);
@@ -289,13 +285,13 @@ export class Hazards {
           H.age = H.life + 1;
         }
       } else {
-        const fl = 1 + 0.08 * Math.sin(H.age * 25);
-        H.disc.scale.set(H.radius * 2 * fl, 4, H.radius * 2 * fl);
+        H.disc.material.uniforms.uK.value = Math.min(1, H.age / 0.25 + 0.2) * Math.min(1, (H.life - H.age) / 0.5 + 0.05);
         H.puff -= dt;
         if (H.puff <= 0) {
-          H.puff = 0.12;
+          H.puff = H.goo ? 0.16 : Math.max(0.045, 14 / H.radius);
           const a = Math.random() * Math.PI * 2, r = Math.random() * H.radius * 0.8;
-          G.fx.add({ pos: H.pos.clone().add(V3(Math.cos(a) * r, 10, Math.sin(a) * r)), vel: V3(0, 120, 0), life: 0.5, size0: 40, size1: 10, c0: [Math.min(1, H.color[0] + 0.3), Math.min(1, H.color[1] + 0.45), Math.min(1, H.color[2] + 0.3), 1], c1: [H.color[0], H.color[1], H.color[2], 1], fadeOut: 0.3, tex: 'FX_Flame', glow: 1 });
+          if (H.goo) G.fx.add({ pos: H.pos.clone().add(V3(Math.cos(a) * r, 6, Math.sin(a) * r)), vel: V3(0, 55, 0), life: 0.7, size0: 8, size1: 34, c0: [H.color[0] * 0.8, H.color[1] * 0.85, H.color[2] * 0.7, 0.5], c1: [H.color[0], H.color[1], H.color[2], 0], tex: 'FX_Puff' });
+          else G.fx.add({ pos: H.pos.clone().add(V3(Math.cos(a) * r, 4, Math.sin(a) * r)), vel: V3(0, 60, 0), life: 0.5 + Math.random() * 0.25, size0: 46 + Math.random() * 34, size1: 22, c0: [Math.min(1, H.color[0] + 0.3), Math.min(1, H.color[1] + 0.45), Math.min(1, H.color[2] + 0.3), 1], c1: [H.color[0], H.color[1], H.color[2], 1], fadeOut: 0.3, tex: 'FX_Flame', glow: 1 });
         }
         if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius && Math.abs(P.pos.y - 90 - H.pos.y) < 60) P.receiveDamage(H.damage * dt, H, false, 0, 0, true);
       }

@@ -1951,7 +1951,7 @@ export class Player {
     this.fovKick = Math.min(8, this.fovKick + (continuous ? 0.15 : Math.min(7, cam.fov || (0.6 + kick * 1.1))) * (this.aiming ? 0.25 : 1));
     if (!continuous) {
       const G = this.game, e = this.eye(), f = this.forward();
-      G.fx.glowAt(e.clone().addScaledVector(f, 150), lin(0.45, 0.33, 0.15), (180 + kick * 90) * 1.8, 0.06);   // light on the scene only: the flash itself is on the gun
+      { const rt = V3(-f.z, 0, f.x).normalize(); G.fx.glowAt(e.clone().addScaledVector(f, 120).addScaledVector(rt, 24).add(V3(0, -14, 0)), lin(0.4, 0.28, 0.12), (120 + kick * 60) * 1.2, 0.06); }   // light on the scene only: the flash itself is on the gun
       if (navigator.vibrate && this.game.touch) { try { navigator.vibrate(Math.round(Math.min(40, 8 + kick * 10))); } catch (err) { /* unsupported */ } }
     }
     if (this.dualFiring) { if (this.game.vm.offKick) this.game.vm.offKick(kick); } else this.game.vm.fire(kick, continuous);   // Dual Wield: the off-hand gun kicks, not the main one

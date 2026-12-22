@@ -1,0 +1,123 @@
+// (NOTES 368) The solid part of the effects: billows (smoke, dust, steam, spores, and fire, which is a billow that is still
+// hot) and chips (bits of cap, bark, bone, stone and ice thrown out of things). Both are drawn as real shapes, in a handful of
+// calls, and lit as the world is.
+//  - A billow is a ball pushed out into a cauliflower by noise that rolls as it ages. Its folds are hotter than its crown, so a
+//    fireball cools from the outside in and glows through its cracks as it turns to smoke; at the end it is eaten away in holes
+//    rather than fading. A flame is the same thing drawn out upward, with no light on it but its own.
+//  - A chip tumbles, bounces, lands and lies there, and sinks away when its time is up. Crystals stand up out of the ground.
+import * as THREE from 'three';
+import { G } from './render.js';
+
+const rnd = (a, b) => a + Math.random() * (b - a), easeOut = (t) => 1 - (1 - t) * (1 - t);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _ax = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const vrand = () => { const v = new THREE.Vector3(); do v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); while (v.lengthSq() > 1 || v.lengthSq() < 1e-3); return v.normalize(); };
+const LIT = { sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uRnd: G.rnd };
+const HEAD = /* glsl */`
+  precision highp sampler3D; uniform sampler3D uRnd; uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 fogColor; uniform vec4 fogParams;
+  float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
+  float fogK(float d) { return clamp(1.0 - exp(-max(d - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w; }`;
+
+export class Billows {
+  constructor(scene, max = 380) {
+    const make = (soft) => new THREE.ShaderMaterial({ defines: soft ? { SOFT: 1 } : {}, transparent: soft, depthWrite: !soft, uniforms: LIT, vertexShader: HEAD + /* glsl */`
+      attribute vec4 iHot; attribute vec4 iCol; attribute vec4 iDat; varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH;
+      void main() {   // iDat: seed, how far gone, how much of a flame, how thin
+        vHot = iHot; vCol = iCol.rgb; vDat = iDat; vec3 p = position, q = p * 2.0 + iDat.x * 9.0; float fl = iDat.z;
+        vec3 roll = vec3(0.0, -iCol.a * (0.5 + 1.3 * fl), 0.0);
+        float a = abs(svn(q * 1.45 + roll) * 2.0 - 1.0), b = abs(svn(q * 3.1 + roll * 1.7 + 5.0) * 2.0 - 1.0); float h = (1.0 - a) * 0.0 + a * 0.62 + b * 0.38; vH = h; p *= 0.74 + 0.5 * h;
+        if (fl > 0.0) { float up = position.y + 0.5; p.xz *= mix(1.0, 0.16 + 0.95 * pow(max(0.0, 1.0 - up), 0.75), fl); p.y = mix(p.y, p.y * 2.3 + 0.55, fl); p.x += (svn(vec3(iDat.x * 7.0, up * 1.6 - iCol.a * 2.2, 1.0)) - 0.5) * 0.5 * up * fl; p.z += (svn(vec3(iDat.x * 7.0, up * 1.6 - iCol.a * 2.2, 9.0)) - 0.5) * 0.5 * up * fl; }
+        vP = position; vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vC = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: HEAD + /* glsl */`
+      varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH;
+      void main() {
+        float gone = vDat.y, fl = vDat.z; vec3 q = vP * 2.0 + vDat.x * 9.0; float ero = svn(q * 4.2 + vDat.x * 3.0) * 0.5 + svn(q * 9.0) * 0.3 + svn(q * 19.0) * 0.2; float up = vP.y + 0.5;
+        float cut = gone * 1.05 - 0.05 + vDat.w * 0.3 + fl * (smoothstep(0.2, 1.0, up) * 0.5 - 0.1);
+        #ifndef SOFT
+          if (ero < cut) discard;
+        #endif
+        vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N; vec3 Ns = normalize(vW - vC); N = normalize(N + Ns * 1.6);
+        float l = dot(N, normalize(sunDir)); float lit = smoothstep(-0.15, 0.35, l), top = smoothstep(0.45, 0.8, l) * 0.12;
+        vec3 c = vCol * mix(mix(shadowTint.rgb, vec3(1.0), 0.42), litTint.rgb, lit) * (1.0 + top) * mix(0.86, 1.05, smoothstep(0.1, 0.55, vH)); c = mix(c, c * 1.12 + 0.04, smoothstep(0.12, 0.0, ero - cut) * step(0.02, cut));
+        float fold = 1.0 - smoothstep(0.08, 0.62, vH), t = vHot.a * (0.62 + 0.85 * fold); t = mix(t, vHot.a * (0.92 - 0.62 * up) + (ero - cut) * 0.35, fl);
+        vec3 hot = vHot.rgb, mx = hot / max(0.2, max(hot.r, max(hot.g, hot.b)));
+        vec3 fire = mix(mx * mx * mx * vec3(0.5, 0.42, 0.5), mx * mx * 1.05, smoothstep(0.12, 0.42, t)); fire = mix(fire, mix(mx, vec3(1.0), 0.18) * 1.25, smoothstep(0.42, 0.72, t)); fire = mix(fire, mix(mx, vec3(1.0, 0.98, 0.9), 0.72) * 1.55, smoothstep(0.78, 1.15, t));
+        c = mix(c, fire, max(smoothstep(0.06, 0.24, t), fl)); c += hot * smoothstep(0.1, 0.0, ero - cut) * vHot.a * 0.5;
+        float f = fogK(distance(cameraPosition, vW)) * (1.0 - 0.6 * clamp(vHot.a, 0.0, 1.0)); float al = 1.0;
+        #ifdef SOFT
+          al = smoothstep(0.02, 0.72, dot(Ns, V) + (ero - 0.5) * 0.5) * smoothstep(cut - 0.12, cut + 0.3, ero) * 0.9; if (al < 0.01) discard;
+        #endif
+        gl_FragColor = vec4(mix(c, fogColor, f), al); }` });
+    const hard = make(false), soft = make(true), hi = new THREE.IcosahedronGeometry(0.5, 5), lo = new THREE.IcosahedronGeometry(0.5, 3);   // near ones have a finer net; what was never hot is soft-edged and seen through
+    this.M = [[hi, hard, 0.55], [lo, hard, 1], [hi, soft, 0.4], [lo, soft, 1]].map(([g, mat, part], k) => {
+      const n = Math.round(max * part), I = new THREE.InstancedBufferGeometry(); I.setAttribute('position', g.attributes.position); I.deleteAttribute('uv');
+      const M = new THREE.InstancedMesh(I, mat, n); for (const a of ['iHot', 'iCol', 'iDat']) { const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); A.setUsage(THREE.DynamicDrawUsage); I.setAttribute(a, A); }
+      M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.count = 0; M.renderOrder = k > 1 ? 4 : 3; M.userData.noShadow = true; M.maxN = n; scene.add(M); return M; });
+    this.max = max; this.list = [];
+  }
+  // o: pos, vel, drag, gravity, life, delay, size0, size1, c0 -> c1 (rgba), hot: [r, g, b] and heat (1 white hot) that cools by the time `cool` (a share of its life), flame: 0..1
+  add(o) {
+    if (this.list.length >= this.max) { let j = 0; for (let i = 1; i < this.list.length; i++) if (this.list[i].age > this.list[j].age) j = i; this.list.splice(j, 1); }
+    const c0 = o.c0 || [1, 1, 1, 1], c1 = o.c1 || c0, a0 = c0[3] ?? 1, thin = a0 < 0.6 ? 0.76 : 1;
+    this.list.push({ pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), drag: o.drag || 0, g: o.gravity || 0, life: Math.max(0.12, o.life || 0.4), age: 0, delay: o.delay || 0, s0: (o.size0 || 50) * thin, s1: (o.size1 || o.size0 || 50) * thin,
+      c0, c1, hot: o.hot || null, heat: o.heat ?? (o.hot ? 1 : 0), cool: o.cool || 0.7, flame: o.flame || 0, thin: a0 < 0.6 ? 1 - a0 : 0, seed: Math.random(), yaw: rnd(0, 6.28), tilt: o.flame ? 0 : rnd(-0.5, 0.5), spin: o.flame ? 0 : rnd(-1.1, 1.1), sq: rnd(0.88, 1.14) });
+  }
+  update(dt, cam) {
+    const N = [0, 0, 0, 0], keep = [];
+    if (cam && this.list.length > 1) { for (const P of this.list) P.d = P.pos.distanceToSquared(cam); this.list.sort((a, b) => b.d - a.d); }   // far ones first, for the soft ones
+    for (const P of this.list) {
+      if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
+      P.age += dt; if (P.age >= P.life) continue; keep.push(P);
+      if (P.drag) P.vel.multiplyScalar(Math.exp(-P.drag * dt)); P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); P.yaw += P.spin * dt;
+      const t = P.age / P.life, pop = t < 0.12 ? 1 - Math.pow(1 - t / 0.12, 3) : 1, s = (P.s0 + (P.s1 - P.s0) * easeOut(t)) * (0.35 + 0.65 * pop) * (t > 0.5 ? 1 - 0.42 * (t - 0.5) / 0.5 : 1) * 1.12, near = cam ? cam.distanceTo(P.pos) : 1e3, sf = P.hot && P.heat > 0.8 || P.flame ? 0 : 2, k = s / Math.max(near, 1) > 0.09 && N[sf] < this.M[sf].maxN ? sf : sf + 1, M = this.M[k], i = N[k]; if (i >= M.maxN) continue; N[k]++;
+      const sz = P.flame ? s * (1 - 0.35 * t) : s, lim = near * 0.5, z = Math.min(sz, Math.max(20, lim));   // nothing swallows the whole view
+      _q.setFromAxisAngle(UP, P.yaw); if (P.tilt) { _ax.set(1, 0, 0); _q.multiply(new THREE.Quaternion().setFromAxisAngle(_ax, P.tilt + t * P.tilt)); } _s.set(z * P.sq, z, z / P.sq); _m.compose(P.pos, _q, _s); M.setMatrixAt(i, _m);
+      const u = Math.min(1, t * 1.2), a = M.geometry.attributes, j = i * 4, H = a.iHot.array, C = a.iCol.array, D = a.iDat.array, hc = P.hot || P.c0, ht = P.heat * Math.max(0, 1 - Math.pow(t / P.cool, 0.8));
+      H[j] = hc[0]; H[j + 1] = hc[1]; H[j + 2] = hc[2]; H[j + 3] = P.flame ? P.heat * (1 - t * 0.45) : ht; C[j] = P.c0[0] + (P.c1[0] - P.c0[0]) * u; C[j + 1] = P.c0[1] + (P.c1[1] - P.c0[1]) * u; C[j + 2] = P.c0[2] + (P.c1[2] - P.c0[2]) * u; C[j + 3] = P.age;
+      const g0 = P.flame ? 0.3 : 0.25; D[j] = P.seed; D[j + 1] = t > g0 ? Math.pow((t - g0) / (1 - g0), 1.4) : 0; D[j + 2] = P.flame; D[j + 3] = P.thin; }
+    this.list = keep; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
+  }
+}
+
+// ---- chips. kinds: 0 a lump, 1 a splinter, 2 a piece of cap (curved, pale underneath), 3 a crystal standing on its foot
+const flat = (tri) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(2), 3)); g.computeVertexNormals(); return g; };
+function shapes() {
+  const lump = new THREE.IcosahedronGeometry(0.5, 0); { const p = lump.attributes.position, h = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!h.has(k)) h.set(k, 0.72 + ((h.size * 7) % 5) * 0.12); const f = h.get(k); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.8, p.getZ(i) * f); } lump.computeVertexNormals(); lump.deleteAttribute('uv'); }
+  const S = (p, q) => { const o = []; for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; o.push([p[i], p[j], q[j]], [p[i], q[j], q[i]]); } return o; }, ring = (r, y, n = 4, sx = 1, off = 0) => Array.from({ length: n }, (_, i) => { const a = -((i + off) / n) * 6.2832; return [Math.cos(a) * r * sx, y, Math.sin(a) * r]; }), cone = (p, t, up) => p.map((a, i) => (up ? [a, p[(i + 1) % p.length], t] : [p[(i + 1) % p.length], a, t]));
+  const spl = flat([...cone(ring(0.12, -0.2, 4, 0.6), [0.05, -0.55, 0], false), ...S(ring(0.12, -0.2, 4, 0.6), ring(0.15, 0.12, 4, 0.6)), ...cone(ring(0.15, 0.12, 4, 0.6), [-0.04, 0.55, 0.03], true)]);
+  const cap = []; { const P = (u, v, r) => { const a = (u - 0.5) * 1.5, b = v * 0.85; return [Math.sin(a) * Math.cos(b * 0.5) * r, Math.cos(a) * Math.cos(b) * r - 0.45, Math.sin(b) * r - 0.3]; }, n = 3; for (const [r, f] of [[0.75, 0], [0.62, 1]]) for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = P(i / n, j / 2, r), b = P((i + 1) / n, j / 2, r), c = P((i + 1) / n, (j + 1) / 2, r), d = P(i / n, (j + 1) / 2, r); if (f) cap.push([a, b, c], [a, c, d]); else cap.push([a, c, b], [a, d, c]); } const E = []; for (let i = 0; i <= n; i++) E.push([i / n, 0]); E.push([1, 0.5], [1, 1]); for (let i = n - 1; i >= 0; i--) E.push([i / n, 1]); E.push([0, 0.5]); for (let i = 0; i < E.length; i++) { const e = E[i], h = E[(i + 1) % E.length], a = P(e[0], e[1], 0.75), b = P(h[0], h[1], 0.75), c = P(h[0], h[1], 0.62), d = P(e[0], e[1], 0.62); cap.push([a, b, c], [a, c, d]); } }
+  const cry = flat([...S(ring(0.17, -0.1, 6), ring(0.2, 0.55, 6)), ...cone(ring(0.2, 0.55, 6), [0.03, 1, 0.02], true)]);
+  return [lump, spl, flat(cap), cry];
+}
+export class Chips {
+  constructor(scene, max = 220) {
+    const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: LIT, vertexShader: HEAD + /* glsl */`
+      attribute vec4 iCol; attribute vec4 iIn; varying vec4 vCol; varying vec3 vIn; varying vec3 vW; varying vec3 vN; varying vec3 vP;
+      void main() { vCol = iCol; vIn = iIn.rgb; vP = position + iIn.a; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: HEAD + /* glsl */`
+      varying vec4 vCol; varying vec3 vIn; varying vec3 vW; varying vec3 vN; varying vec3 vP;
+      void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vW); bool back = dot(N, V) < 0.0; if (back) N = -N; float l = dot(N, normalize(sunDir)), g = vCol.a;
+        vec3 base = mix(vCol.rgb, vIn, smoothstep(0.45, 0.6, svn(vP * 4.0 + 3.0))) * (0.84 + 0.3 * svn(vP * 9.0)); vec3 c = base * mix(shadowTint.rgb, litTint.rgb, smoothstep(-0.1, 0.25, l)) * (1.0 + 0.14 * smoothstep(0.55, 0.85, l));
+        float rim = pow(1.0 - abs(dot(N, V)), 2.0); c = mix(c, vCol.rgb * (0.75 + 0.5 * smoothstep(-0.3, 0.8, l)) + vec3(0.5) * rim, clamp(g, 0.0, 1.0));
+        gl_FragColor = vec4(mix(c, fogColor, fogK(distance(cameraPosition, vW))), 1.0); }` });
+    this.M = shapes().map((g) => { const I = new THREE.InstancedBufferGeometry(); I.setAttribute('position', g.attributes.position); I.setAttribute('normal', g.attributes.normal); const M = new THREE.InstancedMesh(I, mat, max); for (const a of ['iCol', 'iIn']) { const A = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); A.setUsage(THREE.DynamicDrawUsage); I.setAttribute(a, A); } M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.count = 0; M.userData.noShadow = true; scene.add(M); return M; });
+    this.max = max; this.list = [];
+  }
+  // o: kind, pos, vel, gravity, size, life, floor (its height), c, inner (what its broken faces show), glow, onLand(P)
+  add(o) {
+    if (this.list.length >= this.max) { let i = this.list.findIndex((q) => q.still); if (i < 0) i = 0; this.list.splice(i, 1); }
+    const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
+    if (o.q) { P.q.copy(o.q); P.w = 0; } this.list.push(P); return P;
+  }
+  update(dt) {
+    const N = [0, 0, 0, 0], keep = [], dq = new THREE.Quaternion();
+    for (const P of this.list) {
+      if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
+      P.age += dt; if (P.age >= P.life) continue; keep.push(P);
+      if (!P.still) { P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }
+        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
+      const k = P.kind, i = N[k]++; const M = this.M[k], left = P.life - P.age, gr = P.grow ? Math.min(1, P.age / P.grow) : 1, up = P.grow ? 1 - Math.pow(1 - gr, 3) : 1, out = Math.min(1, left / Math.min(0.6, P.life * 0.3)), s = P.s * (P.grow ? 1 : Math.min(1, out * 1.2));
+      _s.set(s * P.sx, s * (P.grow ? up * out : 1), s * P.sx); _m.compose(P.pos, P.q, _s); M.setMatrixAt(i, _m); const j = i * 4, C = M.geometry.attributes.iCol.array, I = M.geometry.attributes.iIn.array;
+      C[j] = P.c[0]; C[j + 1] = P.c[1]; C[j + 2] = P.c[2]; C[j + 3] = P.glow; I[j] = P.inn[0]; I[j + 1] = P.inn[1]; I[j + 2] = P.inn[2]; I[j + 3] = P.seed; }
+    this.list = keep; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iCol', 'iIn']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
+  }
+}
