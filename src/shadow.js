@@ -8,7 +8,28 @@ const SIZE = 2048, DIST = 9000;
 // Two maps (NOTES 203): a close one for crisp shadows round the player and a wide one for the distance, so the shadows
 // never stop at a visible line. The wide one is redrawn less often.
 const CASC = [{ span: 1500, every: 2, phase: 0 }, { span: 7000, every: 6, phase: 1 }];
+// (NOTES 372) what casts into the wide map is drawn coarse there: corners gathered to a grid (a few of the map's own texels,
+// wider for leaf), triangles that fall flat dropped. Made a few at a time, the first times a shape is needed; kept with it.
+function coarse(geo, cell) {
+  const P = geo.getAttribute('position'), I = geo.index; if (!P || !I) return null; const map = new Map(), id = new Uint32Array(P.count), pos = [], cnt = [];
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = (Math.round(x / cell) + 512) * 1048576 + (Math.round(y / cell) + 512) * 1024 + (Math.round(z / cell) + 512); let j = map.get(k); if (j === undefined) { j = cnt.length; map.set(k, j); pos.push(0, 0, 0); cnt.push(0); } id[i] = j; pos[j * 3] += x; pos[j * 3 + 1] += y; pos[j * 3 + 2] += z; cnt[j]++; }
+  for (let j = 0; j < cnt.length; j++) for (let a = 0; a < 3; a++) pos[j * 3 + a] /= cnt[j];
+  const idx = [], seen = new Set(), n = Math.min(I.count, geo.drawRange.count); for (let i = 0; i < n; i += 3) { const a = id[I.getX(i)], b = id[I.getX(i + 1)], c = id[I.getX(i + 2)]; if (a === b || b === c || a === c) continue; const lo = Math.min(a, b, c), hi = Math.max(a, b, c), k = lo * 4398046511 + hi * 65537 + (a + b + c); if (seen.has(k)) continue; seen.add(k); idx.push(a, b, c); }
+  if (idx.length > n * 0.7) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.boundingSphere = geo.boundingSphere ? geo.boundingSphere.clone() : null; if (!g.boundingSphere) g.computeBoundingSphere(); return g;
+}
+// setts, flags, paths and mats lie on the ground: nothing of theirs falls on anything (NOTES 372)
+const flat = (g) => { const U = g.userData; if (!U.shape) return false; if (U.flat === undefined) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; U.flat = b.max.y - b.min.y < 16 && Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 90; } return U.flat; };
 export const SunShadow = {
+  // before the wide map is drawn: small things out, big shapes swapped for their coarse ones; returns how to put it all back
+  thin(scene) {
+    const back = []; let made = 0;
+    scene.traverseVisible((m) => { if (!m.isInstancedMesh || !(m.userData.chunk >= 0)) return; const g = m.geometry, U = g.userData; if (!g.index || !g.boundingSphere) return;
+      if (U.shape && g.boundingSphere.radius < 28) { back.push([m, null]); m.visible = false; return; }
+      if (g.index.count < 900) return; if (U.coarse === undefined) { if (made >= (this.pace || 6)) return; made++; U.coarse = coarse(g, U.leaf ? Math.min(170, g.boundingSphere.radius * 0.135) : 15); }
+      if (U.coarse) { back.push([m, g]); m.geometry = U.coarse; } });
+    return () => { for (const [m, g] of back) if (g) m.geometry = g; else m.visible = true; };
+  },
   on: false, top: 760, base: 0, frame: 0, mat: null, hid: [], casc: null,
   update(R, scene, camera) {
     if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; this.str = 0; this.still = 0; return; }
@@ -37,7 +58,7 @@ export const SunShadow = {
     const f = this.frame++, todo = this.still > 0.2 ? this.casc.filter((c) => !c.drawn || f % (c.every * qk) === c.phase % (c.every * qk)) : []; if (!todo.length) { G.lx.value.y = this.ready && this.casc.every((c) => c.drawn) ? this.str * (this.max === undefined ? 1 : this.max) : 0; return; }
     const sun = G.sunDir.value; this.mat.uniforms.uTop.value = this.base + this.top;   // nothing above this height casts, measured in the world, not along the sun's slant
     const hid = this.hid; hid.length = 0;
-    scene.traverseVisible((m) => { if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow) { hid.push(m); } });
+    scene.traverseVisible((m) => { if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow || flat(m.geometry)) { hid.push(m); } });
     for (const m of hid) m.visible = false;
     const om = scene.overrideMaterial, ac = R.autoClear, tgt = R.getRenderTarget(), y0 = G.lx.value.y;
     G.lx.value.y = 0; scene.overrideMaterial = this.mat; R.autoClear = true;
@@ -49,7 +70,7 @@ export const SunShadow = {
       { const e = C.matrixWorld.elements, Rx = new THREE.Vector3(e[0], e[1], e[2]), Uy = new THREE.Vector3(e[4], e[5], e[6]), tx = (2 * c.span) / SIZE;
         const da = Math.round(at.dot(Rx) / tx) * tx - at.dot(Rx), db = Math.round(at.dot(Uy) / tx) * tx - at.dot(Uy);
         at.addScaledVector(Rx, da).addScaledVector(Uy, db); C.position.copy(at).addScaledVector(sun, DIST); C.updateMatrixWorld(); }
-      C.updateProjectionMatrix(); R.setRenderTarget(c.rt); R.render(scene, C); c.drawn = true;
+      C.updateProjectionMatrix(); const back = c.span > 3000 ? this.thin(scene) : null; R.setRenderTarget(c.rt); R.render(scene, C); if (back) back(); c.drawn = true;
       const k = this.casc.indexOf(c); (k ? G.shMat2 : G.shMat).value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse); (k ? G.shMap2 : G.shMap).value = c.rt.depthTexture;
       G.shRev.value = C.projectionMatrix.elements[10] > 0 ? 1 : 0;
     }

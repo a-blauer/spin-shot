@@ -1077,7 +1077,7 @@ export class Player {
       this.dealDamage(E, dmg, E.pos.clone().add(V3(0, 60, 0)), u.clone(), false, 0, true, 0, 0, 0, 0, [1, 0.95, 0.85]);
       if (!E.dead && !E.isBoss) E.applyKnock(u.clone().multiplyScalar(Q.knock).add(V3(0, 120, 0)));
     }
-    if (hit.length) { this.play('S_Blade', 0.8, 1, 0.08); this.addKick(0.4, this.qmStep ? 1 : -1); }
+    if (hit.length) { this.play(Q.model === 'knife' ? 'S_Blade' : 'S_Blunt', 0.8, 1, 0.08); this.addKick(0.4, this.qmStep ? 1 : -1); }
   }
   // (NOTES 336) co-op: record the effects drawn while the abilities run (Fx.rec), and send them a few times a second
   fxRecOn() { const F = this.game.fx, N = this.game.net; if (!N || !N.active || !N.room || F.rec) return false; F.rec = this.fxOut || (this.fxOut = []); return true; }
@@ -1509,7 +1509,7 @@ export class Player {
     this.addShake((heavy ? 0.9 : 0.4) + Math.min(0.4, T.length * 0.1)); this.fovKick += heavy ? 6 : 3;
     this.addKick(heavy ? 2.2 : 0.5, -(this.meleeSide || 0) * (1.6 + Math.min(1.2, T.length * 0.4))); this.swingRoll = -(this.meleeSide || 0) * 2.2;   // the blade bites and stops: the view jolts back against the swing
     G.vm.mBite = heavy ? 1 : 0.6;
-    { const blunt = ['bat', 'sledge', 'prod', 'shovel', 'brand'].includes(W.model); this.play(blunt ? 'S_Blunt' : 'S_Blade', 0.9, heavy ? 0.8 : 1, 0.08); if (heavy) this.play('S_HitFlesh2', 0.7, 0.8, 0.08); }
+    { const blunt = ['bat', 'sledge', 'prod', 'shovel', 'brand', 'wrench', 'knuckles'].includes(W.model); this.play(blunt ? 'S_Blunt' : 'S_Blade', 0.9, heavy ? 0.8 : 1, 0.08); if (heavy) this.play('S_HitFlesh2', 0.7, 0.8, 0.08); }
     G.audio.gunPunch(heavy ? 0.9 : 0.45);
     if (W.quake && heavy) { G.fx.quake(V3(this.pos.x, this.pos.y - 85, this.pos.z).addScaledVector(flat(f).normalize(), 120), 380); for (const E of G.enemies) if (!E.dead && !T.includes(E) && E.pos.distanceTo(this.pos) < 420) { this.dealDamage(E, base * 0.4, E.pos, safeN2(flat(E.pos.clone().sub(this.pos))), false, 0, true); if (!E.isBoss) E.applyKnock(safeN2(flat(E.pos.clone().sub(this.pos))).multiplyScalar(700).add(V3(0, 380, 0))); } }
     const leech = (W.leech || 0) + this.stat('MeleeLifesteal'); if (leech > 0) this.combatHeal(Math.min(12, dealt * leech));

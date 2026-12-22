@@ -35,6 +35,7 @@ export function zonePalette(zone, casinoNight) {
   return P;
 }
 
+const _haze = new THREE.Color().setRGB(0.68, 0.8, 0.86, THREE.NoColorSpace);
 export class Environment {
   constructor(scene, fxBatch) {
     this.scene = scene;
@@ -106,7 +107,8 @@ export class Environment {
     P.fog.lerp(T.fog, k); P.sky.lerp(T.sky, k); P.lit.lerp(T.lit, k); P.shadow.lerp(T.shadow, k); P.sprite.lerp(T.sprite, k);
     P.sun.copy(T.sun).normalize();   // the sun is where the place has it at once (NOTES 204): eased, its shadows were seen sliding into place on arrival. The air's colours still ease.
     P.fogStart += (T.fogStart - P.fogStart) * k; P.fogDensity += (T.fogDensity - P.fogDensity) * k; P.fogMax += (T.fogMax - P.fogMax) * k;
-    G.fogColor.value.copy(P.fog);
+    // (NOTES 372) under a clean blue sky the far air is blue too, as the dome's own horizon is: a wood across the valley pales, it does not go tan
+    { const s = P.sky, day = Math.min(1, Math.max(0, (s.r * 0.3 + s.g * 0.5 + s.b * 0.2 - 0.12) / 0.3)), clear = Math.min(1, Math.max(0, (s.b - s.r + 0.02) / 0.12)) * day; G.fogColor.value.copy(P.fog).lerp(_haze, 0.42 * clear); }
     G.skyTop.value.copy(P.sky);
     G.litTint.value.copy(P.lit);
     G.shadowTint.value.copy(P.shadow);

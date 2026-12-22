@@ -419,10 +419,11 @@ export function giantRoots(h, r, seed = 1, mask = 0, all = false) {
 // mask: roots left out (see giantRoots); deck: the height of a deck built round the trunk, kept clear of shelf fungus
 export function giantTree(h, r, seed = 1, leaf = 0x3e6a2c, mask = 0, deck = 0) {
   h = q(h, 50); r = q(r, 10);
-  return ['vgiant|' + [h, r, seed % 9, hx(leaf), mask, deck].join('|'), shape((G) => {
+  return ['vgiant2|' + [h, r, seed % 9, hx(leaf), mask, deck].join('|'), shape((G) => {
     const R = rng(seed * 131 + h), bark = 0x4a3626, barkD = 0x2e2018, moss = 0x5a8a34, mossL = 0x7aa848;
     const trunkC = (t, a) => { const f = Math.sin(a * 11 + t * 4) + 0.5 * Math.sin(a * 23 - t * 9); if (t < 0.55 && Math.cos(a - 1.2) > 0.25 + t * 0.6) return f > 0.6 ? mossL : moss; return f > 0.9 ? barkD : f < -1.1 ? 0x5a4432 : bark; };
-    G.tube([[0, 0, -40], [r * 0.05, 0, h * 0.3], [-r * 0.08, r * 0.05, h * 0.62], [0, 0, h * 0.86]], (t) => r * (1.12 - 0.62 * t) * (t < 0.07 ? 1 + (0.07 - t) * 9 : 1), trunkC, { S: 22 });
+    const tr0 = G.n; G.tube([[0, 0, -40], [r * 0.05, 0, h * 0.3], [-r * 0.08, r * 0.05, h * 0.62], [0, 0, h * 0.86]], (t) => r * (1.12 - 0.62 * t) * (t < 0.07 ? 1 + (0.07 - t) * 9 : 1), trunkC, { S: 44, M: 14 });
+    G.map(tr0, ([x, y, z]) => { const a = Math.atan2(y, x), k = 1 + 0.075 * Math.pow(Math.abs(Math.sin(a * 5.5 + z * 0.0006 + 0.5 * Math.sin(z * 0.0021 + a * 2))), 0.7) - 0.05 + 0.03 * Math.sin(a * 3 + z * 0.0013); return [x * k, y * k, z]; });   // furrows, winding a little as they climb (NOTES 372)
     // the root skirt: each root leaves the trunk high, arches out and dives into the ground
     for (let i = 0; i < 27; i++) R();   // (the roots' own draws, so everything after them comes out as it always has)
     for (const Q of giantRoots(h, r, seed, mask)) G.tube(Q.pts, Q.rad, (t, b) => (Math.cos(b) > 0.2 ? (t > 0.2 && t < 0.9 ? moss : bark) : barkD), { S: 10 });

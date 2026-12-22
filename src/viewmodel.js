@@ -574,6 +574,21 @@ export class ViewModel {
         mbox(0.22, 4.4, 0.34, 0x8d939e, -0.3, 6.0, 0);   // fuller
         break;
       }
+      case 'wrench': {   // (NOTES 372) the Engineer's pipe wrench: a red iron handle with a web let into it, a hooked jaw that slides on its screw, teeth in both
+        const red = 0xb0382a, redD = 0x7a241c;
+        outline([[-0.62, -1.9], [0.62, -1.9], [0.72, 1.0], [0.62, 5.2], [0.95, 7.2], [1.0, 8.6], [-1.15, 8.6], [-1.1, 7.0], [-0.7, 5.2], [-0.72, 1.0]], 0.95, red); mbox(0.5, 5.4, 1.06, redD, 0, 2.0, 0); mcyl(0.5, 1.2, steel, 0, -1.55, 0); { const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.17, 6, 14), Mm(steel)); r.position.set(0, -2.35, 0); tool.add(r); }
+        for (let k = 0; k < 7; k++) ringY(0.84, 0.13, k % 2 ? 0x2c2228 : 0x40323a, -0.95 + k * 0.52);
+        outline([[1.0, 7.0], [2.9, 7.0], [3.1, 7.5], [2.9, 8.2], [1.0, 8.3]], 1.15, steel); for (let k = 0; k < 5; k++) mbox(0.2, 0.26, 1.16, dark, 1.25 + k * 0.38, 8.28, 0, 0.6);   // the fixed jaw
+        outline([[-1.0, 8.4], [-0.1, 8.4], [-0.05, 11.2], [0.5, 11.9], [2.7, 11.9], [3.1, 11.2], [3.35, 11.4], [3.3, 12.7], [2.6, 13.4], [0.2, 13.5], [-0.8, 12.7], [-1.05, 11.4]], 1.0, steel); for (let k = 0; k < 6; k++) mbox(0.2, 0.26, 1.02, dark, 0.75 + k * 0.38, 11.84, 0, 0.6);   // the hook that slides
+        mcyl(0.86, 1.5, brass, -0.55, 9.4, 0, 0.86, 16); for (let k = 0; k < 4; k++) ringY(0.86, 0.09, 0x9a6f24, 8.85 + k * 0.36, true, -0.55, 0); rivet(-0.1, 7.7, 0.52);
+        break;
+      }
+      case 'knuckles': {   // (NOTES 372) the Brawler's knuckle-duster: a brass bar cast over the four fingers, a stud on each, a palm grip behind
+        const bw = 0xe0ac48; mbox(0.7, 5.5, 2.7, brass, 2.35, 0.55, 0); mbox(0.3, 5.0, 1.9, 0xb07c28, 2.7, 0.55, 0);
+        for (let k = 0; k < 4; k++) { const y = -1.35 + k * 1.27, c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.62, 1.25, 4), Mm(steel)); c.rotation.z = -Math.PI / 2; c.rotation.x = Math.PI / 4; put(c, 3.35, y, 0); const r = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.24, 6, 12), Mm(bw)); r.rotation.y = 0; put(r, 1.55, y, 0); r.scale.set(1.2, 0.72, 1.6); }
+        for (const y of [-2.05, 3.15]) mbox(2.6, 0.42, 1.3, brass, 1.0, y, 0); mcyl(0.5, 5.0, 0x5a3a26, -0.35, 0.55, 0); for (let k = 0; k < 5; k++) ringY(0.52, 0.08, leather, -1.4 + k * 0.95, false, -0.35, 0);
+        break;
+      }
       case 'hatchet': {   // a curved hickory haft, a wedged eye, and a bearded bit with a real edge
         cyl(0.52, 5.2, wood, 0.0, 1.4, 0, 0, 0.48); const up = cyl(0.48, 5.4, wood, 0.18, 6.3, 0, 0, 0.46); up.rotation.z = -0.07; ball(0.62, woodD, 0, -1.25, 0); for (let k = 0; k < 4; k++) ringY(0.56, 0.09, leather, -0.6 + k * 0.5);
         outline([[-1.0, 7.0], [-1.05, 8.6], [0.9, 8.7], [2.3, 9.3], [3.3, 9.9], [3.3, 5.6], [2.4, 6.5], [0.9, 6.95]], 1.0, dark);
@@ -804,21 +819,24 @@ export class ViewModel {
       haulB: () => [-6, -15, -1, L(0.6, 0.74), L(-1.0, 1.15), 0, -0.32, 0, L(-1.5, 0.75), 1],
       over: () => [-5, -16, -1, L(1.25, 0.08), L(-0.1, 0), 0, L(0.3, -1.1), 0, 0.1, 2],                   // overhead
       smash: () => [-4, -16, -1, L(1.42, 0.0), 0, 0, L(0.55, -1.25), 0, 0, 2],                            // overhead, from as far back as it goes
+      punch: () => [-5.5, -13, L(8, -11), 0.5, L(0.34, 0.03), 0, L(-0.7, -0.4), 0, -1.35, 3],                   // a straight punch, knuckles first
+      hook: () => [-7, -14, L(2, -7), L(0.7, 0.56), L(0.95, -0.35), 0, L(-0.6, -0.35), 0, L(-1.0, -1.5), 3],       // a hook across
       stab: () => [-5.5, -13.5, L(7, -8.5), 0.4, L(0.3, 0.06), 0, -1.5, 0, L(0.5, 0.1), 2],               // drawn back, then straight out
     };
-    const SETS = { staff: ['stab', 'haul', 'stab'], knife: ['slashA', 'slashB', 'stab'], hatchet: ['diagA', 'diagB', 'over'], bat: ['haul', 'haulB', 'over'], prod: ['stab', 'stab', 'slashA'], machete: ['diagA', 'slashB', 'over'],
+    const SETS = { wrench: ['diagA', 'diagB', 'over'], knuckles: ['punch', 'hook', 'punch'], staff: ['stab', 'haul', 'stab'], knife: ['slashA', 'slashB', 'stab'], hatchet: ['diagA', 'diagB', 'over'], bat: ['haul', 'haulB', 'over'], prod: ['stab', 'stab', 'slashA'], machete: ['diagA', 'slashB', 'over'],
       sledge: ['haul', 'haulB', 'smash'], brand: ['stab', 'slashA', 'over'], cleaver: ['diagA', 'diagB', 'over'], katana: ['diagA', 'rise', 'over'], shovel: ['stab', 'haul', 'smash'] };
     const name = this.mStep < 3 ? (SETS[this.mModel] || SETS.knife)[this.mStep] : null;
     let edgeTo = -1;
     // with the blade drawn the arc is kept inside the view, so you watch the weapon go through them
     const sweep = this.wield ? 0.78 : 1;
-    if (name) { const m = MOVE[name](); TP[0] = m[0]; TP[1] = m[1] - out * (name === 'stab' ? 5 : 9); TP[2] = m[2]; TP[3] = m[3]; TP[4] = m[4] * sweep; TP[5] = m[6]; TP[6] = m[8]; edgeTo = m[9]; }
+    if (name) { const m = MOVE[name](); TP[0] = m[0]; TP[1] = m[1] - out * (name === 'stab' || name === 'punch' ? 5 : 9); TP[2] = m[2]; TP[3] = m[3]; TP[4] = m[4] * sweep; TP[5] = m[6]; TP[6] = m[8]; edgeTo = m[9]; }
     else { TP[0] = -8; TP[1] = -15 - out * 9; TP[2] = -1; TP[3] = 0.6 + Math.sin(t * Math.PI) * 0.2; TP[4] = 0.3; TP[5] = -0.4; TP[6] = -0.2; }                // new weapon: show it off
     this.mMove = name;
     const mir = this.wield ? -1 : 1;
     if (mir < 0) { TP[0] = -TP[0]; TP[4] = -TP[4]; TP[6] = -TP[6]; TP[1] += out * 9 * 0.8; }   // right hand, and it does not drop out of sight after
     let flip = 0;
     if (!name) flip = t * 6.28;                                                                       // the flourish turns it over once
+    else if (edgeTo === 3) flip = Math.PI / 2;                                                      // knuckles forward, palm down
     else if (edgeTo === 2) { flip = Math.PI / 2; TP[5] += TP[6]; TP[6] = 0; }                          // edge forward and down
     else if (edgeTo >= 0 && (edgeTo === 1) !== (mir < 0)) flip = Math.PI;                             // cutting to the left: turn the blade over
     if (!this.mCur && !this.wield) { this.mCur = TP.slice(); this.mCur[1] -= 7; }                     // the quick swing comes up from under the view
@@ -829,12 +847,12 @@ export class ViewModel {
       const a = Math.max(0, 1 - Math.abs(t - 0.26) / 0.13);
       // the streak follows the move: flat for a slash, tilted for a chop, upright for an overhead, a short burst for a thrust
       const mv = this.mMove || 'slashA', reach = Math.max(0.7, Math.min(1.5, (this.mReach || 240) / 240));
-      const kind = mv === 'over' || mv === 'smash' ? 'v' : mv === 'stab' ? 's' : mv === 'diagA' || mv === 'diagB' || mv === 'rise' ? 'd' : 'h';
-      const ltr = (mv === 'slashA' || mv === 'haul' || mv === 'diagA') === (mir > 0);   // does it travel left to right on screen
+      const kind = mv === 'over' || mv === 'smash' ? 'v' : mv === 'stab' || mv === 'punch' ? 's' : mv === 'diagA' || mv === 'diagB' || mv === 'rise' ? 'd' : 'h';
+      const ltr = (mv === 'slashA' || mv === 'haul' || mv === 'diagA' || mv === 'hook') === (mir > 0);   // does it travel left to right on screen
       q.visible = a > 0.01; q.position.set(kind === 'v' ? mir : kind === 's' ? 0 : ltr ? -1 : 1, kind === 'v' ? -1 : kind === 's' ? -1.5 : -2.5, -20);
-      q.scale.set((kind === 'v' ? 9 : kind === 's' ? 10 : mv.startsWith('haul') ? 36 : 30) * reach, (kind === 'v' ? 24 : kind === 's' ? 4 : 5.5) * reach, 1);
+      q.scale.set((kind === 'v' ? 6 : kind === 's' ? 10 : mv.startsWith('haul') ? 36 : 30) * reach, (kind === 'v' ? 24 : kind === 's' ? 4 : 5.5) * reach, 1);
       q.rotation.z = kind === 'v' ? Math.PI / 2 : kind === 's' ? 0 : (ltr ? -0.2 : Math.PI + 0.2) + (kind === 'd' ? (mv === 'rise' ? 0.6 : -0.6) * (ltr ? 1 : -1) : 0);
-      q.material.uniforms.tint.value.set(1, 0.95, 0.85, a * 0.5);
+      q.material.uniforms.tint.value.set(1, 0.95, 0.85, a * 0.38);
     }
     this.meleeArm2();
   }

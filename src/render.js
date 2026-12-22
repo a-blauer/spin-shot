@@ -223,6 +223,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           col = mix(col, col * vec3(1.16, 1.06, 0.7), step(0.82, lf.y) * 0.6 * near);
           nBend = (vec3(sh31(vec3(lf.y, 1.7, 4.1)), sh31(vec3(lf.y, 7.3, 2.2)), sh31(vec3(lf.y, 3.9, 9.4))) - 0.5) * 0.9 * near; }   // each leaf catches the sun its own way
           else col *= 0.9;
+          float mid = smoothstep(1700.0, 3600.0, eyeD) * (1.0 - smoothstep(9000.0, 16000.0, eyeD)); if (mid > 0.0) {   // (NOTES 372) far crowns: the same, in whole sprays of leaf, so a wood across the valley is not a row of smooth lumps
+            vec2 lb = scell(vW * vec3(0.0105, 0.0135, 0.0105)); float r2 = abs(dot(normalize(vN), normalize(cameraPosition - vW))); if (r2 < 0.3 * mid * smoothstep(0.34, 0.66, lb.x)) discard;
+            col *= mix(1.0, (0.84 + 0.36 * lb.y) * (1.0 - 0.26 * smoothstep(0.42, 0.74, lb.x)), mid); nBend += (vec3(sh31(vec3(lb.y, 1.7, 4.1)), sh31(vec3(lb.y, 7.3, 2.2)), sh31(vec3(lb.y, 3.9, 9.4))) - 0.5) * 0.8 * mid; }
           col *= 0.86 + 0.28 * svn(vW * 0.011 + 3.7);   // whole boughs a step lighter or darker
         }
         #endif
@@ -249,6 +252,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           #ifdef LX_LEAF
             if (vKind > 0.5) fine = 0.0;
           #endif
+          { float far = smoothstep(700.0, 1700.0, eyeD) * (1.0 - smoothstep(7000.0, 12000.0, eyeD));   // (NOTES 372) great trunks and dark timber keep their furrows from afar
+            if (far > 0.0 && col.r > col.g * 1.12 && col.g > col.b * 1.08 && col.r < 0.44 && abs(vN.y) < 0.5) { float gf = svn(vec3(vW.x * 0.021, vW.y * 0.0026, vW.z * 0.021)); col *= 1.0 + far * (smoothstep(0.52, 0.66, gf) * 0.2 - smoothstep(0.09, 0.0, abs(gf - 0.46)) * 0.3); } }
           if (fine > 0.0) {
             float mxc = max(col.r, max(col.g, col.b)), mnc = min(col.r, min(col.g, col.b)), sat = (mxc - mnc) / max(mxc, 1e-3);
             bool green = col.g > col.r * 1.04 && col.g > col.b * 1.15, up = vN.y > 0.94, brown = !green && col.r >= col.g && col.g > col.b * 1.12;

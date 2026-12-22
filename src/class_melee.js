@@ -23,8 +23,8 @@ export const CLASS_QUICK = {
   gunner: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
   mage: { name: 'Staff', model: 'staff', range: 200, arc: 60, cd: 0.55, share: 0.5, cleave: 2, knock: 420 },
   gunslinger: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
-  brawler: { name: 'Knuckles', model: 'knife', range: 160, arc: 90, cd: 0.45, share: 0.6, cleave: 2, knock: 500 },
-  engineer: { name: 'Wrench', model: 'knife', range: 190, arc: 80, cd: 0.6, share: 0.55, cleave: 2, knock: 380 },
+  brawler: { name: 'Knuckles', model: 'knuckles', range: 160, arc: 90, cd: 0.45, share: 0.6, cleave: 2, knock: 500 },
+  engineer: { name: 'Wrench', model: 'wrench', range: 190, arc: 80, cd: 0.6, share: 0.55, cleave: 2, knock: 380 },
   sniper: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
   bomber: { name: 'Knife', model: 'knife', range: 175, arc: 75, cd: 0.5, share: 0.5, cleave: 1, knock: 260 },
 };
