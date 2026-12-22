@@ -1313,52 +1313,105 @@ export function animateCharacter(root, t, speed, opts = {}) {
   if (R.wingL) { const f = Math.sin(t * 3) * 0.2; R.wingL.rotation.y = -0.3 - f; R.wingR.rotation.y = 0.3 + f; }
 }
 
-// ---- a gun held in both hands, seen by others (NOTES 171). The gun used to hang off the right wrist wherever the
-// stand-in pistol had been, so a real gun's grip was nowhere near the hand and the left hand held nothing. Now the gun
-// hangs on the body, level, pointing where the gnome faces; the right hand is on its grip and the left on its fore-end
-// (or over the right hand, on a pistol). An arm is one stiff piece from the shoulder, so each is turned to point its
-// hand at what it holds, and the off arm may stretch a little (a gnome's arms are short) or take hold nearer the grip.
+// ---- a gun held in both hands, seen by others (NOTES 171, redone in 389). A gnome stands side on to what it aims at, as anyone
+// with a rifle does: the left shoulder comes round to the front and the face stays on the mark. That puts the stock at the
+// right shoulder, beside the beard instead of through it, and brings the left hand near enough to the fore-end. Each arm bends
+// at a real elbow, kept out to the side so it goes round the beard; each fist is turned to what it holds (the right one upright
+// on the grip, the left one palm up under the barrel, or closed over the right one on a pistol).
 // hold: { grip, support } in the model's own space (ViewModel.displayModel puts them on userData.hold).
-const _HY = new THREE.Vector3(0, -1, 0);
+const _V = () => new THREE.Vector3(), _HY = new THREE.Vector3(0, -1, 0), _UPY = new THREE.Vector3(0, 1, 0), _ONE = new THREE.Vector3(1, 1, 1);
 export function fitHeld(root, model, k = 1.3) {
   const R = root.userData.rig; if (!R) return null;
   if (R.held) { R.held.holder.removeFromParent(); R.held = null; }
   if (R.gun) R.gun.visible = false; if (!model) return null;
   const H = model.userData.hold || { grip: new THREE.Vector3(0, -3, 2), support: new THREE.Vector3(0, -2, -20) };
-  const holder = new THREE.Group(), turn = new THREE.Group(); holder.add(turn); turn.add(model);
+  const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.add(model); R.body.add(holder);
   model.position.set(0, 0, 0); model.rotation.set(0, Math.PI, 0); model.scale.setScalar(k);   // the model points down its -z: turned to point down the body's +z
-  const B = R.body, sx = 1 / (B.scale.x || 1), sz = 1 / (B.scale.z || 1); holder.scale.set(sx, 1, sz);   // the body's girth must not squash the gun
   const conv = (p) => new THREE.Vector3(-p.x * k, p.y * k, -p.z * k);   // the model's turn and size
-  B.add(holder);
-  R.held = { holder, turn, model, grip: conv(H.grip), support: conv(H.support), sx, sz };
+  const grip = conv(H.grip), support = conv(H.support), box = new THREE.Box3().setFromObject(model);
+  holder.updateMatrix(); model.updateMatrix(); { const inv = new THREE.Matrix4(); box.makeEmpty(); const b2 = new THREE.Box3(); model.updateMatrixWorld(true); inv.copy(model.matrixWorld).invert().premultiply(model.matrix); model.traverse((o) => { if (o.isMesh && o.visible) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv); box.union(b2); } }); }
+  R.held = { holder, model, grip, support, twin: !!(model.userData.hold && model.userData.hold.twin), back: Math.max(0, grip.z - box.min.z), low: Math.max(0, grip.y - box.min.y), pistol: model.userData.hold ? !!model.userData.hold.pistol : support.z - grip.z < 11, key: '' };
   return R.held;
 }
-// after animateCharacter each frame: kick (0..1) pushes the gun back and up; pitch tips it to aim up or down
-export function poseHeld(root, kick = 0, pitch = 0) {
-  const R = root.userData.rig, Hd = R && R.held; if (!Hd) return;
-  const lenOf = (s) => -(R['wrist' + s].position.y + R['hand' + s].position.y) + 4;   // shoulder to the middle of the fist
-  // the gnome faces +z, so its right hand is the arm on -x (the rig's armL): that hand takes the grip
-  const rs = R.armL.position.x < 0 ? 'L' : 'R', ls = rs === 'L' ? 'R' : 'L', AR = R['arm' + rs], AL = R['arm' + ls];
-  const SR = AR.position, SL = AL.position, LR = lenOf(rs), LL = lenOf(ls);
-  // the grip: a little right of the middle and low on the chest, as far out as the right arm reaches
-  const side = Math.sign(SR.x) || -1, gx = side * 9, gy = SR.y - 20, dx = gx - SR.x, dy = gy - SR.y, gz = Math.sqrt(Math.max(64, LR * LR - dx * dx - dy * dy));
-  const grip = new THREE.Vector3(gx, gy, gz - kick * 5);
-  Hd.turn.rotation.set(-pitch - kick * 0.14, 0, 0);
-  const toBody = (p) => p.clone().applyEuler(Hd.turn.rotation).multiply(new THREE.Vector3(Hd.sx, 1, Hd.sz));   // a point of the gun, in the body's own frame, relative to where the gun hangs
-  Hd.holder.position.copy(grip).sub(toBody(Hd.grip));
-  const sup = Hd.holder.position.clone().add(toBody(Hd.support)), gp = grip.clone();
-  // the left hand: on the fore-end if the arm (stretched up to a third) reaches it, else as far along toward it as it can
-  let q = sup, stretch = sup.distanceTo(SL) / LL;
-  if (stretch > 1.3) {
-    let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, p = gp.clone().lerp(sup, m); if (p.distanceTo(SL) / LL > 1.3) hi = m; else lo = m; }
-    q = gp.clone().lerp(sup, lo); stretch = Math.min(1.3, q.distanceTo(SL) / LL);
-  }
-  stretch = Math.max(0.75, stretch);
-  const aim = (arm, at, s) => { const d = at.clone().sub(arm.position).normalize(); arm.quaternion.setFromUnitVectors(_HY, d); arm.scale.y = s; };
-  aim(AR, grip, Math.max(0.8, Math.min(1.3, grip.distanceTo(SR) / LR))); aim(AL, q, stretch);
+// a fist's turn, from the way its knuckles point and the way its thumb side faces
+const fistQ = (kx, ky, kz, tx, ty, tz) => { const y = _V().set(-kx, -ky, -kz).normalize(), z = _V().set(tx, ty, tz); z.addScaledVector(y, -z.dot(y)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(_V().crossVectors(y, z), y, z)); };
+// the sleeve's own cloth, kept straight as it was cut so that each pose bends it afresh
+function sleeveRest(R, s) {
+  const sl = R['sleeve' + s]; if (sl.userData.rest) return sl.userData.rest;
+  const arm = R['arm' + s], L = [], D = new THREE.Matrix4().makeScale(arm.scale.x * R.body.scale.x, 1, arm.scale.z * R.body.scale.z); sl.updateMatrix(); D.multiply(sl.matrix);
+  sl.traverse((m) => {
+    if (!m.isMesh) return; const M = D.clone(); { const up = []; for (let q = m; q !== sl; q = q.parent) { if (q.matrixAutoUpdate) q.updateMatrix(); up.unshift(q.matrix); } for (const q of up) M.multiply(q); }
+    const g0 = m.geometry, g = new THREE.BufferGeometry(), nm = new THREE.Matrix3().getNormalMatrix(M), P = g0.attributes.position, N = g0.attributes.normal, p = new Float32Array(P.count * 3), n = new Float32Array(P.count * 3), v = _V();
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); n[i * 3] = v.x; n[i * 3 + 1] = v.y; n[i * 3 + 2] = v.z; }
+    for (const k in g0.attributes) if (k !== 'position' && k !== 'normal') g.setAttribute(k, g0.attributes[k]);
+    g.setAttribute('position', new THREE.BufferAttribute(p.slice(), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(n.slice(), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(g0.index); g.userData = g0.userData; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 40, 0), 140);
+    L.push({ m, g0, g, p, n, flip: M.determinant() < 0 });
+  });
+  return (sl.userData.rest = L);
 }
-// the arm's own length back to normal when nothing is held (the village)
-export function unposeHeld(root) { const R = root.userData.rig; if (!R) return; R.armR.scale.y = 1; R.armL.scale.y = 1; if (R.held) R.held.holder.visible = false; }
+// one arm: from the shoulder at S, round an elbow on the side of `pole`, to a wrist at W. The cloth follows a line that is
+// straight above and below the elbow and rounded over it. Everything is in the frame the gnome faces in, true to size.
+function bendArm(R, s, S, W, pole, fist, at) {
+  const arm = R['arm' + s], sl = R['sleeve' + s], wr = R['wrist' + s], hand = R['hand' + s], aK = R.aK || 1, L = 41 * aK, D = W.distanceTo(S), k = Math.max(0.94, Math.min(1.62, (D * 1.05) / L)), U = 20 * aK * k, V = L * k - U;
+  const d = W.clone().sub(S).normalize(), a = Math.max(-U, Math.min(U, (U * U - V * V + D * D) / (2 * D))), h = Math.sqrt(Math.max(0, U * U - a * a)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+  const E = S.clone().addScaledVector(d, a).addScaledVector(p, h), u = E.clone().sub(S).normalize(), v = W.clone().sub(E).normalize(), ax = _V().crossVectors(u, v), full = Math.atan2(ax.length(), u.dot(v)); if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); ax.normalize();
+  const q0 = new THREE.Quaternion().setFromUnitVectors(_HY, u), r = Math.min(8, U * 0.45, V * 0.45), N = 10, ring = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, c = _V().copy(E).addScaledVector(u, -r * (1 - t) * (1 - t)).addScaledVector(v, r * t * t); ring.push({ c, m: new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromAxisAngle(ax, full * t).multiply(q0)).elements }); }
+  const M0 = ring[0], M1 = ring[N], c = _V();
+  for (const Q of sleeveRest(R, s)) {
+    if (Q.m.geometry !== Q.g) Q.m.geometry = Q.g; const P = Q.g.attributes.position.array, G = Q.g.attributes.normal.array, p0 = Q.p, n0 = Q.n;
+    for (let i = 0; i < p0.length; i += 3) {
+      const dd = -p0[i + 1] * k, x = p0[i], z = p0[i + 2]; let e;
+      if (dd <= U - r) { e = M0.m; c.copy(S).addScaledVector(u, dd); } else if (dd >= U + r) { e = M1.m; c.copy(E).addScaledVector(v, dd - U); }
+      else { const f = ((dd - U + r) / (2 * r)) * N, j = Math.min(N - 1, f | 0), w = f - j; e = ring[w > 0.5 ? j + 1 : j].m; c.lerpVectors(ring[j].c, ring[j + 1].c, w); }
+      P[i] = c.x + e[0] * x + e[8] * z; P[i + 1] = c.y + e[1] * x + e[9] * z; P[i + 2] = c.z + e[2] * x + e[10] * z;
+      const a0 = n0[i], a1 = n0[i + 1], a2 = n0[i + 2]; G[i] = e[0] * a0 + e[4] * a1 + e[8] * a2; G[i + 1] = e[1] * a0 + e[5] * a1 + e[9] * a2; G[i + 2] = e[2] * a0 + e[6] * a1 + e[10] * a2;
+    }
+    Q.g.attributes.position.needsUpdate = Q.g.attributes.normal.needsUpdate = true; Q.m.matrixAutoUpdate = false; Q.m.matrix.identity();
+    for (let q = Q.m.parent; q !== sl; q = q.parent) { q.matrixAutoUpdate = false; q.matrix.identity(); }
+  }
+  // the arm's groups: the arm itself takes the frame, the sleeve is already in it, the wrist (and what is wrapped round it) and the fist are placed
+  sl.matrixAutoUpdate = wr.matrixAutoUpdate = hand.matrixAutoUpdate = arm.matrixAutoUpdate = false; sl.matrix.identity();
+  const sx = arm.scale.x * R.body.scale.x, sz = arm.scale.z * R.body.scale.z, fq = new THREE.Quaternion().setFromAxisAngle(ax, full).multiply(q0);
+  wr.matrix.compose(W, fq, _ONE).multiply(new THREE.Matrix4().makeTranslation(0, 44, 0)).multiply(new THREE.Matrix4().makeScale(sx, 1, sz));
+  hand.matrix.copy(wr.matrix).invert().multiply(new THREE.Matrix4().compose(at, fist, _V().set(hand.scale.x * sx, hand.scale.y, hand.scale.z * sz)));
+  arm.matrix.copy(R.held.frame);
+  arm.matrixWorldNeedsUpdate = true;
+}
+function straight(R, s) { const sl = R['sleeve' + s], L = sl.userData.rest; if (!L) return; for (const o of [R['arm' + s], sl, R['wrist' + s], R['hand' + s]]) o.matrixAutoUpdate = true; for (const Q of L) { Q.m.geometry = Q.g0; for (let q = Q.m; q !== sl; q = q.parent) q.matrixAutoUpdate = true; } }
+// after animateCharacter each frame: kick (0..1) pushes the gun back and up; pitch tips it to aim up or down. carry: at ease,
+// facing front with the gun slanted down across the belly (the wardrobe and the lobby, where it is the clothes you look at)
+export function poseHeld(root, kick = 0, pitch = 0, carry = false) {
+  const R = root.userData.rig, H = R && R.held; if (!H) return;
+  const turn = H.turn = carry ? (H.twin ? 0 : -0.24) : H.pistol ? -0.5 : -0.74, B = R.body; B.rotation.y += turn; R.head.rotation.y -= turn; if (!H.pistol && !carry) R.head.rotation.z -= 0.05;
+  kick = Math.round(kick * 24) / 24; pitch = Math.round(pitch * 40) / 40; const key = kick + '|' + pitch + '|' + carry; if (H.key === key) return; H.key = key;
+  // the frame: where the gnome faces, at the body's middle, true to size whatever its girth
+  H.frame = new THREE.Matrix4().makeScale(1 / B.scale.x, 1, 1 / B.scale.z).multiply(new THREE.Matrix4().makeRotationY(-turn));
+  const rs = R.armL.position.x < 0 ? 'L' : 'R', ls = rs === 'L' ? 'R' : 'L', sh = (s) => { const p = R['arm' + s].position; return new THREE.Vector3(p.x * B.scale.x, p.y, p.z * B.scale.z).applyAxisAngle(_UPY, turn); };
+  const SR = sh(rs), SL = sh(ls), wide = B.scale.z - 1, tip = new THREE.Quaternion().setFromEuler(new THREE.Euler(carry ? 0.42 : -pitch - kick * 0.12, carry ? (H.twin ? 0 : H.pistol ? 0.5 : 0.95) : 0, 0, 'YXZ')), T = (p) => p.clone().applyQuaternion(tip);
+  // the grip: a pistol out in front of the beard, a long gun beside it with its stock at the shoulder
+  const grip = carry ? (H.pistol ? new THREE.Vector3(H.twin ? -10 : -21, SR.y - (H.twin ? 16 : 23), (H.twin ? 45 : 33) + 12 * wide) : new THREE.Vector3(SR.x * 0.6, SR.y - 22, 30 + 14 * wide)) : H.pistol ? new THREE.Vector3(-19, SR.y - 9, 38 + 12 * wide) : new THREE.Vector3(SR.x - 2, SR.y - 14, 29 + 14 * wide);
+  grip.y += Math.sin(pitch) * 14; grip.z -= kick * 5 + Math.abs(Math.sin(pitch)) * 4;
+  H.holder.matrix.copy(H.frame).multiply(new THREE.Matrix4().compose(grip.clone().sub(T(H.grip)), tip, _ONE)); H.holder.matrixWorldNeedsUpdate = true;
+  // the middle of a fist from where the hand begins, and how far back from that the wrist is
+  const fistAt = (s, q, to) => { const h = R['hand' + s].scale, sx = R['arm' + s].scale.x * B.scale.x, sg = R['arm' + s].position.x < 0 ? 1 : -1; return to.clone().sub(new THREE.Vector3(sg * 3.4 * h.x * sx, -6.4 * h.y, 0).applyQuaternion(q)); };
+  const wristAt = (s, q, at) => at.clone().add(new THREE.Vector3(0, 5.5 * R['hand' + s].scale.y, 0).applyQuaternion(q));
+  { const q = tip.clone().multiply(fistQ(0.18, -0.12, 1, 0, 1, 0.2)), at = fistAt(rs, q, grip); bendArm(R, rs, SR, wristAt(rs, q, at), new THREE.Vector3(-1, -0.75, -0.25), q, at); }
+  if (carry && H.pistol && !H.twin) return straight(R, ls);   // a pistol at ease is held in one hand
+  const q = tip.clone().multiply(H.twin ? fistQ(-0.18, -0.12, 1, 0, 1, 0.2) : H.pistol ? fistQ(-0.5, 0.06, 0.9, 0, 1, 0.2) : fistQ(-0.78, 0.42, 0.46, 0.2, 0, 1)); let to;
+  if (H.twin) to = grip.clone().add(T(H.support.clone().sub(H.grip)));
+  else if (H.pistol) to = grip.clone().add(T(new THREE.Vector3(5, -2.5, 3)));
+  else {   // as far along the fore-end as the arm goes
+    const g0 = grip.clone().add(T(new THREE.Vector3(0, H.support.y - H.grip.y, 14))), g1 = grip.clone().add(T(H.support.clone().sub(H.grip))), lim = 41 * (R.aK || 1) * 1.55; let best = 1e9;
+    for (let i = 0; i <= 14; i++) { const p = g1.clone().lerp(g0, i / 14), d = wristAt(ls, q, fistAt(ls, q, p)).distanceTo(SL); if (d < best) { best = d; to = p; } if (d <= lim) break; }
+  }
+  const at = fistAt(ls, q, to); bendArm(R, ls, SL, wristAt(ls, q, at), new THREE.Vector3(0.55, -0.45, 1), q, at);
+}
+// empty hands again (the village): the sleeves as they were cut, the arms swinging from the shoulder
+export function unposeHeld(root) {
+  const R = root.userData.rig; if (!R) return; if (R.held) { R.held.holder.visible = false; if (!R.held.key) return; R.held.key = ''; }
+  straight(R, 'L'); straight(R, 'R');
+}
 
 // (NOTES 210) A gnome is some ninety small meshes in three dozen colours, each its own draw call: thirteen villagers were
 // 1,250 of the village's 1,500 calls a frame. Nothing moves a gnome but its groups (legs, arms, head, body, cape...), so

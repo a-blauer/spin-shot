@@ -36,9 +36,35 @@ const MAKE = {
   shard: () => { const K = new Kit(), lo = C(0x6a48d8), hi = C(0xc8b0ff); K.lit().at(0, -0.42, 0).crystal(0.17, 0.98, lo, hi); K.at(0.13, -0.42, 0.03, 0.1, 0.3, -0.38).crystal(0.12, 0.62, lo, hi); K.at(-0.14, -0.42, 0.02, 0.05, 1, 0.42).crystal(0.11, 0.56, lo, hi); K.at(0, -0.42, 0.13, 0.5, 0.5, 0).crystal(0.09, 0.42, lo, hi); K.at(-0.02, -0.42, -0.13, -0.5, 0.2, 0.1).crystal(0.09, 0.4, lo, hi); K.lit(false).at().lathe([[0, -0.5], [0.24, -0.5], [0.33, -0.42], [0.24, -0.34], [0, -0.3]], 9, (i, j) => (j % 2 ? C(0x4a4056) : C(0x5a4e68))); return K.done(); },
   rocket: () => { const K = new Kit(), b = C(0x5a6068); K.at(0, 0, 0, -1.5708, 0, 0).lathe([[0, -0.52], [0.13, -0.5], [0.16, -0.42], [0.18, -0.36], [0.18, 0.2], [0.21, 0.22], [0.21, 0.28], [0.18, 0.3], [0.14, 0.44], [0.06, 0.56], [0, 0.6]], 12, (i, j) => (i < 3 ? DARK : i === 5 || i === 6 ? BRASS : i > 6 ? (j % 2 ? C(0xc84030) : C(0xb03628)) : j % 6 === 0 ? dk(b, 0.8) : b)); for (let i = 0; i < 4; i++) { K.at(0, 0, 0, 0, 0, i * 1.5708 + 0.785); const k = C(0xc84030); for (const s of [0.012, -0.012]) { const a = [0.17, s, 0.16], c = [0.36, s, 0.42], d = [0.36, s, 0.54], e = [0.15, s, 0.46]; if (s > 0) K.quad(a, e, d, c, k); else K.quad(a, c, d, e, k); } } return K.done(); },
 };
-const GEO = {}; let MAT = null, LIT = null;
+const GEO = {}; let MAT = null, LIT = null, GOLD = null;
 // spin: the group is yours to turn and scale; size 1 is about one unit tall
 export function thing(key) {
   const k = MAKE[key] ? key : 0, G = GEO[k] || (GEO[k] = MAKE[k]()); if (!MAT) { MAT = toonMaterial({ vcol: true, metal: 0.35, double: true }); LIT = toonMaterial({ vcol: true, glow: 0.7, double: true }); }
   const g = new THREE.Group(); if (G.s) g.add(new THREE.Mesh(G.s, MAT)); if (G.l) { const m = new THREE.Mesh(G.l, LIT); m.userData.noShadow = true; g.add(m); } return g;
+}
+
+// ---- (NOTES 388) an XP ball: a glass marble, light turning inside it, a gold star at its heart. The large one wears a brass
+// ring; the superior one a crown, with sparks going round it. One unit across; the marbles share one clock.
+const BALL = [null, { deep: 0x1c6a22, mid: 0x6fd03a, glow: 0xe8ff90 }, { deep: 0x123f9a, mid: 0x38a0f0, glow: 0xb8f6ff }, { deep: 0xa03a08, mid: 0xffa81c, glow: 0xfff0a0 }];
+const T0 = { value: 0 }, BMAT = [], BGEO = {};
+const glass = (t) => BMAT[t] || (BMAT[t] = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { t: T0, a: { value: new THREE.Color(BALL[t].deep) }, b: { value: new THREE.Color(BALL[t].mid) }, c: { value: new THREE.Color(BALL[t].glow) } },
+  vertexShader: 'varying vec3 vN, vV, vP; void main() { vP = position * 2.0; vN = normalize(normalMatrix * normal); vec4 m = modelViewMatrix * vec4(position, 1.0); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+  fragmentShader: `uniform float t; uniform vec3 a, b, c; varying vec3 vN, vV, vP;
+    void main() { vec3 n = normalize(vN), v = normalize(vV); float f = clamp(dot(n, v), 0.0, 1.0), rim = 1.0 - f;
+      float an = atan(vP.z, vP.x) + vP.y * 2.6 + t * 1.1, band = smoothstep(0.25, 0.95, sin(an * 3.0)) * smoothstep(1.0, 0.55, abs(vP.y));
+      vec3 k = mix(b, a, smoothstep(0.35, 1.0, rim)); k = mix(k, c, band * 0.62 * f); k += c * pow(f, 6.0) * (0.12 + 0.08 * sin(t * 3.0)); k += c * smoothstep(0.72, 0.95, rim) * 0.35;
+      vec3 h = normalize(v + normalize(vec3(-0.45, 0.75, 0.35))); float s = smoothstep(0.965, 0.975, dot(n, h)), s2 = smoothstep(0.992, 0.995, dot(n, normalize(v + normalize(vec3(0.6, 0.35, 0.3))))); k = mix(k, vec3(1.0), s * 0.92 + s2 * 0.7);
+      gl_FragColor = vec4(k * 1.12, clamp(0.3 + rim * 0.85 + band * 0.3 + s, 0.0, 1.0)); }` }));
+function starGeo() { const K = new Kit(), g = C(0xffe27a), d = C(0xe89a1c); K.lit(); const P = Array.from({ length: 10 }, (_, i) => { const a = 1.5708 + i * 0.628319, r = i % 2 ? 0.15 : 0.35; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  for (let i = 0; i < 10; i++) { const [x, y] = P[i], [u, w] = P[(i + 1) % 10]; K.tri([0, 0, 0.13], [x, y, 0], [u, w, 0], i % 2 ? g : mx(g, d, 0.45)); K.tri([0, 0, -0.13], [u, w, 0], [x, y, 0], i % 2 ? mx(g, d, 0.45) : g); } return K.done(); }
+function trimGeo(t) { const K = new Kit(), B = C(0xffb42e), H = C(0xffd75e);
+  if (t === 2) K.at(0, 0, 0, 1.25, 0, 0.32).ringXY(0.66, 0.05, B, 34, 7);
+  if (t === 3) { K.lathe([[0.25, 0.4], [0.285, 0.4], [0.285, 0.5], [0.25, 0.5]], 20, (i) => (i === 1 ? H : B)); for (let i = 0; i < 5; i++) { const a = i * 1.25664, u = a - 0.6283, w = a + 0.6283, p = (g, r, y) => [Math.cos(g) * r, y, Math.sin(g) * r]; K.quad(p(u, 0.27, 0.49), p(w, 0.27, 0.49), p(a, 0.33, 0.74), p(a, 0.33, 0.74), H); K.quad(p(w, 0.255, 0.49), p(u, 0.255, 0.49), p(a, 0.315, 0.74), p(a, 0.315, 0.74), B); K.lit(); K.at(Math.cos(a) * 0.325, 0.77, Math.sin(a) * 0.325).lathe([[0, -0.045], [0.045, 0], [0, 0.045]], 8, i % 2 ? C(0xff6a4a) : C(0x9ae8ff)); K.lit(false).at(); }
+    K.lit(); for (let i = 0; i < 6; i++) { const a = i * 1.0472; K.at(Math.cos(a) * 0.74, Math.sin(a * 2 + 1) * 0.16, Math.sin(a) * 0.74).lathe([[0, -0.07], [0.028, 0], [0, 0.07]], 4, C(0xfff4b0)); } K.lit(false); }
+  return K.done(); }
+export function xpBall(t) {
+  thing('ammo'); const g = new THREE.Group(), S = BGEO.s || (BGEO.s = starGeo()), ball = BGEO.b || (BGEO.b = new THREE.SphereGeometry(0.5, 32, 20)), add = (geo, m) => { const o = new THREE.Mesh(geo, m); o.userData.noShadow = true; g.add(o); return o; };
+  const st = add(S.l, LIT); st.renderOrder = 2; const b = add(ball, glass(t)); b.renderOrder = 4; b.onBeforeRender = () => { T0.value = performance.now() / 1000; };
+  if (t > 1) { const Q = BGEO[t] || (BGEO[t] = trimGeo(t)); if (Q.s) add(Q.s, GOLD || (GOLD = toonMaterial({ vcol: true, metal: 0.15, glow: 0.34, double: true }))); if (Q.l) add(Q.l, LIT); }
+  return g;
 }

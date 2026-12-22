@@ -689,7 +689,7 @@ function renderLocker() {
 function tickLocker(dt) {
   if (locker.style.display !== 'block' || !lockR || !lockChar) return;
   lockT += dt; lockChar.rotation.y = lockSpin + Math.sin(lockT * 0.4) * 0.12;
-  { const held = lockChar.userData.rig.held; animateCharacter(lockChar, lockT, 0, { preview: true, rest: !held }); if (held) poseHeld(lockChar, 0, 0); }
+  { const held = lockChar.userData.rig.held; animateCharacter(lockChar, lockT, 0, { preview: true, rest: !held }); if (held) poseHeld(lockChar, 0, 0, true); }
   // the camera stands back for the body and the clothes and comes in for the face and the hair
   const R = lockChar.userData.rig, hy = R.headY || 130, close = ['beard', 'skin', 'hair', 'face'].includes(lockPage) ? 1 : ['hat', 'hatc', 'hattip', 'neck', 'shoulder'].includes(lockPage) ? 0.55 : 0;
   lockZoom += (close - lockZoom) * Math.min(1, dt * 6);
@@ -979,7 +979,7 @@ function renderLobby() {
         h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
       h += '</div>';
       // every run
-      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? 'three sizes, for leveling a gun or class' : 'for leveling a gun or class', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
       { const pool = dropPool(Meta.cls()), F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
         if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">Twice as likely to drop here, until you get one this run.</p></div>`; }
       h += '</section>'; }
@@ -1155,7 +1155,7 @@ function tickLineup(dt) {
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;
   lineT += dt;
-  for (let i = 0; i < n; i++) { const ch = lineChars[i].ch; ch.rotation.y = Math.sin(lineT * 0.5 + i * 1.7) * 0.35; animateCharacter(ch, lineT + i * 0.8, 0, { preview: true }); poseHeld(ch, 0, 0); }
+  for (let i = 0; i < n; i++) { const ch = lineChars[i].ch; ch.rotation.y = Math.sin(lineT * 0.5 + i * 1.7) * 0.35; animateCharacter(ch, lineT + i * 0.8, 0, { preview: true }); poseHeld(ch, 0, 0, true); }
   const tall = Math.max(...lineChars.slice(0, n).map((c) => (c.ch.userData.rig && c.ch.userData.rig.topY) || 220)) + 20, span = (n - 1) * gap + 180;
   const dist = Math.max(tall * 2.4, span * 1.9 / (cv.width / cv.height));
   lineCam.position.set(0, tall * 0.52, dist); lineCam.lookAt(0, tall * 0.46, 0); lineCam.aspect = cv.width / cv.height; lineCam.updateProjectionMatrix();

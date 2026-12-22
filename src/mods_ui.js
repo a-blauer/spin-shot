@@ -4,7 +4,7 @@
 // specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
 import { keepScroll } from './ui_scroll.js';
 import { Meta } from './meta.js';
-import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
+import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots, XPB, itemPic } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
 import { modOf, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARD_GUN_MAX } from './mods.js';
@@ -153,6 +153,9 @@ const CSS = `
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// (NOTES 388) the XP balls you hold, each a button that spends one on this gun or class; the training yard shows the same row
+export const xpBallRow = (to) => { const L = to.gun ? Meta.gunLevelInfo(to.gun) : Meta.clsLevelInfo(to.cls), any = [1, 2, 3].some((t) => Meta.xpBalls(t));
+  return `<div class="xpb"><b>XP balls</b>${[1, 2, 3].map((t) => { const n = Meta.xpBalls(t), B = XPB[t], up = L.span ? Math.max(1, Math.round((100 * (to.gun ? B.gun : B.cls)) / L.span)) : 0, lv = L.span ? Meta.levelAfter(to, B) - L.level : 0, gain = lv ? `+${lv} level${lv > 1 ? 's' : ''}` : `+${up}%`; return `<button class="xb${t}" data-xpb="${t}" ${n && L.span ? '' : 'disabled'} title="${B.name}. ${L.span ? `Worth ${lv ? `${lv} level${lv > 1 ? 's' : ''}` : `${up}% of this level`} here.` : 'Already at the top level.'}"><span>${itemPic('xp' + t, 46)}<i>${n}</i></span><small>${L.span ? gain : 'Top'}</small></button>`; }).join('')}${any ? '' : '<p>None yet. Any enemy can drop one. Bosses and champions drop the better ones.</p>'}</div>`; };
 const FAMS_GUN = ['Handling', 'Damage', 'Conditional', 'Trade-off', 'Projectile', 'Effect', 'Element'];
 
 export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
@@ -161,7 +164,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mb'; document.body.appendChild(el);
   let open = false, onChange = null;
-  let gun = '', mcls = '', famSel = '';   // famSel: the kind of mod shown, '' for all
+  let gun = '', mcls = '', famSel = '', flashXp = '';   // famSel: the kind of mod shown, '' for all
   const guns = () => { const own = Meta.ownedGuns ? Meta.ownedGuns() : []; return own.length ? own : ['Copperhead']; };
   const pic = (g) => { let u = ''; try { u = thumb ? thumb(g) : ''; } catch (e) { u = ''; } return u ? `<img src="${u}" alt="">` : ''; };
   function render() {
@@ -209,6 +212,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       { const ns = Meta.gunShards(gun); if (ns) h += `<div class="sig hy"><span class="pair"><img src="ui/items/shard.webp" alt="" width="34" height="34"></span><div><b>Psiloshards ${ns} of ${SHARD_GUN_MAX}</b>+${Math.round(Meta.shardDmg(gun) * 100)}% damage with this gun</div></div>`; }   // (NOTES 363)
     }
     else h += `<div class="sig off" style="color:#c8b896"><div>${sp ? 'Each of these changes one of this class’s own spells. They drop only while you play this class.' : 'Each class has its own loadout. Mod ranks are shared.'}</div></div>`;
+    if (!sp) h += xpBallRow(me ? { cls } : { gun });
     h += `</div></div><div class="rail" style="grid-template-columns:repeat(${AT.length}, minmax(0, 118px))">`;   // as many sockets as it can ever have (a gun five, a class eight)
     const HyL = !me && !sp ? Meta.hybridsOf(gun) : [], o0 = HyL.length;   // (NOTES 301, 313) hybrids hold the first sockets for good
     for (let i = 0; i < AT.length; i++) {
@@ -280,12 +284,13 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     }
     if (!me && (!famSel || famSel === 'Keystone')) keysNow();
     h += `<div class="note">${me ? 'Sockets open as the class levels up.' : 'A mod you own fits every gun, each in its own sockets. A copy found again is a spare to recycle. Element chances are adjusted for this gun’s fire rate.'}${fitted.length >= cap && owned.length > fitted.length ? ' All sockets are full.' : ''}</div></div></div></div></div>`;
-    void W; keepScroll(el, () => { el.innerHTML = h; });   // (NOTES 325) a click keeps your place
+    void W; keepScroll(el, () => { el.innerHTML = h; }); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
   }
   el.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-a],[data-up],[data-fit],[data-twin],[data-gun],[data-fam],[data-rec],[data-key],[data-psave],[data-pload]'); if (!t) { if (e.target === el) close(); return; }
+    const t = e.target.closest('[data-a],[data-up],[data-fit],[data-twin],[data-gun],[data-fam],[data-xpb],[data-rec],[data-key],[data-psave],[data-pload]'); if (!t) { if (e.target === el) close(); return; }
     if (t.dataset.a === 'close') { close(); return; }
     if (t.dataset.gun) { gun = t.dataset.gun; if (t.dataset.cls) mcls = t.dataset.cls; sound('S_UIMove'); }
+    else if (t.dataset.xpb) { const to = gun === '@me' ? { cls: mcls } : { gun }, L0 = to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls); if (Meta.useXpBall(+t.dataset.xpb, to)) { const up = (to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls)) > L0; sound(up ? 'S_LevelUp' : 'S_Upgrade'); flashXp = up ? 'up' : 'on'; } else sound('S_Deny'); }
     else if (t.dataset.fam !== undefined) { famSel = t.dataset.fam; sound('S_UIMove'); }
     else if (t.dataset.up) { if (Meta.upgradeMod(t.dataset.up)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.twin) { if (Meta.twinMod(gun, t.dataset.twin)) sound('S_UISelect'); else sound('S_Deny'); }

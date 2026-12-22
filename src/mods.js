@@ -132,6 +132,14 @@ export const GUN_DMG = 0.02;   // +58% at level 30 (3% made a late build a third
 export const gunDamage = (lv) => GUN_DMG * (Math.max(1, Math.min(GUN_MAX, lv | 0)) - 1);
 // what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
 export const gunXpFor = (E, power) => (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
+// (NOTES 388) XP balls: found on levels, spent at the bench or in training on any gun or class. gun: gun XP; cls: class XP
+// (a class needs 161 in all to reach the top); hue: its glow.
+export const XPB = [null, { name: 'XP Ball', gun: 150, cls: 0.3, hue: '#a4ec5a', size: 58 }, { name: 'Large XP Ball', gun: 500, cls: 1, hue: '#6ac8ff', size: 74 }, { name: 'Superior XP Ball', gun: 1500, cls: 3, hue: '#ffc84a', size: 92 }];
+// which one a kill drops, 0 for none. k: the ordinary drops' scale (player.sporeDrop); the best only from power 8 on, and
+// from power 12 a third of the plain ones are large
+export const xpBallFrom = (E, power, k, r = Math.random) => {
+  const [a, b, c] = E.isBoss ? [0, 0.7, 0.3] : E.champion ? [0.25, 0.15, 0.05] : E.elite ? [0.012, 0.003, 0.001] : E.swarm ? [0.0003, 0.00005, 0] : [0.0009, 0.00015, 0.00002], q = r() / Math.max(1e-6, k);
+  if (power >= 8 && q < c) return 3; if (q < c + b) return 2; return q < a + b + c ? (power >= 12 && r() < 0.34 ? 2 : 1) : 0; };
 export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all

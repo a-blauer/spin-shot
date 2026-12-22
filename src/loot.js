@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
-import { modOf } from './mods.js';
+import { modOf, XPB } from './mods.js';
 
 // what each kind looks like and what its card says
 export const LOOT_HUE = { mod: '#8affc1', mat: '#ffcf7a', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff' };
-const PIC = { mod: (L) => `ui/mods/${L.id}.webp`, mat: (L) => `ui/items/${L.id}.webp`, bind: () => 'ui/items/binding.webp', shard: () => 'ui/items/shard.webp' };
+const PIC = { mod: (L) => `ui/mods/${L.id}.webp`, mat: (L) => `ui/items/${L.id}.webp`, bind: () => 'ui/items/binding.webp', shard: () => 'ui/items/shard.webp', xp: (L) => `ui/items/xp${L.id}.webp` };
+export const lootHue = (L) => (L.kind === 'xp' ? XPB[L.id].hue : LOOT_HUE[L.kind]);
 export const lootPic = (L) => (PIC[L.kind] ? PIC[L.kind](L) : clothesPic());
 
 // clothing has no picture file: a hat on a hanger in a soft pink disc, drawn once
@@ -48,6 +49,8 @@ export function grantLoot(P, L) {
     if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New look. Wear it from the Dressing Porch.', window.__cosPic ? window.__cosPic(sl, id) : null); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself, on your own gnome */
     else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
   } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Level a hybrid mod with it at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
+  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, L.id > 2 ? 'The best there is. Use it on a gun or a class at the Mutation Bench.' : 'Use it on a gun or a class at the Mutation Bench.'); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
+    if (G && G.fx) { const c = new THREE.Color(B.hue), at = P.pos.clone().add(new THREE.Vector3(0, 60, 0)); G.fx.glowAt(at, [c.r, c.g, c.b], 260 + 160 * L.id, 0.35); } }
   else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Slot it into a gun at the Lectern: +10% damage.'); P.play('S_Upgrade', 0.8, 0.8); }
 }
 
@@ -56,7 +59,7 @@ let box = null;
 function pop(L, name, line, pic) {
   if (typeof document === 'undefined') return;
   if (!box) { box = document.createElement('div'); box.id = 'lootpop'; document.body.appendChild(box); }
-  const hue = LOOT_HUE[L.kind] || '#f4e4be', el = document.createElement('div');
+  const hue = lootHue(L) || '#f4e4be', el = document.createElement('div');
   el.className = 'lp'; el.style.setProperty('--hue', hue);
   el.innerHTML = `<img src="${pic || lootPic(L)}" alt=""><div><b></b><span></span></div>`;
   if (pic) el.querySelector('img').style.cssText = 'width:92px;height:110px;background:radial-gradient(circle at 50% 45%, rgba(90,66,80,0.9), rgba(30,20,13,0.2) 72%)';   // big enough to see what it is

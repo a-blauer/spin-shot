@@ -58,3 +58,32 @@ I = {}
 for k, v in MATS.items(): I[k] = (lambda v=v: globals()['S_' + v['shape']](norm(v['hex'])))
 for k, p in PIECES.items(): I[k] = (lambda p=p, k=k: ring(p, k in CHEAP) if p['kind'] == 'ring' else amulet(p))
 I['binding'] = binding; I['shard'] = shard
+
+# (NOTES 388) XP balls: a glass marble with a star alight inside. Three of them, each plainly better than the last: green;
+# a bigger blue one in a brass ring; and a gold one, crowned, with laurel leaves round it and rays behind.
+def marble(cx, cy, r, deep, mid, glow, stars='#fff6c8', sr=0.5, rot=-90):
+  a, b, c = uid(), uid(), uid(); k = lambda v: f'{v:.1f}'
+  s = f'<radialGradient id="{a}" cx=".5" cy=".56" r=".62"><stop offset="0" stop-color="{glow}"/><stop offset=".42" stop-color="{mid}"/><stop offset="1" stop-color="{deep}"/></radialGradient><clipPath id="{c}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
+  s += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{a})"/><g clip-path="url(#{c})">'
+  for t, o in ((0, .5), (120, .42), (240, .46)):   # three ribbons of colour turning in the glass
+    s += f'<path d="M{k(cx)},{k(cy - r * 1.05)} C{k(cx + r * .95)},{k(cy - r * .55)} {k(cx + r * .2)},{k(cy - r * .1)} {k(cx + r * .1)},{k(cy)} C{k(cx + r * .5)},{k(cy - r * .1)} {k(cx + r * 1.3)},{k(cy - r * .5)} {k(cx)},{k(cy - r * 1.05)}Z" fill="{light(glow, .3)}" opacity="{o}" transform="rotate({t + 18} {cx} {cy})"/>'
+  s += f'<path d="{circ(cx, cy, r * 1.0)} {circ(cx - r * .16, cy - r * .18, r * .98)}" fill-rule="evenodd" fill="{dark(deep, .35)}" opacity=".55"/></g>'
+  s += f'<circle cx="{cx}" cy="{cy + r * .06}" r="{r * sr * 1.25}" fill="{light(glow, .55)}" opacity=".45"/>' + shape(star(cx, cy + r * .06, 5, r * sr, r * sr * .46, rot), stars, sw=max(4, r * .055), k=r * .05)
+  s += f'<path d="M{k(cx - r * .72)},{k(cy - r * .2)} C{k(cx - r * .66)},{k(cy - r * .62)} {k(cx - r * .3)},{k(cy - r * .82)} {k(cx + r * .02)},{k(cy - r * .8)} C{k(cx - r * .3)},{k(cy - r * .66)} {k(cx - r * .52)},{k(cy - r * .46)} {k(cx - r * .72)},{k(cy - r * .2)}Z" fill="#fff" opacity=".88"/><circle cx="{k(cx + r * .26)}" cy="{k(cy - r * .72)}" r="{k(r * .07)}" fill="#fff" opacity=".85"/>'
+  s += f'<path d="M{k(cx + r * .3)},{k(cy + r * .82)} A{k(r * .88)},{k(r * .88)} 0 0 0 {k(cx + r * .82)},{k(cy + r * .3)}" fill="none" stroke="{light(glow, .5)}" stroke-width="{k(r * .09)}" stroke-linecap="round" opacity=".8"/>'
+  return s + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{INK}" stroke-width="8"/>'
+def spark(x, y, s, col='#fff6c8'): return shape(star(x, y, 4, s, s * .3), col, sw=4.5, shade=False)
+def xp1(): return marble(128, 132, 84, '#2f7a2a', '#7fcf3c', '#e2ff8a') + spark(214, 52, 17) + spark(38, 206, 12)
+def xp2():
+  ring = lambda half: f'<g transform="rotate(-20 128 130)"><clipPath id="r{half}"><rect x="0" y="{130 if half else 40}" width="256" height="90"/></clipPath><g clip-path="url(#r{half})">' + f'<ellipse cx="128" cy="130" rx="116" ry="33" fill="none" stroke="{INK}" stroke-width="25"/><ellipse cx="128" cy="130" rx="116" ry="33" fill="none" stroke="#d9a441" stroke-width="13"/><ellipse cx="128" cy="127.500" rx="116" ry="33" fill="none" stroke="#ffe7a0" stroke-width="4"/></g></g>'
+  return ring(0) + marble(128, 128, 88, '#1c4fa0', '#3f9fe8', '#b8f4ff', sr=.52) + ring(1) + spark(220, 46, 19) + spark(34, 44, 13) + spark(208, 222, 12)
+def xp3():
+  s = '<radialGradient id="xr" cx=".5" cy=".5" r=".5"><stop offset=".45" stop-color="#fff0a0" stop-opacity=".95"/><stop offset="1" stop-color="#ffb52a" stop-opacity="0"/></radialGradient>' + f'<path d="{star(128, 136, 14, 126, 78, -90)}" fill="url(#xr)"/>'
+  for sd in (-1, 1):   # laurel up both sides
+    for i in range(5):
+      t = math.radians(100 - i * 33); x, y = 128 + sd * 98 * math.cos(t - .12), 140 + 92 * math.sin(t - .12); an = math.degrees(t) - 90 - 18
+      s += g(shape('M0,0 C10,-14 34,-15 48,0 C34,14 10,13 0,0Z', '#6aa844' if i % 2 else '#86c04a', sw=6, k=4), f'translate({x:.1f} {y:.1f}) scale({sd} 1) rotate({-(90 - math.degrees(t)) + 8:.1f}) translate(-22 0)')
+  s += marble(128, 140, 78, '#a8480c', '#ffb01e', '#fff3a0', stars='#ffffff', sr=.56)
+  s += shape(poly([(84, 74), (76, 26), (104, 50), (128, 14), (152, 50), (180, 26), (172, 74)]), '#e8b43c', sw=7, k=5) + shape(rrect(82, 66, 92, 17, 7), '#f6d25a', sw=6, k=3) + ''.join(shape(circ(x, y, r), c, sw=5, k=3) for x, y, r, c in ((128, 48, 8, '#c8392e'), (76, 25, 7, '#8fd8f0'), (180, 25, 7, '#8fd8f0'), (128, 13, 8, '#fff6c8')))
+  return s + spark(222, 66, 18, '#ffffff') + spark(30, 78, 14, '#ffffff') + spark(222, 226, 12, '#ffffff')
+I['xp1'] = xp1; I['xp2'] = xp2; I['xp3'] = xp3

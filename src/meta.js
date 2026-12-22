@@ -13,7 +13,7 @@ import { MAT, PIECE, JEWEL_MAX, rankCost, rankMods } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
+import { XPB, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
@@ -858,6 +858,13 @@ export const Meta = {
   canRankJewel(id) { const P = PIECE[id], r = this.jewelRank(id); if (!P || !r || r >= JEWEL_MAX || !this.gnomeHome('forge')) return false; const C = rankCost(P, r); return this.gold() >= C.gold && Object.entries(C.mats).every(([m, n]) => this.matCount(m) >= n); },
   rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); if (r + 1 >= JEWEL_MAX) this.bump('jewel3'); dirty = true; this.save(); return true; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
+  // (NOTES 388) XP balls, and spending one on a gun or a class; false when there is none or it is at its top level
+  xpBalls(t) { return (S.xpb && S.xpb[t]) || 0; },
+  addXpBall(t, n = 1) { if (practice) return; S.xpb = S.xpb || {}; S.xpb[t] = (S.xpb[t] || 0) + n; this.bump('xpBalls', n); this.save(); },
+  levelAfter(to, B) { return to.gun ? gunLevelOf(xpOfGun(to.gun) + B.gun) : classLevelOf(this.clsRounds(to.cls) + B.cls).level; },
+  useXpBall(t, to) { const B = XPB[t]; if (practice || !B || this.xpBalls(t) < 1) return false;
+    if (to.gun ? !this.ownsGun(to.gun) || !this.gunLevelInfo(to.gun).span : !this.classOpen(to.cls) || !this.clsLevelInfo(to.cls).span) return false;
+    S.xpb[t]--; if (to.gun) this.addGunKill(to.gun, B.gun); else this.addClsXp(to.cls, B.cls * 4); dirty = true; this.save(); return true; },
   shards() { return S.shards || 0; }, addShards(n) { if (practice && n > 0) return; S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
   // (NOTES 363) psiloshards go into guns: S.gunShards[gun], up to SHARD_GUN_MAX, each SHARD_GUN_DMG more damage with that gun.
   // One can be taken out again, back to the pouch, to go in another gun.

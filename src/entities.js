@@ -8,7 +8,9 @@ import { toonMaterial, sprite, Cam } from './render.js';
 import { PRIM } from './world.js';
 import { orbMesh, poolMesh, markMesh, waveMat } from './fxmat.js';
 import { textMesh } from './text.js';
-import { lootMesh, grantLoot, LOOT_HUE } from './loot.js';
+import { lootMesh, grantLoot, lootHue } from './loot.js';
+import { XPB } from './mods.js';
+import { xpBall } from './pickup3d.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
 
 const matCache = new Map();
@@ -325,9 +327,10 @@ export class Pickups {
       if (buff.core) { const c = new THREE.Color(buff.hex); K.white = false; K.color = [c.r, c.g, c.b]; }   // a part glows its own colour
     }
     if (tonic) { K.spr = sprite('TN_' + amount) || K.spr; K.size = 78; K.white = true; K.life = Infinity; K.label = textMesh(TONICS[amount].name.toUpperCase(), 20, '#ffb359', 0.8); this.scene.add(K.label); }
-    if (loot) { const c = new THREE.Color(LOOT_HUE[amount.kind] || '#ffffff'); K.color = [c.r, c.g, c.b]; K.size = amount.kind === 'mod' || amount.kind === 'cos' ? 86 : 70; K.spr = null; K.life = Infinity; K.loot = true; K.icon = lootMesh(amount); this.scene.add(K.icon); }   // loot: its picture, facing you, in a column of its colour
+    if (loot) { const c = new THREE.Color(lootHue(amount) || '#ffffff'); K.color = [c.r, c.g, c.b]; K.size = amount.kind === 'mod' || amount.kind === 'cos' ? 86 : 70; K.spr = null; K.life = Infinity; K.loot = true; K.icon = lootMesh(amount); this.scene.add(K.icon); }   // loot: its picture, facing you, in a column of its colour
     if (nade) { K.color = lin(...nade.color); K.size = 64; K.spr = null; K.icon = thing(amount > 5 ? 0 : amount); this.scene.add(K.icon); }   // just the grenade, in its own colour: no words (NOTES 143)
     if (type === 'Ammo') { K.spr = null; K.size = 58; K.icon = thing('ammo'); this.scene.add(K.icon); }   // (NOTES 374) a tin of rounds
+    if (loot && amount.kind === 'xp') { this.scene.remove(K.icon); K.icon = xpBall(amount.id); K.size = XPB[amount.id].size; K.solid = true; this.scene.add(K.icon); }   // (NOTES 388) a glass marble with a star alight in it
     if (loot && amount.kind === 'shard') { K.icon && this.scene.remove(K.icon); K.icon = thing('shard'); K.solid = true; this.scene.add(K.icon); }
     if (power) {
       const c = K.color;

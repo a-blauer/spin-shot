@@ -1465,7 +1465,7 @@ export class ViewModel {
     const drop = [];
     g.traverse((o) => { if (o !== g && o.userData.extra) drop.push(o); });
     for (const o of drop) o.removeFromParent();
-    if (fine) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold); if (vm.holdSpec) F.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone() }; return F; }
+    if (fine) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold); if (vm.holdSpec) F.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin }; return F; }
     g.traverse((o) => {
       if (!o.isMesh) return;
       const src = o.material;
@@ -1474,7 +1474,7 @@ export class ViewModel {
       o.material = worldMats.get(key);
     });
     g.position.set(0, 0, 0); g.quaternion.identity();
-    if (vm.holdSpec) g.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone() };   // the hands' places, in the model's own space
+    if (vm.holdSpec) g.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin };   // the hands' places, in the model's own space
     return g;
   }
 

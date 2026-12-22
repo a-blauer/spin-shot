@@ -25,6 +25,7 @@ import { DATA } from './data.js';
 import { SIG, sigCore } from './signatures.js';
 import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST, BODY_MODS, SPELL_MODS, KEY_MODS, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
+import { xpBallRow } from './mods_ui.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
 import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore, clsArt } from './ui_kit.js';
 
@@ -377,7 +378,7 @@ export function makeVillageUI(H) {
     const open = CLASSES.filter((K) => Meta.classOpen(K.id));
     if (open.length > 1) h += `<div class="ctabs">${open.map((K) => `<div class="ctab ${K.id === C.id ? 'on' : ''}" data-cls="${K.id}" style="--cc:${K.hex}">${clsArt(K.id, 34)}<b>${esc(K.name)}</b><small>Lv ${Meta.clsLevel(K.id)}</small></div>`).join('')}</div>`;
     h += `<div class="tycls" style="--cc:${C.hex}">${clsArt(C.id, 58)}<div><b>${esc(C.name)}</b><span>Class level ${LI.level}</span><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div></div></div>`;
-    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Every ${esc(C.name)} class level gives ${CP_PER_LV} points. Unlearning gives every point back.">?</em></div>`;
+    h += `<div class="typts"><b>${fmt(cp)}</b><span>points to spend<small>${fmt(Meta.cpEarned(C.id))} earned in all</small></span><em class="tyq" title="Every ${esc(C.name)} class level gives ${CP_PER_LV} points. Unlearning gives every point back.">?</em></div>${xpBallRow({ cls: C.id })}`;
     h += '<div class="tybox tytot"><h4>Equipped</h4>';
     for (const sl of SL) { const p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), A = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)); h += `<p><b>${sl.label || (sl.key === 'f' ? 'Q' : sl.key.toUpperCase())}</b> ${esc(V ? V.name : sl.name)}${A.length ? ` <span class="dim">+ ${A.map((x) => esc(x.name)).join(', ')}</span>` : ''}</p>`; }
     h += `</div><button class="vp-btn alt tyreset" data-vreset ${Object.keys(Meta.varState(C.id).own).length ? '' : 'disabled'}>Unlearn all</button></aside><section class="tytree"><div class="tvrows">`;
@@ -432,6 +433,7 @@ export function makeVillageUI(H) {
   function wireTrainer() {
     const on = (q, fn) => el.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); fn(b); if (H.changed) H.changed(); render(); }; });
     on('[data-tn]', (b) => { tsel = b.dataset.tn; sound('S_UISelect', 0.5); });
+    on('[data-xpb]', (b) => { const L0 = Meta.clsLevel(tcls); if (Meta.useXpBall(+b.dataset.xpb, { cls: tcls })) sound(Meta.clsLevel(tcls) > L0 ? 'S_LevelUp' : 'S_Upgrade', 0.8); else sound('S_Deny', 0.6); });   // (NOTES 388)
     on('[data-vsel]', (b) => { vsel = b.dataset.vsel; sound('S_UISelect', 0.5); });
     on('[data-vlearn]', (b) => { const f = varOf(tcls, b.dataset.vlearn); if (Meta.learnVar(tcls, b.dataset.vlearn)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${f.v.name}`, '#d8f090'); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
     on('[data-vunlearn]', (b) => { if (Meta.unlearnVar(tcls, b.dataset.vunlearn)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
