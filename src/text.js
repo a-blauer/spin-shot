@@ -20,7 +20,8 @@ export function textTexture(text, color = '#ffd25a', outline = '#1d1418') {
   g.lineJoin = 'round';
   g.lineWidth = 18;
   g.strokeStyle = outline;
-  g.strokeText(text, c.width / 2, 72);
+  g.fillStyle = color; const cs = String(g.fillStyle), lum = /^#[0-9a-f]{6}$/i.test(cs) ? (parseInt(cs.slice(1, 3), 16) * 0.3 + parseInt(cs.slice(3, 5), 16) * 0.59 + parseInt(cs.slice(5, 7), 16) * 0.11) / 255 : 1;
+  if (lum > 0.35) g.strokeText(text, c.width / 2, 72);   // dark lettering on a pale board needs no dark edge (NOTES 364): it filled the letters in
   g.fillStyle = color;
   g.fillText(text, c.width / 2, 72);
   const t = new THREE.CanvasTexture(c);

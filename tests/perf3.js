@@ -1,0 +1,3 @@
+(()=>{window.__dmhHold=true;const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;const I=g.renderer.info,gl=g.renderer.getContext(),px=new Uint8Array(4);const fin=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+const M=(n)=>{I.autoReset=false;for(let i=0;i<2;i++){g.render();fin();}I.reset();const t0=performance.now();const N=6;for(let i=0;i<N;i++){g.render();fin();}const T=(performance.now()-t0)/N;const r=n+' '+Math.round(T)+'ms calls '+Math.round(I.render.calls/N)+' tris '+Math.round(I.render.triangles/N/1000)+'k';I.autoReset=true;return r;};
+const o=[M('all')];window.requestAnimationFrame=raf;return o.join(' | ')})()

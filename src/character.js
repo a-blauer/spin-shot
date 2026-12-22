@@ -1,5 +1,6 @@
 // Third-person player characters: chunky flat-shaded figures built from primitives in the game's palette, assembled
 // from the cosmetic pieces in cosmetics.js. Origin at the feet, facing +Z, about 180 units tall.
+import { lodGeo, lodPick } from './lod.js';
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { cosItem, shapeOf } from './cosmetics.js';
@@ -1239,11 +1240,19 @@ export function unposeHeld(root) { const R = root.userData.rig; if (!R) return; 
 // 1,250 of the village's 1,500 calls a frame. Nothing moves a gnome but its groups (legs, arms, head, body, cape...), so
 // within each group the plain pieces are baked into one mesh: each piece's place and its colour go into the vertices.
 // Glowing, see-through and textured pieces, and anything the rig names directly, are left as they are.
+const GNOME_LOD = [[230, 0.5], [600, 1.1], [1300, 2.2], [2600, 4.5]];   // units apart at which corners merge: about a dot on the screen
 const cmats = new Map();
 function cmat(side) { if (!cmats.has(side)) { const m = toonMaterial({ rim: true, vcol: true }); m.side = side; cmats.set(side, m); } return cmats.get(side); }
 export function compactCharacter(root) {
+  const T0 = performance.now();
   const R = root.userData.rig || {}, keep = new Set(Object.values(R).filter((o) => o && o.isMesh)), groups = [];
   root.traverse((o) => { if (!o.isMesh && o.children.some((c) => c.isMesh)) groups.push(o); });
+  // (NOTES 364) a group nothing names or moves is only a way of placing pieces: its pieces go up into the first one above that is
+  { const named = new Set([root]); for (const o of Object.values(R)) { if (o && o.isObject3D) named.add(o); else if (Array.isArray(o)) for (const q of o) if (q && q.isObject3D) named.add(q); }
+    for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (named.has(g) || g.userData.keep || g.name || !g.visible || Object.keys(g.userData).length) continue; let up = g.parent; const M = new THREE.Matrix4(); g.updateMatrix(); M.copy(g.matrix); while (up && !named.has(up) && !up.name) { up.updateMatrix(); M.premultiply(up.matrix); up = up.parent; } if (!up) continue;
+      let ok = true; for (let q = g.parent; q && q !== up; q = q.parent) if (!q.visible) ok = false; if (!ok) continue;
+      for (const m of g.children.slice()) { if (!m.isMesh || keep.has(m) || m.children.length || m.userData.keep) continue; m.updateMatrix(); m.matrix.premultiply(M); m.userData.baked = m.matrix.clone(); m.matrixAutoUpdate = false; up.add(m); }
+      if (!groups.includes(up)) groups.push(up); } }
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let before = 0, after = 0;
   for (const g of groups) {
     const buckets = new Map();
@@ -1259,7 +1268,7 @@ export function compactCharacter(root) {
       let nv = 0, ni = 0; for (const m of L) { const G0 = m.geometry; nv += G0.attributes.position.count; ni += G0.index ? G0.index.count : G0.attributes.position.count; }
       const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
       for (const m of L) {
-        m.updateMatrix(); const G0 = m.geometry, P = G0.attributes.position, N = G0.attributes.normal, K = M3col(m), CA = m.material.vertexColors ? G0.attributes.color : null, flip = m.matrix.determinant() < 0;
+        if (!m.userData.baked) m.updateMatrix(); const G0 = m.geometry, P = G0.attributes.position, N = G0.attributes.normal, K = M3col(m), CA = m.material.vertexColors ? G0.attributes.color : null, flip = m.matrix.determinant() < 0;
         nm.getNormalMatrix(m.matrix);
         for (let i = 0; i < P.count; i++) {
           v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
@@ -1271,12 +1280,12 @@ export function compactCharacter(root) {
         vo += P.count;
       }
       const geo2 = new THREE.BufferGeometry(); geo2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo2.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo2.setIndex(new THREE.BufferAttribute(idx, 1));
-      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
+      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; if (ni > 1500) { lodGeo(geo2, GNOME_LOD); mesh.onBeforeRender = lodPick; } mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
       for (const m of L) g.remove(m); g.add(mesh);
     }
   }
   root.traverse((o) => { if (o.isMesh) after++; });
-  root.userData.compact = [before, after];
+  root.userData.compact = [before, after]; if (typeof window !== 'undefined') window.__compactMs = (window.__compactMs || 0) + performance.now() - T0;
   return root;
 }
 function M3col(m) { return m.material.uniforms.uColor.value; }

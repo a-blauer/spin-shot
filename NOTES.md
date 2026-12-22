@@ -3407,3 +3407,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - player.js: the gun in hand gets +10% Damage a shard (added like the other damage bonuses, e.g. the gun level's). The greater damage on mods, keystones, hybrids, body and spell mods is gone.
 - Lectern: the Psiloshards tab is gone. Each gun's page has a PSILOSHARDS box under Evolve: five sockets, the damage it gives, "Slot a psiloshard" and "Take one out". The gun list shows "n shards", the top line how many you hold. Mutation Bench: a "Psiloshards n of 5, +x% damage with this gun" line under the hybrids. The pick-up text: "Slot it into a gun at the Lectern: +10% damage."
 - Test r363: a save with two greater mods and a greater hybrid plus 1 shard migrates to 5 shards, nothing greater; three slotted then one taken out; DPS sheet x1.20 with two shards on a level 1 gun; the slot caps at 5. Stills r363_a (Lectern), r363_b (bench). dg0 [82,[],[]], perr clean, lobby fine.
+
+## 364. The whole world repainted, and made cheaper to draw
+- render.js toonMaterial: crowns and hedges are leaves (dabs each their own shade, ragged outline, sway); water has ripple bands, sky at a low angle, glints and a pale bank line; up close, turf, trodden earth with stones, wood grain, pitted stone. Noise is read from one 64^3 random texture (G.rnd): svn is one filtered look, scell eight plain ones.
+- env.js: the sky dome paints its own sun or moon, stars and two rows of heaped clouds. Drawn after the world, so only what shows is painted.
+- grass.js Turf: a picture of the ground from above, taken once per place, says where it is green; tufts and flowers are sown there in the ground's own colour, in tiles. None on paths, floors, water. Thinner by quality notch, none at the lowest.
+- post.js Contact: contact shade (half size, from the frame's depth), quality notches 0 and 1 only. The smoothed target is now copied out only when it is read.
+- Cost: world.js shares one material per kind of paint, cuts scattered shapes into bunches (culled, nearest first, ground last), skips pieces too small to see. lod.js: gnomes thin out with distance (a gnome was 110,000 triangles at any distance). bake.js: portals (54 draws), the statue (100) and the village signs (25 each) are one to four draws.
+- Measured on the software renderer against the last build: Old Oak Woods 1,980k to 1,609k triangles, 506 to 485 draws, frame a little faster in spite of the grass and shade; village 3,733k to about 2,000k triangles, 1,168 to 850 draws.
+- text.js: dark lettering has no dark edge (the Glimmer Caves board was unreadable).
+- maps.py OUT lv,lv (0 = village; VIEWS, TW, DIST), perf3.js, reg.sh.

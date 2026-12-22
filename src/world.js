@@ -83,12 +83,20 @@ const SCAN_STACK = SCAN && /[?&]stack=1/.test(location.search);   // test-only: 
 // (col: linear-free sRGB floats per vertex, the way every other colour here is authored), cached by key, and drawn like
 // any other primitive: one instanced batch per shape. They never collide; a prop that has a body adds its own.
 const SHAPES = new Map();
+const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool)/;
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
-  const { pos, col, idx } = build(), v = new Float32Array(pos.length);
+  const { pos, col, idx, kind } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i]; v[i + 1] = pos[i + 2]; v[i + 2] = pos[i + 1]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key;
+  // (NOTES 364) what each corner is, for the world shader: 1 leaves (propkit.js marks them), 2 open water (the level's streams,
+  // ponds and pools by name: corners that face up and are blue or green-black, so the mud and stone round them stay dry)
+  let K = kind && kind.some(Boolean) ? Float32Array.from(kind) : null; g.userData.leaf = !!K;
+  if (WATERY.test(key)) { const N = g.attributes.normal, n = pos.length / 3; K = K || new Float32Array(n); let any = 0;
+    for (let i = 0; i < n; i++) { const r = col[i * 3], gg = col[i * 3 + 1], b = col[i * 3 + 2]; if (Math.abs(N.getY(i)) > 0.9 && (gg + b) * 0.5 > r * 1.12 && b > r * 1.02) { K[i] = 2; any++; } }
+    g.userData.water = any > 0; }
+  if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1));
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }
 
@@ -964,18 +972,39 @@ export class World {
       for (const b of Object.values(this.statics)) b.end();
     }
   }
+  // what is too small to make out from here is not drawn (looked at a few times a second)
+  tinyCull(eye, k = 1) {
+    if (((this._tc = (this._tc || 0) + 1) & 7) !== 1) return; const c = this.lxShown;
+    for (const m of this.chunkMeshes || []) if (c < 0 || c === undefined || m.userData.chunk === c) m.visible = m.boundingSphere.center.distanceTo(eye) - m.boundingSphere.radius < m.userData.far / k;
+  }
   finish() {
     this._hangAll();
     // instanced render batches
-    for (const [key, list] of this.inst) {
-      const [meshId, glow, chunk] = key.split('|').map(Number);
-      const sh = !!GEOS[meshId].userData.shape, mesh = new THREE.InstancedMesh(GEOS[meshId], toonMaterial({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow }), list.length);
-      list.forEach((it, i) => { mesh.setMatrixAt(i, it.m); mesh.setColorAt(i, it.c); });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      if (chunk >= 0) { mesh.userData.chunk = chunk; (this.chunkMeshes = this.chunkMeshes || []).push(mesh); }
-      this.scene.add(mesh);
+    // (NOTES 364) Kept cheap: every batch that is painted alike shares one material (it was one each, and each one's settings sent
+    // again every frame); a shape scattered over a whole place is cut into near-by bunches, so what is behind the eye or out of the
+    // sun map's reach is skipped; bunches are drawn nearest first, leaves after what is solid, the ground last, so little is painted twice.
+    const mats = new Map(), matOf = (o) => { const k = JSON.stringify(o); let m = mats.get(k); if (!m) mats.set(k, (m = toonMaterial(o))); return m; };
+    const bunches = (list, tris) => {
+      if (list.length < 2 || list.length * tris < 9000) return [list];
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const it of list) { const e = it.m.elements; x0 = Math.min(x0, e[12]); x1 = Math.max(x1, e[12]); z0 = Math.min(z0, e[14]); z1 = Math.max(z1, e[14]); }
+      const ax = x1 - x0 > z1 - z0 ? 12 : 14; if (Math.max(x1 - x0, z1 - z0) < 2200) return [list];
+      const L = list.slice().sort((a, b) => a.m.elements[ax] - b.m.elements[ax]), h = L.length >> 1; return [...bunches(L.slice(0, h), tris), ...bunches(L.slice(h), tris)];
+    };
+    const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
+    for (const [key, all] of this.inst) {
+      const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path }), tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
+      for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
+        const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;
+        list.forEach((it, i) => { mesh.setMatrixAt(i, it.m); mesh.setColorAt(i, it.c); });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
+        { let big = 0; if (!geo.boundingSphere) geo.computeBoundingSphere(); for (const it of list) { const e = it.m.elements; big = Math.max(big, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); } mesh.userData.far = 1200 + big * geo.boundingSphere.radius * 230; }   // past this its biggest piece is a few dots
+        if (chunk >= 0) { mesh.userData.chunk = chunk; (this.chunkMeshes = this.chunkMeshes || []).push(mesh); }
+        this.scene.add(mesh);
+      }
     }
     // collision
     const solid = mergeGeometries(this.colSolid.map((g) => { const n = g.toNonIndexed(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);

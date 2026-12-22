@@ -14,7 +14,8 @@ export class Geo {
   constructor() { this.pos = []; this.col = []; this.idx = []; }
   get n() { return this.pos.length / 3; }
   v(x, y, z, c) { C.setHex(c, THREE.NoColorSpace); this.pos.push(x, y, z); this.col.push(C.r, C.g, C.b); return this.n - 1; }
-  out() { return { pos: this.pos, col: this.col, idx: this.idx }; }
+  // (NOTES 364) what each corner is, for the world shader: 1 a mass of leaves (blob marks them); water is marked in world.js
+  out() { const o = { pos: this.pos, col: this.col, idx: this.idx }; if (this.kind) { const k = this.kind; while (k.length < this.n) k.push(0); for (let i = 0; i < k.length; i++) if (!k[i]) k[i] = 0; o.kind = k; } return o; }
   // move everything added since `from` with f([x, y, z]) -> [x, y, z]
   map(from, f) { for (let i = from * 3; i < this.pos.length; i += 3) { const [x, y, z] = f([this.pos[i], this.pos[i + 1], this.pos[i + 2]]); this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z; } return this; }
   // turn (degrees about Z, then tip about Y, then roll about X) and move what was added since `from`
@@ -81,6 +82,9 @@ export class Geo {
   // a rounded block (superellipsoid): half sizes hx, hy, hz; e how square (2 a ball, 6 a cushion, 10 a block with soft
   // edges); warp(x, y, z, nx, ny, nz) -> [x, y, z] dents and puffs it; c a colour or c(x, y, z)
   blob(cx, cy, cz, hx, hy, hz, c, { e = 2, nu = 20, nv = 12, warp = null } = {}) {
+    // (NOTES 364) a big soft green lump is a tree's crown, a bush or a hedge: its corners are marked as leaves
+    if (e <= 3 && Math.max(hx, hy, hz) > 34 && Math.min(hx, hy, hz) > 14) { const q = typeof c === 'function' ? c(0.7, 0.1, 0.1) : c, r = (q >> 16) & 255, g = (q >> 8) & 255, b = q & 255;
+      if (g > r * 1.12 && g > b * 1.25 && g > 50) { const from = this.n, n = nu * (nv + 1), K = this.kind || (this.kind = []); while (K.length < from) K.push(0); for (let i = 0; i < n; i++) K[from + i] = 1; } }
     const sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), p = 2 / e;
     return this.surf((u, v) => {
       const th = u * Math.PI * 2, ph = -Math.PI / 2 + v * Math.PI, cp = Math.cos(ph);
@@ -91,7 +95,7 @@ export class Geo {
   }
 }
 // a shape's triangles each on their own corners, so the faces shade flat: rock that reads as broken stone, not cloth
-export const facet = (o, flat = true) => { const pos = [], col = [], idx = []; for (let t = 0; t < o.idx.length; t++) { const i = o.idx[t], c = flat ? o.idx[t - (t % 3)] : i; pos.push(o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]); col.push(o.col[c * 3], o.col[c * 3 + 1], o.col[c * 3 + 2]); idx.push(t); } return { pos, col, idx }; };   // flat: each face one colour (its first corner's)
+export const facet = (o, flat = true) => { const pos = [], col = [], idx = [], kind = o.kind ? [] : undefined; for (let t = 0; t < o.idx.length; t++) { const i = o.idx[t]; if (kind) kind.push(o.kind[i] || 0); const c = flat ? o.idx[t - (t % 3)] : i; pos.push(o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]); col.push(o.col[c * 3], o.col[c * 3 + 1], o.col[c * 3 + 2]); idx.push(t); } return { pos, col, idx, kind }; };   // flat: each face one colour (its first corner's)
 // build a shape: fn(G) fills a Geo
 export const shape = (fn) => () => { const G = new Geo(); fn(G); return G.out(); };
 // the same for built things (planks, boards, staves): a squared-off blob (e 8 or more, no warp) is drawn as a true box,

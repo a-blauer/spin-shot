@@ -2,6 +2,7 @@
 // seal) that opens out from its heart when the room is cleared, a ring of turning runes set in the floor before it, and
 // motes of light drawn in from the edges. All of it lives in an Interactable's group (UE frame: x across, y toward the
 // wall when f = 1, z up); tickPortal keeps it moving.
+import { bakeStatic } from './bake.js';
 import * as THREE from 'three';
 import { PRIM } from './world.js';
 import { toonMaterial } from './render.js';
@@ -84,13 +85,15 @@ export function buildPortal(I, f, col, boss) {
   }
   piece(g, 7, 0, y0 - f * 52, SPRING + W + 52, 40, 14, 40, col, 2);
   piece(g, 0, 0, y0 - f * 46, SPRING + W + 52, 64, 6, 64, gold, 0, Math.PI / 4);
+  // a dark threshold, and the floor its runes are set in
+  piece(g, 0, 0, y0 - f * 30, 3, 2 * W + 140, 120, 6, stoneD);
+  piece(g, 1, 0, -f * 280, 2, 560, 560, 4, stoneD); piece(g, 8, 0, -f * 280, 5, 560, 30, 560, gold).rotation.x = Math.PI / 2;
+  bakeStatic(g);   // fifty-four pieces, two draws
   // the whirl that fills it
   const U = { uT: { value: 0 }, uOpen: { value: 0 }, uCol: { value: c }, uHot: { value: hot }, uSpin: { value: boss ? -0.7 : 1 } };
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2 * W + 60, SPRING + W + 30), new THREE.ShaderMaterial({ uniforms: U, vertexShader: PORTAL_VS, fragmentShader: PORTAL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   sheet.position.set(0, (SPRING + W + 30) / 2, y0 - f * 4); sheet.renderOrder = 3; g.add(sheet);
-  // a dark threshold, and the runes set in the floor before it
-  piece(g, 0, 0, y0 - f * 30, 3, 2 * W + 140, 120, 6, stoneD);
-  piece(g, 1, 0, -f * 280, 2, 560, 560, 4, stoneD); piece(g, 8, 0, -f * 280, 5, 560, 30, 560, gold).rotation.x = Math.PI / 2;
+  // the runes set in the floor before it
   const RU = { uT: U.uT, uCol: { value: c }, uOpen: U.uOpen };
   const runes = new THREE.Mesh(new THREE.PlaneGeometry(540, 540), new THREE.ShaderMaterial({ uniforms: RU, vertexShader: PORTAL_VS, fragmentShader: RUNE_FS, transparent: true, depthWrite: false }));
   runes.rotation.x = -Math.PI / 2; runes.position.set(0, 6, -f * 280); runes.renderOrder = 2; g.add(runes);

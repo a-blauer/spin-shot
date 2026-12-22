@@ -1,6 +1,7 @@
 // The village's signs, painted rather than typed: each is drawn once on a canvas (a shaped board, its own lettering in
 // the village's storybook serif, trim, nails, bulbs) and hung as a quad. The casino's marquee keeps its canvas and
 // chases its bulbs round the rim.
+import { bakeStatic } from './bake.js';
 import * as THREE from 'three';
 import { G } from './render.js';
 import { paintFancy, DISPLAY, SCRIPT } from './sign_art.js';
@@ -234,6 +235,7 @@ function makeBoard(P, tex, o, at, face, h) {
   let t = Math.random() * 10; const ph = Math.random() * 6;
   grp.userData.tick = hang ? (dt) => { t += dt; swing.rotation.x = Math.sin(t * 1.3 + ph) * 0.028 + Math.sin(t * 0.47 + ph * 2) * 0.012; } : null;
   grp.userData.depth = Td;
+  if (hang) { swing.userData.apart = true; bakeStatic(swing); } bakeStatic(grp);   // some twenty-five pieces a sign, three or four draws
   return grp;
 }
 if (typeof window !== 'undefined') { window.__paintFancy = paintFancy; window.__makeSign = makeSign; }   // tests draw the signs flat

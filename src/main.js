@@ -25,6 +25,7 @@ import { shapeId, World } from './world.js';
 import { MAPS } from './maps.js';
 import { setParts } from './puppet.js';
 import { loadBlight, loadBlightBoss } from './blight.js';
+import { Body3D, bodies3dInit, bodies3dBegin, bodies3dEnd } from './body3d.js';
 import { Audio } from './audio.js';
 import { Hud } from './hud.js';
 import { Game } from './game.js';
@@ -761,6 +762,30 @@ window.__worldSheet = (list, cols = 2, cw = 640, ch = 400) => {
   lockR.setSize(LW, LH, false);
   return out.toDataURL('image/jpeg', 0.86);
 };
+// test hook: neutral studio light for the sheets: the sun over the camera's left shoulder, no room tint, no lamps. on(yaw) / off()
+const studio = { kept: null, on(yaw = 0) { if (!this.kept) this.kept = { s: UNI.sunDir.value.clone(), g: UNI.grade.value.clone(), l: UNI.lx.value.clone(), a: UNI.litTint.value.clone(), b: UNI.shadowTint.value.clone(), t: UNI.spriteTint.value.clone(), f: UNI.fogParams.value.clone(), c: UNI.fogColor.value.clone() };
+    UNI.sunDir.value.set(Math.sin(yaw - 0.75), 0.95, Math.cos(yaw - 0.75)).normalize(); UNI.grade.value.w = 0; UNI.lx.value.set(0, 0, 1, 0); UNI.litTint.value.set(1, 0.98, 0.94, 1.07); UNI.shadowTint.value.set(0.56, 0.6, 0.76, 0.86); UNI.spriteTint.value.setRGB(1, 1, 1); UNI.fogParams.value.set(1e9, 0, 0, 0); UNI.fogColor.value.setHex(0x3e7a78); },
+  off() { const K = this.kept; if (!K) return; UNI.sunDir.value.copy(K.s); UNI.grade.value.copy(K.g); UNI.lx.value.copy(K.l); UNI.litTint.value.copy(K.a); UNI.shadowTint.value.copy(K.b); UNI.spriteTint.value.copy(K.t); UNI.fogParams.value.copy(K.f); UNI.fogColor.value.copy(K.c); this.kept = null; } };
+window.__studio = studio; window.__loadBoss = loadBlightBoss; if (TEST) import('./map_descent.js').then((m) => { window.__ARENAS = m.ARENAS; });
+// test hook: creatures and bosses as the game draws them, on their own (the gallery, NOTES 364). list: [{ name, yaw, pitch, strain, scale, zoom, walk, windup, lunge, far, label }]
+window.__bodySheet = (list, cols = 4, cw = 420, ch = 420, bg = 0x6a665c) => {
+  const out = document.createElement('canvas'); out.width = cw * cols; out.height = ch * Math.ceil(list.length / cols);
+  const g = out.getContext('2d'); ensureLock(); lockR.setPixelRatio(1); lockR.setSize(cw, ch, false);
+  const sc = new THREE.Scene(); bodies3dInit(sc); const nil = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : nil), apply: () => nil });
+  list.forEach((Q, i) => {
+    const P = new Body3D(Q.name, Q.scale || 1, [1, 1, 1], [1, 1, 1], 0); if (P.setStrain) P.setStrain(Q.strain || 0); P.yaw3 = 0; P.seed = 0.3; P.amp = 1; P.walk = Q.phase || 0;
+    const S = { vel: new THREE.Vector3(0, 0, Q.walk ? 200 : 0), grounded: true, faceToward: new THREE.Vector3(0, 0, 1e4), windup: Q.windup || 0, speedRef: 200 }, feet = new THREE.Vector3(0, 0, 0);
+    for (let k = 0; k < (Q.ticks || 24); k++) P.tick(1 / 60, feet, S); P.yaw3 = 0; if (Q.lunge) P.lunge = Q.lunge;
+    P.visible = true; bodies3dBegin(null); try { P.draw(nil, nil, nil, false); } catch (e) { console.error('bodySheet', e.stack); } bodies3dEnd();
+    const H = (P.heightCm || 200) * (Q.hk || 1), yaw = Q.yaw || 0, pitch = Q.pitch === undefined ? 0.12 : Q.pitch, r = H * 0.62 * (Q.zoom || 1), d = Q.far ? 1e4 : r / Math.tan((30 * Math.PI) / 360) * 1.08;
+    const ly = H * (Q.ly === undefined ? 0.5 : Q.ly), cam = new THREE.PerspectiveCamera(30, cw / ch, 5, 60000);
+    cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, ly + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(0, ly, 0);
+    studio.on(yaw); lockR.setClearColor(bg, 1); lockR.render(sc, cam); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
+    g.fillStyle = '#ffe9a0'; g.font = '14px sans-serif'; g.fillText(Q.label || Q.name, (i % cols) * cw + 5, Math.floor(i / cols) * ch + 16);
+  });
+  studio.off(); lockR.setSize(LW, LH, false); bodies3dInit(game.scene);
+  return out.toDataURL('image/jpeg', 0.9);
+};
 // test hook: sculpted props on their own, as the world draws them. list: [{ shape: [key, build], yaw, pitch, label, zoom }]
 // (props from village_props.js / village_shapes.js are on window.__vprops / window.__vshapes in test builds)
 window.__shapeSheet = (list, cols = 4, cw = 360, ch = 300) => {
@@ -1341,6 +1366,7 @@ function disposeGame(G) {
     sc.traverse((o) => { kill(o.geometry); if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); if (o.isInstancedMesh || o.isBatchedMesh) kill(o); if (o.skeleton) kill(o.skeleton); });
     if (sc.background && sc.background.isTexture) kill(sc.background); if (sc.environment && sc.environment.isTexture) kill(sc.environment); }
   const B = G.bloom; if (B) { for (const t of [B.A, B.B, B.C, B.D, B.E]) kill(t); for (const m of [B.bright, B.blur, B.mix]) mat(m); kill(B.quad && B.quad.geometry); }
+  if (G.turf) G.turf.dispose(); if (B && B.F) kill(B.F);
   try { renderer.renderLists.dispose(); } catch (e) { /* nothing cached */ }
 }
 async function restartRun(toMenu) {

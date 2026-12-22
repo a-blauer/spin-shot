@@ -5,6 +5,7 @@
 // roll) and the Compressor come up, and the way on opens. The host (or the solo player) owns the state; guests are
 // told the room, its depth and what it paid, and build the same things on their own side.
 import * as THREE from 'three';
+import { bakeStatic } from './bake.js';
 import { buildPortal, tickPortal, W as PW, SPRING as PSPRING, PORTAL_Y } from './portal.js';
 import { DATA, AFFIX, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT, HEAVY, levelK } from './data.js';
 import { machine, ASC } from './deeds.js';
@@ -321,11 +322,11 @@ export class Descent {
     I.part(G, 0, V(0, 0, 22), V(150, 150, 44), DARK); I.part(G, 0, V(0, 0, 54), V(124, 124, 20), STONE); I.part(G, 0, V(0, 0, 47), V(156, 156, 6), MOSS);
     // the gnome on it: your own gnome, built as you look and turned to stone, half as big again (character.js)
     { const c3 = buildCharacter(Meta.look()); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const stone = (this.stoneM = toonMaterial({ color: 0x8a8494 }));
-      c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; G.add(c3); }
+      c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; const st = new THREE.Group(); st.add(c3); bakeStatic(st, { thin: 1, material: (m) => { this.stoneM = m; } }); G.add(st); }
     const ring = I.part(G, 8, V(0, 0, 6), V(230, 230, 8), GLOW, null, 1.5);
     { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, 0).to3()); b.expandByPoint(V(x + 80, y + 80, 300).to3()); I.solids = [g.phys.addDoor(b)]; }
     I.q = { usable: () => !this.nightmare && !this.cleared && this.host, prompt: () => '[F] Wake the Nightmare\nTwice as many at once, coming twice as fast.',
-      use: () => { if (this.nightmare) return; this.nightmare = true; const red = lin(1, 0.18, 0.12); ring.material = ring.material.clone(); ring.material.uniforms.uColor.value.set(0xff3020); if (this.stoneM) this.stoneM.uniforms.uColor.value.set(0x6a3236);   // the stone darkens to the colour of old blood
+      use: () => { if (this.nightmare) return; this.nightmare = true; const red = lin(1, 0.18, 0.12); ring.material = ring.material.clone(); ring.material.uniforms.uColor.value.set(0xff3020); if (this.stoneM) this.stoneM.uniforms.uColor.value.setRGB(0.95, 0.42, 0.42);   // the stone darkens to the colour of old blood
         g.banner('NIGHTMARE', red, 2.6); g.fx.flash(I.pos.clone().add(new THREE.Vector3(0, 200, 0)), red, 420, 0.6, true); g.fx.ring(I.pos.clone().add(new THREE.Vector3(0, 6, 0)), 520, red, 0.6); g.audio.play('S_BossRoar', 0.8, 0.7); P.addShake(0.6); } };
     g.scene.add(I.group); g.interactables.push(I); this.things.push(I); this.statueI = I;
   }

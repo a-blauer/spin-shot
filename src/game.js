@@ -13,6 +13,8 @@ import { Physics } from './physics.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
 import { Fx } from './fx.js';
+import { Eye } from './lod.js';
+import { Turf } from './grass.js';
 import { bodies3dInit, bodies3dBegin, bodies3dEnd, bodies3dStats, bodies3dAudit } from './body3d.js';
 import { ViewModel, vmSun } from './viewmodel.js';
 import { Enemy } from './enemies.js';
@@ -992,6 +994,8 @@ export class Game {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     updateCamBasis(cam);
+    Eye.p.copy(cam.position); Eye.k = [1, 1.25, 1.6, 2, 2.6][this.perfLv || 0] || 1;
+    if (this.world.tinyCull) this.world.tinyCull(cam.position, Eye.k);
     // dynamic sprite batches
     const B = this.fx.batches;
     for (const b of Object.values(B)) b.begin();
@@ -1020,11 +1024,14 @@ export class Game {
       SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5 && (this.perfLv || 0) < 3; SunShadow.q = this.perfLv || 0; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
     if (!this.bloom) { this.bloom = new Bloom(); this.bloomOff = typeof location !== 'undefined' && /[?&]glow=0/.test(location.search); }
     { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff && (this.perfLv || 0) < 4; }   // Settings: Light glow (0 turns the pass off)
+    this.bloom.ao = (this.perfLv || 0) < 2 && (this.settings.contact ?? 1) > 0;   // (NOTES 364) contact shade: the two best notches
+    if (!this.turf) this.turf = new Turf(this); this.turf.tick(cam, this.perfLv || 0);
     R.autoClear = false;
     R.setClearColor(UNI.fogColor.value, 1);
     this.bloom.render(R, () => {
     R.clear();
     R.render(this.scene, cam);
+    }, this.vm.hidden ? null : () => {
     // view model overlay
     const vm = this.vm;
     const vhf = 80 * Math.PI / 180;
@@ -1033,8 +1040,8 @@ export class Game {
     vm.camera.updateProjectionMatrix();
     const q = cam.getWorldQuaternion(new THREE.Quaternion()).invert();
     vmSun.value.copy(UNI.sunDir.value).applyQuaternion(q);
-    if (!vm.hidden) { R.clearDepth(); R.render(vm.scene, vm.camera); }
-    });
+    R.clearDepth(); R.render(vm.scene, vm.camera);
+    }, cam);
   }
   // the ground level a place's shadows are measured from: fixed per place, so it cannot change as the player climbs or jumps
   shadowBase(inV, A) {
