@@ -17,30 +17,31 @@ const HEAD = /* glsl */`
   float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
   float fogK(float d) { return clamp(1.0 - exp(-max(d - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w; }`;
 
+export const BILLOWS = { cur: null };   // the game's own set, for what draws a flame afresh every frame (affix3d.js)
 export class Billows {
   constructor(scene, max = 380) {
     const make = (soft) => new THREE.ShaderMaterial({ defines: soft ? { SOFT: 1 } : {}, transparent: soft, depthWrite: !soft, uniforms: LIT, vertexShader: HEAD + /* glsl */`
-      attribute vec4 iHot; attribute vec4 iCol; attribute vec4 iDat; varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH;
+      attribute vec4 iHot; attribute vec4 iCol; attribute vec4 iDat; varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH; varying float vAge;
       void main() {   // iDat: seed, how far gone, how much of a flame, how thin
         vHot = iHot; vCol = iCol.rgb; vDat = iDat; vec3 p = position, q = p * 2.0 + iDat.x * 9.0; float fl = iDat.z;
         vec3 roll = vec3(0.0, -iCol.a * (0.5 + 1.3 * fl), 0.0);
-        float a = abs(svn(q * 1.45 + roll) * 2.0 - 1.0), b = abs(svn(q * 3.1 + roll * 1.7 + 5.0) * 2.0 - 1.0); float h = (1.0 - a) * 0.0 + a * 0.62 + b * 0.38; vH = h; p *= 0.74 + 0.5 * h;
+        float a = abs(svn(q * 1.45 + roll) * 2.0 - 1.0), b = abs(svn(q * 3.1 + roll * 1.7 + 5.0) * 2.0 - 1.0); float h = a * 0.58 + b * 0.42; vH = h; vAge = iCol.a; p *= 0.68 + 0.6 * h;
         if (fl > 0.0) { float up = position.y + 0.5; p.xz *= mix(1.0, 0.16 + 0.95 * pow(max(0.0, 1.0 - up), 0.75), fl); p.y = mix(p.y, p.y * 2.3 + 0.55, fl); p.x += (svn(vec3(iDat.x * 7.0, up * 1.6 - iCol.a * 2.2, 1.0)) - 0.5) * 0.5 * up * fl; p.z += (svn(vec3(iDat.x * 7.0, up * 1.6 - iCol.a * 2.2, 9.0)) - 0.5) * 0.5 * up * fl; }
         vP = position; vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vC = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: HEAD + /* glsl */`
-      varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH;
+      varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH; varying float vAge;
       void main() {
-        float gone = vDat.y, fl = vDat.z; vec3 q = vP * 2.0 + vDat.x * 9.0; float ero = svn(q * 4.2 + vDat.x * 3.0) * 0.5 + svn(q * 9.0) * 0.3 + svn(q * 19.0) * 0.2; float up = vP.y + 0.5;
-        float cut = gone * 1.05 - 0.05 + vDat.w * 0.3 + fl * (smoothstep(0.2, 1.0, up) * 0.5 - 0.1);
+        float gone = vDat.y, fl = vDat.z; vec3 q = vP * 2.0 + vDat.x * 9.0; float up = vP.y + 0.5; vec3 qe = mix(q, q * vec3(1.25, 0.42, 1.25) - vec3(0.0, vAge * 2.4, 0.0), fl); float ero = svn(qe * 4.2 + vDat.x * 3.0) * 0.5 + svn(qe * 9.0) * 0.3 + svn(qe * 19.0) * 0.2;
+        float cut = gone * 1.05 - 0.05 + vDat.w * 0.3 + fl * (smoothstep(0.05, 0.92, up) * 0.62 - 0.1);
         #ifndef SOFT
           if (ero < cut) discard;
         #endif
         vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N; vec3 Ns = normalize(vW - vC); N = normalize(N + Ns * 1.6);
         float l = dot(N, normalize(sunDir)); float lit = smoothstep(-0.15, 0.35, l), top = smoothstep(0.45, 0.8, l) * 0.12;
         vec3 c = vCol * mix(mix(shadowTint.rgb, vec3(1.0), 0.42), litTint.rgb, lit) * (1.0 + top) * mix(0.86, 1.05, smoothstep(0.1, 0.55, vH)); c = mix(c, c * 1.12 + 0.04, smoothstep(0.12, 0.0, ero - cut) * step(0.02, cut));
-        float fold = 1.0 - smoothstep(0.08, 0.62, vH), t = vHot.a * (0.62 + 0.85 * fold); t = mix(t, vHot.a * (0.92 - 0.62 * up) + (ero - cut) * 0.35, fl);
+        float fold = 1.0 - smoothstep(0.08, 0.62, vH), t = 0.0; if (vHot.a > 0.02) { vec3 qt = q * 1.9 - vec3(0.0, vAge * 1.6, 0.0); float tb = abs(svn(qt * 1.6 + 2.0) * 2.0 - 1.0) * 0.62 + abs(svn(qt * 4.1 + 9.0) * 2.0 - 1.0) * 0.38; t = vHot.a * (0.2 + 0.42 * fold + 0.95 * (1.0 - smoothstep(0.03, 0.42, tb))); }   /* (NOTES 373) it burns white in the cracks, orange on the lumps, and goes to soot between */ t = mix(t, vHot.a * (0.78 - 0.7 * up) + (ero - cut) * 0.75 + t * 0.12, fl);
         vec3 hot = vHot.rgb, mx = hot / max(0.2, max(hot.r, max(hot.g, hot.b)));
-        vec3 fire = mix(mx * mx * mx * vec3(0.5, 0.42, 0.5), mx * mx * 1.05, smoothstep(0.12, 0.42, t)); fire = mix(fire, mix(mx, vec3(1.0), 0.18) * 1.25, smoothstep(0.42, 0.72, t)); fire = mix(fire, mix(mx, vec3(1.0, 0.98, 0.9), 0.72) * 1.55, smoothstep(0.78, 1.15, t));
+        vec3 fire = mix(mx * mx * mx * vec3(0.5, 0.42, 0.5), mx * mx * 1.05, smoothstep(0.12, 0.42, t)); fire = mix(fire, mix(mx * vec3(1.0, 0.84, 0.62), vec3(1.0), 0.07) * 1.25, smoothstep(0.42, 0.72, t)); fire = mix(fire, mix(mx, vec3(1.0, 0.98, 0.9), 0.72) * 1.55, smoothstep(0.78, 1.15, t));
         c = mix(c, fire, max(smoothstep(0.06, 0.24, t), fl)); c += hot * smoothstep(0.1, 0.0, ero - cut) * vHot.a * 0.5;
         float f = fogK(distance(cameraPosition, vW)) * (1.0 - 0.6 * clamp(vHot.a, 0.0, 1.0)); float al = 1.0;
         #ifdef SOFT
@@ -52,8 +53,15 @@ export class Billows {
       const n = Math.round(max * part), I = new THREE.InstancedBufferGeometry(); I.setAttribute('position', g.attributes.position); I.deleteAttribute('uv');
       const M = new THREE.InstancedMesh(I, mat, n); for (const a of ['iHot', 'iCol', 'iDat']) { const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); A.setUsage(THREE.DynamicDrawUsage); I.setAttribute(a, A); }
       M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.count = 0; M.renderOrder = k > 1 ? 4 : 3; M.userData.noShadow = true; M.maxN = n; scene.add(M); return M; });
-    this.max = max; this.list = [];
+    this.max = max; this.list = []; this.base = [0, 0, 0, 0]; BILLOWS.cur = this;
   }
+  // a flame for this frame only: rewind() before the frame's are laid down, flush() after
+  rewind() { this.M.forEach((M, k) => { M.count = this.base[k]; }); }
+  now(p, z, seed, age, gone, hot, heat) {
+    const M = this.M[z > 60 ? 0 : 1], i = M.count; if (i >= M.maxN) return; M.count = i + 1; _q.setFromAxisAngle(UP, seed * 6.28); _m.compose(p, _q, _s.set(z, z, z)); M.setMatrixAt(i, _m);
+    const a = M.geometry.attributes, j = i * 4; a.iHot.array.set([hot[0], hot[1], hot[2], heat], j); a.iCol.array.set([hot[0] * 0.4, hot[1] * 0.3, hot[2] * 0.3, age], j); a.iDat.array.set([seed, gone, 1, 0], j);
+  }
+  flush() { this.M.forEach((M, k) => { const b = this.base[k], n = M.count - b; M.visible = M.count > 0; if (n <= 0) return; M.instanceMatrix.addUpdateRange(b * 16, n * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.addUpdateRange(b * 4, n * 4); A.needsUpdate = true; } }); }
   // o: pos, vel, drag, gravity, life, delay, size0, size1, c0 -> c1 (rgba), hot: [r, g, b] and heat (1 white hot) that cools by the time `cool` (a share of its life), flame: 0..1
   add(o) {
     if (this.list.length >= this.max) { let j = 0; for (let i = 1; i < this.list.length; i++) if (this.list[i].age > this.list[j].age) j = i; this.list.splice(j, 1); }
@@ -69,12 +77,12 @@ export class Billows {
       P.age += dt; if (P.age >= P.life) continue; keep.push(P);
       if (P.drag) P.vel.multiplyScalar(Math.exp(-P.drag * dt)); P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); P.yaw += P.spin * dt;
       const t = P.age / P.life, pop = t < 0.12 ? 1 - Math.pow(1 - t / 0.12, 3) : 1, s = (P.s0 + (P.s1 - P.s0) * easeOut(t)) * (0.35 + 0.65 * pop) * (t > 0.5 ? 1 - 0.42 * (t - 0.5) / 0.5 : 1) * 1.12, near = cam ? cam.distanceTo(P.pos) : 1e3, sf = P.hot && P.heat > 0.8 || P.flame ? 0 : 2, k = s / Math.max(near, 1) > 0.09 && N[sf] < this.M[sf].maxN ? sf : sf + 1, M = this.M[k], i = N[k]; if (i >= M.maxN) continue; N[k]++;
-      const sz = P.flame ? s * (1 - 0.35 * t) : s, lim = near * 0.5, z = Math.min(sz, Math.max(20, lim));   // nothing swallows the whole view
+      const sz = P.flame ? s * (1 - 0.35 * t) : s, lim = near * 0.42, z = Math.min(sz, Math.max(20, lim));   // nothing swallows the whole view
       _q.setFromAxisAngle(UP, P.yaw); if (P.tilt) { _ax.set(1, 0, 0); _q.multiply(new THREE.Quaternion().setFromAxisAngle(_ax, P.tilt + t * P.tilt)); } _s.set(z * P.sq, z, z / P.sq); _m.compose(P.pos, _q, _s); M.setMatrixAt(i, _m);
       const u = Math.min(1, t * 1.2), a = M.geometry.attributes, j = i * 4, H = a.iHot.array, C = a.iCol.array, D = a.iDat.array, hc = P.hot || P.c0, ht = P.heat * Math.max(0, 1 - Math.pow(t / P.cool, 0.8));
       H[j] = hc[0]; H[j + 1] = hc[1]; H[j + 2] = hc[2]; H[j + 3] = P.flame ? P.heat * (1 - t * 0.45) : ht; C[j] = P.c0[0] + (P.c1[0] - P.c0[0]) * u; C[j + 1] = P.c0[1] + (P.c1[1] - P.c0[1]) * u; C[j + 2] = P.c0[2] + (P.c1[2] - P.c0[2]) * u; C[j + 3] = P.age;
       const g0 = P.flame ? 0.3 : 0.25; D[j] = P.seed; D[j + 1] = t > g0 ? Math.pow((t - g0) / (1 - g0), 1.4) : 0; D[j + 2] = P.flame; D[j + 3] = P.thin; }
-    this.list = keep; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
+    this.list = keep; this.base = N; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
   }
 }
 
@@ -108,14 +116,14 @@ export class Chips {
     const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
     if (o.q) { P.q.copy(o.q); P.w = 0; } this.list.push(P); return P;
   }
-  update(dt) {
+  update(dt, cam) {
     const N = [0, 0, 0, 0], keep = [], dq = new THREE.Quaternion();
     for (const P of this.list) {
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
       P.age += dt; if (P.age >= P.life) continue; keep.push(P);
       if (!P.still) { P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }
         const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
-      const k = P.kind, i = N[k]++; const M = this.M[k], left = P.life - P.age, gr = P.grow ? Math.min(1, P.age / P.grow) : 1, up = P.grow ? 1 - Math.pow(1 - gr, 3) : 1, out = Math.min(1, left / Math.min(0.6, P.life * 0.3)), s = P.s * (P.grow ? 1 : Math.min(1, out * 1.2));
+      const k = P.kind, i = N[k]++; const M = this.M[k], left = P.life - P.age, gr = P.grow ? Math.min(1, P.age / P.grow) : 1, up = P.grow ? 1 - Math.pow(1 - gr, 3) : 1, out = Math.min(1, left / Math.min(0.6, P.life * 0.3)), s = Math.min(P.s, P.grow || !cam ? 1e9 : Math.max(9, cam.distanceTo(P.pos) * 0.16)) * (P.grow ? 1 : Math.min(1, out * 1.2));   /* one flying past the eye does not fill it */
       _s.set(s * P.sx, s * (P.grow ? up * out : 1), s * P.sx); _m.compose(P.pos, P.q, _s); M.setMatrixAt(i, _m); const j = i * 4, C = M.geometry.attributes.iCol.array, I = M.geometry.attributes.iIn.array;
       C[j] = P.c[0]; C[j + 1] = P.c[1]; C[j + 2] = P.c[2]; C[j + 3] = P.glow; I[j] = P.inn[0]; I[j + 1] = P.inn[1]; I[j + 2] = P.inn[2]; I[j + 3] = P.seed; }
     this.list = keep; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iCol', 'iIn']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });

@@ -170,7 +170,7 @@ export function blightMaterial() {
         // a status on it (burning, chilled, bleeding, shocked): its colour comes up around the edge and a little across it
         c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0));
         vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);   // a hit flashes it in its status's colour
-        c = mix(c, fc, clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));
+        c = mix(c, mix(c * 1.35 + fc * 0.34, fc, smoothstep(0.12, 0.7, rim)), clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));   // (NOTES 373) brightest at the edge; the body still shows inside it
         float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w * (1.0 - vGlow * 0.5);
         gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
       }`,

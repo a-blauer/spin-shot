@@ -62,6 +62,9 @@ export class Fx {
     if ((t === 'FX_Puff' || t === 'FX_Smoke') && m) { const c = o.c0; if (c && !o.hot && c[0] > 0.84 && c[2] < 0.6 && c[0] - c[2] > 0.4 && c[1] > 0.25) { const e = o.c1 || c, h = [c[0] * 0.45 + e[0] * 0.55, c[1] * 0.45 + e[1] * 0.55, c[2] * 0.45 + e[2] * 0.55]; o = Object.assign({}, o, { hot: h[0] > 0.6 ? h : c, heat: 0.92, cool: 1, c1: [0.3, 0.24, 0.22, 1] }); }   /* the colour of fire: it is fire */ this.puffs.add(o); return true; }
     if ((t === 'FX_Flame' || t === 'FX_FlameUp') && m) { const c = o.c0 || [1, 0.6, 0.2, 1]; this.puffs.add({ pos: o.pos, vel: o.vel, drag: o.drag, gravity: o.gravity, life: (o.life || 0.4) * 1.15, delay: o.delay, size0: (o.size0 || 50) * 0.62, size1: (o.size1 || o.size0 || 50) * 0.62, c0: [c[0] * 0.4, c[1] * 0.3, c[2] * 0.3, 1], c1: [0.14, 0.12, 0.12, 1], hot: c, heat: 0.85, flame: 1 }); return true; }
     if (t === 'FX_BloodSpray' && m) { this.puffs.add(Object.assign({}, o, { c0: [0.62, 0.05, 0.07, 1], c1: [0.36, 0.02, 0.04, 1], size0: (o.size0 || 50) * 0.7, size1: (o.size1 || 50) * 0.8 })); return true; }
+    if (t === 'FX_Disc' && m && o.gravity > 300 && (o.size0 || 20) >= 7) {   // (NOTES 373) clods and drops thrown up: small tumbling lumps, not flat discs
+      const c = o.c0 || [1, 1, 1, 1], spl = o.sapSplat || o.splat, S = this.sap, sz = o.size0 || 20; this.chips.add({ kind: 0, pos: o.pos, vel: o.vel, gravity: o.gravity, size: sz * 1.05, life: o.life, delay: o.delay, floor: o.groundY, c: [c[0], c[1], c[2]], inner: [c[0] * 0.8, c[1] * 0.78, c[2] * 0.76], glow: Math.min(0.8, (o.glow || 0) * 0.6),
+        onLand: spl ? (P) => { const s2 = rnd(26, 50) * Math.max(0.6, sz / 30); if (S) this.decal('FX_Puff', new THREE.Vector3(P.pos.x, P.floor, P.pos.z), UP, s2, [S.flesh[0] * 0.55 + 0.045, S.flesh[1] * 0.55 + 0.036, S.flesh[2] * 0.55 + 0.027, 0.8], 24); else this.decal('FX_Blood_' + Math.floor(Math.random() * 4), new THREE.Vector3(P.pos.x, P.floor, P.pos.z), UP, s2 * 1.2, [1, 1, 1, 1], 24); } : null }); return true; }
     const gib = t && t.startsWith('FX_Gib_');
     if (gib || t === 'FX_Shard' || (t === 'FX_Hole' && o.vel && o.gravity)) {
       const c = o.c0 || [1, 1, 1, 1], S = this.sap, shard = t === 'FX_Shard', spl = o.sapSplat || o.splat, sz = o.size0 || 20;
@@ -91,7 +94,7 @@ export class Fx {
   }
 
   update(dt) {
-    FT.value = (FT.value + dt) % 1000; this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt);
+    FT.value = (FT.value + dt) % 1000; this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
     const keep = [];
     for (const P of this.parts) {
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }

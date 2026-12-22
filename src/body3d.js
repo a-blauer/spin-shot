@@ -18,7 +18,8 @@
 //             sixty draw calls and no per-frame geometry work; a creature is two to four thousand triangles.
 import * as THREE from 'three';
 import { thin, Eye } from './lod.js';
-import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL } from './render.js';
+import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL, sprite, Cam } from './render.js';
+import { Affix, drawAffixes } from './affix3d.js';
 import { gearGeos, armorAnchors, barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
 import { BLIGHT, blightMaterial, blightOutlineMaterial, strainRGB } from './blight.js';
@@ -155,7 +156,7 @@ function material(atlas) {
         c *= vTint.rgb * spriteTint;
         c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0));   // a status on it (enemies.js animate)
         vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);
-        c = mix(c, fc, clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));
+        c = mix(c, mix(c * 1.35 + fc * 0.34, fc, smoothstep(0.12, 0.7, rim)), clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));   /* (NOTES 373) the flash burns at the edge; the body still shows inside it */
         float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w;
         gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
       }`,
@@ -169,8 +170,9 @@ const KINDS = new Map();   // creature -> [{ mesh, tint, n, cap, D }]
 let SCENE = null, PARTS = null;
 export function bodies3dInit(scene, parts) {
   for (const list of KINDS.values()) for (const K of list) { if (!K) continue; if (K.shellM && K.shellM.parent) K.shellM.parent.remove(K.shellM); if (K.mesh.parent) K.mesh.parent.remove(K.mesh); if (K.line && K.line.parent) K.line.parent.remove(K.line); if (!K.blight) K.mesh.geometry.dispose(); }
-  KINDS.clear(); MATS.clear(); SCENE = scene; PARTS = parts || getParts();
+  KINDS.clear(); MATS.clear(); SCENE = scene; PARTS = parts || getParts(); Affix.init(scene);
   if (EYES) { for (const m of EYES.parts) { if (m.parent) m.parent.remove(m); m.dispose(); } EYES = null; }
+  if (HOLES) { if (HOLES.m.parent) HOLES.m.parent.remove(HOLES.m); HOLES.m.dispose(); HOLES = null; }
   if (TEETH) { if (TEETH.mesh.parent) TEETH.mesh.parent.remove(TEETH.mesh); TEETH.mesh.dispose(); TEETH = null; }
   if (GEAR) { for (const k in GEAR) { if (GEAR[k].mesh.parent) GEAR[k].mesh.parent.remove(GEAR[k].mesh); GEAR[k].mesh.dispose(); } GEAR = null; }
 }
@@ -180,6 +182,17 @@ export function bodies3dInit(scene, parts) {
 // almond of light in the strain's glow, unshaded, set in a dark hollow, with no lid line and no pupil. One instanced mesh
 // each.
 let EYES = null;
+// (NOTES 373) the hole a creature climbs out of: broken earth heaped round a dark pit, clods lying about. One mesh, one call.
+let HOLES = null;
+function holeMesh() {
+  const pos = [], col = [], nor = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; R(); R();
+  const E = [[0.33, 0.235, 0.16], [0.25, 0.17, 0.115], [0.4, 0.29, 0.2]], tri = (p, q, r, k, k2 = k, k3 = k) => { a.fromArray(q).sub(b.fromArray(p)); c.fromArray(r).sub(b); a.cross(c).normalize(); const f = a.y < 0 ? -1 : 1; pos.push(...p, ...(f < 0 ? r : q), ...(f < 0 ? q : r)); col.push(...k, ...(f < 0 ? k3 : k2), ...(f < 0 ? k2 : k3)); for (let i = 0; i < 3; i++) nor.push(a.x * f, a.y * f, a.z * f); };
+  const n = 15, pit = [], lip = [], out = []; for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2 + (R() - 0.5) * 0.2, P = (r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; pit.push(P(0.34 + R() * 0.05, 0.012)); lip.push(P(0.45 + R() * 0.07, 0.05 + R() * 0.075)); out.push(P(0.6 + R() * 0.16, 0.004)); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, k = E[i % 3], D = [0.035, 0.022, 0.018], M = [0.12, 0.08, 0.055]; tri([0, 0.01, 0], pit[i], pit[j], D); tri(pit[i], lip[i], lip[j], M); tri(pit[i], lip[j], pit[j], M); tri(lip[i], out[i], out[j], k); tri(lip[i], out[j], lip[j], E[(i + 1) % 3]); }
+  for (let i = 0; i < 11; i++) { const t = R() * 6.283, d = 0.5 + R() * 0.36, x = Math.cos(t) * d, z = Math.sin(t) * d, r = 0.03 + R() * 0.045, y = 0.02 + (d < 0.6 ? 0.06 : 0), k = E[i % 3], Q = [0, 1, 2, 3].map((q) => [x + Math.cos(t + q * 1.57 + R() * 0.5) * r, y - 0.02, z + Math.sin(t + q * 1.57 + R() * 0.5) * r]), T = [x + (R() - 0.5) * r, y + r * (0.9 + R() * 0.6), z + (R() - 0.5) * r]; for (let q = 0; q < 4; q++) tri(Q[q], Q[(q + 1) % 4], T, k); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.InstancedMesh(g, toonMaterial({ vcol: true, surface: true, double: true }), 48); m.frustumCulled = false; m.count = 0; m.userData.noShadow = true; SCENE.add(m); return m;
+}
 function eyeMats(list) {
   if (!list || !list.length) return null;
   return list.map((e) => { const o = new THREE.Vector3(...e.out).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), o);
@@ -288,8 +301,10 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; } if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+  Affix.begin(cam ? cam.position : null); FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; } if (HOLES) HOLES.n = 0; if (EYES) EYES.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
 export function bodies3dEnd() {
+  Affix.end();
+  if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; }
   if (GEAR) for (const k in GEAR) { const G = GEAR[k]; G.mesh.count = G.n; if (G.n) G.mesh.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYES) for (const m of EYES.parts) { m.count = EYES.n; if (EYES.n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
@@ -404,6 +419,12 @@ export class Body3D extends Puppet {
     this.rootMatrix(); this.partMatrix(P, _m); _m.premultiply(_root); const q = new THREE.Quaternion(); _m.decompose(_v, q, _s);
     const ax = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
     P.fly = { p: at.clone(), v: vel.clone(), q, ax, w: 6 + Math.random() * 8, rest: false };
+  }
+  drawMods(fx, add) { if (!this.is3D) super.drawMods(fx, add); }   // a solid body wears them as shapes (affix3d.js), once it is posed
+  drawHole(w, fxBatch) {
+    if (!this.is3D || !SCENE) { super.drawHole(w, fxBatch); return; }
+    if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; if (HOLES.n >= 48) return;
+    _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); HOLES.m.setMatrixAt(HOLES.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1, this.feet.z), _q, _s.set(w, w, w))); _s.set(1, 1, 1);
   }
   // (NOTES 370) Old Barkhide's shelves break off from the back forward: n are left on, the rest go flying
   shed(n) {
@@ -581,11 +602,12 @@ export class Body3D extends Puppet {
       if (K.blight) { const sc = this.strainC, o3 = K.n * 3; K.iCap.array.set(sc[0], o3); K.iFlesh.array.set(sc[1], o3); K.iGlow.array.set(sc[2], o3); }
       K.n++;
       if (K0.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, g = [g0[0] * dim, g0[1] * dim, g0[2] * dim];   // eyes go out as it dies
-        for (const M of K0.eyes) { if (E.n >= E.cap) growEyes(); _eye.multiplyMatrices(_m, M); for (const m of E.parts) _eye.toArray(m.instanceMatrix.array, E.n * 16);
+        for (const M of K0.eyes) { if (E.n >= E.cap) growEyes(); _eye.multiplyMatrices(_m, M); if (FRUST_ON) { const e = _eye.elements, d = Math.hypot(e[12] - CAMP.x, e[13] - CAMP.y, e[14] - CAMP.z); if (d < 95) { const k = Math.max(0, (d - 38) / 57); if (k < 0.05) continue; _eye.scale(_v.set(k, k, k)); } }   /* the body thins out this near the eye, and so do these */ for (const m of E.parts) _eye.toArray(m.instanceMatrix.array, E.n * 16);
           E.parts[0].instanceColor.array.set([Math.min(1, g[0] * 1.15 + flash * dim), Math.min(1, g[1] * 1.15 + flash * dim), Math.min(1, g[2] * 1.15 + flash * dim)], E.n * 3); E.n++; } }
       if (K0.teeth && !far) { const T = teeth(); for (const M of K0.teeth) { if (T.n >= T.cap) growTeeth(); _eye.multiplyMatrices(_m, M); _eye.toArray(T.mesh.instanceMatrix.array, T.n * 16); T.n++; } }
     }
     if (alive && !this.dying && this.mods && this.mods.includes('Armored')) this.drawBark();
+    if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => { this.partMatrix(P, _m); return _m.premultiply(_root); }, addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); }
   }
   // Nothing goes through the floor: a limb swung back, the body leant into a run or a lunge can carry a foot (or a paw,
   // a fist, a tendril) below the ground. Each part's lowest points are found once; every frame, if any of them would be

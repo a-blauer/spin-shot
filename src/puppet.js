@@ -284,6 +284,11 @@ export class Puppet {
     }
   }
 
+  drawHole(w, fxBatch) {
+      _c.set(this.feet.x, this.groundY + 2, this.feet.z); fxBatch.pushBasis(DISC(), _c, X1, Z1, w * 1.25, w * 1.25, 0.3, 0.2, 0.13, 1, 0, 0, 0);
+      _c.y += 1; fxBatch.pushBasis(DISC(), _c, X1, Z1, w * 0.85, w * 0.85, 0.07, 0.04, 0.05, 1, 0, 0, 0);
+      for (let i = 0; i < 7; i++) { const a = i * 0.9 + (this.seed || 0); _c.set(this.feet.x + Math.cos(a) * w * 0.6, this.groundY + 3, this.feet.z + Math.sin(a) * w * 0.6); const z = (22 + (i % 3) * 9) * this.baseScale; fxBatch.pushBasis(DISC(), _c, X1, Z1, z, z, 0.36, 0.25, 0.16, 1, 0, 0, 0); }
+  }
   draw(batch, fxBatch, addBatch, alive) {
     if (!this.visible || !this.feet) return;
     const flash = this.flashT > 0 ? 1 : 0;
@@ -308,10 +313,7 @@ export class Puppet {
     if (this.mods && this.mods.length && alive && !this.dying) this.drawMods(fxBatch, addBatch);
     // dug-out hole and a ring of loose dirt while it climbs out
     if (this.dig > 0.02 && this.groundY !== undefined && alive) {
-      const w = 150 * this.baseScale * Math.min(1, this.dig * 1.5);
-      _c.set(this.feet.x, this.groundY + 2, this.feet.z); fxBatch.pushBasis(DISC(), _c, X1, Z1, w * 1.25, w * 1.25, 0.3, 0.2, 0.13, 1, 0, 0, 0);
-      _c.y += 1; fxBatch.pushBasis(DISC(), _c, X1, Z1, w * 0.85, w * 0.85, 0.07, 0.04, 0.05, 1, 0, 0, 0);
-      for (let i = 0; i < 7; i++) { const a = i * 0.9 + (this.seed || 0); _c.set(this.feet.x + Math.cos(a) * w * 0.6, this.groundY + 3, this.feet.z + Math.sin(a) * w * 0.6); const z = (22 + (i % 3) * 9) * this.baseScale; fxBatch.pushBasis(DISC(), _c, X1, Z1, z, z, 0.36, 0.25, 0.16, 1, 0, 0, 0); }
+      this.drawHole(150 * this.baseScale * Math.min(1, this.dig * 1.5), fxBatch);
     }
     // blob shadow
     const sh = this.dying ? Math.max(0, 1 - this.deathT) : 1;
