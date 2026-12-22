@@ -219,7 +219,7 @@ export class Hud {
     if (game.vm.scoped && !P.dead) this.drawScope(W, H, S);
     if (!P.dead) this.drawEnemyBars(game, P);
     if (this.needMouse && !P.dead) this.pill('Click to play', W / 2, H * 0.62, S);
-    if (game.net && game.net.active) this.drawTeam(game, W, H, S);
+    if (game.net && game.net.active) { this.drawTeam(game, W, H, S); this.drawAway(game, W, H, S); }
     this.drawFloaters(game, dt);
     this.drawCoop(game);
     if (!P.inMenu() && !P.dead) this.drawBuilds(P, H, S, game.round <= 1 ? 350 * S : 0);
@@ -258,7 +258,7 @@ export class Hud {
   drawVillage(game, P, W, H, S, dt, mode) {
     const g = this.g, busy = mode === 'craft' || mode === 'paused';
     if (this.needMouse) this.pill('Click to look around', W / 2, H * 0.62, S);
-    if (game.net && game.net.active) this.drawTeam(game, W, H, S);
+    if (game.net && game.net.active) { this.drawTeam(game, W, H, S); this.drawAway(game, W, H, S); }
     if (!busy) {
       this.tx('Thimblewick', 36 * S, 68 * S, 42, C.cream, 'left', { head: true });
       const c = Meta.contract(); if (c) this.tx(`Contract: ${c.title}`, 38 * S, 98 * S, 18, '#bfe8ff');

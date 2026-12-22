@@ -89,6 +89,9 @@ export const Net = {
     // (NOTES 296) a heartbeat that runs outside the game loop too (menus, a hidden tab), so a player whose tab is gone
     // (closed, crashed, rejoined under a new id) is noticed even when the room keeps listing them
     clearInterval(this.hbT); this.hbT = setInterval(() => { if (!this.room) return; this.room.presence({ hb: ++this.hbN }).catch(() => {}); this.pruneStale(); }, 2000);
+    // (NOTES 392) the host's tab hidden, or the host in the pause menu: their game stands still but they are still here. The tab says so at once.
+    if (this.role === 'host' && typeof document !== 'undefined') { const say = () => { if (this.room) this.room.presence({ away: document.hidden ? 1 : null }).catch(() => {}); }; document.addEventListener('visibilitychange', say); this.offs.push(() => document.removeEventListener('visibilitychange', say)); }
+    this.hostBeat = this.lastTick = performance.now(); this.hostHb = undefined; this.hostHid = false; this.wasAway = false;
     const R = this.room, on = (t, f) => this.offs.push(R.on(t, (m) => { if (m.isMe && m.sameTab) return; try { f(m.data || {}, m); } catch (e) { /* bad packet */ } }, () => {}));
     this.offs.push(R.onPeers(() => this.syncPeers(), () => {}));
     if (this.role === 'host') {
@@ -97,9 +100,9 @@ export const Net = {
       on('pj', (d) => { if (Array.isArray(d) && d[14] === 1) this.onProjectile(d); });
       on('bar', (d, m) => { const G = this.ghosts.get(m.peer); if (G && G.fresh && !G.dead && this.game) this.game.toggleBarricade(G.pos); });
     } else {
-      const fromHost = (f) => (d, m) => { if (m.peer === this.hostPeer) { this.lastHost = performance.now(); f(d, m); } };
+      const fromHost = (f) => (d, m) => { if (m.peer === this.hostPeer) { this.lastHost = performance.now(); f(d, m); } };   // lastHost: anything the host sends
       on('e', fromHost((d) => this.onEnemies(d)));
-      on('s', fromHost((d) => this.onState(d)));
+      on('s', fromHost((d) => { this.lastTick = performance.now(); this.onState(d); }));
       on('pj', (d, m) => { if (Array.isArray(d) && d[14] === 1) this.onProjectile(d); else fromHost((x) => this.onProjectile(x))(d, m); });
       on('hz', fromHost((d) => this.onHazard(d)));
       on('k', fromHost((d) => this.onKill(d)));
@@ -139,6 +142,7 @@ export const Net = {
         if (this.game) this.game.hud.toast('A player joined', '#7fd3ff');
       }
       if (s.hb !== G.hb) { G.hb = s.hb; G.seen = now; }
+      if (this.role === 'client' && p.peer === this.hostPeer) { if (s.hb !== this.hostHb) { this.hostHb = s.hb; this.hostBeat = now; } this.hostHid = !!s.away; }
       if (s.x === undefined) continue;
       G.to.set(num(s.x), num(s.y), num(s.z)); if (!G.fresh) { G.pos.copy(G.to); G.fresh = true; }
       G.down = !!s.dn; G.bleed = num(s.bl, 0, 60); G.rp = num(s.rp, 0, 1); G.rv = typeof s.rv === 'string' ? s.rv.slice(0, 80) : '';
@@ -161,6 +165,18 @@ export const Net = {
     const now = performance.now();
     for (const [peer, G] of this.ghosts) if (G.seen && now - G.seen > 20000 && !(this.role === 'client' && peer === this.hostPeer)) { this.stale.set(peer, G.hb); this.dropGhost(peer, G); }
     if (this.role === 'host' && this.game && this.game.descent && this.game.descent.recheck) this.game.descent.recheck();
+  },
+  // (NOTES 392) a guest: is the host's game running? It sends its state twice a second. If that stops while their heartbeat
+  // (a timer of its own, which also runs in a hidden tab and in the pause menu) goes on, they are away: the fight waits, and
+  // the guest stays. A guest used to leave after 12 s of quiet. Only a heartbeat that stops too means they are gone: 20 s of
+  // it, or 90 s from a hidden tab, whose timers a browser may slow to one a minute.
+  get away() { return this.role === 'client' && !!this.room && !!this.wasAway; },
+  watchHost(g) {
+    const now = performance.now(), town = !!(g.village && g.village.on), quiet = now - (this.lastTick || now);
+    if (now - Math.max(this.hostBeat || 0, this.lastHost) > (this.hostHid ? 90000 : 20000)) { this.wasAway = false; this.hostGone(); return; }
+    const away = !town && quiet > (this.hostHid ? 1200 : 4000);
+    if (away && !this.wasAway) this.awayAt = now; if (this.wasAway && !away && !town && now - this.awayAt > 1500) g.hud.toast('The host is back', '#7fd3ff'); this.wasAway = away;
+    if (away) this.hits.clear();   // nothing you do to a creature counts while its game stands still
   },
   hostGone() {
     const g = this.game, code = this.code, name = this.name; this.leave();
@@ -185,7 +201,7 @@ export const Net = {
     if (this.rejoining) { this.rejoinTick(); return; }
     const g = this.game; if (!g || !this.room) return;
     this.tickMirrors(dt);
-    if (!this.started) this.lastHost = performance.now();
+    if (!this.started) this.lastHost = this.lastTick = performance.now();
     const P = g.player;
     for (const G of this.ghosts.values()) {
       if (!G.fresh) continue;
@@ -206,7 +222,7 @@ export const Net = {
     // (NOTES 214) dead for good with a teammate still up: you watch through a camera behind one of them; fire or jump moves to the next
     { const live = P.dead && !P.downed && g.phase !== 'GameOver' && !g.victory ? [...this.ghosts.values()].filter((G) => G.fresh && !G.dead) : [];
       if (!live.length) this.spec = null; else { if (P.input && (P.input.firePressed || P.input.jump || P.input.next)) this.specI = (this.specI | 0) + 1; this.spec = live[(this.specI | 0) % live.length]; } }
-    if (P.downed) { let by = null; for (const G of this.ghosts.values()) if (!G.dead && G.fresh && G.rv === this.me && G.pos.distanceTo(P.pos) < 300) by = G; P.tickDowned(dt, !!by, by ? by.name : ''); }
+    if (P.downed) { let by = null; for (const G of this.ghosts.values()) if (!G.dead && G.fresh && G.rv === this.me && G.pos.distanceTo(P.pos) < 300) by = G; P.tickDowned(this.away ? 0 : dt,   /* you don't bleed out waiting for the host */ !!by, by ? by.name : ''); }
     if (P.input && P.input.ping && !P.dead && !P.inMenu()) g.ping();
     this.tp -= dt;
     if (this.tp <= 0) {
@@ -225,7 +241,7 @@ export const Net = {
         this.emit('s', { df: difficulty(), mu: mutators(), dy: Meta.dailyOn() ? 1 : 0, r: g.round, ph: g.phase, pt: Math.round(g.phaseTimer || 0), rem: g.remaining(), doors, fin, ch: (this.chests || []).slice(-40), q: g.quest.state(), ds: g.descent ? g.descent.state() : null, mx: g.mech.state(), rd: g.audio.radio ? g.audio.radio.state() : null, bar: [Math.round(g.barricadeT || 0), Math.round(g.barricadeCd || 0)] });
         if (g.phase === 'Round' && this.allDead()) g.gameOver();
       }
-    } else if (performance.now() - this.lastHost > 12000) this.hostGone();
+    } else this.watchHost(g);
   },
   sendEnemies() {
     const g = this.game, all = g.enemies.filter((E) => !E.dead && !E.rangeTarget), n = Math.max(1, Math.ceil(all.length / 45));
@@ -287,6 +303,7 @@ export const Net = {
   },
   // ---------------------------------------------------------------- client: mirrors
   sendHit(E, amount, fromDir, headshot, ap, el) {
+    if (this.away) return 0;
     const h = this.hits.get(E.id) || { a: 0, hs: 0, x: 0, z: 0, ap: 0, s: 0 };
     if (el === 'shock') h.s += amount; else h.a += amount; if (headshot) h.hs = 1; if (ap) h.ap = 1; h.x = fromDir.x; h.z = fromDir.z; this.hits.set(E.id, h);   // (NOTES 263) lightning and armour-piercing go separately: the host's copy has the shield and the armour
     E.health = Math.max(1, E.health - amount); E.sinceHit = 0;

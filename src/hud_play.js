@@ -248,6 +248,11 @@ export const PLAY = {
     const y = (game.descent ? this.rowTop || H - 180 * S : H) - 70 * S, P = game.player, L = []; if (game.instaKill > 0) L.push(['I_InstaKill', game.instaKill]); if (game.doublePoints > 0) L.push(['I_DoublePoints', game.doublePoints]); let x = W / 2 - ((L.length - 1) * 110 * S) / 2; for (const [ic, t] of L) { this.icon(ic, x, y, 58 * S, t < 5 && Math.sin(this.time * 12) < 0 ? 0.35 : 1); this.tx(`${Math.ceil(t)}`, x, y + 46 * S, 20, C.cream, 'center'); x += 110 * S; }
     if (P && P.safeT > 0.05 && !P.dead && this.mode !== 'craft' && this.mode !== 'paused') this.tx(`Safe for ${Math.ceil(P.safeT)}`, W / 2, H / 2 + 150 * S, 19, '#a8dcff', 'center'); { const J = P && P.benchJob; if (J) this.tx(J.t > 0 ? `Workbench: ${Math.ceil(J.t)}s` : 'Workbench upgrade ready', W / 2, y - 40 * S, 17, C.dim, 'center'); } if (game.fireSale) this.tx(`Half price: ${Math.ceil(game.fireSaleT || 0)}s`, W / 2, y - 64 * S, 17, '#ff9cff', 'center');
   },
+  drawAway(game, W, H, S) {   // (NOTES 392) co-op: the host's game stands still
+    if (!game.net.away || game.phase === 'GameOver' || game.victory) return;
+    const w = Math.max(430 * S, this.tw('The fight is paused until they come back.', 18) + 58 * S), h = 86 * S, x = (W - w) / 2, y = (this.bossUp ? 340 : 262) * S, n = Math.floor(performance.now() / 500) % 4;
+    this.plate(x, y, w, h, { tab: C.gold, a: 0.96 }); this.tx('Host is away' + '.'.repeat(n), x + 28 * S, y + 37 * S, 27, C.cream, 'left', { head: true, ink: 0 }); this.tx('The fight is paused until they come back.', x + 28 * S, y + 64 * S, 18, C.dim || C.cream, 'left', { ink: 0 });
+  },
   drawTeam(game, W, H, S) {   // your party: names and health, under your level
     const T = game.net.team(); let y = (game.descent && game.descent.ls ? 190 : 168) * S; const x = 36 * S, w = 250 * S; if (game.net.code) { this.tx(`Lobby ${game.net.code}`, x + 4 * S, y - 10 * S, 15, C.dim, 'left', { small: true }); }
     for (const m of T) { this.plate(x, y, w, 50 * S, { r: 12, tab: m.dead ? '#99724b' : C.sky }); this.tx(m.name + (m.dead ? '  (down)' : ''), x + 20 * S, y + 23 * S, 18, m.dead ? '#bda585' : C.cream, 'left', { ink: 0 }); this.tube(x + 22 * S, y + 33 * S, w - 44 * S, 7 * S, m.dead ? 0 : m.hp, m.hp > 0.35 ? C.green : C.red); y += 58 * S; }

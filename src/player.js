@@ -1612,7 +1612,7 @@ export class Player {
   combatHeal(a) { const h = Math.min(a, this.healBucket); if (h > 0) { this.healBucket -= h; this.heal(h); } }
   receiveDamage(amount, source, melee, slowAmt = 0, slowTime = 0, silent = false, name = '') {   // name: what the death recap calls it when there is no source (NOTES 362)
     if (slowAmt > 0 && amount <= 1) return;   // (NOTES 288) a 'hit' that was only there to slow you (roars, freezes, auras) does nothing now
-    if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode) return;
+    if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode || (this.game.net && this.game.net.away)) return;
     if (this.rushT > 0 || this.chop) return;                  // nothing lands on a Brawler mid-charge, or on a Sniper up in the gunship
     if (this.spells && (this.spells.on('bubble') || this.spells.inSanct())) { this.spells.bubbleHit(source); return; }   // Arcane Bubble, Sanctuary   // Arcane Bubble: nothing gets through (NOTES 154)
     if (!silent && source && this.body.evade > 0 && Math.random() < this.body.evade) {   // a thin body slips a blow now and then
