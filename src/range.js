@@ -83,7 +83,7 @@ export class Range {
   tick(dt) {
     const g = this.g, P = g.player, s = this.set;
     g.toSpawn = g.spawned;
-    if (g.hud) g.hud.roundBanner = null;   // no place names over the range
+    if (g.hud && g.hud.ann && g.hud.ann.length) g.hud.ann = g.hud.ann.filter((b) => !b.big);   // no place names over the range
     g.godMode = s.safe;
     globalThis.__nosig = !s.specials; globalThis.__sigAll = !!s.specials;   // on the range, specials are on whatever the gun's level
     for (const S of P.weapons) { if (S.def < 0) continue; if (s.ammo) S.reserve = P.reserveSize(S); if (!s.evolve) S.evoK = 0; }

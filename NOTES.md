@@ -3491,3 +3491,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Casting: the spell always went off on the key press, so the hand now gets there in about 0.12 s and the rest is follow-through. Fingers have joints (character.js `R.fingers`, `fingers()`). castfx.js: light in the palm, ring of signs (Mage), motes, a wave of force; the arm is lit by it (`CASTL`).
 - Melee: `BladeTrail`, a ribbon through where the blade has been. Recoil: shots lean on the one before (`wob`), a slow give under held fire (`climb`), springs in fixed steps. The walk's bob has no point at the top.
 - Tests: /tmp smooth.js (jolt per gun), film2.js (frames of a reload/cast) copied to tests/.
+
+## 383. The heads-up display, made again, and one place for every message
+- New file `hud_play.js` (mixed into Hud). Look: rounded plates inked round, Fraunces for names, Nunito for the rest, everywhere.
+- Corners: level, spores and progress top left; the job in hand top right; health, dash and jump bottom left; the gun bottom right. Q, spells 1 to 4 and the grenade are one row at the bottom centre, each with its key and its recharge.
+- Four lanes for messages. Announce (`banner`): top centre, one at a time, the rest wait. Feed (`toast`): right side under the job, five at most, repeats counted. Tip (`tip`, `card`): left over the health; perk and tonic cards go here now, not across the middle. Cue (`banner` of 1.45 s or less): a word under the crosshair.
+- A toast sent in the same moment as a banner becomes the banner's second line.
+- The boss's entrance is a small band, not a letterbox. Its name and health sit at the top.
+- `quietCase` in hud.js sets any SHOUTED line in ordinary case. `hud.quiet()` clears all four lanes.
+- Small windows: the scale never goes below 0.52, so lines no longer land on each other.
+- The death screen on a level shows Level, Kills, Headshots, Spores and New mods instead of Room, Upgrades and Parts.

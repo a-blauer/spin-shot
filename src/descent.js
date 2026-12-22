@@ -206,9 +206,9 @@ export class Descent {
     g.hud.roundFlash = 1;
     if (raidRoom && LEVELS) g.hud.toast(`Level ${this.level.n}  -  Behemoth: ${this.level.foe}  -  power ${this.level.power}`, '#ff8a6a');
     if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
-    if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name.toUpperCase()} SECTOR - ${SECTORS[g.strainNow()].tip}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
+    if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name} sector. ${SECTORS[g.strainNow()].tip.charAt(0).toUpperCase()}${SECTORS[g.strainNow()].tip.slice(1)}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1 && this.ls) g.hud.toast('The horde won\'t stop. It gets stronger every minute.', '#ffcf6a');
-    else if (room === 1 && !(raidRoom && LEVELS)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level

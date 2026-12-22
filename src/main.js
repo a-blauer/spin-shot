@@ -234,7 +234,7 @@ function startRange() {
   Meta.setPractice(true);   // (NOTES 324) the Training Ground counts toward nothing
   game.descent.enter(1);
   game.range = new Range(game);
-  game.hud.toasts = []; game.hud.banners = []; game.hud.roundBanner = null; game.tip = () => {};   // the room's welcome and the run's tips don't belong here
+  game.hud.quiet(); game.tip = () => {};   // the room's welcome and the run's tips don't belong here
   game.range.equip(Math.max(0, DATA.weapons.findIndex((w) => w.name === 'Copperhead')));
   rangeUI = makeRangeUI({ game, thumb: (name) => modelThumb('gun', name),
     onOpen: () => { mode = 'craft'; keys.clear(); mouseL = mouseR = false; if (document.pointerLockElement) document.exitPointerLock(); },
@@ -1346,7 +1346,7 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyP' && game && mode === '
 async function rebuildGame(mapId) {
   title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); progress(0.1, true);
   await loadCreaturePack(MAPS[mapId].pack); progress(0.4); await paint();
-  hud.toasts = []; hud.banners = []; hud.floaters = []; hud.roundBanner = null; hud.helpT = 99;
+  hud.quiet(); hud.floaters = []; hud.helpT = 99;
   game = new Game(renderer, audio, hud, mapId);
   game.settings = Object.assign(game.settings, settings); game.onLegend = showLegend; game.gunThumb = (n) => modelThumb('gun', n);
   game.onLoad = async (p) => { progress(0.4 + 0.58 * p); await paint(); };
@@ -1378,7 +1378,7 @@ async function restartRun(toMenu) {
   vui.close(); vmode = ''; locker.style.display = 'none'; lobby.style.display = 'none';
   mode = 'title'; title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); progress(0.1, true);
   await paint();
-  hud.toasts = []; hud.banners = []; hud.floaters = []; hud.roundBanner = null; hud.helpT = 99;
+  hud.quiet(); hud.floaters = []; hud.helpT = 99;
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   if (MAPS[DSC].pack) await loadCreaturePack(MAPS[DSC].pack);
   progress(0.4); await paint();
