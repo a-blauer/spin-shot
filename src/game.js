@@ -38,7 +38,9 @@ const INF = 1e9;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const SEP_NEXT = [[1, -1], [1, 0], [1, 1], [0, 1]];   // separation grid: the cells after this one, so each pair is met once
-const SHADES = [[0.38, 0.26, 0.44, 0.3, 1.24], [0.1, 0.32, 0.36, 0.34, 1.26], [0.44, 0.18, 0.28, 0.32, 1.24], [0.17, 0.17, 0.56, 0.46, 1.34], [0.4, 0.16, 0.44, 0.42, 1.36], [0.33, 0.26, 0.5, 0.3, 1.24]].map((c) => [new THREE.Color(c[0], c[1], c[2]), c[3], c[4]]);   // shade's colour, how far it goes there, how strong colours are
+const shade = (c) => [new THREE.Color(c[0], c[1], c[2]), c[3], c[4]];
+const SHADES = [[0.38, 0.26, 0.44, 0.3, 1.24], [0.1, 0.32, 0.36, 0.34, 1.26], [0.44, 0.18, 0.28, 0.32, 1.24], [0.17, 0.17, 0.56, 0.46, 1.34], [0.4, 0.16, 0.44, 0.42, 1.36], [0.33, 0.26, 0.5, 0.3, 1.24]].map(shade);   // shade's colour, how far it goes there, how strong colours are
+const BSHADES = { mold: shade([0.27, 0.17, 0.46, 0.34, 1.26]), hive: shade([0.3, 0.12, 0.46, 0.36, 1.28]), bell: shade([0.08, 0.2, 0.42, 0.36, 1.28]), sisters: shade([0.34, 0.14, 0.4, 0.34, 1.26]) };
 export class Game {
   constructor(renderer, audio, hud, mapId = 0) {
     this.mapId = MAPS[mapId] ? mapId : 0; this.map = MAPS[this.mapId];
@@ -736,7 +738,7 @@ export class Game {
       if (!this.descent) this.pickups.spawn('MaxAmmo', loc.clone().add(V3(0, 0, 150)));
       if (!this.descent) this.pickups.spawn('MoneyBag', loc.clone().add(V3(0, 0, -150)), 1500 + this.round * 100);
       Meta.bossKilled(!!E.boss.final, difficulty()); if (this.player.cls) Meta.addClsXp(this.player.cls.id, E.boss.final ? 8 : 4);   // (NOTES 331) a boss is worth a lot of class XP
-      if (E.boss.final && !this.range) this.levelComplete();
+      if (E.boss.final && !this.range && !(this.descent && this.descent.level)) this.levelComplete();   // (NOTES 379) in a level her fall is played out first, and the level clears after it
       // its fall: the world slows, it comes apart in fire, and the name goes up one last time
       this.hud.bossDown = { t: 0, name: E.boss.name }; this.hitstop = Math.max(this.hitstop || 0, 0.8); this.shakeAt(loc, 1600);
       if (!E.bossFall) for (let i = 0; i < 5; i++) { const at = loc.clone().add(V3((Math.random() - 0.5) * 220 * E.bodyScale, (40 + Math.random() * 160) * E.bodyScale, (Math.random() - 0.5) * 220 * E.bodyScale)); this.fx.explosion(at, 260 + i * 60, lin(1, 0.55 + Math.random() * 0.3, 0.2)); }
@@ -1049,7 +1051,7 @@ export class Game {
       if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); if (R0 && R0.strain !== undefined && this.creepStrain !== R0.strain) { this.creepStrain = R0.strain; const [cap, flesh, glow] = strainRGB(R0.strain); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
       // (NOTES 378) shade is a colour, and each region has its own: the Vale plum, the Wildwood deep green, the Works oxblood, Under the Hill indigo, the Rot bruise; the village violet
-      { const q = inV || !D || !D.level ? SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }
+      { const q = inV || !D || !D.level ? SHADES[5] : D.level.behemoth ? BSHADES[D.level.behemoth] || SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }
     }
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
       SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5 && (this.perfLv || 0) < 3; SunShadow.q = this.perfLv || 0; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)

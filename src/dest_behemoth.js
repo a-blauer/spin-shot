@@ -5,7 +5,7 @@ import { craftRaid } from './descent_rooms.js';
 import { RAID } from './raid.js';
 import { WEB, PODS, walkable as webWalk } from './hive.js';
 import { CIS, PLATS } from './bell.js';
-import { GRV, riftAt } from './sisters.js';
+import { GRV } from './sisters.js';
 
 // The Hollow Deep: the Mother Mold's island. The island, its pyres, its balustrade and the ruins in the dark are the
 // raid arena that was built for the old game (descent_rooms.js craftRaid), stood here on open ground with no walls or
@@ -105,48 +105,38 @@ export function buildCistern(M, { hx, hy, H, GM, cx, cy }) {
     keep: [[0, 0, 6000]] };
 }
 
-// The Split Garden (NOTES 234): the Graft Sisters' walled garden. West of the rift is the Rose Grove: dark turf, rose
-// beds, trellis arches, red lamps. East is the Ash Grove: grey ground, dead trees, heaps of ash, pale lamps. The rift
-// of thorns runs north to south between them with one stone bridge across the middle and open ground round both ends.
-// A terrace runs along each end wall, where a Sister walks.
+// The Split Garden (NOTES 234, 379): the Graft Sisters' walled garden. West is the Rose Grove, red and green; east is the Ash Grove,
+// grey and dead; a round dance floor lies across the two, and everything that stands is kept off it.
 export function buildGrove(M, { hx, hy, H, GM, cx, cy }) {
   let s = 77123; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296), rr = (a, b) => a + (b - a) * rnd();
-  const { Box, Cyl, Ball, Glow, Lamp } = M, gx = GRV.hx, gy = GRV.hy, rw = GRV.rift;
+  const { Box, Cyl, Ball, Glow, Lamp } = M, gx = GRV.hx, gy = GRV.hy, rw = 220;
   const turf = 0x1f2a1c, turf2 = 0x28361f, ashg = 0x4a4a4c, ashg2 = 0x5c5c5e, stone = 0x5a5458, stone2 = 0x6e686c, dark = 0x0c070a, thorn = 0x2a1418, thorn2 = 0x4a1c24, rose = 0xb02a3c, rose2 = 0xd8566a, leaf = 0x2f5a34, twig = 0x3a322c, bone = 0xd8d4c8;
   Box(V(0, 0, -60), V(hx * 2 + 400, hy * 2 + 400, 120), dark, true, false);
   Box(V(-gx / 2, 0, 1), V(gx, gy * 2, 2), turf, false, false); Box(V(gx / 2, 0, 1), V(gx, gy * 2, 2), ashg, false, false);
   for (let k = 0; k < 70; k++) { const w = k % 2 ? -1 : 1, x = w * rr(rw + 150, gx - 150), y = rr(-gy + 150, gy - 150); Cyl(V(x, y, 2.4), rr(160, 520), 1.6, w < 0 ? turf2 : ashg2, false, false); }   // patches on the ground
-  // paths: a paved walk from each terrace to the bridge, and one round each end of the rift
-  for (const e of [-1, 1]) { Box(V(e * (rw + 1300), 0, 2.8), V(2600, 300, 2), stone, false, false); for (let x = rw + 100; x < rw + 2600; x += 160) Box(V(e * x, 0, 3.6), V(8, 300, 1.4), stone2, false, false); }
-  for (const e of [-1, 1]) Box(V(0, e * (GRV.riftY + (gy - GRV.riftY) / 2), 2.8), V(1800, gy - GRV.riftY - 60, 2), stone, false, false);
+  // (NOTES 379) the dance floor: a round of pale stone where the two gardens meet, set with a rose half and an ash half, a gold line round it
+  { const R0 = GRV.floor, gold = 0xb8923a; Cyl(V(0, 0, 3), R0 * 2 + 120, 3, gold, false, false); Cyl(V(0, 0, 4), R0 * 2, 3, stone2, false, false);
+    for (const [r, c] of [[R0 * 0.8, gold], [R0 * 0.44, gold]]) { const n = Math.round(r / 24); for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; Box(V(Math.cos(a) * r, Math.sin(a) * r, 6), V(24, 152, 1.6), c, false, false, a * 180 / Math.PI); } }
+    for (let k = 0; k < 24; k++) { const a = (k + 0.5) / 24 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); Box(V(x * R0 * 0.62, y * R0 * 0.62, 6), V(R0 * 0.3, 60 + (k % 2) * 90, 1.4), x < 0 ? 0x8c3444 : 0x9a98a0, false, false, a * 180 / Math.PI); if (k % 2) Box(V(x * R0 * 0.9, y * R0 * 0.9, 6), V(R0 * 0.12, 200, 1.4), x < 0 ? rose : 0xb8b6c0, false, false, a * 180 / Math.PI); }
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; Cyl(V(Math.cos(a) * 560, Math.sin(a) * 560, 6.4), 220, 1.4, Math.cos(a) < 0 ? rose : 0xc8c6d0, false, false); } Cyl(V(0, 0, 7), 640, 1.4, gold, false, false); Cyl(V(0, 0, 7.8), 540, 1.4, stone, false, false); }
   // the wall round the garden: stone, a coping, a pier every so often; roses climb it in the west and dead ivy in the east
   for (const [x, y, w, d] of [[0, gy + 100, gx * 2 + 400, 200], [0, -gy - 100, gx * 2 + 400, 200], [gx + 100, 0, 200, gy * 2], [-gx - 100, 0, 200, gy * 2]]) { Box(V(x, y, 500), V(w, d, 1000), stone, true, false); Box(V(x, y, 1020), V(w + 60, d + 60, 50), stone2, false, false); }
   for (let x = -gx; x <= gx; x += 860) for (const e of [-1, 1]) { Box(V(x, e * (gy - 20), 560), V(170, 120, 1120), stone2, false, false); Ball(V(x, e * (gy - 20), 1180), V(120, 120, 120), x < 0 ? rose : bone); }
   for (let y = -gy + 430; y < gy; y += 860) for (const e of [-1, 1]) { Box(V(e * (gx - 20), y, 560), V(120, 170, 1120), stone2, false, false); Ball(V(e * (gx - 20), y, 1180), V(120, 120, 120), e < 0 ? rose : bone); }
   for (let k = 0; k < 60; k++) { const side = k % 4, w = k % 2 ? -1 : 1, z = rr(150, 900); let x, y, yaw; if (side < 2) { x = w * rr(300, gx - 200); y = (side ? 1 : -1) * (gy - 6); yaw = 0; } else { x = w * (gx - 6); y = rr(-gy + 200, gy - 200); yaw = 90; }
     if (w < 0) { Box(V(x, y, z), V(rr(120, 300), 12, rr(100, 300)), leaf, false, false, yaw); Ball(V(x + (yaw ? 14 : 0), y + (yaw ? 0 : (y > 0 ? -14 : 14)), z + 30), V(46, 46, 46), k % 3 ? rose : rose2); } else Box(V(x, y, z), V(rr(20, 40), 10, rr(300, 800)), twig, false, false, yaw); }
-  // the rift: a black trench brimming with thorn, in two lengths either side of the bridge
-  for (const e of [-1, 1]) { const y0 = GRV.bridge, y1 = GRV.riftY, ym = e * (y0 + y1) / 2, L = y1 - y0;
-    Box(V(0, ym, 4), V(rw * 2, L, 6), dark, false, false); M.Solid(V(0, ym, 300), V(rw * 2 - 60, L - 40, 600), true, 0);
-    for (const sx of [-1, 1]) Box(V(sx * rw, ym, 14), V(40, L, 28), stone, false, false);   // a kerb down each lip
-    for (let y = y0 + 60; y < y1 - 40; y += 115) { const yy = e * y, n = 3; for (let k = 0; k < n; k++) { const x = rr(-rw + 50, rw - 50), h = rr(200, 520), col = rnd() < 0.5 ? thorn : thorn2; Cyl(V(x, yy + rr(-40, 40), h / 2), rr(26, 44), h, col, false, false, R(rr(-28, 28), rr(0, 360), rr(-28, 28))); if (rnd() < 0.5) Cyl(V(x + rr(-60, 60), yy, h * 0.8), 12, 150, bone, false, false, R(rr(40, 90), rr(0, 360), 0)); }
-      if (((y / 115) | 0) % 4 === 0) Glow(V(rr(-80, 80), yy, 40), V(60, 60, 20), 0xff3050, 2); }
-    Lamp(V(0, ym, 300), { r: 1, g: 0.2, b: 0.3 }, 1.2, 1700, false); }
-  // the bridge: a slab, a low parapet each side with a ball on each end post
-  Box(V(0, 0, 10), V(rw * 2 + 240, GRV.bridge * 2, 20), stone2, false, false);
-  for (const e of [-1, 1]) { Box(V(0, e * (GRV.bridge - 20), 50), V(rw * 2 + 240, 40, 80), stone, false, false); M.Solid(V(0, e * (GRV.bridge - 20), 60), V(rw * 2 - 40, 40, 120), true, 0); for (const sx of [-1, 1]) { Box(V(sx * (rw + 110), e * (GRV.bridge - 20), 90), V(70, 70, 180), stone2, false, false); Ball(V(sx * (rw + 110), e * (GRV.bridge - 20), 210), V(64, 64, 64), sx < 0 ? rose : bone); } }
-  Lamp(V(0, 0, 500), { r: 1, g: 0.85, b: 0.7 }, 1.6, 2200, false);
+  Lamp(V(0, 0, 900), { r: 1, g: 0.86, b: 0.72 }, 2.2, 3600, false); for (const e of [-1, 1]) Lamp(V(e * 1900, 0, 700), e < 0 ? { r: 1, g: 0.45, b: 0.55 } : { r: 0.75, g: 0.82, b: 1 }, 1.8, 2600, false);
   // the terraces the Sisters walk, a step up, with a balustrade of little posts along the front
   for (const e of [-1, 1]) { Box(V(e * (gx - 700), 0, 10), V(1400, gy * 2 - 500, 20), e < 0 ? 0x3a2a30 : 0x66666a, false, false); Box(V(e * (gx - 1400), 0, 14), V(60, gy * 2 - 500, 28), stone2, false, false);
     for (let y = -gy + 500; y <= gy - 500; y += 700) { Lamp(V(e * (gx - 300), y, 700), e < 0 ? { r: 1, g: 0.35, b: 0.45 } : { r: 0.8, g: 0.85, b: 1 }, 1.5, 2000, false); Cyl(V(e * (gx - 120), y, 330), 30, 660, 0x24262a, false, false); Glow(V(e * (gx - 120), y, 690), V(50, 50, 60), e < 0 ? 0xff5070 : 0xd0d8ff, 2); } }
   // the Rose Grove: beds of roses, trellis arches over the walk
-  for (let k = 0; k < 16; k++) { const x = -rr(rw + 400, gx - 1700), y = (k % 2 ? 1 : -1) * rr(500, gy - 400), r = rr(150, 260); Cyl(V(x, y, 16), r * 2 + 50, 32, stone, false, false); Ball(V(x, y, 80), V(r * 2, r * 2, 190), leaf); for (let j = 0; j < 7; j++) { const a = rnd() * 6.283, q = rr(0.2, 0.9) * r; Ball(V(x + Math.cos(a) * q, y + Math.sin(a) * q, 150 + rr(-20, 30)), V(56, 56, 50), j % 2 ? rose : rose2); } M.Solid(V(x, y, 90), V(r * 1.5, r * 1.5, 180), true, 0); }
-  for (const x of [-900, -1700, -2500]) { for (const e of [-1, 1]) Cyl(V(x, e * 210, 260), 26, 520, 0xd8d0c0, false, false); Box(V(x, 0, 530), V(30, 460, 26), 0xd8d0c0, false, false); for (let j = 0; j < 5; j++) Ball(V(x, -180 + j * 90, 545 + (j % 2) * 16), V(60, 60, 54), j % 2 ? rose : leaf); }
+  for (let k = 0; k < 16; k++) { const x = -rr(rw + 700, gx - 500), y = (k % 2 ? 1 : -1) * rr(1500, gy - 400), r = rr(150, 260); if (Math.hypot(x, y) < GRV.floor + 330) continue; Cyl(V(x, y, 16), r * 2 + 50, 32, stone, false, false); Ball(V(x, y, 80), V(r * 2, r * 2, 190), leaf); for (let j = 0; j < 7; j++) { const a = rnd() * 6.283, q = rr(0.2, 0.9) * r; Ball(V(x + Math.cos(a) * q, y + Math.sin(a) * q, 150 + rr(-20, 30)), V(56, 56, 50), j % 2 ? rose : rose2); } M.Solid(V(x, y, 90), V(r * 1.5, r * 1.5, 180), true, 0); }
+  for (const x of [-3300, -3900]) { for (const e of [-1, 1]) Cyl(V(x, e * 210, 260), 26, 520, 0xd8d0c0, false, false); Box(V(x, 0, 530), V(30, 460, 26), 0xd8d0c0, false, false); for (let j = 0; j < 5; j++) Ball(V(x, -180 + j * 90, 545 + (j % 2) * 16), V(60, 60, 54), j % 2 ? rose : leaf); }
   // the Ash Grove: dead trees, heaps of ash, a few standing bones
-  for (let k = 0; k < 14; k++) { const x = rr(rw + 400, gx - 1700), y = (k % 2 ? 1 : -1) * rr(500, gy - 400), h = rr(500, 900); Cyl(V(x, y, h / 2), rr(60, 90), h, twig, false, false, R(rr(-6, 6), 0, rr(-6, 6))); for (let j = 0; j < 4; j++) { const a = rr(0, 360), L = rr(260, 480); Cyl(V(x + Math.cos(a * Math.PI / 180) * L * 0.3, y + Math.sin(a * Math.PI / 180) * L * 0.3, h * rr(0.6, 1)), 22, L, twig, false, false, R(rr(40, 70), a + 90, 0)); } Cyl(V(x, y, 6), 360, 12, ashg2, false, false); M.Solid(V(x, y, 300), V(130, 130, 600), true, 0); }
-  for (let k = 0; k < 18; k++) { const x = rr(rw + 300, gx - 1600), y = rr(-gy + 300, gy - 300); if (Math.abs(y) < 260) continue; Ball(V(x, y, 0), V(rr(260, 520), rr(260, 520), rr(70, 150)), k % 2 ? 0x7a7a7c : 0x8c8c8e); }
-  // the walking grid: closed in the rift and past the wall
-  for (let y = -hy; y < hy; y += 100) { let x0 = null; for (let x = -hx; x <= hx; x += 100) { const mx = x + 50, my = y + 50, shut = x < hx && (Math.abs(mx) > gx - 60 || Math.abs(my) > gy - 60 || riftAt(mx, my, 60)); if (shut && x0 === null) x0 = x; if (!shut && x0 !== null) { GM._navBlock(cx + x0, cy + y, 0, cx + x, cy + y + 100, 200, 1); x0 = null; } } }
+  for (let k = 0; k < 14; k++) { const x = rr(rw + 700, gx - 500), y = (k % 2 ? 1 : -1) * rr(1500, gy - 400), h = rr(500, 900); if (Math.hypot(x, y) < GRV.floor + 330) continue; Cyl(V(x, y, h / 2), rr(60, 90), h, twig, false, false, R(rr(-6, 6), 0, rr(-6, 6))); for (let j = 0; j < 4; j++) { const a = rr(0, 360), L = rr(260, 480); Cyl(V(x + Math.cos(a * Math.PI / 180) * L * 0.3, y + Math.sin(a * Math.PI / 180) * L * 0.3, h * rr(0.6, 1)), 22, L, twig, false, false, R(rr(40, 70), a + 90, 0)); } Cyl(V(x, y, 6), 360, 12, ashg2, false, false); M.Solid(V(x, y, 300), V(130, 130, 600), true, 0); }
+  for (let k = 0; k < 18; k++) { const x = rr(rw + 300, gx - 300), y = rr(-gy + 300, gy - 300); if (Math.hypot(x, y) < GRV.floor + 300) continue; Ball(V(x, y, 0), V(rr(260, 520), rr(260, 520), rr(70, 150)), k % 2 ? 0x7a7a7c : 0x8c8c8e); }
+  // the walking grid: closed past the wall
+  for (let y = -hy; y < hy; y += 100) { let x0 = null; for (let x = -hx; x <= hx; x += 100) { const mx = x + 50, my = y + 50, shut = x < hx && (Math.abs(mx) > gx - 60 || Math.abs(my) > gy - 60); if (shut && x0 === null) x0 = x; if (!shut && x0 !== null) { GM._navBlock(cx + x0, cy + y, 0, cx + x, cy + y + 100, 200, 1); x0 = null; } } }
   const ly = gy - 300;
   return { spots: { spawn: [0, ly - 60], yaw: 0, exit: [0, ly + 160], textYaw: 90, ammo: [300, ly + 60], ammoYaw: -90, bench: [-300, ly + 60], benchYaw: 90, box: [300, ly + 60], chest: [300, ly + 60], chestYaw: -90, press: [-300, ly + 160], pressYaw: 90 },
     keep: [[0, 0, 6000]] };

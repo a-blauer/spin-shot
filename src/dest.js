@@ -80,7 +80,7 @@ export const DEST_DEFS = [
     air: { sky: 0x6e5a50, fog: 0x7e6252, fogStart: 1600, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.6, -0.22, 0.62], lit: [1.06, 0.86, 0.72, 1.0], shadow: [0.42, 0.38, 0.44, 0.82], sprite: [1.02, 0.9, 0.84] } },
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).
   { key: 'pit', behemoth: 'mold', foe: 'The Mother Mold', after: 5, region: 1, name: 'The Hollow Deep', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildPit,
-    air: { sky: 0x070c04, fog: 0x15260e, fogStart: 3400, fogDensity: 0.00009, fogMax: 0.82, sun: [0.42, 0.4, 0.81], lit: [1.14, 1.26, 0.94, 1.06], shadow: [0.4, 0.48, 0.44, 0.84], sprite: [0.94, 1.0, 0.9] } },
+    air: { sky: 0x130a26, fog: 0x2c1b4a, fogStart: 3600, fogDensity: 0.00009, fogMax: 0.8, sun: [0.42, 0.4, 0.81], lit: [1.24, 1.14, 0.98, 1.06], shadow: [0.46, 0.42, 0.56, 0.84], sprite: [0.94, 1.0, 0.9] } },
   { key: 'web', behemoth: 'hive', foe: 'The Hive Mind', after: 10, region: 2, name: 'The Root Web', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbCave', build: buildWeb,
     air: { sky: 0x0b0610, fog: 0x261234, fogStart: 3600, fogDensity: 0.00008, fogMax: 0.8, sun: [-0.42, 0.4, 0.81], lit: [1.24, 1.06, 1.3, 1.06], shadow: [0.45, 0.41, 0.56, 0.84], sprite: [1.0, 0.92, 1.0] } },
   { key: 'grove', behemoth: 'sisters', foe: 'The Graft Sisters', after: 19, region: 5, name: 'The Split Garden', hx: 4500, hy: 3500, H: 3200, flip: 1, bed: 'S_AmbWind', build: buildGrove,

@@ -126,7 +126,7 @@ export class Descent {
       if (this.bossT >= 0) { this.bossT -= dt; if (this.bossT < 0) { if (this.isRaid() && this.raid) this.raid.begin(); else this.spawnBoss(); } }
       g.tickRound(dt);
       if (this.isBossRoom() && g.bossSpawned && (!g.boss || g.boss.dead)) {
-        if (!this.twinAlive() && (this.deadT = (this.deadT || 0) + dt) > 0.4) { this.deadT = 0; for (const E of g.enemies) if (!E.dead && !E.isBoss) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } g.spawned = g.toSpawn; this.clear(); }
+        if (!this.twinAlive() && (this.deadT = (this.deadT || 0) + dt) > ((this.isRaid() && this.raid && this.raid.dieT) || 0.4)) { this.deadT = 0; for (const E of g.enemies) if (!E.dead && !E.isBoss) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } g.spawned = g.toSpawn; this.clear(); }
       }
     }
   }

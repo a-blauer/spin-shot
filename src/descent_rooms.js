@@ -534,13 +534,13 @@ export function craftRaid(K) {
   }
   // cover: broken columns standing, drums fallen, low ruined walls
   for (let k = 0; k < 6; k++) {
-    const a = -Math.PI / 2 + (k - 2.5) * 0.72, r = k % 2 ? 2600 : 2900, x = ix + Math.cos(a) * r, y = iy + Math.sin(a) * r, h = 380 + ((k * 211) % 5) * 160;
-    if (Math.min(...RAID.pyres.map(([px, py]) => Math.hypot(px - x, py - y))) < 700) continue;
+    const a = Math.PI / 2 + (k - 2.5) * 0.56, r = k % 2 ? 2700 : 2950, x = ix + Math.cos(a) * r, y = iy + Math.sin(a) * r, h = 380 + ((k * 211) % 5) * 160;
+    if (Math.abs(x) < RAID.cause + 250 || Math.min(...RAID.pyres.map(([px, py]) => Math.hypot(px - x, py - y))) < 700) continue;   // (NOTES 379) at the back only: her hands come down on the rest
     Oct(V(x, y, 40), V(380, 380, 80), stone2, true, true); Cyl(V(x, y, 80 + h / 2), 240, h, stone, true, true); Oct(V(x, y, 80 + h), V(300, 300, 50), stone2, false, false);
     for (let q = 0; q < 3; q++) { const ab = a + 0.6 + q * 0.4, d = 300 + q * 220; Cyl(V(x + Math.cos(ab) * d, y + Math.sin(ab) * d, 110), 220, 200, stone, true, true, R(90, (ab * 180) / Math.PI, 0)); }
     if (h > 500) out.tall.push([x, y, 240]);
   }
-  for (const [x, y, len, along] of [[-1100, 2400, 700, true], [1150, 2300, 700, true], [-2300, 2300, 600, false], [2300, 2200, 600, false], [0, 1000, 900, true], [-900, -500, 500, false], [900, -500, 500, false]]) {
+  for (const [x, y, len, along] of [[-2500, 2700, 600, false], [2500, 2600, 600, false]]) {
     lowWall(x, y, len, along, stone2, gold, 130, 80); for (let q = 0; q < 3; q++) Box(V(x + (along ? (q - 1) * len * 0.45 : 70), y + (along ? 70 : (q - 1) * len * 0.45), 20), V(90, 70, 40), stone, false, false, q * 31);
   }
   // in the dark: the ruins of older things, standing and fallen, and rocks hung in the air
@@ -555,6 +555,6 @@ export function craftRaid(K) {
   for (let k = 0; k < 18; k++) { const a = rnd() * Math.PI * 2, r = R0 + 900 + rnd() * 1800, x = ix + Math.cos(a) * r, y = iy + Math.sin(a) * r; if (Math.abs(x) > hx - 300 || Math.abs(y) > hy - 300 || (Math.abs(x) < RAID.cause + 200 && y > iy)) continue;   // spore sacs drifting up out of the dark
     const s = rr(160, 460), z = rr(700, 2600); Cyl(V(x, y, (z - s * 0.4) / 2), Math.max(26, s * 0.12), z - s * 0.4, 0xb8b090, false, false); Ball(V(x, y, z), V(s, s, s * 0.9), k % 3 ? puff : 0xa89a70); Ball(V(x, y, z - s * 0.4), V(s * 0.4, s * 0.4, s * 0.3), 0x8a7c58); Glow(V(x, y, z + s * 0.44), V(s * 0.16, s * 0.16, s * 0.08), glow, 2); }   // each on a stalk of mycelium up out of the dark
   // the light: cold from far above onto the King, warm on the island
-  L(0, -3600, 3400, [0.8, 0.95, 0.6], 7000, 3.6); L(0, -2400, 1800, [0.62, 0.9, 0.42], 4000, 2.4); L(0, -3000, 600, [0.55, 1, 0.35], 3500, 2.2); L(ix, iy, 1400, [0.85, 0.85, 0.7], 3200, 1.6);
+  L(0, -2300, 3600, [1, 0.9, 0.72], 7000, 3.4); L(-2600, -3600, 2600, [0.62, 0.4, 1], 5000, 3.2); L(2600, -3600, 2600, [0.62, 0.4, 1], 5000, 3.2); L(0, -2200, 300, [0.55, 1, 0.35], 2600, 1.8); L(ix, iy, 1400, [1, 0.88, 0.7], 3600, 1.7);
   return out;
 }

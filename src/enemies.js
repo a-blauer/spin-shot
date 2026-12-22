@@ -809,7 +809,8 @@ export class Enemy {
     if (this.dead || amount <= 0 || this.burrowed) return 0;
     if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
     if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl);
-    if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHIELDED  -  HURT HER SISTER TO A QUARTER', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
+    if (this.armorK != null && amount < 1e8) amount *= this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
+    if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHE IS DOWN', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
     if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);
     // the Crystal Shroom (NOTES 152): a hit can make its crystals ring and throw shards back at whoever is nearest
@@ -837,6 +838,7 @@ export class Enemy {
     }
     const dealt = dmg;
     if (this.shield > 0) { const k = this.hitEl === 'shock' ? 3 : 1, a = Math.min(this.shield, dmg * k); this.shield -= a; dmg -= a / k; }   // (NOTES 263) lightning tears a shield three times as fast
+    if (this.holdHp > 0) dmg = Math.min(dmg, Math.max(0, this.health - this.holdHp));   // (NOTES 379) the fight says when she may die
     const before = this.health;
     this.health -= dmg;
     if (this.health > 0 && at && !this.isBoss) {
@@ -860,7 +862,7 @@ export class Enemy {
       this.enraged = true; this.baseSpeed *= 1.25; this.bossTimer = 0.5;
       this.puppet.setTint([1, 0.72, 0.66]);
       this.game.audio.playAt('S_BossRoar', this.pos, 1.2, 0.9);
-      this.game.banner(`${this.boss.name.toUpperCase()} IS ENRAGED`, lin(1, 0.3, 0.2), 2.5);
+      if (!this.raidHeart) this.game.banner(`${this.boss.name.toUpperCase()} IS ENRAGED`, lin(1, 0.3, 0.2), 2.5);
     }
     return dealt;
   }

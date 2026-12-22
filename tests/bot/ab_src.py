@@ -19,6 +19,7 @@ async def main():
             if save: await pg.evaluate('(s) => __Meta.importSave(s)', save); await pg.reload(); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__mods && window.__Meta', timeout=240000)
             await pg.evaluate('(() => { __metaOff(); __Meta.setCreated && __Meta.setCreated(); })()'); await pg.add_script_tag(content=BOT); await pg.evaluate(META)
             await pg.evaluate(START + f'({LV}, "gunner")'); await pg.add_script_tag(content=BOT); await pg.evaluate('__bot.reset()')
+            if MODE == 'god': await pg.evaluate('__dmh.godMode = true')
             if MODE == 'nm': await pg.evaluate('__dmh.descent.nightmare = true')
             await pg.evaluate("""(()=>{const P=__dmh.player,f=P.receiveDamage;window.__src={};P.receiveDamage=function(d,s,...r){const h=P.health+(P.shield||0);const o=f.call(this,d,s,...r);const k=(s&&(s.who||s.name||(s.def&&s.def.name)||(s.label)))||(s&&s.constructor&&s.constructor.name)||'?';const l=h-P.health-(P.shield||0);const q=__src[k]||(__src[k]=[0,0]);if(l>0){q[0]++;q[1]+=Math.round(l);}return o;};})()"""); t0 = await pg.evaluate('__dmh.time'); al = []; res = '?'; wall = 0; hp = []
             while True:
