@@ -3501,3 +3501,6 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - `quietCase` in hud.js sets any SHOUTED line in ordinary case. `hud.quiet()` clears all four lanes.
 - Small windows: the scale never goes below 0.52, so lines no longer land on each other.
 - The death screen on a level shows Level, Kills, Headshots, Spores and New mods instead of Room, Upgrades and Parts.
+
+## 384. The Mutation Bench opens again
+- Since NOTES 363 the bench failed to draw for any gun or class with a mod fitted: it still called `Meta.greater`, which that change removed. Fixed. `tests/menus.py` now opens every window with a mid-game save and prints page errors; run it after any menu or meta change.
