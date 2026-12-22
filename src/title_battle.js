@@ -17,7 +17,7 @@ import { DATA } from './data.js';
 import { ARENAS, spots } from './map_descent.js';
 import { Body3D } from './body3d.js';
 import { isBlight, strainRGB } from './blight.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, heldMuzzle, compactCharacter } from './character.js';
 import { DEFAULT_LOOK } from './cosmetics.js';
 import { Meta } from './meta.js';
 
@@ -157,6 +157,7 @@ export class TitleBattle {
   // ---------------------------------------------------------------- the squad in third person
   muzzle(S) {
     if (!S.gun) return S.root.position.clone().add(V3(0, 100, 0)).addScaledVector(this.dirOf(S), 60);
+    const m = heldMuzzle(S.char, S.shots = (S.shots | 0) + 1); if (m) return m;
     const b = new THREE.Box3().setFromObject(S.gun), c = b.getCenter(new THREE.Vector3()), d = this.dirOf(S), half = b.getSize(new THREE.Vector3()).length() * 0.5;
     return c.addScaledVector(d, half * 0.85);
   }

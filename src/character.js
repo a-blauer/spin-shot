@@ -1407,6 +1407,12 @@ export function poseHeld(root, kick = 0, pitch = 0, carry = false) {
   }
   const at = fistAt(ls, q, to); bendArm(R, ls, SL, wristAt(ls, q, at), new THREE.Vector3(0.55, -0.45, 1), q, at);
 }
+// (NOTES 391) where the held gun's barrel ends, in the world: flashes and tracers start there. n: the shot's count, for twin pistols
+export function heldMuzzle(root, n = 0) {
+  const R = root && root.userData.rig, H = R && R.held; if (!H || !H.holder.visible) return null;
+  const h = H.model.userData.hold, m = h && h.muzzle; if (!m) return null;
+  H.model.updateWorldMatrix(true, false); const p = m.clone(); if (H.twin && n % 2) p.x += h.support.x - h.grip.x; return H.model.localToWorld(p);
+}
 // empty hands again (the village): the sleeves as they were cut, the arms swinging from the shoulder
 export function unposeHeld(root) {
   const R = root.userData.rig; if (!R) return; if (R.held) { R.held.holder.visible = false; if (!R.held.key) return; R.held.key = ''; }

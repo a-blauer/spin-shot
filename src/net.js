@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Enemy } from './enemies.js';
 import { Meta } from './meta.js';
 import { PeerLobby } from './peernet.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, compactCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMuzzle, compactCharacter } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
@@ -249,7 +249,7 @@ export const Net = {
   ghostShot(G) {
     G.kick = 1;   // the held gun bucks (NOTES 171)
     const g = this.game, cp = Math.cos(G.pitch || 0), aim = new THREE.Vector3(-Math.sin(G.yaw) * cp, Math.sin(G.pitch || 0), -Math.cos(G.yaw) * cp).normalize();   // the same way Player.forward() reads yaw
-    const side = new THREE.Vector3(aim.z, 0, -aim.x).normalize(), muzzle = G.pos.clone().addScaledVector(aim, 70).addScaledVector(side, -22).add(new THREE.Vector3(0, 28, 0));
+    const side = new THREE.Vector3(aim.z, 0, -aim.x).normalize(), eye = G.pos.clone().addScaledVector(aim, 70).addScaledVector(side, -22).add(new THREE.Vector3(0, 28, 0)), muzzle = (G.char && heldMuzzle(G.char, G.shotN = (G.shotN | 0) + 1)) || eye;   // (NOTES 391) the flash is at the barrel they see; what the shot meets is still found from the shooter's eye
     const W = G.wdef >= 0 ? g.data.weapons[G.wdef] : null, d = G.pos.distanceTo(g.player.pos);
     const col = W && Array.isArray(W.color) ? W.color : [1, 0.9, 0.6], mode = W ? W.mode : 'Hitscan';
     g.fx.flash(muzzle, mode === 'Hitscan' ? [1, 0.8, 0.4] : col, mode === 'Flame' ? 40 : 30, 0.07, true); g.fx.glowAt(muzzle, [0.45, 0.33, 0.15], 260, 0.06);
@@ -259,7 +259,7 @@ export const Net = {
       const n = Math.max(1, Math.min(8, W ? W.pellets || 1 : 1)), sp = (W ? W.spread || 0 : 0) * Math.PI / 180;
       for (let k = 0; k < n; k++) {
         const dir = aim.clone(); if (n > 1 || sp > 0.02) { dir.x += (Math.random() - 0.5) * sp * 1.6; dir.y += (Math.random() - 0.5) * sp * 1.6; dir.z += (Math.random() - 0.5) * sp * 1.6; dir.normalize(); }
-        const range = W ? Math.min(9000, W.range || 6000) : 6000, hit = g.phys.raycast(muzzle, dir, range), end = hit ? hit.point : muzzle.clone().addScaledVector(dir, range);
+        const range = W ? Math.min(9000, W.range || 6000) : 6000, hit = g.phys.raycast(eye, dir, range), end = hit ? hit.point : eye.clone().addScaledVector(dir, range);
         g.fx.tracer(muzzle, end, mode === 'Hitscan' ? [1, 0.9, 0.6] : col, mode === 'Beam' ? 9 : mode === 'Chain' ? 6 : 4, mode === 'Beam' ? 0.09 : 0.08);
         if (hit) { g.fx.sparks(hit.point, hit.normal, mode === 'Hitscan' ? [1, 0.8, 0.5] : col, 3); if (mode !== 'Hitscan') g.fx.flash(hit.point, col, 40, 0.1, true); }
       }
@@ -302,7 +302,7 @@ export const Net = {
     const want = (on, key, make, place) => { const o = G[key];
       if (on && (!o || o.parent !== B)) { let m = null; try { m = make(); } catch (e) { m = null; } if (!m) return; place(m); m.userData.out = 0; B.add(m); G[key] = m; }
       const m = G[key]; if (!m) return; m.userData.out = Math.max(0, Math.min(1, m.userData.out + (on ? dt : -dt) * 4)); const k = m.userData.out, s0 = m.userData.s0;
-      m.scale.set(s0 * k / sx, s0 * k, s0 * k / sz); { const h = R.held && R.held.holder.visible ? R.held.turn || 0 : 0, r = m.userData.at || (m.userData.at = [m.position.clone(), m.rotation.y]); m.rotation.y = r[1] - h; m.position.set(r[0].x * Math.cos(h) - r[0].z * Math.sin(h), r[0].y, r[0].z * Math.cos(h) + r[0].x * Math.sin(h)); }   /* (NOTES 389) the body stands side on: what rides on it still faces the front */  m.visible = k > 0.02; if (!on && k <= 0) { B.remove(m); G[key] = null; } };
+      m.scale.set(s0 * k / sx, s0 * k, s0 * k / sz); { const h = R.held && R.held.holder.visible ? R.held.turn || 0 : 0, r = m.userData.at || (m.userData.at = [m.position.clone(), m.rotation.y]); m.rotation.y = r[1] - h; if (h) m.position.x = r[0].x + 9; else m.position.x = r[0].x; }   /* (NOTES 389) the body stands side on: what rides on it still faces the front */  m.visible = k > 0.02; if (!on && k <= 0) { B.remove(m); G[key] = null; } };
     want(G.stOn && !G.dead, 'stM', () => MK.turret(G.stOn === 'x' ? null : G.stOn), (m) => { m.userData.s0 = 3; m.position.set(19, 66, -2);   /* (NOTES 346) the left shoulder, as in first person */ m.rotation.y = Math.PI;   /* its front is its -z, the model's is +z */ });
     want(G.tcOn && !G.dead, 'tcM', () => { const m = MK['sp.teslaArm'](); const U = m.userData; if (U.j1) U.j1.rotation.x = -0.25; if (U.j2) U.j2.rotation.x = -0.55; if (U.head) U.head.rotation.x = -0.35; return m; }, (m) => { m.userData.s0 = 0.62; m.position.set(17, 58, -16); m.rotation.set(0, Math.PI, 0.1);   /* behind the turret on the same shoulder */ });
     if (G.tcM && G.tcM.userData.top) { const t = performance.now() / 1000, p = 1 + Math.sin(t * 22) * 0.12; G.tcM.userData.top.scale.setScalar(9 * p); if (G.tcM.userData.halo) G.tcM.userData.halo.scale.setScalar(17 * p); }
