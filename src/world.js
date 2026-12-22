@@ -959,6 +959,7 @@ export class World {
 
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   showChunk(c) {
+    if (c >= 0 && c !== this.lxShown) this.letGo(c);
     this.lxShown = c;
     for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c;
     // the signs too: a place's sign must not stand on the next place's skyline
@@ -971,6 +972,13 @@ export class World {
       for (const [kind, spr, cc, rr, uu, w, h, t, ch] of this.staticRec) if (c < 0 || ch < 0 || ch === c) this.statics[kind].pushBasis(spr, cc, rr, uu, w, h, t[0], t[1], t[2], t[3], 0, 0, kind === 'add' ? 1 : 0);
       for (const b of Object.values(this.statics)) b.end();
     }
+  }
+  // (NOTES 375) the graphics card keeps the shapes of the last three places shown (this one, the one you came from, the village most
+  // likely); the rest are let go and sent again if you go back. It used to keep every place you had been to.
+  letGo(c) {
+    const R = this.recent = [c, ...(this.recent || []).filter((k) => k !== c)], old = new Set(R.splice(3)); if (!old.size) return;
+    const keep = new Set(); for (const m of this.chunkMeshes || []) if (!old.has(m.userData.chunk)) keep.add(m.geometry);
+    for (const m of this.chunkMeshes || []) if (old.has(m.userData.chunk)) { const g = m.geometry; m.dispose(); if (!keep.has(g)) { keep.add(g); g.dispose(); if (g.userData.coarse) g.userData.coarse.dispose(); } }
   }
   // what is too small to make out from here is not drawn (looked at a few times a second)
   tinyCull(eye, k = 1) {
