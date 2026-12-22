@@ -3514,3 +3514,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Training, Lectern, Settings, level clear and unlock windows laid out side by side, with the main button always in view.
 - New pictures of all 24 levels (`tests/maps.py` views p1 to p3, Behemoths from a fight).
 - Tests: `tests/menus.py`, `tests/menu_flow.py` (keys).
+
+## 386. The title screen, made again (same idea: the squad against the horde, cut like a trailer)
+- Light: sundown at the farm, green-gold mist in Sporefall, bright moonlight in the garden. Every face can be read.
+- Ten beats. New ones face the gnomes (`front`: the squad stands closer, nothing of the Blight's is drawn between them and the camera, the hose holds its fire), a close one of a single gnome, and the giant (`big()`: a Bracketback 7.5 times over, walking in behind the horde).
+- The name and the menu are one column on the left, the fight is clear on the right. Play says which level is next. Rank is a small plate with a bar.
+- The logo is a picture now (`public/ui/logo.webp`, drawn from the SVG the loader still uses): the SVG's nested filters were drawn doubled on some graphics paths.
+- `tests/title.py OUT t,t,t` (BACK=1 for a returning player).
+
+## 387. Gnomes in the menus hold a real gun
+- The block pistol was the character rig's stand-in. It is never shown now. The wardrobe and the party show the first gun in your loadout (`holdMine`), put away on the pages where it would hide what you are choosing (`HANDS_FREE`).

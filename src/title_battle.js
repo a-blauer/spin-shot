@@ -40,23 +40,23 @@ const SQUAD = [
 // the places: its level, its air (fog, sky, light, shadow, sprite tint, sun height, fog start and density, fog cap),
 // what floats in it, how wide the horde comes
 const PLACES = {
-  bramble: { air: [0x7a3a2c, 0x1c0a18, [1.18, 0.86, 0.66, 1.06], [0.4, 0.3, 0.5, 0.84], [1.1, 0.86, 0.72], 0.22, 700, 0.00014, 0.86], mote: 'ember', spread: 0.8 },
-  sporefall: { air: [0x40502e, 0x0c120a, [0.98, 1.06, 0.82, 1.02], [0.32, 0.42, 0.36, 0.84], [0.9, 1.05, 0.8], 0.3, 600, 0.00017, 0.88], mote: 'spore', spread: 0.6 },
-  garden: { air: [0x2a3450, 0x070a1c, [0.82, 0.92, 1.16, 1.02], [0.3, 0.34, 0.62, 0.86], [0.86, 0.92, 1.1], 0.45, 600, 0.00016, 0.86], mote: 'wisp', spread: 0.6 },
+  bramble: { air: [0xffa86a, 0x4f6fc4, [1.2, 0.95, 0.72, 1.04], [0.52, 0.44, 0.74, 0.88], [1.16, 0.96, 0.8], 0.3, 2000, 0.0001, 0.8], mote: 'ember', spread: 0.8 },   // (NOTES 386) sundown, and bright enough to see every face
+  sporefall: { air: [0xb8dc90, 0x3f8f9a, [1.06, 1.06, 0.8, 1.04], [0.4, 0.56, 0.56, 0.88], [1, 1.12, 0.86], 0.55, 1200, 0.00015, 0.84], mote: 'spore', spread: 0.6 },
+  garden: { air: [0x8f8fe0, 0x2a2f86, [1.0, 1.02, 1.3, 1.06], [0.46, 0.46, 0.86, 0.9], [0.98, 1, 1.2], 0.5, 1500, 0.00012, 0.82], mote: 'wisp', spread: 0.6 },
 };
 // the beats. Third person: the camera's start and end (a, b) in the line's frame [right, forward, up], the point it
 // frames (na, nb) and where on the screen that point sits (sa, sb, 0..1 from the top left); orbit: radius, height and
 // the angles it swings through. First person: the gun, and how it is used. move: how fast the line walks (+ forward)
 const BEATS = [
-  { place: 'bramble', dur: 6, type: 'dolly', a: [-700, -1300, 850], b: [-500, -720, 300], na: [0, 900, 80], nb: [0, 500, 90], sa: [0.6, 0.64], sb: [0.6, 0.7], move: 0 },
-  { place: 'bramble', dur: 6, type: 'fp', gun: 'Iron Mule', use: 'auto', move: -90 },
-  { place: 'bramble', dur: 6, type: 'track', side: -1000, h: 160, f0: -260, f1: -100, na: [0, 80, 90], sa: [0.58, 0.7], move: 160 },
+  { place: 'bramble', dur: 6.5, type: 'dolly', front: 1, fov: 42, a: [-420, 880, 74], b: [-120, 800, 104], na: [-20, -60, 96], nb: [0, -60, 90], sa: [0.72, 0.6], sb: [0.715, 0.6], move: 0 },   // the five of them, face on, firing past you
+  { place: 'bramble', dur: 5, type: 'fp', gun: 'Iron Mule', use: 'auto', move: -90 },
+  { place: 'bramble', dur: 5.5, type: 'dolly', fov: 56, a: [-420, -620, 420], b: [-250, -430, 190], na: [0, 700, 60], nb: [0, 600, 90], sa: [0.68, 0.52], sb: [0.7, 0.54], move: 60 },
   { place: 'bramble', dur: 5, type: 'fp', gun: 'Boomtown', use: 'rocket', at: [1.1, 3.0], move: 0 },
-  { place: 'sporefall', dur: 6, type: 'dolly', a: [-280, -560, 150], b: [-130, -320, 125], na: [0, 600, 90], nb: [0, 520, 90], sa: [0.6, 0.66], sb: [0.6, 0.67], move: 120 },
-  { place: 'sporefall', dur: 5.5, type: 'fp', gun: 'Sawbuck', use: 'shotgun', move: 0 },
-  { place: 'sporefall', dur: 6.5, type: 'orbit', r: 560, h: 170, a0: -1.15, a1: 0.25, na: [0, 500, 100], sa: [0.6, 0.66], move: 0 },
-  { place: 'sporefall', dur: 6, type: 'fp', gun: 'Intervention', use: 'sniper', move: 0 },
-  { place: 'garden', dur: 7, type: 'dolly', a: [-220, -500, 115], b: [-360, -900, 680], na: [0, 300, 90], nb: [0, 900, 40], sa: [0.6, 0.72], sb: [0.6, 0.64], move: 0 },
+  { place: 'sporefall', dur: 5, type: 'dolly', front: 1, fov: 40, a: [-420, 330, 70], b: [-250, 300, 96], na: [-175, -55, 92], sa: [0.72, 0.56], move: 0 },   // one gnome, close
+  { place: 'sporefall', dur: 5, type: 'fp', gun: 'Sawbuck', use: 'shotgun', move: 0 },
+  { place: 'sporefall', dur: 5.5, type: 'dolly', front: 1, fov: 46, a: [-190, 760, 62], b: [120, 560, 92], na: [0, 0, 92], sa: [0.735, 0.58], move: 150 },
+  { place: 'sporefall', dur: 5.5, type: 'fp', gun: 'Intervention', use: 'sniper', move: 0 },
+  { place: 'garden', dur: 7, type: 'dolly', fov: 58, giant: 1, a: [-140, -520, 60], b: [-300, -640, 130], na: [0, 900, 230], nb: [0, 900, 330], sa: [0.68, 0.66], sb: [0.68, 0.74], move: 0 },   // the big one
   { place: 'garden', dur: 5, type: 'fp', gun: 'Hellfire Hose', use: 'flame', move: 80 },
 ];
 const LOOP = BEATS.reduce((a, B) => a + B.dur, 0);
@@ -77,13 +77,14 @@ export class TitleBattle {
     this.mobs = []; for (let i = 0; i < HORDE; i++) { const M = this.mob(); if (M) this.mobs.push(M); }
     this.lobs = []; this.rockets = []; this.t = 0; this.on = true; this.fp = null;
     if (!this.setPlace('bramble')) { this.stop(); return false; }
-    g.titleDraw = (B) => { for (const M of this.mobs) if (M.pup.feet && M.live) M.pup.draw(B.creature, B.fx, B.add, !M.dead); };
+    g.titleDraw = (B) => { const cf = this.B && this.B.front ? this.g.camera.position.clone().sub(this.P).dot(this.F) + 500 : -1e9;   // face on, the camera stands between the two sides: nothing of theirs in front of it
+      for (const M of this.mobs) if (M.pup.feet && M.live && (cf < 0 || M.pos.clone().sub(this.P).dot(this.F) > cf)) M.pup.draw(B.creature, B.fx, B.add, !M.dead); const G = this.giant; if (G && G.on && G.pup.feet) G.pup.draw(B.creature, B.fx, B.add, true); };
     return true;
   }
   stop() {
     if (!this.on) return; const g = this.g; this.on = false;
     for (const S of this.squad || []) S.root.removeFromParent();
-    this.squad = []; this.mobs = []; this.lobs = []; this.rockets = []; g.titleDraw = null; g.env.palette = this.oldPal || null;
+    this.squad = []; this.mobs = []; this.giant = null; this.lobs = []; this.rockets = []; g.titleDraw = null; g.env.palette = this.oldPal || null;
     if (this.oldFov) g.player.fov = this.oldFov; g.player.weapons[0].def = this.oldDef; g.vm.hidden = true;
     try { if (this.oldDef >= 0) g.vm.setWeapon(this.oldDef, 0, false); } catch (e) { /* the run sets its own */ }
   }
@@ -126,6 +127,11 @@ export class TitleBattle {
     const f = 650 + k * 3200, r = rnd(-1, 1) * (180 + this.PL.spread * (260 + f * 0.42));
     M.pos.copy(this.at(r, f, 0)); M.pos.y = this.O.y; M.hp = M.hp0; M.dead = false; M.deathT = 0; M.burnT = 0; M.live = true;
     M.pup.dying = false; M.pup.deathT = 0; M.pup.visible = true; M.pup.flashT = 0; if (M.pup.parts) for (const P of M.pup.parts) { P.visible = true; P.fly = null; }
+  }
+  // the giant: a Bracketback five times over, wading in behind its own horde for the reveal
+  big(on) {
+    if (!this.giant && on) { try { const pup = new Body3D('Bracketback', 7.5, [1, 1, 1], [1, 0.4, 0.2], 0); pup.setStrain(3); this.giant = { pup, pos: V3(0, 0, 0), vel: V3(0, 0, 0), t: 0 }; } catch (e) { return; } }
+    const G = this.giant; if (!G) return; G.on = on && G.pup.is3D; if (G.on) { G.t = 0; G.pos.copy(this.at(200, 4300, 0)); G.pos.y = this.O.y; }
   }
   chest(M) { return M.pos.clone().add(V3(0, (M.pup.heightCm || 150) * 0.55, 0)); }
   hit(M, from, dmg, heavy) {
@@ -195,7 +201,7 @@ export class TitleBattle {
       S.t += dt; S.cd -= dt; S.kick = Math.max(0, S.kick - dt * 6);
       // each keeps its place in the line but not stock still: a step out and back, a little ahead and behind
       const sway = Math.sin(S.t * 0.8 + S.ph) * 45, surge = Math.sin(S.t * 0.6 + S.ph * 1.7) * 35;
-      const p = this.at(S.Q.at[0] + sway, S.Q.at[1] + surge, 0); p.y = this.O.y;
+      const p = this.at(S.Q.at[0] * (this.B && this.B.front ? 0.74 : 1) + sway * (this.B && this.B.front ? 0.4 : 1), S.Q.at[1] + surge, 0); p.y = this.O.y;
       const prev = S.root.position.clone(); S.root.position.copy(p); const spd = dt > 0 ? prev.setY(p.y).distanceTo(p) / dt : 0;
       const mode = S.Q.mode, range = mode === 'flame' ? 1000 : mode === 'shotgun' ? 1500 : 3200;
       if (!S.target || S.target.dead || this.dist(S.target) > range + 100) {
@@ -207,7 +213,7 @@ export class TitleBattle {
       if (S.target) { const v = S.target.pos.clone().sub(S.root.position), want = Math.atan2(v.x, v.z); let dd = want - S.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); S.yaw += dd * Math.min(1, dt * 7); }
       S.root.rotation.y = S.yaw;
       if (!hideMe) {
-        if (mode === 'flame') { S.duty = ((S.duty || 0) + dt) % 3.4; if (S.target && this.dist(S.target) < 1000 && S.duty < 1.6) { this.flameFrom(this.muzzle(S), this.dirOf(S), dt, 70, 0.55); S.kick = Math.max(S.kick, 0.15); } }
+        if (mode === 'flame') { S.duty = ((S.duty || 0) + dt) % 3.4; if (S.target && !(this.B && this.B.front) && this.dist(S.target) < 1000 && S.duty < 1.6) { this.flameFrom(this.muzzle(S), this.dirOf(S), dt, 70, 0.55); S.kick = Math.max(S.kick, 0.15); } }
         else if (S.target && S.cd <= 0) {
           this.fire(S);
           if (mode === 'auto') { S.burst = (S.burst || 0) + 1; S.cd = S.burst % 7 === 0 ? rnd(0.3, 0.5) : 0.085; }
@@ -291,6 +297,8 @@ export class TitleBattle {
       M.pup.groundY = M.pos.y;
       M.pup.tick(dt, M.pos.clone(), { vel: M.dead ? V3(0, 0, 0) : M.vel, grounded: true, faceToward: M.dead ? null : this.P.add(V3(0, 100, 0)), speedRef: 300 });
     }
+    { const G = this.giant; if (G && G.on) { G.t += dt; G.vel.copy(this.F).multiplyScalar(-190); G.pos.addScaledVector(G.vel, dt); G.pup.groundY = this.O.y; G.pup.tick(dt * 0.55, G.pos.clone(), { vel: G.vel, grounded: true, faceToward: this.P.add(V3(0, 100, 0)), speedRef: 300 });
+      const st = Math.floor(G.t / 0.95); if (st !== G.st) { G.st = st; this.shake = Math.max(this.shake || 0, 0.45); g.fx.puff(G.pos.clone().add(V3(rnd(-160, 160), 30, rnd(-160, 160))), [0.6, 0.56, 0.7], 420, 1.2); } } }
     this.tickSquad(dt, move);
     // the dynamite in the air, and the rockets: a fizzing spark or a flaring motor, smoke behind, a blast where it lands
     for (const L of this.lobs) {
@@ -331,7 +339,8 @@ export class TitleBattle {
       const newPlace = B.place !== this.placeKey; this.beat = i; this.B = B;
       if (newPlace) this.setPlace(B.place);
       if (this.fp) this.fpEnd();
-      if (B.type === 'fp') this.fpStart(B); else this.g.player.fov = 64;
+      if (B.type === 'fp') this.fpStart(B); else this.g.player.fov = B.fov || 64;
+      this.big(!!B.giant);
     }
     const k = Math.min(1, dt * 2.5); this.mx = (this.mx || 0) + ((TitleBattle.mouse[0] || 0) - (this.mx || 0)) * k; this.my = (this.my || 0) + ((TitleBattle.mouse[1] || 0) - (this.my || 0)) * k;
     if (B.type === 'fp' && this.fp) this.fpTick(dt, bt);

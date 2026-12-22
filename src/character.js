@@ -746,7 +746,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     }
   }
   // ---- gun in the right hand
-  const gun = R.gun = grp(R.wristR, 0, -52, 8); gun.scale.set(1 / ARMW, 1, 1 / ARMW);   // the gun is the same gun in any hand
+  const gun = R.gun = grp(R.wristR, 0, -52, 8); gun.scale.set(1 / ARMW, 1, 1 / ARMW); gun.visible = false;   /* (NOTES 387) a stand-in for where a gun goes: never shown, real ones come from fitHeld */   // the gun is the same gun in any hand
   add(gun, G.box, 0x2a2a32, 7, 10, 44, 0, 4, 18); add(gun, G.box, 0x4E3324, 7, 16, 9, 0, -4, 2); add(gun, G.cyl, 0x46464e, 5, 16, 5, 0, 6, 42).rotation.x = Math.PI / 2;
 
   // ---- the head. A gnome has no face: the hat comes down to the nose, the nose sits on the beard, and those three
@@ -1323,8 +1323,7 @@ const _HY = new THREE.Vector3(0, -1, 0);
 export function fitHeld(root, model, k = 1.3) {
   const R = root.userData.rig; if (!R) return null;
   if (R.held) { R.held.holder.removeFromParent(); R.held = null; }
-  if (!model) { if (R.gun) R.gun.visible = true; return null; }
-  if (R.gun) R.gun.visible = false;
+  if (R.gun) R.gun.visible = false; if (!model) return null;
   const H = model.userData.hold || { grip: new THREE.Vector3(0, -3, 2), support: new THREE.Vector3(0, -2, -20) };
   const holder = new THREE.Group(), turn = new THREE.Group(); holder.add(turn); turn.add(model);
   model.position.set(0, 0, 0); model.rotation.set(0, Math.PI, 0); model.scale.setScalar(k);   // the model points down its -z: turned to point down the body's +z

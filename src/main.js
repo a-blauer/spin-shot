@@ -389,7 +389,8 @@ function progBadge() {
   // the title card's footer: where you stand, at a glance
   let f = document.querySelector('#title .tfoot'); const T = document.getElementById('title');
   if (!f && T) { f = document.createElement('div'); f.className = 'tfoot'; T.appendChild(f); }
-  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<b>Rank ${I.rank}  ${esc(I.name.toUpperCase())}</b>${I.max ? 'top rank' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to the next`}${n ? `<em>${n} reward${n > 1 ? 's' : ''} waiting at the Hall of Records</em>` : ''}`; }
+  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<i>${I.rank}</i><div><b>${esc(I.name)}</b><u><s style="width:${I.max ? 100 : Math.round(100 * I.into / Math.max(1, I.span))}%"></s></u><span>${I.max ? 'Top rank' : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown`}${n ? `. ${n} reward${n > 1 ? 's' : ''} waiting in town` : ''}</span></div>`; f.style.display = Meta.created() ? '' : 'none'; }
+  { const b = document.getElementById('playbtn'); if (b && LEVELS) { const L = levelOf(Math.min(levels().length, Meta.levelsCleared() + 1)); b.innerHTML = `Play<small>${Meta.created() ? `Level ${L.n}, ${esc(L.name)}` : 'Make your gnome'}</small>`; } }   // what is next, on the button
 }
 
 // ---- the Hall of Records: Penwick's window in town (a village window, drawn by vui). On the left, your rank, what the
@@ -603,7 +604,10 @@ function cosThumbs(root = locker) {
   cosQ = []; root.querySelectorAll('img.lth').forEach((el) => { const [slot, id] = el.dataset.k.split(':'), key = cosKey(slot, id); const u = cosCache.get(key); if (u) { el.src = u; el.classList.add('in'); } else cosQ.push([slot, id, key]); });
   if (cosQ.length) requestAnimationFrame(cosThumbDraw);
 }
-function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = compactCharacter(buildCharacter(lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look())); lockScene.add(lockChar); }
+// (NOTES 387) a gnome in the menus holds a gun you own: the first one in your loadout
+function holdMine(ch, name = Meta.loadout()[0]) { const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0 || !game) return; try { fitHeld(ch, game.vm.constructor.displayModel(game, def, 0)); } catch (e) { /* no gun, then */ } }
+const HANDS_FREE = ['neck', 'shoulder', 'outfit', 'gloves', 'waist', 'beard'];   // pages where a gun would be in the way
+function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = compactCharacter(buildCharacter(lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look())); if (!HANDS_FREE.includes(lockPage) && !creating) holdMine(lockChar); lockScene.add(lockChar); }
 // The character creator. A page of the body's sliders (three of them change how you play, and say so as you drag), then
 // pages for the face, the hair and what is worn. The figure on the left is the real one, rebuilt on every change.
 const hx6 = (n) => '#' + (n || 0).toString(16).padStart(6, '0');
@@ -651,7 +655,7 @@ function renderLocker() {
       N.addEventListener('input', keep); N.addEventListener('change', () => { keep(); Net.refreshPresence(); }); for (const ev of ['keydown', 'keyup', 'pointerdown']) N.addEventListener(ev, (e) => e.stopPropagation()); } }
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
-  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); if (lockTry) { lockTry = null; lockerRebuild(); } lockPage = el.dataset.page; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
+  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerRebuild(); const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
   { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerRebuild(); renderLocker(); }; }
   cosThumbs();
   locker.querySelectorAll('.wit').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const { slot, id } = el.dataset; if (Meta.cosOwned(slot, id)) { lockTry = null; Meta.setLook(slot, id); audio.play('S_Fit', 0.6); } else { lockTry = [slot, id]; audio.play('S_UISelect', 0.4); } lockerRebuild(); renderLocker(); }; });
@@ -685,7 +689,7 @@ function renderLocker() {
 function tickLocker(dt) {
   if (locker.style.display !== 'block' || !lockR || !lockChar) return;
   lockT += dt; lockChar.rotation.y = lockSpin + Math.sin(lockT * 0.4) * 0.12;
-  animateCharacter(lockChar, lockT, 0, { preview: true });
+  { const held = lockChar.userData.rig.held; animateCharacter(lockChar, lockT, 0, { preview: true, rest: !held }); if (held) poseHeld(lockChar, 0, 0); }
   // the camera stands back for the body and the clothes and comes in for the face and the hair
   const R = lockChar.userData.rig, hy = R.headY || 130, close = ['beard', 'skin', 'hair', 'face'].includes(lockPage) ? 1 : ['hat', 'hatc', 'hattip', 'neck', 'shoulder'].includes(lockPage) ? 0.55 : 0;
   lockZoom += (close - lockZoom) * Math.min(1, dt * 6);
@@ -1146,12 +1150,12 @@ function tickLineup(dt) {
   const n = list.length, gap = 170;
   list.forEach((p, i) => {
     const look = p.look || Meta.lookStr(), C = lineChars[i];
-    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = compactCharacter(buildCharacter(parseLook(look))); lineScene.add(ch); lineChars[i] = { ch, look }; }
+    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = compactCharacter(buildCharacter(parseLook(look))); holdMine(ch, p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; }
     const ch = lineChars[i].ch; ch.position.set((i - (n - 1) / 2) * gap, 0, 0); ch.visible = true; lineChars[i].name = p.name; lineChars[i].me = p.me;
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;
   lineT += dt;
-  for (let i = 0; i < n; i++) { const ch = lineChars[i].ch; ch.rotation.y = Math.sin(lineT * 0.5 + i * 1.7) * 0.35; animateCharacter(ch, lineT + i * 0.8, 0, { preview: true }); }
+  for (let i = 0; i < n; i++) { const ch = lineChars[i].ch; ch.rotation.y = Math.sin(lineT * 0.5 + i * 1.7) * 0.35; animateCharacter(ch, lineT + i * 0.8, 0, { preview: true }); poseHeld(ch, 0, 0); }
   const tall = Math.max(...lineChars.slice(0, n).map((c) => (c.ch.userData.rig && c.ch.userData.rig.topY) || 220)) + 20, span = (n - 1) * gap + 180;
   const dist = Math.max(tall * 2.4, span * 1.9 / (cv.width / cv.height));
   lineCam.position.set(0, tall * 0.52, dist); lineCam.lookAt(0, tall * 0.46, 0); lineCam.aspect = cv.width / cv.height; lineCam.updateProjectionMatrix();
@@ -1461,7 +1465,7 @@ function hubHide(k) {
 }
 function hubGo(kind) {
   if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
-  if (kind === 'wardrobe') { vmode = 'wardrobe'; locker.style.display = 'block'; renderLocker(); }
+  if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockerRebuild(); locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += sel.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.35; }); }   // open on the level that is next
   else if (kind === 'mods') modBench.show(() => { if (game) game.player.recompute(); });   // the Mutation Bench (mods_ui.js)
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
