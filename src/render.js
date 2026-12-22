@@ -231,8 +231,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           float w = smoothstep(0.3, 1.2, vKind), t = uSurf.w; vec2 q = vW.xz * 0.011;
           float a1 = svn(vec3(q * vec2(1.0, 2.3) + vec2(t * 0.09, t * 0.05), t * 0.12)), a2 = svn(vec3(q * vec2(2.9, 1.4) - vec2(t * 0.12, t * 0.07), 5.0 + t * 0.1)), rp = a1 * 0.6 + a2 * 0.4;
           float ln = smoothstep(0.03, 0.0, abs(rp - 0.52)) + 0.6 * smoothstep(0.02, 0.0, abs(rp - 0.63));
-          vec3 vd = normalize(cameraPosition - vW); float fr = pow(1.0 - clamp(vd.y, 0.0, 1.0), 3.0); vec3 sky = mix(fogColor, vec3(1.0), 0.18);
-          col = mix(col, col * (0.82 + 0.36 * rp), w); col = mix(col, sky, w * (0.12 + 0.5 * fr)); col += sky * ln * w * 0.22 * (1.0 - smoothstep(1800.0, 4200.0, eyeD));
+          vec3 vd = normalize(cameraPosition - vW); float fr = pow(1.0 - clamp(vd.y, 0.0, 1.0), 3.0); vec3 sky = mix(mix(fogColor, vec3(0.62, 0.98, 1.36) * dot(fogColor, vec3(0.333)), 0.75), vec3(1.0), 0.08);
+          col = mix(col, col * (0.82 + 0.36 * rp), w); col = mix(col, sky, w * (0.1 + 0.44 * fr)); col += sky * ln * w * 0.22 * (1.0 - smoothstep(1800.0, 4200.0, eyeD));
           vec3 nn = normalize(vec3((a1 - 0.5) * 0.5, 1.0, (a2 - 0.5) * 0.5)); gloss = pow(max(dot(reflect(-sunDir, nn), vd), 0.0), 60.0) * w * 0.9;
           float edge = smoothstep(0.35, 0.6, vKind) * (1.0 - smoothstep(0.75, 1.05, vKind)); col = mix(col, vec3(0.86, 0.92, 0.9), edge * (0.35 + 0.25 * sin(t * 1.3 + vW.x * 0.02 + vW.z * 0.017)));
         }

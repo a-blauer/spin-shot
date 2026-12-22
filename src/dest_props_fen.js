@@ -21,21 +21,21 @@ const deg = (r) => (r * 180) / Math.PI;
 // them. The head is over a gnome's head; the trunk is all that stands in your way.
 export function pollardWillow(h = 300, seed = 1) {
   seed = N(seed); h = q(h, 20);
-  return ['fwillow4|' + [h, seed % 4].join('|'), shape((G) => {
+  return ['fwillow5|' + [h, seed % 4].join('|'), shape((G) => {
     const R = rng(seed * 71 + h), tr = 40, lx = (R() - 0.5) * 50, ly = (R() - 0.5) * 50, bc = (t, a) => (Math.sin(a * 5 + t * 18 + seed) > 0.45 ? FN.barkD : FN.bark[seed % 3]);
     G.tube([[0, 0, -16], [lx * 0.4, ly * 0.4, h * 0.5], [lx, ly, h]], (t) => tr * (1.35 - 0.2 * t + 0.25 * Math.max(0, t - 0.8) / 0.2), bc, { S: 12, M: 8 });
     for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + R(); G.tube([[Math.cos(a) * tr * 0.5, Math.sin(a) * tr * 0.5, 40], [Math.cos(a) * tr * 1.8, Math.sin(a) * tr * 1.8, 6], [Math.cos(a) * tr * 2.5, Math.sin(a) * tr * 2.5, -8]], (t) => tr * 0.45 * (1 - t * 0.6), bc, { S: 6, M: 4 }); }
     // the head: knobs where the whips have been cut, again and again
     G.blob(lx, ly, h + 6, tr * 1.6, tr * 1.6, tr * 0.9, (nx, ny, nz) => (nz > 0.5 ? FN.barkD : FN.bark[(seed + 1) % 3]), { nu: 12, nv: 7, warp: (x, y, z, nx, ny) => { const w = 1 + wob(nx * 5 + seed, ny * 5) * 0.2; return [x * w, y * w, z]; } });
-    // the whips: up and out, leaves in drifts along their upper halves
-    const nW = 22 + (seed % 5);
-    for (let i = 0; i < nW; i++) { const a = (i / nW) * Math.PI * 2 + R() * 0.4, out = 0.3 + R() * 0.45, L = 300 + R() * 220, sx = lx + Math.cos(a) * tr * 0.9, sy = ly + Math.sin(a) * tr * 0.9, sz = h + 12;
-      const tip = [sx + Math.cos(a) * L * out, sy + Math.sin(a) * L * out, sz + L * Math.sqrt(1 - out * out) * 0.85], P0 = [sx, sy, sz], P1 = [sx + (tip[0] - sx) * 0.45, sy + (tip[1] - sy) * 0.45, sz + (tip[2] - sz) * 0.6];
-      G.tube([P0, P1, tip], (t) => 4 * (1 - t * 0.7), FN.bark[2], { S: 3, M: 4 });
-      const on = (u) => (u <= 0.5 ? P0.map((v, k) => v + (P1[k] - v) * (u / 0.5)) : P1.map((v, k) => v + (tip[k] - v) * ((u - 0.5) / 0.5)));   // along the whip
-      // the leaves: narrow drifts hanging along the whip's upper half, pale under, grey-green
-      for (const u of [0.5, 0.75, 1]) { const [x, y, z] = on(u), s = 26 + R() * 14, c = FN.willow[(i + Math.round(u * 10)) % 3];
-        G.blob(x, y, z - s * 0.6, s * 0.34, s * 0.34, s * 1.15, (nx, ny, nz) => (nz > 0.6 ? mix(c, 0xd0d8b0, 0.3) : nz < -0.5 ? FN.willowD : c), { nu: 4, nv: 3 }); } }
+    // (NOTES 371) the whips spring up and out in plumes: each plume a long tuft of grey-green leaf, ragged where it ends, leaning out
+    // and nodding at the tip; bare whips show at the bottom, between plumes, and past the leaf
+    const nP = 11 + (seed % 3), dir = (a, out) => { const k = Math.hypot(out, 1); return [Math.cos(a) * out / k, Math.sin(a) * out / k, 1 / k]; };
+    for (let i = 0; i < nP; i++) { const ring = i < 3 ? 0 : 1, a = (ring ? ((i - 3) / (nP - 3)) * Math.PI * 2 : (i / 3) * Math.PI * 2 + 1) + R() * 0.4, d = dir(a, ring ? 0.85 + R() * 0.45 : 0.22 + R() * 0.15), L = (ring ? 128 : 150) + R() * 34, W = (ring ? 52 : 60) + R() * 12, at = 60 + L * 0.95;
+      const cx = lx + d[0] * at, cy = ly + d[1] * at, cz = h + 8 + d[2] * at, c = FN.willow[(i + seed) % 3], up = mix(c, 0xb9c48a, 0.28), lo = mix(c, FN.willowD, 0.7), sx = [-Math.sin(a), Math.cos(a), 0], tx = [-d[2] * Math.cos(a), -d[2] * Math.sin(a), Math.hypot(d[0], d[1])], ph = R() * 6;
+      G.tube([[lx + d[0] * 20, ly + d[1] * 20, h + 4], [lx + d[0] * 70, ly + d[1] * 70, h + 4 + d[2] * 74], [cx, cy, cz]], (t) => 7 - t * 3, FN.bark[2], { S: 4, M: 3 });
+      G.blob(cx, cy, cz, W, W, L, (nx, ny, nz) => (nz > 0.35 ? up : nz < -0.35 ? lo : c), { nu: 9, nv: 7, warp: (x, y, z) => { const t = z / L, k = (1 + 0.16 * Math.sin(Math.atan2(y, x) * 3 + ph + t * 2)) * (1 - 0.08 * t), nod = ring ? Math.max(0, t) ** 2 : 0; const X = x * k, Y = y * k; return [sx[0] * X + tx[0] * Y + d[0] * z + Math.cos(a) * nod * 26, sx[1] * X + tx[1] * Y + d[1] * z + Math.sin(a) * nod * 26, tx[2] * Y + d[2] * z - nod * 46]; } }); }
+    G.blob(lx, ly, h + 118, 104, 104, 92, mix(FN.willow[seed % 3], FN.willowD, 0.45), { nu: 9, nv: 6 });
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + R(), d = dir(a, 0.35 + R() * 0.8), L = 300 + R() * 90, s0 = [lx + d[0] * 30, ly + d[1] * 30, h + 10]; G.tube([s0, [s0[0] + d[0] * L * 0.55, s0[1] + d[1] * L * 0.55, s0[2] + d[2] * L * 0.6], [s0[0] + d[0] * L * 1.05, s0[1] + d[1] * L * 1.05, s0[2] + d[2] * L * 0.94]], (t) => 3.6 * (1 - t * 0.75), FN.bark[2], { S: 3, M: 3 }); }
   })];
 }
 
