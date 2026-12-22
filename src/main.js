@@ -8,7 +8,7 @@ import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter } from './character.js';
 import { matOfLevel } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
 import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf } from './mods.js';
@@ -600,7 +600,7 @@ function cosThumbs(root = locker) {
   cosQ = []; root.querySelectorAll('img.lth').forEach((el) => { const [slot, id] = el.dataset.k.split(':'), key = cosKey(slot, id); const u = cosCache.get(key); if (u) { el.src = u; el.classList.add('in'); } else cosQ.push([slot, id, key]); });
   if (cosQ.length) requestAnimationFrame(cosThumbDraw);
 }
-function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = buildCharacter(Meta.look()); lockScene.add(lockChar); }
+function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = compactCharacter(buildCharacter(Meta.look())); lockScene.add(lockChar); }
 // The character creator. A page of the body's sliders (three of them change how you play, and say so as you drag), then
 // pages for the face, the hair and what is worn. The figure on the left is the real one, rebuilt on every change.
 const hx6 = (n) => '#' + (n || 0).toString(16).padStart(6, '0');
@@ -692,7 +692,7 @@ window.__charSheet = (base, slot, view, cols0) => {
   ensureLock(); lockR.setSize(cw, ch, false); const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(V[0], V[1], V[2]); cam.lookAt(0, V[3], 0);
   const sc = new THREE.Scene();
   items.forEach((I, i) => {
-    const look = Object.assign({}, Meta.look(), base || {}, { [slot]: I.id }), ch3 = buildCharacter(look); ch3.rotation.y = V[4]; animateCharacter(ch3, 0, 0, { preview: true }); sc.add(ch3);
+    const look = Object.assign({}, Meta.look(), base || {}, { [slot]: I.id }), ch3 = compactCharacter(buildCharacter(look)); ch3.rotation.y = V[4]; animateCharacter(ch3, 0, 0, { preview: true }); sc.add(ch3);
     lockR.render(sc, cam); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(ch3);
     g.fillStyle = '#ffcd5a'; g.font = '16px sans-serif'; g.fillText(I.name, (i % cols) * cw + 6, Math.floor(i / cols) * ch + 18);
   });
@@ -707,7 +707,7 @@ window.__cosPic = (slot, id) => {
     const view = { hat: 'head', hatcol: 'head', hatpat: 'head', hattip: 'head', hair: 'head', face: 'face', nose: 'face', blush: 'face', beard: 'face', stache: 'face', haircol: 'face', tone: 'face', outfit: 'torso', gloves: 'torso', neck: 'torso', shoulder: 'torso', waist: 'torso', legs: 'legs', boots: 'legs', back: 'back' }[slot] || 'full', V = VW[view];
     const cw = 320, ch = 380; ensureLock(); lockR.setSize(cw, ch, false);
     const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(V[0], V[1], V[2]); cam.lookAt(0, V[3], 0);
-    const sc = new THREE.Scene(), c3 = buildCharacter(Object.assign({}, Meta.look(), { [slot]: id })); c3.rotation.y = V[4]; animateCharacter(c3, 0, 0, { preview: true }); sc.add(c3);
+    const sc = new THREE.Scene(), c3 = compactCharacter(buildCharacter(Object.assign({}, Meta.look(), { [slot]: id }))); c3.rotation.y = V[4]; animateCharacter(c3, 0, 0, { preview: true }); sc.add(c3);
     lockR.render(sc, cam); const out = document.createElement('canvas'); out.width = cw; out.height = ch; out.getContext('2d').drawImage(lockCanvas, 0, 0, cw, ch);
     lockR.setSize(LW, LH, false); return out.toDataURL('image/png');
   } catch (e) { return null; }
@@ -719,7 +719,7 @@ window.__lookSheet = (list, cols = 6, cw = 240, ch = 320) => {
   ensureLock(); lockR.setSize(cw, ch, false); const sc = new THREE.Scene();
   list.forEach((Q, i) => {
     const look = Object.assign({}, Meta.look(), Q.look || {}); look.shape = Object.assign({}, DEFAULT_SHAPE, (Q.look || {}).shape);
-    const c3 = buildCharacter(look); if (Q.post && window.__proto) window.__proto(c3, Q.post, look); c3.rotation.y = Q.yaw === undefined ? 0.5 : Q.yaw; animateCharacter(c3, Q.t || 0, Q.speed || 0, { preview: !Q.aim }); sc.add(c3);
+    const c3 = compactCharacter(buildCharacter(look)); if (Q.post && window.__proto) window.__proto(c3, Q.post, look); c3.rotation.y = Q.yaw === undefined ? 0.5 : Q.yaw; animateCharacter(c3, Q.t || 0, Q.speed || 0, { preview: !Q.aim }); sc.add(c3);
     const V = Q.view || [0, 125, 700, 112]; const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(V[0], V[1], V[2]); cam.lookAt(0, V[3], 0);
     lockR.render(sc, cam); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(c3);
     g.fillStyle = '#ffcd5a'; g.font = '15px sans-serif'; g.fillText(Q.label || '', (i % cols) * cw + 6, Math.floor(i / cols) * ch + 18);
@@ -735,7 +735,7 @@ window.__faceSheet = (list, cols = 6, cw = 260, ch = 260) => {
   ensureLock(); lockR.setSize(cw, ch, false); const sc = new THREE.Scene();
   list.forEach((Q, i) => {
     const look = Object.assign({}, Meta.look(), Q.look || {}); look.shape = Object.assign({}, DEFAULT_SHAPE, (Q.look || {}).shape);
-    const c3 = buildCharacter(look); c3.rotation.y = Q.yaw || 0; animateCharacter(c3, 0, 0, { preview: true }); if (Q.noArms) { const R = c3.userData.rig; R.armL.visible = R.armR.visible = false; if (R.gun) R.gun.visible = false; } sc.add(c3);
+    const c3 = compactCharacter(buildCharacter(look)); c3.rotation.y = Q.yaw || 0; animateCharacter(c3, 0, 0, { preview: true }); if (Q.noArms) { const R = c3.userData.rig; R.armL.visible = R.armR.visible = false; if (R.gun) R.gun.visible = false; } sc.add(c3);
     const hy = (c3.userData.rig.headY || 130) + 6 + (Q.dy || 0), cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(Q.dx || 0, hy + (Q.up || 0), Q.dist || 300); cam.lookAt(Q.dx || 0, hy, 0);
     lockR.render(sc, cam); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(c3);
     g.fillStyle = '#ffcd5a'; g.font = '15px sans-serif'; g.fillText(Q.label || '', (i % cols) * cw + 6, Math.floor(i / cols) * ch + 18);
@@ -1128,7 +1128,7 @@ function tickLineup(dt) {
   const n = list.length, gap = 170;
   list.forEach((p, i) => {
     const look = p.look || Meta.lookStr(), C = lineChars[i];
-    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = buildCharacter(parseLook(look)); lineScene.add(ch); lineChars[i] = { ch, look }; }
+    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = compactCharacter(buildCharacter(parseLook(look))); lineScene.add(ch); lineChars[i] = { ch, look }; }
     const ch = lineChars[i].ch; ch.position.set((i - (n - 1) / 2) * gap, 0, 0); ch.visible = true; lineChars[i].name = p.name; lineChars[i].me = p.me;
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;

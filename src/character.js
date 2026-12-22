@@ -1172,16 +1172,20 @@ export function animateCharacter(root, t, speed, opts = {}) {
   if (R && R.halo) { if (R.haloY === undefined) R.haloY = R.halo.position.y; R.halo.position.y = R.haloY + 2.5 * Math.sin(t * 2.2); }   // (NOTES 310) the halo bobs
   { const lt = R.lt, d = lt === undefined || t < lt || t - lt > 0.5 ? 0 : t - lt; R.ph = lt === undefined ? t * rate : (R.ph || 0) + d * rate; R.lt = t; }
   const w = R.ph, s = Math.sin(w), amp = 0.55 + 0.35 * k;
-  R.legL.rotation.x = s * amp * k; R.legR.rotation.x = -s * amp * k;
-  R.body.position.y = (R.hipY || 62) + Math.abs(Math.cos(w)) * 5 * k + Math.sin(t * 2.2) * 1.2 * (1 - k);
-  R.body.rotation.z = s * 0.05 * k; R.body.rotation.x = 0.08 * k;
+  // (NOTES 369) a gnome's walk: a waddle. The weight rolls over the standing foot, the other is picked up, the shoulders turn
+  // against the hips and the head stays level. Standing, it breathes, eases its weight from foot to foot and looks about.
+  const c = Math.cos(w), sd = R.seed === undefined ? (R.seed = Math.random() * 40) : R.seed, i = 1 - k, ts = t + sd;
+  if (R.legY === undefined) { R.legY = R.legL.position.y; R.legYR = R.legR.position.y; }
+  R.legL.rotation.x = s * amp * k; R.legR.rotation.x = -s * amp * k; R.legL.position.y = R.legY + Math.max(0, -c) * 7 * k; R.legR.position.y = R.legYR + Math.max(0, c) * 7 * k;
+  R.body.position.y = (R.hipY || 62) + Math.abs(s) * -3.5 * k + 3.5 * k + Math.sin(ts * 2.1) * 1.1 * i;
+  R.body.rotation.z = c * 0.1 * k + Math.sin(ts * 0.52) * 0.022 * i; R.body.rotation.x = 0.1 * k + Math.sin(ts * 2.1 - 0.6) * 0.012 * i; R.body.rotation.y = -s * 0.13 * k + Math.sin(ts * 0.37) * 0.04 * i;
   R.armL.rotation.x = opts.preview ? -0.15 + Math.sin(t * 1.6) * 0.06 - s * 0.6 * k : -0.9 + s * 0.12 * k; R.armL.rotation.z = opts.preview ? -0.12 : 0.35;
   R.armR.rotation.x = -1.25 + Math.sin(t * 2.2) * 0.03 + s * 0.08 * k; R.armR.rotation.z = -0.1;
   R.gun.rotation.x = 1.25;
   // at rest (the village's people): both arms hang easy at the sides, swinging a little, and nobody holds a gun
   if (opts.rest) { R.armL.rotation.x = 0.05 + Math.sin(t * 1.6) * 0.05 - s * 0.45 * k; R.armL.rotation.z = -0.16; R.armR.rotation.x = 0.05 + Math.sin(t * 1.6 + 1.3) * 0.05 + s * 0.45 * k; R.armR.rotation.z = 0.16; }
   if (R.gun && opts.rest) R.gun.visible = false;
-  R.head.rotation.y = opts.preview ? Math.sin(t * 0.7) * 0.25 : 0; R.head.rotation.z = Math.sin(t * 1.3) * 0.03 + s * 0.04 * k;
+  { const look = Math.tanh(3.2 * Math.sin(ts * 0.41) * Math.sin(ts * 0.173 + 1.1)) * 0.36 * i; R.head.rotation.y = (opts.preview ? look : look * 0.25) + s * 0.1 * k; R.head.rotation.z = Math.sin(ts * 1.3) * 0.025 * i - c * 0.075 * k; R.head.rotation.x = Math.sin(ts * 2.1 - 1.2) * 0.014 * i + (opts.preview ? Math.max(0, Math.sin(ts * 0.29)) ** 6 * 0.12 : 0); }
   if (R.cape) R.cape.rotation.x = 0.12 + k * 0.5 + Math.sin(t * 3) * 0.05;
   if (R.bird) R.bird.rotation.z = Math.sin(t * 3.1) * 0.08;
   if (R.prop) R.prop.rotation.y = t * 11;   // the propeller cap's propeller turns
@@ -1240,9 +1244,27 @@ export function unposeHeld(root) { const R = root.userData.rig; if (!R) return; 
 // 1,250 of the village's 1,500 calls a frame. Nothing moves a gnome but its groups (legs, arms, head, body, cape...), so
 // within each group the plain pieces are baked into one mesh: each piece's place and its colour go into the vertices.
 // Glowing, see-through and textured pieces, and anything the rig names directly, are left as they are.
-const GNOME_LOD = [[230, 0.5], [600, 1.1], [1300, 2.2], [2600, 4.5]];   // units apart at which corners merge: about a dot on the screen
+const GNOME_LOD = [[95, 0.3], [230, 0.55], [600, 1.1], [1300, 2.2], [2600, 4.5]];   // units apart at which corners merge: about a dot on the screen
 const cmats = new Map();
-function cmat(side) { if (!cmats.has(side)) { const m = toonMaterial({ rim: true, vcol: true }); m.side = side; cmats.set(side, m); } return cmats.get(side); }
+function cmat(side) { if (!cmats.has(side)) { const m = toonMaterial({ rim: true, vcol: true, cloth: true }); m.side = side; cmats.set(side, m); } return cmats.get(side); }
+// (NOTES 369) light that does not reach: the gnome as it stands is marked into a grid of cells, blurred near and wide, and each
+// corner looks out along its own face: under the hat, behind the beard, between the arm and the coat it is darker and warmer
+function shadeCorners(root) {
+  root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), M = new THREE.Matrix4(), v = new THREE.Vector3(), L = [], all = [], R = root.userData.rig || {}, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  const go = (o) => { if (!o.visible || o === R.gun || (R.held && o === R.held.holder)) return; if (o.isMesh && o.geometry.attributes.position && !o.material.transparent) { all.push(o); if (o.userData.compact) L.push(o); } for (const c of o.children) go(c); }; go(root); if (!L.length) return;
+  const P = all.map((m) => { const p = m.geometry.attributes.position, a = new Float32Array(p.count * 3); M.multiplyMatrices(inv, m.matrixWorld); const e = M.elements; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), j = i * 3; for (let k = 0; k < 3; k++) { const q = (a[j + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]); if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; } } return a; });
+  const C = 3.2, pad = 4, n = [0, 1, 2].map((k) => Math.min(110, Math.ceil((hi[k] - lo[k]) / C) + pad * 2 + 1)), [nx, ny, nz] = n, o = lo.map((q) => q - pad * C), g = new Float32Array(nx * ny * nz), ic = 1 / C;
+  for (let q = 0; q < P.length; q++) { const a = P[q], G = all[q].geometry, I = G.index ? G.index.array : null, F = G.userData.lod ? G.userData.lod[0][2] : I ? I.length : a.length / 3; const put = (x, y, z) => { const i = ((x - o[0]) * ic) | 0, j = ((y - o[1]) * ic) | 0, k = ((z - o[2]) * ic) | 0; if (i < nx && j < ny && k < nz && i >= 0 && j >= 0 && k >= 0) g[i + nx * (j + ny * k)] = 1; };
+    for (let i = 0; i < a.length; i += 3) put(a[i], a[i + 1], a[i + 2]);
+    for (let i = 0; i + 2 < F; i += 3) { const A = (I ? I[i] : i) * 3, B = (I ? I[i + 1] : i + 1) * 3, D = (I ? I[i + 2] : i + 2) * 3, l = Math.max(Math.abs(a[A] - a[B]) + Math.abs(a[A + 1] - a[B + 1]) + Math.abs(a[A + 2] - a[B + 2]), Math.abs(a[A] - a[D]) + Math.abs(a[A + 1] - a[D + 1]) + Math.abs(a[A + 2] - a[D + 2])); if (l < C * 1.2) continue; const m = Math.min(40, Math.ceil(l * ic)); for (let s = 0; s <= m; s++) for (let t = 0; s + t <= m; t++) { const e = s / m, f = t / m; put(a[A] + (a[B] - a[A]) * e + (a[D] - a[A]) * f, a[A + 1] + (a[B + 1] - a[A + 1]) * e + (a[D + 1] - a[A + 1]) * f, a[A + 2] + (a[B + 2] - a[A + 2]) * e + (a[D + 2] - a[A + 2]) * f); } } }
+  const line = new Float32Array(120), blur = (src, r) => { const b = src.slice(), w = 1 / (2 * r + 1); for (const [c, st, n1, s1, n2, s2] of [[nx, 1, ny, nx, nz, nx * ny], [ny, nx, nx, 1, nz, nx * ny], [nz, nx * ny, nx, 1, ny, nx]]) for (let y = 0; y < n2; y++) for (let x = 0; x < n1; x++) { const o0 = x * s1 + y * s2; for (let i = 0; i < c; i++) line[i] = b[o0 + i * st]; let sum = 0; for (let i = 0; i <= r && i < c; i++) sum += line[i]; for (let i = 0; i < c; i++) { b[o0 + i * st] = sum * w; if (i + r + 1 < c) sum += line[i + r + 1]; if (i - r >= 0) sum -= line[i - r]; } } return b; };
+  const near = blur(blur(g, 1), 1), wide = blur(blur(near, 2), 2), at = (f, x, y, z) => { x = (x - o[0]) * ic - 0.5; y = (y - o[1]) * ic - 0.5; z = (z - o[2]) * ic - 0.5; const i = x | 0, j = y | 0, k = z | 0; if (i < 0 || j < 0 || k < 0 || i + 1 >= nx || j + 1 >= ny || k + 1 >= nz) return 0; const u = x - i, w = y - j, t = z - k, b = i + nx * (j + ny * k), c = nx * ny; return (f[b] * (1 - u) + f[b + 1] * u) * (1 - w) * (1 - t) + (f[b + nx] * (1 - u) + f[b + nx + 1] * u) * w * (1 - t) + (f[b + c] * (1 - u) + f[b + c + 1] * u) * (1 - w) * t + (f[b + c + nx] * (1 - u) + f[b + c + nx + 1] * u) * w * t; };
+  const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (const m of L) { const a = P[all.indexOf(m)], N = m.geometry.attributes.normal, K = m.geometry.attributes.color.array; M.multiplyMatrices(inv, m.matrixWorld); const e = M.elements;
+    for (let i = 0; i < N.count; i++) { const j = i * 3, x = N.getX(i), y = N.getY(i), z = N.getZ(i), qx = e[0] * x + e[4] * y + e[8] * z, qy = e[1] * x + e[5] * y + e[9] * z, qz = e[2] * x + e[6] * y + e[10] * z, l = 1 / (Math.hypot(qx, qy, qz) || 1), d1 = C * 1.9 * l, d2 = C * 5 * l;
+      const s = (1 - 0.58 * ss(0.12, 0.5, at(near, a[j] + qx * d1, a[j + 1] + qy * d1, a[j + 2] + qz * d1))) * (1 - 0.45 * ss(0.05, 0.3, at(wide, a[j] + qx * d2, a[j + 1] + qy * d2, a[j + 2] + qz * d2)));
+      K[j] *= 0.5 + 0.5 * s; K[j + 1] *= 0.42 + 0.58 * s; K[j + 2] *= 0.44 + 0.56 * s; } m.geometry.attributes.color.needsUpdate = true; }
+}
 export function compactCharacter(root) {
   const T0 = performance.now();
   const R = root.userData.rig || {}, keep = new Set(Object.values(R).filter((o) => o && o.isMesh)), groups = [];
@@ -1264,7 +1286,6 @@ export function compactCharacter(root) {
       if (!buckets.has(M.side)) buckets.set(M.side, []); buckets.get(M.side).push(m);
     }
     for (const [side, L] of buckets) {
-      if (L.length < 2) continue;
       let nv = 0, ni = 0; for (const m of L) { const G0 = m.geometry; nv += G0.attributes.position.count; ni += G0.index ? G0.index.count : G0.attributes.position.count; }
       const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
       for (const m of L) {
@@ -1284,8 +1305,11 @@ export function compactCharacter(root) {
       for (const m of L) g.remove(m); g.add(mesh);
     }
   }
+  root.traverse((o) => { if (!o.isMesh || o.userData.compact) return; const M = o.material, u = M && M.uniforms; if (!u || !u.uColor || u.map || (u.uGlow && u.uGlow.value > 0) || M.transparent || !(M.defines && M.defines.LX_RIM) || M.defines.LX_CLOTH) return;   // what stays on its own (the rig moves it) still gets the cloth
+    const k = 'k' + u.uColor.value.getHexString() + M.side + (M.vertexColors ? 'v' : ''); if (!cmats.has(k)) { const m = toonMaterial({ rim: true, vcol: !!M.vertexColors, cloth: true }); m.side = M.side; m.uniforms.uColor.value.copy(u.uColor.value); cmats.set(k, m); } o.material = cmats.get(k); });
+  const T1 = performance.now(); try { shadeCorners(root); } catch (e) { /* as it was */ }
   root.traverse((o) => { if (o.isMesh) after++; });
-  root.userData.compact = [before, after]; if (typeof window !== 'undefined') window.__compactMs = (window.__compactMs || 0) + performance.now() - T0;
+  root.userData.compact = [before, after]; if (typeof window !== 'undefined') { window.__compactMs = (window.__compactMs || 0) + performance.now() - T0; window.__shadeMs = (window.__shadeMs || 0) + performance.now() - T1; }
   return root;
 }
 function M3col(m) { return m.material.uniforms.uColor.value; }

@@ -1403,8 +1403,8 @@ export class ViewModel {
     g.traverse((o) => {
       if (!o.isMesh) return;
       const src = o.material;
-      const key = src.uniforms.uColor.value.getHexString() + '|' + src.uniforms.uGlow.value;
-      if (!worldMats.has(key)) { const m = toonMaterial({ glow: src.uniforms.uGlow.value }); m.uniforms.uColor.value.copy(src.uniforms.uColor.value); worldMats.set(key, m); }
+      const mt = src.uniforms.uMetal && src.uniforms.uGlow.value < 0.01 && src.uniforms.uMetal.value > 0.45 ? src.uniforms.uMetal.value : 0, key = src.uniforms.uColor.value.getHexString() + '|' + src.uniforms.uGlow.value + '|' + mt;
+      if (!worldMats.has(key)) { const m = toonMaterial({ glow: src.uniforms.uGlow.value, metal: mt }); m.uniforms.uColor.value.copy(src.uniforms.uColor.value); worldMats.set(key, m); }
       o.material = worldMats.get(key);
     });
     g.position.set(0, 0, 0); g.quaternion.identity();

@@ -85,9 +85,9 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, cloth = false, metal = 0 } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
@@ -97,6 +97,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ; varying float vGr;
+      #ifdef LX_CLOTH
+        varying vec3 vP;
+      #endif
       #if defined(LX_LEAF) || defined(LX_WATER)
         attribute float aKind; varying float vKind;
       #endif
@@ -109,6 +112,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           vGr = 1.0;
         #endif
         vec4 p = vec4(position, 1.0); vJ = 0.5;
+        #ifdef LX_CLOTH
+          vP = position;
+        #endif
         vec3 n = normal;
         #ifdef USE_INSTANCING
           #ifdef LX_SURF
@@ -176,6 +182,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return smoothstep(0.2, 0.8, lit);
       }
       uniform vec4 uSurf; uniform vec3 uBlCap; uniform vec3 uBlFlesh; uniform vec3 uBlGlow; varying float vJ;
+      #ifdef LX_CLOTH
+      uniform highp sampler3D uRnd; varying vec3 vP;
+      float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
+      #endif
       #ifdef LX_SURF
       float sh31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
       // (NOTES 364) the noise is looked up, not worked out: one small block of random numbers. Smooth noise is one filtered look (it was eight sums), the nearest scattered point eight plain looks (it was a hundred)
@@ -267,6 +277,12 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         n = normalize(n + nBend);   // two-sided cloth, and sculpted shapes lit the same whichever way they are wound
         float ndl = dot(n, sunDir);
         float band = smoothstep(-0.03, 0.07, ndl);
+        #ifdef LX_CLOTH   // (NOTES 369) a gnome up close: cloth, felt and hair. Cloudy wear, fibres running down it, a soft turn from light to shade, fuzz at the edge
+          { float dc = distance(cameraPosition, vW), fine = 1.0 - smoothstep(260.0, 700.0, dc);
+            col *= 0.9 + 0.13 * svn(vP * 0.11 + 3.0) + 0.09 * svn(vP * 0.4);
+            if (fine > 0.0) col *= 1.0 + fine * ((svn(vec3(vP.x * 1.1, vP.y * 0.2, vP.z * 1.1)) - 0.5) * 0.17 + (svn(vP * 2.6) - 0.5) * 0.12);
+            band = smoothstep(-0.16, 0.2, ndl); float fz = 1.0 - max(0.0, dot(n, normalize(cameraPosition - vW))); col *= 1.0 + 0.32 * fz * fz * fz; }
+        #endif
         if (uLx.y > 0.0 && band > 0.0) {   // the sun's own shadows: hard-edged, and tinted like every other shaded face
           float e1, e2 = 0.0, lit = shLook(uShMap, uShMat, vW + n * 3.0, 0.0012, e1);
           if (e1 > 0.4) lit = mix(lit, shLook(uShMap2, uShMat2, vW + n * 9.0, 0.0022, e2), smoothstep(0.4, 0.49, e1));          // the close map hands over to the wide one before its own edge
@@ -277,6 +293,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0);
         c *= mix(1.0, litTint.a, top * band);
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        #ifdef LX_METAL   // (NOTES 369) bare metal shows what is round it: ground below, the pale far air, one bright band of sky
+          { vec3 r = reflect(normalize(vW - cameraPosition), n); float up = r.y; vec3 sky = mix(fogColor * 1.05 + 0.08, litTint.rgb * vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), env = mix(mix(vec3(0.17, 0.155, 0.13), vec3(0.42, 0.37, 0.3), smoothstep(-0.9, -0.05, up)), sky, smoothstep(-0.1, 0.12, up));
+            env += vec3(0.75, 0.72, 0.66) * smoothstep(0.3, 0.36, up) * (1.0 - smoothstep(0.5, 0.6, up)) * (0.35 + 0.65 * band); vec3 tint = mix(vec3(0.5), col / max(0.06, max(col.r, max(col.g, col.b))), 0.75);
+            c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, LX_METAL * 0.75); }
+        #endif
         c += col * lxBounce(n, band, fogColor);
         if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them
         #ifdef LX_RIM

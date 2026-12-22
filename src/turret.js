@@ -7,11 +7,12 @@ import { PRIM } from './world.js';
 import { ViewModel } from './viewmodel.js';
 import { gunSound } from './gunsound.js';
 import { Meta } from './meta.js';
+import { chamferBox, chamferRod } from './gunlook.js';
 import { MK, mkTag } from './netmesh.js';
 
-const mats = new Map();
-const mat = (hexc, glow = 0) => { const k = hexc + '|' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow }); m.uniforms.uColor.value.set(hexc); mats.set(k, m); } return mats.get(k); };
-const box = (parent, x, y, z, sx, sy, sz, col, glow = 0, geo = 0) => { const m = new THREE.Mesh(PRIM.GEOS[geo], mat(col, glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m; };
+const mats = new Map(), METALS = { 0x5a5f6b: 0.9, 0x2c2e35: 0.6, 0xc89e42: 1, 0xc87a3a: 1, 0x6b707c: 0.9, 0x868b96: 1, 0x3b3e47: 0.7, 0x8a8478: 0.4 };   // which of its colours are bare metal
+const mat = (hexc, glow = 0) => { const k = hexc + '|' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow, metal: glow > 0 ? 0 : METALS[hexc] || 0 }); m.uniforms.uColor.value.set(hexc); mats.set(k, m); } return mats.get(k); };
+const box = (parent, x, y, z, sx, sy, sz, col, glow = 0, geo = 0) => { const m = new THREE.Mesh((geo === 0 ? chamferBox(sx, sy, sz) : geo === 1 && sx === sz ? chamferRod(sx, sy) : null) || PRIM.GEOS[geo], mat(col, glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m; };
 const SENTRY = { name: 'Sentry Gun', dmg: 26, rate: 4, pellets: 1, range: 2200, mode: 'Hitscan', splash: 0, color: 0x9CCBFF, critBonus: 0, burn: 0, slow: 0, cls: 'SMG', rarity: 'Common', spread: 1.5 };
 
 export class Turret {
@@ -29,34 +30,34 @@ export class Turret {
     const HUB = 60, mids = [];
     for (let k = 0; k < 3; k++) {   // one leg straight back, two splayed forward
       const a = Math.PI / 2 + k * 2.0944 + Math.PI, cx = Math.cos(a), sz = Math.sin(a), top = [cx * 9, HUB - 2, sz * 9], knee = [cx * 36, 30, sz * 36], foot = [cx * 62, 5, sz * 62];
-      strut(G0, top, knee, 8, GUNMETAL); strut(G0, [cx * 31, 34, sz * 31], foot, 5.5, 0x5a5e68);   // the upper tube and the thinner one that slides out of it
+      strut(G0, top, knee, 8, GUNMETAL); strut(G0, [cx * 31, 34, sz * 31], foot, 5.5, 0x868b96);   // the upper tube and the thinner one that slides out of it
       const cl = box(G0, knee[0], knee[1], knee[2], 11, 5, 11, BRASS, 0, 1); cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(cx * 53, -55, sz * 53).normalize());   // its clamp
       box(G0, foot[0], 2.5, foot[2], 17, 5, 17, DARK, 0, 1); box(G0, foot[0] + cx * 5, 4, foot[2] + sz * 5, 5, 9, 5, DARK, 0, 3).rotation.x = Math.PI;   // the foot plate and its spike
-      box(G0, cx * 13, HUB - 3, sz * 13, 9, 9, 9, 0x454953, 0, 2);   // the knuckle it hangs from
+      box(G0, cx * 13, HUB - 3, sz * 13, 9, 9, 9, 0x6b707c, 0, 2);   // the knuckle it hangs from
       mids.push([cx * 24, 41, sz * 24]);
     }
-    for (let k = 0; k < 3; k++) strut(G0, mids[k], mids[(k + 1) % 3], 3, 0x5a5e68);   // braces, leg to leg
-    cylA(G0, 0, HUB, 0, 24, 12, 'y', GUNMETAL); torus(G0, 0, HUB + 6, 0, 25, 'y', BRASS); cylA(G0, 0, HUB + 13, 0, 11, 16, 'y', 0x454953);   // the socket head and the pintle
+    for (let k = 0; k < 3; k++) strut(G0, mids[k], mids[(k + 1) % 3], 3, 0x868b96);   // braces, leg to leg
+    cylA(G0, 0, HUB, 0, 24, 12, 'y', GUNMETAL); torus(G0, 0, HUB + 6, 0, 25, 'y', BRASS); cylA(G0, 0, HUB + 13, 0, 11, 16, 'y', 0x6b707c);   // the socket head and the pintle
     this.yawG = new THREE.Group(); this.yawG.position.y = 84; this.group.add(this.yawG);
     const Y = this.yawG;
     cylA(Y, 0, 0, 0, 34, 5, 'y', GUNMETAL); torus(Y, 0, 2.6, 0, 33, 'y', BRASS); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; box(Y, Math.cos(a) * 15, 3, Math.sin(a) * 15, 1.6, 1.2, 1.6, DARK); }   // the turntable, its ring, its bolts
-    for (const x of [-18, 18]) { box(Y, x, 13, 0, 4.5, 22, 20, 0x454953, 0, 7); cylA(Y, x, 22, 0, 20, 4.5, 'x', 0x454953); cylA(Y, x * 1.17, 22, 0, 9, 3, 'x', BRASS); box(Y, x * 1.26, 22, 0, 1.5, 4, 4, DARK, 0, 2); }   // the cheeks, rounded over the trunnions, and their caps
+    for (const x of [-18, 18]) { box(Y, x, 13, 0, 4.5, 22, 20, 0x6b707c, 0, 7); cylA(Y, x, 22, 0, 20, 4.5, 'x', 0x6b707c); cylA(Y, x * 1.17, 22, 0, 9, 3, 'x', BRASS); box(Y, x * 1.26, 22, 0, 1.5, 4, 4, DARK, 0, 2); }   // the cheeks, rounded over the trunnions, and their caps
     box(Y, 0, 3.5, -8, 36, 3, 5, GUNMETAL);   // the tie bar behind
     { const w = new THREE.Group(); w.position.set(25, 9, 9); Y.add(w); torus(w, 0, 0, 0, 13, 'x', BRASS); cylA(w, 0, 0, 0, 3.5, 4, 'x', DARK); box(w, 0, 0, 0, 1.4, 11, 1.4, BRASS); box(w, 0, 0, 0, 1.4, 1.4, 11, BRASS); cylA(w, 2.5, 5.5, 0, 2.4, 5, 'x', LEATHER); cylA(Y, 21.5, 9, 9, 3, 5, 'x', GUNMETAL); }   // the elevating wheel
     this.head = new THREE.Group(); this.head.position.y = 22; this.yawG.add(this.head);
     const H = this.head;
     cylA(H, 0, 0, 0, 7, 31, 'x', DARK);   // the trunnion pin, through the gun's middle
-    box(H, 0, 0, -10, 15, 17, 38, GUNMETAL, 0, 7); box(H, 0, 9, -10, 12.5, 2.4, 34, 0x454953, 0, 7); box(H, 0, 10.6, -22, 6, 1.4, 5, BRASS);   // the receiver, its top cover and the catch
+    box(H, 0, 0, -10, 15, 17, 38, GUNMETAL, 0, 7); box(H, 0, 9, -10, 12.5, 2.4, 34, 0x6b707c, 0, 7); box(H, 0, 10.6, -22, 6, 1.4, 5, BRASS);   // the receiver, its top cover and the catch
     for (const [y, z] of [[5, -24], [-5, -24], [5, 4], [-5, 4]]) for (const x of [-7.7, 7.7]) box(H, x, y, z, 1, 2, 2, BRASS, 0, 2);   // rivets
     box(H, 0, 1, 12, 20, 9, 9, DARK, 0, 7); box(H, -10.4, 1, 12, 1, 5, 6, 0x0c0c0e);   // the feed block, and the slot the belt goes in at
-    box(H, 9, -6, 6, 5, 7, 9, 0x2a2c33, 0, 7);   // the chute the empties drop from
+    box(H, 9, -6, 6, 5, 7, 9, 0x3b3e47, 0, 7);   // the chute the empties drop from
     for (const y of [-6.5, 6.5]) box(H, 0, y, -31, 17, 2.2, 7, DARK, 0, 7); for (const x of [-6, 6]) { cylA(H, x, 0, -33.5, 4.2, 12, 'y', LEATHER); for (const y of [-6.5, 6.5]) cylA(H, x, y, -33.5, 5, 1.6, 'y', BRASS); }   // the spade grips
     box(H, 0, 0, -31.5, 5, 5, 2.5, BRASS, 0, 7);   // the thumb trigger between them
     // the ammunition box hangs off the left cheek's side of the gun, and the belt climbs out of it into the feed
     box(H, -22, -9, 10, 15, 17, 26, 0x56704a, 0, 7); box(H, -22, 0.4, 10, 16, 2, 27, 0x47603c, 0, 7); box(H, -29.8, -6, 10, 0.8, 4, 6, BRASS); box(H, -22, -9, 23.2, 9, 5, 0.6, 0x47603c);
     for (let i = 0; i < 7; i++) { const t = i / 6, bx = -19 + t * 8.5, by = 2 + Math.sin(t * Math.PI) * 5.5 - t * 0.6; const r = cylA(H, bx, by, 12, 2.2, 7, 'z', BRASS); r.rotation.z = 0; box(H, bx, by, 15.8, 1.6, 1.6, 1.6, COPPER, 0, 3).rotation.x = Math.PI / 2; }
     // the sight: a hooded lens on the top cover (the light the turret looks with), and a stub of aerial
-    cylA(H, 0, 14.5, -6, 9, 10, 'z', DARK); torus(H, 0, 14.5, -0.6, 9, 'z', BRASS); box(H, 0, 10.6, -6, 6, 2, 8, 0x2a2c33);
+    cylA(H, 0, 14.5, -6, 9, 10, 'z', DARK); torus(H, 0, 14.5, -0.6, 9, 'z', BRASS); box(H, 0, 10.6, -6, 6, 2, 8, 0x3b3e47);
     this.eyeM = box(H, 0, 14.5, -0.4, 6.4, 6.4, 3, 0x6ec8ff, 1.2, 2);
     cylA(H, 5.4, 17, -20, 0.8, 14, 'y', DARK); box(H, 5.4, 24.5, -20, 2, 2, 2, 0xff5a3a, 1.4, 2);
     this.gunG = new THREE.Group(); this.gunG.position.set(0, 0, 0); this.head.add(this.gunG);
@@ -194,23 +195,23 @@ export function turretStats(P) {
 // the yoke turns (yawG), the head tips (head), and the business end (barrel) is built along +z and turned to face -z.
 const cylA = (parent, x, y, z, d, len, axis, col, glow = 0, geo = 1) => { const m = box(parent, x, y, z, d, len, d, col, glow, geo); if (axis === 'z') m.rotation.x = Math.PI / 2; else if (axis === 'x') m.rotation.z = Math.PI / 2; return m; };
 const torus = (parent, x, y, z, d, axis, col, glow = 0) => { const m = box(parent, x, y, z, d, d, d, col, glow, 8); if (axis === 'y') m.rotation.x = Math.PI / 2; else if (axis === 'x') m.rotation.y = Math.PI / 2; return m; };
-const GUNMETAL = 0x34373f, DARK = 0x1d1e23, BRASS = 0xb8923a, LEATHER = 0x5a3a24, COPPER = 0xc87a3a;
+const GUNMETAL = 0x5a5f6b, DARK = 0x2c2e35, BRASS = 0xc89e42, LEATHER = 0x5a3a24, COPPER = 0xc87a3a;
 export function turretBody() {
   const group = new THREE.Group(), arm = new THREE.Group(); group.add(arm);
   // the mount: a riveted plate strapped to the shoulder, a pedestal and a brass swivel ring
-  box(arm, 0, -6.4, 0.4, 12.5, 2.2, 11.5, GUNMETAL, 0, 7); box(arm, 0, -5.2, 0.4, 10.4, 0.5, 9.4, 0x454953, 0, 7);
+  box(arm, 0, -6.4, 0.4, 12.5, 2.2, 11.5, GUNMETAL, 0, 7); box(arm, 0, -5.2, 0.4, 10.4, 0.5, 9.4, 0x6b707c, 0, 7);
   for (const x of [-4.4, 4.4]) { box(arm, x, -8.6, 0.4, 1.6, 4.4, 10.6, LEATHER); box(arm, x, -6.6, -5.3, 2.2, 1.6, 0.5, BRASS); }
   for (const [x, z] of [[-5, -4], [5, -4], [-5, 4.8], [5, 4.8]]) box(arm, x, -5, z, 0.8, 0.8, 0.8, BRASS, 0, 2);
-  cylA(arm, 0, -3.6, 0, 5.6, 3, 'y', 0x454953); torus(arm, 0, -2.1, 0, 7.2, 'y', BRASS);
+  cylA(arm, 0, -3.6, 0, 5.6, 3, 'y', 0x6b707c); torus(arm, 0, -2.1, 0, 7.2, 'y', BRASS);
   const yawG = new THREE.Group(); arm.add(yawG);
   // the yoke: a turntable and two arms that hold the head on its trunnions
   cylA(yawG, 0, -1.2, 0, 7, 1.2, 'y', GUNMETAL);
   for (const x of [-4.5, 4.5]) { box(yawG, x, 1.4, 0.4, 1.3, 6, 4.6, GUNMETAL); cylA(yawG, x * 1.13, 2.5, 0, 2.6, 0.9, 'x', BRASS); }
   const head = new THREE.Group(); head.position.y = 2.5; yawG.add(head);
   // the head: an armoured box with a bevelled top, a lit sensor in a hood, a stub of aerial
-  box(head, 0, 0, 0.6, 7.2, 4.8, 9, GUNMETAL); box(head, 0, 2.7, 0.9, 6, 0.7, 7.6, 0x454953); box(head, 0, -2.6, 0.6, 6.4, 0.5, 8, DARK);
-  box(head, 0, 0.2, 5.1, 7.8, 5.4, 1.2, 0x2a2c33); for (const y of [-1.2, 0.4, 2]) box(head, 0, y, 5.8, 5.6, 0.5, 0.3, DARK);   // the back plate, louvred
-  const stripe = []; for (const x of [-3.7, 3.7]) { box(head, x, 0, 0.6, 0.3, 3.6, 7.4, 0x2a2c33); stripe.push(box(head, x * 1.03, 0.9, 0.6, 0.2, 0.7, 6.8, 0x6ec8ff, 0.5)); }
+  box(head, 0, 0, 0.6, 7.2, 4.8, 9, GUNMETAL); box(head, 0, 2.7, 0.9, 6, 0.7, 7.6, 0x6b707c); box(head, 0, -2.6, 0.6, 6.4, 0.5, 8, DARK);
+  box(head, 0, 0.2, 5.1, 7.8, 5.4, 1.2, 0x3b3e47); for (const y of [-1.2, 0.4, 2]) box(head, 0, y, 5.8, 5.6, 0.5, 0.3, DARK);   // the back plate, louvred
+  const stripe = []; for (const x of [-3.7, 3.7]) { box(head, x, 0, 0.6, 0.3, 3.6, 7.4, 0x3b3e47); stripe.push(box(head, x * 1.03, 0.9, 0.6, 0.2, 0.7, 6.8, 0x6ec8ff, 0.5)); }
   cylA(head, 0, 1.4, -4.1, 2.8, 1.2, 'z', DARK); const eye = box(head, 0, 1.4, -4.6, 1.7, 1.7, 1.7, 0x6ec8ff, 1.2, 2);
   cylA(head, -2.6, 4.6, 3.4, 0.3, 3.8, 'y', DARK); box(head, -2.6, 6.6, 3.4, 0.7, 0.7, 0.7, 0xff5a3a, 1.4, 2);
   const barrel = new THREE.Group(); barrel.rotation.y = Math.PI; barrel.position.z = -4.4; head.add(barrel);
@@ -255,7 +256,7 @@ export class ShoulderTurret {
     for (const m of b.arm.children) if (m !== b.yawG && m.position.y < -4.5) m.visible = false;
     // (NOTES 340) a boom from the swivel out past the right edge of the screen, back toward your shoulder: hung down out of the
     // corner the strut read as a pole in the air
-    { const s = box(b.arm, -16, -5.6, 5, 30, 2.6, 3, GUNMETAL, 0, 7); s.rotation.y = 0.35; s.rotation.z = 0.12;   /* (NOTES 346) out to the left: it rides the left shoulder now */ box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x454953, 0, 7); cylA(b.arm, -3.2, -5.4, 1.2, 3.2, 3.6, 'z', BRASS); }
+    { const s = box(b.arm, -16, -5.6, 5, 30, 2.6, 3, GUNMETAL, 0, 7); s.rotation.y = 0.35; s.rotation.z = 0.12;   /* (NOTES 346) out to the left: it rides the left shoulder now */ box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x6b707c, 0, 7); cylA(b.arm, -3.2, -5.4, 1.2, 3.2, 3.6, 'z', BRASS); }
   }
   dress(T) { if (this.typeId === T.id) return; this.typeId = T.id; dressTurret(this.barrel, T, this.stripe); }
   deploy(P) { const S = turretStats(P); this.t = S.time; this.cd = 0.3; this.dress(S.T); }
@@ -322,3 +323,5 @@ export class ShoulderTurret {
   }
   destroy() { this.host.remove(this.group); }
 }
+
+if (typeof window !== 'undefined') { window.__turretModel = turretModel; window.__Turret = Turret; }

@@ -994,7 +994,7 @@ export class Game {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     updateCamBasis(cam);
-    Eye.p.copy(cam.position); Eye.k = [1, 1.25, 1.6, 2, 2.6][this.perfLv || 0] || 1;
+    Eye.p.copy(cam.position); Eye.R = this.renderer; Eye.k = [1, 1.25, 1.6, 2, 2.6][this.perfLv || 0] || 1;
     if (this.world.tinyCull) this.world.tinyCull(cam.position, Eye.k);
     // dynamic sprite batches
     const B = this.fx.batches;
