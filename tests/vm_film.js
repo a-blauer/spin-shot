@@ -1,0 +1,7 @@
+const g=__dmh,P=g.player,vm=g.vm,D=g.descent;window.__dmhHold=true;__metaOff();g.godMode=true;D.setLevel(1);D.enter(1);g.tip=()=>{};g.hud.helpT=-5;__sim(120,{});document.getElementById('hud')&&(document.getElementById('hud').style.visibility='hidden');
+const Q=window.__film,cw=330,ch=250,N=Math.max(...Q.map(q=>q.f.length));const o=document.createElement('canvas');o.width=cw*N;o.height=ch*Q.length;const x=o.getContext('2d');const src=(g.renderer&&g.renderer.domElement)||document.querySelector('canvas');
+let r=0;for(const q of Q){for(const E of g.enemies){E.dead=true;E.remove=true}
+if(q.gun!==undefined){P.giveWeapon(q.gun);P.reloading=false;__sim(60);P.slot.ammo=q.left||0;P.slot.reserve=999;P.startReload();}else{P.giveWeapon(q.g||8);__sim(60);if(q.js)eval(q.js);else vm.cast(q.cast);}
+const dur=q.dur||(q.gun!==undefined?P.reloadDur:vm.cDur);let k0=0,i=0;for(const f of q.f){const k=Math.round(f*dur*60);if(k>k0)__sim(k-k0);k0=k;await new Promise(z=>requestAnimationFrame(z));await new Promise(z=>requestAnimationFrame(z));const W=src.width,H=src.height;x.drawImage(src,q.full?0:W*.3,q.full?0:H*.3,q.full?W:W*.7,q.full?H:H*.7,i*cw,r*ch,cw,ch);x.fillStyle='#fff';x.font='11px sans-serif';x.fillText(f.toFixed(3),i*cw+4,r*ch+ch-5);i++;}
+P.reloading=false;__sim(30);x.fillStyle='#fc6';x.font='14px sans-serif';x.fillText(q.label||q.cast||g.data.weapons[q.gun].name,5,r*ch+16);r++;}
+return o.toDataURL('image/jpeg',.85);

@@ -660,9 +660,13 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       const sk = (k) => shade(hc, k);
       sweepAB(hand, 'palm' + HKY, [[0, 8, 0], [0, 1, 0], [IN * 0.6, -6, 0]], (t) => [cprof([[0, 4.2], [0.5, 5], [1, 4.4]], t), cprof([[0, 6.6], [0.5, 8.6], [1, 8.4]], t)], () => hc, -1e9, 0.7);
       if (opts.open) {   // open: the fingers run on out of the palm, a little apart and barely curled; the thumb stands off the front edge
-        for (let k = 0; k < 4; k++) { const z = -6 + k * 4, len = k === 0 || k === 3 ? 0.86 : 1, sp = (k - 1.5) * 0.08;
-          sweepAB(hand, 'fo' + k + HKY, [[s * 0.6, -4.6, z], [s * 0.5, -9 * len, z + sp * 6], [IN * 0.6, -12.6 * len, z + sp * 11], [IN * 1.8, -14.6 * len, z + sp * 13]], (t) => [cprof([[0, 2.5], [1, 2.2]], t), cprof([[0, 2.3], [1, 2.1]], t)], () => sk(k % 2 ? 0.94 : 1), -1e9, 1); }
-        sweepAB(hand, 'to' + HKY, [[IN * 2, 3, 5.4], [IN * 3, -1, 9.6], [IN * 3.2, -5.4, 12.4]], (t) => [cprof([[0, 3], [1, 2.3]], t), cprof([[0, 2.8], [1, 2.2]], t)], () => hc, -1e9, 1);
+        // (NOTES 382) each finger bends at the knuckle and again halfway: joints, so a cast can grip, spread and flick them
+        const J = (R.fingers || (R.fingers = {}))[s < 0 ? 'L' : 'R'] = [];
+        for (let k = 0; k < 4; k++) { const z = -6 + k * 4, len = k === 0 || k === 3 ? 0.86 : 1, c = sk(k % 2 ? 0.94 : 1), a = grp(hand, s * 0.6, -4.6, z), l1 = 5.2 * len, b = grp(a, 0, -l1, 0);
+          sweepAB(a, 'fa' + k + HKY, [[0, 2.2, 0], [0, 0, 0], [0, -l1 * 0.6, 0], [0, -l1 - 0.6, 0]], (t) => [cprof([[0, 2.4], [0.4, 2.6], [1, 2.35]], t), cprof([[0, 2.2], [0.4, 2.4], [1, 2.2]], t)], () => c, -1e9, 1);
+          add(b, G.ball, c, 4.7, 4.7, 4.5, 0, 0, 0); sweepAB(b, 'fb' + k + HKY, [[0, 0.6, 0], [0, -2.4 * len, 0], [IN * 0.4, -5.4 * len, 0]], (t) => [cprof([[0, 2.35], [1, 2.1]], t), cprof([[0, 2.2], [1, 2]], t)], () => c, -1e9, 1);
+          a.userData.keep = b.userData.keep = true; J.push({ a, b, sp: (k - 1.5) }); }
+        const ta = grp(hand, IN * 2, 3, 5.4); ta.userData.keep = true; sweepAB(ta, 'ta' + HKY, [[0, 0, 0], [IN * 1, -4, 4.2], [IN * 1.2, -8.4, 7]], (t) => [cprof([[0, 3], [1, 2.3]], t), cprof([[0, 2.8], [1, 2.2]], t)], () => hc, -1e9, 1); J.push({ a: ta, thumb: true }); J.IN = IN;
       } else {
       for (let k = 0; k < 4; k++) { const z = -6 + k * 4, len = k === 0 || k === 3 ? 0.86 : 1;   // knuckle, down, curled under toward the palm
         sweepAB(hand, 'fg' + k + HKY, [[s * 0.6, -4.6, z], [s * 0.8, -9.6 * len, z], [IN * 2.6, -12.6 * len, z * 0.96], [IN * 5, -10.8 * len, z * 0.94]], (t) => [cprof([[0, 2.3], [1, 2]], t), cprof([[0, 2.1], [1, 1.9]], t)], () => sk(k % 2 ? 0.94 : 1), -1e9, 1); }

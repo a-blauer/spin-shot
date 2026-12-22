@@ -1738,7 +1738,7 @@ export class Player {
     if (this.grounded && !this.sliding && !this.dead) {
       this.bobPhase += dt * (5.5 + sp * 0.0105);
       const amp = clamp(sp / 640, 0, 1.5) * (1 - this.adsAlpha() * 0.8);
-      bobZ = -Math.abs(Math.cos(this.bobPhase)) * 2.2 * amp;
+      bobZ = -(0.5 + 0.5 * Math.cos(this.bobPhase * 2)) * 2.2 * amp;   // a round step, no point at the top of it
       bobRoll = Math.sin(this.bobPhase) * 0.35 * amp;
       this.footDist += sp * dt;
       if (this.footDist > (this.sprintHeld ? 260 : 210) && sp > 120) { this.footDist = 0; this.play('S_Step' + randInt(0, 3), 0.32, 1, 0.08); }
@@ -1751,7 +1751,7 @@ export class Player {
     this.camRoll = interpTo(this.camRoll, rollT, dt, 7);
     // the view settles in real time, so hit-stop slow motion does not let shake and kick pile up
     const rdt = Math.min(0.05, G.rawDt || dt);
-    { const ax = -this.camKick.x * 180 - this.camKickVel.x * 17, ay = -this.camKick.y * 180 - this.camKickVel.y * 17; this.camKickVel.x += ax * rdt; this.camKickVel.y += ay * rdt; this.camKick.x += this.camKickVel.x * rdt; this.camKick.y += this.camKickVel.y * rdt; }
+    for (let n = Math.max(1, Math.ceil(rdt * 240)), h = rdt / n, i = 0; i < n; i++) { const ax = -this.camKick.x * 180 - this.camKickVel.x * 17, ay = -this.camKick.y * 180 - this.camKickVel.y * 17; this.camKickVel.x += ax * h; this.camKickVel.y += ay * h; this.camKick.x += this.camKickVel.x * h; this.camKick.y += this.camKickVel.y * h; }
     this.shake = Math.max(0, this.shake - rdt * (3.2 + 3 * this.shake));
     this.shakeT += dt * 38;
     const sh = this.shake * this.shake * (G.settings.shake ?? 1);

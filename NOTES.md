@@ -3484,3 +3484,10 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Hats: `clothRing` now draws a curve through its profile points (all hats, cuffs, rims are smooth). Brims are a roll of felt, crowns sag and crease. Pot, visor, cap, bowler, top hat, sombrero, miner, fez, traffic cone, crown and all the boxy back pieces (bedroll, shotgun, guitar, cape, sack, shovel, tanks, tombstone, wings, snail), holsters, sash, champion belt, pouches and skulls are new shapes.
 - Glasses push the hat back so they show. Birds and pads sit on the body, not the arm, so they stay on the shoulder when it aims.
 - Triangles per gnome about as before (sweepAB uses fewer for small pieces). Piece pictures (`__cosPic`) reframed. Tests: /tmp-style sheets with `__lookSheet` + `__studio`; `__COS()` lists the pieces.
+
+## NOTES 382: smoother reloads, spells, melee and gunplay
+- viewmodel.js: `glide` (exact damped follow, any frame rate) and `keyAt` (a line through keyframes that does not stop at them). Every pose the gun moves to (`ext`, from add/addR) is followed with weight; in a reload the hand and all parts are followed together (`followParts`, HAND_LAG 0.05 s) and `cue` sounds wait for them (`now` = on the frame). What a broken-off reload leaves fades out. Measured over 14 guns: the hand's worst jolt per frame 2.44 -> 0.41, average halved.
+- The off hand changes holds with the forearm kept in line (`armTurn`). Shells come from just below the gate, not from the belt each time. Each class of gun is drawn from its own side (`ENTER`).
+- Casting: the spell always went off on the key press, so the hand now gets there in about 0.12 s and the rest is follow-through. Fingers have joints (character.js `R.fingers`, `fingers()`). castfx.js: light in the palm, ring of signs (Mage), motes, a wave of force; the arm is lit by it (`CASTL`).
+- Melee: `BladeTrail`, a ribbon through where the blade has been. Recoil: shots lean on the one before (`wob`), a slow give under held fire (`climb`), springs in fixed steps. The walk's bob has no point at the top.
+- Tests: /tmp smooth.js (jolt per gun), film2.js (frames of a reload/cast) copied to tests/.
