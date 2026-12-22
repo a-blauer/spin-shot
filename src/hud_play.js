@@ -15,7 +15,7 @@ import { ROMAN, attuneOf, temperOf } from './deeds.js';
 import { fmtTime } from './lastboard.js';
 import { LS_STEP } from './descent.js';
 
-export const C = { ink: '#1b121d', plate: 'rgba(27,18,29,0.74)', deep: 'rgba(27,18,29,0.9)', cream: '#fff2d6', dim: 'rgba(255,242,214,0.72)', faint: 'rgba(255,242,214,0.16)', red: '#e8432f', green: '#8fce46', gold: '#ffc93f', sky: '#62c4ff', spore: '#cdf58a' };
+export const C = { ink: '#1e150c', plate: 'rgba(24,17,9,0.74)', deep: 'rgba(24,17,9,0.9)', cream: '#fbeecf', dim: 'rgba(255,242,214,0.72)', faint: 'rgba(255,242,214,0.16)', red: '#cf3f2b', green: '#93bf3f', gold: '#f2bb3c', sky: '#62c4ff', spore: '#cdf58a' };
 const HEAD = '"Fraunces", Georgia, serif', BODY = '"Nunito", Arial, sans-serif';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), toCss = (c) => (typeof c === 'string' ? c : cssRGB(c));
 const back = (x) => { x = clamp(x, 0, 1) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; };   // in, a touch past, and settled
@@ -57,17 +57,17 @@ export const PLAY = {
   // one ability in the row: a coloured disc with its picture, a sweep while it recharges, its key above
   medal(cx, cy, r, o) {
     const g = this.g, S = this.S, T = Math.PI * 2; g.globalAlpha = o.dead ? 0.55 : 1;
-    g.beginPath(); g.arc(cx, cy + 4 * S, r + 5 * S, 0, T); g.fillStyle = 'rgba(27,18,29,0.55)'; g.fill(); g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, T); g.fillStyle = C.ink; g.fill();
+    g.beginPath(); g.arc(cx, cy + 4 * S, r + 5 * S, 0, T); g.fillStyle = 'rgba(24,17,9,0.55)'; g.fill(); g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, T); g.fillStyle = C.ink; g.fill();
     g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = o.col ? o.col : 'rgba(255,242,214,0.13)'; g.fill();
     if (o.col) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, T); g.clip(); g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.arc(cx, cy - r * 0.28, r * 1.04, 0, T); g.rect(cx + r * 2, cy - r * 2, -r * 4, r * 4); g.fill('evenodd'); g.restore(); }
     if (o.draw) o.draw(cx, cy, r);
-    if (o.left > 0) { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r + 0.5, -Math.PI / 2 + T * clamp(o.f, 0, 1), -Math.PI / 2 + T); g.closePath(); g.fillStyle = 'rgba(27,18,29,0.76)'; g.fill(); if (o.left >= 0.05) this.tx(o.left >= 3 ? `${Math.ceil(o.left)}` : o.left.toFixed(1), cx, cy + r * 0.32, 27, C.cream, 'center'); }
+    if (o.left > 0) { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r + 0.5, -Math.PI / 2 + T * clamp(o.f, 0, 1), -Math.PI / 2 + T); g.closePath(); g.fillStyle = 'rgba(24,17,9,0.76)'; g.fill(); if (o.left >= 0.05) this.tx(o.left >= 3 ? `${Math.ceil(o.left)}` : o.left.toFixed(1), cx, cy + r * 0.32, 27, C.cream, 'center'); }
     else if (o.col && !o.quiet) { g.beginPath(); g.arc(cx, cy, r - 1.5 * S, 0, T); g.lineWidth = 3 * S; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke(); }
     if (o.pop > 0) { const q = clamp(o.pop, 0, 1); g.beginPath(); g.arc(cx, cy, r + 5 * S + out(1 - q) * 18 * S, 0, T); g.lineWidth = 5 * S * q; g.strokeStyle = 'rgba(255,240,190,0.9)'; g.stroke(); }
     if (o.flash > 0) { g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = `rgba(255,252,238,${clamp(o.flash, 0, 0.9)})`; g.fill(); }
     if (o.deny) { g.beginPath(); g.arc(cx, cy, r + 2 * S, 0, T); g.lineWidth = 5 * S; g.strokeStyle = C.red; g.stroke(); }
     g.globalAlpha = 1; if (o.key) { const s = 21, w = Math.max(s * S, this.tw(o.key, s * 0.62) + s * S * 0.55); this.keycap(o.key, cx - w / 2, cy - r - 7 * S, s, o.dead ? 0.6 : 1); }
-    if (o.count !== undefined) { const t = `${o.count}`, q = 13 * S; g.beginPath(); g.arc(cx + r * 0.78, cy + r * 0.74, q + 3 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(cx + r * 0.78, cy + r * 0.74, q, 0, T); g.fillStyle = o.count ? C.cream : '#8a7f8c'; g.fill(); this.tx(t, cx + r * 0.78, cy + r * 0.74 + 6 * S, 17, C.ink, 'center', { ink: 0 }); }
+    if (o.count !== undefined) { const t = `${o.count}`, q = 13 * S; g.beginPath(); g.arc(cx + r * 0.78, cy + r * 0.74, q + 3 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(cx + r * 0.78, cy + r * 0.74, q, 0, T); g.fillStyle = o.count ? C.cream : '#af8b5c'; g.fill(); this.tx(t, cx + r * 0.78, cy + r * 0.74 + 6 * S, 17, C.ink, 'center', { ink: 0 }); }
   },
   // ---------------------------------------------------------------- messages: coming in
   toast(text, color = C.cream, icon = null) {
@@ -96,8 +96,8 @@ export const PLAY = {
     const a = clamp(Math.min(b.t / 0.12, (b.life - b.t) / 0.28), 0, 1), k = back(b.t / 0.34), size = b.big ? 58 : 38, y = (this.bossUp ? 176 : 92) * S + (b.big ? 26 * S : 0) - (1 - out(b.t / 0.3)) * 26 * S - (1 - clamp((b.life - b.t) / 0.28, 0, 1)) * 16 * S;
     let fs = size; const maxW = Math.min(W * 0.5, 980 * S); let tw = this.tw(b.text, fs, { head: true }); if (tw > maxW) { fs *= maxW / tw; tw = maxW; } const h = (b.big ? 92 : 62) * S, w = (tw + (b.big ? 110 : 76) * S) * (0.55 + 0.45 * k), x = (W - w) / 2, cy = y + h / 2;
     const dark = b.big ? C.red : b.color, cloth = (x0, y0, w0, h0) => { const n = 20 * S; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w0, y0); g.lineTo(x0 + w0 - n, y0 + h0 / 2); g.lineTo(x0 + w0, y0 + h0); g.lineTo(x0, y0 + h0); g.lineTo(x0 + n, y0 + h0 / 2); g.closePath(); };
-    g.globalAlpha = a; cloth(x - 5 * S, y + 1 * S, w + 10 * S, h + 8 * S); g.fillStyle = 'rgba(27,18,29,0.5)'; g.fill(); cloth(x, y, w, h); g.fillStyle = C.ink; g.fill(); g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = C.ink; g.stroke();
-    g.fillStyle = dark; g.globalAlpha = a * (b.big ? 1 : 0.9); g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(27,18,29,0.42)'; if (!b.big) g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x, y + h * 0.7, w, h); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x, y + 5 * S, w, 3 * S); g.fillRect(x, y + h - 8 * S, w, 3 * S); g.restore(); g.globalAlpha = 1;
+    g.globalAlpha = a; cloth(x - 5 * S, y + 1 * S, w + 10 * S, h + 8 * S); g.fillStyle = 'rgba(24,17,9,0.5)'; g.fill(); cloth(x, y, w, h); g.fillStyle = C.ink; g.fill(); g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = C.ink; g.stroke();
+    g.fillStyle = dark; g.globalAlpha = a * (b.big ? 1 : 0.9); g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(24,17,9,0.42)'; if (!b.big) g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x, y + h * 0.7, w, h); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x, y + 5 * S, w, 3 * S); g.fillRect(x, y + h - 8 * S, w, 3 * S); g.restore(); g.globalAlpha = 1;
     this.tx(b.text, W / 2, cy + fs * 0.33 * S, fs, C.cream, 'center', { head: true, a, ink: 0.16 });
     if (b.sub) { const L = this.lines(b.sub, 620 * S, 20), sa = a * clamp((b.t - 0.12) * 7, 0, 1), sw = Math.max(...L.map((l) => this.tw(l, 20))) + 44 * S, sh = (18 + L.length * 26) * S, sy = y + h + 12 * S; this.plate((W - sw) / 2, sy, sw, sh, { a: sa, r: 12 }); L.forEach((l, i) => this.tx(l, W / 2, sy + (28 + i * 26) * S, 20, C.cream, 'center', { a: sa, ink: 0 })); }
   },
@@ -137,7 +137,7 @@ export const PLAY = {
     if (game.range) { this.plate(x, y, 330 * S, 74 * S, { tab: C.gold }); this.tx('Training ground', x + 22 * S, y + 33 * S, 25, C.cream, 'left', { head: true, ink: 0 }); this.keycap('M', x + 22 * S, y + 54 * S, 20); this.tx('Range menu', x + 52 * S, y + 60 * S, 16, C.dim, 'left', { ink: 0 }); return; }
     const D = game.descent, LV = D && D.level, n = Math.max(0, LV ? LV.n : D ? Math.min(5, D.room) : game.round), P = game.player, cx = x + 46 * S, cy = y + 48 * S, r = 42 * S;
     // the badge: a toadstool's cap with the number on it
-    g.beginPath(); g.arc(cx, cy + 4 * S, r + 6 * S, 0, T); g.fillStyle = 'rgba(27,18,29,0.45)'; g.fill(); g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = this.roundFlash > 0 && Math.sin(this.time * 26) > 0 ? '#ff8a6a' : C.red; g.fill();
+    g.beginPath(); g.arc(cx, cy + 4 * S, r + 6 * S, 0, T); g.fillStyle = 'rgba(24,17,9,0.45)'; g.fill(); g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = this.roundFlash > 0 && Math.sin(this.time * 26) > 0 ? '#ff8a6a' : C.red; g.fill();
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, T); g.clip(); g.fillStyle = 'rgba(0,0,0,0.17)'; g.fillRect(cx - r, cy + r * 0.45, r * 2, r); g.fillStyle = 'rgba(255,242,214,0.9)'; for (const [dx, dy, q] of [[-0.78, -0.42, 0.24], [0.72, -0.62, 0.2], [0.94, 0.16, 0.2], [-0.62, 0.86, 0.22], [0.1, -0.98, 0.18], [0.52, 0.94, 0.16]]) { g.beginPath(); g.arc(cx + dx * r, cy + dy * r, q * r, 0, T); g.fill(); } g.restore();
     const num = `${n}`; this.tx(num, cx, cy + (num.length > 1 ? 15 : 18) * S, num.length > 1 ? 44 : 52, C.cream, 'center', { head: true });
     let name = '', tag = diff().name; if (game.final && (game.final.active || game.final.gate)) name = calm(game.final.active ? game.map.final.arena : game.map.final.open); else if (game.phase === 'Round') name = LV ? LV.name : `${game.remaining()} left`; else if (game.phase === 'PreGame') name = `Starts in ${Math.ceil(game.phaseTimer)}`; else if (game.phase === 'Intermission') name = D ? (LV ? 'The way home is open' : 'Clear. Go on when ready') : `Next round in ${Math.ceil(game.phaseTimer)}`; else if (game.phase === 'Casino') name = `Break ${Math.ceil(game.phaseTimer)}`;
@@ -182,7 +182,7 @@ export const PLAY = {
     const rs = am ? am[1] : `${Sl.reserve}`, main = am ? am[0] : `${Sl.ammo}`, rw = this.tw(rs, am ? 18 : 28), col = Sl.ammo === 0 && !am ? C.red : low && !am ? C.gold : C.cream, ms = (am ? 52 : 74) * (1 + 0.05 * this.amK), mw = this.tw(main, am ? 52 : 74);
     const n = am ? 0 : Math.min(mag, 40), pw = n ? Math.min(12 * S, (250 * S) / n) : 0, wdt = Math.max(300 * S, mw + rw + 60 * S);
     // a soft shade behind, no box
-    { const gr = g.createRadialGradient(x - 90 * S, y - 20 * S, 0, x - 90 * S, y - 20 * S, 330 * S); gr.addColorStop(0, 'rgba(27,18,29,0.5)'); gr.addColorStop(1, 'rgba(27,18,29,0)'); g.fillStyle = gr; g.fillRect(x - 440 * S, y - 240 * S, 480 * S, 330 * S); } void wdt;
+    { const gr = g.createRadialGradient(x - 90 * S, y - 20 * S, 0, x - 90 * S, y - 20 * S, 330 * S); gr.addColorStop(0, 'rgba(24,17,9,0.5)'); gr.addColorStop(1, 'rgba(24,17,9,0)'); g.fillStyle = gr; g.fillRect(x - 440 * S, y - 240 * S, 480 * S, 330 * S); } void wdt;
     this.tx(rs, x, y, am ? 18 : 28, C.dim, 'right'); if (!am) { g.fillStyle = C.dim; } this.tx(main, x - rw - 14 * S, y, ms, col, 'right', { ink: 0.15 });
     const fill = Math.round((Sl.ammo / mag) * n); for (let i = 0; i < n; i++) { const qx = x - (i + 1) * pw, q = Math.max(3 * S, pw - 4 * S); this.rrect(qx - 1.5 * S, y + 14 * S, q + 3 * S, 17 * S, q); g.fillStyle = C.ink; g.fill(); this.rrect(qx, y + 15.5 * S, q, 14 * S, q); g.fillStyle = i < fill ? (low ? C.gold : C.cream) : 'rgba(255,242,214,0.17)'; g.fill(); }
     this.tx(Wd.name, x, y - 84 * S, 28, RARITY_HEX[Wd.rarity], 'right', { head: true });
@@ -213,7 +213,7 @@ export const PLAY = {
   },
   glyph(k, x, y, r) {
     const g = this.g; g.fillStyle = g.strokeStyle = '#fffaf0'; g.lineCap = 'round'; g.lineJoin = 'round';
-    if (k === 'bomb') { g.beginPath(); g.arc(x - r * 0.06, y + r * 0.14, r * 0.42, 0, 7); g.fill(); g.save(); g.translate(x + r * 0.22, y - r * 0.22); g.rotate(0.75); g.fillRect(-r * 0.13, -r * 0.16, r * 0.26, r * 0.22); g.restore(); g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(x + r * 0.3, y - r * 0.3); g.quadraticCurveTo(x + r * 0.42, y - r * 0.62, x + r * 0.62, y - r * 0.5); g.stroke(); g.beginPath(); g.arc(x + r * 0.64, y - r * 0.5, r * 0.1, 0, 7); g.fill(); g.fillStyle = 'rgba(27,18,29,0.35)'; g.beginPath(); g.arc(x - r * 0.18, y + r * 0.02, r * 0.11, 0, 7); g.fill(); }
+    if (k === 'bomb') { g.beginPath(); g.arc(x - r * 0.06, y + r * 0.14, r * 0.42, 0, 7); g.fill(); g.save(); g.translate(x + r * 0.22, y - r * 0.22); g.rotate(0.75); g.fillRect(-r * 0.13, -r * 0.16, r * 0.26, r * 0.22); g.restore(); g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(x + r * 0.3, y - r * 0.3); g.quadraticCurveTo(x + r * 0.42, y - r * 0.62, x + r * 0.62, y - r * 0.5); g.stroke(); g.beginPath(); g.arc(x + r * 0.64, y - r * 0.5, r * 0.1, 0, 7); g.fill(); g.fillStyle = 'rgba(24,17,9,0.35)'; g.beginPath(); g.arc(x - r * 0.18, y + r * 0.02, r * 0.11, 0, 7); g.fill(); }
     else { g.beginPath(); g.arc(x - r * 0.42, y, r * 0.17, 0, 7); g.fill(); for (const [q, w] of [[0.42, 0.13], [0.72, 0.12], [1.02, 0.1]]) { g.lineWidth = r * w; g.beginPath(); g.arc(x - r * 0.5, y, r * q, -0.72, 0.72); g.stroke(); } }
     g.lineCap = 'butt';
   },
@@ -229,13 +229,13 @@ export const PLAY = {
     this.tube(x, y, w, h, f, col, { a, trail: this.bossTrail, trough: 'rgba(80,22,30,0.8)', marks }); const fl = this.bossAct && this.bossAct.t < 0.35 ? 1 - this.bossAct.t / 0.35 : 0; if (fl > 0) { this.rrect(x, y, w, h, h / 2); g.fillStyle = `rgba(255,255,255,${0.7 * fl})`; g.fill(); }
     const nm = (B.boss && B.boss.name) || B.displayName(), tn = T && T.boss ? T.boss.name : ''; this.tx(nm, tn || B.raidClock != null ? x + 8 * S : W / 2, y - 14 * S, 30, C.cream, tn || B.raidClock != null ? 'left' : 'center', { head: true, a });
     if (B.raidClock != null) { const c = Math.max(0, B.raidClock); this.tx(`${Math.floor(c / 60)}:${String(Math.floor(c % 60)).padStart(2, '0')}`, x + w - 8 * S, y - 14 * S, 27, B.raidClockCol || C.cream, 'right', { a }); }
-    let sy = y + h + 32 * S; if (T) { this.tube(x + 30 * S, y + h + 11 * S, w - 60 * S, 11 * S, T.health / T.maxHealth, T.dead || T.finalInv > 0 || T.health < T.maxHealth * 0.02 ? '#7a6a74' : T.raidOpen ? C.gold : C.red, { a, trough: 'rgba(80,22,30,0.8)' }); if (B.raidClock == null) this.tx(tn, x + w - 8 * S, y - 14 * S, 24, C.cream, 'right', { head: true, a: a * 0.9 }); sy += 20 * S; }
+    let sy = y + h + 32 * S; if (T) { this.tube(x + 30 * S, y + h + 11 * S, w - 60 * S, 11 * S, T.health / T.maxHealth, T.dead || T.finalInv > 0 || T.health < T.maxHealth * 0.02 ? '#99724b' : T.raidOpen ? C.gold : C.red, { a, trough: 'rgba(80,22,30,0.8)' }); if (B.raidClock == null) this.tx(tn, x + w - 8 * S, y - 14 * S, 24, C.cream, 'right', { head: true, a: a * 0.9 }); sy += 20 * S; }
     const say = B.raidSay != null ? B.raidSay : B.phaseT > 0 ? 'It roars. Pour it on' : B.ward > 0 ? 'Warded. Kill the wisps to break it' : B.exposedT > 0 ? 'Staggered. Hit it now' : B.bossAttack >= 0 ? ATTACK_LABEL[B.attackName()] : ''; if (say) this.tx(calm(say), W / 2, sy, 21, B.ward > 0 ? '#a8dcff' : B.exposedT > 0 || B.phaseT > 0 ? C.gold : '#ffc4ae', 'center', { a });
   },
   drawBossCards(W, H, S, dt) {
     const g = this.g; if (this.bossDown) { this.bossIntro = null; this.bossAct = null; } if ((this.bossIntro || this.bossDown) && this.ann) this.ann.length = 0; const A = this.bossAct; if (A) { A.t += dt; if (A.t > 0.5) this.bossAct = null; }
     // a boss comes in: a band under its bar, up where it does not hide the fight
-    const band = (t, L, top, big, small, col) => { const a = clamp(Math.min(t / 0.18, (L - t) / 0.35), 0, 1), k = out(t / 0.4), y = top, h = (small ? 124 : 96) * S; g.globalAlpha = a; const gr = g.createLinearGradient(W * (0.5 - 0.3 * k), 0, W * (0.5 + 0.3 * k), 0); gr.addColorStop(0, 'rgba(27,18,29,0)'); gr.addColorStop(0.25, 'rgba(27,18,29,0.8)'); gr.addColorStop(0.75, 'rgba(27,18,29,0.8)'); gr.addColorStop(1, 'rgba(27,18,29,0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); g.globalAlpha = 1; const sc = 1 + 0.25 * (1 - out(t / 0.22)); this.tx(big, W / 2, y + (66 + 6 * sc) * S, 62 * sc, col, 'center', { head: true, a, ink: 0.14 }); if (small) this.tx(small, W / 2, y + 106 * S, 21, C.cream, 'center', { a: a * clamp((t - 0.25) * 4, 0, 1) }); };
+    const band = (t, L, top, big, small, col) => { const a = clamp(Math.min(t / 0.18, (L - t) / 0.35), 0, 1), k = out(t / 0.4), y = top, h = (small ? 124 : 96) * S; g.globalAlpha = a; const gr = g.createLinearGradient(W * (0.5 - 0.3 * k), 0, W * (0.5 + 0.3 * k), 0); gr.addColorStop(0, 'rgba(24,17,9,0)'); gr.addColorStop(0.25, 'rgba(24,17,9,0.8)'); gr.addColorStop(0.75, 'rgba(24,17,9,0.8)'); gr.addColorStop(1, 'rgba(24,17,9,0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); g.globalAlpha = 1; const sc = 1 + 0.25 * (1 - out(t / 0.22)); this.tx(big, W / 2, y + (66 + 6 * sc) * S, 62 * sc, col, 'center', { head: true, a, ink: 0.14 }); if (small) this.tx(small, W / 2, y + 106 * S, 21, C.cream, 'center', { a: a * clamp((t - 0.25) * 4, 0, 1) }); };
     const I = this.bossIntro; if (I) { I.t += dt; const L = 2.9; if (I.t > L) this.bossIntro = null; else band(I.t, L, 128 * S, I.name, I.title || I.desc || '', '#ff6a50'); }
     const D = this.bossDown; if (D) { D.t += dt; const L = 2.9; if (D.t > L) this.bossDown = null; else band(D.t, L, 96 * S, 'Defeated', D.name, C.gold); }
   },
@@ -250,7 +250,7 @@ export const PLAY = {
   },
   drawTeam(game, W, H, S) {   // your party: names and health, under your level
     const T = game.net.team(); let y = (game.descent && game.descent.ls ? 190 : 168) * S; const x = 36 * S, w = 250 * S; if (game.net.code) { this.tx(`Lobby ${game.net.code}`, x + 4 * S, y - 10 * S, 15, C.dim, 'left', { small: true }); }
-    for (const m of T) { this.plate(x, y, w, 50 * S, { r: 12, tab: m.dead ? '#7a6a74' : C.sky }); this.tx(m.name + (m.dead ? '  (down)' : ''), x + 20 * S, y + 23 * S, 18, m.dead ? '#a89aa2' : C.cream, 'left', { ink: 0 }); this.tube(x + 22 * S, y + 33 * S, w - 44 * S, 7 * S, m.dead ? 0 : m.hp, m.hp > 0.35 ? C.green : C.red); y += 58 * S; }
+    for (const m of T) { this.plate(x, y, w, 50 * S, { r: 12, tab: m.dead ? '#99724b' : C.sky }); this.tx(m.name + (m.dead ? '  (down)' : ''), x + 20 * S, y + 23 * S, 18, m.dead ? '#bda585' : C.cream, 'left', { ink: 0 }); this.tube(x + 22 * S, y + 33 * S, w - 44 * S, 7 * S, m.dead ? 0 : m.hp, m.hp > 0.35 ? C.green : C.red); y += 58 * S; }
   },
   drawCornerShade() {},
 };

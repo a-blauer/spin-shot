@@ -3504,3 +3504,13 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 384. The Mutation Bench opens again
 - Since NOTES 363 the bench failed to draw for any gun or class with a mod fitted: it still called `Meta.greater`, which that change removed. Fixed. `tests/menus.py` now opens every window with a mid-game save and prints page errors; run it after any menu or meta change.
+
+## 385. The menus, made again
+- `menu_shell.js`: one menu for the village. Eight tabs (Play, Mods, Training, Jeweler, Lectern, Wardrobe, Records, Settings) over one window that is always in the same place. Tab opens it anywhere in town, Q and E go along the tabs, 1 to 8 jump, Esc closes. A stall opens the same menu on its own tab. A shut tab says which level opens it. `HUB`, `hubGo`, `hubHide` in main.js; `body.hub` in the CSS.
+- Colours (the user's call: earthy, not purple): wood windows, dark bark wells, moss for anything you click, parchment for what is picked, toadstool red for the tab and Play, honey for notes. Cards to read are lighter wood. The HUD's ink is bark too.
+- Play: all 24 levels on one screen, a region to a row, the picked one beside them, your loadout along the bottom. You can start from here. The party is a panel behind "Play with friends".
+- Loadout: class, guns and what you take, side by side. Mods: guns or classes on the left (loadout first), the mods you own in the middle (filters by kind, fitted ones first, one line for those left to find), the gun with its sockets on the right.
+- Wardrobe and the clothes book are one page (`WARD`, `renderLocker`): slots on the left with what you wear, every piece on the right. Click one you own to wear it; click one you have not found to try it on the figure and see where it drops (`lockTry`).
+- Training, Lectern, Settings, level clear and unlock windows laid out side by side, with the main button always in view.
+- New pictures of all 24 levels (`tests/maps.py` views p1 to p3, Behemoths from a fight).
+- Tests: `tests/menus.py`, `tests/menu_flow.py` (keys).

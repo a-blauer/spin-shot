@@ -23,7 +23,7 @@ import { fmtTime, lbOn } from './lastboard.js';
 import { PLAY, C, calm } from './hud_play.js';
 const CALM = new Map(), quietCase = (s) => { s = String(s); let c = CALM.get(s); if (c === undefined) { if (CALM.size > 3000) CALM.clear(); c = s !== s.toUpperCase() || !/[A-Z]{3}/.test(s) ? s : calm(s); CALM.set(s, c); } return c; };   // nothing on the screen shouts
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
-const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(33,22,35,0.93)';
+const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(38,27,16,0.94)';
 const F_BIG = '"Big Shoulders Display", Impact, "Arial Narrow", sans-serif';
 const F_TXT = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 // the village's own type: a soft storybook serif and a rounded sans (every HUD line drawn there uses these instead)
@@ -87,7 +87,7 @@ export class Hud {
   }
   panel(x, y, w, h, border = GOLD, fill = PANEL, notch = 10) {   // (NOTES 383) a rounded plate, inked round, with its colour as a line inside
     const g = this.g, S = this.S || 1, r = Math.min(18 * S, h / 3); void notch;
-    this.rrect(x, y + 4 * S, w, h, r); g.fillStyle = 'rgba(27,18,29,0.45)'; g.fill(); this.rrect(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.lineWidth = 4 * S; g.strokeStyle = '#1b121d'; g.stroke();
+    this.rrect(x, y + 4 * S, w, h, r); g.fillStyle = 'rgba(24,17,9,0.45)'; g.fill(); this.rrect(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.lineWidth = 4 * S; g.strokeStyle = '#1e150c'; g.stroke();
     if (border) { this.rrect(x + 3 * S, y + 3 * S, w - 6 * S, h - 6 * S, r - 2 * S); g.lineWidth = 2 * S; g.strokeStyle = border; g.stroke(); }
   }
   bar(x, y, w, h, frac, color, back = 'rgba(0,0,0,0.55)', segs = 0) { const m = []; for (let i = 1; i < segs; i++) m.push(i / segs); this.tube(x, y, w, h, frac, color, { trough: back, marks: m }); }
@@ -270,7 +270,7 @@ export class Hud {
       if (RG) this.drawRangeHud(game, P, W, H, S, dt);   // (NOTES 323) the Firing Range: your gun, its sights and the damage count
       else { g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(W / 2, H / 2, 3 * S, 0, Math.PI * 2); g.fill(); }   // a small dot in the middle
       this.drawPrompt(game, P, W, H, S);
-      this.keyRow(RG ? [['Left click', 'Shoot'], ['Right click', 'Aim'], ['R', 'Reload'], ['Wheel', 'Change gun']] : [['WASD', 'Walk'], ['Space', 'Jump'], ['Shift', 'Dash'], ['E', 'Use'], ['Esc', 'Menu']], W / 2, H - 38 * S);
+      this.keyRow(RG ? [['Left click', 'Shoot'], ['Right click', 'Aim'], ['R', 'Reload'], ['Wheel', 'Change gun']] : [['WASD', 'Walk'], ['Space', 'Jump'], ['Shift', 'Dash'], ['F', 'Use'], ['Tab', 'Menu']], W / 2, H - 38 * S);
     }
     this.drawTip(dt, W, H, S, busy);
     this.drawBanners(dt, W, H, S, busy, busy);
@@ -900,7 +900,7 @@ export class Hud {
         return;
       } }
     const t = game.time - (game.deathTime || game.time);
-    g.fillStyle = `rgba(44,14,26,${clamp(t * 0.6, 0, 0.82)})`; g.fillRect(0, 0, W, H);
+    g.fillStyle = `rgba(48,18,10,${clamp(t * 0.6, 0, 0.82)})`; g.fillRect(0, 0, W, H);
     if (t < 0.8) return;
     const a = clamp((t - 0.8) * 2, 0, 1);
     const cy = H * 0.38; let hintY = cy + 388 * S;

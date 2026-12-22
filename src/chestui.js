@@ -6,15 +6,15 @@
 import { SPELL, SPELL_RARITY, spellHex, spellSvg, spellCd, cdText, CLASS_HEX, CLASS_NAME } from './spells.js';
 
 const CSS = `
-#ichest { display:none; position:fixed; inset:0; z-index:9; cursor:default; color:#ece6dc; font-family:"Barlow Condensed",sans-serif; user-select:none; touch-action:none;
-  background:radial-gradient(ellipse at 50% 40%, rgba(46,34,24,.94), rgba(8,6,6,.97) 72%); }
+#ichest { display:none; position:fixed; inset:0; z-index:9; cursor:default; color:#ece6dc; font-family:"Nunito", sans-serif; user-select:none; touch-action:none;
+  background:radial-gradient(ellipse at 50% 40%, rgba(38,48,24,.94), rgba(8,6,6,.97) 72%); }
 #ichest .cw { position:absolute; inset:5vh 4vw; display:flex; flex-direction:column; align-items:center; gap:2.2vh; }
 #ichest .ch { display:flex; align-items:center; gap:14px; width:min(1180px,100%); border-bottom:2px solid rgba(232,190,110,.35); padding-bottom:10px; }
-#ichest .ch h1 { margin:0; font:400 44px "Big Shoulders Display"; letter-spacing:3px; color:#f0c46a; line-height:1; }
+#ichest .ch h1 { margin:0; font:400 44px "Fraunces";  color:#f0c46a; line-height:1; }
 #ichest .ch p { flex:1; margin:0; font-size:20px; color:#c2b6a4; line-height:1.25; }
 #ichest .ch p b { color:#ffe08a; font-weight:700; }
 #ichest .q { width:34px; height:34px; border-radius:50%; border:2px solid rgba(240,196,106,.6); background:transparent; color:#f0c46a; font:700 20px "Barlow Condensed"; cursor:pointer; }
-#ichest .q.on { background:#f0c46a; color:#1a120a; }
+#ichest .q.on { background:#f0c46a; color:#251c12; }
 #ichest .help { width:min(1180px,100%); background:rgba(0,0,0,.4); border:1px solid rgba(240,196,106,.25); border-radius:8px; padding:10px 16px; font-size:18px; color:#d8cdbb; line-height:1.35; }
 #ichest .cards { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:22px; width:min(1180px,100%); flex:1; min-height:0; align-items:stretch; }
 #ichest .cards.four { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; }
@@ -27,24 +27,24 @@ const CSS = `
 #ichest .card.empty { cursor:default; border-style:dashed; opacity:.6; }
 @keyframes itook { 0% { transform:translateY(-6px) scale(1); } 40% { transform:translateY(-14px) scale(1.04); filter:brightness(1.5); } 100% { transform:translateY(-6px) scale(1); } }
 #ichest .key { position:absolute; top:10px; left:12px; width:30px; height:30px; border-radius:6px; background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.2); font:700 18px "Barlow Condensed"; line-height:28px; color:#e9dfcf; }
-#ichest .tag { position:absolute; top:12px; right:12px; font:700 14px "Barlow Condensed"; letter-spacing:1px; padding:2px 9px; border-radius:10px; }
+#ichest .tag { position:absolute; top:12px; right:12px; font:700 14px "Barlow Condensed";  padding:2px 9px; border-radius:10px; }
 #ichest .tag.new { background:rgba(255,255,255,.12); color:#e9dfcf; }
-#ichest .tag.up { background:#ffd36a; color:#1a120a; }
+#ichest .tag.up { background:#ffd36a; color:#251c12; }
 #ichest .med { --m:clamp(78px, 9vw, 120px); width:var(--m); height:var(--m); flex:none; border-radius:50%; background:radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--c) 70%, white), var(--c) 55%, color-mix(in srgb, var(--c) 55%, black));
   display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 5px rgba(0,0,0,.45), 0 0 0 7px color-mix(in srgb, var(--c) 60%, transparent), 0 0 34px color-mix(in srgb, var(--c) 45%, transparent); margin-top:8px; }
 #ichest .four .med { --m:clamp(60px, 6.5vw, 92px); }
 #ichest .med svg { width:62%; height:62%; }
-#ichest .card h2 { margin:4px 0 0; font:400 34px "Big Shoulders Display"; letter-spacing:1px; color:#fff4e2; line-height:1; }
+#ichest .card h2 { margin:4px 0 0; font:400 34px "Fraunces";  color:#fff4e2; line-height:1; }
 #ichest .four .card h2 { font-size:28px; }
-#ichest .rar { font:700 16px "Barlow Condensed"; letter-spacing:2px; color:var(--c); }
+#ichest .rar { font:700 16px "Barlow Condensed";  color:var(--c); }
 #ichest .rar i { font-style:normal; color:var(--k); margin-left:8px; }
-#ichest .kind { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; font:700 15px "Barlow Condensed"; letter-spacing:1px; }
+#ichest .kind { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; font:700 15px "Barlow Condensed";  }
 #ichest .kind span { padding:2px 9px; border-radius:9px; background:rgba(255,255,255,.1); color:#e9dfcf; }
 #ichest .kind span.pas { background:rgba(150,210,255,.16); color:#bfe3ff; }
 #ichest .now { font-size:21px; line-height:1.3; color:#efe6d6; max-width:34ch; }
 #ichest .now.dim { color:#9d9384; font-size:17px; }
 #ichest .full { margin-top:auto; width:100%; border-top:1px solid rgba(255,255,255,.12); padding-top:10px; font-size:17px; line-height:1.3; color:#a99f90; }
-#ichest .full b { display:block; font:700 14px "Barlow Condensed"; letter-spacing:1.5px; color:#ffd36a; margin-bottom:2px; }
+#ichest .full b { display:block; font:700 14px "Barlow Condensed";  color:#ffd36a; margin-bottom:2px; }
 #ichest .card.upc .full { color:#fff1d0; font-size:20px; }
 #ichest .foot { display:flex; align-items:center; gap:14px; width:min(1180px,100%); }
 #ichest .mine { flex:1; display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:17px; color:#9d9384; }
@@ -52,9 +52,9 @@ const CSS = `
 #ichest .ms.no { border-style:dashed; }
 #ichest .ms .mi { width:36px; height:36px; border-radius:50%; background:var(--c); display:flex; align-items:center; justify-content:center; }
 #ichest .ms .mi svg { width:64%; height:64%; }
-#ichest .ms b { position:absolute; left:-6px; top:-8px; font:700 13px "Barlow Condensed"; background:#2a2018; color:#e9dfcf; border:1px solid rgba(255,255,255,.25); border-radius:5px; padding:0 4px; }
-#ichest .ms i { position:absolute; right:-5px; bottom:-5px; font:700 12px "Barlow Condensed"; font-style:normal; background:#ffd36a; color:#1a120a; border-radius:7px; padding:0 4px; }
-#ichest .leave { font:400 20px "Big Shoulders Display"; letter-spacing:1px; background:transparent; color:#c2b6a4; border:1px solid rgba(255,255,255,.22); border-radius:6px; padding:6px 16px; cursor:pointer; }
+#ichest .ms b { position:absolute; left:-6px; top:-8px; font:700 13px "Barlow Condensed"; background:#3a2c1d; color:#e9dfcf; border:1px solid rgba(255,255,255,.25); border-radius:5px; padding:0 4px; }
+#ichest .ms i { position:absolute; right:-5px; bottom:-5px; font:700 12px "Barlow Condensed"; font-style:normal; background:#ffd36a; color:#251c12; border-radius:7px; padding:0 4px; }
+#ichest .leave { font:400 20px "Fraunces";  background:transparent; color:#c2b6a4; border:1px solid rgba(255,255,255,.22); border-radius:6px; padding:6px 16px; cursor:pointer; }
 #ichest .leave:hover { color:#fff; border-color:rgba(255,255,255,.45); }
 @media (max-width: 900px) { #ichest .cards, #ichest .cards.four { grid-template-columns:1fr; overflow-y:auto; } #ichest .card { flex-direction:row; text-align:left; flex-wrap:wrap; } }
 `;
@@ -70,20 +70,20 @@ export function makeChestUI(H) {
   let open = false, offers = [], onPick = null, book = null, help = false, taking = -1, hot = -1, swap = null;   // swap: the offer waiting for a slot to go into
   const slots = () => (book && book.slots ? book.slots : [null, null, null, null]);
   const lvOf = (k) => (book && book.lvOf ? book.lvOf(k) : 0);
-  const kindTags = (sp, n) => `<div class="kind"><span class="${sp.kind === 'passive' ? 'pas' : ''}">${sp.kind === 'passive' ? 'PASSIVE' : 'ACTIVE'}</span><span>${cdText(spellCd(sp, n))} COOLDOWN</span></div>`;
+  const kindTags = (sp, n) => `<div class="kind"><span class="${sp.kind === 'passive' ? 'pas' : ''}">${sp.kind === 'passive' ? 'Passive' : 'Active'}</span><span>${cdText(spellCd(sp, n))} COOLDOWN</span></div>`;
   const rarLine = (sp) => `<div class="rar" style="--k:${sp.cls ? CLASS_HEX[sp.cls] : '#fff'}">${SPELL_RARITY[sp.rar].toUpperCase()}${sp.cls ? `<i>${CLASS_NAME[sp.cls].toUpperCase()} ONLY</i>` : ''}</div>`;
   function card(o, k) {
     const sp = SPELL[o.key], c = spellHex(sp), up = o.up;
     return `<div class="card${up ? ' upc' : ''}${taking >= 0 ? (taking === k ? ' took' : ' gone') : ''}${hot === k ? ' hot' : ''}" data-k="${k}" style="--c:${c}">
-      <div class="key">${k + 1}</div><div class="tag ${up ? 'up' : 'new'}">${up ? 'FULL POWER' : 'NEW'}</div>
+      <div class="key">${k + 1}</div><div class="tag ${up ? 'up' : 'new'}">${up ? 'Full power' : 'NEW'}</div>
       <div class="med">${spellSvg(sp)}</div><h2>${esc(sp.name)}</h2>${rarLine(sp)}${kindTags(sp, 1)}
       <div class="now${up ? ' dim' : ''}">${up ? 'Now: ' : ''}${esc(sp.s1)}</div>
-      <div class="full"><b>${up ? 'TAKE IT AGAIN FOR' : 'FULL POWER (TAKE IT TWICE)'}</b>${esc(sp.s2)} Cooldown ${cdText(sp.cd[1])}.</div></div>`;
+      <div class="full"><b>${up ? 'Take it again for' : 'FULL POWER (TAKE IT TWICE)'}</b>${esc(sp.s2)} Cooldown ${cdText(sp.cd[1])}.</div></div>`;
   }
   function slotCard(k, i) {
-    if (!k) return `<div class="card empty" data-s="${i}" style="--c:#8a8070"><div class="key">${i + 1}</div><h2 style="margin-top:40px">EMPTY</h2></div>`;
+    if (!k) return `<div class="card empty" data-s="${i}" style="--c:#8a8070"><div class="key">${i + 1}</div><h2 style="margin-top:40px">Empty</h2></div>`;
     const sp = SPELL[k], n = lvOf(k);
-    return `<div class="card${hot === i ? ' hot' : ''}" data-s="${i}" style="--c:${spellHex(sp)}"><div class="key">${i + 1}</div>${n > 1 ? '<div class="tag up">FULL POWER</div>' : ''}
+    return `<div class="card${hot === i ? ' hot' : ''}" data-s="${i}" style="--c:${spellHex(sp)}"><div class="key">${i + 1}</div>${n > 1 ? '<div class="tag up">Full power</div>' : ''}
       <div class="med">${spellSvg(sp)}</div><h2>${esc(sp.name)}</h2>${rarLine(sp)}${kindTags(sp, n)}<div class="now dim">${esc(n > 1 ? `${sp.s1} Full power: ${sp.s2}` : sp.s1)}</div></div>`;
   }
   function mine() {
@@ -93,14 +93,14 @@ export function makeChestUI(H) {
   function render() {
     if (swap) {
       const sp = SPELL[swap.o.key];
-      el.innerHTML = `<div class="cw"><div class="ch"><h1>SPELLS FULL</h1><p>Choose a spell to give up for <b>${esc(sp.name)}</b>. Press 1 to 4, or click one.</p></div>
+      el.innerHTML = `<div class="cw"><div class="ch"><h1>Spells full</h1><p>Choose a spell to give up for <b>${esc(sp.name)}</b>. Press 1 to 4, or click one.</p></div>
         <div class="cards four">${slots().map(slotCard).join('')}</div>
         <div class="foot"><div class="mine"></div><button class="leave" id="icback">Back  [Esc]</button></div></div>`;
       el.querySelectorAll('.card[data-s]').forEach((c) => { const i = +c.dataset.s; c.onclick = () => pickSlot(i); c.onmouseenter = () => { hot = i; H.audio.play('S_UIMove', 0.3, 1.2); }; });
       el.querySelector('#icback').onclick = back;
       return;
     }
-    el.innerHTML = `<div class="cw"><div class="ch"><h1>THE CHEST</h1><p>Take <b>one spell</b> for the rest of this run. Taking one you already have brings it to <b>full power</b>.</p><button class="q${help ? ' on' : ''}" id="ichelp" title="How spells work">?</button></div>
+    el.innerHTML = `<div class="cw"><div class="ch"><h1>The chest</h1><p>Take <b>one spell</b> for the rest of this run. Taking one you already have brings it to <b>full power</b>.</p><button class="q${help ? ' on' : ''}" id="ichelp" title="How spells work">?</button></div>
       ${help ? `<div class="help">${HELP}</div>` : ''}
       <div class="cards">${offers.map(card).join('')}</div>
       <div class="foot"><div class="mine">Your spells:${mine()}</div>

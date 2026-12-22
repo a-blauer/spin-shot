@@ -9,7 +9,7 @@ import { MODS, itemPic } from './mods.js';
 import { modArt } from './mod_art.js';
 import { ukInject, ukCorners, ukIvy, ukSpore } from './ui_kit.js';
 const CSS = `
-#lvdone { display: none; position: fixed; inset: 0; z-index: 7; align-items: center; justify-content: center; background: radial-gradient(80% 70% at 50% 40%, rgba(20,30,16,.5), rgba(6,8,4,.85)); cursor: default; }
+#lvdone { display: none; position: fixed; inset: 0; z-index: 7; align-items: center; justify-content: center; background: radial-gradient(80% 70% at 50% 40%, rgba(26,18,10,.5), rgba(26,18,10,.85)); cursor: default; }
 #lvdone.on { display: flex; }
 #lvdone .pay { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 15px; color: #f2e8d5; }
 #lvdone .pay b { font-size: 12px; letter-spacing: .04em; color: #a8e070; }
@@ -19,26 +19,26 @@ const CSS = `
 #lvdone .top { display: flex; align-items: center; gap: 16px; }
 #lvdone .top .grow { flex: 1; }
 #lvdone .uk-sign h1 { font-size: 36px; }
-#lvdone .kills { font: 600 16px "Barlow Condensed", sans-serif; color: #d8c8a0; text-align: right; }
+#lvdone .kills { font: 600 16px "Nunito", sans-serif; color: #d8c8a0; text-align: right; }
 #lvdone .kills b { display: block; font: 900 26px "Fraunces", serif; color: #f4e7c8; }
 #lvdone .row { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
-#lvdone .ph { border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; box-shadow: 0 0 0 3px #e8dcbc, 0 0 0 5px #3a2614, 0 10px 20px rgba(0,0,0,.5); transform: rotate(-1deg); }
+#lvdone .ph { border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; box-shadow: 0 0 0 3px #e8dcbc, 0 0 0 5px #433221, 0 10px 20px rgba(0,0,0,.5); transform: rotate(-1deg); }
 #lvdone .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #lvdone .bed { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-#lvdone h3 { margin: 0; font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: 1.5px; color: #b8c890; display: flex; gap: 8px; align-items: center; }
-#lvdone h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,165,72,.5), transparent); }
+#lvdone h3 { margin: 0; font: 700 14px "Nunito", sans-serif;  color: #c5af93; display: flex; gap: 8px; align-items: center; }
+#lvdone h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(222,204,158,.5), transparent); }
 #lvdone .open { font: 900 24px "Fraunces", serif; color: #f4e7c8; line-height: 1.15; }
 #lvdone .open small { display: block; font: 600 15px "Nunito", sans-serif; color: #d8ccb0; margin-top: 4px; }
-#lvdone .sp { display: flex; align-items: center; gap: 10px; font: 700 26px "Barlow Condensed", sans-serif; color: #f6eedc; }
+#lvdone .sp { display: flex; align-items: center; gap: 10px; font: 700 26px "Nunito", sans-serif; color: #f6eedc; }
 #lvdone .sp small { font-size: 15px; color: #c8c098; font-weight: 600; }
 #lvdone .mods { display: flex; flex-wrap: wrap; gap: 10px; }
 #lvdone .mods .m { width: 96px; text-align: center; font: 700 14px "Fraunces", serif; color: #f4e7c8; }
 #lvdone .mods .m .modart { width: 76px; height: 76px; display: block; margin: 0 auto 2px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.55)); }
-#lvdone .none { color: #a8a488; font-size: 15px; }
+#lvdone .none { color: #bb9d75; font-size: 15px; }
 #lvdone .grp { display: flex; flex-direction: column; gap: 8px; }
-#lvdone .grp + .grp { padding-top: 10px; border-top: 1px solid rgba(127,165,72,.22); }
+#lvdone .grp + .grp { padding-top: 10px; border-top: 1px solid rgba(222,204,158,.22); }
 #lvdone .grp h4 { margin: 0; font: 900 18px "Fraunces", serif; color: #f4e7c8; display: flex; gap: 8px; align-items: baseline; }
-#lvdone .grp h4 span { font: 700 15px "Barlow Condensed", sans-serif; color: #b8c890; }
+#lvdone .grp h4 span { font: 700 15px "Nunito", sans-serif; color: #c5af93; }
 #lvdone .cos { display: flex; flex-wrap: wrap; gap: 8px 16px; font: 700 16px "Nunito", sans-serif; color: #f6dcea; }
 #lvdone .cos span { display: flex; align-items: center; gap: 4px; }
 #lvdone .cos i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
@@ -48,14 +48,14 @@ const CSS = `
 #lvdone .legw img { width: 200px; filter: drop-shadow(0 0 12px rgba(255,190,70,.7)); }
 #lvdone .legw h3 { margin: 0; color: #ffd76a; } #lvdone .legw b { display: block; font: 900 26px "Fraunces", serif; color: #fff2c8; } #lvdone .legw small { font: 700 14px "Nunito", sans-serif; color: #f4e7c8; }
 /* (NOTES 212) the leaderboard: everyone in the game, damage and kills, the best first */
-#lvdone .lb { display: grid; grid-template-columns: 26px 1fr 80px 100px; gap: 6px 12px; align-items: center; font: 700 18px "Barlow Condensed", sans-serif; color: #f4e7c8; }
-#lvdone .lb .hd { font-size: 13px; letter-spacing: 1.2px; color: #b8c890; }
+#lvdone .lb { display: grid; grid-template-columns: 26px 1fr 80px 100px; gap: 6px 12px; align-items: center; font: 700 18px "Nunito", sans-serif; color: #f4e7c8; }
+#lvdone .lb .hd { font-size: 13px;  color: #c5af93; }
 #lvdone .lb .r { text-align: right; }
-#lvdone .lb .n { color: #a8a488; }
+#lvdone .lb .n { color: #bb9d75; }
 #lvdone .lb .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 18px "Fraunces", serif; }
 #lvdone .lb .nm.me { color: #ffd76a; }
 #lvdone .lb .bar { grid-column: 2 / 5; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); margin-top: -4px; }
-#lvdone .lb .bar i { display: block; height: 100%; border-radius: 2px; background: #7fa548; }
+#lvdone .lb .bar i { display: block; height: 100%; border-radius: 2px; background: #9f764e; }
 #lvdone .lb .bar i.me { background: #ffd76a; }
 `;
 let el = null, shown = '', getGame = null, lbT = 0;
@@ -66,7 +66,7 @@ function board(game) {
   const P = game.player, rows = [{ name: (game.net && game.net.name) || 'You', kills: P.kills | 0, dmg: P.dmgAll || 0, me: true }];
   if (game.net && game.net.ghosts) for (const G of game.net.ghosts.values()) if (G.fresh) rows.push({ name: G.name || 'Player', kills: G.kills | 0, dmg: G.dmg || 0 });
   rows.sort((a, b) => b.dmg - a.dmg || b.kills - a.kills); const top = rows[0].dmg || 1;
-  return `<div class="lb"><span></span><span class="hd">PLAYER</span><span class="hd r">KILLS</span><span class="hd r">DAMAGE</span>${rows.map((r, i) => `<span class="n">${i + 1}</span><span class="nm${r.me ? ' me' : ''}">${escH(r.name)}</span><span class="r">${r.kills.toLocaleString()}</span><span class="r">${fmtN(r.dmg)}</span><div class="bar"><i class="${r.me ? 'me' : ''}" style="width:${Math.round(100 * Math.min(1, r.dmg / top))}%"></i></div>`).join('')}</div>`;
+  return `<div class="lb"><span></span><span class="hd">Player</span><span class="hd r">Kills</span><span class="hd r">Damage</span>${rows.map((r, i) => `<span class="n">${i + 1}</span><span class="nm${r.me ? ' me' : ''}">${escH(r.name)}</span><span class="r">${r.kills.toLocaleString()}</span><span class="r">${fmtN(r.dmg)}</span><div class="bar"><i class="${r.me ? 'me' : ''}" style="width:${Math.round(100 * Math.min(1, r.dmg / top))}%"></i></div>`).join('')}</div>`;
 }
 function build(game) {
   const D = game.descent, LV = D.level, P = game.player; if (!LV) return '';
@@ -75,11 +75,11 @@ function build(game) {
   let h = `<div class="uk-cab">${ukCorners()}<div class="top"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Level ${LV.n} clear</h1><small>${LV.name}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><div class="kills"><b>${(P.kills || 0).toLocaleString()}</b>kills  -  ${(P.headshots || 0).toLocaleString()} headshots</div></div>`;
   h += `<div class="row"><div class="ph"><img src="ui/levels/${LV.key}.webp" alt=""></div><div class="bed uk-felt">`;
   { const LG = D.legendGot;   /* (NOTES 303) a hard mode won: the legendary, first */
-    if (LG && LG.gun) { let img = ''; try { img = game.gunThumb ? game.gunThumb('Legendary ' + LG.gun) : ''; } catch (e) { /* none */ } h += `<div class="legw">${img ? `<img src="${img}" alt="">` : ''}<div><h3>LEGENDARY GUN</h3><b>Legendary ${escH(LG.gun)}</b><small>A new gun, added next to your ${escH(LG.gun)}. Pick it in your loadout.</small></div></div>`; }
-    else if (LG && LG.spores) h += `<div class="legw"><div><h3>HARD MODE WON</h3><b>+${LG.spores.toLocaleString()} spores</b><small>You have every legendary this boss holds.</small></div></div>`; }
-  if (op.length) h += `<h3>OPENED IN THIMBLEWICK</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
-  else h += `<h3>${nx ? 'UNLOCKED' : 'THE VALLEY'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? ', with a boss at the end.' : '.'}` : ''}</small></div>`;
-  h += `<h3>SPORES</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div>`;
+    if (LG && LG.gun) { let img = ''; try { img = game.gunThumb ? game.gunThumb('Legendary ' + LG.gun) : ''; } catch (e) { /* none */ } h += `<div class="legw">${img ? `<img src="${img}" alt="">` : ''}<div><h3>Legendary gun</h3><b>Legendary ${escH(LG.gun)}</b><small>A new gun, added next to your ${escH(LG.gun)}. Pick it in your loadout.</small></div></div>`; }
+    else if (LG && LG.spores) h += `<div class="legw"><div><h3>Hard mode won</h3><b>+${LG.spores.toLocaleString()} spores</b><small>You have every legendary this boss holds.</small></div></div>`; }
+  if (op.length) h += `<h3>Opened in Thimblewick</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
+  else h += `<h3>${nx ? 'Unlocked' : 'The valley'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? ', with a boss at the end.' : '.'}` : ''}</small></div>`;
+  h += `<h3>Spores</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div>`;
   { const Y = Meta.payoffs();   /* (NOTES 277) what the spores buy */
     if (Y.can.length) h += `<div class="pay"><b>Enough for</b>${Y.can.map((x) => `<span>${escH(x.t)}<i>${x.c.toLocaleString()}</i></span>`).join('')}</div>`;
     else if (Y.next) h += `<div class="pay"><b>Next</b><span>${escH(Y.next.t)}<i>${(Y.next.c - Y.have).toLocaleString()} more</i></span></div>`; }
@@ -90,9 +90,9 @@ function build(game) {
   if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="cos">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; return `<span><i style="background:#${((I.a || 0x8a7a5a) >>> 0).toString(16).padStart(6, '0')}"></i><i style="background:#${((I.b || I.a || 0x5a4a3a) >>> 0).toString(16).padStart(6, '0')}"></i>${I.name || id}</span>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
   if ((P.matsRun || []).length) G.push(['Materials', P.matsRun.length, `<div class="sp" style="font-size:20px;gap:16px">${[...new Set(P.matsRun)].map((id) => { const n = P.matsRun.filter((x) => x === id).length; return `<span>${itemPic(id, 34)} ${n} ${MAT[id].name}</span>`; }).join('')}</div>`]);
   if (P.bindRun || P.shardRun) G.push(['Rare finds', (P.bindRun || 0) + (P.shardRun || 0), `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>`]);
-  h += `<div class="bed uk-felt"><h3>FOUND</h3>${G.length ? G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('') : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
-  h += `<div class="bed uk-felt"><h3>LEADERBOARD</h3><div id="lvlb">${board(game)}</div></div>`;
-  h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village  [Enter]</button></div></div>';
+  h += `<div class="bed uk-felt"><h3>Found</h3>${G.length ? G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('') : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
+  h += `<div class="bed uk-felt"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
+  h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village <span class="kcap">Enter</span></button></div></div>';
   return h;
 }
 function tick() {

@@ -44,6 +44,8 @@ import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
+import { makeShell } from './menu_shell.js';
+import { cosSource } from './cos_drops.js';
 import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
@@ -139,7 +141,7 @@ function onKey(e, down) {
       case 'KeyE': edges.grenade = 1; break;   // grenade (NOTES 151: was V)
       case 'KeyV': edges.quick = 1; break;   // the class's quick melee (NOTES 151)
       case 'KeyT': edges.mutate = 1; break;   // Infection: take a mutation you have earned (player.openMutation)
-      case 'Tab': edges.back = 1; break;
+      case 'Tab': if (mode === 'play' && hubOK() && !vui.isOpen?.()) { hubGo('gate'); break; } edges.back = 1; break;
       case 'Digit1': edges.choice[0] = 1; break;
       case 'Digit2': edges.choice[1] = 1; break;
       case 'Digit3': edges.choice[2] = 1; break;
@@ -362,7 +364,7 @@ function showClaim(list) {
     let s = `<div class="citem${C.wide ? ' wide' : ''}" style="border-color:${C.col}">`;
     if (C.cos) s += `<div class="cimg cpic"><img class="lth" data-k="${esc(C.cos)}" alt=""></div>`;   // the piece itself, on your gnome (NOTES 176)
     else s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
-    return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">EQUIP NOW</button>` : ''}</div></div>`;
+    return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">Equip now</button>` : ''}</div></div>`;
   };
   // what each brings, by kind (NOTES 175): guns, then clothes, then the rest; renown is left out (it only fills the rank
   // bar), and a goal that paid only renown shows nothing here at all
@@ -372,13 +374,13 @@ function showClaim(list) {
   const groups = CATS.map((c) => [c, all.filter((x) => (x.C.cat || 'Other') === c)]).filter(([, L]) => L.length);
   const body = groups.map(([c, L]) => `<div class="cgrp">${groups.length > 1 || !one ? `<h4>${c}<span>${L.length}</span></h4>` : ''}<div class="citems">${L.map((x) => card(x.C, one ? '' : x.M.title)).join('')}</div></div>`).join('');
   let h = one
-    ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${esc(M0.title.toUpperCase())}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Rank reached')}</div>${body}`
-    : `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">UNLOCKED</div><h3>${all.length} NEW UNLOCKS</h3><div class="chow">All of it is yours now.</div>${body}`;
-  h += '<button id="cok">Continue</button></div>';
+    ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${esc(M0.title)}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Rank reached')}</div>${body}`
+    : `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${all.length} new unlocks</h3><div class="chow">All of it is yours now.</div>${body}`;
+  h += '<div class="cfoot"><button id="cok">Continue</button></div></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0; cosThumbs(claimEl);
   audio.play('S_LevelUp', 0.7);
   const held = mode === 'play'; if (held) panelIn();   // free the mouse so Continue can be clicked (NOTES 138)
-  claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; if (held && mode === 'craft' && !vmode && !vui.isOpen?.()) { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } };
+  claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; if (held && mode === 'craft' && !hubAt && !vmode && !vui.isOpen?.()) { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } };
   claimEl.querySelectorAll('.cequip').forEach((el) => { el.onclick = () => { Meta.setSkin(el.dataset.skin); if (game) game.vm.setWeapon(game.vm.weaponDef, game.vm.weaponTier, false); el.textContent = 'EQUIPPED'; el.disabled = true; vui.refresh(); }; });
 }
 // the title's footer: your rank, and whether rewards are waiting at the Hall of Records in town
@@ -387,7 +389,7 @@ function progBadge() {
   // the title card's footer: where you stand, at a glance
   let f = document.querySelector('#title .tfoot'); const T = document.getElementById('title');
   if (!f && T) { f = document.createElement('div'); f.className = 'tfoot'; T.appendChild(f); }
-  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<b>RANK ${I.rank}  ${esc(I.name.toUpperCase())}</b>${I.max ? 'top rank' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to the next`}${n ? `<em>${n} reward${n > 1 ? 's' : ''} waiting at the Hall of Records</em>` : ''}`; }
+  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<b>Rank ${I.rank}  ${esc(I.name.toUpperCase())}</b>${I.max ? 'top rank' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()} renown to the next`}${n ? `<em>${n} reward${n > 1 ? 's' : ''} waiting at the Hall of Records</em>` : ''}`; }
 }
 
 // ---- the Hall of Records: Penwick's window in town (a village window, drawn by vui). On the left, your rank, what the
@@ -471,7 +473,7 @@ function recordsHTML() {
   const weapons = game ? game.data.weapons : DATA.weapons;
   let h = `<div class="vp-head"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Hall of Records</h1><small>Penwick’s book: your rank, deeds and medals.</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div style="flex:1"></div><button class="vp-x">Done<kbd>E</kbd></button></div><div class="vp-body">`;
   // ---- the left (NOTES 146): your rank as a medal in a ring of renown, what the next one gives, what is waiting, your record
-  h += `<div class="rec-left uk-felt"><div class="rec-rank">${ukRing(I.max ? 1 : I.into / I.span, I.rank, 'RANK', { size: 132, col: '#ffcd5a', top: I.max })}<h3>${esc(I.name)}</h3><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
+  h += `<div class="rec-left uk-felt"><div class="rec-rank">${ukRing(I.max ? 1 : I.into / I.span, I.rank, 'Rank', { size: 132, col: '#ffcd5a', top: I.max })}<h3>${esc(I.name)}</h3><div class="rnum">${I.max ? `${I.xp.toLocaleString()} renown. The top rank.` : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown to rank ${I.next.rank}`}</div></div>`;
   if (!I.max) h += `<div class="rec-next uk-plaque"><h5>Rank ${I.next.rank}: ${esc(I.next.name)}</h5>${rewardPics(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div>`;
   if (ready.length) h += `<div class="rec-box ready"><h5>${ready.length} reward${ready.length > 1 ? 's' : ''} waiting</h5><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="vp-btn" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim'}</button></div>`;
   { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat) && Meta.stateOf('a:' + A.id) === 'locked').map((A) => [A, Math.min(1, Meta.stat(A.stat) / A.need)]).sort((a, b) => b[1] - a[1]).slice(0, 3);   // (NOTES 292) what to aim for next
@@ -558,7 +560,7 @@ function recordsWire(el, rerender) {
 }
 // ---- character locker: live 3D preview plus every cosmetic by slot
 const locker = document.getElementById('locker');
-let lockCanvas = null, lockR = null, lockScene = null, lockCam = null, lockChar = null, lockPage = 'build', lockT = 0, lockSpin = 0.5, lockZoom = 0;
+let lockCanvas = null, lockR = null, lockScene = null, lockCam = null, lockChar = null, lockPage = 'hat', lockT = 0, lockSpin = 0.5, lockZoom = 0;
 const LW = 420, LH = 580;
 // One preview canvas and one WebGL context for the life of the page (the locker and the workbench share it). Making a
 // new context per redraw makes browsers (phones especially) throw away the oldest one, which is the game's own renderer.
@@ -601,7 +603,7 @@ function cosThumbs(root = locker) {
   cosQ = []; root.querySelectorAll('img.lth').forEach((el) => { const [slot, id] = el.dataset.k.split(':'), key = cosKey(slot, id); const u = cosCache.get(key); if (u) { el.src = u; el.classList.add('in'); } else cosQ.push([slot, id, key]); });
   if (cosQ.length) requestAnimationFrame(cosThumbDraw);
 }
-function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = compactCharacter(buildCharacter(Meta.look())); lockScene.add(lockChar); }
+function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = compactCharacter(buildCharacter(lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look())); lockScene.add(lockChar); }
 // The character creator. A page of the body's sliders (three of them change how you play, and say so as you drag), then
 // pages for the face, the hair and what is worn. The figure on the left is the real one, rebuilt on every change.
 const hx6 = (n) => '#' + (n || 0).toString(16).padStart(6, '0');
@@ -610,42 +612,49 @@ function lockerStats() {
   const el = locker.querySelector('#lstats'); if (el) el.innerHTML = all.length ? all.map(([t, ok]) => `<span class="${ok ? 'up' : 'dn'}">${t}</span>`).join('') : '<span class="nil">Average build. No bonuses and no drawbacks.</span>';
   for (const k of ['arms', 'legs', 'weight']) { const e = locker.querySelector(`#lfx-${k}`); if (e) e.innerHTML = L[k].length ? L[k].map(([t, ok]) => `<span class="${ok ? 'up' : 'dn'}">${t}</span>`).join('') : '<span class="nil">No effect at the middle.</span>'; }
 }
+// (NOTES 385) one page for everything about your looks: the slots down the left (each showing what you have on), every
+// piece for the slot you pick on the right, your gnome beside them. A piece you own goes on at a click; one you have not
+// found is tried on the figure only, with where it turns up.
+const WARD = [['hat', 'Hat', ['hat']], ['hatc', 'Hat color', ['hatcol', 'hatpat']], ['hattip', 'Hat tip', ['hattip']], ['face', 'On the nose', ['face']], ['neck', 'Neck', ['neck']], ['shoulder', 'Shoulders', ['shoulder']], ['back', 'Back', ['back']], ['outfit', 'Outfit', ['outfit']], ['gloves', 'Gloves', ['gloves']], ['waist', 'Waist', ['waist']], ['legs', 'Trousers', ['legs']], ['boots', 'Boots', ['boots']],
+  ['build', 'Build', []], ['skin', 'Face', ['nose', 'tone', 'blush']], ['beard', 'Beard', ['beard', 'stache']], ['hair', 'Hair', ['hair', 'haircol']]];
+const WARD_SHAPES = { build: ['arms', 'legs', 'weight', 'head'], hat: ['hatH', 'hatF', 'brim'], skin: ['nose'], beard: ['beardL', 'beardW'] };
+let lockTry = null, lockMine = false;   // a piece being tried on that is not yours; only show what is
+const cosFrom = (slot, id) => { const S = cosSource(slot, id), L = S.kind === 'level' && levels().find((q) => q.key === S.key); return S.kind === 'reward' ? ['Reward', `A reward for ${S.from}.`] : L ? [`Level ${L.n}`, `Drops only on level ${L.n}, ${L.name}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
+const wardSeen = () => { const P = WARD.find(([id]) => id === lockPage); if (P) Meta.cosSee(P[2].flatMap((sl) => COSMETICS[sl].map((I) => sl + ':' + I.id))); };
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
+  if (!WARD.some(([id]) => id === lockPage)) lockPage = 'hat';
   menusTheme(); locker.classList.add('uk-cab');
-  let h = `${ukCorners()}<div class="ph"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'Shape your gnome and pick a look. You can change it any time at your wardrobe in town.' : `${have} of ${total} pieces are yours. More drop on the levels.`}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div><div class="lwrap"><div class="lleft"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas><div class="lhint">Drag to turn</div><label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label></div><div class="lside"><div class="ltabs">`;
-  for (const P of PAGES) h += `<button class="ltab ${P.id === lockPage ? 'on' : ''}" data-page="${P.id}">${cap1(P.name)}</button>`;
+  const T = lockTry && COSMETICS[lockTry[0]].find((I) => I.id === lockTry[1]);
+  let h = `<div class="ph"><div class="uk-sign"><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'You can change all of this later in the wardrobe.' : `${have} of ${total} pieces found`}</small></div></div><div class="grow"></div>${creating ? '' : `<button id="lmine" class="alt">${lockMine ? 'Show every piece' : 'Show only mine'}</button>`}<button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div>`;
+  h += `<div class="ward"><div class="wfig"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas>${T ? `<div class="wtry"><b>${T.name}</b><span>Not found yet. ${cosFrom(...lockTry)[1]}</span><button id="lback" class="alt">Back to my look</button></div>` : `<label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label>`}</div>`;
+  const swatch = (slot) => COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined), sw = (I, k = '') => { const a = I.c ?? I.a, b = I.b ?? I.c ?? I.a; return a === undefined ? '' : `<span class="wsw ${k}"><i style="background:${hx6(a)}"></i><i style="background:${hx6(b)}"></i></span>`; };
+  h += '<div class="wslots">'; WARD.forEach(([id, name, slots], k) => {
+    if (k === 0) h += '<h3>Clothes</h3>'; if (id === 'build') h += '<h3>Your gnome</h3>';
+    const sl = slots[0], on = sl && COSMETICS[sl].find((I) => I.id === look[sl]), nw = slots.some((q) => COSMETICS[q].some((I) => Meta.cosNew(q, I.id) && Meta.cosOwned(q, I.id)));
+    h += `<button class="wsl ${id === lockPage ? 'on' : ''}" data-page="${id}">${!sl ? '<span class="wpic">↕</span>' : on && on.id !== 'none' && !swatch(sl) && COS_FRAME[sl] ? `<span class="wpic"><img class="lth" data-k="${sl}:${on.id}" alt=""></span>` : on && on.id !== 'none' ? `<span class="wpic">${sw(on)}</span>` : '<span class="wpic no"></span>'}<span class="wn"><b>${name}</b><small>${on ? on.name : 'Size and shape'}</small></span>${nw ? '<em>New</em>' : ''}</button>`; });
   h += '</div><div class="lscroll">';
-  const page = PAGES.find((P) => P.id === lockPage) || PAGES[0];
-  const slider = (K) => { const v = Math.round(sh[K.id] * 10); return `<div class="lsl${K.stat ? ' st' : ''}"><div class="lsn"><b>${K.name}</b><i id="lsv-${K.id}"></i></div><div class="lsr"><span>${K.lo}</span><input type="range" min="-10" max="10" step="1" value="${v}" data-shape="${K.id}"><span>${K.hi}</span></div>${K.stat ? `<div class="lfx" id="lfx-${K.id}"></div>` : ''}</div>`; };
-  if (page.id === 'face') h += `<div class="lsec"><h3>FACES <i>a whole face to start from; change any part of it below</i></h3><div class="lgrid">${FACE_PRESETS.map((Q, i) => `<div class="litem ${Object.keys(Q.set).every((k) => look[k] === Q.set[k]) ? 'sel' : ''}" data-face="${i}"><b>${Q.name}</b></div>`).join('')}</div></div>`;
-  for (const slot of page.slots) {
-    const cur = look[slot];
-    const more = COSMETICS[slot].filter((I) => !Meta.cosOwned(slot, I.id)).length;   // what is still to buy or earn for this slot
-    h += `<div class="lsec"><h3>${cap1(SLOT_NAMES[slot])}${more ? `<i>${more} more to buy or earn</i>` : ''}</h3><div class="lgrid${COSMETICS[slot].every((I) => I.c !== undefined && I.a === undefined) ? ' sw' : ''}">`;
-    for (const I of COSMETICS[slot]) {
-      if (!Meta.cosOwned(slot, I.id)) continue;   // the wardrobe holds what you own; the shop shows the rest
-      const ok = true, c1 = I.c ?? I.a, c2 = I.b ?? I.c ?? I.a;
-      const pic = !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined) && COS_FRAME[slot];   // colour-only slots keep their swatches
-      h += `<div class="litem ${ok ? '' : 'locked'} ${cur === I.id ? 'sel' : ''} ${pic ? 'pic' : ''}" data-slot="${slot}" data-id="${I.id}">${pic ? `<img class="lth" data-k="${slot}:${I.id}" alt="">` : ''}<div class="lsw">${c1 === undefined ? '' : `<i style="background:${hx6(c1)}"></i><i style="background:${hx6(c2)}"></i>`}</div><b>${I.name}</b>${ok ? '' : `<span>${needText(I)}</span>`}</div>`;
-    }
+  const slider = (K) => { const v = Math.round(sh[K.id] * 10); return `<div class="lsl"><div class="lsn"><b>${K.name}</b><i id="lsv-${K.id}"></i></div><div class="lsr"><span>${K.lo}</span><input type="range" min="-10" max="10" step="1" value="${v}" data-shape="${K.id}"><span>${K.hi}</span></div></div>`; };
+  const [, pname, slots] = WARD.find(([id]) => id === lockPage), SH = (WARD_SHAPES[lockPage] || []).map((id) => SHAPES.find((K) => K.id === id)).filter(Boolean);
+  if (SH.length) h += `<div class="lsl2">${SH.map(slider).join('')}</div>${lockPage === 'build' ? '<button id="lreset" class="alt">Reset every slider</button>' : ''}`;
+  for (const slot of slots) {
+    const L = COSMETICS[slot], own = L.filter((I) => Meta.cosOwned(slot, I.id)), rest = creating || lockMine ? [] : L.filter((I) => !own.includes(I)), S = swatch(slot), cur = lockTry && lockTry[0] === slot ? lockTry[1] : look[slot];
+    h += `<div class="lsec"><h3>${slots.length > 1 ? cap1(SLOT_NAMES[slot]) : pname}<i>${own.length === L.length ? 'All yours' : `${own.length} of ${L.length} found`}</i></h3><div class="wgrid${S ? ' sw' : ''}">`;
+    for (const I of own.concat(rest)) { const mine = own.includes(I), pic = !S && COS_FRAME[slot], nw = mine && Meta.cosNew(slot, I.id);
+      h += `<div class="wit ${mine ? '' : 'far'} ${cur === I.id ? 'sel' : ''}" data-slot="${slot}" data-id="${I.id}">${pic ? `<img class="lth" data-k="${slot}:${I.id}" alt="">` : sw(I, 'big')}<b>${I.name}</b>${mine ? (look[slot] === I.id ? '<span class="won">Wearing</span>' : nw ? '<span class="wnew">New</span>' : '') : `<span>${cosFrom(slot, I.id)[0]}</span>`}</div>`; }
     h += '</div></div>';
   }
-  { const SL = SHAPES.filter((K) => K.page === page.id), st = SL.filter((K) => K.stat), ot = SL.filter((K) => !K.stat);
-    if (st.length) h = h.replace('<div class="lscroll">', `<div class="lscroll"><div class="lsec"><h3>Build <i>These three change how you play</i></h3>${st.map(slider).join('')}</div>`);
-    if (ot.length) h += `<div class="lsec"><h3>${page.id === 'build' ? 'Size' : 'Shape'} <i>Looks only</i></h3><div class="lsl2">${ot.map(slider).join('')}</div>${page.id === 'build' ? '<button id="lreset" class="alt">Reset every slider</button>' : ''}</div>`; }
-  h += '</div></div></div>';
-  const sc0 = locker.querySelector('.lscroll'), top0 = sc0 ? sc0.scrollTop : 0;
+  h += '</div></div>';
   keepScroll(locker, () => { locker.innerHTML = h; });   // (NOTES 325)
-  { const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = top0; }
   lockerStats();
   { const N = locker.querySelector('#lnameIn'); if (N) { const keep = () => { const v = N.value.replace(/[^\w .\-']/g, '').slice(0, 16).trim(); try { localStorage.setItem('dmh-name', v || 'Player'); } catch (err) { /* private mode */ } if (!Net.active || Net.role) Net.name = v || 'Player'; };   // (NOTES 271) the name, here and in the lobby, the same one
       N.addEventListener('input', keep); N.addEventListener('change', () => { keep(); Net.refreshPresence(); }); for (const ev of ['keydown', 'keyup', 'pointerdown']) N.addEventListener(ev, (e) => e.stopPropagation()); } }
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
-  locker.querySelectorAll('.ltab').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); lockPage = el.dataset.page; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; renderLocker(); }; });
+  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); if (lockTry) { lockTry = null; lockerRebuild(); } lockPage = el.dataset.page; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
+  { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerRebuild(); renderLocker(); }; }
   cosThumbs();
-  locker.querySelectorAll('.litem').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; if (el.dataset.face !== undefined) Meta.setLooks(FACE_PRESETS[+el.dataset.face].set); else Meta.setLook(el.dataset.slot, el.dataset.id); lockerRebuild(); renderLocker(); }; });
+  locker.querySelectorAll('.wit').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const { slot, id } = el.dataset; if (Meta.cosOwned(slot, id)) { lockTry = null; Meta.setLook(slot, id); audio.play('S_Fit', 0.6); } else { lockTry = [slot, id]; audio.play('S_UISelect', 0.4); } lockerRebuild(); renderLocker(); }; });
   locker.querySelectorAll('input[data-shape]').forEach((el) => {
     const say = () => { const v = +el.value, K = SHAPES.find((q) => q.id === el.dataset.shape), o = locker.querySelector(`#lsv-${K.id}`); if (o) o.textContent = K.zero === -1 ? (v > -10 ? `${(v + 10) * 5}%` : '') : v === 0 ? '' : `${v > 0 ? K.hi : K.lo} ${Math.abs(v) * 10}%`; };
     say();
@@ -678,7 +687,7 @@ function tickLocker(dt) {
   lockT += dt; lockChar.rotation.y = lockSpin + Math.sin(lockT * 0.4) * 0.12;
   animateCharacter(lockChar, lockT, 0, { preview: true });
   // the camera stands back for the body and the clothes and comes in for the face and the hair
-  const R = lockChar.userData.rig, hy = R.headY || 130, close = lockPage === 'beard' ? 1 : lockPage === 'hat' ? 0.55 : 0;
+  const R = lockChar.userData.rig, hy = R.headY || 130, close = ['beard', 'skin', 'hair', 'face'].includes(lockPage) ? 1 : ['hat', 'hatc', 'hattip', 'neck', 'shoulder'].includes(lockPage) ? 0.55 : 0;
   lockZoom += (close - lockZoom) * Math.min(1, dt * 6);
   const z = lockZoom, tall = (R.topY || 220) + 12, ty = (tall * 0.5) * (1 - z) + (hy + 6) * z, dist = Math.max(520, tall * 2.9) * (1 - z) + 300 * z;
   lockCam.position.set(0, ty + 14 * (1 - z), dist); lockCam.lookAt(0, ty, 0);
@@ -888,7 +897,7 @@ window.__locker = () => { locker.style.display = 'block'; renderLocker(); };
 
 // ---- lobby: every run starts here. Character, loadout, map, and inviting friends by lobby code.
 const lobby = document.getElementById('lobby');
-let lobbyBusy = false, lobbyMsg = '', lobbyTimer = 0, lobbySig = '', gateStep = 'run';
+let partyOpen = false, lobbyBusy = false, lobbyMsg = '', lobbyTimer = 0, lobbySig = '', gateStep = 'run';
 const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function myName() { let v = 'Player'; try { v = localStorage.getItem('dmh-name') || 'Player'; } catch (e) { /* private mode */ } return v; }
 function openLobby() { title.style.display = 'none'; lobby.style.display = 'block'; lobbyMsg = ''; renderLobby(); }
@@ -905,18 +914,19 @@ function renderLobby() {
   // summary and START pinned to the bottom. Options are chips; only the chosen one is described.
   const chip = (attr, sel, locked, name, sub, extra = '') => `<div class="lbpick chip ${sel ? 'sel' : ''} ${locked ? 'locked' : ''}" ${attr} ${extra}><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   const group = (label, body, detail, note = '') => `<div class="lbg"><div class="lbgl">${label}${note ? `<i>${note}</i>` : ''}</div><div class="lbgc"><div class="chips">${body}</div>${detail ? `<div class="lbdesc">${detail}</div>` : ''}</div></div>`;
+  const partyBtn = () => { const n = Net.active ? Net.lobbyList().length : 0; return `<button id="lbparty" class="lbstart alt ${partyOpen ? 'on' : ''}">${n > 1 ? `Party of ${n}` : hosting ? `Lobby ${esc2(Net.code)}` : 'Play with friends'}</button>`; };
   const info = (k) => (lobbyInfo[k] ? `<span class="warn">${esc2(lobbyInfo[k])}</span>` : '');
-  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>The Way Down</h1></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Rank ${RI.rank}: ${esc2(RI.name)}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside>`;
+  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${client ? 'Get ready' : 'Your loadout'}</h1>${client ? '' : `<small>For level ${Meta.levelPick()}, ${esc2(levelOf(Meta.levelPick()).name)}</small>`}</div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Rank ${RI.rank}: ${esc2(RI.name)}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside class="${partyOpen ? 'open' : ''}">`;
   // party
-  h += '<section><h3>PARTY</h3><canvas id="lbline" width="536" height="400"></canvas>';
+  h += '<section><button id="lbpx" class="alt">Close</button><h3>Party</h3><canvas id="lbline" width="536" height="400"></canvas>';
   const list = Net.active ? Net.lobbyList() : [{ name: nameV, host: true, me: true }];
   for (const p of list) h += `<div class="lbrow ${p.me ? 'me' : ''}"><b>${esc2(p.name)}</b><span>${p.host ? 'Host' : p.rdy ? '<em class="rdy">Ready</em>' : Net.active ? '<em class="nrdy">Choosing</em>' : ''}${p.me ? (p.host ? ' - you' : ' - you') : ''}</span></div>`;
   if (!Net.active) {
     h += `<label class="lbl">Your name <input id="lname" maxlength="16" value="${esc2(nameV)}"></label>`;
-    if (Net.lobby) h += `<button id="lbinvite" class="wide">INVITE FRIENDS</button><div class="lbor">or join a friend</div><div class="lbjoin"><input id="lcode" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc2(codeV)}"><button id="lbjoin">JOIN</button></div>`;
+    if (Net.lobby) h += `<button id="lbinvite" class="wide">Invite friends</button><div class="lbor">or join a friend</div><div class="lbjoin"><input id="lcode" maxlength="8" placeholder="Code" autocapitalize="characters" autocomplete="off" value="${esc2(codeV)}"><button id="lbjoin" class="alt">Join</button></div>`;
     else h += `<p class="dim">${Net.tried ? 'Playing with friends is not available in this view.' : 'Connecting...'}</p>`;
-  } else if (hosting) h += `<div class="lbcode"><span>LOBBY CODE</span><b>${esc2(Net.code)}</b></div><p class="dim">Friends pick PLAY, type this code and press JOIN.</p><button id="lbleave" class="wide alt">CLOSE LOBBY</button>`;
-  else h += `<div class="lbcode"><span>LOBBY CODE</span><b>${esc2(Net.code)}</b></div><button id="lbleave" class="wide alt">LEAVE LOBBY</button>`;
+  } else if (hosting) h += `<div class="lbcode"><span>Lobby code</span><b>${esc2(Net.code)}</b></div><p class="dim">Friends open Play, type this code and press Join.</p><button id="lbleave" class="wide alt">Close lobby</button>`;
+  else h += `<div class="lbcode"><span>Lobby code</span><b>${esc2(Net.code)}</b></div><button id="lbleave" class="wide alt">Leave lobby</button>`;
   h += `<p class="msg">${esc2(lobbyMsg)}</p></section>`;
   h += '</aside><main>';
   const Kr = client ? null : Meta.contractRules(), Kc = client ? null : Meta.contract(), daily = !!Kr, dsc0 = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));   // a contract sets the run
@@ -932,18 +942,18 @@ function renderLobby() {
     const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n), opensCls = Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] === cur.n);
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
-    h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name.toUpperCase())}  -  LEVEL ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
-    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i>Cleared</i>' : ''}</div>`;
+    h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name)}, level ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
+    h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i class="done">Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
     { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}</p>`; }   // (NOTES 377)
-    if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">SOLO</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">GROUP</button></div><h5 class="lshead"><span>KILLS</span><span>TIME</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
+    if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">Solo</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">Group</button></div><h5 class="lshead"><span>Kills</span><span>Time</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
       const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);
-      h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'HARD MODE: ON' : 'HARD MODE: OFF'}</button>`
+      h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'Hard mode: on' : 'Hard mode: off'}</button>`
         + `<span class="lbendtxt">An endgame fight at power ${HARD_POWER}, the same strength for every Behemoth. Costs one of each (spent when the run starts):</span>`
         + `<div class="lbgems">${G.map((m) => `<span class="${Meta.matCount(m) ? 'ok' : ''}" title="${esc2(gemName(m))}"><img src="ui/items/${m}.webp" alt="">${Meta.matCount(m)}</span>`).join('')}</div>`
         + `<span class="lbendtxt">Beat it for a legendary: ${P.map((g) => `${esc2(g)}${Meta.legendary(g) ? ' (yours)' : ''}`).join(', ')}.</span></div>`; }
-    if (endlessOk(cur) && !hardOn) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'ENDLESS: ON' : 'ENDLESS: OFF'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)
+    if (endlessOk(cur) && !hardOn) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
@@ -970,27 +980,30 @@ function renderLobby() {
         if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">Twice as likely to drop here, until you get one this run.</p></div>`; }
       h += '</section>'; }
     h += '</section>';
-    h += '<section><h3>Choose a level</h3>';
+    const feat = h.slice(h.lastIndexOf('<section class="lvfeat">')); h = h.slice(0, h.length - feat.length);   /* the map of levels on the left, the picked one beside it */
+    h += '<section class="lvpick">';
     for (let r = 0; r < REGIONS.length; r++) {
       const inR = L.filter((v) => v.region === r); if (!inR.length) continue;
-      h += `<div class="lvreg"><h4>${esc2(REGIONS[r].name.toUpperCase())}</h4><div class="lvcards">`;
+      h += `<div class="lvreg${inR[0].n > done + 1 ? ' far' : ''}"><h4>${esc2(REGIONS[r].name)}</h4><div class="lvcards">`;
       for (const v of inR) {
-        const lk = v.n > done + 1, st = v.n <= done ? 'Cleared' : v.n === done + 1 ? 'Next to clear' : `Clear level ${v.n - 1} first`;
-        h += `<div class="lbpick lvc ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" data-why="Clear level ${v.n - 1} to open it." tabindex="0"><div class="ph"><img src="${lvPic(v)}" alt="" loading="lazy"><i class="n">${v.n}</i>${v.boss ? '<i class="bs">BOSS</i>' : ''}${v.behemoth ? '<i class="bs">BEHEMOTH</i>' : ''}${v.n <= done ? '<i class="ok"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12l5 5 9-10" fill="none" stroke="#14200a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk ? `<i class="lk">${ukLock('#e8dcbc')}</i>` : ''}</div><b>${esc2(v.name)}</b><span class="${v.n === done + 1 ? 'nx' : ''}">${st}</span></div>`;
+        const lk = v.n > done + 1, st = v.n === done + 1 ? 'Next' : '';
+        h += `<div class="lbpick lvc ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" data-why="Clear level ${v.n - 1} to open it." tabindex="0"><div class="ph"><img src="${lvPic(v)}" alt="" loading="lazy"><i class="n">${v.n}</i>${v.boss ? '<i class="bs">Boss</i>' : ''}${v.behemoth ? '<i class="bs">Behemoth</i>' : ''}${v.n <= done ? '<i class="ok"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12l5 5 9-10" fill="none" stroke="#14200a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk ? `<i class="lk">${ukLock('#e8dcbc')}</i>` : ''}</div><b>${esc2(v.name)}</b>${st ? `<span class="nx">${st}</span>` : ''}</div>`;
       }
       h += '</div></div>';
     }
     h += '</section>';
-    h += `</main></div><div class="lbfoot"><div class="lbsum"><b>Level ${cur.n}: ${esc2(cur.name)}</b><span>Power ${hardOn && hardReady(cur) ? `${HARD_POWER}  -  Behemoth` : cur.power}${endlessOn && endlessOk(cur) && !hardOn ? '  -  Endless' : ''}</span></div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
+    h += feat;
+    { const K = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], G = Meta.loadout().concat(Meta.loadoutSize() === 1 ? ['Intervention'] : []), wait = Net.active ? Net.lobbyList().filter((p) => !p.host && !p.rdy).map((p) => p.name) : [];   // (NOTES 385) what you are taking, one click from changing it, and Play
+      h += `</main></div><div class="lbfoot"><div class="lbkitrow"><div class="lbk" data-kit>${clsArt(K.id, 42)}<div><b>${esc2(K.name)}</b><span>Level ${Meta.clsLevel(K.id)}</span></div></div>${G.map((g) => { const n = Meta.modsOn(g).length + Meta.hybridsOf(g).length; return `<div class="lbk" data-kit>${game ? `<img src="${modelThumb('gun', g)}" alt="">` : ''}<div><b>${esc2(g)}</b><span>Level ${Meta.gunLevelInfo(g).level}, ${n} mod${n === 1 ? '' : 's'}</span></div></div>`; }).join('')}</div>${partyBtn()}<button id="lbnext" class="lbstart alt">Change loadout</button><button id="lbstart" class="lbstart" ${wait.length ? 'disabled' : ''}>${wait.length ? `Waiting for ${esc2(wait.join(', '))}` : `Play level ${cur.n}`}</button></div>`; }
   } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
-    h += '<section><h3>THE RUN</h3>';
+    h += '<section><h3>The run</h3>';
     h += group('GAME TYPE', chip(`data-map="${dsc}"`, isD, daily, 'The Valley', `5 rooms and the raid  -  best room ${Math.min(5, Math.ceil(Meta.bestRoundOn('descent') / 3))}`) + chip(`data-map="${window.__survMap || 0}"`, !isD, daily, 'Survival', 'one map, endless rounds'),
       isD ? esc2(MAPS[dsc].blurb) : 'Hold one map round after round, and work its task to open the way to the last boss.', daily ? 'set by your contract' : '');
     if (!isD) h += group('MAP', MAPS.map((M, i) => (M.mode ? '' : chip(`data-map="${i}"`, curMap === i, daily, esc2(M.name), `best ${Meta.bestRoundOn(M.id)}${MEDALS.map((n, d) => `<i class="med" title="${n}" style="${Meta.medal(M.id) > d ? `background:${MEDAL_HEX[d]};border-color:${MEDAL_HEX[d]}` : ''}"></i>`).join('')}`))).join(''),
       `${esc2(MAPS[curMap].blurb)} <span class="dim2">${MAPS[curMap].rounds} rounds.</span>`, daily ? 'set by your contract' : '');
     h += group('DIFFICULTY', DIFFS.map((D, i) => chip(`data-df="${i}"`, curDf === i, daily, D.name, '')).join(''), esc2(DIFFS[curDf].desc), daily ? 'set by your contract' : '');
-    h += '</section><section><h3>THE LECTERN</h3>';
+    h += '</section><section><h3>The lectern</h3>';
     { const pg = Meta.pages(), read = MUTATORS.filter((M, i) => (pg >> i) & 1);
       if (!Meta.gnomeHome('lectern')) h += group('Nobody reading', chip('', true, false, 'A plain run', 'no pages'), 'The Lectern stands empty. Mother Inkcap, who reads from it, is still lost.');
       else if (!read.length) h += group('No pages read', chip('', true, false, 'A plain run', 'no pages'), 'At the Lectern in the square, Mother Inkcap can make your run harder in one way for bigger rewards.');
@@ -1001,22 +1014,22 @@ function renderLobby() {
       { const opts = Meta.prizeOptions(), cur = Meta.prizeFor(curDf), pk = Meta.prizePick(), K = (P) => P.kind + ':' + P.id;
         const what = (P) => { if (P.kind === 'gnome') { const G = GNOMES.find((q) => q.id === P.id); return `${G.name}, ${G.title}: opens ${G.opens}. ${G.text}`; } const M = MACHINES.find((q) => q.id === P.id); return M ? `${M.name}: ${M.short || M.text}` : ''; };
         const nm = (P) => (P.kind === 'gnome' ? GNOMES.find((q) => q.id === P.id).name : (MACHINES.find((q) => q.id === P.id) || {}).name || P.id);
-        h += '<section><h3>THE PRIZE</h3>';
+        h += '<section><h3>The prize</h3>';
         if (!opts.length) h += group('Nothing lost', chip('', true, false, 'A hoard of gold', '600 gold'), 'Every gnome and every machine is home. The last boss sits on a hoard of gold.');
         else h += group('Last boss holds', opts.map((P) => chip(`data-prize="${K(P)}"`, cur.kind === P.kind && cur.id === P.id, P.hard && curDf < 1, esc2(nm(P)), P.kind === 'gnome' ? (P.hard ? 'gnome · Hard+' : 'gnome') : P.hard ? 'machine · Hard+' : 'machine')).join(''),
           esc2(cur.kind === 'hoard' ? 'Nothing it can hold on this difficulty: a hoard of gold.' : what(cur)) + (pk && !Meta.prizeOk(pk, curDf) ? `<br><span class="gold">${esc2(nm(pk))} is only held on Hard or Nightmare. On ${DIFFS[curDf].name} it holds ${esc2(cur.kind === 'hoard' ? 'gold' : nm(cur))} instead.</span>` : '') + '<br><span class="dim2">Beat the last boss of a level to bring it home. The Wizard and the Crucible are held only on Hard or harder.</span>');
         h += '</section>'; }
-      h += '<section><h3>THE VALLEY</h3>' + group('MACHINES', MACHINES.map((D) => { const ok = machine(D.id), r = Meta.machineHow(D.id); return chip(`data-deed="${D.id}"`, ok, !ok, esc2(D.name), ok ? 'Home' : 'Not found', `data-why="${esc2(r + '. ' + D.text)}" data-grp="d"`); }).join(''),
+      h += '<section><h3>The valley</h3>' + group('MACHINES', MACHINES.map((D) => { const ok = machine(D.id), r = Meta.machineHow(D.id); return chip(`data-deed="${D.id}"`, ok, !ok, esc2(D.name), ok ? 'Home' : 'Not found', `data-why="${esc2(r + '. ' + D.text)}" data-grp="d"`); }).join(''),
         info('d') || (nd ? `<ul class="lbkit">${MACHINES.filter((D) => machine(D.id)).map((D) => `<li><b>${esc2(D.name)}:</b> ${esc2(D.short)}</li>`).join('')}</ul>` : 'Machines are helpers that turn up on the levels. The last boss of a level holds one, or a lost gnome of Thimblewick: beat it to bring them home.')) + '</section>'; }
     h += `</main></div><div class="lbfoot"><div class="lbsum"><b>${esc2(MAPS[curMap].name)}</b><span>${DIFFS[curDf].name}</span>${Kc ? `<span class="gold">contract: ${esc2(Kc.title)}</span>` : ''}</div><button id="lbnext" class="lbstart">NEXT: LOADOUT</button></div>`;
   } else {
     // the run as it stands (the host's, for a guest)
     const rm = client ? (HI && MAPS[HI.map] ? HI.map : curMap) : curMap, rd = client ? (HI ? HI.df : null) : curDf, rc = client ? (HI ? HI.ct : '') : (Kc ? Kc.title : '');
-    if (LEVELS) { const lv = levelOf(client && HI && HI.lvl ? HI.lvl : Meta.levelPick());   // the level picked at the first step
+    if (LEVELS && client) { const lv = levelOf(client && HI && HI.lvl ? HI.lvl : Meta.levelPick());   // the level picked at the first step
       h += `<section><h3>The level</h3><div class="lbg"><div class="lbgl">${client ? 'Host’s choice' : 'Going to'}</div><div class="lbgc"><div class="chips">${chip('', true, false, `Level ${lv.n}: ${esc2(lv.name)}`, `Power ${lv.power}${lv.boss ? '  -  boss at the end' : ''}`)}</div></div></div></section>`; }
-    else h += `<section><h3>THE RUN</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
+    else if (!LEVELS) h += `<section><h3>The run</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
-    h += '<section><h3>Your loadout</h3>';
+    h += '<section class="lbcls">';
     h += group('Class', CLASSES.map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${clsArt(K.id, 52, !Meta.classOpen(K.id))}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : CLASS_AT[K.id] ? `Clear level ${CLASS_AT[K.id]}` : 'Not open yet'); }).join(''),
       `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of ${CLASS_MAX_LEVEL}. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const cp = Meta.cp(C.id); return cp ? `${cp.toLocaleString()} class points to spend at the Training Yard.` : ''; })()}</span>${(() => { const sf = Meta.bodyModsOn(C.id).includes('spellpow') ? 8 * Meta.modLevel('spellpow') : 0;   /* (NOTES 319) one plain number */
         return `<p class="lbsp"><b>Spell damage +${sf}%</b>. It raises the damage of your Q and your spells${C.id === 'gunner' ? ', and the bonus damage on every shot' : ''}. ${sf ? 'From Spell Focus.' : 'The Spell Focus character mod adds 8% a rank.'}${C.id === 'mage' ? ' Every 2 shield adds 1% more.' : ''}</p>`; })()}<ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
@@ -1036,14 +1049,14 @@ function renderLobby() {
     };
     const slots = pick.map((nm, i) => slotCard(nm, i, false)).join('') + (cap === 1 ? slotCard('Intervention', 1, true) : '');
     const hint = own.length <= cap ? 'You are taking every gun you own.' : cap === 1 ? 'Click a gun to take it along with the Intervention.' : 'Click a gun to put it in the highlighted slot. Click a slot to choose which one to fill.';
-    h += `<div class="lbg"><div class="lbgl">Guns<i>${pick.length} of ${cap} picked</i></div><div class="lbgc"><div class="lbguns">${tiles}</div><div class="lbdesc">${hint} <span class="dim2">${own.filter((n) => !/^Legendary /.test(n)).length} of ${shopGuns().filter((w) => !w.legend).length} guns owned.</span></div><div class="lbslots">${slots}</div><div class="lbdesc dim2">Mods are changed at Fernwick’s Mutation Bench in the village.</div></div></div>`;
-    h += '</section>';
+    h += '</section><section class="lbgunsec">';
+    h += `<div class="lbg"><div class="lbgl">Guns<i>${pick.length} of ${cap} picked</i></div><div class="lbgc"><div class="lbguns">${tiles}</div><div class="lbdesc">${hint} <span class="dim2">${own.filter((n) => !/^Legendary /.test(n)).length} of ${shopGuns().filter((w) => !w.legend).length} guns owned.</span></div></div></div></section><section class="lbtake"><h3>Taking with you</h3><div class="lbslots">${slots}</div><button id="lbmods" class="alt">Change mods</button></section>`;
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
     const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Intervention</span>' : ''}</div>`;
-    if (client) h += `</main></div><div class="lbfoot">${sum}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'READY  -  click to change' : 'I’M READY'}</button></div>`;
-    else h += `</main></div><div class="lbfoot">${sum}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `WAITING FOR ${esc2(waiting.join(', ').toUpperCase())}` : Kc ? 'GO DOWN ON CONTRACT' : 'GO DOWN'}</button></div>`;
+    if (client) h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'Ready. Click to change' : 'I’m ready'}</button></div>`;
+    else h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `Waiting for ${esc2(waiting.join(', '))}` : LEVELS ? `Play level ${Meta.levelPick()}` : 'Play'}</button></div>`;
   }
-  keepScroll(lobby, () => { lobby.innerHTML = h; });   // (NOTES 325)
+  lobby.classList.toggle('lv', step === 'run' && !!LEVELS); lobby.classList.toggle('lo', step !== 'run'); keepScroll(lobby, () => { lobby.innerHTML = h; });   // (NOTES 325)
   if (lobby.querySelector('.lvgive img.lth')) cosThumbs(lobby);   // the clothes found only on the picked level
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
@@ -1070,6 +1083,9 @@ function renderLobby() {
   lobby.querySelectorAll('.lbpick[data-heir]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; delete lobbyInfo.h; Meta.setHeirloom(el.dataset.heir); renderLobby(); }; });
   lobby.querySelectorAll('.lbgun[data-w]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setLoadoutSlot(gunSlotSel, el.dataset.w); if (Net.role === 'client' && Net.ready) Net.setReady(false); audio.play('S_UISelect', 0.5); renderLobby(); }; });   // (NOTES 293) into the highlighted slot; a gun already in the other slot swaps places
   lobby.querySelectorAll('.lbslot[data-slot]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); gunSlotSel = +el.dataset.slot; audio.play('S_UISelect', 0.4); renderLobby(); }; });
+  lobby.querySelectorAll('[data-kit]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); gateStep = 'loadout'; renderLobby(); }; });
+  for (const id of ['#lbparty', '#lbpx']) if (q(id)) q(id).onclick = (e) => { e.stopPropagation(); partyOpen = !partyOpen; renderLobby(); };
+  if (q('#lbmods')) q('#lbmods').onclick = (e) => { e.stopPropagation(); if (hubAt) hubGo('mods'); };
   if (q('#lbnext')) q('#lbnext').onclick = (e) => { e.stopPropagation(); gateStep = 'loadout'; renderLobby(); };
   if (q('#lbprev')) q('#lbprev').onclick = (e) => { e.stopPropagation(); gateStep = 'run'; renderLobby(); };
   if (q('#lbready')) q('#lbready').onclick = (e) => { e.stopPropagation(); Net.setReady(!Net.ready); Net.refreshPresence(); renderLobby(); };
@@ -1091,7 +1107,7 @@ async function beginRun() {
   // the map is chosen in the lobby (the host's choice in co-op); if it is not the one standing, build it now
   const K = Net.role !== 'client' ? Meta.contractRules() : null, DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   const hm = Net.role === 'client' ? Net.hostMap() : K ? (K.mode === 'descent' ? DSC : K.map) : Meta.map(), want = MAPS[hm] ? hm : DSC;
-  vui.close(); vmode = ''; if (game.village) game.village.leave();
+  hubOff(); vui.close(); vmode = ''; if (game.village) game.village.leave();
   if (want !== game.mapId && game.round === 0) { beginning = true; lobby.style.display = 'none'; await rebuildGame(want); beginning = false; }
   if (Net.role !== 'client') { setDifficulty(LEVELS ? 0 : K ? K.diff : Meta.difficulty()); setMutators(LEVELS ? 0 : K ? K.muts : Meta.pages(), 0); }   // levels: one difficulty, the level's power does the rest
   if (LEVELS && game.descent && Net.role !== 'client') { game.descent.setLevel(Meta.levelPick()); game.descent.endless = endlessOn && endlessOk(levelOf(Meta.levelPick())); { const L = levelOf(Meta.levelPick()); game.descent.hard = hardOn && !game.descent.endless && spendHard(L); if (game.descent.hard) game.descent.endless = false; hardOn = false; } }   // (NOTES 270) checked again at the start: the party may have changed
@@ -1142,10 +1158,10 @@ function tickLineup(dt) {
   lockR.setSize(cv.width, cv.height, false); lockR.setPixelRatio(1); lockR.render(lineScene, lineCam);
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(lockCanvas, 0, 0, cv.width, cv.height);
   // names under the feet
-  x.textAlign = 'center'; x.font = '400 30px "Big Shoulders Display", sans-serif';
+  x.textAlign = 'center'; x.font = '900 26px "Nunito", sans-serif';
   for (let i = 0; i < n; i++) {
     const v = new THREE.Vector3((i - (n - 1) / 2) * gap, -6, 0).project(lineCam), sx = (v.x * 0.5 + 0.5) * cv.width, sy = Math.min(cv.height - 10, (-v.y * 0.5 + 0.5) * cv.height + 34);
-    x.fillStyle = 'rgba(20,10,16,0.8)'; const t = String(lineChars[i].name || '').toUpperCase().slice(0, 14), w = x.measureText(t).width + 18; x.fillRect(sx - w / 2, sy - 27, w, 34);
+    x.fillStyle = '#1e150c'; const t = String(lineChars[i].name || '').slice(0, 14), w = x.measureText(t).width + 18; x.beginPath(); x.roundRect(sx - w / 2, sy - 27, w, 36, 12); x.fill();
     x.fillStyle = lineChars[i].me ? '#ffcd5a' : '#f2e8d5'; x.fillText(t, sx, sy);
   }
 }
@@ -1202,10 +1218,10 @@ function renderParty() {
   const el = pauseEl.querySelector('#pparty'); if (!el) return;
   const a = document.activeElement; if (a && el.contains(a) && a.tagName === 'INPUT') return;   // do not wipe what is being typed
   const e2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let h = '<h3 class="psec">PLAY WITH FRIENDS</h3>';
+  let h = '<h3 class="psec">Play with friends</h3>';
   if (!Net.lobby) h += `<p class="pdim">${Net.tried ? 'Playing with friends is not available in this view.' : 'Connecting...'}</p>`;
-  else if (!Net.active) h += `<div class="pprow"><label>Your name <input id="ppname" maxlength="16" value="${e2(myName())}"></label></div><div class="pprow"><button id="ppinvite">INVITE FRIENDS</button><span>Opens a lobby and gives you a code to share.</span></div><div class="pprow"><input id="ppcode" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="ppjoin">JOIN</button><span>Type a friend's code.</span></div>`;
-  else h += `<div class="ppcode"><span>LOBBY CODE</span><b>${e2(Net.code)}</b></div><div class="pplist">${Net.lobbyList().map((q) => `<div><b>${e2(q.name)}</b><i>${q.host ? 'Host' : ''}${q.me ? (q.host ? ', you' : 'You') : ''}</i></div>`).join('')}</div><div class="pprow"><button id="ppleave">${Net.role === 'host' ? 'CLOSE LOBBY' : 'LEAVE LOBBY'}</button><span>${Net.role === 'host' ? 'Friends type this code under Play with friends and press JOIN.' : 'You go down with the host.'}</span></div>`;
+  else if (!Net.active) h += `<div class="pprow"><label>Your name <input id="ppname" maxlength="16" value="${e2(myName())}"></label></div><div class="pprow"><button id="ppinvite">Invite friends</button><span>Opens a lobby and gives you a code to share.</span></div><div class="pprow"><input id="ppcode" maxlength="8" placeholder="Code" autocapitalize="characters" autocomplete="off"><button id="ppjoin">Join</button><span>Type a friend's code.</span></div>`;
+  else h += `<div class="ppcode"><span>Lobby code</span><b>${e2(Net.code)}</b></div><div class="pplist">${Net.lobbyList().map((q) => `<div><b>${e2(q.name)}</b><i>${q.host ? 'Host' : ''}${q.me ? (q.host ? ', you' : 'You') : ''}</i></div>`).join('')}</div><div class="pprow"><button id="ppleave">${Net.role === 'host' ? 'CLOSE LOBBY' : 'LEAVE LOBBY'}</button><span>${Net.role === 'host' ? 'Friends type this code under Play with friends and press JOIN.' : 'You go down with the host.'}</span></div>`;
   if (partyMsg) h += `<p class="pmsg">${e2(partyMsg)}</p>`;
   keepScroll(el, () => { el.innerHTML = h; });   // (NOTES 325)
   const q = (s) => el.querySelector(s), stop = (x) => { if (!x) return; for (const ev of ['keydown', 'keyup']) x.addEventListener(ev, (e) => e.stopPropagation()); };
@@ -1226,7 +1242,7 @@ hudCanvas.addEventListener('click', () => {
 });
 document.addEventListener('pointerlockchange', () => {
   if (TEST || lockFailed) return;
-  if (!document.pointerLockElement && mode === 'play' && !game.player.dead && !TOUCH) setPaused(true);
+  if (!document.pointerLockElement && mode === 'play' && !game.player.dead && !TOUCH) { if (hubOK()) hubGo('settings'); else setPaused(true); }
 });
 
 // ---- fullscreen with the keyboard held. A page cannot stop Ctrl+W (close the tab), Ctrl+Tab, Ctrl+T or Ctrl+N: the
@@ -1239,7 +1255,7 @@ let ctrlTipped = false;
 const canHoldKeys = () => !!(navigator.keyboard && navigator.keyboard.lock);
 function holdKeys() {
   try { if (canHoldKeys()) { if (fsOn()) navigator.keyboard.lock(LOCK_KEYS).catch(() => {}); else navigator.keyboard.unlock(); } } catch (e) { /* not allowed here */ }
-  const b = document.getElementById('pfull'); if (b) b.textContent = 'FULLSCREEN: ' + (fsOn() ? 'ON' : 'OFF');
+  const b = document.getElementById('pfull'); if (b) b.textContent = 'Fullscreen: ' + (fsOn() ? 'ON' : 'OFF');
 }
 async function setFullscreen(on, quiet) {
   try {
@@ -1258,17 +1274,17 @@ function applySettings() {
   try { applyPerf(); } catch (e) { /* called before the governor exists: it applies itself on the first frame */ }
 }
 function setPaused(p) {
-  pauseEl.classList.remove('menu'); pauseEl.querySelector('h2').textContent = 'PAUSED'; pauseEl.querySelector('#presume').textContent = 'RESUME';
+  pauseEl.classList.remove('menu'); pauseEl.querySelector('h2').textContent = 'Paused'; pauseEl.querySelector('#presume').textContent = 'Resume';
   if (p) { mode = 'paused'; keys.clear(); mouseL = mouseR = false; stick.x = stick.y = 0; touchFire = false; }
   else { mode = 'play'; if (settings.fullscreen && !fsOn()) setFullscreen(true, true); requestLock(); }
   pauseEl.style.display = p ? 'flex' : 'none';
   pauseEl.classList.toggle('town', !!(p && game && game.villageRT && game.villageRT.on));   // Reset Progress shows in town too, never mid-level
   if (p) renderParty();
   const box = pauseEl.querySelector('#pdmg');
-  if (box && p && game) { const R = game.player.damageReport().slice(0, 6); box.innerHTML = R.length ? '<h3>DAMAGE TAKEN THIS RUN</h3>' + R.map((r) => `<div><b>${r.pct}%</b> ${r.who.replace(/[<>&]/g, '')} <i>${r.total} over ${r.hits} hit${r.hits > 1 ? 's' : ''}, biggest ${r.max}</i></div>`).join('') : ''; }
+  if (box && p && game) { const R = game.player.damageReport().slice(0, 6); box.innerHTML = R.length ? '<h3>Damage taken this run</h3>' + R.map((r) => `<div><b>${r.pct}%</b> ${r.who.replace(/[<>&]/g, '')} <i>${r.total} over ${r.hits} hit${r.hits > 1 ? 's' : ''}, biggest ${r.max}</i></div>`).join('') : ''; }
 }
 const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', 'Field of view', 80, 120, 1, 100], ['volume', 'Master volume', 0, 1, 0.05, 0.8], ['sfx', 'Sound effects', 0, 1, 0.05, 1], ['music', 'Music', 0, 1, 0.05, 0.5], ['shake', 'Screen shake', 0, 1.5, 0.1, 1], ['glow', 'Light glow', 0, 1.5, 0.1, 1], ['shadows', 'Sun shadows', 0, 1, 1, 1], ['perf', 'Performance', 0, 2, 1, 0]];
-const SET_GROUPS = [['CONTROLS', ['sens', 'fov']], ['AUDIO', ['volume', 'sfx', 'music']], ['FEEL', ['shake']], ['LIGHTING', ['glow', 'shadows']], ['PERFORMANCE', ['perf']]];
+const SET_GROUPS = [['Controls', ['sens', 'fov']], ['Sound', ['volume', 'sfx', 'music']], ['Picture', ['glow', 'shadows', 'shake', 'perf']]];
 const fmtSet = (k, v) => { v = parseFloat(v); if (k === 'shadows') return v >= 0.5 ? 'On' : 'Off'; if (k === 'perf') return ['Auto', 'Best looking', 'Fastest'][Math.round(v)] || 'Auto'; return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
 levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
@@ -1276,12 +1292,12 @@ menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<
   // three pages (NOTES 141): the settings, playing with friends, and music. Same controls as before, laid out in cards
   + '<div class="pcols"><div class="ppane set">'
   + '<div class="pgrid">' + SET_GROUPS.map(([t, ks]) => `<div class="pcard"><h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('') + '</div>').join('')
-  + `<div class="pcard"><h3 class="psec">SCREEN AND TIPS</h3><div class="pfs"><button id="pfull">FULLSCREEN: OFF</button><span>${canHoldKeys() ? 'Also stops Ctrl+W closing the tab while you slide.' : 'Slide with C: here Ctrl+W can close the tab.'}</span></div><div class="pfs"><button id="ptips">SHOW TIPS AGAIN</button><span>See every tip once more.</span></div></div></div>`
-  + '<div id="pdmg"></div><div class="pcard preset-row"><h3 class="psec">PROGRESS</h3><div class="pfs"><button id="preset" class="danger">RESET PROGRESS</button><span>Erases all progress. Settings stay.</span></div><div class="pfs"><button id="psaveout">BACK UP SAVE</button><button id="psavein">RESTORE SAVE</button><input id="psavefile" type="file" accept=".json,application/json" hidden><span id="psaven">Your progress lives in this browser. Clearing site data erases it: keep a backup file.</span></div></div>'
+  + `<div class="pcard"><h3 class="psec">Screen and tips</h3><div class="pfs"><button id="pfull">Fullscreen: off</button><span>${canHoldKeys() ? 'Also stops Ctrl+W closing the tab while you slide.' : 'Slide with C: here Ctrl+W can close the tab.'}</span></div><div class="pfs"><button id="ptips">Show tips again</button><span>See every tip once more.</span></div></div></div>`
+  + '<div id="pdmg"></div><div class="pcard preset-row"><h3 class="psec">Progress</h3><div class="pfs"><button id="preset" class="danger">Reset progress</button><span>Erases all progress. Settings stay.</span></div><div class="pfs"><button id="psaveout">Back up save</button><button id="psavein">Restore save</button><input id="psavefile" type="file" accept=".json,application/json" hidden><span id="psaven">Your progress lives in this browser. Clearing site data erases it: keep a backup file.</span></div></div>'
   + '</div><div class="ppane party"><div class="pcard"><div id="pparty"></div></div></div>'
-  + '<div class="ppane music"><div class="pcard pradio"><div class="prh"><h3 class="psec">RADIO</h3><span id="prn"></span><button id="pradd">ADD SONGS</button><button id="prclr">CLEAR</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser. In co-op everyone hears the host’s radio.</p></div>'
-  + `<div class="pcard"><h3 class="psec">MENU SONG</h3><div class="pfs"><button id="pmenu">CHOOSE FILE</button><button id="pmenuclr">CLEAR</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div></div>`
-  + '<div class="pbtns"><button id="presume">RESUME</button><button id="prestart">BACK TO THE VILLAGE</button><button id="pquit">QUIT TO TITLE</button></div></div>';
+  + '<div class="ppane music"><div class="pcard pradio"><div class="prh"><h3 class="psec">Radio</h3><span id="prn"></span><button id="pradd">Add songs</button><button id="prclr">Clear</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser. In co-op everyone hears the host’s radio.</p></div>'
+  + `<div class="pcard"><h3 class="psec">Menu song</h3><div class="pfs"><button id="pmenu">Choose file</button><button id="pmenuclr">Clear</button><span id="pmenun"></span><input id="pmenufile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div></div></div></div>`
+  + '<div class="pbtns"><button id="presume">Resume</button><button id="prestart">Back to the village</button><button id="pquit">Quit to title</button></div></div>';
 pauseEl.dataset.tab = 'set';
 pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pauseEl.dataset.tab = b.dataset.pt; pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.pt === 'party') renderParty(); }; });
 { // starting over: rank, unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
@@ -1289,11 +1305,11 @@ pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((b) => { b.onclick = (e) =>
   { const out = pauseEl.querySelector('#psaveout'), inn = pauseEl.querySelector('#psavein'), f = pauseEl.querySelector('#psavefile'), note = pauseEl.querySelector('#psaven');   // (NOTES 300)
     out.onclick = (e) => { e.stopPropagation(); try { const blob = new Blob([Meta.exportSave()], { type: 'application/json' }), a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(blob); a.download = `gnomes-with-guns-save-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); note.textContent = 'Backup saved to your downloads.'; } catch (err) { note.textContent = 'This page could not save a file here.'; } };
     let pend = null;
-    inn.onclick = (e) => { e.stopPropagation(); if (pend) { const err = Meta.importSave(pend); pend = null; if (err) { note.textContent = err; inn.textContent = 'RESTORE SAVE'; return; } try { location.reload(); } catch (x) { note.textContent = 'Restored. Reload the page to load it.'; } return; } f.click(); };
-    f.onchange = () => { const F = f.files && f.files[0]; f.value = ''; if (!F) return; F.text().then((t) => { let ok = false; try { const o = JSON.parse(t); ok = o && o.game === 'gnomes-with-guns'; } catch (x) { /* not json */ } if (!ok) { note.textContent = 'That file is not a Gnomes with Guns save.'; return; } pend = t; inn.textContent = 'PRESS AGAIN: REPLACE MY PROGRESS'; note.textContent = `${F.name}: this replaces everything you have now with the backup.`; }); };
+    inn.onclick = (e) => { e.stopPropagation(); if (pend) { const err = Meta.importSave(pend); pend = null; if (err) { note.textContent = err; inn.textContent = 'Restore save'; return; } try { location.reload(); } catch (x) { note.textContent = 'Restored. Reload the page to load it.'; } return; } f.click(); };
+    f.onchange = () => { const F = f.files && f.files[0]; f.value = ''; if (!F) return; F.text().then((t) => { let ok = false; try { const o = JSON.parse(t); ok = o && o.game === 'gnomes-with-guns'; } catch (x) { /* not json */ } if (!ok) { note.textContent = 'That file is not a Gnomes with Guns save.'; return; } pend = t; inn.textContent = 'Press again to replace my progress'; note.textContent = `${F.name}: this replaces everything you have now with the backup.`; }); };
   }
   const b = pauseEl.querySelector('#preset'); let armed = 0;
-  b.onclick = (e) => { e.stopPropagation(); if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = 'RESET PROGRESS'; }, 6000); b.textContent = 'PRESS AGAIN: THIS ERASES EVERYTHING'; return; }
+  b.onclick = (e) => { e.stopPropagation(); if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = 'Reset progress'; }, 6000); b.textContent = 'Press again: this erases everything'; return; }
     clearTimeout(armed); armed = 0; Meta.reset(); try { location.reload(); } catch (err) { /* not allowed here: carry on with the fresh save */ } progBadge(); };
 }
 pauseEl.querySelectorAll('input[type=range]').forEach((el) => {
@@ -1338,7 +1354,7 @@ pauseEl.querySelectorAll('input[type=range]').forEach((el) => {
 pauseEl.querySelector('#ptips').onclick = (e) => { Meta.tipsReset(); Meta.save(); e.target.textContent = 'TIPS WILL SHOW AGAIN'; };
 pauseEl.querySelector('#presume').onclick = () => { if (pauseEl.classList.contains('menu')) { pauseEl.classList.remove('menu'); pauseEl.style.display = 'none'; } else setPaused(false); };
 pauseEl.querySelector('#pfull').onclick = () => { const on = !fsOn(); settings.fullscreen = on; saveSettings(); setFullscreen(on); };
-pauseEl.querySelector('#pquit').onclick = () => { pauseEl.style.display = 'none'; restartRun('title'); };
+pauseEl.querySelector('#pquit').onclick = () => { hubOff(); pauseEl.style.display = 'none'; restartRun('title'); };
 pauseEl.querySelector('#prestart').onclick = () => { pauseEl.style.display = 'none'; restartRun(); };   // home to the village
 addEventListener('keydown', (e) => { if (e.code === 'KeyP' && game && mode === 'play' && !game.player.dead) { if (document.pointerLockElement) document.exitPointerLock(); setPaused(true); } });
 
@@ -1375,7 +1391,7 @@ async function restartRun(toMenu) {
   if (restarting) return; restarting = true;
   if (game && game.pickups && game.descent && !(game.villageRT && game.villageRT.on)) { try { game.pickups.collectLoot(); } catch (e) { /* the run is over either way */ } }   // leaving a level any way at all: the loot still lying there is yours
   if (toMenu === 'title' && Net.active) Net.leave();   // home to the village keeps the party together; the title ends it
-  vui.close(); vmode = ''; locker.style.display = 'none'; lobby.style.display = 'none';
+  hubOff(); vui.close(); vmode = ''; locker.style.display = 'none'; lobby.style.display = 'none';
   mode = 'title'; title.style.display = 'flex'; progBadge(); document.body.classList.remove('ready'); progress(0.1, true);
   await paint();
   hud.quiet(); hud.floaters = []; hud.helpT = 99;
@@ -1396,7 +1412,7 @@ async function restartRun(toMenu) {
 // ---- Thimblewick: PLAY puts you in the village (built into the Descent's map); runs start at the Way Down
 let vmode = '';   // which village window has the mouse: 'gate', 'wardrobe', or '' (the shop, board and casino are vui's)
 function panelIn() { mode = 'craft'; keys.clear(); mouseL = mouseR = false; stick.x = stick.y = 0; touchFire = false; if (document.pointerLockElement) document.exitPointerLock(); }
-function panelOut() { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } if (game && game.villageRT && game.villageRT.on) autoUnlock(250); }
+function panelOut() { if (hubSwitch) return; hubAt = ''; shell.hide(); if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } if (game && game.villageRT && game.villageRT.on) autoUnlock(250); }
 function enterVillage() {
   if (!game || !game.villageRT) return;
   game.player.setBody(Meta.look()); game.player.setClass(Meta.cls());
@@ -1405,7 +1421,7 @@ function enterVillage() {
   autoUnlock(600);
   const notes = Meta.takeNotes();   // (NOTES 274) a one-off message (a change to the game) comes before the usual tips
   if (notes.length) hud.tip(notes.join(' '));
-  else if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Walk up to a shop or a gnome and press F to talk or use it.'); Meta.tipMark('records1'); }
+  else if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Press Tab for the menu, or walk up to a stall and press F.'); Meta.tipMark('records1'); }
   else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.'); }
 }
@@ -1424,11 +1440,35 @@ function autoUnlock(delay = 0) { const got = []; for (let k = 0; k < 12; k++) { 
 function onVillage(kind, arg) {
   autoUnlock();
   if (kind === 'records') { const R = Meta.claimable(); if (R.length) recTab = tabOf(R[0].key); }   // open on the page with something waiting
-  if (kind === 'wardrobe') { vmode = 'wardrobe'; panelIn(); locker.style.display = 'block'; renderLocker(); }
-  else if (kind === 'gate') { vmode = 'gate'; panelIn(); lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); }
-  else if (kind === 'mods') modBench.show(() => { if (game) game.player.recompute(); });   // the Mutation Bench (mods_ui.js)
-  else vui.show(kind, arg);
+  if (kind === 'shop') kind = 'wardrobe';   // the clothes stall and your own wardrobe are the same page
+  if (HUB.some(([id]) => id === kind)) hubGo(kind); else vui.show(kind, arg);
 }
+// (NOTES 385) the village's one menu (menu_shell.js): every window under one row of tabs
+const HUB = [['gate', 'Play'], ['mods', 'Mods'], ['trainer', 'Training', 'trainer'], ['gunshop', 'Jeweler', 'forge'], ['lectern', 'Lectern', 'lectern'], ['wardrobe', 'Wardrobe'], ['records', 'Records'], ['settings', 'Settings']];
+let hubAt = '', hubSwitch = false;
+const shell = makeShell({
+  tabs: () => HUB.map(([id, name, need]) => ({ id, name, shut: need && !Meta.gnomeHome(need) ? `Opens when you clear level ${UNLOCK_AT[need]}.` : '', n: id === 'records' ? Meta.claimable().length : id === 'wardrobe' ? Object.keys(COSMETICS).reduce((a, s) => a + COSMETICS[s].filter((I) => Meta.cosNew(s, I.id) && Meta.cosOwned(s, I.id)).length, 0) : 0 })),
+  go: (id) => { onVillage(id); try { audio.play('S_UISelect', 0.6); } catch (e) { /* no sound yet */ } }, close: () => { const k = hubAt; hubAt = ''; hubHide(k); panelOut(); }, purse: () => Meta.spores().toLocaleString(), busy: () => claimEl.style.display === 'flex' || (legEl && legEl.style.display === 'flex'),
+});
+function hubHide(k) {
+  hubSwitch = true;
+  if (k === 'gate') lobby.style.display = 'none';
+  else if (k === 'wardrobe') { wardSeen(); if (lockTry) { lockTry = null; lockerRebuild(); } locker.style.display = 'none'; Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); }
+  else if (k === 'mods') modBench.close();
+  else if (k === 'settings') { pauseEl.style.display = 'none'; pauseEl.classList.remove('hub'); }
+  else if (k) vui.close();
+  vmode = ''; hubSwitch = false;
+}
+function hubGo(kind) {
+  if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
+  if (kind === 'wardrobe') { vmode = 'wardrobe'; locker.style.display = 'block'; renderLocker(); }
+  else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += sel.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.35; }); }   // open on the level that is next
+  else if (kind === 'mods') modBench.show(() => { if (game) game.player.recompute(); });   // the Mutation Bench (mods_ui.js)
+  else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
+  else vui.show(kind);
+}
+function hubOff() { if (hubAt) hubHide(hubAt); hubAt = ''; shell.hide(); }
+const hubOK = () => !!(game && game.villageRT && game.villageRT.on);
 
 // ---- touch controls: left thumb moves, right thumb looks, buttons for everything else
 const TOUCH = !TEST && ('ontouchstart' in window) && matchMedia('(pointer: coarse)').matches;

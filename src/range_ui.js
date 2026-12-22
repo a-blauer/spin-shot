@@ -6,79 +6,79 @@ import { sigOf } from './signatures.js';
 import { ukInject, ukCorners } from './ui_kit.js';
 
 const CSS = `
-#rg-menu { display: none; position: fixed; inset: 0; z-index: 8; background: rgba(14,8,12,0.72); cursor: default; font-family: "Barlow Condensed", sans-serif; color: #f2e8d5; }
+#rg-menu { display: none; position: fixed; inset: 0; z-index: 8; background: rgba(14,8,12,0.72); cursor: default; font-family: "Nunito", sans-serif; color: #f2e8d5; }
 #rg-menu.on { display: flex; align-items: center; justify-content: center; }
-#rg-menu .box { width: min(1180px, 96vw); height: min(760px, 92vh); display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: auto 1fr; gap: 0 22px; background: #1c1117; border: 2px solid #ffcd5a; border-radius: 10px; padding: 18px 22px; box-shadow: 0 8px 0 #0b0609; }
-#rg-menu header { grid-column: 1 / 3; display: flex; align-items: baseline; gap: 18px; border-bottom: 1px solid #4a3340; padding-bottom: 10px; margin-bottom: 12px; }
-#rg-menu h1 { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 38px; margin: 0; letter-spacing: 1px; color: #ffcd5a; }
+#rg-menu .box { width: min(1180px, 96vw); height: min(760px, 92vh); display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: auto 1fr; gap: 0 22px; background: #1e160f; border: 2px solid #ffcd5a; border-radius: 10px; padding: 18px 22px; box-shadow: 0 8px 0 #0b0806; }
+#rg-menu header { grid-column: 1 / 3; display: flex; align-items: baseline; gap: 18px; border-bottom: 1px solid #543f29; padding-bottom: 10px; margin-bottom: 12px; }
+#rg-menu h1 { font-family: "Fraunces", Impact, sans-serif; font-weight: 400; font-size: 38px; margin: 0;  color: #ffcd5a; }
 #rg-menu header .hint { font-size: 17px; color: #bfae96; flex: 1; }
-#rg-menu h2 { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 24px; margin: 0 0 8px; letter-spacing: 1px; }
+#rg-menu h2 { font-family: "Fraunces", Impact, sans-serif; font-weight: 400; font-size: 24px; margin: 0 0 8px;  }
 #rg-menu .col { min-height: 0; display: flex; flex-direction: column; }
 #rg-menu .scroll { overflow: auto; min-height: 0; flex: 1; padding-right: 6px; }
-#rg-menu button, #rg-menu .chip { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: 18px; letter-spacing: 1px; border: 0; border-radius: 6px; cursor: pointer; }
-#rg-menu .go { background: #ffcd5a; color: #140d12; padding: 8px 18px; box-shadow: 0 4px 0 #0b0609; }
-#rg-menu .go:active { transform: translateY(2px); box-shadow: 0 2px 0 #0b0609; }
-#rg-menu .plain { background: #f2e8d5; color: #140d12; padding: 8px 16px; box-shadow: 0 4px 0 #0b0609; }
+#rg-menu button, #rg-menu .chip { font-family: "Fraunces", Impact, sans-serif; font-size: 18px;  border: 0; border-radius: 6px; cursor: pointer; }
+#rg-menu .go { background: #ffcd5a; color: #16100b; padding: 8px 18px; box-shadow: 0 4px 0 #0b0806; }
+#rg-menu .go:active { transform: translateY(2px); box-shadow: 0 2px 0 #0b0806; }
+#rg-menu .plain { background: #f2e8d5; color: #16100b; padding: 8px 16px; box-shadow: 0 4px 0 #0b0806; }
 #rg-menu .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-#rg-menu .chip { background: #2c1d26; color: #f2e8d5; padding: 5px 11px; font-size: 16px; }
-#rg-menu .chip.on { background: #f2e8d5; color: #140d12; }
-#rg-menu input[type=search] { font: 600 18px "Barlow Condensed", sans-serif; background: #110a0e; color: #f2e8d5; border: 1px solid #4a3340; border-radius: 6px; padding: 7px 10px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+#rg-menu .chip { background: #312418; color: #f2e8d5; padding: 5px 11px; font-size: 16px; }
+#rg-menu .chip.on { background: #f2e8d5; color: #16100b; }
+#rg-menu input[type=search] { font: 600 18px "Nunito", sans-serif; background: #120e09; color: #f2e8d5; border: 1px solid #543f29; border-radius: 6px; padding: 7px 10px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
 #rg-menu .guns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-#rg-menu .gun { background: #241820; border: 2px solid transparent; border-radius: 8px; padding: 6px 8px 8px; cursor: pointer; text-align: left; }
-#rg-menu .gun:hover { border-color: #6b4d5e; }
-#rg-menu .gun.on { border-color: var(--c); background: #2f2029; }
+#rg-menu .gun { background: #281e14; border: 2px solid transparent; border-radius: 8px; padding: 6px 8px 8px; cursor: pointer; text-align: left; }
+#rg-menu .gun:hover { border-color: #7b5c3d; }
+#rg-menu .gun.on { border-color: var(--c); background: #35281a; }
 #rg-menu .gun .pic { height: 58px; background: center / contain no-repeat; margin-bottom: 4px; }
-#rg-menu .gun b { display: block; font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: 18px; color: var(--c); letter-spacing: 0.5px; }
+#rg-menu .gun b { display: block; font-family: "Fraunces", Impact, sans-serif; font-weight: 400; font-size: 18px; color: var(--c); letter-spacing: 0.5px; }
 #rg-menu .gun small { font-size: 14px; color: #bfae96; }
-#rg-menu .sheet { background: #241820; border-radius: 8px; padding: 10px 12px; margin-top: 10px; display: grid; grid-template-columns: repeat(5, auto); gap: 2px 16px; font-size: 16px; }
+#rg-menu .sheet { background: #281e14; border-radius: 8px; padding: 10px 12px; margin-top: 10px; display: grid; grid-template-columns: repeat(5, auto); gap: 2px 16px; font-size: 16px; }
 #rg-menu .sheet span { color: #bfae96; font-size: 14px; display: block; }
 #rg-menu .sheet b { font-size: 20px; }
 #rg-menu .row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; margin: 0 0 11px; font-size: 18px; }
 #rg-menu .row > label { color: #bfae96; }
-#rg-menu select { font: 600 18px "Barlow Condensed", sans-serif; background: #110a0e; color: #f2e8d5; border: 1px solid #4a3340; border-radius: 6px; padding: 5px 8px; width: 100%; }
+#rg-menu select { font: 600 18px "Nunito", sans-serif; background: #120e09; color: #f2e8d5; border: 1px solid #543f29; border-radius: 6px; padding: 5px 8px; width: 100%; }
 #rg-menu input[type=range] { width: 100%; accent-color: #ffcd5a; }
 #rg-menu .slide { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
-#rg-menu .slide output { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: 20px; text-align: right; }
+#rg-menu .slide output { font-family: "Fraunces", Impact, sans-serif; font-size: 20px; text-align: right; }
 #rg-menu .tog { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 18px; cursor: pointer; }
 #rg-menu .tog input { width: 18px; height: 18px; accent-color: #ffcd5a; }
-#rg-menu .q { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #4a3340; color: #f2e8d5; font-size: 13px; cursor: help; margin-left: 4px; }
+#rg-menu .q { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #543f29; color: #f2e8d5; font-size: 13px; cursor: help; margin-left: 4px; }
 #rg-menu .btns { display: flex; gap: 10px; margin: 6px 0 16px; }
-#rg-menu hr { border: 0; border-top: 1px solid #4a3340; margin: 6px 0 12px; }
+#rg-menu hr { border: 0; border-top: 1px solid #543f29; margin: 6px 0 12px; }
 #rg-menu .sig { font-size: 16px; color: #d9cbb4; margin-top: 8px; line-height: 1.25; }
-#rg-meter { position: fixed; right: 18px; top: 34%; z-index: 4; width: 230px; pointer-events: none; font-family: "Barlow Condensed", sans-serif; color: #f2e8d5; background: rgba(20,13,18,0.78); border: 1px solid #4a3340; border-radius: 8px; padding: 9px 12px 10px; display: none; }
+#rg-meter { position: fixed; right: 18px; top: 34%; z-index: 4; width: 230px; pointer-events: none; font-family: "Nunito", sans-serif; color: #f2e8d5; background: rgba(20,13,18,0.78); border: 1px solid #543f29; border-radius: 8px; padding: 9px 12px 10px; display: none; }
 #rg-meter.on { display: block; }
 #rg-meter .lab { font-size: 14px; color: #bfae96; letter-spacing: 0.5px; }
-#rg-meter .big { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: 46px; line-height: 1; color: #ffcd5a; }
+#rg-meter .big { font-family: "Fraunces", Impact, sans-serif; font-size: 46px; line-height: 1; color: #ffcd5a; }
 #rg-meter .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 6px; }
 #rg-meter .grid b { display: block; font-size: 20px; font-weight: 700; }
 #rg-meter canvas { width: 100%; height: 46px; margin-top: 8px; display: block; }
-#rg-meter .gun { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: 19px; margin-bottom: 4px; }
+#rg-meter .gun { font-family: "Fraunces", Impact, sans-serif; font-size: 19px; margin-bottom: 4px; }
 #rg-meter .old { font-size: 14px; color: #bfae96; margin-top: 6px; }
-#rg-start { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(22,12,18,0.55), rgba(22,12,18,0.92)); cursor: pointer; font-family: "Barlow Condensed", sans-serif; color: #f2e8d5; text-align: center; }
-#rg-start h1 { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 400; font-size: clamp(54px, 9vw, 120px); margin: 0; line-height: 0.9; }
-#rg-start .sub { font-family: "Big Shoulders Display"; color: #ffcd5a; font-size: clamp(18px, 2.2vw, 30px); letter-spacing: 6px; margin-top: 8px; }
+#rg-start { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(22,12,18,0.55), rgba(22,12,18,0.92)); cursor: pointer; font-family: "Nunito", sans-serif; color: #f2e8d5; text-align: center; }
+#rg-start h1 { font-family: "Fraunces", Impact, sans-serif; font-weight: 400; font-size: clamp(54px, 9vw, 120px); margin: 0; line-height: 0.9; }
+#rg-start .sub { font-family: "Fraunces"; color: #ffcd5a; font-size: clamp(18px, 2.2vw, 30px);  margin-top: 8px; }
 #rg-start p { font-size: 20px; color: #d9cbb4; max-width: 560px; margin: 22px 0 0; }
-#rg-start .go { font-family: "Big Shoulders Display"; font-size: 34px; color: #ffcd5a; margin-top: 26px; }
+#rg-start .go { font-family: "Fraunces"; font-size: 34px; color: #ffcd5a; margin-top: 26px; }
 `;
 const fmt = (v) => Math.round(v).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // the Training Ground's menu in the village's earthy kit (NOTES 125)
 const RG_KIT = `
-#rg-menu { background: radial-gradient(80% 70% at 50% 40%, rgba(20,30,16,.45), rgba(6,8,4,.8)); }
+#rg-menu { background: radial-gradient(80% 70% at 50% 40%, rgba(26,18,10,.45), rgba(26,18,10,.8)); }
 #rg-menu .box.uk-cab { border: 0; border-radius: 22px; overflow: visible; padding: 24px 26px 20px; width: min(1160px, 92vw); height: min(740px, 88vh);
-  background: radial-gradient(120% 60% at 50% 0%, rgba(140,170,90,.08), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 5px, rgba(0,0,0,.14) 5px 7px, rgba(255,220,170,.025) 7px 13px, rgba(0,0,0,.08) 13px 14px), linear-gradient(180deg, #3b2918, #2b1d12);
-  box-shadow: 0 0 0 3px #140c06, 0 0 0 10px #3e2a18, 0 0 0 12px #140c06, 0 26px 60px rgba(0,0,0,.7); }
+  background: linear-gradient(180deg, #4b3622, #38271a);
+  box-shadow: 0 0 0 4px #1e150c, 0 26px 60px rgba(0,0,0,.7); }
 #rg-menu .box.uk-cab h1 { font-family: "Fraunces", Georgia, serif; font-weight: 900; color: #f4e7c8; letter-spacing: .3px; }
 #rg-menu .box.uk-cab h2 { font-family: "Fraunces", Georgia, serif; font-weight: 900; color: #e8dcbc; }
-#rg-menu .box.uk-cab .col { border-radius: 16px; padding: 12px 14px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #1c2a17; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(90,120,50,.25); }
-#rg-menu .box.uk-cab button, #rg-menu .box.uk-cab .chip { font-family: "Fraunces", Georgia, serif; font-weight: 700; border: 0; border-radius: 12px 9px 12px 10px; color: #f4e7c8; background: linear-gradient(180deg, #8a6440, #5a3e24); box-shadow: inset 0 1px 0 rgba(255,220,170,.25), 0 3px 0 #1a1008; }
-#rg-menu .box.uk-cab .chip.on, #rg-menu .box.uk-cab button.go, #rg-menu .box.uk-cab button.plain:first-of-type { color: #15200c; background: linear-gradient(180deg, #cde69a, #7fa548 55%, #5f8838); box-shadow: inset 0 1px 0 #eef8d2, 0 3px 0 #3e5a22; }
-#rg-menu .box.uk-cab .gun { border-radius: 12px 9px 13px 10px; background: linear-gradient(180deg, #4a3220, #352414); border: 0; box-shadow: inset 0 1px 0 rgba(255,220,170,.12), 0 2px 0 rgba(0,0,0,.45); }
+#rg-menu .box.uk-cab .col { border-radius: 16px; padding: 12px 14px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #3a2b1c; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(222,204,158,.25); }
+#rg-menu .box.uk-cab button, #rg-menu .box.uk-cab .chip { font-family: "Fraunces", Georgia, serif; font-weight: 700; border: 0; border-radius: 12px; color: #f4e7c8; background: #7a5a37; box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 4px 0 #3d2a17; }
+#rg-menu .box.uk-cab .chip.on, #rg-menu .box.uk-cab button.go, #rg-menu .box.uk-cab button.plain:first-of-type { color: #2b2015; background: #93bf3f; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #557521; }
+#rg-menu .box.uk-cab .gun { border-radius: 12px; background: #46562c; border: 0; box-shadow: 0 3px 0 rgba(18,12,6,.55); }
 #rg-menu .box.uk-cab .gun.on { box-shadow: 0 0 0 2.5px #9fd060, 0 0 14px rgba(160,220,90,.35); }
-#rg-menu .box.uk-cab input, #rg-menu .box.uk-cab select { background: #142010; border-color: rgba(127,165,72,.4); color: #f2e8d5; accent-color: #9fd060; }
+#rg-menu .box.uk-cab input, #rg-menu .box.uk-cab select { background: #2e2216; border-color: rgba(222,204,158,.4); color: #f2e8d5; accent-color: #9fd060; }
 #rg-menu .box.uk-cab .sheet { background: rgba(0,0,0,.25); border-radius: 12px; }
-#rg-menu .box.uk-cab hr { border-color: rgba(127,165,72,.3); }
+#rg-menu .box.uk-cab hr { border-color: rgba(222,204,158,.3); }
 `;
 export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   const R = game.range, st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -201,7 +201,7 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
 // ---- the first screen: one click starts it (the browser needs a click before sound and mouse lock)
 export function rangeSplash(onGo) {
   const el = document.createElement('div'); el.id = 'rg-start';
-  el.innerHTML = `<h1>GNOMES WITH GUNS</h1><div class="sub">TRAINING GROUND</div><p>Every gun, any target, and a meter that shows what the gun really does. Press M for the range menu: pick a gun, choose targets, then shoot.</p><div class="go">Click to start</div>`;
+  el.innerHTML = `<h1>GNOMES WITH GUNS</h1><div class="sub">Training ground</div><p>Every gun, any target, and a meter that shows what the gun really does. Press M for the range menu: pick a gun, choose targets, then shoot.</p><div class="go">Click to start</div>`;
   document.body.appendChild(el);
   el.addEventListener('click', () => { el.remove(); onGo(); });
 }

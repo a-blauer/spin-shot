@@ -13,36 +13,36 @@ import { Meta } from './meta.js';
 import { machine, ROMAN, TEMPERS, ATTUNES, temperOf, attuneOf } from './deeds.js';
 
 const CSS = `
-#craft { display:none; position:fixed; inset:0; z-index:9; cursor:default; color:#f2e8d5; font-family:"Barlow Condensed",sans-serif; user-select:none; touch-action:none;
+#craft { display:none; position:fixed; inset:0; z-index:9; cursor:default; color:#f2e8d5; font-family:"Nunito", sans-serif; user-select:none; touch-action:none;
   background:radial-gradient(ellipse at 40% 38%, rgb(48,31,22), rgb(10,6,8) 72%); }
 #craft .cw { position:absolute; inset:2.4vh 2.4vw; display:grid; grid-template-rows:auto auto 1fr auto; gap:1.1vh; min-height:0; }
 #craft .ch { display:flex; align-items:center; gap:16px; border-bottom:2px solid rgba(255,205,90,0.32); padding-bottom:6px; }
-#craft .ch h1 { margin:0; font:400 40px "Big Shoulders Display"; letter-spacing:2px; color:#ffcd5a; line-height:1; }
+#craft .ch h1 { margin:0; font:400 40px "Fraunces";  color:#ffcd5a; line-height:1; }
 #craft .ch .sub { flex:1; font-size:18px; color:#b9ad98; line-height:1.2; }
-#craft kbd { font:700 14px "Barlow Condensed"; color:#140d12; background:#e9dfc8; padding:0 6px; border-radius:4px; box-shadow:0 2px 0 #000; margin:0 2px; }
-#craft .hbtn { font:400 21px "Big Shoulders Display"; letter-spacing:1px; background:#ffcd5a; color:#140d12; border:0; border-radius:6px; box-shadow:0 3px 0 #000; padding:6px 18px; cursor:pointer; }
+#craft kbd { font:700 14px "Barlow Condensed"; color:#16100b; background:#e9dfc8; padding:0 6px; border-radius:4px; box-shadow:0 2px 0 #000; margin:0 2px; }
+#craft .hbtn { font:400 21px "Fraunces";  background:#ffcd5a; color:#16100b; border:0; border-radius:6px; box-shadow:0 3px 0 #000; padding:6px 18px; cursor:pointer; }
 #craft .hbtn.ghost { background:transparent; color:#ffcd5a; border:2px solid rgba(255,205,90,.55); box-shadow:none; padding:4px 12px; }
 #craft .hbtn:hover { filter:brightness(1.1); }
 #craft .tabs { display:flex; gap:8px; }
 #craft .tab { flex:1; max-width:340px; padding:6px 12px 7px; background:rgba(0,0,0,0.34); border:1px solid rgba(255,255,255,0.12); border-bottom:3px solid transparent; border-radius:7px 7px 0 0; cursor:pointer; position:relative; }
 #craft .tab:hover:not(.on) { background:rgba(255,255,255,0.06); }
 #craft .tab.on { border-bottom-color:var(--c); background:rgba(255,255,255,0.08); }
-#craft .tab b { display:block; font:400 21px "Big Shoulders Display"; letter-spacing:1px; color:#b9ad98; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#craft .tab b { display:block; font:400 21px "Fraunces";  color:#b9ad98; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #craft .tab.on b { color:var(--c); }
-#craft .tab .k { position:absolute; top:5px; right:8px; font:700 13px "Barlow Condensed"; color:#7a705f; }
+#craft .tab .k { position:absolute; top:5px; right:8px; font:700 13px "Barlow Condensed"; color:#a47a51; }
 #craft .tab .pips { display:flex; gap:4px; margin-top:4px; height:12px; align-items:center; }
 #craft .tab .pips i { width:12px; height:12px; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background:var(--p); }
 #craft .tab .pips i.e { background:rgba(255,255,255,.14); }
-#craft .tab .badge { position:absolute; top:-8px; right:-6px; background:#ff8cff; color:#1a0f12; font:700 13px "Barlow Condensed"; padding:1px 7px; border-radius:9px; box-shadow:0 2px 0 #000; }
+#craft .tab .badge { position:absolute; top:-8px; right:-6px; background:#ff8cff; color:#1b140e; font:700 13px "Barlow Condensed"; padding:1px 7px; border-radius:9px; box-shadow:0 2px 0 #000; }
 #craft .cb { display:grid; grid-template-columns:minmax(230px,24vw) minmax(380px,1fr) minmax(250px,22vw); gap:1.4vw; min-height:0; }
 #craft .col { background:rgba(0,0,0,0.36); border:1px solid rgba(255,205,90,0.16); border-radius:8px; padding:12px; display:flex; flex-direction:column; min-height:0; }
-#craft h2 { margin:0 0 8px; font:400 22px "Big Shoulders Display"; letter-spacing:1.5px; color:#ffcd5a; display:flex; justify-content:space-between; align-items:baseline; }
+#craft h2 { margin:0 0 8px; font:400 22px "Fraunces";  color:#ffcd5a; display:flex; justify-content:space-between; align-items:baseline; }
 #craft h2 i { font:600 16px "Barlow Condensed"; color:#a99e8b; font-style:normal; letter-spacing:0; }
 #craft .table { position:relative; flex:1; min-height:150px; border:1px solid rgba(255,205,90,0.2); border-radius:6px; overflow:hidden;
-  background:radial-gradient(ellipse at 50% 60%, rgba(255,190,110,0.2), rgba(0,0,0,0) 62%), linear-gradient(#1b120e, #2c1c13 58%, #4a3020 58%, #37241a); }
+  background:radial-gradient(ellipse at 50% 60%, rgba(255,190,110,0.2), rgba(0,0,0,0) 62%), linear-gradient(#291e14, #382a1c 58%, #56402b 58%, #453422); }
 #craft .table.over, #craft .slots.over { box-shadow:inset 0 0 50px rgba(125,255,138,0.3); border-color:#7dff8a; }
 #craft .table canvas { position:absolute; inset:0; width:100%; height:100%; cursor:grab; }
-#craft .gname { margin-top:8px; font:400 24px "Big Shoulders Display"; letter-spacing:1px; color:var(--c); line-height:1; }
+#craft .gname { margin-top:8px; font:400 24px "Fraunces";  color:var(--c); line-height:1; }
 #craft .gname small { font:600 16px "Barlow Condensed"; color:#a99e8b; letter-spacing:0; margin-left:6px; }
 #craft .evo { margin-top:6px; }
 #craft .evo .eb { height:8px; background:rgba(255,255,255,.1); border:1px solid rgba(255,140,255,.45); }
@@ -51,12 +51,12 @@ const CSS = `
 #craft .suits { margin-top:7px; font-size:15px; color:#a99e8b; line-height:1.3; }
 #craft .suits b { color:#e9dfc8; font-weight:600; }
 #craft details.asc { margin-top:8px; font-size:15px; color:#b9ad98; border-top:1px solid rgba(255,140,255,.25); padding-top:5px; }
-#craft details.asc summary { cursor:pointer; font:400 17px "Big Shoulders Display"; letter-spacing:1px; color:#ff8cff; list-style:none; }
+#craft details.asc summary { cursor:pointer; font:400 17px "Fraunces";  color:#ff8cff; list-style:none; }
 #craft details.asc summary::-webkit-details-marker { display:none; }
 #craft .asc .ar { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-top:5px; }
-#craft .asc .ar label { width:58px; font:400 15px "Big Shoulders Display"; letter-spacing:1px; color:#e9dfc8; }
+#craft .asc .ar label { width:58px; font:400 15px "Fraunces";  color:#e9dfc8; }
 #craft .asc .ap { padding:2px 8px; border:1px solid rgba(255,255,255,.25); cursor:pointer; color:#e9dfc8; font-size:14px; }
-#craft .asc .ap:hover { border-color:#ff8cff; } #craft .asc .ap.on { background:#ff8cff; color:#1a0f0c; border-color:#ff8cff; font-weight:700; }
+#craft .asc .ap:hover { border-color:#ff8cff; } #craft .asc .ap.on { background:#ff8cff; color:#271d13; border-color:#ff8cff; font-weight:700; }
 #craft .asc em { display:block; font-style:normal; margin-top:3px; }
 #craft .slots { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; border-radius:6px; padding:2px; }
 #craft .slots.b { grid-template-columns:repeat(5, 1fr); }
@@ -64,54 +64,54 @@ const CSS = `
 #craft .slot.fill { border:2px solid var(--c); background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); cursor:pointer; }
 #craft .slot.fill:hover { background:rgba(255,255,255,.14); }
 #craft .slot.lock { border-style:solid; border-color:rgba(255,255,255,.06); background:rgba(0,0,0,.18); }
-#craft .slot small { font:600 14px "Barlow Condensed"; color:#7a705f; text-align:center; line-height:1.05; padding:0 3px; }
-#craft .slot b { font:400 15px "Big Shoulders Display"; letter-spacing:.5px; color:var(--c); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94%; }
+#craft .slot small { font:600 14px "Barlow Condensed"; color:#a47a51; text-align:center; line-height:1.05; padding:0 3px; }
+#craft .slot b { font:400 15px "Fraunces"; letter-spacing:.5px; color:var(--c); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94%; }
 #craft .gly { width:46%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:var(--c); clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
 #craft .gly svg, #cghost svg { width:60%; height:60%; display:block; }
 #craft .rk { display:flex; gap:3px; } #craft .rk i { width:8px; height:8px; border-radius:50%; background:var(--c); } #craft .rk i.e { background:transparent; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28); }
-#craft .up { position:absolute; top:-9px; right:-7px; background:#9affc0; color:#0e1a12; font:700 13px "Barlow Condensed"; padding:1px 6px; border-radius:9px; box-shadow:0 2px 0 #000; white-space:nowrap; }
-#craft .up.no { background:#5a5a50; color:#cfc6b4; }
+#craft .up { position:absolute; top:-9px; right:-7px; background:#9affc0; color:#281e14; font:700 13px "Barlow Condensed"; padding:1px 6px; border-radius:9px; box-shadow:0 2px 0 #000; white-space:nowrap; }
+#craft .up.no { background:#846241; color:#cfc6b4; }
 #craft .xp { width:66%; height:4px; background:rgba(255,255,255,.13); border-radius:2px; overflow:hidden; } #craft .xp i { display:block; height:100%; background:var(--c); }
 #craft .xp.max i { background:linear-gradient(90deg, var(--c), #fff); }
 #craft .slot.sel { box-shadow:0 0 0 3px #fff, 0 0 22px var(--c); } #craft .slot.dim { opacity:.38; }
 #craft .slot.pack { border-color:var(--c) var(--d) var(--d) var(--c); background:linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.02)); }
 #craft .slot .gly { width:auto; height:42%; flex:none; }
 #craft .slot.pack .pg { display:flex; gap:3px; justify-content:center; height:34%; } #craft .slot.pack .pg .gly { height:100%; } #craft .slot.pack .pg .gly + .gly { background:var(--d); }
-#craft .slot.pack b { font-size:13px; line-height:1; } #craft .slot.pack b.b2 { color:var(--d); } #craft .slot.pack .pv { font-size:12px; color:#e9dfc8; letter-spacing:1px; }
+#craft .slot.pack b { font-size:13px; line-height:1; } #craft .slot.pack b.b2 { color:var(--d); } #craft .slot.pack .pv { font-size:12px; color:#e9dfc8;  }
 #craft .elrow { margin-top:10px; display:flex; flex-wrap:wrap; gap:7px; align-items:center; min-height:32px; }
-#craft .elrow h3 { margin:0 4px 0 0; font:400 19px "Big Shoulders Display"; letter-spacing:1px; color:#ffcd5a; }
+#craft .elrow h3 { margin:0 4px 0 0; font:400 19px "Fraunces";  color:#ffcd5a; }
 #craft .elrow h3 i { font:600 15px "Barlow Condensed"; color:#a99e8b; font-style:normal; letter-spacing:0; margin-left:6px; }
 #craft .elc { display:flex; align-items:center; gap:6px; padding:3px 10px 3px 4px; border:1px solid var(--c); border-radius:16px; background:rgba(0,0,0,.3); }
-#craft .elc .gly { width:24px; } #craft .elc b { font:400 16px "Big Shoulders Display"; letter-spacing:.5px; color:var(--c); }
+#craft .elc .gly { width:24px; } #craft .elc b { font:400 16px "Fraunces"; letter-spacing:.5px; color:var(--c); }
 #craft .react { font-size:15px; color:#b9ad98; line-height:1.3; } #craft .react b { font-weight:700; }
-#craft .insp .rx { margin:6px 0; font-size:15px; color:#d8cdb8; line-height:1.25; } #craft .insp .rx b { font:400 17px "Big Shoulders Display"; letter-spacing:.5px; }
+#craft .insp .rx { margin:6px 0; font-size:15px; color:#d8cdb8; line-height:1.25; } #craft .insp .rx b { font:400 17px "Fraunces"; letter-spacing:.5px; }
 #craft .insp .pz { margin-top:8px; padding:6px 8px; border-left:3px solid #9affc0; background:rgba(154,255,192,.07); font-size:15px; color:#d8cdb8; } #craft .insp .pz b { color:#9affc0; }
 #craft .combo { margin-top:10px; display:flex; gap:10px; align-items:center; padding:7px 10px; border-radius:7px; border:1px solid rgba(255,255,255,.12); background:rgba(0,0,0,.25); min-height:46px; font-size:16px; color:#a99e8b; line-height:1.2; }
 #craft .combo.on { border-color:var(--c); background:linear-gradient(90deg, rgba(255,255,255,.08), rgba(0,0,0,.2)); color:#e9dfc8; }
 #craft .combo .gly { width:36px; flex:none; }
-#craft .combo b { display:block; font:400 19px "Big Shoulders Display"; letter-spacing:1px; color:var(--c); }
+#craft .combo b { display:block; font:400 19px "Fraunces";  color:var(--c); }
 #craft .combo .els { display:flex; gap:4px; flex:none; } #craft .combo .els i { width:14px; height:14px; border-radius:50%; background:var(--c); opacity:.35; } #craft .combo .els i.on { opacity:1; }
 #craft .tune { margin-top:10px; padding:8px 10px 10px; border-radius:7px; border:1px solid rgba(255,140,255,.55); background:rgba(60,20,60,.35); }
-#craft .tune h3 { margin:0 0 6px; font:400 19px "Big Shoulders Display"; letter-spacing:1px; color:#ff8cff; }
-#craft .tune h3 i { font:600 15px "Barlow Condensed"; color:#c9a0c9; font-style:normal; letter-spacing:0; margin-left:6px; }
+#craft .tune h3 { margin:0 0 6px; font:400 19px "Fraunces";  color:#ff8cff; }
+#craft .tune h3 i { font:600 15px "Barlow Condensed"; color:#cbb79e; font-style:normal; letter-spacing:0; margin-left:6px; }
 #craft .tune .tc { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
 #craft .tcard { display:flex; gap:8px; align-items:center; padding:6px 8px; border:1px solid rgba(255,255,255,.18); border-radius:6px; background:rgba(0,0,0,.3); cursor:pointer; }
 #craft .tcard:hover { border-color:var(--c); background:rgba(255,255,255,.08); }
-#craft .tcard .gly { width:32px; flex:none; } #craft .tcard b { display:block; font:400 17px "Big Shoulders Display"; color:var(--c); letter-spacing:.5px; } #craft .tcard span { font-size:15px; color:#d8cdb8; line-height:1.15; }
+#craft .tcard .gly { width:32px; flex:none; } #craft .tcard b { display:block; font:400 17px "Fraunces"; color:var(--c); letter-spacing:.5px; } #craft .tcard span { font-size:15px; color:#d8cdb8; line-height:1.15; }
 #craft .tcard b em { font:600 13px "Barlow Condensed"; font-style:normal; color:#ffcd5a; letter-spacing:0; margin-left:6px; }
 #craft .stats { margin-top:10px; overflow-y:auto; min-height:0; flex:1; }
 #craft .row { display:grid; grid-template-columns:1fr auto; align-items:baseline; padding:2px 2px; border-bottom:1px solid rgba(255,255,255,0.07); font-size:17px; color:#c9bea9; }
-#craft .row b { font:400 21px "Big Shoulders Display"; color:#f2e8d5; transition:color .5s; }
+#craft .row b { font:400 21px "Fraunces"; color:#f2e8d5; transition:color .5s; }
 #craft .row.big b { font-size:26px; color:#ffcd5a; }
 #craft .row b.up { color:#7dff8a; transition:none; } #craft .row b.down { color:#ff7a6a; transition:none; }
 #craft .row u { text-decoration:none; font:700 16px "Barlow Condensed"; margin-left:7px; color:#7dff8a; } #craft .row u.neg { color:#ff7a6a; }
-#craft .insp h3 { margin:0; font:400 26px "Big Shoulders Display"; letter-spacing:1px; color:var(--c); line-height:1.05; }
-#craft .insp .grp { font:600 14px "Barlow Condensed"; color:#8a806e; letter-spacing:1px; text-transform:uppercase; }
+#craft .insp h3 { margin:0; font:400 26px "Fraunces";  color:var(--c); line-height:1.05; }
+#craft .insp .grp { font:600 14px "Barlow Condensed"; color:#8a806e;   }
 #craft .insp .short { font-size:17px; color:#d8cdb8; margin:3px 0 8px; }
 #craft .insp .rl { display:grid; grid-template-columns:34px 1fr; gap:6px; padding:5px 6px; border-radius:5px; font-size:16px; color:#8f8574; line-height:1.2; }
-#craft .insp .rl b { font:400 19px "Big Shoulders Display"; color:#6f665a; }
+#craft .insp .rl b { font:400 19px "Fraunces"; color:#99724c; }
 #craft .insp .rl.cur { background:rgba(255,255,255,.08); color:#f2e8d5; } #craft .insp .rl.cur b { color:var(--c); }
-#craft .insp .rl.nx { color:#c9e8c9; } #craft .insp .rl.nx b { color:#9affc0; }
+#craft .insp .rl.nx { color:#e4dacd; } #craft .insp .rl.nx b { color:#9affc0; }
 #craft .insp .what { margin-top:10px; padding:7px 9px; border-left:3px solid var(--w,#9affc0); background:rgba(255,255,255,.05); font-size:16px; color:#e9dfc8; line-height:1.25; }
 #craft .insp .note { margin-top:8px; font-size:15px; color:#9a8f7c; line-height:1.25; }
 #craft .insp .help p { margin:0 0 8px; font-size:17px; color:#d8cdb8; line-height:1.25; }
@@ -122,7 +122,7 @@ const CSS = `
 #craft .bag { display:flex; gap:8px; flex-wrap:wrap; align-items:center; min-height:72px; max-height:176px; overflow-y:auto; padding:9px 7px 2px 0; }
 #craft .bt { position:relative; width:96px; height:80px; border:2px solid var(--c); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; background:rgba(255,255,255,.05); }
 #craft .bt:hover { background:rgba(255,255,255,.13); transform:translateY(-2px); }
-#craft .bt b { font:400 13px "Big Shoulders Display"; letter-spacing:.5px; color:var(--c); white-space:nowrap; }
+#craft .bt b { font:400 13px "Fraunces"; letter-spacing:.5px; color:var(--c); white-space:nowrap; }
 #craft .bt .n { position:absolute; top:3px; left:6px; font:700 13px "Barlow Condensed"; color:#e9dfc8; }
 #craft .bt.dim { opacity:.35; } #craft .bt.sel { box-shadow:0 0 0 3px #fff; }
 #craft .bt.shake { animation:cshake .32s; }
@@ -130,8 +130,8 @@ const CSS = `
 #craft .bag .empty { color:#8a806e; font-size:17px; }
 #craft .acts { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
 #craft .modes { display:flex; border:1px solid rgba(255,255,255,.2); border-radius:6px; overflow:hidden; }
-#craft .modes span { padding:4px 11px; font:400 17px "Big Shoulders Display"; letter-spacing:1px; color:#b9ad98; cursor:pointer; }
-#craft .modes span.on { background:var(--m,#ffcd5a); color:#140d12; }
+#craft .modes span { padding:4px 11px; font:400 17px "Fraunces";  color:#b9ad98; cursor:pointer; }
+#craft .modes span.on { background:var(--m,#ffcd5a); color:#16100b; }
 #craft .modes span:hover:not(.on) { background:rgba(255,255,255,.08); }
 #craft .msg { font-size:16px; color:var(--mc,#d8cdb8); min-height:20px; text-align:right; max-width:420px; }
 #craft .pop { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px; border-radius:50%; border:3px solid var(--c); pointer-events:none; opacity:0; }
@@ -244,13 +244,13 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   function headHtml(p) {
     const n = bagList().length;
     const sub = `<kbd>Click</kbd> a part in your bag to equip it on the gun on the table, or one on the gun to take it off. <kbd>F</kbd> equips everything${n ? '' : ' you pick up'}.`;
-    return `<div class="ch"><h1>WORKBENCH</h1><div class="sub">${sub}</div><button class="hbtn ghost" id="chelp">${helpOpen ? 'HIDE HELP' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">DONE  [F]</button></div>`;
+    return `<div class="ch"><h1>Workbench</h1><div class="sub">${sub}</div><button class="hbtn ghost" id="chelp">${helpOpen ? 'Hide help' : 'HOW PARTS WORK  ?'}</button><button class="hbtn" id="cclose">Done  [F]</button></div>`;
   }
   function tabsHtml(p) {
     let h = '<div class="tabs">'; let n = 1;
     for (const i of gunTabs()) {
       const S = p.weapons[i], W = DATA.weapons[S.def], cap = p.partSlots(S), on = !onBlade && i === p.active, fill = S.cores.map((u) => U(u).hex).concat((S.packs || []).map((q) => U(q[0]).hex));
-      h += `<div class="tab${on ? ' on' : ''}" data-i="${i}" style="--c:${RARITY_HEX[W.rarity] || '#fff'}"><span class="k">${n++}</span><b>${esc(W.name.toUpperCase())}${S.tier ? '  ' + ROMAN[S.tier] : ''}</b><div class="pips">${Array.from({ length: cap }, (_, k) => (fill[k] ? `<i style="--p:${fill[k]}"></i>` : '<i class="e"></i>')).join('')}</div>${p.tuneOffer(S) ? `<span class="badge">ELEMENT</span>` : ''}</div>`;
+      h += `<div class="tab${on ? ' on' : ''}" data-i="${i}" style="--c:${RARITY_HEX[W.rarity] || '#fff'}"><span class="k">${n++}</span><b>${esc(W.name.toUpperCase())}${S.tier ? '  ' + ROMAN[S.tier] : ''}</b><div class="pips">${Array.from({ length: cap }, (_, k) => (fill[k] ? `<i style="--p:${fill[k]}"></i>` : '<i class="e"></i>')).join('')}</div>${p.tuneOffer(S) ? `<span class="badge">Element</span>` : ''}</div>`;
     }
     const W = bladeW(), cap = p.partSlots({ blade: true });
     h += `<div class="tab${onBlade ? ' on' : ''}" data-i="blade" style="--c:${RARITY_HEX[W.rarity] || '#fff'}"><span class="k">${n}</span><b>${esc(W.name.toUpperCase())}${p.meleeTier ? '  +' + p.meleeTier : ''}</b><div class="pips">${Array.from({ length: cap }, (_, k) => (p.bladeCores[k] !== undefined ? `<i style="--p:${U(p.bladeCores[k]).hex}"></i>` : '<i class="e"></i>')).join('')}</div></div>`;
@@ -258,11 +258,11 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   }
   function ascHtml(S) {
     const W = DATA.weapons[S.def], a = Meta.asc(W.name), dia = '◆'.repeat(a) + '◇'.repeat(3 - a);
-    if (!a) return `<details class="asc"><summary>NOT YET ASCENDED  ${dia}</summary>Clear a level with this gun doing the most damage and it ascends: once on each difficulty. I: choose its temper. II: bind it to an element. III: crowned, one more part slot.</details>`;
+    if (!a) return `<details class="asc"><summary>Not yet ascended  ${dia}</summary>Clear a level with this gun doing the most damage and it ascends: once on each difficulty. I: choose its temper. II: bind it to an element. III: crowned, one more part slot.</details>`;
     const T = temperOf(W.name), A = attuneOf(W.name);
-    let h = `<details class="asc"><summary>ASCENDED ${ROMAN[a]}  ${dia}</summary>`;
-    h += `<div class="ar"><label>TEMPER</label>${TEMPERS.map((x) => `<span class="ap${x.id === T.id ? ' on' : ''}" data-k="temper" data-v="${x.id}" title="${esc(x.text)}">${x.name}</span>`).join('')}</div><em>${esc(T.text)}</em>`;
-    if (a >= 2) h += `<div class="ar"><label>ELEMENT</label>${ATTUNES.map((x) => `<span class="ap${x.id === A.id ? ' on' : ''}" data-k="attune" data-v="${x.id}" title="${esc(x.text)}">${x.name}</span>`).join('')}</div><em>${esc(A.text)}</em>`;
+    let h = `<details class="asc"><summary>Ascended ${ROMAN[a]}  ${dia}</summary>`;
+    h += `<div class="ar"><label>Temper</label>${TEMPERS.map((x) => `<span class="ap${x.id === T.id ? ' on' : ''}" data-k="temper" data-v="${x.id}" title="${esc(x.text)}">${x.name}</span>`).join('')}</div><em>${esc(T.text)}</em>`;
+    if (a >= 2) h += `<div class="ar"><label>Element</label>${ATTUNES.map((x) => `<span class="ap${x.id === A.id ? ' on' : ''}" data-k="attune" data-v="${x.id}" title="${esc(x.text)}">${x.name}</span>`).join('')}</div><em>${esc(A.text)}</em>`;
     if (a >= 3) h += '<em>Crowned: one more part slot than any other gun.</em>';
     return h + '</details>';
   }
@@ -293,27 +293,27 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
   }
   function slotsHtml(p) {
     const S = sel(), L = p.partsOf(S), X = p.xpOf(S), Q = p.packsOf(S), cap = p.partSlots(S), most = onBlade ? 5 : 6, t = onBlade ? 0 : Math.min(4, S.mods.length);
-    let h = `<h2>PARTS <i>${L.length + Q.length} of ${cap} slot${cap > 1 ? 's' : ''}</i></h2><div class="slots${onBlade ? ' b' : ''}" id="cslots">`;
+    let h = `<h2>Parts <i>${L.length + Q.length} of ${cap} slot${cap > 1 ? 's' : ''}</i></h2><div class="slots${onBlade ? ' b' : ''}" id="cslots">`;
     for (let i = 0; i < most; i++) {
       if (i < L.length) {
         const u = L[i], F = famOf(u), r = rankOf(u);
         h += `<div class="slot fill" data-su="${u}" style="--c:${F.hex}">${gly(u)}<b>${esc(F.name)}</b>${rk(r)}${xpBar(r, X[i] || 0)}</div>`;
       } else if (i < L.length + Q.length) {
         const k = i - L.length, [a, b] = Q[k];
-        h += `<div class="slot fill pack" data-pk="${k}" style="--c:${U(a).hex};--d:${U(b).hex}"><div class="pg">${gly(a)}${gly(b)}</div><b>${esc(famOf(a).name)}</b><b class="b2">${esc(famOf(b).name)}</b><small class="pv">PRESSED</small></div>`;
-      } else if (i < cap) h += '<div class="slot"><small>EMPTY</small></div>';
-      else { const j = i - cap; h += `<div class="slot lock"><small>${onBlade ? `HONE +${2 * (i - 2)}` : j < 4 - t ? `EVOLVE ${ROMAN[t + 1 + j]}` : 'CROWNED'}</small></div>`; }
+        h += `<div class="slot fill pack" data-pk="${k}" style="--c:${U(a).hex};--d:${U(b).hex}"><div class="pg">${gly(a)}${gly(b)}</div><b>${esc(famOf(a).name)}</b><b class="b2">${esc(famOf(b).name)}</b><small class="pv">Pressed</small></div>`;
+      } else if (i < cap) h += '<div class="slot"><small>Empty</small></div>';
+      else { const j = i - cap; h += `<div class="slot lock"><small>${onBlade ? `HONE +${2 * (i - 2)}` : j < 4 - t ? `EVOLVE ${ROMAN[t + 1 + j]}` : 'Crowned'}</small></div>`; }
     }
     h += '</div>';
     if (!onBlade) {
       const e = Object.keys(p.elemsOf(S))[0], offer = p.tuneOffer(S);
-      h += `<div class="elrow"><h3>ELEMENT${e ? '' : `<i>${S.tier ? 'not chosen yet' : 'chosen at its first evolve'}</i>`}</h3>${e ? `<div class="elc" data-el="${e}" style="--c:${ELEM[e].hex}">${elGly(e)}<b>${ELEM[e].name}</b></div>` : ''}</div>`;
+      h += `<div class="elrow"><h3>Element${e ? '' : `<i>${S.tier ? 'not chosen yet' : 'chosen at its first evolve'}</i>`}</h3>${e ? `<div class="elc" data-el="${e}" style="--c:${ELEM[e].hex}">${elGly(e)}<b>${ELEM[e].name}</b></div>` : ''}</div>`;
       if (e) h += reactLine(p, S);
-      if (offer && offer.length) h += `<div class="tune"><h3>CHOOSE AN ELEMENT<i>once, for this gun</i></h3><div class="tc">${offer.map((o) => { const Y = ELEM[o.key]; return `<div class="tcard" data-tune="${o.key}" style="--c:${Y.hex}">${elGly(o.key)}<div><b>${Y.name}${o.fav ? '<em>SUITS THIS GUN</em>' : ''}</b><span>${esc(Y.text)}</span></div></div>`; }).join('')}</div></div>`;
+      if (offer && offer.length) h += `<div class="tune"><h3>Choose an element<i>once, for this gun</i></h3><div class="tc">${offer.map((o) => { const Y = ELEM[o.key]; return `<div class="tcard" data-tune="${o.key}" style="--c:${Y.hex}">${elGly(o.key)}<div><b>${Y.name}${o.fav ? '<em>Suits this gun</em>' : ''}</b><span>${esc(Y.text)}</span></div></div>`; }).join('')}</div></div>`;
     }
     return h + `<div class="stats" id="cstats">${statsHtml(false)}</div>`;
   }
-  const helpHtml = () => `<div class="help"><h2>HOW PARTS WORK</h2>
+  const helpHtml = () => `<div class="help"><h2>How parts work</h2>
         <p><b>Levels.</b> Each part does one thing, and does more of it as it levels, from I to V. It levels from the kills of the gun it is on (an elite counts 3, a boss 10).</p>
         <p><b>Rarity.</b> A rarer part starts higher: Common at I, Uncommon at II, Rare at III, Epic at IV.</p>
         <p><b>One of each.</b> A gun takes one of each kind. A better one you pick up takes the old one's place, and the old one goes to your bag.</p>
@@ -340,7 +340,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     const S = sel(), pz = (F) => (machine('compressor') ? `<div class="pz"><b>Pressed:</b> ${esc(F.press.text)}.</div>` : '');
     if (hover.where === 'pack') {
       const P2 = p.packsOf(S)[hover.k]; if (!P2) return helpHtml();
-      let h = '<div class="insp" style="--c:#e9dfc8"><div class="grp">Pressed pair</div><h3>TWO PARTS, ONE SLOT</h3>';
+      let h = '<div class="insp" style="--c:#e9dfc8"><div class="grp">Pressed pair</div><h3>Two parts, one slot</h3>';
       for (const u of P2) h += `<div class="rl cur" style="--c:${U(u).hex}"><b>V</b><span><b style="color:${U(u).hex}">${esc(famOf(u).name)}</b>  ${esc(U(u).desc)}</span></div>${pz(famOf(u))}`;
       return h + '<div class="what" style="--w:#ffcd5a">Click: takes the pair apart, back into your bag as two parts at V.</div></div>';
     }
@@ -362,7 +362,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     const modes = [['fit', 'EQUIP', '#ffcd5a']].concat(machine('fortune') ? [['reroll', 'REROLL', '#c9a0ff'], ['trade', 'TRADE 2 UP', '#c9a0ff']] : []);
     if (!modes.some((m) => m[0] === mode)) mode = 'fit';
     trade = trade.filter((u) => L.includes(u));
-    let h = `<div class="bagbar" id="cbag"><h2>YOUR BAG<i>${L.length ? `${L.length} part${L.length > 1 ? 's' : ''}` : 'empty'}</i></h2><div class="bag">`;
+    let h = `<div class="bagbar" id="cbag"><h2>Your bag<i>${L.length ? `${L.length} part${L.length > 1 ? 's' : ''}` : 'empty'}</i></h2><div class="bag">`;
     if (!L.length) h += '<div class="empty">Nothing waiting. Parts you pick up equip themselves when they can; the rest wait here.</div>';
     for (const u of L) {
       const F = famOf(u), r = rankOf(u), n = p.coreInv[u] || 0, m = mode;
@@ -372,7 +372,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     }
     h += '</div><div class="acts">';
     if (modes.length > 1) h += `<div class="modes">${modes.map(([k, n, c]) => `<span class="${mode === k ? 'on' : ''}" data-mode="${k}" style="--m:${c}">${n}</span>`).join('')}</div>`;
-    h += `<div style="display:flex;gap:6px;justify-content:flex-end">${mode === 'trade' ? `<button class="hbtn" id="ctrade" ${trade.length === 2 ? '' : 'disabled style="opacity:.4"'}>TRADE</button>` : ''}<button class="hbtn" id="cfitall" ${L.length ? '' : 'disabled style="opacity:.4"'}>FIT ALL  [F]</button></div>`;
+    h += `<div style="display:flex;gap:6px;justify-content:flex-end">${mode === 'trade' ? `<button class="hbtn" id="ctrade" ${trade.length === 2 ? '' : 'disabled style="opacity:.4"'}>Trade</button>` : ''}<button class="hbtn" id="cfitall" ${L.length ? '' : 'disabled style="opacity:.4"'}>Fit all  [F]</button></div>`;
     h += `<div class="msg" style="--mc:${msgCol || '#d8cdb8'}">${esc(msg)}</div></div></div>`;
     return h;
   }

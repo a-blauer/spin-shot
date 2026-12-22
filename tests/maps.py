@@ -5,7 +5,7 @@ OUT=sys.argv[1]; LV=[int(x) for x in sys.argv[2].split(',')]; PORT=int(os.enviro
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 TW=json.loads(os.environ.get('TW','null'))   # extra stills after each of these js snippets
-VIEWS={'start':[0,-5200,170,0,0.0],'mid':[300,-1500,190,20,-2],'far':[-600,2300,200,-10,0],'high':[0,-4600,1500,0,-24],'west':[2200,300,230,75,-2],'v1':[0,-3300,170,0,0],'v2':[0,-900,170,0,0],'v3':[900,600,170,-60,0],'v4':[0,-3600,1500,0,-22]}
+VIEWS={'p1':[-1500,-3900,1050,-22,-14],'p2':[1300,-2600,700,30,-10],'p3':[0,-3400,520,0,-5],'start':[0,-5200,170,0,0.0],'mid':[300,-1500,190,20,-2],'far':[-600,2300,200,-10,0],'high':[0,-4600,1500,0,-24],'west':[2200,300,230,75,-2],'v1':[0,-3300,170,0,0],'v2':[0,-900,170,0,0],'v3':[900,600,170,-60,0],'v4':[0,-3600,1500,0,-22]}
 async def main():
     s=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),functools.partial(Q,directory=os.environ.get('DIST','/tmp/fldist'))); threading.Thread(target=s.serve_forever,daemon=True).start()
     async with async_playwright() as p:
@@ -15,7 +15,7 @@ async def main():
         await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test')
         await pg.wait_for_function('window.__dmh && window.__dmh.player',timeout=240000)
         for lv in LV:
-            r=await pg.evaluate('''async(lv)=>{window.__dmhHold=true;__metaOff();const g=__dmh,D=g.descent;g.godMode=true;if(lv===0){__sim(10,{});g.villageRT.enter();__sim(30,{});document.getElementById('hud').style.visibility='hidden';g.vm.hidden=true;for(const p of g.villageRT.people)p.root.visible=true;const A=g.villageRT.A;window.__cn=[A.c[0],0,A.c[1]];return JSON.stringify({p:[0,0,0]});}D.setLevel(lv);D.enter(1);__sim(30,{});for(const E of g.enemies){E.dead=true;E.remove=true;}__sim(3,{});g.toSpawn=g.spawned=0;document.getElementById('hud').style.visibility='hidden';g.vm.scene.visible=false;const A=__ARENAS[D.arena];window.__cn=[A.c[0],0,A.c[1]];window.__sgn=Math.sign(g.player.pos.z-A.c[1]);return JSON.stringify({lv:D.level.name,p:[g.player.pos.x,g.player.pos.y,g.player.pos.z],yaw:g.player.yaw,A:A.c,sp:A.spots.spawn})}''',lv)
+            r=await pg.evaluate('''async(lv)=>{window.__dmhHold=true;__metaOff();const g=__dmh,D=g.descent;g.godMode=true;if(lv===0){__sim(10,{});g.villageRT.enter();__sim(30,{});document.getElementById('hud').style.visibility=window.__SH?'visible':'hidden';g.vm.hidden=true;for(const p of g.villageRT.people)p.root.visible=true;const A=g.villageRT.A;window.__cn=[A.c[0],0,A.c[1]];return JSON.stringify({p:[0,0,0]});}D.setLevel(lv);D.enter(1);__sim(30,{});for(const E of g.enemies){E.dead=true;E.remove=true;}__sim(3,{});g.toSpawn=g.spawned=0;document.getElementById('hud').style.visibility='hidden';g.vm.scene.visible=false;const A=__ARENAS[D.arena];window.__cn=[A.c[0],0,A.c[1]];window.__sgn=Math.sign(g.player.pos.z-A.c[1]);return JSON.stringify({lv:D.level.name,p:[g.player.pos.x,g.player.pos.y,g.player.pos.z],yaw:g.player.yaw,A:A.c,sp:A.spots.spawn})}''',lv)
             print(lv,r,flush=True); J=json.loads(r)
             vs=os.environ.get('VIEWS','start,mid,far,high').split(',')
             if lv==0: vs=[k for k in VIEWS if k[0]=='v'] if 'VV' not in os.environ else os.environ['VV'].split(',')
