@@ -177,7 +177,7 @@ export function makeCraft(H) {   // H: { game(), audio, preview(), entered(), le
     if (model) scene.remove(model);
     let g;
     if (onBlade) { const tool = H.game().vm.constructor.meleeTool(bladeW()); g = new THREE.Group(); g.add(tool); tool.rotation.z = -Math.PI / 2; tool.scale.setScalar(1.1); }
-    else g = H.game().vm.constructor.displayModel(H.game(), S.def, Math.min(4, S.tier), S.cores);
+    else g = H.game().vm.constructor.displayModel(H.game(), S.def, Math.min(4, S.tier), S.cores, false, true);
     const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
     g.position.sub(c); model = new THREE.Group(); model.add(g); model.userData.rxz = 0.5 * Math.hypot(sz.x, sz.z); model.userData.hy = 0.5 * sz.y + 0.05 * Math.hypot(sz.x, sz.z); scene.add(model);
   }

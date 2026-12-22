@@ -199,13 +199,15 @@ function cprofG(P, t) {
 // gun coordinates (x fwd, y right, z up) to the viewmodel's (right, up, back), wound to face out, normals smoothed
 export function sculptGeo(key, build) {
   let g = sculptCache.get(key); if (g) return g;
-  const { pos, idx, check } = build(), v = new Float32Array(pos.length);
+  const { pos, idx, check, shade } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i + 1]; v[i + 1] = pos[i + 2]; v[i + 2] = -pos[i]; }
   g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals();
   // face out: a vertex's smoothed normal at the middle should point away from the centre line
   const [mi, o] = check(), ov = [o[1], o[2], -o[0]], nrm = g.attributes.normal;
   const d = nrm.getX(mi) * ov[0] + nrm.getY(mi) * ov[1] + nrm.getZ(mi) * ov[2];
   if (d < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
+  if (shade) g.setAttribute('aAO', new THREE.BufferAttribute(shade(g.attributes.normal.array, v.length / 3), 1));
+  if (/^g(rip|cap)/.test(key)) g.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(v.length / 3).fill(2), 1));   // a grip's grain runs down it, not along the gun
   g.userData.sculpt = key; sculptCache.set(key, g); return g;
 }
 function buildGunWith(vm, W, tier, PAL) {
@@ -248,7 +250,7 @@ function buildGunWith(vm, W, tier, PAL) {
   const plate = (pts, w, col, lift = 0.3, o = {}) => E(pts, w + lift * 2, col, Object.assign({ bevel: 0.14 }, o));        // raised panel on both sides
   const rail = (x0, x1, z, w = 2.4, col = PAL.steelD) => { E(rect(x0, z, x1, z + 0.6), w, col, { bevel: 0.1 }); const n = Math.max(1, Math.floor((x1 - x0) / 1.7)); for (let i = 0; i < n; i++) B(x0 + (x1 - x0) * (i + 0.5) / n, 0, z + 0.85, 0.85, w + 0.3, 0.5, col); };   // slotted accessory rail
   const crown = (x, z, d, col = PAL.steelL) => { T(x - 0.5, x + 0.1, d * 1.18, z, col); T(x, x + 0.25, d * 0.55, z, PAL.black); };   // muzzle crown and bore
-  const swivel = (x, z, col = PAL.steelL) => { Tz(x, z - 1.2, z, 0.5, col); Ty(x, z - 1.7, 1.6, 0.4, col); };            // sling stud and loop
+  const swivel = (x, z, col = PAL.steelL) => { Tz(x, z - 0.5, z + 0.3, 1.1, col); Ring(x, z - 1.35, 1.9, 0.34, col); };            // sling stud and loop
   const rivets = (x0, x1, z, w, n, d = 0.8, col = PAL.steelL) => both((s) => { for (let i = 0; i < n; i++) Ball(x0 + (x1 - x0) * (i + 0.5) / Math.max(1, n), s * (w / 2), z, d, col); });
   // sculpted: a piece of the gun made as one smooth swept body (see sweepSide / sweepPath)
   const sculpt = (key, build, col, glow = 0) => vm.Mesh(cur, sculptGeo(key, build), col, glow > 0 ? Math.min(1.3, glow * 0.45) : 0, new THREE.Vector3(oy, -oz, ox));
@@ -294,7 +296,7 @@ function buildGunWith(vm, W, tier, PAL) {
     // a plate on the very end, cut to the butt's own outline (a brass butt plate, say)
     lastStock = { plate: (pc, th = 0.8) => sculpt('stkb' + K + th, () => sweepSide(c, (u) => sec(1, 1.05), 3.4, 1, 28, 1 + 1.9 / len, 1 + (1.9 + th) / len), pc) };
     const [bx, bz] = c(1 + 1.9 / len);
-    for (const f of [-0.3, 0.3]) T(bx - 0.25, bx + 0.05, 0.9, bz + f * (top(1) - bot(1)), PAL.steelL);   // pad screws
+    for (const f of [-0.3, 0.3]) { const s = f * (top(1) - bot(1)), sx = bx - tz * s, sz = bz + tx * s; Pt(1, sx - tx * 0.1, 0, sz - tz * 0.1, 0.9, 0.9, 0.3, PAL.steelL, R(90 - Math.atan2(-tz, -tx) / d2r(1), 0, 0)); }   // pad screws, square on the slanted end
     swivel(x - len * 0.72, bot(0.72) + 0.3);
     E([[x + 0.3, zTop + 0.1], [x + 0.3, zTop - wrist - 0.1], [x - 0.7, zTop - wrist - 0.1], [x - 0.7, zTop + 0.1]], w + 0.5, PAL.steelD, { bevel: 0.15 });   // steel collar where it meets the receiver
   };

@@ -304,7 +304,7 @@ function modelThumb(kind, name) {
     const sc = new THREE.Scene(), box = new THREE.Box3(); let obj;
     if (kind === 'gun') {
       const def = game.data.weapons.findIndex((w) => w.name === name); if (def < 0) throw new Error('no gun');
-      obj = game.vm.constructor.displayModel(game, def, 0);      // the wall-buy display piece: the gun alone, no hands
+      obj = game.vm.constructor.displayModel(game, def, 0, null, false, true);      // the wall-buy display piece: the gun alone, no hands
     } else {
       const W = MELEE.find((m) => m.name === name); if (!W) throw new Error('no blade');
       if (!thVM) thVM = new game.vm.constructor(game);
@@ -395,7 +395,7 @@ function progBadge() {
 const RTABS = [['ranks', 'Ranks'], ['challenges', 'Challenges'], ['classes', 'Classes'], ['arsenal', 'Arsenal'], ['record', 'Record']];   // (no Medals: those were the old Survival maps)
 // tests: one gun alone from eight sides on one sheet, and its parts that touch nothing else (NOTES 177)
 function gunSheet(name, S = 380) { const SW = 560, SH = 330;
-  const def = game.data.weapons.findIndex((w) => w.name === name), obj = game.vm.constructor.displayModel(game, def, 0);
+  const def = game.data.weapons.findIndex((w) => w.name === name), obj = game.vm.constructor.displayModel(game, def, 0, null, false, true);
   if (!gunSheet.R) { gunSheet.R = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); gunSheet.R.setPixelRatio(1); gunSheet.R.setSize(SW, SH, false); }
   const Rr = gunSheet.R; Rr.setClearColor(0x6a7480, 1);
   const sc = new THREE.Scene(); sc.add(obj); obj.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(obj), ctr = box.getCenter(new THREE.Vector3()), far = box.getSize(new THREE.Vector3()).length() + 20;
@@ -811,7 +811,7 @@ window.__gunSheet = (list, cols = 6, cw = 320, ch = 210) => {
   const g = out.getContext('2d'); g.fillStyle = '#5a4a52'; g.fillRect(0, 0, out.width, out.height);
   ensureLock(); lockR.setSize(cw, ch, false); const sc = new THREE.Scene();
   list.forEach((Q, i) => {
-    const m = game.vm.constructor.displayModel(game, Q.def, Q.tier || 0, Q.cores || []), piv = new THREE.Group(); piv.add(m); sc.add(piv);
+    const m = game.vm.constructor.displayModel(game, Q.def, Q.tier || 0, Q.cores || [], false, true), piv = new THREE.Group(); piv.add(m); sc.add(piv);
     const b = new THREE.Box3().setFromObject(m); if (Q.rear) { b.min.z = b.max.z - (b.max.z - b.min.z) * Q.rear; }   // rear: frame only the back fraction of the gun (stock and grip)
     const c = b.getCenter(new THREE.Vector3()); m.position.sub(c); piv.rotation.set(Q.pitch || 0, Q.yaw === undefined ? -Math.PI / 2 : Q.yaw, 0);
     const s = b.getSize(new THREE.Vector3()), r = Math.max(s.z, s.y * (cw / ch), s.x) * 0.56 + 1.5, cam = new THREE.OrthographicCamera(-r, r, r * ch / cw, -r * ch / cw, -500, 500); cam.position.set(0, 0, 100); cam.lookAt(0, 0, 0);

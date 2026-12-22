@@ -13,6 +13,7 @@ import { COSMETICS } from './cosmetics.js';
 import { buildCharacter } from './character.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
+import { chamferBox, chamferRod, markEdges, occlusion, bindOcc, Occ } from './gunlook.js';
 
 const d2r = (d) => d * Math.PI / 180;
 const V = (x, y, z) => (y === undefined ? { X: x, Y: x, Z: x } : { X: x, Y: y, Z: z });
@@ -48,13 +49,22 @@ const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.Icosa
 // Infection (NOTES 108): one set of uniforms shared by every gun and glove material. uInf grows with the level: first
 // thin glowing veins, then round colonies of mould that spread and fruit into tiny caps, in the strain's colours.
 const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 }, uLegT: { value: 0 } };   // uLegT: the legendary finish's clock (NOTES 283)
-function gunMaterial(color, glow, metal, grain = 0) {
+function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a gun on show (menus): its own block of cells, and its corners already in the gun's frame
   return new THREE.ShaderMaterial({
-    uniforms: { ...INF, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain } },
+    defines: disp ? { DISPLAY: 1 } : {},
+    uniforms: { ...INF, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain }, uRnd: G.rnd, uOcc: Occ.tex, uOccLo: Occ.lo, uOccInv: Occ.inv, uOccCell: Occ.cell, uOccOn: Occ.on, ...(disp || {}) },
     vertexShader: /* glsl */`
-      uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = (uGunInv * w).xyz; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      attribute float aEdge; attribute float aAO; varying float vE; varying float vA;
+      uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying vec3 vNL;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = (uGunInv * w).xyz; vE = aEdge; vA = 1.0 - aAO; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); vNL = (uGunInv * vec4(vN, 0.0)).xyz;
+        #ifdef DISPLAY
+          vL = position; vNL = normal; vW = w.xyz - cameraPosition;
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
+      precision highp sampler3D;
+      uniform sampler3D uRnd; uniform sampler3D uOcc; uniform vec3 uOccLo; uniform vec3 uOccInv; uniform float uOccCell; uniform float uOccOn; varying float vE; varying float vA; varying vec3 vNL;
+      float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       uniform vec3 uLxEye; uniform vec3 uLxEyeDir;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
       uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT; uniform float uLegT;
@@ -102,9 +112,37 @@ function gunMaterial(color, glow, metal, grain = 0) {
           }
           infLight += uInfGlow * vein * 0.85 * pulse;
         }
+        // (NOTES 367) how shut in this spot is, from the block of cells the gun was filled into: close by, and round about
+        float occ = vA;
+        if (uOccOn > 0.5) { vec3 nl = normalize(vNL), p0 = vL - uOccLo; float d1 = texture(uOcc, (p0 + nl * uOccCell * 1.6) * uOccInv).r, d2 = texture(uOcc, (p0 + nl * uOccCell * 4.2) * uOccInv).g;
+          occ *= (1.0 - 0.62 * smoothstep(0.13, 0.5, d1)) * (1.0 - 0.45 * smoothstep(0.12, 0.6, d2)); }
+        float worn = 0.0, scr = 0.0;
+        if (uGlow < 0.01 && uGrain < 1.5) {
+          if (uGrain < -0.5) { base *= 0.94 + 0.1 * svn(vL * 1.1); base = mix(base, base * vec3(1.05, 0.72, 0.6), (1.0 - occ) * 0.85); }   // a hand: warm where it is shut in
+          else if (uGrain > 0.5) {   // timber: rings cut through lengthwise, pores, a darker figure here and there; pale where the edges are rubbed
+            vec3 wl = vE > 1.5 ? vec3(vL.x, vL.z * 0.95 + vL.y * 0.3, vL.y * 0.95 - vL.z * 0.3) : vL; float w0 = svn(vec3(wl.xy * 0.42, wl.z * 0.045)), w1 = svn(vec3(wl.xy * 1.3 + 9.0, wl.z * 0.11)); float ring = abs(fract(w0 * 5.0 + w1 * 0.9 + wl.y * 0.16) * 2.0 - 1.0);
+            base *= 0.8 + 0.34 * smoothstep(0.12, 0.88, ring); base *= 1.0 - 0.2 * smoothstep(0.6, 0.78, svn(vec3(wl.xy * 5.5, wl.z * 0.5))); base = mix(base, base * vec3(1.16, 0.98, 0.8), smoothstep(0.5, 0.8, w1) * 0.6);
+            worn = step(vE, 1.5) * vE * (0.4 + 0.6 * smoothstep(0.3, 0.7, svn(vL * 0.4 + 4.0))); base = mix(base, base * 1.5 + vec3(0.05, 0.035, 0.015), worn * 0.6); base *= mix(0.72, 1.0, occ);
+          } else {
+            float bl = svn(vL * 0.34), fi = svn(vL * 1.7 + 7.0);   // the finish: cloudy patches, fine unevenness
+            scr = smoothstep(0.7, 0.84, svn(vec3(vL.x * 5.0, vL.y * 5.0 + vL.z * 0.9, vL.z * 0.35))) * smoothstep(0.45, 0.7, bl);   // long light scratches, in patches
+            base *= 0.86 + 0.2 * bl + 0.1 * fi; worn = step(vE, 1.5) * vE * (0.45 + 0.55 * smoothstep(0.3, 0.68, svn(vL * 0.38 + 2.0)));
+            vec3 bare = mix(base * 1.35 + 0.03, mix(vec3(0.62, 0.62, 0.66), base * 1.7, smoothstep(0.1, 0.45, max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b)))), smoothstep(0.3, 0.65, metal));   // rubbed down to the metal (brass stays brass)
+            base = mix(base, bare, worn * 0.75 + scr * 0.22 * metal); base = mix(base, base * vec3(0.66, 0.56, 0.46), (1.0 - occ) * 0.7);   // grime gathers where a rag does not reach
+          }
+        }
         vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
         c *= 1.0 + b2 * mix(0.12, 0.3, metal);
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        if (metal > 0.3 && uGlow < 0.01) {   // metal shows what is round it: ground below, a pale sky above a soft horizon, one bright band where the sky is brightest
+          vec3 r = reflect(-v, n); float rough = (svn(vec3(vL.xy * 3.0, vL.z * 0.6)) - 0.5) * 0.16, up = r.y + rough;
+          vec3 env = mix(mix(vec3(0.2, 0.18, 0.15), vec3(0.46, 0.4, 0.32), smoothstep(-0.9, -0.05, up)), mix(vec3(0.92, 0.95, 1.0), vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), smoothstep(-0.1, 0.12, up));
+          env += vec3(0.75, 0.72, 0.66) * smoothstep(0.3, 0.36, up) * (1.0 - smoothstep(0.5, 0.6, up)) * (0.4 + 0.6 * b1);
+          vec3 tint = mix(vec3(0.5), base / max(0.06, max(base.r, max(base.g, base.b))), 0.75);
+          c = mix(c, (base * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * b1) * 1.35, smoothstep(0.3, 0.9, metal) * 0.72);
+        }
+        if (uGrain < -0.5) c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.35) * vec3(1.06, 0.92, 0.88), base * litTint.rgb, smoothstep(-0.25, 0.3, ndl)) * (1.0 + 0.1 * smoothstep(0.5, 0.95, ndl)) * mix(0.86, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));   // skin turns softly from light to shade
+        c *= mix(uGrain < -0.5 ? vec3(0.62, 0.5, 0.48) : vec3(0.42, 0.4, 0.46), vec3(1.0), occ);
         if (uGrain > 1.5) {   // (NOTES 283) a legendary gun. 2: black enamel with gold scrollwork and molten veins; 3: pearl ivory
           // with gold inlay lines; 4: polished gold that glints. A bright sheen sweeps the length of the gun every few seconds.
           vec3 q = vL * 0.9; vec3 gold = vec3(1.0, 0.8, 0.36) * (0.62 + 0.75 * b1);
@@ -117,15 +155,11 @@ function gunMaterial(color, glow, metal, grain = 0) {
             float vein = smoothstep(0.06, 0.0, abs(sin(q.z * 1.3 + sin(q.x * 0.45 + uLegT * 0.5) * 2.0))) * (0.45 + 0.55 * sin(uLegT * 2.4 + q.x * 0.35));
             c += vec3(1.0, 0.42, 0.08) * max(0.0, vein) * 1.7; }
           float sw = smoothstep(0.86, 1.0, sin(vL.x * 0.05 - uLegT * 1.6)); c += vec3(1.0, 0.93, 0.72) * sw * 0.45;
-        } else if (uGrain > 0.5) {   // long dark streaks and the odd pale one, running the length of the gun
-          float g = sin(vL.y * 1.9 + vL.x * 0.9 + sin(vL.z * 0.22 + vL.y * 0.7) * 1.7);
-          c *= 1.0 - 0.16 * smoothstep(0.55, 0.75, g);
-          c *= 1.0 + 0.1 * smoothstep(0.8, 0.95, -g);
         }
         float sp = pow(max(dot(n, normalize(L + v)), 0.0), mix(14.0, 48.0, metal));
-        c += mix(base, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * metal * 0.5;
+        c += mix(base, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * metal * 0.5 * occ;
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
-        c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal);
+        c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal) * occ;
         if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);   // the lamps near the shooter light the gun too (NOTES 199)
         c += uColor * uGlow + infLight;
         gl_FragColor = vec4(c, 1.0);
@@ -232,10 +266,27 @@ function atkPose(k, t) {
 }
 function vmMat(color, glow) {
   const metal = color.metal === undefined ? 0.2 : color.metal;
-  const grain = color.grain > 1 ? color.grain : color.grain ? 1 : 0;   // 2-4: the legendary finish (NOTES 283)
+  const grain = color.grain > 1 || color.grain < 0 ? color.grain : color.grain ? 1 : 0;   /* -1: the hand's own skin or leather */   // 2-4: the legendary finish (NOTES 283)
   const key = color.getHexString() + glow + '|' + metal + '|' + grain;
   if (!matCache.has(key)) matCache.set(key, gunMaterial(color, glow, metal, grain));
   return matCache.get(key);
+}
+
+// (NOTES 367) a gun on show, welded together by finish and lit as it is in the hand: grain, wear, reflections, dark corners
+const dispMats = new Map(), DOCC = { uOcc: { value: null }, uOccLo: { value: new THREE.Vector3() }, uOccInv: { value: new THREE.Vector3() }, uOccCell: { value: 1 }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() }, sunDir: { value: new THREE.Vector3(0.45, 0.75, 0.6).normalize() }, litTint: { value: new THREE.Vector4(1.02, 1, 0.96, 1.05) }, shadowTint: { value: new THREE.Vector4(0.6, 0.62, 0.72, 0.86) } };
+function fineDisplay(g, key) {
+  g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
+  const by = new Map(), list = [], go = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry.attributes.normal && o.material.uniforms && o.material.uniforms.uColor) { list.push(o); if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } for (const c of o.children) go(c); }; go(g);
+  let occ = null; try { occ = occlusion(list, new THREE.Matrix4(), 'show' + key); } catch (e) { occ = null; }
+  const out = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const [mat, L] of by) {
+    const src = L.map((m) => { let f = flatCache.get(m.geometry); if (!f) { f = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; flatCache.set(m.geometry, f); } return f; }), n = src.reduce((a, f) => a + f.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), edg = new Float32Array(n); let k = 0;
+    L.forEach((m, i) => { nm.getNormalMatrix(m.matrixWorld); const p = src[i].attributes.position, q = src[i].attributes.normal, e = src[i].attributes.aEdge; if (e) edg.set(e.array, k / 3); for (let j = 0; j < p.count; j++, k += 3) { v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z; v.fromBufferAttribute(q, j).applyMatrix3(nm).normalize(); nor[k] = v.x; nor[k + 1] = v.y; nor[k + 2] = v.z; } });
+    const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G2.setAttribute('aEdge', new THREE.BufferAttribute(edg, 1));
+    const U = mat.uniforms, mk = U.uColor.value.getHexString() + '|' + (U.uGlow ? U.uGlow.value : 0) + '|' + (U.uMetal ? U.uMetal.value : 0.2) + '|' + (U.uGrain ? U.uGrain.value : 0); let M2 = dispMats.get(mk); if (!M2) { M2 = gunMaterial(U.uColor.value, U.uGlow ? U.uGlow.value : 0, U.uMetal ? U.uMetal.value : 0.2, U.uGrain ? U.uGrain.value : 0, DOCC); dispMats.set(mk, M2); }
+    const mesh = new THREE.Mesh(G2, M2); mesh.onBeforeRender = () => { DOCC.uOccOn.value = occ ? 1 : 0; if (occ) { DOCC.uOcc.value = occ.tex; DOCC.uOccLo.value.copy(occ.lo); DOCC.uOccInv.value.copy(occ.inv); DOCC.uOccCell.value = occ.cell; } M2.uniformsNeedUpdate = true; }; out.add(mesh);
+  }
+  return out;
 }
 
 // the Descent's elements on the gun: the colours its flash and motes take (player.recompute sets vm.elems)
@@ -392,7 +443,7 @@ export class ViewModel {
   }
   // ---------------------------------------------------------------- building
   Part(parent, meshId, loc, size, color, rot = null, glow = 0) {
-    const gl = glow > 0 ? Math.min(1.3, glow * 0.45) : 0, m = new THREE.Mesh(PRIM.GEOS[meshId], vmMat(this.grading ? gunGrade(color, gl) : color, gl));
+    const gl = glow > 0 ? Math.min(1.3, glow * 0.45) : 0, m = new THREE.Mesh((meshId === 0 ? chamferBox(size.Y, size.Z, size.X) : meshId === 1 && Math.abs(size.X - size.Y) < 0.01 ? chamferRod(size.X, size.Z) : null) || PRIM.GEOS[meshId], vmMat(this.grading ? gunGrade(color, gl) : color, gl));
     m.position.copy(P3(loc));
     if (rot) m.quaternion.copy(quatVM(rot));
     m.scale.set(size.Y, size.Z, size.X);
@@ -412,9 +463,9 @@ export class ViewModel {
       const sh = new THREE.Shape(pts.map((q) => new THREE.Vector2(q[0], q[1])));
       for (const h of o.holes || []) sh.holes.push(new THREE.Path(h.map((q) => new THREE.Vector2(q[0], q[1]))));
       g = new THREE.ExtrudeGeometry(sh, { depth: w - 2 * bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: o.round ? 4 : 1, curveSegments: 6 });
+      if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); markEdges(g);
       g.translate(0, 0, -(w - 2 * bevel) / 2);
       g.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1));   // (x fwd, z up, depth) -> view (right, up, -fwd)
-      g = g.toNonIndexed(); g.computeVertexNormals();
       extCache.set(key, g);
     }
     const gl = o.glow > 0 ? Math.min(1.3, o.glow * 0.45) : 0, m = new THREE.Mesh(g, vmMat(this.grading ? gunGrade(color, gl) : color, gl));
@@ -800,7 +851,7 @@ export class ViewModel {
     // wrist band, the forearm carrying on from the hand toward an elbow down and to the left
     const E0 = [-40, -10, -40], dE = [E0[0] - F.wrist[0], E0[1] - F.wrist[1], E0[2] - F.wrist[2]], lE = Math.hypot(dE[0], dE[1], dE[2]) || 1;
     const ad = [F.arm[0] * 0.6 + dE[0] / lE * 0.4, F.arm[1] * 0.6 + dE[1] / lE * 0.4, F.arm[2] * 0.6 + dE[2] / lE * 0.4], la = Math.hypot(ad[0], ad[1], ad[2]) || 1, an = [ad[0] / la, ad[1] / la, ad[2] / la];
-    g.add(new THREE.Mesh(handMesh(F.parts, 'offfist' + handKey(F.parts), { arm: { w: F.wrist, dir: an, reach: 0.5 } }), vmMat(hex(sk.glove), 0)));
+    g.add(new THREE.Mesh(handMesh(F.parts, 'offfist' + handKey(F.parts), { arm: { w: F.wrist, dir: an, reach: 0.5 } }), vmMat(Object.assign(hex(sk.glove), { grain: -1 }), 0)));
     const Wv = { X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }, Ev = { X: F.wrist[0] + an[0] * 60, Y: F.wrist[1] + an[1] * 60, Z: F.wrist[2] + an[2] * 60 };
     if (!this.gnomeForearm(g, -1, { X: Wv.X + an[0] * 0.2, Y: Wv.Y + an[1] * 0.2, Z: Wv.Z + an[2] * 0.2 }, Ev, 1)) {
       const W0 = P3(Wv), E = P3(Ev), d = E.clone().sub(W0), L = d.length();
@@ -1069,7 +1120,7 @@ export class ViewModel {
     // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
     const gloveOn = (grp, parts) => { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
       for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) this.Mesh(grp, geo, hex(GLV.b), 0, O); } };
-    const Glove = hex(sk.glove), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
+    const Glove = Object.assign(hex(sk.glove), { grain: -1 }), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
     const SightZ = spec.Sight, MuzzleAt = spec.Muzzle, EjectAt = spec.Eject, SupportRest = spec.Support;
     // Parts fitted at the bench no longer change the model (it made the guns look cluttered); evolving is what changes it.
     this.gunPartCount = this.parts.length;
@@ -1254,7 +1305,7 @@ export class ViewModel {
         });
       }
       this.autoCant = blocked ? [-50, 10, -14 - Math.max(0, ((spec.Muzzle && spec.Muzzle.Z) || 7.4) - 7.4)] : null; }
-    if (!this.noMerge) this.mergeStatic();
+    if (!this.noMerge) { this.fillOcc(); this.mergeStatic(); }
     this.lumpsDirty = (this.infLv || 0) >= 3;   // Infection's growths are fitted to the finished gun once it is up (update)
   }
   // What the off hand closes on: the gun's own extent across and up around the point S (gun coordinates), taken from
@@ -1301,6 +1352,13 @@ export class ViewModel {
     });
     return n > 24 && x1 - x0 < 7 ? { cx: (x0 + x1) / 2, th: x1 - x0, w: y1 - y0 } : null;
   }
+  // the block of cells that tells how shut in each spot of the gun is (gunlook.js): everything but the hands, the flash and what flies off
+  fillOcc() {
+    const skip = new Set([...(this.flash || []), this.hand, this.support, this.supArm].filter(Boolean)), L = []; for (const C of this.Cards || []) { skip.add(C.c); skip.add(C.pp); }
+    this.gun.updateMatrixWorld(true); const go = (o) => { if (skip.has(o) || !o.visible) return; if (o.isMesh && o.geometry && o.geometry.attributes.position && !(o.material.uniforms && o.material.uniforms.uGlow && o.material.uniforms.uGlow.value > 0.5)) L.push(o); for (const c of o.children) go(c); }; go(this.gun);
+    let h = 7; for (const m of L) { const e = m.matrixWorld.elements; h = (Math.imul(h, 31) + m.geometry.attributes.position.count + Math.round((m.position.x + m.position.y * 3 + m.position.z * 7 + m.scale.x * 11 + m.scale.y * 13) * 50)) | 0; }
+    try { this.occ = occlusion(L, new THREE.Matrix4().copy(this.gun.matrixWorld).invert(), this.weaponDef + '|' + this.weaponTier + '|' + h); } catch (e) { this.occ = null; }
+  }
   // A detailed gun is a couple of hundred small meshes. Everything that shares a parent and a material is welded into
   // one, so the whole gun draws in a few dozen calls. Moving parts keep their own groups and still animate.
   mergeStatic() {
@@ -1313,24 +1371,24 @@ export class ViewModel {
       for (const [mat, list] of by) {
         if (list.length < 2) continue;
         let n = 0; const src = list.map((m) => { let g = flatCache.get(m.geometry); if (!g) { g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; flatCache.set(m.geometry, g); } n += g.attributes.position.count; return g; });
-        const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let k = 0;
+        const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), edg = new Float32Array(n); let k = 0;
         list.forEach((m, i) => {
           m.updateMatrix(); nm.getNormalMatrix(m.matrix);
-          const p = src[i].attributes.position, q = src[i].attributes.normal;
+          const p = src[i].attributes.position, q = src[i].attributes.normal, e = src[i].attributes.aEdge; if (e) edg.set(e.array, k / 3);
           for (let j = 0; j < p.count; j++, k += 3) {
             v.fromBufferAttribute(p, j).applyMatrix4(m.matrix); pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z;
             v.fromBufferAttribute(q, j).applyMatrix3(nm).normalize(); nor[k] = v.x; nor[k + 1] = v.y; nor[k + 2] = v.z;
           }
           m.removeFromParent();
         });
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aEdge', new THREE.BufferAttribute(edg, 1));
         const M = new THREE.Mesh(g, mat); M.userData.merged = true; P.add(M); this.parts.push(M);
       }
     }
   }
 
   // Static copy of a weapon model (no hands, no flash) lit like the world: for wall-buy plaques.
-  static displayModel(game, def, tier = 0, cores = null, gold = false) {
+  static displayModel(game, def, tier = 0, cores = null, gold = false, fine = false) {
     const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = !!gold;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
     vm.weaponDef = def; vm.weaponTier = tier; vm.noMerge = true;
     vm.build();
@@ -1340,6 +1398,7 @@ export class ViewModel {
     const drop = [];
     g.traverse((o) => { if (o !== g && o.userData.extra) drop.push(o); });
     for (const o of drop) o.removeFromParent();
+    if (fine) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold); if (vm.holdSpec) F.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone() }; return F; }
     g.traverse((o) => {
       if (!o.isMesh) return;
       const src = o.material;
@@ -2059,7 +2118,7 @@ export class ViewModel {
       this.flash[0].quaternion.copy(inv).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), spin));
       this.flash[2].quaternion.copy(inv);
     }
-    this.gun.updateMatrixWorld(true); gunInv.value.copy(this.gun.matrixWorld).invert();
+    this.gun.updateMatrixWorld(true); gunInv.value.copy(this.gun.matrixWorld).invert(); bindOcc(this.occ);
     { const g = this.game, P = g.player, lv = FEAT.sporeLook && g.descent && P && P.inf ? P.inf.lv : 0;   // Infection on the gun and gloves (off: FEAT.sporeLook)
       const st = lv > 0 && g.strainNow ? g.strainNow() : this.infStrain;
       if (st !== this.infStrain && st !== undefined) {   // the growth takes the colours of the strain in this part of the Descent

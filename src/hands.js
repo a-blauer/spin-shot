@@ -337,13 +337,13 @@ const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a
 const resample = (pts, step) => { const out = [pts[0]]; let last = pts[0]; for (let i = 1; i < pts.length; i++) if (len(sub(pts[i], last)) >= step || i === pts.length - 1) { out.push(pts[i]); last = pts[i]; } return out; };
 // opt.arm { w, dir }: the wrist and the way the forearm leaves it (toward the elbow). The hand's own wrist then runs a
 // little way along the forearm at the forearm's size, so the hand meets the arm in one line (the sleeve's cuff goes over it).
-export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {}) {
+export function handMesh(parts, key2, { h = 0.33, mitt = false, arm = null } = {}) {
   return sculptGeo('hmeshI' + key2 + (mitt ? 'M' : '') + (arm ? 'a' + arm.dir.map((v) => v.toFixed(2)).join(',') + (arm.reach == null ? '' : 'r' + arm.reach) : ''), () => {
     const chains = [], pads = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], PAD = 3.2;
     const grow = (p) => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - PAD); hi[k] = Math.max(hi[k], p[k] + PAD); } };
     const chain = (pts0, radOf, group) => { const pts = resample(pts0, 0.7), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
       const T = cum[cum.length - 1] || 1, rad = cum.map((c) => radOf(c / T, c)); let c = [0, 0, 0]; for (const p of pts) { c = add(c, p); grow(p); } c = mul(c, 1 / pts.length); let R = 0; for (let i = 0; i < pts.length; i++) R = Math.max(R, len(sub(pts[i], c)) + rad[i]);
-      chains.push({ pts, rad, c, R: R + 0.6, group }); };
+      chains.push({ pts, rad, c, R: R + 0.6, group, T }); };
     for (const q of parts) {
       if (q.kind === 'side') continue;
       if (q.kind === 'palm' || (q.kind === 'tube' && q.flat)) {
@@ -353,7 +353,7 @@ export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {
       }
       if (q.kind === 'meta' || q.kind === 'tube') { chain(q.pts, (t) => q.r0 + (q.r1 - q.r0) * t, q.kind === 'meta' ? 'M' : 'P'); continue; }
       const J = q.joints || [], fat = mitt ? 1.22 : 1;
-      chain(q.pts, (t, c) => { let k = (q.r0 + (q.r1 - q.r0) * t) * fat; for (const j of J) k *= 1 + 0.025 * Math.exp(-(((t - j) / 0.07) ** 2)); return k * (1 + 0.03 * Math.exp(-(((c - 1.1) / 0.9) ** 2))); }, 'F');   // fuller at each joint and at the knuckle
+      chain(q.pts, (t, c) => { let k = (q.r0 + (q.r1 - q.r0) * t) * fat; for (const j of J) k *= 1 + 0.025 * Math.exp(-(((t - j) / 0.07) ** 2)); return k * (1 + 0.03 * Math.exp(-(((c - 1.1) / 0.9) ** 2))); }, 'F'); chains[chains.length - 1].J = J;   // fuller at each joint and at the knuckle
     }
     if (arm) { const d = nrm(arm.dir), w = arm.w; const rc = arm.reach == null ? 2.2 : arm.reach; chain([add(w, mul(d, -2.6)), w, add(w, mul(d, rc))], (t) => 2.5 + 0.6 * t * rc / 2.2, 'P'); }
     const kF = mitt ? 2.4 : 0.16, kP = 1.5, kFP = mitt ? 1.8 : 0.95;
@@ -400,7 +400,17 @@ export function handMesh(parts, key2, { h = 0.28, mitt = false, arm = null } = {
       if (sN !== (Fv[I(i, j, k + 1)] < 0)) quad(vid[I(i - 1, j - 1, k)], vid[I(i, j - 1, k)], vid[I(i, j, k)], vid[I(i - 1, j, k)], sN);
     }
     let top = 0; for (let i = 0; i < pos.length / 3; i++) if (pos[i * 3 + 2] > pos[top * 3 + 2]) top = i;
-    return { pos, idx, check: () => [top, [0, 0, 1]] };
+    // (NOTES 367) how much light gets to each spot: a look outward at two distances (what the field gives there against open
+    // air), and a crease or two in the skin over each joint
+    const shade = (nrm, n) => { const ao = new Float32Array(n), Fs = chains.filter((F) => F.J && F.J.length);
+      for (let i = 0; i < n; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], nx1 = -nrm[i * 3 + 2], ny1 = nrm[i * 3], nz1 = nrm[i * 3 + 1];   // the normals are in the view model's axes
+        const a = f0(x + nx1 * 0.7, y + ny1 * 0.7, z + nz1 * 0.7) / 0.7, b = Math.min(1.8, f0(x + nx1 * 1.8, y + ny1 * 1.8, z + nz1 * 1.8)) / 1.8; let o = Math.min(0.8, Math.max(0, 0.96 - a) * 0.75 + Math.max(0, 0.94 - b) * 0.45);
+        if (!mitt) { let best = 1e9, fF = null, ft = 0; for (const F of Fs) { if (Math.hypot(x - F.c[0], y - F.c[1], z - F.c[2]) > F.R + 0.8) continue; for (let q = 0; q < F.pts.length; q++) { const p = F.pts[q], d = Math.hypot(x - p[0], y - p[1], z - p[2]) - F.rad[q]; if (d < best) { best = d; fF = F; ft = q; } } }
+          if (fF && best < 0.3) { const p = fF.pts[ft], q = fF.pts[Math.min(fF.pts.length - 1, ft + 1)], r = fF.pts[Math.max(0, ft - 1)], L = Math.hypot(q[0] - r[0], q[1] - r[1], q[2] - r[2]) || 1, c = (ft / (fF.pts.length - 1)) * fF.T + ((x - p[0]) * (q[0] - r[0]) + (y - p[1]) * (q[1] - r[1]) + (z - p[2]) * (q[2] - r[2])) / L;
+            for (const j of fF.J) for (const [w, k] of [[0, 0.26], [0.62, 0.15], [-0.62, 0.15]]) o += k * Math.exp(-(((c - j * fF.T - w) / 0.2) ** 2)); } }
+        ao[i] = Math.min(0.85, o); }
+      return ao; };
+    return { pos, idx, check: () => [top, [0, 0, 1]], shade };
   });
 }
 // a key for a hand's parts (what handMesh caches on)
