@@ -66,6 +66,7 @@ const RANGE = !!window.POLYSHOT_RANGE || params.has('range');   // the training 
 Meta.load(); Meta.setUnlockAll(TEST);
 if (TEST) import('./signatures.js').then((m) => { window.__sig = m; });
 if (TEST) window.__trn = TRAINING;
+if (TEST) import('./turret.js').then((m) => { window.__T = m; });
 if (TEST) { window.__DATA = DATA; window.__cosOfLevel = cosOfLevel; window.__modCostOf = modCostOf; }
 if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;

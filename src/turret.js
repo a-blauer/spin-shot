@@ -325,3 +325,72 @@ export class ShoulderTurret {
 }
 
 if (typeof window !== 'undefined') { window.__turretModel = turretModel; window.__Turret = Turret; }
+
+// ---- the Mortar Sentry (NOTES 424, the user: "the mortar sentry model needs to be updated... it looks very poor"; it was four plain
+// cylinders). The Sentry Gun's heavy brother, of the same iron, brass and leather: a fat bronze bombard hung by its trunnions between two
+// cheeks on a turntable, three stout legs, a tray of shells behind it, and an arm that takes a shell from the tray, swings it over the top
+// and drops it down the muzzle after every shot. It faces -z. It tips to the angle the shot really leaves at.
+const latheM = (parent, prof, col, S = 28, glow = 0) => { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), S); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat(col, glow)); parent.add(m); return m; };
+const BRONZE = 0xbf8a3c, IRONC = 0x3b3e47, WOODC = 0x67432a;
+METALS[BRONZE] = 0.85;
+const mortarShell = (par) => {   // a pot-bellied shell: iron body, copper driving band, brass nose, four fins at the tail. Its nose is along +y
+  const g = new THREE.Group(); par.add(g);
+  latheM(g, [[0, -12], [3.6, -12], [4.4, -9], [9, -3], [9.6, 2], [8.4, 9], [4.8, 15], [4.8, 15]], IRONC, 18); latheM(g, [[9.7, 0], [10.2, 0], [10.2, 4], [9.7, 4]], COPPER, 18); latheM(g, [[4.9, 14.5], [4.9, 16.5], [2.6, 21], [0, 22.5]], BRASS, 14);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4, f = box(g, Math.cos(a) * 5.2, -13, Math.sin(a) * 5.2, 6.5, 9, 1.4, 0xa8281e); f.rotation.y = -a; } return g;
+};
+export function mortarModel() {
+  const group = new THREE.Group(), strut = (par, a, b, d, col, geo = 1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = box(par, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2, d, A.distanceTo(B), d, col, 0, geo); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+  // the bed: a dished iron plate in a brass rim, three short legs splayed from under it to round feet
+  latheM(group, [[0, 15], [30, 15], [40, 19], [43, 24], [43, 28], [38, 30], [0, 30]], GUNMETAL, 32); torus(group, 0, 27, 0, 92, 'y', BRASS);
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2; box(group, Math.cos(a) * 36, 30.6, Math.sin(a) * 36, 4, 3, 4, BRASS, 0, 2); }
+  for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + Math.PI + k * 2.0944, c = Math.cos(a), s = Math.sin(a); strut(group, [c * 30, 24, s * 30], [c * 57, 9, s * 57], 12, IRONC); const kn = box(group, c * 41, 19.5, s * 41, 17, 7, 17, BRASS, 0, 1); kn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(c * 27, -15, s * 27).normalize()); latheM(group, [[0, 0], [15, 0], [16, 3], [13, 8], [7, 11], [0, 12]], DARK, 18).position.set(c * 61, 0, s * 61); }
+  const yawG = new THREE.Group(); yawG.position.y = 30; group.add(yawG); const Y = yawG;
+  cylA(Y, 0, 2, 0, 66, 5, 'y', 0x6b707c); torus(Y, 0, 4.6, 0, 64, 'y', BRASS);
+  // the cheeks: stepped oak plates shod with iron, brass caps over the trunnions, a tie bar before and behind
+  const cheek = new THREE.Shape(); cheek.moveTo(-26, 0); cheek.lineTo(27, 0); cheek.lineTo(27, 10); cheek.quadraticCurveTo(16, 14, 13, 30); cheek.absarc(0, 32, 13, 0, Math.PI, false); cheek.lineTo(-13, 26); cheek.quadraticCurveTo(-16, 16, -26, 12); cheek.closePath();
+  for (const s of [-1, 1]) {
+    const g = new THREE.ExtrudeGeometry(cheek, { depth: 6, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 1, curveSegments: 10 }), m = new THREE.Mesh(g, mat(WOODC)); m.rotation.y = Math.PI / 2; m.position.set(s * 27 - 3, 5, 0); Y.add(m);
+    box(Y, s * 27, 6.5, 0, 9.4, 4, 56, IRONC, 0, 7); cylA(Y, s * 31.4, 37, 0, 21, 3, 'x', IRONC); cylA(Y, s * 33.4, 37, 0, 13, 4, 'x', BRASS); box(Y, s * 35.8, 37, 0, 2, 5, 5, DARK, 0, 2);
+    for (const z of [-19, 19]) box(Y, s * 31.4, 12, z, 2, 4, 4, BRASS, 0, 2);
+  }
+  for (const z of [-21, 21]) cylA(Y, 0, 11, z, 5, 48, 'x', IRONC);
+  // the elevating gear on its right: a toothed brass quarter on the trunnion, and the wheel that works it
+  { const w = new THREE.Group(); w.position.set(41, 17, 17); Y.add(w); torus(w, 0, 0, 0, 19, 'x', BRASS); cylA(w, 0, 0, 0, 5, 5, 'x', DARK); for (const r of [0, 1.05, 2.1]) { const q = box(w, 0, 0, 0, 1.8, 17, 2, BRASS); q.rotation.x = r; } cylA(w, 4, 7.5, 0, 3.4, 7, 'x', LEATHER); cylA(Y, 36, 17, 17, 4, 12, 'x', GUNMETAL); }
+  // the barrel: a bombard, thick at the breech, hooped, belled at the lip. Its trunnions are at the origin, the muzzle is up +y
+  const tube = new THREE.Group(); tube.position.y = 37; Y.add(tube); const T = new THREE.Group(); tube.add(T);
+  latheM(T, [[0, -33], [5, -33], [7, -30], [5, -26], [9, -24], [18, -20], [22.5, -12], [23, -2], [21, 10], [19.4, 24], [19.6, 34], [23.5, 40], [26, 44], [26, 48], [23, 50], [16.2, 50], [15.4, 46], [15.4, 20]], BRONZE, 34);
+  latheM(T, [[15.3, 47], [15.2, 22], [0, 20]], 0x120c08, 24);   // the bore
+  for (const [y, r, h, c] of [[-15, 22.4, 5, IRONC], [4, 22.8, 6, IRONC], [27, 20.2, 4.5, BRASS]]) latheM(T, [[r - 1, y], [r + 1.4, y], [r + 1.8, y + h / 2], [r + 1.4, y + h], [r - 1, y + h]], c, 34);
+  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; box(T, Math.cos(a) * 24.6, 7, Math.sin(a) * 24.6, 2.6, 2.6, 2.6, BRASS, 0, 2); }
+  cylA(T, 0, 0, 0, 13, 58, 'x', IRONC); cylA(T, 0, -14, 20, 3, 6, 'z', BRASS);   // the trunnions; the touch-hole's cup
+  { const e = new THREE.Group(); e.position.set(-17, 18, -16); e.rotation.y = 0.8; T.add(e); cylA(e, 0, 0, 0, 9, 11, 'y', DARK); torus(e, 0, 5.4, 0, 9, 'y', BRASS); }
+  const eye = box(T, -17, 23.8, -16, 6.4, 3, 6.4, 0x6ec8ff, 1.2, 2);   // its sight: the same lit lens the Sentry Gun looks with, along the barrel
+  // the tray of shells behind, and the arm that feeds it
+  const tray = new THREE.Group(); tray.position.set(0, 5, 45); Y.add(tray); box(tray, 0, 2, 0, 56, 4, 24, WOODC); for (const z of [-11, 11]) box(tray, 0, 9, z, 56, 4, 2.4, WOODC); for (const x of [-27, 27]) box(tray, x, 8, 0, 2.6, 10, 24, IRONC); strut(Y, [-14, 5, 24], [-14, 5, 40], 5, IRONC); strut(Y, [14, 5, 24], [14, 5, 40], 5, IRONC);
+  for (const x of [-18, 18]) { const s = mortarShell(tray); s.position.set(x, 17, 0); }
+  const arm = new THREE.Group(); arm.position.y = 37; Y.add(arm);   // it turns about the trunnions' line, so its hand is over the muzzle whatever the angle
+  strut(arm, [39, 0, 0], [39, 66, 0], 5, GUNMETAL); cylA(arm, 38.5, 0, 0, 12, 5, 'x', BRASS); strut(arm, [40, 66, 0], [8, 74, 0], 4.4, GUNMETAL); box(arm, 39, 66, 0, 7.5, 7.5, 7.5, BRASS, 0, 2);
+  torus(arm, 0, 74, 0, 23, 'y', BRASS); for (const s of [-1, 1]) box(arm, s * 11.4, 74, 0, 2.4, 9, 5, DARK);
+  const shell = mortarShell(arm); shell.position.y = 74;   // held tail down over the muzzle
+  return { group, yawG, tube, T, arm, shell, eye };
+}
+MK.mortarSentry = () => mortarModel().group;
+export class MortarSentry {
+  constructor(game, pos) { Object.assign(this, mortarModel()); this.game = game; this.group.position.copy(pos); this.pos = this.group.position; this.lean = 0.5; this.since = 9; this.age = 0; this.up = 0; game.scene.add(this.group); mkTag(this.group, 'mortarSentry', []); this.group.userData.mkNoCh = true; game.fx.ring(pos, 120, [1, 0.78, 0.35], 0.4); }
+  // at: where the next one is to land (or null); T: how long it is in the air
+  update(dt, at, T = 1) {
+    this.age += dt; this.since += dt; const s = this.since, k = Math.min(1, dt * 7);
+    if (at) { const d = at.clone().sub(this.pos), h = Math.hypot(d.x, d.z) || 1; let w = Math.atan2(-d.x, -d.z) - this.yawG.rotation.y; w = Math.atan2(Math.sin(w), Math.cos(w)); this.yawG.rotation.y += w * k; const lean = Math.max(0.2, Math.min(1.02, Math.atan2(h / T, (d.y - 95 + 490 * T * T) / T))); this.lean += (lean - this.lean) * k; }
+    this.eye.material = mat(at ? 0xff5a3a : 0x6ec8ff, 1.2);
+    const kick = s < 0.07 ? s / 0.07 : Math.exp(-(s - 0.07) * 7) * Math.cos((s - 0.07) * 17), drop = this.age < 0.35 ? 1 - this.age / 0.35 : 0;
+    this.tube.rotation.x = -this.lean; this.T.position.y = -11 * Math.max(-0.25, kick) * (s < 2 ? 1 : 0); this.yawG.position.y = 30 - (s < 2 ? 3.5 * Math.max(0, kick) : 0);
+    this.group.scale.set(1.15 + drop * 0.25, 1.15 * Math.max(0.05, 1 - drop * 0.9), 1.15 + drop * 0.25);   // it unfolds as it lands
+    // the arm: away as it fires, back to the tray, up over the top with the next, and lets it go down the bore
+    const ss = (a, b) => { const x = Math.max(0, Math.min(1, (s - a) / (b - a))); return x * x * (3 - 2 * x); }, over = -this.lean, back = 1.5;
+    this.arm.rotation.x = over + (back - over) * (s > 1.4 ? 0.42 : s < 0.44 ? 0.42 + 0.58 * ss(0.02, 0.34) : s < 0.92 ? 1 - ss(0.46, 0.84) : 0.42 * ss(0.98, 1.25));
+    this.shell.visible = s > 0.38 && s < 0.99; this.shell.position.y = 74 - 46 * Math.pow(Math.max(0, Math.min(1, (s - 0.84) / 0.13)), 2);
+  }
+  muzzle() { return this.T.localToWorld(new THREE.Vector3(0, 52, 0)); }
+  fire() { this.since = 0; }
+  gone() { this.game.scene.remove(this.group); }
+}

@@ -13,7 +13,7 @@ import { PRIM } from './world.js';
 import { zombieHealth } from './data.js';
 import { GRENADES } from './grenades.js';
 import { SPELL, spellCd } from './spells.js';
-import { Turret } from './turret.js';
+import { MortarSentry, Turret } from './turret.js';
 import { mkWrap } from './netmesh.js';
 import { WEAK_PER, WEAK_LAST } from './mods.js';
 
@@ -538,27 +538,25 @@ FX.sentry = {   // NOTES 157: Twin Sentries, Mortar Sentry; Tesla Coil (zaps the
   coil(I, q, dt) { if (!I.P.alt('shockS')) return; q.z -= dt; if (q.z > 0) return; q.z = 1; const top = q.T.pos.clone().add(V3(0, 120, 0)), E = I.nearest(top, 650); if (!E) return; I.zapTo(top, E, I.P.spellPower() * 0.4); I.G.fx.flash(top, ZAP, 80, 0.08, false); },
   gone(I, q) { const G = I.G; G.scene.remove(q.T.group); G.interactables = G.interactables.filter((o) => o !== q.T); G.fx.flash(q.T.pos.clone().add(V3(0, 60, 0)), [1, 0.8, 0.4], 120, 0.2, false); if (I.P.alt('salvage') && !q.quiet) FX.sentry.boom(I, q.T.pos.clone().add(V3(0, 50, 0))); },
   boom(I, at) { I.blast(at, 300, I.P.spellPower() * 1.5, [1, 0.6, 0.25]); I.G.fx.explosion(at, 300, [1, 0.6, 0.25]); for (let k = 0; k < 10; k++) I.G.fx.add({ pos: at.clone(), vel: V3(rnd(-400, 400), rnd(200, 600), rnd(-400, 400)), gravity: 980, life: 0.9, size0: 14, size1: 14, rot: rnd(0, 360), rotVel: rnd(-600, 600), c0: [0.55, 0.5, 0.45, 1], c1: [0.4, 0.38, 0.35, 1], tex: 'FX_Shard' }); I.G.audio.playAt('S_Explosion', at, 0.8, 1); },
-  // Mortar Sentry: a squat brass tube on three legs that lobs a shell at the thickest crowd every 1.2 seconds
+  // Mortar Sentry: a bronze bombard (turret.js MortarSentry, NOTES 424) that lobs a shell at the thickest crowd every 1.2 seconds
   mortar(I, at) {
-    const G = I.G, g = grp(); mk(g, 1, 0, 10, 0, 64, 18, 64, IRON, 0.05); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; mk(g, 1, Math.cos(a) * 26, 22, Math.sin(a) * 26, 7, 46, 7, STEELD, 0.1, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }
-    const tube = grp(g); tube.position.set(0, 40, 0); mk(tube, 1, 0, 34, 0, 30, 76, 30, BRASS, 0.3); mk(tube, 8, 0, 72, 0, 36, 36, 12, BRASSD, 0.2, Math.PI / 2); mk(tube, 1, 0, 73, 0, 20, 4, 20, IRON, 0); tube.rotation.x = -0.5;
-    g.position.copy(at); G.scene.add(g); (I.st.mortars = I.st.mortars || []).push({ g, tube, at: at.clone(), t: 20 + (I.P.stat('SentryTime') || 0), next: 0.8, z: 1, kick: 0 }); I.P.play('S_Stomp', 0.8, 1.2); I.P.toast('Mortar sentry: 20 seconds', '#ffcd5a');
+    (I.st.mortars = I.st.mortars || []).push({ m: new MortarSentry(I.G, at.clone()), at: at.clone(), t: 20 + (I.P.stat('SentryTime') || 0), next: 0.8, z: 1 }); I.P.play('S_Stomp', 0.8, 1.2); I.P.toast('Mortar sentry: 20 seconds', '#ffcd5a');
   },
   tickMortars(I, dt) {
     const L = I.st.mortars; if (!L || !L.length) return; const G = I.G, P = I.P;
     for (const Q of L) {
-      Q.t -= dt; Q.next -= dt; Q.kick = Math.max(0, Q.kick - dt * 4); Q.tube.position.y = 40 - Q.kick * 10;
+      Q.t -= dt; Q.next -= dt;
       if (P.alt('shockS')) FX.sentry.coil(I, { T: { pos: Q.at }, get z() { return Q.z; }, set z(v) { Q.z = v; } }, dt);
-      let best = null, bs = 0; for (const E of I.near(Q.at, 1600)) { if (E.pos.distanceTo(Q.at) < 200) continue; const n = I.near(E.pos, 250).length; if (n > bs) { bs = n; best = E; } }
-      if (best) { const d = flat(best.pos.clone().sub(Q.at)); Q.g.rotation.y += (Math.atan2(-d.x, -d.z) - Q.g.rotation.y) * Math.min(1, dt * 6); }
-      if (Q.next <= 0 && best) { Q.next = 1.2; Q.kick = 1; const from = Q.at.clone().add(V3(0, 110, 0)), to = I.floor(best.pos.clone());
+      if ((Q.look = (Q.look || 0) - dt) <= 0) { Q.look = 0.15; let best = null, bs = 0; for (const E of I.near(Q.at, 1600)) { if (E.pos.distanceTo(Q.at) < 200) continue; const n = I.near(E.pos, 250).length; if (n > bs) { bs = n; best = E; } } Q.best = best; }
+      const best = Q.best && !Q.best.dead ? Q.best : null, to = best ? I.floor(best.pos.clone()) : null; Q.m.update(dt, to, 1);
+      if (Q.next <= 0 && best) { Q.next = 1.2; Q.m.group.updateMatrixWorld(true); const from = Q.m.muzzle(), up = from.clone().sub(Q.m.tube.getWorldPosition(V3(0, 0, 0))).normalize(); Q.m.fire();
         I.lob(from, to, 1.0, { mesh: M.shell(), r: 12, onEnd: (p) => { I.blast(p, 200, P.spellPower() * 1.5, [1, 0.6, 0.25]); G.fx.explosion(p, 200, [1, 0.6, 0.25]); G.audio.playAt('S_Explosion', p, 0.5, 1.2); } });
-        G.fx.puff(from.clone(), [0.6, 0.58, 0.55], 60, 0.7, V3(0, 120, 0)); G.audio.playAt('S_Launcher', from, 0.6, 0.8); }
-      if (Q.t <= 0) { G.scene.remove(Q.g); if (P.alt('salvage')) FX.sentry.boom(I, Q.at.clone().add(V3(0, 50, 0))); }
+        G.fx.flash(from.clone().addScaledVector(up, 14), [1, 0.72, 0.3], 95, 0.09, true); for (let k = 0; k < 3; k++) G.fx.puff(from.clone().addScaledVector(up, 10 + k * 22), [0.62, 0.6, 0.56], 46 + k * 16, 0.6 + k * 0.12, up.clone().multiplyScalar(170 - k * 30)); G.fx.dust(Q.at.clone().add(V3(0, 6, 0)), [0.5, 0.42, 0.3], 70); G.audio.playAt('S_Launcher', from, 0.6, 0.8); }
+      if (Q.t <= 0) { Q.m.gone(); if (P.alt('salvage')) FX.sentry.boom(I, Q.at.clone().add(V3(0, 50, 0))); else G.fx.puff(Q.at.clone().add(V3(0, 50, 0)), [0.6, 0.58, 0.55], 90, 0.6, V3(0, 60, 0)); }
     }
     I.st.mortars = L.filter((Q) => Q.t > 0);
   },
-  room(I) { for (const q of I.st.sentries || []) { q.quiet = true; FX.sentry.gone(I, q); } I.st.sentries = []; for (const Q of I.st.mortars || []) I.G.scene.remove(Q.g); I.st.mortars = []; },
+  room(I) { for (const q of I.st.sentries || []) { q.quiet = true; FX.sentry.gone(I, q); } I.st.sentries = []; for (const Q of I.st.mortars || []) Q.m.gone(); I.st.mortars = []; },
 };
 FX.imbue = {
   go(I) {
