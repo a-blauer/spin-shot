@@ -988,7 +988,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       strapR(F.b);   // the strap
       break; }
     case 'cigar': { const L = lipAt(4.6, 0.5, [8, 3.2, 17]), g = grp(head, L[0], L[1], L[2]); g.rotation.set(-0.15, BE === 'none' ? 0.2 : 0, 0); add(g, G.cyl, F.a, 5, 24, 5, 0, 0, 6).rotation.x = PI / 2; add(g, G.ball, F.b, 5.4, 5.4, 4.4, 0, 0, 18, 1.6); break; }
-    case 'pipe': { const L = lipAt(4.8, 0.5, [8, 1.1, 17.9]), g = grp(head, L[0], L[1], L[2]); if (BE === 'none') g.rotation.y = 0.16; add(g, G.cyl, F.a, 2.6, 22, 2.6, 0, 1.8, 5.8).rotation.x = PI / 2 - 0.3; add(g, G.cyl, F.a, 8.5, 9, 8.5, 0, 3.3, 17.6); add(g, G.cyl, 0x1c1a20, 6, 1, 6, 0, 7.9, 17.6); add(g, G.ball, F.b, 4.4, 2.4, 4.4, 0, 8.3, 17.6, 1.4); break; }
+    case 'pipe': { const L = lipAt(4.8, 0.5, [8, 1.1, 17.9]), nb = BE === 'none', dn = nb ? 2.6 : 0, g = grp(head, L[0], L[1], L[2]); if (nb) g.rotation.y = 0.16; add(g, G.cyl, F.a, 2.6, 22, 2.6, 0, nb ? 0.7 : 1.8, 5.8).rotation.x = PI / 2 - (nb ? 0.12 : 0.3); add(g, G.cyl, F.a, 8.5, 9, 8.5, 0, 3.3 - dn, 17.6); add(g, G.cyl, 0x1c1a20, 6, 1, 6, 0, 7.9 - dn, 17.6); add(g, G.ball, F.b, 4.4, 2.4, 4.4, 0, 8.3 - dn, 17.6, 1.4); break; }
     default: break;
   }
   // ---- the hat. It sits at the top of the nose and hides everything above it.
