@@ -4,10 +4,11 @@
 // the distance to the player's eye, so a gnome of a hundred thousand triangles across the square costs a few thousand.
 import * as THREE from 'three';
 export const Eye = { p: new THREE.Vector3(), k: 1, R: null };   // the player's own eye (not the sun's), and how eagerly to thin (the quality notches raise it)
-export function thin(geo, cell) {   // -> the triangle list at this coarseness
-  const p = geo.attributes.position.array, N = geo.attributes.normal && cell < 1 ? geo.attributes.normal.array : null, C = geo.attributes.color ? geo.attributes.color.array : null, I = geo.index && geo.index.array, n = p.length / 3;
+export function thin(geo, cell, sides = false) {   // -> the triangle list at this coarseness
+  const p = geo.attributes.position.array, N = geo.attributes.normal && cell < 1 ? geo.attributes.normal.array : null, S = sides && geo.attributes.normal && !N && cell < 3 ? geo.attributes.normal.array : null, C = geo.attributes.color ? geo.attributes.color.array : null, I = geo.index && geo.index.array, n = p.length / 3;
   let cap = 1; while (cap < n * 2) cap <<= 1; const slot = new Int32Array(cap).fill(-1), k0 = new Int32Array(n), k1 = new Int32Array(n), k2 = new Int32Array(n), k3 = new Int32Array(n), cid = new Int32Array(n), sum = new Float32Array(n * 4), bd = new Float32Array(n).fill(1e30), best = new Int32Array(n), q = 1 / cell; let nc = 0;
-  for (let i = 0; i < n; i++) { const a = i * 3, x = Math.round(p[a] * q), y = Math.round(p[a + 1] * q), z = Math.round(p[a + 2] * q); let e = 0; if (N) e = (Math.round(N[a] * 0.9) + 1) * 9 + (Math.round(N[a + 1] * 0.9) + 1) * 3 + Math.round(N[a + 2] * 0.9) + 1; if (C) e = ((e * 32 + Math.round(C[a] * 9)) * 32 + Math.round(C[a + 1] * 9)) * 32 + Math.round(C[a + 2] * 9);
+  for (let i = 0; i < n; i++) { const a = i * 3, x = Math.round(p[a] * q), y = Math.round(p[a + 1] * q), z = Math.round(p[a + 2] * q); let e = 0; if (N) e = (Math.round(N[a] * 0.9) + 1) * 9 + (Math.round(N[a + 1] * 0.9) + 1) * 3 + Math.round(N[a + 2] * 0.9) + 1; if (S) e = (S[a] > 0 ? 1 : 0) + (S[a + 1] > 0 ? 2 : 0) + (S[a + 2] > 0 ? 4 : 0);   /* (NOTES 435) the front and the back of something thin stay two corners: as one they shone white */
+    if (C) e = ((e * 32 + Math.round(C[a] * 9)) * 32 + Math.round(C[a + 1] * 9)) * 32 + Math.round(C[a + 2] * 9);
     let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(e, 2654435761 | 0)) >>> 0; h = (h ^ (h >>> 15)) & (cap - 1); let c;
     for (;;) { c = slot[h]; if (c < 0) { c = slot[h] = nc++; k0[c] = x; k1[c] = y; k2[c] = z; k3[c] = e; break; } if (k0[c] === x && k1[c] === y && k2[c] === z && k3[c] === e) break; h = (h + 1) & (cap - 1); }
     cid[i] = c; c *= 4; sum[c] += p[a]; sum[c + 1] += p[a + 1]; sum[c + 2] += p[a + 2]; sum[c + 3]++; }
@@ -17,9 +18,9 @@ export function thin(geo, cell) {   // -> the triangle list at this coarseness
   return out;
 }
 // steps: [[from this far, this coarse], ...], nearest first
-export function lodGeo(geo, steps) {
+export function lodGeo(geo, steps, sides = false) {   // sides: keep the front and back of thin pieces apart (gnomes' clothes and mouths)
   if (geo.userData.lod) return geo; const P = geo.attributes.position, full = geo.index ? Array.from(geo.index.array) : Array.from({ length: P.count }, (_, i) => i), L = [[0, 0, full.length]], all = [full]; let o = full.length, last = full.length;
-  for (const [d, cell] of steps) { const t = thin(geo, cell); if (t.length > last * 0.85 || !t.length) continue; all.push(t); L.push([d, o, t.length]); o += t.length; last = t.length; }
+  for (const [d, cell] of steps) { const t = thin(geo, cell, sides); if (t.length > last * 0.85 || !t.length) continue; all.push(t); L.push([d, o, t.length]); o += t.length; last = t.length; }
   const idx = P.count > 65535 ? new Uint32Array(o) : new Uint16Array(o); let q = 0; for (const a of all) { idx.set(a, q); q += a.length; }
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setDrawRange(0, full.length); geo.userData.lod = L; return geo;
 }

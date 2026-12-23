@@ -3749,3 +3749,10 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - character.js: FPROF (waist, wider hips, narrower shoulders) and bust(); setFigure swaps the profile and the store of made pieces, so all 44 outfits and everything pinned on the chest is cut to her. The middle of the bust is rounded: a sharp crease there made thick layers cross themselves and turn inside out, and shell() now decides which way a piece faces from all of it, not one square. Pendants, the medal and the tabard's crest sit higher on her.
 - Women among the townsfolk, the title screen's gnomes and the Lectern keeper. Random look keeps the body you picked. cosCount leaves the body out.
 - Checked: all outfits, neckwear and five full sets on her front and side, gun holds with skins, first person, a new save, an old save, regression clean.
+
+## 435. Mouths
+- The user: the mouths are kind of weird looking and not attached to the head. They were tubes lifted 1.5 to 2.4 off the skin, down on the curve of the chin.
+- character.js: `faceAt(th, y)` is the skin itself, cheeks and all; each part of a mouth is a `patch` of it, raised in its middle and sunk in all round its edge, so it cannot stand off. A man has a smile and a soft lower lip, a woman two lips with a line between. The mouth sits between the nose and the chin (`mouthY` from the nose's own underside); the bulb and hook noses were drawn again (their tubes folded at the root) and big noses are a little smaller on a bare face.
+- Cigar, pipe and straw start at the lips (`lipAt`); on a bare face they had hung in the air. A gnome with a moustache and no beard has the full-size nose over it, so no gap shows.
+- lod.js: from 600 to 2,600 units the front and back of thin pieces were taken as one corner and shone white (mouths, collars, ears). Kept apart for gnomes (`sides`), about a tenth to a quarter more triangles there; creatures as before.
+- Checked: seven noses, three smokes, beard only, moustache only, four angles, five distances, the creator, regression clean.
