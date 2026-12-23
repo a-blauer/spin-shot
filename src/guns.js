@@ -67,7 +67,17 @@ const FEEL_GUN = {
   Sawbuck: { reload: 'break', rp: [8, -16, 26], pos: 2.6, rise: 1.6, k: 140, d: 14, shake: 0.45, action: 'hammers', shell: null, weight: 1, cam: { up: 2.6, snap: 3.6, side: 0.5, pat: 'zig', fov: 4.5 }, flash: 2 },
   "Homesteader": { action: 'pump', cycle: 0.42, shellAt: 0.5, supOn: 'pump', charge: 'pump', cam: { up: 1.9, snap: 2.4, side: 0.35, fov: 3 } },
   'Stampede': { pos: 1.2, rise: 1, k: 240, d: 20, shake: 0.14, reload: 'mag', rp: [10, -10, 32], action: 'recip', cycle: 0.12, charge: 'slap', cam: { up: 1, snap: 1.4, side: 0.4, pat: 'zig', taper: 0.06, fov: 1.6 }, flash: 1.2 },
-  "Dragon's Breath": { action: 'pump', cycle: 0.36, shellAt: 0.5, supOn: 'pump', charge: 'pump', pos: 2.1, shake: 0.35, cam: { up: 1.7, snap: 2.3, side: 0.4, fov: 3.4 }, flash: 2.2, flashTint: [1, 0.55, 0.15] },
+  "Dragon's Breath": { action: 'pump', cycle: 0.36, shellAt: 0.5, supOn: 'pump', charge: 'pump', gate: [5, -2.8, 6.8], shells: 4, lick: true, pos: 2.1, shake: 0.35, cam: { up: 1.7, snap: 2.3, side: 0.4, fov: 3.4 }, flash: 2.2, flashTint: [1, 0.55, 0.15] },
+  // --- the second rack (NOTES 431)
+  'Triple Crown': { pos: 0.75, rise: 0.6, side: 0.7, k: 360, d: 25, cycle: 0.045, reload: 'taped', cam: { up: 0.34, snap: 0.42, side: 0.1, pat: 'zig', taper: 0.06 }, flash: 0.95 },
+  Surveyor: { pos: 1.6, rise: 1.7, side: 0.5, k: 230, d: 19, shake: 0.12, weight: 1.15, action: 'slide', lock: true, cycle: 0.1, reload: 'clip', rp: [10, -14, 28], charge: null, cam: { up: 0.95, snap: 1.5, side: 0.12, fov: 1.8 }, flash: 1.15 },
+  Mammoth: { reload: 'break', big: true, rp: [8, -16, 26], pos: 4.2, rise: 2.6, k: 95, d: 11.5, shake: 0.7, action: 'hammers', shell: null, weight: 1.75, cam: { up: 3.2, snap: 4.8, side: 0.5, pat: 'zig', fov: 6.5 }, flash: 2.3 },
+  Chatterbox: { pos: 0.6, rise: 0.45, side: 1.5, k: 380, d: 26, weight: 1.05, cycle: 0.075, cam: { up: 0.26, snap: 0.4, side: 0.22, pat: 'S', taper: 0.07 }, flash: 1 },
+  Blunderbuss: { reload: 'ram', rp: [8, -16, 26], action: 'flint', shell: null, pos: 3.8, rise: 2.8, k: 105, d: 12, shake: 0.6, weight: 1.2, cam: { up: 3, snap: 4.4, side: 0.5, fov: 6 }, flash: 2.6, flashTint: [1, 0.85, 0.6] },
+  Doorknocker: { action: 'lever', cycle: 0.3, shellAt: 0.42, reload: 'shell', rp: [12, -12, 30], gate: [2.6, -3, 9.6], shells: 3, charge: 'lever', pos: 2.4, rise: 2, k: 150, d: 15, shake: 0.35, weight: 1.25, cam: { up: 1.9, snap: 2.8, side: 0.2, fov: 3.6 }, flash: 1.7 },
+  Carpenter: { pos: 0.5, rise: 0.4, side: 1, k: 420, d: 28, weight: 0.95, action: 'none', shell: null, reload: 'mag', magDir: [-20, -4, -20], charge: 'slap', hiss: true, grab: [-10.5, -1.6, -8.4], hip: [4, 0.6, -2.2, 0, -1.5, -6], cam: { up: 0.2, snap: 0.32, side: 0.24, pat: 'rand', taper: 0.04 }, flash: 0.25, flashTint: [0.85, 0.92, 1] },
+  Windfall: { action: 'drum', cycle: 0.26, hip: [-2, 1, -3, 0, -2, -6], reload: 'sixer', shell: null, pos: 1.9, rise: 1.6, k: 150, d: 14, shake: 0.3, weight: 1.5, cam: { up: 1.4, snap: 1.9, side: 0.3, fov: 2.8 }, flash: 1.1 },
+  Thumper: { action: 'recip', reload: 'topbox', shell: 'shot', pos: 2.1, rise: 1, side: 0.9, k: 190, d: 16, shake: 0.22, cycle: 0.14, weight: 1.75, cam: { up: 0.7, snap: 1.3, side: 0.25, pat: 'zig', taper: 0.1, fov: 1.8 }, flash: 1.6 },
   // --- LMGs
   'Iron Mule': { pos: 0.9, rise: 0.6, side: 1.7, shake: 0.08, cycle: 0.09, cam: { up: 0.6, snap: 0.75, side: 0.3, pat: 'S', taper: 0.3 }, flash: 1.3 },
   'Thresher': { cant: [-62, 6, -11.5], pos: 0.35, rise: 0.15, side: 2.6, k: 300, shake: 0.07, weight: 2, action: 'crank', reload: 'drumtop', rp: [2, -20, 30], shell: 'rifle', spool: true, cam: { up: 0.05, snap: 0.2, side: 0.3, pat: 'rand' }, flash: 1.1 },
@@ -612,6 +622,7 @@ function buildGunWith(vm, W, tier, PAL) {
       vm.PumpRoot = group(22, 0, 4.8); into(vm.PumpRoot, () => { T(-6, 6, 6, 0, PAL.black); for (let i = 0; i < 4; i++) Ring(-4.4 + i * 3, 0, 6.4, 0.6, ember, 0.8); });
       grip(-2, 4.2, PAL.woodD, 12, 20, 6, 4.4); guard(0.6, 4, PAL.steelD, 6.6, 4.4);                                 // pistol grip, no stock
       E([[-6, 10], [-6, 5], [-9, 5.4], [-9, 9.6]], 4.4, PAL.steel, { bevel: 0.6 });
+      B(5.4, -2.5, 7, 7.4, 0.3, 3.2, PAL.black); E([[1.4, 5.2], [9.6, 5.2], [9.6, 4.6], [1.4, 4.6]], 0.7, PAL.brass, { y: -2.6, bevel: 0.1 });   // (NOTES 431) the port its shells go in by, on the side you can see
       vm.MagRoot = group(5, 0, 7.4); into(vm.MagRoot, () => { T(-3, 2, 3.2, 0, ember, 0, 1.2); T(-3.8, -3, 3.4, 0, PAL.brass); });
       Muzzle = V(42, 0, 8.4); Support = V(22, 0, 1.4); Sight = 12.6;
       break;
@@ -1280,6 +1291,190 @@ function buildGunWith(vm, W, tier, PAL) {
       vm.MagRoot = group(8, 0, 1.6); into(vm.MagRoot, () => { E([[3.6, 0.4], [-3.6, 0.4], [-4.4, -8], [2.8, -8]], 3.6, PAL.steelD, { bevel: 0.4 }); Ty(-0.8, -8.4, 3, 3.8, gold); });
       post(42, 10, 4.4); notch(-4, 14.8);
       Muzzle = V(48.6, 0, 8.6); Support = V(25, 0, 5); Sight = 16;
+      break;
+    }
+    // ============================================================ THE SECOND RACK (NOTES 431): the traditional guns
+    case 'Triple Crown': {   // a burst rifle: walnut and moss green, three brass crowns, two magazines bound back to back
+      const MO = C(0x55703f);
+      E([[-7, 4.2], [-7, 9.6], [-5.4, 10.6], [14, 10.6], [15.8, 9.4], [15.8, 4.2]], 4.4, PAL.steel, { bevel: 0.6 });
+      plate([[-5.4, 5], [-5.4, 8.6], [1.4, 8.6], [2.6, 7], [1.4, 5]], 4.4, dk(PAL.steel, 0.8), 0.22);
+      E([[-5.4, 10.6], [-4.8, 13], [-1.4, 13], [0, 11.7], [12.4, 11.3], [13.4, 10.6]], 1.8, PAL.steelD, { bevel: 0.3, holes: [[[-3.8, 11.1], [-3.4, 12.2], [-2, 12.2], [-1, 11.1]]] });
+      both((s) => E([[-5, 12.4], [-3.2, 12.4], [-3.5, 14], [-4.7, 14]], 0.6, PAL.steelD, { y: s * 1.3, bevel: 0.1 }));
+      stock(-7, 9.4, PAL.wood, 22, 3.4, 9.6, 4.6, 5.6); lastStock.plate(PAL.brass, 0.7);
+      E([[15.8, 3.8], [15.8, 9.8], [31.6, 9.2], [33.4, 7.8], [33.4, 5.4], [31.6, 4.4]], 5, MO, { bevel: 1.3 });
+      for (let i = 0; i < 4; i++) both((s) => E(rect(18 + i * 3.6, 6, 20.2 + i * 3.6, 8.1), 0.3, PAL.black, { y: s * 2.5, bevel: 0.1 }));
+      Ring(16.4, 6.9, 7, 0.7, PAL.brass); Ring(33, 6.7, 6, 0.7, PAL.brass);
+      T(33, 45, 2.5, 7.4, PAL.steelD); T(33.4, 41, 1.6, 9.6, PAL.steelD); E([[39.6, 6.6], [42, 6.6], [42, 10.4], [40.2, 10.4]], 2.2, PAL.steel, { bevel: 0.3 });
+      E([[40.2, 10.4], [41.8, 10.4], [41.4, 13.2], [40.7, 13.2]], 0.8, PAL.steelL, { bevel: 0.1 }); both((s) => E([[39.8, 10.2], [42.2, 10.2], [41.8, 13.6], [40.4, 13.6]], 0.45, PAL.steelD, { y: s * 1.35, bevel: 0.1 }));
+      T(45, 52, 4, 7.4, PAL.steel); for (let i = 0; i < 3; i++) { Ring(46.3 + i * 1.9, 7.4, 4.35, 0.55, PAL.brass); both((s) => B(47.25 + i * 1.9, s * 2, 7.4, 0.9, 0.3, 1.8, PAL.black)); } crown(52, 7.4, 3.6);
+      for (let i = 0; i < 3; i++) both((s) => { const x = 5.2 + i * 2.9; Ty(x, 7.3, 2.3, 0.3, PAL.steelD, s * 2.25); E([[x - 0.85, 6.7], [x - 0.95, 8.1], [x - 0.42, 7.5], [x, 8.3], [x + 0.42, 7.5], [x + 0.95, 8.1], [x + 0.85, 6.7]], 0.25, PAL.brass, { y: s * 2.42, bevel: 0.04 }); });   // three little crowns
+      grip(-2, 4.4, PAL.woodD, 11.4, 16, 5.2, 3.9); guard(0.6, 4.2, PAL.steelD, 6.6, 4.4); screw(-4.2, 5.8, 4.9, 0.9); pinT(3.4, 5.2, 4.4); pinT(13.6, 9.3, 4.4);
+      part('charge', 8, -2.4, 9.6, () => { Ball(8, -3.5, 9.6, 1.9, PAL.brass); B(8, -2.7, 9.6, 1, 1.4, 0.9, PAL.steelL); }); B(5, -2.25, 9.6, 9, 0.3, 1, PAL.black);
+      vm.MagRoot = group(10, -1.55, 4.4);
+      into(vm.MagRoot, () => {   // one up, one down, taped together: the reload turns the pair over
+        E([[2.4, 6.8], [-2.4, 6.8], [-2.9, -5.2], [1.9, -5.2]].map(([x, z]) => [x, z - 6.2]), 2.7, PAL.steelD, { y: 1.55, bevel: 0.3 }); E([[2.4, -6.8], [-2.4, -6.8], [-2.9, 5.2], [1.9, 5.2]].map(([x, z]) => [x, z - 6.2]), 2.7, PAL.steelD, { y: -1.55, bevel: 0.3 });
+        B(-0.4, 0, -6.2, 5.5, 6.1, 3, PAL.red); for (const z of [-7.2, -6.2, -5.2]) B(-0.4, 0, z, 5.6, 6.2, 0.18, dk(PAL.red, 0.7));
+        for (const s of [-1, 1]) { T(-1.9, 1, 1.5, -6.2 + s * 7.1, PAL.brass, s * 1.55); Cone(1.7, -6.2 + s * 7.1, 1.4, 1.5, C(0xB8703A), true, s * 1.55); }
+      });
+      Muzzle = V(52.6, 0, 7.4); Support = V(23, 0, 3.2); Sight = 13.4;
+      break;
+    }
+    case 'Surveyor': {   // a marksman's rifle: a long walnut stock, an open top fed by a clip, a brass spyglass off to the right
+      E([[-8, 3], [-8, 8.2], [-3, 8.4], [12, 8], [29, 7.6], [31, 6.6], [30, 3.8], [12, 3], [4, 2.8], [0, 2.4], [-4, 2.2]], 4.8, PAL.wood, { bevel: 1.1, round: true, soft: 1.2 });
+      stock(-8, 9, PAL.wood, 24, 4.4, 10, 4.7, 5.9); lastStock.plate(PAL.steelD, 0.7);
+      E([[-7.6, 7.2], [-7.6, 9.8], [-6.4, 10.8], [-3.4, 10.8], [-3.4, 8.8], [9.2, 8.8], [9.2, 10.6], [13.4, 10.2], [13.4, 7.2]], 4.2, PAL.steel, { bevel: 0.4 });
+      B(3, 0, 8.86, 11.6, 2.7, 0.5, PAL.black); both((s) => E([[-3.4, 8.6], [9.2, 8.6], [9.2, 9.7], [-3.4, 9.9]], 0.6, PAL.steelD, { y: s * 1.8, bevel: 0.15 }));   // the open well and its rails
+      part('slide', -3, 0, 9.3, () => { E(rect(-6.4, 8.7, -2.6, 10.2), 2.2, PAL.steelL, { bevel: 0.3 }); B(0.4, -2.6, 9.2, 1.4, 1.8, 1.2, PAL.steelL); Ball(0.4, -3.5, 9.2, 1.5, PAL.steelL); B(5, -2.3, 8.2, 9, 0.4, 0.8, PAL.steelL); });   // the bolt and the rod that works it
+      T(13, 48, 2.6, 8.6, PAL.steelD); T(14.4, 28.6, 4, 8.8, PAL.wood); Ring(14, 8.6, 4.5, 0.8, PAL.steelD); Ring(29.2, 7.4, 6, 0.9, PAL.steel); swivel(29.2, 4);
+      T(33, 45.6, 2.1, 6, PAL.steel); Ring(34.4, 7.4, 4.9, 0.7, PAL.steelD); Ring(45, 7.4, 4.9, 0.9, PAL.steelD);
+      T(48, 53, 3.2, 8.6, PAL.steelD); for (let i = 0; i < 3; i++) both((s) => B(49.4 + i * 1.2, s * 1.6, 8.6, 0.6, 0.3, 1.3, PAL.black)); crown(53, 8.6, 3);
+      E([[44, 9.4], [46.4, 9.4], [45.6, 11.4], [44.8, 11.4]], 0.8, PAL.steelL, { bevel: 0.1 }); both((s) => E([[43.8, 9], [46.6, 9], [46.2, 12], [44.6, 12]], 0.45, PAL.steelD, { y: s * 1.3, bevel: 0.1 }));
+      for (let i = 0; i < 6; i++) both((s) => B(16.6 + i * 1.9, s * 2.44, 5.2, 0.5, 0.16, 2, PAL.woodD));   // chequering
+      // the spyglass: three draws of brass on a sideplate mount, the eyepiece an open ring you look through
+      const sy = 4.2, sz = 13.4; E([[0, 6.4], [6.6, 6.4], [6.2, 11.6], [0.6, 11.6]], 0.7, PAL.steel, { y: 2.5, bevel: 0.2 }); for (const x of [1.4, 5.2]) { Ty(x, 8, 1, 0.3, PAL.brass, 2.95); B(x, 3.3, 11.6, 1.6, 2, 1, PAL.steelD); hideAds(() => Ring(x, sz, 4, 0.9, PAL.steelD, 0, sy)); }
+      Hol(-7, -3.4, 4.2, sz, PAL.brass, sy); Ring(-6.7, sz, 4.5, 0.5, PAL.steelL, 0, sy);
+      hideAds(() => { T(-3.4, 9, 3, sz, PAL.brass, sy); T(9, 14.6, 3.5, sz, PAL.brass, sy); T(14.6, 16.4, 4.4, sz, PAL.brass, sy); Ring(9, sz, 3.8, 0.6, PAL.steelD, 0, sy); T(16.3, 16.6, 3.8, sz, C(0x9ad8e8), sy, 0.5); T(-6.2, -6, 3.2, sz, C(0x1c2a38), sy); Tz(3.3, sz + 1.4, sz + 2.8, 1.5, PAL.brass, sy); });
+      Optic = { x: -7, y: sy, z: sz, r: 1.72, ret: 'cross', col: 0xFFC24A, zoom: 0.5 };
+      grip(-3.6, 3, PAL.woodD, 10.6, 24, 5.2, 4.2); guard(-0.6, 2.9, PAL.steelD, 6.8, 4.2); screw(11, 6.6, 4.6, 0.9); screw(-5.4, 8.4, 4.6, 0.9);
+      vm.MagRoot = group(3, 0, 9.2);
+      into(vm.MagRoot, () => { E([[-4, -4.4], [-4, 0.1], [-3.2, 0.7], [2, 0.7], [2, -4.4]], 2.7, PAL.steelD, { bevel: 0.2 }); for (let r = 0; r < 4; r++) for (const s of [-1, 1]) { const z = 0.35 - r * 1.15 + (s > 0 ? 0.35 : 0); T(-3.8, 2.4, 1.05, z, PAL.brass, s * 0.62); T(2.4, 3.1, 0.8, z, PAL.brass, s * 0.62); Cone(4, z, 0.8, 1.8, C(0xB8703A), true, s * 0.62); } });   // eight rounds in a sprung clip
+      part('husk', 3, 0, 9.2, () => { E([[-1.6, -1.6], [-1.6, 1.8], [1.6, 1.8], [1.6, -1.6]].map(([x, z]) => [x + 3, z + 9.2]), 0.3, PAL.steelL, { y: 1.1, bevel: 0.08 }); E([[-1.6, -1.6], [-1.6, 1.8], [1.6, 1.8], [1.6, -1.6]].map(([x, z]) => [x + 3, z + 9.2]), 0.3, PAL.steelL, { y: -1.1, bevel: 0.08 }); B(3, 0, 7.7, 3.2, 2.4, 0.3, PAL.steelL); });   // the clip by itself, once it is empty
+      Muzzle = V(53.6, 0, 8.6); Support = V(22, 0, 2.6); Sight = 12.4;
+      break;
+    }
+    case 'Mammoth': {   // an elephant gun: two bores you could post a letter through, silver side plates, ivory at the nose
+      E([[-7, 3.6], [-7, 10.6], [-3, 11.8], [8, 11.8], [8, 3.6]], 6.8, PAL.steel, { bevel: 0.9 });
+      both((s) => { plate([[-5.6, 5], [-5.6, 9.6], [2.4, 10.4], [6.4, 8.4], [5.4, 5]], 6.8, PAL.steelL, 0.28); const k = 0.92, mp = (P) => P.map(([x, z]) => [0.2 + x * k, 0.25 + z]); E(mp([[-3.9, 5.5], [-4.4, 6.6], [-4.2, 7.9], [-3.4, 8.7], [-1.8, 9], [-0.2, 9.1], [0.6, 9.4], [1.3, 10], [2.3, 10.1], [3.1, 9.6], [3.6, 8.6], [3.9, 7.4], [4.2, 6.2], [4.9, 5.7], [4.7, 5.2], [3.8, 5.3], [3.2, 6.2], [2.9, 7.2], [2.3, 7], [2, 5.4], [0.9, 5.4], [0.7, 6.8], [-1.5, 6.6], [-1.7, 5.4], [-2.8, 5.4], [-3, 6.4], [-3.1, 5.5]]), 0.25, dk(PAL.steel, 0.7), { y: s * 3.78, bevel: 0.04 }); E(mp([[2.7, 7.6], [3.5, 6.7], [4.7, 6.3], [5.7, 6.7], [6, 7.5], [5.4, 7], [4.6, 6.9], [3.7, 7.3], [3.1, 8]]), 0.3, PAL.bone, { y: s * 3.9, bevel: 0.04 }); });   // a mammoth cut into each plate
+      E(rect(7.6, 4.6, 8.3, 11.6), 6.4, PAL.steelL, { bevel: 0.1 });
+      part('barrels', 8.7, 0, 4.2, () => {
+        for (const s of [-1, 1]) { T(8.3, 41, 5.1, 9, PAL.steelD, s * 2.6); T(8.2, 8.6, 4, 9, PAL.black, s * 2.6); T(8.3, 14, 5.6, 9, PAL.steel, s * 2.6); T(38.6, 41.2, 5.8, 9, PAL.steel, s * 2.6); T(40.9, 41.5, 4, 9, PAL.black, s * 2.6); Ring(37, 9, 5.7, 0.7, PAL.brass, 0, s * 2.6); }
+        E(rect(8.5, 11, 40, 11.9), 1.5, PAL.steel, { bevel: 0.2 }); for (let i = 0; i < 9; i++) B(11 + i * 3.1, 0, 11.95, 1.4, 1.6, 0.2, PAL.steelD);
+        E([[8.5, 3.4], [8.5, 7], [25, 7], [27.6, 5.6], [25.6, 3.6]], 7.6, PAL.wood, { bevel: 1.5 }); E([[24.6, 3.6], [24.6, 6.8], [27, 6.7], [29, 5.4], [27, 3.9]], 7.4, PAL.bone, { bevel: 1.2 });   // an ivory nose on the forend
+        for (let i = 0; i < 6; i++) both((s) => B(11.4 + i * 2, s * 3.86, 5, 0.6, 0.16, 2.2, PAL.woodD));
+        E([[12, 11.8], [13.6, 11.8], [13.6, 13.6], [12, 13.6]], 3.6, PAL.steelD, { bevel: 0.15, holes: [] }); B(12.8, 0, 13.4, 1.8, 0.8, 0.8, PAL.black); Ball(39.4, 0, 12.6, 1.6, PAL.bone);
+        Ty(8.7, 4.2, 2.8, 7.6, PAL.steelL);
+      });
+      part('hammer', -5.8, 0, 10.8, () => { for (const s of [-1, 1]) E([[-6.2, 10.4], [-8.2, 12.2], [-7.6, 13.2], [-6.6, 12.8], [-4.8, 11.4]], 1.1, PAL.steelL, { y: s * 2.2, bevel: 0.25 }); });
+      stock(-7, 10.2, PAL.woodL, 21, 5.4, 11.4, 5.6, 6.6); lastStock.plate(PAL.steelL, 0.9); both((s) => E([[-13.4, 6.6], [-22, 3.4], [-23.6, 5.4], [-19, 7.4], [-14, 8.6]], 0.8, PAL.wood, { y: s * 2.8, bevel: 0.35 }));   // cheek pieces
+      both((s) => Ty(-20.4, 2.6, 2.6, 0.3, PAL.bone, s * 2.85));
+      E([[-5.4, 3.6], [2, 3.6], [1, 1.8], [-1, -0.2], [-5.6, -1.2], [-6.8, 1.2]], 1.6, PAL.steelL, { bevel: 0.2, holes: [[[-5, 2.8], [0.6, 2.8], [-1.2, 0.6], [-5.2, -0.2]]] });
+      for (const x of [-2.6, -1]) E([[x, 3.2], [x + 0.9, 3.2], [x + 0.5, 0.8], [x - 0.2, 1]], 0.8, PAL.brass, { bevel: 0.1 });
+      vm.handFit = { trig: { x: -1.95, z: 2.1 } };
+      E([[1, 11.8], [3.2, 11.8], [-1, 14], [-2.2, 13.3]], 1.1, PAL.steelL, { bevel: 0.15 });
+      vm.MagRoot = part('mag', 8.6, 0, 9, () => { for (const s of [-1, 1]) { T(8.8, 15.4, 3.7, 9, PAL.brass, s * 2.6); T(8, 8.8, 4.1, 9, PAL.brass, s * 2.6); T(15.4, 16.2, 3.1, 9, PAL.brass, s * 2.6); Cone(17.8, 9, 2.9, 3.4, C(0xB8703A), true, s * 2.6); } });   // cartridges as long as a finger
+      Muzzle = V(41.8, 0, 9); Support = V(18, 0, 2); Sight = 13.4;
+      break;
+    }
+    case 'Chatterbox': {   // a drum-fed submachine gun: finned barrel, two walnut grips, a fifty-round drum
+      E([[-8, 4.4], [-8, 9.6], [-6.6, 10.6], [15, 10.6], [16, 9.6], [16, 5], [14, 4.4]], 4.2, PAL.steel, { bevel: 0.5 });
+      E([[-7, 4.6], [-7, 3.4], [15, 3.4], [15, 4.6]], 3.4, PAL.steelD, { bevel: 0.25 }); plate([[-6, 5.4], [-6, 8.8], [3, 8.8], [3, 5.4]], 4.2, dk(PAL.steel, 0.82), 0.2);
+      stock(-8, 8.6, PAL.wood, 21, 5.6, 10, 4.4, 5.2); lastStock.plate(PAL.brass, 0.7);
+      T(16, 36, 2.4, 7.4, PAL.steelD); fins(16.4, 26, 7.4, 5, 9, PAL.steel); T(26, 27, 4, 7.4, PAL.steelD);
+      T(36, 42, 3.6, 7.4, PAL.steelD); for (let i = 0; i < 4; i++) B(37.4 + i * 1.2, 0, 8.9, 0.6, 2.6, 1, PAL.black); crown(42, 7.4, 3.2);   // a brake with four slots in its top
+      E([[33.4, 8.4], [35.4, 8.4], [34.8, 12.2], [34, 12.2]], 0.9, PAL.steelL, { bevel: 0.1 });
+      E([[-6.4, 10.6], [-3.6, 10.6], [-3.9, 12.6], [-6, 12.6]], 3.4, PAL.steelD, { bevel: 0.2, holes: [] }); B(-5, 0, 12.4, 2.4, 0.9, 0.9, PAL.black);
+      part('charge', 6, 0, 10.6, () => { E([[4.6, 10.5], [7.4, 10.5], [7, 12.4], [5, 12.4]], 2.2, PAL.brass, { bevel: 0.35 }); B(6, 0, 12, 0.9, 2.4, 0.9, PAL.steelD); }); B(6, 0, 10.62, 11, 0.9, 0.2, PAL.black);
+      E([[18.4, 5.4], [23, 5.4], [22.6, 3.4], [21.6, -5.6], [18.6, -5.6], [18.8, 3]], 3.6, PAL.wood, { bevel: 1, round: true, soft: 1.1 }); for (let i = 0; i < 3; i++) B(20.25, 0, 1.2 - i * 2.2, 3.3, 3.72, 0.4, PAL.woodD);
+      grip(-3, 4, PAL.wood, 11.4, 18, 5.2, 4); guard(-0.2, 3.5, PAL.steelD, 6.4, 4.2); screw(-6.4, 7.4, 4.7, 1); pinT(12, 8.6, 4.2); pinT(9, 5.4, 4.2);
+      B(7.4, 2.14, 8.6, 5, 0.2, 1.7, PAL.black); both((s) => { groove(-4, 13, 9.6, 4.22, PAL.steelD, 0.25); void s; });
+      vm.MagRoot = group(9.4, 0, 3.6);
+      into(vm.MagRoot, () => {
+        Ty(0, -6.6, 13.4, 4.6, PAL.steelD); Ty(0, -6.6, 13.9, 1.1, PAL.steel); both((s) => { Ty(0, -6.6, 12, 0.3, PAL.steel, s * 2.4); Ty(0, -6.6, 5, 0.5, PAL.brass, s * 2.55); Ty(0, -6.6, 1.6, 0.6, PAL.steelL, s * 2.8);
+          for (let i = 0; i < 8; i++) { const a = d2r(i * 45); B(Math.cos(a) * 4.2, s * 2.6, -6.6 + Math.sin(a) * 4.2, 2.4, 0.22, 0.5, PAL.steelD, R(i * 45, 0, 0)); } });
+        B(0, -2.9, -6.6, 3.4, 0.5, 0.8, PAL.brass); E(rect(-2.4, -1, 2.4, 0.8), 2.8, PAL.steelD, { bevel: 0.2 }); T(-1.4, 1.2, 1.1, 1.1, PAL.brass);   // the winding key and the lips
+      });
+      Muzzle = V(42.6, 0, 7.4); Support = V(20.2, 0, -1.4); Sight = 13;
+      break;
+    }
+    case 'Blunderbuss': {   // a flared brass mouth, a flintlock, a fat walnut stock and a ramrod
+      E([[-6, 3.2], [-6, 9.4], [-2, 10], [9, 10], [9, 4], [2, 2.8]], 5, PAL.wood, { bevel: 1.2, round: true, soft: 1.2 });
+      stock(-6, 9.4, PAL.wood, 22, 6, 11, 5, 6.2); lastStock.plate(PAL.brass, 0.9);
+      E([[8, 3.6], [8, 7.6], [28, 7.2], [30, 6], [28, 4.4]], 5.6, PAL.wood, { bevel: 1.5 });
+      sculpt('bbuss', () => { const P = [[4, 3.1], [6, 3.3], [8, 3.1], [20, 2.55], [28, 2.5], [33, 3], [37, 4.3], [40, 6], [41.4, 7.2]], pos = [], idx = [], S = 30, M = 44, r = (t) => cprofG(P, 4 + 37.4 * t); for (let i = 0; i <= M; i++) { const t = i / M, x = 4 + 37.4 * t; for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2; pos.push(x, Math.cos(a) * r(t), 9.4 + Math.sin(a) * r(t)); } } for (let i = 0; i < M; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; idx.push(a, b, a + S, b, b + S, a + S); }
+        const b0 = pos.length / 3; for (let i = 0; i <= 14; i++) { const t = 1 - i * 0.022, x = 4 + 37.4 * t; for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2, q = Math.max(0.4, r(t) - 0.75); pos.push(x, Math.cos(a) * q, 9.4 + Math.sin(a) * q); } } for (let i = 0; i < 14; i++) for (let j = 0; j < S; j++) { const a = b0 + i * S + j, b = b0 + i * S + (j + 1) % S; idx.push(a, b, a + S, b, b + S, a + S); }   /* the inside of the bell */
+        for (let j = 0; j < S; j++) { const a = M * S + j, b = M * S + (j + 1) % S, c = b0 + j, d = b0 + (j + 1) % S; idx.push(a, b, c, b, d, c); } return { pos, idx, check: () => { const m = 20 * S + 3; return [m, [0, pos[m * 3 + 1], pos[m * 3 + 2] - 9.4]]; } }; }, PAL.brass);
+      T(30, 30.6, 4.2, 9.4, PAL.black); Ring(41.2, 9.4, 14.6, 0.7, PAL.steelL); Ring(8.4, 9.4, 6.9, 0.8, PAL.steelD); Ring(19, 9.4, 5.8, 0.7, PAL.steelL); Ring(27.6, 7.4, 9.6, 0.9, PAL.steelD); T(3, 4.4, 5.4, 9.4, PAL.steelD);
+      for (let i = 0; i < 10; i++) { const a = d2r(i * 36); Ball(36.6, Math.cos(a) * 4.35, 9.4 + Math.sin(a) * 4.35, 0.9, PAL.steelL); }   // studs round the flare
+      // the lock, on the right side: plate, pan, frizzen, and a cock that holds a flint
+      both((s) => plate([[-4.6, 6], [-4.8, 8.8], [-1, 9.8], [6.6, 9.4], [7.8, 7.6], [4, 6.2]], 5, PAL.steelL, 0.25)); B(4.6, 3, 9.6, 3, 1.6, 0.8, PAL.steelL); E([[5.6, 9.8], [6.6, 9.8], [7.4, 12.6], [6.4, 12.8]], 1.6, PAL.steelL, { y: 3, bevel: 0.15 });
+      part('hammer', 0, 3.1, 8.4, () => { E([[-1, 7.6], [-1.6, 9.8], [-2.4, 11.4], [-1.4, 12.6], [1.2, 12.4], [1.2, 11.2], [0, 10.6], [0.6, 8.8], [0.8, 7.6]], 1.1, PAL.steelD, { y: 3.1, bevel: 0.2 }); B(1.6, 3.1, 11.8, 1.8, 1.1, 0.8, PAL.bone); Ty(0, 8.4, 1.3, 1.5, PAL.steelL, 3.2); Ball(-0.4, 3.1, 13, 1, PAL.steelL); });
+      part('rod', 20, 0, 3.6, () => { T(7, 33, 1.2, 3.4, PAL.woodD); T(33, 35, 2.2, 3.4, PAL.brass); T(6.4, 7.4, 1.5, 3.4, PAL.brass); }); for (const x of [14, 25]) Ring(x, 3.4, 2, 1.1, PAL.brass);
+      E([[-4.6, 3.4], [2.6, 3.4], [1.6, 1.8], [-0.6, -0.2], [-5, -1], [-6, 1.2]], 1.5, PAL.brass, { bevel: 0.2, holes: [[[-4.2, 2.6], [1, 2.6], [-0.8, 0.6], [-4.6, 0]]] }); E([[-2.2, 3], [-1.3, 3], [-1.7, 0.7], [-2.5, 0.9]], 0.8, PAL.steelL, { bevel: 0.1 });
+      vm.handFit = { trig: { x: -1.95, z: 1.9 } }; both((s) => { E(star(-17, 5.4, 1.6, 8, 0.5), 0.25, PAL.brass, { y: s * 2.55, bevel: 0.03 }); }); Ball(26.4, 0, 12.2, 1.1, PAL.brass);
+      vm.MagRoot = group(33, 0, 9.4); into(vm.MagRoot, () => { Ball(0, 0, 0, 5.4, C(0xb08a5a)); T(1.6, 3.6, 2.6, 0, C(0xb08a5a)); Ring(2.2, 0, 3, 0.6, PAL.red); T(3.4, 4.4, 3.6, 0, C(0xc9a878)); });   // a cloth cartridge: powder and shot tied in a bag
+      Muzzle = V(42, 0, 9.4); Support = V(20, 0, 2.4); Sight = 13.4;
+      break;
+    }
+    case 'Doorknocker': {   // a lever-action slug gun: an octagonal barrel like a drainpipe, a brass lion with a ring in its mouth
+      E([[-7, 3.6], [-7, 10], [-4, 11.2], [10, 11.2], [11, 10], [11, 3.6]], 5.6, PAL.steelD, { bevel: 0.7 });
+      plate([[-5.6, 4.6], [-5.6, 9.6], [-3.8, 10.2], [9.4, 10.2], [9.4, 4.6]], 5.6, PAL.steel, 0.24);
+      both((s) => { Ty(3, 7.6, 4.6, 0.6, PAL.brass, s * 3); for (let i = 0; i < 8; i++) { const a = d2r(i * 45 + 22); Ball(3 + Math.cos(a) * 2.2, s * 3.15, 7.6 + Math.sin(a) * 2.2, 1.3, dk(PAL.brass, 0.85)); } Ball(3, s * 3.3, 7.9, 2.6, PAL.brass); both((q) => Ball(3 + q * 0.6, s * 4.4, 8.4, 0.5, PAL.black)); Ball(3, s * 4.5, 7.5, 0.9, dk(PAL.brass, 0.8)); sculpt('dkring' + s, () => sweepPath(Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1.12 + 0.76 * 1 * 0) + i / 12 * Math.PI * 2 * 0.86 - 0.86 * Math.PI + Math.PI * 0.38; return [3 + Math.cos(a) * 2, s * 4.25, 5.4 + Math.sin(a) * 2]; }), () => 0.36, 10), PAL.steelL); });   // the knocker
+      stock(-7, 10, PAL.woodD, 22, 5, 10.6, 5, 6.2); lastStock.plate(PAL.brass, 0.8);
+      O(11, 42, 4.8, 8.8, PAL.steel); T(41.8, 42.4, 3.4, 8.8, PAL.black); O(39.4, 42, 5.5, 8.8, PAL.steelD); T(11, 38, 3, 4.9, PAL.steelD); T(38, 39.6, 3.4, 4.9, PAL.brass); Ring(36, 6.9, 7.6, 0.9, PAL.steelD); Ring(26.4, 6.9, 7.4, 0.8, PAL.brass);
+      E([[11, 3.4], [11, 6.8], [25.4, 6.8], [26.4, 5.6], [25.4, 3.4]], 6, PAL.woodD, { bevel: 1.2 }); for (let i = 0; i < 5; i++) both((s) => B(13.6 + i * 2.2, s * 3.04, 5, 0.6, 0.16, 2, PAL.wood));
+      part('lever', 5, 0, 3.4, () => E([[-3, 3.8], [5.4, 3.8], [5.4, 2.6], [1.4, 2.4], [-0.6, -2], [-6.8, -4.6], [-10.6, -1.4], [-6.6, 2.4], [-4, 2.4]], 1.8, PAL.steelL, { bevel: 0.3, holes: [[[-6, 1.4], [-1.8, 1.4], [-2.2, -1.4], [-6.6, -3.2], [-9, -1.2]]] }));
+      part('hammer', -6.6, 0, 10.4, () => E([[-7.2, 10.4], [-9, 12.2], [-8.4, 13], [-7.3, 12.6], [-5.6, 11.2]], 1.3, PAL.steelL, { bevel: 0.2 }));
+      E([[-1.6, 3.4], [-0.6, 3.4], [-1, 0.9], [-1.8, 1.2]], 0.8, PAL.brass, { bevel: 0.1 }); (vm.handFit = { trig: { x: -1.3, z: 2 } });
+      B(4, 0, 11.3, 9, 3, 0.4, PAL.black); E([[38.4, 11], [40.4, 11], [39.8, 13.2], [39, 13.2]], 1, PAL.brass, { bevel: 0.1 }); notch(-3.4, 11.2, 3.6); screw(-4.8, 5.8, 6.2, 1.1, PAL.brass); screw(8.2, 5.8, 6.2, 1.1, PAL.brass);
+      vm.MagRoot = group(4, 0, 9.4); into(vm.MagRoot, () => { for (const x of [-3.6, 2.6]) { T(x - 1.9, x + 2, 3.5, 0, PAL.red); T(x - 2.9, x - 1.9, 3.8, 0, PAL.brass); Cone(x + 2.7, 0, 3.1, 1.4, PAL.steelL); } });   // two slugs at a time, nose to tail
+      Muzzle = V(42.8, 0, 8.8); Support = V(19, 0, 2.2); Sight = 13;
+      break;
+    }
+    case 'Carpenter': {   // a nail gun: a cast oxblood body, a brass air bottle, a long strip of nails slanting back under the nose
+      const OX = C(0x74301f);
+      E([[-8, 5], [-8, 13], [-6, 14.4], [7, 14.4], [11, 12.8], [13, 9.8], [13, 5.6], [10, 4.4], [-6, 4.4]], 7, OX, { bevel: 1.6, round: true, soft: 1.3 });
+      T(-9.6, -7.6, 6.8, 9.4, PAL.steelD); T(-10.2, -9.4, 5.6, 9.4, PAL.brass); T(-10.6, -10, 2.6, 9.4, PAL.steelD); for (let i = 0; i < 6; i++) { const a = d2r(i * 60); Ball(-9.7, Math.cos(a) * 3, 9.4 + Math.sin(a) * 3, 0.8, PAL.steelL); }   // cylinder cap and its bolts
+      both((s) => { plate([[-4.6, 7], [-4.6, 11.6], [5.4, 11.6], [7.4, 9.4], [5.4, 7]], 7, dk(OX, 0.75), 0.25); E(rect(-3.8, 8.9, 2.4, 9.7), 0.2, PAL.bone, { y: s * 3.82, bevel: 0.03 }); E([[1.9, 7.6], [3.9, 7.6], [3.9, 10], [3.4, 11], [2.4, 11.2], [1.9, 10.4]], 0.24, PAL.bone, { y: s * 3.86, bevel: 0.03 }); });   // a hammer on the side
+      T(12, 24, 4.4, 9, PAL.steel); for (let i = 0; i < 4; i++) Ring(14.6 + i * 2.1, 9, 4.9, 0.6, PAL.steelD); T(24, 31, 3, 9, PAL.steelL); E([[29.4, 7.2], [32.6, 7.6], [34, 9], [32.6, 10.4], [29.4, 10.8]], 3.4, PAL.steelD, { bevel: 0.5 }); for (let i = 0; i < 3; i++) both((s) => Cone(34.6, 9 + (i - 1) * 1.1, 0.7, 1.4, PAL.steelL, true, s * 1));   // the biting tip
+      E([[-6.4, 14.4], [-4, 14.4], [-4, 16], [-6.4, 16]], 3.4, PAL.steelD, { bevel: 0.2 }); B(-5.2, 0, 15.8, 2.6, 0.9, 0.9, PAL.black); E([[28, 10.4], [29.4, 10.4], [29, 14.9], [28.4, 14.9]], 0.8, PAL.steelL, { bevel: 0.1 });
+      // the bottle of air and its hose
+      T(-14, -5, 5.4, 2.4, PAL.brass); Ball(-14, 0, 2.4, 5.4, PAL.brass); Ball(-5, 0, 2.4, 5.4, PAL.brass); Ring(-12, 2.4, 5.8, 0.6, PAL.steelD); Ring(-7, 2.4, 5.8, 0.6, PAL.steelD); T(-18.4, -16.6, 2, 2.4, PAL.steelL); hose([[-17.6, 0, 2.6], [-19.4, 0, 5], [-17.4, 0, 8.4], [-13.6, 0, 9.4], [-10, 0, 9.4]], 1, PAL.rubber);
+      E([[-9, 4.8], [-7, 4.8], [-7, 1], [-9, 1]], 2, PAL.steelD, { bevel: 0.3 }); Ty(2.4, 13.2, 3, 0.8, PAL.brass, -3.6); Ty(2.4, 13.2, 2.4, 0.2, PAL.bone, -4.1);   // a gauge
+      grip(-1.6, 4.6, PAL.black, 11.8, 14, 5.4, 4.2); guard(1, 4.4, PAL.steelD, 6.6, 4.4);
+      E([[14, 6.8], [22, 6.8], [21.4, 4.8], [16.4, 3.4], [13.4, 4.2]], 4.4, PAL.black, { bevel: 0.8 });
+      vm.MagRoot = group(24, 0, 7);
+      into(vm.MagRoot, () => { const n = 15, dx = -19 / n, dz = -12.4 / n; E([[2, 0.4], [-0.6, 1], [-20.6, -12], [-19.8, -14.6], [-17.6, -14.4], [1.8, -2]], 2.4, PAL.steelD, { bevel: 0.3 }); E([[0.4, 0.8], [-19.4, -12], [-20.2, -10.8], [-0.6, 1.8]], 1.4, PAL.steel, { bevel: 0.15 });
+        for (let i = 0; i < n; i++) { const x = -0.6 + i * dx, z = 0.4 + i * dz; both((s) => T(x - 3.2, x + 1.6, 0.5, z, PAL.steelL, s * 1.25)); both((s) => T(x - 3.5, x - 3.2, 1.1, z, PAL.brass, s * 1.25)); } B(-19.4, 0, -13.4, 2.6, 3, 2.6, PAL.brass); });   // paper-bound nails, heads back
+      Muzzle = V(35.4, 0, 9); Support = V(17.4, 0, 3.4); Sight = 15.4;
+      break;
+    }
+    case 'Windfall': {   // a six-shot grenade launcher: a great orchard-green drum with an apple-red grenade in every chamber
+      const GR = C(0x4f6b34), AP = C(0xb43228);
+      T(24, 37, 6.6, 8.2, PAL.steelD); T(35.4, 38, 7.8, 8.2, PAL.steel); T(37.8, 38.2, 5.2, 8.2, PAL.black); Ring(28, 8.2, 7.4, 0.8, PAL.brass); for (let i = 0; i < 5; i++) Ring(30 + i * 1.1, 8.2, 7, 0.4, PAL.steel);
+      E([[-8, 11.4], [-8, 13.6], [25.6, 13.6], [26.6, 11.4]], 2.8, PAL.steel, { bevel: 0.4 }); E([[21.6, 11.6], [21.6, 3.4], [25.4, 3.4], [25.4, 11.6]], 7.4, PAL.steel, { bevel: 1 });   // the top strap and front frame
+      E([[-8, 3], [-8, 13.4], [-1.6, 13.4], [-1.6, 3]], 6.4, PAL.steel, { bevel: 0.9 }); plate([[-7, 4.4], [-7, 11.6], [-2.6, 11.6], [-2.6, 4.4]], 6.4, GR, 0.24);
+      vm.CylPart = part('cyl', 10, 0, 7.6, () => {   // the drum
+        T(-1, 21, 5, 7.6, PAL.steelD);
+        for (let i = 0; i < 6; i++) { const a = d2r(i * 60 + 90), y = Math.cos(a) * 5.4, z = 7.6 + Math.sin(a) * 5.4; T(-0.6, 20.6, 5.3, z, GR, y); T(20.4, 20.9, 4.4, z, PAL.black, y); Ring(19, z, 5.6, 0.7, PAL.brass, 0, y); Ring(1.4, z, 5.6, 0.7, PAL.brass, 0, y); }
+        T(-1.1, -0.6, 14.6, 7.6, PAL.steelD); for (let i = 0; i < 6; i++) { const a = d2r(i * 60 + 90), y = Math.cos(a) * 5.4, z = 7.6 + Math.sin(a) * 5.4; T(-1.25, -1, 4.1, z, PAL.black, y); Ring(-1.15, z, 4.9, 0.35, PAL.steelL, 0, y); } T(9.4, 10.6, 15.4, 7.6, PAL.steelD);
+        part('rims', 10, 0, 7.6, () => { for (let i = 0; i < 6; i++) { const a = d2r(i * 60 + 90), y = Math.cos(a) * 5.4, z = 7.6 + Math.sin(a) * 5.4; Ball(19.6, y, z, 4.3, AP); T(-1.7, -0.9, 4.4, z, PAL.brass, y); T(-1.9, -1.6, 1.4, z, PAL.steelL, y); } });
+      });
+      stock(-8, 11.4, PAL.wood, 19, 3.6, 10, 5, 6); lastStock.plate(PAL.rubber, 0.8);
+      grip(-3.4, 3.6, PAL.wood, 11.4, 14, 5.4, 4.2); guard(-0.8, 3.2, PAL.steelD, 6.6, 4.2);
+      E([[27, 5.2], [31.4, 5.2], [31, 3.6], [30.4, -5], [27.6, -5], [27.2, 3.4]], 3.8, PAL.wood, { bevel: 1, round: true, soft: 1.1 }); for (let i = 0; i < 3; i++) B(29.1, 0, 1.4 - i * 2.2, 3.1, 3.92, 0.4, PAL.woodD);
+      E([[4, 13.6], [6, 13.6], [6, 18], [4, 18]], 1, PAL.steelD, { y: -2.8, bevel: 0.2 }); Hol(3.6, 6.4, 4.6, 19.6, PAL.steelD, -2.8); hideAds(() => { T(4.9, 5.1, 3.8, 19.6, C(0x24384a), -2.8); B(4.8, -2.8, 19.6, 0.1, 0.5, 0.5, C(0xFFB03A), null, 2.4); });
+      Optic = { x: 3.6, y: -2.8, z: 19.6, r: 1.85, ret: 'dot', col: 0xFFB03A };
+      both((s) => { E(star(-4.8, 8, 1.7, 5, 0.5), 0.2, PAL.brass, { y: s * 3.5, bevel: 0.03 }); }); screw(23.4, 10.2, 7.6, 1.1); screw(23.4, 5, 7.6, 1.1); pinT(-6.6, 12.6, 6.6);
+      vm.MagRoot = part('mag', 10, 0, 7.6, () => { T(-1.9, -1.3, 13.6, 7.6, PAL.steelD); T(-4.4, -1.9, 3, 7.6, PAL.wood); T(-1.3, 9, 2.4, 7.6, PAL.steelL); part('loaderRounds', 10, 0, 7.6, () => { for (let i = 0; i < 6; i++) { const a = d2r(i * 60 + 90), y = Math.cos(a) * 5.4, z = 7.6 + Math.sin(a) * 5.4; T(-1.3, 3.6, 4.2, z, PAL.brass, y); T(3.6, 5.4, 4.3, z, AP, y); Ball(5.6, y, z, 4.3, AP); Tz(7.7, z - 0.2, z + 0.2, 0.7, PAL.woodD, y); } }); });   // six grenades on a ring
+      Muzzle = V(38.8, 0, 8.2); Support = V(29, 0, -0.8); Sight = 19.6;
+      break;
+    }
+    case 'Thumper': {   // a shoulder autocannon: a coil round the barrel, a muzzle brake like a barn grate, a curved box on top
+      const OC = C(0x9a7434);
+      E([[-9, 3], [-9, 11.4], [-7, 12.6], [17, 12.6], [19, 11], [19, 3]], 7.2, OC, { bevel: 1 }); plate([[-7.4, 4.4], [-7.4, 9.8], [6, 9.8], [8, 7.6], [6, 4.4]], 7.2, dk(OC, 0.8), 0.26);
+      T(19, 26, 6.6, 7.8, PAL.steelD); T(26, 50, 3.4, 7.8, PAL.steelD); sculpt('thspring', () => sweepPath(Array.from({ length: 73 }, (_, i) => { const a = i / 72 * Math.PI * 2 * 9; return [26.4 + i / 72 * 15.4, Math.cos(a) * 2.5, 7.8 + Math.sin(a) * 2.5]; }), () => 0.42, 8, 260), PAL.steelL); T(41.8, 43.4, 6.2, 7.8, PAL.steel);
+      E([[48, 5], [48, 10.6], [50, 11.6], [57, 11.6], [57, 4], [50, 4]], 6.2, PAL.steel, { bevel: 0.6 }); for (let i = 0; i < 3; i++) { B(50.6 + i * 2.1, 0, 7.8, 0.9, 6.5, 4.6, PAL.black); } T(56.9, 57.3, 3.2, 7.8, PAL.black);   // the brake
+      both((s) => { E([[42, 6], [43.6, 6], [30, -0.6], [29, 0.2]], 1, PAL.steelD, { y: s * 2.8, bevel: 0.2 }); Ball(42.8, s * 2.8, 5.8, 1.4, PAL.steelL); });
+      E([[-9, 11.6], [-9, 4], [-24, 3.2], [-26, 3.8], [-26, 11.6], [-24, 12.4], [-12, 12.4]], 5.4, PAL.wood, { bevel: 1.2, round: true, soft: 1.2 }); E(rect(-28, 3.2, -25.8, 12.2), 6, PAL.rubber, { bevel: 0.5 });
+      grip(-3.2, 3.4, PAL.woodD, 11.4, 14, 5.6, 4.4); guard(-0.6, 3, PAL.steelD, 6.8, 4.4);
+      E([[19.4, 4.6], [24.4, 4.6], [24, 3], [23.2, -4.4], [20.4, -4.4], [20, 3]], 4, PAL.wood, { bevel: 1, round: true, soft: 1.1 });
+      part('charge', 2, -4, 9.8, () => { Ty(2, 9.8, 1.4, 2.4, PAL.steelL, -4.8); Ty(2, 9.8, 2.8, 3, PAL.wood, -7); }); B(2, -3.7, 9.8, 12, 0.3, 1.4, PAL.black);
+      E([[10.6, 12.4], [16, 12.4], [16, 14], [10.6, 14]], 4.8, PAL.steelD, { bevel: 0.3 }); E([[42.4, 10.4], [43.8, 10.4], [43.4, 13.4], [42.8, 13.4]], 0.8, PAL.steelL, { bevel: 0.1 }); E([[-2.6, 12.2], [-1, 12.2], [-1, 16], [-2.6, 16]], 1, PAL.steelD, { y: -4.8, bevel: 0.2 }); B(-1.8, -4.2, 12.2, 2, 2.4, 0.9, PAL.steelD); Hol(-3, -0.6, 4.4, 17.8, PAL.steelD, -4.8); Ring(-2.9, 17.8, 4.6, 0.4, PAL.brass, 0, -4.8); hideAds(() => { T(-1.9, -1.7, 3.6, 17.8, C(0x24384a), -4.8); B(-2, -4.8, 17.8, 0.1, 0.5, 0.5, C(0xFFB03A), null, 2.4); });   // its sights stand to the left of the box
+      Optic = { x: -3, y: -4.8, z: 17.8, r: 1.76, ret: 'dot', col: 0xFFB03A };
+      rivets(-6, 16, 11.6, 7.2, 6, 0.9, PAL.brass); screw(12, 5.4, 7.8, 1.2, PAL.brass); screw(16.4, 5.4, 7.8, 1.2, PAL.brass); both((s) => { Ty(13.4, 8.4, 4.8, 0.3, PAL.brass, s * 3.62); Ty(13.4, 8.4, 3.6, 0.34, dk(OC, 0.7), s * 3.66); Ty(13.4, 8.4, 2.2, 0.38, PAL.brass, s * 3.7); Ty(13.4, 8.4, 1, 0.42, PAL.black, s * 3.74); });   // a target
+      vm.MagRoot = group(13.4, 0, 13.4);
+      into(vm.MagRoot, () => { E([[2.6, -1], [-2.6, -1], [-3.2, 4], [-5, 10.4], [0.4, 11.8], [2, 5]], 4.2, PAL.steelD, { bevel: 0.5 }); for (let i = 0; i < 3; i++) both((s) => E([[2.4 - i * 0.5, 1.4 + i * 3], [-2.6 - i * 0.6, 0.6 + i * 3], [-2.8 - i * 0.6, 1.3 + i * 3], [2.2 - i * 0.5, 2.1 + i * 3]], 0.2, PAL.steel, { y: s * 2.12, bevel: 0.03 })); T(-2, 2.2, 2.2, -1.2, PAL.brass); Cone(3, -1.2, 2, 1.6, PAL.red, true); E([[-5.2, 10.2], [-5.6, 11.6], [0.2, 13], [0.6, 11.6]], 4.7, PAL.brass, { bevel: 0.3 }); });
+      Muzzle = V(57.8, 0, 7.8); Support = V(22, 0, -0.6); Sight = 17.8;
       break;
     }
     default: {

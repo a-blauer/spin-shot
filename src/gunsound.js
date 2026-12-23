@@ -35,6 +35,16 @@ const P = {
   'Dynamite Dan':    { crack: [700, 0.6, 0.6, 0.09], body: [190, 60, 0.18, 0.8, 'sine'], tail: [500, 0.3, 0.3], tone: ['triangle', 520, 180, 0.16, 0.12, 0] },
   'Boomtown':        { crack: [500, 0.5, 0.8, 0.14], body: [120, 30, 0.34, 1.1, 'sine'], tail: [400, 0.6, 0.45], tone: ['sawtooth', 200, 60, 0.3, 0.1, 0] },
   'Fireworks Finale':{ crack: [1800, 0.8, 0.5, 0.06], body: [260, 110, 0.1, 0.5, 'triangle'], tail: [3000, 0.4, 0.25], tone: ['sine', 700, 2600, 0.28, 0.12, 0] },
+  // the second rack (NOTES 431)
+  'Triple Crown':    { crack: [3300, 1.0, 0.56, 0.036], body: [215, 76, 0.06, 0.55, 'triangle'], tail: [1800, 0.13, 0.14] },
+  'Surveyor':        { crack: [2300, 0.7, 0.8, 0.065], body: [160, 46, 0.14, 0.8, 'sine'], tail: [1100, 0.6, 0.34] },
+  'Mammoth':         { crack: [900, 0.45, 1.1, 0.14], body: [90, 24, 0.4, 1.15, 'sine'], tail: [560, 1.3, 0.6] },
+  'Chatterbox':      { crack: [3000, 1.1, 0.5, 0.036], body: [200, 80, 0.06, 0.5, 'triangle'], tail: [1700, 0.1, 0.12], mech: [0.03, 4300, 0.05, 1] },
+  'Blunderbuss':     { crack: [800, 0.4, 1.05, 0.18], body: [100, 28, 0.32, 1.1, 'sine'], tail: [900, 1.0, 0.6] },
+  'Doorknocker':     { crack: [1200, 0.5, 1.0, 0.11], body: [100, 28, 0.26, 1.05, 'sine'], tail: [700, 0.7, 0.46], mech: [0.2, 1900, 0.1, 2] },
+  'Carpenter':       { crack: [5200, 1.6, 0.42, 0.026], body: [320, 140, 0.03, 0.3, 'square'], tail: [6000, 0.06, 0.12] },
+  'Windfall':        { crack: [800, 0.6, 0.55, 0.08], body: [210, 70, 0.15, 0.8, 'sine'], tail: [600, 0.24, 0.26] },
+  'Thumper':         { crack: [1100, 0.6, 0.8, 0.08], body: [130, 36, 0.18, 0.95, 'sine'], tail: [800, 0.35, 0.34], mech: [0.07, 1800, 0.09, 1] },
   // energy
   'Tesla Coil':      { crack: [5200, 3.0, 0.5, 0.05], tail: [4200, 0.18, 0.16], tone: ['sawtooth', 1500, 180, 0.16, 0.2, 55] },
   "Will-o'-Wisp":    { crack: [900, 1.2, 0.18, 0.06], tail: [700, 0.22, 0.1], tone: ['sine', 300, 150, 0.16, 0.18, 0] },   // a soft low puff (NOTES 168: it was a high rising whine)
@@ -101,6 +111,14 @@ const REC = {
   'Railroad Spike':  ['M', 3, 0.78, 1.0, 0, 0, 0, 1],          // 7.62x54R, slowed
   'Dynamite Dan':    ['N', 2, 0.62, 0.9, 0, 1400, 0, 0.8],     // launchers: a slowed, muffled 12 gauge reads as a tube thump
   'Boomtown':        ['K', 2, 0.52, 1.0, 0, 1100, 0, 1],
+  'Triple Crown':    ['D', 2, 1.08, 0.6, 1, 0, 0, 0.32],       // 5.56, quick
+  'Surveyor':        ['W', 2, 1.05, 0.82, 0, 0, 0, 0.6],       // .30-06, semi-auto
+  'Mammoth':         ['M', 3, 0.66, 1.0, 0, 0, 0.012, 1],      // 7.62x54R slowed a long way, two at once: an elephant gun
+  'Chatterbox':      ['G', 3, 0.84, 0.6, 1, 0, 0, 0.32],       // 9mm, slowed: a .45
+  'Blunderbuss':     ['N', 2, 0.7, 1.0, 0, 0, 0.02, 1],        // 12 gauge, slowed, with a rag of powder behind it
+  'Doorknocker':     ['K', 2, 0.78, 1.0, 0, 0, 0, 0.95],       // 12 gauge, slowed: one slug
+  'Windfall':        ['N', 2, 0.7, 0.85, 0, 1500, 0, 0.7],     // a tube thump
+  'Thumper':         ['O', 2, 0.72, 0.8, 0, 2600, 0, 0.75],    // 12 gauge, slowed and muffled: a small cannon
   'House Edge':      ['X', 3, 1.3, 0.5, 1, 4200, 0, 0.1],      // a suppressed 9mm, pitched up: chips, not bullets
   'Barn Door':       ['O', 2, 0.9, 1.0, 0, 0, 0, 0.9],         // 12 gauge
   'One-Armed Bandit':['D', 2, 0.96, 0.6, 1, 0, 0, 0.38],       // 5.56

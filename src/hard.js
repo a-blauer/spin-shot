@@ -9,11 +9,11 @@ import { Meta } from './meta.js';
 
 export const HARD_POWER = 22, HARD_BOSS_HP = 1.35, LEGEND_DMG = 1.25, LEGEND_DUP = 5000;
 // (NOTES 287) hard mode is for the Behemoths only (the user: not the level bosses). Each Behemoth's guns, in the order you
-// meet them; together they are all 27 live guns.
+// meet them; together they are all the live guns.
 const POOLS = [
-  ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter Horse', 'Lawman', 'Intervention', 'William Tell'],   // the first: pistols and rifles
-  ['Sawbuck', 'Homesteader', 'Stampede', 'Rustler', 'Iron Mule', 'Thresher', 'Gusher'],                       // shotguns and bullet hoses
-  ['Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose'],     // explosives and elements
+  ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter Horse', 'Lawman', 'Intervention', 'William Tell', 'Long Rider', 'Triple Crown', 'Surveyor', 'Mammoth'],   // the first: pistols and rifles
+  ['Sawbuck', 'Homesteader', 'Stampede', 'Rustler', 'Iron Mule', 'Thresher', 'Gusher', "Dragon's Breath", 'Blunderbuss', 'Doorknocker', 'Chatterbox', 'Carpenter'],                       // shotguns and bullet hoses
+  ['Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Windfall', 'Thumper'],     // explosives and elements
   ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'],                     // thrown guns and oddities
 ];
 export const hardBosses = () => levels().filter((L) => L.behemoth);

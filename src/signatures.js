@@ -337,6 +337,92 @@ export const SIG = {
   },
 };
 
+// ------------------------------------------------------------------ the second rack (NOTES 431)
+Object.assign(SIG, {
+  'Triple Crown': {
+    name: 'In Step', short: 'Land all 3 rounds of a burst and the next one comes 10% faster, up to 50%.',
+    text: 'Landing all 3 rounds of a burst makes the next burst come 10% faster, up to 50% faster. A burst with a miss starts over.',
+    play: 'Fire at what you know you can hit. Crowds are easier to stay in step with than a runner far away.', fav: ['Heavy Rounds', 'Hollow Tip', 'Extended Mag'], aff: { CritChance: 1.5 },
+    shot(p, S, W, g, C) { if (!C.bstI) g.hit = 0; },
+    post(p, E, C, g) { if (!C.cnt) { C.cnt = true; g.hit = (g.hit || 0) + 1; } },
+    after(p, S, W, g, C) { if (!C.bstEnd) return; const was = g.run || 0; g.run = g.hit >= C.bstN ? Math.min(5, was + 1) : 0; if (g.run === 5 && was < 5) say(p, front(p), 'IN STEP', GOLD); },
+    rate: (p, S, W, g) => 1 + 0.1 * (g.run || 0),
+    hud: (p, S, W, g) => (g.run > 0 ? [`IN STEP  +${g.run * 10}% FASTER`, g.run > 4 ? '#ffd23a' : '#ffb347'] : null),
+  },
+  Surveyor: {
+    name: 'True Line', short: 'Each headshot in a row adds 20% damage, up to +100%. A miss starts over.',
+    text: 'Each headshot in a row adds 20% damage to your next shots, up to +100%. A hit to the body keeps what you have. A miss loses it.',
+    play: 'Take the extra moment to hit the head. A steady run is worth double damage.', fav: ['Marksman Scope', 'Heavy Rounds', 'Quick Hands'], aff: { HeadshotDamage: 1.5 },
+    shot(p, S, W, g, C) { C.mult *= 1 + 0.2 * (g.run || 0); if (g.run > 4) C.tracer = GOLD; },
+    post(p, E, C, g, h) { if (h.head && !C.cnt) { C.cnt = true; const was = g.run || 0; g.run = Math.min(5, was + 1); if (g.run === 5 && was < 5) say(p, E.pos, 'TRUE LINE', GOLD); } },
+    after(p, S, W, g, C) { if (!C.hits) g.run = 0; },
+    hud: (p, S, W, g) => (g.run > 0 ? [`TRUE LINE  +${g.run * 20}%`, g.run > 4 ? '#ffd23a' : '#ffb347'] : null),
+  },
+  Mammoth: {
+    name: 'Big Game', short: '+60% damage to elites, champions and bosses, and it staggers all but bosses.',
+    text: 'Deals 60% more damage to elites, champions and bosses. Elites and champions hit by it stagger for a moment and are pushed back.',
+    play: 'Save both barrels for something big. Swap to another gun for the small ones.', fav: ['Heavy Rounds', 'Quick Hands', 'Piercing Tip'], aff: { ReloadSpeed: 1.5 },
+    pre: (p, E) => (E.isBoss || E.elite || E.champion ? 1.6 : 1),
+    post(p, E, C, g, h) { if (h.killed || E.isBoss || !(E.elite || E.champion) || p.game.time < (E.bgT || 0)) return; E.bgT = p.game.time + 1.2; p.stun(E, 1.4); if (h.dir) E.applyKnock(V3(h.dir.x * 620, 220, h.dir.z * 620)); p.game.fx.flash(h.at, [1, 0.8, 0.45], 150, 0.14, true); },
+  },
+  Chatterbox: {
+    name: 'Settle In', short: 'Hold the trigger: up to +50% damage and 70% less spread after 3 seconds. A reload keeps half.',
+    text: 'The longer you hold the trigger, the steadier it gets: up to +50% damage and 70% less spread after about 3 seconds. Letting go loses it. A reload keeps half.',
+    play: 'Keep the trigger down and walk the fire from one to the next. A bigger drum keeps it going.', fav: ['Extended Mag', 'Feed Loop', 'Heavy Rounds'], aff: { MagSize: 1.5 },
+    shot(p, S, W, g, C) { const T = p.game.time; if (T - (g.lastT || -9) > 0.45 && T > (g.keepT || 0)) g.heat = 0; const dt = Math.min(0.2, T - (g.lastT || T)); g.heat = Math.min(1, (g.heat || 0) + (dt > 0.18 ? 0 : dt / 3)); g.lastT = T; C.mult *= 1 + 0.5 * g.heat; if (g.heat > 0.98) C.tracer = [1, 0.75, 0.3]; },
+    spread: (p, S, W, g) => 1 - 0.7 * (g.heat || 0),
+    reload(p, S, W, g) { g.heat = (g.heat || 0) * 0.5; g.keepT = p.game.time + W.reload / (1 + Math.max(-0.5, p.stat('ReloadSpeed'))) + 0.6; },
+    tick(p, S, W, g) { if (g.heat > 0 && p.game.time - (g.lastT || 0) > 0.45 && p.game.time > (g.keepT || 0)) g.heat = 0; },
+    hud: (p, S, W, g) => (g.heat > 0.08 ? [`SETTLED IN  +${Math.round(g.heat * 50)}%`, g.heat > 0.98 ? '#ffd23a' : '#ffb347'] : null),
+  },
+  Blunderbuss: {
+    name: 'Bowl Over', short: 'The blast throws enemies back. One that hits a wall or another enemy takes half the blast again, and so does what it hits.',
+    text: 'Enemies hit by the blast are thrown back. One that flies into a wall or into another enemy takes half the blast\u2019s damage again, and so does the enemy it hits.',
+    play: 'Fire into the front of a crowd, or at anything with a wall behind it.', fav: ['Split Barrel', 'Quick Hands', 'Heavy Rounds'], aff: { ReloadSpeed: 1.5 },
+    shot(p, S, W, g, C) { C.bowl = new Map(); },
+    post(p, E, C, g, h) { if (C.bowl && !h.killed && !E.isBoss) C.bowl.set(E, (C.bowl.get(E) || 0) + h.dealt); },
+    after(p, S, W, g, C) {
+      const f = p.forward(), L = (p.bowls = p.bowls || []);
+      for (const [E, d] of C.bowl || []) { if (E.dead || E.anchored || E.ai === 'Flyer') continue; const k = E.champion ? 0.45 : E.elite ? 0.7 : 1; E.applyKnock(V3(f.x * 1150 * k, 330, f.z * 1150 * k)); L.push({ E, t: 0.5, dmg: Math.min(d, C.base * W.pellets) * 0.5, x: f.x, z: f.z }); }
+    },
+  },
+  Doorknocker: {
+    name: 'Straight Through', short: 'Slugs go through every enemy in the line and gain 15% damage for each. Pierce adds 10% more.',
+    text: 'A slug goes through every enemy in its way and gains 15% damage for each one it has gone through. Each point of pierce adds another 10%.',
+    play: 'Let them line up. A lane, a door or a bridge does it for you.', fav: ['Piercing Tip', 'Heavy Rounds', 'Quick Hands'], aff: { Pierce: 1.5 },
+    shot(p, S, W, g, C) { C.pierce += 14; }, pierceGain: (p) => 0.15 + 0.1 * Math.max(0, p.stat('Pierce')),
+  },
+  Carpenter: {
+    name: 'Nailed Down', short: 'The 8th nail in an enemy pins it for 1.5 s. Pinned enemies take +30% from nails.',
+    text: 'The 8th nail in an enemy pins it to the ground for 1.5 seconds, and nails do 30% more to it while it is pinned. An enemy can be pinned again after 4 seconds. Bosses cannot be pinned: they take one nail\u2019s damage three times over instead.',
+    play: 'Pin the fast ones and the big ones, then deal with the rest.', fav: ['Hair Trigger', 'Extended Mag', 'Piercing Tip'], aff: { MagSize: 1.5 },
+    pre: (p, E) => (E.nailT > p.game.time ? 1.3 : 1),
+    post(p, E, C, g, h) {
+      const T = p.game.time; if (h.killed) return; if (T - (E.nailAt || -9) > 3) E.nailN = 0; E.nailAt = T; E.nailN = (E.nailN || 0) + 1; if (E.nailN < 8 || T < (E.nailCd || 0)) return; E.nailN = 0; E.nailCd = T + 4;
+      if (E.isBoss) { p.dealDamage(E, C.base * 3, h.at, h.dir, false, 0, true, 0, 0, 0, 0, [0.95, 0.9, 0.7]); return; }
+      E.nailT = T + 1.5; p.stun(E, 1.5); p.game.fx.sparks(E.feet().add(V3(0, 12, 0)), V3(0, 1, 0), [1, 0.9, 0.7], 8); p.game.audio.playAt('S_HitWall', E.pos, 0.7, 0.8); say(p, E.pos, 'PINNED', [0.95, 0.9, 0.75], 0.85);
+    },
+  },
+  Windfall: {
+    name: 'Cluster', short: 'Each grenade throws out three small ones where it lands.',
+    text: 'Where a grenade goes off it throws out three small ones. Each does 30% of the damage over about half the width. Projectile Size makes all of them wider.',
+    play: 'Aim for the middle of a crowd. The small ones cover the edges.', fav: ['Blast Cap', 'Quick Hands', 'Extended Mag'], aff: { ExplosionRadius: 1.5 },
+    shot(p, S, W, g, C) { C.splashMul = 1 + 0.4 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); },
+    pEnd(p, P, at) {
+      if (P.child || !P.sx) return; const G = p.game, a0 = Math.random() * 6.28, sx = P.sx, d = P.damage * 0.3, r = P.splash * 0.55, col = P.color;
+      later(p, 0.02, () => { for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094; G.projectiles.spawn({ child: 1, kind: 'Apple', contact: true, pos: at.clone().add(V3(0, 26, 0)), vel: V3(Math.cos(a) * 300, 470, Math.sin(a) * 300), damage: d, splash: r, gravity: 1.25, radius: 6.5, procCoef: 0.35, life: 2, color: col, sx, soft: true }); } });
+    },
+  },
+  Thumper: {
+    name: 'Range Found', short: 'Each hit on the same enemy makes the blasts 10% wider and 4% stronger, up to 10 times.',
+    text: 'Each direct hit on the same enemy makes the blasts 10% wider and the shells 4% stronger, up to 10 times. Changing targets keeps half.',
+    play: 'Stay on something big in the middle of a crowd and let the blasts clear around it.', fav: ['Blast Cap', 'Extended Mag', 'Heavy Rounds'], aff: { ExplosionRadius: 1.5 },
+    shot(p, S, W, g, C) { const n = g.n || 0; C.splashMul = 1 + 0.1 * n; C.mult *= 1 + 0.04 * n; },
+    post(p, E, C, g) { if (C.cnt) return; C.cnt = true; if (g.E === E) g.n = Math.min(10, (g.n || 0) + 1); else { g.E = E; g.n = Math.floor((g.n || 0) / 2); } g.T = p.game.time; },
+    tick(p, S, W, g) { if (g.n > 0 && p.game.time - (g.T || 0) > 4 && !p.reloading) g.n = 0; },
+    hud: (p, S, W, g) => (g.n > 0 ? [`RANGE FOUND  +${g.n * 10}% WIDER`, g.n > 9 ? '#ffd23a' : '#ffb347'] : null),
+  },
+});
 Object.assign(SIG, SIG2);   // the oddities: weapons that are not guns at all
 SIG.Lawman = SIG['Lawman AR'];   // the Gold Rush became the Lawman and carries the old Lawman AR's Warrant (NOTES 168)
 // A gun's favoured parts work harder on it, but only half as much harder as they first did: x2 is x1.5, x1.5 is x1.25.
@@ -365,6 +451,13 @@ export function sigTick(p, dt) {
   if (p.sgFxT <= 0) {
     p.sgFxT = 0.22;
     for (const E of G.enemies) if (!E.dead && E.sgFrozen > G.time) G.fx.add({ pos: E.pos.clone().add(V3((Math.random() - 0.5) * 50, 20 + Math.random() * 90, (Math.random() - 0.5) * 50)), life: 0.4, size0: 50, size1: 90, rot: Math.random() * 360, c0: [0.85, 0.96, 1, 0.9], c1: [0.5, 0.8, 1, 0], fadeOut: 0.6, tex: 'FX_Snow', kind: 'add', glow: 1.6 });
+  }
+  if (p.bowls && p.bowls.length) for (let i = p.bowls.length - 1; i >= 0; i--) {   // (NOTES 431) thrown by the Blunderbuss: into a wall, or into somebody
+    const B = p.bowls[i], E = B.E; B.t -= dt; if (E.dead || B.t <= 0) { p.bowls.splice(i, 1); continue; }
+    const dir = V3(B.x, 0, B.z); let hit = null; if (B.t < 0.46) { for (const O of G.enemies) if (O !== E && !O.dead && !O.emerging && !O.burrowed && Math.abs(O.pos.y - E.pos.y) < 130 && (O.pos.x - E.pos.x) * B.x + (O.pos.z - E.pos.z) * B.z > 0 && Math.hypot(O.pos.x - E.pos.x, O.pos.z - E.pos.z) < 62 * ((E.bodyScale || 1) + (O.bodyScale || 1)) * 0.75) { hit = O; break; } }
+    const wall = !hit && G.phys.raycast(E.pos, dir, 70 + 30 * (E.bodyScale || 1)); if (!hit && !(wall && Math.abs(wall.normal.y) < 0.4)) continue;
+    p.bowls.splice(i, 1); const at = E.pos.clone(); G.fx.puff(at, [0.8, 0.72, 0.6], 70, 0.4); G.audio.playAt('S_Blunt', at, 0.7, 0.85, 0.1);
+    p.dealDamage(E, B.dmg, at, dir, false, 0, true, 0, 0, 0, 0, [1, 0.8, 0.45]); if (hit && !hit.dead) { p.dealDamage(hit, B.dmg, hit.pos.clone(), dir, false, 0, true, 0, 0, 0, 0, [1, 0.8, 0.45]); if (!hit.dead) hit.applyKnock(V3(B.x * 520, 180, B.z * 520)); }
   }
   sig2Tick(p, dt);
   if (p.wield || p.slot.def < 0) return;
@@ -407,5 +500,6 @@ export const READS = {
   Sawbuck: ['reload', 'light'], Homesteader: ['vit', 'armor'], Stampede: ['reload', 'light'], 'Iron Mule': ['fire', 'ice', 'blood', 'shock', 'range'], Thresher: ['mag', 'drum'],
   'Dynamite Dan': ['speed'], Boomtown: ['size'], 'Tesla Coil': ['pierce'], "Will-o'-Wisp": ['range'], 'Hellfire Hose': ['range'], Buzzsaw: ['bounce'], Thunderhead: ['dur'],
   'Fan of Knives': ['split'], Intervention: ['critx'], 'Come-Back Kid': ['bounce'], Whaler: ['reload', 'light'], 'Bear Trap': ['mag', 'drum', 'range'], 'William Tell': ['head', 'reload'],
+  'Long Rider': ['pierce', 'head'], "Dragon's Breath": ['fire', 'range'], 'Triple Crown': ['rate', 'crit'], Surveyor: ['head'], Mammoth: ['reload', 'light'], Chatterbox: ['mag', 'drum'], Blunderbuss: ['reload', 'split'], Doorknocker: ['pierce'], Carpenter: ['mag', 'drum'], Windfall: ['size', 'range'], Thumper: ['range', 'mag'],
   'Loaded Dice': ['split', 'range'], Gusher: ['mag', 'range'], 'Old Faithful': ['range'],
 };

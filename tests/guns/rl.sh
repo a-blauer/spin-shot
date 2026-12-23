@@ -1,0 +1,3 @@
+# rl.sh OUT gun gun ...
+O=$1; shift; F='[0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.76,0.82,0.9,0.98]'; J=""; for g in "$@"; do J="$J{\"gun\":\"$g\",\"f\":$F},"; done; echo "[${J%,}]" > /tmp/ng/$O.json
+timeout 300 python3 /tmp/mb/film.py /tmp/ng/$O.jpg /tmp/ng/$O.json /tmp/ng/film.js 2>&1 | grep -v "proxy\|google\|llowed\|README\|If a host" | head -20 | cut -c1-600

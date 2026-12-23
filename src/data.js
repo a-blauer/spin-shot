@@ -4,13 +4,14 @@ import content from './content.json';
 export const DATA = content;
 // The gun roster (NOTES 168): these are out of the game. They keep their place in the list (saves and the net protocol
 // name guns by their index) but are never offered, owned or shown. Guns have no rarity: every gun is Standard.
-export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Long Rider', 'Lawman AR', "Dragon's Breath", 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist']);
+export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Lawman AR', 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist']);
 for (const w of DATA.weapons) { w.rarity = 'Standard'; w.out = GUNS_OUT.has(w.name); }
 // (NOTES 303) a legendary gun is a gun of its own: 'Legendary Copperhead' beside the Copperhead, with its own level, mods
 // and keystone. Every one is added here, always in the same order, so the list's indexes (saves, the net protocol) agree
 // between players whatever they own. `legendOf` names the gun it is built from: its model, its feel and its special.
 export const LEGEND_BASES = ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter Horse', 'Lawman', 'Intervention', 'William Tell', 'Sawbuck', 'Homesteader', 'Stampede', 'Rustler', 'Iron Mule', 'Thresher', 'Gusher',
-  'Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'];
+  'Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful',
+  'Long Rider', "Dragon's Breath", 'Triple Crown', 'Surveyor', 'Mammoth', 'Chatterbox', 'Blunderbuss', 'Doorknocker', 'Carpenter', 'Windfall', 'Thumper'];   // (NOTES 431)
 export const legendName = (base) => 'Legendary ' + base;
 export const gunKey = (W) => (W && (W.legendOf || W.name)) || '';   // the gun a gun is built from (a legendary's plain gun, or itself)
 for (const b of LEGEND_BASES) { const w = DATA.weapons.find((q) => q.name === b); if (!w || DATA.weapons.some((q) => q.name === legendName(b))) continue; const L = JSON.parse(JSON.stringify(w)); L.name = legendName(b); L.legendOf = b; L.legend = true; DATA.weapons.push(L); }

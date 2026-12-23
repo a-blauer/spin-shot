@@ -149,7 +149,7 @@ export class Player {
   play(name, vol = 1, pitch = 1, jitter = 0) { this.game.audio.play(name, vol, pitch, jitter); }
 
   // ------------------------------------------------------------------ stats & inventory
-  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } return Math.max(1, Math.ceil(W.mag * (1 + this.stat('MagSize')) * (1 + 0.1 * this.evoTier(S)))); }
+  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } if (W.one) return 1; return Math.max(1, Math.ceil(W.mag * (1 + this.stat('MagSize')) * (1 + 0.1 * this.evoTier(S)))); }
   // how far a gun's evolutions raise its numbers. Outside the Descent each evolve raises them all. In the Descent an
   // evolve is a part slot (the first also an element to choose), and each after the first is +10% damage, nothing more.
   evoTier(S) { return S && !this.game.descent ? S.tier || 0 : 0; }
@@ -261,7 +261,7 @@ export class Player {
     { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.reload) sg.reload(this, S, W0, sigState(S)); }   // some guns do something with what is left in the magazine
     this.reloading = true;
     this.arFail = false;
-    this.reloadDur = DATA.weapons[S.def].reload / (1 + Math.max(-0.5, this.stat('ReloadSpeed') + (this.nearTurret ? 0.3 * this.stat('TurretAura') : 0)));
+    this.reloadDur = DATA.weapons[S.def].reload / (1 + Math.max(-0.5, this.stat('ReloadSpeed') + (DATA.weapons[S.def].one ? this.stat('FireRate') : 0) + (this.nearTurret ? 0.3 * this.stat('TurretAura') : 0)));   /* (NOTES 431) a gun of one shot has no fire rate to speak of: that quickens its reload */
     if (this.stat('TapedMag') > 0) { S.tapeN = (S.tapeN || 0) + 1; if (S.tapeN % 2 === 0) { this.reloadDur = Math.min(this.reloadDur, 0.15); this.play('S_Switch', 0.9, 1.25); this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(140)), 'TAPED MAG', [1, 0.85, 0.4], 1); } }
     this.reloadT = this.reloadDur;
     if (this.spells) this.spells.reload();   // Quick Hands
@@ -384,7 +384,7 @@ export class Player {
     else if (type === 'Buff' && isCore(amount)) { this.gainCore(amount); this.play('S_Part', 0.9); return; }
     else if (type === 'Buff') { if (this.upgradeStacks[amount] >= DATA.upgrades[amount].stacks) { const u = rollBuff(rarityIndex(DATA.upgrades[amount].rarity), this.upgradeStacks, this.cls.id); if (u >= 0) this.addUpgrade(u); else { this.addMoney(500, true); this.toast('Nothing left to learn  +$50', '#ffd23a'); } } else this.addUpgrade(amount); this.play('S_Upgrade', 0.9); this.game.fx.flash(this.pos, lin(1, 0.9, 0.5), 90, 0.3, true); }
     else if (type === 'Grenade') { amount = this.classGrenade(amount); const N = GRENADES[amount]; if (this.grenades.length >= this.grenadeMax()) this.grenades.shift(); this.grenades.push(amount); this.play('S_MagIn', 0.8, 0.8); }   // no words: the HUD's grenade line shows it (NOTES 143)
-    else if (type === 'Ammo') { for (const S of this.weapons) if (S.def >= 0) S.reserve = Math.min(this.reserveSize(S), S.reserve + this.magSize(S)); this.toast('+1 magazine', '#7fb4ff'); this.play('S_MagIn', 0.8, 1.2); }
+    else if (type === 'Ammo') { for (const S of this.weapons) if (S.def >= 0) S.reserve = Math.min(this.reserveSize(S), S.reserve + Math.max(this.magSize(S), Math.ceil(this.reserveSize(S) / 12))); this.toast('+1 magazine', '#7fb4ff'); this.play('S_MagIn', 0.8, 1.2); }
     else { this.play('S_PowerUp', 0.9); this.game.activatePowerup(type); }
   }
   onRoundStarted(r, quiet = false) {
@@ -1845,6 +1845,8 @@ export class Player {
     }
     { const sgc = this.slot.def >= 0 && !this.wield ? sigOf(this.W) : null;   // drawn weapons: hold to draw, let go to loose
       if (sgc && sgc.charge) { if (sgc.charge(this, this.slot, this.W, sigState(this.slot), dt, trig && this.fireCd <= 0 && this.slot.ammo > 0 && this.game.vm.switchT <= 0.05)) this.fireWeapon(); return; } }
+    { const B = this.slot; if (B.bstLeft > 0) {   // (NOTES 431) a burst once begun is let go, trigger or no
+      if (B.def < 0 || !DATA.weapons[B.def].burst || this.reloading || B.ammo <= 0 || this.dead || this.inMenu() || this.wield) B.bstLeft = 0; else { if (this.fireCd <= 0) this.fireWeapon(); return; } } }
     if (!this.fireHeld || this.inMenu() || this.dead) return;
     // a gun that fires once per pull keeps firing while the trigger is held, at half its rate: tap for full speed, hold to rest the finger
     if (!this.W.auto && !(this.stat('FullAuto') > 0) && this.fireConsumed) {
@@ -1875,11 +1877,12 @@ export class Player {
     // the shot's own context: the gun's signature reads and writes it from the trigger pull to the last thing hit
     const sig = sigOf(W), sg = sigState(S);
     const C = this.shotCtx = { sig, W, S, def: S.def, g: sg, echo, mult: 1, pierce: 0, chains: 0, last: wasLast, seen: new Set(), hits: 0, gen: 0 };
+    if (W.burst && !echo) { if (!(S.bstLeft > 0)) { S.bstLeft = Math.min(W.burst, Math.max(1, S.ammo)); S.bstI = 0; } C.bstI = S.bstI++; S.bstLeft--; C.bstEnd = S.bstLeft <= 0; C.bstN = S.bstI; }   // (NOTES 431) where in its burst this round is
     if (!echo && this.spells) this.spells.pre(C);
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
     const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (G.descent && G.descent.rule ? G.descent.rule.hasteK() : 0) + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
-    if (!echo) { this.fireCd = 1 / rate; if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } if (this.imbue && --this.imbue.left <= 0) this.imbue = null; } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
+    if (!echo) { this.fireCd = 1 / rate; if (W.burst) { const gap = Math.min(0.055, 0.4 / rate); this.fireCd = C.bstEnd ? (C.bstN || W.burst) / rate - gap * ((C.bstN || W.burst) - 1) : gap; }   /* the rate is the rounds a second over the whole burst */ if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } if (this.imbue && --this.imbue.left <= 0) this.imbue = null; } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
     let pellets = W.pellets + Math.floor(multi);
     if (Math.random() < multi - Math.floor(multi)) pellets++;
@@ -2020,7 +2023,7 @@ export class Player {
             const tw = touchOf(W).w; G.fx.sparks(wall.point, wall.normal, [1, 0.93, 0.73], tw > 1 ? 7 : 3); if (tw > 0.55 && G.time - (this.wdT || -9) > 0.05) { this.wdT = G.time; G.fx.puff(wall.point.clone().addScaledVector(wall.normal, 8), [0.72, 0.68, 0.6], 16 + 16 * tw, 0.3 + 0.12 * tw, wall.normal.clone().multiplyScalar(60 + 60 * tw)); }
             if (Math.random() < 0.3 + 0.2 * Math.min(1.5, tw)) G.audio.playAt(Math.random() < 0.3 ? 'S_Ricochet' : 'S_HitWall', wall.point, 0.6, 1, 0.15);
           }
-          if (W.splash > 0) this.explodeAt(wall.point, W.splash * (1 + this.stat('ExplosionRadius')), dmg * 0.6, procCoef, false, false, color, null);
+          if (W.splash > 0) this.explodeAt(wall.point, W.splash * (1 + this.stat('ExplosionRadius')) * ((C && C.splashMul) || 1), dmg * 0.6, procCoef, false, false, color, null, !!W.softBlast);
           if (this.S.BankShot && !C?.banked && !hits && Math.random() < this.S.BankShot) {   // Bank Shot: off the wall toward the nearest enemy it can see
             let tgt = null, td = 1600; const p0 = wall.point.clone().addScaledVector(wall.normal, 6);
             for (const E of G.enemies) { if (E.dead || E.burrowed || ignore.has(E)) continue; const d = E.pos.distanceTo(p0); if (d < td && G.phys.lineOfSight(p0, E.pos)) { td = d; tgt = E; } }
@@ -2033,7 +2036,7 @@ export class Player {
       final = at;
       const head = best.headAt(at);
       this.dealDamage(best, dmg, at, dir, head, procCoef, false, W.critBonus, W.burn, W.slow, W.moneyPerHit);
-      if (W.splash > 0) this.explodeAt(at, W.splash * (1 + this.stat('ExplosionRadius')), dmg * 0.6, procCoef, false, false, color, best);
+      if (W.splash > 0) this.explodeAt(at, W.splash * (1 + this.stat('ExplosionRadius')) * ((C && C.splashMul) || 1), dmg * 0.6, procCoef, false, false, color, best, !!W.softBlast);
       if (hits >= 1 && (this.S.PierceRamp || this.S.PierceSlow)) {
         G.fx.sparks(at, dir.clone().negate(), this.S.PierceRamp ? [1, 0.8, 0.4] : [0.8, 0.85, 0.9], 5);
         if (this.S.PierceSlow && !best.dead) best.applySlow(this.S.PierceSlow, 2.5);   // Rebar Rounds pin whatever stood behind
@@ -2104,7 +2107,8 @@ export class Player {
     radius *= 1 + this.stat('ProjSize');   // weapon mods (NOTES 114): bigger and faster projectiles
     const o = { soft, pos: start.clone(), vel: dir.clone().multiplyScalar(W.projSpeed * (1 + this.stat('ProjSpeed'))), damage, splash: W.splash > 0 ? W.splash * (1 + this.stat('ExplosionRadius')) * ((this.shotCtx && this.shotCtx.splashMul) || 1) : 0, sx: this.shotCtx || null,
       pierce: W.pierce + this.statRoll('Pierce') + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
-    if (kind === 'Grenade') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
+    if (W.contact) { Object.assign(o, { kind: 'Apple', contact: true, gravity: 0.9, hand: 1, pierce: 0 }); o.vel.y += 190; }   // (NOTES 431) goes off on whatever it meets
+    else if (kind === 'Grenade') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
     else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
     return this.game.projectiles.spawn(o);
   }
@@ -3321,7 +3325,7 @@ this.blastJump(to, s);
     const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1) * (this.legendK || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
     const crit = sg && sg.noCrit ? 0 : Math.min((sg && sg.critCap) || 0.75, 0.05 + (W.critBonus || 0) + st('CritChance')), critX = 2 + st('CritDamage');
     const perShot = dmg * W.pellets * (1 + extra * 0.5);
-    return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed')),
+    return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed') + (W.one ? st('FireRate') : 0)),
       crit: crit * 100, critX, head: 100 * (1 + st('HeadshotDamage')), pierce: (W.pierce || 0) + st('Pierce'), bounce: st('Ricochet'), save: st('AmmoSave') * 100, steal: st('Lifesteal') * 100 };
   }
   // (NOTES 278) the Mutation Bench's live figure: the gun's sheet as if it were in your hands now, with its mods, its

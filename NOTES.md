@@ -3052,7 +3052,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - A gun of its own: `data.js` adds all 27 "Legendary X" guns to the end of the weapon list, always in the same order (indexes agree between players). Each has `legendOf` (its plain gun) and `legend`. Model, feel, special and name checks go by `legendOf || name` (guns.js, signatures.js `sigOf` and descriptions, modfit, entities, viewmodel, the bench and Lectern lookups). Ownership, level, mods, keystone and hybrid go by its own name. `Meta.ownsGun('Legendary X')` = `Meta.legendary('X')`. Old saves: a gun made legendary before is now plain again, and its Legendary gun is owned.
 - Getting one starts it at the plain gun's level (`setLegendary` copies the XP). Damage ×1.25 and the finish now go by `W.legend`. Unowned legendaries stay out of lists, chests, the Forge and gun counts; owned ones show in the Arsenal. The loadout shows them as gold tiles.
 - Test `r303_leg.json`: hard level 6 cleared: Legendary Lawman owned, the Lawman still there, ×1.25 when held. `r303_load.json`: loadout still.
-- `dg0.json` now prints `[82,[],[]]`: it builds every gun, and the 27 legendaries are guns now (55 + 27), all built without errors.
+- `dg0.json` now prints `[102,[],[]]`: it builds every gun, and the 27 legendaries are guns now (55 + 27), all built without errors.
 
 ## 304. Class descriptions that match the game; the Gunslinger takes three guns
 - The user: the class descriptions in the loadout need updating to accurate info.
@@ -3087,14 +3087,14 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Stat wording: "half again" → 50%, "N% less hard" → N% less damage, "harder" → more damage, "a quarter" → 25%, "round you" → around you, "dearer" → more expensive, "for a moment" → briefly, "alight" → on fire.
 - Class blurbs, builds lines, level and beat text, Brain banner, legendary reveal, Gilded Strike, village greetings (village.js HELLO) and NPC descriptions (Trainer, Lectern) now say what the thing does.
 - Challenge Board contracts keep their names; the flavour line under each is now "Win the run with these rules for a one-time bonus."
-- No long dashes left in on-screen strings. dg0 [82,[],[]].
+- No long dashes left in on-screen strings. dg0 [102,[],[]].
 
 ## 309. More outfits, and outfits on early levels
 - The user: make more chest outfits and have them available at lower levels and stages.
 - 12 new outfits (cosmetics.js): Wool Poncho, Shepherd (the poncho style, which had no outfit), Village Tunic, Red Tunic, Winter Knit, Cream Knit, Farmhand, Miner, Hunter, Tinker, Postman, Deckhand. 40 outfits now.
 - Two new styles (character.js): `tunic` (a laced V neck over a linen undershirt, dark hem and cuffs) and `knit` (a patterned band with diamonds across the chest, two cables front and back, ribbed hem and cuffs, roll neck).
 - Drops (cos_drops.js): outfits cost the most, so the shared worth order put every outfit on the last levels. Outfits are now sorted on their own: 60% drop on any level, the rest are spread over every level from Bramble on. Other slots are unchanged.
-- Test hook `__cosOfLevel`. Tests `cos/o309.json`, `cos/o309c.json` (stills), `r309_src.json` (which outfits each level holds). dg0 [82,[],[]].
+- Test hook `__cosOfLevel`. Tests `cos/o309.json`, `cos/o309c.json` (stills), `r309_src.json` (which outfits each level holds). dg0 [102,[],[]].
 
 ## 310. Outfits swapped, more hair, long hair redone, halo, Nightmare challenges
 - The user: drop the poncho and shepherd outfits and the plain tunics; add more hairstyles; long hair stuck to the neck and clipped the clothes; the halo should float above the hat; the Nightmare statue challenges never counted.
@@ -3103,19 +3103,19 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - New hairstyles: Mullet, Shaggy, Low Bun, Ringlets, Side Braid. Hair is free to pick, as before.
 - Halo hat: the ring floats 24 above the tip, flat, centred over the head, and bobs (`R.halo`, animateCharacter).
 - Nightmare challenges (Bad Dream, Night Terrors, Waking Nightmare): the statue clears were bumped into stats.nmClears, but `nmClears` is also a DERIVED stat (survival maps cleared on Nightmare), so the challenges always read 0. They count `nmLvClears` now; a save's old stats.nmClears is carried over once, so past clears are restored. Audit of every challenge stat: no other one is shadowed or never counted.
-- Tests: `cos/o310.json`, `cos/h310*.json`, `cos/halo310.json` (stills), `r310_nm.json` (wake the statue, clear the level: nmLvClears 1). dg0 [82,[],[]].
+- Tests: `cos/o310.json`, `cos/h310*.json`, `cos/halo310.json` (stills), `r310_nm.json` (wake the statue, clear the level: nmLvClears 1). dg0 [102,[],[]].
 
 ## 311. Moustache on the face; long hair falls straight from the head
 - The user: with only a moustache it floats off the face (side view); long hairstyles bend in too much at the neck.
 - Moustache: its points were placed for lying on a beard (z about 22). With no beard each point is now set on the head's surface at its height (`faceZ`, the same egg as headPt) plus 60% of its thickness, and it is added to the head, not the beard group (which tilts forward under the Ghillie cloak).
 - Hanging hair (`skirt` with `hang`: long, mullet): below the widest part of the head (y 13) it no longer follows the egg in round the jaw; it falls straight and then out over the back. Ponytail: its path after the tie is laid over the back with `torsoAt` at about 5 off it instead of a fixed depth.
-- Tests: `cos/st311.json`, `cos/h311.json` (stills). dg0 [82,[],[]].
+- Tests: `cos/st311.json`, `cos/h311.json` (stills). dg0 [102,[],[]].
 
 ## 312. Cowboy hats and the Horned Helm sit on the head
 - The user: the cowboy hat and the viking hat aren't snug to the head.
 - Cowboy Hat and White Hat: built into a group drawn at 0.86 across and 2.4 lower, so the crown sits close on the head; a dark sweatband ring under the brim (r 21.4 to 27.8) closes the gap that showed between brim and head.
 - Horned Helm: the steel cap is 47 x 43.4 (was 55 x 51) and comes down to the brow (y -1.4); the brass rim follows it; the square ridge plate is now a thin brass fin following the dome; the horns sit closer on the sides.
-- Test `cos/hat312.json` (front, side, back, and over long hair). dg0 [82,[],[]].
+- Test `cos/hat312.json` (front, side, back, and over long hair). dg0 [102,[],[]].
 
 ## 313. Several hybrids on one gun
 - The user: you should be able to put more than one hybrid into a gun.
@@ -3123,7 +3123,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Meta: `hybridsOf(gun)` (the list), `hybridOf` (the first, kept for old callers), `canHybrid(gun)` (fewer hybrids than the gun's open mod slots, or none yet), `makeHybrid` adds to the list, `levelHybrid(gun, i)`, `modRoom` = slots less the number of hybrids, `hybridsWith` and `payoffs` look at every hybrid.
 - Each hybrid takes one mod slot for good, so a gun holds up to as many as it has open slots (2 at level 1, up to 5).
 - Lectern: HYBRIDS n/slots box lists each hybrid with its own Level up button (`data-hylv` = index) and offers another bind while there is room. Mutation Bench: one plaque and one bound socket per hybrid, first in the rail. Loadout cards, the gun list counts, the HUD gun card ("3 hybrids") and the player's stats count every hybrid.
-- Test `r313_hy.json`: an old save's hybrid is migrated; two more bound on a level 30 Copperhead (3 of 5 slots, 2 left for mods); Lectern and Bench stills. dg0 [82,[],[]].
+- Test `r313_hy.json`: an old save's hybrid is migrated; two more bound on a level 30 Copperhead (3 of 5 slots, 2 left for mods); Lectern and Bench stills. dg0 [102,[],[]].
 
 ## 314. Fix: the lobby's NEXT: LOADOUT button did nothing
 - NOTES 313 renamed the loadout card's `Hy` to `Hys`/`nh`, but the "N of M mod slots used" line further down still read `Hy`, so building the loadout page threw (ReferenceError) and the page never drew. It counts `fit.length + nh` now. No other stray hybrid names (checked every file).
@@ -3138,32 +3138,32 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: engineer turrets do too much damage; they keep evolving.
 - Its shots were 2x (24% of an enemy's health a shot at depth, before its type) and also took every damage bonus you carry (damageMult); four evolutions made it 2x damage and 1.4x fire rate, after 24/72/144/240 turret kills.
 - Now: base 1.3x (35% less), each evolution +15% damage and +5% fire rate (full: 1.6x and 1.2x), needing 45/135/270/450 kills (1.5x a gun's evolve count, was 0.8x). Fully evolved it does about 55% less than before; fresh, 35% less. The toast says the new numbers.
-- dg0 [82,[],[]], lobby test clean.
+- dg0 [102,[],[]], lobby test clean.
 
 ## 317. The engineer turret no longer evolves in a run
 - The user: guns don't evolve any more (they level up between runs and evolve at the Lectern), so the turret shouldn't either.
 - Removed `turretEvo`, `turretNeed`, `turretK`, `turretTier`, the TURRET EVOLVED banner and toast. Turret kills give nothing extra.
 - Its strength is fixed in a run: base 1.5x (was 2x fresh, up to 4x damage and 1.4x fire rate fully evolved before NOTES 316), plus 1% damage per Engineer class level past the first (up to +49% at class level 50), the way guns grow with their own level. Time out and fire rate no longer grow either.
-- Test `r317_tur.json`: an engineer on level 3 calls the turret (hold Q); it fires and kills (19 kills in about 10 s), no errors. dg0 [82,[],[]].
+- Test `r317_tur.json`: an engineer on level 3 calls the turret (hold Q); it fires and kills (19 kills in about 10 s), no errors. dg0 [102,[],[]].
 
 ## 318. The engineer's shoulder turret looks right in first person
 - The user: the hold Q turret model is glitchy.
 - It was a world object placed in front of the camera every frame: it fell a frame behind when you turned, went into walls, and took the world's fog. It is now drawn in the gun-in-hand layer (vm.scene, the camera's own space, depth cleared), so it sits still at the top right and is always crisp. Its aim works from where it sits in the world (W0) and `muzzle()` turns its point back into the world for the shots.
 - The shoulder plate, leather straps and rivets hung below it as loose blocks: hidden in first person, and a gunmetal strut now runs from the swivel down out of the corner of the screen. The workbench model is unchanged.
 - Only one shoulder turret exists at a time (`game._shoulderT`).
-- Test `r318_tur.json` (four stills while turning). r317_tur still kills, dg0 [82,[],[]].
+- Test `r318_tur.json` (four stills while turning). r317_tur still kills, dg0 [102,[],[]].
 
 ## 319. Spell power is now plain spell damage
 - The user: the spell power maths (your points over the level's own number, which grows with the level) is over complicated and not worth it.
 - Now one number: spell damage, a percent. `spellBonus()` is a share (Spell Focus +4% a rank, +40% at rank 10; the Mage +1% for every 2 shield). `spellK()` = 1 + bonus, `spellPower()` = the level's base x (1 + bonus), so spells still keep up with the level on their own and the bonus counts the same everywhere. The Gunner's per-shot bonus is 15 x (1 + bonus) a shot (split across pellets).
 - Text: Spell Focus reads "+N% spell damage (your Q and your spells)"; the HUD stat sheet shows "Spell damage +N%"; the lobby line says the one percent and where it comes from. Kit lines no longer quote "N% of spell power as damage"; the Gunner, Mage, Imbue, Sentry and Drinking Skin lines say spell damage. The Engineer kit no longer says the turret grows from kills (NOTES 317).
-- Test `r319_sp.json`: +0.4 bonus gives spellK 1.4 on level 3. Lobby test clean, dg0 [82,[],[]].
+- Test `r319_sp.json`: +0.4 bonus gives spellK 1.4 on level 3. Lobby test clean, dg0 [102,[],[]].
 
 ## 320. Character mods cost more to rank up
 - The user: character mods 2x as expensive to upgrade; Shield and Armor 3x.
 - mods.js `modCostOf(id, r)`: modCost(r) x 2 for body (character) mods, x 3 for Shield and Armor; gun, spell and keystone mods unchanged. Used by Meta.upgradeMod, the payoffs list and both places in the Mutation Bench that show a rank-up price.
 - From rank 1 / 5 / 9: gun mods 100 / 835 / 6,976; character mods 200 / 1,670 / 13,952; Shield and Armor 300 / 2,505 / 20,928. Ranks already bought are kept.
-- Test `r320_mc.json` (test hook `__modCostOf`). dg0 [82,[],[]], lobby test clean.
+- Test `r320_mc.json` (test hook `__modCostOf`). dg0 [102,[],[]], lobby test clean.
 
 ## 321. Spell Focus: twice the value, twice the price
 - The user: double Spell Focus's value and make it 2x price.
@@ -3175,7 +3175,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
   - The Brain is found by `g.boss`. If the boss slot pointed at something else, `brainE()` was null: in the rise phase the clock held at 0 for good (raised and immune). `brainE()` now finds the Brain among the enemies and puts it back in the slot; the rise clock waits on `brainE()`.
   - Sever phase: a Node that left the fight without dying stayed "alive" in its slot and could never be cut, and a missing Node with no cut timer never grew back. Both now regrow (`work`).
   - Wipe phase (enrage or the final stand timer): its lethal markers went off once. Anyone who lived through them (in the air, out of reach, or not taking damage) left the fight hanging with the Brain up and immune. The wipe now goes off again every 4 s while anyone is alive. Same for the Behemoth's wipe (raid.js).
-- Test `r322_hive.json` (level 12 solo): boss slot stolen, then found again; a Node removed, then regrown; all five cut, the Brain drops (phase 3); enrage forces the wipe and it repeats. dg0 [82,[],[]].
+- Test `r322_hive.json` (level 12 solo): boss slot stolen, then found again; a Node removed, then regrown; all five cut, the Brain drops (phase 3); enrage forces the wipe and it repeats. dg0 [102,[],[]].
 
 ## 323. The town grows west: the Firing Range
 - The user: make the town bigger and add a firing range so people can test their guns.
@@ -3184,18 +3184,18 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - game.js: at the range, fire, aim, reload and changing guns work; melee, grenades and abilities stay off. Range dummies are never recycled.
 - hud.js `drawRangeHud`: in the range the village HUD shows the gun's sights and ammo, the damage numbers, and a board: damage a second now, average since your first hit, total (then the last fight's average, best second and total).
 - net.js: range dummies are each player's own: the host does not send them, and a guest in the village ignores enemy packets.
-- Test `r323_rng.json`: enter, two loadout guns, 9 dummies; firing for 4 s counts damage; walking out clears them and hides the gun. Village clip/float scans: nothing new in the range; floating 0. dg0 [82,[],[]], lobby test clean.
+- Test `r323_rng.json`: enter, two loadout guns, 9 dummies; firing for 4 s counts damage; walking out clears them and hides the gun. Village clip/float scans: nothing new in the range; floating 0. dg0 [102,[],[]], lobby test clean.
 
 ## 324. Practice counts for nothing; a gun rack at the Firing Range
 - The user: the Training Ground was completing challenges; it must give no progress or XP. And at the range, let players pick any of their guns easily.
 - meta.js `setPractice` / `practice()`: while on, bump, best, addXp, roundCleared, bossKilled, won, giveMod, addMat, giveCos, rescue, clearLevel, addGunKill, setLegendary and earning spores do nothing. So no stats, challenges, renown, class or gun XP, spores, mods or drops. Spending still works. On for the whole Training Ground page (startRange) and while you are in the town's Firing Range (rangeIn / rangeOut).
 - The Firing Range has a Gun Rack station by the south rack ([F]): a window of every gun you own (village_ui `rangeguns`); pick one and it goes into your hand (into the slot you hold; a gun you already carry is switched to), and the damage board starts again.
-- Test `r324_rg.json`: in the range, bump / addXp / addSpores / gun XP change nothing; the rack puts the Widowmaker in hand; leaving turns practice off. dg0 [82,[],[]], lobby and range tests clean.
+- Test `r324_rg.json`: in the range, bump / addXp / addSpores / gun XP change nothing; the rack puts the Widowmaker in hand; leaving turns practice off. dg0 [102,[],[]], lobby and range tests clean.
 
 ## 325. Menus keep their place when you click
 - The user: clicking something in a menu scrolled it back to the top.
 - ui_scroll.js `keepScroll(root, draw)`: notes the scroll of every scrolled box in a menu, redraws it, and puts each box (matched by tag, class and order) back where it was. Used by the village windows (same window only; a new window opens at the top), the Mutation Bench, the lobby, the wardrobe and the party panel.
-- Test `r325_sc.json`: the Lectern's gun list at 400 stays at 400 after picking a gun; the Bench's list and main column stay at 250 after picking a gun. dg0 [82,[],[]], lobby test clean.
+- Test `r325_sc.json`: the Lectern's gun list at 400 stays at 400 after picking a gun; the Bench's list and main column stay at 250 after picking a gun. dg0 [102,[],[]], lobby test clean.
 
 ## 326. The Leviathan
 - The user: the Drowned Bell should be called the Leviathan; the water level was inconsistent and should only drop once all three levers are turned; a knocked-down platform needs to show clearly it is out for a while; its slams were jarring and its moves too quick and sudden; it did nothing threatening in its last stand.
@@ -3226,12 +3226,12 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Shoot the churned ground over a digging worm (a hitscan shot into the floor within 130 of it) or blow something up near it, and it is driven up where it is, taking half the shot's damage, and stays up a while before it can dig again (`Player.flushWorms`; on the host's own worms).
 - With three or fewer creatures left (bosses and raid pieces aside) a worm stops digging: one under the ground comes up at once, and none goes down again (`Enemy.lastFew`).
 - They stay up longer between digs (4 s, was 2.5) and dig for at most 5 s (was 7.5) before coming up.
-- Test `r329_worm.json`. dg0 [82,[],[]]; lobby, range and hive tests clean.
+- Test `r329_worm.json`. dg0 [102,[],[]]; lobby, range and hive tests clean.
 
 ## 330. The next part of a level starts with up to 25 left
 - The user: having to kill every enemy before the next event starts is annoying; allow about 25.
 - game.js tickRound: in a level (not endless, not a Behemoth), once the horde is all let out, the event starts with up to 25 of it still alive; and once the event is done, the finale (or the boss) starts with up to 25 still alive. They stay and fight on. Only the end of the level (the clear) still waits for every last one; a boss's death still takes the rest with it.
-- Test `r330_len.json`: with the horde out and 5 left, the event (hold) starts. r310 (Nightmare clear) and r322 (Brain) still pass. dg0 [82,[],[]].
+- Test `r330_len.json`: with the horde out and 5 left, the event (hold) starts. r310 (Nightmare clear) and r322 (Brain) still pass. dg0 [102,[],[]].
 
 ## 331. Classes top out at 15, level faster, and harder fights pay more
 - The user: no need for 50 class levels when everything is open by 10 to 15; harder enemies should give more class XP; classes still level too slowly.
@@ -3239,17 +3239,17 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - Class XP: a stretch gives 2.5 (was 1.25) times 1 + 12% for each point of the level's power past the first (hard mode at power 22: 3.5x). Kills add class XP: an elite 0.15, a champion 0.6, a boss 4 (a final boss 8) (`Meta.addClsXp`).
 - With one class and no elite kills: level 10 after five level clears, 15 after nine.
 - Class gear (each class's three pieces of clothing) comes at class levels 3, 8 and 13 (was 5, 15 and 25). The Engineer's turret gains 3.5% a level (was 1%), still +49% at the top. The lobby says "Level N of 15".
-- Test `r331_cls.json`. dg0 [82,[],[]], lobby test clean.
+- Test `r331_cls.json`. dg0 [102,[],[]], lobby test clean.
 
 ## 332. Ordinary creatures' shockwaves come less often
 - The user: regular enemies with shockwaves set them off too much.
-- traits.js `quakeOk`: a golem's blow (Stone Golem, Rustcap Golem: a ring on every hit that landed) shakes the ground at most every 7 s per golem, and a ring from any ordinary creature (golem blows, and the erupt ring a freshly split creature leaves when it dies) comes at most every 3 s across the whole room. Bosses' and Behemoths' rings are untouched. dg0 [82,[],[]].
+- traits.js `quakeOk`: a golem's blow (Stone Golem, Rustcap Golem: a ring on every hit that landed) shakes the ground at most every 7 s per golem, and a ring from any ordinary creature (golem blows, and the erupt ring a freshly split creature leaves when it dies) comes at most every 3 s across the whole room. Bosses' and Behemoths' rings are untouched. dg0 [102,[],[]].
 
 ## 333. Hold-Q spells reach further and hit like it
 - The user: the Q abilities don't feel impactful, don't reach far enough, and their animation and effects are weak.
 - class_melee.js: about twice the reach (Concussive Blast 760, was 380; Warping Blast 780; Gilded Strike 650; Haymaker 600; Arc Wrench 650; Stock Bash 600; Powder Burst 650 all round) and half as much damage again; more knockback. They catch enemies up to 400 above or below you (was 260). Gilded Strike's ring form 520 (was 300), the Mage's blink burst 520 (was 330). The "N% of spell power" lines are gone from their descriptions.
 - player.js `qImpact` on every Q spell (and the Mage's): a wave of coloured air thrown out across the whole reach and arc, dust kicked up along it, cracked ground where it starts, a flash the size of its reach, a low bang, a screen shake, and a beat of hit-stop that grows with each enemy it catches.
-- Test `r333_q.json`: the Gunner's blast catches five enemies from 2.5 to 7.3 m; still of the blast. dg0 [82,[],[]].
+- Test `r333_q.json`: the Gunner's blast catches five enemies from 2.5 to 7.3 m; still of the blast. dg0 [102,[],[]].
 
 ## 334. Psiloshards are back: they make a mod greater
 - The user: bring back the psiloshard, a very rare drop (0.005%), to evolve a mod into a greater mod: it does what it did and adds up to +50% damage at full rank. 1 shard for any mod, 2 for a hybrid already bound to a gun. Two greater mods bound together make a greater hybrid at no further cost. A clear, simple screen for it at the Lectern.
@@ -3257,7 +3257,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - meta.js: `S.greater[id]` (stays with the mod: copies found again are greater too), `greater`, `greaterDmg(id, lv)` (0.5 x rank/10; a keystone, which has no ranks, 0.5), `hyGreaterDmg(H)` (0.5 x level/10), `enhanceMod`, `enhanceHybrid(gun, i)` (`H.g`). `makeHybrid`: two greater mods give a hybrid with `g`; a greater mod bound in is used up, greatness and all (the bind panel says so when only one of the two is greater).
 - player.js: a greater gun mod or keystone adds its damage on the gun it is on, a greater hybrid on its gun, a greater character mod to every gun, a greater spell mod to spell damage.
 - The Lectern has two tabs at the top left: Guns (as before) and Psiloshards. The Psiloshards page: the shard and how many you hold, what greater does and what it costs, on the left; every hybrid on your guns and every mod you own (gun, character, spell, keystones) as cards, greater ones in violet; pick one and a panel at the top shows it now beside it greater (its own effect, and the damage it would add at its rank, growing to +50%), then Make it greater with a second press to be sure. The Bench shows Greater on a fitted mod's socket and on a greater hybrid. The bind panel and hybrid rows mark greater too.
-- Test `r334_ps.json`. dg0 [82,[],[]].
+- Test `r334_ps.json`. dg0 [102,[],[]].
 
 ## 335. Class XP halved; no more "Hard mode" on screen
 - The user: classes level too fast after 331 (level 10 in about five clears), halve it. `CLS_XP_K` 2.5 -> 1.25, and class XP from elites, champions and bosses (`addClsXp`) is halved too: about 10 clears to level 10 and 18 to level 15.
@@ -3277,7 +3277,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user: the Gunslinger's 1 ability should not stop you using your gun; draw the revolver in the left hand, and no raised open hand to cast it.
 - spellrun.js `goldDraw`/`goldShot`: Fan the Hammer and High Noon draw the golden Saloon Six in the left hand (viewmodel `dualOn(def, 0, gold, secs)`, the Dual Wield hold, 0.8 scale), for as long as their shots take, then it goes away (`offAuto`). Their shots come from its muzzle and kick it (`offKick`). They no longer swap out your gun, hold your fire (`fireCd`) or stop a reload, and their camera kick is gone (a little shake stays). No palm cast for either (`vm.cast` 'none').
 - `ViewModel.displayModel(..., gold)` builds the golden finish.
-- Test `r338_fan.json`: during the fan the left hand holds the revolver and the main gun fires 2 shots on held fire; 1.5 s later the revolver is put away. dg0 [82,[],[]].
+- Test `r338_fan.json`: during the fan the left hand holds the revolver and the main gun fires 2 shots on held fire; 1.5 s later the revolver is put away. dg0 [102,[],[]].
 
 ## 339. Co-op partners see what your abilities put in the world
 - The user: fix it (after 336, the things abilities place still showed only for their owner).
@@ -3288,7 +3288,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - The user (with a screenshot of the Tesla Coil standing like a pole in the bottom-left corner): the turrets look like they are floating, not attached to the player; make it right in first person and for people looking at your character.
 - First person: the Tesla Coil's arm reaches in from over your left shoulder, off the left edge of the screen (`-72, -24, -52`, tilted in), instead of standing up from the bottom-left corner. The Engineer's shoulder turret sits just above and behind the gun in your right hand (`15, -5, -40`), on a boom that runs out past the right edge toward your shoulder (the strut that hung down out of the corner is gone).
 - Teammates: presence carries `st` (shoulder turret out, its type) and `tc` (Tesla Coil out); `ghostGear` puts a turret on their right shoulder and the coil's arm, unfolded and glowing, on their left, both on the body so they move with it, growing in and out.
-- Stills from four sides (`mp/duo_gear.py`), and first person at 16:9 and 21:9 (`r340_fp.json`, `r340_fpw.json`). dg0 [82,[],[]].
+- Stills from four sides (`mp/duo_gear.py`), and first person at 16:9 and 21:9 (`r340_fp.json`, `r340_fpw.json`). dg0 [102,[],[]].
 
 ## 341. Spectating looks the right way
 - The user: when spectating after you die, the camera faces the back of the character instead of the front. A teammate's `forward` (net.js) points the way their model's back does (their facing is the other way: the player looks down -sin/-cos of yaw), so the camera sat in front of them looking back. player.js: it sits behind them and looks where they look. `mp/duo_revive_spectate.py` still: the watched gnome's back, the way ahead past them.
@@ -3299,24 +3299,24 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 ## 343. The Sniper's hook is on 1; hold Q is Fall Back
 - The user: the Sniper lists the grapple as a hold Q ability when it should be the 1 ability; it needs a hold Q ability of its own.
 - Hold Q is now Fall Back (cd 8, LEAP on the bar): a leap away from where you aim (1,150 back, 560 up; half damage for 0.8 s) and a smoke cloud where you stood for 4 seconds that slows every enemy in it (330 across, by half, renewed every 0.4 s; bosses no). The hook is only on 1 (the Grappling Hook spell, with its own recharge); `abilityMax`/`abilityReady` are the same for the Sniper as for everyone. The kit says so, and the Training Yard's hook row is labelled 1.
-- Test `r343_fb.json`: 4 m back, cloud up, the 4 enemies in it slowed, 7.7 s left on the cooldown. dg0 [82,[],[]].
+- Test `r343_fb.json`: 4 m back, cloud up, the 4 enemies in it slowed, 7.7 s left on the cooldown. dg0 [102,[],[]].
 
 ## 344. Fall Back has its own ways at the Training Yard
 - The user: yes, add trainer options for the Sniper's Fall Back.
 - variants.js: the Sniper's F row is Fall Back now: Long Leap (half again as far), Flash Powder (the smoke goes off with a flash and stuns what is in it for 1.5 s); Light Pack (30% faster recharge), Fresh Mags (falling back reloads your guns). The hook has its own row on 1 (Long Line, Landing Roll, Quick Reel, Slingshot as before); a save that had Long Line or Landing Roll picked on the F row has it moved to row 1 (meta.js), and the hook reads its way from `vari('1')`.
 - Fall Back now lifts you with `launch()`: setting the speed and `grounded` by hand was taken back by the ground the next frame when you stood still (NOTES 343's test happened to start in the air). The cloud is measured flat with a height limit, from under you (on a ledge the floor far below is not where you stood).
-- Test `r344_fb.json`: standard 414 back and 7.7 s cooldown; Long Leap + Light Pack 617 and 5.3 s; Flash Powder stuns all 3 in the cloud and Fresh Mags fills the magazine. Still of the trainer. dg0 [82,[],[]].
+- Test `r344_fb.json`: standard 414 back and 7.7 s cooldown; Long Leap + Light Pack 617 and 5.3 s; Flash Powder stuns all 3 in the cloud and Fresh Mags fills the magazine. Still of the trainer. dg0 [102,[],[]].
 
 ## 345. Late levels: elites capped, healers tamed, the Knight lighter
 - The user: on level 22 with a fully kitted gun they barely did damage, and the monsters seemed to heal.
 - Measured (Normal, `r345_wave.json`, 40 s of spawns): a fully kitted Rustler does about 2,500 dps (6.4x a fresh one). Plain enemies grow about 4x from level 8 to 22, but elites grew faster: 7.9x a plain one's health by level 22 (5x at level 8), with 3 affixes from level 12, so the 1 in 9 enemies that were elites held two thirds of the wave's health. Rootbound Knights were a sixth of the wave at 6,700 health (about 50,000 as elites). And Weeping Widows (and Sporecallers), a fifth of the wave, healed every hurt enemy within 7 m by 5% of its health every second, each Widow stacking: three on an elite Knight healed more than the gun could take off.
 - data.js `hordeElite`: never past 5x a plain enemy (with the 1.4 in enemies.js). Levels up to about 9 are unchanged; level 15 elites lose about a fifth, level 22 a bit over a third.
 - enemies.js: a Priest (Weeping Widow, Sporecaller) heals 1.5% every 2 s, and an enemy takes one heal in 2 s however many are near (`healedT`). `HP_TRIM`: Rootbound Knight x0.67.
-- After: level 22's average enemy health (armour and shields counted) 7,138 -> 3,760, the elites' share 67% -> 51%; level 8 the same. Three Widows on a hurt Knight for 4 s: +1.5% (was up to +60%). dg0 [82,[],[]].
+- After: level 22's average enemy health (armour and shields counted) 7,138 -> 3,760, the elites' share 67% -> 51%; level 8 the same. Three Widows on a hurt Knight for 4 s: +1.5% (was up to +60%). dg0 [102,[],[]].
 
 ## 346. The shoulder turret rides the left shoulder
 - The user (screenshot, Engineer with the Rustler): the shoulder turret is hidden behind the gun. 340 put it just above and behind the gun in your right hand; a big gun covers it. It now sits left of the crosshair, low (`-24, -5, -42`), a little smaller (0.46), its boom running out past the left edge; muzzle maths to match. On teammates it is on the left shoulder too, the Tesla Coil's arm behind it.
-- Stills with the Rustler at 16:9 and 21:9 (`r346_fp.json`, `r346_fpw.json`). dg0 [82,[],[]].
+- Stills with the Rustler at 16:9 and 21:9 (`r346_fp.json`, `r346_fpw.json`). dg0 [102,[],[]].
 
 ## 347. Class XP halved again
 - The user: still too fast, four class levels in one run of level 22; halve it again. `CLS_XP_K` 1.25 -> 0.625, and class XP from elites, champions and bosses a quarter of what 331 gave (`addClsXp` x0.25). Harder levels still give more (12% more per point of power).
@@ -3326,12 +3326,12 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 349. Boomtown: rockets cost health when very high up
 - The user: make rockets take 15 health a shot when very high in the air. signatures.js `highCost` (Death From Above, the evolved Boomtown): fired more than about 4 m above the ground (`HIGH_UP` 420 above standing height; nothing below counts as high), each rocket costs 15 health, straight off (no armour, no difficulty), never your last point; a red flash, a grunt and TOO HIGH  -15 HEALTH A SHOT now and then. The special's text says so.
-- Test `r349_high.json`: on the ground 0, 2 m up 0, 9 m up 15 a shot, at 10 health 9 then nothing (left at 1). dg0 [82,[],[]].
+- Test `r349_high.json`: on the ground 0, 2 m up 0, 9 m up 15 a shot, at 10 health 9 then nothing (left at 1). dg0 [102,[],[]].
 
 ## 350. Boomtown: 2 rockets in the air after a rocket jump (no health cost)
 - The user: remove the health per rocket (349), it did not work as hoped; instead, after launching yourself with a rocket jump you can shoot only 2 rockets in the air.
 - signatures.js: 349's `highCost` is gone. When your own Boomtown blast throws you (player.js self-launch with the signature's `selfLaunch`), `rjAir` is set and `rjShots` starts at 0 (a blast in mid-air does not start it again). Each rocket fired in the air after that counts; past 2 the trigger does nothing (`can`) and LAND TO FIRE AGAIN shows; on the ground it starts over. A shot that throws you from a plain jump does not count. The HUD tag shows AIRBORNE  N LEFT after a rocket jump; the texts say so.
-- Test `r350_rj.json`: rocket jump from the ground, 2 rockets in the air, the 3rd held, fires again on landing. dg0 [82,[],[]].
+- Test `r350_rj.json`: rocket jump from the ground, 2 rockets in the air, the 3rd held, fires again on landing. dg0 [102,[],[]].
 
 ## 351. One boss entrance a fight; the Sisters' own words
 - The user: changing sides in the Sister Bloom fight puts the big boss title up every time; and shooting Sister Wither showed the Leviathan's instructions.
@@ -3340,7 +3340,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 352. A shielded Sister says so
 - The user: after switching sides, crossing back would not let them hit the other side. Tested (`r352_side.json`, `r352_side2.json`): the side rule works both ways every time; what stops the hits is the rule that a Sister brought under a quarter of her health shields herself until her twin is as hurt (`finalInv`), and a shielded Sister took the shots without a word.
-- enemies.js: shooting a shielded Sister shows SHIELDED  -  HURT HER SISTER TO A QUARTER. sisters.js: crossing to the side of a shielded Sister puts up a banner: BLOOM IS SHIELDED  -  BRING WITHER DOWN TO A QUARTER FIRST (or the other way round). dg0 [82,[],[]].
+- enemies.js: shooting a shielded Sister shows SHIELDED  -  HURT HER SISTER TO A QUARTER. sisters.js: crossing to the side of a shielded Sister puts up a banner: BLOOM IS SHIELDED  -  BRING WITHER DOWN TO A QUARTER FIRST (or the other way round). dg0 [102,[],[]].
 
 ## 353. The last level is the Last Stand, with a leaderboard
 - The user: make the last level get harder every minute; track how long you survive and keep a leaderboard of everyone who tried, with their best time. No boss or events on it, just mobs. It needs a picture in map select and a proper description.
@@ -3349,7 +3349,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - game.js `lastStandOver` on game over (everyone down): your time on your record (`Meta 'lastStand'`) and, when it is your best, on the leaderboard.
 - New `lastboard.js`: the board in the artifact's shared store (`db`, with `user`): one document per player, `laststand/<their id>` {t, name (the in-game name), cls, power, at}; rules: everyone reads `laststand`, each player writes only their own (`laststand/{self}` at interact), the owner can tidy. Off the artifact (GitHub page, Training Ground) there is no board; it says so, and your own best is still kept.
 - HUD in the fight: LAST STAND  m:ss  -  POWER n  -  NEXT STEP IN s  -  YOUR BEST m:ss. Death screen: YOU LASTED m:ss above YOU DIED, a new best or your best, and the top 5 (and your place) under the run's numbers. Lobby: a Last Stand tag, and the top 10 with your best under the description. The endless switch is not offered there (it is always endless).
-- Tests: `r353_ls.json` (75 s: power 20 -> 21 at one minute, no boss, no champion, no event, no portal; the time recorded), `r353_lobby.json`. dg0 [82,[],[]].
+- Tests: `r353_ls.json` (75 s: power 20 -> 21 at one minute, no boss, no champion, no event, no portal; the time recorded), `r353_lobby.json`. dg0 [102,[],[]].
 
 ## 354. The Last Stand's board is on Firebase, for everyone who plays
 - The user: not on Claude accounts; on whoever played it, on GitHub. With the user signed in, I set up their Firebase project gnomes-with-guns in the built-in browser: Anonymous sign-in on (no auto clean-up), a Realtime Database (us-central1, locked) with rules: `laststand` readable by all, indexed on t; `laststand/$uid` written only by that uid, needs t (number, 0 to 86,400) and name (string, up to 16), and a time can only go up. A web app registered for the key. Checked from the browser: write own 200, lower 401, someone else's 401, read, delete own.
@@ -3375,11 +3375,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 ## 358. Boomtown: the airborne rockets come back on landing
 - The user: reset the airborne shots as soon as you touch the ground. Before, the count only reset when you tried to fire while standing, so landing and jumping off again (without firing on the ground) kept you at 0 left. player.js: every frame on the ground clears `rjAir` and `rjShots`.
-- Test `r358_rj.json`: rocket jump, 2 in the air, the 3rd held; land (no shot); airborne again: 2 more fire. dg0 [82,[],[]].
+- Test `r358_rj.json`: rocket jump, 2 in the air, the 3rd held; land (no shot); airborne again: 2 more fire. dg0 [102,[],[]].
 
 ## 359. The Last Stand steps up 30% sooner
 - The user: scale the last level's difficulty 30% quicker, with the most at once, toughness and damage all scaling. descent.js `LS_STEP` 46 s (was 60): each step is one power, and power drives enemy health (hordeHealth, the elite multiple), damage (+3.5% a power) and how many come at once (hordeAlive, up to 170); on top, the Last Stand's own `capK` adds 8% more at once each step, now up to 25 steps (x3; was 15), under the game's ceiling of 320. The toast says "The horde grows stronger  -  power n"; the HUD counts down to the next step.
-- Test `r359_ls.json`: power 20 at the start, 22 at 106 s; capK 1.04 -> 1.63. dg0 [82,[],[]].
+- Test `r359_ls.json`: power 20 at the start, 22 at 106 s; capK 1.04 -> 1.63. dg0 [102,[],[]].
 
 ## 360. Death screen: Enter hint under the Last Stand board
 - hud.js drawDeath: on a Last Stand death the "[Enter] Back to the village" hint moves to just below the last leaderboard row (kept on screen), so it no longer covers the board.
@@ -3398,7 +3398,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - descent.js spoils: Behemoth spores 900 + 70 a power (was 3000 + 200), doubled the first time; +600 when every keystone is owned (was 1500). First kill at power 5 / 11 / 15 / 19: 2,700 / 3,340 / 3,900 / 4,460 (were 8,000 / 10,400 / 12,000 / 13,600); a repeat 1,250 to 2,230 (was 4,000 to 6,800).
 - beats.js: Hold the ground fails if the ring isn't filled in 90 s (HOLD_LIMIT): "The ring faded.", the event reads missed and the level goes on to its finale. The panel shows the seconds left; a guest gets the clock in the event state.
 - main.js (test only): window.__beginRun for the playtest bot.
-- Tests: wheel wraps both ways; a hold left alone fails at 90 s; recap shows "Inkcap (shot)"; dg0 [82,[],[]], perr clean, lobby fine; village and level stills after three trips home render normally.
+- Tests: wheel wraps both ways; a hold left alone fails at 90 s; recap shows "Inkcap (shot)"; dg0 [102,[],[]], perr clean, lobby fine; village and level stills after three trips home render normally.
 
 ## 363. Psiloshards go into guns
 - The user: a psiloshard just slots into a gun, five at most, +10% damage with that gun each, instead of making mods greater.
@@ -3406,7 +3406,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - meta.js: S.gunShards[gun]; gunShards, shardDmg, slotShard (one from the pouch), unslotShard (back to the pouch, free, to go in another gun). Greater mods and greater hybrids are gone: makeHybrid no longer makes one. Migration (S.shardV 1): each greater mod gives its shard back, a greater hybrid two, with a note.
 - player.js: the gun in hand gets +10% Damage a shard (added like the other damage bonuses, e.g. the gun level's). The greater damage on mods, keystones, hybrids, body and spell mods is gone.
 - Lectern: the Psiloshards tab is gone. Each gun's page has a PSILOSHARDS box under Evolve: five sockets, the damage it gives, "Slot a psiloshard" and "Take one out". The gun list shows "n shards", the top line how many you hold. Mutation Bench: a "Psiloshards n of 5, +x% damage with this gun" line under the hybrids. The pick-up text: "Slot it into a gun at the Lectern: +10% damage."
-- Test r363: a save with two greater mods and a greater hybrid plus 1 shard migrates to 5 shards, nothing greater; three slotted then one taken out; DPS sheet x1.20 with two shards on a level 1 gun; the slot caps at 5. Stills r363_a (Lectern), r363_b (bench). dg0 [82,[],[]], perr clean, lobby fine.
+- Test r363: a save with two greater mods and a greater hybrid plus 1 shard migrates to 5 shards, nothing greater; three slotted then one taken out; DPS sheet x1.20 with two shards on a level 1 gun; the slot caps at 5. Stills r363_a (Lectern), r363_b (bench). dg0 [102,[],[]], perr clean, lobby fine.
 
 ## 364. The whole world repainted, and made cheaper to draw
 - render.js toonMaterial: crowns and hedges are leaves (dabs each their own shade, ragged outline, sway); water has ripple bands, sky at a low angle, glints and a pale bank line; up close, turf, trodden earth with stones, wood grain, pitted stone. Noise is read from one 64^3 random texture (G.rnd): svn is one filtered look, scell eight plain ones.
@@ -3423,7 +3423,7 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 - bkit.export: shade worked out per corner (28 looks), so it runs smoothly; far mesh at a fifth of the triangles.
 - Joints: Part.joint (knee or elbow, and the point below it) is baked into blight.json; body3d.js flex() bends it in the vertex shader (iBend), trunk() twists and coils the body and carries head and arms; a blow is struck with one hand or the other; side legs (Creeper, Cogspider) sweep instead of swinging; knees give in death. Shots follow the bend (hitPose tests the boxes past the joint where they really are).
 - A third, very far mesh (lod.js thin). All switch distances come in with the quality notch (Eye.k).
-- Tests: animation strips /tmp/an.json (now tests/anim.json) with gal.py; hitboxes: heads 88 to 100% credited; the few misses it reports are bent limbs it draws straight. dg0 [82,[],[]], perr clean, lobby fine.
+- Tests: animation strips /tmp/an.json (now tests/anim.json) with gal.py; hitboxes: heads 88 to 100% credited; the few misses it reports are bent limbs it draws straight. dg0 [102,[],[]], perr clean, lobby fine.
 
 366. The bosses resculpted, and how things die. All nineteen creature bosses of the Rescue maps were made again from nothing in the distance-field kit of 365 (tools/blender/b_*.py, crack.py for crazed skins and round maws): Brood Mother, Stump Titan, Furnace, Hound, Mirror Queen, King Puffcap, Devourer, Kraken, Unblinking, Drift Queen, Thunderhead, Lamplighter, Hydra, Great Rootworm, Nameless, Grandfather Toad, Carapace, Reaper, Rotwing. The two-legged ones bend at knee and elbow. Heights, pivots and roles are unchanged, so moves and damage are too. Titan and Furnace swing their arms with the stride instead of reaching (reach 0.25), the Mirror Queen nods less under her parasol, and a big winged thing beats slowly. Deaths (body3d.js deathWay): bipeds go over on their back or face as before; beasts fall on their side; the many-legged and Carapace go on their backs with their legs folding in; the rooted and the robed collapse in a heap; things in the air drop and flatten. Every body is laid on the floor by its outermost points (hullPoints) instead of tipping about its feet. A boss no longer vanishes in a cloud: it goes down in slow time, bursting here and there for two seconds, and then all at once (enemies.js fallApart); the five explosions that used to go off at the kill now go off then.
 
@@ -3721,3 +3721,12 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - The gun itself lies there turning in a gold column (built while the level loads, so it does not catch), a wide card with its picture when you take it, first on the level-clear screen, a New mark in the loadout until you pick it.
 - Ranks and challenges hold no guns: an XP ball where one was. A save keeps every gun it had, and gets any it had earned and not collected.
 - Records: "At the Forge" is gone. Guns are Yours, Still to find, and Legendary guns (won in hard mode).
+
+## 431. Eleven more guns
+- The user: add the traditional guns I had listed, bring Long Rider and Dragon's Breath back, no flare gun; reloads as good as the rest; balanced, with many mods.
+- New: Triple Crown (burst rifle), Surveyor (marksman rifle, scope), Mammoth (elephant gun, two shots), Chatterbox (drum SMG), Blunderbuss (one huge blast), Doorknocker (lever-action slugs), Carpenter (nail gun), Windfall (six-shot grenade launcher, bursts on touch), Thumper (autocannon, small blasts). Models in guns.js, sounds in gunsound.js, feel in feel.js. All drop (430) and all have a legendary version.
+- Reloads (reload_moves.js, viewmodel.js): `taped` two magazines taped together and turned over; `clip` a stripper clip pressed in from the top, the empty clip flicked away; `break` with `big` for the Mammoth's cartridges; the Chatterbox's drum is flicked out and the new one tossed in; `ram` ball, rod, flint; the Carpenter gets a strip of nails and hisses; `sixer` all six cases thrown out, a loader pressed in and tossed; `topbox` for the Thumper. Dragon's Breath loads through a port in its side and licks a flame when it is racked.
+- Specials: In Step, True Line, Big Game, Settle In, Bowl Over, Straight Through, Nailed Down, Cluster, Range Found.
+- `burst` (player.tickCombat): one pull lets the whole burst go; `rate` is rounds a second over it. `one`: one shot however much magazine is fitted; fire rate quickens its reload instead, and Bottomless does nothing on it. `contact` grenades burst on whatever they touch. `softBlast`: the small quiet blast. A box of ammo gives a magazine or a twelfth of the reserve, whichever is more.
+- Balance: tests/dps2/balance.py, all 38 guns, eleven builds each (bare, mid-game, special only, handling, crowd, fire, storm, blood, heavy, magazine, blast), one target and a crowd, each against the median gun; btable.py prints it. The eleven sit between 0.88 and 1.10 of the median (Blunderbuss 0.78 before its reload took fire rate); the other guns run 0.80 to 1.37, and the Gusher 1.96. bkeys.py does the same for the eight keystones. Not changed, over the rest: Gusher, Hellfire Hose, Old Faithful, William Tell, Rustler.
+- net.js lets a teammate's nails and round grenades through as themselves. dg0 prints 102 guns now.
