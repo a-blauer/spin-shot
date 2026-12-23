@@ -4,7 +4,8 @@ import { lodGeo, lodPick } from './lod.js';
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { cosItem, shapeOf } from './cosmetics.js';
-import { ringGeo, pendantGeo, fingerPlan, necksOf } from './jewels3d.js';
+import { ringGeo, pendantGeo, hoopGeo, fingerPlan, necksOf } from './jewels3d.js';
+import { fistParts, handMesh, handKey, ringSpots } from './hands.js';
 import { JEWEL } from './jewels.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -197,6 +198,17 @@ const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex()
 export const charMat = mat, charShade = shade, charMix = mix;
 const grp = (p, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
 
+// (NOTES 414) the gnome's own fists are the hands you see round your guns: hands.js, closed round a bar that runs along z
+// through (FX, FY), hanging down with the palm toward the body. The left one is the right one's mirror
+const FK = 2.1, FX = 5, FY = -6.2, FIST = {}; const fists = new Map();
+function bodyFist(s, col) {
+  const key = s + ':' + col; if (fists.has(key)) return fists.get(key);
+  if (!FIST.P) { FIST.P = fistParts([0, 0, 0], [0, 0, 1], 0.6, [0, -1, 0]); FIST.S = ringSpots(FIST.P.parts); FIST.G = handMesh(FIST.P.parts, 'body' + handKey(FIST.P.parts), { h: 0.44, arm: { w: FIST.P.wrist, dir: [0.1, 1, 0], reach: 0.2 } }); }
+  const g0 = FIST.G, p = g0.attributes.position, n = g0.attributes.normal, N = p.count, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), K = new Float32Array(N * 3), C = new THREE.Color(col), IN = -s, I = g0.index ? Array.from(g0.index.array) : Array.from({ length: N }, (_, i) => i);
+  for (let i = 0; i < N; i++) { P[i * 3] = IN * (-p.getZ(i) * FK + FX); P[i * 3 + 1] = p.getX(i) * FK + FY; P[i * 3 + 2] = p.getY(i) * FK; Q[i * 3] = -IN * n.getZ(i); Q[i * 3 + 1] = n.getX(i); Q[i * 3 + 2] = n.getY(i);   /* a sculpted mesh comes with its axes turned: (y, z, -x) */ K[i * 3] = C.r; K[i * 3 + 1] = C.g; K[i * 3 + 2] = C.b; }
+  if (IN > 0) for (let i = 0; i + 2 < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(I); fists.set(key, g); return g;
+}
 export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fingers out straight (the first-person cast arm, NOTES 163)
   // The body: a frame (how broad the shoulder, how narrow the waist) and ten sliders. Everything worn hangs on the same
   // groups the body is made of, so a piece fits whatever the body under it is: thick limbs scale what is on them, long
@@ -661,7 +673,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       if (GL.style === 'mitt') { const m = add(hand, G.cyl, GL.b, 15.6, 2.8, 21.8, 0, 1.6, 0); void m; } else for (let k = 0; k < 3; k++) add(hand, G.box, GL.b, 1.2, 1.2, 8, s * 5.4, 4 - k * 2.6, 0).rotation.x = (k % 2 ? 0.3 : -0.3);
     } else {
       const sk = (k) => shade(hc, k);
-      sweepAB(hand, 'palm' + HKY, [[0, 8, 0], [0, 1, 0], [IN * 0.6, -6, 0]], (t) => [cprof([[0, 4.2], [0.5, 5], [1, 4.4]], t), cprof([[0, 6.6], [0.5, 8.6], [1, 8.4]], t)], () => hc, -1e9, 0.7);
+      if (opts.open) sweepAB(hand, 'palm' + HKY, [[0, 8, 0], [0, 1, 0], [IN * 0.6, -6, 0]], (t) => [cprof([[0, 4.2], [0.5, 5], [1, 4.4]], t), cprof([[0, 6.6], [0.5, 8.6], [1, 8.4]], t)], () => hc, -1e9, 0.7);
       if (opts.open) {   // open: the fingers run on out of the palm, a little apart and barely curled; the thumb stands off the front edge
         // (NOTES 382) each finger bends at the knuckle and again halfway: joints, so a cast can grip, spread and flick them
         const J = (R.fingers || (R.fingers = {}))[s < 0 ? 'L' : 'R'] = [];
@@ -671,9 +683,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
           a.userData.keep = b.userData.keep = true; J.push({ a, b, sp: (k - 1.5) }); }
         const ta = grp(hand, IN * 2, 3, 5.4); ta.userData.keep = true; sweepAB(ta, 'ta' + HKY, [[0, 0, 0], [IN * 1, -4, 4.2], [IN * 1.2, -8.4, 7]], (t) => [cprof([[0, 3], [1, 2.3]], t), cprof([[0, 2.8], [1, 2.2]], t)], () => hc, -1e9, 1); J.push({ a: ta, thumb: true }); J.IN = IN;
       } else {
-      for (let k = 0; k < 4; k++) { const z = -6 + k * 4, len = k === 0 || k === 3 ? 0.86 : 1;   // knuckle, down, curled under toward the palm
-        sweepAB(hand, 'fg' + k + HKY, [[s * 0.6, -4.6, z], [s * 0.8, -9.6 * len, z], [IN * 2.6, -12.6 * len, z * 0.96], [IN * 5, -10.8 * len, z * 0.94]], (t) => [cprof([[0, 2.3], [1, 2]], t), cprof([[0, 2.1], [1, 1.9]], t)], () => sk(k % 2 ? 0.94 : 1), -1e9, 1); }
-      sweepAB(hand, 'th' + HKY, [[IN * 2, 3, 5.4], [IN * 4.6, -1.6, 8.6], [IN * 5, -6.4, 9.2]], (t) => [cprof([[0, 3], [1, 2.3]], t), cprof([[0, 2.8], [1, 2.2]], t)], () => hc, -1e9, 1);
+      hand.add(new THREE.Mesh(bodyFist(s, hc), matV(0xffffff)));   // (NOTES 414) the same sculpted hand you see in first person
       }
     }
     if (!bare) {
@@ -689,9 +699,11 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
         for (const y of [-1, -4.4]) add(hand, G.cyl, GL.b, 10.6, 2, 18, 0, y, 0).rotation.x = 0.1; }   // and across the knuckles
     }
     // (NOTES 410) rings, over the glove if there is one. The gnome's right hand is on -x. A finger's root is up (+y), its back faces out (s)
-    if (GL.style !== 'big' && GL.style !== 'mitt') for (const q of PLAN) { if (Math.floor(q.at / 4) !== (s < 0 ? 0 : 1)) continue; const g0 = ringGeo(q.id, 2.5, 4); if (!g0) continue;
+    if (GL.style !== 'big' && GL.style !== 'mitt') for (const q of PLAN) { if (Math.floor(q.at / 4) !== (s < 0 ? 0 : 1)) continue; const g0 = ringGeo(q.id, 3, 4); if (!g0) continue;
       const k0 = 3 - (q.at % 4), k1 = k0 - q.f + 1, m = new THREE.Mesh(g0, matV(0xffffff)), J = opts.open && R.fingers && R.fingers[s < 0 ? 'L' : 'R']; m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, s), new THREE.Vector3(s, 0, 0), new THREE.Vector3(0, 1, 0)));
-      if (J && J[k0]) { m.position.set(0, -2.6, -2 * (q.f - 1)); J[Math.round((k0 + k1) / 2)].a.add(m); if (q.f % 2 === 0) m.position.z = J[Math.round((k0 + k1) / 2)].sp * -4 + ((k0 + k1) / 2 - 1.5) * 4; else m.position.z = 0; } else { m.position.set(s * 0.7, -7, -6 + 2 * (k0 + k1)); hand.add(m); } }
+      if (J && J[k0]) { m.position.set(0, -2.6, -2 * (q.f - 1)); J[Math.round((k0 + k1) / 2)].a.add(m); if (q.f % 2 === 0) m.position.z = J[Math.round((k0 + k1) / 2)].sp * -4 + ((k0 + k1) / 2 - 1.5) * 4; else m.position.z = 0; } else { const FN = ['index', 'middle', 'ring', 'pinky'], F = Array.from({ length: q.f }, (_, k) => FIST.S[FN[q.at % 4 + k]]).filter(Boolean), v3 = (p) => new THREE.Vector3(IN * p[0], p[1], p[2]), at = new THREE.Vector3(), O_ = new THREE.Vector3(), Z = new THREE.Vector3(); for (const f of F) { at.addScaledVector(v3(f.p), 1 / F.length); O_.add(v3(f.out)); Z.add(v3(f.root)); }
+        Z.normalize(); O_.addScaledVector(Z, -O_.dot(Z)).normalize(); let X = O_.clone().cross(Z); if (F.length > 1) { const d = v3(F[F.length - 1].p).sub(v3(F[0].p)).normalize(); if (d.dot(X) < 0) d.negate(); d.addScaledVector(Z, -d.dot(Z)).normalize(); X = d; O_.copy(Z).cross(X); }
+        m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, O_, Z)); m.position.set(at.x * FK + IN * FX, at.y * FK + FY, at.z * FK); hand.add(m); } }
     // shoulder piece (left shoulder for single items)
     // shoulder pieces are moulded over the round of the shoulder (a ball 25 x 23 x 25), tilted out to cover its outside
     const shG = grp(body, arm.position.x, arm.position.y, 0); shG.scale.copy(arm.scale);   /* pads stay on the shoulder when the arm is raised */ const capG = () => { const g = grp(shG, s * 1.2, 0.4, 0); g.rotation.z = -s * 0.5; g.updateMatrix(); return g; };
@@ -797,7 +809,6 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / (n + 1); cv.getPoint(t, P); cv.getTangent(t, T); const w = 11 - i * 0.32; for (const k of [-1, 1]) { const m = add(par, G.ball, (i + (k > 0)) % 2 ? cb : ca, w * 0.74, 9.4, w * 0.74, P.x + k * w * 0.2, P.y + (k > 0 ? 1.8 : -1.2), P.z + (i % 2 ? k : -k) * 0.7); m.rotation.set(-Math.atan2(T.z, -T.y), 0, -k * 0.62); } }
     cv.getPoint(n / (n + 1), P); add(par, G.cyl, red, 7.2, 3, 7.2, P.x, P.y, P.z); const E = cv.getPoint(1);
     sweep(par, ca, [[P.x, P.y - 1, P.z], [(P.x + E.x) / 2, (P.y + E.y) / 2 - 1, (P.z + E.z) / 2], [E.x, E.y, E.z]], [[2.8, 2.4], [4.2, 3.4], [3, 2.4]], { cap: [1, 1.2] });
-    return cv;
   };
   // ---- beard: one carved piece. It grows from the cheeks just under the brim and from under the nose, wraps the face from
   // ear to ear, then hangs down the chest; its locks are cut into it, darker in the grooves, and end in a scalloped hem.
@@ -818,13 +829,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       braid: { L: 22 * bl, W: [[0, 21], [0.5, 23.5], [1, 15]], T: [[0, 9], [1, 8]], N: 7, hem: (u) => 1 - 0.22 * u * u, A: 0.28, S: 0.16 },
       twin: { L: 20 * bl, W: [[0, 21], [0.5, 23.5], [1, 16]], T: [[0, 9], [1, 8]], N: 7, hem: (u) => 1 - 0.2 * u * u, A: 0.28, S: 0.16 },
     }[BE];
-    // (NOTES 412) beard clasps: a charm is a fat dwarven band the beard is gathered through, up to three down it. Where one sits
-    // the beard is drawn in, and it swells out again above and below. [how far down, half the width there]
-    const CL = NECKS.length && ST0 && ST0.L >= 40 ? { long: [[[0.62, 9]], [[0.48, 11], [0.72, 7.6]], [[0.38, 12.5], [0.58, 9.4], [0.78, 6.8]]], wizard: [[[0.55, 7.6]], [[0.43, 9.4], [0.64, 6.2]], [[0.33, 11], [0.5, 8], [0.67, 5.6]]], round: [[[0.66, 13]], [[0.5, 15], [0.78, 11.5]], [[0.4, 16], [0.62, 13], [0.84, 10.5]]], curly: [[[0.66, 13]], [[0.5, 15], [0.78, 11.5]], [[0.4, 16], [0.62, 13], [0.84, 10.5]]], forked: [[[0.46, 11.5]], [[0.34, 13], [0.52, 11]], [[0.27, 14.5], [0.41, 12], [0.55, 10.6]]] }[BE][NECKS.length - 1] : null;
-    const pinch = (t, w) => { let q = w; if (CL) for (const [c, k] of CL) { const d = (t - c) * ST0.L, g = Math.exp(-((d / 6.2) ** 2)); q += (Math.min(q, k) - q) * g; } return q; };
-    const tight = (t) => { let g = 0; if (CL) for (const [c] of CL) g = Math.max(g, Math.exp(-((((t - c) * ST0.L) / 5) ** 2))); return 1 - 0.5 * g; };
-    if (CL) { const h0 = ST0.hem; ST0.hem = BE === 'forked' ? h0 : (u) => h0(u) + (1 - 0.1 * u * u - h0(u)) * 0.75; ST0.S *= 0.6; }
-    let front = null, FF = null; const PLT = [];
+    let front = null;
     if (ST0) {
       const P = ST0, Y0 = 6, top = (u) => Y0 + 13 * Math.abs(u) ** 1.6;   // the top edge: under the nose in the middle, up to the brim beside the ears
       // a lock laps over its neighbour on the outside: it rises quickly at its inner edge and falls away to the outer one; the middle lock is even
@@ -835,59 +840,22 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       const F = (u, v) => {
         const yt = top(u), yb = bottom(u), y = yt + (yb - yt) * v, t = Math.max(0, (Y0 - y) / P.L);
         // on the face it lies on the head; from the jaw down it hangs as a curtain in front of the neck and chest, wrapping back at the sides
-        const H = headPt(u * 1.5, y, 0.2), hw = pinch(t, prof(P.W, t) * bw), w = sstep(12, -2, y);
-        const cx = hw * Math.sin((u * Math.PI) / 2), cz = smax(HF - 1.5 - 17 * u * u, bellyZ(cx, y) + 0.8, 5) + bz(y) + (CL ? 3.4 * sstep(-34, -45, y) * (1 - 0.6 * u * u) : 0);   // (drawn in it is thinner: it hangs clear of the belt buckle)
-       
+        const H = headPt(u * 1.5, y, 0.2), hw = prof(P.W, t) * bw, w = sstep(12, -2, y);
+        const cx = hw * Math.sin((u * Math.PI) / 2), cz = smax(HF - 1.5 - 17 * u * u, bellyZ(cx, y) + 0.8, 5) + bz(y);
         const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w;
         const n = new THREE.Vector3(H[3] * (1 - w) + Math.sin(u * 1.4) * w, H[4] * (1 - w), H[5] * (1 - w) + Math.cos(u * 1.4) * w).normalize();
         // thick in the middle, rounded off at the sides, the hem and the top; the middle comes in gently under the moustache
         const len = yt - yb, fromTop = yt - y, fromHem = y - yb, ramp = 2.5 + 12 * (1 - Math.abs(u)) ** 2, R = Math.min(6, len * 0.3);
-        let T = tight(t) * prof(P.T, t) * Math.pow(Math.max(0, 1 - u * u), 0.25) * sstep(0, ramp, fromTop) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2));
+        let T = prof(P.T, t) * Math.pow(Math.max(0, 1 - u * u), 0.25) * sstep(0, ramp, fromTop) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2));
         const [q, pl, lf] = lockAt(u, v); let k = pl; const str = P.curly ? 0 : Math.cos(lf * Math.PI * 2 * 3 + v * 3);   /* strands: three to a lock */
         if (P.curly) { const r = fromTop / 8 + 0.5 * Math.floor(q); k = Math.pow(pl * Math.sin(Math.PI * (r - Math.floor(r))), 0.8); }   // round knobs, staggered row to row
         T *= (1 - P.A + P.A * Math.sqrt(k)) * (1 + 0.022 * str);
         return [x, y, z, n.x, n.y, n.z, T, P.curly ? 0.55 + 0.45 * Math.sqrt(k) : (0.74 + 0.26 * Math.pow(k, 0.55)) * (1 + 0.045 * str) * (0.93 + 0.07 * sstep(0, 0.5, v))];
       };
-      const key = 'beard' + JSON.stringify([BE, CL ? NECKS.length : 0, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40), st === 'poncho' ? 1 : st === 'ghillie' ? 2 : 0, Math.round(room)]);
+      const key = 'beard' + JSON.stringify([BE, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40), st === 'poncho' ? 1 : st === 'ghillie' ? 2 : 0, Math.round(room)]);
       front = shell(bg, BCm, key, P.curly ? 81 : 112, P.curly ? 72 : 40, F);
-      FF = F;
-      if (BE === 'braid') PLT.push(plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm));
-      if (BE === 'twin') for (const s of [-1, 1]) PLT.push(plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm));
-    }
-    if (CL || (NECKS.length && (BE === 'braid' || BE === 'twin'))) {
-      const BCOL = { gold: 0xe39c20, silver: 0xb4c0cc, iron: 0x747b86, brass: 0xc08c2c, copper: 0xa9502c, twig: 0x7a4c28 };
-      // one band: path(a) goes round the front from cheek to cheek, a from -1 to 1; two fat rims, a sunk coloured channel, studs in it
-      const band = (id, h, x0, y0, rx, z0, rz, full, q = null) => {
-        const Q = JEWEL[id].look, m1 = BCOL[Q.metal] || BCOL.gold, ch = Q.ch, B = grp(bg, x0, y0, z0); if (q) B.quaternion.copy(q); const A = full ? Math.PI : 1.75, N = full ? 28 : 28, th = full ? 1.15 : 1.7;
-        const sec = [[-0.5, 0], [-0.52, 0.95], [-0.42, 1.4], [-0.28, 1.35], [-0.2, 0.95], [-0.19, 0.5], [0.19, 0.5], [0.2, 0.95], [0.28, 1.35], [0.42, 1.4], [0.52, 0.95], [0.5, 0]], V = [], F = [], C = [], c1 = new THREE.Color(m1), c2 = new THREE.Color(ch), c3 = new THREE.Color(m1).multiplyScalar(0.6), K = sec.length;
-        for (let i = 0; i <= N; i++) { const a = -A + (2 * A * i) / N; sec.forEach(([v, o], j) => { V.push((rx + o * th) * Math.sin(a), v * h, (rz + o * th) * Math.cos(a)); const c = j === 5 || j === 6 ? c2 : j === 0 || j === K - 1 ? c3 : c1; C.push(c.r, c.g, c.b); }); }
-        for (let i = 0; i < N; i++) for (let j = 0; j < K - 1; j++) { const p = i * K + j; F.push(p, p + K, p + 1, p + 1, p + K, p + K + 1); }
-        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g0.setIndex(F); g0.computeVertexNormals(); B.add(new THREE.Mesh(g0, matV(0xffffff)));
-        if (!full) for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) { const a = sg * (0.62 + i * 0.3); add(B, LOBALL, m1, h * 0.3, h * 0.3, h * 0.3, (rx + 0.65 * th) * Math.sin(a), 0, (rz + 0.65 * th) * Math.cos(a)); }   // studs in the channel
-        const g = pendantGeo(id, 1); if (g) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, k = Math.min((h * (full ? 1.45 : 1.6)) / (b.max.y - b.min.y), (full ? h * 1.5 : Math.max(h * 2.6, rx * 1.35)) / (b.max.x - b.min.x)), m = new THREE.Mesh(g, matV(0xffffff)); m.scale.setScalar(k); m.position.set(0, -k * (b.max.y + b.min.y) / 2, rz + th * 1.5 - k * Math.max(b.min.z, -0.12)); B.add(m); }   // the charm, set on the front
-      };
-      if (CL) CL.forEach(([t], i) => {
-        // measured on the beard itself: how far out it comes at that height, to the side and to the front
-        const y = 6 - t * ST0.L; let mx = 0, zf = -99, ze = 99; for (let u = -1; u <= 1.001; u += 0.1) { let v0 = 0, v1 = 1; for (let q = 0; q < 14; q++) { const v = (v0 + v1) / 2; if (FF(u, v)[1] > y) v0 = v; else v1 = v; } const p = FF(u, v0); if (Math.abs(p[1] - y) > 2) continue; mx = Math.max(mx, Math.abs(p[0] + p[3] * p[6])); zf = Math.max(zf, p[2] + p[5] * p[6]); ze = Math.min(ze, p[2]); }
-        ze = Math.min(ze, zf - 6); band(NECKS[i], [9, 8.4, 7.4][NECKS.length - 1], 0, y, mx + 0.2, ze, zf - ze, false);
-      });
-      else NECKS.forEach((id, i) => {   // on a plait: round it, square to the way it hangs
-        const n = NECKS.length, cv = PLT[BE === 'twin' ? i % 2 : 0], t = BE === 'twin' ? (n === 3 && i !== 1 ? [0.8, 0, 0.42][i] : 0.72) : [[0.66], [0.5, 0.78], [0.36, 0.6, 0.82]][n - 1][i]; if (!cv) return; const P = cv.getPoint(t), T = cv.getTangent(t).negate();
-        band(id, 6.6, P.x, P.y, 6.0, P.z, 5.4, true, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), T.normalize()));
-      });
-    } else if (NECKS.length) {
-      const over = front && ST0.L >= 40, on = over ? bg : body, KS = over ? 1 : 1 / HS, n = NECKS.length, FZ = over ? (x, y) => { let z = -1e9, w = 0, sum = 0; for (const p of front) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < 9) { z = Math.max(z, p[2]); const q = 1 / (0.4 + d); sum += q * p[2]; w += q; } } return w ? (z + sum / w) / 2 : null; } : (x, y) => tFront(x, Math.max(24, y)) + 2.6;
-      NECKS.forEach((id, j) => {
-        const Q = JEWEL[id].look, c = { gold: 0xe39c20, silver: 0xb4c0cc, iron: 0x747b86, brass: 0xc08c2c, twig: 0x7a4c28 }[Q.metal] || 0xe39c20, L0 = over ? ST0.L : 0, half = over ? prof(ST0.W, 0.22) * bw * (0.93 - 0.05 * j) : 16.5 - 0.6 * j, top = over ? 4 - 0.12 * L0 : 61 - j, low = over ? 6 - L0 * [[0.42], [0.33, 0.56], [0.27, 0.45, 0.63]][n - 1][j] : [[41], [45, 33], [47, 37, 26]][n - 1][j];
-        const path = (u) => { const x = half * Math.sin(u * Math.PI / 2), y = top + (low - top) * Math.pow(Math.cos(u * Math.PI / 2), 0.9), z = FZ(x * (over ? 0.96 : 1), y); return new THREE.Vector3(x, y, z === null || z < -1e3 ? (over ? z0 : 10) : z); };
-        const N0 = 48, P = []; for (let i = 0; i <= N0; i++) P.push(path(-1 + 2 * i / N0)); for (let r = 0; r < 3; r++) for (let i = 1; i < N0; i++) P[i].z = Math.max(P[i].z, (P[i - 1].z + P[i + 1].z) / 2 - 0.05);   // taut: it does not dip into the grooves
-        const T = [0]; for (let i = 1; i <= N0; i++) T.push(T[i - 1] + P[i].distanceTo(P[i - 1])); const len = T[N0], at = (d) => { let i = 1; while (i < N0 && T[i] < d) i++; const f = (d - T[i - 1]) / Math.max(1e-6, T[i] - T[i - 1]); return [P[i - 1].clone().lerp(P[i], f), P[i].clone().sub(P[i - 1]).normalize()]; };
-        const put = (g, col, d, sx, sy, sz, lift, turn = 0) => { const [p, t] = at(d), m = add(on, g, col, sx, sy, sz, p.x, p.y, p.z + lift), o = new THREE.Vector3(p.x * 0.5, 0, 22).normalize(), b = o.clone().cross(t).normalize(), f = t.clone().cross(b); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t, b, f)); if (turn) m.rotateX(turn); return m; };
-        if (Q.band === 'cord') { sweepAB(on, 'nkc' + id + (len * 10 | 0) + ':' + [low, half, z0].map((v) => v.toFixed(1)), P.filter((_, i) => i % 3 === 0).map((p) => [p.x, p.y, p.z + 0.9]), () => [1.15, 1.15], () => 0x6a3a20, -1e9, 0.6); for (const [k, col] of [[-0.09, 0xb8261c], [-0.16, 0xe8b04a], [-0.23, 0x4a7a8a], [0.09, 0xb8261c], [0.16, 0xe8b04a], [0.23, 0x4a7a8a]]) put(LOBALL, col, len * (0.5 + k), 4.6, 4.6, 4.6, 1.2); }
-        else if (Q.band === 'beads') { const k = Math.round(len / 3.7); for (let i = 0; i <= k; i++) put(LOBALL, i % 2 ? 0xeaf4f6 : 0x8cc8dc, len * i / k, 4.2, 4.2, 4.2, 1.1); }
-        else { const hv = Q.band === 'heavy', st1 = hv ? 5 : 3.5, k = Math.round(len / st1); for (let i = 0; i <= k; i++) put(LOTOR, c, len * i / k, hv ? 7 : 5.1, hv ? 5.4 : 3.9, hv ? 7 : 6, 1.2, i % 2 ? 1.05 : -0.35); }
-        const g = pendantGeo(id, over ? 7.6 : 7.2); if (g) { const m = new THREE.Mesh(g, matV(0xffffff)), p = P[N0 / 2], zl = FZ(0, p.y - 8); m.position.set(0, p.y - 0.6, p.z + 1.6); if (zl !== null && zl > -1e3) m.rotation.x = -Math.atan2(Math.max(-2, p.z - zl), 8) * 0.9 * -1; on.add(m); }
-      });
+      if (BE === 'braid') plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm);
+      if (BE === 'twin') for (const s of [-1, 1]) plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm);
     }
     // the front of the beard at (x, y), so the moustache can lie on it rather than sink into it
     const frontZ = (x, y) => { if (!front) return -1e9; let best = 1e9, z = -1e9; for (const p of front) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < best) { best = d; z = p[2]; } } return best < 16 ? z : -1e9; };
@@ -959,6 +927,15 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       default: break;
     }
   }
+  // ---- (NOTES 412) hoops: a fat dwarven ring with a charm hung from it. The first goes in one ear, the second in the other, the
+  // third through the nose, on every gnome, beard or none
+  NECKS.forEach((id, i) => {
+    const ns = i === 2, s = i ? 1 : -1, T = R.noseTip, rad = ns ? 3.5 : 4.3; let G0;
+    if (ns) { G0 = grp(R.noseG, T[0], T[1], T[2]); G0.scale.setScalar(1 / R.noseG.scale.x); } else G0 = grp(head, s * 30, 12.4, -3.4);   // through the lobe, or under the tip of the nose
+    const H = grp(G0, 0, ns ? -4.4 : -rad, ns ? 3 : 0.6); H.rotation.set(ns ? -0.08 : 0, ns ? 0 : s * 0.3, ns ? 0 : s * 0.05);
+    const b = new THREE.Mesh(hoopGeo(id), matV(0xffffff)); b.scale.setScalar(rad); H.add(b);
+    const g = pendantGeo(id, 1); if (g) { if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox, z = Math.min((ns ? 7.6 : 9.6) / (q.max.y - q.min.y), (ns ? 9 : 11) / (q.max.x - q.min.x)), m = new THREE.Mesh(g, matV(0xffffff)); m.scale.setScalar(z); m.position.set(0, -rad - z * q.max.y + 1.2, rad * 0.45 + 0.6); H.add(m); }
+  });
   // ---- what sits on the nose or sticks out of the beard
   // (NOTES 381) glasses sit out on the bridge of the big nose, and the hat is pushed back a little so they show
   const eyeW = ['pincenez', 'goggles', 'specs', 'shades', 'monocle', 'spyglass'].includes(F.id), eg = grp(head, 0, 1.6, 3); eg.scale.set(1.32, 1.12, 1.12);
@@ -1445,7 +1422,7 @@ export function poseHeld(root, kick = 0, pitch = 0, carry = false) {
   grip.y += Math.sin(pitch) * 14; grip.z -= kick * 5 + Math.abs(Math.sin(pitch)) * 4;
   H.holder.matrix.copy(H.frame).multiply(new THREE.Matrix4().compose(grip.clone().sub(T(H.grip)), tip, _ONE)); H.holder.matrixWorldNeedsUpdate = true;
   // the middle of a fist from where the hand begins, and how far back from that the wrist is
-  const fistAt = (s, q, to) => { const h = R['hand' + s].scale, sx = R['arm' + s].scale.x * B.scale.x, sg = R['arm' + s].position.x < 0 ? 1 : -1; return to.clone().sub(new THREE.Vector3(sg * 3.4 * h.x * sx, -6.4 * h.y, 0).applyQuaternion(q)); };
+  const fistAt = (s, q, to) => { const h = R['hand' + s].scale, sx = R['arm' + s].scale.x * B.scale.x, sg = R['arm' + s].position.x < 0 ? 1 : -1; return to.clone().sub(new THREE.Vector3(sg * FX * h.x * sx, FY * h.y, 0).applyQuaternion(q)); };
   const wristAt = (s, q, at) => at.clone().add(new THREE.Vector3(0, 5.5 * R['hand' + s].scale.y, 0).applyQuaternion(q));
   { const q = tip.clone().multiply(fistQ(0.18, -0.12, 1, 0, 1, 0.2)), at = fistAt(rs, q, grip); bendArm(R, rs, SR, wristAt(rs, q, at), new THREE.Vector3(-1, -0.75, -0.25), q, at); }
   if (carry && H.pistol && !H.twin) return straight(R, ls);   // a pistol at ease is held in one hand

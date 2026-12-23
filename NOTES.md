@@ -3561,10 +3561,15 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 411. Gun feel (feel.js `touchOf`, one line per gun). Less taken from the aim, more given back: the climb of a shot is 58% of what it was and comes off again by itself when you let up (player.settleAim; what you pull down yourself is not returned twice). Measured: the most any gun climbs in 1.5 s of fire is 1.5 degrees, and it is level again within 0.4 s. In its place: the gun jumps 10 to 35% more in the hands, the view tips and rights itself (`rollK`), a shot shoves the body it hits (body3d `jolt`, from 2 units for a Copperhead to 11 for the Intervention, over and back in a fifth of a second), hits are pitched and weighted by the gun and some have a voice of their own, kills close together climb in pitch, heavy guns raise dust on the ground and off walls, spent cases are heard landing, and a hot barrel smokes when you stop (viewmodel `aftermath`, never while aiming).
   ui/jewels_3d.json replaced jewels.bin (a .bin is a download on a shared page).
 
-## 412. Beard clasps instead of necklaces
-The user: "the necklaces over the beard dont look very good... got any other ideas?" A chain laid over a beard read as clutter. Offered beard clasps, belt charms and hat charms; built the clasps.
-- A charm is now a fat dwarven band that the beard is gathered through, with the charm on its front. The beard itself is drawn in at the band and swells above and below (character.js: `CL`, `pinch`, `tight`). Up to three, where one goes depends on the beard: down a long, bushy, forked, wizard or curly beard; round the plait of a braided one; one on each plait of twin braids. A short beard or none: they still hang on a chain on the shirt.
-- The band is measured on the beard, so it fits any length and fullness. A gathered beard hangs 3.4 clear of the belt so the buckle does not come through.
-- Names: "Necklace" became "Clasp" everywhere. The kind is still `neck` in saves, ids unchanged.
-- New pictures for all 13 (jewelry.py `clasp()`), and the stand on the Jeweler's page is a carved gnome with a beard for the clasps (hands.py `stand`).
-- `__lookSheet` takes `lit: 1, bg` for the wardrobe's own light.
+## 412. Earrings and a nose ring instead of necklaces
+The user: "the necklaces over the beard dont look very good... got any other ideas?" A chain laid over a beard read as clutter. First built as beard clasps (a band the beard was gathered through); the user then said: "What if instead of having beard clasps, they're earrings or a nose ring for those with big beards."
+- A piece is now a fat dwarven hoop with its charm hung from it (jewels3d.js `hoopGeo`, character.js "hoops"). The first goes in one ear, the second in the other, the third through the nose, on every gnome, beard or none.
+- Names: "Necklace" became "Hoop", the kind reads "earring" everywhere. Saves still call it `neck`, ids unchanged.
+- New pictures for all 13 (jewelry.py `hoop()`); the stand on the Jeweler's page is a carved gnome's head with two big ears and a nose (hands.py `stand`).
+- "i dont like the fingernails on the hands": none on the Jeweler's page any more.
+- "I dont like the rings on the thumbs": in first person rings are only on the fingers they are worn on. Round a grip most of them face away from you.
+
+## 413. The gnome's hands are the hands you see
+The user: "the hands shown on the model look different from the first person view.. is that correct?" They were two models: hands.js, sculpted with jointed fingers, round your guns; and a simple palm with four curled fingers on the body.
+- The body's fists are now the same sculpt (character.js `bodyFist`, from hands.js `fistParts`), mirrored for the left. `FX, FY` is where the bar through the fist sits; the gun holds use it. Rings go on the same fingers by `ringSpots`.
+- Boxing gloves and mittens keep their own shape. `__lookSheet` takes `lit: 1, bg` for the wardrobe's own light.

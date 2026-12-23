@@ -432,7 +432,7 @@ export const Meta = {
       const wore = new Set(Object.values(S.modsBody || {}).flat()); for (const M of OLD_BODY_MODS) { const lv = S.mods && S.mods[M.id]; if (!lv) continue; let sp = 0; for (let r = 1; r < lv; r++) sp += oldBodyCost(M.id, r); back += Math.round((OLD_BODY[M.id] ? 0.5 : 1) * sp) + (OLD_BODY[M.id] ? 0 : 200) + RECYCLE * ((S.modSpare && S.modSpare[M.id]) || 0); if (OLD_BODY[M.id]) give(OLD_BODY[M.id], 1 + (lv - 1) * 1.8, wore.has(M.id)); delete S.mods[M.id]; if (S.modSpare) delete S.modSpare[M.id]; if (S.found) delete S.found[M.id]; }
       delete S.mats; delete S.jewels; delete S.jrank; delete S.worn; delete S.modsBody; if (n) { S.stats = S.stats || {}; S.stats.jewelsFound = Math.max(S.stats.jewelsFound || 0, n); }
       back = Math.round(back); if (back > 0) S.spores = (S.spores || 0) + back;
-      if (had && (n || back)) S.notes = (S.notes || []).concat(`Character mods and jewelry crafting are gone. Rings and beard clasps drop from enemies now, and the Jeweler sells them. What you had became ${n ? `${n} piece${n > 1 ? 's' : ''} of jewelry` : ''}${n && back ? ' and ' : ''}${back ? `${back.toLocaleString()} spores` : ''}.`);
+      if (had && (n || back)) S.notes = (S.notes || []).concat(`Character mods and jewelry crafting are gone. Rings and earrings drop from enemies now, and the Jeweler sells them. What you had became ${n ? `${n} piece${n > 1 ? 's' : ''} of jewelry` : ''}${n && back ? ' and ' : ''}${back ? `${back.toLocaleString()} spores` : ''}.`);
       S.jwV = 1; dirty = true;
     }
     // the village came: a purse to start with, the starter gun you had chosen, and whatever you were already wearing

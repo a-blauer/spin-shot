@@ -140,7 +140,7 @@ SPEC = {
  'r_stag': ('gold', '#3a5a2a', '#3a4a1e', 'runes', 'gold', 'copper', 1, 'hex', 1.5), 'r_owl': ('brass', '#4a5a2a', '#3a2414', 'scales', 'brass', 'copper', 1, 'round', 1.4),
  'r_fox': ('copper', '#3a2a26', '#7a2a14', 'chevron', 'gold', 'copper', 1, 'round', 1.4), 'r_robin': ('gold', '#4a8a9a', '#7a2414', 'runes', 'gold', 'copper', 1, 'oct', 1.5),
  'r_mole': ('iron', 'copper', '#2a2220', 'nails', 'copper', 'iron', 0, 'round', 1.35), 'r_ember': ('blackiron', 'copper', '#1c1418', 'runes', 'fire', 'copper', 0, 'oct', 1.35),
- # beard clasps (NOTES 412): the same bands, worn upright round a beard, with the charm on the front
+ # earrings (NOTES 412): the same bands, a charm hung from each
  'n_heart': ('gold', '#a8281c', '#7a1c18', 'laurel', 'leaf', 'gold', 0), 'n_iron': ('iron', 'blackiron', '#4a1c18', 'nails', 'silver', 'iron', 1), 'n_dew': ('silver', '#2a6a96', '#1f5a86', 'waves', 'silver', '#a8dcf0', 0),
  'n_vale': ('iron', 'copper', '#6a3a1c', 'chevron', 'silver', 'copper', 0), 'n_wood': ('oak', '#5f7a2e', '#3a5a24', 'laurel', 'leaf', 'gold', 1), 'n_works': ('brass', 'copper', '#4a2414', 'dimples', 'brass', 'copper', 0),
  'n_hill': ('silver', '#2a7a8a', '#14404a', 'runes', '#5fe0ff', 'silver', 0), 'n_rot': ('gold', '#6a4424', '#4a3a1c', 'waves', 'gold', 'copper', 0), 'n_candle': ('brass', '#8a2c2c', '#7a2a1c', 'gems', 'brass', '#ffd060', 0),
@@ -212,7 +212,7 @@ def neck(look, M):
     elif t == 'drop': ball(0, -.12, z - .5, .33, G, (1, .8, 1), 40); cone(0, -.12, z - .15, .2, .5, G, r2=.02); cyl(0, -.12, z + -.0, .07, .14, M, n=16)
     elif t == 'horseshoe': tube([(.36 * math.sin(a), -.12, z - .42 - .4 * math.cos(a) * (-1)) for a in np.linspace(-2.5, 2.5, 30)], .11, M); [ball(.36 * math.sin(a), -.22, z - .42 + .4 * math.cos(a), .03, cmat('#2a2420', .7), n=8) for a in np.linspace(-2.2, 2.2, 7)]
     elif t == 'leaves': [leafm(.24 * math.cos(a), -.14, z - .42 + .24 * math.sin(a), .52, q, (90, -math.degrees(a) + 90, 0), 'oak') for a, q in ((.78, '#7fa63a'), (2.36, '#f2bb3c'), (3.93, '#d9541e'), (5.5, '#bfe0ee'))]; ball(0, -.22, z - .42, .09, cmat('#c8281c', .3), n=16)
-    elif t == 'cartridges': [(cyl(dx, -.1, z - .3 - dz, .085, .5, M, n=24, bev=.01), cone(dx, -.1, z - .68 - dz, .085, .26, cmat('#c8693a', .25, metal=.12), (180, 0, 0), n=20, r2=.02), cyl(dx, -.1, z - .06 - dz, .1, .04, M, n=24)) for dx, dz in ((-.46, -.06), (-.23, .05), (0, .12), (.23, .05), (.46, -.06))]
+    elif t == 'cartridges': [(cyl(dx, -.1, z - .3 - dz, .085, .5, M, n=24, bev=.01), cone(dx, -.1, z - .68 - dz, .085, .26, cmat('#c8693a', .25, metal=.12), (180, 0, 0), n=20, r2=.02), cyl(dx, -.1, z - .06 - dz, .1, .04, M, n=24)) for dx, dz in ((-.46, -.06), (-.23, .05), (0, .12), (.23, .05), (.46, -.06))]; tube([(-.56, -.1, z - .02), (-.23, -.1, z - .12), (0, -.1, z - .18), (.23, -.1, z - .12), (.56, -.1, z - .02)], .05, M)
     elif t == 'crystal': prism(0, -.12, z - .42, .2, .55, gemm(c, .3), (180, 0, 0)); cyl(0, -.12, z - .1, .23, .14, M, n=6, bev=.02); [prism(s * .2, -.12, z - .3, .08, .24, gemm(c, .3), (180, s * 18, 0)) for s in (-1, 1)]
     elif t == 'hourglass': [cone(0, -.12, z - .45 + s * .18, .25, .36, gemm('#f4ecd8', .0, .04), (180 if s > 0 else 0, 0, 0), n=32, r2=.03) for s in (-1, 1)]; cone(0, -.12, z - .57, .2, .2, cmat('#e8b850', .7, glow=.3), n=24); [cyl(0, -.12, z - .45 + s * .4, .3, .08, M, n=32, bev=.02) for s in (-1, 1)]; [cyl(s * .26, -.12, z - .45, .03, .76, M, n=10) for s in (-1, 1)]
     elif t == 'candle': cyl(0, -.12, z - .68, .26, .08, M, n=32, bev=.02); tor(0, -.12, z - .64, .25, .035, M, (0, 0, 0)); cyl(0, -.12, z - .46, .13, .4, cmat('#f6ead0', .5), n=24, bev=.03); ball(0, -.12, z - .13, .075, gemm('#ffc040', 5), (1, 1, 1.9), 20); tube([(-.26, -.12, z - .64), (-.38, -.12, z - .3), (0, -.12, z + .04), (.38, -.12, z - .3), (.26, -.12, z - .64)], .03, M)
@@ -221,22 +221,23 @@ def neck(look, M):
     elif t == 'magnet': tube([(.3 * math.sin(a), -.12, z - .34 + .3 * math.cos(a)) for a in np.linspace(-1.57, 1.57, 20)], .12, cmat('#c8281c', .3)); [(cyl(s * .3, -.12, z - .46, .12, .24, cmat('#c8281c', .3), n=24), cyl(s * .3, -.12, z - .66, .121, .18, cmat('#e6e8ee', .2, metal=.12), n=24, bev=.01)) for s in (-1, 1)]
     elif t == 'collar':
         for q in (-.72, -.36, 0, .36, .72): p = arc(q); box(p[0], p[1] - .1, p[2] - .12, .34, .12, .44, M, .05, (0, math.degrees(-q), 0)); facet(p[0], p[1] - .2, p[2] - .12, .13, gemm(c if q else '#5fe0ff')).rotation_euler = Euler((math.radians(90), 0, 0))
-        prism(0, -.12, z - .62, .14, .3, gemm(c, .2), (180, 0, 0))
+        tube([(arc(q)[0], arc(q)[1] - .02, arc(q)[2] - .12) for q in np.linspace(-.82, .82, 14)], .07, M); prism(0, -.12, z - .42, .15, .34, gemm(c, .2), (180, 0, 0)); cyl(0, -.12, z - .2, .17, .1, M, n=6, bev=.02)
     return B6
 def slab(xs, M1, M2, z):   # the plate over the knuckles: two steps, nails at the ends, a sunk row of runes on its front
     X = xs[-1] - xs[0] + 1.02; box(0, 0, z, X, .92, .22, M1, .09); box(0, 0, z + .13, X - .2, .7, .14, M2, .06); [ball(x, -.44, z, .06, M2, n=14) for x in np.linspace(-X / 2 + .35, X / 2 - .35, 3 if len(xs) == 2 else 5)]; return z + .17
-def clasp(J):
-    ring(0, SPEC[J['id']], None, .98, .92, False, (24, 336), 1); o0 = set(bpy.context.scene.objects); bpy.context.view_layer.update()
+def hoop(J):   # (NOTES 412) an earring: the same band stood up, turned a little so its face shows, and the charm hung from the bottom of it
+    ring(0, SPEC[J['id']], None, .74, .62, False, (4, 356), 1); o0 = set(bpy.context.scene.objects); bpy.context.view_layer.update()
     for o in o0:
-        if not o.parent: o.matrix_world = Matrix.Diagonal((1.12, .86, 1, 1)) @ Matrix.Rotation(rad(90), 4, 'X') @ o.matrix_world
+        if not o.parent: o.matrix_world = Matrix.Rotation(rad(-34), 4, 'Z') @ o.matrix_world
     B6 = neck(J['look'], metal(J['look']['metal'])); [bpy.data.objects.remove(o) for o in B6 if o not in o0]; new = [o for o in bpy.context.scene.objects if o not in o0]; bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get(); P = []
     for o in new: E = o.evaluated_get(D); me = E.to_mesh(); P += [E.matrix_world @ v.co for v in me.vertices]; E.to_mesh_clear()
-    A = np.array(P); lo, hi = A.min(0), A.max(0); c = (lo + hi) / 2; k = min(1.5 / (hi[2] - lo[2]), 1.9 / (hi[0] - lo[0])); T_ = Matrix.Translation((0, -.98, 0)) @ Matrix.Diagonal((k, k, k, 1)) @ Matrix.Translation((-c[0], -hi[1] + .06, -c[2]))
+    A = np.array(P); lo, hi = A.min(0), A.max(0); c = (lo + hi) / 2; k = min(1.7 / (hi[2] - lo[2]), 1.9 / (hi[0] - lo[0])); T_ = Matrix.Translation((0, -.34, -.62)) @ Matrix.Diagonal((k, k, k, 1)) @ Matrix.Translation((-c[0], -c[1], -hi[2]))
     for o in new:
         if not o.parent: o.matrix_world = T_ @ o.matrix_world
+    tor(0, -.34, -.62, .17, .06, metal(J['look']['metal'] if J['look']['metal'] in MET else 'gold'), (90, 0, 0))
 def build(J):
     look = J['look']
-    if J['k'] == 'neck': clasp(J); return
+    if J['k'] == 'neck': hoop(J); return
     sp = SPEC[J['id']]; M1, M2 = metal(sp[0]), metal(sp[1])
     if J['f'] == 1:
         b = ring(0, sp, None); hd = sp[7]
@@ -303,5 +304,5 @@ if __name__ == '__main__':
     if not ONLY and os.path.exists(f"{HERE}/parts/jw/{J['id']}.png"): continue
     reset(); __import__('kit')._leaf.clear(); world('#f4e6d0', .72); build(J); cx, cz, w = fit(); N = J['k'] == 'neck'
     area((-3.4, -5, 5.5), (cx, 0, cz), 4.5, 520, '#fff0d8'); area((5, -2, 2.6), (cx, 0, cz), 3.5, 150, '#ffd2a0'); area((-.5, 3.8, 4), (cx, 0, cz + .3), 3, 170, '#eef4ff')
-    yaw, pit = (0, .2) if N else (.86, .44) if J['f'] == 1 else (.5, .4); d = 9; camera((cx + d * math.sin(yaw) * math.cos(pit), -d * math.cos(yaw) * math.cos(pit), cz + d * math.sin(pit)), (cx, 0, cz), ortho=w * (1.0 if N else 1.12)); render(f"{HERE}/parts/jw/{J['id']}.png", 448, 448, 40, alpha=True)
+    yaw, pit = (0, .12) if N else (.86, .44) if J['f'] == 1 else (.5, .4); d = 9; camera((cx + d * math.sin(yaw) * math.cos(pit), -d * math.cos(yaw) * math.cos(pit), cz + d * math.sin(pit)), (cx, 0, cz), ortho=w * (1.0 if N else 1.12)); render(f"{HERE}/parts/jw/{J['id']}.png", 448, 448, 40, alpha=True)
   print('done')

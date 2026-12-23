@@ -994,7 +994,7 @@ function renderLobby() {
       h += '</div>';
       // found only here
       h += '<div class="lgcard here"><h4>Found here</h4>';
-      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'beard clasp' : 'ring'}, drops more often here`, false);
+      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'earring' : 'ring'}, drops more often here`, false);
       if (CL.length) { const have = CL.filter((k) => { const [sl, id] = k.split(':'); return Meta.cosOwned(sl, id); }).length;
         h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
       h += '</div>';

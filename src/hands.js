@@ -435,8 +435,8 @@ export function fingerBands(parts, a0, a1, lift = 0.26) {
 // (NOTES 410) where a ring sits on each finger, d along it from where it starts: { index: { p, out, root, r }, ... }. out is
 // the way the back of the finger faces (away from what it is curled round), root the way back to the knuckle.
 export function ringSpots(parts, d = 2.3) {
-  const S = {}; for (const q of parts) { if (q.kind !== 'finger' || !(q.nm || q.thumb)) continue; const P = q.pts, L = P.map((_, i) => (i ? len(sub(P[i], P[i - 1])) : 0)), T = L.reduce((a, b) => a + b, 0);
+  const S = {}; for (const q of parts) { if (q.kind !== 'finger' || !q.nm) continue; const P = q.pts, L = P.map((_, i) => (i ? len(sub(P[i], P[i - 1])) : 0)), T = L.reduce((a, b) => a + b, 0);
     const at = (s) => { let acc = 0; for (let i = 1; i < P.length; i++) { if (acc + L[i] >= s) return add(P[i - 1], mul(sub(P[i], P[i - 1]), (s - acc) / (L[i] || 1))); acc += L[i]; } return P[P.length - 1]; };
-    const j = q.joints || [0.4, 0.7], D = q.thumb ? T * (j[0] * 0.35 + (j[1] || 0.8) * 0.65) : Math.min(d, T * 0.4), p = at(D), a = at(Math.max(0, D - 0.7)), b = at(D + 0.7), root = nrm(sub(a, b)); let c = [0, 0, 0]; for (let k = 0; k <= 8; k++) c = add(c, mul(at(T * k / 8), 1 / 9)); let out = q.thumb ? [0, p[1] < 0 ? -1 : 1, 0.75] : sub(p, c); out = nrm(sub(out, mul(root, dot(out, root)))); S[q.thumb ? 'thumb' : q.nm] = { p, out, root, r: q.r0 }; }
+    const D = Math.min(d, T * 0.4), p = at(D), a = at(Math.max(0, D - 0.7)), b = at(D + 0.7), root = nrm(sub(a, b)); let c = [0, 0, 0]; for (let k = 0; k <= 8; k++) c = add(c, mul(at(T * k / 8), 1 / 9)); let out = sub(p, c); out = nrm(sub(out, mul(root, dot(out, root)))); S[q.nm] = { p, out, root, r: q.r0 }; }
   return S;
 }
