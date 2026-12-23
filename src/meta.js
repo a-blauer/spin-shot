@@ -9,11 +9,11 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { MAT, PIECE, JEWEL_MAX, rankCost, rankMods } from './jewels.js';
+import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelSale, rankOf as jewelTierOf, jewelStock, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { XPB, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, bodySlots, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
+import { XPB, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
@@ -203,8 +203,8 @@ export const ACHIEVEMENTS = [
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
     kills250: [0, 'Exterminator', 'Kill 3,000 enemies', 'kills', 3000, 1500],
     // the Survival maps' clears (NOTES 135): the Jeweler, clothes and the Training Yard instead
-    win: [3, 'First Ring', 'Make a piece of jewelry at the Jeweler', 'crafted', 1, 400], win_mine: [3, 'Jeweler\u2019s Friend', 'Make 5 pieces of jewelry', 'crafted', 5, 1200],
-    win_frost: [3, 'Rockhound', 'Find 10 level materials', 'matsFound', 10, 500], win_bayou: [3, 'New Look', 'Find a piece of clothing', 'cosFound', 1, 300],
+    win: [3, 'First Ring', 'Find or buy a piece of jewelry', 'jewelsFound', 1, 400], win_mine: [3, 'Jeweler\u2019s Friend', 'Buy 5 pieces of jewelry at the Jeweler', 'jewelsBought', 5, 1200],
+    win_frost: [3, 'Magpie', 'Have found 15 pieces of jewelry', 'jewelsFound', 15, 500], win_bayou: [3, 'New Look', 'Find a piece of clothing', 'cosFound', 1, 300],
     win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Learn 10 talent ranks', 'trained', 10, 800],
     melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
@@ -212,7 +212,7 @@ export const ACHIEVEMENTS = [
   // (NOTES 286) every level: 20 down the valley and the Behemoths (was 19, from before the twentieth level). levels.js
   // cannot be asked here: building its table this early leaves it empty.
   { const A = ACHIEVEMENTS.find((q) => q.id === 'dwin5'); if (A) A.need = VALLEY_LEVELS + BEH_AFTER.length; } }
-// (NOTES 286) the newer systems: hard mode and legendary guns, level events, jewelry ranks, endless, talents
+// (NOTES 286) the newer systems: hard mode and legendary guns, level events, jewelry, endless, talents
 ACHIEVEMENTS.push(
   { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat a Behemoth', stat: 'hardWins', need: 1, renown: 2000 },
   { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 8 Behemoths (repeats count)', stat: 'hardWins', need: 8, renown: 5000 },
@@ -221,7 +221,7 @@ ACHIEVEMENTS.push(
   { id: 'events10', group: 1, name: 'Eventful', desc: 'Finish 10 level events (squads, holds, carriers, surges)', stat: 'events', need: 10, renown: 1000 },
   { id: 'events50', group: 1, name: 'Seen It All', desc: 'Finish 50 level events', stat: 'events', need: 50, renown: 3000 },
   { id: 'endless10', group: 1, name: 'No End in Sight', desc: 'Reach stretch 10 in an endless level', stat: 'endlessBest', need: 10, renown: 1500 },
-  { id: 'jewel3', group: 3, name: 'Polished', desc: 'Take a piece of jewelry to rank 3', stat: 'jewel3', need: 1, renown: 1200 },
+  { id: 'jewel3', group: 3, name: 'Big Hands', desc: 'Find a ring that takes two fingers or more', stat: 'jewelBig', need: 1, renown: 1200 },
   { id: 'talents30', group: 3, name: 'Old Hobnail\u2019s Best', desc: 'Learn 30 talent ranks', stat: 'trained', need: 30, renown: 2000 },
   { id: 'spores250', group: 2, name: 'Spore Tycoon', desc: 'Earn 250,000 spores', stat: 'sporesEarned', need: 250000, renown: 2500 });
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
@@ -424,6 +424,17 @@ export const Meta = {
       if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Weapon Damage is no longer a mod: every gun now gets more damage from its own level. Your Weapon Damage mod came back as ${back.toLocaleString()} spores.`); }
       S.dmgV = 1; dirty = true;
     }
+    // (NOTES 410) character mods, jeweler's materials and made jewelry became rings, necklaces and spores
+    if (!S.jwV) {
+      const had = S.mats || S.jewels || OLD_BODY_MODS.some((m) => S.mods && S.mods[m.id]); let back = 0, n = 0; const J = this.jw(), give = (b, p, on) => { if (!JEWEL[b]) return; const it = { u: J.n++, b, p: Math.max(1, Math.min(19, Math.round(p))), q: 0, n: 1 }; J.L.push(it); n++; if (on) (J.last = J.last || []).push(it.u); };
+      const W = S.worn || {}, wr = [...(W.r || []), W.a].filter(Boolean); for (const id in (S.jewels || {})) for (let k = 0; k < Math.min(4, S.jewels[id] | 0); k++) give(OLD_PIECE[id] || id, [0, 5, 10, 16][Math.max(1, Math.min(3, (S.jrank && S.jrank[id]) | 0 || 1))], k < wr.filter((q) => q === id).length);
+      for (const m in (S.mats || {})) back += OLD_MAT * (S.mats[m] | 0);
+      const wore = new Set(Object.values(S.modsBody || {}).flat()); for (const M of OLD_BODY_MODS) { const lv = S.mods && S.mods[M.id]; if (!lv) continue; let sp = 0; for (let r = 1; r < lv; r++) sp += oldBodyCost(M.id, r); back += Math.round((OLD_BODY[M.id] ? 0.5 : 1) * sp) + (OLD_BODY[M.id] ? 0 : 200) + RECYCLE * ((S.modSpare && S.modSpare[M.id]) || 0); if (OLD_BODY[M.id]) give(OLD_BODY[M.id], 1 + (lv - 1) * 1.8, wore.has(M.id)); delete S.mods[M.id]; if (S.modSpare) delete S.modSpare[M.id]; if (S.found) delete S.found[M.id]; }
+      delete S.mats; delete S.jewels; delete S.jrank; delete S.worn; delete S.modsBody; if (n) { S.stats = S.stats || {}; S.stats.jewelsFound = Math.max(S.stats.jewelsFound || 0, n); }
+      back = Math.round(back); if (back > 0) S.spores = (S.spores || 0) + back;
+      if (had && (n || back)) S.notes = (S.notes || []).concat(`Character mods and jewelry crafting are gone. Rings and necklaces drop from enemies now, and the Jeweler sells them. What you had became ${n ? `${n} piece${n > 1 ? 's' : ''} of jewelry` : ''}${n && back ? ' and ' : ''}${back ? `${back.toLocaleString()} spores` : ''}.`);
+      S.jwV = 1; dirty = true;
+    }
     // the village came: a purse to start with, the starter gun you had chosen, and whatever you were already wearing
     if (typeof S.gold !== 'number') { S.gold = GOLD_START; dirty = true; }
     if (!S.owned || typeof S.owned !== 'object') {
@@ -619,7 +630,7 @@ export const Meta = {
     for (const s of SLOTS) { const id = K[s]; L[s] = id !== undefined && COSMETICS[s].some((I) => I.id === id) && this.cosUnlocked(s, id) ? id : DEFAULT_LOOK[s]; }
     // facial hair used to be a piece of facewear
     if (K.fhair === undefined) { if (K.face === 'stache') L.fhair = 'horseshoe'; else if (K.face === 'beard') L.fhair = 'beard'; else if (K.face === 'greybeard') L.fhair = 'long'; }
-    L.shape = shapeOf({ shape: S.shape });
+    L.shape = shapeOf({ shape: S.shape }); L.jw = this.jewelLook();
     return L;
   },
   shape() { return shapeOf({ shape: S.shape }); },
@@ -639,16 +650,16 @@ export const Meta = {
   },
   setLoadoutSlot(i, name) { const n = this.loadoutSize(), L = this.loadout(); if (!this.ownsGun(name) || i < 0 || i >= n) return false; const j = L.indexOf(name); if (j === i) return false; if (j >= 0) { const t = L[i]; L[i] = L[j]; L[j] = t; } else L[i] = name; S.loadout = L.filter(Boolean).slice(0, n); S.starter = S.loadout[0]; dirty = true; this.save(); return true; },   // (NOTES 293) a gun into a chosen slot; one already in the other slot swaps
   toggleLoadout(name) { const n = this.loadoutSize(), L = this.loadout(); const i = L.indexOf(name); if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (this.ownsGun(name)) { L.push(name); while (L.length > n) L.shift(); } S.loadout = L; S.starter = L[0]; dirty = true; this.save(); },
-  // (NOTES 265) loadout presets, three a class: the loadout guns with their mods and keystones, and the character and spell mods
+  // (NOTES 265) loadout presets, three a class: the loadout guns with their mods and keystones, the spell mods and the jewelry
   presets(cls = this.cls()) { const P = (S.presets && S.presets[cls]) || []; return [0, 1, 2].map((i) => P[i] || null); },
   savePreset(i, cls = this.cls()) { if (!(i >= 0 && i < 3)) return false; S.presets = S.presets || {}; const P = (S.presets[cls] = S.presets[cls] || []), L = this.loadout(cls);
-    P[i] = { guns: L.slice(), mods: Object.fromEntries(L.map((g) => [g, this.modsOn(g).slice()])), keys: Object.fromEntries(L.map((g) => [g, (S.keyGun && S.keyGun[g]) || null])), body: this.bodyModsOn(cls).slice(), spell: this.spellModsOn(cls).slice() };
+    P[i] = { guns: L.slice(), mods: Object.fromEntries(L.map((g) => [g, this.modsOn(g).slice()])), keys: Object.fromEntries(L.map((g) => [g, (S.keyGun && S.keyGun[g]) || null])), jw: (this.jw().on[cls] || this.jw().last || []).slice(), spell: this.spellModsOn(cls).slice() };
     dirty = true; this.save(); return true; },
   loadPreset(i, cls = this.cls()) { const P = this.presets(cls)[i]; if (!P) return false;
     const own = this.ownedGuns(), guns = (P.guns || []).filter((g) => own.includes(g)).slice(0, this.loadoutSize(cls)); if (guns.length) { S.loadout = guns; S.starter = guns[0]; }
     S.modsGun = S.modsGun || {}; S.keyGun = S.keyGun || {};
     for (const g of guns) { S.modsGun[g] = ((P.mods && P.mods[g]) || []).filter((id) => this.modLevel(id) > 0).slice(0, this.modRoom(g)); const k = P.keys && P.keys[g]; if (k && this.modLevel(k) > 0) S.keyGun[g] = k; else delete S.keyGun[g]; }
-    S.modsBody = S.modsBody || {}; S.modsBody[cls] = (P.body || []).filter((id) => this.modLevel(id) > 0);
+    if (P.jw) { this.jw().on[cls] = P.jw.filter((u) => this.jewel(u)); this.jw().last = this.jw().on[cls].slice(); }
     S.modsSpell = S.modsSpell || {}; S.modsSpell[cls] = (P.spell || []).filter((id) => this.modLevel(id) > 0);
     dirty = true; this.save(); return true; },
   cls() { const c = typeof S.cls === 'string' ? S.cls : 'gunner'; return this.classOpen(c) ? c : 'gunner'; },
@@ -710,16 +721,13 @@ export const Meta = {
   keyHomes(id) { const K = S.keyGun || {}; return Object.keys(K).filter((g) => K[g] === id && this.ownsGun(g)); },
   modsOn(gun) { if (!S.modHomesFixed) { S.modHomesFixed = 1; const seen = new Set(), G = S.modsGun || {}; for (const g in G) G[g] = (G[g] || []).filter((id) => (seen.has(id) ? false : (seen.add(id), true))); dirty = true; }   // older saves: one gun per mod
     const cap = this.modRoom(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), twins = this.jewelRanks().get('twinMod') || 0, seen = {}; let doubled = 0;   // (NOTES 281) a ranked Crystal Ring: more mods may sit twice
-    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).body && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled >= Math.max(1, twins))) return false; if (n === 2) doubled++; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
+    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled >= Math.max(1, twins))) return false; if (n === 2) doubled++; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
   // the Crystal Ring (the Moss Ring until NOTES 218): a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
   canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && E.length - new Set(E).size < Math.max(1, this.jewelRanks().get('twinMod') || 0) && E.length < this.modRoom(gun); },
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
-  // a class's own loadout of character mods, its slots by the class's level (NOTES 117)
-  bodyModsOn(cls) { const cap = bodySlots(this.clsLevel(cls)), L = S.modsBody && S.modsBody[cls]; return (L || []).filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).body).slice(0, cap); },
   // (NOTES 217) spell mods: a class's own, in its spell sockets
   spellModsOn(cls) { const L = (S.modsSpell && S.modsSpell[cls]) || []; return L.filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).spell && modOf(id).cls === cls).slice(0, spellSlots(this.clsLevel(cls))); },
   toggleSpellMod(cls, id) { const M = modOf(id); if (!this.modLevel(id) || !M || !M.spell || M.cls !== cls) return false; S.modsSpell = S.modsSpell || {}; const E = this.spellModsOn(cls); if (E.includes(id)) S.modsSpell[cls] = E.filter((k) => k !== id); else if (E.length < spellSlots(this.clsLevel(cls))) S.modsSpell[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
-  toggleBodyMod(cls, id) { if (!this.modLevel(id) || !modOf(id) || !modOf(id).body) return false; S.modsBody = S.modsBody || {}; const E = this.bodyModsOn(cls); if (E.includes(id)) S.modsBody[cls] = E.filter((k) => k !== id); else if (E.length < bodySlots(this.clsLevel(cls))) S.modsBody[cls] = E.concat([id]); else return false; dirty = true; this.save(); return true; },
   // (NOTES 208) Every copy of a mod you own fits one gun: own three and it can sit on three guns at once. (It was one
   // gun per mod whatever you owned.) Fitting it somewhere with every copy in use moves a copy off a gun you are not
   // taking down; if every copy is on a loadout gun it has to come off one of those first.
@@ -839,28 +847,46 @@ export const Meta = {
   canEvolve(name) { return this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
   evolveGun(name) { if (!this.canEvolve(name) || !this.spend(EVOLVE_COST)) return false; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
   // the Lectern's two resources
-  // ---- the Jeweler (NOTES 130): level materials, pieces made and owned, and what is worn (2 rings, 1 amulet)
-  matCount(id) { return (S.mats && S.mats[id]) || 0; },
-  addMat(id, n = 1) { if (practice) return; if (!MAT[id]) return; S.mats = S.mats || {}; S.mats[id] = (S.mats[id] || 0) + n; this.bump('matsFound', n); dirty = true; },
-  spendMat(id, n = 1) { if (this.matCount(id) < n) return false; S.mats[id] -= n; dirty = true; return true; },
   // (NOTES 283) legendary guns, won from hard mode bosses: the gun's legendary version is yours for good
   legendary(gun) { return !!(S.legend && S.legend[gun]); },
   setLegendary(gun) { if (practice) return; S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); const L = 'Legendary ' + gun; S.gunXp = S.gunXp || {}; S.gunXp[L] = Math.max(S.gunXp[L] || 0, S.gunXp[gun] || 0); dirty = true; this.save(); },   // (NOTES 303) a gun of its own, at the plain gun's level
   legendaries() { return Object.keys(S.legend || {}); },
-  jewelOwned(id) { return (S.jewels && S.jewels[id]) || 0; },
-  canCraft(id) { const P = PIECE[id]; return !!P && this.gnomeHome('forge') && this.gold() >= P.gold && Object.entries(P.cost).every(([m, n]) => this.matCount(m) >= n); },
-  craftJewel(id) { if (!this.canCraft(id)) return false; const P = PIECE[id]; S.gold -= P.gold; for (const [m, n] of Object.entries(P.cost)) S.mats[m] -= n; S.jewels = S.jewels || {}; S.jewels[id] = (S.jewels[id] || 0) + 1; this.bump('crafted'); dirty = true; this.save(); return true; },
-  // worn: { r: [ring, ring], a: amulet }; a ring can be worn twice only if two were made
-  worn() { const W = S.worn || {}; const r = (W.r || []).filter((id) => PIECE[id] && PIECE[id].kind === 'ring'); const ok = r.filter((id, i) => r.slice(0, i + 1).filter((x) => x === id).length <= this.jewelOwned(id)).slice(0, 2); return { r: ok, a: W.a && PIECE[W.a] && this.jewelOwned(W.a) ? W.a : '' }; },
-  wearJewel(id) { const P = PIECE[id]; if (!P || !this.jewelOwned(id)) return false; const W = this.worn(); if (P.kind === 'amulet') W.a = id; else { const have = W.r.filter((x) => x === id).length; if (have >= this.jewelOwned(id)) return false; if (W.r.length >= 2) W.r.shift(); W.r.push(id); } S.worn = W; dirty = true; this.save(); return true; },
-  removeJewel(slot) { const W = this.worn(); if (slot === 'a') W.a = ''; else W.r.splice(slot | 0, 1); S.worn = W; dirty = true; this.save(); },
-  jewelPerks() { const W = this.worn(), out = new Set(); for (const id of [...W.r, W.a]) if (id && PIECE[id].perk) out.add(PIECE[id].perk); return out; },
-  jewelMods() { const W = this.worn(), out = []; for (const id of [...W.r, W.a]) if (id) out.push(...rankMods(PIECE[id], this.jewelRank(id))); return out; },
-  // (NOTES 281) a piece's rank (every copy of it): 1 to JEWEL_MAX, raised at the Jeweler with its own materials and spores
-  jewelRank(id) { return this.jewelOwned(id) ? Math.max(1, Math.min(JEWEL_MAX, (S.jrank && S.jrank[id]) || 1)) : 0; },
-  jewelRanks() { const W = this.worn(), out = new Map(); for (const id of [...W.r, W.a]) if (id && PIECE[id].perk) out.set(PIECE[id].perk, Math.max(out.get(PIECE[id].perk) || 0, this.jewelRank(id))); return out; },
-  canRankJewel(id) { const P = PIECE[id], r = this.jewelRank(id); if (!P || !r || r >= JEWEL_MAX || !this.gnomeHome('forge')) return false; const C = rankCost(P, r); return this.gold() >= C.gold && Object.entries(C.mats).every(([m, n]) => this.matCount(m) >= n); },
-  rankJewel(id) { if (!this.canRankJewel(id)) return false; const P = PIECE[id], r = this.jewelRank(id), C = rankCost(P, r); S.spores -= C.gold; for (const [m, n] of Object.entries(C.mats)) S.mats[m] -= n; S.jrank = S.jrank || {}; S.jrank[id] = r + 1; this.bump('jewelRanks'); if (r + 1 >= JEWEL_MAX) this.bump('jewel3'); dirty = true; this.save(); return true; },
+  // ---- jewelry (NOTES 410; jewels.js says what the pieces are). S.jw: n the next piece's number, L everything you have,
+  // on what each class wears ({ class: [numbers] }, in the order it went on), last what was worn last by anyone, shop the
+  // counter ({ at: levels cleared when it was laid out, r: times paid to change it, L })
+  jw() { const J = S.jw && typeof S.jw === 'object' ? S.jw : (S.jw = { n: 1, L: [], on: {} }); if (!Array.isArray(J.L)) J.L = []; if (!J.on) J.on = {}; return J; },
+  jewels() { return this.jw().L.filter((it) => JEWEL[it.b]); },
+  jewel(u) { return this.jw().L.find((it) => it.u === u && JEWEL[it.b]) || null; },
+  fingerRoom(cls = this.cls()) { return fingers(this.clsLevel(cls)); }, neckRoom(cls = this.cls()) { return necks(this.clsLevel(cls)); },
+  // what a class has on, as pieces, only as many as fit: rings by the finger, one of each charmed (or better) piece
+  worn(cls = this.cls()) { const J = this.jw(), F = this.fingerRoom(cls), N = this.neckRoom(cls), out = []; let f = 0, n = 0; for (const u of J.on[cls] || J.last || []) { const it = this.jewel(u); if (!it || out.includes(it)) continue; const B = JEWEL[it.b]; if (B.t >= 2 && out.some((q) => q.b === it.b)) continue;
+    if (B.k === 'neck') { if (n + 1 > N) continue; n++; } else { if (f + B.f > F) continue; f += B.f; } out.push(it); } return out; },
+  fingersUsed(cls = this.cls()) { return this.worn(cls).reduce((a, it) => a + (JEWEL[it.b].k === 'ring' ? JEWEL[it.b].f : 0), 0); },
+  isWorn(u, cls = this.cls()) { return this.worn(cls).some((it) => it.u === u); },
+  // can it go on as things are: 'ok', 'worn', 'twin' (one of these is on already), 'room' (something has to come off) or 'big' (this class has too few fingers for it)
+  wearState(u, cls = this.cls()) { const it = this.jewel(u); if (!it) return ''; const B = JEWEL[it.b], W = this.worn(cls); if (W.includes(it)) return 'worn'; if (B.t >= 2 && W.some((q) => q.b === it.b)) return 'twin'; if (B.k === 'neck') return W.filter((q) => JEWEL[q.b].k === 'neck').length < this.neckRoom(cls) ? 'ok' : 'room'; return B.f > this.fingerRoom(cls) ? 'big' : this.fingersUsed(cls) + B.f <= this.fingerRoom(cls) ? 'ok' : 'room'; },
+  // put it on; what is in its way comes off (its twin, or the least valuable pieces of its kind). Returns what came off, or null
+  wear(u, cls = this.cls()) { const it = this.jewel(u), st = this.wearState(u, cls); if (!it || st === 'worn' || st === 'big' || !st) return null; const B = JEWEL[it.b], off = []; let W = this.worn(cls); if (st === 'twin') { const t = W.find((q) => q.b === it.b); off.push(t); W = W.filter((q) => q !== t); }
+    const same = () => W.filter((q) => JEWEL[q.b].k === B.k), used = () => same().reduce((a, q) => a + (B.k === 'neck' ? 1 : JEWEL[q.b].f), 0), cap = B.k === 'neck' ? this.neckRoom(cls) : this.fingerRoom(cls), need = B.k === 'neck' ? 1 : B.f;
+    while (used() + need > cap) { const lo = same().sort((a, b) => jewelWorth(a) - jewelWorth(b))[0]; if (!lo) break; off.push(lo); W = W.filter((q) => q !== lo); }
+    W.push(it); this.setWorn(W, cls); return off; },
+  takeOff(u, cls = this.cls()) { this.setWorn(this.worn(cls).filter((it) => it.u !== u), cls); },
+  setWorn(W, cls = this.cls()) { const J = this.jw(); J.on[cls] = W.map((it) => it.u); J.last = J.on[cls].slice(); for (const it of W) delete it.n; dirty = true; this.save(); },
+  // a new piece; it goes straight on if there is a free finger (or room round the neck). Returns { it, on }
+  addJewel(o) { if (practice || !JEWEL[o.b]) return null; const J = this.jw(), it = { u: J.n++, b: o.b, p: Math.max(1, o.p | 0), q: o.q | 0, n: 1 }; J.L.push(it); this.bump('jewelsFound'); if (JEWEL[it.b].f > 1) this.bump('jewelBig'); this.best('jewelTier', JEWEL[it.b].t); const on = this.wearState(it.u) === 'ok'; if (on) this.wear(it.u); dirty = true; this.save(); return { it, on }; },
+  sellJewel(u) { const it = this.jewel(u); if (!it) return 0; const n = jewelSale(it), J = this.jw(); J.L = J.L.filter((q) => q !== it); for (const c in J.on) J.on[c] = J.on[c].filter((q) => q !== u); if (J.last) J.last = J.last.filter((q) => q !== u); this.addSpores(n); this.save(); return n; },
+  wornBy(u) { const J = this.jw(); return Object.keys(J.on).filter((c) => (J.on[c] || []).includes(u)); },
+  jewelNew() { return this.jewels().filter((it) => it.n).length; }, jewelsSeen() { let k = 0; for (const it of this.jw().L) if (it.n) { delete it.n; k = 1; } if (k) { dirty = true; this.save(); } },
+  jewelPower() { return Math.max(1, (this.powerAt && this.powerAt(Math.max(1, this.levelsCleared()))) || 1); },
+  // Pennywhistle's counter: a new lot after every level you clear, or for a price
+  counter() { const J = this.jw(), at = S.stats.lvClears || 0; if (!J.shop || J.shop.at !== at || !Array.isArray(J.shop.L)) { J.shop = { at, r: 0, L: jewelStock(this.jewelPower()) }; dirty = true; this.save(); } return J.shop; },
+  rerollPrice() { return rerollCost(this.jewelPower(), this.counter().r); },
+  reroll() { const C = this.counter(); if (!this.spend(this.rerollPrice())) return false; C.r++; C.L = jewelStock(this.jewelPower()); dirty = true; this.save(); return true; },
+  buyJewel(i) { const C = this.counter(), o = C.L[i]; if (!o || o.s || !this.gnomeHome('forge') || !this.spend(jewelWorth(o))) return null; o.s = 1; this.bump('jewelsBought'); return this.addJewel(o); },
+  jewelRanks() { const out = new Map(); for (const it of this.worn()) { const k = JEWEL[it.b].perk; if (k) out.set(k, Math.max(out.get(k) || 0, jewelTierOf(it.p))); } return out; },
+  jewelPerks() { return new Set(this.jewelRanks().keys()); },
+  jewelMods() { return this.worn().flatMap((it) => jewelStats(it)); },
+  jewelLook() { return this.worn().map((it) => it.b); },   // what others see on you
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   // (NOTES 388) XP balls, and spending one on a gun or a class; false when there is none or it is at its top level
   xpBalls(t) { return (S.xpb && S.xpb[t]) || 0; },
@@ -898,7 +924,6 @@ export const Meta = {
     const add = (t, c, k) => { if (c > 0 && !seen.has(t)) { seen.add(t); L.push({ t, c, k }); } };
     for (const g of this.loadout(cls)) { if (this.canEvolve(g)) add(`Evolve the ${g}`, EVOLVE_COST, 0); for (const H of this.hybridsOf(g)) if (H.lv < HYBRID_MAX) add(`The ${g}'s ${modOf(H.a).name} + ${modOf(H.b).name} hybrid to level ${H.lv + 1}`, hybridCost(H.lv), 2);
       for (const id of this.modsOn(g)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCostOf(id, lv), 1); } }
-    for (const id of this.bodyModsOn(cls)) { const lv = this.modLevel(id); if (lv && lv < MOD_MAX) add(`${modOf(id).name} to rank ${lv + 1}`, modCostOf(id, lv), 1); }
     // (NOTES 280) no Forge guns here: the Forge's gnome is the Jeweler now, and guns are not sold anywhere
     const can = L.filter((x) => x.c <= sp).sort((a, b) => a.k - b.k || a.c - b.c).slice(0, 3), next = L.filter((x) => x.c > sp).sort((a, b) => a.c - b.c)[0] || null;
     return { can, next, have: sp }; },

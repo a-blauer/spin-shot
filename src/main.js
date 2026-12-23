@@ -9,7 +9,8 @@ import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter } from './character.js';
-import { matOfLevel } from './jewels.js';
+import { loadJewels, fingerPlan } from './jewels3d.js';
+import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
 import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
@@ -39,7 +40,7 @@ import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
 import { ruleOf } from './rules.js';
 import { modArt, MOD_HUE } from './mod_art.js';
-import { isHardBoss, poolOf, gemsFor, hardReady, spendHard, gemName, HARD_POWER } from './hard.js';   // (NOTES 283)
+import { isHardBoss, poolOf, hardCost, hardReady, spendHard, HARD_POWER } from './hard.js';   // (NOTES 283)
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
@@ -210,8 +211,8 @@ async function boot() {
   try { await Promise.all([document.fonts.load('40px "Big Shoulders Display"'), document.fonts.load('600 20px "Barlow Condensed"'), document.fonts.load('700 20px "Barlow Condensed"')]); } catch (e) { /* fallback fonts */ }
   progress(0.1);
   await loadAtlas(''); progress(0.28);
-  setParts(await (await fetch('parts.json')).json()); progress(0.38);
-  await loadBlight(); progress(0.5);   // the Blight's sculpted creatures join the parts table
+  const jw = loadJewels(); setParts(await (await fetch('parts.json')).json()); progress(0.38);
+  await Promise.all([loadBlight(), jw]); progress(0.5);   // the Blight's sculpted creatures join the parts table
   for (const b of DATA.bosses) if (b.model && b.model.startsWith('B_')) loadBlightBoss(b.model);   // the bosses come down in the background
   const img = new Image(); img.src = Atlas.blobUrl.fx; await img.decode().catch(() => {});
   hud.setAtlas(img, Atlas.meta);
@@ -972,16 +973,15 @@ function renderLobby() {
     { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}</p>`; }   // (NOTES 377)
     if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">Solo</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">Group</button></div><h5 class="lshead"><span>Kills</span><span>Time</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
-      const G = gemsFor(cur), ok = hardReady(cur), P = poolOf(cur);
+      const HC = hardCost(cur), ok = hardReady(cur), P = poolOf(cur);
       h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'Hard mode: on' : 'Hard mode: off'}</button>`
-        + `<span class="lbendtxt">An endgame fight at power ${HARD_POWER}, the same strength for every Behemoth. Costs one of each (spent when the run starts):</span>`
-        + `<div class="lbgems">${G.map((m) => `<span class="${Meta.matCount(m) ? 'ok' : ''}" title="${esc2(gemName(m))}"><img src="ui/items/${m}.webp" alt="">${Meta.matCount(m)}</span>`).join('')}</div>`
+        + `<span class="lbendtxt">An endgame fight at power ${HARD_POWER}, the same strength for every Behemoth. It costs ${HC.toLocaleString()} spores, spent when the run starts${ok ? '' : `. You have ${Meta.spores().toLocaleString()}`}.</span>`
         + `<span class="lbendtxt">Beat it for a legendary: ${P.map((g) => `${esc2(g)}${Meta.legendary(g) ? ' (yours)' : ''}`).join(', ')}.</span></div>`; }
     if (endlessOk(cur) && !hardOn) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">${endlessOn ? 'The horde never stops and grows stronger. The portal home is open the whole time: leave whenever you like.' : 'Everyone in the party has cleared this level, so it can be played endless.'}</span>`;   // (NOTES 270)
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
-      const M = matOfLevel(cur.key), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
+      const JL = cur.behemoth ? [] : levelJewels(cur.n), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
       const row = (img, name, sub, got) => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
       h += '<section class="lvgive">';
       // first clear
@@ -993,8 +993,8 @@ function renderLobby() {
       if (!opens.length && !opensCls.length && !guns.length && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
       h += '</div>';
       // found only here
-      h += '<div class="lgcard here"><h4>Found only here</h4>';
-      if (M) h += row(`<img class="lgitem" src="ui/items/${M.id}.webp" alt="">`, M.name, `${Meta.matCount(M.id)} in your pouch  -  the Jeweler uses it`, false);
+      h += '<div class="lgcard here"><h4>Found here</h4>';
+      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'necklace' : 'ring'}, drops more often here`, false);
       if (CL.length) { const have = CL.filter((k) => { const [sl, id] = k.split(':'); return Meta.cosOwned(sl, id); }).length;
         h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
       h += '</div>';
@@ -1052,8 +1052,8 @@ function renderLobby() {
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
     h += '<section class="lbcls">';
     h += group('Class', CLASSES.map((K) => { return chip(`data-cls="${K.id}"`, Meta.cls() === K.id, !Meta.classOpen(K.id), `${clsArt(K.id, 52, !Meta.classOpen(K.id))}<em style="color:${K.hex}">${K.name}</em>`, Meta.classOpen(K.id) ? `Lv ${Meta.clsLevel(K.id)}` : Meta.classAt(K.id) ? `Clear level ${Meta.classAt(K.id)}` : 'Not open yet'); }).join(''),
-      `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of ${CLASS_MAX_LEVEL}. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const cp = Meta.cp(C.id); return cp ? `${cp.toLocaleString()} class points to spend at the Training Yard.` : ''; })()}</span>${(() => { const sf = Meta.bodyModsOn(C.id).includes('spellpow') ? 8 * Meta.modLevel('spellpow') : 0;   /* (NOTES 319) one plain number */
-        return `<p class="lbsp"><b>Spell damage +${sf}%</b>. It raises the damage of your Q and your spells${C.id === 'gunner' ? ', and the bonus damage on every shot' : ''}. ${sf ? 'From Spell Focus.' : 'The Spell Focus character mod adds 8% a rank.'}${C.id === 'mage' ? ' Every 2 shield adds 1% more.' : ''}</p>`; })()}<ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
+      `${C.blurb} <span class="dim2">${(() => { const I = Meta.clsLevelInfo(C.id); return `Level ${I.level} of ${CLASS_MAX_LEVEL}. ${I.span ? `${Math.round(100 * I.into / I.span)}% of the way to level ${I.level + 1}.` : 'Top level.'} `; })()}${(() => { const cp = Meta.cp(C.id); return cp ? `${cp.toLocaleString()} class points to spend at the Training Yard.` : ''; })()}</span>${(() => { const sf = Math.round(100 * Meta.jewelMods().reduce((t, [k, v]) => t + (k === 'SpellPower' ? v : 0), 0));   /* (NOTES 319) one plain number */
+        return `<p class="lbsp"><b>Spell damage +${sf}%</b>. It raises the damage of your Q and your spells${C.id === 'gunner' ? ', and the bonus damage on every shot' : ''}. ${sf ? 'From your jewelry.' : 'Some rings raise it.'}${C.id === 'mage' ? ' Every 2 shield adds 1% more.' : ''}</p>`; })()}<ul class="lbkit">${C.kit.map((k) => `<li>${k}</li>`).join('')}</ul>`);
     const own = Meta.ownedGuns(), pick = Meta.loadout(), cap = Meta.loadoutSize();   // (NOTES 293) your guns, then each slot with what is fitted on its gun
     if (gunSlotSel >= cap) gunSlotSel = 0;
     const Wof = (nm) => (game ? game.data.weapons : DATA.weapons).find((w) => w.name === nm) || {};

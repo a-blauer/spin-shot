@@ -4,12 +4,15 @@ import { lodGeo, lodPick } from './lod.js';
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { cosItem, shapeOf } from './cosmetics.js';
+import { ringGeo, pendantGeo, fingerPlan, necksOf } from './jewels3d.js';
+import { JEWEL } from './jewels.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const mats = new Map();
 function mat(c, glow = 0) { const k = c + ':' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow, rim: true }); m.uniforms.uColor.value.setHex(c); mats.set(k, m); } return mats.get(k); }
 const G = { dome: new THREE.SphereGeometry(0.5, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 24), cone: new THREE.ConeGeometry(0.5, 1, 20), ball: new THREE.SphereGeometry(0.5, 20, 14), tor: new THREE.TorusGeometry(0.5, 0.09, 8, 28) };
 const geo = new Map();
+const LOBALL = new THREE.SphereGeometry(0.5, 9, 6), LOTOR = new THREE.TorusGeometry(0.39, 0.13, 5, 10);
 function taper(top, bot) { const k = top + '/' + bot; if (!geo.has(k)) geo.set(k, new THREE.CylinderGeometry(top, bot, 1, 20)); return geo.get(k); }
 function add(p, g, c, sx, sy, sz, x = 0, y = 0, z = 0, glow = 0) { const m = new THREE.Mesh(g, mat(c, glow)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); p.add(m); return m; }
 // a box with its edges taken off: heads, hands, boots and anything else that should not look like a crate
@@ -209,7 +212,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
   const O = cosItem('outfit', look.outfit), L = cosItem('legs', look.legs), H = cosItem('hat', look.hat), F = cosItem('face', look.face), B = cosItem('back', look.back);
   const NS = cosItem('nose', look.nose), BL = cosItem('blush', look.blush), BE = cosItem('beard', look.beard).id, ST = cosItem('stache', look.stache).id;
   const HCI = cosItem('hatcol', look.hatcol), HP = cosItem('hatpat', look.hatpat).id, TIP = cosItem('hattip', look.hattip).id;
-  const root = new THREE.Group(), R = { root, hipY: HIP, aK };
+  const root = new THREE.Group(), R = { root, hipY: HIP, aK }, PLAN = opts.vm ? [] : fingerPlan(look.jw || []), NECKS = opts.vm || opts.open ? [] : necksOf(look.jw || []).slice(0, 3);
   const body = R.body = grp(root, 0, HIP, 0); body.scale.set(WX, 1, WZ);
   const st = O.style;
 
@@ -685,6 +688,10 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       if (GL.style === 'wrap') { for (let i = 0; i < 3; i++) { const m = add(wr, G.cyl, GL.b, Math.round(10.6 * hk + 1), 2.2, Math.round(17.6 * hk + 1), 0, -46 - i * 3.6, 0); m.rotation.z = (i - 1) * 0.12; }   // wrapped round the wrist
         for (const y of [-1, -4.4]) add(hand, G.cyl, GL.b, 10.6, 2, 18, 0, y, 0).rotation.x = 0.1; }   // and across the knuckles
     }
+    // (NOTES 410) rings, over the glove if there is one. The gnome's right hand is on -x. A finger's root is up (+y), its back faces out (s)
+    if (GL.style !== 'big' && GL.style !== 'mitt') for (const q of PLAN) { if (Math.floor(q.at / 4) !== (s < 0 ? 0 : 1)) continue; const g0 = ringGeo(q.id, 2.5, 4); if (!g0) continue;
+      const k0 = 3 - (q.at % 4), k1 = k0 - q.f + 1, m = new THREE.Mesh(g0, matV(0xffffff)), J = opts.open && R.fingers && R.fingers[s < 0 ? 'L' : 'R']; m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, s), new THREE.Vector3(s, 0, 0), new THREE.Vector3(0, 1, 0)));
+      if (J && J[k0]) { m.position.set(0, -2.6, -2 * (q.f - 1)); J[Math.round((k0 + k1) / 2)].a.add(m); if (q.f % 2 === 0) m.position.z = J[Math.round((k0 + k1) / 2)].sp * -4 + ((k0 + k1) / 2 - 1.5) * 4; else m.position.z = 0; } else { m.position.set(s * 0.7, -7, -6 + 2 * (k0 + k1)); hand.add(m); } }
     // shoulder piece (left shoulder for single items)
     // shoulder pieces are moulded over the round of the shoulder (a ball 25 x 23 x 25), tilted out to cover its outside
     const shG = grp(body, arm.position.x, arm.position.y, 0); shG.scale.copy(arm.scale);   /* pads stay on the shoulder when the arm is raised */ const capG = () => { const g = grp(shG, s * 1.2, 0.4, 0); g.rotation.z = -s * 0.5; g.updateMatrix(); return g; };
@@ -837,6 +844,22 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       front = shell(bg, BCm, key, P.curly ? 81 : 112, P.curly ? 72 : 40, F);
       if (BE === 'braid') plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm);
       if (BE === 'twin') for (const s of [-1, 1]) plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm);
+    }
+    // (NOTES 410) necklaces. Over a beard that hangs to the chest they lie on the beard, drawn round it like a garland, each a
+    // little longer than the last; without one they lie on the shirt. What hangs from them faces front.
+    if (NECKS.length) {
+      const over = front && ST0.L >= 40, on = over ? bg : body, KS = over ? 1 : 1 / HS, n = NECKS.length, FZ = over ? (x, y) => { let z = -1e9, w = 0, sum = 0; for (const p of front) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < 9) { z = Math.max(z, p[2]); const q = 1 / (0.4 + d); sum += q * p[2]; w += q; } } return w ? (z + sum / w) / 2 : null; } : (x, y) => tFront(x, Math.max(24, y)) + 2.6;
+      NECKS.forEach((id, j) => {
+        const Q = JEWEL[id].look, c = { gold: 0xe39c20, silver: 0xb4c0cc, iron: 0x747b86, brass: 0xc08c2c, twig: 0x7a4c28 }[Q.metal] || 0xe39c20, L0 = over ? ST0.L : 0, half = over ? prof(ST0.W, 0.22) * bw * (0.93 - 0.05 * j) : 16.5 - 0.6 * j, top = over ? 4 - 0.12 * L0 : 61 - j, low = over ? 6 - L0 * [[0.42], [0.33, 0.56], [0.27, 0.45, 0.63]][n - 1][j] : [[41], [45, 33], [47, 37, 26]][n - 1][j];
+        const path = (u) => { const x = half * Math.sin(u * Math.PI / 2), y = top + (low - top) * Math.pow(Math.cos(u * Math.PI / 2), 0.9), z = FZ(x * (over ? 0.96 : 1), y); return new THREE.Vector3(x, y, z === null || z < -1e3 ? (over ? z0 : 10) : z); };
+        const N0 = 48, P = []; for (let i = 0; i <= N0; i++) P.push(path(-1 + 2 * i / N0)); for (let r = 0; r < 3; r++) for (let i = 1; i < N0; i++) P[i].z = Math.max(P[i].z, (P[i - 1].z + P[i + 1].z) / 2 - 0.05);   // taut: it does not dip into the grooves
+        const T = [0]; for (let i = 1; i <= N0; i++) T.push(T[i - 1] + P[i].distanceTo(P[i - 1])); const len = T[N0], at = (d) => { let i = 1; while (i < N0 && T[i] < d) i++; const f = (d - T[i - 1]) / Math.max(1e-6, T[i] - T[i - 1]); return [P[i - 1].clone().lerp(P[i], f), P[i].clone().sub(P[i - 1]).normalize()]; };
+        const put = (g, col, d, sx, sy, sz, lift, turn = 0) => { const [p, t] = at(d), m = add(on, g, col, sx, sy, sz, p.x, p.y, p.z + lift), o = new THREE.Vector3(p.x * 0.5, 0, 22).normalize(), b = o.clone().cross(t).normalize(), f = t.clone().cross(b); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t, b, f)); if (turn) m.rotateX(turn); return m; };
+        if (Q.band === 'cord') { sweepAB(on, 'nkc' + id + (len * 10 | 0) + ':' + [low, half, z0].map((v) => v.toFixed(1)), P.filter((_, i) => i % 3 === 0).map((p) => [p.x, p.y, p.z + 0.9]), () => [1.15, 1.15], () => 0x6a3a20, -1e9, 0.6); for (const [k, col] of [[-0.09, 0xb8261c], [-0.16, 0xe8b04a], [-0.23, 0x4a7a8a], [0.09, 0xb8261c], [0.16, 0xe8b04a], [0.23, 0x4a7a8a]]) put(LOBALL, col, len * (0.5 + k), 4.6, 4.6, 4.6, 1.2); }
+        else if (Q.band === 'beads') { const k = Math.round(len / 3.7); for (let i = 0; i <= k; i++) put(LOBALL, i % 2 ? 0xeaf4f6 : 0x8cc8dc, len * i / k, 4.2, 4.2, 4.2, 1.1); }
+        else { const hv = Q.band === 'heavy', st1 = hv ? 5 : 3.5, k = Math.round(len / st1); for (let i = 0; i <= k; i++) put(LOTOR, c, len * i / k, hv ? 7 : 5.1, hv ? 5.4 : 3.9, hv ? 7 : 6, 1.2, i % 2 ? 1.05 : -0.35); }
+        const g = pendantGeo(id, over ? 7.6 : 7.2); if (g) { const m = new THREE.Mesh(g, matV(0xffffff)), p = P[N0 / 2], zl = FZ(0, p.y - 8); m.position.set(0, p.y - 0.6, p.z + 1.6); if (zl !== null && zl > -1e3) m.rotation.x = -Math.atan2(Math.max(-2, p.z - zl), 8) * 0.9 * -1; on.add(m); }
+      });
     }
     // the front of the beard at (x, y), so the moustache can lie on it rather than sink into it
     const frontZ = (x, y) => { if (!front) return -1e9; let best = 1e9, z = -1e9; for (const p of front) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < best) { best = d; z = p[2]; } } return best < 16 ? z : -1e9; };

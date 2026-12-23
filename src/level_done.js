@@ -1,7 +1,7 @@
 // The level-clear screen (NOTES 125), in the village's earthy kit rather than drawn on the canvas: the level's picture,
 // what it opened in town, the spores it paid, the mods found (with their pictures), and the way home. It shows itself
 // while a level stands won and goes when you leave (main.js: Enter, or the button).
-import { MAT } from './jewels.js';
+import { jewelPic, jewelName, JEWEL, TIERS } from './jewels.js';
 import { cosItem } from './cosmetics.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
 import { levels, levelOf } from './levels.js';
@@ -88,7 +88,7 @@ function build(game) {
   const G = [];
   if (mods.length || P.sparesRun) G.push(['New mods', mods.length, `${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : ''}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}`]);
   if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="cos">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; return `<span><i style="background:#${((I.a || 0x8a7a5a) >>> 0).toString(16).padStart(6, '0')}"></i><i style="background:#${((I.b || I.a || 0x5a4a3a) >>> 0).toString(16).padStart(6, '0')}"></i>${I.name || id}</span>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
-  if ((P.matsRun || []).length) G.push(['Materials', P.matsRun.length, `<div class="sp" style="font-size:20px;gap:16px">${[...new Set(P.matsRun)].map((id) => { const n = P.matsRun.filter((x) => x === id).length; return `<span>${itemPic(id, 34)} ${n} ${MAT[id].name}</span>`; }).join('')}</div>`]);
+  if ((P.jwRun || []).length) G.push(['Jewelry', P.jwRun.length, `<div class="sp" style="font-size:20px;gap:16px">${P.jwRun.map((it) => `<span style="color:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b, 'ldjw')} ${jewelName(it)}</span>`).join('')}</div>`]);
   if ((P.xpbRun || []).length) G.push(['XP balls', P.xpbRun.length, `<div class="sp" style="font-size:18px;gap:18px">${[3, 2, 1].filter((t) => P.xpbRun.includes(t)).map((t) => `<span>${itemPic('xp' + t, 44)} ${P.xpbRun.filter((x) => x === t).length} ${XPB[t].name}</span>`).join('')}</div>`]);
   if (P.bindRun || P.shardRun) G.push(['Rare finds', (P.bindRun || 0) + (P.shardRun || 0), `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>`]);
   h += `<div class="bed uk-felt"><h3>Found</h3>${G.length ? G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('') : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;

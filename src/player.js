@@ -7,7 +7,7 @@ import { LEGEND_DMG } from './hard.js';   // (NOTES 283)   // (NOTES 276) the mo
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook } from './spellrun.js';
 import { CLASS_SPELLS } from './spells.js';
-import { matOfLevel, matChance } from './jewels.js';
+import { jewelChance, rollJewel, jewelName, levelJewels } from './jewels.js';
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
@@ -285,7 +285,7 @@ export class Player {
     for (const [stat, val] of this.cls.stats) this.stats[STAT[stat]] += val;
     if (this.cls) this.trainMods = Meta.trainedMods(this.cls.id);   // talents can change in town between levels (NOTES 129)
     for (const [stat, val] of this.trainMods || []) this.stats[STAT[stat]] += val;
-    for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks(); this.jr = Meta.jewelRanks();   // rings and amulet (NOTES 130)   // what Old Hobnail has taught this class
+    for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks(); this.jr = Meta.jewelRanks();   // rings and necklaces (NOTES 410)
     this.keyId = null;
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
       this.stats[STAT.Damage] += Meta.shardDmg(W.name);   // (NOTES 363) the psiloshards slotted in this gun: +10% damage each
@@ -293,7 +293,6 @@ export class Player {
       this.legendK = W.legend ? LEGEND_DMG : 1;   // (NOTES 283) a legendary gun: a quarter more base damage   // (NOTES 274) the gun's own level: its damage grows with every level
       { const k = Meta.keyOn(W.name); this.keyId = k && !this.wield && !keyNote(k, W) ? k : null; if (this.keyId === 'k_through') { this.stats[STAT.Pierce] += 2; this.stats[STAT.Ricochet] += 1; }}   // (NOTES 260) its keystone
       for (const Hy of Meta.hybridsOf(W.name)) for (const id of [Hy.a, Hy.b]) {   /* (NOTES 313) every hybrid on it */ for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
-    for (const id of Meta.bodyModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
     for (const id of Meta.spellModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // spell mods (NOTES 217)   // character mods (NOTES 117)
     this.stats[STAT.MaxHealth] += this.lvlHp || 0;   // the class's level: +5 max health a level past the first
     this.stats[STAT.MaxHealth] += this.killHP || 0;   // Trophy Rack: health earned by kills
@@ -3031,8 +3030,10 @@ export class Player {
       if (this.guarAt === undefined) this.guarAt = client ? 4 + Math.floor(Math.random() * 12) : Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
       if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const q = this.guarPick(); drop(q); modDrop = modDrop || q.kind === 'mod'; } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
-    // the Jeweler's material for this level (NOTES 130): rare from anything, likely from the boss
-    { const M = D && D.level && matOfLevel(D.level.key); if (M && Math.random() < matChance(E) * (E.isBoss ? 1 : 1 / party)) drop({ kind: 'mat', id: M.id, name: M.name }); }   // gems by the party only: NOTES 294 set them for a solo level
+    // (NOTES 410) a ring or a necklace, as strong as the level is deep; the first one ever is a sure thing on an early level
+    { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
+      if (first) { this.jwFirst = true; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it and it goes on your finger. Rings and necklaces give health, armor, shield and other bonuses.'); }
+      else if (lv && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { const it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', Math.random, lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); drop({ kind: 'jewel', it, name: jewelName(it) }); } }
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
     if (D && D.level && roll(cosChance(E))) {
       const pend = (this.cosPend = this.cosPend || new Set()), L = cosDropPool(D.level.key).filter((k) => { const [sl, id] = k.split(':'); return !Meta.cosOwned(sl, id) && !pend.has(k); });

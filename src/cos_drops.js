@@ -1,11 +1,10 @@
 // Cosmetic drops (NOTES 134): clothes are no longer sold or earned by stats. Every piece outside the starter kit drops, rarely, from enemies. The plainer half drops on any level; the finer half each belong to one level
 // and drop only there (finer pieces on later levels). Bramble & Bolt shows where each piece comes from.
 import { COSMETICS } from './cosmetics.js';
-import { MATS } from './jewels.js';
 import { REWARD_COS } from './meta.js';   // used inside build() only, after both modules have loaded
 
 export const COS_SLOTS = ['hat', 'hattip', 'outfit', 'legs', 'boots', 'gloves', 'neck', 'shoulder', 'waist', 'face', 'back'];
-export const LEVEL_KEYS = MATS.map((m) => m.level);   // the levels in order, down the valley
+export const LEVEL_KEYS = ['bramble', 'orchard', 'mill', 'inn', 'oakwoods', 'fen', 'lake', 'ridge', 'depot', 'market', 'brew', 'iron', 'mine', 'caves', 'hold', 'cata', 'sporefall', 'abbey', 'garden'];   // the levels in order, down the valley
 const STARTER = { hat: ['gnome', 'stocking'], hattip: ['none', 'pompom'], outfit: ['drifter'], legs: ['denim'], boots: ['work'], gloves: ['bare'], neck: ['none'], shoulder: ['none'], waist: ['belt'], face: ['none'], back: ['none'] };
 const COS_BASE = { hat: 260, hattip: 120, outfit: 520, legs: 260, boots: 220, gloves: 180, neck: 160, shoulder: 240, waist: 200, face: 200, back: 320 };   // as meta.js priced them
 // a piece's worth, for ordering only: its own price, or its place in the list

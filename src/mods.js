@@ -2,7 +2,7 @@
 // at one rank, and can be fitted to as many guns as you like; every gun has its own loadout, in as many slots as
 // clearing levels has opened. Enemies drop spores (the currency) and now and then a mod; a mod you already have comes as
 // a spare copy, which the Mutation Bench recycles into spores. Ranking up costs more spores every rank.
-export const MODS = [
+const ALL_MODS = [
   { id: 'rate', name: 'Fire Rate', stat: 'FireRate', per: 0.06, text: 'fire rate' },
   { id: 'reload', name: 'Reload Speed', stat: 'ReloadSpeed', per: 0.05, text: 'reload speed' },
   { id: 'mag', name: 'Magazine Size', stat: 'MagSize', per: 0.08, text: 'magazine size' },
@@ -90,8 +90,11 @@ export const MODS = [
   { id: 'ult_dur', name: 'Wild Magic: Duration', stat: 'WildDur', per: 0.05, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic duration' },
   { id: 'ult_pow', name: 'Wild Magic: Power', stat: 'WildPower', per: 0.08, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic damage from spell power' },
 ];
+// (NOTES 410) character mods are gone: rings and necklaces do that now (jewels.js). They are only kept here for turning an
+// old save's into jewelry and spores.
+export const MODS = ALL_MODS.filter((m) => !m.body), OLD_BODY_MODS = ALL_MODS.filter((m) => m.body);
 export const KEY_MODS = MODS.filter((m) => m.key), KEY_AT = 12;
-export const GUN_MODS = MODS.filter((m) => !m.body && !m.spell && !m.key), BODY_MODS = MODS.filter((m) => m.body), SPELL_MODS = MODS.filter((m) => m.spell);
+export const GUN_MODS = MODS.filter((m) => !m.spell && !m.key), SPELL_MODS = MODS.filter((m) => m.spell);
 // spell sockets, by the class's level: they open with the class's four spells
 export const SPELL_SLOT_AT = [1, 3, 5, 8];
 export const spellSlots = (clsLv) => SPELL_SLOT_AT.filter((n) => clsLv >= n).length;
@@ -102,11 +105,11 @@ export const dropPool = (cls, region = 99) => MODS.filter((m) => (!m.cls || m.cl
 // the rest of the elements in the Wildwood, trade-offs in the Works, the harder conditions Under the Hill, and in the Rot
 // the ones that pay off a build you already have. Deeper levels drop everything from above too. A mod you own stays yours.
 export const MOD_REGION = [
-  ['rate', 'reload', 'mag', 'crit', 'critx', 'vit', 'move', 'reserve', 'ammodrop', 'armor', 'split', 'pierce', 'heal', 'nadedrop', 'bounce', 'fire', 'fb_size', 'bub_size'],
-  ['ice', 'blood', 'shock', 'eldmg', 'size', 'range', 'speed', 'dur', 'shield', 'evade', 'spellcd', 'fb_pow', 'bub_dur'],
-  ['weaken', 'heavy', 'hair', 'drum', 'light', 'close', 'far', 'head', 'spellpow', 'st_bounce', 'ult_dur'],
-  ['giant', 'still', 'air', 'slide', 'low', 'qdraw', 'holster', 'fb_dot', 'bub_knock'],
-  ['exploit', 'kindle', 'brittle', 'hemo', 'overload', 'sling', 'bloodround', 'adren', 'st_stun', 'ult_pow'],
+  ['rate', 'reload', 'mag', 'crit', 'critx', 'split', 'pierce', 'heal', 'bounce', 'fire', 'fb_size', 'bub_size'],
+  ['ice', 'blood', 'shock', 'eldmg', 'size', 'range', 'speed', 'fb_pow', 'bub_dur'],
+  ['weaken', 'heavy', 'hair', 'dur', 'st_bounce', 'ult_dur'],
+  ['drum', 'light', 'kindle', 'brittle', 'fb_dot', 'bub_knock'],
+  ['exploit', 'hemo', 'overload', 'st_stun', 'ult_pow'],
 ];
 export const REGION_NAME = ['the Vale', 'the Wildwood', 'the Works', 'the Hill', 'the Rot'];
 export const modRegion = (id) => Math.max(0, MOD_REGION.findIndex((L) => L.includes(id)));
@@ -116,9 +119,6 @@ export const pickMod = (L, fav, got) => { const w = L.map((m) => (fav && fav.inc
   for (let i = 0; i < L.length; i++) { r -= w[i]; if (r < 0) return L[i]; } return L[L.length - 1]; };
 // (NOTES 260) a keystone's chance from a kill, on its own roll
 export const keyChance = (E) => (E.isBoss ? 0.15 : E.champion ? 0.1 : E.elite ? 0.004 : 0);
-// character slots, by the class's level: two to start, one more at class levels 5, 10, 15, 20, 30 and 40
-export const BODY_SLOT_AT = [1, 1, 5, 10];   // (NOTES 249) four character mod slots at most (was eight, the last at class level 40)
-export const bodySlots = (clsLv) => BODY_SLOT_AT.filter((n) => clsLv >= n).length;
 // how much a gun's element chance is scaled by: 2.5 shots a second is x1; slower guns more (up to x3), faster less (to x0.1).
 // Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).
 export const ELEM_STAT = { fire: 'ElemFire', ice: 'ElemIce', blood: 'ElemBlood', shock: 'ElemShock' };
@@ -152,8 +152,8 @@ export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all
 export const modCost = (r) => Math.round(100 * Math.pow(1.7, Math.max(1, r) - 1));   // doubled (NOTES 145)
-// (NOTES 320) what a rank up costs for this mod: character mods 2x, Shield and Armor 3x
-export const modCostOf = (id, r) => { const M = modOf(id); return modCost(r) * (M && M.body ? (id === 'shield' || id === 'armor' ? 3 : id === 'spellpow' ? 4 : 2) : 1); };   // (NOTES 321) Spell Focus 4x
+// (NOTES 320) what a rank up costs for this mod (oldBodyCost: what the old character mods cost)
+export const modCostOf = (id, r) => modCost(r), oldBodyCost = (id, r) => modCost(r) * (id === 'shield' || id === 'armor' ? 3 : id === 'spellpow' ? 4 : 2);
 // what a spare copy recycles for: more for a mod that is hard to come by later on (flat for now)
 export const RECYCLE = 40;
 // slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149). How many

@@ -88,7 +88,7 @@ export function gripHandParts(opt = {}) {
   for (const [nm, t] of fingers) {
     const [p, m, d, r] = FING[nm], s = t * L, total = p + m + d;
     const pts = cutRun(run(s, knuckle + 14, r + 0.08, -1), total + 1.0);   // starts inside the palm, so the knuckle rises out of it
-    parts.push({ kind: 'finger', pts, joints: along(pts, [1.0 + p, 1.0 + p + m]), r0: r, r1: r * 0.84 });
+    parts.push({ kind: 'finger', pts, joints: along(pts, [1.0 + p, 1.0 + p + m]), r0: r, r1: r * 0.84, nm });
   }
   if (opt.trigger !== false) {
     // the index: from its knuckle high on the right side, along the frame, in through the guard, its tip on the trigger's face
@@ -99,7 +99,7 @@ export function gripHandParts(opt = {}) {
     const tip2 = add(D2, sub(tip, D));
     const back = add(A, mul(nrm(sub(A, Pj)), 1.0));   // a short run back into the palm
     const pts = [back, A, Pj, D2, tip2];
-    parts.push({ kind: 'finger', pts, joints: along(pts, [1.0, 1.0 + p, 1.0 + p + m]).slice(1), r0: r, r1: r * 0.84 });
+    parts.push({ kind: 'finger', pts, joints: along(pts, [1.0, 1.0 + p, 1.0 + p + m]).slice(1), r0: r, r1: r * 0.84, nm: 'index' });
   }
   // the thumb: its root in the ball of the thumb behind and left, forward along the left of the frame
   if (opt.thumb !== false) {
@@ -175,7 +175,7 @@ export function cupHandParts(held) {
     // start where the palm's knuckle edge is (bottom, just right of centre)
     let i0 = 0; for (let i = 0; i < run.length; i++) if (run[i][1] >= yc + hw * 0.35) { i0 = i; break; }
     const fpts = cutRun(run.slice(Math.max(0, i0 - 3)), total + 1.2);
-    parts.push({ kind: 'finger', pts: fpts, joints: along(fpts, [1.2 + p, 1.2 + p + m]), r0: r, r1: r * 0.84 });
+    parts.push({ kind: 'finger', pts: fpts, joints: along(fpts, [1.2 + p, 1.2 + p + m]), r0: r, r1: r * 0.84, nm });
   }
   // the palm: a broad pad under the handguard, from the heel on the near side to the knuckles under the far side
   const top = H.zB - 0.05, pr = 1.35;   // pr: how far the ball of the thumb sits below the palm's face
@@ -209,7 +209,7 @@ export function fistParts(c, axis, r, up = [0, 0, 1]) {
     // from the knuckle (up and behind the bar), over the top (+w), down the front (+f) and back under (-w)
     for (let k = 0; k <= 300; k += 3) { const a = d2r(152 - k); pts.push(add(add(c, mul(ax, o)), add(mul(f, R * Math.cos(a)), mul(w, R * Math.sin(a))))); }
     const run = cutRun(pts, p + m + d + 0.3);
-    parts.push({ kind: 'finger', pts: run, joints: along(run, [0.3 + p, 0.3 + p + m]), r0: fr, r1: fr * 0.84 });
+    parts.push({ kind: 'finger', pts: run, joints: along(run, [0.3 + p, 0.3 + p + m]), r0: fr, r1: fr * 0.84, nm });
   }
   const carp = at(0.2, -(r + 2.0), -(r + 2.9)), wrist = at(0.1, -(r + 2.5), -(r + 5.6));
   // the back of the hand: two flat slabs side by side from the knuckles down to the heel
@@ -235,7 +235,7 @@ export function clawParts(r) {
   for (const [nm, a] of [['index', 118], ['middle', 62], ['ring', 8], ['pinky', -44]]) {
     const fr = FING[nm][3], k = nm === 'pinky' ? 0.8 : 1;
     const pts = [at(-2.2, a, r + 0.2), at(-0.7, a, r + fr + 0.9), at(1.2 * k, a, r + fr + 0.55), at(2.8 * k, a, r + fr + 0.1), at(3.9 * k, a, r + fr - 0.25)];
-    parts.push({ kind: 'finger', pts, joints: along(pts, [2.5, 4.6 * k]), r0: fr, r1: fr * 0.84 });
+    parts.push({ kind: 'finger', pts, joints: along(pts, [2.5, 4.6 * k]), r0: fr, r1: fr * 0.84, nm });
   }
   { const tr = THUMB[2], a = 206, pts = [at(-2.4, a - 20, r + 0.1), at(-0.9, a, r + tr + 0.8), at(1.0, a, r + tr + 0.4), at(2.6, a, r + tr - 0.1)];
     parts.push({ kind: 'finger', pts, joints: along(pts, [2.2, 4.0]), r0: tr * 1.1, r1: tr * 0.86, thumb: 1 }); }
@@ -430,4 +430,13 @@ export function fingerBands(parts, a0, a1, lift = 0.26) {
   }
   if (mids.length > 1) { mids.sort((u, v) => (u[2] - v[2]) || (u[0] - v[0])); out.push({ kind: 'tube', pts: mids, r0: 0.7, r1: 0.7, bar: 1 }); }
   return out;
+}
+
+// (NOTES 410) where a ring sits on each finger, d along it from where it starts: { index: { p, out, root, r }, ... }. out is
+// the way the back of the finger faces (away from what it is curled round), root the way back to the knuckle.
+export function ringSpots(parts, d = 2.3) {
+  const S = {}; for (const q of parts) { if (q.kind !== 'finger' || !(q.nm || q.thumb)) continue; const P = q.pts, L = P.map((_, i) => (i ? len(sub(P[i], P[i - 1])) : 0)), T = L.reduce((a, b) => a + b, 0);
+    const at = (s) => { let acc = 0; for (let i = 1; i < P.length; i++) { if (acc + L[i] >= s) return add(P[i - 1], mul(sub(P[i], P[i - 1]), (s - acc) / (L[i] || 1))); acc += L[i]; } return P[P.length - 1]; };
+    const j = q.joints || [0.4, 0.7], D = q.thumb ? T * (j[0] * 0.35 + (j[1] || 0.8) * 0.65) : Math.min(d, T * 0.4), p = at(D), a = at(Math.max(0, D - 0.7)), b = at(D + 0.7), root = nrm(sub(a, b)); let c = [0, 0, 0]; for (let k = 0; k <= 8; k++) c = add(c, mul(at(T * k / 8), 1 / 9)); let out = q.thumb ? [0, p[1] < 0 ? -1 : 1, 0.75] : sub(p, c); out = nrm(sub(out, mul(root, dot(out, root)))); S[q.thumb ? 'thumb' : q.nm] = { p, out, root, r: q.r0 }; }
+  return S;
 }

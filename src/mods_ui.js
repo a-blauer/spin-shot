@@ -1,10 +1,10 @@
-// The Mutation Bench (NOTES 112, 114, 116-118): weapon and character mods, as a naturalist's specimen cabinet in the
+// The Mutation Bench (NOTES 112, 114, 116-118): weapon mods and the mage's spell mods, as a naturalist's specimen cabinet in the
 // Mycelarium. On the left, what you can fit mods to: you (your class) and your guns, each with its picture and level.
 // In the middle, the one picked, on the felt: its picture, its level ring, its special, and its sockets. Below, the
 // specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
 import { keepScroll } from './ui_scroll.js';
 import { Meta } from './meta.js';
-import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, BODY_MODS, BODY_SLOT_AT, bodySlots, SPELL_MODS, SPELL_SLOT_AT, spellSlots, XPB, itemPic } from './mods.js';
+import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, SPELL_MODS, SPELL_SLOT_AT, spellSlots, XPB, itemPic } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
 import { modOf, modRegion, REGION_NAME, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARD_GUN_MAX } from './mods.js';
@@ -156,7 +156,7 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // (NOTES 388) the XP balls you hold, each a button that spends one on this gun or class; the training yard shows the same row
 export const xpBallRow = (to) => { const L = to.gun ? Meta.gunLevelInfo(to.gun) : Meta.clsLevelInfo(to.cls), any = [1, 2, 3].some((t) => Meta.xpBalls(t));
   return `<div class="xpb"><b>XP balls</b>${[1, 2, 3].map((t) => { const n = Meta.xpBalls(t), B = XPB[t], sh = to.gun ? B.gun : B.cls, up = Math.round(100 * sh), lv = sh >= 1 ? 1 : 0, gain = lv ? '+1 level' : `+${up}%`; return `<button class="xb${t}" data-xpb="${t}" ${n && L.span ? '' : 'disabled'} title="${B.name}. ${L.span ? `Worth ${lv ? `${lv} level${lv > 1 ? 's' : ''}` : `${up}% of a level`} here.` : 'Already at the top level.'}"><span>${itemPic('xp' + t, 46)}<i>${n}</i></span><small>${L.span ? gain : 'Top'}</small></button>`; }).join('')}${any ? '' : '<p>None yet. Any enemy can drop one. Bosses and champions drop the better ones.</p>'}</div>`; };
-const FAMS_GUN = ['Handling', 'Damage', 'Conditional', 'Trade-off', 'Projectile', 'Effect', 'Element'];
+const FAMS_GUN = ['Handling', 'Damage', 'Trade-off', 'Projectile', 'Effect', 'Element'];
 
 export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
   const lastDps = {}, dDps = {};   // (NOTES 278) the live damage figure: its last value per gun, and the change the last edit made
@@ -168,22 +168,21 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
   const guns = () => { const own = Meta.ownedGuns ? Meta.ownedGuns() : []; return own.length ? own : ['Copperhead']; };
   const pic = (g) => { let u = ''; try { u = thumb ? thumb(g) : ''; } catch (e) { u = ''; } return u ? `<img src="${u}" alt="">` : ''; };
   function render() {
-    if (!mcls || !Meta.classOpen(mcls)) mcls = Meta.cls();   /* (NOTES 269) the class being modded: any unlocked one */
-    const G = guns(), sp = gun === '@spells', me = gun === '@me' || sp, cls = mcls,   /* (NOTES 217) '@spells': the class's spell mods, a second page beside its character mods */
+    // (NOTES 217, 410) '@spells': the mage's spell mods. Character mods are gone; jewelry does that now
+    if (gun[0] === '@' && !Meta.classOpen('mage')) gun = '';
+    const G = guns(), sp = gun[0] === '@', me = sp, cls = mcls = sp ? 'mage' : Meta.cls(),
        K = CLASSES.find((c) => c.id === cls) || { name: cls, hex: '#f2e8d5' };
     if (!me && !G.includes(gun)) gun = (Meta.loadout && Meta.loadout()[0]) || G[0];
-    const LIST = sp ? SPELL_MODS.filter((m) => m.cls === cls) : me ? BODY_MODS : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
-    const CL = Meta.clsLevelInfo(cls), fitted = sp ? Meta.spellModsOn(cls) : me ? Meta.bodyModsOn(cls) : Meta.modsOn(gun), W = me ? null : DATA.weapons.find((w) => w.name === gun), I = me ? null : Meta.gunLevelInfo(gun);
-    const cap = sp ? spellSlots(CL.level) : me ? bodySlots(CL.level) : Meta.gunSlots(gun), top = !me && !I.span, AT = sp ? SPELL_SLOT_AT : me ? BODY_SLOT_AT : SLOT_AT.slice(0, slotCap(W && W.rarity));   // a gun shows only the sockets its rarity can open (NOTES 164)
+    const LIST = sp ? SPELL_MODS.filter((m) => m.cls === cls) : GUN_MODS, owned = Meta.modsOwned().filter((id) => LIST.some((m) => m.id === id));
+    const CL = Meta.clsLevelInfo(cls), fitted = sp ? Meta.spellModsOn(cls) : Meta.modsOn(gun), W = me ? null : DATA.weapons.find((w) => w.name === gun), I = me ? null : Meta.gunLevelInfo(gun);
+    const cap = sp ? spellSlots(CL.level) : Meta.gunSlots(gun), top = !me && !I.span, AT = sp ? SPELL_SLOT_AT : SLOT_AT.slice(0, slotCap(W && W.rarity));   // a gun shows only the sockets its rarity can open (NOTES 164)
     // (NOTES 405) made again: the guns hang on the rack, every mod you have found stands in a jar on the shelves, the gun you are
     // working on lies on the bench with its sockets, and the jar you pick up is written out on the sheet under it.
     let h = '<div class="uk-cab bn"><div class="body">';
     // ---- the rack
-    h += `<div class="rack gkwood"><div class="rtabs"><button class="${me ? '' : 'on'}" data-gun="${esc((Meta.loadout() || G)[0])}">Guns</button><button class="${me ? 'on' : ''}" data-gun="@me" data-cls="${cls}">Classes</button></div>`;
+    h += `<div class="rack gkwood"><div class="rtabs"><button class="${me ? '' : 'on'}" data-gun="${esc((Meta.loadout() || G)[0])}">Guns</button>${Meta.classOpen('mage') ? `<button class="${me ? 'on' : ''}" data-gun="@spells">Spells</button>` : ''}</div>`;
     if (me) {   // (NOTES 269) every unlocked class, each with its own character and spell mods
-    for (const Q of CLASSES) { if (!Meta.classOpen(Q.id)) continue; const QL = Meta.clsLevelInfo(Q.id), on = me && Q.id === cls;
-      h += `<div class="it${on && !sp ? ' on' : ''}" data-cls="${Q.id}" data-gun="@me" tabindex="0" style="--c:${Q.hex}"><div class="pic">${clsArt(Q.id, 44)}</div><div><b>${esc(Q.name)}${Q.id === Meta.cls() ? '<em class="cu">Playing</em>' : ''}</b><small>Class level ${QL.level}  -  ${Meta.bodyModsOn(Q.id).length}/${bodySlots(QL.level)} mods</small><div class="xb"><i style="width:${QL.span ? (100 * QL.into / QL.span).toFixed(1) : 100}%"></i></div></div></div>`;
-      if (on && SPELL_MODS.some((m) => m.cls === Q.id)) h += `<div class="it sub${sp ? ' on' : ''}" data-cls="${Q.id}" data-gun="@spells" tabindex="0" style="--c:${Q.hex}"><div class="pic">${clsArt(Q.id, 36)}</div><div><b>${esc(Q.name)} spells</b><small>${Meta.spellModsOn(Q.id).length}/${spellSlots(QL.level)} spell mods</small></div></div>`; }
+    h += `<h3>The Mage's spells</h3><div class="it on" data-gun="@spells" tabindex="0" style="--c:${K.hex}"><div class="pic">${clsArt(K.id, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${fitted.length}/${cap} spell mods</small></div></div>`;
     } else { const LO = Meta.loadout(), GS = LO.filter((g) => G.includes(g)).concat(G.filter((g) => !LO.includes(g)));   // what you carry first
     for (const g of GS) {
       if (g === GS[0]) h += '<h3>In your loadout</h3>'; else if (GS.indexOf(g) === LO.length) h += '<h3>Your other guns</h3>';
@@ -191,8 +190,8 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
     }
-    { const PR = Meta.presets(cls);   /* (NOTES 265) three presets for this class */
-      h += `<div class="pres"><h3>Loadout sets</h3>${PR.map((P, i) => `<div class="pre${P ? '' : ' none'}" title="${P ? esc(`${P.guns.join(' + ')}. ${P.body.length} character mods.`) : 'Empty'}"><b>${i + 1}</b><small>${P ? esc(P.guns.join(' + ')) : 'Empty'}</small><button data-psave="${i}" title="Save your loadout guns, their mods and keystones, and this class's character and spell mods">Save</button><button data-pload="${i}" ${P ? '' : 'disabled'}>Load</button></div>`).join('')}</div>`; }
+    if (!me) { const PR = Meta.presets(cls);   /* (NOTES 265) three presets for this class */
+      h += `<div class="pres"><h3>Loadout sets</h3>${PR.map((P, i) => `<div class="pre${P ? '' : ' none'}" title="${P ? esc(`${P.guns.join(' + ')}, their mods${P.jw && P.jw.length ? ` and ${P.jw.length} pieces of jewelry` : ''}`) : 'Empty'}"><b>${i + 1}</b><small>${P ? esc(P.guns.join(' + ')) : 'Empty'}</small><button data-psave="${i}" title="Save your loadout guns, their mods and keystones, and the jewelry you have on">Save</button><button data-pload="${i}" ${P ? '' : 'disabled'}>Load</button></div>`).join('')}</div>`; }
     h += '</div><div class="main"><div class="fitcol">';
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5', kid = me ? '' : Meta.keyOn(gun), keyOpen = !me && I.level >= KEY_AT, owns = (id) => Meta.modLevel(id) > 0;
     const all = LIST.concat(me ? [] : KEY_MODS), isKey = (id) => !me && KEY_MODS.some((m) => m.id === id);
@@ -202,7 +201,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'Class lv', { col: '#7fd3ff', size: 74 })}<div><h2 class="gkf">${esc(K.name)}${sp ? ' spells' : ''}</h2><div class="sub">${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'Gun lv', { top, size: 74 })}<div><h2 class="gkf">${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}, ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage, ${top ? 'top level' : `${fmt(Math.ceil(I.span - I.into))} XP to level ${I.level + 1}`}</div>${(() => { const F = sheet && sheet(gun); if (!F) return ''; const v = Math.round(F.dps);   /* (NOTES 278) the live damage figure */
       if (lastDps[gun] !== undefined && lastDps[gun] !== v && lastDps[gun] > 0) dDps[gun] = v / lastDps[gun] - 1; lastDps[gun] = v; const d = dDps[gun];
-      return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class, character mods and jewels. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b class="gkf">${fmt(v)}</b><span>damage a second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}</div>`; })()}</div>`;
+      return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class and your jewelry. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b class="gkf">${fmt(v)}</b><span>damage a second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}</div>`; })()}</div>`;
     h += '</div><div class="rail">';
     const HyL = !me && !sp ? Meta.hybridsOf(gun) : [], o0 = HyL.length;   // (NOTES 301, 313) hybrids hold the first sockets for good
     for (let i = 0; i < AT.length; i++) {
@@ -214,7 +213,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     if (!me) { const KM = kid && modOf(kid);   // (NOTES 260) the keystone socket: one per gun, from gun level KEY_AT
       h += KM ? `<div class="bsk key full${msel === kid ? ' sel' : ''}" data-sel="${kid}" title="${esc(modLine(kid, 1, W))}"><i>${modArt(kid, { glow: false })}</i><b>${esc(KM.name)}</b><button data-key="${kid}" title="Take it out">&times;</button></div>` : keyOpen ? '<div class="bsk key empty" title="A keystone changes how the gun works, at a cost. Champions and bosses drop them."><i>+</i><b>Keystone</b></div>' : `<div class="bsk key lock" title="The keystone socket opens at gun level ${KEY_AT}. A keystone changes how the gun works, at a cost."><i>${ukLock('#a8936e')}</i><b>Level ${KEY_AT}</b></div>`; }
     h += '</div>';
-    if (!sp) h += xpBallRow(me ? { cls } : { gun });
+    if (!sp) h += xpBallRow({ gun });
     if (!me) {
       const sg = SIG[gun.replace(/^Legendary /, '')], ev = Meta.gunEvolved(gun) || sigCore(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
       const AFF_MODS = { Damage: ['dmg', 'heavy'], CritDamage: ['critx'], CritChance: ['crit'], Multishot: ['split'], MagSize: ['mag', 'drum'], ReloadSpeed: ['reload', 'light'], Ricochet: ['bounce'], Pierce: ['pierce'], HeadshotDamage: ['head'], ExplosionRadius: ['range'], }, xk = {};
@@ -242,14 +241,14 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
         h += `<header>${modArt(id, { glow: false })}<div><h2 class="gkf">${esc(M.name)}</h2><small>Rank ${lv} of ${MOD_MAX}${homes.length ? `. Also on ${homes.map(esc).join(', ')}` : ''}</small><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}</div></div></header>`;
         h += `<p>${esc(modLine(id, lv, W))}</p>${max ? '' : `<p class="nx">Next rank: ${esc(modLine(id, lv + 1, W))}</p>`}${likes.has(id) ? `<p class="lk">This gun gets more from it${likes.get(id) > 1 ? ` (x${likes.get(id)})` : ''}.</p>` : ''}${nouse ? `<p class="bad">Does nothing on this gun. ${esc(nouse)}</p>` : ''}`;
         h += `<footer><button class="gkb ${on ? '' : 'red'}" data-fit="${id}" ${blk || full ? 'disabled' : ''} title="${blk ? 'Every copy is on a gun in your loadout. Take one off first, or find another copy.' : home ? `Every copy is in use. Equipping it here takes it off ${esc(home)}.` : ''}">${on ? 'Take it off' : full ? 'No free socket' : blk ? 'All in use' : home ? `Move from ${esc(home)}` : nouse ? 'Equip anyway' : 'Equip'}</button><button class="gkb green" data-up="${id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `Rank up ${ukSpore(17)} ${fmt(c)}`}</button></footer>`;
-        if (on && !me && Meta.canTwin(gun, id)) h += `<button class="rec" data-twin="${id}" title="The Crystal Ring lets one mod sit twice on a gun.">Equip it a second time</button>`;
+        if (on && !me && Meta.canTwin(gun, id)) h += `<button class="rec" data-twin="${id}" title="Your Echo Crystal lets a mod sit twice on a gun.">Equip it a second time</button>`;
         if (spare) h += `<button class="rec" data-rec="${id}">Recycle a spare copy for ${RECYCLE} spores (${spare} spare)</button>`; }
       h += '</div>'; }
     // ---- the shelves: a jar for every mod, by kind; the ones on this gun first
     h += '</div><div class="drawer">';
-    const fams = sp ? ['Spell'] : me ? ['Body', 'Conditional'] : FAMS_GUN, tabs = sp ? [] : me ? fams : fams.concat(['Keystone']), nameF = (F) => (F === 'Body' && me ? 'Character' : F);
+    const fams = sp ? ['Spell'] : FAMS_GUN, tabs = sp ? [] : fams.concat(['Keystone']);
     if (!tabs.includes(famSel)) famSel = '';
-    h += `<div class="fchips">${tabs.length ? ['', ...tabs].map((F) => `<button class="${famSel === F ? 'on' : ''}" data-fam="${F}">${F ? nameF(F) : 'All'}</button>`).join('') : ''}<span>${owned.length} of ${LIST.length} found</span></div>`;
+    h += `<div class="fchips">${tabs.length ? ['', ...tabs].map((F) => `<button class="${famSel === F ? 'on' : ''}" data-fam="${F}">${F || 'All'}</button>`).join('') : ''}<span>${owned.length} of ${LIST.length} found</span></div>`;
     let lost = 0; const deep = [0, 0, 0, 0, 0], jars = [];   // (NOTES 390) what is left to find, by where it starts to drop
     const rank = (M) => (fitted.includes(M.id) ? 0 : owns(M.id) ? (me || !modNote(M.id, W) ? (likes.has(M.id) ? 1 : 2) : 3) : Meta.modFound(M.id) ? 4 : 5);
     const jar = (M, key) => { const lv = Meta.modLevel(M.id), on = key ? kid === M.id : fitted.includes(M.id), nouse = lv && !me && (key ? keyNote(M.id, W) : modNote(M.id, W)), found = lv || Meta.modFound(M.id), can = lv && !key && lv < MOD_MAX && Meta.spores() >= modCostOf(M.id, lv);
@@ -258,19 +257,19 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     if (!me && (!famSel || famSel === 'Keystone')) for (const M of KEY_MODS.slice().sort((a, b) => (owns(b.id) ? 1 : 0) - (owns(a.id) ? 1 : 0))) jars.push(jar(M, true));
     h += `<div class="jrs">${jars.join('')}</div>`;
     if (lost) h += `<p class="left">${lost} more to find. ${sp ? `They drop while you play the ${esc(K.name)}.` : 'Any enemy can drop one. Elites and bosses drop more.'} Where: ${deep.map((n, r) => (n ? `${n} ${r === 0 ? 'on any level' : r === 4 ? 'in the Rot' : `from ${REGION_NAME[r]} down`}` : '')).filter(Boolean).join(', ')}.</p>`;
-    h += `<p class="left">${me ? (sp ? 'Each of these changes one of this class’s own spells. They drop only while you play this class.' : 'Each class has its own set. Ranks are shared.') : 'A mod you own fits every gun at once. Double-click a jar to equip it.'}</p></div></div></div></div>`;
+    h += `<p class="left">${me ? 'Each of these changes one of the Mage’s own spells. They drop only while you play as the Mage.' : 'A mod you own fits every gun at once. Double-click a jar to equip it.'}</p></div></div></div></div>`;
     void W; keepScroll(el, () => { el.innerHTML = h; }); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
   }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('[data-a],[data-up],[data-sel],[data-fit],[data-twin],[data-gun],[data-fam],[data-xpb],[data-rec],[data-key],[data-psave],[data-pload]'); if (!t) { if (e.target === el) close(); return; }
     if (t.dataset.a === 'close') { close(); return; }
     if (t.dataset.gun) { gun = t.dataset.gun; if (t.dataset.cls) mcls = t.dataset.cls; sound('S_UIMove'); }
-    else if (t.dataset.xpb) { const to = gun === '@me' ? { cls: mcls } : { gun }, L0 = to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls); if (Meta.useXpBall(+t.dataset.xpb, to)) { const up = (to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls)) > L0; sound(up ? 'S_LevelUp' : 'S_Upgrade'); flashXp = up ? 'up' : 'on'; } else sound('S_Deny'); }
-    else if (t.dataset.sel) { const again = msel === t.dataset.sel && e.detail >= 2; msel = t.dataset.sel; if (again && t.classList.contains('jr')) { const id = msel, ok = KEY_MODS.some((m) => m.id === id) ? Meta.setKey(gun, id) : gun === '@spells' ? Meta.toggleSpellMod(mcls, id) : gun === '@me' ? Meta.toggleBodyMod(mcls, id) : Meta.toggleMod(gun, id); sound(ok ? 'S_UISelect' : 'S_Deny'); } else sound('S_UIMove'); }
+    else if (t.dataset.xpb) { const to = { gun }, L0 = to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls); if (Meta.useXpBall(+t.dataset.xpb, to)) { const up = (to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls)) > L0; sound(up ? 'S_LevelUp' : 'S_Upgrade'); flashXp = up ? 'up' : 'on'; } else sound('S_Deny'); }
+    else if (t.dataset.sel) { const again = msel === t.dataset.sel && e.detail >= 2; msel = t.dataset.sel; if (again && t.classList.contains('jr')) { const id = msel, ok = KEY_MODS.some((m) => m.id === id) ? Meta.setKey(gun, id) : gun === '@spells' ? Meta.toggleSpellMod(mcls, id) : Meta.toggleMod(gun, id); sound(ok ? 'S_UISelect' : 'S_Deny'); } else sound('S_UIMove'); }
     else if (t.dataset.fam !== undefined) { famSel = t.dataset.fam; sound('S_UIMove'); }
     else if (t.dataset.up) { if (Meta.upgradeMod(t.dataset.up)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.twin) { if (Meta.twinMod(gun, t.dataset.twin)) sound('S_UISelect'); else sound('S_Deny'); }
-    else if (t.dataset.fit) { if (gun === '@spells' ? Meta.toggleSpellMod(mcls, t.dataset.fit) : gun === '@me' ? Meta.toggleBodyMod(mcls, t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
+    else if (t.dataset.fit) { if (gun === '@spells' ? Meta.toggleSpellMod(mcls, t.dataset.fit) : Meta.toggleMod(gun, t.dataset.fit)) sound('S_UISelect'); else sound('S_Deny'); }
     else if (t.dataset.psave) { if (Meta.savePreset(+t.dataset.psave, mcls)) sound('S_UISelect'); }
     else if (t.dataset.pload) { if (Meta.loadPreset(+t.dataset.pload, mcls)) sound('S_Upgrade'); else sound('S_Deny'); }
     else if (t.dataset.key) { if (Meta.setKey(gun, t.dataset.key)) sound('S_UISelect'); else sound('S_Deny'); }

@@ -1,75 +1,124 @@
-// The Jeweler (NOTES 130): Pennywhistle Gemcutter takes the Forge's place. Every level has its own material, dropped
-// rarely by anything killed there (elites more often, the boss nearly always). Materials make rings and amulets; two
-// rings and one amulet are worn at once, by every class. Each changes a rule (NOTES 158).
-//   material: { id, name, level (the level key it drops on), shape (for its picture), hex }
-//   piece:    { id, kind: 'ring' | 'amulet', name, mods: [[stat, value]], text, cost: { material: n }, gold }
-export const MATS = [
-  { id: 'amber', name: 'Harvest Amber', level: 'bramble', shape: 'gem', hex: '#e89a2a' },
-  { id: 'ciderpearl', name: 'Cider Pearl', level: 'orchard', shape: 'pearl', hex: '#f0dca0' },
-  { id: 'grit', name: 'Millstone Grit', level: 'mill', shape: 'nugget', hex: '#9a948a' },
-  { id: 'copper', name: 'Tavern Copper', level: 'inn', shape: 'nugget', hex: '#d9784a' },
-  { id: 'mossagate', name: 'Moss Agate', level: 'oakwoods', shape: 'gem', hex: '#5aa84a' },
-  { id: 'bogpearl', name: 'Bog Pearl', level: 'fen', shape: 'pearl', hex: '#6a8a5a' },
-  { id: 'lanternglass', name: 'Lantern Glass', level: 'lake', shape: 'crystal', hex: '#ffe27a' },
-  { id: 'quartz', name: 'Ridge Quartz', level: 'ridge', shape: 'crystal', hex: '#e8f0ff' },
-  { id: 'coaldiamond', name: 'Coal Diamond', level: 'depot', shape: 'gem', hex: '#3a3a44' },
-  { id: 'brass', name: 'Clockwork Brass', level: 'market', shape: 'ingot', hex: '#e0a83a' },
-  { id: 'hopjade', name: 'Hop Jade', level: 'brew', shape: 'gem', hex: '#9ad86a' },
-  { id: 'slag', name: 'Slag Iron', level: 'iron', shape: 'ingot', hex: '#6a625a' },
-  { id: 'seam', name: 'Seam Copper', level: 'mine', shape: 'crystal', hex: '#e8803a' },
-  { id: 'hum', name: 'Humming Crystal', level: 'caves', shape: 'crystal', hex: '#5fe0ff' },
-  { id: 'gnomesilver', name: 'Gnomesilver', level: 'hold', shape: 'ingot', hex: '#d8dce4' },
-  { id: 'boneopal', name: 'Bone Opal', level: 'cata', shape: 'pearl', hex: '#f0d8e0' },
-  { id: 'garnet', name: 'Spore Garnet', level: 'sporefall', shape: 'gem', hex: '#a8202e' },
-  { id: 'abbeygold', name: 'Abbey Gold', level: 'abbey', shape: 'nugget', hex: '#f0c040' },
-  { id: 'willowtear', name: 'Willow Tear', level: 'garden', shape: 'pearl', hex: '#4a2a5a' },
+// (NOTES 410) Jewelry. Rings and necklaces drop from anything you kill (rarely; bosses often) and Pennywhistle sells a few,
+// a new lot after every level. They took the place of the character mods, of making jewelry and of the materials for it:
+// this is where health, armor and shield come from now, with one small odd rule on the better ones.
+//   A gnome wears rings by the finger: 2 fingers at class level 1, one more every second level, 8 at the most. A big ring
+//   takes two or three fingers. Necklaces: 1, a second at class level 8, a third at the top.
+//   A piece is { u: its own number, b: which one (JEWEL), p: the power of the level it came from (1 to 19), q: polish 0 to 2 }.
+//   The deeper it was found the stronger it is: a Rosehip Band gives 15 health from the first level and 30 from the last.
+import PICS from './jewel_pics.json';
+export const RING_MAX = 8, NECK_MAX = 3, P_TOP = 19;
+export const fingers = (clsLv) => Math.min(RING_MAX, 2 + Math.floor((Math.max(1, clsLv) - 1) / 2)), necks = (clsLv) => (clsLv >= 15 ? 3 : clsLv >= 8 ? 2 : 1);
+export const FINGER_AT = [1, 1, 3, 5, 7, 9, 11, 13], NECK_AT = [1, 8, 15];
+export const TIERS = [{ name: 'Plain', hex: '#d8c8a4' }, { name: 'Fine', hex: '#a8d060' }, { name: 'Charmed', hex: '#62c4ff' }, { name: 'Grand', hex: '#f2bb3c' }, { name: 'Royal', hex: '#ff7a4a' }], POLISH = ['', 'Polished', 'Flawless'], POLISH_K = [1, 1.12, 1.25];
+const J = (id, t, name, s, look, o = {}) => Object.assign({ id, k: id[0] === 'n' ? 'neck' : 'ring', f: id[1] === '2' ? 2 : id[1] === '3' ? 3 : 1, t, name, s, look }, o);
+const HP = (a, b) => ['MaxHealth', a, b], AR = (a, b) => ['Armor', a, b], SH = (a, b) => ['ShieldRegen', a, b];
+// look: metal, band (plain, studs, twist, twig, shell, cog, wide), top (what sits on it), gem colour
+const L = (metal, band, top, gem) => ({ metal, band, top, gem });
+export const JEWELS = [
+  // ---- plain bands: one thing
+  J('r_heart', 0, 'Rosehip Band', [HP(15, 30)], L('copper', 'plain', 'cab', '#c8281c')),
+  J('r_iron', 0, 'Hobnail Band', [AR(6, 14)], L('iron', 'studs', 'none', '#8a8a92')),
+  J('r_ward', 0, 'Dewdrop Band', [SH(8, 18)], L('silver', 'plain', 'drop', '#a8dcf0')),
+  J('r_swift', 0, 'Feather Band', [['MoveSpeed', 0.02, 0.045]], L('silver', 'plain', 'wing', '#f2f2ea')),
+  J('r_hands', 0, 'Thimble Ring', [['ReloadSpeed', 0.05, 0.11]], L('brass', 'studs', 'thimble', '#e0b050')),
+  J('r_match', 0, 'Matchhead Ring', [['SpellPower', 0.06, 0.14]], L('twig', 'twig', 'flame', '#ff8a30')),
+  J('r_clock', 0, 'Clockwork Ring', [['SpellCooldown', 0.03, 0.06]], L('brass', 'cog', 'gear', '#e0a83a')),
+  J('r_casing', 0, 'Shell Casing Ring', [['ReserveAmmo', 0.08, 0.18]], L('brass', 'shell', 'none', '#d9a440')),
+  // ---- fine: two things, a little less of each
+  J('r_hearth', 1, 'Hearthstone Ring', [HP(12, 23), AR(5, 10)], L('gold', 'plain', 'facet', '#e8782a')),
+  J('r_snow', 1, 'Snowmelt Ring', [HP(12, 23), SH(6, 14)], L('silver', 'twist', 'facet', '#8ad4f4')),
+  J('r_tortoise', 1, 'Tortoise Ring', [AR(5, 11), SH(6, 14)], L('brass', 'plain', 'shellback', '#5f7a3a')),
+  J('r_twig', 1, 'Twig Band', [HP(6, 12), ['DashCharges', 1, 1]], L('twig', 'twig', 'leaf', '#7fa63a')),
+  J('r_acorn', 1, 'Acorn Ring', [HP(6, 12), ['ExtraJumps', 1, 1]], L('copper', 'twig', 'acorn', '#a8703a')),
+  J('r_clover', 1, 'Clover Ring', [HP(10, 20), ['BlockChance', 0.02, 0.045]], L('silver', 'plain', 'clover', '#5aa84a')),
+  // ---- charmed: a little health, and a rule of its own (the first nine are the old jeweler's)
+  J('r_copper', 2, 'Coachman’s Band', [HP(8, 16)], L('copper', 'twist', 'facet', '#e89a2a'), { perk: 'swapReload', say: ['The gun you swap to comes up with a round loaded if it was empty', 'The gun you swap to comes up with 2 rounds loaded if it was empty', 'The gun you swap to comes up with 3 rounds loaded if it was empty'] }),
+  J('r_amber', 2, 'Amber Ring', [HP(8, 16)], L('gold', 'plain', 'cab', '#f0a020'), { perk: 'healAmmo', say: ['Healing past full health turns into ammo', 'Healing past full health turns into ammo, 50% more of it', 'Healing past full health turns into ammo, twice as much of it'] }),
+  J('r_moss', 2, 'Moss Ring', [HP(8, 16)], L('iron', 'twist', 'cab', '#5aa84a'), { perk: 'critFree', say: ['A shot that crits gives its round back', 'A shot that crits gives 2 rounds back', 'A shot that crits gives 3 rounds back'] }),
+  J('r_lantern', 2, 'Lantern Ring', [HP(8, 16)], L('brass', 'plain', 'lantern', '#ffd060'), { perk: 'castReload', say: ['Casting a spell reloads your gun, once every 15 s', 'Casting a spell reloads your gun, once every 12 s', 'Casting a spell reloads your gun, once every 9 s'] }),
+  J('r_brass', 2, 'Skipping Stone', [HP(8, 16)], L('iron', 'wide', 'stone', '#7a8a96'), { perk: 'bounceFull', say: ['Bounced shots set off on-hit effects as often as direct ones', 'Bounced shots set off on-hit effects as often as direct ones and deal 15% more', 'Bounced shots set off on-hit effects as often as direct ones and deal 30% more'] }),
+  J('r_jade', 2, 'Sneeze Ring', [HP(8, 16)], L('silver', 'plain', 'spores', '#9ad86a'), { perk: 'contagion', say: ['Fire, frost, bleeding and shock on an enemy that dies jump to the 2 nearest', 'Fire, frost, bleeding and shock on an enemy that dies jump to the 3 nearest', 'Fire, frost, bleeding and shock on an enemy that dies jump to the 4 nearest'] }),
+  J('r_crystal', 2, 'Echo Crystal', [HP(8, 16)], L('silver', 'twist', 'crystal', '#5fe0ff'), { perk: 'twinMod', min: 5, say: ['Each gun can hold one of its mods twice', 'Each gun can hold two of its mods twice', 'Each gun can hold three of its mods twice'] }),
+  J('r_silver', 2, 'Needle’s Eye', [HP(8, 16), ['PierceRamp', 0.15, 0.3]], L('silver', 'plain', 'needle', '#d8dce4'), { say: ['Each enemy a shot goes through makes it stronger for the next'], quiet: 'PierceRamp' }),
+  J('r_garnet', 2, 'Domino Ring', [HP(8, 16)], L('gold', 'wide', 'domino', '#1e1a18'), { perk: 'overkill', min: 4, say: ['Damage left over from a kill carries on to the nearest enemy', 'Damage left over from a kill carries on to the nearest enemy, 25% more of it', 'Damage left over from a kill carries on to the nearest enemy, half as much again'] }),
+  J('r_bramble', 2, 'Bramble Ring', [HP(8, 16), ['Thorns', 40, 90]], L('twig', 'thorns', 'berry', '#5a2a5a'), { quiet: 'Thorns', say: ['Whatever hits you up close is hurt right back, harder on deeper levels'] }),
+  J('r_dandelion', 2, 'Dandelion Ring', [HP(8, 16), ['LandShock', 0.5, 1.1], ['Glide', 1, 1]], L('copper', 'twig', 'puff', '#fbf6e4'), { quiet: 'LandShock Glide', say: ['Hold jump to glide down. Landing from a height blows enemies back'] }),
+  J('r_magpie', 2, 'Magpie Ring', [HP(8, 16), ['PickupRange', 0.6, 1.3]], L('iron', 'plain', 'eye', '#3a6a9a')),
+  J('r_hare', 2, 'March Hare Ring', [HP(8, 16), ['KillRush', 0.03, 0.055]], L('copper', 'plain', 'ears', '#e8d8b8'), { quiet: 'KillRush', say: ['Each kill makes you a little faster for 5 s, up to five times'] }),
+  J('r_smoke', 2, 'Smoke Ring', [HP(8, 16), ['DashGuard', 0.2, 0.4]], L('smoke', 'smoke', 'none', '#b8b4b0')),
+  J('r_badger', 2, 'Badger Ring', [HP(8, 16), ['ProxDamage', 0.35, 0.8]], L('iron', 'wide', 'claws', '#f2f2ea')),
+  J('r_hawk', 2, 'Hawk Ring', [HP(8, 16), ['RangeDamage', 0.4, 0.9]], L('gold', 'plain', 'wing', '#b8763a')),
+  J('r_lark', 2, 'Lark Ring', [HP(8, 16), ['AltDamage', 0.35, 0.8]], L('silver', 'plain', 'wing', '#6ab0e8')),
+  J('r_weasel', 2, 'Weasel Ring', [HP(8, 16), ['SpeedBonus', 0.35, 0.8]], L('copper', 'twist', 'tail', '#c86a2a')),
+  J('r_bear', 2, 'Sore Bear Ring', [HP(8, 16), ['HurtDamage', 0.45, 1.0]], L('iron', 'wide', 'claws', '#8a3020')),
+  J('r_heron', 2, 'Heron Ring', [HP(8, 16), ['StillBuild', 0.3, 0.7]], L('silver', 'plain', 'reeds', '#6a9ab0')),
+  J('r_stag', 2, 'Stag Ring', [HP(8, 16), ['EliteDamage', 0.12, 0.28], ['BossDamage', 0.12, 0.28]], L('brass', 'plain', 'antlers', '#c8a878')),
+  J('r_owl', 2, 'Owl Ring', [HP(8, 16), ['HeadshotDamage', 0.15, 0.35]], L('brass', 'plain', 'eyes', '#ffb030')),
+  J('r_fox', 2, 'Fox Ring', [HP(8, 16), ['SwapSpeed', 0.2, 0.45], ['QuickDraw', 0.06, 0.14]], L('copper', 'plain', 'ears', '#e8782a')),
+  J('r_robin', 2, 'Robin Ring', [HP(8, 16), ['SpellSling', 0.1, 0.22]], L('gold', 'plain', 'cab', '#d9541e')),
+  J('r_mole', 2, 'Mole Ring', [HP(8, 16), ['HolsterMod', 0.7, 1.6]], L('iron', 'studs', 'shellback', '#4a4038')),
+  J('r_ember', 2, 'Ember Ring', [HP(8, 16), ['BlastBurn', 0, 0], ['Adrenaline', 0.15, 0.32]], L('blackiron', 'plain', 'ember', '#ff5a20')),
+  // ---- grand: two fingers
+  J('r2_toad', 3, 'Twin Toadstools', [HP(32, 60), ['HealthRegen', 0.6, 1.6]], L('gold', 'double', 'toadstools', '#d2392b'), { min: 3 }),
+  J('r2_bridge', 3, 'Troll Bridge', [AR(15, 28), HP(8, 16), ['Bulwark', 1, 1]], L('stone', 'double', 'bridge', '#8f887c'), { min: 3, quiet: 'Bulwark', say: ['Once every 10 s a blow does nothing, and throws back everything near you'] }),
+  J('r2_specs', 3, 'Spectacle Ring', [HP(13, 25), ['CritChance', 0.04, 0.08], ['HeadshotDamage', 0.2, 0.42]], L('gold', 'double', 'specs', '#bfe6f0'), { min: 3 }),
+  J('r2_bellows', 3, 'Forge Bellows', [HP(13, 25), ['SpellPower', 0.12, 0.26], ['SpellCooldown', 0.05, 0.1]], L('brass', 'double', 'bellows', '#a8502a'), { min: 3 }),
+  J('r2_moon', 3, 'Moon and Pond', [SH(20, 38), ['Overheal', 25, 50]], L('silver', 'double', 'moon', '#8ad4f4'), { min: 3, quiet: 'Overheal', say: ['Healing past full health becomes a little extra shield'] }),
+  // ---- royal: three fingers, from the deep and mostly from bosses
+  J('r3_stag', 4, 'The Great Stag', [HP(46, 84), AR(13, 25), ['HitCap', 0.4, 0.4]], L('gold', 'triple', 'bigantlers', '#c8281c'), { min: 8, quiet: 'HitCap', say: ['No single hit can take more than 40% of your max health'] }),
+  J('r3_wyrm', 4, 'The Wyrm’s Row', [HP(32, 58), ['EliteBlast', 1, 1.6], ['EliteDamage', 0.12, 0.26]], L('blackiron', 'triple', 'wyrm', '#ff6a20'), { min: 8, quiet: 'EliteBlast', say: ['Elites you kill go up in a blast'] }),
+  J('r3_court', 4, 'The Mushroom Court', [HP(28, 50), SH(20, 40), ['BlockChance', 0.04, 0.08]], L('gold', 'triple', 'court', '#d2392b'), { min: 8 }),
+  // ---- necklaces
+  J('n_heart', 1, 'Rosehip Locket', [HP(26, 52)], L('gold', 'chain', 'heart', '#c8281c')),
+  J('n_iron', 1, 'Hobnail Gorget', [AR(11, 24)], L('iron', 'heavy', 'shield', '#8a8a92')),
+  J('n_dew', 1, 'Dewdrop Necklace', [SH(15, 32)], L('silver', 'beads', 'drop', '#a8dcf0')),
+  J('n_vale', 2, 'Horseshoe Necklace', [HP(16, 32)], L('iron', 'cord', 'horseshoe', '#b8b8c0'), { perk: 'killQ', say: ['Every kill takes 0.5 s off your Q', 'Every kill takes 0.75 s off your Q', 'Every kill takes 1 s off your Q'] }),
+  J('n_wood', 2, 'Four Seasons', [HP(16, 32)], L('twig', 'cord', 'leaves', '#7fa63a'), { perk: 'spellElems', say: ['Your spells can set off your gun’s element mods', 'Your spells can set off your gun’s element mods, more often', 'Your spells can set off your gun’s element mods, much more often'] }),
+  J('n_works', 2, 'Cartridge String', [HP(16, 32)], L('brass', 'cord', 'cartridges', '#d9a440'), { perk: 'killRounds', say: ['Every gun kill puts a round or more back in the magazine', 'Every gun kill puts rounds back in the magazine, a quarter more of them', 'Every gun kill puts rounds back in the magazine, half as many again'] }),
+  J('n_hill', 2, 'Hill Crystal', [HP(16, 32)], L('silver', 'chain', 'crystal', '#5fe0ff'), { perk: 'spellCrit', min: 4, say: ['Your spells can crit', 'Your spells can crit, and those crits hit 25% harder', 'Your spells can crit, and those crits hit 50% harder'] }),
+  J('n_rot', 2, 'Hourglass Necklace', [HP(16, 32)], L('gold', 'chain', 'hourglass', '#e8c078'), { perk: 'spellKillCd', min: 4, say: ['Every spell kill takes 0.5 s off your spells', 'Every spell kill takes 0.75 s off your spells', 'Every spell kill takes 1 s off your spells'] }),
+  J('n_candle', 2, 'Last Candle', [HP(16, 32), ['SecondWind', 0.25, 0.42]], L('brass', 'chain', 'candle', '#fff0c0'), { quiet: 'SecondWind', say: ['Once a level, dropping below a quarter health gives a good part of it back'] }),
+  J('n_bell', 2, 'Cowbell', [HP(16, 32), ['OpenerStun', 0.3, 0.55], ['FullHealthDamage', 0.1, 0.22]], L('brass', 'cord', 'bell', '#d9a440'), { quiet: 'OpenerStun', say: ['Your first hit on a fresh enemy staggers it'] }),
+  J('n_egg', 2, 'Robin’s Egg', [HP(16, 32), ['HealBoost', 0.15, 0.32], ['HealthRegen', 0.4, 1.0]], L('twig', 'cord', 'egg', '#7ad0d0')),
+  J('n_lode', 2, 'Lodestone', [HP(16, 32), ['PickupRange', 0.5, 1.1], ['AmmoDrops', 0.4, 1.0]], L('iron', 'heavy', 'magnet', '#c8281c')),
+  J('n_king', 4, 'Collar of the Old Hold', [HP(36, 72), AR(11, 21), SH(11, 22)], L('gold', 'heavy', 'collar', '#c8281c'), { min: 8 }),
 ];
-export const MAT = Object.fromEntries(MATS.map((m) => [m.id, m]));
-export const matOfLevel = (key) => MATS.find((m) => m.level === key) || null;
-// drop chances per kill on a material's own level
-export const matChance = (E) => (E.isBoss ? 0.1 : E.champion ? 0.04 : E.elite ? 0.006 : 0.0003);   // (NOTES 252) halved: they were too common; (NOTES 294) 60% fewer again
-// NOTES 158: every piece changes a rule instead of adding a number (the user: rings and amulets make new synergies).
-// `perk` is what the game asks for (Player.jewel(perk)); `mods` is left for the one that is also a stat.
-const P = (id, kind, name, perk, text, cost, gold, metal, gem, mods = []) => ({ id, kind, name, perk, mods, text, cost, gold, metal, gem });
-export const PIECES = [
-  // (NOTES 211) the cheap rings: a small plain buff each, made from a few of the first levels' materials, for a new gnome
-  // who cannot afford a rule-changer yet. No perk: they are their stat.
-  P('r_twig', 'ring', 'Twig Band', '', 'One more dash.', { amber: 3 }, 300, 'copper', 'amber', [['DashCharges', 1]]),
-  P('r_acorn', 'ring', 'Acorn Ring', '', 'One more jump in the air.', { ciderpearl: 3 }, 300, 'copper', 'ciderpearl', [['ExtraJumps', 1]]),
-  P('r_pebble', 'ring', 'Pebble Ring', '', '+15 max health.', { grit: 3 }, 250, 'steel', 'grit', [['MaxHealth', 15]]),
-  P('r_tin', 'ring', 'Tin Ring', '', '+5% movement speed.', { copper: 3 }, 250, 'steel', 'copper', [['MoveSpeed', 0.05]]),
-  P('r_thimble', 'ring', 'Thimble Ring', '', '+8% reload speed.', { amber: 2, grit: 2 }, 300, 'brass', 'grit', [['ReloadSpeed', 0.08]]),
-  P('r_button', 'ring', 'Button Ring', '', '+10 armor.', { ciderpearl: 2, copper: 2 }, 300, 'brass', 'copper', [['Armor', 10]]),
-  P('r_copper', 'ring', 'Copper Band', 'swapReload', 'The gun you swap to comes up with one round in the magazine if it was empty.', { copper: 6, grit: 4 }, 800, 'copper', 'amber'),
-  P('r_amber', 'ring', 'Amber Ring', 'healAmmo', 'Healing past full health turns into ammo for the gun in your hand.', { amber: 6, ciderpearl: 4 }, 800, 'brass', 'amber'),
-  P('r_moss', 'ring', 'Moss Ring', 'critFree', 'A shot that crits gives its round back.', { mossagate: 6, bogpearl: 4 }, 1200, 'steel', 'mossagate'),
-  P('r_lantern', 'ring', 'Lantern Ring', 'castReload', 'Casting a spell reloads the gun in your hand. Once every 15 seconds.', { lanternglass: 6, quartz: 4 }, 1200, 'brass', 'lanternglass'),
-  P('r_brass', 'ring', 'Brass Ring', 'bounceFull', 'Bounces set off your gun\'s on-hit effects as often as a direct hit does.', { brass: 6, coaldiamond: 4 }, 1800, 'brass', 'coaldiamond'),
-  P('r_jade', 'ring', 'Jade Ring', 'contagion', 'When a burning, chilled, bleeding or shocked enemy dies, what it had spreads to the two nearest.', { hopjade: 6, slag: 4 }, 1800, 'steel', 'hopjade'),
-  P('r_crystal', 'ring', 'Crystal Ring', 'twinMod', 'Each gun can hold one of its mods twice.', { hum: 6, seam: 4 }, 2400, 'silver', 'hum'),
-  P('r_silver', 'ring', 'Gnomesilver Ring', 'pierceRamp', 'Each enemy a shot goes through makes it 15% stronger for the next.', { gnomesilver: 6, boneopal: 4 }, 2400, 'silver', 'boneopal', [['PierceRamp', 0.15]]),
-  P('r_garnet', 'ring', 'Garnet Ring', 'overkill', 'Damage left over from a kill carries on to the nearest enemy.', { garnet: 6, abbeygold: 4 }, 3000, 'gold', 'garnet'),
-  P('a_vale', 'amulet', 'Vale Amulet', 'killQ', 'Every kill takes half a second off your Q.', { amber: 4, ciderpearl: 4, grit: 4, copper: 4 }, 1600, 'brass', 'ciderpearl'),
-  P('a_wood', 'amulet', 'Wildwood Amulet', 'spellElems', 'Your spells can set off your gun\'s element mods when they hit.', { mossagate: 4, bogpearl: 4, lanternglass: 4, quartz: 4 }, 2400, 'steel', 'mossagate'),
-  P('a_works', 'amulet', 'Works Amulet', 'killRounds', 'Every kill with a gun puts rounds back in its magazine: one for every 15 it holds. A small magazine has a chance of one.', { coaldiamond: 4, brass: 4, hopjade: 4, slag: 4 }, 3200, 'brass', 'hopjade'),
-  P('a_hill', 'amulet', 'Hill Amulet', 'spellCrit', 'Your spells can crit, using your crit chance and crit damage.', { seam: 4, hum: 4, gnomesilver: 4, boneopal: 4 }, 4000, 'silver', 'hum'),
-  P('a_rot', 'amulet', 'Rot Amulet', 'spellKillCd', 'Every kill made by a spell takes half a second off your spells\' cooldowns.', { garnet: 4, abbeygold: 4, willowtear: 6 }, 5000, 'gold', 'willowtear'),
-];
-export const PIECE = Object.fromEntries(PIECES.map((p) => [p.id, p]));
-// (NOTES 281) ranks: a piece goes from rank 1 to 3 with more of its own materials (its cost again for rank 2, twice it
-// for rank 3) and spores (half again its price, then three times it). A plain ring's numbers grow (x1.5, x2; one more
-// dash or jump at rank 3, and at rank 2 a faster dash or a higher jump); a rule-changer does its thing harder: RANK_UP.
-export const JEWEL_MAX = 3;
-export const rankCost = (P, r) => ({ mats: Object.fromEntries(Object.entries(P.cost).map(([m, n]) => [m, n * (r >= 2 ? 2 : 1)])), gold: Math.round(P.gold * (r >= 2 ? 3 : 1.5)) });   // to go from rank r to r + 1
-const COUNT = { DashCharges: ['DashCooldown', 0.2], ExtraJumps: ['JumpPower', 0.15] };
-export const rankMods = (P, r) => { const out = []; for (const [k, v] of P.mods) { if (COUNT[k]) { out.push([k, v + (r >= 3 ? 1 : 0)]); if (r >= 2) out.push(COUNT[k]); } else out.push([k, v * (r >= 3 ? 2 : r >= 2 ? 1.5 : 1)]); } return out; };
-// what ranks 2 and 3 do, by perk (and the plain rings by their stat), in words
-export const RANK_UP = {
-  swapReload: ['two rounds', 'three rounds'], healAmmo: ['50% more ammo', 'twice as much ammo'], critFree: ['two rounds back', 'three rounds back'],
-  castReload: ['every 12 seconds', 'every 9 seconds'], bounceFull: ['and bounces deal 15% more damage', 'and bounces deal 30% more damage'], contagion: ['to the three nearest', 'to the four nearest'],
-  twinMod: ['two mods may each sit twice', 'three mods may each sit twice'], pierceRamp: ['22% stronger', '30% stronger'], overkill: ['and 25% more of it', 'and half as much again'],
-  killQ: ['three quarters of a second', 'a whole second'], spellElems: ['three times in four', 'every time'], killRounds: ['one for every 12 it holds', 'one for every 10 it holds'],
-  spellCrit: ['crits hit 25% harder', 'crits deal 50% more damage'], spellKillCd: ['three quarters of a second', 'a whole second'],
-};
-export const rankLine = (P, r) => { if (r < 2) return ''; if (P.perk && RANK_UP[P.perk]) return RANK_UP[P.perk][r - 2]; const M = rankMods(P, r); return M.map(([k, v]) => `${k} ${v < 1 && v > 0 ? '+' + Math.round(v * 100) + '%' : '+' + Math.round(v * 100) / 100}`).join(', '); };
-export const jewelPic = (id, size = 64) => `<img class="jwpic" src="ui/items/${id}.webp" alt="" width="${size}" height="${size}" draggable="false">`;
+export const JEWEL = Object.fromEntries(JEWELS.map((j) => [j.id, j]));
+export const depthK = (p) => Math.max(0, Math.min(1, ((p || 1) - 1) / (P_TOP - 1))), rankOf = (p) => (p < 7 ? 1 : p < 13 ? 2 : 3);
+const FLAT = new Set(['MaxHealth', 'Armor', 'ShieldRegen', 'Thorns', 'Overheal']), ONE = new Set(['DashCharges', 'ExtraJumps', 'Glide', 'Bulwark']);
+// what a piece adds: [[stat, value]]
+export const jewelStats = (it) => { const B = JEWEL[it.b]; if (!B) return []; const k = depthK(it.p), m = POLISH_K[it.q || 0]; return B.s.filter(([, a, b]) => a || b).map(([st, a, b]) => { const v = (a + (b - a) * k) * (ONE.has(st) || st === 'HitCap' ? 1 : m); return [st, FLAT.has(st) ? Math.round(v) : v]; }); };
+const pc = (v) => `${Math.round(v * 100)}%`, NAMES = { MaxHealth: (v) => `+${v} max health`, Armor: (v) => `+${v} armor`, ShieldRegen: (v) => `+${v} shield`, MoveSpeed: (v) => `+${(v * 100).toFixed(1).replace('.0', '')}% movement speed`, ReloadSpeed: (v) => `+${pc(v)} reload speed`, SpellPower: (v) => `+${pc(v)} spell damage`, SpellCooldown: (v) => `${pc(v)} shorter spell cooldowns`, ReserveAmmo: (v) => `+${pc(v)} ammo reserves`, DashCharges: () => 'One more dash', ExtraJumps: () => 'One more jump in the air', BlockChance: (v) => `${(v * 100).toFixed(1).replace('.0', '')}% chance to shrug off a hit`, PickupRange: (v) => `Pick things up from ${pc(v)} farther away`,
+  DashGuard: (v) => `${pc(v)} less damage for 1.5 s after a dash`, ProxDamage: (v) => `Up to +${pc(v)} damage, the closer the enemy`, RangeDamage: (v) => `Up to +${pc(v)} damage, the farther the enemy`, AltDamage: (v) => `Up to +${pc(v)} damage, the higher you are above the enemy`, SpeedBonus: (v) => `Up to +${pc(v)} damage, the faster you move`, HurtDamage: (v) => `Up to +${pc(v)} damage, the lower your health`, StillBuild: (v) => `Up to +${pc(v)} damage as you stand still`, EliteDamage: (v) => `+${pc(v)} damage to elites`, BossDamage: (v) => `+${pc(v)} damage to bosses`, HeadshotDamage: (v) => `+${pc(v)} headshot damage`, SwapSpeed: (v) => `Swap guns ${pc(v)} faster`, QuickDraw: (v) => `+${pc(v)} damage just after a swap`, SpellSling: (v) => `+${pc(v)} gun damage for 3 s after you cast a spell`, HolsterMod: (v) => `The gun you are not holding reloads itself${v > 1 ? ', quickly' : ''}`, Adrenaline: (v) => `+${pc(v)} fire rate for 3 s after you are hit`, HealthRegen: (v) => `+${v.toFixed(1)} health a second`, CritChance: (v) => `+${pc(v)} crit chance`, HealBoost: (v) => `+${pc(v)} healing`, AmmoDrops: (v) => `+${pc(v)} ammo drops`, FullHealthDamage: (v) => `+${pc(v)} damage to enemies at full health` };
+// the same in words, the rule last
+export const jewelLines = (it) => { const B = JEWEL[it.b]; if (!B) return []; const quiet = (B.quiet || '').split(' '), out = jewelStats(it).filter(([s]) => NAMES[s] && !quiet.includes(s)).map(([s, v]) => NAMES[s](v)); if (B.say) out.push(B.say[Math.min(B.say.length - 1, B.perk ? rankOf(it.p) - 1 : 0)]); return out; };
+export const jewelName = (it) => { const B = JEWEL[it.b]; return B ? `${it.q ? POLISH[it.q] + ' ' : ''}${B.name}` : '?'; };
+export const jewelWorth = (it) => { const B = JEWEL[it.b]; return Math.round([320, 640, 1300, 2700, 5200][B.t] * (B.k === 'neck' ? 1.25 : 1) * (1 + 0.11 * ((it.p || 1) - 1)) * [1, 1.25, 1.6][it.q || 0] / 10) * 10; };
+export const jewelSale = (it) => Math.round(jewelWorth(it) * 0.16 / 5) * 5;
+// ---- where they come from
+// about one and a half pieces a level (a level is about 585 enemies, one in twelve an elite; a longer level counts each kill less)
+export const jewelChance = (E) => (E.isBoss ? 0.75 : E.champion ? 0.15 : E.elite ? 0.015 : E.swarm ? 0.0004 : 0.0013);
+const W_T = { low: [54, 27, 16, 3, 0], elite: [34, 32, 27, 6, 1], boss: [6, 22, 44, 20, 8], shop: [24, 30, 33, 11, 2] };
+// two pieces that turn up more often on this level (its number, 1 up): shown on the Play page
+export const levelJewels = (n) => { const L = JEWELS.filter((j) => j.t === 1 || j.t === 2), a = L[((n - 1) * 2) % L.length], b = L[((n - 1) * 2 + 1) % L.length], ok = (j) => ((j.min || 1) <= n ? j : JEWEL.r_hearth); return [...new Set([ok(a), ok(b)])]; };
+export function rollJewel(power, from = 'low', r = Math.random, fav = null) {
+  const p = Math.max(1, Math.min(P_TOP, Math.round(power + (r() < 0.25 ? 1 : 0)))), W = W_T[from] || W_T.low, neck = r() < 0.24;
+  const pool = JEWELS.filter((j) => (j.k === 'neck') === neck && (j.min || 1) <= p); let tot = 0; const n = {}; for (const j of pool) n[j.t] = (n[j.t] || 0) + 1; const w = (j) => W[j.t] / n[j.t] * (fav && fav.includes(j.id) ? 5 : 1); for (const j of pool) tot += w(j);
+  let q = r() * tot, B = pool[0]; for (const j of pool) { q -= w(j); if (q <= 0) { B = j; break; } }
+  const s = r(); return { b: B.id, p, q: s < 0.03 ? 2 : s < 0.17 ? 1 : 0 };
+}
+// its picture, a cell of the sheet ui/jewels.webp (tools/menu_art/jewel_sheets.py); jewelTop: the ring as it lies on a hand
+export const jewelPic = (id, cls = '') => { const k = PICS.pic[id] | 0; return `<i class="jwpic ${cls}" style="background-position:${100 * (k % PICS.cols) / (PICS.cols - 1)}% ${100 * Math.floor(k / PICS.cols) / (PICS.rows - 1)}%"></i>`; };
+export const jewelCell = (id) => { const k = PICS.pic[id] | 0; return [k % PICS.cols, Math.floor(k / PICS.cols), PICS.cols, PICS.rows]; };
+export const jewelTop = (id) => { const T = PICS.top[id]; return T ? `background:url(ui/jewels_top.webp) ${100 * T[0] / (PICS.tw - T[2])}% ${100 * T[1] / (PICS.th - PICS.h)}% / ${100 * PICS.tw / T[2]}% ${100 * PICS.th / PICS.h}%;aspect-ratio:${T[2]}/${PICS.h}` : ''; };
+export const FINGER_XY = PICS.at;
+export const statLine = (s, v) => (NAMES[s] ? NAMES[s](FLAT.has(s) ? Math.round(v) : v) : '');
+
+// ---- what an old save's things become (see Meta.load): the pieces made before this keep their rule (their rank picks how
+// strong), a character mod becomes the ring that does the same
+export const OLD_PIECE = { r_pebble: 'r_heart', r_tin: 'r_swift', r_thimble: 'r_hands', r_button: 'r_iron', a_vale: 'n_vale', a_wood: 'n_wood', a_works: 'n_works', a_hill: 'n_hill', a_rot: 'n_rot' };
+export const OLD_BODY = { close: 'r_badger', far: 'r_hawk', air: 'r_lark', slide: 'r_weasel', low: 'r_bear', still: 'r_heron', giant: 'r_stag', head: 'r_owl', vit: 'r_heart', shield: 'r_ward', armor: 'r_iron', move: 'r_swift', evade: 'r_clover', reserve: 'r_casing', ammodrop: 'n_lode', nadedrop: '', qdraw: 'r_fox', sling: 'r_robin', bloodround: '', holster: 'r_mole', adren: 'r_ember', spellcd: 'r_clock', spellpow: 'r_match' };
+export const OLD_MAT = 60, STOCK = 6;   // spores for each old material; pieces on the counter
+export const rerollCost = (power, n) => Math.round(120 * (1 + 0.12 * (Math.max(1, power) - 1)) * (1 + 0.6 * n) / 10) * 10;
+// n pieces for the counter, no two alike
+export const jewelStock = (power, n = STOCK, r = Math.random) => { const out = []; for (let i = 0; i < 200 && out.length < n; i++) { const it = rollJewel(power, 'shop', r); if (!out.some((q) => q.b === it.b)) out.push(it); } return out.sort((a, b) => JEWEL[a.b].t - JEWEL[b.b].t); };

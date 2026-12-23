@@ -1,15 +1,17 @@
-// Loot on the ground (NOTES 143). A mod, a jeweler's material, a piece of clothing, a Myconid Binding or a Psiloshard
+// Loot on the ground (NOTES 143). A mod, a ring or necklace, a piece of clothing, a Myconid Binding or a Psiloshard
 // now falls where the enemy died as a floating picture in a column of its colour; walk over it to take it. Anything
 // still lying there is gathered up when you leave the level. Taking one shows a card with its picture and its name.
 import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
 import { modOf, XPB } from './mods.js';
+import { JEWEL, TIERS, jewelLines, jewelName, jewelPic, jewelCell } from './jewels.js';
+import { injectJewelCss } from './jeweler_ui.js';
 
 // what each kind looks like and what its card says
-export const LOOT_HUE = { mod: '#8affc1', mat: '#ffcf7a', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff' };
-const PIC = { mod: (L) => `ui/mods/${L.id}.webp`, mat: (L) => `ui/items/${L.id}.webp`, bind: () => 'ui/items/binding.webp', shard: () => 'ui/items/shard.webp', xp: (L) => `ui/items/xp${L.id}.webp` };
-export const lootHue = (L) => (L.kind === 'xp' ? XPB[L.id].hue : LOOT_HUE[L.kind]);
+export const LOOT_HUE = { mod: '#8affc1', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff' };
+const PIC = { mod: (L) => `ui/mods/${L.id}.webp`, jewel: () => 'ui/jewels.webp', bind: () => 'ui/items/binding.webp', shard: () => 'ui/items/shard.webp', xp: (L) => `ui/items/xp${L.id}.webp` };
+export const lootHue = (L) => (L.kind === 'xp' ? XPB[L.id].hue : L.kind === 'jewel' ? TIERS[JEWEL[L.it.b].t].hex : LOOT_HUE[L.kind]);
 export const lootPic = (L) => (PIC[L.kind] ? PIC[L.kind](L) : clothesPic());
 
 // clothing has no picture file: a hat on a hanger in a soft pink disc, drawn once
@@ -23,10 +25,11 @@ function clothesPic() {
 }
 
 // ---- the thing in the world: the picture, always facing you
-const TEX = new Map(), GEO = new THREE.PlaneGeometry(1, 1), LOADER = new THREE.TextureLoader();
+const GEOJ = new Map(), TEX = new Map(), GEO = new THREE.PlaneGeometry(1, 1), LOADER = new THREE.TextureLoader();
 export function lootMesh(L) {
   const url = lootPic(L);
   if (!TEX.has(url)) { const t = LOADER.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TEX.set(url, t); }
+  if (L.kind === 'jewel') { const [cx, cy, nx, ny] = jewelCell(L.it.b), k = 'jw' + L.it.b; if (!GEOJ.has(k)) { const g = GEO.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (cx + uv.getX(i)) / nx, 1 - (cy + 1 - uv.getY(i)) / ny); GEOJ.set(k, g); } const m = new THREE.Mesh(GEOJ.get(k), new THREE.MeshBasicMaterial({ map: TEX.get(url), transparent: true, alphaTest: 0.25, depthWrite: false })); m.renderOrder = 3; return m; }
   const m = new THREE.Mesh(GEO, new THREE.MeshBasicMaterial({ map: TEX.get(url), transparent: true, alphaTest: 0.25, depthWrite: false }));
   m.renderOrder = 3; return m;
 }
@@ -43,7 +46,9 @@ export function grantLoot(P, L) {
     }
     if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod. Equip it at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 1.1); }
     else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate. Recycle it for spores at the Mutation Bench.'); P.play('S_Part', 0.7); }
-  } else if (L.kind === 'mat') { Meta.addMat(L.id); (P.matsRun = P.matsRun || []).push(L.id); pop(L, L.name, 'For the Jeweler.'); P.play('S_Part', 0.8, 1.2); }
+  } else if (L.kind === 'jewel') {   /* (NOTES 410) straight on if there is a free finger */
+    const R = Meta.addJewel(L.it), t = JEWEL[L.it.b].t; if (!R) return; (P.jwRun = P.jwRun || []).push(R.it); if (R.on) { const m0 = P.maxHealth; P.recompute(); if (P.maxHealth > m0) P.health += P.maxHealth - m0; }   /* it shows on your hands from the next time you swap guns */
+    pop(L, L.name, `${jewelLines(R.it).join('. ')}. ${R.on ? 'You put it on.' : 'It is in your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
   else if (L.kind === 'cos') {
     const [sl, id] = L.id.split(':');
     if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New look. Wear it from the Dressing Porch.', window.__cosPic ? window.__cosPic(sl, id) : null); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself, on your own gnome */
@@ -61,7 +66,7 @@ function pop(L, name, line, pic) {
   if (!box) { box = document.createElement('div'); box.id = 'lootpop'; document.body.appendChild(box); }
   const hue = lootHue(L) || '#f4e4be', el = document.createElement('div');
   el.className = 'lp'; el.style.setProperty('--hue', hue);
-  el.innerHTML = `<img src="${pic || lootPic(L)}" alt=""><div><b></b><span></span></div>`;
+  if (L.kind === 'jewel') injectJewelCss(); el.innerHTML = `${L.kind === 'jewel' ? jewelPic(L.it.b) : `<img src="${pic || lootPic(L)}" alt="">`}<div><b></b><span></span></div>`;
   if (pic) el.querySelector('img').style.cssText = 'width:92px;height:110px;background:radial-gradient(circle at 50% 45%, rgba(90,66,80,0.9), rgba(30,20,13,0.2) 72%)';   // big enough to see what it is
   el.querySelector('b').textContent = name; el.querySelector('span').textContent = line;
   box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();

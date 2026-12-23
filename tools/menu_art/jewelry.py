@@ -1,8 +1,9 @@
 # (NOTES 410) every ring and necklace, for its picture: jewelry.py [ids] -> parts/jw/<id>.png
 import sys; sys.path.insert(0, '/home/claude/dmh-web/tools/menu_art'); from kit import *; import json
-ALL = json.load(open(HERE + '/jewels.json')); ONLY = sys.argv[1].split(',') if len(sys.argv) > 1 else None; os.makedirs(HERE + '/parts/jw', exist_ok=True)
-MET = {'copper': ('#b55a2a', .5), 'iron': ('#737a86', .55), 'silver': ('#a9b8c6', .46), 'gold': ('#e39c20', .45), 'brass': ('#c4822a', .5), 'blackiron': ('#45424d', .55)}
+ALL = json.load(open(HERE + '/jewels.json')); _A = [a for a in sys.argv[1:] if a[:2] != '--']; ONLY = _A[0].split(',') if _A else None; os.makedirs(HERE + '/parts/jw', exist_ok=True)
+MET = {'copper': ('#a9502c', .5), 'iron': ('#737a86', .55), 'silver': ('#a9b8c6', .46), 'gold': ('#eeb02a', .45), 'brass': ('#c08c2c', .5), 'blackiron': ('#45424d', .55)}
 def metal(k):
+    if k[0] == '#': return cmat(k, .5)
     if k in SOFT: return cmat(SOFT[k][0], SOFT[k][1], glow=1.2 if k == 'fire' else 0, bump=.5 if k in ('oak', 'rock', 'rock2') else 0, scale=12)
     c, r = MET.get(k, ('#8a6a48', .8)); return cmat(c, r, metal=.12) if k in MET else (cmat('#7a5230', .85, bump=.5, scale=14) if k == 'twig' else cmat('#8f887c', .9, bump=.5, scale=8) if k == 'stone' else cmat('#cfcac4', .4, alpha=.55))
 def gemm(c, glow=.0, rough=.22):
@@ -32,7 +33,7 @@ LOD = 0
 from mathutils import Matrix
 def rad(a): return math.radians(a)
 def loft(x, R, wf, tf, M, n=96, yf=None, e=.34, m=16):   # a band: wf(a) its width, tf(a) its thickness and yf(a) how far to the side, round the circle (a = 0 at the top)
-    if LOD: n, m = 28, 8
+    if LOD: n, m = 14, 6
     V, F = [], []
     for i in range(n):
         a = i / n * 6.2832; w, t, y0 = wf(a) / 2, tf(a) / 2, (yf(a) if yf else 0)
@@ -58,6 +59,7 @@ RUNE = [[(0, -1, 0, 1), (0, 1, .7, .4), (0, .35, .7, -.25)], [(-.45, -1, -.45, 1
 def rune(b, a, g, s, m, h=.012, th=.05):
     for (u0, v0, u1, v1) in RUNE[g % len(RUNE)]: du, dv = (u1 - u0) * s, (v1 - v0) * s; bx(b.at(a, (u0 + u1) / 2 * s, (v0 + v1) / 2 * s, h, math.atan2(dv, du)), math.hypot(du, dv) + th * .6, th, .05, m, .012)
 def motif(b, kind, m, m2, spread=(46, 314), seed=1):
+    if LOD: spread = (spread[0], 180 + (180 - spread[0]))
     lo, hi = spread; mid = lambda n, pad=0: [rad(lo + pad + (hi - lo - 2 * pad) * (i + .5) / n) for i in range(n)]
     if kind == 'runes': [rune(b, a, i + seed, .17 * b.k, m, .015, .075) for i, a in enumerate(mid(7))]
     if kind == 'knot':
@@ -80,7 +82,8 @@ def motif(b, kind, m, m2, spread=(46, 314), seed=1):
     if kind == 'grooves': [loft(b.x, b.ro(0) - .0, lambda a: .1, lambda a: .08, m, yf=lambda a, v=v: v * b.k, e=.8) for v in (-.1, .1)]
 def ring(x, sp, G, wide=1.0, R=R0, head=True, spread=None, seed=1):
     M1, M2, ch, mo, mc, mc2 = (metal(sp[0]), metal(sp[1]), chan(sp[2]), sp[3], metal(sp[4]) if sp[4] in MET or sp[4] in SOFT else gemm(sp[4], .25), metal(sp[5]) if sp[5] in MET or sp[5] in SOFT else gemm(sp[5], .1)); b = Band(x, wide, R)
-    loft(x, R, lambda a: b.W(a) - .06, b.T, ch); loft(x, R - .055, lambda a: b.W(a) - .02, lambda a: b.T(a) * .75, M1)
+    loft(x, R, lambda a: b.W(a) - .06, b.T, ch)
+    if not LOD: loft(x, R - .055, lambda a: b.W(a) - .02, lambda a: b.T(a) * .75, M1)
     for s_ in (-1, 1): loft(x, R + .022, lambda a: .19, lambda a: b.T(a) + .1, M2 if sp[6] else M1, yf=lambda a, s_=s_: s_ * (b.W(a) / 2 - .02), e=.62)
     if not LOD: [ball(x + (R + .02) * math.sin(a), -(b.W(a) / 2 + .06), (R + .02) * math.cos(a), .062, M1 if sp[6] else M2, (1, .7, 1), 16) for a in [(i + .5) / 10 * 6.2832 for i in range(10)]]
     motif(b, mo, mc, mc2, spread or (48, 312), seed)
@@ -108,7 +111,7 @@ def fit(pad=1.1):   # what the camera should frame
     bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get(); lo, hi = Vector((9, 9, 9)), Vector((-9, -9, -9))
     for o in bpy.context.scene.objects:
         if o.type not in ('MESH', 'CURVE'): continue
-        for c in o.evaluated_get(D).bound_box: q = o.matrix_world @ Vector(c); lo = Vector(map(min, lo, q)); hi = Vector(map(max, hi, q))
+        E = o.evaluated_get(D); me = E.to_mesh(); A = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', A); A = A.reshape(-1, 3) @ np.array(E.matrix_world)[:3, :3].T + np.array(E.matrix_world)[:3, 3]; lo = Vector(np.minimum(lo, A.min(0))); hi = Vector(np.maximum(hi, A.max(0))); E.to_mesh_clear()
     return (lo.x + hi.x) / 2, (lo.z + hi.z) / 2, max(hi.x - lo.x, hi.z - lo.z) * pad
 def grow(before, k, z):   # everything made since `before`, k times the size about a point on the band
     P_ = Vector((0, 0, z))
@@ -117,29 +120,29 @@ def grow(before, k, z):   # everything made since `before`, k times the size abo
         o.location = P_ + (o.location - P_) * k; o.scale = o.scale * k
 # metal, second metal, channel, what is worked into it, its colour, a second colour, rims in the second metal; the seat (or none); how big the top is
 SPEC = {
- 'r_heart': ('gold', 'copper', '#7a1c18', 'laurel', 'leaf', 'gold', 1, 'round', 1.35), 'r_iron': ('iron', 'blackiron', 'blackiron', 'nails', 'silver', 'iron', 1, 'plate', 1),
- 'r_ward': ('silver', 'silver', '#1f5a86', 'waves', 'silver', '#a8dcf0', 0, 'oct', 1.35), 'r_swift': ('silver', 'gold', '#1f5a5a', 'chevron', 'silver', 'gold', 1, 'hex', 1.6),
- 'r_hands': ('brass', 'copper', '#5a2a1a', 'dimples', 'brass', 'copper', 1, 'hex', 1.35), 'r_match': ('oak', 'blackiron', '#2a1a12', 'runes', 'fire', 'iron', 1, 'round', 1.3),
- 'r_clock': ('brass', 'iron', '#2c2420', 'gears', 'brass', 'copper', 1, 'round', 1.35), 'r_casing': ('brass', 'copper', 'brass', 'grooves', 'copper', 'brass', 1, 'square', 1.35),
- 'r_hearth': ('gold', 'copper', '#2a2420', 'bricks', 'rock', '#a8502a', 1, 'square', 1.55), 'r_snow': ('silver', 'silver', '#2a6a9a', 'knot', 'silver', '#c8f0ff', 0, 'oct', 1.55),
- 'r_tortoise': ('brass', 'brass', '#2f4a24', 'scales', '#5f8a3a', '#8aa850', 0, 'round', 1.35), 'r_twig': ('oak', 'gold', '#4a2e18', 'laurel', 'leaf', 'gold', 1, 'round', 1.4),
- 'r_acorn': ('copper', 'gold', '#4a2e18', 'knot', 'gold', 'copper', 1, 'hex', 1.35), 'r_clover': ('silver', 'gold', '#1f5a2e', 'knot', 'silver', 'gold', 1, 'square', 1.45),
- 'r_copper': ('copper', 'iron', '#2a1c18', 'chevron', 'copper', 'gold', 1, 'oct', 1.55), 'r_amber': ('gold', 'copper', '#5a2a10', 'knot', 'gold', 'copper', 1, 'round', 1.5),
+ 'r_heart': ('gold', '#a8281c', '#7a1c18', 'laurel', 'leaf', 'gold', 1, 'round', 1.35), 'r_iron': ('iron', 'blackiron', 'blackiron', 'nails', 'silver', 'iron', 1, 'plate', 1),
+ 'r_ward': ('silver', '#2a6a96', '#1f5a86', 'waves', 'silver', '#a8dcf0', 1, 'oct', 1.35), 'r_swift': ('silver', 'gold', '#1f5a5a', 'chevron', 'silver', 'gold', 1, 'hex', 1.6),
+ 'r_hands': ('brass', '#8a2c2c', '#5a2a1a', 'dimples', 'brass', 'copper', 1, 'hex', 1.35), 'r_match': ('oak', 'blackiron', '#2a1a12', 'runes', 'fire', 'iron', 1, 'round', 1.3),
+ 'r_clock': ('brass', '#2f5a5a', '#2c2420', 'gears', 'brass', 'copper', 1, 'round', 1.35), 'r_casing': ('brass', 'copper', 'brass', 'grooves', 'copper', 'brass', 1, 'square', 1.35),
+ 'r_hearth': ('gold', '#4a4048', '#2a2420', 'bricks', 'rock', '#a8502a', 1, 'square', 1.55), 'r_snow': ('silver', '#3a7ab0', '#2a6a9a', 'knot', 'silver', '#c8f0ff', 1, 'oct', 1.55),
+ 'r_tortoise': ('brass', 'brass', '#2f4a24', 'scales', '#5f8a3a', '#8aa850', 0, 'round', 1.35), 'r_twig': ('oak', '#5f7a2e', '#4a2e18', 'laurel', 'leaf', 'gold', 1, 'round', 1.4),
+ 'r_acorn': ('copper', '#6a4424', '#4a2e18', 'knot', 'gold', 'copper', 1, 'hex', 1.35), 'r_clover': ('silver', 'gold', '#1f5a2e', 'knot', 'silver', 'gold', 1, 'square', 1.45),
+ 'r_copper': ('copper', '#3a4a5a', '#2a1c18', 'chevron', 'copper', 'gold', 1, 'oct', 1.55), 'r_amber': ('gold', '#8a4414', '#5a2a10', 'knot', 'gold', 'copper', 1, 'round', 1.5),
  'r_moss': ('iron', 'silver', '#2f4a24', 'knot', 'silver', 'moss', 0, 'oct', 1.5), 'r_lantern': ('brass', 'iron', '#1c1a22', 'runes', '#ffd060', 'brass', 1, 'hex', 1.4),
  'r_brass': ('iron', 'rock', '#4a5660', 'waves', 'silver', '#c8d8e0', 1, 'round', 1.3), 'r_jade': ('silver', 'gold', '#2f5a24', 'gems', 'silver', '#9ad86a', 1, 'round', 1.35),
  'r_crystal': ('silver', 'gold', '#14343c', 'runes', '#5fe0ff', 'silver', 1, 'hex', 1.4), 'r_silver': ('silver', 'copper', '#5a1c1c', 'chevron', 'silver', 'copper', 0, 'square', 1.3),
- 'r_garnet': ('gold', 'silver', '#1e1a18', 'dimples', 'bone', 'gold', 1, 'square', 1.35), 'r_bramble': ('oak', 'blackiron', '#3a2430', 'thorns', 'blackiron', 'oak', 1, 'round', 1.4),
- 'r_dandelion': ('copper', 'gold', '#4a5a1e', 'laurel', 'leaf', 'gold', 1, 'round', 1.4), 'r_magpie': ('blackiron', 'silver', '#1c2a4a', 'gems', 'silver', '#5fc0ff', 1, 'oct', 1.25),
- 'r_hare': ('copper', 'gold', '#5a3a1e', 'laurel', 'gold', 'copper', 0, 'round', 1.4), 'r_smoke': ('silver', 'iron', '#5a5660', 'waves', 'silver', '#e6e2de', 1, 'round', 1.3),
- 'r_badger': ('iron', 'silver', '#1c1a20', 'teeth', 'silver', 'iron', 1, 'square', 1.35), 'r_hawk': ('gold', 'copper', '#5a2a14', 'chevron', 'gold', 'copper', 1, 'hex', 1.6),
- 'r_lark': ('silver', 'gold', '#1f4a86', 'chevron', 'silver', 'gold', 0, 'hex', 1.6), 'r_weasel': ('copper', 'brass', '#4a2414', 'knot', 'copper', 'gold', 1, 'round', 1.35),
- 'r_bear': ('blackiron', 'copper', '#5a1a12', 'teeth', 'copper', 'blackiron', 1, 'square', 1.35), 'r_heron': ('silver', 'iron', '#1f5a6a', 'waves', 'silver', '#8ac8d8', 0, 'round', 1.35),
- 'r_stag': ('gold', 'copper', '#3a4a1e', 'runes', 'gold', 'copper', 1, 'hex', 1.5), 'r_owl': ('brass', 'copper', '#3a2414', 'scales', 'brass', 'copper', 1, 'round', 1.4),
- 'r_fox': ('copper', 'gold', '#7a2a14', 'chevron', 'gold', 'copper', 1, 'round', 1.4), 'r_robin': ('gold', 'copper', '#7a2414', 'runes', 'gold', 'copper', 1, 'oct', 1.5),
+ 'r_garnet': ('gold', '#2a2420', '#1e1a18', 'dimples', 'bone', 'gold', 1, 'square', 1.35), 'r_bramble': ('oak', 'blackiron', '#3a2430', 'thorns', 'blackiron', 'oak', 1, 'round', 1.4),
+ 'r_dandelion': ('copper', '#5f7a2e', '#4a5a1e', 'laurel', 'leaf', 'gold', 1, 'round', 1.4), 'r_magpie': ('blackiron', 'silver', '#1c2a4a', 'gems', 'silver', '#5fc0ff', 1, 'oct', 1.25),
+ 'r_hare': ('copper', '#3f7a6a', '#5a3a1e', 'laurel', 'gold', 'copper', 1, 'round', 1.4), 'r_smoke': ('silver', 'iron', '#5a5660', 'waves', 'silver', '#e6e2de', 1, 'round', 1.3),
+ 'r_badger': ('iron', 'silver', '#1c1a20', 'teeth', 'silver', 'iron', 1, 'square', 1.35), 'r_hawk': ('gold', '#2f4a6a', '#5a2a14', 'chevron', 'gold', 'copper', 1, 'hex', 1.6),
+ 'r_lark': ('silver', '#2f6aa6', '#1f4a86', 'chevron', 'silver', 'gold', 1, 'hex', 1.6), 'r_weasel': ('copper', '#2f5a4a', '#4a2414', 'knot', 'copper', 'gold', 1, 'round', 1.35),
+ 'r_bear': ('blackiron', 'copper', '#5a1a12', 'teeth', 'copper', 'blackiron', 1, 'square', 1.35), 'r_heron': ('silver', '#2f7a86', '#1f5a6a', 'waves', 'silver', '#8ac8d8', 1, 'round', 1.35),
+ 'r_stag': ('gold', '#3a5a2a', '#3a4a1e', 'runes', 'gold', 'copper', 1, 'hex', 1.5), 'r_owl': ('brass', '#4a5a2a', '#3a2414', 'scales', 'brass', 'copper', 1, 'round', 1.4),
+ 'r_fox': ('copper', '#3a2a26', '#7a2a14', 'chevron', 'gold', 'copper', 1, 'round', 1.4), 'r_robin': ('gold', '#4a8a9a', '#7a2414', 'runes', 'gold', 'copper', 1, 'oct', 1.5),
  'r_mole': ('iron', 'copper', '#2a2220', 'nails', 'copper', 'iron', 0, 'round', 1.35), 'r_ember': ('blackiron', 'copper', '#1c1418', 'runes', 'fire', 'copper', 0, 'oct', 1.35),
- 'r2_toad': ('gold', 'copper', '#7a1c18', 'laurel', 'leaf', 'gold', 1), 'r2_bridge': ('iron', 'copper', '#3a362e', 'bricks', 'rock', 'rock2', 0), 'r2_specs': ('gold', 'copper', '#1f4a5a', 'knot', 'gold', 'copper', 1),
- 'r2_bellows': ('brass', 'blackiron', '#5a2414', 'runes', 'fire', 'brass', 1), 'r2_moon': ('silver', 'gold', '#1c2a5a', 'waves', 'silver', '#c8e8ff', 1),
- 'r3_stag': ('gold', 'copper', '#5a1a14', 'runes', 'gold', 'copper', 1), 'r3_wyrm': ('blackiron', 'copper', '#2a1418', 'scales', 'iron', '#a83a18', 1), 'r3_court': ('gold', 'copper', '#2f5a24', 'laurel', 'leaf', 'gold', 1) }
+ 'r2_toad': ('gold', '#a8281c', '#7a1c18', 'laurel', 'leaf', 'gold', 1), 'r2_bridge': ('iron', 'copper', '#3a362e', 'bricks', 'rock', 'rock2', 0), 'r2_specs': ('gold', '#2f5a6a', '#1f4a5a', 'knot', 'gold', 'copper', 1),
+ 'r2_bellows': ('brass', '#5a2a1a', '#5a2414', 'runes', 'fire', 'brass', 1), 'r2_moon': ('silver', '#24386a', '#1c2a5a', 'waves', 'silver', '#c8e8ff', 1),
+ 'r3_stag': ('gold', '#7a1f18', '#5a1a14', 'runes', 'gold', 'copper', 1), 'r3_wyrm': ('blackiron', 'copper', '#2a1418', 'scales', 'iron', '#a83a18', 1), 'r3_court': ('gold', '#4a7a2e', '#2f5a24', 'laurel', 'leaf', 'gold', 1) }
 def top(t, look, M, z=.74, x=0):
     c, G = look['gem'], gemm(look['gem']); W = cmat('#fff6e0', .5)
     if t == 'cab': setting(x, z + .06, .25, M); ball(x, 0, z + .12, .25, G, (1, 1, .82), 40)
@@ -162,7 +165,7 @@ def top(t, look, M, z=.74, x=0):
     elif t == 'berry': [ball(x + dx, dy, z + .16 + dz, .095, gemm(c, .05, .15), n=16) for dx, dy, dz in ((0, -.1, .0), (-.1, -.06, .08), (.1, -.06, .08), (0, -.08, .17), (-.08, 0, .2), (.09, 0, .2), (0, 0, .29))]; leafm(x - .24, -.02, z + .1, .34, '#5c7a2e', (80, -40, 0)); leafm(x + .25, -.02, z + .1, .34, '#7f9a3e', (80, 40, 0))
     elif t == 'puff':
         R2 = random.Random(5); cyl(x, 0, z + .1, .03, .3, cmat('#7fa63a'), n=10); ball(x, 0, z + .36, .06, cmat('#a88a5c'), n=14)
-        for _ in range(90): v = Vector((R2.gauss(0, 1), R2.gauss(0, 1), R2.gauss(0, 1))).normalized(); tube([(x + v.x * .05, v.y * .05, z + .36 + v.z * .05), (x + v.x * .29, v.y * .29, z + .36 + v.z * .29)], .004, W, 4, False); ball(x + v.x * .3, v.y * .3, z + .36 + v.z * .3, .02, cmat('#ffffff', .8, glow=.2), n=8)
+        for _ in range(22 if LOD else 90): v = Vector((R2.gauss(0, 1), R2.gauss(0, 1), R2.gauss(0, 1))).normalized(); tube([(x + v.x * .05, v.y * .05, z + .36 + v.z * .05), (x + v.x * .29, v.y * .29, z + .36 + v.z * .29)], .004, W, 4, False); ball(x + v.x * .3, v.y * .3, z + .36 + v.z * .3, .04 if LOD else .02, cmat('#ffffff', .8, glow=.2), n=8)
     elif t == 'eye': ball(x, 0, z + .16, .26, cmat('#f4ecd8', .15), (1.15, .8, .85), 32); ball(x, -.13, z + .17, .14, gemm(c), (1, .7, 1), 28); ball(x, -.21, z + .17, .065, cmat('#0c0a0c', .1), (1, .6, 1), 18); [tor(x, -.0, z + .16, .3, .035, M, (90, 0, 0), (1.1, .8, 1))]
     elif t in ('ears', 'tail'):
         f = cmat(c, .55); ball(x, 0, z + .1, .24, f, (1, .85, .8), 28)
@@ -227,10 +230,63 @@ def build(J):
         if t in ('cab', 'facet', 'drop'): claws(M1, z, .34, .34)
         B5 = set(bpy.context.scene.objects); top(t, look, M1, z - .03); grow(B5, sp[8], z - .03); return
     n = J['f']; xs = [-.72, .72] if n == 2 else [-1.42, 0, 1.42]; [ring(x, sp, None, .94, .58, False, (62, 298), seed=1 + 3 * i) for i, x in enumerate(xs)]; z = slab(xs, M1, M2, .74) if look['top'] != 'bridge' else .82; B4 = set(bpy.context.scene.objects); grand(look['top'], look, M1, xs, z - .02); grow(B4, 1.12, z)
+# ---- the same pieces for the game (jewelry.py --mesh): few triangles, colours in the vertices, all in one file. A ring
+# whole, a necklace only what hangs from it (the chain is made on the gnome, over the beard). Axes: x along the knuckles,
+# y out from the hand, z toward the finger's root, one unit = the ring's own.
+def export():
+    global LOD, ONLY
+    import struct, kit; LOD = 1; B0, K0, S0 = ball, cyl, None; head, blob, tot = {}, b'', 0
+    g = globals(); g['ball'] = lambda x, y, z, r, mat, sc=(1, 1, 1), n=24: B0(x, y, z, r, mat, sc, 6 if r < .08 else 10 if r < .3 else 12); g['cyl'] = lambda x, y, z, r, h, mat, rot=(0, 0, 0), n=32, bev=0.0, r2=None: K0(x, y, z, r, h, mat, rot, min(n, 6 if r < .12 else 10), 0, r2)
+    T0 = tube
+    def tb(pts, r, mat, res=6, bez=True):
+        P_ = [pts[int(round(i))] for i in np.linspace(0, len(pts) - 1, min(len(pts), 18))] if len(pts) > 18 else pts; o = T0(P_, r, mat, 0, bez); o.data.bevel_resolution = 0; o.data.resolution_u = 2; o.data.splines[0].resolution_u = 2; return o
+    g['tube'] = tb; X0 = box; g['box'] = lambda x, y, z, w, d, h, mat, bev=0.02, rot=(0, 0, 0), seg=3, rough=0.0, name='box': X0(x, y, z, w, d, h, mat, bev * 1.2 if min(w, d, h) > .09 else 0, rot, 1)
+    def tor_(x, y, z, R, r, m, rot=(90, 0, 0), sc=None):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=12, minor_segments=5, location=(x, y, z), rotation=[math.radians(a) for a in rot]); o = bpy.context.object; o.data.materials.append(m); bpy.ops.object.shade_smooth()
+        if sc: o.scale = sc
+        return o
+    g['tor'] = tor_
+    for J in ALL:
+        if ONLY and J['id'] not in ONLY: continue
+        reset(); kit._leaf.clear(); skip = set()
+        if J['k'] == 'neck': skip = neck(J['look'], metal(J['look']['metal']))
+        else: build(J)
+        bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get(); V, C, N, I, seen = [], [], [], [], {}
+        L_ = [o for o in bpy.context.scene.objects if o.type in ('MESH', 'CURVE') and o not in skip]; M_ = []   # everything as plain meshes, then thinned to what the piece may cost
+        for o in L_: me = bpy.data.meshes.new_from_object(o.evaluated_get(D)); me.calc_loop_triangles(); q = bpy.data.objects.new('m', me); q.matrix_world = o.matrix_world.copy(); M_.append((q, len(me.loop_triangles)))
+        want = 850 if J['f'] == 1 else 1500 if J['f'] == 2 else 2000; want = 420 if J['k'] == 'neck' else want; small = sum(n for _, n in M_ if n <= 44); big = sum(n for _, n in M_ if n > 44); r_ = max(.12, min(1, (want - small) / max(1, big)))
+        for q, n in M_:
+            link(q)
+            if n > 44 and r_ < 1: q.modifiers.new('t', 'TRIANGULATE'); d_ = q.modifiers.new('d', 'DECIMATE'); d_.ratio = max(r_, 30 / n)
+        bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get()
+        for o in [q for q, _ in M_]:
+            E = o.evaluated_get(D); me = E.to_mesh(); me.calc_loop_triangles(); W = np.array(E.matrix_world); NM = np.linalg.inv(W[:3, :3]).T; cn = me.corner_normals if len(me.corner_normals) else None; flipd = np.linalg.det(W[:3, :3]) < 0
+            for t in me.loop_triangles:
+                mt = (o.data.materials[t.material_index] if len(o.data.materials) else None); b_ = mt.node_tree.nodes['Principled BSDF'] if mt else None; col = tuple(b_.inputs['Base Color'].default_value)[:3] if b_ else (.5, .5, .5); em = b_.inputs['Emission Strength'].default_value if b_ else 0
+                ids = []
+                for li in t.loops:
+                    p = W[:3, :3] @ np.array(me.vertices[me.loops[li].vertex_index].co) + W[:3, 3]; n = NM @ np.array(cn[li].vector if cn else t.normal); n = n / (np.linalg.norm(n) + 1e-9); q = (p[0], p[2], -p[1]); m = (n[0], n[2], -n[1]); k = (*[round(v, 3) for v in q], *[round(v, 1) for v in m], *[round(v, 3) for v in col])
+                    if k not in seen: seen[k] = len(V); V.append(q); N.append(m); C.append((*col, min(1, em)))
+                    ids.append(seen[k])
+                if len(set(ids)) == 3: I += ids if not flipd else [ids[0], ids[2], ids[1]]
+            E.to_mesh_clear()
+        V, N, C = np.array(V), np.array(N), np.array(C); lo, hi = V.min(0), V.max(0); sc = max(hi - lo) / 65535; q = np.round((V - lo) / sc).astype('<u2').tobytes(); srg = np.where(C[:, :3] <= .0031308, C[:, :3] * 12.92, 1.055 * np.power(np.maximum(C[:, :3], 1e-6), 1 / 2.4) - .055)
+        c8 = np.clip(np.round(np.concatenate([srg, C[:, 3:]], 1) * 255), 0, 255).astype('u1').tobytes(); n8 = np.clip(np.round(N * 127), -127, 127).astype('i1').tobytes(); pad = lambda b: b + b'\0' * (-len(b) % 4); off = len(blob); blob += pad(q) + pad(c8) + pad(n8) + pad(np.array(I, '<u2').tobytes())
+        head[J['id']] = [off, len(V), len(I), [round(float(v), 5) for v in lo], float(sc)]; tot += len(I) // 3; print(J['id'], len(V), 'v', len(I) // 3, 't')
+    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4); open(HERE + '/../../public/ui/jewels.bin', 'wb').write(struct.pack('<I', len(h)) + h + blob); print('total', tot, 'tris', (len(h) + len(blob)) // 1024, 'KB')
+if __name__ == '__main__' and '--mesh' in sys.argv: export(); sys.exit()
+if __name__ == '__main__' and '--top' in sys.argv:   # rings as they lie on the hands of the Jeweler's page: straight from above, all at one scale (133 px a unit)
+    os.makedirs(HERE + '/parts/jt', exist_ok=True)
+    for J in ALL:
+        if J['k'] == 'neck' or (ONLY and J['id'] not in ONLY): continue
+        reset(); __import__('kit')._leaf.clear(); world('#f4e6d0', .72); build(J); area((-3.4, -4, 6), (0, 0, 0), 4.5, 300, '#fff0d8'); area((4.6, -1.5, 3.4), (0, 0, 0), 3.5, 90, '#ffd2a0'); area((0, 4, 3.6), (0, 0, 0), 3, 120, '#eef4ff')
+        camera((0, -9 * math.sin(.34), 9 * math.cos(.34)), (0, 0, 0), ortho=1080 / 200); render(f"{HERE}/parts/jt/{J['id']}.png", 1080, 480, 32, alpha=True, scale=.5)
+    sys.exit()
 if __name__ == '__main__':
   for J in ALL:
     if ONLY and J['id'] not in ONLY: continue
-    reset(); world('#f4e6d0', .72); build(J); cx, cz, w = fit(); N = J['k'] == 'neck'
+    if not ONLY and os.path.exists(f"{HERE}/parts/jw/{J['id']}.png"): continue
+    reset(); __import__('kit')._leaf.clear(); world('#f4e6d0', .72); build(J); cx, cz, w = fit(); N = J['k'] == 'neck'
     area((-3.4, -5, 5.5), (cx, 0, cz), 4.5, 520, '#fff0d8'); area((5, -2, 2.6), (cx, 0, cz), 3.5, 150, '#ffd2a0'); area((-.5, 3.8, 4), (cx, 0, cz + .3), 3, 170, '#eef4ff')
     yaw, pit = (.05, .1) if N else (.86, .44) if J['f'] == 1 else (.5, .4); d = 9; camera((cx + d * math.sin(yaw) * math.cos(pit), -d * math.cos(yaw) * math.cos(pit), cz + d * math.sin(pit)), (cx, 0, cz), ortho=w * (1.0 if N else 1.12)); render(f"{HERE}/parts/jw/{J['id']}.png", 448, 448, 40, alpha=True)
   print('done')

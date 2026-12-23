@@ -4,7 +4,7 @@
 // region (the Vale, the Wildwood, the Works, Under the Hill, the Rot), one destination each; every fifth, and the last,
 // ends with a boss. Clearing a level opens the next (meta.js clearLevel) and, at some, a station in the town.
 import { ARENAS, DEST_ARENAS } from './map_descent.js';
-import { BEH_AFTER } from './meta.js';
+import { BEH_AFTER, Meta } from './meta.js';
 import { MOD_REGION } from './mods.js';
 
 // one line about each place, for the portal's postcards
@@ -61,4 +61,5 @@ export function levels() {
 export const FAV_N = 4;
 export const favOf = (L, can) => { if (!L) return []; const O = (MOD_REGION[Math.min(MOD_REGION.length - 1, L.region | 0)] || []).filter((id) => !can || can.includes(id)), R = levels().filter((q) => q.region === L.region), i = Math.max(0, R.findIndex((q) => q.n === L.n));
   const at = Math.round((i / Math.max(1, R.length - 1)) * Math.max(0, O.length - FAV_N)); return O.slice(at, at + FAV_N); };
+Meta.powerAt = (n) => levelOf(n).power;   // (NOTES 410) for what the Jeweler sells
 export const levelOf = (n) => { const L = levels(); return L[Math.max(0, Math.min(L.length - 1, (n | 0) - 1))]; };

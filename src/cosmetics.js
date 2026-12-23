@@ -253,10 +253,10 @@ export const cosItem = (slot, id) => COSMETICS[slot].find((I) => I.id === id) ||
 // A look as one string, for other players: the pieces in order, then the body's sliders as one letter each (a = -1, k = 0, u = 1).
 export const shapeString = (sh) => SHAPES.map((K) => String.fromCharCode(97 + Math.round((cl(sh[K.id] === undefined ? DEFAULT_SHAPE[K.id] : sh[K.id]) + 1) * 10))).join('');
 export function parseShape(str) { const o = Object.assign({}, DEFAULT_SHAPE); if (typeof str !== 'string' || !/^[a-u]+$/.test(str)) return o; SHAPES.forEach((K, i) => { if (i < str.length) o[K.id] = (str.charCodeAt(i) - 97) / 10 - 1; }); return o; }
-export const lookString = (L) => SLOTS.map((s) => L[s]).join('|') + '|~' + shapeString(shapeOf(L));
+export const lookString = (L) => SLOTS.map((s) => L[s]).join('|') + '|~' + shapeString(shapeOf(L)) + (L.jw && L.jw.length ? '|^' + L.jw.join('.') : '');
 export function parseLook(str) {
   const p = String(str || '').split('|'), L = {}, sh = p.find((q) => q[0] === '~');
   SLOTS.forEach((s, i) => { const v = p[i]; L[s] = v && v[0] !== '~' && COSMETICS[s].some((I) => I.id === v) ? v : DEFAULT_LOOK[s]; });
-  L.shape = parseShape(sh ? sh.slice(1) : '');
+  L.shape = parseShape(sh ? sh.slice(1) : ''); const jw = p.find((q) => q[0] === '^'); L.jw = jw ? jw.slice(1).split('.').slice(0, 11) : [];   // (NOTES 410) the jewelry
   return L;
 }
