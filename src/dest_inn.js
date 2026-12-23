@@ -25,7 +25,7 @@ import { cart, crate, sack, woodpile, washLine, trough, anvil, flowerClump, reed
 import { ruinWall, wallBodies } from './dest_props_abbey.js';
 import { MB, SMITHY, smithy, stook } from './dest_props_mill.js';
 import { barrel } from './dest_props_vale.js';
-import { IN, inn, innTop, BAR, barCounter, settle, TB, pubTable, picnicTable, ringBench, SIGN, innSign, ST, stableBlock, CH, coachHouse, CO, stagecoach, luggage, cartWheel, tyringPlatform, milestone, FP, fingerpost4, mountingBlock, cellarFlaps, hurdle, bale, muckHeap, SK, skittleAlley, TH, tollhouse } from './dest_props_inn.js';
+import { IN, inn, innTop, BAR, barCounter, settle, TB, pubTable, picnicTable, ringBench, SIGN, innSign, ST, stableBlock, CH, coachHouse, CO, stagecoach, luggage, cartWheel, tyringPlatform, milestone, XP, crosspost, mountingBlock, cellarFlaps, hurdle, bale, muckHeap, SK, skittleAlley, TH, tollhouse } from './dest_props_inn.js';
 
 export const IX = { spawn: [0, -5300], floor: [0, 4900], floorR: 820, cross: [0, -300], inn: [940, 1500], heart: [2150, 1580], pond: [-2700, 1700], pondR: [950, 620], toll: [-2400, -760], smithy: [950, -1500], wreck: [780, -3500], oak: [1050, 3330], stable: [2320, 2560], coach: [3150, 1450] };
 // the roads: the Thimblewick road south to north through the crossing, the drove road west to east
@@ -168,10 +168,11 @@ export function buildInn(M, O) {
   S(milestone(), 330, 4150, 0, -90); SOL(330, 4150, 40, 64, 120); M.Sign(V(311, 4150, 72), 180, 'THIMBLEWICK 4', { r: 0.18, g: 0.17, b: 0.16 }, 8);
   S(trough(220), -620, 4250, 0, 0); SOL(-620, 4250, 230, 70, 60);
 
-  // ---- the crossroads: the finger post on its south-west corner, an arm to each road
-  { const fx = -330, fy = -640; S(fingerpost4(), fx, fy, 0, 0); round(fx, fy, 18, FP.post); navBand(fx, fy, 40, 40);
+  // ---- the crossroads: the great signpost in the middle, a board to each road (NOTES 426: it was a small finger post on the
+  // south-west corner). The hand on top of it is the level's own (rules_vale.js Crossroads)
+  { const [fx, fy] = IX.cross; S(crosspost(), fx, fy, 0, 0); round(fx, fy, 124, 24); round(fx, fy, 84, 50); round(fx, fy, 24, XP.post + 90); navBand(fx, fy, 230, 230);
     const names = { 0: 'MILLBROOK', 90: 'THE WILDWOOD', 180: 'BRAMBLE FARM', 270: 'THIMBLEWICK' };
-    for (const [a, z] of FP.arms) { const d = FP.reach / 2 + 2, c = Math.cos(a * D2R), s = Math.sin(a * D2R); for (const sd of [-1, 1]) { const nx = -s * sd, ny = c * sd; M.Sign(V(fx + c * d + nx * 2.9, fy + s * d + ny * 2.9, z), a + sd * 90, names[a], { r: 0.16, g: 0.16, b: 0.18 }, 10); } } }
+    for (const [a, z] of XP.arms) { const d = XP.reach / 2 + 12, c = Math.cos(a * D2R), s = Math.sin(a * D2R); for (const sd of [-1, 1]) { const nx = -s * sd, ny = c * sd; M.Sign(V(fx + c * d + nx * 4.7, fy + s * d + ny * 4.7, z), a + sd * 90, names[a], { r: 0.16, g: 0.13, b: 0.12 }, 19); } } }
 
   // ---- the green round the pond: its cottages (thatched and mushroom), their gardens; the pump; the pound
   cottage(-4200, 2700, 0, 620, 460, 310, VC.cream, 1);

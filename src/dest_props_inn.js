@@ -415,6 +415,19 @@ export function fingerpost4() {
       G.place(b, { yaw: a, z }); }
   })];
 }
+// ---- (NOTES 426) the great signpost in the middle of the crossing: two stone steps, a tall painted oak post banded with
+// iron, a board to each road (the map letters them), a brass collar on top that the pointing hand turns on (rules_vale.js)
+export const XP = { arms: [[0, 356], [90, 306], [180, 356], [270, 306]], reach: 236, post: 484 };
+export function crosspost() {
+  return ['incross', shape((G) => {
+    for (const [r, z0, z1, c] of [[128, 0, 24, 0], [86, 24, 50, 2]]) { const n = 12; for (let i = 0; i < n; i++) { const b = G.n; G.box(r * 0.72, 0, (z0 + z1) / 2, r * 0.27, r * 0.255, (z1 - z0) / 2 - 0.8, pick(MB.stone, i * 7 + c)); G.place(b, { yaw: (i / n) * 360 }); } G.lathe([[0, z1 - 2], [r * 0.9, z1 - 2]], MB.stoneD, 16); }
+    G.lathe([[0, 50], [34, 50], [36, 60], [27, 74], [20, 84], [19, XP.post - 26], [23, XP.post - 22], [23, XP.post - 12], [30, XP.post - 8], [30, XP.post], [0, XP.post]], (k) => (k < 4 ? IC.oak : k < 6 ? 0xf0e6d2 : 0xd8a03c), 8);
+    for (const z of [110, 230, 420]) G.lathe([[22, z - 8], [24, z - 6], [24, z + 6], [22, z + 8]], 0x2a2a2e, 8);
+    for (const [a, z] of XP.arms) { const b = G.n, L = XP.reach; G.box(L / 2 + 10, 0, 0, L / 2 - 8, 4.2, 20, 0xf0e6d2); G.box(L / 2 + 10, 0, 0, L / 2 - 5, 3.2, 23, 0x8a3426);
+      const k = G.n; for (const y of [-4.2, 4.2]) for (const [x, zz] of [[L + 2, 22], [L + 32, 0], [L + 2, -22]]) G.v(x, y, zz, 0x8a3426); G.idx.push(k, k + 1, k + 2, k + 3, k + 5, k + 4, k, k + 3, k + 4, k, k + 4, k + 1, k + 1, k + 4, k + 5, k + 1, k + 5, k + 2);
+      G.tube([[18, 0, -58], [70, 0, -20]], 4, 0x2a2a2e, { S: 5 }); G.place(b, { yaw: a, z }); }
+  })];
+}
 // ---- the mounting block: three stone steps up beside the road, worn in the middle; its steps rise toward +Y
 export function mountingBlock() {
   return ['inmount', shape((G) => {

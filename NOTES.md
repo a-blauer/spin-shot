@@ -3688,3 +3688,10 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - The arm is made with the gun (`castFresh` at the end of `build`, `castCold`: its shaders too), not at the first cast.
 - Caught on the way: `CLASS_SPELLS` was not imported in spellrun.js, which threw in `go()` after every spell. Always run the real spells (pv.py), not only `vm.cast`.
 - pv.py: the Repair Drone's preview was refused (the village had healed the gnome): fixed in ability_preview.js.
+
+## 426. The Crossroads Inn's own idea: the signpost and the toll gates
+- The user: "isnt the concept for the crossroads basically the same thing as the previous map where they arrive on rafts?" It was: a carrier brings a crowd in, shoot it before it lands. The coaches (and `coach_beast.js`) are gone.
+- `Crossroads` in rules_vale.js. A great signpost stands in the middle of the crossing (`crosspost`, dest_props_inn.js, in place of the small finger post) with a carved hand on top that turns (`bigHand`). The horde comes down the road it points along (`spawnAt`, `on1`: 560 to 980 beyond that road's gate; the ordinary way if a player is standing there). Shoot it and it swings to the next road round, lights running out along that road. Every 13 s (8 on Nightmare) a close column of 18 or so comes.
+- A toll gate hangs over each road (`tollFrame`, `tollSlab`): shoot it and it falls in about a third of a second and crushes what is under it (`land`), then is wound up again: 13 s, 9 on Nightmare, 3.6 in the set piece. Amber lamps: ready; red: not. The gates stand where hedges, the pound, the inn's yard and the inn close the road in.
+- Goal: crush 50 under the gates. Set piece: "Every road at once", 28 s, the hand spinning, all four roads, gates wound up fast.
+- Measured: every one of 123 came by the road pointed to; a drop with five in sight under it took 8 on average; the goal took 76 s for a player who never missed, set piece 11 drops in 28 s with up to 65 out.

@@ -1,9 +1,8 @@
-// (NOTES 377) The Vale's rules. Bramble Farm: nests. Cider Orchard: barrels. Millbrook: the great raft. The Crossroads Inn: living coaches.
+// (NOTES 377) The Vale's rules. Bramble Farm: nests. Cider Orchard: barrels. Millbrook: the great raft. The Crossroads Inn: the signpost and the toll gates.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { mix, dark } from './village_shapes.js';
-import { CoachBeast } from './coach_beast.js';
 import { Meta } from './meta.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -134,6 +133,8 @@ const sail = () => ['rlsail', shape((G) => {   // homespun, much mended: bellied
   G.surf((u, v) => { const a = Math.PI * u, r = 92 * v; return on(Math.cos(a) * r, 392 + Math.sin(a) * r * 0.86, 5); }, 0, 1, 18, 0.001, 1, 4, 0xc22f20); G.surf((u, v) => on((u - 0.5) * (54 + 20 * v), 392 - v * 84, 5), 0, 1, 5, 0, 1, 4, 0xf6ead0); for (const [y, z, r] of [[-40, 416, 15], [14, 440, 18], [52, 410, 12], [-8, 406, 10]]) G.surf((u, v) => { const a = TAU * u; return on(y + Math.cos(a) * r * v, z + Math.sin(a) * r * v, 8); }, 0, 1, 12, 0.001, 1, 2, 0xf6ead0);
   for (const [y, z, w, h, c] of [[-150, 330, 60, 48, 0x8a9a5a], [138, 280, 50, 60, 0xd8a03c], [-90, 262, 40, 36, 0xa8825a]]) G.surf((u, v) => on(y + (u - 0.5) * w, z + (v - 0.5) * h, 4), 0, 1, 3, 0, 1, 3, c);
 })];
+// where along a way something should stop: the place nearest to being d from a player, so it comes to the fight
+const towards = (Ru, path, stops, d) => { const Ps = Ru.players(); if (!Ps.length) return 0; let best = 0, bs = 1e9; stops.forEach((s, i) => { const p = Ru.w(...path.at(s).slice(0, 2)), sc = Math.abs(Math.min(...Ps.map((q) => Math.hypot(q.x - p.x, q.z - p.z))) - d) + Math.random() * 500; if (sc < bs) { bs = sc; best = i; } }); return best; };
 class Rafts extends LevelRule {
   build() { this.rafts = []; this.wait = 6; this.n = Math.random() < 0.5 ? 0 : 1; this.pool = []; for (let i = 0; i < 5; i++) this.target({ x: 0, y: 0, r: 235, h: 460, hp: 9, bulk: true, st: 2, col: [0.9, 0.7, 0.45] }); }   // (NOTES 413) a raft on its way can be shot to pieces
   // ---- the set piece: three at once
@@ -170,51 +171,110 @@ class Rafts extends LevelRule {
   seat(F, c, s) { if (!this.host) return; for (const E of F.riders) { if (E.dead || E.rider !== F) continue; const u = 350 - ((E.slot / 5) | 0) * 92 + (E.slot % 2) * 30, v = ((E.slot % 5) - 2) * 78; E.pos.set(F.G.position.x + c * u - s * v, F.G.position.y + 62 + E.half, F.G.position.z + s * u + c * v); E.vel.set(0, 0, 0); E.grounded = true; E.attackCd = Math.max(E.attackCd, 0.3); E.emerge = 0; } }
 }
 
-// ================================================================== The Crossroads Inn: living coaches (NOTES 421: coach_beast.js)
-const ROADS = [{ pts: [[0, -5700], [60, -4200], [-20, -2400], [0, -300]], stops: [1700, 2500, 3300, 4100, 4900] }, { pts: [[0, 5700], [0, 4300], [-40, 3200], [30, 1200], [0, -300]], stops: [2100, 2900, 3700, 4500, 5300] }, { pts: [[-5300, -320], [-3800, -340], [-2000, -250], [0, -300]], stops: [1500, 2300, 3100, 3900, 4700] }, { pts: [[5300, -290], [3600, -240], [1800, -360], [0, -300]], stops: [1500, 2300, 3100, 3900, 4700] }].map((R) => ({ ...curve(R.pts), stops: R.stops }));
-const COACH_V = 1650, SKID = 700;
-// where along a way something should stop: the place nearest to being d from a player, so it comes to the fight
-const towards = (Ru, path, stops, d) => { const Ps = Ru.players(); if (!Ps.length) return 0; let best = 0, bs = 1e9; stops.forEach((s, i) => { const p = Ru.w(...path.at(s).slice(0, 2)), sc = Math.abs(Math.min(...Ps.map((q) => Math.hypot(q.x - p.x, q.z - p.z))) - d) + Math.random() * 500; if (sc < bs) { bs = sc; best = i; } }); return best; };
-class Coaches extends LevelRule {
-  build() { this.L = []; this.wait = 5; this.k = Math.floor(Math.random() * 4); this.off = []; for (let i = 0; i < 4; i++) this.target({ x: 0, y: 0, r: 175, h: 300, hp: 5, bulk: true, st: 2, col: [1, 0.8, 0.45] }); this.gold = this.target({ x: 0, y: 0, r: 200, h: 340, hp: 34, bulk: true, st: 2, col: [1, 0.85, 0.3] }); }   // (NOTES 413) a coach on the road can be blown up
-  // ---- the set piece: the gold coach. It races in down one road and out by another, over and over, spilling creatures
-  // at the crossing, until it is stopped
-  cxArg() { const o = [0, 1, 2, 3].sort(() => Math.random() - 0.5); return o.concat(o.map((q) => (q + 1 + Math.floor(Math.random() * 3)) % 4)); }
-  cxStart(a) { this.route = a; const G = this.gG || (this.gG = this.group(0, 0)); if (!this.gm) { this.gB = new CoachBeast(this, G, 1.75, true); this.gm = this.gB.body; } G.visible = true; G.rotation.set(0, 0, 0); this.gm.rotation.set(0, 0, 0); this.gm.position.y = 0; const T = this.gold; T.st = 0; T.hp = T.hp0; T.sent = this.t; this.leg = -1; this.gHit = new Set(); this.g.audio.play('S_Bell', 0.6, 1.6); }
-  cxRun() { const T = this.gold, t = this.cx.t; this.cxp = [Math.max(0, T.hp), T.hp0]; if (this.every('in', 3)) this.rush(9, 5); if (T.st === 1) return this.t - T.at > 1.5 ? 'won' : ''; return t > 34 ? 'over' : ''; }
-  // where it is t seconds in: every road is run in to the crossing, then out again by the next
-  goldAt(t) { const V0 = 1500, L = this.route; let k = 0; for (let n = 0; n < 40; n++) { const Rd = ROADS[L[k % 8] & 3], leg = Rd.len / V0; if (t < leg) { const q = Rd.at(Math.min(Rd.len, t * V0)); return [q[0], q[1], q[2], n]; } t -= leg; k++; const R2 = ROADS[L[k % 8] & 3], l2 = R2.len / V0; if (t < l2) { const q = R2.at(Math.max(0, R2.len - t * V0)); return [q[0], q[1], q[2] + 180, n + 0.5]; } const e = R2.at(0); t -= l2; if (t < 0.6) return [e[0], e[1], e[2] + 180, n + 0.7]; t -= 0.6; } return [0, 0, 0, 0]; }
-  cxFrame(dt) { const T = this.gold, g = this.g; if (T.st === 1 || !this.route) return; const [x, y, yaw, leg] = this.goldAt(this.cx.t), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R), G = this.gG; G.position.copy(this.w(x, y, 0)); G.rotation.set(0, -yaw * D2R, 0); this.gm.rotation.set(Math.sin(this.t * 17) * 0.04, 0, Math.sin(this.t * 23) * 0.03); this.gm.position.y = Math.abs(Math.sin(this.t * 21)) * 14; this.gB.walk(this.t); T.x = x; T.y = y; T.pos = this.w(x, y, 170);
-    if (leg !== this.leg) { if (this.host && leg % 1 === 0.5) { const p = this.w(x, y, 200); this.flood(this.auto(16), p, { r0: 160, r1: 560, rate: 34, fling: 560 }); } this.leg = leg; this.gHit.clear(); this.gBit = false; this.loud('S_Bell', T.pos, 1.2, 1.5); }
-    if (Math.random() < dt * 40) g.fx.dust(this.w(x - c * 170 + rnd(-90, 90), y - s * 170 + rnd(-90, 90), 6), [0.6, 0.5, 0.34], 90); if (Math.random() < dt * 10) g.fx.coins(this.w(x - c * 160, y - s * 160, 140), 2);
-    const at = this.w(x + c * 130, y + s * 130, 0); if (this.host) this.each(at, 200, (E) => { if (this.gHit.has(E)) return; this.gHit.add(E); this.smash(E, 1, V3(c, 0.2, s)); if (!E.dead && !E.isBoss) E.applyKnock(V3(c * 800, 600, s * 800)); });
-    if (!this.gBit && this.bite(at, 200, this.dmg(1.4), 'The gold coach', 900)) this.gBit = true; }
-  cxStop() { const T = this.gold; if (T.st === 0) { T.st = 2; if (this.gG) this.gG.visible = false; } }
-  broke(T) { this.set(T, 1); if (T === this.gold) { this.each(T.pos, 900, (E, d) => this.smash(E, d < 650 ? 1 : 0.6, E.pos.clone().sub(T.pos).setY(0.2).normalize())); return; } const C = this.L.find((q) => q.T === T); if (C) { this.score(1); this.each(T.pos, 460, (E) => { this.smash(E, 1, E.pos.clone().sub(T.pos).setY(0.2).normalize()); }); } }
-  changed(T, old, a, live) { if (T.st !== 1) return; const g = this.g, p = T.pos.clone().setY(90);
-    if (T === this.gold) { if (!live) return; for (let i = 0; i < 4; i++) g.fx.explosion(p.clone().add(V3(rnd(-160, 160), rnd(0, 220), rnd(-160, 160))), 420, [1, 0.8, 0.3]); this.chips(p, 26, [[0.95, 0.74, 0.22], [1, 0.88, 0.45], [0.5, 0.32, 0.16]], 820, 34); g.fx.coins(p, 24); g.fx.ring(p.clone().setY(8), 1000, [1, 0.8, 0.35], 0.7); this.loud('S_Explosion', p, 1.5, 0.6); g.shakeAt(p, 1000); this.gG.rotation.x = 1.3; this.gG.position.y = 120; T.at = this.t; return; }
-    const C = this.L.find((q) => q.T === T); if (C && C.st < 2) { C.blown = true; C.stop = Math.max(C.s + 1, Math.min(C.stop, C.s + 260)); C.st = 1; C.tip = Math.max(C.tip || 0, 0.3); g.fx.explosion(p, 420, [1, 0.62, 0.25]); this.chips(p, 10, [[0.25, 0.4, 0.28], [0.45, 0.3, 0.18]], 640, 28); this.loud('S_Explosion', p, 1.1, 0.9); } }
-  run(dt) { for (const T of this.T) if (T !== this.gold && T.st === 1 && this.t - T.at > 6) T.st = 2; if (this.cx) return; if ((this.wait -= dt) <= 0) { this.wait = this.D.nightmare ? 7 : 12; this.k = (this.k + 1 + Math.floor(Math.random() * 3)) % 4; this.cue('coach', [this.k, towards(this, ROADS[this.k], ROADS[this.k].stops, 900)]); } }
-  cued(kind, a) { if (kind !== 'coach') return; const Rd = ROADS[a[0] & 3], G = this.group(0, 0), B = new CoachBeast(this, G, 1.45, false, a[0]), m = B.body; this.L.push({ Rd, stop: Rd.stops[a[1] % Rd.stops.length], s: 0, G, m, B, t: 0, st: 0, side: a[1] % 2 ? 1 : -1, hit: new Set(), T: this.T.find((q) => q !== this.gold && q.st === 2 && !this.L.some((r) => r.T === q)) || null }); { const T = this.L[this.L.length - 1].T; if (T) { T.st = 0; T.hp = T.hp0; T.sent = this.t; } } { const p = this.w(...Rd.at(0).slice(0, 2), 200); this.loud('S_Bell', p, 1.4, 1.3); this.loud('S_Snarl', p, 1.3, 0.55); } this.g.audio.play('S_Bell', 0.35, 1.3); }
-  frame(dt) {
-    const g = this.g; if (this.gold.st === 1 && this.t - this.gold.at > 6) { this.gold.st = 2; this.gG.visible = false; }
-    for (const C of this.L) { C.t += dt; C.B.walk(this.t, C.st < 2 ? 1 : C.t < 1.6 ? 1 - C.t / 1.6 : 0, C.st < 2 ? ease(C.tip || 0) * 0.5 : Math.min(1, 0.5 + C.t * 0.6)); const [x, y, yaw] = C.Rd.at(C.s), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R);
-      if (C.st < 2) {
-        const left = C.stop - C.s, v = C.st === 0 ? COACH_V : COACH_V * Math.sqrt(Math.max(0.01, left / SKID)); C.s = Math.min(C.stop, C.s + v * dt);
-        if (C.st === 0 && left < SKID) { C.st = 1; C.tip = 0; this.loud('S_Screech', C.G.position, 1, 0.8); }
-        if (C.st === 1) C.tip = Math.min(1, C.tip + dt * 2.6); const tip = ease(C.tip || 0);
-        if (C.T && C.T.st === 0) C.T.pos.copy(this.w(x, y, 150)); C.G.position.copy(this.w(x, y, 0)); C.G.rotation.set(0, -yaw * D2R + tip * 0.7 * C.side, 0); C.m.rotation.set(tip * 1.45 * C.side + (C.st ? 0 : Math.sin(C.t * 17) * 0.035), 0, C.st ? 0 : Math.sin(C.t * 23) * 0.025); C.m.position.y = tip * 105 + (C.st ? 0 : Math.abs(Math.sin(this.t * 21)) * 13);
-        if (Math.random() < dt * 40) g.fx.dust(this.w(x - c * 150 + rnd(-90, 90), y - s * 150 + rnd(-90, 90), 6), [0.55, 0.46, 0.34], C.st ? 130 : 70);
-        const at = this.w(x + c * 120, y + s * 120, 0);
-        if (this.host) this.each(at, 190, (E) => { if (C.hit.has(E)) return; C.hit.add(E); this.smash(E, 1, V3(c, 0.2, s)); if (!E.dead && !E.isBoss) E.applyKnock(V3(c * 900 + rnd(-300, 300), 600, s * 900 + rnd(-300, 300))); });
-        if (!C.bit && this.bite(at, 200, this.dmg(1.5), 'Living coach', 900)) C.bit = true;
-        if (C.s >= C.stop - 6) { C.st = 2; C.t = 0; if (C.T && C.T.st === 0) C.T.st = 2; const p = this.w(x, y, 80); g.fx.explosion(p, 330, [0.9, 0.7, 0.4], true); g.fx.ring(p.clone().setY(8), 560, [1, 0.75, 0.4], 0.5); this.chips(p, 16, [[0.25, 0.4, 0.28], [0.45, 0.3, 0.18], [0.8, 0.65, 0.3]], 640, 28); this.loud('S_Explosion', p, 1, 0.8); this.loud('S_Snarl', p, 1, 0.7); g.shakeAt(p, 600);
-          C.unblock = this.block(x, y, 150, 150, 200); this.off.push(C.unblock);
-          if (this.host && !C.blown) this.burst(this.auto(20), p.clone().setY(90), { r0: 200, r1: 480, rate: 26, fling: 480 }); }
-      } else if (C.t > 9) { if (C.unblock) { C.unblock(); C.unblock = null; } C.G.position.y = -(C.t - 9) * 90; if (C.t > 13) { this.root.remove(C.G); C.done = true; } } }
-    this.L = this.L.filter((C) => !C.done);
+// ================================================================== The Crossroads Inn: the signpost and the toll gates
+// (NOTES 426) The horde comes down whichever road the hand on the signpost points along. Shoot it and it swings round to the
+// next. Over each road hangs a toll gate, a slab of oak with spikes under it: shoot it and it drops on whatever is
+// passing, then it is wound up again. (It was coaches running in with creatures in them: the same idea as Millbrook's rafts.)
+// The roads in the order the hand goes round them: where the gate hangs, the way the road runs out from the crossing, its name
+const XR = [0, -300], ROADS = [{ g: [-12, -1950], a: 270, name: 'Thimblewick road' }, { g: [-1650, -268], a: 180, name: 'Bramble Farm road' }, { g: [-112, 2350], a: 90, name: 'Wildwood road' }, { g: [1750, -357], a: 0, name: 'Millbrook road' }];
+const HANG = 470, DOWN = 46, GL = 246, GW = 262, OAK = [0x7a5230, 0x6a4628, 0x86603a, 0x74502e], IRON = 0x3a3c44, STONE = [0xb8ae9c, 0xa89e8c, 0xc4baa8], RED = 0xb23a28, CREAM = 0xf2e6cc, BRASS = 0xd8a03c;
+// the frame that carries it: x along the road, y across it. Four stone piers with oak posts on them, two beams over the
+// road painted like a toll bar, rails between, braces, a pulley over each corner, a shingled ridge along each beam
+const tollFrame = () => ['rltoll2', shape((G) => {
+  for (const x of [-1, 1]) for (const y of [-1, 1]) { const X = x * 268, Y = y * 306;
+    G.box(X, Y, 14, 58, 58, 14, STONE[1]); for (let i = 0; i < 4; i++) G.box(X, Y, 46 + i * 34, 46 - i * 1.6, 46 - i * 1.6, 15.5, STONE[(i + (x > 0 ? 1 : 0)) % 3]); G.box(X, Y, 172, 52, 52, 9, STONE[2]);
+    G.box(X, Y, 390, 21, 21, 212, OAK[0]); for (const z of [200, 560]) G.box(X, Y, z, 25, 25, 7, IRON);
+    G.tube([[X, Y, 455], [X, Y - y * 78, 586]], 13, OAK[1], { S: 6, caps: 'flat' }); G.tube([[X, Y, 470], [X - x * 86, Y, 610]], 12, OAK[1], { S: 6, caps: 'flat' });
+    { const b = G.n; G.lathe([[0, -9], [30, -9], [34, -5], [24, 0], [34, 5], [30, 9], [0, 9]], BRASS, 16); G.place(b, { x: X - x * 34, y: Y - y * 58, z: 566, pitch: 90 }); } }
+  for (const x of [-1, 1]) { const X = x * 268; for (let i = 0; i < 9; i++) G.box(X, (i - 4) * 82, 604, 24, 41, 24, i % 2 ? CREAM : RED); for (const y of [-1, 1]) G.box(X, y * 372, 604, 27, 5, 27, IRON);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const b = G.n; G.box(0, 0, 0, 24, 384 - i * 4, 4.5, [0x8a4a30, 0x9c5636, 0x7a4028][i]); G.place(b, { x: X + s * (46 - i * 19), y: 0, z: 640 + i * 15, pitch: s * -38 }); } G.box(X, 0, 684, 9, 390, 7, 0x6a3a24); }
+  for (const y of [-1, 1]) { G.box(0, y * 306, 618, 292, 17, 16, OAK[2]); G.box(0, y * 306, 300, 250, 9, 10, OAK[3]); }
+  G.box(-268, 0, 732, 6, 40, 36, CREAM); G.box(-268, 0, 732, 5, 46, 42, IRON); for (const s of [-1, 1]) { const b = G.n; G.lathe([[0, 7], [16, 7], [18, 9], [26, 9], [28, 5], [28, 0]], (k) => (k < 2 ? 0xc88a28 : BRASS), 20); G.place(b, { x: -268, y: 0, z: 732, pitch: s * 90 }); }   /* a coin, for the toll */ G.tube([[-268, -38, 690], [-268, -38, 700]], 3, IRON, { S: 5 }); G.tube([[-268, 38, 690], [-268, 38, 700]], 3, IRON, { S: 5 });
+})];
+// the slab: planks on iron straps, its edge striped, four rows of iron-shod spikes under it
+const tollSlab = () => ['rlslab2', shape((G) => {
+  for (let i = 0; i < 12; i++) G.box(-GL + 20.5 + i * 41, 0, (i % 3) * 1.5, 19.6, GW - 14, 17, OAK[i % 4]);
+  for (const y of [-160, 0, 160]) { G.box(0, y, 19, GL - 4, 13, 4, IRON); for (let i = 0; i < 12; i++) G.blob(-GL + 20.5 + i * 41, y, 23, 5, 5, 4, 0x6a6e78, { nu: 6, nv: 4 }); }
+  for (const s of [-1, 1]) { for (let i = 0; i < 12; i++) G.box(-GL + 20.5 + i * 41, s * (GW - 7), 0, 20.5, 8, 23, i % 2 ? CREAM : RED); for (let i = 0; i < 13; i++) G.box(s * (GL + 6), -GW + 20.2 + i * 40.3, 0, 8, 20.2, 23, i % 2 ? RED : CREAM); }
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) { const x = -GL + 44 + i * 81, y = -GW + 42 + j * 73, b = G.n; G.lathe([[0, 0], [3, 6], [13, 44], [15, 56], [15, 62]], (k) => (k < 2 ? 0x9aa0ac : 0x6a6e78), 9); G.place(b, { x, y, z: -76 }); }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) G.tube([[x * 232 - 14, y * 246, 22], [x * 232, y * 246, 44], [x * 232 + 14, y * 246, 22]], 5, IRON, { S: 6 });
+})];
+const chain = () => ['rlchain2', shape((G) => { for (let i = 0; i < 12; i++) { const b = G.n; G.tube([[0, 0, 0], [6, 0, 3], [6, 0, 8], [0, 0, 11], [-6, 0, 8], [-6, 0, 3], [0, 0, 0]], 1.9, 0x5a5e68, { S: 5 }); G.place(b, { x: 0, y: 0, z: i * 8.4 - 1, yaw: (i % 2) * 90 }); } })];   // a hundred high: drawn out to the length it is
+const lamp = (on) => ['rltlamp' + on, shape((G) => { for (const y of [-1, 1]) { const b = G.n; G.lathe([[0, 0], [15, 3], [17, 20], [13, 34], [0, 38]], on ? 0xffc23a : 0xff3a22, 12); G.place(b, { x: 0, y: y * 220, z: 520 }); } })];
+const lampCage = () => ['rltcage', shape((G) => { for (const y of [-1, 1]) { G.tube([[0, y * 220, 582], [0, y * 220, 564]], 2.5, IRON, { S: 5 }); G.lathe([[21, 554], [15, 563], [0, 570]], IRON, 8, [0, y * 220, 0]); G.lathe([[0, 516], [20, 516], [20, 521], [0, 521]], IRON, 8, [0, y * 220, 0]); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.78; G.tube([[Math.cos(a) * 18, y * 220 + Math.sin(a) * 18, 520], [Math.cos(a) * 18, y * 220 + Math.sin(a) * 18, 556]], 2, IRON, { S: 4 }); } } })];
+const winch = () => ['rlwinch', shape((G) => { G.lathe([[0, -30], [30, -30], [30, -24], [17, -22], [17, 22], [30, 24], [30, 30], [0, 30]], (k) => (k > 1 && k < 5 ? 0xc8b48a : OAK[1]), 14); for (const s of [-1, 1]) { G.box(26, 0, s * 38, 30, 5, 4, IRON); G.lathe([[0, 0], [6, 0], [6, 28], [0, 28]], BRASS, 8, [50, 0, s > 0 ? 42 : -70]); } G.place(0, { pitch: 0, roll: 90 }); })];
+// the hand: carved and painted, a red cuff with brass buttons, one finger out. It points along +x and turns on the post
+const bigHand = () => ['rlhand2', shape((G) => {
+  const W = 0xfff4dc, WD = 0xe4d2ae, K = 0x3a2a22;
+  { const b = G.n; G.lathe([[0, -34], [58, -34], [62, -22], [54, 0], [50, 40], [66, 58], [72, 74], [66, 90], [54, 92], [48, 70], [0, 62]], (k) => (k > 7 ? 0x4a1a14 : k > 5 ? 0xd8a03c : k > 3 ? 0xf2e6cc : RED), 20); G.map(b, ([x, y, z]) => [x, y * 0.62, z]); G.place(b, { x: -132, y: 0, z: 0, pitch: -90, roll: 0 }); }   // the cuff
+  for (const z of [-26, 0, 26]) for (const s of [-1, 1]) G.blob(-196, s * 33, z, 8, 5, 8, BRASS, { nu: 8, nv: 5 });
+  G.blob(-34, 0, -2, 74, 36, 66, (nx, ny, nz) => (nz < -0.6 ? WD : W), { nu: 22, nv: 14, e: 2.6 });   // the back of the hand
+  G.tube([[-10, 0, 40], [60, 0, 46], [140, 0, 44], [214, 0, 40]], (t) => 25 - 5 * t + 2.5 * Math.exp(-(((t - 0.5) / 0.08) ** 2)), W, { S: 14, caps: 'round' }); G.blob(216, 0, 40, 21, 20, 20, W, { nu: 12, nv: 8 });   // the finger
+  for (let i = 0; i < 3; i++) { const z = 8 - i * 34, r = 21 - i * 1.6; for (const s of [1]) G.tube([[6, 0, z], [46 - i * 5, 0, z + 2], [62 - i * 6, 22 * s, z], [42 - i * 5, 38 * s, z - 1], [10, 36 * s, z]], r, i % 2 ? WD : W, { S: 12, caps: 'round' }); G.blob(8, 35, z, r, r, r, i % 2 ? WD : W, { nu: 10, nv: 7 }); G.blob(60 - i * 6, 14, z, r * 1.02, r * 1.02, r, i % 2 ? WD : W, { nu: 10, nv: 7 }); }   // three folded
+  G.tube([[-66, 10, 52], [-30, 20, 82], [18, 24, 88], [52, 26, 80]], (t) => 23 - 5 * t, W, { S: 12, caps: 'round' }); G.blob(54, 26, 80, 18, 18, 18, W, { nu: 10, nv: 7 });   // the thumb along the top
+  for (const z of [-8, -42]) G.tube([[44, -35, z + 17], [8, -37, z + 17], [-24, -36, z + 17]], 2, K, { S: 4 });
+  { const b = G.n; G.lathe([[0, -96], [24, -96], [26, -84], [15, -80], [15, -62], [0, -62]], BRASS, 14); G.place(b, { x: -34, y: 0, z: 0 }); }   // the pin it turns on
+})];
+class Crossroads extends LevelRule {
+  build() {
+    this.credit = true; this.wait = 6; this.ph = Math.floor(Math.random() * 4); this.off = []; this.trail = []; this.spin = 0;
+    this.sign = this.target({ x: XR[0], y: XR[1], z0: 480, r: 175, h: 190, hp: 1, sign: true, col: [1, 0.9, 0.6] }); this.sign.G = this.group(...XR, 0); this.hand = this.put(bigHand(), 34, 0, 580, 0, 1, { parent: this.sign.G }); this.yaw = this.aim = ROADS[this.ph].a; this.vy = 0;
+    ROADS.forEach((Rd, k) => { const [x, y] = Rd.g, T = this.target({ x, y, z0: HANG - 90, r: 255, h: 150, hp: 1, gate: true, k, col: [1, 0.8, 0.45] }), G = T.G = this.group(x, y, 0, Rd.a);
+      this.put(tollFrame(), 0, 0, 0, 0, 1, { parent: G }); this.put(lampCage(), -300, 0, 0, 0, 1, { parent: G }); T.S = new THREE.Group(); G.add(T.S); this.put(tollSlab(), 0, 0, 0, 0, 1, { parent: T.S });
+      T.on = this.put(lamp(1), -300, 0, 0, 0, 1, { parent: G, glow: 1.5 }); T.no = this.put(lamp(0), -300, 0, 0, 0, 1, { parent: G, glow: 1.1 }); T.W = this.put(winch(), -268, 246, 150, 0, 1, { parent: G });
+      T.ch = []; for (const u of [-1, 1]) for (const v of [-1, 1]) T.ch.push(this.put(chain(), u * 232, v * 246, 0, 0, 1, { parent: G })); T.no.visible = false; T.wind = 1; this.hangAt(T, HANG);
+      const c = Math.cos(Rd.a * D2R), s = Math.sin(Rd.a * D2R); for (const u of [-268, 268]) for (const v of [-306, 306]) this.off.push(this.block(x + c * u - s * v, y + s * u + c * v, 54, 54, 640)); });
   }
-  sync(a) { super.sync(a); }
+  gates() { return this.T.filter((T) => T.gate); }
+  // a place on a road beyond its gate, where they come in
+  on1(k, r0 = 560, r1 = 980) { const Rd = ROADS[k & 3], c = Math.cos(Rd.a * D2R), s = Math.sin(Rd.a * D2R), u = rnd(r0, r1), v = rnd(-150, 150), x = Rd.g[0] + c * u - s * v, y = Rd.g[1] + s * u + c * v, at = this.clear(x, y, 300); return at ? this.w(at[0], at[1], 0) : null; }
+  spawnAt(fly) { if (fly) return null; const p = this.on1(this.cx ? Math.floor(Math.random() * 4) : this.ph); return p && !this.near(p, 620) ? p.add(V3(0, 90, 0)) : null; }
+  // ---- the set piece: they come down every road at once, the hand spinning, and the gates are wound up fast
+  cxStart() { this.sign.shut = true; this.spin = 1; this.g.audio.play('S_Bell', 0.8, 1.2); this.loud('S_Door', this.sign.pos, 1.4, 0.6); }
+  cxDur() { return 28; }
+  cxTick() { if (this.every('in', 1.9)) { const k = (this.ck = ((this.ck === undefined ? 3 : this.ck) + 1) % 4), p = this.on1(k); if (p) this.flood(this.auto(17), p, { rate: 22, emerge: 0.5, where: () => this.on1(k) || p, each: (E) => { E.frenzyT = 5; } }); } }
+  cxStop() { this.spin = 0; this.sign.shut = false; this.yaw = ((this.yaw % 360) + 360) % 360; this.aim = this.near4(ROADS[this.ph].a); if (this.host) this.go((this.ph + 1 + Math.floor(Math.random() * 3)) % 4); }
+  near4(a) { let d = ((a - this.yaw) % 360 + 540) % 360 - 180; return this.yaw + d; }
+  run(dt) {
+    if (this.sign.shut && !this.cx && this.t - this.sign.at > 0.7) this.sign.shut = false;
+    for (const T of this.gates()) if (T.st === 1 && T.wind >= 1) this.set(T, 0);
+    if (!this.cx && (this.wait -= dt) <= 0) { this.wait = this.D.nightmare ? 8 : 13; this.cue('col', this.ph); }   // a whole column of them now and then, close together
+  }
+  cued(kind, a) { if (kind !== 'col') return; const k = a & 3, p = this.on1(k); if (!p) return; this.loud('S_Snarl', p, 1.2, 0.6); this.loud('S_Bell', this.gates()[k].pos, 0.9, 0.9); if (this.host) this.burst(this.auto(18), p, { rate: 26, emerge: 0.5, where: () => this.on1(k, 560, 900) || p }); }
+  struck(T, dir, at) { if (T.sign) { this.g.fx.sparks(at, dir.clone().negate(), T.col, 5); this.chips(at, 3, [[1, 0.95, 0.82], [0.7, 0.24, 0.16]], 260, 14); } else this.chips(at, 4, [[0.48, 0.33, 0.2], [0.6, 0.45, 0.28]], 300, 18); T.jolt = 1; }
+  broke(T) { if (T.sign) { T.hp = T.hp0; T.shut = true; T.at = this.t; this.go((this.ph + 1) % 4); } else this.set(T, 1); }
+  phase(ph) { const Rd = ROADS[ph & 3]; this.aim = this.near4(Rd.a); const p = this.sign.pos; this.loud('S_Door', p, 1.2, 1.5); this.loud('S_Rack', p, 0.8, 0.8); this.trail = Array.from({ length: 9 }, (_, i) => [0.12 + i * 0.07, 260 + i * 200]); this.g.audio.play('S_SlotTick', 0.6, 0.8); if (this.wait < 3.5) this.wait = 3.5; }
+  changed(T, old, a, live) { if (!T.gate) return; T.on.visible = T.st === 0; T.no.visible = T.st !== 0; if (T.st === 1) { T.wind = live ? 0 : 0.5; T.fallT = live ? 0 : 9; T.done = !live; if (live) { this.loud('S_Rack', T.pos, 1.3, 0.6); this.loud('S_SwingBig', T.pos, 1, 0.6); } } else if (live) { T.wind = 1; this.loud('S_Fit', T.pos, 1.3, 0.7); this.loud('S_Bell', T.pos, 0.7, 1.7); this.g.fx.flash(T.pos, [1, 0.8, 0.35], 260, 0.2, false); } }
+  // it lands: whatever is under it, on every screen the bang, the host the hurt
+  land(T) {
+    const g = this.g, Rd = ROADS[T.k], c = Math.cos(Rd.a * D2R), s = Math.sin(Rd.a * D2R), [x, y] = Rd.g, under = (p, m) => { const [px, py] = this.loc(p), dx = px - x, dy = py - y; return Math.abs(dx * c + dy * s) < GL + m && Math.abs(-dx * s + dy * c) < GW + m; }, at = this.w(x, y, 20);
+    if (this.host) for (const E of g.enemies) if (!E.dead && E.ai !== 'Flyer' && under(E.pos, (E.radius || 30) * 0.8)) this.smash(E, 1.2, V3(0, -1, 0));
+    if (this.host) this.each(at, 620, (E) => { if (!E.isBoss && !under(E.pos, 30)) E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(480).add(V3(0, 420, 0))); });
+    if (under(g.player.pos, 10) && g.player.pos.y < at.y + 330) this.bite(g.player.pos.clone(), 60, this.dmg(1.7), 'Toll gate', 420);
+    for (let i = 0; i < 16; i++) { const u = (i % 8) / 7 * 2 - 1, v = i < 8 ? -1 : 1, q = i % 2 ? [u * GL, v * GW] : [v * GL, u * GW]; g.fx.dust(this.w(x + c * q[0] - s * q[1], y + s * q[0] + c * q[1], 14), [0.62, 0.5, 0.36], 150); }
+    g.fx.ring(at.clone().setY(at.y + 6), 640, [1, 0.85, 0.55], 0.45); this.chips(at.clone().setY(at.y + 60), 12, [[0.48, 0.33, 0.2], [0.62, 0.24, 0.16], [0.95, 0.9, 0.8]], 620, 24); g.fx.decal && g.fx.decal('FX_Crack', at.clone().setY(at.y - 14), V3(0, 1, 0), 420, [0.3, 0.22, 0.14, 0.9], 8); this.loud('S_Slam', at, 1.4, 0.7); this.loud('S_Explosion', at, 0.6, 0.6); g.shakeAt(at, 900);
+  }
+  hangAt(T, z, tilt = 0) { T.S.position.y = z; T.S.rotation.set(tilt, 0, tilt * 0.6); T.pos.y = this.w(0, 0, 0).y + z; const top = 566, L = Math.max(10, top - z - 30); for (const m of T.ch) { m.position.y = z + 30; m.scale.set(1, L / 100, 1); } }
+  frame(dt) {
+    const g = this.g;
+    // the hand: it swings past the mark and settles
+    if (this.spin && this.cx) { this.yaw -= dt * 420 * Math.min(1, this.cx.t); this.vy = -420; } else { const d = this.aim - this.yaw; this.vy += (d * 95 - this.vy * 9) * Math.min(dt, 0.03); this.yaw += this.vy * Math.min(dt, 0.03); }
+    this.sign.G.rotation.set(0, -this.yaw * D2R, 0); this.hand.position.y = 580 + Math.sin(this.t * 2.1) * 3; this.hand.rotation.z = Math.sin(this.t * 1.7) * 0.02 + (this.sign.jolt || 0) * 0.12;
+    for (const q of this.trail) if ((q[0] -= dt) <= 0) { const Rd = ROADS[this.ph], c = Math.cos(Rd.a * D2R), s = Math.sin(Rd.a * D2R), p = this.w(XR[0] + c * q[1], XR[1] + s * q[1], 12); g.fx.ground ? g.fx.ground(p, 'FX_Ring', 150, 190, [1, 0.85, 0.4, 0.9], 0.6, { glow: 1.6 }) : 0; g.fx.glowAt(p.clone().setY(p.y + 40), [1, 0.8, 0.35], 220, 0.35); } this.trail = this.trail.filter((q) => q[0] > 0);
+    const W = this.cx ? 3.6 : this.D.nightmare ? 9 : 13;
+    for (const T of this.gates()) {
+      if (T.st === 0) { this.hangAt(T, HANG + Math.sin(this.t * 1.3 + T.k) * 2 - (T.jolt || 0) * 8, Math.sin(this.t * 0.9 + T.k * 2) * 0.008); T.on.material.uniforms.uGlow.value = this.ph === T.k || this.cx ? 1.7 + 0.5 * Math.sin(this.t * 5) : 0.7; continue; }
+      T.fallT += dt; const f = T.fallT;
+      if (f < 0.09) { this.hangAt(T, HANG - f * 60, 0.05); continue; }
+      if (f < 0.36) { const u = (f - 0.09) / 0.27; this.hangAt(T, HANG - 6 - (HANG - DOWN - 6) * u * u, 0.05 * (1 - u)); continue; }
+      if (!T.done) { T.done = true; this.land(T); }
+      if (f < 1.15) { this.hangAt(T, DOWN + 16 * Math.max(0, Math.sin((f - 0.36) * 16)) * Math.exp(-(f - 0.36) * 7)); continue; }
+      // up out of the way of heads at once, then the long wind
+      T.wind = Math.min(1, T.wind + dt / W); const k0 = ease(Math.min(1, (f - 1.15) / 0.9)), z = DOWN + 210 * k0 + (HANG - DOWN - 210) * T.wind; this.hangAt(T, z, 0); T.W.rotation.x += dt * (k0 < 1 ? 14 : 5); if ((T.tk = (T.tk || 0) - dt) <= 0) { T.tk = k0 < 1 ? 0.12 : 0.55; this.loud('S_SlotTick', T.pos, 0.5, 0.7); }
+      T.no.material.uniforms.uGlow.value = 0.9 + 0.5 * Math.sin(this.t * 9);
+    }
+  }
+  hud() { if (this.cx) return null; const T = this.gates()[this.ph]; return { text: 'They come by', prog: ROADS[this.ph].name, frac: T.st === 0 ? 1 : T.wind, how: T.st === 0 ? 'Toll gate ready' : 'Toll gate winding up' }; }
 }
 
 addRules({
@@ -222,6 +282,6 @@ addRules({
   bramble: { rule: Nests, name: 'Blight nests', line: 'Shoot a nest and a crowd pours out of it.', goal: [3, 'Burst the nests'], piece: ['The mother nest', 'Shoot it until it bursts.', '%'] },
   orchard: { rule: Barrels, name: 'Cider barrels', line: 'Shoot the cider barrels. They set each other off.', goal: [25, 'Blow them up with cider barrels', 1], piece: ['Raining barrels', 'Shoot them, in the air or on the ground.'] },
   mill: { rule: Rafts, name: 'The great raft', line: 'A big raft brings a crowd down the brook. Shoot it to pieces before it lands.', goal: [2, 'Sink the rafts before they land'], piece: ['The whole fleet', 'Three rafts at once. Sink them.', 'n'] },
-  inn: { rule: Coaches, name: 'Living coaches', line: 'The Blight has taken over the coaches. They run down the roads at you, full of creatures.', goal: [4, 'Blow up coaches on the road'], piece: ['The gold coach', 'It runs through again and again. Stop it.', '%'] },
+  inn: { rule: Crossroads, name: 'The signpost', line: 'They come down the road the hand points to. Shoot it to turn it, and drop the toll gates on them.', goal: [50, 'Crush them under the toll gates', 1], piece: ['Every road at once', 'They come down all four. The gates wind up fast.'] },
 });
 void THREE; void dark; void mix;
