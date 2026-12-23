@@ -1,4 +1,4 @@
-// (NOTES 410) Jewelry you can see. The pieces come from tools/menu_art/jewelry.py (--mesh): one file, ui/jewels.bin, few
+// (NOTES 410) Jewelry you can see. The pieces come from tools/menu_art/jewelry.py (--mesh): one file, ui/jewels_3d.json, few
 // triangles, their colours in the vertices. Here they are fitted to a finger or hung on a chest or a beard.
 //   In the file a ring is drawn in its own units: x along the knuckles, y out from the back of the hand, z toward the
 //   finger's root, the hole half a unit wide round the origin. A necklace is only what hangs from it, its loop at y -0.5.
@@ -7,8 +7,8 @@ import { JEWEL } from './jewels.js';
 
 let HEAD = null, BUF = null, D0 = 0, going = null;
 const GEO = new Map(), RAW = new Map(), after = [];
-export const loadJewels = (url = 'ui/jewels.bin') => going || (going = fetch(url).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((b) => {
-  const n = new DataView(b).getUint32(0, true); HEAD = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); BUF = b; D0 = 4 + n; for (const f of after.splice(0)) f();
+export const loadJewels = (url = 'ui/jewels_3d.json') => going || (going = fetch(url).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {   // (JSON with the bytes as base64: a .bin is not served to everyone who has the link)
+  const t = atob(j.d), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); HEAD = j.h; BUF = u.buffer; D0 = 0; for (const f of after.splice(0)) f();
 }).catch((e) => { console.warn('jewels', e); }));
 export const jewelsReady = () => !!HEAD, onJewels = (f) => { if (HEAD) f(); else after.push(f); };
 function raw(id) {

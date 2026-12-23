@@ -439,9 +439,15 @@ export class Body3D extends Puppet {
       const floor = this.feet.y + Math.min(P.size[0], P.size[1]) * 0.25 * this.baseScale;
       if (F.p.y < floor) { F.p.y = floor; if (Math.abs(F.v.y) < 140) { F.rest = true; F.v.set(0, 0, 0); } else { F.v.y *= -0.32; F.v.x *= 0.55; F.v.z *= 0.55; F.w *= 0.5; } } }
   }
+  // (NOTES 411) shoved by a shot: k is how heavy it was. The whole body gives along it and tips, and springs back upright.
+  jolt(dx, dz, k) {
+    if (this.dying) return; const L = Math.hypot(dx, dz); if (L < 0.01) return; const J = this.jo || (this.jo = { x: 0, z: 0, vx: 0, vz: 0 }), m = Math.max(0.7, Math.min(5, Math.pow((this.heightCm || 150) / 160, 1.4))), v = 520 * k / m, V = Math.min(720 / m, Math.hypot(J.vx, J.vz) * 0.6 + v);
+    J.vx = J.vx * 0.4 + dx / L * v; J.vz = J.vz * 0.4 + dz / L * v; const n = Math.hypot(J.vx, J.vz); if (n > V) { J.vx *= V / n; J.vz *= V / n; }
+  }
   tick(dt, feet, S) {
     super.tick(dt, feet, S);
     if (!this.is3D) return;
+    if (this.jo) { const J = this.jo, h = Math.min(0.05, dt); J.vx -= (J.x * 420 + J.vx * 20) * h; J.vz -= (J.z * 420 + J.vz * 20) * h; J.x += J.vx * h; J.z += J.vz * h; if (Math.abs(J.x) + Math.abs(J.z) + Math.abs(J.vx) + Math.abs(J.vz) < 0.5) this.jo = null; }
     if (this.sculpted) this.flyTick(dt);
     // it faces what it is after (or the way it is going, if that is somewhere else), and takes a moment to come round
     let want = this.yaw3;
@@ -607,8 +613,9 @@ export class Body3D extends Puppet {
       else if (way === 'air') { roll += G.f * -46 * e + Math.sin(G.t * 9) * 16 * (1 - e); pitch += 30 * Math.sin(Math.min(1, e) * Math.PI) + 8 * e; const q = Math.max(0, e - 0.6) * 2.5; sqH = 1 - 0.2 * q; sqW = 1 + 0.1 * q; }
       else { pitch += G.f * -th; roll += G.rt * -20 * Math.sin(Math.min(1.57, G.th)); }
     }
+    let jx = 0, jz = 0; if (this.jo && !this.dying) { const J = this.jo, sy = Math.sin(this.yaw3), cy = Math.cos(this.yaw3); jx = J.x; jz = J.z; pitch += (J.x * sy + J.z * cy) * 1.15 * (this.leanK ?? 1); roll -= (J.x * cy - J.z * sy) * 1.15 * (this.leanK ?? 1); }
     _e.set(pitch * D2R, this.yaw3, roll * D2R, 'YXZ'); _q.setFromEuler(_e);
-    _p.set(f.x, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z);
+    _p.set(f.x + jx, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z + jz);
     _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward

@@ -1562,8 +1562,9 @@ export class ViewModel {
     const fl = this.cracked ? Math.max(0, 1 - (t - T1) / 0.06) : 0;
     this.thongTip.position.copy(Q[N - 1]); this.thongTip.scale.setScalar(1.1 + fl * 3);
   }
-  fire(kick, continuous) {
-    const K = Math.min(3, Math.max(0.05, kick));
+  fire(kick, continuous, T = null) {
+    const K = Math.min(3, Math.max(0.05, kick)) * (T ? T.k : 1);   // (NOTES 411) the gun jumps more, the aim less
+    if (T && T.heat) { this.heat = Math.min(1.25, (this.heat || 0) + T.heat); this.coolT = 0; }
     const ads = 1 - this.aimA * 0.82;   // aiming steadies the gun: the sights stay close to the target
     const f = this.feel;
     this.shots++;
@@ -1608,6 +1609,12 @@ export class ViewModel {
     if (this.cls === 'LMG' || this.cls === 'Wonder') this.spinSpeed = Math.min(this.spinSpeed + 400, 1800);
     this.fireExtras(continuous);
   }
+  // (NOTES 411) after the shooting: a hot barrel smokes for a moment, more the longer you held it. Not while aiming.
+  aftermath(dt) {
+    const h = this.heat || 0; if (h <= 0) return; this.coolT = (this.coolT || 0) + dt; this.heat = Math.max(0, h - dt * (this.coolT > 0.25 ? 0.55 : 0.1));
+    if (h < 0.28 || this.coolT < 0.1 || !this.muzzle || this.aimA > 0.3 || this.scoped) return; this.smkT = (this.smkT || 0) - dt; if (this.smkT > 0) return; this.smkT = 0.05;
+    const G0 = this.game, p = this.toWorld(this.muzzle, 78), q = Math.min(1, h); G0.fx.puff(p, [0.8, 0.78, 0.75], 5 + 7 * q, 0.42 + 0.3 * q, new THREE.Vector3((Math.random() - 0.5) * 16, 46 + 26 * q, (Math.random() - 0.5) * 16).add(G0.player.vel));
+  }
   // A spent case out of the port: small brass for pistols, long brass for rifles, a fat red hull for shotguns.
   ejectShell() {
     if (!this.eject) return;
@@ -1620,6 +1627,7 @@ export class ViewModel {
     const hard = kind === 'rifle' ? 1.25 : kind === 'shot' ? 0.8 : 1;
     const vel = right.multiplyScalar((180 + Math.random() * 80) * hard).add(up.multiplyScalar(160 + Math.random() * 100)).addScaledVector(fwd, kind === 'shot' ? -90 : -40).add(this.game.player.vel);
     this.game.fx.debris('FX_Shell', p, vel, kind === 'shot' ? 5.4 : kind === 'rifle' ? 3.8 : 2.7, 3, Math.random() * 1800 - 900, true);
+    const nw = this.game.time; if (nw - (this.casT || -9) > 0.11) { this.casT = nw; (this.casQ || (this.casQ = [])).push([nw + 0.42 + Math.random() * 0.12, kind === 'shot' ? 'S_HullDrop' : 'S_ShellDrop', kind === 'rifle' ? 0.9 : 1.15]); }   // (NOTES 411) and it lands
   }
   // ---- small things thrown off the gun when it fires: cards, coins, chips, sparks. They live in the gun's own space. ----
   fling(geo, size, color, glow, from, vel, spin, life = 0.7, grav = 260) {
@@ -2253,7 +2261,7 @@ export class ViewModel {
       INF.uInfT.value += dt;
       if (this.lumpsDirty && this.switchT <= 0 && this.drawT > 0.5 && this.aimA < 0.3 && !this.inspect) { this.lumpsDirty = false; this.growLumps(); }
       if (this.lumpJob) this.stepLumps(1); }
-    this.tickFlyers(dt);
+    this.tickFlyers(dt); this.aftermath(dt); if (this.casQ && this.casQ.length && this.game.time >= this.casQ[0][0]) { const q = this.casQ.shift(); this.game.player.play(q[1], 0.16, q[2], 0.12); }
     if (this.adsHide) this.adsHide.visible = this.aimA < 0.8;   // a scope's body and an iron sight's ears drop away once the eye is behind them
     this.root.visible = !this.scoped && !this.hidden && !this.wield;
     this.tickMelee(dt);

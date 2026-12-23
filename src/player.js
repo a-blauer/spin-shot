@@ -33,6 +33,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const SLOT_STRIP = [0, 1, 0, 2, 0, 1, 3, 0, 5, 1, 2, 4, 0, 1, 6, 2];
 import { gunSound } from './gunsound.js';
 import { gunFeel } from './guns.js';
+import { touchOf, CLIMB } from './feel.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
 import { mkCollect } from './netmesh.js';
@@ -521,7 +522,7 @@ export class Player {
     sigTick(this, dt);
     this.tickMenu(dt);
     this.updateFocus();
-    this.updateCamera(dt);
+    this.settleAim(dt); this.updateCamera(dt);
     this.killPulse = Math.max(0, this.killPulse - dt * 3);
     this.crossKick = interpTo(this.crossKick, 0, dt, 10);
     for (const d of this.damageInd) d.t -= dt;
@@ -531,9 +532,15 @@ export class Player {
   look(dx, dy) {
     // dx, dy are degrees (dy > 0 = look down)
     const k = this.aiming ? 0.6 : 1;
+    { const R = this.rcl; if (R) { const p = dy * k, y = -dx * k; if (p > 0 && R.p > 0) R.p = Math.max(0, R.p - p); if (R.y * y < 0) R.y = Math.abs(y) >= Math.abs(R.y) ? 0 : R.y + y; } }   // (NOTES 411) climb you pull down yourself is not given back a second time
     this.yaw -= dx * k * D2R;
     this.pitch = clamp(this.pitch - dy * k * D2R, -89 * D2R, 89 * D2R);
     this.lookDelta.x += dx * k / 2.5; this.lookDelta.y += dy * k / 2.5;
+  }
+  // (NOTES 411) the climb of the shots comes off the aim again: a little while the trigger is held, quickly once it is not
+  settleAim(dt) {
+    const R = this.rcl; if (!R || (Math.abs(R.p) < 0.004 && Math.abs(R.y) < 0.004)) return; const W = this.slot && this.slot.def >= 0 ? this.W : null, gap = this.game.time - (this.lastShotT || -9), held = gap < Math.min(0.16, W ? 0.8 / Math.max(1, W.rate) : 0.1);
+    const q = 1 - Math.exp(-(held ? 1.6 : R.b || 10) * dt), p = R.p * q, y = R.y * q; R.p -= p; R.y -= y; this.addPitch(-p); this.addYaw(-y);
   }
   addPitch(deg) { this.pitch = clamp(this.pitch + deg * D2R, -89 * D2R, 89 * D2R); }
   addYaw(deg) { this.yaw -= deg * D2R; }
@@ -1757,7 +1764,7 @@ export class Player {
     if (this.wallRunning) rollT = -this.wallSide * 11; else if (this.sliding) rollT = -4;
     rollT += clamp(this.inRight || 0, -1, 1) * -1.2;
     rollT += this.swingRoll || 0;
-    this.camRoll = interpTo(this.camRoll, rollT, dt, 7);
+    this.camRoll = interpTo(this.camRoll, rollT, dt, 7); { const h = Math.min(0.05, G.rawDt || dt); this.rollV = (this.rollV || 0) - ((this.rollK || 0) * 260 + (this.rollV || 0) * 22) * h; this.rollK = (this.rollK || 0) + this.rollV * h; }   // a shot tips the view and lets it go
     // the view settles in real time, so hit-stop slow motion does not let shake and kick pile up
     const rdt = Math.min(0.05, G.rawDt || dt);
     for (let n = Math.max(1, Math.ceil(rdt * 240)), h = rdt / n, i = 0; i < n; i++) { const ax = -this.camKick.x * 180 - this.camKickVel.x * 17, ay = -this.camKick.y * 180 - this.camKickVel.y * 17; this.camKickVel.x += ax * h; this.camKickVel.y += ay * h; this.camKick.x += this.camKickVel.x * h; this.camKick.y += this.camKickVel.y * h; }
@@ -1766,7 +1773,7 @@ export class Player {
     const sh = this.shake * this.shake * (G.settings.shake ?? 1);
     const pitch = this.pitch + (this.camKick.x + noise1(this.shakeT) * 4 * sh) * D2R;
     const yaw = this.yaw - (this.camKick.y + noise1(this.shakeT + 31.7) * 4 * sh) * D2R;
-    const roll = -(this.camRoll + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
+    const roll = -(this.camRoll + (this.rollK || 0) + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
     cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip, this.pos.z);
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
     let zoom = 1;
@@ -1952,8 +1959,10 @@ export class Player {
       default: side = Math.random() * 2 - 1;
     }
     const e = kick < 0.01 ? 0 : 1;
-    this.addPitch(cam.up * settle * ads * e);
-    this.addYaw(side * cam.side * ads * e);
+    const T = touchOf(W), R = this.rcl || (this.rcl = { p: 0, y: 0, b: 10 }), up = cam.up * settle * ads * e * CLIMB, sd = side * cam.side * ads * e * CLIMB;
+    this.addPitch(up); this.addYaw(sd); R.p += up; R.y += sd; R.b = T.back;
+    this.rollV = clamp((this.rollV || 0) + (side < 0 ? -1 : 1) * T.roll * 26 * (this.aiming ? 0.3 : 1) * scale, -60, 60);
+    if (T.dust && !continuous && this.grounded && t - (this.dustT || -9) > 0.12) { this.dustT = t; const f = this.forward(); this.game.fx.dust(V3(this.pos.x + f.x * 110, this.pos.y - 84, this.pos.z + f.z * 110), [0.62, 0.54, 0.42], 60 * T.dust); }
     this.addKick(cam.snap * 1.3 * ads * e, side * cam.side * 2 * ads * e);
     this.crossKick = Math.min(this.crossKick + kick * 0.6, 2);
     // every shot is felt: a shake, a punch of the view, a flash on the world in front of you, and a buzz on phones
@@ -1964,7 +1973,7 @@ export class Player {
       { const rt = V3(-f.z, 0, f.x).normalize(); G.fx.glowAt(e.clone().addScaledVector(f, 120).addScaledVector(rt, 24).add(V3(0, -14, 0)), lin(0.4, 0.28, 0.12), (120 + kick * 60) * 1.2, 0.06); }   // light on the scene only: the flash itself is on the gun
       if (navigator.vibrate && this.game.touch) { try { navigator.vibrate(Math.round(Math.min(40, 8 + kick * 10))); } catch (err) { /* unsupported */ } }
     }
-    if (this.dualFiring) { if (this.game.vm.offKick) this.game.vm.offKick(kick); } else this.game.vm.fire(kick, continuous);   // Dual Wield: the off-hand gun kicks, not the main one
+    if (this.dualFiring) { if (this.game.vm.offKick) this.game.vm.offKick(kick); } else this.game.vm.fire(kick, continuous, T);   // Dual Wield: the off-hand gun kicks, not the main one
     // every gun has its own synthesized voice (gunsound.js); held beams and hoses tick quietly instead of blasting
     this.shotSeq = ((this.shotSeq || 0) + 1) % 100000;   // teammates see and hear this shot
     const sgS = sigOf(W);
@@ -1999,8 +2008,8 @@ export class Player {
         if (wall) {
           final = wall.point; this.flushWorms(wall.point, 130, dmg);   // (NOTES 329) a shot into the churned ground over a worm drives it up
           if (width > 0) {
-            G.fx.sparks(wall.point, wall.normal, [1, 0.93, 0.73], 3);
-            if (Math.random() < 0.3) G.audio.playAt(Math.random() < 0.3 ? 'S_Ricochet' : 'S_HitWall', wall.point, 0.6, 1, 0.15);
+            const tw = touchOf(W).w; G.fx.sparks(wall.point, wall.normal, [1, 0.93, 0.73], tw > 1 ? 7 : 3); if (tw > 0.55 && G.time - (this.wdT || -9) > 0.05) { this.wdT = G.time; G.fx.puff(wall.point.clone().addScaledVector(wall.normal, 8), [0.72, 0.68, 0.6], 16 + 16 * tw, 0.3 + 0.12 * tw, wall.normal.clone().multiplyScalar(60 + 60 * tw)); }
+            if (Math.random() < 0.3 + 0.2 * Math.min(1.5, tw)) G.audio.playAt(Math.random() < 0.3 ? 'S_Ricochet' : 'S_HitWall', wall.point, 0.6, 1, 0.15);
           }
           if (W.splash > 0) this.explodeAt(wall.point, W.splash * (1 + this.stat('ExplosionRadius')), dmg * 0.6, procCoef, false, false, color, null);
           if (this.S.BankShot && !C?.banked && !hits && Math.random() < this.S.BankShot) {   // Bank Shot: off the wall toward the nearest enemy it can see
@@ -2216,7 +2225,10 @@ export class Player {
       const heavy = head || crit || killed || base > 80;
       if (!killed) G.fx.withSap(E.sap, () => G.fx.fleshHit(at, dir || V3(0, 1, 0), clamp(E.bodyScale, 0.7, 2), heavy));
       if (head) this.play('S_Headshot', 0.75, 1, 0.06); else if (crit) this.play('S_Crit', 0.55, 1, 0.06);
-      G.audio.playAt(Math.random() < 0.5 ? 'S_HitFlesh' : 'S_HitFlesh2', at, 0.8, 1, 0.12);
+      // (NOTES 411) the hit is as heavy as what made it: the body is shoved, the sound is lower and fuller, some guns add a voice of their own
+      const T = this.meleeHitting ? touchOf(null) : touchOf(this.slot && this.slot.def >= 0 ? this.W : null), hw = T.w * (head ? 1.25 : 1) * (fromProc ? 0.5 : 1); if (dir && E.puppet && E.puppet.jolt) E.puppet.jolt(dir.x, dir.z, hw);
+      G.audio.playAt(Math.random() < 0.5 ? 'S_HitFlesh' : 'S_HitFlesh2', at, 0.6 + 0.22 * Math.min(1.6, T.w), clamp(1.24 - 0.26 * T.w, 0.72, 1.24), 0.1);
+      if (T.snd && !fromProc && G.time - (this.sndT || -9) > 0.07) { this.sndT = G.time; G.audio.playAt(T.snd[0], at, T.snd[1], T.snd[2], 0.08); }
       this.play('S_HitMarker', 0.35, killed ? 0.8 : 1, 0.04);
     }
     let c = numColor;
@@ -2325,7 +2337,7 @@ export class Player {
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
     this.addMoney(pay, true);
     this.killPulse = 1;
-    this.play('S_Kill', 0.6, 1, 0.08);
+    this.kst = this.game.time - (this.kstT || -9) < 0.8 ? Math.min(8, (this.kst || 0) + 1) : 0; this.kstT = this.game.time; this.play('S_Kill', 0.6, 1 + 0.045 * this.kst, 0.04);   // kills close together climb in pitch
     if (!G.descent) G.fx.coins(E.pos, clamp(Math.floor(pay / 40), 1, 8));
     if (E.isBoss) this.addShake(1.5);
     if (!G.descent) G.hud.floater(E.pos.clone().add(V3(0, 80, 0)), `+$${cash(pay)}`, [1, 0.85, 0.25], headshot ? 1.2 : 1);

@@ -273,7 +273,7 @@ def export():
         V, N, C = np.array(V), np.array(N), np.array(C); lo, hi = V.min(0), V.max(0); sc = max(hi - lo) / 65535; q = np.round((V - lo) / sc).astype('<u2').tobytes(); srg = np.where(C[:, :3] <= .0031308, C[:, :3] * 12.92, 1.055 * np.power(np.maximum(C[:, :3], 1e-6), 1 / 2.4) - .055)
         c8 = np.clip(np.round(np.concatenate([srg, C[:, 3:]], 1) * 255), 0, 255).astype('u1').tobytes(); n8 = np.clip(np.round(N * 127), -127, 127).astype('i1').tobytes(); pad = lambda b: b + b'\0' * (-len(b) % 4); off = len(blob); blob += pad(q) + pad(c8) + pad(n8) + pad(np.array(I, '<u2').tobytes())
         head[J['id']] = [off, len(V), len(I), [round(float(v), 5) for v in lo], float(sc)]; tot += len(I) // 3; print(J['id'], len(V), 'v', len(I) // 3, 't')
-    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4); open(HERE + '/../../public/ui/jewels.bin', 'wb').write(struct.pack('<I', len(h)) + h + blob); print('total', tot, 'tris', (len(h) + len(blob)) // 1024, 'KB')
+    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4); json.dump({'h': head, 'd': __import__('base64').b64encode(blob).decode()}, open(HERE + '/../../public/ui/jewels_3d.json', 'w'), separators=(',', ':')); print('total', tot, 'tris', (len(h) + len(blob)) // 1024, 'KB')
 if __name__ == '__main__' and '--mesh' in sys.argv: export(); sys.exit()
 if __name__ == '__main__' and '--top' in sys.argv:   # rings as they lie on the hands of the Jeweler's page: straight from above, all at one scale (133 px a unit)
     os.makedirs(HERE + '/parts/jt', exist_ok=True)

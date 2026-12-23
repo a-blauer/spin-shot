@@ -11,4 +11,4 @@ if os.path.isdir(H + '/parts/jt'):
     for k, n in enumerate(one): i = Image.open(f'{H}/parts/jt/{n}.png').convert('RGBA'); w, g = i.size; i = i.crop(((w - g) // 2, 0, (w + g) // 2, g)).resize((h, h), Image.LANCZOS); x, y = k % 7 * h, k // 7 * h; T.paste(i, (x, y)); O['top'][n] = [x, y, h]
     for k, n in enumerate(big): i = Image.open(f'{H}/parts/jt/{n}.png').convert('RGBA').resize((405, h), Image.LANCZOS); x, y = k % 3 * 405, (r1 + k // 3) * h; T.paste(i, (x, y)); O['top'][n] = [x, y, 405]
     O['tw'], O['th'], O['h'] = T.size[0], T.size[1], h; T.save(U + 'jewels_top.webp', quality=86, method=6)
-O['at'] = json.load(open(H + '/jhands.json')); json.dump(O, open(H + '/../../src/jewel_pics.json', 'w'), separators=(',', ':')); print({f: os.path.getsize(U + f) // 1024 for f in ('jewels.webp', 'jewels_top.webp', 'jewels.bin') if os.path.exists(U + f)})
+O['at'] = json.load(open(H + '/jhands.json')); json.dump(O, open(H + '/../../src/jewel_pics.json', 'w'), separators=(',', ':')); print({f: os.path.getsize(U + f) // 1024 for f in ('jewels.webp', 'jewels_top.webp', 'jewels_3d.json') if os.path.exists(U + f)})
