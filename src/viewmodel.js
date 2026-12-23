@@ -350,10 +350,10 @@ function flashMesh(name, additive) {
 // right hand, 1 the left (NOTES 187, 410). put(geometry, colour) adds a piece.
 function handGloves(parts, put, GLV) { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
   for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) put(geo, hex(GLV.b)); } }
-function handRings(grp, parts, side) { const plan = fingerPlan(Meta.jewelLook()), out = [], WHITE = new THREE.Color(1, 1, 1), FN = ['index', 'middle', 'ring', 'pinky']; if (!plan.length) return out; const S = ringSpots(parts);
+function handRings(grp, parts, side, gk = 1) { const plan = fingerPlan(Meta.jewelLook()), out = [], WHITE = new THREE.Color(1, 1, 1), FN = ['index', 'middle', 'ring', 'pinky']; if (!plan.length) return out; const S = ringSpots(parts);
       for (const q of plan) { if (Math.floor(q.at / 4) !== side) continue; const F = Array.from({ length: q.f }, (_, k) => S[FN[q.at % 4 + k]]).filter(Boolean); if (F.length < q.f) continue;
       const P = F.map((f) => new THREE.Vector3(...P3a(f.p))), O_ = new THREE.Vector3(), Z = new THREE.Vector3(), at = new THREE.Vector3(); F.forEach((f, i) => { O_.add(new THREE.Vector3(...P3a(f.out))); Z.add(new THREE.Vector3(...P3a(f.root))); at.addScaledVector(P[i], 1 / F.length); });
-      const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : nb ? P[0].distanceTo(new THREE.Vector3(...P3a(nb.p))) : 2.2, r = Math.max(...F.map((f) => f.r)) * 1.06, geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap, r * 2.6))); if (!geo) continue;
+      const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : nb ? P[0].distanceTo(new THREE.Vector3(...P3a(nb.p))) : 2.2, r = Math.max(...F.map((f) => f.r)) * 1.06, geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap * gk, r * 2.6))); if (!geo) continue;
       Z.normalize(); let X = q.f > 1 ? P[q.f - 1].clone().sub(P[0]).normalize() : null; if (X) { if (X.dot(O_.clone().cross(Z)) < 0) X.negate(); Z.addScaledVector(X, -Z.dot(X)).normalize(); O_.copy(Z).cross(X); } else { O_.addScaledVector(Z, -O_.dot(Z)).normalize(); X = O_.clone().cross(Z); }
       const m = new THREE.Mesh(geo, vmClothMat(WHITE, 0, true)); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, O_, Z)); m.position.copy(at); m.userData.ring = q.id; grp.add(m); out.push(m); }
   return out; }
@@ -955,7 +955,7 @@ export class ViewModel {
     if (this.cArms) return; const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, mitt = GLV.style === 'big' || GLV.style === 'mitt', shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight;
     const skin = vmMat(Object.assign(hex(sk.glove), { grain: -1 }), 0), keep = this.parts;
     const arm = (side) => new CastArm({ skin, mitt,
-      dress: (g, parts) => { handGloves(parts, (geo, c) => g.add(new THREE.Mesh(geo, vmMat(c, 0))), GLV); if (!mitt) handRings(g, parts, side); },
+      dress: (g, parts) => { handGloves(parts, (geo, c) => g.add(new THREE.Mesh(geo, vmMat(c, 0))), GLV); if (!mitt) handRings(g, parts, side, 0.86); }   /* (its fingers are modelled splayed: a ring is as wide as they really stand) */,
       sleeve: (g) => { this.parts = []; try { const dl = 92; if (!this.gnomeForearm(g, side ? -1 : 1, V(0, 0, 0.2), V(0, 0, dl), wK)) { this.Cap(g, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, hex(sk.cuff)); this.Cap(g, V(0, 0, dl), V(0, 0, 3.0), 4.2 * wK, hex(sk.sleeve), 5.6 * wK); } } finally { this.parts = keep; } } });
     const L = arm(1), R = arm(0), mirror = new THREE.Group(); mirror.scale.x = -1; mirror.add(R.root); this.scene.add(L.root); this.scene.add(mirror); L.root.visible = R.root.visible = false; this.cArms = [L, R]; this.cMirror = mirror;
     // the Sniper's wrist launcher: a brass block with a sprung bow and the hook in it, strapped to the back of the forearm

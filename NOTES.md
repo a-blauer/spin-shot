@@ -3695,3 +3695,6 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - A toll gate hangs over each road (`tollFrame`, `tollSlab`): shoot it and it falls in about a third of a second and crushes what is under it (`land`), then is wound up again: 13 s, 9 on Nightmare, 3.6 in the set piece. Amber lamps: ready; red: not. The gates stand where hedges, the pound, the inn's yard and the inn close the road in.
 - Goal: crush 50 under the gates. Set piece: "Every road at once", 28 s, the hand spinning, all four roads, gates wound up fast.
 - Measured: every one of 123 came by the road pointed to; a drop with five in sight under it took 8 on average; the goal took 76 s for a player who never missed, set piece 11 drops in 28 s with up to 65 out.
+
+## 427. No webs between the casting hand's fingers
+- The user: "it looks like between the fingers are webbed". The hand was modelled with its fingers close together; thick as they are, they ran into one another for half their length, and an open hand pulled that skin out. It is modelled splayed now (`SPLAY`, casthand.js) and the poses close it (`FAN` is how the fingers lie at ease). The shapes in `SHAPE` mean what they did. The open hand in the reload throws (hands.js) never had it.

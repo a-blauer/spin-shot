@@ -9,14 +9,17 @@ import * as THREE from 'three';
 import { handMesh, handKey, handVec } from './hands.js';
 
 const { nrm } = handVec, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const FAN = [0.16, 0.035, -0.095, -0.25], K0 = [[-0.25, 4.35, 0.1], [-0.6, 1.5, 0.45], [-0.5, -1.45, 0.15], [0, -4.2, -0.9]], LEN = [[3.6, 2.3, 1.9, 1.72], [3.75, 2.4, 2.0, 1.8], [3.55, 2.3, 1.9, 1.72], [2.9, 1.95, 1.75, 1.52]], NM = ['index', 'middle', 'ring', 'pinky'];
+const FAN = [0.16, 0.035, -0.095, -0.25], SPLAY = [0.54, 0.17, -0.2, -0.58], K0 = [[-0.25, 4.35, 0.1], [-0.6, 1.5, 0.45], [-0.5, -1.45, 0.15], [0, -4.2, -0.9]], LEN = [[3.6, 2.3, 1.9, 1.72], [3.75, 2.4, 2.0, 1.8], [3.55, 2.3, 1.9, 1.72], [2.9, 1.95, 1.75, 1.52]], NM = ['index', 'middle', 'ring', 'pinky'];
+// (NOTES 427) SPLAY: the hand is modelled with its fingers this far apart, so each is a finger of its own right down to the
+// knuckle, and a pose brings them together (FAN is how they lie at ease). Modelled close together they ran into one another
+// half way up, and spreading them pulled that skin out into a web.
 const TH = { c: [0.9, 2.7, -6.3], m: [1.35, 5.2, -3.9], d: nrm([0.2, 0.64, 0.74]), d2: nrm([0.24, 0.46, 0.85]), p: 3.1, q: 2.5, r: 1.95 };
 export const WRIST = [0, 0, -9.4];   // in the hand builder's own axes (x out of the palm, y to the thumb, z along the fingers)
 const P3 = (a) => V3(a[1], a[2], -a[0]);
 
 export function castHandParts() {
   const parts = [], palm = (a, b, r0, flat, up = [1, 0, 0]) => parts.push({ kind: 'palm', pts: [a, b], r0, r1: r0, flat, up });
-  for (let i = 0; i < 4; i++) { const [p, m, d, r] = LEN[i], T = p + m + d, D = [0, Math.sin(FAN[i]), Math.cos(FAN[i])], pts = []; for (let k = -2; k <= 16; k++) { const s = (k / 16) * T; pts.push([K0[i][0] + 0.3 * Math.max(0, k / 16) ** 2, K0[i][1] + D[1] * s, K0[i][2] + D[2] * s]); }   /* (a touch of bend, so a ring knows which side is the back) */
+  for (let i = 0; i < 4; i++) { const [p, m, d, r] = LEN[i], T = p + m + d, D = [0, Math.sin(SPLAY[i]), Math.cos(SPLAY[i])], pts = []; for (let k = -2; k <= 16; k++) { const s = (k / 16) * T; pts.push([K0[i][0] + 0.3 * Math.max(0, k / 16) ** 2, K0[i][1] + D[1] * s, K0[i][2] + D[2] * s]); }   /* (a touch of bend, so a ring knows which side is the back) */
     const L = T * 18 / 16, o = T * 2 / 16; parts.push({ kind: 'finger', pts, joints: [(o + p) / L, (o + p + m) / L], r0: r, r1: r * 0.84, nm: NM[i] }); }
   { const ip = TH.m.map((v, k) => v + TH.d[k] * TH.p), tip = ip.map((v, k) => v + TH.d2[k] * TH.q), L = 3.5 + TH.p + TH.q; parts.push({ kind: 'finger', pts: [TH.c, TH.m.map((v, k) => (v + TH.c[k]) / 2), TH.m, TH.m.map((v, k) => (v + ip[k]) / 2), ip, tip], joints: [3.5 / L, (3.5 + TH.p) / L], r0: TH.r * 1.14, r1: TH.r * 0.88, thumb: 1 }); }
   palm([-0.15, 3.2, -1.9], [-0.05, -3.2, -2.4], 2.45, 0.72); palm([0, 2.8, -4.6], [0.1, -2.7, -4.9], 2.8, 0.7); palm([0.1, 1.5, -7.2], [0.1, -1.5, -7.3], 2.55, 0.76);   // the palm from the knuckles to its heel
@@ -29,7 +32,7 @@ export function castHandParts() {
 // ---- the skin: how much each point of a mesh follows each joint
 const S01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const J = [];   // 0-3 the fingers, 4 the thumb: { o: joint points, a: the axis it curls about, ... }
-for (let i = 0; i < 4; i++) { const D = V3(Math.sin(FAN[i]), Math.cos(FAN[i]), 0), K = P3(K0[i]); J.push({ D, o: [K, K.clone().addScaledVector(D, LEN[i][0]), K.clone().addScaledVector(D, LEN[i][0] + LEN[i][1])], a: V3(-Math.cos(FAN[i]), Math.sin(FAN[i]), 0), L: LEN[i], r: LEN[i][3] }); }
+for (let i = 0; i < 4; i++) { const D = V3(Math.sin(SPLAY[i]), Math.cos(SPLAY[i]), 0), K = P3(K0[i]); J.push({ D, o: [K, K.clone().addScaledVector(D, LEN[i][0]), K.clone().addScaledVector(D, LEN[i][0] + LEN[i][1])], a: V3(-Math.cos(SPLAY[i]), Math.sin(SPLAY[i]), 0), L: LEN[i], r: LEN[i][3] }); }
 { const C = P3(TH.c), M = P3(TH.m), d = P3(TH.d), I = M.clone().addScaledVector(d, TH.p), tip = I.clone().addScaledVector(P3(TH.d2), TH.q); J.push({ thumb: 1, o: [C, M, I], tip, D: d, D0: M.clone().sub(C).normalize(), L0: M.distanceTo(C), a: d.clone().cross(V3(-0.78, 0.1, -0.62)).normalize(), r: TH.r }); }
 const seg = (p, a, b) => { const ab = b.clone().sub(a), t = Math.min(1, Math.max(0, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
 function weigh(p) {   // -> up to two of { j, u, w: [first joint, second, third] }, and the wrist's share
@@ -70,7 +73,7 @@ export class JointHand {
     const L = this.last; if (L) { let d = L.f.distanceToSquared(fore) * 40; for (let i = 0; i < NSH; i++) d = Math.max(d, Math.abs(A[i] - L.A[i])); if (d < 0.004) return; }
     this.last = { A: Array.from(A), f: fore.clone() };
     // every joint's turn: about a line through o along a, by t; the thumb's root turns twice
-    const R = []; for (let i = 0; i < 4; i++) { const Q = J[i], b = A[i * 2 + 1]; R.push([[Q.o[2], Q.a, b * 0.72, 3], [Q.o[1], Q.a, b, 2], [Q.o[0], Q.a, A[i * 2], 1], [Q.o[0], Zp, -A[8] * [1.1, 0.3, -0.5, -1.15][i], 1]]); }
+    const R = []; for (let i = 0; i < 4; i++) { const Q = J[i], b = A[i * 2 + 1]; R.push([[Q.o[2], Q.a, b * 0.72, 3], [Q.o[1], Q.a, b, 2], [Q.o[0], Q.a, A[i * 2], 1], [Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i], 1]]); }
     { const Q = J[4]; R.push([[Q.o[2], Q.a, A[11] * 1.15, 3], [Q.o[1], Q.a, A[11] * 0.8, 2], [Q.o[0], Y, A[9], 1], [Q.o[0], Zp, A[10], 1]]); }
     const fq = new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), fore), fw = 2 * Math.acos(Math.min(1, Math.abs(fq.w))), fa = V3(fq.x, fq.y, fq.z); if (fq.w < 0) fa.negate(); if (fa.lengthSq() > 1e-9) fa.normalize(); else fa.set(1, 0, 0); const FW = [HIP, fa, fw];
     let x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0;
@@ -88,7 +91,7 @@ export class JointHand {
   }
   // where a fingertip is now, in hand space (0-3 the fingers from the index, 4 the thumb)
   tip(i, out = V3()) { const Q = J[i], A = this.last ? this.last.A : SHAPE.rest; if (i === 4) out.copy(Q.tip); else out.copy(Q.o[0]).addScaledVector(Q.D, Q.L[0] + Q.L[1] + Q.L[2] + 0.6); const rot = (o, a, t) => out.sub(o).applyAxisAngle(a, t).add(o);
-    if (i === 4) { rot(Q.o[2], Q.a, A[11] * 1.15); rot(Q.o[1], Q.a, A[11] * 0.8); rot(Q.o[0], Y, A[9]); rot(Q.o[0], Zp, A[10]); } else { const b = A[i * 2 + 1]; rot(Q.o[2], Q.a, b * 0.72); rot(Q.o[1], Q.a, b); rot(Q.o[0], Q.a, A[i * 2]); rot(Q.o[0], Zp, -A[8] * [1.1, 0.3, -0.5, -1.15][i]); } return out; }
+    if (i === 4) { rot(Q.o[2], Q.a, A[11] * 1.15); rot(Q.o[1], Q.a, A[11] * 0.8); rot(Q.o[0], Y, A[9]); rot(Q.o[0], Zp, A[10]); } else { const b = A[i * 2 + 1]; rot(Q.o[2], Q.a, b * 0.72); rot(Q.o[1], Q.a, b); rot(Q.o[0], Q.a, A[i * 2]); rot(Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i]); } return out; }
 }
 
 // The whole arm: the hand, and the gnome's own sleeve behind it (dress: puts the glove's extras and the rings on it; sleeve:
