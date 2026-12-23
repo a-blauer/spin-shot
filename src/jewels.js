@@ -1,8 +1,8 @@
-// (NOTES 410) Jewelry. Rings and necklaces drop from anything you kill (rarely; bosses often) and Pennywhistle sells a few,
+// (NOTES 410) Jewelry. Rings and beard clasps drop from anything you kill (rarely; bosses often) and Pennywhistle sells a few,
 // a new lot after every level. They took the place of the character mods, of making jewelry and of the materials for it:
 // this is where health, armor and shield come from now, with one small odd rule on the better ones.
 //   A gnome wears rings by the finger: 2 fingers at class level 1, one more every second level, 8 at the most. A big ring
-//   takes two or three fingers. Necklaces: 1, a second at class level 8, a third at the top.
+//   takes two or three fingers. Beard clasps: 1, a second at class level 8, a third at the top.
 //   A piece is { u: its own number, b: which one (JEWEL), p: the power of the level it came from (1 to 19), q: polish 0 to 2 }.
 //   The deeper it was found the stronger it is: a Rosehip Band gives 15 health from the first level and 30 from the last.
 import PICS from './jewel_pics.json';
@@ -13,7 +13,7 @@ export const TIERS = [{ name: 'Plain', hex: '#d8c8a4' }, { name: 'Fine', hex: '#
 const J = (id, t, name, s, look, o = {}) => Object.assign({ id, k: id[0] === 'n' ? 'neck' : 'ring', f: id[1] === '2' ? 2 : id[1] === '3' ? 3 : 1, t, name, s, look }, o);
 const HP = (a, b) => ['MaxHealth', a, b], AR = (a, b) => ['Armor', a, b], SH = (a, b) => ['ShieldRegen', a, b];
 // look: metal, band (plain, studs, twist, twig, shell, cog, wide), top (what sits on it), gem colour
-const L = (metal, band, top, gem) => ({ metal, band, top, gem });
+const L = (metal, band, top, gem, ch) => (ch ? { metal, band, top, gem, ch } : { metal, band, top, gem });   // ch: the colour in the channel of a beard clasp
 export const JEWELS = [
   // ---- plain bands: one thing
   J('r_heart', 0, 'Rosehip Band', [HP(15, 30)], L('copper', 'plain', 'cab', '#c8281c')),
@@ -68,20 +68,20 @@ export const JEWELS = [
   J('r3_stag', 4, 'The Great Stag', [HP(46, 84), AR(13, 25), ['HitCap', 0.4, 0.4]], L('gold', 'triple', 'bigantlers', '#c8281c'), { min: 8, quiet: 'HitCap', say: ['No single hit can take more than 40% of your max health'] }),
   J('r3_wyrm', 4, 'The Wyrm’s Row', [HP(32, 58), ['EliteBlast', 1, 1.6], ['EliteDamage', 0.12, 0.26]], L('blackiron', 'triple', 'wyrm', '#ff6a20'), { min: 8, quiet: 'EliteBlast', say: ['Elites you kill go up in a blast'] }),
   J('r3_court', 4, 'The Mushroom Court', [HP(28, 50), SH(20, 40), ['BlockChance', 0.04, 0.08]], L('gold', 'triple', 'court', '#d2392b'), { min: 8 }),
-  // ---- necklaces
-  J('n_heart', 1, 'Rosehip Locket', [HP(26, 52)], L('gold', 'chain', 'heart', '#c8281c')),
-  J('n_iron', 1, 'Hobnail Gorget', [AR(11, 24)], L('iron', 'heavy', 'shield', '#8a8a92')),
-  J('n_dew', 1, 'Dewdrop Necklace', [SH(15, 32)], L('silver', 'beads', 'drop', '#a8dcf0')),
-  J('n_vale', 2, 'Horseshoe Necklace', [HP(16, 32)], L('iron', 'cord', 'horseshoe', '#b8b8c0'), { perk: 'killQ', say: ['Every kill takes 0.5 s off your Q', 'Every kill takes 0.75 s off your Q', 'Every kill takes 1 s off your Q'] }),
-  J('n_wood', 2, 'Four Seasons', [HP(16, 32)], L('twig', 'cord', 'leaves', '#7fa63a'), { perk: 'spellElems', say: ['Your spells can set off your gun’s element mods', 'Your spells can set off your gun’s element mods, more often', 'Your spells can set off your gun’s element mods, much more often'] }),
-  J('n_works', 2, 'Cartridge String', [HP(16, 32)], L('brass', 'cord', 'cartridges', '#d9a440'), { perk: 'killRounds', say: ['Every gun kill puts a round or more back in the magazine', 'Every gun kill puts rounds back in the magazine, a quarter more of them', 'Every gun kill puts rounds back in the magazine, half as many again'] }),
-  J('n_hill', 2, 'Hill Crystal', [HP(16, 32)], L('silver', 'chain', 'crystal', '#5fe0ff'), { perk: 'spellCrit', min: 4, say: ['Your spells can crit', 'Your spells can crit, and those crits hit 25% harder', 'Your spells can crit, and those crits hit 50% harder'] }),
-  J('n_rot', 2, 'Hourglass Necklace', [HP(16, 32)], L('gold', 'chain', 'hourglass', '#e8c078'), { perk: 'spellKillCd', min: 4, say: ['Every spell kill takes 0.5 s off your spells', 'Every spell kill takes 0.75 s off your spells', 'Every spell kill takes 1 s off your spells'] }),
-  J('n_candle', 2, 'Last Candle', [HP(16, 32), ['SecondWind', 0.25, 0.42]], L('brass', 'chain', 'candle', '#fff0c0'), { quiet: 'SecondWind', say: ['Once a level, dropping below a quarter health gives a good part of it back'] }),
-  J('n_bell', 2, 'Cowbell', [HP(16, 32), ['OpenerStun', 0.3, 0.55], ['FullHealthDamage', 0.1, 0.22]], L('brass', 'cord', 'bell', '#d9a440'), { quiet: 'OpenerStun', say: ['Your first hit on a fresh enemy staggers it'] }),
-  J('n_egg', 2, 'Robin’s Egg', [HP(16, 32), ['HealBoost', 0.15, 0.32], ['HealthRegen', 0.4, 1.0]], L('twig', 'cord', 'egg', '#7ad0d0')),
-  J('n_lode', 2, 'Lodestone', [HP(16, 32), ['PickupRange', 0.5, 1.1], ['AmmoDrops', 0.4, 1.0]], L('iron', 'heavy', 'magnet', '#c8281c')),
-  J('n_king', 4, 'Collar of the Old Hold', [HP(36, 72), AR(11, 21), SH(11, 22)], L('gold', 'heavy', 'collar', '#c8281c'), { min: 8 }),
+  // ---- beard clasps (NOTES 412; they were necklaces, and their kind is still called 'neck' in saves)
+  J('n_heart', 1, 'Rosehip Clasp', [HP(26, 52)], L('gold', 'chain', 'heart', '#c8281c', '#7a1c18')),
+  J('n_iron', 1, 'Hobnail Clasp', [AR(11, 24)], L('iron', 'heavy', 'shield', '#8a8a92', '#4a1c18')),
+  J('n_dew', 1, 'Dewdrop Clasp', [SH(15, 32)], L('silver', 'beads', 'drop', '#a8dcf0', '#1f5a86')),
+  J('n_vale', 2, 'Horseshoe Clasp', [HP(16, 32)], L('iron', 'cord', 'horseshoe', '#b8b8c0', '#6a3a1c'), { perk: 'killQ', say: ['Every kill takes 0.5 s off your Q', 'Every kill takes 0.75 s off your Q', 'Every kill takes 1 s off your Q'] }),
+  J('n_wood', 2, 'Four Seasons Clasp', [HP(16, 32)], L('twig', 'cord', 'leaves', '#7fa63a', '#3a5a24'), { perk: 'spellElems', say: ['Your spells can set off your gun’s element mods', 'Your spells can set off your gun’s element mods, more often', 'Your spells can set off your gun’s element mods, much more often'] }),
+  J('n_works', 2, 'Cartridge Clasp', [HP(16, 32)], L('brass', 'cord', 'cartridges', '#d9a440', '#4a2414'), { perk: 'killRounds', say: ['Every gun kill puts a round or more back in the magazine', 'Every gun kill puts rounds back in the magazine, a quarter more of them', 'Every gun kill puts rounds back in the magazine, half as many again'] }),
+  J('n_hill', 2, 'Hill Crystal Clasp', [HP(16, 32)], L('silver', 'chain', 'crystal', '#5fe0ff', '#14404a'), { perk: 'spellCrit', min: 4, say: ['Your spells can crit', 'Your spells can crit, and those crits hit 25% harder', 'Your spells can crit, and those crits hit 50% harder'] }),
+  J('n_rot', 2, 'Hourglass Clasp', [HP(16, 32)], L('gold', 'chain', 'hourglass', '#e8c078', '#4a3a1c'), { perk: 'spellKillCd', min: 4, say: ['Every spell kill takes 0.5 s off your spells', 'Every spell kill takes 0.75 s off your spells', 'Every spell kill takes 1 s off your spells'] }),
+  J('n_candle', 2, 'Last Candle Clasp', [HP(16, 32), ['SecondWind', 0.25, 0.42]], L('brass', 'chain', 'candle', '#fff0c0', '#7a2a1c'), { quiet: 'SecondWind', say: ['Once a level, dropping below a quarter health gives a good part of it back'] }),
+  J('n_bell', 2, 'Cowbell Clasp', [HP(16, 32), ['OpenerStun', 0.3, 0.55], ['FullHealthDamage', 0.1, 0.22]], L('brass', 'cord', 'bell', '#d9a440', '#5a2a1a'), { quiet: 'OpenerStun', say: ['Your first hit on a fresh enemy staggers it'] }),
+  J('n_egg', 2, 'Robin’s Egg Clasp', [HP(16, 32), ['HealBoost', 0.15, 0.32], ['HealthRegen', 0.4, 1.0]], L('twig', 'cord', 'egg', '#7ad0d0', '#1f6a6a')),
+  J('n_lode', 2, 'Lodestone Clasp', [HP(16, 32), ['PickupRange', 0.5, 1.1], ['AmmoDrops', 0.4, 1.0]], L('iron', 'heavy', 'magnet', '#c8281c', '#2a2220')),
+  J('n_king', 4, 'Clasp of the Old Hold', [HP(36, 72), AR(11, 21), SH(11, 22)], L('gold', 'heavy', 'collar', '#c8281c', '#6a1420'), { min: 8 }),
 ];
 export const JEWEL = Object.fromEntries(JEWELS.map((j) => [j.id, j]));
 export const depthK = (p) => Math.max(0, Math.min(1, ((p || 1) - 1) / (P_TOP - 1))), rankOf = (p) => (p < 7 ? 1 : p < 13 ? 2 : 3);

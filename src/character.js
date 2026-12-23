@@ -797,6 +797,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / (n + 1); cv.getPoint(t, P); cv.getTangent(t, T); const w = 11 - i * 0.32; for (const k of [-1, 1]) { const m = add(par, G.ball, (i + (k > 0)) % 2 ? cb : ca, w * 0.74, 9.4, w * 0.74, P.x + k * w * 0.2, P.y + (k > 0 ? 1.8 : -1.2), P.z + (i % 2 ? k : -k) * 0.7); m.rotation.set(-Math.atan2(T.z, -T.y), 0, -k * 0.62); } }
     cv.getPoint(n / (n + 1), P); add(par, G.cyl, red, 7.2, 3, 7.2, P.x, P.y, P.z); const E = cv.getPoint(1);
     sweep(par, ca, [[P.x, P.y - 1, P.z], [(P.x + E.x) / 2, (P.y + E.y) / 2 - 1, (P.z + E.z) / 2], [E.x, E.y, E.z]], [[2.8, 2.4], [4.2, 3.4], [3, 2.4]], { cap: [1, 1.2] });
+    return cv;
   };
   // ---- beard: one carved piece. It grows from the cheeks just under the brim and from under the nose, wraps the face from
   // ear to ear, then hangs down the chest; its locks are cut into it, darker in the grooves, and end in a scalloped hem.
@@ -817,7 +818,13 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       braid: { L: 22 * bl, W: [[0, 21], [0.5, 23.5], [1, 15]], T: [[0, 9], [1, 8]], N: 7, hem: (u) => 1 - 0.22 * u * u, A: 0.28, S: 0.16 },
       twin: { L: 20 * bl, W: [[0, 21], [0.5, 23.5], [1, 16]], T: [[0, 9], [1, 8]], N: 7, hem: (u) => 1 - 0.2 * u * u, A: 0.28, S: 0.16 },
     }[BE];
-    let front = null;
+    // (NOTES 412) beard clasps: a charm is a fat dwarven band the beard is gathered through, up to three down it. Where one sits
+    // the beard is drawn in, and it swells out again above and below. [how far down, half the width there]
+    const CL = NECKS.length && ST0 && ST0.L >= 40 ? { long: [[[0.62, 9]], [[0.48, 11], [0.72, 7.6]], [[0.38, 12.5], [0.58, 9.4], [0.78, 6.8]]], wizard: [[[0.55, 7.6]], [[0.43, 9.4], [0.64, 6.2]], [[0.33, 11], [0.5, 8], [0.67, 5.6]]], round: [[[0.66, 13]], [[0.5, 15], [0.78, 11.5]], [[0.4, 16], [0.62, 13], [0.84, 10.5]]], curly: [[[0.66, 13]], [[0.5, 15], [0.78, 11.5]], [[0.4, 16], [0.62, 13], [0.84, 10.5]]], forked: [[[0.46, 11.5]], [[0.34, 13], [0.52, 11]], [[0.27, 14.5], [0.41, 12], [0.55, 10.6]]] }[BE][NECKS.length - 1] : null;
+    const pinch = (t, w) => { let q = w; if (CL) for (const [c, k] of CL) { const d = (t - c) * ST0.L, g = Math.exp(-((d / 6.2) ** 2)); q += (Math.min(q, k) - q) * g; } return q; };
+    const tight = (t) => { let g = 0; if (CL) for (const [c] of CL) g = Math.max(g, Math.exp(-((((t - c) * ST0.L) / 5) ** 2))); return 1 - 0.5 * g; };
+    if (CL) { const h0 = ST0.hem; ST0.hem = BE === 'forked' ? h0 : (u) => h0(u) + (1 - 0.1 * u * u - h0(u)) * 0.75; ST0.S *= 0.6; }
+    let front = null, FF = null; const PLT = [];
     if (ST0) {
       const P = ST0, Y0 = 6, top = (u) => Y0 + 13 * Math.abs(u) ** 1.6;   // the top edge: under the nose in the middle, up to the brim beside the ears
       // a lock laps over its neighbour on the outside: it rises quickly at its inner edge and falls away to the outer one; the middle lock is even
@@ -828,26 +835,47 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       const F = (u, v) => {
         const yt = top(u), yb = bottom(u), y = yt + (yb - yt) * v, t = Math.max(0, (Y0 - y) / P.L);
         // on the face it lies on the head; from the jaw down it hangs as a curtain in front of the neck and chest, wrapping back at the sides
-        const H = headPt(u * 1.5, y, 0.2), hw = prof(P.W, t) * bw, w = sstep(12, -2, y);
-        const cx = hw * Math.sin((u * Math.PI) / 2), cz = smax(HF - 1.5 - 17 * u * u, bellyZ(cx, y) + 0.8, 5) + bz(y);
+        const H = headPt(u * 1.5, y, 0.2), hw = pinch(t, prof(P.W, t) * bw), w = sstep(12, -2, y);
+        const cx = hw * Math.sin((u * Math.PI) / 2), cz = smax(HF - 1.5 - 17 * u * u, bellyZ(cx, y) + 0.8, 5) + bz(y) + (CL ? 3.4 * sstep(-34, -45, y) * (1 - 0.6 * u * u) : 0);   // (drawn in it is thinner: it hangs clear of the belt buckle)
+       
         const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w;
         const n = new THREE.Vector3(H[3] * (1 - w) + Math.sin(u * 1.4) * w, H[4] * (1 - w), H[5] * (1 - w) + Math.cos(u * 1.4) * w).normalize();
         // thick in the middle, rounded off at the sides, the hem and the top; the middle comes in gently under the moustache
         const len = yt - yb, fromTop = yt - y, fromHem = y - yb, ramp = 2.5 + 12 * (1 - Math.abs(u)) ** 2, R = Math.min(6, len * 0.3);
-        let T = prof(P.T, t) * Math.pow(Math.max(0, 1 - u * u), 0.25) * sstep(0, ramp, fromTop) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2));
+        let T = tight(t) * prof(P.T, t) * Math.pow(Math.max(0, 1 - u * u), 0.25) * sstep(0, ramp, fromTop) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2));
         const [q, pl, lf] = lockAt(u, v); let k = pl; const str = P.curly ? 0 : Math.cos(lf * Math.PI * 2 * 3 + v * 3);   /* strands: three to a lock */
         if (P.curly) { const r = fromTop / 8 + 0.5 * Math.floor(q); k = Math.pow(pl * Math.sin(Math.PI * (r - Math.floor(r))), 0.8); }   // round knobs, staggered row to row
         T *= (1 - P.A + P.A * Math.sqrt(k)) * (1 + 0.022 * str);
         return [x, y, z, n.x, n.y, n.z, T, P.curly ? 0.55 + 0.45 * Math.sqrt(k) : (0.74 + 0.26 * Math.pow(k, 0.55)) * (1 + 0.045 * str) * (0.93 + 0.07 * sstep(0, 0.5, v))];
       };
-      const key = 'beard' + JSON.stringify([BE, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40), st === 'poncho' ? 1 : st === 'ghillie' ? 2 : 0, Math.round(room)]);
+      const key = 'beard' + JSON.stringify([BE, CL ? NECKS.length : 0, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40), st === 'poncho' ? 1 : st === 'ghillie' ? 2 : 0, Math.round(room)]);
       front = shell(bg, BCm, key, P.curly ? 81 : 112, P.curly ? 72 : 40, F);
-      if (BE === 'braid') plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm);
-      if (BE === 'twin') for (const s of [-1, 1]) plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm);
+      FF = F;
+      if (BE === 'braid') PLT.push(plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm));
+      if (BE === 'twin') for (const s of [-1, 1]) PLT.push(plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm));
     }
-    // (NOTES 410) necklaces. Over a beard that hangs to the chest they lie on the beard, drawn round it like a garland, each a
-    // little longer than the last; without one they lie on the shirt. What hangs from them faces front.
-    if (NECKS.length) {
+    if (CL || (NECKS.length && (BE === 'braid' || BE === 'twin'))) {
+      const BCOL = { gold: 0xe39c20, silver: 0xb4c0cc, iron: 0x747b86, brass: 0xc08c2c, copper: 0xa9502c, twig: 0x7a4c28 };
+      // one band: path(a) goes round the front from cheek to cheek, a from -1 to 1; two fat rims, a sunk coloured channel, studs in it
+      const band = (id, h, x0, y0, rx, z0, rz, full, q = null) => {
+        const Q = JEWEL[id].look, m1 = BCOL[Q.metal] || BCOL.gold, ch = Q.ch, B = grp(bg, x0, y0, z0); if (q) B.quaternion.copy(q); const A = full ? Math.PI : 1.75, N = full ? 28 : 28, th = full ? 1.15 : 1.7;
+        const sec = [[-0.5, 0], [-0.52, 0.95], [-0.42, 1.4], [-0.28, 1.35], [-0.2, 0.95], [-0.19, 0.5], [0.19, 0.5], [0.2, 0.95], [0.28, 1.35], [0.42, 1.4], [0.52, 0.95], [0.5, 0]], V = [], F = [], C = [], c1 = new THREE.Color(m1), c2 = new THREE.Color(ch), c3 = new THREE.Color(m1).multiplyScalar(0.6), K = sec.length;
+        for (let i = 0; i <= N; i++) { const a = -A + (2 * A * i) / N; sec.forEach(([v, o], j) => { V.push((rx + o * th) * Math.sin(a), v * h, (rz + o * th) * Math.cos(a)); const c = j === 5 || j === 6 ? c2 : j === 0 || j === K - 1 ? c3 : c1; C.push(c.r, c.g, c.b); }); }
+        for (let i = 0; i < N; i++) for (let j = 0; j < K - 1; j++) { const p = i * K + j; F.push(p, p + K, p + 1, p + 1, p + K, p + K + 1); }
+        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g0.setIndex(F); g0.computeVertexNormals(); B.add(new THREE.Mesh(g0, matV(0xffffff)));
+        if (!full) for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) { const a = sg * (0.62 + i * 0.3); add(B, LOBALL, m1, h * 0.3, h * 0.3, h * 0.3, (rx + 0.65 * th) * Math.sin(a), 0, (rz + 0.65 * th) * Math.cos(a)); }   // studs in the channel
+        const g = pendantGeo(id, 1); if (g) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, k = Math.min((h * (full ? 1.45 : 1.6)) / (b.max.y - b.min.y), (full ? h * 1.5 : Math.max(h * 2.6, rx * 1.35)) / (b.max.x - b.min.x)), m = new THREE.Mesh(g, matV(0xffffff)); m.scale.setScalar(k); m.position.set(0, -k * (b.max.y + b.min.y) / 2, rz + th * 1.5 - k * Math.max(b.min.z, -0.12)); B.add(m); }   // the charm, set on the front
+      };
+      if (CL) CL.forEach(([t], i) => {
+        // measured on the beard itself: how far out it comes at that height, to the side and to the front
+        const y = 6 - t * ST0.L; let mx = 0, zf = -99, ze = 99; for (let u = -1; u <= 1.001; u += 0.1) { let v0 = 0, v1 = 1; for (let q = 0; q < 14; q++) { const v = (v0 + v1) / 2; if (FF(u, v)[1] > y) v0 = v; else v1 = v; } const p = FF(u, v0); if (Math.abs(p[1] - y) > 2) continue; mx = Math.max(mx, Math.abs(p[0] + p[3] * p[6])); zf = Math.max(zf, p[2] + p[5] * p[6]); ze = Math.min(ze, p[2]); }
+        ze = Math.min(ze, zf - 6); band(NECKS[i], [9, 8.4, 7.4][NECKS.length - 1], 0, y, mx + 0.2, ze, zf - ze, false);
+      });
+      else NECKS.forEach((id, i) => {   // on a plait: round it, square to the way it hangs
+        const n = NECKS.length, cv = PLT[BE === 'twin' ? i % 2 : 0], t = BE === 'twin' ? (n === 3 && i !== 1 ? [0.8, 0, 0.42][i] : 0.72) : [[0.66], [0.5, 0.78], [0.36, 0.6, 0.82]][n - 1][i]; if (!cv) return; const P = cv.getPoint(t), T = cv.getTangent(t).negate();
+        band(id, 6.6, P.x, P.y, 6.0, P.z, 5.4, true, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), T.normalize()));
+      });
+    } else if (NECKS.length) {
       const over = front && ST0.L >= 40, on = over ? bg : body, KS = over ? 1 : 1 / HS, n = NECKS.length, FZ = over ? (x, y) => { let z = -1e9, w = 0, sum = 0; for (const p of front) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < 9) { z = Math.max(z, p[2]); const q = 1 / (0.4 + d); sum += q * p[2]; w += q; } } return w ? (z + sum / w) / 2 : null; } : (x, y) => tFront(x, Math.max(24, y)) + 2.6;
       NECKS.forEach((id, j) => {
         const Q = JEWEL[id].look, c = { gold: 0xe39c20, silver: 0xb4c0cc, iron: 0x747b86, brass: 0xc08c2c, twig: 0x7a4c28 }[Q.metal] || 0xe39c20, L0 = over ? ST0.L : 0, half = over ? prof(ST0.W, 0.22) * bw * (0.93 - 0.05 * j) : 16.5 - 0.6 * j, top = over ? 4 - 0.12 * L0 : 61 - j, low = over ? 6 - L0 * [[0.42], [0.33, 0.56], [0.27, 0.45, 0.63]][n - 1][j] : [[41], [45, 33], [47, 37, 26]][n - 1][j];

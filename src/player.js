@@ -3044,7 +3044,7 @@ export class Player {
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // (NOTES 410) a ring or a necklace, as strong as the level is deep; the first one ever is a sure thing on an early level
     { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
-      if (first) { this.jwFirst = true; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it and it goes on your finger. Rings and necklaces give health, armor, shield and other bonuses.'); }
+      if (first) { this.jwFirst = true; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it and it goes on your finger. Rings and beard clasps give health, armor, shield and other bonuses.'); }
       else if (lv && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { const it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', Math.random, lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); drop({ kind: 'jewel', it, name: jewelName(it) }); } }
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
     if (D && D.level && roll(cosChance(E))) {

@@ -140,6 +140,12 @@ SPEC = {
  'r_stag': ('gold', '#3a5a2a', '#3a4a1e', 'runes', 'gold', 'copper', 1, 'hex', 1.5), 'r_owl': ('brass', '#4a5a2a', '#3a2414', 'scales', 'brass', 'copper', 1, 'round', 1.4),
  'r_fox': ('copper', '#3a2a26', '#7a2a14', 'chevron', 'gold', 'copper', 1, 'round', 1.4), 'r_robin': ('gold', '#4a8a9a', '#7a2414', 'runes', 'gold', 'copper', 1, 'oct', 1.5),
  'r_mole': ('iron', 'copper', '#2a2220', 'nails', 'copper', 'iron', 0, 'round', 1.35), 'r_ember': ('blackiron', 'copper', '#1c1418', 'runes', 'fire', 'copper', 0, 'oct', 1.35),
+ # beard clasps (NOTES 412): the same bands, worn upright round a beard, with the charm on the front
+ 'n_heart': ('gold', '#a8281c', '#7a1c18', 'laurel', 'leaf', 'gold', 0), 'n_iron': ('iron', 'blackiron', '#4a1c18', 'nails', 'silver', 'iron', 1), 'n_dew': ('silver', '#2a6a96', '#1f5a86', 'waves', 'silver', '#a8dcf0', 0),
+ 'n_vale': ('iron', 'copper', '#6a3a1c', 'chevron', 'silver', 'copper', 0), 'n_wood': ('oak', '#5f7a2e', '#3a5a24', 'laurel', 'leaf', 'gold', 1), 'n_works': ('brass', 'copper', '#4a2414', 'dimples', 'brass', 'copper', 0),
+ 'n_hill': ('silver', '#2a7a8a', '#14404a', 'runes', '#5fe0ff', 'silver', 0), 'n_rot': ('gold', '#6a4424', '#4a3a1c', 'waves', 'gold', 'copper', 0), 'n_candle': ('brass', '#8a2c2c', '#7a2a1c', 'gems', 'brass', '#ffd060', 0),
+ 'n_bell': ('brass', 'oak', '#5a2a1a', 'nails', 'brass', 'copper', 0), 'n_egg': ('oak', 'copper', '#1f6a6a', 'knot', 'gold', 'copper', 0), 'n_lode': ('iron', '#a8281c', '#2a2220', 'teeth', 'silver', '#c8281c', 0),
+ 'n_king': ('gold', '#7a1f18', '#6a1420', 'runes', 'gold', 'copper', 0),
  'r2_toad': ('gold', '#a8281c', '#7a1c18', 'laurel', 'leaf', 'gold', 1), 'r2_bridge': ('iron', 'copper', '#3a362e', 'bricks', 'rock', 'rock2', 0), 'r2_specs': ('gold', '#2f5a6a', '#1f4a5a', 'knot', 'gold', 'copper', 1),
  'r2_bellows': ('brass', '#5a2a1a', '#5a2414', 'runes', 'fire', 'brass', 1), 'r2_moon': ('silver', '#24386a', '#1c2a5a', 'waves', 'silver', '#c8e8ff', 1),
  'r3_stag': ('gold', '#7a1f18', '#5a1a14', 'runes', 'gold', 'copper', 1), 'r3_wyrm': ('blackiron', 'copper', '#2a1418', 'scales', 'iron', '#a83a18', 1), 'r3_court': ('gold', '#4a7a2e', '#2f5a24', 'laurel', 'leaf', 'gold', 1) }
@@ -219,9 +225,18 @@ def neck(look, M):
     return B6
 def slab(xs, M1, M2, z):   # the plate over the knuckles: two steps, nails at the ends, a sunk row of runes on its front
     X = xs[-1] - xs[0] + 1.02; box(0, 0, z, X, .92, .22, M1, .09); box(0, 0, z + .13, X - .2, .7, .14, M2, .06); [ball(x, -.44, z, .06, M2, n=14) for x in np.linspace(-X / 2 + .35, X / 2 - .35, 3 if len(xs) == 2 else 5)]; return z + .17
+def clasp(J):
+    ring(0, SPEC[J['id']], None, .98, .92, False, (24, 336), 1); o0 = set(bpy.context.scene.objects); bpy.context.view_layer.update()
+    for o in o0:
+        if not o.parent: o.matrix_world = Matrix.Diagonal((1.12, .86, 1, 1)) @ Matrix.Rotation(rad(90), 4, 'X') @ o.matrix_world
+    B6 = neck(J['look'], metal(J['look']['metal'])); [bpy.data.objects.remove(o) for o in B6 if o not in o0]; new = [o for o in bpy.context.scene.objects if o not in o0]; bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get(); P = []
+    for o in new: E = o.evaluated_get(D); me = E.to_mesh(); P += [E.matrix_world @ v.co for v in me.vertices]; E.to_mesh_clear()
+    A = np.array(P); lo, hi = A.min(0), A.max(0); c = (lo + hi) / 2; k = min(1.5 / (hi[2] - lo[2]), 1.9 / (hi[0] - lo[0])); T_ = Matrix.Translation((0, -.98, 0)) @ Matrix.Diagonal((k, k, k, 1)) @ Matrix.Translation((-c[0], -hi[1] + .06, -c[2]))
+    for o in new:
+        if not o.parent: o.matrix_world = T_ @ o.matrix_world
 def build(J):
     look = J['look']
-    if J['k'] == 'neck': B6 = neck(look, metal(look['metal'])); (grow(B6, 1.4, -.5) if look['top'] != 'collar' else None); return
+    if J['k'] == 'neck': clasp(J); return
     sp = SPEC[J['id']]; M1, M2 = metal(sp[0]), metal(sp[1])
     if J['f'] == 1:
         b = ring(0, sp, None); hd = sp[7]
@@ -288,5 +303,5 @@ if __name__ == '__main__':
     if not ONLY and os.path.exists(f"{HERE}/parts/jw/{J['id']}.png"): continue
     reset(); __import__('kit')._leaf.clear(); world('#f4e6d0', .72); build(J); cx, cz, w = fit(); N = J['k'] == 'neck'
     area((-3.4, -5, 5.5), (cx, 0, cz), 4.5, 520, '#fff0d8'); area((5, -2, 2.6), (cx, 0, cz), 3.5, 150, '#ffd2a0'); area((-.5, 3.8, 4), (cx, 0, cz + .3), 3, 170, '#eef4ff')
-    yaw, pit = (.05, .1) if N else (.86, .44) if J['f'] == 1 else (.5, .4); d = 9; camera((cx + d * math.sin(yaw) * math.cos(pit), -d * math.cos(yaw) * math.cos(pit), cz + d * math.sin(pit)), (cx, 0, cz), ortho=w * (1.0 if N else 1.12)); render(f"{HERE}/parts/jw/{J['id']}.png", 448, 448, 40, alpha=True)
+    yaw, pit = (0, .2) if N else (.86, .44) if J['f'] == 1 else (.5, .4); d = 9; camera((cx + d * math.sin(yaw) * math.cos(pit), -d * math.cos(yaw) * math.cos(pit), cz + d * math.sin(pit)), (cx, 0, cz), ortho=w * (1.0 if N else 1.12)); render(f"{HERE}/parts/jw/{J['id']}.png", 448, 448, 40, alpha=True)
   print('done')

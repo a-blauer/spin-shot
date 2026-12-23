@@ -5,6 +5,7 @@ H = os.path.dirname(os.path.abspath(__file__)); U = H + '/../../public/ui/'; os.
 CROP = (28, 14, 1892, 1080)   # the map's own frame
 for f in glob.glob(H + '/parts/*.png'):
     n = os.path.basename(f)[:-4]; i = Image.open(f).convert('RGBA'); o = U + f'gk/{n}.webp'
+    if n == 'jstand': i = i.crop((130, 56, 394, 590))
     if not os.path.exists(o) or os.path.getmtime(o) < os.path.getmtime(f): i.save(o, quality=88, method=6)
 for f in glob.glob(H + '/full/*.png'):
     n = os.path.basename(f)[:-4]; o = U + f'scene/{n}.webp'

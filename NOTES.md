@@ -3560,3 +3560,11 @@ Last: rerun the DPS harness on live guns with the new mods and keystones, and an
 
 411. Gun feel (feel.js `touchOf`, one line per gun). Less taken from the aim, more given back: the climb of a shot is 58% of what it was and comes off again by itself when you let up (player.settleAim; what you pull down yourself is not returned twice). Measured: the most any gun climbs in 1.5 s of fire is 1.5 degrees, and it is level again within 0.4 s. In its place: the gun jumps 10 to 35% more in the hands, the view tips and rights itself (`rollK`), a shot shoves the body it hits (body3d `jolt`, from 2 units for a Copperhead to 11 for the Intervention, over and back in a fifth of a second), hits are pitched and weighted by the gun and some have a voice of their own, kills close together climb in pitch, heavy guns raise dust on the ground and off walls, spent cases are heard landing, and a hot barrel smokes when you stop (viewmodel `aftermath`, never while aiming).
   ui/jewels_3d.json replaced jewels.bin (a .bin is a download on a shared page).
+
+## 412. Beard clasps instead of necklaces
+The user: "the necklaces over the beard dont look very good... got any other ideas?" A chain laid over a beard read as clutter. Offered beard clasps, belt charms and hat charms; built the clasps.
+- A charm is now a fat dwarven band that the beard is gathered through, with the charm on its front. The beard itself is drawn in at the band and swells above and below (character.js: `CL`, `pinch`, `tight`). Up to three, where one goes depends on the beard: down a long, bushy, forked, wizard or curly beard; round the plait of a braided one; one on each plait of twin braids. A short beard or none: they still hang on a chain on the shirt.
+- The band is measured on the beard, so it fits any length and fullness. A gathered beard hangs 3.4 clear of the belt so the buckle does not come through.
+- Names: "Necklace" became "Clasp" everywhere. The kind is still `neck` in saves, ids unchanged.
+- New pictures for all 13 (jewelry.py `clasp()`), and the stand on the Jeweler's page is a carved gnome with a beard for the clasps (hands.py `stand`).
+- `__lookSheet` takes `lit: 1, bg` for the wardrobe's own light.

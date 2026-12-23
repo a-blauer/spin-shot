@@ -4,7 +4,7 @@
 // for you, and a button that takes you straight there. One at a time if there are several.
 const KEEP = {
   trainer: { pic: 'hobnail', kick: 'New in town', name: 'Old Hobnail', title: 'opens the Training Yard', text: 'Spend class points on new forms for your abilities and things to add to them.', go: 'trainer', btn: 'Go to the yard', glow: '#f0a848' },
-  forge: { pic: 'pennywhistle', kick: 'New in town', name: 'Pennywhistle', title: 'opens his jewelry stall', text: 'Rings and necklaces for spores. What is on the counter changes, so look in often.', go: 'gunshop', btn: 'See what he has', glow: '#6ad0a8' },
+  forge: { pic: 'pennywhistle', kick: 'New in town', name: 'Pennywhistle', title: 'opens his jewelry stall', text: 'Rings and beard clasps for spores. What is on the counter changes, so look in often.', go: 'gunshop', btn: 'See what he has', glow: '#6ad0a8' },
   lectern: { pic: 'inkcap', kick: 'New in town', name: 'Mother Inkcap', title: 'opens the Lectern', text: 'She evolves guns that have reached level 30 and binds two mods into one.', go: 'lectern', btn: 'Visit the Lectern', glow: '#e8c860' },
 };
 let el = null;

@@ -750,13 +750,13 @@ window.__cosPic = (slot, id) => {
 // a sheet of whole looks: [{ label, look, yaw, view }]
 window.__lookSheet = (list, cols = 6, cw = 240, ch = 320) => {
   const out = document.createElement('canvas'); out.width = cw * cols; out.height = ch * Math.ceil(list.length / cols);
-  const g = out.getContext('2d'); g.fillStyle = '#3a2430'; g.fillRect(0, 0, out.width, out.height);
+  const g = out.getContext('2d'); g.fillStyle = (list[0] && list[0].bg) || '#3a2430'; g.fillRect(0, 0, out.width, out.height);
   ensureLock(); lockR.setSize(cw, ch, false); const sc = new THREE.Scene();
   list.forEach((Q, i) => {
     const look = Object.assign({}, Meta.look(), Q.look || {}); look.shape = Object.assign({}, DEFAULT_SHAPE, (Q.look || {}).shape);
     const c3 = compactCharacter(buildCharacter(look)); if (Q.post && window.__proto) window.__proto(c3, Q.post, look); c3.rotation.y = Q.yaw === undefined ? 0.5 : Q.yaw; animateCharacter(c3, Q.t || 0, Q.speed || 0, { preview: !Q.aim }); sc.add(c3);
     const V = Q.view || [0, 125, 700, 112]; const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(V[0], V[1], V[2]); cam.lookAt(0, V[3], 0);
-    lockR.render(sc, cam); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(c3);
+    if (Q.lit) { studio.on(Q.yaw === undefined ? 0.35 : Q.yaw); UNI.litTint.value.set(1.05, 0.97, 0.86, 1.1); } lockR.render(sc, cam); if (Q.lit) studio.off(); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(c3);
     g.fillStyle = '#ffcd5a'; g.font = '15px sans-serif'; g.fillText(Q.label || '', (i % cols) * cw + 6, Math.floor(i / cols) * ch + 18);
   });
   lockR.setSize(LW, LH, false);
@@ -994,7 +994,7 @@ function renderLobby() {
       h += '</div>';
       // found only here
       h += '<div class="lgcard here"><h4>Found here</h4>';
-      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'necklace' : 'ring'}, drops more often here`, false);
+      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'beard clasp' : 'ring'}, drops more often here`, false);
       if (CL.length) { const have = CL.filter((k) => { const [sl, id] = k.split(':'); return Meta.cosOwned(sl, id); }).length;
         h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
       h += '</div>';
