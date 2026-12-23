@@ -3698,3 +3698,12 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 
 ## 427. No webs between the casting hand's fingers
 - The user: "it looks like between the fingers are webbed". The hand was modelled with its fingers close together; thick as they are, they ran into one another for half their length, and an open hand pulled that skin out. It is modelled splayed now (`SPLAY`, casthand.js) and the poses close it (`FAN` is how the fingers lie at ease). The shapes in `SHAPE` mean what they did. The open hand in the reload throws (hands.js) never had it.
+
+## 428. XP balls give a fixed number of XP
+- The user (10:50): a fixed number, so a ball lifts a low level more than a high one. Three sets pitched (75/200/500, 100/300/750, 150/500/1,500); they took 100 / 300 / 750.
+- mods.js XPB: `xp` 100, 300, 750 in place of the shares of 393. The same number for a gun or a class. meta.js ballXp is that number for a gun, and a hundredth of it in rounds for a class (`CLS_XP` = 100: one round's worth of class XP is shown as 100, so class level 1 to 2 is 500 XP and 14 to 15 is 1,800). What is saved, and how fast classes level from play, are as they were.
+- A new gun: +100 to level 3, +300 to level 6, +750 to level 10. A gun at 20: 18%, 53%, 1.3 levels; at 25: 9%, 26%, 66%. A new class: 20%, 60%, 1.4 levels; at 10: 7%, 21%, 54%.
+- The buttons say the XP and, under it, what it does here ("to level 14" or "26% of level"). Class progress is in XP on the training yard, the loadout and the spell bench, as guns' was. The yard's level bar runs the whole width of its board.
+- Texts put right: a class takes its balls at the Training Yard, not at the Mutation Bench (the pickup and the first-ball tip said the bench).
+- Drop chances unchanged.
+- Checked by using balls through the real menus: gun 1 -> 3+14/53 -> 7+50/93 -> 12+176/186; gun 24+400 -> 25+154; class 1 -> 1+100 -> 1+400 -> 3+50/700. Regression clean.

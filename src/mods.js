@@ -137,10 +137,12 @@ export const GUN_DMG = 0.02;   // +58% at level 30 (3% made a late build a third
 export const gunDamage = (lv) => GUN_DMG * (Math.max(1, Math.min(GUN_MAX, lv | 0)) - 1);
 // what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
 export const gunXpFor = (E, power) => (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
-// (NOTES 388, 393) XP balls: found on levels, spent at the bench or in training on any gun or class. gun, cls: the share of
-// the level it is at that one gives, so a ball is worth the same early and late (as flat XP the best gave a new gun 13
-// levels and a late class next to nothing); hue: its glow.
-export const XPB = [null, { name: 'XP Ball', gun: 0.2, cls: 0.12, hue: '#a4ec5a', size: 58 }, { name: 'Large XP Ball', gun: 0.5, cls: 0.3, hue: '#6ac8ff', size: 74 }, { name: 'Superior XP Ball', gun: 1, cls: 0.75, hue: '#ffc84a', size: 92 }];
+// (NOTES 388, 393, 428) XP balls: found on levels, spent at the bench or in training on any gun or class. xp: what one gives,
+// the same number for a gun or a class whatever its level, so it moves a new one a lot and an old one a little (the user's
+// call; from 393 to 428 it was a share of the level it was at). CLS_XP: class XP shown for each round's worth a class counts in
+// (meta.js classLevelOf), so level 1 to 2 is 500 XP and 14 to 15 is 1,800. hue: its glow.
+export const CLS_XP = 100;
+export const XPB = [null, { name: 'XP Ball', xp: 100, hue: '#a4ec5a', size: 58 }, { name: 'Large XP Ball', xp: 300, hue: '#6ac8ff', size: 74 }, { name: 'Superior XP Ball', xp: 750, hue: '#ffc84a', size: 92 }];
 // which one a kill drops, 0 for none. k: the ordinary drops' scale (player.sporeDrop); the best only from power 8 on, and
 // from power 12 a third of the plain ones are large
 export const xpBallFrom = (E, power, k, r = Math.random) => {

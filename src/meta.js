@@ -13,7 +13,7 @@ import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewe
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
-import { XPB, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
+import { XPB, CLS_XP, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
@@ -573,7 +573,7 @@ export const Meta = {
   clsLevel(id) { return classLevelOf(this.clsRounds(id)).level; },
   // (NOTES 331) class XP from a kill worth it: elites, champions and bosses
   addClsXp(id, n) { if (practice || !id || !(n > 0)) return; const L0 = this.clsLevel(id); this.bump('cls_' + id, n * 0.25);   /* (NOTES 335, 347) a quarter of what 331 gave */ const L1 = this.clsLevel(id); if (L1 > L0) events.push({ type: 'clslevel', cls: id, level: L1 }); },
-  clsLevelInfo(id) { return classLevelOf(this.clsRounds(id)); },
+  clsLevelInfo(id) { const L = classLevelOf(this.clsRounds(id)); return { level: L.level, into: L.span ? L.into * CLS_XP : 0, span: L.span * CLS_XP }; },   // (NOTES 428) in class XP
   clsHp() { return 0; },   // class levels no longer give max health (NOTES 131); they give spell power
   // ---- lookups
   howToUnlock(kind, name) { if (kind === 'cos' && typeof name === 'string' && name.includes(':')) { const [sl, id] = name.split(':'), G = this.classGear(sl, id); if (G) return `Reach level ${G.at} with the ${G.cls.charAt(0).toUpperCase() + G.cls.slice(1)}`; } for (const M of MILESTONES) { const R = M.reward; if ((kind === 'skin' ? R.skin === name : (R[kind] || []).includes(name)) && M.how) return M.how; } return ''; },
@@ -891,10 +891,8 @@ export const Meta = {
   // (NOTES 388) XP balls, and spending one on a gun or a class; false when there is none or it is at its top level
   xpBalls(t) { return (S.xpb && S.xpb[t]) || 0; },
   addXpBall(t, n = 1) { if (practice) return; S.xpb = S.xpb || {}; S.xpb[t] = (S.xpb[t] || 0) + n; this.bump('xpBalls', n); this.save(); },
-  // what a ball gives here: its share of the level this gun or class is on; what is over runs on into the next at that level's own rate
-  ballXp(to, B) { const g = !!to.gun, f0 = g ? B.gun : B.cls; let xp = g ? xpOfGun(to.gun) : this.clsRounds(to.cls), f = f0, add = 0;
-    for (let k = 0; k < 4 && f > 1e-6; k++) { const L = g ? { into: xp - GUN_XP[gunLevelOf(xp)], span: gunLevelOf(xp) >= GUN_MAX ? 0 : GUN_XP[gunLevelOf(xp) + 1] - GUN_XP[gunLevelOf(xp)] } : classLevelOf(xp); if (!L.span) break; const left = L.span - L.into, t = Math.min(left, f * L.span); add += t; xp += t + (t >= left - 1e-9 ? 1e-6 : 0); f -= t / L.span; }
-    return add + 1e-6; },
+  // (NOTES 428) what a ball gives, in what is counted here: gun XP as it is, class XP in rounds' worths. The hair more is for the rounding
+  ballXp(to, B) { return (to.gun ? B.xp : B.xp / CLS_XP) + 1e-6; },
   levelAfter(to, B) { const n = this.ballXp(to, B); return to.gun ? gunLevelOf(xpOfGun(to.gun) + n) : classLevelOf(this.clsRounds(to.cls) + n).level; },
   useXpBall(t, to) { const B = XPB[t]; if (practice || !B || this.xpBalls(t) < 1) return false;
     if (to.gun ? !this.ownsGun(to.gun) || !this.gunLevelInfo(to.gun).span : !this.classOpen(to.cls) || !this.clsLevelInfo(to.cls).span) return false;

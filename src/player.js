@@ -3035,7 +3035,7 @@ export class Player {
       const left = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length ? left : KEY_MODS, pick = L[Math.floor(Math.random() * L.length)];
       drop({ kind: 'mod', id: pick.id, name: pick.name });
     }
-    { const t = D && D.level ? xpBallFrom(E, pw, dk) : 0; if (t) { drop({ kind: 'xp', id: t, name: XPB[t].name }); this.game.tip('firstXpb', 'An XP ball! Walk over it to pick it up. Use it on any gun or class at the Mutation Bench to level it up.'); } }   // (NOTES 388)
+    { const t = D && D.level ? xpBallFrom(E, pw, dk) : 0; if (t) { drop({ kind: 'xp', id: t, name: XPB[t].name }); this.game.tip('firstXpb', 'An XP ball! Walk over it to pick it up. Use it on any gun at the Mutation Bench, or on a class at the Training Yard.'); } }   // (NOTES 388)
     // the tutorial (NOTES 164): the first time through level 1, a mod drops about halfway through the horde (Fire Rate since
     // NOTES 274, when Weapon Damage went)
     // (NOTES 213) A teammate's game only counts the kills that are theirs and is never told the horde's size, so both of

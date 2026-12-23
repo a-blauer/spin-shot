@@ -54,7 +54,7 @@ export function grantLoot(P, L) {
     if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); const img = window.__cosPic ? window.__cosPic(sl, id) : null; if (img) (P.cosPics = P.cosPics || {})[L.id] = img; pop(L, L.name, 'New look. Wear it from the Dressing Porch.', img); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself, on your own gnome */
     else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
   } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Level a hybrid mod with it at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
-  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, L.id > 2 ? 'The best there is. Use it on a gun or a class at the Mutation Bench.' : 'Use it on a gun or a class at the Mutation Bench.'); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
+  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun at the Mutation Bench or a class at the Training Yard.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
     if (G && G.fx) { const c = new THREE.Color(B.hue), at = P.pos.clone().add(new THREE.Vector3(0, 60, 0)); G.fx.glowAt(at, [c.r, c.g, c.b], 260 + 160 * L.id, 0.35); } }
   else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Slot it into a gun at the Lectern: +10% damage.'); P.play('S_Upgrade', 0.8, 0.8); }
 }
