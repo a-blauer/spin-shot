@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { hex } from './render.js';
 import { URot } from './mapkit.js';
+import { STYLE } from './reload_moves.js';
 
 const V = (x, y, z) => ({ X: x, Y: y, Z: z });
 const R = (p, y, r) => new URot(p, y, r);
@@ -119,6 +120,7 @@ export const gunFeel = (W) => {
   f.cam = Object.assign({ up: 0.4, snap: 0.5, side: 0.2, pat: 'rand', taper: 0, fov: 0 }, (FEEL_CLASS[W.feelCls || W.cls] || FEEL_CLASS.Rifle).cam, (FEEL_GUN[W.legendOf || W.name] || {}).cam);
   if (f.cycle === undefined) f.cycle = 0.08;
   if (f.shellAt === undefined) f.shellAt = 0;
+  f.sty = STYLE[W.legendOf || W.name] || {};
   return f;
 };
 

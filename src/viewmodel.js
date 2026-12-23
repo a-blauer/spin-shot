@@ -16,6 +16,7 @@ import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
 import { flashMat } from './fxmat.js';
 import { CastFx, BladeTrail } from './castfx.js';
+import { MOVES } from './reload_moves.js';
 import { chamferBox, chamferRod, markEdges, occlusion, bindOcc, Occ } from './gunlook.js';
 
 const d2r = (d) => d * Math.PI / 180;
@@ -567,7 +568,7 @@ export class ViewModel {
     this.supWrist = null; this.MagRoot = this.PumpRoot = this.SpinPart = this.CylPart = this.DoorRoot = this.support = this.supHand = this.muzzle = this.eject = this.hand = null; this.WhipCoil = null; this.whipPts = null;
     this.A = {};   // named moving parts: slide, hammer, bolt, lever, barrels, cover, charge, crank, emit, mag, pump, cyl...
     this.Cards = null; this.cardT = 9;
-    for (const f of this.flyers || []) f.m.removeFromParent(); this.flyers = [];
+    for (const f of this.flyers || []) f.m.removeFromParent(); this.flyers = []; this.dropOld(); this.rSpin = 0;
     this.flash = [];
   }
   // ---- melee: the off hand whips a weapon across the view. Built once per weapon, in camera space (x right, y up, -z forward).
@@ -1635,9 +1636,18 @@ export class ViewModel {
     const m = new THREE.Mesh(PRIM.GEOS[geo], vmMat(new THREE.Color(color), glow));
     m.scale.set(size[0], size[1], size[2]);
     m.position.copy(from); m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-    this.gun.add(m);
+    m.position.applyMatrix4(this.gun.matrix); m.quaternion.premultiply(this.gun.quaternion); this.gun.parent.add(m);   // it leaves the gun: what the gun does next is nothing to it (NOTES 419)
+    this.flyers.push({ m, vel: vel.applyQuaternion(this.gun.quaternion), spin, life, t: 0, grav, s: m.scale.clone() });
+  }
+  // a part of the gun let go of (a magazine, a cell, a loader): it goes from where it was last seen, turning about its middle
+  throwOff(M, vel, spin, life = 0.85, grav = 300) {
+    if (!this.gun || !M || this.flyers.length > 40) return;
+    const P = this.gun.parent, m = new THREE.Group(), c = M.clone(true), mid = (M === this.MagRoot || M === this.oldMag) && this.magGrab ? this.magGrab : new THREE.Vector3(); c.visible = true; c.traverse((o) => { o.castShadow = false; });
+    new THREE.Matrix4().copy(P.matrixWorld).invert().multiply(M.matrixWorld).decompose(m.position, m.quaternion, m.scale);
+    m.position.add(mid.clone().multiply(m.scale).applyQuaternion(m.quaternion)); c.position.copy(mid).negate(); c.rotation.set(0, 0, 0); c.scale.setScalar(1); m.add(c); P.add(m);
     this.flyers.push({ m, vel, spin, life, t: 0, grav, s: m.scale.clone() });
   }
+  dropOld() { if (this.oldMag) { this.oldMag.removeFromParent(); this.oldMag = null; } }
   tickFlyers(dt) {
     for (let i = this.flyers.length - 1; i >= 0; i--) {
       const f = this.flyers[i]; f.t += dt;
@@ -1811,7 +1821,7 @@ export class ViewModel {
     const magOff = new THREE.Vector3();
     let carry = false;   // the off hand is carrying a magazine this frame (NOTES 177)
     const bump = (x, a, b, c, d) => sstep(a, b, x) * (1 - sstep(c, d, x));
-    const OFF = U(6, -12, -38);                                    // where the off hand goes when it leaves the view
+    const OFF = In.reloading ? new THREE.Vector3(-7, -47, -36).sub(this.gun.position).applyQuaternion((this.gunQ0 || this.gun.quaternion).clone().invert()) : U(6, -12, -38);   // where the off hand goes when it leaves the view: below the screen, however the gun is turned (NOTES 419)
     const play = (n, v = 0.8, p = 1) => audio.play(n, v, p);
 
     const pumpCycle = (r) => { mv('pump', -7 * r); };
@@ -1892,232 +1902,270 @@ export class ViewModel {
       // The hand and the parts follow their marks a moment late (glide, below), so a sound waits for the part it belongs to.
       const Tc = T > 0.985 ? T : Math.max(0, T - (this.reloadRate || 0) * HAND_LAG), lastC = this.lastCue || 0; if (dt > 1e-3 && T > last) this.reloadRate = (T - last) / dt;
       const cue = (m, fn) => { if (lastC < m && Tc >= m) fn(); };
-      const rp = f.rp || [14, -8, 30];
-      const pose = (a, b, c, d, px = -2, py = -2, pz = 3) => { const k = bump(T, a, b, c, d); add(px, py, pz, k); addR(rp[0], rp[1], rp[2], k); return k; };
-      const magSwap = (t, dir, grab, inSnd = 'S_MagIn') => {
-        const k = sstep(t[1], t[2], T) * (1 - sstep(t[3], t[4], T));
-        magOff.copy(dir).multiplyScalar(k);
-        if (this.supCarry && this.magGrab) { grab = this.magGrab; carry = true; }
-        supTo(this.magRest.clone().add(magOff).add(grab), sstep(t[0], t[1], T) * (1 - sstep(t[4] + 0.02, t[5], T)));
-        cue(t[1], () => play('S_MagOut', 0.7));
-        cue(t[4], () => { play(inSnd, 0.8); this.jolt(0.7); });
-      };
+      const lockCyl = this.lockCyl || (this.lockCyl = () => { if (this.cylFree) { this.cylFree = false; this.cylTarget = Math.ceil(this.cylTarget / (Math.PI / 3)) * (Math.PI / 3); } });
+      const sty = f.sty || {}, KP = (rows, t) => new THREE.Vector3(keyAt(rows, t, 1), keyAt(rows, t, 2), keyAt(rows, t, 3)), kp = (t, v) => [t, v.x, v.y, v.z];   // a hand's way through its marks, rounded
+      const path = (K, t = T, sd = 1) => { add(keyAt(K, t, 1), keyAt(K, t, 2) * (sd < 0 ? 0.25 : 1), keyAt(K, t, 3), 1); addR(keyAt(K, t, 4), keyAt(K, t, 5) * sd, keyAt(K, t, 6) * sd, 1); };   // the gun's own part (NOTES 419): never held still
+      const held = !!(this.supCarry && this.magGrab);
+      const twirl = (a, b, n = 1) => { this.rSpin = 360 * n * sstep(a, b, T); if (T > a && T < b) gunSpin = this.rSpin; now(a + (b - a) * 0.15, () => play('S_Switch', 0.4, 1.7)); };   // round the trigger finger
       const finish = (a, b) => {
         const v = (T - a) / (b - a), on = v > 0 && v < 1;
         if (!wasEmpty && !['slap', 'rev'].includes(f.charge)) return;      // there is still a round in the chamber: nothing to rack
         if (['bolt', 'pump', 'lever'].includes(f.charge) && !this.cycShell) cue(a + (b - a) * 0.42, () => { this.cycShell = true; this.ejectShell(); });   // the last empty comes out now
         switch (f.charge) {
-          case 'slide': { const s = 1 - sstep(a, a + (b - a) * 0.3, T); mv('slide', -3.4 * s); mv('slide2', -3.4 * s); cue(a + 0.01, () => { play('S_Rack', 0.6, 1.4); this.jolt(0.4); }); break; }
-          case 'handle': if (on) chargeCycle(v); cue(a + (b - a) * 0.5, () => { play('S_Rack', 0.8); this.jolt(0.5); }); break;
+          case 'slide': { const s = 1 - sstep(a, a + (b - a) * 0.3, T); mv('slide', -3.4 * s); mv('slide2', -3.4 * s); cue(a + 0.01, () => { play('S_Rack', 0.6, 1.4); this.jolt(0.5); }); break; }
+          case 'handle': if (on) { chargeCycle(v); add(-1.8, 0, -0.6, bump(v, 0.28, 0.5, 0.52, 0.66)); addR(4, 0, 0, bump(v, 0.28, 0.5, 0.52, 0.66)); add(1.6, 0, 0.8, bump(v, 0.56, 0.68, 0.7, 0.95)); } cue(a + (b - a) * 0.5, () => { play('S_Rack', 0.8); this.jolt(0.6); }); break;   // hauled back against the pull, and it runs home
           case 'bolt': if (on) boltCycle(v); cue(a + (b - a) * 0.35, () => { play('S_Rack', 0.8, 0.85); this.jolt(0.4); }); break;
-          case 'pump': if (on) pumpCycle(Math.sin(v * Math.PI)); cue(a + (b - a) * 0.4, () => { play('S_Rack', 0.8); this.jolt(0.5); }); break;
-          case 'lever': if (on) leverCycle(Math.sin(v * Math.PI)); cue(a + (b - a) * 0.4, () => { play('S_Rack', 0.6, 1.3); this.jolt(0.4); }); break;
-          case 'slap': supTo(this.magRest.clone().add(U(0, -1, -8 + 3 * bump(v, 0.3, 0.5, 0.5, 0.7))), bump(v, 0, 0.3, 0.7, 1)); cue(a + (b - a) * 0.5, () => { play('S_MagIn', 0.6, 0.8); this.jolt(0.8); }); break;
-          case 'rev': cue(a + (b - a) * 0.4, () => { this.spinSpeed = 2600; play('S_Saw', 0.5, 1.2); this.jolt(0.6); }); break;
+          case 'pump': if (on) { pumpCycle(Math.sin(v * Math.PI)); add(-2, 0, 5.5, bump(v, 0, 0.42, 0.5, 1)); addR(20, 0, 0, bump(v, 0, 0.42, 0.5, 1)); } cue(a + (b - a) * 0.4, () => { play('S_Rack', 0.8); this.jolt(0.6); }); break;   // racked on the way up, home on the way down
+          case 'slap': supTo(this.magRest.clone().add(U(0, -1, -12 + 7.4 * bump(v, 0.28, 0.46, 0.5, 0.75))), bump(v, 0, 0.28, 0.7, 1)); add(0, 0, 2.4, bump(v, 0.42, 0.52, 0.54, 0.9)); addR(-3, 0, -6, bump(v, 0.42, 0.52, 0.54, 0.9)); cue(a + (b - a) * 0.46, () => { play('S_MagIn', 0.6, 0.8); this.jolt(0.8); }); break;
+          case 'rev': cue(a + (b - a) * 0.3, () => { this.spinSpeed = 2600; play('S_Saw', 0.5, 1.2); this.jolt(0.6); }); if (on) { add(0, 0, 2.2, bump(v, 0.2, 0.45, 0.6, 1)); addR(7, 0, 0, bump(v, 0.2, 0.45, 0.6, 1)); } break;
           default: break;
         }
       };
       const md = f.magDir ? U(f.magDir[0], f.magDir[1], f.magDir[2]) : U(-3, -9, -28);
-      // Run dry (NOTES 191, the user: not just a magazine pulled out and put back). The hand strips the empty magazine and
-      // lets it fall, goes down to the belt, comes back up with a fresh one held canted, rocks it into the well front edge
-      // first, seats it with the heel of the hand (the gun jumps), and goes back to its hold. dir: the way it comes out.
-      const dryMag = (md, M, inSnd = 'S_MagIn', cant = -16) => {
-            // Run dry (NOTES 191, the user: not just a magazine pulled out and put back). The hand strips the empty
-        // magazine and lets it fall, goes down to the belt, comes back up with a fresh one held canted, rocks it into
-        // the well front edge first, seats it with the heel of the hand (the gun jumps), and goes back to its hold;
-        // then the action is worked (finish).
-        const grab = this.supCarry && this.magGrab ? this.magGrab : U(0, -0.5, -5.5), tG = 0.07, tOut = 0.14, tDrop = 0.19, tUp0 = 0.33, tUp1 = 0.48, tIn = 0.58, tBack = 0.7;
-        const below = md.clone().multiplyScalar(0.36), home = this.magRest;
-        if (this.supCarry && this.magGrab) carry = true;
-        if (T < tDrop) { magOff.copy(md).multiplyScalar(0.3 * sstep(tG, tOut, T) + 1e-4); supTo(home.clone().add(magOff).add(grab), sstep(0.01, tG, T)); M.visible = true; M.rotation.x = 0; }
-        else if (T < tUp0) { M.visible = false; this.magHid = true; supTo(home.clone().add(below).add(grab).lerp(OFF, sstep(tDrop, tUp0 - 0.03, T)), 1); }
+      // A magazine or a cell (NOTES 419). The old one is thrown out by the turn of the gun itself (flick, whip) or swept out by
+      // the lip of the fresh one (knock), so the off hand is already on its way with the next: there is no wait in the middle.
+      // Some are tossed: the fresh one leaves the hand, turns over once and the gun takes it out of the air, the palm behind it.
+      const swapMag = (md, M, inSnd = 'S_MagIn', cant = -16) => {
+        const tac = !wasEmpty, kn = sty.mag === 'knock' || (tac && (sty.mag || 'flick') === 'flick' && !sty.toss), wh = sty.mag === 'whip', sd = sty.side || 1, toss = !!sty.toss && !kn;
+        const s = tac && !sty.spin && !['slap', 'rev'].includes(f.charge) ? 1.14 : 1, B = 0.56, x = T < B * s ? T / s : B + (T - B * s) * (1 - B) / (1 - B * s), rt = (q) => q < B ? q * s : B * s + (q - B) * (1 - B * s) / (1 - B);   // with nothing to rack the swap takes its time
+        path(wh ? MOVES.whip : kn ? MOVES.knock : MOVES.flick, x, sd);
+        const grab = held ? this.magGrab : U(0, -0.5, -5.5), home = this.magRest, gate = home.clone().add(md.clone().multiplyScalar(0.34)), low = md.clone().normalize();
+        const tRel = kn ? 0.385 : 0.115, up0 = kn ? 0.13 : 0.165, tIn = 0.535, hidOld = kn && x > 0.015 && x < tRel;
+        if (kn) now(rt(0.015), () => { this.dropOld(); const c = this.oldMag = M.clone(true); c.visible = true; c.position.copy(home); c.rotation.set(0, 0, 0); this.gun.add(c); });   // the old one waits in the well while the hand fetches the new
+        if (this.oldMag && x > 0.33) { this.oldMag.position.copy(home).addScaledVector(low, 5 * sstep(0.345, tRel, x)); this.oldMag.rotation.x = d2r(24) * sstep(0.345, tRel, x); }
+        now(rt(tRel), () => {
+          if (this.oldMag) { this.oldMag.updateMatrixWorld(true); this.throwOff(this.oldMag, new THREE.Vector3(-46 * sd, 6, -58), new THREE.Vector3(-9, 2, 3 * sd)); this.dropOld(); }
+          else this.throwOff(M, wh ? new THREE.Vector3(-10, -46, 14) : new THREE.Vector3(-105 * sd, 34, -16), wh ? new THREE.Vector3(3, 1, 2) : new THREE.Vector3(3, 1.5, 11 * sd));
+          play('S_MagOut', 0.8, kn ? 1 : 1.12);
+        });
+        // the hand
+        const arc = U(3, -7, -2), tap = gate.clone().add(U(3, -3, 6)), P0 = home.clone().addScaledVector(md, 0.95).add(U(3, -5, 0));
+        const hand = toss ? KP([kp(up0, OFF), kp(0.26, P0), kp(0.33, P0.clone().addScaledVector(low, 5)), kp(0.47, gate.clone().addScaledVector(low, 5)), kp(tIn, home.clone().addScaledVector(low, 1.2)), kp(0.56, home)], x)
+          : kn ? KP([kp(up0, OFF), kp(0.24, OFF.clone().lerp(gate, 0.7).add(arc)), kp(0.33, gate.clone().add(U(-7, -3, -2))), kp(0.4, gate.clone().add(U(6, -1, 1))), kp(0.465, gate), kp(tIn, home)], x)
+          : KP([kp(up0, OFF), kp(0.25, OFF.clone().lerp(gate, 0.8).add(arc)), kp(0.345, tap), kp(0.44, gate.clone().add(U(0, 0, 3))), kp(tIn, home)], x);
+        if (!toss && !kn && !wh) { const b = bump(x, 0.32, 0.35, 0.355, 0.44); add(0.6, 1, 0.8, b); addR(2, 0, 7 * sd, b); cue(rt(0.345), () => { play('S_ShellIn', 0.5, 0.8); this.jolt(0.3); }); }   // rapped on the side of the gun to settle the rounds
+        if (x < up0) supTo(OFF, sstep(0.015, up0 - 0.01, x));
+        else { supTo(hand.clone().add(grab), 1 - sstep(0.565, sty.spin ? 0.66 : 0.68, x)); if (sty.spin) supTo(OFF, bump(x, 0.56, 0.66, 0.84, 0.95)); }
+        if (held) carry = x > up0 - 0.03 && x < 0.6;
+        // the magazine
+        if (x < tRel && !kn) { M.visible = true; magOff.copy(low).multiplyScalar(7 * sstep(0.075, tRel, x) + 1e-4); }
+        else if (x < up0 || hidOld && x < up0) { M.visible = false; this.magHid = true; magOff.copy(OFF).sub(home); }
         else {
-          const up = sstep(tUp0, tUp1, T), ins = sstep(tUp1 - 0.035, tIn, T), p = OFF.clone().lerp(home.clone().add(below), up).lerp(home, ins);
-          magOff.copy(p).sub(home); if (magOff.lengthSq() < 1e-8) magOff.set(0, 1e-4, 0); M.visible = true; this.magHid = false;
-          M.rotation.x = d2r(cant) * up * (1 - ins);                                   // canted: its front lip goes in first
-          supTo(p.clone().add(grab).add(U(0, 0, -1.2 * bump(T, tIn, tIn + 0.015, tIn + 0.03, tIn + 0.08))), 1 - sstep(tIn + 0.05, tBack, T));
+          M.visible = true; this.magHid = false; let p = hand, tilt = d2r(cant) * sstep(up0, 0.36, x) * (1 - sstep(0.44, tIn, x));
+          if (toss && x > 0.26) {
+            const w = Math.min(1, (x - 0.26) / 0.21), at = gate.clone(), h = 13; tilt = 0;
+            if (x < 0.47) { p = P0.clone().lerp(at, w).add(U(0, -4 * Math.sin(Math.PI * w), h * 4 * w * (1 - w))); }
+            else p = at.lerp(home, sstep(0.455, tIn, x));
+            const a = -Math.PI * 2 * (1 - sstep(0, 1, w)) * (x < 0.47 ? 1 : 0); tilt = a;
+            const c = held ? this.magGrab : grab; if (a) p.add(c).sub(c.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), a));   // it turns about its middle
+          }
+          magOff.copy(p).sub(home); if (magOff.lengthSq() < 1e-8) magOff.set(0, 1e-4, 0); M.rotation.x = tilt;
         }
-        add(0, 0, 1.1, bump(T, tIn, tIn + 0.02, tIn + 0.03, tIn + 0.1)); addR(-3, 0, 0, bump(T, tIn, tIn + 0.02, tIn + 0.03, tIn + 0.12));   // the heel of the hand drives it home
-        cue(tOut, () => play('S_MagOut', 0.7));
-        now(tDrop, () => { const c = M.clone(true); c.visible = true; { const H = this.HS, n = H ? H.x.length : 0; if (H && H.on) c.position.copy(home).add(new THREE.Vector3(H.x[n - 6], H.x[n - 5], H.x[n - 4])); else c.position.copy(home).add(md.clone().multiplyScalar(0.3)); } this.gun.add(c); this.flyers.push({ m: c, vel: new THREE.Vector3(-6, -30, 8), spin: new THREE.Vector3(1.5, 0.4, 2.2), life: 0.8, t: 0, grav: 340, s: c.scale.clone() }); });
-        cue(tUp0 + 0.02, () => play('S_Switch', 0.35, 1.3));
-        cue(tIn, () => { play(inSnd, 0.9); this.jolt(0.9); });
+        if (toss) addR(0, 0, 16 * sd, bump(x, 0.26, 0.4, 0.5, 0.58));
+        now(rt(up0 + 0.04), () => play('S_Switch', 0.35, 1.3));
+        cue(rt(tIn), () => { play(inSnd, 0.95); this.jolt(1); });
+        if (sty.spin) twirl(rt(0.64), rt(0.86), sty.spin);
+        return rt;
       };
-      const racks = wasEmpty || ['slap', 'rev'].includes(f.charge), st = racks ? 1 : 1.2;   // with nothing to rack the swap takes its time
       const vents = f.vent !== undefined ? f.vent : this.cls === 'Energy' || this.cls === 'Wonder';   // a spent cell vents and the new one hums; a box of nails does not
       switch (f.reload) {
-        case 'twin': {   // no free hand: both magazines are thumbed out, the guns dip out of sight and come back loaded
-          const tip = bump(T, 0.04, 0.16, 0.74, 0.86), dip = bump(T, 0.28, 0.4, 0.52, 0.66), fall = sstep(0.18, 0.34, T);   // out of sight for a shorter spell (NOTES 178)
-          addR(26, 0, 0, tip); add(0, 0, 3, tip); add(-4, 0, -30, dip);
-          if (this.A.twin) this.A.twin.rotation.z += d2r(-24 * tip);
-          addR(0, 0, 20, tip);
-          const gone = T > 0.3 && T < 0.46;
-          for (const n of ['mag', 'mag2']) if (A[n]) { A[n].position.y -= (T < 0.5 ? fall * fall * 46 : 0); A[n].visible = !gone; }
-          if (wasEmpty) { mv('slide', -3.4 * (1 - sstep(0.8, 0.84, T))); mv('slide2', -3.4 * (1 - sstep(0.87, 0.91, T))); }
-          cue(0.18, () => play('S_MagOut', 0.8)); cue(0.46, () => { play('S_MagIn', 0.8); this.jolt(0.5); }); cue(0.52, () => play('S_MagIn', 0.7, 1.1));
-          if (wasEmpty) { cue(0.81, () => { play('S_Rack', 0.6, 1.4); this.jolt(0.4); }); cue(0.88, () => { play('S_Rack', 0.6, 1.5); this.jolt(-0.4); }); }
+        case 'twin': {   // no free hand: both guns are thrown outward and their magazines fly, they drop to the belt for the next pair, and come up turning on the fingers
+          path(MOVES.pair);
+          const out = -38 * bump(T, 0.05, 0.13, 0.17, 0.3) + 12 * bump(T, 0, 0.05, 0.05, 0.11), t2 = A.twin;
+          addR(0, 0, out, 1);
+          if (t2) { const r = t2.userData.rest, a = d2r(out); t2.position.set(r.x * Math.cos(a) - r.y * Math.sin(a), r.x * Math.sin(a) + r.y * Math.cos(a), r.z); t2.rotation.z += 2 * a; }   // the left one is the right one's mirror
+          for (const [n, sd] of [['mag', 1], ['mag2', -1]]) if (A[n]) { A[n].position.y -= 5 * sstep(0.08, 0.13, T) * (T < 0.3 ? 1 : 0); now(0.13, () => { this.throwOff(A[n], new THREE.Vector3(66 * sd, 26, -30), new THREE.Vector3(2, 1, -8 * sd)); }); A[n].visible = !(T >= 0.13 && T < 0.33); }
+          if (wasEmpty) { mv('slide', -3.4 * (1 - sstep(0.79, 0.82, T))); mv('slide2', -3.4 * (1 - sstep(0.84, 0.87, T))); }
+          twirl(0.4, 0.7);
+          now(0.13, () => play('S_MagOut', 0.85, 1.1)); cue(0.34, () => { play('S_MagIn', 0.8); this.jolt(0.5); }); cue(0.38, () => play('S_MagIn', 0.7, 1.1));
+          if (wasEmpty) { cue(0.8, () => { play('S_Rack', 0.6, 1.4); this.jolt(0.4); }); cue(0.85, () => { play('S_Rack', 0.6, 1.5); this.jolt(-0.4); }); }
           supPos.copy(this.supportRest);
           break;
         }
         case 'revolver': {
-          // Swing the cylinder out, dump the brass, press a full loader in, pull the loader away, flick it shut, cock.
-          const open = bump(T, 0.05, 0.16, 0.74, 0.82);
-          add(-1, -1, 3.5, open); addR(rp[0], rp[1], rp[2], open);
-          addR(0, 0, -14, bump(T, 0.74, 0.8, 0.8, 0.9));                                   // the wrist flick that closes it
-          { const dn = bump(T, 0.24, 0.36, 0.64, 0.74); addR(-20, 0, 0, dn); add(2.5, 0, -1, dn); }   // the muzzle is tipped down for the loader, which is pressed down into the cylinder (NOTES 191)
-          const swing = U(0, -5.2, -1.6);
+          // Rolled over so the cylinder falls open, thrown nose up to spill the brass, nosed down onto a full loader, the
+          // cylinder set spinning with the palm, snapped shut with the wrist, and once round the finger (NOTES 419).
+          path(MOVES.revolver);
+          const open = sstep(0.075, 0.135, T) * (1 - sstep(0.635, 0.68, T)), swing = U(0, -5.2, -1.6);
           if (A.cyl) A.cyl.position.add(swing.clone().multiplyScalar(open));
-          if (A.rims) A.rims.visible = T < 0.19 || T >= 0.58;                               // out with the empties, in with the loader's six
-          now(0.19, () => { play('S_ShellDrop', 0.9); this.jolt(-0.6); const at = A.cyl ? A.cyl.position.clone() : new THREE.Vector3(); for (let i = 0; i < 6; i++) this.fling(1, [0.9, 2.4, 0.9], 0xD9A03A, 0.3, at.clone().add(U(-2, 0, 0)), new THREE.Vector3(-20 + Math.random() * 30, 10 + Math.random() * 40, 40 + Math.random() * 40), new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12), 0.6, 320); });
-          const cylAt = (A.cyl ? A.cyl.userData.rest : this.magRest).clone().add(swing), back = cylAt.clone().add(U(-8, 0, 0));
-          const mp = OFF.clone().lerp(back, sstep(0.28, 0.47, T)).lerp(cylAt, sstep(0.44, 0.56, T)).lerp(back, sstep(0.59, 0.67, T)).lerp(OFF, sstep(0.63, 0.78, T));
-          if (A.mag) { A.mag.position.copy(mp); A.mag.visible = T > 0.28 && T < 0.78; }
-          if (A.loaderRounds) A.loaderRounds.visible = T < 0.58;                            // the rounds stay in the cylinder; the empty loader comes away
-          supTo(mp.clone().add(this.supCarry && this.magGrab ? this.magGrab : U(-4, -1.5, -2)), bump(T, 0.22, 0.32, 0.7, 0.8)); carry = true;   // the loader is held round its body (NOTES 191)
-          cue(0.58, () => { play('S_ShellIn', 0.8); this.jolt(0.5); });
-          cue(0.8, () => { play('S_Rack', 0.8, 1.35); this.jolt(0.9); });
-          cue(0.91, () => play('S_Rack', 0.35, 1.9));
+          if (A.rims) A.rims.visible = T < 0.2 || T >= 0.51;                               // out with the empties, in with the loader's six
+          now(0.2, () => { play('S_ShellDrop', 0.9); this.jolt(-0.6); const at = A.cyl ? A.cyl.position.clone() : new THREE.Vector3(); for (let i = 0; i < 6; i++) { const w = i * Math.PI / 3; this.fling(1, [0.9, 2.4, 0.9], 0xD9A03A, 0.3, at.clone().add(U(-3, Math.cos(w) * 2, Math.sin(w) * 2)), new THREE.Vector3(Math.cos(w) * 10 - 6, Math.random() * 12 - 4, 26 + Math.random() * 26), new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12), 0.8, 300); } });
+          const cylAt = (A.cyl ? A.cyl.userData.rest : this.magRest).clone().add(swing), back = cylAt.clone().add(U(-8, 0, 0)), gr = held ? this.magGrab : U(-4, -1.5, -2);
+          // the loader is thrown up, turns over, and the open cylinder is put under it: no arm across the gun (NOTES 419)
+          const P0 = cylAt.clone().add(U(2, -15, -17)), w = Math.min(1, Math.max(0, (T - 0.28) / 0.155)), a = -Math.PI * 2 * (1 - sstep(0, 1, w));
+          const hp = KP([kp(0.16, OFF), kp(0.28, P0), kp(0.33, P0.clone().add(U(0, 0, 3))), kp(0.44, OFF)], T), mp = T < 0.28 ? hp.clone() : T < 0.435 ? P0.clone().lerp(back, w).add(U(0, -3 * Math.sin(Math.PI * w), 52 * w * (1 - w))) : back.clone().lerp(cylAt, sstep(0.425, 0.485, T));
+          if (A.mag) { A.mag.position.copy(mp); if (T < 0.435) A.mag.rotation.x = T < 0.28 ? -Math.PI * 2 : a; A.mag.visible = T > 0.17 && T < 0.545; now(0.545, () => { this.throwOff(A.mag, new THREE.Vector3(-52, 30, 14), new THREE.Vector3(5, 3, 7)); }); }   // the empty loader is shaken off
+          if (A.loaderRounds) A.loaderRounds.visible = T < 0.51;                            // the rounds stay in the cylinder
+          supTo(OFF, bump(T, 0.02, 0.15, 0.17, 0.19)); supTo(hp.clone().add(gr), bump(T, 0.17, 0.18, 0.43, 0.45)); supTo(OFF, bump(T, 0.42, 0.44, 0.86, 0.97)); carry = T > 0.17 && T < 0.44;   // the loader is held round its body (NOTES 191)
+          now(0.29, () => play('S_Switch', 0.35, 1.4));
+          if (T > 0.55 && T < 0.88) this.cylFree = true, this.cylTarget += dt * 26 * (1 - sstep(0.66, 0.88, T) * 0.75);   // ticking round
+          cue(0.485, () => { play('S_ShellIn', 0.9); this.jolt(0.6); }); cue(0.57, () => play('S_Chain', 0.4, 1.7));
+          cue(0.665, () => { play('S_Rack', 0.8, 1.35); this.jolt(0.9); });
+          twirl(0.69, 0.88);
+          if (T >= 0.88) lockCyl(); cue(0.92, () => play('S_Rack', 0.35, 1.9));
           break;
         }
         case 'break': {
-          const open = bump(T, 0.04, 0.15, 0.7, 0.77);
-          add(-2, -1, 3, open); addR(rp[0], rp[1], rp[2], open);
-          rx('barrels', -38 * open);
+          path(MOVES.break);
+          const open = sstep(0.075, 0.14, T) * (1 - sstep(0.595, 0.645, T)), droop = 5 * bump(T, 0.14, 0.17, 0.17, 0.24);
+          rx('barrels', -44 * open - droop);
           const B = A.barrels, q = B ? B.quaternion.clone().setFromEuler(B.rotation) : new THREE.Quaternion(), piv = B ? B.userData.rest : new THREE.Vector3();
           const home = this.magRest.clone().sub(piv).applyQuaternion(q).add(piv), axis = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-          const mp = OFF.clone().lerp(home.clone().addScaledVector(axis, -9), sstep(0.3, 0.48, T)).lerp(home, sstep(0.44, 0.58, T));
-          if (A.mag) { A.mag.position.copy(T < 0.3 ? home : mp); A.mag.quaternion.copy(q); A.mag.visible = T < 0.16 || T > 0.3; }
-          now(0.16, () => { play('S_HullDrop', 0.9); this.jolt(-0.5); for (const s of [-1, 1]) this.fling(1, [3.2, 5.2, 3.2], 0xB0262C, 0.2, home.clone().add(new THREE.Vector3(s * 2, 0, 0)), new THREE.Vector3(s * 14, 60 + Math.random() * 30, 70 + Math.random() * 30), new THREE.Vector3(6 + Math.random() * 8, 0, Math.random() * 8), 0.7, 320); const p = this.toWorld(this.eject, 60); this.game.fx.puff(p, [0.75, 0.73, 0.7], 18, 0.5, this.game.player.vel); });
-          supTo(mp.clone().add(this.supCarry && this.magGrab ? this.magGrab.clone().applyQuaternion(q) : U(-4, -1.5, -2)), bump(T, 0.2, 0.32, 0.6, 0.7)); carry = T > 0.2 && T < 0.66;   // the pair of shells lies in the cupped hand (NOTES 178)
-          const sr = this.supportRest.clone().sub(piv).applyQuaternion(q).add(piv); this.ride = { p: sr, q }; supPos.lerp(sr, T < 0.2 ? 1 - sstep(0.16, 0.2, T) : sstep(0.6, 0.7, T));
-          cue(0.58, () => { play('S_ShellIn', 0.8); this.jolt(0.4); }); cue(0.61, () => play('S_ShellIn', 0.7, 1.15));
-          cue(0.75, () => { play('S_Rack', 0.9, 0.9); this.jolt(1.1); });
+          const mp = KP([kp(0.2, OFF), kp(0.32, OFF.clone().lerp(home.clone().addScaledVector(axis, -11), 0.7).add(U(0, -4, 2))), kp(0.42, home.clone().addScaledVector(axis, -9)), kp(0.505, home)], T);
+          if (A.mag) { A.mag.position.copy(T < 0.2 ? home : mp); A.mag.quaternion.copy(q); A.mag.visible = T < 0.165 || T > 0.21; }
+          now(0.165, () => { play('S_HullDrop', 0.9); this.jolt(-0.6); for (const s of [-1, 1]) this.fling(1, [3.2, 5.2, 3.2], 0xB0262C, 0.2, home.clone().add(new THREE.Vector3(s * 2, 0, 0)), new THREE.Vector3(s * 16 - 8, 78 + Math.random() * 30, 62 + Math.random() * 30), new THREE.Vector3(6 + Math.random() * 8, 0, Math.random() * 8), 0.8, 300); const p = this.toWorld(this.eject, 60); this.game.fx.puff(p, [0.75, 0.73, 0.7], 18, 0.5, this.game.player.vel); });
+          const g0 = held ? this.magGrab.clone().applyQuaternion(q) : U(-4, -1.5, -2);
+          supTo(OFF, bump(T, 0.1, 0.19, 0.2, 0.24)); supTo(mp.clone().add(g0), bump(T, 0.19, 0.24, 0.53, 0.6)); supTo(OFF.clone().add(U(4, 0, 12)), bump(T, 0.54, 0.6, 0.66, 0.78)); carry = T > 0.19 && T < 0.62;   // shut one-handed; the off hand meets the barrels as they come down
+          const sr = this.supportRest.clone().sub(piv).applyQuaternion(q).add(piv); this.ride = { p: sr, q }; if (T < 0.12) supPos.lerp(sr, 1 - sstep(0.08, 0.12, T));
+          cue(0.505, () => { play('S_ShellIn', 0.8); this.jolt(0.5); }); cue(0.53, () => play('S_ShellIn', 0.7, 1.15));
+          cue(0.635, () => { play('S_Rack', 0.9, 0.9); this.jolt(1.2); });
           break;
         }
         case 'shell': {
-          pose(0, 0.1, wasEmpty ? 0.8 : 0.88, wasEmpty ? 0.94 : 1, -1, -2, 7);
-          const n = f.shells || 3, w0 = 0.12, len = ((wasEmpty ? 0.74 : 0.88) - w0) / n, gate = f.gate ? P3(V(f.gate[0], f.gate[1], f.gate[2])) : null, port = gate || this.magRest.clone().add(U(0, 0, -3.6)), from = gate ? U(-5, -4.5, -2.5) : U(-3, -2, -8), hold = gate ? U(-2.5, -2.2, -2.6) : U(-3, -1.5, -3.5);   // fed up through the gate in its belly, or (a lever rifle) pressed in through the gate in its side (NOTES 177)
-          let vis = false; const mp = OFF.clone();
+          path(MOVES.shell);
+          const lever = f.charge === 'lever', end = lever || wasEmpty ? 0.75 : 0.86;
+          const n = f.shells || 3, w0 = 0.1, len = (end - w0) / n, gate = f.gate ? P3(V(f.gate[0], f.gate[1], f.gate[2])) : null, port = gate || this.magRest.clone().add(U(0, 0, -3.6)), from = gate ? U(-5, -4.5, -2.5) : U(-3, -2, -8), hold = gate ? U(-2.5, -2.2, -2.6) : U(-3, -1.5, -3.5);   // fed up through the gate in its belly, or (a lever rifle) pressed in through the gate in its side (NOTES 177)
+          let vis = false; const mp = OFF.clone(), rows = [kp(w0 - 0.03, OFF)], dip = port.clone().lerp(OFF, 0.72);
           for (let i = 0; i < n; i++) {
-            const v = (T - w0 - i * len) / len; if (v <= 0 || v >= 1) continue;
-            const dip = port.clone().add(U(-6, -7, -15));   /* the next one comes from the hand's own supply, just below: it does not go all the way back to the belt each time */
-            mp.copy(i ? dip : OFF).lerp(port.clone().add(from), sstep(0, 0.5, v)).lerp(port, sstep(0.38, 0.76, v)).lerp(i < n - 1 ? dip : port, sstep(0.8, 1, v)); vis = v < 0.82;
-            cue(w0 + (i + 0.8) * len, () => { play('S_ShellIn', 0.75, 0.95 + i * 0.06); this.jolt(0.35); });
+            const a = w0 + i * len, v = (T - a) / len; if (i) rows.push(kp(a + 0.1 * len, dip));   /* just under the edge of the view, for the next */
+            rows.push(kp(a + 0.46 * len, port.clone().add(from)), kp(a + 0.7 * len, port)); if (v > 0.12 && v < 0.74) vis = true;
+            const b = bump(T, a + 0.5 * len, a + 0.72 * len, a + 0.74 * len, a + 1.08 * len), c = bump(T, a - 0.1 * len, a + 0.25 * len, a + 0.3 * len, a + 0.6 * len);
+            add(0.8, 0, 2, b); addR(-4, 1.5, -7, b); add(0, 0, -1.2, c); addR(2, -1, 6, c);   // the gun rolls to each shell and is nudged by the thumb: a beat, not three stops
+            cue(a + 0.7 * len, () => { play('S_ShellIn', 0.75, 0.95 + i * 0.06); this.jolt(0.35); });
           }
-          if (T >= w0 + n * len) mp.copy(port);   // the last one is in: the hand leaves for its hold from there
+          mp.copy(KP(rows, T));
           if (A.mag) { A.mag.position.copy(mp); A.mag.visible = vis; }
-          supTo(mp.clone().add(this.supCarry && this.magGrab ? this.magGrab : hold), bump(T, 0.05, 0.14, wasEmpty ? 0.72 : 0.86, wasEmpty ? 0.8 : 0.94)); carry = T > 0.05 && T < (wasEmpty ? 0.78 : 0.92);   // each shell lies in the cupped fingers, the thumb behind it (NOTES 191)
-          finish(0.78, 0.97);
+          supTo(mp.clone().add(held ? this.magGrab : hold), bump(T, 0.03, 0.11, end - 0.04, end + 0.05)); carry = T > 0.05 && T < end + 0.02;   // each shell lies in the cupped fingers, the thumb behind it (NOTES 191)
+          if (lever) {   // swung once round by the lever: it opens as the gun goes over and shuts as it comes home
+            const o = bump(T, 0.77, 0.82, 0.87, 0.94); rx('lever', 50 * o); add(9, 1.5, -2, bump(T, 0.74, 0.82, 0.86, 0.96)); supTo(OFF, bump(T, 0.74, 0.79, 0.88, 0.97)); twirl(0.765, 0.95);
+            cue(0.81, () => { play('S_Rack', 0.6, 1.2); if (wasEmpty && !this.cycShell) { this.cycShell = true; this.ejectShell(); } }); cue(0.93, () => { play('S_Rack', 0.7, 1.4); this.jolt(0.7); });
+          } else finish(0.78, 0.96);
           break;
         }
         case 'box': {
-          pose(0, 0.1, 0.9, 1, -2, -1, 2);
-          const lid = bump(T, 0.1, 0.18, 0.7, 0.76);
-          rx('cover', -56 * lid);
+          path(MOVES.box);
+          const lid = sstep(0.085, 0.13, T) * (1 - sstep(0.655, 0.695, T)); rx('cover', -58 * lid - 9 * bump(T, 0.125, 0.145, 0.145, 0.19) - 5 * bump(T, 0.235, 0.255, 0.255, 0.31));
           const latch = (A.cover ? A.cover.userData.rest : this.magRest).clone().add(U(-8, -4.6, -0.5));   // the near edge of the cover, well forward of the eye
-          supTo(latch.clone().add(U(0, 0, 3 * lid)), bump(T, 0.04, 0.1, 0.16, 0.2));
-          magSwap([0.18, 0.26, 0.38, 0.48, 0.6, 0.66], U(-2, -20, -26), U(0, -3, -5));
-          supTo(latch.clone().add(U(0, 0, 3 * lid)), bump(T, 0.66, 0.7, 0.76, 0.8));
-          cue(0.12, () => play('S_Rack', 0.5, 1.5)); cue(0.75, () => { play('S_Rack', 0.9, 0.75); this.jolt(1.1); });
-          finish(0.8, 0.97);
+          const M = this.MagRoot, home = this.magRest, grab = held ? this.magGrab : U(0, -3, -5), out = U(-1, -20, -14);
+          supTo(latch.clone().add(U(0, 0, 4 * lid)), bump(T, 0.03, 0.08, 0.12, 0.17));
+          if (T < 0.24) { const k = sstep(0.18, 0.24, T); magOff.copy(out).multiplyScalar(0.7 * k + 1e-4); M.visible = true; supTo(home.clone().add(magOff).add(grab), sstep(0.12, 0.175, T)); carry = T > 0.15 && held; }
+          else {
+            const p = KP([kp(0.28, OFF), kp(0.35, home.clone().add(U(0, -17, -13))), kp(0.45, home.clone().add(U(-1, -10, -8))), kp(0.55, home)], T);
+            M.visible = T > 0.28; this.magHid = !M.visible; magOff.copy(p).sub(home); if (magOff.lengthSq() < 1e-8) magOff.set(0, 1e-4, 0); M.rotation.x = d2r(-20) * sstep(0.28, 0.35, T) * (1 - sstep(0.45, 0.54, T));
+            supTo(home.clone().addScaledVector(out, 0.7).add(grab).lerp(OFF, sstep(0.24, 0.28, T)), 1 - sstep(0.28, 0.29, T)); supTo(p.clone().add(grab), sstep(0.28, 0.29, T) * (1 - sstep(0.56, 0.62, T))); carry = held && T > 0.28 && T < 0.59;
+          }
+          now(0.24, () => { this.throwOff(M, new THREE.Vector3(-88, 26, -18), new THREE.Vector3(2.5, 1, 6)); play('S_MagOut', 0.8, 0.85); });
+          { const h = latch.clone().add(U(2, 1, 13 * (1 - sstep(0.655, 0.695, T)))); supTo(h, bump(T, 0.57, 0.645, 0.7, 0.76)); }   // the fist comes down on the cover
+          cue(0.09, () => play('S_Rack', 0.5, 1.5)); cue(0.55, () => { play('S_MagIn', 0.9, 0.85); this.jolt(1); }); cue(0.69, () => { play('S_Rack', 0.9, 0.75); this.jolt(1.3); });
+          finish(0.74, 0.93);
           break;
         }
         case 'drumtop': {
-          pose(0, 0.1, 0.88, 1, 6, -1, -4);
-          magSwap([0.08, 0.18, 0.32, 0.46, 0.6, 0.7], U(-4, -13, -19), U(-1, -4.5, -2));   // lifted off and down to the left: never over the sights, never out at arm's length
-          if (T > 0.78 && T < 0.96) { this.crankA = (this.crankA || 0) + dt * 540; this.spinSpeed = Math.max(this.spinSpeed, 500); }   // a turn of the crank to seat the first round
-          cue(0.79, () => play('S_Rack', 0.7, 0.9)); cue(0.88, () => play('S_Rack', 0.4, 1.6));
+          path(MOVES.drum);
+          const M = this.MagRoot, home = this.magRest, grab = held ? this.magGrab : U(-1, -4.5, -2);
+          if (T < 0.185) { const k = sstep(0.13, 0.185, T); magOff.copy(U(-1, -8, 7)).multiplyScalar(k + 1e-4); M.visible = true; M.rotation.y = 2.2 * sstep(0.08, 0.16, T); supTo(home.clone().add(magOff).add(grab), sstep(0.02, 0.08, T)); }   // a quarter turn frees it
+          else {
+            const p = KP([kp(0.25, OFF), kp(0.35, U(4, -20, -14).add(home)), kp(0.45, home.clone().add(U(1, -7, 5))), kp(0.525, home)], T);
+            M.visible = T > 0.25; this.magHid = !M.visible; magOff.copy(p).sub(home); if (magOff.lengthSq() < 1e-8) magOff.set(0, 1e-4, 0);
+            M.rotation.y = Math.PI * 4 * sstep(0.53, 0.72, T) * (2 - sstep(0.53, 0.72, T)) / 1;   // set going round with the palm
+            supTo(home.clone().add(U(-1, -8, 7)).add(grab).lerp(OFF, sstep(0.185, 0.24, T)), 1 - sstep(0.24, 0.26, T));
+            const brush = U(-6 * sstep(0.53, 0.6, T), -7 * sstep(0.53, 0.6, T), -3 * sstep(0.55, 0.62, T)); supTo(p.clone().add(grab).add(brush), sstep(0.24, 0.26, T) * (1 - sstep(0.6, 0.7, T)));
+          }
+          carry = held && T > 0.05 && T < 0.62 && !(T > 0.19 && T < 0.25);
+          now(0.185, () => { this.throwOff(M, new THREE.Vector3(-96, 66, -20), new THREE.Vector3(1.5, 9, 3)); play('S_MagOut', 0.8, 0.9); });
+          cue(0.525, () => { play('S_MagIn', 0.9, 0.85); this.jolt(1); }); cue(0.56, () => play('S_Chain', 0.45, 1.4));
+          if (T > 0.76 && T < 0.95) { this.crankA = (this.crankA || 0) + dt * 620; this.spinSpeed = Math.max(this.spinSpeed, 500); }   // a turn of the crank to seat the first round
+          cue(0.78, () => play('S_Rack', 0.7, 0.9)); cue(0.88, () => play('S_Rack', 0.4, 1.6));
           break;
         }
-        case 'muzzle': {   // (NOTES 177) the gun is drawn back and its muzzle swung up and across to the middle of the view, where the off hand brings the round up from below and pushes it home
-          pose(0, 0.14, 0.8, 1, -9, -2, 5);
-          const front = this.magRest.clone().add(U(16, 0, 0)), gr = this.supCarry && this.magGrab ? this.magGrab : U(3, -2.5, -3); carry = true;
+        case 'muzzle': {   // (NOTES 177) the gun is drawn back and its muzzle swung up and across to the middle of the view. The round is tossed up, turns over once, and the off hand takes it out of the air, runs it down the tube and drives it home with the palm (NOTES 419)
+          path(MOVES.muzzle);
+          const front = this.magRest.clone().add(U(17, 0, 0)), gr = held ? this.magGrab : U(3, -2.5, -3), P0 = front.clone().add(U(4, -13, -17));
           if (wasEmpty) {
-            const mp = U(30, -20, -34).lerp(front, sstep(0.16, 0.42, T)).lerp(this.magRest, sstep(0.36, 0.58, T));
-            if (A.mag) { A.mag.position.copy(mp); A.mag.visible = T > 0.16; }
-            supTo(mp.clone().add(gr), bump(T, 0.08, 0.18, 0.62, 0.76));
-            if (f.beats) for (let i = 0; i < f.beats; i++) cue(0.46 + i * 0.045, () => { play('S_ShellIn', 0.8, 0.9 + i * 0.08); this.jolt(0.4); });
-            else cue(0.58, () => { play('S_MagIn', 0.9, 0.8); this.jolt(0.9); });
-          } else {   // the round in the tube stays where it is: the hand checks it is seated
-            const press = bump(T, 0.34, 0.44, 0.5, 0.6);
-            supTo(this.magRest.clone().add(U(8 - 3 * press, 0, 0)).add(gr), bump(T, 0.12, 0.32, 0.62, 0.8));
-            cue(0.44, () => { play('S_MagIn', 0.7, 0.8); this.jolt(0.6); });
+            const w = Math.min(1, Math.max(0, (T - 0.18) / 0.16)), fly = T > 0.18 && T < 0.34, c = gr, a = -Math.PI * 2 * (1 - sstep(0, 1, w));
+            const hold = front.clone().add(U(1, -1.5, 1)), way = KP([kp(0.1, U(30, -20, -36)), kp(0.18, P0), kp(0.25, P0.clone().add(U(0, 1, -3))), kp(0.34, hold), kp(0.42, front), kp(0.545, this.magRest)], T);
+            const mp = fly ? P0.clone().lerp(hold, w).add(U(0, 2 * Math.sin(Math.PI * w), 26 * w * (1 - w))) : way.clone();
+            if (T > 0.18 && T < 0.34) mp.add(c).sub(c.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), a));
+            if (A.mag) { A.mag.position.copy(mp); A.mag.visible = T > 0.1; if (fly) A.mag.rotation.x = a; }
+            const palm = front.clone().add(U(3, -1, 0)), seat = this.magRest.clone().add(U(11, -1, 0));
+            supTo(OFF, bump(T, 0.02, 0.09, 0.1, 0.13)); supTo(way.clone().add(gr), bump(T, 0.1, 0.13, 0.5, 0.56)); supTo(palm.lerp(seat, sstep(0.55, 0.6, T)).add(gr), bump(T, 0.5, 0.55, 0.62, 0.74)); carry = held && T > 0.08 && T < 0.68;
+            now(0.18, () => play('S_Switch', 0.35, 1.5)); cue(0.34, () => play('S_Switch', 0.5, 0.9));
+            if (f.beats) for (let i = 0; i < f.beats; i++) cue(0.44 + i * 0.04, () => { play('S_ShellIn', 0.8, 0.9 + i * 0.08); this.jolt(0.4); });
+            cue(0.6, () => { play('S_MagIn', 0.9, 0.8); this.jolt(1.1); });
+          } else {   // the round in the tube stays where it is: a palm on its nose to be sure
+            const out = bump(T, 0.28, 0.42, 0.45, 0.515); carry = held && T > 0.14 && T < 0.7;   /* drawn half out, turned, and slammed home */
+            if (A.mag) { A.mag.position.add(U(11 * out, 0, 0)); A.mag.rotation.z = Math.PI * sstep(0.28, 0.43, T); }
+            supTo(this.magRest.clone().add(U(8 + 11 * out, -1, 0)).add(gr), bump(T, 0.1, 0.28, 0.56, 0.74));
+            cue(0.29, () => play('S_MagOut', 0.4, 0.8)); cue(0.51, () => { play('S_MagIn', 0.7, 0.8); this.jolt(1); });
           }
-          cue(0.84, () => { play('S_Rack', 0.5, 0.7); this.jolt(0.3); });
+          cue(0.86, () => { play('S_Rack', 0.5, 0.7); this.jolt(0.4); });
           break;
         }
         case 'bow': {   // a crossbow (NOTES 177): the off hand takes the string at its middle and hauls it back onto the nut, then lays a bolt in the groove
-          pose(0, 0.1, 0.88, 1, -3, -1, 2);
-          const B = this.bowStr, draw = sstep(0.16, 0.46, T);
-          if (B) { this.setBow(draw); supTo(B.mid.clone().add(U(0.6, 0, -1.2)), bump(T, 0.04, 0.15, 0.48, 0.56)); }
-          cue(0.17, () => play('S_Chain', 0.3, 0.8)); cue(0.46, () => { play('S_Rack', 0.7, 1.2); this.jolt(0.6); });
+          path(MOVES.bow);
+          const B = this.bowStr, draw = sstep(0.14, 0.44, T);
+          if (B) { this.setBow(draw); supTo(B.mid.clone().add(U(0.6, 0, -1.2)), bump(T, 0.03, 0.13, 0.46, 0.53)); }
+          cue(0.15, () => play('S_Chain', 0.3, 0.8)); cue(0.44, () => { play('S_Rack', 0.7, 1.2); this.jolt(0.7); });
           const Q = A.quarrel;
-          if (Q) { const home = Q.userData.rest, qp = OFF.clone().add(U(14, 0, 6)).lerp(home.clone().add(U(-3, -2.5, 5)), sstep(0.52, 0.7, T)).lerp(home, sstep(0.72, 0.84, T)); Q.position.copy(qp); Q.visible = T > 0.54;
-            supTo(qp.clone().add(U(-4, -1, -1.6)), bump(T, 0.5, 0.58, 0.86, 0.95)); }
-          cue(0.83, () => { play('S_ShellIn', 0.7, 1.3); this.jolt(0.3); });
+          if (Q) { const home = Q.userData.rest, qp = KP([kp(0.5, OFF.clone().add(U(14, 0, 6))), kp(0.62, home.clone().add(U(2, -7, 1))), kp(0.72, home.clone().add(U(-3, -2.5, 6))), kp(0.82, home)], T); Q.position.copy(qp); Q.visible = T > 0.51; Q.rotation.z = Math.PI * 2 * sstep(0.52, 0.76, T);   // rolled between the fingers on its way
+            supTo(qp.clone().add(U(-4, -1, -1.6)), bump(T, 0.48, 0.55, 0.84, 0.94)); }
+          cue(0.82, () => { play('S_ShellIn', 0.7, 1.3); this.jolt(0.4); });
           break;
         }
         case 'cell': {
-          pose(0, 0.12, 0.84, 1, -2, -2, 3);
-          if (wasEmpty && this.MagRoot && !f.keepMag) { dryMag(U(-2, -8, -28), this.MagRoot, 'S_MagIn', -10); if (A.mag) A.mag.rotation.y = d2r(90) * (T < 0.19 ? sstep(0.07, 0.14, T) : 1 - sstep(0.5, 0.58, T)); }   // a spent cell is twisted free and dropped; the fresh one is twisted home
-          else { if (A.mag) A.mag.rotation.y = d2r(90) * bump(T, 0.12, 0.2, 0.6, 0.68);
-            magSwap([0.06, 0.2, 0.32, 0.46, 0.6, 0.72], U(-2, -8, -28), U(0, -0.5, -6), 'S_MagIn'); }
-          if (vents) cue(0.21, () => { play('S_Flame', 0.4, 1.6); const p = this.toWorld(this.MagRoot, 60); for (let i = 0; i < 3; i++) this.game.fx.puff(p, [0.85, 0.9, 0.95], 16 + i * 6, 0.5 + i * 0.1, new THREE.Vector3(0, -40 - i * 20, 0).add(this.game.player.vel)); });   // spent cell vents
-          emitScale = T < 0.2 ? emitScale : T < 0.7 ? 0.12 : emitScale + 1.1 * (1 - sstep(0.7, 0.92, T));
-          if (vents) cue(0.7, () => { play('S_PowerUp', 0.35, 1.6); this.jolt(0.5); });
+          const M = this.MagRoot; if (!M) { path(MOVES.knock); break; }
+          const rt = swapMag(U(-2, -8, -28), M, 'S_MagIn', -10); if (A.mag) A.mag.rotation.y = d2r(90) * (T < rt(0.3) ? sstep(rt(0.06), rt(0.115), T) : 1 - sstep(rt(0.49), rt(0.57), T));   // a spent cell is twisted free; the fresh one is twisted home
+          if (vents) now(rt(0.13), () => { play('S_Flame', 0.4, 1.6); const p = this.toWorld(this.muzzle || this.gun, 60), q = this.toWorld(this.gun, 60); q.lerp(p, 0.25); for (let i = 0; i < 3; i++) this.game.fx.puff(q, [0.85, 0.9, 0.95], 10 + i * 4, 0.35 + i * 0.08, new THREE.Vector3(0, -40 - i * 20, 0).add(this.game.player.vel)); });   // spent cell vents
+          emitScale = T < 0.12 ? emitScale : T < 0.6 ? 0.12 : emitScale + 1.1 * (1 - sstep(0.6, 0.9, T));
+          if (vents) cue(0.62, () => { play('S_PowerUp', 0.35, 1.6); this.jolt(0.5); });
           break;
         }
         case 'charge': {   // throw the lever, take the spent capacitor stack out from under the gun, seat a fresh one, and it hums back to life
-          pose(0, 0.1, 0.88, 1, -2, -1, 2);
+          path(MOVES.charge);
           const lev = A.lever ? A.lever.userData.rest.clone().add(U(0, 0.5, 6)) : this.magRest.clone();
-          const pull = bump(T, 0.12, 0.22, 0.26, 0.38);
-          rx('lever', 62 * pull);
-          supTo(lev.add(U(-5.4 * pull, 0, -2 * pull)), bump(T, 0.03, 0.12, 0.3, 0.4));
-          cue(0.14, () => play('S_Rack', 0.8, 0.7));
+          const pull = bump(T, 0.11, 0.2, 0.24, 0.32) - 0.16 * bump(T, 0.3, 0.33, 0.33, 0.38);
+          rx('lever', 66 * pull);
+          supTo(lev.add(U(-5.4 * pull, 0, -2 * pull)), bump(T, 0.02, 0.1, 0.24, 0.34));
+          cue(0.13, () => play('S_Rack', 0.8, 0.7));
           this.reelA = this.reelA || [0, 0, 0];
-          for (let i = 0; i < 3; i++) if (T > 0.2 && T < 0.58 + i * 0.1) this.reelA[i] += dt * 1400;
-          for (let i = 0; i < 3; i++) cue(0.58 + i * 0.1, () => { play('S_Chain', 0.35, 1 + i * 0.15); this.jolt(0.3); this.reelA[i] = Math.round(this.reelA[i] / 120) * 120; this.reelSpin = Math.round(this.reelA[i] / 120); });
-          // the stack goes nowhere on its own: the hand comes under it, draws it down out of sight, and brings the new one up
-          const out = sstep(0.44, 0.56, T) * (1 - sstep(0.6, 0.72, T));
-          magOff.copy(U(-2, -9, -30)).multiplyScalar(out);
-          supTo(this.magRest.clone().add(magOff).add(U(0, -0.5, -6)), bump(T, 0.36, 0.44, 0.74, 0.84));
-          { const M = A.mag || this.MagRoot; if (M) M.visible = !(T > 0.555 && T < 0.6); }
-          cue(0.48, () => play('S_MagOut', 0.7));
-          cue(0.72, () => { play('S_MagIn', 0.8, 0.9); this.jolt(0.6); });
+          for (let i = 0; i < 3; i++) if (T > 0.17 && T < 0.6 + i * 0.09) this.reelA[i] += dt * 1400;
+          for (let i = 0; i < 3; i++) cue(0.6 + i * 0.09, () => { play('S_Chain', 0.35, 1 + i * 0.15); this.jolt(0.3); this.reelA[i] = Math.round(this.reelA[i] / 120) * 120; this.reelSpin = Math.round(this.reelA[i] / 120); });
+          const M = A.mag || this.MagRoot, home = this.magRest, g0 = U(0, -0.5, -6);
+          if (M) {
+            now(0.45, () => { this.throwOff(M, new THREE.Vector3(-80, 20, -14), new THREE.Vector3(3, 1, 8)); play('S_MagOut', 0.8); });
+            const p = T < 0.45 ? home.clone().add(U(-1, -3, -9).multiplyScalar(sstep(0.39, 0.45, T))) : KP([kp(0.52, OFF), kp(0.62, home.clone().add(U(-2, -9, -15))), kp(0.72, home)], T);
+            magOff.copy(p).sub(home); if (magOff.lengthSq() < 1e-8) magOff.set(0, 1e-4, 0); M.visible = !(T > 0.45 && T < 0.52); this.magHid = !M.visible;
+            supTo((T < 0.45 ? p : p.clone()).add(g0), bump(T, 0.3, 0.39, 0.74, 0.84)); if (T > 0.45 && T < 0.52) supTo(OFF, bump(T, 0.44, 0.5, 0.52, 0.53));
+          }
+          cue(0.72, () => { play('S_MagIn', 0.8, 0.9); this.jolt(0.9); });
           cue(0.84, () => { play('S_PowerUp', 0.4, 1.3); this.jolt(0.8); this.emitP = 1.5; });
           break;
         }
-        case 'deck': {   // knock the spent cassette away, slap a fresh one on, and five new blades spring into the mouth
-          pose(0, 0.1, 0.86, 1, 6, -1, -3);
+        case 'deck': {   // the spent cassette is flicked off the top, a fresh one spun up and slapped on, and five new blades spring into the mouth
+          path(MOVES.deck);
           const D = A.deck, home = D ? D.userData.rest.clone() : this.magRest.clone();
-          const off = sstep(0.1, 0.22, T);
-          const dp = OFF.clone().lerp(home.clone().add(U(0, -11, 3)), sstep(0.34, 0.52, T)).lerp(home, sstep(0.54, 0.62, T));
-          if (D) { if (T < 0.3) { D.position.copy(home).add(U(-4 * off, -16 * off, 5 * off)); D.rotation.z = d2r(70 * off); D.visible = T < 0.22; } else { D.position.copy(dp); D.visible = T > 0.34; } }
-          cue(0.11, () => { play('S_Switch', 0.8, 0.8); for (let i = 0; i < 3; i++) this.fling(0, [5, 0.14, 1.4], 0xC9CED8, 0.2, home.clone(), new THREE.Vector3(-50 - Math.random() * 60, 20 + Math.random() * 60, Math.random() * 40 - 10), new THREE.Vector3(Math.random() * 8 - 4, 10 + Math.random() * 12, Math.random() * 8 - 4), 0.7, 200); });
-          supTo(dp.clone().add(U(-1, -4, -0.5)), bump(T, 0.28, 0.38, 0.64, 0.76));
-          cue(0.61, () => { play('S_MagIn', 0.8, 1.2); this.jolt(0.7); });
-          if (A.mag) A.mag.visible = wasEmpty ? T > 0.72 : (T < 0.1 || T > 0.72);          // an empty gun has no hand of cards left to show
-          cue(0.73, () => { this.cardT = 0.09; for (let i = 0; i < 5; i++) setTimeout(() => play('S_Rack', 0.3, 1.8 + i * 0.1), i * 35); });
+          const dp = KP([kp(0.2, OFF), kp(0.32, home.clone().add(U(2, -20, -9))), kp(0.47, home.clone().add(U(0, -7, 9))), kp(0.6, home)], T);
+          if (D) {
+            if (T < 0.2) { const off = sstep(0.09, 0.125, T); D.position.copy(home).add(U(1 * off, -5 * off, 3 * off)); D.rotation.z = d2r(20 * off); D.visible = T < 0.125; now(0.125, () => this.throwOff(D, new THREE.Vector3(-100, 62, -20), new THREE.Vector3(2, 6, 9))); }
+            else { D.position.copy(dp); D.visible = T > 0.22; D.rotation.y = Math.PI * 2 * (sstep(0.26, 0.54, T) - 1); }
+          }
+          now(0.125, () => { play('S_Switch', 0.8, 0.8); for (let i = 0; i < 4; i++) this.fling(0, [5, 0.14, 1.4], 0xC9CED8, 0.2, home.clone(), new THREE.Vector3(-60 - Math.random() * 60, 30 + Math.random() * 60, Math.random() * 40 - 10), new THREE.Vector3(Math.random() * 8 - 4, 10 + Math.random() * 12, Math.random() * 8 - 4), 0.8, 200); });
+          supTo(OFF, bump(T, 0.05, 0.16, 0.2, 0.22)); supTo(dp.clone().add(U(-1, -4, -0.5)), bump(T, 0.2, 0.22, 0.63, 0.76));
+          cue(0.6, () => { play('S_MagIn', 0.8, 1.2); this.jolt(0.9); });
+          if (A.mag) A.mag.visible = wasEmpty ? T > 0.7 : (T < 0.1 || T > 0.7);          // an empty gun has no hand of cards left to show
+          cue(0.71, () => { this.cardT = 0.09; for (let i = 0; i < 5; i++) setTimeout(() => play('S_Rack', 0.3, 1.8 + i * 0.1), i * 35); });
           break;
         }
         default: {   // box magazines, drums and stick mags
-          pose(0, 0.12, 0.86, 1);
-          const M = this.MagRoot;
-          if (wasEmpty && M && !f.keepMag) dryMag(md, M);
-          else {
-            // A round still in the chamber: the part-used magazine is kept. It is drawn out and stowed, and the fresh one
-            // comes up canted and is rocked in; nothing to rack.
-            magSwap([0.08 * st, 0.2 * st, 0.33 * st, 0.47 * st, 0.6 * st, 0.72 * st], md, U(0, -0.5, -5.5));
-            if (M) M.rotation.x = d2r(-14) * sstep(0.4 * st, 0.47 * st, T) * (1 - sstep(0.5 * st, 0.6 * st, T));
-            add(0, 0, 0.9, bump(T, 0.6 * st, 0.6 * st + 0.02, 0.6 * st + 0.03, 0.6 * st + 0.1));
-          }
-          finish(0.74, 0.96);
+          if (this.MagRoot) { const rt = swapMag(md, this.MagRoot); if (sty.spin) finish(rt(0.575), rt(0.7)); else finish(rt(0.6), rt(['slap', 'rev'].includes(f.charge) ? 0.8 : 0.86)); }
+          else { path(MOVES.flick); finish(0.6, 0.86); }
         }
       }
       this.lastReload = T; this.lastCue = Tc; relOn = false;
     } else {
-      this.lastReload = 0; this.lastCue = 0;
-      if (this.magHid && this.MagRoot) { this.MagRoot.visible = true; this.MagRoot.rotation.x = 0; this.magHid = false; }   // a reload broken off while the magazine was out
+      this.lastReload = 0; this.lastCue = 0; this.dropOld(); if (this.cylFree) this.lockCyl();
+      if (this.rSpin) { const r = this.rSpin % 360; this.rSpin = r > 0 && r < 359 ? r + Math.min(360 - r, dt * 1500) : 0; if (this.rSpin >= 360) this.rSpin = 0; gunSpin = this.rSpin; }   // broken off in the middle of a turn: it is finished, not dropped
+      if (this.magHid && this.MagRoot) { this.MagRoot.visible = true; this.MagRoot.rotation.set(0, 0, 0); this.magHid = false; }   // a reload broken off while the magazine was out
       else if (this.MagRoot && (f.reload === undefined || f.reload === 'mag') && this.MagRoot.rotation.x) this.MagRoot.rotation.x = 0;
       if (f.reload === 'revolver' && A.mag) A.mag.visible = false;                    // the speedloader lives in a pocket
       if (f.reload === 'muzzle' && A.mag && In.empty) A.mag.visible = false;          // nothing left in the tube
@@ -2194,6 +2242,7 @@ export class ViewModel {
     this.tickDual(dt);
     if (this.inspect) { this.gun.position.copy(P3({ X: this.inspect[0], Y: this.inspect[1], Z: this.inspect[2] })); this.gun.quaternion.copy(quatVM(R(this.inspect[3], this.inspect[4], this.inspect[5]))); if (!this.inspectHands) { if (this.hand) this.hand.visible = false; if (this.support) this.support.visible = false; } }   // (inspectHands: a test hook that keeps the hands on to check grips from the side)
     gunSpin += this.cSpin || 0;   // Unload twirls the gun round the trigger finger (NOTES 139)
+    (this.gunQ0 || (this.gunQ0 = new THREE.Quaternion())).copy(this.gun.quaternion);
     if (gunSpin) {   // a spin around the trigger finger: the gun turns, the hand holding it does not
       const sq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), d2r(gunSpin));
       this.gun.quaternion.multiply(sq);
