@@ -979,11 +979,11 @@ export class Game {
   separatePairs(L, dt) {
     const k12 = Math.min(1, dt * 12);
     const pair = (A, B) => {
-      const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, rr = (A.radius + B.radius) * 0.9;
-      if (Math.abs(B.pos.y - A.pos.y) > A.half + B.half) return;
+      const fly = A.ai === 'Flyer' && B.ai === 'Flyer', dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, rr = fly ? 235 : (A.radius + B.radius) * 0.9;   // (NOTES 423) flyers give each other air
+      if (Math.abs(B.pos.y - A.pos.y) > (fly ? 150 : A.half + B.half)) return;
       const d2 = dx * dx + dz * dz;
       if (d2 >= rr * rr || d2 < 1e-4) return;
-      const d = Math.sqrt(d2), push = (rr - d) * 0.5 * k12, nx = dx / d, nz = dz / d;
+      const d = Math.sqrt(d2), push = (rr - d) * 0.5 * (fly ? k12 * 0.22 : k12), nx = dx / d, nz = dz / d;
       const wa = A.isBoss ? 0.1 : B.isBoss ? 1.9 : 1, wb = 2 - wa;
       A.sepX = (A.sepX || 0) - nx * push * wa; A.sepZ = (A.sepZ || 0) - nz * push * wa; B.sepX = (B.sepX || 0) + nx * push * wb; B.sepZ = (B.sepZ || 0) + nz * push * wb;
     };

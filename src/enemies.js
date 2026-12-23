@@ -27,6 +27,8 @@ let SERIAL = 0;
 const _probe = new THREE.Vector3();
 const ELITE_FIRST = ['Grubb', 'Mildew', 'Canker', 'Rotcap', 'Sludge', 'Gristle', 'Morel', 'Wither', 'Scab', 'Mulch', 'Blotch', 'Stinkhorn', 'Fester', 'Dank', 'Gnarl', 'Puffball', 'Mossjaw', 'Clag', 'Brackle', 'Murk', 'Thrum', 'Bile', 'Rind', 'Smut'];
 const ELITE_EPI = ['the Bloated', 'the Creeping', 'the Damp', 'the Hungry', 'Rot-Tooth', 'the Unburied', 'the Stubborn', 'Many-Caps', 'the Sour', 'the Patient', 'Gnome-Eater', 'the Wide', 'the Old', 'Root-Biter', 'the Loud', 'the Quiet', 'Black-Gill', 'the Last'];
+const TURN = { Walker: 3.4, Runner: 5.2, Crawler: 5, Bloater: 2.8, Spitter: 3.6, Leaper: 6, Brute: 2.6, Screamer: 3.8, Shield: 3, Priest: 3.4, Gilded: 7 };   // (NOTES 423) radians a second
+const SWOOP_DMG = 2;   // a swoop bites harder than the old hanging on: they come one after another now, not all at once
 export class Enemy {
   constructor(game, defIndex, pos, round, elite, bossIndex, scaleMul = 1, healthMul = 1, forcedAffixes = 0, splitChild = false) {
     this.game = game;
@@ -185,27 +187,47 @@ export class Enemy {
     scale *= this.catchUp || 1;
     if (this.catchUp > 1.25 && this.grounded && !this.burrowed) { this.runFx = (this.runFx || 0) - 1 / 60; if (this.runFx <= 0) { this.runFx = 0.22; this.game.fx.dust(this.feet(), lin(0.3, 0.25, 0.2), 30 * this.bodyScale); } }
     let m = scale;
-    if (!this.isBoss && this.ai !== 'Flyer' && this.game.player && !this.game.player.dead) {
-      // surround instead of queueing: each enemy holds its own side of the player on the way in
-      const P = this.game.player, tx = P.pos.x - this.pos.x, tz = P.pos.z - this.pos.z, d = Math.hypot(tx, tz) || 1;
-      if (this.flank === undefined) { this.flank = Math.random() * 2 - 1; this.jukeNext = this.life + 1 + Math.random() * 2; this.jukeUntil = 0; }
-      const px = -tz / d, pz = tx / d;
-      dir = dir.clone();
-      if (d > 280 && d < 1700) { const w = this.flank * Math.min(0.8, (d - 280) / 600); dir.x += px * w; dir.z += pz * w; }
-      // fast or elite enemies sidestep when the crosshair settles on them
-      if ((this.ai === 'Runner' || this.ai === 'Leaper' || this.elite) && d > 320 && d < 1500 && this.life > this.jukeNext) {
-        const f = P.forward();
-        if ((-tx * f.x - tz * f.z) / d > 0.99) { this.jukeUntil = this.life + 0.3; this.jukeSide = Math.random() < 0.5 ? -1 : 1; this.jukeNext = this.life + 2.2 + Math.random() * 2; }
-      }
-      if (this.life < this.jukeUntil) { const k = Math.sin(Math.PI * (1 - (this.jukeUntil - this.life) / 0.3)); dir.x += px * this.jukeSide * 1.1 * k; dir.z += pz * this.jukeSide * 1.1 * k; m *= 1 + 0.2 * k; }   // a sidestep that eases in and out, not a snap
-      const L = Math.hypot(dir.x, dir.z); if (L > 1e-4) { dir.x /= L; dir.z /= L; }
-    }
+    if (!this.isBoss && this.ai !== 'Flyer') { m *= 1 + 0.1 * Math.sin(this.life * 0.7 + this.id * 2.4); if (!(this.dartT > 0) && !(this.chT > 0)) { const q = this.comeRound(dir); dir = q[0]; m *= q[1]; } }   // (NOTES 423) no two keep quite the same pace
     if (this.slowT > 0) m *= 1 - this.slowAmt;
     if (this.frenzyT > 0) m *= 1.4;
     if (!this.isBoss && this.game.descent && this.game.descent.rule) m *= this.game.descent.rule.hordeK();
     if (this.rootT > this.game.time) m = this.isBoss ? m * 0.4 : 0;   // tied: going nowhere
     this.desiredSpeed = this.baseSpeed * m;
     this.moveDir.copy(dir);
+  }
+  // (NOTES 423) A body has a way it is heading and has to come round to a new one, a rat quickly, a golem slowly, and it slows down to
+  // take a sharp turn. Before, all of them changed direction in the same instant, every time you did.
+  comeRound(dir) {
+    const now = this.game.time, dt = Math.min(0.12, now - (this.hdAt === undefined ? now - 1 : this.hdAt)), want = Math.atan2(dir.x, dir.z); if (dir.x * dir.x + dir.z * dir.z < 1e-6) return [dir, 1];
+    if (this.hd === undefined || now - this.hdAt > 0.4) { this.hdAt = now; this.hd = want; return [dir, 1]; } this.hdAt = now;
+    let d = want - this.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); const T = this.game.net.targetOf(this), near = T && Math.hypot(T.pos.x - this.pos.x, T.pos.z - this.pos.z) < 300;
+    const w = (TURN[this.ai] || 4) * (0.85 + 0.3 * ((this.id * 0.618) % 1)) * Math.max(1, this.catchUp || 1) * (near ? 1.8 : 1) * (this.noProg || this.sideT > 0 ? 3 : 1), st = w * dt; this.hd += Math.max(-st, Math.min(st, d));
+    return [new THREE.Vector3(Math.sin(this.hd), 0, Math.cos(this.hd)), 1 - 0.5 * Math.min(1, Math.max(0, Math.abs(d) - 0.35) / 2)];
+  }
+  // Where it thinks you are: each looks again a few times a second, on its own beat, and makes for its own side of you
+  // (a spot that stays put as you turn), some of them a little ahead of the way you are running. Close in, it is you.
+  chase(P, To, dist) {
+    if (dist < 300) return safeN2(To); const now = this.game.time;
+    if (this.cs === undefined) { const a = Math.random() * 6.283; this.cs = [Math.cos(a), Math.sin(a), 0.3 + Math.random() * 0.7, Math.random() < 0.35 ? 0.25 + Math.random() * 0.45 : 0]; this.noteT = -1; }
+    if (!(now < this.noteT) || !this.note) { this.noteT = now + 0.16 + Math.random() * 0.3; const v = P.vel || To, L = this.cs[3] * Math.min(1, dist / 900); this.note = [P.pos.x + (P.vel ? v.x : 0) * L, P.pos.z + (P.vel ? v.z : 0) * L]; }
+    const r = Math.min(230, (dist - 300) * 0.4) * this.cs[2], d = new THREE.Vector3(this.note[0] + this.cs[0] * r - this.pos.x, 0, this.note[1] + this.cs[1] * r - this.pos.z), l = d.length(); return l > 1 ? d.divideScalar(l) : safeN2(To);
+  }
+  // on the way through the level a crowd keeps abreast instead of treading in one line, where there is room on both sides
+  lane(dir, dist) {
+    if (dist < 500 || this.noProg || this.sideT > 0) return dir; const now = this.game.time;
+    if (this.lnV === undefined) this.lnV = (Math.random() * 2 - 1) * 0.3;
+    if (!(now < this.lnT)) { this.lnT = now + 0.3 + Math.random() * 0.2; this.lnOk = this.game.navOpenAround(this.pos.x + dir.x * 130, this.pos.z + dir.z * 130, 2); }
+    return this.lnOk ? new THREE.Vector3(dir.x - dir.z * this.lnV, 0, dir.z + dir.x * this.lnV).normalize() : dir;
+  }
+  // one of its kind goes at a time: true if it is this one's turn at P (kind: a leap, a swoop, a climb), the next `gap` seconds later
+  myTurn(P, kind, gap) { const Q = P.turns || (P.turns = {}), t = this.game.time; if (t < (Q[kind] || 0)) return false; Q[kind] = t + gap * (0.75 + Math.random() * 0.6); return true; }
+  // what it looks at: the way it is going, and you when it is close, about to strike, or a shooter standing its ground
+  looksAt(T) {
+    if (this.dead) return null; if (this.isBoss || this.anchored || this.ai === 'Shield' || this.windup > 0 || this.lungeT > 0 || this.windT > 0 || this.prepT > 0 || this.leaping || this.chW > 0 || this.swoop === 'ready' || this.backing) return T.pos;
+    const sp = Math.hypot(this.vel.x, this.vel.z), dx = T.pos.x - this.pos.x, dz = T.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (sp < 45 || this.staggerT > 0) return this.lkP && this.staggerT > 0 ? this.lkP : T.pos;
+    if (d < 260 && this.vel.x * dx + this.vel.z * dz > -0.2 * sp * d) return T.pos;
+    return (this.lkP || (this.lkP = new THREE.Vector3())).set(this.pos.x + this.vel.x / sp * 1000, this.pos.y, this.pos.z + this.vel.z / sp * 1000);
   }
   stop() { this.moveDir.set(0, 0, 0); this.vel.x = 0; this.vel.z = 0; if (this.ai === 'Flyer') this.vel.y = 0; }
 
@@ -437,7 +459,7 @@ export class Enemy {
     this.puppet.shieldOn = this.shield > 0;
     this.puppet.tick(dt, this.feet(), {
       vel: this.vel, grounded: this.grounded, stagger: this.staggerT > 0, flying: this.ai === 'Flyer', crawler: this.ai === 'Crawler' || this.ai === 'Burrower',
-      faceToward: (this.dead ? null : G.net.targetOf(this).pos), windup: this.windup > 0 ? 1 : 0, lunge: this.lungeT > 0 ? 1 : 0,
+      faceToward: this.looksAt(G.net.targetOf(this)), windup: this.windup > 0 ? 1 : 0, lunge: this.lungeT > 0 ? 1 : 0,
       sink: this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : this.emerge > 0 ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0,
       digging: (this.emerge > 0 && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0,
       frenzy: this.frenzyT > 0 ? 1 : 0, speedRef: Math.max(180, this.baseSpeed * 0.8),
@@ -503,20 +525,13 @@ export class Enemy {
     let desired = new THREE.Vector3(), speedScale = 1;
     const los = dist < 2200 ? this.canSee(Pl) : false;
     const straight = los && dist < 800 && this.kneeClear(Pl);   // straight at you only when nothing low is in the way either
-    const flow = (flee = false) => G.flowDirection(Me, flee, this.wide);
+    const flow = (flee = false) => (flee ? G.flowDirection(Me, true, this.wide) : this.lane(G.flowDirection(Me, false, this.wide), dist)), at = () => this.chase(P, To, dist);
+    this.backing = false;
     traitTick(this, dt, { P, Pl, To, dist, los });
     if (this.carrier) { desired = dist < 2600 ? flow(true) : new THREE.Vector3(); speedScale = 1.2; }   // (NOTES 279) a spore carrier runs from you
     else switch (this.ai) {
       case 'Flyer': {
-        const goal = Pl.clone().add(new THREE.Vector3(0, 60 + 50 * Math.sin(this.life * 3), 0));
-        if (dist > 600) goal.y += 250;
-        const dir = goal.sub(Me).normalize();
-        this.moveToward(dir, 1);
-        if (dist < this.def.range + 40 && this.attackCd <= 0) {
-          this.attackCd = this.def.cd;
-          this.lungeT = 0.2;
-          P.receiveDamage(this.attackDamage, this, true, this.has('Frozen') ? 0.5 : 0, 2); traitHit(this, P);
-        }
+        this.fly(P, To, dist, los, dt);
         return;
       }
       case 'Spitter':
@@ -547,8 +562,10 @@ export class Enemy {
             }
           }
         }
-        if (los && dist < keep * 0.7) { desired = safeN2(To).negate(); speedScale = 0.7; }
-        else if (los && dist < keep) { desired = new THREE.Vector3().crossVectors(safeN2(To), UP).multiplyScalar(Math.sin(this.life * 0.7) > 0 ? 1 : -1); speedScale = 0.6; }
+        if (los && dist < keep * 0.6) { desired = safeN2(To).negate(); speedScale = 0.75; this.backing = true; }   // too close: it backs off, watching you
+        else if (los && dist < keep) {   // (NOTES 423) it stands its ground for a few shots, then trots off to another spot; it used to slide from side to side the whole time
+          this.spT = (this.spT || 0) - dt; if (this.spT <= 0) { this.spGo = !this.spGo; this.spT = this.spGo ? 0.7 + Math.random() * 0.8 : 1.8 + Math.random() * 2.4; if (this.spGo) { const a = (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.2); this.spD = safeN2(To).applyAxisAngle(UP, a); } }
+          if (this.spGo && !(this.windT > 0)) { desired = this.spD.clone(); speedScale = 0.85; } }
         else desired = flow();
         break;
       }
@@ -561,17 +578,21 @@ export class Enemy {
         if (this.prepT > 0) {   // crouched: it goes when the half second is up, at where you are then
           this.prepT -= dt; this.stop();
           if (this.prepT > 0) return;
-          if (!(los && dist > 250 && dist < 1300)) break;
+          if (!(los && dist > 220 && dist < 1300)) break;
           this.leaping = true; this.leapHit = false;
           const T = dist / 1200 + 0.2;
+          const up = P.grounded === false ? Math.min(To.y, (P.groundY === undefined ? Me.y : P.groundY + 60) - Me.y) : To.y;   // at where you will come down, not at the top of your jump
           const v = To.clone().divideScalar(T);
-          v.y = (To.y + 0.5 * GRAV * T * T) / T;
+          v.y = (up + 0.5 * GRAV * T * T) / T;
           this.launch(v);
           this.lungeT = 0.4;
           return;
         }
-        if (los && this.grounded && dist > 350 && dist < 1100 && this.special <= 0 && !(this.rootT > G.time)) { this.special = 6.5; this.prepT = 0.45; this.stop(); G.audio.playAt('S_Snarl', Me, 0.8, 0.9, 0.1); return; }
-        desired = straight && Math.abs(To.y) < 260 ? safeN2(To) : flow();
+        // (NOTES 423, the user: whenever I jump all the rats jump) Your jump put you in sight over the crowd and the hedges, and every rat that was
+        // ready went on that instant. Now each has its own distance to go from, has to have had you in sight for a while, and they take turns.
+        this.sawT = los ? (this.sawT || 0) + dt : 0; if (this.lpAt === undefined) { this.lpAt = 480 + Math.random() * 520; this.lpSee = 0.4 + Math.random() * 1.1; }
+        if (this.sawT > this.lpSee && this.grounded && P.grounded !== false && dist > 330 && dist < this.lpAt && this.special <= 0 && !(this.rootT > G.time) && this.myTurn(P, 'leap', 0.55)) { this.special = 4.5 + Math.random() * 3.5; this.lpAt = undefined; this.prepT = 0.45; this.stop(); G.audio.playAt('S_Snarl', Me, 0.8, 0.9, 0.1); return; }
+        desired = straight && Math.abs(To.y) < 260 ? at() : flow();
         break;
       }
       case 'Screamer': {
@@ -581,7 +602,7 @@ export class Enemy {
           G.audio.playAt('S_Screech', Me, 1, 1, 0.1);
           for (const E of G.enemies) if (!E.dead && E.pos.distanceToSquared(Me) < 700 * 700) E.frenzyT = Math.max(E.frenzyT, 5);
         }
-        desired = straight && Math.abs(To.y) < 260 ? safeN2(To) : flow();
+        desired = straight && Math.abs(To.y) < 260 ? at() : flow();
         break;
       }
       case 'Burrower': {
@@ -595,11 +616,11 @@ export class Enemy {
         break;
       }
       case 'Bloater': {
-        desired = straight && Math.abs(To.y) < 260 ? safeN2(To) : flow();
+        desired = straight && Math.abs(To.y) < 260 ? at() : flow();
         break;
       }
       default:
-        desired = straight && Math.abs(To.y) < 200 ? safeN2(To) : flow();
+        desired = straight && Math.abs(To.y) < 200 ? at() : flow();
         break;
     }
     [desired, speedScale] = traitMove(this, dt, { P, To, dist, los }, desired, speedScale);
@@ -617,8 +638,8 @@ export class Enemy {
     // not count), and only a quarter of them try it, and not often
     this.highT = To.y > 230 && P.grounded !== false ? (this.highT || 0) + dt : 0;
     if (this.jumper === undefined) this.jumper = Math.random() < 0.25;
-    if (this.jumper && this.grounded && this.climb <= 0 && this.highT > 2.5 && dist2D < 520 && this.ai !== 'Gilded' && !this.anchored && !(this.rootT > G.time)) {
-      this.climb = (this.ai === 'Brute' ? 11 : 9) + Math.random() * 3;
+    if (this.jumper && this.grounded && this.climb <= 0 && this.highT > (this.hiAt || (this.hiAt = 2.2 + Math.random() * 3.5)) && dist2D < 520 && this.ai !== 'Gilded' && !this.anchored && !(this.rootT > G.time) && this.myTurn(P, 'climb', 0.8)) {
+      this.hiAt = 0; this.climb = (this.ai === 'Brute' ? 11 : 9) + Math.random() * 3;
       const H = Math.min(To.y + 160, 1100);
       const vz = Math.sqrt(2 * GRAV * H);
       this.launch(safeN2(To).multiplyScalar(Math.min(dist2D * 1.4 + 150, 700)).add(new THREE.Vector3(0, vz, 0)));
@@ -627,6 +648,32 @@ export class Enemy {
     }
     desired = this.steer(desired, speedScale, dt, dist2D);
     if (desired.lengthSq() > 1e-4) this.moveToward(desired, speedScale);
+  }
+
+  // (NOTES 423, the user: flyers condensed together) Each has its own place in the air round you, a way off and at its own height, and
+  // drifts about it; they keep out of each other's way (game.js separatePairs). From there it swoops: a moment's gathering, down at you, a bite,
+  // and on past you and up again to a new place. Only so many come at once.
+  fly(P, To, dist, los, dt) {
+    const G = this.game, F = this.fl || (this.fl = { a: Math.random() * 6.283, w: (0.14 + Math.random() * 0.3) * (Math.random() < 0.5 ? -1 : 1), r: 330 + Math.random() * 330, h: 190 + Math.random() * 260, s: Math.random() * 9, k: 1, t: 0 });
+    const Me = this.pos, go = (x, y, z, sp) => { const d = new THREE.Vector3(x - Me.x, y - Me.y, z - Me.z), l = d.length() || 1; this.moveToward(d.divideScalar(l), sp === undefined ? Math.max(0.3, Math.min(1, l / 260)) : sp); };
+    const T = this.life; F.t += dt; if (los) F.k = Math.min(1, F.k + dt * 0.2); else if (dist < 1200) F.k = Math.max(0.35, F.k - dt * 0.35);   // no sight of you from up there (a roof, a tree): it comes lower and closer
+    if (this.swoop === 'ready') { this.moveToward(new THREE.Vector3(-To.x / dist * 0.5, 0.8, -To.z / dist * 0.5), 0.45); if (F.t > 0.34) { this.swoop = 'dive'; F.t = 0; G.audio.playAt('S_Wings', Me, 0.8, 1.3, 0.1); } return; }
+    if (this.swoop === 'dive') {
+      const v = P.vel, L = Math.min(0.35, dist / 1400); go(P.pos.x + (v ? v.x * L * 0.6 : 0), P.pos.y + 45, P.pos.z + (v ? v.z * L * 0.6 : 0), 1.9);
+      if (dist < this.def.range + 45) { this.attackCd = this.def.cd * (0.7 + Math.random() * 0.8); this.lungeT = 0.25; P.receiveDamage(this.attackDamage * SWOOP_DMG, this, true, this.has('Frozen') ? 0.5 : 0, 2); traitHit(this, P); this.swoop = 'climb'; F.t = 0; F.a = Math.atan2(this.vel.z, this.vel.x) + (Math.random() - 0.5) * 1.6; F.ux = this.vel.x; F.uz = this.vel.z; }
+      else if (F.t > 1.7) { this.swoop = 'climb'; F.t = 0; this.attackCd = 0.4 + Math.random() * 0.5; F.ux = this.vel.x; F.uz = this.vel.z; }   // missed: it pulls out
+      return;
+    }
+    if (this.swoop === 'climb') { const l = Math.hypot(F.ux, F.uz) || 1; this.moveToward(new THREE.Vector3(F.ux / l, 0.75, F.uz / l).normalize(), 1.25); if (F.t > 0.55 + (F.s % 1) * 0.4) this.swoop = ''; return; }
+    F.a += F.w * dt; const r = F.r * F.k, h = F.h * F.k;
+    if (dist > 1000) {   // coming in: spread out, dipping and swinging as it flies, not one line of them
+      const l = Math.hypot(To.x, To.z) || 1, w = Math.sin(T * 0.9 + F.s) * 0.45, dy = (P.pos.y + h + 160 + Math.sin(T * 1.3 + F.s * 2) * 90 - Me.y) / 500; this.moveToward(new THREE.Vector3(To.x / l - To.z / l * w, Math.max(-0.7, Math.min(0.7, dy)), To.z / l + To.x / l * w).normalize(), 1); return;
+    }
+    if (los && this.attackCd <= 0 && dist < 1000) {
+      let n = 0; for (const E of G.enemies) if (!E.dead && (E.swoop === 'dive' || E.swoop === 'ready')) n++;
+      if (n < 4 + Math.floor((this.round || 1) / 3) && this.myTurn(P, 'swoop', this.hurry ? 0.08 : Math.max(0.09, 0.19 - 0.008 * (this.round || 1)))) { this.swoop = 'ready'; F.t = 0; return; } this.attackCd = 0.06 + Math.random() * 0.12;
+    }
+    go(P.pos.x + Math.cos(F.a) * r, P.pos.y + h + Math.sin(T * 1.7 + F.s) * 34, P.pos.z + Math.sin(F.a) * r);
   }
 
   // Called with the direction the AI wants to go; returns the direction to actually take.
