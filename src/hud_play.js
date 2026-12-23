@@ -174,15 +174,15 @@ export const PLAY = {
       if (Q.prog) { const pw = this.tw(Q.prog, 17); this.tube(px + 24 * S, qy - 5 * S, w - 62 * S - pw, 9 * S, Q.frac, C.gold); this.tx(Q.prog, px + w - 20 * S, qy + 5 * S, 17, C.cream, 'right', { ink: 0 }); } this.jobBottom = y + h; }
   },
   // (NOTES 237, 279) how far through the level: the horde, then the event, then the finale or the boss
-  // (NOTES 393) how far through the level: seven tenths for the horde, by how many of it are down; a bit over a tenth for the
-  // event, as it goes; the rest for the last rush or the boss. The three are added, because they overlap (the event comes in
+  // (NOTES 393) how far through the level: most of it for the horde, by how many of it are down; a bit over a tenth for the
+  // set piece at the end, as it goes; the rest for the boss. They are added, because they overlap (the set piece comes in
   // while the horde is still coming): it was one after the other, so the bar leapt when an event began and then stood still
   drawProgress(game, D, x, y, w, h) {
-    const key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lp = 0; this._lpS = 0; this._finMax = 0; }
-    const guest = game.net.role === 'client', kd = guest ? game.net.netKd : [game.killed, D.lapN], boss = !!D.level.boss, B = game.boss, Bt = D.beats, ph = Bt ? Bt.phase : 0;
-    const horde = kd && kd[1] > 0 ? Math.min(1, kd[0] / kd[1]) : 0, ev = ph >= 2 || (ph === 1 && Bt.done) ? 1 : ph === 1 ? clamp(Bt.frac(), 0, 1) : 0;
-    if (ph >= 2 && !boss) this._finMax = Math.max(this._finMax || 0, rem); const fin = ph < 2 ? 0 : boss ? (game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0) : this._finMax > 0 ? 1 - Math.min(1, rem / this._finMax) : 0;
-    let pr = game.phase === 'Intermission' || D.cleared ? 1 : Math.min(0.99, 0.7 * horde + 0.12 * ev + 0.18 * fin); pr = Math.max(this._lp, pr); this._lp = pr; this._lpS += (pr - this._lpS) * 0.12;
+    const key = D.level.n + ':' + (D.seq || 0); if (this._lpKey !== key) { this._lpKey = key; this._lp = 0; this._lpS = 0; }
+    const guest = game.net.role === 'client', kd = guest ? game.net.netKd : [game.killed - (game.extraK || 0), D.lapN], boss = !!D.level.boss, B = game.boss, Bt = D.beats, ph = Bt ? Bt.phase : 0;
+    const horde = kd && kd[1] > 0 ? Math.min(1, kd[0] / kd[1]) : 0, ev = ph >= 2 ? 1 : ph === 1 ? clamp(Bt.frac(), 0, 1) : 0;
+    const fin = ph >= 2 && boss && game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0;
+    let pr = game.phase === 'Intermission' || D.cleared ? 1 : Math.min(0.99, boss ? 0.68 * horde + 0.14 * ev + 0.18 * fin : 0.84 * horde + 0.16 * ev); pr = Math.max(this._lp, pr); this._lp = pr; this._lpS += (pr - this._lpS) * 0.12;
     this.tube(x + 4 * this.S, y, w, h, this._lpS, pr >= 1 ? C.green : boss && game.bossSpawned ? C.red : C.gold); this.tx(`${Math.floor(pr * 100)}%`, x + w + 16 * this.S, y + h * 1.02, 16, C.cream, 'left');
   },
   // ---------------------------------------------------------------- bottom left: you

@@ -20,7 +20,20 @@ class Trains extends LevelRule {
     this.lampAt = [[-560, -3300], [-560, -1000], [-560, 1500], [-560, 3300]]; this.wait = 7; this.off = [];
   }
   rest() { return this.D.nightmare ? 11 : 19; }
-  run() { if (this.ph === 0 && this.pt > (this.first ? this.rest() : 6)) { this.first = true; this.go(1); } else if (this.ph === 1 && this.pt > WARN) this.go(2); else if (this.ph === 2 && this.pt > T4) this.go(0); }
+  // ---- (NOTES 413) the set piece: an express that does not stop, over and over, and the whistle draws the horde onto the line
+  cxStart() { this.credit = true; this.pass = -1; this.X0 = 1.4; this.g.audio.play('S_Bell', 0.9, 1.5); }
+  cxDur() { return 26; }
+  cxTick(t) { if (this.every('in', 2.3)) this.rush(18, 6); const Ps = this.players(); if (!Ps.length) return; const y = Math.max(-4600, Math.min(4600, this.loc(Ps[0])[1] + Math.sin(t * 0.5) * 500)), p = this.w(LX, y, 90); this.lure = { T: null, pos: p, r: 3000, until: this.g.time + 0.5, target: { pos: p, vel: V3(0, 0, 0), dead: false, fresh: true, body: null, lastSwingStart: -9, receiveDamage() {}, applyKnockback() {}, eye: () => p.clone() } }; }
+  cxFrame(dt) { if (this.ph === 2 && !this.pass0) return; this.pass0 = true; const t = this.cx.t - this.X0, L = 4.1, k = Math.floor(t / L), u = t - k * L; if (t < 0 || k > 5) { this.G.visible = false; return; }
+    if (k !== this.pass) { this.pass = k; this.hit = new Set(); this.bit = false; this.g.audio.play('S_Screech', 0.7, 0.6); this.loud('S_Bell', this.w(LX, Math.max(-5000, Math.min(5000, this.g.player.pos.z - this.A.c[1]))), 1, 1.5); }
+    const g = this.g, P = g.player, n = -6900 + 6400 * u, tail = n - TLEN - 700; this.G.position.copy(this.w(LX, n, Math.sin(this.t * 40) * 3)); this.G.visible = n < 9900; if (!this.G.visible) return; this.strikeLine(n, tail);
+    if (Math.random() < dt * 34) g.fx.add({ pos: this.w(LX, n - 120, 400), vel: V3(rnd(-60, 60), 260, rnd(-60, 60)), drag: 0.8, life: 1.6, size0: 90, size1: 320, rot: Math.random() * 360, c0: [0.95, 0.92, 0.86, 0.85], c1: [0.7, 0.7, 0.74, 0], fadeOut: 0.6, tex: 'FX_Smoke' }); if (Math.random() < dt * 50) g.fx.sparks(this.w(LX + (Math.random() < 0.5 ? -55 : 55), n - rnd(100, TLEN), 14), V3(rnd(-0.5, 0.5), 0.6, -1), [1, 0.75, 0.3], 5);
+    const near = Math.abs(P.pos.x - this.A.c[0] - LX); if (P.pos.z - this.A.c[1] < n + 400 && P.pos.z - this.A.c[1] > tail) P.addShake(Math.max(0, 0.5 - near / 3200) * dt * 12); }
+  cxStop() { this.pass0 = false; this.lure = null; this.G.visible = false; if (this.host) this.go(0); }
+  strikeLine(n, tail) { const g = this.g, P = g.player, on = (p, m) => { const x = p.x - this.A.c[0] - LX, y = p.z - this.A.c[1]; return Math.abs(x) < 125 + m && y < n + 60 && y > tail; };
+    if (this.host) for (const E of g.enemies) if (!E.dead && E.ai !== 'Flyer' && !this.hit.has(E) && on(E.pos, E.radius)) { this.hit.add(E); const s = E.pos.x - this.A.c[0] > LX ? 1 : -1; this.smash(E, 1.2, V3(s * 0.5, 0.3, 1)); if (!E.dead && !E.isBoss) E.applyKnock(V3(s * 900, 700, 900)); }
+    if (!P.dead && !this.bit && on(P.pos, 30) && P.pos.y < 420) { this.bit = true; const s = P.pos.x - this.A.c[0] > LX ? 1 : -1; P.receiveDamage(this.dmg(2.4), null, false, 0, 0, false, 'Train'); P.applyKnockback(V3(s * 1100, 520, 700)); P.addShake(1.4); } }
+  run() { this.credit = true; if (this.cx && this.pass0) return; if (this.cx && this.ph !== 2) return; if (this.ph === 0 && this.pt > (this.first ? this.rest() : 6)) { this.first = true; this.go(1); } else if (this.ph === 1 && this.pt > WARN) this.go(2); else if (this.ph === 2 && this.pt > T4) this.go(0); }
   phase(ph) { this.hit = new Set(); this.bit = false; this.let = 0; if (ph === 1) { this.g.audio.play('S_Bell', 0.7, 1.5); this.g.banner('TRAIN COMING', [1, 0.45, 0.25], 2.2); } if (ph === 2) { this.g.audio.play('S_Screech', 0.8, 0.5); this.G.visible = true; } if (ph === 0) { this.G.visible = false; } if (ph !== 2 && this.un) { this.un(); this.un = null; } }
   hud() { if (this.ph === 0) { const n = this.first ? this.rest() : 6; return { text: 'Next train', prog: `${Math.max(0, Math.ceil(n - this.pt))} s`, frac: Math.min(1, this.pt / n) }; } return this.ph === 1 || this.pt < T2 ? { text: 'Train coming', prog: 'NOW', frac: 1, how: 'Stay off the main line' } : { text: 'Train in', prog: 'NOW', frac: 1, how: 'They are getting off' }; }
   frame(dt) {
@@ -32,9 +45,7 @@ class Trains extends LevelRule {
     if (Math.random() < dt * (v > 100 ? 26 : 9)) g.fx.add({ pos: this.w(LX, n - 120, 400), vel: V3(rnd(-60, 60), 260, rnd(-60, 60)), drag: 0.8, life: 1.8, size0: 90, size1: 330, rot: Math.random() * 360, c0: [0.9, 0.9, 0.92, 0.85], c1: [0.7, 0.7, 0.74, 0], fadeOut: 0.6, tex: 'FX_Smoke' });
     if (t > T1 && t < T2) for (let k = 0; k < 2; k++) if (Math.random() < dt * 60) g.fx.sparks(this.w(LX + (Math.random() < 0.5 ? -55 : 55), n - rnd(100, TLEN), 14), V3(rnd(-0.5, 0.5), 0.6, -1), [1, 0.75, 0.3], 5);
     if (v > 300) {
-      const on = (p, m) => { const x = p.x - this.A.c[0] - LX, y = p.z - this.A.c[1]; return Math.abs(x) < 125 + m && y < n + 60 && y > tail; };
-      if (this.host) for (const E of g.enemies) if (!E.dead && E.ai !== 'Flyer' && !this.hit.has(E) && on(E.pos, E.radius)) { this.hit.add(E); const s = E.pos.x - this.A.c[0] > LX ? 1 : -1; this.smash(E, 1.2, V3(s * 0.5, 0.3, 1)); if (!E.dead && !E.isBoss) E.applyKnock(V3(s * 900, 700, 900)); }
-      if (!P.dead && !this.bit && on(P.pos, 30) && P.pos.y < 420) { this.bit = true; const s = P.pos.x - this.A.c[0] > LX ? 1 : -1; P.receiveDamage(this.dmg(2.4), null, false, 0, 0, false, 'Train'); P.applyKnockback(V3(s * 1100, 520, 700)); P.addShake(1.4); }
+      this.strikeLine(n, tail);
       const near = Math.abs(P.pos.x - this.A.c[0] - LX); if (P.pos.z - this.A.c[1] < n + 400 && P.pos.z - this.A.c[1] > tail) P.addShake(Math.max(0, 0.5 - near / 3200) * dt * 12);
     }
     if (t >= T2 && t < T3 - 0.6) { if (!this.un) { this.un = this.block(LX, YS - TLEN / 2 - 150, 100, TLEN / 2 + 260, 330); this.off.push(() => this.un && this.un()); this.loud('S_Door', this.G.position, 1.2, 0.6); const n0 = this.host ? this.auto(34) : 0, each = Math.max(1, Math.round(n0 / (VANS * 2)));
@@ -50,12 +61,22 @@ const dial = () => ['rldial', shape((G) => { G.lathe([[0, 0], [100, 0]], 0xff5a3
 const hand = (L, w) => ['rlhand|' + L, shape((G) => { G.box(0, -8, L / 2 - 10, w, 3, L / 2 + 10, 0x1a1210); G.box(0, -8, L, w * 1.8, 3, w * 1.8, 0x1a1210); })];
 class Clock extends LevelRule {
   build() { this.dial = this.put(dial(), ...DIAL, 0, 1.04, { glow: 1.2 }); this.h1 = this.put(hand(82, 5), ...DIAL); this.h2 = this.put(hand(54, 7), ...DIAL); this.dial.visible = false; this.n = 0; this.pt = BETWEEN - 14; }
-  run() { if (this.ph === 0 && this.pt > (this.D.nightmare ? 24 : BETWEEN)) this.go(1); else if (this.ph === 1 && this.pt > STRIKE) this.go(0); }
+  died(E) { if (this.ph === 1 && !E.isBoss) this.score(1); }
+  // ---- (NOTES 413) the set piece: midnight. Twelve strokes; each throws down whatever is near the square and calls more,
+  // and the twelfth clears the town
+  cxDur() { return 25; }
+  cxStart() { this.dial.visible = true; this.toll = 0; this.g.player.addShake(0.6); }
+  cxTick(t) { const n = Math.min(12, Math.floor((t - 1) / 1.95) + 1); if (n > (this.told || 0) && t > 1) { this.told = n; this.cue('toll', n); if (n < 12) { this.rush(n % 4 === 0 ? 20 : 12, 7); if (n % 4 === 0) this.D.champion(); }
+      const p = this.players()[0]; if (p) for (const E of this.g.enemies) { if (E.dead || E.isBoss) continue; const d = Math.hypot(E.pos.x - p.x, E.pos.z - p.z); if (n === 12) { if (d < 4200) this.smash(E, 1, V3(0, 1, 0)); } else if (d < 1500 && !E.anchored && E.ai !== 'Flyer') { E.launch(V3(rnd(-80, 80), 420, rnd(-80, 80))); E.applySlow(0.7, 1.1); } } } }
+  cued(kind, n) { if (kind !== 'toll') return; this.toll = n; const g = this.g, P = g.player.pos, c = this.w(DIAL[0], DIAL[1] - 10, DIAL[2]); g.audio.play('S_Bell', 1, n === 12 ? 0.34 : 0.44); g.fx.flash(c, [1, 0.6, 0.25], 1100, 0.5, true); const gy = V3(P.x, g.zoneZ(P.x, P.z) + 8, P.z); g.fx.ring(gy, n === 12 ? 4200 : 1500, [1, 0.7, 0.3], n === 12 ? 1.3 : 0.6); g.player.addShake(n === 12 ? 1.3 : 0.45); if (n === 12) { g.fx.ring(gy, 2400, [1, 0.9, 0.6], 0.9); g.audio.play('S_Explosion', 0.8, 0.5); } g.hud.toast(n === 12 ? 'Twelve' : ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven'][n], '#ffd08a'); }
+  cxStop() { this.dial.visible = false; this.told = 0; if (this.host) this.go(0); }
+  run() { if (this.cx) return; if (this.ph === 0 && this.pt > (this.D.nightmare ? 24 : BETWEEN)) this.go(1); else if (this.ph === 1 && this.pt > STRIKE) this.go(0); }
   capK() { return this.ph === 1 ? 1.9 : 1; }
   fillK() { return this.ph === 1 ? 3 : 1; }
   phase(ph) { const g = this.g; this.dial.visible = ph === 1; this.dong = 0; if (ph === 1) { g.banner('THE CLOCK STRIKES', [1, 0.45, 0.2], 2.6); g.player.addShake(0.6); if (this.host) this.burst(this.auto(16), this.w(0, 0), { rate: 16, where: () => g.pickSpawn(false), each: (E) => { E.frenzyT = 8; } }); } else if (this.t > 1) g.audio.play('S_Bell', 0.5, 0.9); }
   hud() { const n = this.D.nightmare ? 24 : BETWEEN; return this.ph ? { text: 'The clock strikes', prog: `${Math.max(0, Math.ceil(STRIKE - this.pt))} s`, frac: 1 - this.pt / STRIKE, how: 'Twice as many, twice as fast' } : { text: 'Until the clock strikes', prog: `${Math.max(0, Math.ceil(n - this.pt))} s`, frac: Math.min(1, this.pt / n) }; }
-  frame(dt) { const g = this.g, n = this.D.nightmare ? 24 : BETWEEN, k = this.ph ? 1 : Math.min(1, this.pt / n), jit = this.ph ? Math.sin(this.t * 30) * 0.03 : 0; this.h1.rotation.z = -k * TAU - (this.ph ? this.pt * 5 : 0) + jit; this.h2.rotation.z = -k * TAU / 12 - 2.1;
+  frame(dt) { if (this.cx) { const q = ((this.toll || 0) + Math.min(1, ((this.cx.t - 1) / 1.95) % 1)) / 12; this.h1.rotation.z = -q * TAU * 12; this.h2.rotation.z = -q * TAU; this.dial.material.uniforms.uGlow.value = 1.1 + 0.4 * Math.sin(this.t * 6); return; }
+    const g = this.g, n = this.D.nightmare ? 24 : BETWEEN, k = this.ph ? 1 : Math.min(1, this.pt / n), jit = this.ph ? Math.sin(this.t * 30) * 0.03 : 0; this.h1.rotation.z = -k * TAU - (this.ph ? this.pt * 5 : 0) + jit; this.h2.rotation.z = -k * TAU / 12 - 2.1;
     if (this.ph === 0 && n - this.pt < 4 && (this.tick2 = (this.tick2 || 0) - dt) <= 0) { this.tick2 = 0.5; g.audio.play('S_SlotTick', 0.6, 0.7); }
     if (this.ph !== 1) return; this.dial.material.uniforms.uGlow.value = 1 + 0.4 * Math.sin(this.t * 6);
     const want = Math.min(5, Math.floor(this.pt / 1.25) + 1); if (this.dong < want) { this.dong = want; g.audio.play('S_Bell', 0.9, 0.42); const c = this.w(DIAL[0], DIAL[1] - 10, DIAL[2]); g.fx.flash(c, [1, 0.5, 0.2], 900, 0.5, true); g.fx.ring(this.w(0, 0, 8), 1500, [1, 0.45, 0.2], 1.1); }
@@ -78,11 +99,21 @@ class Brew extends LevelRule {
     for (const [x0, y0] of CASKS) { const at = this.clear(x0, y0, 700); if (!at) continue; const i = this.I.length, a = Math.atan2(-at[1] * 0.2 - at[1], 120 - at[0]) / D2R, yaw = Math.round((at[0] > 0 ? 180 : 0) + i * 17), C = { i, x: at[0], y: at[1], at: -99, m: this.put(cask(), at[0], at[1], 0, yaw, 1.15) }; void a; C.g = this.put(brewG(), at[0], at[1], 0, yaw, 1.15, { glow: 1.1 }); this.solid(at[0], at[1], 78, 78, 200);
       const I = new Interactable(this.g, 'Quest', V(this.A.c[0] + at[0], this.A.c[1] + at[1], 0), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 270;
       I.q = { usable: () => this.on && this.t - C.at > REFILL && this.n < MAXB, prompt: () => `[F] Drink the green brew\nYou all get faster, for good. So do they.`, use: () => { if (this.t - (this.askT || -9) < 0.6) return; this.askT = this.t; this.ask([i]); } }; this.g.interactables.push(I); this.I.push(I); I.C = C; } }
-  asked(a) { const I = this.I[a[0] | 0]; if (!I || this.t - I.C.at < REFILL - 0.5 || this.n >= MAXB || !this.on) return; this.cue('drink', [a[0] | 0, this.n + 1]); this.burst(this.size(20), this.w(I.C.x, I.C.y), { rate: 18, where: () => this.g.pickSpawn(false), each: (E) => { E.frenzyT = 5; } }); }
+  // ---- (NOTES 413) the set piece: the great vat swells and bursts, and for as long as the brew is in the air everyone is mad with it
+  cxArg() { return this.stage(1000, 260); }
+  cxDur() { return 26; }
+  cxStart([x, y]) { if (!this.vat) { this.vat = this.group(0, 0); this.put(cask(), 0, 0, 0, 0, 3.4, { parent: this.vat }); this.vg = this.put(brewG(), 0, 0, 0, 0, 3.4, { parent: this.vat, glow: 1.2 }); } this.vat.position.copy(this.w(x, y, 0)); this.vat.rotation.y = 0.6; this.vat.visible = true; this.vb = false; this.vp = this.w(x, y, 200); this.g.fx.dust(this.vp.clone().setY(20), [0.5, 0.42, 0.3], 300); this.loud('S_Stomp', this.vp, 1.3, 0.5); this.loud('S_Tide', this.vp, 1.2, 1.3); }
+  get mad() { return this.cx && this.cx.t > 2.4 ? 1 : 0; }
+  cxTick(t) { if (t < 2.4) return; if (this.every('in', 3)) this.rush(9, 8); this.pour = Math.min(4, (this.pour || 0) + (this.dtl || 0.016) * 6.5 * (1 + 0.6 * (this.D.more || 0))); while (this.pour >= 1) { this.pour -= 1; if (this.g.aliveCount() < this.g.capNow()) { const S = this.g.spawnWeak(); if (S) { S.frenzyT = 9; this.D.beats.fed = Math.max(0, this.D.beats.fed || 0); } } } }
+  cxFrame(dt) { this.dtl = dt; const t = this.cx.t, g = this.g; if (t < 2.4) { const k = t / 2.4; this.vat.scale.set(1 + 0.16 * k + 0.03 * Math.sin(this.t * 40) * k, 1 + 0.1 * k, 1 + 0.16 * k + 0.03 * Math.cos(this.t * 37) * k); this.vg.material.uniforms.uGlow.value = 1 + k; if (Math.random() < dt * 40) g.fx.add({ pos: this.vp.clone().add(V3(rnd(-200, 200), rnd(0, 260), rnd(-200, 200))), vel: V3(0, rnd(60, 200), 0), life: 0.8, size0: rnd(12, 30), size1: 6, c0: [0.66, 1, 0.35, 0.9], fadeOut: 0.4, glow: 1, tex: 'FX_Disc' }); return; }
+    if (!this.vb) { this.vb = true; this.vat.visible = false; const p = this.vp; for (let i = 0; i < 4; i++) g.fx.explosion(p.clone().add(V3(rnd(-150, 150), rnd(-60, 200), rnd(-150, 150))), 460, [0.6, 1, 0.3], i > 1); this.chips(p, 26, [[0.48, 0.32, 0.2], [0.6, 0.42, 0.26], [0.75, 0.55, 0.25]], 900, 36); g.fx.ring(p.clone().setY(8), 1700, [0.6, 1, 0.35], 1.1); this.loud('S_Explosion', p, 1.5, 0.6); this.loud('S_Splat', p, 1.3, 0.5); g.shakeAt(p, 1100); g.player.fovKick = (g.player.fovKick || 0) + 10; if (this.host) this.each(p, 700, (E) => this.smash(E, 1, E.pos.clone().sub(p).setY(0.3).normalize())); g.hud.toast('Everyone is 35% faster', '#a8ff5a'); }
+    if (Math.random() < dt * 46) { const P = g.player.pos, a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1900, s = rnd(12, 46); g.fx.add({ pos: V3(P.x + Math.cos(a) * d, rnd(10, 60), P.z + Math.sin(a) * d), vel: V3(rnd(-20, 20), rnd(90, 260), rnd(-20, 20)), life: rnd(1.2, 2), size0: s, size1: s * 1.3, c0: [0.72, 1, 0.42, 0.5], c1: [0.9, 1, 0.6, 0], fadeOut: 0.3, glow: 0.7, tex: 'FX_Ring' }); } }
+  cxStop() { if (this.vat) this.vat.visible = false; }
+  asked(a) { const I = this.I[a[0] | 0]; if (!I || this.t - I.C.at < REFILL - 0.5 || this.n >= MAXB || !this.on) return; this.cue('drink', [a[0] | 0, this.n + 1]); this.score(1); this.burst(this.size(20), this.w(I.C.x, I.C.y), { rate: 18, where: () => this.g.pickSpawn(false), each: (E) => { E.frenzyT = 5; } }); }
   cued(kind, a) { const I = this.I[a[0] | 0]; if (!I) return; this.n = a[1] | 0; I.C.at = this.t; const g = this.g, p = this.w(I.C.x, I.C.y, 130); g.fx.flash(p, [0.6, 1, 0.3], 420, 0.4, true); g.fx.ring(p.clone().setY(8), 520, [0.6, 1, 0.35], 0.6); this.loud('S_PowerUp', p, 1, 0.8 + this.n * 0.06); g.player.fovKick = (g.player.fovKick || 0) + 7; g.player.addShake(0.4); g.hud.toast(`Round ${this.n}: everyone is ${this.n * 7}% faster`, '#a8ff5a'); }
   // everyone's step and rate of fire, and the horde's step (player.js, enemies.js)
-  hasteK() { return 0.07 * this.n; }
-  hordeK() { return 1 + 0.05 * this.n; }
+  hasteK() { return 0.07 * this.n + 0.35 * this.mad; }
+  hordeK() { return 1 + 0.05 * this.n + 0.25 * this.mad; }
   capK() { return 1 + 0.08 * this.n; }
   fillK() { return 1 + 0.12 * this.n; }
   hud() { return { text: this.n ? `Drinks: ${this.n} of ${MAXB}` : 'The green brew', prog: this.n ? `+${this.n * 7}%` : '', frac: this.n / MAXB, how: this.n >= MAXB ? 'You can hold no more' : 'Drink from a cask: you and they speed up' }; }
@@ -103,9 +134,12 @@ const chan = (pts, hot) => { const P = []; for (let k = 0; k < pts.length - 1; k
 class Molten extends LevelRule {
   build() { this.L = RUNS.map((R0, k) => { const C = chan(R0, false), H = chan(R0, true); this.put(C, 0, 0); const m = this.put(H, 0, 0, 0, 0, 1, { glow: 1.1 }); m.visible = false; const P = C[2], S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P, S, m, len: S[S.length - 1], late: k < 2 ? 0 : 1.6 }; }); this.pt = DRY - 9; this.burnT = 0; }
   rest() { return this.D.nightmare ? 9 : DRY; }
-  run(dt) { if (this.ph === 0 && this.pt > this.rest()) this.go(1); else if (this.ph === 1 && this.pt > 2) this.go(2); else if (this.ph === 2 && this.pt > POUR) this.go(0);
+  // ---- (NOTES 413) the set piece: the ladles tip. The channels run and do not stop, and iron comes down out of the gantries
+  cxDur() { return 24; }
+  cxTick(t) { if (this.ph !== 2) this.go(2); this.pt = Math.min(this.pt, POUR - 3); if (this.every('in', 2.4)) this.rush(15, 6); if (t > 0.8 && t < 22.5 && this.every('pour', 0.62)) this.strike('molten', Math.random() < 0.7 ? this.crowd(420) : this.around(380, 1300), 250, 1.35); }
+  run(dt) { if (this.cx) { /* cxTick keeps it running */ } else if (this.ph === 0 && this.pt > this.rest()) this.go(1); else if (this.ph === 1 && this.pt > 2) this.go(2); else if (this.ph === 2 && this.pt > POUR) this.go(0);
     if (this.ph !== 2) return; this.sc = (this.sc || 0) - dt; if (this.sc > 0) return; this.sc = 0.15;
-    for (const E of this.g.enemies) { if (E.dead || E.ai === 'Flyer' || E.burrowed || E.isBoss) continue; if (this.t < (E.moltT || 0) || !this.over(E.pos, 20) || E.pos.y - E.half > 60) continue; E.moltT = this.t + 5; E.applyBurn(E.maxHealth * (E.elite || E.champion ? 0.03 : 0.085), 6); E.frenzyT = Math.max(E.frenzyT || 0, 6); this.g.fx.fireBurst(E.feet(), 90); this.loud('S_Flame', E.pos, 0.5, 1.2); } }
+    for (const E of this.g.enemies) { if (E.dead || E.ai === 'Flyer' || E.burrowed || E.isBoss) continue; if (this.t < (E.moltT || 0) || !this.over(E.pos, 20) || E.pos.y - E.half > 60) continue; E.moltT = this.t + 5; E.applyBurn(E.maxHealth * (E.elite || E.champion ? 0.03 : 0.085), 6); this.score(1); E.frenzyT = Math.max(E.frenzyT || 0, 6); this.g.fx.fireBurst(E.feet(), 90); this.loud('S_Flame', E.pos, 0.5, 1.2); } }
   fillK() { return this.ph === 2 ? 1.6 : 1; }
   phase(ph) { const g = this.g; if (ph === 1) { g.audio.play('S_Flame', 0.9, 0.5); g.hud.toast('The furnace is tapped. Mind the channels.', '#ff9a4a'); } if (ph === 2) g.audio.play('S_Tide', 0.8, 0.6); if (ph === 0) for (const R1 of this.L) R1.m.visible = false; }
   hud() { return this.ph === 0 ? { text: 'Next pour', prog: `${Math.max(0, Math.ceil(this.rest() - this.pt))} s`, frac: Math.min(1, this.pt / this.rest()) } : { text: 'Molten iron', prog: `${Math.max(0, Math.ceil(this.ph === 1 ? POUR : POUR - this.pt))} s`, frac: this.ph === 1 ? 1 : 1 - this.pt / POUR, how: 'It sets them on fire. You too: jump it' }; }
@@ -125,9 +159,9 @@ class Molten extends LevelRule {
 }
 
 addRules({
-  depot: { rule: Trains, name: 'Trains', line: 'Trains flatten whatever is on the line, then let more off.' },
-  market: { rule: Clock, name: 'The town clock', line: 'When the clock strikes, twice as many come for 20 seconds.' },
-  brew: { rule: Brew, name: 'The green brew', line: 'Each drink makes you faster for good, and them too.' },
-  iron: { rule: Molten, name: 'Molten iron', line: 'Creatures that cross the iron catch fire and charge.' },
+  depot: { rule: Trains, name: 'Trains', line: 'Trains flatten whatever is on the line, then let more off.', goal: [30, 'Get them run over', 1], piece: ['The express', 'It does not stop, and the whistle draws them onto the line.'] },
+  market: { rule: Clock, name: 'The town clock', line: 'When the clock strikes, twice as many come for 20 seconds.', goal: [200, 'Kill while the clock strikes', 1], piece: ['Midnight', 'Last until the twelfth stroke.'] },
+  brew: { rule: Brew, name: 'The green brew', line: 'Each drink makes you faster for good, and them too.', goal: [5, 'Drink the green brew'], piece: ['The great vat', 'It bursts, and everyone goes mad with it.'] },
+  iron: { rule: Molten, name: 'Molten iron', line: 'Creatures that cross the iron catch fire and charge.', goal: [60, 'Set them alight on the iron', 1], piece: ['The ladles tip', 'Iron falls where the rings are.'] },
 });
 void ease;

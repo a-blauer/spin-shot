@@ -167,7 +167,7 @@ export class Descent {
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
     this.ls = this.lastOn() && !raidR ? { t: 0, min: 0, cleared: false } : null; if (this.ls) this.endless = true;   // (NOTES 353) the Last Stand: always endless, no portal, the clock runs
     this.lapN = g.toSpawn; this.estage = 0; this.beats.reset(); if (raidR) this.endless = false;   // (NOTES 270) endless: the horde is let out again lap after lap   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
-    g.spawned = 0; g.killed = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
+    g.spawned = 0; g.killed = 0; g.extraK = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;
     const last = LEVELS ? this.depth : raidR ? RAID_DEPTH : depthOf(room, STAGES - 1);   // the crowd and the wall guns are drawn for the deepest stretch
     this.roster = this.rollRoster(last);
@@ -265,7 +265,7 @@ export class Descent {
     if (LEVELS && this.endless) {   // (NOTES 270) endless: the horde never runs out; every fifth of a lap is a stretch, every lap a step stronger
       if (g.spawned >= g.toSpawn - 6) { g.toSpawn += this.lapN; this.stageN += this.lapN; }
       const s = Math.floor(LEVEL_STRETCHES * g.spawned / Math.max(1, this.lapN)); if (s <= this.estage) return;
-      this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s); Meta.best('endlessBest', s + 1);   // (NOTES 286) this.beats.endlessStretch(s);   // (NOTES 279) a squad or a surge now and then
+      this.estage = s; this.stage = Math.min(LEVEL_STRETCHES - 1, s); Meta.best('endlessBest', s + 1); if (!this.ls) this.beats.endlessStretch(s);   // (NOTES 286, 413) the level's set piece now and then
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
       { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
       if (this.host && this.level && this.level.n >= 2 && !this.ls) this.champion();

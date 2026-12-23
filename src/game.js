@@ -502,12 +502,12 @@ export class Game {
     }
     // (NOTES 330) in a level the next part (the event, then the finale or the boss) starts with up to 25 of the last lot still
     // about: they stay and fight on. Only the end of the level waits for every one of them
-    const B = this.descent && this.descent.level && !this.descent.endless && !this.descent.isRaid() && this.descent.beats, slack = !B ? 0 : B.phase === 0 ? 25 : B.phase === 1 && B.done ? (this.descent.isBossRoom() ? 40 : 1e9) : 0;   // (NOTES 393) an event over, the last rush comes at once, whoever is still about
-    // (NOTES 376) the event comes in while the last fifth of the horde is still to come, so a level never thins out before it
-    if (quick && B && B.phase === 0 && this.toSpawn > 0 && this.spawned >= this.toSpawn * 0.8) { B.hordeOver(); return; }
-    // (NOTES 393) no hunting for the last ones: when three or fewer ordinary creatures of the last rush are left, they go with it
-    if (B && B.phase >= 2 && !this.descent.isBossRoom() && this.spawned >= this.toSpawn && alive > 0 && alive <= 3 && !this.enemies.some((E) => !E.dead && (E.elite || E.champion || E.isBoss))) { this.lastT = (this.lastT || 0) + dt; if (this.lastT > 1.2) for (const E of this.enemies) if (!E.dead) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } } else this.lastT = 0;
-    if (this.spawned >= this.toSpawn && alive <= slack && (!this.bossRound || this.bossSpawned)) this.endRound();
+    const B = this.descent && this.descent.level && !this.descent.endless && !this.descent.isRaid() && this.descent.beats, slack = B && this.descent.isBossRoom() ? 40 : 0;   // the boss does not wait for the last forty
+    // (NOTES 376, 413) the level's set piece comes in while the last fifth of the horde is still to come, so it never thins out before it
+    if (quick && B && B.endDue()) { B.ending(); return; }
+    // (NOTES 393) no hunting for the last ones: when only a few ordinary creatures are left at the end, they go with the rest
+    if (B && B.ended && !B.on && !this.descent.isBossRoom() && this.spawned >= this.toSpawn && alive > 0 && alive <= 8 && !this.enemies.some((E) => !E.dead && (E.elite || E.champion || E.isBoss))) { this.lastT = (this.lastT || 0) + dt; if (this.lastT > 1.2) for (const E of this.enemies) if (!E.dead) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } } else this.lastT = 0;
+    if (this.spawned >= this.toSpawn && alive <= slack && !(B && B.on) && (!this.bossRound || this.bossSpawned)) this.endRound();
   }
   // (NOTES 376) A level keeps the crowd full: whatever you kill is replaced as fast as you kill it, up to how many may be
   // out at once (cap), until the horde runs out. It used to be let out over four minutes however fast you cleared it, and
@@ -728,6 +728,7 @@ export class Game {
   // every player's game rolls its own drops for every enemy that dies: spores, mods and the rest, ammo and grenades.
   enemyKilled(E, headshot, shared) {
     if (this.descent && this.descent.rule) { this.descent.rule.fell(E); if (this.net.role !== 'client') this.descent.rule.died(E, headshot); }   // (NOTES 377)
+    if (E.noPay) this.extraK = (this.extraK || 0) + 1;   // (NOTES 414) one that a level's rule added: it does not count toward the horde
     if (!shared) { this.killed++; this.totalKills++; this.quest.killed(E); this.net.killed(E, headshot); }
     shared = !!shared || (this.net.role === 'host' && !!E.netKiller && !E.isBoss);   // a teammate's kill: their client pays its kill
     const P = this.player, loc = E.pos.clone();

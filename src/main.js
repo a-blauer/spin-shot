@@ -552,7 +552,7 @@ function recordsHTML() {
     sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); sect('At the Forge', G.filter((W) => Meta.gunState(W.name) === 'buy')); sect('Locked', G.filter((W) => Meta.gunState(W.name) === 'locked'));
   } else {
     const T = (k) => Meta.stat(k).toLocaleString();   // (NOTES 292) grouped; the old Survival numbers are gone
-    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level events done', 'events']]],
+    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level goals met', 'events']]],
       ['Fighting', [['Kills', 'kills'], ['Headshots', 'headshots'], ['Kills in the air', 'airKills'], ['Elites killed', 'eliteKills'], ['Champions killed', 'champs'], ['Bosses killed', 'bosses']]],
       ['Collecting', [['Renown', 'xp'], ['Spores earned', 'sporesEarned'], ['Legendary guns', 'legends'], ['Element reactions', 'reacts']]]];
     for (const [title, cells] of SEC) h += `<h4>${title}</h4><div class="rstats">${cells.map(([k, v]) => `<div><b>${T(v)}</b><span>${k}</span></div>`).join('')}</div>`;
@@ -970,7 +970,7 @@ function renderLobby() {
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">${esc2(REGIONS[cur.region].name)}, level ${cur.n}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i class="done">Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
-    { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}</p>`; }   // (NOTES 377)
+    { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}${Ru.goal ? ` <b>Goal:</b> ${esc2(Ru.goal[1].charAt(0).toLowerCase() + Ru.goal[1].slice(1))}.` : ''}</p>`; }   // (NOTES 377)
     if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">Solo</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">Group</button></div><h5 class="lshead"><span>Kills</span><span>Time</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You have not tried it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Five minutes counts as clearing it.</span></div>`; }   // (NOTES 353, 356)
     if (isHardBoss(cur) && cur.n <= Meta.levelsCleared()) {   /* (NOTES 283) hard mode: an endgame fight against this boss, for a legendary gun */
       const HC = hardCost(cur), ok = hardReady(cur), P = poolOf(cur);

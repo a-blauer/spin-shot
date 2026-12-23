@@ -322,7 +322,7 @@ export class Puppet {
       const w = 90 * this.baseScale * sh;
       fxBatch.pushBasis(DISC(), _c, X1, Z1, w, w, 0.02, 0.02, 0.04, 0.32, 0, 0, 0);
     }
-    if (this.auraSize > 0 && alive) {
+    if (this.auraSize > 0 && alive && this.toCam) {
       _c.set(this.feet.x - this.toCam.x * 2, this.feet.y + this.top * 0.5 * this.baseScale, this.feet.z - this.toCam.z * 2);
       addBatch.pushBasis(GLOW(), _c, Cam.right, Cam.up, this.auraSize, this.auraSize * 1.2, this.aura[0], this.aura[1], this.aura[2], 0.75, 0, 0, 1.6);
     }

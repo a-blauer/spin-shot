@@ -3574,3 +3574,36 @@ The user: "the necklaces over the beard dont look very good... got any other ide
 The user: "the hands shown on the model look different from the first person view.. is that correct?" They were two models: hands.js, sculpted with jointed fingers, round your guns; and a simple palm with four curled fingers on the body.
 - The body's fists are now the same sculpt (character.js `bodyFist`, from hands.js `fistParts`), mirrored for the left. `FX, FY` is where the bar through the fist sits; the gun holds use it. Rings go on the same fingers by `ringSpots`.
 - Boxing gloves and mittens keep their own shape. `__lookSheet` takes `lit: 1, bg` for the wardrobe's own light.
+
+## 414. Every level its own goal and its own set piece
+The user: "lean into each map having a dedicated mechanic or objective, instead of having repeating mechanics or objectives. Really cook on this one. I want each level to feel fresh and engaging- and the map should not feel tedious or slow the action with it's goal."
+What repeated: four events drawn at random (elite squad, hold the ring, carrier, swarm surge) and the same last rush with a champion, on all 19 levels. All of that is gone (beats.js rewritten).
+- **The goal.** Each level's rule (NOTES 377) now has a goal met by fighting with it, counted beside the horde: nothing waits for it and nothing stops. Top right, with a count. Met, it pays a bonus and brings on the set piece at once, then starts once more, half as long again.
+- **The set piece.** One per level, no two alike, 22 to 38 s. It comes when the goal is met, and always when a fifth of the horde is left, so a level ends on it (then the boss, on 5, 11 and 17). Lasted out or won, it pays too. Endless: every third stretch (the call for that had been behind a comment since NOTES 286, so Endless never had any events).
+
+| level | goal | set piece |
+|---|---|---|
+| Bramble Farm | burst 3 nests | The mother nest, as big as a barn: shoot it until it bursts |
+| Cider Orchard | 25 blown up with barrels | Barrels rain out of the sky; they can be shot on the way down |
+| Millbrook | sink 2 rafts before they land | Three rafts at once |
+| Crossroads Inn | blow up 4 coaches on the road | The gold coach races through again and again until it is stopped |
+| Old Oak Woods | 25 under falling oaks | Every cracked oak comes down, onto the thick of them |
+| Bogwater Fen | open 6 sluices (new: strands a crowd in the mud, slow) | The bog throws them into the air out of springs |
+| Lantern Lake | 60 with lanterns | Every lantern goes up, and rockets come down |
+| Ranger's Ridge | ring 7 bells | The rangers answer with volleys of arrows |
+| Cogsworth Depot | 30 run over | An express that does not stop; its whistle draws them onto the line |
+| Market Town | 200 while the clock strikes | Midnight: twelve strokes, each throws them down, the twelfth clears the town |
+| The Brewery | 5 drinks | The great vat bursts: everyone 35% faster, weak ones pour in |
+| The Ironworks | 60 set alight on the iron | The ladles tip: iron falls where the rings are |
+| Copperdeep Mine | 6 tunnels blasted open | The roof comes down, every tunnel open |
+| Glimmer Caves | 200 hit with split shots | A great crystal with three beams going round that cut them down, not you |
+| The Old Hold | 5 gates | Every hall empties, one gate after another |
+| The Catacombs | 120 risen put back to rest | They get up in rings all round you |
+| Sporefall Wood | 200 small ones | Giant puffballs drift down: shot in the air they burst over the crowd, landed they are full |
+| Withered Abbey | 120 inside the ring of fire | The ring gets up and walks; it burns whatever it passes over |
+| Weeping Garden | 16 statues smashed before they wake (new: a waking one can be broken) | The great mourner, seven gnomes tall: shoot her down, mind the tears |
+
+- Code: rules.js has the goal (`score`, `need`), the set piece (`cxStart/cxRun/cxTick/cxFrame/cxStop`), `strike` (something falls where a ring is: `STRIKES`), `flood`, `crowd`, `stage`; big things take damage by an ordinary creature's health (`bulk`). Co-op: `_cx`, `_cxe`, `_st` cues and the sixth part of the rule's state.
+- A raft on its way (9 creatures' health) and a coach on the road (5) can now be shot to pieces.
+- The progress bar no longer counts creatures a rule added (the risen, the burst): it ran ahead at the Catacombs and Sporefall.
+- Tests: `piece.py OUT lv,lv` stills of each set piece; `goalrun.py lv,lv rate` a whole level played by itself; `coop_piece.py lv`.
