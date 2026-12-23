@@ -104,7 +104,7 @@ export function traitTick(E, dt, C) {
   if (E.dodgeCd > 0) E.dodgeCd -= dt;
   if (T.regen && E.sinceHit > 3 && E.health < E.maxHealth) E.health = Math.min(E.maxHealth, E.health + E.maxHealth * T.regen * dt);
   if (T.ward) G.hasWard = true;
-  if (T.ranged && los && (X.r -= dt) <= 0 && dist > T.ranged.min && dist < T.ranged.max) { X.r = T.ranged.cd * (0.8 + Math.random() * 0.4); shoot(E, T.ranged, Pl); }
+  if (T.ranged && los && (X.r -= dt) <= 0 && dist > T.ranged.min && dist < T.ranged.max) if (!E.shotTurn(P)) X.r = 0.15 + Math.random() * 0.5; else { X.r = T.ranged.cd * (0.8 + Math.random() * 0.4); shoot(E, T.ranged, Pl); }
   // (NOTES 214) Hooks were each enemy's own business: every one pulled every 7 s, so a pack of frogs pulled you again and
   // again with no way out, and it was half the damage a player took in the Fen. Now the pack shares one hook: after any
   // hook starts, nothing else starts one at that player for 6 s; each enemy's own wait is longer and uneven; the wind-up

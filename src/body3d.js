@@ -230,7 +230,7 @@ function hullPoints(geo) {
 }
 // how a body goes down: the many-legged and the shelled on their backs, beasts on their sides, the rooted and the robed in a heap
 const OVER = new Set(['Cogspider', 'Creeper', 'B_Devourer', 'B_Carapace']), SIDE = new Set(['B_Barkhide', 'B_Reaper', 'B_BroodMother']), HEAP = new Set(['B_MirrorQueen', 'WeepingWidow', 'BogToadstool', 'BoilerPuff', 'GlowwormLurker', 'B_Toad']);
-function deathWay(b, c) { return !b.sculpted ? 'fall' : OVER.has(c) ? 'over' : HEAP.has(c) ? 'heap' : b.beast || SIDE.has(c) ? 'side' : b.hasLegs ? 'fall' : b.leanK === 0 ? 'heap' : 'air'; }
+function deathWay(b, c) { return !b.sculpted ? 'fall' : OVER.has(c) ? 'over' : HEAP.has(c) ? 'heap' : b.beast || SIDE.has(c) ? 'side' : b.parts.some((P) => P.role === 'LegFront') ? 'fall' : b.leanK === 0 ? 'heap' : 'air'; }
 // the lowest points of a part (a band at the bottom of it, thinned to a few) for keepOnFloor()
 function contactPoints(geo) {
   const P = geo.attributes.position, n = P.count; let lo = Infinity; for (let i = 0; i < n; i++) lo = Math.min(lo, P.getY(i));
@@ -454,13 +454,70 @@ export class Body3D extends Puppet {
     const sp = Math.hypot(S.vel.x, S.vel.z);
     this.leanF = interpTo(this.leanF || 0, Math.min(1, sp / Math.max(S.speedRef || 200, 1)), dt, 5);
     { const w = S && S.windup || 0; if (w > 0.05 && !this._wound) { this._wound = true; this.hand = Math.random() < 0.5 ? 1 : -1; } else if (w <= 0.01 && this.lunge < 0.1) this._wound = false; }   // which hand it strikes with, picked afresh each time
-    if (this.dying && this.deathRate) this.deathT -= dt * (1 - this.deathRate);   // a boss goes down slowly
-    if (this.dying && this.fall === undefined) this.fall = Math.random() < 0.5 ? 1 : -1;
+    if (this.dying) { if (this.deathRate) { this.deathT -= dt * (1 - this.deathRate); dt *= this.deathRate; }   // a boss goes down slowly
+      if (!this.go) this.letGo(_v.set(0, 0, 0), {}); this.goTick(dt); this.feet = feet.clone().add(this.go.off); }
+  }
+  // ---- (NOTES 397) going down. A body used to stop dead, swing over stiff as a board in a third of a second and lie there.
+  // Now it is let go of. It is thrown by what hit it, or its own run carries it on over its feet; it tips slowly and then
+  // fast, as anything tall does, away from the shot; its arms, legs and head are loose weights on springs that start from
+  // where the walk had them, trail behind, flop when it lands and come to rest somewhere different every time.
+  startDeath(dir, o = {}) {
+    if (this.dying) return; if (this.is3D && this.feet) this.letGo(dir, o); super.startDeath(dir);
+  }
+  letGo(dir, o) {
+    const S = this.S || {}, vx = S.vel ? S.vel.x : 0, vz = S.vel ? S.vel.z : 0, fx = Math.sin(this.yaw3), fz = Math.cos(this.yaw3), R = Math.random, rr = (a, b) => a + R() * (b - a), way = this.deathWay;
+    let dx = dir.x, dz = dir.z; const L = Math.hypot(dx, dz); if (L > 0.05) { dx /= L; dz /= L; } else { const a = R() * 6.283; dx = Math.sin(a); dz = Math.cos(a); }
+    const run = Math.hypot(vx, vz), h = this.heightCm || 150, m = Math.max(0.6, Math.min(3, h / 170)), fwd = dx * fx + dz * fz, rt = dx * fz - dz * fx, big = !!this.deathRate, push = o.push ?? 1;
+    const trip = way === 'fall' && fwd < 0 && run > 150 && R() < 0.42;   // on the run and hit from in front: as often as not it goes on over its own feet
+    const f = way === 'side' || way === 'over' ? (Math.abs(rt) > 0.12 ? Math.sign(rt) : R() < 0.5 ? 1 : -1) : trip || fwd > 0 ? -1 : 1, k = (trip ? 60 : rr(230, 400)) * push / m;
+    const pose = this.parts.map((P) => { const q = this.pose(P), J = this.jointed ? this.flex(P) / D2R : 0; return [q[0], q[1], J, q[5] || 0, q[2], q[3], q[4] || 0]; });
+    this.go = { f, rt, way, trip, th: 0, w: (trip ? rr(1.7, 2.4) : rr(1.3, 2.1)) * (big ? 0.5 : 1), lim: way === 'over' ? rr(150, 178) : way === 'side' ? rr(78, 90) : rr(82, 89), n: 0, e: 0, ev: 0, h, off: new THREE.Vector3(), v: new THREE.Vector3(dx * k + vx * (trip ? 0.95 : 0.4), (way === 'over' ? rr(330, 430) : trip ? 70 : rr(110, 230) * push) / m, dz * k + vz * (trip ? 0.95 : 0.4)), room: o.room ?? 240, yv: rt * -2.4 + rr(-1.3, 1.3), t0: [((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8) * (this.leanK ?? 1), this.bodyRot * 0.45, this.offX || 0, this.lunge * 7 - this.windup * 6], t: 0, L: pose.map((p, i) => this.slack(this.parts[i], p, f, way, fwd)), tk: { a: this.trunk().slice(), v: [fwd * 260 * push, rt * 200 * push, rt * -160 * push], g: [f * rr(-14, 4), rr(-14, 14), rr(-10, 10)] } };
+    if (big) { this.go.v.multiplyScalar(0.25); this.go.yv *= 0.3; this.go.tk.v = [0, 0, 0]; }
+  }
+  // where a loose part will come to rest, and how it is thrown to begin with: angles are pitch, roll, the joint's bend, yaw
+  slack(P, p, f, way, fwd) {
+    const R = Math.random, rr = (a, b) => a + R() * (b - a), s = P.role.endsWith('Back') ? -1 : 1, x = Math.sign(P.rest[0] + P.off[0]) || s, a = p.slice(0, 4); let g, v = [rr(-90, 90), rr(-60, 60), 0, rr(-40, 40)];
+    const arm = P.role.startsWith('Arm'), leg = P.role.startsWith('Leg'), wing = P.role.startsWith('Wing');
+    if (way === 'over' && (arm || leg)) { g = [rr(-10, 10), -x * rr(22, 46), 30, 0]; v = [rr(-200, 200), x * rr(60, 240), 0, 0]; }
+    else if (leg) { g = way === 'side' ? [rr(-34, 34), s * rr(-6, 14), rr(24, 64), 0] : f > 0 ? [rr(-30, 3), s * rr(4, 22), rr(6, 60), 0] : [rr(-10, 16), s * rr(4, 16), rr(4, 46), 0]; v = [rr(40, 220) * f, s * rr(0, 90), rr(160, 420), 0]; if (way !== 'side' && f > 0) g[0] = g[2] * -0.55 + rr(-5, 5); }   // the knees go first
+    else if (arm && this.beast) { g = [rr(-38, 38), s * rr(-6, 14), rr(20, 64), 0]; v = [rr(-220, 220), rr(-60, 60), rr(100, 300), 0]; }
+    else if (arm) { const up = R() < 0.55; g = f > 0 ? [up ? -rr(150, 184) : -rr(-6, 20), s * (up ? rr(-10, 46) : rr(18, 66)), rr(0, 34), 0] : [up ? -rr(150, 178) : rr(-4, 18), s * (up ? rr(-6, 44) : rr(10, 50)), up ? rr(4, 60) : rr(0, 14), 0]; v = [-rr(180, 520), s * rr(60, 320), rr(-160, 120), 0]; }
+    else if (P.role === 'Head') { g = [f > 0 ? rr(-24, 6) : rr(-30, -4), rr(-34, 34), 0, rr(-20, 20)]; v = [fwd * -330 + rr(-60, 60), rr(-200, 200), 0, rr(-120, 120)]; }
+    else if (wing) { g = [0, s * rr(2, 30), 0, s * rr(10, 34)]; v = [0, s * -rr(100, 300), 0, 0]; }
+    else if (P.role === 'Tail') { g = [rr(0, 24), 0, 0, rr(-40, 40)]; v = [0, 0, 0, rr(-300, 300)]; }
+    else if (P.role === 'Body') { g = [0, 0, 0, 0]; v = [0, 0, 0, 0]; }
+    else { g = [a[0] * 0.3 + rr(-12, 12), a[1] * 0.3 + rr(-10, 10), 0, a[3]]; v = [rr(-140, 140), rr(-90, 90), 0, 0]; }
+    return { a, g, v, p, k: arm ? rr(38, 62) : leg ? rr(60, 90) : 55, c: arm ? rr(5, 7.5) : 7.5 };
+  }
+  goTick(dt) {
+    const G = this.go; dt = Math.min(dt, 0.05); for (let n = dt > 0.02 ? 2 : 1, q = dt / n, i = 0; i < n; i++) { G.t += q; this.goStep(G, q); }
+  }
+  goStep(G, dt) {
+    // thrown along, and stopped by the ground
+    const O = G.off, V = G.v; V.y -= 1500 * dt; O.addScaledVector(V, dt);
+    if (O.y <= 0) { O.y = 0; if (V.y < 0) V.y = V.y < -130 ? -V.y * 0.24 : 0; const sp = Math.hypot(V.x, V.z), d = (G.n ? 1500 : 760) * dt; if (sp > 0) { const q = Math.max(0, sp - d) / sp; V.x *= q; V.z *= q; } G.yv *= Math.exp(-(G.n ? 9 : 3) * dt); }
+    { const d = Math.hypot(O.x, O.z); if (d > G.room) { O.x *= G.room / d; O.z *= G.room / d; V.x = V.z = 0; } }
+    this.yaw3 += G.yv * dt;
+    // tipping over its feet: slow to start, quick at the end, one small bounce
+    let kick = 0; const lim = G.lim * D2R;
+    if (G.way === 'heap') { G.ev += ((1 - G.e) * 85 - G.ev * 8.5) * dt; G.e += G.ev * dt; if (!G.n && G.e > 0.94) { G.n = 1; kick = 1; } }
+    else if (G.way === 'air') { const o = G.e; G.e = Math.min(1, G.e + dt / 0.45); if (o < 1 && G.e >= 1) { G.n = 1; kick = 0.8; } }
+    else if (!(G.n && G.w === 0)) {
+      G.w += (G.way === 'over' ? 26 : (1900 / Math.max(90, G.h)) * Math.sin(Math.max(0.14, Math.min(1.45, G.th))) * (G.w < 0 ? 1.6 : 1)) * dt; G.th += G.w * dt;
+      if (G.th >= lim) { G.th = lim; kick = Math.min(1.3, Math.abs(G.w) / 5); if (G.w > 1.6 && G.n < 2) { G.w *= G.n ? -0.12 : -0.2; } else G.w = 0; G.n++; }
+      G.e = G.th / lim;
+    }
+    if (kick > 0.15 && G.n === 1) { this.thud = kick; }
+    for (const Q of G.L) { if (G.way === 'fall' && G.n && Q.under > 6) Q.v[0] -= Math.cos(Q.a[0] * D2R) * G.f * Math.min(60, Q.under) * 60 * dt;   // pressed up by the floor
+      if (kick > 0.1) { Q.v[0] += (Math.random() - 0.6) * 420 * kick; Q.v[1] += (Math.random() - 0.5) * 300 * kick; Q.v[2] += (Math.random() - 0.3) * 260 * kick; }
+      const c = Q.c * (G.n ? 1.7 : 1), k = Q.k * Math.min(1, 0.25 + G.t * 1.6); for (let j = 0; j < 4; j++) { Q.v[j] += ((Q.g[j] - Q.a[j]) * k - Q.v[j] * c) * dt; Q.a[j] += Q.v[j] * dt; } if (Q.a[2] < 0) { Q.a[2] = 0; Q.v[2] *= -0.3; } if (Q.a[2] > 120) { Q.a[2] = 120; Q.v[2] = 0; } }
+    { const T = G.tk; if (kick > 0.1) T.v[0] += G.f * 90 * kick; for (let j = 0; j < 3; j++) { T.v[j] += ((T.g[j] - T.a[j]) * 90 - T.v[j] * (G.n ? 14 : 8)) * dt; T.a[j] += T.v[j] * dt; } }
   }
   // where each part is: [pitch (fore and aft, about its pivot), roll (in the plane of the art), lift, scale, push forward]
   // (NOTES 365) how far a part's own joint is bent, in radians: a knee folds back as the leg comes through and gives under the
   // weight of a wind-up; an elbow is cocked on the wind-up and snaps straight into the blow; both go slack in death
   flex(P) {
+    if (this.go) { const Q = this.go.L[this.parts.indexOf(P)]; if (Q) return (P.role.startsWith('Arm') && !this.beast ? -1 : 1) * Math.abs(Q.a[2]) * D2R; }
     const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), side = P.role === 'ArmBack' || P.role === 'LegBack' ? -1 : 1, A = this.dying ? Math.min(1, this.deathT / 0.34) : 0, L = Math.min(1, this.lunge), W = this.windup;
     let a = 0;
     if (P.role === 'LegFront' || P.role === 'LegBack') {
@@ -475,6 +532,7 @@ export class Body3D extends Puppet {
   }
   // the trunk: it twists against the stride, coils back on a wind-up and unwinds into the blow, gives to a hit. The head and arms go with it.
   trunk() {
+    if (this.go) return this.go.tk.a;
     const st = Math.min(1.2, this.stride || 0), sw = Math.sin(this.walk), cw = Math.cos(this.walk), T = this.time || 0, L = Math.min(1, this.lunge), W = this.windup * (1 - L), h = this.hand || 1, q = this._tk || (this._tk = [0, 0, 0]), k = this.beast ? 0.3 : this.capped ? 0.75 : 1;
     q[0] = (Math.abs(cw) * 4 * st + Math.sin(T * 1.6 + (this.seed || 0)) * 1.6 * (this.idle || 0) - W * 15 + L * 21 - this.hurtT * 17) * k;
     q[1] = (-sw * 9 * st + h * W * 22 - h * L * 24 + this.hurtT * 15 * (this.hurtSide || 1) + Math.sin(T * 0.6 + (this.seed || 0)) * 4 * (this.idle || 0)) * k;
@@ -482,6 +540,7 @@ export class Body3D extends Puppet {
     return q;
   }
   pose(P) {
+    if (this.go) { const G = this.go, Q = G.L[this.parts.indexOf(P)]; if (Q) { const d = Math.exp(-7 * G.t), a = Q.a, tw = G.way === 'over' && P.role !== 'Head' && P.role !== 'Body' ? Math.sin(G.t * 26 + P.phase * 5) * 9 * Math.exp(-2.6 * G.t) : 0; return [a[0], a[1] + tw, Q.p[4] * d, 1 + (Q.p[5] - 1) * d, Q.p[6], a[3]]; } }
     const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), T = this.time, amp = this.amp || 1;
     const side = (P.role === 'ArmBack' || P.role === 'LegBack' || P.role === 'WingBack') ? -1 : 1;
     let pitch = 0, roll = 0, oz = 0, sc = 1, fwd = 0, yaw = 0;
@@ -540,24 +599,26 @@ export class Body3D extends Puppet {
     let pitch = ((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8 - this.hurtT * 11) * (this.leanK ?? 1), roll = this.bodyRot * 0.45, drop = 0;
 
     let sqH = 1, sqW = 1, e = 0;
-    if (this.dying) {   // (NOTES 366) each goes down its own way: over on its back or face, over on its side, down in a heap, or out of the air
-      const A = Math.min(1, this.deathT / 0.4), B = Math.min(1, Math.max(0, (this.deathT - 0.4) / 0.22)), f0 = this.fall || 1, way = this.deathWay; e = Math.pow(A, 1.7) - Math.sin(B * Math.PI) * 0.05;
-      roll *= 1 - A; pitch *= 1 - A * 0.6; drop = this.deathT > 0.9 && !this.deathRate ? (this.deathT - 0.9) * 130 : 0;
-      if (way === 'side') { roll += f0 * -84 * e; pitch += 5 * e; }
-      else if (way === 'over') { roll += f0 * -168 * e; }
-      else if (way === 'heap') { sqH = 1 - 0.6 * e; sqW = 1 + 0.2 * e; roll += f0 * 9 * e; pitch += 7 * e; }
-      else if (way === 'air') { roll += f0 * -38 * e; pitch += 24 * Math.sin(A * Math.PI) + 8 * e; sqH = 1 - 0.2 * Math.max(0, e - 0.6) * 2.5; sqW = 1 + 0.1 * Math.max(0, e - 0.6) * 2.5; }
-      else pitch += f0 * -86 * e;
+    if (this.dying && this.go) {   // (NOTES 366, 397) each goes down its own way: over on its back or face, over on its side, down in a heap, or out of the air
+      const G = this.go, th = G.th / D2R, d = Math.exp(-5 * G.t), way = G.way; e = G.e; pitch = G.t0[0] * d; roll = G.t0[1] * d; drop = this.deathT > 1.3 && !this.deathRate ? (this.deathT - 1.3) * 150 : 0;
+      if (way === 'side') { roll += G.f * -th; pitch += 6 * e; }
+      else if (way === 'over') roll += G.f * -th;
+      else if (way === 'heap') { sqH = 1 - 0.58 * e; sqW = 1 + 0.2 * e; roll += G.f * 9 * e; pitch += 7 * e; }
+      else if (way === 'air') { roll += G.f * -46 * e + Math.sin(G.t * 9) * 16 * (1 - e); pitch += 30 * Math.sin(Math.min(1, e) * Math.PI) + 8 * e; const q = Math.max(0, e - 0.6) * 2.5; sqH = 1 - 0.2 * q; sqW = 1 + 0.1 * q; }
+      else { pitch += G.f * -th; roll += G.rt * -20 * Math.sin(Math.min(1.57, G.th)); }
     }
     _e.set(pitch * D2R, this.yaw3, roll * D2R, 'YXZ'); _q.setFromEuler(_e);
     _p.set(f.x, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z);
     _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward
-    _a.makeTranslation((this.offX || 0), 0, this.lunge * 7 - this.windup * 6); _root.multiply(_a);
+    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.offX || 0, 0, G ? G.t0[3] * d : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
     if (this.dying) {   // it lies on the floor, whatever way up it is
-      let low = 1e9; if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; for (const v of K.hull) low = Math.min(low, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); }
-      const up = low < 1e8 ? f.y - low : 0; _root.elements[13] += (up > 0 ? up : up * Math.min(1, Math.max(0, e))) - drop;
+      const G = this.go; let low = 1e9, lb = 1e9, lh = 1e9;
+      if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; let l = 1e9; for (const v of K.hull) l = Math.min(l, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); if (G) G.L[i].low = l; low = Math.min(low, l); if (P.role === 'Body') lb = l; else if (P.role === 'Head') lh = l; }
+      let up = low < 1e8 ? f.y - low : 0; const k = Math.min(1, Math.max(0, e * e));
+      if (G && G.way === 'fall' && lb < 1e8) { const t = Math.min(up, Math.max(f.y - lb + 5 * s, lh < 1e8 ? (f.y - lh) * 0.75 : -1e9)); up += (t - up) * k; }   // down, it is the trunk that lies on the floor: a limb caught under it gives (goStep), it does not prop the body up
+      up = up > 0 ? up : up * k; if (G) for (const Q of G.L) Q.under = Math.max(0, f.y - (Q.low === undefined ? 1e9 : Q.low + up)); _root.elements[13] += up - drop;
     }
     return _root;
   }

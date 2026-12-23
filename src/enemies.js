@@ -339,9 +339,10 @@ export class Enemy {
         if (this.dropTo === undefined) { const f = this.feet(), g = G.fx && G.fx.groundY ? G.fx.groundY(f, 3000) : -1e9; this.dropTo = g > -1e8 && f.y - g > 12 ? g + this.feetOffset : null; this.dropV = 0; }
         if (this.dropTo !== null && this.pos.y > this.dropTo) { this.dropV += 2400 * dt; this.pos.y = Math.max(this.dropTo, this.pos.y - this.dropV * dt); }
         this.puppet.tick(dt, this.feet(), { vel: new THREE.Vector3(), grounded: true });
+        if (this.puppet.thud) { const k = this.puppet.thud, f = this.puppet.feet || this.feet(), g = this.puppet.go, yw = this.puppet.yaw3, h = (this.puppet.heightCm || 120) * 0.45 * (g && g.way === 'fall' ? -g.f : 0); this.puppet.thud = 0; G.fx.dust(new THREE.Vector3(f.x + Math.sin(yw) * h, f.y, f.z + Math.cos(yw) * h), lin(0.42, 0.36, 0.26), 52 * this.bodyScale * k); G.audio.playAt('S_Land', this.pos, 0.3 * k, 0.75, 0.15); }
       }
       if (this.bossFall) this.fallApart(dt);
-      else if (this.deathAge > (this.gibbed ? 0.1 : 1.6)) this.remove = true;
+      else if (this.deathAge > (this.gibbed ? 0.1 : 2.1)) this.remove = true;
       return;
     }
     this.life += dt; this.sinceHit += dt;
@@ -530,7 +531,8 @@ export class Enemy {
             if (this.ai === 'Spitter') { if (!traitSpit(this, aim)) this.fireAt(aim, 1050, 1, this.attackDamage, 70, 'Acid', [0.4, 1, 0.2], 1, 0); }
             else this.fireAt(aim, 760, 0, this.attackDamage, 0, 'Orb', lin(0.7, 0.3, 1), 1, 0);
           }
-        } else if (los && dist < this.def.range && this.attackCd <= 0) {
+        } else if (los && dist < this.def.range && this.attackCd <= 0 && !this.shotTurn(P)) this.attackCd = 0.15 + Math.random() * 0.5;
+        else if (los && dist < this.def.range && this.attackCd <= 0) {
           this.attackCd = this.def.cd * 1.4;
           this.windT = 0.55; this.windAim = Pl.clone();
           G.fx.glowAt(Me.clone().add(new THREE.Vector3(0, 60 * this.bodyScale, 0)), this.ai === 'Spitter' ? [0.4, 1, 0.2] : lin(0.7, 0.3, 1), 70, 0.5);
@@ -677,8 +679,15 @@ export class Enemy {
     }
   }
 
+  // (NOTES 396) ordinary shooters take turns at each player: one shot starts at a time, the next a third of a second or so
+  // later (quicker deeper down), whoever it is. A crowd of spitters used to let fly together and all of it landed at once.
+  shotTurn(P) {
+    if (this.isBoss) return true; const T = this.game.time, gap = Math.max(0.2, 0.5 - 0.014 * (this.round || 1)); if (T < (P.shotFree || 0)) return false; P.shotFree = T + gap * (0.8 + Math.random() * 0.5); return true;
+  }
   fireAt(aim, speed, gravity, dmg, splash, kind, color, count, spreadDeg) {
     const G = this.game;
+    // and none of them is a perfect shot: off by more the further away, so standing still is hit now and then, moving seldom
+    if (!this.isBoss) { const r = (40 + 0.055 * aim.distanceTo(this.pos)) * (kind === 'Card' && count > 1 ? 0.5 : 1) * Math.sqrt(Math.random()) * 1.25, a = Math.random() * Math.PI * 2, f = safeN2(aim.clone().sub(this.pos)); aim = aim.clone().add(new THREE.Vector3(-f.z * Math.cos(a) * r, Math.sin(a) * r * 0.55, f.x * Math.cos(a) * r)); }
     const fwd = safeN2(G.net.targetOf(this).pos.clone().sub(this.pos));
     const from = this.pos.clone().add(new THREE.Vector3(0, 50 * this.bodyScale, 0)).addScaledVector(fwd, 40 * this.bodyScale);
     this.lungeT = 0.2;
@@ -913,7 +922,8 @@ export class Enemy {
       G.fx.withSap(this.sap, () => { G.fx.fleshHit(loc, hitDir, this.bodyScale, true); G.fx.bloodPool(loc, 110 * this.bodyScale); });
       { const limb = this.puppet.popPart(['ArmFront', 'ArmBack', 'LegFront', 'LegBack']);   // something always comes off
         if (limb && limb.sculpted) this.puppet.fling(limb, this.puppet.partWorld(limb), hitDir.clone().multiplyScalar(300).add(new THREE.Vector3(0, 480, 0)).addScaledVector(randDir(), 200)); else if (limb) G.fx.debris(limb.tex, this.puppet.partWorld(limb), hitDir.clone().multiplyScalar(300).add(new THREE.Vector3(0, 480, 0)).addScaledVector(randDir(), 200), limb.size[0] * this.puppet.baseScale, 8, frandRange(-600, 600), true, limb.spr, this.ckind, this.puppet.facing < 0); }
-      this.puppet.startDeath(hitDir);
+      { const hx = hitDir.x, hz = hitDir.z, l = Math.hypot(hx, hz); let room = 240; if (l > 0.1 && G.phys) { const w = G.phys.raycast(loc, new THREE.Vector3(hx / l, 0, hz / l), 300); if (w) room = Math.max(0, w.distance - 60); }
+        const by = killer && killer.W ? killer.W.cls : ''; this.puppet.startDeath(hitDir, { room, push: by === 'Shotgun' || by === 'Sniper' || by === 'Launcher' ? 1.5 : by === 'SMG' || by === 'LMG' ? 0.8 : 1 }); }   // thrown as hard as the gun hits, and never through a wall
       G.audio.playAt('S_EnemyDie', loc, 0.8, Math.min(1.3, Math.max(0.7, 1.1 / Math.max(this.bodyScale, 0.5))), 0.12);
     }
     this.vel.set(0, 0, 0);

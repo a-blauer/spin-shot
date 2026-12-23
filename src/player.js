@@ -1668,9 +1668,13 @@ export class Player {
     else if (source && (source.kind === 'Marker' || source.kind === 'Ring') && !silent) { if (this.game.time - (this.lastBlastHit || -9) < 0.4) return; this.lastBlastHit = this.game.time; }
     if (this.inMenu()) this.closeMenu();
     const armor = Math.min(200, this.stat('Armor') + (this.wield ? this.stat('MeleeArmor') : 0));   // 200 armor is a third of the damage; more does nothing
+    // (NOTES 396) shots that land together are not all felt in full: the second within half a second does half, the next a quarter
+    const bolt = !melee && !silent && source && (source.hostile !== undefined || source.kind === 'Marker' || source.kind === 'Ring');
+    if (bolt) { const T = this.game.time; this.boltN = T - (this.boltT || -9) < 0.5 ? (this.boltN || 0) + 1 : 0; this.boltT = T; amount *= [1, 0.5, 0.25][this.boltN] ?? 0.12; }
     let dmg = amount * (armor >= 0 ? 100 / (100 + armor) : 1 + -armor / 100);
     if (this.S.PlateArmor) dmg = Math.max(dmg * 0.4, dmg - this.S.PlateArmor);
     dmg = Math.max(dmg, raw * 0.2);   // armor, plating, guards and the rest together never take off more than 80%
+    if (bolt) { const T = this.game.time; if (T - (this.burstT || -9) > 0.7) { this.burstT = T; this.burstD = 0; } const room = this.maxHealth * 0.4 - this.burstD; dmg = Math.max(0, Math.min(dmg, room)); this.burstD += dmg; }   // and never more than 40% of your health from shots and blasts in seven tenths of a second
     if (this.S.HitCap) dmg = Math.min(dmg, this.maxHealth * Math.max(0.2, this.S.HitCap));
     if (this.S.GroundRod && source && source.shockT > this.game.time) dmg = Math.min(dmg, this.maxHealth * this.S.GroundRod);   // Grounding Rod
     if (this.meleeGuardT > 0) dmg *= 1 - Math.min(0.6, this.stat('MeleeGuard'));

@@ -93,7 +93,7 @@ export const PLAY = {
     const E = Object.assign({ t: 0 }, o); if (o.src) { const im = new Image(); im.onload = () => { E.im = im; }; im.src = o.src; } Q.push(E); if (Q.length > 5) Q.splice(1, 1);
   },
   drawLevelUps(dt, W, H, S, hide) {
-    const Q = this.lvQ; if (!Q || !Q.length || hide) return; const q = Q[0], g = this.g, life = Q.length > 1 ? 2.2 : 3.3, T = Math.PI * 2; q.t += dt; if (q.t >= life) { Q.shift(); return; }
+    const Q = this.lvQ; if (!Q || !Q.length || hide || this.bossDown || this.bossIntro) return; const q = Q[0], g = this.g, life = Q.length > 1 ? 2.2 : 3.3, T = Math.PI * 2; q.t += dt; if (q.t >= life) { Q.shift(); return; }
     const a = clamp(Math.min(q.t / 0.12, (life - q.t) / 0.3), 0, 1), open = out(clamp((q.t - 0.1) / 0.34, 0, 1)), r = 38 * S, ban = this.ann && this.ann.length ? 128 * S : 0, want = (this.bossUp ? 172 : 60) * S + ban;
     this.lvY = this.lvY === undefined || q.t < 0.05 ? want : this.lvY + (want - this.lvY) * Math.min(1, dt * 10);
     const h = 66 * S, tw = Math.max(this.tw(q.name, 25, { head: true }) + this.tw(`  level ${q.level}`, 21, { head: true }), this.tw(q.line, 16)) + r + 46 * S, w = tw * open, x = W / 2 - (w + r) / 2 + r, y = this.lvY - (1 - back(q.t / 0.3)) * 34 * S, cy = y + h / 2, cx = x;
@@ -147,8 +147,8 @@ export const PLAY = {
   },
   drawHelp(game, W, H, S, dt) {   // the keys, for the first few levels, for the first half minute
     this.helpT = (this.helpT || 0) + dt; const P = game.player, T = 32; if (this.helpT > T || P.menu || (!game.range && (Meta.stat('dRooms') || 0) > 3)) return; const a = clamp(Math.min(this.helpT * 3, (T - this.helpT) * 1.5), 0, 1);
-    const rows = [['WASD', 'Move'], ['Space', 'Jump'], ['Shift', 'Dash'], ['C', 'Slide'], ['Q', P.quickDef ? P.quickDef().name : 'Melee'], ['R', 'Reload'], ['F', 'Use'], ['Wheel', 'Swap gun'], ['Tab', 'Your kit']], x = 36 * S, w = 236 * S, rh = 33 * S, h = rows.length * rh + 26 * S, y = H * 0.27;
-    this.plate(x, y, w, h, { a }); rows.forEach(([k, d], i) => { const cy = y + 13 * S + rh * (i + 0.5); this.keycap(k, x + 16 * S, cy, 23, a); this.tx(d, x + 92 * S, cy + 6 * S, 18, C.cream, 'left', { a, ink: 0 }); });
+    const rows = [['WASD', 'Move'], ['Space', 'Jump'], ['Shift', 'Dash'], ['C', 'Slide'], ['Q', P.quickDef ? P.quickDef().name : 'Melee'], ['R', 'Reload'], ['F', 'Use'], ['Wheel', 'Swap gun'], ['Tab', 'Your kit']], x = 36 * S, w = 252 * S, rh = 33 * S, h = rows.length * rh + 26 * S, y = H * 0.27;
+    this.plate(x, y, w, h, { a }); rows.forEach(([k, d], i) => { const cy = y + 13 * S + rh * (i + 0.5); this.keycap(k, x + 16 * S, cy, 23, a); this.tx(d, x + 104 * S, cy + 6 * S, 18, C.cream, 'left', { a, ink: 0 }); });
   },
   // ---------------------------------------------------------------- top left: the level
   drawRound(game, W, H, S) {

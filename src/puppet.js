@@ -107,12 +107,12 @@ export class Puppet {
     this.S = S;
     if (this.seed === undefined) { this.seed = Math.random() * 100; this.amp = 0.8 + Math.random() * 0.5; }
     // idle life: a slow weight shift, plus a sharp twitch every few seconds
-    this.idle = interpTo(this.idle || 0, stride < 0.15 ? 1 : 0, dt, 5);
+    this.idle = interpTo(this.idle || 0, stride < 0.15 && !this.dying ? 1 : 0, dt, this.dying ? 14 : 5);
     this.reach = interpTo(this.reach || 0, stride > 0.2 && !S.crawler && !S.flying ? 1 : 0, dt, 4);
-    this.twitch = Math.pow(Math.max(0, Math.sin(this.time * 0.9 + this.seed)), 24);
+    this.twitch = this.dying ? 0 : Math.pow(Math.max(0, Math.sin(this.time * 0.9 + this.seed)), 24);
 
     let offX = 0, offZ = 0, sqX = 1, sqZ = 1;
-    const breath = Math.sin(this.time * 2.4) * 0.018;
+    const breath = this.dying ? 0 : Math.sin(this.time * 2.4) * 0.018;
     sqZ += breath; sqX -= breath * 0.5;
     const sw = Math.sin(this.walk);
     if (S.flying) offZ += Math.sin(this.time * 3) * 10;

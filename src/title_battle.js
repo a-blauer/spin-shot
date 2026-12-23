@@ -126,7 +126,7 @@ export class TitleBattle {
   place(M, k = 1) {
     const f = 650 + k * 3200, r = rnd(-1, 1) * (180 + this.PL.spread * (260 + f * 0.42));
     M.pos.copy(this.at(r, f, 0)); M.pos.y = this.O.y; M.hp = M.hp0; M.dead = false; M.deathT = 0; M.burnT = 0; M.live = true;
-    M.pup.dying = false; M.pup.deathT = 0; M.pup.visible = true; M.pup.flashT = 0; if (M.pup.parts) for (const P of M.pup.parts) { P.visible = true; P.fly = null; }
+    M.pup.dying = false; M.pup.deathT = 0; M.pup.go = null; M.pup.thud = 0; M.pup.visible = true; M.pup.flashT = 0; if (M.pup.parts) for (const P of M.pup.parts) { P.visible = true; P.fly = null; }
   }
   // the giant: a Bracketback five times over, wading in behind its own horde for the reveal
   big(on) {
@@ -140,7 +140,7 @@ export class TitleBattle {
     M.hp -= dmg; M.pup.hurt(heavy ? 1 : 0.4); M.pup.flashT = 0;   // the flinch, not the white hit flash
     if (M.hp <= 0) this.kill(M, dir, heavy);
   }
-  kill(M, dir, heavy) { if (M.dead) return; const g = this.g, at = this.chest(M); M.dead = true; M.deathT = 0; M.pup.startDeath(dir); g.fx.withSap(M.sap, () => g.fx.bloodBurst(at, heavy ? 130 : 85, M.sap.flesh)); }
+  kill(M, dir, heavy) { if (M.dead) return; const g = this.g, at = this.chest(M); M.dead = true; M.deathT = 0; M.pup.startDeath(dir, { push: heavy ? 1.5 : 1 }); g.fx.withSap(M.sap, () => g.fx.bloodBurst(at, heavy ? 130 : 85, M.sap.flesh)); }
   dist(M) { return M.pos.distanceTo(this.P); }
   alive(lo = 0, hi = 1e9) { return this.mobs.filter((M) => !M.dead && M.live && this.dist(M) > lo && this.dist(M) < hi); }
   cluster(lo = 700, hi = 2400) {
@@ -287,7 +287,7 @@ export class TitleBattle {
     this.adv += move * dt;
     for (const M of this.mobs) {
       if (!M.live) continue;
-      if (M.dead) { M.deathT += dt; if (M.deathT > 1.9) this.place(M, rnd(0.55, 1)); }
+      if (M.dead) { M.deathT += dt; if (M.pup.thud) { g.fx.dust(M.pup.feet.clone(), [0.42, 0.36, 0.26], 50 * M.pup.thud); M.pup.thud = 0; } if (M.deathT > 2.2) this.place(M, rnd(0.55, 1)); }
       else {
         const to = this.P.sub(M.pos).setY(0), d = to.length(), near = this.fp && B.use === 'shotgun' ? 300 : 520;
         if (d < near) { this.kill(M, to.clone().normalize().negate(), true); continue; }   // nothing reaches them
