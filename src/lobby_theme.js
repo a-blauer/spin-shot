@@ -4,7 +4,7 @@
 // at the top. The loadout shows each class as its gnome and each gun as its picture. Overrides index.html's #lobby rules.
 import { ukInject } from './ui_kit.js';
 const CSS = `
-#lobby.uk-cab { inset: 4.5vh 4.5vw; border: 0 !important; border-radius: 22px; padding: 22px 24px 0; font-size: 17px; overflow: visible;
+#lobby.uk-cab { inset: calc(4.5 * var(--vh)) calc(4.5 * var(--vw)); border: 0 !important; border-radius: 22px; padding: 22px 24px 0; font-size: 17px; overflow: visible;
   box-shadow: 0 0 0 4px #1e150c, 0 0 0 100vmax rgba(26,18,10,.62), 0 26px 60px rgba(0,0,0,.7) !important;
   background: linear-gradient(180deg, #4b3622, #38271a) !important; }
 #lobby.uk-cab .lbh { gap: 16px; } #lobby.uk-cab .lbh .grow { flex: 1; }
@@ -149,7 +149,7 @@ const CSS2 = `
 #pause .pbox.uk-cab { border: 0; border-radius: 22px; padding: 26px 30px 24px; overflow: visible; max-height: none;
   background: linear-gradient(180deg, #4b3622, #38271a);
   box-shadow: 0 0 0 4px #1e150c, 0 26px 60px rgba(0,0,0,.7); }
-#pause .pbox.uk-cab .pcols { max-height: 70vh; overflow-y: auto; padding: 14px 16px; border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #3a2b1c; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(222,204,158,.25); }
+#pause .pbox.uk-cab .pcols { max-height: calc(70 * var(--vh)); overflow-y: auto; padding: 14px 16px; border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.04), rgba(0,0,0,0) 60%), #3a2b1c; box-shadow: inset 0 2px 12px rgba(0,0,0,.65), 0 0 0 2px rgba(222,204,158,.25); }
 #pause .pbox.uk-cab h2 { font: 900 34px "Fraunces", serif; color: #f4e7c8; letter-spacing: .5px; margin: 0 0 14px; }
 #pause .pbox.uk-cab .psec { font: 700 14px "Nunito", sans-serif;  color: #c5af93; display: flex; gap: 8px; align-items: center; }
 #pause .pbox.uk-cab .psec::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(222,204,158,.5), transparent); }
@@ -157,7 +157,7 @@ const CSS2 = `
 #pause .pbox.uk-cab button { font-family: "Fraunces", Georgia, serif; font-weight: 700; letter-spacing: .3px; border: 0 !important; border-radius: 12px; color: #f4e7c8 !important; background: #7a5a37 !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 4px 0 #3d2a17 !important; }
 #pause .pbox.uk-cab .pbtns button:first-child { color: #2b2015 !important; background: #93bf3f !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #557521 !important; }
 #pause .pbox.uk-cab button.danger { background: linear-gradient(180deg, #a84a3a, #6a2a1e) !important; }
-#locker.uk-cab { inset: 4.5vh 4.5vw; border: 0 !important; border-radius: 22px; padding: 22px 24px; overflow: visible !important;
+#locker.uk-cab { inset: calc(4.5 * var(--vh)) calc(4.5 * var(--vw)); border: 0 !important; border-radius: 22px; padding: 22px 24px; overflow: visible !important;
   background: linear-gradient(180deg, #4b3622, #38271a) !important;
   box-shadow: 0 0 0 4px #1e150c, 0 0 0 100vmax rgba(26,18,10,.6), 0 26px 60px rgba(0,0,0,.7) !important; }
 #locker.uk-cab .ph { display: flex; align-items: center; gap: 12px; } #locker.uk-cab .ph .grow { flex: 1; }
@@ -174,7 +174,7 @@ const CSS2 = `
 #title .menu button { font-family: "Fraunces", Georgia, serif; font-weight: 900; letter-spacing: .5px; border-radius: 14px; color: #f4e7c8;
   background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 6px, rgba(0,0,0,.1) 6px 7px), linear-gradient(180deg, #856341, #5c452e); box-shadow: inset 0 2px 0 rgba(255,220,170,.25), inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #1e160f, 0 8px 16px rgba(0,0,0,.45); }
 #title .menu #playbtn { color: #2b2015; background: #93bf3f; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #557521, 0 8px 16px rgba(0,0,0,.45); }
-#claim .cbox.uk-cab { border: 0; border-radius: 22px; overflow: visible; margin-top: 7vh;
+#claim .cbox.uk-cab { border: 0; border-radius: 22px; overflow: visible; margin-top: calc(7 * var(--vh));
   background: linear-gradient(180deg, #4b3622, #38271a);
   box-shadow: 0 0 0 4px #1e150c, 0 26px 60px rgba(0,0,0,.7), 0 0 60px rgba(160,220,90,.25); }
 #claim .cbox.uk-cab .ck { color: #b8e070;  }

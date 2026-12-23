@@ -45,7 +45,7 @@ import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
-import { makeShell } from './menu_shell.js';
+import { makeShell, UZ } from './menu_shell.js';
 import { cosSource } from './cos_drops.js';
 import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import MAP_PINS from './map_pins.json';
@@ -323,9 +323,35 @@ function modelThumb(kind, name) {
     const R = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), U = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); let hw = 1, hh = 1;
     for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(ctr); hw = Math.max(hw, Math.abs(p.dot(R))); hh = Math.max(hh, Math.abs(p.dot(U))); }
     const k = Math.max(hw / (TW / TH), hh) * 1.12; cam.left = -k * TW / TH; cam.right = k * TW / TH; cam.top = k; cam.bottom = -k; cam.updateProjectionMatrix();
-    thR.render(sc, cam); url = thR.domElement.toDataURL('image/png');
+    thR.setSize(TW, TH, false); studio.on(Math.atan2(dir.x, dir.z) - 0.2); UNI.litTint.value.set(1.08, 1.0, 0.88, 1.2); thR.render(sc, cam); studio.off(); url = thR.domElement.toDataURL('image/png');
   } catch (e) { url = ''; }
   iconCache.set(key, url); return url;
+}
+// (NOTES 416) the gun on the mod bench: the real model, lit from the lamp over the bench, turning slowly; drag it to look at it yourself.
+// Drawn by the thumbnails' renderer and copied to the page's own canvas, only while the bench is open.
+const gunTT = { name: '', sc: null, cam: null, r: [1, 1, 1], yaw: 0, pitch: 0.16, t: 0, drag: null, idle: 9, bad: '' };
+function tickBenchGun(dt) {
+  if (!modBench.isOpen() || !game || !game.vm) return; const cv = document.querySelector('#mb canvas[data-gun3d]'); if (!cv) return;
+  const G = gunTT, name = cv.dataset.gun3d; if (G.bad === name) return;
+  if (!cv._tt) { cv._tt = 1; cv.addEventListener('pointerdown', (e) => { G.drag = [e.clientX, e.clientY, G.yaw, G.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', (e) => { if (!G.drag) return; G.yaw = G.drag[2] + (e.clientX - G.drag[0]) * 0.008; G.pitch = Math.max(-0.5, Math.min(0.9, G.drag[3] + (e.clientY - G.drag[1]) * 0.005)); G.idle = 0; });
+    const up = () => { G.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
+  try {
+    if (G.name !== name) {
+      const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0) throw new Error('no gun');
+      const obj = game.vm.constructor.displayModel(game, def, 0, null, false, true); G.sc = new THREE.Scene(); G.piv = new THREE.Group(); G.sc.add(G.piv); G.piv.add(obj); obj.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(obj), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); obj.position.sub(c); G.r = [z.x / 2, z.y / 2, z.z / 2];
+      G.cam = G.cam || new THREE.PerspectiveCamera(16, 2, 1, 4000); if (G.name) G.yaw = 0; G.name = name; G.pitch = 0.16; G.t = 0; G.idle = 9;
+    }
+    const pr = Math.min(devicePixelRatio || 1, 2) * UZ.z, W = Math.max(8, Math.min(1800, Math.round(cv.clientWidth * pr))), H = Math.max(8, Math.min(900, Math.round(cv.clientHeight * pr))); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (!thR) modelThumb('gun', name); if (!thR) return;
+    if (!G.drag) { G.idle += dt; if (G.idle > 4) { G.t += dt; const want = Math.sin(G.t * 0.45) * 0.42; G.yaw += (want - G.yaw) * Math.min(1, dt * 1.6); G.pitch += (0.16 - G.pitch) * Math.min(1, dt * 1.6); } }
+    // big enough to fill the bench side-on, whatever its shape; it never grows past the frame as it turns
+    const [x, y, z] = G.r, cam = G.cam, asp = W / H, t = Math.tan(8 * Math.PI / 180), half = Math.max((y * 1.02 + x * 0.25) * 1.16, Math.hypot(z, x * 0.6) * 1.1 / asp), D = half / t + x;
+    cam.aspect = asp; cam.position.set(Math.cos(G.pitch) * D, Math.sin(G.pitch) * D, 0); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); G.piv.rotation.y = G.yaw + 0.12;
+    const s0 = thR.getSize(new THREE.Vector2()); thR.setSize(W, H, false); studio.on(Math.PI / 2 - 0.2); UNI.litTint.value.set(1.12, 1.0, 0.84, 1.22); UNI.shadowTint.value.set(0.74, 0.6, 0.5, 1.05);
+    thR.render(G.sc, cam); studio.off(); const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(thR.domElement, 0, 0); thR.setSize(s0.x, s0.y, false);
+  } catch (e) { studio.off(); G.bad = name; console.warn(e); cv.outerHTML = `<img src="${modelThumb('gun', name)}" alt="">`; }
 }
 const hexOf = (n) => '#' + n.toString(16).padStart(6, '0');
 const kindOf = (name) => { const u = game && game.data.upgrades.find((x) => x.name === name); return u ? (u.gun ? 'workbench modifier' : u.cls ? 'class buff' : 'buff') : 'buff'; };
@@ -563,7 +589,7 @@ function recordsWire(el, rerender) {
   el.querySelectorAll('[data-rt]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); recTab = t.dataset.rt; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
   el.querySelectorAll('[data-chf]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); chFilter = b.dataset.chf; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
   el.querySelectorAll('[data-goch]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); recTab = 'challenges'; chFilter = 'open'; rerender(); audio.play('S_UISelect', 0.5); }; });
-  if (recTab === 'ranks') { const sc = el.querySelector('.vp-scroll'), nx = el.querySelector('.rl.next'); if (sc && nx && !sc.scrollTop) sc.scrollTop = Math.max(0, nx.getBoundingClientRect().top - sc.getBoundingClientRect().top - 200); }   // open on the rank you are working toward
+  if (recTab === 'ranks') { const sc = el.querySelector('.vp-scroll'), nx = el.querySelector('.rl.next'); if (sc && nx && !sc.scrollTop) sc.scrollTop = Math.max(0, (nx.getBoundingClientRect().top - sc.getBoundingClientRect().top) / UZ.z - 200); }   // open on the rank you are working toward
   el.querySelectorAll('.rc-claim').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const M = Meta.claim(b.dataset.claim); if (M) { showClaim([M]); rerender(); } }; });
   const all = el.querySelector('#rclaimall'); if (all) all.onclick = (e) => { e.stopPropagation(); const L = Meta.claimAll(); if (L.length) showClaim(L); rerender(); };
 }
@@ -704,8 +730,8 @@ function tickLocker(dt) {
   // (NOTES 402) a slider asks for a new figure on every step of a drag: one is built at a time, with room to draw between
   lockDirtyT -= dt; if (lockDirty && lockDirtyT <= 0) { lockDirty = false; const t0 = performance.now(); lockerRebuild(); lockDirtyT = Math.min(0.12, (performance.now() - t0) / 1000 * 1.5); }
   // it stands on the round stand in the picture behind, whatever the shape of the window, drawn at the screen's own sharpness
-  const vw = innerWidth, vh = innerHeight, cov = Math.max(vw / 1920, vh / 1080), px = vw / 2 + (PED[0] - 0.5) * 1920 * cov, py = vh / 2 + (PED[1] - 0.5) * 1080 * cov, top = creating ? 60 : 96, H = Math.round(vh - top), W = Math.round(Math.min(H * 0.95, px * 2)), pr = Math.min(devicePixelRatio || 1, 2);
-  { const st = lockCanvas.style, sig = [W, H, px, top, pr].join(); if (sig !== lockCanvas._sig || lockCanvas.width !== Math.floor(W * pr)) { lockCanvas._sig = sig; lockR.setPixelRatio(pr); lockR.setSize(W, H, false); st.width = W + 'px'; st.height = H + 'px'; st.left = px - W / 2 + 'px'; st.top = top + 'px'; lockCam.aspect = W / H; lockCam.updateProjectionMatrix(); } }
+  const vw = innerWidth, vh = innerHeight, cov = Math.max(vw / 1920, vh / 1080), px = vw / 2 + (PED[0] - 0.5) * 1920 * cov, py = vh / 2 + (PED[1] - 0.5) * 1080 * cov, top = Math.round((creating ? 60 : 96) * UZ.z), H = Math.round(vh - top), W = Math.round(Math.min(H * 0.95, px * 2)), pr = Math.min(devicePixelRatio || 1, 2);
+  { const st = lockCanvas.style, sig = [W, H, px, top, pr, UZ.z].join(); if (sig !== lockCanvas._sig || lockCanvas.width !== Math.floor(W * pr)) { lockCanvas._sig = sig; lockR.setPixelRatio(pr); lockR.setSize(W, H, false); st.width = W / UZ.z + 'px'; st.height = H / UZ.z + 'px'; st.left = (px - W / 2) / UZ.z + 'px'; st.top = top / UZ.z + 'px'; lockCam.aspect = W / H; lockCam.updateProjectionMatrix(); } }
   lockT += dt; lockChar.rotation.y = lockSpin + Math.sin(lockT * 0.4) * 0.12;
   { const held = lockChar.userData.rig.held; animateCharacter(lockChar, lockT, 0, { preview: true, rest: !held }); if (held) poseHeld(lockChar, 0, 0, true); }
   // the camera stands back for the body and the clothes and comes in for the face and the hair; it keeps its distance while a slider moves
@@ -1494,7 +1520,7 @@ function hubHide(k) {
 function hubGo(kind) {
   if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
   if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockerRebuild(); locker.style.display = 'block'; renderLocker(); }
-  else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += sel.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.35; }); }   // open on the level that is next
+  else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += (sel.getBoundingClientRect().top - box.getBoundingClientRect().top) / UZ.z - box.clientHeight * 0.35; }); }   // open on the level that is next
   else if (kind === 'mods') modBench.show(() => { if (game) game.player.recompute(); });   // the Mutation Bench (mods_ui.js)
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
   else vui.show(kind);
@@ -1602,7 +1628,7 @@ function frame(now) {
   perfTick((now - last) / 1000); newsTick(Math.min(0.1, (now - last) / 1000));
   last = now;
   if (game && !game.built) return;   // (NOTES 206) a game still being built behind the loading screen is not run or drawn
-  tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt);
+  tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt); tickBenchGun(dt);
   if (rangeUI && mode !== 'title') rangeUI.tick(dt);
   if (game && !game.openCraft) game.openCraft = (blade) => craft.show(blade);
   if (game && !game.openPress) game.openPress = () => press.show();

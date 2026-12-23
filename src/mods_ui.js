@@ -18,7 +18,7 @@ import { ukInject, ukCorners, ukLock, ukSpore, ukRing, ukGnome, ukIvy, clsArt } 
 const CSS = `
 #mb { display: none; position: fixed; inset: 0; z-index: 8; background: radial-gradient(80% 70% at 50% 40%, rgba(20,40,30,.55), rgba(6,10,8,.88)); cursor: default; align-items: center; justify-content: center; }
 #mb.on { display: flex; }
-#mb .uk-cab { --acc: #8affc1; width: min(1220px, 92vw); height: min(830px, 90vh); display: flex; flex-direction: column; gap: 12px; }
+#mb .uk-cab { --acc: #8affc1; width: min(1220px, calc(92 * var(--vw))); height: min(830px, calc(90 * var(--vh))); display: flex; flex-direction: column; gap: 12px; }
 #mb header { display: flex; align-items: center; gap: 16px; }
 #mb header .grow { flex: 1; }
 #mb .jar { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 30px; background: rgba(26,18,10,.6); box-shadow: inset 0 0 0 1.5px rgba(138,255,193,.35), 0 0 18px rgba(138,255,193,.15); }
@@ -149,7 +149,7 @@ const CSS = `
 #mb .tag.unk b { color: #b7976d; font-size: 16px; }
 #mb .tag.unk p { font-size: 13px; color: #ab8054; }
 #mb .note { font-size: 14px; color: #b8a888; margin: 10px 2px 4px; line-height: 1.4; }
-@media (max-width: 900px) { #mb .uk-cab { height: 100vh; width: 100vw; border-radius: 0; } #mb .body { grid-template-columns: 1fr; overflow: auto; } #mb .rack { flex-direction: row; overflow-x: auto; } #mb .it { min-width: 200px; } #mb .rack h3 { display: none; } #mb .stage { grid-template-columns: 1fr; } #mb .rail { grid-template-columns: repeat(4, 1fr); } #mb .uk-sign h1 { font-size: 17px; } #mb header { gap: 6px; } #mb .jar small, #mb .uk-sign .uk-nail { display: none; } #mb .scol .uk-btn .w { display: none; } #mb .scol .uk-btn { font-size: 12px; padding: 6px 2px; } #mb .rail { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px; padding: 8px; } }
+@media (max-width: 900px) { #mb .uk-cab { height: calc(100 * var(--vh)); width: calc(100 * var(--vw)); border-radius: 0; } #mb .body { grid-template-columns: 1fr; overflow: auto; } #mb .rack { flex-direction: row; overflow-x: auto; } #mb .it { min-width: 200px; } #mb .rack h3 { display: none; } #mb .stage { grid-template-columns: 1fr; } #mb .rail { grid-template-columns: repeat(4, 1fr); } #mb .uk-sign h1 { font-size: 17px; } #mb header { gap: 6px; } #mb .jar small, #mb .uk-sign .uk-nail { display: none; } #mb .scol .uk-btn .w { display: none; } #mb .scol .uk-btn { font-size: 12px; padding: 6px 2px; } #mb .rail { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px; padding: 8px; } }
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -180,40 +180,42 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     // working on lies on the bench with its sockets, and the jar you pick up is written out on the sheet under it.
     let h = '<div class="uk-cab bn"><div class="body">';
     // ---- the rack
-    h += `<div class="rack gkwood"><div class="rtabs"><button class="${me ? '' : 'on'}" data-gun="${esc((Meta.loadout() || G)[0])}">Guns</button>${Meta.classOpen('mage') ? `<button class="${me ? 'on' : ''}" data-gun="@spells">Spells</button>` : ''}</div>`;
+    h += `<div class="rack gkwood"><div class="rtabs"><button class="${me ? '' : 'on'}" data-gun="${esc((Meta.loadout() || G)[0])}">Guns</button>${Meta.classOpen('mage') ? `<button class="${me ? 'on' : ''}" data-gun="@spells">Spells</button>` : ''}</div><div class="rlist">`;
     if (me) {   // (NOTES 269) every unlocked class, each with its own character and spell mods
     h += `<h3>The Mage's spells</h3><div class="it on" data-gun="@spells" tabindex="0" style="--c:${K.hex}"><div class="pic">${clsArt(K.id, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${fitted.length}/${cap} spell mods</small></div></div>`;
     } else { const LO = Meta.loadout(), GS = LO.filter((g) => G.includes(g)).concat(G.filter((g) => !LO.includes(g)));   // what you carry first
     for (const g of GS) {
       if (g === GS[0]) h += '<h3>In your loadout</h3>'; else if (GS.indexOf(g) === LO.length) h += '<h3>Your other guns</h3>';
       const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length + Meta.hybridsOf(g).length;   // hybrids hold slots (NOTES 301, 313)
-      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}  -  ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
+      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}, ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
     }
+    h += '</div>';
     if (!me) { const PR = Meta.presets(cls);   /* (NOTES 265) three presets for this class */
-      h += `<div class="pres"><h3>Loadout sets</h3>${PR.map((P, i) => `<div class="pre${P ? '' : ' none'}" title="${P ? esc(`${P.guns.join(' + ')}, their mods${P.jw && P.jw.length ? ` and ${P.jw.length} pieces of jewelry` : ''}`) : 'Empty'}"><b>${i + 1}</b><small>${P ? esc(P.guns.join(' + ')) : 'Empty'}</small><button data-psave="${i}" title="Save your loadout guns, their mods and keystones, and the jewelry you have on">Save</button><button data-pload="${i}" ${P ? '' : 'disabled'}>Load</button></div>`).join('')}</div>`; }
-    h += '</div><div class="main"><div class="fitcol">';
+      h += `<div class="pres"><h3>Loadout sets</h3>${PR.map((P, i) => `<div class="pre${P ? '' : ' none'}" title="${P ? esc(`${P.guns.join(' + ')}, their mods${P.jw && P.jw.length ? ` and ${P.jw.length} pieces of jewelry` : ''}`) : 'Empty'}"><b>${i + 1}</b>${P ? `<span class="pg">${P.guns.slice(0, 2).map(pic).join('')}</span>` : '<small>Empty</small>'}<button data-psave="${i}" title="Save your loadout guns, their mods and keystones, and the jewelry you have on">Save</button>${P ? `<button data-pload="${i}">Load</button>` : ''}</div>`).join('')}</div>`; }
+    h += '</div><div class="main">';
     const col = me ? K.hex : (W && RARITY_HEX[W.rarity]) || '#f2e8d5', kid = me ? '' : Meta.keyOn(gun), keyOpen = !me && I.level >= KEY_AT, owns = (id) => Meta.modLevel(id) > 0;
     const all = LIST.concat(me ? [] : KEY_MODS), isKey = (id) => !me && KEY_MODS.some((m) => m.id === id);
     if (!all.some((m) => m.id === msel) || !owns(msel)) msel = fitted.find(Boolean) || (LIST.find((m) => owns(m.id)) || {}).id || '';
     // ---- the bench: the gun, its level and its damage, and a socket for every mod it can take
-    h += `<div class="bn-gun gkwood" style="--c:${col}"><div class="bn-art">${me ? clsArt(K.id, 118) : pic(gun)}</div><div class="nm">`;
-    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'Class lv', { col: '#7fd3ff', size: 74 })}<div><h2 class="gkf">${esc(K.name)}${sp ? ' spells' : ''}</h2><div class="sub">${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
-    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'Gun lv', { top, size: 74 })}<div><h2 class="gkf">${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}, ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage, ${top ? 'top level' : `${fmt(Math.ceil(I.span - I.into))} XP to level ${I.level + 1}`}</div>${(() => { const F = sheet && sheet(gun); if (!F) return ''; const v = Math.round(F.dps);   /* (NOTES 278) the live damage figure */
+    h += `<div class="bn-gun gkwood" style="--c:${col}"><div class="nm">`;
+    if (me) h += `${ukRing(CL.span ? CL.into / CL.span : 1, CL.level, 'Class lv', { col: '#7fd3ff', size: 86 })}<div><h2 class="gkf">${esc(K.name)}${sp ? ' spells' : ''}</h2><div class="sub">${CL.span ? `${Math.round(100 * CL.into / CL.span)}% to level ${CL.level + 1}` : 'Top level'}</div></div>`;
+    else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'Gun lv', { top, size: 86 })}<div><h2 class="gkf">${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}, ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage, ${top ? 'top level' : `${fmt(Math.ceil(I.span - I.into))} XP to level ${I.level + 1}`}</div></div>${(() => { const F = sheet && sheet(gun); if (!F) return ''; const v = Math.round(F.dps);   /* (NOTES 278) the live damage figure */
       if (lastDps[gun] !== undefined && lastDps[gun] !== v && lastDps[gun] > 0) dDps[gun] = v / lastDps[gun] - 1; lastDps[gun] = v; const d = dDps[gun];
-      return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class and your jewelry. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b class="gkf">${fmt(v)}</b><span>damage a second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}</div>`; })()}</div>`;
-    h += '</div><div class="rail">';
+      return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class and your jewelry. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b class="gkf">${fmt(v)}</b><span>damage a second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}</div>`; })()}`;
+    h += `</div><div class="bn-art">${me ? clsArt(K.id, 260) : `<canvas data-gun3d="${esc(gun)}"></canvas>`}</div><div class="rail">`;
+    // an empty socket takes the mod in your hand
+    const put0 = msel && !isKey(msel) && !fitted.includes(msel) && !(!me && Meta.modBlocked(gun, msel)) ? msel : '', putK = msel && isKey(msel) && kid !== msel ? msel : '', nameOf = (id) => esc((all.find((m) => m.id === id) || {}).name || '');
     const HyL = !me && !sp ? Meta.hybridsOf(gun) : [], o0 = HyL.length;   // (NOTES 301, 313) hybrids hold the first sockets for good
     for (let i = 0; i < AT.length; i++) {
       if (i < o0) { const Hy = HyL[i]; h += `<div class="bsk hyb" title="A hybrid, bound here for good. ${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}"><i class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</i><b>Hybrid ${Hy.lv}</b></div>`; }
       else if (i >= cap) h += `<div class="bsk lock" title="Opens at ${me ? 'class' : 'gun'} level ${AT[i]}"><i>${ukLock('#a8936e')}</i><b>Level ${AT[i]}</b></div>`;
       else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), bad = !me && modNote(id, W); h += `<div class="bsk full${msel === id ? ' sel' : ''}" data-sel="${id}" title="${esc(modLine(id, lv, W))}"><i>${modArt(id, { glow: false })}</i><b>${esc(M.name)}</b><button data-fit="${id}" title="Take it off">&times;</button>${bad ? '<u title="Does nothing on this gun">!</u>' : ''}</div>`; }
-      else h += '<div class="bsk empty" title="Pick a jar and equip it"><i>+</i><b>Empty</b></div>';
+      else h += `<div class="bsk empty" ${put0 ? `data-fit="${put0}" title="Equip ${nameOf(put0)} here"` : 'title="Pick a jar and equip it"'}><i>+</i><b>Empty</b></div>`;
     }
     if (!me) { const KM = kid && modOf(kid);   // (NOTES 260) the keystone socket: one per gun, from gun level KEY_AT
-      h += KM ? `<div class="bsk key full${msel === kid ? ' sel' : ''}" data-sel="${kid}" title="${esc(modLine(kid, 1, W))}"><i>${modArt(kid, { glow: false })}</i><b>${esc(KM.name)}</b><button data-key="${kid}" title="Take it out">&times;</button></div>` : keyOpen ? '<div class="bsk key empty" title="A keystone changes how the gun works, at a cost. Champions and bosses drop them."><i>+</i><b>Keystone</b></div>' : `<div class="bsk key lock" title="The keystone socket opens at gun level ${KEY_AT}. A keystone changes how the gun works, at a cost."><i>${ukLock('#a8936e')}</i><b>Level ${KEY_AT}</b></div>`; }
-    h += '</div>';
-    if (!sp) h += xpBallRow({ gun });
+      h += KM ? `<div class="bsk key full${msel === kid ? ' sel' : ''}" data-sel="${kid}" title="${esc(modLine(kid, 1, W))}"><i>${modArt(kid, { glow: false })}</i><b>${esc(KM.name)}</b><button data-key="${kid}" title="Take it out">&times;</button></div>` : keyOpen ? `<div class="bsk key empty" ${putK ? `data-key="${putK}"` : ''} title="${putK ? `Set ${nameOf(putK)} here` : 'A keystone changes how the gun works, at a cost. Champions and bosses drop them.'}"><i>+</i><b>Keystone</b></div>` : `<div class="bsk key lock" title="The keystone socket opens at gun level ${KEY_AT}. A keystone changes how the gun works, at a cost."><i>${ukLock('#a8936e')}</i><b>Level ${KEY_AT}</b></div>`; }
+    h += `</div><div class="bn-low ${me ? 'one' : ''}"><div class="bn-sigs">`;
     if (!me) {
       const sg = SIG[gun.replace(/^Legendary /, '')], ev = Meta.gunEvolved(gun) || sigCore(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
       const AFF_MODS = { Damage: ['dmg', 'heavy'], CritDamage: ['critx'], CritChance: ['crit'], Multishot: ['split'], MagSize: ['mag', 'drum'], ReloadSpeed: ['reload', 'light'], Ricochet: ['bounce'], Pierce: ['pierce'], HeadshotDamage: ['head'], ExplosionRadius: ['range'], }, xk = {};
@@ -229,23 +231,24 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
         for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const D = duoOf(els[i], els[j]); if (D) cards.push({ R: D, els: [D.a, D.b], off: !fus, why: `Works once level ${UNLOCK_AT.fusion} is cleared` }); }
         for (const c of cards) h += `<div class="bn-sig${c.off ? '' : ' on'}"><b>${c.els.map((e) => modArt(e, { glow: false })).join('')}${esc(c.R.name)}</b><span>${esc(c.R.desc)}${c.off ? ` ${esc(c.why)}.` : ''}</span></div>`;
       }
-    } else likes = new Map();
-    h += '</div>';
+    } else { likes = new Map(); h += '<div class="bn-sig on"><b>Spell mods</b><span>Each of these changes one of the Mage’s own spells. They drop only while you play as the Mage.</span></div>'; }
+    h += `</div>${sp ? '' : xpBallRow({ gun })}</div></div>`;
+    let sheetH = '';
     // ---- the sheet: the mod you picked up, in words, and what you can do with it
     { const id = msel, M = id && all.find((m) => m.id === id);
-      h += '<div class="bn-sheet gkpaper">';
-      if (!M) h += '<p class="bn-none">No mods yet. Any enemy can drop one. Elites and bosses drop more.</p>';
+      let q = '<div class="bn-sheet gkpaper">';
+      if (!M) q += '<p class="bn-none">No mods yet. Any enemy can drop one. Elites and bosses drop more.</p>';
       else if (isKey(id)) { const on = kid === id, kn = keyNote(id, W), homes = Meta.keyHomes ? Meta.keyHomes(id) : [];
-        h += `<header>${modArt(id, { glow: false })}<div><h2 class="gkf">${esc(M.name)}</h2><small>Keystone, one to a gun${homes.length ? `. On ${homes.map(esc).join(', ')}` : ''}</small></div></header><p>${esc(modLine(id, 1, W))}</p>${kn ? `<p class="bad">Does nothing on this gun. ${esc(kn)}</p>` : ''}<footer><button class="gkb ${on ? '' : 'red'}" data-key="${id}" ${keyOpen ? '' : 'disabled'}>${on ? 'Take it out' : keyOpen ? 'Set it in this gun' : `Opens at gun level ${KEY_AT}`}</button></footer>`; }
+        q += `<header>${modArt(id, { glow: false })}<div><h2 class="gkf">${esc(M.name)}</h2><small>Keystone, one to a gun${homes.length ? `. On ${homes.map(esc).join(', ')}` : ''}</small></div></header><p>${esc(modLine(id, 1, W))}</p>${kn ? `<p class="bad">Does nothing on this gun. ${esc(kn)}</p>` : ''}<footer><button class="gkb ${on ? '' : 'red'}" data-key="${id}" ${keyOpen ? '' : 'disabled'}>${on ? 'Take it out' : keyOpen ? 'Set it in this gun' : `Opens at gun level ${KEY_AT}`}</button></footer>`; }
       else { const lv = Meta.modLevel(id), on = fitted.includes(id), max = lv >= MOD_MAX, c = modCostOf(id, lv), can = !max && Meta.spores() >= c, spare = Meta.modSpare(id), home = !me && !on ? Meta.modHome(id, gun) : null, blk = !me && !on ? Meta.modBlocked(gun, id) : null, homes = me ? [] : Meta.modHomes(id).filter((x) => x !== gun), nouse = me ? '' : modNote(id, W), full = !on && fitted.filter(Boolean).length + o0 >= cap;
-        h += `<header>${modArt(id, { glow: false })}<div><h2 class="gkf">${esc(M.name)}</h2><small>Rank ${lv} of ${MOD_MAX}${homes.length ? `. Also on ${homes.map(esc).join(', ')}` : ''}</small><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}</div></div></header>`;
-        h += `<p>${esc(modLine(id, lv, W))}</p>${max ? '' : `<p class="nx">Next rank: ${esc(modLine(id, lv + 1, W))}</p>`}${likes.has(id) ? `<p class="lk">This gun gets more from it${likes.get(id) > 1 ? ` (x${likes.get(id)})` : ''}.</p>` : ''}${nouse ? `<p class="bad">Does nothing on this gun. ${esc(nouse)}</p>` : ''}`;
-        h += `<footer><button class="gkb ${on ? '' : 'red'}" data-fit="${id}" ${blk || full ? 'disabled' : ''} title="${blk ? 'Every copy is on a gun in your loadout. Take one off first, or find another copy.' : home ? `Every copy is in use. Equipping it here takes it off ${esc(home)}.` : ''}">${on ? 'Take it off' : full ? 'No free socket' : blk ? 'All in use' : home ? `Move from ${esc(home)}` : nouse ? 'Equip anyway' : 'Equip'}</button><button class="gkb green" data-up="${id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `Rank up ${ukSpore(17)} ${fmt(c)}`}</button></footer>`;
-        if (on && !me && Meta.canTwin(gun, id)) h += `<button class="rec" data-twin="${id}" title="Your Echo Crystal lets a mod sit twice on a gun.">Equip it a second time</button>`;
-        if (spare) h += `<button class="rec" data-rec="${id}">Recycle a spare copy for ${RECYCLE} spores (${spare} spare)</button>`; }
-      h += '</div>'; }
+        q += `<header>${modArt(id, { glow: false })}<div><h2 class="gkf">${esc(M.name)}</h2><small>Rank ${lv} of ${MOD_MAX}${homes.length ? `. Also on ${homes.map(esc).join(', ')}` : ''}</small><div class="rk">${Array.from({ length: MOD_MAX }, (_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('')}</div></div></header>`;
+        q += `<p>${esc(modLine(id, lv, W))}</p>${max ? '' : `<p class="nx">Next rank: ${esc(modLine(id, lv + 1, W))}</p>`}${likes.has(id) ? `<p class="lk">This gun gets more from it${likes.get(id) > 1 ? ` (x${likes.get(id)})` : ''}.</p>` : ''}${nouse ? `<p class="bad">Does nothing on this gun. ${esc(nouse)}</p>` : ''}`;
+        q += `<footer><button class="gkb ${on ? '' : 'red'}" data-fit="${id}" ${blk || full ? 'disabled' : ''} title="${blk ? 'Every copy is on a gun in your loadout. Take one off first, or find another copy.' : home ? `Every copy is in use. Equipping it here takes it off ${esc(home)}.` : ''}">${on ? 'Take it off' : full ? 'No free socket' : blk ? 'All in use' : home ? `Move from ${esc(home)}` : nouse ? 'Equip anyway' : 'Equip'}</button><button class="gkb green" data-up="${id}" ${can ? '' : 'disabled'}>${max ? 'Top rank' : `Rank up ${ukSpore(17)} ${fmt(c)}`}</button></footer>`;
+        if (on && !me && Meta.canTwin(gun, id)) q += `<button class="rec" data-twin="${id}" title="Your Echo Crystal lets a mod sit twice on a gun.">Equip it a second time</button>`;
+        if (spare) q += `<button class="rec" data-rec="${id}">Recycle a spare copy for ${RECYCLE} spores (${spare} spare)</button>`; }
+      q += '</div>'; sheetH = q; }
     // ---- the shelves: a jar for every mod, by kind; the ones on this gun first
-    h += '</div><div class="drawer">';
+    h += '<div class="bn-side">';
     const fams = sp ? ['Spell'] : FAMS_GUN, tabs = sp ? [] : fams.concat(['Keystone']);
     if (!tabs.includes(famSel)) famSel = '';
     h += `<div class="fchips">${tabs.length ? ['', ...tabs].map((F) => `<button class="${famSel === F ? 'on' : ''}" data-fam="${F}">${F || 'All'}</button>`).join('') : ''}<span>${owned.length} of ${LIST.length} found</span></div>`;
@@ -255,9 +258,9 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       return `<button class="jr ${on ? 'on' : ''} ${lv ? '' : 'none'} ${msel === M.id ? 'sel' : ''} ${key ? 'ky' : ''} ${nouse ? 'nouse' : ''}" ${lv ? `data-sel="${M.id}"` : 'disabled'} title="${lv ? esc(modLine(M.id, lv, W)) : found ? 'You own none now. Find another copy.' : 'Not found yet'}"><span class="gl">${found ? modArt(M.id, { glow: false }) : '<em>?</em>'}</span><b>${found ? esc(M.name) : '???'}</b>${lv ? (key ? '<small>Keystone</small>' : `<small><i style="width:${100 * lv / MOD_MAX}%"></i></small>`) : '<small class="no"></small>'}${on ? '<u class="eq">On</u>' : likes.has(M.id) && lv ? '<u class="lk" title="This gun gets more from it">+</u>' : ''}${lv && !key ? `<u class="lv">${lv}</u>` : ''}</button>`; };
     if (famSel !== 'Keystone') for (const M of LIST.filter((q) => fams.includes(MOD_FAMILY(q.id)) && (!famSel || MOD_FAMILY(q.id) === famSel)).sort((a, b) => rank(a) - rank(b))) { if (!owns(M.id) && !Meta.modFound(M.id)) { lost++; deep[modRegion(M.id)]++; } jars.push(jar(M, false)); }
     if (!me && (!famSel || famSel === 'Keystone')) for (const M of KEY_MODS.slice().sort((a, b) => (owns(b.id) ? 1 : 0) - (owns(a.id) ? 1 : 0))) jars.push(jar(M, true));
-    h += `<div class="jrs">${jars.join('')}</div>`;
+    h += `<div class="jrs">${jars.join('')}`;
     if (lost) h += `<p class="left">${lost} more to find. ${sp ? `They drop while you play the ${esc(K.name)}.` : 'Any enemy can drop one. Elites and bosses drop more.'} Where: ${deep.map((n, r) => (n ? `${n} ${r === 0 ? 'on any level' : r === 4 ? 'in the Rot' : `from ${REGION_NAME[r]} down`}` : '')).filter(Boolean).join(', ')}.</p>`;
-    h += `<p class="left">${me ? 'Each of these changes one of the Mage’s own spells. They drop only while you play as the Mage.' : 'A mod you own fits every gun at once. Double-click a jar to equip it.'}</p></div></div></div></div>`;
+    h += `</div>${sheetH}</div></div></div></div>`;
     void W; keepScroll(el, () => { el.innerHTML = h; }); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
   }
   el.addEventListener('click', (e) => {

@@ -4,7 +4,7 @@
 import { ukInject } from './ui_kit.js';
 const CSS = `
 #vpanel { background: radial-gradient(80% 70% at 50% 40%, rgba(26,18,10,.45), rgba(26,18,10,.8)); }
-#vpanel .vp-card.uk-cab { --acc: #9fd060; width: min(1220px, 92vw); height: min(790px, 88vh); border: 0; border-radius: 22px; overflow: visible; padding: 0;
+#vpanel .vp-card.uk-cab { --acc: #9fd060; width: min(1220px, calc(92 * var(--vw))); height: min(790px, calc(88 * var(--vh))); border: 0; border-radius: 22px; overflow: visible; padding: 0;
   background: linear-gradient(180deg, #4b3622, #38271a);
   box-shadow: 0 0 0 4px #1e150c, 0 26px 60px rgba(0,0,0,.7); }
 #vpanel .vp-card.k-shop { --acc: #e8a0c0; } #vpanel .vp-card.k-gunshop { --acc: #ff9a4a; } #vpanel .vp-card.k-lectern { --acc: #c0a0ff; } #vpanel .vp-card.k-trainer { --acc: #7fd3ff; } #vpanel .vp-card.k-records { --acc: #ffd24d; }
@@ -146,7 +146,7 @@ const CSS = `
 #vpanel .lxhy { display: flex; align-items: center; gap: 14px; } #vpanel .lxhy .pair { display: flex; align-items: center; } #vpanel .lxhy .pair .modart { width: 76px; height: 76px; }
 #vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #c8b0ff; font-style: normal; margin: 0 -4px; }
 #vpanel .lxhy b { display: block; font: 900 19px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhy span { color: #c8b0ff; font-size: 14px; }
-@media (max-width: 900px) { #vpanel .vp-card.uk-cab { width: 100vw; height: 100vh; border-radius: 0; } #vpanel .vp-card.uk-cab .vp-body { margin: 0 6px 6px; } }
+@media (max-width: 900px) { #vpanel .vp-card.uk-cab { width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); border-radius: 0; } #vpanel .vp-card.uk-cab .vp-body { margin: 0 6px 6px; } }
 /* the Training Yard: talent trees (NOTES 129) */
 #vpanel .ty { display: grid; grid-template-columns: 270px 1fr; flex: 1; width: 100%; height: 100%; min-height: 0; color: #f0e4c4; }
 #vpanel .tyside { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-right: 2px solid rgba(0,0,0,.35); background: radial-gradient(ellipse at 50% 10%, rgba(127,211,255,.10), rgba(0,0,0,0) 60%), rgba(0,0,0,.18); overflow-y: auto; min-height: 0; }

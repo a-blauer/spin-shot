@@ -2,13 +2,13 @@
 // a new lot after every level. They took the place of the character mods, of making jewelry and of the materials for it:
 // this is where health, armor and shield come from now, with one small odd rule on the better ones.
 //   A gnome wears rings by the finger: 2 fingers at class level 1, one more every second level, 8 at the most. A big ring
-//   takes two or three fingers. Earrings: 1, a second (the third goes through the nose) at class level 8, a third at the top.
+//   takes two or three fingers. Earrings: one to an ear, the second at class level 8 (NOTES 416: the nose ring is gone).
 //   A piece is { u: its own number, b: which one (JEWEL), p: the power of the level it came from (1 to 19), q: polish 0 to 2 }.
 //   The deeper it was found the stronger it is: a Rosehip Band gives 15 health from the first level and 30 from the last.
 import PICS from './jewel_pics.json';
-export const RING_MAX = 8, NECK_MAX = 3, P_TOP = 19;
-export const fingers = (clsLv) => Math.min(RING_MAX, 2 + Math.floor((Math.max(1, clsLv) - 1) / 2)), necks = (clsLv) => (clsLv >= 15 ? 3 : clsLv >= 8 ? 2 : 1);
-export const FINGER_AT = [1, 1, 3, 5, 7, 9, 11, 13], NECK_AT = [1, 8, 15];
+export const RING_MAX = 8, NECK_MAX = 2, P_TOP = 19;
+export const fingers = (clsLv) => Math.min(RING_MAX, 2 + Math.floor((Math.max(1, clsLv) - 1) / 2)), necks = (clsLv) => (clsLv >= 8 ? 2 : 1);
+export const FINGER_AT = [1, 1, 3, 5, 7, 9, 11, 13], NECK_AT = [1, 8];
 export const TIERS = [{ name: 'Plain', hex: '#d8c8a4' }, { name: 'Fine', hex: '#a8d060' }, { name: 'Charmed', hex: '#62c4ff' }, { name: 'Grand', hex: '#f2bb3c' }, { name: 'Royal', hex: '#ff7a4a' }], POLISH = ['', 'Polished', 'Flawless'], POLISH_K = [1, 1.12, 1.25];
 const J = (id, t, name, s, look, o = {}) => Object.assign({ id, k: id[0] === 'n' ? 'neck' : 'ring', f: id[1] === '2' ? 2 : id[1] === '3' ? 3 : 1, t, name, s, look }, o);
 const HP = (a, b) => ['MaxHealth', a, b], AR = (a, b) => ['Armor', a, b], SH = (a, b) => ['ShieldRegen', a, b];

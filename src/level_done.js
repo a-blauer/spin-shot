@@ -15,7 +15,7 @@ const CSS = `
 #lvdone .pay b { font-size: 12px; letter-spacing: .04em; color: #a8e070; }
 #lvdone .pay span { display: flex; justify-content: space-between; gap: 14px; padding: 4px 10px; border-radius: 8px; background: rgba(0,0,0,.25); }
 #lvdone .pay i { font-style: normal; color: #c8f08a; }
-#lvdone .uk-cab { width: min(860px, 92vw); display: flex; flex-direction: column; gap: 14px; padding: 26px 26px 22px; }
+#lvdone .uk-cab { width: min(860px, calc(92 * var(--vw))); display: flex; flex-direction: column; gap: 14px; padding: 26px 26px 22px; }
 #lvdone .top { display: flex; align-items: center; gap: 16px; }
 #lvdone .top .grow { flex: 1; }
 #lvdone .uk-sign h1 { font-size: 36px; }
@@ -42,7 +42,7 @@ const CSS = `
 #lvdone .cos { display: flex; flex-wrap: wrap; gap: 8px 16px; font: 700 16px "Nunito", sans-serif; color: #f6dcea; }
 #lvdone .cos span { display: flex; align-items: center; gap: 4px; }
 #lvdone .cos i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
-#lvdone .bed { max-height: 60vh; overflow: auto; }
+#lvdone .bed { max-height: calc(60 * var(--vh)); overflow: auto; }
 #lvdone .foot { display: flex; justify-content: flex-end; }
 #lvdone .legw { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 0 0 2px #ffcd5a, 0 0 18px rgba(255,190,70,.35); }
 #lvdone .legw img { width: 200px; filter: drop-shadow(0 0 12px rgba(255,190,70,.7)); }

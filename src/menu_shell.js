@@ -19,10 +19,14 @@ export const TAB_ICONS = {
 const CSS = `
 :root { --ink: #1e150c; --plum: #38271a; --plum2: #4b3622; --card: #46562c; --card2: #55406233; --cream: #fbeecf; --dim: #dccba6; --red: #cf3f2b; --gold: #f2bb3c; --green: #93bf3f; --sky: #62c4ff; }
 /* ---- where every window sits */
-body.hub { --hx: max(20px, calc(50vw - 830px)); --hy: 104px; --hb: 22px; }
+/* (NOTES 416) every window is laid out for one size of page (DW by DH) and the whole of it is drawn larger on a larger screen: --Z is how much,
+   --vw and --vh a hundredth of the window in the page's own pixels (a plain vw would be enlarged twice). --hw: half the width a page wants */
+:root { --Z: 1; --vw: 1vw; --vh: 1vh; }
+#shellbar, #shellnote, #vpanel, #mb, #lobby, #locker, #pause, #claim, #lvdone, #coop { zoom: var(--Z); }
+body.hub { --hw: 860px; --hx: max(20px, calc(50 * var(--vw) - var(--hw))); --hy: 104px; --hb: 22px; }
 #shell { display: none; position: fixed; inset: 0; z-index: 4; cursor: default; background: rgba(24,17,9,.62); backdrop-filter: blur(5px); }
 body.hub #shell { display: block; }
-#shellbar { display: none; position: fixed; z-index: 9; left: max(20px, calc(50vw - 830px)); right: max(20px, calc(50vw - 830px)); top: 16px; height: 74px; align-items: stretch; gap: 10px; font-family: "Nunito", sans-serif; cursor: default; }
+#shellbar { display: none; position: fixed; z-index: 9; left: max(20px, calc(50 * var(--vw) - 830px)); right: max(20px, calc(50 * var(--vw) - 830px)); top: 16px; height: 74px; align-items: stretch; gap: 10px; font-family: "Nunito", sans-serif; cursor: default; }
 body.hub #shellbar { display: flex; }
 #shellbar .tabs { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 4px; padding: 6px; border-radius: 20px; background: var(--ink); }
 #shellbar .tabs > kbd { align-self: center; flex: none; }
@@ -191,9 +195,9 @@ body.hub #pause .pbox.uk-cab { width: 100% !important; max-width: none !importan
 @media (max-width: 1100px) { #locker .ward { grid-template-columns: 210px 176px minmax(0, 1fr); gap: 10px; } } @media (max-width: 760px) { #locker .ward { display: flex; flex-direction: column; overflow-y: auto; } #locker .wfig { flex: none; height: 300px; } #locker .wslots { flex: none; flex-direction: row; overflow-x: auto; } #locker .wslots h3 { display: none; } #locker .lscroll { overflow: visible; flex: none; } }
 /* small windows: claims and prizes */
 #claim { background: rgba(24,17,9,.7); } #claim .cbox.uk-cab { background: linear-gradient(180deg, #4b3622, #38271a); box-shadow: 0 0 0 4px var(--ink); } #claim .cbox.uk-cab .ck { color: var(--gold); font: 900 16px "Nunito", sans-serif; } #claim .cbox.uk-cab .citem { background: var(--card); box-shadow: none; border: 0; border-radius: 16px; } #claim .cimg { background: rgba(24,17,9,.5); } #claim .cgrp h4 { font: 900 17px "Fraunces", serif; color: var(--cream); } #claim .cgrp h4::after { display: none; } #claim .cbox.uk-cab #cok { background: var(--red); color: var(--cream); box-shadow: inset 0 3px 0 rgba(255,255,255,.3), 0 5px 0 #7c2015; border-radius: 16px; font-size: 21px; padding: 12px 44px; } #claim .ctxt em { color: var(--dim); }
-#claim .cbox.uk-cab .chow { color: var(--dim); } #claim .cfoot { position: sticky; bottom: -5vh; margin: 14px -28px -24px; padding: 14px 0 20px; background: #38271a; border-radius: 0 0 24px 24px; } #claim .cfoot #cok { margin: 0 auto; }
+#claim .cbox.uk-cab .chow { color: var(--dim); } #claim .cfoot { position: sticky; bottom: calc(-5 * var(--vh)); margin: 14px -28px -24px; padding: 14px 0 20px; background: #38271a; border-radius: 0 0 24px 24px; } #claim .cfoot #cok { margin: 0 auto; }
 /* a level cleared: what you won on the left, what you found on the right, the way home always in view */
-#lvdone { background: rgba(24,17,9,.66); } #lvdone .uk-cab { width: min(1180px, 94vw); max-height: 94vh; overflow-y: auto; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 14px 16px; padding: 22px 24px 0; box-sizing: border-box; background: linear-gradient(180deg, #4b3622, #38271a); box-shadow: 0 0 0 4px var(--ink); }
+#lvdone { background: rgba(24,17,9,.66); } #lvdone .uk-cab { width: min(1180px, calc(94 * var(--vw))); max-height: calc(94 * var(--vh)); overflow-y: auto; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 14px 16px; padding: 22px 24px 0; box-sizing: border-box; background: linear-gradient(180deg, #4b3622, #38271a); box-shadow: 0 0 0 4px var(--ink); }
 #lvdone .top, #lvdone .foot { grid-column: 1 / -1; } #lvdone .row { grid-column: 1; grid-row: 2 / 4; display: flex; flex-direction: column; gap: 14px; } #lvdone .uk-cab > .bed { grid-column: 2; } #lvdone .bed { background: rgba(24,17,9,.42); border-radius: 18px; } #lvdone .row .bed { flex: 1; } #lvdone .ph { transform: none; box-shadow: none; border-radius: 18px; }
 #lvdone .uk-sign h1 { font-size: 42px; } #lvdone h3 { font: 900 17px "Fraunces", serif; color: var(--cream); } #lvdone h3::after { display: none; } #lvdone .kills { color: var(--dim); font-weight: 800; } #lvdone .pay b { color: var(--gold); font: 900 14px "Nunito", sans-serif; } #lvdone .pay span { background: var(--card); border-radius: 12px; padding: 6px 12px; font-weight: 700; }
 #lvdone .foot { position: sticky; bottom: 0; margin: 0 -24px; padding: 14px 24px 18px; background: var(--ink); border-radius: 0 0 20px 20px; display: flex; justify-content: flex-end; } #lvdone .foot .uk-btn { background: var(--red); color: var(--cream); box-shadow: inset 0 3px 0 rgba(255,255,255,.3), 0 5px 0 #7c2015; border-radius: 16px; font-size: 21px !important; padding: 12px 34px !important; }
@@ -208,6 +212,11 @@ body.hub #pause .pbox.uk-cab { width: 100% !important; max-width: none !importan
 @media (max-width: 860px) { body.hub { --hx: 6px; --hy: 66px; --hb: 6px; } #shellbar { left: 6px; right: 6px; top: 6px; height: 54px; gap: 5px; } #shellbar .tb1 span { display: none; } #shellbar .tabs { overflow-x: auto; } #shellbar .tb1 { min-width: 40px; } #lobby.uk-cab.lv { padding: 10px 10px 0; } #lobby.uk-cab main { display: flex !important; flex-direction: column; overflow-y: auto !important; } #lobby.uk-cab main > section { overflow: visible !important; flex: none !important; } #lobby.uk-cab .lvreg { flex: none; height: 84px; } #lobby.uk-cab.lv .lvfeat { order: -1; } #lobby.uk-cab .lbfoot { margin: 0 -10px; padding: 10px; } #lobby.uk-cab .lbk span { display: none; } #lobby.uk-cab .lbstart { font-size: 20px !important; padding: 10px 26px; } }
 @media (prefers-reduced-motion: reduce) { #shellbar *, .uk-cab * { transition: none !important; } }
 `;
+// how much larger than the page's own size everything is drawn, from the window (NOTES 416)
+const DW = 1540, DH = 868;
+export const UZ = { z: 1 };
+function fitUI() { const z = UZ.z = Math.max(1, Math.min(3.2, Math.min(innerWidth / DW, innerHeight / DH))), S = document.documentElement.style; S.setProperty('--Z', z.toFixed(4)); S.setProperty('--vw', (innerWidth / z / 100).toFixed(4) + 'px'); S.setProperty('--vh', (innerHeight / z / 100).toFixed(4) + 'px'); }
+if (typeof window !== 'undefined') { fitUI(); addEventListener('resize', fitUI); }
 let el = null, bar = null, note = null, H = null, at = '', noteT = 0;
 export function menuCSS() { ukInject(); if (document.getElementById('menucss')) return; const s = document.createElement('style'); s.id = 'menucss'; s.textContent = CSS + GK; document.head.appendChild(s);
   new MutationObserver(() => { if (document.head.lastElementChild !== s) document.head.appendChild(s); }).observe(document.head, { childList: true }); }   // the windows add their own rules as they open: these stay last
@@ -232,5 +241,5 @@ function draw() {
   bar.querySelector('.x').onclick = (e) => { e.stopPropagation(); H.close(); };
 }
 addEventListener('click', () => { if (at) setTimeout(draw, 40); }, true);   // spores spent, rewards taken
-function show(id) { at = id; sig = ''; el.dataset.at = id; el.style.removeProperty('background-size'); el.style.removeProperty('background-position'); el._bz = ''; document.body.classList.add('hub'); draw(); }
+function show(id) { at = id; sig = ''; el.dataset.at = id; el.style.removeProperty('background-size'); el.style.removeProperty('background-position'); el._bz = ''; document.body.classList.add('hub'); document.body.dataset.hub = id; draw(); }
 function hide() { at = ''; if (el) { document.body.classList.remove('hub'); note.style.display = 'none'; } }
