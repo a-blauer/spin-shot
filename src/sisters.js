@@ -166,7 +166,7 @@ export class Sisters extends Fight {
   // up in the air, and down where you are. p: which, x, y
   m_leap0(M) { const [i, x, y] = M.p; this.take(M, i); M.d.mk = this.disc(x, y, 640, 1.5); this.loud('S_SwingBig', x, y, 0.8, 0.9); }
   m_leap(M) { const [i, x, y] = M.p, f = this.f[i], t = M.t; f.want.set(x, 0, y); f.hz = t < 0.25 ? 0.4 : 0.9; f.yhz = t > 1.25 ? 6 : 1.6; f.y = t < 0.25 ? -160 : t < 1.28 ? 1500 : 0; f.arm = t < 0.25 ? 'back' : t < 1.28 ? 'up' : 'down'; f.armHz = 3; f.bow = t < 0.25 ? 0.35 : t < 1.28 ? -0.15 : 0.4; if (t > 0.3 && t < 1.3) f.spinV = 9;
-    if (this.on(M, 1.5)) { this.thud(x, y, 640, i ? [0.6, 0.6, 0.65] : [0.5, 0.25, 0.3], 1.1); this.hitDisc(x, y, 640, 1.15, NAME[i], 900); this.wave(x, y, 0.45, 1250, 2300, NAME[i]); if (!i) for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, r = rnd(380, 620); this.thorn(x + Math.cos(a) * r, y + Math.sin(a) * r, rnd(200, 380)); } f.spent = 1.7; } if (t > 3.1) this.drop(M); }
+    if (this.on(M, 1.5)) { this.thud(x, y, 640, i ? [0.6, 0.6, 0.65] : [0.5, 0.25, 0.3], 1.1); this.hitDisc(x, y, 640, 1.15, NAME[i], 900); if (!i) for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, r = rnd(380, 620); this.thorn(x + Math.cos(a) * r, y + Math.sin(a) * r, rnd(200, 380)); } f.spent = 1.7; } if (t > 3.1) this.drop(M); }
   // Wither: walls of ash across the garden, one gap in each. p: 1, which way, then a gap for each wall
   m_walls0(M) { const [i, dir] = M.p; this.take(M, i); M.d.n = M.p.length - 2; M.d.mk = []; for (let k = 0; k < M.d.n; k++) { const gap = M.p[2 + k], x = -dir * (GRV.hx - 250 - k * 1); if (k === 0) { M.d.mk.push(this.lane(x, -GRV.hy + 60, x, gap - 430, 170, 1.6)); M.d.mk.push(this.lane(x, gap + 430, x, GRV.hy - 60, 170, 1.6)); } } this.hint('gap', 'GO THROUGH THE GAP', 3.2, 2); }
   m_walls(M, dt) { const [i, dir] = M.p, f = this.f[i], t = M.t, sp = 1050; f.want.set(-dir * 3300, 0, 0); f.hz = 0.6; f.look = this.w(0, 0); f.arm = t < 1.5 ? 'up' : t < 2.4 ? 'hold' : 'wide'; f.bow = t > 1.5 && t < 2.4 ? 0.25 : 0; let any = t < 1.7; const Q = this.my();
@@ -185,7 +185,7 @@ export class Sisters extends Fight {
   m_rain0(M) { super.m_rain0(M); const i = this.f[0].down ? 1 : 0; if (!this.f[i].busy) this.take(M, i); }
   m_rain(M) { const f = this.f[this.f[0].down ? 1 : 0]; if (f.busy === M) { f.want.set(f.at.x, 0, f.at.z); f.arm = M.t < 1.6 ? 'up' : 'wide'; f.spinV = M.t < 1.6 ? 7 : 0; } super.m_rain(M); if (M.done) this.drop(M); }
   m_scream0(M) { const i = M.p[0]; if (!this.f[i].busy) this.take(M, i); this.roar(1.2, i ? 1.0 : 1.5); this.g.audio.play('S_Phase', 1); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.12); }
-  m_scream(M) { const f = this.f[M.p[0]]; f.arm = 'wide'; f.bow = -0.35; f.armHz = 3; f.want.set(f.at.x, 0, f.at.z); if (this.on(M, 0.2) || this.on(M, 0.8)) { this.g.fx.add({ pos: this.chest(M.p[0]), life: 0.7, size0: 300, size1: 6000, c0: [...COL[M.p[0]], 0.5], c1: [0.6, 0.3, 0.6, 0], fadeOut: 0.6, tex: 'FX_Ring', kind: 'add', glow: 1.5 }); this.g.shakeAt(this.g.player.pos, 400); } if (M.t > 1.7) this.drop(M); }
+  m_scream(M) { const f = this.f[M.p[0]]; f.arm = 'wide'; f.bow = -0.35; f.armHz = 3; f.want.set(f.at.x, 0, f.at.z); if (this.on(M, 0.2) || this.on(M, 0.8)) { this.bellow(this.chest(M.p[0]), COL[M.p[0]]); this.g.shakeAt(this.g.player.pos, 400); } if (M.t > 1.7) this.drop(M); }
 
   // ---------------------------------------------------------------- the fight
   begin() {

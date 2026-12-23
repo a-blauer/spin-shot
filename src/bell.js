@@ -156,7 +156,7 @@ export class Bell extends Fight {
   prowl(dt) { const sp = [0.2, 0.25, 0.3][this.act - 1]; this.sw += dt * sp; const want = this.dive ? -700 : 30 + Math.sin(this.t * 0.9) * 50, r = RING + Math.sin(this.sw * 7) * 190, at = V3(Math.cos(this.sw) * r, 0, Math.sin(this.sw) * r); const dx = at.x - this.H.x, dz = at.z - this.H.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * (700 + d * 1.6)); if (d > 1) { this.H.x += dx / d * v; this.H.z += dz / d * v; } if (d > 700 && this.H.y > -200) this.H.y -= dt * 900; else this.H.y += (want - this.H.y) * Math.min(1, dt * (this.H.y < want ? 1.6 : 2.6)); }
   // under the floor to a place, quickly, out of sight
   under(x, y, u) { const d = this.M0; this.H.set(lerp(d.x, x, ss(u)), Math.min(d.y, lerp(d.y, -900, Math.min(1, u * 2.2))), lerp(d.z, y, ss(u))); }
-  splash(x, y, r, big = 1) { const g = this.g, at = this.w(x, y, 24); g.shakeAt(at, r * 2 * big); g.fx.ring(at, r * 1.5, [0.7, 1, 0.9], 0.6); g.audio.playAt('S_Slam', at, big, 0.7); g.audio.playAt('S_Explosion', at, 0.5 * big, 0.45); for (let i = 0; i < 26 * big; i++) { const a = Math.random() * TAU, q = Math.random(); g.fx.add({ pos: this.w(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q, 20), vel: V3(Math.cos(a) * rnd(100, 700), rnd(500, 1700) * Math.sqrt(big), Math.sin(a) * rnd(100, 700)), gravity: 1700, life: rnd(0.8, 1.5), size0: rnd(40, 110), size1: rnd(20, 60), rot: Math.random() * 360, c0: [0.75, 1, 0.92, 0.85], c1: [0.4, 0.8, 0.7, 0], fadeOut: 0.4, tex: i % 2 ? 'FX_Smoke' : 'FX_Disc' }); } }
+  splash(x, y, r, big = 1) { const g = this.g, at = this.w(x, y, 24); g.shakeAt(at, r * 2 * big); g.audio.playAt('S_Slam', at, big, 0.7); g.audio.playAt('S_Explosion', at, 0.5 * big, 0.45); for (let i = 0; i < 26 * big; i++) { const a = Math.random() * TAU, q = Math.random(); g.fx.add({ pos: this.w(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q, 20), vel: V3(Math.cos(a) * rnd(100, 700), rnd(500, 1700) * Math.sqrt(big), Math.sin(a) * rnd(100, 700)), gravity: 1700, life: rnd(0.8, 1.5), size0: rnd(40, 110), size1: rnd(20, 60), rot: Math.random() * 360, c0: [0.75, 1, 0.92, 0.85], c1: [0.4, 0.8, 0.7, 0], fadeOut: 0.4, tex: i % 2 ? 'FX_Smoke' : 'FX_Disc' }); } }
   pose(dt, time, snap) {
     const X = V3(), Y = V3(), Z = V3(), m = this._m || (this._m = new THREE.Matrix4()), up = V3(0, 1, 0), stun = this.ph === PH.down || this.ph === PH.dead, lift = this.sp('stun', this.ph === PH.dead ? 1 : 0, 1.5, dt, 1), lay = this.sp('lay', this.ph === PH.down ? 1 : 0, 2.2, dt, 1), la = this.layA || 0, lc = Math.cos(la), ls = Math.sin(la);
     if (!snap) this.follow(); const Q = this.P.map((p, i) => { const q = p.clone(); if (lay > 0.01) { const d = i * GAP * 0.93, w = Math.sin(i * 0.9) * 300 * Math.min(1, i / 3) * (1 + 0.12 * Math.sin(time * 1.5 - i * 0.6)); q.lerp(V3(lc * d - ls * w, 185 - i * 6, ls * d + lc * w), Math.min(1, lay)); } if (lift > 0.01) q.y = lerp(q.y, Math.max(190 - i * 8, q.y * 0.2), lift) - (this.ph === PH.dead ? ein(seg(this.t, 3, 5.5), 2) * 900 : 0); return q; }); this.Q = Q;
@@ -216,7 +216,7 @@ export class Bell extends Fight {
     else if (t < 2.8) { const s = (t - 1.45) / 1.3, k = clamp(s, 0, 1.05); if (t < 1.45) H.set(x, lerp(-900, -200, (t - 1.25) / 0.2), y); else H.set(lerp(x, u, ss(k)), -200 + 4 * 2150 * k * (1 - k) * (1 - 0.1 * k), lerp(y, v, ss(k))); this.gape = s < 0.5 ? 1 : 0.5; }
     else { H.y = Math.max(-1300, H.y - dt * 1600); H.x += (u - x) * dt * 0.25; H.z += (v - y) * dt * 0.25; }
     if (this.on(M, 1.55)) { this.splash(x, y, 620, 2); this.hitDisc(x, y, 600, 1.25, 'The Leviathan', 1200, 1500); this.roar(1, 0.75); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.06); }
-    if (this.on(M, 2.75)) { this.splash(u, v, 680, 2.2); this.hitDisc(u, v, 660, 1.2, 'The Leviathan', 1200); this.wave(u, v, 0.5, 1300, 2600, 'The Leviathan'); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.06); this.hint('sac', 'SHOOT THE GOLD SACS ON ITS BACK', 4, 3); }
+    if (this.on(M, 2.75)) { this.splash(u, v, 680, 2.2); this.hitDisc(u, v, 660, 1.2, 'The Leviathan', 1200); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.06); this.hint('sac', 'SHOOT THE GOLD SACS ON ITS BACK', 4, 3); }
     if (t > 4.1) { this.drive(M, false); M.done = true; }
   }
   // its tail drives walls of water across the whole place. p: which way, how many
@@ -238,7 +238,7 @@ export class Bell extends Fight {
   rainFrom() { return this.lure.position.clone(); }
   m_rain(M) { this.gape = 0.95; super.m_rain(M); }
   m_scream0() { this.roar(1.2, 0.6); this.g.audio.play('S_Phase', 1); }
-  m_scream(M) { this.gape = 1; if (this.on(M, 0.2) || this.on(M, 0.9)) { this.g.shakeAt(this.g.player.pos, 500); this.g.fx.add({ pos: this.lure.position.clone(), life: 0.7, size0: 400, size1: 6000, c0: [0.6, 1, 0.85, 0.5], c1: [0.3, 0.8, 0.7, 0], fadeOut: 0.6, tex: 'FX_Ring', kind: 'add', glow: 1.5 }); } if (M.t > 1.6) M.done = true; }
+  m_scream(M) { this.gape = 1; if (this.on(M, 0.2) || this.on(M, 0.9)) { this.g.shakeAt(this.g.player.pos, 500); this.bellow(this.lure.position.clone(), [0.65, 0.95, 0.85]); } if (M.t > 1.6) M.done = true; }
 
   // ---------------------------------------------------------------- the fight
   begin() { const E = this.bossOf('bell', () => this.aimed(), 16, { r: 330, h: 640, emerge: 3.6 }); if (!E) return; this.go(PH.rise); this.roar(1, 0.45); this.g.audio.play('S_Phase', 0.9); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.3); }
@@ -270,9 +270,9 @@ export class Bell extends Fight {
       const n0 = four.filter((S) => S.alive).length; this.watchSacs(); if (four.filter((S) => S.alive).length < n0) E.takeHit(E.maxHealth * 0.02 / 0.3, E.pos, V3(0, 1, 0), false);
       if (!four.some((S) => S.alive)) { this.go(PH.coil); return; }
       if (!this.driving && !this.has('m_scream')) { this.cd -= dt; if (this.cd <= 0) this.next(); } return; }
-    if (this.ph === PH.coil) { const S = this.sacs[4]; if (this.t > 2.4 && !S.alive && !this.rang) { S.grow(); this.rang = true; this.hint('bell', 'SHOOT THE BELL', 6, 9); this.waveT = 0.8; } if (this.rang) { this.waveT -= dt; if (this.waveT <= 0) { this.waveT = 3.2; this.wave(0, 0, 0.5, 1250, 4200, 'The Leviathan'); this.roar(0.5, 1.2); } if (S.alive && (!S.E || S.E.dead)) { this.watchSacs(); this.rang = false; this.openLeft = DOWN; this.go(PH.down); } } return; }
+    if (this.ph === PH.coil) { const S = this.sacs[4]; if (this.t > 2.4 && !S.alive && !this.rang) { S.grow(); this.rang = true; this.hint('bell', 'SHOOT THE BELL', 6, 9); this.spitT = 0.8; } if (this.rang) { this.spit(dt, 3 + this.act, 3.8, (u, v) => Math.hypot(u, v) < 3600); if (S.alive && (!S.E || S.E.dead)) { this.watchSacs(); this.rang = false; this.openLeft = DOWN; this.go(PH.down); } } return; }
     if (this.ph === PH.down) { this.openLeft = Math.max(0, DOWN - this.t); if (this.openLeft <= 0) this.go(PH.up); return; }
-    if (this.ph === PH.up) { if (this.t > 0.9 && !this.waved) { this.waved = true; this.wave(0, 0, 0.6, 1400, 4400, 'The Leviathan'); } if (this.t > 2.3) { this.waved = false; for (const S of four) S.grow(); this.go(PH.fight); this.cd = 0.5; } }
+    if (this.ph === PH.up) { if (this.t > 2.3) { for (const S of four) S.grow(); this.go(PH.fight); this.cd = 0.5; } }
   }
   next() {
     const P = this.pick(); if (!P) { this.cd = 1; return; } const act = this.act, [x, y] = this.lead(P, 0.5); this.n++; this.cd = GAP2[act - 1]; const cl = (u, v, m) => { const r = Math.hypot(u, v); return r > m ? [u * m / r, v * m / r] : [u, v]; }, R0 = (L) => L.map((q) => Math.round(q));

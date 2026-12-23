@@ -3779,3 +3779,12 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 
 ## 440. Imbue: 10 seconds
 - The user: 20 seconds is a bit much. IMBUE.T 10; Lasting Charge adds 5 (it was 10, which would have made it 20 again). Nothing else about it changed.
+
+## 441. No more shockwaves from Behemoths or bosses
+- The user: "There are way too many "shockwave" attacks and effects from mother mold and it takes away from the main attacks. Get rid of those. Make sure they are not spammed on any other behemoth or boss."
+- Counted by script (`tests/behemoth/waves.py`), a minute of each fight, before: the Mother Mold 12-13 shockwaves to jump, the Hive Mind 14-16, the Leviathan 6-7, the Graft Sisters 9-11. After: 0 in all four, and 0 for every ordinary boss.
+- Mother Mold: gone from her slam, her clap, the pulse every 4.2 s while she lies open, and the roar as she gets up. Hive Mind: gone from its tendrils, its crash and its pulse. Leviathan: gone from where it lands, the coil under the bell, and as it rises. Sisters: gone from the leap. `Fight.wave()` no longer exists; do not bring it back.
+- The down phases must still have some danger (NOTES 327), so while one lies open (or the Leviathan is coiled) it throws a few balls up over you every 4 to 5 s, on red marks (`Fight.spit`, uses `m_rain`): 3 to 6 of them by act.
+- Effects that looked like shockwaves: the ring under every heavy blow (`fx.quake(..., front=false)`), the ring of a screaming mouth (now spit and spore thrown out of the mouth, `Fight.bellow`), the ring round a broken floor (`crack`), the Leviathan's ring at every splash (about 60 a minute), the ring of every marked blast (`fx.explosion(..., front=false)` in `hazards.marker`, `m_rain`, gold sacs). The dust of a blow billows up in lumps instead of racing out in a circle.
+- Ordinary bosses: `noWaves()` now takes the ring moves from every boss, not only those with a tier; the final boss's leap lost its two rings. Rock creatures' quakes and eruptions (NOTES 332) do not happen at all while a boss or Behemoth is up.
+- Still jumped: the Mother's sweeping arm, the Hive's arms of light, the Leviathan's walls of water. Each is a main attack with its own yellow mark.

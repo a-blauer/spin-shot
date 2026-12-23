@@ -14,7 +14,7 @@ const flat = (v) => new THREE.Vector3(v.x, 0, v.z);
 const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4 ? f.divideScalar(l) : f.set(0, 0, 0); };
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
-import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName } from './bossx.js';
+import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -1028,6 +1028,7 @@ export class Enemy {
         G.fx.dust(this.feet(), lin(0.5, 0.15, 0.15), 240); G.audio.playAt('S_Gib', Me, 1.2, 0.7); G.banner(this.boss.shedText || 'IT IS COMING APART', lin(0.9, 0.3, 0.3), 2);
       }
     }
+    if (!this.noRing) noWaves(this, { idx: (n) => ATTACKS.indexOf(n) });
     if (this.boss.tier && phaseX(this, dt, { Pl, To, idx: (n) => ATTACKS.indexOf(n) })) return;
     if (this.exposedT > 0) {   // staggered: stands there and takes half again as much
       this.exposedT -= dt; this.stop(); this.windup = 0;
@@ -1133,7 +1134,7 @@ export class Enemy {
       case 'Summon':
         this.windup = 1; this.stop();
         if (this.bossT > 0.9) {
-          G.fx.ring(feet, 400, lin(0.6, 0.2, 1), 0.5);
+          G.fx.dust(feet, lin(0.45, 0.3, 0.6), 260);
           const n = this.enraged ? 6 : 4;
           const minion = this.boss.minion;
           const fly = DATA.enemies[minion].ai === 'Flyer';
@@ -1318,11 +1319,11 @@ export class Enemy {
           if (this.fT > 0.6 + n * gap + 0.5) this.fAtk = '';
           break;
         }
-        case 'slam': {   // leap onto the target; a shockwave you have to jump
+        case 'slam': {   // leap onto the target
           if (this.fStep === 0 && this.fT > 0.45) { this.fStep = 1; const t = 0.95; this.launch(new THREE.Vector3(To.x / t, 1500, To.z / t)); this.fAir = 0; G.audio.playAt('S_Jump', this.pos, 1, 0.5); }
           else if (this.fStep === 0) this.windup = 0.2;
           else if (this.fStep === 1) { this.fAir += dt; if ((this.grounded && this.fAir > 0.3) || this.fAir > 2.2) { this.fStep = 2; this.fT = 0; this.finalImpact(dmg, act); } }
-          else if (this.fStep === 2) { if (act === 3 && this.fT > 0.5 && !this.fSecond) { this.fSecond = true; G.hazards.ring(this.feet(), dmg * 0.6, 1400, 2400, lin(1, 0.5, 0.2)); } if (this.fT > 1.1) { this.fAtk = ''; this.fSecond = false; } }
+          else if (this.fStep === 2) { if (act === 3 && this.fT > 0.5 && !this.fSecond) { this.fSecond = true; } if (this.fT > 1.1) { this.fAtk = ''; this.fSecond = false; } }
           return;   // physics runs the leap; stop() above would kill it
         }
         case 'wheel': {   // the seal: every other wedge of the floor lights up, then the rest
@@ -1374,7 +1375,6 @@ export class Enemy {
     const G = this.game, f = this.feet();
     G.audio.playAt('S_Slam', this.pos, 1, 0.6); G.audio.playAt('S_Explosion', this.pos, 0.8, 0.7);
     G.fx.dust(f, lin(0.4, 0.2, 0.15), 260); G.shakeAt(this.pos, 900);
-    G.hazards.ring(f, dmg * 0.8, 1150, 1900, lin(1, 0.3, 0.15));
     for (let i = 0; i < 2 + act; i++) { const a = Math.random() * 6.28, r = 350 + Math.random() * 500; G.hazards.marker(new THREE.Vector3(f.x + Math.cos(a) * r, 2, f.z + Math.sin(a) * r), dmg * 0.7, 210, 1.0, lin(1, 0.3, 0.1)); }
     for (const T of [G.player, ...G.net.ghosts.values()]) if (!T.dead && T.pos.distanceTo(this.pos) < 380) { T.receiveDamage(dmg, this, true); T.applyKnockback(safeN2(T.pos.clone().sub(this.pos)).multiplyScalar(1100).add(new THREE.Vector3(0, 500, 0))); }
   }

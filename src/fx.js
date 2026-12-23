@@ -187,7 +187,8 @@ export class Fx {
   puff(pos, color, size, life, vel = null) {
     this.add({ pos: pos.clone(), vel: (vel ? vel.clone() : new THREE.Vector3()).add(new THREE.Vector3(0, 40, 0)), drag: 2, life, size0: size * 0.6, size1: size * 1.4, rot: rnd(0, 360), rotVel: rnd(-60, 60), c0: [color[0], color[1], color[2], 0.9], c1: [color[0], color[1], color[2], 0], fadeOut: 0.7, tex: 'FX_Puff' });
   }
-  explosion(pos, radius, color, soft = false) {
+  // front false (NOTES 441): no ring racing out along the ground, for things bosses do over and over
+  explosion(pos, radius, color, soft = false, front = true) {
     Lights.flash(pos, color && color.isColor ? color : new THREE.Color(1, 0.72, 0.4), Math.max(320, Math.min(900, radius * 2.2)), 0.9, 0.24);   // (NOTES 198)
     const R = Math.max(60, radius);
     const ground = this.groundY(pos, R + 200);
@@ -209,7 +210,7 @@ export class Fx {
     }
     if (near) {
       const g = new THREE.Vector3(pos.x, ground + 4, pos.z), m = Math.min(18, Math.round(9 + R / 50));
-      this.ground(g, 'FX_Shock', R * 0.25, R, [...lerpC(color, [1, 1, 1], 0.5).slice(0, 3), 0.55], 0.24, { glow: 1.4 });
+      if (front) this.ground(g, 'FX_Shock', R * 0.25, R, [...lerpC(color, [1, 1, 1], 0.5).slice(0, 3), 0.55], 0.24, { glow: 1.4 });
       for (let i = 0; i < m; i++) { const a = ((i + Math.random()) / m) * 6.283, o = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); this.puffs.add({ pos: g.clone().addScaledVector(o, R * 0.3).add(new THREE.Vector3(0, R * 0.05, 0)), vel: o.clone().multiplyScalar(R * rnd(1.9, 3)).add(new THREE.Vector3(0, rnd(20, 90), 0)), drag: 4.4, life: rnd(0.45, 0.8), size0: R * 0.1, size1: R * rnd(0.2, 0.3), c0: [0.74, 0.65, 0.5, 0.5], c1: [0.8, 0.73, 0.6, 1] }); }
       for (let i = 0; i < Math.min(8, 3 + R / 70); i++) { const a = rnd(0, 6.283); this.chips.add({ kind: 0, pos: g.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.15, 10, Math.sin(a) * R * 0.15)), vel: new THREE.Vector3(Math.cos(a) * rnd(120, 520), rnd(450, 1050), Math.sin(a) * rnd(120, 520)), size: rnd(12, 30) * (0.7 + big * 0.3), life: rnd(1.6, 2.8), floor: ground, c: [0.4, 0.31, 0.22], inner: [0.27, 0.2, 0.15] }); }
       this.decal('FX_Scorch', new THREE.Vector3(pos.x, ground, pos.z), UP, R * 0.9, [1, 1, 1, 1], 30);
@@ -358,10 +359,10 @@ export class Fx {
       this.add({ pos: p, vel: v, life: t, size0: C[2], size1: C[2] * 0.6, rot: rnd(0, 360), rotVel: kind === 'scrap' ? 400 : 0, c0: [C[0][0], C[0][1], C[0][2], 1], c1: [C[0][0], C[0][1], C[0][2], 0.4], fadeOut: 0.25, tex: C[1], kind: 'add', glow: 1.6 }); }
   }
   // a blow to the ground: it cracks, dust rolls out low, and chips of it are thrown up
-  quake(pos, R, color = [0.7, 0.6, 0.48]) {
+  quake(pos, R, color = [0.7, 0.6, 0.48], front = true) {
     const f = this.floorAt(pos);
     this.decal('FX_Crack', f, UP, R * 1.1, [1, 1, 1, 0.9], 9);
-    this.ground(f, 'FX_Shock', R * 0.2, R, lerpC(color, [1, 1, 1], 0.5), 0.3, { glow: 1.6 });
+    if (front) this.ground(f, 'FX_Shock', R * 0.2, R, lerpC(color, [1, 1, 1], 0.5), 0.3, { glow: 1.6 });
     this.dust(f, color, R * 0.5);
     for (let i = 0; i < 12; i++) { const a = rnd(0, 6.283), d = R * rnd(0.1, 0.7), sz = rnd(10, 22); this.add({ pos: new THREE.Vector3(f.x + Math.cos(a) * d, f.y + 6, f.z + Math.sin(a) * d), vel: new THREE.Vector3(Math.cos(a) * rnd(60, 220), rnd(380, 820), Math.sin(a) * rnd(60, 220)), gravity: 2100, life: 1.1, size0: sz, size1: sz, rot: rnd(0, 360), rotVel: rnd(-500, 500), groundY: f.y, bounce: 0.3, fadeOut: 0.25, c0: [color[0] * 0.55, color[1] * 0.55, color[2] * 0.55, 1], tex: 'FX_Hole', kind: 'sprite' }); }
   }

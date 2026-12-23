@@ -202,7 +202,7 @@ export class Hive extends Fight {
     if (t < 0.75) P = mix(hang, U, eout(t / 0.75, 2.5)); else if (t < 0.97) P = U.map((p) => p.clone().add(V3(-ux * 160 * (t - 0.75) / 0.22, 60, -uy * 160 * (t - 0.75) / 0.22)));
     else if (t < 1.15) { const u = (t - 0.97) / 0.18; P = [U[0].clone().lerp(D2[0], ein(u, 1.4)), U[1].clone().lerp(D2[1], ein(u, 2)), U[2].clone().lerp(D2[2], ein(u, 3)).add(V3(0, (1 - u) * u * 1500, 0))]; } else if (t < 1.9) { const w = Math.sin((t - 1.15) * 30) * 40 * Math.exp(-(t - 1.15) * 5); P = D2.map((p) => p.clone().add(V3(0, Math.abs(w), 0))); } else P = mix(D2, hang, ss((t - 1.9) / 0.7));
     F.set(b, ...P);
-    if (this.on(M, 1.15)) { const L = Math.hypot(x - ox, y - oy); for (let s = 600; s < L; s += 520) this.g.fx.dust(this.w(ox + ux * s, oy + uy * s, 10), [0.5, 0.35, 0.5], 190); this.thud(x, y, 330, [0.5, 0.36, 0.5], 0.8); this.hitLane(ox + ux * 420, oy + uy * 420, x, y, 215, 1.05, 'The Hive’s tendril', 800); if (this.act > 1) this.wave(x, y, 0.4, 1100, 1100, 'The Hive’s tendril'); }
+    if (this.on(M, 1.15)) { const L = Math.hypot(x - ox, y - oy); for (let s = 600; s < L; s += 520) this.g.fx.dust(this.w(ox + ux * s, oy + uy * s, 10), [0.5, 0.35, 0.5], 190); this.thud(x, y, 330, [0.5, 0.36, 0.5], 0.8); this.hitLane(ox + ux * 420, oy + uy * 420, x, y, 215, 1.05, 'The Hive’s tendril', 800); }
     if (t > 2.6) { F.show(false); M.done = true; }
   }
   // spikes up through the whole of an island. p: which one
@@ -215,13 +215,13 @@ export class Hive extends Fight {
   rainFrom() { return this.brain.position.clone().add(V3(rnd(-900, 900), 500, rnd(-900, 900))); }
   m_rain(M) { if (Math.sin(M.t * 22) > 0.9 && this.spr.jig) this.spr.jig.v += 0.12; super.m_rain(M); }
   m_scream0() { this.roar(1.2, 0.6); this.g.audio.play('S_Phase', 1); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.12); if (this.spr.jig) this.spr.jig.v += 1.2; }
-  m_scream(M) { const m = this.brain.position; if (this.on(M, 0.2) || this.on(M, 0.8) || this.on(M, 1.4)) { this.g.fx.add({ pos: m.clone(), life: 0.7, size0: 500, size1: 7000, c0: [1, 0.5, 0.85, 0.5], c1: [0.6, 0.3, 0.9, 0], fadeOut: 0.6, tex: 'FX_Ring', kind: 'add', glow: 1.5 }); this.g.shakeAt(this.g.player.pos, 400); if (this.spr.jig) this.spr.jig.v += 0.9; } if (M.t > 2.2) M.done = true; }
+  m_scream(M) { const m = this.brain.position; if (this.on(M, 0.2) || this.on(M, 0.8) || this.on(M, 1.4)) { this.bellow(m.clone(), [0.95, 0.55, 0.75]); this.g.shakeAt(this.g.player.pos, 400); if (this.spr.jig) this.spr.jig.v += 0.9; } if (M.t > 2.2) M.done = true; }
   // torn loose: up over you, a breath, and down with all its weight. p: x, y
   m_crash0(M) { const [x, y] = M.p; M.d.mk = this.disc(x, y, 1120, 1.75); this.roar(0.7, 0.9); this.stuck = 0; }
   m_crash(M) {
     const [x, y] = M.p, t = M.t, W = this.want; this.look = this.w(x, y); this.damp = 0.75;
     if (t < 1.45) { W.set(x, 1500 + 260 * seg(t, 1, 1.45), y); this.hz = 0.85; } else if (t < 1.75) { W.set(x, 380, y); this.hz = 3.4; this.damp = 1; } else { W.set(x, 380, y); this.hz = 4; this.damp = 1; }
-    if (this.on(M, 1.75)) { this.at.y = 380; if (this.spr.by) { this.spr.by.x = 380; this.spr.by.v = 0; } if (this.spr.jig) this.spr.jig.v += -3.2; this.thud(x, y, 1100, [0.5, 0.36, 0.5], 1.8); this.hitDisc(x, y, 1120, 1.4, 'The Hive Mind', 1200); this.wave(x, y, 0.55, 1300, 3000, 'The Hive Mind'); this.stuck = M.p[2]; this.hint('loose', 'IT IS STUCK  -  SHOOT IT', 3, 3); }
+    if (this.on(M, 1.75)) { this.at.y = 380; if (this.spr.by) { this.spr.by.x = 380; this.spr.by.v = 0; } if (this.spr.jig) this.spr.jig.v += -3.2; this.thud(x, y, 1100, [0.5, 0.36, 0.5], 1.8); this.hitDisc(x, y, 1120, 1.4, 'The Hive Mind', 1200); this.stuck = M.p[2]; this.hint('loose', 'IT IS STUCK  -  SHOOT IT', 3, 3); }
     if (t > 1.75 + M.p[2]) M.done = true;
   }
 
@@ -283,8 +283,8 @@ export class Hive extends Fight {
       const n0 = this.sacs.filter((S) => S.alive).length; this.watchSacs(); if (this.sacs.filter((S) => S.alive).length < n0) E.takeHit(E.maxHealth * 0.02 / 0.3, E.pos, V3(0, 1, 0), false);
       if (!this.sacs.some((S) => S.alive)) return this.go(PH.fall);
       this.cd -= dt; if (this.cd <= 0) this.next(); return; }
-    if (this.ph === PH.fall) { if (this.t > 1.35) { this.go(PH.down); this.openLeft = DOWN; this.waveT = 0.05; this.wn = 0; } return; }
-    if (this.ph === PH.down) { this.openLeft = Math.max(0, DOWN - this.t); this.waveT -= dt; if (this.waveT <= 0) { this.waveT = 4.2; this.wave(0, 0, this.wn++ ? 0.45 : 0.6, 1200, 5000, 'The Hive’s pulse'); if (this.spr.jig) this.spr.jig.v += 1; } if (this.openLeft <= 0) this.go(PH.up); return; }
+    if (this.ph === PH.fall) { if (this.t > 1.35) { this.go(PH.down); this.openLeft = DOWN; this.spitT = 2.4; } return; }
+    if (this.ph === PH.down) { this.openLeft = Math.max(0, DOWN - this.t); this.spit(dt, 3 + this.act, 4.4, (u, v) => walkable(u, v)); if (this.openLeft <= 0) this.go(PH.up); return; }
     if (this.ph === PH.up) { if (this.t > 2.4) { this.tell('heal'); for (const S of this.sacs) S.grow(); this.go(PH.fight); this.cast('m_scream'); this.cd = 1.8; } return; }
     if (this.ph === PH.loose) { this.openLeft = this.stuck; this.cd -= dt; if (this.cd <= 0) { const P = this.pick(); if (!P) return; this.n++; const [x, y] = this.lead(P, 0.6), q = nearestWalk(x, y, 60), L = 3.1; this.cast('m_crash', [Math.round(q[0]), Math.round(q[1]), L]); this.cd = 1.75 + L + 0.5; if (this.n % 2) this.later(1.75 + 0.9, () => { if (this.ph !== PH.loose) return; const p = this.rainAt(9, (u, v) => walkable(u, v)); if (p.length) this.cast('m_rain', p); }); else this.later(1.75 + 0.7, () => this.lashAt(1)); } }
   }

@@ -52,11 +52,13 @@ const colOf = (E) => (PH[E.boss.art] || {}).col || [1, 0.5, 0.2];
 // under the floor at speed (a worm digging): straight off, no build-up
 const dig = (E, dir, speed) => { E.moveToward(dir, 1); E.bossMoveOverride = speed; E.vel.x = dir.x * speed; E.vel.z = dir.z * speed; };
 const lead = (T, t = 0.5) => { const p = T.pos.clone(); if (T.vel) p.addScaledVector(V3(T.vel.x, 0, T.vel.z), t); return p; };
+// no boss of any kind throws shockwaves (NOTES 124, 441)
+export function noWaves(E, C) { if (E.noRing) return; E.noRing = true; const ban = NO_MOVES.map(C.idx); E.attackMask = E.attackMask.filter((i) => !ban.includes(i)); if (!E.attackMask.length) E.attackMask = [C.idx('Volley')]; }
 export function phaseName(E) { const D = PH[E.boss.art]; return D && E.phase > 1 ? D.n[E.phase - 2] : ''; }
 // true while it is changing: it does nothing else then
 export function phaseX(E, dt, C) {
   const G = E.game, D = PH[E.boss.art];
-  if (!E.noRing) { E.noRing = true; const ban = NO_MOVES.map(C.idx); E.attackMask = E.attackMask.filter((i) => !ban.includes(i)); if (!E.attackMask.length) E.attackMask = [C.idx('Volley')]; }   // decoys and split pieces too: no shockwaves
+  noWaves(E, C);   // decoys and split pieces too: no shockwaves
   if (!D || E.decoy || E.gen) return false;   // the pieces of a split boss do not go through its phases
   const hpf = E.health / E.maxHealth, want = hpf < 0.34 ? 3 : hpf < 0.67 ? 2 : 1, dmg = E.attackDamage, Rm = room(E);
   if (E.phase === undefined) {   // its first kit: what it came with, less the shockwaves and the slam, and the first of its own moves
@@ -76,7 +78,7 @@ export function phaseX(E, dt, C) {
     // it gets bigger and meaner every act; the world stops for a beat so the moment lands
     E.puppet.baseScale *= 1.07; E.bodyScale *= 1.07; E.baseSpeed *= 1.08;
     G.hitstop = Math.max(G.hitstop || 0, 0.3); G.hud.bossAct = { t: 0, n: want, text: D.n[want - 2], col: D.col };
-    G.fx.explosion(E.pos, 520, lin(D.col[0], D.col[1], D.col[2]));
+    G.fx.explosion(E.pos, 520, lin(D.col[0], D.col[1], D.col[2]), false, false);
   }
   if (E.phaseT > 0) {
     E.phaseT -= dt; E.stop(); E.windup = Math.min(1, E.phaseT);
@@ -125,7 +127,7 @@ export function mechX(E, dt, C) {
       break; }
     case 'reflect':   // the Mirror Queen: when she shines, what you fire comes back
       if (M.up > 0) { M.up -= dt; if (M.up <= 0) { E.puppet.setTint(E.enraged ? [1, 0.72, 0.66] : [1, 1, 1]); E.exposedT = 2; M.t = 0; } }
-      else if (M.t > 11) { M.up = 4; G.banner('THE MIRROR IS UP  -  HOLD YOUR FIRE', lin(0.7, 0.95, 1), 2.6); E.puppet.setTint([1.7, 1.9, 2.1]); G.audio.playAt('S_Shield', E.pos, 1, 1.2); G.fx.ring(E.feet(), 500, [0.7, 0.95, 1], 0.5); }
+      else if (M.t > 11) { M.up = 4; G.banner('THE MIRROR IS UP  -  HOLD YOUR FIRE', lin(0.7, 0.95, 1), 2.6); E.puppet.setTint([1.7, 1.9, 2.1]); G.audio.playAt('S_Shield', E.pos, 1, 1.2); G.fx.flash(E.pos, [0.7, 0.95, 1], 260, 0.3, true); }
       break;
     case 'stealth':   // the Mantis: you see it when it strikes
       if (E.bossAttack >= 0 || E.sinceHit < 1.2 || E.exposedT > 0) { M.t = 0; if (M.hid) { M.hid = false; E.puppet.setTint([1, 1, 1]); } }
@@ -252,7 +254,7 @@ export function attackX(E, name, dt, C) {
         const dx = E.digTo.x - E.pos.x, dz = E.digTo.z - E.pos.z, d = Math.hypot(dx, dz), far = Math.hypot(Pl.x - E.pos.x, Pl.z - E.pos.z) > 1300;
         // far off, it follows the walking grid round whatever is in the way; near, straight to its spot
         if (d > 80 && E.bossT < 3.5) { dig(E, far ? G.flowDirection(E.pos, false, true) : V3(dx / d, 0, dz / d), 1800); E.tunnelFx(dt, 2.5); return true; }
-        E.stop(); E.bossStep = 3; E.bossT = 0; G.fx.ring(ground(E, E.pos).add(V3(0, 5, 0)), 300, col, 0.6); G.hazards.marker(ground(E, E.pos), dmg * 0.6, 260, 0.6, col); G.audio.playAt('S_Stomp', E.pos, 1, 0.7);
+        E.stop(); E.bossStep = 3; E.bossT = 0; G.fx.dust(ground(E, E.pos), lin(...col), 240); G.hazards.marker(ground(E, E.pos), dmg * 0.6, 260, 0.6, col); G.audio.playAt('S_Stomp', E.pos, 1, 0.7);
         return true;
       }
       if (E.bossStep === 3) { E.stop(); if (E.bossT > 0.6) { E.comeUp(0, 0, 0.6); E.bossStep = 4; E.bossT = 0; E.stayT = 0; G.shakeAt(E.pos, 600); } return true; }
@@ -320,7 +322,7 @@ export function attackX(E, name, dt, C) {
       return true; }
     case 'Devour': {   // the Devourer: it calls food, and whatever you leave alive it eats
       E.windup = 1; E.stop();
-      if (E.bossStep === 0 && E.bossT > 0.8) { E.bossStep = 1; E.meal = kids(E, 'Grub', E.enraged ? 7 : 5, 300, 800, 0.7); G.banner('KILL THEM BEFORE IT FEEDS', lin(1, 0.4, 0.5), 2.6); G.fx.ring(feet, 500, lin(1, 0.3, 0.4), 0.5); E.windup = 0; }
+      if (E.bossStep === 0 && E.bossT > 0.8) { E.bossStep = 1; E.meal = kids(E, 'Grub', E.enraged ? 7 : 5, 300, 800, 0.7); G.banner('KILL THEM BEFORE IT FEEDS', lin(1, 0.4, 0.5), 2.6); G.fx.dust(feet, lin(0.6, 0.25, 0.3), 260); E.windup = 0; }
       if (E.bossStep === 1) {
         E.windup = 0;
         if (E.bossT > 6.5) {

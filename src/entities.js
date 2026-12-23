@@ -291,7 +291,7 @@ export class Hazards {
         H.mk.material.uniforms.uK.value = t;
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
-            G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color);
+            G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
             G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1);
             G.shakeAt(H.pos, H.radius);
             // markers laid as one attack (a sweep, a wall of nails) share a group: standing where two overlap is one hit, not two

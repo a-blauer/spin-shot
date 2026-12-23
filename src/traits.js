@@ -180,7 +180,8 @@ export function traitMove(E, dt, C, desired, speedScale) {
 }
 // (NOTES 332) an ordinary creature's shockwave: each one at most every `own` seconds, and only one from any of them every
 // 3 seconds, so a room of golems doesn't fill the floor with rings
-function quakeOk(E, own) { const G = E.game, t = G.time || 0; if (own && t < (E.quakeAt || -99) + own) return false; if (t < (G.quakeAt || -99) + 3) return false; E.quakeAt = G.quakeAt = t; return true; }
+// and none at all while a boss or a Behemoth is up (NOTES 441)
+function quakeOk(E, own) { const G = E.game, t = G.time || 0; if (G.boss && !G.boss.dead) return false; if (own && t < (E.quakeAt || -99) + own) return false; if (t < (G.quakeAt || -99) + 3) return false; E.quakeAt = G.quakeAt = t; return true; }
 // ---------------------------------------------------------------- its blow has landed
 export function traitHit(E, P) {
   const T = traitOf(E), H = T && T.hit, G = E.game;

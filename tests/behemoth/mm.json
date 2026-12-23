@@ -1,0 +1,9 @@
+["~F(16);R.next=()=>{R.cd=9;};R.mv.length=0;F(3);g.enemies.forEach(E=>{if(!E.isBoss&&!E.raidHeart){E.dead=true;E.remove=true;}});R.adds=()=>{};return [R.ph,R.t]",
+ "~L(-500,3300,0,100,1100,500);window.__hold=[P.pos.clone(),P.yaw,P.pitch];R.cast('m_slam',[0,200,1500,3]);K();S(60);K();S(25)",
+ "K();S(4)","K();S(12)","K();S(18)",
+ "~F(5);L(-300,3900,0,0,-900,1300);window.__hold=[P.pos.clone(),P.yaw,P.pitch];R.shut=[1,1];R.go(3);R.openLeft=22;K();S(10)",
+ "K();S(12)",
+ "~K();S(110);K();S(110);K();S(30);K();",
+ "S(26)","K();S(40)",
+ "~R.go(4);K();S(110)","K();S(14)","K();S(20)",
+ "~F(3);K();R.cast('m_scream');S(30);K()","S(16)"]

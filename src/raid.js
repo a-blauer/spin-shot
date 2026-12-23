@@ -2,7 +2,7 @@
 // the room with you: she leans over it. Her hands come down on you and, for a while, they stay down.
 //   - Each arm carries two gold sacs. When a hand has struck it is stuck fast and they swell: shoot them. Lose both and that arm is
 //     finished; lose both arms and she topples onto the island with her chest open.
-//   - Then she hauls herself up, throws you back with a wave, and the arms heal. At two thirds and at one third of her life she
+//   - Then she hauls herself up with a roar, and the arms heal. At two thirds and at one third of her life she
 //     changes: more hands, more at once, and at the last she comes half onto the island herself.
 // beh.js has what the four Behemoths share: the marks on the floor, the moves and their clocks, the sacs.
 import * as THREE from 'three';
@@ -244,7 +244,7 @@ export class Raid extends Fight {
     else if (t < 1.4 + hold) { A.want = down.clone(); A.wf = 1; L.f = 0.36; L.hz = 0.7; if (t > 1.7) A.want.y += Math.max(0, Math.sin(t * 17)) * 16; }
     else if (t < 2.2 + hold) { const u = (t - 1.4 - hold) / 0.8; A.want = down.clone().add(V3(0, ein(u, 2) * 900, 0)).lerp(this.restOf(A, t), ein(u, 3)); A.wf = 0.4; A.rate = 9; L.f = 0.1; L.hz = 0.5; }
     else return this.free(M, A);
-    if (this.on(M, 1.4)) { this.thud(x, y, 620, [0.5, 0.46, 0.36], 1.25); this.crack(x, y, 760); this.hitDisc(x, y, 560, 1.25, 'The Mother’s hand', 900); this.wave(x, y, 0.55, 1250, this.act > 1 ? 2100 : 1500, 'The Mother’s hand'); A.stuck = this.time2 + hold + 0.25; this.hint('sac', 'HER HAND IS STUCK  -  SHOOT THE GOLD SACS', 4, 3); }
+    if (this.on(M, 1.4)) { this.thud(x, y, 620, [0.5, 0.46, 0.36], 1.25); this.crack(x, y, 760); this.hitDisc(x, y, 560, 1.25, 'The Mother’s hand', 900); A.stuck = this.time2 + hold + 0.25; this.hint('sac', 'HER HAND IS STUCK  -  SHOOT THE GOLD SACS', 4, 3); }
   }
   free(M, A) { M.done = true; A.busy = 0; }
   // an arm dragged round in a great arc: jump the wrist, or be inside it or beyond it. p: side, how far out
@@ -287,7 +287,7 @@ export class Raid extends Fight {
   }
   // her cap shakes and throws off puffballs (beh.js)
   rainFrom() { return this.head.localToWorld(V3(rnd(-500, 500), 900, 100)); }
-  m_rain(M) { const L = this.lean; L.f = -0.05; L.s = Math.sin(M.t * 13) * 0.07 * Math.max(0, 1 - M.t / 2.2); L.hz = 2.2; super.m_rain(M); }
+  m_rain(M) { const L = this.lean; if (this.ph === PH.fight) L.f = -0.05; L.s = Math.sin(M.t * 13) * 0.07 * Math.max(0, 1 - M.t / 2.2); L.hz = 2.2; super.m_rain(M); }
   // both palms, one each side of you, and then together. p: y
   m_clap0(M) { const y = M.p[0], x = M.p[1]; for (const A of this.arms) A.busy = 1; M.d.mk = this.lane(x - 1700, y, x + 1700, y, 430, 1.6); this.roar(0.6, 1); }
   m_clap(M) {
@@ -295,15 +295,15 @@ export class Raid extends Fight {
     this.look.copy(this.w(x, y)); L.hz = 1; L.f = t < 1.35 ? 0.1 : 0.42;
     for (const A of this.arms) { A.rate = 60; A.wf = 0.62; const d = M.d['f' + A.i] || (M.d['f' + A.i] = (A.T || V3(0, 0, 0)).clone()), wide = this.w(x + A.e * 1750, y, 60), shut = this.w(x + A.e * 210, y, 60);
       if (t < 0.9) A.want = d.clone().lerp(wide.clone().add(V3(0, 500, 0)), eout(t / 0.9)); else if (t < 1.38) A.want = wide.clone().add(V3(A.e * 260 * ((t - 0.9) / 0.48), 500 * (1 - ein((t - 0.9) / 0.3)), 0)); else if (t < 1.6) A.want = wide.clone().add(V3(A.e * 260, 0, 0)).lerp(shut, ein((t - 1.38) / 0.22, 2)); else if (t < 3.7) A.want = shut; else { A.want = this.restOf(A, t); A.rate = 5; } }
-    if (this.on(M, 1.6)) { this.thud(x, y, 560, [0.5, 0.46, 0.36], 1.4); this.hitLane(x - 1700, y, x + 1700, y, 430, 1.35, 'The Mother’s hands', 900); this.wave(x, y, 0.55, 1300, 2000, 'The Mother’s hands'); for (const A of this.arms) A.stuck = this.time2 + 2.2; }
+    if (this.on(M, 1.6)) { this.thud(x, y, 560, [0.5, 0.46, 0.36], 1.4); this.hitLane(x - 1700, y, x + 1700, y, 430, 1.35, 'The Mother’s hands', 900); for (const A of this.arms) A.stuck = this.time2 + 2.2; }
     if (t > 4.3) { for (const A of this.arms) A.busy = 0; M.done = true; }
   }
   // she rears and screams: the change of an act
   m_scream0() { this.roar(1.2, 0.45); this.g.audio.play('S_Phase', 1); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.12); }
   m_scream(M, dt) { const L = this.lean, t = M.t; this.look.copy(this.g.player.pos); L.hz = 1.1; L.f = t < 0.5 ? 0.25 : t < 2.2 ? -0.24 : 0.3; L.hx = t > 0.5 && t < 2.2 ? -0.5 + Math.sin(t * 50) * 0.03 : 0.1; for (const A of this.arms) if (!A.dead) { A.rate = 7; A.wf = 0; A.want = t < 2.2 ? this.w(A.e * 3300, LIP - 300, 3600 + Math.sin(t * 40) * 40) : null; }
-    if (t > 0.5 && t < 2.2) { if (Math.random() < dt * 12) this.g.shakeAt(this.g.player.pos, 300); if (this.on(M, 0.5) || this.on(M, 1.1) || this.on(M, 1.7)) { const m = this.mouth(); this.g.fx.add({ pos: m, life: 0.7, size0: 300, size1: 6000, c0: this.act >= 3 ? [1, 0.35, 0.2, 0.6] : [0.8, 0.7, 1, 0.5], c1: [0.5, 0.3, 0.8, 0], fadeOut: 0.6, tex: 'FX_Ring', kind: 'add', glow: 1.5 }); } } if (t > 2.6) M.done = true; }
+    if (t > 0.5 && t < 2.2) { if (Math.random() < dt * 12) this.g.shakeAt(this.g.player.pos, 300); if (this.on(M, 0.5) || this.on(M, 1.1) || this.on(M, 1.7)) this.bellow(this.mouth(), this.act >= 3 ? [1, 0.5, 0.25] : [0.78, 0.86, 0.4]); } if (t > 2.6) M.done = true; }
   // the floor stays broken where a hand came down
-  crack(x, y, r) { const fx = this.g.fx; fx.ground(this.w(x, y, 3), 'FX_Ring', r * 0.3, r * 1.5, [0.9, 0.85, 0.7, 0.8], 0.45); const o = new THREE.Mesh(this.crackG || (this.crackG = (() => { const v = [], ix = []; for (let k = 0; k < 11; k++) { const a0 = (k / 11) * TAU + rnd(-0.2, 0.2); let px = 0, py = 0, w = 34; for (let j = 0; j < 5; j++) { const a = a0 + rnd(-0.5, 0.5), l = 0.2 * rnd(0.7, 1.2), nx = px + Math.cos(a) * l, ny = py + Math.sin(a) * l, w2 = w * 0.68, n = v.length / 3, sx = -Math.sin(a), sy = Math.cos(a); v.push(px + sx * w / 700, 0, py + sy * w / 700, px - sx * w / 700, 0, py - sy * w / 700, nx + sx * w2 / 700, 0, ny + sy * w2 / 700, nx - sx * w2 / 700, 0, ny - sy * w2 / 700); ix.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); px = nx; py = ny; w = w2; } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.userData.keep = true; return g; })()), new THREE.MeshBasicMaterial({ color: 0x060805, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); o.position.copy(this.w(x, y, 8)); o.scale.setScalar(r); o.rotation.y = Math.random() * 6; o.renderOrder = 2; this.bit(14, o, (b) => { o.material.opacity = 0.85 * (1 - seg(b.t, 10, 14)); }); }
+  crack(x, y, r) { const o = new THREE.Mesh(this.crackG || (this.crackG = (() => { const v = [], ix = []; for (let k = 0; k < 11; k++) { const a0 = (k / 11) * TAU + rnd(-0.2, 0.2); let px = 0, py = 0, w = 34; for (let j = 0; j < 5; j++) { const a = a0 + rnd(-0.5, 0.5), l = 0.2 * rnd(0.7, 1.2), nx = px + Math.cos(a) * l, ny = py + Math.sin(a) * l, w2 = w * 0.68, n = v.length / 3, sx = -Math.sin(a), sy = Math.cos(a); v.push(px + sx * w / 700, 0, py + sy * w / 700, px - sx * w / 700, 0, py - sy * w / 700, nx + sx * w2 / 700, 0, ny + sy * w2 / 700, nx - sx * w2 / 700, 0, ny - sy * w2 / 700); ix.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); px = nx; py = ny; w = w2; } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.userData.keep = true; return g; })()), new THREE.MeshBasicMaterial({ color: 0x060805, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); o.position.copy(this.w(x, y, 8)); o.scale.setScalar(r); o.rotation.y = Math.random() * 6; o.renderOrder = 2; this.bit(14, o, (b) => { o.material.opacity = 0.85 * (1 - seg(b.t, 10, 14)); }); }
 
   // ---------------------------------------------------------------- the fight
   begin() { const E = this.bossOf('mold', () => this.chest(), 12.5, { r: 900, h: 3700, emerge: 4.6 }); if (!E) return; this.go(PH.rise); this.roar(1, 0.5); this.g.audio.play('S_Phase', 0.9); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.3); }
@@ -336,9 +336,9 @@ export class Raid extends Fight {
       this.watchSacs(); for (let i = 0; i < 2; i++) if (!this.shut[i] && !this.sacs[i * 2].alive && !this.sacs[i * 2 + 1].alive) { this.tell('arm', i); E.takeHit(E.maxHealth * 0.03 / 0.3, E.pos, V3(0, 1, 0), false); this.cd = Math.max(this.cd, 0.7); }
       if (this.shut[0] && this.shut[1]) return this.go(PH.fall);
       this.cd -= dt; if (this.cd <= 0) this.next(); return; }
-    if (this.ph === PH.fall) { if (this.t > 1.75) { this.go(PH.down); this.openLeft = DOWN; this.waveT = 4; } return; }
-    if (this.ph === PH.down) { this.openLeft = Math.max(0, DOWN - this.t); this.waveT -= dt; if (this.waveT <= 0) { this.waveT = 4.2; this.wave(0, LIP + 500, 0.5, 1300, 6600, 'The Mother’s breath'); this.roar(0.5, 1.4); } if (this.openLeft <= 0) this.go(PH.up); return; }
-    if (this.ph === PH.up) { if (this.t > 1.9 && !this.waved) { this.waved = true; this.wave(0, LIP + 300, 0.7, 1500, 7600, 'The Mother’s roar'); this.g.shakeAt(this.w(0, 0), 3000); } if (this.t > 2.8) { this.waved = false; this.tell('heal'); for (const S of this.sacs) S.grow(); this.go(PH.fight); this.cd = 0.6; } }
+    if (this.ph === PH.fall) { if (this.t > 1.75) { this.go(PH.down); this.openLeft = DOWN; this.spitT = 2.6; } return; }
+    if (this.ph === PH.down) { this.openLeft = Math.max(0, DOWN - this.t); this.spit(dt, 2 + this.act, 4.6, walkable); if (this.openLeft <= 0) this.go(PH.up); return; }
+    if (this.ph === PH.up) { if (this.t > 2.8) { this.tell('heal'); for (const S of this.sacs) S.grow(); this.go(PH.fight); this.cd = 0.6; } }
   }
   // which move next: never the same twice running, only with an arm she still has, more laid on top of each other as she nears her end
   next() {
