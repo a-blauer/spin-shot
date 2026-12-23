@@ -1,5 +1,5 @@
 // Weapon mods (NOTES 112, 114): Warframe-style. Each mod does one thing, and each rank does it more. A mod is owned once,
-// at one rank, and can be fitted to as many guns as you like; every gun has its own loadout, in as many slots as
+// at one rank, and is on one gun at a time (NOTES 442); every gun has its own loadout, in as many slots as
 // clearing levels has opened. Enemies drop spores (the currency) and now and then a mod; a mod you already have comes as
 // a spare copy, which the Mutation Bench recycles into spores. Ranking up costs more spores every rank.
 const ALL_MODS = [
@@ -50,7 +50,7 @@ const ALL_MODS = [
   { id: 'drum', name: 'Drum Feed', stats: [['MagSize', 0, 0.15], ['ReloadSpeed', -0.25, 0]], fam: 'Trade-off', text: 'magazine size' },
   { id: 'light', name: 'Speed Loader', stats: [['ReloadSpeed', 0, 0.1], ['Damage', -0.12, 0]], fam: 'Trade-off', text: 'reload speed' },
   // (NOTES 260) keystones: one per gun, in its own socket from gun level 12. Each changes a rule and has a cost. No ranks:
-  // found only (champions, bosses, rarely elites), and one you own fits every gun. player.js reads `keyId`.
+  // found only (champions, bosses, rarely elites), and one you own is on one gun at a time (NOTES 442). player.js reads `keyId`.
   { id: 'k_glass', name: 'Glass Cannon', key: true, fam: 'Keystone', line: () => 'x1.5 damage from this gun. You take 35% more damage while you hold it.' },
   { id: 'k_bottom', name: 'Bottomless', key: true, fam: 'Keystone', line: () => 'No reloads: every shot comes straight from your reserve. -30% fire rate.' },
   { id: 'k_through', name: 'Through and Through', key: true, fam: 'Keystone', line: () => '+2 enemies pierced and +1 bounce on every shot. x0.8 damage.' },
