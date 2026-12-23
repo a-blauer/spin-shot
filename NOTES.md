@@ -3648,3 +3648,11 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - `twirl(a, b, n)` turns the gun round the trigger finger (`rSpin`); broken off, the turn is finished. The off hand's hiding place is now fixed below the screen (`OFF`, from `gunQ0`), however the gun is turned.
 - Checks: all 55 guns and their legendaries, empty and part used, stepped a frame at a time: no errors and no part that jumps while it can be seen; 20 guns broken off at six points and at 0.15 s reloads: everything goes back where it belongs; regression.
 - Not checked: how it feels at real speed, and the sound.
+
+## 420. The gun flips are thrown and caught
+- The user: "The gun flipping after a reload looks really weird because the hand doesn't move. The gun just flips through the hand while its static." Everything else about 419 was liked.
+- `gunSpin`, `rSpin`, `cSpin` and `twirl` are gone. `tossGun(a, b)` in the reload (and `cToss` in a cast) sets `this.toss` 0 to 1, and `tossTick(w)` draws it, last thing in the frame: the gun rises and turns over once about its own middle; each hand keeps its own place in the view, flicks up, opens, turns palm up about the line of its forearm, sinks, and comes back up to close on the grip. The hand dips before the throw and gives with the catch. A pair of guns: both hands, parted a little so neither gun turns through a palm.
+- `gripHandParts({ open: 1, side })` (hands.js): the hand open, fingers out and a little curled, thumb away. `openHand()` in build() puts it on the same wrist, gloves and rings too, hidden (`handOpen`, `offOpen`; the closed one is `handGrip`, `offGrip`). One shape for every gun, so it is made once.
+- Who does it: the revolvers, Copperhead, Sidewinders, Sawbones, Hocus Pocus. A reload so quick that the gun would be in the air less than 0.24 s has a flick of the muzzle instead. Unload and Bullet Storm had the same flip and use the same throw.
+- The Quarter Horse no longer goes round: it is swung up one-handed, the lever drops open and is snapped shut on the way down, hand and gun together (`leverCycle`).
+- Checks: reload_cont.js, reload_break.js, regression, stills with rings on. Not checked: how it feels at real speed, the sound.

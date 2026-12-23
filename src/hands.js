@@ -83,14 +83,21 @@ export function gripHandParts(opt = {}) {
   const G = opt.grip || STD_GRIP, F = gripFrame(G), { L, around, run, sec, P } = F, side = opt.side || 1, M = side < 0 ? mirror : (p) => p;
   const parts = [];   // { geo builder args } in gun coordinates, mirrored at the end for a left hand
   const fingers = [['middle', 0.37], ['ring', 0.59], ['pinky', 0.81]];
-  if (opt.trigger === false) fingers.unshift(['index', 0.15]);
+  if (opt.trigger === false || opt.open) fingers.unshift(['index', 0.15]);
   const knuckle = G.straight ? 36 : 56;   // where the fingers leave the palm: at the front of the right side, so they go straight round the front strap (NOTES 187: they left from behind the middle and lay flat along the side first)
+  // an open hand (NOTES 420): each finger leaves the palm where it does round a grip, but reaches out and curls only a little
+  const openRun = (s, phi, d, S, nm) => {
+    const A = around(s, phi, d), B = around(s, phi - 10, d), t0 = nrm(sub(B, A)), t1 = nrm(sub(t0, mul(nrm(sub(A, around(s, phi, d - 1))), dot(t0, nrm(sub(A, around(s, phi, d - 1))))))), n = mul(nrm(sub(A, around(s, phi, d - 1))), -1);
+    const fan = { index: 0.2, middle: 0.06, ring: -0.08, pinky: -0.24 }[nm] || 0, curl = { index: 62, middle: 74, ring: 84, pinky: 92 }[nm] || 75, out = [A], N = 26; let p = A;
+    for (let k = 1; k <= N; k++) { const u = k / N, a = d2r(-14 + (curl + 14) * u * (0.55 + 0.45 * u)), h = nrm([t1[0] * Math.cos(a) + n[0] * Math.sin(a), t1[1] * Math.cos(a) + n[1] * Math.sin(a), t1[2] * Math.cos(a) + n[2] * Math.sin(a) + fan]); p = add(p, mul(h, S / N)); out.push(p); }
+    return out;
+  };
   for (const [nm, t] of fingers) {
     const [p, m, d, r] = FING[nm], s = t * L, total = p + m + d;
-    const pts = cutRun(run(s, knuckle + 14, r + 0.08, -1), total + 1.0);   // starts inside the palm, so the knuckle rises out of it
+    const pts = opt.open ? openRun(s, knuckle + 14, r + 0.08, total + 1.0, nm) : cutRun(run(s, knuckle + 14, r + 0.08, -1), total + 1.0);   // starts inside the palm, so the knuckle rises out of it
     parts.push({ kind: 'finger', pts, joints: along(pts, [1.0 + p, 1.0 + p + m]), r0: r, r1: r * 0.84, nm });
   }
-  if (opt.trigger !== false) {
+  if (opt.trigger !== false && !opt.open) {
     // the index: from its knuckle high on the right side, along the frame, in through the guard, its tip on the trigger's face
     const [p, m, d, r] = FING.index, T = opt.trig || STD_TRIG;
     const A = around(0.15 * L, G.straight ? 40 : 64, r * 0.82), tip = [T.x + 0.95, 0.15, T.z];
@@ -106,6 +113,7 @@ export function gripHandParts(opt = {}) {
     const [p, d, r0t] = THUMB, r = r0t * (G.straight ? 0.84 : 1), s = 0.1 * L;   // slimmer where it lies over the top of a stock, under the sight line
     const base = around(0.24 * L, G.straight ? 104 : 212, 0.4), mcp = around(s, G.straight ? 96 : 242, r + 0.05);   // on a stock's wrist the thumb lies forward along the right side, below the top: the sights stay clear (NOTES 187, 188)
     const fwd = nrm(G.straight ? [1, 0.04, -0.16] : [1, 0.05, -0.06]), ip = add(mcp, mul(fwd, p)), tip = add(ip, mul(nrm([1, 0.28, -0.1]), d));
+    if (opt.open) { const m2 = add(base, [0.9, -0.7, 2.6]), i2 = add(m2, mul(nrm([0.62, -0.42, 0.72]), p)); mcp.splice(0, 3, ...m2); ip.splice(0, 3, ...i2); tip.splice(0, 3, ...add(i2, mul(nrm([0.85, -0.16, 0.6]), d))); }   // the thumb stands away from the palm
     const pts = [base, add(base, mul(sub(mcp, base), 0.5)), mcp, ip, tip];
     parts.push({ kind: 'finger', pts, joints: along(pts, [len(sub(mcp, base)), len(sub(mcp, base)) + p]), r0: r * 1.12, r1: r * 0.86, thumb: 1 });
   }
