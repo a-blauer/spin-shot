@@ -19,7 +19,7 @@ export const TREES = {
       tiers: [
         [N('focus', 'Focus', 3, 5, [['SpellPower', 4]], (r) => `+${4 * r} spell power`, 'eldmg')],
         [N('quick', 'Quickened', 3, 8, [['SpellHaste', 0.04]], (r) => `Spells recharge ${pct(0.04 * r)} faster`, 'dur'), N('base', 'Steady Base', 2, 8, [['SentryTime', 3]], (r) => `Sentry stays ${3 * r} seconds longer`, 'range')],
-        [N('over', 'Overcharge', 2, 12, [['ImbueBonus', 0.15]], (r) => `Imbue adds ${pct(0.15 * r)} more damage`, 'fire'), N('burst', 'Long Burst', 2, 12, [['UnloadTime', 0.5]], (r) => `Unload lasts ${(0.5 * r).toFixed(1)} seconds longer`, 'split')],
+        [N('over', 'Overcharge', 2, 12, [['ImbueBonus', 0.15]], (r) => `Imbue is ${pct(0.15 * r)} stronger`, 'fire'), N('burst', 'Long Burst', 2, 12, [['UnloadTime', 0.5]], (r) => `Unload lasts ${(0.5 * r).toFixed(1)} seconds longer`, 'split')],
         [N('well', 'Deep Well', 2, 16, [['SpellPower', 8]], (r) => `+${8 * r} spell power`, 'shock')],
         [N('sling', 'Spellslinger', 1, 30, [['SpellPower', 15], ['SentryDamage', 0.3]], () => '+15 spell power, and Sentry deals 30% more damage', 'ice')],
       ] },
@@ -174,7 +174,7 @@ export const talentMods = (cls, ranks) => { const out = []; for (const [id, r] o
 export const STAT_TXT = {
   CritChance: (v) => `+${pct(v)} crit chance`, CritDamage: (v) => `+${pct(v)} crit damage`, ReloadSpeed: (v) => `+${pct(v)} reload speed`, SwapSpeed: (v) => `+${pct(v)} swap speed`,
   HeadshotDamage: (v) => `+${pct(v)} headshot damage`, MagSize: (v) => `+${pct(v)} magazine size`, FireRate: (v) => `+${pct(v)} fire rate`, Damage: (v) => `+${pct(v)} damage`,
-  SpellPower: (v) => `+${v} spell power`, SpellHaste: (v) => `Spells recharge ${pct(v)} faster`, SentryTime: (v) => `Sentry +${v} seconds`, ImbueBonus: (v) => `Imbue +${pct(v)} damage`,
+  SpellPower: (v) => `+${v} spell power`, SpellHaste: (v) => `Spells recharge ${pct(v)} faster`, SentryTime: (v) => `Sentry +${v} seconds`, ImbueBonus: (v) => `Imbue is ${pct(v)} stronger`,
   UnloadTime: (v) => `Unload +${v.toFixed(1)} seconds`, SentryDamage: (v) => `Sentry +${pct(v)} damage`, MaxHealth: (v) => `+${v} max health`, MoveSpeed: (v) => `+${pct(v)} movement speed`,
   Armor: (v) => `+${v} armor`, ShieldRegen: (v) => `+${v} shield`, Evasion: (v) => `+${pct(v)} dodge chance`, HealthRegen: (v) => `+${v} health a second`,
 };

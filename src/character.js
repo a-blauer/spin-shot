@@ -233,7 +233,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
   const O = cosItem('outfit', look.outfit), L = cosItem('legs', look.legs), H = cosItem('hat', look.hat), F = cosItem('face', look.face), B = cosItem('back', look.back);
   const NS = cosItem('nose', look.nose), BL = cosItem('blush', look.blush), BE = cosItem('beard', look.beard).id, ST = cosItem('stache', look.stache).id;
   const HCI = cosItem('hatcol', look.hatcol), HP = cosItem('hatpat', look.hatpat).id, TIP = cosItem('hattip', look.hattip).id;
-  const root = new THREE.Group(), R = { root, hipY: HIP, aK, anim: [], moves: [] }, PLAN = opts.vm ? [] : fingerPlan(look.jw || []), NECKS = opts.vm || opts.open ? [] : necksOf(look.jw || []).slice(0, 2);
+  const root = new THREE.Group(), R = { root, hipY: HIP, aK, anim: [], moves: [] }, PLAN = opts.vm ? [] : fingerPlan(look.jw || []), NECKS = opts.vm || opts.open ? [] : necksOf(look.jw || []);
   const body = R.body = grp(root, 0, HIP, 0); body.scale.set(WX, 1, WZ);
   const st = O.style;
 
@@ -795,7 +795,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     sweepAB(head, 'ear' + s + tone, [[s * 18.4, 8, -1], [s * 22.8, 9.8, -1.8], [s * 28, 12.4, -4.6], [s * 33, 15, -8.6]], (t) => [cprof([[0, 3.2], [0.35, 5.6], [0.7, 3.8], [1, 1]], t), cprof([[0, 3], [0.35, 2.8], [1, 1]], t)], () => tone, -1e9, 0.8);
     sweepAB(head, 'eai' + s + tone, [[s * 20.6, 9, 1], [s * 24.4, 10.8, 0.6], [s * 29, 13.2, -2.8]], (t) => [cprof([[0, 1.4], [0.4, 3], [1, 0.8]], t), 1.1], () => headC, -1e9, 0.8);
   }
-  const bareF = BE === 'none' && ST === 'none'; let mouthY = 7.4;
+  const bareF = BE === 'none' && ST === 'none'; let mouthY = 7.4; const lipY = (x) => mouthY + (FM ? 1.5 * (x / 4.9) ** 2 - 0.2 : 2.2 * (x / 6.4) ** 2 - 0.6);   /* the line between the lips at x */
   { // the nose: one sculpted shape from under the brim to the tip
     const NC = BL.id === 'red' ? mix(tone, 0xd8463a, 0.6) : BL.id === 'rosy' ? mix(tone, 0xe0705e, 0.48) : mix(tone, 0xd8705a, 0.34), bf = bareF, nose = grp(head, 0, (bf ? 16 : 14) - 2 * Math.max(0, SV.nose), 17.5); nose.scale.setScalar((bf ? 1.12 : 1.42) * (1 + 0.4 * SV.nose));   // smaller on a bare face, so the mouth shows   // a bigger nose sits a little lower, clear of the brim
     // [spine from the bridge to the tip], [section at each point], how round the tip is
@@ -818,7 +818,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       const x = u * W, y = mouthY + top(u) + (bot(u) - top(u)) * v, a = x / 19, P = faceAt(a, y), A = faceAt(a + 0.02, y), B = faceAt(a - 0.02, y), C = faceAt(a, y + 0.3), D = faceAt(a, y - 0.3), V3 = (q, w) => new THREE.Vector3(q[0] - w[0], q[1] - w[1], q[2] - w[2]);
       const n = V3(A, B).cross(V3(C, D)).normalize(), t = th * Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 2)) * Math.pow(Math.max(0, 1 - u * u), 0.4); return [P[0] - n.x * 0.12, P[1] - n.y * 0.12, P[2] - n.z * 0.12, n.x, n.y, n.z, t + 0.02, 1]; }, false);
     const end = (u, k) => Math.pow(Math.max(0, 1 - u * u), k), ink = mix(tone, 0x3a1410, 0.72);
-    if (FM) { const LC = mix(tone, 0xb83246, 0.5), seam = (u) => 1.5 * u * u - 0.2;   // two lips, the upper one bowed, a line between them
+    if (FM) { const LC = mix(tone, 0xa8263c, 0.66), seam = (u) => 1.5 * u * u - 0.2;   // two lips, the upper one bowed, a line between them
       patch('fu', LC, 4.9, (u) => seam(u) + 1.35 * end(u, 0.8) * (1 - 0.3 * Math.exp(-((u / 0.17) ** 2))), (u) => seam(u), 0.75);
       patch('fl', mix(LC, 0xffffff, 0.08), 4.5, (u) => seam(u * 0.92) - 0.1, (u) => seam(u * 0.92) - 0.1 - 1.75 * end(u, 0.7), 1.05);
       patch('fs', ink, 5.5, (u) => seam(u * 1.12) + 0.26 * end(u, 0.5), (u) => seam(u * 1.12) - 0.26 * end(u, 0.5), 0.3);
@@ -961,20 +961,21 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
   }
   // ---- (NOTES 412) earrings: a small ring with a little charm on it. The first goes in one ear, the second in the other. Each
   // goes through the flesh: the top of it is inside the rim of the ear, one side of it in front and the other behind
-  NECKS.forEach((id, i) => {
+  NECKS.forEach((id, i) => { if (!id) return;
     const s = i ? 1 : -1, rad = 1.5, H = grp(head, s * 26.4, 7.1, -3.2); H.rotation.set(0, s * 0.92, 0); const b = new THREE.Mesh(hoopGeo(id), matV(0xffffff)); b.scale.setScalar(rad); b.userData.keep = true; H.add(b);   // (kept out of the baking: so close to the skin its shading comes out black)
     const g = pendantGeo(id, 1); if (g) { if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox, z = Math.min(3.1 / (q.max.y - q.min.y), 3.4 / (q.max.x - q.min.x)), m = new THREE.Mesh(g, matV(0xffffff)), C = grp(H, 0, -rad * 0.92, 0); C.rotation.y = -s * 0.62; m.scale.setScalar(z); m.position.set(0, -z * q.max.y + 0.3, 0.2); m.userData.keep = true; C.add(m); }
   });
   // ---- what sits on the nose or sticks out of the beard
   // (NOTES 381) glasses sit out on the bridge of the big nose, and the hat is pushed back a little so they show
   const eyeW = ['pincenez', 'goggles', 'specs', 'shades', 'monocle', 'spyglass'].includes(F.id), eg = grp(head, 0, 1.6, 3); eg.scale.set(1.32, 1.12, 1.12);
-  const lipAt = (x, up, bearded) => { if (BE !== 'none') return bearded; const P = faceAt(x / 19, mouthY + up); return [P[0], P[1], P[2] - 0.6]; };   // (NOTES 435) where something held in the mouth starts: at the lips, or where it comes out of a beard
+  // (NOTES 436) something held in the mouth: a group on the line between the lips, x across from the middle, facing straight out of the face there; in a beard, where it comes out of it
+  const inLips = (x, bearded) => { const bare = BE === 'none', P = bare ? faceAt(x / 19, lipY(x)) : bearded, g = grp(head, P[0], P[1], P[2]); g.rotation.order = 'YXZ'; g.rotation.y = bare ? x / 14 : 0; return g; };
   const strapR = (c) => wrapSurf(head, 'estr' + c, rowsOf(17, 21.4, 0.8), 64, (th, y) => { const H = headPt(th, y, 0.4 + 0.9 * Math.sin(((y - 17) / 4.4) * Math.PI)); return [H[0], y, H[2]]; }, () => c);
   switch (F.id) {
     case 'pincenez': for (const s of [-1, 1]) { add(eg, G.tor, F.a, 9.5, 9.5, 7, s * 6.2, 17, 23.8); add(eg, G.cyl, 0xbfe4ee, 7.6, 0.4, 7.6, s * 6.2, 17, 23.6).rotation.x = PI / 2; } add(eg, G.box, F.a, 3.4, 1, 1, 0, 17.8, 24.4);   // two lenses pinched on the nose, a chain to the collar
       for (let k = 0; k < 7; k++) add(eg, G.ball, F.a, 1.3, 1.3, 1.3, 10.6 + k * 1.1, 14 - k * 3.6, 23 - k * 1.4); break;
     case 'clown': if (R.noseG) { const T = R.noseTip; add(R.noseG, G.ball, F.a, 16.4, 16, 15, T[0], T[1] + 1, T[2] - 2.4, 0.2); } break;   // a red ball over the end of the nose, whatever nose
-    case 'straw': { const L = lipAt(-4.8, 0.7, [-8, 4, 24]), g = grp(head, L[0], L[1], L[2]); g.rotation.x = PI / 2 - 0.2; g.rotation.z = 0.35; add(g, G.cyl, F.a, 1.3, 26, 1.3, 0, 13, 0);   // a stalk of wheat in the corner of the mouth
+    case 'straw': { const h = inLips(-2.8, [-8, 4, 24]), g = grp(h, 0, 0, -1.6); g.rotation.x = PI / 2 - 0.2; g.rotation.z = 0.35; add(g, G.cyl, F.a, 1.3, 27, 1.3, 0, 13.5, 0);   // a stalk of wheat in the corner of the mouth
       add(g, G.ball, shade(F.a, 1.05), 3, 9, 3, 0, 29, 0); for (let k = 0; k < 6; k++) { const m = add(g, G.ball, shade(F.a, 0.92), 2, 3.4, 1.6, (k % 2 ? 1.6 : -1.6), 25.5 + Math.floor(k / 2) * 3, 0.4); m.rotation.z = k % 2 ? -0.5 : 0.5; } break; }
     case 'goggles': for (const s of [-1, 1]) { const g = grp(eg, s * 8.8, 17.4, 22); const cup = grp(g, 0, 0, 0); cup.rotation.x = PI / 2;   // brass cups with green glass, a leather strap round the head
         clothRing(cup, 'avg' + F.b, [[6, 0], [6.4, 3.2], [5.2, 4.6], [4.2, 4.8], [4.4, 0]], true, (t, ph, i) => (i === 2 || i === 3 ? F.b : 0x3a3a40)); add(g, G.cyl, 0x3a6a4a, 8.6, 0.6, 8.6, 0, 0, 4.4, 0.5).rotation.x = PI / 2; }
@@ -987,8 +988,11 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       add(eg, G.cyl, 0x9fd6e0, 7, 0.5, 7, 9, 17.5, 47.8, 0.8).rotation.x = Math.PI / 2;
       strapR(F.b);   // the strap
       break; }
-    case 'cigar': { const L = lipAt(4.6, 0.5, [8, 3.2, 17]), g = grp(head, L[0], L[1], L[2]); g.rotation.set(-0.15, BE === 'none' ? 0.2 : 0, 0); add(g, G.cyl, F.a, 5, 24, 5, 0, 0, 6).rotation.x = PI / 2; add(g, G.ball, F.b, 5.4, 5.4, 4.4, 0, 0, 18, 1.6); break; }
-    case 'pipe': { const L = lipAt(4.8, 0.5, [8, 1.1, 17.9]), nb = BE === 'none', dn = nb ? 2.6 : 0, g = grp(head, L[0], L[1], L[2]); if (nb) g.rotation.y = 0.16; add(g, G.cyl, F.a, 2.6, 22, 2.6, 0, nb ? 0.7 : 1.8, 5.8).rotation.x = PI / 2 - (nb ? 0.12 : 0.3); add(g, G.cyl, F.a, 8.5, 9, 8.5, 0, 3.3 - dn, 17.6); add(g, G.cyl, 0x1c1a20, 6, 1, 6, 0, 7.9 - dn, 17.6); add(g, G.ball, F.b, 4.4, 2.4, 4.4, 0, 8.3 - dn, 17.6, 1.4); break; }
+    case 'cigar': { const nb = BE === 'none', g = inLips(2.8, [8, 3.2, 17]), w = nb ? 3.8 : 5; g.rotation.x = -0.1; sweepAB(g, 'cig' + nb + F.a, nb ? [[0, 0, -2], [0, 0, 6], [0, 0, 15]] : [[0, 0, -6], [0, 0, 6], [0, 0, 18]], (t) => { const k = w * 0.5 * cprof([[0, 0.66], [0.16, 0.92], [0.5, 1.04], [1, 0.94]], t); return [k, k]; }, () => F.a, -1e9, 0.5);   // drawn in a little where the lips have it
+      const e = nb ? 15 : 18; add(g, G.cyl, 0xb8b0a4, w * 0.9, 1.6, w * 0.9, 0, 0, e + 0.4).rotation.x = PI / 2; add(g, G.ball, F.b, w * 0.8, w * 0.8, 2.2, 0, 0, e + 1, 1.6); break; }
+    case 'pipe': { const nb = BE === 'none', g = inLips(2.4, [6, 4.6, 19]), z0 = nb ? 0 : 2;   // a bent pipe: a flat bit between the lips, the stem dropping to the bowl, so the mouth shows over it
+      sweepAB(g, 'pps' + nb + F.a, [[0, 0, nb ? -2 : -8], [0, 0.1, 3 + z0], [0, -1.4, 8 + z0], [0, -4.6, 12 + z0], [0, -6.4, 14.6 + z0]], (t) => [cprof([[0, 1.5], [0.25, 1.25], [0.6, 1.2], [1, 1.7]], t), cprof([[0, 0.75], [0.25, 0.9], [0.6, 1.15], [1, 1.7]], t)], () => shade(F.a, 0.72), -1e9, 0.6);
+      const b = grp(g, 0, -4, 17.4 + z0); b.rotation.x = -0.12; clothRing(b, 'ppb' + F.a, [[0, -4.8], [2.4, -4.5], [3.6, -2.8], [4, 0], [3.8, 2.6], [3.5, 3.8], [2.8, 3.9], [2.7, 2.9], [0, 2.9]], false, (t, ph, i) => (i >= 6 ? 0x1c1a20 : i === 5 ? shade(F.a, 1.25) : F.a)); add(b, G.ball, F.b, 4.4, 1.8, 4.4, 0, 3.1, 0, 1.4); break; }
     default: break;
   }
   // ---- the hat. It sits at the top of the nose and hides everything above it.

@@ -6,6 +6,7 @@ import { shapeB as shape, wob } from './propkit.js';
 import { oak, stump, oakTrunk } from './dest_props_wood.js';
 import { alarmBell } from './dest_props_ridge.js';
 import { DYKE_A, DYKE_B, DW, MERES, ISLE } from './dest_fen.js';
+import { Rifts, QUAKES } from './rules_quake.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 // ================================================================== Old Oak Woods: cracked oaks
@@ -15,11 +16,22 @@ const OH = 1300, OL = 1100, OR = oakTrunk(OH);
 const crack = () => ['rlcrack', shape((G) => { const r = OR * 1.12; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, h = 26 + 20 * Math.abs(wob(a * 3)), z = 118 + 12 * wob(a * 2, 1), b = G.n; G.blob(0, 0, 0, 8, 15, h * 1.3, i % 2 ? 0xe8c88a : 0xc89a5a, { e: 6, nu: 6, nv: 4 }); G.place(b, { x: Math.cos(a) * r, y: Math.sin(a) * r, z, yaw: a / D2R, pitch: 6 * wob(a * 5) }); } })];
 const crackG = () => ['rlcrackg', shape((G) => { const r = OR * 1.2; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2; G.tube([[Math.cos(a) * r, Math.sin(a) * r, 78], [Math.cos(a + 0.09) * (r + 4), Math.sin(a + 0.09) * (r + 4), 112], [Math.cos(a - 0.05) * (r + 3), Math.sin(a - 0.05) * (r + 3), 140], [Math.cos(a + 0.07) * r, Math.sin(a + 0.07) * r, 176]], (t) => 7 * Math.sin(Math.PI * Math.min(0.98, Math.max(0.05, t))), 0x3fe08a, { S: 5 }); } })];
 class Oaks extends LevelRule {
-  // ---- (NOTES 413) the set piece: the whole wood comes down, one oak after another, each onto the thick of the crowd
+  // ---- (NOTES 439, the user) the set piece: the ground splits. One rift under you, then two crossing, then a row of them with lanes between, then
+  // five out of one point; the gaps get shorter toward the end. They burst under the horde as well
   cxDur() { return 23; }
-  cxTick(t) { if (t < 20 && this.every('fell', 1.5)) { const Ps = this.players(), L = this.T.filter((T) => T.st === 0 && T.k > 0.8).map((T) => [Math.min(...Ps.map((q) => Math.hypot(q.x - T.pos.x, q.z - T.pos.z))) + Math.random() * 900, T]).sort((a, b) => a[0] - b[0]); if (L.length) { const T = L[0][1]; let bx = 0, bz = 0, bn = -1; for (let k = 0; k < 12; k++) { const a = k * TAU / 12, dx = Math.cos(a), dz = Math.sin(a); let n = Math.random(); for (const E of this.g.enemies) { if (E.dead) continue; const vx = E.pos.x - T.pos.x, vz = E.pos.z - T.pos.z, u = vx * dx + vz * dz; if (u > 60 && u < OL && Math.abs(vx * dz - vz * dx) < 260) n++; } if (n > bn) { bn = n; bx = dx; bz = dz; } } this.set(T, 1, [Math.round(bx * 100) / 100, Math.round(bz * 100) / 100]); } } if (this.every('in', 2.6)) this.rush(14, 6); }
+  cxStart() { this.qk = 0; this.g.audio.play('S_Explosion', 0.7, 0.35); }
+  cxTick(t) {
+    if (this.every('in', 2.6)) this.rush(14, 6);
+    if (t < 1 || t > 20.4 || !this.every('quake', t > 13 ? 1.75 : 2.15)) return;
+    const Ps = this.players(); if (!Ps.length) return; const kinds = ['line', 'cross', 'comb', 'line', 'star', 'cross', 'comb', 'star'], k = kinds[(this.qk = (this.qk || 0) + 1) % kinds.length], warn = this.D.nightmare ? 1.2 : 1.45, out = [];
+    for (const P of Ps.slice().sort(() => Math.random() - 0.5).slice(0, 2)) { const v = this.g.player.pos === P ? this.g.player.vel : null, c = { x: P.x + (v ? v.x * 0.35 : 0) + rnd(-60, 60), z: P.z + (v ? v.z * 0.35 : 0) + rnd(-60, 60) }; out.push(...QUAKES[k](c, Math.random() * TAU)); }
+    if (k === 'line') { const c = this.crowd(500); if (c) out.push(...QUAKES.line(c, Math.random() * TAU)); }
+    this.cue('rift', [warn, ...out.map((q) => [...q.map(Math.round), Math.floor(Math.random() * 9000)])]);
+  }
+  cued(kind, L) { if (kind !== 'rift' || !Array.isArray(L)) return; const t = Math.max(0.6, Math.min(3, +L[0] || 1.4)); for (const q of L.slice(1, 14)) if (Array.isArray(q) && q.length > 4) this.rifts.open(+q[0] || 0, +q[1] || 0, +q[2] || 0, +q[3] || 0, q[4] | 0, t); this.g.player.addShake(0.35); this.shook = t; }
+  cxFrame(dt) { const P = this.g.player; if (Math.random() < dt * 5) P.addShake(0.05); }
   build() {
-    this.off = []; this.credit = true;
+    this.off = []; this.credit = true; this.rifts = new Rifts(this); this.off.push(() => this.rifts.clear());
     for (const [x0, y0] of OAKS) { const at = this.clear(x0, y0, 700); if (!at) continue;
       const T = this.target({ x: at[0], y: at[1], r: OR * 1.25, h: 420, hp: 4, col: [0.65, 1, 0.8] }); T.S = this.put(stump(Math.round(OR), 60, T.i), at[0], at[1], 0, T.i * 70); T.G = this.group(at[0], at[1]); T.lean = T.i * 1.9;
       T.m = this.put(oak(OH, T.i % 4), 0, 0, 0, T.i * 70, 1, { parent: T.G }); T.crk = this.put(crack(), 0, 0, 0, 0, 1, { parent: T.G }); T.lit = this.put(crackG(), 0, 0, 0, 0, 1, { parent: T.G, glow: 0.6 }); T.k = 1; T.S.visible = false; T.un = this.block(at[0], at[1], OR, OR, 420); this.off.push(() => T.un && T.un()); }
@@ -29,11 +41,12 @@ class Oaks extends LevelRule {
     if (T.st === 1) { T.un && T.un(); T.un = null; T.S.visible = true; T.lit.visible = T.crk.visible = false; T.fall = 0; T.v = 0.35; const l = Math.hypot(a[0], a[1]) || 1; T.dx = (a[0] || 0) / l; T.dz = (a[1] || 1) / l; if (!a) { T.dx = 1; T.dz = 0; } T.hit = !live; if (live) { this.loud('S_Door', T.pos, 1.4, 0.45); this.loud('S_Screech', T.pos, 0.5, 0.4); } }
     if (T.st === 0) { T.k = 0.02; T.fall = 0; T.lit.visible = T.crk.visible = true; T.G.visible = true; T.S.visible = false; T.G.position.copy(this.w(T.x, T.y)); T.un = this.block(T.x, T.y, OR, OR, 420); }
   }
-  run() { for (const T of this.T) if (T.st === 1 && this.t - T.at > (this.cx ? 6 : 34)) this.set(T, 0); }
+  run() { for (const T of this.T) if (T.st === 1 && this.t - T.at > 34) this.set(T, 0); }
   frame(dt) {
+    this.rifts.tick(dt); if (this.shook > 0 && (this.shook -= dt) <= 0) for (const T of this.T) T.jolt = 1.6;   // the standing oaks shudder when it bursts
     const g = this.g, up = V3(0, 1, 0), q = new THREE.Quaternion(), ax = V3(0, 0, 0);
     for (const T of this.T) {
-      if (T.st === 0) { T.k = Math.min(1, T.k + dt / (this.cx ? 1.5 : 4)); const k = ease(T.k), s = Math.sin(this.t * 1.1 + T.i) * 0.012 + (T.jolt || 0) * 0.05; T.G.scale.setScalar(Math.max(0.02, k)); T.G.quaternion.setFromAxisAngle(ax.set(Math.cos(T.lean), 0, Math.sin(T.lean)), 0.05 + s); T.lit.material.uniforms.uGlow.value = 0.5 + 0.25 * Math.sin(this.t * 3 + T.i) + (T.jolt || 0); continue; }
+      if (T.st === 0) { T.k = Math.min(1, T.k + dt / 4); const k = ease(T.k), s = Math.sin(this.t * 1.1 + T.i) * 0.012 + (T.jolt || 0) * 0.05; T.G.scale.setScalar(Math.max(0.02, k)); T.G.quaternion.setFromAxisAngle(ax.set(Math.cos(T.lean), 0, Math.sin(T.lean)), 0.05 + s); T.lit.material.uniforms.uGlow.value = 0.5 + 0.25 * Math.sin(this.t * 3 + T.i) + (T.jolt || 0); continue; }
       const A = Math.PI / 2 - 0.05;
       if (T.fall < A) { T.v += dt * (1.6 + T.fall * 4.5); T.fall = Math.min(A, T.fall + T.v * dt); }
       q.setFromAxisAngle(ax.set(T.dz, 0, -T.dx), T.fall); T.G.quaternion.copy(q);
@@ -143,7 +156,7 @@ class Bells extends LevelRule {
 }
 
 addRules({
-  oakwoods: { rule: Oaks, name: 'Cracked oaks', line: 'Shoot a cracked oak and it falls the way you fire.', goal: [25, 'Drop oaks on them', 1], piece: ['The old wood falls', 'Every cracked oak comes down. Keep clear.'] },
+  oakwoods: { rule: Oaks, name: 'Cracked oaks', line: 'Shoot a cracked oak and it falls the way you fire.', goal: [25, 'Drop oaks on them', 1], piece: ['Earthquake', 'The ground splits open. Get off the cracks before they burst.'] },
   fen: { rule: Bog, name: 'Black water', line: 'They come up out of the water. Shoot a sluice wheel to strand a crowd in the mud.', goal: [6, 'Open the sluices'], piece: ['The bog heaves', 'It throws them into the air. Shoot them on the way up.'] },
   lake: { rule: Lamps, name: 'Festival lanterns', line: 'Shoot a lantern. The horde runs to it, then it blows.', goal: [60, 'Catch them with the lanterns', 1], piece: ['Fireworks', 'Every lantern goes up, and the rockets with them.'] },
   ridge: { rule: Bells, name: 'Alarm bells', line: 'Shoot a bell to call a wave. Ring it as often as you dare.', goal: [7, 'Ring the bells'], piece: ['The rangers answer', 'Arrows fall where the rings are.'] },

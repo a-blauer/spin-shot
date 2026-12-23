@@ -147,7 +147,7 @@ export const SPELLS = [
     sym: S('<path d="M3 12h11M3 8h8M3 16h8"/><path d="M14 7l7 5-7 5z"/>') },
   { key: 'sentry', name: 'Sentry', rar: 1, cls: 'gunner', kind: 'active', cd: [60, 60], s1: 'Place a turret where you aim. It fires at the nearest enemy for 20 seconds. Spell damage raises its damage.', s2: '',
     sym: S('<path d="M12 13v7M8 21l4-1 4 1M7 13h10l-1-4H8z"/><path d="M15 10h6"/>') },
-  { key: 'imbue', name: 'Imbue', rar: 2, cls: 'gunner', kind: 'active', cd: [45, 45], s1: 'Adds bonus damage to the rounds in your magazine (spell damage raises it). Lasts until you reload.', s2: '',
+  { key: 'imbue', name: 'Imbue', rar: 2, cls: 'gunner', kind: 'active', cd: [45, 45], s1: 'For 20 seconds your guns have a random element (fire, frost, blood or shock) and hit 20% harder. Spell damage raises it.', s2: '',
     sym: S('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M12 7v4M12 14v3M10 9h4"/>') },
   { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Ultimate. Fire your primary and secondary together for 15 seconds.', s2: '',
     sym: S('<path d="M3 9h8v3H7l-1 5H4zM21 9h-8v3h4l1 5h2z"/>') },
@@ -166,6 +166,9 @@ export const SPELL = Object.fromEntries(SPELLS.map((sp, i) => [sp.key, Object.as
 // the medallion's drawing: the symbol in dark ink
 export const spellSvg = (sp, ink = '#17120f') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="color:${ink};--c:${spellHex(sp)}">${sp.sym}</svg>`;
 // the Gunner's spells, by slot, and the class level each opens at
+// (NOTES 437) Imbue: how long it lasts; how often a hit sets its element off (before the gun's fire rate is counted), how much harder elements hit, what every hit gains, what a chilled enemy adds to
+// your crits; for the two other versions, the burst and the extra damage as shares of the hit
+export const IMBUE = { T: 20, chance: 0.3, dmg: 0.2, hit: 0.2, crit: 0.12, burst: 0.3, needle: 0.15, arc: 0.3 };
 export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5], ['dualwield', 8]], mage: [['m_fireball', 1], ['bubble', 3], ['storm', 5], ['wildmagic', 8]],
   // (NOTES 215) the five older classes, each with the four spells that were written for it
   gunslinger: [['fan', 1], ['ricochet', 3], ['quickhands', 5], ['highnoon', 8]], brawler: [['haymaker', 1], ['whirlwind', 3], ['battlecry', 5], ['bloodrage', 8]],

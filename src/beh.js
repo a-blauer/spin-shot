@@ -33,7 +33,7 @@ const floorMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite:
 const fenceMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { a: { value: 1 }, col: { value: new THREE.Color() } },
   vertexShader: 'varying float h; void main() { h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float a; uniform vec3 col; varying float h; void main() { gl_FragColor = vec4(col * pow(1.0 - h, 2.0) * 0.55 * a, 1.0); }' });
 const FENCE = new THREE.CylinderGeometry(1, 1, 1, 56, 1, true); FENCE.translate(0, 0.5, 0);
-class Mark {
+export class Mark {
   constructor(root, kind, x, z, o) {
     this.life = o.life; this.age = 0; this.G = new THREE.Group(); this.G.position.set(x, 11 + (o.lift || 0), z); this.G.rotation.y = -(o.yaw || 0); root.add(this.G);
     this.m = new THREE.Mesh(PLANE, floorMat()); this.m.renderOrder = 3; this.m.frustumCulled = false; this.m.userData.noShadow = true; const u = this.m.material.uniforms; u.kind.value = kind; u.sz.value.set(o.r, kind === 1 ? o.w : o.r, o.r0 || 0, o.half || 0); u.col.value.setRGB(...(o.col || RED)); this.G.add(this.m); this.u = u;
@@ -124,7 +124,7 @@ export class Fight {
   stop(...ks) { this.mv = this.mv.filter((M) => { if (ks.length && !ks.includes(M.k)) return true; if (M.d.mk) for (const m of [].concat(M.d.mk)) m.age = Math.max(m.age, m.life); return false; }); }
   // a thing all should see at once: a phase, a part breaking
   tell(k, a = 0) { this.told(k, a); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['c', k, a] }); }
-  net(b) { if (this.host || !Array.isArray(b)) return; if (b[0] === 'm' && typeof this[b[1]] === 'function' && /^m_[a-z]+$/.test(b[1]) && Array.isArray(b[3])) this.begin1(b[1], b[2] | 0, b[3].slice(0, 24).map((x) => +x || 0)); else if (b[0] === 'c') this.told(String(b[1]), b[2]); }
+  net(b) { if (this.host || !Array.isArray(b)) return; if (b[0] === 'm' && typeof this[b[1]] === 'function' && /^m_[a-z]+$/.test(b[1]) && Array.isArray(b[3])) this.begin1(b[1], b[2] | 0, b[3].slice(0, 24).map((x) => +x || 0)); else if (b[0] === 'c') { if (b[1] === 'ph') this.begun = true; this.told(String(b[1]), b[2]); } }
 
   // balls of something thrown up over you, each on its own mark. p: x, y, x, y...   (from: this.rainFrom(); what: this.rainAs)
   m_rain0(M) { const p = M.p; M.d.b = []; for (let i = 0; i < p.length; i += 2) M.d.b.push([p[i], p[i + 1], 1.15 + i * 0.11]); this.roar(0.5, 1.3); }
@@ -144,7 +144,7 @@ export class Fight {
 
   // ---- every frame
   tick(dt) {
-    const g = this.g, time = g.time || 0; this.t += dt; this.sayT = Math.max(0, this.sayT - dt);
+    const g = this.g, time = g.time || 0; if (this.begun || this.ph) this.t += dt; /* (NOTES 438) the clock of the entrance waits for begin(): it used to run from the moment the level loaded, and then again */ this.sayT = Math.max(0, this.sayT - dt);
     const E = this.bossE(); this.dmg = E ? E.attackDamage : this.dmg || 40;
     if (this.host) { const Q = this.q; this.q = []; for (const o of Q) { o.t -= dt; if (o.t <= 0) o.fn(); else this.q.push(o); } this.run(dt); }
     this.bar = 9;   // how soon the next thing to jump reaches this player (the test bot's eyes)
@@ -165,9 +165,15 @@ export class Fight {
   adds(dt, every, cap, spot, n = 3) { const g = this.g, D = this.D; this.addT -= dt; if (this.addT > 0) return; this.addT = every; const more = this.more(), live = g.enemies.filter((Z) => !Z.dead && !Z.isBoss && !Z.raidHeart).length, R = D.roster || { f: [0], o: [] }, pool = R.f.concat(R.o); for (let i = 0; i < n + more && live + i < cap + more * 5; i++) { const at = spot(); if (!at) continue; const Z = g.spawnEnemy(pool[Math.floor(Math.random() * pool.length)] || 0, at, false, -1, 1, 1, 0, false); if (Z) { Z.emerge = 1.1; g.fx.dust(at, lin(0.35, 0.28, 0.4), 90); } } }
   clearAdds() { for (const Z of this.g.enemies) if (!Z.dead && !Z.isBoss && !Z.raidHeart) { Z.lastHitExplosive = true; Z.takeHit(1e9, Z.pos, V3(0, 1, 0), false); } }
   pick(L = this.up()) { return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
+  // (NOTES 438) open floor to put someone back on: from (x, y) inward to (cx, cy) and a little to each side, the first place with a good metre clear all round and flat floor under it
+  footing(x, y, cx, cy, ok = () => true) {
+    const ph = this.g.phys, d = Math.hypot(x - cx, y - cy), a0 = Math.atan2(y - cy, x - cx);
+    for (let r = d; r > 200; r -= 150) for (const da of [0, 0.09, -0.09, 0.18, -0.18, 0.3, -0.3]) { const u = cx + Math.cos(a0 + da) * r, v = cy + Math.sin(a0 + da) * r; if (!ok(u, v)) continue; const p = this.w(u, v, 126); if (ph.overlapsCapsule(p, 100, 90)) continue; const h = ph.raycastDown(this.w(u, v, 300), 700); if (h && h.point.y < 40) return this.w(u, v, 140); }
+    return this.w(cx, cy, 140);
+  }
   lead(P, s) { const [x, y] = this.loc(P.pos), v = P.vel; return v ? [x + (v.x || 0) * s, y + (v.z || 0) * s] : [x, y]; }
   // a latecomer, or a guest that missed something
   state() { return [this.ph, Math.round(this.t * 10) / 10, this.act, this.sacs.map((S) => S.id), Math.round(this.openLeft * 10) / 10, this.extra ? this.extra() : 0]; }
-  sync(d) { if (!Array.isArray(d) || this.host) return; if ((d[0] | 0) !== this.ph && this.t > 1.2) { this.ph = d[0] | 0; this.t = +d[1] || 0; this.phase && this.phase(this.ph); } this.act = clamp(d[2] | 0, 1, 3); const L = Array.isArray(d[3]) ? d[3] : []; this.sacs.forEach((S, i) => { const id = L[i] || 0; if (id !== S.id) { S.id = id; S.E = null; S.alive = !!id; S.last = undefined; } }); this.openLeft = +d[4] || 0; if (this.extraSync) this.extraSync(d[5]); }
-  go(ph) { this.ph = ph; this.t = 0; this.sayT = 0; this.phase && this.phase(ph); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['c', 'ph', ph] }); }
+  sync(d) { if (!Array.isArray(d) || this.host) return; if (!this.begun && (+d[1] || d[0])) { this.begun = true; this.t = +d[1] || 0; if (d[0] | 0) { this.ph = d[0] | 0; this.phase && this.phase(this.ph); } } else if ((d[0] | 0) !== this.ph && this.t > 1.2) { this.ph = d[0] | 0; this.t = +d[1] || 0; this.phase && this.phase(this.ph); } this.act = clamp(d[2] | 0, 1, 3); const L = Array.isArray(d[3]) ? d[3] : []; this.sacs.forEach((S, i) => { const id = L[i] || 0; if (id !== S.id) { S.id = id; S.E = null; S.alive = !!id; S.last = undefined; } }); this.openLeft = +d[4] || 0; if (this.extraSync) this.extraSync(d[5]); }
+  go(ph) { this.begun = true; this.ph = ph; this.t = 0; this.sayT = 0; this.phase && this.phase(ph); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['c', 'ph', ph] }); }
 }

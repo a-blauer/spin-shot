@@ -38,11 +38,17 @@ export function hoopGeo(id) {
 }
 // which finger each worn ring goes on: [{ id, at, f }], at 0 to 3 the right hand from the index finger to the little one, 4 to 7 the left.
 // Big rings first, where there is room side by side; one that cannot be placed whole goes on what is left.
+// (NOTES 436) a piece can name its place, 'r_owl@6' (a finger as above; for an earring 0 or 1, which ear): those go where they say, the rest as before.
+const split = (s) => { const [id, at] = String(s).split('@'), n = at === undefined || at === '' ? -1 : +at; return [id, Number.isInteger(n) ? n : -1]; };
+export const spotFits = (at, f) => at >= 0 && at + f <= 8 && Math.floor(at / 4) === Math.floor((at + f - 1) / 4);
 export function fingerPlan(ids) {
-  const free = Array(8).fill(true), out = [], L = ids.filter((id) => JEWEL[id] && JEWEL[id].k === 'ring').map((id, i) => ({ id, i, f: JEWEL[id].f }));
+  const free = Array(8).fill(true), out = [], L = ids.map(split).filter(([id]) => JEWEL[id] && JEWEL[id].k === 'ring').map(([id, want], i) => ({ id, want, i, f: JEWEL[id].f }));
   const put = (q, at) => { for (let k = 0; k < q.f; k++) free[at + k] = false; out.push({ id: q.id, i: q.i, at, f: q.f }); };
-  for (const q of L.filter((x) => x.f > 1).sort((a, b) => b.f - a.f)) { const at = (q.f === 3 ? [0, 4, 1, 5] : [1, 5, 0, 4, 2, 6]).find((a) => Math.floor(a / 4) === Math.floor((a + q.f - 1) / 4) && Array.from({ length: q.f }, (_, k) => free[a + k]).every(Boolean)); if (at !== undefined) put(q, at); else { const a = free.findIndex(Boolean); if (a >= 0) put({ ...q, f: 1 }, a); } }
-  for (const q of L.filter((x) => x.f === 1)) { const at = [2, 6, 1, 5, 0, 4, 3, 7].find((a) => free[a]); if (at !== undefined) put(q, at); }
+  for (const q of L) if (spotFits(q.want, q.f) && Array.from({ length: q.f }, (_, k) => free[q.want + k]).every(Boolean)) { put(q, q.want); q.set = true; }
+  for (const q of L.filter((x) => x.f > 1 && !x.set).sort((a, b) => b.f - a.f)) { const at = (q.f === 3 ? [0, 4, 1, 5] : [1, 5, 0, 4, 2, 6]).find((a) => Math.floor(a / 4) === Math.floor((a + q.f - 1) / 4) && Array.from({ length: q.f }, (_, k) => free[a + k]).every(Boolean)); if (at !== undefined) put(q, at); else { const a = free.findIndex(Boolean); if (a >= 0) put({ ...q, f: 1 }, a); } }
+  for (const q of L.filter((x) => x.f === 1 && !x.set)) { const at = [2, 6, 1, 5, 0, 4, 3, 7].find((a) => free[a]); if (at !== undefined) put(q, at); }
   return out.sort((a, b) => a.at - b.at);
 }
-export const necksOf = (ids) => ids.filter((id) => JEWEL[id] && JEWEL[id].k === 'neck');
+// what is in each ear: [the first ear's, the second's], null for none; and their places in the list of earrings
+export const earPlan = (ids) => { const L = ids.map(split).filter(([id]) => JEWEL[id] && JEWEL[id].k === 'neck'), out = [null, null]; L.forEach(([id, want], i) => { if ((want === 0 || want === 1) && !out[want]) { out[want] = { id, i }; L[i][2] = 1; } }); L.forEach(([id, , set], i) => { if (set) return; const k = out.indexOf(null); if (k >= 0) out[k] = { id, i }; }); return out; };
+export const necksOf = (ids) => earPlan(ids).map((q) => q && q.id);

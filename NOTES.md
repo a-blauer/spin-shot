@@ -3756,3 +3756,23 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - Cigar, pipe and straw start at the lips (`lipAt`); on a bare face they had hung in the air. A gnome with a moustache and no beard has the full-size nose over it, so no gap shows.
 - lod.js: from 600 to 2,600 units the front and back of thin pieces were taken as one corner and shone white (mouths, collars, ears). Kept apart for gnomes (`sides`), about a tenth to a quarter more triangles there; creatures as before.
 - Checked: seven noses, three smokes, beard only, moustache only, four angles, five distances, the creator, regression clean.
+
+## 436. Pipes in mouths; fewer rings; rings and earrings dragged into place
+- The user: is the pipe coming out of the mouth? It was not: it went into the cheek past the corner of the lips. `inLips(x)` hangs pipe, cigar and straw on the line between the lips (`lipY`), facing straight out of the face there. The pipe has a bent stem and a smaller bowl, so the mouth shows over it. Lips a deeper colour, so they show in the title screen's warm light too (its gnomes are the same models).
+- Rings: still about two a level. Counted (gunrate.py): 1.05 to 1.18 a level by chance, a level's boss being half of it. All chances x0.65 (boss 32.5%, champion 3.9%, elite 0.26%, ordinary 0.0195%): about 0.7 to 0.8 a level, and a boss counts toward JEWEL_CAP now.
+- The Jeweler's list keeps its order while you are there (`order`, worked out on opening): it was sorted by new, then worn, so a click or putting a ring on moved it. New finds go in front.
+- Dragging (jeweler_ui.js grab): from the box, a finger or an ear, onto any finger or ear; back over the box takes it off; Esc lets go. Places are kept per class (`J.at`, Meta.placeJewel) and seen by teammates: a piece in `look.jw` may be 'r_owl@6' (jewels3d.js fingerPlan, earPlan). A ring put on a taken finger swaps with the one there if it came from another finger, else that one comes off; big rings cover fingers on one hand only. 6,000 random placements at four finger counts: no overlaps, none lost.
+
+## 437. Imbue
+- The user: no spell power as the first version of Imbue; a random element, for 20 seconds, not a magazine.
+- For 20 s every gun you hold has one of fire, frost, blood or shock (one the gun has not got already) and hits 20% harder; spell damage raises both (spells.js IMBUE). Its slot shows the element's name and the time left. Blasting Rounds and Needle Rounds have no element: a burst of 30% of the hit all round, or 3 more enemies and 15% harder. Lasting Charge is 10 s more; Arcing Rounds 30% of the hit.
+- Measured on six guns: +14% to +71% on one target, up to x2.3 on a crowd (shock, needle). The old one added one spell's worth of damage in all.
+
+## 438. The Mother Mold: one entrance, no stuck spot, a smaller breath
+- She rose twice (all four Behemoths did): the entrance's clock ran from the moment the level loaded, and began again when the fight did. Fight.tick holds it until begin().
+- Thrown back from the deep off the side of the causeway you landed inside the tall wall there and could not move; a few other angles were between the broken columns. `footing()` finds the first place inward with a metre clear all round. Every degree tried: none stuck.
+- Her breath: 32 degrees and 56 m, was 49 degrees and 76 m: about a third of the floor it took. She does not use it on someone out of its reach.
+
+## 439. Old Oak Woods: earthquakes
+- The user: the oaks are good; instead of the phase where they grow back and fall, earthquakes on the ground to avoid.
+- rules_quake.js: a rift is a jagged crack in a red strip that fills in 1.45 s (nightmare 1.2) and bursts: slabs of earth heave up along it, whoever stands on it takes 1.5 times a mishap and is thrown, the horde too. Off the ground when it bursts, it misses you. Four patterns (one, two crossing, four in a row with lanes between, five out of one point), every 2.15 s, later 1.75 s, for 23 s. The oaks keep their own 34 s to grow back.

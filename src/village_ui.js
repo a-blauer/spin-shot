@@ -73,11 +73,12 @@ export function makeVillageUI(H) {
     open = true; kind = k; arg = a; msg = ''; msgCls = ''; pick = null;
     if (k === 'gunshop') tab = 'guns'; else if (k === 'shop' && tab === 'guns') tab = 'hats';   // the guns are sold at their own shop now
     if (k === 'roulette') { C.rou.bets = {}; H.rigs().rouletteBets({}); }
+    if (k === 'gunshop') jeweler.reset();
     H.entered(); if (['slots', 'roulette', 'blackjack', 'dice'].includes(k)) H.seat(k, a | 0); el.style.display = 'block'; render(); sound('S_UISelect', 0.7);
   }
   // the new pieces on a page stop being new once you have looked at the page and left it
   function seeTab() { if (kind === 'shop' && tab !== 'guns') Meta.cosSee(shopItems(tab).map((x) => x.slot + ':' + x.I.id)); }
-  function close() { if (!open) return; seeTab(); open = false; el.style.display = 'none'; if (stage) stage.detach(); H.left(); }
+  function close() { if (!open) return; seeTab(); if (kind === 'gunshop') jeweler.reset(); open = false; el.style.display = 'none'; if (stage) stage.detach(); H.left(); }
   const head = (title, line, fr) => `<div class="vp-head"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${title}</h1><small>${line}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div style="flex:1"></div><div class="vp-purse${fr ? ' ap' : ''}"${fr ? ` title="${AP_HELP}"` : ''}>${fr ? apt() : coin()}<b>${fmt(fr ? Meta.ap() : Meta.gold())}</b>${fr ? '<i class="qm">?</i>' : ''}</div><button class="vp-x">Done<kbd>E</kbd></button></div>`;
   function render() {
     let h = '';

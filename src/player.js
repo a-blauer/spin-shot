@@ -15,6 +15,7 @@ import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { grantLoot } from './loot.js';
+import { IMBUE } from './spells.js';
 import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
@@ -248,8 +249,6 @@ export class Player {
   refillMags() { for (const S of this.weapons) if (S.def >= 0) { const take = Math.min(this.magSize(S) - S.ammo, S.reserve); if (take > 0) { S.ammo += take; S.reserve -= take; } } }
   refillAll() { for (const S of this.weapons) if (S.def >= 0) { S.ammo = this.magSize(S); S.reserve = this.reserveSize(S); } }
   startReload() {
-    if (this.imbue && !this.imbue.again && this.alt('lasting')) this.imbueNext = { k: 0.5, def: this.imbue.def };   // Lasting Charge: the next magazine is imbued again at half
-    this.imbue = null;   // Imbue lasts until you reload
     if (this.reloading) return;
     const S = this.slot;
     if (S.def >= 0) { const W0 = DATA.weapons[S.def], sg = sigOf(W0); if (sg && sg.rkey && sg.rkey(this, S, W0, sigState(S)) === true) return; }
@@ -272,8 +271,6 @@ export class Player {
     const S = this.slot;
     const take = Math.min(this.magSize(S) - S.ammo, S.reserve);
     S.ammo += take; S.reserve -= take;
-    if (this.imbueNext && this.imbueNext.def === S.def && S.ammo > 0) { this.imbue = { per: this.spellPower() * (1 + (this.stat('ImbueBonus') || 0)) * this.imbueNext.k / S.ammo, left: S.ammo, def: S.def, again: true }; this.game.hud.floater(this.eye().add(this.forward().multiplyScalar(120)), 'IMBUED', [0.75, 0.5, 1], 0.8); }
-    this.imbueNext = null;
   }
   // the body you built: reach, steadiness, legs, health, how much of you there is to hit
   setBody(look) {
@@ -309,6 +306,8 @@ export class Player {
       const U = DATA.upgrades[u]; for (const [stat, val] of U.mods) this.stats[STAT[stat]] += val;
       eff.set(u, (eff.get(u) || 0) + 1);
     }
+    // (NOTES 437) Imbue: the gun has an element for a while, on most of its hits, and its elements hit harder
+    if (this.imbue && this.imbue.el && !this.wield) { this.stats[STAT[ELEM_STAT[this.imbue.el]]] += IMBUE.chance; this.stats[STAT.ElementDamage] += IMBUE.dmg + this.imbue.k - 1; if (this.imbue.el === 'ice') this.stats[STAT.BrittleCrit] += IMBUE.crit; }
     // element mods (NOTES 116): the element's on-hit effect, at the mod's chance scaled by this gun's fire rate
     this.modEl = {};
     { const W = this.slot && this.slot.def >= 0 && !this.wield ? DATA.weapons[this.slot.def] : null;
@@ -1882,12 +1881,12 @@ export class Player {
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
     const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (G.descent && G.descent.rule ? G.descent.rule.hasteK() : 0) + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
-    if (!echo) { this.fireCd = 1 / rate; if (W.burst) { const gap = Math.min(0.055, 0.4 / rate); this.fireCd = C.bstEnd ? (C.bstN || W.burst) / rate - gap * ((C.bstN || W.burst) - 1) : gap; }   /* the rate is the rounds a second over the whole burst */ if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } if (this.imbue && --this.imbue.left <= 0) this.imbue = null; } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
+    if (!echo) { this.fireCd = 1 / rate; if (W.burst) { const gap = Math.min(0.055, 0.4 / rate); this.fireCd = C.bstEnd ? (C.bstN || W.burst) / rate - gap * ((C.bstN || W.burst) - 1) : gap; }   /* the rate is the rounds a second over the whole burst */ if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
     let pellets = W.pellets + Math.floor(multi);
     if (Math.random() < multi - Math.floor(multi)) pellets++;
     const own = W.pellets * (C.pelletMul || 1); if (C.pelletMul) pellets *= C.pelletMul;
-    let damage = (W.dmg + this.passiveDmg(W) + (this.imbue && this.imbue.def === S.def && this.vari('3') !== 'boomI' ? this.imbue.per / Math.max(1, W.pellets) : 0)) * this.evoMult(S) * C.mult;   // the Gunner's passive, and an imbued round
+    let damage = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * C.mult;   // the Gunner's passive
     if (echo) damage *= 0.5;
     else {
       if (full) damage *= 1 + this.stat('FirstShot');                       // Opening Hand
@@ -2881,7 +2880,7 @@ this.blastJump(to, s);
     this.cls = classById(id);
     this.trainMods = Meta.trainedMods(this.cls.id); this.cv = Meta.variant(this.cls.id); this.lvlHp = Meta.clsHp(this.cls.id);   // the Training Yard: perks learned, and the ability as fitted
     if (this.cls.id === 'gunslinger') this.slotBase = 3;
-    this.imbue = null; this.classSpells();
+    this.imbue = null; if (this.spells) delete this.spells.bf.imbue; this.classSpells();
     if (this.cls.id === 'bomber') this.grenades = [0, 0, 1, 4];
     this.abilityCd = 0;
     const old = this.maxHealth; this.recompute(); this.health += Math.max(0, this.maxHealth - old);
@@ -3075,7 +3074,7 @@ this.blastJump(to, s);
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
     // (NOTES 410) a ring or a necklace, as strong as the level is deep; the first one ever is a sure thing on an early level
     { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
-      this.jwRest = (this.jwRest || 0) - 1; const more = E.isBoss || ((this.jwN || 0) < (D && D.endless ? 1e9 : JEWEL_CAP) && this.jwRest <= 0);   // (NOTES 422)
+      this.jwRest = (this.jwRest || 0) - 1; const more = (this.jwN || 0) < (D && D.endless ? 1e9 : JEWEL_CAP) && (E.isBoss || this.jwRest <= 0);   // (NOTES 422, 436)
       if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it and it goes on your finger. Rings and earrings give health, armor, shield and other bonuses.'); }
       else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', Math.random, lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); drop({ kind: 'jewel', it, name: jewelName(it) }); } }
     // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level

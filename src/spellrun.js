@@ -11,9 +11,10 @@ import { MELEE } from './melee.js';
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { PRIM } from './world.js';
-import { zombieHealth } from './data.js';
+import { zombieHealth, hexRGB } from './data.js';
 import { GRENADES } from './grenades.js';
-import { SPELL, spellCd, CLASS_SPELLS } from './spells.js';
+import { SPELL, spellCd, CLASS_SPELLS, IMBUE } from './spells.js';
+import { ELEMENTS, ELEM as GUN_ELEM } from './cores.js';
 import { MortarSentry, Turret } from './turret.js';
 import { mkWrap } from './netmesh.js';
 import { WEAK_PER, WEAK_LAST } from './mods.js';
@@ -565,11 +566,17 @@ FX.sentry = {   // NOTES 157: Twin Sentries, Mortar Sentry; Tesla Coil (zaps the
   },
   room(I) { for (const q of I.st.sentries || []) { q.quiet = true; FX.sentry.gone(I, q); } I.st.sentries = []; for (const Q of I.st.mortars || []) Q.m.gone(); I.st.mortars = []; },
 };
+const elCol = (el) => hexRGB(parseInt(GUN_ELEM[el].hex.slice(1), 16));
 FX.imbue = {
   go(I) {
-    const P = I.P, S = P.slot; if (!S || S.def < 0) return 'NO GUN'; if (P.reloading || S.ammo <= 0) return 'RELOAD FIRST';
-    P.imbue = { per: P.spellPower() * (1 + (P.stat('ImbueBonus') || 0)) / S.ammo, left: S.ammo, def: S.def }; I.G.banner('IMBUED', [0.75, 0.5, 1], 1); P.play('S_Energy', 0.9, 0.8);
+    // (NOTES 437) for 20 seconds: a random element on whatever gun you hold (one it has not got already, if there is one), or what the version you picked does instead
+    const P = I.P, S = P.slot; if (!S || S.def < 0) return 'NO GUN'; const v = P.vari('3'), T = IMBUE.T + (P.alt('lasting') ? 10 : 0), k = Math.max(0.5, 1 + P.spellBonus() + (P.stat('ImbueBonus') || 0));
+    let el = null; if (!v) { if (P.imbue) { P.imbue = null; P.recompute(); } const free = ELEMENTS.filter((e) => !(P.modEl && P.modEl[e])), L = free.length ? free : ELEMENTS; el = L[Math.floor(Math.random() * L.length)]; }
+    P.imbue = { el, k }; P.recompute(); I.buff('imbue', T); const E = el && GUN_ELEM[el], c = E ? elCol(el) : v === 'boomI' ? [1, 0.62, 0.3] : [0.75, 0.9, 1];
+    I.G.banner(E ? `IMBUED: ${E.name.toUpperCase()}` : v === 'boomI' ? 'BLASTING ROUNDS' : 'NEEDLE ROUNDS', c, 1.6); P.play('S_Energy', 0.9, 0.8); if (el) P.play({ fire: 'S_Flame', ice: 'S_Frost', blood: 'S_Splat', shock: 'S_Zap' }[el], 0.5, 1.1);
   },
+  tick(I) { const P = I.P; if (P.imbue && !I.on('imbue')) { P.imbue = null; P.recompute(); P.play('S_Energy', 0.35, 1.5); } },
+  remove(I) { if (I.P.imbue) { I.P.imbue = null; I.P.recompute(); } },
 };
 FX.dualwield = {   // NOTES 157: your other gun comes out in the off hand and fires alongside for 15 seconds
   go(I) { const P = I.P; if (P.offIdx() < 0) return 'NO SECOND GUN'; const T = P.vari('4') === 'bottomless' ? 10 : 15; I.buff('dual', T); P.offCd = 0.1;
@@ -1181,7 +1188,7 @@ export class Spellbook {
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
     if (this.P.jewel('castReload') && SPELL[k] && SPELL[k].kind === 'active' && this.G.time >= (this.P.castReloadT || 0) && this.P.topUp() > 0) { this.P.castReloadT = this.G.time + [15, 15, 12, 9][this.P.jewelRank('castReload')];   /* (NOTES 218) once every 15 s */ this.P.play('S_MagIn', 0.7, 1.3); this.G.fx.sparks(this.G.vm.muzzleWorld(), UP, [1, 0.85, 0.45], 5); }   // Lantern Ring
     { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, sl = (CLASS_SPELLS[P.cls && P.cls.id] || []).findIndex((q) => q[0] === k) + 1, v = sl ? P.vari(String(sl)) : '', T = { sentry: 'crate', mines: 'mine', napalm: 'bottle', repair: v === 'repBurst' ? '' : 'medic' }[k];
-      vm.cast(FORM_MOVE[v] || SPELL_MOVE[k] || 'push', { boomI: '#ff9a4a', pierceI: '#bfe6ff', mirror: '#cfe6ff', sanct: '#ffe08a', repBurst: '#8affa0', brFist: '#ff4a3a' }[v] || sp.hex, T ? castThing(T) : null); } }   // the cast, in first person (NOTES 139)
+      vm.cast(FORM_MOVE[v] || SPELL_MOVE[k] || 'push', { boomI: '#ff9a4a', pierceI: '#bfe6ff', mirror: '#cfe6ff', sanct: '#ffe08a', repBurst: '#8affa0', brFist: '#ff4a3a' }[v] || (k === 'imbue' && P.imbue && P.imbue.el ? GUN_ELEM[P.imbue.el].hex : sp.hex), T ? castThing(T) : null); } }   // the cast, in first person (NOTES 139)
     return true;
   }
   // ---- once a frame
@@ -1218,16 +1225,17 @@ export class Spellbook {
   rate() { let m = 1; if (this.on('dual') && this.P.vari('4') === 'bottomless') m *= 1.2; if (this.on('unload') && !this.P.vari('1')) m *= 1.3; if (this.on('frenzy')) m *= 1.6; if (this.on('timewarp') && this.lvOf('timewarp') > 1) m *= 1.3; if (this.on('quickhands')) m *= 1.25; if (this.on('qhrate')) m *= 1.4; return m; }
   free() { return !!this.on('frenzy') || !!this.on('unload') || (!!this.on('dual') && this.P.vari('4') === 'bottomless'); }
   pierce() { return (this.P.imbue && this.P.vari('3') === 'pierceI' && this.P.cls.id === 'gunner' ? 3 : 0) + (this.on('overcharge') ? 2 : 0) + (this.on('frenzy') ? 2 : 0) + (this.on('eagle') && this.lvOf('eagle') > 1 ? 2 : 0); }
-  pre(C) { if (this.on('unload') && this.P.cls.id === 'gunner') { const v = this.P.vari('1'); if (v === 'bstorm') { C.pelletMul = 3; C.mult *= 0.5; C.tracer = [1, 0.6, 0.2]; return; } if (v === 'steady') { C.mult *= 1.25; C.tracer = [0.6, 0.85, 1]; return; } }
+  pre(C) { const im = this.P.imbue; if (im) { C.mult *= 1 + (im.el ? IMBUE.hit : this.P.vari('3') === 'pierceI' ? IMBUE.needle : 0) * im.k; C.tracer = im.el ? elCol(im.el) : this.P.vari('3') === 'boomI' ? [1, 0.7, 0.35] : [0.75, 0.9, 1]; }
+    if (this.on('unload') && this.P.cls.id === 'gunner') { const v = this.P.vari('1'); if (v === 'bstorm') { C.pelletMul = 3; C.mult *= 0.5; C.tracer = [1, 0.6, 0.2]; return; } if (v === 'steady') { C.mult *= 1.25; C.tracer = [0.6, 0.85, 1]; return; } }
     if (this.P.dualFiring) C.tracer = [1, 0.85, 0.5];
     if (this.on('frenzy')) C.tracer = [1, 0.45, 0.2]; else if (this.on('overcharge')) C.tracer = [0.55, 0.8, 1]; else if (this.on('eagle')) C.tracer = [1, 0.85, 0.4]; else if (this.on('ricochet')) C.tracer = [1, 0.8, 0.45]; if (this.on('eagle')) C.freeCrit = true; }
   hit(h) {
     const G = this.G, E = h.E, P = this.P;
     if (P.cls.id === 'gunner') {
       if (this.on('unload') && P.alt('hotbrass') && this.ok(E)) this.burn(E, P.spellPower() * 0.12, 2);   // Hot Brass
-      const im = P.imbue && P.slot && P.imbue.def === P.slot.def && !P.dualFiring;
-      if (im && P.vari('3') === 'boomI' && G.time > (this.st.biX || 0)) { this.st.biX = G.time + 0.04; this.blast(h.at, 130, P.imbue.per * 1.2, [0.75, 0.5, 1]); G.fx.add({ pos: h.at.clone(), life: 0.25, size0: 40, size1: 160, c0: [0.85, 0.7, 1, 0.9], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); }   // Blasting Rounds
-      if (im && P.alt('arcI') && G.time > (this.st.aiX || 0)) { const nx = this.nearest(E.pos, 500, new Set([E])); if (nx) { this.st.aiX = G.time + 0.05; this.zapTo(h.at, nx, P.imbue.per * 0.33); } }   // Arcing Rounds
+      const im = P.imbue;
+      if (im && P.vari('3') === 'boomI' && G.time > (this.st.biX || 0)) { this.st.biX = G.time + 0.04; this.blast(h.at, 170, Math.max(1, h.dealt * IMBUE.burst * im.k), [1, 0.62, 0.3]); G.fx.add({ pos: h.at.clone(), life: 0.25, size0: 50, size1: 210, c0: [1, 0.8, 0.45, 0.9], c1: [1, 0.45, 0.15, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); }   // Blasting Rounds
+      if (im && P.alt('arcI') && G.time > (this.st.aiX || 0)) { const nx = this.nearest(E.pos, 500, new Set([E])); if (nx) { this.st.aiX = G.time + 0.05; this.zapTo(h.at, nx, Math.max(1, h.dealt * IMBUE.arc * im.k)); } }   // Arcing Rounds
       if (P.dualFiring && P.alt('ricoD')) { const nx = this.nearest(E.pos, 600, new Set([E])); if (nx) { const at = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.4, 0)); G.fx.tracer(h.at.clone(), at, [1, 0.85, 0.5], 3, 0.07); this.hurt(nx, Math.max(h.dealt * 0.7, 1), at, at.clone().sub(h.at).normalize(), [1, 0.85, 0.5]); } }   // Carom
     }
     if (P.cls.id === 'gunslinger' && P.deadeyeT > 0 && P.alt('deMark') && !E.dead) { E.markUntil = G.time + 4; E.markAmt = Math.max(E.markAmt || 0, 0.15); }   // (NOTES 302) Called Shot

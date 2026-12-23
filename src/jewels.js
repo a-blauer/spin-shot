@@ -100,7 +100,8 @@ export const jewelSale = (it) => Math.round(jewelWorth(it) * 0.16 / 5) * 5;
 // A level is 800 to 1,000 enemies, one in fifteen an elite, five champions; a longer level counts each kill less. After one has
 // dropped there is none for the next JEWEL_REST kills, whatever they are (a boss aside).
 export const JEWEL_CAP = 2, JEWEL_REST = 300;
-export const jewelChance = (E) => (E.isBoss ? 0.5 : E.champion ? 0.06 : E.elite ? 0.004 : E.swarm ? 0.0001 : 0.0003);
+// (NOTES 436, the user: still about two a level) all of it 35% less; a boss counts toward the two
+export const jewelChance = (E) => (E.isBoss ? 0.325 : E.champion ? 0.039 : E.elite ? 0.0026 : E.swarm ? 0.000065 : 0.000195);
 const W_T = { low: [54, 27, 16, 3, 0], elite: [34, 32, 27, 6, 1], boss: [6, 22, 44, 20, 8], shop: [24, 30, 33, 11, 2] };
 // two pieces that turn up more often on this level (its number, 1 up): shown on the Play page
 export const levelJewels = (n) => { const L = JEWELS.filter((j) => j.t === 1 || j.t === 2), a = L[((n - 1) * 2) % L.length], b = L[((n - 1) * 2 + 1) % L.length], ok = (j) => ((j.min || 1) <= n ? j : JEWEL.r_hearth); return [...new Set([ok(a), ok(b)])]; };

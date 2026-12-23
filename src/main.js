@@ -462,7 +462,7 @@ function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const G = Object.values(groups).sort((a, b) => b.length - a.length), loose = G.slice(1).map((L) => { const b = new THREE.Box3(); L.forEach((m) => b.union(m.b)); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return { n: L.length, at: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), size: [z.x, z.y, z.z].map((x) => +x.toFixed(1)), name: L[0].o.name || L[0].o.parent?.name || '' }; });
   return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
 }
-if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter }; }   // tests draw a gun's picture on its own
+if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter }; }   // tests draw a gun's picture on its own
 let recTab = 'hall', chFilter = 'open';   // (NOTES 292) challenges: open (waiting and in progress), done, or all
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (/^ml\d/.test(key) ? 'mastery' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');

@@ -10,6 +10,7 @@
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
 import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelSale, rankOf as jewelTierOf, jewelStock, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
+import { fingerPlan, earPlan, spotFits } from './jewels3d.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
@@ -911,7 +912,25 @@ export const Meta = {
   jewelRanks() { const out = new Map(); for (const it of this.worn()) { const k = JEWEL[it.b].perk; if (k) out.set(k, Math.max(out.get(k) || 0, jewelTierOf(it.p))); } return out; },
   jewelPerks() { return new Set(this.jewelRanks().keys()); },
   jewelMods() { return this.worn().flatMap((it) => jewelStats(it)); },
-  jewelLook() { return this.worn().map((it) => it.b); },   // what others see on you
+  jewelLook(cls = this.cls()) { const at = this.jewelSpots(cls); return this.worn(cls).map((it) => it.b + (at[it.u] !== undefined ? '@' + at[it.u] : '')); },   // what others see on you
+  // (NOTES 436) where each piece you put somewhere yourself sits ({ its number: finger or ear }), for a class
+  jewelSpots(cls = this.cls()) { const J = this.jw(); return (J.at && J.at[cls]) || {}; },
+  // put a piece on a finger (0 to 7) or an ear (0, 1). Everything already on keeps the place it has; what was there moves to where this one came from, if it came from
+  // your other hand, or comes off. Returns the pieces that came off, or null if it cannot go there
+  placeJewel(u, spot, cls = this.cls()) {
+    const it = this.jewel(u); if (!it) return null; const B = JEWEL[it.b], ring = B.k === 'ring', f = ring ? B.f : 1, cap = ring ? this.fingerRoom(cls) : this.neckRoom(cls); if (f > cap) return null;
+    let W = this.worn(cls); const kind = () => W.filter((q) => JEWEL[q.b].k === B.k), ids = kind().map((q) => { const a = this.jewelSpots(cls)[q.u]; return q.b + (a !== undefined ? '@' + a : ''); }), pos = new Map(), off = [];
+    if (ring) for (const q of fingerPlan(ids)) pos.set(kind()[q.i], q.at); else earPlan(ids).forEach((q, k) => { if (q) pos.set(kind()[q.i], k); });
+    const size = (q) => (ring ? JEWEL[q.b].f : 1), span = (q) => { const a = pos.get(q); return a === undefined ? [] : Array.from({ length: size(q) }, (_, k) => a + k); }, fits = (a, n) => (ring ? spotFits(a, n) : a >= 0 && a < 2);
+    // the start of its place: over the finger you chose, and on one hand
+    let at = -1; for (let k = 0; k < f && at < 0; k++) if (fits(spot - k, f)) at = spot - k; if (at < 0) return null;
+    const from = pos.get(it), was = W.includes(it); if (was) pos.delete(it); const drop = (q) => { off.push(q); W = W.filter((w) => w !== q); pos.delete(q); };
+    if (!was && B.t >= 2) { const t = W.find((q) => q.b === it.b); if (t) drop(t); }
+    const hit = (a, n) => [...pos.keys()].filter((q) => span(q).some((k) => k >= a && k < a + n)), mine = hit(at, f); pos.set(it, at); if (!was) W.push(it);
+    let n = 0; for (const q of mine) { pos.delete(q); const a = was && from !== undefined ? [from + n, ...Array.from({ length: ring ? 8 : 2 }, (_, k) => k)].find((k) => fits(k, size(q)) && !hit(k, size(q)).length) : undefined; if (a === undefined) drop(q); else { pos.set(q, a); n += size(q); } }
+    const used = () => kind().reduce((a, q) => a + size(q), 0); while (used() > cap) { const lo = kind().filter((q) => q !== it).sort((a, b) => jewelWorth(a) - jewelWorth(b))[0]; if (!lo) return null; drop(lo); }
+    const J = this.jw(), keep = {}; J.at = J.at || {}; for (const [k, v] of Object.entries(J.at[cls] || {})) { const q = this.jewel(+k); if (q && JEWEL[q.b].k !== B.k) keep[k] = v; } for (const [q, a] of pos) if (W.includes(q)) keep[q.u] = a; J.at[cls] = keep;
+    this.setWorn(W, cls); return off; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
   // (NOTES 388) XP balls, and spending one on a gun or a class; false when there is none or it is at its top level
   xpBalls(t) { return (S.xpb && S.xpb[t]) || 0; },

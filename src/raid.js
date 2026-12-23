@@ -111,6 +111,7 @@ function handMesh() {
 
 export { mesh as geoMesh, glowMat };
 const PH = { rise: 0, fight: 1, fall: 2, down: 3, up: 4, dead: 6 };
+const BREATH = [0.28, 5600];   // her breath: half its angle, and how far it goes from her
 const LIP = RAID.isle[1] - RAID.R, GAP = [2.5, 1.9, 1.35], DOWN = 13;   // the island's near edge; the wait between moves by act; how long she lies
 export class Raid extends Fight {
   constructor(g, D) { super(g, D); this.riseK = 0; this.kneel = 0; this.look = V3(0, 0, 0); this.shut = [0, 0]; this.dieT = 6.4; this.HS = 1; this.build(); }
@@ -274,13 +275,14 @@ export class Raid extends Fight {
   }
   ray(p) { const e = this.eyes[0].getWorldPosition(V3(0, 0, 0)).add(this.eyes[1].getWorldPosition(V3(0, 0, 0))).multiplyScalar(0.5), d = p.clone().sub(e), len = d.length(), w = 1 + Math.sin(this.time2 * 41) * 0.12; this.beaming = true; this.beam.visible = this.beamHit.visible = true; this.beam.position.copy(e).addScaledVector(d, 0.5); this.beam.scale.set(w, len, w); this.beam.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); this.beamHit.position.copy(p); this.beamHit.scale.setScalar(w); }
   // she draws a breath, and lets half the island have it. p: which way
-  m_breath0(M) { const a = M.p[0]; M.d.mk = this.cone(0, LIP - 700, a, 0.43, 7600, 2.1, { tail: 1.6 }); this.roar(0.6, 1.5); }
+  // (NOTES 438, the user: too large) a cone a third the size it was: 32 degrees, and it stops short of the far end of the island
+  m_breath0(M) { const a = M.p[0]; M.d.mk = this.cone(0, LIP - 700, a, BREATH[0], BREATH[1], 2.1, { tail: 1.6 }); this.roar(0.6, 1.5); }
   m_breath(M, dt) {
     const a = M.p[0], t = M.t, L = this.lean, g = this.g, m = this.mouth(), tgt = this.w(Math.cos(a) * 4200, LIP - 700 + Math.sin(a) * 4200, 0); this.look.copy(tgt); L.hz = 0.7;
     if (t < 1.9) { L.f = -0.2; L.hx = -0.35; for (let k = 0; k < 3; k++) if (Math.random() < dt * 60) { const p = m.clone().add(V3(rnd(-1600, 1600), rnd(-900, 900), rnd(300, 2200))), v = m.clone().sub(p); g.fx.add({ pos: p, vel: v.multiplyScalar(1.6), life: 0.6, size0: 60, size1: 10, c0: [0.75, 1, 0.4, 0.2], c1: [0.9, 1, 0.5, 0.9], tex: 'FX_Spark', kind: 'add', glow: 1.4 }); } }
     else if (t < 3.7) { L.f = 0.42; L.hx = 0.05; L.hz = 1.3; if (this.on(M, 2.1)) { this.roar(1, 0.5); g.audio.play('S_Flame', 1, 0.5); }
-      for (let k = 0; k < 4; k++) if (Math.random() < dt * 75) { const b = a + rnd(-0.39, 0.39), v = V3(Math.cos(b), 0, Math.sin(b)).multiplyScalar(rnd(3600, 5200)); v.y = -m.y / 1.1; const c = rnd(0.7, 1); g.fx.add({ pos: m.clone(), vel: v, drag: 0.35, life: rnd(1.2, 1.7), size0: 160, size1: rnd(600, 1000), rot: Math.random() * 360, rotVel: rnd(-90, 90), c0: [0.62 * c, 0.8 * c, 0.22 * c, 0.75], c1: [0.4 * c, 0.5 * c, 0.16 * c, 0], fadeOut: 0.5, tex: 'FX_Smoke' }); }
-      M.d.next = M.d.next ?? 2.15; if (t >= M.d.next && t < 3.6) { M.d.next += 0.35; const Q = this.my(), dx = Q.x, dy = Q.y - (LIP - 700), an = Math.atan2(dy, dx); if (Math.abs(Math.atan2(Math.sin(an - a), Math.cos(an - a))) < 0.43) this.hurt(0.27, 'The Mother’s breath', 0, LIP - 700, 0); } }
+      for (let k = 0; k < 4; k++) if (Math.random() < dt * 75) { const b = a + rnd(-0.22, 0.22), v = V3(Math.cos(b), 0, Math.sin(b)).multiplyScalar(rnd(2500, 3900)); v.y = -m.y / 1.1; const c = rnd(0.7, 1); g.fx.add({ pos: m.clone(), vel: v, drag: 0.35, life: rnd(1.2, 1.7), size0: 150, size1: rnd(420, 700), rot: Math.random() * 360, rotVel: rnd(-90, 90), c0: [0.62 * c, 0.8 * c, 0.22 * c, 0.75], c1: [0.4 * c, 0.5 * c, 0.16 * c, 0], fadeOut: 0.5, tex: 'FX_Smoke' }); }
+      M.d.next = M.d.next ?? 2.15; if (t >= M.d.next && t < 3.6) { M.d.next += 0.35; const Q = this.my(), dx = Q.x, dy = Q.y - (LIP - 700), an = Math.atan2(dy, dx); if (Math.hypot(dx, dy) < BREATH[1] && Math.abs(Math.atan2(Math.sin(an - a), Math.cos(an - a))) < BREATH[0]) this.hurt(0.27, 'The Mother’s breath', 0, LIP - 700, 0); } }
     else M.done = true;
   }
   // her cap shakes and throws off puffballs (beh.js)
@@ -320,7 +322,7 @@ export class Raid extends Fight {
   extraSync(s) { s = String(s || '00'); this.shut = [+s[0] || 0, +s[1] || 0]; }
   tick(dt) { super.tick(dt); this.edge(); }
   // the deep throws back whoever goes over the edge
-  edge() { const g = this.g, P = g.player, [px, py] = this.loc(P.pos); if (P.dead || walkable(px, py) || Math.hypot(px - RAID.isle[0], py - RAID.isle[1]) <= RAID.R + 80) return; const a = Math.atan2(py - RAID.isle[1], px - RAID.isle[0]), back = this.w(Math.cos(a) * (RAID.R - 500), RAID.isle[1] + Math.sin(a) * (RAID.R - 500), 140); P.pos.copy(back); P.vel.set(0, 0, 0); P.receiveDamage((P.maxHealth || 100) * 0.2, { pos: back, who: 'The deep' }, false, 0, 0, false, 'The deep'); g.hud.toast('The deep throws you back.', '#c8b8ff'); }
+  edge() { const g = this.g, P = g.player, [px, py] = this.loc(P.pos); if (P.dead || walkable(px, py) || Math.hypot(px - RAID.isle[0], py - RAID.isle[1]) <= RAID.R + 80) return; const a = Math.atan2(py - RAID.isle[1], px - RAID.isle[0]), back = this.footing(Math.cos(a) * (RAID.R - 500), RAID.isle[1] + Math.sin(a) * (RAID.R - 500), RAID.isle[0], RAID.isle[1], (u, v) => walkable(u, v)); if (P.grappling) P.endGrapple(false); P.pos.copy(back);   /* (NOTES 438) it could be inside the wall by the causeway */ P.vel.set(0, 0, 0); P.receiveDamage((P.maxHealth || 100) * 0.2, { pos: back, who: 'The deep' }, false, 0, 0, false, 'The deep'); g.hud.toast('The deep throws you back.', '#c8b8ff'); }
   run(dt) {
     const g = this.g, E = this.bossE();
     if (!E) { if (this.ph !== PH.dead && this.ph !== PH.rise) this.go(PH.dead); return; }
@@ -342,7 +344,7 @@ export class Raid extends Fight {
   next() {
     const P = this.pick(); if (!P) { this.cd = 1; return; }
     const act = this.act, free = this.arms.filter((A) => !A.busy && !this.shut[A.i]), [x, y] = this.lead(P, 0.5), far = y > 3000; this.n++;
-    const L = []; if (free.length && !far) L.push('slam', 'slam', 'slam'); if (free.length && this.n > 1 && !this.has('m_sweep')) L.push('sweep', y < 2500 ? 'sweep' : 'gaze'); if (!this.has('m_gaze')) L.push('gaze', far ? 'gaze' : 'slam'); if (!this.has('m_breath') && this.n > 3) L.push('breath'); if (act > 1 && free.length === 2 && y < 1400) L.push('clap', 'clap'); if (act > 1) L.push('rain'); if (far) L.push('rain');
+    const L = []; if (free.length && !far) L.push('slam', 'slam', 'slam'); if (free.length && this.n > 1 && !this.has('m_sweep')) L.push('sweep', y < 2500 ? 'sweep' : 'gaze'); if (!this.has('m_gaze')) L.push('gaze', far ? 'gaze' : 'slam'); if (!this.has('m_breath') && this.n > 3 && Math.hypot(x, y - LIP + 700) < BREATH[1] - 300) L.push('breath'); if (act > 1 && free.length === 2 && y < 1400) L.push('clap', 'clap'); if (act > 1) L.push('rain'); if (far) L.push('rain');
     let k = 'gaze'; for (let q = 0; q < 8; q++) { k = L[Math.floor(Math.random() * L.length)] || 'gaze'; if (k !== this.last || k === 'slam') break; } if (k === 'slam' && !free.length) k = 'gaze'; this.last = k; this.cd = GAP[act - 1];
     const near = (e) => free.slice().sort((a, b) => Math.abs(a.e * 1955 - x) - Math.abs(b.e * 1955 - x))[e] || free[0];
     if (k === 'slam') { const A = near(0), [sx, sy] = this.reachTo(A.e, x, y), hold = [3.1, 2.8, 2.5][act - 1]; this.cast('m_slam', [A.i, Math.round(sx), Math.round(sy), hold]); const B2 = free.find((q) => q !== A); if (act > 1 && B2) { this.later(0.75, () => { const Q = this.pick(); if (!Q || B2.busy || this.shut[B2.i] || this.ph !== PH.fight) return; const [bx, by] = this.reachTo(B2.e, ...this.lead(Q, 0.5)); this.cast('m_slam', [B2.i, Math.round(bx), Math.round(by), hold]); }); this.cd += 0.6; } else this.cd += 0.9; }

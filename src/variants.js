@@ -42,12 +42,12 @@ export const VARIANTS = {
       ] },
     { key: '3', name: 'Imbue', spell: 'imbue', at: 5,
       vars: [
-        { id: 'boomI', name: 'Blasting Rounds', text: 'Imbued rounds burst where they hit instead, the bonus spread over everything close by.', sym: '<rect x="9" y="12" width="6" height="10" rx="1.5"/>' + S('<path d="M12 2v4M5 4l2.5 3M19 4l-2.5 3M3 10h3M18 10h3"/>') },
-        { id: 'pierceI', name: 'Needle Rounds', text: 'Imbued rounds go through 3 more enemies.', sym: S('<path d="M2 12h20M18 8l4 4-4 4"/>') + '<circle cx="8" cy="12" r="2.6"/><circle cx="14" cy="12" r="2.6"/>' },
+        { id: 'boomI', name: 'Blasting Rounds', text: 'No element: your shots burst where they hit and hurt everything close by.', sym: '<rect x="9" y="12" width="6" height="10" rx="1.5"/>' + S('<path d="M12 2v4M5 4l2.5 3M19 4l-2.5 3M3 10h3M18 10h3"/>') },
+        { id: 'pierceI', name: 'Needle Rounds', text: 'No element: your shots go through 3 more enemies and hit 15% harder.', sym: S('<path d="M2 12h20M18 8l4 4-4 4"/>') + '<circle cx="8" cy="12" r="2.6"/><circle cx="14" cy="12" r="2.6"/>' },
       ],
       alts: [
-        { id: 'lasting', name: 'Lasting Charge', text: 'After a reload, the next magazine is imbued again at half strength.', sym: '<rect x="4" y="5" width="7" height="14" rx="1.5"/><rect x="13" y="9" width="7" height="10" rx="1.5" opacity=".55"/>' },
-        { id: 'arcI', name: 'Arcing Rounds', text: 'Imbued hits arc to one more enemy for a third of the bonus.', sym: '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/>' + S('<path d="M7 15l3-4 2 2 3-4"/>') },
+        { id: 'lasting', name: 'Lasting Charge', text: 'Imbue lasts 10 seconds longer.', sym: '<rect x="4" y="5" width="7" height="14" rx="1.5"/><rect x="13" y="9" width="7" height="10" rx="1.5" opacity=".55"/>' },
+        { id: 'arcI', name: 'Arcing Rounds', text: 'While imbued, hits arc to one more enemy for 30% of their damage.', sym: '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/>' + S('<path d="M7 15l3-4 2 2 3-4"/>') },
       ] },
     { key: '4', name: 'Dual Wield', spell: 'dualwield', at: 8,
       vars: [
