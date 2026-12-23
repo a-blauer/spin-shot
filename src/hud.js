@@ -948,20 +948,11 @@ export class Hud {
       g.globalAlpha = 1;
     }
   }
-  // what the run was worth: renown earned, where that leaves your rank, and anything it unlocked
+  // what the run was worth: class points and anything it unlocked (the ranks that stood here are gone, NOTES 432)
   drawRenown(W, S, y, a = 1) {
-    const g = this.g, R = Meta.runSummary(), I = R.info, bw = 520 * S, x0 = W / 2 - bw / 2;
-    const up = I.rank > R.rank0;
-    this.text(`RENOWN  +${R.xp.toLocaleString()}`, W / 2, y, 30 * S, GOLD, 'center', F_BIG, 400, 0.1, a);
-    { const ex = [R.cp ? `${Meta.cls().toUpperCase()} POINTS  +${R.cp}` : '', R.ap ? `ASCENSION POINTS  +${R.ap}` : ''].filter(Boolean).join('      '); if (ex) this.text(ex, W / 2, y - 34 * S, 19 * S, '#ffb070', 'center', F_TXT, 700, 0.1, a); }
-    if (R.contract) this.text(`CONTRACT PAID: ${R.contract.title.toUpperCase()}  (+${R.contract.renown.toLocaleString()} renown)`, W / 2, y - 34 * S, 19 * S, '#9fe0ff', 'center', F_TXT, 700, 0.1, a);
-    this.text(`RANK ${I.rank}  -  ${I.name.toUpperCase()}`, x0, y + 34 * S, 19 * S, up ? '#7dff8a' : BONE, 'left', F_BIG, 400, 0.1, a);
-    this.text(I.max ? 'TOP RANK' : `${I.into.toLocaleString()} / ${I.span.toLocaleString()}`, x0 + bw, y + 34 * S, 17 * S, 'rgba(242,232,213,0.75)', 'right', F_TXT, 700, 0.1, a);
-    this.tube(x0, y + 48 * S, bw, 10 * S, I.max ? 1 : I.into / Math.max(1, I.span), up ? C.green : C.gold, { a });
-    let line = '';
-    if (R.unlocked.length) { const show = R.unlocked.slice(0, 3).join('   |   '); line = `Earned: ${show}${R.unlocked.length > 3 ? `   +${R.unlocked.length - 3} more` : ''}`; }
-    else if (I.next) line = `Next rank: ${I.next.name}${I.next.reward ? '  -  ' + I.next.reward : ''}`;
-    if (line) this.text(line, W / 2, y + 82 * S, 18 * S, R.unlocked.length ? '#7dff8a' : 'rgba(242,232,213,0.7)', 'center', F_TXT, 700, 0.1, a);
+    const R = Meta.runSummary();
+    if (R.cp) this.text(`${Meta.cls().toUpperCase()} POINTS  +${R.cp}`, W / 2, y, 24 * S, '#ffb070', 'center', F_TXT, 700, 0.1, a);
+    if (R.unlocked.length) { const show = R.unlocked.slice(0, 3).join('   |   '); this.text(`Earned: ${show}${R.unlocked.length > 3 ? `   +${R.unlocked.length - 3} more` : ''}`, W / 2, y + 40 * S, 18 * S, '#7dff8a', 'center', F_TXT, 700, 0.1, a); }
   }
   drawVictory(game, P, W, H, S) {
     const g = this.g;

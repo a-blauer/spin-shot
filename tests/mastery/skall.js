@@ -1,0 +1,3 @@
+const Q=window.__film,cw=300,ch=164;const S=Q[0].S;const N=__DATA.weapons.filter(w=>!w.legend&&!w.cash&&__meta.Meta.ownsGun(w.name)).map(w=>w.name);const o=document.createElement('canvas');const C=6;o.width=cw*C;o.height=ch*Math.ceil(N.length/C);const x=o.getContext('2d');x.fillStyle='#d8a860';x.fillRect(0,0,o.width,o.height);
+for(let i=0;i<N.length;i++){const u=__modelThumb('gun',N[i],S[i%S.length]);const im=new Image();im.src=u;await im.decode();const X=(i%C)*cw,Y=Math.floor(i/C)*ch;x.drawImage(im,X,Y,cw,ch);x.fillStyle='#201008';x.font='bold 13px sans-serif';x.fillText(N[i]+' '+S[i%S.length],X+4,Y+14);}
+return o.toDataURL('image/jpeg',.9);

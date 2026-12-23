@@ -11,7 +11,7 @@ export const townLook = (o) => { const L = Object.assign({}, DEFAULT_LOOK, o); f
 export const GNOME_LOOK = {
   trainer: townLook({ hat: 'flatcap', hatcol: 'red', outfit: 'singlet', beard: 'short', stache: 'walrus', haircol: 'grey', nose: 'bulb', tone: 't5', gloves: 'knuckles' }),
   forge: townLook({ hat: 'cap', hatcol: 'navy', outfit: 'apron', beard: 'forked', haircol: 'snow', nose: 'bulb', tone: 't4', face: 'pipe' }),
-  lectern: townLook({ hat: 'wizard', hatcol: 'plum', hattip: 'star', outfit: 'duster', beard: 'none', stache: 'none', hair: 'long', haircol: 'snow', nose: 'pointed', tone: 't2', blush: 'rosy' }),
+  lectern: townLook({ hat: 'wizard', hatcol: 'plum', hattip: 'star', outfit: 'duster', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'snow', nose: 'pointed', tone: 't2', blush: 'rosy' }),
 };
 export const gnomeOf = (id) => GNOMES.find((G) => G.id === id);
 

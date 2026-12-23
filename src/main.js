@@ -13,7 +13,7 @@ import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
 import { cosOfLevel } from './cos_drops.js';
 import { gunsLeft, gunsAll } from './gun_drops.js';
-import { XPB, BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf } from './mods.js';
+import { XPB, BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf, GUN_MAX, GUN_XP } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
@@ -46,14 +46,16 @@ import { isHardBoss, poolOf, hardCost, hardReady, spendHard, HARD_POWER } from '
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
-import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt } from './ui_kit.js';
+import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt, ukSpore } from './ui_kit.js';
 import { makeShell, UZ } from './menu_shell.js';
 import { cosSource } from './cos_drops.js';
+import { masteryList } from './mastery.js';
+import { skinOf } from './gunskins.js';
 import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import MAP_PINS from './map_pins.json';
 import { showUnlock, unlockShowing } from './unlock_fx.js';
 import { VARIANTS } from './variants.js';
-import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, RANKS, rankXp, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
+import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
 import { lbTop, lbCached, lbOn, fmtTime, lbInit, lbSubmit } from './lastboard.js';
 lbInit();   // (NOTES 353) the Last Stand's board
 if (/[?&]test/.test(location.search)) window.__lb = { lbSubmit, lbTop };   // (NOTES 354) for checking the board
@@ -76,7 +78,7 @@ if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();
 if (TEST) window.__beginRun = () => beginRun();   /* playtest bot */
 if (TEST) window.__onVillage = (k, a) => onVillage(k, a);   // (NOTES 271) open a village window from a test
-if (TEST) window.__meta = { Meta, RANKS, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, VARIANTS, rollBuff, rollGunMod, rollMelee, rankXp };
+if (TEST) window.__meta = { Meta, ACHIEVEMENTS, CLASS_META, WORLD, SKINS, STARTERS, MELEE, VARIANTS, rollBuff, rollGunMod, rollMelee };
 
 const glCanvas = document.getElementById('gl');
 const hudCanvas = document.getElementById('hud');
@@ -306,8 +308,8 @@ function showLegend(G) {
   clearTimeout(legT); legT = setTimeout(() => legEl.classList.remove('on'), 7500);
 }
 if (TEST) window.__showLegend = (g) => showLegend(g);
-function modelThumb(kind, name) {
-  const key = kind + ':' + name; if (iconCache.has(key)) return iconCache.get(key);
+function modelThumb(kind, name, skin0) {
+  const skin = kind !== 'gun' ? '' : skin0 === undefined ? Meta.gunSkin(name) : skin0, key = kind + ':' + name + (skin ? ':' + skin : ''); if (iconCache.has(key)) return iconCache.get(key);   // (NOTES 432) as you have it painted, unless a skin is asked for
   let url = '';
   try {
     const TW = 420, TH = 230;
@@ -315,7 +317,7 @@ function modelThumb(kind, name) {
     const sc = new THREE.Scene(), box = new THREE.Box3(); let obj;
     if (kind === 'gun') {
       const def = game.data.weapons.findIndex((w) => w.name === name); if (def < 0) throw new Error('no gun');
-      obj = game.vm.constructor.displayModel(game, def, 0, null, false, true);      // the wall-buy display piece: the gun alone, no hands
+      obj = game.vm.constructor.displayModel(game, def, 0, null, false, true, skin);      // the wall-buy display piece: the gun alone, no hands
     } else {
       const W = MELEE.find((m) => m.name === name); if (!W) throw new Error('no blade');
       if (!thVM) thVM = new game.vm.constructor(game);
@@ -337,26 +339,26 @@ function modelThumb(kind, name) {
 const gunTT = { name: '', sc: null, cam: null, r: [1, 1, 1], yaw: 0, pitch: 0.16, t: 0, drag: null, idle: 9, bad: '' };
 function tickBenchGun(dt) {
   if (!modBench.isOpen() || !game || !game.vm) return; const cv = document.querySelector('#mb canvas[data-gun3d]'); if (!cv) return;
-  const G = gunTT, name = cv.dataset.gun3d; if (G.bad === name) return;
+  const G = gunTT, gname = cv.dataset.gun3d, skin = cv.dataset.skin === undefined ? Meta.gunSkin(gname) : cv.dataset.skin, name = gname + '|' + skin; if (G.bad === name) return; game.vm.constructor.skinClock(dt);
   if (!cv._tt) { cv._tt = 1; cv.addEventListener('pointerdown', (e) => { G.drag = [e.clientX, e.clientY, G.yaw, G.pitch]; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', (e) => { if (!G.drag) return; G.yaw = G.drag[2] + (e.clientX - G.drag[0]) * 0.008; G.pitch = Math.max(-0.5, Math.min(0.9, G.drag[3] + (e.clientY - G.drag[1]) * 0.005)); G.idle = 0; });
     const up = () => { G.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
   try {
     if (G.name !== name) {
-      const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0) throw new Error('no gun');
-      const obj = game.vm.constructor.displayModel(game, def, 0, null, false, true); G.sc = new THREE.Scene(); G.piv = new THREE.Group(); G.sc.add(G.piv); G.piv.add(obj); obj.updateMatrixWorld(true);
+      const def = DATA.weapons.findIndex((w) => w.name === gname); if (def < 0) throw new Error('no gun');
+      const obj = game.vm.constructor.displayModel(game, def, 0, null, false, true, skin); G.sc = new THREE.Scene(); G.piv = new THREE.Group(); G.sc.add(G.piv); G.piv.add(obj); obj.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(obj), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); obj.position.sub(c); G.r = [z.x / 2, z.y / 2, z.z / 2];
-      G.cam = G.cam || new THREE.PerspectiveCamera(16, 2, 1, 4000); if (G.name) G.yaw = 0; G.name = name; G.pitch = 0.16; G.t = 0; G.idle = 9;
+      G.cam = G.cam || new THREE.PerspectiveCamera(16, 2, 1, 4000); if (G.name.split('|')[0] !== gname) { G.yaw = 0; G.pitch = 0.16; G.t = 0; G.idle = 9; } G.name = name;   // a new skin on the same gun leaves it lying as it is
     }
     const pr = Math.min(devicePixelRatio || 1, 2) * UZ.z, W = Math.max(8, Math.min(1800, Math.round(cv.clientWidth * pr))), H = Math.max(8, Math.min(900, Math.round(cv.clientHeight * pr))); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    if (!thR) modelThumb('gun', name); if (!thR) return;
+    if (!thR) modelThumb('gun', gname); if (!thR) return;
     if (!G.drag) { G.idle += dt; if (G.idle > 4) { G.t += dt; const want = Math.sin(G.t * 0.45) * 0.42; G.yaw += (want - G.yaw) * Math.min(1, dt * 1.6); G.pitch += (0.16 - G.pitch) * Math.min(1, dt * 1.6); } }
     // big enough to fill the bench side-on, whatever its shape; it never grows past the frame as it turns
     const [x, y, z] = G.r, cam = G.cam, asp = W / H, t = Math.tan(8 * Math.PI / 180), half = Math.max((y * 1.02 + x * 0.25) * 1.16, Math.hypot(z, x * 0.6) * 1.1 / asp), D = half / t + x;
     cam.aspect = asp; cam.position.set(Math.cos(G.pitch) * D, Math.sin(G.pitch) * D, 0); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); G.piv.rotation.y = G.yaw + 0.12;
     const s0 = thR.getSize(new THREE.Vector2()); thR.setSize(W, H, false); studio.on(Math.PI / 2 - 0.2); UNI.litTint.value.set(1.12, 1.0, 0.84, 1.22); UNI.shadowTint.value.set(0.74, 0.6, 0.5, 1.05);
     thR.render(G.sc, cam); studio.off(); const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(thR.domElement, 0, 0); thR.setSize(s0.x, s0.y, false);
-  } catch (e) { studio.off(); G.bad = name; console.warn(e); cv.outerHTML = `<img src="${modelThumb('gun', name)}" alt="">`; }
+  } catch (e) { studio.off(); G.bad = name; console.warn(e); cv.outerHTML = `<img src="${modelThumb('gun', gname)}" alt="">`; }
 }
 const hexOf = (n) => '#' + n.toString(16).padStart(6, '0');
 const kindOf = (name) => { const u = game && game.data.upgrades.find((x) => x.name === name); return u ? (u.gun ? 'workbench modifier' : u.cls ? 'class buff' : 'buff') : 'buff'; };
@@ -371,7 +373,7 @@ function rewardLine(R) {
   (R.upgrades || []).forEach((u) => out.push(`${u} (${kindOf(u)})`));
   if (R.heirloom) out.push(`${R.heirloom} (heirloom)`);
   if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(`${I.name} (${(SLOT_NAMES[sl] || sl).toLowerCase()})`); }
-  if (R.renown) out.push(`+${R.renown.toLocaleString()} (renown)`);
+  for (const k of R.skins || []) out.push(`${skinOf(k).name} (gun skin)`); if (R.spores) out.push(`${R.spores.toLocaleString()} spores`);
   return out.join(', ');
 }
 // what a claimed reward puts on the popup: one card per thing, with a picture
@@ -387,28 +389,29 @@ function rewardCards(M) {
   if (!LEVELS) (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
   if (R.heirloom && !LEVELS) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
   if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ cat: 'Clothes', cos: c, sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your gnome. Wear it at Bramble & Bolt.' }); }
-  // (renown is not shown as an unlock: it only fills the rank bar, NOTES 175)
+  for (const k of R.skins || []) { const K = skinOf(k), g = Meta.masteredGuns()[0] || Meta.loadout()[0]; out.push({ cat: 'Gun skins', img: modelThumb('gun', g, k), wide: true, name: K.name, col: '#ffcd5a', kind: 'Gun skin', desc: `${K.text} Put it on any gun at level ${GUN_MAX}, at the Mutation Bench.` }); }
+  if (R.spores) out.push({ cat: 'Spores', spores: R.spores, html: ukSpore(58), name: `${R.spores.toLocaleString()} spores`, col: '#c8e070', kind: 'Spores', desc: 'Already in your jar.' });
   return out;
 }
 const claimEl = document.createElement('div'); claimEl.id = 'claim'; document.body.appendChild(claimEl);
 claimEl.addEventListener('click', (e) => e.stopPropagation());
 function showClaim(list) {
   if (!list.length) return;
-  const card = (C, from) => {
+  const card = (C, from) => { if (C.html) return `<div class="citem" style="border-color:${C.col}"><div class="cimg">${C.html}</div><div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p></div></div>`;
     let s = `<div class="citem${C.wide ? ' wide' : ''}" style="border-color:${C.col}">`;
     if (C.cos) s += `<div class="cimg cpic"><img class="lth" data-k="${esc(C.cos)}" alt=""></div>`;   // the piece itself, on your gnome (NOTES 176)
     else s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
     return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">Equip now</button>` : ''}</div></div>`;
   };
-  // what each brings, by kind (NOTES 175): guns, then clothes, then the rest; renown is left out (it only fills the rank
-  // bar), and a goal that paid only renown shows nothing here at all
-  const CATS = ['Guns', 'Clothes', 'Town', 'Other'], all = list.flatMap((M) => rewardCards(M).map((C) => ({ C, M })));
+  // what each brings, by kind (NOTES 175): guns, then clothes, then the rest; (NOTES 432) all the spores on one card
+  const CATS = ['Guns', 'Clothes', 'Gun skins', 'XP balls', 'Town', 'Other', 'Spores'], all0 = list.flatMap((M) => rewardCards(M).map((C) => ({ C, M }))), paid = all0.filter((x) => x.C.spores), all = all0.filter((x) => !x.C.spores);
+  if (paid.length) { const n = paid.reduce((a, x) => a + x.C.spores, 0); all.push({ C: Object.assign({}, paid[0].C, { name: `${n.toLocaleString()} spores`, spores: n }), M: paid.length > 1 ? { title: `${paid.length} challenges` } : paid[0].M }); }
   if (!all.length) return;
   const one = list.filter((M) => rewardCards(M).length).length === 1, M0 = all[0].M;
   const groups = CATS.map((c) => [c, all.filter((x) => (x.C.cat || 'Other') === c)]).filter(([, L]) => L.length);
   const body = groups.map(([c, L]) => `<div class="cgrp">${groups.length > 1 || !one ? `<h4>${c}<span>${L.length}</span></h4>` : ''}<div class="citems">${L.map((x) => card(x.C, one ? '' : x.M.title)).join('')}</div></div>`).join('');
   let h = one
-    ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${esc(M0.title)}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Rank reached')}</div>${body}`
+    ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${esc(M0.title)}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Done')}</div>${body}`
     : `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${all.length} new unlocks</h3><div class="chow">All of it is yours now.</div>${body}`;
   h += '<div class="cfoot"><button id="cok">Continue</button></div></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0; cosThumbs(claimEl);
@@ -423,14 +426,14 @@ function progBadge() {
   // the title card's footer: where you stand, at a glance
   let f = document.querySelector('#title .tfoot'); const T = document.getElementById('title');
   if (!f && T) { f = document.createElement('div'); f.className = 'tfoot'; T.appendChild(f); }
-  if (f) { const I = Meta.rankInfo(); f.innerHTML = `<i>${I.rank}</i><div><b>${esc(I.name)}</b><u><s style="width:${I.max ? 100 : Math.round(100 * I.into / Math.max(1, I.span))}%"></s></u><span>${I.max ? 'Top rank' : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown`}${n ? `. ${n} reward${n > 1 ? 's' : ''} waiting in town` : ''}</span></div>`; f.style.display = Meta.created() ? '' : 'none'; }
+  if (f) { const ML = Meta.masteryLevel(), N = nextMaster(); f.innerHTML = `<i>${ML}</i><div><b>Mastery level</b><u><s style="width:${N ? Math.round(100 * N[2]) : 100}%"></s></u><span>${N ? `${esc(N[0])}, level ${N[1]} of ${GUN_MAX}` : 'Every gun you have is at the top'}${n ? `. ${n} reward${n > 1 ? 's' : ''} waiting in town` : ''}</span></div>`; f.style.display = Meta.created() ? '' : 'none'; }
   { const b = document.getElementById('playbtn'); if (b && LEVELS) { const L = levelOf(Math.min(levels().length, Meta.levelsCleared() + 1)); b.innerHTML = `Play<small>${Meta.created() ? `Level ${L.n}, ${esc(L.name)}` : 'Make your gnome'}</small>`; } }   // what is next, on the button
 }
 
 // ---- the Hall of Records: Penwick's window in town (a village window, drawn by vui). On the left, your rank, what the
 // next one brings and anything waiting to be claimed; on the right, one page at a time: ranks, challenges, medals,
 // classes, the guns and your record. Every card says what it takes, how far along you are, and what it pays.
-const RTABS = [['hall', 'Trophies'], ['challenges', 'Challenges'], ['ranks', 'Ranks'], ['arsenal', 'Guns'], ['classes', 'Classes'], ['record', 'Numbers']];   // (no Medals: those were the old Survival maps)
+const RTABS = [['hall', 'Trophies'], ['challenges', 'Challenges'], ['mastery', 'Mastery'], ['arsenal', 'Guns'], ['classes', 'Classes'], ['record', 'Numbers']];   // (no Medals: those were the old Survival maps)
 // tests: one gun alone from eight sides on one sheet, and its parts that touch nothing else (NOTES 177)
 function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const def = game.data.weapons.findIndex((w) => w.name === name), obj = game.vm.constructor.displayModel(game, def, 0, null, false, true);
@@ -459,10 +462,10 @@ function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const G = Object.values(groups).sort((a, b) => b.length - a.length), loose = G.slice(1).map((L) => { const b = new THREE.Box3(); L.forEach((m) => b.union(m.b)); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return { n: L.length, at: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), size: [z.x, z.y, z.z].map((x) => +x.toFixed(1)), name: L[0].o.name || L[0].o.parent?.name || '' }; });
   return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
 }
-if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld }; }   // tests draw a gun's picture on its own
+if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter }; }   // tests draw a gun's picture on its own
 let recTab = 'hall', chFilter = 'open';   // (NOTES 292) challenges: open (waiting and in progress), done, or all
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
-const tabOf = (key) => (key[0] === 'r' ? 'ranks' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
+const tabOf = (key) => (/^ml\d/.test(key) ? 'mastery' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
 // what a reward is, as little coloured chips: the thing's name, and what kind of thing it is
 function rewardChips(R) {
   if (!R) return '';
@@ -475,7 +478,7 @@ function rewardChips(R) {
   if (!LEVELS) (R.upgrades || []).forEach((u) => chip(u, kindOf(u), '#c9bba9'));
   if (R.heirloom && !LEVELS) chip(R.heirloom, 'heirloom', '#ffcd5a');
   if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((x) => x.id === id); if (I) chip(I.name, (SLOT_NAMES[sl] || sl).toLowerCase(), '#f6b8d0'); }
-  if (R.renown) chip(`+${R.renown.toLocaleString()}`, 'renown', '#ffcd5a');
+  for (const k of R.skins || []) chip(skinOf(k).name, 'gun skin', '#ffcd5a'); if (R.spores) chip(R.spores.toLocaleString(), 'spores', '#a8c850');
   return out.join('');
 }
 const cap1 = (t) => { t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };   // HAT TIP -> Hat tip
@@ -503,16 +506,23 @@ function recRow(key, lead) {
   const M = Meta.milestone(key); if (!M) return ''; const st = Meta.stateOf(key);
   return `<div class="rc-row ${st}"><u>${esc(lead)}</u><div class="rc-rw">${rewardChips(M.reward)}</div>${st === 'claimed' ? '<em>Claimed</em>' : ''}</div>`;
 }
+// (NOTES 432) one thing a mastery level gives: a piece of clothing on your gnome, or a skin on a gun of yours
+function mastItem({ cos, skin, gun }) {
+  if (cos) { const [sl, id] = cos.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? `<figure><div class="ms-p">${COS_FRAME[sl] ? `<img class="lth" data-k="${cos}" alt="">` : `<u style="background:${hexOf(I.c ?? I.a ?? 0x8a8a8a)}"></u>`}</div><figcaption><b>${esc(I.name)}</b><small>${cap1(SLOT_NAMES[sl] || sl)}</small></figcaption></figure>` : ''; }
+  const K = skinOf(skin); return K ? `<figure class="gn"><div class="ms-p"><img src="${modelThumb('gun', gun, skin)}" alt=""></div><figcaption><b>${esc(K.name)}</b><small>Gun skin</small></figcaption></figure>` : '';
+}
+// the gun nearest to its top level: [name, level, how far 0..1]
+function nextMaster() { let b = null; for (const g of Meta.ownedGuns()) { const x = Meta.gunXp(g); if (Meta.gunLevel(g) < GUN_MAX && (!b || x > b[3])) b = [g, Meta.gunLevel(g), Math.min(1, x / GUN_XP[GUN_MAX]), x]; } return b; }
 function recordsHTML() {
-  const I = Meta.rankInfo(), ready = Meta.claimable(), per = {}; for (const M of ready) per[tabOf(M.key)] = (per[tabOf(M.key)] || 0) + 1;
+  const ML = Meta.masteryLevel(), ready = Meta.claimable(), per = {}; for (const M of ready) per[tabOf(M.key)] = (per[tabOf(M.key)] || 0) + 1;
   const weapons = game ? game.data.weapons : DATA.weapons;
   let h = '<div class="hall">';
   // ---- the right: the pages
-  const tabN = { ranks: `${I.rank}/${RANKS.length}`, challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && !W.out && (!W.legend || Meta.ownsGun(W.name)) && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash && !W.out && (!W.legend || Meta.ownsGun(W.name))).length}`, classes: `${CLASSES.filter((K) => Meta.classOpen(K.id)).length}/${CLASSES.length}` };
+  const tabN = { mastery: ML ? `${ML}` : '', challenges: (() => { const L = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)); return `${L.filter((A) => Meta.stat(A.stat) >= A.need).length}/${L.length}`; })(), maps: `${WORLD.filter((m) => Meta.medal(m.id)).length}/${WORLD.length}`, arsenal: `${weapons.filter((W) => !W.cash && !W.out && (!W.legend || Meta.ownsGun(W.name)) && Meta.ownsGun(W.name)).length}/${weapons.filter((W) => !W.cash && !W.out && (!W.legend || Meta.ownsGun(W.name))).length}`, classes: `${CLASSES.filter((K) => Meta.classOpen(K.id)).length}/${CLASSES.length}` };
   h += `<nav class="hl-tabs">${RTABS.map(([id, label]) => `<button class="hltab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</button>`).join('')}</nav>`;
   if (recTab === 'hall') {   // (NOTES 404) the wall itself: your rank, every boss of the valley you have put on it, what is waiting and what is nearly done
     const done = Meta.levelsCleared(), F = levels().filter((v) => v.boss || v.behemoth || v.last), N = (k) => Meta.stat(k).toLocaleString();
-    h += `<div class="hl-wall vp-scroll"><section class="gkwood hl-rank"><div class="hl-medal"><b class="gkf">${I.rank}</b></div><h2 class="gkf">${esc(I.name)}</h2><div class="rc-bar"><i style="width:${I.max ? 100 : pct(I.into, I.span)}%"></i></div><small>${I.max ? 'The top rank.' : `${I.into.toLocaleString()} of ${I.span.toLocaleString()} renown`}</small>${I.max ? '' : `<div class="hl-next"><small>Rank ${I.next.rank}, ${esc(I.next.name)}, gives</small>${rewardPics(RANKS[I.rank]) || '<span class="dim">A new title</span>'}</div>`}<p>Renown comes from every level you clear and every boss you kill.</p></section>`;
+    h += `<div class="hl-wall vp-scroll"><section class="gkwood hl-rank"><div class="hl-medal"><b class="gkf">${ML}</b></div><h2 class="gkf">Mastery level</h2>${(() => { const N = nextMaster(), M = Meta.nextMastery(); return `${N ? `<div class="rc-bar"><i style="width:${Math.round(N[2] * 100)}%"></i></div><small>${esc(N[0])} is next, level ${N[1]} of ${GUN_MAX}</small>` : ''}${M ? `<div class="hl-next"><small>Mastery level ${M.n} gives</small><div class="hl-give">${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun: Meta.loadout()[0] })).join('')}</div></div>` : ''}`; })()}<p>Take a gun to level ${GUN_MAX} for a mastery level.</p></section>`;
     h += `<section class="hl-shelves">${[F.slice(0, 4), F.slice(4, 8)].filter((q) => q.length).map((q) => `<div class="hl-shelf">${q.map((v) => { const got = v.n <= done; return `<div class="hl-tro ${got ? 'got' : ''} ${v.behemoth ? 'beh' : ''}" title="${got ? 'Beaten' : `Level ${v.n}, not beaten yet`}"><div class="hl-pic"><img src="ui/levels/${v.key}.webp" alt="">${got ? '' : `<span>${ukLock('#d8c8a4')}</span>`}</div><b>${esc(got || v.n <= done + 1 ? v.foe || (v.last ? 'The Last Stand' : v.name) : '???')}</b><small>${v.behemoth ? 'Behemoth' : v.last ? 'Last Stand' : 'Boss'}, level ${v.n}</small></div>`; }).join('')}</div>`).join('')}`;
     h += `<div class="hl-plates">${[['Kills', N('kills')], ['Levels cleared', N('lvClears')], ['Headshots', N('headshots')], ['Bosses killed', N('bosses')], ['Last Stand best', N('lastStandK')]].map(([k, v]) => `<div><b class="gkf">${v}</b><span>${k}</span></div>`).join('')}</div></section>`;
     h += '<aside class="hl-side">';
@@ -522,14 +532,13 @@ function recordsHTML() {
     return h + '</aside></div></div>';
   }
   h += '<div class="gkwood hl-page"><div class="vp-scroll"><div class="rgrid t-' + recTab + '">';
-  if (recTab === 'ranks') {   // a ladder: each rank's medal on the rail, its name and renown, and what it gives as pictures
-    h += `<p class="rnote">Renown raises your rank. You get it from every level you clear and every boss you kill. Each rank gives what is shown beside it.</p><div class="rladder">`;
-    RANKS.forEach((R, i) => {
-      const n = i + 1, key = 'r' + n, st = i === 0 ? 'claimed' : Meta.stateOf(key), M = i ? Meta.milestone(key) : null, got = n <= I.rank, nx = n === I.rank + 1;
-      const pics = i ? rewardPics(M ? M.reward : R) : '<span class="dim">Where everyone starts</span>';
-      h += `<div class="rl ${got ? 'got' : ''} ${nx ? 'next' : ''} ${st === 'ready' ? 'ready' : ''}"><div class="rl-m"><b>${n}</b></div><div class="rl-b"><div class="rl-t"><b>${esc(R.name)}</b><span>${i ? `${rankXp(n).toLocaleString()} renown` : ''}</span></div>${nx ? `<div class="rc-bar"><i style="width:${pct(I.into, I.span)}%"></i></div>` : ''}<div class="rl-rw">${pics}</div></div>${st === 'ready' ? `<button class="rc-claim sm" data-claim="${key}">Claim</button>` : got ? '<i class="rl-ok">✓</i>' : ''}</div>`;
-    });
-    h += '</div>';
+  if (recTab === 'mastery') {   // (NOTES 432) a road of mastery levels: what each gives, on your gnome and on your gun
+    const G = Meta.masteredGuns().length;
+    h += `<p class="rnote">Every gun you take to level ${GUN_MAX} is one mastery level${G ? `. You have ${G === 1 ? 'one' : G}` : ''}. Clothes are yours to wear at once. A gun skin fits any gun at level ${GUN_MAX}: put it on at the Mutation Bench.</p>`;
+    const gun = Meta.masteredGuns().find((g) => !g.startsWith('Legendary')) || Meta.loadout()[0], nx = Meta.nextMastery();
+    h += `<div class="msl got"><div class="msl-m"><b class="gkf">${GUN_MAX}</b><small>Gun level</small></div><div class="msl-g">${mastItem({ skin: 'gold', gun })}</div><i class="rl-ok">✓</i></div>`;
+    for (const M of masteryList()) { const got = M.n <= ML;
+      h += `<div class="msl ${got ? 'got' : ''} ${nx && nx.n === M.n ? 'next' : ''}"><div class="msl-m"><b class="gkf">${M.n}</b><small>${got ? 'Yours' : `${M.n - ML} to go`}</small></div><div class="msl-g">${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun })).join('')}</div>${got ? '<i class="rl-ok">✓</i>' : ''}</div>`; }
   } else if (recTab === 'challenges') {   // (NOTES 292) a filter, then each group: waiting first, then nearest done
     const ALL = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)), stOf = (A) => Meta.stateOf('a:' + A.id), nR = ALL.filter((A) => stOf(A) === 'ready').length, nD = ALL.filter((A) => stOf(A) === 'claimed').length;
     const F = [['open', 'To do', ALL.length - nD], ['ready', 'Ready to claim', nR], ['done', 'Done', nD], ['all', 'All', ALL.length]];
@@ -584,7 +593,7 @@ function recordsHTML() {
     const T = (k) => Meta.stat(k).toLocaleString();   // (NOTES 292) grouped; the old Survival numbers are gone
     const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level goals met', 'events']]],
       ['Fighting', [['Kills', 'kills'], ['Headshots', 'headshots'], ['Kills in the air', 'airKills'], ['Elites killed', 'eliteKills'], ['Champions killed', 'champs'], ['Bosses killed', 'bosses']]],
-      ['Collecting', [['Renown', 'xp'], ['Spores earned', 'sporesEarned'], ['Legendary guns', 'legends'], ['Element reactions', 'reacts']]]];
+      ['Collecting', [['Mastery level', 'masteryLv'], ['Spores earned', 'sporesEarned'], ['Legendary guns', 'legends'], ['Element reactions', 'reacts']]]];
     for (const [title, cells] of SEC) h += `<h4>${title}</h4><div class="rstats">${cells.map(([k, v]) => `<div><b>${T(v)}</b><span>${k}</span></div>`).join('')}</div>`;
   }
   return h + '</div></div></div></div>';
@@ -593,7 +602,8 @@ function recordsWire(el, rerender) {
   el.querySelectorAll('[data-rt]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); recTab = t.dataset.rt; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
   el.querySelectorAll('[data-chf]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); chFilter = b.dataset.chf; rerender(); const sc = el.querySelector('.vp-scroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.5); }; });
   el.querySelectorAll('[data-goch]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); recTab = 'challenges'; chFilter = 'open'; rerender(); audio.play('S_UISelect', 0.5); }; });
-  if (recTab === 'ranks') { const sc = el.querySelector('.vp-scroll'), nx = el.querySelector('.rl.next'); if (sc && nx && !sc.scrollTop) sc.scrollTop = Math.max(0, (nx.getBoundingClientRect().top - sc.getBoundingClientRect().top) / UZ.z - 200); }   // open on the rank you are working toward
+  cosThumbs(el);
+  if (recTab === 'mastery') { const sc = el.querySelector('.vp-scroll'), nx = el.querySelector('.msl.next'); if (sc && nx && !sc.scrollTop) sc.scrollTop = Math.max(0, (nx.getBoundingClientRect().top - sc.getBoundingClientRect().top) / UZ.z - 200); }   // open on the level you are working toward
   el.querySelectorAll('.rc-claim').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const M = Meta.claim(b.dataset.claim); if (M) { showClaim([M]); rerender(); } }; });
   const all = el.querySelector('#rclaimall'); if (all) all.onclick = (e) => { e.stopPropagation(); const L = Meta.claimAll(); if (L.length) showClaim(L); rerender(); };
 }
@@ -626,7 +636,7 @@ function cosThumbDraw() {
     try {   // (NOTES 402) drawn once small with the piece and once without: what differs is the piece, and the picture is cut square round that
       const TW = 224, N = 112;
       if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
-      const lookOf = (v) => { const look = Object.assign({}, Meta.look(), { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape); if (slot === 'outfit' || slot === 'neck') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } return look; };   // a long beard hides the shirt and the collar in a small picture
+      const lookOf = (v) => { const look = Object.assign({}, Meta.look(), { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape); if (slot === 'outfit' || slot === 'neck') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
       const L = COSMETICS[slot] || [], I = L.find((J) => J.id === id), F = (I && I.tf) || COS_FRAME[slot] || [0, 220, 0.4], bare = L.find((J) => J.id === 'none' && id !== 'none') || L.find((J) => J.id !== id && J.id !== 'none');
       const draw = (v, cam, px) => { const c3 = buildCharacter(lookOf(v)), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); return c3; };
       const cam = new THREE.PerspectiveCamera(24, 1, 10, 3000); cam.position.set(0, 150, 760); cam.lookAt(0, 128, 0); const gl = cosR.getContext(), A = new Uint8Array(N * N * 4), Bb = new Uint8Array(N * N * 4), read = (to) => gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, to);
@@ -662,7 +672,7 @@ const WARD = [['hat', 'Hat', ['hat']], ['hatc', 'Hat color', ['hatcol', 'hatpat'
   ['build', 'Build', []], ['skin', 'Face', ['nose', 'tone', 'blush']], ['beard', 'Beard', ['beard', 'stache']], ['hair', 'Hair', ['hair', 'haircol']]];
 const WARD_SHAPES = { build: ['arms', 'legs', 'weight', 'head'], hat: ['hatH', 'hatF', 'brim'], skin: ['nose'], beard: ['beardL', 'beardW'] };
 let lockDirty = false, lockDirtyT = 0, lockTall = 0, lockTry = null, lockMine = false;   // a piece being tried on that is not yours; only show what is
-const cosFrom = (slot, id) => { const S = cosSource(slot, id), L = S.kind === 'level' && levels().find((q) => q.key === S.key); return S.kind === 'reward' ? ['Reward', `A reward for ${S.from}.`] : L ? [`Level ${L.n}`, `Drops only on level ${L.n}, ${L.name}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
+const cosFrom = (slot, id) => { const I0 = (COSMETICS[slot] || []).find((q) => q.id === id); if (I0 && I0.ml) return [`Mastery ${I0.ml}`, `Opens at mastery level ${I0.ml}: take ${I0.ml} gun${I0.ml > 1 ? 's' : ''} to level ${GUN_MAX}. You are at ${Meta.masteryLevel()}.`];   /* (NOTES 433) */ const S = cosSource(slot, id), L = S.kind === 'level' && levels().find((q) => q.key === S.key); return S.kind === 'reward' ? ['Reward', `A reward for ${S.from}.`] : L ? [`Level ${L.n}`, `Drops only on level ${L.n}, ${L.name}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
 const wardSeen = () => { const P = WARD.find(([id]) => id === lockPage); if (P) Meta.cosSee(P[2].flatMap((sl) => COSMETICS[sl].map((I) => sl + ':' + I.id))); };
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
@@ -670,7 +680,7 @@ function renderLocker() {
   menusTheme(); locker.classList.add('uk-cab'); locker.classList.toggle('crt', !!creating);
   const T = lockTry && COSMETICS[lockTry[0]].find((I) => I.id === lockTry[1]);
   let h = `<div class="ph"><div class="uk-sign"><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'You can change all of this later in the wardrobe.' : `${have} of ${total} pieces found`}</small></div></div><div class="grow"></div>${creating ? '' : `<button id="lmine" class="alt">${lockMine ? 'Show every piece' : 'Show only mine'}</button>`}<button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div>`;
-  h += `<div class="ward"><div class="wfig"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas>${T ? `<div class="wtry"><b>${T.name}</b><span>Not found yet. ${cosFrom(...lockTry)[1]}</span><button id="lback" class="alt">Back to my look</button></div>` : `<label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label>`}</div>`;
+  h += `<div class="ward"><div class="wfig"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas>${T ? `<div class="wtry"><b>${T.name}</b><span>${T.ml ? '' : 'Not found yet. '}${cosFrom(...lockTry)[1]}</span><button id="lback" class="alt">Back to my look</button></div>` : `<div class="lbody">${COSMETICS.body.map((I) => `<button class="${(look.body || 'm') === I.id ? 'on' : ''}" data-body="${I.id}">${I.name}</button>`).join('')}</div><label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label>`}</div>`;
   const swatch = (slot) => COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined), sw = (I, k = '') => { const a = I.c ?? I.a, b = I.b ?? I.c ?? I.a; return a === undefined ? '' : `<span class="wsw ${k}"><i style="background:${hx6(a)}"></i><i style="background:${hx6(b)}"></i></span>`; };
   h += '<div class="wpanel gkwood"><div class="wslots">'; PG.forEach(([id, name, slots], k) => {
     if (id === 'cls') { const K = CLASSES.find((c) => c.id === Meta.startCls()) || CLASSES[0]; h += `<h3>Start here</h3><button class="wsl ${id === lockPage ? 'on' : ''}" data-page="cls"><span class="wpic">${clsArt(K.id, 31)}</span><span class="wn"><b>${name}</b><small>${K.name}</small></span></button>`; return; }
@@ -697,6 +707,7 @@ function renderLocker() {
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
   locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerRebuild(); const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
+  locker.querySelectorAll('[data-body]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setBody(el.dataset.body); lockTry = null; audio.play('S_Fit', 0.6); lockerRebuild(); renderLocker(); }; });
   locker.querySelectorAll('[data-start]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setStartCls(el.dataset.start); audio.play('S_Fit', 0.6); renderLocker(); }; });
   { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerRebuild(); renderLocker(); }; }
   cosThumbs();
@@ -713,6 +724,7 @@ function renderLocker() {
     const pick = (slot) => { const L = COSMETICS[slot].filter((I) => Meta.cosUnlocked(slot, I.id)); return L[Math.floor(Math.random() * L.length)].id; }, o = {};
     for (const P of PAGES) for (const slot of P.slots) o[slot] = pick(slot);
     for (const slot of ['face', 'neck', 'shoulder', 'back']) if (Math.random() < 0.6) o[slot] = 'none';
+    if ((Meta.look().body || 'm') === 'f') { if (Math.random() < 0.85) o.beard = 'none'; if (Math.random() < 0.9) o.stache = 'none'; }   // (NOTES 434)
     if (o.beard === 'none' && o.hair === 'none') o.hair = 'braids';
     Meta.setLooks(o);
     const S0 = Meta.shape(), r = () => Math.round((Math.random() * 2 - 1) * 7) / 10;
@@ -964,14 +976,13 @@ function renderLobby() {
   const nmEl = lobby.querySelector('#lname'), cdEl = lobby.querySelector('#lcode'), focus = document.activeElement && document.activeElement.id;
   const nameV = nmEl ? nmEl.value : myName(), codeV = cdEl ? cdEl.value : '';
   const L = Meta.look(), client = Net.role === 'client', hosting = Net.role === 'host';
-  const RI = Meta.rankInfo();
   // ---- the lobby: who is playing on the left, the run on the right, one line of detail per choice, and the
   // summary and START pinned to the bottom. Options are chips; only the chosen one is described.
   const chip = (attr, sel, locked, name, sub, extra = '') => `<div class="lbpick chip ${sel ? 'sel' : ''} ${locked ? 'locked' : ''}" ${attr} ${extra}><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   const group = (label, body, detail, note = '') => `<div class="lbg"><div class="lbgl">${label}${note ? `<i>${note}</i>` : ''}</div><div class="lbgc"><div class="chips">${body}</div>${detail ? `<div class="lbdesc">${detail}</div>` : ''}</div></div>`;
   const partyBtn = () => { const n = Net.active ? Net.lobbyList().length : 0; return `<button id="lbparty" class="lbstart alt ${partyOpen ? 'on' : ''}">${n > 1 ? `Party of ${n}` : hosting ? `Lobby ${esc2(Net.code)}` : 'Play with friends'}</button>`; };
   const info = (k) => (lobbyInfo[k] ? `<span class="warn">${esc2(lobbyInfo[k])}</span>` : '');
-  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${client ? 'Get ready' : 'Your loadout'}</h1>${client ? '' : `<small>For level ${Meta.levelPick()}, ${esc2(levelOf(Meta.levelPick()).name)}</small>`}</div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Rank ${RI.rank}: ${esc2(RI.name)}<i>${RI.max ? 'top rank' : `${RI.into.toLocaleString()} / ${RI.span.toLocaleString()} renown`}</i></span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside class="${partyOpen ? 'open' : ''}">`;
+  let h = `${ukCorners()}<div class="lbh"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>${client ? 'Get ready' : 'Your loadout'}</h1>${client ? '' : `<small>For level ${Meta.levelPick()}, ${esc2(levelOf(Meta.levelPick()).name)}</small>`}</div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><span class="lbrank">Mastery level ${Meta.masteryLevel()}</span><button id="lbback">Back to the village</button></div><div class="lbwrap"><aside class="${partyOpen ? 'open' : ''}">`;
   // party
   h += '<section><button id="lbpx" class="alt">Close</button><h3>Party</h3><canvas id="lbline" width="536" height="400"></canvas>';
   const list = Net.active ? Net.lobbyList() : [{ name: nameV, host: true, me: true }];
@@ -1353,7 +1364,7 @@ menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<
   + '<div class="pbtns"><button id="presume">Resume</button><button id="prestart">Back to the village</button><button id="pquit">Quit to title</button></div></div>';
 pauseEl.dataset.tab = 'set';
 pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pauseEl.dataset.tab = b.dataset.pt; pauseEl.querySelectorAll('.ptabs [data-pt]').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.pt === 'party') renderParty(); }; });
-{ // starting over: rank, unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
+{ // starting over: unlocks, gun levels, cosmetics, your character, the Descent's deeds and ascensions all go. Your
   // name and settings stay. Two presses: the first arms it for six seconds.
   { const out = pauseEl.querySelector('#psaveout'), inn = pauseEl.querySelector('#psavein'), f = pauseEl.querySelector('#psavefile'), note = pauseEl.querySelector('#psaven');   // (NOTES 300)
     out.onclick = (e) => { e.stopPropagation(); try { const blob = new Blob([Meta.exportSave()], { type: 'application/json' }), a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(blob); a.download = `gnomes-with-guns-save-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); note.textContent = 'Backup saved to your downloads.'; } catch (err) { note.textContent = 'This page could not save a file here.'; } };
@@ -1475,7 +1486,7 @@ function enterVillage() {
   const notes = Meta.takeNotes();   // (NOTES 274) a one-off message (a change to the game) comes before the usual tips
   if (notes.length) hud.tip(notes.join(' '));
   else if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Press Tab for the menu, or walk up to a stall and press F.'); Meta.tipMark('records1'); }
-  else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your rank, your challenges and what each one unlocks.'); }
+  else if (!Meta.tipSeen('records1')) { Meta.tipMark('records1'); hud.tip('Penwick’s Hall of Records lists your mastery level, your challenges and what each one unlocks.'); }
   else if (!Meta.tipSeen('town1')) { Meta.tipMark('town1'); hud.tip('Clearing levels opens more of Thimblewick: the Training Yard, the Jeweler, the Lectern and others.'); }
 }
 // (NOTES 407) what opened with the last level, shown once you are back in town with nothing else in front of you

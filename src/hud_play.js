@@ -94,7 +94,7 @@ export const PLAY = {
   },
   drawLevelUps(dt, W, H, S, hide) {
     const Q = this.lvQ; if (!Q || !Q.length || hide || this.bossDown || this.bossIntro) return; const q = Q[0], g = this.g, life = Q.length > 1 ? 2.2 : 3.3, T = Math.PI * 2; q.t += dt; if (q.t >= life) { Q.shift(); return; }
-    const a = clamp(Math.min(q.t / 0.12, (life - q.t) / 0.3), 0, 1), open = out(clamp((q.t - 0.1) / 0.34, 0, 1)), r = 38 * S, ban = this.ann && this.ann.length ? 128 * S : 0, want = (this.bossUp ? 172 : 60) * S + ban;
+    const a = clamp(Math.min(q.t / 0.12, (life - q.t) / 0.3), 0, 1), open = out(clamp((q.t - 0.1) / 0.34, 0, 1)), r = 38 * S, ban = this.ann && this.ann.length ? 128 * S : 0, want = Math.max((this.bossUp ? 172 : 60) * S + ban, ban && this.ann[0].bot ? this.ann[0].bot + 22 * S : 0);   /* under the banner's line too */
     this.lvY = this.lvY === undefined || q.t < 0.05 ? want : this.lvY + (want - this.lvY) * Math.min(1, dt * 10);
     const h = 66 * S, tw = Math.max(this.tw(q.name, 25, { head: true }) + this.tw(`  level ${q.level}`, 21, { head: true }), this.tw(q.line, 16)) + r + 46 * S, w = tw * open, x = W / 2 - (w + r) / 2 + r, y = this.lvY - (1 - back(q.t / 0.3)) * 34 * S, cy = y + h / 2, cx = x;
     g.save(); g.beginPath(); g.rect(x, y - 6 * S, w + 4 * S, h + 12 * S); g.clip(); this.plate(x, y, w, h, { a: a * 0.9, r: 16, fill: 'rgba(43,28,15,0.94)', line: 'rgba(24,17,9,0.9)', lw: 3 }); g.globalAlpha = a; g.fillStyle = q.col; g.fillRect(x, y + h - 4 * S, w, 4 * S); g.globalAlpha = 1;
@@ -118,7 +118,7 @@ export const PLAY = {
     g.globalAlpha = a; cloth(x - 5 * S, y + 1 * S, w + 10 * S, h + 8 * S); g.fillStyle = 'rgba(24,17,9,0.5)'; g.fill(); cloth(x, y, w, h); g.fillStyle = C.ink; g.fill(); g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = C.ink; g.stroke();
     g.fillStyle = dark; g.globalAlpha = a * (b.big ? 1 : 0.9); g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(24,17,9,0.42)'; if (!b.big) g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x, y + h * 0.7, w, h); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x, y + 5 * S, w, 3 * S); g.fillRect(x, y + h - 8 * S, w, 3 * S); g.restore(); g.globalAlpha = 1;
     this.tx(b.text, W / 2, cy + fs * 0.33 * S, fs, C.cream, 'center', { head: true, a, ink: 0.16 });
-    if (b.sub) { const L = this.lines(b.sub, 620 * S, 20), sa = a * clamp((b.t - 0.12) * 7, 0, 1), sw = Math.max(...L.map((l) => this.tw(l, 20))) + 44 * S, sh = (18 + L.length * 26) * S, sy = y + h + 12 * S; this.plate((W - sw) / 2, sy, sw, sh, { a: sa, r: 12 }); L.forEach((l, i) => this.tx(l, W / 2, sy + (28 + i * 26) * S, 20, C.cream, 'center', { a: sa, ink: 0 })); }
+    if (b.sub) { const L = this.lines(b.sub, 620 * S, 20), sa = a * clamp((b.t - 0.12) * 7, 0, 1), sw = Math.max(...L.map((l) => this.tw(l, 20))) + 44 * S, sh = (18 + L.length * 26) * S, sy = y + h + 12 * S; b.bot = sy + sh; this.plate((W - sw) / 2, sy, sw, sh, { a: sa, r: 12 }); L.forEach((l, i) => this.tx(l, W / 2, sy + (28 + i * 26) * S, 20, C.cream, 'center', { a: sa, ink: 0 })); }
   },
   drawToasts(dt, W, H, S, hide = false) {
     const top = Math.max(this.jobBottom || 0, 150 * S) + 22 * S, floor = H - 330 * S, right = W - 36 * S, maxW = Math.min(400 * S, W * 0.25); let y = top, shown = 0;

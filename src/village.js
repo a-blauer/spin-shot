@@ -31,7 +31,7 @@ const PEOPLE = {
   records: { name: 'Penwick', look: look({ hat: 'gnome', hatcol: 'navy', hattip: 'tassel', outfit: 'pinstripe', face: 'specs', neck: 'bowtie', beard: 'long', haircol: 'snow', nose: 'long', tone: 't2' }) },
   gate: { name: 'Old Brannock', look: look({ hat: 'cap', outfit: 'rancher', beard: 'braid', haircol: 'ginger', nose: 'bulb', tone: 't5', back: 'pack' }) },
   roulette: { name: 'Pip', look: look({ hat: 'gambler', outfit: 'quilted', beard: 'short', haircol: 'black', nose: 'button', tone: 't9', hatcol: 'red' }) },
-  blackjack: { name: 'Dame Fennel', look: look({ hat: 'curl', hatcol: 'plum', outfit: 'drifter', beard: 'none', stache: 'none', hair: 'long', haircol: 'auburn', nose: 'pointed', tone: 't1', blush: 'rosy' }) },
+  blackjack: { name: 'Dame Fennel', look: look({ hat: 'curl', hatcol: 'plum', outfit: 'drifter', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'auburn', nose: 'pointed', tone: 't1', blush: 'rosy' }) },
   dice: { name: 'Clatterby', look: look({ hat: 'jester', hatcol: 'teal', hattip: 'bell', outfit: 'singlet', beard: 'forked', haircol: 'brown', nose: 'hook', tone: 't4' }) },
 };
 const FOLK = [

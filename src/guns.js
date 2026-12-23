@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { hex } from './render.js';
 import { URot } from './mapkit.js';
 import { STYLE } from './reload_moves.js';
+import { skinOf, ROLE } from './gunskins.js';
 
 const V = (x, y, z) => ({ X: x, Y: y, Z: z });
 const R = (p, y, r) => new URot(p, y, r);
@@ -161,16 +162,18 @@ const TIER_PAL = [
 ];
 const TIER_GLOW = [0, 0xF2C43A, 0xFF9A3A, 0xFF6A2A, 0xB8F06A, 0xFF9A2A];   // gold, lantern amber, ember, and the Blight's own green when it has fully turned
 
-export function buildGun(vm, W, tier, mastered = false) {
+export function buildGun(vm, W, tier, finish = '') {   // finish: a gun skin's id (gunskins.js), '' for the gun as it comes
   const N = W.legendOf || W.name;
   const BASE = PAL;
   // eslint-disable-next-line no-shadow
   const PAL_T = Object.assign({}, BASE);
-  if (mastered && tier === 0) { PAL_T.steelL = C(0xE2B23A); PAL_T.brass = C(0xF2C43A); PAL_T.steelD = C(0x8a6a1e); }   // level 5 mastery: gold finish
+  const SK = finish && finish !== 'gold' ? skinOf(finish) : null;
+  if (finish === 'gold' && tier === 0) { PAL_T.steelL = C(0xE2B23A); PAL_T.brass = C(0xF2C43A); PAL_T.steelD = C(0x8a6a1e); }   // level 5 mastery: gold finish
   if (TIER_PAL[tier]) for (const k in TIER_PAL[tier]) PAL_T[k] = C(TIER_PAL[tier][k]);
   tagPal(PAL_T);
   if (tier >= 5) { for (const k of ['steel', 'steelD', 'black']) PAL_T[k].grain = 2; for (const k of ['wood', 'woodD', 'woodL', 'bone']) PAL_T[k].grain = 3; for (const k of ['steelL', 'brass']) PAL_T[k].grain = 4; }   // (NOTES 283) legendary: engraved enamel, inlaid ivory, glinting gold
-  return buildGunWith(vm, W, tier, PAL_T);
+  if (SK) { for (const k in SK.pal) PAL_T[k] = hex(SK.pal[k]); tagPal(PAL_T); for (const k in ROLE) PAL_T[k].grain = SK.n * 10 + ROLE[k]; }   // (NOTES 432) a skin repaints the lot
+  return buildGunWith(vm, W, tier, PAL_T, SK);
 }
 
 // ---- sculpted parts: a section swept along a part's own axis, for the things a hand holds or a cheek rests on --------
@@ -222,17 +225,18 @@ export function sculptGeo(key, build) {
   if (/^g(rip|cap)/.test(key)) g.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(v.length / 3).fill(2), 1));   // a grip's grain runs down it, not along the gun
   g.userData.sculpt = key; sculptCache.set(key, g); return g;
 }
-function buildGunWith(vm, W, tier, PAL) {
+function buildGunWith(vm, W, tier, PAL, SK = null) {
   const N = W.legendOf || W.name;
   const Accent = tier >= 5 ? C(W.color).lerp(new THREE.Color(0xC0123E), 0.55) : tier >= 4 ? C(W.color).lerp(new THREE.Color(0x2a7480), 0.3) :   /* (NOTES 283) legendary: the gun's colour gone to ruby */ tier >= 3 ? C(W.color).lerp(new THREE.Color(1, 1, 1), 0.1) : C(W.color);
   Accent.metal = ['Energy', 'Wonder'].includes(W.cls) ? 0.5 : 0.4;
-  if (tier >= 5) Accent.grain = 2;   // (NOTES 283) a legendary's coloured panels are engraved too
-  const Trim = tier > 0 ? Object.assign(C(0xF2C43A), { metal: 1 }) : PAL.steelL;
+  if (SK) { Accent.copy(hex(SK.accent)); Accent.grain = SK.n * 10 + 4; } else if (tier >= 5) Accent.grain = 2;   // (NOTES 283) a legendary's coloured panels are engraved too
+  const Trim = SK ? PAL.steelL : tier > 0 ? Object.assign(C(0xF2C43A), { metal: 1 }) : PAL.steelL;
   const TG = tier > 0 ? 0.6 + 0.25 * tier : 0;
   let cur = vm.gun, oy = 0, ox = 0, oz = 0, sfx = ''; vm.adsHide = null;
   // --- kit: every helper takes gun coordinates (x forward, y right, z up); ox/oy/oz move them into the current group ---
-  const E = (pts, w, col, o = {}) => { const m = vm.Ext(pts, w, col, Object.assign({ parent: cur }, o, { y: (o.y || 0) + oy })); m.position.y -= oz; m.position.z += ox; return m; };
-  const Pt = (kind, x, y, z, sx, sy, sz, col, rot = null, glow = 0) => vm.Part(cur, kind, V(x - ox, y + oy, z - oz), V(sx, sy, sz), col, rot, glow);
+  const own = (col) => (SK && col && col.isColor && !(col.grain > 9) ? PAL.steel : col);   // (NOTES 432) a panel painted a colour of its own takes the skin's
+  const E = (pts, w, col0, o = {}) => { const col = o.glow ? col0 : own(col0), m = vm.Ext(pts, w, col, Object.assign({ parent: cur }, o, { y: (o.y || 0) + oy })); m.position.y -= oz; m.position.z += ox; return m; };
+  const Pt = (kind, x, y, z, sx, sy, sz, col, rot = null, glow = 0) => vm.Part(cur, kind, V(x - ox, y + oy, z - oz), V(sx, sy, sz), !glow && ((kind === 0 && sx * sy * sz > 60) || ([1, 7, 9].includes(kind) && sx * sy * sz > 260)) ? own(col) : col, rot, glow);
   const B = (x, y, z, sx, sy, sz, col, rot = null, glow = 0) => Pt(0, x, y, z, sx, sy, sz, col, rot, glow);
   const T = (x0, x1, d, z, col, y = 0, glow = 0, sides = 1) => Pt(sides, (x0 + x1) / 2, y, z, d, d, Math.abs(x1 - x0), col, R(90, 0, 0), glow);
   const Hol = (x0, x1, d, z, col, y = 0) => T(x0, x1, d, z, col, y, 0, 9);                        // a ring or tube you can see through

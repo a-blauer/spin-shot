@@ -1,0 +1,3 @@
+const Q=window.__film,cw=630,ch=345;const S=Q[0].S||['','gold','toad','leaf','frost','rune','moon','ember','scale','glass','geode','king'];const C=Q[0].cols||4;const o=document.createElement('canvas');o.width=cw*C;const R=Math.ceil(S.length/C);o.height=ch*R*Q.length;const x=o.getContext('2d');x.fillStyle='#d8a860';x.fillRect(0,0,o.width,o.height);
+for(let r=0;r<Q.length;r++)for(let c=0;c<S.length;c++){const u=__modelThumb('gun',Q[r].gun,S[c]);const im=new Image();im.src=u;await im.decode();const X=(c%C)*cw,Y=(r*R+Math.floor(c/C))*ch;x.drawImage(im,X,Y,cw,ch);x.fillStyle='#201008';x.font='bold 15px sans-serif';x.fillText(S[c]||'plain',X+6,Y+18);}
+return o.toDataURL('image/jpeg',.9);

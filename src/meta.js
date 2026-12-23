@@ -14,6 +14,8 @@ import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
 import { XPB, CLS_XP, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
+import { masteryList, nextMastery } from './mastery.js';
+import { skinOf } from './gunskins.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
@@ -35,7 +37,8 @@ export const MEDALS = ['Bronze', 'Silver', 'Gold'];               // a clear on 
 export const MEDAL_HEX = ['#c98a4a', '#cfd3da', '#ffcd5a'];
 export const DIFF_XP = [1, 1.5, 2];
 
-// ---- renown: rank n is RANKS[n - 1]
+// ---- (NOTES 432) RANKS ARE GONE: mastery (mastery.js) took their place. The table stays for old saves only: what a rank
+// had given is kept (load()), and guns a rank had opened were handed over by NOTES 430.
 // The Descent is the game: renown from it climbs these ranks, and each rank opens something new to go down with. The
 // thirty ordinary guns and every part and buff found today are there from the start; ranks add the oddities (the strange
 // guns, roughly commonest first) and the machines (account-wide helpers that appear in the Descent).
@@ -244,9 +247,11 @@ ACHIEVEMENTS.push(
   // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
   const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown', dwin5: 'waist:sash' };   // the Poltergeist left too (NOTES 169)
   for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.xpb = ODD[A.id]; else if (COS[A.id]) A.cos = [COS[A.id]]; } }
-// every piece of clothing a rank or challenge gives: these never drop (cos_drops.js)
+// (NOTES 432) challenges paid renown, which is gone with the ranks: they pay spores, 30 for every 100 it was
+for (const A of ACHIEVEMENTS) if (A.renown) { A.spores = Math.max(50, Math.round((A.renown * 0.3) / 50) * 50); delete A.renown; }
+// every piece of clothing a mastery level or challenge gives: these never drop (cos_drops.js)
 export const REWARD_COS = new Map();
-RANKS.forEach((R, i) => (R.cos || []).forEach((c) => REWARD_COS.set(c, `Rank ${i + 1}: ${R.name}`)));
+for (const M of masteryList()) for (const c of M.cos) REWARD_COS.set(c, `mastery level ${M.n}`);
 for (const A of ACHIEVEMENTS) (A.cos || []).forEach((c) => REWARD_COS.set(c, A.name));
 
 
@@ -258,14 +263,15 @@ let lockedGuns = new Set(), lockedUps = new Set(), lockedBlades = new Set(), ear
 let run = { xp: 0, xp0: 0, unlocked: [] };
 
 const clears = (lvl) => WORLD.filter((m) => (S.stats['clear_' + m.id] || 0) >= lvl).length;
-const DERIVED = { mapsCleared: () => clears(1), hardClears: () => clears(2), nmClears: () => clears(3), rank: () => rankOf(S.stats.xp || 0) };
+const DERIVED = { mapsCleared: () => clears(1), hardClears: () => clears(2), nmClears: () => clears(3), rank: () => rankOf(S.stats.xp || 0), masteryLv: () => (mlv < 0 ? (mlv = Object.keys(S.gunXp || {}).filter((n) => gunLevelOf(S.gunXp[n] || 0) >= GUN_MAX).length) : mlv) };
+let mlv = -1;   // counted once, and again when a gun reaches the top (check() asks for it on every kill)
 const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 
 // the parts each rank's lock name opens (cores.js: a part's lock)
 const PART_GROUPS = { Holster: ['Holster Loader'], Draw: ['Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
 export function rewardText(A) {
   const out = [];
-  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.xpb) out.push(XPB[A.xpb].name); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.renown) out.push(`+${A.renown.toLocaleString()} renown`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
+  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.xpb) out.push(XPB[A.xpb].name); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.skins) for (const k of A.skins) out.push(`${skinOf(k).name} gun skin`); if (A.spores) out.push(`${A.spores.toLocaleString()} spores`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
   if (A.starter) out.push(`${A.starter} as a starting gun`);
   if (A.machine) out.push(`Machine: ${MACHINE_NAMES[A.machine]}`);
   if (A.parts) { const L = A.parts.flatMap((n) => PART_GROUPS[n] || [n]); out.push(`New part${L.length > 1 ? 's' : ''}: ${L.join(', ')}`); }
@@ -281,11 +287,11 @@ export function rewardText(A) {
 // Every goal in one list: { key, ok(), banner, label, how, reward }. `how` is the plain-words condition, used wherever
 // a locked thing has to say what unlocks it; `label` is what the end-of-run card calls it when it carries no reward.
 const MILESTONES = [];
-RANKS.forEach((R, i) => { if (i > 0) MILESTONES.push({ key: 'r' + (i + 1), ok: () => val('rank') >= i + 1, banner: `RANK ${i + 1}  -  ${R.name.toUpperCase()}`, title: `Rank ${i + 1}  -  ${R.name}`, how: `Rank ${i + 1}  -  ${R.name}`, reward: R }); });
+for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Take ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { cos: M.cos, skins: M.skins } });
 // (class gear is no longer earned by class levels: Old Hobnail teaches it at the Training Yard. Saves that earned it keep it.)
 for (const A of ACHIEVEMENTS) MILESTONES.push({ key: 'a:' + A.id, ok: () => val(A.stat) >= A.need, banner: `CHALLENGE: ${A.name.toUpperCase()}`, title: A.name, how: A.desc, reward: A });
 for (const m of WORLD) {
-  MILESTONES.push({ key: 'h:' + m.id, ok: () => (S.stats['best_' + m.id] || 0) >= HEIRLOOM_ROUND, banner: '', title: `${m.name}: round ${HEIRLOOM_ROUND}`, how: `Reach round ${HEIRLOOM_ROUND} in ${m.name}`, reward: { renown: 500 } });
+  MILESTONES.push({ key: 'h:' + m.id, ok: () => (S.stats['best_' + m.id] || 0) >= HEIRLOOM_ROUND, banner: '', title: `${m.name}: round ${HEIRLOOM_ROUND}`, how: `Reach round ${HEIRLOOM_ROUND} in ${m.name}`, reward: {} });
   MEDALS.forEach((name, d) => MILESTONES.push({ key: `m:${m.id}:${d}`, ok: () => (S.stats['clear_' + m.id] || 0) >= d + 1, banner: `${name.toUpperCase()} MEDAL  -  ${m.name.toUpperCase()}`, label: `${name} medal: ${m.name}`, how: '', reward: {}, top: () => (S.stats['clear_' + m.id] || 0) === d + 1 }));
 }
 const BY_KEY = new Map(MILESTONES.map((M) => [M.key, M]));
@@ -298,7 +304,7 @@ function grantReward(R) {
   for (const g of R.guns || []) S.owned.guns[g] = 1;
   for (const c of R.cos || []) S.owned.cos[c] = 1;
 }
-const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.renown; if (n) S.stats.xp = (S.stats.xp || 0) + n; const b = M.reward && M.reward.xpb; if (b) { S.xpb = S.xpb || {}; S.xpb[b] = (S.xpb[b] || 0) + 1; } grantReward(M.reward); };   // a gun it unlocks is yours at once (NOTES 127)
+const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.spores; if (n) { S.spores = (S.spores || 0) + n; S.stats.sporesEarned = (S.stats.sporesEarned || 0) + n; } const b = M.reward && M.reward.xpb; if (b) { S.xpb = S.xpb || {}; S.xpb[b] = (S.xpb[b] || 0) + 1; } grantReward(M.reward); };   // a gun it unlocks is yours at once (NOTES 127)
 function recompute() {
   lockedGuns = new Set(); lockedUps = new Set(); lockedBlades = new Set(); earnedSkins = new Set(['drifter']);
   for (const M of MILESTONES) {
@@ -323,7 +329,7 @@ export { GUNS_OUT };   // out of the game (data.js, NOTES 168)
 export const shopGuns = () => DATA.weapons.filter((w) => !w.cash && !GUNS_OUT.has(w.name));
 export const FREE_GUN = 'Copperhead';
 // cosmetics: the gnome's own face and colouring are free to change; what they wear is bought, earned, or in the starter kit
-export const BODY_SLOTS = ['hair', 'haircol', 'tone', 'nose', 'blush', 'beard', 'stache', 'hatcol', 'hatpat'];
+export const BODY_SLOTS = ['body', 'hair', 'haircol', 'tone', 'nose', 'blush', 'beard', 'stache', 'hatcol', 'hatpat'];
 export const STARTER_COS = { hat: ['gnome', 'stocking'], hattip: ['none', 'pompom'], outfit: ['drifter'], legs: ['denim'], boots: ['work'], gloves: ['bare'], neck: ['none'], shoulder: ['none'], waist: ['belt'], face: ['none'], back: ['none'] };
 const COS_BASE = { hat: 260, hattip: 120, outfit: 520, legs: 260, boots: 220, gloves: 180, neck: 160, shoulder: 240, waist: 200, face: 200, back: 320 };
 // ---- THE CHALLENGE BOARD: six contracts a day, the same for everyone. Each is a run with its rules set: the mode, the
@@ -354,6 +360,7 @@ const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${Str
 // a gun you have not used yet stands at half your best gun's level (NOTES 151)
 function bestGun() { let b = 1; for (const n in S.gunXp) b = Math.max(b, gunLevelOf(S.gunXp[n] || 0)); return b; }
 function xpOfGun(name) { return S.gunXp[name] || 0; }
+const gunLegend = (name) => { const W = DATA.weapons.find((w) => w.name === name); return !!(W && W.legend); };
 const gunRarity = (name) => { const W = DATA.weapons.find((w) => w.name === name); return W ? W.rarity : 'Rare'; };
 export const Meta = {
   // (NOTES 324) practice: the Training Ground page and the town's Firing Range. Nothing you do there counts: no stats, no
@@ -480,6 +487,13 @@ export const Meta = {
       const ach = { 'Come-Back Kid': 'elite25', 'Bear Trap': 'kills250', 'Old Faithful': 'champ10', Whaler: 'nm1', 'William Tell': 'evo4', 'Loaded Dice': 'rooms100', Gusher: 'maps3', 'Fan of Knives': 'boss40' };
       for (const g in ach) { const A = ACHIEVEMENTS.find((q) => q.id === ach[g]); at[g] = !!A && val(A.stat) >= A.need; }
       for (const g in at) if (at[g]) S.owned.guns[g] = 1; S.gunDrops = 1; dirty = true; }
+    mlv = -1;
+    if (!S.mastV) {   // (NOTES 432) the ranks are gone: the clothes the ranks you had reached gave are yours
+      const r = rankOf(S.stats.xp || 0); RANKS.slice(0, r).forEach((R) => (R.cos || []).forEach((c) => { S.owned.cos[c] = 1; }));
+      for (const k of Object.keys(S.claimed)) if (/^r\d+$/.test(k)) S.got[k] = 1;
+      S.mastV = 1; dirty = true;
+      if (r > 1) { const n = val('masteryLv'); S.notes = (S.notes || []).concat(`Ranks and renown are gone. Mastery level takes their place: every gun you take to level ${GUN_MAX} is one mastery level${n ? `, and you have ${n} already` : ''}. It opens new clothes and gun skins. You keep everything your rank gave you.`); }
+    }
     this.check(true);      // whatever is already earned is simply marked; only new things are announced
     // a save from before rewards had to be claimed keeps everything it had already unlocked
     if (preClaim) { for (const M of MILESTONES) if (M.ok()) S.claimed[M.key] = 1; dirty = true; }
@@ -505,7 +519,7 @@ export const Meta = {
   // the first PLAY makes a gnome; a save with any progress already has one (NOTES 137)
   created() { return !!S.created || (S.stats.lvClears || 0) > 0 || (S.stats.kills || 0) > 0; },
   setCreated() { S.created = 1; dirty = true; this.save(); },
-  reset() { S = fresh(); dirty = true; recompute(); this.save(); },
+  reset() { S = fresh(); mlv = -1; dirty = true; recompute(); this.save(); },
   setUnlockAll(v) { unlockAll = v; },
   allOn() { return unlockAll; },
   // ---- the Descent: a gun is marked once for each difficulty it has carried a winning run on
@@ -591,7 +605,7 @@ export const Meta = {
   cosPrice(slot, id) { const I = cosItem(slot, id); if (BODY_SLOTS.includes(slot) || I.need || (STARTER_COS[slot] || []).includes(I.id)) return 0; if (I.price) return I.price; const k = COSMETICS[slot].indexOf(I); return (COS_BASE[slot] || 200) + 40 * (k % 4); },
   // (NOTES 285) a class's own three pieces of clothing (its old lessons' gear) come with its class level: 3, 8 and 13 (NOTES 331)
   classGear(slot, id) { const k = slot + ':' + id; for (const cls in TRAINING) for (const I of TRAINING[cls]) if (I.kind === 'gear' && I.cos === k) return { cls, at: [3, 3, 8, 13][I.tier] || 13 }   /* (NOTES 331) 3, 8 and 13 now that a class tops out at 15 */; return null; },
-  cosOwned(slot, id) { const I = cosItem(slot, id); if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; { const G = this.classGear(slot, I.id); if (G && this.clsLevel(G.cls) >= G.at) return true; } if (I.need && S.cos[slot + ':' + I.id]) return true;   // earned the old way (pieces with a need now drop too, NOTES 134)
+  cosOwned(slot, id) { const I = cosItem(slot, id); if (I.ml && !unlockAll) return val('masteryLv') >= I.ml;   /* (NOTES 432) */ if (unlockAll || BODY_SLOTS.includes(slot) || (STARTER_COS[slot] || []).includes(I.id)) return true; { const G = this.classGear(slot, I.id); if (G && this.clsLevel(G.cls) >= G.at) return true; } if (I.need && S.cos[slot + ':' + I.id]) return true;   // earned the old way (pieces with a need now drop too, NOTES 134)
      return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
   // a dropped piece (NOTES 134): yours from now on
@@ -646,6 +660,9 @@ export const Meta = {
   setShapes(o) { S.shape = Object.assign({}, DEFAULT_SHAPE, o); dirty = true; this.save(); },
   setLooks(o) { const L = this.look(); delete L.shape; for (const k of SLOTS) if (o[k] !== undefined && this.cosUnlocked(k, o[k])) L[k] = cosItem(k, o[k]).id; S.look = L; dirty = true; this.save(); },
   lookStr() { return lookString(this.look()); },
+  // (NOTES 434) a man or a woman. Each keeps its own beard, hair and face, so going back finds them as they were; a woman starts without a beard, and can grow one
+  setBody(id) { const L = this.look(), was = L.body === 'f' ? 'f' : 'm'; if (id === was || !['m', 'f'].includes(id)) return; const K = ['beard', 'stache', 'hair', 'nose', 'blush'], B = S.bodyLook = S.bodyLook || {}; B[was] = Object.fromEntries(K.map((k) => [k, L[k]]));
+    this.setLooks(Object.assign({ body: id }, B[id] || (id === 'f' ? { beard: 'none', stache: 'none', hair: 'braids', nose: 'button', blush: 'rosy' } : { beard: DEFAULT_LOOK.beard, stache: DEFAULT_LOOK.stache, hair: 'none', nose: DEFAULT_LOOK.nose, blush: 'plain' }))); },
   setLook(slot, id) { if (!SLOTS.includes(slot) || !this.cosUnlocked(slot, id)) return; const L = this.look(); delete L.shape; L[slot] = cosItem(slot, id).id; S.look = L; dirty = true; this.save(); },
   starterUnlocked(w) { return this.ownsGun(w) && (w === FREE_GUN || !this.gunLocked(w)) && DATA.weapons.some((q) => q.name === w && !q.cash); },
   starter() { return this.loadout()[0]; },
@@ -700,7 +717,7 @@ export const Meta = {
   // pieces new to the shop (cosmetics.js NEW_COS) wear a New badge until you have seen their page
   cosNew(slot, id) { return NEW_COS.has(slot + ':' + id) && !(S.cosSeen && S.cosSeen[slot + ':' + id]); },
   cosSee(keys) { S.cosSeen = S.cosSeen || {}; let ch = false; for (const k of keys) if (NEW_COS.has(k) && !S.cosSeen[k]) { S.cosSeen[k] = 1; ch = true; } if (ch) { dirty = true; this.save(); } },
-  cosCount() { let n = 0, t = 0; for (const s of SLOTS) for (const I of COSMETICS[s]) { t++; if (this.cosUnlocked(s, I.id)) n++; } return [n, t]; },
+  cosCount() { let n = 0, t = 0; for (const s of SLOTS) if (s !== 'body') for (const I of COSMETICS[s]) { t++; if (this.cosUnlocked(s, I.id)) n++; } return [n, t]; },
   popEvents() { return events.splice(0, events.length); },
   // a machine is running once the rank that brings it has been reached and its reward claimed
   machineOn(id) { return unlockAll || this.levelsCleared() >= (UNLOCK_AT[id] ?? 999); },
@@ -937,6 +954,15 @@ export const Meta = {
   // (NOTES 164) the catch-up (NOTES 151) is gone at the user's word: every gun starts at level 1 and learns at the same
   // rate. Instead a gun's rarity sets how many mod slots it can open (mods.js slotCap).
   bestGunLevel() { return bestGun(); },
+  // ---- (NOTES 432) mastery: every gun you take to its top level is one mastery level, legendary ones too. It opens
+  // clothes nobody else can wear, and skins for the guns you have mastered.
+  masteredGuns() { return Object.keys(S.gunXp || {}).filter((n) => gunLevelOf(S.gunXp[n] || 0) >= GUN_MAX); },
+  nextMastery() { return nextMastery(val('masteryLv')); },
+  masteryLevel() { return val('masteryLv'); },
+  skinOpen(gun, id) { const K = skinOf(id); return !!K && (unlockAll || (this.gunLevel(gun) >= GUN_MAX && this.masteryLevel() >= K.at)); },
+  // what it wears: '' as it comes, or a skin. A gun at the top level is gilded until you say otherwise (a legendary one keeps its own finish).
+  gunSkin(gun) { const id = S.gunSkin && S.gunSkin[gun]; if (id === '') return ''; if (id && this.skinOpen(gun, id)) return id; return this.gunLevel(gun) >= GUN_MAX && !gunLegend(gun) ? 'gold' : ''; },
+  setGunSkin(gun, id) { if (id && !this.skinOpen(gun, id)) return false; S.gunSkin = S.gunSkin || {}; S.gunSkin[gun] = id || ''; dirty = true; this.save(); return true; },
   gunSlots(name) { return modSlots(this.gunLevel(name), gunRarity(name)); },
   modRoom(name) { return Math.max(0, this.gunSlots(name) - this.hybridsOf(name).length); },   // (NOTES 301, 313) hybrids sit in the first slots for good
   addGunKill(name, xp = 1) { if (practice) return;
@@ -945,7 +971,7 @@ export const Meta = {
     const after = this.gunLevel(name);
     if (after > before) {
       events.push({ type: 'gun', name, level: after, slot: modSlots(after, gunRarity(name)) > modSlots(before, gunRarity(name)), max: after >= GUN_MAX });   // at 30: ready to evolve at the Lectern
-      if (after >= GUN_MAX) this.bump('mastered');
+      if (after >= GUN_MAX && before < GUN_MAX) { mlv = -1; const n = val('masteryLv'), M = masteryList().find((q) => q.n === n); events.push({ type: 'mastery', level: n, gun: name, gives: M ? rewardText(M) : '' }); this.bump('mastered'); }
       this.save();
     }
     return after > before;

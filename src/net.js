@@ -33,9 +33,9 @@ class Ghost {
   // the gun they are actually holding (it used to be the rig's stand-in pistol whatever they had): the same display
   // model a wall-buy shows, turned to point where the stand-in did and sized so a pistol fills the hand as it did
   fitGun(game) {
-    const R = this.char && this.char.userData.rig; this.gunFor = this.wdef; if (!R) return;
+    const R = this.char && this.char.userData.rig; this.gunFor = this.wdef + ':' + (this.wskin || ''); if (!R) return;
     const W = this.wdef >= 0 ? game.data.weapons[this.wdef] : null;
-    let m = null; if (W) { try { m = game.vm.constructor.displayModel(game, this.wdef, 0); } catch (e) { m = null; } }
+    let m = null; if (W) { try { m = game.vm.constructor.displayModel(game, this.wdef, 0, null, false, false, this.wskin || ''); } catch (e) { m = null; } }
     fitHeld(this.char, m);   // held in both hands: grip in the right, fore-end in the left (NOTES 171)
   }
 }
@@ -146,7 +146,7 @@ export const Net = {
       if (s.x === undefined) continue;
       G.to.set(num(s.x), num(s.y), num(s.z)); if (!G.fresh) { G.pos.copy(G.to); G.fresh = true; }
       G.down = !!s.dn; G.bleed = num(s.bl, 0, 60); G.rp = num(s.rp, 0, 1); G.rv = typeof s.rv === 'string' ? s.rv.slice(0, 80) : '';
-      G.pitch = num(s.pt, -2, 2); G.wdef = num(s.w, -1, 500) | 0; G.stOn = typeof s.st === 'string' ? s.st.slice(0, 24) : null; G.tcOn = !!s.tc;   // (NOTES 340)
+      G.pitch = num(s.pt, -2, 2); G.wdef = num(s.w, -1, 500) | 0; G.wskin = typeof s.wk === 'string' && /^[a-z]{1,8}$/.test(s.wk) ? s.wk : ''; G.stOn = typeof s.st === 'string' ? s.st.slice(0, 24) : null; G.tcOn = !!s.tc;   // (NOTES 340)
       { const sh = num(s.sh, 0, 100000) | 0; if (G.fresh && G.shot !== undefined && sh !== G.shot && !s.dead) G.queue = Math.min(10, (G.queue || 0) + Math.min(10, (sh - G.shot + 100000) % 100000)); G.shot = sh; }
       if (Array.isArray(s.pg) && s.pg.length >= 4) { const q = num(s.pg[3], 0, 1e6) | 0; if (G.pingSeq !== undefined && q !== G.pingSeq && this.game) this.game.showPing(new THREE.Vector3(num(s.pg[0], -1e5, 1e5), num(s.pg[1], -1e5, 1e5), num(s.pg[2], -1e5, 1e5)), cleanName(s.name), num(s.pg[4], 0, 3) | 0); G.pingSeq = q; } else if (G.pingSeq === undefined) G.pingSeq = 0;
       G.kills = num(s.kl, 0, 1e7) | 0; G.dmg = num(s.dm, 0, 1e12); G.yaw = num(s.yaw, -100, 100); G.hp = num(s.hp, 0, 1); G.dead = !!s.dead; G.name = cleanName(s.name); G.wantSkin = String(s.look || '').slice(0, 240);
@@ -206,7 +206,7 @@ export const Net = {
     for (const G of this.ghosts.values()) {
       if (!G.fresh) continue;
       if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name) G.build(g.scene, G.wantSkin);
-      if (G.gunFor !== G.wdef) G.fitGun(g);
+      if (G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g);
       const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
       G.forward.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
       G.group.visible = !G.dead || G.down; G.group.position.set(G.pos.x, G.pos.y - (G.down ? 70 : 95), G.pos.z); G.group.rotation.y = G.yaw + Math.PI;
@@ -229,7 +229,7 @@ export const Net = {
       this.tp = 0.1;
       this.started = true;
       const PQ = g.abPrev ? g.abPrev.at : P;   // (NOTES 417) at the training page you are still standing by Old Hobnail
-      this.room.presence({ hb: ++this.hbN, isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(PQ.pos.x), y: Math.round(PQ.pos.y), z: Math.round(PQ.pos.z), yaw: Math.round(PQ.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, st: P.shoulder && P.shoulder.active ? (P.shoulder.typeId || 'x') : null, tc: P.spells && P.spells.st && P.spells.st.arm && !P.spells.st.arm.out ? 1 : null, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
+      this.room.presence({ hb: ++this.hbN, isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(PQ.pos.x), y: Math.round(PQ.pos.y), z: Math.round(PQ.pos.z), yaw: Math.round(PQ.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, st: P.shoulder && P.shoulder.active ? (P.shoulder.typeId || 'x') : null, tc: P.spells && P.spells.st && P.spells.st.arm && !P.spells.st.arm.out ? 1 : null, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, wk: P.wield || P.slot.def < 0 ? null : Meta.gunSkin(g.data.weapons[P.slot.def].name) || null, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
       if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100, h.ap ? 1 : 0, Math.round(h.s || 0)]) }); this.hits.clear(); }
     }
     if (this.role === 'host') {

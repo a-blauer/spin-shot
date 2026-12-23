@@ -33,7 +33,7 @@ const HORDE = 110;
 const SQUAD = [
   { at: [0, 0], gun: 'Iron Mule', mode: 'auto', look: null },
   { at: [-175, -55], gun: 'Sawbuck', mode: 'shotgun', look: { hat: 'cowboy', beard: 'forked', outfit: 'rancher', legs: 'dust', tone: 't3', neck: 'kerchief', stache: 'handlebar' } },
-  { at: [180, -50], gun: 'Intervention', mode: 'sniper', look: { hat: 'stocking', beard: 'braid', outfit: 'drifter', tone: 't2', gloves: 'leather', face: 'specs', haircol: 'ginger' } },
+  { at: [180, -50], gun: 'Intervention', mode: 'sniper', look: { body: 'f', hat: 'stocking', beard: 'none', stache: 'none', hair: 'braids', outfit: 'drifter', tone: 't2', gloves: 'leather', face: 'specs', haircol: 'ginger', nose: 'button', blush: 'rosy' } },
   { at: [-345, -140], gun: 'Hellfire Hose', mode: 'flame', look: { hat: 'pot', beard: 'round', outfit: 'mechanic', tone: 't4', gloves: 'blackg', haircol: 'black' } },
   { at: [350, -150], gun: 'Dynamite Dan', mode: 'lob', look: { hat: 'beanie', beard: 'long', outfit: 'lumber', tone: 't1', neck: 'scarf', haircol: 'grey' } },
 ];

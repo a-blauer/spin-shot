@@ -3,9 +3,9 @@
 // The player is a gnome: a hat pulled down to the nose, a nose, a beard (or braids) and a small body. There is no face
 // to model, so everything else is what you shape: the hat, the nose, the beard, the build and what is worn.
 export const SLOTS = ['tone', 'hair', 'haircol', 'outfit', 'legs', 'boots', 'gloves', 'hat', 'face', 'neck', 'shoulder', 'waist', 'back',
-  'hatcol', 'hatpat', 'hattip', 'nose', 'blush', 'beard', 'stache'];
+  'hatcol', 'hatpat', 'hattip', 'nose', 'blush', 'beard', 'stache', 'body'];   // (new ones go last: a look is sent to other players in this order)
 export const SLOT_NAMES = { tone: 'SKIN', hair: 'HAIR', haircol: 'BEARD AND HAIR COLOR', outfit: 'OUTFIT', legs: 'TROUSERS', boots: 'BOOTS', gloves: 'GLOVES', hat: 'HAT', face: 'ON THE NOSE', neck: 'NECK', shoulder: 'SHOULDERS', waist: 'WAIST', back: 'BACK',
-  hatcol: 'HAT COLOR', hatpat: 'HAT PATTERN', hattip: 'HAT TIP', nose: 'NOSE', blush: 'COMPLEXION', beard: 'BEARD', stache: 'MOUSTACHE' };
+  hatcol: 'HAT COLOR', hatpat: 'HAT PATTERN', hattip: 'HAT TIP', nose: 'NOSE', blush: 'COMPLEXION', beard: 'BEARD', stache: 'MOUSTACHE', body: 'BODY' };
 // the creator's pages, and what is on each
 export const PAGES = [
   { id: 'build', name: 'BUILD', slots: [] },
@@ -64,6 +64,7 @@ const STAT_TEXT = { kills: 'Kill # enemies', headshots: 'Get # headshot kills', 
 export const needText = (I) => (!I.need ? '' : I.needLabel ? I.needLabel : (STAT_TEXT[I.need[0]] || 'Keep playing').replace('#', I.need[1].toLocaleString()).replace(/\b1 (bosses|runs|guns|times)/, (m, w) => '1 ' + w.replace(/e?s$/, '')));
 
 export const COSMETICS = {
+  body: [{ id: 'm', name: 'Man' }, { id: 'f', name: 'Woman' }],   // (NOTES 434)
   // what shows of the hair below the hat
   hair: [
     { id: 'none', name: 'None' }, { id: 'tufts', name: 'Side Tufts' }, { id: 'braids', name: 'Braids' }, { id: 'pigtails', name: 'Pigtails' }, { id: 'long', name: 'Long' }, { id: 'pony', name: 'Ponytail' },
@@ -76,6 +77,8 @@ export const COSMETICS = {
     { id: 'red', name: 'Blood Red', c: 0xc8211b, need: ['headshots', 1600] }, { id: 'white', name: 'White', c: 0xf2e8d5, need: ['dRoom', 6] }, { id: 'goldh', name: 'Gold', c: 0xffcd5a, need: ['dRooms', 80] },
     { id: 'dkbrown', name: 'Dark Brown', c: 0x241812 }, { id: 'auburn', name: 'Auburn', c: 0x7a2e1a }, { id: 'sandy', name: 'Sandy', c: 0xb89060 }, { id: 'platinum', name: 'Platinum', c: 0xe8e0c8 },
     { id: 'silver', name: 'Silver', c: 0x8e9098 }, { id: 'blue', name: 'Blue', c: 0x2a5ad0 }, { id: 'green', name: 'Green', c: 0x3f9a4a }, { id: 'purple', name: 'Purple', c: 0x7a3ab0 },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'emberh', name: 'Ember', c: 0x4a1a10, tip: 0xff9a24, glow: 0.7, ml: 12 }, { id: 'starh', name: 'Starlight', c: 0x9fb8e8, tip: 0xeaf4ff, glow: 0.34, ml: 19 },
   ],
   boots: [
     { id: 'work', name: 'Work Boots', a: 0x4E3324, b: 0x2a1c14 }, { id: 'cowboy', name: 'Cowboy Boots', a: 0x6a4a32, b: 0x3a2a22, style: 'spur' }, { id: 'sneak', name: 'Sneakers', a: 0xf2e8d5, b: 0xc8211b, style: 'low' },
@@ -85,6 +88,8 @@ export const COSMETICS = {
     { id: 'goldb', name: 'Gold Boots', a: 0xe0ac2a, b: 0xfff4d8, style: 'tall', need: ['dRooms', 100] },
     { id: 'wellies', name: 'Wellies', a: 0x3f6f4a, b: 0x2a3a2a, style: 'tall', fresh: true, price: 300 }, { id: 'clogs', name: 'Clogs', a: 0xd8a860, b: 0x8a5a32, style: 'clog', fresh: true, price: 340 },
     { id: 'slippers', name: 'Slippers', a: 0xc8211b, b: 0xf2e8d5, style: 'slipper', fresh: true, price: 280 }, { id: 'hikers', name: 'Hikers', a: 0xb07a48, b: 0x2a1c14, fresh: true, price: 320 },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'smithb', name: 'Brass-toed Boots', a: 0x5a3820, b: 0xc9963e, style: 'tall', ml: 4 }, { id: 'runeb', name: 'Runed Boots', a: 0x3a332e, b: 0xb08648, c: 0x5a616c, style: 'tall', ml: 11 },
   ],
   gloves: [
     { id: 'bare', name: 'Bare Hands' }, { id: 'leather', name: 'Leather', a: 0x4E3324, b: 0xC9A46A }, { id: 'blackg', name: 'Black', a: 0x1c1a20, b: 0x6a2030, need: ['kills', 300] },
@@ -95,13 +100,15 @@ export const COSMETICS = {
     { id: 'knuckles', name: 'Brass Knuckles', a: 0x6a4a32, b: 0xc9a43a, style: 'knuckle', need: ['claim:c:brawler:1', 1], needLabel: 'Training Yard: Brawler' },
     { id: 'mittens', name: 'Mittens', a: 0xc8211b, b: 0xf2e8d5, style: 'mitt', fresh: true, price: 260 }, { id: 'gauntlets', name: 'Iron Gauntlets', a: 0x8e9098, b: 0x5a4430, style: 'long', fresh: true, need: ['bosses', 20] },
     { id: 'woolg', name: 'Wool Gloves', a: 0x5a3a5a, b: 0xe8dcc4, fresh: true, price: 220 },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'smithg', name: 'Gunsmith\u2019s Gloves', a: 0x6e4526, b: 0xc9963e, style: 'long', ml: 1 }, { id: 'runeg', name: 'Runed Gauntlets', a: 0x565c66, b: 0xb08648, style: 'long', ml: 9 },
   ],
   neck: [
     { id: 'none', name: 'None' }, { id: 'kerchief', name: 'Neckerchief', a: 0xc8211b, b: 0xf2e8d5 }, { id: 'bolo', name: 'Bolo Tie', a: 0x140d12, b: 0x1f8a8a },
     { id: 'scarf', name: 'Long Scarf', a: 0x1f6a6a, b: 0xffcd5a, need: ['runs', 9] }, { id: 'bowtie', name: 'Bow Tie', a: 0xc8211b, b: 0x140d12, need: ['chests', 60] },
     { id: 'chain', name: 'Gold Chain', a: 0xffcd5a, b: 0xffcd5a, need: ['dRooms', 25] }, { id: 'bandolier', name: 'Bandolier', a: 0x4E3324, b: 0xe0ac2a, need: ['kills', 3000] },
     { id: 'teeth', name: 'Tooth Necklace', a: 0x3a2a22, b: 0xf2e8d5, need: ['eliteKills', 100] }, { id: 'lei', name: 'Lei', a: 0xe86a9a, b: 0xffcd5a, need: ['dRoom', 5] },
-    { id: 'noose', name: 'Cut Noose', a: 0xc9a46a, b: 0x8a6a42, need: ['bosses', 12] }, { id: 'medal', name: 'Medal', a: 0x34506a, b: 0xffcd5a, need: ['dWins', 1] },
+    { id: 'noose', name: "Sailor's Knot", a: 0xc9a46a, b: 0x8a6a42, need: ['bosses', 12] }, { id: 'medal', name: 'Medal', a: 0x34506a, b: 0xffcd5a, need: ['dWins', 1] },
     { id: 'ruff', name: 'Ruff', a: 0xf6f2e8, b: 0xe2dccb, fresh: true, price: 380 }, { id: 'cowbell', name: 'Cowbell', a: 0x6a4a32, b: 0xd8b04a, fresh: true, price: 300 },
     { id: 'pearls', name: 'Pearls', a: 0xf6f0e6, b: 0xd8c8b0, fresh: true, price: 420 }, { id: 'locket', name: 'Locket', a: 0xc9a43a, b: 0xe86a9a, fresh: true, need: ['dRooms', 100] },
   ],
@@ -113,6 +120,8 @@ export const COSMETICS = {
     { id: 'lantern', name: 'Lantern', a: 0x3a3a40, b: 0xffe27a, need: ['airKills', 350] },
     { id: 'owl', name: 'Owl', a: 0x8a6a42, b: 0xe8dcc4, fresh: true, need: ['headshots', 3000] }, { id: 'frog', name: 'Frog', a: 0x5a9a3a, b: 0xe8e0a0, fresh: true, price: 400 },
     { id: 'toadstool', name: 'Toadstool Pal', a: 0xc8211b, b: 0xf2e8d5, fresh: true, price: 360 },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'dragon', name: 'Little Dragon', a: 0x2f8a5a, b: 0xe8c060, ml: 7 }, { id: 'moth', name: 'Moon Moth', a: 0xb8e6c4, b: 0xf6f2e6, ml: 15 }, { id: 'dragonpads', name: 'Dragonscale Pads', a: 0x1c6a4c, b: 0xe0a83e, ml: 23 },
   ],
   waist: [
     { id: 'belt', name: 'Plain Belt' }, { id: 'holster', name: 'Holster', a: 0x4E3324, b: 0x2a2a32 }, { id: 'twin', name: 'Twin Holsters', a: 0x3a2a22, b: 0x46464e, need: ['kills', 700] },
@@ -123,6 +132,8 @@ export const COSMETICS = {
     { id: 'quickdraw', name: 'Quickdraw Rig', a: 0x5a3a24, b: 0x3a3a42, need: ['claim:c:gunslinger:2', 1], needLabel: 'Training Yard: Gunslinger' },
     { id: 'canteen', name: 'Canteen', a: 0x5a6a3a, b: 0x8e9098, fresh: true, price: 260 }, { id: 'keys', name: 'Ring of Keys', a: 0x6a4a32, b: 0xc9a43a, fresh: true, price: 300 },
     { id: 'herbs', name: 'Herb Pouch', a: 0x8a5a32, b: 0x4a7a2c, fresh: true, price: 240 },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'horn', name: 'Powder Horn', a: 0x5a3a22, b: 0xc9963e, ml: 6 }, { id: 'kingbelt', name: 'Belt of the Old Hold', a: 0x5a1018, b: 0xe8b648, ml: 28 },
   ],
   tone: [
     { id: 't1', name: 'Sand', c: 0xe2b48a }, { id: 't2', name: 'Clay', c: 0xc98a5e }, { id: 't3', name: 'Umber', c: 0x8a5a3c }, { id: 't4', name: 'Dusk', c: 0x5e3d2c },
@@ -170,6 +181,12 @@ export const COSMETICS = {
     { id: 'tinker', name: 'Tinker', a: 0x6a4a32, b: 0xc9a43a, c: 0xece6d6, style: 'vest' },
     { id: 'postman', name: 'Postman', a: 0x3a4a6a, b: 0xe0ac2a, c: 0x24202a, style: 'badge' },
     { id: 'deckhand', name: 'Deckhand', a: 0xf2e8d5, b: 0xa8282a, c: 0x3a2a22, style: 'stripes' },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'gunsmith', name: 'Gunsmith\u2019s Coat', a: 0x6e4526, b: 0x4a2f1c, c: 0xe2d2ae, style: 'master', ml: 3 },
+    { id: 'runeplate', name: 'Runeplate', a: 0x5a616c, b: 0xb08648, c: 0x3e4046, style: 'master', ml: 10 },
+    { id: 'moonrobe', name: 'Moonlit Robe', a: 0x1c2c5a, b: 0xd6deec, c: 0x2c4478, style: 'master', ml: 17 },
+    { id: 'dragonmail', name: 'Dragonscale Mail', a: 0x1c6a4c, b: 0xe0a83e, c: 0x7a2018, style: 'master', ml: 22 },
+    { id: 'oldking', name: 'Mantle of the Old Hold', a: 0x8e1a28, b: 0xe8b648, c: 0x5a1018, style: 'master', ml: 33 },
   ],
   legs: [
     { id: 'denim', name: 'Denim', a: 0x34506a, b: 0x4E3324 }, { id: 'dust', name: 'Dusters', a: 0x8a7a5e, b: 0x3a2a22 },
@@ -202,6 +219,10 @@ export const COSMETICS = {
     { id: 'propeller', name: 'Propeller Cap', a: 0xc8211b, b: 0xf6d04a, fresh: true, price: 560 }, { id: 'crooked', name: 'Crooked Hat', a: 0x2a2440, b: 0x7a3ab0, fresh: true, need: ['dWins', 2] },
     { id: 'deerstalker', name: 'Deerstalker', a: 0x8a6a42, b: 0x5a3a22, fresh: true, price: 460 }, { id: 'trapper', name: 'Fur Trapper', a: 0x6a4a32, b: 0xe8dcc4, fresh: true, price: 500 },
     { id: 'nest', name: "Bird's Nest", a: 0x8a6a42, b: 0x4a7ac0, fresh: true, need: ['dAsc', 3] }, { id: 'flowers', name: 'Flower Crown', a: 0x4a7a2c, b: 0xe86a9a, fresh: true, price: 380 },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'clockwork', name: 'Clockwork Hat', a: 0x6a4024, b: 0xc9963e, ml: 5 }, { id: 'runehelm', name: 'Runed Helm', a: 0x5a616c, b: 0xb08648, ml: 13 },
+    { id: 'moonhat', name: 'Moonlit Hat', a: 0x1c2c5a, b: 0xd6deec, ml: 18 }, { id: 'dragonskull', name: 'Dragon Skull', a: 0xe6d8b8, b: 0xc8b48c, ml: 24 },
+    { id: 'oldcrown', name: 'Crown of the Old Hold', a: 0xe8b648, b: 0x8e1a28, ml: 30 },
   ],
   // a hat keeps its own colours unless you choose others
   hatcol: [
@@ -213,7 +234,7 @@ export const COSMETICS = {
     { id: 'plain', name: 'Plain' }, { id: 'band', name: 'Band' }, { id: 'stripes', name: 'Stripes' }, { id: 'dip', name: 'Dipped Tip' }, { id: 'spots', name: 'Spots' }, { id: 'stars', name: 'Stars' }, { id: 'patches', name: 'Patches' },
   ],
   hattip: [
-    { id: 'none', name: 'None' }, { id: 'pompom', name: 'Pompom' }, { id: 'bell', name: 'Bell' }, { id: 'star', name: 'Star' }, { id: 'tassel', name: 'Tassel' }, { id: 'flower', name: 'Flower' }, { id: 'lantern', name: 'Lantern' },
+    { id: 'none', name: 'None' }, { id: 'pompom', name: 'Pompom' }, { id: 'bell', name: 'Bell' }, { id: 'star', name: 'Star' }, { id: 'tassel', name: 'Tassel' }, { id: 'flower', name: 'Flower' }, { id: 'lantern', name: 'Lantern' }, { id: 'cog', name: 'Brass Cog', ml: 2 },
   ],
   nose: [
     { id: 'round', name: 'Round' }, { id: 'potato', name: 'Potato' }, { id: 'long', name: 'Long' }, { id: 'button', name: 'Button' }, { id: 'pointed', name: 'Pointed' }, { id: 'bulb', name: 'Bulb' }, { id: 'hook', name: 'Hooked' },
@@ -243,12 +264,15 @@ export const COSMETICS = {
     { id: 'quiver', name: 'Quiver', a: 0x6a4a32, b: 0xc8211b, fresh: true, price: 420 }, { id: 'rod', name: 'Fishing Rod', a: 0x8a6a42, b: 0xd8dce6, fresh: true, price: 360, tf: [-30, 340, Math.PI - 0.7] },
     { id: 'basket', name: 'Mushroom Basket', a: 0xb08a52, b: 0xc8211b, fresh: true, price: 400 }, { id: 'parasol', name: 'Parasol', a: 0xe86a9a, b: 0xf2e8d5, fresh: true, price: 480, tf: [10, 430, Math.PI - 0.55] },
     { id: 'snail', name: 'Snail Shell', a: 0xd8a860, b: 0x8a5a32, fresh: true, need: ['dRoom', 20] },
+    // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
+    { id: 'boiler', name: 'Steam Pack', a: 0xc08a3a, b: 0xe0b050, ml: 8 }, { id: 'runeaxe', name: 'Rune Axe', a: 0x5a616c, b: 0xb08648, ml: 14 },
+    { id: 'dragonwings', name: 'Dragon Wings', a: 0x8e2418, b: 0xe0803a, ml: 26 }, { id: 'banner', name: 'Banner of the Old Hold', a: 0x8e1a28, b: 0xe8b648, ml: 36 }, { id: 'runering', name: 'Ring of Runes', a: 0xd8a83e, b: 0xffc65a, ml: 38 },
   ],
 };
 // the pieces added in the last wardrobe update (`fresh`): the shop marks them New until their page has been seen
 export const NEW_COS = new Set(); for (const s in COSMETICS) for (const I of COSMETICS[s]) if (I.fresh) NEW_COS.add(s + ':' + I.id);
 export const DEFAULT_LOOK = { tone: 't1', hair: 'none', haircol: 'snow', outfit: 'drifter', legs: 'denim', boots: 'work', gloves: 'bare', hat: 'gnome', face: 'none', neck: 'none', shoulder: 'none', waist: 'belt', back: 'none',
-  hatcol: 'own', hatpat: 'plain', hattip: 'none', nose: 'round', blush: 'plain', beard: 'long', stache: 'droop' };
+  hatcol: 'own', hatpat: 'plain', hattip: 'none', nose: 'round', blush: 'plain', beard: 'long', stache: 'droop', body: 'm' };
 export const cosItem = (slot, id) => COSMETICS[slot].find((I) => I.id === id) || COSMETICS[slot][0];
 // A look as one string, for other players: the pieces in order, then the body's sliders as one letter each (a = -1, k = 0, u = 1).
 export const shapeString = (sh) => SHAPES.map((K) => String.fromCharCode(97 + Math.round((cl(sh[K.id] === undefined ? DEFAULT_SHAPE[K.id] : sh[K.id]) + 1) * 10))).join('');

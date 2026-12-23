@@ -11,6 +11,7 @@ import { ringGeo, fingerPlan } from './jewels3d.js';
 if (typeof window !== 'undefined') window.__fist = { fistParts, handMesh, handKey };   // tests: look at a hand on its own
 import { Meta } from './meta.js';
 import { COSMETICS } from './cosmetics.js';
+import { SKIN_GLSL } from './gunskins.js';
 import { buildCharacter } from './character.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
@@ -115,6 +116,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         }
         return vec3(sqrt(d1), sqrt(d2), id);
       }
+      ${SKIN_GLSL}
       void main() {
         vec3 n = normalize(vN), v = normalize(-vW);
         vec3 L = normalize(sunDir + vec3(-0.25, 0.55, 0.45));          // the key light is pulled up and toward the shooter so the gun is never a silhouette
@@ -164,6 +166,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
           }
         }
         base = mix(plain, base, fine); if (uArt.x > 0.5 && uGlow < 0.01) { float g = dot(base, vec3(0.3, 0.55, 0.15)); base = max(mix(vec3(g), base, 1.22), 0.0); b1 = smoothstep(-0.45, 0.5, ndl); }
+        vec3 skinLit = vec3(0.0); if (uGrain > 9.0 && uGlow < 0.01) base = skinPaint(base, uGrain, vL, normalize(vNL), step(vE, 1.5) * vE, pow(1.0 - max(dot(n, v), 0.0), 1.5), metal, skinLit);   // (NOTES 432) a gun skin
         vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
         c *= 1.0 + b2 * mix(0.12, 0.3, metal);
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
@@ -176,7 +179,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         }
         if (uGrain < -0.5) c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.35) * vec3(1.06, 0.92, 0.88), base * litTint.rgb, smoothstep(-0.25, 0.3, ndl)) * (1.0 + 0.1 * smoothstep(0.5, 0.95, ndl)) * mix(0.86, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));   // skin turns softly from light to shade
         c *= mix(uGrain < -0.5 ? vec3(0.62, 0.5, 0.48) : vec3(0.42, 0.4, 0.46), vec3(1.0), occ);
-        if (uGrain > 1.5) {   // (NOTES 283) a legendary gun. 2: black enamel with gold scrollwork and molten veins; 3: pearl ivory
+        if (uGrain > 1.5 && uGrain < 9.0) {   // (NOTES 283) a legendary gun. 2: black enamel with gold scrollwork and molten veins; 3: pearl ivory
           // with gold inlay lines; 4: polished gold that glints. A bright sheen sweeps the length of the gun every few seconds.
           vec3 q = vL * 0.9; vec3 gold = vec3(1.0, 0.8, 0.36) * (0.62 + 0.75 * b1);
           if (uGrain > 3.5) { float sp2 = step(0.9965, h31(floor(vL * 1.6) + floor(uLegT * 5.0))); c += vec3(1.0, 0.95, 0.8) * sp2 * 1.4 + vec3(1.0, 0.6, 0.15) * (0.12 + 0.12 * sin(uLegT * 2.6)); }   // glints, and a slow warm pulse
@@ -197,7 +200,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         #ifndef DISPLAY
           if (uGlow < 0.01) c += castLight(n, vW, base) * (0.4 + 0.6 * occ);
         #endif
-        c += uColor * uGlow + infLight;
+        c += uColor * uGlow + infLight + skinLit;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -273,7 +276,7 @@ function softCorners(pts, r) {
 const gradeCache = new Map(), _hsl = {};
 const GRIME = new THREE.Color(0x4a4238);
 function gunGrade(color, glow) {
-  if (glow > 0) return color;
+  if (glow > 0 || color.grain > 9) return color;   // (a skin's colours are as painted, NOTES 432)
   const metal = color.metal === undefined ? 0.2 : color.metal, key = color.getHexString() + '|' + metal;
   let g = gradeCache.get(key);
   if (!g) {
@@ -311,17 +314,19 @@ function vmMat(color, glow) {
 
 // (NOTES 367) a gun on show, welded together by finish and lit as it is in the hand: grain, wear, reflections, dark corners
 const dispMats = new Map(), DOCC = { uOcc: { value: null }, uOccLo: { value: new THREE.Vector3() }, uOccInv: { value: new THREE.Vector3() }, uOccCell: { value: 1 }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() }, sunDir: { value: new THREE.Vector3(0.45, 0.75, 0.6).normalize() }, litTint: { value: new THREE.Vector4(1.02, 1, 0.96, 1.05) }, shadowTint: { value: new THREE.Vector4(0.6, 0.62, 0.72, 0.86) } };
-function fineDisplay(g, key) {
+// (NOTES 432) the same on a gun out in the world (a teammate's, your gnome's in the menus): lit by the place it is in. For guns with a painted skin, whose pattern the world's own material cannot draw
+const WOCC = { uOcc: { value: null }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() } };
+function fineDisplay(g, key, world = false) {
   g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const by = new Map(), list = [], go = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry.attributes.normal && o.material.uniforms && o.material.uniforms.uColor) { list.push(o); if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } for (const c of o.children) go(c); }; go(g);
-  let occ = null; try { occ = occlusion(list, new THREE.Matrix4(), 'show' + key); } catch (e) { occ = null; }
+  let occ = null; if (!world) try { occ = occlusion(list, new THREE.Matrix4(), 'show' + key); } catch (e) { occ = null; }
   const out = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const [mat, L] of by) {
     const src = L.map((m) => { let f = flatCache.get(m.geometry); if (!f) { f = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; flatCache.set(m.geometry, f); } return f; }), n = src.reduce((a, f) => a + f.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), edg = new Float32Array(n); let k = 0;
     L.forEach((m, i) => { nm.getNormalMatrix(m.matrixWorld); const p = src[i].attributes.position, q = src[i].attributes.normal, e = src[i].attributes.aEdge; if (e) edg.set(e.array, k / 3); for (let j = 0; j < p.count; j++, k += 3) { v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z; v.fromBufferAttribute(q, j).applyMatrix3(nm).normalize(); nor[k] = v.x; nor[k + 1] = v.y; nor[k + 2] = v.z; } });
     const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G2.setAttribute('aEdge', new THREE.BufferAttribute(edg, 1));
-    const U = mat.uniforms, mk = U.uColor.value.getHexString() + '|' + (U.uGlow ? U.uGlow.value : 0) + '|' + (U.uMetal ? U.uMetal.value : 0.2) + '|' + (U.uGrain ? U.uGrain.value : 0); let M2 = dispMats.get(mk); if (!M2) { M2 = gunMaterial(U.uColor.value, U.uGlow ? U.uGlow.value : 0, U.uMetal ? U.uMetal.value : 0.2, U.uGrain ? U.uGrain.value : 0, DOCC); dispMats.set(mk, M2); }
-    const mesh = new THREE.Mesh(G2, M2); mesh.onBeforeRender = () => { DOCC.uOccOn.value = occ ? 1 : 0; if (occ) { DOCC.uOcc.value = occ.tex; DOCC.uOccLo.value.copy(occ.lo); DOCC.uOccInv.value.copy(occ.inv); DOCC.uOccCell.value = occ.cell; } M2.uniformsNeedUpdate = true; }; out.add(mesh);
+    const U = mat.uniforms, mk = U.uColor.value.getHexString() + '|' + (U.uGlow ? U.uGlow.value : 0) + '|' + (U.uMetal ? U.uMetal.value : 0.2) + '|' + (U.uGrain ? U.uGrain.value : 0) + (world ? 'w' : ''); let M2 = dispMats.get(mk); if (!M2) { M2 = gunMaterial(U.uColor.value, U.uGlow ? U.uGlow.value : 0, U.uMetal ? U.uMetal.value : 0.2, U.uGrain ? U.uGrain.value : 0, world ? WOCC : DOCC); dispMats.set(mk, M2); }
+    const mesh = new THREE.Mesh(G2, M2); if (!world) mesh.onBeforeRender = () => { DOCC.uOccOn.value = occ ? 1 : 0; if (occ) { DOCC.uOcc.value = occ.tex; DOCC.uOccLo.value.copy(occ.lo); DOCC.uOccInv.value.copy(occ.inv); DOCC.uOccCell.value = occ.cell; } M2.uniformsNeedUpdate = true; }; out.add(mesh);
   }
   return out;
 }
@@ -348,7 +353,8 @@ function flashMesh(name, additive) {
 
 // What the gloves you wear add to a hand (brass knuckles, hand wraps), and your rings on the fingers they are on: side 0 the
 // right hand, 1 the left (NOTES 187, 410). put(geometry, colour) adds a piece.
-function handGloves(parts, put, GLV) { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
+function handGloves(parts, put, GLV) { if (GLV.ml) { for (const [f, t, h, c] of GLV.id === 'runeg' ? [[1.2, 2.9, 0.42, GLV.b], [3.3, 4.4, 0.34, 0x747c88]] : [[1.4, 2.7, 0.4, GLV.b]]) for (const q of fingerBands(parts, f, t, h)) { if (q.bar) continue; const geo = partGeo(q); if (geo) put(geo, Object.assign(hex(c), { metal: 0.8 })); } return; }   /* (NOTES 433) plates over the fingers */
+  if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
   for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) put(geo, hex(GLV.b)); } }
 function handRings(grp, parts, side, gk = 1) { const plan = fingerPlan(Meta.jewelLook()), out = [], WHITE = new THREE.Color(1, 1, 1), FN = ['index', 'middle', 'ring', 'pinky']; if (!plan.length) return out; const S = ringSpots(parts);
       for (const q of plan) { if (Math.floor(q.at / 4) !== side) continue; const F = Array.from({ length: q.f }, (_, k) => S[FN[q.at % 4 + k]]).filter(Boolean); if (F.length < q.f) continue;
@@ -1084,7 +1090,7 @@ export class ViewModel {
     this.spinAxis = null;
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
-    this.grading = true; let spec; try { spec = buildGun(this, W, W.legend && !this.goldGun ? 5 : this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30);   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
+    this.grading = true; let spec; try { spec = buildGun(this, W, W.legend && !this.goldGun ? 5 : this.weaponTier, this.goldGun ? (typeof this.goldGun === 'string' ? this.goldGun : 'gold') : this.finish !== undefined ? (this.finishId = this.finish) : (this.finishId = Meta.gunSkin(W.name)));   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
     const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
     // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
     const gloveOn = (grp, parts) => handGloves(parts, (geo, c) => this.Mesh(grp, geo, c, 0, O), GLV);
@@ -1368,8 +1374,9 @@ export class ViewModel {
   }
 
   // Static copy of a weapon model (no hands, no flash) lit like the world: for wall-buy plaques.
-  static displayModel(game, def, tier = 0, cores = null, gold = false, fine = false) {
-    const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = !!gold;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
+  static skinClock(dt) { INF.uLegT.value += Math.max(0, Math.min(dt, 0.05)); }   // (NOTES 432) a skin's lights run on in the menus
+  static displayModel(game, def, tier = 0, cores = null, gold = false, fine = false, finish) {   // finish: someone else's skin on it ('' for none); left out, your own
+    const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = !!gold; if (finish !== undefined) vm.finish = finish;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
     vm.weaponDef = def; vm.weaponTier = tier; vm.noMerge = true;
     vm.build();
     vm.parts.forEach((o, i) => { o.userData.extra = i >= vm.gunPartCount; });
@@ -1378,7 +1385,8 @@ export class ViewModel {
     const drop = [];
     g.traverse((o) => { if (o !== g && o.userData.extra) drop.push(o); });
     for (const o of drop) o.removeFromParent();
-    if (fine) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold); if (vm.holdSpec) F.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin, muzzle: vm.muzzle ? vm.muzzle.userData.rest.clone() : null }; return F; }
+    const pat = !gold && vm.finishId && vm.finishId !== 'gold';   // (NOTES 432)
+    if (fine || pat) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold, !fine); if (vm.holdSpec) F.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin, muzzle: vm.muzzle ? vm.muzzle.userData.rest.clone() : null }; return F; }
     g.traverse((o) => {
       if (!o.isMesh) return;
       const src = o.material;
