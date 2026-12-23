@@ -95,7 +95,7 @@ export const LV = (o, after = BEH_AFTER) => o + after.filter((b) => b < o).lengt
 const lvMap = (T) => { const o = {}; for (const k in T) o[k] = LV(T[k]); return o; };
 export const UNLOCK_AT = lvMap({ trainer: 1, forge: 2, compressor: 3, lectern: 4, showcase: 6, fusion: 9, crucible: 14 });
 export const CLASS_AT = lvMap({ mage: 5, gunslinger: 7, brawler: 9, engineer: 11, sniper: 13, bomber: 15 });   // (NOTES 215) every class opens by clearing levels now; the five older ones had no way in   // classes opened by clearing levels (NOTES 154)
-export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible', mage: 'Mage', gunslinger: 'Gunslinger', brawler: 'Brawler', engineer: 'Engineer', sniper: 'Sniper', bomber: 'Bomber' };
+export const UNLOCK_NAMES = { trainer: 'The Training Yard', forge: 'The Jeweler', compressor: 'The Compressor', lectern: 'The Lectern', showcase: 'The Showcase', fusion: 'Compressor: Fusion', crucible: 'Compressor: Crucible', gunner: 'Gunner', mage: 'Mage', gunslinger: 'Gunslinger', brawler: 'Brawler', engineer: 'Engineer', sniper: 'Sniper', bomber: 'Bomber' };
 // held only by the last boss of a Hard (or Nightmare) Descent
 export const HARD_PRIZES = new Set(['gnome:lectern', 'machine:crucible']);   // an upgrade turns up only once the machine it upgrades is home
 const OLD_MACHINE_RANK = { compressor: 2, showcase: 5, fortune: 13, fusion: 17, crucible: 20 };   // where ranks used to open them (saves from then keep them)
@@ -653,7 +653,10 @@ export const Meta = {
     dirty = true; this.save(); return true; },
   cls() { const c = typeof S.cls === 'string' ? S.cls : 'gunner'; return this.classOpen(c) ? c : 'gunner'; },
   // a class is open once its gnome is rescued; the Gunner always is (NOTES 115)
-  classOpen(id) { return id === 'gunner' || unlockAll || (CLASS_AT[id] > 0 && this.levelsCleared() >= CLASS_AT[id]) || !!(S.classes && S.classes[id]); },
+  // (NOTES 406) you pick your first class as you make your gnome; the Gunner, who used to be everyone's first, then opens where that one would have
+  startCls() { return S.startCls || 'gunner'; }, setStartCls(id) { S.startCls = id; S.cls = id; dirty = true; this.save(); },
+  classAt(id) { const s = S.startCls || 'gunner'; return id === s ? 0 : id === 'gunner' ? CLASS_AT[s] || 0 : CLASS_AT[id] || 0; }, classesAt(n) { return ['gunner', ...Object.keys(CLASS_AT)].filter((k) => this.classAt(k) === n && n > 0); },
+  classOpen(id) { const at = this.classAt(id); return id === this.startCls() || unlockAll || (at > 0 && this.levelsCleared() >= at) || !!(S.classes && S.classes[id]); },
   openClass(id) { S.classes = S.classes || {}; S.classes[id] = 1; dirty = true; this.save(); },
   setCls(id) { S.cls = id; dirty = true; this.save(); },
   // today's challenge: the same map, difficulty and two handicaps for everyone, changing at midnight UTC
@@ -734,7 +737,8 @@ export const Meta = {
   upgradeMod(id) { const lv = this.modLevel(id), c = modCostOf(id, lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },
-  clearLevel(n) { if (practice) return; S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); return Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(Object.keys(CLASS_AT).filter((k) => CLASS_AT[k] > was && CLASS_AT[k] <= n)); },
+  news() { return S.news || []; }, newsPut(id) { S.news = (S.news || []).concat(id); }, newsTake() { const q = (S.news || []).shift(); dirty = true; this.save(); return q; },   // (NOTES 407) what has opened and has not been shown yet
+  clearLevel(n) { if (practice) return; S.levels = S.levels || { cleared: 0, pick: 1 }; this.bump('lvClears'); S.stats.lvCleared = Math.max(S.stats.lvCleared || 0, n); if (n <= S.levels.cleared) return []; const was = S.levels.cleared; S.levels.cleared = n; S.levels.pick = n + 1; dirty = true; this.save(); const op = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] > was && UNLOCK_AT[k] <= n).concat(['gunner', ...Object.keys(CLASS_AT)].filter((k) => this.classAt(k) > was && this.classAt(k) <= n)); S.news = (S.news || []).concat(op.filter((q) => !(S.news || []).includes(q))); return op; },
   levelPick() { return Math.max(1, Math.min((S.levels && S.levels.pick) || 1, this.levelsCleared() + 1)); },
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },

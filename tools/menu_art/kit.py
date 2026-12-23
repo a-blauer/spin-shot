@@ -46,9 +46,10 @@ def ply(name):
         if l[0] == 'element': nv, nf = (int(l[2]), nf) if l[1] == 'vertex' else (nv, int(l[2]))
         if l[0] == 'end_header': break
     V = np.frombuffer(f.read(nv * 15), dtype=[('p', '<f4', 3), ('c', 'u1', 3)]); F = np.frombuffer(f.read(nf * 13), dtype=[('n', 'u1'), ('i', '<i4', 3)])
-    p = V['p']; co = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1) * 0.01; me = bpy.data.meshes.new(name); I = F['i']; ok = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2]); I = I[ok]; nf = len(I)
+    p, col, I = V['p'], V['c'], F['i']; _, first, inv = np.unique(np.concatenate([np.round(p * 20).astype('i4'), col.astype('i4') // 6], 1), axis=0, return_index=True, return_inverse=True); I = inv.ravel()[I]; p, col = p[first], col[first]; nv = len(p)   # one point where the game has several, or the caps shade black
+    A = p[I]; I = I[np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) > 1e-5]; co = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1) * 0.01; me = bpy.data.meshes.new(name); ok = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2]); I = I[ok]; nf = len(I)
     me.vertices.add(nv); me.vertices.foreach_set('co', co.astype('f4').ravel()); me.loops.add(nf * 3); me.loops.foreach_set('vertex_index', I.ravel().astype('i4')); me.polygons.add(nf); me.polygons.foreach_set('loop_start', np.arange(0, nf * 3, 3, dtype='i4')); me.polygons.foreach_set('loop_total', np.full(nf, 3, dtype='i4'))
-    ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT'); c = np.concatenate([V['c'] / 255.0, np.ones((nv, 1))], 1).astype('f4'); ca.data.foreach_set('color_srgb' if SRGB else 'color', c.ravel()); me.update(calc_edges=True); me.validate(); _mesh[name] = me; return me
+    ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT'); c = np.concatenate([col / 255.0, np.ones((nv, 1))], 1).astype('f4'); ca.data.foreach_set('color_srgb' if SRGB else 'color', c.ravel()); me.update(calc_edges=True); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.set_sharp_from_angle(angle=math.radians(42)); _mesh[name] = me; return me
 SRGB = True
 def put(name, loc=(0, 0, 0), rot=0, s=1.0, mat=None, smooth=None, tilt=(0, 0), h=None, base=True):   # a prop: rot in degrees about z; h: make it this tall
     me = ply(name); o = bpy.data.objects.new(name, me); link(o); co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); z = co[2::3]
@@ -70,7 +71,7 @@ def cyl(x, y, z, r, h, mat, rot=(0, 0, 0), n=32, bev=0.0, r2=None):
 def ball(x, y, z, r, mat, sc=(1, 1, 1), n=24):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=n, ring_count=n // 2, radius=r, location=(x, y, z)); o = bpy.context.object; o.scale = sc; o.data.materials.append(mat); bpy.ops.object.shade_smooth(); return o
 def tube(pts, r, mat, res=6, bez=True):
-    c = bpy.data.curves.new('t', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = res // 2; s = c.splines.new('NURBS' if bez else 'POLY'); s.points.add(len(pts) - 1); [setattr(s.points[i], 'co', (*p, 1)) for i, p in enumerate(pts)]
+    c = bpy.data.curves.new('t', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = res // 2; c.use_fill_caps = True; s = c.splines.new('NURBS' if bez else 'POLY'); s.points.add(len(pts) - 1); [setattr(s.points[i], 'co', (*p, 1)) for i, p in enumerate(pts)]
     if bez: s.use_endpoint_u = True; s.order_u = 3; s.resolution_u = 8
     o = link(bpy.data.objects.new('t', c)); c.materials.append(mat); return o
 def planks(x0, x1, z0, z1, y, mat, n=8, vert=False, th=0.06, gap=0.012, jit=0.012, seed=1):   # a wall of boards facing -y
@@ -110,7 +111,5 @@ def project(p):   # where a point falls in the picture, 0 to 1, from the top lef
     from bpy_extras.object_utils import world_to_camera_view as w; q = w(bpy.context.scene, bpy.context.scene.camera, Vector(p)); return q.x, 1 - q.y
 def render(out, w=1920, h=1080, spp=48, alpha=False, look='Medium High Contrast', expo=0.0, scale=None):
     s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 2; c.transparent_max_bounces = 6; c.transmission_bounces = 3; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4
-    k = scale or float(os.environ.get('SCALE', 1)); s.render.resolution_x = int(w * k); s.render.resolution_y = int(h * k); s.render.film_transparent = alpha; s.view_settings.view_transform = 'AgX' if not alpha else 'Standard'; s.view_settings.exposure = expo
-    try: s.view_settings.look = 'AgX - ' + look if not alpha else 'None'
-    except Exception: pass
+    k = scale or float(os.environ.get('SCALE', 1)); s.render.resolution_x = int(w * k); s.render.resolution_y = int(h * k); s.render.film_transparent = alpha; s.view_settings.view_transform = 'Khronos PBR Neutral' if not alpha else 'Standard'; s.view_settings.exposure = expo
     s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA' if alpha else 'RGB'; s.render.filepath = out; s.render.use_persistent_data = False; bpy.ops.render.render(write_still=True)

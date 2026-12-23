@@ -3,6 +3,7 @@
 // click or one key away from any other: Tab opens it anywhere in town, Q and E go along the tabs, Esc closes it. Walking up
 // to a stall opens the same menu on that stall's tab. This file is the bar itself and the look every window shares.
 import { ukInject, ukSpore, ukLock } from './ui_kit.js';
+import { GK } from './gk.js';
 const I = (d) => `<svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
 export const TAB_ICONS = {
   gate: I('<path d="M6 27V14a10 10 0 0 1 20 0v13z" fill="currentColor" fill-opacity=".25"/><path d="M14 13l6 5-6 5z" fill="currentColor"/>'),
@@ -208,7 +209,7 @@ body.hub #pause .pbox.uk-cab { width: 100% !important; max-width: none !importan
 @media (prefers-reduced-motion: reduce) { #shellbar *, .uk-cab * { transition: none !important; } }
 `;
 let el = null, bar = null, note = null, H = null, at = '', noteT = 0;
-export function menuCSS() { ukInject(); if (document.getElementById('menucss')) return; const s = document.createElement('style'); s.id = 'menucss'; s.textContent = CSS; document.head.appendChild(s);
+export function menuCSS() { ukInject(); if (document.getElementById('menucss')) return; const s = document.createElement('style'); s.id = 'menucss'; s.textContent = CSS + GK; document.head.appendChild(s);
   new MutationObserver(() => { if (document.head.lastElementChild !== s) document.head.appendChild(s); }).observe(document.head, { childList: true }); }   // the windows add their own rules as they open: these stay last
 export function makeShell(host) {   // host: tabs() -> [{ id, name, shut, n }], go(id), close(), purse(), busy()
   H = host; menuCSS(); el = document.createElement('div'); el.id = 'shell'; bar = document.createElement('div'); bar.id = 'shellbar'; note = document.createElement('div'); note.id = 'shellnote'; document.body.append(el, bar, note);
@@ -226,10 +227,10 @@ function say(t) { note.textContent = t; note.style.display = 'block'; clearTimeo
 let sig = '';
 function draw() {
   if (!at) return; const S = at + H.purse() + JSON.stringify(H.tabs()); if (S === sig) return; sig = S;
-  bar.innerHTML = `<div class="tabs"><kbd>Q</kbd>${H.tabs().map((t) => `<button class="tb1 ${t.id === at ? 'on' : ''} ${t.shut ? 'shut' : ''}" data-t="${t.id}" ${t.shut ? `title="${t.shut}"` : ''}>${t.shut ? ukLock('#8f7c5c') : TAB_ICONS[t.id]}<span>${t.name}</span>${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}<kbd>E</kbd></div><div class="purse" title="Spores">${ukSpore(26)}<span>${H.purse()}</span></div><button class="x" title="Close"><span><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>Esc</span></button>`;
+  bar.innerHTML = `<div class="tabs"><kbd>Q</kbd>${H.tabs().map((t) => `<button class="tb1 ${t.id === at ? 'on' : ''} ${t.shut ? 'shut' : ''}" data-t="${t.id}" ${t.shut ? `title="${t.shut}"` : ''}>${t.shut ? ukLock('#a8936e') : `<img src="ui/gk/ic_${t.id}.webp" alt="">`}<span>${t.name}</span>${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}<kbd>E</kbd></div><div class="purse" title="Spores">${ukSpore(26)}<span>${H.purse()}</span></div><button class="x" title="Close"><span><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>Esc</span></button>`;
   bar.querySelectorAll('.tb1').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const T = H.tabs().find((t) => t.id === b.dataset.t); if (T.shut) say(T.shut); else H.go(T.id); b.blur(); }; });
   bar.querySelector('.x').onclick = (e) => { e.stopPropagation(); H.close(); };
 }
 addEventListener('click', () => { if (at) setTimeout(draw, 40); }, true);   // spores spent, rewards taken
-function show(id) { at = id; sig = ''; document.body.classList.add('hub'); draw(); }
+function show(id) { at = id; sig = ''; el.dataset.at = id; el.style.removeProperty('background-size'); el.style.removeProperty('background-position'); el._bz = ''; document.body.classList.add('hub'); draw(); }
 function hide() { at = ''; if (el) { document.body.classList.remove('hub'); note.style.display = 'none'; } }

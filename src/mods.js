@@ -144,10 +144,10 @@ export const XPB = [null, { name: 'XP Ball', gun: 0.2, cls: 0.12, hue: '#a4ec5a'
 // which one a kill drops, 0 for none. k: the ordinary drops' scale (player.sporeDrop); the best only from power 8 on, and
 // from power 12 a third of the plain ones are large
 export const xpBallFrom = (E, power, k, r = Math.random) => {
-  const [a, b, c] = E.isBoss ? [0, 0.7, 0.3] : E.champion ? [0.2, 0.1, 0.04] : E.elite ? [0.01, 0.0025, 0.0008] : E.swarm ? [0.0002, 0.00003, 0] : [0.0007, 0.0001, 0.00001], q = r() / Math.max(1e-6, k);
+  const [a, b, c] = E.isBoss ? [0, 0.28, 0.08] : E.champion ? [0.08, 0.03, 0.01] : E.elite ? [0.0035, 0.0008, 0.0002] : E.swarm ? [0.00006, 0, 0] : [0.00025, 0.00003, 0], q = r() / Math.max(1e-6, k);
   if (power >= 8 && q < c) return 3; if (q < c + b) return 2; return q < a + b + c ? (power >= 12 && r() < 0.34 ? 2 : 1) : 0; };
 // (NOTES 390) a level's certain new mod, once you own every mod it can drop, is an XP ball in its place: this one
-export const fullBall = (power) => (power >= 8 ? 3 : power >= 4 ? 2 : 1);
+export const fullBall = (power) => (power >= 14 ? 2 : 1);   // (NOTES 408) and rarer from enemies: about a third of what it was
 export const MOD_MAX = 10;
 export const modOf = (id) => MODS.find((m) => m.id === id) || null;
 // spores to rank a mod up from rank r (1 to 9): each rank costs 70% more than the last; rank 1 to 10 is about 8,400 in all

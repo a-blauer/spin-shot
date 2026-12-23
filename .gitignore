@@ -1,3 +1,7 @@
 node_modules/
 dist/
 __pycache__/
+tools/menu_art/ply/
+tools/menu_art/parts/
+tools/menu_art/full/
+tools/blender/out/
