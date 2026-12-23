@@ -13,13 +13,13 @@ def shot(out, w, h, cen, width, pts, name, tilt=.34):
     from bpy_extras.object_utils import world_to_camera_view as W2; P = {k: [round(W2(sc, sc.camera, Vector(v)).x * 100, 2), round((1 - W2(sc, sc.camera, Vector(v)).y) * 100, 2)] for k, v in pts.items()}; render(out, w, h, 56, alpha=True); return P
 OUT = {}
 if 'stand' not in sys.argv:
-    reset(); PTS = {}; SK, NAIL = cmat('#e8a47c', .62), cmat('#f6cdb0', .45)
+    reset(); PTS = {}; SK = cmat('#e8a47c', .62)
     for s in (-1, 1):   # -1 the left hand (on the left), 1 the right; palms down, seen from above, fingers up the page
         X = lambda x: s * (1.95 + x); parts = [ball(X(.05), -.75, 0, .82, SK, (1.06, .98, .5)), ball(X(-.1), -.35, .02, .7, SK, (1.1, .8, .46)), cyl(X(.1), -1.7, 0, .52, 1.1, SK, (90, 0, 0), 32)]
         F = [(-.6, .0, 1.12, .245, .42), (-.19, .16, 1.34, .255, .13), (.26, .1, 1.24, .25, -.17), (.68, -.12, 1.0, .22, -.5)]   # index to little: root, length, thickness, lean
         for k, (x, y, L, r, le) in enumerate(F):
-            dx = -math.sin(le) * 1; root = Vector((X(x), y - .35, .06)); tip = Vector((X(x + dx * L * -1 if False else x - le * L * 1.0), y + L, .02)); mid = root.lerp(tip, .55) + Vector((0, 0, .1)); parts.append(tube([tuple(root), tuple(root.lerp(tip, .3) + Vector((0, 0, .07))), tuple(mid), tuple(tip)], r, SK, 8)); parts.append(ball(*tip, r * .99, SK)); parts.append(ball(*root.lerp(tip, .12), r * 1.12, SK)); n_ = ball(tip.x, tip.y + .03, tip.z + r * .82, r * .62, NAIL, (.82, 1.05, .34)); at = root.lerp(tip, .5); PTS[f"{'L' if s < 0 else 'R'}{k}"] = (at.x, at.y, .3)
-        T = [(X(-.55), -.85, .02), (X(-1.08), -.62, .06), (X(-1.42), -.3, .04)]; parts += [tube(T, .27, SK, 8), ball(*T[-1], .27, SK)]; ball(X(-1.45), -.26, .26, .16, NAIL, (.8, 1.1, .34), 20).rotation_euler = Euler((0, 0, s * .8))
+            dx = -math.sin(le) * 1; root = Vector((X(x), y - .35, .06)); tip = Vector((X(x + dx * L * -1 if False else x - le * L * 1.0), y + L, .02)); mid = root.lerp(tip, .55) + Vector((0, 0, .1)); parts.append(tube([tuple(root), tuple(root.lerp(tip, .3) + Vector((0, 0, .07))), tuple(mid), tuple(tip)], r, SK, 8)); parts.append(ball(*tip, r * .99, SK)); parts.append(ball(*root.lerp(tip, .12), r * 1.12, SK)); at = root.lerp(tip, .5); PTS[f"{'L' if s < 0 else 'R'}{k}"] = (at.x, at.y, .3)
+        T = [(X(-.55), -.85, .02), (X(-1.08), -.62, .06), (X(-1.42), -.3, .04)]; parts += [tube(T, .27, SK, 8), ball(*T[-1], .27, SK)]
         fuse(parts, SK); cu = '#a8281c'
         cyl(X(.12), -2.05, 0, .74, .5, cmat('#f4ead2', .8), (90, 0, 0), 48, .1); cyl(X(.12), -2.62, 0, .86, .8, cmat(cu, .8), (90, 0, 0), 48, .1); ball(X(.12), -2.05, .78, .12, cmat('#e39c20', .45), (1, 1, .5), 20)
     OUT.update(shot(HERE + '/parts/jhands.png', 1100, 700, (0, -.5, 0), 7.2, PTS, 'hands'))
