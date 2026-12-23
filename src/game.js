@@ -1080,7 +1080,7 @@ export class Game {
     vm.camera.updateProjectionMatrix();
     const q = cam.getWorldQuaternion(new THREE.Quaternion()).invert();
     vmSun.value.copy(UNI.sunDir.value).applyQuaternion(q);
-    R.clearDepth(); R.render(vm.scene, vm.camera);
+    R.clearDepth(); if (vm.castCold) { vm.castCold = false; try { R.compile(vm.scene, vm.camera); } catch (e) { console.error(e); } }   /* its shaders too */ R.render(vm.scene, vm.camera);
     }, cam);
   }
   // the ground level a place's shadows are measured from: fixed per place, so it cannot change as the player climbs or jumps
@@ -1092,7 +1092,7 @@ export class Game {
   drawCable(add) {
     const P = this.player;
     if (!P.grappling) return;
-    const a = this.vm.muzzleWorld(), b = P.grapplePoint;
+    const a = (this.vm.castPoint && this.vm.castPoint()) || this.vm.muzzleWorld(), b = P.grapplePoint;
     const d = b.clone().sub(a), len = d.length();
     const mid = a.clone().add(b).multiplyScalar(0.5);
     const axis = d.normalize();

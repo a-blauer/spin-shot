@@ -194,7 +194,7 @@ export class Projectiles {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt;
-        else if (P.kind === 'Grenade') P.group.rotation.x += 12 * dt;
+        else if (P.kind === 'Grenade') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());
       }
       if (P.wings) for (const [w, s] of P.wings) w.rotation.z = s * Math.sin(P.age * 26) * 0.75;

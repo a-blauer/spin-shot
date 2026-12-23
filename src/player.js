@@ -2,10 +2,12 @@
 // mantle, grapple, ground slam, jump pads), camera feel (bob, roll, FOV kick, recoil springs, shake), gunplay
 // (hitscan/pierce, beams, flames, chain lightning, projectiles, crits, headshots), 120 upgrades with proc
 // triggers, and every casino station.
+import { letAt } from './castmoves.js';
 import { favOf as levelFav } from './levels.js';
 import { LEGEND_DMG } from './hard.js';   // (NOTES 283)   // (NOTES 276) the mods a level favours
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
-import { Spellbook } from './spellrun.js';
+import { Spellbook, castThing } from './spellrun.js';
+import { thing } from './pickup3d.js';
 import { CLASS_SPELLS } from './spells.js';
 import { jewelChance, rollJewel, jewelName, levelJewels, JEWEL_CAP, JEWEL_REST } from './jewels.js';
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
@@ -1052,9 +1054,10 @@ export class Player {
     const t = keep ? this.grenades[this.grenades.length - 1] : this.grenades.pop(), N = GRENADES[t], G = this.game;
     if (keep) this.toast('Recycled', '#ffa23a');
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
-    const from = this.eye().addScaledVector(dir, 40).add(V3(0, -12, 0));
-    const GP = G.projectiles.spawn({ pos: from, vel: dir.clone().multiplyScalar(1200).add(V3(0, 260, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: N.radius, gtype: t, gravity: 1, bounces: 3, bounceDamp: 0.45, fuse: 1.3, life: 4, kind: 'Grenade', radius: 12, color: N.color, procCoef: 0, fromProc: true });
-    this.grenadeCd = 0.7; this.play('S_Dash', 0.5, 1.3); if (G.vm.jolt) G.vm.jolt(1.2);
+    const away = (go) => { if (G.vm.cast && this.spells && this.spells.after) { G.vm.cast('toss', '#ffb347', thing(t)); this.spells.after(letAt('toss'), () => { if (!this.dead) go(); }); } else go(); };   // (NOTES 425) out of the hand, as the arm comes over
+    away(() => { G.camera.getWorldDirection(dir); const from = (G.vm.castPoint && G.vm.castPoint(-1, 50)) || this.eye().addScaledVector(dir, 40).add(V3(0, -12, 0));
+    const GP = G.projectiles.spawn({ hand: 1, pos: from, vel: dir.clone().multiplyScalar(1200).add(V3(0, 260, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: N.radius, gtype: t, gravity: 1, bounces: 3, bounceDamp: 0.45, fuse: 1.3, life: 4, kind: 'Grenade', radius: 12, color: N.color, procCoef: 0, fromProc: true }); });
+    this.grenadeCd = 0.7; this.play('S_Dash', 0.5, 1.3);
   }
   classGrenade(t) { const ct = this.cls && CLASS_GRENADE[this.cls.id]; return ct !== undefined && t < 5 ? ct : t; }
   // ---- the class melee spell on Q (NOTES 131): close range, knocks back, damage a share of spell power
@@ -1130,7 +1133,7 @@ export class Player {
     if (this.alt('kick') && this.cls.id === 'gunner') { const S = this.slot; if (S.def >= 0 && S.ammo < this.magSize(S)) { const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve)); S.ammo += take; S.reserve -= take; if (this.reloading) { this.reloading = false; } this.play('S_MagIn', 0.9, 1.2); G.fx.sparks(G.vm.muzzleWorld(), UP, [1, 0.85, 0.4], 6); } }   // Kick Reload
     if (G.fx.shockStrike && M.arc >= 360) G.fx.shockStrike(at, M.range, M.col);
     this.qImpact(at, f, reach, M.arc, M.col, n);
-    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : M.palm ? 'palm' : M.arc >= 360 && this.cls.id === 'gunner' ? 'repulse' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
+    this.play('S_Dash', 0.8, 0.7); this.fovKick += 4; if (G.vm.cast) G.vm.cast(M.warp ? 'warp' : M.palm ? 'palm' : M.arc >= 360 ? 'repulse' : M.gild ? 'gild' : this.cls.id === 'gunner' ? 'blast' : 'push', M.hex);   // the palm thrust (NOTES 139)
     if (M.warp && this.spells) this.spells.warpFx(at, f, reach, M.arc);   // the Mage's Warping Blast: the air folds out of the palm
     this.meleeCast = { t: 0.25, n };
   }
@@ -2879,7 +2882,7 @@ export class Player {
       G.fx.ring(at, 300, [0.75, 0.8, 0.75], 0.5); G.fx.dust(at, [0.6, 0.58, 0.5], 200);
       if (this.cv === 'fbFlash') { G.fx.flash(at.clone().add(V3(0, 60, 0)), [1, 0.95, 0.8], 380, 0.18, true); for (const E of G.enemies) if (!E.dead && inCloud(E)) this.stun(E, 1.5); this.play('S_Explosion', 0.5, 1.6); }   // (NOTES 344) Flash Powder
       if (this.alt('fbLoad')) { this.refillMags(); this.reloading = false; }   // Fresh Mags
-      this.abilityCd = this.abilityMax() * (this.alt('fbCd') ? 0.7 : 1); this.play('S_Dash', 0.9, 0.8); this.play('S_Swing', 0.6, 0.7); this.fovKick += 6; return;
+      this.abilityCd = this.abilityMax() * (this.alt('fbCd') ? 0.7 : 1); this.play('S_Dash', 0.9, 0.8); this.play('S_Swing', 0.6, 0.7); this.fovKick += 6; if (G.vm.cast) G.vm.cast('drop', '#aab0a8', castThing('pellet')); return;
     }
     if (id === 'gunslinger') {
       this.deadeyeT = (this.cv === 'fan' ? 3 : this.cv === 'calm' ? 6 : 5) + this.stat('AbilityDuration'); this.deadeyeExt = 0; this.abilityCd = this.abilityMax();
@@ -2889,17 +2892,17 @@ export class Player {
       const f = safeN2(flat(dir.clone())); if (f.lengthSq() < 0.1) return;
       this.rushT = this.cv === 'long' ? 0.62 : this.cv === 'check' ? 0.22 : 0.36; this.rushDir.copy(f); this.rushHits.clear(); this.abilityCd = this.abilityMax() * (this.cv === 'long' ? 1.25 : this.cv === 'check' ? 0.67 : 1);
       if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
-      this.play('S_Dash', 0.9, 0.7); this.fovKick += 10; this.addShake(0.3);
+      this.play('S_Dash', 0.9, 0.7); this.fovKick += 10; this.addShake(0.3); if (G.vm.cast) G.vm.cast('ram', '#ff6a4d');
     } else if (id === 'bomber') {
-      const from = this.eye().addScaledVector(dir, 40).add(V3(0, -12, 0));
       const gt = this.cv === 'cluster' ? 4 : 5;   // Cluster Charge: the satchel is a cluster bomb
-      G.projectiles.spawn({ satchel: true, pos: from, vel: dir.clone().multiplyScalar(1100).add(V3(0, 280, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: GRENADES[gt].radius * (this.cv === 'twin' ? 0.75 : 1), gtype: gt, gravity: 1, bounces: 2, bounceDamp: 0.35, fuse: 1.5, life: 4, kind: 'Grenade', radius: 18, color: GRENADES[gt].color, procCoef: 0, fromProc: true });
-      this.abilityCd = this.abilityMax() * (this.cv === 'twin' ? 0.6 : 1); this.play('S_Dash', 0.6, 0.9); if (G.vm.jolt) G.vm.jolt(1.6);
+      const go = () => { if (this.dead) return; G.camera.getWorldDirection(dir); const from = (G.vm.castPoint && G.vm.castPoint(-1, 50)) || this.eye().addScaledVector(dir, 40).add(V3(0, -12, 0)); G.projectiles.spawn({ satchel: true, hand: 1, pos: from, vel: dir.clone().multiplyScalar(1100).add(V3(0, 280, 0)).addScaledVector(this.vel, 0.6), damage: 0, splash: GRENADES[gt].radius * (this.cv === 'twin' ? 0.75 : 1), gtype: gt, gravity: 1, bounces: 2, bounceDamp: 0.35, fuse: 1.5, life: 4, kind: 'Grenade', radius: 18, color: GRENADES[gt].color, procCoef: 0, fromProc: true }); };
+      if (G.vm.cast && this.spells && this.spells.after) { G.vm.cast('toss', '#ff8a3a', thing(gt)); this.spells.after(letAt('toss'), go); } else go();   // (NOTES 425)
+      this.abilityCd = this.abilityMax() * (this.cv === 'twin' ? 0.6 : 1); this.play('S_Dash', 0.6, 0.9);
     } else if (id === 'engineer') {
       // the shoulder turret comes out for a while and finds its own targets; the cooldown runs from now
       if (!this.shoulder) this.shoulder = new ShoulderTurret(G);
       this.shoulder.deploy(this); const ts = turretStats(this);
-      this.abilityCd = this.abilityMax() * ts.cdK; this.play('S_MagIn', 0.9, 0.6); this.toast(`${ts.T.name} turret: ${Math.round(ts.time)}s`, '#6ec8ff');
+      this.abilityCd = this.abilityMax() * ts.cdK; this.play('S_MagIn', 0.9, 0.6); this.toast(`${ts.T.name} turret: ${Math.round(ts.time)}s`, '#6ec8ff'); if (G.vm.cast) G.vm.cast('sic', '#6ec8ff');
     }
     if (this.abilityCd > 0) this.runProcs('OnAbility', null, this.pos, 0, 1);
   }

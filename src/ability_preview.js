@@ -74,7 +74,7 @@ export function makeAbilityPreview({ game, audio, renderer, gl, resize }) {
   function input(dt) {
     if (!S) begin(); t += dt; const L = alive(), In = Object.assign({}, IDLE, { choice: [0, 0, 0, 0] }); let T = null, best = 1e9;
     for (const E of L) { const d = Math.hypot(E.pos.x - P.pos.x, E.pos.z - P.pos.z); if (d < best) { best = d; T = E; } E.baseSpeed = d < S.hold && !P.chop ? 0 : E.pvSp; }
-    P.mcd = Math.max(0, P.mcd || 0); if (!S.hurt) P.health = P.maxHealth; else P.health = Math.max(P.health, P.maxHealth * 0.2);
+    P.mcd = Math.max(0, P.mcd || 0); if (!S.hurt) P.health = P.maxHealth; else { P.health = Math.max(P.health, P.maxHealth * 0.2); if (cast < 0) P.health = Math.min(P.health, P.maxHealth * S.hurt); }   /* (NOTES 425) the village heals you while you wait */
     // the eye follows the middle of the pack, a little toward the one in front
     if (T && !(S.hook && cast >= 0)) { const c = new THREE.Vector3(); let k = 0; for (const E of L) { const d = Math.hypot(E.pos.x - P.pos.x, E.pos.z - P.pos.z), q = 1 / (d + 60) ** (cast >= 0 && S.shoot ? 5 : 2); c.addScaledVector(E.pos, q); k += q; } c.divideScalar(k); if (S.low && cast < 0) c.y = 0; if (S.hook && cast < 0) c.set(S.at.x - (want.form === 'line' ? 1300 : 750), 0, S.at.z);
       const eye = P.chop ? P.chop.cam : P.eye(), dx = c.x - eye.x, dz = c.z - eye.z, dy = c.y + 20 - eye.y, yw = Math.atan2(-dx, -dz), pt = Math.max(P.chop ? -1.4 : S.hook ? -0.6 : -0.36, Math.atan2(dy, Math.hypot(dx, dz))), e = 1 - Math.exp(-dt * (cast >= 0 && S.shoot ? 11 : 4)); let q = ((yw - P.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI; P.yaw += q * e; P.pitch += (pt - P.pitch) * e; }

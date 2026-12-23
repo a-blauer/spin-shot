@@ -67,6 +67,8 @@ Meta.load(); Meta.setUnlockAll(TEST);
 if (TEST) import('./signatures.js').then((m) => { window.__sig = m; });
 if (TEST) window.__trn = TRAINING;
 if (TEST) import('./turret.js').then((m) => { window.__T = m; });
+if (TEST) import('./casthand.js').then((m) => { window.__SHAPE = m.SHAPE; });
+if (TEST) import('./spellrun.js').then((m) => { window.__prop = m.castThing; });
 if (TEST) { window.__DATA = DATA; window.__cosOfLevel = cosOfLevel; window.__modCostOf = modCostOf; }
 if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;

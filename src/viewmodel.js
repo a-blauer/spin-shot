@@ -15,7 +15,9 @@ import { buildCharacter } from './character.js';
 import { strainRGB } from './blight.js';
 import { FEAT } from './data.js';
 import { flashMat } from './fxmat.js';
-import { CastFx, BladeTrail } from './castfx.js';
+import { CastFx, BladeTrail, CastArcs, CastEmbers } from './castfx.js';
+import { CastArm, SHAPE, NSH } from './casthand.js';
+import { CASTS, ROW } from './castmoves.js';
 import { MOVES } from './reload_moves.js';
 import { chamferBox, chamferRod, markEdges, occlusion, bindOcc, Occ } from './gunlook.js';
 
@@ -69,6 +71,9 @@ const BOXG = new THREE.BoxGeometry(1, 1, 1);
 // View-model shading: the world's two-tone look plus what makes a held object read up close: a second, brighter
 // band where a face turns to the light, a hard specular glint on metal, and a cool rim along edges facing away.
 const gunInv = { value: new THREE.Matrix4() };
+// (NOTES 425) the light held in a casting hand: where it is and its colour. It falls on the hand, the sleeves and the gun.
+const CASTP = { value: new THREE.Vector3(0, 0, -1e4) }, CASTC = { value: new THREE.Color(0, 0, 0) };
+const CAST_GLSL = 'uniform vec3 uCastP; uniform vec3 uCastC; vec3 castLight(vec3 n, vec3 w, vec3 base) { vec3 d = uCastP - w; float q = dot(d, d); return (base * 0.9 + 0.05) * uCastC * (0.22 + 1.1 * max(0.0, dot(n, d / sqrt(q + 0.01)))) / (1.0 + q * 0.085); }';
 // Infection's growths: a knot, a lit pore, and small mushrooms (stalk, cap, glowing gills underneath)
 const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.IcosahedronGeometry(1, 0), STALK_GEO = new THREE.CylinderGeometry(1, 1.2, 1, 6), CAP_GEO = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), GILL_GEO = new THREE.CircleGeometry(1, 8);
 // Infection (NOTES 108): one set of uniforms shared by every gun and glove material. uInf grows with the level: first
@@ -77,7 +82,7 @@ const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.
 function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a gun on show (menus): its own block of cells, and its corners already in the gun's frame
   return new THREE.ShaderMaterial({
     defines: disp ? { DISPLAY: 1 } : {},
-    uniforms: { ...INF, uArt: G.art, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain }, uRnd: G.rnd, uOcc: Occ.tex, uOccLo: Occ.lo, uOccInv: Occ.inv, uOccCell: Occ.cell, uOccOn: Occ.on, ...(disp || {}) },
+    uniforms: { ...INF, uArt: G.art, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain }, uRnd: G.rnd, uOcc: Occ.tex, uOccLo: Occ.lo, uOccInv: Occ.inv, uOccCell: Occ.cell, uOccOn: Occ.on, uCastP: CASTP, uCastC: CASTC, ...(disp || {}) },
     vertexShader: /* glsl */`
       attribute float aEdge; attribute float aAO; varying float vE; varying float vA;
       uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying vec3 vNL;
@@ -88,6 +93,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
       precision highp sampler3D;
+      ${CAST_GLSL}
       uniform sampler3D uRnd; uniform sampler3D uOcc; uniform vec3 uOccLo; uniform vec3 uOccInv; uniform float uOccCell; uniform float uOccOn; varying float vE; varying float vA; varying vec3 vNL;
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       uniform vec3 uLxEye; uniform vec3 uLxEyeDir; uniform vec4 uArt;
@@ -188,6 +194,9 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
         c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal) * occ;
         if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);   // the lamps near the shooter light the gun too (NOTES 199)
+        #ifndef DISPLAY
+          if (uGlow < 0.01) c += castLight(n, vW, base) * (0.4 + 0.6 * occ);
+        #endif
         c += uColor * uGlow + infLight;
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -210,14 +219,14 @@ function armKit() {
 }
 // The gnome's own cloth and skin seen up close (the cast arm, NOTES 163): the gun's lighting (key light pulled toward the
 // eye, a second lit band, a cool rim) without metal or infection, and the vertex colours the character's pieces are painted with.
-const CASTL = { value: new THREE.Color(0, 0, 0) };   // the light a spell throws back on the hand that holds it (NOTES 382)
+
 const skinMats = new Map();
 function vmClothMat(color, glow, vcol) {
   const key = color.getHexString() + '|' + glow + '|' + (vcol ? 1 : 0);
   if (skinMats.has(key)) return skinMats.get(key);
   const m = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, vertexColors: !!vcol,
-    uniforms: { uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uCast: CASTL },
+    uniforms: { uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uCastP: CASTP, uCastC: CASTC },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); vCol = vec3(1.0);
@@ -227,7 +236,7 @@ function vmClothMat(color, glow, vcol) {
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
       uniform vec3 uLxEye; uniform vec3 uLxEyeDir;
-      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform vec3 uCast; uniform float uGlow;
+      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; ${CAST_GLSL} uniform float uGlow;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol;
       void main() {
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = normalize(-vW);
@@ -240,7 +249,7 @@ function vmClothMat(color, glow, vcol) {
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
         c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * 0.3;
         if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);
-        c += base * uGlow; c += (base * 0.8 + 0.12) * uCast * (pow(1.0 - max(dot(n, v), 0.0), 1.6) * 1.3 + 0.16 + 0.4 * max(0.0, -n.z));
+        c += base * uGlow; if (uGlow < 0.01) c += castLight(n, vW, base);
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -336,6 +345,24 @@ function flashMesh(name, additive) {
   q.visible = false;
   return q;
 }
+
+// What the gloves you wear add to a hand (brass knuckles, hand wraps), and your rings on the fingers they are on: side 0 the
+// right hand, 1 the left (NOTES 187, 410). put(geometry, colour) adds a piece.
+function handGloves(parts, put, GLV) { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
+  for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) put(geo, hex(GLV.b)); } }
+function handRings(grp, parts, side) { const plan = fingerPlan(Meta.jewelLook()), out = [], WHITE = new THREE.Color(1, 1, 1), FN = ['index', 'middle', 'ring', 'pinky']; if (!plan.length) return out; const S = ringSpots(parts);
+      for (const q of plan) { if (Math.floor(q.at / 4) !== side) continue; const F = Array.from({ length: q.f }, (_, k) => S[FN[q.at % 4 + k]]).filter(Boolean); if (F.length < q.f) continue;
+      const P = F.map((f) => new THREE.Vector3(...P3a(f.p))), O_ = new THREE.Vector3(), Z = new THREE.Vector3(), at = new THREE.Vector3(); F.forEach((f, i) => { O_.add(new THREE.Vector3(...P3a(f.out))); Z.add(new THREE.Vector3(...P3a(f.root))); at.addScaledVector(P[i], 1 / F.length); });
+      const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : nb ? P[0].distanceTo(new THREE.Vector3(...P3a(nb.p))) : 2.2, r = Math.max(...F.map((f) => f.r)) * 1.06, geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap, r * 2.6))); if (!geo) continue;
+      Z.normalize(); let X = q.f > 1 ? P[q.f - 1].clone().sub(P[0]).normalize() : null; if (X) { if (X.dot(O_.clone().cross(Z)) < 0) X.negate(); Z.addScaledVector(X, -Z.dot(X)).normalize(); O_.copy(Z).cross(X); } else { O_.addScaledVector(Z, -O_.dot(Z)).normalize(); X = O_.clone().cross(Z); }
+      const m = new THREE.Mesh(geo, vmClothMat(WHITE, 0, true)); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, O_, Z)); m.position.copy(at); m.userData.ring = q.id; grp.add(m); out.push(m); }
+  return out; }
+// a thing from the world put in the hand: the same model in the view's own light, made to fit the palm
+const propMats = new Map(); const PROP = 7.2;
+function castProp(o) { o.traverse((m) => { if (m.isMesh && m.material && m.material.transparent) m.visible = false; }); const b = new THREE.Box3(), v = new THREE.Vector3(); o.position.set(0, 0, 0); o.updateMatrixWorld(true); o.traverse((m) => { if (m.isMesh && m.visible) b.expandByObject(m); }); b.getSize(v); const k = (o.userData.castSize || PROP) / Math.max(1, v.x, v.y, v.z); b.getCenter(v); o.scale.multiplyScalar(k); o.position.copy(v).multiplyScalar(-k);
+  o.traverse((m) => { if (!m.isMesh) return; m.frustumCulled = false; m.castShadow = false; const U = m.material && m.material.uniforms; if (!U || !U.uColor || m.material.transparent) return; const vc = !!m.material.vertexColors, gl = Math.min(0.7, U.uGlow ? U.uGlow.value : 0), key = U.uColor.value.getHexString() + gl + vc; if (!propMats.has(key)) propMats.set(key, vc ? vmClothMat(U.uColor.value, gl, true) : vmMat(U.uColor.value.clone(), gl)); m.material = propMats.get(key); }); }
+// where the elbow of a casting arm is, off the lower left of the view, for a hand at P: it goes with the hand a little
+const castElbow = (P) => new THREE.Vector3(-13.5 + 0.3 * (P.x + 4), -16.5 + 0.3 * (P.y + 4), -3 + 0.3 * (P.z + 18));
 
 export class ViewModel {
   constructor(game) {
@@ -921,235 +948,107 @@ export class ViewModel {
     { const q = this.gun.quaternion; g.quaternion.set(q.x, -q.y, -q.z, q.w).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * k, 0, 0))); }   // the main gun's hold, mirrored to the left
     this.offFlash = Math.max(0, (this.offFlash || 0) - dt); g.visible = s > 0.02 && !this.hidden;
   }
-  // ---- spell casts in first person (NOTES 139): the off arm comes up for the class melee spell and each active spell.
-  // Each has its own move: a palm thrust (Concussive Blast), a twirl of the gun (Unload), a box thrown underhand
-  // (Sentry), a glowing hand run along the gun (Imbue). Others use a short push with the spell's colour. The gun hand
-  // eases aside while the off arm is up, as it did for a quick melee swing.
+  // ---- spell casts in first person (NOTES 139, made again in NOTES 425): the off arm comes up for the class's Q or F and
+  // each active spell. The arm is casthand.js CastArm (a jointed hand on your gnome's own sleeve), what it does for each
+  // ability is castmoves.js CASTS, the light in it castfx.js. The gun hand eases aside while the off arm is up.
   castBuild() {
-    if (this.cg) return;
-    const g = new THREE.Group(), sk = Meta.skin(), M = (c, glow = 0) => vmMat(new THREE.Color(c), glow);
-    const ARM = 21, gl = M(sk.glove), gd = M(new THREE.Color(sk.glove).multiplyScalar(0.8).getHex());
-    // an arm: sleeve, cuff and an open glove, palm forward, fingers up; side -1 is the left hand (thumb inward), 1 the right
-    // an arm: a sleeve that tapers to the wrist, the glove's cuff, and an open gloved hand built the way the hands on the
-    // guns are (hands.js: a palm pad, fingers in three joints, a thumb), palm forward and fingers up, relaxed and a little
-    // curled. side -1 is the left hand (thumb inward, to the right), 1 the right.
-    const HS = ViewScale * 1.3;   // the gun hands' own size, a touch nearer the eye
-    const WRIST = 0.7;   // how far the forearm drops below level behind the wrist (radians): the wrist bends about 50 degrees, not 90
-    const fingerRun = (K, dir, bones, curl) => {   // a dense run of points from the knuckle along three bones, bending toward the palm side (+x) at each joint
-      const pts = [K.slice()], marks = []; let d = dir.slice(), p = K.slice(), acc = 0;
-      bones.forEach((L, b) => { const n = Math.max(3, Math.ceil(L / 0.5)); for (let k = 1; k <= n; k++) { p = [p[0] + d[0] * L / n, p[1] + d[1] * L / n, p[2] + d[2] * L / n]; pts.push(p.slice()); } acc += L; marks.push(acc);
-        const c = Math.cos(curl), sn = Math.sin(curl); d = [d[0] * c + d[2] * sn, d[1], d[2] * c - d[0] * sn]; });
-      return { pts, joints: marks.slice(0, 2).map((m) => m / acc) };
-    };
-    const handGeo = (side) => {
-      const parts = [], y = (v) => -side * v;   // the thumb is on the inside: +y for the left hand
-      parts.push({ kind: 'palm', pts: [[0, y(-0.75), 2.3], [0, y(0.85), 2.3]], r0: 2.9, r1: 2.9, flat: 0.5, up: [1, 0, 0] });   // across the knuckles: its ends stop at the outer edges of the index and little fingers (NOTES 162)
-      parts.push({ kind: 'palm', pts: [[0, y(-0.3), 0.3], [0, y(0.6), 0.3]], r0: 2.8, r1: 2.8, flat: 0.52, up: [1, 0, 0] });   // the palm narrows toward the wrist
-      parts.push({ kind: 'palm', pts: [[0.1, y(-0.9), -1.3], [0.1, y(0.9), -1.3]], r0: 2.2, r1: 2.2, flat: 0.62, up: [1, 0, 0] });   // the heel of the hand, no wider than the cuff
-      { const a = WRIST, e = [-Math.cos(a) * 3.2, 0, -2.4 - Math.sin(a) * 3.2]; parts.push({ kind: 'palm', pts: [[0, 0, -1.9], e], r0: 2.45, flat: 0.66, up: [Math.sin(a), 0, -Math.cos(a)] }); }   // the wrist: a flat oval running down the forearm into the cuff (NOTES 160)
-      const F = [['index', 2.75, 0.1], ['middle', 0.9, 0.02], ['ring', -0.95, -0.06], ['pinky', -2.7, -0.15]];
-      const LEN = { index: [4.5, 3.0, 2.2, 1.28], middle: [4.7, 3.1, 2.3, 1.34], ring: [4.4, 2.9, 2.2, 1.28], pinky: [3.6, 2.4, 2.0, 1.16] };
-      for (const [nm, yy, spread] of F) { const [a, b, c, r] = LEN[nm], R = fingerRun([0.35, y(yy * 0.92), 4.3 - (nm === 'pinky' ? 0.6 : 0)], [0, y(Math.sin(spread * 0.7)), Math.cos(spread * 0.7)], [a * 0.92, b * 0.92, c], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: r * 1.08, r1: r * 0.9 }); }
-      { const R = fingerRun([0.7, y(3.3), 0.4], [0.45, y(0.5), 0.74], [3.0, 2.5, 0.01], 0.3); parts.push({ kind: 'finger', pts: R.pts, joints: R.joints, r0: 1.55, r1: 1.3 }); }   // the thumb, out to the side
-      const g = new THREE.Group(); g.add(new THREE.Mesh(solidHand(parts, 'open' + side), gl)); g.scale.setScalar(HS); return g;   // one piece (NOTES 158)
-    };
-    const sleeveGeo = new THREE.LatheGeometry([[0, 0], [1.25, 0.1], [1.32, 2], [1.62, ARM * 0.45], [1.95, ARM * 0.78], [2.05, ARM * 1.05], [0, ARM * 1.1]].map(([r, h]) => new THREE.Vector2(r, h)), 16);
-    // NOTES 163: the arm is your gnome's own arm (character.js, built with open hands): the same sleeve and its trim, the
-    // cuff, the gloves you wear and the gnome's thick hand, so it looks like the arm you see on your gnome. The arm is taken
-    // off the body, bent up at the wrist (palm forward, fingers up), and the forearm rises from below at WRIST. The left
-    // hand on screen is the gnome's right arm and the other way about, so each thumb points in toward the middle.
-    let body = null; try { body = buildCharacter(Meta.look(), { open: true }); const G0 = body.userData.rig.gun; if (G0) G0.removeFromParent(); } catch (e) { body = null; }   // no gun in the casting hand
-    const CK = 0.3;   // gnome units to view units
-    const wrists = [];
-    const gnomeArm = (side, hand) => {
-      const RR = body.userData.rig, src = side < 0 ? 'R' : 'L', s = side < 0 ? 1 : -1, a = WRIST, bend = Math.PI / 2 - a;
-      const A = RR['arm' + src], sl = RR['sleeve' + src], wr = RR['wrist' + src], H = RR['hand' + src];
-      const limb = new THREE.Group(), ball = A.children.find((o) => o.isMesh && o.position.lengthSq() < 1e-6); limb.add(sl); limb.add(wr); if (ball) limb.add(ball);   /* the shoulder's ball closes the top of the sleeve */ limb.scale.set(A.scale.x * RR.body.scale.x, 1, A.scale.z * RR.body.scale.z);
-      { // the upper arm carries on past the shoulder, far out of view: at full reach (a blast, a thrown box) the arm's end must never show (NOTES 190)
-        const pk = (slot) => (COSMETICS[slot] || []).find((it) => it.id === Meta.look()[slot]) || {}, cc = new THREE.Color(pk('outfit').style === 'singlet' ? (pk('tone').c != null ? pk('tone').c : 0xe2b48a) : sk.sleeve);
-        const up = new THREE.Mesh(new THREE.CylinderGeometry(13.2, 11.7, 170, 14), vmClothMat(cc, 0, false)); up.position.set(0, 86, 0); up.userData.keepMat = true; limb.add(up); }
-      const wb = new THREE.Group(); wb.position.set(H.position.x, H.position.y + 6, H.position.z); wr.add(wb); wb.add(H); H.position.set(0, -6, 0); wb.rotation.z = s * bend;   // bend at the wrist, just under the glove's cuff
-      const d = new THREE.Vector3(0, Math.sin(a), -Math.cos(a));   // along the forearm toward the hand
-      limb.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, s * Math.cos(a), s * Math.sin(a)), d.clone().negate(), new THREE.Vector3(s, 0, 0)));
-      const Dw = 44 + 43 * ((RR.aK || 1) - 1); limb.position.copy(d).multiplyScalar(-Dw);
-      const g0 = new THREE.Group(); g0.scale.setScalar(CK); g0.position.copy(hand.position); g0.add(limb); hand.parent.add(g0);   // the forearm stays with the arm; only the hand turns at the wrist (wristSync)
-      wrists.push({ hand, wb, Ql: limb.quaternion.clone(), Qb: wb.quaternion.clone(), J: RR.fingers && RR.fingers[src] });
-      limb.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
-        if (o.userData.keepMat) return;
-        const U = o.material && o.material.uniforms; if (U && U.uColor) o.material = vmClothMat(U.uColor.value, U.uGlow ? U.uGlow.value : 0, o.material.vertexColors); });   // lit like the gun, not the world (the world's fog greyed it)
-    };
-    const arm = (side) => {
-      const pivot = new THREE.Group(), hand = new THREE.Group(); hand.position.set(0, 0, -ARM); pivot.add(hand); pivot.rotation.order = 'YXZ';
-      if (body) gnomeArm(side, hand);
-      else {   // the old drawn arm, if the gnome could not be built
-        hand.add(handGeo(side));
-        const fore = new THREE.Group(); fore.position.set(0, -2.4 * HS, -ARM); fore.rotation.x = WRIST; pivot.add(fore);
-        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.32, 1.5, 16), M(sk.cuff)); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, 1.35); fore.add(cuff);
-        const sleeve = new THREE.Mesh(sleeveGeo, M(sk.sleeve)); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, 0, 1.75); fore.add(sleeve);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.52, 1.1, 16), M(sk.stripe || sk.cuff)); band.rotation.x = Math.PI / 2; band.position.set(0, 0, 4.35); fore.add(band);
-      }
-      // a glow in the palm
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); orb.position.set(0, body ? 2.6 : 0.7, body ? -2.4 : -1.6); hand.add(orb);
-      const halo = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); orb.add(halo); halo.scale.setScalar(1.9);
-      // little crackles of light that jump between the fingers (Lightning Storm)
-      const zaps = []; for (let k = 0; k < 3; k++) { const z = new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); z.scale.set(0.12, 2.2, 0.12); hand.add(z); zaps.push(z); }
-      return { pivot, hand, orb, halo, zaps };
-    };
-    const L = arm(-1), R = arm(1);
-    const crate = new THREE.Group(); crate.position.set(0, 1.2, -1.6); L.hand.add(crate);
-    { const b = new THREE.Mesh(BOXG, M(0x7a5532)); b.scale.set(3, 2.4, 3); crate.add(b); const t = new THREE.Mesh(BOXG, M(0xd8a03a, 0.2)); t.scale.set(3.2, 0.5, 3.2); t.position.y = 1.2; crate.add(t);
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.6, 8), M(0x3a3a40)); bar.rotation.x = Math.PI / 2; bar.position.set(0, 1.9, -0.6); crate.add(bar); }
-    // the shockwave the blast throws out of the palm
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.18, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    // the fireball as it leaves the hand
-    const fly = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })); fly.visible = false;
-    g.add(L.pivot); const g2 = new THREE.Group(); g2.add(R.pivot); g2.visible = false;
-    this.scene.add(g); this.scene.add(g2); this.scene.add(ring); this.scene.add(fly); g.visible = false; ring.visible = false;
-    this.cWrists = wrists; if (this.cfx) for (const F of this.cfx) F.dispose(this.scene); this.cfx = [new CastFx(this.scene), new CastFx(this.scene)]; this.CS = null;
-    Object.assign(this, { cg: g, cpivot: L.pivot, chand: L.hand, corb: L.orb, chalo: L.halo, czaps: L.zaps, ccrate: crate, cring: ring, cfly: fly, cg2: g2, cR: R });
-  }
-  // the hand turns at the wrist as its anchor (chand / cR.hand) is turned; the forearm stays where it is (NOTES 163)
-  wristSync() {
-    for (const W of this.cWrists || []) { const qa = new THREE.Quaternion().setFromEuler(W.hand.rotation); W.wb.quaternion.copy(W.Ql).invert().multiply(qa).multiply(W.Ql).multiply(W.Qb); }
+    if (this.cArms) return; const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, mitt = GLV.style === 'big' || GLV.style === 'mitt', shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight;
+    const skin = vmMat(Object.assign(hex(sk.glove), { grain: -1 }), 0), keep = this.parts;
+    const arm = (side) => new CastArm({ skin, mitt,
+      dress: (g, parts) => { handGloves(parts, (geo, c) => g.add(new THREE.Mesh(geo, vmMat(c, 0))), GLV); if (!mitt) handRings(g, parts, side); },
+      sleeve: (g) => { this.parts = []; try { const dl = 92; if (!this.gnomeForearm(g, side ? -1 : 1, V(0, 0, 0.2), V(0, 0, dl), wK)) { this.Cap(g, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, hex(sk.cuff)); this.Cap(g, V(0, 0, dl), V(0, 0, 3.0), 4.2 * wK, hex(sk.sleeve), 5.6 * wK); } } finally { this.parts = keep; } } });
+    const L = arm(1), R = arm(0), mirror = new THREE.Group(); mirror.scale.x = -1; mirror.add(R.root); this.scene.add(L.root); this.scene.add(mirror); L.root.visible = R.root.visible = false; this.cArms = [L, R]; this.cMirror = mirror;
+    // the Sniper's wrist launcher: a brass block with a sprung bow and the hook in it, strapped to the back of the forearm
+    { const g = this.cLaunch = new THREE.Group(), M = (c, m = 0.2) => vmMat(Object.assign(new THREE.Color(c), { metal: m }), 0), cy = (r, r2, h, c, m, p, rx = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, 14), M(c, m)); o.position.set(...p); o.rotation.set(rx, 0, rz); g.add(o); return o; };
+      const b = new THREE.Mesh(new THREE.BoxGeometry(4.0, 8.4, 1.8), M(0x6a4326)); b.position.set(0, 7.4, 3.9); g.add(b); cy(1.15, 1.15, 11.4, 0xd9a441, 1, [0, 6, 5.3]); cy(1.5, 1.5, 1.1, 0xb9822c, 1, [0, 0.6, 5.3]); cy(1.5, 1.5, 1.1, 0xb9822c, 1, [0, 11.2, 5.3]);
+      for (const y of [5, 9.8]) { const s = new THREE.Mesh(new THREE.TorusGeometry(y < 6 ? 3.75 : 4.05, 0.6, 8, 26), M(0x3a2a20)); s.position.set(0, y, 0); s.rotation.x = Math.PI / 2; g.add(s); } cy(1.7, 1.7, 1.3, 0xb9822c, 1, [2.5, 9, 4.4], 0, Math.PI / 2);
+      const h = this.cHook = new THREE.Group(); h.position.set(0, -0.4, 5.3); g.add(h); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3, 10), M(0xb9bec8, 0.9)); tip.rotation.x = Math.PI; tip.position.y = -1.4; h.add(tip); for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.6, 8), M(0xb9bec8, 0.9)); q.position.set(s * 1.2, 0.1, 0); q.rotation.z = s * 0.7; h.add(q); } g.rotation.y = Math.PI;
+      g.visible = false; L.fore.add(g); }
+    if (this.cfx) { for (const F of this.cfx) F.dispose(this.scene); this.cArc.dispose(); this.cEmb.dispose(); } this.cfx = [new CastFx(this.scene), new CastFx(this.scene)]; this.cArc = new CastArcs(this.scene); this.cEmb = new CastEmbers(this.scene);
+    if (!this.cTrail) this.cTrail = new BladeTrail(this.scene, 64, 0.17); this.CS = null;
   }
   castFresh() {   // the arm is your gnome's: build it again when the look has changed since
-    const L = Meta.lookStr(); if (this.cg && this.cLook !== L) { for (const o of [this.cg, this.cg2, this.cring, this.cfly]) if (o) o.removeFromParent(); this.cg = null; }
+    const L = Meta.lookStr(); if (this.cArms && this.cLook !== L) { for (const A of this.cArms) A.root.removeFromParent(); this.cMirror.removeFromParent(); this.cArms = null; }
     this.cLook = L; this.castBuild();
   }
-  cast(kind, hex) {
-    this.castFresh(); if (this.hidden || kind === 'none') return;
-    if (kind === 'wild') { this.wildOn(hex); return; }
-    const D = { palm: 0.45, repulse: 0.7, bstorm: 0.45, steady: 0.8, blast: 0.62, unload: 0.5, sentry: 0.8, imbue: 0.85, push: 0.55, warp: 0.6, fireball: 0.55, bubble: 0.7, storm: 0.8, implode: 0.62, blinkcast: 0.5, volley: 0.55, comet: 0.75, mirror: 0.7, sanct: 0.8, ball: 0.7, field: 0.8 };
-    this.cK = D[kind] ? kind : 'push'; if (!(this.cT < this.cDur)) this.CS = null; this.cT = 0; this.cDur = D[this.cK]; this.cThrown = false; this.cRel = false; this.cRingT = -1;
-    const col = new THREE.Color(hex || { blast: 0xffd27a, unload: 0xffb347, sentry: 0xffcd5a, imbue: 0xb98cff }[this.cK] || 0xffd27a);
-    this.cCol = col; const K = this.cK, fire = K === 'fireball' || K === 'volley' || K === 'comet'; this.cRune = !['blast', 'palm', 'repulse', 'steady', 'sentry', 'push', 'imbue', 'unload', 'bstorm'].includes(K);
-    this.cfx[0].begin(fire ? 0xff7a1a : col, { fire, pull: K === 'implode', wide: K === 'repulse' || K === 'bubble' || K === 'storm' || K === 'field' || K === 'sanct' });
+  // kind: a move in castmoves.js. prop: what the hand holds and lets go of (a model in the world's own size)
+  cast(kind, hx, prop = null) {
+    if (this.hidden || kind === 'none') return; this.castFresh();
+    if (kind === 'wild') { this.wildOn(hx); return; }
+    const toss = kind === 'unload' || kind === 'bstorm'; this.cK = toss || CASTS[kind] ? kind : 'push'; const M = toss ? { dur: kind === 'unload' ? 0.5 : 0.45, let: 9 } : CASTS[this.cK];
+    if (!(this.cT < this.cDur) || !this.cArms[0].root.visible) this.CS = null;   // cut in on another cast: the arm goes on from where it is
+    this.cM = M; this.cKeys = null; this.cT = 0; this.cDur = M.dur; this.cRel = false; this.cBeat = 0; this.cHeld = 0; const col = new THREE.Color(hx || '#ffcd5a'); this.cCol = col; if (toss) return;
+    this.cfx[0].begin(M.fire ? 0xff7a1a : col, { fire: M.fire, pull: M.pull, wide: M.wide }); this.cTrail.clear(); this.cTrail.m.material.uniforms.uC.value.copy(this.cfx[0].core.material.uniforms.uC.value).lerp(new THREE.Color(1, 1, 1), 0.25);
+    this.cLaunch.visible = !!M.launcher; this.cHook.visible = true;
+    const A = this.cArms[0]; A.prop.clear(); A.prop.visible = !!prop; if (prop) { castProp(prop); A.prop.add(prop); A.prop.position.set(...(M.prop || [0, -2.4, -4])); A.prop.rotation.set(...(M.turn || [0, 0, 0])); }
   }
+  // where the hand is in the world: a thing thrown by it starts here. side 1: the right hand (Wild Magic)
+  castPoint(side = -1, dist = 62) { const A = this.cArms && this.cArms[side > 0 ? 1 : 0]; if (!A || !A.root.visible || this.hidden) return null; A.root.updateWorldMatrix(true, true); return this.toWorld(this.cM && this.cM.launcher ? this.cHook : A.palm, dist); }
   // Wild Magic (NOTES 154): the gun goes down, both hands come up and take turns throwing bolts for six seconds
-  wildOn(hex) { this.castFresh(); this.wild = { t: 0, push: [0, 0], col: [new THREE.Color(hex || 0xff7ad8), new THREE.Color(hex || 0xff7ad8)] }; this.cK = null; }
-  wildPush(s, rgb) { if (!this.wild) return; const i = s > 0 ? 1 : 0; this.wild.push[i] = 0.14; this.wild.col[i].setRGB(rgb[0], rgb[1], rgb[2]); }
+  wildOn(hx) { this.castFresh(); this.wild = { t: 0, push: [0, 0], n: [0, 0], sent: [0, 0], col: [new THREE.Color(hx || 0xff7ad8), new THREE.Color(hx || 0xff7ad8)], S: [gst(26), gst(26)] }; this.cK = this.cM = null; }
+  wildPush(s, rgb) { if (!this.wild) return; const i = s > 0 ? 1 : 0; this.wild.push[i] = 0.15; this.wild.n[i]++; this.wild.col[i].setRGB(rgb[0], rgb[1], rgb[2]); }
   wildEnd() { if (this.wild) this.wild.out = 0; }
   tickWild(dt) {
-    const W = this.wild; if (!W) return false;
-    const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const W = this.wild; if (!W) return false; const sm = sstep, A = this.cArms;
     W.t += dt; if (W.out !== undefined) W.out += dt;
     const up = sm(0, 0.25, W.t) * (W.out !== undefined ? 1 - sm(0, 0.3, W.out) : 1);
-    if (W.out !== undefined && W.out > 0.3 || this.hidden) { this.wild = null; this.cg.visible = false; this.cg2.visible = false; for (const X of this.cfx) { X.hide(); X.pts.visible = false; } this.cDip = 0; this.wildDown = 0; return false; }
-    this.wildDown = up; this.cDip = 0; this.ccrate.visible = false;
-    this.cg.visible = up > 0.01; this.cg2.visible = up > 0.01;
-    for (const [i, A] of [[0, { pivot: this.cpivot, hand: this.chand, orb: this.corb, halo: this.chalo }], [1, this.cR]]) {
-      const s = i ? 1 : -1; W.push[i] = Math.max(0, W.push[i] - dt); const p = W.push[i] / 0.14, sway = Math.sin(W.t * 5 + i * 2) * 0.4;
-      { const S = W['S' + i] || (W['S' + i] = gst(4)), pk = glide(S, 0, W.push[i] > 0 ? 1 : 0, 34, 0.6, dt), back = glide(S, 1, W.push[1 - i] > 0 ? 1 : 0, 22, 0.8, dt);   // one hand thrusts as the other draws back
-        A.pivot.position.set(s * (6.5 + 2.5 * (1 - up)) + s * sway * 0.3 - s * 1.2 * pk, -13 - 14 * (1 - up) + sway + 0.8 * pk, -4 - 6.5 * pk + 2.6 * back);
-        A.pivot.rotation.set(0.32 + 0.1 * pk, -s * (0.14 - 0.08 * pk), 0); A.hand.rotation.set(0.12 - 0.3 * pk + 0.25 * back, 0, s * 0.3 * pk); } this.wristSync();
-      A.orb.visible = false; const X = this.cfx[i]; if (!W.on) { X.begin(W.col[i], {}); } const u3 = X.core.material.uniforms.uC.value; u3.lerp(W.col[i], Math.min(1, dt * 12)); for (const q of [X.rune, X.pts, X.shock]) q.material.uniforms.uC.value.copy(u3);
-      if (p > 0.99) { X.loose = -1; X.release(A.hand.localToWorld(new THREE.Vector3(0, 2.6, -2.6)), { shock: 6, dur: 0.2, vz: 20 }); } else if (X.loose > 0.2) X.loose = -1;
-      this.fingers(i, 0.75 - 0.95 * p, 0.12 + 0.12 * p, dt, 40); A.pivot.updateMatrixWorld(true); X.tick(dt, A.hand.localToWorld(new THREE.Vector3(0, 2.6, -2.6)), up, up * (0.75 + 0.7 * p), true);
-      if (i) { W.on = true; CASTL.value.copy(W.col[0]).multiplyScalar(0.22 * up); }
-    }
+    if ((W.out !== undefined && W.out > 0.3) || this.hidden) { this.wild = null; for (const a of A) a.root.visible = false; for (const X of this.cfx) { X.hide(); X.pts.visible = X.rune.visible = false; } this.cDip = 0; this.wildDown = 0; CASTC.value.setRGB(0, 0, 0); return false; }
+    this.wildDown = up; this.cDip = 0;
+    for (let i = 0; i < 2; i++) { const a = A[i], S = W.S[i]; W.push[i] = Math.max(0, W.push[i] - dt);   // each hand: gathered in a claw by the shoulder, thrown out open, drawn back
+      const th = glide(S, 0, W.push[i] > 0 ? 1 : 0, W.push[i] > 0 ? 46 : 20, W.push[i] > 0 ? 0.8 : 0.9, dt), alt = W.n[i] % 2 ? 1 : -1, sway = Math.sin(W.t * 4.6 + i * 2.4), low = 1 - up, e = Math.max(0, Math.min(1.15, th));
+      const l = (u, v) => u + (v - u) * e, P = new THREE.Vector3(l(-6.6, -4.4) + sway * 0.25, l(-4.6, -1.2 + 0.7 * alt) + 0.35 * Math.cos(W.t * 3.8 + i) - 13 * low, l(-15.5, -22.5)), f = new THREE.Vector3(l(0.32, 0.14), l(0.72, 0.98), l(-0.6, 0.1)), n = new THREE.Vector3(l(0.5, 0.06), l(0.25, 0.08), l(0.55, -1)), sh = SHAPE.claw.map((v, k) => glide(S, 1 + k, v + (SHAPE.open[k] - v) * Math.min(1, e * 1.2), 44, 0.75, dt));
+      a.root.visible = up > 0.01; a.set(P, f, n, sh, castElbow(P)); const root = i ? this.cMirror : this.scene; root.updateMatrixWorld(true); const at = a.palm.getWorldPosition(new THREE.Vector3()), N = n.normalize().clone(); if (i) N.x *= -1; at.addScaledVector(N, 1.1);
+      const X = this.cfx[i]; if (!W.on) X.begin(W.col[i], {}); const u3 = X.core.material.uniforms.uC.value; u3.lerp(W.col[i], Math.min(1, dt * 14)); for (const q of [X.rune, X.pts, X.shock]) q.material.uniforms.uC.value.copy(u3);
+      if (e > 0.72 && W.sent[i] !== W.n[i]) { W.sent[i] = W.n[i]; X.loose = -1; X.release(at, { shock: 6, dur: 0.2, vz: 24 }); } else if (X.loose > 0.16) { X.loose = -1; X.t = 0; }
+      X.tick(dt, at, up * Math.min(1, X.loose < 0 ? X.t * 9 : 1), up * (X.loose < 0 ? Math.min(1, X.t * 9) * 0.95 : 0), e < 0.3 || X.loose >= 0, { n: N }); if (i) { W.on = true; CASTP.value.copy(at); CASTC.value.copy(W.col[1]).multiplyScalar(0.5 * up); } else CASTC.value.setRGB(0, 0, 0); }
     return true;
   }
-  // the fingers: curl 0 straight, 1 a claw, 1.7 a fist; below 0 bent back. spread: how far apart. They do not move as one.
-  fingers(n, curl, spread, dt, w = 34) {
-    const J = this.cWrists && this.cWrists[n] && this.cWrists[n].J; if (!J) return; const S = J.S || (J.S = gst(12));
-    J.forEach((f, k) => { const lag = w * (1 - 0.1 * (k % 4));
-      if (f.thumb) { f.a.rotation.set(glide(S, 8, -spread * 0.9, lag, 0.8, dt), 0, J.IN * glide(S, 9, curl * 0.5, lag, 0.8, dt)); return; }
-      const c = glide(S, k * 2, curl * (0.9 + 0.12 * k), lag, 0.72, dt), sp = glide(S, k * 2 + 1, -f.sp * spread, lag, 0.8, dt); f.a.rotation.set(sp, 0, J.IN * c * 0.85); f.b.rotation.set(0, 0, J.IN * Math.max(-0.12, c * 1.05)); });
-  }
   tickCast(dt) {
-    if (!this.cg) { this.cDip = 0; this.cRoll = 0; return; }
-    for (const z of this.czaps) z.material.opacity = 0; this.corb.visible = false;
-    const FX = this.cfx[0], wildOn = this.tickWild(dt); if (wildOn) return; if (this.cfx[1].busy || this.cfx[1].core.visible) { this.cfx[1].tick(dt, null, 0, 0, false); }
-    const on = this.cK && this.cT < this.cDur && !this.hidden && !this.scoped;
-    if (on) this.cT += dt;
-    // The spell itself goes off the moment the key is pressed, so the hand gets there fast: the wind-up is squeezed into the
-    // first tenth of a second or so and the rest of the time goes to the follow-through. LET: the key at which it is let go.
-    const LET = { blast: 0.48, push: 0.55, sentry: 0.56, warp: 0.5, fireball: 0.34, bubble: 0.72, storm: 0.32, palm: 0.4, repulse: 0.5, implode: 0.3, blinkcast: 0.4, volley: 0.25, comet: 0.54, mirror: 0.3, sanct: 0.6, ball: 0.5, field: 0.25 }[this.cK];
-    const REAL = { sentry: 0.2, bubble: 0.2, comet: 0.17, sanct: 0.17 }[this.cK] || 0.12;
-    const t = !on ? 1 : LET === undefined ? Math.min(1, this.cT / this.cDur) : this.cT < REAL ? (LET * this.cT) / REAL : LET + ((1 - LET) * Math.min(1, (this.cT - REAL) / Math.max(0.1, this.cDur - REAL))), sm = sstep;
-    const arm = this.cK !== 'unload' && this.cK !== 'bstorm', up = on && arm ? (LET === undefined ? sm(0, 0.18, t) : 1) * (1 - sm(0.72, 0.95, t)) : 0;
-    { const S = this.cDS || (this.cDS = gst(1)); this.cDip = glide(S, 0, up, up > 0.5 ? 34 : 22, 1, dt); }
-    this.cRoll = 0; this.cToss = 0;
-    { const c = this.castGlow || (this.castGlow = gst(1)), k = Math.max(0, glide(c, 0, on && arm ? (this.cThrown ? 0.25 : 1) : 0, 26, 1, dt)); CASTL.value.copy(this.cCol || CASTL.value).multiplyScalar(k * 0.24); if (k < 0.004) CASTL.value.setRGB(0, 0, 0); }
-    if (!on) { this.cg.visible = false; this.cK = this.cT >= this.cDur ? null : this.cK; if (FX.busy) FX.tick(dt, null, 0, 0, false); else { FX.hide(); FX.pts.visible = false; } }
-    // the sentry's crate flies on after the cast is over (it used to freeze in view when the cast ended first; NOTES 144)
-    if (this.cFly) { const F = this.cFly; F.t += dt; F.v.y -= 90 * dt; F.m.position.addScaledVector(F.v, dt); F.m.rotation.x += dt * 6; F.m.scale.setScalar(Math.max(0.01, 1 - F.t / 0.5)); if (F.t > 0.5) { this.scene.remove(F.m); this.cFly = null; } }
-    // the fireball leaves the palm and shrinks into the distance
-    if (this.cBall) { const F = this.cBall; F.t += dt; this.cfly.visible = true; this.cfly.position.addScaledVector(F.v, dt); this.cfly.scale.setScalar(Math.max(0.01, 1.0 * (1 - F.t / 0.16))); if (F.t > 0.16) { this.cfly.visible = false; this.cBall = null; } }
-    if (!on) return;
-    const K = this.cK;
-    if (K === 'unload' || K === 'bstorm') { this.cToss = t < 0.86 ? t / 0.86 : 0; this.cg.visible = false; return; }   // the gun is thrown up and caught (NOTES 420)
-    // keyframes: [time, x, y, z, pitch, yaw, hand pitch, orb size, crate, hand roll]
-    const KF = {
-      blast: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0], [0.3, -7, -14, 1, 0.3, 0.32, -0.2, 0.5, 0], [0.48, -3.5, -12.5, -5, 0.38, 0.1, 0.15, 1.3, 0], [0.7, -4, -13, -3.5, 0.36, 0.14, 0.1, 0.4, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0]],
-      push: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0], [0.35, -6, -14, 0, 0.32, 0.25, -0.1, 0.6, 0], [0.55, -4, -13, -4, 0.38, 0.12, 0.1, 1.1, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0]],
-      sentry: [[0, -9, -27, 0, 0.1, 0.35, -0.6, 0, 1], [0.3, -7, -16, 1, 0.12, 0.3, -0.9, 0, 1], [0.52, -6, -14, -1, 0.5, 0.2, -0.3, 0, 1], [0.62, -6, -14, -1.5, 0.58, 0.18, 0, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0]],
-      imbue: [[0, 0.5, -15, -15, 0.5, -0.3, -1.1, 0, 0], [0.25, 2.4, -5.4, -17.5, 0.5, -0.3, -1.3, 0.7, 0], [0.7, 3.2, -3.4, -26, 0.5, -0.3, -1.3, 0.8, 0], [1, 0.5, -15, -16, 0.5, -0.3, -1.1, 0, 0]],   // hand positions, over the gun from the grip to the muzzle
-      // the Mage (NOTES 154). Warping Blast: the hand turns over as it drives forward, so the air leaves it twisting
-      warp: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -6, -15, 2, 0.25, 0.3, -0.3, 0.7, 0, -0.9], [0.5, -3.5, -12.5, -6, 0.4, 0.08, 0.15, 1.4, 0, 0.7], [0.72, -4, -13, -4, 0.38, 0.12, 0.1, 0.3, 0, 0.5], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Fireball: drawn back low beside the hip while the flame grows, then thrown overhand
-      fireball: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.22, -8.5, -14.5, 3, 0.08, 0.45, -0.6, 1.2, 0, 0.35], [0.33, -5, -12, -7, 0.45, 0.1, 0.3, 1.5, 0, 0], [0.38, -4.5, -12.5, -8, 0.48, 0.08, 0.35, 0, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Arcane Bubble: the palm turns up at the chest, the light swells in it, and the hand pushes it out round you
-      bubble: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -5, -13, -2, 0.18, 0.22, -1.2, 1.0, 0, 0], [0.55, -4.5, -12, -2, 0.26, 0.16, -1.3, 1.6, 0, 0], [0.72, -6, -13, -3, 0.38, 0.22, 0.1, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Lightning Storm: the arm goes up to the sky, fingers spread, and sparks jump between them
-      storm: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.32, -11, -13, -13, 0.8, 0.3, 0.4, 0.6, 0, 0], [0.62, -11, -12, -14, 0.88, 0.26, 0.5, 1.0, 0, 0.2], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // ---- the Gunner's variants (NOTES 157). Point Blank: a short hard shove of the palm, straight out
-      palm: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, -6, -15, 3, 0.3, 0.3, -0.4, 0.6, 0, 0], [0.4, -3, -12.5, -7, 0.4, 0.05, 0.3, 1.3, 0, 0], [0.6, -3.5, -12.8, -6, 0.4, 0.07, 0.25, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Repulsor: the palm turns down and slaps the air below it, and the wave goes out all round
-      repulse: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -6, -9, -8, 0.7, 0.2, -1.3, 0.8, 0, 0], [0.5, -6, -18, -7, 0.0, 0.2, -1.5, 1.4, 0, 0], [0.7, -6, -17, -7, 0.05, 0.2, -1.5, 0.4, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Steady Hands: the off hand comes to cup the gun from below and holds it still
-      steady: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, 3, -12.5, -15, 0.35, -0.25, -1.4, 0.6, 0, 0], [0.8, 3, -12.5, -15, 0.35, -0.25, -1.4, 0.6, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // ---- the Mage's variants (NOTES 156)
-      // Implosion: the hand reaches out wide open, then is snatched back toward the chest as if pulling the air in after it
-      implode: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -4, -12.5, -6, 0.4, 0.06, 0.3, 1.2, 0, 0], [0.5, -5, -13.5, -1, 0.3, 0.2, -0.5, 0.4, 0, 1.2], [0.7, -6, -15, 1, 0.22, 0.25, -0.6, 0.2, 0, 1.4], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Blink Blast: the hand cuts down and across in front of you as you step through
-      blinkcast: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, -6, -10, -4, 0.55, 0.3, 0.2, 0.8, 0, -0.6], [0.55, 2, -16, -6, 0.1, -0.3, -0.2, 1.2, 0, 0.6], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Fire Volley: three quick flicks of the wrist
-      volley: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.15, -5, -13, -4, 0.4, 0.15, -0.3, 0.8, 0, 0], [0.25, -4.5, -12.5, -6, 0.42, 0.1, 0.4, 0.3, 0, 0], [0.35, -5, -13, -4, 0.4, 0.15, -0.3, 0.8, 0, 0], [0.45, -4.5, -12.5, -6, 0.42, 0.1, 0.4, 0.3, 0, 0], [0.55, -5, -13, -4, 0.4, 0.15, -0.3, 0.8, 0, 0], [0.65, -4.5, -12.5, -6, 0.42, 0.1, 0.4, 0.3, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Rolling Comet: a heavy underhand bowl, the flame swelling in the low hand first
-      comet: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -7.5, -17, 2, -0.05, 0.3, -1.0, 1.4, 0, 0], [0.5, -6, -15, -5, 0.2, 0.15, -1.1, 1.6, 0, 0], [0.58, -5, -15, -7, 0.3, 0.1, -0.6, 0, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Mirror Skin: the palm comes up flat in front of the face and turns, like holding up a glass
-      mirror: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -3, -11, -4, 0.35, 0.02, 0.1, 1.2, 0, 0], [0.6, -3, -11, -4, 0.35, 0.02, 0.1, 1.6, 0, 1.2], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Sanctuary: the hand presses down toward the ground, palm flat
-      sanct: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -5, -10, -8, 0.6, 0.15, -1.3, 1.2, 0, 0], [0.6, -5, -16, -7, 0.1, 0.15, -1.4, 1.8, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Ball Lightning: the hand rolls the ball out along the ground like a bowler
-      ball: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.3, -8, -20, 5, -0.2, 0.3, -1.1, 1.5, 0, 0], [0.55, -5, -16, -6, 0.2, 0.12, -0.8, 0, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-      // Static Field: the hand sweeps in a circle over the head
-      field: [[0, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0], [0.25, -11, -13, -13, 0.85, 0.4, 0.4, 0.8, 0, 0], [0.5, -4, -12, -14, 0.9, -0.1, 0.4, 1.0, 0, 0], [0.75, -11, -13, -13, 0.85, 0.4, 0.4, 0.8, 0, 0], [1, -9, -27, 0, 0.1, 0.35, 0, 0, 0, 0]],
-    }[K];
-    // the path runs through its keys without stopping at them, and the arm follows it with its own weight
-    const S = this.CS || (this.CS = gst(7)), first = !this.CS.on; if (first) { S.on = true; for (let q = 0; q < 6; q++) S.x[q] = KF[0][[1, 2, 3, 4, 5, 6][q]] || 0; S.x[6] = KF[0][9] || 0; }
-    const L = (k) => keyAt(KF, t, k), F = (q, k) => glide(S, q, L(k), LET === undefined ? 30 : 44, 0.82, dt);
-    const px = F(0, 1), py = F(1, 2), pz = F(2, 3), pp = F(3, 4), yy = F(4, 5), hp = F(5, 6), hr = F(6, 9), let0 = LET === undefined ? 1 : LET, W = Math.min(1, t / let0);
-    this.cg.visible = true;
-    if (K === 'imbue') this.cpivot.position.set(px + 21 * Math.sin(yy) * Math.cos(pp), py - 21 * Math.sin(pp), pz + 21 * Math.cos(yy) * Math.cos(pp));   // the shoulder, back along the arm from the hand
-    else this.cpivot.position.set(px, py, pz);
-    this.cpivot.rotation.set(pp, yy, 0); this.chand.rotation.set(hp, 0, hr); this.wristSync();
-    // the fingers: [gathering, spread; let go, spread; going back]
-    const G = { blast: [1.0, 0.02, -0.2, 0.2], push: [0.9, 0.04, -0.2, 0.18], palm: [1.7, 0, -0.25, 0.16], repulse: [1.1, 0.05, -0.2, 0.24], warp: [1.1, 0.02, -0.15, 0.26], fireball: [0.75, 0.16, 0.05, 0.14], volley: [0.8, 0.12, 0, 0.12], comet: [0.7, 0.2, 0.05, 0.2], bubble: [0.5, 0.14, -0.15, 0.24], storm: [1.5, 0, -0.1, 0.3], field: [1.2, 0, -0.1, 0.28], implode: [-0.15, 0.3, 1.75, 0], blinkcast: [0.5, 0, 0, 0.06], mirror: [0.6, 0, -0.12, 0.1], sanct: [0.6, 0.05, -0.15, 0.24], ball: [0.7, 0.18, 0.1, 0.16], sentry: [0.75, 0.08, 0.1, 0.14], imbue: [0.35, 0.05, 0.1, 0.16], steady: [0.7, 0, 0.7, 0] }[K] || [0.8, 0.05, -0.1, 0.16];
-    const let2 = t >= let0, back = sm(0.72, 1, t), vol = K === 'volley' && let2 ? 0.5 + 0.5 * Math.cos(((t - 0.25) / 0.2) * Math.PI * 2) : 1, tr = K === 'storm' && let2 ? 0.1 * Math.sin(this.cT * 47) : 0;
-    { const c = let2 ? G[2] + (G[0] - G[2]) * (1 - vol) * 0.8 : G[0], sp = let2 ? G[3] : G[1]; this.fingers(0, c + (0.55 - c) * back + tr, sp * (1 - back) + tr * 0.4, dt); }
-    this.ccrate.visible = L(8) > 0.5 && !this.cThrown;
-    if (K === 'imbue') this.cRoll = -0.5 * sm(0.1, 0.3, t) * (1 - sm(0.75, 1, t));   // the gun turns its flank to the hand
-    if ((K === 'storm' || K === 'ball' || K === 'field') && t > 0.25 && t < 0.85) for (const z of this.czaps) if (Math.random() < 0.5) { z.material.opacity = 0.9; z.position.set((Math.random() - 0.5) * 2.4, 2.2 + Math.random() * 1.6, -0.3); z.rotation.z = (Math.random() - 0.5) * 1.6; }
-    // the light in the palm, and what goes out from it
-    this.cg.updateMatrixWorld(true); const at = this.chand.localToWorld(new THREE.Vector3(0, 2.6, -2.6)), held = K === 'storm' || K === 'field' || K === 'mirror' || K === 'imbue' || K === 'steady' || K === 'bubble' || K === 'sanct', os = Math.min(1.6, L(7));
-    const sz = K === 'sentry' ? 0 : K === 'steady' ? os * 0.4 : let2 && !held ? os * Math.max(0, 1 - (t - let0) * 5) + (K === 'volley' ? 0.8 * vol * (t < 0.7 ? 1 : 0) : 0) : os * (held ? 1 - sm(0.6, 0.85, t) : Math.min(1, W * 1.3));
-    if (first && LET !== undefined) FX.t = 0;
-    FX.tick(dt, at, K === 'sentry' || K === 'steady' ? 0 : Math.min(1, W), sz, this.cRune);
-    if (LET !== undefined && let2 && !this.cRel) {
-      this.cRel = true; if (K !== 'sentry') FX.release(at, { blast: { shock: 11 }, push: { shock: 9 }, palm: { shock: 8, vz: 60, dur: 0.24 }, repulse: { shock: 26, flat: 1, vz: 0, dur: 0.42 }, warp: { shock: 13, twist: 1, dur: 0.42 }, blinkcast: { shock: 12, twist: 1, vx: 20 }, fireball: { shock: 5, dur: 0.2, vz: 10 }, comet: { shock: 6, dur: 0.24, vz: 10 }, ball: { shock: 5, dur: 0.22 }, bubble: { shock: 22, vz: -4, dur: 0.5 }, implode: { shock: 16, dur: 0.3, vz: 0 }, sanct: { shock: 24, flat: 1, vz: 0, dur: 0.5 }, mirror: { shock: 9, vz: 4 }, storm: { shock: 12, vz: 0, vy: 30 }, field: { shock: 14, vz: 0 } }[K] || {});
-      if (!['bubble', 'mirror', 'storm', 'field', 'sanct'].includes(K)) this.jolt(K === 'blast' || K === 'palm' || K === 'comet' ? 0.7 : 0.4);   // the push comes back through the arms into the gun
-    }
-    // the fireball leaves the hand at the top of the throw
-    if (K === 'fireball' && t >= 0.36 && !this.cThrown) { this.cThrown = true; this.cfly.position.copy(at); this.cfly.material.color.setRGB(1, 0.6, 0.2); this.cBall = { t: 0, v: new THREE.Vector3(30, 10, -160) }; }
-    if (K !== 'sentry' && let2) this.cThrown = true;
-    // the sentry: the crate leaves the hand at the top of the throw and sails away
-    if (K === 'sentry' && t >= 0.56 && !this.cThrown) {
-      this.cThrown = true; this.cg.updateMatrixWorld(true);
-      const p = this.ccrate.getWorldPosition(new THREE.Vector3()), m = new THREE.Group(); this.ccrate.children.forEach((c) => m.add(c.clone())); m.position.copy(p); this.scene.add(m);
-      this.cFly = { m, v: new THREE.Vector3(2, 26, -70), t: 0 };
-    }
+    if (!this.cArms) { this.cDip = 0; this.cRoll = 0; return; }
+    if (this.tickWild(dt)) return;
+    const FX = this.cfx[0], A = this.cArms[0], M = this.cM, P0 = this.game.player; if (this.cArms[1].root.visible) this.cArms[1].root.visible = false; if (this.cfx[1].busy || this.cfx[1].core.visible) this.cfx[1].tick(dt, null, 0, 0, false);
+    const on = !!M && this.cT < this.cDur && !this.hidden && !this.scoped, toss = this.cK === 'unload' || this.cK === 'bstorm';
+    if (on) { const was = this.cT; this.cT += dt; if (M.hold && was <= M.hold && this.cT > M.hold && ((this.cK === 'grapple' && P0.grappling) || (this.cK === 'ram' && P0.rushT > 0))) { this.cT = M.hold; this.cHeld += dt; } }   // the arm stays out for as long as the line or the charge lasts
+    const t = this.cT, let2 = on && t >= M.let, end = on ? sstep(this.cDur - 0.2, this.cDur - 0.03, t) : 1, arm = on && !toss;
+    { const S = this.cDS || (this.cDS = gst(1)), up = arm ? (M.dip === undefined ? 1 : M.dip) * (1 - end) : 0; this.cDip = glide(S, 0, up, up > 0.1 ? 36 : 20, 1, dt); const W = this.cSS || (this.cSS = gst(1)); this.cShow = glide(W, 0, arm && M.show ? M.show * (1 - end) : 0, 22, 1, dt); const T = this.cTT || (this.cTT = gst(1)); this.cTurn = glide(T, 0, arm && M.gun ? 1 - end : 0, 22, 1, dt); }
+    this.cRoll = 0; this.cToss = 0; const uC = FX.core.material.uniforms.uC.value;
+    if (toss && on) { const u = t / this.cDur; this.cToss = u < 0.86 ? u / 0.86 : 0; }   // the gun is thrown up and caught (NOTES 420)
+    if (!arm) { A.root.visible = false; this.cHide = false; this.cKeys = null; if (!on) this.cM = this.cK = null; if (FX.busy) FX.tick(dt, null, 0, 0, false, null); else { FX.hide(); FX.pts.visible = FX.rune.visible = false; } this.cArc.tick(dt, [], null, 0); this.cEmb.tick(dt, null, 0); this.cTrail.tick(dt, null, null); CASTC.value.multiplyScalar(Math.exp(-14 * dt)); this.cAt = null; return; }
+    // the move's path, smoothed over by the arm's own weight
+    const S = this.CS || (this.CS = gst(ROW.N)), first = !S.on; if (first && !M.grip) { this.cFrom = this.castHold(); this.cKeys = M.keys.map((r) => r.slice()); if (this.cFrom) this.cKeys[0] = this.cFrom; } else if (first || !this.cKeys) { this.cFrom = null; this.cKeys = M.keys; }
+    const K = this.cKeys; if (this.cFrom && this.cKeys !== M.keys && !M.gun) { const h = this.castHold(); if (h) { h[0] = M.dur; K[K.length - 1] = h; } } this.cHide = !!this.cFrom;   /* from the gun it was holding, and back to it */
+    if (first) { S.on = true; for (let q = 1; q < ROW.N; q++) S.x[q] = K[0][q]; }
+    if (A.prop.visible) A.prop.scale.setScalar(Math.max(0.01, sstep(0.03, 0.065, t)));   /* taken from the belt */
+    const g = (q, w, z) => glide(S, q, keyAt(K, t, q), w, z, dt), P = new THREE.Vector3(g(1, 60, 0.8), g(2, 60, 0.8), g(3, 60, 0.8)), f = new THREE.Vector3(g(4, 52, 0.85), g(5, 52, 0.85), g(6, 52, 0.85)), n = new THREE.Vector3(g(7, 52, 0.85), g(8, 52, 0.85), g(9, 52, 0.85)), sh = [];
+    for (let q = 0; q < NSH; q++) sh.push(g(ROW.s + q, (q < 8 ? 50 - 3 * (q >> 1) : 44), 0.68));
+    const e = new THREE.Vector3(g(22, 26, 1), g(23, 26, 1), g(24, 26, 1)), late = t - M.let + this.cHeld;
+    if (M.gun || M.grip) this.castAlong(P, f, n, t, M);
+    { const T = this.time, k = let2 ? (M.shake || 0) * Math.exp(-late * 11) : 0; P.x += Math.sin(T * 91) * 0.32 * k + Math.sin(T * 2.3) * 0.08; P.y += Math.cos(T * 113) * 0.36 * k + Math.sin(T * 3.1) * 0.09; if (this.cHeld > 0 && this.cK === 'grapple') { P.x += Math.sin(T * 47) * 0.05; P.y += Math.sin(T * 61) * 0.06; } }   // what is let go shakes the arm; a hand in the air is never quite still
+    A.root.visible = true; A.set(P, f, n, sh, castElbow(P).add(e)); A.root.updateMatrixWorld(true);
+    const N = n.normalize(), palm = A.palm.getWorldPosition(new THREE.Vector3()), tipAt = (i) => A.hand.g.localToWorld(A.hand.tip(i));
+    // the light: held off the palm, or on the fingertips of a pointing hand
+    const o = Math.max(0, keyAt(K, t, ROW.o)), at = M.tipOrb ? tipAt(0).addScaledVector(f.normalize(), 0.5) : palm.clone().addScaledVector(N, 0.7 + 0.55 * Math.min(2, o)); this.cAt = at; this.cPalm = palm;
+    let size = o * (M.tipOrb ? 0.62 : 1); if (let2 && !M.held && !M.beats) size *= Math.max(0, 1 - (t - M.let) * 16);
+    if (M.beats) { const B = M.beats, due = B[this.cBeat]; size = t < B[B.length - 1] ? o : 0; if (due !== undefined && t >= due) { this.cBeat++; FX.loose = -1; if (this.cBeat < B.length) { FX.release(at, M.shock); FX.loose = -1; this.jolt(0.3); } } for (const b of B) if (t >= b) size *= Math.min(1, (t - b) * 14); }   // three flames, one after another
+    if (this.cK === 'heal') size *= 0.8;
+    if (first) FX.t = 0; FX.tick(dt, at, M.lit ? Math.min(1, t / Math.max(0.05, M.let * 0.8)) : 0, size, M.rune && !(M.gun || M.grip), { n: N });
+    { const lit = (this.cK === 'heal' || M.gun ? 0.45 : 1) * Math.min(1.6, o) * (let2 && !M.held ? Math.max(0, 1 - (t - M.let) * 5) : 1); CASTP.value.copy(at); CASTC.value.copy(uC).multiplyScalar(lit * (M.fire ? 0.95 + 0.16 * Math.sin(this.time * 37) : 0.7)); }
+    this.cArc.tick(dt, M.arcs ? [0, 1, 2, 3, 4].map(tipAt) : [], size > 0.05 ? at : null, M.arcs ? (1 - sstep(M.let + 0.25, M.let + 0.5, t)) * Math.min(1, t * 14) : 0, uC, !!M.sky && t > 0.06 && t < 0.4);
+    this.cEmb.tick(dt, M.embers && t < M.let + 0.16 ? at : null, 90, uC, M.fire ? 9 : 4);
+    { const tr = M.trail && t > M.let * 0.4 && end < 0.3; this.cTrail.tick(dt, tr ? tipAt(3).lerp(palm, 0.35) : null, tr ? tipAt(0) : null); }
+    if (let2 && !this.cRel) { this.cRel = true; if (M.shock) FX.release(at, M.shock); else if (M.lit) FX.loose = 0; A.prop.visible = false; if (M.launcher) this.cHook.visible = false; if (M.jolt) this.jolt(M.jolt); }   // the push comes back through the arms into the gun
+  }
+  // the off hand on the gun just now, as a row of a move: under a handguard or on a fore grip. null: it holds nothing (one hand,
+  // a pair of pistols, half way through a reload)
+  castHold() {
+    if (!this.support || !this.supHand || (this.feel && this.feel.twin) || this.offG || this.game.player.reloading || (this.supCarry && this.supCarry.visible) || (this.cM && this.cM.gun)) return null;
+    const p = this.support.getWorldPosition(new THREE.Vector3()); if (Math.abs(p.x) > 30 || p.y < -30) return null; const r = [0, p.x - 0.5, p.y - 1.25, p.z + 0.3, 0.72, 0.42, -0.55, 0.42, 0.88, 0.2, ...SHAPE.grip, 0, 0, 0, 0]; return r;
+  }
+  // a hand that goes along the gun: its path is given from the gun's own middle line, from behind the sights to the muzzle
+  castAlong(P, f, n, t, M) {
+    if (M.grip) { const s = this.support || this.hand; const q = s ? s.getWorldPosition(new THREE.Vector3()) : this.gun.position.clone(); P.add(q).add(new THREE.Vector3(0, -1.2, 0)); return; }
+    const a = this.gun.getWorldPosition(new THREE.Vector3()), Q = this.gun.getWorldQuaternion(new THREE.Quaternion()), m = this.muzzle ? this.muzzle.getWorldPosition(new THREE.Vector3()) : a.clone().add(new THREE.Vector3(-1, 1, -8)), u = this.cK === 'imbue' ? sstep(0.15, 0.6, t) : 0.3, L = Math.min(11, a.distanceTo(m));
+    const up = m.clone().sub(a).applyQuaternion(Q.clone().invert()).y; P.add(new THREE.Vector3(-1.75, up, -L * (0.1 + 0.82 * u))).applyQuaternion(Q).add(a); f.applyQuaternion(Q); n.applyQuaternion(Q);
   }
   // (NOTES 220) A spell's own gun: for a few seconds the hand holds this gun, in its gold finish, instead of the one you
   // carry (the Gunslinger's Fan the Hammer and High Noon draw a golden revolver). It comes up with the usual draw, and
@@ -1188,16 +1087,9 @@ export class ViewModel {
     this.grading = true; let spec; try { spec = buildGun(this, W, W.legend && !this.goldGun ? 5 : this.weaponTier, this.goldGun || Meta.gunLevel(W.name) >= 30);   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
     const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
     // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
-    const gloveOn = (grp, parts) => { if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
-      for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) this.Mesh(grp, geo, hex(GLV.b), 0, O); } };
+    const gloveOn = (grp, parts) => handGloves(parts, (geo, c) => this.Mesh(grp, geo, c, 0, O), GLV);
     // (NOTES 410) your rings, on the fingers they are on: right hand first (side 0), then the left (side 1)
-    const plan = MITT ? [] : fingerPlan(Meta.jewelLook()), WHITE = new THREE.Color(1, 1, 1), FN = ['index', 'middle', 'ring', 'pinky'];
-    const ringsOn = (grp, parts, side) => { if (!plan.length) return; const S = ringSpots(parts);
-      for (const q of plan) { if (Math.floor(q.at / 4) !== side) continue; const F = Array.from({ length: q.f }, (_, k) => S[FN[q.at % 4 + k]]).filter(Boolean); if (F.length < q.f) continue;
-      const P = F.map((f) => new THREE.Vector3(...P3a(f.p))), O_ = new THREE.Vector3(), Z = new THREE.Vector3(), at = new THREE.Vector3(); F.forEach((f, i) => { O_.add(new THREE.Vector3(...P3a(f.out))); Z.add(new THREE.Vector3(...P3a(f.root))); at.addScaledVector(P[i], 1 / F.length); });
-      const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : nb ? P[0].distanceTo(new THREE.Vector3(...P3a(nb.p))) : 2.2, r = Math.max(...F.map((f) => f.r)) * 1.06, geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap, r * 2.6))); if (!geo) continue;
-      Z.normalize(); let X = q.f > 1 ? P[q.f - 1].clone().sub(P[0]).normalize() : null; if (X) { if (X.dot(O_.clone().cross(Z)) < 0) X.negate(); Z.addScaledVector(X, -Z.dot(X)).normalize(); O_.copy(Z).cross(X); } else { O_.addScaledVector(Z, -O_.dot(Z)).normalize(); X = O_.clone().cross(Z); }
-      const m = new THREE.Mesh(geo, vmClothMat(WHITE, 0, true)); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, O_, Z)); m.position.copy(at); m.userData.ring = q.id; grp.add(m); this.parts.push(m); } };
+    const ringsOn = (grp, parts, side) => { if (!MITT) for (const m of handRings(grp, parts, side)) this.parts.push(m); };
     const Glove = Object.assign(hex(sk.glove), { grain: -1 }), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
     const SightZ = spec.Sight, MuzzleAt = spec.Muzzle, EjectAt = spec.Eject, SupportRest = spec.Support;
     // Parts fitted at the bench no longer change the model (it made the guns look cluttered); evolving is what changes it.
@@ -1389,6 +1281,7 @@ export class ViewModel {
       }
       this.autoCant = blocked ? [-50, 10, -14 - Math.max(0, ((spec.Muzzle && spec.Muzzle.Z) || 7.4) - 7.4)] : null; }
     if (!this.noMerge) { this.fillOcc(); this.mergeStatic(); }
+    if (this.scene) { const was = this.cArms; try { this.castFresh(); } catch (e) { console.error(e); } if (this.cArms !== was) this.castCold = true; }   // (NOTES 425) the casting arm is made with the gun, not at the first cast
     this.lumpsDirty = (this.infLv || 0) >= 3;   // Infection's growths are fitted to the finished gun once it is up (update)
   }
   // What the off hand closes on: the gun's own extent across and up around the point S (gun coordinates), taken from
@@ -2259,12 +2152,13 @@ export class ViewModel {
     const MOVE = 0.5;
     const p3 = P3(pos).addScaledVector(this.swayPos, still * MOVE).addScaledVector(bob, MOVE).addScaledVector(this.recoilPos, MOVE).add(new THREE.Vector3(0, (this.landZ * (1 - this.aimA * 0.8) + this.setZ) * MOVE, 0));
     this.gun.position.copy(p3);
-    { const dip = Math.max(this.mDip || 0, this.cDip || 0); if (dip > 0.001) { this.gun.position.y -= dip * 4; this.gun.position.x += dip * 3; } }   // gun hand eases aside to make room
+    { const dip = Math.max(this.mDip || 0, this.cDip || 0); if (dip > 0.001) { this.gun.position.y -= dip * 4; this.gun.position.x += dip * 3; } if (this.cShow > 0.001) { this.gun.position.x -= this.cShow * 3.4; this.gun.position.y += this.cShow * 2.6; this.gun.position.z -= this.cShow * 1.5; } }   /* (NOTES 425) held up to the hand that works on it */   // gun hand eases aside to make room
     if (this.wildDown > 0.001) { this.gun.position.y -= this.wildDown * 26; this.gun.position.x += this.wildDown * 6; this.gun.rotation.x -= this.wildDown * 0.6; }   // Wild Magic: the gun is let down out of the way
-    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cDip || 0, this.wildDown || 0) > 0.15) && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
+    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cHide ? 0 : this.cDip || 0, this.wildDown || 0) > 0.15) && !this.cHide && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
     // UE pitch (nose up) -> rotation about view x; yaw (right) -> about -y; roll -> about -z
-    const P = rot.P + (this.swayRot.x * still + bobRot.x + this.recoilRot.x) * MOVE;
-    const Y = rot.Y + (this.swayRot.y * still + bobRot.y + this.recoilRot.y) * MOVE;
+    const P = rot.P + (this.cTurn || 0) * 9 + (this.swayRot.x * still + bobRot.x + this.recoilRot.x) * MOVE;
+    const cT = this.cTurn || 0;   /* (NOTES 425) turned to show its side */
+    const Y = rot.Y - cT * 40 + (this.swayRot.y * still + bobRot.y + this.recoilRot.y) * MOVE;
     const Rr = rot.R + (this.swayRot.z * still + bobRot.z + this.recoilRot.z) * MOVE;
     this.gun.quaternion.copy(quatVM(R(P, Y, Rr)));
     // what the reload's turn of the gun comes to, exactly (the three angles do not simply add): the off arm is turned back by it, so the forearm keeps coming from the body however far the gun is rolled (NOTES 177)
@@ -2280,7 +2174,7 @@ export class ViewModel {
       const on = f.supOn && A[f.supOn];
       if (on && !In.reloading) supPos.add(on.position).sub(on.userData.rest);
       else if (on && In.reloading && f.charge === 'pump') supPos.add(on.position).sub(on.userData.rest);
-      this.support.position.copy(supPos);
+      this.support.position.copy(supPos); { const k = this.feel.twin && this.A.twin ? Math.max(this.mDip || 0, this.cDip || 0) : 0, d = this.twinDrop || 0; this.twinDrop = k > 0.01 ? Math.min(1, d + dt * 11) : Math.max(0, d - dt * 6); if (this.twinDrop > 0) { const q = this.twinDrop * this.twinDrop * (3 - 2 * this.twinDrop) * 46; this.support.position.y -= q; if (!In.reloading) this.A.twin.position.y = this.A.twin.userData.rest.y - q; } else if (d > 0 && !In.reloading) this.A.twin.position.y = this.A.twin.userData.rest.y; }   /* (NOTES 425) */
       if (this.supHand) this.supHand.quaternion.identity();
       if ((!on || In.reloading) && !(f.action === 'crank' && !In.reloading)) {   // (a fist on a crank goes round with the handle, unturned)
         // Off the grip the hand turns to take hold: cupped palm-up under the handguard at rest, it rolls palm-in to the
