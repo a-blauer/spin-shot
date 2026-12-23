@@ -1,7 +1,8 @@
 // The level-clear screen (NOTES 125), in the village's earthy kit rather than drawn on the canvas: the level's picture,
 // what it opened in town, the spores it paid, the mods found (with their pictures), and the way home. It shows itself
 // while a level stands won and goes when you leave (main.js: Enter, or the button).
-import { jewelPic, jewelName, JEWEL, TIERS } from './jewels.js';
+import { jewelPic, jewelName, jewelLines, JEWEL, TIERS } from './jewels.js';
+import { injectJewelCss } from './jeweler_ui.js';
 import { cosItem } from './cosmetics.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
 import { levels, levelOf } from './levels.js';
@@ -36,12 +37,17 @@ const CSS = `
 #lvdone .mods .m .modart { width: 76px; height: 76px; display: block; margin: 0 auto 2px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.55)); }
 #lvdone .none { color: #bb9d75; font-size: 15px; }
 #lvdone .grp { display: flex; flex-direction: column; gap: 8px; }
-#lvdone .grp + .grp { padding-top: 10px; border-top: 1px solid rgba(222,204,158,.22); }
+#lvdone .gf { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: flex-start; }
 #lvdone .grp h4 { margin: 0; font: 900 18px "Fraunces", serif; color: #f4e7c8; display: flex; gap: 8px; align-items: baseline; }
 #lvdone .grp h4 span { font: 700 15px "Nunito", sans-serif; color: #c5af93; }
-#lvdone .cos { display: flex; flex-wrap: wrap; gap: 8px 16px; font: 700 16px "Nunito", sans-serif; color: #f6dcea; }
-#lvdone .cos span { display: flex; align-items: center; gap: 4px; }
-#lvdone .cos i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+#lvdone .got { display: flex; flex-wrap: wrap; gap: 12px; }
+#lvdone .gc { width: 128px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 8px 11px; border-radius: 14px; background: linear-gradient(180deg, rgba(24,38,16,.62), rgba(16,24,10,.5)); box-shadow: inset 0 0 0 2px rgba(222,204,158,.3), 0 4px 9px rgba(0,0,0,.35); }
+#lvdone .gc img { width: 114px; height: 116px; margin-bottom: 4px; object-fit: contain; filter: drop-shadow(0 5px 5px rgba(0,0,0,.5)); }
+#lvdone .gc .jwpic { width: 92px; height: 92px; margin: 2px 0 5px; filter: drop-shadow(0 5px 5px rgba(0,0,0,.5)); }
+#lvdone .gc b { font: 900 16px/1.15 "Fraunces", serif; color: #f4e7c8; }
+#lvdone .gc small { font: 700 14px/1.3 "Nunito", sans-serif; color: #d8ccb0; margin-top: 3px; }
+#lvdone .gc.jw { box-shadow: inset 0 0 0 2px var(--t), 0 4px 9px rgba(0,0,0,.35); }
+#lvdone .gc.jw b { color: var(--t); }
 #lvdone .bed { max-height: calc(60 * var(--vh)); overflow: auto; }
 #lvdone .foot { display: flex; justify-content: flex-end; }
 #lvdone .legw { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 0 0 2px #ffcd5a, 0 0 18px rgba(255,190,70,.35); }
@@ -58,6 +64,7 @@ const CSS = `
 #lvdone .lb .bar i { display: block; height: 100%; border-radius: 2px; background: #9f764e; }
 #lvdone .lb .bar i.me { background: #ffd76a; }
 `;
+const SLOT_NAME = { hat: 'Hat', hatcol: 'Hat colour', hatpat: 'Hat pattern', hattip: 'Hat tip', hair: 'Hair', haircol: 'Hair colour', face: 'Face', nose: 'Nose', blush: 'Face paint', beard: 'Beard', stache: 'Moustache', tone: 'Skin', outfit: 'Outfit', gloves: 'Gloves', neck: 'Neck', shoulder: 'Shoulder', waist: 'Belt', legs: 'Trousers', boots: 'Boots', back: 'Back' };
 let el = null, shown = '', getGame = null, lbT = 0;
 const list = (L) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1000) + 'k' : Math.round(n).toLocaleString());
@@ -86,12 +93,13 @@ function build(game) {
   h += '</div></div>';
   // what was found, by kind (NOTES 175): new mods, clothes, materials, rare finds
   const G = [];
+  // (NOTES 422, the user: it was only text with coloured dots) each piece is shown: clothes on your own gnome, jewelry as itself
+  if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="got">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } return `<div class="gc cl">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(I.name || id)}</b><small>${SLOT_NAME[sl] || ''}</small></div>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
+  if ((P.jwRun || []).length) { injectJewelCss(); G.push(['Jewelry', P.jwRun.length, `<div class="got">${P.jwRun.map((it) => { const B = JEWEL[it.b]; return `<div class="gc jw" style="--t:${TIERS[B.t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b><small>${jewelLines(it).join('<br>')}</small></div>`; }).join('')}</div>`]); }
   if (mods.length || P.sparesRun) G.push(['New mods', mods.length, `${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : ''}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}`]);
-  if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="cos">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; return `<span><i style="background:#${((I.a || 0x8a7a5a) >>> 0).toString(16).padStart(6, '0')}"></i><i style="background:#${((I.b || I.a || 0x5a4a3a) >>> 0).toString(16).padStart(6, '0')}"></i>${I.name || id}</span>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
-  if ((P.jwRun || []).length) G.push(['Jewelry', P.jwRun.length, `<div class="sp" style="font-size:20px;gap:16px">${P.jwRun.map((it) => `<span style="color:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b, 'ldjw')} ${jewelName(it)}</span>`).join('')}</div>`]);
   if ((P.xpbRun || []).length) G.push(['XP balls', P.xpbRun.length, `<div class="sp" style="font-size:18px;gap:18px">${[3, 2, 1].filter((t) => P.xpbRun.includes(t)).map((t) => `<span>${itemPic('xp' + t, 44)} ${P.xpbRun.filter((x) => x === t).length} ${XPB[t].name}</span>`).join('')}</div>`]);
   if (P.bindRun || P.shardRun) G.push(['Rare finds', (P.bindRun || 0) + (P.shardRun || 0), `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>`]);
-  h += `<div class="bed uk-felt"><h3>Found</h3>${G.length ? G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('') : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
+  h += `<div class="bed uk-felt"><h3>Found</h3>${G.length ? `<div class="gf">${G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('')}</div>` : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
   h += `<div class="bed uk-felt"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
   h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village <span class="kcap">Enter</span></button></div></div>';
   return h;

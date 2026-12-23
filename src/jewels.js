@@ -96,8 +96,11 @@ export const jewelName = (it) => { const B = JEWEL[it.b]; return B ? `${it.q ? P
 export const jewelWorth = (it) => { const B = JEWEL[it.b]; return Math.round([320, 640, 1300, 2700, 5200][B.t] * (B.k === 'neck' ? 1.25 : 1) * (1 + 0.11 * ((it.p || 1) - 1)) * [1, 1.25, 1.6][it.q || 0] / 10) * 10; };
 export const jewelSale = (it) => Math.round(jewelWorth(it) * 0.16 / 5) * 5;
 // ---- where they come from
-// about one and a half pieces a level (a level is about 585 enemies, one in twelve an elite; a longer level counts each kill less)
-export const jewelChance = (E) => (E.isBoss ? 0.75 : E.champion ? 0.15 : E.elite ? 0.015 : E.swarm ? 0.0004 : 0.0013);
+// (NOTES 422, the user: 5 rings from one map was far too many) about two levels in every three give one, and no level more than JEWEL_CAP.
+// A level is 800 to 1,000 enemies, one in fifteen an elite, five champions; a longer level counts each kill less. After one has
+// dropped there is none for the next JEWEL_REST kills, whatever they are (a boss aside).
+export const JEWEL_CAP = 2, JEWEL_REST = 300;
+export const jewelChance = (E) => (E.isBoss ? 0.5 : E.champion ? 0.06 : E.elite ? 0.004 : E.swarm ? 0.0001 : 0.0003);
 const W_T = { low: [54, 27, 16, 3, 0], elite: [34, 32, 27, 6, 1], boss: [6, 22, 44, 20, 8], shop: [24, 30, 33, 11, 2] };
 // two pieces that turn up more often on this level (its number, 1 up): shown on the Play page
 export const levelJewels = (n) => { const L = JEWELS.filter((j) => j.t === 1 || j.t === 2), a = L[((n - 1) * 2) % L.length], b = L[((n - 1) * 2 + 1) % L.length], ok = (j) => ((j.min || 1) <= n ? j : JEWEL.r_hearth); return [...new Set([ok(a), ok(b)])]; };

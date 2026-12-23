@@ -1,9 +1,9 @@
-// (NOTES 377) The Vale's rules. Bramble Farm: nests. Cider Orchard: barrels. Millbrook: the great raft. The Crossroads Inn: coaches.
+// (NOTES 377) The Vale's rules. Bramble Farm: nests. Cider Orchard: barrels. Millbrook: the great raft. The Crossroads Inn: living coaches.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { mix, dark } from './village_shapes.js';
-import { stagecoach } from './dest_props_inn.js';
+import { CoachBeast } from './coach_beast.js';
 import { Meta } from './meta.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -170,10 +170,9 @@ class Rafts extends LevelRule {
   seat(F, c, s) { if (!this.host) return; for (const E of F.riders) { if (E.dead || E.rider !== F) continue; const u = 350 - ((E.slot / 5) | 0) * 92 + (E.slot % 2) * 30, v = ((E.slot % 5) - 2) * 78; E.pos.set(F.G.position.x + c * u - s * v, F.G.position.y + 62 + E.half, F.G.position.z + s * u + c * v); E.vel.set(0, 0, 0); E.grounded = true; E.attackCd = Math.max(E.attackCd, 0.3); E.emerge = 0; } }
 }
 
-// ================================================================== The Crossroads Inn: runaway coaches
+// ================================================================== The Crossroads Inn: living coaches (NOTES 421: coach_beast.js)
 const ROADS = [{ pts: [[0, -5700], [60, -4200], [-20, -2400], [0, -300]], stops: [1700, 2500, 3300, 4100, 4900] }, { pts: [[0, 5700], [0, 4300], [-40, 3200], [30, 1200], [0, -300]], stops: [2100, 2900, 3700, 4500, 5300] }, { pts: [[-5300, -320], [-3800, -340], [-2000, -250], [0, -300]], stops: [1500, 2300, 3100, 3900, 4700] }, { pts: [[5300, -290], [3600, -240], [1800, -360], [0, -300]], stops: [1500, 2300, 3100, 3900, 4700] }].map((R) => ({ ...curve(R.pts), stops: R.stops }));
 const COACH_V = 1650, SKID = 700;
-const goldCoach = () => ['rlgoldcoach', () => { const [, f] = stagecoach(0, 1), o = f(), c = o.col.slice(); for (let i = 0; i < c.length; i += 3) { const l = Math.min(1, 0.3 * c[i] + 0.59 * c[i + 1] + 0.11 * c[i + 2]), k = 0.5 + 0.95 * l; c[i] = Math.min(1, 1.02 * k); c[i + 1] = Math.min(1, 0.68 * k + 0.1 * l * l); c[i + 2] = Math.min(1, 0.14 * k + 0.3 * l * l); } return { ...o, col: c }; }];   // the same coach, gilded all over
 // where along a way something should stop: the place nearest to being d from a player, so it comes to the fight
 const towards = (Ru, path, stops, d) => { const Ps = Ru.players(); if (!Ps.length) return 0; let best = 0, bs = 1e9; stops.forEach((s, i) => { const p = Ru.w(...path.at(s).slice(0, 2)), sc = Math.abs(Math.min(...Ps.map((q) => Math.hypot(q.x - p.x, q.z - p.z))) - d) + Math.random() * 500; if (sc < bs) { bs = sc; best = i; } }); return best; };
 class Coaches extends LevelRule {
@@ -181,11 +180,11 @@ class Coaches extends LevelRule {
   // ---- the set piece: the gold coach. It races in down one road and out by another, over and over, spilling creatures
   // at the crossing, until it is stopped
   cxArg() { const o = [0, 1, 2, 3].sort(() => Math.random() - 0.5); return o.concat(o.map((q) => (q + 1 + Math.floor(Math.random() * 3)) % 4)); }
-  cxStart(a) { this.route = a; const G = this.gG || (this.gG = this.group(0, 0)); if (!this.gm) this.gm = this.put(goldCoach(), 0, 0, 0, 0, 1.75, { parent: G, glow: 0.12 }); G.visible = true; G.rotation.set(0, 0, 0); this.gm.rotation.set(0, 0, 0); this.gm.position.y = 0; const T = this.gold; T.st = 0; T.hp = T.hp0; T.sent = this.t; this.leg = -1; this.gHit = new Set(); this.g.audio.play('S_Bell', 0.6, 1.6); }
+  cxStart(a) { this.route = a; const G = this.gG || (this.gG = this.group(0, 0)); if (!this.gm) { this.gB = new CoachBeast(this, G, 1.75, true); this.gm = this.gB.body; } G.visible = true; G.rotation.set(0, 0, 0); this.gm.rotation.set(0, 0, 0); this.gm.position.y = 0; const T = this.gold; T.st = 0; T.hp = T.hp0; T.sent = this.t; this.leg = -1; this.gHit = new Set(); this.g.audio.play('S_Bell', 0.6, 1.6); }
   cxRun() { const T = this.gold, t = this.cx.t; this.cxp = [Math.max(0, T.hp), T.hp0]; if (this.every('in', 3)) this.rush(9, 5); if (T.st === 1) return this.t - T.at > 1.5 ? 'won' : ''; return t > 34 ? 'over' : ''; }
   // where it is t seconds in: every road is run in to the crossing, then out again by the next
   goldAt(t) { const V0 = 1500, L = this.route; let k = 0; for (let n = 0; n < 40; n++) { const Rd = ROADS[L[k % 8] & 3], leg = Rd.len / V0; if (t < leg) { const q = Rd.at(Math.min(Rd.len, t * V0)); return [q[0], q[1], q[2], n]; } t -= leg; k++; const R2 = ROADS[L[k % 8] & 3], l2 = R2.len / V0; if (t < l2) { const q = R2.at(Math.max(0, R2.len - t * V0)); return [q[0], q[1], q[2] + 180, n + 0.5]; } const e = R2.at(0); t -= l2; if (t < 0.6) return [e[0], e[1], e[2] + 180, n + 0.7]; t -= 0.6; } return [0, 0, 0, 0]; }
-  cxFrame(dt) { const T = this.gold, g = this.g; if (T.st === 1 || !this.route) return; const [x, y, yaw, leg] = this.goldAt(this.cx.t), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R), G = this.gG; G.position.copy(this.w(x, y, 0)); G.rotation.set(0, -yaw * D2R, 0); this.gm.rotation.set(Math.sin(this.t * 17) * 0.04, 0, Math.sin(this.t * 23) * 0.03); this.gm.position.y = Math.abs(Math.sin(this.t * 15)) * 10; T.x = x; T.y = y; T.pos = this.w(x, y, 170);
+  cxFrame(dt) { const T = this.gold, g = this.g; if (T.st === 1 || !this.route) return; const [x, y, yaw, leg] = this.goldAt(this.cx.t), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R), G = this.gG; G.position.copy(this.w(x, y, 0)); G.rotation.set(0, -yaw * D2R, 0); this.gm.rotation.set(Math.sin(this.t * 17) * 0.04, 0, Math.sin(this.t * 23) * 0.03); this.gm.position.y = Math.abs(Math.sin(this.t * 21)) * 14; this.gB.walk(this.t); T.x = x; T.y = y; T.pos = this.w(x, y, 170);
     if (leg !== this.leg) { if (this.host && leg % 1 === 0.5) { const p = this.w(x, y, 200); this.flood(this.auto(16), p, { r0: 160, r1: 560, rate: 34, fling: 560 }); } this.leg = leg; this.gHit.clear(); this.gBit = false; this.loud('S_Bell', T.pos, 1.2, 1.5); }
     if (Math.random() < dt * 40) g.fx.dust(this.w(x - c * 170 + rnd(-90, 90), y - s * 170 + rnd(-90, 90), 6), [0.6, 0.5, 0.34], 90); if (Math.random() < dt * 10) g.fx.coins(this.w(x - c * 160, y - s * 160, 140), 2);
     const at = this.w(x + c * 130, y + s * 130, 0); if (this.host) this.each(at, 200, (E) => { if (this.gHit.has(E)) return; this.gHit.add(E); this.smash(E, 1, V3(c, 0.2, s)); if (!E.dead && !E.isBoss) E.applyKnock(V3(c * 800, 600, s * 800)); });
@@ -196,19 +195,19 @@ class Coaches extends LevelRule {
     if (T === this.gold) { if (!live) return; for (let i = 0; i < 4; i++) g.fx.explosion(p.clone().add(V3(rnd(-160, 160), rnd(0, 220), rnd(-160, 160))), 420, [1, 0.8, 0.3]); this.chips(p, 26, [[0.95, 0.74, 0.22], [1, 0.88, 0.45], [0.5, 0.32, 0.16]], 820, 34); g.fx.coins(p, 24); g.fx.ring(p.clone().setY(8), 1000, [1, 0.8, 0.35], 0.7); this.loud('S_Explosion', p, 1.5, 0.6); g.shakeAt(p, 1000); this.gG.rotation.x = 1.3; this.gG.position.y = 120; T.at = this.t; return; }
     const C = this.L.find((q) => q.T === T); if (C && C.st < 2) { C.blown = true; C.stop = Math.max(C.s + 1, Math.min(C.stop, C.s + 260)); C.st = 1; C.tip = Math.max(C.tip || 0, 0.3); g.fx.explosion(p, 420, [1, 0.62, 0.25]); this.chips(p, 10, [[0.25, 0.4, 0.28], [0.45, 0.3, 0.18]], 640, 28); this.loud('S_Explosion', p, 1.1, 0.9); } }
   run(dt) { for (const T of this.T) if (T !== this.gold && T.st === 1 && this.t - T.at > 6) T.st = 2; if (this.cx) return; if ((this.wait -= dt) <= 0) { this.wait = this.D.nightmare ? 7 : 12; this.k = (this.k + 1 + Math.floor(Math.random() * 3)) % 4; this.cue('coach', [this.k, towards(this, ROADS[this.k], ROADS[this.k].stops, 900)]); } }
-  cued(kind, a) { if (kind !== 'coach') return; const Rd = ROADS[a[0] & 3], G = this.group(0, 0), m = this.put(stagecoach(0, a[0]), 0, 0, 0, 0, 1.45, { parent: G }); this.L.push({ Rd, stop: Rd.stops[a[1] % Rd.stops.length], s: 0, G, m, t: 0, st: 0, side: a[1] % 2 ? 1 : -1, hit: new Set(), T: this.T.find((q) => q !== this.gold && q.st === 2 && !this.L.some((r) => r.T === q)) || null }); { const T = this.L[this.L.length - 1].T; if (T) { T.st = 0; T.hp = T.hp0; T.sent = this.t; } } this.loud('S_Bell', this.w(...Rd.at(0).slice(0, 2), 200), 1.4, 1.3); this.g.audio.play('S_Bell', 0.35, 1.3); }
+  cued(kind, a) { if (kind !== 'coach') return; const Rd = ROADS[a[0] & 3], G = this.group(0, 0), B = new CoachBeast(this, G, 1.45, false, a[0]), m = B.body; this.L.push({ Rd, stop: Rd.stops[a[1] % Rd.stops.length], s: 0, G, m, B, t: 0, st: 0, side: a[1] % 2 ? 1 : -1, hit: new Set(), T: this.T.find((q) => q !== this.gold && q.st === 2 && !this.L.some((r) => r.T === q)) || null }); { const T = this.L[this.L.length - 1].T; if (T) { T.st = 0; T.hp = T.hp0; T.sent = this.t; } } { const p = this.w(...Rd.at(0).slice(0, 2), 200); this.loud('S_Bell', p, 1.4, 1.3); this.loud('S_Snarl', p, 1.3, 0.55); } this.g.audio.play('S_Bell', 0.35, 1.3); }
   frame(dt) {
     const g = this.g; if (this.gold.st === 1 && this.t - this.gold.at > 6) { this.gold.st = 2; this.gG.visible = false; }
-    for (const C of this.L) { C.t += dt; const [x, y, yaw] = C.Rd.at(C.s), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R);
+    for (const C of this.L) { C.t += dt; C.B.walk(this.t, C.st < 2 ? 1 : C.t < 1.6 ? 1 - C.t / 1.6 : 0, C.st < 2 ? ease(C.tip || 0) * 0.5 : Math.min(1, 0.5 + C.t * 0.6)); const [x, y, yaw] = C.Rd.at(C.s), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R);
       if (C.st < 2) {
         const left = C.stop - C.s, v = C.st === 0 ? COACH_V : COACH_V * Math.sqrt(Math.max(0.01, left / SKID)); C.s = Math.min(C.stop, C.s + v * dt);
         if (C.st === 0 && left < SKID) { C.st = 1; C.tip = 0; this.loud('S_Screech', C.G.position, 1, 0.8); }
         if (C.st === 1) C.tip = Math.min(1, C.tip + dt * 2.6); const tip = ease(C.tip || 0);
-        if (C.T && C.T.st === 0) C.T.pos.copy(this.w(x, y, 150)); C.G.position.copy(this.w(x, y, 0)); C.G.rotation.set(0, -yaw * D2R + tip * 0.7 * C.side, 0); C.m.rotation.set(tip * 1.45 * C.side + (C.st ? 0 : Math.sin(C.t * 17) * 0.035), 0, C.st ? 0 : Math.sin(C.t * 23) * 0.025); C.m.position.y = tip * 105 + (C.st ? 0 : Math.abs(Math.sin(C.t * 15)) * 9);
+        if (C.T && C.T.st === 0) C.T.pos.copy(this.w(x, y, 150)); C.G.position.copy(this.w(x, y, 0)); C.G.rotation.set(0, -yaw * D2R + tip * 0.7 * C.side, 0); C.m.rotation.set(tip * 1.45 * C.side + (C.st ? 0 : Math.sin(C.t * 17) * 0.035), 0, C.st ? 0 : Math.sin(C.t * 23) * 0.025); C.m.position.y = tip * 105 + (C.st ? 0 : Math.abs(Math.sin(this.t * 21)) * 13);
         if (Math.random() < dt * 40) g.fx.dust(this.w(x - c * 150 + rnd(-90, 90), y - s * 150 + rnd(-90, 90), 6), [0.55, 0.46, 0.34], C.st ? 130 : 70);
         const at = this.w(x + c * 120, y + s * 120, 0);
         if (this.host) this.each(at, 190, (E) => { if (C.hit.has(E)) return; C.hit.add(E); this.smash(E, 1, V3(c, 0.2, s)); if (!E.dead && !E.isBoss) E.applyKnock(V3(c * 900 + rnd(-300, 300), 600, s * 900 + rnd(-300, 300))); });
-        if (!C.bit && this.bite(at, 200, this.dmg(1.5), 'Runaway coach', 900)) C.bit = true;
+        if (!C.bit && this.bite(at, 200, this.dmg(1.5), 'Living coach', 900)) C.bit = true;
         if (C.s >= C.stop - 6) { C.st = 2; C.t = 0; if (C.T && C.T.st === 0) C.T.st = 2; const p = this.w(x, y, 80); g.fx.explosion(p, 330, [0.9, 0.7, 0.4], true); g.fx.ring(p.clone().setY(8), 560, [1, 0.75, 0.4], 0.5); this.chips(p, 16, [[0.25, 0.4, 0.28], [0.45, 0.3, 0.18], [0.8, 0.65, 0.3]], 640, 28); this.loud('S_Explosion', p, 1, 0.8); this.loud('S_Snarl', p, 1, 0.7); g.shakeAt(p, 600);
           C.unblock = this.block(x, y, 150, 150, 200); this.off.push(C.unblock);
           if (this.host && !C.blown) this.burst(this.auto(20), p.clone().setY(90), { r0: 200, r1: 480, rate: 26, fling: 480 }); }
@@ -223,6 +222,6 @@ addRules({
   bramble: { rule: Nests, name: 'Blight nests', line: 'Shoot a nest and a crowd pours out of it.', goal: [3, 'Burst the nests'], piece: ['The mother nest', 'Shoot it until it bursts.', '%'] },
   orchard: { rule: Barrels, name: 'Cider barrels', line: 'Shoot the cider barrels. They set each other off.', goal: [25, 'Blow them up with cider barrels', 1], piece: ['Raining barrels', 'Shoot them, in the air or on the ground.'] },
   mill: { rule: Rafts, name: 'The great raft', line: 'A big raft brings a crowd down the brook. Shoot it to pieces before it lands.', goal: [2, 'Sink the rafts before they land'], piece: ['The whole fleet', 'Three rafts at once. Sink them.', 'n'] },
-  inn: { rule: Coaches, name: 'Runaway coaches', line: 'Coaches crash in on every road, full of them.', goal: [4, 'Blow up coaches on the road'], piece: ['The gold coach', 'It races through again and again. Stop it.', '%'] },
+  inn: { rule: Coaches, name: 'Living coaches', line: 'The Blight has taken over the coaches. They run down the roads at you, full of creatures.', goal: [4, 'Blow up coaches on the road'], piece: ['The gold coach', 'It runs through again and again. Stop it.', '%'] },
 });
 void THREE; void dark; void mix;

@@ -3656,3 +3656,12 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - Who does it: the revolvers, Copperhead, Sidewinders, Sawbones, Hocus Pocus. A reload so quick that the gun would be in the air less than 0.24 s has a flick of the muzzle instead. Unload and Bullet Storm had the same flip and use the same throw.
 - The Quarter Horse no longer goes round: it is swung up one-handed, the lever drops open and is snapped shut on the way down, hand and gun together (`leverCycle`).
 - Checks: reload_cont.js, reload_break.js, regression, stills with rings on. Not checked: how it feels at real speed, the sound.
+
+## 421. The Crossroads Inn's coaches are alive
+- The user: "Why are infected mushroom monsters arriving in carts? are they driving them? it doesnt make sense". They were driverless coaches with no horses. Now the coach is the creature: the Blight that came up through the inn's cellar has grown into the coaches and wears them, like a hermit crab.
+- `coach_beast.js` `CoachBeast(rule, group, scale, gold, seed)`: the coach's body without wheels (`stagecoach(2)`), what has grown through it (`growth`: a great toadstool up through the roof, smaller ones, flesh out of the windows, a mouth with broken boards for teeth), glowing eyes on stalks, six root legs. `walk(t, go, down)`: the gallop, and the legs drawing in when it is over on its side.
+- How it plays is the same: they run in on the four roads, can be blown up on the way, spill the horde out where they fall; the gold coach is the set piece. New words: "Living coaches".
+
+## 422. Fewer rings; what you found is shown
+- The user got 5 rings from one map. Measured with every kill counted (goalrun.py): a level gave 2.3 on average, not the one and a half it was meant to. Now ordinary 0.03%, elites 0.4%, champions 6%, bosses 50% (`jewelChance`): about 0.7 a level. No level gives more than two from the horde (`JEWEL_CAP`), and none drops within 300 kills of the last (`JEWEL_REST`).
+- The level-clear screen shows a picture of every piece: clothes on your own gnome (`P.cosPics`, kept from the pickup), jewelry with what it gives, then mods. It was names with two coloured dots.

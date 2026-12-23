@@ -327,15 +327,15 @@ const coachWheel = (G, r, spokes = 12, col = IC.wheel) => {   // a wheel in the 
   G.place(b, { roll: 90 });
 };
 export function stagecoach(wreck = 0, seed = 1) {
-  wreck = wreck ? 1 : 0; seed = N(seed);
-  return ['incoach2|' + [wreck, seed % 2].join('|'), shape((G) => {
+  const bare = wreck === 2; wreck = wreck === 1 ? 1 : 0; seed = N(seed);   // 2: the body alone, no wheels, axles, pole or luggage (what the Blight wears, coach_beast.js)
+  return ['incoach2|' + (bare ? 'b|' : '') + [wreck, seed % 2].join('|'), shape((G) => {
     const { W, rr, fr, track, rx, fx, z0, z1 } = CO, hw = W / 2, R = rng(seed * 41 + wreck), C = IC.coach, Cd = IC.coachD, Ln = IC.line, Bl = IC.black;
     // wheels and axles, springs, the perch
-    for (const [x, r] of [[rx, rr], [fx, fr]]) { if (wreck) G.box(x, (hw - 4 - track - 8) / 2, r, 6, (hw - 4 + track + 8) / 2, 6, Bl); else G.box(x, 0, r, 6, track + 8, 6, Bl);
+    if (!bare) for (const [x, r] of [[rx, rr], [fx, fr]]) { if (wreck) G.box(x, (hw - 4 - track - 8) / 2, r, 6, (hw - 4 + track + 8) / 2, 6, Bl); else G.box(x, 0, r, 6, track + 8, 6, Bl);
       for (const s of [-1, 1]) { if (wreck && s > 0) continue; const b = G.n; coachWheel(G, r); G.place(b, { x, y: s * track, z: r }); }
       for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const b = G.n; G.tube([[-46 + k * 6, 0, 0], [0, 0, -9 + k * 3.5], [46 - k * 6, 0, 0]], 2.2, Bl, { S: 4 }); G.place(b, { x, y: s * (hw - 20), z: r + 16 + k * 3 }); }
       for (const s of [-1, 1]) { G.box(x, s * (hw - 20), (r + 20 + z0 + 10) / 2, 4, 4, (z0 + 10 - r - 20) / 2 + 2, Bl); G.tube([[x, s * (hw - 20), z0 + 8], [Math.sign(x) * 88, s * (hw - 20), z0 + 8]], 3, IC.leather, { S: 4 }); } }
-    G.box((rx + fx) / 2, 0, (rr + fr) / 2 + 6, (fx - rx) / 2, 7, 7, Cd);
+    if (!bare) G.box((rx + fx) / 2, 0, (rr + fr) / 2 + 6, (fx - rx) / 2, 7, 7, Cd);
     // the body: a box rounded under, its doors, windows, the line round its waist
     G.blob(0, 0, (z0 + 170) / 2, 104, hw, (170 - z0) / 2 + 6, C, { e: 5, nu: 16, nv: 6 });
     G.box(0, 0, (170 + z1) / 2, 100, hw, (z1 - 170) / 2, (nx, ny, nz) => (nz > 0.5 ? Bl : Bl));
@@ -348,7 +348,7 @@ export function stagecoach(wreck = 0, seed = 1) {
     // the roof and its rail; the luggage on it
     G.blob(0, 0, z1 + 2, 106, hw + 4, 9, Bl, { e: 8, nu: 12, nv: 4 });
     for (const s of [-1, 1]) { G.tube([[-96, s * (hw - 4), z1 + 26], [96, s * (hw - 4), z1 + 26]], 1.6, IC.brass, { S: 4 }); for (let x = -90; x <= 90; x += 45) G.tube([[x, s * (hw - 4), z1 + 8], [x, s * (hw - 4), z1 + 26]], 1.4, IC.brass, { S: 3 }); }
-    if (!wreck) for (const [x, y, w, d, h, c] of [[-50, -20, 70, 46, 34, 0x6a3a2a], [30, 10, 60, 50, 28, 0x3e4a5a], [-48, 28, 46, 30, 22, 0x8a6a3a]]) { G.box(x, y, z1 + 10 + h / 2, w / 2, d / 2, h / 2, c); G.box(x, y, z1 + 10 + h / 2, 3, d / 2 + 1, h / 2 + 1, IC.leather); }
+    if (!wreck && !bare) for (const [x, y, w, d, h, c] of [[-50, -20, 70, 46, 34, 0x6a3a2a], [30, 10, 60, 50, 28, 0x3e4a5a], [-48, 28, 46, 30, 22, 0x8a6a3a]]) { G.box(x, y, z1 + 10 + h / 2, w / 2, d / 2, h / 2, c); G.box(x, y, z1 + 10 + h / 2, 3, d / 2 + 1, h / 2 + 1, IC.leather); }
     // the driver's box: its boot, the seat with its cushion and back, the footboard; the rear boot; the lamps
     G.box(118, 0, 196, 22, hw - 10, 40, C); G.box(118, 0, 238, 24, hw - 6, 3, Ln);
     G.box(122, 0, 246, 20, hw - 14, 6, IC.cloth); G.box(102, 0, 268, 3, hw - 14, 20, Cd);
@@ -356,7 +356,7 @@ export function stagecoach(wreck = 0, seed = 1) {
     for (const s of [-1, 1]) G.tube([[140, s * (hw - 14), 234], [180, s * (hw - 14), 196], [190, s * (hw - 14), 186]], 2, Bl, { S: 4 });
     G.box(-122, 0, 194, 22, hw - 12, 36, C); G.box(-122, 0, 232, 24, hw - 8, 3, Ln);
     for (const s of [-1, 1]) { if (wreck && s > 0) continue; G.tube([[96, s * (hw - 2), 236], [112, s * (hw + 8), 240]], 1.6, Bl, { S: 4 }); G.lathe([[0, 0], [6, 2], [7, 18], [5, 22], [0, 26]], (k) => (k === 2 ? IC.ember : Bl), 6, [116, s * (hw + 10), 228]); }
-    if (!wreck) { G.tube([[fx + 8, 0, fr - 4], [fx + 140, 0, 34], [fx + 260, 0, 6]], 4.5, IC.oakD, { S: 5 }); G.box(fx + 6, 0, fr + 6, 5, 70, 4, IC.oakD); for (const s of [-1, 1]) G.tube([[fx + 6, s * 66, fr + 6], [fx + 40, s * 70, fr - 10]], 2.4, IC.oakD, { S: 4 }); }
+    if (!wreck && !bare) { G.tube([[fx + 8, 0, fr - 4], [fx + 140, 0, 34], [fx + 260, 0, 6]], 4.5, IC.oakD, { S: 5 }); G.box(fx + 6, 0, fr + 6, 5, 70, 4, IC.oakD); for (const s of [-1, 1]) G.tube([[fx + 6, s * 66, fr + 6], [fx + 40, s * 70, fr - 10]], 2.4, IC.oakD, { S: 4 }); }
     if (wreck) G.place(0, { roll: -90, z: hw + 2 });
   })];
 }
