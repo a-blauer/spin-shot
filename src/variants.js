@@ -46,7 +46,7 @@ export const VARIANTS = {
         { id: 'pierceI', name: 'Needle Rounds', text: 'No element: your shots go through 3 more enemies and hit 15% harder.', sym: S('<path d="M2 12h20M18 8l4 4-4 4"/>') + '<circle cx="8" cy="12" r="2.6"/><circle cx="14" cy="12" r="2.6"/>' },
       ],
       alts: [
-        { id: 'lasting', name: 'Lasting Charge', text: 'Imbue lasts 10 seconds longer.', sym: '<rect x="4" y="5" width="7" height="14" rx="1.5"/><rect x="13" y="9" width="7" height="10" rx="1.5" opacity=".55"/>' },
+        { id: 'lasting', name: 'Lasting Charge', text: 'Imbue lasts 5 seconds longer.', sym: '<rect x="4" y="5" width="7" height="14" rx="1.5"/><rect x="13" y="9" width="7" height="10" rx="1.5" opacity=".55"/>' },
         { id: 'arcI', name: 'Arcing Rounds', text: 'While imbued, hits arc to one more enemy for 30% of their damage.', sym: '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/>' + S('<path d="M7 15l3-4 2 2 3-4"/>') },
       ] },
     { key: '4', name: 'Dual Wield', spell: 'dualwield', at: 8,

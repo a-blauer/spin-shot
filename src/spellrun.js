@@ -569,8 +569,8 @@ FX.sentry = {   // NOTES 157: Twin Sentries, Mortar Sentry; Tesla Coil (zaps the
 const elCol = (el) => hexRGB(parseInt(GUN_ELEM[el].hex.slice(1), 16));
 FX.imbue = {
   go(I) {
-    // (NOTES 437) for 20 seconds: a random element on whatever gun you hold (one it has not got already, if there is one), or what the version you picked does instead
-    const P = I.P, S = P.slot; if (!S || S.def < 0) return 'NO GUN'; const v = P.vari('3'), T = IMBUE.T + (P.alt('lasting') ? 10 : 0), k = Math.max(0.5, 1 + P.spellBonus() + (P.stat('ImbueBonus') || 0));
+    // (NOTES 437, 440) for 10 seconds: a random element on whatever gun you hold (one it has not got already, if there is one), or what the version you picked does instead
+    const P = I.P, S = P.slot; if (!S || S.def < 0) return 'NO GUN'; const v = P.vari('3'), T = IMBUE.T + (P.alt('lasting') ? IMBUE.more : 0), k = Math.max(0.5, 1 + P.spellBonus() + (P.stat('ImbueBonus') || 0));
     let el = null; if (!v) { if (P.imbue) { P.imbue = null; P.recompute(); } const free = ELEMENTS.filter((e) => !(P.modEl && P.modEl[e])), L = free.length ? free : ELEMENTS; el = L[Math.floor(Math.random() * L.length)]; }
     P.imbue = { el, k }; P.recompute(); I.buff('imbue', T); const E = el && GUN_ELEM[el], c = E ? elCol(el) : v === 'boomI' ? [1, 0.62, 0.3] : [0.75, 0.9, 1];
     I.G.banner(E ? `IMBUED: ${E.name.toUpperCase()}` : v === 'boomI' ? 'BLASTING ROUNDS' : 'NEEDLE ROUNDS', c, 1.6); P.play('S_Energy', 0.9, 0.8); if (el) P.play({ fire: 'S_Flame', ice: 'S_Frost', blood: 'S_Splat', shock: 'S_Zap' }[el], 0.5, 1.1);

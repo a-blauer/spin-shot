@@ -3776,3 +3776,6 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 ## 439. Old Oak Woods: earthquakes
 - The user: the oaks are good; instead of the phase where they grow back and fall, earthquakes on the ground to avoid.
 - rules_quake.js: a rift is a jagged crack in a red strip that fills in 1.45 s (nightmare 1.2) and bursts: slabs of earth heave up along it, whoever stands on it takes 1.5 times a mishap and is thrown, the horde too. Off the ground when it bursts, it misses you. Four patterns (one, two crossing, four in a row with lanes between, five out of one point), every 2.15 s, later 1.75 s, for 23 s. The oaks keep their own 34 s to grow back.
+
+## 440. Imbue: 10 seconds
+- The user: 20 seconds is a bit much. IMBUE.T 10; Lasting Charge adds 5 (it was 10, which would have made it 20 again). Nothing else about it changed.
