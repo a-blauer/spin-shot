@@ -1475,7 +1475,7 @@ function shadeCorners(root) {
       const s = (1 - 0.58 * ss(0.12, 0.5, at(near, a[j] + qx * d1, a[j + 1] + qy * d1, a[j + 2] + qz * d1))) * (1 - 0.45 * ss(0.05, 0.3, at(wide, a[j] + qx * d2, a[j + 1] + qy * d2, a[j + 2] + qz * d2)));
       K[j] *= 0.5 + 0.5 * s; K[j + 1] *= 0.42 + 0.58 * s; K[j + 2] *= 0.44 + 0.56 * s; } m.geometry.attributes.color.needsUpdate = true; }
 }
-export function compactCharacter(root) {
+export function compactCharacter(root, plain = false) {   // plain: no coarser copies made (what comes next makes its own, NOTES 415)
   const T0 = performance.now();
   const R = root.userData.rig || {}, keep = new Set(Object.values(R).filter((o) => o && o.isMesh)), groups = [];
   root.traverse((o) => { if (!o.isMesh && o.children.some((c) => c.isMesh)) groups.push(o); });
@@ -1511,7 +1511,7 @@ export function compactCharacter(root) {
         vo += P.count;
       }
       const geo2 = new THREE.BufferGeometry(); geo2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo2.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo2.setIndex(new THREE.BufferAttribute(idx, 1));
-      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; if (ni > 1500) { lodGeo(geo2, GNOME_LOD); mesh.onBeforeRender = lodPick; } mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
+      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; if (ni > 1500 && !plain) { lodGeo(geo2, GNOME_LOD); mesh.onBeforeRender = lodPick; } mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
       for (const m of L) g.remove(m); g.add(mesh);
     }
   }

@@ -106,11 +106,11 @@ export function mooring(len = 70, drop = 22) {
 // sparks above. r the fire's radius, h its height.
 export function flames(r = 30, h = 80, seed = 1) {
   r = Math.round(r); h = Math.round(h / 2) * 2;
-  return ['vflames2|' + [r, h, seed % 4].join('|'), shape((G) => {
+  return ['vflames3|' + [r, h, seed % 4].join('|'), shape((G) => {
     const tongue = (x, y, rr, hh, lean, yaw, c0, c1) => { const k = G.n; G.lathe([[0, 0], [rr, hh * 0.14], [rr * 0.86, hh * 0.4], [rr * 0.42, hh * 0.74], [0, hh]], (i) => (i < 2 ? c0 : c1), 7); G.map(k, ([a, b, z]) => [a + Math.sin(z / hh * 3.4) * rr * 0.3, b, z]); G.place(k, { x, y, pitch: lean, yaw }); };
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283 + seed, d = r * 0.72, c = i % 2 ? 0xff6a14 : 0xff8a1a; tongue(Math.cos(a) * d, Math.sin(a) * d, r * (0.26 + rnd(i, seed) * 0.1), h * (0.5 + rnd(i, seed + 2) * 0.36), -9, (a * 180) / Math.PI, c, c); }
-    for (let i = 0; i < 4; i++) { const a = i * 1.571 + seed * 2, d = r * 0.3; tongue(Math.cos(a) * d, Math.sin(a) * d, r * 0.3, h * (0.74 + i * 0.08), -4, (a * 180) / Math.PI, 0xffa01a, 0xffa01a); }
-    tongue(0, 0, r * 0.24, h * 0.7, 0, 0, 0xffd24a, 0xffe070);
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283 + seed, d = r * 0.72, c = i % 2 ? 0xd83a08 : 0xe0500c; tongue(Math.cos(a) * d, Math.sin(a) * d, r * (0.26 + rnd(i, seed) * 0.1), h * (0.5 + rnd(i, seed + 2) * 0.36), -9, (a * 180) / Math.PI, c, c); }
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + seed * 2, d = r * 0.3; tongue(Math.cos(a) * d, Math.sin(a) * d, r * 0.3, h * (0.74 + i * 0.08), -4, (a * 180) / Math.PI, 0xf07412, 0xf07412); }
+    tongue(0, 0, r * 0.24, h * 0.7, 0, 0, 0xffae30, 0xffc450);
   })];
 }
 // ---- the village lantern, used everywhere one hangs or stands: a six-sided iron frame (a stepped foot with a drop

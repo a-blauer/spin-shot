@@ -55,7 +55,7 @@ export function cobbleSquare(r0 = 130, r1 = 640, kerb = 52) {
 // ---- a half-barrel tub of flowers: staves, two iron hoops, dark earth, a crown of blooms and leaves trailing over
 export function planter(r = 48, bloom = 0xf08aa8, seed = 1) {
   r = q(r, 4);
-  return ['vplanter|' + [r, hx(bloom), seed % 4].join('|'), shape((G) => {
+  return ['vplanter2|' + [r, hx(bloom), seed % 4].join('|'), shape((G) => {
     const R = rng(seed * 37 + r), h = r * 0.82, n = 14;
     G.surf((u, v) => { const a = u * Math.PI * 2, z = v * h, rr = r * (0.9 + 0.1 * v) + Math.sin(a * n) * 0.6; return [Math.cos(a) * rr, Math.sin(a) * rr, z]; }, 0, 1, n * 2, 0, 1, 3, (u) => (Math.floor(u * n) % 2 ? VC.wood : dark(VC.wood, 0.86)), true);
     for (const z of [h * 0.2, h * 0.78]) oring(G, [[r * (0.9 + 0.1 * z / h) + 1.2, z - 3], [r * (0.9 + 0.1 * z / h) + 1.6, z], [r * (0.9 + 0.1 * z / h) + 1.2, z + 3]], VC.iron, 24);
@@ -63,10 +63,10 @@ export function planter(r = 48, bloom = 0xf08aa8, seed = 1) {
     G.lathe([[r - 5, h - 4], [0, h - 2]], 0x3a2a1e, 20);
     for (let i = 0; i < 9; i++) { const a = R() * 6.28, d = R() * r * 0.6; G.blob(Math.cos(a) * d, Math.sin(a) * d, h + 6 + R() * 8, 14 + R() * 6, 14 + R() * 6, 9, i % 2 ? VC.leaf2 : VC.leaf, { nu: 10, nv: 6 }); }
     for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.28 + R(); G.tube([[Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, h + 4], [Math.cos(a) * (r + 8), Math.sin(a) * (r + 8), h - 6], [Math.cos(a) * (r + 6), Math.sin(a) * (r + 6), h - 30 - R() * 14]], 2.2, VC.leaf3, { S: 5 }); for (let k = 0; k < 3; k++) G.blob(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7), h - 10 - k * 9, 5, 5, 3.5, VC.leaf2, { nu: 6, nv: 4 }); }
-    for (let i = 0; i < 7; i++) {
-      const a = R() * 6.28, d = R() * r * 0.55, x = Math.cos(a) * d, y = Math.sin(a) * d, z = h + 18 + R() * 12, pr = 6 + R() * 2;
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4, d = r * (0.12 + 0.62 * Math.sqrt(i / 13)), x = Math.cos(a) * d, y = Math.sin(a) * d, z = h + 30 - d * 0.28 + R() * 8, pr = 10 + R() * 3;
       G.tube([[x, y, h + 2], [x, y, z]], 1.4, VC.leaf3, { S: 4, caps: false });
-      for (let k = 0; k < 5; k++) { const b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.62, pr * 0.34, pr * 0.1, i % 3 === 2 ? 0xfff2e0 : bloom, { nu: 6, nv: 4 }); G.place(b, { x, y, z, yaw: k * 72 + i * 13, pitch: -25 }); }
+      for (let k = 0; k < 5; k++) { const b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.6, pr * 0.42, pr * 0.16, i % 4 === 3 ? 0xfff2e0 : bloom, { nu: 5, nv: 3 }); G.place(b, { x, y, z, yaw: k * 72 + i * 13, pitch: -25 }); }
       G.blob(x, y, z + 1.5, pr * 0.3, pr * 0.3, pr * 0.22, 0xf6c43a, { nu: 6, nv: 4 });
     }
   })];
@@ -347,15 +347,15 @@ export function lecternStand() {
 // ---- a clump of flowers for a bed or a meadow: a low mound of leaves with blossoms standing over it on short stems
 export function flowerClump(r = 40, col = 0xf08aa8, col2 = 0xffffff, seed = 1) {
   r = q(r, 5);
-  return ['vfclump|' + [r, hx(col), hx(col2), seed % 4].join('|'), shape((G) => {
+  return ['vfclump2|' + [r, hx(col), hx(col2), seed % 4].join('|'), shape((G) => {
     const R = rng(seed * 23 + r);
-    for (let i = 0; i < 4; i++) { const a = R() * 6.28, d = i ? r * 0.45 : 0, s = r * (i ? 0.5 : 0.65); G.blob(Math.cos(a) * d, Math.sin(a) * d, s * 0.45, s, s * 0.9, s * 0.55, i % 2 ? VC.leaf2 : VC.leaf, { nu: 10, nv: 6 }); }
-    const n = Math.round(6 + r / 6);
+    for (let i = 0; i < 4; i++) { const a = R() * 6.28, d = i ? r * 0.45 : 0, s = r * (i ? 0.5 : 0.65); G.blob(Math.cos(a) * d, Math.sin(a) * d, s * 0.45, s, s * 0.9, s * 0.55, i % 2 ? VC.leaf2 : VC.leaf, { nu: 8, nv: 5 }); }
+    const n = Math.round(5 + r / 9);
     for (let i = 0; i < n; i++) {
-      const a = R() * 6.28, d = R() * r * 0.85, x = Math.cos(a) * d, y = Math.sin(a) * d, z = r * 0.55 + R() * r * 0.35, pr = r * (0.13 + R() * 0.05), c = R() < 0.3 ? col2 : col;
-      G.tube([[x * 0.7, y * 0.7, r * 0.3], [x, y, z]], 1.2, VC.leaf3, { S: 4, caps: false });
-      for (let k = 0; k < 5; k++) { const b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.62, pr * 0.36, pr * 0.1, c, { nu: 6, nv: 4 }); G.place(b, { x, y, z, yaw: k * 72 + i * 17, pitch: -22 }); }
-      G.blob(x, y, z + pr * 0.15, pr * 0.3, pr * 0.3, pr * 0.22, 0xf6c43a, { nu: 6, nv: 4 });
+      const a = R() * 6.28, d = R() * r * 0.85, x = Math.cos(a) * d, y = Math.sin(a) * d, z = r * 0.55 + R() * r * 0.35, pr = r * (0.18 + R() * 0.06), c = R() < 0.3 ? col2 : col;
+      G.tube([[x * 0.7, y * 0.7, r * 0.3], [x, y, z]], 1.2, VC.leaf3, { S: 3, M: 2, caps: false });
+      for (let k = 0; k < 5; k++) { const b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.6, pr * 0.42, pr * 0.16, c, { nu: 5, nv: 3 }); G.place(b, { x, y, z, yaw: k * 72 + i * 17, pitch: -22 }); }
+      G.blob(x, y, z + pr * 0.18, pr * 0.32, pr * 0.32, pr * 0.24, 0xf6c43a, { nu: 5, nv: 3 });
     }
   })];
 }

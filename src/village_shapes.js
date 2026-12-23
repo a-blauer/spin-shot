@@ -166,8 +166,9 @@ export function fence(len, col = 0xe8dcc0, h = 90) {
 // ---- a lantern post: a crooked wooden post with a hook arm and a caged lantern hanging off it (lit by the map)
 export function lanternPost(h = 300, seed = 1) {
   h = q(h);
-  return ['vlpost2|' + [h, seed % 4].join('|'), shape((G) => {
+  return ['vlpost3|' + [h, seed % 4].join('|'), shape((G) => {
     const k = ((seed % 4) - 1.5) * 6;
+    G.lathe([[19, 0], [21, 8], [16, 16], [13, 20], [11.5, 34], [9.4, 36]], (i) => (i < 3 ? VC.stoneD : VC.iron), 9);   // (NOTES 415) its foot: a stone, an iron shoe
     G.tube([[0, 0, 0], [k, 0, h * 0.5], [-k * 0.5, 0, h]], (t) => 9 - t * 2, (t, a) => (Math.sin(a * 3 + t * 30) > 0.7 ? VC.woodD : VC.wood), { S: 8 });
     G.tube([[-k * 0.5, 0, h - 10], [30, 0, h + 6], [62, 0, h - 4]], 3.5, VC.iron, { S: 6 });
     G.tube([[62, 0, h - 38], [62, 0, h - 6]], 1.2, VC.iron, { S: 4 });   // the lantern itself is the map's (village_camp.js lanternFrame), hung here
@@ -446,12 +447,12 @@ export function giantTree(h, r, seed = 1, leaf = 0x3e6a2c, mask = 0, deck = 0) {
   })];
 }
 // ---- a root that has broken the surface and arches over the path: mossy on top, bark beneath; span along X
-export function rootArch(span = 900, hgt = 420, r = 70, seed = 1) {
+export function rootArch(span = 900, hgt = 420, r = 70, seed = 1, dim = 1) {   // dim: a darker moss, for one that stands in a strong light
   span = q(span); hgt = q(hgt); r = q(r, 5);
-  return ['varch|' + [span, hgt, r, seed % 4].join('|'), shape((G) => {
+  return ['varch|' + [span, hgt, r, seed % 4, dim].join('|'), shape((G) => {
     const R = rng(seed * 29 + span), w = (R() - 0.5) * span * 0.15;
     const AP = [[-span / 2 - r, w, -40], [-span * 0.42, w * 0.5, hgt * 0.75], [0, 0, hgt], [span * 0.42, -w * 0.5, hgt * 0.75], [span / 2 + r, -w, -40]], AC = curveOf(AP), ar = (t) => r * (1.25 - 0.45 * Math.sin(t * Math.PI));
-    G.tube(AP, ar, (t, a) => (Math.cos(a) > 0.15 ? (Math.sin(t * 40) > 0.6 ? 0x7aa848 : 0x5a8a34) : 0x3a2a1e), { S: 12 });
+    G.tube(AP, ar, (t, a) => (Math.cos(a) > 0.15 ? (Math.sin(t * 40) > 0.6 ? dark(0x7aa848, dim) : dark(0x5a8a34, dim)) : 0x3a2a1e), { S: 12 });
     // moss hanging from its underside: each strand starts inside the root, on the curve the root is laid along
     for (let k = 0; k < 7; k++) { const t = 0.3 + k * 0.067, P = AC.getPointAt(t), z = P.z - ar(t) * 0.55, len = 60 + R() * 140; G.tube([[P.x, P.y, z], [P.x, P.y, z - len]], (tt) => 6 * (1 - tt * 0.7), 0x8aa860, { S: 4, caps: false }); }
   })];

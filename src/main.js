@@ -1203,10 +1203,10 @@ Net.init().then(() => { Net.tried = true; });
 // people idling and the fireflies out. A few shots, each a gentle dolly, crossfaded by the overlay's vignette.
 let titleT = 0;
 const TITLE_SHOTS = [
-  { a: [110, -3150, 230], b: [130, -2620, 245], at: [0, -300, 240] },   // over the bridge toward the arch
-  { a: [-260, -1950, 270], b: [240, -1650, 280], at: [0, -650, 200] },   // across the square
-  { a: [-560, -150, 270], b: [-640, -1150, 270], at: [-1750, -650, 180] },   // past the shops by the water
-  { a: [380, -1750, 330], b: [880, -2150, 300], at: [1500, -2700, 150] },   // down to the Training Yard
+  { a: [110, -2750, 230], b: [130, -2250, 245], at: [0, -100, 240] },   // over the bridge toward the arch
+  { a: [-150, -1350, 330], b: [140, -1050, 310], at: [0, 0, 190] },   // across the square
+  { a: [-300, -100, 270], b: [-420, -700, 270], at: [-1300, -400, 180] },   // past the shops by the water
+  { a: [300, -1250, 330], b: [650, -1750, 300], at: [1080, -2400, 150] },   // down to the Training Yard
 ];   // village coordinates [x, y, height]; 14 seconds a shot
 function titleScene() {
   if (!game || !game.villageRT) return;

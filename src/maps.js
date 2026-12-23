@@ -138,7 +138,7 @@ export const MAPS = [
     palette(P, zone) {
       // the village: a warm late afternoon, blue overhead and a golden haze on the hills
       if (typeof zone === 'string' && zone.startsWith('dest:') && destAir(P, zone.slice(5), sun)) return P;   // a destination's own air
-      if (zone === 'village') { P.sky = C(0x5c6aa8); P.fog = C(0xe0a070); P.fogStart = 1800; P.fogDensity = 0.00008; P.fogMax = 0.82; P.sun = sun(-0.82, -0.3, 0.24); P.lit.set(1.1, 0.9, 0.7, 1.04); P.shadow.set(0.42, 0.4, 0.62, 0.82); P.sprite.setRGB(1.06, 0.96, 0.86); return P; }   // golden hour: a low sun in the west, peach haze, long warm light
+      if (zone === 'village') { P.sky = C(0x5c6aa8); P.fog = C(0xe0a070); P.fogStart = 1800; P.fogDensity = 0.00008; P.fogMax = 0.82; P.sun = sun(0.52, -0.74, 0.4); P.lit.set(1.12, 0.93, 0.72, 1.05); P.shadow.set(0.66, 0.55, 0.6, 0.9); P.sprite.setRGB(1.06, 0.96, 0.86); return P; }   // golden hour (NOTES 415): a low sun behind you as you come in over the bridge, so the fronts of the town are lit; peach haze
       const z = typeof zone === "number" ? zone : 0, T = THEMES[z >= N_ROOMS ? [0, ROOT_THEME][(z - N_ROOMS) % 2] : z] || THEMES[0];
       P.sky = C(0x030406); P.fog = C(T.fog); P.fogStart = 1200; P.fogDensity = 0.00017; P.fogMax = 0.8; P.sun = sun(0.25, -0.3, 0.9);
       P.lit.set(1.04, 1.0, 0.96, 1.04); P.shadow.set(T.sh[0], T.sh[1], T.sh[2], 0.84);

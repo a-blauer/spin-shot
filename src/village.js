@@ -17,6 +17,7 @@ import { FEAT } from './data.js';
 import { Net } from './net.js';
 import { GNOME_LOOK, gnomeOf } from './town.js';
 import { Meter } from './range.js';
+import { VillageLife } from './village_life.js';
 
 // the people of the village, dressed from the same wardrobe as you
 const look = (o) => { const L = Object.assign({}, DEFAULT_LOOK, o); for (const k of Object.keys(o)) if (COSMETICS[k] && !COSMETICS[k].some((I) => I.id === o[k])) L[k] = DEFAULT_LOOK[k]; return L; };
@@ -68,14 +69,14 @@ export class Village {
     for (const E of g.enemies) E.remove = true; g.hazards.clear();
     g.world.showChunk(VILLAGE_IDX);
     g.env.noSky = false;
-    for (const p of this.people) p.root.visible = !p.need || Meta.gnomeHome(p.need); for (const I of this.uses) { I.enabled = true; I.group.visible = true; } for (const M of this.signs || []) M.visible = true; if (this.rigs) this.rigs.visible = true;
+    for (const p of this.people) p.root.visible = !p.need || Meta.gnomeHome(p.need); for (const I of this.uses) { I.enabled = true; I.group.visible = true; } for (const M of this.signs || []) M.visible = true; if (this.life) this.life.show(true); if (this.rigs) this.rigs.visible = true;
     this.spawn();
     g.vm.hidden = true;
     try { g.navRebuild(P.pos); } catch (e) { /* the village is off the rooms' walking grid: nothing walks here */ }
   }
   spawn() {
     const P = this.g.player, [sx, sy, yaw] = VSPOTS.spawn, [x, y] = this.w(sx, sy);
-    const n = this.g.net.active ? (this.g.net.role === 'client' ? 1 + Math.random() * 3 : 0) : 0, a = Math.random() * 6.28;
+    const n = this.g.net.active ? (this.g.net.role === 'client' ? 1 + Math.random() * 1.1 : 0) : 0, a = Math.random() * 6.28;
     P.pos.set(x + Math.cos(a) * 160 * n, 120, y + Math.sin(a) * 160 * n); P.vel.set(0, 0, 0); P.yaw = yaw; P.pitch = -0.04;
     if (P.dead) P.revive(); P.health = P.maxHealth;
   }
@@ -83,21 +84,23 @@ export class Village {
   leave() {
     this.rangeOut();
     const g = this.g; this.on = false; g.village = null; g.env.noSky = !!g.map.noSky;
-    for (const p of this.people) p.root.visible = false; for (const I of this.uses) { I.enabled = false; I.group.visible = false; } for (const M of this.signs || []) M.visible = false; if (this.rigs) this.rigs.visible = false;
+    for (const p of this.people) p.root.visible = false; for (const I of this.uses) { I.enabled = false; I.group.visible = false; } for (const M of this.signs || []) M.visible = false; if (this.life) this.life.show(false); if (this.rigs) this.rigs.visible = false;
     g.vm.hidden = false; if (this.mark) this.mark.visible = false;
   }
   // ---- the people and the things to use
   build() {
     const g = this.g; this.built = true;
-    const person = (key, [x, y, yaw], L, name) => {
+    const person = (key, [x, y, yaw], L, name, pose = {}) => {
       const root = buildCharacter(L), [wx, wy] = this.w(x, y); root.position.set(wx, 0, wy); root.rotation.y = yaw + Math.PI;
       if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
-      compactCharacter(root);   // (NOTES 210) ninety draw calls a villager down to about fifteen
+      compactCharacter(root, true);   // (NOTES 210) ninety draw calls a villager down to about fifteen
+      VillageLife.pose(root, pose);   // (NOTES 415) and then to three or four: a gnome who only stands needs no joints
       g.scene.add(root); const p = { key, root, name, yaw0: yaw, yaw, at: [wx, wy], t: Math.random() * 10, said: 0, need: '' }; this.people.push(p); return p;
     };
     for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records', 'mods']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
     if (FEAT.casino) for (const k of ['roulette', 'blackjack', 'dice']) person(k, VSPOTS.casino[k].npc, PEOPLE[k].look, PEOPLE[k].name);   // the casino is closed (NOTES 110)
     VSPOTS.folk.forEach((f, i) => person('folk', f, FOLK[i % FOLK.length], ''));
+    this.life = new VillageLife(this, VSPOTS, person, look);   // (NOTES 415) the stallkeepers, the walkers, the children and the animals
     // a thing to use: a prompt within reach, and E opens its window
     const use = (kind, [x, y], prompt, arg, r = 210, can = null) => {
       const [wx, wy] = this.w(x, y), I = new Interactable(g, 'Quest', V(wx, wy, 0), 0, 0, -1, '', V(100, 100, 100));
@@ -147,8 +150,10 @@ export class Village {
     this.tickRange(dt);
     if (this.gate) tickPortal(this.gate, g, dt);
     // people: an easy idle; they turn to face you when you come near, and say hello once in a while
+    if (this.life) this.life.tick(dt);
     for (const p of this.people) {
-      p.t += dt; const dx = P.pos.x - p.at[0], dz = P.pos.z - p.at[1], d = Math.hypot(dx, dz);
+      if (p.life && (p.life.walk || p.life.kid || p.life.sit)) continue;   // village_life.js moves these
+      if (!p.life) p.t += dt; const dx = P.pos.x - p.at[0], dz = P.pos.z - p.at[1], d = Math.hypot(dx, dz);
       const want = d < 520 ? Math.atan2(-dx, -dz) : p.yaw0;   // a yaw faces (-sin, -cos): toward you
       let dy = ((want - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; p.yaw += dy * Math.min(1, dt * 4);
       p.root.rotation.y = p.yaw + Math.PI;
@@ -170,6 +175,7 @@ export class Village {
     this.sm = (this.sm || 0) + dt * 5;
     while (this.sm >= 1) { this.sm -= 1; for (const [x0, y0, z] of VSPOTS.smoke) { if (Math.random() < 0.55) continue; const [x, y] = this.w(x0, y0); g.fx.add({ pos: new THREE.Vector3(x + (Math.random() - 0.5) * 20, z, y + (Math.random() - 0.5) * 20), vel: new THREE.Vector3(18 + Math.random() * 14, 55 + Math.random() * 25, 6), drag: 0.25, life: 4 + Math.random() * 2, size0: 36, size1: 150, c0: [0.86, 0.84, 0.82, 0.32], c1: [0.9, 0.88, 0.86, 0], tex: 'FX_Smoke', kind: 'fx' }); } }
     { const [fx, fy] = this.w(VSPOTS.fire[0], VSPOTS.fire[1]); this.fl = (this.fl || 0) + dt * 30;
+      if (Math.random() < dt * 5) g.fx.add({ pos: new THREE.Vector3(fx + (Math.random() - 0.5) * 30, 150, fy + (Math.random() - 0.5) * 30), vel: new THREE.Vector3(6, 40 + Math.random() * 20, 0), drag: 0.3, life: 1.8, size0: 16, size1: 64, c0: [0.95, 0.93, 0.9, 0.26], c1: [1, 1, 1, 0], tex: 'FX_Smoke', kind: 'fx' });   // the pot steams
       while (this.fl >= 1) { this.fl -= 1; const a = Math.random() * 6.28, r = Math.random() * 26; g.fx.add({ pos: new THREE.Vector3(fx + Math.cos(a) * r, 22, fy + Math.sin(a) * r), vel: new THREE.Vector3((Math.random() - 0.5) * 20, 90 + Math.random() * 70, (Math.random() - 0.5) * 20), drag: 0.6, life: 0.5 + Math.random() * 0.4, size0: 34 + Math.random() * 20, size1: 6, c0: [1, 0.72, 0.3, 0.95], c1: [1, 0.3, 0.08, 0], tex: 'FX_Flame', kind: 'add', glow: 1.6 }); if (Math.random() < 0.12) g.fx.add({ pos: new THREE.Vector3(fx, 40, fy), vel: new THREE.Vector3((Math.random() - 0.5) * 60, 150 + Math.random() * 120, (Math.random() - 0.5) * 60), drag: 0.3, life: 1.4, size0: 5, size1: 2, c0: [1, 0.8, 0.4, 1], c1: [1, 0.4, 0.1, 0], tex: 'FX_Glow', kind: 'add', glow: 2 }); } }
     // the casino hums when you are near it
     if (FEAT.casino && g.audio && g.audio.loop) { const [cx, cy] = this.w(VSPOTS.casino.c[0], VSPOTS.casino.c[1]), d = Math.hypot(P.pos.x - cx, P.pos.z - cy); g.audio.loop('S_AmbCasino', Math.max(0, Math.min(0.35, (2600 - d) / 3000))); }

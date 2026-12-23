@@ -3607,3 +3607,15 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - A raft on its way (9 creatures' health) and a coach on the road (5) can now be shot to pieces.
 - The progress bar no longer counts creatures a rule added (the risen, the burst): it ran ahead at the Catacombs and Sporefall.
 - Tests: `piece.py OUT lv,lv` stills of each set piece; `goalrun.py lv,lv rate` a whole level played by itself; `coop_piece.py lv`.
+
+## 415. Thimblewick rebuilt: close, warm and lived in
+- The user: the town needed a better layout, better models and a cozy feel (part of the 22 December list).
+- Layout (map_village.js): everything stands round one cobbled square. The gate is 1,800 from the hearth (was 2,600), the Jeweler 1,030 (2,190), home 1,300 (2,100), the Lectern 1,540 (2,100), the Mycelarium's door 1,100. From where you arrive to the Way Down is 4,360 (5,300). The Mycelarium is 800 across its radius (was 1,150). The Firing Range moved 750 east and its road starts at the square. `EDGE` holds the walls; `VSIZE` is only the zone now.
+- The hearth is in the middle of the square (the campfire's old place is gone), with four logs, eight lamp posts and strings of lanterns round the edge and across. The well stands on home's lawn.
+- New models, village_cozy.js: `burrow` (two homes dug into turf, round doors), `inn` (the Tipsy Toadstool: two floors, balcony, dormers), `stall` (0 bread, 1 fruit and roots, 2 cheese and honey, 3 flowers), `stoneBridge` (walked on `SolidRot` slabs from `bridgeZ`), `cobbleLane`, `lowWall`, `bower`, `mushTable`, `capLamp`, `mugSign`, `jewelWall` and `jewelBox`. Windows are lit (`shroomGlow`, `burrowGlow`, `innGlow`).
+- The Jeweler's stall had a rack of rifles, a revolver, a shell box, powder kegs and a target left over from the forge: now shelves of stones, rings and chains, scales and a casket. A mid-line `//` comment had also been swallowing the lantern and the light on that counter.
+- People, village_life.js: three stallkeepers, three sitting at the hearth, two at the inn, two out walking (`ROUNDS`), two children running round the square, five hens, a duck with three ducklings, a sleeping cat, the post snail, butterflies. Walkers stop and look at you when you are in the way.
+- Light: the sun is behind you as you come in (0.52, -0.74, 0.4), so shop fronts are lit; shade is a warm plum (`VSHADE`), not violet. Lantern and window colours were washing out to white and are deeper.
+- Cost: `fuse` draws each of the townsfolk in 3 to 7 pieces instead of 11 to 17 and thins them; shadows use gnomes two steps coarser (lod.js). The busiest view is 1.31M triangles and 367 draws without shadows, against 1.28M and 378 before, with thirteen more gnomes in it. Building the extra gnomes adds about 1.2 s to loading on the test machine (no graphics card, two cores).
+- Checks: no floating pieces (vs/frun.py), every station walked to (town_walk.py), the walkers' rounds clear of solid things (town_rounds.py), range on and off, leave and come back, regression. town.py OUT @views.json takes stills; town_cost.py lists what a view costs.
+- Not checked: real frame rate, sound, a co-op party in the new town.

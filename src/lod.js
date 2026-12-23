@@ -26,4 +26,4 @@ export function lodGeo(geo, steps) {
 const W = new THREE.Vector3();
 // picks the list just before each draw. near: how far the nearest part of it is from its middle
 export function lodPick(R, S, cam, geo) { const L = geo.userData.lod; if (!L) return; if (Eye.R && R !== Eye.R) { geo.setDrawRange(0, L[0][2]); return; }   // a menu's own picture: as fine as it gets
-  const c = this.isInstancedMesh ? this.boundingSphere.center : W.setFromMatrixPosition(this.matrixWorld); const d = Math.max(0, c.distanceTo(Eye.p) - (this.isInstancedMesh ? this.boundingSphere.radius : 0)) * Eye.k; let j = 0; for (let i = 1; i < L.length; i++) if (d >= L[i][0]) j = i; geo.setDrawRange(L[j][1], L[j][2]); }
+  const c = this.isInstancedMesh ? this.boundingSphere.center : W.setFromMatrixPosition(this.matrixWorld); const d = Math.max(0, c.distanceTo(Eye.p) - (this.isInstancedMesh ? this.boundingSphere.radius : 0)) * Eye.k; let j = 0; for (let i = 1; i < L.length; i++) if (d >= L[i][0]) j = i; if (cam.isOrthographicCamera) j = Math.min(L.length - 1, j + 2);   /* (NOTES 415) the sun's own look at it, for shadows: two steps coarser is plenty */ geo.setDrawRange(L[j][1], L[j][2]); }
