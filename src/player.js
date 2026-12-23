@@ -9,6 +9,7 @@ import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } fr
 import { Spellbook, castThing } from './spellrun.js';
 import { thing } from './pickup3d.js';
 import { CLASS_SPELLS } from './spells.js';
+import { GUN_CAP, gunChance, gunsLeft } from './gun_drops.js';
 import { jewelChance, rollJewel, jewelName, levelJewels, JEWEL_CAP, JEWEL_REST } from './jewels.js';
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
@@ -29,6 +30,7 @@ import {
 } from './data.js';
 
 const WalkSpeed = 840, SprintMult = 1, GroundJumpZ = 820, AirJumpZ = 760, DashSpeed = 2500, DashDuration = 0.16;
+const BJ = { up: 1130, side: 900, cost: 0.08, top: 0.64, again: 5, hurt: 1.3 };   // (NOTES 429) blast jumps: player.blastJump
 const GrappleRange = 4500, GrappleSpeed = 2700, BaseGravity = 1.6;
 const RADIUS = 38, HALF = 90;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -38,6 +40,7 @@ import { gunFeel } from './guns.js';
 import { touchOf, CLIMB } from './feel.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
+import { warmGun } from './entities.js';
 import { mkCollect } from './netmesh.js';
 import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIndex, pressIndex, reactionFor, FAM, FAMILIES, ELEM, ELEMS, RANK_NAME, MAX_LV, LV_XP, EVO_MARK, favOf, hasElement, ELEMENTS } from './cores.js';
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
@@ -509,6 +512,7 @@ export class Player {
     this.tickAbility(dt);
     this.fxRecOff(fxRec, dt);
     if (this.grounded && this.rjAir) { this.rjAir = false; this.rjShots = 0; }   // (NOTES 358) Boomtown: the 2 rockets in the air come back the moment you touch the ground
+    if (!this.gunAsk && this.game.descent && this.game.descent.level && !(this.game.village && this.game.village.on)) { this.gunAsk = true; if (!this.game.range) this.gunReady(); }   // the first moment of a level
     this.tickMelee(dt, menu);
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
     if (In.next) this.cycleWeapon(1);
@@ -1640,6 +1644,7 @@ export class Player {
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'DEFLECTED', [0.75, 0.85, 1], 1); return;
     }
     if (this.keyId === 'k_glass') amount *= 1.35;   // (NOTES 260) Glass Cannon
+    if (this.rjAir && !this.grounded) amount *= BJ.hurt;   // (NOTES 429) thrown by your own blast: an easy target until you land
     amount *= diff().dmg;   // difficulty: everything that hurts you is scaled here, once
     if (this.spells) amount *= this.spells.taken();   // Stone Skin, Battle Cry
     buildHurt(this, source, amount);
@@ -2313,9 +2318,24 @@ export class Player {
       const to = this.pos.clone().sub(at);
       if (to.length() < radius * 1.1) {
         const s = 1 - clamp(to.length() / (radius * 1.1), 0, 1);
-        const k = (this.shotCtx && this.shotCtx.sig && this.shotCtx.sig.selfLaunch) || 1; if (k > 1 && !this.rjAir) { this.rjAir = true; this.rjShots = 0; }   /* (NOTES 350) Boomtown's 2 rockets in the air start counting */ this.launch(to.normalize().multiplyScalar(1300 * s * k).add(V3(0, 700 * s * k, 0)), false, false);
+this.blastJump(to, s);
       }
     }
+  }
+  // (NOTES 429) thrown by your own rocket or stick. to: from the blast to you, near: 0 to 1. The throw is set, not added up, so
+  // blasts do not stack into the sky: about 4 m (a jump is 2 m), a little more with the evolved Boomtown; it was 8 m, and 18 m.
+  // It costs health, straight off (never the last point), stops your healing over time, and every launch inside 5 seconds of the
+  // last costs double. Until you land you take 30% more damage (receiveDamage).
+  blastCost() { const sg = this.slot.def >= 0 ? sigOf(this.W) : null, n = this.game.time - (this.bjAt || -99) < BJ.again ? this.bjN || 0 : 0; return this.maxHealth * Math.min(BJ.top, BJ.cost * Math.pow(2, n)) * ((sg && sg.launchCost) || 1); }
+  blastJump(to, near) {
+    const G = this.game, T = G.time, sg = this.shotCtx && this.shotCtx.sig, s = Math.min(1, near * 1.3), d = to.clone().normalize(), up = BJ.up * ((sg && sg.selfLaunch) || 1) * s * (0.7 + 0.3 * Math.max(0, d.y)) * (this.rjAir ? 0.75 : 1);
+    this.vel.x += d.x * BJ.side * s; this.vel.z += d.z * BJ.side * s; const h = Math.hypot(this.vel.x, this.vel.z); if (h > 1900) { this.vel.x *= 1900 / h; this.vel.z *= 1900 / h; }
+    this.launch(V3(this.vel.x, Math.max(this.vel.y, up), this.vel.z), true, true);
+    if (!this.rjAir) { this.rjAir = true; this.rjShots = 0; }   // (NOTES 350) Boomtown's 2 rockets in the air start counting
+    if (s < 0.25 || this.game.godMode) return;
+    const c = Math.min(this.health - 1, this.blastCost() * s * (0.7 + 0.3 * Math.max(0, d.y))); this.bjN = T - (this.bjAt || -99) < BJ.again ? (this.bjN || 0) + 1 : 1; this.bjAt = T; this.sinceDamage = 0;
+    if (c > 0) { this.health -= c; this.hurtFlash = Math.min(1, this.hurtFlash + 0.2 + 1.2 * c / this.maxHealth); this.play('S_Hurt', 0.6, 1.1, 0.08); G.hud.floater(this.eye().add(this.forward().setY(0).normalize().multiplyScalar(150)).add(V3(0, -20, 0)), `-${Math.max(1, Math.round(c))} HEALTH`, [1, 0.4, 0.3], 1); }
+    G.tip('blastJump', 'Your own blast throws you, and it costs health. Launch again within 5 seconds and it costs twice as much. In the air you take 30% more damage.');
   }
   findNearestEnemy(from, radius, exclude) {
     let best = null, bd = radius * radius;
@@ -3014,6 +3034,8 @@ export class Player {
     const D = this.game.descent; if (!D || !D.level || this.guarDone || this.game.range) return;
     this.guarDone = true; grantLoot(this, this.guarPick());
   }
+  // (NOTES 430) the gun this level would drop, chosen and built while it loads
+  gunReady() { const L = gunsLeft(); this.gunNext = L[Math.floor(Math.random() * L.length)]; if (this.gunNext) warmGun(this.game, this.gunNext); }
   sporeDrop(E) {
     if (E.noPay) return;   // (NOTES 377) got up a second time, or a piece of one that has paid already
     const D = this.game.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : this.game.round || 1;   // (NOTES 283) a hard mode pays at its own power
@@ -3052,6 +3074,11 @@ export class Player {
       this.jwRest = (this.jwRest || 0) - 1; const more = E.isBoss || ((this.jwN || 0) < (D && D.endless ? 1e9 : JEWEL_CAP) && this.jwRest <= 0);   // (NOTES 422)
       if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it and it goes on your finger. Rings and earrings give health, armor, shield and other bonuses.'); }
       else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', Math.random, lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); drop({ kind: 'jewel', it, name: jewelName(it) }); } }
+    // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level
+    if (D && D.level && (this.gunN || 0) < GUN_CAP && roll(gunChance(E))) {
+      const pend = (this.gunPend = this.gunPend || new Set()), L = gunsLeft(pend);
+      if (L.length) { const name = L.includes(this.gunNext) ? this.gunNext : L[Math.floor(Math.random() * L.length)]; pend.add(name); this.gunN = (this.gunN || 0) + 1; drop({ kind: 'gun', id: name, name }); this.play('S_LevelUp', 0.55, 0.8); this.game.hud.toast('A gun dropped!', '#ffcf4a'); }
+    }
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
     if (D && D.level && roll(cosChance(E))) {
       const pend = (this.cosPend = this.cosPend || new Set()), L = cosDropPool(D.level.key).filter((k) => { const [sl, id] = k.split(':'); return !Meta.cosOwned(sl, id) && !pend.has(k); });

@@ -3707,3 +3707,17 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - Texts put right: a class takes its balls at the Training Yard, not at the Mutation Bench (the pickup and the first-ball tip said the bench).
 - Drop chances unchanged.
 - Checked by using balls through the real menus: gun 1 -> 3+14/53 -> 7+50/93 -> 12+176/186; gun 24+400 -> 25+154; class 1 -> 1+100 -> 1+400 -> 3+50/700. Regression clean.
+
+## 429. Blast jumps: lower, and they cost you
+- The user: the explosive guns throw you too high, and there is not enough risk in the air, so it is too easy to do it over and over. Measured before: Boomtown 8 m, evolved 18 m (a jump is 2 m), for no health, back to back.
+- player.blastJump (from explodeAt): the throw is set, not added to what you had, so blasts do not stack. Boomtown 3.9 m, evolved 5.2 m (selfLaunch 1.15, was 1.5), Dynamite Dan (evolved) about 2 to 4 m. A blast in mid-air throws three quarters as high.
+- Each launch costs 8% of max health, straight off (never the last point), and stops your healing over time; each one within 5 seconds of the last costs double, up to 64%. The evolved Boomtown pays half. Five in a row: 150 health to 1 (evolved: to 12).
+- Thrown by your own blast you take 30% more damage until you land. `NEXT LAUNCH  -24 HEALTH` shows for the 5 seconds; a tip says it all the first time. The two rockets in the air after a rocket jump stay (350).
+- Only rockets, and Dynamite Dan's sticks once evolved, throw you now (the Will-o'-Wisp and Fan of Knives did too, against 248).
+
+## 430. Guns are found on levels
+- The user: unlockable guns should be a very low drop chance instead of challenge prizes; at most 2 a level, and rare enough that a level often gives none.
+- gun_drops.js: any level, any gun you do not have. Boss 12%, champion 2.8%, elite 0.2%, ordinary 0.015%, swarm 0.005%, scaled like the other drops. By kills measured on levels 3, 8 and 13 (gunrate.py): 0.30, 0.37 and 0.42 a level, plus a boss's 0.12, so about one level in three. GUN_CAP 2. Each player rolls their own kills.
+- The gun itself lies there turning in a gold column (built while the level loads, so it does not catch), a wide card with its picture when you take it, first on the level-clear screen, a New mark in the loadout until you pick it.
+- Ranks and challenges hold no guns: an XP ball where one was. A save keeps every gun it had, and gets any it had earned and not collected.
+- Records: "At the Forge" is gone. Guns are Yours, Still to find, and Legendary guns (won in hard mode).

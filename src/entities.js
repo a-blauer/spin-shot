@@ -13,6 +13,16 @@ import { XPB } from './mods.js';
 import { xpBall } from './pickup3d.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
 
+// (NOTES 430) a gun lying on the ground: its own model, one unit long, about its middle
+const ICONS = new Map();   // built while the level loads (warmGun), so a drop does not catch
+export const warmGun = (G, name) => { const def = G.data.weapons.findIndex((w) => w.name === name); if (def < 0) return; if (!ICONS.has(def)) ICONS.set(def, gunIcon(G, def)); try { if (G.gunThumb) G.gunThumb(name); } catch (e) { /* no picture */ } };
+function gunIcon(G, def) {
+  if (ICONS.has(def)) { const m = ICONS.get(def); ICONS.delete(def); return m; }
+  const p = new THREE.Group();
+  try { const g = G.vm.constructor.displayModel(G, def, 0), b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), k = 1 / Math.max(s.x, s.y, s.z, 1), w = new THREE.Group(); w.add(g); w.scale.setScalar(k); w.position.copy(c).multiplyScalar(-k); p.add(w); } catch (e) { /* the light alone */ }
+  return p;
+}
+
 const matCache = new Map();
 function mat(rgb, glow) {
   const key = rgb.join(',') + '|' + glow;
@@ -119,7 +129,7 @@ export class Projectiles {
         G.audio.playAt('S_Splat', at, 0.8);
         if (G.player.pos.distanceTo(at) < P.splash + 40) G.player.receiveDamage(P.damage, P, false, P.slow, P.slow > 0 ? 2 : 0);
       } else if (P.gtype != null) G.player.grenadeBlast(P.gtype, at, P);
-      else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const dan = P.sx && P.sx.W && (P.sx.W.legendOf || P.sx.W.name) === 'Dynamite Dan', jump = !dan || !!(P.sx.sig && P.sx.sig.blastJump);   /* (NOTES 248) Dynamite Dan's sticks throw you only once it is evolved */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
+      else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const wn = P.sx && P.sx.W ? P.sx.W.legendOf || P.sx.W.name : '', jump = wn === 'Boomtown' || wn === 'Fireworks Finale' || !!(P.sx && P.sx.sig && P.sx.sig.blastJump);   /* (NOTES 248, 429) rockets throw you, Dynamite Dan's sticks only once it is evolved, and nothing else does */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
     } else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
     this.scene.remove(P.group);
   }
@@ -331,6 +341,7 @@ export class Pickups {
     if (nade) { K.color = lin(...nade.color); K.size = 64; K.spr = null; K.icon = thing(amount > 5 ? 0 : amount); this.scene.add(K.icon); }   // just the grenade, in its own colour: no words (NOTES 143)
     if (type === 'Ammo') { K.spr = null; K.size = 58; K.icon = thing('ammo'); this.scene.add(K.icon); }   // (NOTES 374) a tin of rounds
     if (loot && amount.kind === 'xp') { this.scene.remove(K.icon); K.icon = xpBall(amount.id); K.size = XPB[amount.id].size; K.solid = true; this.scene.add(K.icon); }   // (NOTES 388) a glass marble with a star alight in it
+    if (loot && amount.kind === 'gun') { const at = G.data.weapons.findIndex((w) => w.name === amount.id); this.scene.remove(K.icon); K.icon = gunIcon(G, at); K.size = 150; K.solid = true; K.big = true; this.scene.add(K.icon); }   // (NOTES 430) the gun itself, turning in a wide gold light
     if (loot && amount.kind === 'shard') { K.icon && this.scene.remove(K.icon); K.icon = thing('shard'); K.solid = true; this.scene.add(K.icon); }
     if (power) {
       const c = K.color;
@@ -367,8 +378,8 @@ export class Pickups {
       const a = K.age * 150 * Math.PI / 180;
       r.set(Math.cos(a), 0, -Math.sin(a));
       if (K.spr) sprB.pushBasis(K.spr, K.pos, r, UP, K.size, K.size, 1, 1, 1, 1, 0, 0, 0.35);
-      if (K.loot) addB.pushBasis(glow, V3(K.pos.x, K.pos.y + 260, K.pos.z), Cam.right, UP, 60, 760, K.color[0], K.color[1], K.color[2], 0.45, 0, 0, 1.8);   // the column, to find it from across the field
-      { const gs = K.icon ? 2 : 3; addB.pushBasis(glow, K.pos, Cam.right, Cam.up, K.size * gs, K.size * gs, K.color[0], K.color[1], K.color[2], K.icon ? 0.35 : 0.8, 0, 0, 1.8); }   // a grenade's glow stays soft so the grenade shows through it
+      if (K.loot) addB.pushBasis(glow, V3(K.pos.x, K.pos.y + 260, K.pos.z), Cam.right, UP, K.big ? 84 : 60, K.big ? 1100 : 760, K.color[0], K.color[1], K.color[2], K.big ? 0.32 : 0.45, 0, 0, 1.8);   // the column, to find it from across the field
+      { const gs = K.icon ? 2 : 3; addB.pushBasis(glow, K.pos, Cam.right, Cam.up, K.size * gs, K.size * gs, K.color[0], K.color[1], K.color[2], K.big ? 0.07 : K.icon ? 0.35 : 0.8, 0, 0, 1.8); }   // a grenade's glow stays soft so the grenade shows through it
     }
   }
   // leaving the level: whatever loot is still lying about is yours anyway

@@ -25,6 +25,8 @@ const front = (p) => p.eye().add(p.forward().multiplyScalar(150));
 const RJ_SHOTS = 2;
 const rjCan = (p) => { if (p.grounded) { p.rjAir = false; p.rjShots = 0; } if (!p.rjAir || p.rjShots < RJ_SHOTS) return true;
   if (p.game.time > (p.rjSayT || 0)) { p.rjSayT = p.game.time + 1.2; say(p, front(p), 'LAND TO FIRE AGAIN', [1, 0.6, 0.3], 0.95); p.play('S_Dry', 0.5); } return false; };
+// (NOTES 429) on the ground soon after a blast jump: what the next one costs
+const bjHud = (p) => (p.game.time - (p.bjAt || -99) < 5 ? [`NEXT LAUNCH  -${Math.round(p.blastCost())} HEALTH`, '#ff7a5a'] : null);
 const later = (p, t, fn) => { (p.sgQ || (p.sgQ = [])).push({ t, fn }); };
 const mark = (G, E, amt, time) => { const cur = E.markUntil > G.time ? E.markAmt || 0 : 0; E.markAmt = Math.max(cur, amt); E.markUntil = Math.max(E.markUntil || 0, G.time + time); };
 const dist = (p, E) => E.pos.distanceTo(p.pos);
@@ -215,8 +217,8 @@ export const SIG = {
     // (NOTES 248) was Chain Reaction (kills dropped lit sticks). Being thrown by your own stick used to work for anyone
     // holding the gun; it is now what evolving it gives you, and nothing else throws you (entities.js)
     name: 'Blast Jump', short: 'Your own sticks launch you into the air. Projectile Speed shortens the fuse.',
-    text: 'A stick that explodes near you launches you up and away from it. Right click detonates all your sticks. Projectile Speed shortens the fuse, down to half. This gun cannot aim down sights.',
-    blastJump: true,
+    text: 'A stick that explodes near you launches you up and away from it, for some of your health. Right click detonates all your sticks. Projectile Speed shortens the fuse, down to half. This gun cannot aim down sights.',
+    blastJump: true, hud: (p) => bjHud(p),
     fuse: (p) => Math.max(0.7, 1.4 / (1 + Math.max(0, p.stat('ProjSpeed')))),   // (NOTES 259) Projectile Speed shortens the fuse
     aimKey(p, S) {
       const G = p.game; let n = 0;
@@ -226,13 +228,13 @@ export const SIG = {
     play: 'Drop a stick at your feet and set it off with right click to fly. Hit something point blank to be thrown back from it.', fav: ['Blast Cap', 'Heavy Rounds', 'Spring Step'], aff: { ExplosionRadius: 1.5 },
   },
   Boomtown: {
-    name: 'Death From Above', short: 'In the air: a bigger blast. Projectile Size makes it bigger still. Your rockets launch you further. 2 rockets after a rocket jump, then land.',
-    text: 'While airborne, rockets have a 30% wider blast, up to 60% with Projectile Size. Your own blasts do not hurt you and launch you 50% further. Once a blast throws you into the air, you can fire 2 rockets before you land.',
-    play: 'Fire at your feet to fly, then shoot down. Extra jumps keep you in the air longer.', fav: ['Spring Step', 'Heavy Rounds', 'Quick Hands'], aff: { ExplosionRadius: 1.5, AirDamage: 1.5 }, selfLaunch: 1.5,
+    name: 'Death From Above', short: 'In the air: a bigger blast. Projectile Size makes it bigger still. Your rockets throw you higher for half the health. 2 rockets after a rocket jump, then land.',
+    text: 'While airborne, rockets have a 30% wider blast, up to 60% with Projectile Size. Your own blasts throw you a little higher and cost half the health. Once a blast throws you into the air, you can fire 2 rockets before you land.',
+    play: 'Fire at your feet to fly, then shoot down. Extra jumps keep you in the air longer.', fav: ['Spring Step', 'Heavy Rounds', 'Quick Hands'], aff: { ExplosionRadius: 1.5, AirDamage: 1.5 }, selfLaunch: 1.15, launchCost: 0.5,
     shot(p, S, W, g, C) { if (!p.grounded && p.rjAir) p.rjShots = (p.rjShots || 0) + 1;
       if (!p.grounded) { C.splashMul =   /* (NOTES 348) no damage bonus in the air now (was x1.8); the bigger blast and the launch stay */ 1.3 + 0.5 * Math.min(0.6, Math.max(0, p.stat('ProjSize'))); if (p.game.time > (g.sayT || 0)) { g.sayT = p.game.time + 2; say(p, front(p), 'DEATH FROM ABOVE', [1, 0.6, 0.3]); } } },
     can: (p) => rjCan(p),
-    hud: (p) => (!p.grounded ? [p.rjAir ? `AIRBORNE  ${Math.max(0, RJ_SHOTS - (p.rjShots || 0))} LEFT` : 'AIRBORNE  BIG BLAST', '#ff9a3a'] : null),
+    hud: (p) => (!p.grounded ? [p.rjAir ? `AIRBORNE  ${Math.max(0, RJ_SHOTS - (p.rjShots || 0))} LEFT` : 'AIRBORNE  BIG BLAST', '#ff9a3a'] : bjHud(p)),
   },
   'Fireworks Finale': {
     name: 'Grand Finale', short: 'Extra projectiles are full rockets. The last shot fires twice as many.',

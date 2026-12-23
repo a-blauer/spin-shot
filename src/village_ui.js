@@ -161,7 +161,7 @@ export function makeVillageUI(H) {
     const buy = box.querySelector('#sbuy');
     if (buy) buy.onclick = (e) => {
       e.stopPropagation();
-      const ok = x.gun ? Meta.buyGun(x.name) : Meta.buyCos(x.slot, x.I.id);
+      const ok = x.gun ? false : Meta.buyCos(x.slot, x.I.id);
       if (ok) { sound('S_Buy', 0.9); if (!x.gun) Meta.setLook(x.slot, x.I.id); H.toast(x.gun ? `Forged: ${x.name}. It can start your runs now.` : `Bought: ${x.name}`, '#ffcd5a'); H.looked(); render(); } else sound('S_Deny', 0.6);
     };
     const wear = box.querySelector('#swear'); if (wear) wear.onclick = (e) => { e.stopPropagation(); Meta.setLook(x.slot, x.I.id); sound('S_Fit', 0.7); H.looked(); render(); };

@@ -21,6 +21,7 @@ const CSS = `
 /* (NOTES 293) the guns: a row of your guns to pick from, and beneath it each slot with the gun's mods, hybrid and keystone */
 #lobby.uk-cab .lbguns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 #lobby.uk-cab .lbgun { position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 6px 8px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(122,92,58,.35), rgba(38,48,24,.45)); box-shadow: inset 0 3px 0 var(--rc), inset 0 1px 0 rgba(255,220,170,.12); border: 2px solid transparent; }
+#lobby.uk-cab .lbgun .gnew { position: absolute; right: 7px; top: 9px; padding: 1px 9px; border-radius: 9px; background: #ffcf4a; color: #2a1a0a; font: 900 13px "Nunito", sans-serif; font-style: normal; }
 #lobby.uk-cab .lbgun:hover { background: linear-gradient(180deg, rgba(122,92,58,.45), rgba(38,48,24,.5)); }
 #lobby.uk-cab .lbsp { margin: 6px 0 0; font: 600 14px "Nunito", sans-serif; color: #c8bc98; } #lobby.uk-cab .lbsp b { color: #c89cff; }   /* (NOTES 305) */
 #lobby.uk-cab .lbgun.leg { background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 3px 0 #ffcd5a, 0 0 12px rgba(255,190,70,.35); } #lobby.uk-cab .lbgun.leg b { color: #ffd76a; }   /* (NOTES 303) */

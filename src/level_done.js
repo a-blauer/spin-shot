@@ -46,6 +46,7 @@ const CSS = `
 #lvdone .gc .jwpic { width: 92px; height: 92px; margin: 2px 0 5px; filter: drop-shadow(0 5px 5px rgba(0,0,0,.5)); }
 #lvdone .gc b { font: 900 16px/1.15 "Fraunces", serif; color: #f4e7c8; }
 #lvdone .gc small { font: 700 14px/1.3 "Nunito", sans-serif; color: #d8ccb0; margin-top: 3px; }
+#lvdone .gc.gn { width: 236px; box-shadow: inset 0 0 0 3px #ffcf4a, 0 4px 14px rgba(255,190,60,.28); } #lvdone .gc.gn img { width: 212px; height: 116px; border-radius: 10px; background: radial-gradient(circle at 50% 45%, #f0dcae, #c9a668); padding: 6px; box-sizing: border-box; margin-bottom: 7px; } #lvdone .gc.gn b { color: #ffcf4a; font-size: 19px; }
 #lvdone .gc.jw { box-shadow: inset 0 0 0 2px var(--t), 0 4px 9px rgba(0,0,0,.35); }
 #lvdone .gc.jw b { color: var(--t); }
 #lvdone .bed { max-height: calc(60 * var(--vh)); overflow: auto; }
@@ -93,6 +94,8 @@ function build(game) {
   h += '</div></div>';
   // what was found, by kind (NOTES 175): new mods, clothes, materials, rare finds
   const G = [];
+  // (NOTES 430) a gun found is the best thing a level gives: first, with its picture
+  if ((P.gunsRun || []).length) G.push([P.gunsRun.length > 1 ? 'New guns' : 'New gun', P.gunsRun.length, `<div class="got">${P.gunsRun.map((n) => { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } return `<div class="gc gn">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(n)}</b><small>Pick it in your loadout</small></div>`; }).join('')}</div>`]);
   // (NOTES 422, the user: it was only text with coloured dots) each piece is shown: clothes on your own gnome, jewelry as itself
   if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="got">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } return `<div class="gc cl">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(I.name || id)}</b><small>${SLOT_NAME[sl] || ''}</small></div>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
   if ((P.jwRun || []).length) { injectJewelCss(); G.push(['Jewelry', P.jwRun.length, `<div class="got">${P.jwRun.map((it) => { const B = JEWEL[it.b]; return `<div class="gc jw" style="--t:${TIERS[B.t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b><small>${jewelLines(it).join('<br>')}</small></div>`; }).join('')}</div>`]); }

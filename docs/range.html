@@ -179,6 +179,7 @@ body:not(.ready) #title .menu { display: none; }
 #progress .pstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } #progress .pstats div { background: rgba(255,255,255,0.05); padding: 12px 14px; } #progress .pstats b { display: block; font-family: "Fraunces"; font-weight: 400; font-size: 30px; color: #ffcd5a; } #progress .pstats span { color: #b9ad98; }
 #lootpop { position: fixed; right: 18px; top: 22vh; z-index: 6; display: flex; flex-direction: column; gap: 8px; pointer-events: none; font-family: "Nunito", sans-serif; }
 #lootpop .lp { display: flex; align-items: center; gap: 12px; width: 300px; padding: 8px 14px 8px 8px; box-sizing: border-box; border-radius: 12px; background: linear-gradient(90deg, rgba(30,20,13,0.94), rgba(30,20,13,0.82)); border: 1px solid color-mix(in srgb, var(--hue) 55%, transparent); box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 3px 0 0 var(--hue); color: #f6ead6; animation: lpin 0.25s ease-out; transition: opacity 0.4s, transform 0.4s; }
+#lootpop .lp.wide { width: 420px; box-shadow: 0 8px 24px rgba(0,0,0,0.45), 0 0 26px rgba(255,200,80,0.35), inset 3px 0 0 var(--hue); } #lootpop .lp.wide b { font-size: 21px; }
 #lootpop .lp.out { opacity: 0; transform: translateX(30px); }
 #lootpop .lp img { width: 56px; height: 56px; flex: none; object-fit: contain; border-radius: 10px; background: radial-gradient(circle, color-mix(in srgb, var(--hue) 35%, transparent), transparent 70%); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
 #lootpop .lp b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 17px; line-height: 1.15; color: var(--hue); }
@@ -401,7 +402,7 @@ body:not(.ready) #title .tfoot { display: none; }
 #vpanel .ascd i { width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); background: rgba(255,255,255,0.12); }
 #vpanel .ascd i.on { background: #ff8cff; box-shadow: 0 0 6px rgba(255,140,255,0.7); }
 #vpanel .rc-own { font-size: 14px; color: #8fe08a; }
-#vpanel .rc-own.buy { color: #ffb0ff; }
+#vpanel .recnote { grid-column: 1 / -1; margin: -4px 2px 8px; font-size: 15px; color: var(--dim, #cbb58c); }
 #vpanel .rstats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 #vpanel .rstats div { border-radius: 12px; padding: 14px 16px; background: #34261a; }
 #vpanel .rstats b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 900; font-size: 30px; color: #ffcd5a; line-height: 1.1; }
@@ -722,6 +723,6 @@ body:not(.ready) #title h1.gwg { width: min(720px, 80vw) !important; } body:not(
 <div id="vpanel"></div>
 <div id="pause"></div>
 <div id="touch"></div>
-<script>window.POLYSHOT_RANGE = 1;</script><script src="game.js?v=148b53a498"></script>
+<script>window.POLYSHOT_RANGE = 1;</script><script src="game.js?v=30753ee278"></script>
 </body>
 </html>
