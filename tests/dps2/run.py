@@ -16,7 +16,7 @@ async def run_jobs(jobs, pages=int(os.environ.get('DPS_PAGES', '2')), frames=600
     have = load(); todo = [j for j in jobs if key(j) not in have]
     if not todo: return have
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8779), functools.partial(Q, directory=DIST)); threading.Thread(target=srv.serve_forever, daemon=True).start()
-    H = open(os.path.join(HERE, 'harness.js')).read(); q = asyncio.Queue()
+    H = open(os.path.join(HERE, os.environ.get('HARN','harness.js'))).read(); q = asyncio.Queue()
     for j in todo: q.put_nowait(j)
     out = open(RES, 'a'); t0 = time.time(); done = [0]
     async with async_playwright() as p:

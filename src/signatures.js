@@ -103,9 +103,10 @@ export const SIG = {
   // ------------------------------------------------------------------ rifles
   'Quarter Horse': {
     name: 'Trick Shot', short: 'No random crits. Hits bounce to another enemy, and bounces always crit.',
-    text: 'No random crits. Each hit bounces to another enemy. Bounced bullets always crit, and each further bounce deals +25%. With no other target, the bullet returns to the same enemy for less. Bullet Bounce adds bounces.',
+    text: '+40% damage, but no random crits. Each hit bounces to another enemy. Bounced bullets always crit, and each further bounce deals +25%. With no other target, the bullet returns to the same enemy for less. Bullet Bounce adds bounces.',
     play: 'Shoot the enemy in front to hit the one behind. Ricochet parts let one bullet hit many enemies.', fav: ['Ricochet', 'Hollow Tip', 'Heavy Rounds'], aff: { Ricochet: 2, CritDamage: 1.5 }, noCrit: true,
-    ric: { add: 1, mul: 0.6, grow: 1.25, crit: true, self: 0.4 },
+    sheet: () => ({ dmg: 1.4 }), shot(p, S, W, g, C) { C.mult *= 1.4; },
+    ric: { add: 1, mul: 0.8, grow: 1.25, crit: true, self: 0.6 },
   },
   'Lawman AR': {
     name: 'Warrant', short: 'Hits mark the target: +3% damage taken per hit, up to +36%. Magazine Size raises the cap.',

@@ -68,37 +68,43 @@ export const SIG2 = {
     pGone(p, P) { if (p.sgBoom === P) { P.sx.g.out = false; p.sgBoom = null; } },
     hud: (p, S, W, g) => (!g.out && g.keep > 0.15 ? [`HOT CATCH  +${Math.round(g.keep * 100)}%`, '#ffb347'] : null),
   },
-  Whaler: {
-    name: 'Run Through', short: 'A harpoon that pierces every enemy in its path.',
-    text: 'The harpoon pierces every enemy in its path for full damage and stops at a wall. A kill loads the next harpoon instantly. Reload Speed counts for more on this gun.',
-    play: 'Line enemies up in a corridor or doorway. One throw hits them all.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 },
-    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); if (P) P.pierce = 999; },
+  Whaler: {   // (NOTES 400) it carries what it goes through off with it, and nails them to whatever stops it
+    name: 'Run Through', short: 'A harpoon that goes through everything, drags it along and pins it to the wall.',
+    text: 'The harpoon goes through every enemy in its path for full damage and drags them along with it. If it hits a wall, everything it dragged there is pinned for 2 s and takes 60% more damage. A kill puts the harpoon back on the rack. Reload Speed counts for more on this gun.',
+    play: 'Shoot along the crowd, with a wall behind it.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 },
+    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); if (P) { P.pierce = 999; P.hooked = []; P.dmg0 = F.damage; } },
     pHit(p, P, E, at) {
       const G = p.game; G.fx.sparks(at, UP, [0.78, 0.72, 0.58], 4);
-      if (!E.dead) E.sgHook = G.time + 1.5;
+      if (E.dead) return undefined; E.sgHook = G.time + 1.5;
+      if (P.hooked && !E.isBoss && P.hooked.length < 12) { P.hooked.push(E); const d = P.vel.clone().setY(0).normalize(), k = E.elite ? 420 : 780; E.applyKnock(V3(d.x * k, 150, d.z * k)); p.stun(E, 0.7); }
       return undefined;
     },
-    kill(p, E, C) { const S = C.S, G = p.game; if (!(E.sgHook > G.time) || C.fed || p.slot !== S) return; C.fed = true; if (S.ammo < 1 && S.reserve > 0) { S.ammo = 1; S.reserve--; p.reloading = false; p.fireCd = Math.min(p.fireCd, 0.25); say(p, E.pos, 'LANDED', [0.8, 0.9, 1]); p.play('S_Rack', 0.6, 1.2); } },
-  },
-  'Bear Trap': {
-    name: 'Patience', short: 'Lays traps that gain 25% damage per second, up to 4x.',
-    text: 'Throws a trap that arms where it lands. A set trap gains 25% damage per second, up to 4x after 12 s. It goes off when an enemy comes near and roots everything in the blast. You can have as many set as the magazine holds. Each evolution makes the trap and its blast bigger. Magazine Size and Effect Range count for more on this gun.',
-    play: 'Set traps before enemies reach you. The first trap you set does the most damage.', fav: ['Extended Mag', 'Blast Cap', 'Heavy Rounds'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 },
-    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, 0, 0.5, W); P.gravity = 1; P.vel.y += 220; P.life = 60; P.dmg0 = F.damage; P.spin = 5; P.sz = 1 + 0.1 * p.evoTier(S); P.splash *= P.sz; if (P.group) P.group.scale.setScalar(P.sz); },
-    snap(p, P, ripe) {
-      const G = p.game, at = P.pos.clone().add(V3(0, 30, 0)); G.projectiles.kill(P); G.audio.playAt('S_Blade', at, 0.9, 0.7);
-      asShot(p, ctxOf(P.sx), () => p.explodeAt(at, P.splash, P.dmg0 * (1 + ripe), 0.5, false, false, [1, 0.5, 0.2], null));
-      for (const E of near(G, at, P.splash, null)) p.stun(E, 1.5);
-      say(p, at, ripe >= 3 ? 'RIPE  x4' : `SNAP  x${(1 + ripe).toFixed(1)}`, ripe >= 3 ? GOLD : [1, 0.7, 0.4], ripe >= 3 ? 1.3 : 1);
+    pWall(p, P, wall) {
+      const G = p.game, H = (P.hooked || []).filter((E) => !E.dead); if (!H.length || P.pinned) return false; P.pinned = true; const at = wall.point.clone(), n = wall.normal.clone(), C2 = ctxOf(P.sx);
+      later(p, 0.22, () => { let k = 0; for (const E of H) { if (E.dead || E.pos.distanceTo(at) > 700) continue; k++; p.stun(E, 2); E.vel.set(0, E.vel.y, 0); asShot(p, C2, () => p.dealDamage(E, P.dmg0 * 0.6, E.pos, n.clone().negate(), false, 0.4, false)); G.fx.sparks(E.pos.clone(), n, [0.9, 0.85, 0.7], 8); } if (k) { G.audio.playAt('S_Blade', at, 1, 0.6); say(p, at, k > 1 ? `PINNED x${k}` : 'PINNED', [0.8, 0.9, 1], k > 2 ? 1.3 : 1); } });
+      return false;
     },
-    pHit(p, P, E) { this.snap(p, P, 0); return true; },
+    kill(p, E, C) { const S = C.S, G = p.game; if (!(E.sgHook > G.time) || C.fed || p.slot !== S) return; C.fed = true; if (S.ammo < p.magSize(S) && S.reserve > 0) { S.ammo++; S.reserve--; p.play('S_Rack', 0.6, 1.2); } },
+  },
+  'Bear Trap': {   // (NOTES 400) no more waiting for it to ripen: it bites what it hits, and one on the floor bites, opens and bites again
+    name: 'Hungry', short: 'Traps that bite, open up and bite again, 3 times each.',
+    text: 'Throws a trap that snaps on the enemy it hits for 50% more damage. A trap that lands on the ground snaps when an enemy steps near it, then opens again: 3 bites each. Every bite hurts everything close by and holds it for 1.5 s. You can have as many set as the magazine holds. Each evolution makes the trap bigger and its bite 30% harder. Magazine Size and Effect Range count for more on this gun.',
+    play: 'Throw one straight at whatever is closest, and leave the rest on the ground behind you as you run.', fav: ['Extended Mag', 'Blast Cap', 'Heavy Rounds'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 },
+    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, 0, 0.5, W); P.gravity = 0.8; P.vel.y += 130; P.life = 45; P.dmg0 = F.damage * (1 + 0.3 * p.evoTier(S)); P.bites = 3; P.spin = 9; P.sz = 1 + 0.1 * p.evoTier(S); P.splash *= P.sz; if (P.group) P.group.scale.setScalar(P.sz); },
+    snap(p, P, k) {
+      const G = p.game, at = P.pos.clone().add(V3(0, 30, 0)); G.audio.playAt('S_Blade', at, 0.9, 0.7); P.bites--; const C2 = ctxOf(P.sx), r = P.splash, d = P.dmg0 * k;
+      if (P.bites <= 0 || !P.stuck) G.projectiles.kill(P); else { P.shutT = 0.9; P.group.scale.set(0.5 * P.sz, 1.5 * P.sz, 0.5 * P.sz); }
+      asShot(p, C2, () => p.explodeAt(at, r, d, 0.5, false, false, [1, 0.5, 0.2], null));
+      for (const E of near(G, at, r, null)) p.stun(E, 1.5);
+    },
+    pHit(p, P, E) { if (P.stuck) return true; this.snap(p, P, 1.5); return true; },
     pWall(p, P, wall) { stick(P, wall); P.spin = 0; P.armT = 0; keep(p, 'sgTraps', P, p.magSize(P.sx.S)); p.game.audio.playAt('S_HitWall', P.pos, 0.5, 0.7); return true; },
     pTick(p, P, dt) {
-      if (!P.stuck) return false;
-      P.armT += dt; const ripe = Math.min(3, 0.25 * P.armT), G = p.game;
-      P.group.scale.setScalar((1 + 0.12 * ripe) * (P.sz || 1));
-      if (P.age > P.life - 0.2) { G.projectiles.kill(P); return true; }
-      if (P.armT > 0.4) for (const E of G.enemies) if (!E.dead && !E.emerging && !E.burrowed && Math.hypot(E.pos.x - P.pos.x, E.pos.z - P.pos.z) < 130 * (P.sz || 1) + E.radius && Math.abs(E.feet().y - P.pos.y) < 160) { this.snap(p, P, ripe); break; }
+      const G = p.game;
+      if (!P.stuck) { if (P.age > 0.06) for (const E of G.enemies) if (!E.dead && !E.emerging && !E.burrowed && E.pos.distanceTo(P.pos) < 95 * P.sz + E.radius) { this.snap(p, P, 1.5); return true; } return false; }
+      P.armT += dt; if (P.age > P.life - 0.2) { G.projectiles.kill(P); return true; }
+      if (P.shutT > 0) { P.shutT -= dt; if (P.shutT < 0.3) { const q = clamp(1 - P.shutT / 0.3, 0, 1); P.group.scale.set((0.5 + 0.5 * q) * P.sz, (1.5 - 0.5 * q) * P.sz, (0.5 + 0.5 * q) * P.sz); } return true; }
+      if (P.armT > 0.12) for (const E of G.enemies) if (!E.dead && !E.emerging && !E.burrowed && Math.hypot(E.pos.x - P.pos.x, E.pos.z - P.pos.z) < 135 * P.sz + E.radius && Math.abs(E.feet().y - P.pos.y) < 160) { this.snap(p, P, 1); break; }
       return true;
     },
     hud: (p) => { const n = (p.sgTraps || []).filter((q) => !q.done).length; return n ? [`TRAPS SET  ${n}`, '#ffb347'] : null; },
@@ -290,28 +296,26 @@ export const SIG2 = {
   },
   // ------------------------------------------------------------------ games of chance
   'Loaded Dice': {
-    name: 'Let It Ride', short: 'Throws 2 dice. Higher rolls deal more damage. Doubles have extra effects.',
-    text: 'Throws 2 exploding dice. Each die deals damage based on the number it shows. Double 1 freezes enemies nearby. Double 6 is a triple blast. Any other double explodes twice. A roll of 7 or more adds 15% to the next throw, and the bonus lasts until you roll under 7. Split Shot adds dice, and it and Effect Range count for more on this gun.',
-    play: 'Extra projectiles roll extra dice, and more dice roll doubles more often.', fav: ['Split Barrel', 'Blast Cap', 'Heavy Rounds'], aff: { Multishot: 1.5, ExplosionRadius: 1.5 },
+    name: 'Let It Ride', short: 'Throws 2 dice. Each throw that hits makes the next one roll higher.',
+    text: 'Throws 2 exploding dice. Each die deals damage based on the number it shows. Every throw that hits an enemy raises the lowest number you can roll by 1, up to 5. A throw that hits nothing drops it back to 1. Any double explodes twice. Double 6 is a triple blast. Split Shot adds dice, and it and Effect Range count for more on this gun.',
+    play: 'Keep hitting and the dice only get better. At 5, every second throw is a double.', fav: ['Split Barrel', 'Blast Cap', 'Heavy Rounds'], aff: { Multishot: 1.5, ExplosionRadius: 1.5 },
     snd: ['S_SlotStop', 0.7, 0.9],
-    shot(p, S, W, g, C) { C.mult *= 1 + 0.15 * (g.hot || 0); },
-    fire(p, S, W, g, C, F) {
-      const n = 1 + Math.max(1, F.pellets), rolls = [], dice = [];
-      for (let k = 0; k < n; k++) { const r = 1 + Math.floor(Math.random() * 6); rolls.push(r); const P = p.fireProjectile(F.muzzle, cone(F.pdir, 0.07), F.damage * r / 3.5, 0.5, W); P.gravity = 1; P.vel.y += 250; P.bounces = 2; P.bounceDamp = 0.45; P.fuse = 0.95 + k * 0.08; P.spin = 15; P.roll = r; dice.push(P); }
-      const tot = rolls.reduce((a, b) => a + b, 0), dbl = rolls.every((r) => r === rolls[0]);
+    fire(p, S, W, g, C, F) {   // (NOTES 400) the luck is yours to build: a floor under the roll that a hit lifts and a miss drops
+      const n = 1 + Math.max(1, F.pellets), rolls = [], dice = [], low = clamp(g.low || 1, 1, 5), T = { g, hit: false, left: 0 };
+      for (let k = 0; k < n; k++) { const r = low + Math.floor(Math.random() * (7 - low)); rolls.push(r); const P = p.fireProjectile(F.muzzle, cone(F.pdir, 0.045), F.damage * r / 3.5, 0.5, W); P.gravity = 0.75; P.vel.y += 90; P.bounces = 2; P.bounceDamp = 0.45; P.fuse = 1.05 + k * 0.08; P.spin = 15; P.roll = r; P.thr = T; T.left++; dice.push(P); }
+      const dbl = rolls.every((r) => r === rolls[0]);
       let msg = `${rolls.join(' + ')}`, col = [0.95, 0.93, 0.85];
-      if (dbl && rolls[0] === 1) { msg = 'SNAKE EYES'; col = [0.6, 0.9, 1]; for (const P of dice) P.snake = true; }
-      else if (dbl && rolls[0] === 6) { msg = 'BOXCARS'; col = GOLD; for (const P of dice) { P.damage *= 3; P.splash *= 1.5; } }
+      if (dbl && rolls[0] === 6) { msg = 'BOXCARS'; col = GOLD; for (const P of dice) { P.damage *= 3; P.splash *= 1.5; } }
       else if (dbl) { msg = `DOUBLE ${rolls[0]}S`; col = [1, 0.7, 0.4]; for (const P of dice) P.again = true; }
-      g.hot = tot >= 3.5 * n ? Math.min(6, (g.hot || 0) + 1) : 0;
       say(p, front(p), msg, col, dbl ? 1.3 : 1);
     },
+    pTick(p, P) { if (P.age < 0.06 || !P.thr) return false; const G = p.game; for (const E of G.enemies) if (!E.dead && !E.emerging && !E.burrowed && E.pos.distanceTo(P.pos) < 85 + E.radius) { G.projectiles.detonate(P, P.pos.clone()); return true; } return false; },   // close enough counts
     pEnd(p, P, at) {
       const G = p.game; G.hud.floater(at.clone().add(V3(0, 90, 0)), `${P.roll}`, [0.95, 0.93, 0.85], 1.3);
-      if (P.snake) { G.fx.frostBurst(at, 460); for (const E of near(G, at, 460, null)) { p.stun(E, 2.5); E.applySlow(0.7, 4); } }
+      { const T = P.thr; if (T) { if (G.enemies.some((E) => !E.emerging && (!E.dead || E.deathAge < 0.2) && E.pos.distanceTo(at) < P.splash + E.radius)) T.hit = true; if (--T.left <= 0) T.g.low = T.hit ? Math.min(5, (T.g.low || 1) + 1) : 1; } }
       if (P.again) { const C2 = ctxOf(P.sx), d = P.damage, r = P.splash; later(p, 0.3, () => asShot(p, C2, () => p.explodeAt(at, r, d, 0.5, false, false, [1, 0.7, 0.4], null))); }
     },
-    hud: (p, S, W, g) => (g.hot > 0 ? [`LET IT RIDE  +${g.hot * 15}%`, g.hot >= 6 ? '#ffd23a' : '#ffb347'] : null),
+    hud: (p, S, W, g) => (g.low > 1 ? [`LOWEST ROLL  ${g.low}`, g.low >= 5 ? '#ffd23a' : '#ffb347'] : null),
   },
   'House Edge': {
     name: 'Raise', short: 'No ammo. Hold the trigger: each chip in a burst deals more. Long bursts pay spores on kills.',
