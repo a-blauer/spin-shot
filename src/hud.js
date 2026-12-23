@@ -242,7 +242,7 @@ export class Hud {
       else if (P.showInventory) this.drawInventory(game, P, W, H, S);
     }
     const busy = !!P.menu || P.showInventory || mode === 'craft' || mode === 'paused';
-    this.drawBanners(dt, W, H, S, busy || !!game.victory, busy);
+    this.drawBanners(dt, W, H, S, busy || !!game.victory, busy); this.drawLevelUps(dt, W, H, S, busy || !!game.victory || P.dead);
     this.drawToasts(dt, W, H, S, busy);
     if (P.chop && !P.dead) this.drawChopper(game, P, W, H, S);
     if (P.dead) this.drawDeath(game, P, W, H, S);

@@ -86,6 +86,25 @@ export const PLAY = {
   quiet() { this.toasts = []; this.ann = []; this.tipQ = []; this.cue = null; },   // nothing said, nothing waiting
   card(name, desc, col, icon, tag) { const Q = (this.tipQ = this.tipQ || []), E = { text: desc, name, col, icon, tag, t: 0 }; Q.splice(Q.length && Q[0].name ? Q.filter((q) => q.name).length : 0, 0, E); if (Q.length > 4) Q.pop(); },   // a perk or tonic just taken: shown before any tip
   tip(text) { const Q = (this.tipQ = this.tipQ || []); if (Q.some((q) => q.text === text)) return; Q.push({ text, t: 0 }); if (Q.length > 4) Q.splice(1, 1); },
+  // (NOTES 393) a class or a gun has gone up a level: a small badge at the top of the screen. Its picture in a ring with the new
+  // number on it, the name and what it gives beside it. Three seconds, one at a time; the same one again only updates it
+  levelUp(o) {
+    const Q = (this.lvQ = this.lvQ || []), same = Q.find((q) => q.key === o.key); if (same) { Object.assign(same, o); same.t = Math.min(same.t, 0.35); return; }
+    const E = Object.assign({ t: 0 }, o); if (o.src) { const im = new Image(); im.onload = () => { E.im = im; }; im.src = o.src; } Q.push(E); if (Q.length > 5) Q.splice(1, 1);
+  },
+  drawLevelUps(dt, W, H, S, hide) {
+    const Q = this.lvQ; if (!Q || !Q.length || hide) return; const q = Q[0], g = this.g, life = Q.length > 1 ? 2.2 : 3.3, T = Math.PI * 2; q.t += dt; if (q.t >= life) { Q.shift(); return; }
+    const a = clamp(Math.min(q.t / 0.12, (life - q.t) / 0.3), 0, 1), open = out(clamp((q.t - 0.1) / 0.34, 0, 1)), r = 38 * S, ban = this.ann && this.ann.length ? 128 * S : 0, want = (this.bossUp ? 172 : 60) * S + ban;
+    this.lvY = this.lvY === undefined || q.t < 0.05 ? want : this.lvY + (want - this.lvY) * Math.min(1, dt * 10);
+    const h = 66 * S, tw = Math.max(this.tw(q.name, 25, { head: true }) + this.tw(`  level ${q.level}`, 21, { head: true }), this.tw(q.line, 16)) + r + 46 * S, w = tw * open, x = W / 2 - (w + r) / 2 + r, y = this.lvY - (1 - back(q.t / 0.3)) * 34 * S, cy = y + h / 2, cx = x;
+    g.save(); g.beginPath(); g.rect(x, y - 6 * S, w + 4 * S, h + 12 * S); g.clip(); this.plate(x, y, w, h, { a: a * 0.9, r: 16, fill: 'rgba(43,28,15,0.94)', line: 'rgba(24,17,9,0.9)', lw: 3 }); g.globalAlpha = a; g.fillStyle = q.col; g.fillRect(x, y + h - 4 * S, w, 4 * S); g.globalAlpha = 1;
+    this.tx(q.name, x + r + 18 * S, y + 30 * S, 25, C.cream, 'left', { head: true, a, ink: 0 }); this.tx(`level ${q.level}`, x + r + 18 * S + this.tw(q.name + ' ', 25, { head: true }) + 6 * S, y + 30 * S, 21, C.gold, 'left', { head: true, a, ink: 0 }); this.tx(q.line, x + r + 18 * S, y + 52 * S, 16, q.hot ? '#c4ef8f' : C.dim, 'left', { a, ink: 0, w: 800 }); g.restore();
+    // sparks thrown off the ring as it lands
+    if (q.t < 0.7) for (let i = 0; i < 12; i++) { const b = i / 12 * T + 0.2, d = r + out(q.t / 0.7) * (34 + 14 * (i % 3)) * S, s = (1 - q.t / 0.7) * (i % 2 ? 5 : 7) * S; g.save(); g.translate(cx + Math.cos(b) * d, cy + Math.sin(b) * d); g.rotate(b); g.fillStyle = i % 3 ? C.gold : q.col; g.beginPath(); g.moveTo(s * 1.8, 0); g.lineTo(0, s * 0.6); g.lineTo(-s, 0); g.lineTo(0, -s * 0.6); g.fill(); g.restore(); }
+    const k = back(q.t / 0.32), R = r * Math.max(0.01, k); g.globalAlpha = a; g.beginPath(); g.arc(cx, cy, R + 4 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(cx, cy, R, 0, T); g.fillStyle = q.col; g.fill(); g.beginPath(); g.arc(cx, cy, R - 5 * S, 0, T); g.fillStyle = q.gun ? '#e6cf9c' : '#3a2614'; g.fill();
+    if (q.im && R > 8 * S) { g.save(); g.beginPath(); g.arc(cx, cy, R - 5 * S, 0, T); g.clip(); const m = (R - 5 * S) * (q.gun ? 1.75 : 2.05), kk = m / Math.max(q.im.width, q.im.height), iw = q.im.width * kk, ih = q.im.height * kk; g.drawImage(q.im, cx - iw / 2, cy - ih / 2, iw, ih); g.restore(); }
+    g.globalAlpha = 1;
+  },
   // ---------------------------------------------------------------- messages: on the screen
   drawBanners(dt, W, H, S, hideSmall = false, hideAll = false) {
     if (this.roundBanner !== undefined) this.roundBanner = null; const g = this.g;
@@ -155,12 +174,16 @@ export const PLAY = {
       if (Q.prog) { const pw = this.tw(Q.prog, 17); this.tube(px + 24 * S, qy - 5 * S, w - 62 * S - pw, 9 * S, Q.frac, C.gold); this.tx(Q.prog, px + w - 20 * S, qy + 5 * S, 17, C.cream, 'right', { ink: 0 }); } this.jobBottom = y + h; }
   },
   // (NOTES 237, 279) how far through the level: the horde, then the event, then the finale or the boss
+  // (NOTES 393) how far through the level: seven tenths for the horde, by how many of it are down; a bit over a tenth for the
+  // event, as it goes; the rest for the last rush or the boss. The three are added, because they overlap (the event comes in
+  // while the horde is still coming): it was one after the other, so the bar leapt when an event began and then stood still
   drawProgress(game, D, x, y, w, h) {
-    const key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lpMax = 0; this._lp = 0; this._lpS = 0; }
-    this._lpMax = Math.max(this._lpMax, rem, game.net.role === 'client' ? 0 : game.toSpawn || 0); const boss = !!D.level.boss, horde = this._lpMax > 0 ? 1 - Math.min(1, rem / this._lpMax) : 0, B = game.boss, bk = game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0, Bt = D.beats, ph = Bt ? Bt.phase : 0;
-    if (this._lpPh !== ph || this._lpK2 !== key) { this._finMax = 0; this._lpK2 = key; } this._lpPh = ph; if (ph >= 2) this._finMax = Math.max(this._finMax || 0, rem); const fin = this._finMax > 0 ? 1 - Math.min(1, rem / this._finMax) : 0;
-    let pr = game.phase === 'Intermission' || D.cleared ? 1 : ph >= 2 ? (boss ? (game.bossSpawned ? 0.8 + 0.2 * bk : 0.8) : 0.8 + 0.2 * fin) : ph === 1 ? 0.6 + 0.2 * Math.min(1, Bt.frac()) : 0.6 * horde; pr = Math.max(this._lp, Math.min(1, pr)); this._lp = pr; this._lpS += (pr - this._lpS) * 0.12;
-    this.tube(x + 4 * this.S, y, w, h, this._lpS, pr >= 1 ? C.green : boss && game.bossSpawned ? C.red : C.gold, { marks: [0.6, 0.8] }); this.tx(`${Math.floor(pr * 100)}%`, x + w + 16 * this.S, y + h * 1.02, 16, C.cream, 'left');
+    const key = D.level.n + ':' + (D.seq || 0), rem = game.remaining(); if (this._lpKey !== key) { this._lpKey = key; this._lp = 0; this._lpS = 0; this._finMax = 0; }
+    const guest = game.net.role === 'client', kd = guest ? game.net.netKd : [game.killed, D.lapN], boss = !!D.level.boss, B = game.boss, Bt = D.beats, ph = Bt ? Bt.phase : 0;
+    const horde = kd && kd[1] > 0 ? Math.min(1, kd[0] / kd[1]) : 0, ev = ph >= 2 || (ph === 1 && Bt.done) ? 1 : ph === 1 ? clamp(Bt.frac(), 0, 1) : 0;
+    if (ph >= 2 && !boss) this._finMax = Math.max(this._finMax || 0, rem); const fin = ph < 2 ? 0 : boss ? (game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0) : this._finMax > 0 ? 1 - Math.min(1, rem / this._finMax) : 0;
+    let pr = game.phase === 'Intermission' || D.cleared ? 1 : Math.min(0.99, 0.7 * horde + 0.12 * ev + 0.18 * fin); pr = Math.max(this._lp, pr); this._lp = pr; this._lpS += (pr - this._lpS) * 0.12;
+    this.tube(x + 4 * this.S, y, w, h, this._lpS, pr >= 1 ? C.green : boss && game.bossSpawned ? C.red : C.gold); this.tx(`${Math.floor(pr * 100)}%`, x + w + 16 * this.S, y + h * 1.02, 16, C.cream, 'left');
   },
   // ---------------------------------------------------------------- bottom left: you
   drawVitals(game, P, W, H, S) {

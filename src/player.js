@@ -226,6 +226,11 @@ export class Player {
     if (this.jewel('swapReload')) { const S2 = this.weapons[i]; if (S2 && S2.def >= 0 && S2.ammo <= 0 && S2.reserve > 0) { const n = Math.min(S2.reserve, this.jewelRank('swapReload')); S2.ammo = n; S2.reserve -= n; } }   // (NOTES 218) Copper Band now: an empty gun comes up with one round, out of its reserve (it was a full reload)
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
+  // (NOTES 393) the wheel: up is your first gun, down your second, whichever is in your hands
+  pickGun(i) {
+    if (this.dead || this.inMenu()) return; const S = this.weapons[i];
+    if (!S || S.def < 0 || i >= this.maxSlots) return; if (this.wield) this.setWield(false); if (i !== this.active) this.switchTo(i);
+  }
   cycleWeapon(dir) {
     if (this.dead || this.inMenu()) return;
     // the wheel runs through the guns and then the blade
@@ -506,6 +511,7 @@ export class Player {
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
     if (In.next) this.cycleWeapon(1);
     if (In.prev) this.cycleWeapon(-1);
+    if (In.gun1) this.pickGun(0); else if (In.gun2) this.pickGun(1);
     for (let i = 0; i < 4; i++) if (In.choice[i]) this.handleChoice(i);
     if (In.firePressed) this.fireConsumed = false;
     this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = In.fire && !this.wield && !this.chop;   // riding the gunship (NOTES 223): fire is its gun, not yours

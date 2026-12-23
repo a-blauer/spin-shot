@@ -137,13 +137,14 @@ export const GUN_DMG = 0.02;   // +58% at level 30 (3% made a late build a third
 export const gunDamage = (lv) => GUN_DMG * (Math.max(1, Math.min(GUN_MAX, lv | 0)) - 1);
 // what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
 export const gunXpFor = (E, power) => (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
-// (NOTES 388) XP balls: found on levels, spent at the bench or in training on any gun or class. gun: gun XP; cls: class XP
-// (a class needs 161 in all to reach the top); hue: its glow.
-export const XPB = [null, { name: 'XP Ball', gun: 150, cls: 0.3, hue: '#a4ec5a', size: 58 }, { name: 'Large XP Ball', gun: 500, cls: 1, hue: '#6ac8ff', size: 74 }, { name: 'Superior XP Ball', gun: 1500, cls: 3, hue: '#ffc84a', size: 92 }];
+// (NOTES 388, 393) XP balls: found on levels, spent at the bench or in training on any gun or class. gun, cls: the share of
+// the level it is at that one gives, so a ball is worth the same early and late (as flat XP the best gave a new gun 13
+// levels and a late class next to nothing); hue: its glow.
+export const XPB = [null, { name: 'XP Ball', gun: 0.2, cls: 0.12, hue: '#a4ec5a', size: 58 }, { name: 'Large XP Ball', gun: 0.5, cls: 0.3, hue: '#6ac8ff', size: 74 }, { name: 'Superior XP Ball', gun: 1, cls: 0.75, hue: '#ffc84a', size: 92 }];
 // which one a kill drops, 0 for none. k: the ordinary drops' scale (player.sporeDrop); the best only from power 8 on, and
 // from power 12 a third of the plain ones are large
 export const xpBallFrom = (E, power, k, r = Math.random) => {
-  const [a, b, c] = E.isBoss ? [0, 0.7, 0.3] : E.champion ? [0.25, 0.15, 0.05] : E.elite ? [0.012, 0.003, 0.001] : E.swarm ? [0.0003, 0.00005, 0] : [0.0009, 0.00015, 0.00002], q = r() / Math.max(1e-6, k);
+  const [a, b, c] = E.isBoss ? [0, 0.7, 0.3] : E.champion ? [0.2, 0.1, 0.04] : E.elite ? [0.01, 0.0025, 0.0008] : E.swarm ? [0.0002, 0.00003, 0] : [0.0007, 0.0001, 0.00001], q = r() / Math.max(1e-6, k);
   if (power >= 8 && q < c) return 3; if (q < c + b) return 2; return q < a + b + c ? (power >= 12 && r() < 0.34 ? 2 : 1) : 0; };
 // (NOTES 390) a level's certain new mod, once you own every mod it can drop, is an XP ball in its place: this one
 export const fullBall = (power) => (power >= 8 ? 3 : power >= 4 ? 2 : 1);

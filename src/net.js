@@ -1,7 +1,7 @@
 // Co-op over the artifact `room` capability. One player hosts and runs the whole simulation (rounds, spawns, enemy AI);
 // everyone else mirrors the host's enemies and sends their hits back. The lobby room carries the server list as presence.
 // Everything heard here is untrusted: numbers are coerced and clamped before use.
-import { difficulty, setDifficulty, mutators, setMutators } from './data.js';
+import { difficulty, setDifficulty, mutators, setMutators, SWARM_SIZE } from './data.js';
 import * as THREE from 'three';
 import { Enemy } from './enemies.js';
 import { Meta } from './meta.js';
@@ -238,7 +238,7 @@ export const Net = {
         this.ts = 0.5;
         const doors = []; g.interactables.forEach((I, i) => { if (I.type === 'Door' && I.open) doors.push(i); });
         const F = g.final, fin = F ? { g: F.gate ? [Math.round(F.gate.x), Math.round(F.gate.y), Math.round(F.gate.z)] : 0, a: F.active ? 1 : 0, d: F.done ? 1 : 0, r: Math.round(F.safeR || 0), b: F.beam ? [Math.round(F.beam.x), Math.round(F.beam.y), Math.round(F.beam.z), Math.round(F.beam.ang * 100) / 100, F.beam.spd, F.beam.n, Math.round(F.beam.dmg), Math.round((F.beam.t || 0) * 10) / 10] : 0 } : 0;
-        this.emit('s', { df: difficulty(), mu: mutators(), dy: Meta.dailyOn() ? 1 : 0, r: g.round, ph: g.phase, pt: Math.round(g.phaseTimer || 0), rem: g.remaining(), doors, fin, ch: (this.chests || []).slice(-40), q: g.quest.state(), ds: g.descent ? g.descent.state() : null, mx: g.mech.state(), rd: g.audio.radio ? g.audio.radio.state() : null, bar: [Math.round(g.barricadeT || 0), Math.round(g.barricadeCd || 0)] });
+        this.emit('s', { df: difficulty(), mu: mutators(), dy: Meta.dailyOn() ? 1 : 0, r: g.round, ph: g.phase, pt: Math.round(g.phaseTimer || 0), rem: g.remaining(), kd: [g.killed | 0, (g.descent && g.descent.lapN) | 0], doors, fin, ch: (this.chests || []).slice(-40), q: g.quest.state(), ds: g.descent ? g.descent.state() : null, mx: g.mech.state(), rd: g.audio.radio ? g.audio.radio.state() : null, bar: [Math.round(g.barricadeT || 0), Math.round(g.barricadeCd || 0)] });
         if (g.phase === 'Round' && this.allDead()) g.gameOver();
       }
     } else this.watchHost(g);
@@ -346,7 +346,7 @@ export const Net = {
       if (!E) {
         const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 127) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
         this.remoteSpawn = true;
-        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : fl & 8 ? 0.6 : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true; if (fl & 8) E.swarm = true; if (fl & 16) E.risen = true; if (fl & 32) E.stone = true; if (fl & 64) E.noPay = true;
+        E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : fl & 8 ? SWARM_SIZE : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true; if (fl & 8) E.swarm = true; if (fl & 16) E.risen = true; if (fl & 32) E.stone = true; if (fl & 64) E.noPay = true;
         this.remoteSpawn = false;
         E.id = id; E.remote = true; E.netPos = E.pos.clone(); g.enemies.push(E);
         if (E.isBoss) { if (g.boss && !g.boss.dead && g.boss.bossIndex === E.bossIndex && g.boss.boss && g.boss.boss.mech === 'split') { E.splitRoot = g.boss.splitRoot || g.boss; E.introDone = true; E.splitRoot.splitMax = (E.splitRoot.splitMax || 0) + E.maxHealth; } else g.boss = E; }
@@ -387,7 +387,7 @@ export const Net = {
       g.bossRound = r % 3 === 0;
     }
     if (ph !== g.phase) { if (ph === 'Intermission' && g.phase === 'Round') g.player.onRoundEnded(g.round); if (ph === 'GameOver') g.gameOver(); else g.phase = ph; }
-    g.phaseTimer = num(d.pt, 0, 999); this.netRem = num(d.rem, 0, 9999);
+    g.phaseTimer = num(d.pt, 0, 999); this.netRem = num(d.rem, 0, 9999); this.netKd = Array.isArray(d.kd) ? [num(d.kd[0], 0, 99999), num(d.kd[1], 0, 99999)] : null;
     if (Array.isArray(d.bar)) { const up = num(d.bar[0], 0, 999) > 0; if (up !== (g.barricadeT > 0)) { g.setBarricade(up); g.banner(up ? 'BARRICADE UP  -  3 MINUTES' : 'BARRICADE DOWN', up ? [0.5, 0.9, 1] : [1, 0.6, 0.2], 2.5); } g.barricadeT = num(d.bar[0], 0, 999); g.barricadeCd = num(d.bar[1], 0, 999); }
     if (d.fin && typeof d.fin === 'object') {
       const f = d.fin, F = g.final || (g.final = { gate: null, active: false, done: false, beam: null, safeR: 0, t: 0 });

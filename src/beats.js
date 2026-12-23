@@ -4,7 +4,7 @@
 //        squad    an elite squad comes in together: put them all down
 //        hold     a ring on the ground: stand in it until it fills, while the horde keeps coming
 //        carrier  a spore carrier runs: catch it before it gets away (it flees, and goes after 45 s)
-//        surge    swarms pour in for 30 s
+//        surge    weak creatures pour in from every side for 30 s, without a break
 //      Done well (all but a carrier that got away), it pays every player a spore bonus.
 //   3. the finale: on a boss level the boss; on any other a last rush of the horde with a champion.
 // Endless (NOTES 270) has no objectives: an elite squad or a swarm surge comes every few stretches, alongside the horde.
@@ -20,7 +20,7 @@ export const EVENTS = {
   squad: { name: 'Elite squad', text: 'Elites came in together. Put them all down.' },
   hold: { name: 'Hold the ground', text: 'Stand in the ring until it fills. The horde keeps coming.' },
   carrier: { name: 'Spore carrier', text: 'A carrier runs with a sack of spores. Catch it before it gets away.' },
-  surge: { name: 'Swarm surge', text: 'Swarms of small enemies come in. Survive until it ends.' },
+  surge: { name: 'Swarm surge', text: 'Weak enemies pour in from every side. Last 30 seconds.' },
 };
 const KINDS = ['squad', 'hold', 'carrier', 'surge'], ENDLESS_KINDS = ['squad', 'surge'];
 export const HOLD_T = 30, HOLD_LIMIT = 90, HOLD_R = 450, CARRIER_T = 45, SURGE_T = 30, ENDLESS_EVERY = 3;   // (NOTES 362) a hold not filled in 90 s is missed
@@ -49,7 +49,7 @@ export class Beats {
     g.banner('THE LAST OF THEM', [1, 0.45, 0.2], 3); g.audio.play('S_Phase', 0.8); g.hud.toast('One last rush. Clear it and the portal home opens.', '#ffb070');
   }
   start(kind) {
-    const g = this.g, D = this.D, P = g.player; this.kind = kind; this.t = 0; this.a = 0; this.b = 0; this.done = false; this.ok = false; this.seq++; this.list = []; this.spawnT = 1; this.carrier = null; this.endT = 0;
+    const g = this.g, D = this.D, P = g.player; this.kind = kind; this.t = 0; this.a = 0; this.b = 0; this.done = false; this.ok = false; this.seq++; this.list = []; this.spawnT = 1; this.carrier = null; this.endT = 0; this.fed = 0; this.pour = 0;
     if (kind === 'squad') {
       const n = 3 + Math.floor(this.power() / 5) + 2 * this.more(), loc = g.pickSpawn(false) || P.pos.clone(), kinds = this.heavy();
       for (let i = 0; i < n && kinds.length; i++) {
@@ -77,7 +77,7 @@ export class Beats {
     const L = (R.h || []).concat(R.m || [], R.o || [], R.f || []).filter((i) => E[i] && !E[i].boss && E[i].ai !== 'Gilded' && E[i].ai !== 'Flyer');
     return L.filter((i) => HEAVY.includes(E[i].ai)).concat(L.filter((i) => !HEAVY.includes(E[i].ai))); }
   // one more of the horde, through the ordinary spawner (swarm: a swarm of six)
-  trickle(swarm) { const g = this.g, n = swarm ? 6 : 1; g.toSpawn += n; this.D.stageN += n; if (swarm) g.forceSwarm = (g.forceSwarm || 0) + 1; }
+  trickle(swarm) { const g = this.g, n = swarm ? 6 : 1; g.toSpawn += n; this.D.stageN += n; this.fed = (this.fed || 0) + n; if (swarm) g.forceSwarm = (g.forceSwarm || 0) + 1; }
   tick(dt) {   // the host
     const g = this.g, D = this.D; if (!this.kind || this.done) { if (this.done && D.endless && (this.endT -= dt) < 0) this.kind = ''; return; }
     this.t += dt; const k = levelK(this.power());
@@ -99,12 +99,16 @@ export class Beats {
       else if (this.t >= CARRIER_T) { if (C && !C.dead) { g.enemyEscaped(C); g.hud.toast('The carrier got away.', '#ff9a8a'); } this.finish(false); }
     } else if (this.kind === 'surge') {
       this.a = Math.max(0, SURGE_T - this.t); this.b = SURGE_T;
-      if ((this.spawnT -= dt) < 0) { this.spawnT = Math.max(0.6, 1.1 / Math.sqrt(k)); this.trickle(true); }
+      // (NOTES 393) one at a time, all the time, from wherever creatures come from: no lines of six, no waiting list. Whatever is
+      // out when the clock runs down simply fights on; nothing has to be cleared for the level to move on
+      this.pour = Math.min(4, (this.pour || 0) + dt * 5.5 * Math.sqrt(k) * (1 + 0.6 * this.more()));
+      while (this.pour >= 1) { this.pour -= 1; if (g.aliveCount() < g.capNow() * 0.95) g.spawnWeak(); }
       if (this.t >= SURGE_T) this.finish(true);
     }
   }
   finish(ok) {
     const g = this.g; this.done = true; this.ok = ok; this.endT = 4;
+    { const cut = Math.max(0, Math.min(g.toSpawn - g.spawned, this.fed || 0)); g.toSpawn -= cut; this.D.stageN -= cut; this.fed = 0; g.forceSwarm = 0; }   // (NOTES 393) what the event still had on its way does not come: the level goes straight on
     if (ok) { g.banner(`${EVENTS[this.kind].name.toUpperCase()}: DONE`, [0.6, 1, 0.6], 2.6); this.pay(); }
     g.audio.play(ok ? 'S_Upgrade' : 'S_Deny', 0.7);
   }
@@ -132,5 +136,5 @@ export class Beats {
     return { title: 'EVENT', text: E.name, prog: `${Math.ceil(this.a)} s`, frac: this.b ? this.a / this.b : 0, how: 'Last it out' };
   }
   // how far through the level, for the progress bar: the horde, the event, the finale
-  frac() { return this.phase >= 1 && this.kind && this.b ? (this.kind === 'squad' || this.kind === 'hold' ? this.a / this.b : 1 - this.a / this.b) : this.phase >= 1 ? 1 : 0; }
+  frac() { return this.phase >= 1 && this.kind && this.b ? (this.kind === 'squad' || this.kind === 'hold' ? this.a / this.b : 1 - this.a / this.b) : this.phase >= 1 && (!this.kind || this.done) ? 1 : 0; }
 }

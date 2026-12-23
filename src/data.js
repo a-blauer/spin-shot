@@ -206,6 +206,7 @@ export const hordeAlive = (d) => Math.max(10, Math.round(Math.min(170, 16 + 8.5 
 // (NOTES 272) Levels are about the same length all the way down the valley. A deeper level has more enemies, let out
 // faster, in step with how much faster a growing build kills: x1 at level 2's power, x2.9 by power 19 (it was x12, and
 // the horde was let out over a longer and longer stretch, so late levels took several times as long).
+export const SWARM_SIZE = 1;   // (NOTES 393) a swarm creature is as big as any other of its kind (it was 0.6); it has 30% of the health and is quicker
 export const levelK = (r) => 1 + 0.11 * Math.max(0, effRound(r) - 2);
 export const killCredit = (d) => 1 / levelK(d);   // what a kill counts toward evolves and turret levels, so bigger hordes don't race them
 // Infection (NOTES 108): in the Descent each kill feeds it (a plain one 1, an elite 3, a boss 10, times killCredit, so

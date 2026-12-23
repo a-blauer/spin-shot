@@ -126,13 +126,12 @@ export function buildMill(M, O) {
     if (sd % 2) { const [wx, wy] = P(-120, 330); S(woodpile(220, 4, sd), wx, wy, 0, yaw); SOL(wx, wy, 230, 70, 110, yaw); } else { const [wx, wy] = P(-360, -320); S(washLine(420, sd), wx, wy, 0, yaw); for (const e of [-1, 1]) { const [px, py] = at(wx, wy, yaw, e * 210, 0); round(px, py, 8, 190); navBand(px, py, 24, 24); } } };
   [[-2000, -1700, 0], [-2100, -2500, 0], [-1880, -3300, 25], [-900, -3650, 90], [1320, -1900, 180], [1350, -2800, 180], [1280, -3700, 180], [1120, -4500, 150], [1720, -600, 90], [-2900, 2610, 0]].forEach(([x, y, yw], i) => garden(x, y, yw, i));
 
-  // ---- downstream: the washing stones, the stepping stones, willows along the banks, a boat tied up
+  // ---- downstream: the washing stones, willows along the banks, a boat drawn up
   S(washSlabs(1), 1500, -160, 0, 90); S(washSlabs(2), 3300, 150, 0, 90);
-  for (const [x, y] of [[2560, 160], [2600, 270], [2560, 380], [2610, 490]]) Cyl(V(x, y, 3.5), 70, 7, MB.stone[1], false, false, null);
   const willows = [];
   for (let k = 0; k < BROOK.length - 1; k++) { if (k < 1) continue; const [x0, y0] = BROOK[k], [x1, y1] = BROOK[k + 1], L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; for (const sd of [-1, 1]) { if ((k + (sd > 0 ? 1 : 0)) % 2) continue; const t = 0.5, x = x0 + (x1 - x0) * t + nx * sd * 400, y = y0 + (y1 - y0) * t + ny * sd * 400; if (Math.abs(x) > hx - 300 || Math.abs(x) < 500 || BLD.some(([a, b, c, d]) => x > a - 200 && x < b + 200 && y > c - 200 && y < d + 200)) continue; willows.push([x, y]); } }
   for (const [x, y] of willows) { const h = pick([280, 320, 360]); S(pollardWillow(h, Math.round(x)), x, y, 0, rr(0, 360)); trunk(x, y, 40, h); }
-  S(rowboat(300, 0x7a5a3a, 2), 3600, 560, 1.5, 15); SOL(3600, 560, 300, 110, 60, 15);
+  S(rowboat(300, 0x7a5a3a, 2), 3600, 690, 1.5, 15); SOL(3600, 690, 300, 110, 60, 15);   // drawn up on the bank, clear of the raft (rules_vale.js)
 
   // ---- the meadows: stooks north-east, haystacks and the cart shed south-west, the scarecrow; gardens and hives
   // south-east with a few old apple trees

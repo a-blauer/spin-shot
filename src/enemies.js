@@ -381,6 +381,7 @@ export class Enemy {
     if (this.bleedT <= 0) { this.bleedDps = 0; this.bleeds = null; }
     if (this.has('Vampiric')) this.health = Math.min(this.maxHealth, this.health + this.maxHealth * 0.01 * dt);
 
+    const kx = this.moveDir.x, ky = this.moveDir.y, kz = this.moveDir.z, ks = this.desiredSpeed;   // where it was going, for the frames it does not think (below)
     this.moveDir.set(0, 0, 0);
     this.desiredSpeed = this.baseSpeed;
     if (this.emerge > 0) {
@@ -401,6 +402,7 @@ export class Enemy {
       this.lodFar = far;
       this.thinkAcc = (this.thinkAcc || 0) + dt;
       if (!far || (this.lodN = ((this.lodN || (Math.random() * 3) | 0) + 1) % 3) === 0) { this.think(this.thinkAcc); this.thinkAcc = 0; }
+      else { this.moveDir.set(kx, ky, kz); this.desiredSpeed = ks; }   // (NOTES 395) it kept going in name only: the way was wiped every frame, so far off the horde walked one frame in three, braked, took itself for stuck and stepped aside
     }
     if (!this.remove && !this.dead) {
       if (this.bossMoveOverride) { this.desiredSpeed = this.bossMoveOverride; this.bossMoveOverride = 0; }

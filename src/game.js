@@ -8,7 +8,8 @@ import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { asksOf } from './levels.js';
 import { Meta, CP_PER_LV } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE } from './data.js';
+import { CLASSES } from './classes.js';
 import { Physics } from './physics.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
@@ -35,6 +36,7 @@ import { strainRGB } from './blight.js';
 import { lbSubmit, lbTop } from './lastboard.js';
 
 const INF = 1e9;
+const NDX = [1, -1, 0, 0, 1, 1, -1, -1], NDY = [0, 0, 1, -1, 1, -1, 1, -1];   // the eight ways out of a cell, straight ones first
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const SEP_NEXT = [[1, -1], [1, 0], [1, 1], [0, 1]];   // separation grid: the cells after this one, so each pair is met once
@@ -177,64 +179,57 @@ export class Game {
     this._navBlock(Math.min(mn.X, mx.X), Math.min(mn.Y, mx.Y), Math.min(mn.Z, mx.Z), Math.max(mn.X, mx.X), Math.max(mn.Y, mx.Y), Math.max(mn.Z, mx.Z), d);
   }
   navBlockBox3(b, d) { this._navBlock(b.min.x, b.min.z, b.min.y, b.max.x, b.max.z, b.max.y, d); }
+  // (NOTES 395) The walking field: how far every open cell is from the player, over the ground, a diagonal step costing what it
+  // is worth (14 to a straight one's 10) and cells against a wall a little more, so a route keeps off corners. It counted a
+  // diagonal the same as a straight step, which makes an L-shaped way as good as a straight one: from far off the horde walked
+  // along one axis and then the other, about 60% further than it had to.
   navRebuild(target, extra) {
     if (!this.navW) return;
-    this.navTarget = target.clone();
-    const W = this.navW, H = this.navH, D = this.navDist, B = this.navBlock, Q = this.navQueue;
-    D.fill(INF);
-    let qn = 0;
-    const [tx, ty] = this.cellOf(target.x, target.z);
-    for (let R = 0; R <= 10 && qn === 0; R++) {
-      for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) {
-        if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== R) continue;
-        if (this.navFree(x, y)) { const i = y * W + x; D[i] = R; Q[qn++] = i; }
-      }
+    this.navTarget = target.clone(); this.navSeq = (this.navSeq || 0) + 1;
+    const W = this.navW, H = this.navH, B = this.navBlock, [tx, ty] = this.cellOf(target.x, target.z), seeds = [];
+    if (!this.navNarrow) { this.navNarrow = new Uint8Array(W * H); this.narrowDirty = true; }
+    const N = this.navNarrow;
+    if (this.narrowDirty) {   // cells that touch a blocked one
+      this.narrowDirty = false; const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let n = B[y * W + x] !== 0 ? 1 : 0; if (!n) for (let k = 0; k < 8 && !n; k++) { const nx = x + DX[k], ny = y + DY[k]; if (nx < 0 || ny < 0 || nx >= W || ny >= H || B[ny * W + nx] !== 0) n = 1; } N[y * W + x] = n; }
     }
-    if (extra) for (const p of extra) { const [ex, ey] = this.cellOf(p.x, p.z); if (this.navFree(ex, ey) && D[ey * W + ex] === INF) { D[ey * W + ex] = 0; Q[qn++] = ey * W + ex; } }
-    const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
-    let head = 0;
-    while (head < qn) {
-      const i = Q[head++], x = i % W, y = (i / W) | 0, d = D[i];
-      for (let k = 0; k < 8; k++) {
-        const nx = x + DX[k], ny = y + DY[k];
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const ni = ny * W + nx;
-        if (B[ni] !== 0 || D[ni] !== INF) continue;
-        if (k >= 4 && (B[y * W + nx] !== 0 || B[ny * W + x] !== 0)) continue;
-        D[ni] = d + 1; Q[qn++] = ni;
-      }
-    }
+    const near = (A, rMax) => { for (let R = 0; R <= rMax && !seeds.length; R++) for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) { if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== R || x < 0 || y < 0 || x >= W || y >= H || A[y * W + x] !== 0) continue; seeds.push(y * W + x, R * 10); } };
+    near(B, 10); if (extra) for (const p of extra) { const [ex, ey] = this.cellOf(p.x, p.z); if (this.navFree(ex, ey)) seeds.push(ey * W + ex, 0); }
+    this._navField(this.navDist, B, N, seeds);
     // A second field for broad bodies (bosses, brutes): the same search, but any cell touching a blocked cell is
     // off limits, so the route never threads a one-cell gap. Only worked out while something that broad is alive.
     this.wideLive = this.enemies.some((E) => !E.dead && E.wide);
     if (!this.wideLive) return;
-    if (!this.navDistW) { this.navDistW = new Int32Array(W * H); this.navNarrow = new Uint8Array(W * H); this.narrowDirty = true; }
-    const N = this.navNarrow, DW = this.navDistW;
-    if (this.narrowDirty) {
-      this.narrowDirty = false;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        let n = B[y * W + x] !== 0 ? 1 : 0;
-        if (!n) for (let k = 0; k < 8 && !n; k++) { const nx = x + DX[k], ny = y + DY[k]; if (nx < 0 || ny < 0 || nx >= W || ny >= H || B[ny * W + nx] !== 0) n = 1; }
-        N[y * W + x] = n;
-      }
-    }
-    DW.fill(INF); qn = 0; head = 0;
-    for (let R = 0; R <= 14 && qn === 0; R++) {
-      for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) {
-        if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== R || x < 0 || y < 0 || x >= W || y >= H) continue;
-        if (!N[y * W + x]) { DW[y * W + x] = R; Q[qn++] = y * W + x; }
-      }
-    }
-    while (head < qn) {
-      const i = Q[head++], x = i % W, y = (i / W) | 0, d = DW[i];
-      for (let k = 0; k < 8; k++) {
-        const nx = x + DX[k], ny = y + DY[k];
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const ni = ny * W + nx;
-        if (N[ni] || DW[ni] !== INF) continue;
-        DW[ni] = d + 1; Q[qn++] = ni;
-      }
-    }
+    if (!this.navDistW) this.navDistW = new Int32Array(W * H);
+    seeds.length = 0; near(N, 14); this._navField(this.navDistW, N, null, seeds);
+  }
+  // cheapest-first over the grid, with a ring of buckets for a queue (every step costs between 10 and 20)
+  _navField(D, B, edge, seeds) {
+    const W = this.navW, H = this.navH, K = 32; D.fill(INF);
+    if (!this.navBk || this.navBk.length !== K) { this.navBk = new Int32Array(K); this.navNx = new Int32Array(W * H * 5); this.navId = new Int32Array(W * H * 5); }
+    const bk = this.navBk, nx_ = this.navNx, id = this.navId, cap = id.length; bk.fill(-1); let n = 0, live = 0;
+    const put = (i, d) => { if (n >= cap) return; D[i] = d; id[n] = i; nx_[n] = bk[d % K]; bk[d % K] = n++; live++; };
+    let c = 0; { const S = []; for (let k = 0; k < seeds.length; k += 2) S.push(seeds[k + 1]); if (!S.length) return; c = Math.min(...S); for (let k = 0; k < seeds.length; k += 2) if (D[seeds[k]] === INF && seeds[k + 1] - c < K) put(seeds[k], seeds[k + 1]); }
+    for (; live > 0; c++) { const b = c % K; while (bk[b] >= 0) { const q = bk[b]; bk[b] = nx_[q]; live--; const i = id[q]; if (D[i] !== c) continue;
+      const x = i % W, y = (i / W) | 0;
+      for (let k = 0; k < 8; k++) { const dx = NDX[k], dy = NDY[k], ax = x + dx, ay = y + dy; if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; const j = ay * W + ax; if (B[j] !== 0) continue; if (k >= 4 && (B[y * W + ax] !== 0 || B[ay * W + x] !== 0)) continue;
+        const d = c + (k < 4 ? 10 : 14) + (edge && edge[j] ? 5 : 0); if (d < D[j]) put(j, d); } } }
+  }
+  // is the straight line between two cells open all the way (every cell it touches)
+  navLine(x0, y0, x1, y1, B) {
+    const W = this.navW; let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), x = x0, y = y0, e = dx - dy; const sx = x1 > x0 ? 1 : -1, sy = y1 > y0 ? 1 : -1; dx *= 2; dy *= 2;
+    for (let n = 1 + (dx + dy) / 2; n > 0; n--) { if (B[y * W + x] !== 0 && !(x === x0 && y === y0)) return false; if (x === x1 && y === y1) return true; if (e > 0) { x += sx; e -= dy; } else if (e < 0) { y += sy; e += dx; } else { if (B[y * W + x + sx] !== 0 || B[(y + sy) * W + x] !== 0) return false; x += sx; y += sy; e += dx - dy; n--; } }
+    return true;
+  }
+  // the furthest point along the way from a cell that can be walked to in a straight line: heading for that, not for the next
+  // cell, is what makes a body cross open ground directly and round a corner once
+  _navAhead(cx, cy, D, B, out) {
+    const W = this.navW, H = this.navH, P = this.navPath || (this.navPath = new Int32Array(64)); let x = cx, y = cy, cur = D[cy * W + cx], n = 0; const e2 = B === this.navBlock ? null : B;
+    for (; n < 60; n++) { let bd = cur, bi = -1;
+      for (let k = 0; k < 8; k++) { const ax = x + NDX[k], ay = y + NDY[k]; if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; const j = ay * W + ax, d = D[j]; if (d >= bd || d === INF) continue; if (k >= 4 && !(n === 0 && cur === INF) && (B[y * W + ax] !== 0 || B[ay * W + x] !== 0)) continue; bd = d; bi = j; }
+      if (bi < 0) break; P[n] = bi; x = bi % W; y = (bi / W) | 0; cur = bd; if (bd === 0) { n++; break; } }
+    void e2; if (!n) return false; let k = n - 1; while (k > 0 && !this.navLine(cx, cy, P[k] % W, (P[k] / W) | 0, B)) k = k > 6 ? Math.floor(k * 0.7) : k - 1;
+    out.x = P[k] % W; out.y = (P[k] / W) | 0; out.end = k === n - 1 && cur === 0; return true;
   }
   // An enemy has been pushing against something the grid thought was open. If there really is geometry in front of
   // it (and it is not just queueing behind other enemies), mark that cell blocked for the rest of the run.
@@ -260,20 +255,17 @@ export class Game {
     const [cx, cy] = this.cellOf(from.x, from.z);
     if (!this.navValid(cx, cy)) return direct;
     const W = this.navW;
-    // broad bodies use the clear-of-walls field wherever it reaches them; in a tight spot they fall back to the ordinary one
-    if (wide && !flee && this.navDistW && this.wideLive) {
-      const DW = this.navDistW, here = DW[cy * W + cx];
-      const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
-      let bd = here, bx = -1, by = -1;
-      for (let k = 0; k < 8; k++) { const nx = cx + DX[k], ny = cy + DY[k]; if (!this.navValid(nx, ny)) continue; const d = DW[ny * W + nx]; if (d < bd) { bd = d; bx = nx; by = ny; } }
-      if (bx >= 0) { const c = this.cellCenter(bx, by), dir = V3(c[0] - from.x, 0, c[1] - from.z); if (dir.lengthSq() > 0) return dir.normalize(); }
-      else if (here === INF) {
-        // not on the wide field at all: head for the nearest cell that is
-        for (let R = 1; R <= 3; R++) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
-          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== R || !this.navValid(x, y) || DW[y * W + x] === INF) continue;
-          const c = this.cellCenter(x, y), dir = V3(c[0] - from.x, 0, c[1] - from.z); if (dir.lengthSq() > 0) return dir.normalize();
-        }
-      } else if (here === 0) return direct;
+    if (!flee) {   // (NOTES 395) kept for a quarter of a second or so, each body on its own beat
+      const wd = !!(wide && this.navDistW && this.wideLive), C = from.nv || (from.nv = { t: -1 }), now = this.time;
+      if (C.t >= 0 && now < C.t && C.w === wd && (C.x - from.x) ** 2 + (C.z - from.z) ** 2 > 3600) return V3(C.x - from.x, 0, C.z - from.z).normalize();
+      C.t = -1; C.w = wd; const o = this._ah || (this._ah = { x: 0, y: 0, end: false });
+      let ok = wd && this.navDistW[cy * W + cx] !== INF && this._navAhead(cx, cy, this.navDistW, this.navNarrow, o);
+      if (wd && !ok && this.navDistW[cy * W + cx] === INF) for (let R = 1; R <= 3 && !ok; R++) for (let y = cy - R; y <= cy + R && !ok; y++) for (let x = cx - R; x <= cx + R; x++) { if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== R || !this.navValid(x, y) || this.navDistW[y * W + x] === INF) continue; o.x = x; o.y = y; o.end = false; ok = true; break; }   // not on the wide field at all: the nearest cell that is
+      if (!ok) { if (this.navDist[cy * W + cx] === 0) return direct; ok = this._navAhead(cx, cy, this.navDist, this.navBlock, o); }
+      if (!ok) return direct;
+      const c = this.cellCenter(o.x, o.y); C.x = c[0]; C.z = c[1];
+      if (o.end) { C.x = this.navTarget.x; C.z = this.navTarget.z; for (const G of this.net.role === 'host' ? this.net.ghosts.values() : []) if (Math.abs(G.pos.x - c[0]) < this.navCell && Math.abs(G.pos.z - c[1]) < this.navCell) { C.x = G.pos.x; C.z = G.pos.z; } }   // open ground all the way: at the player, not at the middle of their cell
+      C.t = now + 0.2 + Math.random() * 0.15; const dir = V3(C.x - from.x, 0, C.z - from.z); return dir.lengthSq() > 1 ? dir.normalize() : direct;
     }
     const D = this.navDist;
     const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -467,6 +459,15 @@ export class Game {
   }
   aliveCount() { let n = 0; for (const E of this.enemies) if (!E.dead) n++; return n; }
   remaining() { if (this.net.role === 'client') return this.net.netRem; return Math.max(0, this.toSpawn - this.spawned) + this.aliveCount() + (this.bossRound && !this.bossSpawned ? 1 : 0); }
+  // how many may be out at once
+  capNow() { const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0; return Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))); }
+  // (NOTES 393) one of a swarm surge: an ordinary creature with 30% of the health, quicker, out at once and on top of the horde's count
+  spawnWeak() {
+    let type = this.pickEnemyType(); for (let k = 0; k < 6 && ['Flyer', 'Brute', 'Gilded'].includes(DATA.enemies[type].ai); k++) type = this.pickEnemyType();
+    const Ru = this.descent && this.descent.rule, loc = (Ru && Ru.spawnAt(false)) || this.pickSpawn(false); if (!loc) return null;
+    const S = this.spawnEnemy(type, loc, false, -1, SWARM_SIZE, 0.3, 0, false); if (!S) return null;
+    S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; this.spawned++; this.toSpawn++; if (this.descent) this.descent.stageN++; return S;
+  }
   tickRound(dt) {
     this.spawnTimer -= dt;
     const alive = this.aliveCount();
@@ -475,7 +476,7 @@ export class Game {
     // faster than that, the crowd around you is topped back up to a floor, so there is always a fight and never a wait.
     this.roundT = (this.roundT || 0) + dt;
     const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0;   // the more Infection you carry, the harder it comes on (data.js)
-    const cap = Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))), span = this.descent && this.descent.level ? Math.min(48, 34 + this.round * 7) : Math.min(150, 34 + this.round * 7), floor =   /* (NOTES 272) a level lets its horde out over the same time at every depth */ Math.max(3, Math.round(cap * 0.4));
+    void infL; const cap = this.capNow(), span = this.descent && this.descent.level ? Math.min(48, 34 + this.round * 7) : Math.min(150, 34 + this.round * 7), floor =   /* (NOTES 272) a level lets its horde out over the same time at every depth */ Math.max(3, Math.round(cap * 0.4));
     const allowed = this.descent && this.descent.stageN ? this.descent.allowed(span) : Math.ceil(this.toSpawn * Math.min(1, 0.2 + 0.8 * this.roundT / span));   // a Descent room lets each of its stretches out in turn
     if (alive <= 2 && this.spawned < this.toSpawn) this.spawnTimer = Math.min(this.spawnTimer, 0.3);   // never leave the player with nothing to shoot
     const quick = !!(this.descent && this.descent.level && !this.descent.ls);
@@ -501,9 +502,11 @@ export class Game {
     }
     // (NOTES 330) in a level the next part (the event, then the finale or the boss) starts with up to 25 of the last lot still
     // about: they stay and fight on. Only the end of the level waits for every one of them
-    const B = this.descent && this.descent.level && !this.descent.endless && !this.descent.isRaid() && this.descent.beats, slack = B && (B.phase === 0 || (B.phase === 1 && B.done)) ? 25 : 0;
+    const B = this.descent && this.descent.level && !this.descent.endless && !this.descent.isRaid() && this.descent.beats, slack = !B ? 0 : B.phase === 0 ? 25 : B.phase === 1 && B.done ? (this.descent.isBossRoom() ? 40 : 1e9) : 0;   // (NOTES 393) an event over, the last rush comes at once, whoever is still about
     // (NOTES 376) the event comes in while the last fifth of the horde is still to come, so a level never thins out before it
     if (quick && B && B.phase === 0 && this.toSpawn > 0 && this.spawned >= this.toSpawn * 0.8) { B.hordeOver(); return; }
+    // (NOTES 393) no hunting for the last ones: when three or fewer ordinary creatures of the last rush are left, they go with it
+    if (B && B.phase >= 2 && !this.descent.isBossRoom() && this.spawned >= this.toSpawn && alive > 0 && alive <= 3 && !this.enemies.some((E) => !E.dead && (E.elite || E.champion || E.isBoss))) { this.lastT = (this.lastT || 0) + dt; if (this.lastT > 1.2) for (const E of this.enemies) if (!E.dead) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } } else this.lastT = 0;
     if (this.spawned >= this.toSpawn && alive <= slack && (!this.bossRound || this.bossSpawned)) this.endRound();
   }
   // (NOTES 376) A level keeps the crowd full: whatever you kill is replaced as fast as you kill it, up to how many may be
@@ -708,8 +711,8 @@ export class Game {
       if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
-        for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, 0.6, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; } }
-        this.spawned += n; this.tip('askSwarm', 'A swarm: many small, weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return null;
+        for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, SWARM_SIZE, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; } }
+        this.spawned += n; this.tip('askSwarm', 'A swarm: six weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return null;
       } }
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; if (Ru) Ru.born(E); } return E;
   }
@@ -839,8 +842,10 @@ export class Game {
     this.tickCasino(dt);
     if (this.phase !== 'GameOver') this.update(dt);
     for (const ev of Meta.popEvents()) {
-      if (ev.type === 'clslevel') { const C = this.player.cls; this.banner(`${(C && C.id === ev.cls ? C.name : ev.cls).toUpperCase()}  LEVEL ${ev.level}`, lin(0.55, 0.85, 1), 3); this.hud.toast(`${C && C.id === ev.cls ? C.name : ev.cls} reached level ${ev.level}: +${CP_PER_LV} class points${ev.level >= 50 ? '. That is the top level.' : '.'}`, '#7fd3ff'); this.player.levelHp(); continue; }
-      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (ev.max) { this.banner(`${ev.name.toUpperCase()}  LEVEL 30`, lin(1, 0.82, 0.3), 3.5); this.hud.toast(`${ev.name} reached level 30: +${Math.round(gunDamage(30) * 100)}% damage. Evolve it at the Lectern to unlock its special.`, '#ffd24d'); } else this.hud.toast(`${ev.name} reached level ${ev.level}: +${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket.' : ''}`, ev.slot ? '#8affc1' : '#7fd3ff'); if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
+      // (NOTES 393) a level gained: the badge at the top (hud_play.js levelUp). In the village it was a ball used at a window, which shows it itself
+      const quiet = !!(this.village && this.village.on);
+      if (ev.type === 'clslevel') { const C = CLASSES.find((c) => c.id === ev.cls); if (!quiet) { this.hud.levelUp({ key: 'c' + ev.cls, name: C ? C.name : ev.cls, level: ev.level, line: `+${CP_PER_LV} class points to spend in training`, col: C ? C.hex : '#7fd3ff', src: `ui/cls/${ev.cls}.webp` }); this.audio.play('S_LevelUp', 0.6); } this.player.levelHp(); continue; }
+      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (!quiet) { this.hud.levelUp({ key: 'g' + ev.name, name: ev.name, level: ev.level, line: ev.max ? 'Top level. Evolve it at the Lectern to unlock its special' : `+${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket' : ''}`, hot: !!(ev.slot || ev.max), col: '#f2bb3c', gun: true, src: this.gunThumb ? this.gunThumb(ev.name) : '' }); this.audio.play('S_LevelUp', ev.slot || ev.max ? 0.6 : 0.4, 1.15); } if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
     }
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }
     if (this.phase === 'GameOver') this.time += dt; // keep the clock running so the death card fades in and accepts a restart

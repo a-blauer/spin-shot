@@ -1,4 +1,4 @@
-// (NOTES 377) The Vale's rules. Bramble Farm: nests. Cider Orchard: barrels. Millbrook: rafts. The Crossroads Inn: coaches.
+// (NOTES 377) The Vale's rules. Bramble Farm: nests. Cider Orchard: barrels. Millbrook: the great raft. The Crossroads Inn: coaches.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
@@ -78,46 +78,71 @@ class Barrels extends LevelRule {
     for (const T of this.T) if (T.st === 1 && this.t - T.at > 16 + (T.i % 5) * 3) { T.lit = false; this.set(T, 0); }   // another is rolled out
   }
   changed(T, old, arg, live) {
-    T.m.visible = T.st === 0; T.roll = T.st === 0 ? 0 : 1; if (T.st !== 1 || !live) return;
+    T.m.visible = T.st === 0; T.roll = T.st === 0 && live ? 0 : 1; if (T.st !== 1 || !live) return;
     const g = this.g, at = T.pos.clone().setY(70); g.fx.explosion(at, R_BANG, [1, 0.62, 0.2]); this.chips(at, 14, [[0.62, 0.42, 0.24], [0.45, 0.3, 0.18], [0.3, 0.3, 0.32]], 620, 26);
     for (let i = 0; i < 12; i++) { const a = Math.random() * TAU; g.fx.add({ pos: at.clone(), vel: V3(Math.cos(a) * rnd(200, 620), rnd(200, 620), Math.sin(a) * rnd(200, 620)), gravity: 1300, life: 0.9, size0: rnd(16, 34), size1: 8, c0: [1, 0.74, 0.28, 0.9], tex: 'FX_Disc' }); }   // the cider
     this.loud('S_Explosion', at, 1, 1.15); this.loud('S_Splat', at, 0.8, 0.8); g.shakeAt(at, R_BANG); this.bite(at.clone().setY(0), R_BANG * 0.62, this.dmg(0.9), 'Cider barrel', 520);
   }
   frame(dt) { for (const T of this.T) if (T.st === 0) T.lit2.material.uniforms.uGlow.value = 1 + 0.35 * Math.sin(this.t * 4 + T.i);
-    for (const T of this.T) if (T.st === 0 && T.roll < 1) { T.roll = Math.min(1, T.roll + dt / 1.6); const k = 1 - ease(T.roll), a = T.from, d = 620 * k; T.m.position.set(Math.cos(a) * d, k > 0.02 ? 50 : 0, Math.sin(a) * d); if (k > 0.02) { T.m.rotation.set(Math.PI / 2, 0, 0); T.m.rotateY(d / 50); T.m.rotation.z = -a; } else T.m.rotation.set(0, T.i, 0); } }
+    for (const T of this.T) if (T.st === 0 && T.roll < 1) {   // (NOTES 393) a new one pops up out of the grass where the last one stood, with a puff of dust; it used to roll in from the side
+      if (T.roll === 0) this.g.fx.dust(T.pos.clone().setY(T.pos.y - 40), [0.6, 0.5, 0.36], 60);
+      T.roll = Math.min(1, T.roll + dt / 0.45); const u = T.roll - 1, k = T.roll >= 1 ? 1 : 1 + 2.7 * u * u * u + 1.7 * u * u; T.m.position.set(0, 0, 0); T.m.rotation.set(0, T.i, 0); T.m.scale.set(1.15 * (2 - k), 1.15 * Math.max(0.02, k), 1.15 * (2 - k)); if (T.roll >= 1) T.m.scale.setScalar(1.15); } }
 }
 
-// ================================================================== Millbrook: rafts down the brook
-const BROOK = [[-3130, 480], [-2600, 300], [-2000, 190], [-1400, 180], [-900, 230], [-300, 280], [300, 220], [1000, 120], [1700, 160], [2400, 330], [3100, 420], [3800, 330]];
+// ================================================================== Millbrook: the great raft
+// (NOTES 394) One big raft under a patched sail, forty aboard, in place of a small one every eleven seconds that went clean
+// through the stone bridge. It comes down the brook from the weir to a landing west of the bridge, or up it from the east
+// end to one on that side, by turns, and never past the bridge. It lies there while they pour off it, then drifts back the
+// way it came. The rest of the horde goes on coming from everywhere else.
 const curve = (pts) => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { len: L[L.length - 1], at(s) { let i = 1; while (i < pts.length - 1 && L[i] < s) i++; const k = Math.min(1, Math.max(0, (s - L[i - 1]) / Math.max(1, L[i] - L[i - 1]))), [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, Math.atan2(y1 - y0, x1 - x0) / D2R]; } }; };
-const brook = curve(BROOK);
-const raft = () => ['rlraft', shape((G) => {   // seven logs lashed together, bark on, moss on two of them; the Blight has taken the ends
-  for (let i = 0; i < 7; i++) { const y = (i - 3) * 46, L = 250 + (i * 37) % 50, x = ((i * 23) % 40) - 20, c = i % 3 ? 0x6a4c32 : 0x7a5a3c; G.tube([[x - L, y, 22], [x, y, 24], [x + L, y, 22]], 23 + (i % 2) * 2, c, { S: 9, caps: 'flat' }); for (const s of [-1, 1]) { const b = G.n; G.lathe([[0, 0], [12, 0.4], [20, 0]], (k) => (k ? 0xa8825a : 0xc09a6c), 9); G.place(b, { x: x + s * (L + 0.5), y, z: 22, pitch: s * 90 }); } }
-  for (const x of [-150, 0, 150]) { G.box(x, 0, 50, 12, 166, 8, 0x5a4028); for (let i = 0; i < 7; i++) G.tube([[x - 12, (i - 3) * 46 - 20, 40], [x, (i - 3) * 46, 62], [x + 12, (i - 3) * 46 + 20, 40]], 3, 0xc8b48a, { S: 4 }); }
-  for (const [x, y, h, w] of [[-220, -120, 46, 50], [-236, -80, 30, 34], [226, 110, 52, 56], [200, 140, 30, 32], [236, 60, 26, 28]]) { const b = G.n; G.lathe([[w * 0.2, -12], [w * 0.15, h * 0.9], [w * 0.5, h * 0.94], [w * 0.53, h], [0, h + w * 0.3]], (k) => (k < 1 ? 0xe8d8b4 : k < 2 ? 0xd8b48a : 0xb8402a), 10); G.place(b, { x, y, z: 44, pitch: 8, yaw: x }); }
+const WATERS = [   // the two reaches, each from where the raft comes in to the bridge (the lane's parapets stand at x -240 and 240)
+  { ...curve([[-3130, 470], [-2600, 300], [-2000, 190], [-1400, 180], [-900, 230], [-300, 280]]), stops: [1150, 1650, 2130] },
+  { ...curve([[4700, 150], [3800, 330], [3100, 420], [2400, 330], [1700, 160], [1000, 120], [300, 220]]), stops: [2050, 2900, 3650] }];
+const RAFT_L = 430, RAFT_W = 8, RAFT_V = 620, RAFT_LIE = 9;
+const raft = () => ['rlraft2', shape((G) => {   // eight great logs lashed together, a deck of planks aft, rails with shields, barrels, the Blight growing at the ends
+  const W = (RAFT_W - 1) / 2; for (let i = 0; i < RAFT_W; i++) { const y = (i - W) * 47, L = RAFT_L - 30 + (i * 37) % 60, x = ((i * 23) % 40) - 20, c = i % 3 ? 0x6a4c32 : 0x7c5c3e; G.tube([[x - L, y, 20], [x - L * 0.3, y, 25], [x + L * 0.4, y, 24], [x + L, y, 20]], 24 + (i % 2) * 2, c, { S: 9, caps: 'flat' }); for (const s of [-1, 1]) { const b = G.n; G.lathe([[0, 0], [13, 0.4], [21, 0]], (k) => (k ? 0xa8825a : 0xc8a472), 10); G.place(b, { x: x + s * (L + 0.5), y, z: 20, pitch: s * 90 }); } }
+  for (const x of [-330, -110, 110, 330]) { G.box(x, 0, 52, 14, W * 47 + 24, 8, 0x5a4028); for (let i = 0; i < RAFT_W; i++) G.tube([[x - 13, (i - W) * 47 - 20, 40], [x, (i - W) * 47, 66], [x + 13, (i - W) * 47 + 20, 40]], 3.4, 0xd0bc92, { S: 4 }); }
+  for (let i = 0; i < 9; i++) G.box(-390 + i * 27, 0, 60 + (i % 2) * 2, 12, W * 47 - 6, 4, [0x8a6844, 0x7c5c3c, 0x947250][i % 3]);   // the deck aft
+  for (const s of [-1, 1]) { for (const x of [-390, -270, -150]) G.tube([[x, s * (W * 47 + 6), 40], [x, s * (W * 47 + 8), 128]], 7, 0x5a4028, { S: 6 }); G.tube([[-400, s * (W * 47 + 8), 118], [-270, s * (W * 47 + 10), 113], [-140, s * (W * 47 + 8), 118]], 4.5, 0xc8b48a, { S: 5 });
+    for (const [x, c] of [[-330, 0xb8402a], [-210, 0xd8a03c]]) { const b = G.n; G.lathe([[0, 10], [10, 9], [12, 4], [38, 3], [42, 0], [40, -4]], (k) => (k < 2 ? 0xd8b070 : k > 3 ? 0x5a4028 : c), 16); G.place(b, { x, y: s * (W * 47 + 18), z: 92, roll: -s * 90 }); } }
+  // the mast, its stays and its yard
+  G.tube([[0, 0, 40], [0, 0, 330], [0, 0, 640]], (t) => 14 - 7 * t, 0x7a5a3c, { S: 9, caps: 'flat' }); G.tube([[0, -230, 560], [0, 0, 570], [0, 230, 560]], 8, 0x6a4c32, { S: 7 }); G.tube([[0, -210, 210], [0, 0, 204], [0, 210, 210]], 7, 0x6a4c32, { S: 7 }); for (const [x, y] of [[390, 0], [-390, -150], [-390, 150]]) G.tube([[0, 0, 610], [x * 0.5, y * 0.5, 325], [x, y, 58]], 2.4, 0xc8b48a, { S: 4 });
+  { const b = G.n; G.lathe([[0, 34], [10, 30], [15, 18], [13, 4], [0, 0]], 0xd8a03c, 10); G.place(b, { x: 0, y: 0, z: 636 }); }
+  for (const [x, y, h, w] of [[-392, -120, 60, 66], [-410, -66, 40, 42], [392, 120, 66, 70], [360, 168, 40, 42], [404, 70, 34, 36], [-360, 170, 44, 50]]) { const b = G.n; G.lathe([[w * 0.2, -12], [w * 0.15, h * 0.9], [w * 0.5, h * 0.94], [w * 0.53, h], [w * 0.3, h + w * 0.24], [0, h + w * 0.32]], (k) => (k < 1 ? 0xe8d8b4 : k < 2 ? 0xd8b48a : 0xb8402a), 12); G.place(b, { x, y, z: 44, pitch: 8, yaw: x }); }
 })];
-const STOPS = [2050, 2700, 4350, 5000, 5700, 6400], RAFT_V = 760;
+const sail = () => ['rlsail', shape((G) => {   // homespun, much mended: bellied out forward, cream with rust stripes, a red toadstool daubed on it, torn along the foot
+  const P = (u, v) => { const y = (u - 0.5) * (440 - 40 * v), z = 560 - v * 350 - (v > 0.98 ? 16 * Math.abs(Math.sin(u * 23)) : 0), x = 66 * Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.04)) * (0.45 + 0.55 * Math.sin(Math.PI * u)); return [x, y, z]; };
+  for (let i = 0; i < 8; i++) G.surf((u, v) => P((i + u) / 8, v), 0, 1, 3, 0, 1, 12, i % 2 ? 0xb8603a : 0xe8d8b0);
+  const on = (y, z, d) => { const v = (560 - z) / 350, u = y / (440 - 40 * v) + 0.5, p = P(u, v); return [p[0] + d, y, z]; };
+  G.surf((u, v) => { const a = Math.PI * u, r = 92 * v; return on(Math.cos(a) * r, 392 + Math.sin(a) * r * 0.86, 5); }, 0, 1, 18, 0.001, 1, 4, 0xc22f20); G.surf((u, v) => on((u - 0.5) * (54 + 20 * v), 392 - v * 84, 5), 0, 1, 5, 0, 1, 4, 0xf6ead0); for (const [y, z, r] of [[-40, 416, 15], [14, 440, 18], [52, 410, 12], [-8, 406, 10]]) G.surf((u, v) => { const a = TAU * u; return on(y + Math.cos(a) * r * v, z + Math.sin(a) * r * v, 8); }, 0, 1, 12, 0.001, 1, 2, 0xf6ead0);
+  for (const [y, z, w, h, c] of [[-150, 330, 60, 48, 0x8a9a5a], [138, 280, 50, 60, 0xd8a03c], [-90, 262, 40, 36, 0xa8825a]]) G.surf((u, v) => on(y + (u - 0.5) * w, z + (v - 0.5) * h, 4), 0, 1, 3, 0, 1, 3, c);
+})];
 class Rafts extends LevelRule {
-  build() { this.rafts = []; this.wait = 5; this.n = 0; this.pool = []; }
-  run(dt) { if ((this.wait -= dt) <= 0) { this.wait = this.D.nightmare ? 7 : 11; this.n++; this.cue('raft', [this.n, towards(this, brook, STOPS, 700)]); } }
+  build() { this.rafts = []; this.wait = 6; this.n = Math.random() < 0.5 ? 0 : 1; this.pool = []; }
+  // it comes to the reach the players are on, and at least every third time to the other
+  run(dt) { if ((this.wait -= dt) > 0) return; this.wait = this.D.nightmare ? 17 : 27; this.n++; const Ps = this.players(), mid = Ps.length ? Ps.reduce((a, q) => a + this.loc(q)[0], 0) / Ps.length : 0, k = this.n % 3 === 0 ? (mid > 0 ? 0 : 1) : mid > 0 ? 1 : 0; this.cue('raft', [this.n, k, towards(this, WATERS[k], WATERS[k].stops, 800)]); }
   cued(kind, a) {
-    if (kind === 'raft') { const G = this.pool.pop() || this.group(0, 0); if (!G.children.length) this.put(raft(), 0, 0, 0, 0, 1, { parent: G }); G.visible = true;
-      const F = { id: a[0], stop: STOPS[a[1] % STOPS.length], s: 0, v: 0, G, riders: [], t: 0, off: false }; this.rafts.push(F);
-      if (this.host) this.burst(this.auto(13), this.w(BROOK[0][0], BROOK[0][1]), { rate: 60, emerge: 0.01, each: (E) => { E.rider = F; E.slot = F.riders.length; F.riders.push(E); } }); }
+    if (kind !== 'raft') return; const Wt = WATERS[a[1] & 1], G = this.pool.pop() || this.group(0, 0); if (!G.children.length) { this.put(raft(), 0, 0, 0, 0, 1, { parent: G }); G.userData.sail = this.put(sail(), 0, 0, 0, 0, 1, { parent: G }); } G.visible = true;
+    const F = { id: a[0], Wt, stop: Wt.stops[a[2] % Wt.stops.length], s: 0, G, riders: [], t: 0, off: false, out: 0 }; this.rafts.push(F); this.place(F); this.loud('S_Bell', this.w(...Wt.at(0).slice(0, 2), 200), 1.4, 0.7); this.g.audio.play('S_Bell', 0.3, 0.7);
+    if (this.host) this.burst(this.auto(40), this.w(...Wt.at(0).slice(0, 2)), { rate: 90, emerge: 0.01, each: (E) => { E.rider = F; E.slot = F.riders.length; F.riders.push(E); } });
   }
-  place(F) { const [x, y, yaw] = brook.at(F.s), bob = Math.sin(this.t * 3 + F.id) * 5, over = Math.max(0, 1 - F.s / 260); F.G.position.copy(this.w(x, y, -14 + bob + over * 40)); F.G.rotation.set(0, -yaw * D2R + Math.sin(this.t * 1.3 + F.id) * 0.06, Math.sin(this.t * 2 + F.id) * 0.03); return [x, y, yaw]; }
+  place(F) { const [x, y, yaw] = F.Wt.at(F.s), bob = Math.sin(this.t * 1.7 + F.id) * 5, over = Math.max(0, 1 - F.s / 320); F.G.position.copy(this.w(x, y, -16 + bob - over * 90)); F.G.rotation.set(0, -yaw * D2R + Math.sin(this.t * 0.9 + F.id) * 0.03, Math.sin(this.t * 1.3 + F.id) * 0.018); const sl = F.G.userData.sail; if (sl) { sl.scale.x = (F.off ? 0.35 : 1) + 0.08 * Math.sin(this.t * 3.1 + F.id); } return [x, y, yaw]; }
   frame(dt) {
     const g = this.g;
     for (const F of this.rafts) { F.t += dt;
       if (!F.off) {
-        F.s = Math.min(F.stop, F.s + RAFT_V * dt * Math.min(1, 0.35 + F.t)); const [x, y, yaw] = this.place(F), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R);
-        if (Math.random() < dt * 26) { const u = rnd(-1, 1); g.fx.add({ pos: this.w(x + c * 260 - s * u * 150, y + s * 260 + c * u * 150, 10), vel: V3(c * 200 + rnd(-90, 90), rnd(120, 300), s * 200 + rnd(-90, 90)), gravity: 900, life: 0.6, size0: rnd(20, 46), size1: 60, c0: [0.86, 0.94, 1, 0.75], fadeOut: 0.5, tex: 'FX_Puff' }); }
-        if (this.host) for (const E of F.riders) { if (E.dead || E.rider !== F) continue; const u = ((E.slot % 4) - 1.5) * 120, v = (((E.slot / 4) | 0) - 1) * 100; E.pos.set(F.G.position.x + c * u - s * v, F.G.position.y + 58 + E.half, F.G.position.z + s * u + c * v); E.vel.set(0, 0, 0); E.grounded = true; E.attackCd = Math.max(E.attackCd, 0.3); E.emerge = 0; }
-        if (F.s >= F.stop) { F.off = true; F.offT = 0; const at = this.w(x, y, 20); g.fx.ring(at, 420, [0.7, 0.9, 1], 0.5); g.fx.dust(at, [0.75, 0.85, 0.9], 200); this.loud('S_Splat', at, 1, 0.6); this.loud('S_Snarl', at, 0.8, 0.8);
-          if (this.host) for (const E of F.riders) { if (E.dead) continue; E.rider = null; const a = Math.random() < 0.5 ? 1 : -1; E.launch(V3((-s * a) * rnd(380, 620) + c * rnd(-160, 160), rnd(520, 700), (c * a) * rnd(380, 620) + s * rnd(-160, 160))); } }
-      } else { F.offT += dt; this.place(F); F.G.position.y -= Math.max(0, F.offT - 3) * 60; if (F.offT > 5.5) { F.G.visible = false; F.done = true; this.pool.push(F.G); } } }
+        const left = F.stop - F.s; F.s = Math.min(F.stop, F.s + RAFT_V * dt * Math.min(1, 0.35 + F.t) * Math.min(1, 0.25 + left / 420)); const [x, y, yaw] = this.place(F), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R);
+        for (let k = 0; k < 2; k++) if (Math.random() < dt * 30) { const u = rnd(-1, 1); g.fx.add({ pos: this.w(x + c * RAFT_L - s * u * 200, y + s * RAFT_L + c * u * 200, 10), vel: V3(c * 180 + rnd(-90, 90), rnd(120, 300), s * 180 + rnd(-90, 90)), gravity: 900, life: 0.6, size0: rnd(24, 52), size1: 66, c0: [0.86, 0.94, 1, 0.75], fadeOut: 0.5, tex: 'FX_Puff' }); }
+        this.seat(F, c, s);
+        if (F.stop - F.s < 3) { F.off = true; F.offT = 0; const at = this.w(x, y, 20); g.fx.ring(at, 620, [0.7, 0.9, 1], 0.5); g.fx.dust(at, [0.75, 0.85, 0.9], 260); this.loud('S_Splat', at, 1, 0.5); this.loud('S_Snarl', at, 0.9, 0.7); }
+      } else { F.offT += dt; const [, , yaw] = this.place(F), c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R);
+        // over the sides, the ones in front first, all off within two seconds
+        if (this.host) { const n = Math.min(F.riders.length, Math.ceil(F.offT * F.riders.length / 1.8)); for (; F.out < n; F.out++) { const E = F.riders[F.out]; if (E.dead || E.rider !== F) continue; E.rider = null; const a = E.slot % 2 ? 1 : -1; E.launch(V3((-s * a) * rnd(420, 700) + c * rnd(-120, 220), rnd(520, 720), (c * a) * rnd(420, 700) + s * rnd(-120, 220))); } this.seat(F, c, s); }
+        if (F.offT > RAFT_LIE) { F.s = Math.max(0, F.s - RAFT_V * 0.8 * dt * Math.min(1, (F.offT - RAFT_LIE) / 2)); if (F.s <= 0) { F.G.visible = false; F.done = true; this.pool.push(F.G); } } } }
     this.rafts = this.rafts.filter((F) => !F.done);
   }
+  // each stands in its place on the logs, five across, facing the way it is going
+  seat(F, c, s) { if (!this.host) return; for (const E of F.riders) { if (E.dead || E.rider !== F) continue; const u = 350 - ((E.slot / 5) | 0) * 92 + (E.slot % 2) * 30, v = ((E.slot % 5) - 2) * 78; E.pos.set(F.G.position.x + c * u - s * v, F.G.position.y + 62 + E.half, F.G.position.z + s * u + c * v); E.vel.set(0, 0, 0); E.grounded = true; E.attackCd = Math.max(E.attackCd, 0.3); E.emerge = 0; } }
 }
 
 // ================================================================== The Crossroads Inn: runaway coaches
@@ -153,7 +178,7 @@ class Coaches extends LevelRule {
 addRules({
   bramble: { rule: Nests, name: 'Blight nests', line: 'Shoot a nest and a crowd pours out of it.' },
   orchard: { rule: Barrels, name: 'Cider barrels', line: 'Shoot the cider barrels. They set each other off.' },
-  mill: { rule: Rafts, name: 'Rafts', line: 'Rafts bring them down the brook, all the time.' },
+  mill: { rule: Rafts, name: 'The great raft', line: 'A big raft brings a crowd down the brook. Watch for its sail.' },
   inn: { rule: Coaches, name: 'Runaway coaches', line: 'Coaches crash in on every road, full of them.' },
 });
 void THREE; void dark; void mix;

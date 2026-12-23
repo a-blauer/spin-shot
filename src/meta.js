@@ -861,10 +861,14 @@ export const Meta = {
   // (NOTES 388) XP balls, and spending one on a gun or a class; false when there is none or it is at its top level
   xpBalls(t) { return (S.xpb && S.xpb[t]) || 0; },
   addXpBall(t, n = 1) { if (practice) return; S.xpb = S.xpb || {}; S.xpb[t] = (S.xpb[t] || 0) + n; this.bump('xpBalls', n); this.save(); },
-  levelAfter(to, B) { return to.gun ? gunLevelOf(xpOfGun(to.gun) + B.gun) : classLevelOf(this.clsRounds(to.cls) + B.cls).level; },
+  // what a ball gives here: its share of the level this gun or class is on; what is over runs on into the next at that level's own rate
+  ballXp(to, B) { const g = !!to.gun, f0 = g ? B.gun : B.cls; let xp = g ? xpOfGun(to.gun) : this.clsRounds(to.cls), f = f0, add = 0;
+    for (let k = 0; k < 4 && f > 1e-6; k++) { const L = g ? { into: xp - GUN_XP[gunLevelOf(xp)], span: gunLevelOf(xp) >= GUN_MAX ? 0 : GUN_XP[gunLevelOf(xp) + 1] - GUN_XP[gunLevelOf(xp)] } : classLevelOf(xp); if (!L.span) break; const left = L.span - L.into, t = Math.min(left, f * L.span); add += t; xp += t + (t >= left - 1e-9 ? 1e-6 : 0); f -= t / L.span; }
+    return add + 1e-6; },
+  levelAfter(to, B) { const n = this.ballXp(to, B); return to.gun ? gunLevelOf(xpOfGun(to.gun) + n) : classLevelOf(this.clsRounds(to.cls) + n).level; },
   useXpBall(t, to) { const B = XPB[t]; if (practice || !B || this.xpBalls(t) < 1) return false;
     if (to.gun ? !this.ownsGun(to.gun) || !this.gunLevelInfo(to.gun).span : !this.classOpen(to.cls) || !this.clsLevelInfo(to.cls).span) return false;
-    S.xpb[t]--; if (to.gun) this.addGunKill(to.gun, B.gun); else this.addClsXp(to.cls, B.cls * 4); dirty = true; this.save(); return true; },
+    S.xpb[t]--; const n = this.ballXp(to, B); if (to.gun) this.addGunKill(to.gun, n); else this.addClsXp(to.cls, n * 4); dirty = true; this.save(); return true; },
   shards() { return S.shards || 0; }, addShards(n) { if (practice && n > 0) return; S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
   // (NOTES 363) psiloshards go into guns: S.gunShards[gun], up to SHARD_GUN_MAX, each SHARD_GUN_DMG more damage with that gun.
   // One can be taken out again, back to the pouch, to go in another gun.
