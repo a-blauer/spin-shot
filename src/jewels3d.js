@@ -27,12 +27,12 @@ export function ringGeo(id, r, gap) {
   const g = make(R, (v) => { const k = ss(0.6, 0.8, v[1]); v[0] *= big ? sx : sx + (top - sx) * k; v[2] *= s * 0.84 + (top - s * 0.84) * k; v[1] = v[1] <= Y ? v[1] * s : Y * s + (v[1] - Y) * top; }); GEO.set(key, g); return g;
 }
 export function pendantGeo(id, k) { const key = `${id}|p|${k.toFixed(2)}`; if (GEO.has(key)) return GEO.get(key); const R = raw(id); if (!R) return null; const g = make(R, (v) => { v[0] *= k; v[1] = (v[1] + 0.5) * k; v[2] = (v[2] - 0.12) * k * 0.8; }); GEO.set(key, g); return g; }
-// (NOTES 412) the hoop a charm hangs from: a short fat band seen through its hole, two rims and a coloured channel with studs; radius 1
+// (NOTES 412) the hoop a charm hangs from: a short fat band seen through its hole, two rims and a channel between them, all of one metal (at this size a coloured channel read as black); radius 1
 const HOOP = { gold: 0xe39c20, silver: 0xb4c0cc, iron: 0x747b86, brass: 0xc08c2c, copper: 0xa9502c, twig: 0x7a4c28 };
 export function hoopGeo(id) {
-  const key = id + '|h'; if (GEO.has(key)) return GEO.get(key); const Q = JEWEL[id].look, C = new THREE.Color(), V = [], F = [], L = [], N = 26, c1 = HOOP[Q.metal] || HOOP.gold, w = 0.42;
-  const sec = [[-w, 0, 2], [-w, 0, 1], [-w * 1.08, 0.2, 1], [-w * 0.98, 0.46, 1], [-w * 0.6, 0.5, 1], [-w * 0.46, 0.36, 0], [w * 0.46, 0.36, 0], [w * 0.6, 0.5, 1], [w * 0.98, 0.46, 1], [w * 1.08, 0.2, 1], [w, 0, 1], [w, 0, 2]], K = sec.length;   // [along the hole, out from it, colour: 0 the channel, 1 metal, 2 metal in shade]
-  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; for (const [z, o, k] of sec) { const r = 0.68 + o; V.push(Math.sin(a) * r, -Math.cos(a) * r, z); C.setHex(k ? c1 : Q.ch || Q.gem); if (k === 2) C.multiplyScalar(0.6); L.push(C.r, C.g, C.b); } }
+  const key = id + '|h'; if (GEO.has(key)) return GEO.get(key); const Q = JEWEL[id].look, C = new THREE.Color(), V = [], F = [], L = [], N = 26, c1 = HOOP[Q.metal] || HOOP.gold, w = 0.33;
+  const sec = [[-w, 0, 2], [-w, 0, 1], [-w * 1.08, 0.2, 1], [-w * 0.98, 0.46, 1], [-w * 0.6, 0.5, 1], [-w * 0.46, 0.36, 0], [w * 0.46, 0.36, 0], [w * 0.6, 0.5, 1], [w * 0.98, 0.46, 1], [w * 1.08, 0.2, 1], [w, 0, 1], [w, 0, 2]], K = sec.length;   // [along the hole, out from it, colour: 0 the channel, 1 the rims, 2 the inside]
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; for (const [z, o, k] of sec) { const r = 0.76 + o * 0.66; V.push(Math.sin(a) * r, -Math.cos(a) * r, z); C.setHex(c1); if (k !== 1) C.multiplyScalar(k ? 0.75 : 0.85); L.push(C.r, C.g, C.b); } }
   for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const q = (j + 1) % K, a = i * K + j, b = i * K + q; F.push(a, a + K, b, b, a + K, b + K); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(L, 3)); g.setIndex(F); g.computeVertexNormals(); GEO.set(key, g); return g;
 }

@@ -927,14 +927,17 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       default: break;
     }
   }
-  // ---- (NOTES 412) hoops: a fat dwarven ring with a charm hung from it. The first goes in one ear, the second in the other, the
-  // third through the nose, on every gnome, beard or none
+  // ---- (NOTES 412) earrings: a small ring with a little charm on it. The first goes in one ear, the second in the other, the
+  // third is a plain ring in the side of the nose with a bead of the piece's own colour. Each goes through the flesh: the top of
+  // an earring is inside the rim of the ear, one side of it in front and the other behind
   NECKS.forEach((id, i) => {
-    const ns = i === 2, s = i ? 1 : -1, T = R.noseTip, rad = ns ? 3.5 : 4.3; let G0;
-    if (ns) { G0 = grp(R.noseG, T[0], T[1], T[2]); G0.scale.setScalar(1 / R.noseG.scale.x); } else G0 = grp(head, s * 30, 12.4, -3.4);   // through the lobe, or under the tip of the nose
-    const H = grp(G0, 0, ns ? -4.4 : -rad, ns ? 3 : 0.6); H.rotation.set(ns ? -0.08 : 0, ns ? 0 : s * 0.3, ns ? 0 : s * 0.05);
-    const b = new THREE.Mesh(hoopGeo(id), matV(0xffffff)); b.scale.setScalar(rad); H.add(b);
-    const g = pendantGeo(id, 1); if (g) { if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox, z = Math.min((ns ? 7.6 : 9.6) / (q.max.y - q.min.y), (ns ? 9 : 11) / (q.max.x - q.min.x)), m = new THREE.Mesh(g, matV(0xffffff)); m.scale.setScalar(z); m.position.set(0, -rad - z * q.max.y + 1.2, rad * 0.45 + 0.6); H.add(m); }
+    if (i === 2) {
+      let hit = -1e9, S = null; const D = new THREE.Vector3(-0.72, -0.42, 0.55).normalize(), q = new THREE.Vector3(); for (const o of R.noseG.children) { const p = o.isMesh && o.geometry.attributes.position; if (p) for (let k = 0; k < p.count; k++) { q.fromBufferAttribute(p, k); const d = q.dot(D); if (d > hit) { hit = d; S = q.clone(); } } } if (!S) return;
+      const rad = 1.35, H = grp(R.noseG, S.x, S.y, S.z), n = D, d0 = new THREE.Vector3(0.25, -0.9, 0.35), t = d0.addScaledVector(n, -d0.dot(n)).normalize(); H.scale.setScalar(1 / R.noseG.scale.x); H.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n, t.clone().negate(), n.clone().cross(t.clone().negate())));   // its plane stands out of the side of the nose and runs down it
+      const b = new THREE.Mesh(hoopGeo(id), matV(0xffffff)); b.scale.setScalar(rad); b.position.set(-0.25, 0, 0); b.userData.keep = true; H.add(b); add(H, LOBALL, parseInt(JEWEL[id].look.gem.slice(1), 16), 0.95, 0.95, 0.95, rad * 0.8, -rad * 0.62, 0).userData.keep = true; return;
+    }
+    const s = i ? 1 : -1, rad = 1.5, H = grp(head, s * 26.4, 7.1, -3.2); H.rotation.set(0, s * 0.92, 0); const b = new THREE.Mesh(hoopGeo(id), matV(0xffffff)); b.scale.setScalar(rad); b.userData.keep = true; H.add(b);   // (kept out of the baking: so close to the skin its shading comes out black)
+    const g = pendantGeo(id, 1); if (g) { if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox, z = Math.min(3.1 / (q.max.y - q.min.y), 3.4 / (q.max.x - q.min.x)), m = new THREE.Mesh(g, matV(0xffffff)), C = grp(H, 0, -rad * 0.92, 0); C.rotation.y = -s * 0.62; m.scale.setScalar(z); m.position.set(0, -z * q.max.y + 0.3, 0.2); m.userData.keep = true; C.add(m); }
   });
   // ---- what sits on the nose or sticks out of the beard
   // (NOTES 381) glasses sit out on the bridge of the big nose, and the hat is pushed back a little so they show
