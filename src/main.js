@@ -16,6 +16,7 @@ import { BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_A
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
+import { makeAbilityPreview } from './ability_preview.js';
 import { keepScroll } from './ui_scroll.js';
 import { makeCraft } from './craft.js';
 import { makePress } from './press.js';
@@ -1229,10 +1230,10 @@ Net.init().then(() => { Net.tried = true; });
 // people idling and the fireflies out. A few shots, each a gentle dolly, crossfaded by the overlay's vignette.
 let titleT = 0;
 const TITLE_SHOTS = [
-  { a: [110, -2750, 230], b: [130, -2250, 245], at: [0, -100, 240] },   // over the bridge toward the arch
-  { a: [-150, -1350, 330], b: [140, -1050, 310], at: [0, 0, 190] },   // across the square
-  { a: [-300, -100, 270], b: [-420, -700, 270], at: [-1300, -400, 180] },   // past the shops by the water
-  { a: [300, -1250, 330], b: [650, -1750, 300], at: [1080, -2400, 150] },   // down to the Training Yard
+  { a: [130, -3380, 240], b: [150, -2780, 250], at: [0, -100, 240] },   // over the bridge toward the arch
+  { a: [-180, -1690, 340], b: [170, -1310, 320], at: [0, 0, 190] },   // across the square
+  { a: [-375, -125, 280], b: [-525, -875, 280], at: [-1620, -560, 180] },   // past the shops by the water
+  { a: [375, -1560, 340], b: [810, -2190, 310], at: [1350, -3000, 150] },   // down to the Training Yard
 ];   // village coordinates [x, y, height]; 14 seconds a shot
 function titleScene() {
   if (!game || !game.villageRT) return;
@@ -1509,7 +1510,7 @@ const shell = makeShell({
   go: (id) => { onVillage(id); try { audio.play('S_UISelect', 0.6); } catch (e) { /* no sound yet */ } }, close: () => { const k = hubAt; hubAt = ''; hubHide(k); panelOut(); }, purse: () => Meta.spores().toLocaleString(), busy: () => claimEl.style.display === 'flex' || (legEl && legEl.style.display === 'flex'),
 });
 function hubHide(k) {
-  hubSwitch = true;
+  hubSwitch = true; abPrev.stop();
   if (k === 'gate') lobby.style.display = 'none';
   else if (k === 'wardrobe') { wardSeen(); if (lockTry) { lockTry = null; lockerRebuild(); } locker.style.display = 'none'; Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); }
   else if (k === 'mods') modBench.close();
@@ -1525,7 +1526,7 @@ function hubGo(kind) {
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
   else vui.show(kind);
 }
-function hubOff() { if (hubAt) hubHide(hubAt); hubAt = ''; shell.hide(); }
+function hubOff() { abPrev.stop(); if (hubAt) hubHide(hubAt); hubAt = ''; shell.hide(); }
 const hubOK = () => !!(game && game.villageRT && game.villageRT.on);
 
 // ---- touch controls: left thumb moves, right thumb looks, buttons for everything else
@@ -1612,7 +1613,10 @@ const chestUI = makeChestUI({
   left: () => { if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } },
 });
 window.__chest = chestUI;
+const abPrev = makeAbilityPreview({ game: () => game, audio, renderer, gl: glCanvas, resize: () => resize() });   // (NOTES 417) the Training Yard's moving picture
+if (TEST) window.__abPrev = abPrev;
 const vui = makeVillageUI({
+  ability: abPrev,
   changed: () => { if (game) game.player.recompute(); },   // a Lectern hybrid or evolve takes effect at once (NOTES 126)
   audio, preview: () => { ensureLock(); return lockR ? { R: lockR, canvas: lockCanvas } : null; }, thumb: (k, n) => modelThumb(k, n), cosThumbs: (root) => cosThumbs(root), cosPic: (slot) => !!COS_FRAME[slot] && !COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined),
   entered: panelIn, left: panelOut, toast: (t, c) => hud.toast(t, c), looked: () => { Net.refreshPresence(); if (game) game.player.setBody(Meta.look()); },
@@ -1628,6 +1632,7 @@ function frame(now) {
   perfTick((now - last) / 1000); newsTick(Math.min(0.1, (now - last) / 1000));
   last = now;
   if (game && !game.built) return;   // (NOTES 206) a game still being built behind the loading screen is not run or drawn
+  abPrev.sync(hubAt === 'trainer' && mode === 'craft' && !document.hidden);
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt); tickBenchGun(dt);
   if (rangeUI && mode !== 'title') rangeUI.tick(dt);
   if (game && !game.openCraft) game.openCraft = (blade) => craft.show(blade);
@@ -1649,14 +1654,15 @@ function frame(now) {
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
   } else if (mode === 'craft') {
     keys.clear(); mouseL = mouseR = false; lookX = lookY = 0;
-    const In = readInput();
+    let In = readInput(); const pv = abPrev.on; if (pv) { In = abPrev.input(dt); abPrev.hush(true); }
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
   } else if (mode === 'title') {
     if (!(titleFight && titleFight.on)) game.vm.hidden = true;   // the trailer shows the gun in its first-person beats
     if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }   // Thimblewick from the air (NOTES 137), or the old slow turn
     game.env.update(dt, game.camera.position, game.zone);
   }
-  game.render();
+  if (abPrev.on) { abPrev.hush(false); abPrev.size(UZ.z); }
+  game.render(); if (abPrev.on) abPrev.blit();
   hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode);
 }
 requestAnimationFrame(frame);

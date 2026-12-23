@@ -28,40 +28,42 @@ import { burrow, burrowGlow, BUR, shroomGlow, inn, innGlow, INN, mugSign, mushTa
 import { breadOven } from './dest_props_mill.js';
 import { bunting } from './descent_shapes.js';
 
-export const VSIZE = 3000;   // the walkable square, half its side
-const EDGE = { w: -2650, e: 2800, s: -3350 };   // where the hollow ends
-const STREAM_Y = -1480, GATE = [0, 1800], CASINO = [1935, 215];
-const SHOP = [-1430, 60], FORGE = [-1230, -830], HOME = [-1350, 1280], GROVE = [1150, 1350], YARD = [1080, -2400], FIRE = [0, 0], INNP = [1040, -800, 142], BAKE = [430, 1010, 180];
-const STALLS = [[-395, -575, 55, 1], [395, -575, 125, 2]];   // the market on the square: [x, y, yaw, kind]
-const BURS = [[-800, -2430, 400, 18, 0x3a7a5a, 1], [420, -3080, 380, 118, 0xc8872e, 2]];   // the burrows: [x, y, radius, yaw, door, seed]
+// (NOTES 418) spread out: everything stands a quarter further from the hearth than it did, at the size it was, so the streets are wide and
+// there is grass between the houses. Every place below is written in the old measure and multiplied by K here, once
+const K = 1.25, spread = (L) => L.map(([x, y, ...r]) => [x * K, y * K, ...r]);
+export const VSIZE = 3000 * K;   // the walkable square, half its side
+const EDGE = { w: -2650 * K, e: 2800 * K, s: -3350 * K };   // where the hollow ends
+const STREAM_Y = -1480 * K, [GATE, CASINO, SHOP, FORGE, HOME, GROVE, YARD, FIRE, INNP, BAKE, RECS] = spread([[0, 1800], [1935, 215], [-1430, 60], [-1230, -944], [-1350, 1280], [1150, 1350], [1080, -2400], [0, 0], [1060, -900, 142], [430, 1010, 180], [720, 640]]);
+const STALLS = spread([[-395, -575, 55, 1], [395, -575, 125, 2]]);   // the market on the square: [x, y, yaw, kind]
+const BURS = spread([[-800, -2430, 400, 18, 0x3a7a5a, 1], [420, -3080, 380, 118, 0xc8872e, 2]]);   // the burrows: [x, y, radius, yaw, door, seed]
 const LECT = [GROVE[0] - 420, GROVE[1]];
 // (NOTES 323) the Firing Range: a long fenced field out past the west edge, reached by a road from the square. You stand
 // behind the firing line at its east end and shoot west down four lanes at target dummies; the town counts what you deal
-const RNG = { x0: -5550, x1: -2550, y0: 170, y1: 1290, line: -2900, cy: 730 };
-const RLANES = [320, 590, 870, 1140];
+const RNG = { x0: -2550 * K - 3000, x1: -2550 * K, y0: 730 * K - 560, y1: 730 * K + 560, line: -2550 * K - 350, cy: 730 * K };
+const RLANES = [-410, -140, 140, 410].map((v) => RNG.cy + v);
 // the Hall of Records: Penwick's stall on the lawn north-west of the square, its front to the well
-const RECS = [720, 640], RECA = Math.atan2(-RECS[1], -RECS[0]), RF = [Math.cos(RECA), Math.sin(RECA)], RS = [-Math.sin(RECA), Math.cos(RECA)];
+const RECA = Math.atan2(-RECS[1], -RECS[0]), RF = [Math.cos(RECA), Math.sin(RECA)], RS = [-Math.sin(RECA), Math.cos(RECA)];
 const RL = (u, v) => [RECS[0] + u * RF[0] + v * RS[0], RECS[1] + u * RF[1] + v * RS[1]];   // u toward the well, v across   // the grove is a ring of stones round a pool; the lectern stands on its west shore
-const ARCH_N = 1530, WELCOME = -2070, SQ = 640;   // the root that arches over the road to the Way Down, the welcome arch, the square's cobbles
+const ARCH_N = GATE[1] - 350, WELCOME = STREAM_Y - 660, SQ = 640 * K;   // the root that arches over the road to the Way Down, the welcome arch, the square's cobbles
 export const streamY = (x) => STREAM_Y - 43 + Math.sin(x * 0.0011 + 0.4) * 110 + Math.sin(x * 0.0023) * 50;
 // the old giants: [x, y, height, trunk radius, seed]
-const GIANTS = [[0, 3950, 6000, 640, 1], [-2250, 2450, 5000, 480, 2], [2350, 2300, 5300, 500, 3], [-2850, -1250, 4700, 440, 4], [2800, -1500, 4800, 400, 5], [-1640, -3460, 4400, 400, 6], [1650, -3500, 4600, 420, 7]];
+const GIANTS = [[0, GATE[1] + 2150, 6000, 640, 1], ...spread([[-2250, 2450, 5000, 480, 2], [2350, 2300, 5300, 500, 3], [-2850, -1250, 4700, 440, 4], [2800, -1500, 4800, 400, 5], [-1640, -3460, 4400, 400, 6], [1650, -3500, 4600, 420, 7]])];
 // the cottages: [x, y, height, stem radius, cap colour, yaw]
-const COTS = [[-1600, -2300, 340, 220, 0xc8392e, 20], [-2080, -430, 360, 220, 0x3a6a9a, 0]];
+const COTS = spread([[-1600, -2300, 340, 220, 0xc8392e, 20], [-2080, -430, 360, 220, 0x3a6a9a, 0]]);
 // where the treehouse ladder comes down (on the north-east giant's deck), and its foot
 const LADDER_A = Math.PI * 1.35, GIANTS_LADDER = [GIANTS[2][0] + Math.cos(LADDER_A) * (GIANTS[2][3] * 2 + 12), GIANTS[2][1] + Math.sin(LADDER_A) * (GIANTS[2][3] * 2 + 12)];
 // the paths: [points, width, cobbled]. The high streets are laid with cobbles, the lanes are earth
 const PATHS = [
-  [[[0, -3250], [0, STREAM_Y - BR.L + 6]], 330], [[[0, STREAM_Y + BR.L - 6], [0, -SQ - 30]], 400, 1], [[[0, SQ + 30], [0, GATE[1] - 380]], 330, 1],
-  [[[-SQ - 30, 60], [SHOP[0] + 640, 60]], 380, 1], [[[SQ + 30, 40], [CASINO[0] - 830, CASINO[1] - 10]], 360, 1],
-  [[[-545, 380], [-680, 650], [-1000, 735], [-2000, 740], [RNG.line + 60, RNG.cy]], 210], [[[170, 1240], [420, 1330], [LECT[0] - 130, LECT[1] - 10]], 210],
-  [[[-560, -400], [-620, -640], [FORGE[0] + 620, FORGE[1]]], 240, 1], [[[-690, -330], [-1000, -400], [COTS[1][0] + 270, COTS[1][1]]], 150],
-  [[[590, -330], [690, -560]], 260, 1], [[[150, -2310], [400, -2300], [YARD[0] - 420, YARD[1] + 100]], 220], [[[-150, -2330], [-290, -2350], [BURS[0][0] + 330, BURS[0][1] + 105]], 170], [[[-120, -2960], [140, -2900], [BURS[1][0] - 110, BURS[1][1] + 250]], 150],
+  [[[0, -3250 * K], [0, STREAM_Y - BR.L + 6]], 360], [[[0, STREAM_Y + BR.L - 6], [0, -SQ - 30]], 460, 1], [[[0, SQ + 30], [0, GATE[1] - 380]], 400, 1],
+  [[[-SQ - 30, 60], [SHOP[0] + 640, SHOP[1]]], 420, 1], [[[SQ + 30, 40], [CASINO[0] - 830, CASINO[1] - 10]], 420, 1],
+  [[...spread([[-545, 380], [-680, 650], [-1000, 735], [-2000, 740]]), [RNG.line + 60, RNG.cy]], 250], [[...spread([[165, 1240], [420, 1330]]), [LECT[0] - 130, LECT[1] - 10]], 230],
+  [[...spread([[-560, -400], [-620, -640]]), [FORGE[0] + 620, FORGE[1]]], 280, 1], [[...spread([[-690, -330], [-1000, -400]]), [COTS[1][0] + 270, COTS[1][1]]], 170],
+  [spread([[590, -330], [700, -530]]), 300, 1], [[...spread([[140, -2310], [400, -2300]]), [YARD[0] - 420, YARD[1] + 100]], 250], [[...spread([[-140, -2330], [-290, -2350]]), [BURS[0][0] + 330, BURS[0][1] + 105]], 170], [[...spread([[-120, -2960], [140, -2900]]), [BURS[1][0] - 110, BURS[1][1] + 250]], 150],
 ];
 // what a giant's roots must not run into: [x, y, r]
-const STRUCTS = [[0, 0, 760], [SHOP[0], SHOP[1], 700], [RECS[0], RECS[1], 430], [FORGE[0], FORGE[1], 540], [-1330, -1230, 360], [HOME[0], HOME[1], 520], [HOME[0] + 610, HOME[1], 480], [HOME[0] - 800, HOME[1] - 150, 430],
-  [CASINO[0], CASINO[1], 900], [GATE[0], GATE[1], 700], [0, 2450, 1100], [-1000, 2040, 420], [980, 2040, 360], [GROVE[0], GROVE[1], 600], [YARD[0], YARD[1], 580], [INNP[0], INNP[1], 560], [BAKE[0], BAKE[1], 300],
-  [0, WELCOME, 420], [-2800, RNG.cy, 700], [-3700, RNG.cy, 700], [-4700, RNG.cy, 700], [-5500, RNG.cy, 700], [GIANTS_LADDER[0], GIANTS_LADDER[1], 160], [-365, ARCH_N, 180], [365, ARCH_N, 180]].concat(COTS.map(([x, y, , r]) => [x, y, r * 2.3]), BURS.map(([x, y, r]) => [x, y, r * 1.35]));
+const STRUCTS = [[0, 0, 760 * K], [SHOP[0], SHOP[1], 700], [RECS[0], RECS[1], 430], [FORGE[0], FORGE[1], 540], [FORGE[0] - 100, FORGE[1] - 400, 360], [HOME[0], HOME[1], 520], [HOME[0] + 610, HOME[1], 480], [HOME[0] - 800, HOME[1] - 150, 430],
+  [CASINO[0], CASINO[1], 900], [GATE[0], GATE[1], 700], [0, GATE[1] + 650, 1100], [-1000, GATE[1] + 240, 420], [980, GATE[1] + 240, 360], [GROVE[0], GROVE[1], 600], [YARD[0], YARD[1], 580], [INNP[0], INNP[1], 560], [BAKE[0], BAKE[1], 300],
+  [0, WELCOME, 420], [RNG.x1 - 250, RNG.cy, 700], [RNG.x1 - 1150, RNG.cy, 700], [RNG.x1 - 2150, RNG.cy, 700], [RNG.x1 - 2950, RNG.cy, 700], [GIANTS_LADDER[0], GIANTS_LADDER[1], 160], [-365, ARCH_N, 180], [365, ARCH_N, 180]].concat(COTS.map(([x, y, , r]) => [x, y, r * 2.3]), BURS.map(([x, y, r]) => [x, y, r * 1.35]));
 const distSeg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
 const pathDist = (x, y) => { let d = Infinity; for (const [pts, w] of PATHS) for (let j = 1; j < pts.length; j++) d = Math.min(d, distSeg(x, y, pts[j - 1], pts[j]) - w / 2); return d; };
 // which of a giant's roots to leave out: any that would run into a building, or lie low across a path
@@ -76,7 +78,7 @@ function rootMask(x, y, h, r, sd) {
 }
 // where the village's stations and people stand (local frame; yaw in radians as the player's: Math.PI faces +Y)
 export const VSPOTS = {
-  spawn: [0, -2560, Math.PI],
+  spawn: [0, -2560 * K, Math.PI],
   shop: { at: [SHOP[0] + 760, SHOP[1]], npc: [SHOP[0] + 410, SHOP[1], -Math.PI / 2], yaw: 0 },
   gunshop: { at: [FORGE[0] + 700, FORGE[1]], npc: [FORGE[0] + 420, FORGE[1], -Math.PI / 2], yaw: 0 },
   wardrobe: { at: [HOME[0] + 640, HOME[1] - 260], mirror: [HOME[0] + 640, HOME[1] + 260], yaw: 0 },
@@ -95,7 +97,7 @@ export const VSPOTS = {
     T: 0.7, SL: 0.66, slotOut: 62,   // the tables and machines are built at gnome height: scaled by T and SL; a machine stands slotOut beyond where you play it
   },
   // the villagers who stand about: two gossiping at the market, one on the jetty, one at the stones, one by the baker's
-  folk: [[-560, -240, -1.9], [-700, -330, 0.9], [1535, streamY(1500) - 40, 0.15], [GROVE[0] - 140, GROVE[1] - 560, -2.6]],
+  folk: [[-560 * K, -240 * K, -1.9], [-560 * K - 140, -240 * K - 90, 0.9], [1500 * K + 35, streamY(1500 * K) - 40, 0.15], [GROVE[0] - 140, GROVE[1] - 560, -2.6]],
   fire: FIRE,
   range: { ...RNG, lanes: RLANES, sign: [RNG.x1 - 40, RNG.cy], rack: [RNG.x1 - 260, RNG.y0 + 120] },   // (NOTES 323) village.js stands the targets and hands you your guns here
   stalls: [...STALLS.map(([x, y, yaw], i) => [x, y, yaw]), BAKE], inn: INNP, pond: GROVE, streamY, home: HOME, burrows: BURS,   // (NOTES 415) for the life of the place (village_life.js)
@@ -130,7 +132,7 @@ export function buildVillage(M, cx, cy) {
   const stemBody = (x, y, h, r) => { const R0 = r * 1.12; for (const yw of [0, 45]) { Solid(V(x, y, h / 2), V(R0 * 2, R0 * 0.83, h), true, yw); Solid(V(x, y, h / 2), V(R0 * 0.83, R0 * 2, h), true, yw); } };
   const bodies = [], rootPts = [], pend = [];   // what a hanging lantern must keep out of: [x, y, r, top]; the giants' roots, sampled; lanterns waiting to be hung
   const onStream = (x, y, pad = 0) => Math.abs(y - streamY(x)) < 300 + pad;
-  const clear = (x, y, pad = 0) => Math.abs(x) < VSIZE + 1400 && Math.abs(y) < VSIZE + 1400 && !avoid.some(([ax, ay, r]) => Math.hypot(x - ax, y - ay) < r + pad) && !rootPts.some(([rx, ry, rz, rad]) => rz - rad < 160 && Math.hypot(x - rx, y - ry) < rad + pad + 20) && pathDist(x, y) > pad * 0.5 && !onStream(x, y, pad * 0.5);
+  const clear = (x, y, pad = 0) => Math.abs(x) < VSIZE + 1000 && Math.abs(y) < VSIZE + 1000 && !avoid.some(([ax, ay, r]) => Math.hypot(x - ax, y - ay) < r + pad) && !rootPts.some(([rx, ry, rz, rad]) => rz - rad < 160 && Math.hypot(x - rx, y - ry) < rad + pad + 20) && pathDist(x, y) > pad * 0.5 && !onStream(x, y, pad * 0.5);
   // things planted by hand: a spot, kept only if it is clear (so nothing grows through a wall, a root or the road)
   const plant = (x, y, pad, fn) => { if (!clear(x, y, pad)) return false; fn(x, y); avoid.push([x, y, pad * 0.6]); return true; };
   VSPOTS.signs.length = 0; VSPOTS.smoke.length = 0;   // a rebuilt village starts its lists again
@@ -203,7 +205,7 @@ export function buildVillage(M, cx, cy) {
     // where feet go (each patch at its own height, so overlapping ones never fight)
     Box(V(0, 0, -60), V(30000, 30000, 120), 0x4c7030, true, false);
     let gN = 0; const patch = (x, y, d, c) => Cyl(V(x, y, 0.3 + (gN++) * 0.03), d, 1, c, false, false);
-    for (const [x, y, d, c] of [[1300, -300, 1500, 0x5e8a3a], [-250, -2500, 1500, 0x5a8638], [-900, 1900, 1300, 0x56803a], [1700, 1300, 1200, 0x5a8638], [-1800, -1100, 1000, 0x527a34], [300, 1300, 1000, 0x5e8a3a], [2100, -1100, 900, 0x56803a], [-1100, 300, 900, 0x5a8638]]) patch(x, y, d, c);
+    for (const [x, y, d, c] of spread([[1300, -300, 1500, 0x5e8a3a], [-250, -2500, 1500, 0x5a8638], [-900, 1900, 1300, 0x56803a], [1700, 1300, 1200, 0x5a8638], [-1800, -1100, 1000, 0x527a34], [300, 1300, 1000, 0x5e8a3a], [2100, -1100, 900, 0x56803a], [-1100, 300, 900, 0x5a8638]])) patch(x, y, d * 1.15, c);
     for (const [x, y, d] of [[SHOP[0] + 800, SHOP[1], 420], [FORGE[0] + 680, FORGE[1], 380], [FORGE[0] + 150, FORGE[1] - 380, 460], [GROVE[0] - 80, GROVE[1], 300], [HOME[0] + 840, HOME[1], 300], [BAKE[0] - 160, BAKE[1], 320]]) patch(x, y, d, 0x6a5a3a);
     // ---- the paths: one ribbon of soft dirt each, wavering, two tones blotched through it, edged here and there with
     // pebbles, each a hair above the last so where two meet they do not fight
@@ -224,12 +226,12 @@ export function buildVillage(M, cx, cy) {
     // ---- the square: cobbles laid in rings round the hearth, a kerb; eight lamp posts round the edge with strings of
     // lanterns from post to post and across, log seats close in to the fire, benches further back, tubs of flowers
     avoid.push([0, 0, SQ + 60]);
-    S(cobbleSquare(130, SQ, 52), 0, 0, 1.2, 0);
+    S(cobbleSquare(130, SQ, 62), 0, 0, 1.2, 0);
     bodies.push([0, 0, 220, 360]);
-    const SQH = 520, SQL = 612, lampA = [18, 66, 114, 160, 204, 246, 294, 338].map((d) => (d * Math.PI) / 180);
+    const SQH = 520, SQL = 612 * K, lampA = [18, 66, 114, 160, 204, 246, 294, 338].map((d) => (d * Math.PI) / 180);
     lampA.forEach((a, i) => { const x = Math.cos(a) * SQL, y = Math.sin(a) * SQL; S(lanternPost(SQH, i), x, y, 0, (a * 180) / Math.PI + 180); Solid(V(x, y, SQH / 2), V(24, 24, SQH), false); lantern(x - Math.cos(a) * 62, y - Math.sin(a) * 62, SQH - 64, 0.8, 0xffc870); if (i % 2) Lamp(V(x - Math.cos(a) * 62, y - Math.sin(a) * 62, SQH - 60), { r: 1, g: 0.78, b: 0.45 }, 2.2, 1100, false); });
-    for (const d of [40, 138, 224, 318]) { const a = (d * Math.PI) / 180, bx = Math.cos(a) * 480, by = Math.sin(a) * 480; if (d < 180) { S(gardenBench(200, VC.woodL, VC.woodD), bx, by, 0, d + 90); Solid(V(bx, by, 22), V(200, 44, 44), false, d + 90); } }
-    for (const [d, k] of [[74, 0], [106, 1], [255, 2], [285, 3], [151, 2], [29, 1]]) { const a = (d * Math.PI) / 180, x = Math.cos(a) * 600, y = Math.sin(a) * 600; if (lampA.some((b) => Math.abs(b - a) < 0.1)) continue; S(planter(46, [0xf08aa8, 0xf6d04a, 0xffffff, 0xff8a4a][k], k), x, y, 0, rr(0, 360)); Solid(V(x, y, 30), V(84, 84, 60), false); }
+    for (const d of [40, 138, 224, 318]) { const a = (d * Math.PI) / 180, bx = Math.cos(a) * 480 * K, by = Math.sin(a) * 480 * K; if (d < 180) { S(gardenBench(200, VC.woodL, VC.woodD), bx, by, 0, d + 90); Solid(V(bx, by, 22), V(200, 44, 44), false, d + 90); } }
+    for (const [d, k] of [[72, 0], [108, 1], [255, 2], [285, 3]]) { const a = (d * Math.PI) / 180, x = Math.cos(a) * 610 * K, y = Math.sin(a) * 610 * K; if (lampA.some((b) => Math.abs(b - a) < 0.1)) continue; S(planter(46, [0xf08aa8, 0xf6d04a, 0xffffff, 0xff8a4a][k], k), x, y, 0, rr(0, 360)); Solid(V(x, y, 30), V(84, 84, 60), false); }
     // the hearth: a ring of stones, logs, a pot on its tripod, always lit; four logs drawn up to it
     { const HS = 1.3; Cyl(V(0, 0, 1.6), 262, 1, 0x5a4a36, false, false); S(fireRing(), 0, 0, 2.2, 0, HS); { const [k, b] = flames(40, 84, 1); Shape(k, b, V(0, 0, 9), R(0, 0, 0), 0xffffff, HS, true); }
       Glow(V(0, 0, 10), V(84, 84, 12), 0xff5a14, 2); Solid(V(0, 0, 45), V(200, 200, 90), false); Solid(V(0, 0, 45), V(200, 200, 90), false, 45);
@@ -246,11 +248,11 @@ export function buildVillage(M, cx, cy) {
         p = [x, y, z];
       }
     };
-    { const at = (i, r = SQL) => [Math.cos(lampA[i % 8]) * r, Math.sin(lampA[i % 8]) * r], line = (i, j, sag) => paper(...at(i), SQH - 20, ...at(j), SQH - 20, sag); for (let i = 0; i < 8; i++) line(i, i + 1, 70); line(0, 3, 90); line(4, 7, 90); line(1, 6, 60); line(2, 5, 60); }   // round the edge, and across over the fire
+    { const at = (i, r = SQL) => [Math.cos(lampA[i % 8]) * r, Math.sin(lampA[i % 8]) * r], line = (i, j, sag) => paper(...at(i), SQH - 20, ...at(j), SQH - 20, sag); for (let i = 0; i < 8; i++) line(i, i + 1, 70);}   // round the edge only: the sky over the fire is open
     // the market on the square's south side: fruit and roots, cheeses and honey; crates and sacks behind each
     for (const [x, y, yaw, kind] of STALLS) { const ya = (yaw * Math.PI) / 180, at = (u, v) => [x + Math.cos(ya) * u - Math.sin(ya) * v, y + Math.sin(ya) * u + Math.cos(ya) * v];
       S(stall(kind, 1), x, y, 0, yaw); Solid(V(x, y, 48), V(STALL.d, STALL.w, 96), true, yaw); avoid.push([x, y, 210]);
-      for (const [u, v, w, z] of [[-130, -92, 62, 0], [-132, -90, 46, 53]]) { const [a, b] = at(u, v); S(crate(w, kind * 3 + z), a, b, z, yaw + z * 0.4); if (!z) Solid(V(a, b, 48), V(w, w, 96), false, yaw); } { const [a, b] = at(-116, 88); S(sack(27, kind === 1 ? 0xc8b48a : 0xd8c8a0), a, b, 0, 40); Solid(V(a, b, 25), V(50, 50, 50), false); }
+      for (const [u, v, w, z] of [[-130, -92, 62, 0]]) { const [a, b] = at(u, v); S(crate(w, kind * 3 + z), a, b, z, yaw + z * 0.4); if (!z) Solid(V(a, b, 48), V(w, w, 96), false, yaw); } { const [a, b] = at(-116, 88); S(sack(27, kind === 1 ? 0xc8b48a : 0xd8c8a0), a, b, 0, 40); Solid(V(a, b, 25), V(50, 50, 50), false); }
       const [lx, ly] = at(20, 0); lampHang(lx, ly, STALL.top + 14, STALL.top - 66); Lamp(V(...at(90, 0), 210), { r: 1, g: 0.78, b: 0.45 }, 1.8, 560, false); }
     // the baker's: a stall of loaves and pies on the road to the Way Down, her clay oven smoking behind it, a cart of flour
     { const [x, y, yaw] = BAKE; S(stall(0, 2), x, y, 0, yaw); Solid(V(x, y, 48), V(STALL.d, STALL.w, 96), true, yaw); avoid.push([x, y, 250]); lampHang(x - 20, y, STALL.top + 14, STALL.top - 66); Lamp(V(x - 90, y, 210), { r: 1, g: 0.78, b: 0.45 }, 1.8, 560, false);
@@ -308,7 +310,7 @@ export function buildVillage(M, cx, cy) {
       bodies.push([x, y, r * 1.3, h]);
       // lanterns on ropes only where a limb reaches out over the high street (settled once everything is placed)
       for (const L of giantLimbs(h, r, sd)) { const ca = Math.cos(L.a), sa = Math.sin(L.a), C = new THREE.CatmullRomCurve3([[ca * r * 0.3, sa * r * 0.3, L.z0 - r * 0.3], [ca * L.L * 0.5, sa * L.L * 0.5, L.z0 + h * 0.06], L.tip].map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
-        for (const t of [0.6, 0.85]) { const P = C.getPointAt(t), px = x + P.x, py = y + P.y; if (Math.abs(px) < 420 && py > -3000 && py < GATE[1] - 300 && Math.hypot(px, py) > SQ + 150) pend.push([px, py, P.z, rr(380, 620), t > 0.7 ? 0xffb860 : 0xffd27a]); } }
+        for (const t of [0.6, 0.85]) { const P = C.getPointAt(t), px = x + P.x, py = y + P.y; if (Math.abs(px) < 480 && py > -3000 * K && py < GATE[1] - 300 && Math.hypot(px, py) > SQ + 150) pend.push([px, py, P.z, rr(380, 620), t > 0.7 ? 0xffb860 : 0xffd27a]); } }
     }
     // a root that has broken the surface and arches over the road to the Way Down, a lantern under it
     for (const [x, y, yaw, span, hg] of [[0, ARCH_N, 3, 690, 500]]) {
@@ -321,7 +323,7 @@ export function buildVillage(M, cx, cy) {
     // ---- the stream, west to east across the south of the hollow: one ribbon of water, deeper blue down its middle, a
     // lip of mud and grass along each bank, stones where it bends, reeds in clumps, lily pads in its slow reaches; a
     // humped bridge for the road
-    { const xs = []; for (let x = -4800; x <= 4800; x += 80) xs.push(x);
+    { const xs = []; for (let x = -5600; x <= 5600; x += 80) xs.push(x);
       const at = (x) => { const y = streamY(x), dy = (streamY(x + 20) - streamY(x - 20)) / 40, L = Math.hypot(1, dy); return [y, -dy / L, 1 / L]; };   // centre, and the normal across it
       Shape('vstream2', () => { const pos = [], cl = [], idx = [], C = new THREE.Color(), W = 260, n = 8;
         for (const x of xs) { const [y, nx, ny] = at(x); for (let j = 0; j <= n; j++) { const e = (j / n - 0.5) * 2, k = Math.abs(e); pos.push(x + nx * e * W, y + ny * e * W, 1.4 + (1 - k) * 0.3); C.setHex(k > 0.86 ? 0x5a8a7a : k > 0.6 ? 0x4a8a98 : k > 0.25 ? 0x3e7a8a : 0x356c7e, THREE.NoColorSpace); cl.push(C.r, C.g, C.b); } }
@@ -333,9 +335,9 @@ export function buildVillage(M, cx, cy) {
         return { pos, col: cl, idx }; }, V(0, 0, 0), R(0, 0, 0));
       const offGiant = (px, py) => !GIANTS.some(([gx, gy, , gr]) => Math.hypot(px - gx, py - gy) < gr * 1.6) && !rootPts.some(([rx, ry, rz, rad]) => rz - rad < 150 && Math.hypot(px - rx, py - ry) < rad + 50);
       // stones on the outside of each bend, reeds in clumps on alternate banks, lilies in three still reaches
-      for (const x of [-3200, -2500, -820, 700, 2050, 2700, 3400]) { const [y, nx, ny] = at(x), sd = (streamY(x + 400) + streamY(x - 400) - 2 * y) > 0 ? -1 : 1; for (let k = 0; k < 3; k++) { const o = sd * (250 + k * 30), px = x + k * 60 - 60 + nx * o, py = y + ny * o; if (!offGiant(px, py)) continue; const r2 = [70, 46, 30][k]; S(rock(r2, 70 + k + Math.round(x / 100)), px, py, -r2 * 0.2, rr(0, 360)); Solid(V(px, py, r2 * 0.4), V(r2 * 1.5, r2 * 1.3, r2 * 0.8), false); avoid.push([px, py, r2 * 1.1]); } }
-      let ri = 0; for (let x = -3600; x <= 3600; x += 320) { if (Math.abs(x) < 460 || Math.abs(x - -1330) < 330 || Math.abs(x - 1500) < 200 || Math.abs(x - 830) < 230) continue; const [y, nx, ny] = at(x), sd = ri++ % 2 ? 1 : -1, o = sd * rr(225, 255), px = x + rr(-60, 60) + nx * o, py = y + ny * o; if (!offGiant(px, py)) continue; S(reeds(rr(100, 150), ri), px, py, 0, rr(0, 360)); if (rnd() < 0.5) S(reeds(90, ri + 2), px + rr(40, 80), py + nx * 20, 0, rr(0, 360)); }
-      for (const [x, k] of [[-2300, 0.55], [860, -0.5], [2300, 0.5], [-640, 0.5]]) { const [y, nx, ny] = at(x); S(lilies(130, Math.round(x)), x + nx * k * 260, y + ny * k * 260, 1.6, rr(0, 360)); }
+      for (const x of [-3200, -2500, -820, 700, 2050, 2700, 3400].map((v) => v * K)) { const [y, nx, ny] = at(x), sd = (streamY(x + 400) + streamY(x - 400) - 2 * y) > 0 ? -1 : 1; for (let k = 0; k < 3; k++) { const o = sd * (250 + k * 30), px = x + k * 60 - 60 + nx * o, py = y + ny * o; if (!offGiant(px, py)) continue; const r2 = [70, 46, 30][k]; S(rock(r2, 70 + k + Math.round(x / 100)), px, py, -r2 * 0.2, rr(0, 360)); Solid(V(px, py, r2 * 0.4), V(r2 * 1.5, r2 * 1.3, r2 * 0.8), false); avoid.push([px, py, r2 * 1.1]); } }
+      let ri = 0; for (let x = -4500; x <= 4500; x += 480) { if (Math.abs(x) < 460 || Math.abs(x - FORGE[0] + 100) < 330 || Math.abs(x - 1500 * K) < 200 || Math.abs(x - 830 * K) < 230) continue; const [y, nx, ny] = at(x), sd = ri++ % 2 ? 1 : -1, o = sd * rr(225, 255), px = x + rr(-60, 60) + nx * o, py = y + ny * o; if (!offGiant(px, py)) continue; S(reeds(rr(100, 150), ri), px, py, 0, rr(0, 360)); if (rnd() < 0.5) S(reeds(90, ri + 2), px + rr(40, 80), py + nx * 20, 0, rr(0, 360)); }
+      for (const [x, k] of [[-1900 * K, 0.55], [860 * K, -0.5], [2300 * K, 0.5], [-640 * K, 0.5]]) { const [y, nx, ny] = at(x); S(lilies(130, Math.round(x)), x + nx * k * 260, y + ny * k * 260, 1.6, rr(0, 360)); }
       // the bridge: a stone hump (village_cozy.js), walked on slabs laid along its road, a parapet each side
       avoid.push([0, STREAM_Y, 520]); S(stoneBridge(), 0, STREAM_Y, 0, 0);
       for (let k = 0, n = 14; k < n; k++) { const ya = -BR.L + (2 * BR.L * k) / n, yb = -BR.L + (2 * BR.L * (k + 1)) / n, za = bridgeZ(ya) + 2, zb = bridgeZ(yb) + 2, L = Math.hypot(yb - ya, zb - za), ang = (Math.atan2(zb - za, yb - ya) * 180) / Math.PI; M.SolidRot(V(0, STREAM_Y + (ya + yb) / 2, (za + zb) / 2 - 15), V(L + 8, BR.w * 2 + 30, 30), R(ang, 90, 0));
@@ -635,15 +637,13 @@ export function buildVillage(M, cx, cy) {
       for (let k = 0; k < 6; k++) { const [a, b] = at(B.xf + 78 + (k % 2) * 62, 160 + Math.floor(k / 2) * 58); if (k % 3 === 2) S(pumpkin(32), a, b, 0, k * 50); else S(cabbage(24), a, b, 0, k * 50); } { const [a, b] = at(B.xf + 109, 218); Box(V(a, b, 1.6), V(150, 190, 3), 0x4a3424, false, false, yaw); }
       { const [a, b] = at(B.xf + 26, 120); lantern(a, b, 176, 0.7, 0xffc870); const [c, d] = at(B.xf + 14, 120); Box(V(c, d, 204), V(30, 4, 4), VC.iron, false, false, yaw); Lamp(V(...at(B.xf + 60, 100), 170), { r: 1, g: 0.76, b: 0.46 }, 1.8, 620, false); } avoid.push([...at(B.xf + 140, 0), 300]); });
     // the well, on the lawn before home
-    { const [x, y] = [-345, 830]; S(wellFine(), x, y, 0, 20, 0.86); Solid(V(x, y, 52), V(204, 204, 104), true); avoid.push([x, y, 170]); patch(x, y, 330, 0x6a5a3a); }
+    { const [x, y] = [-345 * K, 830 * K]; S(wellFine(), x, y, 0, 20, 0.86); Solid(V(x, y, 52), V(204, 204, 104), true); avoid.push([x, y, 170]); patch(x, y, 330, 0x6a5a3a); }
     // roses over the lane to the grove and the lane to the range; caps lit along the lanes
-    for (const [x, y, yaw, w] of [[395, 1318, 14, 250], [-690, 655, -60, 250]]) { S(bower(w, 320, x > 0 ? 0xf08aa8 : 0xf6d04a), x, y, 0, yaw); const a = (yaw * Math.PI) / 180; for (const s2 of [-1, 1]) { const px = x - Math.sin(a) * s2 * w / 2, py = y + Math.cos(a) * s2 * w / 2; Solid(V(px, py, 110), V(74, 40, 220), false, yaw); avoid.push([px, py, 70]); } }
+    for (const [x, y, yaw, w] of spread([[395, 1318, 14, 270]])) { S(bower(w, 320, x > 0 ? 0xf08aa8 : 0xf6d04a), x, y, 0, yaw); const a = (yaw * Math.PI) / 180; for (const s2 of [-1, 1]) { const px = x - Math.sin(a) * s2 * w / 2, py = y + Math.cos(a) * s2 * w / 2; Solid(V(px, py, 110), V(74, 40, 220), false, yaw); avoid.push([px, py, 70]); } }
     const caps = (x, y, yaw, s2 = 1) => { if (pathDist(x, y) < 14) return; S(capLamp(), x, y, 0, yaw, s2); const [k, b] = capLampGlow(); Shape(k, b, V(x, y, 0), R(0, yaw, 0), 0xffffff, s2, true); avoid.push([x, y, 60]); };
-    [[-210, 720, 0], [210, 760, 90], [-215, 1010, 40], [205, 1200, 0], [-200, 1330, 200], [-255, 1640, 0], [262, 1395, 30], [540, 1240, 0], [-880, 850, 0], [-1240, 610, 90], [-1700, 860, 0], [850, 240, 30], [885, -110, 0], [-245, -700, 0], [250, -720, 80], [-255, -940, 40], [-720, -520, 0], [-915, -312, 60], [-215, -2560, 0], [215, -2700, 0], [420, -2170, 30], [-480, -2210, 0]].forEach(([x, y, yw], i) => caps(x, y, yw, 0.72 + (i % 3) * 0.12));
+    spread([[-225, 760, 0], [225, 1180, 0], [-225, 1420, 200], [-1240, 610, 90], [-1700, 860, 0], [885, -130, 0], [-245, -760, 0], [250, -900, 80], [-215, -2560, 0], [420, -2170, 30]]).forEach(([x, y, yw], i) => caps(x, y, yw, 0.72 + (i % 3) * 0.12));
     // low walls: along the brook either side of the bridge, and before the lawns by the square
-    for (const [x, y, yaw, len] of [[-470, -985, 8, 320], [470, -985, -8, 300], [-370, 700, 24, 200], [900, 60, 12, 0]]) { if (!len) continue; S(lowWall(len, Math.abs(Math.round(x / 10))), x, y, 0, yaw); Solid(V(x, y, 30), V(len, 40, 60), false, yaw); avoid.push([x, y, len * 0.5]); }
-    // flags from the inn to the shop side, over the south of the square, and from home's porch to the lamp post
-    for (const [a, b, sag] of [[[-240, -563, 470], [240, -563, 470], 70], [[-545, 930, 340], [-250, 566, 470], 40]]) S(bunting([b[0] - a[0], b[1] - a[1], b[2] - a[2]], sag, [0xc8392e, 0xf6ead0, 0x3f7a5a, 0xd9a02c]), a[0], a[1], a[2], 0);
+    for (const [x, y, yaw, len] of [[-520, STREAM_Y + 470, 8, 340], [520, STREAM_Y + 470, -8, 340]]) { S(lowWall(len, Math.abs(Math.round(x / 10))), x, y, 0, yaw); Solid(V(x, y, 30), V(len, 40, 60), false, yaw); avoid.push([x, y, len * 0.5]); }
     // the south-west cottage: a woodpile against its north side with the chopping block, a vegetable bed and a bench
     { const [x, y] = COTS[0]; S(woodpile(200, 3, 3), x - 40, y + 300, 0, 0); Solid(V(x - 40, y + 300, 35), V(200, 60, 70), false); S(choppingBlock(), x - 300, y + 330, 0, 200); Solid(V(x - 300, y + 330, 25), V(56, 56, 50), false);
       S(gardenBench(160, VC.wood, VC.woodD), x + 300, y - 230, 0, 90); Solid(V(x + 300, y - 230, 22), V(44, 160, 44), false, 0); avoid.push([x + 300, y - 230, 100]);
@@ -684,7 +684,7 @@ export function buildVillage(M, cx, cy) {
 
     // ---- the fishing jetty on the brook, below the Lucky Toadstool: a plank deck on posts out over the water, a ramp up to
     // it from the bank, a rowboat tied alongside, a bucket and a rod, a lantern on its end post
-    { const jx = 1500, y0 = streamY(jx) + 300, y1 = streamY(jx) - 20, top = 36, mid = (y0 + y1) / 2, L = y0 - y1;
+    { const jx = 1500 * K, y0 = streamY(jx) + 300, y1 = streamY(jx) - 20, top = 36, mid = (y0 + y1) / 2, L = y0 - y1;
       Ramp(V(jx, y0 + 90, 0), V(jx, y0, top), 130, VC.woodL); Box(V(jx, mid, top - 8), V(130, L, 16), VC.woodL, true, false);
       for (let k = 0; k < Math.round(L / 30); k++) Box(V(jx, y1 + 15 + k * 30, top + 0.6), V(134, 3, 1.4), VC.woodD, false, false);
       for (const sx of [-1, 1]) { for (let k = 0; k <= 2; k++) Cyl(V(jx + sx * 58, y1 + 10 + k * ((L - 20) / 2), top / 2 - 10), 14, top + 26, VC.woodD, false, false); Box(V(jx + sx * 64, mid, top + 4), V(8, L, 8), VC.wood, false, false); }
@@ -702,7 +702,7 @@ export function buildVillage(M, cx, cy) {
       for (const s of [-1, 1]) for (let k = 0; k < 1; k++) { const px = s * 372, py = y + rr(-10, 20); S(bush(74 + k * 18, k % 2 ? VC.leaf : VC.leaf3, k === 1 ? 0xf6f0e0 : 0xf08aa8, 80 + k + s), px, py, 0, rr(0, 360)); Solid(V(px, py, 45), V(120, 120, 90), false); avoid.push([px, py, 100]); } }
 
     // ---- lantern posts along the roads, one every few hundred paces, alternating sides
-    for (const [x, y] of [[255, -2480], [-235, 1130], [-1420, 850], [255, 1080]]) post(x, y, 300, x < 0 ? -1 : 1);
+    for (const [x, y] of spread([[235, -2480], [-215, 1130], [-1420, 860], [905, 300]])) post(x, y, 300, x < 0 ? -1 : 1);
 
     // ---- planting, by hand: shade plants round the giants' feet, thicket along the edge of the hollow, flowers along the
     // house fronts, a few drifts of wildflowers in the open meadows, tufts along the road verges
@@ -715,14 +715,14 @@ export function buildVillage(M, cx, cy) {
           if (!clear(x, y, r * 0.6) || GIANTS.some(([gx, gy, , gr]) => Math.hypot(x - gx, y - gy) < gr * 1.7)) continue;
           S(thicket(r, i + Math.round(x0)), x, y, 0, rr(0, 360)); Solid(V(x, y, r * 0.5), V(r * 1.4, r * 1.4, r), false); avoid.push([x, y, r * 0.9]);
           if (i % 3 === 1 && clear(x, y + 1, 0)) { const fir = rnd() < 0.4, h = fir ? rr(800, 1050) : rr(650, 900); S(tree(h, [VC.leaf3, VC.leaf, 0x3e6a2c][i % 3], 200 + i, fir ? 1 : 0), x + rr(-60, 60), y + rr(-60, 60), 0, rr(0, 360)); } } };
-      line(-2480, -2700, -2480, 2100, 16); line(2640, -2500, 2640, 1900, 14); line(-2200, -3180, -350, -3240, 7); line(800, -3240, 2400, -3180, 6); line(-1900, 2230, -1050, 2300, 4); line(1050, 2300, 1900, 2260, 4); line(1500, -2050, 2400, -1900, 4); }
+      line(-3100, -3375, -3100, 2625, 20); line(3300, -3125, 3300, 2375, 17); line(-2750, -3975, -438, -4050, 9); line(1000, -4050, 3000, -3975, 7); line(-2375, 2788, -1312, 2875, 5); line(1312, 2875, 2375, 2825, 5); line(1875, -2562, 3000, -2375, 5); }
     // flowers along the house fronts and either side of the doors
     const bed = (x, y, yaw, w, cols, n, seed0) => { const ya = (yaw * Math.PI) / 180; for (let i = 0; i < n; i++) { const t = (i / Math.max(1, n - 1) - 0.5) * w, px = x - Math.sin(ya) * t + rr(-10, 10), py = y + Math.cos(ya) * t + rr(-10, 10); S(flowerClump(i % 2 ? 34 : 42, cols[i % cols.length], cols[(i + 1) % cols.length], seed0 + i), px, py, 0, rr(0, 360)); } };
     bed(FORGE[0] - 340, FORGE[1] + 160, 0, 200, [0xf6d04a, 0xff8a4a], 3, 3);
     for (const [x, y, h, r, , yaw] of COTS) { const ya = (yaw * Math.PI) / 180, d = r * 1.12 / Math.cos(Math.PI / 8) + 46; for (const sd of [-1, 1]) { const a = ya + sd * 1.15; bed(x + Math.cos(a) * d, y + Math.sin(a) * d, yaw + sd * 66, 110, [0xf08aa8, 0xa070d0, 0xf6d04a], 3, Math.round(x / 10) + sd); } }
     bed(SHOP[0] + 280, SHOP[1] - 300, -30, 150, [0xff8a4a, 0xf6d04a], 3, 9); bed(SHOP[0] + 280, SHOP[1] + 300, 30, 150, [0xf08aa8, 0xa070d0], 3, 10);
     // drifts of wildflowers: one colour leading, another through it, in the open meadows
-    for (const [x, y, r, c1, c2, n] of [[2150, -900, 240, 0xf6d04a, 0xffffff, 10], [-430, -2700, 190, 0xf08aa8, 0xffffff, 9], [560, -2560, 150, 0xffffff, 0xf6d04a, 8], [1750, 1650, 190, 0x6a9ae0, 0xffffff, 9], [-1900, 420, 200, 0xf08aa8, 0xffffff, 9], [-1950, -1150, 200, 0xf6d04a, 0xff8a4a, 9], [-560, 1950, 170, 0xffffff, 0xf08aa8, 8], [-420, 1180, 130, 0xf6d04a, 0xffffff, 8], [500, 1790, 150, 0xf08aa8, 0xffffff, 8], [-300, -860, 110, 0xffffff, 0xf08aa8, 6], [330, -870, 110, 0xf6d04a, 0xff8a4a, 6]]) {
+    for (const [x, y, r, c1, c2, n] of spread([[2150, -900, 240, 0xf6d04a, 0xffffff, 10], [-430, -2700, 190, 0xf08aa8, 0xffffff, 9], [560, -2560, 150, 0xffffff, 0xf6d04a, 8], [1750, 1650, 190, 0x6a9ae0, 0xffffff, 9], [-1900, 420, 200, 0xf08aa8, 0xffffff, 9], [-1950, -1150, 200, 0xf6d04a, 0xff8a4a, 9], [-560, 1950, 170, 0xffffff, 0xf08aa8, 8], [-420, 1180, 130, 0xf6d04a, 0xffffff, 8], [500, 1790, 150, 0xf08aa8, 0xffffff, 8], [-300, -860, 110, 0xffffff, 0xf08aa8, 6], [330, -870, 110, 0xf6d04a, 0xff8a4a, 6]])) {
       for (let i = 0; i < n; i++) { const a = rr(0, 6.28), d = r * Math.sqrt(rnd()), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!clear(px, py, 10)) continue; if (i % 5 === 0) { const [k, b] = flower(70, c2, 0xf6c43a, i, 6); Shape(k, b, V(px, py, 0), R(0, rr(0, 360), 0), 0xffffff, rr(0.9, 1.2)); } else S(flowerClump(i % 2 ? 36 : 46, c1, c2, i), px, py, 0, rr(0, 360)); }
       for (let i = 0; i < 6; i++) { const a = rr(0, 6.28), d = r * Math.sqrt(rnd()) * 1.2, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!clear(px, py, 10)) continue; const [k, b] = grassTuft(45, i); Shape(k, b, V(px, py, 0), R(0, rr(0, 360), 0)); } }
     // the road verges: tufts and the odd fern in clumps, thicker away from the square, none in front of a door
@@ -732,14 +732,14 @@ export function buildVillage(M, cx, cy) {
     // grass round the foot of every house and the counters, where nobody walks
     for (const [x, y, ax, ay, n] of [[SHOP[0], SHOP[1], 400, 400, 10], [FORGE[0], FORGE[1], 350, 290, 8], [HOME[0], HOME[1], 400, 330, 10], [COTS[0][0], COTS[0][1], 310, 310, 8], [COTS[1][0], COTS[1][1], 310, 310, 8]]) for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rr(-0.2, 0.2), px = x + Math.cos(a) * ax, py = y + Math.sin(a) * ay; if (pathDist(px, py) < 20 || onStream(px, py) || !clear(px, py, 4)) continue; const [kk, bb] = grassTuft(50, i); Shape(kk, bb, V(px, py, 0), R(0, rr(0, 360), 0)); }
     // a few mossy logs lying where they fell, at the edges
-    for (const [x, y, yaw, L] of [[-2200, 1700, 30, 300], [2350, -700, 80, 280], [-200, -3150, 10, 260], [2300, 1150, 150, 240]]) plant(x, y, 160, () => { const [k, b] = mossLog(L, Math.round(x)); Shape(k, b, V(x, y, 0), R(0, yaw, 0)); Solid(V(x, y, 30), V(L * 0.8, 60, 60), true, yaw); });
+    for (const [x, y, yaw, L] of spread([[-2200, 1700, 30, 300], [2350, -700, 80, 280], [-200, -3150, 10, 260], [2300, 1150, 150, 240]])) plant(x, y, 160, () => { const [k, b] = mossLog(L, Math.round(x)); Shape(k, b, V(x, y, 0), R(0, yaw, 0)); Solid(V(x, y, 30), V(L * 0.8, 60, 60), true, yaw); });
 
     // ---- the wood round the hollow: more giants' trunks and firs, fading into the haze
-    for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2 + rr(-0.03, 0.03), d = rr(3000, 4500), ca = Math.cos(a), sa = Math.sin(a), k = Math.max(Math.abs(ca), Math.abs(sa)), x = (ca / k) * d, y = (sa / k) * d;
+    for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2 + rr(-0.03, 0.03), d = rr(3000, 4500) * K, ca = Math.cos(a), sa = Math.sin(a), k = Math.max(Math.abs(ca), Math.abs(sa)), x = (ca / k) * d, y = (sa / k) * d;
       if (GIANTS.some(([gx, gy, , gr]) => Math.hypot(x - gx, y - gy) < (i % 4 === 0 ? 2300 : gr * 3.2)) || (x < RNG.x1 + 300 && x > RNG.x0 - 900 && y > RNG.y0 - 700 && y < RNG.y1 + 700)) { rr(0, 1); rr(0, 1); rr(0, 1); continue; }
       if (i % 4 === 0) S(giantTree(rr(4200, 5600), rr(380, 520), 10 + (i % 7), 0x3a6230), x, y, 0, rr(0, 360)); else { const fir = rnd() < 0.45, h = fir ? rr(1300, 1900) : rr(1100, 1600); S(tree(h, [VC.leaf3, 0x3e6a2c, VC.leaf][i % 3], i, fir ? 1 : 0), x, y, 0, rr(0, 360)); } }
     // ---- the far hills, a blue haze of ridges
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + rr(-0.1, 0.1), d = rr(10000, 13000); S(hill(rr(4000, 7000), rr(2500, 4000), rr(1600, 3200), [0x5a8a3e, 0x669644, 0x527a38][i % 3]), Math.cos(a) * d, Math.sin(a) * d, -400, (a * 180) / Math.PI); }
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + rr(-0.1, 0.1), d = rr(10000, 13000) * K; S(hill(rr(4000, 7000), rr(2500, 4000), rr(1600, 3200), [0x5a8a3e, 0x669644, 0x527a38][i % 3]), Math.cos(a) * d, Math.sin(a) * d, -400, (a * 180) / Math.PI); }
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.3, d = rr(18000, 23000); S(hill(rr(7000, 10000), rr(3000, 5000), rr(3500, 6000), 0x6a8a98), Math.cos(a) * d, Math.sin(a) * d, -800, (a * 180) / Math.PI); }
     // ---- the limbs' lanterns over the high street, now that everything is in place: none where its rope or glass would
     // pass through a roof, a rock, a trunk or a root, and none crowded on another

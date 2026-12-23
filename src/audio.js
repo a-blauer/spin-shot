@@ -197,7 +197,7 @@ export class Audio {
     this._play(name, pos, vol, pitch, jitter);
   }
   _play(name, pos, vol, pitch, jitter) {
-    if (!this.ctx || this._throttled(name)) return;
+    if (!this.ctx || this.hush || this._throttled(name)) return;   // hush: the Training Yard's preview plays without a sound (NOTES 417)
     const file = this.take(name);
     const go = (buf) => {
       if (!buf) return;
@@ -228,7 +228,7 @@ export class Audio {
     if (b) go(b); else this.load(file).then(go);
   }
   loop(name, vol) {
-    if (!this.ctx) return;
+    if (!this.ctx) return; if (this.hush) vol = 0;
     let L = this.loops.get(name);
     if (!L) {
       if (!(vol > 0)) return;   // nothing is fetched until it is first wanted

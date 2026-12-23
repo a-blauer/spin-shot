@@ -1059,12 +1059,13 @@ export class Player {
   classGrenade(t) { const ct = this.cls && CLASS_GRENADE[this.cls.id]; return ct !== undefined && t < 5 ? ct : t; }
   // ---- the class melee spell on Q (NOTES 131): close range, knocks back, damage a share of spell power
   // ability variants and alterations (variants.js, NOTES 156): the variant fitted to a slot, and whether an alteration is learned
-  vari(key) { return this.cls ? Meta.varPick(this.cls.id, key) : ''; }
+  vari(key) { if (this.pv) return key === this.pv.key ? this.pv.form : '';   /* (NOTES 417) the Training Yard is showing this form */
+    return this.cls ? Meta.varPick(this.cls.id, key) : ''; }
   jewel(perk) { return !!(this.jp && this.jp.has(perk)); }   // rings and amulet (jewels.js, NOTES 158)
   jewelRank(perk) { return (this.jr && this.jr.get(perk)) || (this.jewel(perk) ? 1 : 0); }   // (NOTES 281) the worn piece's rank, 1 to 3
   // put rounds from the reserve into the gun in hand (Lantern Ring, Brass Ring, Works Amulet)
   topUp(S = this.slot, n = Infinity) { if (!S || S.def < 0) return 0; const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve), n); if (take > 0) { S.ammo += take; S.reserve -= take; if (S === this.slot && this.reloading) this.reloading = false; } return take; }
-  alt(id) { return !!this.cls && Meta.varOwned(this.cls.id, id); }
+  alt(id) { if (this.pv) return this.pv.adds.has(id); return !!this.cls && Meta.varOwned(this.cls.id, id); }
   meleeSpell() { return (this.cls && CLASS_MELEE[this.cls.id]) || CLASS_MELEE.gunner; }
   meleeCdMax() { return this.meleeSpell().cd / (1 + (this.stat('SpellHaste') || 0)); }
   // the class's quick melee (class_melee.js CLASS_QUICK): a fast blow at what is right in front of you
@@ -1092,7 +1093,7 @@ export class Player {
     if (hit.length) { this.play(Q.model === 'knife' ? 'S_Blade' : 'S_Blunt', 0.8, 1, 0.08); this.addKick(0.4, this.qmStep ? 1 : -1); }
   }
   // (NOTES 336) co-op: record the effects drawn while the abilities run (Fx.rec), and send them a few times a second
-  fxRecOn() { const F = this.game.fx, N = this.game.net; if (!N || !N.active || !N.room || F.rec) return false; F.rec = this.fxOut || (this.fxOut = []); return true; }
+  fxRecOn() { const F = this.game.fx, N = this.game.net; if (!N || !N.active || !N.room || F.rec || this.game.abPrev) return false; F.rec = this.fxOut || (this.fxOut = []); return true; }
   fxRecOff(on, dt) { if (!on) return; const F = this.game.fx, N = this.game.net; F.rec = null; this.fxSendT = (this.fxSendT || 0) - dt;
     this.obSendT = (this.obSendT || 0) - dt;   /* (NOTES 339) and the things the abilities put in the world */
     if (this.obSendT <= 0) { this.obSendT = 0.1; const ex = [];
@@ -2870,7 +2871,8 @@ export class Player {
     if (id === 'sniper') {
       // (NOTES 343) Fall Back: a leap away from where you look, and a cloud of smoke where you stood that slows whatever walks in
       const f = safeN2(dir); if (f.lengthSq() < 0.1) return; if (this.grappling) this.endGrapple(false); if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
-      const far = this.cv === 'fbFar' ? 1.5 : 1; this.launch(V3(-f.x * 1150 * far, Math.max(this.vel.y, 560 * (far > 1 ? 1.15 : 1)), -f.z * 1150 * far), true, true); this.timeSinceJump = 0;   // (NOTES 344) Long Leap. launch() lifts you off the ground (setting vel and grounded did not: the ground took it back) this.rollT = Math.max(this.rollT || 0, 0.8);
+      const far = this.cv === 'fbFar' ? 1.5 : 1; this.launch(V3(-f.x * 1150 * far, Math.max(this.vel.y, 560 * (far > 1 ? 1.15 : 1)), -f.z * 1150 * far), true, true); this.timeSinceJump = 0;   // (NOTES 344) Long Leap. launch() lifts you off the ground (setting vel and grounded did not: the ground took it back)
+      this.rollT = Math.max(this.rollT || 0, 0.8);
       let at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y > 220) at = this.pos.clone().add(V3(0, -140, 0)); this.fallCloud = { at, t: 4, z: 0 };   // (NOTES 344) on a ledge the floor below is not where you stood
       const inCloud = (E) => Math.hypot(E.pos.x - at.x, E.pos.z - at.z) < 330 && Math.abs(E.pos.y - at.y) < 260;
       for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 60 + Math.random() * 160; G.fx.add({ pos: at.clone().add(V3(Math.cos(a) * r, 20 + Math.random() * 50, Math.sin(a) * r)), vel: V3(Math.cos(a) * 60, 30 + Math.random() * 30, Math.sin(a) * 60), drag: 1.2, life: 3.6, size0: 120, size1: 230, c0: [0.62, 0.66, 0.62, 0.8], c1: [0.5, 0.54, 0.5, 0.5], tex: 'FX_Smoke' }); }

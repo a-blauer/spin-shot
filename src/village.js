@@ -184,6 +184,7 @@ export class Village {
   // dummies that never fall, and the damage you deal is counted (hud.js draws the count); step back out and the guns go away
   inRange() { const R = VSPOTS.range, P = this.g.player, x = P.pos.x - this.A.c[0], y = P.pos.z - this.A.c[1]; return !!R && x < R.x1 + 40 && x > R.x0 - 200 && y > R.y0 - 60 && y < R.y1 + 60; }
   tickRange(dt) {
+    if (this.g.abPrev) return;   // (NOTES 417) the Training Yard's preview is using it
     const g = this.g, R = this.rng, inR = this.inRange() && !g.player.dead;
     if (inR && !R.on) this.rangeIn(); else if (!inR && R.on) this.rangeOut();
     if (!R.on) return;

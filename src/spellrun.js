@@ -1184,7 +1184,7 @@ export class Spellbook {
     for (const u of this.ui) { u.cast = Math.max(0, u.cast - dt); u.deny = Math.max(0, u.deny - dt); u.ready = Math.max(0, u.ready - dt); u.noteT = Math.max(0, u.noteT - dt); }
     this.tickAnims(dt);
     if (!this.keys().length && !this.pj.length && !this.timers.length) { this.root.visible = !P.dead; return; }
-    this.fighting = !P.dead && G.phase === 'Round' && G.enemies.some((E) => !E.dead && !E.burrowed && E.pos.distanceToSquared(P.pos) < 2200 * 2200);
+    this.fighting = !P.dead && (G.phase === 'Round' || G.abPrev) && G.enemies.some((E) => !E.dead && !E.burrowed && E.pos.distanceToSquared(P.pos) < 2200 * 2200);
     const rc = dt * (P.momCd ? P.momCd() : 1);   // momentum speeds the recharge (player.js)
     for (const k of this.keys()) { if (this.cd[k] > 0) { this.cd[k] = Math.max(0, this.cd[k] - rc); if (this.cd[k] === 0 && this.maxCd(k) >= 6) this.ui[this.slots.indexOf(k)].ready = 0.6; } }
     for (const k in this.bf) { const b = this.bf[k]; if (b.t > 0) b.t = Math.max(0, b.t - dt); }

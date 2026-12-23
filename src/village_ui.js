@@ -341,28 +341,39 @@ export function makeVillageUI(H) {
   // (NOTES 403) made again: the classes hang as pennants across the yard, the abilities stand in a row as big tokens, and the
   // one you press is written out on the sheet below with every form of it and every addition in full, each with its own
   // button. Nothing has to be opened to be read, and learning is one press.
-  let vslot = '';
+  // (NOTES 417) and beside them the ability itself, played in the real game (ability_preview.js): the form in use, or the one you
+  // point at. seeF: the form pointed at (null: the one in use), seeA: the addition pointed at
+  let vslot = '', seeF = null, seeA = '', seeT = 0;
   function renderVariants() {
     const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), SL = VARIANTS[C.id], LI = Meta.clsLevelInfo(C.id), capOf = (sl) => sl.label || (sl.key === 'f' ? 'Q' : sl.key.toUpperCase());
     if (!SL.some((sl) => sl.key === vslot)) vslot = SL[0].key;
     const baseSym = (sl) => (sl.spell && SPELL[sl.spell] ? SPELL[sl.spell].sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>');
     let h = `<div class="yd"><nav class="yd-cls">${CLASSES.map((K) => { const op = Meta.classOpen(K.id), p = op ? Meta.cp(K.id) : 0; return `<button class="ypen ${K.id === C.id ? 'on' : ''} ${op ? '' : 'shut'}" ${op ? `data-cls="${K.id}"` : 'disabled'} style="--cc:${K.hex}">${clsArt(K.id, 58, !op)}<b>${esc(K.name)}</b><small>${op ? `Level ${Meta.clsLevel(K.id)}` : `Clear level ${Meta.classAt(K.id) || '?'}`}</small>${p >= ALT_COST ? `<em>${fmt(p)}</em>` : ''}</button>`; }).join('')}</nav>`;
-    h += `<aside class="yd-side"><div class="gkwood yd-pts"><div class="ydp"><b class="gkf">${fmt(cp)}</b><span>points to spend<small>Each class level gives ${CP_PER_LV}</small></span></div><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div><small class="ydl">${LI.span ? `${Math.round(100 * LI.into / LI.span)}% of the way to level ${LI.level + 1}` : 'Top class level'}</small>${xpBallRow({ cls: C.id })}</div></aside>`;
+    const side = `<aside class="yd-side"><div class="yp gkwood"><div class="yp-slot"></div><div class="yp-cap"><b class="gkf"></b><span></span></div></div><div class="gkwood yd-pts"><div class="ydp"><b class="gkf">${fmt(cp)}</b><span>points to spend<small>Each class level gives ${CP_PER_LV}</small></span></div><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div><small class="ydl">${LI.span ? `${Math.round(100 * LI.into / LI.span)}% of the way to level ${LI.level + 1}` : 'Top class level'}</small>${xpBallRow({ cls: C.id })}</div></aside>`;
     h += '<section class="yd-main"><div class="yd-tabs">';
     for (const sl of SL) { const got = LI.level >= sl.at, p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), n = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)).length;
       h += `<button class="ytab ${sl.key === vslot ? 'on' : ''} ${got ? '' : 'shut'}" data-vslot="${sl.key}"><i class="tok">${varSvg(V ? V.sym : baseSym(sl), '#3a1c08')}<u>${capOf(sl)}</u></i><b>${esc(V ? V.name : sl.name)}</b><small>${got ? (V ? `${esc(sl.name)}${n ? `, ${n} added` : ''}` : n ? `Standard, ${n} added` : 'Standard') : `Class level ${sl.at}`}</small></button>`; }
     h += '</div>';
     const sl = SL.find((q) => q.key === vslot), sp = sl.spell ? SPELL[sl.spell] : null, got = LI.level >= sl.at, pick = Meta.varPick(C.id, sl.key);
     const buy = (id, cost) => `<button class="gkb green" data-vlearn="${id}" ${cp >= cost ? '' : 'disabled'}>${cp >= cost ? `Learn for ${cost} points` : `Needs ${cost} points`}</button>`;
-    const card = (sym, name, text, on, act) => `<div class="ycard ${on ? 'on' : ''}"><i class="tok">${varSvg(sym, on ? '#f8ffe0' : '#3a1c08')}</i><h4>${esc(name)}</h4><p>${esc(text)}</p><footer>${act}</footer></div>`;
+    const card = (sym, name, text, on, act, see) => `<div class="ycard ${on ? 'on' : ''}" data-see="${see}"><i class="tok">${varSvg(sym, on ? '#f8ffe0' : '#3a1c08')}</i><h4>${esc(name)}</h4><p>${esc(text)}</p><footer>${act}</footer></div>`;
     h += `<div class="gkpaper yd-sheet"><header><h2 class="gkf">${esc(sl.name)}</h2><p>${got ? '' : `<b>Opens at class level ${sl.at}.</b> `}${C.passive && sl === SL[0] ? `<span class="ypas"><b>Always on:</b> ${esc(C.passive)}</span>` : ''}</p></header>`;
     h += '<h3 class="gkf">Pick its form</h3><div class="yrow forms">';
-    h += card(baseSym(sl), 'Standard', sl.base || (sp ? sp.s1 : ''), !pick, pick ? `<button class="gkb" data-vpick="${sl.key}:">Use this one</button>` : '<span class="yon">In use</span>');
-    for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id), on = pick === v.id; h += card(v.sym, v.name, v.text, on, !own ? buy(v.id, VAR_COST) : `${on ? '<span class="yon">In use</span>' : `<button class="gkb" data-vpick="${sl.key}:${v.id}">Use this one</button>`}<button class="yun" data-vunlearn="${v.id}">Unlearn</button>`); }
+    h += card(baseSym(sl), 'Standard', sl.base || (sp ? sp.s1 : ''), !pick, pick ? `<button class="gkb" data-vpick="${sl.key}:">Use this one</button>` : '<span class="yon">In use</span>', 'f:');
+    for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id), on = pick === v.id; h += card(v.sym, v.name, v.text, on, !own ? buy(v.id, VAR_COST) : `${on ? '<span class="yon">In use</span>' : `<button class="gkb" data-vpick="${sl.key}:${v.id}">Use this one</button>`}<button class="yun" data-vunlearn="${v.id}">Unlearn</button>`, 'f:' + v.id); }
     h += '</div>';
-    if (sl.alts.length) { h += '<h3 class="gkf">Add to it, whatever its form</h3><div class="yrow adds">'; for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.sym, v.name, v.text, own, own ? `<span class="yon">Always on</span><button class="yun" data-vunlearn="${v.id}">Unlearn</button>` : buy(v.id, ALT_COST)); } h += '</div>'; }
+    if (sl.alts.length) { h += '<h3 class="gkf">Add to it, whatever its form</h3><div class="yrow adds">'; for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.sym, v.name, v.text, own, own ? `<span class="yon">Always on</span><button class="yun" data-vunlearn="${v.id}">Unlearn</button>` : buy(v.id, ALT_COST), 'a:' + v.id); } h += '</div>'; }
     if (Object.keys(Meta.varState(C.id).own).length) h += `<button class="ydreset" data-vreset>Unlearn everything for the ${esc(C.name)} and get the points back</button>`;
-    return h + '</div></section></div>';
+    return h + '</div></section>' + side + '</div>';
+  }
+  // what the picture shows, and the words under it
+  function see() {
+    const slot = el.querySelector('.yp-slot'), sl = (VARIANTS[tcls] || []).find((q) => q.key === vslot); if (!slot || !sl || !H.ability) return;
+    if (H.ability.el.parentNode !== slot) slot.appendChild(H.ability.el);
+    const pick = Meta.varPick(tcls, vslot), F = seeF === null ? pick : seeF, V = sl.vars.find((v) => v.id === F), own = sl.alts.filter((v) => Meta.varOwned(tcls, v.id)).map((v) => v.id), A = seeA && sl.alts.find((v) => v.id === seeA), adds = A && !own.includes(A.id) ? own.concat(A.id) : own;
+    H.ability.set(tcls, vslot, V ? V.id : '', adds);
+    const names = adds.map((a) => sl.alts.find((v) => v.id === a).name); el.querySelector('.yp-cap b').textContent = V ? V.name : sl.name; el.querySelector('.yp-cap span').textContent = names.length ? `with ${names.join(' and ')}` : V ? sl.name : 'Standard form';
+    el.querySelectorAll('.ycard').forEach((c) => c.classList.toggle('see', c.dataset.see === (A ? 'a:' + A.id : 'f:' + (V ? V.id : ''))));
   }
   function renderLessons() {
     if (!tcls || !Meta.classOpen(tcls)) tcls = Meta.cls(); const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], T = TRAINING[C.id] || [], cp = Meta.cp(C.id);
@@ -389,18 +400,19 @@ export function makeVillageUI(H) {
     return h + '</div></div>';
   }
   function wireTrainer() {
+    see(); el.querySelectorAll('[data-see]').forEach((c) => { const go = () => { const [k, id] = c.dataset.see.split(':'); if (k === 'f') { seeF = id; seeA = ''; } else seeA = id; see(); }; c.onpointerenter = () => { clearTimeout(seeT); seeT = setTimeout(go, 160); }; c.onpointerleave = () => clearTimeout(seeT); c.onclick = go; });   // point at a form or an addition and the picture shows it
     const on = (q, fn) => el.querySelectorAll(q).forEach((b) => { b.onclick = (e) => { e.stopPropagation(); fn(b); if (H.changed) H.changed(); render(); }; });
     on('[data-tn]', (b) => { tsel = b.dataset.tn; sound('S_UISelect', 0.5); });
     on('[data-xpb]', (b) => { const L0 = Meta.clsLevel(tcls); if (Meta.useXpBall(+b.dataset.xpb, { cls: tcls })) sound(Meta.clsLevel(tcls) > L0 ? 'S_LevelUp' : 'S_Upgrade', 0.8); else sound('S_Deny', 0.6); });   // (NOTES 388)
-    on('[data-vslot]', (b) => { vslot = b.dataset.vslot; sound('S_UISelect', 0.5); });
+    on('[data-vslot]', (b) => { vslot = b.dataset.vslot; seeF = null; seeA = ''; sound('S_UISelect', 0.5); });
     on('[data-vlearn]', (b) => { const f = varOf(tcls, b.dataset.vlearn); if (Meta.learnVar(tcls, b.dataset.vlearn)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${f.v.name}`, '#d8f090'); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
     on('[data-vunlearn]', (b) => { if (Meta.unlearnVar(tcls, b.dataset.vunlearn)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
-    on('[data-vpick]', (b) => { const [k, id] = b.dataset.vpick.split(':'); if (Meta.pickVar(tcls, k, id)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
+    on('[data-vpick]', (b) => { const [k, id] = b.dataset.vpick.split(':'); if (Meta.pickVar(tcls, k, id)) { seeF = null; sound('S_Fit', 0.7); } else sound('S_Deny', 0.6); });
     on('[data-vreset]', () => { Meta.resetVars(tcls); sound('S_Fit', 0.7); });
     on('[data-tlearn]', (b) => { const f = nodeOf(tcls, b.dataset.tlearn); if (Meta.learnTalent(tcls, b.dataset.tlearn)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${f.n.name} ${Meta.talentRank(tcls, f.n.id)}/${f.n.max}`, f.B.hex); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); });
     on('[data-tunlearn]', (b) => { if (Meta.unlearnTalent(tcls, b.dataset.tunlearn)) sound('S_Fit', 0.7); else sound('S_Deny', 0.6); });
     on('[data-treset]', () => { Meta.resetTalents(tcls); sound('S_Fit', 0.7); });
-    el.querySelectorAll('[data-cls]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); tcls = b.dataset.cls; sound('S_UISelect', 0.6); render(); }; });
+    el.querySelectorAll('[data-cls]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); tcls = b.dataset.cls; seeF = null; seeA = ''; sound('S_UISelect', 0.6); render(); }; });
     el.querySelectorAll('[data-learn]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const I = TRAINING[tcls].find((q) => q.id === b.dataset.learn); if (Meta.train(tcls, I.id)) { sound('S_Upgrade', 0.8); H.toast(`Learned: ${I.kind === 'gear' ? cosItem(...I.cos.split(':')).name : I.name}`, '#ffcd5a'); if (H.looked) H.looked(); } else sound('S_Deny', 0.6); render(); }; });
     el.querySelectorAll('[data-fit]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); Meta.setVariant(tcls, b.dataset.fit); sound('S_Fit', 0.7); render(); }; });
   }
