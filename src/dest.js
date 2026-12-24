@@ -21,7 +21,7 @@ import { buildFen, fenAir } from './dest_fen.js';
 import { buildTown, townAir } from './dest_town.js';
 import { buildCaves, cavesAir } from './dest_caves.js';
 import { buildAbbey, abbeyAir } from './dest_abbey.js';
-import { buildMill, millAir } from './dest_mill.js';
+import { buildWards } from './ch1_wards.js';
 import { buildLake, lakeAir } from './dest_lake.js';
 import { buildBrew, brewAir } from './dest_brew.js';
 import { buildHold, holdAir } from './dest_hold.js';
@@ -60,16 +60,8 @@ export const DEST_DEFS = [
     air: { sky: 0x9ab4d0, fog: 0x1c2030, fogStart: 1600, fogDensity: 0.00012, fogMax: 0.84, sun: [0.22, -0.28, 0.93], lit: [0.92, 0.95, 1.06, 1.0], shadow: [0.42, 0.42, 0.56, 0.84], sprite: [0.94, 0.96, 1.04] } },
   { key: 'abbey', region: 4, name: 'The Withered Abbey', hx: 5400, hy: 5800, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildAbbey, ambient: abbeyAir,
     air: { sky: 0x8e8678, fog: 0x8a8276, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.48, -0.36, 0.44], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.47, 0.45, 0.5, 0.82], sprite: [0.98, 0.94, 0.88] } },
-  { key: 'mill', region: 0, name: 'Millbrook', hx: 5400, hy: 5800, H: 2400, flip: 1, bed: 'S_AmbWater', build: buildMill, ambient: millAir,
-    air: { sky: 0x7a9cc4, fog: 0xd0bc90, fogStart: 2400, fogDensity: 0.00007, fogMax: 0.78, sun: [-0.5, -0.45, 0.45], lit: [1.06, 0.97, 0.84, 1.03], shadow: [0.46, 0.47, 0.6, 0.82], sprite: [1.03, 0.98, 0.9] } },
-  { key: 'lake', region: 1, name: 'Lantern Lake', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbWater', build: buildLake, ambient: lakeAir,
-    air: { sky: 0x5a5a8e, fog: 0x8e7488, fogStart: 1800, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.84, 0.16, 0.3], lit: [1.1, 0.88, 0.74, 1.04], shadow: [0.44, 0.44, 0.66, 0.84], sprite: [1.04, 0.94, 0.9] } },
-  { key: 'brew', region: 2, name: 'The Brewery', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildBrew, ambient: brewAir,
-    air: { sky: 0x9ca4b2, fog: 0xc6a684, fogStart: 2000, fogDensity: 0.00009, fogMax: 0.8, sun: [-0.42, 0.42, 0.5], lit: [1.07, 0.96, 0.84, 1.03], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.03, 0.97, 0.9] } },
-  { key: 'hold', region: 3, boss: 'The Great Rootworm', name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
-    air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
-  { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
-    air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
+  { key: 'wards', region: 0, name: 'The Lower Wards', hx: 3700, hy: 8000, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
+    air: { sky: 0x9a6a72, fog: 0xf0a468, fogStart: 3000, fogDensity: 0.00005, fogMax: 0.7, sun: [-0.8, -0.3, 0.26], lit: [1.14, 0.86, 0.66, 1.04], shadow: [0.4, 0.38, 0.6, 0.86], sprite: [1.02, 0.88, 0.84] } },
   { key: 'inn', region: 0, name: 'The Crossroads Inn', hx: 5400, hy: 5800, H: 2400, flip: 1, bed: 'S_AmbWind', build: buildInn, ambient: innAir,
     air: { sky: 0x86a0c6, fog: 0xd8bc90, fogStart: 2300, fogDensity: 0.00007, fogMax: 0.78, sun: [0.55, -0.35, 0.36], lit: [1.1, 0.95, 0.8, 1.02], shadow: [0.44, 0.45, 0.6, 0.82], sprite: [1.04, 0.97, 0.88] } },  { key: 'ridge', region: 1, name: "Ranger's Ridge", hx: 4400, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildRidge, ambient: ridgeAir,
     air: { sky: 0x8ab0d8, fog: 0xb4c4d0, fogStart: 2600, fogDensity: 0.00006, fogMax: 0.8, sun: [-0.58, -0.3, 0.52], lit: [1.05, 1.0, 0.92, 1.02], shadow: [0.42, 0.46, 0.62, 0.82], sprite: [1.0, 1.0, 0.98] } },

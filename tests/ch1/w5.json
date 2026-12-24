@@ -1,0 +1,5 @@
+["~NOE();VM(false);g.vm.scene.visible=false;S(20);window.TR=()=>{const F=new __THREE.Frustum().setFromProjectionMatrix(new __THREE.Matrix4().multiplyMatrices(g.camera.projectionMatrix,g.camera.matrixWorldInverse));let t=0,n=0,big=[];g.scene.traverse((m)=>{if(!m.isMesh||!m.geometry)return;for(let q=m;q;q=q.parent)if(!q.visible)return;const G=m.geometry;if(!G.boundingSphere)G.computeBoundingSphere();const s=(m.boundingSphere||G.boundingSphere).clone();if(!m.isInstancedMesh||m.boundingSphere){s.applyMatrix4(m.matrixWorld);if(!F.intersectsSphere(s))return;}const c=(G.index?Math.min(G.index.count,G.drawRange.count):G.attributes.position.count)/3*(m.isInstancedMesh?m.count:1);t+=c;n++;big.push([Math.round(c/1000),m.name||(m.userData.key||'')+'']);});big.sort((a,b)=>b[0]-a[0]);return [Math.round(t/1000)+'k',n,JSON.stringify(big.slice(0,6))];};",
+"~L(0,-7150,170,0,-5200,420);S(3);return TR();",
+"~L(-1300,-1700,170,600,300,300);S(3);return TR();",
+"~L(1300,3300,170,-200,5300,300);S(3);return TR();",
+"~L(-200,7000,170,0,-3000,-500);S(3);return TR();"]

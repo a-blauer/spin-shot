@@ -1,0 +1,8 @@
+["~VM(false);g.vm.scene.visible=false;g.toSpawn=700;g.spawned=700;window.SH=(f)=>{g.killed=g.toSpawn*f;};window.CR=(n,x0,y0,w,h)=>{const k=[59,61,63,64,60,67];for(let i=0;i<n;i++){const x=x0+(Math.random()-0.5)*w,y=y0+(Math.random()-0.5)*h,c=g.cellOf(A.c[0]+x,A.c[1]+y);if(!g.navFree(c[0],c[1]))continue;const E=g.spawnEnemy(k[i%k.length],W(x,y,120),false,-1,1,1,0,false);if(E)E.emerge=0;}};NOE();S(200);SH(0.2);S(420);CR(44,100,-4800,2200,1300);",
+"S(20);L(-150,-6500,230,-80,-5000,430);S(2);",
+"~for(const E of g.enemies)E.dead=E.remove=true;SH(0.3);S(330);CR(34,-1200,-3700,1500,900);S(20);",
+"L(300,-6350,330,-420,-4700,400);S(2);",
+"~for(const E of g.enemies)E.dead=E.remove=true;SH(0.63);L(300,-1300,170,450,100,460);S(330);CR(50,500,600,2200,1200);S(20);",
+"L(-1050,-1500,260,600,600,470);S(2);",
+"~for(const E of g.enemies)E.dead=E.remove=true;SH(0.8);S(420);CR(40,-200,5600,2200,1200);S(10);",
+"L(900,3050,430,-100,5400,480);S(2);"]

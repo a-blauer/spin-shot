@@ -11,7 +11,7 @@ import { MOD_REGION } from './mods.js';
 export const LEVEL_LINE = {
   kingsroad: 'The old road to Thistlekeep. The Blight has taken the castle, and the militia have built a ram.',
   gate: 'The front of Thistlekeep. The gate is shut, and the crews have brought three trebuchets.',
-  mill: 'Toadstool cottages along the millrace. The wheel stopped turning a week ago.',
+  wards: 'The town under the keep, three terraces of crooked houses. The people are still in there, behind their shutters.',
   inn: 'The inn where the valley roads meet. Nobody has paid for a pint in days.',
   oakwoods: 'Oaks older than the village, close enough to shut out the sky.',
   fen: 'Reeds, standing water and rotten duckboards. Watch the pools.',
