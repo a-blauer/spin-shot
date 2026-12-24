@@ -24,7 +24,7 @@ export class Beats {
   power() { return (this.D.level && this.D.level.power) || 1; }
   // ---- the host
   // game.tickRound: a fifth of the horde left and nothing on: the set piece that ends the level
-  endDue() { const g = this.g; return !this.ended && !this.on && !!this.rule && g.toSpawn > 0 && g.spawned >= g.toSpawn * LAST_FIFTH; }
+  endDue() { const g = this.g; return !this.ended && !this.on && !!this.rule && g.toSpawn > 0 && g.spawned >= g.toSpawn * LAST_FIFTH && (!this.rule.endReady || this.rule.endReady()); }
   ending() {
     const g = this.g, D = this.D; this.ended = true; this.phase = 1;
     if (!D.isBossRoom()) for (let i = 0; i <= this.more(); i++) D.champion();

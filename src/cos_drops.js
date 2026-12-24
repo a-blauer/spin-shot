@@ -4,7 +4,7 @@ import { COSMETICS } from './cosmetics.js';
 import { REWARD_COS } from './meta.js';   // used inside build() only, after both modules have loaded
 
 export const COS_SLOTS = ['hat', 'hattip', 'outfit', 'legs', 'boots', 'gloves', 'neck', 'shoulder', 'waist', 'face', 'back'];
-export const LEVEL_KEYS = ['bramble', 'orchard', 'mill', 'inn', 'oakwoods', 'fen', 'lake', 'ridge', 'depot', 'market', 'brew', 'iron', 'mine', 'caves', 'hold', 'cata', 'sporefall', 'abbey', 'garden'];   // the levels in order, down the valley
+export const LEVEL_KEYS = ['kingsroad', 'orchard', 'mill', 'inn', 'oakwoods', 'fen', 'lake', 'ridge', 'depot', 'market', 'brew', 'iron', 'mine', 'caves', 'hold', 'cata', 'sporefall', 'abbey', 'garden'];   // the levels in order, down the valley
 const STARTER = { hat: ['gnome', 'stocking'], hattip: ['none', 'pompom'], outfit: ['drifter'], legs: ['denim'], boots: ['work'], gloves: ['bare'], neck: ['none'], shoulder: ['none'], waist: ['belt'], face: ['none'], back: ['none'] };
 const COS_BASE = { hat: 260, hattip: 120, outfit: 520, legs: 260, boots: 220, gloves: 180, neck: 160, shoulder: 240, waist: 200, face: 200, back: 320 };   // as meta.js priced them
 // a piece's worth, for ordering only: its own price, or its place in the list

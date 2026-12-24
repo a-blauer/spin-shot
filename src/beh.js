@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { lin } from './data.js';
 import { toonMaterial } from './render.js';
+import { TERR, TU } from './fxmat.js';
 
 export const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -18,10 +19,10 @@ export const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 export const RED = [1, 0.16, 0.06], YEL = [1, 0.82, 0.12], GOLD = [1, 0.74, 0.16];
 
 // ---------------------------------------------------------------- what it is about to do, on the floor
-const PLANE = new THREE.PlaneGeometry(2, 2); PLANE.rotateX(-Math.PI / 2); PLANE.userData.keep = true;
+const PLANE = new THREE.PlaneGeometry(2, 2, 24, 24); PLANE.rotateX(-Math.PI / 2); PLANE.userData.keep = true;
 const floorMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide,
-  uniforms: { kind: { value: 0 }, sz: { value: new THREE.Vector4(1, 1, 0, 0) }, k: { value: 0 }, a: { value: 1 }, col: { value: new THREE.Color() }, t: { value: 0 } },
-  vertexShader: 'uniform vec4 sz; varying vec2 p; void main() { p = vec2(position.x, -position.z) * sz.xy * 1.03; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * sz.x * 1.03, 0.0, position.z * sz.y * 1.03, 1.0); }',
+  uniforms: { ...TU, kind: { value: 0 }, sz: { value: new THREE.Vector4(1, 1, 0, 0) }, k: { value: 0 }, a: { value: 1 }, col: { value: new THREE.Color() }, t: { value: 0 } },
+  vertexShader: TERR + 'uniform vec4 sz; varying vec2 p; void main() { p = vec2(position.x, -position.z) * sz.xy * 1.03; vec4 w = modelMatrix * vec4(position.x * sz.x * 1.03, 0.0, position.z * sz.y * 1.03, 1.0); w.y += lay(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }',
   // kind 0 a disc (sz.z the hole in it), 1 a lane (sz.x half long, sz.y half wide), 2 a piece of a disc facing +x (sz.w half its angle)
   fragmentShader: `uniform int kind; uniform vec4 sz; uniform float k; uniform float a; uniform vec3 col; uniform float t; varying vec2 p;
     void main() { float d, f; // d: how far inside the edge; f: how far along the fill
@@ -30,8 +31,8 @@ const floorMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite:
       if (d < 0.0) discard;
       float e = 1.0 - smoothstep(10.0, 26.0, d), in1 = step(f, k), front = (1.0 - smoothstep(0.0, 0.05, k - f)) * in1, st = smoothstep(0.42, 0.5, abs(fract((p.x + p.y) / 190.0 - t * 0.7) - 0.5));
       float al = 0.16 + 0.05 * st + 0.34 * in1 + 0.35 * front; vec3 c = mix(col, vec3(1.0, 0.95, 0.8), front * 0.5 + e * 0.35); gl_FragColor = vec4(c, max(al, e * 0.95) * a); }` });
-const fenceMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { a: { value: 1 }, col: { value: new THREE.Color() } },
-  vertexShader: 'varying float h; void main() { h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float a; uniform vec3 col; varying float h; void main() { gl_FragColor = vec4(col * pow(1.0 - h, 2.0) * 0.55 * a, 1.0); }' });
+const fenceMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...TU, a: { value: 1 }, col: { value: new THREE.Color() } },
+  vertexShader: TERR + 'varying float h; void main() { h = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); w.y += lay(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform float a; uniform vec3 col; varying float h; void main() { gl_FragColor = vec4(col * pow(1.0 - h, 2.0) * 0.55 * a, 1.0); }' });
 const FENCE = new THREE.CylinderGeometry(1, 1, 1, 56, 1, true); FENCE.translate(0, 0.5, 0);
 export class Mark {
   constructor(root, kind, x, z, o) {

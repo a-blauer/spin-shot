@@ -242,7 +242,7 @@ export class Game {
     const feet = E.pos.y - E.half, r = Math.min(E.radius, 130);
     let hit = null;
     for (const h of [22, 55, 100]) { const H = this.phys.raycast(V3(E.pos.x, feet + h, E.pos.z), dir, r + 90); if (H && (!hit || H.distance < hit.distance)) hit = H; }
-    if (!hit) return;
+    if (!hit || (hit.door && hit.door.soft)) return;   // soft: a thing that moves (the ram)
     const [cx, cy] = this.cellOf(hit.point.x + dir.x * 12, hit.point.z + dir.z * 12), [ex, ey] = this.cellOf(E.pos.x, E.pos.z), [px, py] = this.cellOf(this.navTarget.x, this.navTarget.z);
     if (!this.navValid(cx, cy) || (cx === ex && cy === ey) || Math.max(Math.abs(cx - px), Math.abs(cy - py)) < 3 || this.navBlock[cy * this.navW + cx] !== 0) {
       // the obstacle is in a cell already blocked, or in our own cell: block the next cell along our heading instead
@@ -295,7 +295,9 @@ export class Game {
     return dir.lengthSq() > 0 ? dir.normalize() : direct;
   }
   // the floor level of the district at a point (districts can sit at different heights)
-  zoneZ(x, z) { const zi = this.zoneAt({ x, y: 0, z }); return zi >= 0 ? (this.zones[zi].z || 0) : 0; }
+  zoneZ(x, z) { const zi = this.zoneAt({ x, y: 0, z }); if (zi < 0) return 0; const Z = this.zones[zi]; return Z.terrain ? Z.terrain.H(x, z) : Z.z || 0; }   // (NOTES 446) ground with height knows its height everywhere
+  // the ground with height you are on, if this place has one
+  get terr() { const D = this.descent, A = D && D.A && D.A(); return (A && A.terrain && this.phase !== 'Village') ? A.terrain : null; }
   inCasino(p) { const B = this.casinoBounds; return B && p.x >= B.minX && p.x <= B.maxX && p.z >= B.minZ && p.z <= B.maxZ; }
   findFreeLocationNear(c, minR, maxR) {
     for (let a = 0; a < 24; a++) {
@@ -671,6 +673,7 @@ export class Game {
   // fight and the fight follows you from where it was, it does not come up in front of you or at your heels. With no
   // horde yet they come up in front of you, where you can watch them dig out.
   pickSpawn(fly) {
+    const Tr = this.terr, Ru = this.descent && this.descent.rule, bias = Ru && Ru.spawnBias;
     const PL = this.player.pos, Ps = [this.player, ...this.net.ghosts.values()].filter((T) => T && T.pos && !T.dead), c = [];
     const f = V3(0, 0, 1); if (this.camera) { this.camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, 1); f.normalize(); }
     let hx = 0, hz = 0; for (const E of this.enemies) { if (E.dead || E.isBoss || E.emerge > 0) continue; const dx = E.pos.x - PL.x, dz = E.pos.z - PL.z, d = Math.hypot(dx, dz); if (d < 150 || d > 4500) continue; hx += dx / d / Math.max(600, d); hz += dz / d / Math.max(600, d); }
@@ -682,9 +685,10 @@ export class Game {
       if (this.barricadeT > 0 && this.inCasino(S.pos)) return;   // no spawning behind the barricade
       if (S.ok === undefined) { const [sx, sy] = this.cellOf(S.pos.x, S.pos.z); S.ok = this.navFree(sx, sy); }
       if (!S.ok) return;   // a spawn mark that ended up under a building
+      if (Tr) { const [sx, sy] = this.cellOf(S.pos.x, S.pos.z); if (this.navDist[sy * this.navW + sx] === INF) return; }   // (NOTES 446) past a gate that is still shut
       if (!fair(S.pos.x, S.pos.z)) return;
       const dx = S.pos.x - PL.x, dz = S.pos.z - PL.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-      const score = -Math.abs(d - 2300) / 1000 + (horde ? 1.2 * (ux * horde[0] + uz * horde[1]) : 0.8 * (ux * f.x + uz * f.z));
+      const score = -Math.abs(d - 2300) / 1000 + (horde ? 1.2 * (ux * horde[0] + uz * horde[1]) : 0.8 * (ux * f.x + uz * f.z)) + (bias ? Ru.spawnBias(S.pos.x, S.pos.z) : 0);
       c.push([score + Math.random() * 0.4, i]);
     });
     const loose = () => { for (let k = 0; k < 12; k++) { const p = this.findFreeLocationNear(PL, 1500, 3000); if (p && fair(p.x, p.z)) return p.add(V3(0, fly ? 500 : 100, 0)); } return null; };
@@ -980,7 +984,7 @@ export class Game {
   // (NOTES 444) the ground height at a place if its walking cell is level, bare floor with room to spare all round, else null. Worked out once a
   // cell, a few a frame. On such floor a creature is simply moved along it: the full collision work was a third of what a crowd cost
   bareAt(x, z, y) {
-    if (!this.navW) return null; if (this._bareN !== this.navBlock || this._bareM !== this.phys.move) { this._bareN = this.navBlock; this._bareM = this.phys.move; this._bareH = new Float32Array(this.navBlock.length).fill(NaN); }
+    if (!this.navW) return null; const T = this.terr; if (T && T.clutter) { const [ax, ay] = this.cellOf(x, z); return this.navFree(ax, ay) && !T.clutter.has(ay * this.navW + ax) ? T.H(x, z) : null; } if (this._bareN !== this.navBlock || this._bareM !== this.phys.move) { this._bareN = this.navBlock; this._bareM = this.phys.move; this._bareH = new Float32Array(this.navBlock.length).fill(NaN); }
     const [cx, cy] = this.cellOf(x, z); if (!this.navFree(cx, cy)) return null; const i = cy * this.navW + cx; let h = this._bareH[i];
     if (h !== h) { if (this._bareT !== this.time) { this._bareT = this.time; this._bareK = 10; } if (this._bareK-- <= 0) return null; const c = this.cellCenter(cx, cy), q = this.phys.bare(c[0], c[1], y + 60, this.navCell / 2 + 66, 230); h = this._bareH[i] = q === null ? -1e9 : q; }
     return h > -1e8 ? h : null;

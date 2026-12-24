@@ -6,9 +6,14 @@ import { G } from './render.js';
 export const FT = { value: 0 };
 const N = /* glsl */`precision highp sampler3D; uniform sampler3D uRnd; uniform float uT; uniform vec3 uC;
   float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }`;
-const U = (c, o = {}) => Object.assign({ uRnd: G.rnd, uT: FT, uC: { value: new THREE.Vector3(c[0], c[1], c[2]) } }, o);
-const FLOOR = /* glsl */`varying vec2 vQ; varying vec3 vW; void main() { vQ = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-export const DISC = new THREE.CircleGeometry(1, 40);
+const U = (c, o = {}) => Object.assign({ uRnd: G.rnd, uTerr: G.terr, uTerrB: G.terrB, uT: FT, uC: { value: new THREE.Vector3(c[0], c[1], c[2]) } }, o);
+// (NOTES 446) laid on ground with height: every corner of it moves with the ground under it
+export const TERR = /* glsl */`uniform highp sampler2D uTerr; uniform vec4 uTerrB;
+  float terrY(vec2 p) { vec2 g = (p - uTerrB.xy) / uTerrB.z, i = floor(g), f = g - i; ivec2 k = clamp(ivec2(i), ivec2(0), textureSize(uTerr, 0) - 2); float a = texelFetch(uTerr, k, 0).r, b = texelFetch(uTerr, k + ivec2(1, 0), 0).r, c = texelFetch(uTerr, k + ivec2(0, 1), 0).r, d = texelFetch(uTerr, k + ivec2(1, 1), 0).r; return f.x > f.y ? a + (b - a) * f.x + (d - b) * f.y : a + (d - c) * f.x + (c - a) * f.y; }
+  float lay(vec2 p) { return uTerrB.w > 0.5 ? terrY(p) - terrY((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz) : 0.0; }`;
+export const TU = { uTerr: G.terr, uTerrB: G.terrB };
+const FLOOR = TERR + /* glsl */`varying vec2 vQ; varying vec3 vW; void main() { vQ = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); w.y += lay(w.xz); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const DISC = (() => { const pos = [0, 0, 0], idx = [], R = 6, S = 40; for (let r = 1; r <= R; r++) for (let i = 0; i < S; i++) { const a = i / S * Math.PI * 2; pos.push(Math.cos(a) * r / R, Math.sin(a) * r / R, 0); } for (let i = 0; i < S; i++) idx.push(0, 1 + i, 1 + (i + 1) % S); for (let r = 1; r < R; r++) for (let i = 0; i < S; i++) { const a = 1 + (r - 1) * S + i, b = 1 + (r - 1) * S + (i + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(idx); return g; })();   // in rings, so it can lie along a slope
 const orbs = new Map(), ORB = new THREE.IcosahedronGeometry(0.5, 4);
 // a ball of light: white at the heart, its colour toward the edge, darker threads crawling over it
 export function orbMesh(c, d) {

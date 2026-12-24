@@ -4,3 +4,4 @@ import './rules_wild.js';
 import './rules_works.js';
 import './rules_deep.js';
 export { makeRule } from './rules.js';
+import './rules_ch1.js';

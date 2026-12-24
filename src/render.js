@@ -33,6 +33,7 @@ export const G = {
   art: { value: new THREE.Vector4(1, 0.06, 1.24, 0.3) }, artShade: { value: new THREE.Color(0.36, 0.26, 0.46) },
   rim: { value: 1 },   // rim light on figures (NOTES 199)
   lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
+  terr: { value: null }, terrB: { value: new THREE.Vector4(0, 0, 100, 0) },   // (NOTES 446) the heights of the ground here, for what is laid on it: x, z of its corner, its step, on or off
   shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shMap2: { value: null }, shMat2: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
 };
 if (typeof window !== 'undefined') { window.__lxG = G; window.__lxRim = G.rim; }
@@ -97,9 +98,9 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, cloth = false, metal = 0, hide = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
@@ -227,8 +228,15 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return vec2(sqrt(d1), id); }
       #endif
       ${GRADE_GLSL}
+      #ifdef LX_PAINT
+      uniform sampler2D uPaint; uniform vec4 uPaintB; uniform vec3 uRock; uniform vec3 uRock2;
+      #endif
       void main() {
         vec3 col = uColor * vCol;
+        #ifdef LX_PAINT   // (NOTES 446) the ground: its picture from above; where it is steep, beds of rock
+          col = texture2D(uPaint, (vW.xz - uPaintB.xy) / uPaintB.zw).rgb;
+          { float st = 1.0 - smoothstep(0.62, 0.78, normalize(vN).y + (svn(vW * 0.013) - 0.5) * 0.16); if (st > 0.0) { float b = vW.y * 0.017 + (svn(vec3(vW.x, 0.0, vW.z) * 0.006) - 0.5) * 2.4, f = fract(b), lay = fract(sin(floor(b) * 12.9898) * 43758.5453); vec3 rk = mix(uRock, uRock2, step(0.45, lay) * 0.55 + smoothstep(0.86, 0.97, f) * 0.6); rk *= 0.86 + 0.3 * svn(vW * vec3(0.021, 0.006, 0.021)); col = mix(col, rk, st); } }
+        #endif
         if (uGlow <= 0.0) col = gradeCol(col, fogColor);   // lights keep their colour; everything painted is graded
         vec3 blightGlow = vec3(0.0), nBend = vec3(0.0); float eyeD = distance(vW, cameraPosition), gloss = 0.0;
         #ifdef LX_LEAF   // (NOTES 364) a crown is leaves, not a green balloon: dabs of leaf each its own shade, dark between, ragged at the outline
@@ -273,7 +281,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             if (far > 0.0 && col.r > col.g * 1.12 && col.g > col.b * 1.08 && col.r < 0.44 && abs(vN.y) < 0.5) { float gf = svn(vec3(vW.x * 0.021, vW.y * 0.0026, vW.z * 0.021)); col *= 1.0 + far * (smoothstep(0.52, 0.66, gf) * 0.2 - smoothstep(0.09, 0.0, abs(gf - 0.46)) * 0.3); } }
           if (fine > 0.0) {
             float mxc = max(col.r, max(col.g, col.b)), mnc = min(col.r, min(col.g, col.b)), sat = (mxc - mnc) / max(mxc, 1e-3);
-            bool green = col.g > col.r * 1.04 && col.g > col.b * 1.15, up = vN.y > 0.94, brown = !green && col.r >= col.g && col.g > col.b * 1.12;
+            bool green = col.g > col.r * 1.04 && col.g > col.b * 1.15, up = vN.y > (vGr > 0.5 ? 0.8 : 0.94), brown = !green && col.r >= col.g && col.g > col.b * 1.12;
             if (up && vGr > 0.5) {
               if (green) { vec2 gc = scell2(vec2(vW.x * 0.045 + vW.z * 0.012, vW.z * 0.03 - vW.x * 0.009)); col *= 1.0 + ((gc.y - 0.5) * 0.12 - smoothstep(0.45, 0.75, gc.x) * 0.07) * fine; }
               else { vec3 sq = vec3(vW.x, 0.0, vW.z) * 0.0165; sq += (svn(sq * 7.0) - 0.5) * 0.16; vec2 st = scell2(sq.xz); float r = 0.06 + 0.13 * fract(st.y * 13.7), on = step(0.8, st.y) * fine;   // stones trodden into it, lit on top and dark at the foot

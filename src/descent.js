@@ -130,7 +130,7 @@ export class Descent {
       }
     }
   }
-  ceilAt(p) { const A = this.A(); return A && Math.abs(p.x - A.c[0]) < A.hx + 300 && Math.abs(p.z - A.c[1]) < A.hy + 300 ? A.H : Infinity; }
+  ceilAt(p) { const A = this.A(); return A && Math.abs(p.x - A.c[0]) < A.hx + 300 && Math.abs(p.z - A.c[1]) < A.hy + 300 ? A.H : Infinity; }   // (over ground with height, A.H is measured from its lowest)
   // Nothing leaves the room. Whatever ends up over the roof, through a wall or under the floor is put back on open
   // ground inside; a flyer is simply held under the roof.
   contain(dt) {
@@ -140,11 +140,11 @@ export class Descent {
       if (E.dead || E.remove || E.raidHeart) continue;
       const top = A.H - E.half - 12;
       if (E.ai === 'Flyer' && E.pos.y > top && E.pos.y < A.H + 40) { E.pos.y = top; if (E.vel.y > 0) E.vel.y = 0; }
-      const out = Math.abs(E.pos.x - A.c[0]) > A.hx - 20 || Math.abs(E.pos.z - A.c[1]) > A.hy - 20 || E.pos.y - E.half > A.H - 30 || (E.pos.y < -220 && !E.burrowed);
+      const out = Math.abs(E.pos.x - A.c[0]) > A.hx - 20 || Math.abs(E.pos.z - A.c[1]) > A.hy - 20 || E.pos.y - E.half > A.H - 30 || (E.pos.y < (A.terrain ? A.terrain.H(E.pos.x, E.pos.z) - 260 : -220) && !E.burrowed);
       E.outT = out ? (E.outT || 0) + 1 : 0;
       if (E.outT < 2) continue;
       E.outT = 0; g.rescues = (g.rescues || 0) + 1;
-      if (E.isBoss || !g.recycle(E)) { const at = g.findFreeLocationNear(V3(A.c[0], 0, A.c[1]), 0, Math.min(A.hx, A.hy) * 0.6); E.pos.set(at ? at.x : A.c[0], (at ? at.y : 0) + E.half + 4, at ? at.z : A.c[1]); E.vel.set(0, 0, 0); E.burrowed = false; E.collides = true; E.anchorAt = null; }
+      if (E.isBoss || !g.recycle(E)) { const at = g.findFreeLocationNear(V3(A.c[0], 0, A.c[1]), 0, Math.min(A.hx, A.hy) * 0.6); E.pos.set(at ? at.x : A.c[0], (at ? at.y : g.zoneZ(A.c[0], A.c[1])) + E.half + 4, at ? at.z : A.c[1]); E.vel.set(0, 0, 0); E.burrowed = false; E.collides = true; E.anchorAt = null; }
     }
   }
   twinAlive() { const L = this.g.enemies.filter((E) => E.isBoss && !E.dead && !E.decoy); if (L.length && (!this.g.boss || this.g.boss.dead)) this.g.boss = L[0]; return L.length > 0; }
@@ -185,7 +185,7 @@ export class Descent {
     const g = this.g, P = g.player, A = this.A(), S = this.S(), room = this.room;
     if (P.grappling) P.endGrapple(false);
     if (P.menu) P.closeMenu();
-    P.pos.set(S.spawn[0] + (Math.random() - 0.5) * 300, 100, S.spawn[1]); P.vel.set(0, 0, 0); P.pitch = 0; P.yaw = S.yaw; P.invuln = Math.max(P.invuln || 0, 2.5);
+    { const sx = S.spawn[0] + (Math.random() - 0.5) * 300; P.pos.set(sx, 100 + (A.terrain ? A.terrain.H(sx, S.spawn[1]) : 0), S.spawn[1]); } P.vel.set(0, 0, 0); P.pitch = 0; P.yaw = S.yaw; P.invuln = Math.max(P.invuln || 0, 2.5);
     g.zones.forEach((Z, i) => { Z.unlocked = i === A.zone; });
     if (g.world.showChunk) g.world.showChunk(this.arena);
     const raidRoom = this.arena === N_ROOMS + 1 || this.isRaid();
@@ -198,7 +198,7 @@ export class Descent {
     if (prizeRoom && this.raid && this.prize && !this.prizeO) { const O = (this.prizeO = buildPrize(this.prize)), [px, py, pyaw] = this.raid.prizeAt || [0, -900, 0]; O.root.position.copy(this.raid.w(px, py, 0)); O.root.rotation.y = pyaw || 0; this.raid.root.add(O.root); }
     if (prizeRoom && this.prize && !this.rescued) { const P0 = this.prize, nm = Meta.prizeName(P0); g.hud.toast(P0.kind === 'gnome' ? `It holds ${nm} in a cage. Bring them home.` : P0.kind === 'machine' ? `It sits on ${nm}. Beat it and the machine is yours.` : 'It sits on a hoard of gold.', '#9affc0'); }
     if (this.sector) { this.sector.dispose(); this.sector = null; }
-    if (!raidRoom) this.sector = new Sector(g, this);
+    if (!raidRoom && !A.noSector) this.sector = new Sector(g, this);
     if (this.rule) { this.rule.dispose(); this.rule = null; }
     g.hud.hurtWhite = 0.3; g.audio.play('S_Enter', 1);
     const boss = this.isBossRoom();
@@ -206,7 +206,7 @@ export class Descent {
     g.hud.roundFlash = 1;
     if (raidRoom && LEVELS) g.hud.toast(`Level ${this.level.n}  -  Behemoth: ${this.level.foe}  -  power ${this.level.power}`, '#ff8a6a');
     if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
-    if (!raidRoom) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name} sector. ${SECTORS[g.strainNow()].tip.charAt(0).toUpperCase()}${SECTORS[g.strainNow()].tip.slice(1)}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
+    if (!raidRoom && !A.noSector) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name} sector. ${SECTORS[g.strainNow()].tip.charAt(0).toUpperCase()}${SECTORS[g.strainNow()].tip.slice(1)}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1 && this.ls) g.hud.toast('The horde won\'t stop. It gets stronger every minute.', '#ffcf6a');
     else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
@@ -321,7 +321,7 @@ export class Descent {
     const g = this.g, P = g.player, f = P.forward(), rx = -f.z, rz = f.x; let x = P.pos.x + f.x * 260 + rx * 380, y = P.pos.z + f.z * 260 + rz * 380;
     // (NOTES 376) beside the way in again, where you see it first and need not go looking: ahead of you and off to one side
     { const S = this.S(), r = this.spotNear(S.spawn[0], S.spawn[1], [520, 640, 760, 420, 900], (px, py) => { const dx = px - P.pos.x, dz = py - P.pos.z, d = Math.hypot(dx, dz) || 1, c = (dx * f.x + dz * f.z) / d; return -Math.abs(c - 0.72) * 900 - (Math.hypot(px - S.ammo[0], py - S.ammo[1]) < 420 ? 2000 : 0); }) || this.spotRandom(); if (r) { const p = V(r[0], r[1], 0).to3(); x = p.x; y = p.z; } }
-    const I = new Interactable(g, 'Quest', V(x, y, 0), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 230;
+    const gz = g.zoneZ(x, y), I = new Interactable(g, 'Quest', V(x, y, gz), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 230;
     const C = (h) => new THREE.Color(h), STONE = C(0x8a8494), DARK = C(0x55505e), MOSS = C(0x5a7a3a), GLOW = C(0x9a70ff);
     const G = new THREE.Group(); G.rotation.y = Math.atan2(P.pos.x - x, P.pos.z - y); I.group.add(G);
     I.part(G, 0, V(0, 0, 22), V(150, 150, 44), DARK); I.part(G, 0, V(0, 0, 54), V(124, 124, 20), STONE); I.part(G, 0, V(0, 0, 47), V(156, 156, 6), MOSS);
@@ -329,7 +329,7 @@ export class Descent {
     { const c3 = buildCharacter(Meta.look()); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const stone = (this.stoneM = toonMaterial({ color: 0x8a8494 }));
       c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; const st = new THREE.Group(); st.add(c3); bakeStatic(st, { thin: 1, material: (m) => { this.stoneM = m; } }); G.add(st); }
     const ring = I.part(G, 8, V(0, 0, 6), V(230, 230, 8), GLOW, null, 1.5);
-    { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, 0).to3()); b.expandByPoint(V(x + 80, y + 80, 300).to3()); I.solids = [g.phys.addDoor(b)]; }
+    { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, gz).to3()); b.expandByPoint(V(x + 80, y + 80, gz + 300).to3()); I.solids = [g.phys.addDoor(b)]; }
     I.q = { usable: () => !this.nightmare && !this.cleared && this.host, prompt: () => '[F] Wake the Nightmare\nTwice as many enemies at once.',
       use: () => { if (this.nightmare) return; this.nightmare = true; const red = lin(1, 0.18, 0.12); ring.material = ring.material.clone(); ring.material.uniforms.uColor.value.set(0xff3020); if (this.stoneM) this.stoneM.uniforms.uColor.value.setRGB(0.95, 0.42, 0.42);   // the stone darkens to the colour of old blood
         g.banner('NIGHTMARE', red, 2.6); g.fx.flash(I.pos.clone().add(new THREE.Vector3(0, 200, 0)), red, 420, 0.6, true); g.fx.ring(I.pos.clone().add(new THREE.Vector3(0, 6, 0)), 520, red, 0.6); g.audio.play('S_BossRoar', 0.8, 0.7); P.addShake(0.6); } };
@@ -361,7 +361,7 @@ export class Descent {
   }
 
   // ------------------------------------------------------------------ what stands in a room (built by everyone)
-  station(type, x, y, yaw, cost, weapon, label, z = 0) { const W = this.g.world; W.rt = true; let I; try { I = W.Station(type, V(x, y, z), yaw, cost, weapon, label); } finally { W.rt = false; } I.descent = true; this.things.push(I); return I; }
+  station(type, x, y, yaw, cost, weapon, label, z = this.g.zoneZ(x, y)) { const W = this.g.world; W.rt = true; let I; try { I = W.Station(type, V(x, y, z), yaw, cost, weapon, label); } finally { W.rt = false; } I.descent = true; this.things.push(I); return I; }
   open(onlyPortal = false) {   // (NOTES 270) onlyPortal: just the way home (an endless level opens it at the start)
     const g = this.g, S = this.S(), nxt = this.room + 1, boss = this.isBossRoom(nxt) || nxt >= ROOMS, col = boss ? 0xff5a4a : 0xffcd5a, hex = boss ? '#ff5a4a' : '#ffcd5a';
     if (!onlyPortal) {
@@ -383,19 +383,19 @@ export class Descent {
       const C = this.station('Compressor', at[0], at[1], S.press && S.pressYaw !== undefined ? S.pressYaw : S.benchYaw, 0, -1, 'Compressor'); C.makeSolid(0, 150, -160, 160, 0, 470);
     }
     }
-    const [x, y] = S.exit;
-    const I = new Interactable(g, 'Quest', V(x, y, 0), 0, 0, -1, '', V(100, 100, 100));
+    const [x, y] = S.exit, ez = g.zoneZ(x, y);
+    const I = new Interactable(g, 'Quest', V(x, y, ez), 0, 0, -1, '', V(100, 100, 100));
     I.useRadius = 260; const f = this.flip;
     buildPortal(I, f, col, boss);
     // its pillars and crown are solid (and so something to grapple to); the room's own doorway behind it is hidden
-    { const solid = (x0, x1, y0, y1, z0, z1) => { const b = new THREE.Box3(); for (let k = 0; k < 8; k++) b.expandByPoint(V(x + ((k & 1) ? x1 : x0), y + f * ((k & 2) ? y1 : y0), (k & 4) ? z1 : z0).to3()); return g.phys.addDoor(b); };
+    { const solid = (x0, x1, y0, y1, z0, z1) => { const b = new THREE.Box3(); for (let k = 0; k < 8; k++) b.expandByPoint(V(x + ((k & 1) ? x1 : x0), y + f * ((k & 2) ? y1 : y0), ez + ((k & 4) ? z1 : z0)).to3()); return g.phys.addDoor(b); };
       I.solids = [solid(-PW - 96, -PW - 2, PORTAL_Y - 48, PORTAL_Y + 48, 0, PSPRING + 20), solid(PW + 2, PW + 96, PORTAL_Y - 48, PORTAL_Y + 48, 0, PSPRING + 20), solid(-PW - 100, PW + 100, PORTAL_Y - 48, PORTAL_Y + 48, PSPRING + PW - 20, PSPRING + PW + 110)]; }
     const where = LEVELS ? 'THIMBLEWICK' : nxt >= ROOMS ? 'THE ROOT' : this.nameOf(nxt).toUpperCase();   // a level's portal goes home, and says only that
     I.text(null, V(0, f * 20, 900), S.textYaw, 96, where, hex); if (!LEVELS) I.text(null, V(0, f * 20, 840), S.textYaw, 40, nxt >= ROOMS ? 'where the Blight comes up' : `room ${nxt} of ${DESTS}  -  ${this.regionOf(nxt).name}${this.isBossRoom(nxt) ? '  -  a boss waits there' : ''}`, '#e8e0d0');
     I.q = { usable: () => this.cleared || this.endless, prompt: () => `${LEVELS ? '[F] Go home to Thimblewick' : `[F] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.`}${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
       use: () => { if (this.host) this.ready('host'); else { g.net.emit('door', { g: 0 }); g.hud.toast('You are at the door. Waiting for the others.', '#ffcd5a'); } } };
     g.scene.add(I.group); g.interactables.push(I); this.gates.push(I);
-    g.fx.ring(V3(x, 6, y), 300, lin(1, 0.8, 0.35), 0.5); if (!LEVELS) { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; if (ch) g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
+    g.fx.ring(V3(x, ez + 6, y), 300, lin(1, 0.8, 0.35), 0.5); if (!LEVELS) { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; if (ch) g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
     g.audio.play('S_Clear', LEVELS ? 0.5 : 0.9);
   }
   wipe() {

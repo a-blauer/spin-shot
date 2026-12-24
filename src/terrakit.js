@@ -1,0 +1,40 @@
+// (NOTES 446) What the new places build with: things stood on ground that has height (terrain.js). Every z here is above the ground.
+import * as THREE from 'three';
+import { V, R } from './mapkit.js';
+import { shape } from './propkit.js';
+
+export function terraKit(M, T, O, seed0 = 1) {
+  let seed = seed0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a), pick = (L) => L[Math.floor(rnd() * L.length)], h = (x, y) => T.h(x, y), GM = O.GM;
+  // a sculpted piece ([key, build]) on the ground, dz above it; put: at a height of its own; lie: turned to the slope
+  const S = (p, x, y, yaw = 0, s = 1, dz = 0) => M.Shape(p[0], p[1], V(x, y, h(x, y) + dz), R(0, yaw, 0), 0xffffff, s);
+  const put = (p, x, y, z, yaw = 0, s = 1, rot = null, tint = 0xffffff) => M.Shape(p[0], p[1], V(x, y, z), rot || R(0, yaw, 0), tint, s);
+  const lie = (p, x, y, yaw = 0, s = 1, dz = 0) => { const e = 60, a = yaw * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), pi = Math.atan2(h(x + fx * e, y + fy * e) - h(x - fx * e, y - fy * e), 2 * e), ro = -Math.atan2(h(x - fy * e, y + fx * e) - h(x + fy * e, y - fx * e), 2 * e); return M.Shape(p[0], p[1], V(x, y, h(x, y) + dz), R(pi * 57.3, yaw, ro * 57.3), 0xffffff, s); };
+  const glow = (p, x, y, z, yaw = 0, s = 1) => M.Shape(p[0], p[1], V(x, y, z), R(0, yaw, 0), 0xffffff, s, true);
+  // the cells of the walking grid whose middles lie in a shape are shut
+  const nav = (x, y, r, inside) => { for (let py = y - r; py <= y + r + 50; py += 100) for (let px = x - r; px <= x + r + 50; px += 100) { const [ix, iy] = GM.cellOf(O.cx + px, O.cy + py); if (!GM.navValid(ix, iy)) continue; const [wx, wz] = GM.cellCenter(ix, iy); if (inside(wx - O.cx - x, wz - O.cy - y)) { const i = iy * GM.navW + ix; GM.navBlock[i] = Math.min(250, GM.navBlock[i] + 1); } } GM.narrowDirty = true; };
+  // a body: a box (its middle, width along its own x, depth, height, turn) standing in the ground; z: a base of its own
+  const body = (x, y, w, d, hh, yaw = 0, { z = null, walk = false, sink = 60 } = {}) => { const b = z === null ? h(x, y) - sink : z, H2 = z === null ? hh + sink : hh; M.Solid(V(x, y, b + H2 / 2), V(w, d, H2), false, yaw); if (walk) return; const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), g = h(x, y); if (b > g + 170 || b + H2 < g + 45) return; nav(x, y, Math.hypot(w, d) / 2 + 30, (u, v) => Math.abs(u * c + v * s) <= w / 2 + 28 && Math.abs(-u * s + v * c) <= d / 2 + 28); };
+  const round = (x, y, r, hh, { z = null, walk = false, sink = 60 } = {}) => { const b = z === null ? h(x, y) - sink : z, H2 = z === null ? hh + sink : hh; for (const yw of [0, 45]) { M.Solid(V(x, y, b + H2 / 2), V(r * 2, r * 0.83, H2), false, yw); M.Solid(V(x, y, b + H2 / 2), V(r * 0.83, r * 2, H2), false, yw); } if (!walk) nav(x, y, r + 30, (u, v) => Math.hypot(u, v) <= r + 28); };
+  const lit = (x, y, z, c = { r: 1, g: 0.78, b: 0.45 }, r = 900) => M.Lamp(V(x, y, z), c, 2.2, r, false);
+  // is a place open and clear for r about it
+  const open = (x, y, r = 80) => { for (let v = -r; v <= r; v += Math.max(50, r / 2)) for (let u = -r; u <= r; u += Math.max(50, r / 2)) { const [ix, iy] = GM.cellOf(O.cx + x + u, O.cy + y + v); if (!GM.navFree(ix, iy)) return false; } return true; };
+  // scatter: up to n of what make(x, y) puts down, where ok(x, y) says so, at least gap apart
+  const scatter = (n, box, gap, ok, make) => { const L = []; for (let t = 0; t < n * 6 && L.length < n; t++) { const x = rr(box[0], box[2]), y = rr(box[1], box[3]); if (!ok(x, y) || L.some((q) => Math.hypot(q[0] - x, q[1] - y) < gap)) continue; L.push([x, y]); make(x, y, L.length - 1); } return L; };
+  // still water: a flat sheet at height z over a polygon-ish blob; ribbon: along a Line
+  let wn = 0; const water = (L, w, z, col = [0x2f6f78, 0x3a8288, 0x5fa8a4]) => M.Shape('twater|' + seed0 + '|' + wn++, () => { const pos = [], cl = [], idx = [], C = new THREE.Color(), n = Math.max(2, Math.round(L.L / 90)), m = 6, wf = typeof w === 'function' ? w : () => w, zf = typeof z === 'function' ? z : () => z; for (let i = 0; i <= n; i++) { const s = i / n * L.L, [x, y, ux, uy] = L.at(s), ww = wf(s); for (let j = 0; j <= m; j++) { const e = (j / m - 0.5) * ww; pos.push(x - uy * e, y + ux * e, zf(s)); C.setHex(j === 0 || j === m ? col[2] : (i + j) % 3 ? col[0] : col[1], THREE.NoColorSpace); cl.push(C.r, C.g, C.b); } } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); } return { pos, col: cl, idx }; }, V(0, 0, 0), R(0, 0, 0));
+  return { S, put, lie, glow, body, round, nav, lit, open, scatter, water, rnd, rr, pick, h, M, T, O };
+}
+
+// ---- a cliff: beds of rock stood on end in leaning columns, turf over the lip. One piece per length, so a long face is not one shape repeated
+const RCK = [0x9c9486, 0x8c8478, 0xaaa294, 0x827a6e], LIP = [0x6e8c3c, 0x7c9a46, 0x5f7e34];
+const wv = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const rockCol = (G, x, y, z0, h, r, v, cols, lip) => { const n = 6 + Math.floor(wv(v * 3.3) * 3), t0 = wv(v) * 6.28, tilt = (wv(v * 1.7) - 0.5) * 0.16, ti2 = (wv(v * 2.9) - 0.5) * 0.14, c = Math.floor(wv(v * 5.1) * cols.length), R = Array.from({ length: n }, (_, i) => 0.78 + 0.42 * wv(v * 7 + i * 1.3)), S = [[1.16, 0], [1.04, 0.2 + 0.1 * wv(v * 11)], [1.0, 0.46 + 0.16 * wv(v * 13)], [0.93, 0.47 + 0.16 * wv(v * 13)], [0.88, 0.8], [0.74, 1]];
+  const ring = (k) => R.map((q, i) => { const a = t0 + i / n * 6.2832, [s, f] = S[k], rr = r * q * s, X = Math.cos(a) * rr, Y = Math.sin(a) * rr; return [x + X + tilt * h * f, y + Y + ti2 * h * f, z0 + h * f + (k === S.length - 1 ? (X * tilt * 2.2 + Y * ti2 * 2.2) : 0)]; });
+  const tri = (a, b, d, hex) => { const m = G.n; for (const p of [a, b, d]) G.v(p[0], p[1], p[2], hex); G.idx.push(m, m + 1, m + 2); }; let A = ring(0); for (let k = 1; k < S.length; k++) { const B = ring(k), ledge = k === 3; for (let i = 0; i < n; i++) { const j = (i + 1) % n, hex = ledge ? cols[2] : cols[(c + (k > 3 ? 1 : 0) + (wv(v + i * 3 + k) > 0.72 ? 1 : 0)) % cols.length]; tri(A[i], A[j], B[j], hex); tri(A[i], B[j], B[i], hex); } A = B; }
+  { const mx = A.reduce((q, p) => [q[0] + p[0] / n, q[1] + p[1] / n, q[2] + p[2] / n], [0, 0, 0]); mx[2] += r * 0.1; for (let i = 0; i < n; i++) tri(A[i], A[(i + 1) % n], mx, lip ? lip[i % 2] : cols[2]); if (lip) { const b = G.n; G.blob(0, 0, 0, r * 0.86, r * 0.8, 24, lip[1], { e: 2.4, nu: 12, nv: 6 }); G.map(b, ([a, d, e]) => [mx[0] + a, mx[1] + d, mx[2] - 4 + e + (a * tilt + d * ti2) * 1.6]); } } };
+export const cliff = (len, H, v = 0, cols = RCK, lip = LIP) => ['tcliff|' + [len, H, v, cols[0], lip ? lip[0] : 0].join('|'), shape((G) => { const n = Math.max(2, Math.round(len / 210)), w = len / n;
+  for (let i = -0.5; i < n; i++) { const s = i * 3.1 + v * 17.7 + 1; rockCol(G, -len / 2 + (i + 0.5) * w + 30 * (wv(s) - 0.5), 40 + 50 * wv(s * 1.3), -90, H * (0.92 + 0.26 * wv(s * 2.1)) + 90, w * (0.74 + 0.16 * wv(s * 3)), s, cols, lip); }
+  for (let i = 0; i < n * 1.3; i++) { const s = i * 5.3 + v * 9.1 + 40, k = wv(s * 1.1); rockCol(G, -len / 2 + (i + 0.5) / (n * 1.3) * len, -70 - 60 * wv(s), -90, H * (0.24 + 0.46 * k) + 90, w * (0.4 + 0.18 * wv(s * 3)), s, cols, k > 0.4 ? lip : null); }
+  for (let i = 0; i < n; i++) { const s = i * 7.7 + v * 3.3 + 80; rockCol(G, -len / 2 + wv(s) * len, -170 - 60 * wv(s * 2), -50, 50 + 80 * wv(s * 3) + 30, w * (0.16 + 0.14 * wv(s * 5)), s, cols, null); } })];
+// one great rock, standing about on its own
+export const crag = (r, H, v = 0, cols = RCK, lip = LIP) => ['tcrag|' + [r, H, v, cols[0]].join('|'), shape((G) => { rockCol(G, 0, 0, -80, H + 80, r, v * 3.7 + 2, cols, lip); for (let i = 0; i < 3; i++) { const a = i * 2.2 + v, s = v * 5 + i * 3 + 9; rockCol(G, Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, -80, H * (0.3 + 0.35 * wv(s)) + 80, r * (0.4 + 0.2 * wv(s * 2)), s, cols, i ? lip : null); } })];

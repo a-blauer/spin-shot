@@ -11,7 +11,7 @@
 // walking grid) so nothing walks off it even where its own edge is a hedge or a ditch.
 import * as THREE from 'three';
 import { V, V2 } from './mapkit.js';
-import { buildBramble } from './dest_bramble.js';
+import { buildRoad } from './ch1_road.js';
 import { buildOakwoods } from './dest_oakwoods.js';
 import { buildDepot } from './dest_depot.js';
 import { buildMine } from './dest_mine.js';
@@ -39,8 +39,9 @@ const C = (h) => new THREE.Color(h);
 // region: index into REGIONS (descent.js). hx, hy: the playable half-size. H: how high a flyer may go. air: the
 // palette (env.js) while you are there. flip 1: the way in is at the south end and the way on at the north.
 export const DEST_DEFS = [
-  { key: 'bramble', region: 0, name: 'Bramble Farm', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildBramble,
-    air: { sky: 0x6c84b6, fog: 0xd2b482, fogStart: 2400, fogDensity: 0.000072, fogMax: 0.8, sun: [-0.62, -0.42, 0.42], lit: [1.08, 0.95, 0.8, 1.04], shadow: [0.44, 0.44, 0.62, 0.82], sprite: [1.04, 0.98, 0.9] } },
+  // (NOTES 446) Chapter 1: the Siege of Thistlekeep
+  { key: 'kingsroad', region: 0, name: 'The King’s Road', hx: 4600, hy: 9000, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRoad,
+    air: { sky: 0x5c8ccc, fog: 0xe8c890, fogStart: 3600, fogDensity: 0.000032, fogMax: 0.62, sun: [-0.62, -0.42, 0.44], lit: [1.12, 0.98, 0.8, 1.04], shadow: [0.46, 0.46, 0.66, 0.84], sprite: [1.04, 0.98, 0.9] } },
   { key: 'oakwoods', region: 1, name: 'Old Oak Woods', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildOakwoods,
     air: { sky: 0x7e9eb4, fog: 0xa4b08a, fogStart: 1800, fogDensity: 0.00009, fogMax: 0.82, sun: [-0.5, -0.36, 0.5], lit: [1.02, 1.0, 0.84, 1.0], shadow: [0.36, 0.46, 0.42, 0.8], sprite: [0.96, 1.0, 0.9] } },
   { key: 'depot', region: 2, name: 'Cogsworth Depot', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildDepot,
@@ -113,14 +114,16 @@ export function buildDest(M, GM, d, ai) {
   M.world.chunk = ai; M.world.recordProps = true;
   const zone = M.AddZone(D.name, V2(cx - hx, cy - hy), V2(cx + hx, cy + hy), true); GM.zones[zone].group = 'dest:' + D.key;
   let out = null;
-  M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => { out = D.build(M, { hx, hy, H: D.H, GM, cx, cy }); });
+  M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => { out = D.build(M, { hx, hy, H: D.H, GM, cx, cy, zone, chunk: ai, world: M.world }); });
+  const T = out.terrain || null, gz = (x, y) => (T ? T.h(x, y) : 0);   // (NOTES 446)
+  if (T) T.shut(GM);
   // the playable edge: an invisible fence (movement only) a little inside it, and the walking grid closed beyond it
   const t = 60;
   for (const s of [-1, 1]) {
-    M.Blocker(V(cx, cy + s * (hy + t / 2), 1200), V(hx * 2 + t * 2, t, 2400));
-    M.Blocker(V(cx + s * (hx + t / 2), cy, 1200), V(t, hy * 2 + t * 2, 2400));
-    GM._navBlock(cx - hx - 400, s < 0 ? cy - hy - 400 : cy + hy, 0, cx + hx + 400, s < 0 ? cy - hy : cy + hy + 400, 200, 1);
-    GM._navBlock(s < 0 ? cx - hx - 400 : cx + hx, cy - hy, 0, s < 0 ? cx - hx : cx + hx + 400, cy + hy, 200, 1);
+    M.Blocker(V(cx, cy + s * (hy + t / 2), 1200), V(hx * 2 + t * 2, t, T ? 9000 : 2400));
+    M.Blocker(V(cx + s * (hx + t / 2), cy, 1200), V(t, hy * 2 + t * 2, T ? 9000 : 2400));
+    GM._navBlock(cx - hx - 400, s < 0 ? cy - hy - 400 : cy + hy, -1e6, cx + hx + 400, s < 0 ? cy - hy : cy + hy + 400, 1e6, 1);
+    GM._navBlock(s < 0 ? cx - hx - 400 : cx + hx, cy - hy, -1e6, s < 0 ? cx - hx : cx + hx + 400, cy + hy, 1e6, 1);
   }
   // the builder says where things stand in its own frame; the run wants them on the map
   const L = out.spots, W = (p) => (p ? [p[0] + cx, p[1] + cy] : p), spots = { ...L };
@@ -133,14 +136,15 @@ export function buildDest(M, GM, d, ai) {
   const free = (x, y) => { const [ix, iy] = GM.cellOf(cx + x, cy + y); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!GM.navFree(ix + a, iy + b)) return false; return !keep.some(([kx, ky, r]) => Math.hypot(x - kx, y - ky) < r); };
   let made = 0;
   M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => {
-    for (let x = -hx + 500; x <= hx - 500; x += 900) for (let y = -hy + 500; y <= hy - 500; y += 900) {
-      const jx = x + ((Math.abs(y) / 900) % 2 ? 450 : 0);   // staggered rows: no lines of them
+    const gap = T ? 640 : 900; for (let x = -hx + 500; x <= hx - 500; x += gap) for (let y = -hy + 500; y <= hy - 500; y += gap) {
+      const jx = x + ((Math.abs(y) / gap) % 2 ? gap / 2 : 0);   // staggered rows: no lines of them
       if (Math.abs(jx) > hx - 450) continue;
-      if (free(jx, y)) { M.SpawnAt(V(jx, y, 0), zone, false); made++; }
+      if (free(jx, y)) { M.SpawnAt(V(jx, y, gz(jx, y)), zone, false); made++; }
     }
   });
   A.spawns = made;
-  A.solidified = M.world.solidify(ai);   // what looks solid is solid (anything chunky the builder drew without a body)
+  if (T) { A.terrain = T; A.noSector = !!out.noSector; A.turf = out.turf || null; T.litter(GM, (M.world.scanCol || []).filter((c) => c.ch === ai).map((c) => c.b)); }
+  A.solidified = T ? 0 : M.world.solidify(ai); if (T) { M.world.scanDraw = (M.world.scanDraw || []).filter((d) => d.ch !== ai); M.world.scanCol = (M.world.scanCol || []).filter((c) => c.ch !== ai); }   // what looks solid is solid (anything chunky the builder drew without a body)
   M.world.chunk = null;
   return A;
 }

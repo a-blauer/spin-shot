@@ -324,8 +324,8 @@ export class Enemy {
   faceWay() { if (Math.hypot(this.vel.x, this.vel.z) > 30) this.yaw = Math.atan2(this.vel.x, this.vel.z); }
   // standing on level, bare floor and stepping to more of the same: just go there
   onBare(dt) {
-    const G = this.game, x = this.pos.x + this.vel.x * dt, z = this.pos.z + this.vel.z * dt, h = G.bareAt(this.pos.x, this.pos.z, this.pos.y); if (h === null || Math.abs(this.pos.y - this.half - h) > 5) return false;
-    const h2 = G.bareAt(x, z, this.pos.y); if (h2 === null || Math.abs(h2 - h) > 0.6 || G.phys.doorNear(x, z, this.radius + 4)) return false;
+    const G = this.game, x = this.pos.x + this.vel.x * dt, z = this.pos.z + this.vel.z * dt, h = G.bareAt(this.pos.x, this.pos.z, this.pos.y); if (h === null || Math.abs(this.pos.y - this.half - h) > (G.terr ? 14 : 5)) return false;
+    const h2 = G.bareAt(x, z, this.pos.y); if (h2 === null || Math.abs(h2 - h) > (G.terr ? 30 : 0.6) || G.phys.doorNear(x, z, this.radius + 4)) return false;
     this.pos.x = x; this.pos.z = z; this.pos.y = h2 + this.half; this.vel.y = 0; this.grounded = true; this.groundY = this.pos.y - this.feetOffset; this.belowT = 0; this.inT = 0; return true;
   }
 

@@ -1,5 +1,6 @@
 // Runtime map builder (port of ADMHMapBuilder): instanced toon geometry, collision (BVH), nav blocking,
 // zones, doors, wall buys, casino stations, signs and Sulfur-style sprite dressing.
+import { Terrain } from './terrain.js';
 import * as THREE from 'three';
 import { Lights } from './lights.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -83,7 +84,7 @@ const SCAN_STACK = SCAN && /[?&]stack=1/.test(location.search);   // test-only: 
 // (col: linear-free sRGB floats per vertex, the way every other colour here is authored), cached by key, and drawn like
 // any other primitive: one instanced batch per shape. They never collide; a prop that has a body adds its own.
 const SHAPES = new Map();
-const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool)/;
+const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
   const { pos, col, idx, kind } = build(), v = new Float32Array(pos.length);
@@ -960,7 +961,7 @@ export class World {
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   showChunk(c) {
     if (c >= 0 && c !== this.lxShown) this.letGo(c);
-    this.lxShown = c;
+    this.lxShown = c; { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
     for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c;
     // the signs too: a place's sign must not stand on the next place's skyline
     for (const m of (this.signs && this.signs.children) || []) m.visible = c < 0 || !(m.userData.chunk >= 0) || m.userData.chunk === c;
@@ -976,7 +977,7 @@ export class World {
   // (NOTES 375) the graphics card keeps the shapes of the last three places shown (this one, the one you came from, the village most
   // likely); the rest are let go and sent again if you go back. It used to keep every place you had been to.
   letGo(c) {
-    const R = this.recent = [c, ...(this.recent || []).filter((k) => k !== c)], old = new Set(R.splice(3)); if (!old.size) return;
+    const R = this.recent = [c, ...(this.recent || []).filter((k) => k !== c)], old = new Set(R.splice(3)); if (this.terrains) for (const [k, T] of this.terrains) if (k !== c && k !== R[1]) T.letGo(); if (!old.size) return;
     const keep = new Set(); for (const m of this.chunkMeshes || []) if (!old.has(m.userData.chunk)) keep.add(m.geometry);
     for (const m of this.chunkMeshes || []) if (old.has(m.userData.chunk)) { const g = m.geometry; m.dispose(); if (!keep.has(g)) { keep.add(g); g.dispose(); if (g.userData.coarse) g.userData.coarse.dispose(); } }
   }

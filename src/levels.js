@@ -9,7 +9,7 @@ import { MOD_REGION } from './mods.js';
 
 // one line about each place, for the portal's postcards
 export const LEVEL_LINE = {
-  bramble: 'A red barn, a well and a pumpkin patch. The Blight got here first.',
+  kingsroad: 'The old road to Thistlekeep. The Blight has taken the castle, and the militia have built a ram.',
   orchard: 'Rows of cider apples on the hill above the farm. The press shed still smells sweet.',
   mill: 'Toadstool cottages along the millrace. The wheel stopped turning a week ago.',
   inn: 'The inn where the valley roads meet. Nobody has paid for a pint in days.',

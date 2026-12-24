@@ -58,8 +58,8 @@ export class Turf {
     R.setRenderTarget(tg); scene.overrideMaterial = om; R.autoClear = ac; R.setClearColor(cc, ca); for (const m of hid) m.visible = true; rt.dispose(); return px;
   }
   sow(key, cx, cz, hx, hz, y0, opt = {}) {
-    const g = this.g, px = this.capture(cx, cz, hx, hz, y0), step = opt.step || 47, tiles = new Map(), C = new THREE.Color();
-    const at = (x, z) => { const u = Math.floor(((x - cx + hx) / (2 * hx)) * RES), v = Math.floor(((cz + hz - z) / (2 * hz)) * RES); if (u < 1 || v < 1 || u >= RES - 1 || v >= RES - 1) return -1; return (v * RES + u) * 4; };
+    const g = this.g, TR = opt.terrain || null, pic = TR ? TR.pixels() : null, px = pic ? pic.px : this.capture(cx, cz, hx, hz, y0), step = opt.step || 47, tiles = new Map(), C = new THREE.Color();
+    const at = pic ? (x, z) => { const u = Math.floor((x - cx + pic.X) / (2 * pic.X) * pic.w), v = Math.floor((z - cz + pic.Y) / (2 * pic.Y) * pic.h); return u < 1 || v < 1 || u >= pic.w - 1 || v >= pic.h - 1 || TR.slope(x - cx, z - cz) > 0.62 ? -1 : (v * pic.w + u) * 4; } : (x, z) => { const u = Math.floor(((x - cx + hx) / (2 * hx)) * RES), v = Math.floor(((cz + hz - z) / (2 * hz)) * RES); if (u < 1 || v < 1 || u >= RES - 1 || v >= RES - 1) return -1; return (v * RES + u) * 4; };
     const turf = (i) => { if (i < 0 || px[i + 3] < 128) return false; const r = px[i], G = px[i + 1], b = px[i + 2]; return G > r * 1.03 && G > b * 1.22 && G > 44; };
     let n = 0;
     for (let z = cz - hz + step; z < cz + hz; z += step) for (let x = cx - hx + step; x < cx + hx; x += step) {
@@ -82,7 +82,7 @@ export class Turf {
     if (!matG) { matG = toonMaterial({ double: true, vcol: true, surface: true, grass: true }); geoG = tuft(false); geoF = tuft(true); geoP = grit(); matP = toonMaterial({ vcol: true, surface: true }); }
     const grp = new THREE.Group(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); grp.userData.tiles = [];
     for (const T of tiles.values()) { const L = T.L, c = L.length / 7, m = new THREE.InstancedMesh(T.p ? geoP : T.fl ? geoF : geoG, T.p ? matP : matG, c), ord = Array.from({ length: c }, (_, i) => i).sort((a, b) => hash(a, 7) - hash(b, 7));   // shuffled, so a thinner tile is thinner all over
-      let mx = 0, mz = 0; ord.forEach((o, j) => { const i = o * 7, hgt = (opt.tall || 24) * (0.6 + 0.75 * L[i + 5]) * (T.fl ? 1.15 : 1), s = 0.8 + L[i + 6] * 0.7; Q.setFromAxisAngle(U, L[i + 5] * 40); if (T.p) { const u = 0.55 + L[i + 5] * L[i + 6] * 1.7; S.set(u, u * (0.8 + L[i + 6] * 0.4), u); } else S.set(s, hgt, s); M.compose(P.set(L[i], y0 - 0.5, L[i + 1]), Q, S); m.setMatrixAt(j, M); const v = 0.92 + L[i + 6] * 0.16; m.setColorAt(j, C.setRGB(L[i + 2] * v, L[i + 3] * v, L[i + 4] * v, THREE.NoColorSpace)); mx += L[i]; mz += L[i + 1]; });
+      let mx = 0, mz = 0; ord.forEach((o, j) => { const i = o * 7, hgt = (opt.tall || 24) * (0.6 + 0.75 * L[i + 5]) * (T.fl ? 1.15 : 1), s = 0.8 + L[i + 6] * 0.7; Q.setFromAxisAngle(U, L[i + 5] * 40); if (T.p) { const u = 0.55 + L[i + 5] * L[i + 6] * 1.7; S.set(u, u * (0.8 + L[i + 6] * 0.4), u); } else S.set(s, hgt, s); M.compose(P.set(L[i], (TR ? TR.H(L[i], L[i + 1]) : y0) - 0.5, L[i + 1]), Q, S); m.setMatrixAt(j, M); const v = 0.92 + L[i + 6] * 0.16; m.setColorAt(j, C.setRGB(L[i + 2] * v, L[i + 3] * v, L[i + 4] * v, THREE.NoColorSpace)); mx += L[i]; mz += L[i + 1]; });
       m.userData.noShadow = true; m.computeBoundingSphere(); m.userData.at = [mx / c, mz / c]; m.userData.full = c; m.userData.far = T.p ? 2700 : FAR; m.matrixAutoUpdate = false; grp.add(m); grp.userData.tiles.push(m); }
     grp.userData.n = n; this.root.add(grp); this.places.set(key, grp); return grp;
   }
@@ -93,7 +93,7 @@ export class Turf {
     if (key !== this.cur) { this.cur = key; for (const [k, G] of [...this.places]) { G.visible = k === key; if (k !== key && k !== 'v') { for (const m of G.userData.tiles || []) m.dispose(); this.root.remove(G); this.places.delete(k); } }
       if (!this.places.has(key)) { this.wait = 2; } }
     if (!this.places.has(key)) { if (this.wait-- > 0) return;   // after the place's own pieces are up
-      try { if (inV) this.sow(key, g.villageRT.A.c[0], g.villageRT.A.c[1], 5200, 5200, 0, { px: 1e9, pz: 1e9, nonav: true, bare: true, flowers: 0.05, tall: 22 }); else this.sow(key, A.c[0], A.c[1], A.hx + 1500, A.hy + 1500, 0, { px: A.hx, pz: A.hy, bare: BARE.has(A.dest.key), dry: DRY.has(A.dest.key), wet: A.dest.key !== 'caves' && A.dest.key !== 'mine' }); } catch (e) { console.warn('turf', e); this.places.set(key, new THREE.Group()); }
+      try { if (inV) this.sow(key, g.villageRT.A.c[0], g.villageRT.A.c[1], 5200, 5200, 0, { px: 1e9, pz: 1e9, nonav: true, bare: true, flowers: 0.05, tall: 22 }); else this.sow(key, A.c[0], A.c[1], A.hx + 1500, A.hy + 1500, 0, { px: A.hx, pz: A.hy, bare: BARE.has(A.dest.key), dry: DRY.has(A.dest.key), wet: A.dest.key !== 'caves' && A.dest.key !== 'mine', terrain: A.terrain || null, ...(A.turf || {}) }); } catch (e) { console.warn('turf', e); this.places.set(key, new THREE.Group()); }
     }
     const G = this.places.get(key), T = G.userData.tiles; if (!T) return; const k = [1, 0.75, 0.5, 0.28][lv] ?? 1, cx = cam.position.x, cz = cam.position.z;
     for (const m of T) { const d = Math.hypot(m.userData.at[0] - cx, m.userData.at[1] - cz); m.visible = d < m.userData.far + TILE * 0.7; if (m.visible) m.count = Math.ceil(m.userData.full * k * (d < NEAR ? 1 : 0.55)); }
