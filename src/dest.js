@@ -62,7 +62,7 @@ export const DEST_DEFS = [
     air: { sky: 0x9ab4d0, fog: 0x1c2030, fogStart: 1600, fogDensity: 0.00012, fogMax: 0.84, sun: [0.22, -0.28, 0.93], lit: [0.92, 0.95, 1.06, 1.0], shadow: [0.42, 0.42, 0.56, 0.84], sprite: [0.94, 0.96, 1.04] } },
   { key: 'abbey', region: 4, name: 'The Withered Abbey', hx: 5400, hy: 5800, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildAbbey, ambient: abbeyAir,
     air: { sky: 0x8e8678, fog: 0x8a8276, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.48, -0.36, 0.44], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.47, 0.45, 0.5, 0.82], sprite: [0.98, 0.94, 0.88] } },
-  { key: 'wards', horde: 1.25, region: 0, name: 'The Lower Wards', hx: 3700, hy: 8000, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
+  { key: 'wards', horde: 1.25, region: 0, name: 'The Lower Wards', hx: 4600, hy: 9900, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
     air: { sky: 0x9a6a72, fog: 0xf0a468, fogStart: 3000, fogDensity: 0.00005, fogMax: 0.7, sun: [-0.8, -0.3, 0.26], lit: [1.14, 0.86, 0.66, 1.04], shadow: [0.4, 0.38, 0.6, 0.86], sprite: [1.02, 0.88, 0.84] } },
   // the house is dark until its lights are lit: `own`, its air as it stands, without the region's colour over it (rules_ch1.js brings the light)
   { key: 'bough', horde: 1.25, region: 1, name: 'Highbough', hx: 5200, hy: 15000, H: 5200, flip: 1, bed: 'S_AmbWind', build: buildBough, ambient: boughAir,

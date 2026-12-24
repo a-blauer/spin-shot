@@ -79,3 +79,5 @@ export const arrow = () => ['warrow', shape((G) => { G.tube([[-34, 0, 0], [30, 0
 // a flower pot, flowers and all, as it comes out of a window
 export const flowerPotFull = () => ['wpot', shape((G) => { G.lathe([[0, -34], [24, -34], [33, 18], [38, 18], [38, 32], [0, 32]], (k) => (k > 2 ? 0xc8744a : 0xb8643a), 14); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 6 + i * 2.6; G.blob(Math.cos(a) * r, Math.sin(a) * r, 46 + 8 * wv(i), 14, 14, 13, i % 2 ? [0xd8483a, 0xf0b43a, 0xe88aa0][i % 3] : 0x5e8a3a, { nu: 7, nv: 5 }); } })];
 void hatRoof; void wob;
+// (NOTES 466) a bed with a low stone kerb round it, for bushes in a row
+export const kerbBed = (L = 540, w = 150) => ['wkerb|' + L + '|' + w, shape((G) => { const n = Math.round(L / 90); for (const s of [-1, 1]) for (let i = 0; i < n; i++) G.blob(-L / 2 + (i + 0.5) * L / n, s * (w / 2 - 14), 17, L / n / 2 - 2, 16, 21, i % 3 === 1 ? CC.stoneC : CC.stoneB, { e: 7, nu: 12, nv: 7 }); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) G.blob(s * (L / 2 - 14), (i - 0.5) * (w / 2 - 14), 17, 16, w / 4 - 9, 21, CC.stoneB, { e: 7, nu: 12, nv: 7 }); G.box(0, 0, 16, L / 2 - 26, w / 2 - 26, 10, 0x5a4430); })];

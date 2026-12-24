@@ -685,7 +685,7 @@ export class Player {
     G.guard.step(this, dt);   // (NOTES 463) nothing that is drawn comes through your eyes
     // (NOTES 462) back to the last open ground you stood on. It used to be the town's own square, wherever you were: in a level that left you
     // twenty thousand paces from the fight, and the rest of the horde with nowhere to come up
-    if (this.grounded && G.descent && (this.safeT = (this.safeT || 0) - dt) <= 0) { this.safeT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
+    if (this.grounded && G.descent && (this.groundT = (this.groundT || 0) - dt) <= 0) { this.groundT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
     if (G.descent && G.descent.level && this.safeAt && !G.carry) { const A = G.descent.A(); this.outT = A && A.c && (Math.abs(this.pos.x - A.c[0]) > A.hx + 160 || Math.abs(this.pos.z - A.c[1]) > A.hy + 160) ? (this.outT || 0) + dt : 0; if (this.outT > 1.5) { const q = this.safeAt; this.outT = 0; this.pos.copy(Math.abs(q.x - A.c[0]) < A.hx + 100 && Math.abs(q.z - A.c[1]) < A.hy + 100 ? q : G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); } }   // (NOTES 463) got out past the edge of a level: back to where you last stood in it
     if (this.pos.y < -3000) { const D = G.descent, A = D && D.level && D.A && D.A(), q = this.safeAt; if (A && A.c && q && Math.abs(q.x - A.c[0]) < A.hx + 400 && Math.abs(q.z - A.c[1]) < A.hy + 400) this.pos.copy(q).add(V3(0, 40, 0)); else this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
   }

@@ -8,7 +8,7 @@ import { sst } from './terrain.js';
 import { ROAD, GATES, RAM0 } from './ch1_road.js';
 import { WAY, MOAT, WALLY, WALLH, TOPH, TOPS, BREACH, TREBS } from './ch1_gate.js';
 import { PRIM, shapeId } from './world.js';
-import { WARD, HOUSES, LAMPS, RUN, GH } from './ch1_wards.js';
+import { WARD, HOUSES, LAMPS, RUN, GH, X as WAX, Y as WAY_ } from './ch1_wards.js';
 import * as W_ from './props_ward.js';
 import * as KP from './props_keep.js';
 import { ROOM, WAYS, LIGHT, REACH, roomAt, Z0, Z1, Z2, Z3, Y as KEY, floorOf } from './ch1_keep.js';
@@ -242,7 +242,7 @@ export class LowerWards extends Journey {
       Q.b = new THREE.Group(); G.add(Q.b); this.piece(W_.greatBanner(430, 620, [C.CC.cloth, C.CC.teal, 0x35608e][i], i + 1), Q.b, 0, 0, 0); Q.b.position.set(40, 150, 0);
       Q.kn = new THREE.Group(); G.add(Q.kn); this.piece(W_.rootKnot(i + 1), Q.kn); this.piece(W_.knotGlow(i + 1), Q.kn, 0, 0, 0, 0, 1, 1.3); this.solid(x, y, 120, 120, 300);
       // what comes on when it is taken: light in the windows and the lamps, flags across the streets
-      const Hs = HOUSES.filter((q) => q.k === i); Q.houses = Hs; const at = (q) => [q.x, q.y, this.gh(q.x, q.y) - 6, q.yaw, q.w, q.d, q.fl, q.seed]; Q.on = new THREE.Group(); Q.on.visible = false; this.root.add(Q.on); const o = V3(this.A.c[0], 0, this.A.c[1]); const hold = new THREE.Group(); hold.position.copy(o); Q.on.add(hold); this.piece(W_.windowLight('w' + i, Hs.map(at)), hold, 0, 0, 0, 0, 1, 1.15); if (i === 2) { const c = new THREE.Group(); c.position.copy(this.w(2300, 5450, 0)); c.quaternion.copy(R(0, 180, 0).quat3()); Q.on.add(c); this.piece(W_.chapelGlow(), c, 0, 0, 0, 0, 1, 1.1); }
+      const Hs = HOUSES.filter((q) => q.k === i); Q.houses = Hs; const at = (q) => [q.x, q.y, this.gh(q.x, q.y) - 6, q.yaw, q.w, q.d, q.fl, q.seed]; Q.on = new THREE.Group(); Q.on.visible = false; this.root.add(Q.on); const o = V3(this.A.c[0], 0, this.A.c[1]); const hold = new THREE.Group(); hold.position.copy(o); Q.on.add(hold); this.piece(W_.windowLight('w' + i, Hs.map(at)), hold, 0, 0, 0, 0, 1, 1.15); if (i === 2) { const c = new THREE.Group(); c.position.copy(this.w(WAX(2300, 5450), WAY_(5450), 0)); c.quaternion.copy(R(0, 180, 0).quat3()); Q.on.add(c); this.piece(W_.chapelGlow(), c, 0, 0, 0, 0, 1, 1.1); }
       this.piece(['wlampg' + i, shape((g) => { LAMPS[i].forEach(([a, b], n) => { const m = g.n; C.wayGlowInto(g); g.place(m, { x: a, y: b, z: this.gh(a, b), yaw: n * 97 }); }); })], hold, 0, 0, 0, 0, 1, 1.25);
       const top = (q, s) => { const D = W_.houseDims(q.w, q.d, q.fl), a = q.yaw / 57.2958; return [q.x + Math.cos(a) * (q.d / 2 + 60) - Math.sin(a) * s * q.w * 0.3, q.y + Math.sin(a) * (q.d / 2 + 60) + Math.cos(a) * s * q.w * 0.3, this.gh(q.x, q.y) + D.eave - 20]; }, mz = this.gh(x, y) + 800, L = Hs.map((q) => ({ q, d: Math.hypot(q.x - x, q.y - y) })).sort((a, b) => a.d - b.d).slice(0, 9).map(({ q }, n) => [top(q, n % 2 ? 0.5 : -0.5), [x, y, mz]]); Q.fl = new THREE.Group(); Q.fl.position.copy(V3(this.A.c[0] + x, mz, this.A.c[1] + y)); Q.on.add(Q.fl); this.piece([W_.bunting('w' + i, L)[0], shape((g) => { const b = g.n; W_.buntingInto(g, L); g.map(b, ([p, r, z]) => [p - x, r - y, z - mz]); })], Q.fl);
       LAMPS[i].forEach(([a, b], n) => { const an = n * 97 / 57.2958; lamps.push({ i, p: this.w(a + Math.cos(an) * 82, b + Math.sin(an) * 82, 200) }); });
@@ -273,7 +273,7 @@ export class LowerWards extends Journey {
   spawnBias(x, z) { const y = z - this.A.c[1], w = y < WARD[0].gate[1] ? 0 : y < WARD[1].gate[1] ? 1 : 2; return w === this.k ? 0.5 : w < this.k ? -1.1 : 0; }
   endReady() { return this.k === 2 && this.players().some((p) => this.wardOf(p) === 2); }
   cxDur() { return 27; }
-  cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3.1)) for (const [x, y] of [[-900, 6900], [900, 6900]]) this.burst(this.size(5), this.w(x, y), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
+  cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3.1)) for (const x of [-1330, 1330]) this.burst(this.size(5), this.w(x, WAY_(6900)), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
   cxRun() { const r = super.cxRun(); if (r === 'won' && !this.ours[2]) this.cue('take', 2); return r; }
   // ---- everyone
   cued(kind, a) {
