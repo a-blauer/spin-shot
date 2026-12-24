@@ -248,6 +248,9 @@ ACHIEVEMENTS.push(
   // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
   const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown', dwin5: 'waist:sash' };   // the Poltergeist left too (NOTES 169)
   for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.xpb = ODD[A.id]; else if (COS[A.id]) A.cos = [COS[A.id]]; } }
+// (NOTES 451) the Nightmare statues are put away for now, and the challenges that need one with them
+export const STATUES = false;
+if (!STATUES) for (let i = ACHIEVEMENTS.length - 1; i >= 0; i--) if (/^nm\d+$/.test(ACHIEVEMENTS[i].id)) ACHIEVEMENTS.splice(i, 1);
 // (NOTES 432) challenges paid renown, which is gone with the ranks: they pay spores, 30 for every 100 it was
 for (const A of ACHIEVEMENTS) if (A.renown) { A.spores = Math.max(50, Math.round((A.renown * 0.3) / 50) * 50); delete A.renown; }
 // every piece of clothing a mastery level or challenge gives: these never drop (cos_drops.js)

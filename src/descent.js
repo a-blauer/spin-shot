@@ -16,7 +16,7 @@ import { buildCharacter, animateCharacter } from './character.js';
 import { toonMaterial } from './render.js';
 import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS } from './map_descent.js';
 import { rollPart } from './cores.js';
-import { Meta, UNLOCK_NAMES, CLASS_AT } from './meta.js';
+import { Meta, UNLOCK_NAMES, CLASS_AT, STATUES } from './meta.js';
 import { Raid } from './raid.js';
 import { Hive } from './hive.js';
 import { Bell } from './bell.js';
@@ -214,7 +214,7 @@ export class Descent {
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
     if (LEVELS && !raidRoom && S.exit) { const at = this.spotNear(S.exit[0], S.exit[1], [420, 560, 700, 320], (x, y) => -Math.hypot(x - A.c[0], y - A.c[1])); if (at && Math.hypot(at[0] - S.ammo[0], at[1] - S.ammo[1]) > 1500) this.station('AmmoCrate', at[0], at[1], Math.atan2(A.c[0] - at[0], A.c[1] - at[1]) * 180 / Math.PI, 0, -1, 'Ammo'); }
-    this.nightmare = false; if (LEVELS && this.host && this.level && !raidRoom) this.statue();   // (NOTES 216, 376) the Nightmare statue stands on every level, cleared before or not, by the way in
+    this.nightmare = false; if (STATUES && LEVELS && this.host && this.level && !raidRoom) this.statue();   // (NOTES 216, 376) the Nightmare statue stands on every level, cleared before or not, by the way in
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);

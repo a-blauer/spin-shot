@@ -1011,7 +1011,7 @@ export class Enemy {
     const G = this.game, P = G.net.targetOf(this);
     if (!P || P.dead) return;
     const Me = this.pos, Pl = P.pos, To = Pl.clone().sub(Me), dist = To.length();
-    const rage = this.enraged ? 1.35 : 1;
+    const rage = this.enraged && !this.boss?.own ? 1.35 : 1;   // (NOTES 451) a boss of the chapters keeps its own time: its marks are laid by the clock, and a faster clock had the swing land before them
     if (this.wardSay > 0) this.wardSay -= dt;
     // bile that was spat lands and stays
     if (this.pools && this.pools.length) { for (const Q of this.pools) { Q.t -= dt; if (Q.t <= 0) { const H = G.hazards.fire(Q.at, this.attackDamage * 0.4, 215, 9, lin(0.35, 0.95, 0.2)); if (H) H.label = 'Bile pool'; } } this.pools = this.pools.filter((Q) => Q.t > 0); }

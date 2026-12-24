@@ -102,6 +102,7 @@ export class Environment {
   update(dt, camPos, zone) {
     if (zone >= 0 || typeof zone === 'string') this.zone = zone;
     const T = this.palette ? this.palette(base(), this.zone) : zonePalette(this.zone, this.casino);
+    if (this.mood) this.mood(T);   // (NOTES 451) a level's rule may change its air: a dark house as its lamps are lit
     const k = Math.min(1, dt * 1.6);
     const P = this.cur;
     P.fog.lerp(T.fog, k); P.sky.lerp(T.sky, k); P.lit.lerp(T.lit, k); P.shadow.lerp(T.shadow, k); P.sprite.lerp(T.sprite, k);

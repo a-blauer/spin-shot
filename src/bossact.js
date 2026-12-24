@@ -19,24 +19,38 @@ const GK = {
   // the gate held square in front, the key low and ready
   guard: [[0, {}]],
   enter: [[0, { tr: [18, 0, 0], dr: [-4, 100, 84, 0, 8, 0], ky: [66, 96, 50, -14, 34, 0], hd: [-10, 0, 0] }], [1.5, { tr: [14, 0, 0], dr: [-4, 100, 84, 0, 6, 0] }], [2.0, { tr: [-16, -14, 0], hd: [-22, 0, 0], dr: [-74, 104, 40, -60, -6, 0], ky: [96, 150, 20, 30, -58, 0] }, 'o'], [3.0, { tr: [-18, 14, 0], hd: [-26, 8, 0], dr: [-76, 108, 38, -62, -8, 0], ky: [98, 158, 16, 34, -66, 0] }], [3.5, {}, 's']],
-  smash: [[0, {}], [0.62, { tr: [-20, 16, -5], hd: [8, -10, 0], dr: [-70, 98, 40, -58, 0, 0], ky: [58, 232, -10, 0, -122, 0], rt: [-3, -6] }, 'o'], [0.82, { tr: [-24, 18, -6], hd: [10, -12, 0], dr: [-72, 98, 38, -60, 0, 0], ky: [58, 238, -18, 0, -134, 0], rt: [-4, -10] }], [0.95, { tr: [40, -12, 6], hd: [-24, 6, 0], dr: [-76, 92, 30, -66, 0, 0], ky: [38, 92, 78, -4, 26, 0], rt: [9, 16] }, 'i'], [1.05, { tr: [37, -11, 6], hd: [-22, 6, 0], dr: [-76, 92, 30, -66, 0, 0], ky: [38, 96, 78, -4, 22, 0], rt: [8, 14] }], [1.75, { tr: [34, -9, 5], hd: [-20, 4, 0], dr: [-76, 90, 30, -64, 0, 0], ky: [40, 94, 76, -4, 24, 0], rt: [7, 12] }], [2.3, {}]],
-  sweep: [[0, {}], [0.55, { tr: [6, 50, 4], hd: [0, -40, 0], dr: [-62, 104, 46, -40, 0, 0], ky: [104, 112, -18, 128, 10, 0], rt: [2, -4] }, 'o'], [0.72, { tr: [6, 56, 4], hd: [0, -46, 0], dr: [-62, 104, 44, -42, 0, 0], ky: [102, 112, -26, 136, 10, 0], rt: [2, -6] }], [0.9, { tr: [20, 0, 0], hd: [-8, 0, 0], dr: [-78, 100, 22, -76, 0, 0], ky: [54, 92, 84, 8, 16, 0], rt: [5, 12] }, 'i'], [1.02, { tr: [18, -50, -4], hd: [-6, 36, 0], dr: [-86, 100, 2, -96, 0, 0], ky: [-8, 100, 88, -84, 12, 0], rt: [4, 10] }, 'l'], [1.35, { tr: [14, -58, -4], hd: [-4, 42, 0], dr: [-86, 100, 0, -98, 0, 0], ky: [-14, 104, 84, -96, 10, 0], rt: [3, 8] }, 'o'], [1.9, {}]],
+  // (NOTES 451) drawn back and low, heaved up, held a moment over the head, and then the whole of him comes down with it: the swing is a
+  // fifth of a second with a place for every part of the arc, where it had been two frames of one
+  smash: [[0, {}], [0.26, { tr: [14, 14, 0], hd: [-8, -10, 0], dr: [-50, 98, 60, -34, 0, 0], ky: [88, 78, -18, 8, 30, 0], rt: [1, -6] }, 'o'], [0.62, { tr: [-20, 22, -6], hd: [10, -14, 0], dr: [-72, 100, 38, -60, 0, 0], ky: [76, 232, 6, 6, -114, 0], rt: [-2, -12] }], [0.82, { tr: [-30, 24, -8], hd: [14, -16, 0], dr: [-74, 100, 34, -62, 0, 0], ky: [70, 240, -44, 6, -152, 0], rt: [-3, -18] }], [0.88, { tr: [-12, 14, -4], hd: [2, -8, 0], dr: [-74, 98, 32, -64, 0, 0], ky: [64, 258, 24, 4, -100, 0], rt: [-1, -4] }, 'l'], [0.93, { tr: [12, 2, 0], hd: [-10, 0, 0], dr: [-76, 96, 30, -66, 0, 0], ky: [54, 220, 96, 0, -50, 0], rt: [1, 12] }, 'l'], [0.98, { tr: [36, -10, 4], hd: [-22, 5, 0], dr: [-78, 92, 28, -68, 0, 0], ky: [44, 138, 142, -4, -6, 0], rt: [3, 26] }, 'l'], [1.02, { tr: [50, -14, 6], hd: [-30, 8, 0], dr: [-78, 90, 26, -68, 0, 0], ky: [38, 70, 140, -6, 19, 0], rt: [4, 32] }, 'l'], [1.1, { tr: [45, -12, 6], hd: [-26, 6, 0], dr: [-78, 92, 28, -68, 0, 0], ky: [38, 88, 138, -6, 8, 0], rt: [3, 28] }, 'o'], [1.22, { tr: [49, -14, 6], hd: [-28, 7, 0], dr: [-78, 90, 28, -66, 0, 0], ky: [38, 70, 138, -6, 19, 0], rt: [4, 28] }], [1.75, { tr: [46, -12, 5], hd: [-24, 5, 0], dr: [-76, 90, 30, -64, 0, 0], ky: [39, 70, 136, -6, 18, 0], rt: [3, 24] }], [2.0, { tr: [14, 4, 0], hd: [-6, 0, 0], ky: [64, 92, 56, -6, 8, 0], rt: [1, 6] }], [2.4, {}]],
+  // round behind him, and then all the way across in front of him, the hand going round in a circle and the trunk with it
+  sweep: [[0, {}], [0.5, { tr: [6, 58, 5], hd: [0, -46, 0], dr: [-60, 104, 48, -38, 0, 0], ky: [108, 112, -36, 138, 0, 0], rt: [1, -8] }, 'o'], [0.72, { tr: [6, 66, 6], hd: [0, -52, 0], dr: [-60, 104, 46, -40, 0, 0], ky: [102, 114, -50, 152, 0, 0], rt: [1, -10] }], [0.79, { tr: [13, 38, 3], hd: [-4, -30, 0], dr: [-72, 102, 34, -60, 0, 0], ky: [120, 100, 12, 94, 3, 0], rt: [2, 4] }, 'l'], [0.85, { tr: [20, 8, 0], hd: [-8, -6, 0], dr: [-82, 100, 14, -84, 0, 0], ky: [92, 90, 82, 36, 6, 0], rt: [3, 14] }, 'l'], [0.91, { tr: [22, -22, -3], hd: [-8, 16, 0], dr: [-88, 100, 0, -98, 0, 0], ky: [26, 86, 120, -22, 6, 0], rt: [3, 18] }, 'l'], [0.98, { tr: [19, -48, -5], hd: [-6, 36, 0], dr: [-90, 102, -8, -106, 0, 0], ky: [-32, 90, 100, -78, 4, 0], rt: [2, 16] }, 'l'], [1.1, { tr: [14, -62, -6], hd: [-4, 46, 0], dr: [-90, 104, -12, -110, 0, 0], ky: [-54, 100, 60, -118, 0, 0], rt: [1, 10] }, 'o'], [1.35, { tr: [12, -60, -5], hd: [-4, 44, 0], dr: [-88, 104, -8, -106, 0, 0], ky: [-50, 102, 60, -114, 0, 0], rt: [1, 8] }], [1.9, {}]],
+  // and back the other way, rising
+  sweep2: [[0, { tr: [14, -62, -6], hd: [-4, 46, 0], dr: [-90, 104, -12, -110, 0, 0], ky: [-54, 100, 60, -118, 0, 0], rt: [1, 8] }], [0.3, { tr: [16, -70, -6], hd: [-4, 52, 0], dr: [-88, 100, -14, -112, 0, 0], ky: [-56, 78, 44, -138, 8, 0], rt: [2, 2] }, 'o'], [0.38, { tr: [18, -40, -4], hd: [-6, 30, 0], dr: [-90, 102, -4, -102, 0, 0], ky: [-28, 82, 100, -74, 6, 0], rt: [2, 14] }, 'l'], [0.45, { tr: [16, -6, 0], hd: [-6, 4, 0], dr: [-86, 102, 8, -90, 0, 0], ky: [44, 94, 118, -8, -2, 0], rt: [2, 18] }, 'l'], [0.52, { tr: [8, 26, 3], hd: [-4, -20, 0], dr: [-76, 104, 26, -70, 0, 0], ky: [108, 116, 62, 56, -12, 0], rt: [1, 14] }, 'l'], [0.62, { tr: [0, 52, 5], hd: [-2, -40, 0], dr: [-66, 106, 38, -54, 0, 0], ky: [118, 134, 0, 106, -22, 0], rt: [0, 6] }, 'o'], [0.85, { tr: [0, 50, 5], hd: [-2, -40, 0], dr: [-64, 106, 40, -50, 0, 0], ky: [116, 134, 2, 104, -22, 0], rt: [0, 4] }], [1.35, {}]],
+  // the gate itself, drawn in to his chest and shoved
+  bash: [[0, {}], [0.3, { tr: [-14, -12, 0], hd: [4, 8, 0], dr: [-6, 100, 56, 0, 12, 0], ky: [84, 104, -20, 20, 24, 0], rt: [-6, -20] }, 'o'], [0.42, { tr: [-16, -12, 0], hd: [6, 8, 0], dr: [-6, 100, 52, 0, 14, 0], ky: [84, 104, -24, 20, 24, 0], rt: [-7, -24] }], [0.5, { tr: [26, 8, 0], hd: [-16, 0, 0], dr: [-2, 112, 116, 0, -14, 0], ky: [90, 100, -30, 30, 20, 0], rt: [13, 34] }, 'l'], [0.72, { tr: [22, 6, 0], hd: [-14, 0, 0], dr: [-2, 110, 112, 0, -12, 0], ky: [88, 100, -26, 28, 20, 0], rt: [10, 28] }, 'o'], [1.15, {}]],
+  // the key let go at the end of a swing: out along the floor, turning, and back to the hand
+  throw: [[0, {}], [0.48, { tr: [4, 60, 5], hd: [0, -48, 0], dr: [-58, 104, 50, -36, 0, 0], ky: [106, 116, -38, 140, -2, 0], rt: [0, -10] }, 'o'], [0.62, { tr: [4, 66, 5], hd: [0, -52, 0], dr: [-58, 104, 48, -38, 0, 0], ky: [102, 118, -50, 152, -4, 0], rt: [0, -12] }], [0.72, { tr: [20, 4, 0], hd: [-10, -4, 0], dr: [-78, 102, 24, -76, 0, 0], ky: [86, 84, 92, 20, 2, 0], rt: [2, 18] }, 'l'], [1.12, { tr: [22, -26, -3], hd: [-12, 18, 0], dr: [-84, 102, 12, -88, 0, 0], ky: [16, 46, 560, -900, 0, 0], rt: [2, 16] }, 'l'], [1.24, { tr: [20, -20, -2], hd: [-12, 14, 0], dr: [-84, 102, 12, -88, 0, 0], ky: [12, 46, 590, -1170, 0, 0], rt: [2, 14] }, 'o'], [1.72, { tr: [2, 24, 2], hd: [-6, -12, 0], dr: [-70, 104, 36, -56, 0, 0], ky: [88, 96, 72, -2160, 4, 0], rt: [0, -4] }, 'i'], [1.86, { tr: [-4, 34, 3], hd: [-4, -18, 0], dr: [-64, 104, 42, -48, 0, 0], ky: [100, 104, 8, -2130, 0, 0], rt: [0, -10] }, 'o'], [2.3, { ky: [76, 88, 24, -2168, 14, 0] }]],
+  // the key set in the floor like a lock, and turned
+  lock: [[0, {}], [0.36, { tr: [-16, 8, 0], hd: [6, 0, 0], dr: [-66, 104, 44, -50, 0, 0], ky: [50, 216, 62, 0, 82, 0], rt: [-4, -8] }, 'o'], [0.5, { tr: [-18, 8, 0], hd: [8, 0, 0], dr: [-66, 104, 44, -50, 0, 0], ky: [50, 224, 58, 0, 84, 0], rt: [-5, -10] }], [0.62, { tr: [30, 0, 0], hd: [-6, 0, 0], dr: [-72, 96, 34, -60, 0, 0], ky: [42, 128, 108, 0, 90, 0], rt: [7, 12] }, 'i'], [0.8, { tr: [28, 0, 0], hd: [-4, 0, 0], ky: [42, 132, 108, 0, 90, 0], dr: [-72, 96, 34, -60, 0, 0], rt: [6, 10] }], ...[1.0, 1.55, 2.1].flatMap((t, i) => [[t, { tr: [30, i % 2 ? 16 : -16, i % 2 ? -5 : 5], hd: [-16, 0, 0], dr: [-72, 96, 34, -60, 0, 0], ky: [42, 126, 108, 0, 90, i % 2 ? 0 : 95], rt: [7, 12] }, 'b'], [t + 0.35, { tr: [28, i % 2 ? 12 : -12, 0], hd: [-10, 0, 0], dr: [-72, 96, 34, -60, 0, 0], ky: [42, 130, 108, 0, 90, i % 2 ? 0 : 95], rt: [6, 10] }]]), [2.95, {}]],
   rush0: [[0, {}], [0.4, { tr: [22, 0, 0], hd: [-16, 0, 0], dr: [-2, 96, 66, 0, 4, 0], ky: [78, 104, -20, 26, 28, 0], rt: [-4, -22] }, 'o'], [0.8, { tr: [30, 0, 0], hd: [-20, 0, 0], dr: [-2, 94, 60, 0, 6, 0], ky: [80, 104, -26, 30, 30, 0], rt: [-5, -30] }]],
   rush: [[0, { tr: [30, 0, 0], hd: [-20, 0, 0], dr: [-2, 100, 82, 0, -14, 0], ky: [80, 104, -26, 30, 30, 0], rt: [14, 8] }]],
   bump: [[0, { tr: [44, 0, 0], hd: [-30, 0, 0], dr: [-2, 112, 92, 0, -18, 0], ky: [70, 130, 30, 40, -30, 0], rt: [12, 16] }], [0.35, { tr: [12, 0, 0], dr: [-2, 116, 90, 0, -24, 0] }, 'o'], [0.8, {}]],
   stuck: [[0, { tr: [36, 0, 0], hd: [6, 0, 0], dr: [-52, 84, 72, -34, 10, 16], ky: [60, 70, 56, -10, 40, 0], rt: [8, 10] }], [0.4, { tr: [40, 6, 6], hd: [16, 0, 8], dr: [-60, 78, 66, -46, 14, 24], ky: [62, 66, 52, -6, 46, 0], rt: [6, 4] }, 'o'], [99, { tr: [40, 6, 6], hd: [16, 0, 8], dr: [-60, 78, 66, -46, 14, 24], ky: [62, 66, 52, -6, 46, 0], rt: [6, 4] }]],
   knock: [[0, {}], ...[0.28, 0.62, 0.96].flatMap((t) => [[t, { tr: [-4, 22, 0], hd: [-6, -10, 0], dr: [-16, 104, 80, 14, 0, 0], ky: [92, 128, 48, -26, -10, 0] }, 'o'], [t + 0.12, { tr: [6, -8, 0], hd: [-6, 0, 0], dr: [-18, 104, 82, 10, 3, 0], ky: [66, 122, 74, -72, -4, 0] }, 'i']]), [1.5, { tr: [-20, 0, 0], hd: [-26, 0, 0], dr: [-60, 112, 56, -40, -6, 0], ky: [90, 170, 40, 20, -70, 0] }, 'o'], [2.1, {}]],
-  heave: [[0, {}], [0.45, { tr: [40, -8, 0], hd: [-22, 0, 0], dr: [-74, 94, 34, -60, 0, 0], ky: [40, 78, 74, -4, 50, 0], rt: [6, 6] }, 's'], [0.75, { tr: [46, -8, 0], hd: [-24, 0, 0], dr: [-74, 92, 34, -60, 0, 0], ky: [40, 74, 72, -4, 58, 0], rt: [6, 2] }], [0.98, { tr: [-22, 10, 0], hd: [-10, 0, 0], dr: [-76, 108, 30, -64, 0, 0], ky: [58, 196, 58, 0, -66, 0], rt: [-6, 0] }, 'b'], [1.5, { tr: [-14, 8, 0], hd: [-8, 0, 0], dr: [-74, 106, 34, -60, 0, 0], ky: [60, 186, 56, 0, -58, 0], rt: [-3, 0] }], [2.0, {}]],
+  heave: [[0, {}], [0.45, { tr: [40, -8, 0], hd: [-22, 0, 0], dr: [-74, 94, 34, -60, 0, 0], ky: [46, 84, 116, -4, 24, 0], rt: [6, 6] }, 's'], [0.75, { tr: [46, -8, 0], hd: [-24, 0, 0], dr: [-74, 92, 34, -60, 0, 0], ky: [46, 74, 114, -4, 31, 0], rt: [6, 2] }], [0.98, { tr: [-22, 10, 0], hd: [-10, 0, 0], dr: [-76, 108, 30, -64, 0, 0], ky: [64, 200, 84, 0, -62, 0], rt: [-6, 0] }, 'b'], [1.5, { tr: [-14, 8, 0], hd: [-8, 0, 0], dr: [-74, 106, 34, -60, 0, 0], ky: [64, 190, 78, 0, -54, 0], rt: [-3, 0] }], [2.0, {}]],
   roar: [[0, { tr: [26, 0, 0], hd: [10, 0, 0], dr: [-30, 92, 70, -10, 0, 0], ky: [64, 90, 50, 0, 30, 0], rt: [4, 0] }], [0.45, { tr: [-22, 0, 0], hd: [-30, 0, 0], dr: [-84, 122, 30, -72, -10, 0], ky: [104, 168, 22, 50, -50, 0], rt: [-6, 0] }, 'b'], [1.2, { tr: [-20, 0, 0], hd: [-28, 0, 0], dr: [-86, 124, 28, -74, -10, 0], ky: [106, 172, 20, 54, -54, 0], rt: [-6, 0] }], [1.6, {}]],
 };
 const ACTS = { B_Gatekeeper: GK };
 const STAND = { B_Gatekeeper: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } };
 // with no gate left to hold, the off hand has nothing to do but swing: where the fist goes instead
 const FIST = [-80, 98, 22];
+// (NOTES 451) in these the key's place is given from the floor up, square with the world, whatever the trunk over it is doing: carried
+// in the trunk's own frame, a blow with his whole back in it ended with the key pointing straight down through the floor
+const FREE = new Set(['smash', 'sweep', 'sweep2', 'throw', 'lock', 'heave']), _K = new THREE.Matrix4(), _I = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = V3(), _b = V3(), _c = V3(), _x = V3(), _n = V3(), _T = new THREE.Matrix4();
 export class Actor {
-  constructor(B) { this.B = B; this.A = ACTS[B.creature]; this.S = STAND[B.creature]; this.cur = {}; for (const c of CH) this.cur[c] = this.S[c].slice(); this.from = null; this.n = ''; this.t = 0; this.turn = 0.3; this.mix = 1; this.shake = 0; this.M = { tr: new THREE.Matrix4(), dr: new THREE.Matrix4(), ky: new THREE.Matrix4(), ArmFront: [new THREE.Matrix4(), 0], ArmBack: [new THREE.Matrix4(), 0] }; this.hold = 1;
+  constructor(B) { this.B = B; this.A = ACTS[B.creature]; this.S = STAND[B.creature]; this.cur = {}; for (const c of CH) this.cur[c] = this.S[c].slice(); this.from = null; this.n = ''; this.t = 0; this.turn = 0.3; this.mix = 1; this.shake = 0; this.kf = 0; this.M = { kb: new THREE.Matrix4(), tr: new THREE.Matrix4(), dr: new THREE.Matrix4(), ky: new THREE.Matrix4(), ArmFront: [new THREE.Matrix4(), 0], ArmBack: [new THREE.Matrix4(), 0] }; this.hold = 1;
     const R = (r) => { const P = B.parts.find((p) => p.role === r); return P ? V3(P.rest[0], P.rest[1], P.rz || 0) : V3(); }; this.R = { Body: R('Body'), Head: R('Head'), ArmFront: R('ArmFront'), ArmBack: R('ArmBack'), Key: R('Key'), Plate: R('Plate0') }; }
   set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
   // the pose at rest, breathing and walking
@@ -52,16 +66,18 @@ export class Actor {
   }
   tick(dt) {
     const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix); for (const c of CH) { const s = this.sample(c, B); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); this.cur[c] = s; }
-    const h = Math.max(0, B.hurtT || 0); this.cur.tr[0] -= h * 5; this.cur.hd[0] -= h * 9; this.ready = false; const bare = B.plates === 0 ? 1 : 0; this.hold += ((bare ? 0 : 1) - this.hold) * Math.min(1, dt * 4);
+    this.kf += ((FREE.has(this.n) ? 1 : 0) - this.kf) * Math.min(1, dt * 16); const h = Math.max(0, B.hurtT || 0); this.cur.tr[0] -= h * 5; this.cur.hd[0] -= h * 9; this.ready = false; const bare = B.plates === 0 ? 1 : 0; this.hold += ((bare ? 0 : 1) - this.hold) * Math.min(1, dt * 4);
   }
   // everything's place, from the pose
   solve() {
     if (this.ready) return; this.ready = true; const C = this.cur, M = this.M, H = this.R.Body, rot = (o, p, y, r) => o.makeRotationFromEuler(_e.set(p * D2R, y * D2R, r * D2R, 'YXZ'));
     rot(M.tr, C.tr[0], C.tr[1], C.tr[2]); M.tr.setPosition(_a.copy(H).sub(_b.copy(H).applyMatrix4(M.tr)));
     for (const [k, c] of [['dr', C.dr], ['ky', C.ky]]) { rot(M[k], c[4], c[3], c[5]); M[k].setPosition(c[0], c[1], c[2]); }
+    // the key in the body's frame: with the trunk, or square with the world
+    M.kb.copy(M.tr).multiply(M.ky); if (this.kf > 0.001) { _q1.setFromRotationMatrix(M.kb); _q2.setFromRotationMatrix(M.ky); _a.setFromMatrixPosition(M.kb).lerp(_b.setFromMatrixPosition(M.ky), this.kf); _K.compose(_a, _q1.slerp(_q2, this.kf), _one); M.kb.copy(_K); }
     // the off hand: on the grip behind the gate, or free
     _c.set(-8, 4, -20).applyMatrix4(M.dr); if (this.hold < 1) { const w = Math.sin(this.B.walk) * Math.min(1, this.B.stride || 0); _c.lerp(_b.set(FIST[0] - Math.max(0, -this.cur.tr[0]) * 0.6, FIST[1] + Math.max(0, -this.cur.tr[0]) * 2.4, FIST[2] + w * 26 + this.cur.tr[0] * 0.8), 1 - this.hold); }
-    this.reach('ArmBack', _c, -1); this.reach('ArmFront', _c.setFromMatrixPosition(M.ky), 1);
+    this.reach('ArmBack', _c, -1); this.reach('ArmFront', _c.setFromMatrixPosition(M.kb).applyMatrix4(_I.copy(M.tr).invert()), 1);
   }
   // shoulder to hand: how far the elbow is bent and which way the whole arm points, the elbow out and behind
   reach(role, to, s) {
@@ -74,9 +90,11 @@ export class Actor {
     const r = P.role; if (r === 'LegFront' || r === 'LegBack') return false; this.solve(); const M = this.M;
     if (r === 'Body') { out.copy(M.tr).multiply(_T.makeTranslation(this.R.Body.x, this.R.Body.y, this.R.Body.z)); }
     else if (r === 'Head') { const C = this.cur.hd, H = this.R.Head; out.copy(M.tr).multiply(_T.makeRotationFromEuler(_e.set(C[0] * D2R, C[1] * D2R, C[2] * D2R, 'YXZ')).setPosition(H)); }
-    else if (r === 'Key') out.copy(M.tr).multiply(M.ky); else if (r.startsWith('Plate')) out.copy(M.tr).multiply(M.dr); else if (M[r]) out.copy(M.tr).multiply(M[r][0]); else return false;
+    else if (r === 'Key') out.copy(M.kb); else if (r.startsWith('Plate')) out.copy(M.tr).multiply(M.dr); else if (M[r]) out.copy(M.tr).multiply(M[r][0]); else return false;
     out.multiply(_T.makeTranslation(P.off[0], P.off[1], 0)); return true;
   }
+  // a point of what is in the key hand, in the world: z along it (tip 148, its collar 50)
+  held(z, out) { this.solve(); return out.set(0, 0, z).applyMatrix4(this.M.kb).applyMatrix4(this.B.rootMatrix()); }
   flex(P) { if (P.role === 'ArmFront' || P.role === 'ArmBack') { this.solve(); return this.M[P.role][1]; } return undefined; }
 }
 const _q0 = V3();
@@ -91,21 +109,71 @@ const near = (E) => [E.game.player, ...E.game.net.ghosts.values()].filter((T) =>
 const blow = (E, at, r, delay, k, col, gid = 0) => { const H = E.game.hazards.marker(ground(E, at), E.attackDamage * k, r, delay, col, 1); if (H) { H.label = E.boss.name; if (gid) H.gid = gid; } };
 const AMBER = [1, 0.62, 0.22];
 let GID = 7e5;
+// a step into a blow: along d at v
+const stride = (E, d, v) => { E.moveToward(d, 1); E.bossMoveOverride = v; E.vel.x = d.x * v; E.vel.z = d.z * v; };
+// iron spikes up through the floor (look 2)
+const spikes = (E, at, r, delay, k, g) => { const H = E.game.hazards.marker(ground(E, at), E.attackDamage * k, r, delay, AMBER, 2); if (H) { H.label = E.boss.name; H.gid = 6e5 + (E.id || 0) * 10 + g; } };
+
+// (NOTES 451) the path a swing has cut through the air: a ribbon between two points of the weapon, gone in a sixth of a second
+const SWING = { smash: [0.8, 1.06], sweep: [0.72, 1.12], sweep2: [0.3, 0.66], throw: [0.62, 1.8] }, TN = 18;
+class Trail {
+  constructor(scene) { this.p = new Float32Array(TN * 6); this.a = new Float32Array(TN * 2); this.L = []; const g = (this.g = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.a, 1)); const ix = []; for (let i = 0; i < TN - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix);
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(mix(vec3(1.0, 0.72, 0.36), vec3(1.0, 0.97, 0.86), vA), vA * 0.82); }' })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.userData.noShadow = true; this.m.visible = false; scene.add(this.m); }
+  add(tip, hilt, dt, on) {
+    for (const q of this.L) q.k -= dt / 0.2; while (this.L.length && this.L[this.L.length - 1].k <= 0) this.L.pop(); if (on) { this.L.unshift({ t: tip.clone(), h: hilt.clone(), k: 1 }); if (this.L.length > TN) this.L.pop(); }
+    const n = this.L.length; this.m.visible = n > 1; if (n < 2) return; for (let i = 0; i < TN; i++) { const q = this.L[Math.min(i, n - 1)], j = i * 6; this.p[j] = q.t.x; this.p[j + 1] = q.t.y; this.p[j + 2] = q.t.z; this.p[j + 3] = q.h.x; this.p[j + 4] = q.h.y; this.p[j + 5] = q.h.z; const k = Math.max(0, q.k); this.a[i * 2] = k; this.a[i * 2 + 1] = k * 0.12; } this.g.attributes.position.needsUpdate = this.g.attributes.aA.needsUpdate = true;
+  }
+  drop() { this.m.removeFromParent(); this.g.dispose(); this.m.material.dispose(); }
+}
+function trailTick(E, dt) {
+  const B = E.puppet; if (!B || !B.actor || !B.feet || !B.actor.held) return; const W = E.act && SWING[E.act.n], on = !!W && E.act.t > W[0] && E.act.t < W[1]; if (!on && !E.trail) return;
+  if (!E.trail) { E.trail = new Trail(E.game.scene); E.trail.off = 0; } B.actor.ready = false; E.trail.add(B.actor.held(146, _a), B.actor.held(36, _b), dt, on); E.trail.off = on ? 0 : E.trail.off + dt; if (E.trail.off > 1 || E.dead) { E.trail.drop(); E.trail = null; }
+}
+// how far out the thrown key is, in the sculpt's centimetres
+const keyOut = (t) => (t < 0.72 ? 0 : t < 1.12 ? 92 + 468 * (t - 0.72) / 0.4 : t < 1.24 ? 560 + 30 * (t - 1.12) / 0.12 : t < 1.72 ? 590 - 518 * ((t - 1.24) / 0.48) ** 3 : 0);
 
 export const OWN = {
   // ---- the Gatekeeper
   KeySmash(E, dt, C, S) {
-    const T = E.bossT, G = E.game; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'smash', t }; E.stop();
-    if (!S.on) { S.on = true; S.d = flat(C.To); const gid = ++GID; blow(E, E.pos.clone().addScaledVector(S.d, 330), 190, 0.93, 1.15, AMBER, gid); blow(E, E.pos.clone().addScaledVector(S.d, 590), 165, 1.0, 1.0, AMBER, gid); if ((E.phase || 1) > 2) blow(E, E.pos.clone().addScaledVector(S.d, 830), 150, 1.08, 0.9, AMBER, gid); E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); G.audio.playAt('S_Attack', E.pos, 1, 0.5); }
-    if (!S.hit && t > 0.94) { S.hit = true; const p = E.pos.clone().addScaledVector(S.d, 380); G.audio.playAt('S_Slam', p, 1.2, 0.55); G.audio.playAt('S_HitWall', p, 1, 0.5); G.shakeAt(p, 900); }
-    if ((E.phase || 1) > 2 && !S.n && t > 1.3) { S.n = 1; S.st = T; S.on = S.hit = false; S.d = null; E.aimAt = null; return; }   // the last act: up again and down a second time
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'smash', t }; if (!(t > 0.8 && t < 1.02)) E.stop();
+    if (!S.on) { S.on = true; S.d = flat(C.To); const gid = ++GID, L = [[430, 200], [700, 170], ...(ph > 1 ? [[950, 155]] : []), ...(ph > 2 ? [[1190, 145]] : [])]; L.forEach(([r, w], i) => blow(E, E.pos.clone().addScaledVector(S.d, r), w, 1.0 + i * 0.08, i ? 0.95 : 1.15, AMBER, gid)); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); G.audio.playAt('S_Attack', E.pos, 1, 0.5); }
+    // he goes in with it
+    if (t > 0.8 && t < 1.02) stride(E, S.d, 760);
+    if (!S.sw && t > 0.82) { S.sw = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.42); }
+    if (!S.hit && t > 1.0) { S.hit = true; const p = E.pos.clone().addScaledVector(S.d, 380); G.audio.playAt('S_Slam', p, 1.2, 0.55); G.audio.playAt('S_HitWall', p, 1, 0.5); G.shakeAt(p, 1000); }
+    if (S.n < (ph > 2 ? 2 : ph > 1 ? 1 : 0) && t > 1.32) { S.n++; S.st = T - 0.2; S.on = S.hit = S.sw = false; S.d = null; E.aimAt = null; return; }   // the later acts: up again, and down where you have got to
     if (t > 2.2) C.done();
   },
   KeySweep(E, dt, C, S) {
-    const T = E.bossT, G = E.game; E.act = { n: 'sweep', t: T }; E.stop();
-    if (!S.on) { S.on = true; S.d = flat(C.To); const a0 = Math.atan2(S.d.x, S.d.z), gid = ++GID; for (let i = 0; i < 7; i++) { const a = a0 + (1.15 - i * 0.383), at = E.pos.clone().add(V3(Math.sin(a) * 350, 0, Math.cos(a) * 350)); blow(E, at, 150, 0.8 + i * 0.035, 0.95, AMBER, gid); } E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); G.audio.playAt('S_Attack', E.pos, 1, 0.65); }
-    if (!S.hit && T > 0.86) { S.hit = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.5); G.shakeAt(E.pos, 420); }
-    if (T > 1.85) C.done();
+    const T = E.bossT, G = E.game, arc = (from, step, at) => { const a0 = Math.atan2(S.d.x, S.d.z), gid = ++GID; for (let i = 0; i < 7; i++) { const a = a0 + from + i * step; blow(E, E.pos.clone().add(V3(Math.sin(a) * 400, 0, Math.cos(a) * 400)), 165, at + i * 0.03, 0.95, AMBER, gid); } };
+    if (!S.two) {
+      E.act = { n: 'sweep', t: T }; if (!(T > 0.74 && T < 0.94)) E.stop(); else stride(E, S.d, 420);
+      if (!S.on) { S.on = true; S.d = flat(C.To); arc(1.2, -0.4, 0.8); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); G.audio.playAt('S_Attack', E.pos, 1, 0.65); }
+      if (!S.hit && T > 0.78) { S.hit = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.5); G.shakeAt(E.pos, 420); }
+      if ((E.phase || 1) > 1 && T > 1.16 && !S.two) { S.two = T; S.hit = false; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); arc(-1.2, 0.4, 0.38); return; } if (T > 1.85) C.done(); return; }
+    // and back
+    const t = T - S.two; E.act = { n: 'sweep2', t }; if (t > 0.3 && t < 0.52) stride(E, S.d, 520); else E.stop(); if (!S.hit && t > 0.34) { S.hit = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.58); G.shakeAt(E.pos, 420); } if (t > 1.3) C.done();
+  },
+  // close in: the gate, in your face. Quick, and a smash often comes after it
+  GateBash(E, dt, C, S) {
+    const T = E.bossT, G = E.game; E.act = { n: 'bash', t: T }; if (!S.on) { S.on = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); G.audio.playAt('S_Attack', E.pos, 0.9, 0.8); S.hits = new Set(); blow(E, E.pos.clone().addScaledVector(S.d, 330), 190, 0.5, 0, AMBER); }
+    if (T > 0.42 && T < 0.6) { stride(E, S.d, 1050); for (const P of near(E)) { if (S.hits.has(P)) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, f = dx * S.d.x + dz * S.d.z, r = Math.abs(dx * S.d.z - dz * S.d.x); if (f > -40 && f < 330 && r < 190 && P.pos.y < E.pos.y + E.half) { S.hits.add(P); P.receiveDamage(E.attackDamage * 0.75, E, true); if (P.applyKnockback) P.applyKnockback(S.d.clone().multiplyScalar(1150).add(V3(0, 380, 0))); G.audio.playAt('S_HitWall', P.pos, 1, 0.7); G.audio.playAt('S_Slam', P.pos, 1, 0.9); } } } else E.stop();
+    if (T > 1.0) { if (Math.random() < 0.6) { E.ownNext = 'KeySmash'; E.bossTimer = 0.1; } C.done(); }
+  },
+  // the key thrown: out along the floor and home again. Step out of its line, both ways
+  KeyThrow(E, dt, C, S) {
+    const T = E.bossT, G = E.game, k = E.bodyScale; E.act = { n: 'throw', t: T }; E.stop();
+    if (!S.on) { S.on = true; S.d = flat(C.To); S.h = [new Set(), new Set()]; E.aimAt = E.pos.clone().addScaledVector(S.d, 1600); G.audio.playAt('S_Attack', E.pos, 1, 0.75); for (let i = 0; i < 5; i++) blow(E, E.pos.clone().addScaledVector(S.d, (150 + i * 105) * k), 105, 0.76 + i * 0.09, 0, AMBER); }
+    if (!S.go && T > 0.68) { S.go = true; G.audio.playAt('S_Dash', E.pos, 1.3, 0.45); } if (T > 0.74 && T < 1.7) { if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.13; G.audio.playAt('S_Blade', E.pos, 0.5, 0.6); }
+      const p = E.pos.clone().addScaledVector(S.d, keyOut(T) * k), H = S.h[T < 1.2 ? 0 : 1]; for (const P of near(E)) { if (H.has(P)) continue; if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 215 && P.pos.y - 90 < E.feet().y + 240) { H.add(P); P.receiveDamage(E.attackDamage * 0.95, E, true); if (P.applyKnockback) P.applyKnockback(S.d.clone().multiplyScalar(T < 1.2 ? 520 : -520).add(V3(0, 360, 0))); G.audio.playAt('S_Slam', P.pos, 1, 1); } } if (Math.random() < dt * 40) G.fx.dust(p.setY(G.zoneZ(p.x, p.z) + 20), [0.62, 0.56, 0.46], 70); }
+    if (!S.back && T > 1.72) { S.back = true; G.audio.playAt('S_HitWall', E.pos, 0.9, 0.9); } if (T > 2.2) C.done();
+  },
+  // the key turned in the floor: iron comes up under you, three times over. Keep moving
+  KeyTurn(E, dt, C, S) {
+    const T = E.bossT, G = E.game, n = 3; E.act = { n: 'lock', t: T }; E.stop(); if (!S.on) { S.on = true; S.d = flat(C.To); S.i = 0; E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); }
+    if (!S.set && T > 0.62) { S.set = true; const p = E.pos.clone().addScaledVector(S.d, 160); G.audio.playAt('S_Slam', p, 1, 0.6); G.fx.dust(p.setY(G.zoneZ(p.x, p.z) + 10), [0.62, 0.56, 0.46], 170); G.shakeAt(p, 500); }
+    if (S.i < n && T > 0.92 + S.i * 0.55) { S.i++; G.audio.playAt('S_Chain', E.pos, 1.2, 0.7); G.audio.playAt('S_HitWall', E.pos, 0.8, 0.45); const ph = E.phase || 1; for (const P of near(E)) { const v = P.vel || V3(), sp = Math.hypot(v.x, v.z), dir = sp > 60 ? V3(v.x / sp, 0, v.z / sp) : V3(0, 0, 0); for (let q = 0; q < (ph > 1 ? 3 : 2); q++) spikes(E, V3(P.pos.x + dir.x * q * 260 + (sp > 60 ? 0 : (q - 0.5) * 240 * (q ? 1 : 0)), 0, P.pos.z + dir.z * q * 260), 150, 0.72 + q * 0.07, 0.8, S.i); } }
+    if (T > 2.75) { if ((E.phase || 1) > 2) E.ownNext = 'GateRush'; C.done(); }
   },
   // it puts the gate in front of it and runs at you. Let it go past, or into a wall
   GateRush(E, dt, C, S) {
@@ -136,14 +204,16 @@ export const OWN_MOVES = Object.keys(OWN);
 export function ownAttack(E, name, dt, C) { if (E.bossStep === 0) { E.bossStep = 1; E.sv = {}; } const f = OWN[name]; if (!f) return false; f(E, dt, C, E.sv); return true; }
 // what it does next, by how far off you are
 export function ownPick(E, dist) {
-  const ph = E.phase || 1, L = [], add = (n, w) => { if (w > 0 && !(E.lastOwn === n && Math.random() < 0.75)) L.push([n, w]); }, kids = E.game.aliveCount ? E.game.aliveCount() : 0;
-  if (E.boss.art === 'Gatekeeper') { if (dist < 620) { add('KeySmash', 3); add('KeySweep', dist < 480 ? 3 : 1); } add('GateRush', dist > 620 ? 4 : 1.2); add('GateKnock', kids < 9 ? 2 : 0); if (ph > 1) add('GateHeave', dist > 480 ? 3 : 1); }
-  if (!L.length) return E.boss.attacks[0]; let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) return (E.lastOwn = n); return (E.lastOwn = L[0][0]);
+  const ph = E.phase || 1, L = [], H = E.ownHist || (E.ownHist = []), pick = (n) => { H.unshift(n); H.length = Math.min(H.length, 3); return (E.lastOwn = n); }, add = (n, w) => { if (w > 0 && H[0] !== n) L.push([n, w * (H[1] === n ? 0.35 : H[2] === n ? 0.7 : 1)]); }, kids = E.game.aliveCount ? E.game.aliveCount() : 0;   // (NOTES 451) never the same twice running, and seldom one of the last three
+  if (E.ownNext) { const n = E.ownNext; E.ownNext = null; return pick(n); }
+  if (E.boss.art === 'Gatekeeper') { const near_ = dist < 520, far = dist > 950, gate = gateLeft(E).plates > 0; add('KeySmash', near_ ? 3 : far ? 0 : 2); add('KeySweep', near_ ? 3 : far ? 0 : 1); add('GateBash', gate && dist < 430 ? 3 : 0); add('GateRush', far ? 3 : near_ ? 0.6 : 2); add('KeyThrow', dist > 380 && dist < 1500 ? (near_ ? 1 : 2.6) : 0); add('KeyTurn', near_ ? 0.9 : 2.2); add('GateKnock', kids < 9 && !(E.knockAt > E.game.time) ? 1.8 : 0); if (ph > 1) add('GateHeave', near_ ? 0.8 : 2.6); }
+  if (!L.length) return pick(E.boss.attacks[0]); let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) { if (n === 'GateKnock') E.knockAt = E.game.time + 16; return pick(n); } return pick(L[0][0]);
 }
 // how close it wants to be
 export const ownStand = (E) => (E.boss.art === 'Gatekeeper' ? 300 : 260);
 // every frame, on every screen: between moves it only stands, reels or changes
 export function ownTick(E, dt) {
+  trailTick(E, dt);
   if (E.remote) { if (E.act) E.act.t += dt; return; }
   if (E.phaseT > 0) { if (E.act?.n !== 'roar') { E.act = { n: 'roar', t: 0 }; if (E.phase > 2) doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
   if (E.exposedT > 0) { if (E.act?.n !== 'stuck') E.act = { n: 'stuck', t: 0 }; E.act.t += dt; E.aimAt = E.aimAt || E.pos.clone().addScaledVector(facing(E), 1000); return; }

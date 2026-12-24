@@ -17,6 +17,9 @@ export class Journey extends LevelRule {
   solid(x, y, hx, hy, h, z0 = 0) { const g = this.gh(x, y), b = new THREE.Box3(this.abs(x - hx, y - hy, g + z0), this.abs(x + hx, y + hy, g + z0 + h)), d = this.g.phys.addDoor(b); this.solids.push(d); return d; }
   // a sculpted piece on `parent` (its own frame), or in the level at a height of its own
   piece(pair, parent, x = 0, y = 0, z = 0, yaw = 0, s = 1, glow = 0) { const m = new THREE.Mesh(PRIM.GEOS[shapeId(pair[0], pair[1])], this.mat(glow)); m.position.copy(V(x, y, z).to3()); m.quaternion.copy(R(0, yaw, 0).quat3()); m.scale.setScalar(s); parent.add(m); return m; }
+  // (NOTES 451) whoever walks with something (a ram, a shield) stands on the ground under their own feet, not at its height. H: their
+  // group, a child of the thing's
+  afoot(H) { const T = this.A.terrain, m = H.parent; if (!T) return; m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, x = H.position.x, z = H.position.z, wx = e[0] * x + e[8] * z + e[12], wy = e[1] * x + e[9] * z + e[13], wz = e[2] * x + e[10] * z + e[14]; H.position.y = (T.H(wx, wz) - wy) / (e[5] || 1); }
   // the share of the horde that is down
   share() { return this.fr || 0; }
   count() { const g = this.g; if (this.host && g.toSpawn > 0) this.fr = Math.max(this.fr || 0, Math.min(1, g.killed / g.toSpawn)); return this.fr || 0; }

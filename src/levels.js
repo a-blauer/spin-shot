@@ -12,7 +12,7 @@ export const LEVEL_LINE = {
   kingsroad: 'The old road to Thistlekeep. The Blight has taken the castle, and the militia have built a ram.',
   gate: 'The front of Thistlekeep. The gate is shut, and the crews have brought three trebuchets.',
   wards: 'The town under the keep, three terraces of crooked houses. The people are still in there, behind their shutters.',
-  inn: 'The inn where the valley roads meet. Nobody has paid for a pint in days.',
+  keep: 'The king’s own house, with every light in it out. Something has its arm through the front door.',
   oakwoods: 'Oaks older than the village, close enough to shut out the sky.',
   fen: 'Reeds, standing water and rotten duckboards. Watch the pools.',
   lake: 'Lanterns strung over the water and a boathouse on the shore.',

@@ -2112,7 +2112,7 @@ export class Player {
       pierce: W.pierce + this.statRoll('Pierce') + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
     if (W.contact) { Object.assign(o, { kind: 'Apple', contact: true, gravity: 0.9, hand: 1, pierce: 0 }); o.vel.y += 190; }   // (NOTES 431) goes off on whatever it meets
     else if (kind === 'Grenade') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
-    else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { carom: true, bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
+    else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { carom: true, pierce: W.pierce + Math.round((o.pierce - W.pierce) * 0.5), /* (NOTES 451) a blade goes looking for its next creature, where a bullet needs one in line: Penetration is worth half as many */ bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
     return this.game.projectiles.spawn(o);
   }
   damageMult(E) {

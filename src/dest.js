@@ -26,7 +26,7 @@ import { buildLake, lakeAir } from './dest_lake.js';
 import { buildBrew, brewAir } from './dest_brew.js';
 import { buildHold, holdAir } from './dest_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
-import { buildInn, innAir } from './dest_inn.js';
+import { buildKeep } from './ch1_keep.js';
 import { buildRidge, ridgeAir } from './dest_ridge.js';
 import { buildIron, ironAir } from './dest_iron.js';
 import { buildCata, cataAir } from './dest_cata.js';
@@ -62,8 +62,10 @@ export const DEST_DEFS = [
     air: { sky: 0x8e8678, fog: 0x8a8276, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.48, -0.36, 0.44], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.47, 0.45, 0.5, 0.82], sprite: [0.98, 0.94, 0.88] } },
   { key: 'wards', region: 0, name: 'The Lower Wards', hx: 3700, hy: 8000, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
     air: { sky: 0x9a6a72, fog: 0xf0a468, fogStart: 3000, fogDensity: 0.00005, fogMax: 0.7, sun: [-0.8, -0.3, 0.26], lit: [1.14, 0.86, 0.66, 1.04], shadow: [0.4, 0.38, 0.6, 0.86], sprite: [1.02, 0.88, 0.84] } },
-  { key: 'inn', region: 0, name: 'The Crossroads Inn', hx: 5400, hy: 5800, H: 2400, flip: 1, bed: 'S_AmbWind', build: buildInn, ambient: innAir,
-    air: { sky: 0x86a0c6, fog: 0xd8bc90, fogStart: 2300, fogDensity: 0.00007, fogMax: 0.78, sun: [0.55, -0.35, 0.36], lit: [1.1, 0.95, 0.8, 1.02], shadow: [0.44, 0.45, 0.6, 0.82], sprite: [1.04, 0.97, 0.88] } },  { key: 'ridge', region: 1, name: "Ranger's Ridge", hx: 4400, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildRidge, ambient: ridgeAir,
+  // the house is dark until its lights are lit: `own`, its air as it stands, without the region's colour over it (rules_ch1.js brings the light)
+  { key: 'keep', region: 0, name: 'The Keep', hx: 3800, hy: 8900, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep,
+    air: { own: true, sky: 0x1a2450, fog: 0x1e2444, fogStart: 1500, fogDensity: 0.00011, fogMax: 0.8, sun: [-0.42, 0.34, 0.62], lit: [0.7, 0.76, 1.06, 1.0], shadow: [0.36, 0.38, 0.64, 0.86], sprite: [0.86, 0.9, 1.06] } },
+  { key: 'ridge', region: 1, name: "Ranger's Ridge", hx: 4400, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildRidge, ambient: ridgeAir,
     air: { sky: 0x8ab0d8, fog: 0xb4c4d0, fogStart: 2600, fogDensity: 0.00006, fogMax: 0.8, sun: [-0.58, -0.3, 0.52], lit: [1.05, 1.0, 0.92, 1.02], shadow: [0.42, 0.46, 0.62, 0.82], sprite: [1.0, 1.0, 0.98] } },
   { key: 'iron', region: 2, name: 'The Ironworks', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildIron, ambient: ironAir,
     air: { sky: 0x98a0ae, fog: 0xbca88e, fogStart: 2100, fogDensity: 0.00009, fogMax: 0.8, sun: [0.46, -0.4, 0.48], lit: [1.06, 0.96, 0.86, 1.03], shadow: [0.46, 0.44, 0.55, 0.82], sprite: [1.03, 0.97, 0.9] } },
@@ -96,7 +98,7 @@ export function destAir(P, key, sun) {
   const D = DEST_DEFS.find((d) => d.key === key); if (!D) return false; const A = D.air;
   P.sky = C(A.sky); P.fog = C(A.fog); P.fogStart = A.fogStart; P.fogDensity = A.fogDensity; P.fogMax = A.fogMax; P.sun = sun(...A.sun);
   P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite);
-  const H = D.behemoth ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }
+  const H = D.behemoth || A.own ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }
   return true;
 }
 

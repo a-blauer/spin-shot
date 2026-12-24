@@ -138,7 +138,7 @@ export class Projectiles {
     this.scene.remove(P.group);
   }
   // (NOTES 443) the Buzzsaw's special: each bounce, off a wall, the floor or a creature, adds the same share of what the blade left the gun with
-  keener(P) { P.nb = (P.nb || 0) + 1; const q = P.sx && P.sx.sig && P.sx.sig.bounceGain; if (!q) return; if (P.dmg0 === undefined) P.dmg0 = P.damage; P.damage = P.dmg0 * (1 + q * P.nb); }
+  keener(P) { P.nb = (P.nb || 0) + 1; const q = P.sx && P.sx.sig && P.sx.sig.bounceGain; if (!q) return; if (P.dmg0 === undefined) P.dmg0 = P.damage; P.damage = P.dmg0 * (1 + Math.min(P.sx.sig.bounceMax || 9, q * P.nb)); }   // (NOTES 451) with a ceiling: with mods for more bounces and more creatures each one paid for the next, and a blade in a crowd was over twice any other gun
   // off a creature: on to the nearest other one it can see, or back off the one it hit
   carom(P, E, at) {
     const G = this.game, sp = P.vel.length(), from = at.clone(); let best = null, bd = 1900; (P.cut || (P.cut = new Set())).add(E);   // one it has not cut yet before one it has
@@ -260,6 +260,13 @@ function segCapsule(a, b, c, r, h) {
 
 // something heavy coming down: chips of the floor and dust thrown up, nothing burning
 function groundBlow(G, at, r) { const fx = G.fx; fx.dust(at.clone().add(V3(0, 20, 0)), [0.64, 0.57, 0.47], r * 1.1); for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, k = Math.random(); fx.add({ pos: at.clone().add(V3(Math.cos(a) * r * 0.4 * k, 14, Math.sin(a) * r * 0.4 * k)), vel: V3(Math.cos(a) * (120 + 260 * k), 260 + Math.random() * 320, Math.sin(a) * (120 + 260 * k)), grav: 1100, life: 0.8, size0: 15 + 16 * k, size1: 8, c0: [0.6, 0.54, 0.45, 1], c1: [0.45, 0.4, 0.33, 0.2], tex: 'FX_Puff' }); } G.audio.playAt('S_Slam', at, 0.9, 0.7, 0.1); G.audio.playAt('S_HitWall', at, 0.7, 0.6, 0.1); }
+// (NOTES 451) a clump of iron spikes up through the floor, a moment there, and down again
+let SPK = null; const SPIKES = [];
+function ironUp(G, at, r) {
+  if (!SPK) { const P = [], N = [], I = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, q = i ? 0.24 + 0.62 * Math.sqrt(i / 9) : 0, x = Math.cos(a) * q, z = Math.sin(a) * q, h = 1.5 - 0.55 * q + 0.25 * ((i * 7) % 3) / 3, w = 0.085, tx = x * 1.35, tz = z * 1.35; for (let k = 0; k < 4; k++) { const b = k * 1.5708 + a, c = b + 1.5708, n = P.length / 3; P.push(x + Math.cos(b) * w, 0, z + Math.sin(b) * w, x + Math.cos(c) * w, 0, z + Math.sin(c) * w, tx, h, tz); const m = b + 0.785; for (let q2 = 0; q2 < 3; q2++) N.push(Math.cos(m), 0.2, Math.sin(m)); I.push(n, n + 2, n + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); SPK = { g, m: toonMaterial({ color: 0x6a6e7a }) }; }
+  const m = new THREE.Mesh(SPK.g, SPK.m); m.position.copy(at); m.rotation.y = Math.random() * 6.28; m.scale.set(r, 1, r); G.scene.add(m); SPIKES.push({ m, t: 0, r }); G.fx.dust(at.clone().add(V3(0, 20, 0)), [0.62, 0.56, 0.47], r * 0.9); G.audio.playAt('S_HitWall', at, 1, 1.3, 0.1); G.audio.playAt('S_Blade', at, 0.8, 0.8, 0.1);
+}
+function ironTick(dt) { for (let i = SPIKES.length - 1; i >= 0; i--) { const S = SPIKES[i]; S.t += dt; const u = S.t < 0.09 ? S.t / 0.09 : S.t < 0.55 ? 1 : Math.max(0, 1 - (S.t - 0.55) / 0.35); S.m.scale.y = Math.max(0.01, u) * S.r * 1.25; if (S.t > 0.9) { S.m.removeFromParent(); SPIKES.splice(i, 1); } } }
 // ================================================================== hazards
 export class Hazards {
   constructor(game, scene) { this.game = game; this.scene = scene; this.list = []; }
@@ -287,6 +294,7 @@ export class Hazards {
     return H;
   }
   update(dt) {
+    if (SPIKES.length) ironTick(dt);
     const G = this.game, P = G.player;
     for (const H of this.list) {
       H.age += dt;
@@ -308,7 +316,7 @@ export class Hazards {
         H.mk.material.uniforms.uK.value = t;
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
-            if (H.look) groundBlow(G, H.pos, H.radius); else { G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
+            if (H.look === 2) ironUp(G, H.pos, H.radius); else if (H.look) groundBlow(G, H.pos, H.radius); else { G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
             G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1); }
             G.shakeAt(H.pos, H.radius);
             // markers laid as one attack (a sweep, a wall of nails) share a group: standing where two overlap is one hit, not two
