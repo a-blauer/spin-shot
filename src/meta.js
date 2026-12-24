@@ -93,7 +93,7 @@ export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
 // built. Every table below is written in those old numbers and turned into today's by LV(), so "level 7" in a table is
 // whatever number that same place has now. A save remembers how many Behemoth levels there were when it was written
 // (S.levels.beh) and is renumbered when that changes (load()).
-export const BEH_AFTER = [5, 10, 15, 19];
+export const BEH_AFTER = [4, 8, 12, 16, 19];   // (NOTES 455) a chapter is four places and the Behemoth at the end of them; the last has three, its Behemoth, and the Last Stand
 export const VALLEY_LEVELS = 20;   // (NOTES 286) levels down the valley, Behemoths aside (levels.js builds them from the map list)
 export const LV = (o, after = BEH_AFTER) => o + after.filter((b) => b < o).length;
 const lvMap = (T) => { const o = {}; for (const k in T) o[k] = LV(T[k]); return o; };
@@ -379,7 +379,7 @@ export const Meta = {
     // back to the place it meant, then forward to that place's number now. A Behemoth you have not fought is not marked done
     // unless you had already gone past it.
     { const was = (S.levels && Array.isArray(S.levels.beh)) ? S.levels.beh : [], same = was.length === BEH_AFTER.length && was.every((b, i) => b === BEH_AFTER[i]);
-      if (!same) { const back = (n) => { let o = n; for (const b of was) if (LV(b, was) + 1 <= n) o--; return o; }, isBeh = (n) => was.some((b) => LV(b, was) + 1 === n), re = (n) => (n > 0 ? LV(back(n)) + (isBeh(n) ? 1 : 0) : n);
+      if (!same) { const back = (n) => { let o = n; for (const b of was) if (LV(b, was) + 1 <= n) o--; return o; }, isBeh = (n) => was.some((b) => LV(b, was) + 1 === n), re = (n) => (n > 0 ? LV(back(n)) + (isBeh(n) && BEH_AFTER.includes(back(n)) ? 1 : 0) : n);
         if (S.levels) { S.levels.cleared = re(S.levels.cleared | 0); S.levels.pick = Math.max(1, re(S.levels.pick | 0)); }
         if (S.stats) for (const k of ['lvCleared', 'nmBest']) if (S.stats[k] > 0) S.stats[k] = re(S.stats[k]);
         if (S.best) for (const k of ['nmBest']) if (S.best[k] > 0) S.best[k] = re(S.best[k]);

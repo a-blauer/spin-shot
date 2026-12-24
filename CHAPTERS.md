@@ -21,4 +21,6 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 ## Chapter 3: The Works (region 2, Rustcap): along a moving train; the town; the brewery; the foundry. Behemoth: the Hive Mind (as an engine-brain).
 ## Chapter 4: Under the Hill (region 3, Nightshade): the lift down; crystal caves; the old hall; the crypts. Behemoth: the Leviathan in the cistern.
 ## Chapter 5: The Rot (region 4, Char). Behemoth: the Mother Mold, the final boss. Then the Last Stand.
-Levels today: 20 maps + Behemoths after 5, 10, 15, 19. To be: 5 chapters x (4 maps + Behemoth) = 25 + the Last Stand. Saves need moving (meta.js BEH_AFTER migration).
+STRUCTURE (NOTES 455, live): 5 chapters x 5 levels = 25. Chapters 1-4: four places and the Behemoth. Chapter 5: three places, the Mother Mold, and the Last Stand (root). `meta.js BEH_AFTER = [4, 8, 12, 16, 19]`; saves are renumbered in Meta.load.
+A place has a boss only if its entry in dest.js names one (`boss:`). The level map (`tools/menu_art/map.py`, then `webp.py`) is a row to a chapter; do it again when the other chapters' places change.
+Chapter 1: DONE (1 King's Road, 2 Broken Gate + the Gatekeeper, 3 Lower Wards, 4 Keep + the Hollow King, 5 the King's Court: the Keepbreaker).

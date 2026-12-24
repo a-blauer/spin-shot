@@ -31,6 +31,7 @@ import { buildRidge, ridgeAir } from './dest_ridge.js';
 import { buildIron, ironAir } from './dest_iron.js';
 import { buildCata, cataAir } from './dest_cata.js';
 import { buildRoot, rootAir } from './dest_root.js';
+import { buildCourt } from './ch1_court.js';
 import { buildPit, buildWeb, buildCistern, buildGrove } from './dest_behemoth.js';
 
 export const DSP = 20000;   // one destination's cell on the map
@@ -82,13 +83,15 @@ export const DEST_DEFS = [
   { key: 'root', region: 4, name: 'The Rootgate', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildRoot, ambient: rootAir,
     air: { sky: 0x6e5a50, fog: 0x7e6252, fogStart: 1600, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.6, -0.22, 0.62], lit: [1.06, 0.86, 0.72, 1.0], shadow: [0.42, 0.38, 0.44, 0.82], sprite: [1.02, 0.9, 0.84] } },
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).
-  { key: 'pit', behemoth: 'mold', foe: 'The Mother Mold', after: 5, region: 1, name: 'The Hollow Deep', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildPit,
+  { key: 'court', behemoth: 'keep', foe: 'The Keepbreaker', after: 4, region: 0, name: 'The King’s Court', hx: 4500, hy: 4500, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildCourt,
+    air: { own: true, sky: 0x4a62a8, fog: 0xffa868, fogStart: 3600, fogDensity: 0.00008, fogMax: 0.9, sun: [0.84, 0.2, 0.18], lit: [1.2, 0.96, 0.74, 1.04], shadow: [0.44, 0.36, 0.56, 0.86], sprite: [1.04, 0.98, 0.9] } },
+  { key: 'pit', behemoth: 'mold', foe: 'The Mother Mold', after: 19, region: 4, name: 'The Hollow Deep', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildPit,
     air: { sky: 0x130a26, fog: 0x2c1b4a, fogStart: 3600, fogDensity: 0.00009, fogMax: 0.8, sun: [0.42, 0.4, 0.81], lit: [1.24, 1.14, 0.98, 1.06], shadow: [0.46, 0.42, 0.56, 0.84], sprite: [0.94, 1.0, 0.9] } },
-  { key: 'web', behemoth: 'hive', foe: 'The Hive Mind', after: 10, region: 2, name: 'The Root Web', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbCave', build: buildWeb,
+  { key: 'web', behemoth: 'hive', foe: 'The Hive Mind', after: 12, region: 2, name: 'The Root Web', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbCave', build: buildWeb,
     air: { sky: 0x0b0610, fog: 0x261234, fogStart: 3600, fogDensity: 0.00008, fogMax: 0.8, sun: [-0.42, 0.4, 0.81], lit: [1.24, 1.06, 1.3, 1.06], shadow: [0.45, 0.41, 0.56, 0.84], sprite: [1.0, 0.92, 1.0] } },
-  { key: 'grove', behemoth: 'sisters', foe: 'The Graft Sisters', after: 19, region: 5, name: 'The Split Garden', hx: 4500, hy: 3500, H: 3200, flip: 1, bed: 'S_AmbWind', build: buildGrove,
+  { key: 'grove', behemoth: 'sisters', foe: 'The Graft Sisters', after: 8, region: 1, name: 'The Split Garden', hx: 4500, hy: 3500, H: 3200, flip: 1, bed: 'S_AmbWind', build: buildGrove,
     air: { sky: 0x1e121a, fog: 0x432a36, fogStart: 3400, fogDensity: 0.00009, fogMax: 0.76, sun: [0.44, 0.42, 0.79], lit: [1.24, 1.06, 1.04, 1.06], shadow: [0.5, 0.44, 0.54, 0.84], sprite: [1.0, 0.94, 0.94] } },
-  { key: 'cistern', behemoth: 'bell', foe: 'The Leviathan', after: 15, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
+  { key: 'cistern', behemoth: 'bell', foe: 'The Leviathan', after: 16, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
     air: { sky: 0x060c0b, fog: 0x17332d, fogStart: 3000, fogDensity: 0.0001, fogMax: 0.82, sun: [0.42, 0.4, 0.81], lit: [1.1, 1.24, 1.2, 1.06], shadow: [0.42, 0.5, 0.54, 0.84], sprite: [0.94, 1.0, 0.98] } },
 ];
 export const destOrigin = (i) => [(i % 5) * DSP, -(1 + Math.floor(i / 5)) * DSP];

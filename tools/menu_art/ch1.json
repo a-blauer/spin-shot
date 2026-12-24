@@ -1,0 +1,78 @@
+[
+{
+"n": "c_gate",
+"k": "set",
+"js": "[[C.archWall(1240,1020,320,560,640,5),0,0,0,0,1],[C.ctower(290,1300,4,'teal',3.2,1.1,0.4),790,0,0,0,1],[C.ctower(290,1300,6,'red',3.2,1.1,2.7),-790,0,0,0,1],[C.cwall(1000,640,190,3,0),1560,0,0,0,1],[C.cwall(1000,640,190,7,0.62),-1560,0,0,0,1],[C.ctower(250,900,5,'red',3,1,1.2),2200,60,0,0,1],[C.ctower(250,820,9,'',0,0,0),-2200,60,0,0,1]]"
+},
+{
+"n": "c_treb",
+"k": "set",
+"js": "[[C.trebFrame(),0,0,0,0,1],[C.trebArm(),0,0,C.TREB_H,0,1,-38]]"
+},
+{
+"n": "c_keep",
+"k": "set",
+"js": "[[C.keepFar(),0,0,0,0,1]]"
+},
+{
+"n": "c_house1",
+"k": "set",
+"js": "[[WD.townHouse(460,480,2,1,0),0,0,0,0,1]]"
+},
+{
+"n": "c_house2",
+"k": "set",
+"js": "[[WD.townHouse(420,440,3,2,1),0,0,0,0,1]]"
+},
+{
+"n": "c_house3",
+"k": "set",
+"js": "[[WD.townHouse(480,460,2,3,2),0,0,0,0,1]]"
+},
+{
+"n": "c_house4",
+"k": "set",
+"js": "[[WD.townHouse(400,420,3,4,3),0,0,0,0,1]]"
+},
+{
+"n": "c_tower",
+"k": "set",
+"js": "[[C.ctower(290,1100,5,'red',3.2,1.1,0.6),0,0,0,0,1]]"
+},
+{
+"n": "c_towert",
+"k": "set",
+"js": "[[C.ctower(270,980,7,'teal',3.2,1.1,2.2),0,0,0,0,1]]"
+},
+{
+"n": "c_wall",
+"k": "set",
+"js": "[[C.cwall(1000,520,190,3,0.3),0,0,0,0,1]]"
+},
+{
+"n": "c_pav",
+"k": "set",
+"js": "[[C.pavilion(230),0,0,0,0,1]]"
+},
+{
+"n": "c_pavt",
+"k": "set",
+"js": "[[C.pavilion(210,C.CC.teal,C.CC.cream,2),0,0,0,0,1]]"
+},
+{
+"n": "c_stakes",
+"k": "set",
+"js": "[[C.stakes(),0,0,0,0,1]]"
+},
+{
+"n": "c_ram",
+"k": "set",
+"js": "[[C.ramCar(),0,0,0,0,1],[C.ramLog(),0,0,178,0,1],[C.ramWheel(),-300,-146,74,180,1],[C.ramWheel(),-300,146,74,0,1],[C.ramWheel(),0,-146,74,180,1],[C.ramWheel(),0,146,74,0,1],[C.ramWheel(),300,-146,74,180,1],[C.ramWheel(),300,146,74,0,1]]",
+"force": 1
+},
+{
+"n": "beh_keep",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();D.setLevel(__levels().find(q=>q.key==='court').n);D.enter(1);const R=D.raid;for(let i=0;i<200&&!R.rig;i++)await new Promise(r=>setTimeout(r,200));g.godMode=true;D.bossT=1e9;R.B.x=0;R.B.y=0;R.feet.forEach((F,i)=>{[F.x,F.y]=R.home(i);});R.t=9;R.ph=1;R.next=()=>{};R.run=()=>{};R.cd=99;R.begin1('m_scream',0,[]);for(let i=0;i<66;i++){g.player.health=g.player.maxHealth;__sim(1,{},1/60);}const G=new T.Group(),w=R.w(0,0,0);G.position.set(-w.x,-w.y,-w.z);R.root.updateMatrixWorld(true);for(const o of [R.rig.mesh,R.pel,...R.arms.flatMap(A=>[A.up,A.lo,A.hand]),...R.legs.flatMap(Q=>[Q.th,Q.sh,Q.ft])]){o.removeFromParent();G.add(o);}R.heart.visible=false;return G;"
+}
+]

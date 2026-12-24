@@ -5,9 +5,11 @@ from playwright.async_api import async_playwright
 PORT = random.randint(20000, 40000); HERE = os.path.dirname(os.path.abspath(__file__))
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-JS = r'''(J)=>{ const T=__THREE,V=__vshapes,VP=__vprops,D=window.__dprops||{},W=window.__wprops||{},S=window.__sprops||{},WK=window.__wkprops||{},MN=window.__mnprops||{},RT=window.__rtprops||{},VA=window.__vaprops,FN=window.__fnprops,TC=window.__tcprops,GC=window.__gcprops,AB=window.__abprops,MB=window.__mbprops,LK=window.__lkprops,HD=window.__hdprops,WG=window.__wgprops,IN=window.__inprops,RG=window.__rgprops,IR=window.__irprops,CT=window.__ctprops,RTG=window.__rgtprops,BR=window.__brprops,g=__dmh;
+JS = r'''async (J)=>{ const T=__THREE,C=window.__cprops,WD=window.__wdprops,KP=window.__kprops,V=__vshapes,VP=__vprops,D=window.__dprops||{},W=window.__wprops||{},S=window.__sprops||{},WK=window.__wkprops||{},MN=window.__mnprops||{},RT=window.__rtprops||{},VA=window.__vaprops,FN=window.__fnprops,TC=window.__tcprops,GC=window.__gcprops,AB=window.__abprops,MB=window.__mbprops,LK=window.__lkprops,HD=window.__hdprops,WG=window.__wgprops,IN=window.__inprops,RG=window.__rgprops,IR=window.__irprops,CT=window.__ctprops,RTG=window.__rgtprops,BR=window.__brprops,g=__dmh;
  const root=new T.Group();
  if(J.k==='shape'){ let s=eval(J.js); if(typeof s[0]!=='string')s=Array.isArray(s)?s.filter(q=>Array.isArray(q)&&typeof q[0]==='string'):Object.values(s).filter(q=>Array.isArray(q)&&typeof q[0]==='string'); else s=[s]; for(const t of s){ __shapeSheet([{shape:t}],1,8,8); const G=g.world.constructor.PRIM_GEOS; const geo=G.find(q=>q&&q.userData&&q.userData.shape===t[0]); root.add(new T.Mesh(geo,new T.MeshBasicMaterial())); } }
+ else if(J.k==='set'){ for(const [t,x,y,z,yaw,sc,pitch] of eval(J.js)){ __shapeSheet([{shape:t}],1,8,8); const G=g.world.constructor.PRIM_GEOS,geo=G.find(q=>q&&q.userData&&q.userData.shape===t[0]),m=new T.Mesh(geo,new T.MeshBasicMaterial()),o=new T.Group(); m.rotation.z=(pitch||0)*Math.PI/180; o.add(m); o.position.set(x,z||0,y); o.rotation.y=-(yaw||0)*Math.PI/180; o.scale.setScalar(sc||1); root.add(o); } }   // several shapes, each put somewhere
+ else if(J.k==='obj'){ root.add(await eval('(async()=>{'+J.js+'})()')); }   // a thing out of the running game
  else if(J.k==='gnome'){ const K=__charKit; const c=__buildChar(Object.assign({},__meta.Meta.look(),J.look||{},{shape:Object.assign({arms:0,legs:0,weight:0,head:0,hatH:0,hatF:0,brim:0,nose:0,beardL:0,beardW:0},(J.look||{}).shape||{})})); K.animateCharacter(c,0,0,{preview:true,rest:!!J.rest}); if(J.gun&&K.fitHeld){const def=g.data.weapons.findIndex(w=>w.name===J.gun);K.fitHeld(c,g.vm.constructor.displayModel(g,def,0));if(K.poseHeld)K.poseHeld(c,0,J.pitch||0,J.carry||0);} if(J.fn)eval(J.fn)(c,T); root.add(c); }
  else if(J.k==='gun'){ const def=g.data.weapons.findIndex(w=>w.name===J.gun); root.add(g.vm.constructor.displayModel(g,def,0)); }
  root.updateMatrixWorld(true); const pos=[],col=[],idx=[]; const v=new T.Vector3(),c=new T.Color(),m4=new T.Matrix4();
@@ -19,7 +21,7 @@ async def main():
     jobs = json.load(open(sys.argv[1])); s = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory='/tmp/fldist')); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        pg = await b.new_page(viewport={'width': 320, 'height': 180}); await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__vshapes && window.__charKit && window.__rtprops', timeout=240000)
+        pg = await b.new_page(viewport={'width': 320, 'height': 180}); await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__vshapes && window.__charKit && window.__rtprops && window.__wdprops && window.__levels', timeout=240000)
         await pg.evaluate('window.__dmhHold=true;window.requestAnimationFrame=()=>0;1')
         for J in jobs:
             out = f"{HERE}/ply/{J['n']}.ply"

@@ -1,8 +1,8 @@
 // The levels (NOTES 111). The game is no longer a run down the valley: each trip through the portal is one level, a
 // single destination fought for about as long as five of the old rooms. A level has one power, set for the whole of it:
 // the creatures never get tougher as it goes, only more of them come at once. Levels follow the valley down, region by
-// region (the Vale, the Wildwood, the Works, Under the Hill, the Rot), one destination each; every fifth, and the last,
-// ends with a boss. Clearing a level opens the next (meta.js clearLevel) and, at some, a station in the town.
+// region (NOTES 455: a chapter each: the Siege of Thistlekeep, the Wildwood, the Works, Under the Hill, the Rot), one place each;
+// a place with a boss of its own ends with it (dest.js `boss`), and a chapter ends with its Behemoth. Clearing a level opens the next (meta.js clearLevel) and, at some, a station in the town.
 import { ARENAS, DEST_ARENAS } from './map_descent.js';
 import { BEH_AFTER, Meta } from './meta.js';
 import { MOD_REGION } from './mods.js';
@@ -13,6 +13,7 @@ export const LEVEL_LINE = {
   gate: 'The front of Thistlekeep. The gate is shut, and the crews have brought three trebuchets.',
   wards: 'The town under the keep, three terraces of crooked houses. The people are still in there, behind their shutters.',
   keep: 'The king’s own house, with every light in it out. Something has its arm through the front door.',
+  court: 'The top of the rock, at first light. What had its arm through the keep has got up, and it is wearing the castle.',
   oakwoods: 'Oaks older than the village, close enough to shut out the sky.',
   fen: 'Reeds, standing water and rotten duckboards. Watch the pools.',
   lake: 'Lanterns strung over the water and a boathouse on the shore.',
@@ -35,7 +36,6 @@ export const LEVEL_LINE = {
   cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
-export const BOSS_EVERY = 5;
 // (NOTES 263) the questions each stretch of the valley asks: a chance that a spawn is a swarm of small quick ones (pierce,
 // splash and split answer it), and extra weight for Armored (headshots and pierce) and Shielded (lightning) variants
 export const asksOf = (L) => { const p = (L && L.power) || 1;
@@ -45,7 +45,7 @@ export function levels() {
   if (table) return table;
   const all = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest).map((a, i) => ({ a, d: ARENAS[a].dest, i })), L = all.filter((q) => !q.d.behemoth);
   L.sort((p, q) => p.d.region - q.d.region || p.i - q.i);   // down the valley; within a region, in the order they were built
-  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: (i + 1) % BOSS_EVERY === 0 || i === L.length - 1 || !!d.boss, foeBoss: d.boss || '' }));   // (NOTES 448) d.boss: the boss made for this place
+  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: !!d.boss, foeBoss: d.boss || '' }));   // (NOTES 448) d.boss: the boss made for this place
   // (NOTES 228) a Behemoth level follows the boss levels that have one built (meta.js BEH_AFTER): a level that is only
   // that fight, at the power of the boss level before it. The numbers after it move up by one.
   table = [];

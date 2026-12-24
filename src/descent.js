@@ -21,7 +21,8 @@ import { Raid } from './raid.js';
 import { Hive } from './hive.js';
 import { Bell } from './bell.js';
 import { Sisters } from './sisters.js';
-const FIGHTS = { mold: Raid, hive: Hive, bell: Bell, sisters: Sisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
+import { Keepbreaker } from './keepbreaker.js';
+const FIGHTS = { keep: Keepbreaker, mold: Raid, hive: Hive, bell: Bell, sisters: Sisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';
@@ -41,7 +42,7 @@ export const DESTS = 5, ROOMS = DESTS + 1;   // five destinations, then the raid
 export const STAGES = 3;                     // each destination is three of the old rooms deep
 // the valley, from the farms down to where the Blight comes up; each region has its own strain of it
 export const REGIONS = [
-  { name: 'The Vale', strain: 0, dests: ['Bramble Farm', 'Cider Orchard', 'Millbrook', 'Crossroads Inn'] },
+  { name: 'The Siege of Thistlekeep', strain: 0, dests: ['The King’s Road', 'The Broken Gate', 'The Lower Wards', 'The Keep'] },   // (NOTES 455) a region is a chapter
   { name: 'The Wildwood', strain: 2, dests: ['Old Oak Woods', 'Bogwater Fen', 'Lantern Lake', "Ranger's Ridge"] },
   { name: 'The Works', strain: 1, dests: ['Cogsworth Depot', 'Market Town', 'The Brewery', 'The Ironworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
@@ -206,11 +207,12 @@ export class Descent {
     g.banner(raidRoom && !LEVELS ? 'THE ROOT' : this.nameOf().toUpperCase(), boss || raidRoom ? lin(1, 0.25, 0.15) : lin(0.85, 0.08, 0.06), 3.2, 'round');
     g.hud.roundFlash = 1;
     if (raidRoom && LEVELS) g.hud.toast(`Level ${this.level.n}  -  Behemoth: ${this.level.foe}  -  power ${this.level.power}`, '#ff8a6a');
-    if (!raidRoom) g.hud.toast(LEVELS ? `Level ${this.level.n}  -  ${this.regionOf().name}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
+    if (!raidRoom) g.hud.toast(LEVELS ? `Chapter ${this.level.region + 1}, level ${this.level.n}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom && !A.noSector) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name} sector. ${SECTORS[g.strainNow()].tip.charAt(0).toUpperCase()}${SECTORS[g.strainNow()].tip.slice(1)}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1 && this.ls) g.hud.toast('The horde won\'t stop. It gets stronger every minute.', '#ffcf6a');
     else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
+    for (const q of S.ammoMore || []) this.station('AmmoCrate', q[0], q[1], q[2], 0, -1, 'Ammo');   // (NOTES 455) a wide court has one on each side of it
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
     if (LEVELS && !raidRoom && S.exit) { const at = this.spotNear(S.exit[0], S.exit[1], [420, 560, 700, 320], (x, y) => -Math.hypot(x - A.c[0], y - A.c[1])); if (at && Math.hypot(at[0] - S.ammo[0], at[1] - S.ammo[1]) > 1500) this.station('AmmoCrate', at[0], at[1], Math.atan2(A.c[0] - at[0], A.c[1] - at[1]) * 180 / Math.PI, 0, -1, 'Ammo'); }

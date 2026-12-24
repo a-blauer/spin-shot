@@ -14,5 +14,5 @@ sh = Image.open(H + '/parts/shelf.png').convert('RGBA').resize((1800, 96)); row 
 t = H + '/full/table.png'
 if os.path.exists(t): i = Image.open(t).convert('RGB'); w, h = i.size; i.crop((int(w * .16), int(h * .14), int(w * .84), int(h * .86))).save(U + 'gk/board.webp', quality=74, method=6)
 if os.path.exists(H + '/map.json'):
-    P = json.load(open(H + '/map.json')); P = {k: [round((v[0] * 19.2 - CROP[0]) / (CROP[2] - CROP[0]) * 100, 2), round((v[1] * 10.8 - CROP[1]) / (CROP[3] - CROP[1]) * 100, 2)] for k, v in P.items()}; P['regions'] = [[30.5, 78.5], [71, 77], [25.5, 56.5], [31, 27], [69, 12]]; json.dump(P, open(H + '/../../src/map_pins.json', 'w'))
+    P = json.load(open(H + '/map.json')); P = {k: [round((v[0] * 19.2 - CROP[0]) / (CROP[2] - CROP[0]) * 100, 2), round((v[1] * 10.8 - CROP[1]) / (CROP[3] - CROP[1]) * 100, 2)] for k, v in P.items()}; P['regions'] = [[P[str(r * 5 + 1)][0], round(P[str(r * 5 + 1)][1], 2)] for r in range(5)]; json.dump(P, open(H + '/../../src/map_pins.json', 'w'))
 print(sum(os.path.getsize(f) for d in ('gk', 'scene') for f in glob.glob(U + d + '/*')) // 1024, 'KB')

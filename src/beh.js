@@ -97,7 +97,7 @@ export class Fight {
   sp(k, want, hz, dt, damp = 0.72) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.min(4, Math.ceil(dt / 0.012)); const h = dt / n; while (n--) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
 
   // ---- marks on the floor
-  mark(kind, x, y, o) { const m = new Mark(this.root, kind, this.c[0] + x, this.c[1] + y, o); this.marks.push(m); return m; }
+  mark(kind, x, y, o) { const v = this.vn || 1, m = new Mark(this.root, kind, this.c[0] + x, this.c[1] + y, v === 1 ? o : { ...o, life: o.life / v }); this.marks.push(m); return m; }
   disc(x, y, r, life, o = {}) { return this.mark(0, x, y, { r, life, ...o }); }
   lane(x0, y0, x1, y1, w, life, o = {}) { return this.mark(1, (x0 + x1) / 2, (y0 + y1) / 2, { r: Math.hypot(x1 - x0, y1 - y0) / 2, w, yaw: Math.atan2(y1 - y0, x1 - x0), life, ...o }); }
   cone(x, y, yaw, half, r, life, o = {}) { return this.mark(2, x, y, { r, half, yaw, life, ...o }); }
@@ -122,7 +122,7 @@ export class Fight {
 
   // ---- moves
   cast(k, p = [], id = ++this.mid) { this.begin1(k, id, p); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['m', k, id, p] }); }
-  begin1(k, id, p) { const M = { k, id, p, t: 0, was: -1e-6, d: {} }; this.mv.push(M); const S = this[k + '0']; if (S) S.call(this, M); }
+  begin1(k, id, p) { const M = { k, id, p, t: 0, was: -1e-6, d: {}, v: this.tempo ? this.tempo(k) : 1 }; this.mv.push(M); const S = this[k + '0']; if (S) { this.vn = M.v; S.call(this, M); this.vn = 1; } }   // (NOTES 455) v: how fast it is played, by the act it is in
   on(M, at) { return M.was < at && M.t >= at; }   // true once, on the frame the move's clock passes it
   later(t, fn) { this.q.push({ t, fn }); }
   has(k) { return this.mv.some((M) => M.k === k); }
@@ -153,9 +153,9 @@ export class Fight {
     const E = this.bossE(); this.dmg = E ? E.attackDamage : this.dmg || 40;
     if (this.host) { const Q = this.q; this.q = []; for (const o of Q) { o.t -= dt; if (o.t <= 0) o.fn(); else this.q.push(o); } this.run(dt); }
     this.bar = 9;   // how soon the next thing to jump reaches this player (the test bot's eyes)
-    for (const M of this.mv) { M.was = M.t; M.t += dt; this[M.k](M, dt); if (M.was < 0) M.was = 0; } this.mv = this.mv.filter((M) => !M.done);
+    for (const M of this.mv) { M.was = M.t; M.t += dt * M.v; this.vn = M.v; this[M.k](M, dt * M.v); if (M.was < 0) M.was = 0; } this.vn = 1; this.mv = this.mv.filter((M) => !M.done);
     this.marks = this.marks.filter((m) => m.tick(dt, time)); this.animate(dt, time); for (const S of this.sacs) S.tick(dt, time);
-    this.bits = this.bits.filter((b) => { b.t += dt; b.f(b, dt); if (b.t < b.life) return true; if (b.o && b.o.parent) b.o.parent.remove(b.o); if (b.o) b.o.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material) o.material.dispose(); }); return false; });
+    this.bits = this.bits.filter((b) => { b.t += dt; b.f(b, dt); if (b.t < b.life) return true; if (b.o && b.o.parent) b.o.parent.remove(b.o); if (b.o) b.o.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep) o.material.dispose(); }); return false; });
     if (E) { E.armorK = this.open() ? 1.5 : 0.3; E.raidOpen = this.open(); E.raidSay = this.sayT > 0 ? this.say0 : ''; E.raidClock = this.open() && this.openLeft > 0 ? this.openLeft : null; E.raidClockCol = '#ffd24d'; if (E.puppet) E.puppet.visible = false; }
   }
   open() { return false; }

@@ -111,7 +111,7 @@ export const MOD_REGION = [
   ['drum', 'light', 'kindle', 'brittle', 'fb_dot', 'bub_knock'],
   ['exploit', 'hemo', 'overload', 'st_stun', 'ult_pow'],
 ];
-export const REGION_NAME = ['the Vale', 'the Wildwood', 'the Works', 'the Hill', 'the Rot'];
+export const REGION_NAME = ['Thistlekeep', 'the Wildwood', 'the Works', 'the Hill', 'the Rot'];
 export const modRegion = (id) => Math.max(0, MOD_REGION.findIndex((L) => L.includes(id)));
 export const FAV_W = 2;   // a favoured mod's weight in the pick, while you have not had it this run
 // one mod from a list: a favoured one (fav, ids) counts FAV_W times, unless it is in got (ids had this run)

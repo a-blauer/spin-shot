@@ -499,7 +499,7 @@ export class Body3D extends Puppet {
     const trip = way === 'fall' && fwd < 0 && run > 150 && R() < 0.42;   // on the run and hit from in front: as often as not it goes on over its own feet
     const f = way === 'side' || way === 'over' ? (Math.abs(rt) > 0.12 ? Math.sign(rt) : R() < 0.5 ? 1 : -1) : trip || fwd > 0 ? -1 : 1, k = (trip ? 60 : rr(230, 400)) * push / m;
     const pose = this.parts.map((P) => { const q = this.pose(P), J = this.jointed ? this.flex(P) / D2R : 0; return [q[0], q[1], J, q[5] || 0, q[2], q[3], q[4] || 0]; });
-    this.go = { f, rt, way, trip, th: 0, w: (trip ? rr(1.7, 2.4) : rr(1.3, 2.1)) * (big ? 0.5 : 1), lim: way === 'over' ? rr(150, 178) : way === 'side' ? rr(78, 90) : rr(82, 89), n: 0, e: 0, ev: 0, h, off: new THREE.Vector3(), v: new THREE.Vector3(dx * k + vx * (trip ? 0.95 : 0.4), (way === 'over' ? rr(330, 430) : trip ? 70 : rr(110, 230) * push) / m, dz * k + vz * (trip ? 0.95 : 0.4)), room: o.room ?? 240, yv: rt * -2.4 + rr(-1.3, 1.3), t0: [((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8) * (this.leanK ?? 1), this.bodyRot * 0.45, this.offX || 0, this.lunge * 7 - this.windup * 6], t: 0, L: pose.map((p, i) => this.slack(this.parts[i], p, f, way, fwd)), tk: { a: this.trunk().slice(), v: [fwd * 260 * push, rt * 200 * push, rt * -160 * push], g: [f * rr(-14, 4), rr(-14, 14), rr(-10, 10)] } };
+    this.go = { f, rt, way, trip, th: 0, w: (trip ? rr(1.7, 2.4) : rr(1.3, 2.1)) * (big ? 0.5 : 1), lim: way === 'over' ? rr(150, 178) : way === 'side' ? rr(78, 90) : rr(82, 89), n: 0, e: 0, ev: 0, h, off: new THREE.Vector3(), v: new THREE.Vector3(dx * k + vx * (trip ? 0.95 : 0.4), (way === 'over' ? rr(330, 430) : trip ? 70 : rr(110, 230) * push) / m, dz * k + vz * (trip ? 0.95 : 0.4)), room: o.room ?? 240, yv: rt * -2.4 + rr(-1.3, 1.3), t0: [((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8) * (this.leanK ?? 1), (this.bodyRot || 0) * 0.45, this.offX || 0, this.lunge * 7 - this.windup * 6], t: 0, L: pose.map((p, i) => this.slack(this.parts[i], p, f, way, fwd)), tk: { a: this.trunk().slice(), v: [fwd * 260 * push, rt * 200 * push, rt * -160 * push], g: [f * rr(-14, 4), rr(-14, 14), rr(-10, 10)] } };
     if (big) { this.go.v.multiplyScalar(0.25); this.go.yv *= 0.3; this.go.tk.v = [0, 0, 0]; }
   }
   // where a loose part will come to rest, and how it is thrown to begin with: angles are pitch, roll, the joint's bend, yaw
@@ -565,7 +565,7 @@ export class Body3D extends Puppet {
     const st = Math.min(1.2, this.stride || 0), sw = Math.sin(this.walk), cw = Math.cos(this.walk), T = this.time || 0, L = Math.min(1, this.lunge), W = this.windup * (1 - L), h = this.hand || 1, q = this._tk || (this._tk = [0, 0, 0]), k = this.beast ? 0.3 : this.capped ? 0.75 : 1;
     q[0] = (Math.abs(cw) * 4 * st + Math.sin(T * 1.6 + (this.seed || 0)) * 1.6 * (this.idle || 0) - W * 15 + L * 21 - this.hurtT * 17) * k;
     q[1] = (-sw * 9 * st + h * W * 22 - h * L * 24 + this.hurtT * 15 * (this.hurtSide || 1) + Math.sin(T * 0.6 + (this.seed || 0)) * 4 * (this.idle || 0)) * k;
-    q[2] = this.bodyRot * 0.2 + h * (W * 7 - L * 6) * k; if (this.dying) { const A = Math.min(1, this.deathT / 0.34); q[0] = q[0] * (1 - A) + (this.fall || 1) * -10 * A; q[1] *= 1 - A; }
+    q[2] = (this.bodyRot || 0) * 0.2 + h * (W * 7 - L * 6) * k; if (this.dying) { const A = Math.min(1, this.deathT / 0.34); q[0] = q[0] * (1 - A) + (this.fall || 1) * -10 * A; q[1] *= 1 - A; }
     return q;
   }
   pose(P) {

@@ -10,11 +10,12 @@ import { Meta } from './meta.js';
 export const HARD_POWER = 22, HARD_BOSS_HP = 1.35, LEGEND_DMG = 1.25, LEGEND_DUP = 5000;
 // (NOTES 287) hard mode is for the Behemoths only (the user: not the level bosses). Each Behemoth's guns, in the order you
 // meet them; together they are all the live guns.
-const POOLS = [
-  ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter Horse', 'Lawman', 'Intervention', 'William Tell', 'Long Rider', 'Triple Crown', 'Surveyor', 'Mammoth'],   // the first: pistols and rifles
-  ['Sawbuck', 'Homesteader', 'Stampede', 'Rustler', 'Iron Mule', 'Thresher', 'Gusher', "Dragon's Breath", 'Blunderbuss', 'Doorknocker', 'Chatterbox', 'Carpenter'],                       // shotguns and bullet hoses
-  ['Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Windfall', 'Thumper'],     // explosives and elements
-  ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'],                     // thrown guns and oddities
+const POOLS = [   // (NOTES 455) five of them now, one for each chapter
+  ['Copperhead', 'Saloon Six', 'Sidewinders', 'Rustler', 'Chatterbox', 'Carpenter', 'William Tell'],   // pistols and light guns
+  ['Quarter Horse', 'Lawman', 'Long Rider', 'Triple Crown', 'Surveyor', 'Mammoth', 'Intervention'],   // rifles
+  ['Sawbuck', 'Homesteader', 'Stampede', "Dragon's Breath", 'Blunderbuss', 'Doorknocker', 'Iron Mule', 'Thresher'],   // shotguns and machine guns
+  ['Dynamite Dan', 'Boomtown', 'Bear Trap', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Windfall', 'Thumper', 'Gusher'],   // explosives and elements
+  ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'],   // thrown guns and oddities
 ];
 export const hardBosses = () => levels().filter((L) => L.behemoth);
 export const isHardBoss = (L) => !!L && !!L.behemoth;
