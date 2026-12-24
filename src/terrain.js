@@ -43,7 +43,8 @@ export class Terrain {
   // the height of the ground in the place's own frame, exactly as it is drawn
   h(x, y) { const u = clamp((x + this.X) / STEP, 0, this.nx - 1e-4), v = clamp((y + this.Y) / STEP, 0, this.ny - 1e-4), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * this.W + i, S = this.S, p = S[k], q = S[k + 1], r = S[k + this.W], s = S[k + this.W + 1]; return a > b ? p + (q - p) * a + (s - q) * b : p + (s - r) * a + (r - p) * b; }
   // a deck lying over a gap (a drawbridge that is down) is the ground there: { x0, x1, y0, y1, z, on }
-  H(wx, wz) { const x = wx - this.cx, y = wz - this.cy, d = this.deck; return d && d.on && x > d.x0 && x < d.x1 && y > d.y0 && y < d.y1 ? d.z : this.h(x, y); }
+  H(wx, wz) { if (this.slabs) for (const S of this.slabs) if (S.on && wx >= S.x0 && wx <= S.x1 && wz >= S.z0 && wz <= S.z1 && S.has(wx, wz)) return S.y(wx, wz);   // (NOTES 458) decks.js
+    const x = wx - this.cx, y = wz - this.cy, d = this.deck; return d && d.on && x > d.x0 && x < d.x1 && y > d.y0 && y < d.y1 ? d.z : this.h(x, y); }
   slope(x, y, r = 50) { return Math.hypot(this.h(x + r, y) - this.h(x - r, y), this.h(x, y + r) - this.h(x, y - r)) / (2 * r); }
   normal(x, y, r = 60) { return new THREE.Vector3(this.h(x - r, y) - this.h(x + r, y), 2 * r, this.h(x, y - r) - this.h(x, y + r)).normalize(); }
 
@@ -62,8 +63,8 @@ export class Terrain {
     (world.terrains = world.terrains || new Map()).set(chunk, this); this.world = world; this.chunk = chunk;
   }
   // ---- the walking grid: too steep is shut. And where anything stands, so that a creature on open ground need not look for the floor
-  shut(GM) { for (let y = -this.hy + 50; y < this.hy; y += 100) for (let x = -this.hx + 50; x < this.hx; x += 100) { const [ix, iy] = GM.cellOf(this.cx + x, this.cy + y), [wx, wz] = GM.cellCenter(ix, iy); const d = this.deck, X = wx - this.cx, Y = wz - this.cy; if (d && X > d.x0 - 60 && X < d.x1 + 60 && Y > d.y0 - 60 && Y < d.y1 + 60) continue; if (this.slope(X, Y) > STEEP) GM.navBlock[iy * GM.navW + ix] = Math.min(255, GM.navBlock[iy * GM.navW + ix] + 1); } GM.narrowDirty = true; }
-  litter(GM, boxes) { const C = (this.clutter = new Set()); for (const b of boxes) { const [ax, ay] = GM.cellOf(b.min.x - 60, b.min.z - 60), [bx, by] = GM.cellOf(b.max.x + 60, b.max.z + 60); if ((bx - ax) * (by - ay) > 9000) continue; for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const [wx, wz] = GM.cellCenter(x, y), g = this.H(wx, wz); if (b.min.y < g + 230 && b.max.y > g + 4) C.add(y * GM.navW + x); } } }
+  shut(GM) { for (let y = -this.hy + 50; y < this.hy; y += 100) for (let x = -this.hx + 50; x < this.hx; x += 100) { const [ix, iy] = GM.cellOf(this.cx + x, this.cy + y), [wx, wz] = GM.cellCenter(ix, iy); const d = this.deck, X = wx - this.cx, Y = wz - this.cy; if (this.land && !this.land(X, Y)) continue; if (d && X > d.x0 - 60 && X < d.x1 + 60 && Y > d.y0 - 60 && Y < d.y1 + 60) continue; if (this.slope(X, Y) > STEEP) GM.navBlock[iy * GM.navW + ix] = Math.min(255, GM.navBlock[iy * GM.navW + ix] + 1); } GM.narrowDirty = true; }
+  litter(GM, boxes) { const C = (this.clutter = new Set()); for (const b of boxes) { const [ax, ay] = GM.cellOf(b.min.x - 60, b.min.z - 60), [bx, by] = GM.cellOf(b.max.x + 60, b.max.z + 60); if ((bx - ax) * (by - ay) > 9000) continue; for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const [wx, wz] = GM.cellCenter(x, y), g = this.H(wx, wz); if (b.min.y < g + 230 && b.max.y > g + 4) C.add(y * GM.navW + x); } } if (this.decks) this.decks.mark(C); }
 
   // ---- shown and let go
   show() {
@@ -75,7 +76,7 @@ export class Terrain {
   // the picture's own dots, for the grass (grass.js)
   pixels() { if (!this.cv) this.show(); if (!this.dots) this.dots = this.cv.getContext('2d').getImageData(0, 0, this.cv.width, this.cv.height).data; return { px: this.dots, w: this.cv.width, h: this.cv.height, X: this.X, Y: this.Y }; }
   // the heights, for marks laid on the ground (render.js uTerr)
-  floor() { if (!this.ht) { const t = (this.ht = new THREE.DataTexture(this.S, this.W, this.ny + 1, THREE.RedFormat, THREE.FloatType)); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; } G.terr.value = this.ht; G.terrB.value.set(this.cx - this.X, this.cy - this.Y, STEP, 1); }
+  floor() { if (!this.ht) { const t = (this.ht = new THREE.DataTexture(this.S2 || this.S, this.W, this.ny + 1, THREE.RedFormat, THREE.FloatType)); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; } G.terr.value = this.ht; G.terrB.value.set(this.cx - this.X, this.cy - this.Y, STEP, 1); }
   static none() { G.terrB.value.w = 0; }
 }
 

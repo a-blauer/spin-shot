@@ -11,7 +11,8 @@ export const G = {
   shadowTint: { value: new THREE.Vector4(0.56, 0.6, 0.76, 0.86) },
   fogColor: { value: new THREE.Color(0x3e7a78) },
   fogParams: { value: new THREE.Vector4(700, 0.0003, 0, 0.9) },
-  skyTop: { value: new THREE.Color(0x10303a) }, dusk: { value: 0 }, moon: { value: new THREE.Vector4(0, 1, 0, 0) },
+  skyTop: { value: new THREE.Color(0x10303a) }, mist: { value: new THREE.Vector4(120, 260, 2600, 0.55) }, dusk: { value: 0 },   // (NOTES 458) mist: where low mist starts, how far down it is at its thickest, how far off, how thick
+  moon: { value: new THREE.Vector4(0, 1, 0, 0) },
   spriteTint: { value: new THREE.Color(1, 1, 1) },
   // the grade every built surface goes through, so a room reads as one palette: x how much of the room's air
   // (the fog's hue) is in everything, y the most saturated a painted surface may be, z the knee above which
@@ -103,7 +104,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
     defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
-      sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
+      sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uMist: G.mist,
       uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade,
       ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShMap2: G.shMap2, uShMat2: G.shMat2, uShRev: G.shRev,
       uSurf: G.surf, uRnd: G.rnd, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow, ...(hide ? { uHurt: { value: new THREE.Vector4(0, 0, 0, 0) }, uLamp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampC: { value: new THREE.Vector4(1, 0.7, 0.3, 40) } } : {}),
@@ -188,7 +189,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #else
         #define FIG 0.0
       #endif
-      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow;
+      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform vec4 uMist;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vGr;
       #if defined(LX_LEAF) || defined(LX_WATER)
         varying float vKind;
@@ -387,8 +388,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         vec3 fc = fogColor;
         if (uLx.w > 0.0) {   // mist lies low and thickens with distance; looking toward the sun the air takes its warmth
           vec3 vd = vW - cameraPosition; float dist = length(vd); vd /= max(dist, 1.0);
-          float low = clamp((120.0 - vW.y) / 260.0, 0.0, 1.0) * clamp(dist / 2600.0, 0.0, 1.0);
-          f = clamp(f + low * 0.55 * uLx.w * clamp(1.0 - uGlow * 0.3, 0.0, 1.0), 0.0, 1.0);
+          float low = clamp((uMist.x - vW.y) / uMist.y, 0.0, 1.0) * clamp(dist / uMist.z, 0.0, 1.0);
+          f = clamp(f + low * uMist.w * uLx.w * clamp(1.0 - uGlow * 0.3, 0.0, 1.0), 0.0, 1.0);
           fc = mix(fogColor, fogColor * 0.6 + litTint.rgb * 0.55, pow(max(dot(vd, sunDir), 0.0), 3.0) * 0.7 * uLx.w);
         }
         gl_FragColor = vec4(mix(c, fc, f), 1.0);

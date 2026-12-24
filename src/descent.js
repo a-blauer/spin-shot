@@ -450,7 +450,8 @@ export class Descent {
     const gilded = E.map((D, i) => (D.ai === 'Gilded' ? i : -1)).filter((i) => i >= 0);
     return { h: heavy, f: R0, o: R1, gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
   }
-  pick() {
+  pick() { const Ru = this.rule; let i = this.pick0(); if (Ru && Ru.bars) for (let k = 0; k < 12 && Ru.bars(DATA.enemies[i]); k++) i = this.pick0(); return i; }   // (NOTES 458) kinds that have no business here: nothing digs through a deck
+  pick0() {
     const Rr = this.roster, E = DATA.enemies; if (!Rr) return 0;
     if (Rr.gold >= 0 && Math.random() < 0.012) return Rr.gold;
     if (Rr.lv) {   // a level: about half small, two fifths ordinary, the rest heavy (more heavy the deeper)

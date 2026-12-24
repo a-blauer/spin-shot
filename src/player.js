@@ -584,7 +584,7 @@ export class Player {
 
   // UE CharacterMovement-style velocity integration
   integrate(dt) {
-    const G = this.game;
+    const G = this.game; if (G.carry && G.carry(this, dt)) return;   // (NOTES 458) something has hold of you: an owl, a line you are riding (rules_bough.js)
     const accelDir = (this.wallRunning || this.dashT > 0 || this.grappling || this.inMenu()) ? V3(0, 0, 0) : this.inputDir();
     if (this.sliding) { accelDir.copy(this.forward().multiplyScalar(this.inFwd).add(this.right().multiplyScalar(this.inRight * 0.35))); if (accelDir.length() > 1) accelDir.normalize(); }
     const hv = flat(this.vel);
@@ -646,6 +646,7 @@ export class Player {
     const gx0 = this.pos.x, gz0 = this.pos.z, gvx = this.vel.x, gvy = this.vel.y, gvz = this.vel.z;
     // (NOTES 290) small objects and ledges do not stop you: you step up 64 (was 50), and also off a hop or a drop (not on the way up a jump)
     const r = G.phys.moveCapsule(this.pos, this.vel, dt, RADIUS, HALF, { stepHeight: 64, wasGrounded: (wasG || (this.vel.y <= 80 && this.timeSinceJump > 0.15)) && this.launchedT <= 0 });
+    if (G.fence) G.fence(this);   // (NOTES 458) a rail
     if (r.walls.length && !r.grounded) { this.wallTouchT = G.time; this.wallTouchN = r.walls[0].clone(); this.wallTouchN.y = 0; if (this.wallTouchN.lengthSq() > 1e-4) this.wallTouchN.normalize(); else this.wallTouchN = null; }   // (NOTES 290) for a kick off the wall
     // under a roof (the mine): nobody jumps, grapples or wall-runs out through the ceiling
     if (G.map.ceil) { const cz = G.map.ceil(this.pos.x, this.pos.z); if (cz !== null && this.pos.y > cz - HALF - 6) { this.pos.y = cz - HALF - 6; if (this.vel.y > 0) this.vel.y = 0; } }
@@ -780,6 +781,7 @@ export class Player {
   }
 
   onJump() {
+    if (this.game.letGo && this.game.letGo(this)) return;   // (NOTES 458)
     if (this.dead || this.inMenu()) return;
     const jm = (1 + this.stat('JumpPower')) * Math.sqrt(this.body.jump);   // height goes with the square of the push
     if (this.grappling) { this.endGrapple(true); return; }

@@ -20,6 +20,7 @@ export class Physics {
     this.solid = null;
     this.move = null;
     this.doors = []; // { box: THREE.Box3, enabled }
+    this.slabs = [];   // (NOTES 458) decks.js
   }
   setWorld(solidGeo, moveGeo) {
     this.solid = new MeshBVH(solidGeo, { maxLeafTris: 8 });
@@ -79,6 +80,11 @@ export class Physics {
             any = true;
           }
         }
+      }
+      // (NOTES 458) decks, bridges and what stands on them (decks.js)
+      for (const S of this.slabs) {
+        if (!S.on || _box.max.x < S.x0 || _box.min.x > S.x1 || _box.max.z < S.z0 || _box.min.z > S.z1 || _box.max.y < S.y0 || _box.min.y > S.y1) continue;
+        for (let k = 0; k < 3; k++) { _v.lerpVectors(seg.start, seg.end, k / 2); const depth = S.push(_v, radius, _dir); if (depth > 0) { seg.start.addScaledVector(_dir, depth); seg.end.addScaledVector(_dir, depth); push.addScaledVector(_dir, depth); if (contacts) contacts.push(_dir.clone()); any = true; } }
       }
       if (!any) break;
     }
@@ -187,6 +193,8 @@ export class Physics {
         }
       }
     }
+    if (this.slabs.length) { const far = best ? best.distance : maxDist, o = _ray.origin, d = _ray.direction, ex = o.x + d.x * far, ey = o.y + d.y * far, ez = o.z + d.z * far;
+      for (const S of this.slabs) { if (!S.on || (o.x < S.x0 && ex < S.x0) || (o.x > S.x1 && ex > S.x1) || (o.z < S.z0 && ez < S.z0) || (o.z > S.z1 && ez > S.z1) || (o.y < S.y0 && ey < S.y0) || (o.y > S.y1 && ey > S.y1)) continue; const n = new THREE.Vector3(), t = S.ray(o, d, best ? best.distance : maxDist, n); if (t >= 0 && (!best || t < best.distance)) best = { point: o.clone().addScaledVector(d, t), normal: n, distance: t, door: null, slab: S }; } }
     return best;
   }
   // If p is inside closed geometry (the ground slab, a crate, a hull), the height of the surface above it; otherwise

@@ -22,7 +22,7 @@ import { buildTown, townAir } from './dest_town.js';
 import { buildCaves, cavesAir } from './dest_caves.js';
 import { buildAbbey, abbeyAir } from './dest_abbey.js';
 import { buildWards } from './ch1_wards.js';
-import { buildLake, lakeAir } from './dest_lake.js';
+import { buildBough, boughAir } from './ch2_bough.js';
 import { buildBrew, brewAir } from './dest_brew.js';
 import { buildHold, holdAir } from './dest_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
@@ -65,8 +65,8 @@ export const DEST_DEFS = [
   { key: 'wards', region: 0, name: 'The Lower Wards', hx: 3700, hy: 8000, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
     air: { sky: 0x9a6a72, fog: 0xf0a468, fogStart: 3000, fogDensity: 0.00005, fogMax: 0.7, sun: [-0.8, -0.3, 0.26], lit: [1.14, 0.86, 0.66, 1.04], shadow: [0.4, 0.38, 0.6, 0.86], sprite: [1.02, 0.88, 0.84] } },
   // the house is dark until its lights are lit: `own`, its air as it stands, without the region's colour over it (rules_ch1.js brings the light)
-  { key: 'lake', region: 1, name: 'Lantern Lake', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbWater', build: buildLake, ambient: lakeAir,
-    air: { sky: 0x5a5a8e, fog: 0x8e7488, fogStart: 1800, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.84, 0.16, 0.3], lit: [1.1, 0.88, 0.74, 1.04], shadow: [0.44, 0.44, 0.66, 0.84], sprite: [1.04, 0.94, 0.9] } },
+  { key: 'bough', region: 1, name: 'Highbough', hx: 4200, hy: 9200, H: 5200, flip: 1, bed: 'S_AmbWind', build: buildBough, ambient: boughAir,
+    air: { own: true, sky: 0x0e1a3a, fog: 0x3c5a80, fogStart: 1900, fogDensity: 0.00007, fogMax: 0.84, sun: [0.7, 0.44, 0.56], lit: [0.88, 0.96, 1.16, 1.02], shadow: [0.32, 0.4, 0.62, 0.86], sprite: [0.92, 0.96, 1.06] } },
   { key: 'brew', region: 2, name: 'The Brewery', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildBrew, ambient: brewAir,
     air: { sky: 0x9ca4b2, fog: 0xc6a684, fogStart: 2000, fogDensity: 0.00009, fogMax: 0.8, sun: [-0.42, 0.42, 0.5], lit: [1.07, 0.96, 0.84, 1.03], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.03, 0.97, 0.9] } },
   { key: 'hold', region: 3, boss: 'The Great Rootworm', name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
@@ -122,7 +122,7 @@ export function buildDest(M, GM, d, ai) {
   let out = null;
   M.world.edge = [cx - hx - 900, cx + hx + 900, cy - hy - 900, cy + hy + 900];
   M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => { out = D.build(M, { hx, hy, H: D.H, GM, cx, cy, zone, chunk: ai, world: M.world }); });
-  M.world.edge = null; const T = out.terrain || null, gz = (x, y) => (T ? T.h(x, y) : 0);   // (NOTES 446)
+  M.world.edge = null; const T = out.terrain || null, gz = (x, y) => (T ? (T.decks ? T.H(cx + x, cy + y) : T.h(x, y)) : 0);   // (NOTES 446)
   if (T) T.shut(GM);
   // the playable edge: an invisible fence (movement only) a little inside it, and the walking grid closed beyond it
   const t = 60;
@@ -135,6 +135,7 @@ export function buildDest(M, GM, d, ai) {
   // the builder says where things stand in its own frame; the run wants them on the map
   const L = out.spots, W = (p) => (p ? [p[0] + cx, p[1] + cy] : p), spots = { ...L };
   for (const k of ['spawn', 'exit', 'box', 'bench', 'chest', 'ammo', 'press']) spots[k] = W(L[k]);
+  if (L.ammo2) spots.ammo2 = [...W(L.ammo2), L.ammo2[2] || 0]; if (L.ammoMore) spots.ammoMore = L.ammoMore.map((q) => [...W(q), q[2] || 0]);   // (NOTES 458) these were left in the builder's own frame, so the crates stood twenty thousand paces off
   spots.guns = (L.guns || [[-hx + 8, 0, 0], [hx - 8, 0, 180]]).map(([x, y, a]) => [x + cx, y + cy, a]);
   const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
   // where they come up: open ground all over the place, never inside anything, and not right by the way in or the

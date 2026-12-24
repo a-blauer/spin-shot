@@ -20,7 +20,7 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 ## Chapter 2: The Wildwood (region 1, Mirecap). The roots that took the castle came out of here: follow them in, from afternoon into night. Both Sisters' work is everywhere (Bloom's overgrowth, Wither's rot)
 6. The Sleeping Wood (key wood) DONE (NOTES 456): three walking trees pegged down by briars; kills snap them; the oak holds up the bridge, the birch tears the gate, the willow opens the way out. No boss.
 7. Drowned Reedwick (key reed) DONE (NOTES 457): dusk into night; the more of the horde is down the lower the water, a street at a time; the old pike; Grandfather Toad sits on the dam and comes down at the end; the pike has him and the dam goes. Through the gap: lamps high in the trees (level 8).
-8. The rangers' village in the treetops, night: platforms, bridges, lanterns.
+8. Highbough (key bough) DONE (NOTES 458): the rangers' village in the treetops, night; four decks hung by ropes, each goes down behind you with whatever is on it; bridges let down, lines to ride, owls fetch the fallen; ends at the great oak's door, amber light inside (level 9).
 9. Inside the great hollow oak: amber light, sap; cut the Sisters' grafts. Boss from scratch: the Grafted Stag (half blossom, half dead wood and bone).
 10. Behemoth: the Graft Sisters, remodelled from scratch, in the moonlit crown of the great oak, half in bloom, half dead.
 ## Chapter 3: The Works (region 2, Rustcap): along a moving train; the town; the brewery; the foundry. Behemoth: the Hive Mind (as an engine-brain).

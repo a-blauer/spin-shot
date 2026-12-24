@@ -59,7 +59,7 @@ export class Turf {
   }
   sow(key, cx, cz, hx, hz, y0, opt = {}) {
     const g = this.g, TR = opt.terrain || null, pic = TR ? TR.pixels() : null, px = pic ? pic.px : this.capture(cx, cz, hx, hz, y0), step = opt.step || 47, tiles = new Map(), C = new THREE.Color();
-    const at = pic ? (x, z) => { const u = Math.floor((x - cx + pic.X) / (2 * pic.X) * pic.w), v = Math.floor((z - cz + pic.Y) / (2 * pic.Y) * pic.h); return u < 1 || v < 1 || u >= pic.w - 1 || v >= pic.h - 1 || TR.slope(x - cx, z - cz) > 0.62 ? -1 : (v * pic.w + u) * 4; } : (x, z) => { const u = Math.floor(((x - cx + hx) / (2 * hx)) * RES), v = Math.floor(((cz + hz - z) / (2 * hz)) * RES); if (u < 1 || v < 1 || u >= RES - 1 || v >= RES - 1) return -1; return (v * RES + u) * 4; };
+    const at = pic ? (x, z) => { const u = Math.floor((x - cx + pic.X) / (2 * pic.X) * pic.w), v = Math.floor((z - cz + pic.Y) / (2 * pic.Y) * pic.h); return u < 1 || v < 1 || u >= pic.w - 1 || v >= pic.h - 1 || TR.slope(x - cx, z - cz) > 0.62 || (TR.land && !TR.land(x - cx, z - cz)) ? -1 : (v * pic.w + u) * 4; } : (x, z) => { const u = Math.floor(((x - cx + hx) / (2 * hx)) * RES), v = Math.floor(((cz + hz - z) / (2 * hz)) * RES); if (u < 1 || v < 1 || u >= RES - 1 || v >= RES - 1) return -1; return (v * RES + u) * 4; };
     const turf = (i) => { if (i < 0 || px[i + 3] < 128) return false; const r = px[i], G = px[i + 1], b = px[i + 2]; return G > r * 1.03 && G > b * 1.22 && G > 44; };
     let n = 0;
     for (let z = cz - hz + step; z < cz + hz; z += step) for (let x = cx - hx + step; x < cx + hx; x += step) {

@@ -1,0 +1,1 @@
+cd /tmp/ng; timeout 280 python3 sheet.py $1 "(()=>{const r=__rprops,w=__wwprops,b=__bprops;return (window.__yaw=${YAW:-0.7},window.__pit=${PIT:-0.35},[$2]).map(s=>({shape:s,yaw:window.__yaw??0.7,pitch:window.__pit??0.35}))})()" $3 $4 $5 2>&1 | grep -v "proxy\|goog\|andr\|llow\|If a\|Use" | tail -6 | cut -c1-1500

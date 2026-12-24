@@ -1,0 +1,2 @@
+import json
+json.dump(["~const o=[];for(const k of ['kingsroad','gate','wards','keep','wood','reed','bough','court']){const L=__levels().find(q=>q.key===k);if(!L)continue;D.setLevel(L.n);D.enter(1);__sim(5,{});const A=D.A();o.push([k,g.interactables.filter(i=>i.type==='AmmoCrate'&&i.descent).map(i=>[Math.round(i.pos.x-A.c[0]),Math.round(i.pos.z-A.c[1]),Math.round(i.pos.y)])]);}return o;"],open('/tmp/w4/am.json','w'))

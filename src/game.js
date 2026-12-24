@@ -722,7 +722,7 @@ export class Game {
       if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
-        for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, SWARM_SIZE, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; } }
+        for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, SWARM_SIZE, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; if (Ru) Ru.born(S); } }
         this.spawned += n; this.tip('askSwarm', 'A swarm: six weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return null;
       } }
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; if (Ru) Ru.born(E); } return E;
@@ -742,7 +742,7 @@ export class Game {
     if (E.noPay) this.extraK = (this.extraK || 0) + 1;   // (NOTES 414) one that a level's rule added: it does not count toward the horde
     if (!shared) { this.killed++; this.totalKills++; this.quest.killed(E); this.net.killed(E, headshot); }
     shared = !!shared || (this.net.role === 'host' && !!E.netKiller && !E.isBoss);   // a teammate's kill: their client pays its kill
-    const P = this.player, loc = E.pos.clone();
+    const P = this.player, loc = (E.dropAt || E.pos).clone();   // (NOTES 458) what fell into the deep leaves what it had where you can get it
     const rest = E.isBoss && this.enemies.some((O) => O !== E && !O.dead && O.isBoss && !O.decoy && O.bossIndex === E.bossIndex);   // a boss that has split (or has a twin) is beaten when the last of it goes
     if (shared) { if (this.descent && !this.range) P.sporeDrop(E); } else {
     if (E.champion) Meta.bump('champs');   // whoever killed it (NOTES 149, 151)
@@ -940,7 +940,7 @@ export class Game {
   }
   unstick(dt) {
     for (const E of this.enemies) {
-      if (E.dead || E.burrowed || E.emerging || E.ai === 'Flyer' || E.isBoss) continue;
+      if (E.dead || E.burrowed || E.emerging || E.ai === 'Flyer' || E.isBoss || (!E.grounded && this.terr && this.terr.decks)) continue;   // (NOTES 458) in the air over a drop: let it fall
       const [cx, cy] = this.cellOf(E.pos.x, E.pos.z);
       E.wallT = (E.wallT || 0) - dt;
       if (E.wallT <= 0) { E.wallT = 0.3; E.inWall = this.phys.overlapsCapsule(V3(E.pos.x, E.pos.y + 16, E.pos.z), E.radius * 0.6, Math.max(E.radius * 0.6, E.half - 18)) ? (E.inWall || 0) + 1 : 0; }
@@ -976,7 +976,7 @@ export class Game {
     for (const E of L) {
       if (!E.sepX && !E.sepZ) continue;
       if (E.rootT > this.time && !E.isBoss) { E.sepX = 0; E.sepZ = 0; continue; }   // tied: the crowd does not shove it
-      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ);
+      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ); if (this.terr && this.terr.decks && E.ai !== 'Flyer' && !this.navFree(...this.cellOf(probe.x, probe.z))) { E.sepX = 0; E.sepZ = 0; continue; }   // (NOTES 458) the crowd does not push its own off the edge
       // on open floor (no blocked walking cell round where it would end up) the wall probe is skipped: with a big horde
       // nearly everyone is shoved every frame and the probes were most of the cost
       if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; }
