@@ -288,6 +288,7 @@ export class Enemy {
       this.floorT = (this.floorT || 0) - dt;
       if (this.floorT <= 0 && this.collides !== false && !this.burrowed) {
         this.floorT = 0.3;
+        { const zi = G.zoneAt(this.pos), Z = zi >= 0 ? G.zones[zi] : null; if (Z && Z.terrain && !this.leaping) { const gz = Z.terrain.H(this.pos.x, this.pos.z); if (this.pos.y - this.half < gz - 70) { this.pos.y = gz + this.half + 1; this.vel.set(0, 0, 0); this.grounded = true; } } }   // (NOTES 453) ground with height: never under it
         const up = G.phys.raycastDown(new THREE.Vector3(this.pos.x, this.pos.y + this.half - 4, this.pos.z), this.half * 2 + 3000, true);
         if (up && up.point.y > this.pos.y - this.half + 50) { this.pos.y = up.point.y + this.half + 1; this.vel.y = 0; this.grounded = true; }
         else if (!up) {
@@ -1077,7 +1078,7 @@ export class Enemy {
           else if (this.fw === 'rush') sp = 1.5;
         }
         const dir = this.steer(want, sp, dt, d2);
-        if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && this.enterT < 2.1))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
+        if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && (this.enterT < 2.1 || this.boss.art === 'HollowKing')))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
       }
       if (dist < 220 * this.bodyScale * 0.5 + 120 && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;

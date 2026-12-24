@@ -438,7 +438,7 @@ export const Net = {
     const col = Array.isArray(d[5]) ? d[5].slice(0, 3).map((c) => num(c, 0, 4)) : [1, 0.3, 0.2]; while (col.length < 3) col.push(0.2);
     this._in = true;
     if (d[0] === 'ring') g.hazards.ring(at, Math.min(a[0], 500), Math.max(100, a[1]), Math.min(a[2], 4000), col);
-    else if (d[0] === 'marker') g.hazards.marker(at, Math.min(a[0], 500), Math.min(a[1], 1200), Math.min(a[2], 10), col, a[3] === 2 ? 2 : a[3] ? 1 : 0);
+    else if (d[0] === 'marker') g.hazards.marker(at, Math.min(a[0], 500), Math.min(a[1], 1200), Math.min(a[2], 10), col, Math.max(0, Math.min(4, a[3] | 0)));
     else if (d[0] === 'fire') g.hazards.fire(at, Math.min(a[0], 300), Math.min(a[1], 800), Math.min(a[2], 20), Array.isArray(d[5]) ? col : undefined);
     this._in = false;
   },

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { DATA, lin, frandRange, randInt } from './data.js';
 import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
-import { OWN_MOVES, ownAttack, gateHit } from './bossact.js';
+import { OWN_MOVES, ownAttack, gateHit, hollowHit } from './bossact.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
@@ -29,6 +29,7 @@ const kids = (E, art, n, r0 = 200, r1 = 600, hp = 0.6) => { const G = E.game, d 
 //   mod: the last act's pressure: 'rings' from the middle of the room, 'hail' on your head, 'pools' where you stood
 const PH = {
   Gatekeeper: { col: [1, 0.66, 0.3], n: ['IT TEARS UP THE FLOOR', 'NOTHING LEFT TO GUARD'] },
+  HollowKing: { col: [1, 0.66, 0.3], n: ['THE KING WILL HAVE HIS HALL', 'ALL THAT IS LEFT IS THE CROWN'] },
   BroodMother: { col: [0.7, 1, 0.4], n: ['THE NEST WAKES', 'THE WHOLE BROOD'], p2: ['Pools', 'Chase'], p3: ['Nova', 'Rain'], mod: 'pools' },
   Ironhide: { col: [1, 0.6, 0.3], n: ['IT SEES RED', 'NOTHING STOPS IT'], p2: ['Hook', 'Nova'], p3: ['Cross', 'Leap'], mod: 'rings' },
   HiveQueen: { col: [1, 0.8, 0.2], n: ['THE HIVE ANSWERS', 'ROYAL FURY'], p2: ['Ring', 'Chase'], p3: ['Rain', 'Cross'], mod: 'hail' },
@@ -151,6 +152,7 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
   const B = E.boss, G = E.game, M = E.mx || {};
   switch (B.mech) {
     case 'gate': return gateHit(E, dmg, fromDir, role);
+    case 'hollow': return hollowHit(E, dmg, fromDir, role);
     case 'front': {   // Old Ironhide: iron plate all over. Make it miss a charge and it stands winded; what you put into it then
       // cracks the plates off one by one, and every plate gone lets more through for good
       E.mx = M; if (M.plates === undefined) M.plates = 4;

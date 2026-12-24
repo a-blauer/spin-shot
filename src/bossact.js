@@ -7,8 +7,10 @@
 import * as THREE from 'three';
 import { DATA, frandRange, lin } from './data.js';
 
-const D2R = Math.PI / 180, V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
-const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
+import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, spikes, nextGid, AMBER } from './bosskit.js';
+import { KING, KING_MOVES, kingPick, hollowHit, kingGlow } from './boss_king.js';
+
+const D2R = Math.PI / 180;
 const EASE = { s: (t) => t * t * (3 - 2 * t), i: (t) => t * t * t, o: (t) => 1 - (1 - t) ** 3, l: (t) => t, b: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
 
 // ================================================================== poses
@@ -40,8 +42,9 @@ const GK = {
   heave: [[0, {}], [0.45, { tr: [40, -8, 0], hd: [-22, 0, 0], dr: [-74, 94, 34, -60, 0, 0], ky: [46, 84, 116, -4, 24, 0], rt: [6, 6] }, 's'], [0.75, { tr: [46, -8, 0], hd: [-24, 0, 0], dr: [-74, 92, 34, -60, 0, 0], ky: [46, 74, 114, -4, 31, 0], rt: [6, 2] }], [0.98, { tr: [-22, 10, 0], hd: [-10, 0, 0], dr: [-76, 108, 30, -64, 0, 0], ky: [64, 200, 84, 0, -62, 0], rt: [-6, 0] }, 'b'], [1.5, { tr: [-14, 8, 0], hd: [-8, 0, 0], dr: [-74, 106, 34, -60, 0, 0], ky: [64, 190, 78, 0, -54, 0], rt: [-3, 0] }], [2.0, {}]],
   roar: [[0, { tr: [26, 0, 0], hd: [10, 0, 0], dr: [-30, 92, 70, -10, 0, 0], ky: [64, 90, 50, 0, 30, 0], rt: [4, 0] }], [0.45, { tr: [-22, 0, 0], hd: [-30, 0, 0], dr: [-84, 122, 30, -72, -10, 0], ky: [104, 168, 22, 50, -50, 0], rt: [-6, 0] }, 'b'], [1.2, { tr: [-20, 0, 0], hd: [-28, 0, 0], dr: [-86, 124, 28, -74, -10, 0], ky: [106, 172, 20, 54, -54, 0], rt: [-6, 0] }], [1.6, {}]],
 };
-const ACTS = { B_Gatekeeper: GK };
-const STAND = { B_Gatekeeper: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } };
+// what each of them is: its poses (A), how it stands (S), in which of them what it holds is placed from the floor up and not by the
+// trunk (free), its arm from shoulder to elbow to grip, where on the off hand's thing that hand is, and which swings cut the air (from, to)
+const SPEC = { B_HollowKing: KING, B_Gatekeeper: { A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.8, 1.06], sweep: [0.72, 1.12], sweep2: [0.3, 0.66], throw: [0.62, 1.8] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
 // with no gate left to hold, the off hand has nothing to do but swing: where the fist goes instead
 const FIST = [-80, 98, 22];
 // (NOTES 451) in these the key's place is given from the floor up, square with the world, whatever the trunk over it is doing: carried
@@ -50,12 +53,12 @@ const FREE = new Set(['smash', 'sweep', 'sweep2', 'throw', 'lock', 'heave']), _K
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = V3(), _b = V3(), _c = V3(), _x = V3(), _n = V3(), _T = new THREE.Matrix4();
 export class Actor {
-  constructor(B) { this.B = B; this.A = ACTS[B.creature]; this.S = STAND[B.creature]; this.cur = {}; for (const c of CH) this.cur[c] = this.S[c].slice(); this.from = null; this.n = ''; this.t = 0; this.turn = 0.3; this.mix = 1; this.shake = 0; this.kf = 0; this.M = { kb: new THREE.Matrix4(), tr: new THREE.Matrix4(), dr: new THREE.Matrix4(), ky: new THREE.Matrix4(), ArmFront: [new THREE.Matrix4(), 0], ArmBack: [new THREE.Matrix4(), 0] }; this.hold = 1;
+  constructor(B) { this.B = B; const Q = (this.Q = SPEC[B.creature]); this.A = Q.A; this.S = Q.S; this.CH = Object.keys(Q.S); this.cur = {}; for (const c of this.CH) this.cur[c] = this.S[c].slice(); this.from = null; this.n = ''; this.t = 0; this.turn = 0.3; this.mix = 1; this.shake = 0; this.kf = 0; this.M = { kb: new THREE.Matrix4(), tr: new THREE.Matrix4(), dr: new THREE.Matrix4(), ky: new THREE.Matrix4(), ArmFront: [new THREE.Matrix4(), 0], ArmBack: [new THREE.Matrix4(), 0] }; this.hold = 1;
     const R = (r) => { const P = B.parts.find((p) => p.role === r); return P ? V3(P.rest[0], P.rest[1], P.rz || 0) : V3(); }; this.R = { Body: R('Body'), Head: R('Head'), ArmFront: R('ArmFront'), ArmBack: R('ArmBack'), Key: R('Key'), Plate: R('Plate0') }; }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
+  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of this.CH) { const f = (this.from[c] = this.cur[c].slice()), y = c === 'rt' || c === 'ht' || f.length < 4 && c === 'dr' ? -1 : c === 'tr' || c === 'hd' ? 1 : c === 'cr' ? 4 : 3; if (y >= 0) f[y] -= 360 * Math.round(f[y] / 360); }   /* what has been spun goes on from where it is, not back round the way it came */ this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
   // the pose at rest, breathing and walking
   base(c, B) {
-    const S = this.S[c].slice(), T = B.time || 0, st = Math.min(1.1, B.stride || 0), sw = Math.sin(B.walk), cw = Math.cos(B.walk), br = Math.sin(T * 1.5);
+    const S = this.S[c].slice(); if (this.Q.base) return this.Q.base(c, S, B); const T = B.time || 0, st = Math.min(1.1, B.stride || 0), sw = Math.sin(B.walk), cw = Math.cos(B.walk), br = Math.sin(T * 1.5);
     if (c === 'tr') { S[0] += br * 1.2 + Math.abs(cw) * 3 * st; S[1] += -sw * 7 * st; S[2] += cw * 3.4 * st; } else if (c === 'hd') { S[0] += -br * 1.4 - Math.abs(cw) * 2 * st; S[1] += sw * 6 * st + Math.sin(T * 0.6) * 5 * (1 - st); S[2] += -cw * 2.5 * st; }
     else if (c === 'dr') { S[1] += br * 1.1 + Math.abs(sw) * 3 * st; S[5] += cw * 2.2 * st; } else if (c === 'ky') { S[1] += br * 1.3; S[2] += -sw * 12 * st; S[4] += -sw * 9 * st + br * 1.5; }
     return S;
@@ -65,23 +68,23 @@ export class Actor {
     const u = EASE[q[2] || 's'](clamp((t - p[0]) / Math.max(0.001, q[0] - p[0]), 0, 1)), a = at(p), b = at(q); return a.map((v, j) => v + (b[j] - v) * u);
   }
   tick(dt) {
-    const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix); for (const c of CH) { const s = this.sample(c, B); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); this.cur[c] = s; }
-    this.kf += ((FREE.has(this.n) ? 1 : 0) - this.kf) * Math.min(1, dt * 16); const h = Math.max(0, B.hurtT || 0); this.cur.tr[0] -= h * 5; this.cur.hd[0] -= h * 9; this.ready = false; const bare = B.plates === 0 ? 1 : 0; this.hold += ((bare ? 0 : 1) - this.hold) * Math.min(1, dt * 4);
+    const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix); for (const c of this.CH) { const s = this.sample(c, B); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); this.cur[c] = s; }
+    this.kf += ((this.Q.free(this.n) ? 1 : 0) - this.kf) * Math.min(1, dt * 16); const h = Math.max(0, B.hurtT || 0); this.cur.tr[0] -= h * 5; this.cur.hd[0] -= h * 9; this.ready = false; const bare = B.plates === 0 ? 1 : 0; this.hold += ((bare ? 0 : 1) - this.hold) * Math.min(1, dt * 4);
   }
   // everything's place, from the pose
   solve() {
     if (this.ready) return; this.ready = true; const C = this.cur, M = this.M, H = this.R.Body, rot = (o, p, y, r) => o.makeRotationFromEuler(_e.set(p * D2R, y * D2R, r * D2R, 'YXZ'));
     rot(M.tr, C.tr[0], C.tr[1], C.tr[2]); M.tr.setPosition(_a.copy(H).sub(_b.copy(H).applyMatrix4(M.tr)));
-    for (const [k, c] of [['dr', C.dr], ['ky', C.ky]]) { rot(M[k], c[4], c[3], c[5]); M[k].setPosition(c[0], c[1], c[2]); }
+    for (const [k, c] of [['dr', C.dr], ['ky', C.ky]]) { rot(M[k], c[4] || 0, c[3] || 0, c[5] || 0); M[k].setPosition(c[0], c[1], c[2]); }
     // the key in the body's frame: with the trunk, or square with the world
     M.kb.copy(M.tr).multiply(M.ky); if (this.kf > 0.001) { _q1.setFromRotationMatrix(M.kb); _q2.setFromRotationMatrix(M.ky); _a.setFromMatrixPosition(M.kb).lerp(_b.setFromMatrixPosition(M.ky), this.kf); _K.compose(_a, _q1.slerp(_q2, this.kf), _one); M.kb.copy(_K); }
     // the off hand: on the grip behind the gate, or free
-    _c.set(-8, 4, -20).applyMatrix4(M.dr); if (this.hold < 1) { const w = Math.sin(this.B.walk) * Math.min(1, this.B.stride || 0); _c.lerp(_b.set(FIST[0] - Math.max(0, -this.cur.tr[0]) * 0.6, FIST[1] + Math.max(0, -this.cur.tr[0]) * 2.4, FIST[2] + w * 26 + this.cur.tr[0] * 0.8), 1 - this.hold); }
+    _c.fromArray(this.Q.hand).applyMatrix4(M.dr); if (this.hold < 1) { const w = Math.sin(this.B.walk) * Math.min(1, this.B.stride || 0); _c.lerp(_b.set(FIST[0] - Math.max(0, -this.cur.tr[0]) * 0.6, FIST[1] + Math.max(0, -this.cur.tr[0]) * 2.4, FIST[2] + w * 26 + this.cur.tr[0] * 0.8), 1 - this.hold); }
     this.reach('ArmBack', _c, -1); this.reach('ArmFront', _c.setFromMatrixPosition(M.kb).applyMatrix4(_I.copy(M.tr).invert()), 1);
   }
   // shoulder to hand: how far the elbow is bent and which way the whole arm points, the elbow out and behind
   reach(role, to, s) {
-    const S = this.R[role], a = 48, b = 66, D = _a.copy(to).sub(S), d = clamp(D.length(), 24, a + b - 1.5), f = -Math.acos(clamp((d * d - a * a - b * b) / (2 * a * b), -1, 1)); D.normalize();
+    const S = this.R[role], [a, b] = this.Q.arm, D = _a.copy(to).sub(S), d = clamp(D.length(), 24, a + b - 1.5), f = -Math.acos(clamp((d * d - a * a - b * b) / (2 * a * b), -1, 1)); D.normalize();
     const w = _b.set(0, -a - b * Math.cos(f), -b * Math.sin(f)).normalize(), n = _n.crossVectors(_x.set(1, 0, 0), w); _m.makeBasis(_x, w, n).transpose();
     const pole = _q0.set(s * 0.75, -0.35, -0.8), nn = pole.addScaledVector(D, -pole.dot(D)).normalize(), xx = _x.crossVectors(D, nn); const O = this.M[role]; O[0].makeBasis(xx, D, nn).multiply(_m); O[0].setPosition(S); O[1] = f;
   }
@@ -90,7 +93,7 @@ export class Actor {
     const r = P.role; if (r === 'LegFront' || r === 'LegBack') return false; this.solve(); const M = this.M;
     if (r === 'Body') { out.copy(M.tr).multiply(_T.makeTranslation(this.R.Body.x, this.R.Body.y, this.R.Body.z)); }
     else if (r === 'Head') { const C = this.cur.hd, H = this.R.Head; out.copy(M.tr).multiply(_T.makeRotationFromEuler(_e.set(C[0] * D2R, C[1] * D2R, C[2] * D2R, 'YXZ')).setPosition(H)); }
-    else if (r === 'Key') out.copy(M.kb); else if (r.startsWith('Plate')) out.copy(M.tr).multiply(M.dr); else if (M[r]) out.copy(M.tr).multiply(M[r][0]); else return false;
+    else if (r === 'Key') out.copy(M.kb); else if (r.startsWith('Plate')) out.copy(M.tr).multiply(M.dr); else if (M[r]) out.copy(M.tr).multiply(M[r][0]); else if (this.Q.part) return this.Q.part(this, P, out); else return false;
     out.multiply(_T.makeTranslation(P.off[0], P.off[1], 0)); return true;
   }
   // a point of what is in the key hand, in the world: z along it (tip 148, its collar 50)
@@ -98,24 +101,11 @@ export class Actor {
   flex(P) { if (P.role === 'ArmFront' || P.role === 'ArmBack') { this.solve(); return this.M[P.role][1]; } return undefined; }
 }
 const _q0 = V3();
-export const actorFor = (B) => (ACTS[B.creature] ? new Actor(B) : null);
+export const actorFor = (B) => (SPEC[B.creature] ? new Actor(B) : null);
 
 // ================================================================== the fight
-const ground = (E, at) => { const G = E.game, z = G.zoneZ(at.x, at.z); return V3(at.x, z, at.z); };
-const facing = (E) => { const y = E.puppet && E.puppet.yaw3 !== undefined ? E.puppet.yaw3 : E.yaw; return V3(Math.sin(y), 0, Math.cos(y)); };
-const say = (E, text, col = [1, 0.85, 0.4]) => E.game.hud.floater(E.pos.clone().add(V3(0, E.half * 0.7, 0)), text, col, 1.5);
-const near = (E) => [E.game.player, ...E.game.net.ghosts.values()].filter((T) => !T.dead);
-// a place where a blow is going to land: 1 as the look, stone and dust instead of fire
-const blow = (E, at, r, delay, k, col, gid = 0) => { const H = E.game.hazards.marker(ground(E, at), E.attackDamage * k, r, delay, col, 1); if (H) { H.label = E.boss.name; if (gid) H.gid = gid; } };
-const AMBER = [1, 0.62, 0.22];
-let GID = 7e5;
-// a step into a blow: along d at v
-const stride = (E, d, v) => { E.moveToward(d, 1); E.bossMoveOverride = v; E.vel.x = d.x * v; E.vel.z = d.z * v; };
-// iron spikes up through the floor (look 2)
-const spikes = (E, at, r, delay, k, g) => { const H = E.game.hazards.marker(ground(E, at), E.attackDamage * k, r, delay, AMBER, 2); if (H) { H.label = E.boss.name; H.gid = 6e5 + (E.id || 0) * 10 + g; } };
-
 // (NOTES 451) the path a swing has cut through the air: a ribbon between two points of the weapon, gone in a sixth of a second
-const SWING = { smash: [0.8, 1.06], sweep: [0.72, 1.12], sweep2: [0.3, 0.66], throw: [0.62, 1.8] }, TN = 18;
+const TN = 18;
 class Trail {
   constructor(scene) { this.p = new Float32Array(TN * 6); this.a = new Float32Array(TN * 2); this.L = []; const g = (this.g = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.a, 1)); const ix = []; for (let i = 0; i < TN - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(mix(vec3(1.0, 0.72, 0.36), vec3(1.0, 0.97, 0.86), vA), vA * 0.82); }' })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.userData.noShadow = true; this.m.visible = false; scene.add(this.m); }
@@ -126,8 +116,8 @@ class Trail {
   drop() { this.m.removeFromParent(); this.g.dispose(); this.m.material.dispose(); }
 }
 function trailTick(E, dt) {
-  const B = E.puppet; if (!B || !B.actor || !B.feet || !B.actor.held) return; const W = E.act && SWING[E.act.n], on = !!W && E.act.t > W[0] && E.act.t < W[1]; if (!on && !E.trail) return;
-  if (!E.trail) { E.trail = new Trail(E.game.scene); E.trail.off = 0; } B.actor.ready = false; E.trail.add(B.actor.held(146, _a), B.actor.held(36, _b), dt, on); E.trail.off = on ? 0 : E.trail.off + dt; if (E.trail.off > 1 || E.dead) { E.trail.drop(); E.trail = null; }
+  const B = E.puppet; if (!B || !B.actor || !B.feet || !B.actor.held) return; const Q = B.actor.Q, W = E.act && Q.swing[E.act.n], on = !!W && E.act.t > W[0] && E.act.t < W[1]; if (!on && !E.trail) return;
+  if (!E.trail) { E.trail = new Trail(E.game.scene); E.trail.off = 0; } B.actor.ready = false; E.trail.add(B.actor.held(Q.tip[0], _a), B.actor.held(Q.tip[1], _b), dt, on); E.trail.off = on ? 0 : E.trail.off + dt; if (E.trail.off > 1 || E.dead) { E.trail.drop(); E.trail = null; }
 }
 // how far out the thrown key is, in the sculpt's centimetres
 const keyOut = (t) => (t < 0.72 ? 0 : t < 1.12 ? 92 + 468 * (t - 0.72) / 0.4 : t < 1.24 ? 560 + 30 * (t - 1.12) / 0.12 : t < 1.72 ? 590 - 518 * ((t - 1.24) / 0.48) ** 3 : 0);
@@ -136,7 +126,7 @@ export const OWN = {
   // ---- the Gatekeeper
   KeySmash(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'smash', t }; if (!(t > 0.8 && t < 1.02)) E.stop();
-    if (!S.on) { S.on = true; S.d = flat(C.To); const gid = ++GID, L = [[430, 200], [700, 170], ...(ph > 1 ? [[950, 155]] : []), ...(ph > 2 ? [[1190, 145]] : [])]; L.forEach(([r, w], i) => blow(E, E.pos.clone().addScaledVector(S.d, r), w, 1.0 + i * 0.08, i ? 0.95 : 1.15, AMBER, gid)); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); G.audio.playAt('S_Attack', E.pos, 1, 0.5); }
+    if (!S.on) { S.on = true; S.d = flat(C.To); const gid = nextGid(), L = [[430, 200], [700, 170], ...(ph > 1 ? [[950, 155]] : []), ...(ph > 2 ? [[1190, 145]] : [])]; L.forEach(([r, w], i) => blow(E, E.pos.clone().addScaledVector(S.d, r), w, 1.0 + i * 0.08, i ? 0.95 : 1.15, AMBER, gid)); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); G.audio.playAt('S_Attack', E.pos, 1, 0.5); }
     // he goes in with it
     if (t > 0.8 && t < 1.02) stride(E, S.d, 760);
     if (!S.sw && t > 0.82) { S.sw = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.42); }
@@ -145,7 +135,7 @@ export const OWN = {
     if (t > 2.2) C.done();
   },
   KeySweep(E, dt, C, S) {
-    const T = E.bossT, G = E.game, arc = (from, step, at) => { const a0 = Math.atan2(S.d.x, S.d.z), gid = ++GID; for (let i = 0; i < 7; i++) { const a = a0 + from + i * step; blow(E, E.pos.clone().add(V3(Math.sin(a) * 400, 0, Math.cos(a) * 400)), 165, at + i * 0.03, 0.95, AMBER, gid); } };
+    const T = E.bossT, G = E.game, arc = (from, step, at) => { const a0 = Math.atan2(S.d.x, S.d.z), gid = nextGid(); for (let i = 0; i < 7; i++) { const a = a0 + from + i * step; blow(E, E.pos.clone().add(V3(Math.sin(a) * 400, 0, Math.cos(a) * 400)), 165, at + i * 0.03, 0.95, AMBER, gid); } };
     if (!S.two) {
       E.act = { n: 'sweep', t: T }; if (!(T > 0.74 && T < 0.94)) E.stop(); else stride(E, S.d, 420);
       if (!S.on) { S.on = true; S.d = flat(C.To); arc(1.2, -0.4, 0.8); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); G.audio.playAt('S_Attack', E.pos, 1, 0.65); }
@@ -200,6 +190,7 @@ export const OWN = {
     if (T > 1.95) C.done();
   },
 };
+Object.assign(OWN, KING_MOVES);
 export const OWN_MOVES = Object.keys(OWN);
 export function ownAttack(E, name, dt, C) { if (E.bossStep === 0) { E.bossStep = 1; E.sv = {}; } const f = OWN[name]; if (!f) return false; f(E, dt, C, E.sv); return true; }
 // what it does next, by how far off you are
@@ -207,15 +198,16 @@ export function ownPick(E, dist) {
   const ph = E.phase || 1, L = [], H = E.ownHist || (E.ownHist = []), pick = (n) => { H.unshift(n); H.length = Math.min(H.length, 3); return (E.lastOwn = n); }, add = (n, w) => { if (w > 0 && H[0] !== n) L.push([n, w * (H[1] === n ? 0.35 : H[2] === n ? 0.7 : 1)]); }, kids = E.game.aliveCount ? E.game.aliveCount() : 0;   // (NOTES 451) never the same twice running, and seldom one of the last three
   if (E.ownNext) { const n = E.ownNext; E.ownNext = null; return pick(n); }
   if (E.boss.art === 'Gatekeeper') { const near_ = dist < 520, far = dist > 950, gate = gateLeft(E).plates > 0; add('KeySmash', near_ ? 3 : far ? 0 : 2); add('KeySweep', near_ ? 3 : far ? 0 : 1); add('GateBash', gate && dist < 430 ? 3 : 0); add('GateRush', far ? 3 : near_ ? 0.6 : 2); add('KeyThrow', dist > 380 && dist < 1500 ? (near_ ? 1 : 2.6) : 0); add('KeyTurn', near_ ? 0.9 : 2.2); add('GateKnock', kids < 9 && !(E.knockAt > E.game.time) ? 1.8 : 0); if (ph > 1) add('GateHeave', near_ ? 0.8 : 2.6); }
-  if (!L.length) return pick(E.boss.attacks[0]); let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) { if (n === 'GateKnock') E.knockAt = E.game.time + 16; return pick(n); } return pick(L[0][0]);
+  if (E.boss.art === 'HollowKing') kingPick(E, dist, ph, kids, add);
+  if (!L.length) return pick(E.boss.attacks[0]); let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) { if (n === 'GateKnock' || n === 'KingCall') E.knockAt = E.game.time + 16; return pick(n); } return pick(L[0][0]);
 }
 // how close it wants to be
-export const ownStand = (E) => (E.boss.art === 'Gatekeeper' ? 300 : 260);
+export const ownStand = (E) => (E.boss.art === 'Gatekeeper' ? 300 : E.boss.art === 'HollowKing' ? 420 : 260);
 // every frame, on every screen: between moves it only stands, reels or changes
 export function ownTick(E, dt) {
-  trailTick(E, dt);
+  trailTick(E, dt); if (E.boss.art === 'HollowKing') kingGlow(E, dt);
   if (E.remote) { if (E.act) E.act.t += dt; return; }
-  if (E.phaseT > 0) { if (E.act?.n !== 'roar') { E.act = { n: 'roar', t: 0 }; if (E.phase > 2) doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
+  if (E.phaseT > 0) { if (E.act?.n !== 'roar') { E.act = { n: 'roar', t: 0 }; if (E.phase > 2 && E.boss.mech === 'gate') doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
   if (E.exposedT > 0) { if (E.act?.n !== 'stuck') E.act = { n: 'stuck', t: 0 }; E.act.t += dt; E.aimAt = E.aimAt || E.pos.clone().addScaledVector(facing(E), 1000); return; }
   if (E.enterT > 0) { E.enterT -= dt; E.act = { n: 'enter', t: 3.5 - E.enterT }; return; }
   if (E.bossAttack < 0) { E.act = null; E.aimAt = null; }
@@ -232,4 +224,5 @@ export function gateHit(E, dmg, dir, role) {
   const M = gateLeft(E); if (M.plates <= 0) return dmg; if (role && role.startsWith('Plate')) { doorHurt(E, dmg); if (!(E.xSay > E.game.time)) { E.xSay = E.game.time + 1.4; say(E, 'BLOCKED', [0.75, 0.75, 0.78]); } return dmg * 0.08; }
   if (role) return dmg; const f = facing(E), d = dir && dir.lengthSq() > 0 ? -(dir.x * f.x + dir.z * f.z) / (Math.hypot(dir.x, dir.z) || 1) : 0; if (d > 0.35) { doorHurt(E, dmg * 0.6); return dmg * 0.4; } return dmg;   // a blast from in front: the gate takes the best part of it
 }
+export { hollowHit };
 void DATA; void _q;

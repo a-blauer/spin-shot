@@ -11,6 +11,7 @@ import { textMesh } from './text.js';
 import { lootMesh, grantLoot, lootHue } from './loot.js';
 import { XPB } from './mods.js';
 import { xpBall } from './pickup3d.js';
+import { LOOKS, looksTick, looksClear } from './floorlooks.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
 
 // (NOTES 430) a gun lying on the ground: its own model, one unit long, about its middle
@@ -283,7 +284,7 @@ export class Hazards {
   }
   marker(ground, damage, radius, delay, color, look = 0) {   // look 1: a blow on the ground, stone and dust instead of fire (NOTES 448)
     const H = this._add({ kind: 'Marker', pos: ground.clone(), damage, radius, delay, life: delay, color, look });
-    H.mk = markMesh(color, radius); H.group.add(H.mk);
+    H.mk = markMesh(color, radius); H.group.add(H.mk); if (LOOKS[look] && LOOKS[look].warn && damage > 0) LOOKS[look].warn(this.game, H);
     this.game.net.sentHazard('marker', ground, [damage, radius, delay, look], color);
     return H;
   }
@@ -294,7 +295,7 @@ export class Hazards {
     return H;
   }
   update(dt) {
-    if (SPIKES.length) ironTick(dt);
+    if (SPIKES.length) ironTick(dt); looksTick(this.game, dt);
     const G = this.game, P = G.player;
     for (const H of this.list) {
       H.age += dt;
@@ -316,7 +317,7 @@ export class Hazards {
         H.mk.material.uniforms.uK.value = t;
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
-            if (H.look === 2) ironUp(G, H.pos, H.radius); else if (H.look) groundBlow(G, H.pos, H.radius); else { G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
+            if (H.look === 2) ironUp(G, H.pos, H.radius); else if (LOOKS[H.look]) LOOKS[H.look].hit(G, H); else if (H.look) groundBlow(G, H.pos, H.radius); else { G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
             G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1); }
             G.shakeAt(H.pos, H.radius);
             // markers laid as one attack (a sweep, a wall of nails) share a group: standing where two overlap is one hit, not two
@@ -339,7 +340,7 @@ export class Hazards {
     }
     this.list = this.list.filter((H) => !H.done);
   }
-  clear() { for (const H of this.list) this.scene.remove(H.group); this.list = []; }
+  clear() { looksClear(); for (const H of this.list) this.scene.remove(H.group); this.list = []; }
 }
 
 // ================================================================== pickups

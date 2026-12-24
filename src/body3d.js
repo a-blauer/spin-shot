@@ -235,7 +235,7 @@ function hullPoints(geo) {
   return out.map((i) => new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)));
 }
 // how a body goes down: the many-legged and the shelled on their backs, beasts on their sides, the rooted and the robed in a heap
-const OVER = new Set(['Cogspider', 'Creeper', 'B_Devourer', 'B_Carapace']), SIDE = new Set(['B_Barkhide', 'B_Reaper', 'B_BroodMother']), HEAP = new Set(['B_MirrorQueen', 'WeepingWidow', 'BogToadstool', 'BoilerPuff', 'GlowwormLurker', 'B_Toad']);
+const OVER = new Set(['Cogspider', 'Creeper', 'B_Devourer', 'B_Carapace']), SIDE = new Set(['B_Barkhide', 'B_Reaper', 'B_BroodMother']), HEAP = new Set(['B_MirrorQueen', 'B_HollowKing', 'WeepingWidow', 'BogToadstool', 'BoilerPuff', 'GlowwormLurker', 'B_Toad']);
 function deathWay(b, c) { return !b.sculpted ? 'fall' : OVER.has(c) ? 'over' : HEAP.has(c) ? 'heap' : b.beast || SIDE.has(c) ? 'side' : b.parts.some((P) => P.role === 'LegFront') ? 'fall' : b.leanK === 0 ? 'heap' : 'air'; }
 // the lowest points of a part (a band at the bottom of it, thinned to a few) for keepOnFloor()
 function contactPoints(geo) {
@@ -489,7 +489,7 @@ export class Body3D extends Puppet {
   // fast, as anything tall does, away from the shot; its arms, legs and head are loose weights on springs that start from
   // where the walk had them, trail behind, flop when it lands and come to rest somewhere different every time.
   startDeath(dir, o = {}) {
-    if (this.dying) return; if (this.actor && this.feet) { this.rootMatrix(); for (const P of this.parts) if ((P.role === 'Key' || P.role.startsWith('Plate')) && !P.fly) { const a = Math.random() * 6.283; this.fling(P, this.partWorld(P), new THREE.Vector3(Math.cos(a) * 260, 420, Math.sin(a) * 260)); } }
+    if (this.dying) return; if (this.actor && this.feet) { this.rootMatrix(); for (const P of this.parts) if ((P.role === 'Key' || P.role === 'Crown' || P.role.startsWith('Plate')) && !P.fly) { const a = Math.random() * 6.283; this.fling(P, this.partWorld(P), new THREE.Vector3(Math.cos(a) * 260, 420, Math.sin(a) * 260)); } }
     if (this.is3D && this.feet) this.letGo(dir, o); super.startDeath(dir);
   }
   letGo(dir, o) {
@@ -643,7 +643,7 @@ export class Body3D extends Puppet {
     _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward
-    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.offX || 0, 0, G ? G.t0[3] * d : this.actor ? this.actor.cur.rt[1] : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
+    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.offX || 0, this.actor && !G ? this.actor.cur.rt[2] || 0 : 0, G ? G.t0[3] * d : this.actor ? this.actor.cur.rt[1] : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
     if (this.dying) {   // it lies on the floor, whatever way up it is
       const G = this.go; let low = 1e9, lb = 1e9, lh = 1e9;
       if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; let l = 1e9; for (const v of K.hull) l = Math.min(l, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); if (G) G.L[i].low = l; low = Math.min(low, l); if (P.role === 'Body') lb = l; else if (P.role === 'Head') lh = l; }
