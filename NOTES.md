@@ -3955,3 +3955,8 @@ Replaces Ranger's Ridge (key `oak`, `ch2_oak.js`, `props_oak.js`, `rules_oak.js`
 - `T.airy = true`: airborne creatures are left alone by the crowd and by `unstick`. `ownTouch`: how near one of the new bosses has to be to hurt by touch. `tube(..., { rib })` in propkit: a radius that changes round the section.
 - **A trap**: a rule's method called `fell` (or `died`, `took`, `hurt`, `born`, `phase`...) is called by the game for every creature. The stag's end was called `fell` and ran at the first kill; it is `stagFell` now.
 - Checks: floats 0 of 444; feet 210 looked at, 0 off; no floor of another level (1369); slide 1 of 600; plan with the way open 18% under 1.5 m, 59% over 4 m; jrun with a bot that cuts the grafts: grafts at 52/121/198/273 s, 3.7 ms, nobody under the ground; 1.2-2.4M triangles, 850-1680 calls per two frames; co-op to the end on two machines, his end seen on both.
+
+## 460 (2026-12-24) The Hollow King: no more charges
+- User: the move where he charged forward a few times and got winded was cheesy and easy to dodge; the text on his robe should just say "Armored".
+- `KingGlide` is gone. `KingFall`: he lets the robes drop in a heap, the crown after them; the heap goes over the floor after you (it steers), and he is up out of it under your feet, sceptre first (0.44 s to get clear), and straight into a cut across where you have gone. From the second phase thorns come up round him in six rows; in the last phase he does it twice running. No "winded" any more.
+- Robes: 'ARMORED', and they let through 0.72 of a hit (it was 0.65: he is no longer open after his charges).

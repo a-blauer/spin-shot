@@ -29,3 +29,12 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 STRUCTURE (NOTES 455, live): 5 chapters x 5 levels = 25. Chapters 1-4: four places and the Behemoth. Chapter 5: three places, the Mother Mold, and the Last Stand (root). `meta.js BEH_AFTER = [4, 8, 12, 16, 19]`; saves are renumbered in Meta.load.
 A place has a boss only if its entry in dest.js names one (`boss:`). The level map (`tools/menu_art/map.py`, then `webp.py`) is a row to a chapter; do it again when the other chapters' places change.
 Chapter 1: DONE (1 King's Road, 2 Broken Gate + the Gatekeeper, 3 Lower Wards, 4 Keep + the Hollow King, 5 the King's Court: the Keepbreaker).
+
+## Level 10, the plan (2026-12-24): The Moonlit Crown (key crown), the Graft Sisters made again from scratch
+Where: the top of the great oak at night, where its boughs part: a round floor of living wood (r 3500), a lattice of roots over the hollow in the middle with the honey light coming up through it, a dozen great boughs going out and up all round; the east half in blossom, the west half dead. A very big moon, mist below with treetops out of it; Thistlekeep's lights far behind, the smoke and the railway of The Works far ahead.
+Who: Bloom (round, heavy, a doll's face asleep in a great peony, gown of petals, arms like boughs) and Wither (long, thin, a cracked mask, a crinoline of ribs, dead branches). Both go on root legs like a spider's. Units: tools/blender/beh_sister.py, WHO=bloom|wither.
+1. Grafted: back to back over the light, one body, twelve legs on the rim, their crowns together one tree, half blossom and half dead. They turn; whoever faces you fights you. After a big move the seam between them strains and a gold stitch shows. Four stitches: break them and they tear apart and lie open.
+2. Torn: two of them, about the crown, with a cord still between them that they swing (jump it). After a big move the wound on her back glows. They dance together across the floor.
+3. One: at a third of the bar the one who has been hurt the most falls, the other takes her up on her own back and uses her arms: four hands.
+End: the stag comes down the moonlight; they go to wood, a tree with two trunks; white blossom breaks out all over the crown, dead half and all, and the sun comes up on The Works.
+One bar for both of them ("The Graft Sisters", content boss 54).

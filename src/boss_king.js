@@ -18,6 +18,8 @@ export function crownAt(t, side) {
 const crown = (side) => [[0, {}], [0.34, { tr: [8, 0, 0], hd: [14, 8, 4], dr: [-22, 258, 22], rt: [0, 0, 26] }, 'o'], [0.42, { tr: [8, 0, 0], hd: [14, 8, 4], dr: [-22, 258, 22], rt: [0, 0, 26], cr: [0, 0, 262, 4, 0, 0] }], [0.7, { tr: [-6, -44, 4], hd: [-4, 34, 0], dr: [-104, 196, -28], rt: [0, -8, 34], cr: [1, -64, 204, -92, 0, 24] }, 'o'], [0.8, { tr: [-8, -50, 5], hd: [-4, 38, 0], dr: [-104, 200, -34], rt: [0, -10, 36], cr: [1, -58, 210, -100, -20, 26] }], [C0, { tr: [16, 28, 0], hd: [-10, -20, 0], dr: [-44, 168, 88], rt: [2, 14, 24], cr: [1, 6, 168, 110, 120, 0] }, 'l'],
   ...Array.from({ length: 13 }, (_, i) => { const t = C0 + (i + 1) / 13 * (C2 - C0), p = crownAt(t, side), k = Math.max(0, 1 - i / 6); return [t, { tr: [6 + 14 * k, 34 * k, 0], hd: [-6, -24 * k + (t > C1 ? side * 26 * Math.sin((t - C1) * 3) : 0), 0], dr: [-56 - 10 * k, 124 + 30 * k, 52 + 20 * k], rt: [0, 10 * k, 26], cr: [1, ...p, 120 + 1320 * (i + 1) / 13, 0], ht: [1.25] }, 'l']; }),
   [C2 + 0.24, { tr: [4, 0, 0], hd: [8, 0, 0], rt: [0, 0, 24], cr: [0, 0, 262, 4, 1440, 0], dr: [-74, 140, 34] }, 'i'], [C2 + 0.6, {}]];
+// the robes with nothing in them
+const HEAP = { tr: [72, 0, 6], hd: [40, 0, 0], dr: [-50, 100, 30], ky: [70, 60, 58, 18, -22, 0], rt: [0, 0, -152], ht: [0.7] };
 const HK = {
   guard: [[0, {}]],
   // the robes lie in a heap with the crown hung in the air over them. Something fills them; they are drawn up; the crown comes down
@@ -28,10 +30,10 @@ const HK = {
   swing: [[0, {}], [0.4, { tr: [4, 60, 4], hd: [0, -48, 0], dr: [-74, 128, 48], ky: [104, 150, -30, 140, -4, 0], rt: [0, -8, 28] }, 'o'], [0.56, { tr: [4, 68, 5], hd: [0, -52, 0], dr: [-74, 128, 46], ky: [98, 152, -46, 154, -4, 0], rt: [0, -10, 28] }], [0.62, { tr: [10, 40, 2], hd: [-4, -30, 0], dr: [-80, 128, 34], ky: [102, 134, 12, 96, 2, 0], rt: [1, 4, 22] }, 'l'], [0.68, { tr: [16, 8, 0], hd: [-8, -6, 0], dr: [-86, 128, 14], ky: [78, 122, 72, 38, 4, 0], rt: [2, 14, 18] }, 'l'], [0.74, { tr: [18, -22, -2], hd: [-8, 16, 0], dr: [-92, 132, 0], ky: [26, 116, 100, -20, 4, 0], rt: [2, 18, 16] }, 'l'], [0.81, { tr: [16, -48, -4], hd: [-6, 36, 0], dr: [-96, 136, -8], ky: [-28, 120, 82, -76, 2, 0], rt: [2, 16, 18] }, 'l'], [0.92, { tr: [12, -62, -5], hd: [-4, 46, 0], dr: [-98, 138, -10], ky: [-48, 126, 50, -114, 0, 0], rt: [1, 10, 20] }, 'o'], [1.08, { tr: [13, -68, -5], hd: [-4, 50, 0], dr: [-98, 138, -10], ky: [-50, 120, 40, -134, 4, 0], rt: [1, 4, 20] }], [1.15, { tr: [15, -40, -4], hd: [-6, 30, 0], dr: [-94, 134, 0], ky: [-26, 122, 86, -74, 2, 0], rt: [2, 14, 20] }, 'l'], [1.22, { tr: [13, -6, 0], hd: [-6, 4, 0], dr: [-88, 130, 14], ky: [42, 130, 98, -8, -4, 0], rt: [2, 18, 22] }, 'l'], [1.29, { tr: [6, 26, 3], hd: [-4, -20, 0], dr: [-80, 130, 28], ky: [98, 146, 46, 56, -12, 0], rt: [1, 14, 26] }, 'l'], [1.4, { tr: [0, 52, 5], hd: [-2, -40, 0], dr: [-74, 130, 40], ky: [106, 162, -14, 106, -20, 0], rt: [0, 6, 30] }, 'o'], [1.6, { tr: [0, 50, 5], hd: [-2, -40, 0], dr: [-74, 130, 40], ky: [104, 162, -12, 104, -20, 0], rt: [0, 4, 30] }], [2.05, {}]],
   // the robes flung out, round and round, and the sceptre with them. (Here it is carried by the trunk.)
   whirl: [[0, {}], [0.5, { tr: [4, 58, 4], hd: [0, -40, 0], dr: [-128, 176, 6], ky: [128, 172, 8, 88, 0, 0], rt: [0, 0, 20] }, 'o'], [0.62, { tr: [4, 62, 4], hd: [0, -40, 0], dr: [-128, 176, 6], ky: [128, 172, 8, 88, 0, 0], rt: [0, 0, 20] }], [0.95, { tr: [6, -60, 0], hd: [0, 0, 0], dr: [-132, 184, 4], ky: [132, 176, 8, 90, 2, 0], rt: [0, 0, 30] }, 'i'], [2.45, { tr: [6, -960, 0], hd: [0, 0, 0], dr: [-132, 184, 4], ky: [132, 176, 8, 90, 2, 0], rt: [0, 0, 30] }, 'l'], [2.85, { tr: [2, -1080, 0], hd: [0, 0, 0], dr: [-92, 140, 30], ky: [96, 140, 40, 40, -40, 0], rt: [0, 0, 26] }, 'o'], [3.1, { tr: [2, -1080, 0], ky: [66, 124, 42, 0, -84, 0] }]],
-  // low, the sceptre level in front of him like a lance: and gone, straight through where you were
-  glide0: [[0, {}], [0.38, { tr: [26, 10, 0], hd: [-22, -8, 0], dr: [-78, 118, -30], ky: [64, 128, 10, -4, -2, 0], rt: [0, -20, 16], ht: [1.2] }, 'o'], [0.7, { tr: [32, 12, 0], hd: [-26, -10, 0], dr: [-80, 118, -36], ky: [64, 126, 2, -4, -2, 0], rt: [0, -30, 12], ht: [1.3] }]],
-  glide: [[0, { tr: [58, -4, 0], hd: [-46, 0, 0], dr: [-72, 118, -56], ky: [44, 116, 104, -2, 3, 0], rt: [8, 14, 18] }]],
-  glide1: [[0, { tr: [40, 0, 0], hd: [-30, 0, 0], dr: [-80, 120, -30], ky: [54, 120, 80, 0, 0, 0], rt: [4, 14, 18] }], [0.3, { tr: [-16, 0, 0], hd: [6, 0, 0], dr: [-86, 130, 36], ky: [72, 130, 26, 0, -50, 0], rt: [-3, -6, 30] }, 'o'], [0.8, {}]],
+  // the robes go down in a heap, the crown after them; the heap goes over the floor with the crown riding on it; and he is up out of it, sceptre first
+  sink: [[0, {}], [0.16, { tr: [-12, 0, 0], hd: [10, 0, 0], dr: [-110, 178, 14], ky: [74, 150, 32, 0, -84, 0], rt: [-2, 0, 50], ht: [1.4] }, 'o'], [0.4, { ...HEAP, rt: [0, 0, -112], cr: [1, 0, 250, 8, 60, 0] }, 'i'], [0.56, { ...HEAP, cr: [1, 0, 112, 6, 150, 0] }, 'i']],
+  slide: Array.from({ length: 14 }, (_, i) => [i * 0.11, { ...HEAP, tr: [74, 0, i % 2 ? 7 : -7], cr: [1, i % 2 ? 9 : -9, i % 2 ? 122 : 108, 12, 150 + i * 46, i % 2 ? 14 : -10] }, i ? 's' : undefined]),
+  rise: [[0, { ...HEAP, cr: [1, 0, 112, 6, 0, 0] }], [0.32, { ...HEAP, rt: [0, 0, -132], cr: [1, 0, 96, 6, 60, 0], ht: [1.7] }, 'o'], [0.38, { tr: [36, -6, 0], hd: [-14, 0, 0], dr: [-84, 116, -20], ky: [48, 100, 118, 0, 44, 0], rt: [3, 6, -56], cr: [1, 0, 180, 12, 90, 0], ht: [1.6] }, 'l'], [0.45, { tr: [0, 6, 0], hd: [2, 0, 0], dr: [-100, 160, 0], ky: [58, 216, 92, 0, -48, 0], rt: [0, 0, 44], cr: [1, 0, 300, 6, 180, 0], ht: [1.6] }, 'l'], [0.54, { tr: [-26, 14, 0], hd: [12, -6, 0], dr: [-114, 192, 12], ky: [66, 260, -10, 4, -138, 0], rt: [-3, 0, 96], cr: [1, 0, 344, 4, 270, 0], ht: [1.5] }, 'o'], [0.72, { tr: [-20, 20, 0], hd: [10, -10, 0], dr: [-104, 176, 22], ky: [76, 240, -20, 40, -110, 0], rt: [-2, 0, 78], cr: [0, 0, 262, 4, 360, 0], ht: [1.2] }]],
   crownR: crown(1), crownL: crown(-1),
   // up under the roof of his own hall with his arms out, and the light goes out of him in handfuls
   lights: [[0, {}], [0.6, { tr: [-14, 0, 0], hd: [12, 0, 0], dr: [-112, 210, 12], ky: [108, 206, 14, 28, -72, 0], rt: [-2, 0, 104], ht: [1.5] }, 's'], ...Array.from({ length: 7 }, (_, i) => [[0.9 + i * 0.4, { tr: [-17, 0, 0], hd: [16, 0, 0], dr: [-114, 214, 8], ky: [110, 210, 10, 28, -74, 0], rt: [-3, -6, 108], ht: [1.75] }, 'i'], [1.0 + i * 0.4, { tr: [-6, 0, 0], hd: [10, 0, 0], dr: [-112, 206, 20], ky: [108, 202, 22, 28, -68, 0], rt: [-1, 8, 104], ht: [1.05] }, 'o']]).flat(), [3.7, { tr: [-8, 0, 0], hd: [6, 0, 0], dr: [-108, 196, 22], ky: [104, 194, 24, 28, -70, 0], rt: [-1, 0, 90] }], [4.2, {}]],
@@ -43,10 +45,11 @@ const HK = {
   // spent: hung on the sceptre with everything showing
   stuck: [[0, { tr: [20, 0, 0], hd: [10, 0, 0], dr: [-60, 110, 40], ky: [64, 118, 74, 0, -80, 0], rt: [2, 0, 14], ht: [1.2] }], [0.4, { tr: [40, 0, 7], hd: [22, 0, 10], dr: [-54, 104, 52], ky: [60, 100, 92, 0, -78, 0], rt: [2, 0, 0], ht: [1.45] }, 'o'], [99, { tr: [40, 0, 7], hd: [22, 0, 10], dr: [-54, 104, 52], ky: [60, 100, 92, 0, -78, 0], rt: [2, 0, 0], ht: [1.45] }]],
 };
+{ const O = 0.52, W = HK.swing.filter(([t]) => t >= 0.4 && t <= 1.08); HK.rise.push(...W.map(([t, c, e]) => [t + O, c, e]), [2.1, {}]); }   // and straight into the first cut of the swing
 const _e = new THREE.Euler(), _t = new THREE.Matrix4(), _h = new THREE.Matrix4(), _p = V3(), _p2 = V3(), _s = V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), HOME = {};
 const rest = (P) => HOME[P.role] || (HOME[P.role] = V3(P.rest[0], P.rest[1], P.rz || 0));
 export const KING = {
-  A: HK, arm: [46, 58], hand: [0, 0, 0], tip: [152, 60], free: (n) => n !== 'whirl', swing: { strike: [0.84, 1.03], swing: [0.56, 1.42], whirl: [0.66, 2.7], glide: [0, 2] },
+  A: HK, arm: [46, 58], hand: [0, 0, 0], tip: [152, 60], free: (n) => n !== 'whirl', swing: { strike: [0.84, 1.03], swing: [0.56, 1.42], whirl: [0.66, 2.7], rise: [0.34, 1.6] },
   S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-62, 114, 30], ky: GRIP, rt: [0, 0, 26], cr: [0, 0, 262, 4, 0, 0], ht: [1] },
   // at rest he hangs and stirs; going, he leans into it and the arms come after
   base(c, S, B) {
@@ -96,17 +99,19 @@ export const KING_MOVES = {
     const w = flat(C.To); S.d.lerp(w, Math.min(1, dt * 2.6)); S.d = flat(S.d); stride(E, S.d, 430 + 70 * (E.phase || 1)); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.6; G.audio.playAt('S_SwingBig', E.pos, 0.9, 1.1); } if (Math.random() < dt * 30) G.fx.dust(E.feet().add(V3(frandRange(-150, 150), 10, frandRange(-150, 150))), [0.6, 0.54, 0.45], 80);
     for (const P of near(E)) { if (S.at.get(P) > T) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, r = Math.hypot(dx, dz); if (r < 395 && P.pos.y - 90 < E.feet().y + 380) { S.at.set(P, T + 0.75); shove(E, P, 0.75, V3(dx / (r || 1), 0, dz / (r || 1)), 900); } }
   },
-  // straight through you, sceptre first; again; and in the end once more. Miss with all of them and he has nothing left for a moment
-  KingGlide(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; S.hits = 0; } const t = T - S.st, w0 = S.n ? 0.42 : 0.72;
-    if (!S.go) { E.stop(); E.act = { n: 'glide0', t: S.n ? t + 0.28 : t }; if (!S.set) { S.set = true; G.audio.playAt('S_Energy', E.pos, 0.8, 0.6 + S.n * 0.1); } if (t < w0 - 0.22 || !S.d) { S.d = flat(C.To); E.aimAt = null; } else if (!S.mk) { S.mk = true; E.aimAt = E.pos.clone().addScaledVector(S.d, 2000); for (let i = 0; i < 6; i++) blow(E, E.pos.clone().addScaledVector(S.d, 240 + i * 220), 130, 0.26 + i * 0.09, 0, GOLD); }
-      if (t > w0) { S.go = T; S.who = new Set(); S.last = E.pos.clone(); S.lt = 0; G.audio.playAt('S_Dash', E.pos, 1.3, 0.6); } return; }
-    const q = T - S.go;
-    if (!S.end) { E.act = { n: 'glide', t: q }; stride(E, S.d, 2250 * clamp(0.3 + q / 0.16, 0, 1)); if (Math.random() < dt * 40) G.fx.puff(E.feet().add(V3(0, 60, 0)), [1, 0.62, 0.25], 40, 0.4);
-      for (const P of near(E)) { if (S.who.has(P)) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, f = dx * S.d.x + dz * S.d.z, r = Math.abs(dx * S.d.z - dz * S.d.x); if (f > -90 && f < 400 && r < 135 && P.pos.y < E.pos.y + E.half) { S.who.add(P); S.hits++; shove(E, P, 1, V3(S.d.x * 0.7 + S.d.z * (r ? 0.5 : 0), 0, S.d.z * 0.7 - S.d.x * 0.5), 1000, 460); } }
-      S.lt += dt; let wall = false; if (S.lt > 0.1) { S.lt = 0; const m = E.pos.distanceTo(S.last); S.last.copy(E.pos); wall = m < 60 && q > 0.25; } if (q > 0.62 || wall) { S.end = T; E.bossMoveOverride = 0; E.stop(); S.wall = wall; if (wall) { G.shakeAt(E.pos, 700); G.audio.playAt('S_HitWall', E.pos, 1.1, 0.5); } } return; }
-    const z = T - S.end; E.stop(); E.act = { n: 'glide1', t: z }; if (S.n < ph && !S.wall) { if (z > 0.2) { S.n++; S.st = T; S.go = S.end = S.mk = S.set = null; } return; }
-    if (S.wall || !S.hits) { E.exposedT = S.wall ? 3.4 : 2.5; say(E, S.wall ? 'STUNNED' : 'OFF BALANCE'); C.done(); } else if (z > 0.8) C.done();
+  // (NOTES 460) he lets the robes drop. They come over the floor after you, the crown riding on them, and he is up out of them under your feet with the
+  // sceptre, and cuts across where you have gone. Later on thorns come up round him as well, and at the last he does it again at once
+  KingFall(E, dt, C, S) {
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st, arc = (d, from, step, at) => { const a0 = Math.atan2(d.x, d.z), gid = nextGid(); for (let i = 0; i < 7; i++) { const a = a0 + from + i * step; blow(E, E.pos.clone().add(V3(Math.sin(a) * 340, 0, Math.cos(a) * 340)), 160, at + i * 0.026, 0.85, AMBER, gid); } };
+    if (!S.go) { E.stop(); E.act = { n: 'sink', t }; if (!S.on) { S.on = true; E.aimAt = null; S.d = flat(C.To); G.audio.playAt('S_Unfit', E.pos, 1.1, 0.6); G.audio.playAt('S_Energy', E.pos, 0.8, 0.5); } if (t > 0.42 && !S.th) { S.th = true; G.audio.playAt('S_Slam', E.pos, 0.7, 1.1); G.fx.dust(E.feet(), [0.6, 0.54, 0.45], 240); } if (t > 0.56) { S.go = T; S.d = flat(C.To); } return; }
+    if (!S.up) {
+      const q = T - S.go, w = flat(C.To), r = Math.hypot(C.To.x, C.To.z); S.d.lerp(w, Math.min(1, dt * (5 + ph))); S.d = flat(S.d); E.act = { n: 'slide', t: q }; stride(E, S.d, (1250 + 130 * ph) * clamp(0.35 + q / 0.2, 0, 1)); if (Math.random() < dt * 34) G.fx.dust(E.feet().add(V3(frandRange(-90, 90), 8, frandRange(-90, 90))), [0.6, 0.54, 0.45], 70); if (Math.random() < dt * 26) G.fx.puff(E.feet().add(V3(frandRange(-60, 60), 50, frandRange(-60, 60))), LIGHT, 30, 0.5); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.24; G.audio.playAt('S_Dash', E.pos, 0.5, 0.6); }
+      if (r < 190 || q > 1.35) { S.up = T; E.stop(); S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1500); const g2 = nextGid(); blow(E, E.pos, 320, 0.44, 1.05, AMBER, nextGid()); if (ph > 1) for (let i = 0; i < 6; i++) thorns(E, E.pos, turned(S.d, (i + 0.5) / 6 * PI * 2), 430, ph > 2 ? 5 : 4, 0.6, g2, 0.7); G.audio.playAt('S_Attack', E.pos, 1, 0.8); }
+      return;
+    }
+    const z = T - S.up; E.act = { n: 'rise', t: z }; if (!S.a && z > 0.42) { S.a = true; G.audio.playAt('S_SwingBig', E.pos, 1.3, 0.75); G.audio.playAt('S_Fit', E.pos, 0.8, 0.8); G.shakeAt(E.pos, 700); G.fx.dust(E.feet(), [0.6, 0.54, 0.45], 330); }
+    if (!S.b && z > 0.78) { S.b = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); arc(S.d, 1.2, -0.4, 0.38); } if (z > 1.02 && z < 1.32) stride(E, S.d, 900); else E.stop(); if (!S.c && z > 1.12) { S.c = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.95); }
+    if (ph > 2 && S.n < 1 && z > 1.62) { S.n++; S.st = T; S.go = S.up = S.on = S.th = S.a = S.b = S.c = null; return; } if (z > 2.0) C.done();
   },
   // the crown, out along the floor and home round one side. While it is gone there is nothing on his head
   KingCrown(E, dt, C, S) {
@@ -138,13 +143,13 @@ export const KING_MOVES = {
   },
 };
 export function kingPick(E, dist, ph, kids, add) {
-  const close = dist < 560, far = dist > 1050; add('KingSwing', close ? 3.2 : far ? 0 : 0.8); add('KingWhirl', close ? 2.2 : far ? 0.4 : 1.4); add('KingStrike', far ? 1.6 : close ? 1 : 2.4); add('KingGlide', far ? 3 : close ? 0.8 : 2.2); add('KingCrown', dist > 420 && dist < 1500 ? 2.4 : 0.5); add('KingCall', kids < 9 && !(E.knockAt > E.game.time) ? 1.8 : 0); if (ph > 1) { add('KingLights', close ? 0.8 : 2.4); add('KingDrop', 2); }
+  const close = dist < 560, far = dist > 1050; add('KingSwing', close ? 3.2 : far ? 0 : 0.8); add('KingWhirl', close ? 2.2 : far ? 0.4 : 1.4); add('KingStrike', far ? 1.6 : close ? 1 : 2.4); add('KingFall', far ? 3.2 : close ? 1 : 2.4); add('KingCrown', dist > 420 && dist < 1500 ? 2.4 : 0.5); add('KingCall', kids < 9 && !(E.knockAt > E.game.time) ? 1.8 : 0); if (ph > 1) { add('KingLights', close ? 0.8 : 2.4); add('KingDrop', 2); }
 }
-// what of a hit is felt: not much of what goes into the robes. (Winded, or with his crown off, all of it is.)
+// what of a hit is felt: not all of what goes into the robes. (With his crown off, it is.)
 export function hollowHit(E, dmg, dir, role) {
   if (role === 'Heart') { if (!(E.xHeart > E.game.time)) { E.xHeart = E.game.time + 1.2; say(E, 'THE HEART', [1, 0.8, 0.35]); } return dmg * 1.6; }
   if (E.exposedT > 0 || bareHead(E)) return dmg * 1.1; if (role === 'Head') return dmg; if (!role) return dmg * 0.8;
-  if (!(E.xSay > E.game.time)) { E.xSay = E.game.time + 2.2; say(E, 'ONLY CLOTH', [0.78, 0.76, 0.74]); } return dmg * 0.65;
+  if (!(E.xSay > E.game.time)) { E.xSay = E.game.time + 2.2; say(E, 'ARMORED', [0.78, 0.76, 0.74]); } return dmg * 0.72;
 }
 // the light in him, seen from across the hall; every screen, every frame (ownTick)
 export function kingGlow(E, dt) {
