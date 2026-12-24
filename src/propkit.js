@@ -81,10 +81,10 @@ export class Geo {
   }
   // a rounded block (superellipsoid): half sizes hx, hy, hz; e how square (2 a ball, 6 a cushion, 10 a block with soft
   // edges); warp(x, y, z, nx, ny, nz) -> [x, y, z] dents and puffs it; c a colour or c(x, y, z)
-  blob(cx, cy, cz, hx, hy, hz, c, { e = 2, nu = 20, nv = 12, warp = null } = {}) {
+  blob(cx, cy, cz, hx, hy, hz, c, { e = 2, nu = 20, nv = 12, warp = null, leaf = null } = {}) {
     // (NOTES 364) a big soft green lump is a tree's crown, a bush or a hedge: its corners are marked as leaves
-    if (e <= 3 && Math.max(hx, hy, hz) > 34 && Math.min(hx, hy, hz) > 14) { const q = typeof c === 'function' ? c(0.7, 0.1, 0.1) : c, r = (q >> 16) & 255, g = (q >> 8) & 255, b = q & 255;
-      if (g > r * 1.12 && g > b * 1.25 && g > 50) { const from = this.n, n = nu * (nv + 1), K = this.kind || (this.kind = []); while (K.length < from) K.push(0); for (let i = 0; i < n; i++) K[from + i] = 1; } }
+    if (leaf !== false && e <= 3 && Math.max(hx, hy, hz) > 34 && Math.min(hx, hy, hz) > 14) { const q = typeof c === 'function' ? c(0.7, 0.1, 0.1) : c, r = (q >> 16) & 255, g = (q >> 8) & 255, b = q & 255;
+      if (leaf || (g > r * 1.12 && g > b * 1.25 && g > 50)) { const from = this.n, n = nu * (nv + 1), K = this.kind || (this.kind = []); while (K.length < from) K.push(0); for (let i = 0; i < n; i++) K[from + i] = 1; } }
     const sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), p = 2 / e;
     return this.surf((u, v) => {
       const th = u * Math.PI * 2, ph = -Math.PI / 2 + v * Math.PI, cp = Math.cos(ph);

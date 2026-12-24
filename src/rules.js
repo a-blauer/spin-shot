@@ -124,7 +124,7 @@ export class LevelRule {
   chips(at, n, cols, spd = 420, sz = 22) { const fx = this.g.fx, gy = fx.groundY(at, 600), y = gy > -1e8 ? gy : at.y - 60; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, c = cols[i % cols.length], s = sz * rnd(0.5, 1.3); fx.add({ pos: at.clone().add(V3(rnd(-40, 40), rnd(-20, 40), rnd(-40, 40))), vel: V3(Math.cos(a) * spd * rnd(0.3, 1), spd * rnd(0.6, 1.5), Math.sin(a) * spd * rnd(0.3, 1)), gravity: 1500, life: rnd(0.9, 1.6), size0: s, size1: s * 0.8, rot: Math.random() * 360, rotVel: rnd(-600, 600), groundY: y + 4, bounce: 0.3, c0: [c[0], c[1], c[2], 1], fadeOut: 0.3, tex: 'FX_Disc' }); } }
   loud(name, at, vol = 1, pitch = 1) { this.g.audio.playAt(name, at, vol, pitch, 0.06); }
   // a thing in the way for a while: a body, and its place on the walking grid. Gives back how to take it away
-  block(x, y, hx, hy, h) { const g = this.g, d = this.solid(x, y, hx, hy, h); g.navBlockBox3(d.box, 1); let up = true; return () => { if (!up) return; up = false; d.enabled = false; g.navBlockBox3(d.box, -1); }; }
+  block(x, y, hx, hy, h) { const g = this.g, d = this.solid(x, y, hx, hy, h); g.navBlockBox3(d.box, 1); let up = true; const f = () => { if (!up) return; up = false; d.enabled = false; g.navBlockBox3(d.box, -1); }; (this.off = this.off || []).push(f); return f; }   // (and it goes when the level does)
 
   tick(dt) {
     this.t += dt; this.pt += dt;

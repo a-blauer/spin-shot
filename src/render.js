@@ -98,9 +98,9 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, own = false } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
@@ -110,7 +110,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ; varying float vGr;
-      #if defined(LX_CLOTH) || defined(LX_HIDE)
+      #if defined(LX_CLOTH) || defined(LX_HIDE) || defined(LX_LEAFM) || defined(LX_LEAFM)
         varying vec3 vP;
       #endif
       #ifdef LX_HIDE
@@ -128,7 +128,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           vGr = 1.0;
         #endif
         vec4 p = vec4(position, 1.0); vJ = 0.5;
-        #ifdef LX_CLOTH
+        #if defined(LX_CLOTH) || defined(LX_LEAFM)
           vP = position;
         #endif
         #ifdef LX_HIDE
@@ -206,6 +206,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return smoothstep(0.2, 0.8, lit);
       }
       uniform vec4 uSurf; uniform vec3 uBlCap; uniform vec3 uBlFlesh; uniform vec3 uBlGlow; varying float vJ;
+      #ifdef LX_LEAFM
+        varying vec3 vP;
+      #endif
       #if defined(LX_CLOTH) || defined(LX_HIDE)
       uniform highp sampler3D uRnd; varying vec3 vP;
       #ifdef LX_HIDE
@@ -241,7 +244,12 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         vec3 blightGlow = vec3(0.0), nBend = vec3(0.0); float eyeD = distance(vW, cameraPosition), gloss = 0.0;
         #ifdef LX_LEAF   // (NOTES 364) a crown is leaves, not a green balloon: dabs of leaf each its own shade, dark between, ragged at the outline
         if (vKind > 0.5 && vKind < 1.5) {
-          float near = 1.0 - smoothstep(2600.0, 5200.0, eyeD); if (near > 0.0) { vec2 lf = scell(vW * vec3(0.034, 0.042, 0.034));
+          #ifdef LX_LEAFM   // (NOTES 456) a crown that walks about takes its leaves with it
+            vec3 lW = vP;
+          #else
+            vec3 lW = vW;
+          #endif
+          float near = 1.0 - smoothstep(2600.0, 5200.0, eyeD); if (near > 0.0) { vec2 lf = scell(lW * vec3(0.034, 0.042, 0.034));
           float gap = smoothstep(0.42, 0.72, lf.x); float r = abs(dot(normalize(vN), normalize(cameraPosition - vW)));
           if (r < 0.36 * near * smoothstep(0.3, 0.62, lf.x) + 0.05 * near) discard;
           col *= mix(1.0, (0.84 + 0.34 * lf.y) * (1.0 - 0.3 * gap), (0.35 + 0.65 * near) * mix(0.45, 1.0, uArt.y));
@@ -249,9 +257,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           nBend = (vec3(sh31(vec3(lf.y, 1.7, 4.1)), sh31(vec3(lf.y, 7.3, 2.2)), sh31(vec3(lf.y, 3.9, 9.4))) - 0.5) * 0.9 * near; }   // each leaf catches the sun its own way
           else col *= 0.9;
           float mid = smoothstep(1700.0, 3600.0, eyeD) * (1.0 - smoothstep(9000.0, 16000.0, eyeD)); if (mid > 0.0) {   // (NOTES 372) far crowns: the same, in whole sprays of leaf, so a wood across the valley is not a row of smooth lumps
-            vec2 lb = scell(vW * vec3(0.0105, 0.0135, 0.0105)); float r2 = abs(dot(normalize(vN), normalize(cameraPosition - vW))); if (r2 < 0.3 * mid * smoothstep(0.34, 0.66, lb.x)) discard;
+            vec2 lb = scell(lW * vec3(0.0105, 0.0135, 0.0105)); float r2 = abs(dot(normalize(vN), normalize(cameraPosition - vW))); if (r2 < 0.3 * mid * smoothstep(0.34, 0.66, lb.x)) discard;
             col *= mix(1.0, (0.84 + 0.36 * lb.y) * (1.0 - 0.26 * smoothstep(0.42, 0.74, lb.x)), mid); nBend += (vec3(sh31(vec3(lb.y, 1.7, 4.1)), sh31(vec3(lb.y, 7.3, 2.2)), sh31(vec3(lb.y, 3.9, 9.4))) - 0.5) * 0.8 * mid; }
-          col *= 0.86 + 0.28 * svn(vW * 0.011 + 3.7);   // whole boughs a step lighter or darker
+          col *= 0.86 + 0.28 * svn(lW * 0.011 + 3.7);   // whole boughs a step lighter or darker
         }
         #endif
         #ifdef LX_WATER   // slow bands of ripple, the sky in it at a low angle, glints toward the sun, a pale line where it meets the bank

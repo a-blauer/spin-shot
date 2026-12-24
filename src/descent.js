@@ -215,7 +215,7 @@ export class Descent {
     for (const q of S.ammoMore || []) this.station('AmmoCrate', q[0], q[1], q[2], 0, -1, 'Ammo');   // (NOTES 455) a wide court has one on each side of it
     // (NOTES 216) a second ammo box at the far end, by the way out
     if (LEVELS && !raidRoom) g.navRebuild(P.pos);   // the walking field from where you now stand, so 'can be reached' is true of this level
-    if (LEVELS && !raidRoom && S.exit) { const at = this.spotNear(S.exit[0], S.exit[1], [420, 560, 700, 320], (x, y) => -Math.hypot(x - A.c[0], y - A.c[1])); if (at && Math.hypot(at[0] - S.ammo[0], at[1] - S.ammo[1]) > 1500) this.station('AmmoCrate', at[0], at[1], Math.atan2(A.c[0] - at[0], A.c[1] - at[1]) * 180 / Math.PI, 0, -1, 'Ammo'); }
+    if (LEVELS && !raidRoom && S.ammo2) this.station('AmmoCrate', S.ammo2[0], S.ammo2[1], S.ammo2[2] || 0, 0, -1, 'Ammo'); else if (LEVELS && !raidRoom && S.exit) { const at = this.spotNear(S.exit[0], S.exit[1], [420, 560, 700, 320], (x, y) => -Math.hypot(x - A.c[0], y - A.c[1])); if (at && Math.hypot(at[0] - S.ammo[0], at[1] - S.ammo[1]) > 1500) this.station('AmmoCrate', at[0], at[1], Math.atan2(A.c[0] - at[0], A.c[1] - at[1]) * 180 / Math.PI, 0, -1, 'Ammo'); }
     this.nightmare = false; if (STATUES && LEVELS && this.host && this.level && !raidRoom) this.statue();   // (NOTES 216, 376) the Nightmare statue stands on every level, cleared before or not, by the way in
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)

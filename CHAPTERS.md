@@ -17,7 +17,12 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 3. The Lower Wards (key wards): castle town in terraces; each ward's banner rises with kills in it; opens the next gate; gnome archers on the walls.
 4. The Keep (key keep): great hall, grand stair, gallery, throne terrace. Boss: THE HOLLOW KING.
 5. Behemoth THE KEEPBREAKER: new root giant wearing the castle's tower on its back. Fought on the ramparts.
-## Chapter 2: The Wildwood (region 1, Mirecap): a dark road where the lantern burns on kills; the pike's river (keep the pike, NOTES 445); the rangers' village in the trees; inside the giant oak. Behemoth: the Graft Sisters.
+## Chapter 2: The Wildwood (region 1, Mirecap). The roots that took the castle came out of here: follow them in, from afternoon into night. Both Sisters' work is everywhere (Bloom's overgrowth, Wither's rot)
+6. The Sleeping Wood (key wood) DONE (NOTES 456): three walking trees pegged down by briars; kills snap them; the oak holds up the bridge, the birch tears the gate, the willow opens the way out. No boss.
+7. The drowned wood, dusk: the Blight has dammed the river and drowned a village; the horde mends the dam, so the more you kill the lower the water gets: roofs, then windows, then streets. The old pike is still in it (NOTES 445). Boss from scratch: Grandfather Toad; the pike has him in the end.
+8. The rangers' village in the treetops, night: platforms, bridges, lanterns.
+9. Inside the great hollow oak: amber light, sap; cut the Sisters' grafts. Boss from scratch: the Grafted Stag (half blossom, half dead wood and bone).
+10. Behemoth: the Graft Sisters, remodelled from scratch, in the moonlit crown of the great oak, half in bloom, half dead.
 ## Chapter 3: The Works (region 2, Rustcap): along a moving train; the town; the brewery; the foundry. Behemoth: the Hive Mind (as an engine-brain).
 ## Chapter 4: Under the Hill (region 3, Nightshade): the lift down; crystal caves; the old hall; the crypts. Behemoth: the Leviathan in the cistern.
 ## Chapter 5: The Rot (region 4, Char). Behemoth: the Mother Mold, the final boss. Then the Last Stand.

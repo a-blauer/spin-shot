@@ -15,6 +15,7 @@ import { Fight, Sac, glowMat, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein
 import * as G_ from './props_giant.js';
 import * as C from './props_castle.js';
 import { shape } from './propkit.js';
+import { bend, frame, ik } from './limbs.js';
 import { gnome } from './rules_ch1.js';
 import { animateCharacter } from './character.js';
 
@@ -352,13 +353,6 @@ export class Keepbreaker extends Fight {
       { const F = this.fallen, u = ss(seg(t, 3.1, 4.0)), [x, y] = this.loc(F.p), to = this.w(x, y, 395), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.B.a + 0.2, 0.07)); F.o.position.copy(F.p).lerp(to, ein(u, 1.6)); F.o.quaternion.copy(F.q).slerp(q, u); if (u >= 1 && !this.d3) { this.d3 = true; this.thud(x, y, 700, STONEC, 1.2); } } } }
 }
 const setTimeoutSafe = (F, t, fn) => F.bit(t, null, (b) => { if (b.t >= t - 0.001 && !b.go) { b.go = true; fn(); } });
-// the way a limb bends: from the line between its ends out to its middle joint
-const bend = (a, m, b) => { const d = b.clone().sub(a).normalize(), v = m.clone().sub(a); return v.addScaledVector(d, -v.dot(d)).normalize(); };
-// a bone's own frame: along it is y, and ref is kept on its z side
-const _X = V3(), _Y = V3(), _Z = V3();
-function frame(m, p0, p1, ref) { _Y.copy(p1).sub(p0).normalize(); _Z.copy(ref).addScaledVector(_Y, -ref.dot(_Y)); if (_Z.lengthSq() < 1e-6) _Z.set(_Y.y, _Y.z, _Y.x).addScaledVector(_Y, -(_Y.y * _Y.x + _Y.z * _Y.y + _Y.x * _Y.z)); _Z.normalize(); _X.crossVectors(_Y, _Z); m.makeBasis(_X, _Y, _Z).setPosition(p0); return m; }
-// two bones from s to t: where the joint is, where the end gets to, and which way it bends
-function ik(s, t, a, b, pole) { const d = t.clone().sub(s), L = clamp(d.length(), Math.abs(a - b) + 10, a + b - 8); d.normalize(); const n = pole.clone().addScaledVector(d, -pole.dot(d)); if (n.lengthSq() < 1e-4) n.set(d.y, d.z, d.x).addScaledVector(d, -(d.y * d.x + d.z * d.y + d.x * d.z)); n.normalize(); const c = (a * a + L * L - b * b) / (2 * a * L), q = Math.sqrt(Math.max(0, 1 - c * c)); return [s.clone().addScaledVector(d, a * c).addScaledVector(n, a * q), s.clone().addScaledVector(d, L), n]; }
 // what is left of the root it was torn out by: the handle of the club
 const G_shapeRoot = shape((G) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; G.tube([[Math.cos(a) * 60, Math.sin(a) * 60, -520], [Math.cos(a + 0.6) * 120, Math.sin(a + 0.6) * 120, -200], [Math.cos(a + 1.2) * 130, Math.sin(a + 1.2) * 130, 120], [Math.cos(a + 1.8) * 260, Math.sin(a + 1.8) * 260, 420], [Math.cos(a + 2.1) * 560, Math.sin(a + 2.1) * 560, 640], [Math.cos(a + 2.3) * 640, Math.sin(a + 2.3) * 640, 860]], (t) => 92 * (1 - t * 0.55), (t, u) => (Math.sin(u * 3 + t * 15) > 0.2 ? C.CC.rootL : C.CC.root), { S: 7, M: 20 }); } });
 void RED; void GOLD; void glowMat;

@@ -97,9 +97,9 @@ export class Paint {
   // a stroke along a line; rag: how far its width wanders; from, to: how far along it
   stroke(L, w, c, a = 1, { off = 0, rag = 0, from = 0, to = L.L, step = 46 } = {}) { const g = this.g, A = [], B = [], p = this.r() * 9; for (let s = from; ; s = Math.min(to, s + step)) { const [x, y, ux, uy] = L.at(s), k = 1 + rag * (Math.sin(s * 0.011 + p) * 0.5 + Math.sin(s * 0.027 - p) * 0.35 + Math.sin(s * 0.061 + p * 2) * 0.25), k2 = 1 + rag * (Math.sin(s * 0.013 - p) * 0.5 + Math.sin(s * 0.031 + p) * 0.35 + Math.sin(s * 0.057) * 0.25); A.push([x - uy * (off - w / 2 * k), y + ux * (off - w / 2 * k)]); B.push([x - uy * (off + w / 2 * k2), y + ux * (off + w / 2 * k2)]); if (s >= to) break; } this.poly([...A, ...B.reverse()], c, a); void g; }
   // a country road: verge, bed, a paler crown, two ruts, stones along the edge
-  road(L, w, { bed = 0x9c7c54, dark = 0x7e6242, pale = 0xb4946a, verge = 0x8a9a52, stone = 0xa8a294, from = 0, to = L.L } = {}) {
+  road(L, w, { bed = 0x9c7c54, dark = 0x7e6242, pale = 0xb4946a, verge = 0x8a9a52, stone = 0xa8a294, from = 0, to = L.L, ruts = true } = {}) {
     this.stroke(L, w * 1.5, verge, 0.55, { rag: 0.3, from, to }); this.stroke(L, w * 1.1, dark, 1, { rag: 0.16, from, to }); this.stroke(L, w, bed, 1, { rag: 0.12, from, to }); this.stroke(L, w * 0.34, pale, 0.75, { rag: 0.4, from, to });
-    for (const o of [-0.23, 0.23]) { this.stroke(L, w * 0.085, dark, 0.8, { off: o * w, rag: 0.7, from, to }); this.stroke(L, w * 0.03, mixc(dark, 0x2a1c10, 0.45), 0.7, { off: o * w + w * 0.012, rag: 0.9, from, to }); }
+    if (ruts) for (const o of [-0.23, 0.23]) { this.stroke(L, w * 0.085, dark, 0.8, { off: o * w, rag: 0.7, from, to }); this.stroke(L, w * 0.03, mixc(dark, 0x2a1c10, 0.45), 0.7, { off: o * w + w * 0.012, rag: 0.9, from, to }); }
     for (let s = from; s < to; s += this.rr(50, 150)) { const [x, y, ux, uy] = L.at(s), e = (this.r() < 0.5 ? -1 : 1) * w * this.rr(0.46, 0.56); this.blot(x - uy * e, y + ux * e, this.rr(9, 20), mixc(stone, dark, this.r() * 0.4), 1, 0.75, this.rr(0, 3), 0.12); }
     for (let s = from; s < to; s += 90) { const [x, y, ux, uy] = L.at(s), e = this.rr(-0.4, 0.4) * w; this.blot(x - uy * e, y + ux * e, this.rr(24, 70), this.pick([dark, pale]), 0.32, 0.5, Math.atan2(uy, ux)); } }
   // setts: rows of cut stone across a line, joints dark, each its own shade

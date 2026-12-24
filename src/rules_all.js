@@ -5,3 +5,4 @@ import './rules_works.js';
 import './rules_deep.js';
 export { makeRule } from './rules.js';
 import './rules_ch1.js';
+import './rules_ch2.js';

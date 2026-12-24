@@ -1,0 +1,3 @@
+import json,sys
+PRE="~VM(false);NOE();F(1);await new Promise(r=>setTimeout(r,3000));F(0.3);window.C=(x,y,z,tx,ty,tz)=>{const P=g.player,a=R.abs(x,y,z),t=R.abs(tx,ty,tz);P.pos.copy(a);P.vel.set(0,0,0);const dx=t.x-a.x,dy=t.y-a.y-60,dz=t.z-a.z;P.yaw=Math.atan2(-dx,-dz);P.pitch=Math.atan2(dy,Math.hypot(dx,dz));P.updateCamera(0.016);window.__hold=[P.pos.clone(),P.yaw,P.pitch];};window.ST=(t)=>{let n=Math.round(t*60);while(n-->0){__sim(1,{});K();}g.hud.bossIntro=null;g.hud.roundBanner=null;};window.HD=()=>{const v=g.vm;for(const k of Object.keys(v||{}))if(v[k]&&v[k].isObject3D)v[k].visible=false;};HD();window.UP=(q,f)=>{R.fr=q;let n=0;while(n++<f*60)__sim(1,{});};"
+def film(out,steps): json.dump([PRE]+steps,open(out,'w'))
