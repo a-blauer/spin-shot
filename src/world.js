@@ -1014,7 +1014,7 @@ export class World {
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
         { let big = 0; if (!geo.boundingSphere) geo.computeBoundingSphere(); for (const it of list) { const e = it.m.elements; big = Math.max(big, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); } mesh.userData.far = 1200 + big * geo.boundingSphere.radius * 230; }   // past this its biggest piece is a few dots
-        if (chunk >= 0) { mesh.userData.chunk = chunk; (this.chunkMeshes = this.chunkMeshes || []).push(mesh); }
+        mesh.userData.glows = !!glow;   /* (guard.js) */ if (chunk >= 0) { mesh.userData.chunk = chunk; (this.chunkMeshes = this.chunkMeshes || []).push(mesh); }
         this.scene.add(mesh);
       }
     }

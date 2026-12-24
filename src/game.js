@@ -11,6 +11,7 @@ import { Meta, CP_PER_LV } from './meta.js';
 import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE } from './data.js';
 import { CLASSES } from './classes.js';
 import { Physics } from './physics.js';
+import { Guard } from './guard.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
 import { Fx } from './fx.js';
@@ -76,7 +77,7 @@ export class Game {
     this.env = new Environment(this.scene, this.fx.batches.fx);
     if (this.map.palette) { this.env.palette = this.map.palette; this.env.noSky = !!this.map.noSky; this.env.zone = 0; this.env.cur = this.map.palette(envBase(), 0); }
     if (this.onLoad) await this.onLoad(0.15);   // (NOTES 206) the loading bar moves between the heavy steps
-    this.world = new World(this.scene, this);
+    this.world = new World(this.scene, this); this.guard = new Guard(this);
     this.world.build();
     if (this.onLoad) await this.onLoad(0.75);
     this.projectiles = new Projectiles(this, this.scene);
@@ -883,6 +884,7 @@ export class Game {
     this.tips(dt);
     if (this.pings) { for (const p of this.pings) p.t += dt; this.pings = this.pings.filter((p) => p.t < 7); }
     if (!this.net.active && this.player.input && this.player.input.ping && !this.player.dead && !this.player.inMenu()) this.ping();
+    this.guard.bodies(dt);   // (NOTES 463)
     if (this.net.role !== 'client') { this.separate(dt); this.unstick(dt); this.tickStragglers(dt); }
     this.enemies = this.enemies.filter((E) => !E.remove);
     this.projectiles.update(dt);
@@ -975,11 +977,11 @@ export class Game {
     const probe = V3(0, 0, 0);
     for (const E of L) {
       if (!E.sepX && !E.sepZ) continue;
-      if (E.rootT > this.time && !E.isBoss) { E.sepX = 0; E.sepZ = 0; continue; }   // tied: the crowd does not shove it
-      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ); if (this.terr && (this.terr.decks || this.terr.airy) && E.ai !== 'Flyer' && !this.navFree(...this.cellOf(probe.x, probe.z))) { E.sepX = 0; E.sepZ = 0; continue; }   // (NOTES 458) the crowd does not push its own off the edge
+      if (E.rootT > this.time && !E.isBoss) { E.sepX = 0; E.sepZ = 0; E.pennedT = this.time + 0.15; continue; }   // tied: the crowd does not shove it
+      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ); if (this.terr && (this.terr.decks || this.terr.airy) && E.ai !== 'Flyer' && !this.navFree(...this.cellOf(probe.x, probe.z))) { E.sepX = 0; E.sepZ = 0; E.pennedT = this.time + 0.15; continue; }   // (NOTES 458) the crowd does not push its own off the edge
       // on open floor (no blocked walking cell round where it would end up) the wall probe is skipped: with a big horde
       // nearly everyone is shoved every frame and the probes were most of the cost
-      if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; }
+      if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; } else E.pennedT = this.time + 0.15;
       E.sepX = 0; E.sepZ = 0;
     }
   }
@@ -1028,19 +1030,22 @@ export class Game {
     } else {
       for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) pair(L[i], L[j]);
     }
+    let psx = 0, psz = 0;
     for (let i = 0; i < L.length; i++) {
       const A = L[i];
       // player vs enemy: enemies can't stand inside you
       const P = this.player;
       if (P.dead || A.airUp) continue;   // (airUp: over your head, or going through you)
-      const dx = P.pos.x - A.pos.x, dz = P.pos.z - A.pos.z, rr = 38 + A.radius;
+      const dx = P.pos.x - A.pos.x, dz = P.pos.z - A.pos.z, rr = Math.max(38 + A.radius, A.faceR || 0);   // (NOTES 463) faceR: the room its own shape needs from your eyes
       if (Math.abs(P.pos.y - A.pos.y) > 90 + A.half - 10) continue;
       const d2 = dx * dx + dz * dz;
       if (d2 >= rr * rr || d2 < 1e-4) continue;
-      const d = Math.sqrt(d2), pen = rr - d, nx = dx / d, nz = dz / d;
-      A.sepX = (A.sepX || 0) - nx * pen * 0.7; A.sepZ = (A.sepZ || 0) - nz * pen * 0.7;
-      if (P.dashT <= 0) { P.pos.x += nx * pen * 0.3; P.pos.z += nz * pen * 0.3; }
+      const d = Math.sqrt(d2), pen = Math.max(0, 38 + A.radius - d), more = rr - d - pen, nx = dx / d, nz = dz / d;   // more: what its head and arms need besides. It is the creature that makes that room, not you
+      A.sepX = (A.sepX || 0) - nx * (pen * 0.7 + more); A.sepZ = (A.sepZ || 0) - nz * (pen * 0.7 + more);
+      if (P.dashT <= 0) { const q = pen * 0.3 + (A.pennedT > this.time ? (pen + more) * 0.25 : 0); psx += nx * q; psz += nz * q; }
     }
+    // (NOTES 463) a crowd moves you along the ground, never into or through what stands there
+    if (psx || psz) { const l = Math.hypot(psx, psz), k = Math.min(1, 1500 * dt / l) / Math.max(dt, 1e-3); this.phys.moveCapsule(this.player.pos, V3(psx * k, 0, psz * k), dt, 38, 90, {}); }
   }
 
   render() {

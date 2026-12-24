@@ -143,7 +143,7 @@ function material(atlas) {
         vec3 base = vSide > 1.5 ? t.rgb : mix(vCol, t.rgb, smoothstep(0.3, 0.6, t.a) * (1.0 - step(0.5, vSide)));
         // right up against the eye it thins out to nothing instead of filling the view (a solid body can be stood inside; a cut-out could not)
         float dist = distance(vW, cameraPosition);
-        if (dist < 95.0) { float keep = smoothstep(38.0, 95.0, dist); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }
+        if (dist < 32.0) { float keep = smoothstep(12.0, 32.0, dist); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         // two bands of light, as on everything else, held closer together so the painted colours stay the painted colours
         float ndl = dot(n, sunDir), band = smoothstep(-0.05, 0.1, ndl);
@@ -398,16 +398,17 @@ export class Body3D extends Puppet {
     for (let i = 0; i < this.parts.length; i++) {
       const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue;
       if (!K.slices) K.slices = sliceBoxes(K.geo);
+      if (!K.round) { const B = new THREE.Box3(); for (const b of K.slices) for (const c of b.c) B.expandByPoint(c); K.round = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => new THREE.Vector3(q & 1 ? B.max.x : B.min.x, q & 2 ? B.max.y : B.min.y, q & 4 ? B.max.z : B.min.z)); }   // (NOTES 463) the bound goes by the part's own box: a tenth of the work
       const M = (this._hm || (this._hm = []))[i] || (this._hm[i] = new THREE.Matrix4()), I = (this._hi || (this._hi = []))[i] || (this._hi[i] = new THREE.Matrix4());
       this.partMatrix(P, M); M.premultiply(_root); I.copy(M).invert();
       const sc = Math.cbrt(Math.abs(M.determinant())) || 1, J = K.joint, an = J ? this.flex(P) : 0;
       if (Math.abs(an) > 0.04) {   // (NOTES 365) bent at its joint: the boxes past the joint are hit where the bend has put them
         if (!K.lowed) { K.lowed = true; const cy = Math.cos(J[2]), cz = Math.sin(J[2]); for (const b of K.slices) b.low = ((b.min.y + b.max.y) / 2 - J[0]) * cy + ((b.min.z + b.max.z) / 2 - J[1]) * cz > 0; }
         const j = 100 + i, ML = this._hm[j] || (this._hm[j] = new THREE.Matrix4()), IL = this._hi[j] || (this._hi[j] = new THREE.Matrix4()); _a.makeRotationX(an); const e = _a.elements; e[13] = J[0] - (e[5] * J[0] + e[9] * J[1]); e[14] = J[1] - (e[6] * J[0] + e[10] * J[1]); ML.copy(M).multiply(_a); IL.copy(ML).invert();
-        for (const b of K.slices) for (const c of b.c) { _v.copy(c).applyMatrix4(b.low ? ML : M); r = Math.max(r, Math.hypot(_v.x - this.feet.x, _v.z - this.feet.z)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
+        for (const mm of [M, ML]) for (const c of K.round) { _v.copy(c).applyMatrix4(mm); r = Math.max(r, Math.hypot(_v.x - this.feet.x, _v.z - this.feet.z)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
         hs.push({ role: P.role, M, I, sc, K, low: false }, { role: P.role, M: ML, I: IL, sc, K, low: true }); continue;
       }
-      for (const b of K.slices) { for (const c of b.c) { _v.copy(c).applyMatrix4(M); r = Math.max(r, Math.hypot(_v.x - this.feet.x, _v.z - this.feet.z)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); } }
+      for (const c of K.round) { _v.copy(c).applyMatrix4(M); r = Math.max(r, Math.hypot(_v.x - this.feet.x, _v.z - this.feet.z)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
       hs.push({ role: P.role, M, I, sc, K });
     }
     this._hb = { r, y0, y1 }; return hs;

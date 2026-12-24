@@ -190,7 +190,7 @@ export class Descent {
     if (P.menu) P.closeMenu();
     { const sx = S.spawn[0] + (Math.random() - 0.5) * 300; P.pos.set(sx, 100 + (A.terrain ? A.terrain.H(sx, S.spawn[1]) : 0), S.spawn[1]); } P.vel.set(0, 0, 0); P.pitch = 0; P.yaw = S.yaw; P.invuln = Math.max(P.invuln || 0, 2.5);
     g.zones.forEach((Z, i) => { Z.unlocked = i === A.zone; });
-    if (g.world.showChunk) g.world.showChunk(this.arena);
+    if (g.world.showChunk) g.world.showChunk(this.arena); g.guard.enter(this.arena, A);
     const raidRoom = this.arena === N_ROOMS + 1 || this.isRaid();
     if (this.raid && (!raidRoom || this.raid.arena !== this.arena)) { this.raid.dispose(); this.raid = null; }
     if (this.raid && !raidRoom) { this.raid.dispose(); this.raid = null; }

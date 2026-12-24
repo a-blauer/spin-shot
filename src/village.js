@@ -67,7 +67,7 @@ export class Village {
     g.phase = 'Village'; g.phaseTimer = 0; g.round = 0;
     if (g.descent) { g.descent.wipe(); g.descent.arena = VILLAGE_IDX; g.descent.room = 0; }
     for (const E of g.enemies) E.remove = true; g.hazards.clear();
-    g.world.showChunk(VILLAGE_IDX);
+    g.world.showChunk(VILLAGE_IDX); g.guard.enter(VILLAGE_IDX, this.A);
     g.env.noSky = false;
     for (const p of this.people) p.root.visible = !p.need || Meta.gnomeHome(p.need); for (const I of this.uses) { I.enabled = true; I.group.visible = true; } for (const M of this.signs || []) M.visible = true; if (this.life) this.life.show(true); if (this.rigs) this.rigs.visible = true;
     this.spawn();

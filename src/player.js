@@ -584,7 +584,7 @@ export class Player {
 
   // UE CharacterMovement-style velocity integration
   integrate(dt) {
-    const G = this.game; if (G.carry && G.carry(this, dt)) return;   // (NOTES 458) something has hold of you: an owl, a line you are riding (rules_bough.js)
+    const G = this.game; if (G.carry && G.carry(this, dt)) { G.guard.has = false; return; }   // (NOTES 458) something has hold of you: an owl, a line you are riding (rules_bough.js)
     const accelDir = (this.wallRunning || this.dashT > 0 || this.grappling || this.inMenu()) ? V3(0, 0, 0) : this.inputDir();
     if (this.sliding) { accelDir.copy(this.forward().multiplyScalar(this.inFwd).add(this.right().multiplyScalar(this.inRight * 0.35))); if (accelDir.length() > 1) accelDir.normalize(); }
     const hv = flat(this.vel);
@@ -682,9 +682,11 @@ export class Player {
     if (grounded && this.vel.y < 0) this.vel.y = 0;
     this.walls = r.walls;
     // safety: fell out of the world
+    G.guard.step(this, dt);   // (NOTES 463) nothing that is drawn comes through your eyes
     // (NOTES 462) back to the last open ground you stood on. It used to be the town's own square, wherever you were: in a level that left you
     // twenty thousand paces from the fight, and the rest of the horde with nowhere to come up
     if (this.grounded && G.descent && (this.safeT = (this.safeT || 0) - dt) <= 0) { this.safeT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
+    if (G.descent && G.descent.level && this.safeAt && !G.carry) { const A = G.descent.A(); this.outT = A && A.c && (Math.abs(this.pos.x - A.c[0]) > A.hx + 160 || Math.abs(this.pos.z - A.c[1]) > A.hy + 160) ? (this.outT || 0) + dt : 0; if (this.outT > 1.5) { const q = this.safeAt; this.outT = 0; this.pos.copy(Math.abs(q.x - A.c[0]) < A.hx + 100 && Math.abs(q.z - A.c[1]) < A.hy + 100 ? q : G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); } }   // (NOTES 463) got out past the edge of a level: back to where you last stood in it
     if (this.pos.y < -3000) { const D = G.descent, A = D && D.level && D.A && D.A(), q = this.safeAt; if (A && A.c && q && Math.abs(q.x - A.c[0]) < A.hx + 400 && Math.abs(q.z - A.c[1]) < A.hy + 400) this.pos.copy(q).add(V3(0, 40, 0)); else this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
   }
 
@@ -1793,7 +1795,7 @@ export class Player {
     const pitch = this.pitch + (this.camKick.x + noise1(this.shakeT) * 4 * sh) * D2R;
     const yaw = this.yaw - (this.camKick.y + noise1(this.shakeT + 31.7) * 4 * sh) * D2R;
     const roll = -(this.camRoll + (this.rollK || 0) + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
-    cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip, this.pos.z);
+    cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip - G.guard.dip, this.pos.z);
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
     let zoom = 1;
     switch (this.W.feelCls || this.W.cls) { case 'Sniper': zoom = 0.38; break; case 'Rifle': zoom = 0.7; break; case 'LMG': zoom = 0.75; break; default: zoom = 0.77; }

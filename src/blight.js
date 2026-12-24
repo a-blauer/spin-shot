@@ -107,7 +107,7 @@ export function blightOutlineMaterial() {
       uniform vec4 bStyle; uniform vec3 fogColor; uniform vec4 fogParams; varying vec3 vW; varying vec3 vBase;
       void main() {
         if (bStyle.z <= 0.0) discard;
-        float dist = distance(vW, cameraPosition); if (dist < 95.0) discard;
+        float dist = distance(vW, cameraPosition); if (dist < 32.0) discard;
         vec3 c = vBase * 0.16 + vec3(0.02, 0.015, 0.02);
         float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w;
         gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
@@ -147,7 +147,7 @@ export function blightMaterial() {
         vec3 vBase = cq + wq.x * vCap + wq.y * vFlesh;
         float dist = distance(vW, cameraPosition);
         // right up against the eye it thins out to nothing instead of filling the view
-        if (dist < 95.0) { float keep = smoothstep(38.0, 95.0, dist); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }
+        if (dist < 32.0) { float keep = smoothstep(12.0, 32.0, dist); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         if (bStyle.y > 0.5) { vec3 fn = normalize(cross(dFdx(vW), dFdy(vW))); n = dot(fn, n) < 0.0 ? -fn : fn; }   // faceted
         vec3 base = vBase * vAo;
