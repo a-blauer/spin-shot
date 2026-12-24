@@ -3890,3 +3890,8 @@ The Keep's boss. `tools/blender/b_hollowking.py`, `boss_king.js` (poses and move
 - **What hurts him** (`hollowHit`): the heart 1.6, robes 0.65, the head as usual; everything counts in full while his crown is off or he is winded.
 - **Marks have looks**: `hazards.marker(..., look)` 3 thorns, 4 a chandelier. Everyone draws them from the mark, so a teammate sees the same.
 - Never under the ground: on ground with height a creature found 70 under it is put back on it (one in several thousand checks on the Keep's stair).
+
+## 454. Four levels were missing from the live game (put back)
+- Found while numbering the chapters: Lantern Lake, The Brewery, The Old Hold and The Weeping Garden were not in `DEST_DEFS`. The edit that took Millbrook out for the Lower Wards (commit 0bae3d8, 20:20) took the four entries after it as well. From then until this fix the live game had 20 levels instead of 24, and every number after 7 meant another place. Saves were not changed by it: the number of levels cleared is kept as it was.
+- Put back as they were, from the commit before. The old order and numbers are the same as before 20:20.
+- `tests/ch1/lv.py DIST [keys|all]` prints the table of levels and enters the ones asked for. To be run before every ship from now on: it must list every place (24 here, 25 with the Keepbreaker).
