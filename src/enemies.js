@@ -955,6 +955,7 @@ export class Enemy {
     const G = this.game, loc = this.pos.clone();
     this.bossFall = this.isBoss && this.puppet.is3D && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
     this.gibbed = !this.bossFall && (this.isBoss || this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3));
+    const Ru = G.descent && G.descent.rule, ate = !this.isBoss && Ru && Ru.eats && Ru.eats(this); if (ate) this.gibbed = true;   // (NOTES 445) swallowed whole: nothing left of it
     const hitDir = this.lastHitDir.lengthSq() < 1e-4 ? new THREE.Vector3(0, 1, 0) : this.lastHitDir.clone().normalize();
     if (headshot && !this.gibbed && !this.bossFall) {
       const headLoc = this.puppet.headWorld();
@@ -965,7 +966,8 @@ export class Enemy {
       }
       G.fx.withSap(this.sap, () => { G.fx.fleshHit(headLoc, hitDir, this.bodyScale * 1.4, true); G.fx.gibs(headLoc, this.bodyColor, this.bodyScale * 0.6, 4); });
     }
-    if (this.gibbed) {
+    if (ate) this.puppet.visible = false;
+    else if (this.gibbed) {
       G.fx.withSap(this.sap, () => G.fx.gibs(loc, this.bodyColor, this.bodyScale, this.isBoss ? 34 : this.elite ? 16 : 10));
       this.puppet.visible = false;
       G.audio.playAt('S_Gib', loc, 1, 1, 0.1);

@@ -3815,3 +3815,14 @@ What repeated: four events drawn at random (elite squad, hold the ring, carrier,
 - Nothing about how many come, how fast they are or what they do was changed.
 - Checks: nothing off the floor or newly inside walls on six levels, two levels played through by script, regression, every creature and boss still hit where it is drawn (`loose.py`).
 - Not checked: the frame rate on a real graphics card.
+
+## 445. Level 7: the old pike, in place of the sluices
+- The user: "the sluice concept on level 7 is basically the same thing as the first map..." (shoot a thing standing about, and a crowd comes out of it). The sluices are gone.
+- **The old pike** (rules_pike.js, tools/blender/beh_pike.py, public/beh_pike.json): one fish about 1,700 long swims round the players through grass and water alike, back and red fin out, in a strip of its own dark water. Three hits on the fin (or a blast) and it goes under, comes up where it was with its mouth open, looks at whoever shot it, and 1.2 seconds after the shot goes for them down a red lane, 370 wide, to 600 past them (2,700 at most, less where trees or walls stand). It takes every creature in the lane (an elite half its health, a boss a fiftieth), and hurts a player in it (1.8 mishaps, 33 at level 7) unless they are well off the ground. Then it is gone for 3 seconds (2.2 on Nightmare) and comes up again near someone.
+- Goal: 30 fed to it (more with a party). Set piece: the bog throws them up out of four pools in a row and the pike leaps through them, about half of those in the air; the red disc is where it lands.
+- What it eats is gone whole (`eats` on the rule, asked by `Enemy.kill`), on every machine.
+- The creatures still come up out of the water. The rings over the pools and at each splash are gone: a pool of dark water wells up and bubbles instead. Half as much spray from the springs as before.
+- Co-op: the host steers it and sends its place four times a second; the rush and the leap are played by the clock on both sides, each player hurt by their own machine. It goes for whoever fired. Checked with two pages: same lane, same place, the joiner's shot brings it to the joiner.
+- Checked: a real gun on the fin at 1,100; standing still (hit), stepping aside (missed); the level played through twice by script; it swam into something 2 times in 338 looks; regression.
+- Not checked: how it sounds, and whether 30 is the right number for a person.
+- The same pattern (shoot a thing, a crowd comes) is still on 9 Ranger's Ridge (bells), Copperdeep Mine (gas) and The Old Hold (gates).

@@ -107,7 +107,7 @@ def p_jaw(p, n):
     if nl.y > 0.35 and q.y > -34: return lerp(MAW, MAWD, sstep(200, 70, q.z))
     return lerp(SIDE, BELLY, sstep(-14, -40, q.y))
 def p_eye(p, n):
-    ex = math.copysign(88, p.x); d = math.hypot(p.y - 76, p.z - 148); return hexc(0x14100c) if d < 14 and abs(p.x) > 92 else (lerp(EYEC, (1, 0.93, 0.6), sstep(22, 30, d)))
+    ex = math.copysign(88, p.x); d = math.hypot(p.y - 76, p.z - 148); return hexc(0x14100c) if d < 15 and abs(p.x) > 90 else lerp((1, 0.8, 0.12), (1, 0.93, 0.45), sstep(16, 30, d))
 def p_fin(p, n):
     k = 0.5
     if abs(p.x) < 20 and -760 < p.z < 0 and p.y > 60: k = sstep(0, 190, p.y - rad(p.z))

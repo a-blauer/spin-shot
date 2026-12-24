@@ -1,11 +1,11 @@
-// (NOTES 377) The Wildwood's rules. Old Oak Woods: cracked oaks. Bogwater Fen: up out of the water. Lantern Lake: the
-// great lanterns. Ranger's Ridge: the alarm bells.
+// (NOTES 377) The Wildwood's rules. Old Oak Woods: cracked oaks. Bogwater Fen: the old pike (rules_pike.js). Lantern Lake:
+// the great lanterns. Ranger's Ridge: the alarm bells.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { oak, stump, oakTrunk } from './dest_props_wood.js';
 import { alarmBell } from './dest_props_ridge.js';
-import { DYKE_A, DYKE_B, DW, MERES, ISLE } from './dest_fen.js';
+import { Bog } from './rules_pike.js';
 import { Rifts, QUAKES } from './rules_quake.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -61,52 +61,6 @@ class Oaks extends LevelRule {
   }
 }
 
-// ================================================================== Bogwater Fen: up out of the water
-const inMere = (x, y) => MERES.some((M) => ((x - M.c[0]) / M.rx) ** 2 + ((y - M.c[1]) / M.ry) ** 2 < 0.85) && Math.hypot(x - ISLE.c[0], y - ISLE.c[1]) > ISLE.r;
-const wet = (x, y) => Math.abs(y - DYKE_A(x)) < DW * 0.4 || Math.abs(y - DYKE_B(x)) < DW * 0.4 || inMere(x, y);
-// (NOTES 413) a sluice: a plank gate between two posts with a red iron wheel over it
-const sluice = () => ['rlsluice', shape((G) => {
-  for (const s of [-1, 1]) { G.box(0, s * 92, 105, 15, 14, 118, s > 0 ? 0x6a4c32 : 0x5e432c); G.box(0, s * 92, 228, 20, 19, 8, 0x4a3524); G.tube([[-70, s * 92, 4], [0, s * 92, 120]], 9, 0x5a4028, { S: 6 }); }
-  G.box(0, 0, 206, 16, 108, 12, 0x7c5c3e); for (let i = 0; i < 5; i++) G.box(0, -64 + i * 32, 66, 7, 15, 66 + (i % 2) * 6, [0x6e7a4a, 0x7a6a48, 0x5f6b42][i % 3]); for (const z of [40, 104]) G.box(9, 0, z, 4, 82, 7, 0x3a3a40);
-  G.tube([[0, 0, 128], [0, 0, 250]], 7, 0x8a8a94, { S: 8 }); G.blob(0, 0, 4, 120, 150, 22, 0x4e4632, { nu: 18, nv: 6 });
-})];
-const wheel = () => ['rlswheel', shape((G) => { const R0 = 62; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1.05) / 24 * TAU; G.tube([[Math.cos(a) * R0, Math.sin(a) * R0, 0], [Math.cos(b) * R0, Math.sin(b) * R0, 0]], 9, 0xc8341e, { S: 8 }); } for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; G.tube([[0, 0, 0], [Math.cos(a) * R0, Math.sin(a) * R0, 0]], 6, 0xa82a18, { S: 6 }); } G.lathe([[17, -10], [19, 0], [15, 12], [0, 16]], 0xf0c040, 12); })];
-const SLUICES = [[-2200, -2350], [1500, -2450], [2900, 1450], [-1400, 1500], [600, 1250], [-3400, 200], [3400, -600]];
-class Bog extends LevelRule {
-  build() { this.wait = 8; this.pools = []; for (const [x0, y0] of SLUICES) { const at = this.clear(x0, y0, 700); if (!at || this.T.some((T) => Math.hypot(T.x - at[0], T.y - at[1]) < 900)) continue; const T = this.target({ x: at[0], y: at[1], r: 105, h: 330, hp: 3, col: [1, 0.6, 0.4] }); T.m = this.put(sluice(), T.x, T.y, 0, T.i * 77); T.wh = this.put(wheel(), T.x, T.y, 262, 0, 1.15); T.spin = 0; this.solid(T.x, T.y, 60, 60, 200); } }
-  // (NOTES 413) open one and the water runs off: whatever is in it is left lying in the mud, slow and soft
-  struck(T, dir, at) { super.struck(T, dir, at); this.loud('S_HitWall', at, 0.7, 1.5); T.spin = Math.max(T.spin, 2); }
-  broke(T) { this.set(T, 1); this.score(1); const at = T.pos.clone().setY(10); this.burst(this.size(28), at, { r0: 180, r1: 640, rate: 60, emerge: 0.01, each: (E) => { E.stranded = this.t + 6; E.launch(V3(rnd(-140, 140), rnd(160, 320), rnd(-140, 140))); E.applySlow(0.85, 6); E.attackCd = Math.max(E.attackCd || 0, 2.5); } }); }
-  changed(T, old, a, live) { if (T.st !== 1 || !live) return; T.spin = 26; const g = this.g; this.loud('S_Chain', T.pos, 1.2, 0.8); this.loud('S_Tide', T.pos, 1.2, 0.8); g.audio.play('S_Tide', 0.4, 0.9); for (let i = 0; i < 7; i++) { const b = i * TAU / 7, d = 260 + (i % 3) * 130; this.splash(T.pos.clone().add(V3(Math.cos(b) * d, 0, Math.sin(b) * d)), 1.5); } g.fx.ring(T.pos.clone().setY(8), 760, [0.55, 0.85, 0.75], 0.7); g.shakeAt(T.pos, 500); }
-  // ---- the set piece: the bog throws them up, out of springs all round
-  cxDur() { return 23; }
-  cxTick(t) { if (t > 20 || !this.every('gey', 1.9)) return; const L = []; for (let k = 0; k < 4; k++) { const p = this.around(520, 1250); if (p) L.push([Math.round(p.x), Math.round(p.z)]); } if (!L.length) return; this.cue('gey', L); let i = 0;
-    this.flood(this.auto(22), V3(L[0][0], 10, L[0][1]), { delay: 1.25, rate: 60, where: () => { const c = L[i++ % L.length]; return V3(c[0] + rnd(-70, 70), 10, c[1] + rnd(-70, 70)); }, each: (E) => { E.geyser = true; E.emerge = 0; E.launch(V3(rnd(-190, 190), rnd(1050, 1650), rnd(-190, 190))); } }); }
-  // somewhere wet near a player, all round them; where there is no open water near, the bog itself gives
-  spot(r0, r1, only = false) { const Ps = this.players(), g = this.g; if (!Ps.length) return null; const P = Ps[Math.floor(Math.random() * Ps.length)]; let dry = null;
-    for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, d = rnd(r0, r1), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!this.D.openAt(x, z)) continue; if (Ps.some((q) => Math.hypot(q.x - x, q.z - z) < r0 * 0.9)) continue; const [lx, ly] = this.loc({ x, z }); if (wet(lx, ly)) return V3(x, g.zoneZ(x, z) + 6, z); dry = dry || V3(x, g.zoneZ(x, z) + 6, z); }
-    return only ? null : dry; }
-  spawnAt(fly) { if (fly) return null; const p = this.spot(1000, 2300, true); return p ? p.add(V3(0, 90, 0)) : null; }
-  born(E) { if (E.ai === 'Flyer' || E.anchored) return; const [x, y] = this.loc(E.pos); if (!E.fromRule && !wet(x, y)) return; this.leap(E); }
-  leap(E) { if (E.geyser || E.stranded) return; const T = this.g.net.targetOf(E).pos, d = V3(T.x - E.pos.x, 0, T.z - E.pos.z).normalize(); E.emerge = 0; E.pos.y = E.half - 20; E.launch(d.multiplyScalar(rnd(260, 520)).add(V3(0, rnd(620, 860), 0))); }
-  run(dt) {
-    for (const T of this.T) if (T.st === 1 && this.t - T.at > 24) this.set(T, 0); if (this.cx) return;
-    if ((this.wait -= dt) > 0) return; this.wait = this.D.nightmare ? 8 : 13; const L = []; for (let k = 0; k < 9; k++) { const p = this.spot(560, 1050); if (p) L.push([Math.round(p.x), Math.round(p.z)]); } if (!L.length) return;
-    this.cue('boil', L); let i = 0; this.burst(this.auto(18), V3(L[0][0], 10, L[0][1]), { delay: 1.5, rate: 24, where: () => { const c = L[i++ % L.length]; return V3(c[0] + rnd(-60, 60), 10, c[1] + rnd(-60, 60)); }, each: (E) => this.leap(E) });
-  }
-  cued(kind, L) { if (kind === 'gey' && Array.isArray(L)) { for (const c of L) this.pools.push({ p: V3(+c[0] || 0, 6, +c[1] || 0), t: 0.25, r: 0, gey: true }); this.g.audio.play('S_Tide', 0.6, 0.8); return; } if (kind !== 'boil' || !Array.isArray(L)) return; for (const c of L) this.pools.push({ p: V3(+c[0] || 0, 6, +c[1] || 0), t: 0, r: 0 }); if (L.length) this.g.audio.play('S_Tide', 0.6, 1.2); }
-  splash(p, k = 1) { const fx = this.g.fx; for (let i = 0; i < 12 * k; i++) { const a = Math.random() * TAU, s = rnd(80, 300) * k; fx.add({ pos: V3(p.x, 8, p.z), vel: V3(Math.cos(a) * s, rnd(300, 640), Math.sin(a) * s), gravity: 1300, life: rnd(0.6, 1), size0: rnd(14, 34), size1: 10, c0: [0.42, 0.56, 0.5, 0.9], c1: [0.7, 0.8, 0.74, 0], tex: 'FX_Disc' }); } fx.ring(V3(p.x, 8, p.z), 200 * k, [0.55, 0.8, 0.7], 0.45); this.loud('S_Splat', p, 0.6, rnd(0.6, 0.9)); }
-  frame(dt) {
-    const fx = this.g.fx;
-    for (const Q of this.pools) { Q.t += dt; if (Q.t < 1.5) { if (Q.gey && Math.random() < dt * 20) fx.dust(Q.p.clone().add(V3(rnd(-90, 90), 6, rnd(-90, 90))), [0.6, 0.8, 0.7], 60); if ((Q.r -= dt) <= 0) { Q.r = 0.3; fx.ring(Q.p.clone().setY(8), 130 + Q.t * 60, [0.5, 1, 0.75], 0.45); } if (Math.random() < dt * 26) { const a = Math.random() * TAU, d = Math.random() * 110, s = rnd(10, 30); fx.add({ pos: Q.p.clone().add(V3(Math.cos(a) * d, 4, Math.sin(a) * d)), vel: V3(0, rnd(40, 130), 0), life: 0.6, size0: s * 0.4, size1: s, c0: [0.45, 0.75, 0.6, 0.95], tex: 'FX_Disc' }); } } }
-    for (const Q of this.pools) if (Q.gey && Q.t > 1.5) { if (!Q.up) { Q.up = true; this.splash(Q.p, 2.2); this.loud('S_Explosion', Q.p, 0.9, 0.6); this.loud('S_Splat', Q.p, 1.2, 0.5); this.g.shakeAt(Q.p, 420); fx.ring(Q.p.clone().setY(8), 420, [0.6, 0.95, 0.8], 0.5); }
-      Q.e = (Q.e || 0) + dt * 90 * (1 - (Q.t - 1.5) / 1.1); while (Q.e > 1) { Q.e -= 1; const a = Math.random() * TAU, s = rnd(10, 120), w = Math.random(); fx.add({ pos: V3(Q.p.x + Math.cos(a) * 40, 10, Q.p.z + Math.sin(a) * 40), vel: V3(Math.cos(a) * s, rnd(900, 1700), Math.sin(a) * s), gravity: 1700, life: rnd(0.9, 1.4), size0: rnd(40, 90), size1: rnd(90, 160), rot: Math.random() * 360, c0: [0.5 + 0.35 * w, 0.68 + 0.25 * w, 0.6 + 0.3 * w, 0.85], fadeOut: 0.5, tex: 'FX_Puff' }); } }
-    for (const T of this.T) if (T.spin > 0) { T.spin = Math.max(0, T.spin - dt * 9); T.wh.rotation.y += dt * T.spin * 0.8; }
-    this.pools = this.pools.filter((Q) => Q.t < (Q.gey ? 2.6 : 1.6));
-    for (const E of this.g.enemies) if (!E.dead && !E.wetted && E.life < 0.5) { E.wetted = true; if (E.ai === 'Flyer') continue; const [x, y] = this.loc(E.pos); if (wet(x, y) || this.g.net.role !== 'client' && E.fromRule) this.splash(E.pos, 1.1); }
-  }
-}
-
 // ================================================================== Lantern Lake: the great lanterns
 const LAMPS = [[-900, -2100], [1250, -1900], [2700, -1300], [-2700, -1200], [0, -3700], [-3350, 900], [3150, 900], [-2500, 3100], [900, 3650], [2500, 2700], [150, 700]];
 const RED = 0xe0503a, GOLD = 0xf6d04a;
@@ -157,7 +111,7 @@ class Bells extends LevelRule {
 
 addRules({
   oakwoods: { rule: Oaks, name: 'Cracked oaks', line: 'Shoot a cracked oak and it falls the way you fire.', goal: [25, 'Drop oaks on them', 1], piece: ['Earthquake', 'The ground splits open. Get off the cracks before they burst.'] },
-  fen: { rule: Bog, name: 'Black water', line: 'They come up out of the water. Shoot a sluice wheel to strand a crowd in the mud.', goal: [6, 'Open the sluices'], piece: ['The bog heaves', 'It throws them into the air. Shoot them on the way up.'] },
+  fen: { rule: Bog, name: 'The old pike', line: 'Shoot the pike’s fin and it charges you. It eats all in its way. Step aside.', goal: [30, 'Feed them to the pike', 1], piece: ['The bog heaves', 'It throws them up, and the pike leaps for them. Keep off the red.'] },
   lake: { rule: Lamps, name: 'Festival lanterns', line: 'Shoot a lantern. The horde runs to it, then it blows.', goal: [60, 'Catch them with the lanterns', 1], piece: ['Fireworks', 'Every lantern goes up, and the rockets with them.'] },
   ridge: { rule: Bells, name: 'Alarm bells', line: 'Shoot a bell to call a wave. Ring it as often as you dare.', goal: [7, 'Ring the bells'], piece: ['The rangers answer', 'Arrows fall where the rings are.'] },
 });
