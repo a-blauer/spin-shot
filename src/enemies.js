@@ -15,7 +15,7 @@ const flat = (v) => new THREE.Vector3(v.x, 0, v.z);
 const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4 ? f.divideScalar(l) : f.set(0, 0, 0); };
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
-import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
+import { X_ATTACKS, mechX, hitX, markX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
 import { ownPick, ownStand, ownTick, ownTouch, ownWaits } from './bossact.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
@@ -881,7 +881,8 @@ export class Enemy {
     if (this.dead || amount <= 0 || this.burrowed) return 0;
     if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
     const role = this.isBoss && this.boss.own ? this._role || (at && this.rayRole != null && Math.abs(at.y - this.rayY) < 3 ? this.rayRole : null) : null;
-    if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl, role);
+    this.hitMark = this.weakK && headshot ? 'crit' : this.armorK != null && this.armorK < 0.7 ? 'shield' : '';   // (NOTES 467) the sign its number gets (player.dealDamage)
+    if (this.remote) { if (this.isBoss && this.boss.own) markX(this, fromDir, role); return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl, role); }
     if (this.armorK != null && amount < 1e8) amount *= headshot && this.weakK ? this.weakK : this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
     if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHE IS DOWN', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through

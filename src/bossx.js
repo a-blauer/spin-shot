@@ -150,6 +150,8 @@ export function mechX(E, dt, C) {
   }
 }
 
+// what sign a hit gets, and nothing else (a guest's own shots: what they do is the host's to say)
+export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); }
 // ------------------------------------------------------------------ what a hit does to it
 export function hitX(E, dmg, fromDir, headshot, role = null) {
   const B = E.boss, G = E.game, M = E.mx || {};
@@ -167,11 +169,11 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
         if (M.plates > 0 && M.chip > E.maxHealth * 0.06) { M.chip = 0; M.plates--; const at = E.puppet.shed ? E.puppet.shed(M.plates) : null; if (at) { G.fx.withSap(E.sap, () => G.fx.gibs(at, E.bodyColor, E.bodyScale, 8)); } say(E, M.plates ? `A PLATE CRACKS OFF  -  ${M.plates} LEFT` : 'THE LAST PLATE IS GONE', [1, 0.8, 0.4]); G.audio.playAt('S_ShieldBreak', E.pos, 1, 0.8); G.fx.sparks(E.pos.clone().add(V3(0, E.half * 0.6, 0)), V3(0, 1, 0), [1, 0.7, 0.3], 30); }
         return dmg;
       }
-      if (!(E.xSay > G.time) && left > 0) { E.xSay = G.time + 0.9; say(E, 'ARMOURED  -  MAKE IT MISS A CHARGE', [0.7, 0.75, 0.8]); }
+      if (left > 0) E.hitMark = 'shield';
       return dmg * (0.2 + 0.8 * (1 - left));   // plated: a fifth gets through; each plate lost lets more in
     }
     case 'reflect':
-      if (M.up > 0) { if (!(E.xSay > G.time)) { E.xSay = G.time + 0.25; say(E, 'REFLECTED', [0.7, 0.95, 1]); const P = G.player; if (!P.dead) P.receiveDamage(Math.min(P.maxHealth * 0.12, 6 + dmg * 0.02), E, false); } return 0; }
+      if (M.up > 0) { E.hitMark = 'shield'; if (!(E.xSay > G.time)) { E.xSay = G.time + 0.25; const P = G.player; if (!P.dead) P.receiveDamage(Math.min(P.maxHealth * 0.12, 6 + dmg * 0.02), E, false); } return 0; }
       return dmg;
     case 'stealth': return M.hid ? dmg * 0.5 : dmg;
     default: return dmg;

@@ -21,6 +21,7 @@ import { MODS } from './mods.js';
 import { ROMAN, attuneOf, temperOf, ASC, MACHINES, machine } from './deeds.js';
 import { fmtTime, lbOn } from './lastboard.js';
 import { PLAY, C, calm } from './hud_play.js';
+import { sym, symOf } from './symbols.js';
 const CALM = new Map(), quietCase = (s) => { s = String(s); let c = CALM.get(s); if (c === undefined) { if (CALM.size > 3000) CALM.clear(); c = s !== s.toUpperCase() || !/[A-Z]{3}/.test(s) ? s : calm(s); CALM.set(s, c); } return c; };   // nothing on the screen shouts
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
 const BONE = '#f2e8d5', GOLD = '#ffcd5a', BLOOD = '#e0342c', INK = '#140d12', PANEL = 'rgba(38,27,16,0.94)';
@@ -63,11 +64,14 @@ export class Hud {
   // a perk or a tonic taken: what it does, on the left with the tips, out of the way of the fight
   gotUpgrade(i, stack, tag) { const U = DATA.upgrades[i]; this.card(U.name + (stack > 1 ? `  x${stack}` : ''), U.desc, RARITY_HEX[U.rarity], 'U_' + i, tag || U.rarity); }
   gotTonic(i, level) { this.card(TONICS[i].name, `${TONICS[i].desc}.  Level ${level}.`, '#ffb359', 'TN_' + i, 'Tonic'); }
-  floater(pos, text, color, scale = 1) {
-    // a word (a proc's name, not a damage number) already up and still fresh is not put up again: in a big horde the same
-    // one fired many times a second and covered the screen
-    if (typeof text === 'string' && isNaN(+text) && this.floaters.some((f) => f.text === text && f.t < 0.6)) return;
-    this.floaters.push({ pos: pos.clone(), text, color: toCss(color), scale, t: 0, life: 0.9, dx: (Math.random() - 0.5) * 30 });
+  floater(pos, text, color, scale = 1, icon = '') {
+    // (NOTES 467) no words over a fight: a word is a sign (symbols.js), or stands under the boss's bar, or is not put up at all
+    let life = 0.9; if (typeof text === 'string' && /[A-Z]{2}/.test(text)) {
+      const q = symOf(text); if (!q) return; if (q.kind === 'line') { this.bossLine = { text: calm(text), t: 3 }; return; } icon = q.kind; text = q.num; scale *= 0.92; life = 0.8;
+      if (this.floaters.some((f) => f.alone && f.icon === icon && f.t < 0.5)) return;   // the same sign, already up and still fresh
+      this.floaters.push({ pos: pos.clone(), text, color: toCss(color), scale, t: 0, life, dx: (Math.random() - 0.5) * 30, icon, alone: true }); if (this.floaters.length > 45) this.floaters.shift(); return;
+    }
+    this.floaters.push({ pos: pos.clone(), text, color: toCss(color), scale, t: 0, life, dx: (Math.random() - 0.5) * 30, icon });
     if (this.floaters.length > 45) this.floaters.shift();
   }
 
@@ -532,7 +536,9 @@ export class Hud {
       const k = f.t / f.life;
       const pop = k < 0.12 ? 1 + (0.12 - k) * 5 : 1;
       const x = (_v.x * 0.5 + 0.5) * W + f.dx * S * k, y = (-_v.y * 0.5 + 0.5) * H;
-      this.text(f.text, x, y, 30 * S * f.scale * pop, f.color, 'center', F_BIG, 400, 0.16, clamp((1 - k) * 2, 0, 1));
+      const sz = 30 * S * f.scale * pop, a = clamp((1 - k) * 2, 0, 1); let tx = x;
+      if (f.icon) { const r = (f.alone ? 15 : 11.5) * S * f.scale * pop, w = f.text ? this.measure(f.text, sz, F_BIG, 400) : 0; sym(this.g, f.icon, w ? x - w / 2 - 3 * S : x, y - sz * 0.33, r, f.color, a); if (w) tx = x + r + 3 * S; }
+      if (f.text) this.text(f.text, tx, y, sz, f.color, 'center', F_BIG, 400, 0.16, a);
     }
     this.floaters = this.floaters.filter((f) => f.t < f.life);
   }

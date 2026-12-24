@@ -230,7 +230,7 @@ export function doorHurt(E, n) {
 export function dropPlates(E, n) { const G = E.game, at = E.puppet.shed ? E.puppet.shed(n) : null, p = at || E.pos; G.audio.playAt('S_ShieldBreak', p, 1, 0.7); G.audio.playAt('S_HitWall', p, 1, 0.6); G.fx.dust(p, [0.6, 0.48, 0.34], 170); const fx = G.fx; for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283; fx.add({ pos: p.clone(), vel: V3(Math.cos(a) * 320, 260 + Math.random() * 260, Math.sin(a) * 320), grav: 900, life: 0.9, size0: 26, size1: 14, c0: [0.56, 0.38, 0.24, 1], c1: [0.4, 0.28, 0.18, 0], tex: 'FX_Puff' }); } }
 // what of a hit gets past it
 export function gateHit(E, dmg, dir, role) {
-  const M = gateLeft(E); if (M.plates <= 0) return dmg; if (role && role.startsWith('Plate')) { doorHurt(E, dmg); if (!(E.xSay > E.game.time)) { E.xSay = E.game.time + 1.4; say(E, 'BLOCKED', [0.75, 0.75, 0.78]); } return dmg * 0.08; }
+  const M = gateLeft(E); if (M.plates <= 0) return dmg; if (role && role.startsWith('Plate')) { doorHurt(E, dmg); E.hitMark = 'shield'; return dmg * 0.08; }
   if (role) return dmg; const f = facing(E), d = dir && dir.lengthSq() > 0 ? -(dir.x * f.x + dir.z * f.z) / (Math.hypot(dir.x, dir.z) || 1) : 0; if (d > 0.35) { doorHurt(E, dmg * 0.6); return dmg * 0.4; } return dmg;   // a blast from in front: the gate takes the best part of it
 }
 export { hollowHit, toadHit, stagHit };

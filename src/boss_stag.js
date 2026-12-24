@@ -226,8 +226,8 @@ export function stagPick(E, dist, ph, kids, add) {
 }
 // what of a hit he feels
 export function stagHit(E, dmg, dir, role) {
-  const T = E.game.time, Q = actor(E); if (E.graftT > T) { if (!(E.xSay > T)) { E.xSay = T + 2; say(E, 'SHOOT THE KNOTS', PINK); } return dmg * 0.12; } if (role === 'Head' || role === 'Jaw') return dmg * 1.15; if (role && role.startsWith('Antler')) return dmg * 0.6;
-  if (role === 'Body' || role === 'Rump') { const B = E.puppet, y = B && B.yaw3 !== undefined ? B.yaw3 : E.yaw, r = dir ? -(dir.x * Math.cos(y) - dir.z * Math.sin(y)) / (Math.hypot(dir.x, dir.z) || 1) : 0; if (r > 0.3 && role === 'Body') { if (!(E.xHeart > T)) { E.xHeart = T + 2.2; say(E, 'HIS HEART', [0.8, 1, 0.35]); } return dmg * 1.5; } if (r < -0.3) { if (!(E.xSay > T)) { E.xSay = T + 3.2; say(E, 'THICK MOSS', [0.7, 0.85, 0.5]); } return dmg * 0.75; } } void Q; return dmg * 0.95;
+  const T = E.game.time, Q = actor(E); if (E.graftT > T) { E.hitMark = 'shield'; if (!(E.xSay > T)) { E.xSay = T + 3; say(E, 'SHOOT THE KNOTS', PINK); } return dmg * 0.12; } if (role === 'Head' || role === 'Jaw') return dmg * 1.15; if (role && role.startsWith('Antler')) return dmg * 0.6;
+  if (role === 'Body' || role === 'Rump') { const B = E.puppet, y = B && B.yaw3 !== undefined ? B.yaw3 : E.yaw, r = dir ? -(dir.x * Math.cos(y) - dir.z * Math.sin(y)) / (Math.hypot(dir.x, dir.z) || 1) : 0; if (r > 0.3 && role === 'Body') { E.hitMark = 'crit'; return dmg * 1.5; } if (r < -0.3) { E.hitMark = 'shield'; return dmg * 0.75; } } void Q; return dmg * 0.95;
 }
 // every machine, every frame: the gale out of his mouth and its own player in it; the light behind his ribs
 export function stagTick(E, dt) {

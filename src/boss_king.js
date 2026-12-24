@@ -147,9 +147,9 @@ export function kingPick(E, dist, ph, kids, add) {
 }
 // what of a hit is felt: not all of what goes into the robes. (With his crown off, it is.)
 export function hollowHit(E, dmg, dir, role) {
-  if (role === 'Heart') { if (!(E.xHeart > E.game.time)) { E.xHeart = E.game.time + 1.2; say(E, 'THE HEART', [1, 0.8, 0.35]); } return dmg * 1.6; }
+  if (role === 'Heart') { E.hitMark = 'crit'; return dmg * 1.6; }
   if (E.exposedT > 0 || bareHead(E)) return dmg * 1.1; if (role === 'Head') return dmg; if (!role) return dmg * 0.8;
-  if (!(E.xSay > E.game.time)) { E.xSay = E.game.time + 2.2; say(E, 'ARMORED', [0.78, 0.76, 0.74]); } return dmg * 0.72;
+  E.hitMark = 'shield'; return dmg * 0.72;
 }
 // the light in him, seen from across the hall; every screen, every frame (ownTick)
 export function kingGlow(E, dt) {

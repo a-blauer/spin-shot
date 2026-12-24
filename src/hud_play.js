@@ -5,6 +5,7 @@
 //   tip       the left side, over your health: how something works, one at a time.
 //   cue       just under the crosshair: a word about what you did this second.
 // The middle of the view is left alone. Shapes are the toy box's: rounded, inked round, bright.
+import { sym } from './symbols.js';
 import { SPELL, spellHex, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
 import { DATA, RARITY_HEX, FEAT, diff, cssRGB, infNeed, INFECTION } from './data.js';
@@ -192,6 +193,8 @@ export const PLAY = {
     this.tube(bx, y, w, h, this.hpS, low ? (Math.sin(this.time * 9) > 0 ? '#ff5a45' : C.red) : '#ef5a43', { trough: 'rgba(90,24,30,0.72)', trail: this.hpT, over: P.overshield > 0 ? P.overshield / P.maxHealth : 0 }); void marks;
     this.tx(`${Math.ceil(P.health)}`, bx + 46 * S, y + 26.5 * S, 29, C.cream, 'left'); this.tx(`/ ${Math.round(P.maxHealth)}`, bx + 52 * S + this.tw(`${Math.ceil(P.health)}`, 29), y + 25 * S, 17, 'rgba(255,242,214,0.85)', 'left'); if (P.overshield > 0.5) this.tx(`+${Math.ceil(P.overshield)}`, bx + w - 14 * S, y + 25 * S, 20, '#a8dcff', 'right');
     g.save(); g.translate(hx, y + h / 2); g.scale(beat, beat); const R = 21 * S, heart = () => { g.beginPath(); g.moveTo(0, R * 0.92); g.bezierCurveTo(-R * 1.5, -R * 0.1, -R * 0.72, -R * 1.12, 0, -R * 0.36); g.bezierCurveTo(R * 0.72, -R * 1.12, R * 1.5, -R * 0.1, 0, R * 0.92); g.closePath(); }; heart(); g.lineJoin = 'round'; g.lineWidth = 13 * S; g.strokeStyle = C.ink; g.stroke(); g.lineWidth = 5 * S; g.strokeStyle = C.cream; g.stroke(); g.fillStyle = C.red; g.fill(); g.beginPath(); g.ellipse(-R * 0.36, -R * 0.3, R * 0.2, R * 0.13, -0.6, 0, 7); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill(); g.restore();
+    // (NOTES 467) nothing can touch you for a moment (just revived, or at a chest): a shield over the heart, and a ring round it that runs down
+    if (P.safeT > 0.05) { this.safeMax = Math.max(this.safeMax || 0, P.safeT); const q = P.safeT / this.safeMax, cy = y - 34 * S, r = 20 * S; g.lineCap = 'round'; g.beginPath(); g.arc(hx, cy, r, 0, 7); g.lineWidth = 8 * S; g.strokeStyle = C.ink; g.stroke(); g.beginPath(); g.arc(hx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q); g.lineWidth = 4 * S; g.strokeStyle = C.sky; g.stroke(); g.lineCap = 'butt'; sym(g, 'shield', hx, cy, 11 * S, C.sky); } else this.safeMax = 0;
     // dashes and jumps
     let px = bx + 8 * S; const py = y + h + 17 * S, ph = 11 * S, pip = (on, col, part) => { const wd = 34 * S; this.rrect(px - 3 * S, py - 3 * S, wd + 6 * S, ph + 6 * S, ph); g.fillStyle = C.ink; g.fill(); this.rrect(px, py, wd, ph, ph / 2); g.fillStyle = 'rgba(255,242,214,0.17)'; g.fill(); const q = on ? 1 : part || 0; if (q > 0.03) { g.save(); this.rrect(px, py, wd, ph, ph / 2); g.clip(); g.globalAlpha = on ? 1 : 0.55; g.fillStyle = col; g.fillRect(px, py, wd * q, ph); g.restore(); g.globalAlpha = 1; } px += wd + 9 * S; };
     const lab = (t) => { px += this.tx(t, px, py + ph * 0.98, 16, C.dim, 'left') + 9 * S; }; lab('Dash'); for (let i = 0; i < P.maxDash(); i++) pip(i < P.dashCharges, C.sky, i === P.dashCharges ? P.dashRecharge / P.dashCooldown() : 0); px += 12 * S; lab('Jump'); for (let i = 0; i < P.maxAirJumps(); i++) pip(i < P.airJumps || P.grounded, C.cream);
@@ -255,7 +258,8 @@ export const PLAY = {
     const nm = (B.boss && B.boss.name) || B.displayName(), tn = T && T.boss ? T.boss.name : ''; this.tx(nm, tn || B.raidClock != null ? x + 8 * S : W / 2, y - 14 * S, 30, C.cream, tn || B.raidClock != null ? 'left' : 'center', { head: true, a });
     if (B.raidClock != null) { const c = Math.max(0, B.raidClock); this.tx(`${Math.floor(c / 60)}:${String(Math.floor(c % 60)).padStart(2, '0')}`, x + w - 8 * S, y - 14 * S, 27, B.raidClockCol || C.cream, 'right', { a }); }
     let sy = y + h + 32 * S; if (T) { this.tube(x + 30 * S, y + h + 11 * S, w - 60 * S, 11 * S, T.health / T.maxHealth, T.dead || T.finalInv > 0 || T.health < T.maxHealth * 0.02 ? '#99724b' : T.raidOpen ? C.gold : C.red, { a, trough: 'rgba(80,22,30,0.8)' }); if (B.raidClock == null) this.tx(tn, x + w - 8 * S, y - 14 * S, 24, C.cream, 'right', { head: true, a: a * 0.9 }); sy += 20 * S; }
-    const say = B.raidSay != null ? B.raidSay : B.phaseT > 0 ? 'It roars. Pour it on' : B.ward > 0 ? 'Warded. Kill the wisps to break it' : B.exposedT > 0 ? 'Staggered. Hit it now' : B.bossAttack >= 0 ? ATTACK_LABEL[B.attackName()] : ''; if (say) this.tx(calm(say), W / 2, sy, 21, B.ward > 0 ? '#a8dcff' : B.exposedT > 0 || B.phaseT > 0 ? C.gold : '#ffc4ae', 'center', { a });
+    if (this.bossLine && (this.bossLine.t -= this.dtLast || 0.016) <= 0) this.bossLine = null;
+    const say = this.bossLine ? this.bossLine.text : B.raidSay != null ? B.raidSay : B.phaseT > 0 ? 'It roars. Pour it on' : B.ward > 0 ? 'Warded. Kill the wisps to break it' : B.exposedT > 0 ? 'Staggered. Hit it now' : B.bossAttack >= 0 ? ATTACK_LABEL[B.attackName()] : ''; if (say) this.tx(calm(say), W / 2, sy, 21, B.ward > 0 ? '#a8dcff' : this.bossLine || B.exposedT > 0 || B.phaseT > 0 ? C.gold : '#ffc4ae', 'center', { a });
   },
   drawBossCards(W, H, S, dt) {
     const g = this.g; if (this.bossDown) { this.bossIntro = null; this.bossAct = null; } if ((this.bossIntro || this.bossDown) && this.ann) this.ann.length = 0; const A = this.bossAct; if (A) { A.t += dt; if (A.t > 0.5) this.bossAct = null; }
@@ -271,7 +275,7 @@ export const PLAY = {
   },
   drawPowerups(game, W, H, S) {
     const y = (game.descent ? this.rowTop || H - 180 * S : H) - 70 * S, P = game.player, L = []; if (game.instaKill > 0) L.push(['I_InstaKill', game.instaKill]); if (game.doublePoints > 0) L.push(['I_DoublePoints', game.doublePoints]); let x = W / 2 - ((L.length - 1) * 110 * S) / 2; for (const [ic, t] of L) { this.icon(ic, x, y, 58 * S, t < 5 && Math.sin(this.time * 12) < 0 ? 0.35 : 1); this.tx(`${Math.ceil(t)}`, x, y + 46 * S, 20, C.cream, 'center'); x += 110 * S; }
-    if (P && P.safeT > 0.05 && !P.dead && this.mode !== 'craft' && this.mode !== 'paused') this.tx(`Safe for ${Math.ceil(P.safeT)}`, W / 2, H / 2 + 150 * S, 19, '#a8dcff', 'center'); { const J = P && P.benchJob; if (J) this.tx(J.t > 0 ? `Workbench: ${Math.ceil(J.t)}s` : 'Workbench upgrade ready', W / 2, y - 40 * S, 17, C.dim, 'center'); } if (game.fireSale) this.tx(`Half price: ${Math.ceil(game.fireSaleT || 0)}s`, W / 2, y - 64 * S, 17, '#ff9cff', 'center');
+    { const J = P && P.benchJob; if (J) this.tx(J.t > 0 ? `Workbench: ${Math.ceil(J.t)}s` : 'Workbench upgrade ready', W / 2, y - 40 * S, 17, C.dim, 'center'); } if (game.fireSale) this.tx(`Half price: ${Math.ceil(game.fireSaleT || 0)}s`, W / 2, y - 64 * S, 17, '#ff9cff', 'center');
   },
   drawAway(game, W, H, S) {   // (NOTES 392) co-op: the host's game stands still
     if (!game.net.away || game.phase === 'GameOver' || game.victory) return;

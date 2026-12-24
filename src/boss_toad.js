@@ -244,8 +244,8 @@ export function toadPick(E, dist, ph, kids, add) {
 }
 // what of a hit he feels
 export function toadHit(E, dmg, dir, role) {
-  const B = E.puppet, up = B && B.actor && B.actor.cur ? B.actor.cur.sac[0] : 0.6, T = E.game.time; if (role === 'Throat') { if (up > 1.15 && !(E.xHeart > T)) { E.xHeart = T + 1.6; say(E, 'THE THROAT', [1, 0.8, 0.35]); } return dmg * (up > 1.15 ? 1.65 : 1.2); }
-  if (E.exposedT > 0 || E.tongued > T) return dmg * 1.1; if (role === 'Jaw' || role === 'Head') return dmg; if (!role) return dmg * 0.85; if (role === 'Body' || role === 'Rump') { if (!(E.xSay > T)) { E.xSay = T + 2.6; say(E, 'THICK HIDE', [0.78, 0.78, 0.72]); } return dmg * 0.65; } return dmg * 0.85;
+  const B = E.puppet, up = B && B.actor && B.actor.cur ? B.actor.cur.sac[0] : 0.6, T = E.game.time; if (role === 'Throat') { if (up > 1.15) E.hitMark = 'crit'; return dmg * (up > 1.15 ? 1.65 : 1.2); }
+  if (E.exposedT > 0 || E.tongued > T) return dmg * 1.1; if (role === 'Jaw' || role === 'Head') return dmg; if (!role) return dmg * 0.85; if (role === 'Body' || role === 'Rump') { E.hitMark = 'shield'; return dmg * 0.65; } return dmg * 0.85;
 }
 // every machine, every frame: the light in his throat, and its own player on the end of his tongue
 export function toadTick(E, dt) {

@@ -1,0 +1,4 @@
+// every word handed to hud.floater (or to a say() that hands it on) against the signs there are (src/symbols.js): what is not known is not put up
+import fs from 'fs'; import path from 'path'; const S = process.argv[2] || 'src'; const { symOf, words } = await import(path.resolve(S, 'symbols.js')); const K = new Set(words()), out = [];
+for (const f of fs.readdirSync(S).filter((q) => q.endsWith('.js') && q !== 'symbols.js')) { const t = fs.readFileSync(path.join(S, f), 'utf8'); for (const m of t.matchAll(/(?:\bsay\((?:E|p|P|this|I\.P), |hud\.floater\()([^\n]{0,260})/g)) for (const q of m[1].split(';')[0].matchAll(/(['`])([A-Z0-9][^'`]*)\1/g)) { const w = q[2].replace(/\$\{[^}]*\}/g, '3'); if (!/[A-Z]{2}/.test(w)) continue; const known = K.has(w) || [...K].some((k) => w.startsWith(k)); if (!known) out.push(f + ': ' + w); } }
+console.log(out.length ? [...new Set(out)].join('\n') : 'every word has its sign');

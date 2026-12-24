@@ -2204,7 +2204,7 @@ export class Player {
     if (this.keyId === 'k_cull' && this.shotCtx && !this.meleeHitting && !E.isBoss && !E.champion && !(E.shield > 0) && E.health - dmg > 0 && E.health - dmg < E.maxHealth * 0.15) { dmg = (E.health + 1) / 0.15; culled = true; }   // Culling (enough to get through armour; no overkill carries on from it)
     if (E.itFrozen > G.time) dmg *= 1.5;   // frozen solid by a spell (Frost Nova, Frozen Orb): half again from everything
     E.apHit = !fromProc && !this.meleeHitting && !!this.shotCtx && !!this.W && ((this.W.pierce || 0) > 0 || this.stat('Pierce') >= 1); E.hitEl = this.procEl || (!this.meleeHitting && !fromProc && this.W && this.W.mode === 'Chain' ? 'shock' : null);   // (NOTES 263) what the armour and shield ask
-    const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0; E.apHit = false; E.hitEl = null;   // a culled enemy counts as what it had left
+    const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0; E.apHit = false; E.hitEl = null; const mark = weak ? 'crit' : E.hitMark || ''; E.hitMark = '';   // a culled enemy counts as what it had left. (NOTES 467) mark: a weak place, or armour
     if (dealt <= 0) return 0;
     if (this.keyId === 'k_focus' && !fromProc && !this.meleeHitting) { if (this.focusE === E) this.focusN = (this.focusN || 0) + 1; else { this.focusE = E; this.focusN = 1; } }   // (NOTES 264) Focus
     if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo = Math.min(m, C.S.ammo + this.jewelRank('critFree')); }   // Crystal Ring: a crit gives its round back
@@ -2229,7 +2229,7 @@ export class Player {
       E.vel.x += dir.x * push; E.vel.z += dir.z * push; E.staggerT = Math.max(E.staggerT || 0, Math.min(0.3, 0.08 + dealt / Math.max(1, E.maxHealth) * 0.5));
     }
     if (!fromProc) {
-      if (weak) { G.hud.floater(at.clone().add(V3(0, 55, 0)), 'WEAK POINT', [1, 0.85, 0.2], 1.1); G.fx.sparks(at, dir ? dir.clone().negate() : UP, [1, 0.85, 0.3], 8); }
+      if (weak) { G.fx.sparks(at, dir ? dir.clone().negate() : UP, [1, 0.85, 0.3], 8); }
       if (fresh && !killed && this.S.OpenerStun && !E.isBoss) { this.stun(E, this.S.OpenerStun); G.fx.sparks(at, dir ? dir.clone().negate() : UP, [0.9, 0.9, 1], 5); G.audio.playAt('S_HitWall', at, 0.5, 0.8, 0.1); }   // Crowbar
       if (!killed && !this.meleeHitting && this.S.PointBlank && !E.isBoss && dir && G.time - (E.pbAt || -9) > 0.35 && E.pos.distanceTo(this.pos) < 420) {   // Focus Lens: a muzzle in the ribs
         E.pbAt = G.time; E.applyKnock(safeN2(dir).multiplyScalar(760).add(V3(0, 330, 0))); this.stun(E, 0.4);
@@ -2245,22 +2245,22 @@ export class Player {
         this.procDepth--;
       }
     }
-    this.hitMarker = 0.18; this.hitKill = killed; this.hitHead = head; this.hitScale = killed ? 1.6 : head || crit ? 1.25 : 1;
+    this.hitMarker = 0.18; this.hitKill = killed; this.hitHead = head || mark === 'crit'; this.hitScale = killed ? 1.6 : head || crit || mark === 'crit' ? 1.25 : 1;
     if (!fromProc || procCoef > 0.3) {
       const heavy = head || crit || killed || base > 80;
       if (!killed) G.fx.withSap(E.sap, () => G.fx.fleshHit(at, dir || V3(0, 1, 0), clamp(E.bodyScale, 0.7, 2), heavy));
-      if (head) this.play('S_Headshot', 0.75, 1, 0.06); else if (crit) this.play('S_Crit', 0.55, 1, 0.06);
+      if (head) this.play('S_Headshot', 0.75, 1, 0.06); else if (crit || mark === 'crit') this.play('S_Crit', mark === 'crit' ? 0.75 : 0.55, 1, 0.06);
       // (NOTES 411) the hit is as heavy as what made it: the body is shoved, the sound is lower and fuller, some guns add a voice of their own
       const T = this.meleeHitting ? touchOf(null) : touchOf(this.slot && this.slot.def >= 0 ? this.W : null), hw = T.w * (head ? 1.25 : 1) * (fromProc ? 0.5 : 1); if (dir && E.puppet && E.puppet.jolt) E.puppet.jolt(dir.x, dir.z, hw);
-      G.audio.playAt(Math.random() < 0.5 ? 'S_HitFlesh' : 'S_HitFlesh2', at, 0.6 + 0.22 * Math.min(1.6, T.w), clamp(1.24 - 0.26 * T.w, 0.72, 1.24), 0.1);
+      if (mark === 'shield') G.audio.playAt('S_HitWall', at, 0.5, 1.55, 0.12); else G.audio.playAt(Math.random() < 0.5 ? 'S_HitFlesh' : 'S_HitFlesh2', at, 0.6 + 0.22 * Math.min(1.6, T.w), clamp(1.24 - 0.26 * T.w, 0.72, 1.24), 0.1);
       if (T.snd && !fromProc && G.time - (this.sndT || -9) > 0.07) { this.sndT = G.time; G.audio.playAt(T.snd[0], at, T.snd[1], T.snd[2], 0.08); }
       this.play('S_HitMarker', 0.35, killed ? 0.8 : 1, 0.04);
     }
     let c = numColor;
     if (fromProc && numColor === WHITE) c = [0.75, 0.55, 1];
     if (crit) c = [1, 0.85, 0.2];
-    if (head) c = [1, 0.3, 0.25];
-    if (dealt >= 0.5) G.hud.floater(at.clone().add(V3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15)), `${Math.round(dealt)}${crit ? '!' : ''}`, c, crit || head ? 1.3 : 0.95);   // (NOTES 295) a sliver under half a point showed as "0"
+    if (head) c = [1, 0.3, 0.25]; if (mark === 'crit') c = [1, 0.58, 0.12]; else if (mark === 'shield' && !crit) c = [0.74, 0.74, 0.8];
+    if (dealt >= 0.5) G.hud.floater(at.clone().add(V3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15)), `${Math.round(dealt)}${crit ? '!' : ''}`, c, mark === 'crit' ? 1.4 : mark === 'shield' ? 0.9 : crit || head ? 1.3 : 0.95, mark);   // (NOTES 295) a sliver under half a point showed as "0"
     if (!fromProc && !killed) this.addMoney(Math.max(1, Math.round(10 * Math.min(1, procCoef * 1.5))) + moneyPerHit, true);
     if (crit && this.S.CritHeal) this.combatHeal(this.S.CritHeal);
     if (!killed && E.elite && !E.isBoss && this.S.EliteExecute && E.health < E.maxHealth * Math.min(0.3, this.S.EliteExecute)) { G.hud.floater(E.pos.clone().add(V3(0, 60, 0)), 'CULLED', [1, 0.2, 0.25], 1.2); E.kill(this, false); }
