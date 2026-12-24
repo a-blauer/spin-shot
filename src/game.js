@@ -335,7 +335,7 @@ export class Game {
       if (!E.isBoss) { const f = B.feet, r0 = Math.max(B.heightCm || 120, (E.hitR || E.radius) * 2.4) * 1.1 + 40 + extra; if (this.rayCyl(o, d, maxT, f.x, f.z, r0, f.y - 80 - extra, f.y + (B.heightCm || 120) * 1.7 + 80 + extra) === null) return null; }
       const hb = B.hitBound(), c0 = B.feet, t0 = this.rayCyl(o, d, maxT, c0.x, c0.z, hb.r + extra, hb.y0 - extra, hb.y1 + extra);
       if (t0 === null) return null;
-      const h = B.rayParts(o, d, maxT, extra); if (!h) return null;
+      const h = E.isBoss && E.boss.own ? B.rayBoss(o, d, maxT, extra, E.boss.mech === 'hollow' ? 'Heart' : E.boss.mech === 'toad' ? 'Throat' : null) : B.rayParts(o, d, maxT, extra); if (!h) return null;
       E.rayRole = h.role; E.rayY = o.y + d.y * h.t; return h.t;
     }
     E.rayRole = null;
@@ -468,6 +468,8 @@ export class Game {
     }
   }
   aliveCount() { let n = 0; for (const E of this.enemies) if (!E.dead) n++; return n; }
+  // (NOTES 468) how many of the horde may be out by now: a level told in steps keeps back what belongs to the next step
+  get outMax() { const R = this.descent && this.descent.rule; return R && R.outMax ? Math.min(this.toSpawn, R.outMax()) : this.toSpawn; }
   remaining() { if (this.net.role === 'client') return this.net.netRem; return Math.max(0, this.toSpawn - this.spawned) + this.aliveCount() + (this.bossRound && !this.bossSpawned ? 1 : 0); }
   // how many may be out at once
   capNow() { const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0; return Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))); }
@@ -533,10 +535,10 @@ export class Game {
     this.killK += ((this.killed - this.killN) / Math.max(dt, 1e-3) - this.killK) * Math.min(1, dt / 10); this.killN = this.killed;
     const open = this.round < 12 ? 1 : 0.5 + 0.5 * Math.min(1, this.roundT / 50);   // the late levels' crowd comes on over the first fifty seconds
     const full = D.nightmare ? cap : Math.round(open * Math.min(cap, Math.max(cap * Math.min(0.9, (0.28 + 0.2 * this.press) * (D.rule ? D.rule.crowdK() : 1)), this.killK * 9 * (0.6 + 0.4 * this.press))));
-    const gap = Math.min(full - alive, this.toSpawn - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
+    const gap = Math.min(full - alive, this.outMax - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
     const lvK = this.round >= 2 ? levelK(this.round) : 0.6, nm = D.nightmare ? 2 : 1, more = 1 + 0.6 * (D.more || 0);
     this.fillN = Math.min(8, (this.fillN || 0) + dt * (1.4 * lvK * nm * more + 0.5 * gap) * (D.rule ? D.rule.fillK() : 1) * Math.min(1, 0.25 + this.roundT / 12));   // it builds over the first ten seconds
-    for (let k = 0; k < 2 && this.fillN >= 1 && this.spawned < this.toSpawn; k++) { const n0 = this.spawned; this.spawnOne(); this.fillN -= Math.max(1, this.spawned - n0); }
+    for (let k = 0; k < 2 && this.fillN >= 1 && this.spawned < this.outMax; k++) { const n0 = this.spawned; this.spawnOne(); this.fillN -= Math.max(1, this.spawned - n0); }
   }
   // Chests are not all there from the start: a few are, and more turn up as the rounds go by, somewhere in a district
   // you have opened. Better ones come later. Never more than six waiting at once.
@@ -741,7 +743,7 @@ export class Game {
   enemyKilled(E, headshot, shared) {
     if (this.descent && this.descent.rule) { this.descent.rule.fell(E); if (this.net.role !== 'client') this.descent.rule.died(E, headshot); }   // (NOTES 377)
     if (E.noPay) this.extraK = (this.extraK || 0) + 1;   // (NOTES 414) one that a level's rule added: it does not count toward the horde
-    if (!shared) { this.killed++; this.totalKills++; this.quest.killed(E); this.net.killed(E, headshot); }
+    if (!shared) { this.killed++; if (E.fromSpawner) this.hordeK = (this.hordeK || 0) + 1; this.totalKills++;   /* (NOTES 468) hordeK: those the horde let out, not the pieces they split into */ this.quest.killed(E); this.net.killed(E, headshot); }
     shared = !!shared || (this.net.role === 'host' && !!E.netKiller && !E.isBoss);   // a teammate's kill: their client pays its kill
     const P = this.player, loc = (E.dropAt || E.pos).clone();   // (NOTES 458) what fell into the deep leaves what it had where you can get it
     const rest = E.isBoss && this.enemies.some((O) => O !== E && !O.dead && O.isBoss && !O.decoy && O.bossIndex === E.bossIndex);   // a boss that has split (or has a twin) is beaten when the last of it goes

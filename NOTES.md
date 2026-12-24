@@ -4019,3 +4019,9 @@ The user: "Also theres unwanted text that pops up like "his heart" when shooting
 - "Armored" on the King's robe (asked for on the 24th in the morning) is the small shield too.
 - Nothing can touch you for a moment (revived, at a chest): a small shield with a ring running down over the heart of the health bar, instead of "Safe for 3".
 Checked: every boss's places front, back and sides, host and guest; the King shot with a real gun; the Keepbreaker's mouth (crit) and hide.
+
+## 468. What a boss is hit on, and three slips (2026-12-24)
+- **The King's heart could never be hit with a gun.** A boss was tested with every box of his body widened by the shot's own width, and the ribs' boxes stood before the heart from every side. `Body3D.rayBoss`: what the shot is drawn to touch comes first, the wide test only if it touches nothing; and the weak part (Heart, Throat) is hit from a little beside it and between the ribs, but only from before him. 186 of 205 aimed shots find it now (0 before), none through his back.
+- Shooting a boss fast made a green cloud with the boss behind it: a boss's sap is no bigger than anyone's now, armour throws sparks instead, a weak place a few gold ones.
+- **Wall running did not get its breath back** since entry 466: the new timer for the last safe ground was called `groundT`, and there was one already (how long you have stood, which refills it). And so the last safe ground was never noted either. It is `gridT` now. (Grep a name before giving it to a field of Player.)
+- Nobody can stand for good where the horde cannot get to him (the far bank of Reedwick's lake): after four seconds more than seven metres from any ground it can walk, you are put back where you last stood on it. The level used to stop for want of a place to let them in.

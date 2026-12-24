@@ -415,9 +415,9 @@ export class Body3D extends Puppet {
   }
   hitBound() { this.hitPose(); return this._hb; }
   // the nearest part a ray meets: { t, role } (t along d, as d is given), or null. pad widens every box (world units)
-  rayParts(o, d, maxT, pad = 0) {
+  rayParts(o, d, maxT, pad = 0, only = null) {
     const hs = this.hitPose(); let best = null;
-    for (const h of hs) {
+    for (const h of hs) { if (only && h.role !== only) continue;
       _ro.copy(o).applyMatrix4(h.I); _rd.copy(o).add(d).applyMatrix4(h.I).sub(_ro);   // the ray in the part's frame (same t)
       const p = pad / h.sc;
       for (const b of h.K.slices) {
@@ -435,6 +435,12 @@ export class Body3D extends Puppet {
       }
     }
     return best;
+  }
+  // (NOTES 468) a boss: what the shot is drawn to touch, and only if it touches nothing the wider test. With the wide boxes alone the ribs stood
+  // before the King's heart from every side, and no bullet ever found it. weak: a part that is hit from a little beside it too, and between the ribs, as long as you stand before him; not through his back
+  rayBoss(o, d, maxT, pad, weak) {
+    const a = this.rayParts(o, d, maxT, 0), w = weak && (!a || a.role !== weak) ? this.rayParts(o, d, maxT, Math.max(12, pad * 0.6), weak) : null; if (w && (!a || a.t > w.t - (d.x * Math.sin(this.yaw3) + d.z * Math.cos(this.yaw3) < 0.1 ? 55 : 0))) return w;
+    return a || (pad > 0 ? this.rayParts(o, d, maxT, pad) : null);
   }
   // a sculpted part knocked off: it flies on its own (spinning, falling, bouncing on the floor) and lies where it lands
   fling(P, at, vel) {

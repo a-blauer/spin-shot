@@ -685,8 +685,10 @@ export class Player {
     G.guard.step(this, dt);   // (NOTES 463) nothing that is drawn comes through your eyes
     // (NOTES 462) back to the last open ground you stood on. It used to be the town's own square, wherever you were: in a level that left you
     // twenty thousand paces from the fight, and the rest of the horde with nowhere to come up
-    if (this.grounded && G.descent && (this.groundT = (this.groundT || 0) - dt) <= 0) { this.groundT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
+    if (this.grounded && G.descent && (this.gridT = (this.gridT || 0) - dt) <= 0) { this.gridT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
     if (G.descent && G.descent.level && this.safeAt && !G.carry) { const A = G.descent.A(); this.outT = A && A.c && (Math.abs(this.pos.x - A.c[0]) > A.hx + 160 || Math.abs(this.pos.z - A.c[1]) > A.hy + 160) ? (this.outT || 0) + dt : 0; if (this.outT > 1.5) { const q = this.safeAt; this.outT = 0; this.pos.copy(Math.abs(q.x - A.c[0]) < A.hx + 100 && Math.abs(q.z - A.c[1]) < A.hy + 100 ? q : G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); } }   // (NOTES 463) got out past the edge of a level: back to where you last stood in it
+    // (NOTES 468) nor may anybody stand where the horde cannot get to him, well away from anywhere it can (the far bank of a lake): it would stop coming, and the level with it
+    if (this.grounded && !G.carry && G.phase === 'Round' && G.descent && G.descent.level && !G.descent.isRaid() && !G.descent.cleared && (this.offC = (this.offC || 0) - dt) <= 0) { this.offC = 0.5; const Ru = G.descent.rule; let ok = !!(Ru && Ru.deep && Ru.deep(this.pos.x, this.pos.z)); if (!ok) { const at = this.safeAt || G.playerSpawn; ok = Math.hypot(this.pos.x - at.x, this.pos.z - at.z) < 700; for (let r = 0; r <= 700 && !ok; r += 100) for (let k = 0, n = Math.max(1, Math.round(r / 45)); k < n; k++) { const a = k / n * Math.PI * 2; if (G.descent.openAt(this.pos.x + Math.cos(a) * r, this.pos.z + Math.sin(a) * r)) { ok = true; break; } } } this.offT = ok ? 0 : (this.offT || 0) + 0.5; if (this.offT > 4) { this.offT = 0; this.pos.copy(this.safeAt || G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); G.hud.toast('There is nothing that way.', '#ffd24d'); G.audio.play('S_Dash', 0.5, 0.8); } }
     if (this.pos.y < -3000) { const D = G.descent, A = D && D.level && D.A && D.A(), q = this.safeAt; if (A && A.c && q && Math.abs(q.x - A.c[0]) < A.hx + 400 && Math.abs(q.z - A.c[1]) < A.hy + 400) this.pos.copy(q).add(V3(0, 40, 0)); else this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
   }
 
@@ -2248,7 +2250,8 @@ export class Player {
     this.hitMarker = 0.18; this.hitKill = killed; this.hitHead = head || mark === 'crit'; this.hitScale = killed ? 1.6 : head || crit || mark === 'crit' ? 1.25 : 1;
     if (!fromProc || procCoef > 0.3) {
       const heavy = head || crit || killed || base > 80;
-      if (!killed) G.fx.withSap(E.sap, () => G.fx.fleshHit(at, dir || V3(0, 1, 0), clamp(E.bodyScale, 0.7, 2), heavy));
+      // (NOTES 468) armour throws sparks, not sap; a weak place throws gold; and the sap of a big one is no bigger than anyone's: at ten hits a second it was a green cloud with the boss behind it
+      if (!killed) { if (mark === 'shield') G.fx.sparks(at, dir ? dir.clone().negate() : UP, [0.8, 0.8, 0.88], 3); else G.fx.withSap(E.sap, () => G.fx.fleshHit(at, dir || V3(0, 1, 0), E.isBoss ? 0.8 : clamp(E.bodyScale, 0.7, 2), heavy && !E.isBoss)); if (mark === 'crit') G.fx.sparks(at, dir ? dir.clone().negate() : UP, [1, 0.75, 0.25], 5); }
       if (head) this.play('S_Headshot', 0.75, 1, 0.06); else if (crit || mark === 'crit') this.play('S_Crit', mark === 'crit' ? 0.75 : 0.55, 1, 0.06);
       // (NOTES 411) the hit is as heavy as what made it: the body is shoved, the sound is lower and fuller, some guns add a voice of their own
       const T = this.meleeHitting ? touchOf(null) : touchOf(this.slot && this.slot.def >= 0 ? this.W : null), hw = T.w * (head ? 1.25 : 1) * (fromProc ? 0.5 : 1); if (dir && E.puppet && E.puppet.jolt) E.puppet.jolt(dir.x, dir.z, hw);

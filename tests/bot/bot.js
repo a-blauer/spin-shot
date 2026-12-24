@@ -10,11 +10,14 @@
   };
   B.reset();
   // between fights a player goes where the marker on the screen says (NOTES 464)
-  B.follow = (g, P, f) => { const Ru = g.descent && g.descent.rule; if (window.__noFollow || !Ru || !Ru.mark || !B.pathTo) return false; if ((B.mkT = (B.mkT || 0) - 1) <= 0) { B.mkT = 20; let M = null; try { M = Ru.mark(); } catch (e) { M = null; } B.mk = M && M.pos ? (B.pathTo(g, M.pos, P.pos) || null) : null; } if (!B.mk) return false; const dx = B.mk.x - P.pos.x, dz = B.mk.z - P.pos.z, d = Math.hypot(dx, dz) || 1; f(dx / d, dz / d); return true; };
+  B.follow = (g, P, f) => { const Ru = g.descent && g.descent.rule; if (window.__noFollow || !Ru || !Ru.mark || !B.pathTo) return false; if ((B.mkT = (B.mkT || 0) - 1) <= 0) { B.mkT = 20; let M = null; try { M = Ru.mark(); } catch (e) { M = null; } B.mk = M && M.pos ? (B.pathTo(g, M.at || M.pos, P.pos) || null) : null; } if (!B.mk) return false; const dx = B.mk.x - P.pos.x, dz = B.mk.z - P.pos.z, d = Math.hypot(dx, dz) || 1;
+    // something stands in the way that the walking grid does not know of (a ram): back off and round it, now one way, now the other
+    if ((B.uT = (B.uT || 0) + 1 / 60) > 1) { B.uT = 0; const q = B.uP; if (q && d > 150 && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 70) { B.uS = 1.5; B.uA = (B.uA || 0) + 1; } B.uP = { x: P.pos.x, z: P.pos.z }; } if (B.uS > 0) { B.uS -= 1 / 60; const e = (B.uA >> 1) % 2 ? 1 : -1, c = -0.55, k = 0.83 * e; f((dx * c - dz * k) / d, (dx * k + dz * c) / d); return true; }
+    f(dx / d, dz / d); return true; };
   const wrapDeg = (a) => { while (a > 180) a -= 360; while (a < -180) a += 360; return a; };
-  B.aimPt = (E) => { const g_raid = () => window.__dmh.descent && window.__dmh.descent.raid, F0 = g_raid(); if (window.__mouth && F0 && F0.maw_ && E.weakK && F0.jw > 0.45 && Math.random() < window.__mouth) { const p = F0.head.localToWorld(E.pos.clone().set(0, -60, 545)); return { x: p.x, y: p.y, z: p.z }; } const f = E.pos.y - (E.feetOffset || 0), h = E.headY ? E.headY() : E.pos.y + 40; return { x: E.pos.x, y: f + (h - f) * (E.isBoss ? 0.6 : 0.78), z: E.pos.z }; };
+  B.aimPt = (E) => { if (E.__spot) return E.pos; const g_raid = () => window.__dmh.descent && window.__dmh.descent.raid, F0 = g_raid(); if (window.__mouth && F0 && F0.maw_ && E.weakK && F0.jw > 0.45 && Math.random() < window.__mouth) { const p = F0.head.localToWorld(E.pos.clone().set(0, -60, 545)); return { x: p.x, y: p.y, z: p.z }; } const f = E.pos.y - (E.feetOffset || 0), h = E.headY ? E.headY() : E.pos.y + 40; return { x: E.pos.x, y: f + (h - f) * (E.isBoss ? 0.6 : 0.78), z: E.pos.z }; };
   B.sees = (g, eye, E) => { const k = E.id || E; const c = B.losC.get(k); if (c && B.t - c[1] < 0.15) return c[0];
-    const T = window.__THREE, p = B.aimPt(E); let v = true; try { v = g.phys.lineOfSight(new T.Vector3(eye.x, eye.y, eye.z), new T.Vector3(p.x, p.y, p.z)); } catch (e) { v = true; }
+    const T = window.__THREE, p = E.los || B.aimPt(E); let v = true; try { v = g.phys.lineOfSight(new T.Vector3(eye.x, eye.y, eye.z), new T.Vector3(p.x, p.y, p.z)); } catch (e) { v = true; }
     B.losC.set(k, [v, B.t]); return v; };
   B.input = (i) => {
     const g = window.__dmh, P = g.player, dt = 1 / 60; B.t += dt;
@@ -38,6 +41,8 @@
       if (dE < 420) close++; if (dE < nearD) nearD = dE;
       if (d > 6000) continue; let sc = d * (E.isBoss ? 0.6 : 1) * (E.carrier ? 0.3 : E.squad ? 0.7 : 1) * (E.ai === 'Spitter' || E.ai === 'Screamer' || E.ai === 'Priest' || (E.__shotT && g.time - E.__shotT < 6) ? 0.55 : 1) * (B.tgt === E ? 0.7 : 1); if (sc >= bs) continue; if (!B.sees(g, eye, E)) continue; bs = sc; best = E; }
     { const F = g.descent && g.descent.raid; if (F && F.sacs) { const S = F.sacs.filter((q) => q.alive && q.open && q.E && B.sees(g, eye, q.E)); if (S.length) best = S[0].E; else if (F.open && F.open() && g.boss && B.sees(g, eye, g.boss)) best = g.boss; else if (F.maw_ && g.boss && !g.boss.dead && bs > 900) best = g.boss; } }
+    // (NOTES 468) the thing the marker says to shoot, as soon as nothing is right on top of us
+    { const Ru = g.descent && g.descent.rule; let M = null; if (Ru && Ru.mark) try { M = Ru.mark(); } catch (e) { M = null; } if (M && M.kind === 'shoot' && (nearD > 300 || (nearD > 130 && B.t % 4 < 2.2)) && Math.hypot(M.pos.x - P.pos.x, M.pos.z - P.pos.z) < 1900) { const Q = B.spotQ || (B.spotQ = { __spot: true, id: 'spot', radius: 60 }); Q.pos = M.pos; { const x = eye.x - M.pos.x, y = eye.y - M.pos.y, z = eye.z - M.pos.z, l = Math.hypot(x, y, z) || 1, k = Math.min(0.9, 190 / l); Q.los = { x: M.pos.x + x * k, y: M.pos.y + y * k, z: M.pos.z + z * k }; } if (B.sees(g, eye, Q)) best = Q; } }
     if (B.forceT && !B.forceT.dead && B.sees(g, eye, B.forceT)) best = B.forceT; B.forceT = null;
     if (best !== B.tgt) { B.tgt = best; B.tgtT = 0; B.errT = 0; } B.tgtT += dt;
     // aim
@@ -73,7 +78,7 @@
       if (d > 260) { const w = B.pathTo(g, at, P.pos) || at, dd = Math.hypot(w.x - P.pos.x, w.z - P.pos.z) || 1; mx = (w.x - P.pos.x) / dd; mz = (w.z - P.pos.z) / dd; }
       else { if ((B.strafeT -= dt) <= 0) { B.strafeT = 1 + Math.random(); B.strafe = -B.strafe; } mx = rt.x * B.strafe * 0.7 + (at.x - P.pos.x) / 300; mz = rt.z * B.strafe * 0.7 + (at.z - P.pos.z) / 300; if (nearD < 200 && (B.dashT = (B.dashT || 0) - dt) <= 0) { In.dash = 1; B.dashT = 1.5; } } }
     else if (hf > 0.3 && B.raidGoal(g, P)) { const at = B.raidGoal(g, P), w = B.pathTo(g, at, P.pos) || at, dd = Math.hypot(w.x - P.pos.x, w.z - P.pos.z) || 1; mx = (w.x - P.pos.x) / dd; mz = (w.z - P.pos.z) / dd; B.st.raidRun = (B.st.raidRun || 0) + dt; }
-    else if (nearD < 480 && tl > 0) { mx = thr.x / tl; mz = thr.z / tl; if ((nearD < 200 || (nearD < 330 && hf < 0.45)) && (B.dashT = (B.dashT || 0) - dt) <= 0) { In.dash = 1; B.dashT = 1.2; } }
+    else if (nearD < 480 && tl > 0) { mx = thr.x / tl; mz = thr.z / tl; { const Ru = g.descent && g.descent.rule; let M = null; if (Ru && Ru.mark) try { M = Ru.mark(); } catch (e) { M = null; } if (M && M.kind !== 'shoot' && hf > 0.45) B.follow(g, P, (x, z) => { mx = mx * 0.6 + x; mz = mz * 0.6 + z; }); } if ((nearD < 200 || (nearD < 330 && hf < 0.45)) && (B.dashT = (B.dashT || 0) - dt) <= 0) { In.dash = 1; B.dashT = 1.2; } }
     else if (B.crate(g, P)) { const C = B.crate(g, P), d = Math.hypot(C.pos.x - P.pos.x, C.pos.z - P.pos.z); B.st.crateRuns = (B.st.crateRuns || 0) + dt;
       if (d < (C.useRadius || 150) * 0.8) { if ((B.intT = (B.intT || 0) - dt) <= 0) { In.interact = 1; B.intT = 0.5; } }
       const w = B.pathTo(g, C.pos, P.pos) || C.pos, dd = Math.hypot(w.x - P.pos.x, w.z - P.pos.z) || 1; mx = (w.x - P.pos.x) / dd; mz = (w.z - P.pos.z) / dd; }
@@ -134,7 +139,10 @@
   B.pathTo = (g, goal, me) => { const W = g.navW, H = g.navH; const [gx, gy] = g.cellOf(goal.x, goal.z), key = gx + ',' + gy;
     if (B.pk !== key) { B.pk = key; const D = B.pd = new Int32Array(W * H).fill(1e9); const q = new Int32Array(W * H); let h = 0, t = 0; if (gx < 0 || gy < 0 || gx >= W || gy >= H) return null; D[gy * W + gx] = 0; q[t++] = gy * W + gx;
       while (h < t) { const c = q[h++], cx = c % W, cy = (c / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + a, ny = cy + b; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (D[n] <= D[c] + 1) continue; if (!g.navFree(nx, ny) && !(Math.abs(nx - gx) <= 1 && Math.abs(ny - gy) <= 1)) continue; D[n] = D[c] + 1; q[t++] = n; } } }
-    const D = B.pd; let [cx, cy] = g.cellOf(me.x, me.z); for (let k = 0; k < 3; k++) { let bx = cx, by = cy, bd = D[cy * W + cx]; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const nx = cx + a, ny = cy + b; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; if (a && b && (!g.navFree(cx + a, cy) || !g.navFree(cx, cy + b))) continue; const d = D[ny * W + nx]; if (d < bd) { bd = d; bx = nx; by = ny; } } if (bx === cx && by === cy) break; cx = bx; cy = by; }
+    const D = B.pd; let [cx, cy] = g.cellOf(me.x, me.z);
+    // off the walking grid (in a cleft of the rock): to the nearest of it that has a way there
+    if (!(D[cy * W + cx] < 1e9)) { let b = null, bd = 1e9; for (let r = 1; r < 14 && !b; r++) for (let a = -r; a <= r; a++) for (let e = -r; e <= r; e++) { if (Math.max(Math.abs(a), Math.abs(e)) !== r) continue; const nx = cx + a, ny = cy + e; if (nx < 0 || ny < 0 || nx >= W || ny >= H || !(D[ny * W + nx] < 1e9)) continue; const d = a * a + e * e; if (d < bd) { bd = d; b = [nx, ny]; } } if (!b) return null; return { x: g.navOX + (b[0] + 0.5) * g.navCell, z: g.navOY + (b[1] + 0.5) * g.navCell }; }
+    for (let k = 0; k < 3; k++) { let bx = cx, by = cy, bd = D[cy * W + cx]; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const nx = cx + a, ny = cy + b; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; if (a && b && (!g.navFree(cx + a, cy) || !g.navFree(cx, cy + b))) continue; const d = D[ny * W + nx]; if (d < bd) { bd = d; bx = nx; by = ny; } } if (bx === cx && by === cy) break; cx = bx; cy = by; }
     return { x: g.navOX + (cx + 0.5) * g.navCell, z: g.navOY + (cy + 0.5) * g.navCell }; };
   // the flow field leads from anywhere to the player: walk it from the enemy and take a point a few cells out from us
   B.wayTo = (g, from, me) => { if (!g.navDist) return null; let [cx, cy] = g.cellOf(from.x, from.z); const W = g.navW, path = [];
