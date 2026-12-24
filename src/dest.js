@@ -73,7 +73,7 @@ export const DEST_DEFS = [
     air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
     air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
-  { key: 'keep', horde: 1.25, region: 0, name: 'The Keep', hx: 3800, hy: 8900, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',
+  { key: 'keep', horde: 1.25, region: 0, name: 'The Keep', hx: 4950, hy: 11500, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',
     air: { own: true, sky: 0x1a2450, fog: 0x1e2444, fogStart: 1500, fogDensity: 0.00011, fogMax: 0.8, sun: [-0.42, 0.34, 0.62], lit: [0.7, 0.76, 1.06, 1.0], shadow: [0.36, 0.38, 0.64, 0.86], sprite: [0.86, 0.9, 1.06] } },
   // (NOTES 459) inside the great oak: honey light on old wood, and a round of night sky a long way up
   { key: 'oak', horde: 1.25, region: 1, name: 'The Humming Oak', hx: 5500, hy: 5500, H: 5000, flip: 1, bed: 'S_AmbHive', build: buildOak, ambient: oakAir, boss: 'The Grafted Stag',

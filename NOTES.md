@@ -4000,3 +4000,9 @@ Replaces Ranger's Ridge (key `oak`, `ch2_oak.js`, `props_oak.js`, `rules_oak.js`
 - After the gate, with most of them down, the panel says to go through it.
 - Checked: floats 0 of 1116; reach: nothing shut; 1.5 to 3.3M triangles, 240 to 1080 calls; two machines to the end; the bot clears it in 577 s (605 before).
 - The bot (tests/bot) now goes where the marker on the screen says between fights (`B.follow`; `__noFollow` turns it off).
+
+## 465. The Keep: every hall let out, and the bulbs on the arm burst again
+- **Room** (`ch1_keep.js`). The halls are a third wider and longer: the Great Hall 60 by 54 m (was 44 by 48), the Grand Stair 64 by 52 (48 by 33, with a landing one can fight on), the Long Gallery 42 by 42 (30 by 30) with the library and the armoury 23 by 37, the Throne Hall 56 m across (43). Everything is still given as it was first drawn and goes through `X(x, y)`, `Y(y)`: walls and flights keep their measure, the floors between are let out. Tables stand against the walls, four suits of armour on plinths in the gallery to go round. hx 4950, hy 11500.
+- The throne stands on proper round steps (`daisSteps`); it had been a soft mound with the carpet bent over it.
+- **A bug, live since NOTES 451**: `this.took` (which rooms are ours) hid the rule's own `took()` (a thing to shoot has been hit), so every shot at a glowing bulb threw, and nothing came of it. The same trap in the Humming Oak (`this.fall`). `tests/names.py` lists every field that hides a method of its class; what it still names is meant.
+- Checked: floats 0 of 400 (the test now measures what lies on its side by its lowest point), reach nothing shut, clip 52 of 68,992, the steady run with nobody stuck, three bulbs shot and burst, the bot 661 s (576).

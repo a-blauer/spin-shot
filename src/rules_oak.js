@@ -29,7 +29,7 @@ const FLIGHT = 1.5, NAMES = ['the first hive', 'the second hive', 'the third hiv
 
 export class Hum extends Journey {
   build() {
-    const g = this.g, A = this.A; this.off = this.off || []; this.fr = 0; this.nf = 0; this.no = 0; this.lx = []; this.credit = true; this.fall = []; this.fly = null; const moon = U.moon.value.w; U.moon.value.set(0.2, 0.9, -0.3, 0.55); void moon;
+    const g = this.g, A = this.A; this.off = this.off || []; this.fr = 0; this.nf = 0; this.no = 0; this.lx = []; this.credit = true; this.falls = []; this.fly = null; const moon = U.moon.value.w; U.moon.value.set(0.2, 0.9, -0.3, 0.55); void moon;
     g.carry = (Q, dt) => this.hold(Q, dt); this.off.push(() => { g.carry = null; U.moon.value.w = 0; const W = g.world; if (W && W.lights) W.lights = W.lights.filter((q) => !this.lx.includes(q)); });
     this.solidM = this.mat(0, { surface: true, leaf: true }); const light = (p, size, c) => { const q = { p: p.clone(), c: new THREE.Color(c.r, c.g, c.b), size, ch: -1, n: 1 }; (g.world.lights = g.world.lights || []).push(q); this.lx.push(q); return q; };
     this.bees = new Bees(this);
@@ -86,7 +86,7 @@ export class Hum extends Journey {
     if (quiet) { H.limb[1].visible = H.limb[2].visible = false; return; }
     this.reached('The hive is loose'); this.loud('S_Gib', H.door, 1.4, 0.6); this.loud('S_Explosion', H.door, 0.7, 0.6); g.audio.play('S_Door', 0.8, 0.4); g.audio.play('S_Wings', 0.7, 1.6); g.shakeAt(H.door, 700); g.fx.flash(H.door, H.kind ? [0.8, 1, 0.3] : [1, 0.6, 0.8], 520, 0.4, false);
     this.chips(H.door, 26, H.kind ? BONES : PETALS, 620, 34); this.chips(H.door, 20, HONEY, 420, 26); for (let i = 0; i < 5; i++) { const a = (i / 5 - 0.5) * 3, p = H.G.localToWorld(V3(Math.cos(a) * H.N.R * 1.1, 160, Math.sin(a) * H.N.R * 1.1)); this.chips(p, 7, H.kind ? BONES : WOODS, 380, 38); }
-    for (const q of [2, 1]) { const G = H.limb[q], a = P.limbAt(k, P.CUT[q]), b = P.limbAt(k, P.CUT[q + 1]), d = V3(b[0] - a[0], b[2] - a[2], b[1] - a[1]), L = d.length(); d.divideScalar(L); this.fall.push({ G, k, q, d, L, d0: d.clone(), v: V3(-H.out[0] * (q > 1 ? -120 : 60), q > 1 ? 160 : 90, -H.out[1] * (q > 1 ? -120 : 60)), w: V3(-d.z, 0, d.x).normalize().multiplyScalar(q > 1 ? 0.34 : -0.42), t: q > 1 ? -0.1 : -0.42 }); }
+    for (const q of [2, 1]) { const G = H.limb[q], a = P.limbAt(k, P.CUT[q]), b = P.limbAt(k, P.CUT[q + 1]), d = V3(b[0] - a[0], b[2] - a[2], b[1] - a[1]), L = d.length(); d.divideScalar(L); this.falls.push({ G, k, q, d, L, d0: d.clone(), v: V3(-H.out[0] * (q > 1 ? -120 : 60), q > 1 ? 160 : 90, -H.out[1] * (q > 1 ? -120 : 60)), w: V3(-d.z, 0, d.x).normalize().multiplyScalar(q > 1 ? 0.34 : -0.42), t: q > 1 ? -0.1 : -0.42 }); }
     if (this.stag) this.stir = 1.4;
   }
   // what grew across the way draws back into the ground
@@ -129,7 +129,7 @@ export class Hum extends Journey {
   // ================================================================ everyone
   frame(dt) {
     const g = this.g, me = g.player; this.fn = (this.fn || 0) + 1; if (this.climbs && this.climbs.length) this.climbs = this.climbs.filter((C) => { const E = C.E; if (E.dead || E.remove) return false; if (C.hole) { if ((C.hole -= dt) > 0) return true; E.collides = true; return false; } E.outT = 0; const f = E.pos.y - E.half, low = E.vel.y > 0 && f < C.top + 26; E.vel.x = C.nx * (low ? C.a : C.b); E.vel.z = C.nz * (low ? C.a : C.b); if (low) return true; E.collides = true; return false; });
-    this.bees.tick(dt); this.shafts.tick(dt); for (const H of this.hv) this.hiveTick(H, dt, me); for (const B of this.bar) this.barTick(B, dt); this.fall = this.fall.filter((F) => this.fallTick(F, dt)); this.folk(dt); this.stagFrame(dt);
+    this.bees.tick(dt); this.shafts.tick(dt); for (const H of this.hv) this.hiveTick(H, dt, me); for (const B of this.bar) this.barTick(B, dt); this.falls = this.falls.filter((F) => this.fallTick(F, dt)); this.folk(dt); this.stagFrame(dt);
   }
   hiveTick(H, dt, me) {
     const t = this.t; H.t += dt; const far = me.pos.distanceToSquared(H.G.position) > 5.2e7; H.jolt = Math.max(0, (H.jolt || 0) - dt * 5); if (H.T.jolt) { H.jolt = 1; H.T.jolt = 0; }

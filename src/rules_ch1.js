@@ -11,7 +11,7 @@ import { PRIM, shapeId } from './world.js';
 import { WARD, HOUSES, LAMPS, RUN, GH } from './ch1_wards.js';
 import * as W_ from './props_ward.js';
 import * as KP from './props_keep.js';
-import { ROOM, WAYS, LIGHT, REACH, roomAt, Z0, Z1, Z2, Z3 } from './ch1_keep.js';
+import { ROOM, WAYS, LIGHT, REACH, roomAt, Z0, Z1, Z2, Z3, Y as KEY, floorOf } from './ch1_keep.js';
 import { portcullis } from './dest_props_abbey.js';
 import { buildCharacter, animateCharacter, compactCharacter } from './character.js';
 import { DEFAULT_LOOK } from './cosmetics.js';
@@ -235,7 +235,7 @@ const CUT = [0, 0.3, 0.63, 1], TOOK = ['The Market Ward is ours', 'The Smiths’
 const YARDH = 900;   // where a banner that is all the way up hangs
 export class LowerWards extends Journey {
   build() {
-    this.fr = 0; this.k = 0; this.took = [false, false, false]; this.up = [0, 0, 0]; this.tt = [-1, -1, -1]; this.pots = []; this.arrows = []; this.bolts = []; this.nextPot = 5; this.nextBolt = 6; this.late = 0; this.spareP = []; this.spareA = [];
+    this.fr = 0; this.k = 0; this.ours = [false, false, false]; this.up = [0, 0, 0]; this.tt = [-1, -1, -1]; this.pots = []; this.arrows = []; this.bolts = []; this.nextPot = 5; this.nextBolt = 6; this.late = 0; this.spareP = []; this.spareA = [];
     const lamps = [];
     this.wards = WARD.map((W, i) => {
       const [x, y] = W.sq, Q = { W, i, x, y }, G = new THREE.Group(); G.position.copy(this.w(x, y, 0)); G.rotation.y = [1.35, 2.25, 0.95][i]; this.root.add(G); this.piece(W_.mast(), G); Q.G = G;
@@ -257,7 +257,7 @@ export class LowerWards extends Journey {
     this.spot = this.wards[0]; this.place_();
   }
   // ---- the host
-  prog(i) { if (this.took[i]) return 1; if (i > this.k) return 0; const s = this.share(), a = CUT[i], b = i === 2 ? 0.8 : CUT[i + 1], p = clamp((s - a) / (b - a), 0, 1); return i < 2 ? p : this.cx ? Math.max(0.72, Math.min(1, 0.72 + 0.28 * this.cx.t / 26)) : p * 0.72; }
+  prog(i) { if (this.ours[i]) return 1; if (i > this.k) return 0; const s = this.share(), a = CUT[i], b = i === 2 ? 0.8 : CUT[i + 1], p = clamp((s - a) / (b - a), 0, 1); return i < 2 ? p : this.cx ? Math.max(0.72, Math.min(1, 0.72 + 0.28 * this.cx.t / 26)) : p * 0.72; }
   wardOf(p) { const y = this.loc(p)[1]; return y < WARD[0].gate[1] ? 0 : y < WARD[1].gate[1] ? 1 : 2; }
   run(dt) {
     if (this.k < 2 && this.prog(this.k) >= 1) this.cue('take', this.k);
@@ -274,7 +274,7 @@ export class LowerWards extends Journey {
   endReady() { return this.k === 2 && this.players().some((p) => this.wardOf(p) === 2); }
   cxDur() { return 27; }
   cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3.1)) for (const [x, y] of [[-900, 6900], [900, 6900]]) this.burst(this.size(5), this.w(x, y), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
-  cxRun() { const r = super.cxRun(); if (r === 'won' && !this.took[2]) this.cue('take', 2); return r; }
+  cxRun() { const r = super.cxRun(); if (r === 'won' && !this.ours[2]) this.cue('take', 2); return r; }
   // ---- everyone
   cued(kind, a) {
     if (kind === 'take') return this.take(a | 0); if (kind === 'pot') { const q = HOUSES[a[0] | 0]; if (!q) return; const L = W_.houseWindows(q.w, q.d, q.fl, q.seed), n = q.fl * (q.w > 440 ? 3 : 2), W = L[(a[3] | 0) % n], an = q.yaw / 57.2958, c = Math.cos(an), s = Math.sin(an), x = W[0] + 34, from = this.abs(q.x + c * x - s * W[1], q.y + s * x + c * W[1], this.gh(q.x, q.y) + W[2] + 34), to = V3(+a[1], this.g.zoneZ(+a[1], +a[2]), +a[2]), m = this.spareP.pop() || this.piece(W_.flowerPotFull(), this.root); m.visible = true; m.position.copy(from); this.pots.push({ m, from, to, t: 0 }); this.loud('S_Dash', from, 0.4, 1.5); return; }
@@ -283,17 +283,17 @@ export class LowerWards extends Journey {
     super.cued(kind, a);
   }
   take(i, now = false) {
-    if (this.took[i]) return; this.took[i] = true; this.up[i] = now ? 1 : Math.max(this.up[i], 0.9); this.tt[i] = now ? 9 : 0; this.k = Math.min(2, i + 1); this.pour = 0.6; const Q = this.wards[i], g = this.g; Q.on.visible = true; for (const f of Q.folk) f.H.visible = true; if (i < 2) { const Gt = this.gates[i]; Gt.t = now ? 9 : 0; Gt.shutG(); for (const m of Gt.men) m.H.visible = true; if (i === 1) this.balG.visible = true; }
+    if (this.ours[i]) return; this.ours[i] = true; this.up[i] = now ? 1 : Math.max(this.up[i], 0.9); this.tt[i] = now ? 9 : 0; this.k = Math.min(2, i + 1); this.pour = 0.6; const Q = this.wards[i], g = this.g; Q.on.visible = true; for (const f of Q.folk) f.H.visible = true; if (i < 2) { const Gt = this.gates[i]; Gt.t = now ? 9 : 0; Gt.shutG(); for (const m of Gt.men) m.H.visible = true; if (i === 1) this.balG.visible = true; }
     if (now) return; const at = this.w(Q.x, Q.y, 160); for (let n = 0; n < 6; n++) { const a = n / 6 * TAU, p = at.clone().add(V3(Math.cos(a) * 150, rnd(-60, 120), Math.sin(a) * 150)); g.fx.dust(p, [0.46, 0.36, 0.27], 230); this.chips(p, 7, BARK, 640, 32); } g.fx.flash(at, [1, 0.8, 0.4], 800, 0.4, true); this.loud('S_Explosion', at, 0.9, 0.7); g.audio.play('S_Bell', 0.7); g.audio.play('S_Phase', 0.4); if (this.host) this.each(at, 700, (E) => { const q = E.pos.clone().sub(at).setY(0).normalize(); this.smash(E, 1, q); if (!E.dead && !E.isBoss) E.applyKnock(q.multiplyScalar(480).add(V3(0, 380, 0))); }); if (i < 2) this.reached(TOOK[i]); else this.cue_ || this.g.banner(TOOK[2].toUpperCase(), [1, 0.82, 0.4], 3);
   }
   // ---- how it looks
   place_() { for (const Q of this.wards) Q.b.position.y = 150 + (YARDH + 40 - 150) * this.up[Q.i]; }
   frame(dt) {
     const g = this.g, fx = g.fx, T = this.t;
-    for (const Q of this.wards) { const i = Q.i, u = this.prog(i), was = this.up[i]; this.up[i] += clamp(u - was, -dt * 0.5, dt * (this.took[i] ? 0.3 : 0.12)); const up = this.up[i], b = Q.b; b.position.y = 150 + (YARDH + 40 - 150) * up; const wnd = Math.sin(T * 1.1 + i) * 0.5 + Math.sin(T * 2.3 + i * 2) * 0.3; b.rotation.z = (0.05 + 0.09 * up) * wnd + 0.05 * up; b.rotation.x = 0.035 * Math.sin(T * 1.7 + i); const cr = 1 - clamp(1 - (up - 0.02) / 0.62, 0, 1) * 0.62; b.scale.set(1, cr, 1); 
+    for (const Q of this.wards) { const i = Q.i, u = this.prog(i), was = this.up[i]; this.up[i] += clamp(u - was, -dt * 0.5, dt * (this.ours[i] ? 0.3 : 0.12)); const up = this.up[i], b = Q.b; b.position.y = 150 + (YARDH + 40 - 150) * up; const wnd = Math.sin(T * 1.1 + i) * 0.5 + Math.sin(T * 2.3 + i * 2) * 0.3; b.rotation.z = (0.05 + 0.09 * up) * wnd + 0.05 * up; b.rotation.x = 0.035 * Math.sin(T * 1.7 + i); const cr = 1 - clamp(1 - (up - 0.02) / 0.62, 0, 1) * 0.62; b.scale.set(1, cr, 1); 
       const t = this.tt[i]; if (t >= 0) { this.tt[i] += dt; const e = ease(clamp(t / 1.1, 0, 1)); Q.kn.position.y = -420 * e; Q.kn.scale.set(1 + 0.5 * e, 1 - 0.5 * e, 1 + 0.5 * e); if (t > 1.2) Q.kn.visible = false; Q.fl.scale.setScalar(Math.max(0.02, ease(clamp((t - 0.3) / 0.9, 0, 1)))); } else { const s = 1 + 0.03 * Math.sin(T * 2.6 + i) - 0.16 * up; Q.kn.scale.set(s, s, s); }
-      if (this.took[i] && !this.lit_[i]) { this.lit_[i] = true; const w = g.world, c = new THREE.Color(1, 0.72, 0.36); w.lights = w.lights || []; for (const L of this.lamps) if (L.i === i) w.lights.push({ p: L.p.clone(), c, size: 60, ch: this.D.arena, n: 1, rule: 1 }); } }
-    for (const L of this.lamps) if (this.took[L.i] && L.p.distanceToSquared(g.player.pos) < 9e6 && this.tt[L.i] > 0.3) { if ((L.c = (L.c || Math.random() * 0.2) - dt) <= 0) { L.c = 0.16; fx.glowAt(L.p, [1, 0.62, 0.26], 330 + 24 * Math.sin(T * 7 + L.p.x), 0.24); } }
+      if (this.ours[i] && !this.lit_[i]) { this.lit_[i] = true; const w = g.world, c = new THREE.Color(1, 0.72, 0.36); w.lights = w.lights || []; for (const L of this.lamps) if (L.i === i) w.lights.push({ p: L.p.clone(), c, size: 60, ch: this.D.arena, n: 1, rule: 1 }); } }
+    for (const L of this.lamps) if (this.ours[L.i] && L.p.distanceToSquared(g.player.pos) < 9e6 && this.tt[L.i] > 0.3) { if ((L.c = (L.c || Math.random() * 0.2) - dt) <= 0) { L.c = 0.16; fx.glowAt(L.p, [1, 0.62, 0.26], 330 + 24 * Math.sin(T * 7 + L.p.x), 0.24); } }
     // the grilles
     for (const Gt of this.gates) { if (Gt.t < 0) continue; Gt.t += dt; const u = ease(clamp(Gt.t / 1.6, 0, 1)); Gt.H.position.y = this.gh(Gt.x, Gt.y) + 470 * u; if (Gt.t < 1.6 && Math.random() < dt * 8) this.loud('S_Chain', Gt.H.position, 0.7, rnd(0.5, 0.7)); const p = g.player.pos; for (const m of Gt.men) { m.t += dt; m.shot = Math.max(0, (m.shot || 0) - dt); const near = m.H.position.distanceTo(p) < 4200; m.c.visible = near; if (!near) continue; animateCharacter(m.c, m.t, 0, { preview: true, rest: true }); let d = m.yaw - m.H.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); m.H.rotation.y += d * Math.min(1, dt * 7); const r = m.c.userData.rig; if (r) { const k = m.shot > 0 ? 1 : 0.55; r.armL.rotation.x = -1.5 * k - 0.2; r.armR.rotation.x = -1.3 * k + (m.shot > 0.35 ? 0.5 : 0); r.armR.rotation.z = -0.3; } } }
     // the ballista
@@ -304,13 +304,13 @@ export class LowerWards extends Journey {
     for (const Q of this.pots) { Q.t += dt; const u = Math.min(1, Q.t / POT), p = Q.m.position; p.lerpVectors(Q.from, Q.to, u); p.y = Q.from.y + (Q.to.y - Q.from.y) * u * u + 130 * u * (1 - u); Q.m.rotation.set(u * 5, 0, u * 3); if (u >= 1) { Q.done = true; Q.m.visible = false; this.spareP.push(Q.m); this.loud('S_HitWall', Q.to, 1, 1.5); this.chips(Q.to.clone().add(V3(0, 24, 0)), 10, [[0.72, 0.4, 0.26], [0.8, 0.46, 0.3], [0.37, 0.54, 0.23], [0.85, 0.3, 0.24]], 420, 20); fx.dust(Q.to, [0.5, 0.4, 0.3], 110); if (this.host) this.each(Q.to, 175, (E, d) => this.smash(E, d < 110 ? 1 : 0.6)); } } this.pots = this.pots.filter((Q) => !Q.done);
     for (const Q of this.arrows) { Q.t += dt; if (!Q.E.dead) Q.to.copy(Q.E.pos); const u = Math.min(1, Q.t / Q.d), was = Q.m.position.clone(); Q.m.position.lerpVectors(Q.from, Q.to, u); Q.m.position.y += Q.d * 260 * u * (1 - u); const v = Q.m.position.clone().sub(was); if (v.lengthSq() > 1 && Q.t > dt * 1.5) Q.m.quaternion.setFromUnitVectors(V3(1, 0, 0), v.normalize()); if (u >= 1) { Q.done = true; Q.m.visible = false; this.spareA.push(Q.m); if (!Q.E.dead) { this.loud('S_HitFlesh', Q.to, 0.7, 1.2); if (this.host) this.smash(Q.E, 1, Q.to.clone().sub(Q.from).setY(0).normalize()); } } } this.arrows = this.arrows.filter((Q) => !Q.done);
     // the folk at their doors
-    for (const Q of this.wards) if (this.took[Q.i]) for (const f of Q.folk) { f.t += dt; const near = f.H.position.distanceTo(g.player.pos) < 3200; f.c.visible = near; if (!near) continue; animateCharacter(f.c, f.t, 0, { preview: true, rest: true }); const r = f.c.userData.rig, k = sst(0.05, 0.5, Math.sin(f.t * 0.8)); if (r) { r.armR.rotation.x = lerp(r.armR.rotation.x, -2.7 + 0.35 * Math.sin(f.t * 9), k); r.armL.rotation.x = lerp(r.armL.rotation.x, -2.5 + 0.35 * Math.sin(f.t * 9 + 1), k); } f.c.position.y = 8 * k * Math.abs(Math.sin(f.t * 6)); }
+    for (const Q of this.wards) if (this.ours[Q.i]) for (const f of Q.folk) { f.t += dt; const near = f.H.position.distanceTo(g.player.pos) < 3200; f.c.visible = near; if (!near) continue; animateCharacter(f.c, f.t, 0, { preview: true, rest: true }); const r = f.c.userData.rig, k = sst(0.05, 0.5, Math.sin(f.t * 0.8)); if (r) { r.armR.rotation.x = lerp(r.armR.rotation.x, -2.7 + 0.35 * Math.sin(f.t * 9), k); r.armL.rotation.x = lerp(r.armL.rotation.x, -2.5 + 0.35 * Math.sin(f.t * 9 + 1), k); } f.c.position.y = 8 * k * Math.abs(Math.sin(f.t * 6)); }
   }
   bot() { const p = this.g.player.pos, w = this.wardOf(p); if (w < this.k) { const [gx, gy] = WARD[w].gate, y = this.loc(p)[1]; return this.w(gx, y < gy - 500 ? gy - 300 : gy + RUN + 300); } const Q = this.wards[this.k]; return this.w(Q.x + 300, Q.y); }
   mark() { const p = this.g.player.pos, w = this.wardOf(p); if (w < this.k) { const [gx, gy] = WARD[w].gate; return { pos: this.w(gx, gy, 420), text: 'Up to ' + WARD[this.k].name }; } const Q = this.wards[this.k]; return Math.hypot(p.x - Q.G.position.x, p.z - Q.G.position.z) > 1700 ? { pos: this.w(Q.x, Q.y, 700), text: 'The banner' } : null; }
-  panel() { const w = this.wardOf(this.g.player.pos); if (this.took[2]) return { title: 'GOAL', text: 'The town is ours', prog: '100%', frac: 1 }; if (w < this.k) return { title: 'GOAL', text: 'Go up to ' + WARD[this.k].name, prog: '', frac: 0, how: 'The gate is open.' }; const f = this.prog(this.k); return { title: 'GOAL', text: 'Raise the banner of ' + WARD[this.k].name, prog: `${Math.floor(f * 100)}%`, frac: f, how: this.t < 26 ? this.line : '' }; }
-  extra() { return [Math.round((this.fr || 0) * 1000), this.took.map((t) => (t ? 1 : 0)).join('')]; }
-  extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const s = String(a[1] || ''); for (let i = 0; i < 3; i++) if (s[i] === '1' && !this.took[i] && (this.t < 3 || (this.late = (this.late || 0) + 1) > 14)) { this.late = 0; this.take(i, true); } }
+  panel() { const w = this.wardOf(this.g.player.pos); if (this.ours[2]) return { title: 'GOAL', text: 'The town is ours', prog: '100%', frac: 1 }; if (w < this.k) return { title: 'GOAL', text: 'Go up to ' + WARD[this.k].name, prog: '', frac: 0, how: 'The gate is open.' }; const f = this.prog(this.k); return { title: 'GOAL', text: 'Raise the banner of ' + WARD[this.k].name, prog: `${Math.floor(f * 100)}%`, frac: f, how: this.t < 26 ? this.line : '' }; }
+  extra() { return [Math.round((this.fr || 0) * 1000), this.ours.map((t) => (t ? 1 : 0)).join('')]; }
+  extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const s = String(a[1] || ''); for (let i = 0; i < 3; i++) if (s[i] === '1' && !this.ours[i] && (this.t < 3 || (this.late = (this.late || 0) + 1) > 14)) { this.late = 0; this.take(i, true); } }
 }
 void TAU; void sst;
 
@@ -331,8 +331,8 @@ const KZ = [Z0, Z1, Z2, Z3], _v4 = new THREE.Vector4();
 const _m1 = new THREE.Matrix4(), _x1 = V3(), _y1 = V3(), _z1 = V3(), _p1 = V3();
 export class TheKeep extends Journey {
   build() {
-    this.fr = 0; this.k = 0; this.took = [false, false, false, false]; this.li = [0, 0, 0, 0]; this.jobs = []; this.late = 0; this.nextSlap = 6; this.sl = null; this.flinch = 0; this.curl = 0.25;
-    const L = REACH.L, at = (x, y) => { let b = 0, d = 1e9; for (let s = 0; s < L; s += 40) { const p = this.path(s, _p1), q = Math.hypot(p.x - this.A.c[0] - x, p.z - this.A.c[1] - y); if (q < d) { d = q; b = s; } } return b; }, w0 = at(0, -3360), w1 = at(0, 250), w2 = at(0, 3450), w3 = at(0, 4430);
+    this.fr = 0; this.k = 0; this.ours = [false, false, false, false]; this.li = [0, 0, 0, 0]; this.jobs = []; this.late = 0; this.nextSlap = 6; this.sl = null; this.flinch = 0; this.curl = 0.25;
+    const L = REACH.L, at = (x, y) => { let b = 0, d = 1e9; for (let s = 0; s < L; s += 40) { const p = this.path(s, _p1), q = Math.hypot(p.x - this.A.c[0] - x, p.z - this.A.c[1] - y); if (q < d) { d = q; b = s; } } return b; }, w0 = at(0, KEY(-3360)), w1 = at(0, KEY(250)), w2 = at(0, KEY(3450)), w3 = at(0, KEY(4430));
     this.span = [[L - 20, w0 + 620], [w0 - 760, w1 + 560], [w1 - 620, w2 + 460], [w3 - 900, 1500]]; this.s = this.span[0][0]; this.v = 0;
     // the arm: lengths of it threaded on its own way through the house
     const N = Math.ceil(L / SEG) + 2; this.seg = [1, 2, 3, 4].map((k) => { const m = new THREE.InstancedMesh(PRIM.GEOS[shapeId(...KP.armSeg(k))], this.mat(0), Math.ceil(N / 4) + 1); m.frustumCulled = false; this.root.add(m); return m; }); this.N = N;
@@ -344,11 +344,11 @@ export class TheKeep extends Journey {
     this.plug = WAYS.map(([x, y, w, h, , room], i) => { const G = new THREE.Group(); G.position.copy(this.w(x, y, 0)); this.root.add(G); const m = this.piece(C.rootWall(w + 60, h + 40, 31 + i), G, 0, 0, -20), p = this.piece(C.rootPores(w - 80, h - 90, 5 + i), G, 0, 0, 0, 0, 1, 1.3), hf = [-1, 1].map((s) => { const q = this.piece(C.rootWall(w + 60, h + 40, 31 + i, s), G, 0, 0, -20); q.visible = false; return q; }); return { G, m, p, hf, room, t: -1, x, y, w, h, open: this.wall(x, y, w + 40, 220, h, 0) }; });
     // the lights of each room: flames, fires and windows, one piece a room; and the windows before, with only the moon in them
     const o = new THREE.Group(); o.position.set(this.A.c[0], 0, this.A.c[1]); this.root.add(o); this.on_ = []; this.dim = []; this.lamps = [];
-    LIGHT.forEach((Q, i) => { const fl = (y) => (y < 120 ? KZ[0] : y < 3500 ? KZ[2] : KZ[3]);
-      this.on_.push(this.piece(['klit' + i, shape((g) => { for (const [x, y, z] of Q.chan) { const b = g.n; KP.chandGlowInto(g, y > 4430 ? 260 : Math.abs(x) > 2500 ? 150 : 230); g.place(b, { x, y, z: this.gh(x, y) + z, yaw: x + y }); } for (const [x, y, a] of Q.fire) { const b = g.n; KP.hearthFireInto(g, 760); g.place(b, { x, y, z: this.gh(x, y), yaw: a }); } for (const [x, y] of Q.cand) { const b = g.n; KP.candlesGlowInto(g); g.place(b, { x, y, z: this.gh(x, y), yaw: y * 0.7 }); } })], o, 0, 0, 0, 0, 1, 1.35));
+    LIGHT.forEach((Q, i) => { const fl = (y) => floorOf(0, y);
+      this.on_.push(this.piece(['klit' + i, shape((g) => { for (const [x, y, z, w] of Q.chan) { const b = g.n; KP.chandGlowInto(g, w); g.place(b, { x, y, z: this.gh(x, y) + z, yaw: x + y }); } for (const [x, y, a] of Q.fire) { const b = g.n; KP.hearthFireInto(g, 760); g.place(b, { x, y, z: this.gh(x, y), yaw: a }); } for (const [x, y] of Q.cand) { const b = g.n; KP.candlesGlowInto(g); g.place(b, { x, y, z: this.gh(x, y), yaw: y * 0.7 }); } })], o, 0, 0, 0, 0, 1, 1.35));
       const glass = (key, gl) => this.piece([key + i, shape((g) => { for (const [x, y, a, z, w, h, sd] of Q.win) { const b = g.n; KP.lancetGlassInto(g, w, h, sd); g.place(b, { x, y, z: fl(y) + z, yaw: a }); } })], o, 0, 0, 0, 0, 1, gl); this.dim.push(glass('kgld', 0.55)); this.on_.push(glass('kglb', 1.25));
       for (const [x, y, z] of Q.chan) this.lamps.push({ i, p: this.w(x, y, z + 40), s: 150, g: 560 }); for (const [x, y, a] of Q.fire) this.lamps.push({ i, p: this.w(x + Math.sin(a / 57.3) * 140, y, 150), s: 130, g: 520, f: 1 }); for (const [x, y] of Q.cand) this.lamps.push({ i, p: this.w(x, y, 260), s: 60, g: 260 }); });
-    this.rose = [0.5, 1.2].map((gl) => { const m = this.piece(KP.roseGlass(620), o, 0, 8552, KZ[3] + 1500, 0, 1, gl); return m; }); this.rose[1].visible = false;
+    this.rose = [0.5, 1.2].map((gl) => { const m = this.piece(KP.roseGlass(620), o, 0, KEY(8560) - 8, KZ[3] + 1500, 0, 1, gl); return m; }); this.rose[1].visible = false;
     for (const m of this.on_) m.visible = false; this.lit_ = [false, false, false, false];
     const env = this.g.env || (this.g.sky && this.g.sky.env); this.env = env; if (env) env.mood = (T) => { const k = this.mk || 0; T.fog.lerp(LIT.fog, k); T.sky.lerp(LIT.sky, k); T.lit.lerp(_v4.set(...LIT.lit), k); T.shadow.lerp(_v4.set(...LIT.shadow), k); T.sprite.lerp(LIT.sprite, k); T.fogStart += (2700 - T.fogStart) * k; T.fogDensity += (0.00006 - T.fogDensity) * k; T.fogMax += (0.62 - T.fogMax) * k; };
     (this.off = this.off || []).push(() => { if (env) env.mood = null; const w = this.g.world; if (w && w.lights) w.lights = w.lights.filter((q) => !q.rule); });
@@ -357,7 +357,7 @@ export class TheKeep extends Journey {
   // a place s along the arm's way, in the world; and which way it goes there
   path(s, out) { const P = REACH.P, A = REACH.A; s = clamp(s, 0, REACH.L); let i = this._i && A[this._i - 1] <= s ? this._i : 1; while (i < P.length - 1 && A[i] < s) i++; this._i = i; const a = P[i - 1], b = P[i], t = (s - A[i - 1]) / Math.max(1e-6, A[i] - A[i - 1]); return out.set(this.A.c[0] + a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t, this.A.c[1] + a[1] + (b[1] - a[1]) * t); }
   // ---- the host
-  prog(i) { if (this.took[i]) return 1; if (i > this.k) return 0; const s = this.share(), p = clamp((s - KCUT[i]) / (KCUT[i + 1] - KCUT[i]), 0, 1); return i < 3 ? p : this.cx ? 1 : p; }
+  prog(i) { if (this.ours[i]) return 1; if (i > this.k) return 0; const s = this.share(), p = clamp((s - KCUT[i]) / (KCUT[i + 1] - KCUT[i]), 0, 1); return i < 3 ? p : this.cx ? 1 : p; }
   roomOf(p) { const [x, y] = this.loc(p); return roomAt(x, y); }
   run(dt) {
     if (this.k < 3 && this.prog(this.k) >= 1) this.cue('take', this.k);
@@ -370,8 +370,8 @@ export class TheKeep extends Journey {
   spawnBias(x, z) { const w = roomAt(x - this.A.c[0], z - this.A.c[1]); return w === this.k ? 0.5 : w < this.k ? -1.1 : 0; }
   endReady() { return this.k === 3 && this.players().some((p) => this.roomOf(p) === 3); }
   cxDur() { return 26; }
-  cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3)) for (const s of [-1, 1]) this.burst(this.size(5), this.w(s * 1500, 6480), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
-  cxRun() { const r = super.cxRun(); if (r === 'won' && !this.took[3]) this.cue('take', 3); return r; }
+  cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3)) for (const s of [-1, 1]) this.burst(this.size(5), this.w(s * 1950, ROOM[3].y), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
+  cxRun() { const r = super.cxRun(); if (r === 'won' && !this.ours[3]) this.cue('take', 3); return r; }
   // ---- everyone
   cued(kind, a) {
     if (kind === 'take') return this.take(a | 0);
@@ -380,12 +380,12 @@ export class TheKeep extends Journey {
   }
   changed(T, old, arg, now) { if (T.st === 1) { T.grow = 0; T.back = this.t + 11; this.flinch = 1.3; const p = T.pos.clone(), fx = this.g.fx; fx.flash(p, [1, 0.75, 0.35], 620, 0.3, true); this.loud('S_Explosion', p, 0.9, 1.25); this.chips(p, 12, [[1, 0.72, 0.3], [0.9, 0.5, 0.2], [0.53, 0.38, 0.28]], 520, 26); for (let i = 0; i < 9; i++) fx.add({ pos: p.clone().add(V3(rnd(-50, 50), rnd(-50, 30), rnd(-50, 50))), vel: V3(rnd(-170, 170), rnd(-420, -120), rnd(-170, 170)), gravity: 1500, life: 0.6, size0: 46, size1: 22, c0: [1, 0.72, 0.28, 1], fadeOut: 0.2, glow: 1.4, tex: 'FX_Disc' }); this.jobs.push({ t: 0.42, at: V3(p.x, this.g.zoneZ(p.x, p.z), p.z) }); } void old; void arg; void now; }
   take(i, now = false) {
-    if (this.took[i]) return; this.took[i] = true; this.k = Math.min(3, i + 1); this.pour = 0.5; this.sl = null; const g = this.g; if (!now) this.flinch = 1.6;
+    if (this.ours[i]) return; this.ours[i] = true; this.k = Math.min(3, i + 1); this.pour = 0.5; this.sl = null; const g = this.g; if (!now) this.flinch = 1.6;
     for (const Q of this.plug) if (Q.room === i) { Q.t = now ? 9 : 0; Q.open(); Q.m.visible = Q.p.visible = false; if (now) continue; for (const h of Q.hf) h.visible = true; for (let k = -1; k <= 1; k++) { const p = this.w(Q.x + k * Q.w * 0.3, Q.y - 130, Q.h * 0.5 + 60 * Math.abs(k)); g.fx.dust(p, [0.5, 0.42, 0.33], 280); this.chips(p, 8, BARK, 760, 36); } const at = this.w(Q.x, Q.y, Q.h * 0.4); if (this.host) this.each(at, 520, (E) => { const q = E.pos.clone().sub(at).setY(0).normalize(); this.smash(E, 1, q); }); }
     if (now) { this.li[i] = 1; return; } const q = ROOM[i], at = this.w(q.x, q.y, 400); this.loud('S_Explosion', at, 1.1, 0.6); this.loud('S_HitWall', at, 1.1, 0.5); g.shakeAt(at, 1400); g.audio.play('S_Phase', 0.6); g.audio.play('S_BossRoar', 0.45, 0.55); if (i < 3) this.reached(KTOOK[i]); else g.banner(KTOOK[3].toUpperCase(), [1, 0.82, 0.4], 3);
   }
   // ---- how it looks
-  goal_() { const k = this.k; if (this.took[3]) return 0; const [a, b] = this.span[k], p = this.prog(k); if (k === 3 && this.cx) return lerp(b, a, 0.35 + 0.25 * Math.sin(this.cx.t * 0.9)); return lerp(a, b, p); }
+  goal_() { const k = this.k; if (this.ours[3]) return 0; const [a, b] = this.span[k], p = this.prog(k); if (k === 3 && this.cx) return lerp(b, a, 0.35 + 0.25 * Math.sin(this.cx.t * 0.9)); return lerp(a, b, p); }
   lay(dt) {
     const g = this.g, T = this.t, tip = this.path(this.s, V3()), beh = this.path(this.s - 420, V3());
     // where the hand is: over its own way and swaying, or on its way down to strike
@@ -404,20 +404,20 @@ export class TheKeep extends Journey {
   }
   struckDown(at) { const g = this.g; this.loud('S_Slam', at, 1.3, 0.5); this.loud('S_HitWall', at, 1.1, 0.5); g.shakeAt(at, 900); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.fx.dust(at.clone().add(V3(Math.cos(a) * 190, 20, Math.sin(a) * 190)), [0.6, 0.54, 0.45], 190); } this.chips(at.clone().add(V3(0, 40, 0)), 10, STONE, 620, 30); this.bite(at, 235, this.dmg(1.3), 'The arm', 620); if (this.host) this.each(at, 300, (E, d) => { const q = E.pos.clone().sub(at).setY(0).normalize(); this.smash(E, d < 230 ? 1 : 0.7, q); if (!E.dead && !E.isBoss) E.applyKnock(q.multiplyScalar(520).add(V3(0, 420, 0))); }); }
   frame(dt) {
-    const g = this.g, fx = g.fx, want = this.goal_(), d = want - this.s, max = this.took[3] ? 2300 : Math.abs(d) > 900 ? 1700 : 330; this.v += (clamp(d * 1.4, -max, max) - this.v) * Math.min(1, dt * 3); if (this.t < 1) { this.s = want; this.v = 0; } this.s = clamp(this.s + this.v * dt, 0, REACH.L); this.lay(dt);
+    const g = this.g, fx = g.fx, want = this.goal_(), d = want - this.s, max = this.ours[3] ? 2300 : Math.abs(d) > 900 ? 1700 : 330; this.v += (clamp(d * 1.4, -max, max) - this.v) * Math.min(1, dt * 3); if (this.t < 1) { this.s = want; this.v = 0; } this.s = clamp(this.s + this.v * dt, 0, REACH.L); this.lay(dt);
     for (const J of this.jobs) if ((J.t -= dt) <= 0 && !J.done) { J.done = true; this.loud('S_Explosion', J.at, 1, 1); fx.flash(J.at.clone().add(V3(0, 60, 0)), [1, 0.72, 0.3], 760, 0.3, true); fx.dust(J.at, [0.8, 0.6, 0.35], 260); if (this.host) this.each(J.at, 480, (E, q) => { const v = E.pos.clone().sub(J.at).setY(0).normalize(); this.smash(E, q < 380 ? 1 : 0.6, v); }); } this.jobs = this.jobs.filter((J) => !J.done);
     for (const Q of this.plug) if (Q.t >= 0 && Q.t < 2) { Q.t += dt; const u = ease(clamp(Q.t / 0.9, 0, 1)); Q.hf.forEach((h, i) => { h.position.x = (i ? 1 : -1) * 120 * u; h.position.y = -20 - (Q.h + 260) * u * u; h.rotation.z = (i ? -1 : 1) * 0.35 * u; }); if (Q.t > 1) for (const h of Q.hf) h.visible = false; }
     // the light: a room comes up when it is taken; the air goes with the room you are in
-    const r = this.roomOf(g.camera ? g.camera.position : g.player.pos); for (let i = 0; i < 4; i++) { if (this.took[i] && this.li[i] < 1) this.li[i] = Math.min(1, this.li[i] + dt * 0.55); const lit = this.li[i] > 0.05; if (lit !== this.lit_[i]) { this.lit_[i] = lit; this.on_[i * 2].visible = this.on_[i * 2 + 1].visible = lit; this.dim[i].visible = !lit; if (i === 3) { this.rose[0].visible = !lit; this.rose[1].visible = lit; } if (lit) { const w = g.world, c = new THREE.Color(1, 0.72, 0.38); w.lights = w.lights || []; for (const L of this.lamps) if (L.i === i) w.lights.push({ p: L.p.clone(), c, size: L.s, ch: this.D.arena, n: 1, rule: 1 }); g.audio.play('S_Phase', 0.25); } } }
+    const r = this.roomOf(g.camera ? g.camera.position : g.player.pos); for (let i = 0; i < 4; i++) { if (this.ours[i] && this.li[i] < 1) this.li[i] = Math.min(1, this.li[i] + dt * 0.55); const lit = this.li[i] > 0.05; if (lit !== this.lit_[i]) { this.lit_[i] = lit; this.on_[i * 2].visible = this.on_[i * 2 + 1].visible = lit; this.dim[i].visible = !lit; if (i === 3) { this.rose[0].visible = !lit; this.rose[1].visible = lit; } if (lit) { const w = g.world, c = new THREE.Color(1, 0.72, 0.38); w.lights = w.lights || []; for (const L of this.lamps) if (L.i === i) w.lights.push({ p: L.p.clone(), c, size: L.s, ch: this.D.arena, n: 1, rule: 1 }); g.audio.play('S_Phase', 0.25); } } }
     this.mk = (this.mk === undefined ? this.li[r] : this.mk + (this.li[r] - this.mk) * Math.min(1, dt * 2.2));
     for (const L of this.lamps) if (this.lit_[L.i] && L.p.distanceToSquared(g.player.pos) < 1e7) { if ((L.c = (L.c || Math.random() * 0.2) - dt) <= 0) { L.c = 0.16; fx.glowAt(L.p, [1, 0.6, 0.24], (L.g + 26 * Math.sin(this.t * 7 + L.p.x)) * this.li[L.i], 0.24); } }
   }
-  bot() { const p = this.g.player.pos, w = this.roomOf(p), [x, y] = this.loc(p); if (this.g.boss && !this.g.boss.dead) return this.g.boss.pos; if (w < this.k) { const q = WAYS.filter((v) => v[5] === w).sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x))[0]; if (w === 2) return this.w(0, y < 3200 ? 3300 : 5000); return this.w(q[0], y < q[1] - 500 ? q[1] - 300 : q[1] + 700); } const R_ = ROOM[this.k]; return this.k === 1 ? this.w(0, y < -1900 ? -1500 : -300) : this.w(R_.x + 200, R_.y); }
-  bossIn() { return this.w(0, 7250, 20); }
+  bot() { const p = this.g.player.pos, w = this.roomOf(p), [x, y] = this.loc(p); if (this.g.boss && !this.g.boss.dead) return this.g.boss.pos; if (w < this.k) { const q = WAYS.filter((v) => v[5] === w).sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x))[0]; if (w === 2) return this.w(0, y < KEY(3200) ? KEY(3300) : KEY(5000)); return this.w(q[0], y < q[1] - 500 ? q[1] - 300 : q[1] + 700); } const R_ = ROOM[this.k]; return this.k === 1 ? this.w(0, y < KEY(-1900) ? KEY(-1500) : KEY(-300)) : this.w(R_.x + 200, R_.y); }
+  bossIn() { return this.w(0, KEY(7250), 20); }
   mark() { const p = this.g.player.pos, w = this.roomOf(p); if (w < this.k) { const q = WAYS.find((v) => v[5] === w); return { pos: this.w(q[0], q[1], 420), text: 'On to ' + ROOM[this.k].name }; } return this.hp.distanceTo(p) > 2300 && this.s > 900 ? { pos: this.hp.clone(), text: 'The arm' } : null; }
-  panel() { const w = this.roomOf(this.g.player.pos), N = ROOM[this.k].name; if (this.took[3]) return { title: 'GOAL', text: 'The keep is ours', prog: '100%', frac: 1 }; if (w < this.k) return { title: 'GOAL', text: 'Go on to ' + N, prog: '', frac: 0, how: 'The way is open.' }; const f = this.prog(this.k); return { title: 'GOAL', text: 'Drive the arm out of ' + N, prog: `${Math.floor(f * 100)}%`, frac: f, how: this.t < 26 ? this.line : this.t < 60 ? 'Shoot the glowing bulbs on the arm. They fall on whatever is under them.' : '' }; }
-  extra() { return [Math.round((this.fr || 0) * 1000), this.took.map((t) => (t ? 1 : 0)).join('')]; }
-  extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const s = String(a[1] || ''); for (let i = 0; i < 4; i++) if (s[i] === '1' && !this.took[i] && (this.t < 3 || (this.late = (this.late || 0) + 1) > 14)) { this.late = 0; this.take(i, true); } }
+  panel() { const w = this.roomOf(this.g.player.pos), N = ROOM[this.k].name; if (this.ours[3]) return { title: 'GOAL', text: 'The keep is ours', prog: '100%', frac: 1 }; if (w < this.k) return { title: 'GOAL', text: 'Go on to ' + N, prog: '', frac: 0, how: 'The way is open.' }; const f = this.prog(this.k); return { title: 'GOAL', text: 'Drive the arm out of ' + N, prog: `${Math.floor(f * 100)}%`, frac: f, how: this.t < 26 ? this.line : this.t < 60 ? 'Shoot the glowing bulbs on the arm. They fall on whatever is under them.' : '' }; }
+  extra() { return [Math.round((this.fr || 0) * 1000), this.ours.map((t) => (t ? 1 : 0)).join('')]; }
+  extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const s = String(a[1] || ''); for (let i = 0; i < 4; i++) if (s[i] === '1' && !this.ours[i] && (this.t < 3 || (this.late = (this.late || 0) + 1) > 14)) { this.late = 0; this.take(i, true); } }
 }
 addRules({
   keep: { rule: TheKeep, name: 'The arm', line: 'Something has its arm through the keep. The more you kill, the further back it is driven.', goal: null, piece: ['The last room', 'The arm is losing its grip. Hold the Throne Hall.', '%'] },
