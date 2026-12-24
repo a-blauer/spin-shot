@@ -176,11 +176,12 @@ class Model:
         self.col, self.W, self.bones, self.reg = col, W, bones, reg
 
     # ---- 7
-    def export(self, path, points=None):
+    def export(self, path, points=None, unit=1):
+        # unit: how many steps to one unit of the sculpt (a small body sculpted in centimetres is stored in tenths; rigged.js divides it out)
         V, N, F = self.V, self.N, self.F
         pos = array('h'); nrm = array('b'); colb = array('B'); bidx = array('B'); bw = array('B')
         for i, p in enumerate(V):
-            pos.extend((int(round(p.x)), int(round(p.y)), int(round(p.z))))
+            pos.extend((int(round(p.x * unit)), int(round(p.y * unit)), int(round(p.z * unit))))
             n = N[i]; nrm.extend((int(round(n.x * 127)), int(round(n.y * 127)), int(round(n.z * 127))))
             colb.extend(int(round(max(0, min(1, x)) * 255)) for x in self.col[i])
             top = sorted(range(len(self.W[i])), key=lambda k: -self.W[i][k])[:4]; s = sum(self.W[i][k] for k in top) or 1.0
@@ -190,8 +191,31 @@ class Model:
         idx = array('I'); [idx.extend(f) for f in F]
         b64 = lambda a: base64.b64encode(a.tobytes()).decode()
         out = {'name': self.name, 'bones': self.bones, 'n': len(V), 'tris': len(F), 'pos': b64(pos), 'nrm': b64(nrm), 'col': b64(colb), 'bi': b64(bidx), 'bw': b64(bw), 'idx': b64(idx), 'points': points or {}}
+        if unit != 1: out['u'] = unit
         json.dump(out, open(path, 'w'), separators=(',', ':'))
         print(f'{self.name}: {len(V)} verts, {len(F)} tris, {len(self.bones)} bones -> {path}')
+
+
+    # ---- 8. what a shot can hit (NOTES 457): the skin cut up by the bone each triangle mostly follows, one plain piece to a bone, in the form
+    # sculpt_blight.mjs bakes for a boss (public/bl_B_<Name>.json). The game never draws them (body3d.js, proxy)
+    def proxies(self, path, roles, pivots, height, tris=260):
+        top = [max(range(len(w)), key=lambda k: w[k]) for w in self.W]; parts = []
+        for b, role in roles.items():
+            k = self.bones.index(b); F = [f for f in self.F if sorted(top[i] == k for i in f)[1]]
+            if not F: continue
+            used = sorted({i for f in F for i in f}); at = {v: i for i, v in enumerate(used)}; bm = bmesh.new(); vs = [bm.verts.new(self.V[i]) for i in used]
+            for f in F:
+                try: bm.faces.new([vs[at[i]] for i in f])
+                except ValueError: pass
+            ob = bkit._obj('px', bm); n = len(ob.data.polygons); bkit.decimate(ob, min(n, tris)); T = bkit.tri_faces(ob); pos, nor = [], []
+            for a, c, d in T:
+                n_ = (c - a).cross(d - a)
+                if n_.length < 1e-6: continue
+                n_.normalize()
+                for v in (a, c, d): pos += [round(v.x, 2), round(v.y, 2), round(v.z, 2)]; nor += [round(n_.x * 127), round(n_.y * 127), round(n_.z * 127)]
+            m = len(pos) // 3; mesh = {'pos': pos, 'nor': nor, 'rgb': [128, 132, 70] * m, 'w': [0, 0, 0] * m, 'ao': [255] * m, 'idx': list(range(m))}; parts.append({'role': role, 'pivot': list(pivots[b]), 'eyes': None, 'teeth': None, 'joint': None, 'flat': True, 'proxy': 1, 'mesh': mesh, 'lod': None}); print(f'  {role}: {m // 3} tris to hit')
+            bpy.data.objects.remove(ob)
+        json.dump({'height': height, 'beast': False, 'scale': 1.0, 'lean': 0, 'reach': 1.0, 'parts': parts}, open(path, 'w'))
 
 
 # ---- shapes on top of bkit (everything in world units)

@@ -69,7 +69,7 @@ function decodeFile(url) {
       const parts = K.parts.map((pt, layer) => {
         const g = geoFrom(pt, bufs[layer], pt.flat), far = fars[layer] ? geoFrom(pt.far, fars[layer], pt.flat) : null;   // the far mesh: NOTES 106
         if (PARTS) PARTS.push({ creature: name, role: pt.role, tex: 'FX_Disc', pivot: [pt.pivot[0], pt.pivot[1], pt.pivot[2]], offset: pt.off, size: pt.size, layer, sculpted: true });
-        return { role: pt.role, pivot: pt.pivot, off: pt.off, size: pt.size, geo: g, tris: pt.i / 3, far, farTris: pt.far ? pt.far.i / 3 : 0, eyes: pt.eyes, teeth: pt.teeth, joint: pt.joint };
+        return { role: pt.role, pivot: pt.pivot, off: pt.off, size: pt.size, geo: g, tris: pt.i / 3, far, farTris: pt.far ? pt.far.i / 3 : 0, eyes: pt.eyes, teeth: pt.teeth, joint: pt.joint, proxy: pt.proxy };
       });
       BLIGHT.set(name, { height: K.height, beast: K.beast, lean: K.lean ?? 1, reach: K.reach ?? 1, parts });
     }

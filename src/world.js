@@ -181,7 +181,7 @@ export class World {
     if (SCAN) { const gg = GEOS[meshId]; if (!gg.boundingBox) gg.computeBoundingBox(); (this.scanAll || (this.scanAll = [])).push([meshId, glow ? 1 : 0, this.chunk, gg.boundingBox.clone().applyMatrix4(m), m.elements.slice(), SCAN_STACK ? new Error().stack.split('\n').slice(2, 6).join('|') : 0, hex(color)]); }
     if ((SCAN || this.recordProps) && !glow) { const gg = GEOS[meshId]; if (!gg.boundingBox) gg.computeBoundingBox(); (this.scanDraw || (this.scanDraw = [])).push({ id: meshId, ch: this.chunk, b: gg.boundingBox.clone().applyMatrix4(m), fill: (() => { const u = gg.boundingBox, uv = (u.max.x - u.min.x) * (u.max.y - u.min.y) * (u.max.z - u.min.z), w = gg.boundingBox.clone().applyMatrix4(m), wv = (w.max.x - w.min.x) * (w.max.y - w.min.y) * (w.max.z - w.min.z); return wv > 0 ? (Math.abs(m.determinant()) * uv) / wv : 0; })(), collide: !!collide, shape: gg.userData.shape || '' }); }
     if (collide) {
-      const g = COLGEOS[meshId].clone().applyMatrix4(m);
+      const g = this.within(COLGEOS[meshId].clone().applyMatrix4(m));
       this.colSolid.push(g);
       if (SCAN || this.recordProps) { g.computeBoundingBox(); (this.scanCol || (this.scanCol = [])).push({ ch: this.chunk, b: g.boundingBox.clone(), st: SCAN_STACK ? new Error().stack.split('\n').slice(2, 6).join('|') : 0 }); }
       if (nav) {
@@ -250,9 +250,12 @@ export class World {
   Shape(key, build, center, rot = null, color = 0xffffff, s = 1, glow = false) { this.AddInstance(shapeId(key, build), center, typeof s === 'number' ? V(s, s, s) : s, rot || R(0, 0, 0), color, false, glow, false); }
   // local-frame helper: position from an object's base, yaw and a local offset
   L(base, yaw, x, y, z) { return base.add(R(0, yaw, 0).RotateVector(V(x, y, z))); }
+  // (NOTES 457) a level's ground runs on a long way past its edges, for the eye. What can be stood on stops a little past them (this.edge, set
+  // while a level is built): it used to run on under the level next door, an unseen floor at 0 over any ground there that was lower than that
+  within(g) { const E = this.edge; if (!E) return g; g.computeBoundingBox(); const b = g.boundingBox; if (b.max.x - b.min.x < 9000 && b.max.z - b.min.z < 9000) return g; const p = g.attributes.position; for (let i = 0; i < p.count; i++) { p.setX(i, Math.max(E[0], Math.min(E[1], p.getX(i)))); p.setZ(i, Math.max(E[2], Math.min(E[3], p.getZ(i)))); } g.boundingBox = null; return g; }
   // something you cannot walk through that draws nothing itself: the body of a heap, a statue, a stack of crates
   Solid(center, size, nav = true, yaw = 0) {
-    const mx = this._matrix(center, size, yaw ? R(0, yaw, 0) : null), g = COLGEOS[0].clone().applyMatrix4(mx);
+    const mx = this._matrix(center, size, yaw ? R(0, yaw, 0) : null), g = this.within(COLGEOS[0].clone().applyMatrix4(mx));
     if (this.carve) { g.computeBoundingBox(); const b = g.boundingBox; if (this.carved(b.min.x, b.min.z, b.max.x, b.max.z)) { if (this.grp) this.grp.hit = true; return; } }
     this.colSolid.push(g);
     if (SCAN || this.recordProps) { g.computeBoundingBox(); (this.scanCol || (this.scanCol = [])).push({ ch: this.chunk, b: g.boundingBox.clone(), st: SCAN_STACK ? new Error().stack.split('\n').slice(2, 6).join('|') : 0, m: SCAN ? mx.elements.slice() : 0 }); }
@@ -1016,8 +1019,8 @@ export class World {
       }
     }
     // collision
-    const solid = mergeGeometries(this.colSolid.map((g) => { const n = g.toNonIndexed(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);
-    const block = mergeGeometries([...this.colSolid, ...this.colBlock].map((g) => { const n = g.toNonIndexed(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);
+    const solid = mergeGeometries(this.colSolid.map((g) => { const n = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);
+    const block = mergeGeometries([...this.colSolid, ...this.colBlock].map((g) => { const n = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);
     this.game.phys.setWorld(solid, block);
     // dressing needs collision for ground traces
     this._finishLamps();

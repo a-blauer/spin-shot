@@ -15,7 +15,7 @@ export const LEVEL_LINE = {
   keep: 'The king’s own house, with every light in it out. Something has its arm through the front door.',
   court: 'The top of the rock, at first light. What had its arm through the keep has got up, and it is wearing the castle.',
   wood: 'What took the castle came out of here. The oldest trees in the wood are asleep, and the briar has them tied down.',
-  fen: 'Reeds, standing water and rotten duckboards. Watch the pools.',
+  reed: 'A fishing village at the wet end of the wood. The Blight has dammed the river, and there is nothing to see of it but the roofs.',
   lake: 'Lanterns strung over the water and a boathouse on the shore.',
   ridge: 'The rangers’ high camp, with the whole valley below it.',
   depot: 'Rail sheds and coal wagons at the top of the Works line.',

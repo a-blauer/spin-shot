@@ -11,7 +11,7 @@ export const G = {
   shadowTint: { value: new THREE.Vector4(0.56, 0.6, 0.76, 0.86) },
   fogColor: { value: new THREE.Color(0x3e7a78) },
   fogParams: { value: new THREE.Vector4(700, 0.0003, 0, 0.9) },
-  skyTop: { value: new THREE.Color(0x10303a) },
+  skyTop: { value: new THREE.Color(0x10303a) }, dusk: { value: 0 }, moon: { value: new THREE.Vector4(0, 1, 0, 0) },
   spriteTint: { value: new THREE.Color(1, 1, 1) },
   // the grade every built surface goes through, so a room reads as one palette: x how much of the room's air
   // (the fog's hue) is in everything, y the most saturated a painted surface may be, z the knee above which
@@ -33,7 +33,7 @@ export const G = {
   art: { value: new THREE.Vector4(1, 0.06, 1.24, 0.3) }, artShade: { value: new THREE.Color(0.36, 0.26, 0.46) },
   rim: { value: 1 },   // rim light on figures (NOTES 199)
   lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
-  terr: { value: null }, terrB: { value: new THREE.Vector4(0, 0, 100, 0) },   // (NOTES 446) the heights of the ground here, for what is laid on it: x, z of its corner, its step, on or off
+  terr: { value: null }, terrB: { value: new THREE.Vector4(0, 0, 100, 0) }, terrL: { value: -1e9 },   // (NOTES 446) the heights of the ground here, for what is laid on it: x, z of its corner, its step, on or off
   shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shMap2: { value: null }, shMat2: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
 };
 if (typeof window !== 'undefined') { window.__lxG = G; window.__lxRim = G.rim; }
@@ -98,15 +98,15 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, own = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, own = false, flood = false } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}),
-    side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol,
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}),
+    side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams,
       uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade,
       ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShMap2: G.shMap2, uShMat2: G.shMat2, uShRev: G.shRev,
-      uSurf: G.surf, uRnd: G.rnd, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow,
+      uSurf: G.surf, uRnd: G.rnd, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow, ...(hide ? { uHurt: { value: new THREE.Vector4(0, 0, 0, 0) }, uLamp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampC: { value: new THREE.Vector4(1, 0.7, 0.3, 40) } } : {}),
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ; varying float vGr;
@@ -212,7 +212,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #if defined(LX_CLOTH) || defined(LX_HIDE)
       uniform highp sampler3D uRnd; varying vec3 vP;
       #ifdef LX_HIDE
-        uniform vec2 uHide; uniform vec3 uVein;
+        uniform vec3 uHide; uniform vec3 uVein; uniform vec4 uHurt; uniform vec4 uLamp; uniform vec4 uLampC;   // uHurt: a colour laid over all of it, or (its w below 0) along its edge. uLamp: a light inside it, where (as it was sculpted) and how strong; uLampC its colour and reach
       #endif
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       #endif
@@ -231,6 +231,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return vec2(sqrt(d1), id); }
       #endif
       ${GRADE_GLSL}
+      #ifdef LX_FLOOD   // (NOTES 457) open water over real ground (flood.js): it knows how deep it is everywhere
+      uniform sampler2D uBed; uniform vec4 uBedB; uniform float uLvl; uniform vec3 uTop; uniform vec4 uRip[16]; uniform vec4 uTone;
+      float bedAt(vec2 p) { ivec2 m = textureSize(uBed, 0); vec2 g = clamp((p - uBedB.xy) / uBedB.z, vec2(0.0), vec2(m) - 1.001); ivec2 i = ivec2(g); vec2 f = g - vec2(i);
+        float a = texelFetch(uBed, i, 0).r, b = texelFetch(uBed, i + ivec2(1, 0), 0).r, c = texelFetch(uBed, i + ivec2(0, 1), 0).r, d = texelFetch(uBed, i + ivec2(1, 1), 0).r; return f.x > f.y ? a + (b - a) * f.x + (d - b) * f.y : a + (d - c) * f.x + (c - a) * f.y; }
+      #endif
       #ifdef LX_PAINT
       uniform sampler2D uPaint; uniform vec4 uPaintB; uniform vec3 uRock; uniform vec3 uRock2;
       #endif
@@ -273,6 +278,22 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           float edge = smoothstep(0.35, 0.6, vKind) * (1.0 - smoothstep(0.75, 1.05, vKind)); col = mix(col, vec3(0.86, 0.92, 0.9), edge * (0.35 + 0.25 * sin(t * 1.3 + vW.x * 0.02 + vW.z * 0.017)));
         }
         #endif
+        #ifdef LX_FLOOD
+        float wa = 1.0;
+        { float t = uSurf.w, dep = uLvl - bedAt(vW.xz); if (dep < -3.0) discard; float nr = 1.0 - smoothstep(2200.0, 6500.0, eyeD);
+          vec2 wp = vW.xz - vec2(0.0, uTone.w), q = wp * 0.0054; float a1 = svn(vec3(q * vec2(1.0, 2.1) + vec2(t * 0.11, t * 0.05), t * 0.15)), a2 = svn(vec3(q * vec2(2.7, 1.3) - vec2(t * 0.13, t * 0.07), 5.0 + t * 0.12)), a3 = svn(vec3(wp * 0.023 + vec2(t * 0.16, -t * 0.12), t * 0.28)), rp = a1 * 0.6 + a2 * 0.4;
+          float ring = 0.0; for (int i = 0; i < 16; i++) { vec4 R = uRip[i]; if (R.w <= 0.0) continue; float r = distance(vW.xz, R.xy), k = 1.0 - R.z; ring += k * smoothstep(7.0 + 9.0 * R.z, 0.0, abs(r - R.w * (0.22 + 0.78 * R.z))) + 0.55 * k * smoothstep(6.0, 0.0, abs(r - R.w * (0.1 + 0.5 * R.z))); }
+          float cm = mix(0.1, 0.27, nr); vec3 nn = normalize(vec3((a1 - 0.5) * cm + (a3 - 0.5) * 0.12 * nr, 1.0, (a2 - 0.5) * cm - (a3 - 0.5) * 0.1 * nr)), vd = normalize(cameraPosition - vW), rr = reflect(-vd, nn); float fr = pow(1.0 - clamp(dot(vd, nn), 0.0, 1.0), 3.0);
+          vec3 sky = mix(fogColor * 1.04, uTop, smoothstep(0.03, 0.55, abs(rr.y)));
+          vec3 deep = vec3(0.07, 0.165, 0.17) * uTone.rgb, mid = vec3(0.15, 0.28, 0.225) * uTone.rgb, shal = vec3(0.36, 0.38, 0.23) * uTone.rgb; vec3 base = mix(mix(shal, mid, smoothstep(6.0, 66.0, dep)), deep, smoothstep(50.0, 230.0, dep));
+          base *= 0.9 + (0.12 * smoothstep(0.45, 0.49, rp) + 0.1 * smoothstep(0.57, 0.61, rp)) * (0.35 + 0.65 * nr);
+          float refl = 0.08 + 0.72 * fr, ln = (smoothstep(0.02, 0.0, abs(rp - 0.53)) + 0.6 * smoothstep(0.014, 0.0, abs(rp - 0.63))) * (1.0 - smoothstep(1300.0, 5200.0, eyeD));
+          // where it meets the land: a pale edge, and a second line that comes and goes
+          float ed = dep + (a3 - 0.5) * 18.0, br = 5.0 * sin(t * 0.8 + a1 * 11.0), foam = clamp(smoothstep(9.0, 5.0, ed) + 0.6 * smoothstep(4.5, 1.5, abs(ed - 21.0 - br)) + min(1.0, ring) * 0.8, 0.0, 1.0);
+          col = base * (1.0 - refl); blightGlow += sky * (refl + ln * 0.16) * 0.92; col = mix(col, vec3(0.92, 0.9, 0.82), foam * 0.72); blightGlow *= 1.0 - foam * 0.6;
+          gloss = pow(max(dot(rr, sunDir), 0.0), 120.0) * 1.3 + pow(max(dot(rr, sunDir), 0.0), 12.0) * 0.26;
+          wa = clamp(max(mix(0.5, 0.985, smoothstep(0.0, 110.0, dep)), max(foam * 0.85, 0.3 + fr)), 0.0, 1.0) * smoothstep(-3.0, 1.0, dep); }
+        #endif
         #ifdef LX_SURF
         if (uGlow <= 0.0) {
           // painted, not printed: broad patches a step lighter or darker, and each small piece its own shade (NOTES 200)
@@ -281,7 +302,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           col *= 1.0 + (vJ - 0.5) * 0.09 * uSurf.y;
           // (NOTES 364) up close each surface is what it is made of: turf, trodden earth with stones in it, sawn grain, chipped stone
           float fine = (1.0 - smoothstep(900.0, 2600.0, eyeD)) * uArt.y;
-          #if !defined(LX_WATER) && !defined(LX_GRASS)
+          #if !defined(LX_WATER) && !defined(LX_GRASS) && !defined(LX_FLOOD)
           #ifdef LX_LEAF
             if (vKind > 0.5) fine = 0.0;
           #endif
@@ -346,8 +367,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
         if (uArt.x > 0.5 && uGlow <= 0.0) c = artLight(col, n, ndl, band, litTint.rgb * mix(1.0, litTint.a, top), shadowTint.rgb * shadowTint.a, normalize(cameraPosition - vW), FIG);
         #ifdef LX_HIDE   // (NOTES 370) a Behemoth's hide: mottled, pitted, veins with light moving in them, wet where it is wet, and an edge of light that lifts it off the dark
-          { vec3 V = normalize(cameraPosition - vW); float fr = pow(1.0 - max(0.0, dot(n, V)), 2.6); c += (litTint.rgb * 0.34 + fogColor * 0.5) * (col * 1.4 + 0.06) * fr * 1.5;
-            c += hideGlow; if (uHide.y > 0.0) { float sp = pow(max(0.0, dot(n, normalize(V + vec3(0.25, 0.85, 0.35)))), 36.0); c += (litTint.rgb * 0.6 + fogColor * 0.4) * smoothstep(0.35, 0.65, sp) * 0.4 * uHide.y; } }
+          { vec3 V = normalize(cameraPosition - vW); float fr = pow(1.0 - max(0.0, dot(n, V)), 2.6); c += (litTint.rgb * 0.34 + fogColor * 0.5) * (col * 1.4 + 0.06) * fr * 1.5 * uHide.z;
+            if (uLamp.w > 0.0) { float lk = 1.0 - smoothstep(uLampC.w * 0.45, uLampC.w, distance(vP, uLamp.xyz)); c += (col * 0.85 + 0.12) * uLampC.rgb * lk * uLamp.w * (0.55 + 0.45 * max(0.0, dot(n, V))); }
+            c += hideGlow; if (uHurt.w > 0.0) c = mix(c, uHurt.rgb, uHurt.w); else c += uHurt.rgb * fr * -2.2 * uHurt.w;
+            if (uHide.y > 0.0) { float sp = pow(max(0.0, dot(n, normalize(V + vec3(0.25, 0.85, 0.35)))), 36.0); c += (litTint.rgb * 0.6 + fogColor * 0.4) * smoothstep(0.35, 0.65, sp) * 0.4 * uHide.y; } }
         #endif
         #ifdef LX_METAL   // (NOTES 369) bare metal shows what is round it: ground below, the pale far air, one bright band of sky
           { vec3 r = reflect(normalize(vW - cameraPosition), n); float up = r.y; vec3 sky = mix(fogColor * 1.05 + 0.08, litTint.rgb * vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), env = mix(mix(vec3(0.17, 0.155, 0.13), vec3(0.42, 0.37, 0.3), smoothstep(-0.9, -0.05, up)), sky, smoothstep(-0.1, 0.12, up));
@@ -369,6 +392,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           fc = mix(fogColor, fogColor * 0.6 + litTint.rgb * 0.55, pow(max(dot(vd, sunDir), 0.0), 3.0) * 0.7 * uLx.w);
         }
         gl_FragColor = vec4(mix(c, fc, f), 1.0);
+        #ifdef LX_FLOOD
+          gl_FragColor.a = wa;
+        #endif
       }`,
   });
 }

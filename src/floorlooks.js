@@ -17,6 +17,11 @@ function thornsUp(G, H) {
   thornMesh(G); if (LIST.length >= MAX) LIST.shift(); LIST.push({ p: H.pos.clone(), t: 0, r: H.radius / 105, yaw: Math.random() * 6.283, h: 0.85 + Math.random() * 0.3 });
   G.fx.dust(H.pos.clone().add(V3(0, 16, 0)), [0.56, 0.47, 0.37], H.radius); G.audio.playAt('S_HitWall', H.pos, 0.6, 1.1, 0.15); if (Math.random() < 0.5) G.audio.playAt('S_Swing', H.pos, 0.6, 0.6, 0.15);
 }
+// (NOTES 457) a sac of spores comes down and goes off: a green clap and a puff of it, gone at once
+function sporeBurst(G, H) {
+  const at = H.pos.clone().add(V3(0, 40, 0)), fx = G.fx; G.audio.playAt('S_Gib', H.pos, 0.8, 0.75, 0.15); G.audio.playAt('S_Splat', H.pos, 0.8, 0.7, 0.15); fx.flash(at, [0.75, 1, 0.35], H.radius * 1.5, 0.14, true); const R = G.descent && G.descent.rule; if (R && R.splash) R.splash(H.pos, 0.9);
+  for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, s = H.radius * (0.7 + Math.random()), w = Math.random(); fx.add({ pos: at.clone(), vel: V3(Math.cos(a) * s, 120 + Math.random() * 260, Math.sin(a) * s), drag: 2.4, gravity: 260, life: 0.75, size0: 60, size1: 150, rot: Math.random() * 360, c0: [0.6 + 0.3 * w, 0.72 + 0.2 * w, 0.28, 0.95], c1: [0.42, 0.5, 0.2, 0], fadeOut: 0.6, tex: 'FX_Puff' }); }
+}
 // a chandelier over a mark. It is there from the start of the warning, lets go for the last half second, and lies broken a while
 const FALL = 0.5, HANG = 1000;
 let GLOW = null;
@@ -24,7 +29,7 @@ function hang(G, H) {
   const o = new THREE.Group(), R = 170; o.add(new THREE.Mesh(PRIM.GEOS[shapeId(...chandelier(R, 340))], toonMaterial({ vcol: true, double: true }))); GLOW = GLOW || toonMaterial({ vcol: true, double: true, glow: 1.5 }); const f = new THREE.Mesh(PRIM.GEOS[shapeId('chdrop', shape((g) => chandGlowInto(g, R)))], GLOW); o.add(f); o.position.copy(H.pos); o.position.y += HANG; G.scene.add(o);
   const F = { o, f, H, t: 0, seed: Math.random() * 9, down: -1 }; FALLS.push(F); return F;
 }
-export const LOOKS = { 3: { hit: thornsUp }, 4: { warn: hang, hit(G, H) { const F = FALLS.find((q) => q.H === H); if (F) { F.down = 0; F.o.position.set(H.pos.x, H.pos.y + 40, H.pos.z); F.f.visible = false; } const at = H.pos.clone().add(V3(0, 30, 0)); G.fx.dust(at, [0.62, 0.55, 0.45], H.radius * 1.2); G.fx.sparks(at, V3(0, 1, 0), [1, 0.75, 0.35], 26); G.audio.playAt('S_ShieldBreak', H.pos, 1.1, 0.7, 0.1); G.audio.playAt('S_HitWall', H.pos, 1, 0.5, 0.1); G.audio.playAt('S_Slam', H.pos, 0.9, 0.8, 0.1); for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, k = Math.random(); G.fx.add({ pos: at.clone(), vel: V3(Math.cos(a) * (180 + 360 * k), 240 + 320 * Math.random(), Math.sin(a) * (180 + 360 * k)), grav: 1200, life: 0.8, size0: 20, size1: 10, c0: i % 3 ? [0.85, 0.65, 0.25, 1] : [1, 0.8, 0.4, 1], c1: [0.6, 0.45, 0.2, 0.4], tex: 'FX_Puff' }); } } } };
+export const LOOKS = { 5: { hit(G, H) { const R = G.descent && G.descent.rule; if (R && R.splash) R.splash(H.pos, Math.max(0.9, Math.min(3, H.radius / 170))); else G.fx.dust(H.pos.clone().add(V3(0, 20, 0)), [0.5, 0.44, 0.34], H.radius); } }, 6: { hit: sporeBurst }, 3: { hit: thornsUp }, 4: { warn: hang, hit(G, H) { const F = FALLS.find((q) => q.H === H); if (F) { F.down = 0; F.o.position.set(H.pos.x, H.pos.y + 40, H.pos.z); F.f.visible = false; } const at = H.pos.clone().add(V3(0, 30, 0)); G.fx.dust(at, [0.62, 0.55, 0.45], H.radius * 1.2); G.fx.sparks(at, V3(0, 1, 0), [1, 0.75, 0.35], 26); G.audio.playAt('S_ShieldBreak', H.pos, 1.1, 0.7, 0.1); G.audio.playAt('S_HitWall', H.pos, 1, 0.5, 0.1); G.audio.playAt('S_Slam', H.pos, 0.9, 0.8, 0.1); for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, k = Math.random(); G.fx.add({ pos: at.clone(), vel: V3(Math.cos(a) * (180 + 360 * k), 240 + 320 * Math.random(), Math.sin(a) * (180 + 360 * k)), grav: 1200, life: 0.8, size0: 20, size1: 10, c0: i % 3 ? [0.85, 0.65, 0.25, 1] : [1, 0.8, 0.4, 1], c1: [0.6, 0.45, 0.2, 0.4], tex: 'FX_Puff' }); } } } };
 export function looksTick(G, dt) {
   if (LIST.length || (TH && TH.count)) {
     let n = 0; for (let i = LIST.length - 1; i >= 0; i--) { LIST[i].t += dt; if (LIST[i].t > UP + STAY + DOWN) LIST.splice(i, 1); }

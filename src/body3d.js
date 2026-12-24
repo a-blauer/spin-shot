@@ -297,7 +297,7 @@ function kindFor(creature) {
         // (NOTES 444) and the coarsest: at the back of a crowd, and for every creature's shadow
         const t2 = thin({ attributes: { position: A.position }, index: F.index }, Math.max(6, (BL.height || 200) / 23)); if (t2.length && t2.length < F.index.count * 0.6) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'aW', 'aAo']) g.setAttribute(a, A[a]); g.setIndex(t2); g.boundingSphere = F.boundingSphere; K.dot = { geo: g, thick: 0, tris: t2.length / 3, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.dot, 24); }
         { const sg = (K.dot || K.vfar || K.far).geo; for (const q of [K, K.far, K.vfar, K.dot]) if (q) q.shade = sg; for (const q of [K, K.far, K.vfar, K.dot]) if (q) q.mesh.userData.shade = sg; } }
-      if (pt.joint) K.joint = pt.joint;
+      if (pt.joint) K.joint = pt.joint; if (pt.proxy) K.proxy = true;
       list.push(K); } KINDS.set(creature, list); return list; }
   for (const D of PARTS) { if (D.creature !== creature) continue; const m = Atlas.meta[D.tex]; if (!m || !Atlas.tex[m.atlas]) { list.push(null); continue; }
     const S = sculpt(D, D.role), K = { geo: S.geo, thick: S.thick, tris: S.tris, atlas: m.atlas, n: 0 }; makeMesh(K, 24); list.push(K); }
@@ -311,7 +311,9 @@ if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   /
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
   Affix.begin(cam ? cam.position : null); FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; if (K.dot) K.dot.n = 0; } if (HOLES) HOLES.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+const SKINS = new Set();   // (NOTES 457) the boned skins that are drawn in place of some creatures' parts, each by whoever moves it (boss_toad.js)
 export function bodies3dEnd() {
+  for (const S of SKINS) { const on = S.seen === FRAME; S.show(on); if (!on && FRAME - S.seen > 200) { S.undress(); SKINS.delete(S); } }
   Affix.end();
   if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; }
   if (GEAR) for (const k in GEAR) { const G = GEAR[k]; G.mesh.count = G.n; if (G.n) G.mesh.instanceMatrix.needsUpdate = true; }
@@ -683,8 +685,9 @@ export class Body3D extends Puppet {
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     DRAWING = this; TB_OK = false; this.rootMatrix();
     if (this.sculpted) this.keepOnFloor(far);
+    let worn = false; if (this.actor && this.actor.wear && !this.go) { const Q = this.actor; worn = Q.wear(SCENE, _root, { flash, tint: t, glow: sg }); if (Q.d) { Q.seen = FRAME; SKINS.add(Q); } }
     for (let i = 0; i < this.parts.length; i++) {
-      const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly)) continue;
+      const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly) || (worn && K0.proxy)) continue;
       const K = dot && K0.dot ? K0.dot : vfar && K0.vfar ? K0.vfar : far && K0.far ? K0.far : K0;
       if (K.n >= K.cap) makeMesh(K, K.cap * 2);
       if (P.fly) { const b = this.baseScale; _m.compose(P.fly.p, P.fly.q, _s.set(b, b, b)); _a.makeTranslation(P.off[0], P.off[1], 0); _m.multiply(_a); }

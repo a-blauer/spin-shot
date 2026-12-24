@@ -15,7 +15,7 @@ const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
-import { ownPick, ownStand, ownTick } from './bossact.js';
+import { ownPick, ownStand, ownTick, ownWaits } from './bossact.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -60,7 +60,7 @@ export class Enemy {
       const B = this.boss = DATA.bosses[bossIndex];
       const cycle = Math.max(0, Math.floor((this.round - 5) / 25));
       hp = zombieHealth(this.round) * B.hp * (1 + cycle * 0.5) * healthMul;
-      this.bodyScale = Math.min(B.scale, B.final ? 2.5 : 2.0) * scaleMul;   // big enough to loom, never so big it is in the rafters
+      this.bodyScale = Math.min(B.scale, B.own ? 3 : B.final ? 2.5 : 2.0) * scaleMul;   // big enough to loom, never so big it is in the rafters
       this.baseSpeed = B.speed;
       this.attackDamage = B.dmg * (1 + 0.03 * (effRound(this.round) - 1));
       this.money = B.reward;
@@ -1078,7 +1078,7 @@ export class Enemy {
           else if (this.fw === 'rush') sp = 1.5;
         }
         const dir = this.steer(want, sp, dt, d2);
-        if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && (this.enterT < 2.1 || this.boss.art === 'HollowKing')))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
+        if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && (this.enterT < 2.1 || ownWaits(this))))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
       }
       if (dist < 220 * this.bodyScale * 0.5 + 120 && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;

@@ -128,7 +128,7 @@ export class Descent {
       if (this.bossT >= 0) { this.bossT -= dt; if (this.bossT < 0) { if (this.isRaid() && this.raid) this.raid.begin(); else this.spawnBoss(); } }
       g.tickRound(dt);
       if (this.isBossRoom() && g.bossSpawned && (!g.boss || g.boss.dead)) {
-        if (!this.twinAlive() && (this.deadT = (this.deadT || 0) + dt) > ((this.isRaid() && this.raid && this.raid.dieT) || 0.4)) { this.deadT = 0; for (const E of g.enemies) if (!E.dead && !E.isBoss) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } g.spawned = g.toSpawn; this.clear(); }
+        if (!this.twinAlive() && (this.deadT = (this.deadT || 0) + dt) > ((this.isRaid() && this.raid && this.raid.dieT) || (this.rule && this.rule.dieT) || 0.4)) { this.deadT = 0; for (const E of g.enemies) if (!E.dead && !E.isBoss) { E.lastHitExplosive = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } g.spawned = g.toSpawn; this.clear(); }
       }
     }
   }
@@ -366,7 +366,7 @@ export class Descent {
   }
 
   // ------------------------------------------------------------------ what stands in a room (built by everyone)
-  station(type, x, y, yaw, cost, weapon, label, z = this.g.zoneZ(x, y)) { const W = this.g.world; W.rt = true; let I; try { I = W.Station(type, V(x, y, z), yaw, cost, weapon, label); } finally { W.rt = false; } I.descent = true; this.things.push(I); return I; }
+  station(type, x, y, yaw, cost, weapon, label, z = this.g.groundZ(x, y)) { const W = this.g.world; W.rt = true; let I; try { I = W.Station(type, V(x, y, z), yaw, cost, weapon, label); } finally { W.rt = false; } I.descent = true; this.things.push(I); return I; }
   open(onlyPortal = false) {   // (NOTES 270) onlyPortal: just the way home (an endless level opens it at the start)
     const g = this.g, S = this.S(), nxt = this.room + 1, boss = this.isBossRoom(nxt) || nxt >= ROOMS, col = boss ? 0xff5a4a : 0xffcd5a, hex = boss ? '#ff5a4a' : '#ffcd5a';
     if (!onlyPortal) {
@@ -388,7 +388,7 @@ export class Descent {
       const C = this.station('Compressor', at[0], at[1], S.press && S.pressYaw !== undefined ? S.pressYaw : S.benchYaw, 0, -1, 'Compressor'); C.makeSolid(0, 150, -160, 160, 0, 470);
     }
     }
-    const [x, y] = S.exit, ez = g.zoneZ(x, y);
+    const [x, y] = S.exit, ez = g.groundZ(x, y);
     const I = new Interactable(g, 'Quest', V(x, y, ez), 0, 0, -1, '', V(100, 100, 100));
     I.useRadius = 260; const f = this.flip;
     buildPortal(I, f, col, boss);

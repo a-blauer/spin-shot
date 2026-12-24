@@ -660,6 +660,8 @@ export class Player {
       if (this.vel.y <= rise + 30 || (wasG && gvy <= 0)) { grounded = true; this.vel.y = 0; }   // (NOTES 450) you were standing and not going up: whatever rise there is came from the ground itself, also over a crease between two slopes
     }
     if (grounded) this.groundNormal.copy(r.groundNormal);
+    // (NOTES 457) deep water carries you: you go in to the chest and no further, and move as you do on land (flood.js; G.wade gives where your feet then are, or null)
+    this.afloat = false; if (G.wade) { const w = G.wade(this.pos.x, this.pos.z); if (w !== null && this.pos.y - HALF < w + 2) { this.afloat = true; this.pos.y = Math.max(this.pos.y, w + HALF); if (this.vel.y <= 0) { this.vel.y = 0; grounded = true; this.groundNormal.set(0, 1, 0); } } }
     if (!grounded && wasG && this.vel.y <= 0 && this.launchedT <= 0 && this.dashT <= 0) {
       const h = G.phys.raycastDown(V3(this.pos.x, this.pos.y - HALF + 10, this.pos.z), 55, true);
       if (h && h.normal.y > 0.6) { this.pos.y = h.point.y + HALF + 0.5; grounded = true; }

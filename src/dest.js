@@ -13,11 +13,11 @@ import * as THREE from 'three';
 import { V, V2 } from './mapkit.js';
 import { buildRoad } from './ch1_road.js';
 import { buildWood } from './ch2_wood.js';
+import { buildReed } from './ch2_reed.js';
 import { buildDepot } from './dest_depot.js';
 import { buildMine } from './dest_mine.js';
 import { buildSporefall, sporefallAir } from './dest_sporefall.js';
 import { buildGate } from './ch1_gate.js';
-import { buildFen, fenAir } from './dest_fen.js';
 import { buildTown, townAir } from './dest_town.js';
 import { buildCaves, cavesAir } from './dest_caves.js';
 import { buildAbbey, abbeyAir } from './dest_abbey.js';
@@ -52,8 +52,8 @@ export const DEST_DEFS = [
     air: { sky: 0x07080a, fog: 0x2c2418, fogStart: 1100, fogDensity: 0.00016, fogMax: 0.88, sun: [0.22, -0.28, 0.93], lit: [1.0, 0.9, 0.78, 1.0], shadow: [0.46, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'gate', region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
     air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
-  { key: 'fen', region: 1, name: 'Bogwater Fen', hx: 5600, hy: 6000, H: 2400, flip: 1, bed: 'S_AmbWater', build: buildFen, ambient: fenAir,
-    air: { sky: 0x9aa8a8, fog: 0xb4bcae, fogStart: 1300, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.4, -0.5, 0.42], lit: [0.96, 1.0, 0.94, 1.0], shadow: [0.4, 0.48, 0.5, 0.82], sprite: [0.96, 1.0, 0.96] } },
+  { key: 'reed', region: 1, name: 'Drowned Reedwick', hx: 4200, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
+    air: { own: true, dusk: 1, sky: 0x5a5488, fog: 0xf0a068, fogStart: 2300, fogDensity: 0.000055, fogMax: 0.76, sun: [-0.8, 0.52, 0.26], lit: [1.22, 0.96, 0.7, 1.04], shadow: [0.34, 0.4, 0.56, 0.86], sprite: [1.04, 0.96, 0.88] } },
   { key: 'sporefall', region: 4, name: 'Sporefall Wood', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildSporefall, ambient: sporefallAir,
     air: { sky: 0x8c8478, fog: 0x8a8274, fogStart: 1500, fogDensity: 0.0001, fogMax: 0.85, sun: [-0.45, -0.3, 0.45], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.42, 0.4, 0.44, 0.82], sprite: [0.98, 0.94, 0.88] } },
   { key: 'market', region: 2, boss: 'The Lamplighter', name: 'Market Town', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildTown, ambient: townAir,
@@ -109,7 +109,7 @@ const HUES = [[0x5a94dc, 0.35, 0xf0d089, 0.4, [1.1, 0.99, 0.82], 0.5], [0x6cb4d2
 export function destAir(P, key, sun) {
   const D = DEST_DEFS.find((d) => d.key === key); if (!D) return false; const A = D.air;
   P.sky = C(A.sky); P.fog = C(A.fog); P.fogStart = A.fogStart; P.fogDensity = A.fogDensity; P.fogMax = A.fogMax; P.sun = sun(...A.sun);
-  P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite);
+  P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite); P.dusk = A.dusk || 0;
   const H = D.behemoth || A.own ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }
   return true;
 }
@@ -120,8 +120,9 @@ export function buildDest(M, GM, d, ai) {
   M.world.chunk = ai; M.world.recordProps = true;
   const zone = M.AddZone(D.name, V2(cx - hx, cy - hy), V2(cx + hx, cy + hy), true); GM.zones[zone].group = 'dest:' + D.key;
   let out = null;
+  M.world.edge = [cx - hx - 900, cx + hx + 900, cy - hy - 900, cy + hy + 900];
   M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => { out = D.build(M, { hx, hy, H: D.H, GM, cx, cy, zone, chunk: ai, world: M.world }); });
-  const T = out.terrain || null, gz = (x, y) => (T ? T.h(x, y) : 0);   // (NOTES 446)
+  M.world.edge = null; const T = out.terrain || null, gz = (x, y) => (T ? T.h(x, y) : 0);   // (NOTES 446)
   if (T) T.shut(GM);
   // the playable edge: an invisible fence (movement only) a little inside it, and the walking grid closed beyond it
   const t = 60;

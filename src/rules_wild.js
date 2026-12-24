@@ -1,10 +1,9 @@
-// (NOTES 377) The Wildwood's rules. Old Oak Woods: cracked oaks. Bogwater Fen: the old pike (rules_pike.js). Lantern Lake:
+// (NOTES 377) The Wildwood's rules. Old Oak Woods: cracked oaks. Drowned Reedwick: rules_reed.js. Lantern Lake:
 // the great lanterns. Ranger's Ridge: the alarm bells.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { alarmBell } from './dest_props_ridge.js';
-import { Bog } from './rules_pike.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 // ================================================================== Lantern Lake: the great lanterns
@@ -56,7 +55,6 @@ class Bells extends LevelRule {
 }
 
 addRules({
-  fen: { rule: Bog, name: 'The old pike', line: 'Shoot the pike’s fin and it charges you. It eats all in its way. Step aside.', goal: [30, 'Feed them to the pike', 1], piece: ['The bog heaves', 'It throws them up, and the pike leaps for them. Keep off the red.'] },
   lake: { rule: Lamps, name: 'Festival lanterns', line: 'Shoot a lantern. The horde runs to it, then it blows.', goal: [60, 'Catch them with the lanterns', 1], piece: ['Fireworks', 'Every lantern goes up, and the rockets with them.'] },
   ridge: { rule: Bells, name: 'Alarm bells', line: 'Shoot a bell to call a wave. Ring it as often as you dare.', goal: [7, 'Ring the bells'], piece: ['The rangers answer', 'Arrows fall where the rings are.'] },
 });

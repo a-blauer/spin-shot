@@ -295,7 +295,8 @@ export class Game {
     return dir.lengthSq() > 0 ? dir.normalize() : direct;
   }
   // the floor level of the district at a point (districts can sit at different heights)
-  zoneZ(x, z) { const zi = this.zoneAt({ x, y: 0, z }); if (zi < 0) return 0; const Z = this.zones[zi]; return Z.terrain ? Z.terrain.H(x, z) : Z.z || 0; }   // (NOTES 446) ground with height knows its height everywhere
+  zoneZ(x, z) { const zi = this.zoneAt({ x, y: 0, z }); if (zi < 0) return 0; const Z = this.zones[zi]; const y = Z.terrain ? Z.terrain.H(x, z) : Z.z || 0; return this.waterY !== undefined && this.waterY > y ? this.waterY : y; }   // (NOTES 457) or the top of the water over it (flood.js)
+  groundZ(x, z) { const w = this.waterY; this.waterY = undefined; const y = this.zoneZ(x, z); this.waterY = w; return y; }   // the ground itself, however deep it lies   // (NOTES 446) ground with height knows its height everywhere
   // the ground with height you are on, if this place has one
   get terr() { const D = this.descent, A = D && D.A && D.A(); return (A && A.terrain && this.phase !== 'Village') ? A.terrain : null; }
   inCasino(p) { const B = this.casinoBounds; return B && p.x >= B.minX && p.x <= B.maxX && p.z >= B.minZ && p.z <= B.maxZ; }
@@ -1031,7 +1032,7 @@ export class Game {
       const A = L[i];
       // player vs enemy: enemies can't stand inside you
       const P = this.player;
-      if (P.dead) continue;
+      if (P.dead || A.airUp) continue;   // (airUp: over your head, or going through you)
       const dx = P.pos.x - A.pos.x, dz = P.pos.z - A.pos.z, rr = 38 + A.radius;
       if (Math.abs(P.pos.y - A.pos.y) > 90 + A.half - 10) continue;
       const d2 = dx * dx + dz * dz;
