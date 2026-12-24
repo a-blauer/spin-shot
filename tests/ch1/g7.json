@@ -1,0 +1,13 @@
+["~g.hud.toast=()=>{};NOE();g.toSpawn=300;g.spawned=300;g.killed=300;R.dropWall(true);R.dropBridge(true);R.inside=20;await __loadBoss('B_Gatekeeper');L(0,4000,95,0,6300,250);S(60);D.beats.ended=true;D.beats.phase=2;D.spawnBoss();for(const E of g.enemies)if(!E.isBoss)E.dead=E.remove=true;window.LOG=[];window.last='';window.B=g.boss;window.FT=(sec,hp,role)=>{const n0=LOG.length;for(let i=0;i<sec*30;i++){const P=g.player,b=g.boss,t=g.time;const a=t*0.35,x=b.pos.x+Math.sin(a)*620,z=b.pos.z+Math.cos(a)*620,c=g.cellOf(x,z);if(g.navFree(c[0],c[1])){P.pos.x+=(x-P.pos.x)*0.06;P.pos.z+=(z-P.pos.z)*0.06;P.pos.y=A.terrain.H(P.pos.x,P.pos.z)+95;}P.vel.set(0,0,0);__sim(2,{});if(b.dead)break;const n=b.act?b.act.n:'-';if(n!==last){last=n;LOG.push([+(t).toFixed(1),n,b.phase,b.mx&&b.mx.plates]);}if(hp&&i%15===0){b._role=role;b.takeHit(b.maxHealth*hp/2,b.pos,b.pos.clone().sub(P.pos).normalize(),false);b._role=null;}}return LOG.slice(n0);};window.VB=(d,h,s)=>{const P=g.player,b=g.boss,y=b.puppet.yaw3+s;const x=b.pos.x-A.c[0]+Math.sin(y)*d,z=b.pos.z-A.c[1]+Math.cos(y)*d;L(x,z,h,b.pos.x-A.c[0],b.pos.z-A.c[1],200);};",
+"~S(210);return [B.pos.z-A.c[1],B.enterT,B.act]",
+"~return FT(14,0);",
+"~return [FT(12,0.02,'Plate1'),B.health/B.maxHealth,B.mx];",
+"VB(700,150,0.4);S(2);",
+"~return [FT(16,0.03,'Body'),B.health/B.maxHealth,B.mx];",
+"~for(let i=0;i<400;i++){__sim(1,{});if(B.act&&B.act.n==='heave'&&B.act.t>1.05)break;if(i===5)B.queue=[__dmh.boss.attackMask.find(q=>1)];}",
+"VB(750,170,0.5);S(2);return B.act",
+"~return [FT(16,0.03,'Body'),B.health/B.maxHealth,B.mx];",
+"VB(620,150,0.3);S(2);return B.act",
+"~return [FT(30,0.05,'Head'),B.dead,g.phase,D.cleared];",
+"~S(200);return [B.dead,g.phase,D.cleared,g.player.health]",
+"S(2);"]

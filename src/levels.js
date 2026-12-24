@@ -10,7 +10,7 @@ import { MOD_REGION } from './mods.js';
 // one line about each place, for the portal's postcards
 export const LEVEL_LINE = {
   kingsroad: 'The old road to Thistlekeep. The Blight has taken the castle, and the militia have built a ram.',
-  orchard: 'Rows of cider apples on the hill above the farm. The press shed still smells sweet.',
+  gate: 'The front of Thistlekeep. The gate is shut, and the crews have brought three trebuchets.',
   mill: 'Toadstool cottages along the millrace. The wheel stopped turning a week ago.',
   inn: 'The inn where the valley roads meet. Nobody has paid for a pint in days.',
   oakwoods: 'Oaks older than the village, close enough to shut out the sky.',
@@ -45,7 +45,7 @@ export function levels() {
   if (table) return table;
   const all = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest).map((a, i) => ({ a, d: ARENAS[a].dest, i })), L = all.filter((q) => !q.d.behemoth);
   L.sort((p, q) => p.d.region - q.d.region || p.i - q.i);   // down the valley; within a region, in the order they were built
-  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: (i + 1) % BOSS_EVERY === 0 || i === L.length - 1 }));
+  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: (i + 1) % BOSS_EVERY === 0 || i === L.length - 1 || !!d.boss, foeBoss: d.boss || '' }));   // (NOTES 448) d.boss: the boss made for this place
   // (NOTES 228) a Behemoth level follows the boss levels that have one built (meta.js BEH_AFTER): a level that is only
   // that fight, at the power of the boss level before it. The numbers after it move up by one.
   table = [];

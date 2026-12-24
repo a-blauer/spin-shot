@@ -89,7 +89,8 @@ export class Descent {
   setLevel(n) {
     this.endless = false; this.hard = false; this.legendGot = null;   // (NOTES 270, 283) set again by the lobby after it picks the level
     this.level = levelOf(n);
-    if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]]; }
+    if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId && !b.own ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]];
+      if (this.level.foeBoss) { const i = DATA.bosses.findIndex((b) => b.name === this.level.foeBoss); if (i >= 0) this.bossPick = [i]; } }
   }
   bed() { return bedOf(this.arena); }
   get host() { return this.g.net.role !== 'client'; }
@@ -227,12 +228,14 @@ export class Descent {
   spawnBoss() {
     const g = this.g, A = this.A(), bi = this.bossPick[Math.max(0, BOSS_ROOMS.indexOf(this.room))], B = DATA.bosses[bi];
     // somewhere open, away from the way in, in the room it was fought in
-    const c0 = A.bossAt ? V3(A.c[0] + A.bossAt[0], 0, A.c[1] + A.bossAt[1]) : V3(A.c[0], 0, A.c[1] + this.flip * A.hy * 0.3), f = g.findFreeLocationNear(c0, 0, A.bossAt ? 900 : Math.min(A.hx, A.hy) * 0.5) || c0, at = V3(f.x, (f.y || 0) + 260, f.z);
+    const way = this.rule && this.rule.bossIn && this.rule.bossIn();   // (NOTES 448) a boss with a door of its own to come in by
+    const c0 = A.bossAt ? V3(A.c[0] + A.bossAt[0], 0, A.c[1] + A.bossAt[1]) : V3(A.c[0], 0, A.c[1] + this.flip * A.hy * 0.3), f = g.findFreeLocationNear(c0, 0, A.bossAt ? 900 : Math.min(A.hx, A.hy) * 0.5) || c0, at = way || V3(f.x, (f.y || 0) + 260, f.z);
     g.bossSpawned = true;
     // a boss is a fight, not a speed bump: deeper ones carry more, and each extra player adds most of another one
     const hpK = this.hard ? BOSS_HP[BOSS_HP.length - 1] * HARD_BOSS_HP : BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0],   /* (NOTES 283) every hard mode boss as strong as the strongest, and a third more */ more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
     g.boss = g.spawnEnemy(B.minion, at, false, bi, 1, hpK * (1 + 1.0 * more), 0, false);
     if (g.boss) g.boss.hpMul = hpK * (1 + 1.0 * more);
+    if (g.boss && B.own) { const E = g.boss; if (way) { E.emerge = 0; E.pos.y = way.y + E.half; } E.enterT = 3.6; E.bossTimer = 3.8; }
     if (B.mech === 'twin') { const T = g.spawnEnemy(B.minion, at.clone().add(V3(500, 0, 0)), false, bi, 1, hpK * 0.72 * (1 + 1.0 * more), 0, false); T.twin = g.boss; g.boss.twin = T; }
     // the entrance: the room holds its breath, the name goes up big, then it comes for you
     g.hitstop = Math.max(g.hitstop || 0, 0.45); g.shakeAt(at, 1400); g.fx.flash(at, [1, 0.3, 0.2], 900, 0.6, true);

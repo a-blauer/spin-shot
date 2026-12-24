@@ -64,6 +64,7 @@ export class Projectiles {
         part(g, 0, V3(0, 0, D * 2.75), V3(D * 0.22, 2.4, D * 0.5), [0.95, 0.98, 1], 1.1); part(g, 0, V3(0, 0, -D * 0.02), V3(D * 1.3, 5, D * 0.22), [0.7, 0.55, 0.25], 0.3);
         part(g, 0, V3(0, 0, -D * 0.75), V3(D * 0.3, 6, D * 1.3), [0.14, 0.1, 0.1], 0.05); part(g, 2, V3(0, 0, -D * 1.5), V3(D * 0.5, D * 0.5, D * 0.5), [0.7, 0.55, 0.25], 0.3);
         break;
+      case 'Stone': P.body = part(g, 0, V3(0, 0, 0), V3(D * 1.1, D * 0.62, D * 0.95), [0.62, 0.56, 0.47], 0.05); part(g, 0, V3(D * 0.2, D * 0.2, D * 0.1), V3(D * 0.7, D * 0.7, D * 0.6), [0.7, 0.64, 0.54], 0.05).rotation.set(0.5, 0.7, 0.3); part(g, 0, V3(-D * 0.3, -D * 0.1, -D * 0.2), V3(D * 0.6, D * 0.6, D * 0.7), [0.5, 0.45, 0.38], 0.05).rotation.set(0.3, 0.2, 0.8); break;
       case 'Grenade':
         P.body = thing(P.gtype === undefined || P.gtype > 5 ? 0 : P.gtype); P.body.scale.setScalar(D * 1.45); g.add(P.body);
         break;
@@ -114,7 +115,7 @@ export class Projectiles {
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot) this.game.net.sentShot(P);
     return P;
@@ -220,6 +221,7 @@ export class Projectiles {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt;
+        else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; }
         else if (P.kind === 'Grenade' || P.kind === 'Apple') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());
       }
@@ -256,6 +258,8 @@ function segCapsule(a, b, c, r, h) {
   return false;
 }
 
+// something heavy coming down: chips of the floor and dust thrown up, nothing burning
+function groundBlow(G, at, r) { const fx = G.fx; fx.dust(at.clone().add(V3(0, 20, 0)), [0.64, 0.57, 0.47], r * 1.1); for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, k = Math.random(); fx.add({ pos: at.clone().add(V3(Math.cos(a) * r * 0.4 * k, 14, Math.sin(a) * r * 0.4 * k)), vel: V3(Math.cos(a) * (120 + 260 * k), 260 + Math.random() * 320, Math.sin(a) * (120 + 260 * k)), grav: 1100, life: 0.8, size0: 15 + 16 * k, size1: 8, c0: [0.6, 0.54, 0.45, 1], c1: [0.45, 0.4, 0.33, 0.2], tex: 'FX_Puff' }); } G.audio.playAt('S_Slam', at, 0.9, 0.7, 0.1); G.audio.playAt('S_HitWall', at, 0.7, 0.6, 0.1); }
 // ================================================================== hazards
 export class Hazards {
   constructor(game, scene) { this.game = game; this.scene = scene; this.list = []; }
@@ -270,10 +274,10 @@ export class Hazards {
     this.game.net.sentHazard('ring', ground, [damage, speed, maxRadius], color);
     return H;
   }
-  marker(ground, damage, radius, delay, color) {
-    const H = this._add({ kind: 'Marker', pos: ground.clone(), damage, radius, delay, life: delay, color });
+  marker(ground, damage, radius, delay, color, look = 0) {   // look 1: a blow on the ground, stone and dust instead of fire (NOTES 448)
+    const H = this._add({ kind: 'Marker', pos: ground.clone(), damage, radius, delay, life: delay, color, look });
     H.mk = markMesh(color, radius); H.group.add(H.mk);
-    this.game.net.sentHazard('marker', ground, [damage, radius, delay], color);
+    this.game.net.sentHazard('marker', ground, [damage, radius, delay, look], color);
     return H;
   }
   fire(ground, dps, radius, life, color = lin(1, 0.35, 0.05)) {
@@ -304,8 +308,8 @@ export class Hazards {
         H.mk.material.uniforms.uK.value = t;
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
-            G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
-            G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1);
+            if (H.look) groundBlow(G, H.pos, H.radius); else { G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */
+            G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1); }
             G.shakeAt(H.pos, H.radius);
             // markers laid as one attack (a sweep, a wall of nails) share a group: standing where two overlap is one hit, not two
             if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius + 30 && P.pos.y < H.pos.y + 400 && !(H.gid && P.hzGroup === H.gid)) { if (H.gid) P.hzGroup = H.gid; P.receiveDamage(H.damage, H, false); }

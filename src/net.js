@@ -10,6 +10,7 @@ import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMu
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
+import { dropPlates } from './bossact.js';
 import { MkMirror, MK } from './netmesh.js';
 
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
@@ -230,7 +231,7 @@ export const Net = {
       this.started = true;
       const PQ = g.abPrev ? g.abPrev.at : P;   // (NOTES 417) at the training page you are still standing by Old Hobnail
       this.room.presence({ hb: ++this.hbN, isHost: this.role === 'host' ? 1 : null, started: 1, run: g.metaRun && !(g.village && g.village.on) && g.phase !== 'GameOver' && !g.victory ? 1 : 0, map: this.role === 'host' ? g.mapId : undefined, x: Math.round(PQ.pos.x), y: Math.round(PQ.pos.y), z: Math.round(PQ.pos.z), yaw: Math.round(PQ.yaw * 100) / 100, hp: Math.round(Math.max(0, P.health / Math.max(1, P.maxHealth)) * 100) / 100, dead: P.dead ? 1 : 0, dn: P.downed ? 1 : null, bl: P.downed ? Math.round(P.bleed) : null, rp: P.downed ? Math.round((P.reviveP || 0) * 100) / 100 : null, rv: this.rvPeer || null, sh: P.shotSeq || 0, st: P.shoulder && P.shoulder.active ? (P.shoulder.typeId || 'x') : null, tc: P.spells && P.spells.st && P.spells.st.arm && !P.spells.st.arm.out ? 1 : null, pt: Math.round(P.pitch * 100) / 100, w: P.wield ? -1 : P.slot.def, wk: P.wield || P.slot.def < 0 ? null : Meta.gunSkin(g.data.weapons[P.slot.def].name) || null, pg: g.myPing || null, name: this.name, look: Meta.lookStr(), kl: P.kills | 0, dm: Math.round(P.dmgAll || 0) }).catch(() => {});
-      if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100, h.ap ? 1 : 0, Math.round(h.s || 0)]) }); this.hits.clear(); }
+      if (this.role === 'client' && this.hits.size) { this.emit('h', { l: [...this.hits.entries()].slice(0, 80).map(([id, h]) => [id, Math.round(h.a), h.hs, Math.round(h.x * 100) / 100, Math.round(h.z * 100) / 100, h.ap ? 1 : 0, Math.round(h.s || 0), Math.round(h.g || 0)]) }); this.hits.clear(); }
     }
     if (this.role === 'host') {
       this.te -= dt; this.ts -= dt; this.tl -= dt;
@@ -250,14 +251,15 @@ export const Net = {
     for (let i = 0; i < n; i++) {
       this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0) | (E.risen ? 16 : 0) | (E.stone ? 32 : 0) | (E.noPay ? 64 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
-        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0]) });   // (NOTES 298) a raid part's own hit shape
+        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0, ...(E.isBoss && E.boss.own ? [[E.act ? E.act.n : '', Math.round((E.act ? E.act.t : 0) * 100), E.mx && E.mx.plates !== undefined ? E.mx.plates : 4]] : [])]) });   // (NOTES 298) a raid part's own hit shape
     }
   },
   // ---------------------------------------------------------------- host: hits from clients
   hostHit(h, peer) {
     if (!Array.isArray(h)) return;
     const E = this.game.enemies.find((e) => e.id === h[0]); if (!E || E.dead) return;
-    E._netHit = peer; E.apHit = !!h[5]; const dir = new THREE.Vector3(num(h[3], -1, 1), 0, num(h[4], -1, 1)), a = num(h[1], 0, 200000), sh = num(h[6], 0, 200000);
+    E._netHit = peer; E.apHit = !!h[5]; const dir = new THREE.Vector3(num(h[3], -1, 1), 0, num(h[4], -1, 1)), a = num(h[1], 0, 200000), sh = num(h[6], 0, 200000), gt = num(h[7], 0, 200000);
+    if (gt > 0) { E._role = 'Plate0'; E.takeHit(gt, E.pos, dir, false); E._role = null; if (E.dead) return; }
     if (a > 0 || !sh) E.takeHit(a, E.pos, dir, !!h[2]);
     if (sh > 0 && !E.dead) { E.hitEl = 'shock'; E.takeHit(sh, E.pos, dir, false); E.hitEl = null; }
     E._netHit = null; E.apHit = false;
@@ -303,9 +305,10 @@ export const Net = {
     E._netHit = null;
   },
   // ---------------------------------------------------------------- client: mirrors
-  sendHit(E, amount, fromDir, headshot, ap, el) {
+  sendHit(E, amount, fromDir, headshot, ap, el, role = null) {
     if (this.away) return 0;
-    const h = this.hits.get(E.id) || { a: 0, hs: 0, x: 0, z: 0, ap: 0, s: 0 };
+    const h = this.hits.get(E.id) || { a: 0, hs: 0, x: 0, z: 0, ap: 0, s: 0, g: 0 };
+    if (role && role.startsWith('Plate') && el !== 'shock') { h.g += amount; h.x = fromDir.x; h.z = fromDir.z; this.hits.set(E.id, h); E.sinceHit = 0; E.puppet.hurt(0.25); return amount * 0.08; }   // (NOTES 448) into the gate it carries: counted apart
     if (el === 'shock') h.s += amount; else h.a += amount; if (headshot) h.hs = 1; if (ap) h.ap = 1; h.x = fromDir.x; h.z = fromDir.z; this.hits.set(E.id, h);   // (NOTES 263) lightning and armour-piercing go separately: the host's copy has the shield and the armour
     E.health = Math.max(1, E.health - amount); E.sinceHit = 0;
     if (fromDir.lengthSq() > 0) E.lastHitDir.copy(fromDir);
@@ -362,6 +365,7 @@ export const Net = {
       // (NOTES 298) a raid boss or Node is a big cylinder the host set by hand (its model is the arena's, not the rig's). A guest built
       // its copy from the rig: the rig's body was the hit shape, small and in the wrong place, so teammates could barely hit it.
       if (Array.isArray(r[11]) && r[11].length >= 5) { E.ownHit = true; E.hitR = num(r[11][0], 1, 5000); E.hitH = num(r[11][1], 1, 5000); E.feetOffset = num(r[11][2], 0, 5000); E.radius = num(r[11][3], 1, 5000); E.half = num(r[11][4], 1, 5000); }
+      if (Array.isArray(r[12]) && E.isBoss) { const [n, t, pl] = r[12], T = num(t, 0, 99999) / 100; if (!n) E.act = null; else if (!E.act || E.act.n !== n || Math.abs(E.act.t - T) > 0.3) E.act = { n: String(n).slice(0, 12), t: T + 0.05 }; if (E.puppet && E.puppet.plates !== undefined && num(pl, 0, 4) < E.puppet.plates) dropPlates(E, num(pl, 0, 4) | 0); }
       const hp = num(r[8], 0, 1000) / 1000 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
       const st = num(r[9], 0, 15) | 0, wasB = E.burrowed; E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
       if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
@@ -434,7 +438,7 @@ export const Net = {
     const col = Array.isArray(d[5]) ? d[5].slice(0, 3).map((c) => num(c, 0, 4)) : [1, 0.3, 0.2]; while (col.length < 3) col.push(0.2);
     this._in = true;
     if (d[0] === 'ring') g.hazards.ring(at, Math.min(a[0], 500), Math.max(100, a[1]), Math.min(a[2], 4000), col);
-    else if (d[0] === 'marker') g.hazards.marker(at, Math.min(a[0], 500), Math.min(a[1], 1200), Math.min(a[2], 10), col);
+    else if (d[0] === 'marker') g.hazards.marker(at, Math.min(a[0], 500), Math.min(a[1], 1200), Math.min(a[2], 10), col, a[3] ? 1 : 0);
     else if (d[0] === 'fire') g.hazards.fire(at, Math.min(a[0], 300), Math.min(a[1], 800), Math.min(a[2], 20), Array.isArray(d[5]) ? col : undefined);
     this._in = false;
   },

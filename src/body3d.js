@@ -16,6 +16,7 @@
 //             to face whoever it is after instead of always facing you.
 //  COST       Each part of each kind of creature is one instanced mesh, so a room of sixty enemies of eight kinds is some
 //             sixty draw calls and no per-frame geometry work; a creature is two to four thousand triangles.
+import { actorFor } from './bossact.js';
 import * as THREE from 'three';
 import { thin, Eye } from './lod.js';
 import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL, sprite, Cam } from './render.js';
@@ -380,7 +381,8 @@ export class Body3D extends Puppet {
     const B = this.parts.find((p) => p.role === 'Body') || this.parts[0];
     this.bodyR = Math.max(18, B.size[0] * 0.42) * scale;
     this.yaw3 = Math.random() * 6.283;
-    if (creature === 'B_Barkhide') this.plates = 4;
+    if (creature === 'B_Barkhide' || creature === 'B_Gatekeeper') this.plates = 4;
+    this.actor = actorFor(this);   // (NOTES 448) a boss of the chapters moves by its own poses (bossact.js)
   }
   setStrain(i) { if (this.creature === 'B_Furnace') i = 4; this.strain = i; this.strainC = strainRGB(i); }   // the Furnace burns: it is Char whatever stretch it turns up in
   // ---- hit shapes: the drawn body itself. Each part's surface is cut into small boxes (sliceBoxes), in the part's own frame, so a shot hits what it is seen to hit, limb by limb (and the head is the Head part).
@@ -472,7 +474,8 @@ export class Body3D extends Puppet {
     const T = S && S.faceToward;
     if (T) { const dx = T.x - feet.x, dz = T.z - feet.z; if (dx * dx + dz * dz > 1) want = Math.atan2(dx, dz); }
     let d = want - this.yaw3; d = Math.atan2(Math.sin(d), Math.cos(d));
-    const step = (S && S.stagger ? 1.2 : this.dying ? 0 : 6.5) * dt; this.yaw3 += Math.max(-step, Math.min(step, d));
+    if (this.actor && !this.dying) this.actor.tick(dt);
+    const step = (S && S.stagger ? 1.2 : this.dying ? 0 : 6.5) * (this.actor ? this.actor.turn : 1) * dt; this.yaw3 += Math.max(-step, Math.min(step, d));
     // the flat extras that ride on the body (auras, modifier gear, shadows) sit in the plane it faces
     this.toCam.set(Math.sin(this.yaw3), 0, Math.cos(this.yaw3)); this.right.set(Math.cos(this.yaw3), 0, -Math.sin(this.yaw3));
     const sp = Math.hypot(S.vel.x, S.vel.z);
@@ -486,7 +489,8 @@ export class Body3D extends Puppet {
   // fast, as anything tall does, away from the shot; its arms, legs and head are loose weights on springs that start from
   // where the walk had them, trail behind, flop when it lands and come to rest somewhere different every time.
   startDeath(dir, o = {}) {
-    if (this.dying) return; if (this.is3D && this.feet) this.letGo(dir, o); super.startDeath(dir);
+    if (this.dying) return; if (this.actor && this.feet) { this.rootMatrix(); for (const P of this.parts) if ((P.role === 'Key' || P.role.startsWith('Plate')) && !P.fly) { const a = Math.random() * 6.283; this.fling(P, this.partWorld(P), new THREE.Vector3(Math.cos(a) * 260, 420, Math.sin(a) * 260)); } }
+    if (this.is3D && this.feet) this.letGo(dir, o); super.startDeath(dir);
   }
   letGo(dir, o) {
     const S = this.S || {}, vx = S.vel ? S.vel.x : 0, vz = S.vel ? S.vel.z : 0, fx = Math.sin(this.yaw3), fz = Math.cos(this.yaw3), R = Math.random, rr = (a, b) => a + R() * (b - a), way = this.deathWay;
@@ -541,6 +545,7 @@ export class Body3D extends Puppet {
   // (NOTES 365) how far a part's own joint is bent, in radians: a knee folds back as the leg comes through and gives under the
   // weight of a wind-up; an elbow is cocked on the wind-up and snaps straight into the blow; both go slack in death
   flex(P) {
+    if (this.actor && !this.go) { const f = this.actor.flex(P); if (f !== undefined) return f; }
     if (this.go) { const Q = this.go.L[this.parts.indexOf(P)]; if (Q) return (P.role.startsWith('Arm') && !this.beast ? -1 : 1) * Math.abs(Q.a[2]) * D2R; }
     const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), side = P.role === 'ArmBack' || P.role === 'LegBack' ? -1 : 1, A = this.dying ? Math.min(1, this.deathT / 0.34) : 0, L = Math.min(1, this.lunge), W = this.windup;
     let a = 0;
@@ -622,6 +627,7 @@ export class Body3D extends Puppet {
     // the lean into a run, the lunge and the wind-up tip it about its feet (not for a creature rooted in or dragging along the floor: leanK 0)
     let pitch = ((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8 - this.hurtT * 11) * (this.leanK ?? 1), roll = this.bodyRot * 0.45, drop = 0;
 
+    if (this.actor && !this.dying) { const r = this.actor.cur.rt; pitch = r[0] + (this.leanF || 0) * 2 - this.hurtT * 2; roll = 0; }
     let sqH = 1, sqW = 1, e = 0;
     if (this.dying && this.go) {   // (NOTES 366, 397) each goes down its own way: over on its back or face, over on its side, down in a heap, or out of the air
       const G = this.go, th = G.th / D2R, d = Math.exp(-5 * G.t), way = G.way; e = G.e; pitch = G.t0[0] * d; roll = G.t0[1] * d; drop = this.deathT > 1.3 && !this.deathRate ? (this.deathT - 1.3) * 150 : 0;
@@ -637,7 +643,7 @@ export class Body3D extends Puppet {
     _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward
-    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.offX || 0, 0, G ? G.t0[3] * d : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
+    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.offX || 0, 0, G ? G.t0[3] * d : this.actor ? this.actor.cur.rt[1] : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
     if (this.dying) {   // it lies on the floor, whatever way up it is
       const G = this.go; let low = 1e9, lb = 1e9, lh = 1e9;
       if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; let l = 1e9; for (const v of K.hull) l = Math.min(l, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); if (G) G.L[i].low = l; low = Math.min(low, l); if (P.role === 'Body') lb = l; else if (P.role === 'Head') lh = l; }
@@ -648,6 +654,7 @@ export class Body3D extends Puppet {
     return _root;
   }
   partMatrix(P, out) {
+    if (this.actor && !this.go && this.actor.matrix(P, out)) return out;
     const [pitch, roll, oz, sc, fwd, yaw] = this.pose(P);
     out.makeTranslation(P.rest[0], P.rest[1] + oz, fwd + (P.rz || 0));
     _e.set(pitch * D2R, yaw * D2R, roll * D2R, 'YXZ'); _q.setFromEuler(_e); _a.makeRotationFromQuaternion(_q); out.multiply(_a);
@@ -707,7 +714,7 @@ export class Body3D extends Puppet {
     if (far && this._low !== undefined && ((FRAME + (this.fl4 ?? (this.fl4 = Math.floor(Math.random() * 4)))) & 3)) { if (this._low < 0) { _a.makeTranslation(0, Math.min(-this._low, (this.heightCm || 200) * 0.25), 0); _root.premultiply(_a); } return; }
     const fy = this.feet.y; let low = 0;
     for (let i = 0; i < this.parts.length; i++) {
-      const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly || P.role === 'Body' || P.role === 'Head') continue;
+      const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly || P.role === 'Body' || P.role === 'Head' || (this.actor && !P.role.startsWith('Leg'))) continue;
       if (!K.contact) K.contact = contactPoints(K.geo);
       if (!K.contact.length) continue;
       this.partMatrix(P, _m); _m.premultiply(_root);

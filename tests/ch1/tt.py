@@ -10,7 +10,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': int(os.environ.get('W', '960')), 'height': int(os.environ.get('H', '540'))}); pg.set_default_timeout(600000)
         pg.on('pageerror', lambda e: print('[pageerror]', e, (e.stack or '')[:700], flush=True)); pg.on('console', lambda m: print('[err]', m.text[:900], flush=True) if m.type in ('error', 'warning') and '404' not in m.text and 'ERR_' not in m.text and 'GL Driver' not in m.text and 'GPU stall' not in m.text else None)
-        await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player', timeout=240000)
+        await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player', timeout=int(os.environ.get('LT','60000')))
         await pg.add_style_tag(content='canvas:not(:first-of-type){visibility:hidden!important}' if os.environ.get('HUD') != '1' else 'body{margin:0}')
         r = await pg.evaluate("""(key)=>{window.__dmhHold=true;__metaOff();const g=__dmh,D=g.descent;g.godMode=true;const L=__levels().find(q=>q.key===key);if(!L)return 'no such level';D.setLevel(L.n);D.enter(1);g.tip=()=>{};
           window.S=(n)=>{g.hud.bossIntro=null;g.hud.roundBanner=null;__sim(n,{});g.hud.bossIntro=null;}; window.F=(sec)=>{for(let k=0;k<sec*60;k+=30)__sim(30,{});g.hud.bossIntro=null;g.hud.roundBanner=null;};

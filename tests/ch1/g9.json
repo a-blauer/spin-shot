@@ -1,0 +1,7 @@
+["~g.hud.toast=()=>{};VM(false);g.vm.scene.visible=false;g.toSpawn=600;g.spawned=0;S(20);return __levels().map(l=>l.n+' '+l.name+(l.boss?' BOSS '+(l.foeBoss||'any'):l.behemoth?' BEH':'')).slice(0,14)",
+"~g.godMode=true;g.capNow&&0;window.CR=(n,x0,y0,w,h)=>{const k=[59,61,63,64,60,67];for(let i=0;i<n;i++){const x=x0+(Math.random()-0.5)*w,y=y0+(Math.random()-0.5)*h,E=g.spawnEnemy(k[i%k.length],W(x,y,120),false,-1,1,1,0,false);if(E){E.emerge=0;}}};",
+"R.fr=0.2;R.ms=5300;R.hats[0].t=0;CR(46,-300,-2300,1900,1100);R.throw_(W(-300,-2500),'crowd',0);S(150);R.throw_(R.aim('scar1'),'scar',1);S(20);L(700,-3900,240,-500,-1200,430);S(1);",
+"R.st=7;R.dropBridge(true);CR(30,-1300,-2000,1400,500);L(-500,-3100,300,-1750,0,420);S(20);R.dropWall();S(52);L(-500,-3100,300,-1750,0,420);S(1);",
+"S(300);CR(60,-1100,1300,2600,1400);L(300,3300,330,-900,0,330);S(40);L(300,3300,330,-900,0,330);S(1);",
+"~g.spawned=g.killed=g.toSpawn;for(const E of g.enemies)E.dead=E.remove=true;D.beats.ended=true;D.beats.phase=2;await __loadBoss('B_Gatekeeper');L(200,4600,95,0,6300,250);D.spawnBoss();S(250);",
+"{const b=g.boss,x=b.pos.x-A.c[0],y=b.pos.z-A.c[1];b.bossAttack=-1;b.think=()=>{};b.aimAt=null;CR(14,x,y+300,1300,500);for(let i=0;i<20;i++){S(1);}L(x+330,y-560,130,x,y,235);b.puppet.actor.set=()=>{};b.puppet.actor.n='smash';b.puppet.actor.t=0.8;b.puppet.actor.from=null;S(12);b.puppet.actor.t=0.8;L(x+330,y-560,130,x,y,235);S(1);}"]

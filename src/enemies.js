@@ -15,6 +15,7 @@ const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
+import { ownPick, ownStand, ownTick } from './bossact.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -66,7 +67,7 @@ export class Enemy {
       this.bodyColor = hexRGB(B.body);
       this.attackMask = B.attacks.map((a) => ATTACKS.indexOf(a));
       // (NOTES 207) one move borrowed for this fight, so the same boss is not the same fight twice
-      if (B.tier && !this.anchored && B.mech !== 'twin') { const pool = ['Charge', 'Leap', 'Volley', 'Pools', 'Teleport', 'Ambush', 'Sweep', 'Barrage', 'Hook'].map((a) => ATTACKS.indexOf(a)).filter((i) => i >= 0 && !this.attackMask.includes(i)); if (pool.length) this.attackMask.push(pool[randInt(0, pool.length - 1)]); }
+      if (B.tier && !B.own && !this.anchored && B.mech !== 'twin') { const pool = ['Charge', 'Leap', 'Volley', 'Pools', 'Teleport', 'Ambush', 'Sweep', 'Barrage', 'Hook'].map((a) => ATTACKS.indexOf(a)).filter((i) => i >= 0 && !this.attackMask.includes(i)); if (pool.length) this.attackMask.push(pool[randInt(0, pool.length - 1)]); }
       if (this.anchored) this.attackMask = this.attackMask.map((i) => (ATTACKS[i] === 'Leap' ? ATTACKS.indexOf('Erupt') : ATTACKS[i] === 'Charge' ? ATTACKS.indexOf('Lash') : i));
     }
     this.affixes = 0; this.innate = 0;
@@ -223,6 +224,7 @@ export class Enemy {
   myTurn(P, kind, gap) { const Q = P.turns || (P.turns = {}), t = this.game.time; if (t < (Q[kind] || 0)) return false; Q[kind] = t + gap * (0.75 + Math.random() * 0.6); return true; }
   // what it looks at: the way it is going, and you when it is close, about to strike, or a shooter standing its ground
   looksAt(T) {
+    if (this.aimAt) return this.aimAt;   // (NOTES 448) a blow already on its way does not turn with you
     if (this.dead) return null; if (this.isBoss || this.anchored || this.ai === 'Shield' || this.windup > 0 || this.lungeT > 0 || this.windT > 0 || this.prepT > 0 || this.leaping || this.chW > 0 || this.swoop === 'ready' || this.backing) return T.pos;
     const sp = Math.hypot(this.vel.x, this.vel.z), dx = T.pos.x - this.pos.x, dz = T.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
     if (sp < 45 || this.staggerT > 0) return this.lkP && this.staggerT > 0 ? this.lkP : T.pos;
@@ -463,6 +465,7 @@ export class Enemy {
       if (!this.dead && (this.markUntil > T || this.lode > 0 || this.statN > 0 || (this.tetherUntil > T && this.tetherTo) || this.pinT > T)) this.partMarks(dt);
     }
     this.lungeT = Math.max(0, this.lungeT - dt);
+    if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); if (this.puppet.actor) this.puppet.actor.set(this.act); }
     this.puppet.groundY = this.groundY;
     this.puppet.shieldOn = this.shield > 0;
     this.puppet.tick(dt, this.feet(), {
@@ -874,14 +877,15 @@ export class Enemy {
   takeHit(amount, at, fromDir, headshot) {
     if (this.dead || amount <= 0 || this.burrowed) return 0;
     if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
-    if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl);
+    const role = this.isBoss && this.boss.own ? this._role || (at && this.rayRole != null && Math.abs(at.y - this.rayY) < 3 ? this.rayRole : null) : null;
+    if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl, role);
     if (this.armorK != null && amount < 1e8) amount *= this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
     if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHE IS DOWN', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
     if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);
     // the Crystal Shroom (NOTES 152): a hit can make its crystals ring and throw shards back at whoever is nearest
     if (this.def.shards && !(this.shardT > this.game.time) && Math.random() < 0.3) { const P = this.game.player; if (P && !P.dead) { this.shardT = this.game.time + 1.2; this.fireAt(P.pos.clone().add(new THREE.Vector3(0, 40, 0)), 1500, 0, this.attackDamage * 0.4, 0, 'Card', lin(0.85, 0.5, 1), 3, 12); } }
-    if (this.isBoss && this.boss.tier && amount < 1e8) { amount = hitX(this, amount, fromDir, headshot); if (amount <= 0) return 0; }
+    if (this.isBoss && this.boss.tier && amount < 1e8) { amount = hitX(this, amount, fromDir, headshot, role); if (amount <= 0) return 0; }
     this.netKiller = this._netHit || null;
     let dmg = amount;
     if (this.exposedT > 0) dmg *= 1.5;   // staggered: a missed charge or a hard landing leaves a boss open
@@ -1065,6 +1069,7 @@ export class Enemy {
           this.fw = far ? (r < 0.5 ? 'close' : r < 0.8 ? 'rush' : 'circle') : near ? (r < 0.45 ? 'circle' : r < 0.65 ? 'back' : r < 0.88 ? 'close' : 'rush') : (r < 0.4 ? 'circle' : r < 0.75 ? 'close' : r < 0.9 ? 'rush' : 'back');
           this.fwSide = Math.random() < 0.5 ? -1 : 1; this.fwT = this.fw === 'rush' ? frandRange(0.5, 0.9) : this.fw === 'back' ? frandRange(0.5, 1.0) : frandRange(0.8, 2.0);
         }
+        if (this.boss.own) { this.fw = 'close'; this.fwT = 1; }   // (NOTES 448) it comes on behind its gate; it does not dance
         let want = sees ? safeN2(To) : G.flowDirection(Me, false, true), sp = 1;
         if (sees) {
           if (this.fw === 'circle') want = want.clone().applyAxisAngle(UP, this.fwSide * (d2 < 500 ? 1.45 : 1.1));
@@ -1072,7 +1077,7 @@ export class Enemy {
           else if (this.fw === 'rush') sp = 1.5;
         }
         const dir = this.steer(want, sp, dt, d2);
-        this.moveToward(dir, sp);
+        if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && this.enterT < 2.1))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
       }
       if (dist < 220 * this.bodyScale * 0.5 + 120 && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;
@@ -1085,12 +1090,13 @@ export class Enemy {
         // never the same move twice running, and nothing that needs you close when you are far
         let pick = this.attackMask[randInt(0, this.attackMask.length - 1)];
         for (let k = 0; k < 6 && (pick === this.lastAttack || ((ATTACKS[pick] === 'Sweep' || ATTACKS[pick] === 'Slam') && dist > 900) || (ATTACKS[pick] === 'Hook' && (dist < 450 || dist > 1900))); k++) pick = this.attackMask[randInt(0, this.attackMask.length - 1)];
+        if (this.boss.own) pick = ATTACKS.indexOf(ownPick(this, dist));
         if (this.queue && this.queue.length) pick = this.queue.shift();
         this.lastAttack = pick;
         if (this.boss.mech === 'heat' && (this.heat = (this.heat || 0) + 1) >= 4) { this.heat = 0; pick = ATTACKS.indexOf('Vent'); }   // the Furnace: every fourth thing it does is let the heat out
         this.startBossAttack(pick);
         // later acts: less rest between moves, and more and more often one straight after another
-        { const ph = this.phase || 1; this.bossTimer = frandRange(1.1, 3.3) * [1, 0.75, 0.55][ph - 1]; if (!this.comboed && Math.random() < [0.22, 0.45, 0.65][ph - 1]) { this.bossTimer = 0.35; this.comboed = true; } else this.comboed = false; }
+        { const ph = this.phase || 1; this.bossTimer = (this.boss.own ? frandRange(0.7, 1.7) : frandRange(1.1, 3.3)) * [1, 0.75, 0.55][ph - 1]; if (!this.comboed && Math.random() < [0.22, 0.45, 0.65][ph - 1]) { this.bossTimer = 0.35; this.comboed = true; } else this.comboed = false; }
       }
       return;
     }

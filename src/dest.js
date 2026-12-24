@@ -16,7 +16,7 @@ import { buildOakwoods } from './dest_oakwoods.js';
 import { buildDepot } from './dest_depot.js';
 import { buildMine } from './dest_mine.js';
 import { buildSporefall, sporefallAir } from './dest_sporefall.js';
-import { buildOrchard, orchardAir } from './dest_orchard.js';
+import { buildGate } from './ch1_gate.js';
 import { buildFen, fenAir } from './dest_fen.js';
 import { buildTown, townAir } from './dest_town.js';
 import { buildCaves, cavesAir } from './dest_caves.js';
@@ -42,19 +42,19 @@ export const DEST_DEFS = [
   // (NOTES 446) Chapter 1: the Siege of Thistlekeep
   { key: 'kingsroad', region: 0, name: 'The King’s Road', hx: 4600, hy: 9000, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRoad,
     air: { sky: 0x5c8ccc, fog: 0xe8c890, fogStart: 3600, fogDensity: 0.000032, fogMax: 0.62, sun: [-0.62, -0.42, 0.44], lit: [1.12, 0.98, 0.8, 1.04], shadow: [0.46, 0.46, 0.66, 0.84], sprite: [1.04, 0.98, 0.9] } },
-  { key: 'oakwoods', region: 1, name: 'Old Oak Woods', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildOakwoods,
+  { key: 'oakwoods', region: 1, boss: 'Old Barkhide', name: 'Old Oak Woods', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildOakwoods,
     air: { sky: 0x7e9eb4, fog: 0xa4b08a, fogStart: 1800, fogDensity: 0.00009, fogMax: 0.82, sun: [-0.5, -0.36, 0.5], lit: [1.02, 1.0, 0.84, 1.0], shadow: [0.36, 0.46, 0.42, 0.8], sprite: [0.96, 1.0, 0.9] } },
   { key: 'depot', region: 2, name: 'Cogsworth Depot', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildDepot,
     air: { sky: 0x8a96a8, fog: 0xb8a08a, fogStart: 1800, fogDensity: 0.00009, fogMax: 0.82, sun: [-0.4, 0.3, 0.55], lit: [1.06, 0.98, 0.86, 1.02], shadow: [0.46, 0.42, 0.52, 0.82], sprite: [1.02, 0.96, 0.9] } },
   { key: 'mine', region: 3, name: 'Copperdeep Mine', hx: 5200, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildMine,
     air: { sky: 0x07080a, fog: 0x2c2418, fogStart: 1100, fogDensity: 0.00016, fogMax: 0.88, sun: [0.22, -0.28, 0.93], lit: [1.0, 0.9, 0.78, 1.0], shadow: [0.46, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
-  { key: 'orchard', region: 0, name: 'Cider Orchard', hx: 5400, hy: 5800, H: 2400, flip: 1, bed: 'S_AmbWind', build: buildOrchard, ambient: orchardAir,
-    air: { sky: 0x7a9ac0, fog: 0xd8c08a, fogStart: 2400, fogDensity: 0.00007, fogMax: 0.78, sun: [-0.55, -0.4, 0.5], lit: [1.08, 0.98, 0.82, 1.04], shadow: [0.46, 0.46, 0.6, 0.82], sprite: [1.04, 0.98, 0.9] } },
+  { key: 'gate', region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
+    air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
   { key: 'fen', region: 1, name: 'Bogwater Fen', hx: 5600, hy: 6000, H: 2400, flip: 1, bed: 'S_AmbWater', build: buildFen, ambient: fenAir,
     air: { sky: 0x9aa8a8, fog: 0xb4bcae, fogStart: 1300, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.4, -0.5, 0.42], lit: [0.96, 1.0, 0.94, 1.0], shadow: [0.4, 0.48, 0.5, 0.82], sprite: [0.96, 1.0, 0.96] } },
   { key: 'sporefall', region: 4, name: 'Sporefall Wood', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildSporefall, ambient: sporefallAir,
     air: { sky: 0x8c8478, fog: 0x8a8274, fogStart: 1500, fogDensity: 0.0001, fogMax: 0.85, sun: [-0.45, -0.3, 0.45], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.42, 0.4, 0.44, 0.82], sprite: [0.98, 0.94, 0.88] } },
-  { key: 'market', region: 2, name: 'Market Town', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildTown, ambient: townAir,
+  { key: 'market', region: 2, boss: 'The Lamplighter', name: 'Market Town', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildTown, ambient: townAir,
     air: { sky: 0x94a0ae, fog: 0xc2ac8e, fogStart: 2000, fogDensity: 0.00008, fogMax: 0.8, sun: [-0.42, 0.38, 0.5], lit: [1.06, 0.97, 0.84, 1.02], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.02, 0.96, 0.9] } },
   { key: 'caves', region: 3, name: 'Glimmer Caves', hx: 5400, hy: 5800, H: 1200, flip: 1, bed: 'S_AmbCave', build: buildCaves, ambient: cavesAir,
     air: { sky: 0x9ab4d0, fog: 0x1c2030, fogStart: 1600, fogDensity: 0.00012, fogMax: 0.84, sun: [0.22, -0.28, 0.93], lit: [0.92, 0.95, 1.06, 1.0], shadow: [0.42, 0.42, 0.56, 0.84], sprite: [0.94, 0.96, 1.04] } },
@@ -66,7 +66,7 @@ export const DEST_DEFS = [
     air: { sky: 0x5a5a8e, fog: 0x8e7488, fogStart: 1800, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.84, 0.16, 0.3], lit: [1.1, 0.88, 0.74, 1.04], shadow: [0.44, 0.44, 0.66, 0.84], sprite: [1.04, 0.94, 0.9] } },
   { key: 'brew', region: 2, name: 'The Brewery', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildBrew, ambient: brewAir,
     air: { sky: 0x9ca4b2, fog: 0xc6a684, fogStart: 2000, fogDensity: 0.00009, fogMax: 0.8, sun: [-0.42, 0.42, 0.5], lit: [1.07, 0.96, 0.84, 1.03], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.03, 0.97, 0.9] } },
-  { key: 'hold', region: 3, name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
+  { key: 'hold', region: 3, boss: 'The Great Rootworm', name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
     air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
     air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
@@ -129,7 +129,7 @@ export function buildDest(M, GM, d, ai) {
   const L = out.spots, W = (p) => (p ? [p[0] + cx, p[1] + cy] : p), spots = { ...L };
   for (const k of ['spawn', 'exit', 'box', 'bench', 'chest', 'ammo', 'press']) spots[k] = W(L[k]);
   spots.guns = (L.guns || [[-hx + 8, 0, 0], [hx - 8, 0, 180]]).map(([x, y, a]) => [x + cx, y + cy, a]);
-  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
+  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
   // where they come up: open ground all over the place, never inside anything, and not right by the way in or the
   // stations (out.keep: [x, y, r] in the local frame)
   const keep = (out.keep || []).concat([[L.spawn[0], L.spawn[1], 1500], [L.exit[0], L.exit[1], 900], [L.bench[0], L.bench[1], 500], [L.box[0], L.box[1], 500]]);

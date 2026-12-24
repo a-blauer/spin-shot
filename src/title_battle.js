@@ -40,7 +40,7 @@ const SQUAD = [
 // the places: its level, its air (fog, sky, light, shadow, sprite tint, sun height, fog start and density, fog cap),
 // what floats in it, how wide the horde comes
 const PLACES = {
-  orchard: { air: [0xffa86a, 0x4f6fc4, [1.2, 0.95, 0.72, 1.04], [0.52, 0.44, 0.74, 0.88], [1.16, 0.96, 0.8], 0.3, 2000, 0.0001, 0.8], mote: 'ember', spread: 0.8 },   // (NOTES 386) sundown, and bright enough to see every face
+  gate: { from: [-120, -4350], air: [0xffa86a, 0x4f6fc4, [1.2, 0.95, 0.72, 1.04], [0.52, 0.44, 0.74, 0.88], [1.16, 0.96, 0.8], 0.3, 2000, 0.0001, 0.8], mote: 'ember', spread: 0.8 },   // (NOTES 386) sundown, and bright enough to see every face
   sporefall: { air: [0xb8dc90, 0x3f8f9a, [1.06, 1.06, 0.8, 1.04], [0.4, 0.56, 0.56, 0.88], [1, 1.12, 0.86], 0.55, 1200, 0.00015, 0.84], mote: 'spore', spread: 0.6 },
   garden: { air: [0x8f8fe0, 0x2a2f86, [1.0, 1.02, 1.3, 1.06], [0.46, 0.46, 0.86, 0.9], [0.98, 1, 1.2], 0.5, 1500, 0.00012, 0.82], mote: 'wisp', spread: 0.6 },
 };
@@ -48,10 +48,10 @@ const PLACES = {
 // frames (na, nb) and where on the screen that point sits (sa, sb, 0..1 from the top left); orbit: radius, height and
 // the angles it swings through. First person: the gun, and how it is used. move: how fast the line walks (+ forward)
 const BEATS = [
-  { place: 'orchard', dur: 6.5, type: 'dolly', front: 1, fov: 42, a: [-420, 880, 74], b: [-120, 800, 104], na: [-20, -60, 96], nb: [0, -60, 90], sa: [0.72, 0.6], sb: [0.715, 0.6], move: 0 },   // the five of them, face on, firing past you
-  { place: 'orchard', dur: 5, type: 'fp', gun: 'Iron Mule', use: 'auto', move: -90 },
-  { place: 'orchard', dur: 5.5, type: 'dolly', fov: 56, a: [-420, -620, 420], b: [-250, -430, 190], na: [0, 700, 60], nb: [0, 600, 90], sa: [0.68, 0.52], sb: [0.7, 0.54], move: 60 },
-  { place: 'orchard', dur: 5, type: 'fp', gun: 'Boomtown', use: 'rocket', at: [1.1, 3.0], move: 0 },
+  { place: 'gate', dur: 6.5, type: 'dolly', front: 1, fov: 42, a: [-420, 880, 74], b: [-120, 800, 104], na: [-20, -60, 96], nb: [0, -60, 90], sa: [0.72, 0.6], sb: [0.715, 0.6], move: 0 },   // the five of them, face on, firing past you
+  { place: 'gate', dur: 5, type: 'fp', gun: 'Iron Mule', use: 'auto', move: -90 },
+  { place: 'gate', dur: 5.5, type: 'dolly', fov: 56, a: [-420, -620, 420], b: [-250, -430, 190], na: [0, 700, 60], nb: [0, 600, 90], sa: [0.68, 0.52], sb: [0.7, 0.54], move: 60 },
+  { place: 'gate', dur: 5, type: 'fp', gun: 'Boomtown', use: 'rocket', at: [1.1, 3.0], move: 0 },
   { place: 'sporefall', dur: 5, type: 'dolly', front: 1, fov: 40, a: [-420, 330, 70], b: [-250, 300, 96], na: [-175, -55, 92], sa: [0.72, 0.56], move: 0 },   // one gnome, close
   { place: 'sporefall', dur: 5, type: 'fp', gun: 'Sawbuck', use: 'shotgun', move: 0 },
   { place: 'sporefall', dur: 5.5, type: 'dolly', front: 1, fov: 46, a: [-190, 760, 62], b: [120, 560, 92], na: [0, 0, 92], sa: [0.735, 0.58], move: 150 },
@@ -76,7 +76,7 @@ export class TitleBattle {
     });
     this.mobs = []; for (let i = 0; i < HORDE; i++) { const M = this.mob(); if (M) this.mobs.push(M); }
     this.lobs = []; this.rockets = []; this.t = 0; this.on = true; this.fp = null;
-    if (!this.setPlace('orchard')) { this.stop(); return false; }
+    if (!this.setPlace('gate')) { this.stop(); return false; }
     g.titleDraw = (B) => { const cf = this.B && this.B.front ? this.g.camera.position.clone().sub(this.P).dot(this.F) + 500 : -1e9;   // face on, the camera stands between the two sides: nothing of theirs in front of it
       for (const M of this.mobs) if (M.pup.feet && M.live && (cf < 0 || M.pos.clone().sub(this.P).dot(this.F) > cf)) M.pup.draw(B.creature, B.fx, B.add, !M.dead); const G = this.giant; if (G && G.on && G.pup.feet) G.pup.draw(B.creature, B.fx, B.add, true); };
     return true;
@@ -95,12 +95,13 @@ export class TitleBattle {
     this.placeKey = key; this.PL = PL; this.arena = ARENAS.indexOf(A);
     const S = spots(A, A.dest.flip || 1), c = V3(A.c[0], 0, A.c[1]), sp = V3(S.spawn[0], 0, S.spawn[1]);
     this.F = c.clone().sub(sp).setY(0).normalize(); this.R = V3(-this.F.z, 0, this.F.x);
-    const o = sp.clone().addScaledVector(this.F, 600); o.y = this.probe(o); this.O = o; this.adv = 0;
+    if (PL.from) { this.F.set(0, 0, 1); this.R.set(-1, 0, 0); }   // a place that says where the line stands: facing up the map
+    const o = PL.from ? V3(A.c[0] + PL.from[0], 0, A.c[1] + PL.from[1]) : sp.clone().addScaledVector(this.F, 600); o.y = A.terrain ? A.terrain.H(o.x, o.z) : this.probe(o); this.O = o; this.adv = 0;
     g.world.showChunk(this.arena);
     try { g.env.update(1, g.camera.position, g.zone); } catch (e) { /* the air settles next frame */ }   // a cut, not a fade: the new air at once
     for (const S2 of this.squad) { S2.yaw = Math.atan2(this.F.x, this.F.z); S2.target = null; }
     for (const M of this.mobs) this.place(M, Math.random());
-    this.fires = [[-900, 1800], [1000, 2400], [-400, 3100], [1600, 1400], [-1700, 2600]].map(([r, f]) => this.at(r * PL.spread, f, 0, true));
+    this.fires = [[-900, 1800], [1000, 2400], [-400, 3100], [1600, 1400], [-1700, 2600]].map(([r, f]) => { const p = this.at(r * PL.spread, f, 0, true); p.y = this.gy(p); return p; });
     this.lobs = []; this.rockets = [];
     return true;
   }
@@ -113,6 +114,8 @@ export class TitleBattle {
   // the line's centre now (it walks), and a point in its frame; fixed = in the place's own frame (fires, the line's start)
   get P() { return this.O.clone().addScaledVector(this.F, this.adv); }
   at(r, f, h, fixed = false) { return (fixed ? this.O.clone() : this.P).addScaledVector(this.R, r).addScaledVector(this.F, f).add(V3(0, h, 0)); }
+  // the ground at a place: flat, or the hills of a place that has them (NOTES 448)
+  gy(p) { const T = this.arena !== undefined && ARENAS[this.arena] && ARENAS[this.arena].terrain; return T ? T.H(p.x, p.z) : this.O.y; }
   ground() { return this.O.y; }
   probe(p) { const y = this.g.fx.groundY(V3(p.x, 400, p.z), 1400); return y > -1e8 ? y : 0; }
   mob() {
@@ -125,13 +128,13 @@ export class TitleBattle {
   // somewhere out ahead of the line, `k` of the way from the near edge to the far one
   place(M, k = 1) {
     const f = 650 + k * 3200, r = rnd(-1, 1) * (180 + this.PL.spread * (260 + f * 0.42));
-    M.pos.copy(this.at(r, f, 0)); M.pos.y = this.O.y; M.hp = M.hp0; M.dead = false; M.deathT = 0; M.burnT = 0; M.live = true;
+    M.pos.copy(this.at(r, f, 0)); M.pos.y = this.gy(M.pos); M.hp = M.hp0; M.dead = false; M.deathT = 0; M.burnT = 0; M.live = true;
     M.pup.dying = false; M.pup.deathT = 0; M.pup.go = null; M.pup.thud = 0; M.pup.visible = true; M.pup.flashT = 0; if (M.pup.parts) for (const P of M.pup.parts) { P.visible = true; P.fly = null; }
   }
   // the giant: a Bracketback five times over, wading in behind its own horde for the reveal
   big(on) {
     if (!this.giant && on) { try { const pup = new Body3D('Bracketback', 7.5, [1, 1, 1], [1, 0.4, 0.2], 0); pup.setStrain(3); this.giant = { pup, pos: V3(0, 0, 0), vel: V3(0, 0, 0), t: 0 }; } catch (e) { return; } }
-    const G = this.giant; if (!G) return; G.on = on && G.pup.is3D; if (G.on) { G.t = 0; G.pos.copy(this.at(200, 4300, 0)); G.pos.y = this.O.y; }
+    const G = this.giant; if (!G) return; G.on = on && G.pup.is3D; if (G.on) { G.t = 0; G.pos.copy(this.at(200, 4300, 0)); G.pos.y = this.gy(G.pos); }
   }
   chest(M) { return M.pos.clone().add(V3(0, (M.pup.heightCm || 150) * 0.55, 0)); }
   hit(M, from, dmg, heavy) {
@@ -202,7 +205,7 @@ export class TitleBattle {
       S.t += dt; S.cd -= dt; S.kick = Math.max(0, S.kick - dt * 6);
       // each keeps its place in the line but not stock still: a step out and back, a little ahead and behind
       const sway = Math.sin(S.t * 0.8 + S.ph) * 45, surge = Math.sin(S.t * 0.6 + S.ph * 1.7) * 35;
-      const p = this.at(S.Q.at[0] * (this.B && this.B.front ? 0.74 : 1) + sway * (this.B && this.B.front ? 0.4 : 1), S.Q.at[1] + surge, 0); p.y = this.O.y;
+      const p = this.at(S.Q.at[0] * (this.B && this.B.front ? 0.74 : 1) + sway * (this.B && this.B.front ? 0.4 : 1), S.Q.at[1] + surge, 0); p.y = this.gy(p);
       const prev = S.root.position.clone(); S.root.position.copy(p); const spd = dt > 0 ? prev.setY(p.y).distanceTo(p) / dt : 0;
       const mode = S.Q.mode, range = mode === 'flame' ? 1000 : mode === 'shotgun' ? 1500 : 3200;
       if (!S.target || S.target.dead || this.dist(S.target) > range + 100) {
@@ -240,7 +243,7 @@ export class TitleBattle {
     else if (B.use === 'rocket') mark = this.cluster(1200, 3200);
     else if (B.use === 'shotgun') mark = this.alive(0, 1400).sort((a, b) => this.dist(a) - this.dist(b))[0] || null;
     else mark = (fp.mark && !fp.mark.dead && this.dist(fp.mark) < 2600) ? fp.mark : (fp.mark = this.alive(500, 2400).sort((a, b) => this.dist(a) - this.dist(b))[Math.floor(Math.random() * 3)] || null);
-    const eye = this.at(0, 0, 0); eye.y = this.O.y + 150 + Math.abs(Math.sin(bt * 5.2)) * (Math.abs(B.move) > 0 ? 3 : 0.6);
+    const eye = this.at(0, 0, 0); eye.y = this.gy(eye) + 150 + Math.abs(Math.sin(bt * 5.2)) * (Math.abs(B.move) > 0 ? 3 : 0.6);
     if (mark) { const v = this.chest(mark).sub(eye); const wy = Math.atan2(v.x, v.z), wp = Math.atan2(v.y, Math.hypot(v.x, v.z)); let dy = wy - fp.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const k = Math.min(1, dt * (B.use === 'sniper' ? 2.2 : 3.2)); fp.look.x = dy * k; fp.yaw += dy * k; fp.pitch += (Math.max(-0.25, Math.min(0.1, wp)) - fp.pitch) * k; }
     const dir = V3(Math.sin(fp.yaw) * Math.cos(fp.pitch), Math.sin(fp.pitch), Math.cos(fp.yaw) * Math.cos(fp.pitch));
     C.position.copy(eye); C.lookAt(eye.clone().add(dir)); C.updateMatrixWorld();
@@ -291,14 +294,14 @@ export class TitleBattle {
       else {
         const to = this.P.sub(M.pos).setY(0), d = to.length(), near = this.fp && B.use === 'shotgun' ? 300 : 520;
         if (d < near) { this.kill(M, to.clone().normalize().negate(), true); continue; }   // nothing reaches them
-        to.divideScalar(d); M.vel.copy(to).multiplyScalar(M.sp); M.pos.addScaledVector(M.vel, dt); M.pos.y = this.O.y;
+        to.divideScalar(d); M.vel.copy(to).multiplyScalar(M.sp); M.pos.addScaledVector(M.vel, dt); M.pos.y = this.gy(M.pos);
         if (M.burnT > 0) { M.burnT -= dt; if (Math.random() < dt * 20) g.fx.add({ pos: this.chest(M).add(V3(rnd(-30, 30), rnd(-40, 30), rnd(-30, 30))), vel: V3(0, rnd(120, 220), 0), life: rnd(0.4, 0.6), size0: 40, size1: 90, rot: rnd(0, 360), c0: [1, 0.7, 0.25, 1], c1: [0.8, 0.15, 0.05, 0], fadeOut: 0.5, tex: 'FX_Puff', kind: 'add', glow: 1.5 }); }
         if (this.dist(M) > 4400) this.place(M, rnd(0.3, 1));   // the line walked away from it: it comes again from ahead
       }
       M.pup.groundY = M.pos.y;
       M.pup.tick(dt, M.pos.clone(), { vel: M.dead ? V3(0, 0, 0) : M.vel, grounded: true, faceToward: M.dead ? null : this.P.add(V3(0, 100, 0)), speedRef: 300 });
     }
-    { const G = this.giant; if (G && G.on) { G.t += dt; G.vel.copy(this.F).multiplyScalar(-190); G.pos.addScaledVector(G.vel, dt); G.pup.groundY = this.O.y; G.pup.tick(dt * 0.55, G.pos.clone(), { vel: G.vel, grounded: true, faceToward: this.P.add(V3(0, 100, 0)), speedRef: 300 });
+    { const G = this.giant; if (G && G.on) { G.t += dt; G.vel.copy(this.F).multiplyScalar(-190); G.pos.addScaledVector(G.vel, dt); G.pos.y = this.gy(G.pos); G.pup.groundY = G.pos.y; G.pup.tick(dt * 0.55, G.pos.clone(), { vel: G.vel, grounded: true, faceToward: this.P.add(V3(0, 100, 0)), speedRef: 300 });
       const st = Math.floor(G.t / 0.95); if (st !== G.st) { G.st = st; this.shake = Math.max(this.shake || 0, 0.45); g.fx.puff(G.pos.clone().add(V3(rnd(-160, 160), 30, rnd(-160, 160))), [0.6, 0.56, 0.7], 420, 1.2); } } }
     this.tickSquad(dt, move);
     // the dynamite in the air, and the rockets: a fizzing spark or a flaring motor, smoke behind, a blast where it lands
@@ -306,13 +309,13 @@ export class TitleBattle {
       L.t -= dt; L.v.y -= 2000 * dt; L.p.addScaledVector(L.v, dt);
       g.fx.add({ pos: L.p.clone(), life: 0.08, size0: 46, size1: 30, c0: [1, 0.6, 0.2, 1], c1: [1, 0.3, 0.1, 0], tex: 'FX_Glow', kind: 'add', glow: 2.5 });
       if (Math.random() < dt * 40) g.fx.puff(L.p, [0.4, 0.36, 0.34], 30, 0.5);
-      if (L.t <= 0) { L.done = true; this.boom(V3(L.p.x, this.O.y + 30, L.p.z)); }
+      if (L.t <= 0) { L.done = true; this.boom(V3(L.p.x, this.gy(L.p) + 30, L.p.z)); }
     }
     for (const K of this.rockets) {
       K.p.addScaledVector(K.v, dt);
       g.fx.add({ pos: K.p.clone(), life: 0.06, size0: 70, size1: 40, c0: [1, 0.8, 0.4, 1], c1: [1, 0.4, 0.1, 0], tex: 'FX_Glow', kind: 'add', glow: 3 });
       g.fx.puff(K.p, [0.5, 0.46, 0.44], 50, 0.9);
-      if (K.p.distanceTo(K.to) < 120 || K.p.y < this.O.y) { K.done = true; const at = V3(K.p.x, this.O.y + 30, K.p.z); this.boom(at, 640); for (let i = 0; i < 2; i++) { const a = rnd(0, 6.28), q = at.clone().add(V3(Math.cos(a) * 380, 0, Math.sin(a) * 380)); setTimeout(() => { if (this.on) this.boom(q, 380); }, 180 + i * 220); } }
+      if (K.p.distanceTo(K.to) < 120 || K.p.y < this.gy(K.p)) { K.done = true; const at = V3(K.p.x, this.gy(K.p) + 30, K.p.z); this.boom(at, 640); for (let i = 0; i < 2; i++) { const a = rnd(0, 6.28), q = at.clone().add(V3(Math.cos(a) * 380, 0, Math.sin(a) * 380)); setTimeout(() => { if (this.on) this.boom(q, 380); }, 180 + i * 220); } }
     }
     this.lobs = this.lobs.filter((L) => !L.done); this.rockets = this.rockets.filter((K) => !K.done);
     // the air: embers, spores or wisps drifting, the fires burning out there, smoke rolling off them
@@ -348,7 +351,7 @@ export class TitleBattle {
     else {
       const e = ease(u), L = (A, Bv, j) => A[j] + (Bv[j] - A[j]) * e, C = this.g.camera;
       let p, n = this.at(L(B.na, B.nb || B.na, 0), L(B.na, B.nb || B.na, 1), 0); n.y = this.O.y + L(B.na, B.nb || B.na, 2);
-      if (B.type === 'dolly') { p = this.at(L(B.a, B.b, 0), L(B.a, B.b, 1), 0); p.y = this.O.y + L(B.a, B.b, 2); }
+      if (B.type === 'dolly') { p = this.at(L(B.a, B.b, 0), L(B.a, B.b, 1), 0); p.y = Math.max(this.O.y + L(B.a, B.b, 2), this.gy(p) + 50); }
       else if (B.type === 'track') { p = this.at(B.side, B.f0 + (B.f1 - B.f0) * e, 0); p.y = this.O.y + B.h; }   // alongside, keeping pace with the line
       else { const a = B.a0 + (B.a1 - B.a0) * e, c = this.at(0, 120, 0); p = c.addScaledVector(this.F, -Math.cos(a) * B.r).addScaledVector(this.R, Math.sin(a) * B.r); p.y = this.O.y + B.h; }
       p.addScaledVector(this.R, this.mx * 40); p.y -= this.my * 20;

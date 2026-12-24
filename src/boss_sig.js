@@ -39,6 +39,7 @@ export const SIG = {
   Unblinking: ['GazeBeam', 'Stare'], Mantis: ['TripleDash', 'Harvest'], Toad: ['TongueFan', 'Bubbles'],
   BoneDragon: ['BreathSweep', 'Gust'], Titan: ['LogRoll', 'SeedPods'], Leviathan: ['TidalWall', 'Whirlpool'],
   Devourer: ['Inhale', 'Regurgitate'], Nameless: ['Rifts', 'Unmaking'],
+  Gatekeeper: ['GateRush', 'GateHeave'],   // (NOTES 448) the chapters' own: bossact.js
 };
 export const SIG_MOVES = [...new Set(Object.values(SIG).flat())];
 const COL = { BroodMother: [0.85, 1, 0.6], Ironhide: [0.85, 0.6, 0.35], HiveQueen: [1, 0.8, 0.2], KingOoze: [0.6, 1, 0.4], Lamplighter: [1, 0.85, 0.45], Carapace: [0.6, 0.85, 1], Wyrm: [0.75, 0.5, 0.25], Thunderhead: [1, 0.95, 0.5], TwinHound: [1, 0.45, 0.15], Furnace: [1, 0.45, 0.1], Hydra: [0.5, 1, 0.3], MirrorQueen: [0.8, 0.92, 1], Unblinking: [0.85, 0.5, 1], Mantis: [0.6, 1, 0.5], Toad: [0.45, 0.85, 0.55], BoneDragon: [1, 0.55, 0.15], Titan: [0.85, 0.7, 0.35], Leviathan: [0.35, 0.7, 1], Devourer: [1, 0.35, 0.35], Nameless: [0.75, 0.5, 1] };

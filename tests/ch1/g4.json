@@ -1,0 +1,6 @@
+["~NOE();VM(false);g.vm.scene.visible=false;g.toSpawn=300;g.spawned=300;g.killed=300;R.dropWall(true);R.dropBridge(true);R.inside=20;await __loadBoss('B_Gatekeeper');D.bossPick=[__DATA.bosses.findIndex(b=>b.name==='The Gatekeeper')];L(200,4300,170,0,6300,250);S(100);D.spawnBoss();window.E=()=>g.boss;",
+"S(30);","S(40);L(150,4700,170,0,5800,250);S(1);","S(50);","S(24);return [g.boss.act,g.boss.enterT,g.boss.pos.z-A.c[1],g.boss.health]",
+"~window.PO=(n,t,a=0,d=560,h=190)=>{const b=g.boss;b.bossAttack=-1;b.enterT=0;b.bossTimer=1e6;b.exposedT=0;b.think=()=>{};b.pos.copy(W(0,3300,b.half));b.vel.set(0,0,0);b.aimAt=null;const y=b.puppet.yaw3;L(Math.sin(y+a)*d,3300+Math.cos(y+a)*d,h,0,3300,185);const k=b.puppet.actor;b.remote=false;const old=k.set;k.set=()=>{};if(k.n!==n){k.n=n;k.from=null;k.mix=1;}k.t=t;};",
+"PO('',0,0.5);S(3);","PO('',0,-0.6);S(3);","PO('',0,3.0);S(3);",
+"PO('smash',0.8,0.6);S(3);","PO('smash',1.0,0.9);S(3);","PO('sweep',0.7,0.4);S(3);","PO('sweep',0.95,0.2);S(3);","PO('sweep',1.2,-0.3);S(3);",
+"PO('rush0',0.8,0.7);S(3);","PO('rush',0.3,0.7);S(3);","PO('stuck',1,0.5);S(3);","PO('knock',0.4,0.4);S(3);","PO('heave',0.7,0.8);S(3);","PO('heave',1.05,0.6);S(3);","PO('roar',0.9,0.3);S(3);"]
