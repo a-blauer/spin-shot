@@ -107,6 +107,8 @@ export class LevelRule {
   // ---- what the pace asks of the rule
   capK() { return 1; }        // more or fewer out at once
   fillK() { return 1; }       // let out faster
+  crowdK() { return 1; }      // how full it is kept however fast or slow you kill
+  spawnD() { return 2300; }   // how far off the next of them comes in, by preference
   hasteK() { return 0; }      // every player's step and rate of fire, as a share more
   hordeK() { return 1; }      // the horde's step
   spawnAt() { return null; }  // where the next of the horde comes in (null: the ordinary way)

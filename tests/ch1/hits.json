@@ -1,0 +1,2 @@
+["NOE();VM(false);F(3);R.wallT=99;R.next=99;L(2700,-1700,140,2350,0,900);S(2);","for(const x of [1500,2300,2600,2900,3900]){const T=R.tops.filter(t=>t.on).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];R.land({to:R.abs(T.x,-210,1500),k:'wall_',q:T.i});}for(let i=0;i<44;i++){S(1);K();}","for(let i=0;i<200;i++){S(1);K();}",
+"R.land({to:R.aim('hat0'),k:'hat',q:0});R.land({to:R.aim('hat1'),k:'hat',q:1});for(let i=0;i<220;i++){S(1);K();}L(200,-3300,300,0,0,900);S(1)"]

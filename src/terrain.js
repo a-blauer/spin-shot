@@ -35,6 +35,10 @@ export class Terrain {
     Object.assign(this, { out: 2600, rock: 0x8c8478, rock2: 0x6e685e, px: 9, drop: 0 }, o); const X = (this.X = Math.ceil((this.hx + this.out) / STEP) * STEP), Y = (this.Y = Math.ceil((this.hy + this.out) / STEP) * STEP); this.nx = Math.round(2 * X / STEP); this.ny = Math.round(2 * Y / STEP);
     const W = this.nx + 1, S = (this.S = new Float32Array(W * (this.ny + 1))); this.W = W; let lo = 1e9, hi = -1e9; for (let j = 0; j <= this.ny; j++) for (let i = 0; i < W; i++) { const v = o.height(i * STEP - X, j * STEP - Y); S[j * W + i] = v; if (v < lo) lo = v; if (v > hi) hi = v; } this.lo = lo; this.hi = hi;
     this.clutter = null;
+    // (NOTES 450) pads: level ground under what is built, [x, y, width, depth, turn, z (default: as it was in the middle), how soon it runs out]. The squares of the
+    // grid the building touches are all level; round them the ground goes back to its own shape
+    for (const [px, py, w, d, yaw = 0, pz = null, soft = 300] of this.pads || []) { const z = pz === null ? o.height(px, py) : pz, a = yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), R = Math.hypot(w, d) / 2 + soft + 200, i0 = Math.max(0, Math.floor((px - R + X) / STEP)), i1 = Math.min(this.nx, Math.ceil((px + R + X) / STEP)), j0 = Math.max(0, Math.floor((py - R + Y) / STEP)), j1 = Math.min(this.ny, Math.ceil((py + R + Y) / STEP));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * STEP - X - px, y = j * STEP - Y - py, u = Math.max(0, Math.abs(x * c + y * s) - w / 2 - 110), v = Math.max(0, Math.abs(-x * s + y * c) - d / 2 - 110), k = 1 - sst(0, soft, Math.hypot(u, v)), n = j * W + i; if (k > 0) S[n] = lerp(S[n], z, k); } }
   }
   // the height of the ground in the place's own frame, exactly as it is drawn
   h(x, y) { const u = clamp((x + this.X) / STEP, 0, this.nx - 1e-4), v = clamp((y + this.Y) / STEP, 0, this.ny - 1e-4), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * this.W + i, S = this.S, p = S[k], q = S[k + 1], r = S[k + this.W], s = S[k + this.W + 1]; return a > b ? p + (q - p) * a + (s - q) * b : p + (s - r) * a + (r - p) * b; }

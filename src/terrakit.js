@@ -1,12 +1,27 @@
 // (NOTES 446) What the new places build with: things stood on ground that has height (terrain.js). Every z here is above the ground.
 import * as THREE from 'three';
+import { clamp } from './terrain.js';
 import { V, R } from './mapkit.js';
 import { shape } from './propkit.js';
+import { PRIM, shapeId } from './world.js';
+
+// (NOTES 450) where a piece meets the ground: the underside of its lowest part, seen from above in squares of 12
+const FEET = new Map();
+export function feetOf(p) {
+  let F = FEET.get(p[0]); if (F) return F; const P = PRIM.GEOS[shapeId(p[0], p[1])].attributes.position, n = P.count; let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { const y = P.getY(i); if (y < lo) lo = y; if (y > hi) hi = y; }
+  const cut = lo + Math.max(Math.min(4, (hi - lo) * 0.5), Math.min(26, (hi - lo) * 0.1)), at = new Map(); for (let i = 0; i < n; i++) { const y = P.getY(i); if (y > cut) continue; const k = Math.round(P.getX(i) / 12) * 100003 + Math.round(P.getZ(i) / 12), q = at.get(k); if (!q || y < q[2]) at.set(k, [P.getX(i), P.getZ(i), y]); }
+  F = { l: [...at.values()], tall: hi - lo, r: 0 }; for (const q of F.l) F.r = Math.max(F.r, Math.hypot(q[0], q[1])); FEET.set(p[0], F); return F;
+}
 
 export function terraKit(M, T, O, seed0 = 1) {
   let seed = seed0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a), pick = (L) => L[Math.floor(rnd() * L.length)], h = (x, y) => T.h(x, y), GM = O.GM;
   // a sculpted piece ([key, build]) on the ground, dz above it; put: at a height of its own; lie: turned to the slope
-  const S = (p, x, y, yaw = 0, s = 1, dz = 0) => M.Shape(p[0], p[1], V(x, y, h(x, y) + dz), R(0, yaw, 0), 0xffffff, s);
+  // (NOTES 450) and it stands there: a squat thing leans with the slope under it, a tall one stays upright, and either goes down
+  // until no part of its foot is in the air. What is as wide as a house wants level ground instead (Terrain pads).
+  const S = (p, x, y, yaw = 0, s = 1, dz = 0) => { const F = feetOf(p), r = F.r * s, a = yaw * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); let tf = 0, tr = 0;
+    if (r > 30 && r < 330 && F.tall * s < r * 2.4) { const e = r * 0.8; tf = clamp((h(x + c * e, y + q * e) - h(x - c * e, y - q * e)) / (2 * e), -0.26, 0.26); tr = clamp((h(x - q * e, y + c * e) - h(x + q * e, y - c * e)) / (2 * e), -0.26, 0.26); }
+    let air = 0; const g = h(x, y) + dz; for (const [u, v, z] of F.l) { const X = x + (u * c - v * q) * s, Y = y + (u * q + v * c) * s; air = Math.max(air, g + (z + u * tf + v * tr) * s - h(X, Y)); }
+    return M.Shape(p[0], p[1], V(x, y, g - Math.min(air, Math.max(40, F.tall * s * 0.34))), R(Math.atan(tf) * 57.3, yaw, -Math.atan(tr) * 57.3), 0xffffff, s); };
   const put = (p, x, y, z, yaw = 0, s = 1, rot = null, tint = 0xffffff) => M.Shape(p[0], p[1], V(x, y, z), rot || R(0, yaw, 0), tint, s);
   const lie = (p, x, y, yaw = 0, s = 1, dz = 0) => { const e = 60, a = yaw * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), pi = Math.atan2(h(x + fx * e, y + fy * e) - h(x - fx * e, y - fy * e), 2 * e), ro = -Math.atan2(h(x - fy * e, y + fx * e) - h(x + fy * e, y - fx * e), 2 * e); return M.Shape(p[0], p[1], V(x, y, h(x, y) + dz), R(pi * 57.3, yaw, ro * 57.3), 0xffffff, s); };
   const glow = (p, x, y, z, yaw = 0, s = 1) => M.Shape(p[0], p[1], V(x, y, z), R(0, yaw, 0), 0xffffff, s, true);
@@ -22,7 +37,9 @@ export function terraKit(M, T, O, seed0 = 1) {
   const scatter = (n, box, gap, ok, make) => { const L = []; for (let t = 0; t < n * 6 && L.length < n; t++) { const x = rr(box[0], box[2]), y = rr(box[1], box[3]); if (!ok(x, y) || L.some((q) => Math.hypot(q[0] - x, q[1] - y) < gap)) continue; L.push([x, y]); make(x, y, L.length - 1); } return L; };
   // still water: a flat sheet at height z over a polygon-ish blob; ribbon: along a Line
   let wn = 0; const water = (L, w, z, col = [0x2f6f78, 0x3a8288, 0x5fa8a4]) => M.Shape('twater|' + seed0 + '|' + wn++, () => { const pos = [], cl = [], idx = [], C = new THREE.Color(), n = Math.max(2, Math.round(L.L / 90)), m = 6, wf = typeof w === 'function' ? w : () => w, zf = typeof z === 'function' ? z : () => z; for (let i = 0; i <= n; i++) { const s = i / n * L.L, [x, y, ux, uy] = L.at(s), ww = wf(s); for (let j = 0; j <= m; j++) { const e = (j / m - 0.5) * ww; pos.push(x - uy * e, y + ux * e, zf(s)); C.setHex(j === 0 || j === m ? col[2] : (i + j) % 3 ? col[0] : col[1], THREE.NoColorSpace); cl.push(C.r, C.g, C.b); } } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); } return { pos, col: cl, idx }; }, V(0, 0, 0), R(0, 0, 0));
-  return { S, put, lie, glow, body, round, nav, lit, open, scatter, water, rnd, rr, pick, h, M, T, O };
+  // (NOTES 450) a length of cliff with its top at z + H: its foot goes down to the lowest ground under it, however far that is
+  const face = (len, H, v, x, y, yaw, z, cols, lip) => { const a = yaw * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); let lo = z; for (let u = -1.65; u <= 1.66; u += 0.15) for (const w of [-280, -140, 0, 140, 280]) lo = Math.min(lo, h(x + c * u * len / 2 - q * w, y + q * u * len / 2 + c * w) + 40); const d = Math.ceil((z - lo) / 60) * 60; return put(cliff(len, H + d, v, cols, lip), x, y, z - d, yaw, 1); };
+  return { S, put, face, lie, glow, body, round, nav, lit, open, scatter, water, rnd, rr, pick, h, M, T, O };
 }
 
 // ---- a cliff: beds of rock stood on end in leaning columns, turf over the lip. One piece per length, so a long face is not one shape repeated

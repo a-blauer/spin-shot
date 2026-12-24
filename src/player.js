@@ -643,7 +643,7 @@ export class Player {
     if (this.launchedT > 0) this.launchedT -= dt;
     // collide
     const wasG = this.grounded;
-    const gx0 = this.pos.x, gz0 = this.pos.z, gvx = this.vel.x, gvz = this.vel.z;
+    const gx0 = this.pos.x, gz0 = this.pos.z, gvx = this.vel.x, gvy = this.vel.y, gvz = this.vel.z;
     // (NOTES 290) small objects and ledges do not stop you: you step up 64 (was 50), and also off a hop or a drop (not on the way up a jump)
     const r = G.phys.moveCapsule(this.pos, this.vel, dt, RADIUS, HALF, { stepHeight: 64, wasGrounded: (wasG || (this.vel.y <= 80 && this.timeSinceJump > 0.15)) && this.launchedT <= 0 });
     if (r.walls.length && !r.grounded) { this.wallTouchT = G.time; this.wallTouchN = r.walls[0].clone(); this.wallTouchN.y = 0; if (this.wallTouchN.lengthSq() > 1e-4) this.wallTouchN.normalize(); else this.wallTouchN = null; }   // (NOTES 290) for a kick off the wall
@@ -653,9 +653,11 @@ export class Player {
     // (NOTES 209) walking UP a slope the collision turns your speed along it, so vel.y is above zero and you were counted
     // as in the air the whole way up: air control, and a long coast when you let go. On a walkable slope, not having just
     // jumped, a rise no faster than the slope accounts for is still standing on it.
-    if (!grounded && r.grounded && this.launchedT <= 0 && this.timeSinceJump > 0.2 && r.groundNormal.y > 0.7 && r.groundNormal.y < 0.9995) {
+    // (NOTES 450) and on the faintest of slopes: a rise of one in a hundred still turned a run into 5 a second upward, which
+    // counted as in the air, so on the new maps' ground you skated wherever it was not dead flat
+    if (!grounded && r.grounded && this.launchedT <= 0 && this.timeSinceJump > 0.2 && r.groundNormal.y > 0.66) {
       const hs = Math.hypot(gvx, gvz), rise = hs * Math.sqrt(1 - r.groundNormal.y * r.groundNormal.y) / r.groundNormal.y;
-      if (this.vel.y <= rise + 30) { grounded = true; this.vel.y = 0; }
+      if (this.vel.y <= rise + 30 || (wasG && gvy <= 0)) { grounded = true; this.vel.y = 0; }   // (NOTES 450) you were standing and not going up: whatever rise there is came from the ground itself, also over a crease between two slopes
     }
     if (grounded) this.groundNormal.copy(r.groundNormal);
     if (!grounded && wasG && this.vel.y <= 0 && this.launchedT <= 0 && this.dashT <= 0) {
@@ -665,9 +667,11 @@ export class Player {
     // (NOTES 209) a gentle slope (the village bridge, a ramp) is ground like any other: the capsule used to be pushed out
     // along the slope's normal each frame, so you drifted downhill standing still and crept going up. Walking on one now
     // puts you where flat ground would have, set down on the surface. Not while sliding, dashing or against a wall.
-    if (grounded && wasG && this.timeSinceJump > 0.2 && r.groundNormal.y < 0.9995 && r.groundNormal.y > 0.9 && !this.sliding && this.dashT <= 0 && !r.walls.length && !r.stepped) {
-      const wx = gx0 + gvx * dt, wz = gz0 + gvz * dt, h = G.phys.raycastDown(V3(wx, this.pos.y - HALF + 60, wz), 130, true);
-      if (h && h.normal.y > 0.9) { this.pos.x = wx; this.pos.z = wz; this.pos.y = h.point.y + HALF + 0.5; this.vel.x = gvx; this.vel.z = gvz; }
+    // (NOTES 450) real ground (terrain.js) is walked like this up to 48 degrees, props only while they are gentle
+    const Tr = G.terr;
+    if (grounded && wasG && this.timeSinceJump > 0.2 && r.groundNormal.y < 0.99999 && r.groundNormal.y > (Tr ? 0.66 : 0.9) && !this.sliding && this.dashT <= 0 && !r.stepped) {
+      const still = Math.hypot(gvx, gvz) < 4, wx = r.walls.length && !still ? this.pos.x : gx0 + gvx * dt, wz = r.walls.length && !still ? this.pos.z : gz0 + gvz * dt, h = r.walls.length && !(Tr && still) ? null : G.phys.raycastDown(V3(wx, this.pos.y - HALF + 60, wz), 130, true);
+      if (h && (h.normal.y > 0.9 || (Tr && h.normal.y > 0.66 && Math.abs(h.point.y - Tr.H(wx, wz)) < 4))) { this.pos.x = wx; this.pos.z = wz; this.pos.y = h.point.y + HALF + 0.5; this.vel.x = gvx; this.vel.z = gvz; }
     }
     if (r.ceiling && this.vel.y > 0) this.vel.y = 0;
     if (!wasG && grounded) { this.grounded = true; this.onLanded(); }
