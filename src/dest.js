@@ -34,7 +34,7 @@ import { buildRoot, rootAir } from './dest_root.js';
 import { buildCourt } from './ch1_court.js';
 import { buildPit, buildWeb, buildCistern, buildGrove } from './dest_behemoth.js';
 
-export const DSP = 20000;   // one destination's cell on the map
+const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
 
 // region: index into REGIONS (descent.js). hx, hy: the playable half-size. H: how high a flyer may go. air: the
@@ -44,15 +44,15 @@ export const DEST_DEFS = [
   { key: 'kingsroad', region: 0, name: 'The King’s Road', hx: 4600, hy: 9000, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRoad,
     air: { sky: 0x5c8ccc, fog: 0xe8c890, fogStart: 3600, fogDensity: 0.000032, fogMax: 0.62, sun: [-0.62, -0.42, 0.44], lit: [1.12, 0.98, 0.8, 1.04], shadow: [0.46, 0.46, 0.66, 0.84], sprite: [1.04, 0.98, 0.9] } },
   // (NOTES 456) Chapter 2: the Wildwood
-  { key: 'wood', region: 1, name: 'The Sleeping Wood', hx: 4000, hy: 9200, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildWood,
+  { key: 'wood', horde: 1.25, region: 1, name: 'The Sleeping Wood', hx: 4000, hy: 9200, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildWood,
     air: { own: true, sky: 0x88b8c0, fog: 0x9cb878, fogStart: 1900, fogDensity: 0.00006, fogMax: 0.72, sun: [-0.6, 0.25, 0.5], lit: [1.16, 1.04, 0.78, 1.04], shadow: [0.36, 0.48, 0.46, 0.84], sprite: [1, 1, 0.9] } },
   { key: 'depot', region: 2, name: 'Cogsworth Depot', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildDepot,
     air: { sky: 0x8a96a8, fog: 0xb8a08a, fogStart: 1800, fogDensity: 0.00009, fogMax: 0.82, sun: [-0.4, 0.3, 0.55], lit: [1.06, 0.98, 0.86, 1.02], shadow: [0.46, 0.42, 0.52, 0.82], sprite: [1.02, 0.96, 0.9] } },
   { key: 'mine', region: 3, name: 'Copperdeep Mine', hx: 5200, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildMine,
     air: { sky: 0x07080a, fog: 0x2c2418, fogStart: 1100, fogDensity: 0.00016, fogMax: 0.88, sun: [0.22, -0.28, 0.93], lit: [1.0, 0.9, 0.78, 1.0], shadow: [0.46, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
-  { key: 'gate', region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
+  { key: 'gate', horde: 1.25, region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
     air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
-  { key: 'reed', region: 1, name: 'Drowned Reedwick', hx: 4200, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
+  { key: 'reed', horde: 1.25, region: 1, name: 'Drowned Reedwick', hx: 4200, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
     air: { own: true, dusk: 1, sky: 0x5a5488, fog: 0xf0a068, fogStart: 2300, fogDensity: 0.000055, fogMax: 0.76, sun: [-0.8, 0.52, 0.26], lit: [1.22, 0.96, 0.7, 1.04], shadow: [0.34, 0.4, 0.56, 0.86], sprite: [1.04, 0.96, 0.88] } },
   { key: 'sporefall', region: 4, name: 'Sporefall Wood', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildSporefall, ambient: sporefallAir,
     air: { sky: 0x8c8478, fog: 0x8a8274, fogStart: 1500, fogDensity: 0.0001, fogMax: 0.85, sun: [-0.45, -0.3, 0.45], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.42, 0.4, 0.44, 0.82], sprite: [0.98, 0.94, 0.88] } },
@@ -62,21 +62,21 @@ export const DEST_DEFS = [
     air: { sky: 0x9ab4d0, fog: 0x1c2030, fogStart: 1600, fogDensity: 0.00012, fogMax: 0.84, sun: [0.22, -0.28, 0.93], lit: [0.92, 0.95, 1.06, 1.0], shadow: [0.42, 0.42, 0.56, 0.84], sprite: [0.94, 0.96, 1.04] } },
   { key: 'abbey', region: 4, name: 'The Withered Abbey', hx: 5400, hy: 5800, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildAbbey, ambient: abbeyAir,
     air: { sky: 0x8e8678, fog: 0x8a8276, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.48, -0.36, 0.44], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.47, 0.45, 0.5, 0.82], sprite: [0.98, 0.94, 0.88] } },
-  { key: 'wards', region: 0, name: 'The Lower Wards', hx: 3700, hy: 8000, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
+  { key: 'wards', horde: 1.25, region: 0, name: 'The Lower Wards', hx: 3700, hy: 8000, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
     air: { sky: 0x9a6a72, fog: 0xf0a468, fogStart: 3000, fogDensity: 0.00005, fogMax: 0.7, sun: [-0.8, -0.3, 0.26], lit: [1.14, 0.86, 0.66, 1.04], shadow: [0.4, 0.38, 0.6, 0.86], sprite: [1.02, 0.88, 0.84] } },
   // the house is dark until its lights are lit: `own`, its air as it stands, without the region's colour over it (rules_ch1.js brings the light)
-  { key: 'bough', region: 1, name: 'Highbough', hx: 4200, hy: 9200, H: 5200, flip: 1, bed: 'S_AmbWind', build: buildBough, ambient: boughAir,
-    air: { own: true, sky: 0x0e1a3a, fog: 0x3c5a80, fogStart: 1900, fogDensity: 0.00007, fogMax: 0.84, sun: [0.7, 0.44, 0.56], lit: [0.88, 0.96, 1.16, 1.02], shadow: [0.32, 0.4, 0.62, 0.86], sprite: [0.92, 0.96, 1.06] } },
+  { key: 'bough', horde: 1.25, region: 1, name: 'Highbough', hx: 5200, hy: 15000, H: 5200, flip: 1, bed: 'S_AmbWind', build: buildBough, ambient: boughAir,
+    air: { own: true, sky: 0x0e1a3a, fog: 0x3c5a80, fogStart: 2600, fogDensity: 0.00006, fogMax: 0.84, sun: [0.7, 0.44, 0.56], lit: [0.88, 0.96, 1.16, 1.02], shadow: [0.32, 0.4, 0.62, 0.86], sprite: [0.92, 0.96, 1.06] } },
   { key: 'brew', region: 2, name: 'The Brewery', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildBrew, ambient: brewAir,
     air: { sky: 0x9ca4b2, fog: 0xc6a684, fogStart: 2000, fogDensity: 0.00009, fogMax: 0.8, sun: [-0.42, 0.42, 0.5], lit: [1.07, 0.96, 0.84, 1.03], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.03, 0.97, 0.9] } },
   { key: 'hold', region: 3, boss: 'The Great Rootworm', name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
     air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
     air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
-  { key: 'keep', region: 0, name: 'The Keep', hx: 3800, hy: 8900, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',
+  { key: 'keep', horde: 1.25, region: 0, name: 'The Keep', hx: 3800, hy: 8900, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',
     air: { own: true, sky: 0x1a2450, fog: 0x1e2444, fogStart: 1500, fogDensity: 0.00011, fogMax: 0.8, sun: [-0.42, 0.34, 0.62], lit: [0.7, 0.76, 1.06, 1.0], shadow: [0.36, 0.38, 0.64, 0.86], sprite: [0.86, 0.9, 1.06] } },
   // (NOTES 459) inside the great oak: honey light on old wood, and a round of night sky a long way up
-  { key: 'oak', region: 1, name: 'The Humming Oak', hx: 5500, hy: 5500, H: 5000, flip: 1, bed: 'S_AmbHive', build: buildOak, ambient: oakAir, boss: 'The Grafted Stag',
+  { key: 'oak', horde: 1.25, region: 1, name: 'The Humming Oak', hx: 5500, hy: 5500, H: 5000, flip: 1, bed: 'S_AmbHive', build: buildOak, ambient: oakAir, boss: 'The Grafted Stag',
     air: { own: true, sky: 0x101c3c, fog: 0x6e4e3a, fogStart: 2400, fogDensity: 0.00006, fogMax: 0.62, sun: [0.26, -0.3, 0.9], lit: [1.12, 1.0, 0.84, 1.04], shadow: [0.38, 0.35, 0.46, 0.85], sprite: [1.02, 0.96, 0.88] } },
   { key: 'iron', region: 2, name: 'The Ironworks', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildIron, ambient: ironAir,
     air: { sky: 0x98a0ae, fog: 0xbca88e, fogStart: 2100, fogDensity: 0.00009, fogMax: 0.8, sun: [0.46, -0.4, 0.48], lit: [1.06, 0.96, 0.86, 1.03], shadow: [0.46, 0.44, 0.55, 0.82], sprite: [1.03, 0.97, 0.9] } },
@@ -96,7 +96,9 @@ export const DEST_DEFS = [
   { key: 'cistern', behemoth: 'bell', foe: 'The Leviathan', after: 16, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
     air: { sky: 0x060c0b, fog: 0x17332d, fogStart: 3000, fogDensity: 0.0001, fogMax: 0.82, sun: [0.42, 0.4, 0.81], lit: [1.1, 1.24, 1.2, 1.06], shadow: [0.42, 0.5, 0.54, 0.84], sprite: [0.94, 1.0, 0.98] } },
 ];
-export const destOrigin = (i) => [(i % 5) * DSP, -(1 + Math.floor(i / 5)) * DSP];
+// (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
+const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }
+export const destOrigin = (i) => [COLX[i % 5], ROWY[Math.floor(i / 5)]];
 // the walking grid has to reach every destination: the box they all sit in, with room for their edges
 export function destBounds() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -138,7 +140,7 @@ export function buildDest(M, GM, d, ai) {
   for (const k of ['spawn', 'exit', 'box', 'bench', 'chest', 'ammo', 'press']) spots[k] = W(L[k]);
   if (L.ammo2) spots.ammo2 = [...W(L.ammo2), L.ammo2[2] || 0]; if (L.ammoMore) spots.ammoMore = L.ammoMore.map((q) => [...W(q), q[2] || 0]);   // (NOTES 458) these were left in the builder's own frame, so the crates stood twenty thousand paces off
   spots.guns = (L.guns || [[-hx + 8, 0, 0], [hx - 8, 0, 180]]).map(([x, y, a]) => [x + cx, y + cy, a]);
-  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
+  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
   // where they come up: open ground all over the place, never inside anything, and not right by the way in or the
   // stations (out.keep: [x, y, r] in the local frame)
   const keep = (out.keep || []).concat([[L.spawn[0], L.spawn[1], 1500], [L.exit[0], L.exit[1], 900], [L.bench[0], L.bench[1], 500], [L.box[0], L.box[1], 500]]);

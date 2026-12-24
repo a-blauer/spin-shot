@@ -57,9 +57,9 @@ export class SleepingWood extends Journey {
   cxDur() { return 27; }
   cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3.2)) for (const [x, y] of [[-1250, 6900], [1250, 6900]]) this.burst(this.size(5), this.w(x, y), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
   cxRun() { const r = super.cxRun(); if (r === 'won' && !this.done[2]) this.cue('free', 2); return r; }
-  capK() { return 1.3; }
-  fillK() { return 1.65; }
-  crowdK() { return 1.6; }
+  capK() { return 1.2; }
+  fillK() { return 1; }
+  crowdK() { return 1.2; }
   bot() { const O = this.ones; if (this.k === 0) return this.w(0, OAK.y - 1500); if (this.oakSt < 5) return this.w(O[0].x + 500, Math.min(-1500, O[0].y)); if (this.gateT < 0) return this.w(0, 2500); return this.w(0, 6300); }
   // ---- everyone
   cued(kind, a) {

@@ -682,7 +682,10 @@ export class Player {
     if (grounded && this.vel.y < 0) this.vel.y = 0;
     this.walls = r.walls;
     // safety: fell out of the world
-    if (this.pos.y < -3000) { this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
+    // (NOTES 462) back to the last open ground you stood on. It used to be the town's own square, wherever you were: in a level that left you
+    // twenty thousand paces from the fight, and the rest of the horde with nowhere to come up
+    if (this.grounded && G.descent && (this.safeT = (this.safeT || 0) - dt) <= 0) { this.safeT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
+    if (this.pos.y < -3000) { const D = G.descent, A = D && D.level && D.A && D.A(), q = this.safeAt; if (A && A.c && q && Math.abs(q.x - A.c[0]) < A.hx + 400 && Math.abs(q.z - A.c[1]) < A.hy + 400) this.pos.copy(q).add(V3(0, 40, 0)); else this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
   }
 
   tickMobility(dt) {
@@ -3057,7 +3060,7 @@ this.blastJump(to, s);
     // (NOTES 299) a deeper level has more kills (levelK) and a party's horde is bigger (1 + 0.6 a teammate), while every player
     // rolls every kill (NOTES 274): per kill, ordinary drops come down by both, so a level gives each player about what a
     // solo level 3 does. A champion by the party only; a boss as it was.
-    const party = 1 + 0.6 * (this.game.net ? this.game.net.ghosts.size : 0), lvK = D && D.level ? levelK(this.game.round) : 1;
+    const party = 1 + 0.6 * (this.game.net ? this.game.net.ghosts.size : 0), lvK = D && D.level ? levelK(this.game.round) * (D.hk || 1) : 1;
     const dk = E.isBoss ? 1 : E.champion ? 1 / party : 1 / (party * lvK), roll = (p) => Math.random() < p * dk;
     let modDrop = false;
     if (roll(modChance(E))) {
@@ -3100,7 +3103,7 @@ this.blastJump(to, s);
     if (Math.random() < shardChance(E)) drop({ kind: 'shard' });
   }
   // what a kill counts toward evolves, hones and part levels here, and how many kills a number of those counts takes
-  killCredit() { return this.game.descent && HORDE ? killCredit(this.game.round) : 1; }
+  killCredit() { const D = this.game.descent; return D && HORDE ? killCredit(this.game.round) / (D.hk || 1) : 1; }
   killsLeft(units) { return Math.max(0, Math.ceil(units / this.killCredit() - 1e-6)); }
   addEvo(S, n) {
     S.evoK = (S.evoK || 0) + n;

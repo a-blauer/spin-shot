@@ -165,6 +165,7 @@ export class Descent {
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
     if (LEVELS && !raidR && this.depth >= 2) g.toSpawn = Math.round(LEVEL_HORDE * levelK(this.depth) * (1 + 0.6 * n));   // (NOTES 272) the same length every level: more enemies, let out faster (game.tickRound), not a longer fight
+    { const Q = this.A() && this.A().dest; this.hk = LEVELS && !raidR && Q && Q.horde ? Q.horde : 1; g.toSpawn = Math.round(g.toSpawn * this.hk); }   // (NOTES 462) the long maps hold a quarter more, and what each is worth comes down by as much
     if (LEVELS && !raidR && this.level && this.level.n === 1) g.toSpawn = Math.ceil(g.toSpawn * 0.65);   // the first level is shorter (NOTES 141; half of it until the road was longer than the farm, NOTES 450)
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
     this.ls = this.lastOn() && !raidR ? { t: 0, min: 0, cleared: false } : null; if (this.ls) this.endless = true;   // (NOTES 353) the Last Stand: always endless, no portal, the clock runs

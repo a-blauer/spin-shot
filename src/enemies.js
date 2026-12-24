@@ -49,7 +49,7 @@ export class Enemy {
     this.bodyScale = D.scale * scaleMul;
     this.baseSpeed = D.speed;
     this.attackDamage = D.dmg * (1 + 0.035 * (effRound(this.round) - 1));
-    this.money = Math.max(4, Math.round(D.money * 0.95 * payScale(this.round)));
+    this.money = Math.max(4, Math.round(D.money * 0.95 * payScale(this.round) / ((game.descent && game.descent.hk) || 1)));
     this.bodyColor = hexRGB(D.body);
     if (this.ai === 'Walker') {
       const R = Math.random();

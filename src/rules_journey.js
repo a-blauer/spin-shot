@@ -34,11 +34,12 @@ export class Journey extends LevelRule {
   cued(kind, a) { if (kind === 'say') { this.g.banner(String(a).slice(0, 60).toUpperCase(), [1, 0.82, 0.4], 3); this.g.audio.play('S_Win', 0.6); } }
   get goalOn() { return false; }      // the journey is the goal
   endReady() { return true; }         // may the last fifth's set piece begin (beats.js)
-  // (NOTES 450) a long map spreads the same horde thin: more of them out at once, let out faster, and nearer to you
-  capK() { return 1.18; }
-  fillK() { return 1.5; }
-  crowdK() { return 1.45; }
-  spawnD() { return 1750; }
+  // (NOTES 450) a long map spreads the same horde thin: more of them out at once, and nearer to you
+  // (NOTES 462) but not let out faster: for somebody who puts them down as they come these levels had lasted half as long as the old
+  capK() { return 1.15; }
+  fillK() { return 0.9; }
+  crowdK() { return 1.12; }
+  spawnD() { return 2200; }
   spawnBias() { return 0; }           // how much better a place is for the next of them (game.pickSpawn)
   mark() { return null; }             // { pos, text }: what to find, for the screen
   splinters(at, n, cols, spd = 520, sz = 26) { this.chips(at, n, cols, spd, sz); }

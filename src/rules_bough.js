@@ -18,10 +18,10 @@ import { animateCharacter } from './character.js';
 import { Owl, Flock } from './owl.js';
 import { lodGeo, lodPick } from './lod.js';
 import * as P from './props_bough.js';
-import { DECKS, BRIDGES, LINES, PERCH, TREES, LEDGE, FLOOR, EDGE, DOORY, railsOf, ledgeRim } from './ch2_bough.js';
+import { DECKS, BRIDGES, LINES, PERCH, TREES, LEDGE, FLOOR, EDGE, DOORY, railsOf, ledgeRim, Y } from './ch2_bough.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1)), UPV = V3(0, 1, 0);
-const OPEN = [0.12, 0.32, 0.52, 0.7], GO = [0.19, 0.39, 0.59, 0.79], WARN = 13, SOON = 4.5, UPA = 1.7, GRAV = 1750, HALF = 90;
+const OPEN = [0.12, 0.32, 0.52, 0.7], GO = [0.19, 0.39, 0.59, 0.79], WARN = 16, SOON = 4.5, UPA = 1.7, GRAV = 1750, HALF = 90;
 const WOOD = [[0.61, 0.43, 0.27], [0.42, 0.3, 0.2], [0.73, 0.53, 0.34], [0.8, 0.7, 0.5]];
 // many pieces as one mesh: [pair, x, y, z, yaw, s]
 function merge(L, mx, my) {
@@ -76,7 +76,7 @@ export class Bough extends Journey {
   // the first deck that will bear anybody, not earlier than this one
   next(i) { let k = Math.max(0, i); while (k < 4 && (this.dk[k].st > 1 || (this.dk[k].st === 1 && this.dk[k].t > 7))) k++; return k; }
   // open boards near a place on the floor k (a deck, or 4 the ledge)
-  open(k, x, z, r = 340) { const g = this.g, L = []; let best = null, bs = 1e9; if (k > 3) { const c = this.abs(0, 6850, 0); for (let i = 0; i < 40; i++) { const X = c.x + rnd(-1000, 1000), Z = c.z + rnd(-350, 500); if (this.D.openAt(X, Z)) { const s = Math.hypot(X - x, Z - z); if (s < bs) { bs = s; best = [X, Z]; } } } } else { const S = this.dk[k].S; for (let i = 0; i < 70; i++) { const X = rnd(S.x0, S.x1), Z = rnd(S.z0, S.z1); if (S.inside(X, Z) < r || !this.D.openAt(X, Z)) continue; const s = Math.hypot(X - x, Z - z); if (s < bs) { bs = s; best = [X, Z]; } } } void L; void g; if (!best) best = k > 3 ? [this.A.c[0], this.A.c[1] + 6850] : [this.A.c[0] + this.dk[k].S.mx, this.A.c[1] + this.dk[k].S.my]; return V3(best[0], this.T_.H(best[0], best[1]), best[1]); }
+  open(k, x, z, r = 340) { const g = this.g, L = []; let best = null, bs = 1e9; if (k > 3) { const c = this.abs(0, 12700, 0); for (let i = 0; i < 40; i++) { const u = c.x + rnd(-1900, 1900), v = c.z + rnd(-650, 900); if (this.D.openAt(u, v)) { const s = Math.hypot(u - x, v - z); if (s < bs) { bs = s; best = [u, v]; } } } } else { const S = this.dk[k].S; for (let i = 0; i < 110; i++) { const u = rnd(S.x0, S.x1), v = rnd(S.z0, S.z1); if (S.inside(u, v) < r || !this.D.openAt(u, v)) continue; const s = Math.hypot(u - x, v - z); if (s < bs) { bs = s; best = [u, v]; } } } void L; void g; if (!best) best = k > 3 ? [this.A.c[0], this.A.c[1] + 12700] : [this.A.c[0] + this.dk[k].S.mx, this.A.c[1] + this.dk[k].S.my]; return V3(best[0], this.T_.H(best[0], best[1]), best[1]); }
 
   // ================================================================ the host
   run(dt) {
@@ -109,7 +109,7 @@ export class Bough extends Journey {
   rim(k0 = null) {
     const Ps = this.players(); if (!Ps.length) return null; const p = Ps[Math.floor(Math.random() * Ps.length)], k = k0 ?? this.place(p); if (k === null || k < 0) return null; const me = this.g.player, f = me.pos === p ? me.forward() : null; let best = null, bs = -1e9;
     const L = k < 4 ? this.dk[k].rails : this.lrim || (this.lrim = ledgeRim()); if (k < 4 && this.dk[k].st > 1) return null; const tot = L.reduce((s, e) => s + Math.hypot(e[2] - e[0], e[3] - e[1]), 0);
-    for (let i = 0; i < 26; i++) { let u = Math.random() * tot, e = L[0]; for (const q of L) { const l = Math.hypot(q[2] - q[0], q[3] - q[1]); if (u <= l) { e = q; break; } u -= l; } const l = Math.hypot(e[2] - e[0], e[3] - e[1]), t = clamp(u, 60, Math.max(60, l - 60)) / l, x = lerp(e[0], e[2], t), y = lerp(e[1], e[3], t); let nx = -(e[3] - e[1]) / l, ny = (e[2] - e[0]) / l; const cx = k < 4 ? this.dk[k].S.mx : 0, cy = k < 4 ? this.dk[k].S.my : 7000; if ((cx - x) * nx + (cy - y) * ny < 0) { nx = -nx; ny = -ny; }
+    for (let i = 0; i < 40; i++) { let u = Math.random() * tot, e = L[0]; for (const q of L) { const l = Math.hypot(q[2] - q[0], q[3] - q[1]); if (u <= l) { e = q; break; } u -= l; } const l = Math.hypot(e[2] - e[0], e[3] - e[1]), t = clamp(u, 60, Math.max(60, l - 60)) / l, x = lerp(e[0], e[2], t), y = lerp(e[1], e[3], t); let nx = -(e[3] - e[1]) / l, ny = (e[2] - e[0]) / l; const cx = k < 4 ? this.dk[k].S.mx : 0, cy = k < 4 ? this.dk[k].S.my : 13000; if ((cx - x) * nx + (cy - y) * ny < 0) { nx = -nx; ny = -ny; }
       if (TREES.some(([tx, ty, r]) => Math.hypot(x - nx * 130 - tx, y - ny * 130 - ty) < r * 1.12 + 150)) continue; const w = this.abs(x, y, 0), d = Math.min(...Ps.map((q) => Math.hypot(q.x - w.x, q.z - w.z))); if (d < 640 || !this.D.openAt(w.x + nx * 260, w.z + ny * 260)) continue; const back = f ? ((w.x - p.x) * f.x + (w.z - p.z) * f.z) / (Math.hypot(w.x - p.x, w.z - p.z) || 1) : 1; if (back < -0.35 && d < 1300) continue; const s = -Math.abs(d - 1250) / 900 + back * 0.4 + Math.random() * 1.3; if (s > bs) { bs = s; best = { x: w.x, z: w.z, nx, nz: ny, top: k < 4 ? this.dk[k].S.y(w.x, w.z) : this.T_.H(w.x + nx * 170, w.z + ny * 170) }; } }
     return best;
   }
@@ -136,7 +136,7 @@ export class Bough extends Journey {
       if (D.st === 1) { if ((this.layT = (this.layT || 0) - dt) <= 0) { this.layT = 0.25; this.K.lay(); } const last = n - 2, due = Math.min(last, Math.floor((D.t - 0.9) / (WARN - 1.6) * last) + 1); while (D.cut < due) this.part(D); if (Math.random() < dt * 5) this.dust(D); }
     } else {   // down it goes, the near end first
       D.v += GRAV * dt; D.y -= D.v * dt; D.tw += dt; const a = D.ax, b = D.ay + (0.12 + 0.5 * D.tw) * D.tw; G.position.y = D.y; D.q = D.q || G.quaternion.clone(); const e = new THREE.Euler(-0.55 * D.tw * D.tw - 0.1 * D.tw, 0, 0.16 * D.sg * D.tw * D.tw); G.quaternion.copy(D.q).multiply(new THREE.Quaternion().setFromEuler(e)); void a; void b; for (const q of D.lamps) q.q.p.copy(q.o).applyQuaternion(G.quaternion).add(G.position);
-      if (D.y < FLOOR + 150) { D.st = 3; D.t = 0; G.visible = false; for (const q of D.lamps) q.q.p.y = -1e6; const at = V3(D.at.x, FLOOR + 200, D.at.z); g.audio.play('S_Explosion', 0.55, 0.42); g.audio.play('S_Slam', 0.8, 0.4); g.player.addShake(0.35); for (let i = 0; i < 12; i++) g.fx.dust(at.clone().add(V3(rnd(-1300, 1300), rnd(0, 300), rnd(-900, 900))), [0.34, 0.42, 0.52], 700); }
+      if (D.y < FLOOR + 150) { D.st = 3; D.t = 0; G.visible = false; for (const q of D.lamps) q.q.p.y = -1e6; const at = V3(D.at.x, FLOOR + 200, D.at.z); g.audio.play('S_Explosion', 0.55, 0.42); g.audio.play('S_Slam', 0.8, 0.4); g.player.addShake(0.35); for (let i = 0; i < 20; i++) g.fx.dust(at.clone().add(V3(rnd(-2600, 2600), rnd(0, 300), rnd(-1800, 1800))), [0.34, 0.42, 0.52], 900); }
     }
     for (const r of D.ropes) this.ropeTick(D, r, dt);
   }
@@ -191,7 +191,7 @@ export class Bough extends Journey {
     const g = this.g, Q = g.player, inGame = this.on || this.D.cleared; if (Q.dead) { this.lift = null; this.ride = null; return; }
     const k = this.place(Q.pos), f = Q.pos.y - HALF; if (Q.grounded && k !== null) { this.lastK = k; this.lastZ = f; } if (this.lift || this.ride) return;
     // over the edge
-    const z0 = this.lastZ ?? this.gh(0, -8700); if (f < z0 - 330 && !Q.grounded) { this.fetch(Q, true); return; }
+    const z0 = this.lastZ ?? this.gh(0, Y(-8700)); if (f < z0 - 330 && !Q.grounded) { this.fetch(Q, true); return; }
     // left behind on the hill, or on nothing
     if (inGame && k !== null && k < 0 && this.dk[0].st > 1) { this.lone = (this.lone || 0) + dt; if (this.lone > 1.1) { this.lone = 0; this.fetch(Q, false); return; } } else this.lone = 0;
     // a bar to jump for
@@ -215,7 +215,7 @@ export class Bough extends Journey {
   // back to its post, or if that has gone to the next one along, or off among the trees
   home(O) { O.load = null; const D = O.deck >= 0 && O.deck < 4 ? this.dk[O.deck] : null, p = O.G.position.clone(); if (D && D.st > 0) { this.off1(O); return; } const h = (O.on0 && O.on0()) || (O.home && O.home[0]); if (!h) { this.off1(O); return; } const to = h.clone().add(V3(0, 184, 0)); O.go([p, p.clone().lerp(to, 0.5).add(V3(0, 420, 0)), to.clone().add(V3(0, 120, 0)), to], 2.2, { ease: 'out' }, () => { O.busy = false; O.on = O.on0 || null; }); }
   // away into the wood with what it has
-  off1(O, d = 0) { const p = O.G.position.clone(), a = this.w(p.x > this.A.c[0] ? 5200 : -5200, clamp(p.z - this.A.c[1] + 2600, -4000, 8200)); O.go([p, p.clone().add(V3((a.x - p.x) * 0.12, 260, (a.z - p.z) * 0.12)), p.clone().lerp(a, 0.55).setY(p.y + 700), V3(a.x, p.y + 900, a.z)], 4.6 + d, { ease: 'in', heavy: !!O.load }, () => { O.gone = true; if (O.load && O.load.H) O.load.H.visible = false; }); }
+  off1(O, d = 0) { const p = O.G.position.clone(), a = this.w(p.x > this.A.c[0] ? 7400 : -7400, clamp(p.z - this.A.c[1] + 2600, -8000, 14000)); O.go([p, p.clone().add(V3((a.x - p.x) * 0.12, 260, (a.z - p.z) * 0.12)), p.clone().lerp(a, 0.55).setY(p.y + 700), V3(a.x, p.y + 900, a.z)], 4.6 + d, { ease: 'in', heavy: !!O.load }, () => { O.gone = true; if (O.load && O.load.H) O.load.H.visible = false; }); }
   // the others of a party: whoever is on a line has a bar, whoever is in the air over nothing has an owl
   others() { const L0 = this.ln; for (const Q of this.g.net.ghosts ? this.g.net.ghosts.values() : []) { if (!Q || !Q.pos || Q.dead) continue; for (const L of L0) { if (L.st !== 2 || L.used) continue; const x = Q.pos.x - L.a.x, y = Q.pos.y + 182 - L.a.y, z = Q.pos.z - L.a.z, s = x * L.d.x + y * L.d.y + z * L.d.z; if (s < 90 || s > L.L) continue; if (Math.hypot(x - L.d.x * s, y - L.d.y * s, z - L.d.z * s) < 120) { L.s = s; L.used = true; } } } }
 
@@ -248,7 +248,7 @@ export class Bough extends Journey {
   falling(D, quiet = false) {
     if (D.st > 1) return; const g = this.g, i = D.i; D.st = 2; D.t = 0; D.v = 60; D.y = D.G.position.y; D.tw = 0; D.sg = D.ax < 0 ? -1 : 1; this.going = -1; this.ng = Math.max(this.ng, i + 1); while (D.ropes.some((r) => r.cut < 0)) this.part(D, true);
     this.K.turn(D.S, false); for (const b of D.D.bodies) b.on = false; for (const B of this.br) { if (B.q.to === i) this.K.turn(B.S, false); if (B.i === [1, 2, 4, 5][i] || (i === 1 && B.i === 3)) { this.K.turn(B.S, false); if (B.st < 3) { B.st = 3; B.t = 0; B.v = 0; } } }
-    if (quiet) { D.st = 3; D.G.visible = false; for (const q of D.lamps) q.q.p.y = -1e6; for (const r of D.ropes) { r.gone = true; this.rp.hide(r.i); if (r.low >= 0) this.rp.hide(r.low); } } else { g.audio.play('S_Explosion', 0.8, 0.55); g.audio.play('S_Slam', 1, 0.5); g.audio.play('S_Groan1', 0.8, 0.32); g.shakeAt(g.player.pos, 1000); for (let k = 0; k < 14; k++) { const p = V3(rnd(D.S.x0, D.S.x1), 0, rnd(D.S.z0, D.S.z1)); p.y = D.S.y(p.x, p.z); this.chips(p, 5, WOOD, 700, 30); g.fx.dust(p, [0.5, 0.43, 0.34], 240); } }
+    if (quiet) { D.st = 3; D.G.visible = false; for (const q of D.lamps) q.q.p.y = -1e6; for (const r of D.ropes) { r.gone = true; this.rp.hide(r.i); if (r.low >= 0) this.rp.hide(r.low); } } else { g.audio.play('S_Explosion', 0.8, 0.55); g.audio.play('S_Slam', 1, 0.5); g.audio.play('S_Groan1', 0.8, 0.32); g.shakeAt(g.player.pos, 1000); for (let k = 0; k < 26; k++) { const p = V3(rnd(D.S.x0, D.S.x1), 0, rnd(D.S.z0, D.S.z1)); p.y = D.S.y(p.x, p.z); this.chips(p, 5, WOOD, 700, 30); g.fx.dust(p, [0.5, 0.43, 0.34], 240); } }
     // whoever is on it goes with it, and what lies on it comes with you
     const down = [D.S, ...this.br.filter((B) => B.q.to === i || B.i === [1, 2, 4, 5][i] || (i === 1 && B.i === 3)).map((B) => B.S)], over = (p) => down.some((S) => S.has(p.x, p.z, 60)); let went = 0; for (const d of g.fx.decals) if (d.pos && over(d.pos)) d.age = 1e9; for (const E of g.enemies) if (E.dead && !E.isBoss && over(E.pos)) E.remove = true;
     if (this.host) for (const E of g.enemies) if (!E.dead && !E.isBoss && E.ai !== 'Flyer' && over(E.pos) && E.pos.y > D.D.z - 200) { went++; E.sunk = true; E.gz = D.D.z; E.over = 0; E.collides = true; E.grounded = false; E.launch(V3(rnd(-60, 60), rnd(-60, 120), rnd(-60, 60))); }
@@ -274,10 +274,10 @@ export class Bough extends Journey {
   cxRun() { const r = super.cxRun(), g = this.g; return r || (this.cx && this.cx.t > 3 && g.spawned >= g.toSpawn && g.aliveCount() === 0 ? 'won' : ''); }   // nobody left to hold it against
   cxTick() { if (this.every('in', 2.1)) this.burst(this.size(20), this.w(0, DOORY - 300), { rate: 18, emerge: 0.3, where: () => this.w(rnd(-300, 300), rnd(DOORY - 460, DOORY - 200)), each: (E) => { E.frenzyT = 7; } }); }
   bars(d) { return d.ai === 'Burrower'; }
-  spawnBias(x, z) { const y = z - this.A.c[1]; return this.dk[0].st < 2 && y > -5950 ? 0.5 : 0; }
-  bot() { const P0 = this.players()[0], k = P0 ? this.place(P0) : 0, to = this.going >= 0 ? this.going + 1 : Math.min(this.nb, 4), want = clamp(Math.max(to, k ?? 0), 0, 4); return want > 3 ? this.w(0, 6800) : this.w(this.dk[want].S.mx + 120, this.dk[want].S.my + (want === (k ?? -9) ? 0 : -250)); }
+  spawnBias(x, z) { const y = z - this.A.c[1]; return this.dk[0].st < 2 && y > -9880 ? 0.5 : 0; }
+  bot() { const P0 = this.players()[0], k = P0 ? this.place(P0) : 0, to = this.going >= 0 ? this.going + 1 : Math.min(this.nb, 4), want = clamp(Math.max(to, k ?? 0), 0, 4); return want > 3 ? this.w(0, 12700) : this.w(this.dk[want].S.mx + 120, this.dk[want].S.my + (want === (k ?? -9) ? 0 : -250)); }
   // where to: over the bridge, off a deck that is going
-  mark() { const g = this.g, p = g.player.pos, k = this.place(p); if (k === null) return null; if (k >= 0 && this.going === k) { const B = this.br[[1, 2, 4, 5][k]], q = B.q; return { pos: this.abs(q.a[0], q.a[1], q.a[2] + 260), text: 'This way off' }; } if (k < this.nb && k >= 0 && k < 4) { const q = this.br[[1, 2, 4, 5][k]].q; return { pos: this.abs(q.b[0], q.b[1], q.b[2] + 300), text: k < 3 ? DECKS[k + 1].name : 'The great oak' }; } if (k < 0) return { pos: this.abs(0, -5750, 1100), text: 'The Landing' }; return null; }
+  mark() { const g = this.g, p = g.player.pos, k = this.place(p); if (k === null) return null; if (k >= 0 && this.going === k) { const B = this.br[[1, 2, 4, 5][k]], q = B.q; return { pos: this.abs(q.a[0], q.a[1], q.a[2] + 260), text: 'This way off' }; } if (k < this.nb && k >= 0 && k < 4) { const q = this.br[[1, 2, 4, 5][k]].q; return { pos: this.abs(q.b[0], q.b[1], q.b[2] + 300), text: k < 3 ? DECKS[k + 1].name : 'The great oak' }; } if (k < 0) return { pos: this.abs(0, -9600, 1100), text: 'The Landing' }; return null; }
   panel() {
     const s = this.share(), k = this.going, me = this.place(this.g.player.pos); if (k >= 0) { const D = this.dk[k], left = Math.max(0, Math.ceil(WARN - D.t)), here = me === k; return { title: here ? 'GET OFF THIS DECK' : 'GOAL', text: `${D.D.name} is going`, prog: `${left}`, frac: clamp(D.t / WARN, 0, 1), how: here ? 'Cross to the next one. All that is left on this one falls with it.' : 'All that is left on it falls with it.' }; }
     if (this.ng > 3) return { title: 'GOAL', text: 'Hold the ledge at the oak', prog: `${Math.floor(clamp((s - GO[3]) / (1 - GO[3]), 0, 1) * 100)}%`, frac: clamp((s - GO[3]) / (1 - GO[3]), 0, 1), how: '' };

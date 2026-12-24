@@ -72,9 +72,9 @@ export class KingsRoad extends Journey {
   cxDur() { return 34; }
   cxStart() { this.cxT = 0; }
   cxRun() { const t = this.cx ? this.cx.t : 99; if (this.k > 2 || this.won) return 'won'; if (!this.atWall) this.cxT = t; this.cxp = [Math.max(0, 1 - this.through()), 1]; if (this.every('in', 2.1)) this.rush(20, 8); return t > 46 ? (this.cue('brk', 2), 'won') : ''; }
-  capK() { return 1.35; }
-  fillK() { return 1.7; }
-  crowdK() { return 1.7; }
+  capK() { return 1.25; }
+  fillK() { return 1.2; }
+  crowdK() { return 1.4; }
   spawnBias(x, z) { const [lx, ly] = this.loc({ x, z }); return 0.9 * clamp((ROAD.near(lx, ly).s - this.s) / 1600, -1, 1); }
 
   // ---- how it looks
