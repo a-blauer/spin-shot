@@ -268,7 +268,8 @@ export class Enemy {
         if (this.burrowed) this.vel.y = 0;   // underground, not in free fall
         this.pos.addScaledVector(this.vel, dt);
         this.grounded = false;
-      } else {
+      } else if (wasG && !this.launched && !this.isBoss && this.radius <= 66 && this.half <= 112 && this.vel.y <= 0 && this.onBare(dt)) return this.faceWay();   // (NOTES 444)
+      else {
         // big bodies walk on a slimmer, shorter capsule (bottom still on the ground) so a boss fits through a district doorway
         const mr = Math.min(this.radius, 130), mh = Math.max(mr, Math.min(this.half, 140)), dy = this.half - mh;   // and no taller than a doorway or a plank bridge overhead
         this.pos.y -= dy;
@@ -318,8 +319,14 @@ export class Enemy {
       if (this.gy_t === undefined || (this.gy_t -= dt) <= 0) { this.gy_t = 0.25; const gy = G.fx.groundY(this.pos, 4000); this.groundY = gy > -1e8 ? gy : this.pos.y - this.feetOffset; }
       if (this.grounded) this.groundY = this.pos.y - this.feetOffset;
     }
-    const sp = Math.hypot(this.vel.x, this.vel.z);
-    if (sp > 30) this.yaw = Math.atan2(this.vel.x, this.vel.z);
+    this.faceWay();
+  }
+  faceWay() { if (Math.hypot(this.vel.x, this.vel.z) > 30) this.yaw = Math.atan2(this.vel.x, this.vel.z); }
+  // standing on level, bare floor and stepping to more of the same: just go there
+  onBare(dt) {
+    const G = this.game, x = this.pos.x + this.vel.x * dt, z = this.pos.z + this.vel.z * dt, h = G.bareAt(this.pos.x, this.pos.z, this.pos.y); if (h === null || Math.abs(this.pos.y - this.half - h) > 5) return false;
+    const h2 = G.bareAt(x, z, this.pos.y); if (h2 === null || Math.abs(h2 - h) > 0.6 || G.phys.doorNear(x, z, this.radius + 4)) return false;
+    this.pos.x = x; this.pos.z = z; this.pos.y = h2 + this.half; this.vel.y = 0; this.grounded = true; this.groundY = this.pos.y - this.feetOffset; this.belowT = 0; this.inT = 0; return true;
   }
 
   canSee(where) {   // (NOTES 289) the answer is kept for about a tenth of a second for the same target: a crowd of 200 asked every frame
@@ -424,7 +431,8 @@ export class Enemy {
       if (far && G.net.ghosts && G.net.ghosts.size) for (const Q of G.net.ghosts.values()) if (near(Q.pos)) { far = false; break; }
       this.lodFar = far;
       this.thinkAcc = (this.thinkAcc || 0) + dt;
-      if (!far || (this.lodN = ((this.lodN || (Math.random() * 3) | 0) + 1) % 3) === 0) { this.think(this.thinkAcc); this.thinkAcc = 0; }
+      const near2 = !far && G.packed && !this.elite && !this.squad && !this.carrier;   // (NOTES 444) in a packed crowd an ordinary one decides every other frame
+      if ((!far && !near2) || (this.lodN = ((this.lodN || (Math.random() * 3) | 0) + 1) % (near2 ? 2 : 3)) === 0) { this.think(this.thinkAcc); this.thinkAcc = 0; }
       else { this.moveDir.set(kx, ky, kz); this.desiredSpeed = ks; }   // (NOTES 395) it kept going in name only: the way was wiped every frame, so far off the horde walked one frame in three, braked, took itself for stuck and stepped aside
     }
     if (!this.remove && !this.dead) {

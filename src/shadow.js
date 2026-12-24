@@ -60,6 +60,8 @@ export const SunShadow = {
     const hid = this.hid; hid.length = 0;
     scene.traverseVisible((m) => { if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow || flat(m.geometry)) { hid.push(m); } });
     for (const m of hid) m.visible = false;
+    // (NOTES 444) a creature's shadow is cast by its coarsest mesh: the crowd used to be drawn again, as fine as on the screen, for each map
+    const sw = this.sw || (this.sw = []); sw.length = 0; scene.traverseVisible((m) => { const s = m.userData.shade; if (s && s !== m.geometry) sw.push(m, m.geometry); }); for (let i = 0; i < sw.length; i += 2) sw[i].geometry = sw[i].userData.shade;
     const om = scene.overrideMaterial, ac = R.autoClear, tgt = R.getRenderTarget(), y0 = G.lx.value.y;
     G.lx.value.y = 0; scene.overrideMaterial = this.mat; R.autoClear = true;
     for (const c of todo) {
@@ -74,7 +76,7 @@ export const SunShadow = {
       const k = this.casc.indexOf(c); (k ? G.shMat2 : G.shMat).value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse); (k ? G.shMap2 : G.shMap).value = c.rt.depthTexture;
       G.shRev.value = C.projectionMatrix.elements[10] > 0 ? 1 : 0;
     }
-    R.setRenderTarget(tgt); R.autoClear = ac; scene.overrideMaterial = om; for (const m of hid) m.visible = true;
+    R.setRenderTarget(tgt); R.autoClear = ac; scene.overrideMaterial = om; for (const m of hid) m.visible = true; for (let i = 0; i < sw.length; i += 2) sw[i].geometry = sw[i + 1];
     this.ready = this.casc.every((c) => c.drawn); G.lx.value.y = this.ready ? this.str * (this.max === undefined ? 1 : this.max) : 0;
   },
 };

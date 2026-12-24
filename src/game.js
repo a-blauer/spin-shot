@@ -53,6 +53,8 @@ export class Game {
     this.data = DATA;
     this.settings = { fov: 100, sens: 0.12, shake: 1, volume: 0.8 };
     this.scene = new THREE.Scene();
+    // (NOTES 444) five thousand still pieces of every level hang here, and each drawing (and each shadow map) went through them all to see if one had moved
+    this.scene.updateMatrixWorld = function (force) { if (this.matrixWorldNeedsUpdate || force) { this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; force = true; } for (const c of this.children) { if (!force && !c.matrixAutoUpdate && !c.matrixWorldNeedsUpdate && !c.children.length) continue; c.updateMatrixWorld(force); } };
     this.camera = new THREE.PerspectiveCamera(70, 16 / 9, 10, 200000);   // near 10 (the player is 38 wide, so it never clips a wall) doubles depth precision where the reversed buffer isn't supported
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
@@ -325,6 +327,8 @@ export class Game {
   rayEnemy(o, d, maxT, E, extra = 0) {
     const B = E.puppet;
     if (B && B.hitReady && B.hitReady() && !E.raidHeart && !E.ownHit) {
+      // (NOTES 444) a loose fit first: posing a body limb by limb to find where it can be hit is a lot of work, and it was done for all of them at every shot
+      if (!E.isBoss) { const f = B.feet, r0 = Math.max(B.heightCm || 120, (E.hitR || E.radius) * 2.4) * 1.1 + 40 + extra; if (this.rayCyl(o, d, maxT, f.x, f.z, r0, f.y - 80 - extra, f.y + (B.heightCm || 120) * 1.7 + 80 + extra) === null) return null; }
       const hb = B.hitBound(), c0 = B.feet, t0 = this.rayCyl(o, d, maxT, c0.x, c0.z, hb.r + extra, hb.y0 - extra, hb.y1 + extra);
       if (t0 === null) return null;
       const h = B.rayParts(o, d, maxT, extra); if (!h) return null;
@@ -855,11 +859,13 @@ export class Game {
     P.update(dt, input);
     // A big horde: an ordinary enemy more than 22 m away is stepped every other frame with the time it missed (half of
     // them one frame, half the next). Near ones, bosses and the dead are stepped every frame.
-    const crowd = this.enemies.length > 80, lodF = (this._lodF = ((this._lodF || 0) + 1) & 1);
+    // (NOTES 444) with more than 120 about: from 13 m on it is every other frame, past 30 m every third, past 45 m every fourth; on the
+    // frames in between its body is slid along the way it was going, so it does not judder
+    const crowd = this.enemies.length > 80, big = (this.packed = this.enemies.length > 120), lodF = (this._lodF = ((this._lodF || 0) + 1) % 12);
     for (const E of this.enemies) {
-      if (crowd && !E.dead && !E.isBoss && !E.remote && !E.raidHeart && (E.id & 1) === lodF) {
-        const dx = E.pos.x - P.pos.x, dz = E.pos.z - P.pos.z;
-        if (dx * dx + dz * dz > 2200 * 2200) { E.lodDt = (E.lodDt || 0) + dt; continue; }
+      if (crowd && !E.dead && !E.isBoss && !E.remote && !E.raidHeart) {
+        const dx = E.pos.x - P.pos.x, dz = E.pos.z - P.pos.z, d2 = dx * dx + dz * dz, k = !big ? (d2 > 4840000 ? 2 : 1) : d2 > 20250000 ? 4 : d2 > 9000000 ? 3 : d2 > 1690000 ? 2 : 1;
+        if (k > 1 && (E.id + lodF) % k && (E.lodDt || 0) + dt < 0.09) { E.lodDt = (E.lodDt || 0) + dt; const f = E.puppet && E.puppet.feet; if (f && big && E.grounded && !(E.emerge > 0)) { f.x += E.vel.x * dt; f.z += E.vel.z * dt; } continue; }
       }
       const d = dt + (E.lodDt || 0); E.lodDt = 0; E.update(Math.min(d, 0.1));
     }
@@ -970,6 +976,14 @@ export class Game {
       if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; }
       E.sepX = 0; E.sepZ = 0;
     }
+  }
+  // (NOTES 444) the ground height at a place if its walking cell is level, bare floor with room to spare all round, else null. Worked out once a
+  // cell, a few a frame. On such floor a creature is simply moved along it: the full collision work was a third of what a crowd cost
+  bareAt(x, z, y) {
+    if (!this.navW) return null; if (this._bareN !== this.navBlock || this._bareM !== this.phys.move) { this._bareN = this.navBlock; this._bareM = this.phys.move; this._bareH = new Float32Array(this.navBlock.length).fill(NaN); }
+    const [cx, cy] = this.cellOf(x, z); if (!this.navFree(cx, cy)) return null; const i = cy * this.navW + cx; let h = this._bareH[i];
+    if (h !== h) { if (this._bareT !== this.time) { this._bareT = this.time; this._bareK = 10; } if (this._bareK-- <= 0) return null; const c = this.cellCenter(cx, cy), q = this.phys.bare(c[0], c[1], y + 60, this.navCell / 2 + 66, 230); h = this._bareH[i] = q === null ? -1e9 : q; }
+    return h > -1e8 ? h : null;
   }
   navOpenAround(x, z, R) {
     if (!this.navW) return false;

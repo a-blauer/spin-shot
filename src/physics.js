@@ -14,6 +14,7 @@ const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 const _hitPt = new THREE.Vector3();
 
+const BARE = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]], IDENT = new THREE.Matrix4();
 export class Physics {
   constructor() {
     this.solid = null;
@@ -140,6 +141,16 @@ export class Physics {
     }
     return out;
   }
+
+  // (NOTES 444) is this patch of floor flat and bare? A square about (x, z), reach out from the middle: its ground height, or null
+  // if anything stands on it, hangs lower than a creature's head over it, or it is not level
+  bare(x, z, y, reach, high) {
+    if (!this.move) return null; let h = null;
+    for (const [a, b] of BARE) { _v.set(x + a * reach, y, z + b * reach); const q = this.raycastDown(_v, 500, true); if (!q || q.door || q.normal.y < 0.995) return null; if (h === null) h = q.point.y; else if (Math.abs(q.point.y - h) > 0.6) return null; }
+    _box.min.set(x - reach, h + 1.5, z - reach); _box.max.set(x + reach, h + high, z + reach); return this.move.intersectsBox(_box, IDENT) ? null : h;
+  }
+  // a shut door or anything put there since the level was built, within r of a place
+  doorNear(x, z, r) { for (const D of this.doors) { if (!D.enabled) continue; const b = D.box; if (x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r) return true; } return false; }
 
   overlapsCapsule(pos, radius, halfHeight) {
     const inner = Math.max(0, halfHeight - radius);
