@@ -2,9 +2,10 @@
 // it does to the room, or something it makes. Everything dangerous is laid down as a hazard (marker, ring, fire), so
 // a guest sees exactly what the host does.
 import * as THREE from 'three';
+import { voiceOf } from './audio.js';
 import { DATA, lin, frandRange, randInt } from './data.js';
 import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
-import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit } from './bossact.js';
+import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit } from './bossact.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
@@ -31,6 +32,7 @@ const PH = {
   Gatekeeper: { col: [1, 0.66, 0.3], n: ['IT TEARS UP THE FLOOR', 'NOTHING LEFT TO GUARD'] },
   HollowKing: { col: [1, 0.66, 0.3], n: ['THE KING WILL HAVE HIS HALL', 'ALL THAT IS LEFT IS THE CROWN'] },
   OldToad: { col: [1, 0.75, 0.35], n: ['NOW HE IS AWAKE', 'HE WANTS HIS WATER BACK'] },
+  GraftStag: { col: [1, 0.7, 0.8], n: ['THE SISTERS PULL HARDER', 'THERE IS NOT MUCH LEFT OF HIM'] },
   BroodMother: { col: [0.7, 1, 0.4], n: ['THE NEST WAKES', 'THE WHOLE BROOD'], p2: ['Pools', 'Chase'], p3: ['Nova', 'Rain'], mod: 'pools' },
   Ironhide: { col: [1, 0.6, 0.3], n: ['IT SEES RED', 'NOTHING STOPS IT'], p2: ['Hook', 'Nova'], p3: ['Cross', 'Leap'], mod: 'rings' },
   HiveQueen: { col: [1, 0.8, 0.2], n: ['THE HIVE ANSWERS', 'ROYAL FURY'], p2: ['Ring', 'Chase'], p3: ['Rain', 'Cross'], mod: 'hail' },
@@ -76,7 +78,7 @@ export function phaseX(E, dt, C) {
     E.queue = want === 2 ? own.slice(1) : own.slice();
     E.phase = want; E.phaseT = 1.4; E.bossAttack = -1; E.windup = 0; E.exposedT = 0;
     E.attackMask = E.baseMask.concat(own.slice(1).filter((i) => !E.baseMask.includes(i))).concat(want >= 3 ? own : []);
-    G.audio.play('S_Phase', 1); G.audio.playAt('S_BossRoar', E.pos, 0.9, want === 3 ? 0.75 : 0.9); G.shakeAt(E.pos, 600);
+    G.audio.play('S_Phase', 1); G.audio.playAt(voiceOf(E), E.pos, 0.9, want === 3 ? 0.75 : 0.9); G.shakeAt(E.pos, 600);
     G.fx.flash(E.pos, D.col, 500, 0.5, true);   // no ring any more: a roar and a flash, nothing to jump
     E.puppet.setTint([1.5, 1.5, 1.5]);
     // it gets bigger and meaner every act; the world stops for a beat so the moment lands
@@ -155,6 +157,7 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
     case 'gate': return gateHit(E, dmg, fromDir, role);
     case 'hollow': return hollowHit(E, dmg, fromDir, role);
     case 'toad': return toadHit(E, dmg, fromDir, role);
+    case 'stag': return stagHit(E, dmg, fromDir, role);
     case 'front': {   // Old Ironhide: iron plate all over. Make it miss a charge and it stands winded; what you put into it then
       // cracks the plates off one by one, and every plate gone lets more through for good
       E.mx = M; if (M.plates === undefined) M.plates = 4;

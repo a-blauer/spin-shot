@@ -2,6 +2,7 @@
 // leapers pounce, screamers frenzy the horde, burrowers tunnel, priests heal, gilded ghouls flee with loot),
 // elite affixes, rooftop climbing, wind-up melee, and multi-phase boss attack patterns.
 import * as THREE from 'three';
+import { voiceOf } from './audio.js';
 import { isBlight, blightPending } from './blight.js';
 import { DATA, AFFIX, ENEMY_CREATURES, BOSS_CREATURES, zombieHealth, effRound, payScale, hexRGB, lerp3, lin, frandRange, randInt, HORDE, hordeHealth, hordeElite, BUILD } from './data.js';
 import { Puppet } from './puppet.js';
@@ -15,7 +16,7 @@ const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
-import { ownPick, ownStand, ownTick, ownWaits } from './bossact.js';
+import { ownPick, ownStand, ownTick, ownTouch, ownWaits } from './bossact.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -932,7 +933,7 @@ export class Enemy {
     else if (this.isBoss && !this.enraged && this.health < this.maxHealth * 0.4) {
       this.enraged = true; this.baseSpeed *= 1.25; this.bossTimer = 0.5;
       this.puppet.setTint([1, 0.72, 0.66]);
-      this.game.audio.playAt('S_BossRoar', this.pos, 1.2, 0.9);
+      this.game.audio.playAt(voiceOf(this), this.pos, 1.2, 0.9);
       if (!this.raidHeart) this.game.banner(`${this.boss.name.toUpperCase()} IS ENRAGED`, lin(1, 0.3, 0.2), 2.5);
     }
     return dealt;
@@ -979,7 +980,7 @@ export class Enemy {
     } else if (this.bossFall) {
       G.fx.withSap(this.sap, () => { G.fx.gibs(loc, this.bodyColor, this.bodyScale, 10); G.fx.bloodBurst(loc, 240, this.sap ? this.sap.flesh : undefined); });
       this.puppet.deathRate = 0.55; this.puppet.startDeath(hitDir); this.burstT = 0.35;
-      G.audio.playAt('S_EnemyDie', loc, 1, 0.55, 0.05); G.audio.playAt('S_BossRoar', loc, 0.8, 0.7);
+      G.audio.playAt('S_EnemyDie', loc, 1, 0.55, 0.05); G.audio.playAt(voiceOf(this), loc, 0.8, 0.7);
     } else {
       G.fx.withSap(this.sap, () => { G.fx.fleshHit(loc, hitDir, this.bodyScale, true); G.fx.bloodPool(loc, 110 * this.bodyScale); });
       { const limb = this.puppet.popPart(['ArmFront', 'ArmBack', 'LegFront', 'LegBack']);   // something always comes off
@@ -1080,12 +1081,12 @@ export class Enemy {
         const dir = this.steer(want, sp, dt, d2);
         if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && (this.enterT < 2.1 || ownWaits(this))))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
       }
-      if (dist < 220 * this.bodyScale * 0.5 + 120 && this.attackCd <= 0) {
+      if (dist < (this.boss.own ? ownTouch(this) : 220 * this.bodyScale * 0.5 + 120) && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;
         P.receiveDamage(this.attackDamage * 0.7, this, true);
         P.applyKnockback(safeN2(To).multiplyScalar(800).add(new THREE.Vector3(0, 350, 0)));
       }
-      if (To.y > 250 && this.grounded && this.climb <= 0 && Math.hypot(To.x, To.z) < 900 && !this.anchored) { this.climb = 3; this.startBossAttack(4); return; }
+      if (To.y > 250 && this.grounded && this.climb <= 0 && Math.hypot(To.x, To.z) < 900 && !this.anchored && !this.boss.own) { this.climb = 3; this.startBossAttack(4); return; }
       this.climb -= dt;
       if (this.bossTimer <= 0) {
         // never the same move twice running, and nothing that needs you close when you are far

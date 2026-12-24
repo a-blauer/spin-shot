@@ -72,6 +72,9 @@ export class Projectiles {
       case 'Nail': P.body = part(g, 1, V3(0, 0, 0), V3(1.7, 26, 1.7), [0.8, 0.82, 0.86], 0.45); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, 13), V3(4.6, 1.4, 4.6), [0.86, 0.66, 0.3], 0.35).rotation.x = Math.PI / 2; part(g, 3, V3(0, 0, -15), V3(1.7, 5, 1.7), [0.9, 0.92, 0.95], 0.5).rotation.x = -Math.PI / 2; break;   // (NOTES 431)
       case 'Apple':   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
         P.body = part(g, 2, V3(0, 0, 0), V3(D * 1.15, D * 1.05, D * 1.15), [0.74, 0.16, 0.12], 0.3); part(g, 1, V3(0, 0, 0), V3(D * 1.2, D * 0.16, D * 1.2), [0.8, 0.6, 0.25], 0.3); part(g, 1, V3(0, D * 0.62, 0), V3(D * 0.12, D * 0.4, D * 0.12), [0.35, 0.22, 0.12], 0.1); part(g, 2, V3(D * 0.24, D * 0.7, 0), V3(D * 0.5, D * 0.08, D * 0.24), [0.4, 0.55, 0.2], 0.3); break;
+      case 'Tine':   // (NOTES 459) a point off the Grafted Stag's dead antler, as long as a gnome
+        P.body = part(g, 3, V3(0, 0, D * 1.5), V3(D * 0.8, D * 3.6, D * 0.8), [0.93, 0.89, 0.78], 0.35); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, -D * 0.6), V3(D * 0.78, D * 0.7, D * 0.78), [0.72, 0.66, 0.55], 0.15).rotation.x = Math.PI / 2; { const q = part(g, 3, V3(D * 0.62, 0, D * 0.3), V3(D * 0.34, D * 1.3, D * 0.34), [0.86, 0.8, 0.68], 0.25); q.rotation.set(Math.PI / 2, 0, -0.7); } part(g, 3, V3(0, 0, D * 3.0), V3(D * 0.36, D * 0.9, D * 0.36), [0.3, 0.26, 0.24], 0.1).rotation.x = Math.PI / 2;
+        break;
       case 'Saw': {   // stood on edge like a wheel, rolling forward (NOTES 168: it used to fly flat)
         const wheel = new THREE.Group(); g.add(wheel); P.wheel = wheel;
         P.body = part(wheel, 1, V3(0, 0, 0), V3(D * 2.2, 5, D * 2.2), P.color, 0.3); P.body.rotation.z = Math.PI / 2;
@@ -116,7 +119,7 @@ export class Projectiles {
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot) this.game.net.sentShot(P);
     return P;
@@ -217,7 +220,7 @@ export class Projectiles {
         } else P.pos.copy(end);
       }
       P.group.position.copy(P.pos);
-      if (P.kind === 'Rocket' || P.kind === 'Missile' || P.kind === 'Dagger') { if (P.vel.lengthSq() > 1) P.group.lookAt(P.pos.x + P.vel.x, P.pos.y + P.vel.y, P.pos.z + P.vel.z); if (P.kind === 'Dagger') { P.trail -= dt; if (P.trail <= 0) { P.trail = 0.03; G.fx.puff(P.pos, [0.6, 0.9, 1], 14, 0.25); } } }
+      if (P.kind === 'Rocket' || P.kind === 'Missile' || P.kind === 'Dagger' || P.kind === 'Tine') { if (P.vel.lengthSq() > 1) P.group.lookAt(P.pos.x + P.vel.x, P.pos.y + P.vel.y, P.pos.z + P.vel.z); if (P.kind === 'Dagger') { P.trail -= dt; if (P.trail <= 0) { P.trail = 0.03; G.fx.puff(P.pos, [0.6, 0.9, 1], 14, 0.25); } } }
       if (P.vel.lengthSq() > 1) {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }

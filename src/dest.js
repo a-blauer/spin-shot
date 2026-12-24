@@ -27,7 +27,7 @@ import { buildBrew, brewAir } from './dest_brew.js';
 import { buildHold, holdAir } from './dest_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
 import { buildKeep } from './ch1_keep.js';
-import { buildRidge, ridgeAir } from './dest_ridge.js';
+import { buildOak, oakAir } from './ch2_oak.js';
 import { buildIron, ironAir } from './dest_iron.js';
 import { buildCata, cataAir } from './dest_cata.js';
 import { buildRoot, rootAir } from './dest_root.js';
@@ -75,8 +75,9 @@ export const DEST_DEFS = [
     air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
   { key: 'keep', region: 0, name: 'The Keep', hx: 3800, hy: 8900, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',
     air: { own: true, sky: 0x1a2450, fog: 0x1e2444, fogStart: 1500, fogDensity: 0.00011, fogMax: 0.8, sun: [-0.42, 0.34, 0.62], lit: [0.7, 0.76, 1.06, 1.0], shadow: [0.36, 0.38, 0.64, 0.86], sprite: [0.86, 0.9, 1.06] } },
-  { key: 'ridge', region: 1, name: "Ranger's Ridge", hx: 4400, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildRidge, ambient: ridgeAir,
-    air: { sky: 0x8ab0d8, fog: 0xb4c4d0, fogStart: 2600, fogDensity: 0.00006, fogMax: 0.8, sun: [-0.58, -0.3, 0.52], lit: [1.05, 1.0, 0.92, 1.02], shadow: [0.42, 0.46, 0.62, 0.82], sprite: [1.0, 1.0, 0.98] } },
+  // (NOTES 459) inside the great oak: honey light on old wood, and a round of night sky a long way up
+  { key: 'oak', region: 1, name: 'The Humming Oak', hx: 5500, hy: 5500, H: 5000, flip: 1, bed: 'S_AmbHive', build: buildOak, ambient: oakAir, boss: 'The Grafted Stag',
+    air: { own: true, sky: 0x101c3c, fog: 0x6e4e3a, fogStart: 2400, fogDensity: 0.00006, fogMax: 0.62, sun: [0.26, -0.3, 0.9], lit: [1.12, 1.0, 0.84, 1.04], shadow: [0.38, 0.35, 0.46, 0.85], sprite: [1.02, 0.96, 0.88] } },
   { key: 'iron', region: 2, name: 'The Ironworks', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildIron, ambient: ironAir,
     air: { sky: 0x98a0ae, fog: 0xbca88e, fogStart: 2100, fogDensity: 0.00009, fogMax: 0.8, sun: [0.46, -0.4, 0.48], lit: [1.06, 0.96, 0.86, 1.03], shadow: [0.46, 0.44, 0.55, 0.82], sprite: [1.03, 0.97, 0.9] } },
   { key: 'cata', region: 3, name: 'The Catacombs', hx: 5400, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildCata, ambient: cataAir,

@@ -940,7 +940,7 @@ export class Game {
   }
   unstick(dt) {
     for (const E of this.enemies) {
-      if (E.dead || E.burrowed || E.emerging || E.ai === 'Flyer' || E.isBoss || (!E.grounded && this.terr && this.terr.decks)) continue;   // (NOTES 458) in the air over a drop: let it fall
+      if (E.dead || E.burrowed || E.emerging || E.ai === 'Flyer' || E.isBoss || (!E.grounded && this.terr && (this.terr.decks || this.terr.airy))) continue;   // (NOTES 458) in the air over a drop: let it fall
       const [cx, cy] = this.cellOf(E.pos.x, E.pos.z);
       E.wallT = (E.wallT || 0) - dt;
       if (E.wallT <= 0) { E.wallT = 0.3; E.inWall = this.phys.overlapsCapsule(V3(E.pos.x, E.pos.y + 16, E.pos.z), E.radius * 0.6, Math.max(E.radius * 0.6, E.half - 18)) ? (E.inWall || 0) + 1 : 0; }
@@ -976,7 +976,7 @@ export class Game {
     for (const E of L) {
       if (!E.sepX && !E.sepZ) continue;
       if (E.rootT > this.time && !E.isBoss) { E.sepX = 0; E.sepZ = 0; continue; }   // tied: the crowd does not shove it
-      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ); if (this.terr && this.terr.decks && E.ai !== 'Flyer' && !this.navFree(...this.cellOf(probe.x, probe.z))) { E.sepX = 0; E.sepZ = 0; continue; }   // (NOTES 458) the crowd does not push its own off the edge
+      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ); if (this.terr && (this.terr.decks || this.terr.airy) && E.ai !== 'Flyer' && !this.navFree(...this.cellOf(probe.x, probe.z))) { E.sepX = 0; E.sepZ = 0; continue; }   // (NOTES 458) the crowd does not push its own off the edge
       // on open floor (no blocked walking cell round where it would end up) the wall probe is skipped: with a big horde
       // nearly everyone is shoved every frame and the probes were most of the cost
       if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; }

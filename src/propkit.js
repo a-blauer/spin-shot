@@ -34,7 +34,7 @@ export class Geo {
   fan(cx, cy, cz, ring, c) { const k = this.v(cx, cy, cz, c), b = this.n; for (const [x, y, z] of ring) this.v(x, y, z, c); for (let i = 0; i < ring.length; i++) this.idx.push(k, b + i, b + ((i + 1) % ring.length)); return this; }
   // a tube along a smooth path through pts ([x, y, z] each): r a radius or r(t); c a colour or c(t, a); S sides; caps closes
   // the ends round. flat(t) -> [k1, k2] squashes the section (a strap, a root).
-  tube(pts, r, c, { S = 10, M = 0, caps = true, flat = null, open = false } = {}) {
+  tube(pts, r, c, { S = 10, M = 0, caps = true, flat = null, open = false, rib = null } = {}) {   // (rib(t, a): how far out it stands just here, 1 = the radius)
     const curve = new THREE.CatmullRomCurve3(pts.map((q) => V3(q[0], q[1], q[2])), false, 'centripetal'), L = curve.getLength();
     M = M || Math.max(4, Math.min(48, Math.round(L / 14)));
     const R = typeof r === 'function' ? r : () => r, cf = typeof c === 'function' ? c : () => c, b = this.n;
@@ -45,7 +45,7 @@ export class Geo {
       N = N.clone().addScaledVector(T, -N.dot(T)).normalize(); const B = new THREE.Vector3().crossVectors(T, N);
       const cap = caps && caps !== 'flat' ? Math.min(0.5, R(t) / L) : 0, e = cap && t < cap ? Math.sqrt(Math.max(0, 1 - ((cap - t) / cap) ** 2)) : cap && t > 1 - cap ? Math.sqrt(Math.max(0, 1 - ((t - 1 + cap) / cap) ** 2)) : 1;
       const rr = Math.max(0.3, R(t) * e), [fa, fb] = flat ? flat(t) : [1, 1];
-      for (let j = 0; j < S; j++) { const a = (j / S) * Math.PI * 2, ca = Math.cos(a) * rr * fa, sa = Math.sin(a) * rr * fb; this.v(P.x + N.x * ca + B.x * sa, P.y + N.y * ca + B.y * sa, P.z + N.z * ca + B.z * sa, cf(t, a)); }
+      for (let j = 0; j < S; j++) { const a = (j / S) * Math.PI * 2, rk = rib ? rr * rib(t, a) : rr, ca = Math.cos(a) * rk * fa, sa = Math.sin(a) * rk * fb; this.v(P.x + N.x * ca + B.x * sa, P.y + N.y * ca + B.y * sa, P.z + N.z * ca + B.z * sa, cf(t, a)); }
       rings.push(P);
     }
     for (let i = 0; i < M; i++) for (let j = 0; j < S; j++) { const a = b + i * S + j, a2 = b + i * S + ((j + 1) % S); this.idx.push(a, a2, a + S, a2, a2 + S, a + S); }
