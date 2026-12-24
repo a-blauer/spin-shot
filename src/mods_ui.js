@@ -176,6 +176,9 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     if (!skOpen) return `<button class="sktag" data-skopen="1">${sw3(P.sw)}<span>Skin: ${esc(P.name)}</span></button>`; void K;
     const why = open ? P.text : `${P.text} ${!lv30 ? `Take this gun to level ${GUN_MAX}` : ''}${!lv30 && P.at > ml ? ' and reach' : !lv30 ? '' : 'Reach'}${P.at > ml ? ` mastery level ${P.at}` : ''} to use it.`;
     return `<div class="skbar"><p><b class="gkf">${esc(P.name)}</b><span>${esc(why)}</span></p><div>${L.map((k) => { const ok = k.id === '' || Meta.skinOpen(g, k.id); return `<button class="${k.id === on ? 'on' : ''} ${k.id === see ? 'see' : ''} ${ok ? '' : 'shut'}" data-skin="${k.id}" title="${esc(k.name)}">${sw3(k.sw)}${ok ? '' : ukLock('#fff3d6')}</button>`; }).join('')}<button class="skx" data-skopen="0" title="Close">&times;</button></div></div>`; };
+  // (NOTES 443) your loadout's slots on the gun's picture: click one and this gun goes in it (a gun already in another slot changes places)
+  const loRow = (g) => { if (skOpen) return ''; const L = Meta.loadout(), n = Meta.loadoutSize(), at = L.indexOf(g); if (n === 1 && g === 'Intervention') return '';
+    return `<div class="lorow"><span>${at >= 0 ? 'In your loadout' : 'Put it in your loadout'}</span><div>${Array.from({ length: n }, (_, i) => `<button class="${i === at ? 'on' : ''}" data-lo="${i}" title="${i === at ? `Slot ${i + 1}` : L[i] ? `Put ${esc(g)} in slot ${i + 1}, in place of ${esc(L[i])}` : `Put ${esc(g)} in slot ${i + 1}`}"><em>${i + 1}</em>${L[i] ? pic(L[i]) : '<b>+</b>'}</button>`).join('')}</div></div>`; };
   const sw3 = (c) => `<i class="sk3" style="background:conic-gradient(from 210deg, ${c[0]} 0 45%, ${c[1]} 0 75%, ${c[2]} 0)"></i>`;
   function render() {
     // (NOTES 217, 410) '@spells': the mage's spell mods. Character mods are gone; jewelry does that now
@@ -213,7 +216,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     else h += `${ukRing(top ? 1 : I.into / I.span, I.level, 'Gun lv', { top, size: 86 })}<div><h2 class="gkf">${esc(gun)}</h2><div class="sub">${W ? `${esc(W.cls)}, ` : ''}+${Math.round(gunDamage(I.level) * 100)}% damage, ${top ? 'top level' : `${fmt(Math.ceil(I.span - I.into))} XP to level ${I.level + 1}`}</div></div>${(() => { const F = sheet && sheet(gun); if (!F) return ''; const v = Math.round(F.dps);   /* (NOTES 278) the live damage figure */
       if (lastDps[gun] !== undefined && lastDps[gun] !== v && lastDps[gun] > 0) dDps[gun] = v / lastDps[gun] - 1; lastDps[gun] = v; const d = dDps[gun];
       return `<div class="dpsfig" title="Damage per second against one target, reloads included, with this gun's mods, level and keystone, your class and your jewelry. Bonuses that depend on the moment (range, height, speed, the enemy's state) are not counted."><b class="gkf">${fmt(v)}</b><span>damage a second</span>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}%</i>` : ''}</div>`; })()}`;
-    h += `</div><div class="bn-art">${me ? clsArt(K.id, 260) : `<canvas data-gun3d="${esc(gun)}"${skTry !== null ? ` data-skin="${skTry}"` : ''}></canvas>${skinRow(gun, W)}`}</div><div class="rail">`;
+    h += `</div><div class="bn-art">${me ? clsArt(K.id, 260) : `<canvas data-gun3d="${esc(gun)}"${skTry !== null ? ` data-skin="${skTry}"` : ''}></canvas>${loRow(gun)}${skinRow(gun, W)}`}</div><div class="rail">`;
     // an empty socket takes the mod in your hand
     const put0 = msel && !isKey(msel) && !fitted.includes(msel) ? msel : '', putK = msel && isKey(msel) && kid !== msel ? msel : '', nameOf = (id) => esc((all.find((m) => m.id === id) || {}).name || '');
     const HyL = !me && !sp ? Meta.hybridsOf(gun) : [], o0 = HyL.length;   // (NOTES 301, 313) hybrids hold the first sockets for good
@@ -274,10 +277,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     void W; keepScroll(el, () => { el.innerHTML = h; }); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
   }
   el.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-a],[data-up],[data-sel],[data-fit],[data-twin],[data-gun],[data-fam],[data-xpb],[data-rec],[data-key],[data-psave],[data-pload],[data-skopen],[data-skin]'); if (!t) { if (e.target === el) close(); return; }
+    const t = e.target.closest('[data-a],[data-up],[data-sel],[data-fit],[data-twin],[data-gun],[data-fam],[data-xpb],[data-rec],[data-key],[data-psave],[data-pload],[data-skopen],[data-skin],[data-lo]'); if (!t) { if (e.target === el) close(); return; }
     if (t.dataset.a === 'close') { close(); return; }
     if (t.dataset.skopen) { skOpen = t.dataset.skopen === '1'; skTry = null; sound('S_UIMove'); }
     else if (t.tagName === 'BUTTON' && t.dataset.skin !== undefined) { const id = t.dataset.skin; if (Meta.setGunSkin(gun, id)) { skTry = null; sound('S_Fit'); } else { skTry = id; sound('S_UISelect'); } }
+    else if (t.dataset.lo) { if (Meta.setLoadoutSlot(+t.dataset.lo, gun)) { Meta.gunSeen(gun); sound('S_Fit'); } else sound('S_Deny'); }
     else if (t.dataset.gun) { gun = t.dataset.gun; skTry = null; if (t.dataset.cls) mcls = t.dataset.cls; sound('S_UIMove'); }
     else if (t.dataset.xpb) { const to = { gun }, L0 = to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls); if (Meta.useXpBall(+t.dataset.xpb, to)) { const up = (to.gun ? Meta.gunLevel(gun) : Meta.clsLevel(mcls)) > L0; sound(up ? 'S_LevelUp' : 'S_Upgrade'); flashXp = up ? 'up' : 'on'; } else sound('S_Deny'); }
     else if (t.dataset.sel) { const again = msel === t.dataset.sel && e.detail >= 2; msel = t.dataset.sel; if (again && t.classList.contains('jr')) { const id = msel, ok = KEY_MODS.some((m) => m.id === id) ? Meta.setKey(gun, id) : gun === '@spells' ? Meta.toggleSpellMod(mcls, id) : Meta.toggleMod(gun, id); sound(ok ? 'S_UISelect' : 'S_Deny'); } else sound('S_UIMove'); }

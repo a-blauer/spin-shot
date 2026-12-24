@@ -136,6 +136,18 @@ export class Projectiles {
     } else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
     this.scene.remove(P.group);
   }
+  // (NOTES 443) the Buzzsaw's special: each bounce, off a wall, the floor or a creature, adds the same share of what the blade left the gun with
+  keener(P) { P.nb = (P.nb || 0) + 1; const q = P.sx && P.sx.sig && P.sx.sig.bounceGain; if (!q) return; if (P.dmg0 === undefined) P.dmg0 = P.damage; P.damage = P.dmg0 * (1 + q * P.nb); }
+  // off a creature: on to the nearest other one it can see, or back off the one it hit
+  carom(P, E, at) {
+    const G = this.game, sp = P.vel.length(), from = at.clone(); let best = null, bd = 1900; (P.cut || (P.cut = new Set())).add(E);   // one it has not cut yet before one it has
+    for (const O of G.enemies) { if (O === E || O === P.last || O.dead || O.burrowed || O.emerge > 0.2) continue; const d0 = O.pos.distanceTo(at), d = d0 * (P.cut && P.cut.has(O) ? 2 : 1); if (d0 < 950 && d < bd && G.phys.lineOfSight(at, O.pos)) { bd = d; best = O; } }
+    if (!best && P.last && !P.last.dead && !P.last.burrowed && P.last !== E && P.last.pos.distanceTo(at) < 950) best = P.last;   // two of them: to and fro
+    if (best) P.vel.copy(best.pos).sub(at).setLength(sp);
+    else { const n = V3(at.x - E.pos.x, 0, at.z - E.pos.z); if (n.lengthSq() < 1) n.copy(P.vel).negate().setY(0); n.normalize(); const k = P.vel.dot(n); if (k < 0) P.vel.addScaledVector(n, -2 * k); P.vel.y = Math.max(P.vel.y, sp * 0.1); P.vel.setLength(sp); }
+    P.last = E; P.hit.clear(); P.hit.add(E); P.pos.copy(from); this.keener(P);
+    G.fx.sparks(at, P.vel.clone().normalize(), [1, 0.9, 0.66], 5); G.audio.playAt('S_Ricochet', at, 0.5, 1 + 0.06 * P.nb);
+  }
   update(dt) {
     const G = this.game, player = G.player;
     for (const P of this.list) {
@@ -175,12 +187,13 @@ export class Projectiles {
         if (!P.ghost && !P.ruled && len > 0 && G.descent && G.descent.rule && G.descent.rule.shot(start, dir, wall ? wall.distance : len, P.damage)) P.ruled = true;   // (NOTES 377) once a round, however long it flies
         if (best && (!wall || bestT <= wall.distance)) {
           const at = start.clone().addScaledVector(dir, bestT);
-          if (P.ghost) { if (P.pierce > 0 || P.kind === 'Saw') { P.hit.add(best); G.fx.sparks(at, dir.clone().negate(), P.color, 3); P.pos.copy(end); moved = true; } else { this.detonate(P, at); continue; } } else {
+          if (P.ghost) { if (P.kind === 'Saw') { if (P.nb > 8) { this.detonate(P, at); continue; } this.carom(P, best, at); moved = true; } else if (P.pierce > 0) { P.hit.add(best); G.fx.sparks(at, dir.clone().negate(), P.color, 3); P.pos.copy(end); moved = true; } else { this.detonate(P, at); continue; } } else {
           player.handleProjectileHit(P, best, at);
           P.hit.add(best);
           const hr = PS && PS.pHit ? PS.pHit(player, P, best, at) : undefined;
           if (P.done) continue;
           if (hr === true) { P.pos.copy(at); moved = true; }
+          else if (P.carom && P.pierce > 0) { P.pierce--; this.carom(P, best, at); moved = true; }   // (NOTES 443) a saw blade bounces off what it cuts
           else if ((P.kind === 'Grenade' && P.fuse > 0) || P.contact) { this.detonate(P, at); continue; }
           else if (P.pierce > 0) { P.pierce--; P.pos.copy(end); moved = true; } else { this.detonate(P, at); continue; }
           }
@@ -195,7 +208,7 @@ export class Projectiles {
             const n = wall.normal;
             P.vel.addScaledVector(n, -2 * P.vel.dot(n)).multiplyScalar(P.bounceDamp);
             P.pos.copy(wall.point).addScaledVector(n, P.radius + 2);
-            if (P.kind === 'Saw') { G.fx.sparks(wall.point, n, [1, 0.9, 0.66], 5); P.hit.clear(); if (P.sx && P.sx.sig && P.sx.sig.bounceGain) P.damage *= 1 + P.sx.sig.bounceGain; G.audio.playAt('S_Ricochet', wall.point, 0.6); }
+            if (P.kind === 'Saw') { G.fx.sparks(wall.point, n, [1, 0.9, 0.66], 5); P.hit.clear(); this.keener(P); G.audio.playAt('S_Ricochet', wall.point, 0.6, 1 + 0.06 * (P.nb || 0)); }
             else G.audio.playAt('S_HitWall', wall.point, 0.4, 1.4);
           } else if (PS && PS.pWall && PS.pWall(player, P, wall) === true) { if (P.done) continue; }
           else { this.detonate(P, wall.point.clone().addScaledVector(wall.normal, 5)); continue; }

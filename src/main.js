@@ -118,7 +118,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 // ------------------------------------------------------------------ input
 const keys = new Set();
 let qDownAt = 0, qFired = false; const Q_HOLD = 200;   // ms Q must be held for the empowered melee
-const edges = { quick: 0, mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+const edges = { quick: 0, mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
 let mouseL = false, mouseR = false, lookX = 0, lookY = 0;
 let settings = {};
 try { settings = JSON.parse(localStorage.getItem('dmh-settings') || '{}') || {}; } catch (e) { settings = {}; }
@@ -182,15 +182,16 @@ addEventListener('mousedown', (e) => {
   if (!TEST && !TOUCH && !lockFailed && !document.pointerLockElement) { requestLock(); return; }   // this click takes the mouse back; it does not fire
   if (e.button === 0) { mouseL = true; edges.firePressed = 1; }
   if (e.button === 2) mouseR = true;
-  if (e.button === 1) { edges.ping = 1; e.preventDefault(); }
+  if (e.button === 1) { e.preventDefault(); wheelDown = performance.now(); const P = game && game.player, S = P && P.maxSlots > 2 && P.weapons[2]; if (S && S.def >= 0) edges.gun3 = 1; else edges.ping = 1; }   // (NOTES 443) the wheel clicked: your third gun, if you carry three (G pings)
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) mouseL = false; if (e.button === 2) mouseR = false; });
 addEventListener('mousemove', (e) => {
   if (mode !== 'play' || TOUCH || (!document.pointerLockElement && !TEST && !lockFailed)) return;
   lookX += e.movementX || 0; lookY += e.movementY || 0;
 });
+let wheelDown = -1e4;   // pressing the wheel often turns it a notch: that does not count
 addEventListener('wheel', (e) => { if (mode !== 'play') return; if (e.ctrlKey || e.metaKey) e.preventDefault();   // sliding (Ctrl) while switching guns must not zoom the page
-  if (e.deltaY > 0) edges.gun2 = 1; else if (e.deltaY < 0) edges.gun1 = 1; }, { passive: false });   // (NOTES 393) up: your first gun, down: your second
+  if (performance.now() - wheelDown < 180) return; if (e.deltaY > 0) edges.gun2 = 1; else if (e.deltaY < 0) edges.gun1 = 1; }, { passive: false });   // (NOTES 393) up: your first gun, down: your second
 
 function readInput() {
   if (qDownAt && !qFired && keys.has('KeyQ') && performance.now() - qDownAt >= Q_HOLD) { edges.melee = 1; qFired = true; }
@@ -203,7 +204,7 @@ function readInput() {
     lookX: lookX * sens(), lookY: lookY * sens(),
     jump: edges.jump, slide: edges.slide, slideUp: edges.slideUp, dash: edges.dash, grapple: edges.grapple, reload: edges.reload,
     useHeld: keys.has('KeyF'), ping: edges.ping,
-    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, quick: edges.quick, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, gun1: edges.gun1, gun2: edges.gun2, firePressed: edges.firePressed, choice: edges.choice.slice(),
+    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, quick: edges.quick, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, gun1: edges.gun1, gun2: edges.gun2, gun3: edges.gun3, firePressed: edges.firePressed, choice: edges.choice.slice(),
   };
   if (window.__dmhInput) Object.assign(In, window.__dmhInput(In) || {});
   lookX = lookY = 0;
@@ -1108,7 +1109,7 @@ function renderLobby() {
       const shut = SLOT_AT.slice(open, capS);   // the slots still shut, as one line
       if (shut.length) socks.push(`<div class="lbsock shut">${ukLock('#8a7a60')}<div><b>${shut.length} more slot${shut.length > 1 ? 's' : ''}</b><span>Open at gun level ${shut.join(shut.length > 2 ? ', ' : ' and ').replace(/, (\d+)$/, ' and $1')}</span></div></div>`);
       const more = [K ? `<span class="lbx key">Keystone: ${esc2((modOf(K) || {}).name || K)}</span>` : lv >= KEY_AT ? '<span class="lbx dim">No keystone fitted</span>' : '', W.legend ? '<span class="lbx leg">Legendary</span>' : '', Meta.gunEvolved(nm) ? '<span class="lbx evo">Evolved</span>' : ''].filter(Boolean).join('');
-      return `<div class="lbslot ${fixed ? 'fixed' : i === gunSlotSel ? 'on' : ''}" ${fixed ? '' : `data-slot="${i}"`} style="--rc:${RARITY_HEX[W.rarity] || '#c9bba9'}"><div class="lbsh"><em>${fixed ? 'The sniper brings it' : `Slot ${i + 1}${cap > 1 && i === gunSlotSel ? '  -  your next pick goes here' : ''}`}</em>${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}<div><b>${esc2(nm)}</b><span>Level ${lv} / 30   +${Math.round(gunDamage(lv) * 100)}% damage</span><span>${fit.length + nh} of ${open} mod slots used</span></div></div><div class="lbsocks">${socks.join('')}</div>${more ? `<div class="lbxs">${more}</div>` : ''}</div>`;
+      return `<div class="lbslot ${fixed ? 'fixed' : i === gunSlotSel ? 'on' : ''}" ${fixed ? '' : `data-slot="${i}"`} style="--rc:${RARITY_HEX[W.rarity] || '#c9bba9'}"><div class="lbsh"><em>${fixed ? 'The sniper brings it' : `Slot ${i + 1}${cap > 1 ? `, ${['scroll up', 'scroll down', 'click the wheel'][i] || ''}` : ''}${cap > 1 && i === gunSlotSel ? '  -  your next pick goes here' : ''}`}</em>${game ? `<img src="${modelThumb('gun', nm)}" alt="">` : ''}<div><b>${esc2(nm)}</b><span>Level ${lv} / 30   +${Math.round(gunDamage(lv) * 100)}% damage</span><span>${fit.length + nh} of ${open} mod slots used</span></div></div><div class="lbsocks">${socks.join('')}</div>${more ? `<div class="lbxs">${more}</div>` : ''}</div>`;
     };
     const slots = pick.map((nm, i) => slotCard(nm, i, false)).join('') + (cap === 1 ? slotCard('Intervention', 1, true) : '');
     const hint = own.length <= cap ? 'You are taking every gun you own.' : cap === 1 ? 'Click a gun to take it along with the Intervention.' : 'Click a gun to put it in the highlighted slot. Click a slot to choose which one to fill.';
@@ -1537,7 +1538,7 @@ function hubGo(kind) {
   if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
   if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockerRebuild(); locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += (sel.getBoundingClientRect().top - box.getBoundingClientRect().top) / UZ.z - box.clientHeight * 0.35; }); }   // open on the level that is next
-  else if (kind === 'mods') modBench.show(() => { if (game) game.player.recompute(); });   // the Mutation Bench (mods_ui.js)
+  else if (kind === 'mods') { let was = Meta.loadout().join(); modBench.show(() => { if (game) game.player.recompute(); const now = Meta.loadout().join(); if (now !== was) { was = now; if (Net.role === 'client' && Net.ready) Net.setReady(false); } }); }   // the Mutation Bench (mods_ui.js)
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
   else vui.show(kind);
 }
@@ -1688,7 +1689,7 @@ window.__setMode = (m) => { if (TEST) mode = m; };
 window.__setHorde = (v) => setHorde(v);
 window.__readInput = () => (TEST ? readInput() : null);   // tests: what the keys held right now come to (the hold-Q check, NOTES 196)
 window.__sim = (n, inp = {}, dt = 1 / 60) => {
-  const base = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+  const base = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
   const t0 = performance.now();
   for (let i = 0; i < n; i++) {
     const In = Object.assign({}, base, typeof inp === 'function' ? inp(i) : inp);

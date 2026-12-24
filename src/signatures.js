@@ -293,9 +293,9 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ wonder weapons
   Buzzsaw: {
-    name: 'Rip Saw', short: 'Blades deal +30% after each wall bounce. Hits cause bleed.',
-    text: 'A blade deals +30% damage after each wall bounce. Each hit also bleeds for 40% more. The Bullet Bounce mod adds bounces.',
-    play: 'Best in small rooms. Fire into corners and along walls: the third bounce deals the most damage.', fav: ['Ricochet', 'Serrated', 'Piercing Tip'], aff: { Ricochet: 2 }, proc: { Bleed: 2 }, bounceGain: 0.3,
+    name: 'Rip Saw', short: 'Blades deal +30% after every bounce. Hits cause bleed.',
+    text: 'Blades bounce off everything: walls, floors and enemies. Every bounce adds 30% damage. Each hit also bleeds for 40% more. Bullet Bounce adds wall bounces, and Penetration adds enemies.',
+    play: 'Fire into a crowd. The blade jumps from one to the next and hits harder each time. Walls and floors count too.', fav: ['Ricochet', 'Serrated', 'Piercing Tip'], aff: { Ricochet: 2 }, proc: { Bleed: 2 }, bounceGain: 0.3,
     sawBounces: (p) => 2 * Math.round(Math.max(0, p.stat('Ricochet'))),
     post(p, E, C, g, h) { if (!h.killed) E.applyBleed(h.dealt * 0.4); },
   },

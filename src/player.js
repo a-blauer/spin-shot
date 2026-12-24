@@ -233,7 +233,7 @@ export class Player {
     if (this.jewel('swapReload')) { const S2 = this.weapons[i]; if (S2 && S2.def >= 0 && S2.ammo <= 0 && S2.reserve > 0) { const n = Math.min(S2.reserve, this.jewelRank('swapReload')); S2.ammo = n; S2.reserve -= n; } }   // (NOTES 218) Copper Band now: an empty gun comes up with one round, out of its reserve (it was a full reload)
     this.game.vm.setWeapon(this.weapons[i].def, Math.min(3, this.weapons[i].tier), true);
   }
-  // (NOTES 393) the wheel: up is your first gun, down your second, whichever is in your hands
+  // (NOTES 393, 443) the wheel: up is your first gun, down your second, a click your third (the Gunslinger's), whichever is in your hands
   pickGun(i) {
     if (this.dead || this.inMenu()) return; const S = this.weapons[i];
     if (!S || S.def < 0 || i >= this.maxSlots) return; if (this.wield) this.setWield(false); if (i !== this.active) this.switchTo(i);
@@ -516,7 +516,7 @@ export class Player {
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
     if (In.next) this.cycleWeapon(1);
     if (In.prev) this.cycleWeapon(-1);
-    if (In.gun1) this.pickGun(0); else if (In.gun2) this.pickGun(1);
+    if (In.gun1) this.pickGun(0); else if (In.gun2) this.pickGun(1); else if (In.gun3) this.pickGun(2);
     for (let i = 0; i < 4; i++) if (In.choice[i]) this.handleChoice(i);
     if (In.firePressed) this.fireConsumed = false;
     this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = In.fire && !this.wield && !this.chop;   // riding the gunship (NOTES 223): fire is its gun, not yours
@@ -2108,7 +2108,7 @@ export class Player {
       pierce: W.pierce + this.statRoll('Pierce') + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
     if (W.contact) { Object.assign(o, { kind: 'Apple', contact: true, gravity: 0.9, hand: 1, pierce: 0 }); o.vel.y += 190; }   // (NOTES 431) goes off on whatever it meets
     else if (kind === 'Grenade') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
-    else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
+    else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { carom: true, bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
     return this.game.projectiles.spawn(o);
   }
   damageMult(E) {
@@ -3434,7 +3434,7 @@ this.blastJump(to, s);
     if (n > 1) G.banner(`${sp.name.toUpperCase()}  -  FULL POWER`, [1, 0.82, 0.35], 2.4); else if (sp.rar >= 2) G.banner(sp.name.toUpperCase(), [1, 0.75, 0.3], 2);
     const where = sp.kind === 'passive' ? `${sp.name} is in slot ${key}. It goes off by itself` : `${sp.name} is on key ${key}`;
     this.toast(n > 1 ? `${sp.name} is at full power` : where + (gone && SPELL[gone] ? `, in place of ${SPELL[gone].name}` : ''), '#ffd36a');
-    if (n === 1 && G.tip) G.tip('spell_keys', 'Press 1 to 4 to cast your spells. The mouse wheel swaps guns.');
+    if (n === 1 && G.tip) G.tip('spell_keys', `Press 1 to 4 to cast your spells. ${this.maxSlots > 2 ? 'Scroll up for your first gun, down for your second, and click the wheel for your third.' : 'Scroll up for your first gun and down for your second.'}`);
     return true;
   }
   infHex() { const c = this.infColor(); return '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join(''); }
@@ -3463,7 +3463,7 @@ this.blastJump(to, s);
     if (n > 1) G.banner(`${sp.name.toUpperCase()}  -  FULL POWER`, [1, 0.82, 0.35], 2.4); else if (sp.rar >= 2) G.banner(sp.name.toUpperCase(), [1, 0.75, 0.3], 2);
     const where = sp.kind === 'passive' ? `${sp.name} is in slot ${key}. It goes off by itself` : `${sp.name} is on key ${key}`;
     this.toast(n > 1 ? `${sp.name} is at full power` : where + (gone && SPELL[gone] ? `, in place of ${SPELL[gone].name}` : ''), '#ffd36a');
-    if (n === 1 && G.tip) G.tip('spell_keys', 'Press 1 to 4 to cast your spells. The mouse wheel swaps guns.');
+    if (n === 1 && G.tip) G.tip('spell_keys', `Press 1 to 4 to cast your spells. ${this.maxSlots > 2 ? 'Scroll up for your first gun, down for your second, and click the wheel for your third.' : 'Scroll up for your first gun and down for your second.'}`);
     if (G.fx && I) G.fx.flash(I.pos.clone().add(V3(0, 60, 0)), [1, 0.85, 0.4], 160, 0.4, true);
     return true;
   }
