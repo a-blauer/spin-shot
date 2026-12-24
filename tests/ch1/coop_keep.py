@@ -58,10 +58,10 @@ async def main():
         async def both(n):
             for k in range(n): await A.evaluate('__sim(6)'); await B.evaluate('__sim(6)'); await B.wait_for_timeout(8)
         await both(14)
-        info="""(() => { const g=__dmh,F=g.descent.raid,q=(v)=>Math.round(v),L=(p)=>{const l=F.loc(p);return [q(l[0]),q(l[1]),q(p.y)];}; return JSON.stringify([g.net.role,'ph',F.ph,+F.t.toFixed(1),'act',F.act,F.mv.map(m=>m.k+m.t.toFixed(1)).join(' '),'B',q(F.B.x),q(F.B.y),+F.B.a.toFixed(2),'feet',F.feet.map(f=>[q(f.x),q(f.y),q(f.z)]).join(' '),'hands',F.arms.map(A=>A.w?L(A.w).join(','):'-').join(' '),'sacs',F.sacs.map(S=>(S.alive?1:0)+':'+(S.E?Math.round(S.E.health/S.E.maxHealth*100):-1)).join(' '),'shut',F.shut.join(''),'sty',F.sty,'club',F.club,'hp',g.boss?+(g.boss.health/g.boss.maxHealth).toFixed(3):null,'n',g.enemies.filter(e=>!e.dead).length,'cleared',g.descent.cleared]); })()"""
+        info="""(() => { const g=__dmh,F=g.descent.raid,q=(v)=>Math.round(v),L=(p)=>{const l=F.loc(p);return [q(l[0]),q(l[1]),q(p.y)];}; return JSON.stringify([g.net.role,'ph',F.ph,+F.t.toFixed(1),'act',F.act,F.mv.map(m=>m.k+m.t.toFixed(1)).join(' '),'B',q(F.B.x),q(F.B.y),+F.B.a.toFixed(2),'feet',F.feet.map(f=>[q(f.x),q(f.y),q(f.z)]).join(' '),'hands',F.arms.map(A=>A.w?L(A.w).join(','):'-').join(' '),'sacs',F.sacs.map(S=>(S.alive?1:0)+':'+(S.E?Math.round(S.E.health/S.E.maxHealth*100):-1)).join(' '),'sty',F.sty,'club',F.club,'hp',g.boss?+(g.boss.health/g.boss.maxHealth).toFixed(3):null,'n',g.enemies.filter(e=>!e.dead).length,'cleared',g.descent.cleared]); })()"""
         import json as _j
         seen={'n':0,'pos':[],'ang':[],'hand':[],'ph':0,'mv':0,'sty':0,'club':0,'moves':set(),'bad':[]}
-        q2="""(()=>{const F=__dmh.descent.raid,L=(p)=>{const l=F.loc(p);return [l[0],l[1],p.y];};return JSON.stringify([F.ph,F.t,F.mv.map(m=>[m.k,m.t]),F.B.x,F.B.y,F.B.a,F.arms.map(A=>A.w?L(A.w):null),F.sty,F.club?1:0,F.shut.join(''),__dmh.boss?__dmh.boss.health/__dmh.boss.maxHealth:null,__dmh.descent.cleared,F.sacs.map(S=>S.alive?1:0).join('')]);})()"""
+        q2="""(()=>{const F=__dmh.descent.raid,L=(p)=>{const l=F.loc(p);return [l[0],l[1],p.y];};return JSON.stringify([F.ph,F.t,F.mv.map(m=>[m.k,m.t]),F.B.x,F.B.y,F.B.a,F.arms.map(A=>A.w?L(A.w):null),F.sty,F.club?1:0,'',__dmh.boss?__dmh.boss.health/__dmh.boss.maxHealth:null,__dmh.descent.cleared,F.sacs.map(S=>S.alive?1:0).join('')]);})()"""
         async def say(t):
             a=_j.loads(await A.evaluate(q2)); b=_j.loads(await B.evaluate(q2)); seen['n']+=1; d=((a[3]-b[3])**2+(a[4]-b[4])**2)**.5; seen['pos'].append(round(d)); seen['ang'].append(round(abs((a[5]-b[5]+3.14159)%6.28318-3.14159),2)); 
             for m in a[2]+b[2]: seen['moves'].add(m[0])
@@ -78,7 +78,7 @@ async def main():
             for q in range(3): await A.evaluate('(()=>{const P=__dmh.player;P.health=P.maxHealth;__sim(10);})()'); await B.evaluate('(()=>{const P=__dmh.player;P.health=P.maxHealth;__sim(10);})()'); await B.wait_for_timeout(25)
             # both walk about; the guest does the shooting: sacs when they swell, the heart when it is open
             await A.evaluate("(k)=>{const g=__dmh,P=g.player,F=g.descent.raid,a=k*0.13;const w=F.w(Math.cos(a)*1900,Math.sin(a)*1900,95);P.pos.copy(w);}",k)
-            await B.evaluate("(k)=>{const g=__dmh,P=g.player,F=g.descent.raid,a=k*0.13+2.2;const w=F.w(Math.cos(a)*2100,Math.sin(a)*2100,95);P.pos.copy(w);const d=P.forward();for(const S of F.sacs)if(S.alive&&S.E&&!S.E.dead&&S.open)S.E.takeHit(S.E.maxHealth*0.34,S.E.pos,d,false);const b=g.boss;if(b&&!b.dead&&k>12)b.takeHit(b.maxHealth*(F.open()?0.012:0.0035),b.pos,d,false);}",k)
+            await B.evaluate("(k)=>{const g=__dmh,P=g.player,F=g.descent.raid,a=k*0.13+2.2;const w=F.w(Math.cos(a)*2100,Math.sin(a)*2100,95);P.pos.copy(w);const d=P.forward();const b=g.boss;if(b&&!b.dead&&k>12){const h0=b.health;b.takeHit(b.maxHealth*0.0045,b.pos,d,k%2===0);}}",k)
             if k in (14,80): await A.evaluate('(q)=>{const b=__dmh.boss;if(b&&!b.dead)b.health=Math.min(b.health,b.maxHealth*q);}',0.68 if k==14 else 0.32)
             if k%2==0: await say(k)
         await say('end')

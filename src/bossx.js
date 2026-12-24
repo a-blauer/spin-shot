@@ -236,7 +236,7 @@ export function attackX(E, name, dt, C) {
       const off = E.pos.clone().sub(Rm.c); off.y = 0;
       if (E.bossT > 1.5 || (E.bossT > 0.25 && off.length() > Rm.r && off.dot(E.chargeDir) > 0)) {
         E.spinN++; E.bossT = 0; G.shakeAt(E.pos, 500); G.fx.dust(E.feet(), lin(0.4, 0.5, 0.55), 220); G.audio.playAt('S_Stomp', E.pos, 1, 1);
-        if (E.spinN >= (E.enraged ? 4 : 3)) { E.exposedT = 2.4; E.puppet.setTint([1.25, 1.15, 0.6]); done(); } else E.chargeDir = flat(Pl.clone().sub(E.pos));
+        if (E.spinN >= (E.enraged ? 4 : 3)) done(); else E.chargeDir = flat(Pl.clone().sub(E.pos));
       }
       return true; }
     case 'Erupt': {   // the great worm: down into the floor, and the ground churns toward you as it comes; where it stops

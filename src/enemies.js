@@ -148,6 +148,7 @@ export class Enemy {
   headY() { const feet = this.pos.y - this.feetOffset, H = this.hitH || this.half * 2; return feet + H * (['Crawler', 'Leaper', 'Burrower'].includes(this.ai) ? 0.55 : this.ai === 'Flyer' ? 0.5 : this.puppet && this.puppet.headFrac ? this.puppet.headFrac : 0.74); }   // the head is the top quarter of what is drawn
   // a headshot: on a sculpted body, a hit that landed on its Head part (rayEnemy records it); otherwise above headY
   headAt(at) {
+    if (this.weakK) return this.rayRole === 'Head' && Math.abs(at.y - this.rayY) < 3;   // (NOTES 461) a Behemoth's weak place is where its fight says, and nowhere else
     if (this.rayRole != null && Math.abs(at.y - this.rayY) < 3) { if (this.rayRole === 'Head') return true; if (this.puppet && this.puppet.parts.some((p) => p.role === 'Head')) return false; }
     return at.y > this.headY();
   }
@@ -881,7 +882,7 @@ export class Enemy {
     if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
     const role = this.isBoss && this.boss.own ? this._role || (at && this.rayRole != null && Math.abs(at.y - this.rayY) < 3 ? this.rayRole : null) : null;
     if (this.remote) return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl, role);
-    if (this.armorK != null && amount < 1e8) amount *= this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
+    if (this.armorK != null && amount < 1e8) amount *= headshot && this.weakK ? this.weakK : this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
     if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHE IS DOWN', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
     if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);
@@ -1118,11 +1119,7 @@ export class Enemy {
             P.receiveDamage(this.attackDamage * 1.4, this, true);
             P.applyKnockback(this.chargeDir.clone().multiplyScalar(1300).add(new THREE.Vector3(0, 500, 0)));
           }
-          if (this.bossT > 1.3) {
-            if (!this.leapHit) { this.exposedT = this.boss.mech === 'front' ? 4 : 2.4; this.puppet.setTint([1.25, 1.15, 0.6]); G.hud.floater(Me.clone().add(new THREE.Vector3(0, this.half * 0.7, 0)), 'WINDED', [1, 0.9, 0.3], 1.6); }
-            else if (this.enraged && !this.chargedTwice) { this.chargedTwice = true; this.bossStep = 0; this.bossT = 0.35; this.leapHit = false; break; }   // enraged: straight into a second one
-            done(); this.leapHit = false; this.chargedTwice = false;
-          }
+          if (this.bossT > 1.1) { this.leapHit = false; if (Pl.distanceTo(Me) < 1000) { this.windup = 0; this.startBossAttack(ATTACKS.indexOf('Sweep')); } else done(); }   // (NOTES 461) no boss is left reeling by its own charge: it goes straight into a swing
         }
         break;
       case 'Slam':
@@ -1178,7 +1175,6 @@ export class Enemy {
           G.fx.dust(feet, lin(0.3, 0.2, 0.15), 250);
           G.audio.playAt('S_Stomp', Me, 1.2, 0.7);
           G.shakeAt(Me, 700);
-          this.exposedT = 1.1;
           done();
         } else if (this.bossT > 3) done();
         break;
@@ -1239,7 +1235,7 @@ export class Enemy {
           this.hooked = along > 60 && along < 1880 && perp < 135 && Math.abs(rel.y) < 420;
           if (this.hooked) { P.applyKnockback(this.chargeDir.clone().multiplyScalar(-Math.min(2600, 700 + along * 1.25)).add(new THREE.Vector3(0, 380, 0))); G.hud.floater(Pl.clone().add(new THREE.Vector3(0, 60, 0)), 'HOOKED', [0.8, 0.85, 1], 1.5); G.audio.playAt('S_Chain', Pl, 1, 1.2); }
         } else if (this.bossStep === 2 && this.bossT > 1.15) {
-          if (this.hooked) { this.hooked = false; this.startBossAttack(ATTACKS.indexOf('Sweep')); } else { this.exposedT = 1.2; done(); }
+          if (this.hooked) { this.hooked = false; this.startBossAttack(ATTACKS.indexOf('Sweep')); } else done();
         }
         break;
       }
@@ -1291,7 +1287,7 @@ export class Enemy {
           if (this.bossT > 0.9) { this.bossStep = 1; this.bossT = 0; this.windup = 0; }
         } else {
           this.moveToward(this.chargeDir, 1); this.bossMoveOverride = 2300;
-          if (this.bossT > 0.8) { this.exposedT = 1.0; done(); }
+          if (this.bossT > 0.8) done();
         }
         break;
       default: if (!attackX(this, ATTACKS[this.bossAttack], dt, { Pl, To, dist, feet, done })) done();

@@ -23,7 +23,7 @@ async def main():
         pg = await b.new_page(viewport={'width': 160, 'height': 90}); pg.set_default_timeout(1200000)
         pg.on('pageerror', lambda e: print('[pageerror]', e, (e.stack or '')[:600], flush=True)); pg.on('console', lambda m: print('[err]', m.text[:700], flush=True) if m.type == 'error' and '404' not in m.text and 'ERR_' not in m.text else None)
         await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__Meta', timeout=60000)
-        await pg.evaluate(BOT)
+        await pg.evaluate(BOT); await pg.evaluate('(m)=>{window.__mouth=m}', float(os.environ.get('MOUTH','0')))
         r = await pg.evaluate(JS, [KEY, SECS, GL]); print(json.dumps(r), flush=True)
         await b.close()
     s.shutdown()

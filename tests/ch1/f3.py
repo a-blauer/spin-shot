@@ -1,7 +1,8 @@
-import json; from mk import *
-c=lambda a,d=560,h=240,ty=290:"CAM(%s,%s,%s,%s);"%(a,d,h,ty)
-A=film([('KingCrown',[0.34,0.7,0.9],c(-0.5),1),('KingWhirl',[0.55,1.2],c(0.3),1),('KingStrike',[0.68,0.99],c(0.9),1),('KingLights',[0.9],c(0.2,620,240,380),2),('KingCall',[0.44,1.6],c(0.4),1),('KingSwing',[0.4,0.74],c(0.0,620),1)])
-st=lambda n,t,cam:"B.bossAttack=-1;B.act=null;B.sv={};B.%s;for(let i=0;i<%d;i++){pin();B.bossTimer=9;__sim(1,{},1/60);}%s"%(n,int(t*60),cam)
-A+= [st("exposedT=5",1,c(0.5)),st("exposedT=0;B.phaseT=1.6",0.8,c(0.3,640,240,340)),]
-A+=["B.phaseT=0;B.exposedT=0;HOME[1]=7250;B.pos.set(A.c[0],A.terrain.H(A.c[0],A.c[1]+7250)+B.half,A.c[1]+7250);B.puppet.yaw3=Math.PI;B.enterT=3.6;B.bossTimer=9;for(let i=0;i<40;i++){pin();__sim(1,{},1/60);}"+c(0.4,760)]+["for(let i=0;i<%d;i++){pin();__sim(1,{},1/60);}"%n+c(0.4,760) for n in (45,30,20,20,20)]
-json.dump(A,open('f3.json','w'))
+import json; from kbm import *
+c=lambda a,d,h,ty: "CAM(%s,%s,%s,%s);"%(a,d,h,ty)
+S=go([UP, "PL(300,2000);{const p=R.loc(P.pos).map(Math.round);R.mv=[];R.cast('m_fist',[1,p[0]+300,p[1],0.75]);ADV(0.62);R.cast('m_fist',[0,p[0]-300,p[1],0.75]);ADV(0.55);}"+c(0.6,4300,600,1600),"ADV(0.62);"+c(0.6,4300,600,1600),"ADV(0.12);"+c(0.6,4300,600,1600),"ADV(0.3);"+c(0.6,4300,600,1600),
+ "READY();PL(200,1000);MV('m_stomp',[1,...R.loc(P.pos).map(Math.round),0.75]);ADV(1.1);"+c(0.6,3900,600,1600),"ADV(0.5);"+c(0.6,3900,600,1600),
+ "READY();PL(200,1300);MV('m_bite',R.loc(P.pos).map(Math.round));ADV(0.6);"+c(1.0,3900,600,1600),"ADV(0.3);"+c(1.0,3900,600,1600),
+ "READY();PL(200,1700);MV('m_sweep',[1]);ADV(1.45);"+c(0.3,4100,900,1400),
+ "READY();R.go(6);ADV(2.4);"+c(0.5,4300,700,1500),"ADV(2.4);"+c(0.5,4300,700,1500),"ADV(3.6);"+c(0.5,4300,700,1500)])
+json.dump(S,open('f3.json','w'))

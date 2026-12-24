@@ -163,20 +163,21 @@ const rot = (d, deg) => { const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R)
 // how far he could run along d before the ground stops or drops, and what it is that stops him
 const clearRun = (E, d, max) => { const y0 = E.feet().y, R = rule(E); let y = y0; for (let s = 150; s < max; s += 90) { const x = E.pos.x + d.x * s, z = E.pos.z + d.z * s, g = gy(E, x, z); if (R && R.wallAt && R.wallAt(x, z)) return [s, 'wall']; if (g - y > 150) return [s, 'wall']; if (y - g > 170) return [s - 60, 'edge']; y = g; } return [max, '']; };
 export const STAG_MOVES = {
-  // he paws the ground twice, and then he comes: straight, and a long way. Into a wall, or into honey, and that is him for a while
+  // he paws the ground, and then he comes: straight, and a long way; and he is on you again as soon as he has turned (NOTES 461: nothing holds him)
   StagCharge(E, dt, C, S) {
     const T = E.bossT, G = E.game, W = S.n ? 0.62 : 0.92, FAST = 2300, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st;
     if (!S.go) {
       E.stop(); E.act = { n: 'charge0', t: t + (0.92 - W) }; if (t < W - 0.34 || !S.d) { S.d = flat(C.To); aim(E, S.d, 4000); if (!S.snort) { S.snort = true; G.audio.playAt('S_Groan1', E.pos, 1, 1.15); } } else if (!S.mk) { S.mk = true; [S.len, S.why] = clearRun(E, S.d, 3000); const n = Math.max(2, Math.floor((S.len - 180) / 250)); for (let i = 0; i < n; i++) blow(E, E.pos.clone().addScaledVector(S.d, 280 + i * 250), 200, 0.34 + i * 0.1, 0, AMBER); G.audio.playAt('S_Chain', E.pos, 0.8, 0.5); }
       if (t > W) { S.go = T; S.gone = 0; S.who = new Set(); G.audio.playAt('S_Dash', E.pos, 1.3, 0.5); G.audio.playAt('S_StagRoar', E.pos, 0.8, 1.15); } return;
     }
-    const q = T - S.go, R = rule(E); if (!S.end) {
+    const q = T - S.go; if (!S.end) {
       E.act = { n: 'run', t: q }; aim(E, S.d, 4000); const v = FAST * clamp(0.4 + q / 0.2, 0, 1), s = v * dt; S.gone += s; const x = E.pos.x + S.d.x * s, z = E.pos.z + S.d.z * s; carry(E, x, z); E.airUp = true; if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.11; G.fx.dust(E.feet().addScaledVector(S.d, -120), [0.52, 0.4, 0.28], 210); G.audio.playAt('S_Stomp', E.pos, 0.8, 1.2); G.shakeAt(E.pos, 260); }
       for (const P of near(E)) { if (S.who.has(P)) continue; const dx = P.pos.x - x, dz = P.pos.z - z, f = dx * S.d.x + dz * S.d.z, r = dx * S.d.z - dz * S.d.x; if (f > -240 && f < 470 && Math.abs(r) < 215 && P.pos.y - 90 < E.feet().y + 300 && P.pos.y + 90 > E.feet().y - 60) { S.who.add(P); P.receiveDamage(E.attackDamage * 1.1, E, true); if (P.applyKnockback) P.applyKnockback(V3(S.d.x * 520 + S.d.z * Math.sign(r || 1) * 640, 640, S.d.z * 520 - S.d.x * Math.sign(r || 1) * 640)); G.audio.playAt('S_Slam', P.pos, 1, 0.8); } }
-      if (R && R.stuckIn && R.stuckIn(E.pos)) { S.end = T; S.mud = true; } else if (S.gone >= S.len - 330 && S.why === 'wall') { S.end = T; S.wall = true; } else if (S.gone >= S.len - 200) S.end = T; return;
+      if (S.gone >= S.len - (S.why === 'wall' ? 330 : 200)) { S.end = T; S.wall = S.why === 'wall'; } return;
     }
-    if (S.mud || S.wall) { setDown(E); aim(E, S.d); E.exposedT = S.mud ? 3.9 : 3.4; say(E, S.mud ? 'STUCK IN THE HONEY' : 'HIS ANTLERS ARE STUCK'); G.audio.playAt(S.mud ? 'S_Splat' : 'S_HitWall', E.pos, 1.4, 0.55); G.shakeAt(E.pos, 900); if (R && R.stagHit) R.stagHit(E, S.d, S.mud); C.done(); return; }
-    const z = T - S.end; E.act = { n: 'skid', t: z }; if (z < 0.3) carry(E, E.pos.x + S.d.x * 900 * (0.3 - z) * dt / 0.3, E.pos.z + S.d.z * 900 * (0.3 - z) * dt / 0.3); else setDown(E); if (S.n < ph - 1 && z > 0.42) { S.n++; S.st = T; S.go = S.mk = S.d = S.snort = null; S.end = 0; return; } if (z > 0.72) C.done();
+    // off the wall, or round on his heels, and straight into the next thing
+    const z = T - S.end; E.act = { n: 'skid', t: z }; if (!S.bump) { S.bump = true; if (S.wall) { G.audio.playAt('S_HitWall', E.pos, 1.1, 0.6); G.shakeAt(E.pos, 600); G.fx.dust(E.feet().addScaledVector(S.d, 300), [0.52, 0.4, 0.28], 300); } } if (z < 0.3) { const v = S.wall ? -420 : 900; carry(E, E.pos.x + S.d.x * v * (0.3 - z) * dt / 0.3, E.pos.z + S.d.z * v * (0.3 - z) * dt / 0.3); } else setDown(E);
+    if (z > 0.36) { const r = Math.hypot(C.To.x, C.To.z), f = facing(E), w = flat(C.To), behind = f.x * w.x + f.z * w.z < -0.2; E.ownNext = r < 760 ? (behind ? 'StagKick' : 'StagSweep') : r < 1500 ? 'StagStomp' : 'StagBound'; E.bossTimer = 0.05; C.done(); }
   },
   // his antlers, across the front of him and back
   StagSweep(E, dt, C, S) {
@@ -198,7 +199,7 @@ export const STAG_MOVES = {
     const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st, land = LEAP_UP + LEAP_T, Q = actor(E); E.act = { n: 'bound', t };
     if (!S.on) { const d = flat(C.To); aim(E, d); if (t > LEAP_UP - 0.12) { S.on = true; const L = near(E), P = L[S.n % Math.max(1, L.length)] || G.player, v = P.vel || V3(), to = V3(P.pos.x + v.x * 0.55 - E.pos.x, 0, P.pos.z + v.z * 0.55 - E.pos.z), l = to.length(); if (l > 3600) to.multiplyScalar(3600 / l); const q = stand(E, V3(E.pos.x + to.x, 0, E.pos.z + to.z)); S.a = E.feet(); S.b = V3(q.x, gy(E, q.x, q.z), q.z); S.d = flat(V3(S.b.x - S.a.x + 0.01, 0, S.b.z - S.a.z)); aim(E, S.d, 4000); blow(E, S.b, 370, land - t, 1.15, AMBER); G.audio.playAt('S_Groan1', E.pos, 1, 1.05); } else { E.stop(); return; } }
     if (Q) Q.rise = LEAP_H + Math.max(0, S.b.y - S.a.y) * 0.14; E.act.r = Math.round(S.b.y - S.a.y); if (t > LEAP_UP && !S.up) { S.up = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.6); G.fx.dust(E.feet(), [0.52, 0.4, 0.28], 320); } const u = clamp((t - LEAP_UP) / LEAP_T, 0, 1); if (u > 0 && u < 1) { carry(E, lerp(S.a.x, S.b.x, u), lerp(S.a.z, S.b.z, u), lerp(S.a.y, S.b.y, u)); E.airUp = true; } else setDown(E);
-    if (u >= 1 && !S.hit) { S.hit = true; E.pos.y = S.b.y + E.half; const p = E.feet(); G.audio.playAt('S_Slam', p, 1.4, 0.5); G.shakeAt(p, 1000); G.fx.dust(p, [0.52, 0.4, 0.28], 420); if (rule(E) && rule(E).stuckIn && rule(E).stuckIn(p)) { E.exposedT = 3.4; say(E, 'STUCK IN THE HONEY'); if (rule(E).stagHit) rule(E).stagHit(E, S.d, true); C.done(); return; } }
+    if (u >= 1 && !S.hit) { S.hit = true; E.pos.y = S.b.y + E.half; const p = E.feet(); G.audio.playAt('S_Slam', p, 1.4, 0.5); G.shakeAt(p, 1000); G.fx.dust(p, [0.52, 0.4, 0.28], 420); }
     if (S.n < ph - 1 && t > land + 0.4) { S.n++; S.st = T - 0.04; S.on = S.up = S.hit = false; return; } if (t > land + 0.62) C.done();
   },
   // Bloom's: petals like knives, a whole gale of them, and he turns his head with you in it
@@ -216,12 +217,12 @@ export const STAG_MOVES = {
   StagGraft(E, dt, C, S) {
     const T = E.bossT, G = E.game, R = rule(E); E.stop(); E.act = { n: 'graft', t: T }; if (!R || !R.knotUp) { if (T > 1.2) C.done(); return; } if (!S.d) { S.d = flat(C.To); aim(E, S.d); blow(E, E.pos.clone().addScaledVector(S.d, 300), 300, 0.54, 1, AMBER); }
     if (!S.in && T > 0.54) { S.in = true; G.audio.playAt('S_Slam', E.pos, 1.3, 0.45); G.shakeAt(E.pos, 900); R.knotUp(E); say(E, 'HE IS GRAFTED TO THE FLOOR', PINK); } if (!S.in) return;
-    const n = R.knotsLeft(); if (T > 1.2 && n > 0) { E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.0065 * n * dt); E.graftT = G.time + 0.2; } if (T > 1.2 && n === 0) { E.exposedT = 4.6; say(E, 'CUT LOOSE'); G.audio.playAt('S_Gib', E.pos, 1.3, 0.6); C.done(); return; } if (T > 11) { R.knotDown(); C.done(); }
+    const n = R.knotsLeft(); if (T > 1.2 && n > 0) { E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.0065 * n * dt); E.graftT = G.time + 0.2; } if (T > 1.2 && n === 0) { say(E, 'CUT LOOSE'); G.audio.playAt('S_Gib', E.pos, 1.3, 0.6); C.done(); return; } if (T > 11) { R.knotDown(); C.done(); }
   },
 };
 export function stagPick(E, dist, ph, kids, add) {
   const close = dist < 560, far = dist > 1300, f = facing(E), P = E.game.net.targetOf(E), d = P ? flat(P.pos.clone().sub(E.pos)) : f, back = f.x * d.x + f.z * d.z < -0.25, dy = P ? Math.abs(P.pos.y - 90 - E.feet().y) : 0; if (dy > 320) { add('StagBound', 5); add('StagTines', 1); return; } if (back && close) { add('StagKick', 6); add('StagBound', 1.4); return; }
-  add('StagSweep', close ? 3.4 : 0); add('StagStomp', close ? 2 : far ? 1 : 2.4); add('StagCharge', far ? 3.6 : close ? 0.6 : 2.6); add('StagBound', far ? 2.2 : 1.2); add('StagPetals', far ? 0.6 : close ? 1 : 2.4); add('StagTines', close ? 0.6 : 2.2);
+  add('StagSweep', close ? 3.4 : 0); add('StagStomp', close ? 2 : far ? 1 : 2.4); add('StagCharge', far ? 2.6 : close ? 0.3 : 1.8); add('StagBound', far ? 2.2 : 1.2); add('StagPetals', far ? 0.6 : close ? 1 : 2.4); add('StagTines', close ? 0.6 : 2.2);
 }
 // what of a hit he feels
 export function stagHit(E, dmg, dir, role) {

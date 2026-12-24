@@ -39,7 +39,7 @@ export const SIG = {
   Unblinking: ['GazeBeam', 'Stare'], Mantis: ['TripleDash', 'Harvest'], Toad: ['TongueFan', 'Bubbles'],
   BoneDragon: ['BreathSweep', 'Gust'], Titan: ['LogRoll', 'SeedPods'], Leviathan: ['TidalWall', 'Whirlpool'],
   Devourer: ['Inhale', 'Regurgitate'], Nameless: ['Rifts', 'Unmaking'],
-  Gatekeeper: ['GateRush', 'GateHeave'],   // (NOTES 448) the chapters' own: bossact.js
+  Gatekeeper: ['GateVault', 'GateHeave'],   // (NOTES 448) the chapters' own: bossact.js
   HollowKing: ['KingLights', 'KingDrop'],
   OldToad: ['ToadCroak', 'ToadSlide'],
   GraftStag: ['StagCharge', 'StagBound'],
@@ -81,7 +81,7 @@ export function sigAttack(E, name, dt, C) {
       if (!S.dir) { if (wind(0.8)) return true; S.dir = flat(To); S.n = 0; S.last = E.pos.clone(); S.st = 0; G.audio.playAt('S_BossRoar', E.pos, 1, 1.2); }
       E.moveToward(S.dir, 1); E.bossMoveOverride = 1500; E.windup = 0.3; S.st += dt;
       if (S.st > 0.12) { S.st = 0; mark(E, E.pos, 150, 0.5, 0.5, col); const moved = E.pos.distanceTo(S.last); S.last.copy(E.pos);
-        if (moved < 60 || !inRoom(R, E.pos.clone().addScaledVector(S.dir, 260))) { S.n++; G.shakeAt(E.pos, 600); G.audio.playAt('S_Stomp', E.pos, 1, 1.1); S.dir = flat(Pl.clone().sub(E.pos)); if (S.n > 2) { E.bossMoveOverride = 0; E.exposedT = 1.6; done(); } } }
+        if (moved < 60 || !inRoom(R, E.pos.clone().addScaledVector(S.dir, 260))) { S.n++; G.shakeAt(E.pos, 600); G.audio.playAt('S_Stomp', E.pos, 1, 1.1); S.dir = flat(Pl.clone().sub(E.pos)); if (S.n > 2) { E.bossMoveOverride = 0; done(); } } }
       if (T > 6) { E.bossMoveOverride = 0; done(); } return true; }
     case 'Splinters': {
       if (wind(0.7)) return true;
@@ -102,7 +102,7 @@ export function sigAttack(E, name, dt, C) {
       if (S.n === undefined) { S.n = 0; S.t = 0; }
       if (E.grounded && !E.launched && T > S.t) {
         if (S.n > 0) { mark(E, E.pos, 300, 0.05, 0.9, col, 5); G.shakeAt(E.pos, 500); G.audio.playAt('S_Stomp', E.pos, 1, 1.2); }
-        if (S.n >= 3) { E.exposedT = 1.4; done(); return true; }
+        if (S.n >= 3) { done(); return true; }
         S.n++; S.t = T + 0.35; const tgt = lead(P, 0.5), fl = 0.8, v = tgt.clone().sub(E.pos).divideScalar(fl); v.y = ((tgt.y - E.pos.y) + 0.5 * 2600 * fl * fl) / fl; E.launch(v); mark(E, tgt, 300, fl + 0.05, 0.1, col);
       }
       if (T > 7) done(); return true; }
@@ -209,7 +209,7 @@ export function sigAttack(E, name, dt, C) {
     case 'TripleDash': {
       if (S.n === undefined) { S.n = 0; S.to = null; }
       if (!S.to) { if (T < 0.35 + S.n * 0.05) { E.stop(); E.windup = 1; return true; } S.from = E.pos.clone(); S.to = P.pos.clone().addScaledVector(flat(P.pos.clone().sub(E.pos)), 300); E.dashT = 0; }
-      if (E.dashTo(S.to, dt)) { const d = S.to.clone().sub(S.from), L = d.length(); for (let r = 0; r < L; r += 170) mark(E, S.from.clone().addScaledVector(d.normalize(), r), 120, 0.35, 0.6, col); S.n++; S.to = null; E.bossT = 0; if (S.n >= 3) { E.exposedT = 1.2; done(); } }
+      if (E.dashTo(S.to, dt)) { const d = S.to.clone().sub(S.from), L = d.length(); for (let r = 0; r < L; r += 170) mark(E, S.from.clone().addScaledVector(d.normalize(), r), 120, 0.35, 0.6, col); S.n++; S.to = null; E.bossT = 0; if (S.n >= 3) done(); }
       return true; }
     case 'Harvest': {
       if (wind(0.6)) return true;

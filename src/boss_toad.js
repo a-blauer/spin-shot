@@ -204,7 +204,7 @@ export const TOAD_MOVES = {
   // three croaks, and the water is full of them. Put enough into that throat while it is up and it goes down the wrong way
   ToadCroak(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; E.act = { n: 'croak', t: T }; E.stop(); E.aimAt = null; if (!S.on) { S.on = true; S.h = E.health; S.k = 0; }
-    if (S.h - E.health > E.maxHealth * 0.085) { E.exposedT = 3.4; say(E, 'CHOKED'); G.audio.playAt('S_Gib', E.pos, 1.2, 0.6); C.done(); return; }
+    if (S.h - E.health > E.maxHealth * 0.085) { say(E, 'CHOKED'); G.audio.playAt('S_Gib', E.pos, 1.2, 0.6); C.done(); E.ownNext = 'ToadLeap'; E.bossTimer = 0.3; return; }
     if (S.k < 3 && T > S.k * 0.95 + 0.66) { S.k++; G.audio.playAt('S_BossRoar', E.pos, 1, 0.62 + 0.04 * S.k); G.audio.playAt('S_Tide', E.pos, 0.7, 0.6); G.shakeAt(E.pos, 520); const n = 2 + ph, R = rule(E), W = DATA_LEAPERS(G); for (let i = 0; i < n; i++) { const at = (R && R.spot && R.spot(650, 1700)) || G.findFreeLocationNear(E.pos, 500, 1200); if (!at) continue; const Q = G.spawnEnemy(W[(i + S.k) % W.length] ?? E.boss.minion, at.clone().add(V3(0, 90, 0)), false, -1, 1, 0.7, 0, false); if (Q) { Q.frenzyT = 5; if (R && R.born) R.born(Q); } } }
     if (T > 3.2) C.done();
   },
@@ -219,7 +219,7 @@ export const TOAD_MOVES = {
     const T = E.bossT, G = E.game; E.act = { n: 'kick', t: T }; E.stop(); if (!S.on) { S.on = true; S.d = facing(E).negate(); E.aimAt = E.pos.clone().addScaledVector(S.d, -3000); const g = nextGid(); blow(E, E.pos.clone().addScaledVector(S.d, 470), 270, 0.42, 1.1, AMBER, g, SPLASH); blow(E, E.pos.clone().addScaledVector(S.d, 800), 220, 0.46, 0.9, AMBER, g, SPLASH); }
     if (!S.hit && T > 0.36) { S.hit = true; G.audio.playAt('S_SwingBig', E.pos, 1.3, 0.8); G.shakeAt(E.pos, 420); } if (T > 1) C.done();
   },
-  // down on his belly and across the pool with you in front of him. If it carries him out over the edge, there is somebody down there
+  // down on his belly and across the pool with you in front of him. If it carries him out over the edge he comes straight back up out of it
   ToadSlide(E, dt, C, S) {
     const T = E.bossT, G = E.game, W = 0.8, FAST = 2250; if (!S.go) { E.stop(); E.act = { n: 'slide0', t: T }; if (T < W - 0.3 || !S.d) { S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 4000); } else if (!S.mk) { S.mk = true; for (let i = 0; i < 8; i++) blow(E, E.pos.clone().addScaledVector(S.d, 300 + i * 260), 215, 0.3 + i * 0.1, 0, AMBER); G.audio.playAt('S_Tide', E.pos, 1, 1.2); }
       if (T > W) { S.go = T; S.who = new Set(); S.from = E.pos.clone(); G.audio.playAt('S_Dash', E.pos, 1.3, 0.5); splash(E, E.pos, 2); } return; }
@@ -227,7 +227,7 @@ export const TOAD_MOVES = {
       E.act = { n: 'slide', t: q }; const v = FAST * clamp(0.35 + q / 0.14, 0, 1) * (q > 0.72 ? Math.max(0.25, 1 - (q - 0.72) / 0.4) : 1), x = E.pos.x + S.d.x * v * dt, z = E.pos.z + S.d.z * v * dt, deep = R && R.depth ? R.depth({ x, z }) > 150 : false; if (!R || !R.solidAt || !R.solidAt(x, z)) carry(E, x, z); else S.end = T; E.airUp = true; if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.07; splash(E, E.pos.clone().addScaledVector(S.d, 200), 1.1); }
       for (const P of near(E)) { if (S.who.has(P)) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, f = dx * S.d.x + dz * S.d.z, r = dx * S.d.z - dz * S.d.x; if (f > -260 && f < 420 && Math.abs(r) < 262 && P.pos.y - 90 < E.feet().y + 260) { S.who.add(P); P.receiveDamage(E.attackDamage * 1.05, E, true); if (P.applyKnockback) P.applyKnockback(V3(S.d.x * 620 + S.d.z * Math.sign(r || 1) * 760, 520, S.d.z * 620 - S.d.x * Math.sign(r || 1) * 760)); G.audio.playAt('S_Slam', P.pos, 1, 0.8); } }
       if (deep) { S.end = T; S.sunk = true; } else if (q > 1.1) S.end = T; return; }
-    setDown(E); if (S.sunk) { E.exposedT = 4.2; say(E, 'OUT OF HIS DEPTH'); E.ownNext = 'ToadLeap'; if (R && R.sunk) R.sunk(E); C.done(); return; } const z = T - S.end; E.act = { n: 'slide1', t: z }; if (z > 0.62) C.done();
+    setDown(E); const z = T - S.end; E.act = { n: 'slide1', t: z }; if (z > (S.sunk ? 0.3 : 0.5)) { E.ownNext = S.sunk || C.To.length() > 900 ? 'ToadLeap' : null; if (E.ownNext) E.bossTimer = 0.1; C.done(); }
   },
   // three of his own down his throat, and back out at you
   ToadGulp(E, dt, C, S) {
