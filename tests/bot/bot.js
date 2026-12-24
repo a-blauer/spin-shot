@@ -9,8 +9,10 @@
     skill: { turn: 900, noise: 0.6, react: 0.18 },   // deg/s flick, deg of aim noise, seconds to settle on a new target
   };
   B.reset();
+  // between fights a player goes where the marker on the screen says (NOTES 464)
+  B.follow = (g, P, f) => { const Ru = g.descent && g.descent.rule; if (window.__noFollow || !Ru || !Ru.mark || !B.pathTo) return false; if ((B.mkT = (B.mkT || 0) - 1) <= 0) { B.mkT = 20; let M = null; try { M = Ru.mark(); } catch (e) { M = null; } B.mk = M && M.pos ? (B.pathTo(g, M.pos, P.pos) || null) : null; } if (!B.mk) return false; const dx = B.mk.x - P.pos.x, dz = B.mk.z - P.pos.z, d = Math.hypot(dx, dz) || 1; f(dx / d, dz / d); return true; };
   const wrapDeg = (a) => { while (a > 180) a -= 360; while (a < -180) a += 360; return a; };
-  B.aimPt = (E) => { const f = E.pos.y - (E.feetOffset || 0), h = E.headY ? E.headY() : E.pos.y + 40; return { x: E.pos.x, y: f + (h - f) * (E.isBoss ? 0.6 : 0.78), z: E.pos.z }; };
+  B.aimPt = (E) => { const g_raid = () => window.__dmh.descent && window.__dmh.descent.raid, F0 = g_raid(); if (window.__mouth && F0 && F0.maw_ && E.weakK && F0.jw > 0.45 && Math.random() < window.__mouth) { const p = F0.head.localToWorld(E.pos.clone().set(0, -60, 545)); return { x: p.x, y: p.y, z: p.z }; } const f = E.pos.y - (E.feetOffset || 0), h = E.headY ? E.headY() : E.pos.y + 40; return { x: E.pos.x, y: f + (h - f) * (E.isBoss ? 0.6 : 0.78), z: E.pos.z }; };
   B.sees = (g, eye, E) => { const k = E.id || E; const c = B.losC.get(k); if (c && B.t - c[1] < 0.15) return c[0];
     const T = window.__THREE, p = B.aimPt(E); let v = true; try { v = g.phys.lineOfSight(new T.Vector3(eye.x, eye.y, eye.z), new T.Vector3(p.x, p.y, p.z)); } catch (e) { v = true; }
     B.losC.set(k, [v, B.t]); return v; };
@@ -35,7 +37,7 @@
       if (d < 900 * big) { near++; const w = big / Math.max(80, d) ** 2; thr.x -= dx * w; thr.z -= dz * w; }
       if (dE < 420) close++; if (dE < nearD) nearD = dE;
       if (d > 6000) continue; let sc = d * (E.isBoss ? 0.6 : 1) * (E.carrier ? 0.3 : E.squad ? 0.7 : 1) * (E.ai === 'Spitter' || E.ai === 'Screamer' || E.ai === 'Priest' || (E.__shotT && g.time - E.__shotT < 6) ? 0.55 : 1) * (B.tgt === E ? 0.7 : 1); if (sc >= bs) continue; if (!B.sees(g, eye, E)) continue; bs = sc; best = E; }
-    { const F = g.descent && g.descent.raid; if (F && F.sacs) { const S = F.sacs.filter((q) => q.alive && q.open && q.E && B.sees(g, eye, q.E)); if (S.length) best = S[0].E; else if (F.open && F.open() && g.boss && B.sees(g, eye, g.boss)) best = g.boss; } }
+    { const F = g.descent && g.descent.raid; if (F && F.sacs) { const S = F.sacs.filter((q) => q.alive && q.open && q.E && B.sees(g, eye, q.E)); if (S.length) best = S[0].E; else if (F.open && F.open() && g.boss && B.sees(g, eye, g.boss)) best = g.boss; else if (F.maw_ && g.boss && !g.boss.dead && bs > 900) best = g.boss; } }
     if (B.forceT && !B.forceT.dead && B.sees(g, eye, B.forceT)) best = B.forceT; B.forceT = null;
     if (best !== B.tgt) { B.tgt = best; B.tgtT = 0; B.errT = 0; } B.tgtT += dt;
     // aim
@@ -77,7 +79,9 @@
       const w = B.pathTo(g, C.pos, P.pos) || C.pos, dd = Math.hypot(w.x - P.pos.x, w.z - P.pos.z) || 1; mx = (w.x - P.pos.x) / dd; mz = (w.z - P.pos.z) / dd; }
     else if (best && B.ammoRun(g, P)) { const K = B.ammoRun(g, P), d = Math.hypot(K.pos.x - P.pos.x, K.pos.z - P.pos.z); mx = (K.pos.x - P.pos.x) / d; mz = (K.pos.z - P.pos.z) / d; }
     else if (best) { if ((B.strafeT -= dt) <= 0) { B.strafeT = 1.2 + Math.random() * 2; B.strafe = -B.strafe; } mx = rt.x * B.strafe; mz = rt.z * B.strafe;
-      const d = Math.hypot(best.pos.x - P.pos.x, best.pos.z - P.pos.z); if (d > 1500) { mx += (best.pos.x - P.pos.x) / d; mz += (best.pos.z - P.pos.z) / d; } }
+      const d = Math.hypot(best.pos.x - P.pos.x, best.pos.z - P.pos.z); if (d > 1500) { mx += (best.pos.x - P.pos.x) / d; mz += (best.pos.z - P.pos.z) / d; }
+      B.follow(g, P, (x, z) => { mx = mx * 0.55 + x; mz = mz * 0.55 + z; }); }
+    else if (B.follow(g, P, (x, z) => { mx = x; mz = z; })) { /* on to where the marker says */ }
     else { // pick-ups first, then the nearest enemy by the flow field (its path to us, walked backwards)
       const pk = (g.pickups && g.pickups.list || []).filter((K) => K.type !== 'Loot').map((K) => [K, Math.hypot(K.pos.x - P.pos.x, K.pos.z - P.pos.z)]).filter((a) => a[1] < 1500).sort((a, b) => a[1] - b[1])[0];
       let goal = pk ? pk[0].pos : null;

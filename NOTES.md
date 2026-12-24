@@ -3991,3 +3991,12 @@ Replaces Ranger's Ridge (key `oak`, `ch2_oak.js`, `props_oak.js`, `rules_oak.js`
 - **Trees** in the Sleeping Wood, Reedwick and on Highbough's hill are solid out to their roots, and so are the ones up the banks, which were not solid at all (`round(..., { foot })`: keeps feet off, lets shots by).
 - `hitPose` finds its bounds from each part's box: a third of the time it took.
 - Tests: `clip.py`, `reach.py`, `snag.py` (how much walking floor lies inside what is drawn), `enclip.py` (creatures and bosses), `ab.py` (the same first stretch of a level played by the bot, to compare builds).
+
+## 464. The Sleeping Wood: three times the room, and the oak sees to the bridge himself
+"The sleeping wood is a solid level, but lets make the oak walk over and make the bridge himself- remove the requirement to follow him to do it. The beginning of that level could be a bit larger though- its very small"
+- **The oak.** Once his briars have gone he gets up, walks to the gorge, puts a foot down on whoever stands thickest on the way (three times at most), climbs down and lifts the bridge, about half a minute in all, wherever the players are and whatever the count is. It had waited for the horde's share and stood about in between. The panel says what he is doing and how far he is with it (`bridgeK`); no marker sends anybody to him. `CUT` 0.26, 0.31, 0.67.
+- **Room** (`ch2_wood.js`, all of it laid out again). The first part was a lane with some 14 by 30 metres clear under the oak's back: 1191 squares of open floor, now 3203. Every part (the glade of bluebells, the dell, the ring of stones, the Moot) is some seventy metres across, was forty, with great trees, hollow logs and stump houses out in the middle ten metres and more apart. The bridge is 12 m wide (was 8). hx 4900, hy 11900.
+- Ferns and bluebells are head high only at the edges; out in the open you see over them.
+- After the gate, with most of them down, the panel says to go through it.
+- Checked: floats 0 of 1116; reach: nothing shut; 1.5 to 3.3M triangles, 240 to 1080 calls; two machines to the end; the bot clears it in 577 s (605 before).
+- The bot (tests/bot) now goes where the marker on the screen says between fights (`B.follow`; `__noFollow` turns it off).

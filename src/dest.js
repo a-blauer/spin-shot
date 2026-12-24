@@ -44,7 +44,7 @@ export const DEST_DEFS = [
   { key: 'kingsroad', region: 0, name: 'The King’s Road', hx: 4600, hy: 9000, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRoad,
     air: { sky: 0x5c8ccc, fog: 0xe8c890, fogStart: 3600, fogDensity: 0.000032, fogMax: 0.62, sun: [-0.62, -0.42, 0.44], lit: [1.12, 0.98, 0.8, 1.04], shadow: [0.46, 0.46, 0.66, 0.84], sprite: [1.04, 0.98, 0.9] } },
   // (NOTES 456) Chapter 2: the Wildwood
-  { key: 'wood', horde: 1.25, region: 1, name: 'The Sleeping Wood', hx: 4000, hy: 9200, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildWood,
+  { key: 'wood', horde: 1.25, region: 1, name: 'The Sleeping Wood', hx: 4900, hy: 11900, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildWood,
     air: { own: true, sky: 0x88b8c0, fog: 0x9cb878, fogStart: 1900, fogDensity: 0.00006, fogMax: 0.72, sun: [-0.6, 0.25, 0.5], lit: [1.16, 1.04, 0.78, 1.04], shadow: [0.36, 0.48, 0.46, 0.84], sprite: [1, 1, 0.9] } },
   { key: 'depot', region: 2, name: 'Cogsworth Depot', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildDepot,
     air: { sky: 0x8a96a8, fog: 0xb8a08a, fogStart: 1800, fogDensity: 0.00009, fogMax: 0.82, sun: [-0.4, 0.3, 0.55], lit: [1.06, 0.98, 0.86, 1.02], shadow: [0.46, 0.42, 0.52, 0.82], sprite: [1.02, 0.96, 0.9] } },
