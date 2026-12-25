@@ -150,6 +150,18 @@ const CSS = `
 #mb .tag.unk b { color: #b7976d; font-size: 16px; }
 #mb .tag.unk p { font-size: 13px; color: #ab8054; }
 #mb .note { font-size: 14px; color: #b8a888; margin: 10px 2px 4px; line-height: 1.4; }
+/* (NOTES 471) dragging mods */
+#mb .bn .fchips em { font: 800 14px "Nunito", sans-serif; font-style: normal; color: #e2cd9c; text-shadow: 0 2px 4px #000; margin-left: 4px; }
+.mb-drag { position: fixed; z-index: 99999; pointer-events: none; width: 82px; height: 82px; margin: -72px 0 0 -64px; display: grid; place-items: center; background: url(ui/gk/tok_open.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 14px 9px rgba(0,0,0,.5)); transform: rotate(-6deg); } .mb-drag.ky { background-image: url(ui/gk/tok_beh.webp); } .mb-drag > * { width: 54px; height: 54px; }
+body.mb-dragging, body.mb-dragging * { cursor: grabbing !important; } #mb .bn { user-select: none; } #mb .bn .jr[data-sel] { touch-action: pan-y; } #mb .bn .jr[data-sel]:hover, #mb .bsk.full[data-sk]:hover { cursor: grab; } #mb .bsk.full[data-sk] { touch-action: none; }
+#mb .bn .jr.mb-from .gl > *, #mb .bsk.mb-from > i > * { opacity: .18; } #mb.dr .bsk > button { display: none; }
+#mb .bsk.mb-can > i::after { content: ""; position: absolute; left: 50%; top: 44px; width: min(98px, calc(100% + 5px)); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; border: 4px dashed #ffd977; opacity: .85; pointer-events: none; } #mb .bsk.key.mb-can > i::after { border-radius: 26px; }
+#mb .bsk.mb-hot > i::after { border-style: solid; border-width: 5px; background: rgba(255,214,110,.28); box-shadow: 0 0 18px rgba(255,205,95,.95); opacity: 1; } #mb .bsk.mb-hot > i { transform: scale(1.08); } #mb.dr-bad .bsk.mb-can > i::after { border-color: #ff8a6a; } #mb.dr-bad .bsk.mb-hot > i::after { background: rgba(200,64,42,.3); box-shadow: 0 0 18px rgba(230,90,60,.9); }
+#mb .bsk.mb-swap::after { content: "\\21C4"; position: absolute; left: 50%; top: 58px; transform: translate(-50%, -50%); width: 46px; height: 46px; border-radius: 50%; background: #24180d; color: #ffe39a; font: 900 30px/42px "Nunito", sans-serif; box-shadow: 0 0 0 3px #ffd977; pointer-events: none; }
+#mb .rlist .it.mb-can { box-shadow: inset 0 0 0 2.5px rgba(255,217,119,.7) !important; } #mb .rlist .it.mb-hot { background: #8a6424 !important; box-shadow: inset 0 0 0 4px #ffd977, 0 0 16px rgba(255,205,95,.7) !important; } #mb .rlist .it.mb-full { opacity: .42; } #mb .rlist .it.mb-full.mb-hot { background: #6a2a1c !important; box-shadow: inset 0 0 0 4px #d8543a !important; opacity: .85; }
+#mb .bn .jrs.mb-hot { box-shadow: inset 0 0 0 5px #ffd977, inset 0 0 40px rgba(255,205,95,.4); }
+@keyframes mbgot { 0% { filter: brightness(2.1) drop-shadow(0 0 16px #ffd977); transform: scale(1.16); } 100% { filter: none; transform: none; } } @keyframes mbno { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } } #mb .bsk.mb-got > i { animation: mbgot .45s ease-out; } #mb .rlist .it.mb-got { animation: mbgot .5s ease-out; } #mb .rlist .it.mb-no { animation: mbno .35s linear; }
+@media (max-height: 820px) { #mb .bsk.mb-can > i::after { top: 35px; width: min(80px, calc(100% + 5px)); } #mb .bsk.mb-swap::after { top: 48px; width: 40px; height: 40px; font: 900 26px/36px "Nunito", sans-serif; } }
 @media (max-width: 900px) { #mb .uk-cab { height: calc(100 * var(--vh)); width: calc(100 * var(--vw)); border-radius: 0; } #mb .body { grid-template-columns: 1fr; overflow: auto; } #mb .rack { flex-direction: row; overflow-x: auto; } #mb .it { min-width: 200px; } #mb .rack h3 { display: none; } #mb .stage { grid-template-columns: 1fr; } #mb .rail { grid-template-columns: repeat(4, 1fr); } #mb .uk-sign h1 { font-size: 17px; } #mb header { gap: 6px; } #mb .jar small, #mb .uk-sign .uk-nail { display: none; } #mb .scol .uk-btn .w { display: none; } #mb .scol .uk-btn { font-size: 12px; padding: 6px 2px; } #mb .rail { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px; padding: 8px; } }
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -223,11 +235,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     for (let i = 0; i < AT.length; i++) {
       if (i < o0) { const Hy = HyL[i]; h += `<div class="bsk hyb" title="A hybrid, bound here for good. ${esc(modLine(Hy.a, Hy.lv, W))}, ${esc(modLine(Hy.b, Hy.lv, W))}"><i class="pair">${modArt(Hy.a, { glow: false })}${modArt(Hy.b, { glow: false })}</i><b>Hybrid ${Hy.lv}</b></div>`; }
       else if (i >= cap) h += `<div class="bsk lock" title="Opens at ${me ? 'class' : 'gun'} level ${AT[i]}"><i>${ukLock('#a8936e')}</i><b>Level ${AT[i]}</b></div>`;
-      else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), bad = !me && modNote(id, W); h += `<div class="bsk full${msel === id ? ' sel' : ''}" data-sel="${id}" title="${esc(modLine(id, lv, W))}"><i>${modArt(id, { glow: false })}</i><b>${esc(M.name)}</b><button data-fit="${id}" title="Take it off">&times;</button>${bad ? '<u title="Does nothing on this gun">!</u>' : ''}</div>`; }
-      else h += `<div class="bsk empty" ${put0 ? `data-fit="${put0}" title="${!me && Meta.modHome(put0, gun) ? `Move ${nameOf(put0)} here from ${esc(Meta.modHome(put0, gun))}` : `Equip ${nameOf(put0)} here`}"` : 'title="Pick a jar and equip it"'}><i>+</i><b>Empty</b></div>`;
+      else if (fitted[i - o0]) { const id = fitted[i - o0], M = LIST.find((m) => m.id === id), lv = Meta.modLevel(id), bad = !me && modNote(id, W); h += `<div class="bsk full${msel === id ? ' sel' : ''}" data-sk="${i - o0}" data-sel="${id}" title="${esc(modLine(id, lv, W))}"><i>${modArt(id, { glow: false })}</i><b>${esc(M.name)}</b><button data-fit="${id}" title="Take it off">&times;</button>${bad ? '<u title="Does nothing on this gun">!</u>' : ''}</div>`; }
+      else h += `<div class="bsk empty" data-sk="${i - o0}" ${put0 ? `data-fit="${put0}" title="${!me && Meta.modHome(put0, gun) ? `Move ${nameOf(put0)} here from ${esc(Meta.modHome(put0, gun))}` : `Equip ${nameOf(put0)} here`}"` : 'title="Pick a jar and equip it"'}><i>+</i><b>Empty</b></div>`;
     }
     if (!me) { const KM = kid && modOf(kid);   // (NOTES 260) the keystone socket: one per gun, from gun level KEY_AT
-      h += KM ? `<div class="bsk key full${msel === kid ? ' sel' : ''}" data-sel="${kid}" title="${esc(modLine(kid, 1, W))}"><i>${modArt(kid, { glow: false })}</i><b>${esc(KM.name)}</b><button data-key="${kid}" title="Take it out">&times;</button></div>` : keyOpen ? `<div class="bsk key empty" ${putK ? `data-key="${putK}"` : ''} title="${putK ? (Meta.keyHome(putK, gun) ? `Move ${nameOf(putK)} here from ${esc(Meta.keyHome(putK, gun))}` : `Set ${nameOf(putK)} here`) : 'A keystone changes how the gun works, at a cost. Champions and bosses drop them.'}"><i>+</i><b>Keystone</b></div>` : `<div class="bsk key lock" title="The keystone socket opens at gun level ${KEY_AT}. A keystone changes how the gun works, at a cost."><i>${ukLock('#a8936e')}</i><b>Level ${KEY_AT}</b></div>`; }
+      h += KM ? `<div class="bsk key full${msel === kid ? ' sel' : ''}" data-sk="k" data-sel="${kid}" title="${esc(modLine(kid, 1, W))}"><i>${modArt(kid, { glow: false })}</i><b>${esc(KM.name)}</b><button data-key="${kid}" title="Take it out">&times;</button></div>` : keyOpen ? `<div class="bsk key empty" data-sk="k" ${putK ? `data-key="${putK}"` : ''} title="${putK ? (Meta.keyHome(putK, gun) ? `Move ${nameOf(putK)} here from ${esc(Meta.keyHome(putK, gun))}` : `Set ${nameOf(putK)} here`) : 'A keystone changes how the gun works, at a cost. Champions and bosses drop them.'}"><i>+</i><b>Keystone</b></div>` : `<div class="bsk key lock" title="The keystone socket opens at gun level ${KEY_AT}. A keystone changes how the gun works, at a cost."><i>${ukLock('#a8936e')}</i><b>Level ${KEY_AT}</b></div>`; }
     h += `</div><div class="bn-low ${me ? 'one' : ''}"><div class="bn-sigs">`;
     if (!me) {
       const sg = SIG[gun.replace(/^Legendary /, '')], ev = Meta.gunEvolved(gun) || sigCore(gun);   /* an oddity's special is how it works: always on (NOTES 214) */
@@ -264,7 +276,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     h += '<div class="bn-side">';
     const fams = sp ? ['Spell'] : FAMS_GUN, tabs = sp ? [] : fams.concat(['Keystone']);
     if (!tabs.includes(famSel)) famSel = '';
-    h += `<div class="fchips">${tabs.length ? ['', ...tabs].map((F) => `<button class="${famSel === F ? 'on' : ''}" data-fam="${F}">${F || 'All'}</button>`).join('') : ''}<span>${owned.length} of ${LIST.length} found</span></div>`;
+    h += `<div class="fchips">${tabs.length ? ['', ...tabs].map((F) => `<button class="${famSel === F ? 'on' : ''}" data-fam="${F}">${F || 'All'}</button>`).join('') : ''}${owned.length ? `<em>${sp ? 'Drag a mod onto a socket' : 'Drag a mod onto a socket or a gun'}</em>` : ''}<span>${owned.length} of ${LIST.length} found</span></div>`;
     let lost = 0; const deep = [0, 0, 0, 0, 0], jars = [];   // (NOTES 390) what is left to find, by where it starts to drop
     const rank = (M) => (fitted.includes(M.id) ? 0 : owns(M.id) ? (me || !modNote(M.id, W) ? (likes.has(M.id) ? 1 : 2) + (!me && Meta.modHome(M.id, gun) ? 0.5 : 0) : 3) : Meta.modFound(M.id) ? 4 : 5);
     const jar = (M, key) => { const lv = Meta.modLevel(M.id), on = key ? kid === M.id : fitted.includes(M.id), nouse = lv && !me && (key ? keyNote(M.id, W) : modNote(M.id, W)), found = lv || Meta.modFound(M.id), at = lv && !me && !on ? (key ? Meta.keyHome(M.id, gun) : Meta.modHome(M.id, gun)) : null;   /* (NOTES 442) the gun that has it now */
@@ -276,7 +288,51 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     h += `</div>${sheetH}</div></div></div></div>`;
     void W; keepScroll(el, () => { el.innerHTML = h; }); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
   }
+  // ---- (NOTES 471) dragging: take a mod or a keystone from its jar or out of its socket and let go of it over a socket, over the gun, over a
+  // gun on the rack, or over the shelves to put it back. The places that would take it light up; a full socket under it says it will swap
+  let drag = null, dropped = 0; const isK = (id) => KEY_MODS.some((m) => m.id === id), MARKS = ['mb-from', 'mb-can', 'mb-hot', 'mb-swap', 'mb-full'];
+  function endDrag() { const D = drag; drag = null; if (!D) return null; for (const [n, f] of D.L) removeEventListener(n, f, true); cancelAnimationFrame(D.raf || 0); document.body.classList.remove('mb-dragging'); if (D.g) D.g.remove(); el.classList.remove('dr', 'dr-bad'); el.querySelectorAll(MARKS.map((c) => '.' + c).join(',')).forEach((q) => q.classList.remove(...MARKS)); return D; }
+  function lift(D) {
+    const spell = gun[0] === '@', W = spell ? null : DATA.weapons.find((w) => w.name === gun); D.key = isK(D.id); D.on = D.key ? (Meta.keyOn(gun) === D.id ? 0 : -1) : (spell ? Meta.spellModsOn(mcls) : Meta.modsOn(gun)).indexOf(D.id);
+    if (msel !== D.id) { msel = D.id; render(); D.b = el.querySelector(D.sock < 0 ? `.jr[data-sel="${D.id}"]` : `.bsk[data-sk="${D.key ? 'k' : D.sock}"]`) || D.b; }   /* the sheet says what it is while you carry it */
+    D.g = document.createElement('div'); D.g.className = 'mb-drag' + (D.key ? ' ky' : ''); D.g.innerHTML = modArt(D.id, { glow: false }); document.body.appendChild(D.g); document.body.classList.add('mb-dragging'); el.classList.add('dr'); if (!spell && (D.key ? keyNote(D.id, W) : modNote(D.id, W))) el.classList.add('dr-bad');
+    D.b.classList.add('mb-from'); for (const q of el.querySelectorAll('.bsk[data-sk]')) if (aim(D, q)) q.classList.add('mb-can');
+    for (const q of el.querySelectorAll('.rlist .it[data-gun]')) { const g = q.dataset.gun; if (g !== gun && g[0] !== '@') q.classList.add(roomOn(g, D) ? 'mb-can' : 'mb-full'); } sound('S_UIMove');
+  }
+  const roomOn = (g, D) => (D.key ? Meta.gunLevelInfo(g).level >= KEY_AT : Meta.modsOn(g).includes(D.id) || Meta.modsOn(g).length < Meta.modRoom(g));
+  // what letting go over this socket does: which one it goes in, and whether something is in the way
+  function aim(D, q) {
+    if ((q.dataset.sk === 'k') !== D.key) return null; if (D.key) return D.on < 0 ? { k: 'sock', i: 0, q, swap: q.classList.contains('full') } : null; const i = +q.dataset.sk, E = gun[0] === '@' ? Meta.spellModsOn(mcls) : Meta.modsOn(gun);
+    if (i >= E.length) { if (D.on >= 0 && !(D.sock < 0 && gun[0] !== '@' && Meta.canTwin(gun, D.id))) return null; return { k: 'sock', i: E.length, q: el.querySelector(`.bsk[data-sk="${E.length}"]`) || q }; } return i === (D.sock >= 0 ? D.sock : D.on) ? null : { k: 'sock', i, q, swap: true };
+  }
+  function over(D) {
+    const t = document.elementFromPoint(D.x, D.y); if (!t || !el.contains(t)) return null; const s = t.closest('.bsk'), it = t.closest('.rlist .it[data-gun]');
+    if (s && s.dataset.sk !== undefined) { const A = aim(D, s); if (A) return A; }
+    if (it) { const g = it.dataset.gun; return g === gun || g[0] === '@' ? null : { k: 'gun', g, q: it, no: !roomOn(g, D) }; }
+    if (t.closest('.bn-gun') && D.on < 0) { const s0 = el.querySelector(D.key ? '.bsk.key.empty[data-sk]' : '.bsk.empty[data-sk]'); return s0 ? aim(D, s0) : null; }
+    const sh = t.closest('.bn-side'); return sh && D.sock >= 0 ? { k: 'shelf', q: el.querySelector('.jrs') } : null;
+  }
+  function track(D) { D.g.style.left = D.x + 'px'; D.g.style.top = D.y + 'px'; const T = over(D), was = D.to; D.to = T; if ((was && was.q) === (T && T.q)) return; if (was && was.q) was.q.classList.remove('mb-hot', 'mb-swap'); if (T && T.q) { T.q.classList.add('mb-hot'); if (T.swap) T.q.classList.add('mb-swap'); if (!T.no) sound('S_UIMove'); } }
+  function letGo(D) {
+    const T = D.to, id = D.id, spell = gun[0] === '@'; if (!T) { render(); return; } let ok = false, off = false;
+    if (T.k === 'sock') ok = D.key ? Meta.setKey(gun, id) : spell ? Meta.placeSpellMod(mcls, id, T.i, D.sock) : Meta.placeMod(gun, id, T.i, D.sock);
+    else if (T.k === 'gun') { if (!T.no) ok = D.key ? Meta.keyOn(T.g) === id || Meta.setKey(T.g, id) : Meta.modsOn(T.g).includes(id) || Meta.toggleMod(T.g, id); }
+    else { off = true; ok = D.key ? Meta.setKey(gun, id) : spell ? Meta.toggleSpellMod(mcls, id) : Meta.toggleMod(gun, id); }
+    msel = id; sound(ok ? (off ? 'S_UISelect' : 'S_Fit') : 'S_Deny'); const y = (el.querySelector('.rlist') || {}).scrollTop || 0; render(); { const r = el.querySelector('.rlist'); if (r) r.scrollTop = y; } if (ok && onChange) onChange();
+    const q = T.k === 'gun' ? [...el.querySelectorAll('.rlist .it[data-gun]')].find((n) => n.dataset.gun === T.g) : T.k === 'sock' && ok ? el.querySelector(`.bsk[data-sk="${D.key ? 'k' : T.i}"]`) : null; if (q) q.classList.add(ok ? 'mb-got' : 'mb-no');
+  }
+  el.addEventListener('dragstart', (e) => e.preventDefault());
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || drag || e.target.closest('.bsk > button')) return; const b = e.target.closest('.jr[data-sel], .bsk.full[data-sk]'); if (!b) return;
+    const D = drag = { id: b.dataset.sel, b, sock: b.dataset.sk === undefined ? -1 : b.dataset.sk === 'k' ? 0 : +b.dataset.sk, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, L: [], g: null, to: null };
+    const roll = () => { if (drag !== D) return; D.raf = requestAnimationFrame(roll); const r = el.querySelector('.rlist'), q = r && r.getBoundingClientRect(); if (!q || D.x < q.left || D.x > q.right) return; const v = D.y < q.top + 44 && D.y > q.top - 60 ? -1 : D.y > q.bottom - 44 && D.y < q.bottom + 60 ? 1 : 0; if (v) { const y = r.scrollTop; r.scrollTop += v * 9; if (r.scrollTop !== y) track(D); } };
+    const move = (ev) => { D.x = ev.clientX; D.y = ev.clientY; if (!D.g) { if (Math.hypot(D.x - D.x0, D.y - D.y0) < 7) return; lift(D); roll(); } ev.preventDefault(); track(D); },
+      up = (ev) => { const go = !!D.g; endDrag(); if (go) { dropped = performance.now(); ev.preventDefault(); letGo(D); } },
+      stop = (ev) => { if (ev.type === 'blur' && ev.target !== window) return; /* (a button losing its focus is not the window losing it) */ if (ev.type === 'keydown') { if (ev.code !== 'Escape' || !D.g) return; ev.stopPropagation(); ev.preventDefault(); } dropped = performance.now(); endDrag(); };
+    D.L = [['pointermove', move], ['pointerup', up], ['pointercancel', stop], ['blur', stop], ['keydown', stop]]; for (const [n, f] of D.L) addEventListener(n, f, true);
+  });
   el.addEventListener('click', (e) => {
+    if (performance.now() - dropped < 80) return;   /* the end of a drag, not a click */
     const t = e.target.closest('[data-a],[data-up],[data-sel],[data-fit],[data-twin],[data-gun],[data-fam],[data-xpb],[data-rec],[data-key],[data-psave],[data-pload],[data-skopen],[data-skin],[data-lo]'); if (!t) { if (e.target === el) close(); return; }
     if (t.dataset.a === 'close') { close(); return; }
     if (t.dataset.skopen) { skOpen = t.dataset.skopen === '1'; skTry = null; sound('S_UIMove'); }
@@ -300,6 +356,6 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
   el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.gun) { e.preventDefault(); e.target.click(); } });
   addEventListener('keydown', (e) => { if (open && (e.code === 'Escape' || e.code === 'KeyF')) { e.preventDefault(); close(); } });
   function show(changed) { onChange = changed; open = true; el.classList.add('on'); render(); onOpen(); }
-  function close() { if (!open) return; open = false; skOpen = false; skTry = null; el.classList.remove('on'); onClose(); }
+  function close() { if (!open) return; endDrag(); open = false; skOpen = false; skTry = null; el.classList.remove('on'); onClose(); }
   return { show, close, isOpen: () => open };
 }

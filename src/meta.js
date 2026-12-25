@@ -778,6 +778,13 @@ export const Meta = {
     S.modsGun = S.modsGun || {};
     if (!this.modsOn(gun).includes(id)) { if (this.modsOn(gun).length >= this.modRoom(gun)) return false; this.bump('fits'); }
     const E = this.modsOn(gun); if (E.includes(id)) { const i = E.lastIndexOf(id); S.modsGun[gun] = E.filter((k, j) => j !== i); } else if (E.length < this.modRoom(gun)) { this.offOthers(gun, id); S.modsGun[gun] = E.concat(id); } else return false; dirty = true; this.save(); return true; },
+  // (NOTES 471) into one socket of a gun (dragged there on the bench). i: which, counted past the hybrids; from: the socket it was taken out of,
+  // or -1 off the shelf. What is in that socket changes places with it if it was on this gun, and comes off if it was not
+  placeMod(gun, id, i, from = -1) { const M = modOf(id); if (!this.modLevel(id) || !gun || !M || M.body || M.key || M.spell) return false; const room = this.modRoom(gun), E = this.modsOn(gun).slice(), at = E[from] === id ? from : E.indexOf(id); if (room < 1 || i < 0 || i >= room) return false;
+    S.modsGun = S.modsGun || {}; if (at >= 0) { if (i >= E.length) return from < 0 && this.twinMod(gun, id); E[at] = E[i]; E[i] = id; } else { this.offOthers(gun, id); if (i < E.length) E[i] = id; else E.push(id); this.bump('fits'); }
+    S.modsGun[gun] = E; dirty = true; this.save(); return true; },
+  placeSpellMod(cls, id, i, from = -1) { const M = modOf(id), room = spellSlots(this.clsLevel(cls)); if (!this.modLevel(id) || !M || !M.spell || M.cls !== cls || i < 0 || i >= room) return false; const E = this.spellModsOn(cls).slice(), at = E[from] === id ? from : E.indexOf(id);
+    if (at >= 0) { if (i >= E.length) return false; E[at] = E[i]; E[i] = id; } else if (i < E.length) E[i] = id; else E.push(id); S.modsSpell = S.modsSpell || {}; S.modsSpell[cls] = E; dirty = true; this.save(); return true; },
   upgradeMod(id) { const lv = this.modLevel(id), c = modCostOf(id, lv); if (!lv || (modOf(id) && modOf(id).key) || lv >= MOD_MAX || this.spores() < c) return false; S.spores -= c; S.mods[id] = lv + 1; if (lv + 1 >= MOD_MAX) this.bump('modsMaxed'); dirty = true; this.save(); return true; },
   // ---- the levels (levels.js): the highest cleared, and the one chosen at the portal (never past the next to clear)
   levelsCleared() { return (S.levels && S.levels.cleared) || 0; },

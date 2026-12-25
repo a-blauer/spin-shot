@@ -91,7 +91,7 @@ export function makeJeweler({ sound, toast, changed, looked, again }) {
       const felt = el.querySelector('.jl-felt'); D.box = best < 0 && tab === 'box' && Meta.isWorn(it.u) && inside(felt, ev.clientX, ev.clientY); felt.classList.toggle('drop', D.box);
       if (best !== D.spot) { D.spot = best; const f = ring ? J.f : 1; let at = best; if (best >= 0 && ring) { at = -1; for (let k = 0; k < f && at < 0; k++) if (spotFits(best - k, f)) at = best - k; } S.forEach((q, k) => q.classList.toggle('hot', best >= 0 && k >= at && k < at + f)); if (best >= 0) sound('S_UIMove', 0.35); }
     };
-    const up = (ev) => { const go = !!D.g; endDrag(); if (go) { dropped = performance.now(); ev.preventDefault(); done(D); } }, stop = (ev) => { if (ev.type !== 'keydown' || ev.code === 'Escape') { if (ev.type === 'keydown' && D.g) { ev.stopPropagation(); ev.preventDefault(); } dropped = performance.now(); endDrag(); } };
+    const up = (ev) => { const go = !!D.g; endDrag(); if (go) { dropped = performance.now(); ev.preventDefault(); done(D); } }, stop = (ev) => { if (ev.type === 'blur' && ev.target !== window) return; if (ev.type !== 'keydown' || ev.code === 'Escape') { if (ev.type === 'keydown' && D.g) { ev.stopPropagation(); ev.preventDefault(); } dropped = performance.now(); endDrag(); } };
     D.L = [['pointermove', move], ['pointerup', up], ['pointercancel', stop], ['blur', stop], ['keydown', stop]]; for (const [n, f] of D.L) addEventListener(n, f, true);
   }
   function wire(el) {

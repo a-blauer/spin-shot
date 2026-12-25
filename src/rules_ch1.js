@@ -5,7 +5,7 @@ import { Journey, V3, TAU, rnd, clamp } from './rules_journey.js';
 import { R } from './mapkit.js';
 import { shape } from './propkit.js';
 import { sst } from './terrain.js';
-import { ROAD, GATES, RAM0 } from './ch1_road.js';
+import { ROAD, GATES, RAM0, at as roadAt } from './ch1_road.js';
 import { WAY, MOAT, WALLY, WALLH, TOPH, TOPS, BREACH, TREBS } from './ch1_gate.js';
 import { PRIM, shapeId } from './world.js';
 import { WARD, HOUSES, LAMPS, RUN, GH, X as WAX, Y as WAY_ } from './ch1_wards.js';
@@ -44,7 +44,7 @@ export class KingsRoad extends Journey {
       for (const m of Q.rest) m.visible = false; Q.open = this.wall(g.x, g.y + (i === 2 ? 60 : 0), i === 2 ? 620 : g.w + 60, i === 2 ? 200 : 260, g.h * 0.92, g.yaw); return Q; });
     this.W.forEach((Q, i) => this.bud({ at: KNOT[i], last: i === 2, on: i < 2 ? Q.m : Q.G, p: i < 2 ? V3(-Q.g.w * 0.36, 330, -112) : V3(0, 830, -30), n: V3(0, i < 2 ? 0.12 : -0.12, -1), s: i < 2 ? 1.4 : 1.5, stand: this.w(Q.g.x + [-760, -330, 760][i], Q.g.y - [1000, 1250, 900][i]), where: ATG[i], then: `Then shoot the knot ${ATG[i]}, and the ram breaks through.`, ready: () => this.atWall && this.k === i && this.hits > 1, wait: () => ({ text: 'Stay with the ram', how: 'It only rolls on while somebody is near it.' }), done: () => this.cue('brk', i) })); this.after = 'The road to the castle is open.';
     // the militia at the muster, seeing it off
-    this.folk = [[-330, -7560, 1], [330, -7500, 2], [-430, -7330, 3], [470, -7820, 0], [-820, -7620, 2], [900, -7560, 1]].map(([x, y, k], i) => { const c = gnome(k + i), H = new THREE.Group(); H.position.copy(this.w(x, y)); H.rotation.y = Math.atan2(-x, -7900 - y) + Math.PI; H.add(c); this.root.add(H); return { c, H, t: i * 2.3 }; });
+    this.folk = [[-330, -7560, 1], [330, -7500, 2], [-430, -7330, 3], [470, -7820, 0], [-820, -7620, 2], [900, -7560, 1]].map(([x, y, k], i) => { const c = gnome(k + i), H = new THREE.Group(); H.position.copy(this.w(...roadAt(x, y))); H.rotation.y = Math.atan2(-x, -7900 - y) + Math.PI; H.add(c); this.root.add(H); return { c, H, t: i * 2.3 }; });
     this.place(0);
   }
   cheer(dt) { const p = this.g.player.pos; for (const Q of this.folk) { Q.H.visible = Q.H.position.distanceTo(p) < 3600; if (!Q.H.visible) continue; Q.t += dt; animateCharacter(Q.c, Q.t, 0, { preview: true, rest: true }); const r = Q.c.userData.rig, k = sst(0.1, 0.5, Math.sin(Q.t * 0.7)); if (r) { r.armR.rotation.x = lerp(r.armR.rotation.x, -2.7 + 0.35 * Math.sin(Q.t * 9), k); r.armR.rotation.z = lerp(r.armR.rotation.z, 0.15, k); r.armL.rotation.x = lerp(r.armL.rotation.x, -2.5 + 0.35 * Math.sin(Q.t * 9 + 1), k * 0.9); } Q.c.position.y = 9 * k * Math.abs(Math.sin(Q.t * 6)); } }

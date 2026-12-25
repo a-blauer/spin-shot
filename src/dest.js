@@ -42,7 +42,7 @@ const C = (h) => new THREE.Color(h);
 // palette (env.js) while you are there. flip 1: the way in is at the south end and the way on at the north.
 export const DEST_DEFS = [
   // (NOTES 446) Chapter 1: the Siege of Thistlekeep
-  { key: 'kingsroad', region: 0, name: 'The King’s Road', hx: 4600, hy: 9000, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRoad,
+  { key: 'kingsroad', region: 0, name: 'The King’s Road', hx: 5200, hy: 10700, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRoad,
     air: { sky: 0x5c8ccc, fog: 0xe8c890, fogStart: 3600, fogDensity: 0.000032, fogMax: 0.62, sun: [-0.62, -0.42, 0.44], lit: [1.12, 0.98, 0.8, 1.04], shadow: [0.46, 0.46, 0.66, 0.84], sprite: [1.04, 0.98, 0.9] } },
   // (NOTES 456) Chapter 2: the Wildwood
   { key: 'wood', horde: 1.25, region: 1, name: 'The Sleeping Wood', hx: 4900, hy: 11900, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildWood,
@@ -53,7 +53,7 @@ export const DEST_DEFS = [
     air: { sky: 0x07080a, fog: 0x2c2418, fogStart: 1100, fogDensity: 0.00016, fogMax: 0.88, sun: [0.22, -0.28, 0.93], lit: [1.0, 0.9, 0.78, 1.0], shadow: [0.46, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'gate', horde: 1.25, region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
     air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
-  { key: 'reed', horde: 1.25, region: 1, name: 'Drowned Reedwick', hx: 4200, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
+  { key: 'reed', horde: 1.25, region: 1, name: 'Drowned Reedwick', hx: 5100, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
     air: { own: true, dusk: 1, sky: 0x5a5488, fog: 0xf0a068, fogStart: 2300, fogDensity: 0.000055, fogMax: 0.76, sun: [-0.8, 0.52, 0.26], lit: [1.22, 0.96, 0.7, 1.04], shadow: [0.34, 0.4, 0.56, 0.86], sprite: [1.04, 0.96, 0.88] } },
   { key: 'sporefall', region: 4, name: 'Sporefall Wood', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildSporefall, ambient: sporefallAir,
     air: { sky: 0x8c8478, fog: 0x8a8274, fogStart: 1500, fogDensity: 0.0001, fogMax: 0.85, sun: [-0.45, -0.3, 0.45], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.42, 0.4, 0.44, 0.82], sprite: [0.98, 0.94, 0.88] } },
