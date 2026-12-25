@@ -66,7 +66,7 @@ const CSS = `
 #lvdone .lb .bar i.me { background: #ffd76a; }
 `;
 const SLOT_NAME = { hat: 'Hat', hatcol: 'Hat colour', hatpat: 'Hat pattern', hattip: 'Hat tip', hair: 'Hair', haircol: 'Hair colour', face: 'Face', nose: 'Nose', blush: 'Face paint', beard: 'Beard', stache: 'Moustache', tone: 'Skin', outfit: 'Outfit', gloves: 'Gloves', neck: 'Neck', shoulder: 'Shoulder', waist: 'Belt', legs: 'Trousers', boots: 'Boots', back: 'Back' };
-let el = null, shown = '', getGame = null, lbT = 0;
+let el = null, shown = '', getGame = null, onOpen = null, lbT = 0;
 const list = (L) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1000) + 'k' : Math.round(n).toLocaleString());
 const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -92,30 +92,31 @@ function build(game) {
     if (Y.can.length) h += `<div class="pay"><b>Enough for</b>${Y.can.map((x) => `<span>${escH(x.t)}<i>${x.c.toLocaleString()}</i></span>`).join('')}</div>`;
     else if (Y.next) h += `<div class="pay"><b>Next</b><span>${escH(Y.next.t)}<i>${(Y.next.c - Y.have).toLocaleString()} more</i></span></div>`; }
   h += '</div></div>';
-  // what was found, by kind (NOTES 175): new mods, clothes, materials, rare finds
-  const G = [];
-  // (NOTES 430) a gun found is the best thing a level gives: first, with its picture
-  if ((P.gunsRun || []).length) G.push([P.gunsRun.length > 1 ? 'New guns' : 'New gun', P.gunsRun.length, `<div class="got">${P.gunsRun.map((n) => { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } return `<div class="gc gn">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(n)}</b><small>Pick it in your loadout</small></div>`; }).join('')}</div>`]);
-  // (NOTES 422, the user: it was only text with coloured dots) each piece is shown: clothes on your own gnome, jewelry as itself
-  if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="got">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } return `<div class="gc cl">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(I.name || id)}</b><small>${SLOT_NAME[sl] || ''}</small></div>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
-  if ((P.jwRun || []).length) { injectJewelCss(); G.push(['Jewelry', P.jwRun.length, `<div class="got">${P.jwRun.map((it) => { const B = JEWEL[it.b]; return `<div class="gc jw" style="--t:${TIERS[B.t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`; }).join('')}</div>`]); }
-  if (mods.length || P.sparesRun) G.push(['New mods', mods.length, `${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : ''}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}`]);
-  if ((P.xpbRun || []).length) G.push(['XP balls', P.xpbRun.length, `<div class="sp" style="font-size:18px;gap:18px">${[3, 2, 1].filter((t) => P.xpbRun.includes(t)).map((t) => `<span>${itemPic('xp' + t, 44)} ${P.xpbRun.filter((x) => x === t).length} ${XPB[t].name}</span>`).join('')}</div>`]);
-  if (P.bindRun || P.shardRun) G.push(['Rare finds', (P.bindRun || 0) + (P.shardRun || 0), `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>`]);
-  h += `<div class="bed uk-felt"><h3>Found</h3>${G.length ? `<div class="gf">${G.map(([t, n, b]) => `<div class="grp"><h4>${t}<span>${n}</span></h4>${b}</div>`).join('')}</div>` : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
-  h += `<div class="bed uk-felt"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
+  // what was found, a card each, all in one run of them (NOTES 477: they were in groups, one under the other, and most of it was out of sight). The best first
+  const C = [], N = [], card = (cls, pic, name, sub, st = '') => C.push(`<div class="gc ${cls}"${st}>${pic}<b>${name}</b><small>${sub}</small></div>`), im = (src) => (src ? `<img src="${src}" alt="">` : '');
+  for (const n of P.gunsRun || []) { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } card('gn', im(img), escH(n), 'New gun'); }
+  for (const k of P.cosRun || []) { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } card('cl', im(img), escH(I.name || id), SLOT_NAME[sl] || ''); }   // (NOTES 422) shown on your own gnome
+  if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`); }
+  for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
+  for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }
+  if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mutation Bench'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');
+  if ((P.gunsRun || []).length) N.push('Pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Clothes are in your wardrobe at Bramble &amp; Bolt.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.`);
+  /* (NOTES 477) the leaderboard before what was found: with a lot found it used to be pushed off the bottom. What was found scrolls in its own frame */
+  h += `<div class="bed uk-felt lbd"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
+  h += `<div class="bed uk-felt fnd"><h3>Found${C.length ? `<i>${C.length}</i>` : ''}</h3>${C.length ? `<div class="got">${C.join('')}</div>` : ''}${N.length ? `<div class="none">${N.join(' ')}</div>` : ''}${C.length || N.length ? '' : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
   h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village <span class="kcap">Enter</span></button></div></div>';
   return h;
 }
 function tick() {
   const game = getGame && getGame(); const want = !!(game && game.victory && game.levelDone && game.descent && game.descent.level && !game.player.dead);
-  if (want) { const key = game.descent.level.n + ':' + (game.runId || 0) + ':' + (game.player.kills || 0); if (shown !== key) { shown = key; el.innerHTML = build(game); } el.classList.add('on'); lbT = (lbT + 1) % 45; if (!lbT) { const b = el.querySelector('#lvlb'); if (b) b.innerHTML = board(game); } }   /* teammates' totals arrive a moment after the clear */
+  if (want) { if (!el.classList.contains('on') && onOpen) onOpen(); const key = game.descent.level.n + ':' + (game.runId || 0) + ':' + (game.player.kills || 0); if (shown !== key) { shown = key; el.innerHTML = build(game); } el.classList.add('on'); lbT = (lbT + 1) % 45; if (!lbT) { const b = el.querySelector('#lvlb'); if (b) b.innerHTML = board(game); } }   /* teammates' totals arrive a moment after the clear */
   else if (el.classList.contains('on')) { el.classList.remove('on'); shown = ''; }
   requestAnimationFrame(tick);
 }
-export function levelDoneInit(gameRef, goHome) {
+// open(): the window has come up, and the mouse is wanted for it (main.js lets go of it)
+export function levelDoneInit(gameRef, goHome, open) {
   if (el) return; ukInject(); const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
-  el = document.createElement('div'); el.id = 'lvdone'; document.body.appendChild(el); getGame = gameRef;
+  el = document.createElement('div'); el.id = 'lvdone'; document.body.appendChild(el); getGame = gameRef; onOpen = open;
   el.addEventListener('click', (e) => { if (e.target.closest('[data-home]')) goHome(); });
   requestAnimationFrame(tick);
 }

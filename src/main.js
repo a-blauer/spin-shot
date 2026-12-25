@@ -1351,7 +1351,7 @@ const SLIDERS = [['sens', 'Mouse sensitivity', 0.02, 0.5, 0.01, 0.11], ['fov', '
 const SET_GROUPS = [['Controls', ['sens', 'fov']], ['Sound', ['volume', 'sfx', 'music']], ['Picture', ['glow', 'shadows', 'shake', 'perf']]];
 const fmtSet = (k, v) => { v = parseFloat(v); if (k === 'shadows') return v >= 0.5 ? 'On' : 'Off'; if (k === 'perf') return ['Auto', 'Best looking', 'Fastest'][Math.round(v)] || 'Auto'; return k === 'fov' ? `${Math.round(v)}°` : k === 'sens' ? (v * 100).toFixed(0) : `${Math.round(v * 100)}%`; };
 const sliderHtml = (k) => { const [, label, mn, mx, st] = SLIDERS.find((s) => s[0] === k); return `<label><span>${label}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}"><b></b></label>`; };
-levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } });
+levelDoneInit(() => game, () => { if (game && game.victory) { game.victory = false; if (game.levelDone) restartRun(true); } }, () => { if (mode === 'play' || mode === 'paused') { setPaused(false); panelIn(); } });   // (NOTES 477) the recap: the mouse is yours again, to scroll it and to press its button
 menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<div class="phd"><h2>Paused</h2><div class="ptabs"><button data-pt="set" class="on">Settings</button><button data-pt="party">Friends</button><button data-pt="music">Music</button></div></div>'
   // three pages (NOTES 141): the settings, playing with friends, and music. Same controls as before, laid out in cards
   + '<div class="pcols"><div class="ppane set">'

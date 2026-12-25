@@ -4145,3 +4145,10 @@ The user: they stand so tall that looking at them you never see the floor, so yo
 - **The light at your feet** (danger.js, hud_play.js `drawDanger`): as long as you stand where something is about to land, a soft light lies along the bottom of the screen, stronger the sooner it lands, and to the side the worst of it is on. Orange: get out. Yellow: jump. Asked are all marks of beh.js (`LIVE`) and all of `Hazards.marker`, so it holds for every boss, Behemoth and elite.
 - **Drops**: guns and clothes up by a quarter (boss 12 to 15%). Every piece of clothing that drops can drop on any level; the "found here" card in the lobby shows only the rings that drop more often there.
 - **Ammo**: every gun's reserve up by a quarter (`reserveSize` 1.5 to 1.875).
+
+## 477. The recap: the mouse is yours, and the leaderboard is always in sight (2026-12-25)
+The user: the mouse could not be used when a level is done and the recap comes up; and the leaderboard was not to be seen when a few things stood above it.
+- level_done.js tells main.js when its window comes up (third argument of `levelDoneInit`), and that lets go of the mouse and of the pause window, as every other panel does (`panelIn`).
+- The leaderboard comes first in the right column; "Found" under it takes the rest and scrolls by itself. The window never scrolls as a whole any more.
+- What was found is one run of cards, each with its picture, name and kind (gun, clothes, rings, mods, XP balls, rare finds), instead of groups one under the other.
+- tests/ui/recap.py (a recap with a lot on it, any window size), recap2.py (is the mouse let go, does the button take you home).
