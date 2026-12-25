@@ -28,11 +28,12 @@ import { buildHold, holdAir } from './dest_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
 import { buildKeep } from './ch1_keep.js';
 import { buildOak, oakAir } from './ch2_oak.js';
+import { buildCrown, crownAir } from './ch2_crown.js';
 import { buildIron, ironAir } from './dest_iron.js';
 import { buildCata, cataAir } from './dest_cata.js';
 import { buildRoot, rootAir } from './dest_root.js';
 import { buildCourt } from './ch1_court.js';
-import { buildPit, buildWeb, buildCistern, buildGrove } from './dest_behemoth.js';
+import { buildPit, buildWeb, buildCistern } from './dest_behemoth.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -91,8 +92,8 @@ export const DEST_DEFS = [
     air: { sky: 0x130a26, fog: 0x2c1b4a, fogStart: 3600, fogDensity: 0.00009, fogMax: 0.8, sun: [0.42, 0.4, 0.81], lit: [1.24, 1.14, 0.98, 1.06], shadow: [0.46, 0.42, 0.56, 0.84], sprite: [0.94, 1.0, 0.9] } },
   { key: 'web', behemoth: 'hive', foe: 'The Hive Mind', after: 12, region: 2, name: 'The Root Web', hx: 6000, hy: 6000, H: 7000, flip: 1, bed: 'S_AmbCave', build: buildWeb,
     air: { sky: 0x0b0610, fog: 0x261234, fogStart: 3600, fogDensity: 0.00008, fogMax: 0.8, sun: [-0.42, 0.4, 0.81], lit: [1.24, 1.06, 1.3, 1.06], shadow: [0.45, 0.41, 0.56, 0.84], sprite: [1.0, 0.92, 1.0] } },
-  { key: 'grove', behemoth: 'sisters', foe: 'The Graft Sisters', after: 8, region: 1, name: 'The Split Garden', hx: 4500, hy: 3500, H: 3200, flip: 1, bed: 'S_AmbWind', build: buildGrove,
-    air: { sky: 0x1e121a, fog: 0x432a36, fogStart: 3400, fogDensity: 0.00009, fogMax: 0.76, sun: [0.44, 0.42, 0.79], lit: [1.24, 1.06, 1.04, 1.06], shadow: [0.5, 0.44, 0.54, 0.84], sprite: [1.0, 0.94, 0.94] } },
+  { key: 'crown', behemoth: 'sisters', foe: 'The Graft Sisters', after: 8, region: 1, name: 'The Moonlit Crown', hx: 4600, hy: 4600, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildCrown, ambient: crownAir,
+    air: { own: true, sky: 0x101e42, fog: 0x3e6088, fogStart: 4200, fogDensity: 0.00006, fogMax: 0.8, sun: [0.44, 0.6, 0.67], lit: [1.06, 1.02, 1.04, 1.06], shadow: [0.46, 0.42, 0.52, 0.88], sprite: [0.96, 0.97, 1.04] } },
   { key: 'cistern', behemoth: 'bell', foe: 'The Leviathan', after: 16, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
     air: { sky: 0x060c0b, fog: 0x17332d, fogStart: 3000, fogDensity: 0.0001, fogMax: 0.82, sun: [0.42, 0.4, 0.81], lit: [1.1, 1.24, 1.2, 1.06], shadow: [0.42, 0.5, 0.54, 0.84], sprite: [0.94, 1.0, 0.98] } },
 ];

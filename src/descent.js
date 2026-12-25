@@ -20,9 +20,9 @@ import { Meta, UNLOCK_NAMES, CLASS_AT, STATUES } from './meta.js';
 import { Raid } from './raid.js';
 import { Hive } from './hive.js';
 import { Bell } from './bell.js';
-import { Sisters } from './sisters.js';
+import { GraftSisters } from './graftsisters.js';
 import { Keepbreaker } from './keepbreaker.js';
-const FIGHTS = { keep: Keepbreaker, mold: Raid, hive: Hive, bell: Bell, sisters: Sisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
+const FIGHTS = { keep: Keepbreaker, mold: Raid, hive: Hive, bell: Bell, sisters: GraftSisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';

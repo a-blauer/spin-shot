@@ -1,0 +1,92 @@
+[
+{
+"n": "w_old",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();D.setLevel(__levels().find(q=>q.key==='wood').n);D.enter(1);const R=D.rule;for(let i=0;i<200&&!(R.ones&&R.ones[1].rig);i++)await new Promise(r=>setTimeout(r,200));g.godMode=true;g.pickSpawn=()=>null;for(let i=0;i<40;i++)__sim(1,{},1/60);const O=R.ones[1],G=new T.Group(),c=D.A().c,h=D.A().terrain.h(O.x,O.y);O.root.visible=true;O.root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(O.root);O.root.removeFromParent();G.add(O.root);G.position.set(-(c[0]+O.x),-h,-(c[1]+O.y));const Z=new T.Group();Z.add(G);Z.rotation.y=-(O.a||0);return Z;"
+},
+{
+"n": "r_shell1",
+"k": "set",
+"js": "[[RP.shellHouse(230,1),0,0,0,0,1]]"
+},
+{
+"n": "r_shell2",
+"k": "set",
+"js": "[[RP.shellHouse(210,2),0,0,0,0,1]]"
+},
+{
+"n": "r_shell3",
+"k": "set",
+"js": "[[RP.shellHouse(220,3),0,0,0,0,1]]"
+},
+{
+"n": "r_boath",
+"k": "set",
+"js": "[[RP.boatHouse(640,1),0,0,0,0,1]]"
+},
+{
+"n": "r_stilt",
+"k": "set",
+"js": "[[RP.stiltHut(260,1),0,0,0,0,1]]"
+},
+{
+"n": "r_lily",
+"k": "set",
+"js": "[[RP.lily(200,1),0,0,0,0,1],[RP.lily(150,2),310,120,0,40,1],[RP.lily(120,3),-240,190,0,90,1]]"
+},
+{
+"n": "r_boat",
+"k": "set",
+"js": "[[RP.rowBoat(330,1),0,0,0,0,1]]"
+},
+{
+"n": "b_tree1",
+"k": "set",
+"js": "[[BP.boughTrunk(300,1,'oak',0,-1500,1500),0,0,0,0,1],[BP.ledge(520,1),640,0,0,0,1],[BP.owlHouse(290,0),700,0,0,20,1],[BP.ledge(430,2),-560,60,-620,176,1],[BP.acornHouse(230,1),-620,60,-620,200,1],[BP.boughCrown(1100,1,'leaf',1),0,0,1750,0,1],[BP.boughCrown(700,2,'leaf',1),620,-420,1350,0,1],[BP.boughCrown(640,3,'leaf',1),-640,300,1250,0,1]]"
+},
+{
+"n": "b_tree2",
+"k": "set",
+"js": "[[BP.boughTrunk(280,4,'oak',0,-1500,1300),0,0,0,0,1],[BP.ledge(500,3),-600,0,-60,180,1],[BP.owlHouse(270,2),-660,0,-60,200,1],[BP.boughCrown(1000,4,'leaf',1),0,0,1500,0,1],[BP.boughCrown(640,5,'leaf',1),-560,420,1150,0,1]]"
+},
+{
+"n": "b_bridge",
+"k": "set",
+"js": "[[BP.drawBridge(1500,420,true),0,1500,0,0,1]]"
+},
+{
+"n": "o_oak",
+"k": "set",
+"js": "[[BP.greatOak(0),0,0,0,0,1],[BP.greatOak(1),0,0,0,0,1],[BP.oakLimbs(0),0,0,0,0,1],[BP.oakLimbs(1),0,0,0,0,1],[BP.boughCrown(3000,1,'leaf',1),0,300,6900,0,1],[BP.boughCrown(2300,2,'leaf',1),2700,300,5600,0,1],[BP.boughCrown(2300,3,'leaf',1),-2700,300,5700,0,1],[BP.boughCrown(1900,4,'leaf',1),900,-1500,5900,0,1],[BP.boughCrown(1900,5,'leaf',1),-1100,-1300,5700,0,1]]"
+},
+{
+"n": "o_glow",
+"k": "set",
+"js": "[[BP.oakGlow(),0,0,0,0,1]]"
+},
+{
+"n": "o_skep",
+"k": "set",
+"js": "[[OP.skepHouse(250,0,0),0,0,0,0,1]]"
+},
+{
+"n": "o_skep2",
+"k": "set",
+"js": "[[OP.skep(74,0),0,0,0,0,1],[OP.skep(74,1),190,60,0,40,1],[OP.skep(74,2),-170,90,0,80,1]]"
+},
+{
+"n": "k_floor",
+"k": "set",
+"js": "[[BP.boughTrunk(3950,3,'oak',1,-2300,-8),0,0,0,0,1],[CP.crownBough(0,'bloom',0),0,0,0,8,1],[CP.crownBough(1,'bloom',0),0,0,0,48,1],[CP.crownBough(0,'wither',0),0,0,0,172,1],[CP.crownBough(1,'wither',0),0,0,0,130,1]]"
+},
+{
+"n": "k_wglow",
+"k": "set",
+"js": "[[CP.wellGlow(),0,0,6,0,1]]"
+},
+{
+"n": "beh_sis",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();D.setLevel(__levels().find(q=>q.key==='crown').n);D.enter(1);const R=D.raid;for(let i=0;i<200&&!(R.si&&R.si[0].rig&&R.si[1].rig);i++)await new Promise(r=>setTimeout(r,200));g.godMode=true;D.bossT=1e9;R.run=()=>{};R.begun=true;R.ph=1;R.t=9;R.H=720;R.U[0].a=Math.PI/2+0.5;g.player.pos.set(R.c[0]+1500,120,R.c[1]-5200);for(let i=0;i<150;i++){g.player.health=g.player.maxHealth;__sim(1,{},1/60);}const G=new T.Group(),w=R.w(0,0,0);G.position.set(-w.x,-w.y,-w.z);R.root.updateMatrixWorld(true);for(const Q of R.si){for(const o of [Q.rig.mesh,Q.roots.m]){o.removeFromParent();G.add(o);}}R.strands.m.removeFromParent();G.add(R.strands.m);return G;"
+}
+]

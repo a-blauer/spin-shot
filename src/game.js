@@ -44,7 +44,7 @@ const SEP_NEXT = [[1, -1], [1, 0], [1, 1], [0, 1]];   // separation grid: the ce
 const shade = (c) => [new THREE.Color(c[0], c[1], c[2]), c[3], c[4]];
 const SHADES = [[0.38, 0.26, 0.44, 0.3, 1.24], [0.1, 0.32, 0.36, 0.34, 1.26], [0.44, 0.18, 0.28, 0.32, 1.24], [0.17, 0.17, 0.56, 0.46, 1.34], [0.4, 0.16, 0.44, 0.42, 1.36], [0.33, 0.26, 0.5, 0.3, 1.24]].map(shade);   // shade's colour, how far it goes there, how strong colours are
 const VSHADE = shade([0.42, 0.27, 0.36, 0.26, 1.24]);   // (NOTES 415) the town's own: a warm plum brown, thin
-const BSHADES = { keep: SHADES[0], mold: shade([0.27, 0.17, 0.46, 0.34, 1.26]), hive: shade([0.3, 0.12, 0.46, 0.36, 1.28]), bell: shade([0.08, 0.2, 0.42, 0.36, 1.28]), sisters: shade([0.34, 0.14, 0.4, 0.34, 1.26]) };
+const BSHADES = { keep: SHADES[0], mold: shade([0.27, 0.17, 0.46, 0.34, 1.26]), hive: shade([0.3, 0.12, 0.46, 0.36, 1.28]), bell: shade([0.08, 0.2, 0.42, 0.36, 1.28]), sisters: shade([0.14, 0.2, 0.36, 0.28, 1.28]) };
 export class Game {
   constructor(renderer, audio, hud, mapId = 0) {
     this.mapId = MAPS[mapId] ? mapId : 0; this.map = MAPS[this.mapId];

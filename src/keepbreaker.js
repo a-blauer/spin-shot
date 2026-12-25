@@ -11,7 +11,7 @@ import { DATA } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
-import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg } from './beh.js';
+import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, rayCap } from './beh.js';
 import * as G_ from './props_giant.js';
 import * as C from './props_castle.js';
 import { shape } from './propkit.js';
@@ -29,14 +29,7 @@ const STONEC = [0.74, 0.68, 0.56], EARTH = [0.46, 0.38, 0.29], LIT = [1, 0.72, 0
 const FOOT = [[462, -345, 480, 600], [610, -60, 340, 205], [330, -640, -330, 345], [455, 470, 770, 330], [330, 760, 1080, 230]];   // a foot as blocks: half its width, from, to (ahead), how high
 const JAW = (q) => -1.42 + q * 2.5;   // the drawbridge: 0 shut, 0.57 straight out, 1 hanging open
 const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a)), side = (i) => (i ? 1 : -1);
-// where a ray meets a capsule from a to b, r thick: how far along it, or null
-const _ab = V3(), _ao = V3(), _q = V3(), _o = V3(), _d = V3(), _m4 = new THREE.Matrix4();
-function rayCap(o, d, a, b, r, max) {
-  _ab.copy(b).sub(a); _ao.copy(o).sub(a); const ab2 = _ab.dot(_ab) || 1, abd = _ab.dot(d), aod = _ao.dot(d), abo = _ab.dot(_ao), A = ab2 * d.dot(d) - abd * abd, B = ab2 * aod - abo * abd, Cc = ab2 * _ao.dot(_ao) - abo * abo - r * r * ab2; let best = null;
-  if (A > 1e-6) { const h = B * B - A * Cc; if (h >= 0) { const t = (-B - Math.sqrt(h)) / A, y = abo + t * abd; if (y >= 0 && y <= ab2 && t >= 0 && t <= max) best = t; } }
-  for (const c of [a, b]) { _q.copy(o).sub(c); const dd = d.dot(d), b1 = _q.dot(d), h = b1 * b1 - dd * (_q.dot(_q) - r * r); if (h < 0) continue; const t = (-b1 - Math.sqrt(h)) / dd; if (t >= 0 && t <= max && (best === null || t < best)) best = t; }
-  if (best === null) { const k = clamp(abo / ab2, 0, 1); if (_q.copy(_ao).addScaledVector(_ab, -k).length() < r) return 0; } return best;
-}
+const _o = V3(), _d = V3(), _m4 = new THREE.Matrix4();
 
 export class Keepbreaker extends Fight {
   constructor(g, D) {

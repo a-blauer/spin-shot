@@ -82,6 +82,15 @@ export class Feeler {
     this.p.needsUpdate = this.nn.needsUpdate = true; this.club.position.copy(d); this.club.position.y = Math.max(this.r1, d.y); }
 }
 
+// where a ray meets a capsule from a to b, r thick: how far along it, or null
+const _ab = V3(), _ao = V3(), _q = V3();
+export function rayCap(o, d, a, b, r, max) {
+  _ab.copy(b).sub(a); _ao.copy(o).sub(a); const ab2 = _ab.dot(_ab) || 1, abd = _ab.dot(d), aod = _ao.dot(d), abo = _ab.dot(_ao), A = ab2 * d.dot(d) - abd * abd, B = ab2 * aod - abo * abd, Cc = ab2 * _ao.dot(_ao) - abo * abo - r * r * ab2; let best = null;
+  if (A > 1e-6) { const h = B * B - A * Cc; if (h >= 0) { const t = (-B - Math.sqrt(h)) / A, y = abo + t * abd; if (y >= 0 && y <= ab2 && t >= 0 && t <= max) best = t; } }
+  for (const c of [a, b]) { _q.copy(o).sub(c); const dd = d.dot(d), b1 = _q.dot(d), h = b1 * b1 - dd * (_q.dot(_q) - r * r); if (h < 0) continue; const t = (-b1 - Math.sqrt(h)) / dd; if (t >= 0 && t <= max && (best === null || t < best)) best = t; }
+  if (best === null) { const k = clamp(abo / ab2, 0, 1); if (_q.copy(_ao).addScaledVector(_ab, -k).length() < r) return 0; } return best;
+}
+
 export class Fight {
   constructor(g, D) { this.g = g; this.D = D; const A = D.A(); this.A = A; this.c = A.c; this.root = new THREE.Group(); g.scene.add(this.root); this.t = 0; this.ph = 0; this.act = 1; this.mv = []; this.mid = 0; this.marks = []; this.sacs = []; this.bits = []; this.q = []; this.said = {}; this.say0 = ''; this.sayT = 0; this.cd = 2; this.n = 0; this.addT = 5; this.hp = 1; this.openLeft = 0; this.spr = {}; this.shoutT = 0; }
   // the arena's own frame (x across, y along it, z up) and the world's

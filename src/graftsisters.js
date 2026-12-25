@@ -1,0 +1,380 @@
+// (NOTES 470) The Graft Sisters, the second chapter's Behemoth: Bloom, who makes everything grow, and Wither, who takes it. They have
+// grafted themselves to each other in the crown of the great oak, and they fight you in three ways, by thirds of the one bar they share:
+//   1  back to back over the middle, on twelve legs. They turn, and whoever faces you fights you; the other one helps from behind
+//   2  torn apart, and about the floor on foot, with the cord still between them
+//   3  the one that was hurt the most falls. The other takes her up on her back, and has four hands
+// They never leap and never lie open. They can be hurt anywhere, all the time; Bloom's face and Wither's heart take the most.
+//   red on the floor   get out of it        yellow   jump it        gold   shoot it
+// Every blow is a move with a clock of its own (beh.js), so every machine has them standing in the same place and doing the same thing.
+// Their bodies are graft_body.js; what they grow and throw is props_graft.js; the crown is ch2_crown.js.
+import * as THREE from 'three';
+import { DATA } from './data.js';
+import { toonMaterial, G as U } from './render.js';
+import { PRIM, shapeId } from './world.js';
+import { Fight, Sac, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, YEL, rayCap } from './beh.js';
+import { GraftSister, Roots } from './graft_body.js';
+import { CROWN, headsOf, whiteHead, twinTree } from './props_crown.js';
+import { BOUGHS, isBloom } from './ch2_crown.js';
+import { Stag } from './boss_stag.js';
+import * as K from './props_graft.js';
+
+const PH = { rise: 0, fight: 1, dead: 6 }, HIDE = 0.9, WEAK = 1.15, GAP = [0.65, 0.5, 0.35], TEMPO = [0.94, 1, 1.08], WHO = ['Sister Bloom', 'Sister Wither'];
+const PETAL = [0.94, 0.5, 0.6], LEAFY = [0.42, 0.5, 0.24], ASH = [0.62, 0.6, 0.57], BONE = [0.84, 0.78, 0.66], WOODY = [0.5, 0.38, 0.3], DARK = [0.26, 0.22, 0.2], COLS = [[PETAL, [1, 0.72, 0.76], LEAFY], [ASH, BONE, DARK]];
+const JOIN = 195, HJ = 720, HW = [420, 420], HC = 560, BACK = 430, UPON = [720, 980], RING = 1080, norm = (a) => Math.atan2(Math.sin(a), Math.cos(a)), side = (i) => (i ? 1 : -1), r0 = Math.round, r3 = (x) => Math.round(x * 1000) / 1000;
+export const walkable = (x, y) => Math.hypot(x, y) < CROWN.R - 60;
+const shp = (p) => { const g = PRIM.GEOS[shapeId(p[0], p[1])]; g.userData.keep = true; return g; }, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V3(), _p = V3(), _e = new THREE.Euler(), UP = V3(0, 1, 0);
+
+// things that come up through the floor all over it: briar, or bones. They burst out, stand a moment, and go back
+class Crop {
+  constructor(root, pairs, cap = 110) { this.L = []; this.n = 0; this.cap = cap; const mat = toonMaterial({ vcol: true, double: true, rim: true }); this.M = pairs.map((p) => { const m = new THREE.InstancedMesh(shp(p), mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; root.add(m); return m; }); }
+  add(at, s = 1, life = 0.6, wait = 0) { this.L.push({ at, s, life, t: -wait, a: rnd(0, TAU), v: this.n++ % this.M.length, k: rnd(-0.12, 0.12), j: rnd(-0.12, 0.12) }); }
+  tick(dt) {
+    const c = this.M.map(() => 0); this.L = this.L.filter((q) => { q.t += dt; if (q.t < 0) return true; if (q.t > q.life + 0.34) return false; const M = this.M[q.v]; if (c[q.v] >= this.cap) return true; const u = q.t < 0.13 ? eout(q.t / 0.13, 2) * 1.1 : q.t < 0.26 ? lerp(1.1, 1, (q.t - 0.13) / 0.13) : q.t > q.life ? 1 - ein((q.t - q.life) / 0.34, 1.6) : 1;
+      _m.compose(_p.set(q.at.x, q.at.y - (1 - u) * 470 * q.s, q.at.z), _q.setFromEuler(_e.set(q.k, q.a, q.j)), _s.set(q.s, q.s * (0.7 + 0.3 * u), q.s)); M.setMatrixAt(c[q.v]++, _m); return true; });
+    this.M.forEach((m, i) => { m.count = c[i]; m.visible = c[i] > 0; m.instanceMatrix.needsUpdate = true; });
+  }
+}
+
+export class GraftSisters extends Fight {
+  constructor(g, D) {
+    super(g, D); this.dieT = 11.5; this.mode = 1; this.U = [{ x: 0, y: 0, a: Math.PI / 2 }, { x: 0, y: 0, a: 0 }]; this.H = -300; this.lead2 = 0; this.top = 0; this.dmgd = [0, 0]; this.ov = [null, null]; this.slot = [{ cd: 0.4, n: 0 }, { cd: 2.6, n: 0 }]; this.bothT = 9; this.reapT = 0; this.bAt = Array.from({ length: 5 }, () => V3(0, -900, 0)); this.taut = 0; if (g.audio.preload) g.audio.preload(['S_Bloom', 'S_Wither', 'S_Briar', 'S_Bones', 'S_Cord', 'S_Petal', 'S_StagCall']); this.build();
+    // the air of the place: mist below the edge, and the moon
+    this.off = () => { U.mist.value.set(120, 260, 2600, 0.55); U.moon.value.set(0, 1, 0, 0); }; this.air();
+  }
+  air() { U.mist.value.set(-260, 1500, 1700, 1.5); const k = 2.7; U.moon.value.set(0.47 * k, 0.46 * k, 0.75 * k, 1); }
+  dispose() { if (this.off) this.off(); super.dispose(); }
+  bossIdx() { return DATA.bosses.findIndex((b) => b.raid && b.name === 'The Graft Sisters'); }
+  bossE() { const b = this.g.boss; return b && b.boss && b.boss.raid ? b : null; }
+
+  // ---------------------------------------------------------------- what they are
+  // (a crown of blossom is painted as the ones in the world are: in petals, not as one smooth lump)
+  matOf(g) { return g.userData.leaf ? this.matL || (this.matL = toonMaterial({ vcol: true, double: true, surface: true, leaf: true })) : this.mat0; }
+  mesh(pair, par, mat = null) { const g = shp(pair), m = new THREE.Mesh(g, mat || this.matOf(g)); par.add(m); return m; }
+  build() {
+    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true, rim: true }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true;
+    this.si = [0, 1].map((k) => { const Q = new GraftSister(S, k, () => 0); Q.fan = (q) => this.stand(k, q); Q.step = (q) => this.stepped(Q, q); return Q; });
+    this.strands = new Roots(S, K.strand(), 9, this.mat0); this.snap = new Array(9).fill(1);
+    this.cord = new Roots(S, K.cord(), 3, this.mat0); this.cordG = new Roots(S, K.cordGlow(), 1, this.matG); this.cord.m.visible = this.cordG.m.visible = false;
+    this.crop = [new Crop(S, [K.briarClump(0), K.briarClump(1), K.briarClump(2)]), new Crop(S, [K.boneClump(0), K.boneClump(1), K.boneClump(2)])];
+    this.sacs = this.bAt.map((_, i) => new Sac(this, i, { at: () => this.bAt[i], r: 104, hp: 1.1, skin: 0xa8465e })); for (const Q of this.sacs) { const m = this.mesh(K.openRose(250), Q.G); m.scale.setScalar(1 / 104); m.position.y = -1.12; }
+    this.place(0.016); for (const Q of this.si) Q.plant(); this.animate(0.016, 0);
+  }
+  // where the legs stand: twelve about them when they are together; when they are apart each has her own six
+  stand(k, q) {
+    const Q = this.si ? this.si[k] : null, row = Math.floor(q.i / 2), e = q.e; if (this.mode === 2 || !Q) return { a: (Q ? Q.a : 0) + e * [0.62, 1.5, 2.42][row], r: k ? 1260 : 1180 };
+    const c = this.U[0], a = this.mode === 1 ? Q.a + e * [0.262, 0.785, 1.309][row] : c.a + e * (k === this.cr ? [0.36, 1.32, 2.3] : [0.84, 1.82, 2.78])[row], R = this.mode === 1 ? RING - 60 * clamp((this.H - 100) / 700, 0, 1) + 60 : 1240, x = this.c[0] + c.x + Math.sin(a) * R - Q.x, z = this.c[1] + c.y + Math.cos(a) * R - Q.z; return { a: Math.atan2(x, z), r: Math.hypot(x, z) };
+  }
+  stepped(Q, q) { if (this.ph !== PH.fight && this.ph !== PH.rise) return; const g = this.g, d = g.player.pos.distanceTo(q.p); if (d > 3400) return; if (Math.random() < 0.6) g.fx.dust(q.p.clone().add(V3(0, 12, 0)), Q.k ? ASH : WOODY, 120); const now = g.time || 0; if (now - (this.stepT || 0) > 0.09) { this.stepT = now; g.audio.playAt('S_Step' + Math.floor(Math.random() * 4), q.p, 1, 0.42); } if (d < 900) g.shakeAt(q.p, 160); }
+
+  // ---------------------------------------------------------------- where they are
+  unit(k) { return this.mode === 2 ? this.U[k] : this.U[0]; }
+  turned(k) { return this.mode === 1 ? k * Math.PI : 0; }          // which way she looks, from the way the two of them do
+  frame(k) {
+    const c = this.unit(k), a = c.a + this.turned(k); if (this.mode === 2) return { x: c.x, y: c.y, a, h: HW[k] }; if (this.mode === 1) return { x: c.x + Math.sin(a) * JOIN, y: c.y + Math.cos(a) * JOIN, a, h: this.H };
+    return k === this.cr ? { x: c.x, y: c.y, a, h: HC } : { x: c.x - Math.sin(a) * BACK, y: c.y - Math.cos(a) * BACK, a, h: HC + UPON[k] };
+  }
+  place() { for (const k of [0, 1]) { const F = this.ov[k] || this.frame(k), Q = this.si[k]; Q.x = this.c[0] + F.x; Q.z = this.c[1] + F.y; Q.a = F.a; Q.h = F.h; this.ov[k] = null; } }
+  at2(k) { const Q = this.si[k]; return [Q.x - this.c[0], Q.z - this.c[1]]; }
+  busy(k) { return this.mv.some((M) => M.d.who && M.d.who.includes(k)); }
+  newest(M, k) { return !this.mv.some((Q) => Q !== M && Q.d.who && Q.d.who.includes(k) && Q.id > M.id); }       // of two blows at once, the later one has her body
+  // she turns for a blow. a: which way she is to look
+  face(M, k, a, t1 = 0.6) { if (!this.newest(M, k)) return; const c = this.unit(k), to = a - this.turned(k); if (M.d.a0 === undefined) { M.d.a0 = c.a; M.d.da = norm(to - c.a); } c.a = M.d.a0 + M.d.da * ss(M.t / t1); }
+
+  // ---------------------------------------------------------------- every frame, on every machine
+  animate(dt, time) {
+    if (this.ph !== PH.dead) this.air();   // (every frame: the level before this one takes its own moon down with it, and may do so after this one has come up)
+    this.place(); const P = this.g.player, asleep = this.ph === PH.rise ? 1 - ss(seg(this.t, 1.1, 2.9)) : 0, dead = this.ph === PH.dead;
+    this.H = this.mode === 1 ? lerp(HJ, -300, this.ph === PH.rise ? 1 - ss(seg(this.t, 0.9, 3.0)) : 0) : HJ;
+    for (const k of [0, 1]) { const Q = this.si[k], L = Q.L, low = this.mode === 3 && k !== this.cr; Q.limp = dead ? 0 : asleep > 0 ? asleep * 0.92 : low ? 0.42 : this.down === k ? 1 : 0;
+      if (!this.busy(k)) { const b = Math.sin(time * 0.5 + k * 2); L.f = 0.07 + 0.03 * b + (low ? 0.5 : 0); L.s = 0.035 * Math.sin(time * 0.43 + k); L.y = 0.07 * Math.sin(time * 0.31 + k); L.hz = 0.8; L.hip = 0; L.bk = 0; L.sd = 0; L.hx = 0; L.hy = 0; L.jaw = 0.04; L.eye = k ? 0.5 : 0; Q.glow = 0; Q.flare = 0; if (!Q.look) Q.look = P.pos.clone(); Q.look.lerp(P.pos, Math.min(1, dt * 2)); if (low) Q.look = Q.at(0, 200, 2400); }
+      // asleep: folded up over each other's middle, and only their two crowns to be seen, like one tree
+      if (asleep > 0.02) for (const A of Q.arms) A.want = { p: Q.at(-A.e * 190, Q.h + 1500, 330), d: Q.dir(-A.e * 0.8, 0.5, 0.25), n: Q.dir(0, 0, 1), rate: asleep > 0.98 ? 60 : 3, cu: 0.5 };
+      if (this.ph === PH.rise && this.t < 0.05) L.eye = 0; }
+    if (dead) this.dying(dt, time); else if (this.ph === PH.rise) this.entrance(dt);
+    for (const Q of this.si) Q.tick(dt, time); this.graft(dt, time); for (const c of this.crop) c.tick(dt); { const E = this.bossE(); if (E) E.raidShape = (o, d, m, x) => this.shape(o, d, m, x); }
+  }
+  // what holds them together: nine roots across their backs, and when those have torn, one long cord on the floor
+  graft(dt, time) {
+    const A = this.si[0], B = this.si[1], on = this.mode === 1 && this.ph !== PH.dead; this.strands.m.visible = on; this.cord.m.visible = this.mode === 2 && this.ph !== PH.dead;
+    if (on) for (let i = 0; i < 9; i++) { const h = [-34, -10, 14][Math.floor(i / 3)], s = (i % 3) - 1, w = this.snap[i], a = A.on('chest', s * 15, h, -13), b = B.on('chest', -s * 13, h + 4, -11), m = a.clone().lerp(b, 0.5), j = 26 * Math.sin(time * 3 + i); m.y += j; if (w <= 0) { this.strands.set(i, a, a, a, a, 0.001); continue; } const e = w < 1 ? 1 - w : 0; this.strands.set(i, a, a.clone().lerp(m, 0.7).add(V3(j, 30, 0)), b.clone().lerp(m, 0.7).add(V3(-j, -30, 0)), b, 1 - 0.45 * e); }
+    if (this.cord.m.visible) { const T = (this.taut += ((this.pull ? 1 : 0) - this.taut) * Math.min(1, dt * 6)), a = A.on('chest', 0, 0, -20), b = B.on('chest', 0, 0, -20), da = b.clone().sub(a).setY(0), D = da.length() || 1; da.divideScalar(D); const g = (q, e) => { const v = V3(q.x, 34, q.z).addScaledVector(da, e * Math.min(620, D * 0.3)); return v; }, p = this.hold ? this.hold[0] : g(a, 1), q = this.hold ? this.hold[1] : g(b, -1), n = V3(-da.z, 0, da.x), w = (1 - T) * Math.min(700, D * 0.25), M = q.clone().sub(p);
+      this.cord.set(0, a, a.clone().addScaledVector(da, 90).setY(a.y * 0.55), p.clone().addScaledVector(da, -160).setY(p.y + 260 * (1 - T)), p); this.cord.set(1, p, p.clone().addScaledVector(M, 0.33).addScaledVector(n, w * Math.sin(time * 0.7)).setY(lerp(26, p.y, T)), p.clone().addScaledVector(M, 0.67).addScaledVector(n, -w * Math.cos(time * 0.6)).setY(lerp(26, q.y, T)), q); this.cord.set(2, q, q.clone().addScaledVector(da, 160).setY(q.y + 260 * (1 - T)), b.clone().addScaledVector(da, -90).setY(b.y * 0.55), b);
+      this.cordG.m.visible = T > 0.25; if (T > 0.25) this.cordG.set(0, p, p.clone().addScaledVector(M, 0.33), p.clone().addScaledVector(M, 0.67), q, 1.35 * T * (1 + 0.12 * Math.sin(time * 19))); } else this.cordG.m.visible = false;
+  }
+  tick(dt) { super.tick(dt); const E = this.bossE(); if (E) { E.armorK = HIDE; E.weakK = WEAK; } this.push(dt); }
+
+  // ---------------------------------------------------------------- shots. Anything of either of them; her face, or the heart in the other one's ribs, counts as one to the head
+  shape(o, d, max, ex) {
+    if (this.ph === PH.rise && this.t < 1) return null; let best = null, who = 0, weak = false; const E = this.bossE();
+    for (const k of [0, 1]) { const Q = this.si[k]; if (!Q.last) continue; let near = null; Q.form((a, b, r, w) => { const t = rayCap(o, d, a, b, r + ex, max); if (t === null) return; if (near === null || t < near) near = t; if (best === null || t < best) { best = t; who = k; weak = w === 'head' && !k; } });
+      // the heart: its light goes out through the ribs, so whatever would have hit those has hit it. Not through her back
+      if (k && near !== null) { const h = Q.heart(), t = rayCap(o, d, h, h, 175 + ex * 0.4, max); if (t !== null && t - near < 420 && best !== null && t - best < 420 && Q.back().dot(d) > -0.25) { best = Math.min(best, near); who = 1; weak = true; } } }
+    if (best === null) return null; this.top = who; if (E) { E.rayRole = weak ? 'Head' : 'Body'; E.rayY = o.y + d.y * best; } return best;
+  }
+  // nobody stands in them: gown, arms, head, and each leg where it comes to the floor
+  push(dt) {
+    const P = this.g.player; if (P.dead) return; const L = []; if (this.ph === PH.dead && this.t > 3) { if (this.e && this.t > 5.2) this.shove(dt, [[this.w(this.e.C.x, this.e.C.y, 0), this.w(this.e.C.x, this.e.C.y, 1600), 430]]); if (this.t > 5.2) return; }
+    const hi = P.pos.y + 320; for (const Q of this.si) { if (!Q.last) continue; Q.form((a, b, r) => { if (Math.min(a.y, b.y) - r < hi) L.push([a, b, r * 0.96]); }); const h = Q.h + (Q.spr.hip ? Q.spr.hip.x : 0); if (h < 140) L.push([V3(Q.x, 0, Q.z), V3(Q.x, 420, Q.z), lerp(1010, 760, clamp((h + 300) / 440, 0, 1))]); } this.shove(dt, L);
+  }
+  crush(x, y, r) { if (!this.host) return; const at = this.w(x, y, 60); for (const Z of this.g.enemies) if (!Z.dead && !Z.isBoss && !Z.raidHeart && Math.hypot(Z.pos.x - at.x, Z.pos.z - at.z) < r) { Z.lastHitExplosive = true; Z.takeHit(1e9, at, V3(0, 1, 0), false); } }
+  // how each of them sounds, and what comes off her
+  cry(k, vol = 1, pitch = 1) { this.g.audio.playAt(k ? 'S_Wither' : 'S_Bloom', this.si[k].on('head'), vol, pitch, 0.06); }
+  shed(k, at, n = 12, spd = 600, sz = 34) { this.chips(at, n, COLS[k], spd, sz); }
+  land(k, x, y, r, big = 1) { this.thud(x, y, r, k ? ASH : WOODY, big); this.shed(k, this.w(x, y, 40), Math.round(14 * big), 700, 40); }
+
+  // ---------------------------------------------------------------- their moves
+  tempo(k) { return /^m_(go|tear|fall|scream|sow)$/.test(k) ? 1 : TEMPO[this.act - 1]; }
+  // on foot. p: which of them (2: the two as one), from x, y, facing; to x, y, facing; how long
+  m_go0(M) { const p = M.p, c = p[0] === 2 ? this.U[0] : this.U[p[0]]; M.d.who = p[0] === 2 ? [0, 1] : [p[0]]; if (Math.hypot(c.x - p[1], c.y - p[2]) > 700) { c.x = p[1]; c.y = p[2]; c.a = p[3]; } M.d.f = { ...c }; }
+  m_go(M) { const [k, , , , x, y, a, T] = M.p, c = k === 2 ? this.U[0] : this.U[k], f = M.d.f, u = clamp(M.t / T, 0, 1), s = u - Math.sin(u * TAU) / TAU * 0.55; c.x = lerp(f.x, x, s); c.y = lerp(f.y, y, s); c.a = f.a + norm(a - f.a) * ss(Math.min(1, u * 1.3)); for (const j of M.d.who) this.stroll(j, M.t); if (u >= 1) M.done = true; }
+  stroll(j, t) { const Q = this.si[j], L = Q.L, low = this.mode === 3 && j !== this.cr; L.f = low ? 0.42 : 0.2; L.hz = 1; L.hip = 26 * Math.sin(t * 7); L.s = 0.05 * Math.sin(t * 3.6); L.y = 0.09 * Math.sin(t * 3.6 + 1); L.sd = 0; L.bk = 0; L.jaw = 0.04; L.eye = 0.7; if (Q.look) Q.look.lerp(this.g.player.pos, 0.05); }
+  // a hand brought down flat. p: whose, which hand, x, y, which way she turns for it, how long it lies there
+  m_slam0(M) { const [k, , x, y] = M.p; M.d.who = [k]; M.d.mk = this.disc(x, y, 470, 1.05); this.cry(k, 0.5, 1.1); this.loud('S_SwingBig', x, y, 0.5, 0.6); }
+  m_slam(M) {
+    const [k, i, x, y, a, hold] = M.p, Q = this.si[k], A = Q.arms[i], e = A.e, t = M.t, own = this.newest(M, k), L = own ? Q.L : {}, T = 1.05, to = this.w(x, y, 0); this.face(M, k, a, 0.55); const [lx, lz] = Q.rel(to.x, to.z), r = Math.hypot(lx, lz) || 1, u = V3(to.x - Q.x, 0, to.z - Q.z).normalize(), far = clamp((r - 900) / 1300, 0, 1), aim = clamp(Math.atan2(lx, lz), -0.9, 0.9), jn = this.mode === 1 ? 0.7 : 1, ST = this.mode === 3 && k !== this.cr ? 4.4 : 3.2;
+    const top = Q.at(e * 640, Q.h + 2420, -260), over = Q.at(lx * 0.45 + e * 200, Q.h + 1900, lz * 0.45), hit = to.clone().addScaledVector(u, -230).setY(104), up = Q.dir(e * 0.2, 1, -0.15), bk = Q.dir(0, 0.15, -1); if (own && Q.look) Q.look.lerp(to, 0.2); L.sd = 0; L.bk = 0; L.eye = 1; L.hx = 0;
+    if (t < 0.66) { const q = eout(t / 0.66, 2.2); A.want = { p: (M.d.from ||= A.p.clone()).clone().lerp(top, q).add(Q.dir(e * 420 * Math.sin(q * Math.PI), 0, 120 * Math.sin(q * Math.PI))), d: up, n: bk, rate: 60, cu: 0.12, st: 1.6 }; L.f = -0.16 * q; L.y = aim * 0.5 + e * 0.34 * q; L.s = -e * 0.08 * q; L.hip = 70 * q; L.hz = 1.1; L.jaw = 0.25; Q.flare = 0.12; }
+    else if (t < 0.9) { const q = (t - 0.66) / 0.24; A.want = { p: top.clone().add(Q.dir(0, 90 * q, -110 * q)), d: up, n: bk, rate: 60, cu: 0.06, st: 1.7 }; L.f = -0.2; L.y = aim * 0.6 + e * 0.38; L.hip = 80; }
+    else if (t < T) { const q = ein((t - 0.9) / 0.15, 1.7), s = V3().copy(top).lerp(over, Math.min(1, q * 2)).lerp(hit, q * q); A.want = { p: s, d: up.clone().lerp(u, q).normalize(), n: bk.clone().lerp(UP, q).normalize(), rate: 60, cu: 0.05, st: ST }; L.f = (0.42 + 0.5 * far) * jn; L.y = aim * 0.8 - e * 0.12; L.hip = -230 - 430 * far; L.hz = 3.6; L.jaw = 0.55; }
+    else if (t < T + hold) { A.want = { p: hit, d: u, n: UP, rate: 60, cu: lerp(0.05, 0.42, ss((t - T) / 0.3)), st: ST }; L.f = (0.46 + 0.5 * far) * jn; L.y = aim * 0.8 - e * 0.1; L.hip = -250 - 430 * far; L.hz = 1.4; L.jaw = 0.2; }
+    else if (t < T + hold + 0.5) { const q = (t - T - hold) / 0.5, R = Q.rest(A, t); A.want = { p: hit.clone().lerp(R.p, ss(q)).add(V3(0, 420 * Math.sin(q * Math.PI), 0)), d: u.clone().lerp(R.d, q).normalize(), n: UP.clone().lerp(R.n, q).normalize(), rate: 60, cu: 0.35, st: ST - 1.6 * q }; L.f = 0.16; L.y = 0; L.hip = -60; L.hz = 1; L.s = 0; Q.flare = 0; } else { M.done = true; return; }
+    if (this.on(M, T)) { this.land(k, x, y, 560, 1.15); this.hitDisc(x, y, 470, 1, WHO[k] + '’s hand', 850); this.crush(x, y, 470); }
+  }
+  // an arm dragged right round in front of her along the floor: jump it. p: whose, which hand, which way she faces
+  m_rake0(M) { const [k, , a] = M.p, F = this.frame(k); M.d.who = [k]; M.d.mk = this.cone(F.x, F.y, Math.PI / 2 - a, 1.42, 2500, 1.12, { r0: 620, col: YEL, tail: 0.8 }); this.cry(k, 0.6, 0.8); this.hint('rake', 'JUMP HER ARM', 3, 2); }
+  m_rake(M, dt) {
+    const [k, i, a] = M.p, Q = this.si[k], A = Q.arms[i], e = A.e, t = M.t, L = Q.L, jn = this.mode === 1 ? 0.75 : 1, th0 = e * 1.5, th1 = -e * 1.4, R = 1720, wp = (h, y) => Q.at(Math.sin(h) * R, y, Math.cos(h) * R), od = (h) => Q.dir(Math.sin(h), -0.02, Math.cos(h)), bk = (h) => Q.dir(e * Math.cos(h), 0.25, -e * Math.sin(h)); this.face(M, k, a, 0.6); Q.look = Q.at(0, 200, 1900); L.sd = 0; L.bk = 0; L.eye = 1; L.hx = 0;
+    if (t < 0.72) { const q = eout(t / 0.72, 2); A.want = { p: (M.d.from ||= A.p.clone()).clone().lerp(wp(th0, 1250), q), d: od(th0), n: bk(th0), rate: 60, cu: 0.15, st: 2.6 }; L.y = e * 0.62 * q; L.f = 0.2 * jn; L.hip = -120 * q; L.hz = 1.1; L.jaw = 0.2; }
+    else if (t < 1.12) { const q = (t - 0.72) / 0.4; A.want = { p: wp(th0 * (1 + 0.05 * q), lerp(1250, 96, ein(q, 1.8))), d: od(th0), n: bk(th0), rate: 60, cu: 0.1, st: 3.2 }; L.y = e * 0.72; L.f = 0.62 * jn; L.hip = -520; L.hz = 1.4; }
+    else if (t < 1.98) { const q = (t - 1.12) / 0.86, s = q * q * (3 - 2 * q), h = lerp(th0 * 1.05, th1, s); A.want = { p: wp(h, 96), d: od(h), n: bk(h), rate: 60, cu: 0.08, st: 3.2 }; L.y = lerp(e * 0.7, -e * 0.6, s); L.f = 0.66 * jn; L.hip = -540; L.hz = 2.2; L.jaw = 0.5;
+      const W = this.my(), p = this.w(W.x, W.y), [lx, lz] = Q.rel(p.x, p.z), r = Math.hypot(lx, lz), pa = Math.atan2(lx, lz), was = M.d.pa ?? th0 * 1.05; M.d.pa = h; if (r > 560 && r < 2560 && Math.abs(pa) < 1.6) this.bar = Math.min(this.bar, Math.max(0, (h - pa) * e) / 3.4); if (!M.d.hit && r > 560 && r < 2540 && W.feet < 120 && (pa - was) * (pa - h) <= 0.02 && Math.abs(pa) < 1.6) { const s2 = this.loc(Q.at(Math.sin(pa + e * 0.5) * r, 0, Math.cos(pa + e * 0.5) * r)); M.d.hit = this.hurt(0.85, WHO[k] + '’s arm', s2[0], s2[1], 950); }
+      if ((M.d.cr = (M.d.cr || 0) - dt) <= 0) { M.d.cr = 0.05; for (const q2 of [900, 1500, 2100]) { const [cx, cy] = this.loc(Q.at(Math.sin(h) * q2, 0, Math.cos(h) * q2)); this.crush(cx, cy, 330); if (Math.random() < 0.7) this.g.fx.dust(this.w(cx, cy, 20), k ? ASH : WOODY, 150); } this.shed(k, wp(h, 60).addScaledVector(od(h), 300), 2, 500, 26); } if (this.on(M, 1.14)) { this.g.audio.playAt('S_SwingBig', A.p, 1.3, 0.45); this.g.shakeAt(A.p, 500); } }
+    else if (t < 2.5) { const q = (t - 1.98) / 0.52; A.want = { p: wp(th1, 96 + 800 * ss(q)), d: od(th1), n: bk(th1), rate: 9, cu: 0.3, st: 2.4 }; L.y = -e * 0.3; L.f = 0.2; L.hip = -120; L.hz = 0.9; L.jaw = 0.05; } else M.done = true;
+  }
+  // Bloom: briar comes up in rows, spread out from her; and then again in the gaps between. p: x, y it comes from, which way, how many times
+  rows(M, s) { const [x, y, a] = M.p, n = s % 2 ? 4 : 5; return Array.from({ length: n }, (_, j) => { const b = a + (j - (n - 1) / 2) * 0.4, ux = Math.sin(b), uy = Math.cos(b), q = x * ux + y * uy, R = Math.min(4300, -q + Math.sqrt(Math.max(0, q * q - (x * x + y * y) + (CROWN.R - 40) ** 2))); return R > 1000 ? [x + ux * 780, y + uy * 780, x + ux * R, y + uy * R, R - 780] : null; }).filter(Boolean); }
+  m_briar0(M) { M.d.who = [0]; M.d.mk = []; this.cry(0, 0.7); this.sowRow(M, 0, 1.25); }
+  sowRow(M, s, life) { (M.d.L ||= [])[s] = this.rows(M, s); for (const [x0, y0, x1, y1] of M.d.L[s]) M.d.mk.push(this.lane(x0, y0, x1, y1, 140, life, { tail: 0.12 })); }
+  m_briar(M) {
+    const [, , a, n] = M.p, Q = this.si[0], t = M.t, L = Q.L, T = 1.25, G2 = 1.0, end = T + (n - 1) * G2; this.face(M, 0, a, 0.6); Q.look = Q.at(0, 300, 2600); L.eye = 1; L.sd = L.s = L.y = 0; L.bk = 0; L.hx = 0;
+    { const w = t < T ? t / T : ((t - T) % G2) / G2, last = t > end; L.f = last ? 0.12 : lerp(0.5, -0.12, ss((w - 0.45) / 0.5)) * (this.mode === 1 ? 0.7 : 1); L.hip = last ? 0 : lerp(-260, 40, ss((w - 0.45) / 0.5)); L.hz = 1.5; L.jaw = last ? 0.05 : 0.2; Q.flare = 0.3 * (1 - ss((t - end) / 0.4)); for (const A of Q.arms) { const u = ss((w - 0.42) / 0.5); A.want = last ? null : { p: Q.at(A.e * lerp(560, 900, u), lerp(Q.h + 420, Q.h + 1900, u), lerp(980, 520, u)), d: Q.dir(A.e * 0.3, lerp(-0.4, 0.9, u), 0.7), n: Q.dir(0, -lerp(0.6, -0.1, u), -0.6), rate: 13, cu: lerp(0.7, 0.1, u), st: 1.5 }; } }
+    for (let s = 0; s < n; s++) { const h = T + s * G2; if (s && this.on(M, h - G2 + 0.02)) this.sowRow(M, s, G2 - 0.02); if (this.on(M, h)) { const D = M.d.L[s]; if (!D) continue; let hit = false; for (const [x0, y0, x1, y1, len] of D) { const m = Math.max(3, Math.round(len / 235)); for (let j = 0; j < m; j++) { const u = (j + 0.5) / m, z = 26 * Math.sin(j * 2.3 + s); this.crop[0].add(this.w(lerp(x0, x1, u) + z, lerp(y0, y1, u) - z), rnd(0.85, 1.1), 0.42, u * 0.09); } if (!hit) hit = this.hitLane(x0, y0, x1, y1, 135, 0.85, 'Bloom’s briar', 520); for (const u of [0.15, 0.4, 0.65, 0.9]) this.crush(lerp(x0, x1, u), lerp(y0, y1, u), 200); this.shed(0, this.w(lerp(x0, x1, 0.4), lerp(y0, y1, 0.4), 60), 7, 640, 32); } this.g.audio.playAt('S_Briar', this.g.player.pos, 1, 0.95, 0.05); this.g.shakeAt(this.g.player.pos, 420); } }
+    if (t > end + 0.75) M.done = true;
+  }
+  // Bloom: heads of flowers come down out of her crown, shut, one after another. p: x, y, x, y...
+  m_petals0(M) { M.d.who = [0]; this.drop0(M); this.cry(0, 0.5, 1.15); }
+  m_petals(M) {
+    const t = M.t, Q = this.si[0], L = Q.L, end = M.d.end; L.eye = 1; if (this.newest(M, 0)) { const u = ss(t / 0.5) * (1 - ss((t - end + 0.5) / 0.5)); L.f = -0.2 * u; L.hip = 60 * u; L.hz = 1.4; L.s = 0.1 * Math.sin(t * 9) * u; L.y = 0.12 * Math.sin(t * 9 + 1) * u; L.jaw = 0.12; L.hx = -0.35 * u; Q.flare = 0.22 * u; for (const A of Q.arms) A.want = u > 0.1 ? { p: Q.at(A.e * 980, Q.h + 2300 + 60 * Math.sin(t * 9), 180), d: Q.dir(A.e * 0.35, 0.95, 0.1), n: Q.dir(0, 0.1, -1), rate: 7, cu: 0.15, st: 1.4 } : null; }
+    this.dropping(M); if (t > end + 0.35) M.done = true;
+  }
+  m_drop0(M) { this.drop0(M); }
+  m_drop(M) { this.dropping(M); if (M.t > M.d.end + 0.1) M.done = true; }
+  drop0(M) { const p = M.p; M.d.b = []; for (let i = 0; i < p.length; i += 2) M.d.b.push([p[i], p[i + 1], 1.45 + i * 0.1, null]); M.d.end = 1.35 + p.length * 0.1; }
+  dropping(M) {
+    const t = M.t, Q = this.si[0], v = M.v || 1; for (const b of M.d.b) {
+      if (!b[3] && t > b[2] - 1.25) { b[3] = 1; this.disc(b[0], b[1], 330, 1.25); const o = new THREE.Group(), s = Q.on('crown', rnd(-30, 30), 40, rnd(-20, 20)), e = this.w(b[0], b[1], 150), sp = rnd(-3, 3); this.mesh(K.bud(), o); this.bit(1.25 / v, o, (q) => { const u = Math.min(1, q.t * v / 1.25), y = u < 0.45 ? lerp(s.y, 4300, eout(u / 0.45, 2)) : lerp(4300, e.y, ein((u - 0.45) / 0.55, 1.7)), w = ss(u * 1.15); o.position.set(lerp(s.x, e.x, w), y, lerp(s.z, e.z, w)); o.rotation.set(0.25 * Math.sin(q.t * 5), q.t * sp, 0.2 * Math.sin(q.t * 4)); o.scale.setScalar(0.5 + 0.5 * Math.min(1, u * 2.4)); }); }
+      if (this.on(M, b[2])) { const at = this.w(b[0], b[1], 40), o = new THREE.Group(); this.mesh(K.openRose(300), o); o.position.copy(this.w(b[0], b[1], 4)); o.rotation.y = rnd(0, 6); this.bit(1.5, o, (q) => { const u = q.t < 0.16 ? eout(q.t / 0.16, 2) : 1 - ein((q.t - 1.05) / 0.45, 2); o.scale.set(Math.max(0.01, u), Math.max(0.01, u * (q.t < 0.16 ? 1.6 : 1)), Math.max(0.01, u)); }); this.shed(0, at, 16, 760, 36); this.g.fx.dust(at, [0.9, 0.55, 0.6], 170); this.g.shakeAt(at, 300); this.loud('S_Petal', b[0], b[1], 1, 0.9); this.hitDisc(b[0], b[1], 330, 0.75, 'A falling blossom', 600); this.crush(b[0], b[1], 330); } }
+  }
+  // Wither: her hands go down into the floor, and hands come up out of it under your feet, one after another. Keep moving. p: how long
+  m_hands0(M) { M.d.who = [1]; this.cry(1, 0.7); }
+  m_hands(M) { const T = M.p[0], Q = this.si[1], L = Q.L, t = M.t; if (this.newest(M, 1)) { const u = ss(t / 0.55) * (1 - ss((t - T) / 0.5)); L.f = lerp(0.08, this.mode === 1 ? 0.62 : 0.85, u); L.hip = -560 * u; L.hz = 1.6; L.s = 0; L.y = 0.03 * Math.sin(t * 13) * u; L.eye = 1; L.jaw = 0.5 * u; L.hx = -0.45 * u; Q.look.lerp(this.g.player.pos, 0.08); Q.glow = u; for (const A of Q.arms) A.want = u > 0.05 ? { p: Q.at(A.e * 520, lerp(700, 40, u) + 14 * Math.sin(t * 21 + A.i * 2) * u, 1080), d: Q.dir(A.e * 0.1, -1, 0.15), n: Q.dir(0, 0.2, 1), rate: 10, cu: 0.2, st: 2.4 } : null; if (this.on(M, 0.5)) for (const A of Q.arms) { const [x, y] = this.loc(A.p); this.land(1, x, y, 300, 0.7); } } if (t > T + 0.55) M.done = true; }
+  // one of those hands. p: x, y
+  m_grab0(M) { M.d.mk = this.disc(M.p[0], M.p[1], 290, 0.82, { tail: 0.1 }); const o = (M.d.o = new THREE.Group()); this.mesh(K.handPalm(), o); M.d.f = [-0.95, -0.32, 0.32, 0.95, 2.7].map((a, i) => { const q = new THREE.Group(), f = new THREE.Group(); q.position.set(Math.sin(a) * 140, 8, Math.cos(a) * 140); q.rotation.y = a; o.add(q); q.add(f); this.mesh(K.handFinger([360, 400, 390, 340, 300][i]), f); return f; }); o.position.copy(this.w(M.p[0], M.p[1], -560)); o.rotation.y = rnd(0, 6); this.root.add(o); this.loud('S_HitWall', M.p[0], M.p[1], 0.35, 0.55); }
+  m_grab(M) {
+    const [x, y] = M.p, t = M.t, o = M.d.o, T = 0.82, up = t < T - 0.06 ? 0 : t < T + 0.07 ? eout((t - T + 0.06) / 0.13, 2) : t < T + 0.62 ? 1 : 1 - ein((t - T - 0.62) / 0.35, 1.6), cl = t < T + 0.05 ? 0 : ss((t - T - 0.05) / 0.15); o.position.y = lerp(-560, 6, up); for (let i = 0; i < 5; i++) M.d.f[i].rotation.x = lerp(0.62, i < 4 ? -0.34 : -0.42, cl); if (t < T && Math.random() < 0.25) this.g.fx.dust(this.w(x + rnd(-160, 160), y + rnd(-160, 160), 16), ASH, 70);
+    if (this.on(M, T)) { this.land(1, x, y, 300, 0.7); this.loud('S_Bones', x, y, 0.8, 1.15); this.hitDisc(x, y, 290, 0.8, 'A hand out of the floor', 420); this.crush(x, y, 290); } if (t > T + 1.0) M.done = true; if (M.done) this.root.remove(o);
+  }
+  // Wither: she pulls a dead bough out of the air over her head and brings it down along the floor. p: from x, y, which way
+  m_bough0(M) { const [x, y, a] = M.p; M.d.who = [1]; M.d.mk = this.lane(x + Math.sin(a) * 620, y + Math.cos(a) * 620, x + Math.sin(a) * 3950, y + Math.cos(a) * 3950, 300, 1.4); const o = (M.d.o = new THREE.Group()); this.mesh(K.greatBough(), o); this.root.add(o); o.visible = false; this.cry(1, 0.8, 0.85); }
+  m_bough(M) {
+    const [x, y, a] = M.p, Q = this.si[1], L = Q.L, t = M.t, o = M.d.o, T = 1.4, jn = this.mode === 1 ? 0.72 : 1; this.face(M, 1, a, 0.7); Q.look = Q.at(0, 200, 2300); L.eye = 1; L.sd = L.s = L.y = 0; L.bk = 0; L.hx = 0; const top = (e) => Q.at(e * 150, Q.h + 2700, -120), low = (e) => Q.at(e * 150, 330, 1120); let tilt = 0.32, g = 1, mid;
+    if (t < 0.9) { const q = eout(t / 0.8, 2); mid = Q.at(0, lerp(Q.h + 1500, Q.h + 2700, q), lerp(420, -120, q)); g = clamp((t - 0.12) / 0.7, 0.02, 1); L.f = lerp(0.3, -0.24, q) * jn; L.hip = lerp(-160, 70, q); L.hz = 1.2; L.jaw = 0.3; tilt = lerp(-0.1, 0.32, q); } else if (t < 1.18) { mid = Q.at(0, Q.h + 2720, -170); L.f = -0.27 * jn; tilt = 0.36; }
+    else if (t < T) { const q = ein((t - 1.18) / 0.22, 2); mid = Q.at(0, lerp(Q.h + 2720, 330, q), lerp(-170, 1120, Math.sin(q * 1.571))); tilt = lerp(0.36, -1.571, q); L.f = 0.9 * jn; L.hip = -520; L.hz = 3.6; L.jaw = 0.6; } else { mid = Q.at(0, 330, 1120); tilt = -1.571; L.f = 0.86 * jn; L.hip = -520; L.hz = 1.4; L.jaw = 0.2; }
+    if (t < 2.05) for (const A of Q.arms) A.want = { p: mid.clone().add(Q.dir(A.e * 150, A.e * 70, 0)), d: Q.dir(-A.e * 0.55, Math.cos(tilt) * 0.5, -Math.sin(tilt) * 0.8 + 0.2), n: Q.dir(A.e, 0.2, 0), rate: t < 0.25 ? 14 : 60, cu: 0.62, st: 3 }; else if (t < 2.5) { L.f = 0.14; L.hip = -40; L.hz = 1; }
+    o.visible = t > 0.12 && t < 2.6; if (o.visible) { const v = Q.dir(0, Math.cos(tilt), -Math.sin(tilt)), s = t > 2.05 ? 1 - (t - 2.05) / 0.5 : 1; o.position.copy(mid); o.quaternion.setFromUnitVectors(UP, v); o.scale.set(g * Math.max(0.02, s), Math.min(1, g * 1.02), g * Math.max(0.02, s)); if (t > 2.05) o.position.y -= 260 * (t - 2.05) / 0.5; }
+    if (this.on(M, T)) { for (const r of [900, 1650, 2400, 3150]) { const u = x + Math.sin(a) * r, v = y + Math.cos(a) * r; if (Math.hypot(u, v) > CROWN.R) continue; this.land(1, u, v, 420, 0.8); this.crush(u, v, 430); } this.hitLane(x + Math.sin(a) * 620, y + Math.cos(a) * 620, x + Math.sin(a) * 3950, y + Math.cos(a) * 3950, 300, 1.2, 'The dead bough', 1000); }
+    if (this.on(M, 2.05)) for (let i = 0; i < 12; i++) { const r = 700 + 270 * i, u = x + Math.sin(a) * r, v = y + Math.cos(a) * r; this.shed(1, this.w(u, v, 120), 5, 520, 44); this.g.fx.dust(this.w(u, v, 60), ASH, 170); } if (t > 2.7) { this.root.remove(o); M.done = true; }
+  }
+  // both, and all the floor: every other slice of it breaks out in briar, and then the ones between in bones. p: which way it is laid, how many times
+  slices(M, s) { return [0, 1, 2, 3].map((j) => M.p[0] + (j * 2 + (s % 2)) * TAU / 8); }
+  m_wheel0(M) { M.d.who = [0, 1]; M.d.mk = []; const c = this.U[0]; M.d.c = [c.x, c.y]; this.cry(0, 0.9); this.cry(1, 0.9); this.wedge(M, 0, 1.75); this.hint('wheel', 'GET INTO THE GAPS', 3, 2); }
+  wedge(M, s, life) { for (const a of this.slices(M, s)) M.d.mk.push(this.cone(M.d.c[0], M.d.c[1], Math.PI / 2 - a, TAU / 16 - 0.015, CROWN.R + 150, life, { r0: 640, tail: 0.15 })); }
+  m_wheel(M) {
+    const n = M.p[1], t = M.t, T = 1.75, G2 = 1.35, end = T + (n - 1) * G2, [cx, cy] = M.d.c, s0 = clamp(Math.ceil((t - T) / G2), 0, n - 1), w = clamp(1 - (T + s0 * G2 - t) / (s0 ? G2 : T), 0, 1);
+    for (const k of [0, 1]) { const Q = this.si[k], L = Q.L, mine = s0 % 2 === k && t < end, u = mine ? ss((w - 0.1) / 0.5) : 0, dn = mine ? ein((w - 0.86) / 0.14, 2) : 0; L.eye = 1; L.f = mine ? lerp(-0.22 * u, 0.5, dn) : 0.1; L.hip = mine ? 90 * u - 420 * dn : -60; L.hz = dn > 0 ? 3.2 : 1.2; L.s = L.y = 0; L.jaw = mine ? 0.5 * u : 0.1; L.hx = -0.2 * u; Q.glow = u; Q.flare = 0.25 * u; Q.look = Q.at(0, 900, 3000); for (const A of Q.arms) A.want = mine ? { p: Q.at(A.e * lerp(1250, 1000, dn), lerp(Q.h + 1500 + 800 * u, 320, dn), lerp(120, 760, dn)), d: Q.dir(A.e * 0.7, lerp(0.7, -0.6, dn), 0.3), n: Q.dir(0, lerp(0.2, 1, dn), lerp(-1, 0.3, dn)), rate: 13, cu: 0.1, st: 2.4 } : null; }
+    for (let s = 0; s < n; s++) { const h = T + s * G2, k = s % 2; if (s && this.on(M, h - G2 + 0.02)) this.wedge(M, s, G2 - 0.02); if (!this.on(M, h)) continue; const me = this.my(), pr = Math.hypot(me.x - cx, me.y - cy), pa = Math.atan2(me.x - cx, me.y - cy); let hit = false;
+      for (const a of this.slices(M, s)) { for (let j = 0; j < 17; j++) { const r = 760 + 3000 * Math.sqrt((j + 0.5) / 17), b = a + (((j * 0.618) % 1) - 0.5) * (TAU / 8 - 260 / r), x = cx + Math.sin(b) * r, y = cy + Math.cos(b) * r; if (Math.hypot(x, y) > CROWN.R - 40) continue; this.crop[k].add(this.w(x, y), rnd(0.95, 1.35), 0.55, (r - 700) / 3000 * 0.14); if (j % 4 === 0) this.shed(k, this.w(x, y, 60), 4, 700, 34); } if (Math.abs(norm(pa - a)) < TAU / 16 - 0.012 && pr > 640 && me.feet < 420) hit = true; if (this.host) for (const Z of this.g.enemies) { if (Z.dead || Z.isBoss || Z.raidHeart) continue; const [zx, zy] = this.loc(Z.pos), zr = Math.hypot(zx - cx, zy - cy); if (zr > 640 && Math.abs(norm(Math.atan2(zx - cx, zy - cy) - a)) < TAU / 16) { Z.lastHitExplosive = true; Z.takeHit(1e9, Z.pos, V3(0, 1, 0), false); } } }
+      if (hit) this.hurt(1, k ? 'Wither’s bones' : 'Bloom’s briar', cx, cy, 600); this.g.shakeAt(this.g.player.pos, 900); this.g.audio.playAt('S_Explosion', this.g.player.pos, 0.6, 0.6); this.g.audio.playAt(k ? 'S_Bones' : 'S_Briar', this.g.player.pos, 1.3, 0.8); }
+    if (t > end + 0.7) M.done = true;
+  }
+  // both, joined: four arms out along the floor, and round they go. p: which way
+  m_spin0(M) { M.d.who = [0, 1]; const c = this.U[0]; M.d.a0 = c.a; M.d.mk = this.mark(0, c.x, c.y, { r: 2520, r0: 560, life: 1.5, tail: 3.1, col: YEL }); this.cry(0, 0.8, 0.8); this.cry(1, 0.8, 0.8); this.hint('spin', 'JUMP THEIR ARMS', 3, 2); }
+  m_spin(M, dt) {
+    const w = M.p[0], t = M.t, T = 1.5, S = 3.1, c = this.U[0], z = Math.max(0, Math.min(S, t - T)), om = 1.75, th = om * (z < 0.6 ? z * z / 1.2 : z - 0.3) - (z > S - 0.5 ? om * (z - S + 0.5) ** 2 : 0), ho = this.mode === 3; c.a = M.d.a0 + w * th;
+    for (const k of [0, 1]) { const Q = this.si[k], L = Q.L; L.eye = 1; L.s = 0; L.y = t > T ? w * 0.2 : -w * 0.16 * ss(t / T); L.f = 0.2; L.hip = -470 * ss(t / 1.1) * (1 - ss((t - T - S) / 0.5)); L.hz = 1.4; L.jaw = 0.35; Q.look = Q.at(w * 900, 200, 1700); Q.flare = t > T ? 0.35 : 0;
+      for (const A of Q.arms) { const e = A.e, b = ho ? e * (k === this.cr ? 0.785 : 2.356) : e * 0.785, R = 1680, u = ss(t / 1.2), P = V3(this.c[0] + c.x + Math.sin(Q.a + b) * R, lerp(1300, 100, ein(u, 1.6)), this.c[1] + c.y + Math.cos(Q.a + b) * R), d = V3(Math.sin(Q.a + b), 0, Math.cos(Q.a + b)); if (t < T + S + 0.1) A.want = { p: t < 0.7 ? (M.d['f' + k + A.i] ||= A.p.clone()).clone().lerp(P, eout(t / 0.7, 2)) : P, d, n: V3(-d.z, 0.2, d.x).multiplyScalar(w * 1), rate: 60, cu: 0.08, st: 3.4 };
+        if (t > T && t < T + S) { const me = this.my(), pr = Math.hypot(me.x - c.x, me.y - c.y), pa = Math.atan2(me.x - c.x, me.y - c.y), h = Q.a + b, ah = norm(pa - h) * w, key = 'h' + k + A.i, was = M.d[key]; M.d[key] = ah; if (pr > 520 && pr < 2560 && ah > 0) this.bar = Math.min(this.bar, ah / om); if (pr > 520 && pr < 2540 && was !== undefined && was > 0 && was < 0.9 && ah <= 0 && me.feet < 120 && !(M.d.cd > 0)) { M.d.cd = 0.7; this.hurt(0.7, WHO[k] + '’s arm', me.x - Math.cos(h) * w * 200, me.y + Math.sin(h) * w * 200, 800); }
+          if ((M.d.cr = (M.d.cr || 0) - dt / 4) <= 0) { M.d.cr = 0.05; for (const r of [900, 1500, 2100]) { const x = c.x + Math.sin(h) * r, y = c.y + Math.cos(h) * r; this.crush(x, y, 300); if (Math.random() < 0.5) this.g.fx.dust(this.w(x, y, 20), k ? ASH : WOODY, 130); } } } } }
+    M.d.cd = (M.d.cd || 0) - dt; if (this.on(M, T) || this.on(M, T + 1.1) || this.on(M, T + 2.2)) this.loud('S_SwingBig', c.x, c.y, 1.3, 0.4); if (t > T + S + 0.5) { c.a = norm(c.a); M.done = true; }
+  }
+  // down on whoever has got in underneath. p: whose gown it is (2: both)
+  m_sit0(M) { const k = M.p[0], c = k === 2 ? this.U[0] : this.U[k]; M.d.who = k === 2 ? [0, 1] : [k]; M.d.c = [c.x, c.y]; M.d.r = k === 2 ? 860 : 700; M.d.mk = this.disc(c.x, c.y, M.d.r, 1.0); this.cry(k === 1 ? 1 : 0, 0.6, 0.9); }
+  m_sit(M) { const t = M.t, T = 1.0, [x, y] = M.d.c; for (const k of M.d.who) { const Q = this.si[k], L = Q.L, dn = -(Q.h + 460); L.eye = 1; L.f = 0; L.s = L.y = 0; L.sd = L.bk = 0; Q.flare = t < T ? 0.35 : 0.1; Q.look.lerp(this.w(x, y, 0), 0.1); if (t < 0.84) { L.hip = 200 * ss(t / 0.6); L.hz = 1.2; } else if (t < T + 0.5) { L.hip = dn; L.hz = 4; L.jaw = 0.4; } else { L.hip = 0; L.hz = 0.9; L.jaw = 0.05; } for (const A of Q.arms) if (t < T + 0.4) A.want = { p: Q.at(A.e * 1200, Q.h + (t < 0.84 ? 1900 : 700), 100), d: Q.dir(A.e, 0.4, 0), n: Q.dir(0, 1, 0), rate: 7, cu: 0.1, st: 1.4 }; } if (this.on(M, T)) { this.land(M.d.who[0], x, y, M.d.r, 1.4); if (M.d.who[1]) this.shed(1, this.w(x, y, 60), 20, 900, 40); this.hitDisc(x, y, M.d.r, 1.2, M.p[0] === 1 ? 'Sister Wither' : M.p[0] ? 'The Graft Sisters' : 'Sister Bloom', 1200); this.crush(x, y, M.d.r); } if (t > 2.1) M.done = true; }
+  // a scream. p: whose (2: both)
+  m_scream0(M) { M.d.who = M.p[0] === 2 ? [0, 1] : [M.p[0]]; for (const k of M.d.who) this.cry(k, 1.2, 0.9); this.g.audio.play('S_Phase', 1); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.1); }
+  m_scream(M, dt) { const t = M.t; for (const k of M.d.who) this.wail(k, t, dt, 1.5); if (this.on(M, 0.4) || this.on(M, 0.9)) for (const k of M.d.who) this.bellow(this.si[k].on('head', 0, 0, 20), k ? [0.7, 0.68, 0.62] : [0.96, 0.6, 0.68]); if (t > 1.9) M.done = true; }
+  wail(k, t, dt, T) { const Q = this.si[k], L = Q.L, u = ss(t / 0.35) * (1 - ss((t - T) / 0.35)); L.eye = 1; L.f = -0.3 * u; L.hip = 90 * u; L.hz = 1.3; L.jaw = 1.15 * u; L.hx = -0.25 * u; L.s = 0.03 * Math.sin(t * 38) * u; L.y = 0; Q.glow = u; Q.flare = 0.45 * u; if (Q.look) Q.look.lerp(this.g.player.pos, 0.08); for (const A of Q.arms) A.want = u > 0.05 ? { p: Q.at(A.e * 1330, Q.h + 1750 + 26 * Math.sin(t * 40 + A.i), 260), d: Q.dir(A.e * 0.8, 0.55, 0.3), n: Q.dir(0, 0.3, -1), rate: 9, cu: 0.05, st: 1.4 } : null; if (u > 0.5 && Math.random() < dt * 14) this.shed(k, Q.on('crown', rnd(-40, 40), 20, 0), 3, 500, 34); if (u > 0.5 && Math.random() < dt * 10) this.g.shakeAt(this.g.player.pos, 260); }
+
+  // ---------------------------------------------------------------- apart: what the two of them do with the cord between them
+  walkTo(M, k, x, y, a, u) { const c = this.U[k], f = (M.d['w' + k] ||= { ...c }), s = u - Math.sin(u * TAU) / TAU * 0.55; c.x = lerp(f.x, x, s); c.y = lerp(f.y, y, s); c.a = f.a + norm(a - f.a) * ss(Math.min(1, u * 1.25)); this.stroll(k, M.t); }
+  // they go to the two sides of the floor, pull it tight, and walk it round. Jump it as it comes. p: which way Bloom stands, which way round, how long it takes them to get there
+  m_cord0(M) { M.d.who = [0, 1]; this.cry(1, 0.6, 1.2); }
+  m_cord(M, dt) {
+    const [a, w, T0] = M.p, t = M.t, R = 2700, H0 = 1.15, T1 = T0 + H0, S = 4.1, om = 1.02, z = clamp(t - T1, 0, S), th = w * om * (z < 0.7 ? z * z / 1.4 : z - 0.35), post = (k, q) => { const b = a + k * Math.PI + q; return [Math.sin(b) * R, Math.cos(b) * R, b + Math.PI]; };
+    if (t < T0) { for (const k of [0, 1]) { const [x, y, f] = post(k, 0); this.walkTo(M, k, x, y, f, t / T0); } return; }
+    if (this.on(M, T0) || !M.d.mk) { const [x0, y0] = post(0, 0), [x1, y1] = post(1, 0); M.d.mk = this.lane(x0 * 0.86, y0 * 0.86, x1 * 0.86, y1 * 0.86, 74, H0, { col: YEL, tail: 0.15 }); this.hint('cord', 'JUMP THE CORD', 4, 2); this.loud('S_Chain', 0, 0, 1.2, 0.5); }
+    const live = t > T1 && t < T1 + S; this.pull = t < T1 + S; const hold = []; for (const k of [0, 1]) { const Q = this.si[k], c = this.U[k], L = Q.L, [x, y, f] = post(k, th), e = (k ? 1 : 1) * w; c.x = x; c.y = y; c.a = f - w * 0.55 * ss((t - T0) / 0.6) * (1 - ss((t - T1 - S) / 0.4)); L.eye = 1; L.f = 0.42; L.s = -w * 0.16; L.y = w * 0.3; L.hip = -330; L.hz = 1.3; L.jaw = live ? 0.35 : 0.1; L.sd = L.bk = 0; Q.look = this.w(0, 0, 300); Q.flare = live ? 0.25 : 0; const inn = V3(-Math.sin(f + Math.PI), 0, -Math.cos(f + Math.PI)), p = this.w(x, y, lerp(300, 66, ss((t - T0) / 0.7))).addScaledVector(inn, 900); hold.push(p);
+      Q.arms.forEach((A) => { const near = A.e === (e > 0 ? 1 : -1); if (t < T1 + S + 0.1) A.want = near ? { p: p.clone().addScaledVector(inn, -170).setY(p.y + 40), d: inn.clone(), n: UP.clone(), rate: t < T0 + 0.5 ? 9 : 60, cu: 0.85, st: 3 } : { p: Q.at(A.e * 1150, Q.h + 1500 + 60 * Math.sin(t * 3), 260), d: Q.dir(A.e * 0.8, 0.5, 0.3), n: Q.dir(0, 0.6, -0.6), rate: 5, cu: 0.15 }; }); }
+    this.hold = t < T1 + S + 0.15 ? hold : null;
+    if (live) { const me = this.my(), pr = Math.hypot(me.x, me.y), pa = Math.atan2(me.x, me.y); for (const k of [0, 1]) { const ah = norm(pa - (a + k * Math.PI + th)) * w, was = M.d['h' + k]; M.d['h' + k] = ah; if (pr < 2000 && pr > 60 && ah > 0) this.bar = Math.min(this.bar, ah / om); if (was !== undefined && was > 0 && was < 0.9 && ah <= 0 && pr < 1950 && me.feet < 92 && !(M.d.cd > 0)) { M.d.cd = 0.8; const b = a + k * Math.PI + th; this.hurt(0.75, 'The cord', me.x - Math.cos(b) * w * 200, me.y + Math.sin(b) * w * 200, 700); } }
+      M.d.cd = (M.d.cd || 0) - dt; if ((M.d.cr = (M.d.cr || 0) - dt) <= 0) { M.d.cr = 0.07; for (let r = -1700; r <= 1700; r += 340) { const x = Math.sin(a + th) * r, y = Math.cos(a + th) * r; this.crush(x, y, 210); if (Math.random() < 0.35) this.g.fx.dust(this.w(x, y, 14), [0.9, 0.72, 0.36], 80); } } if ((M.d.hu = (M.d.hu || 0) - dt) <= 0) { M.d.hu = 0.62; const r = clamp(me.x * Math.sin(a + th) + me.y * Math.cos(a + th), -1700, 1700); this.loud('S_Cord', Math.sin(a + th) * r, Math.cos(a + th) * r, 0.9, 1); } }
+    if (t > T1 + S + 0.45) { this.pull = false; this.hold = null; for (const c of this.U) c.a = norm(c.a); M.done = true; }
+  }
+  // they take each other's hands and dance round the floor, turning. In the middle, or out by the edge, is where not to be danced on. p: where they start, which way round, how long it takes them to meet
+  m_waltz0(M) { M.d.who = [0, 1]; this.cry(0, 0.7, 1.2); this.hint('waltz', 'GET TO THE MIDDLE, OR THE EDGE', 4, 2); }
+  m_waltz(M, dt) {
+    const [a0, w, T0] = M.p, t = M.t, RO = 1880, T1 = T0 + 0.5, S = 5.2, z = clamp(t - T1, 0, S), ang = a0 + w * 0.72 * (z < 1 ? z * z / 2 : z - 0.5), C = [Math.sin(ang) * RO, Math.cos(ang) * RO], tu = w * -2.6 * (z < 1 ? z * z / 2 : z - 0.5), ph = a0 + Math.PI / 2 + tu, G = 520;
+    if (!M.d.mk && t > T0 - 1.1) M.d.mk = this.mark(0, 0, 0, { r: RO + 990, r0: RO - 990, life: 1.6, tail: S });
+    if (t < T0) { for (const k of [0, 1]) { const b = a0 + Math.PI / 2 + k * Math.PI; this.walkTo(M, k, Math.sin(a0) * RO + Math.sin(b) * G, Math.cos(a0) * RO + Math.cos(b) * G, b + Math.PI, t / T0); } return; }
+    for (const k of [0, 1]) { const Q = this.si[k], c = this.U[k], L = Q.L, b = ph + k * Math.PI; c.x = C[0] + Math.sin(b) * G; c.y = C[1] + Math.cos(b) * G; c.a = b + Math.PI; const u = ss((t - T0) / 0.5) * (1 - ss((t - T1 - S) / 0.3)); L.eye = k ? 1 : 0; L.f = -0.05 + 0.1 * Math.sin(z * 5.2 + k); L.s = 0.12 * Math.sin(z * 2.6); L.y = 0; L.hip = 90 * Math.sin(z * 5.2); L.hz = 1.4; L.jaw = 0.1; L.sd = L.bk = 0; Q.flare = 0.75 * u; Q.look = this.si[1 - k].on('head'); for (const A of Q.arms) A.want = u > 0.1 ? { p: Q.at(A.e * 520, Q.h + 1330, 420), d: Q.dir(-A.e * 0.1, 0.1, 1), n: Q.dir(0, k ? 1 : -1, 0), rate: 14, cu: 0.6, st: 1.4 } : null; }
+    if (t > T1 && t < T1 + S) { const me = this.my(), d = Math.hypot(me.x - C[0], me.y - C[1]); if (d < 990 && me.feet < 700 && !(M.d.cd > 0)) { M.d.cd = 1.1; this.hurt(1, 'The Graft Sisters', C[0], C[1], 1300); } M.d.cd = (M.d.cd || 0) - dt; if ((M.d.cr = (M.d.cr || 0) - dt) <= 0) { M.d.cr = 0.08; this.crush(C[0], C[1], 940); for (let i = 0; i < 2; i++) { const b = rnd(0, TAU); this.shed(i, this.w(C[0] + Math.sin(b) * 800, C[1] + Math.cos(b) * 800, 260), 1, 460, 30); this.g.fx.dust(this.w(C[0] + Math.sin(b) * 900, C[1] + Math.cos(b) * 900, 20), WOODY, 150); } this.g.shakeAt(this.w(C[0], C[1]), 260); }
+      if (this.host && (M.d.dr = (M.d.dr ?? 0.5) - dt) <= 0) { M.d.dr = 0.95; const p = []; for (const P of this.up()) { const [x, y] = this.lead(P, 0.5); if (walkable(x, y)) p.push(r0(x), r0(y)); } if (p.length) this.cast('m_drop', p); } if (this.on(M, T1 + 0.05) || this.on(M, T1 + 1.7) || this.on(M, T1 + 3.4)) this.loud('S_SwingBig', C[0], C[1], 1.1, 0.4); }
+    if (t > T1 + S + 0.4) { for (const c of this.U) c.a = norm(c.a); M.done = true; }
+  }
+  // Bloom: she sows. Five buds, gold in the middle. Shoot them before her sister comes to reap. p: x, y of each
+  m_sow0(M) { M.d.who = [0]; this.cry(0, 0.6, 1.25); for (let i = 0; i * 2 + 1 < M.p.length && i < 5; i++) this.bAt[i].copy(this.w(M.p[i * 2], M.p[i * 2 + 1], 128)); this.hint('sow', 'SHOOT THE BUDS BEFORE WITHER REAPS THEM', 6, 2); }
+  m_sow(M) {
+    const t = M.t, Q = this.si[0], L = Q.L, T = 0.75; L.eye = 1; L.s = L.y = 0; L.hz = 1.5; L.f = t < T ? lerp(0.1, 0.5, ss(t / 0.5)) : t < 1.5 ? -0.25 : 0.08; L.hip = t < T ? -260 * ss(t / 0.5) : 0; L.jaw = 0.15; Q.flare = t > T ? 0.4 * (1 - ss((t - 1.2) / 0.5)) : 0; if (t < 1.6) for (const A of Q.arms) A.want = t < T ? { p: Q.at(A.e * 260, Q.h + 760, 760), d: Q.dir(-A.e * 0.5, -0.2, 0.8), n: Q.dir(0, -1, 0.2), rate: 9, cu: 0.6 } : { p: Q.at(A.e * 1250, Q.h + 1850, 420), d: Q.dir(A.e * 0.7, 0.6, 0.5), n: Q.dir(0, -0.4, -1), rate: 16, cu: 0.05, st: 1.4 };
+    if (this.on(M, T)) { const from = Q.at(0, Q.h + 1000, 700); for (let i = 0; i * 2 + 1 < M.p.length && i < 5; i++) { const o = new THREE.Group(), to = this.bAt[i].clone(), m = this.mesh(K.bud(), o); m.scale.setScalar(0.62); this.bit(0.85, o, (q) => { const u = q.t / 0.85; o.position.copy(from).lerp(to, u); o.position.y += 1500 * Math.sin(u * Math.PI); o.rotation.set(q.t * 7, q.t * 3 + i, 0); }); } this.loud('S_SwingBig', ...this.at2(0), 1, 0.9); }
+    if (this.on(M, T + 0.85)) for (let i = 0; i * 2 + 1 < M.p.length && i < 5; i++) { this.shed(0, this.bAt[i], 8, 420, 28); this.loud('S_Petal', M.p[i * 2], M.p[i * 2 + 1], 0.8, 1.3); if (this.host) this.sacs[i].grow(); } for (const S of this.sacs) S.open = true; if (t > 1.9) M.done = true;
+  }
+  // Wither: and she reaps what her sister sowed. p: which of the buds
+  m_reap0(M) { M.d.who = [1]; M.d.mk = M.p.map((i) => this.disc(this.bAt[i].x - this.c[0], this.bAt[i].z - this.c[1], 640, 1.7)); this.cry(1, 0.9, 1.1); }
+  m_reap(M) {
+    const t = M.t, T = 1.7, Q = this.si[1], L = Q.L, u = ss(t / 0.8), c = seg(t, T - 0.14, T); M.p.forEach((i, j) => { if (!this.sacs[i].alive && t < T && !M.d['x' + j]) { M.d['x' + j] = 1; M.d.mk[j].age = Math.max(M.d.mk[j].age, M.d.mk[j].life); } }); L.eye = 1; L.f = lerp(-0.22 * u, 0.4, c); L.hip = lerp(80 * u, -240, c); L.s = L.y = 0; L.hz = c > 0 ? 3.4 : 1.2; L.jaw = 0.5 * u; L.hx = -0.2 * u; Q.glow = u; if (t < T + 0.4) for (const A of Q.arms) A.want = { p: Q.at(A.e * lerp(1000, 420, c), Q.h + lerp(1300 + 900 * u, 900, c), lerp(420, 900, c)), d: Q.dir(-A.e * 0.2, lerp(1, 0.3, c), 0.4), n: Q.dir(A.e * 0.3, 0, lerp(-1, -0.3, c)), rate: 12, cu: lerp(0.1, 1, c), st: 1.7 };
+    if (this.on(M, T)) { let hit = false; M.p.forEach((i, j) => { if (M.d['x' + j] || !this.sacs[i].alive) return; const x = this.bAt[i].x - this.c[0], y = this.bAt[i].z - this.c[1]; for (let n = 0; n < 9; n++) { const a = n * 2.4, r = n ? 150 + 400 * Math.sqrt(n / 9) : 0; this.crop[1].add(this.w(x + Math.cos(a) * r, y + Math.sin(a) * r), n ? rnd(0.8, 1.1) : 1.5, 0.6, r / 640 * 0.08); } this.land(1, x, y, 560, 0.9); this.loud('S_Bones', x, y, 1.1, 0.85); this.crush(x, y, 640); if (!hit) hit = this.hitDisc(x, y, 640, 0.9, 'What Wither reaped', 700); if (this.host) { this.sacs[i].drop(); } }); } if (t > T + 0.8) M.done = true;
+  }
+
+  // ---------------------------------------------------------------- how they come apart, and how the one takes up the other
+  m_tear0(M) { M.d.who = [0, 1]; M.d.c = { ...this.U[0] }; this.cry(0, 1.2, 0.95); this.cry(1, 1.2, 0.95); this.g.audio.play('S_Phase', 1); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.12); }
+  m_tear(M, dt) {
+    const t = M.t, T = 1.75;
+    if (t < T) { const u = ss(t / 1.3), sh = Math.sin(t * 46) * u; for (const k of [0, 1]) { const Q = this.si[k], L = Q.L; L.eye = 1; L.f = 0.62 * u + 0.03 * sh; L.hip = -430 * u; L.hz = 1.5; L.jaw = 0.7 * u; L.s = 0.05 * sh; L.y = 0; Q.glow = u; Q.look = Q.at(0, 400, 2400); for (const A of Q.arms) A.want = { p: Q.at(A.e * 640, 96, 1500 + 20 * sh), d: Q.dir(A.e * 0.15, -0.05, 1), n: UP.clone(), rate: 9, cu: lerp(0.1, 0.6, u), st: 3 }; }
+      for (let i = 0; i < 9; i++) { const s = 0.62 + i * 0.125; this.snap[i] = t > s ? 0 : clamp((s - t) / 0.4 + 0.35, 0.35, 1); if (this.on(M, s)) { const p = this.si[0].on('chest', ((i % 3) - 1) * 14, [-34, -10, 14][Math.floor(i / 3)], -20); this.shed(0, p, 6, 700, 30); this.shed(1, p, 6, 700, 30); this.g.audio.playAt('S_HitWall', p, 0.9, 0.9 + 0.05 * i); this.g.shakeAt(this.g.player.pos, 240); } } return; }
+    if (!M.d.go) { M.d.go = [this.frame(0), this.frame(1)]; this.mode = 2; this.snap.fill(0); this.U = M.d.go.map((f) => ({ x: f.x, y: f.y, a: f.a })); const p = this.w(M.d.c.x, M.d.c.y, 1900); for (const k of [0, 1]) this.shed(k, p, 40, 1300, 50); this.g.fx.dust(p, [0.8, 0.6, 0.55], 700); this.g.audio.playAt('S_Explosion', p, 1.3, 0.5); this.g.shakeAt(this.g.player.pos, 1100); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.1); }
+    const q = clamp((t - T) / 1.25, 0, 1), z = eout(q, 1.8); for (const k of [0, 1]) { const f = M.d.go[k], c = this.U[k], back = ss((t - T - 1.15) / 0.8); c.x = f.x + Math.sin(f.a) * 1500 * z; c.y = f.y + Math.cos(f.a) * 1500 * z; c.a = f.a + (k ? -1 : 1) * Math.PI * back; this.ov[k] = { x: c.x, y: c.y, a: c.a, h: lerp(HJ, HW[k], ss((t - T) / 1.1)) }; if (t < T + 1.9) { const L = this.si[k].L; this.stroll(k, t); L.f = 0.62 * (1 - q) + 0.1; L.s = 0.16 * Math.sin(t * 6 + k) * (1 - q); L.hz = 1.1; } else this.wail(k, t - T - 1.9, dt, 0.9); } if (this.on(M, T + 1.95)) for (const k of [0, 1]) { this.cry(k, 1.1, 1); this.bellow(this.si[k].on('head', 0, 0, 20), k ? [0.7, 0.68, 0.62] : [0.96, 0.6, 0.68]); } if (t > T + 3.2) { for (const c of this.U) c.a = norm(c.a); M.done = true; }
+  }
+  // p: which of them falls
+  m_fall0(M) { const d = M.p[0]; M.d.who = [0, 1]; this.cr = 1 - d; M.d.f = [{ ...this.U[0] }, { ...this.U[1] }]; this.cry(d, 1.2, 0.7); this.g.audio.play('S_Phase', 0.9); this.g.hitstop = Math.max(this.g.hitstop || 0, 0.12); }
+  m_fall(M, dt) {
+    const d = M.p[0], c = 1 - d, t = M.t, D = this.si[d], C = this.si[c], fd = M.d.f[d], fc = M.d.f[c], low = -HW[d] * 0 - 330;
+    if (this.mode === 2) { const a = Math.atan2(fd.x - fc.x, fd.y - fc.y), far = Math.hypot(fd.x - fc.x, fd.y - fc.y), go = Math.max(0, far - 1000), u = seg(t, 0.55, 2.0), s = u - Math.sin(u * TAU) / TAU * 0.6, U1 = this.U[c]; U1.x = fc.x + Math.sin(a) * go * s; U1.y = fc.y + Math.cos(a) * go * s; U1.a = fc.a + norm(a - fc.a) * ss(t / 0.8); if (t > 0.5 && t < 2) { this.stroll(c, t); C.look = D.on('head'); } else if (t <= 0.5) { C.L.f = -0.1; C.L.eye = 1; C.L.jaw = 0.5; C.look = D.on('head'); }
+      const L = D.L, st = ss(seg(t, 0, 0.9)), h = lerp(HW[d], low, ein(seg(t, 0.35, 1.25), 1.6)); L.f = 0.5 * Math.sin(st * Math.PI) - 0.12; L.s = 0.24 * Math.sin(t * 5) * (1 - seg(t, 0.8, 1.5)); L.hz = 1; L.hip = 0; L.jaw = 0.6 * (1 - st); L.eye = 1 - st; this.down = t > 0.5 ? d : undefined; const F0 = { x: fd.x, y: fd.y, a: fd.a, h }; this.ov[d] = F0; if (this.on(M, 1.25)) this.land(d, fd.x, fd.y, 700, 1.1);
+      if (t > 1.9) { const up = ss(seg(t, 2.35, 3.45)), Cc = { x: U1.x, y: U1.y }, F1 = { x: Cc.x - Math.sin(U1.a) * BACK, y: Cc.y - Math.cos(U1.a) * BACK, a: U1.a, h: HC + UPON[d] }, z = Math.sin(up * Math.PI); this.ov[d] = { x: lerp(F0.x, F1.x, up), y: lerp(F0.y, F1.y, up), a: F0.a + norm(F1.a - F0.a) * up, h: lerp(h, F1.h, up) + 760 * z }; this.ov[c] = { x: Cc.x, y: Cc.y, a: U1.a, h: lerp(HW[c], HC, up) }; const L2 = C.L; L2.eye = 1; L2.f = lerp(0.72, -0.12, up); L2.hip = lerp(-420, 0, up); L2.hz = 1.6; L2.s = L2.y = 0; L2.jaw = 0.2; C.look = D.on('head'); const hs = D.on('chest', 0, -12, 0); for (const A of C.arms) A.want = { p: hs.clone().add(C.dir(A.e * 330, -60, t < 2.35 ? -120 : -60)), d: C.dir(-A.e * 0.5, 0.1, 0.85), n: C.dir(A.e, 0.2, -0.2), rate: 9, cu: 0.5, st: 3 }; }
+      if (t >= 3.45) { this.mode = 3; this.U[0] = { x: U1.x, y: U1.y, a: U1.a }; this.down = undefined; const p = C.on('chest', 0, 20, -20); for (const k of [0, 1]) this.shed(k, p, 26, 1000, 44); this.g.audio.playAt('S_Explosion', p, 1.1, 0.6); this.g.shakeAt(this.g.player.pos, 800); } return; }
+    this.wail(c, t - 3.5, dt, 1.1); { const L = D.L; L.f = 0.4; L.jaw = 0.5; for (const A of D.arms) A.want = { p: D.at(A.e * 1500, D.h + 1300 + 30 * Math.sin(t * 36), 420), d: D.dir(A.e * 0.8, 0.4, 0.4), n: D.dir(0, 0.3, -1), rate: 7, cu: 0.05, st: 1.4 }; } if (this.on(M, 3.6)) { this.cry(c, 1.3, 0.85); this.bellow(C.on('head', 0, 0, 20), c ? [0.7, 0.68, 0.62] : [0.96, 0.6, 0.68]); } if (t > 5.1) M.done = true;
+  }
+
+  // ---------------------------------------------------------------- the fight
+  begin() { const E = this.bossOf('sisters', () => this.si[this.top].heart(), 10.5, { r: 620, h: 2400, emerge: 4.6 }); if (!E) return; this.go(PH.rise); this.g.audio.play('S_Phase', 0.9); }
+  // what looked like a tree gets up
+  entrance(dt) {
+    const t = this.t; if (t < 3 && Math.random() < dt * (6 + 8 * t)) { const k = Math.random() < 0.5 ? 0 : 1; this.shed(k, this.si[k].on('crown', rnd(-60, 60), rnd(0, 50), rnd(-20, 20)), 2, 260, 28); } if (t > 0.3 && t < 3 && Math.random() < dt * 8) this.g.shakeAt(this.g.player.pos, 300);
+    if (t > 0.9 && !this.e0) { this.e0 = true; this.loud('S_Groan1', 0, 0, 1.2, 0.4); this.loud('S_Slam', 0, 0, 1.2, 0.4); this.thud(0, 0, 900, WOODY, 1.1); } if (t > 3.05 && !this.e1) { this.e1 = true; this.begin1('m_scream', 0, [2]); }
+  }
+  stop(...ks) { for (const M of this.mv) if ((!ks.length || ks.includes(M.k)) && M.d.o && M.d.o.isObject3D) this.root.remove(M.d.o); super.stop(...ks); }
+  phase(ph) { if (ph === PH.dead) { this.stop(); this.pull = false; this.hold = null; this.cry(this.mode === 3 ? this.cr : 0, 1.2, 0.7); for (const m of this.marks) m.age = Math.max(m.age, m.life); if (this.host) for (const S of this.sacs) S.drop(); } if (ph === PH.fight) this.hint('weak', 'SHOOT BLOOM IN THE FACE, WITHER IN THE HEART', 7, 1); }
+  told(k, a) { if (k === 'ph') { if (!this.host) { this.ph = a | 0; this.t = 0; this.phase(this.ph); } } else if (k === 'act') this.act = a | 0; else if (k === 'pop') { const S = this.sacs[a | 0]; if (S) S.burst(); } }
+  extra() { const f = (c) => [r0(c.x), r0(c.y), r0(c.a * 100)]; return [this.mode, this.cr | 0, ...f(this.U[0]), ...f(this.U[1])]; }
+  extraSync(d) {
+    if (!Array.isArray(d)) return; if (this.mv.some((M) => M.d.who && M.d.who.length)) return; const m = d[0] | 0; if (this.ph === PH.fight && m !== this.mode && m >= 1 && m <= 3) { this.mode = m; this.cr = d[1] | 0; this.snap.fill(m === 1 ? 1 : 0); for (const Q of this.si) for (const q of Q.legs) q.p = null; } if (this.ph === PH.rise) return; this.U.forEach((c, i) => { const q = 2 + i * 3; if (Math.hypot(c.x - d[q], c.y - d[q + 1]) > 60 || Math.abs(norm(c.a - d[q + 2] / 100)) > 0.1) { c.x = +d[q] || 0; c.y = +d[q + 1] || 0; c.a = (+d[q + 2] || 0) / 100; } });
+  }
+  rimSpot(r = CROWN.R - 330) { for (let k = 0; k < 10; k++) { const a = Math.random() * TAU, p = this.g.findFreeLocationNear(this.w(Math.cos(a) * r, Math.sin(a) * r, 0), 0, 300); if (p) return p.add(V3(0, 90, 0)); } return null; }
+  run(dt) {
+    const g = this.g, E = this.bossE(); if (!E) { if (this.ph !== PH.dead && this.ph !== PH.rise) this.go(PH.dead); return; } if (E.dead) { if (this.ph !== PH.dead) { this.clearAdds(); this.go(PH.dead); } return; }
+    this.hp = E.health / E.maxHealth; { const was = this.lastH ?? E.health; if (E.health < was) this.dmgd[this.top] += was - E.health; this.lastH = E.health; }
+    for (const Z of g.enemies) { if (Z.dead || Z.raidHeart || Z.isBoss) continue; const [x, y] = this.loc(Z.pos); if (Math.hypot(x, y) > CROWN.R + 130) { const a = Math.random() * TAU, r = 1300 + Math.random() * 2000; Z.pos.copy(this.w(Math.cos(a) * r, Math.sin(a) * r, Z.half + 20)); Z.vel.set(0, 0, 0); } }
+    if (this.ph === PH.rise) { if (this.t > 4.95 && !this.e2) { this.e2 = true; const P = this.pick(), [x, y] = P ? this.loc(P.pos) : [0, -1]; this.cast('m_go', [2, 0, 0, r3(this.U[0].a), 0, 0, r3(Math.atan2(x, y) + (x < 0 ? Math.PI : 0)), 1.1]); } if (this.t > 6.3) { this.go(PH.fight); this.slot[0].cd = 0.3; this.slot[1].cd = 4.5; } return; }
+    if (this.ph !== PH.fight) return; this.adds(dt, [3.3, 3, 2.7][this.act - 1], [18, 20, 24][this.act - 1], () => this.rimSpot(), 4); this.watchSacs();
+    const act = this.hp > 0.66 ? 1 : this.hp > 0.33 ? 2 : 3, body = this.mv.some((M) => M.d.who && M.d.who.length);
+    if (act > this.act) { if (body || this.q.length) return; const n = this.act + 1; this.tell('act', n); if (n === 2) { this.cast('m_tear', []); this.bothT = 9; this.lead2 = Math.random() < 0.5 ? 0 : 1; } else { for (const S of this.sacs) S.drop(); this.reapT = 0; this.cast('m_fall', [this.dmgd[0] >= this.dmgd[1] ? 0 : 1]); } this.slot = [{ cd: 0.3, n: 0 }, { cd: 1.6, n: 0 }]; return; }
+    if (this.reapT > 0) { this.reapT -= dt; const L = this.sacs.filter((S) => S.alive).map((S) => S.i); if (!L.length && this.reapT < 5.5) this.reapT = 0; else if (this.reapT <= 0) { if (this.busy(1)) this.reapT = 0.1; else this.cast('m_reap', L); } }
+    if (this.act === 2) this.apart(dt); else this.together(dt);
+  }
+  // ---- what next
+  near(c, L = this.up()) { let b = null, m = 1e9; for (const P of L) { const [x, y] = this.loc(P.pos), d = Math.hypot(x - c.x, y - c.y); if (d < m) { m = d; b = P; } } return [b, m]; }
+  // the nearest a hand can come down to (x, y)
+  reach(c, x, y) { const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy) || 1, k = clamp(d, 860, 2280) / d; let u = c.x + dx * k, v = c.y + dy * k; const m = Math.hypot(u, v); if (m > CROWN.R - 120) { u *= (CROWN.R - 120) / m; v *= (CROWN.R - 120) / m; } return [r0(u), r0(v)]; }
+  draw(S, W) { const L = W.filter((q) => q[1] > 0).map(([k, w]) => [k, k === S.last ? w * 0.2 : k === S.last2 ? w * 0.55 : w]); let s = Math.random() * L.reduce((a, q) => a + q[1], 0), k = L.length ? L[0][0] : null; for (const [n, w] of L) if ((s -= w) <= 0) { k = n; break; } S.last2 = S.last; S.last = k; S.n++; return k; }
+  slam(k, x, y, hold = 0.5) { const c = this.unit(k), e = Math.random() < 0.5 ? 0 : 1, i = this.arm = this.arm === undefined ? e : 1 - this.arm, [u, v] = this.reach(c, x, y); this.cast('m_slam', [k, i, u, v, r3(Math.atan2(u - c.x, v - c.y)), hold]); }
+  chase(n, gap) { for (let i = 0; i < n; i++) this.later(0.55 + i * gap, () => { if (this.ph !== PH.fight) return; for (const P of this.up()) { const [x, y] = this.lead(P, 0.3); if (walkable(x, y)) this.cast('m_grab', [r0(x), r0(y)]); } }); }
+  heads(n) { return this.rainAt(n, walkable); }
+  // the two of them as one: whoever faces somebody fights them, and the other helps
+  together(dt) {
+    if (this.mv.some((M) => M.d.who && M.d.who.length === 2)) return; const c = this.U[0], S = this.slot[0], H = this.slot[1], act = this.act, on = S.id && this.mv.some((M) => M.id === S.id), P = this.pick(); if (!P) return;
+    H.cd -= dt; if (H.cd <= 0) { const k = act === 3 ? 1 - this.cr : on ? 1 - S.k : -1; if (k >= 0 && !this.busy(k) && !(S.big && on)) { H.cd = act === 1 ? rnd(5, 7) : rnd(4, 5.8); if (k === 0) { const p = this.heads(act === 1 ? 4 : 6); if (p.length) this.cast('m_petals', p); } else { this.cast('m_hands', [act === 1 ? 2.1 : 2.6]); this.chase(act === 1 ? 4 : 5, 0.45); } } }
+    if (on || this.mv.some((M) => M.k === 'm_slam')) return; S.cd -= dt; if (S.cd > 0) return; S.cd = GAP[act - 1]; S.big = false;
+    const [x, y] = this.lead(P, 0.35), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), a = Math.atan2(dx, dy), k = act === 3 ? this.cr : Math.abs(norm(a - c.a)) < Math.PI / 2 ? 0 : 1; if (this.busy(k)) { S.cd = 0.15; return; } S.k = k;
+    const W = [['sit', d < 760 ? 7 : 0], ['slam', d > 640 && d < 2450 ? 3.4 : 0], ['rake', d > 640 && d < 2500 && S.n > 0 ? 1.7 : 0], ['spin', d < 2600 && S.n > 4 ? 1.2 : 0], ['wheel', S.n === 2 ? 60 : S.n > 5 ? 1.3 : 0], ['walk', act === 3 ? (d > 2300 ? 5 : d > 1700 ? 1 : 0) : S.n > 3 ? (d > 2300 ? 3 : d > 1700 ? 1.2 : 0.3) : 0]];
+    if (k === 0) W.push(['briar', d > 700 ? 2.3 : 0.5], ['petals', 1.2]); else W.push(['hands', 1.9], ['bough', d > 800 ? 2.3 : 0]); if (act === 3 && !this.busy(1 - k)) { if (k) W.push(['briar', 1.4]); else W.push(['bough', 0]); }
+    const m = this.draw(S, W); S.id = this.mid + 1;
+    if (m === 'sit') this.cast('m_sit', [2]); else if (m === 'slam') { const n = act === 1 ? (Math.random() < 0.6 ? 2 : 1) : 4; this.slam(k, x, y, act === 3 ? 0.3 : 0.5); for (let i = 1; i < n; i++) this.later(i * (act === 3 ? 0.46 : 0.62), () => { const Q = this.pick(); if (!Q || this.ph !== PH.fight) return; const [u, v] = this.lead(Q, 0.4); this.slam(act === 3 && i % 2 ? 1 - k : k, u, v, act === 3 ? 0.3 : 0.5); }); }
+    else if (m === 'rake') this.cast('m_rake', [k, Math.random() < 0.5 ? 0 : 1, r3(a)]); else if (m === 'spin') this.cast('m_spin', [Math.random() < 0.5 ? 1 : -1]); else if (m === 'wheel') this.cast('m_wheel', [r3(a + (Math.random() < 0.5 ? 1 : -1) * rnd(0.16, 0.36)), act === 1 ? 2 : 3]);
+    else if (m === 'briar') { const [u, v] = this.at2(0); this.cast('m_briar', [r0(u), r0(v), r3(Math.atan2(x - u, y - v)), act === 1 ? 2 : 3]); } else if (m === 'petals') { const p = this.heads(act === 1 ? 7 : 9); if (p.length) this.cast('m_petals', p); }
+    else if (m === 'hands') { this.cast('m_hands', [act === 1 ? 2.9 : 3.3]); this.chase(act === 1 ? 6 : 7, 0.44); } else if (m === 'bough') { const f = this.frame(1); this.cast('m_bough', [r0(f.x), r0(f.y), r3(Math.atan2(x - f.x, y - f.y))]); S.big = true; }
+    else if (m === 'walk') { if (act === 3) this.walk(2, x, y, 1500); else this.shift(x, y); S.cd = 0.1; }
+  }
+  // the two of them as one, over the floor and not far from the middle of it, neither of them turning
+  shift(x, y) { const c = this.U[0], a = Math.atan2(x - c.x, y - c.y), go = clamp(Math.hypot(x - c.x, y - c.y) - 1300, 0, 1500); let u = c.x + Math.sin(a) * go, v = c.y + Math.cos(a) * go; const m = Math.hypot(u, v); if (m > 1500) { u *= 1500 / m; v *= 1500 / m; } const L = Math.hypot(u - c.x, v - c.y); if (L < 250) return; const t = Math.abs(norm(a - c.a)) < Math.PI / 2 ? a : a + Math.PI; this.cast('m_go', [2, r0(c.x), r0(c.y), r3(c.a), r0(u), r0(v), r3(t), Math.round(clamp(L / 950, 0.7, 1.8) * 100) / 100]); }
+  // on foot to within some way of (x, y), and not into her sister
+  walk(k, x, y, keep) { const c = k === 2 ? this.U[0] : this.U[k], a = Math.atan2(x - c.x, y - c.y), d = Math.hypot(x - c.x, y - c.y), go = clamp(d - keep, -700, 2400); let u = c.x + Math.sin(a) * go, v = c.y + Math.cos(a) * go; if (k !== 2) { const o = this.U[1 - k], q = Math.hypot(u - o.x, v - o.y); if (q < 1700) { const b = q > 1 ? Math.atan2(u - o.x, v - o.y) : a; u = o.x + Math.sin(b) * 1700; v = o.y + Math.cos(b) * 1700; } } const m = Math.hypot(u, v); if (m > 2850) { u *= 2850 / m; v *= 2850 / m; } const L = Math.hypot(u - c.x, v - c.y); this.cast('m_go', [k, r0(c.x), r0(c.y), r3(c.a), r0(u), r0(v), r3(Math.atan2(x - u, y - v)), Math.round(clamp(L / 1150, 0.5, 2.3) * 100) / 100]); }
+  // the two of them apart: one after you, the other keeping her distance and helping; now and then something they do together
+  apart(dt) {
+    if (this.mv.some((M) => M.d.who && M.d.who.length === 2)) return; this.bothT -= dt;
+    if (this.bothT <= 0) { if (this.busy(0) || this.busy(1) || this.q.length) return; this.bothT = rnd(13, 16); const w = Math.random() < 0.5 ? 1 : -1; this.pair = this.pair === 'cord' ? 'waltz' : 'cord'; const [A, B] = this.U, far = (P0, P1) => Math.round(clamp(Math.max(Math.hypot(A.x - P0[0], A.y - P0[1]), Math.hypot(B.x - P1[0], B.y - P1[1])) / 1250, 0.9, 2.6) * 100) / 100;
+      if (this.pair === 'cord') { const a = Math.atan2(A.x - B.x, A.y - B.y); this.cast('m_cord', [r3(a), w, far([Math.sin(a) * 2700, Math.cos(a) * 2700], [-Math.sin(a) * 2700, -Math.cos(a) * 2700])]); } else { const a = Math.atan2(A.x + B.x, A.y + B.y), C = [Math.sin(a) * 1880, Math.cos(a) * 1880]; this.cast('m_waltz', [r3(a), w, Math.max(1.3, far(C, C))]); } return; }
+    for (const k of [0, 1]) { const S = this.slot[k], lead = this.lead2 === k; if (this.busy(k) || (S.id && this.mv.some((M) => M.id === S.id))) continue; S.cd -= dt; if (S.cd > 0) continue; const c = this.U[k], [P, d0] = lead ? [this.pick(), 0] : this.near(c); if (!P) continue; const [x, y] = this.lead(P, 0.35), d = lead ? Math.hypot(x - c.x, y - c.y) : d0, a = Math.atan2(x - c.x, y - c.y); S.cd = lead ? GAP[1] : rnd(1.3, 2.1);
+      const W = [['sit', d < 620 ? 7 : 0], ['slam', d > 520 && d < 2400 ? (lead ? 3.6 : d < 1300 ? 2 : 0) : 0], ['rake', d > 520 && d < 2500 && lead && S.n > 0 ? 2 : 0], ['walk', lead ? (d > 2250 ? 6 : d > 1700 ? 0.7 : 0) : d < 1500 ? 2 : 0.2]];
+      if (k === 0) W.push(['briar', lead ? 1.2 : 2.2], ['petals', lead ? 0.6 : 1.5], ['sow', !lead && !this.reapT && !this.sacs.some((Q) => Q.alive) ? 2.6 : 0]); else W.push(['hands', lead ? 0.9 : 2.1], ['bough', d > 700 ? (lead ? 1.5 : 2) : 0]);
+      const m = this.draw(S, W); S.id = this.mid + 1; if (lead && S.n > 3) { S.n = 0; this.lead2 = 1 - k; }
+      if (m === 'sit') this.cast('m_sit', [k]); else if (m === 'slam') { this.slam(k, x, y); if (lead && Math.random() < 0.7) this.later(0.62, () => { const Q = this.pick(); if (!Q || this.ph !== PH.fight || this.mode !== 2) return; const [u, v] = this.lead(Q, 0.4); this.slam(k, u, v); }); }
+      else if (m === 'rake') this.cast('m_rake', [k, Math.random() < 0.5 ? 0 : 1, r3(a)]); else if (m === 'briar') this.cast('m_briar', [r0(c.x), r0(c.y), r3(a), 2]); else if (m === 'petals') { const p = this.heads(6); if (p.length) this.cast('m_petals', p); }
+      else if (m === 'hands') { this.cast('m_hands', [2.5]); this.chase(5, 0.46); } else if (m === 'bough') this.cast('m_bough', [r0(c.x), r0(c.y), r3(a)]);
+      else if (m === 'sow') { const p = [], b0 = Math.random() * TAU; for (let i = 0; i < 5; i++) { const b = b0 + i * TAU / 5, r = 1500 + 900 * (i % 2); p.push(r0(Math.sin(b) * r), r0(Math.cos(b) * r)); } this.cast('m_sow', p); this.reapT = 9; } else { if (lead) this.walk(k, x, y, 1450); else { const o = this.U[1 - k], b = Math.atan2(c.x - x, c.y - y) + rnd(-0.6, 0.6); void o; this.walk(k, x + Math.sin(b) * 2300, y + Math.cos(b) * 2300, 0); } S.cd = lead ? 0.1 : 0.5; } }
+  }
+  // ---------------------------------------------------------------- their end. They sit down back to back, as they were found; the stag comes down the
+  // moonlight and touches them, and they go to wood: one tree with two trunks. Its blossom breaks out on every dead bough, and it gets light
+  finale() {
+    const [cx, cy] = this.c, F = [0, 1].map((k) => { const Q = this.si[k]; return { x: Q.x - cx, y: Q.z - cy, a: Q.a, h: Q.h }; }), one = this.mode === 3 ? this.cr : 0, C = this.mode === 2 ? { x: (F[0].x + F[1].x) / 2, y: (F[0].y + F[1].y) / 2 } : { x: this.U[0].x, y: this.U[0].y }, m = Math.hypot(C.x, C.y); if (m > 2300) { C.x *= 2300 / m; C.y *= 2300 / m; }
+    const e = (this.e = { F, C, a: F[one].a, one }); this.snap.fill(0); const S = this.root, T = (e.tree = new THREE.Group()); this.mesh(twinTree(), T); T.position.copy(this.w(C.x, C.y, 0)); T.rotation.y = e.a; T.visible = false; S.add(T);
+    // the heads of white blossom, one on the end of every dead branch; the nearest to them first
+    e.heads = BOUGHS.flatMap(([a, v]) => (isBloom(a) ? [] : headsOf(v).map(([x, y, z, R], i) => { const c = Math.cos(a / 57.2958), q = Math.sin(a / 57.2958), u = c * x - q * y, w = q * x + c * y; return { p: this.w(u, w, z + R * 0.1), s: R / 860, d: (Math.hypot(u - C.x, w - C.y) - 2000) / 2600 + 0.13 * (i % 3), a: a + i * 50 }; }))); const M = (e.M = new THREE.InstancedMesh(shp(whiteHead()), this.matOf(shp(whiteHead())), e.heads.length)); M.frustumCulled = false; M.count = 0; S.add(M);
+    e.sb = { time: 0, walk: 0, stride: 0, hurtT: 0 }; e.hart = new Stag(e.sb, true); e.hart.dress(S); e.sm = new THREE.Matrix4(); const env = this.g.env || (this.g.sky && this.g.sky.env); if (env) { const D = { sky: new THREE.Color(0x6f8fc4), fog: new THREE.Color(0xf2a884), lit: new THREE.Vector4(1.2, 1.0, 0.86, 1.06), shadow: new THREE.Vector4(0.52, 0.43, 0.54, 0.88) }; this.dawn = 0; env.mood = (Q) => { const k = this.dawn; Q.sky.lerp(D.sky, k); Q.fog.lerp(D.fog, k); Q.lit.lerp(D.lit, k); Q.shadow.lerp(D.shadow, k); }; const off = this.off; this.off = () => { env.mood = null; if (off) off(); }; }
+  }
+  dying(dt, time) {
+    const t = this.t, g = this.g; if (!this.e) this.finale(); const e = this.e, C = e.C, TOUCH = 5.0, GO = 5.25, at = this.w(C.x, C.y, 0);
+    if (t < GO + 0.12) for (const k of [0, 1]) { const Q = this.si[k], L = Q.L, f = e.F[k], a = e.a + (k === e.one ? 0 : Math.PI), u = ss(seg(t, 0.9, 3.0)), v = ss(seg(t, 1.8, 3.4)); this.ov[k] = { x: lerp(f.x, C.x + Math.sin(a) * JOIN, u), y: lerp(f.y, C.y + Math.cos(a) * JOIN, u), a: f.a + norm(a - f.a) * u, h: lerp(f.h, -300, ss(seg(t, 1.1, 3.0))) };
+      Q.limp = 0.9 * v; L.eye = 1 - seg(t, 0.6, 2.2); L.f = t < 1 ? 0.22 * Math.sin(t * 9 + k) : 0.06; L.s = t < 1.4 ? 0.14 * Math.sin(t * 7 + k * 2) : 0.03; L.y = 0; L.hz = 0.9; L.hip = L.bk = L.sd = L.hx = L.hy = 0; L.jaw = t < 0.9 ? 0.5 : 0.03; Q.glow = 0; Q.flare = 0; Q.look = Q.at(0, 700, 2600); if (v > 0.02) for (const A of Q.arms) A.want = { p: Q.at(-A.e * 190, Q.h + 1500, 330), d: Q.dir(-A.e * 0.8, 0.5, 0.25), n: Q.dir(0, 0, 1), rate: 2.4 + 6 * v, cu: 0.5 }; }
+    if (this.on2(3.0)) { this.thud(C.x, C.y, 900, WOODY, 1); this.cry(0, 0.5, 0.7); }
+    // the stag: down out of the moon, to stand before them
+    { const H = e.hart, m = U.moon.value, d = Math.atan2(m.x, m.z), end = [C.x + Math.sin(d) * 1250, C.y + Math.cos(d) * 1250], path = (q) => { const r = lerp(5200, 0, eout(q, 1.5)); return this.w(end[0] + Math.sin(d + 0.5 * (1 - q)) * r, end[1] + Math.cos(d + 0.5 * (1 - q)) * r, 2900 * (1 - q) ** 1.7); }; e.sb.time += dt; if (H.dressed && t > 1.5) { const q = seg(t, 1.5, 4.5), p = path(q), n = path(Math.min(1, q + 0.01)); let yaw = q < 0.985 ? Math.atan2(n.x - p.x, n.z - p.z) : e.yaw; if (yaw === undefined) yaw = d + Math.PI; e.yaw = yaw; const pit = q < 0.96 ? 0.26 * (1 - q) : 0; H.set(q < 1 ? { n: 'lope', t: t - 1.5 } : null); H.look = q < 1 ? null : t < TOUCH + 1.6 ? this.w(C.x, C.y, 260) : g.player.pos; H.tick(dt); e.sm.compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(pit, yaw, 0, 'YXZ')), V3(4.4, 4.4, 4.4)); H.seen = 0; H.wear(this.root, e.sm); H.show(true); if (q < 1 && Math.random() < dt * 60) g.fx.add({ pos: p.clone().add(V3(rnd(-120, 120), rnd(0, 80), rnd(-120, 120))), vel: V3(rnd(-40, 40), rnd(-70, -10), rnd(-40, 40)), drag: 0.4, life: 2.2, size0: 26, size1: 7, c0: [1, 0.94, 0.78, 1], c1: [0.7, 0.8, 1, 0], tex: 'FX_Disc', kind: 'fx', glow: 1 }); if (this.on2(4.5)) this.loud('S_StagCall', end[0], end[1], 1, 1); } }
+    if (this.on2(TOUCH)) { for (const [z, r] of [[500, 3400], [1500, 4600]]) g.fx.add({ pos: at.clone().add(V3(0, z, 0)), life: 1.5, size0: r * 0.3, size1: r, c0: [1, 0.95, 0.84, 0.95], c1: [1, 0.86, 0.8, 0], fadeIn: 0.12, tex: 'FX_Glow', kind: 'add', glow: 1.6 }); g.audio.play('S_Win', 0.7, 0.8); g.shakeAt(g.player.pos, 500); }
+    if (this.on2(GO)) { for (const Q of this.si) Q.show(false); for (const m of [this.strands.m, this.cord.m, this.cordG.m]) m.visible = false; e.tree.visible = true; for (let i = 0; i < 5; i++) { this.chips(at.clone().add(V3(0, 500 + i * 480, 0)), 26, [[1, 0.92, 0.92], [1, 1, 1], [0.94, 0.74, 0.78], WOODY], 1500, 46); } g.fx.dust(at.clone().add(V3(0, 900, 0)), [1, 0.94, 0.92], 900); this.loud('S_Explosion', C.x, C.y, 0.8, 0.5); this.loud('S_Win', C.x, C.y, 1, 1); }
+    if (e.tree.visible) { const u = clamp((t - GO) / 0.9, 0, 1), k = 1 - (1 - u) ** 3 * Math.cos(u * 7); e.tree.scale.set(lerp(0.75, 1, k), lerp(0.55, 1, k), lerp(0.75, 1, k)); }
+    if (t > GO) { let n = 0; for (const H of e.heads) { const u = clamp((t - GO - 0.25 - H.d) / 0.8, 0, 1); if (u <= 0) continue; if (!H.on) { H.on = 1; this.chips(H.p, 7, [[1, 0.95, 0.95], [1, 1, 1], [0.96, 0.78, 0.82]], 900, 50); if (n % 4 === 0) this.g.audio.playAt('S_Petal', H.p, 0.9, 1.4); } const s = H.s * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2); _m.compose(H.p, _q.setFromEuler(_e.set(0, H.a, 0)), _s.setScalar(Math.max(0.01, s))); e.M.setMatrixAt(n++, _m); } e.M.count = n; if (t < GO + 6) e.M.instanceMatrix.needsUpdate = true; }
+    // white petals over everything, and the light coming up
+    if (t > GO && t < GO + 9 && Math.random() < dt * 50) { const p = g.player.pos, q = V3(p.x + rnd(-1500, 1500), p.y + rnd(300, 1100), p.z + rnd(-1500, 1500)); g.fx.add({ pos: q, vel: V3(rnd(-60, 60), rnd(-130, -70), rnd(-60, 60)), drag: 0.02, life: rnd(4, 6), size0: 15, size1: 13, rot: rnd(0, 360), rotVel: rnd(-160, 160), c0: [1, 0.96, 0.96, 1], c1: [1, 0.94, 0.94, 0], fadeIn: 0.4, fadeOut: 1, tex: 'FX_Disc', kind: 'fx' }); }
+    this.dawn = ss(seg(t, GO + 0.4, GO + 6)); U.moon.value.w = lerp(1, 0.3, this.dawn); void time; this.wt = t;
+  }
+  on2(at) { return (this.wt ?? -1) < at && this.t >= at; }
+}

@@ -32,7 +32,7 @@ export const LEVEL_LINE = {
   pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
   web: 'Five islands in the dark under the Works, joined by roots. A giant brain hangs over the middle.',
   root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
-  grove: 'A walled garden cut in two by a rift of thorns. A Sister stands at each end, and each can only be hurt from the other side.',
+  crown: 'The top of the great oak, under the moon. Half of it is in flower and half is dead, and in the middle stands a tree that was not there before.',
   cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
