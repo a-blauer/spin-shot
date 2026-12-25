@@ -578,9 +578,9 @@ FX.imbue = {
   tick(I) { const P = I.P; if (P.imbue && !I.on('imbue')) { P.imbue = null; P.recompute(); P.play('S_Energy', 0.35, 1.5); } },
   remove(I) { if (I.P.imbue) { I.P.imbue = null; I.P.recompute(); } },
 };
-FX.dualwield = {   // NOTES 157: your other gun comes out in the off hand and fires alongside for 15 seconds
+FX.dualwield = {   // NOTES 157: your other gun comes out in the off hand for 15 seconds, on a button of its own (NOTES 483, player.js)
   go(I) { const P = I.P; if (P.offIdx() < 0) return 'NO SECOND GUN'; const T = (P.vari('4') === 'bottomless' ? 10 : 15) * P.up('4', 'time'); I.buff('dual', T); P.offCd = 0.1;
-    const S = P.weapons[P.offIdx()]; if (I.G.vm.dualOn) I.G.vm.dualOn(S.def, S.tier || 0); I.G.banner('DUAL WIELD', [1, 0.8, 0.3], 1.2); P.play('S_Rack', 0.9, 0.9); P.play('S_PowerUp', 0.6, 1.1); },
+    const S = P.weapons[P.offIdx()]; if (I.G.vm.dualOn) I.G.vm.dualOn(S.def, S.tier || 0); I.G.banner('DUAL WIELD', [1, 0.8, 0.3], 1.2); I.G.tip('dualHands', 'Left click fires the gun in your left hand, right click the one in your right.'); P.play('S_Rack', 0.9, 0.9); P.play('S_PowerUp', 0.6, 1.1); },
   tick(I) { if (!I.on('dual') && I.st.dualWas) { I.st.dualWas = false; if (I.G.vm.dualOff) I.G.vm.dualOff(); I.P.play('S_Switch', 0.6, 0.9); } else if (I.on('dual')) { I.st.dualWas = true; const P = I.P, S = P.weapons[P.offIdx()]; if (S && I.G.vm.dualDef !== S.def && I.G.vm.dualOn) I.G.vm.dualOn(S.def, S.tier || 0); } },
   room(I) { I.st.dualWas = false; if (I.G.vm.dualOff) I.G.vm.dualOff(); },
 };

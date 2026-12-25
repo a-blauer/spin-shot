@@ -8,7 +8,7 @@ import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { asksOf } from './levels.js';
 import { Meta, CP_PER_LV } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE, RAR_ML, RARITY_HEX } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE, gunMl, RARITY_HEX } from './data.js';
 import { CLASSES } from './classes.js';
 import { Physics } from './physics.js';
 import { Guard } from './guard.js';
@@ -878,7 +878,7 @@ export class Game {
       // (NOTES 393) a level gained: the badge at the top (hud_play.js levelUp). In the village it was a ball used at a window, which shows it itself
       const quiet = !!(this.village && this.village.on);
       if (ev.type === 'clslevel') { const C = CLASSES.find((c) => c.id === ev.cls); if (!quiet) { this.hud.levelUp({ key: 'c' + ev.cls, name: C ? C.name : ev.cls, level: ev.level, line: `+${CP_PER_LV} class points to spend in training`, col: C ? C.hex : '#7fd3ff', src: `ui/cls/${ev.cls}.webp` }); this.audio.play('S_LevelUp', 0.6); } this.player.levelHp(); continue; }
-      if (ev.type === 'mastery') { this.banner(`MASTERY LEVEL ${ev.level}`, lin(1, 0.8, 0.2), 5); { const r = Object.keys(RAR_ML).find((k) => RAR_ML[k] && RAR_ML[k] === ev.level); if (r) { this.hud.toast(`${r} guns can drop now`, RARITY_HEX[r]); if (this.player && this.player.gunReady) this.player.gunReady(); } }   /* (NOTES 479) */ this.audio.play('S_LevelUp', 0.8, 0.85); continue; }
+      if (ev.type === 'mastery') { this.banner(`MASTERY LEVEL ${ev.level}`, lin(1, 0.8, 0.2), 5); { const W = DATA.weapons.find((w) => gunMl(w) === ev.level); if (W) { this.hud.toast(`${W.name} can drop now`, RARITY_HEX[W.rarity]); if (this.player && this.player.gunReady) this.player.gunReady(); } }   /* (NOTES 479, 483) */ this.audio.play('S_LevelUp', 0.8, 0.85); continue; }
       if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (!quiet) { this.hud.levelUp({ key: 'g' + ev.name, name: ev.name, level: ev.level, line: ev.max ? 'Top level. Evolve it at the Lectern to unlock its special' : `+${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket' : ''}`, hot: !!(ev.slot || ev.max), col: '#f2bb3c', gun: true, src: this.gunThumb ? this.gunThumb(ev.name) : '' }); this.audio.play('S_LevelUp', ev.slot || ev.max ? 0.6 : 0.4, 1.15); } if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
     }
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }

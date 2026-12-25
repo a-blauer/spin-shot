@@ -4198,3 +4198,13 @@ The engine that was being put together in the Cinderworks, the morning after. Th
 - **The map**: Chapter 3's row on the level map is its own places now (the goods train on its line, the lost property, the copper and the bottles, the cupola, the roundhouse with the Hive Mind in it).
 - Checked: floats 0 of 167, no pockets of 102,707 cells, clip 15 of 36,880; every move filmed; the bot (which cannot die) in 800 s at a health of 7, 6.2 now, hurt 245 to 263 a minute (the Graft Sisters: 279); two machines to the end, same moves and places on both.
 - Tests: `tests/ch3/round_films.py` (any of its moves as a contact sheet), `beh_bot2.py` (the bot in a Behemoth's fight: acts, what hits it), `coop_hive.py`.
+
+## 483. Rarer guns one mastery level at a time; a button for each hand (2026-12-25)
+The user: spread the guns out over more mastery levels, so that there is a reason to keep getting them (all of them were open by mastery 4); and with Dual Wield, left click for the left gun and right click for the right one.
+- **`GUN_ML`** (rarity.js, in place of `RAR_ML`): each of the 23 rarer guns has a mastery level of its own: Uncommon 1 to 8, Rare 9 to 16, Epic 18, 20, 21, 23, 25, 27, 29. The strongest come last, and between them there is a piece of clothing or a gun skin, so every level up to 30 gives something. The 15 Common guns are there from the start. A gun you own stays yours.
+- **`pickGun`** (gun_drops.js): when a gun drops, two times in three it is the one your mastery opened last, if you do not have it yet.
+- Shown: the Mastery page has the gun itself at its level, Records > Guns says at which level each one drops, the lobby and the loadout name the next one, going up a level says which gun can drop now.
+- **Dual Wield** (player.js): `dualOn`. The left button fires the gun in the left hand (`offHeld`), the right button the one in the right; nobody aims meanwhile. A gun that fires once a pull goes at full speed when tapped, in either hand. What a right click does for Dynamite Dan, letting go of his button does. On a touch screen one button still does both.
+- **Sounds in packs** (`tools/sfx/pack.py`, `audio_packs.json`): the 82 sounds that only one chapter's levels play lie in three files, `pk_wood`, `pk_works`, `pk_hive`, one mp3 after the other, and audio.js cuts them out. The artifact can hold 512 files, and there were 502. The single ones are in `tools/sfx/out`, where the sound scripts write now; run pack.py after them.
+- Drop chances looked at again and left as they are (the user: keep it for now).
+- Tests: `tests/dual.py` (which gun fires on which button, three pairs), `tests/au.py` (every packed sound loads).

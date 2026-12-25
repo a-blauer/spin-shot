@@ -279,7 +279,7 @@ const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 const PART_GROUPS = { Holster: ['Holster Loader'], Draw: ['Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
 export function rewardText(A) {
   const out = [];
-  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.xpb) out.push(XPB[A.xpb].name); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.rar) out.unshift(`${A.rar} guns can drop`); if (A.skins) for (const k of A.skins) out.push(`${skinOf(k).name} gun skin`); if (A.spores) out.push(`${A.spores.toLocaleString()} spores`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
+  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.xpb) out.push(XPB[A.xpb].name); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.drop && A.drop.length) out.unshift(`${A.drop.join(' and ')} can drop`); if (A.skins) for (const k of A.skins) out.push(`${skinOf(k).name} gun skin`); if (A.spores) out.push(`${A.spores.toLocaleString()} spores`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
   if (A.starter) out.push(`${A.starter} as a starting gun`);
   if (A.machine) out.push(`Machine: ${MACHINE_NAMES[A.machine]}`);
   if (A.parts) { const L = A.parts.flatMap((n) => PART_GROUPS[n] || [n]); out.push(`New part${L.length > 1 ? 's' : ''}: ${L.join(', ')}`); }
@@ -295,7 +295,7 @@ export function rewardText(A) {
 // Every goal in one list: { key, ok(), banner, label, how, reward }. `how` is the plain-words condition, used wherever
 // a locked thing has to say what unlocks it; `label` is what the end-of-run card calls it when it carries no reward.
 const MILESTONES = [];
-for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Take ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { rar: M.rar, cos: M.cos, skins: M.skins } });
+for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Take ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { drop: M.guns, cos: M.cos, skins: M.skins } });
 // (class gear is no longer earned by class levels: Old Hobnail teaches it at the Training Yard. Saves that earned it keep it.)
 for (const A of ACHIEVEMENTS) MILESTONES.push({ key: 'a:' + A.id, ok: () => val(A.stat) >= A.need, banner: `CHALLENGE: ${A.name.toUpperCase()}`, title: A.name, how: A.desc, reward: A });
 for (const m of WORLD) {
@@ -517,6 +517,7 @@ export const Meta = {
     if (!S.town || typeof S.town !== 'object') { S.town = { gnomes: {}, machines: {} }; for (const id in OLD_MACHINE_RANK) if (S.claimed['r' + OLD_MACHINE_RANK[id]]) S.town.machines[id] = 1; dirty = true; }
     S.town.gnomes = S.town.gnomes || {}; S.town.machines = S.town.machines || {};
     if (S.upV !== 1) { if (Object.keys(VARIANTS).some((c) => this.clsLevel(c) > 1)) S.notes = (S.notes || []).concat(`Abilities can be improved now. Each one has two or three things to put class points into at the Training Yard. They start a little weaker than before and end up stronger, and a class level gives ${CP_PER_LV} points instead of 40. What you had learned is still yours.`); S.upV = 1; dirty = true; }   // (NOTES 480)
+    if (S.gmV !== 1) { if ((S.stats.lvCleared || 0) > 0) S.notes = (S.notes || []).concat('Rarer guns open one at a time now, each at a mastery level of its own, and the newest one you have opened is the likeliest to drop. Guns you already have stay yours.'); S.gmV = 1; dirty = true; }   // (NOTES 483)
     if (this.oneGunEach()) S.notes = (S.notes || []).concat('A mod or keystone now fits one gun at a time. Any that were on several guns stayed on one, your loadout guns first. Equipping one on another gun moves it there.');   // (NOTES 442)
     events.length = 0;
   },

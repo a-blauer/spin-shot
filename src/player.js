@@ -9,7 +9,7 @@ import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } fr
 import { Spellbook, castThing } from './spellrun.js';
 import { thing } from './pickup3d.js';
 import { CLASS_SPELLS } from './spells.js';
-import { GUN_CAP, gunChance, gunsLeft } from './gun_drops.js';
+import { GUN_CAP, gunChance, gunsLeft, pickGun } from './gun_drops.js';
 import { jewelChance, rollJewel, jewelName, levelJewels, JEWEL_CAP, JEWEL_REST } from './jewels.js';
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
@@ -470,8 +470,11 @@ export class Player {
     const menu = this.inMenu();
     this.inFwd = menu ? 0 : In.fwd; this.inRight = menu ? 0 : In.right;
     this.sprintHeld = In.sprint;
-    this.aiming = In.aim && !menu;
-    { const aimEdge = In.aim && !this.aimWas; this.aimWas = In.aim;   // a gun whose right click is its own (Dynamite Dan: set them off), and so never aims
+    // (NOTES 483) Dual Wield: a button for each hand. Left fires the gun in your left hand (the other one), right the one in your right; nobody aims
+    const dual = (this.dualOn = !!(this.spells && this.spells.on('dual')) && !this.wield && !this.chop && this.offIdx() >= 0), both = !!In.both;
+    this.aiming = In.aim && !menu && !dual;
+    if (dual) { const H = [[In.aim, this.aimWas, this.slot], [In.fire, this.offHeld, this.weapons[this.offIdx()]]]; this.aimWas = In.aim; if (!menu) for (const [now, was, S1] of H) { const W1 = was && !now && S1 && S1.def >= 0 ? DATA.weapons[S1.def] : null, sg1 = W1 && sigOf(W1); if (sg1 && sg1.aimKey) sg1.aimKey(this, S1, W1, sigState(S1)); } }   // (what a right click does for Dynamite Dan, letting go of his button does)
+    else { const aimEdge = In.aim && !this.aimWas; this.aimWas = In.aim;   // a gun whose right click is its own (Dynamite Dan: set them off), and so never aims
       const S0 = this.slot, W0 = S0 && S0.def >= 0 && !this.wield ? DATA.weapons[S0.def] : null, sg0 = W0 && sigOf(W0);
       if (sg0 && sg0.aimKey) { this.aiming = false; if (aimEdge && !menu) sg0.aimKey(this, S0, W0, sigState(S0)); } }
     // down the sights: a swish and a tick as the gun comes up to the cheek, a softer one as it drops, and the view
@@ -520,8 +523,8 @@ export class Player {
     if (In.prev) this.cycleWeapon(-1);
     if (In.gun1) this.pickGun(0); else if (In.gun2) this.pickGun(1); else if (In.gun3) this.pickGun(2);
     for (let i = 0; i < 4; i++) if (In.choice[i]) this.handleChoice(i);
-    if (In.firePressed) this.fireConsumed = false;
-    this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = In.fire && !this.wield && !this.chop;   // riding the gunship (NOTES 223): fire is its gun, not yours
+    if (dual ? In.aimPressed || (both && In.firePressed) : In.firePressed) this.fireConsumed = false; if (dual && In.firePressed) this.offFresh = true; this.offHeld = dual && In.fire;
+    this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = (dual ? In.aim || both : In.fire) && !this.wield && !this.chop;   // riding the gunship (NOTES 223): fire is its gun, not yours
 
     this.tickMobility(dt);
     this.tickCombat(dt);
@@ -1231,22 +1234,22 @@ export class Player {
     if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.25 * (1 + this.jewelRank('killQ')));   // Vale Amulet (NOTES 218; was the Rot Amulet's)
     if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 0.25 * (1 + this.jewelRank('spellKillCd'))); }   // Rot Amulet (NOTES 218; was the Vale Amulet's, a full second)
   }
-  // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while the trigger is held, from its own
+  // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while its own button is held (the left, NOTES 483), from its own
   // magazine that never runs dry. Crossfire aims it at the nearest enemy you are not aiming at, and it fires at that
   // one even when you are not shooting.
   offIdx() { for (let k = 1; k < this.weapons.length; k++) { const i = (this.active + k) % this.weapons.length; if (this.weapons[i].def >= 0) return i; } return -1; }
   tickOffhand(dt) {
-    const G = this.game; this.offCd = (this.offCd || 0) - dt; if (this.offCd > 0) return;
+    const G = this.game; this.offCd = (this.offCd || 0) - dt; if (this.offCd > 0) return; if (this.offSemi > 0 && !this.offFresh) { this.offSemi -= dt; if (this.offSemi > 0) return; }
     const i = this.offIdx(); if (i < 0 || this.inMenu()) return;
-    const held = this.fireHeld, kata = this.vari('4') === 'kata'; let T = null;
+    const held = this.offHeld, kata = this.vari('4') === 'kata'; let T = null;
     if (kata) { const mine = this.spells.aimTarget(2000, 0.12); T = this.spells.inView(1600, 1.0).find((E) => E !== mine) || null; }
     if (!held && !T) return;
     const a = this.active, cd = this.fireCd, rl = this.reloading, rT = this.reloadT, sp = this.spool, rc = this.rcN, sus = this.sustain, lsa = this.lastShotAt, hot = this.hotBarrel;
-    this.active = i; this.reloading = false; this.dualFiring = true;
+    this.active = i; this.reloading = false; this.dualFiring = true; this.offFresh = false;
     if (T) this.aimOverride = T.pos.clone().add(V3(0, (T.half || 40) * 0.6, 0)).sub(G.camera.position).normalize();
     try { const S = this.slot; if (S.ammo <= 0) S.ammo = this.magSize(S); this.sustain = this.offSus || 0; this.lastShotAt = this.offLast; this.fireCd = 0; this.fireWeapon(false); this.offSus = this.sustain; this.offLast = this.lastShotAt;
       // (NOTES 297) the off hand keeps the pace a held trigger gets: a gun that fires once per pull at half its rate (as the main hand does when held), a drawn or charged one no faster than it can be drawn. Bottomless's 1.2x was counted twice.
-      const W2 = this.W, sg2 = sigOf(W2); this.offCd = Math.max(0.05, this.fireCd) * (W2.auto || this.stat('FullAuto') > 0 ? 1 : 2); if (sg2 && sg2.charge) this.offCd = Math.max(this.offCd, 0.8); }
+      const W2 = this.W, sg2 = sigOf(W2); this.offCd = Math.max(0.05, this.fireCd); this.offSemi = W2.auto || this.stat('FullAuto') > 0 ? 0 : this.offCd;   /* (NOTES 483) a new pull does not wait for that half */ if (sg2 && sg2.charge) { this.offCd = Math.max(this.offCd * 2, 0.8); this.offSemi = 0; } }
     catch (e) { console.error(e); this.offCd = 0.2; }
     finally { this.fireCd = cd; this.active = a; this.reloading = rl; this.reloadT = rT; this.spool = sp; this.sustain = sus; this.lastShotAt = lsa; this.hotBarrel = hot; this.dualFiring = false; this.aimOverride = null; if (this.rcN !== rc) this.recompute(); }   // (NOTES 295) a kill or a gun level-up while the off hand fired rebuilt the stats for the OFF gun: the main gun lost its mods and their look until a swap
   }
@@ -2639,7 +2642,7 @@ this.blastJump(to, s);
     if (!map[I.type]) return;
     this.menu = { type: map[I.type], stage: 0, offers: map[I.type] === 'Pawn' ? this.pawnOffers : [], reels: [0, 0, 0], rarity: 0, timer: 0, spinLen: 0, result: '', resultColor: '#fff', pending: -1, stake: 0, bet: 0, pocket: 0, page: 0, reroll: false };
     this.menuStation = I; this.menuHelp = false;
-    this.fireHeld = false; this.aiming = false;
+    this.fireHeld = this.offHeld = false; this.aiming = false;
     if (this.sliding) this.endSlide();
     this.play('S_UISelect', 0.6);
   }
@@ -3059,7 +3062,7 @@ this.blastJump(to, s);
     this.guarDone = true; grantLoot(this, this.guarPick());
   }
   // (NOTES 430) the gun this level would drop, chosen and built while it loads
-  gunReady() { const L = gunsLeft(); this.gunNext = L[Math.floor(Math.random() * L.length)]; if (this.gunNext) warmGun(this.game, this.gunNext); }
+  gunReady() { const L = gunsLeft(); this.gunNext = L.length ? pickGun(L) : undefined; if (this.gunNext) warmGun(this.game, this.gunNext); }
   sporeDrop(E) {
     if (E.noPay) return;   // (NOTES 377) got up a second time, or a piece of one that has paid already
     const D = this.game.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : this.game.round || 1;   // (NOTES 283) a hard mode pays at its own power
@@ -3101,7 +3104,7 @@ this.blastJump(to, s);
     // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level
     if (D && D.level && (this.gunN || 0) < GUN_CAP && roll(gunChance(E))) {
       const pend = (this.gunPend = this.gunPend || new Set()), L = gunsLeft(pend);
-      if (L.length) { const name = L.includes(this.gunNext) ? this.gunNext : L[Math.floor(Math.random() * L.length)]; pend.add(name); this.gunN = (this.gunN || 0) + 1; drop({ kind: 'gun', id: name, name }); this.play('S_LevelUp', 0.55, 0.8); { const r = gunRar(name); this.game.hud.toast(`${aGun(r)} dropped!`, r === 'Common' ? '#ffcf4a' : RARITY_HEX[r]); } }
+      if (L.length) { const name = L.includes(this.gunNext) ? this.gunNext : pickGun(L); pend.add(name); this.gunN = (this.gunN || 0) + 1; drop({ kind: 'gun', id: name, name }); this.play('S_LevelUp', 0.55, 0.8); { const r = gunRar(name); this.game.hud.toast(`${aGun(r)} dropped!`, r === 'Common' ? '#ffcf4a' : RARITY_HEX[r]); } }
     }
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
     if (D && D.level && roll(cosChance(E))) {
@@ -3504,7 +3507,7 @@ this.blastJump(to, s);
     this.invuln = Math.max(this.invuln, 5); this.safeT = 5;
     if (this.banishes == null) this.banishes = 2;
     this.menu = { type: 'Chest', stage: 0, offers, tier: I.tier, rerolls: 0, banish: false, result: '', resultColor: '#fff', page: 0 };
-    this.menuStation = I; this.menuHelp = false; this.fireHeld = false; this.aiming = false;
+    this.menuStation = I; this.menuHelp = false; this.fireHeld = this.offHeld = false; this.aiming = false;
     if (this.sliding) this.endSlide();
   }
   chestTake(i) {

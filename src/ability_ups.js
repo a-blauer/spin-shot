@@ -19,7 +19,7 @@ export const UPS = {
     2: [T('rate', 'Fire rate', 'It fires faster.', 0.87, 1.2), T('time', 'Duration', 'It stands longer.', 0.88, 1.17, { base: { '': 20, twin: 15, mortar: 20 }, unit: 's' }), T('range', 'Sight', 'It sees enemies from farther away.', 0.85, 1.25)],
     3: [T('power', 'Damage', 'Your shots hit harder while it lasts.', 0.9, 1.15, { base: { '': 20, pierceI: 15, boomI: 30 }, unit: '%', plus: true, forms: { boomI: { name: 'Blast damage', text: 'The bursts hurt more, as a share of the shot.' } } }),
       T('time', 'Duration', 'It lasts longer.', 0.9, 1.15, { base: 10, unit: 's' }), T('el', 'Element chance', 'Your shots set the element off more often.', 0.85, 1.3, { forms: { boomI: { name: 'Blast size', text: 'The bursts are wider.' } }, not: ['pierceI'] })],
-    4: [T('time', 'Duration', 'Both guns stay out longer.', 0.9, 1.13, { base: { '': 15, bottomless: 10 }, unit: 's' }), T('off', 'Off-hand damage', 'The gun in your off hand hits harder.', 0.9, 1.12), cd(150, 1.05, 0.9)],
+    4: [T('time', 'Duration', 'Both guns stay out longer.', 0.9, 1.13, { base: { '': 15, bottomless: 10 }, unit: 's' }), T('off', 'Left gun damage', 'The gun in your left hand hits harder.', 0.9, 1.12), cd(150, 1.05, 0.9)],
   },
   mage: {
     q: [T('dmg', 'Damage', 'The blast hits harder.', 0.89, 1.18), cd(6, 1.1, 0.86), T('reach', 'Reach', 'The blast goes farther.', 0.88, 1.2)],

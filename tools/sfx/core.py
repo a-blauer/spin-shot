@@ -7,7 +7,7 @@ from scipy import signal
 from scipy.signal import fftconvolve, resample_poly
 
 SR = 44100
-OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'audio'))
+OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), 'out'))   # (NOTES 483) pack.py puts them where the game finds them
 rng = np.random.default_rng(1)
 MANIFEST = {}
 

@@ -56,7 +56,7 @@ import { GUNS_OUT, CP_PER_LV } from './meta.js';
 import MAP_PINS from './map_pins.json';
 import { showUnlock, unlockShowing } from './unlock_fx.js';
 import { VARIANTS } from './variants.js';
-import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES, shopGuns } from './meta.js';
+import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES } from './meta.js';
 import { lbTop, lbCached, lbOn, fmtTime, lbInit, lbSubmit } from './lastboard.js';
 lbInit();   // (NOTES 353) the Last Stand's board
 if (/[?&]test/.test(location.search)) window.__lb = { lbSubmit, lbTop };   // (NOTES 354) for checking the board
@@ -119,7 +119,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 // ------------------------------------------------------------------ input
 const keys = new Set();
 let qDownAt = 0, qFired = false; const Q_HOLD = 200;   // ms Q must be held for the empowered melee
-const edges = { quick: 0, mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+const edges = { quick: 0, mutate: 0, grenade: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, barricade: 0, melee: 0, wield: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, aimPressed: 0, ping: 0, choice: [0, 0, 0, 0] };
 let mouseL = false, mouseR = false, lookX = 0, lookY = 0;
 let settings = {};
 try { settings = JSON.parse(localStorage.getItem('dmh-settings') || '{}') || {}; } catch (e) { settings = {}; }
@@ -182,7 +182,7 @@ addEventListener('mousedown', (e) => {
   if (mode !== 'play') return;
   if (!TEST && !TOUCH && !lockFailed && !document.pointerLockElement) { requestLock(); return; }   // this click takes the mouse back; it does not fire
   if (e.button === 0) { mouseL = true; edges.firePressed = 1; }
-  if (e.button === 2) mouseR = true;
+  if (e.button === 2) { mouseR = true; edges.aimPressed = 1; }
   if (e.button === 1) { e.preventDefault(); wheelDown = performance.now(); const P = game && game.player, S = P && P.maxSlots > 2 && P.weapons[2]; if (S && S.def >= 0) edges.gun3 = 1; else edges.ping = 1; }   // (NOTES 443) the wheel clicked: your third gun, if you carry three (G pings)
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) mouseL = false; if (e.button === 2) mouseR = false; });
@@ -201,11 +201,11 @@ function readInput() {
     right: Math.max(-1, Math.min(1, (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + stick.x)),
     sprint: false,
     slideHeld: keys.has('KeyC') || keys.has('ControlLeft'), jumpHeld: keys.has('Space') || touchJump,
-    fire: mouseL || touchFire, aim: mouseR || touchAim,
+    fire: mouseL || touchFire, aim: mouseR || touchAim, both: touchFire,
     lookX: lookX * sens(), lookY: lookY * sens(),
     jump: edges.jump, slide: edges.slide, slideUp: edges.slideUp, dash: edges.dash, grapple: edges.grapple, reload: edges.reload,
     useHeld: keys.has('KeyF'), ping: edges.ping,
-    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, quick: edges.quick, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, gun1: edges.gun1, gun2: edges.gun2, gun3: edges.gun3, firePressed: edges.firePressed, choice: edges.choice.slice(),
+    mutate: edges.mutate, interact: edges.interact, barricade: edges.barricade, melee: edges.melee, quick: edges.quick, wield: FEAT.melee ? edges.wield : 0, grenade: edges.grenade, back: edges.back, next: edges.next, prev: edges.prev, gun1: edges.gun1, gun2: edges.gun2, gun3: edges.gun3, firePressed: edges.firePressed, aimPressed: edges.aimPressed, choice: edges.choice.slice(),
   };
   if (window.__dmhInput) Object.assign(In, window.__dmhInput(In) || {});
   lookX = lookY = 0;
@@ -510,9 +510,8 @@ function recRow(key, lead) {
   return `<div class="rc-row ${st}"><u>${esc(lead)}</u><div class="rc-rw">${rewardChips(M.reward)}</div>${st === 'claimed' ? '<em>Claimed</em>' : ''}</div>`;
 }
 // (NOTES 432) one thing a mastery level gives: a piece of clothing on your gnome, or a skin on a gun of yours
-const rarGuns = (r) => shopGuns().filter((w) => !w.legend && w.rarity === r);
-function mastItem({ cos, skin, gun, rar }) {
-  if (rar) { const L = rarGuns(rar); return `<figure class="rar" style="--c:${RARITY_HEX[rar]}"><div class="ms-p">${L.slice(0, 4).map((w) => `<img src="${modelThumb('gun', w.name)}" alt="">`).join('')}</div><figcaption><b>${rar} guns</b><small>${L.length} guns that can drop from here on</small></figcaption></figure>`; }   // (NOTES 479)
+function mastItem({ cos, skin, gun, drop }) {
+  if (drop) { const W = DATA.weapons.find((w) => w.name === drop), own = Meta.ownsGun(drop); return W ? `<figure class="gn"><div class="ms-p"><img src="${modelThumb('gun', drop)}" alt=""></div><figcaption><b>${esc(drop)}</b><small><i class="rrw" style="color:${RARITY_HEX[W.rarity]}">${W.rarity} gun</i><br>${own ? 'You have it' : 'Can drop from here on'}</small></figcaption></figure>` : ''; }   // (NOTES 479, 483)
   if (cos) { const [sl, id] = cos.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? `<figure><div class="ms-p">${COS_FRAME[sl] ? `<img class="lth" data-k="${cos}" alt="">` : `<u style="background:${hexOf(I.c ?? I.a ?? 0x8a8a8a)}"></u>`}</div><figcaption><b>${esc(I.name)}</b><small>${cap1(SLOT_NAMES[sl] || sl)}</small></figcaption></figure>` : ''; }
   const K = skinOf(skin); return K ? `<figure class="gn"><div class="ms-p"><img src="${modelThumb('gun', gun, skin)}" alt=""></div><figcaption><b>${esc(K.name)}</b><small>Gun skin</small></figcaption></figure>` : '';
 }
@@ -527,7 +526,7 @@ function recordsHTML() {
   h += `<nav class="hl-tabs">${RTABS.map(([id, label]) => `<button class="hltab ${recTab === id ? 'on' : ''}" data-rt="${id}">${label}${tabN[id] ? `<i>${tabN[id]}</i>` : ''}${per[id] ? `<b class="rdot">${per[id]}</b>` : ''}</button>`).join('')}</nav>`;
   if (recTab === 'hall') {   // (NOTES 404) the wall itself: your rank, every boss of the valley you have put on it, what is waiting and what is nearly done
     const done = Meta.levelsCleared(), F = levels().filter((v) => v.boss || v.behemoth || v.last), N = (k) => Meta.stat(k).toLocaleString();
-    h += `<div class="hl-wall vp-scroll"><section class="gkwood hl-rank"><div class="hl-medal"><b class="gkf">${ML}</b></div><h2 class="gkf">Mastery level</h2>${(() => { const N = nextMaster(), M = Meta.nextMastery(); return `${N ? `<div class="rc-bar"><i style="width:${Math.round(N[2] * 100)}%"></i></div><small>${esc(N[0])} is next, level ${N[1]} of ${GUN_MAX}</small>` : ''}${M ? `<div class="hl-next"><small>Mastery level ${M.n} gives</small><div class="hl-give">${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun: Meta.loadout()[0] })).join('')}</div></div>` : ''}`; })()}<p>Take a gun to level ${GUN_MAX} for a mastery level.</p></section>`;
+    h += `<div class="hl-wall vp-scroll"><section class="gkwood hl-rank"><div class="hl-medal"><b class="gkf">${ML}</b></div><h2 class="gkf">Mastery level</h2>${(() => { const N = nextMaster(), M = Meta.nextMastery(); return `${N ? `<div class="rc-bar"><i style="width:${Math.round(N[2] * 100)}%"></i></div><small>${esc(N[0])} is next, level ${N[1]} of ${GUN_MAX}</small>` : ''}${M ? `<div class="hl-next"><small>Mastery level ${M.n} gives</small><div class="hl-give">${M.guns.map((g) => mastItem({ drop: g })).join('')}${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun: Meta.loadout()[0] })).join('')}</div></div>` : ''}`; })()}<p>Take a gun to level ${GUN_MAX} for a mastery level.</p></section>`;
     h += `<section class="hl-shelves">${[F.slice(0, 5), F.slice(5, 10), F.slice(10, 15)].filter((q) => q.length).map((q) => `<div class="hl-shelf">${q.map((v) => { const got = v.n <= done; return `<div class="hl-tro ${got ? 'got' : ''} ${v.behemoth ? 'beh' : ''}" title="${got ? 'Beaten' : `Level ${v.n}, not beaten yet`}"><div class="hl-pic"><img src="ui/levels/${v.key}.webp" alt="">${got ? '' : `<span>${ukLock('#d8c8a4')}</span>`}</div><b>${esc(got || v.n <= done + 1 ? v.foe || v.foeBoss || (v.last ? 'The Last Stand' : v.name) : '???')}</b><small>Level ${v.n}</small></div>`; }).join('')}</div>`).join('')}`;
     h += `<div class="hl-plates">${[['Kills', N('kills')], ['Levels cleared', N('lvClears')], ['Headshots', N('headshots')], ['Bosses killed', N('bosses')], ['Last Stand best', N('lastStandK')]].map(([k, v]) => `<div><b class="gkf">${v}</b><span>${k}</span></div>`).join('')}</div></section>`;
     h += '<aside class="hl-side">';
@@ -539,11 +538,11 @@ function recordsHTML() {
   h += '<div class="gkwood hl-page"><div class="vp-scroll"><div class="rgrid t-' + recTab + '">';
   if (recTab === 'mastery') {   // (NOTES 432) a road of mastery levels: what each gives, on your gnome and on your gun
     const G = Meta.masteredGuns().length;
-    h += `<p class="rnote">Every gun you take to level ${GUN_MAX} is one mastery level${G ? `. You have ${G === 1 ? 'one' : G}` : ''}. Rarer guns hit harder, and only drop once your mastery is high enough. Clothes are yours to wear at once. A gun skin fits any gun at level ${GUN_MAX}: put it on at the Mutation Bench.</p>`;
+    h += `<p class="rnote">Every gun you take to level ${GUN_MAX} is one mastery level${G ? `. You have ${G === 1 ? 'one' : G}` : ''}. Rarer guns hit harder, and each of them only drops from its own mastery level on. Clothes are yours to wear at once. A gun skin fits any gun at level ${GUN_MAX}: put it on at the Mutation Bench.</p>`;
     const gun = Meta.masteredGuns().find((g) => !g.startsWith('Legendary')) || Meta.loadout()[0], nx = Meta.nextMastery();
     h += `<div class="msl got"><div class="msl-m"><b class="gkf">${GUN_MAX}</b><small>Gun level</small></div><div class="msl-g">${mastItem({ skin: 'gold', gun })}</div><i class="rl-ok">✓</i></div>`;
     for (const M of masteryList()) { const got = M.n <= ML;
-      h += `<div class="msl ${got ? 'got' : ''} ${nx && nx.n === M.n ? 'next' : ''}"><div class="msl-m"><b class="gkf">${M.n}</b><small>${got ? 'Yours' : `${M.n - ML} to go`}</small></div><div class="msl-g">${M.rar ? mastItem({ rar: M.rar }) : ''}${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun })).join('')}</div>${got ? '<i class="rl-ok">✓</i>' : ''}</div>`; }
+      h += `<div class="msl ${got ? 'got' : ''} ${nx && nx.n === M.n ? 'next' : ''}"><div class="msl-m"><b class="gkf">${M.n}</b><small>${got ? 'Yours' : `${M.n - ML} to go`}</small></div><div class="msl-g">${M.guns.map((g) => mastItem({ drop: g })).join('')}${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun })).join('')}</div>${got ? '<i class="rl-ok">✓</i>' : ''}</div>`; }
   } else if (recTab === 'challenges') {   // (NOTES 292) a filter, then each group: waiting first, then nearest done
     const ALL = ACHIEVEMENTS.filter((A) => !/^clear_/.test(A.stat)), stOf = (A) => Meta.stateOf('a:' + A.id), nR = ALL.filter((A) => stOf(A) === 'ready').length, nD = ALL.filter((A) => stOf(A) === 'claimed').length;
     const F = [['open', 'To do', ALL.length - nD], ['ready', 'Ready to claim', nR], ['done', 'Done', nD], ['all', 'All', ALL.length]];
@@ -590,12 +589,12 @@ function recordsHTML() {
     const gunCard = (W) => {
       const state = Meta.gunState(W.name), I = Meta.gunLevelInfo(W.name), lvl = I.level, top = !I.span;
       const asc = LEVELS ? (Meta.gunEvolved(W.name) ? '<span class="rc-own">Evolved</span>' : '') : `<span class="ascd">${[0, 1, 2].map((d) => `<i class="${Meta.ascHas(W.name, d) ? 'on' : ''}" title="${esc(DIFFS[d].name)}"></i>`).join('')}</span>`;
-      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? `<i class="rrw" style="color:${RAR_INK[W.rarity]}">${W.rarity}</i> ${esc(W.cls || '')}` : `<i class="rrw" style="color:${RAR_INK[W.rarity]}">${W.rarity}</i> Level ${lvl} / 30   +${Math.round(gunDamage(lvl) * 100)}% damage`, bar: null, extra: (state === 'locked' ? '' : `<div class="chbar"><div class="rc-bar"><i style="width:${pct(top ? 1 : I.into, top ? 1 : I.span)}%"></i></div><span>${top ? 'Top level' : `To level ${lvl + 1}`}</span></div>`) });
+      return recCard({ cls: 'gun', lead: `<div class="gthumb" style="--c:${RARITY_HEX[W.rarity] || '#f2e8d5'}"><img src="${modelThumb('gun', W.name)}" alt="">${state === 'locked' ? `<span>${ukLock('#c8b896')}</span>` : `<i>${lvl}</i>`}</div>`, st: state === 'locked' ? 'locked' : top ? 'done' : '', title: `<span style="color:${state === 'locked' ? '#9a8f86' : RARITY_HEX[W.rarity] || '#f2e8d5'}">${esc(W.name)}</span>`, num: asc, desc: state === 'locked' ? `<i class="rrw" style="color:${RAR_INK[W.rarity]}">${W.rarity}</i> ${gunMl(W) > Meta.masteryLevel() ? `Drops from mastery level ${gunMl(W)}` : esc(W.cls || '')}` : `<i class="rrw" style="color:${RAR_INK[W.rarity]}">${W.rarity}</i> Level ${lvl} / 30   +${Math.round(gunDamage(lvl) * 100)}% damage`, bar: null, extra: (state === 'locked' ? '' : `<div class="chbar"><div class="rc-bar"><i style="width:${pct(top ? 1 : I.into, top ? 1 : I.span)}%"></i></div><span>${top ? 'Top level' : `To level ${lvl + 1}`}</span></div>`) });
     };
     const G = weapons.filter((W) => !W.cash && !GUNS_OUT.has(W.name));
-    sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); { const no = G.filter((W) => !W.legend && Meta.gunState(W.name) !== 'owned').sort((a, b) => RAR_ORDER.indexOf(a.rarity) - RAR_ORDER.indexOf(b.rarity)), ml = Meta.masteryLevel();   /* (NOTES 479) */
+    sect('Yours', G.filter((W) => Meta.gunState(W.name) === 'owned')); { const no = G.filter((W) => !W.legend && Meta.gunState(W.name) !== 'owned').sort((a, b) => gunMl(a) - gunMl(b) || RAR_ORDER.indexOf(a.rarity) - RAR_ORDER.indexOf(b.rarity)), ml = Meta.masteryLevel();   /* (NOTES 479) */
       sect('Can drop now', no.filter((W) => gunMl(W) <= ml), 'Any level can drop any of these, but it is rare. Bosses and champions are your best chance.');
-      for (const r of RAR_ORDER) { const L = no.filter((W) => W.rarity === r && gunMl(W) > ml); sect(`${r} guns`, L, L.length ? `Drop from mastery level ${gunMl(L[0])}. You are at ${ml}. Each gun you take to level ${GUN_MAX} adds one.` : ''); } } sect('Legendary guns', G.filter((W) => W.legend && Meta.gunState(W.name) !== 'owned'), 'Won by beating a Behemoth in hard mode.');
+      for (const r of RAR_ORDER) { const L = no.filter((W) => W.rarity === r && gunMl(W) > ml); sect(`${r} guns`, L, L.length ? `Each opens at a mastery level of its own. You are at ${ml}, and each gun you take to level ${GUN_MAX} adds one.` : ''); } } sect('Legendary guns', G.filter((W) => W.legend && Meta.gunState(W.name) !== 'owned'), 'Won by beating a Behemoth in hard mode.');
   } else {
     const T = (k) => Meta.stat(k).toLocaleString();   // (NOTES 292) grouped; the old Survival numbers are gone
     const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'behemoths'], ['Best Endless stretch', 'endlessBest']]],
@@ -1075,7 +1074,7 @@ function renderLobby() {
       for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'earring' : 'ring'}, drops more often here`, false);
       h += '</div>'; }
       // every run
-      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun or class' : '100 or 300 XP for a gun or class', false)}${(() => { const all = cosDropPool(), n = all.filter((k) => Meta.cosOwned(...k.split(':'))).length; return row('<span class="lgic cl">❖</span>', 'Clothes', n < all.length ? `a rare drop, ${n} of ${all.length} found` : 'you have found every piece', n >= all.length); })()}${(() => { const n = gunsLeft().length, all = gunsAll(), sh = gunsShut(), got = all - n - sh.length; return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${got} of ${all} found` : sh.length ? `${got} of ${all} found, more drop from mastery level ${Math.min(...sh.map(gunMl))}` : 'you have found every gun', !n && !sh.length); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun or class' : '100 or 300 XP for a gun or class', false)}${(() => { const all = cosDropPool(), n = all.filter((k) => Meta.cosOwned(...k.split(':'))).length; return row('<span class="lgic cl">❖</span>', 'Clothes', n < all.length ? `a rare drop, ${n} of ${all.length} found` : 'you have found every piece', n >= all.length); })()}${(() => { const n = gunsLeft().length, all = gunsAll(), sh = gunsShut(), got = all - n - sh.length; return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${got} of ${all} found` : sh.length ? `${got} of ${all} found, the next drops from mastery level ${Math.min(...sh.map(gunMl))}` : 'you have found every gun', !n && !sh.length); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
       { const pool = dropPool(Meta.cls(), cur.region), have = pool.filter((m) => Meta.modLevel(m.id)).length, F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
         if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">${have >= pool.length ? `You own every mod found this deep, so the sure drop here is ${cur.power >= 14 ? 'a Large XP Ball' : 'an XP Ball'}.` : `Twice as likely to drop here, until you get one this run. You own ${have} of the ${pool.length} mods found this deep.`}</p></div>`; }
       h += '</section>'; }
@@ -1147,7 +1146,7 @@ function renderLobby() {
     const slots = pick.map((nm, i) => slotCard(nm, i, false)).join('') + (cap === 1 ? slotCard('Intervention', 1, true) : '');
     const hint = own.length <= cap ? 'You are taking every gun you own.' : cap === 1 ? 'Click a gun to take it along with the Intervention.' : 'Click a gun to put it in the highlighted slot. Click a slot to choose which one to fill.';
     h += '</section><section class="lbgunsec">';
-    h += `<div class="lbg"><div class="lbgl">Guns<i>${pick.length} of ${cap} picked</i></div><div class="lbgc"><div class="lbguns">${tiles}</div><div class="lbdesc">${hint} <span class="dim2">${own.filter((n) => !/^Legendary /.test(n)).length} of ${gunsAll()} guns found.${(() => { const L = gunsShut(); if (!L.length) return ''; const m = Math.min(...L.map(gunMl)), r = L.find((w) => gunMl(w) === m).rarity; return ` ${r} guns drop from mastery level ${m} (you are at ${Meta.masteryLevel()}).`; })()}</span></div></div></div></section><section class="lbtake"><h3>Taking with you</h3><div class="lbslots">${slots}</div><button id="lbmods" class="alt">Change mods</button></section>`;
+    h += `<div class="lbg"><div class="lbgl">Guns<i>${pick.length} of ${cap} picked</i></div><div class="lbgc"><div class="lbguns">${tiles}</div><div class="lbdesc">${hint} <span class="dim2">${own.filter((n) => !/^Legendary /.test(n)).length} of ${gunsAll()} guns found.${(() => { const L = gunsShut(); if (!L.length) return ''; const m = Math.min(...L.map(gunMl)), w = L.find((q) => gunMl(q) === m); return ` The next, ${w.name}, drops from mastery level ${m} (you are at ${Meta.masteryLevel()}).`; })()}</span></div></div></div></section><section class="lbtake"><h3>Taking with you</h3><div class="lbslots">${slots}</div><button id="lbmods" class="alt">Change mods</button></section>`;
     const L = Net.active ? Net.lobbyList() : [], waiting = L.filter((p) => !p.host && !p.rdy).map((p) => p.name);
     const sum = `<div class="lbsum"><b>${esc2(C.name)}</b>${pick.map((g) => `<span>${esc2(g)}</span>`).join('')}${cap === 1 ? '<span>Intervention</span>' : ''}</div>`;
     if (client) h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'Ready. Click to change' : 'I’m ready'}</button></div>`;

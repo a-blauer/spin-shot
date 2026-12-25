@@ -51,11 +51,11 @@ export const VARIANTS = {
       ] },
     { key: '4', name: 'Dual Wield', spell: 'dualwield', at: 8,
       vars: [
-        { id: 'kata', name: 'Crossfire', text: 'The gun in your off hand picks its own target: the nearest enemy you are not aiming at.', sym: S('<path d="M3 3l18 18M21 3L3 21"/>') + '<circle cx="12" cy="12" r="3"/>' },
+        { id: 'kata', name: 'Crossfire', text: 'The gun in your left hand fires by itself, at the nearest enemy you are not aiming at.', sym: S('<path d="M3 3l18 18M21 3L3 21"/>') + '<circle cx="12" cy="12" r="3"/>' },
         { id: 'bottomless', name: 'Bottomless', text: 'It lasts a third less, but both guns use no ammo and fire 20% faster.', sym: S('<path d="M5 12c0-4 3-6 7-6s7 2 7 6-3 6-7 6-7-2-7-6z"/><path d="M9 12a3 3 0 0 0 6 0 3 3 0 0 0-6 0"/>') },
       ],
       alts: [
-        { id: 'ricoD', name: 'Carom', text: 'Off-hand shots bounce on to one more enemy.', sym: S('<path d="M2 20l7-14 6 12 7-10" stroke-dasharray="2.6 2.2"/>') },
+        { id: 'ricoD', name: 'Carom', text: 'Shots from your left hand bounce on to one more enemy.', sym: S('<path d="M2 20l7-14 6 12 7-10" stroke-dasharray="2.6 2.2"/>') },
         { id: 'nerves', name: 'Steel Nerves', text: 'You take 25% less damage while both guns are out.', sym: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>' },
       ] },
   ],

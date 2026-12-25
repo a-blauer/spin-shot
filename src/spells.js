@@ -149,7 +149,7 @@ export const SPELLS = [
     sym: S('<path d="M12 13v7M8 21l4-1 4 1M7 13h10l-1-4H8z"/><path d="M15 10h6"/>') },
   { key: 'imbue', name: 'Imbue', rar: 2, cls: 'gunner', kind: 'active', cd: [45, 45], s1: 'For a while your guns have a random element (fire, frost, blood or shock) and hit harder. Spell damage raises it.', s2: '',
     sym: S('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M12 7v4M12 14v3M10 9h4"/>') },
-  { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Ultimate. Fire your primary and secondary together for a while.', s2: '',
+  { key: 'dualwield', name: 'Dual Wield', rar: 4, cls: 'gunner', kind: 'active', cd: [150, 150], s1: 'Ultimate. A gun in each hand for a while. Left click fires the left one, right click the right one.', s2: '',
     sym: S('<path d="M3 9h8v3H7l-1 5H4zM21 9h-8v3h4l1 5h2z"/>') },
   // ================================================================ the Mage's own: on keys 1 to 4, opened by class level
   { key: 'm_fireball', name: 'Fireball', rar: 0, cls: 'mage', kind: 'active', hex: '#ff8a3a', cd: [5, 5], s1: 'Throw a fireball that bursts where it lands and sets enemies on fire.', s2: '',

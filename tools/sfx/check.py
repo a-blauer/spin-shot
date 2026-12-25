@@ -6,8 +6,8 @@ def load(f):
     return np.frombuffer(raw,dtype=np.float32)
 bad=[]; rows=[]
 for n,m in sorted(M.items()):
-    x=load('../../public/audio/'+n+'.mp3'); pk=np.abs(x).max(); idx=np.where(np.abs(x)>0.05*pk)[0]; lead=idx[0]/SR*1000; tailv=np.abs(x[-200:]).max()/pk
-    rows.append((n,m['dur'],m['kwin'],m['bands'],m['cen'],m['crest'],lead,os.path.getsize('../../public/audio/'+n+'.mp3')))
+    x=load('out/'+n+'.mp3'); pk=np.abs(x).max(); idx=np.where(np.abs(x)>0.05*pk)[0]; lead=idx[0]/SR*1000; tailv=np.abs(x[-200:]).max()/pk
+    rows.append((n,m['dur'],m['kwin'],m['bands'],m['cen'],m['crest'],lead,os.path.getsize('out/'+n+'.mp3')))
     if pk<0.5 and not n.startswith('S_Amb'): bad.append(n+' quiet peak %.2f'%pk)
     if lead>45 and not n.startswith('S_Amb') and n not in('S_RoundStart','S_Phase','S_Revive','S_Blink','S_Door','S_Energy','S_Enter','S_Spit','S_Tide','S_PowerUp','S_Shield'): bad.append(n+' late start %dms'%lead)
     if tailv>0.08 and not n.startswith('S_Amb'): bad.append(n+' cut tail %.2f'%tailv)

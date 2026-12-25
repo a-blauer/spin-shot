@@ -29,7 +29,7 @@ window.__abRun = (cls, key, form, rank, o) => {
     if (i === 6) { go(); cd = key === 'q' ? P.mcd : key === 'f' ? P.abilityCd : P.spells.maxCd(P.spells.slots[+key - 1]); }
     pin(); if (!P.chop) { if (!o.free) { P.pos.x = window.__base.x; P.pos.z = window.__base.z; } else if (i === 90) P.pos.copy(window.__base); const d = aim.clone().sub(P.eye()); P.yaw = Math.atan2(-d.x, -d.z); P.pitch = Math.atan2(d.y - (o.low ? 0 : 20), Math.hypot(d.x, d.z)); } else { const d = aim.clone().sub(P.chop.cam); P.yaw = Math.atan2(-d.x, -d.z); P.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); P.chopFire = true; }
     P.slot.reserve = 99999; if (o.hurt) { mx += Math.max(0, P.health - (P.__h || h0)); P.health = Math.min(P.health, P.maxHealth * 0.6); P.__h = P.health; }
-    __sim(1, o.fire || P.chop ? { fire: true, firePressed: i % 8 ? 0 : 1 } : {});
+    __sim(1, o.fire || P.chop ? { fire: true, firePressed: i % 8 ? 0 : 1, aim: !!P.dualOn, aimPressed: P.dualOn && i % 8 === 0 ? 1 : 0 } : {});
   }
   const out = { dmg: Math.round(sum() - d0), cd: +cd.toFixed(2) }; if (o.hurt) out.heal = +(100 * mx / P.maxHealth).toFixed(1); P.__h = undefined; for (const T of L) { T.E.dead = true; T.E.remove = true; } return out;
 };

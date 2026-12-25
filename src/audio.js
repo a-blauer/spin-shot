@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Radio } from './radio.js';
 import { TRIM, VAR, LOOPS } from './audio_trim.js';
+import PACKS from './audio_packs.json';
 export const voiceOf = (E) => (E && E.boss && { GraftStag: 'S_StagRoar', Lamplighter: 'S_LampRoar', Gaffer: 'S_GafferRoar' }[E.boss.art]) || 'S_BossRoar';   // (NOTES 459) a boss with a voice of its own
 
 // ---- The mix ---------------------------------------------------------------------------------------------------
@@ -163,10 +164,12 @@ export class Audio {
     if (this.buffers.has(name)) return Promise.resolve(this.buffers.get(name));
     if (this.loading.has(name)) return this.loading.get(name);
     if (!this.ctx) return Promise.resolve(null);
-    const p = fetch(this.base + name + '.mp3').then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers.set(name, buf); return buf; }).catch(() => null);
+    const K = PACKS.at[name], p = (K ? this.pack(K[0]).then((b) => b.slice(K[1], K[1] + K[2])) : fetch(this.base + name + '.mp3').then((r) => r.arrayBuffer())).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers.set(name, buf); return buf; }).catch(() => null);
     this.loading.set(name, p);
     return p;
   }
+  // (NOTES 483) sounds of one part of the game lie one after the other in one file (tools/sfx/pack.py)
+  pack(i) { const P = this.packs || (this.packs = []); return P[i] || (P[i] = fetch(this.base + PACKS.files[i] + '.mp3').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).catch((e) => { P[i] = null; throw e; })); }
   preload(names) { if (this.ctx) for (const n of names) for (let k = 0; k < (VAR[n] || 1); k++) this.load(k ? n + '_' + k : n); }
   take(name) { const n = VAR[name]; if (!n) return name; let k = Math.floor(Math.random() * n); if (k === this.lastTake.get(name)) k = (k + 1) % n; this.lastTake.set(name, k); return k ? name + '_' + k : name; }
   setListener(pos, fwd, up) {

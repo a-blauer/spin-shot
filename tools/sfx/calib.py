@@ -2,7 +2,7 @@
    did after its own trim: the mix that was balanced by measurement stays balanced, only the sounds change."""
 import json, re, subprocess, numpy as np, os, sys
 sys.path.insert(0, os.path.dirname(__file__)); from core import kwin, SR
-NEW = '../../public/audio/'
+NEW = 'out/'
 def load(f):
     raw = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', f, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout; return np.frombuffer(raw, dtype=np.float32).astype(float)
 # how loud each sound played in the mix that was balanced by measurement (its file's level plus its trim), kept so a
