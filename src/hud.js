@@ -234,6 +234,7 @@ export class Hud {
       this.drawStragglers(game);
       this.drawCrosshair(game, P, W, H, S);
       this.drawDamageArcs(game, P, W, H, S);
+      this.drawWay(game, P, W, H, S, dt);
       this.drawVitals(game, P, W, H, S);
       this.drawWeapon(game, P, W, H, S);
       this.drawRound(game, W, H, S);

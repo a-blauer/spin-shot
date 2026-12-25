@@ -4208,3 +4208,9 @@ The user: spread the guns out over more mastery levels, so that there is a reaso
 - **Sounds in packs** (`tools/sfx/pack.py`, `audio_packs.json`): the 82 sounds that only one chapter's levels play lie in three files, `pk_wood`, `pk_works`, `pk_hive`, one mp3 after the other, and audio.js cuts them out. The artifact can hold 512 files, and there were 502. The single ones are in `tools/sfx/out`, where the sound scripts write now; run pack.py after them.
 - Drop chances looked at again and left as they are (the user: keep it for now).
 - Tests: `tests/dual.py` (which gun fires on which button, three pairs), `tests/au.py` (every packed sound loads).
+
+## 484. In a boss fight an arrow at the sight says which way is out (2026-12-25)
+The user, after the Hive Mind ("Loved it"): hard to keep track of all the attacks while looking up at him; the fight is not to change much.
+- **`wayOut`** (danger.js), drawn by `drawWay` (hud_play.js): while you stand where something is about to land, or in something that burns, an arrow lies round the sight as on a floor (up is straight ahead) and points the shortest way to a place that nothing covers, not through a wall. It fills from its tail as the blow comes and goes red at the end. Two yellow chevrons under the sight: jump. No words, no sound. Only while a boss or a Behemoth is up; the glow along the bottom (476) is as it was.
+- It asks every mark on the floor and every burning pool, in 32 directions, eight times a second; the way it said last and the way you are running already count as a little shorter, so it does not flicker.
+- Measured in the Hive Mind's fight (four and a half minutes each, the same guns): a bot that never dodges is hurt 640 a minute, one that only does what the arrow says, 0.27 s late, 390, one that knows every mark 202 (`tests/way_bot.py DIST LEVEL GUNKILLS SECS`, env DODGE=arrow|none|own, with `tests/bot_way.js`).

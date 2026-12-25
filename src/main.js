@@ -1,4 +1,5 @@
 // Boot: fonts, atlases, audio, world build, input (pointer lock + keyboard), fixed-ish game loop.
+import { underfoot, wayOut } from './danger.js';
 import { modNote } from './modfit.js';
 import { Turret } from './turret.js';
 import { TitleBattle } from './title_battle.js';
@@ -96,6 +97,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, po
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TEST ? 1 : 1.5));
 if (TEST) window.__renderer = renderer;   // test-only: draw-call and triangle counts
+if (TEST) window.__way = () => wayOut(game, underfoot(game));   // (NOTES 484) which way the arrow at the sight points, for the bots
 const hud = new Hud(hudCanvas);
 const audio = new Audio('audio/');
 let game = null;

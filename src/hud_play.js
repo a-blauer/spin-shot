@@ -5,7 +5,7 @@
 //   tip       the left side, over your health: how something works, one at a time.
 //   cue       just under the crosshair: a word about what you did this second.
 // The middle of the view is left alone. Shapes are the toy box's: rounded, inked round, bright.
-import { underfoot } from './danger.js';
+import { underfoot, wayOut } from './danger.js';
 import { sym } from './symbols.js';
 import { SPELL, spellHex, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
@@ -304,9 +304,22 @@ export const PLAY = {
   // (NOTES 476) you are standing where something is about to land: a soft light along the bottom of the screen, on the side the worst of it is on.
   // Orange: get out of it. Yellow: jump it
   drawDanger(game, P, W, H, dt) {
-    const D = P.dead || P.menu || game.victory ? null : underfoot(game), q = this.dgr || (this.dgr = { a: 0, x: 0, col: '', lip: '' }), want = D ? D.k : 0; q.a += (want - q.a) * Math.min(1, dt * (want > q.a ? 12 : 14)); if (D) { q.x += (D.x - q.x) * Math.min(1, dt * 8); q.col = D.jump ? '255,204,44' : '255,70,24'; q.lip = D.jump ? '255,244,190' : '255,190,140'; } else if (q.a < 0.05) q.x = 0; if (q.a < 0.012) return;
+    const D = this.dgOn = P.dead || P.menu || game.victory ? null : underfoot(game), q = this.dgr || (this.dgr = { a: 0, x: 0, col: '', lip: '' }), want = D ? D.k : 0; q.a += (want - q.a) * Math.min(1, dt * (want > q.a ? 12 : 14)); if (D) { q.x += (D.x - q.x) * Math.min(1, dt * 8); q.col = D.jump ? '255,204,44' : '255,70,24'; q.lip = D.jump ? '255,244,190' : '255,190,140'; } else if (q.a < 0.05) q.x = 0; if (q.a < 0.012) return;
     const g = this.g, soft = (w, h, col, a) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, h); gr.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); gr.addColorStop(0.35, `rgba(${col},${(a * 0.62).toFixed(3)})`); gr.addColorStop(0.7, `rgba(${col},${(a * 0.2).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`); g.save(); g.translate(W * (0.5 + 0.17 * q.x), H); g.scale(w / h, 1); g.fillStyle = gr; g.fillRect(-h, -h, h * 2, h); g.restore(); };
     soft(W * 0.6, H * (0.19 + 0.06 * q.a), q.col, 0.85 * q.a); soft(W * 0.5, H * 0.035, q.lip, 0.95 * q.a);
+  },
+  // (NOTES 484) in a boss fight: which way to run to be out of what is about to land on you, since you are looking up at him and not at the floor. An
+  // arrow round the sight, lying as on the ground, so up is straight ahead; it fills from its tail as the blow comes. Yellow, under the sight: jump
+  drawWay(game, P, W, H, S, dt) {
+    const V = P.menu || game.victory ? null : wayOut(game, this.dgOn), q = this.wy || (this.wy = { a: 0, th: 0, f: 0, left: 1, jump: false }), g = this.g, c = Math.cos(P.yaw), s = Math.sin(P.yaw);
+    if (V) { const th = V.jump ? 0 : Math.atan2(V.x * c - V.z * s, -V.x * s - V.z * c); if (q.a < 0.08 || q.jump !== V.jump) q.th = th; else q.th += Math.atan2(Math.sin(th - q.th), Math.cos(th - q.th)) * Math.min(1, dt * 16); q.jump = V.jump; q.f = V.f; q.left = V.left; }
+    q.a += ((V ? 1 : 0) - q.a) * Math.min(1, dt * (V ? 20 : 14)); if (q.a < 0.03) return;
+    const now = q.left < 0.35, pop = (0.8 + 0.2 * q.a) * (now ? 1.1 + 0.07 * Math.sin(this.time * 34) : 1), A = [[0, -40], [37, 2], [17, 2], [17, 35], [-17, 35], [-17, 2], [-37, 2]], Q = [[0, -17], [34, 9], [34, 27], [0, 1], [-34, 27], [-34, 9]];
+    const path = (L, dy) => { g.beginPath(); L.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y + dy)); g.closePath(); }, one = (L, y0, y1, dy, f, cold, hot) => { g.lineJoin = 'round'; path(L, dy + 7); g.fillStyle = g.strokeStyle = 'rgba(30,18,8,0.85)'; g.lineWidth = 11; g.stroke(); g.fill(); path(L, dy); g.lineWidth = 8; g.strokeStyle = '#2a1a0c'; g.stroke(); g.fillStyle = cold; g.fill(); if (f > 0) { g.save(); path(L, dy); g.clip(); g.fillStyle = hot; g.fillRect(-50, dy + y1 - (y1 - y0) * f, 100, (y1 - y0) * f + 1); g.restore(); } };
+    g.save(); g.globalAlpha = Math.min(1, q.a * 1.1) * 0.94; g.translate(W / 2, H / 2); g.scale(S * pop, S * pop);
+    if (q.jump) { const up = now ? -8 * Math.abs(Math.sin(this.time * 17)) : 0; for (const [i, y] of [[0, 112], [1, 78]]) one(Q, -17, 27, y + up, clamp(q.f * 2 - i, 0, 1), '#fff3cf', now ? '#ffe45c' : '#f7b71d'); }
+    else { g.scale(1, 0.74); g.rotate(q.th); one(A, -40, 35, -112, clamp(q.f, 0.06, 1), '#fff3dc', now ? '#ff3a1c' : '#ff7a2a'); }
+    g.restore();
   },
 };
 function g_bar(H, x, y, w, h, f, col, a) { const g = H.g; g.globalAlpha = a; H.rrect(x, y, w, h, h / 2); g.fillStyle = 'rgba(255,242,214,0.12)'; g.fill(); if (f > 0.01) { H.rrect(x, y, w * f, h, h / 2); g.fillStyle = col; g.fill(); } g.globalAlpha = 1; }
