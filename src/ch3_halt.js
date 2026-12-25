@@ -8,6 +8,7 @@ import { V } from './mapkit.js';
 import { Terrain, lerp, clamp } from './terrain.js';
 import { terraKit } from './terrakit.js';
 import * as P from './props_lost.js';
+import { boot } from './props_boot.js';
 import * as S from './props_station.js';
 import * as TR from './props_train.js';
 
@@ -22,7 +23,7 @@ export const HOUSES = [
   ['case', -4250, -9700, 90, 0, 0.94], ['hat', 3975, -10060, -90, 0, 0.9], ['boot', -2520, -7950, 12, 0, 0.84], ['tea', 2450, -7250, -24, 0, 0.74], ['case', 4232, -8400, -90, 2, 0.92], ['hat', -3955, -6050, 90, 1, 0.88], ['cello', 4010, -6050, -90, 0, 0.86],
   ['tea', 3950, -3650, -112, 1, 0.74], ['boot', -3950, -3950, 96, 1, 0.82], ['case', -4740, -1500, 90, 1, 0.92], ['hat', 4500, 1050, -90, 3, 0.84], ['hat', -4350, 2520, 48, 2, 0.82], ['case', -2560, 2820, 8, 3, 0.84], ['cello', 2720, 2800, -10, 1, 0.84]];
 // what stands about each kind of house, up against it and out of the way: [what, across, out from its middle, which]
-const DRESS = { case: [['can', -250, -1, 0], ['can', 250, -1, 1], ['thim', -470, -1, 0]], hat: [['can', -330, -640, 2], ['can', 330, -640, 3], ['tin', -560, -480, 0, 48], ['thim', 640, -330, 1]], boot: [['can', 90, -480, 1], ['tin', 420, -530, 1, 0], ['thim', -440, -450, 2]], tea: [['can', -300, -760, 0], ['can', 300, -760, 2], ['tin', 560, -640, 2, 36]], cello: [['can', -330, -330, 3], ['can', 330, -330, 0]] };
+const DRESS = { case: [['can', -250, -1, 0], ['can', 250, -1, 1], ['thim', -470, -1, 0]], hat: [['can', -330, -640, 2], ['can', 330, -640, 3], ['tin', -560, -480, 0, 48], ['thim', 640, -330, 1]], boot: [['can', 60, -470, 1], ['tin', 380, -540, 1, 0], ['thim', -500, -440, 2]], tea: [['can', -300, -760, 0], ['can', 300, -760, 2], ['tin', 560, -640, 2, 36]], cello: [['can', -330, -330, 3], ['can', 330, -330, 0]] };
 // ---- what the ground is painted with
 const css = (h) => '#' + (h & 0xffffff).toString(16).padStart(6, '0');
 function paint(A) {
@@ -78,7 +79,7 @@ export function buildHalt(M, O) {
   // ---- the houses
   for (const [k, x, y, a, n, s] of HOUSES) { const z = h(x, y); if (k === 'hat') { const D = P.HAT(n); pair(P.hatBox(n), x, y, z, a, s); round(x, y, (D.r + 30) * s, (D.h + 110) * s); const [u, v] = at(x, y, a, 0, -D.r - 90, s); lit(u, v, z + 210, WARM, 700); }
     else if (k === 'case') { const [W, D, H] = P.CASE(n); pair(P.suitcase(n), x, y, z, a, s); body(x, y, W * s + 16, D * s + 16, H * s, a); const [u, v] = at(x, y, a, 0, -D / 2 - 90, s); lit(u, v, z + 200, WARM, 700); }
-    else if (k === 'boot') { pair(P.boot(n), x, y, z, a, s); const [u, v] = at(x, y, a, 330, 0, s); body(u, v, 1330 * s, 720 * s, 380 * s, a); const [p, q] = at(x, y, a, -205, 0, s); round(p, q, 352 * s, 1500 * s); const [i, j] = at(x, y, a, -150, -440, s); lit(i, j, z + 200, WARM, 700); }
+    else if (k === 'boot') { pair(boot(n), x, y, z, a, s); const B = (u, v, w, d, hh, o) => { const [p, q] = at(x, y, a, u, v, s); body(p, q, w * s, d * s, hh * s, a, o); }; B(110, 6, 1300, 750, 300); B(890, 34, 270, 520, 300); B(712, 34, 420, 440, 484, { walk: true }); B(717, -400, 120, 170, 330); B(-196, -400, 240, 150, 62, { walk: true }); const [p, q] = at(x, y, a, -190, 0, s); round(p, q, 345 * s, 1500 * s); const [i, j] = at(x, y, a, -196, -440, s); lit(i, j, z + 250 * s, WARM, 700); }
     else if (k === 'tea') { pair(P.teapot(n), x, y, z, a, s); round(x, y, 640 * s, 1350 * s); const [u, v] = at(x, y, a, 840, 0, s); body(u, v, 520 * s, 330 * s, 700 * s, a); const [p, q] = at(x, y, a, 1210, 0, s); M.Solid(V(p, q, z + 1010 * s), V(420 * s, 230 * s, 620 * s), false, a); const [i, j] = at(x, y, a, -1120, 0, s); M.Solid(V(i, j, z + 800 * s), V(520 * s, 180 * s, 900 * s), false, a); const [m, w] = at(x, y, a, 0, -760, s); lit(m, w, z + 210, WARM, 700); }
     else { pair(P.celloCase(n), x, y, z, a, s); body(x, y, 690 * s, 420 * s, 1880 * s, a); const [u, v] = at(x, y, a, 447, 322, s); body(u, v, 690 * s, 240 * s, 1880 * s, a + 71); const [i, j] = at(x, y, a, 0, -330, s); lit(i, j, z + 260, WARM, 800); } }
   // ---- under the big lamps, and the clock

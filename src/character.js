@@ -1415,7 +1415,7 @@ function sleeveRest(R, s) {
 }
 // one arm: from the shoulder at S, round an elbow on the side of `pole`, to a wrist at W. The cloth follows a line that is
 // straight above and below the elbow and rounded over it. Everything is in the frame the gnome faces in, true to size.
-function bendArm(R, s, S, W, pole, fist, at) {
+function bendArm(R, s, S, W, pole, fist, at, frame = R.held.frame) {
   const arm = R['arm' + s], sl = R['sleeve' + s], wr = R['wrist' + s], hand = R['hand' + s], aK = R.aK || 1, L = 41 * aK, D = W.distanceTo(S), k = Math.max(0.94, Math.min(1.62, (D * 1.05) / L)), U = 20 * aK * k, V = L * k - U;
   const d = W.clone().sub(S).normalize(), a = Math.max(-U, Math.min(U, (U * U - V * V + D * D) / (2 * D))), h = Math.sqrt(Math.max(0, U * U - a * a)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
   const E = S.clone().addScaledVector(d, a).addScaledVector(p, h), u = E.clone().sub(S).normalize(), v = W.clone().sub(E).normalize(), ax = _V().crossVectors(u, v), full = Math.atan2(ax.length(), u.dot(v)); if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); ax.normalize();
@@ -1439,10 +1439,24 @@ function bendArm(R, s, S, W, pole, fist, at) {
   const sx = arm.scale.x * R.body.scale.x, sz = arm.scale.z * R.body.scale.z, fq = new THREE.Quaternion().setFromAxisAngle(ax, full).multiply(q0);
   wr.matrix.compose(W, fq, _ONE).multiply(new THREE.Matrix4().makeTranslation(0, 44, 0)).multiply(new THREE.Matrix4().makeScale(sx, 1, sz));
   hand.matrix.copy(wr.matrix).invert().multiply(new THREE.Matrix4().compose(at, fist, _V().set(hand.scale.x * sx, hand.scale.y, hand.scale.z * sz)));
-  arm.matrix.copy(R.held.frame);
+  arm.matrix.copy(frame);
   arm.matrixWorldNeedsUpdate = true;
 }
 function straight(R, s) { const sl = R['sleeve' + s], L = sl.userData.rest; if (!L) return; for (const o of [R['arm' + s], sl, R['wrist' + s], R['hand' + s]]) o.matrixAutoUpdate = true; for (const Q of L) { Q.m.geometry = Q.g0; for (let q = Q.m; q !== sl; q = q.parent) q.matrixAutoUpdate = true; } }
+// (NOTES 478) how a gnome stands to show one piece off in the wardrobe, after animateCharacter: k from 0 (as it was) to 1. hands:
+// both held up before the chest, backs out, turned over now and then (turn: 0 the backs, 1 the palms). toe: one boot put forward
+export function poseShow(root, kind, k, t = 0, turn = 0) {
+  const R = root.userData.rig; if (!R || R.held) return;
+  if (kind === 'toe') { const L = R.legR, e = k * (1 + 0.06 * Math.sin(t * 1.7)); L.rotation.x -= 0.42 * e; L.rotation.y = 0.2 * e; L.position.y += 1.5 * e; return; }
+  if (kind !== 'hands' || k < 0.004) { if (R.shown) { straight(R, 'L'); straight(R, 'R'); R.shown = false; } return; }
+  R.shown = true; const B = R.body, frame = new THREE.Matrix4().makeScale(1 / B.scale.x, 1, 1 / B.scale.z), aK = R.aK || 1, L = 42 * aK, e = k * k * (3 - 2 * k);
+  for (const s of ['L', 'R']) {
+    const p = R['arm' + s].position, sx = p.x < 0 ? -1 : 1, S = _V().set(p.x * B.scale.x, p.y, p.z * B.scale.z), wide = Math.max(0, B.scale.z - 1), hs = R['hand' + s].scale.y, bob = Math.sin(t * 1.5 + (sx > 0 ? 0.9 : 0)) * 1.2;
+    const W0 = S.clone().add(_V().set(sx * 0.295 * L, -0.955 * L, 0.05 * L)), W1 = _V().set(sx * 30, p.y - 5 + bob, 34 + 14 * wide), W = W0.clone().lerp(W1, e); W.z += Math.sin(Math.PI * e) * 8; W.x += sx * Math.sin(Math.PI * e) * 7;
+    const th = 0.28 + (Math.PI - 0.5) * turn + 0.1 * Math.sin(t * 0.9), q = fistQ(sx * 0.295, -0.955, 0.05, 0, 0, 1).slerp(fistQ(-sx * 0.16, 1, 0.34, sx * Math.cos(th), 0, -Math.sin(th)), e), at = W.clone().add(_V().set(0, -5.5 * hs, 0).applyQuaternion(q));
+    bendArm(R, s, S, W, _V().set(sx * 0.8, -0.9, -0.15), q, at, frame);
+  }
+}
 // after animateCharacter each frame: kick (0..1) pushes the gun back and up; pitch tips it to aim up or down. carry: at ease,
 // facing front with the gun slanted down across the belly (the wardrobe and the lobby, where it is the clothes you look at)
 export function poseHeld(root, kick = 0, pitch = 0, carry = false) {

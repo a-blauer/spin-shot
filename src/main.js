@@ -8,7 +8,7 @@ import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
 import { cosDropPool } from './cos_drops.js';
@@ -464,7 +464,7 @@ function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const G = Object.values(groups).sort((a, b) => b.length - a.length), loose = G.slice(1).map((L) => { const b = new THREE.Box3(); L.forEach((m) => b.union(m.b)); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return { n: L.length, at: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), size: [z.x, z.y, z.z].map((x) => +x.toFixed(1)), name: L[0].o.name || L[0].o.parent?.name || '' }; });
   return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
 }
-if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter }; }   // tests draw a gun's picture on its own
+if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter }; }   // tests draw a gun's picture on its own
 let recTab = 'hall', chFilter = 'open';   // (NOTES 292) challenges: open (waiting and in progress), done, or all
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (/^ml\d/.test(key) ? 'mastery' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
@@ -628,7 +628,7 @@ function ensureLock() {
 // few a frame after the page opens (so the page never stalls), cached against your current look.
 let cosR = null; const cosCache = new Map(); let cosQ = [];
 const COS_FRAME = { hat: [34, 230, 0.45], hatcol: [34, 230, 0.45], hatpat: [34, 230, 0.45], hattip: [40, 230, 0.6], hair: [4, 190, 2.3], haircol: [0, 190, 0.5], nose: [-10, 140, 0.35], blush: [-10, 140, 0.35], tone: [-10, 160, 0.35],
-  beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-20, 145, 0.3], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.7], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.45] };
+  beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-20, 145, 0.3], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.12], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.62] };
 const cosKey = (slot, id) => slot + ':' + id + ':' + Meta.lookStr();
 function cosThumbDraw() {
   if (!cosQ.length) return;
@@ -638,12 +638,17 @@ function cosThumbDraw() {
     try {   // (NOTES 402) drawn once small with the piece and once without: what differs is the piece, and the picture is cut square round that
       const TW = 224, N = 112;
       if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
-      const lookOf = (v) => { const look = Object.assign({}, Meta.look(), { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape); if (slot === 'outfit' || slot === 'neck') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
+      const lookOf = (v) => { const look = Object.assign({}, Meta.look(), { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape); if (slot === 'outfit' || slot === 'neck' || slot === 'waist') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
       const L = COSMETICS[slot] || [], I = L.find((J) => J.id === id), F = (I && I.tf) || COS_FRAME[slot] || [0, 220, 0.4], bare = L.find((J) => J.id === 'none' && id !== 'none') || L.find((J) => J.id !== id && J.id !== 'none');
-      const draw = (v, cam, px) => { const c3 = buildCharacter(lookOf(v)), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); return c3; };
+      const draw = (v, cam, px) => { const c3 = buildCharacter(lookOf(v)), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); facePx = c3.userData.rig.headY; return c3; }; let facePx = 130;
       const cam = new THREE.PerspectiveCamera(24, 1, 10, 3000); cam.position.set(0, 150, 760); cam.lookAt(0, 128, 0); const gl = cosR.getContext(), A = new Uint8Array(N * N * 4), Bb = new Uint8Array(N * N * 4), read = (to) => gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, to);
-      draw(id, cam, N); read(A); let x0 = N, x1 = -1, y0 = N, y1 = -1; if (bare) { draw(bare.id, cam, N); read(Bb); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (y * N + x) * 4; if (Math.abs(A[o] - Bb[o]) + Math.abs(A[o + 1] - Bb[o + 1]) + Math.abs(A[o + 2] - Bb[o + 2]) + Math.abs(A[o + 3] - Bb[o + 3]) > 42 && (A[o + 3] > 20 || id === 'none')) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } }
+      draw(id, cam, N); read(A); let x0 = N, x1 = -1, y0 = N, y1 = -1;
+      if (bare) {   // (NOTES 478) what changed most is the piece: the shade it throws on the rest of him is not. Of a pair of gloves, one is enough
+        draw(bare.id, cam, N); read(Bb); const Dd = new Uint16Array(N * N), xm = slot === 'gloves' ? N / 2 : N; let mx = 0; for (let k = 0; k < N * N; k++) { if (k % N >= xm) continue; const o = k * 4; if (A[o + 3] > 20 || id === 'none') { Dd[k] = Math.abs(A[o] - Bb[o]) + Math.abs(A[o + 1] - Bb[o + 1]) + Math.abs(A[o + 2] - Bb[o + 2]) + Math.abs(A[o + 3] - Bb[o + 3]); mx = Math.max(mx, Dd[k]); } }
+        const lim = Math.max(42, mx * 0.3); for (let k = 0; k < N * N; k++) if (Dd[k] > lim) { const x = k % N, y = (k / N) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      }
       if (x1 < x0) { x0 = N * 0.32; x1 = N * 0.68; y0 = N * 0.55; y1 = N * 0.9; }
+      if (slot === 'face') { const c = cam.position.clone().set(0, (facePx || 130) - 3, 24).project(cam), h = N * 0.08; x0 = (c.x + 1) / 2 * N - h; x1 = x0 + h * 2 - 1; y0 = (c.y + 1) / 2 * N - h; y1 = y0 + h * 2 - 1; }   // a pair of spectacles moves the hat a hair: the face it is, then
       const side = Math.max(N * 0.2, Math.max(x1 - x0 + 1, y1 - y0 + 1) * (['hat', 'hair', 'beard', 'outfit', 'back'].includes(slot) ? 1.18 : 1.5)), mx = (x0 + x1 + 1) / 2, my = N - (y0 + y1 + 1) / 2;
       cam.setViewOffset(N, N, mx - side / 2, my - side / 2, side, side); draw(id, cam, TW); cosCache.set(key, cosR.domElement.toDataURL('image/png'));
     } catch (e) { cosCache.set(key, ''); }
@@ -657,8 +662,22 @@ function cosThumbs(root = locker) {
 }
 // (NOTES 387) a gnome in the menus holds a gun you own: the first one in your loadout
 function holdMine(ch, name = Meta.loadout()[0]) { const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0 || !game) return; try { fitHeld(ch, game.vm.constructor.displayModel(game, def, 0)); } catch (e) { /* no gun, then */ } }
-const HANDS_FREE = ['neck', 'shoulder', 'outfit', 'gloves', 'waist', 'beard'];   // pages where a gun would be in the way
-function lockerRebuild() { if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); lockChar = compactCharacter(buildCharacter(lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look())); if (!HANDS_FREE.includes(lockPage) && !creating) holdMine(lockChar); lockScene.add(lockChar); }
+const TUCK = ['neck', 'outfit', 'waist', 'legs'];   // pages where a long beard would hang over the piece: it is drawn short there (left off for the neck), and the page says so
+// (NOTES 478) what each page of the wardrobe looks at: [the middle of the picture, how much of the gnome is in it, which way he
+// is turned, how far above it the camera stands]. A page that is not here shows all of him.
+const LVIEW = (() => {
+  const b = (R) => R.hipY || 62, hat = (R) => { const lo = R.headY + 4, hi = Math.max(lo + 60, R.topY || 220); return [(lo + hi) / 2, (hi - lo) * 1.5 + 24, 0.5, 0.06]; };
+  return { hat, hatc: hat, hattip: (R) => [(R.topY || 220) - 26, 128, 0.6, 0.1], face: (R) => [R.headY - 2, 118, 0.34, 0], neck: (R) => [b(R) + 40, 138, 0.3, 0.1], shoulder: (R) => [b(R) + 46, 168, 0.62, 0.16], back: (R) => [b(R) + 30, 216, Math.PI - 0.5, 0.06], outfit: (R) => [b(R) + 16, 190, 0.42, 0],
+    gloves: (R) => [b(R) + 50, 116, 0.1, 0], waist: (R) => [b(R) + 2, 128, 0.36, 0.12], legs: (R) => [b(R) * 0.62, 122, 0.45, 0.12], boots: () => [17, 122, 0.56, 0.3], skin: (R) => [R.headY - 2, 128, 0.3, 0], beard: (R) => [R.headY - 26, 170, 0.3, 0], hair: (R) => [R.headY + 2, 176, 1.15, 0.08] };
+})();
+const LPOSE = { gloves: 'hands', boots: 'toe' }; let lockFar = false, lockAt = null, lockTurn = null, lockShow = 0, lockNewT = 9, lockWas = '';   // all of him; where the camera is; the turn it is going to; how far into the pose; since a piece went on
+const lockLook = (page) => { const f = !lockFar && LVIEW[page]; lockTurn = f && lockChar ? f(lockChar.userData.rig)[2] : 0.5; lockSpin = ((lockSpin + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; if (lockTurn - lockSpin > Math.PI) lockSpin += 6.2832; else if (lockSpin - lockTurn > Math.PI) lockSpin -= 6.2832; };
+const tucked = (look) => !lockFar && TUCK.includes(lockPage) && !['none', 'short'].includes(look.beard);
+function lockerRebuild() {
+  if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); let look = lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look();
+  if (tucked(look)) look = lockPage === 'neck' ? Object.assign({}, look, { beard: 'none' }) : Object.assign({}, look, { shape: Object.assign({}, DEFAULT_SHAPE, look.shape, { beardL: Math.min(-1.45, look.shape.beardL), beardW: Math.min(-0.4, look.shape.beardW) }) });
+  lockChar = compactCharacter(buildCharacter(look)); if ((lockFar || !LVIEW[lockPage]) && !creating) holdMine(lockChar); lockScene.add(lockChar);
+}
 // The character creator. A page of the body's sliders (three of them change how you play, and say so as you drag), then
 // pages for the face, the hair and what is worn. The figure on the left is the real one, rebuilt on every change.
 const hx6 = (n) => '#' + (n || 0).toString(16).padStart(6, '0');
@@ -682,7 +701,7 @@ function renderLocker() {
   menusTheme(); locker.classList.add('uk-cab'); locker.classList.toggle('crt', !!creating);
   const T = lockTry && COSMETICS[lockTry[0]].find((I) => I.id === lockTry[1]);
   let h = `<div class="ph"><div class="uk-sign"><div><h1>${creating ? 'Make your gnome' : 'Wardrobe'}</h1><small>${creating ? 'You can change all of this later in the wardrobe.' : `${have} of ${total} pieces found`}</small></div></div><div class="grow"></div>${creating ? '' : `<button id="lmine" class="alt">${lockMine ? 'Show every piece' : 'Show only mine'}</button>`}<button id="lrand" class="alt">Random look</button><button id="lclose">${creating ? 'Start playing' : 'Done'}</button></div>`;
-  h += `<div class="ward"><div class="wfig"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas>${T ? `<div class="wtry"><b>${T.name}</b><span>${T.ml ? '' : 'Not found yet. '}${cosFrom(...lockTry)[1]}</span><button id="lback" class="alt">Back to my look</button></div>` : `<div class="lbody">${COSMETICS.body.map((I) => `<button class="${(look.body || 'm') === I.id ? 'on' : ''}" data-body="${I.id}">${I.name}</button>`).join('')}</div><label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label>`}</div>`;
+  h += `<div class="ward"><div class="wfig"><canvas id="lcanvas" width="${LW}" height="${LH}"></canvas>${tucked(look) ? '<p class="wnote">Your beard is out of the way here, so you can see the piece.</p>' : ''}${LVIEW[lockPage] ? `<button id="lfar">${lockFar ? 'Look closer' : 'Whole gnome'}</button>` : ''}${T ? `<div class="wtry"><b>${T.name}</b><span>${T.ml ? '' : 'Not found yet. '}${cosFrom(...lockTry)[1]}</span><button id="lback" class="alt">Back to my look</button></div>` : `<div class="lbody">${COSMETICS.body.map((I) => `<button class="${(look.body || 'm') === I.id ? 'on' : ''}" data-body="${I.id}">${I.name}</button>`).join('')}</div><label class="lnamebox"><span>Your gnome's name</span><input id="lnameIn" maxlength="16" placeholder="Name your gnome" value="${esc2(myName() === 'Player' && creating ? '' : myName())}"></label>`}</div>`;
   const swatch = (slot) => COSMETICS[slot].every((J) => J.c !== undefined && J.a === undefined), sw = (I, k = '') => { const a = I.c ?? I.a, b = I.b ?? I.c ?? I.a; return a === undefined ? '' : `<span class="wsw ${k}"><i style="background:${hx6(a)}"></i><i style="background:${hx6(b)}"></i></span>`; };
   h += '<div class="wpanel gkwood"><div class="wslots">'; PG.forEach(([id, name, slots], k) => {
     if (id === 'cls') { const K = CLASSES.find((c) => c.id === Meta.startCls()) || CLASSES[0]; h += `<h3>Start here</h3><button class="wsl ${id === lockPage ? 'on' : ''}" data-page="cls"><span class="wpic">${clsArt(K.id, 31)}</span><span class="wn"><b>${name}</b><small>${K.name}</small></span></button>`; return; }
@@ -708,12 +727,12 @@ function renderLocker() {
       N.addEventListener('input', keep); N.addEventListener('change', () => { keep(); Net.refreshPresence(); }); for (const ev of ['keydown', 'keyup', 'pointerdown']) N.addEventListener(ev, (e) => e.stopPropagation()); } }
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
-  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerRebuild(); const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
+  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerRebuild(); lockLook(lockPage); lockNewT = 0; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
   locker.querySelectorAll('[data-body]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setBody(el.dataset.body); lockTry = null; audio.play('S_Fit', 0.6); lockerRebuild(); renderLocker(); }; });
   locker.querySelectorAll('[data-start]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setStartCls(el.dataset.start); audio.play('S_Fit', 0.6); renderLocker(); }; });
-  { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerRebuild(); renderLocker(); }; }
+  { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const w = locker.querySelector('#lfar'); if (w) w.onclick = (e) => { e.stopPropagation(); lockFar = !lockFar; lockerRebuild(); lockLook(lockFar ? '' : lockPage); audio.play('S_UISelect', 0.4); renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerRebuild(); renderLocker(); }; }
   cosThumbs();
-  locker.querySelectorAll('.wit').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const { slot, id } = el.dataset; if (Meta.cosOwned(slot, id)) { lockTry = null; Meta.setLook(slot, id); audio.play('S_Fit', 0.6); } else { lockTry = [slot, id]; audio.play('S_UISelect', 0.4); } lockerRebuild(); renderLocker(); }; });
+  locker.querySelectorAll('.wit').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const { slot, id } = el.dataset; if (Meta.cosOwned(slot, id)) { lockTry = null; Meta.setLook(slot, id); audio.play('S_Fit', 0.6); } else { lockTry = [slot, id]; audio.play('S_UISelect', 0.4); } lockerRebuild(); lockLook(lockPage); lockNewT = 0; renderLocker(); }; });
   locker.querySelectorAll('input[data-shape]').forEach((el) => {
     const say = () => { const v = +el.value, K = SHAPES.find((q) => q.id === el.dataset.shape), o = locker.querySelector(`#lsv-${K.id}`); if (o) o.textContent = K.zero === -1 ? (v > -10 ? `${(v + 10) * 5}%` : '') : v === 0 ? '' : `${v > 0 ? K.hi : K.lo} ${Math.abs(v) * 10}%`; };
     say();
@@ -739,7 +758,7 @@ function renderLocker() {
   const cv = lockCanvas; locker.querySelector('#lcanvas').replaceWith(cv);
   let drag = null;
   cv.onpointerdown = (e) => { drag = e.clientX; cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove = (e) => { if (drag !== null) { lockSpin += (e.clientX - drag) * 0.012; drag = e.clientX; } };
+  cv.onpointermove = (e) => { if (drag !== null) { lockTurn = null; lockSpin += (e.clientX - drag) * 0.012; drag = e.clientX; } };
   cv.onpointerup = () => { drag = null; };
 }
 const PED = [0.2407, 0.885];   // where the round stand is in the dressing room's picture (tools/menu_art scenes.py ward), as shares of it
@@ -748,17 +767,21 @@ function tickLocker(dt) {
   // (NOTES 402) a slider asks for a new figure on every step of a drag: one is built at a time, with room to draw between
   lockDirtyT -= dt; if (lockDirty && lockDirtyT <= 0) { lockDirty = false; const t0 = performance.now(); lockerRebuild(); lockDirtyT = Math.min(0.12, (performance.now() - t0) / 1000 * 1.5); }
   // it stands on the round stand in the picture behind, whatever the shape of the window, drawn at the screen's own sharpness
-  const vw = innerWidth, vh = innerHeight, cov = Math.max(vw / 1920, vh / 1080), px = vw / 2 + (PED[0] - 0.5) * 1920 * cov, py = vh / 2 + (PED[1] - 0.5) * 1080 * cov, top = Math.round((creating ? 60 : 96) * UZ.z), H = Math.round(vh - top), W = Math.round(Math.min(H * 0.95, px * 2)), pr = Math.min(devicePixelRatio || 1, 2);
+  const vw = innerWidth, vh = innerHeight, cov = Math.max(vw / 1920, vh / 1080), px = vw / 2 + (PED[0] - 0.5) * 1920 * cov, py = vh / 2 + (PED[1] - 0.5) * 1080 * cov, room = Math.round((creating ? 60 : 96) * UZ.z), top = 0, H = vh, W = Math.round(Math.min(H * 0.95, px * 2)), pr = Math.min(devicePixelRatio || 1, 2);
   { const st = lockCanvas.style, sig = [W, H, px, top, pr, UZ.z].join(); if (sig !== lockCanvas._sig || lockCanvas.width !== Math.floor(W * pr)) { lockCanvas._sig = sig; lockR.setPixelRatio(pr); lockR.setSize(W, H, false); st.width = W / UZ.z + 'px'; st.height = H / UZ.z + 'px'; st.left = (px - W / 2) / UZ.z + 'px'; st.top = top / UZ.z + 'px'; lockCam.aspect = W / H; lockCam.updateProjectionMatrix(); } }
-  lockT += dt; lockChar.rotation.y = lockSpin + Math.sin(lockT * 0.4) * 0.12;
-  { const held = lockChar.userData.rig.held; animateCharacter(lockChar, lockT, 0, { preview: true, rest: !held }); if (held) poseHeld(lockChar, 0, 0, true); }
-  // the camera stands back for the body and the clothes and comes in for the face and the hair; it keeps its distance while a slider moves
-  const R = lockChar.userData.rig, hy = R.headY || 130, close = ['beard', 'skin', 'hair', 'face'].includes(lockPage) ? 0.85 : 0, tall = Math.max(262, (R.topY || 220) + 14);
-  lockZoom += (close - lockZoom) * Math.min(1, dt * 6); lockTall = lockTall ? lockTall + (tall - lockTall) * Math.min(1, dt * 2.5) : tall;
-  const z = lockZoom, f = Math.tan(15 * Math.PI / 180), u0 = lockTall / Math.max(200, py - top - 10), u1 = 190 / H, u = u0 + (u1 - u0) * z, dist = u * H / 2 / f, ty0 = (py - top - H / 2) * u0, ty = ty0 + (hy + 2 - ty0) * z;   // u: the gnome's units to a pixel
-  lockCam.position.set(0, ty + 26 * (1 - z), dist); lockCam.lookAt(0, ty, 0);
-  { // the room comes closer with it: the picture behind grows about the same spot
-    const bg = creating ? locker : document.getElementById('shell'), k = 1 + (Math.min(1.75, u0 / u1) - 1) * z, headY = top + H / 2, wasY = py - (hy + 2) / u0, w = 1920 * cov * k, h = 1080 * cov * k, x = px - ((px - vw / 2) / (1920 * cov) + 0.5) * w, y = (wasY + (headY - wasY) * z) - ((wasY - vh / 2) / (1080 * cov) + 0.5) * h, v = `${w.toFixed(1)}px ${h.toFixed(1)}px|${x.toFixed(1)}px ${Math.min(0, Math.max(vh - h, y)).toFixed(1)}px`;
+  lockT += dt; lockChar.rotation.y = lockSpin + Math.sin(lockT * 0.4) * (lockFar || !LVIEW[lockPage] ? 0.12 : 0.05);
+  { const held = lockChar.userData.rig.held; animateCharacter(lockChar, lockT, 0, { preview: true, rest: !held }); if (held) poseHeld(lockChar, 0, 0, true);
+    const P = lockFar ? null : LPOSE[lockPage]; lockNewT += dt; lockShow += ((P ? 1 : 0) - lockShow) * Math.min(1, dt * 5); if (P) lockWas = P; const c = (lockNewT - 0.35) % 8, sm = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };   // the hands turn over as new gloves go on, and again now and then
+    if (lockWas) poseShow(lockChar, lockWas, lockShow, lockT, lockNewT < 0.35 ? 0 : sm(c / 0.7) - sm((c - 1.7) / 0.7)); }
+  // (NOTES 478) the camera goes to the piece the page is about and he turns it to you; it keeps its distance while a slider moves
+  const R = lockChar.userData.rig, tall = Math.max(262, (R.topY || 220) + 14), VW = !lockFar && LVIEW[lockPage] ? LVIEW[lockPage](R) : null, ease = Math.min(1, dt * 6);
+  lockZoom += ((VW ? 1 : 0) - lockZoom) * ease; lockTall = lockTall ? lockTall + (tall - lockTall) * Math.min(1, dt * 2.5) : tall;
+  if (VW) { if (!lockAt || lockZoom < 0.03 + ease) lockAt = VW.slice(); else for (const n of [0, 1, 3]) lockAt[n] += (VW[n] - lockAt[n]) * ease; }
+  if (lockTurn !== null) { lockSpin += (lockTurn - lockSpin) * Math.min(1, dt * 5); if (Math.abs(lockTurn - lockSpin) < 0.01) lockTurn = null; }
+  const [fy, span, , up] = lockAt || [130, 190, 0, 0], z = lockZoom, f = Math.tan(15 * Math.PI / 180), u0 = lockTall / Math.max(200, py - room - 10), u1 = span / (vh - room), sy = room + (vh - room) * 0.43, u = u0 + (u1 - u0) * z, dist = u * H / 2 / f, ty0 = (py - top - H / 2) * u0, ty = ty0 + (fy - (H / 2 - sy) * u1 - ty0) * z;   // u: the gnome's units to a pixel
+  { const lift = 26 * (1 - z) + up * dist * z; lockCam.position.set(0, ty + lift, Math.sqrt(Math.max(1, dist * dist - lift * lift))); lockCam.lookAt(0, ty, 0); }
+  { // the room comes closer with it: the picture behind grows about the same spot, the stand staying under his boots
+    const bg = creating ? locker : document.getElementById('shell'), k = 1 + (Math.min(2.1, u0 / u1) - 1) * z, a = Math.min(fy, 60), atY = sy + (fy - a) / u1, wasY = py - a / u0, w = 1920 * cov * k, h = 1080 * cov * k, x = px - ((px - vw / 2) / (1920 * cov) + 0.5) * w, y = (wasY + (atY - wasY) * z) - ((wasY - vh / 2) / (1080 * cov) + 0.5) * h, v = `${w.toFixed(1)}px ${h.toFixed(1)}px|${x.toFixed(1)}px ${Math.min(0, Math.max(vh - h, y)).toFixed(1)}px`;
     if (bg && bg._bz !== v) { bg._bz = v; const [q, p] = v.split('|'); if (z < 0.004) { bg.style.removeProperty('background-size'); bg.style.removeProperty('background-position'); } else { bg.style.setProperty('background-size', q, 'important'); bg.style.setProperty('background-position', p, 'important'); } } }
   studio.on(0.35); UNI.litTint.value.set(1.05, 0.97, 0.86, 1.1); lockR.render(lockScene, lockCam); studio.off();   // its own light, whatever the title or the town is doing
 }
@@ -782,11 +805,10 @@ window.__charSheet = (base, slot, view, cols0) => {
 // shown in the middle of the screen when you pick the piece up (loot.js)
 window.__cosPic = (slot, id) => {
   try {
-    const VW = { head: [0, 172, 330, 168, 0.45], face: [0, 134, 230, 130, 0.3], torso: [0, 104, 270, 98, 0.4], legs: [0, 40, 210, 34, 0.6], back: [0, 118, 400, 108, 2.6], full: [0, 125, 640, 115, 0.5] };
-    const view = { hat: 'head', hatcol: 'head', hatpat: 'head', hattip: 'head', hair: 'head', face: 'face', nose: 'face', blush: 'face', beard: 'face', stache: 'face', haircol: 'face', tone: 'face', outfit: 'torso', gloves: 'torso', neck: 'torso', shoulder: 'torso', waist: 'torso', legs: 'legs', boots: 'legs', back: 'back' }[slot] || 'full', V = VW[view];
-    const cw = 320, ch = 380; ensureLock(); lockR.setSize(cw, ch, false);
-    const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(V[0], V[1], V[2]); cam.lookAt(0, V[3], 0);
-    const sc = new THREE.Scene(), c3 = compactCharacter(buildCharacter(Object.assign({}, Meta.look(), ['outfit', 'neck', 'waist'].includes(slot) && !['none', 'short'].includes(Meta.look().beard) ? (slot === 'neck' ? { beard: 'none', stache: 'none' } : { beard: 'short' }) : {}, { [slot]: id }))); c3.rotation.y = V[4]; animateCharacter(c3, 0, 0, { preview: true, rest: true }); sc.add(c3);
+    const page = { hatcol: 'hatc', hatpat: 'hatc', nose: 'skin', blush: 'skin', tone: 'skin', stache: 'beard', haircol: 'hair' }[slot] || slot, cw = 320, ch = 380; ensureLock(); lockR.setSize(cw, ch, false);
+    const look = Object.assign({}, Meta.look(), ['outfit', 'neck', 'waist'].includes(slot) && !['none', 'short'].includes(Meta.look().beard) ? (slot === 'neck' ? { beard: 'none', stache: 'none' } : { beard: 'short' }) : {}, { [slot]: id });
+    const sc = new THREE.Scene(), c3 = compactCharacter(buildCharacter(look)), V = LVIEW[page] ? LVIEW[page](c3.userData.rig) : [115, 330, 0.5, 0.03], dist = V[1] * 0.5 / Math.tan(Math.PI / 12); animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = V[2]; sc.add(c3);
+    const cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(0, V[0] + V[3] * dist, dist * Math.sqrt(1 - V[3] * V[3])); cam.lookAt(0, V[0], 0);
     lockR.render(sc, cam); const out = document.createElement('canvas'); out.width = cw; out.height = ch; out.getContext('2d').drawImage(lockCanvas, 0, 0, cw, ch);
     lockR.setSize(LW, LH, false); return out.toDataURL('image/png');
   } catch (e) { return null; }
@@ -882,7 +904,7 @@ window.__shapeSheet = (list, cols = 4, cw = 360, ch = 300) => {
   lockR.setSize(LW, LH, false);
   return out.toDataURL('image/jpeg', 0.9);
 };
-if (TEST) { import('./guard.js').then((m) => { window.__soft = (n) => m.softShape({ userData: { shape: n } }); }); import('./props_castle.js').then((m) => { window.__cprops = m; }); import('./props_reed.js').then((m) => { window.__rprops = m; }); import('./props_malt.js').then((m) => { window.__maltprops = m; }); import('./props_gaffer.js').then((m) => { window.__gaprops = m; }); import('./props_engine.js').then((m) => { window.__enprops = m; }); import('./props_paint.js').then((m) => { window.__paprops = m; }); import('./props_smith.js').then((m) => { window.__smprops = m; }); import('./props_cinder.js').then((m) => { window.__cinprops = m; }); import('./props_brew.js').then((m) => { window.__brewprops = m; }); import('./props_bough.js').then((m) => { window.__bprops = m; }); import('./props_oak.js').then((m) => { window.__oprops = m; }); import('./props_crown.js').then((m) => { window.__crprops = m; }); import('./props_train.js').then((m) => { window.__trprops = m; }); import('./props_raider.js').then((m) => { window.__zprops = m; }); import('./props_lost.js').then((m) => { window.__lprops = m; }); import('./props_station.js').then((m) => { window.__stprops = m; }); import('./props_lamp.js').then((m) => { window.__lampprops = m; }); import('./props_ward.js').then((m) => { window.__wdprops = m; }); import('./terrakit.js').then((m) => { window.__tkprops = m; }); import('./props_keep.js').then((m) => { window.__kprops = m; }); import('./props_wild.js').then((m) => { window.__wwprops = m; }); window.__shapeTris = (q) => { const g = World.PRIM_GEOS[shapeId(q[0], q[1])]; return g.index.count / 3; }; import('./levels.js').then((m) => { window.__levels = m.levels; }); }
+if (TEST) { import('./guard.js').then((m) => { window.__soft = (n) => m.softShape({ userData: { shape: n } }); }); import('./props_boot.js').then((m) => { window.__btprops = m; }); import('./props_castle.js').then((m) => { window.__cprops = m; }); import('./props_reed.js').then((m) => { window.__rprops = m; }); import('./props_malt.js').then((m) => { window.__maltprops = m; }); import('./props_gaffer.js').then((m) => { window.__gaprops = m; }); import('./props_engine.js').then((m) => { window.__enprops = m; }); import('./props_paint.js').then((m) => { window.__paprops = m; }); import('./props_smith.js').then((m) => { window.__smprops = m; }); import('./props_cinder.js').then((m) => { window.__cinprops = m; }); import('./props_brew.js').then((m) => { window.__brewprops = m; }); import('./props_bough.js').then((m) => { window.__bprops = m; }); import('./props_oak.js').then((m) => { window.__oprops = m; }); import('./props_crown.js').then((m) => { window.__crprops = m; }); import('./props_train.js').then((m) => { window.__trprops = m; }); import('./props_raider.js').then((m) => { window.__zprops = m; }); import('./props_lost.js').then((m) => { window.__lprops = m; }); import('./props_station.js').then((m) => { window.__stprops = m; }); import('./props_lamp.js').then((m) => { window.__lampprops = m; }); import('./props_ward.js').then((m) => { window.__wdprops = m; }); import('./terrakit.js').then((m) => { window.__tkprops = m; }); import('./props_keep.js').then((m) => { window.__kprops = m; }); import('./props_wild.js').then((m) => { window.__wwprops = m; }); window.__shapeTris = (q) => { const g = World.PRIM_GEOS[shapeId(q[0], q[1])]; return g.index.count / 3; }; import('./levels.js').then((m) => { window.__levels = m.levels; }); }
 if (TEST) { import('./village_props.js').then((m) => { window.__vprops = m; }); import('./village_shapes.js').then((m) => { window.__vshapes = m; }); }
 if (TEST) { import('./dest_props.js').then((m) => { window.__dprops = m; }); import('./dest_props_wood.js').then((m) => { window.__wprops = m; }); import('./station_shapes.js').then((m) => { window.__sprops = m; }); import('./dest_props_works.js').then((m) => { window.__wkprops = m; }); import('./dest_props_mine.js').then((m) => { window.__mnprops = m; }); import('./dest_props_rot.js').then((m) => { window.__rtprops = m; }); import('./dest_props_vale.js').then((m) => { window.__vaprops = m; }); import('./dest_props_town.js').then((m) => { window.__tcprops = m; }); import('./dest_props_cave.js').then((m) => { window.__gcprops = m; }); import('./dest_props_abbey.js').then((m) => { window.__abprops = m; }); import('./dest_props_mill.js').then((m) => { window.__mbprops = m; }); import('./dest_props_lake.js').then((m) => { window.__lkprops = m; }); import('./dest_props_hold.js').then((m) => { window.__hdprops = m; }); import('./dest_props_garden.js').then((m) => { window.__wgprops = m; }); import('./dest_props_inn.js').then((m) => { window.__inprops = m; }); import('./dest_props_iron.js').then((m) => { window.__irprops = m; }); import('./dest_props_cata.js').then((m) => { window.__ctprops = m; }); import('./dest_props_root.js').then((m) => { window.__rgtprops = m; }); import('./dest_props_brew.js').then((m) => { window.__brprops = m; }); }
 // test hook: a sheet of guns as the workbench shows them, with parts fitted. list: [{ def, cores, yaw, pitch, label }]
@@ -1535,7 +1557,7 @@ function hubHide(k) {
 }
 function hubGo(kind) {
   if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
-  if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockerRebuild(); locker.style.display = 'block'; renderLocker(); }
+  if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockFar = false; lockerRebuild(); lockZoom = 0; lockAt = null; lockSpin = 0.5; lockLook(lockPage); lockNewT = 0; locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += (sel.getBoundingClientRect().top - box.getBoundingClientRect().top) / UZ.z - box.clientHeight * 0.35; }); }   // open on the level that is next
   else if (kind === 'mods') { let was = Meta.loadout().join(); modBench.show(() => { if (game) game.player.recompute(); const now = Meta.loadout().join(); if (now !== was) { was = now; if (Net.role === 'client' && Net.ready) Net.setReady(false); } }); }   // the Mutation Bench (mods_ui.js)
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
