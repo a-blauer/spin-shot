@@ -2,7 +2,7 @@
 // a face under the boughs, a hut in them and somebody living in it. They were asleep when the briar came, and it has them pegged down.
 // The rule of the level (rules_ch2.js) says what each is to do; this is how it does it: lies and breathes, gets up the way anything
 // that size would, walks with its feet planted, puts one down hard on what is under it, holds what it is given to hold.
-// The body is one boned skin (tools/blender/old_one.py) for all three; the crown, the eyes and the hut are props_wild.js.
+// The body is a boned skin of carved pieces, one for each of the three (tools/blender/old_one.py, NOTES 487); the crown, the eyes, the brows and the hut are props_wild.js.
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
@@ -17,11 +17,6 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Q4 = () => new THREE.Quatern
 const J = { sh: [440, 1990, -10], el: [1090, 1600, -60], wr: [1560, 1000, 170], tip: [1720, 660, 260], hp: [265, 930, 0], kn: [350, 540, 90], an: [385, 170, 0], pel: [0, 930, 0], waist: [0, 1130, 0] };
 const of = (a, b) => V3(...a).distanceTo(V3(...b)), A1 = of(J.sh, J.el), A2 = of(J.el, J.wr), L1 = of(J.hp, J.kn), L2 = of(J.kn, J.an), HALF = 385, ANK = 170, UP = V3(0, 1, 0), EX = V3(1, 0, 0);
 const qx = (a) => Q4().setFromAxisAngle(EX, a), SIDE = Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, -1, 0), V3(0, 0, -1), V3(1, 0, 0))), eu = (x, y, z) => Q4().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
-// the bark of each: the oak as it was painted; the birch white, its moss gone gold; the willow grey-green
-const COATS = [null,
-  (r, g, b) => { const L = 0.3 * r + 0.59 * g + 0.11 * b, k = ss((L - 0.12) / 0.4), pink = r > g * 1.32 && r > 0.5; if (pink) return [r, g, b]; if (g > r * 1.06 && g > b * 1.2) return [lerp(0.5, 0.88, k), lerp(0.4, 0.74, k), lerp(0.14, 0.36, k)]; return [lerp(0.24, 0.95, k), lerp(0.2, 0.91, k), lerp(0.18, 0.82, k)]; },
-  (r, g, b) => { const L = 0.3 * r + 0.59 * g + 0.11 * b, k = ss((L - 0.1) / 0.42), pink = r > g * 1.32 && r > 0.5; if (pink) return [r * 0.95, g, b]; if (g > r * 1.06 && g > b * 1.2) return [lerp(0.34, 0.72, k), lerp(0.46, 0.82, k), lerp(0.24, 0.5, k)]; return [lerp(0.24, 0.66, k), lerp(0.24, 0.66, k), lerp(0.18, 0.52, k)]; }];
-const coat = (D, kind) => { if (!COATS[kind]) return D; const k = '_coat' + kind; if (D[k]) return D[k]; const C = new Float32Array(D.C.length); for (let i = 0; i < C.length; i += 3) { const [r, g, b] = COATS[kind](D.C[i], D.C[i + 1], D.C[i + 2]); C[i] = r; C[i + 1] = g; C[i + 2] = b; } return (D[k] = { ...D, C }); };
 const RISE = 6.6;
 
 export class OldOne {
@@ -34,7 +29,7 @@ export class OldOne {
     this.eyes = [-1, 1].map((e) => { const q = grp(this.up); q.position.set(e * 180, 1965, 392); const ball = grp(q); put(W.oldEye(), ball); const gl = put(W.oldEyeGlow(), ball, 0, 0, 0, this.mG); const lid = put(W.oldLid(kind), q); const b = put(W.oldBrow(kind), this.up, e * 205, 400, 2120); b.scale.x = e; b.rotation.z = -e * 0.12; return { q, ball, lid, b, e, gl }; });
     { const h = (this.hut = grp(this.up)), [hx, hy, hz, ry] = [[330, 330, 2490, 0.55], [-340, 300, 2470, -0.6], [300, 380, 2560, 0.5]][kind]; h.position.set(hx, hz, hy); h.rotation.y = ry; put(W.oldHut(kind), h); put(W.oldHutGlow(), h, 0, 0, 0, this.mG); this.folk = grp(h); this.folk.position.set(60, 8, 178); this.gn = gnome(kind * 2 + 1); this.folk.add(this.gn); this.gt = kind; }
     this.arms = [0, 1].map((i) => ({ i, e: i ? 1 : -1, up: new THREE.Matrix4(), lo: new THREE.Matrix4(), hand: new THREE.Matrix4(), p: null, d: V3(0, -1, 0), n: V3(0, 0, 1) })); this.legs = [0, 1].map((i) => ({ i, e: i ? 1 : -1, th: new THREE.Matrix4(), sh: new THREE.Matrix4(), ft: new THREE.Matrix4() }));
-    S.visible = false; loadRig('old').then((D) => { if (!D || R.gone) return; const Rg = new Rigged(coat(D, kind)); Rg.bind(this.bind()); S.add(Rg.mesh); this.rig = Rg; S.visible = true; }); this.tick(0.016);
+    S.visible = false; loadRig(['old', 'birch', 'willow'][kind]).then((D) => { if (!D || R.gone) return; const Rg = new Rigged(D); Rg.bind(this.bind()); S.add(Rg.mesh); this.rig = Rg; S.visible = true; }); this.tick(0.016);
   }
   bind() {
     const m4 = (p) => new THREE.Matrix4().makeTranslation(...p), L = [m4(J.pel), m4(J.waist)];

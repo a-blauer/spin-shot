@@ -1,0 +1,53 @@
+# How to make a model that does not look like playdough
+
+**Why the old ones did:** balls and tubes melted into one skin, noise pushed in, smooth normals over all of it. Every edge gets the same soft radius, and no surface says what it is made of. Paint and noise cannot mend that; the way it is built has to change.
+
+**What works:** nothing is fused. An under-body bends with the bones, and over it lie 200 to 400 separate pieces, each with flat planes, a bevel, real thickness and its own grain. Working examples: `old_one.py` (bark plates), `beh_keep.py` (roots), `beh_stag.py` (hide, hair, bone, leaf).
+
+## Three rules
+1. **Every corner belongs to one plane** and has that plane's normal; a narrow bevel between two planes does the turning. No more corners than a split edge, and it catches the light.
+2. **A piece is stiff.** It takes its bone weights once, at its middle, so pieces slide over each other at a joint like armour. Only the core, long strands and a body told in rings bend. Give a piece one bone, or two at half each beside a joint (`stiff()`). A slab of muscle goes with the limb it moves, about that limb's own joint.
+3. **The grain is in the shader**, from coordinates each piece brings (across, along, material, how near an edge). It runs along the form, never slides, fades by itself when a stroke gets smaller than a pixel, costs no triangles.
+
+## The kit: `tools/blender/carve.py` (plain python3, 3 to 5 s a model, no remesh)
+```python
+from carve import *
+M = Carve('worm', BONES, grain=15.0, seed=3)      # grain: width of one stroke in model units (giant 15, stag in cm 1.35); unit=10 stores tenths
+S = Carve.tube(points, radii, sides=20, rings=12)  # a Surf to lay pieces on. join(S1, S2); S.grow(40); S.near(p); S.ray(o, d); S.walk(p, d, L, n)
+M.core(S, bone, DARK, lit=0.4)                     # bone: 'name', {'a': .5, 'b': .5} or fn(p) -> weights. lit: armpits and sockets, which open when it moves
+M.loft(rings, bone, col, hard=[1, 0, 1, ..])       # a body or a head told ring by ring: corners where you want them, hard = an edge. closed=False: half of it
+M.plate(S, p, flow, L, w, T, bone, col, end='blunt')   # a slab: bark, scale, armour, muscle. flow: direction or fn(p, n). ends blunt|split|point; tuck, curl, top, prof
+i = M.strand(points, radii, bone, col, sec=HEX, up=..) # root, bough, finger, horn, rib, leg. sections HEX, KEEL, BLOCK, ngon(k) or your own; ends open|point|cut|round; close=True a ring
+A = Axis(points, radii); A.wind(a0, turns, t0, t1)     # the line of a root, strap or stripe wound round a limb; hand A.out to strand(up=)
+M.lock(points, w, T, bone, col, ridges=3)          # beard, mane, tail: a thick lock with grooves down it. prof=HAIR gives a long point
+M.clump(points, w, T, bone, col, up=..)            # one tuft, leaf, petal, feather: a wedge with a ridge. under=True closes it below
+M.pad(M.outside(), p, r, T, bone, col, drape=260, out=dir)   # moss let down on whatever is outermost; M.saddle(i, ..) on one strand; M.dab(..) a painted spot
+M.hull(c, r, bone, col, k=16, axes=.., pts=..)     # knuckle, stone, hoof: a few big flat faces, bevelled. M.lathe(profile, ..) shelves, caps
+M.finish(reach=430); M.report(); M.export('.../public/beh_worm.json', points)   # reach: about the thickness of a thigh
+```
+Materials (`mat`, drawn in `render.js` under `LX_CARVE`): BARK ROOT MOSS FUR BONE WOOD BIRCH HORN PLAIN LEAF HIDE CUT. `col` is a colour or `fn(p, n, t)`. `rigged.js` turns the shader on when the file has `tx`; the game code needs nothing. Keep a model in its own measures; scale in the code.
+
+## Order of work
+1. **Big shapes in black first**: core or rings, then the few longest pieces that lead the eye from one end to the other (foot, knee, hip, flank; breast, shoulder, wrist, finger).
+2. **Medium**: rows of plates or locks, each one's free end over the next one's head. Vary length 1 to 2, width 0.85 to 1.15, and stagger the starts. All pointed ends look like feathers, all even ones like a roof, all in line like rings.
+3. **Small, and few**: chips, knots, moss, a broken bough, flowers. Leave plain areas; put tufts only where one plane ends on another.
+4. **Face by hand**: brow as a ledge over the eye, lids and bags as rings, nose as one long bevelled form, moustache and beard in thick locks, a dark mouth.
+5. **Colour**: four or five near tones, one to a piece; gaps dark; one warm accent; deep back to pale belly. Edges are lightened by the shader.
+
+## Traps
+- A hull with all faces alike is a dice: not for a nose, a palm or a knee. Use strands and plates.
+- Pieces all ending at one height make a skirt; let long strands cross that line. Close the underside.
+- Where a body widens, strands part and show holes: bring more in from there.
+- Muscle slabs at half weights fold up in a gallop; bind them to one bone.
+- Moss as flat cut-outs looks like stickers: drape it, let tufts hang off its lower edge.
+- Film the most extreme moves (arm over the head, kick, sit) before calling it done.
+
+## Cost
+A giant: 21,500 corners, 31,400 triangles, 1.03 MB (0.42 MB zipped). Bending it takes **0.20 ms** a frame (the old one: 9,500 corners, 0.56 ms), because `rigged.js` now runs the stiff corners through bone by bone. Every boned model gains by it.
+
+## Looking at it: `tools/look/look.py` (25 s: the game's own material, a level's own light)
+```
+/home/claude/hv python3 tools/look/look.py OUT.jpg old '{"kind":0,"pose":"lie"}' wood 'yaw,dist,eyeheight,x,y,z;...' COLS W H
+/home/claude/hv python3 tools/look/look.py OUT.jpg stag '{"film":{"act":"kick","n":5,"dt":0.2}}' oak '1.1,430,130,0,165,0,50' 5
+```
+WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, `oak`. Then still look in the level itself.

@@ -10,6 +10,14 @@ import { bakeAO } from './ao.js';
 // (NOTES 370) each one's hide: how fine its grain is, the light in its veins, how wet it is, (and how strong the light along its edge)
 const HIDE = { mold: [0.0011, [0.45, 0.95, 0.15], 0], bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.012, [0, 0, 0], 0.12, 0.3], wither: [0.012, [0, 0, 0], 0.04, 0.3], toad: [0.011, [0, 0, 0], 0.4, 0.3], stag: [0.011, [0, 0, 0], 0.08, 0.25], hart: [0.011, [0, 0, 0], 0.05, 0.25] };
 
+// (NOTES 487) the corners that follow one bone come first, bone by bone: pose() then runs through each bone's own with its matrix in hand,
+// which is what lets a carved model (plates that are stiff, tools/blender/carve.py) have twice the corners for less time
+function byBone(D) {
+  const { n, bi, bw } = D, nb = D.bones.length, one = (i) => bw[i * 4] === 255, cnt = new Uint32Array(nb + 1); for (let i = 0; i < n; i++) cnt[one(i) ? bi[i * 4] : nb]++;
+  const at = new Uint32Array(nb + 1), runs = []; for (let b = 0, k = 0; b <= nb; b++) { at[b] = k; if (b < nb && cnt[b]) runs.push([b, k, k + cnt[b]]); k += cnt[b]; } D.runs = runs; D.solo = at[nb];
+  const to = new Uint32Array(n); for (let i = 0; i < n; i++) to[i] = at[one(i) ? bi[i * 4] : nb]++; const mv = (A, k) => { if (!A) return A; const o = new A.constructor(A.length); for (let i = 0; i < n; i++) { const p = i * k, q = to[i] * k; for (let j = 0; j < k; j++) o[q + j] = A[p + j]; } return o; };
+  D.P = mv(D.P, 3); D.N = mv(D.N, 3); D.C = mv(D.C, 3); D.bi = mv(bi, 4); D.bw = mv(bw, 4); D.tx = mv(D.tx, 4); for (let i = 0; i < D.idx.length; i++) D.idx[i] = to[D.idx[i]]; return D;
+}
 const CACHE = new Map();
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 export function loadRig(name) {
@@ -17,8 +25,8 @@ export function loadRig(name) {
     const pos = new Int16Array(bytes(j.pos).buffer), nrm = new Int8Array(bytes(j.nrm).buffer), col = bytes(j.col), n = j.n;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
     const u = j.u || 1; for (let i = 0; i < n * 3; i++) { P[i] = pos[i] / u; N[i] = nrm[i] / 127; C[i] = col[i] / 255; }   // u: a small body is kept in fractions of a unit
-    try { if (u === 1) bakeAO(P, N, C); } catch (e) { /* as painted */ }
-    return { name, bones: j.bones, n, P, N, C, bi: bytes(j.bi), bw: bytes(j.bw), idx: new Uint32Array(bytes(j.idx).buffer), points: j.points || {} };
+    try { if (u === 1 && !j.tx) bakeAO(P, N, C); } catch (e) { /* as painted */ }   // (NOTES 487) a carved model (carve.py) brings its shade with it, and tx: the grain of each piece
+    return byBone({ name, bones: j.bones, n, P, N, C, tx: j.tx ? new Int16Array(bytes(j.tx).buffer) : null, bi: bytes(j.bi), bw: bytes(j.bw), idx: j.ix ? new Uint32Array(new Uint16Array(bytes(j.ix).buffer)) : new Uint32Array(bytes(j.idx).buffer), points: j.points || {} });
   }).catch((e) => { console.warn('beh_' + name + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
   return CACHE.get(name);
 }
@@ -31,11 +39,10 @@ export class Rigged {
     this.pos.setUsage(THREE.DynamicDrawUsage); this.nrm.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.pos); g.setAttribute('normal', this.nrm); g.setAttribute('color', new THREE.BufferAttribute(D.C, 3)); g.setIndex(new THREE.BufferAttribute(D.idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const H = HIDE[D.name]; g.setAttribute('aRest', new THREE.BufferAttribute(D.P, 3)); const mat = toonMaterial({ vcol: true, hide: !!H }); if (H) { mat.uniforms.uHide = { value: new THREE.Vector3(H[0], H[2], H[3] ?? 1) }; mat.uniforms.uVein = { value: new THREE.Vector3(...H[1]) }; }
+    const H = HIDE[D.name]; g.setAttribute('aRest', new THREE.BufferAttribute(D.P, 3)); if (D.tx) g.setAttribute('aTex', new THREE.BufferAttribute(D.tx, 4)); const mat = toonMaterial({ vcol: true, hide: !!H, carve: !!D.tx }); if (H) { mat.uniforms.uHide = { value: new THREE.Vector3(H[0], H[2], H[3] ?? 1) }; mat.uniforms.uVein = { value: new THREE.Vector3(...H[1]) }; }
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     this.inv = D.bones.map(() => new THREE.Matrix4()); this.M = new Float32Array(D.bones.length * 12); this._m = new THREE.Matrix4(); this.bound = false;
     this.w = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) this.w[i] = D.bw[i] / 255;
-    this.one = new Uint8Array(n); for (let i = 0; i < n; i++) this.one[i] = D.bw[i * 4] === 255 ? 1 : 0;   // follows a single bone
     this.last = new Float32Array(D.bones.length * 12).fill(NaN);
   }
   // the bones' matrices while the model stands as it was sculpted
@@ -45,15 +52,17 @@ export class Rigged {
     if (!this.bound) return; const M = this.M, m = this._m, nb = this.inv.length;
     for (let b = 0; b < nb; b++) { const e = m.multiplyMatrices(mats[b], this.inv[b]).elements, o = b * 12; M[o] = e[0]; M[o + 1] = e[1]; M[o + 2] = e[2]; M[o + 3] = e[4]; M[o + 4] = e[5]; M[o + 5] = e[6]; M[o + 6] = e[8]; M[o + 7] = e[9]; M[o + 8] = e[10]; M[o + 9] = e[12]; M[o + 10] = e[13]; M[o + 11] = e[14]; }
     { const L = this.last; let same = true; for (let i = 0; i < M.length; i++) if (Math.abs(M[i] - L[i]) > 1e-4 || L[i] !== L[i]) { same = false; break; } if (same) return; L.set(M); }
-    const one = this.one; const P = this.D.P, N = this.D.N, bi = this.D.bi, w = this.w, op = this.pos.array, on = this.nrm.array, n = this.D.n;
-    for (let i = 0; i < n; i++) {
+    const P = this.D.P, N = this.D.N, bi = this.D.bi, w = this.w, op = this.pos.array, on = this.nrm.array, n = this.D.n;
+    for (const [b, i0, i1] of this.D.runs) {   // stiff: one matrix for all of them (turned, moved, perhaps scaled the same every way)
+      const o = b * 12, m0 = M[o], m1 = M[o + 1], m2 = M[o + 2], m3 = M[o + 3], m4 = M[o + 4], m5 = M[o + 5], m6 = M[o + 6], m7 = M[o + 7], m8 = M[o + 8], m9 = M[o + 9], ma = M[o + 10], mb = M[o + 11], k = 1 / (Math.sqrt(m0 * m0 + m1 * m1 + m2 * m2) || 1);
+      for (let i = i0 * 3, e = i1 * 3; i < e; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2], nx = N[i] * k, ny = N[i + 1] * k, nz = N[i + 2] * k; op[i] = m0 * x + m3 * y + m6 * z + m9; op[i + 1] = m1 * x + m4 * y + m7 * z + ma; op[i + 2] = m2 * x + m5 * y + m8 * z + mb; on[i] = m0 * nx + m3 * ny + m6 * nz; on[i + 1] = m1 * nx + m4 * ny + m7 * nz; on[i + 2] = m2 * nx + m5 * ny + m8 * nz; }
+    }
+    for (let i = this.D.solo; i < n; i++) {
       const i3 = i * 3, i4 = i * 4;
-      if (one[i]) { const o = bi[i4] * 12, x = P[i3], y = P[i3 + 1], z = P[i3 + 2], nx = N[i3], ny = N[i3 + 1], nz = N[i3 + 2]; op[i3] = M[o] * x + M[o + 3] * y + M[o + 6] * z + M[o + 9]; op[i3 + 1] = M[o + 1] * x + M[o + 4] * y + M[o + 7] * z + M[o + 10]; op[i3 + 2] = M[o + 2] * x + M[o + 5] * y + M[o + 8] * z + M[o + 11];
-        const rx = M[o] * nx + M[o + 3] * ny + M[o + 6] * nz, ry = M[o + 1] * nx + M[o + 4] * ny + M[o + 7] * nz, rz = M[o + 2] * nx + M[o + 5] * ny + M[o + 8] * nz, L = Math.hypot(rx, ry, rz) || 1; on[i3] = rx / L; on[i3 + 1] = ry / L; on[i3 + 2] = rz / L; continue; }
       let a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, k = 0, tx = 0, ty = 0, tz = 0;
       for (let j = 0; j < 4; j++) { const wt = w[i4 + j]; if (wt === 0) continue; const o = bi[i4 + j] * 12; a += M[o] * wt; b += M[o + 1] * wt; c += M[o + 2] * wt; d += M[o + 3] * wt; e += M[o + 4] * wt; f += M[o + 5] * wt; g += M[o + 6] * wt; h += M[o + 7] * wt; k += M[o + 8] * wt; tx += M[o + 9] * wt; ty += M[o + 10] * wt; tz += M[o + 11] * wt; }
       const x = P[i3], y = P[i3 + 1], z = P[i3 + 2]; op[i3] = a * x + d * y + g * z + tx; op[i3 + 1] = b * x + e * y + h * z + ty; op[i3 + 2] = c * x + f * y + k * z + tz;
-      const nx = N[i3], ny = N[i3 + 1], nz = N[i3 + 2]; let rx = a * nx + d * ny + g * nz, ry = b * nx + e * ny + h * nz, rz = c * nx + f * ny + k * nz; const L = Math.hypot(rx, ry, rz) || 1; on[i3] = rx / L; on[i3 + 1] = ry / L; on[i3 + 2] = rz / L;
+      const nx = N[i3], ny = N[i3 + 1], nz = N[i3 + 2]; let rx = a * nx + d * ny + g * nz, ry = b * nx + e * ny + h * nz, rz = c * nx + f * ny + k * nz; const L = 1 / (Math.sqrt(rx * rx + ry * ry + rz * rz) || 1); on[i3] = rx * L; on[i3 + 1] = ry * L; on[i3 + 2] = rz * L;
     }
     this.pos.needsUpdate = true; this.nrm.needsUpdate = true;
   }
