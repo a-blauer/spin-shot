@@ -65,6 +65,8 @@ const puff = (K, g, at, c = 0xe8e4dc) => { const L = []; for (let i = 0; i < 3; 
   K.R.anim.push((t) => { L.forEach((h, i) => { const u = (t * 0.42 + i / 3) % 1; h.position.set(at.x + Math.sin(u * 5 + i) * 1.6, at.y + u * 20, at.z - u * 5); h.scale.setScalar(Math.max(0.01, 0.35 + 1.1 * Math.sin(Math.min(1, u * 1.25) * PI * 0.8)) * (1 - Math.max(0, u - 0.8) * 5 * 0.99)); }); }); };
 const spin = (K, g, f) => { g.userData.keep = true; (K.R.moves = K.R.moves || []).push(g); K.R.anim.push(f); return g; };
 
+export const MK = { faceOut, meshOf, geomOf, frame, bars, runes, stars, plates, gear, crescent, tails, mantle, roundHat, puff, spin };   // (NOTES 481) the same makers for the clothes that challenges give (challenge_cos.js)
+
 // ---- what the sleeves show for each outfit: [from, to (heights on the arm), colour, how much it stands out]
 export const SLEEVES = {
   gunsmith: (O) => [[-39, -27, O.b, 0.13], [-27, -25.4, BRASS, 0.17], [-39.6, -37.6, BRASS, 0.17], [-14, -12.4, BRASS, 0.05]],

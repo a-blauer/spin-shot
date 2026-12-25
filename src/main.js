@@ -390,7 +390,7 @@ function rewardCards(M) {
   if (!LEVELS) (R.blades || []).forEach((n) => { const W = MELEE.find((m) => m.name === n) || {}; out.push({ img: modelThumb('blade', n), wide: true, name: n, col: RARITY_HEX[W.rarity] || '#f2e8d5', kind: `${W.rarity || ''} blade`, desc: (W.desc || '') + ' Now in the mystery box.' }); });
   if (!LEVELS) (R.upgrades || []).forEach((n) => { const i = ups.findIndex((u) => u.name === n), U = ups[i] || {}, k = kindOf(n); out.push({ img: iconURL('U_' + i), name: n, col: RARITY_HEX[U.rarity] || '#f2e8d5', kind: `${U.rarity || ''} ${k}`, desc: (U.desc || '') + (k === 'workbench modifier' ? ' Now turns up at the workbench.' : ' Now turns up in chests.') }); });
   if (R.heirloom && !LEVELS) { const i = ups.findIndex((u) => u.name === R.heirloom), U = ups[i] || {}; out.push({ img: iconURL('U_' + i), name: R.heirloom, col: '#ffcd5a', kind: 'Heirloom', desc: (U.desc || '') + ' Pick it in the lobby to start every run with it.' }); }
-  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ cat: 'Clothes', cos: c, sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: SLOT_NAMES[sl] || sl, desc: 'New for your gnome. Wear it at Bramble & Bolt.' }); }
+  if (R.cos) for (const c of R.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push({ cat: 'Clothes', cos: c, sw: [I.a, I.b, I.c].filter((x) => x !== undefined), name: I.name, col: '#ffcd5a', kind: cap1(SLOT_NAMES[sl] || sl), desc: 'New for your gnome.' }); }
   for (const k of R.skins || []) { const K = skinOf(k), g = Meta.masteredGuns()[0] || Meta.loadout()[0]; out.push({ cat: 'Gun skins', img: modelThumb('gun', g, k), wide: true, name: K.name, col: '#ffcd5a', kind: 'Gun skin', desc: `${K.text} Put it on any gun at level ${GUN_MAX}, at the Mutation Bench.` }); }
   if (R.spores) out.push({ cat: 'Spores', spores: R.spores, html: ukSpore(58), name: `${R.spores.toLocaleString()} spores`, col: '#c8e070', kind: 'Spores', desc: 'Already in your jar.' });
   return out;
@@ -399,11 +399,11 @@ const claimEl = document.createElement('div'); claimEl.id = 'claim'; document.bo
 claimEl.addEventListener('click', (e) => e.stopPropagation());
 function showClaim(list) {
   if (!list.length) return;
-  const card = (C, from) => { if (C.html) return `<div class="citem" style="border-color:${C.col}"><div class="cimg">${C.html}</div><div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p></div></div>`;
+  const card = (C, from, how = '') => { if (C.html) return `<div class="citem" style="border-color:${C.col}"><div class="cimg">${C.html}</div><div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `, from ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p></div></div>`;
     let s = `<div class="citem${C.wide ? ' wide' : ''}" style="border-color:${C.col}">`;
     if (C.cos) s += `<div class="cimg cpic"><img class="lth" data-k="${esc(C.cos)}" alt=""></div>`;   // the piece itself, on your gnome (NOTES 176)
     else s += C.sw ? `<div class="cimg csw">${C.sw.map((x) => `<i style="background:${hexOf(x)}"></i>`).join('')}</div>` : C.img ? `<div class="cimg"><img src="${C.img}" alt=""></div>` : '';
-    return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `  -  ${esc(from)}` : ''}</em><p>${esc(C.desc)}</p>${C.skin ? `<button class="cequip" data-skin="${C.skin}">Equip now</button>` : ''}</div></div>`;
+    return s + `<div class="ctxt"><b style="color:${C.col}">${esc(C.name)}</b><em>${esc(C.kind)}${from ? `, from ${esc(from)}` : ''}</em>${C.cos && !how ? '' : `<p>${esc(C.cos ? how : C.desc)}</p>`}${C.skin ? `<button class="gkb green cequip" data-skin="${C.skin}">Equip now</button>` : ''}</div>${C.cos ? `<button class="gkb green cwear" data-k="${esc(C.cos)}">Wear it</button>` : ''}</div>`;
   };
   // what each brings, by kind (NOTES 175): guns, then clothes, then the rest; (NOTES 432) all the spores on one card
   const CATS = ['Guns', 'Clothes', 'Gun skins', 'XP balls', 'Town', 'Other', 'Spores'], all0 = list.flatMap((M) => rewardCards(M).map((C) => ({ C, M }))), paid = all0.filter((x) => x.C.spores), all = all0.filter((x) => !x.C.spores);
@@ -411,15 +411,16 @@ function showClaim(list) {
   if (!all.length) return;
   const one = list.filter((M) => rewardCards(M).length).length === 1, M0 = all[0].M;
   const groups = CATS.map((c) => [c, all.filter((x) => (x.C.cat || 'Other') === c)]).filter(([, L]) => L.length);
-  const body = groups.map(([c, L]) => `<div class="cgrp">${groups.length > 1 || !one ? `<h4>${c}<span>${L.length}</span></h4>` : ''}<div class="citems">${L.map((x) => card(x.C, one ? '' : x.M.title)).join('')}</div></div>`).join('');
+  const body = '<div class="cbody">' + groups.map(([c, L]) => `<div class="cgrp">${groups.length > 1 || !one ? `<h4>${c}<span>${L.length}</span></h4>` : ''}<div class="citems">${L.map((x) => card(x.C, one ? '' : x.M.title, one ? '' : x.M.how)).join('')}</div></div>`).join('') + '</div>';
   let h = one
     ? `<div class="cbox uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${esc(M0.title)}</h3><div class="chow">${esc(M0.how && M0.how !== M0.title ? M0.how : 'Done')}</div>${body}`
     : `<div class="cbox many uk-cab">${ukCorners()}<div class="ck">Unlocked</div><h3>${all.length} new unlocks</h3><div class="chow">All of it is yours now.</div>${body}`;
-  h += '<div class="cfoot"><button id="cok">Continue</button></div></div>';
+  h += '<div class="cfoot"><button id="cok" class="gkb red">Continue</button></div></div>';
   claimEl.innerHTML = h; claimEl.style.display = 'flex'; claimEl.scrollTop = 0; cosThumbs(claimEl);
   audio.play('S_LevelUp', 0.7);
   const held = mode === 'play'; if (held) panelIn();   // free the mouse so Continue can be clicked (NOTES 138)
   claimEl.querySelector('#cok').onclick = () => { claimEl.style.display = 'none'; if (held && mode === 'craft' && !hubAt && !vmode && !vui.isOpen?.()) { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } };
+  claimEl.querySelectorAll('.cwear').forEach((el) => { const [sl, id] = el.dataset.k.split(':'), on = () => { claimEl.querySelectorAll(`.cwear[data-k^="${sl}:"]`).forEach((o) => { const w = Meta.look()[sl] === o.dataset.k.split(':')[1]; o.disabled = w; o.textContent = w ? 'Wearing it' : 'Wear it'; }); }; on(); el.onclick = () => { Meta.setLook(sl, id); audio.play('S_Fit', 0.6); on(); vui.refresh(); }; });   // (NOTES 481)
   claimEl.querySelectorAll('.cequip').forEach((el) => { el.onclick = () => { Meta.setSkin(el.dataset.skin); if (game) game.vm.setWeapon(game.vm.weaponDef, game.vm.weaponTier, false); el.textContent = 'EQUIPPED'; el.disabled = true; vui.refresh(); }; });
 }
 // the title's footer: your rank, and whether rewards are waiting at the Hall of Records in town
@@ -527,7 +528,7 @@ function recordsHTML() {
   if (recTab === 'hall') {   // (NOTES 404) the wall itself: your rank, every boss of the valley you have put on it, what is waiting and what is nearly done
     const done = Meta.levelsCleared(), F = levels().filter((v) => v.boss || v.behemoth || v.last), N = (k) => Meta.stat(k).toLocaleString();
     h += `<div class="hl-wall vp-scroll"><section class="gkwood hl-rank"><div class="hl-medal"><b class="gkf">${ML}</b></div><h2 class="gkf">Mastery level</h2>${(() => { const N = nextMaster(), M = Meta.nextMastery(); return `${N ? `<div class="rc-bar"><i style="width:${Math.round(N[2] * 100)}%"></i></div><small>${esc(N[0])} is next, level ${N[1]} of ${GUN_MAX}</small>` : ''}${M ? `<div class="hl-next"><small>Mastery level ${M.n} gives</small><div class="hl-give">${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun: Meta.loadout()[0] })).join('')}</div></div>` : ''}`; })()}<p>Take a gun to level ${GUN_MAX} for a mastery level.</p></section>`;
-    h += `<section class="hl-shelves">${[F.slice(0, 4), F.slice(4, 8)].filter((q) => q.length).map((q) => `<div class="hl-shelf">${q.map((v) => { const got = v.n <= done; return `<div class="hl-tro ${got ? 'got' : ''} ${v.behemoth ? 'beh' : ''}" title="${got ? 'Beaten' : `Level ${v.n}, not beaten yet`}"><div class="hl-pic"><img src="ui/levels/${v.key}.webp" alt="">${got ? '' : `<span>${ukLock('#d8c8a4')}</span>`}</div><b>${esc(got || v.n <= done + 1 ? v.foe || (v.last ? 'The Last Stand' : v.name) : '???')}</b><small>${v.behemoth ? 'Behemoth' : v.last ? 'Last Stand' : 'Boss'}, level ${v.n}</small></div>`; }).join('')}</div>`).join('')}`;
+    h += `<section class="hl-shelves">${[F.slice(0, 5), F.slice(5, 10), F.slice(10, 15)].filter((q) => q.length).map((q) => `<div class="hl-shelf">${q.map((v) => { const got = v.n <= done; return `<div class="hl-tro ${got ? 'got' : ''} ${v.behemoth ? 'beh' : ''}" title="${got ? 'Beaten' : `Level ${v.n}, not beaten yet`}"><div class="hl-pic"><img src="ui/levels/${v.key}.webp" alt="">${got ? '' : `<span>${ukLock('#d8c8a4')}</span>`}</div><b>${esc(got || v.n <= done + 1 ? v.foe || v.foeBoss || (v.last ? 'The Last Stand' : v.name) : '???')}</b><small>Level ${v.n}</small></div>`; }).join('')}</div>`).join('')}`;
     h += `<div class="hl-plates">${[['Kills', N('kills')], ['Levels cleared', N('lvClears')], ['Headshots', N('headshots')], ['Bosses killed', N('bosses')], ['Last Stand best', N('lastStandK')]].map(([k, v]) => `<div><b class="gkf">${v}</b><span>${k}</span></div>`).join('')}</div></section>`;
     h += '<aside class="hl-side">';
     if (ready.length) h += `<div class="gkpaper hl-ready"><h3 class="gkf">${ready.length === 1 ? 'A reward is waiting' : `${ready.length} rewards are waiting`}</h3><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="gkb red" id="rclaimall">${ready.length > 1 ? 'Take them all' : 'Take it'}</button></div>`;
@@ -558,9 +559,9 @@ function recordsHTML() {
       h += `<h4>${esc(G)}<span>${GA.filter((A) => stOf(A) !== 'locked').length} of ${GA.length} done</span></h4>`;
       for (const A of L) {
         const v = Math.min(A.need, Meta.stat(A.stat)), st = stOf(A), M = Meta.milestone('a:' + A.id);
-        const medal = `<div class="chmed ${st}"><img src="ui/gk/ic_records.webp" alt="">${st === 'claimed' ? '<i>✓</i>' : ''}</div>`;
+        const medal = `<div class="chpic ${st}">${A.cos ? `<img class="lth" data-k="${A.cos[0]}" alt="">` : ''}${st === 'claimed' ? '<i>✓</i>' : ''}</div>`;   // (NOTES 481) what it gives, on your own gnome
         const bar = st === 'claimed' ? '' : `<div class="chbar"><div class="rc-bar"><i style="width:${pct(v, A.need)}%"></i></div><span>${chNum(A)}</span></div>`;
-        h += recCard({ key: 'a:' + A.id, st, cls: 'ch', lead: medal, title: esc(A.name), num: st === 'claimed' ? 'Done' : st === 'ready' ? 'Ready' : '', desc: esc(A.desc), extra: bar, chips: M ? `<u class="rwl">Reward</u>${rewardChips(M.reward)}` : '' });
+        h += recCard({ key: 'a:' + A.id, st, cls: 'ch', lead: medal, title: esc(A.name), num: st === 'claimed' ? 'Done' : st === 'ready' ? 'Ready' : '', desc: esc(A.desc), extra: bar, chips: M ? rewardChips(M.reward) : '' });
       }
     });
     if (!shown) h += `<p class="rnote">${chFilter === 'done' ? 'None done yet. Pick one from To do and work on it.' : 'Every challenge is done.'}</p>`;
@@ -597,7 +598,7 @@ function recordsHTML() {
       for (const r of RAR_ORDER) { const L = no.filter((W) => W.rarity === r && gunMl(W) > ml); sect(`${r} guns`, L, L.length ? `Drop from mastery level ${gunMl(L[0])}. You are at ${ml}. Each gun you take to level ${GUN_MAX} adds one.` : ''); } } sect('Legendary guns', G.filter((W) => W.legend && Meta.gunState(W.name) !== 'owned'), 'Won by beating a Behemoth in hard mode.');
   } else {
     const T = (k) => Meta.stat(k).toLocaleString();   // (NOTES 292) grouped; the old Survival numbers are gone
-    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'hardWins'], ['Best Endless stretch', 'endlessBest'], ['Level goals met', 'events']]],
+    const SEC = [['The levels', [['Highest level cleared', 'lvCleared'], ['Levels cleared', 'lvClears'], ['Behemoths beaten', 'behemoths'], ['Best Endless stretch', 'endlessBest']]],
       ['Fighting', [['Kills', 'kills'], ['Headshots', 'headshots'], ['Kills in the air', 'airKills'], ['Elites killed', 'eliteKills'], ['Champions killed', 'champs'], ['Bosses killed', 'bosses']]],
       ['Collecting', [['Mastery level', 'masteryLv'], ['Spores earned', 'sporesEarned'], ['Legendary guns', 'legends'], ['Element reactions', 'reacts']]]];
     for (const [title, cells] of SEC) h += `<h4>${title}</h4><div class="rstats">${cells.map(([k, v]) => `<div><b>${T(v)}</b><span>${k}</span></div>`).join('')}</div>`;
@@ -634,11 +635,16 @@ let cosR = null; const cosCache = new Map(); let cosQ = [];
 const COS_FRAME = { hat: [34, 230, 0.45], hatcol: [34, 230, 0.45], hatpat: [34, 230, 0.45], hattip: [40, 230, 0.6], hair: [4, 190, 2.3], haircol: [0, 190, 0.5], nose: [-10, 140, 0.35], blush: [-10, 140, 0.35], tone: [-10, 160, 0.35],
   beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-20, 145, 0.3], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.12], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.62] };
 const cosKey = (slot, id) => slot + ':' + id + ':' + Meta.lookStr();
+// the next one to draw: what is on the screen now before what is further down the page; what no page shows any more is let go (NOTES 481)
+function cosNext() {
+  for (let i = 0; i < cosQ.length; i++) { const el = document.querySelector(`img.lth[data-k="${cosQ[i][0]}:${cosQ[i][1]}"]`); const r = el && el.getBoundingClientRect(); if (!el || (!r.width && !el.offsetParent)) { cosQ.splice(i--, 1); continue; } if (r.width && r.bottom > 0 && r.top < innerHeight) return cosQ.splice(i, 1)[0]; }
+  return cosQ.shift();
+}
 function cosThumbDraw() {
   if (!cosQ.length) return;
   const t0 = performance.now();
   while (cosQ.length && performance.now() - t0 < 14) {
-    const [slot, id, key] = cosQ.shift(); if (cosCache.has(key)) continue;
+    const next = cosNext(); if (!next) break; const [slot, id, key] = next; if (cosCache.has(key)) continue;
     try {   // (NOTES 402) drawn once small with the piece and once without: what differs is the piece, and the picture is cut square round that
       const TW = 224, N = 112;
       if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
@@ -661,8 +667,9 @@ function cosThumbDraw() {
   if (cosQ.length) requestAnimationFrame(cosThumbDraw);
 }
 function cosThumbs(root = locker) {
-  cosQ = []; root.querySelectorAll('img.lth').forEach((el) => { const [slot, id] = el.dataset.k.split(':'), key = cosKey(slot, id); const u = cosCache.get(key); if (u) { el.src = u; el.classList.add('in'); } else cosQ.push([slot, id, key]); });
-  if (cosQ.length) requestAnimationFrame(cosThumbDraw);
+  const had = cosQ.length; cosQ = cosQ.filter(([slot, id, key]) => key === cosKey(slot, id)); const Q = new Set(cosQ.map((q) => q[2]));   // (NOTES 481) what another page is still waiting for stays in the queue, unless you have changed since
+  root.querySelectorAll('img.lth').forEach((el) => { const [slot, id] = el.dataset.k.split(':'), key = cosKey(slot, id); const u = cosCache.get(key); if (u) { el.src = u; el.classList.add('in'); } else if (!Q.has(key)) { Q.add(key); cosQ.push([slot, id, key]); } });
+  if (cosQ.length && !had) requestAnimationFrame(cosThumbDraw);
 }
 // (NOTES 387) a gnome in the menus holds a gun you own: the first one in your loadout
 function holdMine(ch, name = Meta.loadout()[0]) { const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0 || !game) return; try { fitHeld(ch, game.vm.constructor.displayModel(game, def, 0)); } catch (e) { /* no gun, then */ } }
@@ -697,7 +704,7 @@ const WARD = [['hat', 'Hat', ['hat']], ['hatc', 'Hat color', ['hatcol', 'hatpat'
   ['build', 'Build', []], ['skin', 'Face', ['nose', 'tone', 'blush']], ['beard', 'Beard', ['beard', 'stache']], ['hair', 'Hair', ['hair', 'haircol']]];
 const WARD_SHAPES = { build: ['arms', 'legs', 'weight', 'head'], hat: ['hatH', 'hatF', 'brim'], skin: ['nose'], beard: ['beardL', 'beardW'] };
 let lockDirty = false, lockDirtyT = 0, lockTall = 0, lockTry = null, lockMine = false;   // a piece being tried on that is not yours; only show what is
-const cosFrom = (slot, id) => { const I0 = (COSMETICS[slot] || []).find((q) => q.id === id); if (I0 && I0.ml) return [`Mastery ${I0.ml}`, `Opens at mastery level ${I0.ml}: take ${I0.ml} gun${I0.ml > 1 ? 's' : ''} to level ${GUN_MAX}. You are at ${Meta.masteryLevel()}.`];   /* (NOTES 433) */ const S = cosSource(slot, id); return S.kind === 'reward' ? ['Reward', `A reward for ${S.from}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
+const cosFrom = (slot, id) => { const I0 = (COSMETICS[slot] || []).find((q) => q.id === id); if (I0 && I0.ml) return [`Mastery ${I0.ml}`, `Opens at mastery level ${I0.ml}: take ${I0.ml} gun${I0.ml > 1 ? 's' : ''} to level ${GUN_MAX}. You are at ${Meta.masteryLevel()}.`];   /* (NOTES 433) */ const S = cosSource(slot, id); return S.kind === 'reward' ? [I0 && I0.ch ? 'Challenge' : 'Reward', `A reward for ${S.from}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
 const wardSeen = () => { const P = WARD.find(([id]) => id === lockPage); if (P) Meta.cosSee(P[2].flatMap((sl) => COSMETICS[sl].map((I) => sl + ':' + I.id))); };
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;

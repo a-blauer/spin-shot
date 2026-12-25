@@ -102,7 +102,7 @@ function build(game) {
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
   for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }
   if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mutation Bench'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');
-  if ((P.gunsRun || []).length) N.push('Pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Clothes are in your wardrobe at Bramble &amp; Bolt.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.`);
+  if ((P.gunsRun || []).length) N.push('Pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Your new clothes are in the Wardrobe.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.`);
   /* (NOTES 477) the leaderboard before what was found: with a lot found it used to be pushed off the bottom. What was found scrolls in its own frame */
   h += `<div class="bed uk-felt lbd"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
   h += `<div class="bed uk-felt fnd"><h3>Found${C.length ? `<i>${C.length}</i>` : ''}</h3>${C.length ? `<div class="got">${C.join('')}</div>` : ''}${N.length ? `<div class="none">${N.join(' ')}</div>` : ''}${C.length || N.length ? '' : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;

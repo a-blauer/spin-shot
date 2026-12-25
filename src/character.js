@@ -8,6 +8,7 @@ import { ringGeo, pendantGeo, hoopGeo, fingerPlan, necksOf } from './jewels3d.js
 import { fistParts, handMesh, handKey, ringSpots } from './hands.js';
 import { JEWEL } from './jewels.js';
 import { OUTFITS as MO, SLEEVES as MS_, HATS as MH, SHOULDERS as MSH, WAISTS as MW, BACKS as MB, bootExtras, gloveExtras, hatTip } from './mastery_cos.js';   // (NOTES 433)
+import { HATS as CH, TIPS as CT, BACKS as CB, SHOULDERS as CSH, WAISTS as CW, NECKS as CN, FACES as CF, gloveExtra, bootExtra } from './challenge_cos.js';   // (NOTES 481) what challenges give
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const mats = new Map();
@@ -316,7 +317,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       continue;
     }
     if (bs === 'tall') {   // a long smooth boot the trousers go into
-      const rT = shaft(tallH); vamp(B1, BT.id === 'rubber' || BT.id === 'wellies' ? shade(BT.a, 0.8) : BT.id === 'goldb' || BT.ml ? BT.b : null); ringB(BT.b, rT + 0.90, 3, tallH - 1); if (BT.ml) bootExtras({ ft, shaftR, tallH, s, BT, ringB, add, G, shade }, BT.id); sole(4.6); add(ft, G.box, shade(BT.b, 0.6), 21, 2.6, 10, 0, -19.8, -6.4);
+      const rT = shaft(tallH); vamp(B1, BT.id === 'rubber' || BT.id === 'wellies' ? shade(BT.a, 0.8) : BT.id === 'goldb' || BT.ml || BT.ch ? BT.b : null); ringB(BT.b, rT + 0.90, 3, tallH - 1); if (BT.ml) bootExtras({ ft, shaftR, tallH, s, BT, ringB, add, G, shade }, BT.id); if (BT.ch) bootExtra({ ft, shaftR, tallH, s, BT, ringB, add, G, R }, BT.id); sole(4.6); add(ft, G.box, shade(BT.b, 0.6), 21, 2.6, 10, 0, -19.8, -6.4);
       if (BT.id === 'rubber' || BT.id === 'wellies') { const r = shaftR(3); ringB(shade(BT.a, 0.8), r + 0.60, 2, 3); }
       if (BT.id === 'blackb') for (const y of [tallH * 0.2, tallH * 0.6]) { const r = shaftR(y); ringB(BT.b, r + 0.70, 2.6, y); add(ft, G.box, 0xc9c9d0, 1.6, 4, 4.6, s * (r + 0.6), y, 2); }   // strap and buckle
       if (BT.id === 'goldb') { add(ft, G.box, BT.b, 2.4, tallH, 1.4, 0, tallH / 2 - 2.5, shaftR(tallH / 2) - 1.2 + 0.4); add(ft, G.ball, BT.b, 5, 5, 2.4, s * (shaftR(tallH * 0.6) + 0.2), tallH * 0.6, -1); }
@@ -383,7 +384,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       break; }
     case 'skulls': for (const s of [-1, 1]) { const g = grp(wg, s * 20, -9, 17); g.rotation.y = s * 0.5; add(g, G.cyl, WS.a, 1.6, 12, 1.6, 0, 9, 0); add(g, G.ball, WS.b, 12.6, 11.4, 12, 0, 0.6, 0); rbox(g, WS.b, 7.4, 5, 6, 0, -5, 2.4, 1.8);   // little skulls: a round crown, a jaw, hollow eyes and a gap for the nose
         for (const k of [-1, 1]) add(g, G.ball, 0x140d12, 4, 4.4, 2.4, k * 2.7, 0, 5.2); add(g, G.cone, 0x140d12, 1.8, 2.4, 1.4, 0, -2.8, 5.8); for (const k of [-1.6, 0, 1.6]) add(g, G.box, 0x3a2a22, 0.5, 2.6, 0.8, k, -5.4, 5.3); } break;
-    default: if (MW[WS.id]) MW[WS.id]({ wg, WS, body, beltR, add, G, shade, rbox, R, key: [WS.a, WS.b].join(':') }); break;
+    default: { const f = MW[WS.id] || CW[WS.id]; if (f) f({ wg, WS, body, beltR, add, G, shade, rbox, R, key: [WS.a, WS.b].join(':') }); break; }
   }
 
   // ---- the torso and what is worn on it. One smooth torso in the outfit's colour (or in the shirt under a coat or vest);
@@ -635,7 +636,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       case 'lei': for (let i = 0; i < 22; i++) { const ph = (i / 22) * Math.PI * 2, y = 56 - 8 * Math.pow(Math.max(0, Math.cos(ph)), 1.5), [P] = torsoAt(ph, y, onShirt + 1.8); add(body, G.ball, i % 2 ? NK.a : NK.b, 7.6, 7, 7.6, P.x, P.y, P.z); } break;   // a garland of flowers close round the shoulders
       case 'noose': neckBand(NK.a, 59.4, 61.8, 0.9); hang('r', NK.a, (t) => [0, 59 - 13 * t], 3.4, 2); { const g = disc(NK.b, 0, 43.4, 0.5, onShirt + 1.6); add(g, G.ball, NK.a, 9, 9, 7.4, 0, 0, 2.6); for (const q of [-0.6, 0.6]) add(g, G.tor, NK.b, 9.4, 9.4, 9, 0, 0, 2.6).rotation.set(0.5, q, q); } break;   // a sailor's knot on a cord
       case 'medal': { const up = FEM ? 7 : 0; panel('md' + NKY, NK.a, 39 + up, 51 + up * 0.6, () => [-18 + up * 0.4, -10 + up * 0.4], 0.8, false, onShirt); disc(NK.b, -14 + up * 0.4, 35 + up, 11, onShirt + 0.6); } break;
-      default: break;
+      default: if (CN[NK.id]) CN[NK.id]({ NK, body, hang, disc, neckBand, panel, strip, on: onShirt, FEM, add, G, R }); break;
     }
   }
   // ---- arms: shoulder pivots; the sleeve takes the arm's length and carries the hand (and the gun) out with it
@@ -701,7 +702,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       // the glove's cuff, flaring a little over the sleeve's cuff; a gauntlet runs up the forearm
       clothTube(sl, 'gc' + GL.id + GL.b, [[0, -40.4, 0], [0, -44.4, 0]], (t) => 10 + 0.9 * t, () => GL.b, [], (t, ph) => 1 + 0.015 * Math.cos(ph * 6), false);
       if (GL.style === 'long') { clothTube(sl, 'gl' + GL.id, [[0, -22, 0], [0, -40.6, 0]], (t) => cprof([[0, 11.6], [0.15, 11], [1, 10.2]], t), (t) => (t < 0.12 ? GL.b : GL.a), [0.12], (t, ph) => 1 - 0.03 * Math.exp(-(((t - 0.5) / 0.1) ** 2)) * (0.5 + 0.5 * Math.cos(ph * 4)), false); }
-      if (GL.ml) gloveExtras({ sl, wr, hand, s, GL, add, G, shade }, GL.id);
+      if (GL.ml) gloveExtras({ sl, wr, hand, s, GL, add, G, shade }, GL.id); if (GL.ch) gloveExtra({ sl, wr, hand, s, GL, add, G }, GL.id);
       if (GL.style === 'knuckle') {   // a bar of brass across the knuckles with a ring for each finger and a grip into the palm
         sweepAB(hand, 'bk' + s, [[s * 2.6, -4.2, -8], [s * 3.4, -4.6, 0], [s * 2.6, -4.2, 8.4]], () => [1.6, 1.3], () => GL.b, -1e9, 0.5);
         for (let k = 0; k < 4; k++) { const m = add(hand, G.tor, GL.b, 5.4, 5.4, 4.6, s * 0.6, -6.8, -6 + k * 4); m.rotation.y = Math.PI / 2; }
@@ -773,7 +774,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
         add(g, G.cyl, SH.a, 10, 2, 10, 0, 1, 0); add(g, G.cyl, SH.a, 2.4, 6, 2.4, 0, 5, 0); add(g, G.cyl, SH.a, 11, 2, 11, 0, 9, 0);
         add(g, G.cyl, SH.b, 8, 9, 8, 0, 14.4, 0, 1.6); for (let k = 0; k < 4; k++) { const a = (k + 0.5) * Math.PI / 2; add(g, G.box, SH.a, 1.2, 10, 1.2, Math.sin(a) * 4.6, 14.4, Math.cos(a) * 4.6); }
         add(g, taper(0.22, 0.5), SH.a, 11.6, 4.4, 11.6, 0, 21.2, 0); add(g, G.cyl, SH.a, 3, 1.6, 3, 0, 24, 0); { const m = add(g, G.tor, SH.a, 12, 12, 10, 0, 25.4, 0); void m; } } break;
-      default: if (MSH[SH.id]) MSH[SH.id]({ SH, perch, capG, capAt, rim, add, G, shade, mix, R, key: [SH.a, SH.b].join(':'), capRing: (g, k, l, e, c) => clothRing(g, k, capP(l, e), false, c) }, s); break;
+      default: { const f = MSH[SH.id] || CSH[SH.id]; if (f) f({ SH, body, perch, capG, capAt, rim, add, G, shade, mix, R, key: [SH.a, SH.b].join(':'), capRing: (g, k, l, e, c) => clothRing(g, k, capP(l, e), false, c) }, s); break; }
     }
   }
   // ---- gun in the right hand
@@ -967,7 +968,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
   });
   // ---- what sits on the nose or sticks out of the beard
   // (NOTES 381) glasses sit out on the bridge of the big nose, and the hat is pushed back a little so they show
-  const eyeW = ['pincenez', 'goggles', 'specs', 'shades', 'monocle', 'spyglass'].includes(F.id), eg = grp(head, 0, 1.6, 3); eg.scale.set(1.32, 1.12, 1.12);
+  const eyeW = ['pincenez', 'goggles', 'specs', 'shades', 'monocle', 'spyglass', 'eyepatch', 'googly', 'twotone', 'loupe'].includes(F.id), eg = grp(head, 0, 1.6, 3); eg.scale.set(1.32, 1.12, 1.12);
   // (NOTES 436) something held in the mouth: a group on the line between the lips, x across from the middle, facing straight out of the face there; in a beard, where it comes out of it
   const inLips = (x, bearded) => { const bare = BE === 'none', P = bare ? faceAt(x / 19, lipY(x)) : bearded, g = grp(head, P[0], P[1], P[2]); g.rotation.order = 'YXZ'; g.rotation.y = bare ? x / 14 : 0; return g; };
   const strapR = (c) => wrapSurf(head, 'estr' + c, rowsOf(17, 21.4, 0.8), 64, (th, y) => { const H = headPt(th, y, 0.4 + 0.9 * Math.sin(((y - 17) / 4.4) * Math.PI)); return [H[0], y, H[2]]; }, () => c);
@@ -993,7 +994,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     case 'pipe': { const nb = BE === 'none', g = inLips(2.4, [6, 4.6, 19]), z0 = nb ? 0 : 2;   // a bent pipe: a flat bit between the lips, the stem dropping to the bowl, so the mouth shows over it
       sweepAB(g, 'pps' + nb + F.a, [[0, 0, nb ? -2 : -8], [0, 0.1, 3 + z0], [0, -1.4, 8 + z0], [0, -4.6, 12 + z0], [0, -6.4, 14.6 + z0]], (t) => [cprof([[0, 1.5], [0.25, 1.25], [0.6, 1.2], [1, 1.7]], t), cprof([[0, 0.75], [0.25, 0.9], [0.6, 1.15], [1, 1.7]], t)], () => shade(F.a, 0.72), -1e9, 0.6);
       const b = grp(g, 0, -4, 17.4 + z0); b.rotation.x = -0.12; clothRing(b, 'ppb' + F.a, [[0, -4.8], [2.4, -4.5], [3.6, -2.8], [4, 0], [3.8, 2.6], [3.5, 3.8], [2.8, 3.9], [2.7, 2.9], [0, 2.9]], false, (t, ph, i) => (i >= 6 ? 0x1c1a20 : i === 5 ? shade(F.a, 1.25) : F.a)); add(b, G.ball, F.b, 4.4, 1.8, 4.4, 0, 3.1, 0, 1.4); break; }
-    default: break;
+    default: if (CF[F.id]) CF[F.id]({ F, eg, head, strapR, inLips, tone, add, G, R }); break;
   }
   // ---- the hat. It sits at the top of the nose and hides everything above it.
   const HA = HCI.c !== undefined ? HCI.c : H.a, HB = H.b, hat = R.hat = grp(head, 0, eyeW ? 24.6 : 21, eyeW ? -1.5 : 0); if (eyeW) hat.rotation.x = -0.1;
@@ -1243,7 +1244,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
     default: break;
   }
 
-  if (MH[H.id]) tipAt = MH[H.id]({ hat, R0, hh, flop, brimW, cone, HA, HB, shade, mix, add, G, R, key: [H.id, HA, HB, Math.round(hh * 20)].join(':') });
+  { const f = MH[H.id] || CH[H.id]; if (f) tipAt = f({ hat, R0, hh, flop, brimW, cone, brim, HA, HB, HC, shade, mix, add, G, R, key: [H.id, HA, HB, Math.round(hh * 20)].join(':') }); }
   // something on the tip, for the hats that come to one
   if (tipAt && TIP !== 'none') {
     const t = grp(hat, tipAt.p.x, tipAt.p.y, tipAt.p.z);
@@ -1254,7 +1255,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
       case 'tassel': add(t, G.box, HB, 1.6, 14, 1.6, 0, -7, 0); add(t, G.ball, HB, 6, 6, 6, 0, -1, 0); add(t, G.cone, HB, 7, 12, 7, 0, -19, 0); break;
       case 'flower': for (let j = 0; j < 6; j++) add(t, G.ball, 0xe86a9a, 7, 7, 4, Math.sin(j * 1.047) * 5.4, 3 + Math.cos(j * 1.047) * 5.4, 0); add(t, G.ball, 0xffcd5a, 6, 6, 5, 0, 3, 1); break;
       case 'lantern': add(t, G.box, 0x3a3a40, 1.4, 8, 1.4, 0, -4, 0); add(t, G.cyl, 0x3a3a40, 9, 2, 9, 0, -8, 0); add(t, G.cyl, 0xffe27a, 7.5, 9, 7.5, 0, -13.4, 0, 1.6); add(t, G.cyl, 0x3a3a40, 9, 2, 9, 0, -18.6, 0); break;
-      default: hatTip({ R }, TIP, t); break;
+      default: if (CT[TIP]) CT[TIP]({ R }, t); else hatTip({ R }, TIP, t); break;
     }
   }
   // ---- back
@@ -1340,7 +1341,7 @@ export function buildCharacter(look, opts = {}) {   // opts.open: open hands, fi
         const f = (k, n, x, y, L, a, wd, c, z) => sweepAB(w, 'fth' + [k, n, K].join(':'), [[s * x, y, z], [s * (x + Math.sin(a) * L * 0.5 + 1), y - Math.cos(a) * L * 0.5, z - 1.4], [s * (x + Math.sin(a * 1.2) * L), y - Math.cos(a * 1.2) * L, z - 0.6]], (t) => [wd * cprof([[0, 0.6], [0.5, 1], [0.85, 0.86], [1, 0.4]], t), 1], (t) => (t > 0.76 ? B.b : c), -1e9, 0.9);
         for (let k = 0; k < 7; k++) { const t = k / 6; f('l', k, 4 + 41 * t, 10 - 8 * Math.abs(t - 0.45), 34 + 16 * Math.sin(t * 2.4), 0.05 + 0.6 * t, 5, B.a, -5.6 - 0.5 * k); }
         for (let k = 0; k < 7; k++) { const t = k / 6; f('s', k, 3 + 40 * t, 12 - 8 * Math.abs(t - 0.45), 17, 0.05 + 0.5 * t, 4.4, shade(B.a, 0.94), -8.6 - 0.5 * k); } } break;
-    default: if (MB[B.id]) MB[B.id]({ back, body, B, add, G, shade, mix, rbox, strip, R, key: [B.a, B.b].join(':') }); break;
+    default: { const f = MB[B.id] || CB[B.id]; if (f) f({ back, body, B, add, G, shade, mix, rbox, strip, R, key: [B.a, B.b].join(':') }); break; }
   }
   root.userData.rig = R; R.topY = new THREE.Box3().setFromObject(root).max.y; R.headY = HIP + 60 + 16 * HS;
   return root;

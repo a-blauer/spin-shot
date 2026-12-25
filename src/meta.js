@@ -197,20 +197,22 @@ export const ACHIEVEMENTS = [
 // instead. Same slot in the list, so a save that earned one keeps it; renown for a reward, since renown raises your rank.
 { const NEW = {
     wall150: [2, 'Spore Hoarder', 'Earn 5,000 spores', 'sporesEarned', 5000, 800],
-    d5: [1, 'Out the Door', `Clear level ${LV(3)}`, 'lvCleared', LV(3), 150], d10: [1, 'Into the Woods', `Clear level ${LV(6)}`, 'lvCleared', LV(6), 400],
-    d15: [1, 'The Works', `Clear level ${LV(10)}`, 'lvCleared', LV(10), 800], dwin: [1, 'Under the Hill', `Clear level ${LV(15)}`, 'lvCleared', LV(15), 1500],
+    // (NOTES 481) one for each chapter of the valley: its Behemoth
+    d5: [1, 'The Siege of Thistlekeep', 'Beat the Keepbreaker on level 5', 'lvCleared', 5, 400], d10: [1, 'The Wildwood', 'Beat the Graft Sisters on level 10', 'lvCleared', 10, 800],
+    d15: [1, 'The Works', 'Beat the Hive Mind on level 15', 'lvCleared', 15, 1200], dwin: [1, 'Under the Hill', 'Beat the Leviathan on level 20', 'lvCleared', 20, 2000],
     dwin5: [1, 'The Whole Valley', 'Clear every level', 'lvCleared', 19 + BEH_AFTER.length, 3000], rooms100: [1, 'Regular', 'Clear 30 levels (repeats count)', 'lvClears', 30, 1500],
     dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
-    dnm: [2, 'Bound Together', 'Bind a hybrid mod at the Lectern', 'hybrids', 1, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
+    dnm: [2, 'Bound Together', 'Make 3 hybrid mods at the Lectern', 'hybrids', 3, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
     fit50: [2, 'Tinkerer', 'Equip mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
-    maps6: [2, 'Every Mod', `Find every mod (${MODS.filter((m) => !m.cls).length}; a class's own spell mods aside)`, 'modsFoundAll', MODS.filter((m) => !m.cls).length, 3000],   // (NOTES 286) was 28, from before the build-craft mods press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],
+    maps6: [2, 'Every Mod', `Find every mod (${MODS.filter((m) => !m.cls).length}; a class's own spell mods aside)`, 'modsFoundAll', MODS.filter((m) => !m.cls).length, 3000],   // (NOTES 286) was 28, from before the build-craft mods
+    press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],   // (NOTES 481) this stood behind the comment above until now, so the old challenge (a machine that is gone) was still in the list
     fort15: [2, 'Binder', 'Make a hybrid mod at the Lectern', 'hybrids', 1, 600], asc1: [2, 'Spore Hoard', 'Earn 50,000 spores', 'sporesEarned', 50000, 1000],   // (NOTES 277) were: find bindings, find a shard
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
     kills250: [0, 'Exterminator', 'Kill 3,000 enemies', 'kills', 3000, 1500],
     // the Survival maps' clears (NOTES 135): the Jeweler, clothes and the Training Yard instead
     win: [3, 'First Ring', 'Find or buy a piece of jewelry', 'jewelsFound', 1, 400], win_mine: [3, 'Jeweler\u2019s Friend', 'Buy 5 pieces of jewelry at the Jeweler', 'jewelsBought', 5, 1200],
     win_frost: [3, 'Magpie', 'Have found 15 pieces of jewelry', 'jewelsFound', 15, 500], win_bayou: [3, 'New Look', 'Find a piece of clothing', 'cosFound', 1, 300],
-    win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Learn 10 talent ranks', 'trained', 10, 800],
+    win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Learn 10 things at the Training Yard', 'learned', 10, 800], boss3: [1, 'Boss Hunter', 'Defeat 12 bosses', 'bosses', 12, 1000], fuse3: [2, 'Alchemist', 'Set off 50 element reactions', 'reacts', 50, 800],
     melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; }
@@ -219,22 +221,22 @@ export const ACHIEVEMENTS = [
   { const A = ACHIEVEMENTS.find((q) => q.id === 'dwin5'); if (A) A.need = VALLEY_LEVELS + BEH_AFTER.length; } }
 // (NOTES 286) the newer systems: hard mode and legendary guns, level events, jewelry, endless, talents
 ACHIEVEMENTS.push(
-  { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat a Behemoth', stat: 'hardWins', need: 1, renown: 2000 },
-  { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 8 Behemoths (repeats count)', stat: 'hardWins', need: 8, renown: 5000 },
-  { id: 'legend1', group: 2, name: 'Legendary', desc: 'Win a legendary gun', stat: 'legends', need: 1, renown: 2000 },
+  { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat 3 Behemoths (repeats count)', stat: 'behemoths', need: 3, renown: 2000 },
+  { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 10 Behemoths (repeats count)', stat: 'behemoths', need: 10, renown: 5000 },
+  { id: 'legend1', group: 2, name: 'Legendary', desc: 'Win a legendary gun: beat a Behemoth in hard mode', stat: 'legends', need: 1, renown: 2000 },
   { id: 'legend10', group: 2, name: 'Hall of Legends', desc: 'Win 10 legendary guns', stat: 'legends', need: 10, renown: 6000 },
-  { id: 'events10', group: 1, name: 'Eventful', desc: 'Meet 10 level goals or see out their set pieces', stat: 'events', need: 10, renown: 1000 },
-  { id: 'events50', group: 1, name: 'Seen It All', desc: 'Meet 50 level goals or see out their set pieces', stat: 'events', need: 50, renown: 3000 },
+  { id: 'events10', group: 1, name: 'Eventful', desc: 'Clear 10 levels (repeats count)', stat: 'lvClears', need: 10, renown: 1000 },
+  { id: 'events50', group: 1, name: 'Seen It All', desc: 'Clear 75 levels (repeats count)', stat: 'lvClears', need: 75, renown: 3000 },
   { id: 'endless10', group: 1, name: 'No End in Sight', desc: 'Reach stretch 10 in an endless level', stat: 'endlessBest', need: 10, renown: 1500 },
   { id: 'jewel3', group: 3, name: 'Big Hands', desc: 'Find a ring that takes two fingers or more', stat: 'jewelBig', need: 1, renown: 1200 },
-  { id: 'talents30', group: 3, name: 'Old Hobnail\u2019s Best', desc: 'Learn 30 talent ranks', stat: 'trained', need: 30, renown: 2000 },
+  { id: 'talents30', group: 3, name: 'Old Hobnail\u2019s Best', desc: 'Learn 30 things at the Training Yard', stat: 'learned', need: 30, renown: 2000 },
   { id: 'spores250', group: 2, name: 'Spore Tycoon', desc: 'Earn 250,000 spores', stat: 'sporesEarned', need: 250000, renown: 2500 });
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
 // The gun roster (NOTES 168): where a gun left the game, the level gives a plain piece of clothing instead
 // (NOTES 430) guns drop on levels now (gun_drops.js): where one was the prize, an XP ball (its tier)
-{ const by = { 2: 1, 4: 'hattip:bell', 6: 2, 8: 'neck:bowtie', 10: 'face:straw', 12: 'gloves:woolg', 14: 2, 16: 2, 17: 'waist:canteen', 18: 3, 19: 'boots:cowboy' };
-  for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, lv: LV(+n), group: 1, name: `Level ${LV(+n)} Prize`, desc: `Clear level ${LV(+n)}`, stat: 'lvCleared', need: LV(+n) }, typeof r === 'number' ? { xpb: r } : { cos: [r] })); }
+{ const by = { 2: 1, 4: 0, 6: 2, 8: 0, 10: 0, 12: 0, 14: 2, 16: 2, 17: 0, 18: 3, 19: 0 };
+  for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, lv: LV(+n), group: 1, name: `Level ${LV(+n)} Prize`, desc: `Clear level ${LV(+n)}`, stat: 'lvCleared', need: LV(+n), renown: LV(+n) * 50 }, r ? { xpb: r } : {})); }
 // the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
 // Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
 ACHIEVEMENTS.push(
@@ -246,9 +248,10 @@ ACHIEVEMENTS.push(
   { id: 'nm10', group: 1, name: 'Waking Nightmare', desc: 'Clear 10 levels with the Nightmare statue woken', stat: 'nmLvClears', need: 10, renown: 3000 },
   { id: 'nm19', group: 1, name: 'Endless Night', desc: `Clear level ${LV(19)} with its Nightmare statue woken`, stat: 'nmBest', need: LV(19), renown: 5000 });
 { const ODD = { elite25: 2, kills250: 2, champ10: 1, nm1: 2, evo4: 3, rooms100: 2, maps3: 2, boss40: 3 };   // (NOTES 430) an XP ball where the gun was
-  // where the prize gun left the game (NOTES 168), a plain piece of clothing instead
-  const COS = { head100: 'face:specs', air100: 'hattip:star', melee1: 'neck:locket', press10: 'waist:herbs', champ50: 'shoulder:patch', nm5: 'gloves:mittens', kills1000: 'hat:pot', asc6: 'legs:olive', champ150: 'boots:slippers', nm10: 'hattip:flower', maps6: 'neck:scarf', nm19: 'face:clown', dwin5: 'waist:sash' };   // the Poltergeist left too (NOTES 169)
-  for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.xpb = ODD[A.id]; else if (COS[A.id]) A.cos = [COS[A.id]]; } }
+  // (NOTES 481) every challenge gives a piece of clothing, nearly all of them made for it (cosmetics.js `ch`). These few are older pieces
+  const COS = { melee2: 'hat:pot', win_bayou: 'waist:sash', press10: 'waist:herbs', lvgun4: 'hattip:bell', lvgun8: 'neck:bowtie', lvgun10: 'face:straw', lvgun12: 'gloves:woolg', lvgun17: 'waist:canteen', lvgun19: 'boots:cowboy' };
+  for (const sl in COSMETICS) for (const I of COSMETICS[sl]) if (I.ch) COS[I.ch] = sl + ':' + I.id;
+  for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.xpb = ODD[A.id]; if (COS[A.id]) A.cos = [COS[A.id]]; } }
 // (NOTES 451) the Nightmare statues are put away for now, and the challenges that need one with them
 export const STATUES = false;
 if (!STATUES) for (let i = ACHIEVEMENTS.length - 1; i >= 0; i--) if (/^nm\d+$/.test(ACHIEVEMENTS[i].id)) ACHIEVEMENTS.splice(i, 1);
@@ -257,7 +260,7 @@ for (const A of ACHIEVEMENTS) if (A.renown) { A.spores = Math.max(50, Math.round
 // every piece of clothing a mastery level or challenge gives: these never drop (cos_drops.js)
 export const REWARD_COS = new Map();
 for (const M of masteryList()) for (const c of M.cos) REWARD_COS.set(c, `mastery level ${M.n}`);
-for (const A of ACHIEVEMENTS) (A.cos || []).forEach((c) => REWARD_COS.set(c, A.name));
+for (const A of ACHIEVEMENTS) (A.cos || []).forEach((c) => REWARD_COS.set(c, `the challenge ${A.name}: ${A.desc.charAt(0).toLowerCase()}${A.desc.slice(1)}`));
 
 
 const fresh = () => ({ stats: {}, got: {}, claimed: {}, gunXp: {}, skin: 'drifter', look: Object.assign({}, DEFAULT_LOOK), cos: {} });
@@ -307,8 +310,9 @@ const stateOf = (M) => (!M.ok() ? 'locked' : S.claimed[M.key] || !hasReward(M) ?
 function grantReward(R) {
   if (!R) return; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.guns = S.owned.guns || {}; S.owned.cos = S.owned.cos || {};
   for (const g of R.guns || []) S.owned.guns[g] = 1;
-  for (const c of R.cos || []) S.owned.cos[c] = 1;
+  for (const c of R.cos || []) if (!S.owned.cos[c]) { S.owned.cos[c] = 1; cosFresh(c); }
 }
+const cosFresh = (k) => { S.cosN = S.cosN || {}; S.cosN[k] = 1; };   // (NOTES 481) not looked at yet: the wardrobe says New until its page has been seen
 const payClaim = (M) => { S.stats['claim:' + M.key] = 1; const n = M.reward && M.reward.spores; if (n) { S.spores = (S.spores || 0) + n; S.stats.sporesEarned = (S.stats.sporesEarned || 0) + n; } const b = M.reward && M.reward.xpb; if (b) { S.xpb = S.xpb || {}; S.xpb[b] = (S.xpb[b] || 0) + 1; } grantReward(M.reward); };   // a gun it unlocks is yours at once (NOTES 127)
 function recompute() {
   lockedGuns = new Set(); lockedUps = new Set(); lockedBlades = new Set(); earnedSkins = new Set(['drifter']);
@@ -504,6 +508,8 @@ export const Meta = {
     // a save from before rewards had to be claimed keeps everything it had already unlocked
     if (preClaim) { for (const M of MILESTONES) if (M.ok()) S.claimed[M.key] = 1; dirty = true; }
     for (const k of Object.keys(S.claimed)) if (!S.stats['claim:' + k]) { S.stats['claim:' + k] = 1; dirty = true; }
+    this.countLearned(); if (S.chV !== 1) { let n = 0; for (const M of MILESTONES) if (S.claimed[M.key] && M.key.startsWith('a:')) { if (M.ok()) n++; else { delete S.claimed[M.key]; delete S.stats['claim:' + M.key]; } }   // (NOTES 481) a challenge that asks for something else now is to do again
+      if (n) S.notes = (S.notes || []).concat(`Every challenge gives a piece of clothing now, most of them made for it. The ones for the ${n === 1 ? 'challenge' : `${n} challenges`} you have already done are in your wardrobe.`); S.chV = 1; dirty = true; }
     for (const M of MILESTONES) if (S.claimed[M.key] && M.ok()) grantReward(M.reward);   // a reward that was changed after you claimed it (NOTES 168)
     this.check(true);
     recompute();
@@ -617,7 +623,7 @@ export const Meta = {
      return !!(S.owned && S.owned.cos[slot + ':' + I.id]); },
   cosUnlocked(slot, id) { return this.cosOwned(slot, id); },
   // a dropped piece (NOTES 134): yours from now on
-  giveCos(slot, id) { if (practice) return false; const I = cosItem(slot, id); if (!I || this.cosOwned(slot, id)) return false; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.cos = S.owned.cos || {}; S.owned.cos[slot + ':' + I.id] = 1; this.bump('cosFound'); dirty = true; this.save(); return true; },
+  giveCos(slot, id) { if (practice) return false; const I = cosItem(slot, id); if (!I || this.cosOwned(slot, id)) return false; S.owned = S.owned || { guns: {}, cos: {} }; S.owned.cos = S.owned.cos || {}; S.owned.cos[slot + ':' + I.id] = 1; cosFresh(slot + ':' + I.id); this.bump('cosFound'); dirty = true; this.save(); return true; },
   buyCos(slot, id) { const I = cosItem(slot, id), p = this.cosPrice(slot, id); if (this.cosOwned(slot, id) || I.need || !p || !this.spend(p)) return false; S.owned.cos[slot + ':' + I.id] = 1; this.bump('bought'); dirty = true; this.save(); return true; },
   // gold
   gold() { return this.spores(); },   // spores are the only currency now (NOTES 133); 'gold' is just the old name
@@ -726,8 +732,8 @@ export const Meta = {
   setMap(i) { S.map = i; S.mapPick2 = 1; dirty = true; this.save(); },
   setStarter(w) { if (this.starterUnlocked(w)) { S.starter = w; dirty = true; this.save(); } },
   // pieces new to the shop (cosmetics.js NEW_COS) wear a New badge until you have seen their page
-  cosNew(slot, id) { return NEW_COS.has(slot + ':' + id) && !(S.cosSeen && S.cosSeen[slot + ':' + id]); },
-  cosSee(keys) { S.cosSeen = S.cosSeen || {}; let ch = false; for (const k of keys) if (NEW_COS.has(k) && !S.cosSeen[k]) { S.cosSeen[k] = 1; ch = true; } if (ch) { dirty = true; this.save(); } },
+  cosNew(slot, id) { const k = slot + ':' + id; return (NEW_COS.has(k) && !(S.cosSeen && S.cosSeen[k])) || !!(S.cosN && S.cosN[k]); },
+  cosSee(keys) { S.cosSeen = S.cosSeen || {}; let ch = false; for (const k of keys) { if (S.cosN && S.cosN[k]) { delete S.cosN[k]; ch = true; } if (NEW_COS.has(k) && !S.cosSeen[k]) { S.cosSeen[k] = 1; ch = true; } } if (ch) { dirty = true; this.save(); } },
   cosCount() { let n = 0, t = 0; for (const s of SLOTS) if (s !== 'body') for (const I of COSMETICS[s]) { t++; if (this.cosUnlocked(s, I.id)) n++; } return [n, t]; },
   popEvents() { return events.splice(0, events.length); },
   // a machine is running once the rank that brings it has been reached and its reward claimed
@@ -823,10 +829,12 @@ export const Meta = {
   // (NOTES 480) ranks in what matters to an ability (ability_ups.js), bought with the same points; a rank can be taken back
   upRank(cls, key, id) { const V = S.vars && S.vars[cls]; return (V && V.up && V.up[key + ':' + id]) || 0; },
   upSpent(cls) { let n = 0; for (const key in UPS[cls] || {}) for (const U of upsOf(cls, key)) for (let r = Math.min(upMax(U), this.upRank(cls, key, U.id)) - 1; r >= 0; r--) n += upCost(U, r); return n; },
-  raiseUp(cls, key, id) { const U = upOf(cls, key, id), r = this.upRank(cls, key, id); if (!U || r >= upMax(U) || this.cp(cls) < upCost(U, r)) return false; const V = this.varState(cls); V.up = V.up || {}; V.up[key + ':' + id] = r + 1; this.bump('trained'); dirty = true; this.save(); return true; },
+  raiseUp(cls, key, id) { const U = upOf(cls, key, id), r = this.upRank(cls, key, id); if (!U || r >= upMax(U) || this.cp(cls) < upCost(U, r)) return false; const V = this.varState(cls); V.up = V.up || {}; V.up[key + ':' + id] = r + 1; this.countLearned(); dirty = true; this.save(); return true; },
   lowerUp(cls, key, id) { const r = this.upRank(cls, key, id); if (!r) return false; const V = this.varState(cls); if (r > 1) V.up[key + ':' + id] = r - 1; else delete V.up[key + ':' + id]; dirty = true; this.save(); return true; },
+  // (NOTES 481) how many forms, additions and ranks have been learned, all classes together: the challenges ask for the most there has been
+  countLearned() { let n = 0; for (const c in S.vars || {}) n += Object.keys((S.vars[c] && S.vars[c].own) || {}).length + this.upCount(c); this.best('learned', n); },
   upCount(cls) { const V = S.vars && S.vars[cls]; return V && V.up ? Object.values(V.up).reduce((a, r) => a + r, 0) : 0; },
-  learnVar(cls, id) { const f = varOf(cls, id); if (!f || this.varOwned(cls, id) || this.cp(cls) < varCost(cls, id)) return false; const V = this.varState(cls); V.own[id] = 1; if (f.kind === 'var' && !V.pick[f.sl.key]) V.pick[f.sl.key] = id; dirty = true; this.save(); return true; },
+  learnVar(cls, id) { const f = varOf(cls, id); if (!f || this.varOwned(cls, id) || this.cp(cls) < varCost(cls, id)) return false; const V = this.varState(cls); V.own[id] = 1; if (f.kind === 'var' && !V.pick[f.sl.key]) V.pick[f.sl.key] = id; this.countLearned(); dirty = true; this.save(); return true; },
   unlearnVar(cls, id) { const f = varOf(cls, id); if (!f || !this.varOwned(cls, id)) return false; const V = this.varState(cls); delete V.own[id]; if (V.pick[f.sl.key] === id) V.pick[f.sl.key] = ''; dirty = true; this.save(); return true; },
   pickVar(cls, key, id) { const V = this.varState(cls); if (id && !V.own[id]) return false; V.pick[key] = id || ''; dirty = true; this.save(); return true; },
   resetVars(cls) { if (S.vars) delete S.vars[cls]; dirty = true; this.save(); },
