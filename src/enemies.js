@@ -423,7 +423,7 @@ export class Enemy {
     this.moveDir.set(0, 0, 0);
     this.desiredSpeed = this.baseSpeed;
     const held = this.heldT > G.time;   // (NOTES 474) something has hold of it (a bubble, a tray on a belt): whoever that is says where it is, and it does nothing meanwhile
-    if (held) { this.stop(); this.vel.y = 0; this.windup = this.windT = this.prepT = 0; this.leaping = false; this.stuckT = this.lostT = 0; }
+    if (held) { this.stop(); if (this.heldV) { this.vel.x = this.heldV[0]; this.vel.z = this.heldV[1]; } /* (NOTES 482) marched along: it walks while it is moved */ this.vel.y = 0; this.windup = this.windT = this.prepT = 0; this.leaping = false; this.stuckT = this.lostT = 0; }
     else if (this.emerge > 0) {
       this.emerge -= dt;
       // clawing out of the ground: dirt flies while it climbs

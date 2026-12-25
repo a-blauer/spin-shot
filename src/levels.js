@@ -30,7 +30,7 @@ export const LEVEL_LINE = {
   abbey: 'A ruined abbey behind a rusted portcullis.',
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
   pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
-  web: 'Five islands in the dark under the Works, joined by roots. A giant brain hangs over the middle.',
+  web: 'The old roundhouse at the end of the line, at sunrise. Six engines are asleep in it, and the one from the Cinderworks came here in the night.',
   root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
   crown: 'The top of the great oak, under the moon. Half of it is in flower and half is dead, and in the middle stands a tree that was not there before.',
   cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',

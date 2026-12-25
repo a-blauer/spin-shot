@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { bakeAO } from './ao.js';
 // (NOTES 370) each one's hide: how fine its grain is, the light in its veins, how wet it is, (and how strong the light along its edge)
-const HIDE = { mold: [0.0011, [0.45, 0.95, 0.15], 0], hive: [0.0036, [0.75, 0.95, 0.2], 0.5], bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.012, [0, 0, 0], 0.12, 0.3], wither: [0.012, [0, 0, 0], 0.04, 0.3], toad: [0.011, [0, 0, 0], 0.4, 0.3], stag: [0.011, [0, 0, 0], 0.08, 0.25], hart: [0.011, [0, 0, 0], 0.05, 0.25] };
+const HIDE = { mold: [0.0011, [0.45, 0.95, 0.15], 0], bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.012, [0, 0, 0], 0.12, 0.3], wither: [0.012, [0, 0, 0], 0.04, 0.3], toad: [0.011, [0, 0, 0], 0.4, 0.3], stag: [0.011, [0, 0, 0], 0.08, 0.25], hart: [0.011, [0, 0, 0], 0.05, 0.25] };
 
 const CACHE = new Map();
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };

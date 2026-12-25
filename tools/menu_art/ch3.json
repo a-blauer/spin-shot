@@ -1,0 +1,57 @@
+[
+{
+"n": "m_loco",
+"k": "obj",
+"js": "const G=new T.Group(),S=__stprops;SH(G,S.engine(),0,5400,1176);SH(G,S.tender(),0,-6300,1175);return G;"
+},
+{
+"n": "m_wag1",
+"k": "obj",
+"js": "const G=new T.Group(),P=__trprops,Z=1500;SH(G,P.wagonFloor(5300,7000,1),0,0,Z);for(const s of [-1,1]){SH(G,P.curb(7000,s),s*2700,0,Z);BX(G,s*1900,0,900,300,6600,420,0x35332f);}for(const y of [-2300,2300])for(const s of [-1,1])SH(G,__zprops.wheel(700,10),s*2050,y,700,s>0?0:180);for(const e of [-1,1])SH(G,P.endBoard(4200,1000,2+e),0,e*3420,Z);SH(G,P.bigLog(620,3800,2),-1300,200,Z+610,8);SH(G,P.bigLog(560,3500,3),100,-300,Z+560,-6);for(let i=0;i<7;i++)SH(G,P.pumpkin(i%4),1500+420*(i%3),-1900+760*Math.floor(i/2),Z+300,i*50,4.2);return G;"
+},
+{
+"n": "m_wag2",
+"k": "obj",
+"js": "const G=new T.Group(),P=__trprops,Z=1500;SH(G,P.wagonFloor(5300,7000,3),0,0,Z);for(const s of [-1,1]){SH(G,P.curb(7000,s+3),s*2700,0,Z);BX(G,s*1900,0,900,300,6600,420,0x35332f);}for(const y of [-2300,2300])for(const s of [-1,1])SH(G,__zprops.wheel(700,10),s*2050,y,700,s>0?0:180);for(const e of [-1,1])SH(G,P.endBoard(4200,1000,5+e),0,e*3420,Z);SH(G,P.coalHeap(900,600,1),-1200,-1700,Z+440,0,1.5);SH(G,P.barrel(),1300,-1900,Z,20,1.4);SH(G,P.barrel(),1500,-500,Z,70,1.4);SH(G,P.trunk(),-1300,900,Z,24,2.6);SH(G,P.churn(0),500,1300,Z,0,1.8);SH(G,P.churn(1),1300,1700,Z,40,1.8);SH(G,P.appleCrate(1,1),-900,2400,Z,-14,2.6);return G;"
+},
+{
+"n": "m_hat",
+"k": "obj",
+"js": "const G=new T.Group(),L=__lprops,S=__stprops;SH(G,S.bigLamp(),0,900);SH(G,L.suitcase(0),-1700,1300,0,14);SH(G,L.suitcase(1),1900,1500,0,-16);SH(G,L.hatBox(0),-2650,-150,0,24);SH(G,L.hatBox(1),2750,0,0,-22);SH(G,L.hatBox(2),350,2500,0,0,1.1);SH(G,L.teapot(0),1150,-1300,0,196);SH(G,L.umbrella(0),-1050,-1650);SH(G,L.umbrella(1),-150,-250);SH(G,L.umbrella(2),2900,-1900,0,0,0.9);return G;"
+},
+{
+"n": "m_brew",
+"k": "obj",
+"js": "const G=new T.Group(),B=__brewprops;SH(G,B.greatCopper(),0,600,0,180);SH(G,B.kettle(),-2050,-350,0,-20,1.12);SH(G,B.coffeePot(),2100,-150,0,200,1.06);SH(G,B.pint(0),-950,-1750,0,0,0.92);SH(G,B.pint(1),1150,-1700,0,40,0.92);for(let i=0;i<3;i++)SH(G,B.bottle(i),3150+520*(i%2)+260*i,1000-640*i,0,i*40);return G;"
+},
+{
+"n": "m_cask",
+"k": "obj",
+"js": "const G=new T.Group();SH(G,__brewprops.cask(0));return G;"
+},
+{
+"n": "m_iron",
+"k": "obj",
+"js": "const G=new T.Group(),N=__enprops,E=N.EN;SH(G,N.stocks());SH(G,N.frames());for(const e of [-1,1])for(const y of E.wy)SH(G,N.drv(),e*E.wx,y,E.axle,e<0?180:0);SH(G,N.boiler());SH(G,N.cab());SH(G,N.chimney(),0,N.CHIM[0],N.CHIM[1]);SH(G,N.lamps()[0]);SH(G,N.brain(),0,E.dome,E.seat);return G;"
+},
+{
+"n": "m_cup",
+"k": "obj",
+"js": "const G=new T.Group(),C=__cinprops;SH(G,C.cupola());return G;"
+},
+{
+"n": "m_ladle",
+"k": "obj",
+"js": "const G=new T.Group(),C=__cinprops;SH(G,C.bigLadle(1),0,0,200,0,1.6);for(let i=0;i<3;i++)SH(G,C.pigs(i,4),1500+300*i,-900+900*i,0,i*30);SH(G,C.coal(1,900,560,1),-1700,300);return G;"
+},
+{
+"n": "m_round",
+"k": "obj",
+"js": "const G=new T.Group(),P=__rdprops,RD=P.RD,Z=RD.Z,D2=Math.PI/180;for(let i=-1;i<8;i++){const a=i*30,x=Math.cos(a*D2)*RD.W,y=Math.sin(a*D2)*RD.W;SH(G,P.bay((i+4)%4,0.5),x,y,0,a-90);SH(G,P.shedRoof((i+5)%5),x,y,0,a-90);const k=(((i*30)%360)+360)%360;if([0,60,120,180,240,300].includes(k)){const q=Math.floor(k/60),r=RD.W+45;SH(G,P.deadEngine(q%3,q>=3?1:0),Math.cos(a*D2)*r,Math.sin(a*D2)*r,0,a-90,Z);SH(G,P.deadEyes(q%3)[0],Math.cos(a*D2)*r,Math.sin(a*D2)*r,0,a-90,Z);}else SH(G,P.stall(i&1),x,y,0,a-90);}SH(G,P.deck(),0,0,3,28,Z);SH(G,P.kerb(),0,0,0,0,Z);for(let i=0;i<12;i++){const a=i*30,r=RD.T+131;SH(G,P.track((RD.W-RD.T-120)/Z,i%3),Math.cos(a*D2)*r,Math.sin(a*D2)*r,0,a-90,Z);}for(const [a,f] of [[-45,-45],[225,45]]){const r=RD.W+1290;SH(G,P.bay(1,0.2),Math.cos(a*D2)*r,Math.sin(a*D2)*r,0,f);}return G;"
+},
+{
+"n": "beh_hive",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();D.setLevel(__levels().find(q=>q.key==='web').n);D.enter(1);g.godMode=true;D.bossT=1e9;for(let i=0;i<190;i++)__sim(1,{});const R=D.raid;R.run=()=>{};R.entrance=()=>{};R.mv=[];for(const m of R.marks)m.free();R.marks=[];R.go(1);R.away=false;R.near=true;R.stood=1;R.act=2;R.L.lift=1080;R.B.x=R.B.y=0;R.B.a=Math.PI;R.da=0;R.feet.forEach((F,k)=>{[F.x,F.y]=R.home(k);F.z=F.p=F.roll=0;});R.begin1('m_roar',0,[]);for(let i=0;i<55;i++){g.player.health=g.player.maxHealth;__sim(1,{});}const G=new T.Group(),w=R.w(0,0,0);G.position.set(-w.x,-w.y,-w.z);R.root.updateMatrixWorld(true);for(const Q of R.eyes)Q.h.visible=false;R.fire.visible=R.glow.visible=false;R.brain.traverse(o=>{if(o.material===R.glassM)o.visible=false;});const keep=[R.E,...R.legs.flatMap(Q=>[Q.wh,Q.th,Q.sh])];for(const o of keep){o.removeFromParent();G.add(o);}return G;"
+}
+]

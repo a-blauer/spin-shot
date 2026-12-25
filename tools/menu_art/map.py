@@ -3,7 +3,7 @@ import sys; sys.path.insert(0, '/home/claude/dmh-web/tools/menu_art'); from kit 
 OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(7)
 T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
 # (NOTES 455) a row to a chapter, from the front of the board to the back, and the Behemoth at the end of each
-XS = [1.6, 4.7, 7.8, 10.9, 14.15]; YS = [1.3, 2.98, 4.62, 6.22, 7.78]; JX = [0, .1, -.05, .1, 0, .15, .2, .25, .3, .25, 0, 0, .05, 0, 0, .1, .25, .3, .35, .25, 0, 0, 0, .05, 0]; JY = [-.12, .08, -.06, .1, 0, 0, -.1, .1, -.04, .06, -.08, .08, -.08, .08, 0, .02, -.1, .06, -.08, .04, -.06, .08, -.06, .06, 0]
+XS = [1.6, 4.7, 7.8, 10.9, 14.15]; YS = [1.3, 2.98, 4.62, 6.22, 7.78]; JX = [0, .1, -.05, .1, 0, .15, .2, .25, .3, .25, 0, -.62, .1, 0, 0, .1, .25, .3, .35, .25, 0, 0, 0, .05, 0]; JY = [-.12, .08, -.06, .1, 0, 0, -.1, .1, -.04, .06, -.08, .16, -.02, .08, 0, .02, -.1, .06, -.08, .04, -.06, .08, -.06, .06, 0]
 L = {r * 5 + k + 1: ((XS[k] if r % 2 == 0 else XS[4 - k]) + JX[r * 5 + k], YS[r] + JY[r * 5 + k]) for r in range(5) for k in range(5)}
 REG = [(1, 5, '#7fae3e', 0), (6, 10, '#4d7f38', 1), (11, 15, '#b08a50', 2), (16, 20, '#8a8478', 3), (21, 25, '#5f6a4c', 4)]
 P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
@@ -43,9 +43,13 @@ S = {1: [('c_ram', .05, .02, 0, .5), ('c_pav', .85, .38, 200, .5), ('c_pavt', -.
      6: [('w_old', .02, .16, 180, 1.55), ('oak1', -.95, .2, 0, .95), ('oak2', 1.0, .3, 0, 1.0), ('mosslog', -.45, -.28, 30, .15), ('fern', .7, -.2, 0, .22)],
      7: [('r_shell1', -1.0, .32, 250, .62), ('r_shell2', .02, .62, 290, .6), ('r_shell3', 1.02, .3, 300, .56), ('r_boath', .55, .72, 200, .42), ('r_stilt', -.52, .78, 280, .62), ('r_lily', -.35, -.12, 0, .05), ('r_boat', .42, -.02, 130, .1), ('r_lily', .62, -.22, 60, .045), ('reeds', -1.05, -.16, 0, .28), ('reeds', 1.12, -.1, 40, .26)],
      8: [('b_tree1', -.72, .42, 300, 1.75), ('b_tree2', .78, .45, 250, 1.6), ('oak2', 1.5, .5, 0, .8), ('fern', -.1, -.24, 0, .22)],
-     9: [('o_oak', 0, .62, 0, 2.05), ('o_skep', -.98, .06, 300, .44), ('o_skep2', .8, -.04, 0, .16), ('o_skep', 1.05, .3, 240, .36)],
+     9: [('o_oak', 0, .62, 0, 1.85), ('o_skep', -.98, .06, 300, .44), ('o_skep2', .8, -.04, 0, .16), ('o_skep', 1.05, .3, 240, .36)],
      10: [('k_floor', .05, .2, 0, 1.6), ('beh_sis', .05, .16, 0, 1.45)],
-     11: [('signalbox', -.75, .3, 0, .75), ('loco', .1, -.02, 90, .48), ('wagon', .85, -.02, 90, .34), ('wagon', 1.35, .0, 90, .34)], 12: [('townhouse1', -.72, .2, 200, .85), ('townhall', 0, .36, 0, 1.15), ('townhouse2', .72, .15, 170, .95), ('market', 0, -.25, 0, .34)], 13: [('brewhouse', -.15, .25, 0, 1.05), ('oast', .75, .3, 0, .9), ('barrel', .5, -.25, 0, .22), ('barrel', .7, -.18, 0, .22), ('cask', .3, -.35, 30, .18)], 14: [('furnace', 0, .2, 0, 1.15), ('stack', -.7, .35, 0, 1.4), ('stack', .75, .4, 0, 1.3), ('wagon', .85, -.25, 90, .3)], 15: [('rootarch', 0, .15, 10, .95), ('giantcap', -.65, .3, 0, .85), ('puffs', .6, -.05, 0, .3), ('toads', -.35, -.2, 0, .3)],
+     11: [('m_loco', .52, .12, 90, .4), ('m_wag1', -.58, .12, 90, .21), ('m_wag2', -1.12, .12, 90, .235)],
+     12: [('m_hat', .0, .2, 0, .98)],
+     13: [('m_brew', -.15, .1, 0, 1.05), ('m_cask', -1.02, .52, 20, .56)],
+     14: [('m_cup', -.42, .42, 0, 1.4), ('m_iron', .5, .12, 38, .54), ('m_ladle', -.6, -.14, 0, .33)],
+     15: [('m_round', 0, .36, 180, .78), ('beh_hive', .0, .2, 166, .84)],
      16: [('adit', 0, .2, 180, .85), ('lifthead', .85, .3, 0, 1.1), ('ore', -.7, -.1, 0, .25)], 17: [('crystal', -.5, .2, 0, .9), ('crystal2', .2, .3, 0, 1.1), ('crystal', .75, .05, 90, .55), ('ore', -.05, -.2, 0, .3), ('crystal2', -.9, -.05, 50, .42)], 18: [('deepgate', 0, .32, 90, 1.05), ('statue', -.9, .05, 90, .85), ('statue', .9, .05, 90, .85)], 19: [('pier', -.65, .3, 0, .8), ('sarco', 0, .1, 90, .3), ('altar', 0, .5, 0, .45), ('skulls', .5, -.15, 0, .26), ('pier', .65, .3, 0, .8), ('candles', -.35, -.2, 0, .2)], 20: [('column', -.8, .3, 0, .85), ('column', .8, .3, 0, .85), ('bell', 0, .12, 0, .7), ('column', 0, .58, 0, .9)],
      21: [('deadpine', -.65, .2, 0, 1.25), ('deadpine2', .1, .4, 0, 1.35), ('giantcap', .6, .1, 0, .75), ('puffs', -.1, -.2, 0, .3), ('deadpine', 1.0, .4, 50, 1.1)], 22: [('tracery', 0, .35, 0, 1.1), ('pier', -.75, .2, 0, .8), ('pier', .75, .2, 0, .65), ('deadtree', 1.1, .1, 0, .75)], 23: [('fountain', .05, .05, 0, .45), ('ironGates', .1, .5, 0, .5), ('deadtree', -.85, .2, 0, .8), ('glasshouse', .95, .35, 90, .62)], 24: [('rootarch', 0, .1, 0, .95), ('toads', -.65, -.05, 0, .45), ('toads', .7, 0, 90, .42), ('giantcap', .1, .5, 0, 1.1)], 25: [('drumtower', -.62, .3, 0, 1.2), ('gateblock', 0, .35, 0, 1.12), ('drumtower', .62, .3, 90, 1.2), ('brazier', -.3, -.2, 0, .25), ('brazier', .3, -.2, 0, .25)]}
 # the floor of the crown, which in the game is ground
@@ -56,6 +60,15 @@ for n, L0 in S.items():
     for nm, dx, dy, rot, h in L0:
         if not have(nm): print('missing', nm); continue
         x, y = P[n][0] + dx, P[n][1] + dy * K; put(nm, (x, y, zat(x, y) - 0.02 + (.49 if nm == 'beh_sis' else 0)), rot, tilt=(-24, 0) if nm == 'beh_keep' else (0, 0), h=h, mat=vmat(0.6, 0.5 if nm in GL else 0.0, True, 1.1, 1.05))
+# the line: from the edge of the board to the Halt, and from the Cinderworks to the roundhouse
+def rails(A, g=.082):
+    sl, rl = cmat('#6c4e34', .9), cmat('#9a9ca0', .5)
+    for a, b in zip(A[:-1], A[1:]):
+        d = b - a; n = max(1, int(round(np.hypot(*d) / .11))); t = math.atan2(d[1], d[0]); q = np.array([-math.sin(t), math.cos(t)])
+        for i in range(n): x, y = a + d * (i + .5) / n; box(x, y, zat(x, y) + .012, .05, g * 2.7, .024, sl, 0, (0, 0, math.degrees(t)))
+        for e in (-1, 1): m = (a + b) / 2 + q * e * g; box(m[0], m[1], (zat(*a) + zat(*b)) / 2 + .034, np.hypot(*d) + .01, .02, .022, rl, 0, (0, 0, math.degrees(t)))
+def bend(*A, n=9): A = [np.array([x, y * K]) for x, y in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return [cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]]
+{ rails(bend((.02, YS[2] + .04), (1.2, YS[2] + .04), (2.4, YS[2] + .04), (3.5, YS[2] + .1))), rails(bend((L[14][0] + .75, L[14][1] - .02), (12.3, YS[2] - .16), (13.3, YS[2] - .1), (L[15][0] - .04, L[15][1] + .1))) }
 # ---- woods, rocks and dead trees between them
 KIND = [(['tree0', 'tree1', 'apple2', 'bush'], (.34, .6), 260), (['oak1', 'oak2', 'tree0', 'tree1', 'fern'], (.42, .82), 330), (['tree1', 'bush', 'rock', 'woodpile'], (.22, .5), 120), (['rock', 'rock2', 'tor', 'deadpine2'], (.3, .85), 200), (['deadpine', 'deadpine2', 'deadtree', 'giantcap', 'puffs'], (.3, 1.05), 260)]
 placed = []
@@ -65,7 +78,7 @@ for k, (names, (a, b), n) in enumerate(KIND):
         if c >= n: break
         x, y = R.uniform(.12, W - .12), R.uniform(.12, H * K - .12); i, j = int(y / (H * K) * (ny - 1)), int(x / W * (nx - 1))
         if wt[k][i, j] < 0.55 or dr[i, j] < (0.27 if k != 1 else 0.36) or wet[i, j] < 1.5: continue
-        ln = min(math.hypot((x - p[0]) / 1.05, (y - p[1] - .15) / 0.8) for p in lvl)
+        ln = min(math.hypot((x - p[0]) / (1.05 if q != 14 else 1.5), (y - p[1] - (.15 if q != 14 else .5)) / (.8 if q != 14 else 1.22)) for q, p in enumerate(lvl))
         if ln < (1.0 if k != 1 else 1.22) or any((x - q[0]) ** 2 + (y - q[1]) ** 2 < (.2 if k != 1 else .15) ** 2 for q in placed): continue
         placed.append((x, y)); c += 1; nm = R.choice(names); h = R.uniform(a, b) * (.42 if nm in ('fern', 'bush', 'puffs', 'rock', 'rock2', 'woodpile') else 1); put(nm, (x, y, zat(x, y) - 0.03), R.uniform(0, 360), h=h, mat=vmat(0.75, 0, True, 1.12, 1.0))
     print('scatter', k, c)
