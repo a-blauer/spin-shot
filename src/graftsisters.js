@@ -299,7 +299,7 @@ export class GraftSisters extends Fight {
   }
 
   // ---------------------------------------------------------------- the fight
-  begin() { const E = this.bossOf('sisters', () => this.si[this.top].heart(), 12.5, { r: 310 * K5, h: 1200 * K5, emerge: 4.6 }); if (!E) return; this.go(PH.rise); this.g.audio.play('S_Phase', 0.9); }
+  begin() { const E = this.bossOf('sisters', () => this.si[this.top].heart(), 10.5, { r: 310 * K5, h: 1200 * K5, emerge: 4.6 }); if (!E) return; this.go(PH.rise); this.g.audio.play('S_Phase', 0.9); }
   // what looked like a tree gets up
   entrance(dt) {
     const t = this.t; if (t < 3 && Math.random() < dt * (6 + 8 * t)) { const k = Math.random() < 0.5 ? 0 : 1; this.shed(k, this.si[k].on('crown', rnd(-60, 60), rnd(0, 50), rnd(-20, 20)), 2, 260, 28); } if (t > 0.3 && t < 3 && Math.random() < dt * 8) this.g.shakeAt(this.g.player.pos, 300);

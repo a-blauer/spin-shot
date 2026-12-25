@@ -23,7 +23,7 @@ import { gnome } from './rules_ch1.js';
 import { animateCharacter } from './character.js';
 
 const { EN, CHIM } = N, { HV } = K, { RD, OPEN, SHUT, SIG, DEAD } = P_, D2R = Math.PI / 180;
-const PH = { rise: 0, fight: 1, dead: 6 }, HIDE = 0.9, WEAK = 1.15, HP = 8.6, ACT2 = 0.7, ACT3 = 0.36, GAP = [0.42, 0.3, 0.2], TEMPO = [1, 1.05, 1.12];
+const PH = { rise: 0, fight: 1, dead: 6 }, HIDE = 0.9, WEAK = 1.15, HP = 6.2, ACT2 = 0.7, ACT3 = 0.36, GAP = [0.42, 0.3, 0.2], TEMPO = [1, 1.05, 1.12];
 const Z = RD.Z, IN0 = RD.W + 1750 + 4250 * Z;        // where its middle is when all there is to see of it is two lights in the dark
 const RAILZ = -21, DECKZ = -9, PIV = 1150, LIFT = 1080, TILT = -0.14, HALF = 1420, NOSE = 4300, TAIL = -4360;
 const FOOT = [[1820, 2560], [2340, 60], [2120, -3050]], WALK = 1500;   // where the feet stand from its middle, the front pair first: out to the side, ahead. WALK: how far from the middle of the yard it goes
