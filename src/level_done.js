@@ -5,6 +5,8 @@ import { jewelPic, jewelName, jewelPower, jewelLines, JEWEL, TIERS } from './jew
 import { injectJewelCss, jewelBadge } from './jeweler_ui.js';
 import { cosItem } from './cosmetics.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
+import { RARITY_HEX } from './data.js';
+import { gunRar } from './loot.js';
 import { levels, levelOf } from './levels.js';
 import { MODS, itemPic, XPB } from './mods.js';
 import { modArt } from './mod_art.js';
@@ -94,7 +96,7 @@ function build(game) {
   h += '</div></div>';
   // what was found, a card each, all in one run of them (NOTES 477: they were in groups, one under the other, and most of it was out of sight). The best first
   const C = [], N = [], card = (cls, pic, name, sub, st = '') => C.push(`<div class="gc ${cls}"${st}>${pic}<b>${name}</b><small>${sub}</small></div>`), im = (src) => (src ? `<img src="${src}" alt="">` : '');
-  for (const n of P.gunsRun || []) { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } card('gn', im(img), escH(n), 'New gun'); }
+  for (const n of P.gunsRun || []) { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } const r = gunRar(n); card('gn', im(img), escH(n), r === 'Common' ? 'New gun' : `New ${r} gun`, r === 'Common' ? '' : ` style="--rc:${RARITY_HEX[r]}"`); }
   for (const k of P.cosRun || []) { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } card('cl', im(img), escH(I.name || id), SLOT_NAME[sl] || ''); }   // (NOTES 422) shown on your own gnome
   if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`); }
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');

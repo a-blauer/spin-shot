@@ -161,7 +161,7 @@ export const RECYCLE = 40;
 // slots on a gun, by its own level: two to start, one more at gun levels 8, 16 and 24 (five at most, NOTES 149). How many
 // a gun can have depends on its rarity (NOTES 164): a Common gun three, an Uncommon four, Rare and up five.
 export const SLOT_AT = [1, 1, 8, 16, 24];
-export const slotCap = (rarity) => (rarity === 'Common' ? 3 : rarity === 'Uncommon' ? 4 : 5);
+export const slotCap = () => 5;   // (NOTES 479) every gun, whatever its rarity
 export const modSlots = (gunLv, rarity) => Math.min(slotCap(rarity), SLOT_AT.filter((n) => gunLv >= n).length);
 // what one mod at a rank adds, as [stat, amount], and how it reads
 export const modStat = (id, lv) => { const M = modOf(id); return M ? [M.stat, (M.base || 0) + M.per * lv] : null; };

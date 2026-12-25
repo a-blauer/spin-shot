@@ -5,13 +5,15 @@ import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
 import { modOf, XPB } from './mods.js';
+import { DATA, RARITY_HEX } from './data.js';
 import { JEWEL, TIERS, jewelLines, jewelPower, jewelName, jewelPic, jewelCell } from './jewels.js';
 import { injectJewelCss } from './jeweler_ui.js';
 
 // what each kind looks like and what its card says
 export const LOOT_HUE = { mod: '#8affc1', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff', gun: '#ffcf4a' };
 const PIC = { mod: (L) => `ui/mods/${L.id}.webp`, jewel: () => 'ui/jewels.webp', bind: () => 'ui/items/binding.webp', shard: () => 'ui/items/shard.webp', xp: (L) => `ui/items/xp${L.id}.webp` };
-export const lootHue = (L) => (L.kind === 'xp' ? XPB[L.id].hue : L.kind === 'jewel' ? TIERS[JEWEL[L.it.b].t].hex : LOOT_HUE[L.kind]);
+export const gunRar = (name) => (DATA.weapons.find((w) => w.name === name) || {}).rarity || 'Common', aGun = (r) => (r === 'Common' ? 'A gun' : `${/^[EU]/.test(r) ? 'An' : 'A'} ${r} gun`);   // (NOTES 479)
+export const lootHue = (L) => (L.kind === 'xp' ? XPB[L.id].hue : L.kind === 'gun' && gunRar(L.id) !== 'Common' ? RARITY_HEX[gunRar(L.id)] : L.kind === 'jewel' ? TIERS[JEWEL[L.it.b].t].hex : LOOT_HUE[L.kind]);
 export const lootPic = (L) => (PIC[L.kind] ? PIC[L.kind](L) : clothesPic());
 
 // clothing has no picture file: a hat on a hanger in a soft pink disc, drawn once
@@ -56,7 +58,7 @@ export function grantLoot(P, L) {
     else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
   } else if (L.kind === 'gun') {   // (NOTES 430) a new gun, yours for good
     const G = P.game; let img = ''; try { img = G.gunThumb ? G.gunThumb(L.id) : ''; } catch (e) { /* no picture */ }
-    if (!Meta.giveGun(L.id)) return; (P.gunsRun = P.gunsRun || []).push(L.id); pop(L, L.name, 'New gun! It is yours to keep. Pick it in your loadout.', img, true); P.play('S_LevelUp', 0.8, 1); P.play('S_Upgrade', 0.7, 0.8);
+    if (!Meta.giveGun(L.id)) return; (P.gunsRun = P.gunsRun || []).push(L.id); pop(L, L.name, `New ${gunRar(L.id) === 'Common' ? '' : gunRar(L.id) + ' '}gun! It is yours to keep. Pick it in your loadout.`, img, true); P.play('S_LevelUp', 0.8, 1); P.play('S_Upgrade', 0.7, 0.8);
     if (G && G.fx) G.fx.glowAt(P.pos.clone().add(new THREE.Vector3(0, 60, 0)), [1, 0.8, 0.3], 620, 0.5);
   } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Level a hybrid mod with it at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
   else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun at the Mutation Bench or a class at the Training Yard.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);

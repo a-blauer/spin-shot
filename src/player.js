@@ -14,7 +14,7 @@ import { jewelChance, rollJewel, jewelName, levelJewels, JEWEL_CAP, JEWEL_REST }
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
-import { grantLoot } from './loot.js';
+import { grantLoot, gunRar, aGun } from './loot.js';
 import { IMBUE } from './spells.js';
 import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
@@ -3096,7 +3096,7 @@ this.blastJump(to, s);
     // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level
     if (D && D.level && (this.gunN || 0) < GUN_CAP && roll(gunChance(E))) {
       const pend = (this.gunPend = this.gunPend || new Set()), L = gunsLeft(pend);
-      if (L.length) { const name = L.includes(this.gunNext) ? this.gunNext : L[Math.floor(Math.random() * L.length)]; pend.add(name); this.gunN = (this.gunN || 0) + 1; drop({ kind: 'gun', id: name, name }); this.play('S_LevelUp', 0.55, 0.8); this.game.hud.toast('A gun dropped!', '#ffcf4a'); }
+      if (L.length) { const name = L.includes(this.gunNext) ? this.gunNext : L[Math.floor(Math.random() * L.length)]; pend.add(name); this.gunN = (this.gunN || 0) + 1; drop({ kind: 'gun', id: name, name }); this.play('S_LevelUp', 0.55, 0.8); { const r = gunRar(name); this.game.hud.toast(`${aGun(r)} dropped!`, r === 'Common' ? '#ffcf4a' : RARITY_HEX[r]); } }
     }
     // clothes (NOTES 134): a rare drop, from the pieces any level gives and this level's own; never two of one piece lying about
     if (D && D.level && roll(cosChance(E))) {

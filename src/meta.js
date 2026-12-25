@@ -7,7 +7,7 @@
 //   * per-gun XP that unlocks permanent traits for that gun.
 // A reward is EARNED when its goal is met and UNLOCKED when the player claims it on the Progress screen.
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
-import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT } from './data.js';
+import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT, gunMl } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
 import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelPower, jewelSale, rankOf as jewelTierOf, jewelStock, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
 import { fingerPlan, earPlan, spotFits } from './jewels3d.js';
@@ -275,7 +275,7 @@ const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 const PART_GROUPS = { Holster: ['Holster Loader'], Draw: ['Quick Draw'], Pin: ['Pinning Bolt', 'Hollow Charge'], Affliction: ['Lingering', 'Heat Sink', 'Contagion'], Mark: ['Death Mark', 'Echo Chamber'], Bind: ['Tether', 'Undertow'] };
 export function rewardText(A) {
   const out = [];
-  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.xpb) out.push(XPB[A.xpb].name); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.skins) for (const k of A.skins) out.push(`${skinOf(k).name} gun skin`); if (A.spores) out.push(`${A.spores.toLocaleString()} spores`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
+  if (OLD_GONE) { if (A.guns) out.push(...A.guns); if (A.xpb) out.push(XPB[A.xpb].name); if (A.cos) for (const c of A.cos) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((i) => i.id === id); if (I) out.push(I.name); } if (A.rar) out.unshift(`${A.rar} guns can drop`); if (A.skins) for (const k of A.skins) out.push(`${skinOf(k).name} gun skin`); if (A.spores) out.push(`${A.spores.toLocaleString()} spores`); return out.join(', '); }   // the level game: guns, clothes and renown only (NOTES 127)
   if (A.starter) out.push(`${A.starter} as a starting gun`);
   if (A.machine) out.push(`Machine: ${MACHINE_NAMES[A.machine]}`);
   if (A.parts) { const L = A.parts.flatMap((n) => PART_GROUPS[n] || [n]); out.push(`New part${L.length > 1 ? 's' : ''}: ${L.join(', ')}`); }
@@ -291,7 +291,7 @@ export function rewardText(A) {
 // Every goal in one list: { key, ok(), banner, label, how, reward }. `how` is the plain-words condition, used wherever
 // a locked thing has to say what unlocks it; `label` is what the end-of-run card calls it when it carries no reward.
 const MILESTONES = [];
-for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Take ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { cos: M.cos, skins: M.skins } });
+for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Take ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { rar: M.rar, cos: M.cos, skins: M.skins } });
 // (class gear is no longer earned by class levels: Old Hobnail teaches it at the Training Yard. Saves that earned it keep it.)
 for (const A of ACHIEVEMENTS) MILESTONES.push({ key: 'a:' + A.id, ok: () => val(A.stat) >= A.need, banner: `CHALLENGE: ${A.name.toUpperCase()}`, title: A.name, how: A.desc, reward: A });
 for (const m of WORLD) {
@@ -328,10 +328,11 @@ export const GOLD_RATES = { room: 12, round: 8, boss: 40, finalBoss: 150, win: 2
 export const GUN_PRICE = { Common: 300, Uncommon: 600, Rare: 1100, Epic: 1800, Legendary: 2800 };
 // the Forge: guns cost ascension points. A gun ascends when it carries a won Descent (once per difficulty), and its
 // n-th ascension pays n points: 1, then 2, then 3. The starting guns are everyone's.
-export const AP_COST = { Standard: 2, Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
+export const AP_COST = { Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
 export { GUNS_OUT };   // out of the game (data.js, NOTES 168)
 export const shopGuns = () => DATA.weapons.filter((w) => !w.cash && !GUNS_OUT.has(w.name));
 export const FREE_GUN = 'Copperhead';
+export const gunOpen = (W) => unlockAll || gunMl(W) <= val('masteryLv');   // (NOTES 479) has your mastery level come far enough for it to turn up?
 // cosmetics: the gnome's own face and colouring are free to change; what they wear is bought, earned, or in the starter kit
 export const BODY_SLOTS = ['body', 'hair', 'haircol', 'tone', 'nose', 'blush', 'beard', 'stache', 'hatcol', 'hatpat'];
 export const STARTER_COS = { hat: ['gnome', 'stocking'], hattip: ['none', 'pompom'], outfit: ['drifter'], legs: ['denim'], boots: ['work'], gloves: ['bare'], neck: ['none'], shoulder: ['none'], waist: ['belt'], face: ['none'], back: ['none'] };
@@ -473,7 +474,7 @@ export const Meta = {
     if (S.apV !== 1) {
       let n = 0; for (const k in (S.asc || {})) { const a = this.asc(k); n += (a * (a + 1)) / 2; }
       n += Math.floor((S.frags | 0) / 8); S.ap = (S.ap | 0) + n; delete S.frags;
-      if ((S.stats.runs || 0) > 0 || Object.keys(S.owned.guns).length) for (const w of DATA.weapons) if (w.rarity === 'Common' && !w.cash) S.owned.guns[w.name] = 1;
+      if ((S.stats.runs || 0) > 0 || Object.keys(S.owned.guns).length) for (const w of STARTER_GUNS) S.owned.guns[w] = 1;
       S.apV = 1; dirty = true;
     }
     const st = S.stats;

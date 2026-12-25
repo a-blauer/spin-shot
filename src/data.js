@@ -1,11 +1,14 @@
 // Game tables and the formulas that drive them (port of DMHData).
 import content from './content.json';
+import { RAR_ML, RAR_ORDER, GUN_RAR, RAR_INK } from './rarity.js';
+export { RAR_ML, RAR_ORDER, RAR_INK };
 
 export const DATA = content;
 // The gun roster (NOTES 168): these are out of the game. They keep their place in the list (saves and the net protocol
-// name guns by their index) but are never offered, owned or shown. Guns have no rarity: every gun is Standard.
+// name guns by their index) but are never offered, owned or shown.
 export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Lawman AR', 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist']);
-for (const w of DATA.weapons) { w.rarity = 'Standard'; w.out = GUNS_OUT.has(w.name); }
+for (const w of DATA.weapons) { w.rarity = 'Common'; w.out = GUNS_OUT.has(w.name); for (const r in GUN_RAR) if (GUN_RAR[r][w.name]) { w.rarity = r; w.dmg = Math.round(w.dmg * GUN_RAR[r][w.name] * 10) / 10; } }
+export const gunMl = (W) => (W && !W.legend && RAR_ML[W.rarity]) || 0;   // the mastery level it takes for this gun to turn up
 // (NOTES 303) a legendary gun is a gun of its own: 'Legendary Copperhead' beside the Copperhead, with its own level, mods
 // and keystone. Every one is added here, always in the same order, so the list's indexes (saves, the net protocol) agree
 // between players whatever they own. `legendOf` names the gun it is built from: its model, its feel and its special.
@@ -14,7 +17,7 @@ export const LEGEND_BASES = ['Copperhead', 'Saloon Six', 'Sidewinders', 'Quarter
   'Long Rider', "Dragon's Breath", 'Triple Crown', 'Surveyor', 'Mammoth', 'Chatterbox', 'Blunderbuss', 'Doorknocker', 'Carpenter', 'Windfall', 'Thumper'];   // (NOTES 431)
 export const legendName = (base) => 'Legendary ' + base;
 export const gunKey = (W) => (W && (W.legendOf || W.name)) || '';   // the gun a gun is built from (a legendary's plain gun, or itself)
-for (const b of LEGEND_BASES) { const w = DATA.weapons.find((q) => q.name === b); if (!w || DATA.weapons.some((q) => q.name === legendName(b))) continue; const L = JSON.parse(JSON.stringify(w)); L.name = legendName(b); L.legendOf = b; L.legend = true; DATA.weapons.push(L); }
+for (const b of LEGEND_BASES) { const w = DATA.weapons.find((q) => q.name === b); if (!w || DATA.weapons.some((q) => q.name === legendName(b))) continue; const L = JSON.parse(JSON.stringify(w)); L.name = legendName(b); L.legendOf = b; L.legend = true; L.rarity = 'Legendary'; DATA.weapons.push(L); }
 // buffs retired for doing the same job as another one. They keep their slot (saves and the net protocol index
 // upgrades by position) but are never offered again.
 const CUT = new Set(["Twin Mount", "Remote Detonator", "Coin Purse", "Paymaster", "Tax Collector", "Trade License", "Tyrant's Purse", "Master Key", "Surgeon's Kit", "Vampire Fang", "Trophy Rack", "Titan's Belt", "Hard Hat", "Second Skin", "Iron Lung", "Barrier Coil", "Close Quarters", "Sharpshooter's Creed", "Hot Streak", "High Ground", "Featherfall", "Wind Chime", "Cowboy Spurs", "Dash Blades", "Fuel Cell", "Wind Walker", "Tailwind Ribbon", "Rattlesnake Skin", "Momentum Core", "Vulture's Due", "Bounty Poster", "Wisp Jar", "Brass Knuckles", "Reaper's Whetstone", "Warlord's Banner", "Lead Weight", "Fencer's Glove", "Wide Swing", "Iron Curtain", "Powder Charge", "Reel Spring", "Grapple Shock", "Eagle Eye", "Haymaker", "Deep Pockets", "Tri-Tip", "Hex Bullets", "Sticky Dynamite", "Chain Reaction", "Avalanche", "Loose Wire", "Air Supremacy", "Hermes' Wings", "Massacre", "Cursed Coin", "Death Warrant", "Apex Predator", "Predator", "Opportunist", "Spotter's Scope", "Thick Skull", "Tool Belt", "Iron Gut", "Gun Belt", "Dead Aim", "Light Pack", "Knuckle Wraps", "Vanguard", "Split Rounds", "Overflow Rounds", "Hangman's Mask", "Overwatch", "Bigger Boom", "Spring Heels", "Thunderclap Boots", "Mantle Spikes", "Colossus"]);
@@ -38,7 +41,7 @@ for (const u of DATA.upgrades) {
   else u.suit = 'Iron';
 }
 export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Cursed'];
-export const RARITY_HEX = { Standard: '#f2e8d5', Common: '#d8d8d8', Uncommon: '#5bd65b', Rare: '#4aa3ff', Epic: '#b565f0', Legendary: '#ffb22e', Cursed: '#ff3b3b' };
+export const RARITY_HEX = { Common: '#f2e8d5', Uncommon: '#9fd45c', Rare: '#62b8e0', Epic: '#ff7a4a', Legendary: '#ffc23a', Cursed: '#ff3b3b' };
 export const rarityIndex = (r) => RARITIES.indexOf(r);
 
 export const STATS = ['None', 'MaxHealth', 'HealthRegen', 'Armor', 'MoveSpeed', 'JumpPower', 'ExtraJumps', 'DashCharges', 'DashCooldown', 'GrappleCooldown',

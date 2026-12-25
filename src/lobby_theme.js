@@ -24,9 +24,10 @@ const CSS = `
 #lobby.uk-cab .lbgun .gnew { position: absolute; right: 7px; top: 9px; padding: 1px 9px; border-radius: 9px; background: #ffcf4a; color: #2a1a0a; font: 900 13px "Nunito", sans-serif; font-style: normal; }
 #lobby.uk-cab .lbgun:hover { background: linear-gradient(180deg, rgba(122,92,58,.45), rgba(38,48,24,.5)); }
 #lobby.uk-cab .lbsp { margin: 6px 0 0; font: 600 14px "Nunito", sans-serif; color: #c8bc98; } #lobby.uk-cab .lbsp b { color: #c89cff; }   /* (NOTES 305) */
-#lobby.uk-cab .lbgun.leg { background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 3px 0 #ffcd5a, 0 0 12px rgba(255,190,70,.35); } #lobby.uk-cab .lbgun.leg b { color: #ffd76a; }   /* (NOTES 303) */
+#lobby.uk-cab .lbgun.leg { background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 3px 0 #ffcd5a, 0 0 12px rgba(255,190,70,.35); } #lobby.uk-cab .lbgun.leg b { color: #ffd76a; }
 #lobby.uk-cab .lbgun.in { border-color: #9fd060; background: linear-gradient(180deg, rgba(222,204,158,.32), rgba(26,18,10,.3)); }
 #lobby.uk-cab .lbgun img { width: 112px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+#lobby.uk-cab .lbgun .rrw, #lobby.uk-cab .lbslot .rrw { font-style: normal; font-weight: 800; color: var(--rc); }   /* (NOTES 479) how rare a gun is */
 #lobby.uk-cab .lbgun b { font: 700 15.5px "Nunito", sans-serif; color: #f4e7c8; white-space: nowrap; }
 #lobby.uk-cab .lbgun span { font-size: 12.5px; color: #c8c098; white-space: nowrap; }
 #lobby.uk-cab .lbgun u { text-decoration: none; position: absolute; top: 6px; right: 8px; font: 800 11.5px "Nunito", sans-serif; color: #e8d070; }
