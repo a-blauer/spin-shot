@@ -214,14 +214,16 @@ function cprofG(P, t) {
 // gun coordinates (x fwd, y right, z up) to the viewmodel's (right, up, back), wound to face out, normals smoothed
 export function sculptGeo(key, build) {
   let g = sculptCache.get(key); if (g) return g;
-  const { pos, idx, check, shade } = build(), v = new Float32Array(pos.length);
+  const { pos, idx, check, shade, nor, done } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i + 1]; v[i + 1] = pos[i + 2]; v[i + 2] = -pos[i]; }
   g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals();
   // face out: a vertex's smoothed normal at the middle should point away from the centre line
   const [mi, o] = check(), ov = [o[1], o[2], -o[0]], nrm = g.attributes.normal;
   const d = nrm.getX(mi) * ov[0] + nrm.getY(mi) * ov[1] + nrm.getZ(mi) * ov[2];
   if (d < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
+  if (nor) { const a = g.attributes.normal.array; for (let i = 0; i < a.length; i += 3) { a[i] = nor[i + 1]; a[i + 1] = nor[i + 2]; a[i + 2] = -nor[i]; } }   // its maker knows the surface better than its faces do
   if (shade) g.setAttribute('aAO', new THREE.BufferAttribute(shade(g.attributes.normal.array, v.length / 3), 1));
+  if (done) done(g);
   if (/^g(rip|cap)/.test(key)) g.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(v.length / 3).fill(2), 1));   // a grip's grain runs down it, not along the gun
   g.userData.sculpt = key; sculptCache.set(key, g); return g;
 }

@@ -4225,3 +4225,12 @@ The user: the Keepbreaker is too large and the map too small for him; the Sister
 - Health up, since nobody has to look after the horde any more: Keepbreaker and Sisters 10.5 to 12.5, Hive Mind 6.2 to 8.6. With the bot the fights last about six tenths of what they did (Keepbreaker 289 s, Sisters 428 s, Hive Mind 341 s before its health went up). Hurt a minute, a bot that knows every mark: 85, 236, 255 (it was 239, 216, 250); one that only follows the arrow is hurt 401 a minute by the Keepbreaker.
 - Cracks in the floor (`fx.quake`) are laid over it as a shade; cut out in black they looked like a scribble.
 - **`tests/undef.mjs SRC`**: names that nothing declares, which esbuild does not tell (it found the one bug of this round and a dead function). Run it before every release.
+
+## 486. Hands with fingers, gloves and boots made again; five pieces taken out (2026-12-25, a helper's work, batch 1 of 3)
+The user, with a picture of the gloves page: the hands are "like a solid piece", all gloves look bad because they cover the blob, remove boxing gloves, brass knuckles, mittens, the snail shell and the ghillie cloak, no eyeball on the open side of the eyepatch and the loupe, boots poorly modelled, the Banner of the Old Hold half hidden behind the hat.
+- **Hands** (`hands.js`): made from finger bones and pads as one skin, four folded fingers with creases and knuckles, a thumb across them, a wrist. `handMesh(parts, key)` is the only maker, for the body, the guns, melee and casts. `userData.hand` holds what gloves and rings need to sit on it.
+- **Gloves** (`gloves.js`): one entry a glove in `GLOVES` (`paint`, `bits`, `cuff`, `over`, `metal`); it shows everywhere. Stiff pieces on casting hands need `fix(p, fn)`, or they stretch when the fingers bend. First-person sleeves and cuffs are merged by `armFlat` (viewmodel.js).
+- **Boots** (`boots.js`): one entry a pair in `BOOTS`, built on a last (`LASTS`: round, point, foot). `LOW`: the shoes the trouser leg falls over.
+- `nets.js` (`Net`): the small sewing kit for clothes: patches, cords, domes, blocks, stitches (`dash`, since small blocks cost far more triangles).
+- **Taken out**: `GONE_COS` in `cosmetics.js` (slot, id, name, replacement, refund); `meta.js` tells the owner once, swaps, refunds, and cleans the save. In their place: Studded Bracers (Brawler) and the Scout's Coat (Sniper).
+- The wardrobe's gloves page stands a little further back and shortens a long beard. A tall back piece sets `R.backTop`, and the Back page frames it. Test hook `__wardSheet(list, cols, w, h)`.

@@ -9,7 +9,7 @@ import { toonMaterial } from './render.js';
 
 export const townLook = (o) => { const L = Object.assign({}, DEFAULT_LOOK, o); for (const k of Object.keys(o)) if (COSMETICS[k] && !COSMETICS[k].some((I) => I.id === o[k])) L[k] = DEFAULT_LOOK[k]; return L; };
 export const GNOME_LOOK = {
-  trainer: townLook({ hat: 'flatcap', hatcol: 'red', outfit: 'singlet', beard: 'short', stache: 'walrus', haircol: 'grey', nose: 'bulb', tone: 't5', gloves: 'knuckles' }),
+  trainer: townLook({ hat: 'flatcap', hatcol: 'red', outfit: 'singlet', beard: 'short', stache: 'walrus', haircol: 'grey', nose: 'bulb', tone: 't5', gloves: 'bracers' }),
   forge: townLook({ hat: 'cap', hatcol: 'navy', outfit: 'apron', beard: 'forked', haircol: 'snow', nose: 'bulb', tone: 't4', face: 'pipe' }),
   lectern: townLook({ hat: 'wizard', hatcol: 'plum', hattip: 'star', outfit: 'duster', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'snow', nose: 'pointed', tone: 't2', blush: 'rosy' }),
 };

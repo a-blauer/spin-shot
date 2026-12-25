@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { handMesh, handKey, handVec } from './hands.js';
 
 const { nrm } = handVec, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const FAN = [0.16, 0.035, -0.095, -0.25], SPLAY = [0.54, 0.17, -0.2, -0.58], K0 = [[-0.25, 4.35, 0.1], [-0.6, 1.5, 0.45], [-0.5, -1.45, 0.15], [0, -4.2, -0.9]], LEN = [[3.6, 2.3, 1.9, 1.72], [3.75, 2.4, 2.0, 1.8], [3.55, 2.3, 1.9, 1.72], [2.9, 1.95, 1.75, 1.52]], NM = ['index', 'middle', 'ring', 'pinky'];
+const FAN = [0.16, 0.035, -0.095, -0.25], SPLAY = [0.54, 0.17, -0.2, -0.58], K0 = [[-0.25, 4.35, 0.1], [-0.6, 1.5, 0.45], [-0.5, -1.45, 0.15], [0, -4.2, -0.9]], LEN = [[3.6, 2.3, 1.9, 1.56], [3.75, 2.4, 2.0, 1.64], [3.55, 2.3, 1.9, 1.56], [2.9, 1.95, 1.75, 1.4]], NM = ['index', 'middle', 'ring', 'pinky'];
 // (NOTES 427) SPLAY: the hand is modelled with its fingers this far apart, so each is a finger of its own right down to the
 // knuckle, and a pose brings them together (FAN is how they lie at ease). Modelled close together they ran into one another
 // half way up, and spreading them pulled that skin out into a web.
@@ -63,7 +63,7 @@ export class JointHand {
     mesh.updateMatrix(); const src = mesh.geometry, geo = new THREE.BufferGeometry(), n = src.attributes.position.count, P0 = new Float32Array(n * 3), N0 = new Float32Array(n * 3), v = V3(), nm = new THREE.Matrix3().getNormalMatrix(mesh.matrix);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(src.attributes.position, i).applyMatrix4(mesh.matrix); P0[i * 3] = v.x; P0[i * 3 + 1] = v.y; P0[i * 3 + 2] = v.z; v.fromBufferAttribute(src.attributes.normal, i).applyMatrix3(nm).normalize(); N0[i * 3] = v.x; N0[i * 3 + 1] = v.y; N0[i * 3 + 2] = v.z; }
     let W = src.userData.jw && src.userData.jwM === mesh.matrix.elements.join() ? src.userData.jw : null;
-    if (!W) { W = new Float32Array(n * 9); for (let i = 0; i < n; i++) { const q = weigh(v.set(P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2])), A = q.L[0], B = q.L[1]; W[i * 9] = A ? A.j + 1 : 0; if (A) W.set(A.w, i * 9 + 1); W[i * 9 + 4] = B ? B.j + 1 + B.u * 0.999 * 0.5 : 0; if (B) W.set(B.w, i * 9 + 5); W[i * 9 + 8] = q.y; } src.userData.jw = W; src.userData.jwM = mesh.matrix.elements.join(); }
+    if (!W) { W = new Float32Array(n * 9); const on = src.userData.on; for (let i = 0; i < n; i++) { if (on) v.set(on[i * 3], on[i * 3 + 1], on[i * 3 + 2]).applyMatrix4(mesh.matrix); else v.set(P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]); const q = weigh(v), A = q.L[0], B = q.L[1]; W[i * 9] = A ? A.j + 1 : 0; if (A) W.set(A.w, i * 9 + 1); W[i * 9 + 4] = B ? B.j + 1 + B.u * 0.999 * 0.5 : 0; if (B) W.set(B.w, i * 9 + 5); W[i * 9 + 8] = q.y; } src.userData.jw = W; src.userData.jwM = mesh.matrix.elements.join(); }
     for (const k in src.attributes) if (k !== 'position' && k !== 'normal') geo.setAttribute(k, src.attributes[k]); if (src.index) geo.setIndex(src.index);
     geo.setAttribute('position', new THREE.BufferAttribute(P0.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(N0.slice(), 3).setUsage(THREE.DynamicDrawUsage));
     mesh.geometry = geo; mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.scale.set(1, 1, 1); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; this.S.push({ geo, P0, N0, W, n }); this.last = null; return mesh;
@@ -94,19 +94,18 @@ export class JointHand {
     if (i === 4) { rot(Q.o[2], Q.a, A[11] * 1.15); rot(Q.o[1], Q.a, A[11] * 0.8); rot(Q.o[0], Y, A[9]); rot(Q.o[0], Zp, A[10]); } else { const b = A[i * 2 + 1]; rot(Q.o[2], Q.a, b * 0.72); rot(Q.o[1], Q.a, b); rot(Q.o[0], Q.a, A[i * 2]); rot(Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i]); } return out; }
 }
 
-// The whole arm: the hand, and the gnome's own sleeve behind it (dress: puts the glove's extras and the rings on it; sleeve:
+// The whole arm: the hand, and the gnome's own sleeve behind it (wear: the hand's shape -> it in its glove; dress: puts the rings on it; sleeve:
 // builds a forearm along +y from the wrist in a group). S: view units to a hand unit.
 export class CastArm {
-  constructor({ skin, dress, sleeve, mitt = false, S = 0.36 }) {
-    this.S = S; this.mitt = mitt; this.root = new THREE.Group(); this.hand = new JointHand(); const h = this.hand.g; this.root.add(h); h.scale.setScalar(S);
-    const parts = castHandParts(), m = new THREE.Mesh(handMesh(parts, 'cast' + handKey(parts), { mitt, h: 0.41, arm: { w: WRIST, dir: [0, 0, -1], reach: 2.6 } }), skin); h.add(m); if (dress) dress(h, parts);
+  constructor({ wear, dress, sleeve, S = 0.36 }) {
+    this.S = S; this.root = new THREE.Group(); this.hand = new JointHand(); const h = this.hand.g; this.root.add(h); h.scale.setScalar(S);
+    const parts = castHandParts(); for (const q of wear(handMesh(parts, 'cast' + handKey(parts), { h: 0.41, arm: { w: WRIST, dir: [0, 0, -1], reach: 2.6 } }))) h.add(new THREE.Mesh(q.geo, q.mat)); if (dress) dress(h, parts);
     for (const o of [...h.children]) { if (o.isMesh) this.hand.skin(o); }
     this.fore = new THREE.Group(); this.fore.scale.setScalar(S); this.root.add(this.fore); sleeve(this.fore); this.fore.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = false; } });
     this.prop = new THREE.Group(); h.add(this.prop); this.palm = new THREE.Object3D(); this.palm.position.set(0, -2.6, -2.2); h.add(this.palm);
   }
   // P: the middle of the palm; f: the way the fingers point; n: the way the palm faces; A: the finger shape; E: the elbow
   set(P, f, n, A, E) {
-    if (this.mitt) { const a = (A[0] + A[2] + A[4] + A[6]) / 4, b = (A[1] + A[3] + A[5] + A[7]) / 4; A = [a, b, a, b, a, b, a, b, -0.12, A[9], A[10], A[11]]; }   // a mitten's fingers go together
     const y = f.clone().normalize(), z = n.clone().negate().addScaledVector(y, y.dot(n)).normalize(), x = y.clone().cross(z), h = this.hand.g; h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); h.position.copy(P).addScaledVector(y, 4 * this.S);
     const w = h.position.clone().addScaledVector(y, WRIST[2] * this.S), d = E.clone().sub(w).normalize(), back = y.clone().negate();
     { const c = Math.max(-1, Math.min(1, d.dot(back))), a = Math.acos(c), MAXB = 1.15; if (a > MAXB) { const ax = back.clone().cross(d); if (ax.lengthSq() < 1e-6) ax.copy(x); d.copy(back).applyAxisAngle(ax.normalize(), MAXB + (a - MAXB) * 0.25); } }   // a wrist only bends so far: past that the elbow gives

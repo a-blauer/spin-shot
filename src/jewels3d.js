@@ -23,7 +23,7 @@ const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
 // a ring for a finger of radius r whose neighbours are `gap` away: the band is squeezed to sit between them, what is on top keeps its shape
 export function ringGeo(id, r, gap) {
   const key = `${id}|${r.toFixed(2)}|${gap.toFixed(2)}`; if (GEO.has(key)) return GEO.get(key); const R = raw(id), B = JEWEL[id]; if (!R || !B) return null;
-  const s = r / 0.5, big = B.f > 1, sx = big ? gap / 1.43 : Math.min(s, gap * 0.53 / 0.76), top = big ? sx * 1.12 : Math.min(s, Math.max(sx, gap * 0.98)), Y = 0.72;
+  const s = r / 0.5, big = B.f > 1, sx = big ? gap / 1.43 : Math.min(s, Math.max(r * 1.92, gap * 0.53 / 0.76))   /* (NOTES 486) never narrower than the finger in it */, top = big ? sx * 1.12 : Math.min(s, Math.max(sx, gap * 0.98)), Y = 0.72;
   const g = make(R, (v) => { const k = ss(0.6, 0.8, v[1]); v[0] *= big ? sx : sx + (top - sx) * k; v[2] *= s * 0.84 + (top - s * 0.84) * k; v[1] = v[1] <= Y ? v[1] * s : Y * s + (v[1] - Y) * top; }); GEO.set(key, g); return g;
 }
 export function pendantGeo(id, k) { const key = `${id}|p|${k.toFixed(2)}`; if (GEO.has(key)) return GEO.get(key); const R = raw(id); if (!R) return null; const g = make(R, (v) => { v[0] *= k; v[1] = (v[1] + 0.5) * k; v[2] = (v[2] - 0.12) * k * 0.8; }); GEO.set(key, g); return g; }

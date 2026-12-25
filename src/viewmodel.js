@@ -6,7 +6,8 @@ import { toonMaterial, hex, sprite, Atlas, G } from './render.js';
 import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
-import { gripHandParts, cupHandParts, fistParts, clawParts, overHandParts, leftGripParts, stockGrip, partGeo, STD_GRIP, solidHand, handMesh, handKey, fingerBands, ringSpots } from './hands.js';
+import { gripHandParts, cupHandParts, fistParts, clawParts, overHandParts, leftGripParts, stockGrip, STD_GRIP, handMesh, handKey, ringSpots } from './hands.js';
+import { paintHand, gloveBits, gloveOver, gloveMetal } from './gloves.js';
 import { ringGeo, fingerPlan } from './jewels3d.js';
 if (typeof window !== 'undefined') window.__fist = { fistParts, handMesh, handKey };   // tests: look at a hand on its own
 import { Meta } from './meta.js';
@@ -85,9 +86,9 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
     defines: disp ? { DISPLAY: 1 } : {},
     uniforms: { ...INF, uArt: G.art, uLxEye: G.lxEye, uLxEyeDir: G.lxEyeDir, sunDir: vmSun, litTint: G.litTint, shadowTint: G.shadowTint, uColor: { value: color.clone() }, uGlow: { value: glow }, uMetal: { value: metal }, uGunInv: gunInv, uGrain: { value: grain }, uRnd: G.rnd, uOcc: Occ.tex, uOccLo: Occ.lo, uOccInv: Occ.inv, uOccCell: Occ.cell, uOccOn: Occ.on, uCastP: CASTP, uCastC: CASTC, ...(disp || {}) },
     vertexShader: /* glsl */`
-      attribute float aEdge; attribute float aAO; varying float vE; varying float vA;
+      attribute float aEdge; attribute float aAO; attribute vec3 aTint; varying float vE; varying float vA; varying vec3 vTint;
       uniform mat4 uGunInv; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying vec3 vNL;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = (uGunInv * w).xyz; vE = aEdge; vA = 1.0 - aAO; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); vNL = (uGunInv * vec4(vN, 0.0)).xyz;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = (uGunInv * w).xyz; vE = aEdge; vA = 1.0 - aAO; vTint = 1.0 - aTint; vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz); vNL = (uGunInv * vec4(vN, 0.0)).xyz;
         #ifdef DISPLAY
           vL = position; vNL = normal; vW = w.xyz - cameraPosition;
         #endif
@@ -95,7 +96,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
     fragmentShader: /* glsl */`
       precision highp sampler3D;
       ${CAST_GLSL}
-      uniform sampler3D uRnd; uniform sampler3D uOcc; uniform vec3 uOccLo; uniform vec3 uOccInv; uniform float uOccCell; uniform float uOccOn; varying float vE; varying float vA; varying vec3 vNL;
+      uniform sampler3D uRnd; uniform sampler3D uOcc; uniform vec3 uOccLo; uniform vec3 uOccInv; uniform float uOccCell; uniform float uOccOn; varying float vE; varying float vA; varying vec3 vTint; varying vec3 vNL;
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       uniform vec3 uLxEye; uniform vec3 uLxEyeDir; uniform vec4 uArt;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
@@ -122,7 +123,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         vec3 L = normalize(sunDir + vec3(-0.25, 0.55, 0.45));          // the key light is pulled up and toward the shooter so the gun is never a silhouette
         float ndl = dot(n, L);
         float b1 = smoothstep(-0.04, 0.06, ndl), b2 = smoothstep(0.62, 0.7, ndl);
-        vec3 base = uColor, infLight = vec3(0.0); float metal = uMetal;
+        vec3 base = uColor * vTint, infLight = vec3(0.0); float metal = uMetal;   // aTint: (NOTES 486) paint, kept as what is taken from white, so a mesh without it is plain
         if (uInf > 0.001 && uGlow < 0.01) {   // Infection, fixed to the gun so it doesn't swim: round colonies of mould
           vec3 cc = cells(vL * 0.15);         // that grow and multiply with the level, glowing threads running out from them,
           float live = step(cc.z, 0.3 + 0.9 * uInf);   // and their old middles fruiting into tiny caps in the strain's colours
@@ -208,6 +209,21 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
 // Your gnome's arms without their hands, built once per look (NOTES 187): the sleeve group and the wrist group of each
 // arm, to be cloned onto the forearms behind the gun hands.
 let ARMKIT = null;
+// A sleeve or a cuff of it as one mesh with its colours per vertex, and one more for what glows (NOTES 486: the rivets, laces and
+// buckles of a cuff were a draw call each).
+function armFlat(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), B = new Map(), keep = [];
+  g.traverseVisible((m) => {
+    if (!m.isMesh) return; const U = m.material && m.material.uniforms, G0 = m.geometry, P = G0.attributes.position, N = G0.attributes.normal; if (!U || !U.uColor || U.map || m.material.transparent || !N) { keep.push(m); return; }
+    const gl = U.uGlow ? U.uGlow.value : 0, K = U.uColor.value, CA = m.material.vertexColors ? G0.attributes.color : null; if (!B.has(gl)) B.set(gl, { pos: [], nor: [], col: [], idx: [] });
+    const b = B.get(gl), vo = b.pos.length / 3, n = G0.index ? G0.index.count : P.count; M.multiplyMatrices(inv, m.matrixWorld); nm.getNormalMatrix(M); const flip = M.determinant() < 0;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); b.pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.nor.push(v.x, v.y, v.z); b.col.push(K.r * (CA ? CA.getX(i) : 1), K.g * (CA ? CA.getY(i) : 1), K.b * (CA ? CA.getZ(i) : 1)); }
+    for (let i = 0; i < n; i += 3) { const q = [0, 1, 2].map((k) => vo + (G0.index ? G0.index.getX(i + k) : i + k)); b.idx.push(q[0], flip ? q[2] : q[1], flip ? q[1] : q[2]); }
+  });
+  const list = keep.map((m) => { const c = m.clone(false); M.multiplyMatrices(inv, m.matrixWorld).decompose(c.position, c.quaternion, c.scale); return c; });
+  for (const [gl, b] of B) { const geo = new THREE.BufferGeometry(); for (const [k, a] of [['position', b.pos], ['normal', b.nor], ['color', b.col]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); geo.setIndex(b.idx); list.push(new THREE.Mesh(geo, vmClothMat(new THREE.Color(1, 1, 1), gl, true))); }
+  g.clear(); for (const m of list) g.add(m);
+}
 function armKit() {
   const L = Meta.lookStr().split('|^')[0]; if (ARMKIT && ARMKIT.look === L) return ARMKIT.kit;
   let kit = null;
@@ -216,7 +232,8 @@ function armKit() {
     for (const s of ['L', 'R']) RR['hand' + s].removeFromParent();
     const pick = (slot) => (COSMETICS[slot] || []).find((it) => it.id === Meta.look()[slot]) || {}, cloth = new THREE.Color(pick('outfit').style === 'singlet' ? (pick('tone').c != null ? pick('tone').c : 0xe2b48a) : Meta.skin().sleeve);   // what the upper sleeve is made of
     kit = { slL: RR.sleeveL, slR: RR.sleeveR, wrL: RR.wristL, wrR: RR.wristR, aK: RR.sleeveR.scale.y || 1, cloth };
-    for (const k of ['slL', 'slR', 'wrL', 'wrR']) kit[k].removeFromParent();
+    for (const k of ['slL', 'slR', 'wrL', 'wrR']) { kit[k].removeFromParent(); armFlat(kit[k]); }
+    if (ARMKIT && ARMKIT.kit) for (const k of ['slL', 'slR', 'wrL', 'wrR']) ARMKIT.kit[k].traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   } catch (e) { kit = null; }
   ARMKIT = { look: L, kit }; return kit;
 }
@@ -351,15 +368,27 @@ function flashMesh(name, additive) {
   return q;
 }
 
-// What the gloves you wear add to a hand (brass knuckles, hand wraps), and your rings on the fingers they are on: side 0 the
-// right hand, 1 the left (NOTES 187, 410). put(geometry, colour) adds a piece.
-function handGloves(parts, put, GLV) { if (GLV.ml) { for (const [f, t, h, c] of GLV.id === 'runeg' ? [[1.2, 2.9, 0.42, GLV.b], [3.3, 4.4, 0.34, 0x747c88]] : [[1.4, 2.7, 0.4, GLV.b]]) for (const q of fingerBands(parts, f, t, h)) { if (q.bar) continue; const geo = partGeo(q); if (geo) put(geo, Object.assign(hex(c), { metal: 0.8 })); } return; }   /* (NOTES 433) plates over the fingers */
-  if (GLV.style !== 'knuckle' && GLV.style !== 'wrap') return; const kn = GLV.style === 'knuckle';
-  for (const q of fingerBands(parts, kn ? 1.5 : 0.9, kn ? 2.7 : 3.1, kn ? 0.3 : 0.16)) { if (q.bar && !kn) continue; const geo = partGeo(q); if (geo) put(geo, hex(GLV.b)); } }
+// (NOTES 486) A hand in the glove you wear: the sculpted hand in the glove's colours with whatever is sewn, laced or riveted
+// onto it (gloves.js; the gnome's own fists wear the same), in as few meshes as it takes: [{ geo, mat }]
+const gloveOf = () => (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, gloved = new Map();
+function handWear(geo) {
+  const GL = gloveOf(), sk = Meta.skin(); if (GL.a === undefined || !geo.userData.hand) return [{ geo, mat: vmMat(Object.assign(hex(sk.glove), { grain: -1 }), 0) }];
+  const tone = ((COSMETICS.tone || []).find((i) => i.id === Meta.look().tone) || {}).c || 0xe2b48a, key = [geo.userData.sculpt, GL.id, tone].join('|'); if (gloved.has(key)) return gloved.get(key);
+  const paint = paintHand(geo, GL, tone), bits = gloveBits(geo, GL, tone), P = geo.attributes.position, N = geo.attributes.normal, A = geo.attributes.aAO, white = () => new THREE.Color(1, 1, 1), out = [];
+  // a glove's pieces come in the hand's own coordinates (x, y, z); a sculpted mesh has them as (y, z, -x), which turns a face over
+  const join = (L, base) => { const n = L.reduce((q, B) => q + B.pos.length / 3, base ? P.count : 0), p = new Float32Array(n * 3), q = new Float32Array(n * 3), t = new Float32Array(n * 3), e = new Float32Array(n * 3), o = new Float32Array(n), I = base ? Array.from(geo.index.array) : []; let k = 0;
+    if (base) { p.set(P.array); e.set(P.array); q.set(N.array); o.set(A.array); for (let i = 0; i < P.count * 3; i++) t[i] = 1 - paint[i]; k = P.count; }
+    for (const B of L) { for (let i = 0; i < B.pos.length; i += 3) { const j = k * 3 + i; p[j] = B.pos[i + 1]; p[j + 1] = B.pos[i + 2]; p[j + 2] = -B.pos[i]; q[j] = B.nor[i + 1]; q[j + 1] = B.nor[i + 2]; q[j + 2] = -B.nor[i]; e[j] = B.on[i + 1]; e[j + 1] = B.on[i + 2]; e[j + 2] = -B.on[i]; for (let c = 0; c < 3; c++) t[j + c] = 1 - B.col[i + c]; } for (let i = 0; i < B.idx.length; i += 3) I.push(k + B.idx[i], k + B.idx[i + 2], k + B.idx[i + 1]); k += B.pos.length / 3; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('aTint', new THREE.BufferAttribute(t, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(o, 1)); g.setIndex(I); g.userData.sculpt = key; g.userData.on = e; return g; };   // on: where each point is fixed to the hand (casthand.js bends it from there)
+  const metal = gloveMetal(GL); out.push({ geo: join(bits.filter((B) => B.k === 'c'), true), mat: vmMat(Object.assign(white(), metal ? { metal } : { grain: -1 }), 0) });
+  const m = bits.filter((B) => B.k === 'm'), g = bits.filter((B) => B.k === 'g'); if (m.length) out.push({ geo: join(m), mat: vmMat(Object.assign(white(), { metal: 0.8 }), 0) }); if (g.length) out.push({ geo: join(g), mat: vmMat(new THREE.Color(g[0].col[0], g[0].col[1], g[0].col[2]), 0.85) });
+  gloved.set(key, out); return out;
+}
+// your rings on the fingers they are on: side 0 the right hand, 1 the left (NOTES 410)
 function handRings(grp, parts, side, gk = 1) { const plan = fingerPlan(Meta.jewelLook()), out = [], WHITE = new THREE.Color(1, 1, 1), FN = ['index', 'middle', 'ring', 'pinky']; if (!plan.length) return out; const S = ringSpots(parts);
       for (const q of plan) { if (Math.floor(q.at / 4) !== side) continue; const F = Array.from({ length: q.f }, (_, k) => S[FN[q.at % 4 + k]]).filter(Boolean); if (F.length < q.f) continue;
       const P = F.map((f) => new THREE.Vector3(...P3a(f.p))), O_ = new THREE.Vector3(), Z = new THREE.Vector3(), at = new THREE.Vector3(); F.forEach((f, i) => { O_.add(new THREE.Vector3(...P3a(f.out))); Z.add(new THREE.Vector3(...P3a(f.root))); at.addScaledVector(P[i], 1 / F.length); });
-      const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : nb ? P[0].distanceTo(new THREE.Vector3(...P3a(nb.p))) : 2.2, r = Math.max(...F.map((f) => f.r)) * 1.06, geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap * gk, r * 2.6))); if (!geo) continue;
+      const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : nb ? P[0].distanceTo(new THREE.Vector3(...P3a(nb.p))) : 2.2, r = Math.max(...F.map((f) => f.r)) * 1.06 + gloveOver(gloveOf()), geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap * gk, r * 2.6))); if (!geo) continue;
       Z.normalize(); let X = q.f > 1 ? P[q.f - 1].clone().sub(P[0]).normalize() : null; if (X) { if (X.dot(O_.clone().cross(Z)) < 0) X.negate(); Z.addScaledVector(X, -Z.dot(X)).normalize(); O_.copy(Z).cross(X); } else { O_.addScaledVector(Z, -O_.dot(Z)).normalize(); X = O_.clone().cross(Z); }
       const m = new THREE.Mesh(geo, vmClothMat(WHITE, 0, true)); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, O_, Z)); m.position.copy(at); m.userData.ring = q.id; grp.add(m); out.push(m); }
   return out; }
@@ -778,7 +807,7 @@ export class ViewModel {
     const HK = 0.24, AD = [-0.71, -0.5, -0.5];   // hand units to fist units; the way the forearm leaves the wrist (back toward you, out to the side, down), in the hand builder's own axes: its (x, y, z) come out here as (y, z, -x), and what it builds is a left hand
     const fistOn = (parent, y, scale = 1, side = 1) => {
       const F = new THREE.Group(); F.position.set(0, y, 0); F.scale.set(-scale * side, scale, scale); parent.add(F);
-      const H = fistParts([0, 0, 0], [0, 0, 1], 1.15, [1, 0, 0]), m = new THREE.Mesh(handMesh(H.parts, 'mfist' + handKey(H.parts), { arm: { w: H.wrist, dir: AD, reach: 2.2 } }), M(sk.glove)); m.scale.setScalar(HK); F.add(m);
+      const H = fistParts([0, 0, 0], [0, 0, 1], 1.15, [1, 0, 0]), m = new THREE.Group(); for (const q of handWear(handMesh(H.parts, 'mfist' + handKey(H.parts), { arm: { w: H.wrist, dir: AD, reach: 2.2 } }))) m.add(new THREE.Mesh(q.geo, q.mat)); m.scale.setScalar(HK); F.add(m);
       F.userData.wrist = new THREE.Vector3((H.wrist[1] + AD[1] * 1.6) * HK, (H.wrist[2] + AD[2] * 1.6) * HK, -(H.wrist[0] + AD[0] * 1.6) * HK);
       return F;
     };
@@ -929,7 +958,7 @@ export class ViewModel {
     // wrist band, the forearm carrying on from the hand toward an elbow down and to the left
     const E0 = [-40, -10, -40], dE = [E0[0] - F.wrist[0], E0[1] - F.wrist[1], E0[2] - F.wrist[2]], lE = Math.hypot(dE[0], dE[1], dE[2]) || 1;
     const ad = [F.arm[0] * 0.6 + dE[0] / lE * 0.4, F.arm[1] * 0.6 + dE[1] / lE * 0.4, F.arm[2] * 0.6 + dE[2] / lE * 0.4], la = Math.hypot(ad[0], ad[1], ad[2]) || 1, an = [ad[0] / la, ad[1] / la, ad[2] / la];
-    g.add(new THREE.Mesh(handMesh(F.parts, 'offfist' + handKey(F.parts), { arm: { w: F.wrist, dir: an, reach: 0.5 } }), vmMat(Object.assign(hex(sk.glove), { grain: -1 }), 0)));
+    for (const q of handWear(handMesh(F.parts, 'offfist' + handKey(F.parts), { arm: { w: F.wrist, dir: an, reach: 0.5 } }))) g.add(new THREE.Mesh(q.geo, q.mat));
     const Wv = { X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }, Ev = { X: F.wrist[0] + an[0] * 60, Y: F.wrist[1] + an[1] * 60, Z: F.wrist[2] + an[2] * 60 };
     if (!this.gnomeForearm(g, -1, { X: Wv.X + an[0] * 0.2, Y: Wv.Y + an[1] * 0.2, Z: Wv.Z + an[2] * 0.2 }, Ev, 1)) {
       const W0 = P3(Wv), E = P3(Ev), d = E.clone().sub(W0), L = d.length();
@@ -958,10 +987,9 @@ export class ViewModel {
   // each active spell. The arm is casthand.js CastArm (a jointed hand on your gnome's own sleeve), what it does for each
   // ability is castmoves.js CASTS, the light in it castfx.js. The gun hand eases aside while the off arm is up.
   castBuild() {
-    if (this.cArms) return; const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, mitt = GLV.style === 'big' || GLV.style === 'mitt', shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight;
-    const skin = vmMat(Object.assign(hex(sk.glove), { grain: -1 }), 0), keep = this.parts;
-    const arm = (side) => new CastArm({ skin, mitt,
-      dress: (g, parts) => { handGloves(parts, (geo, c) => g.add(new THREE.Mesh(geo, vmMat(c, 0))), GLV); if (!mitt) handRings(g, parts, side, 0.86); }   /* (its fingers are modelled splayed: a ring is as wide as they really stand) */,
+    if (this.cArms) return; const sk = Meta.skin(), shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight;
+    const keep = this.parts, arm = (side) => new CastArm({ wear: handWear,
+      dress: (g, parts) => { handRings(g, parts, side, 0.86); }   /* (its fingers are modelled splayed: a ring is as wide as they really stand) */,
       sleeve: (g) => { this.parts = []; try { const dl = 92; if (!this.gnomeForearm(g, side ? -1 : 1, V(0, 0, 0.2), V(0, 0, dl), wK)) { this.Cap(g, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, hex(sk.cuff)); this.Cap(g, V(0, 0, dl), V(0, 0, 3.0), 4.2 * wK, hex(sk.sleeve), 5.6 * wK); } } finally { this.parts = keep; } } });
     const L = arm(1), R = arm(0), mirror = new THREE.Group(); mirror.scale.x = -1; mirror.add(R.root); this.scene.add(L.root); this.scene.add(mirror); L.root.visible = R.root.visible = false; this.cArms = [L, R]; this.cMirror = mirror;
     // the Sniper's wrist launcher: a brass block with a sprung bow and the hook in it, strapped to the back of the forearm
@@ -1091,12 +1119,11 @@ export class ViewModel {
     this.feel = gunFeel(W); this.cyc = 9; this.cylTarget = 0; this.cylAngle = 0; this.shots = 0; this.emitK = 1; this.reelSpin = 0; this.crankA = 0;
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
     this.grading = true; let spec; try { spec = buildGun(this, W, W.legend && !this.goldGun ? 5 : this.weaponTier, this.goldGun ? (typeof this.goldGun === 'string' ? this.goldGun : 'gold') : this.finish !== undefined ? (this.finishId = this.finish) : (this.finishId = Meta.gunSkin(W.name)));   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
-    const sk = Meta.skin(), GLV = (COSMETICS.gloves || []).find((i) => i.id === Meta.look().gloves) || {}, MITT = GLV.style === 'big' || GLV.style === 'mitt';
-    // what the gloves you wear add to a hand on the gun: brass knuckles are a ring on each finger joined by a bar, hand wraps a turn of cloth round the fingers' roots
-    const gloveOn = (grp, parts) => handGloves(parts, (geo, c) => this.Mesh(grp, geo, c, 0, O), GLV);
+    const sk = Meta.skin();
+    const handOn = (grp, parts, arm) => { for (const q of handWear(handMesh(parts, handKey(parts), { arm }))) { const m = new THREE.Mesh(q.geo, q.mat); grp.add(m); this.parts.push(m); } };   // one whole hand in its glove, its wrist running on into the forearm (NOTES 187, 482)
     // (NOTES 410) your rings, on the fingers they are on: right hand first (side 0), then the left (side 1)
-    const ringsOn = (grp, parts, side) => { if (!MITT) for (const m of handRings(grp, parts, side)) this.parts.push(m); };
-    const Glove = Object.assign(hex(sk.glove), { grain: -1 }), GloveLight = hex(sk.gloveL), Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
+    const ringsOn = (grp, parts, side) => { for (const m of handRings(grp, parts, side)) this.parts.push(m); };
+    const Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
     const SightZ = spec.Sight, MuzzleAt = spec.Muzzle, EjectAt = spec.Eject, SupportRest = spec.Support;
     // Parts fitted at the bench no longer change the model (it made the guns look cluttered); evolving is what changes it.
     this.gunPartCount = this.parts.length;
@@ -1137,9 +1164,9 @@ export class ViewModel {
     const RH = gripHandParts({ grip: gs, trig: ts, trigger: !(this.handFit && this.handFit.trigger === false) });
     // The same hand open (NOTES 420), for a gun that is thrown up and caught: made once on the standard grip and moved so its wrist is this hand's wrist, so the arm never shows a seam
     const openHand = (grp, side, wrist, dir, at) => { const OH = gripHandParts({ open: 1, side }), h = new THREE.Group(); h.visible = false; grp.add(h); const a = P3(V(wrist[0], wrist[1], wrist[2])), b = P3(V(OH.wrist[0], OH.wrist[1], OH.wrist[2])); h.position.copy(a).sub(b);
-      this.Mesh(h, handMesh(OH.parts, handKey(OH.parts), { mitt: MITT, arm: { w: OH.wrist, dir } }), Glove, 0, O); gloveOn(h, OH.parts); ringsOn(h, OH.parts, at); return h; };
+      handOn(h, OH.parts, { w: OH.wrist, dir }); ringsOn(h, OH.parts, at); return h; };
     const hg = this.handGrip = new THREE.Group(); g.add(hg); this.handWrist = P3(V(RH.wrist[0], RH.wrist[1], RH.wrist[2])); this.handOpen = openHand(g, 1, RH.wrist, [-0.66, 0.16, -0.73], 0);
-    { const E0 = [-46, 13.2, -50], W = RH.wrist; this.Mesh(hg, handMesh(RH.parts, handKey(RH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hg, RH.parts); ringsOn(hg, RH.parts, 0);   // one whole hand, its wrist running on into the forearm (NOTES 187)
+    { const E0 = [-46, 13.2, -50], W = RH.wrist; handOn(hg, RH.parts, { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] }); } ringsOn(hg, RH.parts, 0);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     // the body shows in the arms: weight thickens the sleeve (the hand stays the size the grip was made for), and long
     // arms hold the gun further out at the hip. Down the sights it comes back to the same place whatever the arm.
     const shp = Meta.shape(), wK = shp.weight > 0 ? 1 + 0.22 * shp.weight : 1 + 0.14 * shp.weight; this.armOff = shp.arms * 2.4;
@@ -1170,7 +1197,7 @@ export class ViewModel {
     // the arm stood upright under the hand and did not meet it).
     const EL = fl.action === 'crank' ? [-14, -33, -57] : [LH.wrist[0] - 0.6 * 70, LH.wrist[1] - 0.36 * 70, LH.wrist[2] - 0.72 * 70];   // (NOTES 190: under a handguard and on a fore grip too; the arm stood upright under the hand there as well)
     const hl = this.offGrip = new THREE.Group(); hp.add(hl); this.offOpen = fl.twin && this.A.twin ? openHand(hp, -1, LH.wrist, [-0.6, -0.36, -0.72], 1) : null;
-    { const E0 = EL, W = LH.wrist; this.Mesh(hl, handMesh(LH.parts, handKey(LH.parts), { mitt: MITT, arm: { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] } }), Glove, 0, O); } gloveOn(hl, LH.parts); ringsOn(hl, LH.parts, 1);   // one whole hand, its wrist running on into the forearm (NOTES 187)
+    { const E0 = EL, W = LH.wrist; handOn(hl, LH.parts, { w: W, dir: [E0[0] - W[0], E0[1] - W[1], E0[2] - W[2]] }); } ringsOn(hl, LH.parts, 1);   // one whole hand, its wrist running on into the forearm (NOTES 187)
     const armG = this.supArm = new THREE.Group(); sp.add(armG);
     {   // the forearm comes up from below, so it never crosses the view when the hand works the gun (a hand on a pistol's grip: see EL).
       // It is built along its own length and posed every frame (update) from the wrist, wherever the hand has turned to,
@@ -1219,7 +1246,7 @@ export class ViewModel {
         { const e = fl.reload === 'shell' && fl.gate ? EL_G : left ? EL_L : EL_D;   /* (a lever rifle's gate is high and near the eye: its arm comes up more steeply, so it does not fill the screen) */ this.carryElT = new THREE.Vector3(e[1], e[2], -e[0]).normalize(); this.carryArm = new THREE.Vector3(CH.arm[1], CH.arm[2], -CH.arm[0]).normalize(); }
         this.carryQ = new THREE.Quaternion();
         const cg = this.supCarry = new THREE.Group(); cg.visible = false; sp.add(cg);
-        this.Mesh(cg, handMesh(CH.parts, handKey(CH.parts), { mitt: MITT, arm: { w: CH.wrist, dir: CH.arm, reach: 0.5 } }), Glove, 0, O); gloveOn(cg, CH.parts); ringsOn(cg, CH.parts, 1);   // one whole hand (NOTES 187)
+        handOn(cg, CH.parts, { w: CH.wrist, dir: CH.arm, reach: 0.5 }); ringsOn(cg, CH.parts, 1);   // one whole hand (NOTES 187)
         // its forearm is posed each frame (update): from the wrist, wherever the hand has been turned to, back to the elbow below the screen
         const ca = this.supCarryArm = new THREE.Group(); ca.visible = false; sp.add(ca); this.carryWrist = P3(V(CH.wrist[0], CH.wrist[1], CH.wrist[2]));
         if (!this.gnomeForearm(ca, -1, V(0, 0, 0.2), V(0, 0, 76), wK)) {

@@ -18,7 +18,7 @@ import { upsOf, upOf, upMax, upCost, UPS } from './ability_ups.js';
 import { XPB, CLS_XP, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { masteryList, nextMastery } from './mastery.js';
 import { skinOf } from './gunskins.js';
-import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS } from './cosmetics.js';
+import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS, GONE_COS } from './cosmetics.js';
 const KEY = 'dmh-meta-v1';
 let practice = false;
 
@@ -126,9 +126,9 @@ export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n 
 export const CLASS_META = [
   { id: 'mage', name: 'Mage', rewards: [] },
   { id: 'gunslinger', name: 'Gunslinger', rewards: [{ cos: ['hat:gambler'], renown: 300 }, { cos: ['outfit:duster'], renown: 800 }, { cos: ['waist:quickdraw'], renown: 3000 }] },
-  { id: 'brawler', name: 'Brawler', rewards: [{ cos: ['hat:flatcap'], renown: 300 }, { cos: ['gloves:knuckles'], renown: 800 }, { cos: ['outfit:singlet'], renown: 3000 }] },
+  { id: 'brawler', name: 'Brawler', rewards: [{ cos: ['hat:flatcap'], renown: 300 }, { cos: ['gloves:bracers'], renown: 800 }, { cos: ['outfit:singlet'], renown: 3000 }] },
   { id: 'engineer', name: 'Engineer', rewards: [{ cos: ['hat:welder'], renown: 300 }, { cos: ['outfit:apron'], renown: 800 }, { cos: ['back:toolpack'], renown: 3000 }] },
-  { id: 'sniper', name: 'Sniper', rewards: [{ cos: ['hat:boonie'], renown: 300 }, { cos: ['outfit:ghillie'], renown: 800 }, { cos: ['face:spyglass'], renown: 3000 }] },
+  { id: 'sniper', name: 'Sniper', rewards: [{ cos: ['hat:boonie'], renown: 300 }, { cos: ['outfit:scout'], renown: 800 }, { cos: ['face:spyglass'], renown: 3000 }] },
   { id: 'bomber', name: 'Bomber', rewards: [{ cos: ['hat:blasthood'], renown: 300 }, { cos: ['outfit:quilted'], renown: 800 }, { cos: ['back:keg'], renown: 3000 }] },
 ];
 
@@ -489,6 +489,12 @@ export const Meta = {
       if ((st.bestRound || 0) > 0 && !WORLD.some((m) => st['best_' + m.id])) st.best_gulch = st.bestRound;
       if (st.xp === undefined) st.xp = Math.round((st.runs || 0) * 250 + (st.bosses || 0) * 120 + (st.wins || 0) * 800);
       dirty = true;
+    }
+    if (S.goneV !== 1) {   // (NOTES 486) five pieces left the game: who had one is told once, gets what took its place, and the price of one that was sold
+      const oc = S.owned.cos, had = GONE_COS.filter(([sl, id, , to]) => { const G = to && this.classGear(sl, to); return oc[sl + ':' + id] || S.cos[sl + ':' + id] || (S.look || {})[sl] === id || (G && this.clsLevel(G.cls) >= G.at); }), said = [], paid = [];
+      for (const [sl, id, name, to, back] of had) { if (to) { if (!oc[sl + ':' + to]) { oc[sl + ':' + to] = 1; cosFresh(sl + ':' + to); } said.push(` You have the ${COSMETICS[sl].find((I) => I.id === to).name} instead of the ${name}.`); } if (back && oc[sl + ':' + id]) { S.spores = (S.spores || 0) + back; paid.push(` You get ${back} spores back for the ${name}.`); } }
+      for (const [sl, id] of GONE_COS) { const k = sl + ':' + id; delete oc[k]; delete S.cos[k]; if (S.cosN) delete S.cosN[k]; if (S.cosSeen) delete S.cosSeen[k]; }
+      if (had.length) S.notes = (S.notes || []).concat(`No longer in the game: ${had.map((q) => q[2]).join(', ')}.${said.concat(paid).join('')}`); S.goneV = 1; dirty = true;
     }
     for (const key of Object.keys(S.cos)) { const [slot, id] = key.split(':'), I = COSMETICS[slot] && COSMETICS[slot].find((i) => i.id === id); if (!I || !I.need || (S.stats[I.need[0]] || 0) < I.need[1]) { delete S.cos[key]; dirty = true; } }
     // (NOTES 430) guns left the ranks and challenges: one you had earned and not yet collected is yours
