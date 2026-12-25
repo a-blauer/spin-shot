@@ -79,13 +79,13 @@ export class LevelRule {
   // for what comes by itself (rafts, coaches, the bog): smaller while the party is hurt, so it never buries someone who is already losing
   auto(n) { return Math.max(3, Math.round(this.size(n) * (this.D.nightmare ? 1 : 0.35 + 0.65 * (this.g.press ?? 0.5)))); }
   burst(n, at, { r0 = 40, r1 = 260, rate = 14, emerge = 0.45, fling = 0, each = null, where = null, delay = 0 } = {}) {
-    if (!this.host) return 0; const g = this.g, held = this.q.reduce((a, Q) => a + Q.n, 0), k = Math.min(n, g.toSpawn - g.spawned - held); if (k <= 0) return 0;
+    if (!this.host) return 0; const g = this.g, held = this.q.reduce((a, Q) => a + Q.n, 0), k = Math.min(n, g.outMax - g.spawned - held); if (k <= 0) return 0;
     this.q.push({ n: k, at: at ? at.clone() : null, r0, r1, rate, emerge, fling, each, where, acc: 0, t: -delay }); return k;
   }
   tickBursts(dt) {
     const g = this.g; let out = 0;
     for (const Q of this.q) { Q.t += dt; if (Q.t < 0) continue; Q.acc = Math.min(4, Q.acc + dt * Q.rate);
-      while (Q.acc >= 1 && Q.n > 0 && out < 3) { if (g.spawned >= g.toSpawn) { Q.n = 0; break; } if (g.aliveCount() >= 320) break;
+      while (Q.acc >= 1 && Q.n > 0 && out < 3) { if (g.spawned >= g.outMax) { Q.n = 0; break; } if (g.aliveCount() >= 320) break;
         Q.acc -= 1; Q.n--; out++;
         let p = Q.where ? Q.where() : g.findFreeLocationNear(Q.at, Q.r0, Q.r1); if (!p) p = Q.at.clone(); const E = g.spawnOne(p.clone().add(V3(0, 100, 0)), true); if (!E) continue;
         E.emerge = E.emergeDur = Q.emerge || 0.01; E.fromRule = true;
@@ -118,8 +118,9 @@ export class LevelRule {
   hud() { return null; }     // { text, prog, frac, how }: a clock or a count worth a glance
   panel() {
     const H = this.hud(), clock = H && H.prog ? (H.prog === 'NOW' ? `${H.text}. ${H.how || ''}` : `${H.text}: ${H.prog}`) : '';
-    if (this.goalOn && !this.cx) { const n = this.gneed || this.need(); return { title: 'GOAL', text: this.goal[1], prog: `${Math.floor(this.gn)} of ${n}`, frac: this.gn / n, how: this.t < 22 ? this.line : clock }; }
-    if (H) return { title: this.name.toUpperCase(), ...H }; return this.t < 22 ? { title: 'THIS LEVEL', text: this.name, how: this.line } : null; }
+    // (NOTES 468) what moves the level on is the horde, and the panel says so; the level's own goal is a bonus, and is called one
+    const g = this.g, kd = this.host ? [g.hordeK || 0, g.toSpawn] : g.net.netKd || [0, 1], left = Math.max(0, kd[1] - kd[0]); if (this.D.endless) return H ? { title: this.name.toUpperCase(), ...H } : this.t < 22 ? { title: 'THIS LEVEL', text: this.name, how: this.line } : null;
+    const bonus = this.goalOn && !this.cx ? `Bonus: ${this.goal[1].charAt(0).toLowerCase()}${this.goal[1].slice(1)}, ${Math.floor(this.gn)} of ${this.gneed || this.need()}.` : ''; return { title: 'GOAL', text: 'Clear the horde', prog: left ? `${left} left` : '', frac: clamp(kd[0] / Math.max(1, kd[1]), 0, 1), how: [bonus, clock].filter(Boolean).join(' ') }; }   /* (its line is said once, on the way in: descent.js) */
   // bits of what broke, thrown about; col a list of colours (0 to 1 each)
   chips(at, n, cols, spd = 420, sz = 22) { const fx = this.g.fx, gy = fx.groundY(at, 600), y = gy > -1e8 ? gy : at.y - 60; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, c = cols[i % cols.length], s = sz * rnd(0.5, 1.3); fx.add({ pos: at.clone().add(V3(rnd(-40, 40), rnd(-20, 40), rnd(-40, 40))), vel: V3(Math.cos(a) * spd * rnd(0.3, 1), spd * rnd(0.6, 1.5), Math.sin(a) * spd * rnd(0.3, 1)), gravity: 1500, life: rnd(0.9, 1.6), size0: s, size1: s * 0.8, rot: Math.random() * 360, rotVel: rnd(-600, 600), groundY: y + 4, bounce: 0.3, c0: [c[0], c[1], c[2], 1], fadeOut: 0.3, tex: 'FX_Disc' }); } }
   loud(name, at, vol = 1, pitch = 1) { this.g.audio.playAt(name, at, vol, pitch, 0.06); }

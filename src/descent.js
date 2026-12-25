@@ -170,7 +170,7 @@ export class Descent {
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
     this.ls = this.lastOn() && !raidR ? { t: 0, min: 0, cleared: false } : null; if (this.ls) this.endless = true;   // (NOTES 353) the Last Stand: always endless, no portal, the clock runs
     this.lapN = g.toSpawn; this.estage = 0; this.beats.reset(); if (raidR) this.endless = false;   // (NOTES 270) endless: the horde is let out again lap after lap   // a level is one seamless fight (NOTES 123): the whole horde is one stretch, let out steadily
-    g.spawned = 0; g.killed = 0; g.extraK = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
+    g.spawned = 0; g.killed = 0; g.hordeK = 0; g.extraK = 0; g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0; g.spawnTimer = raidR ? 5 : 1.6; g.roundT = 0; g.midChest = true;
     this.bossT = raidR ? 2.2 : -1;
     const last = LEVELS ? this.depth : raidR ? RAID_DEPTH : depthOf(room, STAGES - 1);   // the crowd and the wall guns are drawn for the deepest stretch
     this.roster = this.rollRoster(last);
@@ -207,11 +207,10 @@ export class Descent {
     const boss = this.isBossRoom();
     g.banner(raidRoom && !LEVELS ? 'THE ROOT' : this.nameOf().toUpperCase(), boss || raidRoom ? lin(1, 0.25, 0.15) : lin(0.85, 0.08, 0.06), 3.2, 'round');
     g.hud.roundFlash = 1;
-    if (raidRoom && LEVELS) g.hud.toast(`Level ${this.level.n}  -  Behemoth: ${this.level.foe}  -  power ${this.level.power}`, '#ff8a6a');
-    if (!raidRoom) g.hud.toast(LEVELS ? `Chapter ${this.level.region + 1}, level ${this.level.n}  -  power ${this.level.power}${boss ? '  -  a boss waits at the end' : ''}` : `Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
+    if (!raidRoom && !LEVELS) g.hud.toast(`Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom && !A.noSector) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name} sector. ${SECTORS[g.strainNow()].tip.charAt(0).toUpperCase()}${SECTORS[g.strainNow()].tip.slice(1)}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
     if (room === 1 && this.ls) g.hud.toast('The horde won\'t stop. It gets stronger every minute.', '#ffcf6a');
-    else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? 'Clear them all to open the portal home.' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? '' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     for (const q of S.ammoMore || []) this.station('AmmoCrate', q[0], q[1], q[2], 0, -1, 'Ammo');   // (NOTES 455) a wide court has one on each side of it
     // (NOTES 216) a second ammo box at the far end, by the way out
@@ -221,7 +220,7 @@ export class Descent {
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
-    if (LEVELS && !raidRoom) { this.rule = makeRule(g, this); }   // (NOTES 377) built last: it stands its things on ground that is clear. What it is shows at the top right (rule.panel)
+    if (LEVELS && !raidRoom) { this.rule = makeRule(g, this); if (room === 1 && !this.endless && !this.ls && !(this.rule && this.rule.steps)) g.hud.toast(this.rule && this.rule.line ? this.rule.line : 'Clear them all to open the portal home.', '#ffd24d'); }   // (NOTES 468) what is odd about this place; one told in steps has them in the panel   // (NOTES 377) built last: it stands its things on ground that is clear. What it is shows at the top right (rule.panel)
   }
   // a boss room's horde is done: after a breath, its boss comes (game.endRound calls this until it has)
   hordeDone() {

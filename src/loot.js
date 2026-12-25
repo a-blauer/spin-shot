@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
 import { modOf, XPB } from './mods.js';
-import { JEWEL, TIERS, jewelLines, jewelName, jewelPic, jewelCell } from './jewels.js';
+import { JEWEL, TIERS, jewelLines, jewelPower, jewelName, jewelPic, jewelCell } from './jewels.js';
 import { injectJewelCss } from './jeweler_ui.js';
 
 // what each kind looks like and what its card says
@@ -49,7 +49,7 @@ export function grantLoot(P, L) {
     else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate. Recycle it for spores at the Mutation Bench.'); P.play('S_Part', 0.7); }
   } else if (L.kind === 'jewel') {   /* (NOTES 410) straight on if there is a free finger */
     const R = Meta.addJewel(L.it), t = JEWEL[L.it.b].t; if (!R) return; (P.jwRun = P.jwRun || []).push(R.it); if (R.on) { const m0 = P.maxHealth; P.recompute(); if (P.maxHealth > m0) P.health += P.maxHealth - m0; }   /* it shows on your hands from the next time you swap guns */
-    pop(L, L.name, `${jewelLines(R.it).join('. ')}. ${R.on ? 'You put it on.' : 'It is in your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
+    pop(L, L.name, `Power ${jewelPower(R.it)}. ${jewelLines(R.it).join('. ')}. ${R.on ? 'You put it on.' : 'It is in your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
   else if (L.kind === 'cos') {
     const [sl, id] = L.id.split(':');
     if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); const img = window.__cosPic ? window.__cosPic(sl, id) : null; if (img) (P.cosPics = P.cosPics || {})[L.id] = img; pop(L, L.name, 'New look. Wear it from the Dressing Porch.', img); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself, on your own gnome */

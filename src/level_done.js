@@ -1,8 +1,8 @@
 // The level-clear screen (NOTES 125), in the village's earthy kit rather than drawn on the canvas: the level's picture,
 // what it opened in town, the spores it paid, the mods found (with their pictures), and the way home. It shows itself
 // while a level stands won and goes when you leave (main.js: Enter, or the button).
-import { jewelPic, jewelName, jewelLines, JEWEL, TIERS } from './jewels.js';
-import { injectJewelCss } from './jeweler_ui.js';
+import { jewelPic, jewelName, jewelPower, jewelLines, JEWEL, TIERS } from './jewels.js';
+import { injectJewelCss, jewelBadge } from './jeweler_ui.js';
 import { cosItem } from './cosmetics.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
 import { levels, levelOf } from './levels.js';
@@ -98,7 +98,7 @@ function build(game) {
   if ((P.gunsRun || []).length) G.push([P.gunsRun.length > 1 ? 'New guns' : 'New gun', P.gunsRun.length, `<div class="got">${P.gunsRun.map((n) => { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } return `<div class="gc gn">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(n)}</b><small>Pick it in your loadout</small></div>`; }).join('')}</div>`]);
   // (NOTES 422, the user: it was only text with coloured dots) each piece is shown: clothes on your own gnome, jewelry as itself
   if ((P.cosRun || []).length) G.push(['Clothes', P.cosRun.length, `<div class="got">${P.cosRun.map((k) => { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } return `<div class="gc cl">${img ? `<img src="${img}" alt="">` : ''}<b>${escH(I.name || id)}</b><small>${SLOT_NAME[sl] || ''}</small></div>`; }).join('')}</div><div class="none">Wear ${P.cosRun.length > 1 ? 'them' : 'it'} at Bramble &amp; Bolt.</div>`]);
-  if ((P.jwRun || []).length) { injectJewelCss(); G.push(['Jewelry', P.jwRun.length, `<div class="got">${P.jwRun.map((it) => { const B = JEWEL[it.b]; return `<div class="gc jw" style="--t:${TIERS[B.t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b><small>${jewelLines(it).join('<br>')}</small></div>`; }).join('')}</div>`]); }
+  if ((P.jwRun || []).length) { injectJewelCss(); G.push(['Jewelry', P.jwRun.length, `<div class="got">${P.jwRun.map((it) => { const B = JEWEL[it.b]; return `<div class="gc jw" style="--t:${TIERS[B.t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`; }).join('')}</div>`]); }
   if (mods.length || P.sparesRun) G.push(['New mods', mods.length, `${mods.length ? `<div class="mods">${mods.map((M) => `<div class="m">${modArt(M.id)}${M.name}</div>`).join('')}</div>` : ''}${P.sparesRun ? `<div class="none">${P.sparesRun} duplicate${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.</div>` : ''}`]);
   if ((P.xpbRun || []).length) G.push(['XP balls', P.xpbRun.length, `<div class="sp" style="font-size:18px;gap:18px">${[3, 2, 1].filter((t) => P.xpbRun.includes(t)).map((t) => `<span>${itemPic('xp' + t, 44)} ${P.xpbRun.filter((x) => x === t).length} ${XPB[t].name}</span>`).join('')}</div>`]);
   if (P.bindRun || P.shardRun) G.push(['Rare finds', (P.bindRun || 0) + (P.shardRun || 0), `<div class="sp" style="font-size:20px;gap:16px">${P.bindRun ? `<span>${itemPic('binding', 34)} ${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}</span>` : ''}${P.shardRun ? `<span>${itemPic('shard', 34)} ${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}</span>` : ''}</div>`]);

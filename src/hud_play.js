@@ -73,8 +73,8 @@ export const PLAY = {
   // ---------------------------------------------------------------- messages: coming in
   toast(text, color = C.cream, icon = null) {
     const now = this.time, L = this.ann && this.ann[this.ann.length - 1];
-    // news in the same breath as an announcement is the line under it, not a second message
-    if (L && !icon && !L.sub && now - L.at < 0.05 && String(text).length < 130) { L.sub = calm(text); L.life = Math.max(L.life, 2.4 + L.sub.length / 34); return; }
+    // news in the same breath as an announcement is the line under it, not a second message (but a level's title stands alone, NOTES 469)
+    if (L && !L.big && !icon && !L.sub && now - L.at < 0.05 && String(text).length < 130) { L.sub = calm(text); L.life = Math.max(L.life, 2.4 + L.sub.length / 34); return; }
     text = String(text); const same = this.toasts.find((t) => t.text === text); if (same) { same.n = (same.n || 1) + 1; same.t = Math.min(same.t, 0.4); same.bump = 1; return; }
     this.toasts.push({ text, color: toCss(color), icon, t: 0, life: (icon ? 3.4 : 2.6) + Math.min(3, text.length / 28), y: null }); if (this.toasts.length > 9) this.toasts.splice(0, this.toasts.length - 9);
   },
@@ -180,11 +180,24 @@ export const PLAY = {
   // while the horde is still coming): it was one after the other, so the bar leapt when an event began and then stood still
   drawProgress(game, D, x, y, w, h) {
     const key = D.level.n + ':' + (D.seq || 0); if (this._lpKey !== key) { this._lpKey = key; this._lp = 0; this._lpS = 0; }
-    const guest = game.net.role === 'client', kd = guest ? game.net.netKd : [game.killed - (game.extraK || 0), D.lapN], boss = !!D.level.boss, B = game.boss, Bt = D.beats, ph = Bt ? Bt.phase : 0;
+    const guest = game.net.role === 'client', kd = guest ? game.net.netKd : [game.hordeK || 0, D.lapN], boss = !!D.level.boss, B = game.boss, Bt = D.beats, ph = Bt ? Bt.phase : 0;
     const horde = kd && kd[1] > 0 ? Math.min(1, kd[0] / kd[1]) : 0, ev = ph >= 2 ? 1 : ph === 1 ? clamp(Bt.frac(), 0, 1) : 0;
     const fin = ph >= 2 && boss && game.bossSpawned ? (B && !B.dead ? 1 - Math.max(0, B.health / B.maxHealth) : 1) : 0;
     let pr = game.phase === 'Intermission' || D.cleared ? 1 : Math.min(0.99, boss ? 0.68 * horde + 0.14 * ev + 0.18 * fin : 0.84 * horde + 0.16 * ev); pr = Math.max(this._lp, pr); this._lp = pr; this._lpS += (pr - this._lpS) * 0.12;
     this.tube(x + 4 * this.S, y, w, h, this._lpS, pr >= 1 ? C.green : boss && game.bossSpawned ? C.red : C.gold); this.tx(`${Math.floor(pr * 100)}%`, x + w + 16 * this.S, y + h * 1.02, 16, C.cream, 'left');
+  },
+  // (NOTES 468) what moves you on, wherever you look: a badge over it; or at the edge of the screen, with an arrow the way it lies, when it is out
+  // of sight. m: { pos, up, text, kind: 'shoot' (a target, and round it what is left of the thing) or a place to go to, frac }
+  goalMark(game, m) {
+    const S = this.S, W = this.W, H = this.H, g = this.g, cam = game.camera, shoot = m.kind === 'shoot', d = m.pos.distanceTo(game.player.pos), q = m.pos.clone(); q.y += m.up || 0; q.applyMatrix4(cam.matrixWorldInverse);
+    const f = 1 / Math.tan(cam.fov * Math.PI / 360), front = q.z < -1, rx = W / 2 - 110 * S, ry = H / 2 - 175 * S; let x = W / 2 + (q.x / -q.z) * f / cam.aspect * W / 2, y = H / 2 - (q.y / -q.z) * f * H / 2, a = null;
+    if (!front || Math.abs(x - W / 2) > rx || y < 96 * S || y > H - 170 * S) { a = Math.atan2(front ? -q.y : Math.abs(q.x) * 0.25 + Math.abs(q.z) * 0.35, q.x || 1); x = W / 2 + Math.cos(a) * rx; y = H / 2 + Math.sin(a) * ry; }
+    const r = (shoot ? 21 : 16) * S, near = shoot || a !== null ? 1 : clamp((d - 350) / 450, 0, 1); if (near <= 0) return; g.save(); g.globalAlpha = near; if (a === null) y += Math.sin(this.time * 3.4) * 4 * S - r;
+    if (a !== null) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(r + 19 * S, 0); g.lineTo(r + 3 * S, -11 * S); g.lineTo(r + 3 * S, 11 * S); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 6 * S; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.gold; g.fill(); g.restore(); }
+    g.beginPath(); g.arc(x, y, r + 4 * S, 0, 7); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = shoot ? '#5a2a12' : '#4a3018'; g.fill();
+    if (shoot) { g.lineWidth = 4.5 * S; g.beginPath(); g.arc(x, y, r - 1 * S, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(m.frac ?? 1, 0, 1)); g.strokeStyle = C.gold; g.stroke(); const b = 1 + 0.12 * Math.sin(this.time * 7); g.fillStyle = C.gold; g.beginPath(); g.arc(x, y, 4.4 * S * b, 0, 7); g.fill(); g.lineWidth = 2.8 * S; g.beginPath(); g.arc(x, y, 9.6 * S * b, 0, 7); g.stroke(); }
+    else { g.lineWidth = 3 * S; g.strokeStyle = C.gold; g.beginPath(); g.arc(x, y, r - 1 * S, 0, 7); g.stroke(); g.fillStyle = C.gold; g.beginPath(); g.moveTo(x, y + 8.5 * S); g.lineTo(x - 7.5 * S, y - 1 * S); g.lineTo(x - 2.8 * S, y - 1 * S); g.lineTo(x - 2.8 * S, y - 8 * S); g.lineTo(x + 2.8 * S, y - 8 * S); g.lineTo(x + 2.8 * S, y - 1 * S); g.lineTo(x + 7.5 * S, y - 1 * S); g.closePath(); g.fill(); }
+    const t = `${m.text}${m.text ? '  ' : ''}${Math.round(d / 100)}m`, half = this.tw(t, 19) / 2; this.tx(t, clamp(x, half + 14 * S, W - half - 14 * S), a !== null && Math.sin(a) > 0.4 ? y - r - 14 * S : y + r + 24 * S, 19, C.gold, 'center'); g.restore();
   },
   // ---------------------------------------------------------------- bottom left: you
   drawVitals(game, P, W, H, S) {

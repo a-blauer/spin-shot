@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { LevelRule, V3, TAU } from './rules.js';
 import { V, R } from './mapkit.js';
 import { PRIM, shapeId } from './world.js';
+import { Knot, goldHit } from './knots.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export class Journey extends LevelRule {
@@ -22,7 +23,7 @@ export class Journey extends LevelRule {
   afoot(H) { const T = this.A.terrain, m = H.parent; if (!T) return; m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, x = H.position.x, z = H.position.z, wx = e[0] * x + e[8] * z + e[12], wy = e[1] * x + e[9] * z + e[13], wz = e[2] * x + e[10] * z + e[14]; H.position.y = (T.H(wx, wz) - wy) / (e[5] || 1); }
   // the share of the horde that is down
   share() { return this.fr || 0; }
-  count() { const g = this.g; if (this.host && g.toSpawn > 0) this.fr = Math.max(this.fr || 0, Math.min(1, g.killed / g.toSpawn)); return this.fr || 0; }
+  count() { const g = this.g; if (this.host && g.toSpawn > 0) this.fr = Math.max(this.fr || 0, Math.min(1, (g.hordeK || 0) / g.toSpawn)); return this.fr || 0; }
   // shut the walking grid over a turned box (level's frame); gives back how to open it
   shut(x, y, hw, hd, yaw = 0) { const g = this.g, L = [], c = Math.cos(yaw / 57.2958), s = Math.sin(yaw / 57.2958), r = Math.hypot(hw, hd) + 60, [ax, ay] = g.cellOf(this.A.c[0] + x - r, this.A.c[1] + y - r), [bx, by] = g.cellOf(this.A.c[0] + x + r, this.A.c[1] + y + r);
     for (let j = ay; j <= by; j++) for (let i = ax; i <= bx; i++) { if (!g.navValid(i, j)) continue; const [wx, wz] = g.cellCenter(i, j), u = wx - this.A.c[0] - x, v = wz - this.A.c[1] - y; if (Math.abs(u * c + v * s) <= hw + 28 && Math.abs(-u * s + v * c) <= hd + 28) { const k = j * g.navW + i; g.navBlock[k] = Math.min(250, g.navBlock[k] + 1); L.push(k); } }
@@ -43,6 +44,52 @@ export class Journey extends LevelRule {
   spawnBias() { return 0; }           // how much better a place is for the next of them (game.pickSpawn)
   mark() { return null; }             // { pos, text }: what to find, for the screen
   splinters(at, n, cols, spd = 520, sz = 26) { this.chips(at, n, cols, spd, sz); }
-  tick(dt) { this.count(); super.tick(dt); }
+
+  // ================================================================ (NOTES 468) the steps of the way
+  // Every map tells its way in the same steps, and says what each is: so many of the horde down; then a knot of the Blight (knots.js) lies
+  // open, is shot, and what it held gives way; then on to the next place. The panel names only what moves it on. knots: in order (build()).
+  //   at     the share of the horde that has to be down
+  //   where  'on the gate': the panel says where to shoot         then   the small line while there is still fighting to do
+  //   ready  () => true once it may open (a ram that has got there)   wait   () => what to say if they are down and it is not ready
+  //   done   what its going does (the host: a cue)                last   it ends the level: it opens in the set piece
+  bud(o) { const K = new Knot(this, o), L = this.buds || (this.buds = []); K.i = L.length; L.push(K); return K; }
+  get budNow() { const L = this.buds; if (L) for (const K of L) if (!K.gone) return K; return null; }
+  get budLit() { const K = this.budNow; return K && K.lit ? K : null; }
+  // how many more have to go down for this step (settled when it begins, so that it only ever goes down); everyone but the host is told
+  stepAt() { const K = this.budNow; return K ? K.at : 1; }
+  get stepKey() { const K = this.budNow; return K ? K.i : -1; }
+  budLeft() { if (!this.host) return this.told ? this.told[0] | 0 : 0; const g = this.g, a = this.stepAt(); return a > 0 ? Math.max(0, (a < 1 && this.stK === this.stepKey ? this.goalK : Math.ceil(a * g.toSpawn)) - (g.hordeK || 0)) : 0; }
+  // and how many may be out by now: those, and a few more to have about you while you shoot. What belongs to the next step waits for it, and it
+  // waits for you: while you are still on your way there (afar) only a few come
+  afar() { return false; }
+  outMax() {
+    const g = this.g, K = this.budNow, a = this.stepAt(), m = Math.max(12, Math.round(g.toSpawn * 0.08)); if (!this.steps || this.D.endless || this.cx || this.stK !== this.stepKey) return Infinity;
+    if (this.afar()) return (this.goal0 || 0) + Math.round(m * 1.7); return a >= 1 || (K && K.o.last) ? Infinity : this.goalK + m;
+  }
+  budRun() {
+    const K = this.budNow, id = this.stepKey; if (this.stK !== id) { this.stK = id; this.goal0 = Math.min(this.goalK || 0, this.g.hordeK || 0); this.goalK = Math.ceil(this.stepAt() * this.g.toSpawn); this.n0 = 1; } const n = this.budLeft(); this.n0 = Math.max(this.n0 || 1, n);
+    if (!K || !K.shut || !this.on || n > 0 || (K.o.last && !this.cx) || (K.o.ready && !K.o.ready())) return; K.T.hp0 = (K.o.hp || 9) * (1 + 0.5 * (this.D.more || 0)); this.set(K.T, 0);
+  }
+  changed(T, old, arg, live) { if (T.knot) T.knot.turned(T.st, old, live); }
+  struck(T, dir, at, dmg) { if (T.knot) T.knot.hit(at); else super.struck(T, dir, at, dmg); if (T.gold) goldHit(this, T, at); }
+  // the panel, and the mark on the screen, for the step there is
+  budPanel() {
+    const K = this.budNow, n = this.budLeft(), n0 = this.host ? this.n0 || 1 : (this.told && this.told[1]) || 1;
+    if (K && K.lit) { const q = K.life(); return { title: 'GOAL', text: `Shoot the glowing knot${K.o.where ? ' ' + K.o.where : ''}`, prog: `${Math.max(1, Math.ceil(q * 100))}%`, frac: 1 - q, how: '' }; }
+    if (K && n <= 0) { const w = K.o.wait && K.o.wait(); if (w) return { title: 'GOAL', prog: '', frac: 1, how: '', ...w }; }
+    return { title: 'GOAL', text: 'Clear the horde', prog: n > 0 ? `${n} left` : '', frac: clamp(1 - n / n0, 0, 1), how: K ? K.o.then || '' : this.after || '' };
+  }
+  budMark() { const K = this.budLit; return K ? { pos: K.T.pos, at: K.front(), up: 185 * K.s, text: 'Shoot this', kind: 'shoot', frac: K.life() } : null; }
+  // the set piece that ends a level: its horde is counted from the moment it begins, so the number of them only goes down
+  get steps() { return !!this.buds; }
+  startPiece() { if (this.steps) { const g = this.g, D = this.D, r = this.auto(20), n = Math.max(r * 3, Math.round(r * (this.rushes || 14) - Math.max(0, g.toSpawn - g.spawned))); g.toSpawn += n; D.stageN += n; D.beats.fed = (D.beats.fed || 0) + n; this.n0 = 0; this.stK = undefined; } super.startPiece(); }
+  flood(n, at, o = {}) { if (!this.steps) return super.flood(n, at, o); if (!this.host || this.g.aliveCount() > Math.min(300, this.g.capNow() * 1.25)) return 0; return this.burst(n, at, o); }
+  cxRun(dt) {
+    if (!this.steps) return super.cxRun(dt); const K = this.budNow, n = this.budLeft(), t = this.cx ? this.cx.t : 0; this.cxp = [n, Math.max(1, this.n0 || 1)]; this.cxTick && this.cxTick(t);
+    if (this.D.endless && !K) return t > 24 ? 'won' : ''; return K ? '' : t > 3 && ((this.buds || []).some((q) => q.o.last) || this.g.toSpawn - (this.g.hordeK || 0) <= Math.max(3, this.g.toSpawn * 0.03)) ? 'won' : '';
+  }
+  state() { const s = super.state(), K = this.budNow; s[6] = [this.budLeft(), Math.round(this.n0 || 1), K ? Math.round(clamp(K.T.hp / K.T.hp0, 0, 1) * 100) : 0]; return s; }
+  sync(a) { super.sync(a); if (Array.isArray(a) && Array.isArray(a[6]) && !this.host) this.told = a[6]; }
+  tick(dt) { this.count(); if (this.host && this.steps) this.budRun(); super.tick(dt); if (this.buds) for (const K of this.buds) K.tick(dt); }
 }
 export { rnd, clamp, TAU, V3 };

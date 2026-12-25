@@ -515,7 +515,7 @@ export class Hud {
       this.text(`${label}${label ? '  ' : ''}${d}m`, x, y - r - 12 * S, (big ? 20 : 17) * S, col, 'center', F_TXT, 700, 0.06);
       if (sub) this.text(sub, x, y + r + 24 * S, 16 * S, BONE, 'center', F_TXT, 700, 0.06);
     };
-    { const Ru = game.descent && game.descent.rule, m = Ru && Ru.mark && game.phase === 'Round' ? Ru.mark() : null; if (m) mark(m.pos, 0, m.text, '', '#ffd070', true); }   // (NOTES 446) what to find
+    { const Ru = game.descent && game.descent.rule, m = Ru && Ru.mark && game.phase === 'Round' ? Ru.mark() : null; if (m) this.goalMark(game, m); }   // (NOTES 446) what to find
     for (const p of game.pings || []) { const a = p.t > 6 ? 7 - p.t : 1; g.globalAlpha = a; mark(p.pos, 40, p.name, '', toCss(p.col), false); g.globalAlpha = 1; }
     if (!game.net.active) return;
     for (const G of game.net.ghosts.values()) if (G.down && G.fresh) mark(G.pos, 60, `${G.name} is down`, G.rp > 0.02 ? `getting up ${Math.round(G.rp * 100)}%` : `${Math.ceil(G.bleed)}s`, '#ff5a4d', true);

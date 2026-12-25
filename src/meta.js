@@ -9,7 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelSale, rankOf as jewelTierOf, jewelStock, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
+import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelPower, jewelSale, rankOf as jewelTierOf, jewelStock, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
 import { fingerPlan, earPlan, spotFits } from './jewels3d.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
@@ -902,10 +902,12 @@ export const Meta = {
   // can it go on as things are: 'ok', 'worn', 'twin' (one of these is on already), 'room' (something has to come off) or 'big' (this class has too few fingers for it)
   wearState(u, cls = this.cls()) { const it = this.jewel(u); if (!it) return ''; const B = JEWEL[it.b], W = this.worn(cls); if (W.includes(it)) return 'worn'; if (B.t >= 2 && W.some((q) => q.b === it.b)) return 'twin'; if (B.k === 'neck') return W.filter((q) => JEWEL[q.b].k === 'neck').length < this.neckRoom(cls) ? 'ok' : 'room'; return B.f > this.fingerRoom(cls) ? 'big' : this.fingersUsed(cls) + B.f <= this.fingerRoom(cls) ? 'ok' : 'room'; },
   // put it on; what is in its way comes off (its twin, or the least valuable pieces of its kind). Returns what came off, or null
-  wear(u, cls = this.cls()) { const it = this.jewel(u), st = this.wearState(u, cls); if (!it || st === 'worn' || st === 'big' || !st) return null; const B = JEWEL[it.b], off = []; let W = this.worn(cls); if (st === 'twin') { const t = W.find((q) => q.b === it.b); off.push(t); W = W.filter((q) => q !== t); }
+  // what would come off if this went on: its own twin, then the weakest there is until there is room (NOTES 469: by power)
+  swapOut(u, cls = this.cls()) { const it = this.jewel(u), st = this.wearState(u, cls); if (!it || st === 'worn' || st === 'big' || !st) return null; const B = JEWEL[it.b], off = []; let W = this.worn(cls); if (st === 'twin') { const t = W.find((q) => q.b === it.b); off.push(t); W = W.filter((q) => q !== t); }
     const same = () => W.filter((q) => JEWEL[q.b].k === B.k), used = () => same().reduce((a, q) => a + (B.k === 'neck' ? 1 : JEWEL[q.b].f), 0), cap = B.k === 'neck' ? this.neckRoom(cls) : this.fingerRoom(cls), need = B.k === 'neck' ? 1 : B.f;
-    while (used() + need > cap) { const lo = same().sort((a, b) => jewelWorth(a) - jewelWorth(b))[0]; if (!lo) break; off.push(lo); W = W.filter((q) => q !== lo); }
-    W.push(it); this.setWorn(W, cls); return off; },
+    while (used() + need > cap) { const lo = same().sort((a, b) => jewelPower(a) - jewelPower(b))[0]; if (!lo) break; off.push(lo); W = W.filter((q) => q !== lo); }
+    return off; },
+  wear(u, cls = this.cls()) { const off = this.swapOut(u, cls); if (!off) return null; const W = this.worn(cls).filter((q) => !off.includes(q)); W.push(this.jewel(u)); this.setWorn(W, cls); return off; },
   takeOff(u, cls = this.cls()) { this.setWorn(this.worn(cls).filter((it) => it.u !== u), cls); },
   setWorn(W, cls = this.cls()) { const J = this.jw(); J.on[cls] = W.map((it) => it.u); J.last = J.on[cls].slice(); for (const it of W) delete it.n; dirty = true; this.save(); },
   // a new piece; it goes straight on if there is a free finger (or room round the neck). Returns { it, on }

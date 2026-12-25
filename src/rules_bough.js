@@ -21,7 +21,7 @@ import * as P from './props_bough.js';
 import { DECKS, BRIDGES, LINES, PERCH, TREES, LEDGE, FLOOR, EDGE, DOORY, railsOf, ledgeRim, Y } from './ch2_bough.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1)), UPV = V3(0, 1, 0);
-const OPEN = [0.12, 0.32, 0.52, 0.7], GO = [0.19, 0.39, 0.59, 0.79], WARN = 16, SOON = 4.5, UPA = 1.7, GRAV = 1750, HALF = 90;
+const OPEN = [0.12, 0.32, 0.52, 0.7], WARN = 16, SOON = 4.5, UPA = 1.7, GRAV = 1750, HALF = 90;
 const WOOD = [[0.61, 0.43, 0.27], [0.42, 0.3, 0.2], [0.73, 0.53, 0.34], [0.8, 0.7, 0.5]];
 // many pieces as one mesh: [pair, x, y, z, yaw, s]
 function merge(L, mx, my) {
@@ -61,6 +61,9 @@ export class Bough extends Journey {
     // ---- the lines
     this.zl = new Batch(this, P.zipLine(), LINES.length);
     this.ln = LINES.map((q, i) => { const D = this.dk[q.from], E = q.from < 3 ? this.dk[q.from + 1] : null, za = D.D.z, zb = E ? E.D.z : this.gh(q.b[0], q.b[1]), yaw = Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]) * 57.2958, a = this.abs(q.a[0], q.a[1], za + 378), b = this.abs(q.b[0], q.b[1], zb + 330), put = (O, x, y, z, w) => { const m = this.piece(P.zipPost(), O ? O.G : this.root); m.position.copy(this.abs(x, y, z)); if (O) m.position.sub(O.at); m.quaternion.copy(R(0, w, 0).quat3()); m.material = solid; return m; }; put(D, q.a[0], q.a[1], za, yaw); const pb = put(E, q.b[0], q.b[1], zb - 48, yaw + 180); void pb; const m = this.zl.add(); const bar = new THREE.Group(); this.piece(P.zipBar(), bar); this.piece(P.zipBarGlow(), bar, 0, 0, 0, 0, 1, 1.4); bar.visible = false; this.root.add(bar); const d = b.clone().sub(a), Ln = d.length(); d.divideScalar(Ln); return { i, q, a, b, d, L: Ln, m, bar, st: 0, t: 0, s: 0 }; });
+    // (NOTES 468) what stops each bridge coming down: a knot grown on its landing
+    [1, 2, 4, 5].forEach((n, k) => { const B = this.br[n], q = B.q, D = this.dk[k], ux = (q.b[0] - q.a[0]) / B.L, uy = (q.b[1] - q.a[1]) / B.L; this.bud({ at: OPEN[k], on: D.G, free: true, p: this.abs(q.a[0] - ux * 165, q.a[1] - uy * 165, D.D.z - 4).sub(D.at), s: 1.35, where: 'at the bridge', then: 'Then shoot the knot at the bridge, and it comes down.', ready: () => this.players().some((p) => (this.place(p) ?? -9) >= k), done: () => this.cue('open', k) }); });
+    this.bud({ at: 0.94, last: true, p: this.abs(0, DOORY - 120, LEDGE.z + 380), n: V3(0, 0.1, -1), s: 1.8, where: 'on the oak’s door', then: 'Then shoot the knot on the oak’s door.', done: () => this.cue('oak') }); this.after = 'The oak is open.';
     // ---- the owls
     this.flock = new Flock(this, PERCH.length);
     this.owls = PERCH.map(([d, x, y, a], i) => { const O = new Owl(this, i + 1), z = (d >= 0 && d < 4 ? DECKS[d].z : this.gh(x, y)) + 452, D = d >= 0 && d < 4 ? this.dk[d] : null, at = this.abs(x, y, z), l = D ? at.clone().sub(D.at) : null; O.deck = d; if (!D) { const m = this.piece(P.perch(430), this.root); m.position.copy(this.abs(x, y, z - 452)); m.quaternion.copy(R(0, a + 90, 0).quat3()); m.material = solid; this.solid(x, y, 28, 28, 430); } O.sit(at, -a / 57.2958, D ? () => (D.st < 2 ? l.clone().applyQuaternion(D.G.quaternion).add(D.G.position) : null) : null); return O; });
@@ -81,8 +84,8 @@ export class Bough extends Journey {
 
   // ================================================================ the host
   run(dt) {
-    const s = this.share(); if (this.nb < 4 && s >= OPEN[this.nb]) this.cue('open', this.nb);
-    if (this.going < 0 && this.ng < 4 && s >= GO[this.ng] && this.nb > this.ng && this.br[[1, 2, 4, 5][this.ng]].st === 2) this.cue('go', this.ng);
+    // (NOTES 468) a deck goes once somebody is over on the next one, and not by the count of the dead; or, if nobody will, after a while
+    if (this.going < 0 && this.ng < 4 && this.nb > this.ng && this.br[[1, 2, 4, 5][this.ng]].st === 2) { const over = this.players().some((p) => (this.place(p) ?? -9) > this.ng); this.goT = (this.goT || 0) + (over ? dt * 20 : dt); if (this.goT > 50) { this.goT = 0; this.cue('go', this.ng); } }
     if (this.going >= 0) { const D = this.dk[this.going], Ps = this.players(), all = Ps.length > 0 && Ps.every((p) => !D.S.has(p.x, p.z, 20)); if (D.t > WARN || (all && D.t > SOON)) this.cue('drop', this.going); }
     this.falls(dt);
   }
@@ -269,24 +272,24 @@ export class Bough extends Journey {
   smash(E, k, dir, by) { super.smash(E, k, dir, by); if (E.dead && E.puppet) E.puppet.visible = false; }
 
   // ================================================================ the level's own asks
-  tick(dt) { super.tick(dt); if (this.host && this.oak < 0 && (this.D.cleared || (this.share() >= 1 && this.ng > 3 && this.g.spawned >= this.g.toSpawn && this.g.aliveCount() === 0))) this.cue('oak'); }
+  tick(dt) { super.tick(dt); if (this.host && this.oak < 0 && (this.D.cleared || (!this.budNow && this.share() >= 1 && this.ng > 3 && this.g.spawned >= this.g.toSpawn && this.g.aliveCount() === 0))) this.cue('oak'); }
   endReady() { return this.ng > 3 && this.players().some((p) => this.place(p) === 4); }
-  cxDur() { return 24; }
-  cxRun() { const r = super.cxRun(), g = this.g; return r || (this.cx && this.cx.t > 3 && g.spawned >= g.toSpawn && g.aliveCount() === 0 ? 'won' : ''); }   // nobody left to hold it against
   cxTick() { if (this.every('in', 2.1)) this.burst(this.size(20), this.w(0, DOORY - 300), { rate: 18, emerge: 0.3, where: () => this.w(rnd(-300, 300), rnd(DOORY - 460, DOORY - 200)), each: (E) => { E.frenzyT = 7; } }); }
+  afar() { return this.ng < 4 && this.nb > this.ng && !this.players().some((p) => (this.place(p) ?? -9) > this.ng); }
   bars(d) { return d.ai === 'Burrower'; }
   spawnBias(x, z) { const y = z - this.A.c[1]; return this.dk[0].st < 2 && y > -9880 ? 0.5 : 0; }
   bot() { const P0 = this.players()[0], k = P0 ? this.place(P0) : 0, to = this.going >= 0 ? this.going + 1 : Math.min(this.nb, 4), want = clamp(Math.max(to, k ?? 0), 0, 4); return want > 3 ? this.w(0, 12700) : this.w(this.dk[want].S.mx + 120, this.dk[want].S.my + (want === (k ?? -9) ? 0 : -250)); }
   // where to: over the bridge, off a deck that is going
-  mark() { const g = this.g, p = g.player.pos, k = this.place(p); if (k === null) return null; if (k >= 0 && this.going === k) { const B = this.br[[1, 2, 4, 5][k]], q = B.q; return { pos: this.abs(q.a[0], q.a[1], q.a[2] + 260), text: 'This way off' }; } if (k < this.nb && k >= 0 && k < 4) { const q = this.br[[1, 2, 4, 5][k]].q; return { pos: this.abs(q.b[0], q.b[1], q.b[2] + 300), text: k < 3 ? DECKS[k + 1].name : 'The great oak' }; } if (k < 0) return { pos: this.abs(0, -9600, 1100), text: 'The Landing' }; return null; }
+  mark() { const g = this.g, p = g.player.pos, k = this.place(p), b = this.budMark(); if (k === null) return b; if (k >= 0 && this.going === k) { const B = this.br[[1, 2, 4, 5][k]], q = B.q; return { pos: this.abs(q.a[0], q.a[1], q.a[2] + 260), at: k < 3 ? this.abs(this.dk[k + 1].S.mx, this.dk[k + 1].S.my, DECKS[k + 1].z) : this.w(0, 12700), text: 'This way off' }; } if (k < this.nb && k >= 0 && k < 4) { const q = this.br[[1, 2, 4, 5][k]].q; return { pos: this.abs(q.b[0], q.b[1], q.b[2] + 300), at: k < 3 ? this.abs(this.dk[k + 1].S.mx, this.dk[k + 1].S.my, DECKS[k + 1].z) : this.w(0, 12700), text: k < 3 ? DECKS[k + 1].name : 'The great oak' }; } if (k < 0) return { pos: this.abs(0, -9600, 1100), text: 'The Landing' }; return b; }
   panel() {
-    const s = this.share(), k = this.going, me = this.place(this.g.player.pos); if (k >= 0) { const D = this.dk[k], left = Math.max(0, Math.ceil(WARN - D.t)), here = me === k; return { title: here ? 'GET OFF THIS DECK' : 'GOAL', text: `${D.D.name} is going`, prog: `${left}`, frac: clamp(D.t / WARN, 0, 1), how: here ? 'Cross to the next one. All that is left on this one falls with it.' : 'All that is left on it falls with it.' }; }
-    if (this.ng > 3) return { title: 'GOAL', text: 'Hold the ledge at the oak', prog: `${Math.floor(clamp((s - GO[3]) / (1 - GO[3]), 0, 1) * 100)}%`, frac: clamp((s - GO[3]) / (1 - GO[3]), 0, 1), how: '' };
-    const n = this.nb, lo = n ? OPEN[n - 1] : 0, hi = n > this.ng ? GO[this.ng] : OPEN[n] ?? 1, f = clamp((s - lo) / (hi - lo), 0, 1); return { title: 'GOAL', text: n > this.ng ? 'Cross to the next deck' : `Clear ${DECKS[Math.min(3, n)].name.replace('The ', 'the ')}`, prog: `${Math.floor(f * 100)}%`, frac: f, how: this.t < 24 ? this.line : n > this.ng ? `${DECKS[this.ng].name} will not hold much longer.` : '' };
+    const k = this.going, me = this.place(this.g.player.pos); if (k >= 0) { const D = this.dk[k], left = Math.max(0, Math.ceil(WARN - D.t)), here = me === k; return { title: here ? 'GET OFF THIS DECK' : 'GOAL', text: `${D.D.name} is going`, prog: `${left}`, frac: clamp(D.t / WARN, 0, 1), how: here ? 'Cross to the next one. All that is left on this one falls with it.' : 'All that is left on it falls with it.' }; }
+    if (me !== null && me < this.nb && me < 4 && me >= 0) return { title: 'GOAL', text: me < 3 ? 'Cross to the next deck' : 'Cross to the great oak', prog: '', frac: 0, how: 'This one falls once somebody is across.' };
+    if (me !== null && me < 0) return { title: 'GOAL', text: 'Go up to the Landing', prog: '', frac: 0, how: '' };
+    return this.budPanel();
   }
   get k() { return this.nb * 10 + this.ng; }
   dbg() { return ['b' + this.nb, 'g' + this.ng, 'going' + this.going, this.dk.map((d) => d.st).join(''), 'oak' + this.oak.toFixed(0)].join(' '); }
   extra() { return [Math.round((this.fr || 0) * 1000), this.nb, this.ng, this.going >= 0 ? this.going * 100 + Math.round(this.dk[this.going].t) : -1, this.oak >= 0 ? 1 : 0]; }
   extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const late = this.t < 3 || (this.miss = (a[1] | 0) > this.nb || (a[2] | 0) > this.ng ? (this.miss || 0) + 1 : 0) > 6; if (!late) return; while (this.ng < (a[2] | 0)) this.falling(this.dk[this.ng], true); while (this.nb < (a[1] | 0)) { for (const n of [[1], [2, 3], [4], [5]][this.nb]) { const B = this.br[n]; if (B.st === 0) { B.st = 2; B.th = B.rest; B.H.rotation.x = B.rest; this.ties(B); this.K.turn(B.S, true); } } for (const L of this.ln) if (L.q.from === this.nb && L.st === 0) { L.st = 1; L.t = 0; } this.nb++; } if ((a[3] | 0) >= 0 && a[3] !== -1 && this.going < 0) { const D = this.dk[Math.floor(a[3] / 100)]; if (D && !D.st) { D.st = 1; D.t = a[3] % 100; this.going = D.i; } } if (a[4] && this.oak < 0) this.openOak(); }
 }
-addRules({ bough: { rule: Bough, name: 'The ropes', line: 'The Blight is eating through the ropes. When a deck is about to go, get off it. Whatever is still on it goes down with it.', goal: null, piece: ['Out of the oak', 'What is left of them comes out of the hollow.', '%'] } });
+addRules({ bough: { rule: Bough, name: 'The ropes', line: 'Clear each deck, shoot the knot at its bridge, and cross. The deck behind you falls, and takes whatever is on it.', goal: null, piece: ['Out of the oak', 'The last of them come out of the hollow.', '%'] } });

@@ -37,13 +37,15 @@ export class SleepingWood extends Journey {
       this.ends = [-1, 1].map((e) => { const d = this.solid(0, e * 742, GORGE.w + 60, 30, 1200, -200); return d; }); this.navG = this.shut(0, 0, GORGE.w + 130, 800); }
     // ---- light through the leaves, and what drifts in it
     { const L = []; for (let i = 0; i < 38; i++) { const y = -11300 + i * 570; if (Math.abs(y) < 900) continue; const x = mid(y) + (((i * 37) % 100) / 100 - 0.5) * wide(y) * 1.5, r = 150 + ((i * 53) % 100) * 1.7; L.push({ p: this.w(x, y, -10), r, h: 2300, tilt: [-1250, 420], a: 0.13 + 0.07 * ((i * 29) % 10) / 10 }); } this.sh = new Shafts(this.root, L, [1, 0.84, 0.46]); }
+    // (NOTES 468) the knot each of the three is held by: the briars snap as the horde goes down, all but the last, and that one hangs on this
+    [[-260, OAK.y - 1130], [BIRCH.x - 40, BIRCH.y - 1080], [WILLOW.x, WILLOW.y - 1160]].forEach(([x, y], k) => this.bud({ at: [0.26, 0.66, 0.94][k], last: k === 2, p: this.w(x, y, -6), s: 1.5, where: ['by the oak', 'by the birch', 'by the willow'][k], then: `Then shoot the knot that holds ${NAMED[k]}.`, ready: () => k === 0 || (k === 1 ? this.oakSt >= 5 : this.gateT > 4), done: () => this.cue('free', k) })); this.after = 'They are all awake.';
     this.lastFr = 0; this.spot = this.ones[0]; void o;
   }
   // ---- how far along each of the three is
-  prog(k) { if (this.done[k]) return 1; const s = this.share(); if (k === 0) return clamp(s / CUT[1], 0, 1); if (k === 1) return clamp((s - CUT[2]) / (CUT[3] - CUT[2]), 0, 1); const p = clamp((s - CUT[3]) / (0.8 - CUT[3]), 0, 1); return this.cx ? Math.max(0.6, Math.min(1, 0.6 + 0.4 * this.cx.t / 26)) : p * 0.6; }
+  prog(k) { if (this.done[k]) return 1; const s = this.share(); if (k === 0) return clamp(s / CUT[1], 0, 1); if (k === 1) return clamp((s - CUT[2]) / (0.66 - CUT[2]), 0, 1); return this.cx ? Math.max(0.6, 1 - 0.4 * this.budLeft() / Math.max(1, this.n0 || 1)) : clamp((s - CUT[3]) / (0.8 - CUT[3]), 0, 1) * 0.6; }
   // ---- the host
   run(dt) {
-    for (const k of [0, 1, 2]) { if (this.done[k] || k > this.k || (k === 1 && this.oakSt < 5)) continue; const V = this.vines[k], want = Math.floor(this.prog(k) * V.length + 1e-6), gone = V.filter((v) => v.t >= 0).length; if (gone < want) { this.snapT = (this.snapT || 0) - dt; if (this.snapT <= 0) { this.snapT = 0.22; const L = V.map((v, i) => i).filter((i) => V[i].t < 0); this.cue('snap', [k, L[(gone * 5) % L.length]]); } } else if (gone >= V.length && k < 2) this.cue('free', k); }
+    for (const k of [0, 1, 2]) { if (this.done[k] || k > this.k || (k === 1 && this.oakSt < 5)) continue; const V = this.vines[k], want = Math.floor(this.prog(k) * (V.length - 1) + 1e-6), gone = V.filter((v) => v.t >= 0).length; if (gone < want) { this.snapT = (this.snapT || 0) - dt; if (this.snapT <= 0) { this.snapT = 0.22; const L = V.map((v, i) => i).filter((i) => V[i].t < 0); this.cue('snap', [k, L[(gone * 5) % L.length]]); } } }
     // (NOTES 464) the oak sees to the bridge by himself: up, over to the gorge, into it, and up with the bridge, wherever anybody is
     if (this.oakSt === 2) { const [x, y] = OAKWAY[OAKWAY.length - 1]; if (Math.hypot(this.ones[0].x - x, this.ones[0].y - y) < 90) this.cue('oak', 3); }
     if (this.k === 2 && this.gateT < 0 && this.free_[1] > 0 && this.ones[1].st === 'up' && Math.abs(this.ones[1].y - (GATE.y - 640)) < 60 && this.ones[1].v < 20) this.cue('tear', 0);
@@ -54,9 +56,10 @@ export class SleepingWood extends Journey {
   thick(at, r) { const L = this.g.enemies.filter((E) => !E.dead && !E.isBoss && E.ai !== 'Flyer' && !(E.emerge > 0.2) && Math.hypot(E.pos.x - at.x, E.pos.z - at.z) < r), Ps = this.players(); let best = null, bn = 1; for (const E of L) { if (Ps.some((p) => Math.hypot(p.x - E.pos.x, p.z - E.pos.z) < 330)) continue; let n = 0; for (const F of L) if (Math.hypot(F.pos.x - E.pos.x, F.pos.z - E.pos.z) < 380) n++; if (n > bn) { bn = n; best = E.pos; } } return best; }
   spawnBias(x, z) { const y = z - this.A.c[1]; return this.oakSt < 5 ? (y > OAK.y && this.k ? 0.4 : 0) : this.gateT < 0 ? (y > 700 ? 0.6 : -0.3) : (y > GATE.y ? 0.7 : -0.8); }
   endReady() { return this.gateT > 4 && this.players().some((p) => p.z - this.A.c[1] > GATE.y + 200); }
-  cxDur() { return 27; }
   cxTick() { if (this.every('in', 2.1)) this.rush(20, 7); if (this.every('side', 3.2)) for (const [x, y] of [[-2100, 8400], [2100, 8400]]) this.burst(this.size(5), this.w(x, y), { rate: 14, r0: 60, r1: 320, emerge: 0.35 }); }
-  cxRun() { const r = super.cxRun(); if (r === 'won' && !this.done[2]) this.cue('free', 2); return r; }
+  // on the way: over the bridge to the birch, and through the gate to the willow
+  past(y) { return this.players().some((p) => p.z - this.A.c[1] > y); }
+  afar() { return this.k === 1 ? this.oakSt >= 5 && !this.done[1] && !this.past(900) : this.gateT > 4 && !this.done[2] && !this.past(GATE.y + 200); }
   capK() { return 1.2; }
   fillK() { return 1; }
   crowdK() { return 1.2; }
@@ -127,11 +130,13 @@ export class SleepingWood extends Journey {
     if (this.once('t1', t > 1.55 || now)) { this.gateM.visible = false; for (const h of G) h.visible = true; this.openGate(); if (!now) { const g = this.g; for (let k = -3; k <= 3; k++) { const p = this.w(GATE.x + k * 230, GATE.y, 260 + 90 * Math.abs(k)); g.fx.dust(p, [0.3, 0.24, 0.28], 260); this.chips(p, 10, BRIAR, 900, 36); } const at = this.w(GATE.x, GATE.y, 300); this.loud('S_Explosion', at, 1.2, 0.7); this.loud('S_HitWall', at, 1.3, 0.6); g.shakeAt(at, 2000); if (this.host) this.each(at, 760, (E) => { const q = E.pos.clone().sub(at).setY(0).normalize(); this.smash(E, 1, q); }); this.reached('The way to the Moot is open'); } }
     G.forEach((h, i) => { const e = i ? 1 : -1, d = ease((t - 2.2) / 3); h.position.x = e * 330 * w; h.rotation.y = -e * 0.5 * w; h.rotation.z = -e * 0.34 * w; h.position.y = -420 * d; h.scale.setScalar(1 - 0.3 * d); });
   }
-  mark() { const P = this.g.player.pos; if (this.k && this.oakSt < 5) return null; const t = this.k === 0 ? this.w(0, OAK.y, 700) : this.gateT < 0 ? this.w(0, this.done[1] ? GATE.y : BIRCH.y, 900) : this.w(0, WILLOW.y - 300, 900); return P.distanceTo(t) > 2800 ? { pos: t, text: this.k === 0 ? 'The oak' : this.gateT < 0 ? (this.done[1] ? 'The gate' : 'The birch') : 'The willow' } : null; }
+  mark() { const P = this.g.player.pos, b = this.budMark(); if (b) return b; if (this.k && this.oakSt < 5) return null; const t = this.k === 0 ? this.w(0, OAK.y, 700) : this.gateT < 0 ? this.w(0, this.done[1] ? GATE.y : BIRCH.y, 900) : this.w(0, WILLOW.y - 300, 900); return P.distanceTo(t) > 2800 ? { pos: t, at: this.bot(), text: this.k === 0 ? 'The oak' : this.gateT < 0 ? (this.done[1] ? 'The gate' : 'The birch') : 'The willow' } : null; }
   panel() {
-    const s = this.share(), k = this.k, V = (i) => `${this.vines[i].filter((v) => v.t >= 0).length} of ${this.vines[i].length} briars`; let text, f, prog;
-    if (k === 0) { text = 'Free the oak'; f = this.prog(0); prog = V(0); } else if (this.oakSt < 5) { f = this.bridgeK(); text = this.oakSt < 2 ? 'The oak is getting up' : 'The oak is putting up the bridge'; prog = `${Math.floor(f * 100)}%`; } else if (this.gateT < 0) { text = this.done[1] ? 'It is opening the gate' : 'Free the birch'; f = this.prog(1); prog = this.done[1] ? '' : V(1); } else { text = this.done[2] ? 'They are all awake' : s >= 0.78 && !this.cx && !this.endReady() ? 'Go through the gate to the willow' : 'Free the willow'; f = this.prog(2); prog = this.done[2] ? '' : V(2); }
-    return { title: 'GOAL', text, prog, frac: f, how: this.t < 24 ? this.line : '' };
+    const k = this.k; if (k && this.oakSt < 5) { const f = this.bridgeK(); return { title: 'GOAL', text: this.oakSt < 2 ? 'The oak is getting up' : 'The oak is putting up the bridge', prog: `${Math.floor(f * 100)}%`, frac: f, how: 'He does it by himself. Hold them off.' }; }
+    if (k === 1 && !this.done[1] && this.loc(this.g.player.pos)[1] < 900) return { title: 'GOAL', text: 'Cross the bridge', prog: '', frac: 0, how: '' };
+    if (this.done[1] && this.gateT < 4) return { title: 'GOAL', text: 'The birch is opening the gate', prog: '', frac: 0, how: 'It does it by itself. Hold them off.' };
+    if (this.gateT >= 4 && !this.cx && !this.done[2] && this.loc(this.g.player.pos)[1] < GATE.y + 200) return { title: 'GOAL', text: 'Go through the gate to the willow', prog: '', frac: 0, how: '' };
+    return this.budPanel();
   }
   // how far he is with the bridge: getting up, walking there, down into it, up with it
   bridgeK() { const O = this.ones[0], t = this.stT; if (this.oakSt < 2) return 0.2 * clamp(this.free_[0] / 7.4, 0, 1); if (this.oakSt === 2) { const Ls = this.way; if (!Ls) return 0.2; let d = Math.hypot(O.x - Ls.P[Ls.i][0], O.y - Ls.P[Ls.i][1]), T = 0; for (let i = 1; i < Ls.P.length; i++) { const l = Math.hypot(Ls.P[i][0] - Ls.P[i - 1][0], Ls.P[i][1] - Ls.P[i - 1][1]); T += l; if (i > Ls.i) d += l; } return 0.2 + 0.5 * clamp(1 - d / T, 0, 1); } return this.oakSt === 3 ? 0.7 + 0.15 * clamp(t / 4.3, 0, 1) : 0.85 + 0.14 * clamp(t / 3.5, 0, 1); }
@@ -148,6 +153,6 @@ export class SleepingWood extends Journey {
   dispose() { for (const O of this.ones) O.dispose(); if (this.T_ && this.T_.deck) this.T_.deck.on = false; super.dispose(); }
 }
 addRules({
-  wood: { rule: SleepingWood, name: 'The Old Ones', line: 'Three trees are pegged down with briars. Every kill helps snap them. Once a tree is awake it clears the way for you.', goal: null, piece: ['The last briars', 'They are nearly gone. Hold the Moot.', '%'] },
+  wood: { rule: SleepingWood, name: 'The Old Ones', line: 'Three old trees are tied down with briars. Clear the horde, then shoot the knot that holds each of them. Awake, they clear the way for you.', goal: null, piece: ['The last briars', 'The last of them are coming.', '%'] },
 });
 void PATH; void RING; void MOOT; void shape;

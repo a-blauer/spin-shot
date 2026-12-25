@@ -35,14 +35,14 @@ export class Beats {
   hordeOver() {
     const D = this.D; if (!D.level || D.isRaid() || D.endless) return false;
     if (this.on) return true;
-    if (!this.ended && this.rule) { this.ending(); return true; }
+    if (!this.ended && this.rule) { if (this.rule.steps && this.rule.endReady && !this.rule.endReady()) return true; this.ending(); return true; }   // (NOTES 468) there is still a step to do before the last
     this.phase = 2; return false;
   }
   start() { const r = this.rule; if (!r) return; this.on = true; this.done = false; this.ok = false; this.t = 0; this.a = 0; this.b = 1; this.seq++; this.fed = 0; r.startPiece(); this.say(); }
   goalMet() { this.g.banner('GOAL MET', [0.75, 1, 0.55], 2); this.pays++; this.payOut(); if (!this.on && !this.ended) this.start(); }
   tick(dt) {
     if (!this.on) return; this.t += dt; const r = this.rule, w = r ? r.cxRun(dt) : 'over'; if (r) [this.a, this.b] = r.cxp;
-    if (w || this.t > 50) this.finish(w === 'won');
+    if (w || (this.t > 50 && !(r && r.steps))) this.finish(w === 'won');   // (NOTES 468) a level told in steps ends when its last step is done, not by a clock
   }
   finish(ok) {
     const g = this.g; this.on = false; this.done = true; this.ok = ok; this.doneAt = g.time; this.lastAt = g.spawned;
@@ -62,7 +62,7 @@ export class Beats {
   }
   // the panel at the top right while the set piece is on, and for a moment after
   hud() {
-    const C = this.rule && this.rule.cxn; if (!C) return null;
+    const C = this.rule && this.rule.cxn; if (!C || this.rule.steps) return null;
     if (this.on) { const f = Math.max(0, Math.min(1, this.a / (this.b || 1))); return { title: C[0], text: C[1], prog: C[2] === '%' ? `${Math.ceil(f * 100)}%` : C[2] === 'n' ? `${this.a | 0} of ${this.b | 0}` : `${Math.ceil(this.a)} s`, frac: f }; }
     if (this.done && this.g.time - this.doneAt < 4) return { title: C[0], text: this.ok ? 'Done' : 'Over', how: this.ok ? `+${bonusOf(this.D.depth || this.power()).toLocaleString()} spores` : '' };
     return null;
