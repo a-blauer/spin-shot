@@ -134,7 +134,9 @@
   B.hold = (g, P) => { const T = g.descent && g.descent.beats; return T && T.kind === 'hold' && !T.done && T.at ? T.at : null; };
   // the ammo box: when the guns are nearly dry and it is ready
   B.crate = (g, P) => { if (g.time < (P.ammoReady || 0)) return null; let have = 0, cap = 0; for (const W of P.weapons) if (W.def >= 0) { have += (W.reserve || 0) + (W.ammo || 0); cap += P.reserveSize(W) + P.magSize(W); }
-    if (cap <= 0 || have > cap * 0.22) return null; let best = null, bd = Infinity; for (const I of g.interactables) { if (I.type !== 'AmmoCrate') continue; const d = Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z); if (d < bd) { bd = d; best = I; } } return best; };
+    if (cap <= 0 || have > cap * 0.22) return null; if (g.time - (B.crT || -9) < 3 && g.time >= (B.crT || 0) && g.interactables.includes(B.crI)) return B.crI; if (g.time - (B.crT || -9) < 3 && g.time >= (B.crT || 0) && !B.crI) return null; B.crT = g.time; B.crI = null;
+    // (NOTES 473) the nearest one there is a way to: a box behind a shut gate is no use
+    const L = []; for (const I of g.interactables) if (I.type === 'AmmoCrate') L.push([Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z), I]); L.sort((x, y) => x[0] - y[0]); for (const [, I] of L.slice(0, 4)) if (B.pathTo(g, I.pos, P.pos)) return (B.crI = I); return null; };
   // a way to any point: a flood fill out from the goal over the nav grid, kept while the goal stays put
   B.pathTo = (g, goal, me) => { const W = g.navW, H = g.navH; let [gx, gy] = g.cellOf(goal.x, goal.z); if (!g.navFree(gx, gy)) { let b = null, bd = 1e9; for (let r = 1; r < 14 && !b; r++) for (let a = -r; a <= r; a++) for (let e = -r; e <= r; e++) { if (Math.max(Math.abs(a), Math.abs(e)) !== r || !g.navFree(gx + a, gy + e)) continue; const d = a * a + e * e; if (d < bd) { bd = d; b = [gx + a, gy + e]; } } if (b) [gx, gy] = b; } const key = gx + ',' + gy;
     if (B.pk !== key) { B.pk = key; const D = B.pd = new Int32Array(W * H).fill(1e9); const q = new Int32Array(W * H); let h = 0, t = 0; if (gx < 0 || gy < 0 || gx >= W || gy >= H) return null; D[gy * W + gx] = 0; q[t++] = gy * W + gx;

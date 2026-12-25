@@ -44,7 +44,7 @@ export const STAGES = 3;                     // each destination is three of the
 export const REGIONS = [
   { name: 'The Siege of Thistlekeep', strain: 0, dests: ['The King’s Road', 'The Broken Gate', 'The Lower Wards', 'The Keep'] },   // (NOTES 455) a region is a chapter
   { name: 'The Wildwood', strain: 2, dests: ['The Sleeping Wood', 'Drowned Reedwick', 'Highbough', 'The Humming Oak'] },
-  { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Market Town', 'The Brewery', 'The Ironworks'] },
+  { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'The Brewery', 'The Ironworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Sporefall Wood', 'The Withered Abbey', 'The Weeping Garden', 'The Rootgate'] },
 ];
@@ -149,7 +149,7 @@ export class Descent {
       if (E.isBoss || !g.recycle(E)) { const at = g.findFreeLocationNear(V3(A.c[0], 0, A.c[1]), 0, Math.min(A.hx, A.hy) * 0.6); E.pos.set(at ? at.x : A.c[0], (at ? at.y : g.zoneZ(A.c[0], A.c[1])) + E.half + 4, at ? at.z : A.c[1]); E.vel.set(0, 0, 0); E.burrowed = false; E.collides = true; E.anchorAt = null; }
     }
   }
-  twinAlive() { const L = this.g.enemies.filter((E) => E.isBoss && !E.dead && !E.decoy); if (L.length && (!this.g.boss || this.g.boss.dead)) this.g.boss = L[0]; return L.length > 0; }
+  twinAlive() { const L = this.g.enemies.filter((E) => E.isBoss && !E.dead); if (L.length && (!this.g.boss || this.g.boss.dead)) this.g.boss = L[0]; return L.length > 0; }
   enter(room) {
     const g = this.g;
     this.wipe();

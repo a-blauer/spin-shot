@@ -193,12 +193,17 @@ export class Game {
     const W = this.navW, H = this.navH, B = this.navBlock, [tx, ty] = this.cellOf(target.x, target.z), seeds = [];
     if (!this.navNarrow) { this.navNarrow = new Uint8Array(W * H); this.narrowDirty = true; }
     const N = this.navNarrow;
-    if (this.narrowDirty) {   // cells that touch a blocked one
-      this.narrowDirty = false; const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let n = B[y * W + x] !== 0 ? 1 : 0; if (!n) for (let k = 0; k < 8 && !n; k++) { const nx = x + DX[k], ny = y + DY[k]; if (nx < 0 || ny < 0 || nx >= W || ny >= H || B[ny * W + nx] !== 0) n = 1; } N[y * W + x] = n; }
+    // (NOTES 473) only the level that is being played: the grid holds every arena there is, two million cells, and going over the
+    // whole of it whenever a gate opened or the water moved cost a hitch
+    const w = this._navWin(tx, ty);
+    if (this.narrowDirty || this.navWinKey !== w.join()) {   // cells that touch a blocked one
+      this.narrowDirty = false; this.navWinKey = w.join(); const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+      for (let y = w[1]; y <= w[3]; y++) for (let x = w[0]; x <= w[2]; x++) { let n = B[y * W + x] !== 0 ? 1 : 0; if (!n) for (let k = 0; k < 8 && !n; k++) { const nx = x + DX[k], ny = y + DY[k]; if (nx < 0 || ny < 0 || nx >= W || ny >= H || B[ny * W + nx] !== 0) n = 1; } N[y * W + x] = n; }
+      this._navPieces(w);
     }
-    const near = (A, rMax) => { for (let R = 0; R <= rMax && !seeds.length; R++) for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) { if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== R || x < 0 || y < 0 || x >= W || y >= H || A[y * W + x] !== 0) continue; seeds.push(y * W + x, R * 10); } };
-    near(B, 10); if (extra) for (const p of extra) { const [ex, ey] = this.cellOf(p.x, p.z); if (this.navFree(ex, ey)) seeds.push(ey * W + ex, 0); }
+    // (NOTES 473) a nook that nothing can walk into is not where the player is as far as the horde goes: the field starts from the open ground beside it
+    const SZ = this.navSize, LB = this.navLab, near = (A, rMax, least = 0) => { for (let R = 0; R <= rMax && !seeds.length; R++) for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) { if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== R || x < 0 || y < 0 || x >= W || y >= H || A[y * W + x] !== 0 || (least && SZ[LB[y * W + x]] < least)) continue; seeds.push(y * W + x, R * 10); } };
+    near(B, 10, Math.min(600, 0.1 * Math.max(...SZ))); near(B, 10); if (extra) for (const p of extra) { const [ex, ey] = this.cellOf(p.x, p.z); if (this.navFree(ex, ey)) seeds.push(ey * W + ex, 0); }
     this._navField(this.navDist, B, N, seeds);
     // A second field for broad bodies (bosses, brutes): the same search, but any cell touching a blocked cell is
     // off limits, so the route never threads a one-cell gap. Only worked out while something that broad is alive.
@@ -207,10 +212,23 @@ export class Game {
     if (!this.navDistW) this.navDistW = new Int32Array(W * H);
     seeds.length = 0; near(N, 14); this._navField(this.navDistW, N, null, seeds);
   }
+  // the part of the grid that matters now: the level's own ground and a little round it, or all of it
+  _navWin(tx, ty) {
+    const D = this.descent, A = D && D.A ? D.A() : null, W = this.navW, H = this.navH;
+    if (A && A.c && A.hx) { const [ax, ay] = this.cellOf(A.c[0] - A.hx, A.c[1] - A.hy), [bx, by] = this.cellOf(A.c[0] + A.hx, A.c[1] + A.hy); if (tx > ax - 12 && ty > ay - 12 && tx < bx + 12 && ty < by + 12) return [Math.max(0, ax - 12), Math.max(0, ay - 12), Math.min(W - 1, bx + 12), Math.min(H - 1, by + 12)]; }
+    return [0, 0, W - 1, H - 1];
+  }
+  // how much open ground hangs together with each open cell of it (made again only when the grid has changed)
+  _navPieces([x0, y0, x1, y1]) {
+    const W = this.navW, B = this.navBlock, L = this.navLab || (this.navLab = new Int32Array(W * this.navH)), Z = this.navSize = [0], Q = this.navQ || (this.navQ = []); for (let y = y0; y <= y1; y++) L.fill(0, y * W + x0, y * W + x1 + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const s = y * W + x; if (B[s] !== 0 || L[s]) continue; const id = Z.length; let h = 0, t = 0; Q[t++] = s; L[s] = id;
+      while (h < t) { const c = Q[h++], cx = c % W, cy = (c / W) | 0; if (cx > x0 && B[c - 1] === 0 && !L[c - 1]) { L[c - 1] = id; Q[t++] = c - 1; } if (cx < x1 && B[c + 1] === 0 && !L[c + 1]) { L[c + 1] = id; Q[t++] = c + 1; } if (cy > y0 && B[c - W] === 0 && !L[c - W]) { L[c - W] = id; Q[t++] = c - W; } if (cy < y1 && B[c + W] === 0 && !L[c + W]) { L[c + W] = id; Q[t++] = c + W; } }
+      Z.push(t); }
+  }
   // cheapest-first over the grid, with a ring of buckets for a queue (every step costs between 10 and 20)
   _navField(D, B, edge, seeds) {
     const W = this.navW, H = this.navH, K = 32; D.fill(INF);
-    if (!this.navBk || this.navBk.length !== K) { this.navBk = new Int32Array(K); this.navNx = new Int32Array(W * H * 5); this.navId = new Int32Array(W * H * 5); }
+    if (!this.navBk || this.navBk.length !== K) { this.navBk = new Int32Array(K); const n = Math.min(W * H * 5, 600000); this.navNx = new Int32Array(n); this.navId = new Int32Array(n); }   // (NOTES 473) room for any level many times over; it was eighty megabytes, five times the whole grid
     const bk = this.navBk, nx_ = this.navNx, id = this.navId, cap = id.length; bk.fill(-1); let n = 0, live = 0;
     const put = (i, d) => { if (n >= cap) return; D[i] = d; id[n] = i; nx_[n] = bk[d % K]; bk[d % K] = n++; live++; };
     let c = 0; { const S = []; for (let k = 0; k < seeds.length; k += 2) S.push(seeds[k + 1]); if (!S.length) return; c = Math.min(...S); for (let k = 0; k < seeds.length; k += 2) if (D[seeds[k]] === INF && seeds[k + 1] - c < K) put(seeds[k], seeds[k + 1]); }
@@ -746,7 +764,7 @@ export class Game {
     if (!shared) { this.killed++; if (E.fromSpawner) this.hordeK = (this.hordeK || 0) + 1; this.totalKills++;   /* (NOTES 468) hordeK: those the horde let out, not the pieces they split into */ this.quest.killed(E); this.net.killed(E, headshot); }
     shared = !!shared || (this.net.role === 'host' && !!E.netKiller && !E.isBoss);   // a teammate's kill: their client pays its kill
     const P = this.player, loc = (E.dropAt || E.pos).clone();   // (NOTES 458) what fell into the deep leaves what it had where you can get it
-    const rest = E.isBoss && this.enemies.some((O) => O !== E && !O.dead && O.isBoss && !O.decoy && O.bossIndex === E.bossIndex);   // a boss that has split (or has a twin) is beaten when the last of it goes
+    const rest = E.isBoss && this.enemies.some((O) => O !== E && !O.dead && O.isBoss && O.bossIndex === E.bossIndex);   // a boss that has split (or has a twin) is beaten when the last of it goes
     if (shared) { if (this.descent && !this.range) P.sporeDrop(E); } else {
     if (E.champion) Meta.bump('champs');   // whoever killed it (NOTES 149, 151)
     P.onEnemyKilled(E, headshot);

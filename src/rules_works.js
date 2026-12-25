@@ -1,4 +1,4 @@
-// (NOTES 377) The Works' rules. Market Town: the clock. The Brewery: the green brew. The
+// (NOTES 377) The Works' rules. The Brewery: the green brew. The
 // Ironworks: molten iron.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
@@ -7,34 +7,6 @@ import { V } from './mapkit.js';
 import { Interactable } from './interact.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-// ================================================================== Market Town: the clock
-const STRIKE = 20, BETWEEN = 38, DIAL = [0, 2080 - 176, 1320];
-const dial = () => ['rldial', shape((G) => { G.lathe([[0, 0], [100, 0]], 0xff5a30, 30); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = G.n; G.box(0, 0, 0, i % 3 ? 3 : 5, i % 3 ? 3 : 5, i % 3 ? 9 : 15, 0xfff0b0); G.place(b, { x: Math.cos(a) * 84, y: Math.sin(a) * 84, z: 4, yaw: a / D2R, pitch: 90 }); } G.place(0, { pitch: 90, yaw: -90 }); })];
-const hand = (L, w) => ['rlhand|' + L, shape((G) => { G.box(0, -8, L / 2 - 10, w, 3, L / 2 + 10, 0x1a1210); G.box(0, -8, L, w * 1.8, 3, w * 1.8, 0x1a1210); })];
-class Clock extends LevelRule {
-  build() { this.dial = this.put(dial(), ...DIAL, 0, 1.04, { glow: 1.2 }); this.h1 = this.put(hand(82, 5), ...DIAL); this.h2 = this.put(hand(54, 7), ...DIAL); this.dial.visible = false; this.n = 0; this.pt = BETWEEN - 14; }
-  died(E) { if (this.ph === 1 && !E.isBoss) this.score(1); }
-  // ---- (NOTES 413) the set piece: midnight. Twelve strokes; each throws down whatever is near the square and calls more,
-  // and the twelfth clears the town
-  cxDur() { return 25; }
-  cxStart() { this.dial.visible = true; this.toll = 0; this.g.player.addShake(0.6); }
-  cxTick(t) { const n = Math.min(12, Math.floor((t - 1) / 1.95) + 1); if (n > (this.told || 0) && t > 1) { this.told = n; this.cue('toll', n); if (n < 12) { this.rush(n % 4 === 0 ? 20 : 12, 7); if (n % 4 === 0) this.D.champion(); }
-      const p = this.players()[0]; if (p) for (const E of this.g.enemies) { if (E.dead || E.isBoss) continue; const d = Math.hypot(E.pos.x - p.x, E.pos.z - p.z); if (n === 12) { if (d < 4200) this.smash(E, 1, V3(0, 1, 0)); } else if (d < 1500 && !E.anchored && E.ai !== 'Flyer') { E.launch(V3(rnd(-80, 80), 420, rnd(-80, 80))); E.applySlow(0.7, 1.1); } } } }
-  cued(kind, n) { if (kind !== 'toll') return; this.toll = n; const g = this.g, P = g.player.pos, c = this.w(DIAL[0], DIAL[1] - 10, DIAL[2]); g.audio.play('S_Bell', 1, n === 12 ? 0.34 : 0.44); g.fx.flash(c, [1, 0.6, 0.25], 1100, 0.5, true); const gy = V3(P.x, g.zoneZ(P.x, P.z) + 8, P.z); g.fx.ring(gy, n === 12 ? 4200 : 1500, [1, 0.7, 0.3], n === 12 ? 1.3 : 0.6); g.player.addShake(n === 12 ? 1.3 : 0.45); if (n === 12) { g.fx.ring(gy, 2400, [1, 0.9, 0.6], 0.9); g.audio.play('S_Explosion', 0.8, 0.5); } g.hud.toast(n === 12 ? 'Twelve' : ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven'][n], '#ffd08a'); }
-  cxStop() { this.dial.visible = false; this.told = 0; if (this.host) this.go(0); }
-  run() { if (this.cx) return; if (this.ph === 0 && this.pt > (this.D.nightmare ? 24 : BETWEEN)) this.go(1); else if (this.ph === 1 && this.pt > STRIKE) this.go(0); }
-  capK() { return this.ph === 1 ? 1.9 : 1; }
-  fillK() { return this.ph === 1 ? 3 : 1; }
-  phase(ph) { const g = this.g; this.dial.visible = ph === 1; this.dong = 0; if (ph === 1) { g.banner('THE CLOCK STRIKES', [1, 0.45, 0.2], 2.6); g.player.addShake(0.6); if (this.host) this.burst(this.auto(16), this.w(0, 0), { rate: 16, where: () => g.pickSpawn(false), each: (E) => { E.frenzyT = 8; } }); } else if (this.t > 1) g.audio.play('S_Bell', 0.5, 0.9); }
-  hud() { const n = this.D.nightmare ? 24 : BETWEEN; return this.ph ? { text: 'The clock strikes', prog: `${Math.max(0, Math.ceil(STRIKE - this.pt))} s`, frac: 1 - this.pt / STRIKE, how: 'Twice as many, twice as fast' } : { text: 'Until the clock strikes', prog: `${Math.max(0, Math.ceil(n - this.pt))} s`, frac: Math.min(1, this.pt / n) }; }
-  frame(dt) { if (this.cx) { const q = ((this.toll || 0) + Math.min(1, ((this.cx.t - 1) / 1.95) % 1)) / 12; this.h1.rotation.z = -q * TAU * 12; this.h2.rotation.z = -q * TAU; this.dial.material.uniforms.uGlow.value = 1.1 + 0.4 * Math.sin(this.t * 6); return; }
-    const g = this.g, n = this.D.nightmare ? 24 : BETWEEN, k = this.ph ? 1 : Math.min(1, this.pt / n), jit = this.ph ? Math.sin(this.t * 30) * 0.03 : 0; this.h1.rotation.z = -k * TAU - (this.ph ? this.pt * 5 : 0) + jit; this.h2.rotation.z = -k * TAU / 12 - 2.1;
-    if (this.ph === 0 && n - this.pt < 4 && (this.tick2 = (this.tick2 || 0) - dt) <= 0) { this.tick2 = 0.5; g.audio.play('S_SlotTick', 0.6, 0.7); }
-    if (this.ph !== 1) return; this.dial.material.uniforms.uGlow.value = 1 + 0.4 * Math.sin(this.t * 6);
-    const want = Math.min(5, Math.floor(this.pt / 1.25) + 1); if (this.dong < want) { this.dong = want; g.audio.play('S_Bell', 0.9, 0.42); const c = this.w(DIAL[0], DIAL[1] - 10, DIAL[2]); g.fx.flash(c, [1, 0.5, 0.2], 900, 0.5, true); g.fx.ring(this.w(0, 0, 8), 1500, [1, 0.45, 0.2], 1.1); }
-    if (Math.random() < dt * 12) { const P = g.player.pos, a = Math.random() * TAU, d = rnd(200, 1500); g.fx.add({ pos: V3(P.x + Math.cos(a) * d, 20, P.z + Math.sin(a) * d), vel: V3(0, rnd(120, 260), 0), life: 1.4, size0: 7, size1: 3, c0: [1, 0.5, 0.2, 1], fadeOut: 0.4, glow: 1, tex: 'FX_Disc' }); } }
-}
-
 // ================================================================== The Brewery: the green brew
 const CASKS = [[420, -2350], [-520, -900], [700, 150], [-250, 2750], [700, 3600], [-700, -3700]], MAXB = 10, REFILL = 9;
 const cask = () => ['rlcask', shape((G) => {   // a great cask on its side on a cradle, a brass tap, a tankard on the step
@@ -111,7 +83,6 @@ class Molten extends LevelRule {
 }
 
 addRules({
-  market: { rule: Clock, name: 'The town clock', line: 'When the clock strikes, twice as many come for 20 seconds.', goal: [200, 'Kill while the clock strikes', 1], piece: ['Midnight', 'Last until the twelfth stroke.'] },
   brew: { rule: Brew, name: 'The green brew', line: 'Each drink makes you faster for good, and them too.', goal: [5, 'Drink the green brew'], piece: ['The great vat', 'It bursts, and everyone goes mad with it.'] },
   iron: { rule: Molten, name: 'Molten iron', line: 'Creatures that cross the iron catch fire and charge.', goal: [60, 'Set them alight on the iron', 1], piece: ['The ladles tip', 'Iron falls where the rings are.'] },
 });

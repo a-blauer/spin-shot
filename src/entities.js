@@ -72,6 +72,8 @@ export class Projectiles {
       case 'Nail': P.body = part(g, 1, V3(0, 0, 0), V3(1.7, 26, 1.7), [0.8, 0.82, 0.86], 0.45); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, 13), V3(4.6, 1.4, 4.6), [0.86, 0.66, 0.3], 0.35).rotation.x = Math.PI / 2; part(g, 3, V3(0, 0, -15), V3(1.7, 5, 1.7), [0.9, 0.92, 0.95], 0.5).rotation.x = -Math.PI / 2; break;   // (NOTES 431)
       case 'Apple':   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
         P.body = part(g, 2, V3(0, 0, 0), V3(D * 1.15, D * 1.05, D * 1.15), [0.74, 0.16, 0.12], 0.3); part(g, 1, V3(0, 0, 0), V3(D * 1.2, D * 0.16, D * 1.2), [0.8, 0.6, 0.25], 0.3); part(g, 1, V3(0, D * 0.62, 0), V3(D * 0.12, D * 0.4, D * 0.12), [0.35, 0.22, 0.12], 0.1); part(g, 2, V3(D * 0.24, D * 0.7, 0), V3(D * 0.5, D * 0.08, D * 0.24), [0.4, 0.55, 0.2], 0.3); break;
+      case 'Lamp':   // (NOTES 473) one of the lanterns off the Lamplighter's belt
+        P.body = part(g, 1, V3(0, 0, 0), V3(D * 0.86, D * 1.3, D * 0.86), [1, 0.66, 0.24], 1.1); part(g, 3, V3(0, D * 1.0, 0), V3(D * 1.3, D * 0.8, D * 1.3), [0.2, 0.32, 0.28], 0.1); part(g, 1, V3(0, -D * 0.74, 0), V3(D * 1.1, D * 0.24, D * 1.1), [0.2, 0.32, 0.28], 0.1); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; part(g, 0, V3(Math.cos(a) * D * 0.5, 0, Math.sin(a) * D * 0.5), V3(D * 0.1, D * 1.3, D * 0.1), [0.86, 0.62, 0.24], 0.2); } break;
       case 'Tine':   // (NOTES 459) a point off the Grafted Stag's dead antler, as long as a gnome
         P.body = part(g, 3, V3(0, 0, D * 1.5), V3(D * 0.8, D * 3.6, D * 0.8), [0.93, 0.89, 0.78], 0.35); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, -D * 0.6), V3(D * 0.78, D * 0.7, D * 0.78), [0.72, 0.66, 0.55], 0.15).rotation.x = Math.PI / 2; { const q = part(g, 3, V3(D * 0.62, 0, D * 0.3), V3(D * 0.34, D * 1.3, D * 0.34), [0.86, 0.8, 0.68], 0.25); q.rotation.set(Math.PI / 2, 0, -0.7); } part(g, 3, V3(0, 0, D * 3.0), V3(D * 0.36, D * 0.9, D * 0.36), [0.3, 0.26, 0.24], 0.1).rotation.x = Math.PI / 2;
         break;
@@ -225,7 +227,7 @@ export class Projectiles {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt;
-        else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; }
+        else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
         else if (P.kind === 'Grenade' || P.kind === 'Apple') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());
       }

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { voiceOf } from './audio.js';
 import { DATA, lin, frandRange, randInt } from './data.js';
 import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
-import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit } from './bossact.js';
+import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit, lampHit } from './bossact.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
@@ -32,12 +32,12 @@ const PH = {
   Gatekeeper: { col: [1, 0.66, 0.3], n: ['IT TEARS UP THE FLOOR', 'NOTHING LEFT TO GUARD'] },
   HollowKing: { col: [1, 0.66, 0.3], n: ['THE KING WILL HAVE HIS HALL', 'ALL THAT IS LEFT IS THE CROWN'] },
   OldToad: { col: [1, 0.75, 0.35], n: ['NOW HE IS AWAKE', 'HE WANTS HIS WATER BACK'] },
+  Lamplighter: { col: [1, 0.72, 0.3], n: ['HE TURNS THE GAS UP', 'HE IS BURNING THE LAST OF IT'] },
   GraftStag: { col: [1, 0.7, 0.8], n: ['THE SISTERS PULL HARDER', 'THERE IS NOT MUCH LEFT OF HIM'] },
   BroodMother: { col: [0.7, 1, 0.4], n: ['THE NEST WAKES', 'THE WHOLE BROOD'], p2: ['Pools', 'Chase'], p3: ['Nova', 'Rain'], mod: 'pools' },
   Ironhide: { col: [1, 0.6, 0.3], n: ['IT SEES RED', 'NOTHING STOPS IT'], p2: ['Hook', 'Nova'], p3: ['Cross', 'Leap'], mod: 'rings' },
   HiveQueen: { col: [1, 0.8, 0.2], n: ['THE HIVE ANSWERS', 'ROYAL FURY'], p2: ['Ring', 'Chase'], p3: ['Rain', 'Cross'], mod: 'hail' },
   KingOoze: { col: [0.5, 1, 0.3], n: ['IT SPREADS', 'IT IS EVERYWHERE'], p2: ['Barrage', 'Nova'], p3: ['Chase', 'Rain'], mod: 'pools' },
-  Lamplighter: { col: [1, 0.9, 0.5], n: ['THE LIGHTS GO OUT', 'ONLY ITS LAMP'], p2: ['Barrage', 'Cross'], p3: ['Chase', 'Nova'], mod: 'hail' },
   Carapace: { col: [0.6, 0.85, 1], n: ['THE SHELL CRACKS', 'BARE AND FURIOUS'], p2: ['Nova', 'Leap'], p3: ['Cross', 'Rain'], mod: 'rings' },
   Wyrm: { col: [0.9, 0.5, 0.2], n: ['THE FLOOR IS ITS OWN', 'NOWHERE TO STAND'], p2: ['Ring', 'Chase'], p3: ['Cross', 'Rain'], mod: 'pools' },
   Thunderhead: { col: [1, 0.9, 0.4], n: ['THE SKY COMES DOWN', 'THE EYE OF IT'], p2: ['Cross', 'Chase'], p3: ['Nova', 'Barrage'], mod: 'hail' },
@@ -64,8 +64,8 @@ export function phaseName(E) { const D = PH[E.boss.art]; return D && E.phase > 1
 // true while it is changing: it does nothing else then
 export function phaseX(E, dt, C) {
   const G = E.game, D = PH[E.boss.art];
-  noWaves(E, C);   // decoys and split pieces too: no shockwaves
-  if (!D || E.decoy || E.gen) return false;   // the pieces of a split boss do not go through its phases
+  noWaves(E, C);   // split pieces too: no shockwaves
+  if (!D || E.gen) return false;   // the pieces of a split boss do not go through its phases
   const hpf = E.health / E.maxHealth, want = hpf < 0.34 ? 3 : hpf < 0.67 ? 2 : 1, dmg = E.attackDamage, Rm = room(E);
   if (E.phase === undefined) {   // its first kit: what it came with, less the shockwaves and the slam, and the first of its own moves
     E.phase = 1; const own = (SIG[E.boss.art] || []).map(C.idx).filter((i) => i >= 0), ban = NO_MOVES.map(C.idx);
@@ -109,20 +109,6 @@ export function mechX(E, dt, C) {
       const alive = G.enemies.filter((K) => !K.dead && K.def.art === 'Hornet').length;
       if (M.t > (hpf < 0.5 ? 4 : 7) && alive < 8) { M.t = 0; kids(E, 'Hornet', hpf < 0.5 ? 3 : 2, 200, 500, 0.5); }
       break; }
-    case 'decoy':   // the Lamplighter: three lights, one fish
-      if (E.decoy) { if (!E.owner || E.owner.dead) { E.noLoot = true; E.takeHit(1e9, E.pos, V3(0, 1, 0), false); } break; }
-      E.decoys = (E.decoys || []).filter((K) => !K.dead);
-      // the lights go out for a breath; in the dark it runs somewhere else and the false ones come up round you
-      if (E.busyDash) { if (E.dashTo(E.busyDash, dt)) E.busyDash = null; break; }
-      if (M.t > 15 && E.bossAttack < 0) {
-        M.t = 0; G.fx.flash(E.pos, [1, 0.9, 0.5], 300, 0.4, true); G.hud.lightsOut = 0.75; G.audio.playAt('S_Screech', E.pos, 0.7, 1.4);
-        { const at = G.findFreeLocationNear(C.Pl, 600, 1000); if (at) { E.busyDash = at; E.dashT = 0; } }
-        for (const K of E.decoys) K.takeHit(1e9, K.pos, V3(0, 1, 0), false);
-        E.decoys = [];
-        for (let i = 0; i < 2; i++) { const at = G.findFreeLocationNear(C.Pl, 600, 1100); if (!at) continue; const K = G.spawnEnemy(B.minion, at.add(V3(0, 200, 0)), false, E.bossIndex, 1, 1, 0, false); K.decoy = true; K.owner = E; K.noLoot = true; K.maxHealth = K.health = 1; K.money = 0; E.decoys.push(K); }
-        G.banner('WHICH ONE IS IT', lin(1, 0.9, 0.5), 2.2);
-      }
-      break;
     case 'twin':   // the hounds: kill one and the other remembers
       if (E.twin && E.twin.dead && !M.alone) { M.alone = true; E.enraged = true; E.baseSpeed *= 1.3; E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.3); E.puppet.setTint([1.2, 0.6, 0.5]); G.banner('IT HOWLS FOR THE OTHER', lin(1, 0.35, 0.2), 3); G.audio.playAt('S_BossRoar', E.pos, 1, 1.3); }
       break;
@@ -151,7 +137,7 @@ export function mechX(E, dt, C) {
 }
 
 // what sign a hit gets, and nothing else (a guest's own shots: what they do is the host's to say)
-export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); }
+export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); }
 // ------------------------------------------------------------------ what a hit does to it
 export function hitX(E, dmg, fromDir, headshot, role = null) {
   const B = E.boss, G = E.game, M = E.mx || {};
@@ -160,6 +146,7 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
     case 'hollow': return hollowHit(E, dmg, fromDir, role);
     case 'toad': return toadHit(E, dmg, fromDir, role);
     case 'stag': return stagHit(E, dmg, fromDir, role);
+    case 'lamp': return lampHit(E, dmg, fromDir, role);
     case 'front': {   // Old Ironhide: iron plate all over. Make it miss a charge and it stands winded; what you put into it then
       // cracks the plates off one by one, and every plate gone lets more through for good
       E.mx = M; if (M.plates === undefined) M.plates = 4;
@@ -195,7 +182,6 @@ export function deathX(E) {
     if ((G.splitSaid || 0) <= (E.gen || 0)) { G.splitSaid = (E.gen || 0) + 1; G.banner((E.gen || 0) === 0 ? 'IT COMES APART' : 'AND AGAIN', lin(0.4, 1, 0.7), 2); }   // once for each time it splits, not once a piece
     E.noLoot = true;   // it came apart: the loot waits for the last piece
   }
-  if (E.decoys) for (const K of E.decoys) if (!K.dead) { K.noLoot = true; K.takeHit(1e9, K.pos, V3(0, 1, 0), false); }
 }
 
 // ------------------------------------------------------------------ the moves that are theirs alone. Returns true while it handles the attack.

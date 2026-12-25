@@ -26,12 +26,19 @@ export function orbMesh(c, d) {
 // ground on fire (or under something that eats at you: goo). r in the mesh's scale
 export function poolMesh(c, r, goo) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, defines: goo ? { GOO: 1 } : {}, uniforms: U(c, { uK: { value: 1 } }), vertexShader: FLOOR, fragmentShader: N + /* glsl */`uniform float uK; varying vec2 vQ; varying vec3 vW;
-    void main() { float r = length(vQ); vec2 d = vQ / max(r, 1e-3); float edge = (0.84 + 0.2 * svn(vec3(d * 2.6, uT * 0.25)) - 0.06 * svn(vec3(d * 9.0, uT * 0.9))) * uK; if (r > edge) discard; float in_ = 1.0 - r / edge; vec3 p = vec3(vW.xz * 0.018, uT * 0.35), mx = uC / max(0.25, max(uC.r, max(uC.g, uC.b)));
+    void main() { float r = length(vQ); vec2 d = vQ / max(r, 1e-3); float edge = (0.84 + 0.2 * svn(vec3(d * 2.6, uT * 0.25)) - 0.06 * svn(vec3(d * 9.0, uT * 0.9))) * uK; if (r > edge) discard; float in_ = 1.0 - r / edge; vec3 mx = uC / max(0.25, max(uC.r, max(uC.g, uC.b)));
       #ifdef GOO
-        float a = svn(p * 1.3), b = svn(vec3(vW.xz * 0.055, uT * 0.8)); float bub = smoothstep(0.72, 0.8, b) - smoothstep(0.84, 0.9, b); vec3 c = mx * (0.32 + 0.4 * a); c = mix(c, mx * 1.15, bub); c += vec3(0.8, 0.9, 0.7) * smoothstep(0.86, 0.93, svn(vec3(vW.xz * 0.03, uT * 0.25 + 4.0))) * 0.5; c = mix(mx * 1.1, c, smoothstep(0.0, 0.07, in_)); gl_FragColor = vec4(c, 0.92);
+        // (NOTES 473) a slow swirl, and round bubbles that swell and burst (they were crooked scraps of the noise's own contours)
+        vec2 q = vW.xz * 0.0145, w = vW.xz * 0.010; w += 0.9 * vec2(svn(vec3(w * 1.6, uT * 0.16)), svn(vec3(w * 1.6 + 5.0, uT * 0.13))); float a = svn(vec3(w * 2.3, uT * 0.2)), ring = 0.0, dot_ = 0.0; vec2 qi = floor(q);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = qi + vec2(float(i), float(j)), h = fract(sin(vec2(dot(g, vec2(127.1, 311.7)), dot(g, vec2(269.5, 183.3)))) * 43758.5453); float ph = fract(uT * (0.22 + 0.3 * h.x) + h.y * 7.0), R = (0.16 + 0.24 * h.y) * sqrt(ph), on = step(0.35, h.x) * step(ph, 0.93); vec2 o = q - (g + 0.5 + 0.34 * (h - 0.5)); float l = length(o); ring = max(ring, on * smoothstep(R * 0.55, R * 0.9, l) * step(l, R)); dot_ = max(dot_, on * smoothstep(R * 0.24, R * 0.12, length(o + R * vec2(0.36, 0.36)))); }
+        vec3 c = mx * (0.26 + 0.42 * smoothstep(0.2, 0.8, a)); c = mix(c, mx * 0.95, ring * 0.75); c = mix(c, mix(mx, vec3(1.0), 0.6), dot_ * 0.8); c = mix(mx * 0.95, c, smoothstep(0.0, 0.07, in_)); gl_FragColor = vec4(c, 0.94);
       #else
-        float a = abs(svn(p * 1.5) * 2.0 - 1.0), b = abs(svn(p * 3.6 + 7.0) * 2.0 - 1.0), t = 1.0 - (a * 0.62 + b * 0.38); t = t * 0.85 + 0.5 * smoothstep(0.16, 0.0, in_) + 0.12 * sin(uT * 9.0 + a * 12.0);   // cracks alight, and a burning rim
-        vec3 c = mix(vec3(0.09, 0.06, 0.05), mx * mx * mx * 0.7, smoothstep(0.45, 0.62, t)); c = mix(c, mx * 1.2, smoothstep(0.62, 0.78, t)); c = mix(c, mix(mx, vec3(1.0, 0.95, 0.75), 0.75) * 1.4, smoothstep(0.82, 0.98, t)); gl_FragColor = vec4(c, mix(1.0, 0.8, in_));
+        // (NOTES 473) a crust of cinders, cell by cell, the fire showing in the cracks between them and brighter where it draws; a burning rim. It was
+        // blotches on a square grid with a white line round them
+        vec2 q = vW.xz * 0.0125; q += 0.7 * vec2(svn(vec3(q * 1.7, uT * 0.10)), svn(vec3(q * 1.7 + 9.0, uT * 0.12))); vec2 qi = floor(q), qf = q - qi; float f1 = 9.0, f2 = 9.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), h = fract(sin(vec2(dot(qi + g, vec2(127.1, 311.7)), dot(qi + g, vec2(269.5, 183.3)))) * 43758.5453); vec2 o = g + 0.5 + 0.36 * sin(uT * 0.5 + 6.2831 * h) - qf; float l = dot(o, o); if (l < f1) { f2 = f1; f1 = l; } else if (l < f2) f2 = l; }
+        float e = sqrt(f2) - sqrt(f1), draw = svn(vec3(vW.xz * 0.008, uT * 0.8)), rim = smoothstep(0.24, 0.0, in_); e -= 0.10 * draw + 0.30 * rim * (0.6 + 0.6 * svn(vec3(d * 7.0, uT * 2.4)));
+        vec3 c = mix(vec3(0.17, 0.085, 0.06), vec3(0.085, 0.045, 0.04), smoothstep(0.15, 0.5, e)); vec3 hot = pow(mx, vec3(1.9)); c = mix(c, hot * hot * 0.5, smoothstep(0.30, 0.07, e)); c = mix(c, hot * 0.95, smoothstep(0.12, 0.02, e)); c = mix(c, mix(hot, mx, 0.75) * 1.05, smoothstep(0.02, -0.10, e)); c = mix(c, mix(mx, vec3(1.0, 0.8, 0.35), 0.4) * 1.08, smoothstep(-0.12, -0.26, e)); gl_FragColor = vec4(c, mix(0.96, 0.86, in_));
       #endif
     }` });
   const M = new THREE.Mesh(DISC, m); M.rotation.x = -Math.PI / 2; M.position.y = 4; M.scale.set(r, r, 1); M.renderOrder = 2; M.userData.ownMat = true; M.userData.noShadow = true; return M;

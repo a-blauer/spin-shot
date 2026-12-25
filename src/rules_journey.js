@@ -74,6 +74,7 @@ export class Journey extends LevelRule {
   struck(T, dir, at, dmg) { if (T.knot) T.knot.hit(at); else super.struck(T, dir, at, dmg); if (T.gold) goldHit(this, T, at); }
   // the panel, and the mark on the screen, for the step there is
   budPanel() {
+    { const B = this.g.boss; if (this.bossWas && (!B || B.dead || B.remove)) return null; }   // (NOTES 473) he is beaten: there is nothing more to tell
     const K = this.budNow, n = this.budLeft(), n0 = this.host ? this.n0 || 1 : (this.told && this.told[1]) || 1;
     if (K && K.lit) { const q = K.life(); return { title: 'GOAL', text: `Shoot the glowing knot${K.o.where ? ' ' + K.o.where : ''}`, prog: `${Math.max(1, Math.ceil(q * 100))}%`, frac: 1 - q, how: '' }; }
     if (K && n <= 0) { const w = K.o.wait && K.o.wait(); if (w) return { title: 'GOAL', prog: '', frac: 1, how: '', ...w }; }
@@ -90,6 +91,6 @@ export class Journey extends LevelRule {
   }
   state() { const s = super.state(), K = this.budNow; s[6] = [this.budLeft(), Math.round(this.n0 || 1), K ? Math.round(clamp(K.T.hp / K.T.hp0, 0, 1) * 100) : 0]; return s; }
   sync(a) { super.sync(a); if (Array.isArray(a) && Array.isArray(a[6]) && !this.host) this.told = a[6]; }
-  tick(dt) { this.count(); if (this.host && this.steps) this.budRun(); super.tick(dt); if (this.buds) for (const K of this.buds) K.tick(dt); }
+  tick(dt) { this.count(); if (this.g.boss && !this.g.boss.dead) this.bossWas = true; if (this.host && this.steps) this.budRun(); super.tick(dt); if (this.buds) for (const K of this.buds) K.tick(dt); }
 }
 export { rnd, clamp, TAU, V3 };

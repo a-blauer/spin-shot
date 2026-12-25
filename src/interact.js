@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { V, R, UVec } from './mapkit.js';
 import { toonMaterial, hex } from './render.js';
 import { textMesh } from './text.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PRIM, shapeId } from './world.js';
 import { workbenchShape, pressShape, BENCH, PRESS } from './station_shapes.js';
 import { ViewModel } from './viewmodel.js';
@@ -12,7 +13,7 @@ import { MELEE, MELEE_CODE, MELEE_PRICE, isMelee, rollMelee, HONE_MAX } from './
 import { machine } from './deeds.js';
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
-const matCache = new Map();
+const matCache = new Map(), fused = new Map();
 function mat(color, glow) {
   const key = color.getHexString() + '|' + glow;
   if (!matCache.has(key)) { const m = toonMaterial({ glow }); m.uniforms.uColor.value.copy(color); matCache.set(key, m); }
@@ -44,7 +45,12 @@ export class Interactable {
     this.group.position.copy(loc.to3());
     this.group.quaternion.copy(R(0, yaw, 0).quat3());
     this.pos = this.group.position.clone();
-    this.build(size);
+    this.build(size); if (type === 'AmmoCrate') this.fuse();
+  }
+  // (NOTES 473) a thing made of sixty loose blocks that never move is drawn as one piece for each of its colours: four ammo boxes a level were two hundred draws
+  fuse() {
+    const own = new Set(matCache.values()), by = new Map(); for (const m of this.group.children) if (m.isMesh && !m.children.length && own.has(m.material)) { if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); }
+    for (const [mt, L] of by) { if (L.length < 2) continue; const key = this.type + '|' + mt.uuid; if (!fused.has(key)) fused.set(key, mergeGeometries(L.map((m) => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g.applyMatrix4(m.matrix); }), false)); for (const m of L) m.removeFromParent(); this.group.add(new THREE.Mesh(fused.get(key), mt)); }
   }
 
   // a sculpted piece (station_shapes.js) drawn as part of this thing: the world's toon look, its own colours

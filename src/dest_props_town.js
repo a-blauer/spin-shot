@@ -1,4 +1,4 @@
-// Sculpted pieces for the Works' towns (Market Town first): terraced houses and shops along the streets, the market's
+// Sculpted pieces for a town (the Lower Wards use the stalls): terraced houses and shops along the streets, the market's
 // stalls and its hall, the town hall and its clock, the bandstand, the gas lamps, the gasworks' holder, the church.
 // Same rules as dest_props.js: UE frame (X the front, Y right, Z up, cm), [key, build] pairs, keys carry every number
 // the shape depends on, things stand on z = 0, every piece whole: nothing hangs in the air or stops short of its hold.

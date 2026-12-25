@@ -227,12 +227,15 @@ export class Enemy {
   // what it looks at: the way it is going, and you when it is close, about to strike, or a shooter standing its ground
   looksAt(T) {
     if (this.aimAt) return this.aimAt;   // (NOTES 448) a blow already on its way does not turn with you
+    if (this.danceT > this.game.time && !this.dead) { const a = this.game.time * 3.1 + this.id * 1.7; return (this.lkP || (this.lkP = new THREE.Vector3())).set(this.pos.x + Math.cos(a) * 600, this.pos.y, this.pos.z + Math.sin(a) * 600); }
     if (this.dead) return null; if (this.isBoss || this.anchored || this.ai === 'Shield' || this.windup > 0 || this.lungeT > 0 || this.windT > 0 || this.prepT > 0 || this.leaping || this.chW > 0 || this.swoop === 'ready' || this.backing) return T.pos;
     const sp = Math.hypot(this.vel.x, this.vel.z), dx = T.pos.x - this.pos.x, dz = T.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
     if (sp < 45 || this.staggerT > 0) return this.lkP && this.staggerT > 0 ? this.lkP : T.pos;
     if (d < 260 && this.vel.x * dx + this.vel.z * dz > -0.2 * sp * d) return T.pos;
     return (this.lkP || (this.lkP = new THREE.Vector3())).set(this.pos.x + this.vel.x / sp * 1000, this.pos.y, this.pos.z + this.vel.z / sp * 1000);
   }
+  // (NOTES 473) it can hear the gramophone (lostprop.js): a hop to the beat, from one foot to the other, round and about. Nothing else, while the record lasts
+  jig() { const b = Math.floor(this.game.time * 2.47 + (this.id % 2) * 0.5); this.windup = this.windT = this.prepT = 0; this.leaping = false; if (!this.grounded) return; this.stop(); if (b === this.jigB) return; this.jigB = b; const a = b * 1.6 + this.id; this.launch(new THREE.Vector3(Math.cos(a) * 70, 215, Math.sin(a) * 70)); }
   stop() { this.moveDir.set(0, 0, 0); this.vel.x = 0; this.vel.z = 0; if (this.ai === 'Flyer') this.vel.y = 0; }
 
   physics(dt) {
@@ -494,6 +497,7 @@ export class Enemy {
     const To = Pl.clone().sub(Me);
     const dist = To.length(), dist2D = Math.hypot(To.x, To.z);
     if (this.ai === 'Totem') { thinkTotem(this, dt); return; }
+    if (this.danceT > G.time && !this.burrowed && !this.anchored) { this.jig(); return; }   // (NOTES 473) there is a record on
     const hasteMul = this.has('Hasted') ? 1.6 : 1;
     this.attackCd -= dt * hasteMul; this.special -= dt; this.climb -= dt; this.affixT -= dt;
     // Darting: a short burst along the ground at three times its pace, when it is a good way off. You see it come
@@ -1022,7 +1026,6 @@ export class Enemy {
     // ---- signature mechanics, by boss
     const hpf = this.health / this.maxHealth;
     if (this.boss.tier) mechX(this, dt, { Pl });
-    if (this.busyDash) return;   // a mechanic has it on the move (the Lamplighter in the dark)
     if (this.boss.mech === 'ward') {   // Mother Carrion (and the Gravedigger once): a ward that only her wisps hold up
       const stage = this.boss.wardStages === 1 ? (hpf < 0.5 ? 1 : 0) : hpf < 0.33 ? 2 : hpf < 0.66 ? 1 : 0;
       if (stage > (this.wardStage || 0)) {

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Radio } from './radio.js';
 import { TRIM, VAR, LOOPS } from './audio_trim.js';
-export const voiceOf = (E) => (E && E.boss && { GraftStag: 'S_StagRoar' }[E.boss.art]) || 'S_BossRoar';   // (NOTES 459) a boss with a voice of its own
+export const voiceOf = (E) => (E && E.boss && { GraftStag: 'S_StagRoar', Lamplighter: 'S_LampRoar' }[E.boss.art]) || 'S_BossRoar';   // (NOTES 459) a boss with a voice of its own
 
 // ---- The mix ---------------------------------------------------------------------------------------------------
 // Every sound is synthesised by tools/sfx (no samples) and mastered there. A file's peak says nothing about how loud it

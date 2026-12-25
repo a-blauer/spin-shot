@@ -25,7 +25,7 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 10. The Moonlit Crown (key crown) DONE (NOTES 470): the top of the great oak under a very big moon, half in blossom, half dead. Behemoth: the Graft Sisters, remodelled from scratch, one bar for both: back to back on twelve legs; torn apart with a cord between them; one carried on the other's back, four hands. On foot, no leaps, no lying open. The stag comes down the moonlight at the end, they go to wood, white blossom, dawn: the Works' chimneys and the railway ahead (level 11).
 ## Chapter 3: The Works (region 2, Rustcap). The Big Folk's old railway works at their own size, and the gnomes' town in it. Morning into evening, soot and sun
 - 11 `depot` The Goods Train - DONE (NOTES 472): fight up a moving train, wagon by wagon; the Blight's engine beside you over the valley; the station.
-- 12 `market` the town under the old station's roof: houses in hat boxes, suitcases, teapots; the big clock; boss: The Lamplighter (from scratch).
+- 12 `market` **Hatbox Halt** (DONE, NOTES 473): the gnomes' town on the platform of the old station, houses in hat boxes, suitcases, a boot and teapots; the street, the square under the clock, the booking hall. Lost property that still works (jack-in-the-box, gramophone, fireworks, rat traps). He goes on ahead of you and shuts the gates. Boss: The Lamplighter, from scratch.
 - 13 `brew` the brewery: copper vats like towers.
 - 14 `iron` the shed where the engines were made (foundry).
 - 15 `web` Behemoth: the Hive Mind, an engine-brain in the roundhouse (from scratch).

@@ -26,7 +26,17 @@ export const isBlight = (name) => BLIGHT.has(name);
 let loading = null;
 const BOSSLOAD = new Map();
 // a boss's sculpt, fetched on its own (they are big); resolves when it is in BLIGHT
+// (NOTES 473) a body made here and not fetched: its hit shapes are plain geometry, each in the frame of its own joint (boss_lamp.js). parts: [{ role,
+// at: where that joint is when it stands, geos }]
+const MADE = new Map(); export const madeHere = (name, make) => MADE.set(name, make);
+export function addBlight(name, K) {
+  if (BLIGHT.has(name)) return; const PARTS = getParts(), parts = K.parts.map((q, layer) => { const P = [], N = [], I = []; for (const g of q.geos) { const n = P.length / 3, p = g.attributes.position, m = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(m.getX(i), m.getY(i), m.getZ(i)); } for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n); }
+    const g = new THREE.BufferGeometry(), c = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(c * 3).fill(90), 3, true)); g.setAttribute('aW', new THREE.BufferAttribute(new Uint8Array(c * 3), 3, true)); g.setAttribute('aAo', new THREE.BufferAttribute(new Uint8Array(c).fill(255), 1, true)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()), up = q.role === 'Body' || q.role === 'Head';
+    const size = [Math.max(s.x, s.z), up ? s.y * 0.8 : Math.min(60, s.y)]; if (PARTS) PARTS.push({ creature: name, role: q.role, tex: 'FX_Disc', pivot: q.at.slice(), offset: [0, 0], size, layer, sculpted: true }); return { role: q.role, pivot: q.at, off: [0, 0], size, geo: g, tris: I.length / 3, far: null, farTris: 0, proxy: 1 }; });
+  BLIGHT.set(name, { height: K.height, beast: K.beast, lean: K.lean ?? 1, reach: K.reach ?? 1, parts });
+}
 export function loadBlightBoss(name) {
+  if (!BLIGHT.has(name) && MADE.has(name)) MADE.get(name)();
   if (BLIGHT.has(name)) return Promise.resolve();
   if (!BOSSLOAD.has(name)) BOSSLOAD.set(name, decodeFile('bl_' + name + '.json'));
   return BOSSLOAD.get(name);

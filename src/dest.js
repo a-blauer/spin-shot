@@ -18,7 +18,7 @@ import { buildTrain } from './ch3_train.js';
 import { buildMine } from './dest_mine.js';
 import { buildSporefall, sporefallAir } from './dest_sporefall.js';
 import { buildGate } from './ch1_gate.js';
-import { buildTown, townAir } from './dest_town.js';
+import { buildHalt } from './ch3_halt.js';
 import { buildCaves, cavesAir } from './dest_caves.js';
 import { buildAbbey, abbeyAir } from './dest_abbey.js';
 import { buildWards } from './ch1_wards.js';
@@ -58,8 +58,9 @@ export const DEST_DEFS = [
     air: { own: true, dusk: 1, sky: 0x5a5488, fog: 0xf0a068, fogStart: 2300, fogDensity: 0.000055, fogMax: 0.76, sun: [-0.8, 0.52, 0.26], lit: [1.22, 0.96, 0.7, 1.04], shadow: [0.34, 0.4, 0.56, 0.86], sprite: [1.04, 0.96, 0.88] } },
   { key: 'sporefall', region: 4, name: 'Sporefall Wood', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildSporefall, ambient: sporefallAir,
     air: { sky: 0x8c8478, fog: 0x8a8274, fogStart: 1500, fogDensity: 0.0001, fogMax: 0.85, sun: [-0.45, -0.3, 0.45], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.42, 0.4, 0.44, 0.82], sprite: [0.98, 0.94, 0.88] } },
-  { key: 'market', region: 2, boss: 'The Lamplighter', name: 'Market Town', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildTown, ambient: townAir,
-    air: { sky: 0x94a0ae, fog: 0xc2ac8e, fogStart: 2000, fogDensity: 0.00008, fogMax: 0.8, sun: [-0.42, 0.38, 0.5], lit: [1.06, 0.97, 0.84, 1.02], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.02, 0.96, 0.9] } },
+  // (NOTES 473) the gnomes' town in the Big Folk's station: late sun through a glass roof, dusk in the booking hall (rules_halt.js)
+  { key: 'market', horde: 1.25, region: 2, name: 'Hatbox Halt', hx: 5200, hy: 11600, H: 4600, flip: 1, bed: 'S_AmbHalt', build: buildHalt, boss: 'The Lamplighter',
+    air: { own: true, sky: 0xd8a868, fog: 0xe0b484, fogStart: 5200, fogDensity: 0.000022, fogMax: 0.62, sun: [-0.62, -0.32, 0.56], lit: [1.08, 0.95, 0.8, 1.03], shadow: [0.48, 0.43, 0.54, 0.86], sprite: [1.04, 0.97, 0.89] } },
   { key: 'caves', region: 3, name: 'Glimmer Caves', hx: 5400, hy: 5800, H: 1200, flip: 1, bed: 'S_AmbCave', build: buildCaves, ambient: cavesAir,
     air: { sky: 0x9ab4d0, fog: 0x1c2030, fogStart: 1600, fogDensity: 0.00012, fogMax: 0.84, sun: [0.22, -0.28, 0.93], lit: [0.92, 0.95, 1.06, 1.0], shadow: [0.42, 0.42, 0.56, 0.84], sprite: [0.94, 0.96, 1.04] } },
   { key: 'abbey', region: 4, name: 'The Withered Abbey', hx: 5400, hy: 5800, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildAbbey, ambient: abbeyAir,

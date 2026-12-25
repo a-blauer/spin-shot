@@ -19,7 +19,7 @@ export const LEVEL_LINE = {
   bough: 'The rangers’ village, high in the trees. It will not hold the night.',
   oak: 'The hollow of the great oak. There is something in the middle of it, and it is not asleep.',
   depot: 'An old goods train with the Blight at the engine. Fight your way up to it.',
-  market: 'Stalls and shop fronts round the clock tower.',
+  market: 'The end of the line. The gnomes have built a town on the platform, out of what the Big Folk left behind.',
   brew: 'Vats, barrels and a tall brick chimney. The beer has turned.',
   iron: 'Furnaces and gantries. Everything here is hot to the touch.',
   mine: 'Lamps along the rails into the copper seams. The carts are still full.',

@@ -33,7 +33,7 @@ function tug(E, at, k, dt) { const P = E.game.player; if (P.dead) return; const 
 // [first move, second move] for each boss, by its art
 export const SIG = {
   BroodMother: ['SilkLine', 'EggLob'], Ironhide: ['Rebound', 'Splinters'], HiveQueen: ['SwarmSpray', 'Honey'],
-  KingOoze: ['Bounce', 'PuffCircle'], Lamplighter: ['LampThrow', 'Snuff'], Carapace: ['ShellBurst', 'Pincer'],
+  KingOoze: ['Bounce', 'PuffCircle'], Lamplighter: ['LampDraw', 'LampLadder'], Carapace: ['ShellBurst', 'Pincer'],
   Wyrm: ['RootChase', 'Bramble'], Thunderhead: ['ChainStrike', 'Gale'], TwinHound: ['Circle', 'Breath'],
   Furnace: ['Rivers', 'Mortar'], Hydra: ['ThreeHeads', 'AcidArc'], MirrorQueen: ['Shards', 'GlassRain'],
   Unblinking: ['GazeBeam', 'Stare'], Mantis: ['TripleDash', 'Harvest'], Toad: ['TongueFan', 'Bubbles'],
@@ -110,17 +110,6 @@ export function sigAttack(E, name, dt, C) {
       if (wind(0.6)) return true;
       if (!S.go) { S.go = 1; const c = P.pos.clone(), gap = Math.random() * 10 | 0; for (let i = 0; i < 10; i++) { if (i === gap) continue; const a = i / 10 * 6.283; mark(E, c.clone().add(V3(Math.cos(a) * 520, 0, Math.sin(a) * 520)), 210, 1.3, 0.7, col, 4); } mark(E, c, 330, 1.9, 0.9, col); say(E, 'FIND THE GAP', col); }
       if (T > 2.6) done(); return true; }
-    // ---- the Lamplighter: its lamp thrown, bursting into flame that spits out embers; the lights go out and it comes from behind
-    case 'LampThrow': {
-      if (wind(0.6)) return true;
-      if (!S.at) { S.at = ground(E, lead(P, 0.7)); shot(E, mouth(E), S.at, 900, 1, 0.6, 'Orb', c3, 150, 30); mark(E, S.at, 260, 1.0, 0.9, col, 6); }
-      if (!S.burst && T > 1.6) { S.burst = 1; for (let i = 0; i < 6 + ph; i++) { const a = i / (6 + ph) * 6.283; mark(E, S.at.clone().add(V3(Math.cos(a) * 480, 0, Math.sin(a) * 480)), 150, 0.6, 0.5, col); } }
-      if (T > 2.4) done(); return true; }
-    case 'Snuff': {
-      if (!S.go) { S.go = 1; G.hud.lightsOut = 0.8; G.audio.playAt('S_Screech', E.pos, 0.7, 1.4); }
-      if (wind(0.9)) return true;
-      const n = Math.floor((T - 0.9) / 0.4); if (n >= 0 && n < 4 && S.n !== n) { S.n = n; const f = flat(G.camera.getWorldDirection(V3(0, 0, 0))); mark(E, P.pos.clone().addScaledVector(f, -260 - n * 60).add(V3(frandRange(-120, 120), 0, frandRange(-120, 120))), 200, 0.7, 0.8, col); }
-      if (T > 3.1) done(); return true; }
     // ---- Carapace: shards burst out of the shell all round; two claws of spikes close in from either side of you
     case 'ShellBurst': {
       if (wind(0.8)) return true;
