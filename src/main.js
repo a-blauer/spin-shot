@@ -1532,6 +1532,7 @@ async function goVillage() {
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sheet: (n) => (game && game.player && game.player.benchSheet ? game.player.benchSheet(n) : null), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
 if (TEST) window.__modNote = modNote;
+if (TEST) import('./variants.js').then((m) => { window.__VARS = m.VARIANTS; });
 if (TEST) window.__modBench = modBench;
 if (TEST) window.__Turret = Turret;
 // anything unlocked is given at once, with the popup (NOTES 127): on coming home, on opening a window, on closing one

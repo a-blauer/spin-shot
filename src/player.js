@@ -14,6 +14,8 @@ import { jewelChance, rollJewel, jewelName, levelJewels, JEWEL_CAP, JEWEL_REST }
 import { CLASS_MELEE, CLASS_GRENADE, CLASS_QUICK } from './class_melee.js';
 import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
+import { upOf, upVal } from './ability_ups.js';
+import { VARIANTS } from './variants.js';
 import { grantLoot, gunRar, aGun } from './loot.js';
 import { IMBUE } from './spells.js';
 import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
@@ -140,7 +142,7 @@ export class Player {
   maxDash() { return 1 + Math.round(this.stat('DashCharges')); }
   maxAirJumps() { return 1 + Math.round(this.stat('ExtraJumps')); }
   dashCooldown() { return 1.8 / (1 + Math.max(0, this.stat('DashCooldown'))); }
-  grappleCooldown() { return 3 / (1 + Math.max(0, this.stat('GrappleCooldown'))) * (this.alt && this.alt('hookCd') ? 0.6 : 1); }   // Quick Reel (NOTES 302)
+  grappleCooldown() { return 3 * (this.cls && this.cls.id === 'sniper' ? this.up('1', 'cd') : 1) / (1 + Math.max(0, this.stat('GrappleCooldown'))) * (this.alt && this.alt('hookCd') ? 0.6 : 1); }   // Quick Reel (NOTES 302)
   maxWallRun() { return 1.4 + this.stat('WallRunTime'); }
   // wall-run stamina: drains while on a wall, only comes back with your feet on the ground
   maxWallStam() { return 3 + this.stat('WallRunTime') * 2; }
@@ -307,7 +309,7 @@ export class Player {
       eff.set(u, (eff.get(u) || 0) + 1);
     }
     // (NOTES 437) Imbue: the gun has an element for a while, on most of its hits, and its elements hit harder
-    if (this.imbue && this.imbue.el && !this.wield) { this.stats[STAT[ELEM_STAT[this.imbue.el]]] += IMBUE.chance; this.stats[STAT.ElementDamage] += IMBUE.dmg + this.imbue.k - 1; if (this.imbue.el === 'ice') this.stats[STAT.BrittleCrit] += IMBUE.crit; }
+    if (this.imbue && this.imbue.el && !this.wield) { this.stats[STAT[ELEM_STAT[this.imbue.el]]] += IMBUE.chance * this.up('3', 'el'); this.stats[STAT.ElementDamage] += IMBUE.dmg + this.imbue.k - 1; if (this.imbue.el === 'ice') this.stats[STAT.BrittleCrit] += IMBUE.crit; }
     // element mods (NOTES 116): the element's on-hit effect, at the mod's chance scaled by this gun's fire rate
     this.modEl = {};
     { const W = this.slot && this.slot.def >= 0 && !this.wield ? DATA.weapons[this.slot.def] : null;
@@ -724,7 +726,7 @@ export class Player {
     if (this.grappling) {
       this.grappleT += dt;
       const to = this.grapplePoint.clone().sub(this.pos);
-      const want = to.clone().normalize().multiplyScalar(GrappleSpeed).add(this.inputDir().multiplyScalar(500));
+      const want = to.clone().normalize().multiplyScalar(GrappleSpeed * this.up('1', 'pull')).add(this.inputDir().multiplyScalar(500));
       this.vel.lerp(want, Math.min(1, dt * 6));
       this.launchedT = 0.05;
       if (to.length() < 220 || this.grappleT > 2.6) this.endGrapple(false);
@@ -946,7 +948,7 @@ export class Player {
     const G = this.game;
     const eye = G.camera.position.clone();
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
-    const hit = G.phys.raycast(eye, dir, GrappleRange * (this.vari('1') === 'line' ? 1.6 : 1));   // (NOTES 344) the hook's ways are on 1 now
+    const hit = G.phys.raycast(eye, dir, GrappleRange * (this.cls.id === 'sniper' ? this.up('1', 'reach') : 1) * (this.vari('1') === 'line' ? 1.6 : 1));   // (NOTES 344) the hook's ways are on 1 now
     if (!hit) { this.toast('Nothing to hook', '#b3b3b3'); this.play('S_Dry', 0.5); return; }
     if (hit.point.distanceTo(this.pos) < 300) return;
     this.grappling = true; this.grappleT = 0;
@@ -1087,8 +1089,11 @@ export class Player {
   // put rounds from the reserve into the gun in hand (Lantern Ring, Brass Ring, Works Amulet)
   topUp(S = this.slot, n = Infinity) { if (!S || S.def < 0) return 0; const take = Math.min(this.magSize(S) - S.ammo, Math.max(0, S.reserve), n); if (take > 0) { S.ammo += take; S.reserve -= take; if (S === this.slot && this.reloading) this.reloading = false; } return take; }
   alt(id) { if (this.pv) return this.pv.adds.has(id); return !!this.cls && Meta.varOwned(this.cls.id, id); }
+  // (NOTES 480) what your ranks make of one side of an ability (ability_ups.js): 1 where the class has no such row
+  up(key, id) { const U = this.cls && upOf(this.cls.id, key, id); return U ? upVal(U, Meta.upRank(this.cls.id, key, id)) : 1; }
+  upCd(spell) { const sl = this.cls && (VARIANTS[this.cls.id] || []).find((q) => q.spell === spell); return sl ? this.up(sl.key, 'cd') : 1; }
   meleeSpell() { return (this.cls && CLASS_MELEE[this.cls.id]) || CLASS_MELEE.gunner; }
-  meleeCdMax() { return this.meleeSpell().cd / (1 + (this.stat('SpellHaste') || 0)); }
+  meleeCdMax() { return this.meleeSpell().cd * this.up('q', 'cd') / (1 + (this.stat('SpellHaste') || 0)); }
   // the class's quick melee (class_melee.js CLASS_QUICK): a fast blow at what is right in front of you
   quickDef() { return (this.cls && CLASS_QUICK[this.cls.id]) || CLASS_QUICK.gunner; }
   quickMelee() {
@@ -1126,7 +1131,7 @@ export class Player {
     if (this.mcd > 0) { if (!(this.mcdSay > G.time)) { this.mcdSay = G.time + 0.6; this.play('S_Deny', 0.4); } return; }
     this.mcd = this.meleeCdMax();
     if (M.warp) { this.castWarp(M); return; }
-    const M0 = M; M = this.blastForm(M0);
+    const M0 = M; M = this.blastForm(M0); { const dk = this.up('q', 'dmg'), rk = this.up('q', 'reach'), mk = this.up('q', 'mark'); if (dk !== 1 || rk !== 1 || mk !== 1) { M = Object.assign({}, M, { pct: M.pct * dk, range: M.range * rk }); if (M.extra && M.extra.mark) M.extra = Object.assign({}, M.extra, { mark: M.extra.mark * mk }); } }   // (NOTES 480)
     const f = this.forward(), at = this.pos.clone(), cosA = Math.cos((Math.min(360, M.arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct, X = M.extra || {}, reach = M.range * ((this.body && this.body.reach) || 1);   // long arms reach further
     let n = 0;
     for (const E of G.enemies) {
@@ -1183,14 +1188,14 @@ export class Player {
   // you land; Rift Echo repeats it at half strength, Unmoored leaves them Warped (spells hurt them 30% more for 3 s)
   castWarp(M) {
     const G = this.game, v = this.vari('q'), f = this.forward(), sp = this.spells, X = M.extra || {};
-    let at = this.pos.clone(), arc = M.arc, reach = M.range * ((this.body && this.body.reach) || 1);
+    let at = this.pos.clone(), arc = M.arc, reach = M.range * this.up('q', 'reach') * ((this.body && this.body.reach) || 1);
     if (v === 'blink') {   // a step through folded air: as far as 350 forward, short of any wall
       const w = G.phys.raycast(this.pos.clone(), f, 380), d = w ? Math.max(0, w.distance - 50) : 350;
       if (sp) sp.blinkFx(this.pos.clone(), this.pos.clone().addScaledVector(f, d));
-      this.pos.addScaledVector(f, d); at = this.pos.clone(); arc = 360; reach = 520; this.invuln = Math.max(this.invuln || 0, 0.25);
+      this.pos.addScaledVector(f, d); at = this.pos.clone(); arc = 360; reach = 520 * this.up('q', 'reach'); this.invuln = Math.max(this.invuln || 0, 0.25);
     }
     const hitOnce = (from, k) => {
-      const cosA = Math.cos((Math.min(360, arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct * k, pt = from.clone().addScaledVector(f, reach * 0.55); let n = 0;
+      const cosA = Math.cos((Math.min(360, arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct * this.up('q', 'dmg') * k, pt = from.clone().addScaledVector(f, reach * 0.55); let n = 0;
       for (const E of G.enemies) {
         if (E.dead || E.burrowed) continue;
         const d = E.pos.clone().sub(from); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
@@ -1251,7 +1256,7 @@ export class Player {
     if (this.spells) this.spells.afterBlast(t, at, P);   // Cluster Payload
   }
   grenadeBlast0(t, at, P) {
-    const N = GRENADES[t], G = this.game, R = N.radius * (1 + this.stat('ExplosionRadius')), dmg = P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg);
+    const N = GRENADES[t], G = this.game, sat = !!(P && P.satchel), R = N.radius * (sat ? this.up('f', 'size') : 1) * (1 + this.stat('ExplosionRadius')), dmg = (P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg)) * (sat ? this.up('f', 'dmg') : 1);
     if (t === 6) { this.wells.push({ at: at.clone(), t: 2.2, r: R, dmg }); G.fx.rune(at, R, N.color, 2.2); this.play('S_Grapple', 0.7, 0.5); return; }   // gravity: pull first, burst later
     const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.pos.distanceTo(at) < R + 40 * E.bodyScale);
     this.explodeAt(at, R, dmg, 0, true, false, N.color, null);
@@ -2903,7 +2908,7 @@ this.blastJump(to, s);
   }
   gunCount() { let n = 0; for (let i = 0; i < this.maxSlots; i++) if (this.weapons[i].def >= 0) n++; return n; }
   grenadeMax() { return (this.cls.id === 'bomber' ? 6 : GRENADE_MAX) + Math.round(this.stat('GrenadeCap')); }
-  abilityMax() { return this.cls.cd / (1 + Math.max(0, this.stat('AbilityCooldown'))); }   // (NOTES 343) the Sniper's hold Q is Fall Back now; the hook keeps its own recharge on 1
+  abilityMax() { return this.cls.cd * this.up('f', 'cd') / (1 + Math.max(0, this.stat('AbilityCooldown'))); }   // (NOTES 343) the Sniper's hold Q is Fall Back now; the hook keeps its own recharge on 1
   abilityReady() { return this.abilityCd > 0 ? 1 - this.abilityCd / this.abilityMax() : 1; }
   useAbility() {
     const G = this.game, id = this.cls.id;
@@ -2915,7 +2920,7 @@ this.blastJump(to, s);
       const f = safeN2(dir); if (f.lengthSq() < 0.1) return; if (this.grappling) this.endGrapple(false); if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
       const far = this.cv === 'fbFar' ? 1.5 : 1; this.launch(V3(-f.x * 1150 * far, Math.max(this.vel.y, 560 * (far > 1 ? 1.15 : 1)), -f.z * 1150 * far), true, true); this.timeSinceJump = 0;   // (NOTES 344) Long Leap. launch() lifts you off the ground (setting vel and grounded did not: the ground took it back)
       this.rollT = Math.max(this.rollT || 0, 0.8);
-      let at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y > 220) at = this.pos.clone().add(V3(0, -140, 0)); this.fallCloud = { at, t: 4, z: 0 };   // (NOTES 344) on a ledge the floor below is not where you stood
+      let at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y > 220) at = this.pos.clone().add(V3(0, -140, 0)); this.fallCloud = { at, t: 4 * this.up('f', 'smoke'), z: 0 };   // (NOTES 344) on a ledge the floor below is not where you stood
       const inCloud = (E) => Math.hypot(E.pos.x - at.x, E.pos.z - at.z) < 330 && Math.abs(E.pos.y - at.y) < 260;
       for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 60 + Math.random() * 160; G.fx.add({ pos: at.clone().add(V3(Math.cos(a) * r, 20 + Math.random() * 50, Math.sin(a) * r)), vel: V3(Math.cos(a) * 60, 30 + Math.random() * 30, Math.sin(a) * 60), drag: 1.2, life: 3.6, size0: 120, size1: 230, c0: [0.62, 0.66, 0.62, 0.8], c1: [0.5, 0.54, 0.5, 0.5], tex: 'FX_Smoke' }); }
       G.fx.ring(at, 300, [0.75, 0.8, 0.75], 0.5); G.fx.dust(at, [0.6, 0.58, 0.5], 200);
@@ -2929,7 +2934,7 @@ this.blastJump(to, s);
       this.play('S_PowerUp', 0.8, 1.3); this.fovKick += 6; G.banner('DEADEYE', lin(1, 0.8, 0.35), 1.2);
     } else if (id === 'brawler') {
       const f = safeN2(flat(dir.clone())); if (f.lengthSq() < 0.1) return;
-      this.rushT = this.cv === 'long' ? 0.62 : this.cv === 'check' ? 0.22 : 0.36; this.rushDir.copy(f); this.rushHits.clear(); this.abilityCd = this.abilityMax() * (this.cv === 'long' ? 1.25 : this.cv === 'check' ? 0.67 : 1);
+      this.rushT = (this.cv === 'long' ? 0.62 : this.cv === 'check' ? 0.22 : 0.36) * this.up('f', 'far'); this.rushDir.copy(f); this.rushHits.clear(); this.abilityCd = this.abilityMax() * (this.cv === 'long' ? 1.25 : this.cv === 'check' ? 0.67 : 1);
       if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
       this.play('S_Dash', 0.9, 0.7); this.fovKick += 10; this.addShake(0.3); if (G.vm.cast) G.vm.cast('ram', '#ff6a4d');
     } else if (id === 'bomber') {
@@ -2948,7 +2953,7 @@ this.blastJump(to, s);
   tickAbility(dt) {
     const G = this.game;
     if (this.abilityCd > 0) this.abilityCd -= dt;
-    if (this.fallCloud) { const C = this.fallCloud; C.t -= dt; C.z -= dt; if (C.t <= 0) this.fallCloud = null; else if (C.z <= 0) { C.z = 0.4; for (const E of G.enemies) if (!E.dead && !E.isBoss && Math.hypot(E.pos.x - C.at.x, E.pos.z - C.at.z) < 330 && Math.abs(E.pos.y - C.at.y) < 260) E.applySlow(0.5, 1); } }   // (NOTES 343) the smoke slows
+    if (this.fallCloud) { const C = this.fallCloud; C.t -= dt; C.z -= dt; if (C.t <= 0) this.fallCloud = null; else if (C.z <= 0) { C.z = 0.4; for (const E of G.enemies) if (!E.dead && !E.isBoss && Math.hypot(E.pos.x - C.at.x, E.pos.z - C.at.z) < 330 && Math.abs(E.pos.y - C.at.y) < 260) E.applySlow(0.5 * this.up('f', 'slow'), 1); } }   // (NOTES 343) the smoke slows
     if (this.deadeyeT > 0) { this.deadeyeT -= dt; if (this.deadeyeT <= 0) this.play('S_Deny', 0.4, 0.7); }
     if (this.rushGuardT > 0) this.rushGuardT -= dt;
     if (this.rollT > 0) this.rollT -= dt;
@@ -2957,7 +2962,7 @@ this.blastJump(to, s);
       this.rushT -= dt;
       this.vel.x = this.rushDir.x * 2500; this.vel.z = this.rushDir.z * 2500; if (this.vel.y < 0) this.vel.y *= 0.5;
       const W = MELEE[this.meleeDef], pw = this.stat('AbilityPower');
-      const dmg = Math.max(W.dmg * (1 + this.stat('MeleeDamage')) * honeDamage(this.meleeTier || 0) * 2.2 * (1 + 0.06 * Math.max(0, effRound(G.round) - 1)), zombieHealth(G.round)) * (1 + pw);
+      const dmg = Math.max(W.dmg * (1 + this.stat('MeleeDamage')) * honeDamage(this.meleeTier || 0) * 2.2 * (1 + 0.06 * Math.max(0, effRound(G.round) - 1)), zombieHealth(G.round)) * (1 + pw) * this.up('f', 'dmg');
       this.inRush = true;
       for (const E of G.enemies) {
         if (E.dead || E.burrowed || this.rushHits.has(E)) continue;

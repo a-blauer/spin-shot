@@ -14,6 +14,7 @@ import { fingerPlan, earPlan, spotFits } from './jewels3d.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
+import { upsOf, upOf, upMax, upCost, UPS } from './ability_ups.js';
 import { XPB, CLS_XP, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { masteryList, nextMastery } from './mastery.js';
 import { skinOf } from './gunskins.js';
@@ -120,7 +121,7 @@ export const CLASS_LEVEL_NAMES = ['Adept', 'Veteran', 'Master'];
 // to L+1 takes 4 + L of them; the top is 50. Each level past the first is +5 max health with that class.
 export const CLASS_MAX_LEVEL = 15, CLASS_HP_PER_LEVEL = 5;   // (NOTES 331) was 50: everything a class has is open well before that
 export const CLS_XP_K = 0.625;   // (NOTES 347) halved again (was 1.25 in 335, 2.5 in 331): still four levels in one late level. A stretch's class XP at power 1; harder levels give more (roundCleared)
-export const CP_PER_LV = 40;   // (NOTES 277, 284, 331) class points a class level gives: 560 by level 15; a class's whole Training Yard costs 500
+export const CP_PER_LV = 35;   // (NOTES 277, 284, 331, 480) class points a class level gives: 490 by level 15. Everything there is to learn for one class costs about 1,250, so you choose
 export const classLevelOf = (n) => { let L = 1; while (L < CLASS_MAX_LEVEL && n >= 4 + L) { n -= 4 + L; L++; } return { level: L, into: n, span: L >= CLASS_MAX_LEVEL ? 0 : 4 + L }; };
 export const CLASS_META = [
   { id: 'mage', name: 'Mage', rewards: [] },
@@ -509,6 +510,7 @@ export const Meta = {
     // the town: a save from before rescues keeps every machine its ranks had already opened
     if (!S.town || typeof S.town !== 'object') { S.town = { gnomes: {}, machines: {} }; for (const id in OLD_MACHINE_RANK) if (S.claimed['r' + OLD_MACHINE_RANK[id]]) S.town.machines[id] = 1; dirty = true; }
     S.town.gnomes = S.town.gnomes || {}; S.town.machines = S.town.machines || {};
+    if (S.upV !== 1) { if (Object.keys(VARIANTS).some((c) => this.clsLevel(c) > 1)) S.notes = (S.notes || []).concat(`Abilities can be improved now. Each one has two or three things to put class points into at the Training Yard. They start a little weaker than before and end up stronger, and a class level gives ${CP_PER_LV} points instead of 40. What you had learned is still yours.`); S.upV = 1; dirty = true; }   // (NOTES 480)
     if (this.oneGunEach()) S.notes = (S.notes || []).concat('A mod or keystone now fits one gun at a time. Any that were on several guns stayed on one, your loadout guns first. Equipping one on another gun moves it there.');   // (NOTES 442)
     events.length = 0;
   },
@@ -795,10 +797,9 @@ export const Meta = {
   setLevelPick(n) { S.levels = S.levels || { cleared: 0, pick: 1 }; S.levels.pick = Math.max(1, Math.min(n | 0, this.levelsCleared() + 1)); dirty = true; this.save(); },
   machineHow(id) { const need = MACHINE_NEEDS[id]; return need && !this.machineOn(need) ? `Bring up ${MACHINE_NAMES[need]} first; then the last boss of a level can hold it` : 'Held by the last boss of a level'; },
   // ---- the Training Yard: class points, earned per class (Old Hobnail keeps count even before he is home), spent there
-  // (NOTES 277, 284) class points come with class levels: CP_PER_LV a level (bosses and wins no longer pay them). Points a
-  // save earned the old way count until the levels pass them (they were added on top until 284)
-  cpEarned(cls) { return Math.max((S.cp && S.cp[cls]) || 0, CP_PER_LV * (this.clsLevel(cls) - 1)); },
-  cp(cls) { return Math.max(0, this.cpRaw(cls)); },   // never below 0: a save that spent more under 277's rate keeps what it learned
+  // (NOTES 277, 284) class points come with class levels and nothing else: CP_PER_LV a level
+  cpEarned(cls) { return CP_PER_LV * (this.clsLevel(cls) - 1); },
+  cp(cls) { return Math.max(0, this.cpRaw(cls)); },   // never below 0: a save that spent more when there were more keeps what it learned
   cpRaw(cls) { if (VARIANTS[cls]) return this.cpEarned(cls) - this.varSpent(cls); if (TREES[cls]) return this.cpEarned(cls) - spentOn(cls, this.talents(cls)); const T = TRAINING[cls] || [], L = (S.trained && S.trained[cls]) || {}; return this.cpEarned(cls) - T.filter((I) => L[I.id] && !I.free).reduce((a, I) => a + I.cost, 0); },
   addCp() { return 0; },   // (NOTES 277) class points come from class levels now (cpEarned)
   // a class's gear was earned the old way if its class-level reward was claimed
@@ -818,7 +819,13 @@ export const Meta = {
   varState(cls) { S.vars = S.vars || {}; const V = S.vars[cls] = S.vars[cls] || { own: {}, pick: {} }; V.own = V.own || {}; V.pick = V.pick || {}; return V; },
   varOwned(cls, id) { return !!(S.vars && S.vars[cls] && S.vars[cls].own && S.vars[cls].own[id]); },
   varPick(cls, key) { return (S.vars && S.vars[cls] && S.vars[cls].pick && S.vars[cls].pick[key]) || ''; },
-  varSpent(cls) { const V = (S.vars && S.vars[cls]) || {}; return Object.keys(V.own || {}).reduce((a, id) => a + varCost(cls, id), 0); },
+  varSpent(cls) { const V = (S.vars && S.vars[cls]) || {}; return Object.keys(V.own || {}).reduce((a, id) => a + varCost(cls, id), 0) + this.upSpent(cls); },
+  // (NOTES 480) ranks in what matters to an ability (ability_ups.js), bought with the same points; a rank can be taken back
+  upRank(cls, key, id) { const V = S.vars && S.vars[cls]; return (V && V.up && V.up[key + ':' + id]) || 0; },
+  upSpent(cls) { let n = 0; for (const key in UPS[cls] || {}) for (const U of upsOf(cls, key)) for (let r = Math.min(upMax(U), this.upRank(cls, key, U.id)) - 1; r >= 0; r--) n += upCost(U, r); return n; },
+  raiseUp(cls, key, id) { const U = upOf(cls, key, id), r = this.upRank(cls, key, id); if (!U || r >= upMax(U) || this.cp(cls) < upCost(U, r)) return false; const V = this.varState(cls); V.up = V.up || {}; V.up[key + ':' + id] = r + 1; this.bump('trained'); dirty = true; this.save(); return true; },
+  lowerUp(cls, key, id) { const r = this.upRank(cls, key, id); if (!r) return false; const V = this.varState(cls); if (r > 1) V.up[key + ':' + id] = r - 1; else delete V.up[key + ':' + id]; dirty = true; this.save(); return true; },
+  upCount(cls) { const V = S.vars && S.vars[cls]; return V && V.up ? Object.values(V.up).reduce((a, r) => a + r, 0) : 0; },
   learnVar(cls, id) { const f = varOf(cls, id); if (!f || this.varOwned(cls, id) || this.cp(cls) < varCost(cls, id)) return false; const V = this.varState(cls); V.own[id] = 1; if (f.kind === 'var' && !V.pick[f.sl.key]) V.pick[f.sl.key] = id; dirty = true; this.save(); return true; },
   unlearnVar(cls, id) { const f = varOf(cls, id); if (!f || !this.varOwned(cls, id)) return false; const V = this.varState(cls); delete V.own[id]; if (V.pick[f.sl.key] === id) V.pick[f.sl.key] = ''; dirty = true; this.save(); return true; },
   pickVar(cls, key, id) { const V = this.varState(cls); if (id && !V.own[id]) return false; V.pick[key] = id || ''; dirty = true; this.save(); return true; },

@@ -96,7 +96,7 @@ export class Turret {
     const G = this.game, P = G.player, W = this.W;
     this.age += dt; this.cd -= dt; this.scan -= dt; this.kick = Math.max(0, this.kick - dt * 8);
     this.gunG.position.z = -this.kick * 5;
-    const eye = new THREE.Vector3(this.pos.x, this.pos.y + 106 * this.group.scale.y, this.pos.z), range = Math.min(W.range || 2200, 2600) * (1 + P.stat('TurretRange'));
+    const eye = new THREE.Vector3(this.pos.x, this.pos.y + 106 * this.group.scale.y, this.pos.z), range = Math.min(W.range || 2200, 2600) * (1 + P.stat('TurretRange')) * (this.rangeK || 1);
     if (this.scan <= 0 || (this.target && (this.target.dead || this.target.burrowed))) {
       this.scan = 0.25; let best = null, bd = range;
       for (const E of G.enemies) {
@@ -128,7 +128,7 @@ export class Turret {
   }
   fire(T, aim, W, P) {
     const G = this.game, cont = W.mode === 'Beam' || W.mode === 'Flame';
-    const rate = (cont ? 8 : W.rate * 0.7) * (1 + P.stat('TurretRate'));
+    const rate = (cont ? 8 : W.rate * 0.7) * (1 + P.stat('TurretRate')) * (this.rateK || 1);   // (NOTES 480) rateK, rangeK: the Gunner's ranks
     this.cd = 1 / Math.max(0.3, rate);
     // a bound gun still has a magazine: the turret stops to reload it
     if (this.bound) { this.shots = (this.shots || 0) + (cont ? W.rate / 8 : 1); if (this.shots >= (W.mag || 1)) { this.shots = 0; this.cd += W.reload || 2; } }
@@ -143,7 +143,7 @@ export class Turret {
     for (let p = 0; p < pellets; p++) {
       const dir = aim.clone().sub(from).normalize(); dir.x += (Math.random() - 0.5) * spread; dir.y += (Math.random() - 0.5) * spread; dir.z += (Math.random() - 0.5) * spread; dir.normalize();
       if (W.mode === 'Hitscan' || cont) {
-        let hit = null, bt = (W.range || 2200) * (1 + P.stat('TurretRange')); const wall = G.phys.raycast(from, dir, bt); if (wall) bt = wall.distance;
+        let hit = null, bt = (W.range || 2200) * (1 + P.stat('TurretRange')) * (this.rangeK || 1); const wall = G.phys.raycast(from, dir, bt); if (wall) bt = wall.distance;
         for (const E of G.enemies) { if (E.dead || E.burrowed) continue; const t = G.rayEnemy(from, dir, bt, E, 6); if (t !== null && t < bt) { bt = t; hit = E; } }
         const at = from.clone().addScaledVector(dir, bt);
         G.fx.tracer(from, at, col, cont ? 8 : 3, 0.06);
@@ -183,11 +183,11 @@ export const TURRET_TIME = 10;
 // what the fitted parts add up to
 export function turretStats(P) {
   const m = {}, procs = [], lvK = 1 + 0.035 * Math.max(0, Meta.clsLevel('engineer') - 1);   /* (NOTES 331) 3.5% a level, up to +49% at 15 */   // no parts: what it has is its type, the class's own stats and (NOTES 317) +1% damage per Engineer class level past the first
-  const T = turretType(P.turretType), s = (k) => m[k] || 0;
+  const T = turretType(P.turretType), s = (k) => m[k] || 0, up = (id) => (P.up ? P.up('f', id) : 1);   // (NOTES 480)
   return {
     T, procs,
-    tier: 0, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * lvK, rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * (P.cv === 'over' ? 1.6 : 1), crit: s('CritChance'),
-    time: TURRET_TIME * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1) * (P.alt && P.alt('turCd') ? 0.75 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
+    tier: 0, dmg: Math.max(0.1, 1 + s('Damage') + P.stat('TurretDamage')) * lvK * up('dmg'), rate: Math.max(0.2, 1 + s('FireRate') + P.stat('TurretRate')) * up('rate') * (P.cv === 'over' ? 1.6 : 1), crit: s('CritChance'),
+    time: TURRET_TIME * up('time') * (1 + s('MagSize')) * (P.cv === 'over' ? 0.6 : P.cv === 'watch' ? 1.8 : 1), cdK: (1 / (1 + s('ReloadSpeed'))) * (P.cv === 'watch' ? 1.35 : 1) * (P.alt && P.alt('turCd') ? 0.75 : 1), pellets: (T.pellets || 1) + Math.round(s('Multishot')) * (T.pellets > 1 ? 2 : 1),
     chains: (T.chains || 0) + Math.round(s('Pierce') + s('Ricochet')), range: T.range * (1 + P.stat('TurretRange')), steal: s('Lifesteal'), burn: P.stat('TurretBurn') + (P.alt && P.alt('turFire') ? 0.6 : 0),   /* Incendiary Rounds (NOTES 302) */
   };
 }

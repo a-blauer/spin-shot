@@ -1,0 +1,4 @@
+import { UPS, upsOf, upMax, upSay, upTotal } from '../../src/ability_ups.js';
+import fs from 'fs'; const src = fs.readFileSync('' + new URL('../../src/variants.js', import.meta.url).pathname + '', 'utf8').replace(/export /g, ''); const VARIANTS = new Function(src + ';return VARIANTS')();
+for (const c in UPS) { console.log(`== ${c} (${upTotal(c)} points)`); for (const sl of VARIANTS[c]) { const L = upsOf(c, sl.key); if (!L.length) { console.log('   NONE for', sl.key, sl.name); continue; }
+  for (const U of L) { const forms = ['', ...sl.vars.map((v) => v.id)], seen = new Set(), out = []; for (const f of forms) { const a = upSay(U, 0, f), b = upSay(U, upMax(U), f), t = a.off ? 'off' : `${a.name}: ${a.now} > ${b.now}`; if (!seen.has(t)) { seen.add(t); out.push((f || 'std') + ' ' + t); } } console.log(`  ${sl.name} | ${out.join(' ; ')}`); } } }
