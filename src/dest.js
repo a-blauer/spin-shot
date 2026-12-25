@@ -29,7 +29,7 @@ import { buildGarden, gardenAir } from './dest_garden.js';
 import { buildKeep } from './ch1_keep.js';
 import { buildOak, oakAir } from './ch2_oak.js';
 import { buildCrown, crownAir } from './ch2_crown.js';
-import { buildIron, ironAir } from './dest_iron.js';
+import { buildCinder } from './ch3_cinder.js';
 import { buildCata, cataAir } from './dest_cata.js';
 import { buildRoot, rootAir } from './dest_root.js';
 import { buildCourt } from './ch1_court.js';
@@ -82,8 +82,9 @@ export const DEST_DEFS = [
   // (NOTES 459) inside the great oak: honey light on old wood, and a round of night sky a long way up
   { key: 'oak', horde: 1.25, region: 1, name: 'The Humming Oak', hx: 5500, hy: 5500, H: 5000, flip: 1, bed: 'S_AmbHive', build: buildOak, ambient: oakAir, boss: 'The Grafted Stag',
     air: { own: true, sky: 0x101c3c, fog: 0x6e4e3a, fogStart: 2400, fogDensity: 0.00006, fogMax: 0.62, sun: [0.26, -0.3, 0.9], lit: [1.12, 1.0, 0.84, 1.04], shadow: [0.38, 0.35, 0.46, 0.85], sprite: [1.02, 0.96, 0.88] } },
-  { key: 'iron', region: 2, name: 'The Ironworks', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildIron, ambient: ironAir,
-    air: { sky: 0x98a0ae, fog: 0xbca88e, fogStart: 2100, fogDensity: 0.00009, fogMax: 0.8, sun: [0.46, -0.4, 0.48], lit: [1.06, 0.96, 0.86, 1.03], shadow: [0.46, 0.44, 0.55, 0.82], sprite: [1.03, 0.97, 0.9] } },
+// (NOTES 475) the shed where the engines were made: one great hall, and round it (rules_cinder.js)
+  { key: 'iron', horde: 1.25, region: 2, name: 'The Cinderworks', hx: 7000, hy: 9000, H: 6400, flip: 1, bed: 'S_AmbIron', build: buildCinder, boss: 'The Gaffer',
+    air: { own: true, sky: 0x10141f, fog: 0x3a2a28, fogStart: 5200, fogDensity: 0.000024, fogMax: 0.6, sun: [-0.5, -0.5, 0.66], lit: [1.06, 0.92, 0.8, 1.03], shadow: [0.47, 0.44, 0.52, 0.88], sprite: [1.02, 0.95, 0.88] } },
   { key: 'cata', region: 3, name: 'The Catacombs', hx: 5400, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildCata, ambient: cataAir,
     air: { sky: 0x08080a, fog: 0x2a231e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'root', region: 4, name: 'The Rootgate', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildRoot, ambient: rootAir,

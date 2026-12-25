@@ -44,7 +44,7 @@ export const STAGES = 3;                     // each destination is three of the
 export const REGIONS = [
   { name: 'The Siege of Thistlekeep', strain: 0, dests: ['The King’s Road', 'The Broken Gate', 'The Lower Wards', 'The Keep'] },   // (NOTES 455) a region is a chapter
   { name: 'The Wildwood', strain: 2, dests: ['The Sleeping Wood', 'Drowned Reedwick', 'Highbough', 'The Humming Oak'] },
-  { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Ironworks'] },
+  { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Sporefall Wood', 'The Withered Abbey', 'The Weeping Garden', 'The Rootgate'] },
 ];

@@ -12,6 +12,7 @@ import { KING, KING_MOVES, kingPick, hollowHit, kingGlow } from './boss_king.js'
 import { Toad, TOAD_MOVES, toadPick, toadHit, toadTick } from './boss_toad.js';
 import { Stag, STAG_MOVES, stagPick, stagHit, stagTick } from './boss_stag.js';
 import { Lamplighter, LAMP_MOVES, lampPick, lampHit, lampTick } from './boss_lamp.js';
+import { Gaffer, GAF_MOVES, gafferPick, gafferHit, gafferTick } from './boss_gaffer.js';
 
 const D2R = Math.PI / 180;
 const EASE = { s: (t) => t * t * (3 - 2 * t), i: (t) => t * t * t, o: (t) => 1 - (1 - t) ** 3, l: (t) => t, b: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
@@ -48,7 +49,7 @@ const GK = {
 };
 // what each of them is: its poses (A), how it stands (S), in which of them what it holds is placed from the floor up and not by the
 // trunk (free), its arm from shoulder to elbow to grip, where on the off hand's thing that hand is, and which swings cut the air (from, to)
-const SPEC = { B_Lamplight: { make: (B) => new Lamplighter(B) }, B_OldToad: { make: (B) => new Toad(B) }, B_GraftStag: { make: (B) => new Stag(B) }, B_HollowKing: KING, B_Gatekeeper: { A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.8, 1.06], sweep: [0.72, 1.12], sweep2: [0.3, 0.66], throw: [0.62, 1.8] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
+const SPEC = { B_Gaffer: { make: (B) => new Gaffer(B) }, B_Lamplight: { make: (B) => new Lamplighter(B) }, B_OldToad: { make: (B) => new Toad(B) }, B_GraftStag: { make: (B) => new Stag(B) }, B_HollowKing: KING, B_Gatekeeper: { A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.8, 1.06], sweep: [0.72, 1.12], sweep2: [0.3, 0.66], throw: [0.62, 1.8] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
 // with no gate left to hold, the off hand has nothing to do but swing: where the fist goes instead
 const FIST = [-80, 98, 22];
 // (NOTES 451) in these the key's place is given from the floor up, square with the world, whatever the trunk over it is doing: carried
@@ -195,7 +196,7 @@ export const OWN = {
     if (T > 1.95) C.done();
   },
 };
-Object.assign(OWN, KING_MOVES, TOAD_MOVES, STAG_MOVES, LAMP_MOVES);
+Object.assign(OWN, KING_MOVES, TOAD_MOVES, STAG_MOVES, LAMP_MOVES, GAF_MOVES);
 export const OWN_MOVES = Object.keys(OWN);
 export function ownAttack(E, name, dt, C) { if (E.bossStep === 0) { E.bossStep = 1; E.sv = {}; } const f = OWN[name]; if (!f) return false; f(E, dt, C, E.sv); return true; }
 // what it does next, by how far off you are
@@ -203,18 +204,18 @@ export function ownPick(E, dist) {
   const ph = E.phase || 1, L = [], H = E.ownHist || (E.ownHist = []), pick = (n) => { H.unshift(n); H.length = Math.min(H.length, 3); return (E.lastOwn = n); }, add = (n, w) => { if (w > 0 && H[0] !== n) L.push([n, w * (H[1] === n ? 0.35 : H[2] === n ? 0.7 : 1)]); }, kids = E.game.aliveCount ? E.game.aliveCount() : 0;   // (NOTES 451) never the same twice running, and seldom one of the last three
   if (E.ownNext) { const n = E.ownNext; E.ownNext = null; return pick(n); }
   if (E.boss.art === 'Gatekeeper') { const near_ = dist < 520, far = dist > 950, gate = gateLeft(E).plates > 0; add('KeySmash', near_ ? 3 : far ? 0 : 2); add('KeySweep', near_ ? 3 : far ? 0 : 1); add('GateBash', gate && dist < 430 ? 3 : 0); add('GateVault', far ? 3 : near_ ? 0.4 : 1.8); add('KeyThrow', dist > 380 && dist < 1500 ? (near_ ? 1 : 2.6) : 0); add('KeyTurn', near_ ? 0.9 : 2.2); add('GateKnock', kids < 9 && !(E.knockAt > E.game.time) ? 1.8 : 0); if (ph > 1) add('GateHeave', near_ ? 0.8 : 2.6); }
-  if (E.boss.art === 'HollowKing') kingPick(E, dist, ph, kids, add); else if (E.boss.art === 'OldToad') toadPick(E, dist, ph, kids, add); else if (E.boss.art === 'GraftStag') stagPick(E, dist, ph, kids, add); else if (E.boss.art === 'Lamplighter') lampPick(E, dist, ph, kids, add);
-  if (!L.length) return pick(E.boss.attacks[0]); let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) { if (n === 'GateKnock' || n === 'KingCall' || n === 'ToadCroak' || n === 'LampCall') E.knockAt = E.game.time + 16; return pick(n); } return pick(L[0][0]);
+  if (E.boss.art === 'HollowKing') kingPick(E, dist, ph, kids, add); else if (E.boss.art === 'OldToad') toadPick(E, dist, ph, kids, add); else if (E.boss.art === 'GraftStag') stagPick(E, dist, ph, kids, add); else if (E.boss.art === 'Lamplighter') lampPick(E, dist, ph, kids, add); else if (E.boss.art === 'Gaffer') gafferPick(E, dist, ph, kids, add);
+  if (!L.length) return pick(E.boss.attacks[0]); let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) { if (n === 'GateKnock' || n === 'KingCall' || n === 'ToadCroak' || n === 'LampCall' || n === 'GafCall') E.knockAt = E.game.time + 16; return pick(n); } return pick(L[0][0]);
 }
 // how close it wants to be
-export const ownStand = (E) => ({ Gatekeeper: 300, HollowKing: 420, OldToad: 620, GraftStag: 640, Lamplighter: 760 })[E.boss.art] || 260;
+export const ownStand = (E) => ({ Gatekeeper: 300, HollowKing: 420, OldToad: 620, GraftStag: 640, Lamplighter: 760, Gaffer: 1e5 })[E.boss.art] || 260;
 // how close is too close: he is walked into (the stag is long, and narrow)
-export const ownTouch = (E) => (E.boss.art === 'GraftStag' ? 270 : E.boss.art === 'Lamplighter' ? 150 : 110 * E.bodyScale + 120);
+export const ownTouch = (E) => (E.boss.art === 'GraftStag' ? 270 : E.boss.art === 'Lamplighter' ? 150 : E.boss.art === 'Gaffer' ? -1 : 110 * E.bodyScale + 120);
 // does it stay where it came in until it has finished coming in?
-export const ownWaits = (E) => E.boss.art === 'HollowKing' || E.boss.art === 'OldToad' || E.boss.art === 'GraftStag' || E.boss.art === 'Lamplighter';
+export const ownWaits = (E) => E.boss.art === 'HollowKing' || E.boss.art === 'OldToad' || E.boss.art === 'GraftStag' || E.boss.art === 'Lamplighter' || E.boss.art === 'Gaffer';
 // every frame, on every screen: between moves it only stands, reels or changes
 export function ownTick(E, dt) {
-  trailTick(E, dt); if (E.boss.art === 'HollowKing') kingGlow(E, dt); else if (E.boss.art === 'OldToad') toadTick(E, dt); else if (E.boss.art === 'GraftStag') stagTick(E, dt); else if (E.boss.art === 'Lamplighter') lampTick(E, dt);
+  trailTick(E, dt); if (E.boss.art === 'HollowKing') kingGlow(E, dt); else if (E.boss.art === 'OldToad') toadTick(E, dt); else if (E.boss.art === 'GraftStag') stagTick(E, dt); else if (E.boss.art === 'Lamplighter') lampTick(E, dt); else if (E.boss.art === 'Gaffer') gafferTick(E, dt);
   if (E.remote) { if (E.act) E.act.t += dt; return; }
   if (E.boss.art === 'Gatekeeper' && E.bossAttack < 0 && E.collides === false) downAgain(E);
   if (E.phaseT > 0) { if (E.act?.n !== 'roar') { E.act = { n: 'roar', t: 0 }; if (E.phase > 2 && E.boss.mech === 'gate') doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
@@ -234,5 +235,5 @@ export function gateHit(E, dmg, dir, role) {
   const M = gateLeft(E); if (M.plates <= 0) return dmg; if (role && role.startsWith('Plate')) { doorHurt(E, dmg); E.hitMark = 'shield'; return dmg * 0.08; }
   if (role) return dmg; const f = facing(E), d = dir && dir.lengthSq() > 0 ? -(dir.x * f.x + dir.z * f.z) / (Math.hypot(dir.x, dir.z) || 1) : 0; if (d > 0.35) { doorHurt(E, dmg * 0.6); return dmg * 0.4; } return dmg;   // a blast from in front: the gate takes the best part of it
 }
-export { hollowHit, toadHit, stagHit, lampHit };
+export { hollowHit, toadHit, stagHit, lampHit, gafferHit };
 void DATA; void _q;

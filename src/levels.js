@@ -21,7 +21,7 @@ export const LEVEL_LINE = {
   depot: 'An old goods train with the Blight at the engine. Fight your way up to it.',
   market: 'The end of the line. The gnomes have built a town on the platform, out of what the Big Folk left behind.',
   brew: 'The brewery by the station, at night, with nobody in it and every machine still running. The Blight has got into the beer.',
-  iron: 'Furnaces and gantries. Everything here is hot to the touch.',
+  iron: 'The shed where the engines were made. Something is building one again.',
   mine: 'Lamps along the rails into the copper seams. The carts are still full.',
   caves: 'Caverns lit by crystals that hum when you get close.',
   hold: 'The old gnome hall under the hill, its banners still hanging.',

@@ -386,7 +386,7 @@ export class Enemy {
     if (this.raidHeart && !this.remote) { this.raidHeart(dt); return; }   // the Hollow King's heart goes where the King's chest goes
     if (this.remote) {   // co-op mirror: the host simulates, we glide to its last reported position
       const px = this.pos.x, py = this.pos.y, pz = this.pos.z;
-      this.pos.lerp(this.netPos, Math.min(1, dt * 9));
+      if (!this.isBoss && this.pos.distanceToSquared(this.netPos) > 6250000) this.pos.copy(this.netPos); else this.pos.lerp(this.netPos, Math.min(1, dt * 9));   // (NOTES 475) 25 m in one go is not a walk: it is somewhere else now
       this.vel.set((this.pos.x - px) / Math.max(dt, 1e-3), 0, (this.pos.z - pz) / Math.max(dt, 1e-3));
       this.grounded = this.ai !== 'Flyer' && !this.bub; this.groundY = this.pos.y - this.feetOffset;
       if (this.emerge > 0) this.emerge -= dt;
