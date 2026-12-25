@@ -155,7 +155,7 @@ export class Player {
   // evolve is a part slot (the first also an element to choose), and each after the first is +10% damage, nothing more.
   evoTier(S) { return S && !this.game.descent ? S.tier || 0 : 0; }
   evoMult(S) { const t = (S && S.tier) || 0; return this.game.descent ? 1 + 0.1 * Math.max(0, t - 1) : 1 + 0.2 * t; }
-  reserveSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; return Math.max(0, Math.ceil(W.reserve * 1.5 * (1 + this.stat('ReserveAmmo')) * (1 + 0.1 * this.evoTier(S)))); }
+  reserveSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; return Math.max(0, Math.ceil(W.reserve * 1.875 * (1 + this.stat('ReserveAmmo')) * (1 + 0.1 * this.evoTier(S)))); }
   weaponDps(raw) {
     const S = this.slot; if (S.def < 0) return 50;
     const W = DATA.weapons[S.def];

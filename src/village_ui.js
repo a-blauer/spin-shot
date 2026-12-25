@@ -132,8 +132,8 @@ export function makeVillageUI(H) {
     return h + '</div></div></div></div>';
   }
   // where a piece comes from, in the book's words
-  const srcShort = (S2) => (S2.kind === 'reward' ? 'Reward' : S2.kind === 'any' ? 'Any level' : S2.kind === 'level' ? (() => { const L = levels().find((q) => q.key === S2.key); return L ? `Level ${L.n} only` : 'One level'; })() : '');
-  const srcLong = (S2) => (S2.kind === 'reward' ? `Reward for ${S2.from}.` : S2.kind === 'any' ? 'Drops on any level.' : S2.kind === 'level' ? `Drops only on ${lvName(S2.key)}.` : '');
+  const srcShort = (S2) => (S2.kind === 'reward' ? 'Reward' : S2.kind === 'any' ? 'Any level' : '');
+  const srcLong = (S2) => (S2.kind === 'reward' ? `Reward for ${S2.from}.` : S2.kind === 'any' ? 'Drops on any level.' : '');
   function shopPick() { if (!pick) return null; const L = shopItems(tab); return L.find((x) => (x.gun ? x.name : x.slot + ':' + x.I.id) === pick.key) || null; }
   function shopInfo() {
     const x = shopPick(), box = el.querySelector('#sinfo'), stg = el.querySelector('#sstage'); if (!box) return;

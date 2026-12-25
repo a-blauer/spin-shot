@@ -221,6 +221,7 @@ export class Hud {
     if (!P.dead) this.drawAimShade(game);
     { const tc = !P.dead && P.spells ? P.spells.tint() : null; if (tc) this.drawTint(tc); }   // a spell's timed effect: Frenzy, Stone Skin...
     if (game.vm.scoped && !P.dead) this.drawScope(W, H, S);
+    this.drawDanger(game, P, W, H, dt);
     if (!P.dead) this.drawEnemyBars(game, P);
     if (this.needMouse && !P.dead) this.pill('Click to play', W / 2, H * 0.62, S);
     if (game.net && game.net.active) { this.drawTeam(game, W, H, S); this.drawAway(game, W, H, S); }

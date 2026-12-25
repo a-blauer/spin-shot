@@ -5,6 +5,7 @@
 //   tip       the left side, over your health: how something works, one at a time.
 //   cue       just under the crosshair: a word about what you did this second.
 // The middle of the view is left alone. Shapes are the toy box's: rounded, inked round, bright.
+import { underfoot } from './danger.js';
 import { sym } from './symbols.js';
 import { SPELL, spellHex, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
@@ -300,5 +301,12 @@ export const PLAY = {
     for (const m of T) { this.plate(x, y, w, 50 * S, { r: 12, tab: m.dead ? '#99724b' : C.sky }); this.tx(m.name + (m.dead ? '  (down)' : ''), x + 20 * S, y + 23 * S, 18, m.dead ? '#bda585' : C.cream, 'left', { ink: 0 }); this.tube(x + 22 * S, y + 33 * S, w - 44 * S, 7 * S, m.dead ? 0 : m.hp, m.hp > 0.35 ? C.green : C.red); y += 58 * S; }
   },
   drawCornerShade() {},
+  // (NOTES 476) you are standing where something is about to land: a soft light along the bottom of the screen, on the side the worst of it is on.
+  // Orange: get out of it. Yellow: jump it
+  drawDanger(game, P, W, H, dt) {
+    const D = P.dead || P.menu || game.victory ? null : underfoot(game), q = this.dgr || (this.dgr = { a: 0, x: 0, col: '', lip: '' }), want = D ? D.k : 0; q.a += (want - q.a) * Math.min(1, dt * (want > q.a ? 12 : 14)); if (D) { q.x += (D.x - q.x) * Math.min(1, dt * 8); q.col = D.jump ? '255,204,44' : '255,70,24'; q.lip = D.jump ? '255,244,190' : '255,190,140'; } else if (q.a < 0.05) q.x = 0; if (q.a < 0.012) return;
+    const g = this.g, soft = (w, h, col, a) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, h); gr.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); gr.addColorStop(0.35, `rgba(${col},${(a * 0.62).toFixed(3)})`); gr.addColorStop(0.7, `rgba(${col},${(a * 0.2).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`); g.save(); g.translate(W * (0.5 + 0.17 * q.x), H); g.scale(w / h, 1); g.fillStyle = gr; g.fillRect(-h, -h, h * 2, h); g.restore(); };
+    soft(W * 0.6, H * (0.19 + 0.06 * q.a), q.col, 0.85 * q.a); soft(W * 0.5, H * 0.035, q.lip, 0.95 * q.a);
+  },
 };
 function g_bar(H, x, y, w, h, f, col, a) { const g = H.g; g.globalAlpha = a; H.rrect(x, y, w, h, h / 2); g.fillStyle = 'rgba(255,242,214,0.12)'; g.fill(); if (f > 0.01) { H.rrect(x, y, w * f, h, h / 2); g.fillStyle = col; g.fill(); } g.globalAlpha = 1; }

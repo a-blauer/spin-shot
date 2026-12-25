@@ -11,7 +11,7 @@ import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, compactCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
-import { cosOfLevel } from './cos_drops.js';
+import { cosDropPool } from './cos_drops.js';
 import { gunsLeft, gunsAll } from './gun_drops.js';
 import { XPB, BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf, GUN_MAX, GUN_XP } from './mods.js';
 import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
@@ -73,7 +73,7 @@ if (TEST) window.__trn = TRAINING;
 if (TEST) import('./turret.js').then((m) => { window.__T = m; });
 if (TEST) import('./casthand.js').then((m) => { window.__SHAPE = m.SHAPE; });
 if (TEST) import('./spellrun.js').then((m) => { window.__prop = m.castThing; });
-if (TEST) { window.__DATA = DATA; window.__cosOfLevel = cosOfLevel; window.__modCostOf = modCostOf; }
+if (TEST) { window.__DATA = DATA; window.__cosPool = cosDropPool; window.__modCostOf = modCostOf; }
 if (TEST) import('./mods.js').then((m) => { window.__mods = m; });
 if (TEST) window.__rollPart = rollPart;
 if (TEST) window.__openLobby = () => openLobby();
@@ -674,7 +674,7 @@ const WARD = [['hat', 'Hat', ['hat']], ['hatc', 'Hat color', ['hatcol', 'hatpat'
   ['build', 'Build', []], ['skin', 'Face', ['nose', 'tone', 'blush']], ['beard', 'Beard', ['beard', 'stache']], ['hair', 'Hair', ['hair', 'haircol']]];
 const WARD_SHAPES = { build: ['arms', 'legs', 'weight', 'head'], hat: ['hatH', 'hatF', 'brim'], skin: ['nose'], beard: ['beardL', 'beardW'] };
 let lockDirty = false, lockDirtyT = 0, lockTall = 0, lockTry = null, lockMine = false;   // a piece being tried on that is not yours; only show what is
-const cosFrom = (slot, id) => { const I0 = (COSMETICS[slot] || []).find((q) => q.id === id); if (I0 && I0.ml) return [`Mastery ${I0.ml}`, `Opens at mastery level ${I0.ml}: take ${I0.ml} gun${I0.ml > 1 ? 's' : ''} to level ${GUN_MAX}. You are at ${Meta.masteryLevel()}.`];   /* (NOTES 433) */ const S = cosSource(slot, id), L = S.kind === 'level' && levels().find((q) => q.key === S.key); return S.kind === 'reward' ? ['Reward', `A reward for ${S.from}.`] : L ? [`Level ${L.n}`, `Drops only on level ${L.n}, ${L.name}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
+const cosFrom = (slot, id) => { const I0 = (COSMETICS[slot] || []).find((q) => q.id === id); if (I0 && I0.ml) return [`Mastery ${I0.ml}`, `Opens at mastery level ${I0.ml}: take ${I0.ml} gun${I0.ml > 1 ? 's' : ''} to level ${GUN_MAX}. You are at ${Meta.masteryLevel()}.`];   /* (NOTES 433) */ const S = cosSource(slot, id); return S.kind === 'reward' ? ['Reward', `A reward for ${S.from}.`] : ['Any level', 'Drops on any level. Elites and bosses drop the most.']; };
 const wardSeen = () => { const P = WARD.find(([id]) => id === lockPage); if (P) Meta.cosSee(P[2].flatMap((sl) => COSMETICS[sl].map((I) => sl + ':' + I.id))); };
 function renderLocker() {
   const [have, total] = Meta.cosCount(), look = Meta.look(), sh = look.shape;
@@ -1025,7 +1025,7 @@ function renderLobby() {
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
-      const JL = cur.behemoth ? [] : levelJewels(cur.n), CL = cosOfLevel(cur.key), cname = (k) => { const [sl, id] = k.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); return I ? I.name : id; };
+      const JL = cur.behemoth ? [] : levelJewels(cur.n);
       const row = (img, name, sub, got) => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
       h += '<section class="lvgive">';
       // first clear
@@ -1037,14 +1037,12 @@ function renderLobby() {
       if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, 'the next level', cleared);
       if (!opens.length && !opensCls.length && !guns.length && !ball && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
       h += '</div>';
-      // found only here
-      h += '<div class="lgcard here"><h4>Found here</h4>';
+      // found more often here
+      if (JL.length) { h += '<div class="lgcard here"><h4>Found here</h4>';
       for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'earring' : 'ring'}, drops more often here`, false);
-      if (CL.length) { const have = CL.filter((k) => { const [sl, id] = k.split(':'); return Meta.cosOwned(sl, id); }).length;
-        h += `<div class="lgcos"><div class="lgcl"><b>Clothes</b><span>${have} of ${CL.length} found</span></div><div class="lgthumbs">${CL.map((k) => { const [sl, id] = k.split(':'), own = Meta.cosOwned(sl, id); return `<div class="lgt ${own ? 'got' : ''}" title="${esc2(cname(k))}${own ? ' (yours)' : ''}"><img class="lth" data-k="${esc2(k)}" alt=""></div>`; }).join('')}</div></div>`; }
-      h += '</div>';
+      h += '</div>'; }
       // every run
-      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun or class' : '100 or 300 XP for a gun or class', false)}${row('<span class="lgic cl">❖</span>', 'Clothes from any level', 'a rare drop', false)}${(() => { const n = gunsLeft().length, all = gunsAll(); return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${all - n} of ${all} found` : 'you have found every gun', !n); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'now and then, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun or class' : '100 or 300 XP for a gun or class', false)}${(() => { const all = cosDropPool(), n = all.filter((k) => Meta.cosOwned(...k.split(':'))).length; return row('<span class="lgic cl">❖</span>', 'Clothes', n < all.length ? `a rare drop, ${n} of ${all.length} found` : 'you have found every piece', n >= all.length); })()}${(() => { const n = gunsLeft().length, all = gunsAll(); return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${all - n} of ${all} found` : 'you have found every gun', !n); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
       { const pool = dropPool(Meta.cls(), cur.region), have = pool.filter((m) => Meta.modLevel(m.id)).length, F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
         if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">${have >= pool.length ? `You own every mod found this deep, so the sure drop here is ${cur.power >= 14 ? 'a Large XP Ball' : 'an XP Ball'}.` : `Twice as likely to drop here, until you get one this run. You own ${have} of the ${pool.length} mods found this deep.`}</p></div>`; }
       h += '</section>'; }
@@ -1123,7 +1121,6 @@ function renderLobby() {
     else h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `Waiting for ${esc2(waiting.join(', '))}` : LEVELS ? `Play level ${Meta.levelPick()}` : 'Play'}</button></div>`;
   }
   lobby.classList.toggle('lv', step === 'run' && !!LEVELS); lobby.classList.toggle('lo', step !== 'run'); keepScroll(lobby, () => { lobby.innerHTML = h; });   // (NOTES 325)
-  if (lobby.querySelector('.lvgive img.lth')) cosThumbs(lobby);   // the clothes found only on the picked level
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
   const saveName = () => { const n = q('#lname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };

@@ -1,7 +1,8 @@
 // (NOTES 470) The bodies of the two Graft Sisters: how each is put together and how she carries herself. What she does is the fight's
 // (graftsisters.js). One boned skin each (tools/blender/beh_sister.py, which has the same joints); she goes on six roots, which are worked
 // out here: each has a place on the ground it holds till she has gone too far from it, and then it steps.
-//   who: 0 Bloom, 1 Wither. Places in her own frame are x, up, ahead, in units of the game.
+//   who: 0 Bloom, 1 Wither. Places in her own frame are x, up, ahead, in her own measures: she was drawn twice the size she now is
+//   (NOTES 476), and Z is what one of those is on the ground. at() and rel() go between the two.
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
@@ -10,7 +11,7 @@ import { softGlow, V3, TAU, clamp, lerp, ss, eout, ein } from './beh.js';
 import { bend, frame, ik } from './limbs.js';
 import * as K from './props_graft.js';
 
-export const S = 10;   // the sculpt is in tenths
+export const Z = 0.5, S = 10 * Z;   // the sculpt is in tenths of her own measures
 // the joints as she was sculpted
 export const JS = [
   { hip: [0, 100, 0], waist: [0, 122, 0], chest: [0, 146, 1], neck: [0, 176, 3], head: [0, 196, 7], jaw: [0, 195.5, 11], crown: [0, 222, -2], hair: [17, 206, -4], sh: [33, 166, 1], el: [54, 131, 6], wr: [64, 93, 22], kn: [69, 67, 31], L1: 18, th: 11, jr: 0.42, eye: [8, 211.6, 23.2], bulb: 60 },
@@ -50,7 +51,7 @@ export class Roots {
 export class GraftSister {
   // ground(x, z): how high it is there
   constructor(par, who, ground = () => 0) {
-    this.k = who; this.J = JS[who]; this.ground = ground; this.root = new THREE.Group(); par.add(this.root); this.x = 0; this.z = 0; this.a = 0; this.h = 420; this.spr = {}; this.L = { f: 0, s: 0, y: 0, hip: 0, bk: 0, sd: 0, jaw: 0, hx: 0, hy: 0, eye: 0, hz: 0.8, cr: 0 }; this.look = null; this.limp = 0; this.air = 0; this.legR = who ? 1330 : 1230; this.fan = null; this.glow = 0;
+    this.k = who; this.J = JS[who]; this.ground = ground; this.root = new THREE.Group(); par.add(this.root); this.x = 0; this.z = 0; this.a = 0; this.h = 420; this.spr = {}; this.L = { f: 0, s: 0, y: 0, hip: 0, bk: 0, sd: 0, jaw: 0, hx: 0, hy: 0, eye: 0, hz: 0.8, cr: 0 }; this.look = null; this.limp = 0; this.air = 0; this.legR = (who ? 1330 : 1230) * Z; this.fan = null; this.glow = 0;
     const J = this.J, grp = (p, at) => { const q = new THREE.Group(); q.rotation.order = 'YXZ'; q.position.set(...at); p.add(q); return q; }; this.B = {}; this.G = grp(this.root, [0, 0, 0]); this.G.scale.setScalar(S); const B = this.B;
     B.hip = grp(this.G, J.hip); B.waist = grp(B.hip, sub(J.waist, J.hip)); B.chest = grp(B.waist, sub(J.chest, J.waist)); B.neck = grp(B.chest, sub(J.neck, J.chest)); B.head = grp(B.neck, sub(J.head, J.neck)); B.jaw = grp(B.head, sub(J.jaw, J.head)); B.crown = grp(B.head, sub(J.crown, J.head)); for (const [n, e] of [['hairL', -1], ['hairR', 1]]) B[n] = grp(B.head, sub([J.hair[0] * e, J.hair[1], J.hair[2]], J.head)); for (const n of ['skF', 'skB', 'skL', 'skR']) B[n] = grp(B.hip, [0, 0, 0]);
     this.lag = { crown: [0.34, 5], hairL: [0.9, 5.5], hairR: [0.9, 5.5], skF: [0.62, 6], skB: [0.62, 6], skL: [0.62, 6], skR: [0.62, 6] }; for (const n in this.lag) this.lag[n].q = null;
@@ -72,15 +73,16 @@ export class GraftSister {
   show(v) { this.shown = v; this.root.visible = v; }
   sp(k, want, hz, dt, damp = 0.72) { const q = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.min(4, Math.ceil(dt / 0.012)); const h = dt / n; while (n-- > 0) { q.v += (w * w * (want - q.x) - 2 * damp * w * q.v) * h; q.x += q.v * h; } return q.x; }
   // a place, or a direction, as she would say it: to her side, up, ahead (up is from the ground)
-  at(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a); return V3(this.x + c * x + s * z, this.ground(this.x, this.z) + y, this.z - s * x + c * z); }
+  at(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a); return V3(this.x + (c * x + s * z) * Z, this.ground(this.x, this.z) + y * Z, this.z + (c * z - s * x) * Z); }
   dir(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a); return V3(c * x + s * z, y, -s * x + c * z); }
-  rel(px, pz) { const dx = px - this.x, dz = pz - this.z, c = Math.cos(this.a), s = Math.sin(this.a); return [c * dx - s * dz, s * dx + c * dz]; }
+  off(x, y, z) { return this.dir(x * Z, y * Z, z * Z); }   // so far to her side, up and ahead, as a step in the world
+  rel(px, pz) { const dx = (px - this.x) / Z, dz = (pz - this.z) / Z, c = Math.cos(this.a), s = Math.sin(this.a); return [c * dx - s * dz, s * dx + c * dz]; }
   // a place on her: a bone, and where from its joint, in the sculpt's units
   on(b, x = 0, y = 0, z = 0) { return this.B[b].localToWorld(V3(x, y, z)); }
   // ---------------------------------------------------------------- every frame
   tick(dt, time) {
     const L = this.L, B = this.B, J = this.J, hz = L.hz, br = Math.sin(time * (this.k ? 1.3 : 0.9) + this.k), f = this.sp('f', L.f, hz, dt), s = this.sp('s', L.s, hz, dt), y = this.sp('y', L.y, hz, dt), hip = this.sp('hip', L.hip, hz, dt), bk = this.sp('bk', L.bk, hz, dt), sd = this.sp('sd', L.sd, hz, dt), lp = this.sp('lp', this.limp, 1.2, dt, 0.8), al = 1 - lp;
-    const gy = this.ground(this.x, this.z); this.G.rotation.y = this.a; this.G.position.set(this.x, gy, this.z).add(this.dir(sd, this.h + hip + br * 14 * al, bk)); if (this.G.position.y < gy - J.hip[1] * S + 260) this.G.position.y = gy - J.hip[1] * S + 260;
+    const gy = this.ground(this.x, this.z); this.G.rotation.y = this.a; this.G.position.set(this.x, gy, this.z).add(this.off(sd, this.h + hip + br * 14 * al, bk)); if (this.G.position.y < gy - J.hip[1] * S + 260 * Z) this.G.position.y = gy - J.hip[1] * S + 260 * Z;
     B.hip.rotation.set(f * 0.22, y * 0.25, s * 0.35); B.waist.rotation.set(f * 0.38 + br * 0.012 * al, y * 0.35, s * 0.35); B.chest.rotation.set(f * 0.4 + br * 0.02 * al, y * 0.4, s * 0.3); this.G.updateMatrixWorld(true);
     // where she looks: the neck takes a third of it, the head the rest
     { const hw = _v.setFromMatrixPosition(B.head.matrixWorld).clone(), T = this.look, v = T ? T.clone().sub(hw).applyQuaternion(B.chest.getWorldQuaternion(_q).invert()) : V3(0, 0, 1), yw = this.sp('hy', clamp(Math.atan2(v.x, v.z), -1.15, 1.15) * al + L.hy, 1.0, dt, 0.85), pt = this.sp('hx', clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.9, 0.8) * al + L.hx + lp * 0.75, 1.0, dt, 0.85), rl = this.sp('hr', (this.k ? 0.16 : 0.08) * Math.sin(time * 0.43 + this.k * 2) * al + lp * 0.35, 0.8, dt, 0.85); B.neck.rotation.set(pt * 0.38, yw * 0.4, rl * 0.4); B.head.rotation.set(pt * 0.62, yw * 0.6, rl * 0.6 - s * 0.35); }
@@ -96,7 +98,7 @@ export class GraftSister {
   rest(A, time) { const e = A.e, k = this.k, br = Math.sin(time * 1.1 + e + k), w = this.pace || 0, sw = Math.sin((this.gait || 0) + (e > 0 ? Math.PI : 0)) * w, by = this.h + (this.spr.hip ? this.spr.hip.x : 0); return { p: this.at(e * (k ? 820 : 760) + e * 60 * w, by + (k ? 1000 : 1080) + br * 26 + 60 * Math.abs(sw), (k ? 420 : 380) + sw * 340 + 160 * Math.max(0, this.spr.f ? this.spr.f.x : 0)), d: this.dir(e * 0.35, -0.9, 0.35), n: this.dir(e * 0.8, 0.25, 0.3), rate: 5, cu: 0.32 + 0.1 * Math.sin(time * 1.7 + e) }; }
   reach(dt, time, lp) {
     for (const A of this.arms) {
-      const J = this.J, sh = this.on('chest', J.sh[0] * A.e, J.sh[1] - J.chest[1], J.sh[2] - J.chest[2]), W = lp > 0.6 && !A.want ? { p: sh.clone().add(this.dir(A.e * 260, -(this.A1 + this.A2) * 0.86, 160)), d: V3(0, -1, 0), n: this.dir(A.e, 0, 0.1), rate: 7, cu: 0.5 } : A.want || this.rest(A, time), k = W.rate >= 60 ? 1 : 1 - Math.exp(-(W.rate || 5) * dt); if (!A.p) A.p = W.p.clone(); if (this.carry) A.p.add(this.carry); A.p.lerp(W.p, k); A.d.lerp(W.d, k); if (A.d.lengthSq() < 1e-4) A.d.copy(W.d); A.d.normalize(); A.n.lerp(W.n, k); if (A.n.lengthSq() < 0.01) A.n.copy(W.n); A.cu += ((W.cu ?? 0.3) - A.cu) * Math.min(1, dt * (W.cuR || 9)); A.want = null;
+      const J = this.J, sh = this.on('chest', J.sh[0] * A.e, J.sh[1] - J.chest[1], J.sh[2] - J.chest[2]), W = lp > 0.6 && !A.want ? { p: sh.clone().add(this.off(A.e * 260, -(this.A1 + this.A2) * 0.86 / Z, 160)), d: V3(0, -1, 0), n: this.dir(A.e, 0, 0.1), rate: 7, cu: 0.5 } : A.want || this.rest(A, time), k = W.rate >= 60 ? 1 : 1 - Math.exp(-(W.rate || 5) * dt); if (!A.p) A.p = W.p.clone(); if (this.carry) A.p.add(this.carry); A.p.lerp(W.p, k); A.d.lerp(W.d, k); if (A.d.lengthSq() < 1e-4) A.d.copy(W.d); A.d.normalize(); A.n.lerp(W.n, k); if (A.n.lengthSq() < 0.01) A.n.copy(W.n); A.cu += ((W.cu ?? 0.3) - A.cu) * Math.min(1, dt * (W.cuR || 9)); A.want = null;
       const full = (this.A1 + this.A2) * 0.985, D = sh.distanceTo(A.p), st = clamp(D / full, 1, W.st || 1.45), pole = this.dir(A.e * 0.85, W.pole ?? -0.25, -0.62), [el, wr, n] = ik(sh, A.p, this.A1 * st, this.A2 * st, pole), m = A.m, sc = V3(S * (1 / Math.sqrt(st)), S * st, S * (1 / Math.sqrt(st))); frame(m.ua, sh, el, n).scale(sc); frame(m.fa, el, wr, n).scale(sc); frame(m.ha, wr, wr.clone().addScaledVector(A.d, 100), A.n).scale(_s); const H = A.H, cu = A.cu, e = A.e; m.fg.copy(m.ha).multiply(T4([0, H.L, 0])).multiply(_m.makeRotationX(0.12 - 1.35 * cu)); m.ft.copy(m.fg).multiply(T4([0, J.L1 * 0.995, -J.L1 * 0.0995])).multiply(_m.makeRotationX(0.3 - 1.55 * cu)); m.th.copy(m.ha).multiply(T4([-e * J.th, H.L * 0.3, -2])).multiply(_m.makeRotationX(0.15 - 0.9 * cu)); A.s = sh; A.el = el; A.w = wr; A.t = wr.clone().addScaledVector(A.d, (H.L + J.L1 * 1.6) * S);
     } this.carry = null;
   }
@@ -105,19 +107,19 @@ export class GraftSister {
   home(q, lead = 0) { const f = this.fan, a = f ? f(q) : { a: this.a + q.a, r: this.legR * (this.spread || 1) }, x = this.x + Math.sin(a.a) * a.r + (this.vx || 0) * lead, z = this.z + Math.cos(a.a) * a.r + (this.vz || 0) * lead; return V3(x, this.ground(x, z), z); }
   plant() { for (const q of this.legs) { q.p = this.home(q); q.t = 1; } }
   walk(dt, time) {
-    const px = this.px ?? this.x, pz = this.pz ?? this.z; this.vx = lerp(this.vx || 0, (this.x - px) / Math.max(dt, 1e-3), Math.min(1, dt * 10)); this.vz = lerp(this.vz || 0, (this.z - pz) / Math.max(dt, 1e-3), Math.min(1, dt * 10)); if (Math.hypot(this.x - px, this.z - pz) > 900) { this.vx = this.vz = 0; for (const q of this.legs) q.p = null; } this.px = this.x; this.pz = this.z; const v = Math.hypot(this.vx, this.vz); this.pace = lerp(this.pace || 0, clamp(v / 1200, 0, 1), Math.min(1, dt * 5)); this.gait = (this.gait || 0) + dt * (3 + v * 0.006);
+    const px = this.px ?? this.x, pz = this.pz ?? this.z; this.vx = lerp(this.vx || 0, (this.x - px) / Math.max(dt, 1e-3), Math.min(1, dt * 10)); this.vz = lerp(this.vz || 0, (this.z - pz) / Math.max(dt, 1e-3), Math.min(1, dt * 10)); if (Math.hypot(this.x - px, this.z - pz) > 700) { this.vx = this.vz = 0; for (const q of this.legs) q.p = null; } this.px = this.x; this.pz = this.z; const v = Math.hypot(this.vx, this.vz); this.pace = lerp(this.pace || 0, clamp(v / 900, 0, 1), Math.min(1, dt * 5)); this.gait = (this.gait || 0) + dt * (3 + v * 0.009);
     const bulb = (a, y = 0) => this.on('hip', Math.sin(a) * 15, this.J.bulb - this.J.hip[1] + 6 + y, Math.cos(a) * 15), C = this.on('hip', 0, 0, 0), air = this.air, busy = this.legs.filter((q) => q.t < 1).length;
     for (const q of this.legs) {
-      const want = this.home(q, 0.18); if (!q.p) { q.p = want.clone(); q.t = 1; } if (air > 0) { const w = V3(C.x + (want.x - this.x) * 0.52, C.y - 760 - 120 * Math.sin(time * 9 + q.i * 2), C.z + (want.z - this.z) * 0.52); q.p.lerp(w, Math.min(1, dt * 14)); q.t = 1; q.y = q.p.y; } else {
-        if (q.t >= 1) { const far = Math.hypot(q.p.x - want.x, q.p.z - want.z); q.p.y = lerp(q.p.y, this.ground(q.p.x, q.p.z), Math.min(1, dt * 20)); if (far > (this.stride || 330) && (busy < 3 || far > 900) && !(this.held && this.held(q))) { q.from.copy(q.p); q.t = 0; q.d = clamp(0.34 - v * 0.00008, 0.17, 0.34); q.h = clamp(far * 0.42, 160, 460); } }
+      const want = this.home(q, 0.18); if (!q.p) { q.p = want.clone(); q.t = 1; } if (air > 0) { const w = V3(C.x + (want.x - this.x) * 0.52, C.y - (760 + 120 * Math.sin(time * 9 + q.i * 2)) * Z, C.z + (want.z - this.z) * 0.52); q.p.lerp(w, Math.min(1, dt * 14)); q.t = 1; q.y = q.p.y; } else {
+        if (q.t >= 1) { const far = Math.hypot(q.p.x - want.x, q.p.z - want.z); q.p.y = lerp(q.p.y, this.ground(q.p.x, q.p.z), Math.min(1, dt * 20)); if (far > (this.stride || 330) * Z * 1.25 && (busy < 3 || far > 900 * Z) && !(this.held && this.held(q))) { q.from.copy(q.p); q.t = 0; q.d = clamp(0.34 - v * 0.00008, 0.17, 0.34); q.h = clamp(far * 0.42, 160 * Z, 460 * Z); } }
         if (q.t < 1) { q.t = Math.min(1, q.t + dt / q.d); const u = ss(q.t); q.p.lerpVectors(q.from, want, u); q.p.y = lerp(q.from.y, want.y, u) + Math.sin(u * Math.PI) * q.h; if (q.t >= 1 && this.step) this.step(q); } }
-      const o = V3(q.p.x - C.x, 0, q.p.z - C.z), r = o.length() || 1; o.divideScalar(r); const an = Math.atan2(o.x, o.z) - this.a, A = bulb(an), ky = Math.max(160, Math.min(C.y - 640, 760)) + (q.t < 1 ? 160 : 0); const b1 = A.clone().addScaledVector(o, r * 0.34).setY(lerp(A.y, q.p.y + ky, 0.62)), b2 = V3(q.p.x, 0, q.p.z).addScaledVector(o, -r * 0.13).setY(q.p.y + ky), b3 = q.p.clone().add(V3(0, -30, 0)); this.roots.set(q.i, A, b1, b2, b3, (this.k ? 1.18 : 1.4));
+      const o = V3(q.p.x - C.x, 0, q.p.z - C.z), r = o.length() || 1; o.divideScalar(r); const an = Math.atan2(o.x, o.z) - this.a, A = bulb(an), ky = (Math.max(160, Math.min(C.y / Z - 640, 760)) + (q.t < 1 ? 160 : 0)) * Z; const b1 = A.clone().addScaledVector(o, r * 0.34).setY(lerp(A.y, q.p.y + ky, 0.62)), b2 = V3(q.p.x, 0, q.p.z).addScaledVector(o, -r * 0.13).setY(q.p.y + ky), b3 = q.p.clone().add(V3(0, -30 * Z, 0)); this.roots.set(q.i, A, b1, b2, b3, (this.k ? 1.18 : 1.4) * Z);
       // where it goes, for what hits it and who walks into it: four points of the same curve
       q.c = [0, 0.36, 0.7, 1].map((t) => { const u = 1 - t; return V3().addScaledVector(A, u * u * u).addScaledVector(b1, 3 * u * u * t).addScaledVector(b2, 3 * u * t * t).addScaledVector(b3, t * t * t); });
     }
   }
   // ---------------------------------------------------------------- what a shot can hit: capsules, given to f(a, b, r)
-  form(f) { const o = (b, x, y, z) => this.on(b, x, y, z), k = this.k; f(o('hip', 0, 0, 0), o('chest', 0, 12, 0), k ? 210 : 280); f(o('head', 0, -2, 0), o('head', 0, 20, 0), k ? 190 : 330, 'head'); f(o('hip', 0, -60, 0), o('hip', 0, -20, 0), k ? 480 : 560); f(o('crown', 0, 10, -4), o('crown', 0, 70, -4), k ? 230 : 420); for (const A of this.arms) if (A.w) { f(A.s, A.el, k ? 90 : 150); f(A.el, A.w, k ? 90 : 160); f(A.w, A.t, k ? 130 : 170); } for (const q of this.legs) if (q.c) { const R = k ? [84, 70, 46] : [118, 92, 58]; for (let i = 0; i < 3; i++) f(q.c[i], q.c[i + 1], R[i]); } }
+  form(f0) { const o = (b, x, y, z) => this.on(b, x, y, z), k = this.k, f = (a, b, r, w) => f0(a, b, r * Z, w); f(o('hip', 0, 0, 0), o('chest', 0, 12, 0), k ? 210 : 280); f(o('head', 0, -2, 0), o('head', 0, 20, 0), k ? 190 : 330, 'head'); f(o('hip', 0, -60, 0), o('hip', 0, -20, 0), k ? 480 : 560); f(o('crown', 0, 10, -4), o('crown', 0, 70, -4), k ? 230 : 420); for (const A of this.arms) if (A.w) { f(A.s, A.el, k ? 90 : 150); f(A.el, A.w, k ? 90 : 160); f(A.w, A.t, k ? 130 : 170); } for (const q of this.legs) if (q.c) { const R = k ? [84, 70, 46] : [118, 92, 58]; for (let i = 0; i < 3; i++) f(q.c[i], q.c[i + 1], R[i]); } }
   heart() { return this.on('chest', 0, 6, 0); }
   wound() { return this.on('chest', 0, this.k ? 2 : 2, this.k ? -19 : -25); }
   back() { return this.on('chest', 0, 0, -100).sub(this.on('chest', 0, 0, 0)).normalize(); }

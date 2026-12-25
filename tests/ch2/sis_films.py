@@ -1,0 +1,10 @@
+# sis.py OUTPREFIX SPEC.json : contact sheets of the sisters' moves. SPEC rows: [name, mode, act, [x,y,a], [x,y,a] or null, "start js", "L(...)", [times]]
+import sys, json, subprocess, os
+out, spec = sys.argv[1], json.loads(open(sys.argv[2]).read()); W, H = os.environ.get('W', '640'), os.environ.get('H', '400'); cols = os.environ.get('COLS', '4')
+S = ["~VM(false);NOE();F(1);await new Promise(r=>setTimeout(r,2500));for(let i=0;i<20&&!R.begun;i++)F(0.5);g.pickSpawn=()=>null;Object.defineProperty(g.vm.root,'visible',{get:()=>false,set(){}});R.run=()=>{};R.stop();R.ph=1;R.t=9;window.CL=()=>{for(const E of g.enemies)if(!E.isBoss)E.dead=E.remove=true;};window.RS=(m,ac,u,v)=>{CL();R.stop();for(const q of R.marks)q.free();R.marks=[];for(const b of R.bits)if(b.o)R.root.remove(b.o);R.bits=[];R.q=[];R.mode=m;R.act=ac;R.down=undefined;R.snap.fill(m===1?1:0);R.pull=false;R.hold=null;R.lit=ac===3?1:0;for(const q of R.si){q.glow=q.flare=0;for(const l of q.legs)l.p=null;for(const A of q.arms){A.want=null;A.p=null;}}if(u)Object.assign(R.U[0],{x:u[0],y:u[1],a:u[2]});if(v)Object.assign(R.U[1],{x:v[0],y:v[1],a:v[2]});};window.MV=(k,p)=>R.begin1('m_'+k,++R.mid,p);return [R.ph,R.H,R.join]"]; idx = 0; parts = []
+for name, mode, act, u, v, js, cam, ts in spec:
+    S.append(f"~RS({mode},{act},{json.dumps(u)},{json.dumps(v)});{cam};F(1.3);{cam};{js};"); t = 0; L = []
+    for x in ts: n = max(1, round((x - t) * 60)); t = x; S.append(f"{cam};S({n});CL();{cam};VM(false)"); L.append(idx); idx += 1
+    parts.append((name, L))
+f = out + '_steps.json'; json.dump(S, open(f, 'w')); r = subprocess.run(['bash', '/tmp/w14/run.sh', out + '_q', f, 'crown'], env={**os.environ, 'W': W, 'H': H, 'T': '560', 'N': '60'}, capture_output=True, text=True); print('\n'.join(l for l in r.stdout.split('\n') if l and not any(k in l for k in ('accounts', 'llowed', 'Shell', 'fixes', 'proxy')))[:2500])
+for name, L in parts: subprocess.run(['python3', '/tmp/mb/sh.py', f'{out}_{name}.jpg', cols, W] + [f'{out}_q{i}.jpg' for i in L])

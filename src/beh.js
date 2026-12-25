@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { lin } from './data.js';
 import { toonMaterial } from './render.js';
 import { TERR, TU } from './fxmat.js';
+import { LIVE } from './danger.js';
 
 export const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -39,10 +40,10 @@ export class Mark {
     this.life = o.life; this.age = 0; this.G = new THREE.Group(); this.G.position.set(x, 11 + (o.lift || 0), z); this.G.rotation.y = -(o.yaw || 0); root.add(this.G);
     this.m = new THREE.Mesh(PLANE, floorMat()); this.m.renderOrder = 3; this.m.frustumCulled = false; this.m.userData.noShadow = true; const u = this.m.material.uniforms; u.kind.value = kind; u.sz.value.set(o.r, kind === 1 ? o.w : o.r, o.r0 || 0, o.half || 0); u.col.value.setRGB(...(o.col || RED)); this.G.add(this.m); this.u = u;
     if (kind === 0 && !o.r0 && !o.flat) { this.f = new THREE.Mesh(FENCE, fenceMat()); this.f.scale.set(o.r, 90, o.r); this.f.material.uniforms.col.value.setRGB(...(o.col || RED)); this.f.userData.noShadow = true; this.G.add(this.f); }
-    this.tail = o.tail ?? 0.25;
+    this.tail = o.tail ?? 0.25; this.kind = kind; this.r = o.r; this.w = o.w || 0; this.r0 = o.r0 || 0; this.half = o.half || 0; this.yaw = o.yaw || 0; this.jump = o.col === YEL; LIVE.add(this);   /* danger.js asks these who is standing in them */
   }
   tick(dt, time) { this.age += dt; const k = clamp(this.age / this.life, 0, 1), a = this.age < this.life ? Math.min(1, this.age / 0.12) : 1 - (this.age - this.life) / this.tail; this.u.k.value = k; this.u.t.value = time; this.u.a.value = Math.max(0, a); if (this.f) this.f.material.uniforms.a.value = Math.max(0, a) * (0.5 + 0.5 * k); if (this.age < this.life + this.tail) return true; this.free(); return false; }
-  free() { if (this.G.parent) this.G.parent.remove(this.G); this.m.material.dispose(); if (this.f) this.f.material.dispose(); }
+  free() { LIVE.delete(this); if (this.G.parent) this.G.parent.remove(this.G); this.m.material.dispose(); if (this.f) this.f.material.dispose(); }
 }
 
 // ---------------------------------------------------------------- a gold part: a sac of light in a torn skin, that swells when it is worth shooting
@@ -133,7 +134,7 @@ export class Fight {
   // ---- how it feels
   thud(x, y, r, col = [0.5, 0.42, 0.36], big = 1) { const g = this.g, at = this.w(x, y, 0); g.shakeAt(at, r * 2.4 * big); g.fx.quake(at, r, undefined, false); g.fx.dust(at, lin(...col), r * 0.45); this.chips(this.w(x, y, 30), Math.round(8 + 6 * big), [col, col.map((c) => c * 0.7), col.map((c) => c * 1.25)], 700 * big, 34 * big); for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, q = r * rnd(0.15, 0.8), s = rnd(0.7, 1.25); g.fx.add({ pos: this.w(x + Math.cos(a) * q, y + Math.sin(a) * q, 30), vel: V3(Math.cos(a) * r * rnd(0.1, 0.5), rnd(180, 620), Math.sin(a) * r * rnd(0.1, 0.5)), drag: 2.4, life: rnd(0.7, 1.3), size0: r * 0.18 * s, size1: r * 0.48 * s, rot: Math.random() * 360, c0: [col[0] * 1.2, col[1] * 1.2, col[2] * 1.2, 0.55], c1: [col[0], col[1], col[2], 0], fadeOut: 0.6, tex: 'FX_Smoke' }); } g.audio.playAt('S_Slam', at, 1.2, 0.55, 0.05); g.audio.playAt('S_Explosion', at, 0.7, 0.55, 0.05); if (this.my().P.pos.distanceTo(at) < 2600) g.hitstop = Math.max(g.hitstop || 0, 0.045 * big); }
   // a scream you can see: spit and spore torn out of its mouth at you
-  bellow(from, col, n = 30) { const d = this.g.player.pos.clone().sub(from).normalize(); for (let i = 0; i < n; i++) { const v = d.clone().multiplyScalar(rnd(1400, 4200)).add(V3(rnd(-900, 900), rnd(-500, 700), rnd(-900, 900))), big = i % 3 === 0; this.g.fx.add({ pos: from.clone().addScaledVector(d, rnd(0, 300)), vel: v, drag: 1.5, gravity: big ? 0 : 500, life: rnd(0.6, 1.3), size0: big ? 160 : rnd(24, 60), size1: big ? 620 : 14, rot: Math.random() * 360, c0: [col[0], col[1], col[2], big ? 0.45 : 1], c1: [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7, 0], fadeOut: 0.6, tex: big ? 'FX_Smoke' : 'FX_Disc' }); } }
+  bellow(from, col, n = 30, sz = 1) { const d = this.g.player.pos.clone().sub(from).normalize(); for (let i = 0; i < n; i++) { const v = d.clone().multiplyScalar(rnd(1400, 4200)).add(V3(rnd(-900, 900) * sz, rnd(-500, 700) * sz, rnd(-900, 900) * sz)), big = i % 3 === 0; this.g.fx.add({ pos: from.clone().addScaledVector(d, rnd(0, 300) * sz), vel: v, drag: 1.5, gravity: big ? 0 : 500, life: rnd(0.6, 1.3), size0: (big ? 160 : rnd(24, 60)) * sz, size1: (big ? 620 : 14) * sz, rot: Math.random() * 360, c0: [col[0], col[1], col[2], big ? 0.45 : 1], c1: [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7, 0], fadeOut: 0.6, tex: big ? 'FX_Smoke' : 'FX_Disc' }); } }
   // while it lies open: a few balls thrown up over you now and then, on their marks (NOTES 441; it used to send out rings)
   spit(dt, n, every, ok) { this.spitT = (this.spitT ?? every * 0.6) - dt; if (this.spitT > 0) return; this.spitT = every; const p = this.rainAt(n, ok); if (p.length) this.cast('m_rain', p); }
   chips(at, n, cols, spd = 420, sz = 22) { const fx = this.g.fx; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, c = cols[i % cols.length], s = sz * rnd(0.5, 1.4); fx.add({ pos: at.clone().add(V3(rnd(-60, 60), 0, rnd(-60, 60))), vel: V3(Math.cos(a) * spd * rnd(0.3, 1), spd * rnd(0.6, 1.5), Math.sin(a) * spd * rnd(0.3, 1)), gravity: 1500, life: rnd(0.9, 1.6), size0: s, size1: s * 0.8, rot: Math.random() * 360, rotVel: rnd(-600, 600), groundY: 6, bounce: 0.3, c0: [c[0], c[1], c[2], 1], fadeOut: 0.3, tex: 'FX_Disc' }); } }
