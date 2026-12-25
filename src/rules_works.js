@@ -1,60 +1,12 @@
-// (NOTES 377) The Works' rules. Cogsworth Depot: trains. Market Town: the clock. The Brewery: the green brew. The
+// (NOTES 377) The Works' rules. Market Town: the clock. The Brewery: the green brew. The
 // Ironworks: molten iron.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
-import { locomotive, wagon } from './dest_props_works.js';
 import { V } from './mapkit.js';
 import { Interactable } from './interact.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-// ================================================================== Cogsworth Depot: trains
-// A train comes through on the main line, flattening what is on it, pulls up along the platform, lets a crowd out, and goes.
-const LX = -300, Y0 = -7000, YS = 2300, YE = 11200, TV = 3700, BR = 1900, HOLD = 5.2, ACC = 2300;   // the line; where the nose starts, stops and is gone; its speed, its braking distance, how long it stands, how it pulls away
-const VANS = 5, GAP = 548, TLEN = 460 + VANS * GAP, T1 = (YS - Y0 - BR) / TV, T2 = T1 + 2 * BR / TV, T3 = T2 + HOLD, T4 = T3 + Math.sqrt(2 * (YE - YS) / ACC);
-const nose = (t) => t < T1 ? Y0 + TV * t : t < T2 ? YS - BR + (t - T1) * TV - 0.5 * (TV / (T2 - T1)) * (t - T1) ** 2 : t < T3 ? YS : YS + 0.5 * ACC * (t - T3) ** 2;
-const WARN = 4;
-class Trains extends LevelRule {
-  build() {
-    this.G = this.group(LX, 0, 0, 90); this.G.visible = false; this.put(locomotive(0), -420, 0, 0, 0, 1, { parent: this.G }); for (let k = 0; k < VANS; k++) this.put(wagon(2, k), -420 - 700 - k * GAP + 20, 0, 0, 0, 1, { parent: this.G });
-    this.lampAt = [[-560, -3300], [-560, -1000], [-560, 1500], [-560, 3300]]; this.wait = 7; this.off = [];
-  }
-  rest() { return this.D.nightmare ? 11 : 19; }
-  // ---- (NOTES 413) the set piece: an express that does not stop, over and over, and the whistle draws the horde onto the line
-  cxStart() { this.credit = true; this.pass = -1; this.X0 = 1.4; this.g.audio.play('S_Bell', 0.9, 1.5); }
-  cxDur() { return 26; }
-  cxTick(t) { if (this.every('in', 2.3)) this.rush(18, 6); const Ps = this.players(); if (!Ps.length) return; const y = Math.max(-4600, Math.min(4600, this.loc(Ps[0])[1] + Math.sin(t * 0.5) * 500)), p = this.w(LX, y, 90); this.lure = { T: null, pos: p, r: 3000, until: this.g.time + 0.5, target: { pos: p, vel: V3(0, 0, 0), dead: false, fresh: true, body: null, lastSwingStart: -9, receiveDamage() {}, applyKnockback() {}, eye: () => p.clone() } }; }
-  cxFrame(dt) { if (this.ph === 2 && !this.pass0) return; this.pass0 = true; const t = this.cx.t - this.X0, L = 4.1, k = Math.floor(t / L), u = t - k * L; if (t < 0 || k > 5) { this.G.visible = false; return; }
-    if (k !== this.pass) { this.pass = k; this.hit = new Set(); this.bit = false; this.g.audio.play('S_Screech', 0.7, 0.6); this.loud('S_Bell', this.w(LX, Math.max(-5000, Math.min(5000, this.g.player.pos.z - this.A.c[1]))), 1, 1.5); }
-    const g = this.g, P = g.player, n = -6900 + 6400 * u, tail = n - TLEN - 700; this.G.position.copy(this.w(LX, n, Math.sin(this.t * 40) * 3)); this.G.visible = n < 9900; if (!this.G.visible) return; this.strikeLine(n, tail);
-    if (Math.random() < dt * 34) g.fx.add({ pos: this.w(LX, n - 120, 400), vel: V3(rnd(-60, 60), 260, rnd(-60, 60)), drag: 0.8, life: 1.6, size0: 90, size1: 320, rot: Math.random() * 360, c0: [0.95, 0.92, 0.86, 0.85], c1: [0.7, 0.7, 0.74, 0], fadeOut: 0.6, tex: 'FX_Smoke' }); if (Math.random() < dt * 50) g.fx.sparks(this.w(LX + (Math.random() < 0.5 ? -55 : 55), n - rnd(100, TLEN), 14), V3(rnd(-0.5, 0.5), 0.6, -1), [1, 0.75, 0.3], 5);
-    const near = Math.abs(P.pos.x - this.A.c[0] - LX); if (P.pos.z - this.A.c[1] < n + 400 && P.pos.z - this.A.c[1] > tail) P.addShake(Math.max(0, 0.5 - near / 3200) * dt * 12); }
-  cxStop() { this.pass0 = false; this.lure = null; this.G.visible = false; if (this.host) this.go(0); }
-  strikeLine(n, tail) { const g = this.g, P = g.player, on = (p, m) => { const x = p.x - this.A.c[0] - LX, y = p.z - this.A.c[1]; return Math.abs(x) < 125 + m && y < n + 60 && y > tail; };
-    if (this.host) for (const E of g.enemies) if (!E.dead && E.ai !== 'Flyer' && !this.hit.has(E) && on(E.pos, E.radius)) { this.hit.add(E); const s = E.pos.x - this.A.c[0] > LX ? 1 : -1; this.smash(E, 1.2, V3(s * 0.5, 0.3, 1)); if (!E.dead && !E.isBoss) E.applyKnock(V3(s * 900, 700, 900)); }
-    if (!P.dead && !this.bit && on(P.pos, 30) && P.pos.y < 420) { this.bit = true; const s = P.pos.x - this.A.c[0] > LX ? 1 : -1; P.receiveDamage(this.dmg(2.4), null, false, 0, 0, false, 'Train'); P.applyKnockback(V3(s * 1100, 520, 700)); P.addShake(1.4); } }
-  run() { this.credit = true; if (this.cx && this.pass0) return; if (this.cx && this.ph !== 2) return; if (this.ph === 0 && this.pt > (this.first ? this.rest() : 6)) { this.first = true; this.go(1); } else if (this.ph === 1 && this.pt > WARN) this.go(2); else if (this.ph === 2 && this.pt > T4) this.go(0); }
-  phase(ph) { this.hit = new Set(); this.bit = false; this.let = 0; if (ph === 1) { this.g.audio.play('S_Bell', 0.7, 1.5); this.g.banner('TRAIN COMING', [1, 0.45, 0.25], 2.2); } if (ph === 2) { this.g.audio.play('S_Screech', 0.8, 0.5); this.G.visible = true; } if (ph === 0) { this.G.visible = false; } if (ph !== 2 && this.un) { this.un(); this.un = null; } }
-  hud() { if (this.ph === 0) { const n = this.first ? this.rest() : 6; return { text: 'Next train', prog: `${Math.max(0, Math.ceil(n - this.pt))} s`, frac: Math.min(1, this.pt / n) }; } return this.ph === 1 || this.pt < T2 ? { text: 'Train coming', prog: 'NOW', frac: 1, how: 'Stay off the main line' } : { text: 'Train in', prog: 'NOW', frac: 1, how: 'They are getting off' }; }
-  frame(dt) {
-    const g = this.g, P = g.player;
-    if (this.ph === 1 || (this.ph === 2 && this.pt < T2)) { if ((this.dg = (this.dg || 0) - dt) <= 0) { this.dg = 0.42; this.alt = !this.alt; for (const [x, y] of this.lampAt) { const p = this.w(x + (this.alt ? 60 : -20), y, 250); g.fx.flash(p, [1, 0.15, 0.08], 130, 0.3, true); g.fx.glowAt(p, [1, 0.2, 0.1], 360, 0.35); } this.loud('S_Bell', this.w(LX, Math.max(-5000, Math.min(5000, P.pos.z - this.A.c[1]))), 0.5, 1.9); }
-      if (Math.random() < dt * 30) g.fx.sparks(this.w(LX + (Math.random() < 0.5 ? -55 : 55), rnd(-5200, 5200), 12), V3(0, 1, 0), [1, 0.7, 0.3], 2); }
-    if (this.ph !== 2) return; const t = this.pt, n = nose(t), v = t < T1 ? TV : t < T2 ? TV * (1 - (t - T1) / (T2 - T1)) : t < T3 ? 0 : ACC * (t - T3), tail = n - TLEN - 700;
-    this.G.position.copy(this.w(LX, n, v > 200 ? Math.sin(this.t * 40) * 2 : 0)); this.G.visible = n < 9500 && n > -6900;
-    if (Math.random() < dt * (v > 100 ? 26 : 9)) g.fx.add({ pos: this.w(LX, n - 120, 400), vel: V3(rnd(-60, 60), 260, rnd(-60, 60)), drag: 0.8, life: 1.8, size0: 90, size1: 330, rot: Math.random() * 360, c0: [0.9, 0.9, 0.92, 0.85], c1: [0.7, 0.7, 0.74, 0], fadeOut: 0.6, tex: 'FX_Smoke' });
-    if (t > T1 && t < T2) for (let k = 0; k < 2; k++) if (Math.random() < dt * 60) g.fx.sparks(this.w(LX + (Math.random() < 0.5 ? -55 : 55), n - rnd(100, TLEN), 14), V3(rnd(-0.5, 0.5), 0.6, -1), [1, 0.75, 0.3], 5);
-    if (v > 300) {
-      this.strikeLine(n, tail);
-      const near = Math.abs(P.pos.x - this.A.c[0] - LX); if (P.pos.z - this.A.c[1] < n + 400 && P.pos.z - this.A.c[1] > tail) P.addShake(Math.max(0, 0.5 - near / 3200) * dt * 12);
-    }
-    if (t >= T2 && t < T3 - 0.6) { if (!this.un) { this.un = this.block(LX, YS - TLEN / 2 - 150, 100, TLEN / 2 + 260, 330); this.off.push(() => this.un && this.un()); this.loud('S_Door', this.G.position, 1.2, 0.6); const n0 = this.host ? this.auto(34) : 0, each = Math.max(1, Math.round(n0 / (VANS * 2)));
-        for (let k = 0; k < VANS; k++) { const y = YS - 1100 - k * GAP, p = this.w(LX, y, 90); for (const s of [-1, 1]) { g.fx.dust(this.w(LX + s * 120, y, 60), [0.6, 0.55, 0.5], 130); this.chips(this.w(LX + s * 130, y, 130), 4, [[0.36, 0.24, 0.18], [0.44, 0.3, 0.2]], 360, 26); if (this.host) { const at = this.w(LX + s * 190, y, 60); this.burst(each, at, { delay: k * 0.12, rate: 8, where: () => { const x = LX + s * rnd(230, 420), yy = y + rnd(-150, 150), q = this.w(x, yy, 10); return this.D.openAt(q.x, q.z) ? q : g.findFreeLocationNear(at, 60, 420); }, emerge: 0.01, each: (E) => { E.launch(V3(s * rnd(260, 480), rnd(300, 460), rnd(-120, 120))); E.frenzyT = 4; } }); } } void p; }
-        this.loud('S_Snarl', this.G.position, 1.2, 0.7); } }
-    else if (this.un && t >= T3 - 0.6) { this.un(); this.un = null; g.audio.play('S_Bell', 0.4, 1.7); }
-  }
-}
-
 // ================================================================== Market Town: the clock
 const STRIKE = 20, BETWEEN = 38, DIAL = [0, 2080 - 176, 1320];
 const dial = () => ['rldial', shape((G) => { G.lathe([[0, 0], [100, 0]], 0xff5a30, 30); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = G.n; G.box(0, 0, 0, i % 3 ? 3 : 5, i % 3 ? 3 : 5, i % 3 ? 9 : 15, 0xfff0b0); G.place(b, { x: Math.cos(a) * 84, y: Math.sin(a) * 84, z: 4, yaw: a / D2R, pitch: 90 }); } G.place(0, { pitch: 90, yaw: -90 }); })];
@@ -159,7 +111,6 @@ class Molten extends LevelRule {
 }
 
 addRules({
-  depot: { rule: Trains, name: 'Trains', line: 'Trains flatten whatever is on the line, then let more off.', goal: [30, 'Get them run over', 1], piece: ['The express', 'It does not stop, and the whistle draws them onto the line.'] },
   market: { rule: Clock, name: 'The town clock', line: 'When the clock strikes, twice as many come for 20 seconds.', goal: [200, 'Kill while the clock strikes', 1], piece: ['Midnight', 'Last until the twelfth stroke.'] },
   brew: { rule: Brew, name: 'The green brew', line: 'Each drink makes you faster for good, and them too.', goal: [5, 'Drink the green brew'], piece: ['The great vat', 'It bursts, and everyone goes mad with it.'] },
   iron: { rule: Molten, name: 'Molten iron', line: 'Creatures that cross the iron catch fire and charge.', goal: [60, 'Set them alight on the iron', 1], piece: ['The ladles tip', 'Iron falls where the rings are.'] },

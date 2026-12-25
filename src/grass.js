@@ -89,7 +89,7 @@ export class Turf {
   // which place is shown, and how thick its near and far tiles are for this eye. lv: the quality notch (0 best .. 4 none)
   tick(cam, lv = 0) {
     const g = this.g, w = g.world, inV = !!(g.villageRT && g.villageRT.on), D = g.descent, A = !inV && D && D.A ? D.A() : null;
-    const key = inV ? 'v' : A && A.dest && !(A.dest.behemoth && A.dest.behemoth !== 'sisters') ? 'a' + D.arena : '';   /* nothing grows where the Behemoths are kept, but on Bloom's half of the crown */ if (lv >= 4 || !key) { this.root.visible = false; return; } this.root.visible = true;
+    const key = inV ? 'v' : A && A.dest && A.turf !== false && !(A.dest.behemoth && A.dest.behemoth !== 'sisters') ? 'a' + D.arena : '';   /* nothing grows where the Behemoths are kept, but on Bloom's half of the crown */ if (lv >= 4 || !key) { this.root.visible = false; return; } this.root.visible = true;
     if (key !== this.cur) { this.cur = key; for (const [k, G] of [...this.places]) { G.visible = k === key; if (k !== key && k !== 'v') { for (const m of G.userData.tiles || []) m.dispose(); this.root.remove(G); this.places.delete(k); } }
       if (!this.places.has(key)) { this.wait = 2; } }
     if (!this.places.has(key)) { if (this.wait-- > 0) return;   // after the place's own pieces are up

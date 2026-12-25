@@ -8,3 +8,4 @@ import './rules_ch2.js';
 import './rules_reed.js';
 import './rules_bough.js';
 import './rules_oak.js';
+import './rules_train.js';

@@ -54,6 +54,7 @@ export class Terrain {
     // the body: where anyone can get to and a way past it
     { const i0 = Math.floor((X - this.hx - 900) / STEP), i1 = this.nx - i0, j0 = Math.floor((Y - this.hy - 900) / STEP), j1 = this.ny - j0, P = new Float32Array((i1 - i0) * (j1 - j0) * 18); let k = 0; for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { V(i, j, P, k); V(i + 1, j + 1, P, k + 3); V(i + 1, j, P, k + 6); V(i, j, P, k + 9); V(i, j + 1, P, k + 12); V(i + 1, j + 1, P, k + 15); k += 18; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(Array.from({ length: P.length / 3 }, (_, q) => q)); world.colSolid.push(g); }
+    if (this.bare) { this.tiles = []; (world.terrains = world.terrains || new Map()).set(chunk, this); this.world = world; this.chunk = chunk; return; }   // (NOTES 472) nothing of it is drawn: a train, and the country goes by it
     this.mat = toonMaterial({ surface: true, ground: true, paint: true }); const U = this.mat.uniforms; U.uPaint = { value: null }; U.uPaintB = { value: new THREE.Vector4(this.cx - X, this.cy - Y, 2 * X, 2 * Y) }; U.uRock = { value: new THREE.Color().setHex(this.rock, THREE.NoColorSpace) }; U.uRock2 = { value: new THREE.Color().setHex(this.rock2, THREE.NoColorSpace) };
     this.tiles = []; const n = TILE / STEP, nor = (i, j) => { const a = S[j * W + Math.max(0, i - 1)], b = S[j * W + Math.min(this.nx, i + 1)], c = S[Math.max(0, j - 1) * W + i], d = S[Math.min(this.ny, j + 1) * W + i], l = Math.hypot(a - b, 2 * STEP, c - d); return [(a - b) / l, 2 * STEP / l, (c - d) / l]; };
     for (let tj = 0; tj < this.ny; tj += n) for (let ti = 0; ti < this.nx; ti += n) { const w = Math.min(n, this.nx - ti), h = Math.min(n, this.ny - tj), P = new Float32Array((w + 1) * (h + 1) * 3), Nn = new Float32Array(P.length), ix = []; let k = 0, lo = 1e9, hi = -1e9;
@@ -68,7 +69,7 @@ export class Terrain {
 
   // ---- shown and let go
   show() {
-    if (!this.mat) return; this.floor(); if (this.tex) return; const c = (this.cv = document.createElement('canvas')); c.width = Math.min(4096, Math.round(2 * this.X / this.px)); c.height = Math.min(4096, Math.round(2 * this.Y / this.px)); const g = c.getContext('2d', { willReadFrequently: true });
+    if (!this.mat) { if (this.bare) this.floor(); return; } this.floor(); if (this.tex) return; const c = (this.cv = document.createElement('canvas')); c.width = Math.min(4096, Math.round(2 * this.X / this.px)); c.height = Math.min(4096, Math.round(2 * this.Y / this.px)); const g = c.getContext('2d', { willReadFrequently: true });
     g.setTransform(c.width / (2 * this.X), 0, 0, c.height / (2 * this.Y), c.width / 2, c.height / 2); g.lineJoin = g.lineCap = 'round'; try { this.paint(new Paint(g, this)); } catch (e) { console.error('paint', e); }
     const t = (this.tex = new THREE.CanvasTexture(c)); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; this.mat.uniforms.uPaint.value = t;
   }

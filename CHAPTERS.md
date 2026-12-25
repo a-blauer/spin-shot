@@ -23,7 +23,12 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 8. Highbough (key bough) DONE (NOTES 458): the rangers' village in the treetops, night; four decks hung by ropes, each goes down behind you with whatever is on it; bridges let down, lines to ride, owls fetch the fallen; ends at the great oak's door, amber light inside (level 9).
 9. The Humming Oak (key oak) DONE (NOTES 459): inside the great hollow oak, a bee-keepers' town up the wall; the Grafted Stag's antlers hold four hives; cut them loose, the bees fight for you; he comes loose in the middle at the end; healed, he gallops up the moonlight (level 10).
 10. The Moonlit Crown (key crown) DONE (NOTES 470): the top of the great oak under a very big moon, half in blossom, half dead. Behemoth: the Graft Sisters, remodelled from scratch, one bar for both: back to back on twelve legs; torn apart with a cord between them; one carried on the other's back, four hands. On foot, no leaps, no lying open. The stag comes down the moonlight at the end, they go to wood, white blossom, dawn: the Works' chimneys and the railway ahead (level 11).
-## Chapter 3: The Works (region 2, Rustcap): along a moving train; the town; the brewery; the foundry. Behemoth: the Hive Mind (as an engine-brain).
+## Chapter 3: The Works (region 2, Rustcap). The Big Folk's old railway works at their own size, and the gnomes' town in it. Morning into evening, soot and sun
+- 11 `depot` The Goods Train - DONE (NOTES 472): fight up a moving train, wagon by wagon; the Blight's engine beside you over the valley; the station.
+- 12 `market` the town under the old station's roof: houses in hat boxes, suitcases, teapots; the big clock; boss: The Lamplighter (from scratch).
+- 13 `brew` the brewery: copper vats like towers.
+- 14 `iron` the shed where the engines were made (foundry).
+- 15 `web` Behemoth: the Hive Mind, an engine-brain in the roundhouse (from scratch).
 ## Chapter 4: Under the Hill (region 3, Nightshade): the lift down; crystal caves; the old hall; the crypts. Behemoth: the Leviathan in the cistern.
 ## Chapter 5: The Rot (region 4, Char). Behemoth: the Mother Mold, the final boss. Then the Last Stand.
 STRUCTURE (NOTES 455, live): 5 chapters x 5 levels = 25. Chapters 1-4: four places and the Behemoth. Chapter 5: three places, the Mother Mold, and the Last Stand (root). `meta.js BEH_AFTER = [4, 8, 12, 16, 19]`; saves are renumbered in Meta.load.

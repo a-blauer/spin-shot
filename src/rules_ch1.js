@@ -20,7 +20,7 @@ import { doorHurt } from './bossact.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, BARK = [[0.42, 0.29, 0.22], [0.53, 0.38, 0.28], [0.77, 0.27, 0.18], [0.34, 0.23, 0.18]];
 export const MILITIA = [{ hat: 'stocking', beard: 'round', outfit: 'mechanic', haircol: 'ginger' }, { hat: 'beanie', beard: 'long', outfit: 'lumber', tone: 't1', haircol: 'grey' }, { body: 'f', hat: 'stocking', beard: 'none', stache: 'none', hair: 'braids', outfit: 'drifter', tone: 't2', haircol: 'black' }, { hat: 'pot', beard: 'forked', outfit: 'mechanic', tone: 't4', haircol: 'black' }];
-export const gnome = (i) => compactCharacter(buildCharacter(Object.assign({}, DEFAULT_LOOK, MILITIA[i % MILITIA.length])));
+export const gnome = (i, plain = false) => compactCharacter(buildCharacter(Object.assign({}, DEFAULT_LOOK, MILITIA[i % MILITIA.length])), plain);
 
 // ================================================================== the King's Road
 // The ram rolls up the road by the share of the horde that is down, and batters its way through three walls of root the same way.

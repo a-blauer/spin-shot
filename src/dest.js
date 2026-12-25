@@ -14,7 +14,7 @@ import { V, V2 } from './mapkit.js';
 import { buildRoad } from './ch1_road.js';
 import { buildWood } from './ch2_wood.js';
 import { buildReed } from './ch2_reed.js';
-import { buildDepot } from './dest_depot.js';
+import { buildTrain } from './ch3_train.js';
 import { buildMine } from './dest_mine.js';
 import { buildSporefall, sporefallAir } from './dest_sporefall.js';
 import { buildGate } from './ch1_gate.js';
@@ -47,8 +47,9 @@ export const DEST_DEFS = [
   // (NOTES 456) Chapter 2: the Wildwood
   { key: 'wood', horde: 1.25, region: 1, name: 'The Sleeping Wood', hx: 4900, hy: 11900, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildWood,
     air: { own: true, sky: 0x88b8c0, fog: 0x9cb878, fogStart: 1900, fogDensity: 0.00006, fogMax: 0.72, sun: [-0.6, 0.25, 0.5], lit: [1.16, 1.04, 0.78, 1.04], shadow: [0.36, 0.48, 0.46, 0.84], sprite: [1, 1, 0.9] } },
-  { key: 'depot', region: 2, name: 'Cogsworth Depot', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildDepot,
-    air: { sky: 0x8a96a8, fog: 0xb8a08a, fogStart: 1800, fogDensity: 0.00009, fogMax: 0.82, sun: [-0.4, 0.3, 0.55], lit: [1.06, 0.98, 0.86, 1.02], shadow: [0.46, 0.42, 0.52, 0.82], sprite: [1.02, 0.96, 0.9] } },
+  // (NOTES 472) Chapter 3: the Works. The Big Folk's old railway, and what the gnomes made of it
+  { key: 'depot', horde: 1.25, region: 2, name: 'The Goods Train', hx: 5200, hy: 15600, H: 5600, flip: 1, bed: 'S_AmbTrain', build: buildTrain,
+    air: { own: true, sky: 0x5a9ac8, fog: 0xf0d8a8, fogStart: 9000, fogDensity: 0.000014, fogMax: 0.8, sun: [-0.72, -0.34, 0.5], lit: [1.16, 1.03, 0.84, 1.05], shadow: [0.46, 0.48, 0.62, 0.86], sprite: [1.04, 0.98, 0.9] } },
   { key: 'mine', region: 3, name: 'Copperdeep Mine', hx: 5200, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildMine,
     air: { sky: 0x07080a, fog: 0x2c2418, fogStart: 1100, fogDensity: 0.00016, fogMax: 0.88, sun: [0.22, -0.28, 0.93], lit: [1.0, 0.9, 0.78, 1.0], shadow: [0.46, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'gate', horde: 1.25, region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
@@ -155,7 +156,7 @@ export function buildDest(M, GM, d, ai) {
     }
   });
   A.spawns = made;
-  if (T) { A.terrain = T; A.noSector = !!out.noSector; A.turf = out.turf || null; T.litter(GM, (M.world.scanCol || []).filter((c) => c.ch === ai).map((c) => c.b)); }
+  if (T) { A.terrain = T; A.noSector = !!out.noSector; A.turf = out.turf === false ? false : out.turf || null; T.litter(GM, (M.world.scanCol || []).filter((c) => c.ch === ai).map((c) => c.b)); }
   A.solidified = T ? 0 : M.world.solidify(ai); if (T) { M.world.scanDraw = (M.world.scanDraw || []).filter((d) => d.ch !== ai); M.world.scanCol = (M.world.scanCol || []).filter((c) => c.ch !== ai); }   // what looks solid is solid (anything chunky the builder drew without a body)
   M.world.chunk = null;
   return A;

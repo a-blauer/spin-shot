@@ -18,7 +18,7 @@ export const LEVEL_LINE = {
   reed: 'A fishing village at the wet end of the wood. The Blight has dammed the river, and there is nothing to see of it but the roofs.',
   bough: 'The rangers’ village, high in the trees. It will not hold the night.',
   oak: 'The hollow of the great oak. There is something in the middle of it, and it is not asleep.',
-  depot: 'Rail sheds and coal wagons at the top of the Works line.',
+  depot: 'An old goods train with the Blight at the engine. Fight your way up to it.',
   market: 'Stalls and shop fronts round the clock tower.',
   brew: 'Vats, barrels and a tall brick chimney. The beer has turned.',
   iron: 'Furnaces and gantries. Everything here is hot to the touch.',

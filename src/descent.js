@@ -44,7 +44,7 @@ export const STAGES = 3;                     // each destination is three of the
 export const REGIONS = [
   { name: 'The Siege of Thistlekeep', strain: 0, dests: ['The King’s Road', 'The Broken Gate', 'The Lower Wards', 'The Keep'] },   // (NOTES 455) a region is a chapter
   { name: 'The Wildwood', strain: 2, dests: ['The Sleeping Wood', 'Drowned Reedwick', 'Highbough', 'The Humming Oak'] },
-  { name: 'The Works', strain: 1, dests: ['Cogsworth Depot', 'Market Town', 'The Brewery', 'The Ironworks'] },
+  { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Market Town', 'The Brewery', 'The Ironworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Sporefall Wood', 'The Withered Abbey', 'The Weeping Garden', 'The Rootgate'] },
 ];
@@ -93,7 +93,7 @@ export class Descent {
     if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId && !b.own ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]];
       if (this.level.foeBoss) { const i = DATA.bosses.findIndex((b) => b.name === this.level.foeBoss); if (i >= 0) this.bossPick = [i]; } }
   }
-  bed() { return bedOf(this.arena); }
+  bed() { return (this.rule && this.rule.bed && this.rule.bed()) || bedOf(this.arena); }
   get host() { return this.g.net.role !== 'client'; }
   // (NOTES 228) a Behemoth level: the level is the raid fight and nothing else
   isRaid(r = this.room) { return LEVELS ? !!(this.level && this.level.behemoth) : r >= ROOMS; }
@@ -112,7 +112,7 @@ export class Descent {
   // ------------------------------------------------------------------ flow (host)
   tick(dt) {
     const g = this.g;
-    this.tickFx(dt);
+    this.tickFx(dt); if (this.heldOpen) { const R = this.rule; if (this.heldOpen !== this.room || !this.cleared) this.heldOpen = 0; else if (!R || !R.holdOpen || !R.holdOpen()) this.openSoon(); }
     if (this.prizeO && this.raid) this.prizeO.tick(dt);
     if (this.raid) { this.raid.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.raid.tick(dt); }
     if (this.rule) { this.rule.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.rule.tick(dt); }   // (NOTES 377)
@@ -243,6 +243,8 @@ export class Descent {
     g.hitstop = Math.max(g.hitstop || 0, 0.45); g.shakeAt(at, 1400); g.fx.flash(at, [1, 0.3, 0.2], 900, 0.6, true);
     g.audio.play('S_BossRoar', 1, 0.8); g.audio.play('S_Phase', 0.8);
   }
+  // (NOTES 472) a place may ask for the way out to wait for something (a train that has yet to stop): holdOpen() says what for
+  openSoon() { const R = this.rule; if (R && R.holdOpen && R.holdOpen()) { this.heldOpen = this.room; return; } this.heldOpen = 0; this.open(); }
   // the room is empty: the bench and the chest come up, and the way on opens
   clear() {
     const g = this.g;
@@ -254,10 +256,10 @@ export class Descent {
     if (LEVELS && this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
       const opened = (this.opened = Meta.clearLevel(this.level.n));
-      g.hud.toast(`Level ${this.level.n + 1} unlocked. The portal home is open.`, '#ffd24d');
+      g.hud.toast(`Level ${this.level.n + 1} unlocked. ${(this.rule && this.rule.holdOpen && this.rule.holdOpen()) || 'The portal home is open.'}`, '#ffd24d');
       if (opened.length) g.hud.toast(opened.length > 1 ? 'Something new is waiting for you in town.' : 'Someone new is waiting for you in town.', '#ffd98a');   // (NOTES 407) and there it gets a moment of its own
     }
-    this.open();
+    this.openSoon();
     g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, this.isBossRoom() ? lin(1, 0.75, 0.2) : [0.95, 0.95, 0.92], 3);
   }
   // ---- the three stretches of a room's horde. The next is let out as soon as the last of this one is out (no lull):
@@ -577,6 +579,6 @@ export class Descent {
       this.arrive(true);
       if (this.endless && LEVELS) this.open(true);   // (NOTES 270) a teammate's way home, open from the start too
     }
-    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.legendWon(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.open(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
+    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.legendWon(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.openSoon(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
   }
 }
