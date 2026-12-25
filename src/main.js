@@ -40,6 +40,7 @@ import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
+import { LIVE_BOSSES } from './dest.js';
 import { ruleOf } from './rules.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 import { isHardBoss, poolOf, hardCost, hardReady, spendHard, HARD_POWER } from './hard.js';   // (NOTES 283)
@@ -221,7 +222,7 @@ async function boot() {
   await loadAtlas(''); progress(0.28);
   const jw = loadJewels(); setParts(await (await fetch('parts.json')).json()); progress(0.38);
   await Promise.all([loadBlight(), jw]); progress(0.5);   // the Blight's sculpted creatures join the parts table
-  for (const b of DATA.bosses) if (b.model && b.model.startsWith('B_')) loadBlightBoss(b.model);   // the bosses come down in the background
+  for (const b of DATA.bosses) if (b.model && b.model.startsWith('B_') && LIVE_BOSSES.has(b.name)) loadBlightBoss(b.model);   // the bosses come down in the background
   const img = new Image(); img.src = Atlas.blobUrl.fx; await img.decode().catch(() => {});
   hud.setAtlas(img, Atlas.meta);
   const DESCENT_MAP = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent')), map0 = TEST && !RANGE && URLMAP >= 0 && MAPS[URLMAP] ? URLMAP : DESCENT_MAP;   // the game is the Valley (the village and its levels). The old survival maps are retired (CONTENT.md): only a test build can still load one, with ?test&map=N

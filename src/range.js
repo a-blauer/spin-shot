@@ -4,6 +4,7 @@
 // turret), so what it shows is what the gun really does.
 import * as THREE from 'three';
 import { DATA } from './data.js';
+import { LIVE_BOSSES } from './dest.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const UNIT = 100;   // 100 world units to a metre
@@ -34,7 +35,7 @@ export class Range {
   enemyChoices() {   // this map's creatures and this map's bosses
     const g = this.g, seen = new Set(), enemies = [];
     for (const i of g.map.enemies) { const d = DATA.enemies[i]; if (!d || seen.has(d.name)) continue; seen.add(d.name); enemies.push({ id: i, name: d.name }); }
-    const bosses = DATA.bosses.map((b, i) => ({ id: 'b' + i, name: b.name, m: b.map })).filter((b) => b.m === g.mapId);
+    const bosses = DATA.bosses.map((b, i) => ({ id: 'b' + i, name: b.name, m: b.map })).filter((b) => b.m === g.mapId && LIVE_BOSSES.has(b.name) && b.name !== 'The Gaffer');   // (he hangs from a crane, and there is none)
     return { enemies, bosses };
   }
   anchors() {

@@ -103,6 +103,8 @@ export const DEST_DEFS = [
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }
+// (NOTES 475) the bosses that are in the game: nobody else's body is sent for
+export const LIVE_BOSSES = new Set(DEST_DEFS.map((D) => D.boss).filter(Boolean));
 export const destOrigin = (i) => [COLX[i % 5], ROWY[Math.floor(i / 5)]];
 // the walking grid has to reach every destination: the box they all sit in, with room for their edges
 export function destBounds() {
