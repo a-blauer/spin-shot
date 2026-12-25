@@ -23,7 +23,7 @@ import { gnome } from './rules_ch1.js';
 import { animateCharacter } from './character.js';
 
 const { EN, CHIM } = N, { HV } = K, { RD, OPEN, SHUT, SIG, DEAD } = P_, D2R = Math.PI / 180;
-const PH = { rise: 0, fight: 1, dead: 6 }, HIDE = 0.9, WEAK = 1.15, HP = 6.2, ACT2 = 0.7, ACT3 = 0.36, GAP = [0.42, 0.3, 0.2], TEMPO = [1, 1.05, 1.12];
+const PH = { rise: 0, fight: 1, dead: 6 }, HIDE = 0.9, WEAK = 1.15, HP = 8.6, ACT2 = 0.7, ACT3 = 0.36, GAP = [0.42, 0.3, 0.2], TEMPO = [1, 1.05, 1.12];
 const Z = RD.Z, IN0 = RD.W + 1750 + 4250 * Z;        // where its middle is when all there is to see of it is two lights in the dark
 const RAILZ = -21, DECKZ = -9, PIV = 1150, LIFT = 1080, TILT = -0.14, HALF = 1420, NOSE = 4300, TAIL = -4360;
 const FOOT = [[1820, 2560], [2340, 60], [2120, -3050]], WALK = 1500;   // where the feet stand from its middle, the front pair first: out to the side, ahead. WALK: how far from the middle of the yard it goes
@@ -251,9 +251,6 @@ export class HiveMind extends Fight {
     const c = a.clone().lerp(b, 0.42); c.y = Math.max(a.y, b.y) + up; this.cords.add(a, b, c, 44, 14, 1, k * 1.3);
     if (this.on(M, T)) { this.hitDisc(x, y, 310, 0.62, 'A nerve of the Hive Mind', 620, 300); this.crushAt(x, y, 200); this.g.fx.dust(this.w(x, y, 20), DUST, 260); this.chips(this.w(x, y, 20), 9, [DUST, [0.4, 0.34, 0.3], [0.85, 0.42, 0.26]], 640, 30); this.loud('S_NerveHit', x, y, 1.1, 1); this.g.shakeAt(this.w(x, y), 300); }
   }
-  // it blows for more of them
-  m_call0() { this.g.audio.playAt('S_Whistle', this.mp(0, 2320, 3150), 1.5, 1.05); }
-  m_call(M, dt) { const t = M.t, L = this.L; L.jaw = 0.5; L.hz = 1.4; L.brow = 0.5; L.lid = 0.1; L.pt = this.stood > 0.5 ? 0.02 : 0.02; if (t < 1 && Math.random() < dt * 40) this.steam(this.mp(0, 2320, 3180), V3(0, 620, 0), 1, 0.6); if (t > 1.3) M.done = true; }
   // it takes a row of them and walks them over you, shoulder to shoulder, on a nerve each. Shoot a way through. p: the middle of the row, which way it goes, how many; then who they are
   m_rank0(M) { const [x, y] = M.p; this.loud('S_Tramp', x, y, 1.2, 1); }
   m_rank(M, dt) {
@@ -264,7 +261,8 @@ export class HiveMind extends Fight {
       if (t > T0 && !me.P.dead && (M.d.me || 0) < t && Math.hypot(E.pos.x - me.P.pos.x, E.pos.z - me.P.pos.z) < 130 && me.feet < 150) { M.d.me = t + 0.9; const [ex, ey] = this.loc(E.pos); this.hurt(0.45, 'The Hive Mind’s rank', ex - Math.sin(a) * 60, ey - Math.cos(a) * 60, 620); } });
     if (t > T0 && (M.d.st = (M.d.st || 0) - dt) <= 0) { M.d.st = 0.43; if (live) this.loud('S_Tramp', x + Math.sin(a) * s, y + Math.cos(a) * s, 0.9, rnd(0.95, 1.05)); } if (t > T0 + T || (t > T0 && !live)) { if (this.host) for (const E of M.d.E.values()) this.free(E); M.done = true; }
   }
-  free(E) { if (!E) return; E.heldT = 0; E.heldV = null; E.rkOff = true; }
+  // (NOTES 485) whoever has got across is let go of, and that is the end of them: nobody is left standing about in the yard
+  free(E) { if (!E || E.rkOff) return; E.heldT = 0; E.heldV = null; E.rkOff = true; if (E.dead || E.remove) return; const p = E.pos.clone(); p.y -= E.half * 0.4; this.g.fx.dust(p, DUST, 170); this.chips(p, 6, [DUST, [0.42, 0.5, 0.26], [0.85, 0.42, 0.26]], 420, 24); E.dead = E.remove = true; if (E.puppet) E.puppet.visible = false; }
 
   // ================================================================ off them: up on its own rods
   // p: which way it stands on the deck
@@ -362,7 +360,7 @@ export class HiveMind extends Fight {
     const g = this.g, E = this.bossE(); if (!E) { if (this.ph !== PH.dead && this.ph !== PH.rise) this.go(PH.dead); return; } if (E.dead) { if (this.ph !== PH.dead) { this.clearAdds(); this.go(PH.dead); } return; } this.hp = E.health / E.maxHealth;
     for (const Z of g.enemies) { if (Z.dead || Z.raidHeart || Z.isBoss) continue; const [x, y] = this.loc(Z.pos); if (Math.hypot(x, y) > RD.R + 130) { const a = Math.atan2(y, x), r = RD.R - 500; Z.pos.copy(this.w(Math.cos(a) * r, Math.sin(a) * r, Z.half + 20)); Z.vel.set(0, 0, 0); } }
     if (this.ph === PH.rise) { if (this.t > 8.9) { this.go(PH.fight); this.cd = 0.3; this.st.stay = 0; this.st.left = 18; this.hint('sig', 'WATCH THE SIGNALS: ONE DROPS BEFORE IT COMES', 6, 1); } return; } if (this.ph !== PH.fight) return;
-    const A = this.act - 1; this.adds(dt, [3, 3, 2.9][A], [16, 17, 18][A], () => this.rimSpot(), 4); this.rankCd -= dt; this.st.stay += dt;
+    const A = this.act - 1; this.rankCd -= dt; this.st.stay += dt;
     if (this.stood > 0.5) { const un = this.up().some((p) => { const [x, y] = this.loc(p.pos), [u, v] = this.rel(x, y); return Math.abs(u) < 1500 && v < 2300 && v > -4000; }); this.under = un ? this.under + dt : Math.max(0, this.under - dt * 0.6); }
     const act = this.hp > ACT2 ? 1 : this.hp > ACT3 ? 2 : 3; if (this.act > 2 && this.spill > 0.9 && !this.has('m_lunge')) { this.lungeCd -= dt; if (this.lungeCd <= 0) this.lunges(); } if (this.mv.some((M) => !BG.has(M.k))) return;
     if (this.then) { const [k, p] = this.then; this.then = null; this.cast(k, p); return; }
@@ -376,13 +374,12 @@ export class HiveMind extends Fight {
     if (this.away) { const W = act > 1 ? 0 : S.thru < 1 && Math.random() < 0.55; if (W) { S.thru++; const L = [30, 210, 150, 330], best = L.map((th) => ({ th, d: Math.abs(px * Math.sin(th * D2R) - py * Math.cos(th * D2R)) + rnd(0, 1200) })).sort((a, b) => a.d - b.d)[0]; this.cast('m_thru', [best.th]); this.cd = 0.1; return; } S.thru = 0; const L = OPEN.filter((q) => q !== S.from); S.from = L[Math.floor(Math.random() * L.length)]; S.left = rnd(17, 23); this.cast('m_in', [S.from, 1.85]); this.cd = 0.35; return; }
     const B = this.B, [lx, lz] = this.rel(px, py), a = B.a;
     if (S.stay > S.left) { const L = []; for (const th of OPEN) for (const rev of [0, 1]) { const d = near(head(th) + rev * Math.PI - a); if (Math.abs(d) < 1.35) L.push({ th, rev, d }); } const X = L[Math.floor(Math.random() * L.length)]; if (X) { if (Math.abs(X.d) < 0.03) this.cast('m_out', [X.th, X.rev]); else { this.cast('m_swing', [a, a + X.d]); this.then = ['m_out', [X.th, X.rev]]; } return; } }
-    const pa = Math.atan2(px, py), df = near(pa - a), db = near(pa - a - Math.PI), r = Math.hypot(px, py), k = this.draw([['swing', r < 2700 ? 3.2 : 1.2], ['breath', Math.abs(df) < 1.75 && r > 2200 ? 3.6 : 0], ['cocks', Math.abs(lx) < 4500 && lz > 700 && lz < 4900 ? 3.4 : 0.4], ['rain', 2], ['know', 2.6], ['rank', this.rankCd <= 0 ? 3 : 0], ['call', this.live() < 9 ? 1.6 : 0]]);
+    const pa = Math.atan2(px, py), df = near(pa - a), db = near(pa - a - Math.PI), r = Math.hypot(px, py), k = this.draw([['swing', r < 2700 ? 3.2 : 1.2], ['breath', Math.abs(df) < 1.75 && r > 2200 ? 3.6 : 0], ['cocks', Math.abs(lx) < 4500 && lz > 700 && lz < 4900 ? 3.4 : 0.4], ['rain', 2], ['know', 2.6], ['rank', this.rankCd <= 0 ? 3 : 0]]);
     if (k === 'swing') { const d = Math.abs(df) < Math.abs(db) ? df : db, q = clamp(d + Math.sign(d || 1) * 0.42, -1.9, 1.9); this.cast('m_swing', [a, a + (Math.abs(q) < 0.55 ? Math.sign(q) * 0.7 : q)]); } else if (k === 'breath') this.cast('m_breath', [a, a + clamp(df + Math.sign(df || 1) * 0.45, -2.1, 2.1)]); else this.other(k);
   }
-  live() { return this.g.enemies.filter((Z) => !Z.dead && !Z.isBoss && !Z.raidHeart).length; }
   other(k) {
     if (k === 'cocks') this.cast('m_cocks'); else if (k === 'rain') { const p = this.rainAt(6 + this.more(), (x, y) => Math.hypot(x, y) < RD.R - 200); if (p.length) this.cast('m_rain', p.slice(0, 20)); }
-    else if (k === 'know') this.strikes([5, 6, 7][this.act - 1]); else if (k === 'rank') this.rank(); else if (k === 'call') { this.cast('m_call'); this.later(0.5, () => { for (let i = 0; i < 7 + 2 * this.more(); i++) { const p = this.rimSpot(); if (p) { const R = this.D.roster || { f: [0], o: [] }, Z = this.g.spawnEnemy(R.f[Math.floor(Math.random() * R.f.length)] || 0, p, false, -1, 1, 1, 0, false); if (Z) Z.emerge = 1 + i * 0.08; } } }); }
+    else if (k === 'know') this.strikes([5, 6, 7][this.act - 1]); else if (k === 'rank') this.rank();
   }
   // it knows where you are going: one after another, each where you will be by then if you go on as you are
   strikes(n) { const Q = this.pick(); if (!Q) return; this.hint('know', 'IT STRIKES WHERE YOU ARE GOING. TURN BACK', 4, 2); for (let i = 0; i < n; i++) this.later(0.05 + i * 0.4, () => { if (this.ph !== PH.fight) return; const Ps = this.up(), P = Ps.length > 1 && i % 2 ? Ps[(i >> 1) % Ps.length] : Q.dead ? Ps[0] : Q; if (!P) return; let [x, y] = this.lead(P, 0.88); const r = Math.hypot(x, y), m = RD.R - 130; if (r > m) { x *= m / r; y *= m / r; } this.cast('m_lash', [Math.round(x), Math.round(y), (this.lk = (this.lk || 0) + 1) % 24]); }); this.cd = this.act > 1 ? 0.9 : 1.4; }
@@ -396,7 +393,7 @@ export class HiveMind extends Fight {
     const Q = this.pick(); if (!Q) { this.cd = 0.5; return; } const B = this.B, [px, py] = this.loc(Q.pos), [lx, lz] = this.rel(px, py), ang = Math.atan2(lx, lz), d = Math.hypot(lx, lz), off = Math.hypot(B.x, B.y); if (this.under > 1.2) { this.under = 0; this.cast('m_ash'); return; }
     if (!this.fresh && (Math.abs(ang) > 0.55 || off > WALK || d > 7000 || (d > 5400 && Math.random() < 0.5))) { const dY = d * Z, ux = dY > 1 ? (px - B.x) / dY : 0, uy = dY > 1 ? (py - B.y) / dY : 1; let x = px - ux * 1950, y = py - uy * 1950; const m = Math.hypot(x, y), W = 1250; if (m > W) { x *= W / m; y *= W / m; } const a1 = Math.atan2(px - x, py - y), n = clamp(Math.ceil(Math.max(Math.abs(near(a1 - B.a)) / 0.52, Math.hypot(x - B.x, y - B.y) / 460)), 1, 6); this.fresh = true; this.cast('m_walk', [B.x, B.y, B.a, x, y, a1, n, [0, 0.52, 0.46][this.act - 1]].map((q) => Math.round(q * 1000) / 1000)); this.cd = 0.12; return; }
     this.fresh = false; const s = Math.sin(B.a), c = Math.cos(B.a), al = B.x * s + B.y * c, ac2 = off * off - al * al, D = Math.sqrt(Math.max(0, 1900 ** 2 - ac2)) - al;
-    const k = this.draw([['slam', Math.abs(lx) < 1700 && lz > 500 && lz < 5200 ? 3.2 : 0], ['fist', lz > 800 && lz < 4300 && Math.abs(lx) < 3000 ? 4 : 0], ['hose', d > 4000 && Math.abs(ang) < 0.8 ? 4 : 0.5], ['skate', D > 1500 ? 3 : 0], ['know', 2.4], ['rain', 1.6], ['rank', this.rankCd <= 0 ? 2.4 : 0], ['call', this.live() < 9 ? 1.4 : 0]]);
+    const k = this.draw([['slam', Math.abs(lx) < 1700 && lz > 500 && lz < 5200 ? 3.2 : 0], ['fist', lz > 800 && lz < 4300 && Math.abs(lx) < 3000 ? 4 : 0], ['hose', d > 4000 && Math.abs(ang) < 0.8 ? 4 : 0.5], ['skate', D > 1500 ? 3 : 0], ['know', 2.4], ['rain', 1.6], ['rank', this.rankCd <= 0 ? 2.4 : 0]]);
     if (k === 'slam') this.cast('m_slam'); else if (k === 'fist') { const [x, y] = this.lead(Q, 0.5), i = this.rel(x, y)[0] > 0 ? 1 : 0; this.cast('m_fist', [i, Math.round(x), Math.round(y)]); if (this.act > 2 || Math.random() < 0.4) this.later(0.75, () => { const P = this.pick(); if (!P || this.ph !== PH.fight) return; const [u, v] = this.lead(P, 0.5), [a, b] = this.rel(u, v); if (b > 700 && b < 4400 && Math.abs(a) < 3100) this.cast('m_fist', [1 - i, Math.round(u), Math.round(v)]); }); } else if (k === 'hose') this.cast('m_hose', [ang > 0 ? 1 : -1]); else if (k === 'skate') this.cast('m_skate', [Math.round(Math.min(D, 3200))]); else this.other(k);
   }
   lunges() { const k = (this.lk2 = (this.lk2 || 0) + 1) % 3, Q = this.pick(); this.lungeCd = 6.2; if (k === 0) this.cast('m_lunge', [63, 0.42]); else if (Q) { const [x, y] = this.loc(Q.pos), i = Math.round(((Math.atan2(y, x) / D2R + 360) % 360) / 60) % 6; this.cast('m_lunge', [(1 << i) | (1 << ((i + 2) % 6)) | (1 << ((i + 4) % 6)), k === 1 ? 0 : 0.3]); } }

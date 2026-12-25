@@ -330,7 +330,6 @@ export class Raid extends Fight {
     this.hp = E.health / E.maxHealth;
     for (const Z of g.enemies) { if (Z.dead || Z.raidHeart) continue; const [x, y] = this.loc(Z.pos); if (!walkable(x, y)) { const a = Math.random() * 6.28, r = Math.random() * (RAID.R - 600); Z.pos.copy(this.w(Math.cos(a) * r, RAID.isle[1] + Math.sin(a) * r, Z.half + 20)); Z.vel.set(0, 0, 0); } }
     if (this.ph === PH.rise) { if (this.t > 5.2) { this.go(PH.fight); for (const S of this.sacs) S.grow(); this.cd = 0.4; } return; }
-    this.adds(dt, this.ph === PH.down ? 4.5 : [3.4, 3, 2.6][this.act - 1], [20, 26, 32][this.act - 1], () => this.rimSpot(), 4);
     if (this.ph === PH.fight) {
       const act = this.hp > 0.66 ? 1 : this.hp > 0.33 ? 2 : 3; if (act > this.act && !this.mv.length) { this.tell('act', act); this.cast('m_scream'); this.cd = 2.6; }
       this.watchSacs(); for (let i = 0; i < 2; i++) if (!this.shut[i] && !this.sacs[i * 2].alive && !this.sacs[i * 2 + 1].alive) { this.tell('arm', i); E.takeHit(E.maxHealth * 0.03 / 0.3, E.pos, V3(0, 1, 0), false); this.cd = Math.max(this.cd, 0.7); }

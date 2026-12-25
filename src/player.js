@@ -49,7 +49,7 @@ import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIn
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
 import { sigOf, sigState, sigProc, sigTick, sigDeath, sigAmp, sigAfter } from './signatures.js';
 import { keyNote } from './modfit.js';
-import { GRENADES, GRENADE_MAX } from './grenades.js';
+import { GRENADES, GRENADE_MAX, GRENADE_ROLL } from './grenades.js';
 import { MELEE, MELEE_PRICE, MELEE_CODE, isMelee, rollMelee, HONE_MAX, HONE_COST, honeDamage, honeRange, honeSpeed, honeCleave, reachText } from './melee.js';
 // guns whose rounds glow softly: fast-firing orbs that would otherwise wash the screen out (their blasts are a mist, not a fireball)
 const SOFT_ROUNDS = new Set(["Will-o'-Wisp"]);
@@ -3063,6 +3063,14 @@ this.blastJump(to, s);
   }
   // (NOTES 430) the gun this level would drop, chosen and built while it loads
   gunReady() { const L = gunsLeft(); this.gunNext = L.length ? pickGun(L) : undefined; if (this.gunNext) warmGun(this.game, this.gunNext); }
+  // (NOTES 485) a Behemoth is fought alone, so what the horde round it used to be worth comes off it, a fortieth of its health at a time (beh.js tick):
+  // n ordinary creatures' worth of spores, gun XP and chances of a drop, a tin of rounds every fourth time, a grenade every tenth. at: where it falls
+  behPay(n, at, i) {
+    const G = this.game, D = G.descent, E = { ai: 'Walker', pos: at, money: 0, has: () => false }, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1, spot = () => at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 260, 0, (Math.random() - 0.5) * 260));
+    for (let k = 0; k < n; k++) this.sporeDrop(E);
+    if (this.W && this.slot.def >= 0 && !this.wield && Meta.addGunKill(this.W.name, n * gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }
+    if (i % 4 === 0 && i < 40) G.pickups.spawn('Ammo', spot()); if (i % 10 === 5) G.pickups.spawn('Grenade', spot(), this.classGrenade(GRENADE_ROLL()));
+  }
   sporeDrop(E) {
     if (E.noPay) return;   // (NOTES 377) got up a second time, or a piece of one that has paid already
     const D = this.game.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : this.game.round || 1;   // (NOTES 283) a hard mode pays at its own power

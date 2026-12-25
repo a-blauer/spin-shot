@@ -1035,20 +1035,5 @@ export class Hud {
     if (pz && D.rescued && pz.kind === 'hoard') this.text('The last boss’s hoard: 600 gold', W / 2, ty + 26 * S, 17 * S, '#bdb3a2', 'center', F_TXT, 600, 0.06);
     this.hints('[Enter] Back to the village', W / 2, ty + 78 * S, 24 * S);
   }
-  drawPaused(W, H, S) {
-    const g = this.g;
-    g.fillStyle = 'rgba(10,6,10,0.62)'; g.fillRect(0, 0, W, H);
-    const cy = H * 0.36;
-    this.text('PAUSED', W / 2, cy, 120 * S, GOLD, 'center', F_BIG, 400, 0.06);
-    this.text('Click to resume', W / 2, cy + 52 * S, 26 * S, BONE, 'center', F_TXT, 700, 0.1);
-    const rows = [['WASD', 'move'], ['SPACE', 'jump'], ['SHIFT', 'dash'], ['C', 'slide']].concat(game.player.cls.ability ? [['HOLD Q', game.player.cls.ability.toLowerCase()]] : [], game.player.quickDef ? [['Q', game.player.quickDef().name.toLowerCase()]] : [], game.player.meleeSpell ? [[game.player.cls.ability ? 'Z' : 'HOLD Q', game.player.meleeSpell().name.toLowerCase()]] : []).concat([['R', 'reload'], ['G', 'ping'], ['\u2190 \u2192', 'radio'], ['E', 'grenade'], ['F', 'use']].concat(game.descent ? [['1-4', 'spells'], ['WHEEL', 'swap gun'], ['TAB', 'spells list']] : [['1-3', 'guns'], ['TAB', 'upgrades']], [['[ ]', 'sensitivity'], ['F3', 'fps']]));
-    const cols = 3, cw = 300 * S, rh = 42 * S, x0 = W / 2 - (cols * cw) / 2, y0 = cy + 110 * S;
-    this.panel(x0 - 24 * S, y0 - 36 * S, cols * cw + 48 * S, Math.ceil(rows.length / cols) * rh + 40 * S, 'rgba(255,205,90,0.7)', 'rgba(20,10,16,0.85)', 12 * S);
-    rows.forEach(([k, d], i) => {
-      const x = x0 + (i % cols) * cw, y = y0 + Math.floor(i / cols) * rh;
-      const kw = this.key(k, x, y, 28 * S);
-      this.text(d, x + Math.max(kw, 70 * S) + 12 * S, y + 7 * S, 19 * S, BONE, 'left', F_TXT, 600, 0.08);
-    });
-  }
 }
 Object.assign(Hud.prototype, PLAY);   // the fight's display (hud_play.js, NOTES 383)

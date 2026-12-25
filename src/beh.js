@@ -93,7 +93,7 @@ export function rayCap(o, d, a, b, r, max) {
 }
 
 export class Fight {
-  constructor(g, D) { this.g = g; this.D = D; const A = D.A(); this.A = A; this.c = A.c; this.root = new THREE.Group(); g.scene.add(this.root); this.t = 0; this.ph = 0; this.act = 1; this.mv = []; this.mid = 0; this.marks = []; this.sacs = []; this.bits = []; this.q = []; this.said = {}; this.say0 = ''; this.sayT = 0; this.cd = 2; this.n = 0; this.addT = 5; this.hp = 1; this.openLeft = 0; this.spr = {}; this.shoutT = 0; }
+  constructor(g, D) { this.g = g; this.D = D; const A = D.A(); this.A = A; this.c = A.c; this.root = new THREE.Group(); g.scene.add(this.root); this.t = 0; this.ph = 0; this.act = 1; this.mv = []; this.mid = 0; this.marks = []; this.sacs = []; this.bits = []; this.q = []; this.said = {}; this.say0 = ''; this.sayT = 0; this.cd = 2; this.n = 0; this.hp = 1; this.openLeft = 0; this.spr = {}; this.shoutT = 0; }
   // the arena's own frame (x across, y along it, z up) and the world's
   w(x, y, z = 0) { return V3(this.c[0] + x, z, this.c[1] + y); }
   loc(p) { return [p.x - this.c[0], p.z - this.c[1]]; }
@@ -174,6 +174,7 @@ export class Fight {
     const E = this.bossE(); this.dmg = E ? E.attackDamage : this.dmg || 40;
     if (this.host) { const Q = this.q; this.q = []; for (const o of Q) { o.t -= dt; if (o.t <= 0) o.fn(); else this.q.push(o); } this.run(dt); }
     this.bar = 9;   // how soon the next thing to jump reaches this player (the test bot's eyes)
+    if (E && E.maxHealth > 0 && !g.range) { const q = Math.floor(40 * (1 - Math.max(0, E.health) / E.maxHealth)); if (this.paid === undefined) this.paid = q; if (q > this.paid) { const P = g.player, u = V3(E.pos.x - P.pos.x, 0, E.pos.z - P.pos.z), d = u.length() || 1; g.player.behPay(7 * (q - this.paid), P.pos.clone().addScaledVector(u, Math.min(420, d * 0.5) / d), q); this.paid = q; } }   // (NOTES 485) no horde comes any more: what it was worth comes off the Behemoth itself
     for (const M of this.mv) { M.was = M.t; M.t += dt * M.v; this.vn = M.v; this[M.k](M, dt * M.v); if (M.was < 0) M.was = 0; } this.vn = 1; this.mv = this.mv.filter((M) => !M.done);
     this.marks = this.marks.filter((m) => m.tick(dt, time)); this.animate(dt, time); for (const S of this.sacs) S.tick(dt, time);
     this.bits = this.bits.filter((b) => { b.t += dt; b.f(b, dt); if (b.t < b.life) return true; if (b.o && b.o.parent) b.o.parent.remove(b.o); if (b.o) b.o.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep) o.material.dispose(); }); return false; });
@@ -187,8 +188,7 @@ export class Fight {
   bossOf(name, at, hp, o) { const g = this.g; const bi = this.bossIdx(name); if (bi < 0) return null; const E = g.spawnEnemy(0, at(), false, bi, 1, hp * (1 + this.more()), 0, false); E.raidHeart = (dt) => { E.pos.copy(at()); E.vel.set(0, 0, 0); if (E.emerge > 0) E.emerge -= dt; }; E.finalInv = 0; E.emerge = o.emerge || 4; E.hitR = o.r; E.hitH = o.h; E.feetOffset = o.h / 2; E.radius = o.r; E.half = o.h / 2; g.boss = E; g.bossSpawned = true; return E; }
   // the sacs gone since last looked at: tells everyone, once each
   watchSacs() { for (const S of this.sacs) if (S.alive && (!S.E || S.E.dead)) { S.alive = false; S.E = null; S.id = 0; this.tell('pop', S.i); } }
-  // more of the dead, a steady trickle, from where the fight says
-  adds(dt, every, cap, spot, n = 3) { const g = this.g, D = this.D; this.addT -= dt; if (this.addT > 0) return; this.addT = every; const more = this.more(), live = g.enemies.filter((Z) => !Z.dead && !Z.isBoss && !Z.raidHeart).length, R = D.roster || { f: [0], o: [] }, pool = R.f.concat(R.o); for (let i = 0; i < n + more && live + i < cap + more * 5; i++) { const at = spot(); if (!at) continue; const Z = g.spawnEnemy(pool[Math.floor(Math.random() * pool.length)] || 0, at, false, -1, 1, 1, 0, false); if (Z) { Z.emerge = 1.1; g.fx.dust(at, lin(0.35, 0.28, 0.4), 90); } } }
+  // (NOTES 485) nobody else is in it: only those a move brings itself (the Hive Mind's row). What is left of them goes when it does
   clearAdds() { for (const Z of this.g.enemies) if (!Z.dead && !Z.isBoss && !Z.raidHeart) { Z.lastHitExplosive = true; Z.takeHit(1e9, Z.pos, V3(0, 1, 0), false); } }
   pick(L = this.up()) { return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
   // (NOTES 438) open floor to put someone back on: from (x, y) inward to (cx, cy) and a little to each side, the first place with a good metre clear all round and flat floor under it

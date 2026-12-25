@@ -361,7 +361,7 @@ export class Fx {
   // a blow to the ground: it cracks, dust rolls out low, and chips of it are thrown up
   quake(pos, R, color = [0.7, 0.6, 0.48], front = true) {
     const f = this.floorAt(pos);
-    this.decal('FX_Crack', f, UP, R * 1.1, [1, 1, 1, 0.9], 9);
+    this.decal('FX_Crack', f, UP, R * 1.15, [1, 1, 1, 0.5], 9, true);   /* (NOTES 485) laid over the floor as a shade of it: cut out in black it looked like a scribble */
     if (front) this.ground(f, 'FX_Shock', R * 0.2, R, lerpC(color, [1, 1, 1], 0.5), 0.3, { glow: 1.6 });
     this.dust(f, color, R * 0.5);
     for (let i = 0; i < 12; i++) { const a = rnd(0, 6.283), d = R * rnd(0.1, 0.7), sz = rnd(10, 22); this.add({ pos: new THREE.Vector3(f.x + Math.cos(a) * d, f.y + 6, f.z + Math.sin(a) * d), vel: new THREE.Vector3(Math.cos(a) * rnd(60, 220), rnd(380, 820), Math.sin(a) * rnd(60, 220)), gravity: 2100, life: 1.1, size0: sz, size1: sz, rot: rnd(0, 360), rotVel: rnd(-500, 500), groundY: f.y, bounce: 0.3, fadeOut: 0.25, c0: [color[0] * 0.55, color[1] * 0.55, color[2] * 0.55, 1], tex: 'FX_Hole', kind: 'sprite' }); }

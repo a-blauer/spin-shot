@@ -11,7 +11,7 @@ import { softGlow, V3, TAU, clamp, lerp, ss, eout, ein } from './beh.js';
 import { bend, frame, ik } from './limbs.js';
 import * as K from './props_graft.js';
 
-export const Z = 0.5, S = 10 * Z;   // the sculpt is in tenths of her own measures
+export const Z = 0.36, S = 10 * Z;   // the sculpt is in tenths of her own measures
 // the joints as she was sculpted
 export const JS = [
   { hip: [0, 100, 0], waist: [0, 122, 0], chest: [0, 146, 1], neck: [0, 176, 3], head: [0, 196, 7], jaw: [0, 195.5, 11], crown: [0, 222, -2], hair: [17, 206, -4], sh: [33, 166, 1], el: [54, 131, 6], wr: [64, 93, 22], kn: [69, 67, 31], L1: 18, th: 11, jr: 0.42, eye: [8, 211.6, 23.2], bulb: 60 },

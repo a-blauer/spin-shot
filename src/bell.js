@@ -264,7 +264,6 @@ export class Bell extends Fight {
     if (E.dead) { if (this.ph !== PH.dead) { for (const S of this.sacs) S.drop(); this.clearAdds(); this.go(PH.dead); } return; }
     this.hp = E.health / E.maxHealth; const four = this.sacs.slice(0, 4);
     if (this.ph === PH.rise) { if (this.t > 4.2) { this.go(PH.fight); for (const S of four) S.grow(); this.cd = 0.2; } return; }
-    this.adds(dt, this.ph === PH.down ? 4.5 : [3.4, 3, 2.6][this.act - 1], [18, 24, 30][this.act - 1], () => this.rimSpot(), 4);
     if (this.ph === PH.fight) {
       const act = this.hp > 0.66 ? 1 : this.hp > 0.33 ? 2 : 3; if (act > this.act && !this.driving) { this.tell('act', act); this.cast('m_scream'); this.cd = 1.2; }
       const n0 = four.filter((S) => S.alive).length; this.watchSacs(); if (four.filter((S) => S.alive).length < n0) E.takeHit(E.maxHealth * 0.02 / 0.3, E.pos, V3(0, 1, 0), false);

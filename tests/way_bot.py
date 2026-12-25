@@ -20,7 +20,7 @@ async def main():
         pg = await b.new_page(viewport={'width': 160, 'height': 90}); pg.set_default_timeout(1200000); pg.on('pageerror', lambda e: print('[pe]', str(e)[:200], (e.stack or '')[:500], flush=True)); pg.on('console', lambda m: print('[err]', m.text[:300], flush=True) if m.type=='error' and '404' not in m.text and 'ERR_' not in m.text else None)
         await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__Meta', timeout=240000)
         await pg.evaluate(BOT); a = await pg.evaluate(SET, [LV, GL]); print(json.dumps(a), flush=True); t0 = time.time(); r = None
-        while time.time() - t0 < 520:
+        while time.time() - t0 < 185:
             r = await pg.evaluate(STEP, 15)
             if r['done'] or r['t'] > float(sys.argv[4] if len(sys.argv)>4 else 600): break
         o = r['o']; print(json.dumps({k: r[k] for k in r if k != 'o'}), 'acts', json.dumps(o['ph'])); print('hit', json.dumps({k: [v[0], round(v[1])] for k, v in sorted(o['hit'].items(), key=lambda q: -q[1][1])})); T=max(1,r['t']-o['ph'][1][1] if len(o['ph'])>1 else r['t']); print('hits/min', round(sum(v[0] for v in o['hit'].values())/T*60,1), 'dmg/min', round(sum(v[1] for v in o['hit'].values())/T*60)); print('boss hits [n, head, dmg]', json.dumps(o.get('bh')), 'ticks [all, aiming at it, away, under]', json.dumps(o.get('tt'))); print('stood still (2 s each)', json.dumps(dict(sorted((o.get('st') or {}).items(), key=lambda q:-q[1])[:14]))); print('moves', json.dumps(o['mv']), 'low', o['low']); print(round(time.time() - t0), 's')
