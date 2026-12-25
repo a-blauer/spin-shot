@@ -10,3 +10,4 @@ import './rules_bough.js';
 import './rules_oak.js';
 import './rules_train.js';
 import './rules_halt.js';
+import './rules_brew.js';

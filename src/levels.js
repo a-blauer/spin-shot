@@ -20,7 +20,7 @@ export const LEVEL_LINE = {
   oak: 'The hollow of the great oak. There is something in the middle of it, and it is not asleep.',
   depot: 'An old goods train with the Blight at the engine. Fight your way up to it.',
   market: 'The end of the line. The gnomes have built a town on the platform, out of what the Big Folk left behind.',
-  brew: 'Vats, barrels and a tall brick chimney. The beer has turned.',
+  brew: 'The brewery by the station, at night, with nobody in it and every machine still running. The Blight has got into the beer.',
   iron: 'Furnaces and gantries. Everything here is hot to the touch.',
   mine: 'Lamps along the rails into the copper seams. The carts are still full.',
   caves: 'Caverns lit by crystals that hum when you get close.',

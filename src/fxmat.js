@@ -25,13 +25,16 @@ export function orbMesh(c, d) {
 }
 // ground on fire (or under something that eats at you: goo). r in the mesh's scale
 export function poolMesh(c, r, goo) {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, defines: goo ? { GOO: 1 } : {}, uniforms: U(c, { uK: { value: 1 } }), vertexShader: FLOOR, fragmentShader: N + /* glsl */`uniform float uK; varying vec2 vQ; varying vec3 vW;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, defines: goo ? { GOO: 1 } : Math.min(...c) > Math.max(...c) * 0.7 ? { STEAM: 1 } : {}, uniforms: U(c, { uK: { value: 1 } }), vertexShader: FLOOR, fragmentShader: N + /* glsl */`uniform float uK; varying vec2 vQ; varying vec3 vW;
     void main() { float r = length(vQ); vec2 d = vQ / max(r, 1e-3); float edge = (0.84 + 0.2 * svn(vec3(d * 2.6, uT * 0.25)) - 0.06 * svn(vec3(d * 9.0, uT * 0.9))) * uK; if (r > edge) discard; float in_ = 1.0 - r / edge; vec3 mx = uC / max(0.25, max(uC.r, max(uC.g, uC.b)));
       #ifdef GOO
         // (NOTES 473) a slow swirl, and round bubbles that swell and burst (they were crooked scraps of the noise's own contours)
         vec2 q = vW.xz * 0.0145, w = vW.xz * 0.010; w += 0.9 * vec2(svn(vec3(w * 1.6, uT * 0.16)), svn(vec3(w * 1.6 + 5.0, uT * 0.13))); float a = svn(vec3(w * 2.3, uT * 0.2)), ring = 0.0, dot_ = 0.0; vec2 qi = floor(q);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = qi + vec2(float(i), float(j)), h = fract(sin(vec2(dot(g, vec2(127.1, 311.7)), dot(g, vec2(269.5, 183.3)))) * 43758.5453); float ph = fract(uT * (0.22 + 0.3 * h.x) + h.y * 7.0), R = (0.16 + 0.24 * h.y) * sqrt(ph), on = step(0.35, h.x) * step(ph, 0.93); vec2 o = q - (g + 0.5 + 0.34 * (h - 0.5)); float l = length(o); ring = max(ring, on * smoothstep(R * 0.55, R * 0.9, l) * step(l, R)); dot_ = max(dot_, on * smoothstep(R * 0.24, R * 0.12, length(o + R * vec2(0.36, 0.36)))); }
         vec3 c = mx * (0.26 + 0.42 * smoothstep(0.2, 0.8, a)); c = mix(c, mx * 0.95, ring * 0.75); c = mix(c, mix(mx, vec3(1.0), 0.6), dot_ * 0.8); c = mix(mx * 0.95, c, smoothstep(0.0, 0.07, in_)); gl_FragColor = vec4(c, 0.94);
+      #elif defined(STEAM)
+        // (NOTES 474) scalding steam lies on the ground: a low white drift, thin in places, with a wet dark floor under it (it was drawn as burning ground, in white)
+        vec2 w = vW.xz * 0.0075; w += 0.9 * vec2(svn(vec3(w * 1.5 - uT * 0.22, uT * 0.2)), svn(vec3(w * 1.5 + 5.0 + uT * 0.17, uT * 0.24))); float a = svn(vec3(w * 2.4, uT * 0.35)) * 0.65 + svn(vec3(w * 5.6, uT * 0.6)) * 0.35, k = smoothstep(0.30, 0.68, a), soft = smoothstep(0.0, 0.16, in_); vec3 c = mix(vec3(0.17, 0.19, 0.22), mix(vec3(0.62, 0.68, 0.74), mx, k), smoothstep(0.12, 0.5, k)); gl_FragColor = vec4(c, soft * mix(0.42, 0.86, k));
       #else
         // (NOTES 473) a crust of cinders, cell by cell, the fire showing in the cracks between them and brighter where it draws; a burning rim. It was
         // blotches on a square grid with a white line round them

@@ -1,52 +1,10 @@
-// (NOTES 377) The Works' rules. The Brewery: the green brew. The
-// Ironworks: molten iron.
+// (NOTES 377) The Works' rules. The Ironworks: molten iron.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { V } from './mapkit.js';
-import { Interactable } from './interact.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-// ================================================================== The Brewery: the green brew
-const CASKS = [[420, -2350], [-520, -900], [700, 150], [-250, 2750], [700, 3600], [-700, -3700]], MAXB = 10, REFILL = 9;
-const cask = () => ['rlcask', shape((G) => {   // a great cask on its side on a cradle, a brass tap, a tankard on the step
-  const R = 62, n = 16; for (let i = 0; i < n; i++) G.surf((u, v) => { const a = (i + u * 0.95) / n * TAU, r = R + 14 * Math.sin(v * Math.PI); return [-70 + v * 140, Math.cos(a) * r, 104 + Math.sin(a) * r]; }, 0, 1, 2, 0, 1, 8, [0x8a5a34, 0x7a4e2c, 0x966640][i % 3]);
-  for (const s of [-1, 1]) { const b = G.n; G.lathe([[0, 0], [R - 3, 0], [R + 2, 5]], (k) => (k ? 0x5a3820 : 0xb07a48), 18); G.place(b, { x: s * 66, z: 104, pitch: s * 90 }); }
-  for (const x of [-58, -30, 30, 58]) { const b = G.n, r = R + 14 * Math.sin((x + 70) / 140 * Math.PI) + 1; G.lathe([[r, -5], [r + 3, -4], [r + 3, 4], [r, 5]], 0xd8b04a, 22, [0, 0, 0], [1, 1], true); G.place(b, { x, z: 104, pitch: 90 }); }
-  for (const x of [-46, 46]) { G.box(x, 0, 14, 12, 74, 14, 0x4a3222); for (const s of [-1, 1]) { const b = G.n; G.box(0, 0, 0, 12, 10, 26, 0x5a3e2a); G.place(b, { x, y: s * 58, z: 42, roll: -s * 24 }); } }
-  G.tube([[70, 0, 70], [92, 0, 70], [100, 0, 58]], 6, 0xd8b04a, { S: 8 }); G.box(88, 0, 84, 3, 3, 12, 0xd8b04a); G.box(88, 0, 98, 5, 14, 4, 0xd8b04a);
-  G.box(104, 0, 12, 30, 40, 12, 0x6a4a30); G.lathe([[14, 24], [15, 26], [13, 54], [15, 56]], 0xb0b4ba, 12, [104, 0, 0]); G.tube([[104, 15, 50], [104, 28, 44], [104, 26, 32], [104, 14, 30]], 2.6, 0xb0b4ba, { S: 5 });
-})];
-const brewG = () => ['rlbrew', shape((G) => { G.lathe([[13, 52], [14, 58], [9, 66], [0, 68]], 0xa8ff5a, 12, [104, 0, 0]); G.tube([[100, 0, 58], [103, 0, 50]], 3.4, 0xa8ff5a, { S: 6 }); const b = G.n; G.lathe([[0, 0], [16, 0]], 0xa8ff5a, 14); G.place(b, { x: 72, z: 130, pitch: 90 }); })];
-class Brew extends LevelRule {
-  build() { this.n = 0; this.I = [];
-    for (const [x0, y0] of CASKS) { const at = this.clear(x0, y0, 700); if (!at) continue; const i = this.I.length, a = Math.atan2(-at[1] * 0.2 - at[1], 120 - at[0]) / D2R, yaw = Math.round((at[0] > 0 ? 180 : 0) + i * 17), C = { i, x: at[0], y: at[1], at: -99, m: this.put(cask(), at[0], at[1], 0, yaw, 1.15) }; void a; C.g = this.put(brewG(), at[0], at[1], 0, yaw, 1.15, { glow: 1.1 }); this.solid(at[0], at[1], 78, 78, 200);
-      const I = new Interactable(this.g, 'Quest', V(this.A.c[0] + at[0], this.A.c[1] + at[1], 0), 0, 0, -1, '', V(100, 100, 100)); I.useRadius = 270;
-      I.q = { usable: () => this.on && this.t - C.at > REFILL && this.n < MAXB, prompt: () => `[F] Drink the green brew\nYou all get faster, for good. So do they.`, use: () => { if (this.t - (this.askT || -9) < 0.6) return; this.askT = this.t; this.ask([i]); } }; this.g.interactables.push(I); this.I.push(I); I.C = C; } }
-  // ---- (NOTES 413) the set piece: the great vat swells and bursts, and for as long as the brew is in the air everyone is mad with it
-  cxArg() { return this.stage(1000, 260); }
-  cxDur() { return 26; }
-  cxStart([x, y]) { if (!this.vat) { this.vat = this.group(0, 0); this.put(cask(), 0, 0, 0, 0, 3.4, { parent: this.vat }); this.vg = this.put(brewG(), 0, 0, 0, 0, 3.4, { parent: this.vat, glow: 1.2 }); } this.vat.position.copy(this.w(x, y, 0)); this.vat.rotation.y = 0.6; this.vat.visible = true; this.vb = false; this.vp = this.w(x, y, 200); this.g.fx.dust(this.vp.clone().setY(20), [0.5, 0.42, 0.3], 300); this.loud('S_Stomp', this.vp, 1.3, 0.5); this.loud('S_Tide', this.vp, 1.2, 1.3); }
-  get mad() { return this.cx && this.cx.t > 2.4 ? 1 : 0; }
-  cxTick(t) { if (t < 2.4) return; if (this.every('in', 3)) this.rush(9, 8); this.pour = Math.min(4, (this.pour || 0) + (this.dtl || 0.016) * 6.5 * (1 + 0.6 * (this.D.more || 0))); while (this.pour >= 1) { this.pour -= 1; if (this.g.aliveCount() < this.g.capNow()) { const S = this.g.spawnWeak(); if (S) { S.frenzyT = 9; this.D.beats.fed = Math.max(0, this.D.beats.fed || 0); } } } }
-  cxFrame(dt) { this.dtl = dt; const t = this.cx.t, g = this.g; if (t < 2.4) { const k = t / 2.4; this.vat.scale.set(1 + 0.16 * k + 0.03 * Math.sin(this.t * 40) * k, 1 + 0.1 * k, 1 + 0.16 * k + 0.03 * Math.cos(this.t * 37) * k); this.vg.material.uniforms.uGlow.value = 1 + k; if (Math.random() < dt * 40) g.fx.add({ pos: this.vp.clone().add(V3(rnd(-200, 200), rnd(0, 260), rnd(-200, 200))), vel: V3(0, rnd(60, 200), 0), life: 0.8, size0: rnd(12, 30), size1: 6, c0: [0.66, 1, 0.35, 0.9], fadeOut: 0.4, glow: 1, tex: 'FX_Disc' }); return; }
-    if (!this.vb) { this.vb = true; this.vat.visible = false; const p = this.vp; for (let i = 0; i < 4; i++) g.fx.explosion(p.clone().add(V3(rnd(-150, 150), rnd(-60, 200), rnd(-150, 150))), 460, [0.6, 1, 0.3], i > 1); this.chips(p, 26, [[0.48, 0.32, 0.2], [0.6, 0.42, 0.26], [0.75, 0.55, 0.25]], 900, 36); g.fx.ring(p.clone().setY(8), 1700, [0.6, 1, 0.35], 1.1); this.loud('S_Explosion', p, 1.5, 0.6); this.loud('S_Splat', p, 1.3, 0.5); g.shakeAt(p, 1100); g.player.fovKick = (g.player.fovKick || 0) + 10; if (this.host) this.each(p, 700, (E) => this.smash(E, 1, E.pos.clone().sub(p).setY(0.3).normalize())); g.hud.toast('Everyone is 35% faster', '#a8ff5a'); }
-    if (Math.random() < dt * 46) { const P = g.player.pos, a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1900, s = rnd(12, 46); g.fx.add({ pos: V3(P.x + Math.cos(a) * d, rnd(10, 60), P.z + Math.sin(a) * d), vel: V3(rnd(-20, 20), rnd(90, 260), rnd(-20, 20)), life: rnd(1.2, 2), size0: s, size1: s * 1.3, c0: [0.72, 1, 0.42, 0.5], c1: [0.9, 1, 0.6, 0], fadeOut: 0.3, glow: 0.7, tex: 'FX_Ring' }); } }
-  cxStop() { if (this.vat) this.vat.visible = false; }
-  asked(a) { const I = this.I[a[0] | 0]; if (!I || this.t - I.C.at < REFILL - 0.5 || this.n >= MAXB || !this.on) return; this.cue('drink', [a[0] | 0, this.n + 1]); this.score(1); this.burst(this.size(20), this.w(I.C.x, I.C.y), { rate: 18, where: () => this.g.pickSpawn(false), each: (E) => { E.frenzyT = 5; } }); }
-  cued(kind, a) { const I = this.I[a[0] | 0]; if (!I) return; this.n = a[1] | 0; I.C.at = this.t; const g = this.g, p = this.w(I.C.x, I.C.y, 130); g.fx.flash(p, [0.6, 1, 0.3], 420, 0.4, true); g.fx.ring(p.clone().setY(8), 520, [0.6, 1, 0.35], 0.6); this.loud('S_PowerUp', p, 1, 0.8 + this.n * 0.06); g.player.fovKick = (g.player.fovKick || 0) + 7; g.player.addShake(0.4); g.hud.toast(`Round ${this.n}: everyone is ${this.n * 7}% faster`, '#a8ff5a'); }
-  // everyone's step and rate of fire, and the horde's step (player.js, enemies.js)
-  hasteK() { return 0.07 * this.n + 0.35 * this.mad; }
-  hordeK() { return 1 + 0.05 * this.n + 0.25 * this.mad; }
-  capK() { return 1 + 0.08 * this.n; }
-  fillK() { return 1 + 0.12 * this.n; }
-  hud() { return { text: this.n ? `Drinks: ${this.n} of ${MAXB}` : 'The green brew', prog: this.n ? `+${this.n * 7}%` : '', frac: this.n / MAXB, how: this.n >= MAXB ? 'You can hold no more' : 'Drink from a cask: you and they speed up' }; }
-  extra() { return this.n; } extraSync(n) { if (this.t > 3) this.n = n | 0; }
-  frame(dt) { for (const I of this.I) { const C = I.C, k = Math.min(1, (this.t - C.at) / REFILL); C.g.visible = k >= 1; C.g.material.uniforms.uGlow.value = 0.95 + 0.3 * Math.sin(this.t * 4 + C.i); if (k >= 1 && Math.random() < dt * 3) this.g.fx.add({ pos: this.w(C.x + rnd(-40, 40), C.y + rnd(-40, 40), 190), vel: V3(0, rnd(40, 90), 0), life: 1.3, size0: rnd(5, 12), size1: 3, c0: [0.66, 1, 0.35, 0.9], fadeOut: 0.4, glow: 1, tex: 'FX_Disc' }); }
-    if (this.n && Math.random() < dt * this.n * 1.5) { const P = this.g.player.pos, a = Math.random() * TAU; this.g.fx.add({ pos: V3(P.x + Math.cos(a) * 120, P.y - 60, P.z + Math.sin(a) * 120), vel: V3(0, 160, 0), life: 0.8, size0: 6, size1: 2, c0: [0.66, 1, 0.35, 0.8], fadeOut: 0.5, glow: 1, tex: 'FX_Disc' }); } }
-  dispose() { super.dispose(); for (const I of this.I) { I.remove = true; I.enabled = false; } }
-}
-
 // ================================================================== The Ironworks: molten iron
 const RUNS = [[[-2750, -620], [-2100, -760], [-1400, -640], [-700, -820], [0, -700], [500, -860]], [[-2750, -300], [-1900, 200], [-1100, 60], [-500, 520], [200, 420], [900, 900], [1500, 860]], [[-1400, -640], [-1200, -1500], [-600, -2000], [-100, -2700], [-300, -3500]], [[200, 420], [300, 1300], [-300, 2100], [-500, 3000], [100, 3700]]], WID = 78, DRY = 17, POUR = 13, FLOW = 1100;
 const chan = (pts, hot) => { const P = []; for (let k = 0; k < pts.length - 1; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 60)); for (let i = 0; i < n; i++) P.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); } P.push(pts[pts.length - 1]);
@@ -83,7 +41,6 @@ class Molten extends LevelRule {
 }
 
 addRules({
-  brew: { rule: Brew, name: 'The green brew', line: 'Each drink makes you faster for good, and them too.', goal: [5, 'Drink the green brew'], piece: ['The great vat', 'It bursts, and everyone goes mad with it.'] },
   iron: { rule: Molten, name: 'Molten iron', line: 'Creatures that cross the iron catch fire and charge.', goal: [60, 'Set them alight on the iron', 1], piece: ['The ladles tip', 'Iron falls where the rings are.'] },
 });
 void ease;

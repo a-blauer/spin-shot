@@ -388,7 +388,7 @@ export class Enemy {
       const px = this.pos.x, py = this.pos.y, pz = this.pos.z;
       this.pos.lerp(this.netPos, Math.min(1, dt * 9));
       this.vel.set((this.pos.x - px) / Math.max(dt, 1e-3), 0, (this.pos.z - pz) / Math.max(dt, 1e-3));
-      this.grounded = this.ai !== 'Flyer'; this.groundY = this.pos.y - this.feetOffset;
+      this.grounded = this.ai !== 'Flyer' && !this.bub; this.groundY = this.pos.y - this.feetOffset;
       if (this.emerge > 0) this.emerge -= dt;
       if (this.burrowed && this.diveK < 1) this.diveK = Math.min(1, this.diveK + dt / 0.6);
       if (this.burrowed && this.anchored && Math.hypot(this.vel.x, this.vel.z) > 60) this.tunnelFx(dt, this.isBoss ? 2.5 : 1);   // the guest sees the ground churn too
@@ -422,7 +422,9 @@ export class Enemy {
     const kx = this.moveDir.x, ky = this.moveDir.y, kz = this.moveDir.z, ks = this.desiredSpeed;   // where it was going, for the frames it does not think (below)
     this.moveDir.set(0, 0, 0);
     this.desiredSpeed = this.baseSpeed;
-    if (this.emerge > 0) {
+    const held = this.heldT > G.time;   // (NOTES 474) something has hold of it (a bubble, a tray on a belt): whoever that is says where it is, and it does nothing meanwhile
+    if (held) { this.stop(); this.vel.y = 0; this.windup = this.windT = this.prepT = 0; this.leaping = false; this.stuckT = this.lostT = 0; }
+    else if (this.emerge > 0) {
       this.emerge -= dt;
       // clawing out of the ground: dirt flies while it climbs
       this.digT = (this.digT || 0) - dt;
@@ -443,7 +445,7 @@ export class Enemy {
       if ((!far && !near2) || (this.lodN = ((this.lodN || (Math.random() * 3) | 0) + 1) % (near2 ? 2 : 3)) === 0) { this.think(this.thinkAcc); this.thinkAcc = 0; }
       else { this.moveDir.set(kx, ky, kz); this.desiredSpeed = ks; }   // (NOTES 395) it kept going in name only: the way was wiped every frame, so far off the horde walked one frame in three, braked, took itself for stuck and stepped aside
     }
-    if (!this.remove && !this.dead) {
+    if (!this.remove && !this.dead && !held) {
       if (this.bossMoveOverride) { this.desiredSpeed = this.bossMoveOverride; this.bossMoveOverride = 0; }
       // (NOTES 289) far off, it moves every other frame with the time that passed
       if (this.lodFar && !this.isBoss) { this.physAcc = (this.physAcc || 0) + dt; if ((this.physN = ((this.physN || 0) + 1) % 2) === 0) { this.physics(this.physAcc); this.physAcc = 0; } }
@@ -781,7 +783,7 @@ export class Enemy {
     G.fx.explosion(this.pos, radius, color);
     G.audio.playAt('S_Explosion', this.pos, 1, 1, 0.1);
     G.shakeAt(this.pos, radius);
-    if (P.pos.distanceTo(this.pos) < radius + 40) {
+    if (P.pos.distanceTo(this.pos) < radius + 40 && !this.tame) {   // (NOTES 474) tame: a machine burst it (rules_brew.js), and that is not held against you
       P.receiveDamage(dmg, this, false);
       P.applyKnockback(P.pos.clone().sub(this.pos).normalize().multiplyScalar(600).add(new THREE.Vector3(0, 300, 0)));
     }

@@ -962,7 +962,7 @@ export class Game {
   }
   unstick(dt) {
     for (const E of this.enemies) {
-      if (E.dead || E.burrowed || E.emerging || E.ai === 'Flyer' || E.isBoss || (!E.grounded && this.terr && (this.terr.decks || this.terr.airy))) continue;   // (NOTES 458) in the air over a drop: let it fall
+      if (E.dead || E.burrowed || E.emerging || E.heldT > this.time || E.ai === 'Flyer' || E.isBoss || (!E.grounded && this.terr && (this.terr.decks || this.terr.airy))) continue;   // (NOTES 458) in the air over a drop: let it fall
       const [cx, cy] = this.cellOf(E.pos.x, E.pos.z);
       E.wallT = (E.wallT || 0) - dt;
       if (E.wallT <= 0) { E.wallT = 0.3; E.inWall = this.phys.overlapsCapsule(V3(E.pos.x, E.pos.y + 16, E.pos.z), E.radius * 0.6, Math.max(E.radius * 0.6, E.half - 18)) ? (E.inWall || 0) + 1 : 0; }

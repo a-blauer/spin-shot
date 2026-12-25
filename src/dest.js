@@ -23,7 +23,7 @@ import { buildCaves, cavesAir } from './dest_caves.js';
 import { buildAbbey, abbeyAir } from './dest_abbey.js';
 import { buildWards } from './ch1_wards.js';
 import { buildBough, boughAir } from './ch2_bough.js';
-import { buildBrew, brewAir } from './dest_brew.js';
+import { buildBrew } from './ch3_brew.js';
 import { buildHold, holdAir } from './dest_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
 import { buildKeep } from './ch1_keep.js';
@@ -70,8 +70,9 @@ export const DEST_DEFS = [
   // the house is dark until its lights are lit: `own`, its air as it stands, without the region's colour over it (rules_ch1.js brings the light)
   { key: 'bough', horde: 1.25, region: 1, name: 'Highbough', hx: 5200, hy: 15000, H: 5200, flip: 1, bed: 'S_AmbWind', build: buildBough, ambient: boughAir,
     air: { own: true, sky: 0x0e1a3a, fog: 0x3c5a80, fogStart: 2600, fogDensity: 0.00006, fogMax: 0.84, sun: [0.7, 0.44, 0.56], lit: [0.88, 0.96, 1.16, 1.02], shadow: [0.32, 0.4, 0.62, 0.86], sprite: [0.92, 0.96, 1.06] } },
-  { key: 'brew', region: 2, name: 'The Brewery', hx: 5600, hy: 6000, H: 2600, flip: 1, bed: 'S_AmbMachine', build: buildBrew, ambient: brewAir,
-    air: { sky: 0x9ca4b2, fog: 0xc6a684, fogStart: 2000, fogDensity: 0.00009, fogMax: 0.8, sun: [-0.42, 0.42, 0.5], lit: [1.07, 0.96, 0.84, 1.03], shadow: [0.46, 0.43, 0.54, 0.82], sprite: [1.03, 0.97, 0.9] } },
+  // (NOTES 474) the brewery by the station, at night, still running: moonlight in the malt loft, copper and firelight in the brewhouse, lamps in the hall (rules_brew.js)
+  { key: 'brew', horde: 1.25, region: 2, name: 'Barleymow', hx: 6500, hy: 11950, H: 4300, flip: 1, bed: 'S_AmbBrew', build: buildBrew,
+    air: { own: true, sky: 0x16233f, fog: 0x4a4458, fogStart: 4200, fogDensity: 0.00003, fogMax: 0.6, sun: [-0.52, -0.56, 0.62], lit: [1.02, 0.97, 0.92, 1.03], shadow: [0.45, 0.53, 0.63, 0.88], sprite: [1.02, 0.97, 0.92] } },
   { key: 'hold', region: 3, boss: 'The Great Rootworm', name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
     air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,

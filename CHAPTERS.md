@@ -26,7 +26,7 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
 ## Chapter 3: The Works (region 2, Rustcap). The Big Folk's old railway works at their own size, and the gnomes' town in it. Morning into evening, soot and sun
 - 11 `depot` The Goods Train - DONE (NOTES 472): fight up a moving train, wagon by wagon; the Blight's engine beside you over the valley; the station.
 - 12 `market` **Hatbox Halt** (DONE, NOTES 473): the gnomes' town on the platform of the old station, houses in hat boxes, suitcases, a boot and teapots; the street, the square under the clock, the booking hall. Lost property that still works (jack-in-the-box, gramophone, fireworks, rat traps). He goes on ahead of you and shuts the gates. Boss: The Lamplighter, from scratch.
-- 13 `brew` the brewery: copper vats like towers.
+- 13 `brew` **Barleymow** (DONE, NOTES 474): the brewery by the station at night, the machines still running. The malt loft and its turner, the brewhouse and its drains, the bottling hall with its belts and presses; the engine's wheel goes home through the doors, and outside is the shed where the engines were made, its fires lit.
 - 14 `iron` the shed where the engines were made (foundry).
 - 15 `web` Behemoth: the Hive Mind, an engine-brain in the roundhouse (from scratch).
 ## Chapter 4: Under the Hill (region 3, Nightshade): the lift down; crystal caves; the old hall; the crypts. Behemoth: the Leviathan in the cistern.

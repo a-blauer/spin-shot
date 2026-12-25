@@ -295,7 +295,7 @@ export class Hazards {
   }
   fire(ground, dps, radius, life, color = lin(1, 0.35, 0.05)) {
     const H = this._add({ kind: 'Fire', pos: ground.clone(), damage: dps, radius, life, color, puff: 0 });
-    H.goo = color[1] > color[0] * 1.08; H.disc = poolMesh(color, radius, H.goo); H.group.add(H.disc);
+    H.goo = color[1] > color[0] * 1.08; H.steam = !H.goo && Math.min(...color) > Math.max(...color) * 0.7; H.disc = poolMesh(color, radius, H.goo); H.group.add(H.disc);
     this.game.net.sentHazard('fire', ground, [dps, radius, life], color);
     return H;
   }
@@ -334,9 +334,10 @@ export class Hazards {
         H.disc.material.uniforms.uK.value = Math.min(1, H.age / 0.25 + 0.2) * Math.min(1, (H.life - H.age) / 0.5 + 0.05);
         H.puff -= dt;
         if (H.puff <= 0) {
-          H.puff = H.goo ? 0.16 : Math.max(0.045, 14 / H.radius);
+          H.puff = H.goo ? 0.16 : H.steam ? Math.max(0.05, 26 / H.radius) : Math.max(0.045, 14 / H.radius);
           const a = Math.random() * Math.PI * 2, r = Math.random() * H.radius * 0.8;
           if (H.goo) G.fx.add({ pos: H.pos.clone().add(V3(Math.cos(a) * r, 6, Math.sin(a) * r)), vel: V3(0, 55, 0), life: 0.7, size0: 8, size1: 34, c0: [H.color[0] * 0.8, H.color[1] * 0.85, H.color[2] * 0.7, 0.5], c1: [H.color[0], H.color[1], H.color[2], 0], tex: 'FX_Puff' });
+          else if (H.steam) G.fx.add({ pos: H.pos.clone().add(V3(Math.cos(a) * r, 10, Math.sin(a) * r)), vel: V3((Math.random() - 0.5) * 60, 110 + Math.random() * 90, (Math.random() - 0.5) * 60), drag: 0.5, life: 0.9 + Math.random() * 0.6, size0: 40, size1: 130, c0: [0.86, 0.89, 0.92, 0.5], c1: [0.92, 0.94, 0.96, 0], tex: 'FX_Smoke' });
           else G.fx.add({ pos: H.pos.clone().add(V3(Math.cos(a) * r, 4, Math.sin(a) * r)), vel: V3(0, 60, 0), life: 0.5 + Math.random() * 0.25, size0: 46 + Math.random() * 34, size1: 22, c0: [Math.min(1, H.color[0] + 0.3), Math.min(1, H.color[1] + 0.45), Math.min(1, H.color[2] + 0.3), 1], c1: [H.color[0], H.color[1], H.color[2], 1], fadeOut: 0.3, tex: 'FX_Flame', glow: 1 });
         }
         if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius && Math.abs(P.pos.y - 90 - H.pos.y) < 60) P.receiveDamage(H.damage * dt, H, false, 0, 0, true);
