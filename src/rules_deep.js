@@ -1,4 +1,4 @@
-// (NOTES 377) The rules Under the Hill and in The Rot. Copperdeep Mine: gas and new tunnels. Glimmer Caves: crystals that
+// (NOTES 377) The rules Under the Hill and in The Rot. Glimmer Caves: crystals that
 // split a shot. The Old Hold: halls packed behind gates. The Catacombs: the dead get up again. Sporefall Wood: they burst
 // into smaller ones. The Withered Abbey: the closing fire. The Weeping Garden: stone mourners that wake.
 import * as THREE from 'three';
@@ -9,48 +9,6 @@ import { G as UNI } from './render.js';
 import { DATA } from './data.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-// ================================================================== Copperdeep Mine: gas and tunnels
-const TUN = [[-4550, 2150, 0], [-4550, -2300, 0], [4550, 2300, 180], [4500, -3650, 180], [-900, 4900, -90], [2700, 4700, -90], [-2300, -5000, 90], [2500, -5000, 90]];
-const POCK = [[-1700, -2900], [1700, -2300], [-1900, 200], [1500, 200], [-1100, 2600], [2100, 3300], [3300, -200]], GR = 520;
-const heap = (open) => ['rltun|' + open, shapeF((G) => {   // rubble against the rock face, +X into the cavern; open: blown out round a dark mouth
-  const rock = [0x5a5048, 0x6a5e52, 0x4e463e, 0x766858];
-  for (let i = 0; i < 26; i++) { const a = -1.45 + (i / 25) * 2.9, r = 150 + (i % 4) * 14, z = Math.abs(Math.cos(a)), s = 44 + (i * 17) % 34; G.blob((i % 3) * 14 - 20, Math.sin(a) * r * 1.15, z * r * 1.45, s, s * 0.9, s * 0.85, rock[i % 4], { nu: 6, nv: 4 }); }
-  for (let i = 0; i < 12; i++) { const y = (i / 11 - 0.5) * 420, s = 30 + (i * 13) % 26; G.blob(60 + (i * 29) % 70, y, 6, s, s, s * 0.7, rock[(i + 1) % 4], { nu: 6, nv: 4 }); }
-  if (!open) for (let i = 0; i < 20; i++) { const y = ((i % 5) - 2) * 62 + ((i / 5) | 0) % 2 * 26, z = 26 + ((i / 5) | 0) * 56, s = 46 + (i * 11) % 18; G.blob(24 - z * 0.12, y, z, s, s, s * 0.8, rock[(i * 3) % 4], { nu: 6, nv: 4 }); }
-  else { G.lathe([[0, 0], [168, 0]], 0x060504, 18); G.map(G.n - 0, (p) => p); for (const s of [-1, 1]) { const b = G.n; G.box(0, 0, 125, 13, 13, 130, 0x6a4a30); G.place(b, { x: 34, y: s * 140, roll: s * 5 }); } G.box(34, 0, 250, 14, 168, 13, 0x7a5636); }
-})];
-const maw = () => ['rlmaw', shape((G) => { G.surf((u, v) => { const a = u * Math.PI, r = 172 * v; return [6, Math.cos(a) * r, Math.sin(a) * r * 1.35]; }, 0, 1, 18, 0, 1, 2, 0x050403); })];
-const seams = () => ['rlseam', shape((G) => { for (let i = 0; i < 7; i++) { const y = (i - 3) * 52; G.tube([[66 - i % 2 * 6, y, 20], [58, y + 18, 84], [46, y - 14, 150], [30, y + 10, 214]], (t) => 7 * Math.sin(Math.PI * Math.min(0.97, Math.max(0.04, t))), 0xffa040, { S: 5 }); } })];
-class Gas extends LevelRule {
-  build() {
-    this.tun = TUN.map(([x, y, yaw], i) => { const G = this.group(x, y, 0, yaw), kid = (p, glow = 0) => this.put(p, 0, 0, 0, 0, 1.25, { parent: G, glow }); return { i, x, y, yaw, G, shut: kid(heap(0)), open: kid(heap(1)), maw: kid(maw()), lit: kid(seams(), 0.8), st: 0, t: -99 }; });
-    for (const T of this.tun) this.show(T);
-    POCK.forEach(([x, y], i) => { const T = this.target({ x, y, z0: 10, r: 170, h: 210, hp: 1, col: [0.8, 1, 0.3] }); T.r0 = 380 + (i % 3) * 140; T.sp = (i % 2 ? 1 : -1) * (0.16 + 0.03 * (i % 3)); T.k = 1; });
-    this.clock = 0;
-  }
-  // ---- (NOTES 413) the set piece: the roof comes down, and every tunnel is open
-  cxDur() { return 24; }
-  cxTick(t) { if (this.every('dig', 0.35)) { const T = this.tun.find((q) => !q.st); if (T) this.cue('dig', T.i); } if (this.every('in', 1.5)) { const L = this.tun.filter((T) => T.st), Ps = this.players(); if (L.length && Ps.length) { const T = L.map((q) => { const p = this.w(q.x, q.y), d = Math.hypot(p.x - Ps[0].x, p.z - Ps[0].z); return [d + Math.random() * 3500, q]; }).sort((a, b) => a[0] - b[0])[0][1]; this.pourOut(T, this.auto(13), 0, true); } } if (t > 0.6 && t < 22.5 && this.every('rock', 0.5)) this.strike('rock', Math.random() < 0.65 ? this.crowd(420) : this.around(320, 1300), 270, 1.3); }
-  pourOut(T, n, delay, piece) { const c = Math.cos(T.yaw * D2R), s = Math.sin(T.yaw * D2R); this[piece ? 'flood' : 'burst'](n, this.w(T.x + c * 200, T.y + s * 200, 40), { delay, rate: 14, where: () => { const k = rnd(-120, 120); return this.w(T.x + c * 170 - s * k, T.y + s * 170 + c * k, 10); }, emerge: 0.01, each: (E) => { E.launch(V3(c * rnd(500, 800), rnd(120, 260), s * rnd(500, 800))); E.frenzyT = 5; } }); }
-  show(T) { T.shut.visible = T.lit.visible = !T.st; T.open.visible = T.maw.visible = !!T.st; }
-  struck() {}
-  broke(T) { this.set(T, 1, [Math.round(T.pos.x), Math.round(T.pos.z)]); const at = T.pos.clone().setY(60);
-    this.each(at, GR, (E, d) => { this.smash(E, d < GR * 0.7 ? 1 : 0.6, E.pos.clone().sub(at).setY(0).normalize()); if (!E.dead && !E.isBoss) E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(700).add(V3(0, 460, 0))); });
-    const near = this.tun.slice().sort((a, b) => (a.st - b.st) * 2500 + Math.hypot(this.w(a.x, a.y).x - at.x, this.w(a.x, a.y).z - at.z) - Math.hypot(this.w(b.x, b.y).x - at.x, this.w(b.x, b.y).z - at.z))[0]; if (!near.st) this.score(1); this.cue('dig', near.i);
-    this.pourOut(near, this.size(24), 0.7);
-    for (const o of this.T) if (o !== T && o.st === 0 && !o.lit && o.pos.distanceTo(T.pos) < 900) { o.lit = true; o.fuse = 0.35; } }
-  cued(kind, i) { const T = this.tun[i | 0]; if (kind !== 'dig' || !T) return; T.st = 1; T.t = this.t; this.show(T); const c = Math.cos(T.yaw * D2R), s = Math.sin(T.yaw * D2R), p = this.w(T.x + c * 120, T.y + s * 120, 130); this.g.fx.explosion(p, 420, [1, 0.6, 0.25]); this.chips(p, 18, [[0.36, 0.31, 0.28], [0.46, 0.4, 0.34], [0.3, 0.27, 0.24]], 640, 34); this.g.fx.dust(p.clone().setY(10), [0.45, 0.4, 0.34], 260); this.loud('S_Explosion', p, 1.4, 0.55); this.g.shakeAt(p, 900); }
-  spawnAt(fly) { if (fly || Math.random() < 0.45) return null; const L = this.tun.filter((T) => T.st); if (!L.length) return null; const T = L[Math.floor(Math.random() * L.length)], c = Math.cos(T.yaw * D2R), s = Math.sin(T.yaw * D2R), k = rnd(-110, 110), p = this.w(T.x + c * 180 - s * k, T.y + s * 180 + c * k, 100); return this.near(p, 900) ? null : p; }
-  run(dt) { for (const T of this.T) { if (T.lit && T.st === 0 && (T.fuse -= dt) <= 0) { T.lit = false; this.broke(T); } if (T.st === 1 && this.t - T.at > 13) { T.lit = false; this.set(T, 0); } } }
-  changed(T, old, a, live) { if (T.st === 1 && live) { const p = Array.isArray(a) ? V3(a[0], 70, a[1]) : T.pos.clone(); this.g.fx.explosion(p, GR, [0.85, 1, 0.35]); this.g.fx.ring(p.clone().setY(8), 640, [0.8, 1, 0.4], 0.5); this.loud('S_Explosion', p, 1.2, 0.8); this.g.shakeAt(p, GR); this.bite(p.clone().setY(0), GR * 0.7, this.dmg(1.1), 'Mine gas', 620); } if (T.st === 0) T.k = 0; }
-  extra() { return Math.round(this.clock * 10) / 10; } extraSync(c) { if (Math.abs((+c || 0) - this.clock) > 0.4) this.clock = +c || 0; }
-  frame(dt) { this.clock += dt; const g = this.g, P = g.player.pos;
-    for (const T of this.tun) { if (T.st && this.t - T.t > 26 && this.host !== undefined) { T.st = 0; this.show(T); if (this.t > 1) { const p = this.w(T.x, T.y, 80); g.fx.dust(p, [0.45, 0.4, 0.34], 240); this.loud('S_Stomp', p, 0.8, 0.5); } } if (!T.st) T.lit.material.uniforms.uGlow.value = 0.45 + 0.35 * Math.sin(this.t * 2.4 + T.i); }
-    for (const T of this.T) { if (T.st) continue; T.k = Math.min(1, T.k + dt / 3); const a = T.i * 1.7 + this.clock * T.sp, x = T.x + Math.cos(a) * T.r0, y = T.y + Math.sin(a) * T.r0 * 0.8; T.pos.copy(this.w(x, y, 95)); const d = Math.hypot(T.pos.x - P.x, T.pos.z - P.z); if (d > 4200) continue;
-      T.e = (T.e || 0) + dt * (d < 2200 ? 26 : 12) * T.k; while (T.e > 1) { T.e -= 1; const b = Math.random() * TAU, r = Math.sqrt(Math.random()) * 165; g.fx.add({ pos: V3(T.pos.x + Math.cos(b) * r, rnd(14, 120), T.pos.z + Math.sin(b) * r), vel: V3(rnd(-24, 24), rnd(6, 34), rnd(-24, 24)), life: rnd(1, 1.7), size0: rnd(50, 90), size1: rnd(110, 170), rot: Math.random() * 360, rotVel: rnd(-20, 20), c0: [0.72, 0.95, 0.25, 0.42], c1: [0.55, 0.8, 0.2, 0], fadeIn: 0.3, fadeOut: 0.6, tex: 'FX_Smoke' }); }
-      if (Math.random() < dt * 4) g.fx.glowAt(T.pos, [0.3, 0.45, 0.1], 340, 0.4); } }
-}
-
 // ================================================================== Glimmer Caves: crystals
 const CRY = [[-300, -3300], [900, -2350], [-900, -1400], [500, -900], [-600, 150], [900, 500], [-300, 1200], [700, 1700], [-700, 2500], [500, 2900], [-1300, 3700], [1500, 3700], [-3900, -2400], [4000, -2500], [-4100, 1700], [4000, 1700], [-2100, 1900], [2100, 1500]];
 const prism = () => ['rlprism', shapeF((G) => { G.blob(0, 0, 0, 78, 70, 34, 0x4a4456, { nu: 9, nv: 5 });
@@ -206,7 +164,6 @@ class Mourners extends LevelRule {
 }
 
 addRules({
-  mine: { rule: Gas, name: 'Mine gas', line: 'Shoot the gas. Each blast opens a tunnel, and more come through.', goal: [6, 'Blast open the tunnels'], piece: ['The roof comes down', 'Rocks fall where the rings are.'] },
   caves: { rule: Prisms, name: 'Splitting crystals', line: 'Shoot a crystal and your shot splits at everything near.', goal: [200, 'Hit them with split shots', 1], piece: ['The great crystal', 'Its beams cut them down, not you. Shoot it to spin it faster.'] },
   hold: { rule: Gates, name: 'Packed halls', line: 'The side halls are full of them. Shoot a gate down.', goal: [5, 'Break down the gates'], piece: ['The halls empty', 'They come out of every gate at once.'] },
   cata: { rule: Risers, name: 'The risen', line: 'Everything you kill gets back up once.', goal: [120, 'Put the risen back to rest', 1], piece: ['The long procession', 'They get up in a ring all round you.'] },

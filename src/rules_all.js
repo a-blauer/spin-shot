@@ -11,3 +11,4 @@ import './rules_train.js';
 import './rules_halt.js';
 import './rules_brew.js';
 import './rules_cinder.js';
+import './rules_mine.js';

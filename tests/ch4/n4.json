@@ -1,0 +1,5 @@
+["~Object.defineProperty(g.vm.root,'visible',{get:()=>false,set(){}});g.hud.drawHelp=()=>{};g.hud.drawBanners=()=>{};g.pickSpawn=()=>null;g.toSpawn=1e6;for(const E of g.enemies)E.remove=true;S(2);R.faceDown(false);S(30);return 1",
+"L(0,-12500,150,-300,-7000,900);S(2);g.render()",
+"L(-2500,-12800,150,1500,-9000,1500);S(2);g.render()",
+"L(0,-8000,150,0,-12500,1500);S(2);g.render()",
+"L(2500,-8500,150,-1500,-10500,1700);S(2);g.render()"]

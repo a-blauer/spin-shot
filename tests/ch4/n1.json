@@ -1,0 +1,8 @@
+["~Object.defineProperty(g.vm.root,'visible',{get:()=>false,set(){}});R.faceDown(false);g.hud.drawHelp=()=>{};g.hud.drawBanners=()=>{};window.PC=()=>{L(-1750,-5650,120,250,-1900,5350);};PC();g.pickSpawn=()=>null;g.toSpawn=1e6;for(let i=0;i<260;i++){S(3);PC();const c=R.cages.C[2];if(c.st==='up'&&c.t>2.2)break;if(c.st==='down'&&c.t>1){R.cages.next=0;R.cages.last=0;const m=Math.random;Math.random=()=>0.99;R.cages.C.forEach(q=>{if(q.i!==2&&q.st==='down')q.t=0});R.cages.run(0.01,true);Math.random=m;}}return R.cages.C.map(c=>[c.st,c.t.toFixed(1),c.in.length])",
+"PC();S(1);g.render()",
+"~const c=R.cages.C[2];const T=R.T.find(t=>t.cage===2);R.hurt(T,9,g.player.pos.clone().set(0,0,1));S(4);PC();return [c.st,c.t]",
+"PC();g.render()",
+"S(9);PC();g.render()",
+"S(12);PC();g.render()",
+"~R.gateUp(false);const w=R.worm;g.pickSpawn=()=>null;for(const E of g.enemies)E.remove=true;L(-300,8200,150,200,9900,250);S(60);window.W0=w;return [w.st,w.t,Object.keys(w).slice(0,40).join(',')]",
+"L(-300,8200,150,200,9900,250);S(1);g.render()"]

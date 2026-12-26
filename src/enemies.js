@@ -319,8 +319,9 @@ export class Enemy {
       // Out of the world. Anything under the ground that is not a Burrower mid-dig gets two seconds to sort itself out; then
       // it is taken out (and a fresh one comes in by the fair rule), or, a boss, put back on a fair spawn mark. Nothing is
       // ever left falling, and nothing is ever moved next to you.
-      this.belowT = !this.burrowed && this.pos.y < -260 ? (this.belowT || 0) + dt : 0;
-      if (this.belowT > 2 || this.pos.y < -1500) {
+      const low = G.terr && G.terr.H ? Math.min(0, G.terr.H(this.pos.x, this.pos.z)) : 0;   // (NOTES 490) the ground may be lower than nought, and somebody may have hold of it down there
+      this.belowT = !this.burrowed && this.pos.y < low - 260 && !(this.heldT > G.time) ? (this.belowT || 0) + dt : 0;
+      if (this.belowT > 2 || (this.pos.y < low - 1500 && !(this.heldT > G.time))) {
         this.collides = true; this.burrowed = false; this.belowT = 0;
         if (!G.recycle(this)) { const sp = G.pickSpawn(false); if (sp) this.pos.set(sp.x, sp.y + this.half + 60, sp.z); else this.pos.set(G.player.pos.x, 400, G.player.pos.z); this.vel.set(0, 0, 0); this.emerge = 1.4; }
       }
@@ -837,7 +838,7 @@ export class Enemy {
     }
     // the furrow: torn-up ground left behind it the whole way, gone again in a few seconds
     const M = this.tunMark;
-    if (!M || Math.hypot(f.x - M.x, f.z - M.z) > 50 * s) { this.tunMark = f.clone(); G.fx.decal('FX_Crack', G.fx.floorAt(f), UP, 125 * s, [0.5, 0.38, 0.26, 1], 3.5); }
+    if (!M || Math.hypot(f.x - M.x, f.z - M.z) > 50 * s) { this.tunMark = f.clone(); G.fx.decal('FX_Crack', G.fx.floorAt(f), UP, 125 * s, [1, 1, 1, 0.45], 3.5, true); }
     if (this.tunSnd <= 0) { this.tunSnd = 0.7 / k; G.audio.playAt('S_Stomp', this.pos, Math.min(1, 0.35 * k), 0.55, 0.1); }
   }
   // It breaks out where it stopped: whoever is standing on the cracks is thrown off them.

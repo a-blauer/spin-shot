@@ -1,6 +1,7 @@
 // Game mode (port of ADMHGameMode): rounds, spawning, nav flow field, zones & doors, casino nights,
 // drops and power-ups. Also owns every subsystem and the frame update order.
 import { gunDamage } from './mods.js';
+import { AIR } from './dest.js';
 import { HARD_POWER, HARD_BOSS_HP } from './hard.js';   // (NOTES 283)   // (NOTES 274) a gun's damage from its level
 import { traitsPlayerTick } from './traits.js';
 import { rollBuff } from './classes.js';
@@ -1104,7 +1105,7 @@ export class Game {
       if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); if (R0 && R0.strain !== undefined && this.creepStrain !== R0.strain) { this.creepStrain = R0.strain; const [cap, flesh, glow] = strainRGB(R0.strain); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
       // (NOTES 378) shade is a colour, and each region has its own: the Vale plum, the Wildwood deep green, the Works oxblood, Under the Hill indigo, the Rot bruise; the village violet
-      { const q = inV ? VSHADE : !D || !D.level ? SHADES[5] : D.level.behemoth ? BSHADES[D.level.behemoth] || SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }
+      { const own = !inV && D && D.level && ((D.rule && D.rule.shade) || AIR.shade); if (own && !own.c) own.c = shade(own); const q = own ? own.c : inV ? VSHADE : !D || !D.level ? SHADES[5] : D.level.behemoth ? BSHADES[D.level.behemoth] || SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }
     }
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
       SunShadow.top = inV ? 420 : 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5 && (this.perfLv || 0) < 3; SunShadow.q = this.perfLv || 0; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)

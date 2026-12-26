@@ -23,9 +23,10 @@ export const Lights = {
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; f.t += dt; if (f.t >= f.dur) { this.flashes.splice(i, 1); continue; } const k = 1 - f.t / f.dur; pick.push({ p: f.p, c: f.c, rad: f.rad, pow: f.pow * k, score: -1e9 }); }
     for (const q of world.lights || []) {
       if (!(q.ch < 0 || shown < 0 || q.ch === shown)) continue;
-      const d = q.p.distanceTo(eye); if (d > FAR1) continue;
-      const fade = 1 - Math.min(1, Math.max(0, (d - FAR0) / (FAR1 - FAR0)));     // gone before it can be dropped from the eight
-      pick.push({ p: q.p, c: q.c, rad: Math.min(640, 240 + q.size * 7), pow: Math.min(0.5, 0.24 + q.size / 200) * fade, score: q.p.distanceTo(at) });
+      // (NOTES 490) one that a level has set down itself (terrakit.js light) says how wide and how strong it is and from how far it is seen, and goes before the little ones
+      const d = q.p.distanceTo(eye), f1 = q.far || FAR1, f0 = q.far ? q.far * 0.66 : FAR0; if (d > f1) continue;
+      const fade = 1 - Math.min(1, Math.max(0, (d - f0) / (f1 - f0)));     // gone before it can be dropped from the eight
+      pick.push({ p: q.p, c: q.c, rad: q.rad || Math.min(640, 240 + q.size * 7), pow: (q.pow || Math.min(0.5, 0.24 + q.size / 200)) * fade, score: q.p.distanceTo(at) * (q.rad ? 0.25 : 1) });
     }
     pick.sort((a, b) => a.score - b.score);
     // what reaches the eye itself, for the gun and the hands (drawn in their own space): colour, and the way it comes from

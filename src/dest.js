@@ -15,7 +15,7 @@ import { buildRoad } from './ch1_road.js';
 import { buildWood } from './ch2_wood.js';
 import { buildReed } from './ch2_reed.js';
 import { buildTrain } from './ch3_train.js';
-import { buildMine } from './dest_mine.js';
+import { buildCopper } from './ch4_mine.js';
 import { buildSporefall, sporefallAir } from './dest_sporefall.js';
 import { buildGate } from './ch1_gate.js';
 import { buildHalt } from './ch3_halt.js';
@@ -51,8 +51,9 @@ export const DEST_DEFS = [
   // (NOTES 472) Chapter 3: the Works. The Big Folk's old railway, and what the gnomes made of it
   { key: 'depot', horde: 1.25, region: 2, name: 'The Goods Train', hx: 5200, hy: 15600, H: 5600, flip: 1, bed: 'S_AmbTrain', build: buildTrain,
     air: { own: true, sky: 0x5a9ac8, fog: 0xf0d8a8, fogStart: 9000, fogDensity: 0.000014, fogMax: 0.8, sun: [-0.72, -0.34, 0.5], lit: [1.16, 1.03, 0.84, 1.05], shadow: [0.46, 0.48, 0.62, 0.86], sprite: [1.04, 0.98, 0.9] } },
-  { key: 'mine', region: 3, name: 'Copperdeep Mine', hx: 5200, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildMine,
-    air: { sky: 0x07080a, fog: 0x2c2418, fogStart: 1100, fogDensity: 0.00016, fogMax: 0.88, sun: [0.22, -0.28, 0.93], lit: [1.0, 0.9, 0.78, 1.0], shadow: [0.46, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
+  // (NOTES 490) Chapter 4: Under the Hill. The gnomes' copper mine: lamplight in the upper gallery, the day coming down the great shaft, and the old deep under it (rules_mine.js)
+  { key: 'mine', horde: 1.25, region: 3, name: 'Copperdeep Mine', hx: 5700, hy: 14500, H: 3600, flip: 1, bed: 'S_AmbMine', build: buildCopper,
+    air: { own: true, sky: 0x120e12, fog: 0x4a362e, fogStart: 3600, fogDensity: 0.000042, fogMax: 0.68, sun: [-0.34, -0.42, 0.84], lit: [1.12, 0.97, 0.8, 1.03], shadow: [0.58, 0.48, 0.5, 0.88], sprite: [1.02, 0.94, 0.86], shade: [0.34, 0.2, 0.27, 0.32, 1.24] } },
   { key: 'gate', horde: 1.25, region: 0, name: 'The Broken Gate', hx: 5200, hy: 9000, H: 4600, flip: 1, bed: 'S_AmbWind', build: buildGate, boss: 'The Gatekeeper',
     air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
   { key: 'reed', horde: 1.25, region: 1, name: 'Drowned Reedwick', hx: 5100, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
@@ -117,9 +118,11 @@ export function destBounds() {
 // (NOTES 378) each region's own air, laid half over a level's: the Vale honey gold, the Wildwood mint, the Works apricot,
 // Under the Hill indigo with amber lamps, the Rot mauve. [sky, how far; far air, how far; light; how far]
 const HUES = [[0x5a94dc, 0.35, 0xf0d089, 0.4, [1.1, 0.99, 0.82], 0.5], [0x6cb4d2, 0.4, 0x9cd6b4, 0.5, [1.0, 1.05, 0.84], 0.6], [0x74a4d8, 0.35, 0xf0ae7c, 0.5, [1.12, 0.96, 0.8], 0.6], [0x0c0c22, 0.6, 0x2c2a6a, 0.7, [1.14, 0.96, 0.84], 0.7], [0x8a70a4, 0.6, 0xa884ac, 0.6, [1.12, 0.95, 0.92], 0.7]];
+// (NOTES 490) and the colour its shade leans to, if it has one of its own: [r, g, b, how far, how strong colours are] (game.js)
+export const AIR = { shade: null };
 // the air of a destination, for maps.js's palette
 export function destAir(P, key, sun) {
-  const D = DEST_DEFS.find((d) => d.key === key); if (!D) return false; const A = D.air;
+  const D = DEST_DEFS.find((d) => d.key === key); if (!D) { AIR.shade = null; return false; } const A = D.air; AIR.shade = A.shade || null;
   P.sky = C(A.sky); P.fog = C(A.fog); P.fogStart = A.fogStart; P.fogDensity = A.fogDensity; P.fogMax = A.fogMax; P.sun = sun(...A.sun);
   P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite); P.dusk = A.dusk || 0;
   const H = D.behemoth || A.own ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }

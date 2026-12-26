@@ -1,0 +1,4 @@
+["~Object.defineProperty(g.vm.root,'visible',{get:()=>false,set(){}});g.hud.drawHelp=()=>{};g.hud.drawBanners=()=>{};R.gateUp(false);const w=R.worm;g.pickSpawn=()=>null;g.toSpawn=1e6;for(const E of g.enemies)E.remove=true;L(-300,8200,150,200,9900,150);S(3);w.told(['dig',-1700,10400,900,9300]);w.Q={at:()=>[900,9300]};for(let i=0;i<14;i++){S(5);L(-300,8200,150,-200,9900,60);}return [w.st,w.t,w.p.map(v=>Math.round(v))]",
+"L(-300,8200,150,-200,9900,60);g.render()",
+"~const w=R.worm;S(24);const p=w.p;L(p[0]+100,p[1]-900,150,p[0],p[1],60);S(1);return [w.st,w.t,w.p.map(v=>Math.round(v))]",
+"g.render()"]

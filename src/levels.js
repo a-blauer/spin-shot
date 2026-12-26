@@ -22,7 +22,7 @@ export const LEVEL_LINE = {
   market: 'The end of the line. The gnomes have built a town on the platform, out of what the Big Folk left behind.',
   brew: 'The brewery by the station, at night, with nobody in it and every machine still running. The Blight has got into the beer.',
   iron: 'The shed where the engines were made. Something is building one again.',
-  mine: 'Lamps along the rails into the copper seams. The carts are still full.',
+  mine: 'The gnomes’ copper mine, three places deep. The lamps are lit and the kegs are full, but something is coming up from the bottom.',
   caves: 'Caverns lit by crystals that hum when you get close.',
   hold: 'The old gnome hall under the hill, its banners still hanging.',
   cata: 'Where Thimblewick buries its own. The statues watch the door.',

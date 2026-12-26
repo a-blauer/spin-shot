@@ -32,7 +32,12 @@ theme, part of an adventure. Example they gave: reclaim a gnome castle overrun w
   - By thirds of its one bar. 1, on the rails: it comes out of the dark of one stall or another (its eyes light first, the points go over, the way it will come is marked), over the turntable, stands and fights, and goes again. 2, off them: it gets up on legs made of its own rods, with its wheels for feet. 3, it has the others as well: the dead engines' lamps go on, and they go through one after another.
   - No charge that leaves it helpless, no shooting of weak points for a damage phase. The brain under the glass takes more.
   - Hive Mind: it takes a rank of the horde and walks them over the yard shoulder to shoulder (shoot a gap); it knows where you are going (it strikes ahead of you: turn).
-## Chapter 4: Under the Hill (region 3, Nightshade): the lift down; crystal caves; the old hall; the crypts. Behemoth: the Leviathan in the cistern.
+## Chapter 4: Under the Hill (region 3, Nightshade). Down, and further down: the miners dug into something's old home, and under that lies the hall of the old kings
+- 16 `mine` **Copperdeep Mine** (DONE, NOTES 490): the railway comes in by the tunnel. The upper gallery (powder: bays blown open), the great shaft (the horde rides up in cages you can drop), the old deep (a worm under the floor that takes whatever stands over it, and stones it can't come through). It goes out through the wall, and its tunnel is the way on.
+- 17 `caves` **Glimmer Caves** (next): in by the worm's tunnel, blue light ahead. Crystals that grow, and that you break. Boss: the Great Rootworm, the same worm, met in the open (`WormBody` in worm.js). It is moved here from level 18.
+- 18 `hold` **The Old Hold**: no boss. The hall of the old kings; the King's Table, a giant board whose stone pieces slide.
+- 19 `cata` **The Catacombs**: a new boss from scratch. Kills near the tombs wake the old kings (not allies like the bees of level 9).
+- 20 `cistern` **The Drowned Cistern**: Behemoth, the Leviathan: a giant blind cave salamander with red gills that hunts by sound.
 ## Chapter 5: The Rot (region 4, Char). Behemoth: the Mother Mold, the final boss. Then the Last Stand.
 STRUCTURE (NOTES 455, live): 5 chapters x 5 levels = 25. Chapters 1-4: four places and the Behemoth. Chapter 5: three places, the Mother Mold, and the Last Stand (root). `meta.js BEH_AFTER = [4, 8, 12, 16, 19]`; saves are renumbered in Meta.load.
 A place has a boss only if its entry in dest.js names one (`boss:`). The level map (`tools/menu_art/map.py`, then `webp.py`) is a row to a chapter; do it again when the other chapters' places change.
