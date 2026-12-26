@@ -12,3 +12,4 @@ import './rules_halt.js';
 import './rules_brew.js';
 import './rules_cinder.js';
 import './rules_mine.js';
+import './rules_glim.js';

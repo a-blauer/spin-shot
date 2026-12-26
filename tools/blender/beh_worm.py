@@ -74,14 +74,17 @@ def cap(p, o, r, b, tilt=0.0):                          # one of the Blight's ow
     for j in range(5): a = j * 2.4 + r; u = r * (0.0 if j == 0 else 0.62); h = r * (0.60 if j == 0 else 0.42); s = r * (0.17 if j else 0.2); q = c + x * math.cos(a) * u + y * math.sin(a) * u + o * h; nn = unit(o + (x * math.cos(a) + y * math.sin(a)) * (0 if j == 0 else 0.75)); M.lathe([(0, s * 0.42), (s * 0.7, s * 0.26), (s, -s * 0.1)], q, b, SPOT, axis=nn, ahead=flat(x, nn), seg=7, mat=PLAIN, tag='cap')
 def shelf(p, o, r, b):                                  # a bracket growing out of its side
     o = unit(V(o)); M.lathe([(0, r * 0.26), (r * 0.6, r * 0.24), (r * 0.94, r * 0.10), (r, 0), (r * 0.8, -r * 0.08), (0, -r * 0.2)], p, b, lambda q, n, t: SHELFL if n[1] > 0.5 and float((q - p) @ o) > r * 0.66 else SHELF if n[1] > 0.1 else GILL * 0.9, axis=(o[0] * 0.2, 1, 0), ahead=o, arc=(-1.7, 1.7), seg=9, mat=PLAIN, tag='shelf', crease=30)
+def under(S, col):                                     # the skin under all of it: dark on his back, and on his belly the colour of the scutes, folded, for it shows between them when he bends back (it was a black hole)
+    low = lambda f: all(S.V[k][1] < -RB * 0.30 for k in f); M.core(Surf(S.V, [f for f in S.F if not low(f)]), wz, col, mat=HIDE, lit=0.3)
+    M.core(Surf(S.V, [f for f in S.F if low(f)]), wz, lambda p, n, t: mixc(mixc(BELLYD, BELLY, 0.35 * (0.5 + 0.5 * math.sin(p[2] / 29.0))), SKIN, 0.55 * sstep(150, 215, abs(p[0]))), mat=HIDE, lit=0.62, tag='belly')
 def group(i0, i1, z0, z1):                              # a stretch of it: its skin, its roots, its rings
-    n = (i1 - i0 + 1); S = out_(skin(z0, z1, max(4, round((z0 - z1) / ST * 4) + 1))); M.core(S, wz, lambda p, n, t: mixc(SKIN, DARKB, 0.8 * (1 - (crease(p[2]) - 0.915) / 0.085)), mat=HIDE, lit=0.3); lines(z0, z1, max(3, round((z0 - z1) / ST * 2)))
+    n = (i1 - i0 + 1); S = out_(skin(z0, z1, max(4, round((z0 - z1) / ST * 4) + 1))); under(S, lambda p, n, t: mixc(SKIN, DARKB, 0.8 * (1 - (crease(p[2]) - 0.915) / 0.085))); lines(z0, z1, max(3, round((z0 - z1) / ST * 2)))
     for i in range(i0, i1 + 1): ring_(i)
 
 # ================================================================== the head
 SK = 'skull'; PIECE = {}
 def head():
-    HS = out_(skin(236, -ST * 0.5, 9, 1.03)); M.core(HS, wz, SKIN, mat=HIDE, lit=0.3); lines(150, -ST * 0.5, 4)
+    HS = out_(skin(236, -ST * 0.5, 9, 1.03)); under(HS, SKIN); lines(150, -ST * 0.5, 4)
     # ---- the gullet: in through the mouth, ring inside ring, into the dark
     G = [(236, 226), (214, 206), (160, 176), (96, 138), (20, 98), (-60, 62)]; N = 18; Vs = [(math.cos(j / N * TAU) * r * (1 + 0.03 * (j % 2)), math.sin(j / N * TAU) * r * 0.96 * (1 + 0.03 * (j % 2)), z) for z, r in G for j in range(N)]; F = [(i * N + j, i * N + (j + 1) % N, (i + 1) * N + (j + 1) % N, (i + 1) * N + j) for i in range(len(G) - 1) for j in range(N)]; TH = Surf(Vs, F)
     if float(TH.N[N * 2] @ V(TH.V[N * 2][0], TH.V[N * 2][1], 0)) > 0: TH = flip(TH)

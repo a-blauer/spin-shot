@@ -1108,7 +1108,7 @@ export class Player {
     const hit = [];
     for (const E of G.enemies) {
       if (E.dead || E.burrowed || E.isBoss && E.untargetable) continue;
-      const d = E.pos.clone().sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
+      const d = E.spotTo(at).sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
       if (L > Q.range + r || Math.abs(E.pos.y - at.y) > 220) continue;
       const u = L > 1 ? d.clone().divideScalar(L) : f.clone(); if (L > r && u.dot(f) < cosA) continue;
       hit.push([L, E, u]);
@@ -1139,7 +1139,7 @@ export class Player {
     let n = 0;
     for (const E of G.enemies) {
       if (E.dead || E.burrowed) continue;
-      const d = E.pos.clone().sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
+      const d = E.spotTo(at).sub(at); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
       if (L > reach + r || Math.abs(E.pos.y - at.y) > 400) continue;
       const u = L > 1 ? d.divideScalar(L) : f.clone();
       if (M.arc < 360 && L > r && u.dot(f) < cosA) continue;
@@ -1195,7 +1195,7 @@ export class Player {
       const cosA = Math.cos((Math.min(360, arc) / 2) * Math.PI / 180), dmg = this.spellPower() * M.pct * this.up('q', 'dmg') * k, pt = from.clone().addScaledVector(f, reach * 0.55); let n = 0;
       for (const E of G.enemies) {
         if (E.dead || E.burrowed) continue;
-        const d = E.pos.clone().sub(from); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
+        const d = E.spotTo(from).sub(from); d.y = 0; const L = d.length(), r = 40 * (E.bodyScale || 1);
         if (L > reach + r || Math.abs(E.pos.y - from.y) > 400) continue;
         const u = L > 1 ? d.divideScalar(L) : f.clone();
         if (arc < 360 && L > r && u.dot(f) < cosA) continue;
@@ -1255,7 +1255,7 @@ export class Player {
   grenadeBlast0(t, at, P) {
     const N = GRENADES[t], G = this.game, sat = !!(P && P.satchel), R = N.radius * (sat ? this.up('f', 'size') : 1) * (1 + this.stat('ExplosionRadius')), dmg = (P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg)) * (sat ? this.up('f', 'dmg') : 1);
     if (t === 6) { this.wells.push({ at: at.clone(), t: 2.2, r: R, dmg }); G.fx.rune(at, R, N.color, 2.2); this.play('S_Grapple', 0.7, 0.5); return; }   // gravity: pull first, burst later
-    const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.pos.distanceTo(at) < R + 40 * E.bodyScale);
+    const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.spotTo(at).distanceTo(at) < R + 40 * E.bodyScale);
     this.explodeAt(at, R, dmg, 0, true, false, N.blast || N.color, null);
     if (P && P.satchel) {   // (NOTES 302) Sticky Fire, Big Bang
       if (this.alt('satFire')) this.gzones.push({ at: G.fx.floorAt(at), r: R * 0.8, t: 5, tick: 0, dps: dmg * 0.35 });
@@ -2325,9 +2325,9 @@ export class Player {
     this.addShake(clamp(1 - d / (radius * 4 + 400), 0, 1) * clamp(radius / 250, 0.3, 1.2));
     const skip = ignore instanceof Set ? ignore : null;
     this.flushWorms(at, radius, 0);   // (NOTES 329) a blast drives a digging worm up out of the ground
-    const hits = G.enemies.filter((E) => E !== ignore && !(skip && skip.has(E)) && !E.dead && E.pos.distanceTo(at) < radius + 40 * E.bodyScale);
+    const hits = G.enemies.filter((E) => E !== ignore && !(skip && skip.has(E)) && !E.dead && E.spotTo(at).distanceTo(at) < radius + 40 * E.bodyScale);
     for (const E of hits) {
-      const fall = 1 - 0.5 * clamp(E.pos.distanceTo(at) / Math.max(1, radius), 0, 1);
+      const fall = 1 - 0.5 * clamp(E.spotTo(at).distanceTo(at) / Math.max(1, radius), 0, 1);
       E.lastHitExplosive = true;
       if (this.S.BlastBurn && !E.dead) E.applyBurn(damage * this.S.BlastBurn, 3);
       if (this.S.BlastStun && !E.dead && !E.isBoss && !E.elite) this.stun(E, this.S.BlastStun);   // Concussive

@@ -35,7 +35,7 @@ export class Range {
   enemyChoices() {   // this map's creatures and this map's bosses
     const g = this.g, seen = new Set(), enemies = [];
     for (const i of g.map.enemies) { const d = DATA.enemies[i]; if (!d || seen.has(d.name)) continue; seen.add(d.name); enemies.push({ id: i, name: d.name }); }
-    const bosses = DATA.bosses.map((b, i) => ({ id: 'b' + i, name: b.name, m: b.map })).filter((b) => b.m === g.mapId && LIVE_BOSSES.has(b.name) && b.name !== 'The Gaffer');   // (he hangs from a crane, and there is none)
+    const bosses = DATA.bosses.map((b, i) => ({ id: 'b' + i, name: b.name, m: b.map })).filter((b) => b.m === g.mapId && LIVE_BOSSES.has(b.name) && b.name !== 'The Gaffer' && b.name !== 'The Great Rootworm');   // (he hangs from a crane, and there is none; and it wants a hall of its own, with walls to go through)
     return { enemies, bosses };
   }
   anchors() {

@@ -1145,7 +1145,7 @@ export class Spellbook {
   // ---- helpers the spells share
   ref() { return zombieHealth(Math.max(1, this.G.round || 1)); }
   ok(E) { return !!E && !E.dead && !E.burrowed && !E.emerging; }
-  near(at, r, skip) { const out = []; for (const E of this.G.enemies) { if (!this.ok(E) || E === skip || (skip instanceof Set && skip.has(E))) continue; const d = E.pos.distanceTo(at); if (d < r + (E.radius || 30)) out.push([d, E]); } out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]); }
+  near(at, r, skip) { const out = []; for (const E of this.G.enemies) { if (!this.ok(E) || E === skip || (skip instanceof Set && skip.has(E))) continue; const d = E.near ? E.near(at) : E.pos.distanceTo(at); if (d < r + (E.near ? 0 : E.radius || 30)) out.push([d, E]); } out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]); }
   nearest(at, r, skip) { return this.near(at, r, skip)[0] || null; }
   seen(from, E) { const to = E.pos.clone().add(V3(0, (E.half || 40) * 0.5, 0)), v = to.clone().sub(from), d = v.length(); if (d < 1) return true; const w = this.G.phys.raycast(from, v.normalize(), Math.max(1, d - (E.radius || 30))); return !w; }
   // the enemy you are aiming at: the one nearest the middle of the screen within `cone` radians and `max` units, that you can see

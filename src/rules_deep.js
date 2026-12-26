@@ -1,5 +1,4 @@
-// (NOTES 377) The rules Under the Hill and in The Rot. Glimmer Caves: crystals that
-// split a shot. The Old Hold: halls packed behind gates. The Catacombs: the dead get up again. Sporefall Wood: they burst
+// (NOTES 377) The rules Under the Hill and in The Rot. The Old Hold: halls packed behind gates. The Catacombs: the dead get up again. Sporefall Wood: they burst
 // into smaller ones. The Withered Abbey: the closing fire. The Weeping Garden: stone mourners that wake.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
@@ -9,37 +8,6 @@ import { G as UNI } from './render.js';
 import { DATA } from './data.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-// ================================================================== Glimmer Caves: crystals
-const CRY = [[-300, -3300], [900, -2350], [-900, -1400], [500, -900], [-600, 150], [900, 500], [-300, 1200], [700, 1700], [-700, 2500], [500, 2900], [-1300, 3700], [1500, 3700], [-3900, -2400], [4000, -2500], [-4100, 1700], [4000, 1700], [-2100, 1900], [2100, 1500]];
-const prism = () => ['rlprism', shapeF((G) => { G.blob(0, 0, 0, 78, 70, 34, 0x4a4456, { nu: 9, nv: 5 });
-  for (const [x, y, L, w, tilt, yaw, k] of [[0, 0, 290, 36, 3, 0, 0], [26, 8, 200, 25, 17, 20, 1], [-24, 14, 220, 26, 15, 150, 2], [4, -28, 170, 23, 21, 265, 1], [-16, -18, 130, 18, 30, 220, 2], [20, 26, 120, 17, 32, 70, 0]]) { const b = G.n, C = [[0xbfe8ff, 0xe8f8ff, 0x7ab8e8], [0xd8c0ff, 0xf2e6ff, 0x9a7ad8], [0xffc8ec, 0xffe8f6, 0xd880b8]][k]; G.lathe([[w * 0.8, -w], [w, 0], [w, L * 0.76], [0, L]], (j) => C[j === 2 ? 1 : j === 1 ? 0 : 2], 6); G.place(b, { x, y, z: 8, yaw, pitch: tilt }); } })];
-const BEAM = 1750;
-const beams = () => ['rlbeams', shape((G) => { for (let k = 0; k < 3; k++) { const a = k * TAU / 3, c = Math.cos(a), s = Math.sin(a), col = [0x7fd8ff, 0xb89aff, 0xff9fd4][k]; G.tube([[c * 60, s * 60, 0], [c * BEAM * 0.5, s * BEAM * 0.5, -30], [c * BEAM, s * BEAM, -66]], (t) => 17 - 9 * t, col, { S: 8 }); } })];   // three beams, out and a little down
-class Prisms extends LevelRule {
-  build() { for (const [x0, y0] of CRY) { const at = this.clear(x0, y0, 700); if (!at) continue; const T = this.target({ x: at[0], y: at[1], r: 64, h: 290, hp: 1e9, col: [0.8, 0.9, 1] }); T.m = this.put(prism(), T.x, T.y, 0, T.i * 61, 1, { glow: 0.35 }); this.solid(T.x, T.y, 46, 46, 260); T.ring = 0; }
-    { const T = this.big = this.target({ x: 0, y: 0, r: 130, h: 660, hp: 1e9, st: 2, col: [0.8, 0.9, 1] }); T.ring = 0; const G = this.bG = this.group(0, 0); this.bM = T.m = this.put(prism(), 0, 0, 0, 0, 2.35, { parent: G, glow: 0.3 }); this.bm = new THREE.Group(); this.bm.position.y = 120; G.add(this.bm); this.bB = this.put(beams(), 0, 0, 0, 0, 1, { parent: this.bm, glow: 1.3 }); G.visible = false; } }
-  capK() { return 1.35; } fillK() { return 1.4; }
-  asked(a) { if (Array.isArray(a) && a[0] === 's') this.score(Math.min(30, Math.max(0, a[1] | 0))); }
-  // ---- (NOTES 413) the set piece: a great crystal, three beams going round from it that cut down creatures and not you;
-  // every shot into it splits like any other and spins it faster
-  cxArg() { return this.stage(700, 300); }
-  cxDur() { return 24; }
-  cxStart([x, y]) { const T = this.big; T.x = x; T.y = y; T.pos = this.w(x, y, 330); T.st = 0; this.bG.position.copy(this.w(x, y, 0)); this.bG.visible = true; this.bA = 0; this.bV = 0.7; this.g.fx.ring(this.w(x, y, 8), 1500, [0.7, 0.9, 1], 0.9); this.loud('S_PowerUp', T.pos, 1.2, 0.7); this.loud('S_Bell', T.pos, 1, 1.9); this.g.shakeAt(T.pos, 600); }
-  cxTick(t) { if (this.every('in', 1.9)) this.rush(19, 7); if (t < 1.2) return; const T = this.big; for (const E of this.g.enemies) { if (E.dead || E.burrowed || E.isBoss || (E.beamT || 0) > this.t) continue; const x = E.pos.x - T.pos.x, z = E.pos.z - T.pos.z, d = Math.hypot(x, z); if (d > BEAM || d < 60) continue; for (let k = 0; k < 3; k++) { const a = this.bA + k * TAU / 3, u = x * Math.cos(a) + z * Math.sin(a), s = Math.abs(-x * Math.sin(a) + z * Math.cos(a)); if (u > 0 && s < 46 + E.radius) { E.beamT = this.t + 0.4; this.g.fx.flash(E.pos, [0.8, 0.95, 1], 90, 0.12, false); this.smash(E, 1, V3(-Math.sin(a), 0.25, Math.cos(a))); break; } } } }
-  cxFrame(dt) { const t = this.cx.t, T = this.big, k = ease(Math.min(1, t / 1.2)); this.bG.scale.setScalar(Math.max(0.02, k)); this.bV += (0.75 + (T.jolt || 0) * 1.5 - this.bV) * Math.min(1, dt * 2); this.bA += dt * this.bV; this.bm.rotation.y = -this.bA; this.bm.visible = t > 1.1; this.bM.material.uniforms.uGlow.value = 0.3 + 0.12 * Math.sin(this.t * 5) + (T.jolt || 0) * 0.5; this.bB.material.uniforms.uGlow.value = 0.85 + 0.12 * Math.sin(this.t * 22); if (t > 1.1 && Math.random() < dt * 60) { const a = this.bA + Math.floor(Math.random() * 3) * TAU / 3, d = rnd(200, BEAM); this.g.fx.sparks(V3(T.pos.x + Math.cos(a) * d, 14, T.pos.z + Math.sin(a) * d), V3(0, 1, 0), [0.75, 0.92, 1], 2); } }
-  cxStop() { this.big.st = 2; this.bG.visible = false; const p = this.big.pos; this.g.fx.explosion(p, 500, [0.7, 0.9, 1], true); this.chips(p, 18, [[0.6, 0.85, 1], [0.8, 0.7, 1], [1, 0.8, 0.95]], 640, 26); this.loud('S_Zap', p, 1, 0.6); }
-  // everything it does, it does in the hands of whoever fired: the bolts are that player's own hits (told to the host like any other)
-  took(T, n, dir, at, dmg) { const g = this.g, P = g.player; T.jolt = 1; if (!(dmg > 0) || P.dead) { if (n > 1 && P.W) dmg = P.W.dmg * 2; else { g.fx.sparks(at, dir.clone().negate(), T.col, 4); return; } }
-    if (this.t - T.ring > 0.06) { T.ring = this.t; this.loud('S_Zap', T.pos, 0.35, 1.7); this.loud('S_Bell', T.pos, 0.25, 2.6); } const from = T.pos.clone().setY(T.pos.y + 40), L = [];
-    for (const E of g.enemies) { if (E.dead || E.burrowed || E.emerge > 0.4) continue; const d = E.pos.distanceTo(from); if (d < 1700) L.push([d, E]); } L.sort((a, b) => a[0] - b[0]); let k = 0;
-    P.procDepth = (P.procDepth || 0) + 1;
-    try { for (const [, E] of L) { if (k >= 5) break; const to = E.pos.clone(), f0 = from.clone().addScaledVector(to.clone().sub(from).setY(0).normalize(), 90); if (!g.phys.lineOfSight(f0, to)) continue; k++; g.fx.tracer(from, to, [[0.7, 0.9, 1], [0.85, 0.7, 1], [1, 0.75, 0.92]][k % 3], 7, 0.12); g.fx.flash(to, [0.85, 0.9, 1], 40, 0.1, false); P.dealDamage(E, dmg * 0.75, to, to.clone().sub(from).normalize(), false, 0, true, 0, 0, 0, 0, [0.8, 0.92, 1]); } } finally { P.procDepth--; }
-    if (k && !this.cx && this.goalOn) { this.sp = (this.sp || 0) + k; if (this.host) { this.score(this.sp); this.sp = 0; } else if (this.t > (this.spT || 0)) { this.spT = this.t + 0.3; this.ask(['s', this.sp]); this.sp = 0; } }
-    g.fx.flash(from, [0.85, 0.92, 1], 120, 0.12, true); if (!k) g.fx.sparks(at, dir.clone().negate(), T.col, 6); }
-  hurt() {}
-  frame() { for (const T of this.T) { if (T === this.big) continue; T.m.material.uniforms.uGlow.value = 0.32 + 0.12 * Math.sin(this.t * 1.6 + T.i) + (T.jolt || 0) * 0.9; T.m.scale.setScalar(1 + (T.jolt || 0) * 0.05); } }
-}
-
 // ================================================================== The Old Hold: gates
 const GATES = [[-2200, -2150, 1], [-2200, 350, 1], [-2200, 2350, 1], [2200, -2150, -1], [2200, 350, -1], [2200, 2350, -1]], GW = 800, GH = 700;   // in the great hall's side walls; the last: which way the hall lies
 const grate = () => ['rlgrate', shape((G) => { const I = [0x4a4e58, 0x3e424c, 0x565a64]; for (let y = -GW / 2 + 40; y <= GW / 2 - 40; y += 80) { G.box(0, y, GH / 2, 9, 9, GH / 2, I[0]); G.lathe([[13, 0], [0, -26]], I[2], 4, [0, y, 4]); } for (let z = 70; z < GH; z += 105) G.box(0, 0, z, 7, GW / 2, 9, I[1]); for (const s of [-1, 1]) G.box(0, s * (GW / 2 - 8), GH / 2, 16, 14, GH / 2, I[1]); G.box(0, 0, GH - 14, 18, GW / 2, 16, I[1]); for (let y = -GW / 2 + 40; y <= GW / 2 - 40; y += 80) for (let z = 70; z < GH; z += 105) G.blob(0, y, z, 13, 13, 13, I[2], { nu: 6, nv: 4 }); })];
@@ -164,7 +132,6 @@ class Mourners extends LevelRule {
 }
 
 addRules({
-  caves: { rule: Prisms, name: 'Splitting crystals', line: 'Shoot a crystal and your shot splits at everything near.', goal: [200, 'Hit them with split shots', 1], piece: ['The great crystal', 'Its beams cut them down, not you. Shoot it to spin it faster.'] },
   hold: { rule: Gates, name: 'Packed halls', line: 'The side halls are full of them. Shoot a gate down.', goal: [5, 'Break down the gates'], piece: ['The halls empty', 'They come out of every gate at once.'] },
   cata: { rule: Risers, name: 'The risen', line: 'Everything you kill gets back up once.', goal: [120, 'Put the risen back to rest', 1], piece: ['The long procession', 'They get up in a ring all round you.'] },
   sporefall: { rule: Bursters, name: 'Bursting', line: 'Everything you kill bursts into smaller ones.', goal: [200, 'Pop the small ones', 1], piece: ['Giant puffballs', 'Shoot them down over the crowd, before they land.'] },

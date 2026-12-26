@@ -19,7 +19,7 @@ import { buildCopper } from './ch4_mine.js';
 import { buildSporefall, sporefallAir } from './dest_sporefall.js';
 import { buildGate } from './ch1_gate.js';
 import { buildHalt } from './ch3_halt.js';
-import { buildCaves, cavesAir } from './dest_caves.js';
+import { buildGlimmer } from './ch4_glim.js';
 import { buildAbbey, abbeyAir } from './dest_abbey.js';
 import { buildWards } from './ch1_wards.js';
 import { buildBough, boughAir } from './ch2_bough.js';
@@ -63,8 +63,9 @@ export const DEST_DEFS = [
   // (NOTES 473) the gnomes' town in the Big Folk's station: late sun through a glass roof, dusk in the booking hall (rules_halt.js)
   { key: 'market', horde: 1.25, region: 2, name: 'Hatbox Halt', hx: 5200, hy: 11600, H: 4600, flip: 1, bed: 'S_AmbHalt', build: buildHalt, boss: 'The Lamplighter',
     air: { own: true, sky: 0xd8a868, fog: 0xe0b484, fogStart: 5200, fogDensity: 0.000022, fogMax: 0.62, sun: [-0.62, -0.32, 0.56], lit: [1.08, 0.95, 0.8, 1.03], shadow: [0.48, 0.43, 0.54, 0.86], sprite: [1.04, 0.97, 0.89] } },
-  { key: 'caves', region: 3, name: 'Glimmer Caves', hx: 5400, hy: 5800, H: 1200, flip: 1, bed: 'S_AmbCave', build: buildCaves, ambient: cavesAir,
-    air: { sky: 0x9ab4d0, fog: 0x1c2030, fogStart: 1600, fogDensity: 0.00012, fogMax: 0.84, sun: [0.22, -0.28, 0.93], lit: [0.92, 0.95, 1.06, 1.0], shadow: [0.42, 0.42, 0.56, 0.84], sprite: [0.94, 0.96, 1.04] } },
+  // (NOTES 492) the way of the light: blue where the day comes down, rose where the crystal grows, deep blue in the geode (rules_glim.js)
+  { key: 'caves', horde: 1.25, region: 3, boss: 'The Great Rootworm', name: 'Glimmer Caves', hx: 4900, hy: 14300, H: 3600, flip: 1, bed: 'S_AmbGlim', build: buildGlimmer,
+    air: { own: true, sky: 0x9fd0e8, fog: 0x3a5c74, fogStart: 3600, fogDensity: 0.00004, fogMax: 0.68, sun: [-0.4, -0.42, 0.82], lit: [1.08, 1.08, 1.0, 1.04], shadow: [0.44, 0.54, 0.68, 0.88], sprite: [0.96, 1.0, 1.04], shade: [0.16, 0.26, 0.4, 0.3, 1.26] } },
   { key: 'abbey', region: 4, name: 'The Withered Abbey', hx: 5400, hy: 5800, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildAbbey, ambient: abbeyAir,
     air: { sky: 0x8e8678, fog: 0x8a8276, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.48, -0.36, 0.44], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.47, 0.45, 0.5, 0.82], sprite: [0.98, 0.94, 0.88] } },
   { key: 'wards', horde: 1.25, region: 0, name: 'The Lower Wards', hx: 4600, hy: 9900, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
@@ -75,7 +76,7 @@ export const DEST_DEFS = [
   // (NOTES 474) the brewery by the station, at night, still running: moonlight in the malt loft, copper and firelight in the brewhouse, lamps in the hall (rules_brew.js)
   { key: 'brew', horde: 1.25, region: 2, name: 'Barleymow', hx: 6500, hy: 11950, H: 4300, flip: 1, bed: 'S_AmbBrew', build: buildBrew,
     air: { own: true, sky: 0x16233f, fog: 0x4a4458, fogStart: 4200, fogDensity: 0.00003, fogMax: 0.6, sun: [-0.52, -0.56, 0.62], lit: [1.02, 0.97, 0.92, 1.03], shadow: [0.45, 0.53, 0.63, 0.88], sprite: [1.02, 0.97, 0.92] } },
-  { key: 'hold', region: 3, boss: 'The Great Rootworm', name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
+  { key: 'hold', region: 3, name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
     air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
   { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
     air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },

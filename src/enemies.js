@@ -884,6 +884,8 @@ export class Enemy {
   }
 
   // returns damage dealt (0 if immune). sets this.dead on kill.
+  // (NOTES 492) the part of it nearest to a place: one that lies all along the floor (boss_worm.js sets `near`) is not to be measured to its middle
+  spotTo(p) { const o = this.pos.clone(); if (this.near) this.near(p, o); return o; }
   takeHit(amount, at, fromDir, headshot) {
     if (this.dead || amount <= 0 || this.burrowed) return 0;
     if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut

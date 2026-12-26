@@ -33,7 +33,7 @@ function tug(E, at, k, dt) { const P = E.game.player; if (P.dead) return; const 
 // [first move, second move] for each boss, by its art
 export const SIG = {
   BroodMother: ['SilkLine', 'EggLob'], Ironhide: ['Rebound', 'Splinters'], HiveQueen: ['SwarmSpray', 'Honey'],
-  KingOoze: ['Bounce', 'PuffCircle'], Lamplighter: ['LampDraw', 'LampLadder'], Gaffer: ['GafHook', 'GafParts'], Carapace: ['ShellBurst', 'Pincer'],
+  KingOoze: ['Bounce', 'PuffCircle'], Lamplighter: ['LampDraw', 'LampLadder'], Gaffer: ['GafHook', 'GafParts'], Rootworm: ['WormSnap', 'WormCoil'], Carapace: ['ShellBurst', 'Pincer'],
   Wyrm: ['RootChase', 'Bramble'], Thunderhead: ['ChainStrike', 'Gale'], TwinHound: ['Circle', 'Breath'],
   Furnace: ['Rivers', 'Mortar'], Hydra: ['ThreeHeads', 'AcidArc'], MirrorQueen: ['Shards', 'GlassRain'],
   Unblinking: ['GazeBeam', 'Stare'], Mantis: ['TripleDash', 'Harvest'], Toad: ['TongueFan', 'Bubbles'],

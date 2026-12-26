@@ -8,7 +8,8 @@ PACKS = {
     'works': 'Boing Fizz Gram JackLaugh Latch Snap Tick Engine GrainRush Shutter SlideDoor WheelRoll BellowsIn BellowsOut ForgeFed ForgeRoar BubbleIn BubblePop FrothBlow FrothUp Mince ScrewDown TurnBell Turner '
              'BigClang Chuff EngineWake GrabHit HookGo RivetPuff PailTip PaintSplat Squelch BellowsDie ChainSnap Belt PressHiss IronRiver Tap LampStep Snuff Brake ChainUp Clank CraneRun Fuse GafferDown GafferRoar Gas GlassSmash '
              'HitWood Hooter IronHiss IronPour LampRoar PressHit Steam Whistle',
-    'hill': 'Handle Spark KegRoll Knock PowderBoom Crumble CageBell Winder CageGate CageSnap CageCrash DoorUp WormRumble WormDig WormRoar WormDive',
+    'hill': 'Handle Spark KegRoll Knock PowderBoom Crumble CageBell Winder CageGate CageSnap CageCrash DoorUp WormRumble WormDig WormRoar WormDive '
+            'GemWake GemFull GemRound GemRing GemBreak GemBurst GemGrow GemSink RootLetGo WormHiss WormHeave WormSpit WormCoil WormGulp WormSnap WormSlide',
     'hive': 'BoilerFall BrainGrow Brakes DeadHorn DeckTurn Grind IronStep MindRoar NerveHit NerveUp RodsUp SignalArm Tramp WheelRun',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
