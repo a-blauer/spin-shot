@@ -2,39 +2,55 @@
 // comes after whoever it has heard, comes up under them jaws first, over in an arch, and down again a good way off. It does not care what it eats: lead
 // it through the horde. It cannot come up through the old miners' flat stones; if you stand on one it goes right over you instead.
 //
-// WormBody is the worm itself, rings on the way its head has gone (boss of the next level too). Worm is what it does here: the host says where it is
+// WormBody is the worm itself, strung on the way its head has gone (the boss of the next level too). Worm is what it does here: the host says where it is
 // making for and when it comes up, everyone plays that.
 import * as THREE from 'three';
 import { V3, rnd, clamp } from './rules_journey.js';
 import { ease } from './rules.js';
 import { PRIM, shapeId } from './world.js';
 import { toonMaterial } from './render.js';
+import { Rigged, loadRig } from './rigged.js';
 import * as W from './props_worm.js';
 import { C, DEEP, SLABS } from './ch4_mine.js';
 
-const { STEP, WR, JAW } = W, GAP = 20, UP = V3(0, 1, 0), DUST = [0.46, 0.38, 0.36], EARTH = [[0.37, 0.29, 0.27], [0.29, 0.23, 0.22], [0.5, 0.4, 0.36], [0.43, 0.3, 0.21]];
-const _m = new THREE.Matrix4(), _f = V3(), _u = V3(), _p = V3(), _s = V3(), _q = new THREE.Quaternion();
+const GAP = 20, UP = V3(0, 1, 0), DUST = [0.46, 0.38, 0.36], EARTH = [[0.37, 0.29, 0.27], [0.29, 0.23, 0.22], [0.5, 0.4, 0.36], [0.43, 0.3, 0.21]];
+export const WR = 250, STEP = 232;   // how thick it is (half), how far from one ring to the next (tools/blender/beh_worm.py has the same)
+const HINGE = [[0, 110, 170], [-206, -84, 120], [206, -84, 120], [0, -24, -30]], M4 = () => new THREE.Matrix4();
+const _m = M4(), _n = M4(), _f = V3(), _u = V3(), _p = V3(), _s = V3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = V3(), _b = V3();
+// (NOTES 493) The worm itself: one carved body on bones (public/beh_worm.json), strung along the way its head has gone. rep: how often the middle of it
+// is laid again (1: fourteen rings, 2: twenty, 3: twenty-six). Its eyes, and the light in its sides, are beads that ride on it.
 export class WormBody {
-  constructor(Ru, { n = 13, s = 1 } = {}) {
-    this.R = Ru; this.n = n; this.s = s; this.G = new THREE.Group(); this.G.visible = false; Ru.root.add(this.G); const H = (this.head = new THREE.Group()); H.matrixAutoUpdate = false; this.G.add(H);
-    this.glows = []; for (const Q of [W.ruff(), W.throat()]) { Ru.piece(Q[0], H); this.glows.push(Ru.piece(Q[1], H, 0, 0, 0, 0, 1, 1)); }
-    this.jaws = [45, 135, 225, 315].map((d, i) => { const a = d / 57.2958, A = new THREE.Group(), B = new THREE.Group(), Q = W.jaw(i % 2); A.position.set(Math.sin(a) * JAW.r, Math.cos(a) * JAW.r, JAW.y); A.rotation.z = -a; H.add(A); A.add(B); Ru.piece(Q[0], B); this.glows.push(Ru.piece(Q[1], B, 0, 0, 0, 0, 1, 1)); return B; });
-    this.seg = Array.from({ length: n }, (_, i) => { const m = Ru.piece(i === n - 1 ? W.tail() : W.ring([0, 1, 0, 2][i % 4]), this.G); m.matrixAutoUpdate = false; const t = clamp((i - n * 0.5) / (n * 0.5), 0, 1); return { m, k: 1 - 0.46 * t * t }; });
-    this.T = []; this.open = 0; this.sd = V3(1, 0, 0); this.at = V3(); this.f = V3(0, 0, 1); let d = 0; this.seg.forEach((q) => { d += STEP * s * q.k; q.d = d; }); this.len = d + 500;
+  constructor(Ru, { rep = 1, s = 1 } = {}) {
+    this.R = Ru; this.s = s; this.n = 14 + 6 * (rep - 1); this.G = new THREE.Group(); this.G.visible = false; Ru.root.add(this.G); this.B = Array.from({ length: 5 + this.n }, M4); this.rest = this.B.map((_, i) => (i > 4 ? M4().makeTranslation(0, 0, -STEP * (i - 4)) : i ? M4().makeTranslation(...HINGE[i - 1]) : M4()));
+    this.T = []; this.S = []; this.open = 0; this.out = 0; this.sd = V3(1, 0, 0); this.at = V3(); this.f = V3(0, 0, 1); this.len = STEP * s * (this.n + 2.6); this.lit = 1; this.look = null;
+    loadRig('worm', rep).then((D) => { if (!D || Ru.gone) return; const rg = new Rigged(D); rg.bind(this.rest); this.G.add(rg.mesh); this.rig = rg; this.beads(D.points); });
+  }
+  beads(P) {
+    const inst = (pair, n, glow) => { const g = PRIM.GEOS[shapeId(pair[0], pair[1])]; const m = new THREE.InstancedMesh(g, toonMaterial({ vcol: true, instanced: true, glow }), n); m.frustumCulled = false; m.geometry.userData.keep = true; m.userData.noShadow = true; this.G.add(m); return m; };
+    this.eyes = []; for (const [x, y, z, r, a, b, c] of P.eye || []) for (const e of [1, -1]) this.eyes.push({ c: V3(x * e, y, z).sub(V3(...HINGE[0])), o: V3(a * e, b, c).normalize(), r }); this.eM = inst(W.eye(), this.eyes.length, 0.85);
+    this.pits = []; const [px, py, pz, pr] = P.pit || [110, 200, -20, 26]; for (let i = 0; i < this.n - 2; i++) for (const e of [1, -1]) this.pits.push({ i, c: V3(px * e, py, pz), o: V3(px * e, py, 0).normalize(), r: pr }); this.pM = inst(W.bead(), this.pits.length + 1, 1.1);
   }
   // it begins afresh, along a way of its own: way(u) gives where its head is at u; from u0 back
-  lay(way, u0, du) { this.T = []; let q = way(u0), l = 0; for (let i = 1; i < 700 && l < this.len + 200; i++) { const p = way(u0 - du * i); l += p.distanceTo(q); q = p; this.T.push(p); } this.at.copy(way(u0)); }
+  lay(way, u0, du) { this.T = []; this.S = []; let q = way(u0), l = 0; const sd = this.sd.clone(); for (let i = 1; i < 900 && l < this.len + 200; i++) { const p = way(u0 - du * i); l += p.distanceTo(q); q = p; this.T.push(p); this.S.push(sd); } this.at.copy(way(u0)); }
   // its head is here now, going that way
-  go(p) { const L = this.T; this.f.copy(p).sub(this.at); if (this.f.lengthSq() < 0.01) this.f.set(0, 0, 1); this.f.normalize(); if (!L.length || L[0].distanceTo(this.at) > GAP) { L.unshift(this.at.clone()); if (L.length > 420) L.pop(); } this.at.copy(p); }
-  set(o, p, f, k) { _u.crossVectors(f, this.sd).normalize(); _m.makeBasis(this.sd, _u, f); _q.setFromRotationMatrix(_m); o.matrix.compose(p, _q, _s.set(k, k, k)); o.matrixWorldNeedsUpdate = true; }
+  go(p) { const L = this.T; this.f.copy(p).sub(this.at); if (this.f.lengthSq() < 0.01) this.f.set(0, 0, 1); this.f.normalize(); if (!L.length || L[0].distanceTo(this.at) > GAP) { L.unshift(this.at.clone()); this.S.unshift(this.sd.clone()); if (L.length > this.len / GAP + 60) { L.pop(); this.S.pop(); } } this.at.copy(p); }
+  set(o, p, f, k, sd) { _u.crossVectors(f, sd).normalize(); _m.makeBasis(_a.crossVectors(_u, f).normalize(), _u, f); _q.setFromRotationMatrix(_m); o.compose(p, _q, _s.set(k, k, k)); }
+  // every bone of it, from where its head is (this.at, looking this.f) back along the way it came (T, and which way is its side there, S)
   pose(gy, time) {
-    this.set(this.head, this.at, this.f, this.s); const o = this.open, sh = 0.03 * Math.sin(time * 23); this.jaws.forEach((B, i) => { B.rotation.x = -(0.06 + 1.02 * o + (o > 0.5 ? sh * (i % 2 ? 1 : -1) : 0)); }); for (const m of this.glows) m.material.uniforms.uGlow.value = 0.9 + 0.5 * o + 0.15 * Math.sin(time * 7);
-    const L = this.T; let i = 0, l = 0, a = this.at, b = L[0] || this.at, e = a.distanceTo(b); for (const q of this.seg) { while (l + e < q.d && i < L.length - 1) { l += e; i++; a = b; b = L[i]; e = a.distanceTo(b); } const t = e > 0 ? clamp((q.d - l) / e, 0, 1) : 0; _p.copy(a).lerp(b, t); const c = L[Math.min(L.length - 1, i + 5)] || b, d = i > 5 ? L[i - 5] : this.at; _f.copy(d).sub(c); if (_f.lengthSq() < 1) _f.copy(this.f); _f.normalize(); q.m.visible = _p.y > gy - WR * 1.7; if (q.m.visible) this.set(q.m, _p, _f, this.s * q.k); }
-    this.head.visible = this.at.y > gy - 700;
+    const B = this.B, s = this.s, o = this.open, sh = o > 0.5 ? 0.03 * Math.sin(time * 23) : 0, L = this.T, S = this.S; this.set(B[0], this.at, this.f, s, this.sd);
+    const J = (i, x, y, z = 0, dz = 0) => { const h = HINGE[i - 1]; B[i].multiplyMatrices(B[0], _n.makeRotationFromEuler(_e.set(x, y, z)).setPosition(h[0], h[1], h[2] + dz)); }; J(1, -(0.62 * o + sh), 0); J(2, 0.30 * o - sh, -(0.60 * o)); J(3, 0.30 * o + sh, 0.60 * o); J(4, 0.10 * Math.sin(time * 5) * o, 0.16 * Math.sin(time * 3.3) * o, 0.2 * Math.sin(time * 2.1), 190 * this.out);
+    let i = 0, l = 0, a = this.at, b = L[0] || this.at, e = a.distanceTo(b); for (let k = 0; k < this.n; k++) { const d = STEP * s * (k + 1); while (l + e < d && i < L.length - 1) { l += e; i++; a = b; b = L[i]; e = a.distanceTo(b); } const t = e > 0 ? clamp((d - l) / e, 0, 1) : 0; _p.copy(a).lerp(b, t); const c = L[Math.min(L.length - 1, i + 6)] || b, h = i > 6 ? L[i - 6] : this.at; _f.copy(h).sub(c); if (_f.lengthSq() < 1) _f.copy(this.f); _f.normalize(); this.set(B[5 + k], _p, _f, s * (1 + 0.03 * Math.sin(time * 4.4 - k * 0.8)), S[i] || this.sd); }
+    if (this.rig) this.rig.pose(B); this.shine(time);
   }
+  shine(time) {
+    if (!this.eM) return; const o = this.open, me = this.look || this.R.g.player.pos, H = this.B[1]; _n.copy(H).invert(); const v = _a.copy(me).applyMatrix4(_n);
+    this.eyes.forEach((q, i) => { _b.copy(v).sub(q.c).normalize(); const f = _f.copy(q.o).lerp(_b, _b.dot(q.o) > 0.1 ? 0.45 : 0).normalize(), x = _u.set(0, 1, 0).addScaledVector(f, -f.y).normalize(), r = q.r * (1 + 0.08 * o); _m.makeBasis(_s.crossVectors(x, f).normalize(), x, f); const bl = this.lit * (Math.sin(time * 0.9 + 0.4) > 0.985 ? 0.12 : 1); _m.scale(_p.set(r, r * Math.max(0.1, bl), r * 0.86)).setPosition(q.c.x, q.c.y, q.c.z); this.eM.setMatrixAt(i, _m.premultiply(H)); }); this.eM.instanceMatrix.needsUpdate = true; this.eM.material.uniforms.uGlow.value = 0.35 + 0.55 * this.lit;
+    this.pits.forEach((q, i) => { const k = 0.62 + 0.38 * Math.max(0, Math.sin(time * 3.2 - q.i * 0.62)), r = q.r * (0.75 + 0.35 * k) * (q.i > 9 + this.n - 14 ? 0.7 : 1); _q.setFromUnitVectors(_p.set(0, 0, 1), q.o); _m.compose(_f.copy(q.c).addScaledVector(q.o, -4), _q, _s.set(r, r, r * 0.6)); this.pM.setMatrixAt(i, _m.premultiply(this.B[5 + q.i])); }); _m.makeScale(66, 66, 26).setPosition(0, 0, -34); this.pM.setMatrixAt(this.pits.length, _m.premultiply(this.B[0])); this.pM.instanceMatrix.needsUpdate = true; this.pM.material.uniforms.uGlow.value = (0.75 + 0.5 * o + 0.12 * Math.sin(time * 7)) * this.lit;
+  }
+  off() { if (this.rig) this.rig.dispose(); for (const m of [this.eM, this.pM]) if (m) { m.material.dispose(); m.dispose(); } }
 }
 
-const V = 790, WARN = 0.95, FLY = 1.3, BITE = 430, HP = 11, AWAY = 11;
+const V = 790, WARN = 0.95, FLY = 1.2, BITE = 430, HP = 11, AWAY = 11;
 export class Worm {
   constructor(Ru) {
     this.R = Ru; this.B = new WormBody(Ru); this.st = 'off'; this.t = 0; this.p = [0, C.y + 1500]; this.a = 0; this.aim = [0, C.y]; this.wait = 1.6; this.toT = 0; this.hum = 0; this.mt = 0; this.md = 0;
@@ -42,7 +58,7 @@ export class Worm {
     this.holes = [0, 1, 2, 3].map(() => { const m = Ru.piece(W.crater(330), Ru.root); m.visible = false; return { m, t: 99 }; }); this.hi = 0;
     const T = (this.T = Ru.target({ x: 0, y: 0, r: 250, h: 520, hp: HP, bulk: true, col: [1, 0.7, 0.35] })); T.worm = true; T.shut = true;
   }
-  off() { for (const m of this.K) { m.removeFromParent(); m.material.dispose(); m.dispose(); } }
+  off() { this.B.off(); for (const m of this.K) { m.removeFromParent(); m.material.dispose(); m.dispose(); } }
   g(x, y) { return this.R.gh(x, y); }
 
   // ================================================================ what everyone is told
@@ -53,7 +69,7 @@ export class Worm {
     if (st === 'dig') { this.p = [a[0], a[1]]; this.aim = [a[2], a[3]]; this.a = Math.atan2(a[2] - a[0], a[3] - a[1]); return; }
     if (st === 'up') { const [x, y, h, L] = a; this.p = [x, y]; this.a = h; this.L = L; this.H = 0.52 * L + 230; this.z0 = this.g(x, y); this.did = 0; const dx = Math.sin(h), dy = Math.cos(h); this.way = (u) => { const w = Ru.abs(x + dx * u, y + dy * u, this.z0 + 4 * this.H * (u / L) * (1 - u / L)); return w; }; this.B.sd.copy(UP).cross(V3(dx, 0, dy)).normalize(); this.B.lay(this.way, -150, 6); Ru.loud('S_WormRumble', Ru.abs(x, y, this.z0), 1.4, 1); g.shakeAt(Ru.abs(x, y, this.z0), 500); return; }
     if (st === 'out') { const y0 = C.y + C.R - 2300, y1 = C.y + C.R + 60, z = this.g(0, C.y + C.R - 900); this.way = (u) => Ru.abs(26 * Math.sin(u * 0.002), y0 + u, z - 620 + 1000 * ease(clamp(u / 1700, 0, 1))); this.wall = y1 - y0; this.B.sd.copy(UP).cross(V3(0, 0, 1)).normalize(); this.B.lay(this.way, -200, 16); this.did = 0; Ru.loud('S_WormRumble', Ru.abs(0, y0 + 900, z), 1.7, 0.85); return; }
-    if (st === 'hurt') { const p = this.B.at.clone(); Ru.loud('S_WormRoar', p, 1.5, 1.35); g.fx.flash(p, [1, 0.7, 0.3], 900, 0.2, true); Ru.chips(p, 22, [[0.43, 0.3, 0.21], [0.79, 0.6, 0.38], [1, 0.65, 0.23]], 900, 40); g.player.behPay(6, p, this.paid = (this.paid || 0) + 1); this.st = 'away'; this.B.G.visible = false; this.hole(p.x - Ru.A.c[0], p.z - Ru.A.c[1]); }
+    if (st === 'hurt') { const p = this.B.at.clone(); Ru.loud('S_WormRoar', p, 1.5, 1.35); g.fx.flash(p, [1, 0.7, 0.3], 900, 0.2, true); Ru.chips(p, 22, [[0.43, 0.3, 0.21], [0.79, 0.6, 0.38], [1, 0.65, 0.23]], 900, 40); g.player.behPay(6, p, this.paid = (this.paid || 0) + 1); this.st = 'flee'; this.u0 = Math.max(0, this.u || 0); }
   }
   hit(at) { this.R.g.fx.sparks(at, UP, [1, 0.75, 0.4], 5); }
 
@@ -97,14 +113,16 @@ export class Worm {
       this.md += v * dt; if (this.md > 88 || (this.mt += dt) > 0.2) { this.md = 0; this.mt = 0; this.M.push({ x: this.p[0] + rnd(-26, 26), y: this.p[1] + rnd(-26, 26), t: 0, k: Math.floor(rnd(0, 3)), r: rnd(200, 260), h: rnd(0.8, 1.25), a: rnd(0, 6.28) }); if (this.M.length > 90) this.M.shift(); }
       const at = Ru.abs(this.p[0], this.p[1], this.g(...this.p) + 40); if (Math.random() < dt * 22) g.fx.dust(at.clone().add(V3(rnd(-150, 150), 0, rnd(-150, 150))), DUST, 130); if (Math.random() < dt * 14) Ru.chips(at, 2, EARTH, 420, 26); if ((this.hum -= dt) <= 0) { this.hum = 0.9; Ru.loud('S_WormDig', at, 1.1, rnd(0.92, 1.08)); g.shakeAt(at, 260); }
     } else if (this.st === 'up') {
-      const [x, y] = this.p, L = this.L, X = x + Math.sin(this.a) * L, Y = y + Math.cos(this.a) * L, u = (this.t - WARN) / FLY * L;
+      const [x, y] = this.p, L = this.L, X = x + Math.sin(this.a) * L, Y = y + Math.cos(this.a) * L, u = (this.u = (this.t - WARN) / FLY * L);
       if (this.t < WARN) { const at = Ru.abs(x + rnd(-300, 300), y + rnd(-300, 300), this.z0 + 20); if (Math.random() < dt * 40) g.fx.dust(at, DUST, 120); if (Math.random() < dt * 26) Ru.chips(at, 2, EARTH, 300 + 500 * this.t, 24); }
       if (u > -150) { B.go(this.way(u)); const k = u / L; B.open = k < 0.16 ? ease(clamp((k + 0.08) / 0.16, 0, 1)) : k < 0.42 ? 1 - ease(clamp((k - 0.2) / 0.16, 0, 1)) : k < 0.7 ? 0 : ease(clamp((k - 0.7) / 0.2, 0, 1)); B.G.visible = true; B.pose(this.z0, Ru.t);
         if (!(this.did & 1) && u > -20) { this.did |= 1; this.hole(x, y); this.spray(x, y, 26, 1100); Ru.loud('S_WormRoar', Ru.abs(x, y, this.z0 + 300), 1.6, rnd(0.95, 1.05)); g.shakeAt(Ru.abs(x, y, this.z0), 1500); } if (!(this.did & 2) && u > L - 40) { this.did |= 2; this.hole(X, Y); this.spray(X, Y, 22, 900); Ru.loud('S_WormDive', Ru.abs(X, Y, this.z0), 1.5, rnd(0.95, 1.05)); g.shakeAt(Ru.abs(X, Y, this.z0), 1300); }
         if (u > -40 && Math.random() < dt * 24) { const q = Math.random() < 0.5 ? [x, y] : [X, Y]; if (q[0] === x || u > L) g.fx.dust(Ru.abs(q[0] + rnd(-260, 260), q[1] + rnd(-260, 260), this.z0 + 20), DUST, 170); }
         T.pos.copy(B.at).addScaledVector(B.f, 160); T.shut = B.at.y < this.z0 - 120; }
+    } else if (this.st === 'flee') {   /* it has had enough: on over and down, and quicker than it came */
+      const u = this.u0 + this.t * 2.3 * this.L / FLY; if (u < this.L + B.len) { B.go(this.way(u)); B.open = this.t < 0.7 ? 1 : Math.max(0.1, 1 - (this.t - 0.7) * 3); B.G.visible = true; B.pose(this.z0, Ru.t); if (this.t < 1.2 && Math.random() < dt * 30) Ru.chips(B.at.clone().addScaledVector(B.f, -rnd(100, 900)), 2, [[0.48, 0.34, 0.24], [0.6, 0.44, 0.3], [0.79, 0.6, 0.38]], 520, 40); const X = this.p[0] + Math.sin(this.a) * this.L, Y = this.p[1] + Math.cos(this.a) * this.L; if (!(this.did & 2) && u > this.L - 40) { this.did |= 2; this.hole(X, Y); this.spray(X, Y, 22, 900); Ru.loud('S_WormDive', Ru.abs(X, Y, this.z0), 1.5, 1.1); g.shakeAt(Ru.abs(X, Y, this.z0), 1300); } } else { this.st = 'away'; this.t = 0; }
     } else if (this.st === 'out') {
-      const u = this.t * 1950 - 200; if (u < this.wall + 6200) { B.go(this.way(u)); B.open = u < this.wall - 900 ? 0.15 : u < this.wall + 200 ? 1 : 0.3; B.G.visible = true; B.pose(DEEP - 200, Ru.t); } const at = this.way(Math.min(u, this.wall)); if (u < this.wall && Math.random() < dt * 40) { g.fx.dust(at.clone().setY(DEEP + 40).add(V3(rnd(-300, 300), 0, rnd(-300, 300))), DUST, 220); Ru.chips(at.clone().setY(DEEP + 40), 3, EARTH, 700, 40); }
+      const u = this.t * 1950 - 200; if (u < this.wall + 1200 + B.len) { B.go(this.way(u)); B.open = u < this.wall - 900 ? 0.15 : u < this.wall + 200 ? 1 : 0.3; B.G.visible = true; B.pose(DEEP - 200, Ru.t); } const at = this.way(Math.min(u, this.wall)); if (u < this.wall && Math.random() < dt * 40) { g.fx.dust(at.clone().setY(DEEP + 40).add(V3(rnd(-300, 300), 0, rnd(-300, 300))), DUST, 220); Ru.chips(at.clone().setY(DEEP + 40), 3, EARTH, 700, 40); }
       if (!(this.did & 1) && u > 900) { this.did |= 1; Ru.loud('S_WormRoar', at, 1.8, 0.9); this.spray(0, C.y + C.R - 1300, 24, 1000); g.shakeAt(at, 1800); } if (!(this.did & 2) && u > this.wall - 420) { this.did |= 2; Ru.through(true); }
       if (Ru.host && u > 700 && u < this.wall + 2400) for (const E of g.enemies) { if (E.dead || E.remote || E.isBoss) continue; const [ex, ey] = Ru.loc(E.pos), hy = C.y + C.R - 2300 + u; if (Math.abs(ex) < 420 && ey < hy + 200 && ey > hy - 2600) Ru.smash(E, 14, V3(Math.sign(ex) || 1, 0.8, 0.4)); }
     }

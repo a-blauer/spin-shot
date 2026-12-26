@@ -1,0 +1,7 @@
+["~window.HB=()=>{g.hud.drawHelp=()=>{};g.hud.drawBanners=()=>{};P.health=P.maxHealth};HB();g.pickSpawn=()=>null;g.toSpawn=1e6;for(const E of g.enemies)E.remove=true;R.faceDown(false);R.gateUp(false);const w=R.worm;L(-300,7950,120,200,9900,700);for(let i=0;i<30;i++)S(2);return 1",
+"L(-300,7950,120,200,9900,700);S(1);g.render()",
+"~const w=R.worm;w.told(['up',-300,10400,2.75,1600]);while(w.t<1.78)S(1);return [!!w.B.rig,w.t]",
+"L(560,8650,120,190,9500,560);S(1);g.render()",
+"~const w=R.worm;while(w.t<1.9)S(1);return w.t","L(560,8650,120,250,9400,420);S(1);g.render()",
+"~for(let i=0;i<200;i++)S(2);const w=R.worm;w.told(['up',100,10500,3.14,1700]);while(w.t<1.32)S(1);return w.t","L(110,8900,120,105,10200,520);S(1);g.render()",
+"~const w=R.worm;while(w.t<1.42)S(1);return w.t","L(700,9100,120,205,10000,700);S(1);g.render()"]

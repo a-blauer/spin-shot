@@ -20,14 +20,24 @@ function byBone(D) {
 }
 const CACHE = new Map();
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
-export function loadRig(name) {
-  if (!CACHE.has(name)) CACHE.set(name, fetch('beh_' + name + '.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {
+// (NOTES 493) a body whose middle is the same over and over (the worm's rings: points.rep = [first bone, last bone, how long that stretch is], points.runs = which
+// corners are before it, in it and after it) may have that stretch laid end to end `times` over: longer, from the same file
+function longer(D, times) {
+  const { rep, runs } = D.points; if (times < 2 || !rep || !runs) return D; const [b0, b1, len] = rep, nb = b1 - b0 + 1, n = D.n, kind = new Uint8Array(n); for (const [a, b, k] of runs) kind.fill(k, a, b); const at = [new Int32Array(n)], src = [], cp = [];
+  for (let i = 0; i < n; i++) { at[0][i] = src.length; src.push(i); cp.push(kind[i] === 2 ? times - 1 : 0); } for (let c = 1; c < times; c++) { at[c] = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (kind[i] === 1) { at[c][i] = src.length; src.push(i); cp.push(c); } }
+  const m = src.length, mk = (A, k, f) => { if (!A) return A; const o = new A.constructor(m * k); for (let q = 0; q < m; q++) for (let j = 0; j < k; j++) o[q * k + j] = f ? f(A[src[q] * k + j], j, q) : A[src[q] * k + j]; return o; }, idx = [];
+  for (let t = 0; t < D.idx.length; t += 3) { const a = D.idx[t], b = D.idx[t + 1], c = D.idx[t + 2]; idx.push(a, b, c); if (kind[a] === 1) for (let q = 1; q < times; q++) idx.push(at[q][a], at[q][b], at[q][c]); }
+  const P = mk(D.P, 3, (v, j, q) => (j === 2 ? v - cp[q] * len : v)), bi = mk(D.bi, 4, (v, j, q) => (D.bw[src[q] * 4 + j] ? v + (cp[q] ? cp[q] * nb : 0) : 0)), bones = [...D.bones]; for (let i = 0; i < nb * (times - 1); i++) bones.push('s' + (bones.length - b0 + (b0 - D.bones.indexOf('s0'))));
+  return { ...D, n: m, P, N: mk(D.N, 3), C: mk(D.C, 3), tx: mk(D.tx, 4), bi, bw: mk(D.bw, 4), idx: new Uint32Array(idx), bones };
+}
+export function loadRig(file, times = 1) {
+  const name = times > 1 ? file + '|' + times : file; if (!CACHE.has(name)) CACHE.set(name, fetch('beh_' + file + '.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {
     const pos = new Int16Array(bytes(j.pos).buffer), nrm = new Int8Array(bytes(j.nrm).buffer), col = bytes(j.col), n = j.n;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
     const u = j.u || 1; for (let i = 0; i < n * 3; i++) { P[i] = pos[i] / u; N[i] = nrm[i] / 127; C[i] = col[i] / 255; }   // u: a small body is kept in fractions of a unit
     try { if (u === 1 && !j.tx) bakeAO(P, N, C); } catch (e) { /* as painted */ }   // (NOTES 487) a carved model (carve.py) brings its shade with it, and tx: the grain of each piece
-    return byBone({ name, bones: j.bones, n, P, N, C, tx: j.tx ? new Int16Array(bytes(j.tx).buffer) : null, bi: bytes(j.bi), bw: bytes(j.bw), idx: j.ix ? new Uint32Array(new Uint16Array(bytes(j.ix).buffer)) : new Uint32Array(bytes(j.idx).buffer), points: j.points || {} });
-  }).catch((e) => { console.warn('beh_' + name + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
+    return byBone(longer({ name: file, bones: j.bones, n, P, N, C, tx: j.tx ? new Int16Array(bytes(j.tx).buffer) : null, bi: bytes(j.bi), bw: bytes(j.bw), idx: j.ix ? new Uint32Array(new Uint16Array(bytes(j.ix).buffer)) : new Uint32Array(bytes(j.idx).buffer), points: j.points || {} }, times));
+  }).catch((e) => { console.warn('beh_' + file + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
   return CACHE.get(name);
 }
 
