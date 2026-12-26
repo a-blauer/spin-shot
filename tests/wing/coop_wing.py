@@ -68,24 +68,44 @@ window.SHOOT=()=>{const g=__dmh,P=g.player,R=g.descent.rule,M=R.mark&&R.mark();i
         for pg in (A,B): await pg.evaluate(H)
         async def two(n):
             for k in range(n): await A.evaluate('__sim(8)'); await B.evaluate('__sim(8)'); await B.wait_for_timeout(12)
-        L="""window.LS=()=>{const R=__dmh.descent.rule,g=__dmh,D=g.descent,r=(v)=>Math.round(v),c=(f)=>{let n=0,h=0;f.forEach((q,i)=>{if(q){n++;h=(h*31+i)%100003;}});return n+'#'+h;};return ['k'+R.k,'won '+!!R.won,'buds '+R.buds.map(K=>K.T.st+(K.gone?'g':'')).join(','),'doors '+R.doors.map(d=>d.t.toFixed(1)).join('/'),'gate '+R.gate.t.toFixed(1),'heap '+R.heap.t.toFixed(1),'cut '+c(R.sward.L.map(q=>q.cut<300)),'roof '+c(R.panes.L.filter(p=>p.kind==='roof').map(p=>p.st)),'toms '+c(R.toms.L.map(q=>q.t>=0)),'sun '+R.glass.sun,'lens '+[R.glass.live.toFixed(2),R.glass.k.toFixed(2),r(R.glass.to.x-R.A.c[0]),r(R.glass.to.z-R.A.c[1]),R.glass.mine].join(' '),'day '+R.day.toFixed(2),'robin '+R.seat,(D.cleared?'CLEARED':'')+' al'+g.aliveCount()+' p '+(R.panel()||{}).text].join(' | ');};"""
+        L="""window.KEY={fwd:0,j:false};{const P=__dmh.player,u=P.update;P.update=function(dt,In){const I=Object.create(In);I.fwd=KEY.fwd;I.right=0;Object.defineProperty(I,'jumpHeld',{get:()=>KEY.j});return u.call(P,dt,I);};}
+window.LS=()=>{const R=__dmh.descent.rule,g=__dmh,D=g.descent,P=g.player,r=(v)=>Math.round(v),T=R.A.terrain;return ['k'+R.k,'won '+!!R.won,'buds '+R.buds.map(K=>K.T.st+(K.gone?'g':'')).join(','),'clock '+R.clock().toFixed(2),'whirls '+R.whirls.L.map(w=>w.k>0.5?r((w.x-R.A.c[0])/10)+','+r((w.z-R.A.c[1])/10):'-').join(' '),'paras '+R.paras.L.size+'/'+g.enemies.filter(E=>!E.dead&&(E.par||E.hung)).length,'gust '+R.gustT.toFixed(1),'rip '+R.wing.rip.map(v=>v.toFixed(1)).join('/'),'wing '+R.wing.t.toFixed(1),'slabs '+R.cur.map(c=>c.S.on?1:0).join(''),'me h'+r(P.pos.y-T.H(P.pos.x,P.pos.z))+(R.air.on?' GLIDE':'')+(R.air.up?' UP':''),'others '+[...R.air.them.values()].map(q=>q.k.toFixed(1)).join(','),(D.cleared?'CLEARED':'')+' al'+g.aliveCount()+' p '+(R.panel()||{}).text+(D.beats.on?' PIECE':'')].join(' | ');};"""
         for pg in (A,B): await pg.evaluate(L+';1')
         J="const g=__dmh,R=g.descent.rule,D=g.descent,P=g.player,V=__THREE.Vector3;"
         async def show(t): print(t,'\n   host ',(await A.evaluate('LS()')),'\n   guest',(await B.evaluate('LS()')),flush=True)
         async def at(x,y,dx=150):
             for i,pg in enumerate((A,B)): await pg.evaluate("()=>{%sconst w=R.w(%f,%f,95);P.pos.copy(w);P.vel.set(0,0,0);P.health=P.maxHealth;}"%(J,x+i*dx,y))
-        SHOOT="()=>{%sconst e=P.eye();for(let i=0;i<14;i++){const t=R.w(%f+i*90,%f,120).sub(e).normalize();R.shot(e,t,3000,10);}return R.sward.busy.size;}"
-        await at(-250,-5650); await two(20); await show('start')
-        print('guest mows', await B.evaluate(SHOOT%(J,-2300,-6600))); await two(8); await show('mown by the guest'); print('host mows', await A.evaluate(SHOOT%(J,1500,-7300))); await two(8); await show('mown by the host')
-        await A.evaluate("()=>{%sR.set(R.buds[0].T,0);}"%J); await two(6); await A.evaluate("()=>{%sR.set(R.buds[0].T,1,[0,0]);}"%J); await two(20); await show('first door')
-        await at(0,-1500); await two(10)
-        print('guest shoots the roof', await B.evaluate("()=>{%slet n=0;for(const p of R.panes.L){if(p.kind!=='roof'||p.st||n>4)continue;n++;const e=R.w(p.x*0.5,p.y,160),d=p.mid.clone().sub(e).normalize();R.shot(e,d,6000,10);}return n;}"%J)); await two(14); await show('panes')
-        print('guest shoots tomatoes', await B.evaluate("()=>{%slet n=0;for(const q of R.toms.L){if(q.t>=0||n>3)continue;n++;const c=q.G.position.clone(),e=c.clone().add(new V(q.x>0?-700:700,-300,0)),d=c.sub(e).normalize();R.shot(e,d,3000,1e6);}return n;}"%J)); await two(14); await show('tomatoes')
-        await A.evaluate("()=>{%sR.set(R.buds[1].T,0);}"%J); await two(6); await A.evaluate("()=>{%sR.set(R.buds[1].T,1,[0,0]);}"%J); await two(20); await show('second door')
-        await A.evaluate("()=>{%sR.glass.sunT=0.01;R.glass.sun=0;}"%J); await two(6); await A.evaluate("()=>{%sR.glass.sunT=99;}"%J)
-        await A.evaluate("()=>{%sP.pos.copy(R.w(1500,3400,95));}"%J); print('guest on the step', await B.evaluate("()=>{%sP.pos.copy(R.w(0,3620,127));P.vel.set(0,0,0);P.yaw=Math.PI;P.pitch=-0.1;const c=g.camera;window.__cam=()=>{c.position.copy(P.eye());c.lookAt(R.w(300,5200,60));c.updateMatrixWorld();};__cam();return 1;}"%J))
-        for q in range(6): await B.evaluate("()=>{__cam();}"); await two(2)
-        await show('the lens')
-        await A.evaluate("()=>{%sfor(const E of g.enemies)if(!E.dead)E.dead=E.remove=true;R.startPiece=()=>{};D.beats.tick=()=>{};g.toSpawn=g.spawned=g.hordeK=1;D.beats.on=true;R.set(R.buds[2].T,0);}"%J); await two(8); await show('last knot open'); await A.evaluate("()=>{%sR.set(R.buds[2].T,1,[0,0]);}"%J); await two(20); await show('the heap burns'); await two(40); await show('the gate'); await two(20); await show('the end')
-        print('\n'.join([l for l in logs if '404' not in l][:10])); await b.close()
+        await at(-300,-5600); await two(40); await show('start')
+        # the guest under a whirlwind
+        await B.evaluate("()=>{%sconst w=R.whirls.L[0];P.pos.set(w.x+40,w.y+260,w.z);P.vel.set(0,60,0);KEY.j=true;return 1;}"%J); await two(5); await show('guest in a whirlwind'); await two(7); await show('and on')
+        await B.evaluate("()=>{KEY.fwd=1;}"); await two(10); await show('guest glides'); await two(30); await B.evaluate("()=>{KEY.fwd=0;KEY.j=false;}")
+        # the guest shoots a parasol
+        for n in range(3):
+            r=await B.evaluate("()=>{%sconst b=[...R.paras.L.entries()].filter(([E])=>!E.dead)[0];if(!b)return 'none';const E=b[0],p=b[1].p.clone();p.y+=190;const from=p.clone().add(new V(600,-200,0)),d=p.clone().sub(from).normalize();const h=R.paras.hit(from,d,2000);R.shot(from,d,2000,10);return [E.id,!!h,h&&h.id===E.id,!!E.hung];}"%J)
+            await two(2); q=await A.evaluate("(id)=>{%sconst E=g.enemies.find(e=>e.id===id);return E?[!!E.par,E.grounded,Math.round(E.health/E.maxHealth*100),E.dead]:'gone';}"%J, r[0] if isinstance(r,list) else -1); print('guest shot a parasol',r,'host says',q,flush=True); await two(6)
+        # the guest shoots the first knot
+        await A.evaluate("()=>{%sg.hordeK=Math.max(g.hordeK||0,Math.ceil(g.toSpawn*0.35));}"%J); await two(12); await show('first knot open')
+        for i in range(8):
+            r=await B.evaluate("()=>{%sconst K=R.buds.find(K=>K.lit&&K.T.st===0);if(!K)return 0;const q=K.T.pos,from=q.clone().add(new V(-500,-150,-900)),d=q.clone().sub(from).normalize();R.shot(from,d,3000,1e9);return 1;}"%J); await two(5)
+            if (await A.evaluate('__dmh.descent.rule.k'))>0: break
+        await show('guest shot at the knot %d times'%(i+1)); await two(24); await show('three seconds on')
+        await A.evaluate("()=>{%sg.hordeK=Math.max(g.hordeK||0,Math.ceil(g.toSpawn*0.68));}"%J); await at(900,900); await two(12)
+        for i in range(8):
+            r=await A.evaluate("()=>{%sconst K=R.buds.find(K=>K.lit&&K.T.st===0);if(!K)return 0;const q=K.T.pos,from=q.clone().add(new V(-500,-150,-900)),d=q.clone().sub(from).normalize();R.shot(from,d,3000,1e9);return 1;}"%J); await two(5)
+            if (await A.evaluate('__dmh.descent.rule.k'))>1: break
+        await show('second, by the host'); await at(-1600,6300); await two(20); await show('in the last part')
+        await A.evaluate("()=>{%sg.hordeK=Math.max(g.hordeK||0,Math.ceil(g.toSpawn*0.8));g.spawned=Math.max(g.spawned,Math.ceil(g.toSpawn*0.82));}"%J)
+        for i in range(10):
+            await two(16); a=await A.evaluate("()=>[__dmh.descent.beats.on?1:0,+__dmh.descent.rule.gustT.toFixed(1)]"); 
+            if a[0]: break
+        await show('set piece %s'%i)
+        for i in range(8): await two(6); await show('  piece %d'%i)
+        await A.evaluate("()=>{%sg.hordeK=g.toSpawn;for(const E of g.enemies)if(!E.dead)E.takeHit(1e9,E.pos,new V(0,0,1),false);}"%J); await two(170); await show('piece over?')
+        for i in range(12):
+            r=await B.evaluate("()=>{%sconst K=R.buds.find(K=>K.lit&&K.T.st===0);if(!K)return 0;const q=K.T.pos,from=q.clone().add(new V(200,-150,-1100)),d=q.clone().sub(from).normalize();R.shot(from,d,3000,1e9);return 1;}"%J); await two(6)
+            if await A.evaluate('!!__dmh.descent.rule.won'): break
+        await show('claw shot by the guest %d'%i); await two(60); await show('wing up'); 
+        await A.evaluate("()=>{%sfor(const E of g.enemies)if(!E.dead)E.takeHit(1e9,E.pos,new V(0,0,1),false);}"%J); await two(60); await show('cleared?')
+        print('LOGS',[l[:400] for l in logs if 'ERR_' not in l and '404' not in l and 'toNonIndexed' not in l][:12],flush=True)
+        await b.close()
 asyncio.run(main())

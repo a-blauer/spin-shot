@@ -635,6 +635,7 @@ export class Player {
     if (!this.grounded || this.launchedT > 0) this.vel.y -= 980 * this.gravityScale * dt;
     else this.vel.y = Math.min(this.vel.y, -40);
     if (this.spells && this.spells.lift) { const L = this.spells.lift; this.vel.y = (L.y - this.pos.y) * 5 + Math.sin(this.game.time * 3) * 18; this.grounded = false; }   // Wild Magic: held up in the air
+    if (G.air) G.air(this, dt);   // (NOTES 509) a wing of your own (gale.js)
     // Buzzard Feather: hold jump on the way down to spread your coat and glide
     this.gliding = !!(this.S.Glide && !this.grounded && this.input && this.input.jumpHeld && this.vel.y < -240 && this.dashT <= 0 && !this.grappling && !this.wallRunning && this.timeSinceJump > 0.25);
     if (this.gliding) {

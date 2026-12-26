@@ -16,7 +16,7 @@ import { buildWood } from './ch2_wood.js';
 import { buildReed } from './ch2_reed.js';
 import { buildTrain } from './ch3_train.js';
 import { buildCopper } from './ch4_mine.js';
-import { buildPlot, plotAir } from './ch5_garden.js';
+import { buildWing, wingAir } from './ch5_wing.js';
 import { buildGate } from './ch1_gate.js';
 import { buildHalt } from './ch3_halt.js';
 import { buildGlimmer } from './ch4_glim.js';
@@ -59,9 +59,9 @@ export const DEST_DEFS = [
     air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
   { key: 'reed', horde: 1.25, region: 1, name: 'Drowned Reedwick', hx: 5100, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
     air: { own: true, dusk: 1, sky: 0x5a5488, fog: 0xf0a068, fogStart: 2300, fogDensity: 0.000055, fogMax: 0.76, sun: [-0.8, 0.52, 0.26], lit: [1.22, 0.96, 0.7, 1.04], shadow: [0.34, 0.4, 0.56, 0.86], sprite: [1.04, 0.96, 0.88] } },
-  // (NOTES 506) Chapter 5: the Big Folk's garden and house. A white morning in long grass, that clears as the horde goes down (rules_garden.js)
-  { key: 'sporefall', horde: 1, region: 4, strain: 5, name: 'The Bottom of the Garden', hx: 5700, hy: 12400, H: 9000, flip: 1, bed: 'S_AmbGarden', build: buildPlot, ambient: plotAir,
-    air: { own: true, creep: 0.22, sky: 0xd8dfd6, fog: 0xd0dad2, fogStart: 700, fogDensity: 0.00030, fogMax: 0.93, sun: [-0.46, -0.62, 0.64], lit: [0.97, 1.0, 0.99, 1.03], shadow: [0.62, 0.69, 0.71, 0.89], sprite: [0.98, 1.0, 1.0], shade: [0.22, 0.30, 0.30, 0.3, 1.22] } },
+  // (NOTES 509) Chapter 5, the dead dragon: a valley of windmills under her wing. Grey morning outside, green and amber beneath it (rules_wing.js env.mood), clear day when it gets up
+  { key: 'sporefall', horde: 1, region: 4, strain: 5, name: 'Under the Wing', hx: 5400, hy: 12200, H: 3600, flip: 1, bed: 'S_AmbWing', build: buildWing, ambient: wingAir,
+    air: { own: true, creep: 0.10, sky: 0x8fc0de, fog: 0xd2dfdc, fogStart: 4200, fogDensity: 0.00004, fogMax: 0.62, sun: [-0.52, 0.34, 0.78], lit: [1.10, 1.06, 0.94, 1.03], shadow: [0.50, 0.58, 0.68, 0.88], sprite: [1.0, 1.0, 0.98], shade: [0.20, 0.28, 0.30, 0.3, 1.2] } },
   // (NOTES 473) the gnomes' town in the Big Folk's station: late sun through a glass roof, dusk in the booking hall (rules_halt.js)
   { key: 'market', horde: 1.25, region: 2, name: 'Hatbox Halt', hx: 5200, hy: 11600, H: 4600, flip: 1, bed: 'S_AmbHalt', build: buildHalt, boss: 'The Lamplighter',
     air: { own: true, sky: 0xd8a868, fog: 0xe0b484, fogStart: 5200, fogDensity: 0.000022, fogMax: 0.62, sun: [-0.62, -0.32, 0.56], lit: [1.08, 0.95, 0.8, 1.03], shadow: [0.48, 0.43, 0.54, 0.86], sprite: [1.04, 0.97, 0.89] } },

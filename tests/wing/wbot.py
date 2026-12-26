@@ -1,0 +1,33 @@
+# under the wing, played by a bot: wbot.py KEY rate use(0/1) [DIST]; env TMAX. use 1: every so often it goes into a whirlwind, is carried up and glides back to where it is wanted
+import asyncio, sys, json, os, http.server, threading, functools
+from playwright.async_api import async_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+DIST = sys.argv[4] if len(sys.argv) > 4 else '/tmp/w22/dist'
+JS = """async([key,rate,use,TM])=>{window.__dmhHold=true;__metaOff();const g=__dmh,D=g.descent,P=g.player,V=__THREE.Vector3;g.godMode=true;D.setLevel(__levels().find(q=>q.key===key).n);D.enter(1);g.tip=()=>{};const R=D.rule,A=D.A(),T=A.terrain;let acc=0,t=0,off=0,under=0,stuck=0,n=0,far=0,ms=0,fr=0,worst=0;const log=[],hist=new Map();let k=R.k,on=false;const own={lost:[],air:{n:0,up:0,max:0,ceil:0,glide:0},thrown:0,byWind:0,pars:0,popped:0,long:0,pl:[],gust:0,flung:0};window.OWN=own;const KEY={fwd:0,right:0,j:false,p:false};{const u=P.update;P.update=function(dt,In){const I=Object.create(In);I.fwd=KEY.fwd;I.right=KEY.right;Object.defineProperty(I,'jumpHeld',{get:()=>KEY.j});Object.defineProperty(I,'jumpPressed',{get:()=>{const v=KEY.p;KEY.p=false;return v;}});return u.call(P,dt,I);};}
+ const W=R.whirls,X=R.paras;{const d=W.drop.bind(W);W.drop=(E,q,v)=>{if(q===0.30)own.thrown++;else if(q===0.14)own.flung++;return d(E,q,v);};const l=W.land.bind(W);W.land=(E,q)=>{const a=E.dead;l(E,q);if(!a&&E.dead)own.byWind++;};const tk=X.take.bind(X);X.take=(E,...a)=>{own.pars++;return tk(E,...a);};const pp=X.pop.bind(X);X.pop=(E)=>{if(E.par)own.popped++;return pp(E);};}
+ const rd=P.receiveDamage.bind(P);P.receiveDamage=(a,...r)=>{const w=String(r[5]||(r[0]&&r[0].label)||(r[0]&&r[0].name)||'?');(own.dmg=own.dmg||{})[w]=(own.dmg[w]||0)+Math.round(a);return rd(a,...r);};for(const nm of ['recycle','enemyEscaped']){const f=g[nm].bind(g);g[nm]=(E,...a)=>{const r=f(E,...a);own.lost.push([nm,E.ai,t]);return r;};}
+ let fly=0,cd=6;
+ for(;t<TM&&!D.cleared;){for(let s=0;s<2;s++){const t0=performance.now();
+   if(use&&!fly&&(cd-=0.25)<=0&&!R.won){const w=W.L.filter(w=>w.k>0.9&&w.part===R.k&&R.place({x:w.x,y:0,z:w.z})===R.k).sort((a,b)=>Math.hypot(a.x-P.pos.x,a.z-P.pos.z)-Math.hypot(b.x-P.pos.x,b.z-P.pos.z))[0];if(w){P.pos.set(w.x+60,w.y+96,w.z);P.vel.set(0,0,0);fly=0.01;KEY.p=true;KEY.j=true;own.air.n++;}else cd=3;}
+   if(fly){fly+=0.25;const m=R.bot();P.yaw=Math.atan2(-(m.x-P.pos.x),-(m.z-P.pos.z));KEY.fwd=R.air.up&&fly<2.2?0:1;KEY.j=!(R.air.up)||true;if(R.air.up)own.air.up+=0.25;if(R.air.on)own.air.glide+=0.25;const h=P.pos.y-T.H(P.pos.x,P.pos.z);own.air.max=Math.max(own.air.max,Math.round(h));if(fly>1&&P.grounded||fly>16){fly=0;cd=9;KEY.fwd=0;KEY.j=false;}}
+   __sim(15,{});const q=performance.now()-t0;ms+=q;worst=Math.max(worst,q/15);fr+=15;}
+  t+=0.5;acc+=rate*0.5;const L=g.enemies.filter(E=>!E.dead&&!E.burrowed&&!(E.emerge>0.3)).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos));
+  for(const E of L){if(E.ai==='Flyer'||E.isBoss)continue;if(E.par&&E.par.t>14)own.long++;if(E.par||E.wh||!E.grounded)continue;n++;const h=T.H(E.pos.x,E.pos.z),d=E.pos.y-E.half-h;if(d<-30){under++;(own.u=own.u||[]).length<9&&own.u.push([Math.round(E.pos.x-A.c[0]),Math.round(E.pos.z-A.c[1]),Math.round(d),t,E.ai]);}if(E.grounded&&d>60){off++;const kk=Math.round((E.pos.x-A.c[0])/200)+','+Math.round((E.pos.z-A.c[1])/200)+','+Math.round(d/50);(own.off=own.off||{})[kk]=((own.off||{})[kk]||0)+1;}const p=hist.get(E);if(p&&E.pos.distanceTo(P.pos)>700&&p.distanceTo(E.pos)<12&&E.moveDir.lengthSq()>0){stuck++;(own.s=own.s||[]).push([Math.round(E.pos.x-A.c[0]),Math.round(E.pos.z-A.c[1]),E.ai,E.state||'',Math.round(E.pos.distanceTo(P.pos)),t]);}hist.set(E,E.pos.clone());if(E.pos.distanceTo(P.pos)>5200)far++;}
+  own.al=(own.al||0)+g.aliveCount();own.an=(own.an||0)+1;const st=(own.st=own.st||{})[R.k]=(own.st||{})[R.k]||[0,0,0,0];st[0]++;st[1]+=g.aliveCount();st[2]+=L.filter(E=>E.pos.distanceTo(P.pos)<1500).length;st[3]+=L.filter(E=>E.par).length;
+  if(!fly){const m=R.bot?R.bot():P.pos;for(let q=0;q<12;q++){const a=q*2.4+t*0.3,x=m.x+Math.cos(a)*(420+q*30),z=m.z+Math.sin(a)*(420+q*30),c=g.cellOf(x,z);if(g.navFree(c[0],c[1])&&g.navDist[c[1]*g.navW+c[0]]<1e8){P.pos.set(x,g.zoneZ(x,z)+95,z);P.vel.set(0,0,0);break;}}}
+  while(acc>=1&&L.length){acc-=1;const E=L.shift();if(E.dead)continue;if(E.par&&Math.random()<0.4)X.pop(E);else E.takeHit(1e9,P.pos,new V(0,0,1),false);} acc=Math.min(acc,3);
+  for(const K of R.buds||[])if(K.lit){if(!K.__l){K.__l=t;log.push([t,'knot '+K.i+' open',g.killed+'/'+g.toSpawn]);}else if(t-K.__l>2.5)R.set(K.T,1,[0,0]);}
+  if(R.k!==k){k=R.k;log.push([t,'stage '+k,g.killed+'/'+g.toSpawn]);} if(D.beats&&D.beats.on!==on){on=D.beats.on;log.push([t,on?'piece':'piece over',g.killed+'/'+g.toSpawn]);} if(R.won&&!own.w){own.w=1;log.push([t,'won',g.killed+'/'+g.toSpawn]);}
+  own.maxA=Math.max(own.maxA||0,g.aliveCount());}
+ const s={};for(const q of own.s||[]){const kk=Math.round(q[0]/200)*200+','+Math.round(q[1]/200)*200+' '+q[2];s[kk]=(s[kk]||0)+1;}
+ return {key,rate,use,time:t,cleared:D.cleared,killed:g.killed,toSpawn:g.toSpawn,spawned:g.spawned,log,perStepMs:+(ms/fr).toFixed(2),worstMs:+worst.toFixed(1),alive:+(own.al/own.an).toFixed(1),maxAlive:own.maxA,stages:Object.fromEntries(Object.entries(own.st).map(([k,v])=>[k,[v[0]/2,+(v[1]/v[0]).toFixed(1),+(v[2]/v[0]).toFixed(1),+(v[3]/v[0]).toFixed(1)]])),n,off,under,stuck,far,u:own.u,offAt:own.off,stuckAt:Object.entries(s).sort((a,b)=>b[1]-a[1]).slice(0,8),air:own.air,parasols:own.pars,popped:own.popped,long:own.long,thrown:own.thrown,flung:own.flung,byWind:own.byWind,lost:own.lost.length,dmg:Object.fromEntries(Object.entries(own.dmg||{}).sort((a,b)=>b[1]-a[1]).slice(0,8))};}"""
+async def main():
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=DIST)); threading.Thread(target=s.serve_forever, daemon=True).start()
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        pg = await b.new_page(viewport={'width': 160, 'height': 90}); pg.set_default_timeout(1200000); pg.on('pageerror', lambda e: print('[pageerror]', str(e)[:300], flush=True))
+        await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__Meta', timeout=60000)
+        print(json.dumps(await pg.evaluate(JS, [sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), float(os.environ.get('TMAX', '600'))])), flush=True); await b.close()
+    s.shutdown()
+asyncio.run(main())
