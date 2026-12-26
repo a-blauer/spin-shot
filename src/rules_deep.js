@@ -8,30 +8,6 @@ import { G as UNI } from './render.js';
 import { DATA } from './data.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-// ================================================================== The Old Hold: gates
-const GATES = [[-2200, -2150, 1], [-2200, 350, 1], [-2200, 2350, 1], [2200, -2150, -1], [2200, 350, -1], [2200, 2350, -1]], GW = 800, GH = 700;   // in the great hall's side walls; the last: which way the hall lies
-const grate = () => ['rlgrate', shape((G) => { const I = [0x4a4e58, 0x3e424c, 0x565a64]; for (let y = -GW / 2 + 40; y <= GW / 2 - 40; y += 80) { G.box(0, y, GH / 2, 9, 9, GH / 2, I[0]); G.lathe([[13, 0], [0, -26]], I[2], 4, [0, y, 4]); } for (let z = 70; z < GH; z += 105) G.box(0, 0, z, 7, GW / 2, 9, I[1]); for (const s of [-1, 1]) G.box(0, s * (GW / 2 - 8), GH / 2, 16, 14, GH / 2, I[1]); G.box(0, 0, GH - 14, 18, GW / 2, 16, I[1]); for (let y = -GW / 2 + 40; y <= GW / 2 - 40; y += 80) for (let z = 70; z < GH; z += 105) G.blob(0, y, z, 13, 13, 13, I[2], { nu: 6, nv: 4 }); })];
-const dent = () => ['rldent', shape((G) => { G.lathe([[0, 0], [44, 0]], 0xffc060, 16); G.lathe([[60, 0], [72, 0]], 0xffc060, 20, [0, 0, 0], [1, 1], true); G.place(0, { pitch: 90, z: 260, x: 14 }); })];
-class Gates extends LevelRule {
-  build() { this.off = []; this.eyes = []; for (const [x, y, s] of GATES) { const T = this.target({ x, y, r: 0, h: GH, hp: 7, col: [1, 0.8, 0.4] }); T.s = s; T.G = this.group(x, y, 0, s > 0 ? 0 : 180); this.put(grate(), 0, 0, 0, 0, 1, { parent: T.G }); T.lit = this.put(dent(), 0, 0, 0, 0, 1, { parent: T.G, glow: 0.7 }); this.shut(T); T.bang = 1 + T.i; } }
-  shut(T) { T.un = this.block(T.x, T.y, 24, GW / 2, GH); this.off.push(() => T.un && T.un()); T.fall = 0; T.G.visible = true; }
-  shot(from, dir, maxT, dmg = 0) { let best = null, bt = maxT + 40; for (const T of this.T) { if (T.st || Math.abs(dir.x) < 1e-4) continue; const t = (T.pos.x - from.x) / dir.x; if (t < 0 || t > bt) continue; const z = from.z + dir.z * t - T.pos.z, y = from.y + dir.y * t; if (Math.abs(z) < GW / 2 && y > -20 && y < GH + 20) { best = T; bt = t; } } if (best) this.took(best, 1, dir, from.clone().addScaledVector(dir, bt - 6), dmg); return best; }
-  blast(at, r) { for (const T of this.T) if (!T.st && Math.abs(T.pos.x - at.x) < r && Math.abs(T.pos.z - at.z) < r + GW / 2) this.took(T, 5, V3(Math.sign(T.pos.x - at.x) || 1, 0, 0), V3(T.pos.x, at.y, Math.max(T.pos.z - GW / 2, Math.min(T.pos.z + GW / 2, at.z))), 0); }
-  struck(T, dir, at) { super.struck(T, dir, at); this.loud('S_HitWall', at, 0.7, 0.8); }
-  // ---- (NOTES 413) the set piece: every hall empties at once, and again
-  cxDur() { return 22; }
-  cxTick(t) { if (t < 14 && this.every('gate', 1.15)) { const C = this.cx, T = this.T[(C.g = (C.g || 0) + 1) % this.T.length]; if (T.st === 0) this.broke(T, V3(T.s, 0, 0)); else this.outOf(T, this.auto(26), true); } }
-  broke(T, dir) { this.set(T, 1, dir.x < 0 ? -1 : 1); this.score(1); this.outOf(T, this.size(30), !!this.cx); }
-  outOf(T, n, piece) { let i = 0; if (piece && T.st === 1) this.cue('roar', T.i); this[piece ? 'flood' : 'burst'](n, T.pos.clone().setY(40), { rate: 40, emerge: 0.01, where: () => { const k = i++, p = this.w(T.x - T.s * (170 + (k % 5) * 120), T.y + ((k * 0.618) % 1 - 0.5) * GW * 0.85, 10); return this.D.openAt(p.x, p.z) ? p : this.g.findFreeLocationNear(this.w(T.x - T.s * 420, T.y, 0), 0, 380); }, each: (E) => { E.frenzyT = 7; E.launch(V3(T.s * rnd(300, 620), rnd(60, 220), rnd(-80, 80))); } }); }
-  cued(kind, i) { const T = this.T[i | 0]; if (kind !== 'roar' || !T) return; this.loud('S_BossRoar', T.pos, 0.6, 1.3); this.g.fx.dust(T.pos.clone().setY(30), [0.5, 0.48, 0.44], 260); this.g.shakeAt(T.pos, 600); }
-  run() { if (this.cx) return; for (const T of this.T) if (T.st === 1 && this.t - T.at > 30 && !this.near(T.pos, 620) && !this.g.enemies.some((E) => !E.dead && Math.abs(E.pos.x - T.pos.x) < 170 && Math.abs(E.pos.z - T.pos.z) < GW / 2 + 60)) this.set(T, 0); }
-  changed(T, old, a, live) { if (T.st === 1) { T.un && T.un(); T.un = null; T.lit.visible = false; T.dir = a || 1; T.fv = 0.5; if (live) { const p = T.pos.clone().setY(200); this.g.fx.explosion(p, 420, [1, 0.75, 0.4], true); this.chips(p, 16, [[0.3, 0.32, 0.36], [0.45, 0.42, 0.4]], 640, 30); this.loud('S_Explosion', p, 1.3, 0.7); this.loud('S_Chain', p, 1.2, 0.6); this.loud('S_BossRoar', p, 0.6, 1.4); this.g.shakeAt(p, 900); } } if (T.st === 0) { T.lit.visible = true; this.shut(T); T.drop = GH; if (live) this.loud('S_Chain', T.pos, 1.1, 0.7); } }
-  frame(dt) { const g = this.g; for (const T of this.T) { const gx = T.G;
-      if (T.st) { T.fv += dt * 5; T.fall = Math.min(Math.PI / 2 - 0.03, T.fall + T.fv * dt); gx.rotation.set(0, T.s > 0 ? 0 : Math.PI, -T.fall * (T.s > 0 ? 1 : 1)); const o = this.t - T.at; gx.position.y = o > 5 ? -(o - 5) * 20 : 0; if (o > 8) gx.visible = false; continue; }
-      T.drop = Math.max(0, (T.drop || 0) - dt * 1500); T.bang -= dt; if (T.bang <= 0) { T.bang = rnd(1.1, 2.6); T.jolt = Math.max(T.jolt || 0, 0.8); if (this.near(T.pos, 2200)) { this.loud('S_HitWall', T.pos, 0.6, 0.5); this.loud(Math.random() < 0.5 ? 'S_Snarl' : 'S_Groan0', T.pos, 0.6, 0.8); g.fx.dust(T.pos.clone().setY(12), [0.5, 0.48, 0.44], 60); } }
-      gx.rotation.set(0, T.s > 0 ? 0 : Math.PI, (T.jolt || 0) * 0.022 * Math.sin(this.t * 60)); gx.position.y = T.drop; T.lit.material.uniforms.uGlow.value = 0.5 + 0.35 * Math.sin(this.t * 3 + T.i) + (T.jolt || 0) * 0.5;
-      if ((T.ey = (T.ey || 0) - dt) <= 0) { T.ey = 0.16; if (this.near(T.pos, 2600)) { const y = rnd(-GW / 2 + 60, GW / 2 - 60), z = rnd(90, 210), x = T.x - T.s * rnd(70, 240); for (const e of [-9, 9]) g.fx.add({ pos: this.w(x, T.y + y + e, z), vel: V3(0, 0, 0), life: 0.9, size0: 9, size1: 9, c0: [1, 0.25, 0.12, 1], fadeIn: 0.2, fadeOut: 0.3, glow: 1.4, tex: 'FX_Disc' }); } } } }
-}
 
 // ================================================================== The Catacombs: the dead get up
 const GHOST = [0.62, 0.72, 1.3];
@@ -132,7 +108,6 @@ class Mourners extends LevelRule {
 }
 
 addRules({
-  hold: { rule: Gates, name: 'Packed halls', line: 'The side halls are full of them. Shoot a gate down.', goal: [5, 'Break down the gates'], piece: ['The halls empty', 'They come out of every gate at once.'] },
   cata: { rule: Risers, name: 'The risen', line: 'Everything you kill gets back up once.', goal: [120, 'Put the risen back to rest', 1], piece: ['The long procession', 'They get up in a ring all round you.'] },
   sporefall: { rule: Bursters, name: 'Bursting', line: 'Everything you kill bursts into smaller ones.', goal: [200, 'Pop the small ones', 1], piece: ['Giant puffballs', 'Shoot them down over the crowd, before they land.'] },
   abbey: { rule: Fires, name: 'The closing fire', line: 'A ring of fire closes in. Stay inside it.', goal: [120, 'Kill inside the ring of fire', 1], piece: ['The walking fire', 'The ring moves. Go with it.'] },

@@ -40,6 +40,9 @@ export function loadRig(file, times = 1) {
   }).catch((e) => { console.warn('beh_' + file + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
   return CACHE.get(name);
 }
+// (NOTES 501) what a level is made of or fought with, fetched while it is still being picked, one after the other, so that it stands there when you come in
+const AHEAD = { wood: ['old', 'birch', 'willow'], court: ['keep'], reed: ['pike', 'toad'], oak: ['stag', 'hart'], crown: ['bloom', 'wither', 'twins', 'hart'], mine: ['worm'], caves: ['worm'], hold: ['post', 'elder0', 'elder1', 'man', 'manroots', 'coin', 'hare', 'spout', 'king', 'player', 'playerroots', 'tomb'], cistern: ['bell'], pit: ['mold'] };
+export function fetchAhead(key) { const L = AHEAD[key]; if (!L) return; delete AHEAD[key]; (async () => { for (const n of L) { await loadRig(n); await new Promise((r) => setTimeout(r, 40)); } })(); }
 
 export class Rigged {
   constructor(D) {

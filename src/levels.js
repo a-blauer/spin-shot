@@ -24,7 +24,7 @@ export const LEVEL_LINE = {
   iron: 'The shed where the engines were made. Something is building one again.',
   mine: 'The gnomes’ copper mine, three places deep. The lamps are lit and the kegs are full, but something is coming up from the bottom.',
   caves: 'Crystals as big as houses, set up long ago to carry daylight down under the hill. Something has been eating its way through them.',
-  hold: 'The old gnome hall under the hill, its banners still hanging.',
+  hold: 'Two stone kings sit at a board under the hill. The Blight has one of them and has tied the other’s hand, so his men are yours to move.',
   cata: 'Where Thimblewick buries its own. The statues watch the door.',
   sporefall: 'Dead pines in a grey haze of spores.',
   abbey: 'A ruined abbey behind a rusted portcullis.',

@@ -9,7 +9,8 @@ PACKS = {
              'BigClang Chuff EngineWake GrabHit HookGo RivetPuff PailTip PaintSplat Squelch BellowsDie ChainSnap Belt PressHiss IronRiver Tap LampStep Snuff Brake ChainUp Clank CraneRun Fuse GafferDown GafferRoar Gas GlassSmash '
              'HitWood Hooter IronHiss IronPour LampRoar PressHit Steam Whistle',
     'hill': 'Handle Spark KegRoll Knock PowderBoom Crumble CageBell Winder CageGate CageSnap CageCrash DoorUp WormRumble WormDig WormRoar WormDive '
-            'GemWake GemFull GemRound GemRing GemBreak GemBurst GemGrow GemSink RootLetGo WormHiss WormHeave WormSpit WormCoil WormGulp WormSnap WormSlide',
+            'GemWake GemFull GemRound GemRing GemBreak GemBurst GemGrow GemSink RootLetGo WormHiss WormHeave WormSpit WormCoil WormGulp WormSnap WormSlide '
+            'ManGo ManStop ManAim ManHit ManCrush ManLift HareGo HareLand KingMove Coins CoinRoll DoorsDown WoodDrop TombDoor FireCrackle',
     'hive': 'BoilerFall BrainGrow Brakes DeadHorn DeckTurn Grind IronStep MindRoar NerveHit NerveUp RodsUp SignalArm Tramp WheelRun',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []

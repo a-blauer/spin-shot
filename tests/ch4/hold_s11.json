@@ -1,0 +1,1 @@
+["~NOE(); R.spawnAt=()=>null;R.burst=()=>0; VM(false); S(60); R.cue('cap'); S(300); R.cue('coin'); S(260);for(const E of g.enemies)E.dead=E.remove=true;S(3);R.cue('end');S(700);","L(0,14100,190,0,15900,0);S(3);","L(0,15400,190,0,16400,-300);S(3);"]

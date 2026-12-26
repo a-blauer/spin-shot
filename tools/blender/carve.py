@@ -24,7 +24,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-BARK, ROOT, MOSS, FUR, BONE, WOOD, BIRCH, HORN, PLAIN, LEAF, HIDE, CUT, SKIN, SCALE, PETAL = range(1, 16)      # what a piece is made of (render.js, LX_CARVE)
+BARK, ROOT, MOSS, FUR, BONE, WOOD, BIRCH, HORN, PLAIN, LEAF, HIDE, CUT, SKIN, SCALE, PETAL, STONE, BRASS = range(1, 18)      # what a piece is made of (render.js, LX_CARVE)
 TAU = math.tau
 HAIR = lambda t: (0.66 + 0.34 * min(1.0, t / 0.22)) * max(0.0, 1 - max(0.0, (t - 0.22) / 0.78)) ** 0.8        # how wide a lock of hair is along it: soon at its widest, then a long point
 

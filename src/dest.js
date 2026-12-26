@@ -24,7 +24,7 @@ import { buildAbbey, abbeyAir } from './dest_abbey.js';
 import { buildWards } from './ch1_wards.js';
 import { buildBough, boughAir } from './ch2_bough.js';
 import { buildBrew } from './ch3_brew.js';
-import { buildHold, holdAir } from './dest_hold.js';
+import { buildHold } from './ch4_hold.js';
 import { buildGarden, gardenAir } from './dest_garden.js';
 import { buildKeep } from './ch1_keep.js';
 import { buildOak, oakAir } from './ch2_oak.js';
@@ -76,8 +76,9 @@ export const DEST_DEFS = [
   // (NOTES 474) the brewery by the station, at night, still running: moonlight in the malt loft, copper and firelight in the brewhouse, lamps in the hall (rules_brew.js)
   { key: 'brew', horde: 1.25, region: 2, name: 'Barleymow', hx: 6500, hy: 11950, H: 4300, flip: 1, bed: 'S_AmbBrew', build: buildBrew,
     air: { own: true, sky: 0x16233f, fog: 0x4a4458, fogStart: 4200, fogDensity: 0.00003, fogMax: 0.6, sun: [-0.52, -0.56, 0.62], lit: [1.02, 0.97, 0.92, 1.03], shadow: [0.45, 0.53, 0.63, 0.88], sprite: [1.02, 0.97, 0.92] } },
-  { key: 'hold', region: 3, name: 'The Old Hold', hx: 5400, hy: 5800, H: 1300, flip: 1, bed: 'S_AmbCave', build: buildHold, ambient: holdAir,
-    air: { sky: 0x08080a, fog: 0x2a221e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
+  // (NOTES 501) three halls of squared stone, ivory and green and brass, by firelight, and one ray of the day that goes on through each door you open (rules_hold.js)
+  { key: 'hold', horde: 1.25, region: 3, name: 'The Old Hold', hx: 6200, hy: 17000, H: 5200, flip: 1, bed: 'S_AmbHold', build: buildHold,
+    air: { own: true, sky: 0x0c0a08, fog: 0x54452f, fogStart: 4200, fogDensity: 0.000032, fogMax: 0.6, sun: [-0.42, -0.44, 0.8], lit: [1.1, 0.99, 0.82, 1.03], shadow: [0.55, 0.47, 0.46, 0.88], sprite: [1.03, 0.97, 0.9], shade: [0.3, 0.22, 0.16, 0.3, 1.24] } },
   { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
     air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
   { key: 'keep', horde: 1.25, region: 0, name: 'The Keep', hx: 4950, hy: 11500, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',

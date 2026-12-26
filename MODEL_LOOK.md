@@ -74,3 +74,10 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - One hewn tube is still a pole. Wind two or three thinner ones round it (see `greatRoot` in props_castle.js).
 
 **In the studio (`look.py`)**: `crowd` shows any creature or boss from blight.json, `sister` takes `"L":{"eye":1,"jaw":0.9}`, and `"lift":400` drops the ground for something that hangs below its own zero.
+
+**`tools/blender/stone.py`: what the old gnomes carved** (NOTES 501; `hold_men.py` uses it)
+- `Fr` is a frame: where a head, a hand or a whole man stands, how big, how it is turned. `Mason` lays parts in it: `plinth`, `robe`, `head(look 0 stern, 1 surprised, 2 one brow up, 3 asleep; beard, braid, wide)`, `hat(crown=)`, `fist`, `sleeve`, `belt`, `stud`.
+- Materials STONE (chisel marks, worn edges) and BRASS. Colour is ivory; another stone is laid over it as a tint in the game (`stoneMat(0xb05a50)`).
+- **A relief** (a figure half out of a wall: the coin, the tomb door): flatten the frame (`f.m = f.m @ np.diag([1, 1, 0.5])`), lay a plain slab behind it before the figure so that the shade falls right, throw away what is behind the wall, keep only the figure (`only(M, k0)`).
+- A flat cut-out with a face drawn on it looks like cardboard at once, however good the drawing is. If it has a face, carve it.
+- A light on the floor has to be read on every colour of floor: a pale line with a dark rim, thirty units wide or more. Look at it from where the player stands, and check that it is there at all.

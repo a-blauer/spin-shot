@@ -59,6 +59,7 @@ import { showUnlock, unlockShowing } from './unlock_fx.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES } from './meta.js';
 import { lbTop, lbCached, lbOn, fmtTime, lbInit, lbSubmit } from './lastboard.js';
+import { fetchAhead } from './rigged.js';
 lbInit();   // (NOTES 353) the Last Stand's board
 if (/[?&]test/.test(location.search)) window.__lb = { lbSubmit, lbTop };   // (NOTES 354) for checking the board
 
@@ -1059,7 +1060,7 @@ function renderLobby() {
   const HI = client ? Net.hostRunInfo() : null;
   if (step === 'run' && LEVELS) {
     // ---- the levels (levels.js): down the valley a region at a time; each opens when the one before it is cleared
-    const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = levelOf(pick), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n), opensCls = Meta.classesAt(cur.n);
+    const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = (fetchAhead(levelOf(pick).key), levelOf(pick)), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n), opensCls = Meta.classesAt(cur.n);
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">Chapter ${cur.region + 1}: ${esc2(REGIONS[cur.region].name)}</div><h2>${esc2(cur.name)}</h2>`;
@@ -1140,7 +1141,7 @@ function renderLobby() {
   } else {
     // the run as it stands (the host's, for a guest)
     const rm = client ? (HI && MAPS[HI.map] ? HI.map : curMap) : curMap, rd = client ? (HI ? HI.df : null) : curDf, rc = client ? (HI ? HI.ct : '') : (Kc ? Kc.title : '');
-    if (LEVELS && client) { const lv = levelOf(client && HI && HI.lvl ? HI.lvl : Meta.levelPick());   // the level picked at the first step
+    if (LEVELS && client) { const lv = levelOf(client && HI && HI.lvl ? HI.lvl : Meta.levelPick()); fetchAhead(lv.key);   // the level picked at the first step
       h += `<section><h3>The level</h3><div class="lbg"><div class="lbgl">${client ? 'Host’s choice' : 'Going to'}</div><div class="lbgc"><div class="chips">${chip('', true, false, `Level ${lv.n}: ${esc2(lv.name)}`, `Power ${lv.power}${lv.boss ? '  -  boss at the end' : ''}`)}</div></div></div></section>`; }
     else if (!LEVELS) h += `<section><h3>The run</h3><div class="lbg"><div class="lbgl">${client ? 'HOST’S CHOICE' : 'SET'}</div><div class="lbgc"><div class="chips">${chip('', true, false, esc2(MAPS[rm].name), rd !== null && rd !== undefined ? DIFFS[rd].name : '')}${rc ? chip('', true, false, esc2(rc), 'contract') : ''}</div></div></div></section>`;
     const C = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], lv = Meta.clsLevel(C.id), n = Meta.clsRounds(C.id);
