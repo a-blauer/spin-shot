@@ -16,7 +16,7 @@ import { buildWood } from './ch2_wood.js';
 import { buildReed } from './ch2_reed.js';
 import { buildTrain } from './ch3_train.js';
 import { buildCopper } from './ch4_mine.js';
-import { buildSporefall, sporefallAir } from './dest_sporefall.js';
+import { buildPlot, plotAir } from './ch5_garden.js';
 import { buildGate } from './ch1_gate.js';
 import { buildHalt } from './ch3_halt.js';
 import { buildGlimmer } from './ch4_glim.js';
@@ -59,8 +59,9 @@ export const DEST_DEFS = [
     air: { sky: 0x6a8ab4, fog: 0xd8b48c, fogStart: 3000, fogDensity: 0.000045, fogMax: 0.66, sun: [-0.5, -0.5, 0.5], lit: [1.12, 0.95, 0.78, 1.04], shadow: [0.46, 0.45, 0.62, 0.84], sprite: [1.04, 0.96, 0.88] } },
   { key: 'reed', horde: 1.25, region: 1, name: 'Drowned Reedwick', hx: 5100, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildReed, boss: 'Grandfather Toad',
     air: { own: true, dusk: 1, sky: 0x5a5488, fog: 0xf0a068, fogStart: 2300, fogDensity: 0.000055, fogMax: 0.76, sun: [-0.8, 0.52, 0.26], lit: [1.22, 0.96, 0.7, 1.04], shadow: [0.34, 0.4, 0.56, 0.86], sprite: [1.04, 0.96, 0.88] } },
-  { key: 'sporefall', region: 4, name: 'Sporefall Wood', hx: 5600, hy: 6000, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildSporefall, ambient: sporefallAir,
-    air: { sky: 0x8c8478, fog: 0x8a8274, fogStart: 1500, fogDensity: 0.0001, fogMax: 0.85, sun: [-0.45, -0.3, 0.45], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.42, 0.4, 0.44, 0.82], sprite: [0.98, 0.94, 0.88] } },
+  // (NOTES 506) Chapter 5: the Big Folk's garden and house. A white morning in long grass, that clears as the horde goes down (rules_garden.js)
+  { key: 'sporefall', horde: 1, region: 4, strain: 5, name: 'The Bottom of the Garden', hx: 5700, hy: 12400, H: 9000, flip: 1, bed: 'S_AmbGarden', build: buildPlot, ambient: plotAir,
+    air: { own: true, creep: 0.22, sky: 0xd8dfd6, fog: 0xd0dad2, fogStart: 700, fogDensity: 0.00030, fogMax: 0.93, sun: [-0.46, -0.62, 0.64], lit: [0.97, 1.0, 0.99, 1.03], shadow: [0.62, 0.69, 0.71, 0.89], sprite: [0.98, 1.0, 1.0], shade: [0.22, 0.30, 0.30, 0.3, 1.22] } },
   // (NOTES 473) the gnomes' town in the Big Folk's station: late sun through a glass roof, dusk in the booking hall (rules_halt.js)
   { key: 'market', horde: 1.25, region: 2, name: 'Hatbox Halt', hx: 5200, hy: 11600, H: 4600, flip: 1, bed: 'S_AmbHalt', build: buildHalt, boss: 'The Lamplighter',
     air: { own: true, sky: 0xd8a868, fog: 0xe0b484, fogStart: 5200, fogDensity: 0.000022, fogMax: 0.62, sun: [-0.62, -0.32, 0.56], lit: [1.08, 0.95, 0.8, 1.03], shadow: [0.48, 0.43, 0.54, 0.86], sprite: [1.04, 0.97, 0.89] } },
@@ -125,10 +126,11 @@ export function destBounds() {
 const HUES = [[0x5a94dc, 0.35, 0xf0d089, 0.4, [1.1, 0.99, 0.82], 0.5], [0x6cb4d2, 0.4, 0x9cd6b4, 0.5, [1.0, 1.05, 0.84], 0.6], [0x74a4d8, 0.35, 0xf0ae7c, 0.5, [1.12, 0.96, 0.8], 0.6], [0x0c0c22, 0.6, 0x2c2a6a, 0.7, [1.14, 0.96, 0.84], 0.7], [0x8a70a4, 0.6, 0xa884ac, 0.6, [1.12, 0.95, 0.92], 0.7]];
 // (NOTES 490) and the colour its shade leans to, if it has one of its own: [r, g, b, how far, how strong colours are] (game.js)
 // creep: how far the Blight's stain has got into its stone, 0 to 0.6, if not as far as the level is deep
-export const AIR = { shade: null, creep: null };
+// strain: which of the Blight's strains it is (blight.js), if not its region's
+export const AIR = { shade: null, creep: null, strain: null };
 // the air of a destination, for maps.js's palette
 export function destAir(P, key, sun) {
-  const D = DEST_DEFS.find((d) => d.key === key); if (!D) { AIR.shade = AIR.creep = null; return false; } const A = D.air; AIR.shade = A.shade || null; AIR.creep = A.creep ?? null;
+  const D = DEST_DEFS.find((d) => d.key === key); if (!D) { AIR.shade = AIR.creep = AIR.strain = null; return false; } const A = D.air; AIR.shade = A.shade || null; AIR.creep = A.creep ?? null; AIR.strain = D.strain ?? null;
   P.sky = C(A.sky); P.fog = C(A.fog); P.fogStart = A.fogStart; P.fogDensity = A.fogDensity; P.fogMax = A.fogMax; P.sun = sun(...A.sun);
   P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite); P.dusk = A.dusk || 0;
   const H = D.behemoth || A.own ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }

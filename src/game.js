@@ -683,7 +683,7 @@ export class Game {
   gameOver() { if (this.phase === 'GameOver') return; this.lastStandOver(); this.coopDown = false; Meta.bump('runs'); Meta.save(); this.phase = 'GameOver'; this.deathTime = this.time; this.audio.play('S_Lose', 1, 0.7); }
 
   // which strain of the Blight grows here: in the Descent it changes every four rooms down; each map has its own
-  strainNow() { if (this.descent) { const D = this.descent; return D.room >= ROOMS ? 4 : D.regionOf().strain; } return [1, 4, 3, 2, 0, 2, 0][this.mapId] ?? 0; }   // each region of the valley has its own strain
+  strainNow() { if (this.descent) { const D = this.descent; if (AIR.strain !== null && D.level && this.phase !== 'Village') return AIR.strain; return D.room >= ROOMS ? 4 : D.regionOf().strain; } return [1, 4, 3, 2, 0, 2, 0][this.mapId] ?? 0; }   // each region of the valley has its own strain
   pickEnemyType() {
     if (this.descent) return this.descent.pick();
     const er = effRound(this.round); let total = 0; const mi = this.mapId, W = DATA.enemies.map((D) => { let w = D.map === mi && er >= D.minRound ? D.weight : 0; if (w > 0 && D.ai === 'Walker') w = Math.max(3, w - this.round * 0.35); total += w; return w; });   // (the floor of 3 is for THIS map's walker: applied to every walker it sent each map's into all the others, drawn from the wrong sheet as a jumble of parts)
@@ -814,7 +814,7 @@ export class Game {
   }
   enemyEscaped(E) {
     this.fx.flash(E.pos, lin(1, 0.85, 0.3), 80, 0.3, true);
-    E.dead = true; E.remove = true; E.puppet.visible = false;
+    E.dead = true; E.remove = true; E.puppet.visible = false; if (E.fromSpawner) this.hordeK = (this.hordeK || 0) + 1;   // (NOTES 506) gone is gone: he was still counted among those left
   }
   activatePowerup(type) {
     const P = this.player;
@@ -901,7 +901,7 @@ export class Game {
     this.tickFinal(dt);
     this.quest.tick(dt); this.mech.tick(dt); this.questHeat = Math.max(0, (this.questHeat || 0) - dt);
     if (this.map.ambient && !this.inVault(P.pos)) this.map.ambient(this, dt);
-    if (this.descent) { const A = this.descent.A(); if (A && A.dest && A.dest.ambient) A.dest.ambient(this, dt, A); }   // a destination's own air (Sporefall Wood's spores)
+    if (this.descent) { const A = this.descent.A(); if (A && A.dest && A.dest.ambient) A.dest.ambient(this, dt, A); }   // a destination's own air (spores, seeds, drips)
     this.net.tick(dt);
     this.tips(dt);
     if (this.pings) { for (const p of this.pings) p.t += dt; this.pings = this.pings.filter((p) => p.t < 7); }
@@ -1103,7 +1103,7 @@ export class Game {
     Lights.update(this.world, cam);   // the eight lights that matter to this view (NOTES 198)
     { // how far the Blight has crept over this room, and in which strain's colours (NOTES 200): none in the village, more the deeper the room
       const D = this.descent, inV = !!(this.villageRT && this.villageRT.on), S = UNI.surf.value; let z = 0;
-      if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = D.level && AIR.creep !== null ? AIR.creep : Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); if (R0 && R0.strain !== undefined && this.creepStrain !== R0.strain) { this.creepStrain = R0.strain; const [cap, flesh, glow] = strainRGB(R0.strain); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
+      if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = D.level && AIR.creep !== null ? AIR.creep : Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); const s0 = this.strainNow(); if (R0 && s0 !== undefined && this.creepStrain !== s0) { this.creepStrain = s0; const [cap, flesh, glow] = strainRGB(s0); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
       // (NOTES 378) shade is a colour, and each region has its own: the Vale plum, the Wildwood deep green, the Works oxblood, Under the Hill indigo, the Rot bruise; the village violet
       { const own = !inV && D && D.level && ((D.rule && D.rule.shade) || AIR.shade); if (own && !own.c) own.c = shade(own); const q = own ? own.c : inV ? VSHADE : !D || !D.level ? SHADES[5] : D.level.behemoth ? BSHADES[D.level.behemoth] || SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }

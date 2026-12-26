@@ -26,7 +26,7 @@ export const LEVEL_LINE = {
   caves: 'Crystals as big as houses, set up long ago to carry daylight down under the hill. Something has been eating its way through them.',
   hold: 'Two stone kings sit at a board under the hill. The Blight has one of them and has tied the other’s hand, so his men are yours to move.',
   cata: 'The old kings are buried in the wall of a deep round well. A mole is digging them up, and he is after their crowns.',
-  sporefall: 'Dead pines in a grey haze of spores.',
+  sporefall: 'The Big Folk’s garden, let go for years, in a white morning full of spores. The grass is as high as houses, and something is coming through it.',
   abbey: 'A ruined abbey behind a rusted portcullis.',
   garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
   pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',

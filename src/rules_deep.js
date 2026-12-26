@@ -1,5 +1,4 @@
-// (NOTES 377) The rules in The Rot. Sporefall Wood: they burst
-// into smaller ones. The Withered Abbey: the closing fire. The Weeping Garden: stone mourners that wake.
+// (NOTES 377) The rules in The Rot. The Withered Abbey: the closing fire. The Weeping Garden: stone mourners that wake.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
 import { shapeB as shape, shapeF, wob } from './propkit.js';
@@ -8,28 +7,6 @@ import { G as UNI } from './render.js';
 import { DATA } from './data.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-
-// ================================================================== Sporefall Wood: smaller and smaller
-// (NOTES 413) a giant puffball, pale and spotted, a tuft of roots under it
-const puffball = () => ['rlpuff', shape((G) => { G.blob(0, 0, 0, 150, 150, 132, (x, y, z) => { const w = wob(x * 6 + 1, y * 6 + z * 3); return z < -0.7 ? 0xb8915a : w > 0.52 ? 0xd8863a : w > 0.38 ? 0xe8b070 : 0xf6e2b8; }, { nu: 30, nv: 18, warp: (x, y, z, nx, ny, nz) => { const w = 1 + wob(nx * 3, ny * 3 + nz * 2) * 0.05; return [x * w, y * w, z * w]; } }); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; G.tube([[Math.cos(a) * 30, Math.sin(a) * 30, -118], [Math.cos(a) * 52, Math.sin(a) * 52, -170], [Math.cos(a + 0.5) * 44, Math.sin(a + 0.5) * 44, -222 - (i % 3) * 22]], (t) => 9 * (1 - t * 0.8), 0xa87a48, { S: 6 }); } G.lathe([[34, 126], [26, 142], [14, 138], [0, 122]], (k) => (k < 2 ? 0xe8b070 : 0x6a3a1c), 14); })];
-const PUFFT = 4.6, PUFFH = 1700, PUFFR = 620;
-class Bursters extends LevelRule {
-  build() { this.puffs = []; for (let i = 0; i < 9; i++) { const T = this.target({ x: 0, y: 0, r: 165, h: 330, hp: 2.2, bulk: true, st: 2, col: [1, 0.8, 0.45] }); T.G = this.group(0, 0); this.put(puffball(), 0, 0, 0, i * 40, 1, { parent: T.G, glow: 0.12 }); T.G.visible = false; T.f = 0; } }
-  // ---- the set piece: giant puffballs drift down on the crowd. Shot in the air they burst over it; left to land, they are full of little ones
-  cxDur() { return 26; }
-  cxTick(t) { if (this.every('in', 2.3)) this.rush(13, 6); if (t < 21 && this.every('puff', 1.5)) { const T = this.T.find((q) => q.st === 2), p = Math.random() < 0.75 ? this.crowd(340) : this.around(450, 1200); if (T && p) { const [x, y] = this.loc(p); this.cue('puff', [T.i, Math.round(x), Math.round(y)]); } } }
-  cued(kind, a) { if (kind !== 'puff') return; const T = this.T[a[0] | 0]; if (!T) return; T.x = a[1]; T.y = a[2]; T.st = 0; T.hp = T.hp0; T.f = PUFFT; T.sent = this.t; T.G.visible = true; T.G.scale.setScalar(1); T.pos = this.w(T.x, T.y, PUFFH); T.G.position.copy(T.pos); this.g.fx.ground(this.w(T.x, T.y, 8), 'FX_Ring', PUFFR, PUFFR * 0.96, [1, 0.7, 0.35, 0.6], PUFFT, { c1: [1, 0.6, 0.25, 0.7], fadeOut: 0.05, glow: 1.2 }); }
-  struck(T, dir, at) { super.struck(T, dir, at); this.g.fx.puff(at, [0.95, 0.75, 0.45, 0.6], 60, 0.5); }
-  broke(T) { this.set(T, 1); const at = T.pos.clone().setY(0); this.each(at, PUFFR, (E, d) => { this.smash(E, d < PUFFR * 0.8 ? 1 : 0.6, V3(0, -1, 0)); }); }
-  changed(T, old, a, live) { if (T.st !== 1) return; T.G.visible = false; T.f = 0; if (!live) return; const g = this.g, p = T.pos.clone(); g.fx.explosion(p, 420, [1, 0.72, 0.35], true); g.fx.ring(this.w(T.x, T.y, 8), PUFFR, [1, 0.75, 0.4], 0.6); for (let i = 0; i < 44; i++) { const b = Math.random() * TAU, d = Math.sqrt(Math.random()) * PUFFR * 0.9; g.fx.add({ pos: p.clone().add(V3(rnd(-80, 80), rnd(-60, 60), rnd(-80, 80))), vel: V3(Math.cos(b) * d * 0.9, -p.y * rnd(0.5, 1.1), Math.sin(b) * d * 0.9), drag: 0.6, life: rnd(0.8, 1.4), size0: rnd(40, 80), size1: rnd(110, 190), rot: Math.random() * 360, c0: [1, 0.8, 0.45, 0.6], c1: [0.85, 0.55, 0.25, 0], fadeOut: 0.5, tex: 'FX_Smoke' }); } this.chips(p, 10, [[0.96, 0.88, 0.7], [0.85, 0.52, 0.22]], 420, 30); this.loud('S_Splat', p, 1.4, 0.5); this.loud('S_Explosion', p, 0.9, 1); g.shakeAt(p, 500); }
-  run() { for (const T of this.T) { if (T.st === 1 && this.t - T.at > 1) T.st = 2; if (T.st === 0 && T.f <= 0.02 && T.G.visible) { T.st = 2; this.cue('land', T.i); let i = 0; const at = this.w(T.x, T.y, 60); for (let k = 0; k < 14 && this.g.aliveCount() < 290; k++) { const a0 = i++ * 2.4, C = this.g.spawnEnemy(this.small(), at.clone().add(V3(Math.cos(a0) * 60, 60, Math.sin(a0) * 60)), false, -1, 0.62, 0.3, 0, true); if (!C) continue; C.money = 0; C.noPay = true; C.baseSpeed *= 1.3; if (C.ai !== 'Flyer') C.launch(V3(Math.cos(a0) * rnd(260, 520), rnd(480, 760), Math.sin(a0) * rnd(260, 520))); } } } }
-  small() { const g = this.g; for (let k = 0; k < 8; k++) { const t = g.pickEnemyType(); if (!['Flyer', 'Brute', 'Gilded', 'Totem', 'Priest'].includes(DATA.enemies[t].ai)) return t; } return g.pickEnemyType(); }
-  frame(dt) { for (const T of this.T) { if (T.st !== 0 || !T.G.visible) continue; T.f = Math.max(0, T.f - dt); const k = T.f / PUFFT, z = 110 + (PUFFH - 110) * k; T.pos.copy(this.w(T.x + Math.sin(this.t * 1.2 + T.i) * 70 * Math.min(1, k * 3), T.y + Math.cos(this.t * 0.9 + T.i) * 60 * Math.min(1, k * 3), z)); T.G.position.copy(T.pos); T.G.rotation.y += dt * 0.5; const j = T.jolt || 0, b = Math.sin(this.t * 3 + T.i) * 0.03; T.G.scale.set(1 + b + j * 0.12, 1 - b - j * 0.1, 1 + b + j * 0.12); if (Math.random() < dt * 9) this.g.fx.add({ pos: T.pos.clone().add(V3(rnd(-120, 120), rnd(-60, 60), rnd(-120, 120))), vel: V3(rnd(-20, 20), 30, rnd(-20, 20)), life: 1.4, size0: 26, size1: 60, c0: [1, 0.8, 0.45, 0.45], fadeOut: 0.6, tex: 'FX_Smoke' }); } }
-  cxStop() {}
-  died(E) { if (E.splitChild && E.noPay) { this.score(1); return; } if (!this.on || E.isBoss || E.splitChild || E.swarm || E.ai === 'Totem' || E.ai === 'Gilded' || E.anchored || E.has('Splitting')) return; const g = this.g; if (g.aliveCount() >= 290) return; const n = E.elite || E.champion ? 4 : 2, a0 = Math.random() * TAU;
-    for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, C = g.spawnEnemy(E.defIndex, E.pos.clone().add(V3(Math.cos(a) * 30, 20, Math.sin(a) * 30)), false, -1, 0.62, 0.3, 0, true); if (!C) continue; C.money = 0; C.noPay = true; C.baseSpeed *= 1.3; if (C.ai !== 'Flyer') C.launch(V3(Math.cos(a) * rnd(260, 420), rnd(380, 560), Math.sin(a) * rnd(260, 420))); } }
-  fell(E) { if (E.isBoss || E.splitChild || E.swarm) return; const fx = this.g.fx; for (let i = 0; i < 7; i++) { const a = Math.random() * TAU; fx.add({ pos: E.pos.clone(), vel: V3(Math.cos(a) * rnd(60, 220), rnd(60, 260), Math.sin(a) * rnd(60, 220)), drag: 2, gravity: 60, life: rnd(0.9, 1.6), size0: rnd(30, 60), size1: rnd(70, 120), rot: Math.random() * 360, c0: [0.95, 0.72, 0.42, 0.6], c1: [0.7, 0.5, 0.3, 0], fadeOut: 0.6, tex: 'FX_Smoke' }); } }
-}
 
 // ================================================================== The Withered Abbey: the closing fire
 const RINGS = [[-300, -1200], [2300, 200], [-3900, -600], [600, 3900], [3400, 3300], [-1800, 3700], [2700, -3000], [-300, -3400]], BIG = 5200, SMALL = 1250, CLOSE = 30, HOLDF = 14, GAPF = 8;
@@ -92,7 +69,6 @@ class Mourners extends LevelRule {
 }
 
 addRules({
-  sporefall: { rule: Bursters, name: 'Bursting', line: 'Everything you kill bursts into smaller ones.', goal: [200, 'Pop the small ones', 1], piece: ['Giant puffballs', 'Shoot them down over the crowd, before they land.'] },
   abbey: { rule: Fires, name: 'The closing fire', line: 'A ring of fire closes in. Stay inside it.', goal: [120, 'Kill inside the ring of fire', 1], piece: ['The walking fire', 'The ring moves. Go with it.'] },
   garden: { rule: Mourners, name: 'Stone mourners', line: 'The statues wake in rows when you come near.', goal: [16, 'Smash statues before they wake'], piece: ['The great mourner', 'Shoot her down. Mind the tears.', '%'] },
 });

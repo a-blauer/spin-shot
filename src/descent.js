@@ -46,7 +46,7 @@ export const REGIONS = [
   { name: 'The Wildwood', strain: 2, dests: ['The Sleeping Wood', 'Drowned Reedwick', 'Highbough', 'The Humming Oak'] },
   { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
-  { name: 'The Rot', strain: 4, dests: ['Sporefall Wood', 'The Withered Abbey', 'The Weeping Garden', 'The Rootgate'] },
+  { name: 'The Rot', strain: 4, dests: ['The Bottom of the Garden', 'The Withered Abbey', 'The Weeping Garden', 'The Rootgate'] },
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5

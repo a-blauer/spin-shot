@@ -16,6 +16,7 @@ PACKS = {
             'SpadeHit SackSwing LampLash Drain SwordOut KingWake',
     'cist': 'LevHiss LevSnap LevSlap LevStep LevCling LevTail LevCrack LevSlide LevGulp LevJet LevSong SongHit LevRoar LevDrop BellSmall BellDull BellBig BellSwing BellDrag BellIn '
             'ChainRun ChainLink HatBonk PillarCrack PillarFall VaultFall BrickFall GateGroan GateBreak WaterOut',
+    'plot': 'Mow Mow_1 Mow_2 Seeds PaneBreak PaneBreak_1 GlassFall GlassFall_1 TomSnap TomSplat TomSplat_1 GlassDoor Burn Burn_1 HeapFire Robin Robin_1 Robin_2 RobinFly Wicket',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
 for i, (k, L) in enumerate(PACKS.items()):

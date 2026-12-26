@@ -25,6 +25,7 @@ export const SECTORS = [
   { hazard: 'Mire mold', tip: 'the mire pools drag at your feet. Jump or dash across.' },
   { hazard: 'Blooms', tip: 'clouds bloom beside you and hang there. Step out of them.' },
   { hazard: 'Smoulder', tip: 'the charred patches catch light. Off them when they glow.' },
+  { hazard: 'Blooms', tip: 'clouds bloom beside you and hang there. Step out of them.' },
 ];
 
 // one lit mesh and one unlit (the glowing bits), built in the kit's Z-up space and stood up

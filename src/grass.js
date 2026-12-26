@@ -9,7 +9,7 @@ import { toonMaterial, G as UNI } from './render.js';
 const RES = 1024, TILE = 1300, NEAR = 2300, FAR = 4400;
 let capMat = null, matG = null, matP = null, geoG = null, geoF = null, geoP = null;
 const BARE = new Set(['hold', 'cata']);   // stone floors from wall to wall: nothing is strewn there
-const DRY = new Set(['sporefall', 'abbey', 'garden', 'root']);   // dead country: dry stalks stand in the bare earth
+const DRY = new Set(['abbey', 'garden', 'root']);   // dead country: dry stalks stand in the bare earth
 // one tuft: five bent blades. color.r how far up the blade, color.b 1 for leaf (0 for a flower's head, coloured in the shader)
 function tuft(flower) {
   const pos = [], col = [], nor = [], idx = [], B = flower ? 3 : 6; let sd = flower ? 5 : 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; R(); R();

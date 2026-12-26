@@ -15,6 +15,7 @@ export const STRAINS = [
   { id: 'mire', name: 'Mirecap', cap: 0x3e6c4c, flesh: 0xcfd3b4, glow: 0x6effd2 },
   { id: 'shade', name: 'Nightshade', cap: 0x56367c, flesh: 0xd0c4da, glow: 0xe27cff },
   { id: 'char', name: 'Char', cap: 0x2a2326, flesh: 0x8e7e76, glow: 0xff5a22 },
+  { id: 'mould', name: 'Blue Mold', cap: 0x4a7898, flesh: 0xe8e5d4, glow: 0xffd640 },   // (NOTES 506) what grows on a dinner nobody ate
 ];
 const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 export const strainRGB = (i) => { const S = STRAINS[((i % STRAINS.length) + STRAINS.length) % STRAINS.length]; return [rgb(S.cap), rgb(S.flesh), rgb(S.glow)]; };

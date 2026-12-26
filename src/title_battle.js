@@ -3,9 +3,9 @@
 //   Bramble Farm at dusk: the crane down on the line / first person on the Iron Mule, backing off and sweeping the
 //   front of the horde / tracking alongside the line as it pushes up the road / first person, the Boomtown: two
 //   rockets into the thick of them.
-//   Sporefall Wood: pushing in behind the line / first person, the Sawbuck at close range, two barrels and a reload /
+//   The Sleeping Wood: pushing in behind the line / first person, the Sawbuck at close range, two barrels and a reload /
 //   swinging round the line / first person down the Intervention's sight, picking off the big ones.
-//   The Weeping Garden: the reveal, rising over the whole horde / first person, the Hellfire Hose.
+//   The Moonlit Crown: the reveal, rising over the whole horde / first person, the Hellfire Hose.
 // Moves are eased and steady (no shake, no probe of the ground: the levels' way in is flat), cuts land between beats,
 // a quick fade through dark only when the place changes, and the fight is framed into the clear space under the logo
 // and left of the menu. Everything is the game's own: each place is its level's chunk (world.showChunk), the creatures
@@ -41,8 +41,8 @@ const SQUAD = [
 // what floats in it, how wide the horde comes
 const PLACES = {
   gate: { from: [-120, -4350], air: [0xffa86a, 0x4f6fc4, [1.2, 0.95, 0.72, 1.04], [0.52, 0.44, 0.74, 0.88], [1.16, 0.96, 0.8], 0.3, 2000, 0.0001, 0.8], mote: 'ember', spread: 0.8 },   // (NOTES 386) sundown, and bright enough to see every face
-  sporefall: { air: [0xb8dc90, 0x3f8f9a, [1.06, 1.06, 0.8, 1.04], [0.4, 0.56, 0.56, 0.88], [1, 1.12, 0.86], 0.55, 1200, 0.00015, 0.84], mote: 'spore', spread: 0.6 },
-  garden: { air: [0x8f8fe0, 0x2a2f86, [1.0, 1.02, 1.3, 1.06], [0.46, 0.46, 0.86, 0.9], [0.98, 1, 1.2], 0.5, 1500, 0.00012, 0.82], mote: 'wisp', spread: 0.6 },
+  wood: { from: [420, 1300], air: [0xb8dc90, 0x3f8f9a, [1.06, 1.06, 0.8, 1.04], [0.4, 0.56, 0.56, 0.88], [1, 1.12, 0.86], 0.55, 1200, 0.00015, 0.84], mote: 'spore', spread: 0.6 },
+  crown: { from: [0, -3000], air: [0x8f8fe0, 0x2a2f86, [1.0, 1.02, 1.3, 1.06], [0.46, 0.46, 0.86, 0.9], [0.98, 1, 1.2], 0.5, 1500, 0.00012, 0.82], mote: 'wisp', spread: 0.6 },
 };
 // the beats. Third person: the camera's start and end (a, b) in the line's frame [right, forward, up], the point it
 // frames (na, nb) and where on the screen that point sits (sa, sb, 0..1 from the top left); orbit: radius, height and
@@ -52,16 +52,17 @@ const BEATS = [
   { place: 'gate', dur: 5, type: 'fp', gun: 'Iron Mule', use: 'auto', move: -90 },
   { place: 'gate', dur: 5.5, type: 'dolly', fov: 56, a: [-420, -620, 420], b: [-250, -430, 190], na: [0, 700, 60], nb: [0, 600, 90], sa: [0.68, 0.52], sb: [0.7, 0.54], move: 60 },
   { place: 'gate', dur: 5, type: 'fp', gun: 'Boomtown', use: 'rocket', at: [1.1, 3.0], move: 0 },
-  { place: 'sporefall', dur: 5, type: 'dolly', front: 1, fov: 40, a: [-420, 330, 70], b: [-250, 300, 96], na: [-175, -55, 92], sa: [0.72, 0.56], move: 0 },   // one gnome, close
-  { place: 'sporefall', dur: 5, type: 'fp', gun: 'Sawbuck', use: 'shotgun', move: 0 },
-  { place: 'sporefall', dur: 5.5, type: 'dolly', front: 1, fov: 46, a: [-190, 760, 62], b: [120, 560, 92], na: [0, 0, 92], sa: [0.735, 0.58], move: 150 },
-  { place: 'sporefall', dur: 5.5, type: 'fp', gun: 'Intervention', use: 'sniper', move: 0 },
-  { place: 'garden', dur: 7, type: 'dolly', fov: 58, giant: 1, a: [-140, -520, 60], b: [-300, -640, 130], na: [0, 900, 230], nb: [0, 900, 330], sa: [0.68, 0.66], sb: [0.68, 0.74], move: 0 },   // the big one
-  { place: 'garden', dur: 5, type: 'fp', gun: 'Hellfire Hose', use: 'flame', move: 80 },
+  { place: 'wood', dur: 5, type: 'dolly', front: 1, fov: 40, a: [-420, 330, 70], b: [-250, 300, 96], na: [-175, -55, 92], sa: [0.72, 0.56], move: 0 },   // one gnome, close
+  { place: 'wood', dur: 5, type: 'fp', gun: 'Sawbuck', use: 'shotgun', move: 0 },
+  { place: 'wood', dur: 5.5, type: 'dolly', front: 1, fov: 46, a: [-190, 760, 62], b: [120, 560, 92], na: [0, 0, 92], sa: [0.735, 0.58], move: 150 },
+  { place: 'wood', dur: 5.5, type: 'fp', gun: 'Intervention', use: 'sniper', move: 0 },
+  { place: 'crown', dur: 7, type: 'dolly', fov: 58, giant: 1, a: [-140, -520, 60], b: [-300, -640, 130], na: [0, 900, 230], nb: [0, 900, 330], sa: [0.68, 0.66], sb: [0.68, 0.74], move: 0 },   // the big one
+  { place: 'crown', dur: 5, type: 'fp', gun: 'Hellfire Hose', use: 'flame', move: 80 },
 ];
 const LOOP = BEATS.reduce((a, B) => a + B.dur, 0);
 
 export class TitleBattle {
+  static PLACES = PLACES; static BEATS = BEATS;   // (for the tests)
   static mouse = [0, 0];   // where the pointer is over the page, -1..1 each way (main.js keeps it)
   constructor(game) { this.g = game; this.on = false; this.t = 0; this.beat = -1; this.placeKey = ''; }
   start() {

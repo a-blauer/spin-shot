@@ -15,3 +15,4 @@ import './rules_mine.js';
 import './rules_glim.js';
 import './rules_hold.js';
 import './rules_tomb.js';
+import './rules_garden.js';
