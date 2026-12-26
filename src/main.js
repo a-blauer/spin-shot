@@ -652,7 +652,7 @@ function cosThumbDraw() {
       if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
       const lookOf = (v) => { const look = Object.assign({}, Meta.look(), { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape); if (slot === 'outfit' || slot === 'neck' || slot === 'waist') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
       const L = COSMETICS[slot] || [], I = L.find((J) => J.id === id), F = (I && I.tf) || COS_FRAME[slot] || [0, 220, 0.4], bare = L.find((J) => J.id === 'none' && id !== 'none') || L.find((J) => J.id !== id && J.id !== 'none');
-      const draw = (v, cam, px) => { const c3 = buildCharacter(lookOf(v)), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); facePx = c3.userData.rig.headY; return c3; }; let facePx = 130;
+      const draw = (v, cam, px) => { const c3 = buildCharacter(lookOf(v), { hands: handsFor(slot) }), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); facePx = c3.userData.rig.headY; return c3; }; let facePx = 130;
       const cam = new THREE.PerspectiveCamera(24, 1, 10, 3000); cam.position.set(0, 150, 760); cam.lookAt(0, 128, 0); const gl = cosR.getContext(), A = new Uint8Array(N * N * 4), Bb = new Uint8Array(N * N * 4), read = (to) => gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, to);
       draw(id, cam, N); read(A); let x0 = N, x1 = -1, y0 = N, y1 = -1;
       if (bare) {   // (NOTES 478) what changed most is the piece: the shade it throws on the rest of him is not. Of a pair of gloves, one is enough
@@ -674,7 +674,10 @@ function cosThumbs(root = locker) {
   if (cosQ.length && !had) requestAnimationFrame(cosThumbDraw);
 }
 // (NOTES 387) a gnome in the menus holds a gun you own: the first one in your loadout
-function holdMine(ch, name = Meta.loadout()[0]) { const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0 || !game) return; try { fitHeld(ch, game.vm.constructor.displayModel(game, def, 0)); } catch (e) { /* no gun, then */ } }
+const gunFor = (name = Meta.loadout()[0]) => { const def = DATA.weapons.findIndex((w) => w.name === name); try { return def < 0 || !game ? null : game.vm.constructor.displayModel(game, def, 0); } catch (e) { return null; } };
+function holdMine(ch, name, M = gunFor(name)) { if (M) try { fitHeld(ch, M); } catch (e) { /* no gun, then */ } }
+// a gnome at ease with a gun: a pistol is held in one hand, and the other hangs open (NOTES 510)
+function atEase(look, name) { const M = gunFor(name), h = M && M.userData.hold, ch = compactCharacter(buildCharacter(look, h && h.pistol && !h.twin ? { hands: [null, 'rest'] } : {})); holdMine(ch, name, M); return ch; }
 const TUCK = ['neck', 'outfit', 'waist', 'legs', 'gloves'];   // pages where a long beard would hang over the piece: it is drawn short there (left off for the neck), and the page says so
 // (NOTES 478) what each page of the wardrobe looks at: [the middle of the picture, how much of the gnome is in it, which way he
 // is turned, how far above it the camera stands, how far out to his side the piece is and how far in front (NOTES 488: a pet and
@@ -684,13 +687,13 @@ const LVIEW = (() => {
   return { hat, hatc: hat, hattip: (R) => (R.tip ? [R.tip.y - 6, 112, 0.5, 0.06, R.tip.x, R.tip.z] : [(R.topY || 220) - 26, 128, 0.6, 0.1]), face: (R) => [R.headY - 2, 118, 0.34, 0], neck: (R) => [b(R) + 40, 138, 0.3, 0.1], shoulder: (R) => (R.side ? [b(R) + 62, 112, 0.55, 0.1, -40] : [b(R) + 46, 168, 0.62, 0.16]), back: (R) => (R.backTop ? [b(R) + R.backTop / 2 - 14, R.backTop + 44, Math.PI - 0.5, 0.04] : [b(R) + 30, 216, Math.PI - 0.5, 0.06]), outfit: (R) => [b(R) + 16, 190, 0.42, 0],
     gloves: (R) => [b(R) + 47, 130, 0.1, 0], waist: (R) => [b(R) + 2, 128, 0.36, 0.12], legs: (R) => [b(R) * 0.62, 122, 0.45, 0.12], boots: () => [17, 122, 0.56, 0.3], skin: (R) => [R.headY - 2, 128, 0.3, 0], beard: (R) => [R.headY - 26, 170, 0.3, 0], hair: (R) => [R.headY + 2, 176, 1.15, 0.08] };
 })();
-const LPOSE = { gloves: 'hands', boots: 'toe' }; let lockFar = false, lockAt = null, lockTurn = null, lockShow = 0, lockNewT = 9, lockWas = '';   // all of him; where the camera is; the turn it is going to; how far into the pose; since a piece went on
+const LPOSE = { gloves: 'hands', boots: 'toe' }, handsFor = (page) => (LPOSE[page] === 'hands' ? ['show', 'show'] : ['rest', 'rest']); let lockFar = false, lockAt = null, lockTurn = null, lockShow = 0, lockNewT = 9, lockWas = '';   // all of him; where the camera is; the turn it is going to; how far into the pose; since a piece went on
 const lockLook = (page) => { const f = !lockFar && LVIEW[page]; lockTurn = f && lockChar ? f(lockChar.userData.rig)[2] : 0.5; lockSpin = ((lockSpin + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; if (lockTurn - lockSpin > Math.PI) lockSpin += 6.2832; else if (lockSpin - lockTurn > Math.PI) lockSpin -= 6.2832; };
 const tucked = (look) => !lockFar && TUCK.includes(lockPage) && !['none', 'short'].includes(look.beard);
 function lockerRebuild() {
   if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); let look = lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look();
   if (tucked(look)) look = lockPage === 'neck' ? Object.assign({}, look, { beard: 'none' }) : Object.assign({}, look, { shape: Object.assign({}, DEFAULT_SHAPE, look.shape, { beardL: Math.min(-1.45, look.shape.beardL), beardW: Math.min(-0.4, look.shape.beardW) }) });
-  lockChar = compactCharacter(buildCharacter(look)); if ((lockFar || !LVIEW[lockPage]) && !creating) holdMine(lockChar); lockScene.add(lockChar);
+  const armed = (lockFar || !LVIEW[lockPage]) && !creating; lockChar = armed ? atEase(look) : compactCharacter(buildCharacter(look, { hands: handsFor(lockPage) })); lockScene.add(lockChar);
 }
 // The character creator. A page of the body's sliders (three of them change how you play, and say so as you drag), then
 // pages for the face, the hair and what is worn. The figure on the left is the real one, rebuilt on every change.
@@ -850,8 +853,8 @@ window.__wardSheet = (list, cols = 4, cw = 400, ch = 400) => {
   list.forEach((Q, i) => {
     let look = Object.assign({}, Meta.look(), Q.look || {}); look.shape = Object.assign({}, DEFAULT_SHAPE, (Q.look || {}).shape);
     if (['neck', 'outfit', 'waist', 'legs'].includes(Q.page) && !Q.beard) look = Object.assign({}, look, Q.page === 'neck' ? { beard: 'none' } : { beard: 'short' });
-    const c3 = compactCharacter(buildCharacter(look)), R = c3.userData.rig; R.seed = 0; const V = (LVIEW[Q.page] ? LVIEW[Q.page](R) : [115, 300, 0.5, 0.03]).slice(); animateCharacter(c3, Q.t || 0, Q.walk || 0, { preview: true, rest: true });
-    if (Q.gun) { holdMine(c3, Q.gun); poseHeld(c3, 0, 0, !!Q.carry); } else if (LPOSE[Q.page]) poseShow(c3, LPOSE[Q.page], 1, Q.t || 0, Q.turn || 0); c3.rotation.y = V[2] + (Q.yaw || 0); sc.add(c3);
+    const c3 = Q.gun && Q.carry ? atEase(look, Q.gun) : compactCharacter(buildCharacter(look, { hands: Q.hands })), R = c3.userData.rig; R.seed = 0; const V = (LVIEW[Q.page] ? LVIEW[Q.page](R) : [115, 300, 0.5, 0.03]).slice(); animateCharacter(c3, Q.t || 0, Q.walk || 0, { preview: true, rest: true });
+    if (Q.gun) { if (!Q.carry) holdMine(c3, Q.gun); poseHeld(c3, 0, 0, !!Q.carry); } else if (LPOSE[Q.page]) poseShow(c3, LPOSE[Q.page], 1, Q.t || 0, Q.turn || 0); c3.rotation.y = V[2] + (Q.yaw || 0); sc.add(c3);
     const dist = V[1] * (Q.k || 1) * 0.5 / Math.tan(Math.PI / 12), lift = (Q.up === undefined ? V[3] : Q.up) * dist, y = V[0] + (Q.dy || 0), cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); const sx = (Q.dx || 0) + 0.62 * ((V[4] || 0) * Math.cos(c3.rotation.y) + (V[5] || 0) * Math.sin(c3.rotation.y)); cam.position.set(sx, y + lift, Math.sqrt(dist * dist - lift * lift)); cam.lookAt(sx, y, 0);
     studio.on(0.35); UNI.litTint.value.set(1.05, 0.97, 0.86, 1.1); lockR.render(sc, cam); studio.off(); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(c3);
     g.fillStyle = '#ffcd5a'; g.font = '15px sans-serif'; g.fillText(Q.label || '', (i % cols) * cw + 6, Math.floor(i / cols) * ch + 18);
@@ -1261,7 +1264,7 @@ function tickLineup(dt) {
   const n = list.length, gap = 170;
   list.forEach((p, i) => {
     const look = p.look || Meta.lookStr(), C = lineChars[i];
-    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = compactCharacter(buildCharacter(parseLook(look))); holdMine(ch, p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; }
+    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; }
     const ch = lineChars[i].ch; ch.position.set((i - (n - 1) / 2) * gap, 0, 0); ch.visible = true; lineChars[i].name = p.name; lineChars[i].me = p.me;
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;

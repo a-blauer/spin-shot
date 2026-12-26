@@ -98,8 +98,8 @@ export const VSPOTS = {
     slots: [[CASINO[0] + 620, CASINO[1] + 160], [CASINO[0] + 620, CASINO[1] + 380], [CASINO[0] + 620, CASINO[1] + 600]],
     T: 0.7, SL: 0.66, slotOut: 62,   // the tables and machines are built at gnome height: scaled by T and SL; a machine stands slotOut beyond where you play it
   },
-  // the villagers who stand about: two gossiping at the market, one on the jetty, one at the stones, one by the baker's
-  folk: [[-560 * K, -240 * K, -1.9], [-560 * K - 140, -240 * K - 90, 0.9], [1500 * K + 35, streamY(1500 * K) - 40, 0.15], [GROVE[0] - 140, GROVE[1] - 560, -2.6]],
+  // the villagers who stand about: two gossiping at the market, one sitting at the end of the jetty (the last number: how high), one at the stones
+  folk: [[-560 * K, -240 * K, -1.9], [-560 * K - 140, -240 * K - 90, 0.9], [1500 * K - 26, streamY(1500 * K) - 2, 0.1, 8], [GROVE[0] - 140, GROVE[1] - 560, -2.6]],
   fire: FIRE,
   range: { ...RNG, lanes: RLANES, sign: [RNG.x1 - 40, RNG.cy], rack: [RNG.x1 - 260, RNG.y0 + 120] },   // (NOTES 323) village.js stands the targets and hands you your guns here
   stalls: [...STALLS.map(([x, y, yaw], i) => [x, y, yaw]), BAKE], inn: INNP, pond: GROVE, streamY, home: HOME, burrows: BURS,   // (NOTES 415) for the life of the place (village_life.js)
@@ -695,7 +695,7 @@ export function buildVillage(M, cx, cy) {
       for (let k = 0; k < Math.round(L / 30); k++) Box(V(jx, y1 + 15 + k * 30, top + 0.6), V(134, 3, 1.4), VC.woodD, false, false);
       for (const sx of [-1, 1]) { for (let k = 0; k <= 2; k++) Cyl(V(jx + sx * 58, y1 + 10 + k * ((L - 20) / 2), top / 2 - 10), 14, top + 26, VC.woodD, false, false); Box(V(jx + sx * 64, mid, top + 4), V(8, L, 8), VC.wood, false, false); }
       Cyl(V(jx + 58, y1 + 10, top + 50), 12, 110, VC.woodD, false, false); Box(V(jx + 74, y1 + 10, top + 104), V(44, 4, 4), VC.iron, false, false); hang(jx + 90, y1 + 10, top + 103, top + 70);
-      S(rowboat(300, 0x7a5a3a, 1), jx - 150, mid - 30, 2, 82); S(mooring(70, 22), jx - 58, y1 + 40, top + 1, 0);
+      S(rowboat(300, 0x7a5a3a, 1), jx - 150, mid - 30, 12, 82); S(mooring(70, 22), jx - 58, y1 + 40, top + 1, 0);
       for (const sx of [-1, 1]) Solid(V(jx + sx * 64, mid, top + 30), V(10, L, 60), false);
       Solid(V(jx - 150, mid - 30, 40), V(90, 300, 80), false, 82 - 90);
       S(fishBucket(), jx + 30, y0 - 50, top + 1, 30); S(fishingRod(top), jx + 36, y1 + 120, top + 1, -90);

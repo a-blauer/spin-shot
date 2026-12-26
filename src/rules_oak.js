@@ -24,7 +24,7 @@ import * as P from './props_oak.js';
 const { at, sOf, lift, NESTS, RIM, WR, MID, nestAt, limbMid, whose } = P, lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1)), D2R = Math.PI / 180;
 export const OPEN = [0.14, 0.34, 0.55, 0.76], HP = [9, 10, 11, 14], BARS = [103, 175, 247]; const { HOLES, HOLEZ } = P;
 const WOODS = [[0.62, 0.42, 0.24], [0.42, 0.28, 0.16], [0.76, 0.56, 0.34]], BONES = [[0.84, 0.79, 0.7], [0.64, 0.59, 0.5], [0.93, 0.9, 0.82]], PETALS = [[0.89, 0.48, 0.6], [0.96, 0.7, 0.77], [0.7, 0.28, 0.42]], HONEY = [[1, 0.77, 0.28], [0.95, 0.62, 0.12], [1, 0.88, 0.55]];
-const KEEPERS = [{ beard: 'long', outfit: 'mechanic', haircol: 'snow' }, { body: 'f', beard: 'none', stache: 'none', hair: 'braids', outfit: 'lumber', tone: 't2', haircol: 'ginger' }, { beard: 'round', outfit: 'drifter', tone: 't3', haircol: 'black' }, { beard: 'forked', outfit: 'mechanic', tone: 't4', haircol: 'grey' }], keeper = (i) => compactCharacter(buildCharacter(Object.assign({}, DEFAULT_LOOK, { hat: 'none' }, KEEPERS[i % KEEPERS.length])));
+const KEEPERS = [{ beard: 'long', outfit: 'mechanic', haircol: 'snow' }, { body: 'f', beard: 'none', stache: 'none', hair: 'braids', outfit: 'lumber', tone: 't2', haircol: 'ginger' }, { beard: 'round', outfit: 'drifter', tone: 't3', haircol: 'black' }, { beard: 'forked', outfit: 'mechanic', tone: 't4', haircol: 'grey' }], keeper = (i) => compactCharacter(buildCharacter(Object.assign({}, DEFAULT_LOOK, { hat: 'none' }, KEEPERS[i % KEEPERS.length]), { hands: ['half', 'half'] }));
 const _hp = new THREE.Vector3(), FLIGHT = 1.5, NAMES = ['the first hive', 'the second hive', 'the third hive', 'the queen’s hive'];
 
 export class Hum extends Journey {

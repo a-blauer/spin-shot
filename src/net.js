@@ -26,7 +26,7 @@ class Ghost {
   applyKnockback() {}
   build(scene, lookStr) {
     if (this.group) scene.remove(this.group);
-    const g = new THREE.Group(), ch = compactCharacter(buildCharacter(parseLook(lookStr))); g.add(ch); this.char = ch;
+    const g = new THREE.Group(), ch = compactCharacter(buildCharacter(parseLook(lookStr), this.inTown ? { hands: ['half', 'half'] } : {})); g.add(ch); this.char = ch;   // (NOTES 510) in town the hands are empty, so they hang open
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '700 40px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(20,12,18,0.7)'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#ffcd5a'; x.fillText(this.name, 128, 46);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })); sp.scale.set(150, 38, 1); sp.position.set(0, 225, 0); sp.renderOrder = 999; g.add(sp);
@@ -207,8 +207,8 @@ export const Net = {
     const P = g.player;
     for (const G of this.ghosts.values()) {
       if (!G.fresh) continue;
-      if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name) G.build(g.scene, G.wantSkin);
-      if (G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g);
+      const town = !!(g.village && g.village.on); if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name || !!G.inTown !== town) { G.inTown = town; G.build(g.scene, G.wantSkin); }
+      if (!town && G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g);
       const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
       G.forward.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
       G.group.visible = !G.dead || G.down; G.group.position.set(G.pos.x, G.pos.y - (G.down ? 70 : 95), G.pos.z); G.group.rotation.y = G.yaw + Math.PI;
@@ -216,7 +216,7 @@ export const Net = {
       if (G.down) { G.pulse = (G.pulse || 0) - dt; if (G.pulse <= 0) { G.pulse = 1.1; g.fx.ring(new THREE.Vector3(G.pos.x, G.pos.y - 88, G.pos.z), 150, [1, 0.3, 0.25], 0.9); } }
       if (G.queue > 0) { G.shotT = (G.shotT || 0) - dt; if (G.shotT <= 0) { G.shotT = Math.min(0.09, 0.1 / G.queue); G.queue--; this.ghostShot(G); } }
       G.animT = (G.animT || 0) + dt; G.spd = (G.spd || 0) + (Math.hypot(G.vel.x, G.vel.z) - (G.spd || 0)) * Math.min(1, dt * 4);   // speed eased slower: positions come about ten times a second
-      { const town = !!(g.village && g.village.on), R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (town) unposeHeld(G.char); else { if (R && R.held) R.held.holder.visible = true; G.kick = Math.max(0, (G.kick || 0) - dt * 6); poseHeld(G.char, G.kick, Math.max(-0.6, Math.min(0.6, G.pitch || 0))); } this.ghostGear(G, R, dt); }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
+      { const R = G.char.userData.rig; animateCharacter(G.char, G.animT, G.spd, { rest: town }); if (town) unposeHeld(G.char); else { if (R && R.held) R.held.holder.visible = true; G.kick = Math.max(0, (G.kick || 0) - dt * 6); poseHeld(G.char, G.kick, Math.max(-0.6, Math.min(0.6, G.pitch || 0))); } this.ghostGear(G, R, dt); }   // in Thimblewick a teammate walks with empty hands and their arms at their sides (NOTES 161)
     }
     // getting a teammate up: stand by them
     this.reviveTarget = null; this.rvPeer = '';

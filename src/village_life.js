@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { PRIM, shapeId } from './world.js';
 import { toonMaterial } from './render.js';
 import { shape, wob } from './propkit.js';
-import { animateCharacter } from './character.js';
+import { tankard } from './village_cozy.js';
+import { animateCharacter, holdBar, poseSit } from './character.js';
 import { thin, lodGeo, lodPick } from './lod.js';
 import { swings, cutBlight } from './props_yard.js';
 
@@ -35,7 +36,7 @@ export function fuse(root, nodes) {
 }
 
 // ---- things in their hands and the animals, as shapes (X forward, Z up)
-const mug = () => ['vlmug', shape((G) => { G.lathe([[7, 0], [8, 2], [7.4, 17], [8, 19], [0, 19]], (k) => (k === 0 || k === 2 ? 0xc8a24a : 0xa8713e), 10); G.tube([[7, 0, 15.6], [14.4, 0, 15.8], [17.6, 0, 13.4], [17.8, 0, 9.4], [17.2, 0, 5.6], [13.8, 0, 3.4], [7, 0, 3.6]], 2.1, 0xc8a24a, { S: 6 }); G.blob(0, 0, 20, 7.6, 7.6, 4.4, 0xfff6e2, { nu: 8, nv: 4 }); })];
+const mug = () => ['vlmug', shape((G) => tankard(G, 0, 0, 0))];
 const FEA = [[0xf4ead6, 0xd8c8a8], [0xb8683a, 0x7a3e20], [0x4a3a34, 0x2c2220]];
 const henBody = (k) => ['vlhen|' + k, shape((G) => { const [a, b] = FEA[k]; G.blob(0, 0, 32, 26, 18, 18, (x, y, z) => (z < -0.4 ? b : a), { nu: 14, nv: 9, warp: (x, y, z, nx) => [x, y * (1 - 0.25 * Math.max(0, -nx)), z + 7 * nx * nx + (nx < 0 ? 5 * nx * nx : 0)] }); for (let i = 0; i < 5; i++) { const j = G.n; G.blob(-9, 0, 0, 14, 3.4, 6, i % 2 ? a : b, { nu: 7, nv: 4 }); G.place(j, { x: -20, y: (i - 2) * 3.4, z: 42, pitch: 48, yaw: (i - 2) * -9 }); } for (const s of [-1, 1]) G.blob(-3, s * 16, 33, 15, 5, 10, b, { nu: 9, nv: 6 }); for (const s of [-1, 1]) { G.tube([[0, s * 8, 18], [0, s * 8, 2]], 1.8, 0xe8a030, { S: 4 }); for (const y of [-4, 0, 4]) G.tube([[-1, s * 8, 1.6], [8, s * 8 + y, 1]], 1.4, 0xe8a030, { S: 3 }); } })];
 const henHead = (k) => ['vlhenh|' + k, shape((G) => { const [a] = FEA[k]; G.tube([[-4, 0, -8], [4, 0, 6], [8, 0, 18]], (t) => 11 - 3.4 * t, a, { S: 9 }); G.blob(9, 0, 21, 9, 7.6, 8.4, a, { nu: 10, nv: 7 }); for (let i = 0; i < 3; i++) G.blob(5 + i * 4, 0, 30 - Math.abs(i - 1) * 1.4, 3, 2, 4, 0xd8342a, { nu: 6, nv: 4 }); G.lathe([[3.6, 0], [0, 8]], 0xf0a830, 6, [0, 0, 0]); { const j = G.n - 14; G.map(j, ([x, y, z]) => [16 + z, y, 20 + x * 0.7]); } G.blob(15, 0, 14, 2.4, 2, 3.6, 0xd8342a, { nu: 5, nv: 4 }); for (const s of [-1, 1]) G.blob(12.6, s * 6.2, 23, 1.7, 1.2, 1.7, 0x1a1410, { nu: 5, nv: 4 }); })];
@@ -67,25 +68,28 @@ export class VillageLife {
     { const a = T(...bk, -92, 0), f = T(...bk, 100, 0); add(a, face(...a, ...f), { hat: 'chef', outfit: 'apron', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'auburn', tone: 't1', nose: 'button', blush: 'rosy' }); }
     // by the hearth, on the logs: one with a mug, one nodding, one telling a tale
     const log = (d, off, L, o) => { const a = (d * Math.PI) / 180, x = Math.cos(a) * 262 - Math.sin(a) * off, y = Math.sin(a) * 262 + Math.cos(a) * off; add([x, y], face(x, y, 0, 0), L, { sit: 1, ...o }); };
-    log(45, 34, { hat: 'gnome', hatcol: 'red', outfit: 'farmhand', beard: 'long', haircol: 'snow', tone: 't2', nose: 'bulb' }, { mug: 1 }); log(135, -30, { hat: 'stocking', hatcol: 'teal', outfit: 'aran', beard: 'round', haircol: 'ginger', tone: 't5', nose: 'potato' }, { tale: 1 }); log(135, 42, { hat: 'gnome', hatcol: 'pink', outfit: 'knit', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'blonde', tone: 't1', nose: 'button' }, {});
+    log(45, 34, { hat: 'gnome', hatcol: 'red', outfit: 'farmhand', beard: 'long', haircol: 'snow', tone: 't2', nose: 'bulb' }, { mug: 1 }); log(135, -30, { hat: 'stocking', hatcol: 'teal', outfit: 'aran', beard: 'round', haircol: 'ginger', tone: 't9', nose: 'potato' }, { tale: 1 }); log(135, 42, { hat: 'gnome', hatcol: 'pink', outfit: 'knit', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'blonde', tone: 't1', nose: 'button' }, {});
     // at the inn's tables
-    { const [ix, iy, iw] = S.inn, seat = (u, v, k, i, L, o) => { const t = T(ix, iy, iw, u, v), a = (((iw + k * 50) * Math.PI) / 180) + (i / 3) * TAU + 0.5 + (k % 4), x = t[0] + Math.cos(a) * 124, y = t[1] + Math.sin(a) * 124; add([x, y], face(x, y, ...t), L, { sit: 1, h: 50, ...o }); };
+    { const [ix, iy, iw] = S.inn, seat = (u, v, k, i, L, o) => { const t = T(ix, iy, iw, u, v), a = (((iw + k * 50) * Math.PI) / 180) + (i / 3) * TAU + 0.5 + (k % 4), x = t[0] + Math.cos(a) * 124, y = t[1] + Math.sin(a) * 124; add([x, y], face(x, y, ...t), L, { sit: 1, ...o }).root.position.y = 18; };
       seat(455, -190, 1, 0, { hat: 'tricorn', outfit: 'mariner', beard: 'forked', haircol: 'black', tone: 't9', nose: 'hook' }, { mug: 1 }); seat(352, -321, 3, 1, { hat: 'flatcap', outfit: 'miner', beard: 'curly', haircol: 'brown', tone: 't4', nose: 'potato' }, { mug: 1 }); }
+    // on the end of the jetty, his feet over the water, waiting for a bite
+    { const J = S.folk.find((f) => f[3]); if (J) add([J[0], J[1]], J[2], { hat: 'wizard', hatcol: 'plum', hattip: 'star', outfit: 'patchwork', beard: 'wizard', haircol: 'snow', tone: 't3' }, { sit: 1, dangle: 1 }).root.position.y = J[3]; }
     // out for a walk
     ROUNDS.forEach((R, i) => { const p = add(R[0], 0, [{ hat: 'gnome', hatcol: 'forest', outfit: 'patchwork', beard: 'wizard', haircol: 'grey', tone: 't3', nose: 'long', back: 'pack' }, { hat: 'acorn', outfit: 'woodsman', beard: 'braid', haircol: 'auburn', tone: 't10', nose: 'bulb' }][i], { walk: R }); p.pos = R[0].slice(); p.i = 1; p.rest = 0; p.v = 0; });
     // the children: round and round the square, one after the other
     for (let i = 0; i < 2; i++) { const p = add([488, 0], 0, [{ hat: 'gnome', hatcol: 'sky', outfit: 'knit', body: 'f', beard: 'none', stache: 'none', haircol: 'ginger', tone: 't1', nose: 'button', blush: 'rosy' }, { hat: 'mushroom', outfit: 'quilted', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'black', tone: 't9', nose: 'button', blush: 'rosy' }][i], { kid: 1, scale: 0.62 }); p.a = i * 0.42; p.off = 0; p.v = 0; }
     for (const p of this.all) { if (p.life.scale) p.root.scale.setScalar(p.life.scale); }
   }
+  // how its hands are: [left, right] (character.js openHand). Only one that holds something makes a fist
+  static hands(o) { const h = o.walk || o.kid ? 'half' : o.sit && !o.tale ? 'knee' : 'rest'; return [h, o.mug ? 'hold' : h]; }
   // called by village.js once a gnome is dressed and before its pieces are drawn together: how it holds itself, and what moves
   static pose(root, o) {
-    const R = root.userData.rig; for (const k of ['L', 'R']) { if (o.mug && k === 'R') continue; const h = R['hand' + k], m = h && h.children.find((c) => c.isMesh && c.userData.compact && c.geometry.attributes.color); if (!m) continue; const c = m.geometry.attributes.color, n = c.count >> 1, g = new THREE.SphereGeometry(5.4, 12, 8), q = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < q.length; i += 3) { q[i] = c.getX(n); q[i + 1] = c.getY(n); q[i + 2] = c.getZ(n); } g.setAttribute('color', new THREE.BufferAttribute(q, 3)); const b = new THREE.Mesh(g, m.material); b.userData.compact = true; b.position.set(k === 'L' ? 5 : -5, -6.2, 0); b.scale.set(1, 1, 1.5); h.add(b); }   // a hand with nothing in it is a closed fist
+    const R = root.userData.rig; 
     animateCharacter(root, 1, 0, { preview: true, rest: true });
     if (o.walk || o.kid) return fuse(root, [root, R.body, R.head, R.armL, R.armR, R.legL, R.legR]);
-    if (o.sit) { for (const [L, s] of [[R.legL, -1], [R.legR, 1]]) { L.rotation.x = -1.28; L.rotation.y = s * -0.16; } R.armL.rotation.x = -0.75; R.armL.rotation.z = -0.12; R.armR.rotation.x = o.mug ? -1.1 : -0.75; R.armR.rotation.z = o.mug ? -0.18 : 0.12; }
-    if (o.mug && R.handR) {   // (NOTES 416) held by its handle: the upright of the handle lies in the closed fist, the mug stands in front of the fingers
-      const m = put(mug(), R.handR, 1.15), up = new THREE.Vector3(0, Math.cos(1.1), Math.sin(1.1)), away = new THREE.Vector3(-0.62, 0, 0).addScaledVector(new THREE.Vector3(0, -Math.sin(1.1), Math.cos(1.1)), 0.78).normalize(), X = away.clone().negate(), Z = X.clone().cross(up);
-      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, up, Z)); m.position.set(-5, -6.2, 0).addScaledVector(X, -17.8 * 1.15).addScaledVector(up, -9.6 * 1.15); m.userData.keep = true; }
+    if (o.sit) { for (const [L, s] of [[R.legL, -1], [R.legR, 1]]) { L.rotation.x = o.dangle ? -0.95 : -1.28; L.rotation.y = s * -0.16; } poseSit(root, { hold: o.mug && 'R', tale: o.tale }); }
+    if (o.mug && R.handR) {   // held by its handle, which lies in the closed fingers; the mug stands in front of them
+      const k = 1.15, m = put(mug(), R.handR, k), H = holdBar(1), X = new THREE.Vector3(0, 1, 0).addScaledVector(H.up, -H.up.y).normalize(); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, H.up, X.clone().cross(H.up))); m.position.copy(H.p).addScaledVector(X, -17.8 * k).addScaledVector(H.up, -9.6 * k); m.userData.keep = true; }
     return fuse(root, o.tale ? [root, R.body, R.head, R.armL, R.armR] : o.mug ? [root, R.body, R.head, R.armR] : [root, R.body, R.head]);
   }
   beasts() {
@@ -126,7 +130,7 @@ export class VillageLife {
       if (o.kid) { const first = p === this.all.find((q) => q.life.kid), run = Math.sin(t * 0.21) > -0.55, sp = run ? 270 + (first ? 26 : 34) * Math.sin(t * 0.9) : 0; p.v += (sp - p.v) * Math.min(1, dt * 3); p.a += (p.v * dt) / 494; const r = 494 + 16 * Math.sin(p.a * 3 + (first ? 0 : 1)), x = Math.cos(p.a) * r, y = Math.sin(p.a) * r; const near = Math.hypot(px - x, py - y); if (near < 110) p.v *= Math.max(0, 1 - dt * 8);
         turn(p, p.v > 20 ? Math.atan2(Math.sin(p.a), -Math.cos(p.a)) : Math.atan2(x, y), 8); set(p, x, y); p.root.position.y = p.v < 20 && !run ? Math.abs(Math.sin(t * 5 + (first ? 0 : 1.4))) * 14 : 0; animateCharacter(p.root, p.t, p.v * 1.5, { preview: true, rest: true }); continue; }
       const R = p.root.userData.rig, s = p.t; if (!R) continue;   // sitting, or keeping a stall: breathing, looking about, a drink, a story with the hands
-      if (o.sit) { R.body.rotation.x = 0.06 + Math.sin(s * 1.7) * 0.012; R.head.rotation.y = 0.4 * Math.sin(s * 0.33) * Math.sin(s * 0.91 + 1); if (o.mug) { const c = (s % 9) / 9, up = c < 0.24 ? Math.sin((c / 0.24) * Math.PI) : 0; R.armR.rotation.x = -1.1 - 0.58 * up; R.armR.rotation.z = -0.18 - 0.1 * up; R.head.rotation.y *= 1 - up; R.head.rotation.x = -0.2 * up; } if (o.tale) { R.armL.rotation.x = -0.95 + 0.4 * Math.sin(s * 2.3); R.armR.rotation.x = -1 + 0.45 * Math.sin(s * 1.9 + 1); R.armL.rotation.z = -0.35 - 0.2 * Math.sin(s * 1.3); R.armR.rotation.z = 0.35 + 0.2 * Math.sin(s * 1.6); R.head.rotation.x = 0.06 * Math.sin(s * 2.3); } } }
+      if (o.sit) { R.body.rotation.x = 0.06 + Math.sin(s * 1.7) * 0.012; R.head.rotation.y = 0.4 * Math.sin(s * 0.33) * Math.sin(s * 0.91 + 1); if (o.mug) { const c = (s % 9) / 9, up = c < 0.24 ? Math.sin((c / 0.24) * Math.PI) : 0; R.armR.rotation.x = -0.5 * up; R.armR.rotation.y = -0.12 * up; R.head.rotation.y *= 1 - up; R.head.rotation.x = -0.2 * up; } if (o.tale) { R.armL.rotation.x = 0.3 * Math.sin(s * 2.3) - 0.08; R.armR.rotation.x = 0.34 * Math.sin(s * 1.9 + 1) - 0.08; R.armL.rotation.z = -0.12 - 0.14 * Math.sin(s * 1.3); R.armR.rotation.z = 0.12 + 0.14 * Math.sin(s * 1.6); R.head.rotation.x = 0.06 * Math.sin(s * 2.3); } } }
     const B = this.B;
     for (const H of B.hens) { H.t -= dt; const d = Math.hypot(H.to[0] - H.at[0], H.to[1] - H.at[1]), near = Math.hypot(px - H.at[0], py - H.at[1]); if (near < 170 && H.st !== 2) { H.st = 2; const a = Math.atan2(H.at[1] - py, H.at[0] - px) + rnd(-0.5, 0.5); H.to = [H.at[0] + Math.cos(a) * 160, H.at[1] + Math.sin(a) * 160]; H.t = 1.4; }
       else if (H.t < 0) { if (H.st) { H.st = 0; H.t = rnd(1.5, 4); } else { H.st = 1; const a = Math.random() * TAU, r = rnd(20, 110); H.to = [H.home[0] + Math.cos(a) * r, H.home[1] + Math.sin(a) * r]; H.t = 5; } }

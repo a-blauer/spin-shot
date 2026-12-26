@@ -9,7 +9,7 @@ import { toonMaterial } from './render.js';
 
 export const townLook = (o) => { const L = Object.assign({}, DEFAULT_LOOK, o); for (const k of Object.keys(o)) if (COSMETICS[k] && !COSMETICS[k].some((I) => I.id === o[k])) L[k] = DEFAULT_LOOK[k]; return L; };
 export const GNOME_LOOK = {
-  trainer: townLook({ hat: 'flatcap', hatcol: 'red', outfit: 'singlet', beard: 'short', stache: 'walrus', haircol: 'grey', nose: 'bulb', tone: 't5', gloves: 'bracers' }),
+  trainer: townLook({ hat: 'flatcap', hatcol: 'red', outfit: 'singlet', beard: 'short', stache: 'walrus', haircol: 'grey', nose: 'bulb', tone: 't1', gloves: 'bracers' }),
   forge: townLook({ hat: 'cap', hatcol: 'navy', outfit: 'apron', beard: 'forked', haircol: 'snow', nose: 'bulb', tone: 't4', face: 'pipe' }),
   lectern: townLook({ hat: 'wizard', hatcol: 'plum', hattip: 'star', outfit: 'duster', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'snow', nose: 'pointed', tone: 't2', blush: 'rosy' }),
 };
@@ -67,7 +67,7 @@ function cage(P, id) {
   for (let i = 0; i < 5; i++) { const a = 1.2 + i * 1.0; tube([[Math.cos(a) * R, floor + 10, Math.sin(a) * R], [Math.cos(a + 0.2) * (R + 4), floor + 90, Math.sin(a + 0.2) * (R + 4)], [Math.cos(a + 0.1) * (R + 2), floor + 170, Math.sin(a + 0.1) * (R + 2)]], 6, ROT, C, 10); }
   blight(C, [0, floor + 8, 0], 4, R - 30, 7);
   // the gnome, sitting low on the pan with his arms up on the bars
-  const gn = buildCharacter(GNOME_LOOK[id] || GNOME_LOOK.trainer); gn.scale.setScalar(0.95); gn.position.set(0, floor + 8, -10); gn.rotation.y = 0;
+  const gn = buildCharacter(GNOME_LOOK[id] || GNOME_LOOK.trainer, { hands: ['rest', 'rest'] }); gn.scale.setScalar(0.95); gn.position.set(0, floor + 8, -10); gn.rotation.y = 0;
   if (gn.userData.rig && gn.userData.rig.gun) gn.userData.rig.gun.visible = false;
   C.add(gn); blight(P, [0, top, 0], 9, 170, 3);
   return { hang, C, door, gn, floor, R };

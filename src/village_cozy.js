@@ -127,13 +127,21 @@ export function mugSign() {
   })];
 }
 
+// (NOTES 510) a tankard: eleven staves, two hoops, a handle to the side (along +x, 17.8 from the middle and 9.6 up) and a head of foam
+export function tankard(G, x, y, z, turn = 0) {
+  const j = G.n, W = [0xa8713e, 0x8e5c2c, 0xb8804a, 0x9a6634]; for (let i = 0; i < 11; i++) { const b = G.n; G.box(0, 0, 0, 1, 2.3, 9.1, W[(i * 7) % 4]); G.place(b, { x: Math.cos((i / 11) * TAU) * 7, y: Math.sin((i / 11) * TAU) * 7, z: 9.3, yaw: (i / 11) * 360 }); }
+  for (const h of [3, 14.6]) G.lathe([[7.9, h - 1.5], [8.8, h - 1.1], [8.8, h + 1.1], [7.9, h + 1.5]], 0xc8a24a, 16, [0, 0, 0], [1, 1], true); G.tube([[7, 0, 15], [14, 0, 15.8], [17.6, 0, 13.4], [17.8, 0, 9.4], [17.2, 0, 5.6], [13.8, 0, 3.4], [7, 0, 3.8]], 2, 0x7a4c24, { S: 6 });
+  G.blob(0, 0, 18.4, 7, 7, 3.6, 0xf6ead0, { nu: 9, nv: 5 }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, r = 4.5 + (i % 2) * 0.7, q = 2.9 + (i * 5 % 3) * 0.45; G.blob(Math.cos(a) * r, Math.sin(a) * r, 20.4 + (i % 3) * 0.6, q, q, q * 0.86, 0xfff6e2, { nu: 7, nv: 4 }); } G.blob(0.6, 0.4, 22.6, 3.4, 3.4, 2.7, 0xfffaf0, { nu: 7, nv: 4 });
+  { const b = G.n; G.blob(8, 0, 16.4, 1.5, 1.9, 3.4, 0xfff6e2, { nu: 6, nv: 4 }); G.blob(8.2, 0, 13, 1.2, 1.4, 1.7, 0xfff6e2, { nu: 6, nv: 4 }); G.place(b, { yaw: 218 }); }
+  G.place(j, { x, y, z, yaw: turn });
+}
 // ---- a table out of doors: a slab of a toadstool on its stalk, three little toadstools to sit on, and supper on it
 export function mushTable(seed = 1) {
   return ['vmushtable|' + (seed % 4), shape((G) => {
     const R = rng(seed * 61 + 7), s4 = seed % 4;
     G.lathe([[34, 0], [26, 8], [17, 34], [22, 64], [40, 72]], 0xf2e4c6, 12); G.lathe([[70, 66], [80, 72], [80, 78], [72, 82], [0, 83]], (k) => (k < 1 ? 0xd8c49a : k < 3 ? 0xb8703a : 0xc98548), 22);
     for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5 + s4, x = Math.cos(a) * 118, y = Math.sin(a) * 118, c = [0xc8392e, 0xd9a02c, 0x4a7a9a, 0x5a8a3a][(i + s4) % 4]; G.lathe([[17, 0], [12, 8], [12, 30], [18, 34]], 0xf2e4c6, 9, [x, y, 0]); G.lathe([[24, 32], [28, 36], [26, 44], [16, 50], [0, 52]], c, 13, [x, y, 0]); for (let j = 0; j < 4; j++) G.blob(x + Math.cos(j * 1.6 + i) * 15, y + Math.sin(j * 1.6 + i) * 15, 48.6, 4, 4, 1.8, VC.spot, { nu: 6, nv: 3 }); }
-    const mug = (x, y) => { G.lathe([[8, 0], [9, 2], [8.4, 18], [9, 20], [0, 20]], (k) => (k === 0 || k === 2 ? VC.brass : 0xa8713e), 9, [x, y, 83]); G.tube([[x + 8, y, 98], [x + 16, y, 95], [x + 8, y, 88]], 1.8, 0xa8713e, { S: 4, M: 5, caps: 'flat' }); G.blob(x, y, 104, 8.6, 8.6, 4.6, 0xfff6e2, { nu: 8, nv: 4 }); };
+    const mug = (x, y) => tankard(G, x, y, 83, (x * 7 + y * 3) % 360);
     const n = 2 + (s4 % 2); for (let i = 0; i < n; i++) { const a = i * 2.2 + s4; mug(Math.cos(a) * 50, Math.sin(a) * 50); }
     G.lathe([[19, 0], [21, 2], [0, 2.4]], 0xe8e0cc, 14, [Math.cos(4.4) * 34, Math.sin(4.4) * 34, 83]);
     { const x = Math.cos(4.4) * 34, y = Math.sin(4.4) * 34; if (s4 % 2) { G.lathe([[13, 0], [15, 6], [13, 9], [0, 11]], (k) => (k < 1 ? 0xc89048 : 0xe0a85a), 12, [x, y, 85]); for (let i = 0; i < 6; i++) G.blob(x + Math.cos(i) * 12, y + Math.sin(i) * 12, 94, 3, 3, 2, 0xc07a34, { nu: 5, nv: 3 }); } else { G.blob(x, y, 91, 15, 9, 7, 0xc88840, { nu: 10, nv: 6 }); for (const k of [-6, 0, 6]) G.box(x + k, y, 97.4, 1, 5, 0.7, 0xf0d090); } }

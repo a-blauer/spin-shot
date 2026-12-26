@@ -185,7 +185,7 @@ export function makeVillageUI(H) {
       canvas: P.canvas,
       attach(hostEl) { host = hostEl; hostEl.prepend(P.canvas); P.canvas.onpointerdown = (e) => { drag = e.clientX; P.canvas.setPointerCapture(e.pointerId); }; P.canvas.onpointermove = (e) => { if (drag !== null) { spin += (e.clientX - drag) * 0.012; drag = e.clientX; } }; P.canvas.onpointerup = () => { drag = null; }; },
       detach() { host = null; },
-      dress(L, slot) { if (ch) scene.remove(ch); ch = buildCharacter(L); if (ch.userData.rig && ch.userData.rig.gun) ch.userData.rig.gun.visible = false; scene.add(ch); want = ['hat', 'hattip', 'face', 'neck'].includes(slot) ? 1 : ['boots', 'legs'].includes(slot) ? -1 : 0; },
+      dress(L, slot) { if (ch) scene.remove(ch); ch = buildCharacter(L, { hands: ['rest', 'rest'] }); if (ch.userData.rig && ch.userData.rig.gun) ch.userData.rig.gun.visible = false; scene.add(ch); want = ['hat', 'hattip', 'face', 'neck'].includes(slot) ? 1 : ['boots', 'legs'].includes(slot) ? -1 : 0; },
       tick(dt) {
         if (!host || !ch || !open || (kind !== 'shop' && kind !== 'gunshop')) return;
         const w = Math.max(200, host.clientWidth | 0), h2 = Math.max(200, host.clientHeight | 0);

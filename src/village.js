@@ -29,7 +29,7 @@ const PEOPLE = {
   shop: { name: 'Mossbottom', look: look({ hat: 'acorn', outfit: 'apron', beard: 'round', haircol: 'grey', nose: 'potato', tone: 't3', hatcol: 'mustard', face: 'none' }) },
   mods: { name: 'Fernwick', look: look({ hat: 'mushroom', outfit: 'apron', face: 'specs', beard: 'forked', haircol: 'snow', nose: 'long', tone: 't6' }) },   // the mycologist at the Mutation Bench
   records: { name: 'Penwick', look: look({ hat: 'gnome', hatcol: 'navy', hattip: 'tassel', outfit: 'pinstripe', face: 'specs', neck: 'bowtie', beard: 'long', haircol: 'snow', nose: 'long', tone: 't2' }) },
-  gate: { name: 'Old Brannock', look: look({ hat: 'cap', outfit: 'rancher', beard: 'braid', haircol: 'ginger', nose: 'bulb', tone: 't5', back: 'pack' }) },
+  gate: { name: 'Old Brannock', look: look({ hat: 'cap', outfit: 'rancher', beard: 'braid', haircol: 'ginger', nose: 'bulb', tone: 't9', back: 'pack' }) },
   roulette: { name: 'Pip', look: look({ hat: 'gambler', outfit: 'quilted', beard: 'short', haircol: 'black', nose: 'button', tone: 't9', hatcol: 'red' }) },
   blackjack: { name: 'Dame Fennel', look: look({ hat: 'curl', hatcol: 'plum', outfit: 'drifter', body: 'f', beard: 'none', stache: 'none', hair: 'long', haircol: 'auburn', nose: 'pointed', tone: 't1', blush: 'rosy' }) },
   dice: { name: 'Clatterby', look: look({ hat: 'jester', hatcol: 'teal', hattip: 'bell', outfit: 'singlet', beard: 'forked', haircol: 'brown', nose: 'hook', tone: 't4' }) },
@@ -91,7 +91,7 @@ export class Village {
   build() {
     const g = this.g; this.built = true;
     const person = (key, [x, y, yaw], L, name, pose = {}) => {
-      const root = buildCharacter(L), [wx, wy] = this.w(x, y); root.position.set(wx, 0, wy); root.rotation.y = yaw + Math.PI;
+      const root = buildCharacter(L, { hands: VillageLife.hands(pose) }), [wx, wy] = this.w(x, y); root.position.set(wx, 0, wy); root.rotation.y = yaw + Math.PI;
       if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
       compactCharacter(root, true);   // (NOTES 210) ninety draw calls a villager down to about fifteen
       VillageLife.pose(root, pose);   // (NOTES 415) and then to three or four: a gnome who only stands needs no joints
@@ -99,7 +99,7 @@ export class Village {
     };
     for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records', 'mods']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
     if (FEAT.casino) for (const k of ['roulette', 'blackjack', 'dice']) person(k, VSPOTS.casino[k].npc, PEOPLE[k].look, PEOPLE[k].name);   // the casino is closed (NOTES 110)
-    VSPOTS.folk.forEach((f, i) => person('folk', f, FOLK[i % FOLK.length], ''));
+    VSPOTS.folk.forEach((f, i) => f[3] || person('folk', f, FOLK[i % FOLK.length], ''));   // (who sits is in village_life.js)
     this.life = new VillageLife(this, VSPOTS, person, look);   // (NOTES 415) the stallkeepers, the walkers, the children and the animals
     // a thing to use: a prompt within reach, and E opens its window
     const use = (kind, [x, y], prompt, arg, r = 210, can = null) => {

@@ -89,6 +89,8 @@ export const LX_GLSL = /* glsl */`
     if (uLx.z <= 0.0) return vec3(0.0);
     return (air * 0.22 * clamp(n.y, 0.0, 1.0) * (1.0 - band) + vec3(0.16, 0.11, 0.06) * clamp(-n.y, 0.0, 1.0)) * uLx.z;
   }`;
+// (NOTES 510) pale skin and white wool keep their shape in the full sun instead of burning out: the brightest colours are brought in under white
+export const SHOULDER = 'vec3 keepShape(vec3 c) { float pk = max(c.r, max(c.g, c.b)); return pk > 0.74 ? c * (0.74 + 0.3 * (1.0 - exp((0.74 - pk) / 0.42))) / pk : c; } ';
 export const hex = (h) => new THREE.Color().setHex(h, THREE.NoColorSpace);
 export const rgb = (r, g, b) => new THREE.Color(r, g, b);
 
@@ -209,6 +211,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD)
         varying float vKind;
       #endif
+      ${SHOULDER}
       ${FOG}
       ${LX_GLSL}
       uniform sampler2D uShMap; uniform mat4 uShMat; uniform sampler2D uShMap2; uniform mat4 uShMat2; uniform float uShRev;
@@ -498,6 +501,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them
         #ifdef LX_RIM
           if (uGlow <= 0.0) c += lxRim(n, vW, col, litTint.rgb);
+        #endif
+        #ifdef LX_CLOTH   // (NOTES 510) pale skin and white wool keep their shape in the full sun instead of burning out
+          if (uGlow <= 0.0) c = keepShape(c);
         #endif
         c += col * uGlow + blightGlow + litTint.rgb * gloss * band;
         float f = fogAmount(vW) * clamp(1.0 - uGlow * 0.2, 0.0, 1.0);

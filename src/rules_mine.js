@@ -22,7 +22,7 @@ const C3 = (h) => new THREE.Color(h), V4 = (a, b, c, d) => new THREE.Vector4(a, 
 const DAY = { sky: C3(0xbfd8ea), fog: C3(0x8a7a70), lit: V4(1.14, 1.05, 0.93, 1.04), shadow: V4(0.58, 0.54, 0.6, 0.88) }, OLD = { sky: C3(0x0a0c12), fog: C3(0x34343e), lit: V4(1.06, 1.0, 1.02, 1.03), shadow: V4(0.56, 0.55, 0.64, 0.88) }, COLD = [0.22, 0.22, 0.42, 0.3, 1.3];
 const ROCK = [[0.5, 0.36, 0.29], [0.4, 0.28, 0.23], [0.86, 0.5, 0.26], [0.3, 0.6, 0.52]];
 const CREW = [{ hat: 'miner', beard: 'round', outfit: 'miner', haircol: 'ginger' }, { hat: 'miner', beard: 'long', outfit: 'miner', tone: 't1', haircol: 'grey' }, { body: 'f', hat: 'miner', beard: 'none', stache: 'none', hair: 'braids', outfit: 'miner', tone: 't2', haircol: 'black' }, { hat: 'miner', beard: 'forked', outfit: 'miner', tone: 't4', haircol: 'black' }];
-const miner = (i) => compactCharacter(buildCharacter(Object.assign({}, DEFAULT_LOOK, CREW[i % CREW.length])), true);
+const miner = (i) => compactCharacter(buildCharacter(Object.assign({}, DEFAULT_LOOK, CREW[i % CREW.length]), { hands: ['half', 'half'] }), true);
 export class Copperdeep extends Journey {
   build() {
     const g = this.g; this.off = this.off || []; this.fr = 0; this.credit = true; this.k = 0; this.mix = [0, 0]; const env = g.env || (g.sky && g.sky.env);

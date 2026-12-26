@@ -2,7 +2,7 @@
 // gloved hands, rendered in a separate overlay pass. Procedural sway, bob, sprint pose, ADS, spring recoil,
 // reload choreography with sound cues, weapon switch, landing dip, slide/wall-run tilt, muzzle flash, shells.
 import * as THREE from 'three';
-import { toonMaterial, hex, sprite, Atlas, G } from './render.js';
+import { toonMaterial, hex, sprite, Atlas, G, SHOULDER } from './render.js';
 import { PRIM } from './world.js';
 import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
@@ -75,7 +75,7 @@ const BOXG = new THREE.BoxGeometry(1, 1, 1);
 const gunInv = { value: new THREE.Matrix4() };
 // (NOTES 425) the light held in a casting hand: where it is and its colour. It falls on the hand, the sleeves and the gun.
 const CASTP = { value: new THREE.Vector3(0, 0, -1e4) }, CASTC = { value: new THREE.Color(0, 0, 0) };
-const CAST_GLSL = 'uniform vec3 uCastP; uniform vec3 uCastC; vec3 castLight(vec3 n, vec3 w, vec3 base) { vec3 d = uCastP - w; float q = dot(d, d); return (base * 0.9 + 0.05) * uCastC * (0.22 + 1.1 * max(0.0, dot(n, d / sqrt(q + 0.01)))) / (1.0 + q * 0.085); }';
+const CAST_GLSL = SHOULDER + 'uniform vec3 uCastP; uniform vec3 uCastC; vec3 castLight(vec3 n, vec3 w, vec3 base) { vec3 d = uCastP - w; float q = dot(d, d); return (base * 0.9 + 0.05) * uCastC * (0.22 + 1.1 * max(0.0, dot(n, d / sqrt(q + 0.01)))) / (1.0 + q * 0.085); }';
 // Infection's growths: a knot, a lit pore, and small mushrooms (stalk, cap, glowing gills underneath)
 const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.IcosahedronGeometry(1, 0), STALK_GEO = new THREE.CylinderGeometry(1, 1.2, 1, 6), CAP_GEO = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), GILL_GEO = new THREE.CircleGeometry(1, 8);
 // Infection (NOTES 108): one set of uniforms shared by every gun and glove material. uInf grows with the level: first
@@ -167,7 +167,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
             base = mix(base, bare, worn * 0.75 + scr * 0.22 * metal); base = mix(base, base * vec3(0.66, 0.56, 0.46), (1.0 - occ) * 0.7);   // grime gathers where a rag does not reach
           }
         }
-        base = mix(plain, base, fine); if (uArt.x > 0.5 && uGlow < 0.01) { float g = dot(base, vec3(0.3, 0.55, 0.15)); base = max(mix(vec3(g), base, 1.22), 0.0); b1 = smoothstep(-0.45, 0.5, ndl); }
+        base = mix(plain, base, fine); if (uArt.x > 0.5 && uGlow < 0.01) { float g = dot(base, vec3(0.3, 0.55, 0.15)); base = max(mix(vec3(g), base, uGrain < -0.5 ? 1.05 : 1.22), 0.0); b1 = smoothstep(-0.45, 0.5, ndl); }
         vec3 skinLit = vec3(0.0); if (uGrain > 9.0 && uGlow < 0.01) base = skinPaint(base, uGrain, vL, normalize(vNL), step(vE, 1.5) * vE, pow(1.0 - max(dot(n, v), 0.0), 1.5), metal, skinLit);   // (NOTES 432) a gun skin
         vec3 c = mix(base * mix(shadowTint.rgb, vec3(1.0), 0.25), base * litTint.rgb, b1);
         c *= 1.0 + b2 * mix(0.12, 0.3, metal);
@@ -197,7 +197,8 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         float sp = pow(max(dot(n, normalize(L + v)), 0.0), mix(14.0, 48.0, metal));
         c += mix(base, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * metal * 0.5 * occ;
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
-        c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal) * occ;
+        if (uGrain < -0.5) c *= mix(vec3(1.0), vec3(0.78, 0.6, 0.55), pow(1.0 - max(dot(n, v), 0.0), 1.8) * 0.75);   // (NOTES 510) every knuckle and finger rounds off into a warmer shade
+        c += uGrain < -0.5 ? (base * 0.6 + vec3(0.1, 0.08, 0.06)) * smoothstep(0.3, 0.95, rim) * 0.24 * occ : (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * (0.3 + 0.35 * metal) * occ;   // and has no hard shine along its edge
         if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);   // the lamps near the shooter light the gun too (NOTES 199)
         #ifndef DISPLAY
           if (uGlow < 0.01) c += castLight(n, vW, base) * (0.4 + 0.6 * occ);
@@ -207,7 +208,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
             float hh = uHot.w * (1.0 - smoothstep(0.5, uHotC.w, distance(vW, uHot.xyz) + (svn(vL * 0.8) - 0.5) * 3.4)) * smoothstep(0.02, 0.2, uMetal + (uGrain > 0.5 ? -0.12 : 0.0));
             vec3 hc = mix(uHotC.rgb * uHotC.rgb * 0.62, uHotC.rgb, smoothstep(0.22, 0.42, hh)); hc = mix(hc, mix(uHotC.rgb, vec3(1.0, 0.95, 0.8), 0.6), smoothstep(0.62, 0.86, hh)); c = mix(c, hc * (0.8 + 0.3 * b1), smoothstep(0.06, 0.34, hh) * 0.94); }
         #endif
-        c += uColor * uGlow + infLight + skinLit;
+        c += uColor * uGlow + infLight + skinLit; if (uGrain < -0.5 && uGlow < 0.01) c = keepShape(c);
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -273,9 +274,9 @@ function vmClothMat(color, glow, vcol) {
         c *= 1.0 + b2 * 0.12;
         c *= mix(0.84, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
         float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6) * smoothstep(-0.3, 0.5, n.y);
-        c += (base * 0.5 + vec3(0.1, 0.12, 0.18)) * smoothstep(0.42, 0.55, rim) * 0.3;
+        c += (base * 0.55 + vec3(0.1, 0.1, 0.12)) * smoothstep(0.2, 0.95, rim) * 0.24;
         if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);
-        c += base * uGlow; if (uGlow < 0.01) c += castLight(n, vW, base);
+        c += base * uGlow; if (uGlow < 0.01) c = keepShape(c + castLight(n, vW, base));
         gl_FragColor = vec4(c, 1.0);
       }`,
   });

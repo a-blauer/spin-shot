@@ -87,3 +87,10 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - **Short fur is planes, not locks.** Rows of locks, each over the next, are shingles or a pine cone. A `loft` with every corner hard, material FUR, `M.grain` at two thirds, and over it a few broad wisps (T 1.5 to 2, `dark` 0.92, `light` 1.05) where one plane ends on the next.
 - **A fist must show its fingers.** Leave gaps between them: each no wider than two thirds of the way to the next.
 - No round pale buttons with holes: they are eyes. Give a dark figure a coat of another colour than itself.
+
+## Added with the gnomes (NOTES 510): shapes made in the browser
+- What is swept or lathed in code (sleeves, hats, coats) looks like clay however good its outline is, because its normals run round without a break. `src/carved.js` `chisel(g, rows, cols, wrap, key, { w, h, tilt, vary, warp, flat, tiers })` cuts such a sheet into facets: w how wide a stave, h how long a facet; `free: false` where a pattern runs across (plaid, stripes, knitting), or its lines get torn; `tiers: false` where a straight line all round would show.
+- Every facet needs its own corners. Turned normals alone look blurred, not cut.
+- Hair: never a smooth tube with lines on it. Blades with a keel (`SEC.lock`), root under the row above, tips at different lengths, two or three shades side by side, a darker sheet underneath so no gap shows skin.
+- A hand that holds nothing must not be a fist. Fingers bent a little more from the index to the little finger, thumb away from the palm.
+- Pale colours: look at them in full sun. Above 0.74 of white they are pressed together (`keepShape`), or the shape is gone.

@@ -333,7 +333,7 @@ export class Descent {
     const G = new THREE.Group(); G.rotation.y = Math.atan2(P.pos.x - x, P.pos.z - y); I.group.add(G);
     I.part(G, 0, V(0, 0, 22), V(150, 150, 44), DARK); I.part(G, 0, V(0, 0, 54), V(124, 124, 20), STONE); I.part(G, 0, V(0, 0, 47), V(156, 156, 6), MOSS);
     // the gnome on it: your own gnome, built as you look and turned to stone, half as big again (character.js)
-    { const c3 = buildCharacter(Meta.look()); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const stone = (this.stoneM = toonMaterial({ color: 0x8a8494 }));
+    { const c3 = buildCharacter(Meta.look(), { hands: ['rest', 'rest'] }); animateCharacter(c3, 0, 0, { preview: true, rest: true }); const stone = (this.stoneM = toonMaterial({ color: 0x8a8494 }));
       c3.traverse((o) => { if (o.isMesh) { o.material = stone; o.castShadow = false; } }); c3.scale.setScalar(1.55); c3.position.y = 64; const st = new THREE.Group(); st.add(c3); bakeStatic(st, { thin: 1, material: (m) => { this.stoneM = m; } }); G.add(st); }
     const ring = I.part(G, 8, V(0, 0, 6), V(230, 230, 8), GLOW, null, 1.5);
     { const b = new THREE.Box3(); b.expandByPoint(V(x - 80, y - 80, gz).to3()); b.expandByPoint(V(x + 80, y + 80, gz + 300).to3()); I.solids = [g.phys.addDoor(b)]; }

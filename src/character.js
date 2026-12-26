@@ -16,6 +16,8 @@ import { OUTFITS as RO, ARMS } from './regalia.js';
 import { JEWEL } from './jewels.js';
 import { OUTFITS as MO, SLEEVES as MS_, HATS as MH, SHOULDERS as MSH, WAISTS as MW, BACKS as MB } from './mastery_cos.js';   // (NOTES 433)
 import { HATS as CH, BACKS as CB, SHOULDERS as CSH, WAISTS as CW, NECKS as CN, FACES as CF, bootExtra } from './challenge_cos.js';   // (NOTES 481) what challenges give
+import { chisel, Locks, SEC } from './carved.js';   // (NOTES 510)
+import { JointHand, castHandParts, WRIST } from './casthand.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const mats = new Map();
@@ -55,6 +57,8 @@ function matV(c) { const k = 'v' + c; if (!mats.has(k)) { const m = toonMaterial
 // surface's outward direction, how thick the shell stands there and how light it is. The thickness is zero all round the
 // edge, so the front and a shallow back meet and close into one solid piece. Beards and hair are made this way: one
 // carved piece each, its locks cut into the thickness and darkened in the grooves.
+// (NOTES 510) skin and lips are left round
+const SMOOTH = /^(hd|ear|eai|mo|hair|beard)/, cutSheet = (g, R, S, wrap, key, o) => (SMOOTH.test(key) ? g : chisel(g, R, S, wrap, key, o));
 function shell(p, c, key, nu, nv, F, back = true) {   // back: false for a patch sunk into what it lies on
   if (!geo.has(key)) {
     const pos = [], col = [], idx = [], row = nu + 1, front = [], nor = [];
@@ -101,7 +105,7 @@ function clothTube(p, key, spine, radAt, colAt, edges = [], mod = null, closeTip
     // wind it to face out: check one face low on the crown against the way out from the spine
     { const m = 6 * S, A = new THREE.Vector3().fromArray(pos, m * 3), Bv = new THREE.Vector3().fromArray(pos, (m + 1) * 3), Cv = new THREE.Vector3().fromArray(pos, (m + S) * 3);
       if (new THREE.Vector3().subVectors(Bv, A).cross(new THREE.Vector3().subVectors(Cv, A)).dot(new THREE.Vector3().subVectors(A, F[6].P)) < 0) for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); }
-    g.computeVertexNormals(); g.userData.F = F; g.userData.L = L; geo.set(key, g);
+    g.computeVertexNormals(); cutSheet(g, F.length, S, true, key, key.startsWith('leg') || key.startsWith('slv') ? { vary: 0.02, h: 18, w: 10, warp: 2, free: false } : { flat: 0.7, vary: 0.075, h: 17, w: 10.5, warp: 3, free: !edges.length }); g.userData.F = F; g.userData.L = L; geo.set(key, g);
   }
   const g = geo.get(key), F = g.userData.F, L = g.userData.L; p.add(new THREE.Mesh(g, matV(0xffffff)));
   // a point on the cloth at s up it, on the side facing `dir`, and the way out there: for things sewn or pinned onto it
@@ -125,7 +129,7 @@ function sweepAB(p, key, spine, abAt, colAt, floor = -1e9, tip = 1, pw = 1) {   
     for (let i = 0; i < M; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + ((j + 1) % S), c2 = a + S, d = b + S; idx.push(a, b, c2, b, d, c2); }
     { const m = chk * S, A = new THREE.Vector3().fromArray(pos, m * 3), Bv = new THREE.Vector3().fromArray(pos, (m + 1) * 3), Cv = new THREE.Vector3().fromArray(pos, (m + S) * 3), mP = curve.getPointAt(chk / M);
       if (new THREE.Vector3().subVectors(Bv, A).cross(new THREE.Vector3().subVectors(Cv, A)).dot(new THREE.Vector3().subVectors(A, mP)) < 0) for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); geo.set(key, g);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); cutSheet(g, M + 1, S, true, key); geo.set(key, g);
   }
   p.add(new THREE.Mesh(geo.get(key), matV(0xffffff)));
 }
@@ -146,7 +150,7 @@ function clothRing(p, key, P, closed, colAt, mod = () => [0, 0]) {
     let im = 0; for (let i = 0; i < n; i++) if (P[i][0] > P[im][0]) im = i;
     { const ia = closed ? im : Math.min(im, n - 2), a = ia * S, A = new THREE.Vector3().fromArray(pos, a * 3), Bv = new THREE.Vector3().fromArray(pos, (a + 1) * 3), Cv = new THREE.Vector3().fromArray(pos, (((ia + 1) % n) * S) * 3);
       if (new THREE.Vector3().subVectors(Bv, A).cross(new THREE.Vector3().subVectors(Cv, A)).dot(new THREE.Vector3(A.x, 0, A.z)) < 0) for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); geo.set(key, g);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); cutSheet(g, n, S, true, key, { w: 13, h: 70, vary: 0.02, tilt: 0.035, warp: closed ? 0 : 1.4, free: false, tiers: false }); geo.set(key, g);
   }
   p.add(new THREE.Mesh(geo.get(key), matV(0xffffff)));
 }
@@ -168,7 +172,7 @@ function wrapSurf(p, key, ys, S, pt, colAt) {
     for (let i = 0; i < ys.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + ((j + 1) % S), c2 = a + S, d = b + S; idx.push(a, c2, b, b, c2, d); }
     { const m = Math.floor(ys.length / 2) * S + 2, A = new THREE.Vector3().fromArray(pos, m * 3), Bv = new THREE.Vector3().fromArray(pos, (m + S) * 3), Cv = new THREE.Vector3().fromArray(pos, (m + 1) * 3);
       if (new THREE.Vector3().subVectors(Bv, A).cross(new THREE.Vector3().subVectors(Cv, A)).dot(new THREE.Vector3(A.x, 0, A.z)) < 0) for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); geo.set(key, g);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); cutSheet(g, ys.length, S, true, key, { vary: 0.02, h: 22, w: 12, warp: 3, free: false }); geo.set(key, g);
   }
   p.add(new THREE.Mesh(geo.get(key), matV(0xffffff)));
 }
@@ -232,6 +236,32 @@ function bodyFist(s, col, GL, tone) {   // -> [{ g, glow }]: the hand and what i
     const a = A.getX(i), q = 1 - 0.62 * a, r = PC ? PC[j] : C.r, g = PC ? PC[j + 1] : C.g, b = PC ? PC[j + 2] : C.b; H.col[j] = r * (1 - 0.5 * a); H.col[j + 1] = g * q; H.col[j + 2] = b * (1 - 0.66 * a); }   // darker and warmer where it is shut in, between the fingers
   const B = GL.a === undefined ? [] : gloveBits(g0, GL, tone), out = [{ g: piece([H, ...B.filter((q) => q.k !== 'g')]) }], lit = B.filter((q) => q.k === 'g'); if (lit.length) out.push({ g: piece(lit), glow: 0.85, c: new THREE.Color(lit[0].col[0], lit[0].col[1], lit[0].col[2]).getHex() });
   fists.set(key, out); return out;
+}
+// (NOTES 510) a hand that holds nothing: the jointed hand you cast with, hanging open at the end of the arm, every finger to be seen. how: rest, half (somebody walking), knee (laid
+// on something: palm down), hold (closed round a handle, the thumb to the front), show (held up on the gloves' page, its back
+// to the front). s: which side; turn: how far its back looks to the front
+const EASE = { rest: { A: [0.20, 0.32, 0.28, 0.42, 0.38, 0.52, 0.50, 0.58, 0.10, 0.28, 0.03, 0.16], turn: 50 }, half: { A: [0.72, 0.95, 0.82, 1.05, 0.90, 1.10, 0.98, 1.12, 0.05, 0.80, 0.08, 0.42], turn: 26 }, knee: { A: [0.16, 0.34, 0.20, 0.40, 0.26, 0.44, 0.32, 0.46, 0.11, 0.20, 0.02, 0.18], turn: 74 }, hold: { A: [1.08, 1.2, 1.12, 1.24, 1.16, 1.28, 1.2, 1.3, -0.04, 1.18, 0.02, 0.62], turn: 0 }, show: { A: [0.12, 0.22, 0.18, 0.28, 0.24, 0.34, 0.32, 0.38, 0.16, -0.05, -0.12, 0.05], turn: -40 } }, OPEN = {}, OK_ = 1.6;
+function openHand(s, col, GL, tone, how, rings = null) {
+  const key = ['o', how, s, GL.id, col, tone].join(':'); if (!rings && fists.has(key)) return fists.get(key); const Q = EASE[how] || EASE.rest;
+  if (!OPEN.P) { OPEN.P = castHandParts(); OPEN.G = handMesh(OPEN.P, 'cast' + handKey(OPEN.P), { h: 0.41, arm: { w: WRIST, dir: [0, 0, -1], reach: 2.6 } }); }
+  const g0 = OPEN.G, p = g0.attributes.position, n = g0.attributes.normal, A = g0.attributes.aAO, PC = GL.a === undefined ? null : paintHand(g0, GL, tone), C = new THREE.Color(col), B = GL.a === undefined ? [] : gloveBits(g0, GL, tone), J = new JointHand();
+  const base = () => { const g = new THREE.BufferGeometry(), K = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const j = i * 3, a = A.getX(i), q = 1 - 0.62 * a; K[j] = (PC ? PC[j] : C.r) * (1 - 0.5 * a); K[j + 1] = (PC ? PC[j + 1] : C.g) * q; K[j + 2] = (PC ? PC[j + 2] : C.b) * (1 - 0.66 * a); } g.setAttribute('position', p); g.setAttribute('normal', n); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(g0.index); g.userData = OPEN.ud || (OPEN.ud = {}); return g; };   // (how the hand's points follow its joints is worked out once)
+  const sewn = (q) => { const g = new THREE.BufferGeometry(), N = q.pos.length, a = new Float32Array(N), b = new Float32Array(N), e = new Float32Array(N), I = []; for (let i = 0; i < N; i += 3) { a[i] = q.pos[i + 1]; a[i + 1] = q.pos[i + 2]; a[i + 2] = -q.pos[i]; b[i] = q.nor[i + 1]; b[i + 1] = q.nor[i + 2]; b[i + 2] = -q.nor[i]; e[i] = q.on[i + 1]; e[i + 1] = q.on[i + 2]; e[i + 2] = -q.on[i]; } for (let i = 0; i < q.idx.length; i += 3) I.push(q.idx[i], q.idx[i + 2], q.idx[i + 1]); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3)); g.setIndex(I); g.userData.on = e; return g; };
+  const jew = (rings || []).map((r) => { const m = new THREE.Mesh(r.geo); m.quaternion.copy(r.q); m.position.copy(r.p); return { m: J.skin(m) }; });   // rings bend with the finger they are on
+  const L = [{ m: J.skin(new THREE.Mesh(base())) }, ...jew, ...B.map((q) => ({ m: J.skin(new THREE.Mesh(sewn(q))), glow: q.k === 'g', c: q.k === 'g' ? new THREE.Color(q.col[0], q.col[1], q.col[2]).getHex() : 0 }))]; J.pose(Q.A, new THREE.Vector3(0.10, -1, 0.06).normalize()); if (how === 'hold' && !OPEN.bar) OPEN.bar = [J.curl(0), J.curl(3)];
+  // into the arm's own frame: fingers down, the thumb to the front; the right hand is the left one's mirror
+  const f = Q.turn / 57.2958, co = Math.cos(f), si = Math.sin(f), IN = s, out = []; for (const lit of [false, true]) { const S = L.filter((q) => !!q.glow === lit); if (!S.length) continue; const N = S.reduce((a, q) => a + q.m.geometry.attributes.position.count, 0), P2 = new Float32Array(N * 3), N2 = new Float32Array(N * 3), C2 = new Float32Array(N * 3), I = []; let o = 0;
+    for (const q of S) { const G = q.m.geometry, a = G.attributes.position.array, b = G.attributes.normal.array, c = G.attributes.color.array, X = G.index ? G.index.array : Array.from({ length: a.length / 3 }, (_, i) => i); for (let i = 0; i < a.length; i += 3) { const j = o * 3 + i, x = a[i] * OK_, y = (a[i + 1] + 9.4) * OK_, z = a[i + 2] * OK_; P2[j] = IN * (z * co - x * si); P2[j + 1] = 1.5 - y * 0.92; P2[j + 2] = x * co + z * si; N2[j] = IN * (b[i + 2] * co - b[i] * si); N2[j + 1] = -b[i + 1]; N2[j + 2] = b[i] * co + b[i + 2] * si; C2[j] = c[i]; C2[j + 1] = c[i + 1]; C2[j + 2] = c[i + 2]; } for (let i = 0; i < X.length; i += 3) I.push(o + X[i], o + X[i + (IN > 0 ? 1 : 2)], o + X[i + (IN > 0 ? 2 : 1)]); o += a.length / 3; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P2, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N2, 3)); g.setAttribute('color', new THREE.BufferAttribute(C2, 3)); g.setIndex(I); out.push(lit ? { g, glow: 0.85, c: S[0].c } : { g }); }
+  if (!rings) fists.set(key, out); return out;
+}
+// the rings of one hand (side 0 the right, 1 the left), as they sit on the jointed hand
+function openRings(plan, side, GL) {
+  if (!OPEN.S) OPEN.S = ringSpots(castHandParts()); const S = OPEN.S, FN = ['index', 'middle', 'ring', 'pinky'], P3 = (a) => new THREE.Vector3(a[1], a[2], -a[0]), out = [];
+  for (const q of plan) { if (Math.floor(q.at / 4) !== side) continue; const F = Array.from({ length: q.f }, (_, k) => S[FN[q.at % 4 + k]]).filter(Boolean); if (F.length < q.f) continue; const P = F.map((f) => P3(f.p)), O = new THREE.Vector3(), Z = new THREE.Vector3(), at = new THREE.Vector3(); F.forEach((f, i) => { O.add(P3(f.out)); Z.add(P3(f.root)); at.addScaledVector(P[i], 1 / F.length); });
+    const nb = S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]], gap = q.f > 1 ? P[0].distanceTo(P[q.f - 1]) / (q.f - 1) : P[0].distanceTo(P3(nb.p)), r = Math.max(...F.map((f) => f.r)) * 1.06 + gloveOver(GL), geo = ringGeo(q.id, r, Math.max(r * 1.7, Math.min(gap, r * 2.6))); if (!geo) continue;
+    Z.normalize(); let X = q.f > 1 ? P[q.f - 1].clone().sub(P[0]).normalize() : null; if (X) { if (X.dot(O.clone().cross(Z)) < 0) X.negate(); Z.addScaledVector(X, -Z.dot(X)).normalize(); O.copy(Z).cross(X); } else { O.addScaledVector(Z, -O.dot(Z)).normalize(); X = O.clone().cross(Z); }
+    out.push({ geo, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, O, Z)), p: at }); } return out;
 }
 // a layer list from nets.js as meshes' geometry: cloth and metal in one, what shines on its own -> [{ g, glow, c }]
 function layGeo(L) {
@@ -644,10 +674,11 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     R[s < 0 ? 'handL' : 'handR'] = hand;
     // the hand: it hangs down (y), palm facing in toward the body (-s across x), width front to back (z): a fist, which also
     // holds a gun. (NOTES 414) the same sculpted hand you see in first person; its glove is sewn onto it and has a cuff (gloves.js)
-    if (!vm) for (const q of bodyFist(s, hc, GL, tone)) hand.add(new THREE.Mesh(q.g, q.glow ? mat(q.c, q.glow) : matV(0xffffff)));
+    const ease = !vm && opts.hands && opts.hands[s < 0 ? 0 : 1];   // (NOTES 510) [its right, its left]: how a hand with nothing in it hangs
+    if (!vm) for (const q of ease ? openHand(s, hc, GL, tone, ease, PLAN.length ? openRings(PLAN, s < 0 ? 0 : 1, GL) : null) : bodyFist(s, hc, GL, tone)) hand.add(new THREE.Mesh(q.g, q.glow ? mat(q.c, q.glow) : matV(0xffffff)));
     if (!bare) { const w = grp(sl, 0, 43 / aK - 43, 0); w.scale.y = 1 / aK; gloveCuff({ sl, wr: w, s, GL, KIT }, tone); }   // (w: the end of the sleeve, not stretched with the arm)
     // (NOTES 410) rings, over the glove if there is one. The gnome's right hand is on -x. A finger's root is up (+y), its back faces out (s)
-    if (!vm) for (const q of PLAN) { if (Math.floor(q.at / 4) !== (s < 0 ? 0 : 1)) continue;
+    if (!vm && !ease) for (const q of PLAN) { if (Math.floor(q.at / 4) !== (s < 0 ? 0 : 1)) continue;
       const FN = ['index', 'middle', 'ring', 'pinky'], F = Array.from({ length: q.f }, (_, k) => FIST.S[FN[q.at % 4 + k]]).filter(Boolean), nb = FIST.S[FN[q.at % 4 + (q.at % 4 < 3 ? 1 : -1)]]; if (F.length < q.f) continue;
       const v3 = (p) => new THREE.Vector3(IN * p[0], p[1], p[2]), at = new THREE.Vector3(), O_ = new THREE.Vector3(), Z = new THREE.Vector3(); for (const f of F) { at.addScaledVector(v3(f.p), 1 / F.length); O_.add(v3(f.out)); Z.add(v3(f.root)); }
       const gap = (q.f > 1 ? v3(F[0].p).distanceTo(v3(F[q.f - 1].p)) / (q.f - 1) : v3(F[0].p).distanceTo(v3(nb.p))) * FK, r = (Math.max(...F.map((f) => f.r)) * 1.05 + gloveOver(GL)) * FK, g0 = ringGeo(q.id, r, gap); if (!g0) continue;
@@ -746,12 +777,21 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
   const bellyZ = (x, y) => { const by = 60 + y * HS, bx = (x * HS) / WX; return by > 62 ? -1e3 : ((tFront(bx, Math.max(by, 23)) - Math.max(0, 23 - by) * 0.3) * WZ) / HS; };
   const smax = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.max(a, b) + h * h * k * 0.25; };
   // a plait down a path: lobes leaning alternately left and right, a red tie, then the loose end
+  // (NOTES 510) hair is cut, not kneaded: carved.js Locks. hairPiece: what `make` lays into one mesh, in the colours of this head
+  const tipC = HCI0.tip === undefined ? null : new THREE.Color(HCI0.tip), CC = (c) => new THREE.Color(c);
+  const hairPiece = (par, key, make) => { const k = 'lk' + [key, HC, HCI0.id, Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40)].join(':'); if (!geo.has(k)) { const B = new Locks(tipC ? (c, t) => c.lerp(tipC, Math.min(1, t) ** 1.4) : null); B.pale = sstep(0.45, 0.85, new THREE.Color(HC).getHSL({}).l); make(B); geo.set(k, B.geo()); }
+    let mt = matV(0xffffff); if (tipC) { const q = 'vg' + HCI0.glow; if (!mats.has(q)) { const m = toonMaterial({ rim: true, glow: HCI0.glow }); m.uniforms.uColor.value.setHex(0xffffff); m.vertexColors = true; mats.set(q, m); } mt = mats.get(q); } const m = new THREE.Mesh(geo.get(k), mt); par.add(m); return m; };
+  // rows of locks down a sheet `at(u, v)`: n rows, each lock w half wide and T high; hem: how far the last ones run out past the edge
+  const layLocks = (B, at, len, col, { w = 4.6, T = 3, rows = 0, hem = 0.07, u0 = -0.97, u1 = 0.97, wave = 0.05, sec = SEC.lock, lift = 1.4, seed = 1, top = 0.0, over = 0.9 } = {}) => {
+    const rnd = (q) => { const x = Math.sin((q + seed) * 91.7) * 43758.5; return x - Math.floor(x); }, R = rows || Math.max(2, Math.round(len / 15)), pitch = (1 + hem - top) / (R + over * 0.6); let id = 0;
+    for (let r = R - 1; r >= 0; r--) { const va = top + r * pitch, vb = Math.min(1 + hem, va + pitch * (1.62 + over * 0.2)), vm = (va + vb) / 2; let L = 0, q = at(u0, Math.min(1, vm)).p; for (let k = 1; k <= 14; k++) { const z = at(u0 + (u1 - u0) * k / 14, Math.min(1, vm)).p; L += z.distanceTo(q); q = z; } const n = Math.max(1, Math.round(L / (w * 1.5))), hw = Math.min(w * 1.25, L / n * 0.66), du = (u1 - u0) / n;
+      for (let k = 0; k < n; k++) { const j = id++, uc = u0 + du * (k + 0.5 + (r % 2 ? 0.28 : -0.12) + 0.22 * (rnd(j) - 0.5)), e = Math.max(u0, Math.min(u1, uc)), sg = (e < 0 ? -1 : 1) * (rnd(j + 21) < 0.28 ? -0.7 : 1), wv = wave * sg * (0.4 + 1.1 * rnd(j + 7)), d0 = 0.05 * (rnd(j + 3) - 0.5), v0 = Math.max(0, va + d0), v1 = Math.min(1 + hem, vb + 0.07 * (rnd(j + 5) - 0.3)); B.on(at, [[e, v0], [e + wv, v0 + (v1 - v0) * 0.38], [e - wv * 0.7, v0 + (v1 - v0) * 0.74], [e + wv * 0.5, v1]], hw * (0.9 + 0.24 * rnd(j + 9)), T * (0.85 + 0.3 * rnd(j + 11)), sec, col, { lift: lift * (0.7 + 0.7 * rnd(j + 13)), v: [v0, v1] }); } } };
+  const sheetOf = (F, k = 0.86) => (u, v) => { const f = F(u, v), t = f[6] * k; return { p: new THREE.Vector3(f[0] + f[3] * t, f[1] + f[4] * t, f[2] + f[5] * t), n: new THREE.Vector3(f[3], f[4], f[5]) }; };
   const plait = (par, pts0, n, ca, cb) => {
-    const pts = pts0.map(([x, y, z]) => [x, y, y < -6 && z > 0 ? Math.max(z, bellyZ(x, y) + 5) : z]);   /* over the belly, not into it */
-    const cv = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2]))), P = new THREE.Vector3(), T = new THREE.Vector3();
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / (n + 1); cv.getPoint(t, P); cv.getTangent(t, T); const w = 11 - i * 0.32; for (const k of [-1, 1]) { const m = add(par, G.ball, (i + (k > 0)) % 2 ? cb : ca, w * 0.74, 9.4, w * 0.74, P.x + k * w * 0.2, P.y + (k > 0 ? 1.8 : -1.2), P.z + (i % 2 ? k : -k) * 0.7); m.rotation.set(-Math.atan2(T.z, -T.y), 0, -k * 0.62); } }
-    cv.getPoint(n / (n + 1), P); add(par, G.cyl, red, 7.2, 3, 7.2, P.x, P.y, P.z); const E = cv.getPoint(1);
-    sweep(par, ca, [[P.x, P.y - 1, P.z], [(P.x + E.x) / 2, (P.y + E.y) / 2 - 1, (P.z + E.z) / 2], [E.x, E.y, E.z]], [[2.8, 2.4], [4.2, 3.4], [3, 2.4]], { cap: [1, 1.2] });
+    const pts = pts0.map(([x, y, z]) => [x, y, y < -6 && z > 0 ? Math.max(z, bellyZ(x, y) + 5) : z]), key = JSON.stringify([pts.map((q) => q.map((v) => Math.round(v * 10))), n, ca, cb]);   /* over the belly, not into it */
+    const cv = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2])), false, 'catmullrom', 0.5), out = new THREE.Vector3(pts[0][0] * 0.02, 0.1, pts[pts.length - 1][2] > 0 ? 1 : -1).normalize(), cut = 1 - 1.35 / (n + 1), P = cv.getPoint(cut), E = cv.getPoint(1), T = cv.getTangent(cut), W = (t) => 7.6 - 2.2 * t;
+    hairPiece(par, 'plait' + key, (B) => { B.plait(Array.from({ length: 12 }, (_, i) => cv.getPoint(i / 11 * cut)), Math.round(n * 1.9), W, out, CC(ca), CC(cb)); for (const [dx, l, r] of [[0, 1.12, 3], [-1, 0.9, 2.3], [1, 0.96, 2.3]]) { const e = E.clone().sub(P).multiplyScalar(l).add(P); B.rope([[P.x + dx * 1.2, P.y + 1, P.z], [(P.x + e.x) / 2 + dx * 2.6, (P.y + e.y) / 2, (P.z + e.z) / 2 + 0.6], [e.x + dx * 1.6, e.y - 2, e.z]], [[r * 0.7, r * 0.6], [r, r * 0.8], [0.3, 0.3]], new THREE.Vector3(1, 0, 0), 4, 0.2, CC(dx ? cb : ca), { M: 8, v0: 0.9, v1: 1 }); } });
+    const tie = add(par, taper(0.5, 0.44), 0x8e2a20, 8.4, 3.6, 8.4, P.x, P.y, P.z); tie.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), T);
   };
   // (NOTES 433) hair that runs to another colour at its ends and gives a light of its own (cosmetics.js haircol: tip, glow)
   const hairShell = (par, c, key, nu, nv, F) => { if (HCI0.tip === undefined) return shell(par, c, key, nu, nv, F);
@@ -779,11 +819,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     let front = null;
     if (ST0) {
       const P = ST0, Y0 = 6, top = (u) => Y0 + 13 * Math.abs(u) ** 1.6;   // the top edge: under the nose in the middle, up to the brim beside the ears
-      // a lock laps over its neighbour on the outside: it rises quickly at its inner edge and falls away to the outer one; the middle lock is even
-      const lockAt = (u, v) => { const au = Math.abs(u), wv = 0.62 * v * Math.sin(v * 4.6 + 0.5 + au * 1.8), q = (au * P.N) / 2 + 0.5 + (wv + 0.16 * Math.sin(au * 9)) * Math.min(1, au * 3), f = q - Math.floor(q), mid = q < 1;
-        const h = P.curly || mid ? Math.sin(Math.PI * (mid ? 0.5 + (f - 0.5) : f)) : f < 0.3 ? 0.14 + 0.86 * sstep(0, 0.3, f) : 1 - 0.86 * Math.pow((f - 0.3) / 0.7, 1.8);
-        return [q * (u < 0 ? -1 : 1), Math.max(0, h), f]; };
-      const bottom = (u) => Y0 - P.L * P.hem(u) * (1 - P.S * (1 - lockAt(u, 1)[1]));
+      const bottom = (u) => Y0 - P.L * P.hem(u);
       const F = (u, v) => {
         const yt = top(u), yb = bottom(u), y = yt + (yb - yt) * v, t = Math.max(0, (Y0 - y) / P.L);
         // on the face it lies on the head; from the jaw down it hangs as a curtain in front of the neck and chest, wrapping back at the sides
@@ -792,15 +828,18 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
         const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w;
         const n = new THREE.Vector3(H[3] * (1 - w) + Math.sin(u * 1.4) * w, H[4] * (1 - w), H[5] * (1 - w) + Math.cos(u * 1.4) * w).normalize();
         // thick in the middle, rounded off at the sides, the hem and the top; the middle comes in gently under the moustache
-        const len = yt - yb, fromTop = yt - y, fromHem = y - yb, ramp = 2.5 + 12 * (1 - Math.abs(u)) ** 2, R = Math.min(6, len * 0.3);
-        let T = prof(P.T, t) * Math.pow(Math.max(0, 1 - u * u), 0.25) * sstep(0, ramp, fromTop) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2));
-        const [q, pl, lf] = lockAt(u, v); let k = pl; const str = P.curly ? 0 : Math.cos(lf * Math.PI * 2 * 3 + v * 3);   /* strands: three to a lock */
-        if (P.curly) { const r = fromTop / 8 + 0.5 * Math.floor(q); k = Math.pow(pl * Math.sin(Math.PI * (r - Math.floor(r))), 0.8); }   // round knobs, staggered row to row
-        T *= (1 - P.A + P.A * Math.sqrt(k)) * (1 + 0.022 * str);
-        return [x, y, z, n.x, n.y, n.z, T, P.curly ? 0.55 + 0.45 * Math.sqrt(k) : (0.74 + 0.26 * Math.pow(k, 0.55)) * (1 + 0.045 * str) * (0.93 + 0.07 * sstep(0, 0.5, v))];
+        const len = yt - yb, fromTop = yt - y, fromHem = y - yb, ramp = 2.5 + 12 * (1 - Math.abs(u)) ** 2, Rm = Math.min(9, len * 0.36);
+        const T = prof(P.T, Math.min(1, t)) * Math.pow(Math.max(0, 1 - u * u), 0.25) * sstep(0, ramp, fromTop) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / Rm) ** 2));
+        return [x, y, z, n.x, n.y, n.z, T * 0.82, 0.62 + 0.12 * sstep(0.7, 0, v)];
       };
       const key = 'beard' + JSON.stringify([BE, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40), st === 'poncho' ? 1 : 0, Math.round(room)]);
-      front = hairShell(bg, BCm, key, P.curly ? 81 : 112, P.curly ? 72 : 40, F);
+      hairShell(bg, BCm, key, 44, 18, F); const at = sheetOf(F, 0.92);   // what is under them
+      hairPiece(bg, key, (B) => { const c1 = CC(BCm);
+        if (P.curly) {   // curls: each a hook, one row turned the other way from the next
+const len = P.L * 0.94, R = Math.max(3, Math.round(len / 8.4)); let id = 0; for (let r = R - 1; r >= 0; r--) { const v = 0.04 + (r + 0.1) / R * 0.94, hw = prof(P.W, Math.min(1, v)) * bw, n = Math.max(4, Math.round(hw * 2.7 / 9.4)), q = 9.2 / (hw * 1.42), dv = 11.5 / len; for (let k = 0; k < n; k++) { const j = id++, u = -0.93 + 1.86 * (k + 0.5 + (r % 2 ? 0.25 : -0.25)) / n, sg = (k + r) % 2 ? 1 : -1, z = 0.92 + 0.26 * Math.abs(Math.sin(j * 4.7)); const p = (a, b) => [Math.max(-0.99, Math.min(0.99, u + a * q * sg * z)), Math.max(0, Math.min(1.08, v + b * dv * z))]; B.on(at, [p(0.18, -0.55), p(-0.34, -0.30), p(-0.50, 0.26), p(-0.10, 0.66), p(0.40, 0.44), p(0.42, 0.02), p(0.08, -0.12), p(-0.10, 0.14), p(0.10, 0.28)], 3.3 * z, 3.4 * z, SEC.thin, c1, { M: 20, lift: 2.4, root: 0.8, v: [v, v + dv] }); } }
+          return; }
+        layLocks(B, at, P.L, c1, { round: { w: 5, T: 3.6 }, short: { w: 4.4, T: 2.8, rows: 3, hem: 0.12 }, braid: { w: 4.4, T: 2.8, rows: 2, hem: 0.16 }, twin: { w: 4.4, T: 2.8, rows: 2, hem: 0.16 }, wizard: { w: 5.2, T: 3.3, hem: 0.03, wave: 0.045 }, forked: { w: 5.4, T: 3.4, hem: 0.06, wave: 0.04 }, long: { w: 5.8, T: 3.6, hem: 0.05, wave: 0.04, lift: 1.9 } }[BE] || {}); });
+      { const L = []; for (let j = 0; j <= 20; j++) for (let i = 0; i <= 28; i++) { const q = at(-1 + i / 14, j / 20); L.push(q.p.addScaledVector(q.n, 2.4 * sstep(0, 0.12, j / 20)).toArray()); } front = L; }
       if (BE === 'braid') plait(bg, [[0, -10, z0 + 4], [0, -26, z0 + 4.4 + bz(-26)], [0, -44 * bl, z0 + 4 + bz(-44 * bl)], [0.6, -54 * bl, z0 + 3.4 + bz(-54 * bl)]], 6, BCm, BDm);
       if (BE === 'twin') for (const s of [-1, 1]) plait(bg, [[s * 8, -8, z0 + 3.4], [s * 9, -22, z0 + 4 + bz(-22)], [s * 9.6, -38 * bl, z0 + 3.6 + bz(-38 * bl)], [s * 10, -48 * bl, z0 + 3 + bz(-48 * bl)]], 5, BCm, BDm);
     }
@@ -815,7 +854,8 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     // (NOTES 311) with no beard under it the moustache lies on the face itself: each point is set on the head at its height
     const faceZ = (x, y) => { const sy = Math.max(0.3, Math.sqrt(Math.max(0, 1 - ((y - 15) / 19) ** 2))), sn = Math.min(0.97, Math.abs(x) / (21 * sy)); return 19 * sy * Math.sqrt(1 - sn * sn); };
     if (MS) { const pts = MS[0].map((q, i) => { const fz = frontZ(q[0], q[1]); return [q[0], q[1], fz > -1e8 ? Math.max(q[2], fz + MS[1][i][1] * 0.55) : faceZ(q[0], q[1]) + MS[1][i][1] * 0.6]; });
-      for (const s of [-1, 1]) sweep(front ? bg : head, mc, pts.map((q) => [s * q[0], q[1], q[2]]), MS[1], { ref: [0, 1, 0], cap: [1, MS[2]] }); }   // (NOTES 311) on the face, not the beard's tilted group, when there is no beard
+      hairPiece(front ? bg : head, 'ms' + JSON.stringify([ST, mc, pts.map((q) => q.map((v) => Math.round(v * 5)))]), (B) => { for (const s of [-1, 1]) { const n = pts.length - 1, side = (o, k) => pts.map((q, i) => [s * q[0], q[1] + o * MS[1][i][0] * (1 - 0.55 * i / n), q[2] + k]), wid = (f) => MS[1].map((q, i) => (i === n ? [0.25, 0.25] : i === 0 ? [q[0] * f * 0.7, q[1] * f * 0.8] : [q[0] * f, q[1] * f]));   // three strands to a side, the middle one the longest
+        B.rope(side(0.52, -0.5), wid(0.62), new THREE.Vector3(0, 1, 0), 4, 0.2, CC(mc).multiplyScalar(0.9), { M: 14 }); B.rope(side(-0.42, -0.2), wid(0.66), new THREE.Vector3(0, 1, 0), 4, 0.2, CC(mc).multiplyScalar(0.82), { M: 14 }); B.rope(side(0.04, 0.9), wid(0.74), new THREE.Vector3(0, 1, 0), 5, 0.18, CC(mc), { M: 16 }); } }); }   // (NOTES 311) on the face, not the beard's tilted group, when there is no beard
   }
   // ---- hair: it comes out from under the brim all round the back and sides, so the hat looks pulled down over it
   {
@@ -823,18 +863,20 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     // a skirt of hair under the brim, from behind one ear round the back to behind the other. L(u): how far down it comes;
     // short hair stays on the head down to the nape, long hair (hang) carries on down the back
     const nape = (side, mid) => (u) => side + (mid - side) * Math.pow(Math.cos((u * Math.PI) / 2), 1.2);
-    const skirt = (key, L, Tk, N, S, flare = 0, hang = false, wav = 0.18, plk = 0.3) => hairShell(head, hc, 'hair' + key + Math.round(back * 4), N * 8, 36, (u, v) => {
-      const th = Math.PI + u * (Math.PI - 1.72), q = ((u + 1) / 2) * N + wav * v * Math.sin(v * 4 + u * 2), pl = Math.sin(Math.PI * (q - Math.floor(q)));
-      const yt = 20.6, yb = yt - L(u) * (1 - S * (1 - pl)), y = yt + (yb - yt) * v, H = headPt(th, hang ? Math.max(y, 13) : y, 0.3); if (hang) H[1] = y;   // (NOTES 311) hanging hair falls straight from the widest part of the head, not in round the jaw
-      // below the back of the head it hangs down the back
-      // (NOTES 310) below the head it lies over the back at `hang` off the torso (and so off the clothes), not down the neck
-      const w = hang ? sstep(8, -4, y) : 0, [TP, TN] = hang ? torsoAt(Math.PI + u * 0.82, 60 + y * HS, hang * (0.6 + 0.4 * sstep(4, -14, y))) : [null, null];
-      const cx = hang ? TP.x * WX / HS : 0, cz = hang ? TP.z * WZ / HS : 0;
-      const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w, n = hang ? new THREE.Vector3(H[3] * (1 - w) + TN.x * w, H[4] * (1 - w), H[5] * (1 - w) + TN.z * w).normalize() : new THREE.Vector3(H[3], H[4], H[5]);
-      const len = yt - yb, fromHem = y - yb, R = Math.min(5, len * 0.35);
-      const T = Tk(v) * Math.pow(Math.max(0, 1 - u ** 8), 0.5) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2)) * (1 - plk + plk * Math.sqrt(pl)) + flare * v * v * Math.min(1, fromHem / 2);
-      return [x, y, z, n.x, n.y, n.z, T, 0.7 + 0.3 * Math.pow(pl, 0.6)];
-    });
+    const skirt = (key, L, Tk, N, S, flare = 0, hang = false, wav = 0.18, plk = 0.3) => {
+      const F = (u, v) => {
+        const th = Math.PI + u * (Math.PI - 1.72), yt = 20.6, yb = yt - L(u), y = yt + (yb - yt) * v, H = headPt(th, hang ? Math.max(y, 13) : y, 0.3); if (hang) H[1] = y;   // (NOTES 311) hanging hair falls straight from the widest part of the head, not in round the jaw
+        // below the back of the head it hangs down the back
+        // (NOTES 310) below the head it lies over the back at `hang` off the torso (and so off the clothes), not down the neck
+        const w = hang ? sstep(8, -4, y) : 0, [TP, TN] = hang ? torsoAt(Math.PI + u * 0.82, 60 + y * HS, hang * (0.6 + 0.4 * sstep(4, -14, y))) : [null, null];
+        const cx = hang ? TP.x * WX / HS : 0, cz = hang ? TP.z * WZ / HS : 0;
+        const x = H[0] + (cx - H[0]) * w, z = H[2] + (cz - H[2]) * w, n = hang ? new THREE.Vector3(H[3] * (1 - w) + TN.x * w, H[4] * (1 - w), H[5] * (1 - w) + TN.z * w).normalize() : new THREE.Vector3(H[3], H[4], H[5]);
+        const len = yt - yb, fromHem = y - yb, R = Math.min(5, len * 0.35);
+        return [x, y, z, n.x, n.y, n.z, Tk(Math.min(1, v)) * (hang ? 1.2 : 0.8) * Math.pow(Math.max(0, 1 - u ** 8), 0.5) * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - fromHem / R) ** 2)), 0.62];
+      }, k = 'hair' + key + Math.round(back * 4), len = L(0);
+      hairShell(head, hc, k, 36, 12, F); void wav; void plk;
+      hairPiece(head, k, (B) => layLocks(B, sheetOf(F, 0.9), len, CC(hc), { w: Math.max(3.4, 74 / N * 0.62), T: 2 + 1.2 * S + flare * 0.12, rows: len > 34 ? 3 : 2, hem: 0.05 + S * 0.22, u0: -0.96, u1: 0.96, wave: hang ? 0.03 : 0.05, lift: 0.9 + flare * 0.9, seed: N + key.length, sec: SEC.lock }));
+    };
     // (NOTES 310) locks of hair that fall from under the hat and lie over the back, clear of the collar and the clothes:
     // each lock is laid along the outside of the torso at `lift` off it and spread round the back at angle ph (PI the middle)
     const toHead = (P) => [P.x * WX / HS, (P.y - 60) / HS, P.z * WZ / HS];
@@ -849,18 +891,18 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
         const zf = HF + (st === 'poncho' ? 7.5 : 3.4); for (const s of [-1, 1]) plait(head, [[s * 17, 18, -12], [s * 21.4, 9, -11], [s * 24.6, -1, -4], [s * 23.6, -10, zf - 3], [s * 22.4, -24, zf + 0.4], [s * 21.6, -36, zf + 1.4]], 11, hc, hd); break; }   // from behind the ears, forward over the shoulders
       case 'pigtails': skirt('pig', nape(7, 24), (v) => 2.6, 9, 0.3);
         for (const s of [-1, 1]) { add(head, G.cyl, red, 7.4, 3.4, 7.4, s * 19, 15, -12.2).rotation.z = s * PI / 2;   // a bunch tied behind each ear
-          sweep(head, s > 0 ? hc : hd, [[s * 17, 15, -11.6], [s * 23, 15, -13.6], [s * 29, 12, -15.4], [s * 33.4, 6, -16], [s * 35, 0.4, -15]], [[4.6, 4.2], [7, 6], [7.2, 6], [4.8, 4.2], [1.6, 1.4]], { ref: [0, 0, 1], cap: [1, 0.9] }); } break;
+          hairPiece(head, 'pigt' + s, (B) => { for (const [dy, dz, l, r, d] of [[0, 0, 1, 1, 0], [-1.6, 2.4, 0.9, 0.62, 1], [-1.2, -2.6, 0.86, 0.62, 1]]) B.rope([[s * 17, 15, -11.6], [s * (17 + 6 * l), 15 + dy, -13.6 + dz], [s * (17 + 12 * l), 12 + dy * 1.6, -15.4 + dz * 1.3], [s * (17 + 16.4 * l), 6 + dy * 2, -16 + dz * 1.5], [s * (17 + 18 * l), -1.4 + dy * 2.4, -15 + dz * 1.7]], [[3.4 * r, 3.2 * r], [6 * r, 5.2 * r], [6.4 * r, 5.4 * r], [4.2 * r, 3.6 * r], [0.3, 0.3]], new THREE.Vector3(0, 0, 1), 5, 0.2, CC(d ? hd : hc), { M: 14, v0: 0.4 }); }); } break;
       case 'long': skirt('long', (u) => 14 + 36 * (1 - Math.abs(u) ** 1.8), (v) => 3.2 - 1.8 * v * v, 17, 0.32, 0, 4.4, 0.05, 0.14); break;   // (NOTES 310) separate locks over the collar and down the back to the shoulder blades
       case 'mullet': skirt('mullet', nape(7, 16), (v) => 2.6, 9, 0.2); skirt('mul2', (u) => 12 + 24 * (1 - Math.abs(u) ** 1.6), (v) => 3.2 - 1.4 * v * v, 13, 0.3, 0, 4, 0.06, 0.16); break;   // short at the sides, down over the collar at the back
       case 'shaggy': skirt('shag', nape(13, 26), (v) => 3 + 2.4 * v, 14, 0.62, 4.5); break;   // thick and ragged all round
       case 'bun': { skirt('bun', nape(7, 18), (v) => 2.4, 9, 0.2); const H = headPt(Math.PI, 5, 0);   // a low bun at the nape, tied
-        add(head, G.ball, hc, 15, 13, 12, 0, H[1], H[2] - 4.5); for (let k = 0; k < 3; k++) { const m = add(head, G.tor, hd, 12 - k * 3, 12 - k * 3, 9, 0, H[1] + 0.4 + k * 0.6, H[2] - 7.4 - k * 1.4); void m; }
+        hairPiece(head, 'bun', (B) => { for (const [f0, r0, d] of [[0, 1, 0], [Math.PI, 1, 1]]) B.rope(Array.from({ length: 22 }, (_, i) => { const t = i / 21, a = f0 + t * 9.6, r = 5.9 * r0 * (1 - 0.86 * t); return [Math.cos(a) * r * 1.08, H[1] + Math.sin(a) * r, H[2] - 3.4 - 5.4 * t]; }), [[2.9, 2.9], [3.1, 3], [2.9, 2.8], [2.2, 2.2], [0.8, 0.8]], new THREE.Vector3(0, 0, 1), 4, 0.2, CC(d ? hd : hc), { M: 44, v0: 0.3 }); });
         add(head, G.tor, red, 10, 10, 6, 0, H[1] + 5.6, H[2] - 2.2).rotation.x = PI / 2 - 0.6; break; }
       case 'curls': { skirt('curl', nape(9, 18), (v) => 3.2, 10, 0.3, 1.5);   // ringlets hanging round the back of the neck
         for (let k = 0; k < 9; k++) { const f = k / 8 * 2 - 1, ph = Math.PI + f * 1.05, B = lockPath(ph, 42 + 5 * f * f + (k % 2) * 3, 3.8), pts = [];
           for (let i = 0; i <= 14; i++) { const t = i / 14, q = Math.min(B.length - 1.001, t * (B.length - 1)), j = Math.floor(q), r = q - j, c = B[j].map((v, d) => v + (B[j + 1][d] - v) * r), a = t * 7 * PI + k, rr = 3.2 * Math.min(1, t * 3);
             pts.push([c[0] + Math.cos(a) * rr * Math.cos(ph), c[1], c[2] + Math.sin(a) * rr - Math.cos(a) * rr * Math.sin(ph) * 0]); }
-          sweep(head, k % 2 ? hd : hc, pts, pts.map((q, i) => { const r = 2.6 - 1.2 * i / 14; return [r, r]; }), { cap: [0.8, 1] }); } break; }
+          hairPiece(head, 'ringlet' + k, (B) => B.rope(pts, pts.map((q, i) => { const r = i === 14 ? 0.3 : 2.9 - 1.2 * i / 14; return [r, r * 0.8]; }), new THREE.Vector3(0, 0, 1), 3, 0.24, CC(k % 2 ? hd : hc), { M: 34 })); } break; }
       case 'sidebraid': { skirt('sbr', nape(7, 24), (v) => 2.6, 9, 0.3);   // one thick braid over the left shoulder
         const zf = HF + 3.4; plait(head, [[-17, 18, -12], [-21.4, 9, -11], [-24.6, -1, -4], [-23.6, -10, zf - 3], [-22.4, -24, zf + 0.4], [-21.6, -38, zf + 1.4]], 13, hc, hd);
         add(head, G.tor, red, 7, 7, 4, -21.8, -31, zf + 1).rotation.x = PI / 2; break; }
@@ -868,8 +910,8 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
         const zt = Math.min(-21, back - 2.6);
         add(head, G.cyl, red, 9, 4, 9, 0, 10, -20.4).rotation.x = PI / 2 - 0.5;
         const tb = (hy, l) => { const [P] = torsoAt(Math.PI, 60 + hy * HS, l); return [0, hy, P.z * WZ / HS]; };   // (NOTES 311) over the back at a clear distance, not in at the neck
-        sweep(head, hc, [[0, 10, -19.4], [0, 4, Math.min(zt - 3, tb(4, 5)[2])], tb(-10, 5.4), tb(-24, 4.8), tb(-34, 4)], [[4.6, 4.2], [7.2, 6.2], [6.6, 5.4], [4.6, 3.8], [1.6, 1.4]], { ref: [1, 0, 0], cap: [1, 0.9] });
-        for (const k of [-1, 1]) sweep(head, hd, [[k * 2, 9, -20], [k * 5, 3, Math.min(zt - 3, tb(4, 6)[2])], [k * 5.4, -10, tb(-10, 6.4)[2]], [k * 3, -22, tb(-24, 6)[2]], [k * 5, -29, tb(-34, 5)[2]]], [[2.6, 2.6], [3.8, 3.8], [3.6, 3.4], [2.6, 2.4], [0.8, 0.8]], { ref: [1, 0, 0], cap: [1, 0.9] }); break; }
+        hairPiece(head, 'pony' + Math.round(zt * 4), (B) => { B.rope([[0, 10, -19.4], [0, 4, Math.min(zt - 3, tb(4, 5)[2])], tb(-10, 5.4), tb(-24, 4.8), tb(-36, 4)], [[4, 3.8], [6.4, 5.4], [6, 4.8], [4.2, 3.4], [0.3, 0.3]], new THREE.Vector3(1, 0, 0), 5, 0.2, CC(hc), { M: 16, v0: 0.2 });
+          for (const k of [-1, 1]) B.rope([[k * 2, 9, -20], [k * 5, 3, Math.min(zt - 3, tb(4, 6)[2])], [k * 5.6, -10, tb(-10, 6.4)[2]], [k * 3.4, -22, tb(-24, 6)[2]], [k * 5.4, -31, tb(-34, 5)[2]]], [[2.4, 2.4], [3.8, 3.6], [3.6, 3.2], [2.6, 2.2], [0.3, 0.3]], new THREE.Vector3(1, 0, 0), 4, 0.2, CC(hd), { M: 14, v0: 0.2 }); }); break; }
       default: break;
     }
   }
@@ -1360,6 +1402,18 @@ export function poseShow(root, kind, k, t = 0, turn = 0) {
     bendArm(R, s, S, W, _V().set(sx * 0.45, -1, -0.2), q, at, frame);
   }
 }
+// (NOTES 510) sitting: the hands on the knees; or a mug held in front of the chest (hold: which hand); or both hands up, telling a tale. The arms of
+// hold and tale can swing from the shoulder afterwards (rotation of the arm's group)
+export function poseSit(root, { hold, tale } = {}) {
+  const R = root.userData.rig, B = R.body, wide = Math.max(0, B.scale.z - 1), frame = new THREE.Matrix4().makeScale(1 / B.scale.x, 1, 1 / B.scale.z);
+  for (const s of ['L', 'R']) {
+    const p = R['arm' + s].position, sx = p.x < 0 ? -1 : 1, S = _V().set(p.x * B.scale.x, p.y, p.z * B.scale.z), hs = R['hand' + s].scale.y, up = s === hold, a = up ? [21, -16, 27, -0.5, 0.1, 0.85, 0, 1, 0.1] : tale ? [35, -23, 24, -0.12, 0.26, 0.92, 1, -0.1, 0.1] : [33, -33, 13, -0.2, -0.72, 0.66, 0.85, 0.35, 0.38];
+    const W = _V().set(sx * a[0], p.y + a[1], a[2] + 14 * wide), q = fistQ(sx * a[3], a[4], a[5], sx * a[6], a[7], a[8]); bendArm(R, s, S, W, _V().set(sx, -0.55, up || tale ? -0.4 : -0.75), q, W.clone().add(_V().set(0, -5.5 * hs, 0).applyQuaternion(q)), frame);
+    if (up || tale) { const arm = R['arm' + s], T = new THREE.Matrix4().makeTranslation(-S.x, -S.y, -S.z); arm.matrixAutoUpdate = true; arm.rotation.set(0, 0, 0); arm.scale.set(1 / B.scale.x, 1, 1 / B.scale.z); for (const c of arm.children) c.matrix.premultiply(T); }
+  }
+}
+// where a handle lies in a hand closed round one ('hold'), in that hand's own frame: its middle, and up along it. s: the side, -1 or 1
+export function holdBar(s) { const [a, b] = OPEN.bar.map((p) => new THREE.Vector3(s * p.z * OK_, 1.5 - (p.y + 9.4) * OK_ * 0.92, p.x * OK_)); return { p: a.clone().add(b).multiplyScalar(0.5), up: a.sub(b).normalize() }; }
 // after animateCharacter each frame: kick (0..1) pushes the gun back and up; pitch tips it to aim up or down. carry: at ease,
 // facing front with the gun slanted down across the belly (the wardrobe and the lobby, where it is the clothes you look at)
 export function poseHeld(root, kick = 0, pitch = 0, carry = false) {
