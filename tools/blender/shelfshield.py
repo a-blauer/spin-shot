@@ -4,16 +4,17 @@
 # heart. The other hand is a fist of roots. Rot at the edges, one crack lit from inside.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hum import *
+from hum import *; from hew import *
 from bkit import _obj
 reset(); parts = []
 R = bark(ROOT, ROOT_D, ROOT_L, f=(0.13, 0.035, 0.13), seed=61); LIMB = bark(ROOT, ROOT_D, ROOT_L, seed=62, foot=(0, 46, mix(ROOT_D, BLACK, 0.4))); PALE = bark(mix(FLESH(0.8), C(0x6e5a48), 0.25), mix(FLESH(0.5), C(0x3a2a20), 0.5), FLESH(0.92), seed=63); CLAW = flat(C(0x2a1a12))
-BODY = Part('Body', [0, 64, 0]); K = Clay(1.1)
-K.limb([(0, 66, -2), (0, 82, -4), (0, 102, -5), (0, 120, -1), (0, 128, 5)], [16, 18.5, 23, 19, 12], R, k=0, wide=(1.14, 1, 0.95)); K.egg((0, 68, -2), (18, 9, 14), R, k=5); K.egg((0, 119, -3), (30, 11, 15), R, k=6)
+T = (ROOT, ROOT_L, ROOT_D); PT = (mix(FLESH(0.8), C(0x6e5a48), 0.25), FLESH(0.96), mix(FLESH(0.5), C(0x3a2a20), 0.5)); rg = random.Random(21); BODY = Part('Body', [0, 64, 0])
+TK = [(0, 64, -2), (0, 82, -4), (0, 102, -5), (0, 118, -2), (0, 130, 4)]; TR = [16.5, 18.5, 23, 20, 12]      # (hewn, NOTES 489) roots standing round a dark heart, ribs of root across them in front
+bundle(BODY, TK, TR, T, rg, k=12, turn=0.14, ts=(0, 0.25, 0.5, 0.75, 1), core=0.82, fat=0.35, wide=(1.14, 0.96), n=5, name='trunk'); lump(BODY, (0, 69, -2), (19, 8.5, 14.5), tone(T, rg), k=16, name='hips', far=10)
 for s in (-1, 1):
-    K.egg((s * 10, 106, 13), (11, 10, 7), R, k=3); K.limb([(s * 6, 122, -13), (s * 9, 104, -21), (s * 7, 84, -16)], [6, 7.5, 5], R, k=4)
-    for i in range(3): K.limb([(s * (24 - i), 101 - i * 8, 2), (s * (17 - i), 97 - i * 8, 13), (s * 5, 95 - i * 8, 16 - i)], [2.6, 3.0, 2.0], R, k=2.4)
-b, bp = K.build(2100, 'body'); BODY.add(b, bp); pj = projector(b)
+    rod(BODY, [(s * 3, 129, 9), (s * 15, 127, 9), (s * 27, 121, 1)], [(5.2, 4.4), (7, 5.2), (5.2, 4.4)], tone(T, rg), sec=FLAT5, n=5, up=(0, 1, 0.4), ends=('round', 'round'), name='yoke'); rod(BODY, [(s * 2, 128, -5), (s * 15, 126, -12), (s * 26.4, 118, -8)], [(5.6, 4.6), (8, 6), (5.6, 4.8)], tone(T, rg), sec=FLAT5, n=5, up=(0, 1, -0.5), ends=('round', 'round'), name='yoke')
+    for i in range(3): rod(BODY, [(s * (25 - i), 102 - i * 8.5, 0), (s * (18 - i), 98 - i * 8.5, 15.5), (s * 3, 95.5 - i * 8.5, 20 - i)], [(3.0, 2.2), (3.6, 2.6), (1.8, 1.6)], tone(T, rg), n=5, up=(s * 0.4, 0, 1), name='rib', far=1)
+pj = projector(_obj_of(BODY))
 def shelf(P, c, r, th, d, tilt, seed, tris=170, cap=1.0):
     """A bracket fungus: a thick half disc with a ringed top, standing out along d."""
     d = Vector(d).normalized(); side = Vector((0, 1, 0)).cross(d).normalized(); up = d.cross(side); k = Clay(0.95)
@@ -29,8 +30,10 @@ for i, (x, y, z, r) in enumerate(((-7, 112, -20, 15), (9, 101, -22, 17), (-8, 90
 rot_patch(BODY.add, pj, (-20, 80, 8), (-0.9, 0, 0.5), 7, 5); sore(BODY.add, pj, (17, 78, 11), (0.6, 0, 0.8), 3.8, 7); shag(BODY, (0, 68, -2), 18, 14, 24, [flat(ROOT_D), flat(C(0x4c4a26)), flat(ROOT)], n=18, r=3.8, seed=6); parts.append(BODY)
 for s in (-1, 1): parts.append(leg(s, (13, 68, -2), (17, 41, 9), (18, 15, -3), 11.6, LIMB, toes=3, foot=17, toe=11, toe_r=4.2, spread=11, claw=CLAW, tris=880, thick=(1.05, 1.15, 0.95, 0.76, 0.92, 0.7, 0.62)))
 # the shield arm: held across, the forearm running into the back of the shield
-A = Part('ArmFront', [25, 122, 4]); K = Clay(1.05); K.limb([(28, 119, -1), (38, 102, 4), (36, 90, 18), (20, 92, 34), (8, 95, 42)], [11, 11, 8.6, 9.6, 8], LIMB, k=0); K.egg((30, 120, -2), (13, 13.5, 13), LIMB, k=6); K.limb([(30, 94, 26), (18, 104, 38), (6, 112, 44)], [4, 4.4, 3], LIMB, k=2); K.limb([(28, 90, 26), (18, 80, 38), (8, 74, 44)], [4, 4.2, 3], LIMB, k=2)
-o, p = K.build(780); A.add(o, p); SC = Vector((3, 94, 47)); R0 = 48; SM = Matrix.Translation(SC) @ Matrix.Rotation(math.pi / 2 - 0.06, 4, 'X') @ Matrix.Rotation(0.0, 4, 'Z')
+A = Part('ArmFront', [25, 122, 4]); lump(A, (30, 120, -2), (12, 12.5, 12), tone(T, rg), k=14, name='shoulder'); bundle(A, [(28, 119, -1), (38, 102, 4), (36, 90, 18)], [11, 11, 9], T, rg, k=5, turn=0.4, ts=(0, 0.5, 1), n=4, name='upper'); lump(A, (36, 90, 18), (9, 8.5, 9), tone(T, rg), k=9, name='elbow'); bundle(A, [(36, 90, 18), (20, 92, 34), (8, 95, 42)], [9, 9.4, 8], T, rg, k=5, turn=-0.4, ts=(0, 0.5, 1), n=4, name='fore')
+for P3, R3 in (([(30, 94, 26), (18, 104, 38), (6, 112, 44)], [4, 4.4, 3]), ([(28, 90, 26), (18, 80, 38), (8, 74, 44)], [4, 4.2, 3])): rod(A, P3, R3, tone(T, rg), n=4, up=(0, 0, -1), name='hold')      # roots that hold the shield
+bark_on(A, [(28, 119, -1), (38, 102, 4), (36, 90, 18)], [12.4, 12.4, 10], T, rg, n=2, L=0.5, w=1.4, t0=-0.1, t1=0.1, ang=(0.9, 2.3), lift=1.1, name='pad')
+SC = Vector((3, 94, 47)); R0 = 48; SM = Matrix.Translation(SC) @ Matrix.Rotation(math.pi / 2 - 0.06, 4, 'X') @ Matrix.Rotation(0.0, 4, 'Z')
 sh = lathe([(0, 14), (7, 13.4), (10, 10.8), (13, 10.4), (21, 9.6), (24, 8.2), (32, 7.2), (35, 5.6), (42, 4.2), (46, 1.6), (48, -1.8), (45, -5.2), (36, -5), (14, -6), (0, -6.5)], seg=60, name='shield')
 def notch(v):
     a = math.atan2(v.z, v.x); r = math.hypot(v.x, v.z); k = max(0, (r - 14) / 34); w = 1 + k * (0.05 * math.sin(a * 5 + 1) + 0.035 * math.sin(a * 9 + 2)); bite = 0
@@ -52,7 +55,7 @@ for a in (0.9, 2.0, 3.3, 4.1, 5.2): q = ps.ray_cast(SM @ Vector((math.cos(a) * 2
 parts.append(A)
 parts.append(arm(-1, (28, 119, -1), (40, 95, -3), (39, 70, 13), 10.6, LIMB, fingers=3, flen=17, fr=3.6, claw=CLAW, tris=1050, aim=(0.05, -0.85, 0.5), curl=(-0.05, -0.2, 0.7), thick=(1.0, 1.08, 0.9, 0.78, 1.0, 0.8, 0.64), pivot=(25, 122, 4), palm=1.2))
 HEAD = Part('Head', [0, 134, 6])
-face(HEAD, (0, 141, 12), 15, 13.5, 14, PALE, eye=(7.4, 3.2, 4.4), mouth=(8.6, 3.2, -6.8), teeth=(6, 4.2), brow=1.35, nose=1.0, jaw=1.3, cheek=1.1, sq=2.5, neck=[([(0, 122, 2), (0, 132, 7)], [12, 13])], tris=1300)
+mug(HEAD, (0, 141, 12), 15, 13.5, 14, PT, eye=(7.4, 3.2, 4.4), mouth=(8.6, 3.2, -6.8), teeth=(6, 4.6), brow=1.35, nose=1.0, jaw=1.3, cheek=1.1, sq=2.5, neck=[([(0, 122, 2), (0, 132, 7)], [12, 13])], seed=9)
 for i, (y, r, h, tx, tz) in enumerate(((160, 40, 13, -0.08, 0.06), (171, 33, 12, 0.02, -0.09), (181, 25, 13, -0.03, 0.05))):
     M = Matrix.Translation(Vector((0, y, 7 - i * 2))) @ Matrix.Rotation(tx, 4, 'X') @ Matrix.Rotation(tz, 4, 'Z') @ Matrix.Rotation(i * 1.7, 4, 'Y'); c, cp = shroom_cap(M, r, h, droop=-0.2, lip=5.5, seg=56, gills=20, tris=560, wob=0.09, seed=i * 2 + 1, under=0.05)
     def cp2(m, n, MI=M.inverted(), r=r, cp=cp):

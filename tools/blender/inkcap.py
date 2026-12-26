@@ -3,7 +3,7 @@
 # throat that swells when it spits. Long hands held ready before it.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hum import *
+from hum import *; from hew import *
 reset(); parts = []
 INK, INK2 = C(0x1b1626), C(0x2e2640); STEM = bark(mix(FLESH(0.8), C(0x6e5a48), 0.25), mix(FLESH(0.6), C(0x3a2a20), 0.5), FLESH(0.92), f=(0.16, 0.025, 0.16), seed=3)
 RT = bark(ROOT, ROOT_D, ROOT_L, seed=4, foot=(2, 40, mix(ROOT_D, BLACK, 0.4))); CLAW = flat(C(0x1c1420)); BK = bark(INK2, INK, C(0x3e3454), seed=9)

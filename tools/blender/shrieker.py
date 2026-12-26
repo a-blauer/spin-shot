@@ -3,7 +3,7 @@
 # horns, flared and torn at the bell and lit down inside. Thin arms with long hands spread wide.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hum import *
+from hum import *; from hew import *
 from bkit import _obj
 reset(); parts = []
 R = bark(ROOT, ROOT_D, ROOT_L, seed=11); LIMB = bark(ROOT, ROOT_D, ROOT_L, seed=12, foot=(2, 45, mix(ROOT_D, BLACK, 0.4))); CLAW = flat(C(0x2a1a12)); BAG = mix(FLESH(0.55), C(0x5a3426), 0.35)

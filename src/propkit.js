@@ -34,7 +34,8 @@ export class Geo {
   fan(cx, cy, cz, ring, c) { const k = this.v(cx, cy, cz, c), b = this.n; for (const [x, y, z] of ring) this.v(x, y, z, c); for (let i = 0; i < ring.length; i++) this.idx.push(k, b + i, b + ((i + 1) % ring.length)); return this; }
   // a tube along a smooth path through pts ([x, y, z] each): r a radius or r(t); c a colour or c(t, a); S sides; caps closes
   // the ends round. flat(t) -> [k1, k2] squashes the section (a strap, a root).
-  tube(pts, r, c, { S = 10, M = 0, caps = true, flat = null, open = false, rib = null } = {}) {   // (rib(t, a): how far out it stands just here, 1 = the radius)
+  tube(pts, r, c, { S = 10, M = 0, caps = true, flat = null, open = false, rib = null, hew = null } = {}) {   // hew { tw, un, k }: (NOTES 489) hewn, not rolled: S flat sides with an edge between them, turning tw round it from end to end, no two corners equally far out (un), each side its own shade; k: a number of its own
+      // (rib(t, a): how far out it stands just here, 1 = the radius)
     const curve = new THREE.CatmullRomCurve3(pts.map((q) => V3(q[0], q[1], q[2])), false, 'centripetal'), L = curve.getLength();
     M = M || Math.max(4, Math.min(48, Math.round(L / 14)));
     const R = typeof r === 'function' ? r : () => r, cf = typeof c === 'function' ? c : () => c, b = this.n;
@@ -45,8 +46,15 @@ export class Geo {
       N = N.clone().addScaledVector(T, -N.dot(T)).normalize(); const B = new THREE.Vector3().crossVectors(T, N);
       const cap = caps && caps !== 'flat' ? Math.min(0.5, R(t) / L) : 0, e = cap && t < cap ? Math.sqrt(Math.max(0, 1 - ((cap - t) / cap) ** 2)) : cap && t > 1 - cap ? Math.sqrt(Math.max(0, 1 - ((t - 1 + cap) / cap) ** 2)) : 1;
       const rr = Math.max(0.3, R(t) * e), [fa, fb] = flat ? flat(t) : [1, 1];
+      if (hew) { rings.push([P, N, B, rr, fa, fb, t]); continue; }
       for (let j = 0; j < S; j++) { const a = (j / S) * Math.PI * 2, rk = rib ? rr * rib(t, a) : rr, ca = Math.cos(a) * rk * fa, sa = Math.sin(a) * rk * fb; this.v(P.x + N.x * ca + B.x * sa, P.y + N.y * ca + B.y * sa, P.z + N.z * ca + B.z * sa, cf(t, a)); }
       rings.push(P);
+    }
+    if (hew) {
+      const { tw = 0.6, un = 0.1, k = 1 } = hew, hs = (x) => { const q = Math.sin(x * 91.7 + k * 13.1) * 43758.5453; return q - Math.floor(q); }, A = (j, t) => (j / S) * Math.PI * 2 + tw * t, at = (i, j) => { const [P, N, B, rr, fa, fb, t] = rings[i], q = j % S, a = A(j, t), rk = rr * (rib ? rib(t, a) : 1) * (1 + un * (hs(q) * 2 - 1) + un * 0.4 * Math.sin(t * 9 + q * 2.1 + k)), ca = Math.cos(a) * rk * fa, sa = Math.sin(a) * rk * fb; return [P.x + N.x * ca + B.x * sa, P.y + N.y * ca + B.y * sa, P.z + N.z * ca + B.z * sa]; };
+      for (let j = 0; j < S; j++) { const o = this.n, sh = 0.84 + 0.3 * hs(j * 3 + 40); for (let i = 0; i <= M; i++) { const t = i / M, q = new THREE.Color().setHex(cf(t, A(j + 0.5, t)), THREE.NoColorSpace).multiplyScalar(sh), h = q.getHex(THREE.NoColorSpace); this.v(...at(i, j), h); this.v(...at(i, j + 1), h); } for (let i = 0; i < M; i++) { const a = o + i * 2; this.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      if (caps) for (const i of [0, M]) { const t = i / M, c0 = this.v(rings[i][0].x, rings[i][0].y, rings[i][0].z, cf(t, 0)), o = this.n; for (let j = 0; j < S; j++) this.v(...at(i, j), cf(t, 0)); for (let j = 0; j < S; j++) { const a = o + j, a2 = o + ((j + 1) % S); if (i === 0) this.idx.push(c0, a2, a); else this.idx.push(c0, a, a2); } }
+      return this;
     }
     for (let i = 0; i < M; i++) for (let j = 0; j < S; j++) { const a = b + i * S + j, a2 = b + i * S + ((j + 1) % S); this.idx.push(a, a2, a + S, a2, a2 + S, a + S); }
     if (open) { /* ends left open: the tube runs into something */ }

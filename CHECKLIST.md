@@ -1,0 +1,38 @@
+# What every new level has to pass before it goes live
+Everything the user has criticised, as questions. Answer each one for the level at hand, in the notes, before the hotbuild. (Asked for 2026-12-25 18:12: "Are you taking into account the criticisms i've made about previous levels, bosses and behemoths when creating the new levels?")
+
+## The place
+1. Does anything float, sink or clip? `floats.py`, `pockets.py`, `clip.py`, `feet.py`; and look: feet of posts, tops of beams, backs of stones, people standing in the ground.
+2. Is there room to run and kite everywhere? No blind corner, no lane behind a house, no dead-end nook, no small platform. "sections too small", "tight areas".
+3. Can you get stuck, slide, or be carried? `slide.py`, `reach.py`, `snag.py`.
+4. Is the main idea new? Look at the list of used mechanics in CHAPTERS.md. Two levels running must not be "basically the same thing".
+5. Does the mechanic help the shooting instead of stopping it? No waiting, fetching, standing about.
+6. Are there enough enemies, and do they come at you (not stand far off)? Do they find their way?
+7. Is it in its chapter, and does it lead to the next place?
+8. Does whatever falls down fall down properly (tops of buildings, parts that come off)?
+9. No odd carts, statues or props that make no sense where they stand.
+
+## The boss (and the Behemoth)
+10. No charge that leaves him winded, stunned or off balance. No weak points to shoot for a damage phase. A weak place only takes more.
+11. No ring shockwaves. Nothing spammed.
+12. Can you see his head without looking straight up? Is he small enough for his arena?
+13. Is he unpredictable: never the same move twice, no fixed order?
+14. Is every blow marked on the ground where it lands, in time, and does what he does match the mark (a swing swings)?
+15. Do his parts stay out of each other, out of the ground and out of the buildings?
+16. Is he hard enough, and not harder than he looks? Numbers: no health or damage to make up for something else that was asked for.
+17. Behemoths are fought alone.
+
+## How it looks
+18. Hold every creature up next to the carved ones (Old Ones, stag, the worm). No playdough, no cardboard: planes, bevels, grain. Look from as close as the player gets.
+19. No blurry or low-resolution surface at eye height. No outline, no edge blur.
+20. Fits the toy box: gnomish, storybook, its own colours. Not realistic, not generic.
+
+## Words and signs
+21. Goal text: clear the horde, then shoot the marked spot; names only what moves it on. Nothing under the title.
+22. No words popping up in a fight for hits: a symbol and a sound.
+23. Plain text. Nothing that sounds written by a machine, no cowboy talk.
+
+## The rest
+24. Frame time with a full horde (`prof.py`), triangles and draw calls (`tri.py`), how long it takes to get in (`enter.py`).
+25. The same on both machines in co-op.
+26. The level's card and the map picture show the new place.

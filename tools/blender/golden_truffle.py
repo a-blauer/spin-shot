@@ -4,7 +4,7 @@
 # strain; no rot: it is a treasure.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hum import *
+from hum import *; from hew import *
 reset(); parts = []
 AU, AU2, AU3 = C(0xd79a1e), C(0x7a4a0c), C(0xffd25a)
 def gold(m, n):
@@ -20,8 +20,8 @@ K.egg((0, 82, Z + 2), (5, 5.5, 5), gold, k=3); K.limb([(-9, 63, Z - 2.5), (-5, 5
 b, bp = K.build(3000, 'body'); BODY.add(b, bp); BODY.eyes = [{'at': [s * 11.5, 88, Z - 3.4], 'r': 7.2, 's': s, 'out': [s * 0.15, 0.03, 0.98]} for s in (-1, 1)]
 for x in (-3.4, 0.8, 4): BODY.add(skin([(x, 74, Z + 0.4), (x, 70.4, Z + 1)], [1.5, 0.6], sub=1, name='t'), flat(AU3), 16)
 parts.append(BODY)
-for s in (-1, 1): parts.append(leg(s, (13, 50, 0), (18, 30, 8), (16, 11, -3), 9, gold, toes=3, foot=13, toe=9, toe_r=3.4, spread=9, claw=flat(AU2), tris=700, pivot=(13, 48, 0)))
-for s in (-1, 1): parts.append(arm(s, (34, 92, 0), (50, 84, 2), (56, 104, 10), 7, gold, fingers=3, flen=12, fr=2.5, claw=flat(AU2), tris=720, aim=(0.25, 1, 0.25), curl=(0.2, 0.1, 0.4), fan=0.6, delt=0.9))
+for s in (-1, 1): parts.append(leg(s, (13, 50, 0), (18, 30, 8), (16, 11, -3), 9, gold, toes=3, foot=13, toe=9, toe_r=3.4, spread=9, claw=flat(AU2), tris=700, pivot=(13, 48, 0), k=4, plates=0))
+for s in (-1, 1): parts.append(arm(s, (34, 92, 0), (50, 84, 2), (56, 104, 10), 7, gold, fingers=3, flen=12, fr=2.5, claw=flat(AU2), tris=720, aim=(0.25, 1, 0.25), curl=(0.2, 0.1, 0.4), fan=0.6, delt=0.9, k=4, plates=1, pads=1))
 HEAD = Part('Head', [0, 144, -12])
 for (x, z, h, r, dx) in ((0, -7, 26, 12, 0.03), (-10, -5, 17, 8.5, -0.45), (11, -8, 19, 9, 0.42), (3, 2, 12, 6.5, 0.12), (-3, -14, 13, 7, -0.15)):
     st, cp = mushroom((x, 124, z), (dx, 1, -0.05), h, r); HEAD.add(st, lambda m, n: mix(AU3, AU, 0.3), 70); HEAD.add(cp, lambda m, n: gold(m, n) if n.y > -0.1 else AU2, 170)

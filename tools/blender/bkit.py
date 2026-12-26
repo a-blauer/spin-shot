@@ -148,9 +148,11 @@ def floaters(name, parts, thresh=1.5):
 
 
 LOD_RATIO = 0.2
+FAR = {}                                                       # name of a piece -> its triangles from a long way off, where the piece says so itself (hew.py, NOTES 489)
 def lod_faces(ob):
     """The faces of ob for the far mesh (NOTES 106): a big horde is mostly far away, so each piece is cut to about a
     quarter of its triangles there, small pieces to about half; the tiniest bits are kept as they are."""
+    if ob.name in FAR: return FAR[ob.name]
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if n <= 12: return tri_faces(ob)
     c = ob.copy(); c.data = ob.data.copy(); c.modifiers.clear(); bpy.context.scene.collection.objects.link(c)

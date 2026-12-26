@@ -3,7 +3,7 @@
 # its head is a pointed hood of a cap with the face sunk under it: lit eyes and a jaw hung with teeth.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hum import *
+from hum import *; from hew import *
 reset(); parts = []
 R = bark(ROOT, ROOT_D, ROOT_L, seed=1); LIMB = bark(ROOT, ROOT_D, ROOT_L, seed=2, foot=(2, 60, mix(ROOT_D, BLACK, 0.35))); CLAW = flat(C(0x2a1a12))
 

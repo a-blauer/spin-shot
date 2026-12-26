@@ -51,3 +51,26 @@ A giant: 21,500 corners, 31,400 triangles, 1.03 MB (0.42 MB zipped). Bending it 
 /home/claude/hv python3 tools/look/look.py OUT.jpg stag '{"film":{"act":"kick","n":5,"dt":0.2}}' oak '1.1,430,130,0,165,0,50' 5
 ```
 WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, `oak`. Then still look in the level itself.
+
+## Added in batch 2 (NOTES 489)
+
+**In `carve.py`**
+- `lit=0.4` on any piece: it is never shaded darker than that. Use it for whatever is shut in while the model is built and open when it moves (armpits, a mouth, the inside of a raised arm). For a whole limb, set `M.lit[i]` by bone just before `finish()` (see the end of beh_keep.py).
+- `mark(i0, t, u, r, ...)`: a bar or spot that follows the planes of a strand or loft exactly. `dab()` on a flat-sided limb sinks into it; `mark()` does not.
+- `sheet(rows, up, t, ..., one=True)`: a fin, a petal, a leaf. `one=True` is one face seen from both sides, half the corners; use it when there are hundreds.
+- `shard(pts, n, T, ..., ridge=)`: a flat piece of any outline: a broken mask, a plate, a nose.
+- `of(i0)`: the surface of one piece, to lay others on. Materials `SKIN` (toad), `SCALE` (fish), `PETAL`.
+- **`bev=0` on everything thin** (twigs, fingers, teeth, ropes). The shader draws the light along an edge anyway, and a bevel doubles the triangles. This alone halved Sister Wither.
+
+**`tools/blender/hew.py`: the ordinary creatures** (drawn by the hundred, no grain, every facet flat)
+- `from hum import *; from hew import *` and a creature's `leg()` and `arm()` are roots bound round a dark core, with knuckles and claws. Same calls, same joints; they take their colour from the creature's own paint.
+- `mug()` instead of `face()`: a face out of blocks, the game's eyes in the same place. `bundle()` for a trunk, `slab()` for bark, `rod()`, `lump()`, `block()`.
+- What a piece is from far away is said with the piece (`far=`), not left to the decimator.
+- **Keep the body's width and the creature's height exactly as they were**: the game takes the hit shape from them.
+
+**In the code-built props: `G.tube(pts, r, c, { S: 6, M: 14, hew: { tw: 1.2, un: 0.14, k: 3 } })`**
+- Flat sides with an edge between them, turning `tw` along it, corners unevenly far out (`un`), each side its own shade. One word turns a sausage into a root, with fewer triangles.
+- Give a hewn tube **one plain colour**. The old speckle functions smear along the flat sides like tie-dye.
+- One hewn tube is still a pole. Wind two or three thinner ones round it (see `greatRoot` in props_castle.js).
+
+**In the studio (`look.py`)**: `crowd` shows any creature or boss from blight.json, `sister` takes `"L":{"eye":1,"jaw":0.9}`, and `"lift":400` drops the ground for something that hangs below its own zero.

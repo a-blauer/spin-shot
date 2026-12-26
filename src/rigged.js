@@ -36,7 +36,7 @@ export function loadRig(file, times = 1) {
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
     const u = j.u || 1; for (let i = 0; i < n * 3; i++) { P[i] = pos[i] / u; N[i] = nrm[i] / 127; C[i] = col[i] / 255; }   // u: a small body is kept in fractions of a unit
     try { if (u === 1 && !j.tx) bakeAO(P, N, C); } catch (e) { /* as painted */ }   // (NOTES 487) a carved model (carve.py) brings its shade with it, and tx: the grain of each piece
-    return byBone(longer({ name: file, bones: j.bones, n, P, N, C, tx: j.tx ? new Int16Array(bytes(j.tx).buffer) : null, bi: bytes(j.bi), bw: bytes(j.bw), idx: j.ix ? new Uint32Array(new Uint16Array(bytes(j.ix).buffer)) : new Uint32Array(bytes(j.idx).buffer), points: j.points || {} }, times));
+    return byBone(longer({ name: file, bones: j.bones, n, P, N, C, tx: j.tx ? new Int16Array(bytes(j.tx).buffer) : null, bi: bytes(j.bi), bw: bytes(j.bw), idx: j.ix ? new Uint32Array(new Uint16Array(bytes(j.ix).buffer)) : new Uint32Array(bytes(j.idx).buffer), points: j.points || {}, two: !!j.two }, times));
   }).catch((e) => { console.warn('beh_' + file + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
   return CACHE.get(name);
 }
@@ -49,7 +49,7 @@ export class Rigged {
     this.pos.setUsage(THREE.DynamicDrawUsage); this.nrm.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.pos); g.setAttribute('normal', this.nrm); g.setAttribute('color', new THREE.BufferAttribute(D.C, 3)); g.setIndex(new THREE.BufferAttribute(D.idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const H = HIDE[D.name]; g.setAttribute('aRest', new THREE.BufferAttribute(D.P, 3)); if (D.tx) g.setAttribute('aTex', new THREE.BufferAttribute(D.tx, 4)); const mat = toonMaterial({ vcol: true, hide: !!H, carve: !!D.tx }); if (H) { mat.uniforms.uHide = { value: new THREE.Vector3(H[0], H[2], H[3] ?? 1) }; mat.uniforms.uVein = { value: new THREE.Vector3(...H[1]) }; }
+    const H = HIDE[D.name]; g.setAttribute('aRest', new THREE.BufferAttribute(D.P, 3)); if (D.tx) g.setAttribute('aTex', new THREE.BufferAttribute(D.tx, 4)); const mat = toonMaterial({ vcol: true, hide: !!H, carve: !!D.tx, double: !!D.two }); if (H) { mat.uniforms.uHide = { value: new THREE.Vector3(H[0], H[2], H[3] ?? 1) }; mat.uniforms.uVein = { value: new THREE.Vector3(...H[1]) }; }
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     this.inv = D.bones.map(() => new THREE.Matrix4()); this.M = new Float32Array(D.bones.length * 12); this._m = new THREE.Matrix4(); this.bound = false;
     this.w = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) this.w[i] = D.bw[i] / 255;

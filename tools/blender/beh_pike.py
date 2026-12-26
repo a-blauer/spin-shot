@@ -1,119 +1,107 @@
-# The old pike of Bogwater Fen (NOTES 443): one sculpted, painted, boned fish, as long as a cottage.
+# The old pike of Drowned Reedwick (NOTES 443, 489): one boned fish, as long as a cottage. Carved, not kneaded (carve.py): a back, a side and a belly
+# told ring by ring, each its own colour with an edge between, scales, a shovel of a bill with planes, gill covers that lap, pale bars down the side
+# with a dark edge, and fins that are sheets between their rays.
 # Bind pose: lying straight along z, snout at +z, the back of the skull at the origin, a joint every GAP back to the tail.
-# Bones: head, s1..s6, tail, jaw. The jaw is sculpted open (JAW0) so the mouth is a real mouth; the game closes it.
-import math, sys, os
-sys.path.insert(0, os.path.dirname(__file__))
-import bpy
-from mathutils import Vector, Matrix
-import bkit, rig
-from rig import hexc, lerp, sstep, fbm, tube, ball, cone, strand, oball, membrane, fan
+# Bones: head, s1..s6, tail, jaw. The jaw stands open (JAW0) so the mouth is a real mouth; the game closes it.
+import sys, os, math, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from carve import *
 
-M = rig.Model('pike'); TAU = math.tau; GAP = 130; N = 8; JAW0 = 0.55
-BACK, SIDE, SPOT, BELLY, FIN, FIND, MAW, MAWD, TOOTH, EYEC, WEED, WEED2 = [hexc(h) for h in (0x4f6428, 0x93a03a, 0xf3e9a4, 0xf4ead0, 0xe0602c, 0x8e2c1a, 0xd4646a, 0x5a1a24, 0xfff6de, 0xffc93c, 0x5f8a34, 0x3f6426)]
-BONES = ['head'] + [f's{i}' for i in range(1, 7)] + ['tail', 'jaw']
+T0 = time.time(); GAP, N, JAW0 = 130, 8, 0.55
+BONES = ['head'] + [f's{i}' for i in range(1, 7)] + ['tail', 'jaw']; M = Carve('pike', BONES, grain=12.0, seed=9); R = M.R
+H = lambda *a: [hexc(h) for h in a]
+BACK, BACKD, SIDE, SIDEL, BELLY, BELLYD, BAR, BARD = H(0x56702c, 0x3a5022, 0x8a9a36, 0xb4be50, 0xf6ecd0, 0xdccb98, 0xf3e8a0, 0x4c6026); FIN, FINL, FIND, MAW, TONG, TOOTH, GOLD, GOLDD = H(0xec5a22, 0xfb8e3a, 0xa83418, 0x5a1a24, 0xd86a70, 0xfff4da, 0xffc93c, 0xc87a1c); MOSS, MOSSL, MOSSD, RED, WHITE, ROPE_ = H(0x5f8a34, 0x92b84a, 0x3f6426, 0xc83a2e, 0xf6ecd4, 0xc4a878); MAWD, FLESH = H(0x360c16, 0xc25a62)
 def spine_w(p):
-    f = -p.z / GAP
+    f = -p[2] / GAP
     if f <= 0.2: return {'head': 1.0}
-    i = min(N - 2, int(f)); t = sstep(0.0, 1.0, f - i); return {BONES[i]: 1 - t, BONES[i + 1]: t}
-RZ = [(60, 104), (-60, 122), (-190, 134), (-320, 136), (-450, 126), (-580, 104), (-700, 76), (-800, 52), (-890, 42), (-960, 40)]
-def rad(z):
-    if z >= RZ[0][0]: return RZ[0][1]
-    for (a, ra), (b, rb) in zip(RZ, RZ[1:]):
-        if a >= z >= b: return ra + (rb - ra) * (a - z) / (a - b)
-    return RZ[-1][1]
-FL = 0.8                                                          # flatter than it is tall
+    i = min(N - 2, int(f)); t = sstep(0.0, 1.0, f - i); return {BONES[i]: 1.0} if t <= 0 else {BONES[i + 1]: 1.0} if t >= 1 else {BONES[i]: 1 - t, BONES[i + 1]: t}
+def stiff(p): w = spine_w(p); k = max(w, key=w.get); return {k: 1.0} if w[k] > 0.8 else {b: 0.5 for b in w}
+cj, sj = math.cos(JAW0), math.sin(JAW0)
+def J(p): return V(p[0], -34 + p[1] * cj - p[2] * sj, 40 + p[1] * sj + p[2] * cj)      # a point of the jaw, told from its joint, as it stands open
 
-# ---- the body: a deep torpedo, a little taller than wide
-body = tube([(0, 0, z) for z, _ in RZ], [r for _, r in RZ]); bkit.bake_world(body); body.data.transform(Matrix.Diagonal((FL, 1.12, 1, 1)))
-M.add(body, 'body', spine_w)
-M.add(ball((0, -46, -260), (86, 92, 300)), 'body', spine_w)
-# ---- the head: a broad flat bill like a shovel, high brows over the eyes, fat cheeks
-M.add(ball((0, 28, 60), (104, 104, 170), e=0.95), 'head', 'head')
-M.add(ball((0, 30, 200), (92, 66, 190), e=0.9), 'head', 'head')
-M.add(ball((0, 20, 350), (84, 44, 130), e=0.85), 'head', 'head')
-M.add(ball((0, 22, 445), (66, 36, 50), e=0.9), 'head', 'head')
+# ================================================================== the body: a deep torpedo, taller than wide
+RZ = [(70, 100), (-10, 114), (-90, 126), (-190, 134), (-320, 136), (-450, 126), (-580, 104), (-690, 78), (-790, 54), (-880, 42), (-935, 40)]
+SEC = [(0.0, 1.14, 0), (0.42, 0.98, 1), (0.74, 0.52, 0), (0.82, 0.02, 0), (0.72, -0.44, 1), (0.42, -0.94, 0)]      # half of a ring: across, up, is it an edge
+def ring(r): L = [(x * r, y * r) for x, y, _ in SEC]; return L + [(0, -1.10 * r)] + [(-x, y) for x, y in L[1:][::-1]]
+hard = [h for *_, h in SEC]; hard = hard + [0] + hard[1:][::-1]
+def flank(p, n, t): c = mixc(SIDE, SIDEL, sstep(40, -50, p[1])); return mixc(BACK, BACKD, sstep(90, 150, p[1])) if n[1] > 0.62 else mixc(BELLY, BELLYD, 0.6 * sstep(-300, -800, p[2])) if n[1] < -0.12 and p[1] < -0.3 * 100 * sstep(-960, -500, p[2]) - 6 else mixc(c, BACK, 0.75 * sstep(35, 90, p[1]))
+B0 = M.loft([[(x, y, z) for x, y in ring(r)] for z, r in RZ], spine_w, flank, hard=hard, C=[(0, 0, z) for z, _ in RZ], mat=SCALE, bev=0.07, tag='body', ends=('open', 'round'), u0=0, lit=0.3)
+tz = lambda z: next((i + (RZ[i][0] - z) / (RZ[i][0] - RZ[i + 1][0]) for i in range(len(RZ) - 1) if RZ[i + 1][0] <= z), len(RZ) - 1) / (len(RZ) - 1); BS = M.of(B0)
+for e in (-1, 1):                                        # bars, and beans between them, each with a dark edge
+    U = lambda u: u if e > 0 else 12 - u
+    for i in range(10): z = -120 - i * 78; r = float(np.interp(-z, [-a for a, _ in RZ], [b for _, b in RZ])); M.mark(B0, tz(z), U(2.55 + 0.12 * math.sin(i * 2)), (15 + 3 * math.sin(i * 1.7), r * (0.50 + 0.06 * math.sin(i * 2.4))), spine_w, BAR, BARD, w=1.3, off=2.4, n=5, rows_=3, wob=0.14)
+    for i in range(10): z = -82 - i * 78; r = float(np.interp(-z, [-a for a, _ in RZ], [b for _, b in RZ])); M.mark(B0, tz(z), U(3.55 if i % 2 else 1.75), (19, r * 0.13), spine_w, BAR, BARD, w=1.38, off=2.0, n=4, wob=0.1)
+for e in (-1, 1):                                        # a row of keeled scutes along each edge of the back, so that the outline is a pike's, not a hose's
+    for k in range(19): z = -70 - k * 43; r = float(np.interp(-z, [-a for a, _ in RZ], [b for _, b in RZ])); M.plate(BS, (e * 0.43 * r, 0.98 * r, z), (0, 0, -1), 60 - k * 1.2, 0.40 * r, 8, stiff((0, 0, z - 20)), mixc(BACK, SIDE, 0.30 if k % 2 else 0.05), mat=HORN, st=3, ridge=0.16, peak=0.3, tuck=0.2, prof=lambda t: math.sin(math.pi * min(1, 0.34 + t * 0.56)) ** 0.8, jag=0.0, bev=2.5, tag='scute', flare=0.45, lit=0.5)
+# ================================================================== the head: a broad flat bill like a shovel
+HR = [(-62.5, 116, 36, 76, 74, 84, -12, 80, -24), (-62, 146, 44, 92, 92, 104, -14, 98, -30), (30, 138, 48, 92, 98, 108, 0, 100, -30), (110, 124, 46, 84, 92, 100, 10, 96, -26), (180, 100, 42, 76, 76, 94, 12, 92, -24), (270, 76, 40, 72, 58, 88, 10, 87, -22), (360, 62, 38, 66, 46, 82, 6, 82, -22), (430, 53, 32, 54, 38, 69, 2, 70, -22), (474, 42, 22, 37, 30, 47, -2, 48, -22), (496, 28, 9, 15, 20, 19, -6, 20, -22)]
+rs = []
+for z, yt, a, w1, y1, w2, y2, w3, y3 in HR: L = [(w3, y3, z), (w2, y2, z), (w1, y1, z), (a, yt, z)]; rs.append(L + [(0, yt + 3, z)] + [(-x, y, q) for x, y, q in L[::-1]])
+head = lambda p, n, t: (mixc(BACK, BACKD, 0.4 * sstep(90, 140, p[1])) if n[1] > 0.55 else mixc(mixc(SIDEL, SIDE, sstep(-10, 60, p[1])), BACK, 0.4 * sstep(50, 90, p[1])) if p[1] > -12 or n[1] > -0.2 else BELLYD)
+H0 = M.loft(rs, 'head', head, hard=[1, 0, 1, 1, 0, 1, 1, 0, 1], C=[(0, -30, z - 30) for z, *_ in HR], closed=False, mat=PLAIN, bev=0.09, tag='head', rigid=True, ends=('open', 'round'), u0=4); HS = M.of(H0)
+rim = [(e * w3, y3, z) for e in (1, -1) for z, *_, w3, y3 in (HR[3:] if e > 0 else HR[3:][::-1])]
+def maw(p, n, t): f = sstep(40, 420, p[2]); return mixc(mixc(MAWD, MAW, sstep(20, 150, p[2])), FLESH, 0.75 * f)      # dark down the throat, flesh toward the lips
+M.loft([[(x * w3 * 0.98, y3 + h, z) for x, h in ((1, 1), (0.62, 24), (0.2, 27), (0, 16), (-0.2, 27), (-0.62, 24), (-1, 1))] for z, *_, w3, y3 in HR[2:]], 'head', maw, hard=[1, 1, 1, 1, 1, 1, 1], C=[(0, 500, z) for z, *_ in HR[2:]], closed=False, mat=PLAIN, bev=0, tag='mouth', rigid=True, lit=0.4)
+M.hull((0, -22, 52), (92, 84, 26), 'head', lambda p, n, t: MAWD, k=20, mat=PLAIN, tag='mouth', lit=0.3)
+M.strand([(x, y - 2, z) for x, y, z in rim], [(5, 6)] + [(9, 9)] * (len(rim) - 2) + [(5, 6)], 'head', lambda p, n, t: BELLY if n[1] < 0.2 else SIDEL, sec=[(10, 1, 1), (62, 1, 1), (124, 1, 1), (172, 1, 1), (270, 0.7, 0)], n=30, up=lambda p, t: V(p) - V(0, p[1], 180), mat=PLAIN, rigid=True, tag='head', ends=('point', 'point'))
 for e in (-1, 1):
-    M.add(tube([(e * 48, 96, 215), (e * 78, 116, 150), (e * 84, 104, 70)], [24, 30, 22]), 'head', 'head')        # brow
-    M.add(ball((e * 82, 6, 40), (36, 78, 104)), 'gill', 'head')                                                 # gill cover
-J = Matrix.Translation((0, -34, 40)) @ Matrix.Rotation(JAW0, 4, 'X')
-def jadd(ob, region, hard=False): bkit.bake_world(ob); ob.data.transform(J); M.add(ob, region, 'jaw', hard=hard)
-jadd(ball((0, -34, 190), (96, 42, 250), e=0.88), 'jaw')
-jadd(ball((0, -26, 400), (78, 34, 92), e=0.88), 'jaw')              # the under-jaw sticks out past the bill
-jadd(ball((0, -8, 210), (40, 20, 150)), 'tongue')
-M.add(ball((0, -30, 30), (92, 74, 84)), 'head', lambda p: {'head': 0.6, 'jaw': 0.4})
-M.fuse(voxel=7.5, smooth=3); print('fused', len(M.body.data.vertices))
-EYE = [(-88, 76, 142), (88, 76, 142)]
-def sculpt(p, n):
-    r = M.region(p)
-    if r == 'gill' and abs(p.x) > 60: return 5 * math.sin((p.z + 70) / 13) * sstep(70, 0, p.z)
-    if r == 'body':
-        s = abs(math.sin(p.z / 24 + p.y / 30)) * abs(math.sin(p.z / 24 - p.y / 30)); return 4.5 * s - 1.5       # big soft scales
-    return None
-M.sculpt(sculpt); M.relax(1, 0.3); M.retopo(9500)
-
-def hadd(ob, region, bone): M.add(ob, region, bone, hard=True)
+    # brow, eye, lid, nostril
+    on = lambda x, y, z, h: (lambda q: tuple(q[0] + q[1] * h))(HS.near((e * x, y, z)))
+    M.strand([on(44, 90, 268, 1), on(58, 100, 214, 9), (e * 86, 116, 156), (e * 97, 110, 100), on(98, 96, 40, 4)], [(7, 5), (18, 13), (27, 21), (23, 18), (9, 7)], 'head', lambda p, n, t: mixc(BACK, SIDE, 0.35) if n[1] < 0.5 else BACK, sec=[(6, 1, 1), (58, 1, 1), (118, 1, 1), (172, 1, 1), (270, 0.8, 0)], n=9, up=(e * 0.3, 1, 0), mat=PLAIN, rigid=True, tag='head', ends=('point', 'point'))
+    M.strand([on(46, 88, 262, 1), on(44, 80, 330, 1), on(38, 74, 396, 1), on(26, 60, 452, 0)], [(7, 5), (8, 6), (7, 5), (3, 2)], 'head', lambda p, n, t: mixc(BACK, SIDE, 0.3), sec=[(10, 1, 1), (90, 1, 1), (170, 1, 1), (270, 0.7, 0)], n=7, up=(e * 0.4, 1, 0), mat=PLAIN, rigid=True, tag='head', ends=('point', 'point'))
+    for q, w, a in (((84, 8, 214), 34, 0.55), ((84, 2, 190), 24, 0.4)): M.dab(HS, (e * q[0], q[1], q[2]), (w, 3.0), 'head', BACKD if e > 0 else BAR, off=1.4, k=6, long=(0, a, 1))
+    c = V(e * 84, 76, 142); o = unit(V(e, 0.16, 0.42)); M.lathe([(0, 25), (17, 21), (28, 11), (34, -2), (30, -14)], c, 'head', lambda p, n, t, c=c, o=o: GOLD if float(np.linalg.norm((p - c) - o * float((p - c) @ o))) < 25 else GOLDD, axis=tuple(o), ahead=(0, 1, 0), seg=14, mat=PLAIN, tag='eye', crease=80)
+    M.lathe([(0, 27.6), (12, 25.4), (17.5, 21.4)], c, 'head', hexc(0x140e0a), axis=tuple(o), ahead=(0, 1, 0), seg=12, sx=1.35, sz=0.62, mat=PLAIN, tag='eye', crease=80); M.hull(c + o * 24 + V(0, 10, 0) - cross(o, V(0, 1, 0)) * 9 * e, (5, 5, 5), 'head', WHITE, k=8, mid=False, mat=PLAIN, tag='eye', lit=0.9)
+    M.strand([c + V(0, 0, 0) + o * 8 + (V(0, 1, 0) * math.sin(a) + unit(cross(o, V(0, 1, 0))) * math.cos(a)) * 36 for a in [math.pi * (0.02 + 0.96 * i / 6) for i in range(7)]], [(4, 5)] + [(9, 9)] * 5 + [(4, 5)], 'head', BACKD, sec=ngon(5, 90, (1, 1, 0, 0, 1)), n=10, up=tuple(o), mat=PLAIN, rigid=True, tag='head', ends=('point', 'point'))
+    M.dab(HS, (e * 40, 70, 330), (12, 7), 'head', hexc(0x20180e), off=1.6, k=7, long=(e * 0.3, 0, 1)); M.dab(HS, (e * 78, 30, 236), (26, 11), 'head', BAR, off=1.6, k=8, long=(0, 0.4, 1)); M.dab(HS, (e * 86, 34, 60 + 220), (13, 8), 'head', BAR, off=1.6, k=7, long=(0, 0.3, 1))
+    # the gill covers: plates that lap over the body, their free edge toward the tail
+    for (x, y, z), L, w, T, cc in (((112, 14, 6), 122, 158, 17, SIDE), ((116, 18, 62), 104, 124, 21, SIDEL)): M.plate(join(HS, BS), (e * x, y, z), (0, -0.05, -1), L, w, T, 'head', lambda p, n, t, cc=cc: mixc(cc, BACK, 0.6 * sstep(20, 86, p[1])), mat=HORN, st=7, ridge=0.04, peak=0.2, tuck=0.3, prof=lambda t: math.sin(math.pi * min(1, 0.30 + t * 0.5)) ** 0.7 * (1 if t < 0.8 else 1 - 0.5 * ((t - 0.8) / 0.2) ** 2), jag=0.02, bev=4, end='blunt', split=0.0, tag='gill', flare=0.4)
+    M.pad(BS, (e * 70, 118, -60 + 26 * e), (56, 38), 15, 'head', lambda p, n, t: mixc(MOSS, MOSSL, 0.5), m=12, long=(0, 0, 1), hang=0.7, tufts=5)
+# ---- the jaw sticks out past the bill
+JR = [(-20, 60, 48, -30, 26, -58), (70, 88, 74, -36, 44, -72), (190, 96, 84, -36, 50, -76), (300, 91, 80, -34, 46, -70), (400, 78, 68, -30, 36, -62), (462, 55, 46, -26, 22, -52), (496, 26, 20, -20, 9, -38), (508, 8, 6, -12, 3, -22)]
+rs = []
+for z, w, w2, y2, a, yb in JR: L = [(w, 4, z), (w2, y2, z), (a, yb, z)]; rs.append([J(p) for p in L + [(0, yb - 2, z)] + [(-x, y, q) for x, y, q in L[::-1]]])
+JB = M.loft(rs, 'jaw', lambda p, n, t: BELLY if n[1] < -0.45 else mixc(SIDEL, SIDE, 0.35), hard=[1, 1, 0, 0, 0, 1, 1], C=[J((0, 30, z)) for z, *_ in JR], closed=False, mat=PLAIN, bev=0.09, tag='head', rigid=True, ends=('open', 'round'), lit=0.3); JS = M.of(JB)
+M.loft([[J((x * w, h, z)) for x, h in ((1, 2), (0.62, -14), (0, -19), (-0.62, -14), (-1, 2))] for z, w, *_ in JR], 'jaw', lambda p, n, t: mixc(mixc(MAWD, MAW, sstep(-20, -80, p[1])), FLESH, 0.7 * sstep(-90, -240, p[1])), hard=[1, 1, 1, 1, 1], C=[J((0, -600, z)) for z, *_ in JR], closed=False, mat=PLAIN, bev=0, tag='mouth', rigid=True, lit=0.4)
+for e in (-1, 1):
+    for k, z in enumerate((96, 168, 240, 312, 384)): w = float(np.interp(z, [r[0] for r in JR], [r[1] for r in JR])); M.dab(JS, J((e * w, -42, z)), (6.5, 5), 'jaw', hexc(0x3a4a20), off=1.4, k=6)
+    for k, z in enumerate((130, 206, 280, 350)): w = float(np.interp(z, [r[0] for r in JR], [r[1] for r in JR])); M.dab(JS, J((e * w, -20, z)), (9, 15), 'jaw', BAR, off=1.4, k=7, long=V(0, cj, sj))
+jr = [(e * w, 4, z) for e in (1, -1) for z, w, *_ in (JR if e > 0 else JR[::-1])]
+M.strand([J((x, y + 2, z)) for x, y, z in jr], [(6, 6)] + [(10, 9)] * (len(jr) - 2) + [(6, 6)], 'jaw', lambda p, n, t: BELLY if n[1] < 0.2 else SIDEL, sec=[(10, 1, 1), (62, 1, 1), (124, 1, 1), (172, 1, 1), (270, 0.7, 0)], n=30, up=lambda p, t: V(p) - J((0, 4, 180)), mat=PLAIN, rigid=True, tag='head', ends=('point', 'point'))
+M.loft([[J((x * w, 2 + h, z)) for x, h in ((1, 0), (0.55, 17), (0, 11), (-0.55, 17), (-1, 0))] for z, w in ((40, 26), (120, 40), (260, 42), (340, 32), (370, 10))], 'jaw', TONG, hard=[0, 1, 1, 1, 0], C=[J((0, -40, z)) for z in (40, 120, 260, 340, 370)], closed=False, mat=PLAIN, rigid=True, tag='mouth', lit=0.4)
 # ---- teeth: a few big ones, uneven, like a toy's
-lip = lambda z: 84 * math.sqrt(max(0.0, 1 - max(0.0, (z - 330) / 168) ** 2))
-for i, z in enumerate([150, 200, 250, 300, 345, 390, 430, 462]):
-    L = [40, 30, 46, 32, 50, 36, 52, 34][i]
-    for sx in (-1, 1): hadd(cone((sx * lip(z) * 0.88, 4, z), (sx * lip(z) * 0.86, 2 - L, z + 6), 11, seg=7), 'tooth', 'head')
-for k in range(13):
-    f = (k / 12 - 0.5) * 3.3; x = 74 * math.sin(f); z = 262 + 205 * math.cos(f); L = 38 + (k % 2) * 20
-    ob = cone((x, 0, z), (x * 1.02, L, z + 4), 12, seg=7); bkit.bake_world(ob); ob.data.transform(J); hadd(ob, 'tooth', 'jaw')
-# ---- eyes: big, gold, cross
-for ex, ey, ez in EYE:
-    s = math.copysign(1, ex); hadd(ball((ex * 0.96, ey, ez), (22, 34, 36), seg=16), 'eye', 'head')
-    hadd(oball((ex * 0.98, ey + 27, ez + 2), (1, 0, 0), (0, 0.94, 0.34), (0, -0.34, 0.94), (27, 13, 44), seg=14), 'lid', 'head')
-# ---- fins, thick as a toy's, with proud rays
-def finny(root, tips, bone, t=12, ray=9):
-    hadd(fan(root, tips, t=t, steps=4), 'fin', bone)
-    for q in tips: hadd(strand([root, Vector(root).lerp(Vector(q), 0.55), q], ray, ray * 0.55), 'ray', bone)
-# the great fin on its back, the thing you see coming: a sail from the shoulders to past the middle
-zz = [-60 - k * 34 for k in range(15)]; hgt = lambda z: 214 * math.sin(math.pi * min(1, max(0.0, (-40 - z) / 520)) ** 0.62) ** 0.75 * (0.9 + 0.1 * math.cos((z + 60) / 34 * math.pi))
-rows = [[(0, rad(z) * 1.02 + hgt(z) * v / 4, z - 62 * (v / 4) ** 1.4) for z in zz] for v in range(5)]
-hadd(membrane(rows, t=13), 'fin', spine_w)
-for k in range(0, 15, 2): z = zz[k]; hadd(strand([(0, rad(z) * 0.98, z), (0, rad(z) + hgt(z) * 0.55, z - 27), (0, rad(z) + hgt(z) * 1.1 + 10, z - 66)], 11, 5), 'ray', spine_w)
-finny((0, 60, -690), [(0, 150 + 26 * math.sin(k * 0.9), -735 - k * 34) for k in range(5)], 's6')
-finny((0, -66, -690), [(0, -140 - 20 * math.sin(k * 0.9), -735 - k * 34) for k in range(5)], 's6')
-finny((0, 0, -915), [(0, 178 * math.sin(a), -915 - 196 * math.cos(a) * (0.72 + 0.28 * abs(math.sin(a)) ** 0.8)) for a in [-1.15, -0.78, -0.4, 0, 0.4, 0.78, 1.15]], 'tail', t=14, ray=11)
-for e in (-1, 1):
-    finny((e * 84, -52, -60), [(e * (180 + 14 * k), -100 - k * 20, -110 - k * 40) for k in range(5)], 's1')
-    finny((e * 70, -84, -420), [(e * (134 + 6 * k), -130 - k * 8, -470 - k * 32) for k in range(4)], 's3')
-# ---- what age has hung on it: a beard of waterweed under the chin, moss on the brow, a float and its line in the lip
-for i in range(9):
-    f = (i / 8 - 0.5) * 2.6; x = 58 * math.sin(f); z = 330 + 120 * math.cos(f) - (i % 2) * 40; L = 118 + 44 * math.cos(f * 1.4) - (i % 3) * 14
-    ob = tube([(x, -48, z), (x * 1.15 + 6 * math.sin(i), -48 - L * 0.55, z - 26), (x * 0.95, -48 - L, z - 70)], [17, 13, 5], sub=1); bkit.bake_world(ob); ob.data.transform(J); hadd(bkit.decimate(ob, 90), 'weed', 'jaw')
-for x, y, z, r in ((-30, 122, 60, 26), (22, 128, 20, 30), (-6, 126, -20, 22), (44, 118, 74, 18)): hadd(ball((x, y, z), (r, r * 0.55, r), seg=9), 'weed', 'head')
-hadd(strand([(82, 2, 372), (112, -20, 380), (120, -62, 372), (116, -96, 366)], 3.4, 3.0), 'line', 'head')
-hadd(ball((116, -122, 366), (27, 27, 27), seg=14), 'float', 'head'); hadd(tube([(116, -96, 366), (116, -84, 366)], [6, 6], sub=1), 'line', 'head')
-
-# ---- paint: green-gold, darker along the back, rows of pale bars and beans down the side, cream belly, red fins
-def skin(p, n):
-    h = p.y / max(40.0, rad(p.z) * 1.12); w = 0.06 * fbm(p, 60)
-    c = lerp(SIDE, BACK, sstep(0.25 + w, 0.5 + w, h)); c = lerp(c, BELLY, sstep(-0.32 + w, -0.46 + w, h))
-    if -0.4 < h < 0.62:                                           # beans: offset rows, longer than they are tall
-        row = math.floor((h + 0.45) / 0.27); hh = ((h + 0.45) / 0.27) % 1 - 0.5; zz2 = ((p.z / 74) + row * 0.5) % 1 - 0.5
-        c = lerp(c, SPOT, sstep(0.36, 0.26, math.sqrt((zz2 * 1.05) ** 2 + (hh * 0.92) ** 2)))
-    s = abs(math.sin(p.z / 24 + p.y / 30)) * abs(math.sin(p.z / 24 - p.y / 30)); return lerp(c, tuple(x * 0.88 for x in c), sstep(0.12, 0.04, s) * (h > -0.35))
-def p_head(p, n):
-    if n.y < -0.45 and p.z > 60 and p.y < 26 and abs(p.x) < 84: return lerp(MAW, MAWD, sstep(220, 90, p.z))
-    c = lerp(SIDE, BACK, sstep(40, 78, p.y + 10 * fbm(p, 50))); c = lerp(c, BELLY, sstep(6, -14, p.y) * (p.z < 120))
-    if p.y < 22 and p.z > 120: c = lerp(c, SPOT, 0.55)            # a pale lip
-    for e in (-1, 1): c = lerp(c, MAWD, sstep(1.1, 0.6, math.hypot((p.x - e * 30) / 9, (p.z - 420) / 13)) * (p.y > 20))
-    return c
-Ji = J.inverted()
-def p_jaw(p, n):
-    q = Ji @ p; nl = Ji.to_3x3() @ n
-    if nl.y > 0.35 and q.y > -34: return lerp(MAW, MAWD, sstep(200, 70, q.z))
-    return lerp(SIDE, BELLY, sstep(-14, -40, q.y))
-def p_eye(p, n):
-    ex = math.copysign(88, p.x); d = math.hypot(p.y - 76, p.z - 148); return hexc(0x14100c) if d < 15 and abs(p.x) > 90 else lerp((1, 0.8, 0.12), (1, 0.93, 0.45), sstep(16, 30, d))
-def p_fin(p, n):
-    k = 0.5
-    if abs(p.x) < 20 and -760 < p.z < 0 and p.y > 60: k = sstep(0, 190, p.y - rad(p.z))
-    c = lerp(FIND, FIN, 0.35 + 0.65 * k); return lerp(c, FIND, 0.55 * (math.sin((p.y + p.z * 0.35) / 15) > 0.45))
-PAL = {'body': skin, 'head': p_head, 'gill': lambda p, n: lerp(p_head(p, n), SPOT, 0.35 * sstep(-10, -60, p.z)), 'jaw': p_jaw, 'tongue': lambda p, n: hexc(0xf08a86), 'tooth': lambda p, n: TOOTH, 'eye': p_eye, 'lid': lambda p, n: BACK,
-       'fin': p_fin, 'ray': lambda p, n: hexc(0xf08a3a), 'weed': lambda p, n: lerp(WEED2, WEED, sstep(-0.3, 0.6, n.y) * 0.7 + 0.3), 'line': lambda p, n: hexc(0xe8e0cc), 'float': lambda p, n: hexc(0xe23a2a) if p.y > -122 else hexc(0xfff6e6)}
-M.finish(PAL, BONES, blend=10, joint=55, ao_reach=170)
-out = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/dmh-web/public/beh_pike.json'
-M.export(out, {'jaw0': JAW0, 'gap': GAP, 'n': N})
+wide = lambda z, T, k: float(np.interp(z, [r[0] for r in T], [r[k] for r in T]))
+def tooth(a, d, L, r, bone): a, d = V(a), unit(V(d)); M.strand([a + d * r * 0.1, a + d * L * 0.5, a + d * L], [r, r * 0.72, r * 0.08], bone, TOOTH, sec=ngon(5, 90, (1, 1, 0, 0, 1)), n=4, up=(0, 0, 1), mat=BONE, rigid=True, tag='tooth', ends=('open', 'point'), lit=0.6)
+for i, z in enumerate([140, 192, 244, 296, 342, 388, 428, 462]):
+    for e in (-1, 1): tooth((e * wide(z, HR, 7) * 0.95, -28, z), (0, -1, 0.12), [40, 30, 46, 32, 50, 36, 52, 34][i], 11.5, 'head')
+for i, z in enumerate([110, 160, 212, 264, 316, 366, 414, 456, 488]):
+    for e in (-1, 1): a = J((e * wide(z, JR, 1) * 0.92, 6, z)); tooth(a, J((e * wide(z, JR, 1) * 0.92, 7, z + 0.1)) - a, [30, 44, 32, 50, 36, 54, 38, 56, 40][i], 11.5, 'jaw')
+# ================================================================== fins: sheets between proud rays
+def fin(rows, up, bone, t=11, ray=8.0, ends=1.06, cc=(FIND, FIN, FINL), lit=0.95):
+    A = np.array([[V(p) for p in r] for r in rows]); m, k = A.shape[:2]; a0 = A[0].mean(0); d1 = float(np.linalg.norm(A[-1].mean(0) - a0)) or 1
+    def c(p, n, t): f = float(np.linalg.norm(p - a0)) / d1; return mixc(cc[0], cc[1], sstep(0.15, 0.55, f)) if f < 0.75 else mixc(cc[1], cc[2], sstep(0.75, 1.0, f))
+    M.sheet(rows, up, t, bone, c, mat=PETAL, tag='fin', lit=lit, rigid=isinstance(bone, str))
+    for j in range(0, k, 1 if k < 9 else 2): L = [A[i][j] for i in range(m)]; L[-1] = L[-2] + (L[-1] - L[-2]) * ends; M.strand([tuple(p) for p in L], [ray, ray * 0.9] + [ray * 0.7] * (m - 3) + [ray * 0.3], bone, cc[0] * 1.15, sec=ngon(4, 45), n=max(4, m + 1), up=up, mat=HORN, rigid=isinstance(bone, str), tag='fin', ends=('open', 'point'), lit=lit)
+rad = lambda z: float(np.interp(-z, [-a for a, _ in RZ], [b for _, b in RZ]))
+zz = [-60 - k * 37 for k in range(14)]; hgt = lambda z: 214 * math.sin(math.pi * min(1, max(0.0, (-40 - z) / 520)) ** 0.62) ** 0.75
+fin([[(0, rad(z) * 1.04 + (hgt(z) * (1 if k % 2 == 0 else 0.86)) * v / 3, z - 62 * (v / 3) ** 1.4) for k, z in enumerate(zz)] for v in range(4)], (1, 0, 0), spine_w, t=13, ray=10, ends=1.12)
+def fan(root, tips, up, bone, sag=0.16, **k):            # a fin from one place out to its ray tips
+    root = V(root); rows = []
+    for v in range(4):
+        f = 0.10 + 0.90 * v / 3; row = []
+        for i, q in enumerate(tips):
+            row.append(root + (V(q) - root) * f)
+            if i < len(tips) - 1: m = (V(q) + V(tips[i + 1])) / 2; row.append(root + (m - root) * f * (1 - sag * v / 3))
+        rows.append(row)
+    A = rows; M.sheet(A, up, k.get('t', 11), bone, lambda p, n, t, r=root, L=max(float(np.linalg.norm(V(q) - root)) for q in tips): mixc(FIND, FIN, sstep(0.15, 0.6, float(np.linalg.norm(p - r)) / L)) if float(np.linalg.norm(p - r)) / L < 0.7 else mixc(FIN, FINL, sstep(0.7, 1.0, float(np.linalg.norm(p - r)) / L)), hard=[1, 0] * (len(tips) - 1) + [1], mat=PETAL, tag='fin', lit=0.95, rigid=True)
+    for q in tips: q = V(q); M.strand([root, lerp(root, q, 0.55), root + (q - root) * 1.05], [8.5, 7, 2.4], bone, FIND * 1.15, sec=ngon(4, 45), n=4, up=up, mat=HORN, rigid=True, tag='fin', ends=('open', 'point'), lit=0.45)
+fan((0, 58, -690), [(0, 150 + 26 * math.sin(k * 0.9), -735 - k * 34) for k in range(5)], (1, 0, 0), 's6'); fan((0, -62, -690), [(0, -140 - 20 * math.sin(k * 0.9), -735 - k * 34) for k in range(5)], (1, 0, 0), 's6')
+fan((0, 0, -912), [(0, 178 * math.sin(a), -915 - 196 * math.cos(a) * (0.72 + 0.28 * abs(math.sin(a)) ** 0.8)) for a in [-1.15, -0.78, -0.4, 0, 0.4, 0.78, 1.15]], (1, 0, 0), 'tail', t=14, sag=0.12)
+for e in (-1, 1): fan((e * 84, -52, -60), [(e * (186 + 6 * k), -74 - k * 32, -122 - k * 34) for k in range(5)], (e * 0.3, 1, 0.3), 's1'); fan((e * 66, -84, -420), [(e * (134 + 6 * k), -130 - k * 8, -470 - k * 32) for k in range(4)], (e * 0.3, 1, 0.3), 's3')
+# ================================================================== what age has hung on it: a beard of waterweed under the chin, moss on the brow, a float and its line in the lip
+for i in range(8): f = (i / 7 - 0.5) * 2.6; x = 58 * math.sin(f); z = 330 + 120 * math.cos(f) - (i % 2) * 40; L = 124 + 44 * math.cos(f * 1.4) - (i % 3) * 14; M.lock([J((x, -48, z)), J((x * 1.12 + 6 * math.sin(i), -48 - L * 0.5, z - 22)), J((x * 0.96, -48 - L, z - 66))], [34, 40, 22], 11, 'jaw', mixc(MOSS, (MOSSL, MOSSD)[i % 2], 0.5), up=lambda p, t, x=x: (x / 58, 0.1, 1), ridges=2, st=5, prof=HAIR, tag='weed', lit=0.35)
+M.pad(HS, (6, 140, 30), (52, 40), 14, 'head', lambda p, n, t: mixc(mixc(MOSS, MOSSL, 0.6 * sstep(0.2, 0.9, n[1])), MOSSD, 0.5 * sstep(-0.1, -0.7, n[1])), m=13, long=(0, 0, 1), hang=0.2, tufts=4)
+M.strand([(82, 2, 372), (112, -20, 380), (120, -62, 372), (116, -92, 366)], [3.4] * 4, 'head', ROPE_, sec=ngon(4), n=6, rigid=True, tag='weed'); M.hull((116, -120, 366), (27, 27, 27), 'head', lambda p, n, t: RED if n[1] > 0.05 else WHITE, k=22, bev=0.06, jit=0.05, mat=PLAIN, tag='weed', lit=0.5)
+print(f'[{time.time() - T0:.0f}s] built'); d = M.finish(reach=190); print(f'[{time.time() - T0:.0f}s] shaded, {d} hidden triangles left out'); M.report()
+M.export(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/beh_pike.json'), {'jaw0': JAW0, 'gap': GAP, 'n': N})
