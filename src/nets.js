@@ -21,8 +21,8 @@ export class Net {
   net(k, na, nb, F, round = false) {
     const L = this.lay(k), o = L.pos.length / 3, w = round ? na : na + 1, out = []; for (let j = 0; j <= nb; j++) for (let i = 0; i < w; i++) { const [p, c, n] = F(i / na, j / nb), q = rgb(c); L.pos.push(p[0], p[1], p[2]); L.col.push(q[0], q[1], q[2]); const e = this.on || p; L.on.push(e[0], e[1], e[2]); out.push(n); }
     const T = []; for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const a = j * w + i, b = j * w + ((i + 1) % w), c = a + w, d = b + w; T.push(a, b, c, b, d, c); }
-    let vote = 0; const P = (i) => { const q = (o + i) * 3; return [L.pos[q], L.pos[q + 1], L.pos[q + 2]]; }; for (let i = 0; i < T.length; i += 3) { const a = P(T[i]), n = cross(sub(P(T[i + 1]), a), sub(P(T[i + 2]), a)); vote += Math.sign(dot(n, out[T[i]])) * Math.sqrt(len(n)); }
-    for (let i = 0; i < T.length; i += 3) L.idx.push(o + T[i], o + T[i + (vote < 0 ? 2 : 1)], o + T[i + (vote < 0 ? 1 : 2)]);
+    let vote = 0; const P = (i) => { const q = (o + i) * 3; return [L.pos[q], L.pos[q + 1], L.pos[q + 2]]; }; for (let i = 0; i < T.length; i += 3) { const a = P(T[i]), n = cross(sub(P(T[i + 1]), a), sub(P(T[i + 2]), a)), q = len(n); if (q < 1e-9) T[i] = -1; else vote += Math.sign(dot(n, out[T[i]])) * Math.sqrt(q); }   // two rows on one line are a border between colours: there is nothing to draw there
+    for (let i = 0; i < T.length; i += 3) if (T[i] >= 0) L.idx.push(o + T[i], o + T[i + (vote < 0 ? 2 : 1)], o + T[i + (vote < 0 ? 1 : 2)]);
   }
   // a cord or a horn along points; r a number or r(t)
   cord(k, pts, r, col, sides = 6, closed = false) {
@@ -43,5 +43,6 @@ export class Net {
   done() { const out = []; for (const k of ['c', 'm', 'g']) { const L = this.L[k]; if (!L) continue; const P = L.pos, N = new Float32Array(P.length);
     for (let i = 0; i < L.idx.length; i += 3) { const a = L.idx[i] * 3, b = L.idx[i + 1] * 3, c = L.idx[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [a, b, c]) { N[q] += nx; N[q + 1] += ny; N[q + 2] += nz; } }
     for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+    for (const [o, own] of L.own || []) N.set(own, o);   // a piece that came with its own light keeps it (toys.js)
     out.push({ k, pos: Float32Array.from(P), nor: N, col: Float32Array.from(L.col), idx: L.idx, on: Float32Array.from(L.on) }); } return out; }
 }

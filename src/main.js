@@ -660,7 +660,7 @@ function cosThumbDraw() {
       }
       if (x1 < x0) { x0 = N * 0.32; x1 = N * 0.68; y0 = N * 0.55; y1 = N * 0.9; }
       if (slot === 'face') { const c = cam.position.clone().set(0, (facePx || 130) - 3, 24).project(cam), h = N * 0.08; x0 = (c.x + 1) / 2 * N - h; x1 = x0 + h * 2 - 1; y0 = (c.y + 1) / 2 * N - h; y1 = y0 + h * 2 - 1; }   // a pair of spectacles moves the hat a hair: the face it is, then
-      const side = Math.max(N * 0.2, Math.max(x1 - x0 + 1, y1 - y0 + 1) * (['hat', 'hair', 'beard', 'outfit', 'back'].includes(slot) ? 1.18 : 1.5)), mx = (x0 + x1 + 1) / 2, my = N - (y0 + y1 + 1) / 2;
+      const side = Math.max(N * 0.2, Math.max(x1 - x0 + 1, y1 - y0 + 1) * (['hat', 'hair', 'beard', 'outfit', 'back', 'shoulder', 'hattip'].includes(slot) ? 1.18 : 1.5)), mx = (x0 + x1 + 1) / 2, my = N - (y0 + y1 + 1) / 2;
       cam.setViewOffset(N, N, mx - side / 2, my - side / 2, side, side); draw(id, cam, TW); cosCache.set(key, cosR.domElement.toDataURL('image/png'));
     } catch (e) { cosCache.set(key, ''); }
     const url = cosCache.get(key); if (url) document.querySelectorAll(`img.lth[data-k="${slot}:${id}"]`).forEach((el) => { el.src = url; el.classList.add('in'); });
@@ -676,10 +676,11 @@ function cosThumbs(root = locker) {
 function holdMine(ch, name = Meta.loadout()[0]) { const def = DATA.weapons.findIndex((w) => w.name === name); if (def < 0 || !game) return; try { fitHeld(ch, game.vm.constructor.displayModel(game, def, 0)); } catch (e) { /* no gun, then */ } }
 const TUCK = ['neck', 'outfit', 'waist', 'legs', 'gloves'];   // pages where a long beard would hang over the piece: it is drawn short there (left off for the neck), and the page says so
 // (NOTES 478) what each page of the wardrobe looks at: [the middle of the picture, how much of the gnome is in it, which way he
-// is turned, how far above it the camera stands]. A page that is not here shows all of him.
+// is turned, how far above it the camera stands, how far out to his side the piece is and how far in front (NOTES 488: a pet and
+// the tip of a hat are looked at from near, where they are)]. A page that is not here shows all of him.
 const LVIEW = (() => {
-  const b = (R) => R.hipY || 62, hat = (R) => { const lo = R.headY + 4, hi = Math.max(lo + 60, R.topY || 220); return [(lo + hi) / 2, (hi - lo) * 1.5 + 24, 0.5, 0.06]; };
-  return { hat, hatc: hat, hattip: (R) => [(R.topY || 220) - 26, 128, 0.6, 0.1], face: (R) => [R.headY - 2, 118, 0.34, 0], neck: (R) => [b(R) + 40, 138, 0.3, 0.1], shoulder: (R) => [b(R) + 46, 168, 0.62, 0.16], back: (R) => (R.backTop ? [b(R) + R.backTop / 2 - 14, R.backTop + 44, Math.PI - 0.5, 0.04] : [b(R) + 30, 216, Math.PI - 0.5, 0.06]), outfit: (R) => [b(R) + 16, 190, 0.42, 0],
+  const b = (R) => R.hipY || 62, hat = (R) => { const lo = R.headY + 4, hi = Math.max(lo + 60, R.topY || 220); return [(lo + hi) / 2, Math.max(R.hatSpan || 0, (hi - lo) * 1.5 + 24), 0.5, 0.06]; };
+  return { hat, hatc: hat, hattip: (R) => (R.tip ? [R.tip.y - 6, 112, 0.5, 0.06, R.tip.x, R.tip.z] : [(R.topY || 220) - 26, 128, 0.6, 0.1]), face: (R) => [R.headY - 2, 118, 0.34, 0], neck: (R) => [b(R) + 40, 138, 0.3, 0.1], shoulder: (R) => (R.side ? [b(R) + 62, 112, 0.55, 0.1, -40] : [b(R) + 46, 168, 0.62, 0.16]), back: (R) => (R.backTop ? [b(R) + R.backTop / 2 - 14, R.backTop + 44, Math.PI - 0.5, 0.04] : [b(R) + 30, 216, Math.PI - 0.5, 0.06]), outfit: (R) => [b(R) + 16, 190, 0.42, 0],
     gloves: (R) => [b(R) + 47, 130, 0.1, 0], waist: (R) => [b(R) + 2, 128, 0.36, 0.12], legs: (R) => [b(R) * 0.62, 122, 0.45, 0.12], boots: () => [17, 122, 0.56, 0.3], skin: (R) => [R.headY - 2, 128, 0.3, 0], beard: (R) => [R.headY - 26, 170, 0.3, 0], hair: (R) => [R.headY + 2, 176, 1.15, 0.08] };
 })();
 const LPOSE = { gloves: 'hands', boots: 'toe' }; let lockFar = false, lockAt = null, lockTurn = null, lockShow = 0, lockNewT = 9, lockWas = '';   // all of him; where the camera is; the turn it is going to; how far into the pose; since a piece went on
@@ -788,13 +789,14 @@ function tickLocker(dt) {
   // (NOTES 478) the camera goes to the piece the page is about and he turns it to you; it keeps its distance while a slider moves
   const R = lockChar.userData.rig, tall = Math.max(262, (R.topY || 220) + 14), VW = !lockFar && LVIEW[lockPage] ? LVIEW[lockPage](R) : null, ease = Math.min(1, dt * 6);
   lockZoom += ((VW ? 1 : 0) - lockZoom) * ease; lockTall = lockTall ? lockTall + (tall - lockTall) * Math.min(1, dt * 2.5) : tall;
-  if (VW) { if (!lockAt || lockZoom < 0.03 + ease) lockAt = VW.slice(); else for (const n of [0, 1, 3]) lockAt[n] += (VW[n] - lockAt[n]) * ease; }
+  if (VW) { if (!lockAt || lockZoom < 0.03 + ease) lockAt = VW.slice(); else for (const n of [0, 1, 3, 4, 5]) lockAt[n] = (lockAt[n] || 0) + ((VW[n] || 0) - (lockAt[n] || 0)) * ease; }
   if (lockTurn !== null) { lockSpin += (lockTurn - lockSpin) * Math.min(1, dt * 5); if (Math.abs(lockTurn - lockSpin) < 0.01) lockTurn = null; }
-  const [fy, span, , up] = lockAt || [130, 190, 0, 0], z = lockZoom, f = Math.tan(15 * Math.PI / 180), u0 = lockTall / Math.max(200, py - room - 10), u1 = span / (vh - room), sy = room + (vh - room) * 0.43, u = u0 + (u1 - u0) * z, dist = u * H / 2 / f, ty0 = (py - top - H / 2) * u0, ty = ty0 + (fy - (H / 2 - sy) * u1 - ty0) * z;   // u: the gnome's units to a pixel
-  { const lift = 26 * (1 - z) + up * dist * z; lockCam.position.set(0, ty + lift, Math.sqrt(Math.max(1, dist * dist - lift * lift))); lockCam.lookAt(0, ty, 0); }
-  { // the room comes closer with it: the picture behind grows about the same spot, the stand staying under his boots
-    const bg = creating ? locker : document.getElementById('shell'), k = 1 + (Math.min(2.1, u0 / u1) - 1) * z, a = Math.min(fy, 60), atY = sy + (fy - a) / u1, wasY = py - a / u0, w = 1920 * cov * k, h = 1080 * cov * k, x = px - ((px - vw / 2) / (1920 * cov) + 0.5) * w, y = (wasY + (atY - wasY) * z) - ((wasY - vh / 2) / (1080 * cov) + 0.5) * h, v = `${w.toFixed(1)}px ${h.toFixed(1)}px|${x.toFixed(1)}px ${Math.min(0, Math.max(vh - h, y)).toFixed(1)}px`;
+  const [fy, span, , up] = lockAt || [130, 190, 0, 0], z = lockZoom, f = Math.tan(15 * Math.PI / 180), u0 = lockTall / Math.max(200, py - room - 10), u1 = span / (vh - room), sy = room + (vh - room) * 0.43, u = u0 + (u1 - u0) * z, dist = u * H / 2 / f, ty0 = (py - top - H / 2) * u0, ty1 = ty0 + (fy - (H / 2 - sy) * u1 - ty0) * z;   // u: the gnome's units to a pixel
+  let sink = 0; { // the room comes closer with it: the picture behind grows about the same spot, the stand staying under his boots
+    const bg = creating ? locker : document.getElementById('shell'), k = 1 + (Math.min(2.1, u0 / u1) - 1) * z, a = Math.min(fy, 60), atY = sy + (fy - a) / u1, wasY = py - a / u0, w = 1920 * cov * k, h = 1080 * cov * k, x = px - ((px - vw / 2) / (1920 * cov) + 0.5) * w, y = (wasY + (atY - wasY) * z) - ((wasY - vh / 2) / (1080 * cov) + 0.5) * h, y1 = Math.min(0, Math.max(vh - h, y)), v = `${w.toFixed(1)}px ${h.toFixed(1)}px|${x.toFixed(1)}px ${y1.toFixed(1)}px`;
+    sink = Math.max(-0.2 * vh, Math.min(0.2 * vh, y1 - y)) * 0.7 * z * Math.max(0, Math.min(1, (60 - fy) / 15));   // (NOTES 488) the picture ends before the stand has come all the way up: then he goes down to it, to about its middle
     if (bg && bg._bz !== v) { bg._bz = v; const [q, p] = v.split('|'); if (z < 0.004) { bg.style.removeProperty('background-size'); bg.style.removeProperty('background-position'); } else { bg.style.setProperty('background-size', q, 'important'); bg.style.setProperty('background-position', p, 'important'); } } }
+  { const ty = ty1 + sink * u, lift = 26 * (1 - z) + up * dist * z, sx = 0.62 * (lockAt ? (lockAt[4] || 0) * Math.cos(lockChar.rotation.y) + (lockAt[5] || 0) * Math.sin(lockChar.rotation.y) : 0) * z; lockCam.position.set(sx, ty + lift, Math.sqrt(Math.max(1, dist * dist - lift * lift))); lockCam.lookAt(sx, ty, 0); }
   studio.on(0.35); UNI.litTint.value.set(1.05, 0.97, 0.86, 1.1); lockR.render(lockScene, lockCam); studio.off();   // its own light, whatever the title or the town is doing
 }
 locker.addEventListener('click', (e) => e.stopPropagation());
@@ -849,7 +851,7 @@ window.__wardSheet = (list, cols = 4, cw = 400, ch = 400) => {
     if (['neck', 'outfit', 'waist', 'legs'].includes(Q.page) && !Q.beard) look = Object.assign({}, look, Q.page === 'neck' ? { beard: 'none' } : { beard: 'short' });
     const c3 = compactCharacter(buildCharacter(look)), R = c3.userData.rig; R.seed = 0; const V = (LVIEW[Q.page] ? LVIEW[Q.page](R) : [115, 300, 0.5, 0.03]).slice(); animateCharacter(c3, Q.t || 0, Q.walk || 0, { preview: true, rest: true });
     if (Q.gun) { holdMine(c3, Q.gun); poseHeld(c3, 0, 0, !!Q.carry); } else if (LPOSE[Q.page]) poseShow(c3, LPOSE[Q.page], 1, Q.t || 0, Q.turn || 0); c3.rotation.y = V[2] + (Q.yaw || 0); sc.add(c3);
-    const dist = V[1] * (Q.k || 1) * 0.5 / Math.tan(Math.PI / 12), lift = (Q.up === undefined ? V[3] : Q.up) * dist, y = V[0] + (Q.dy || 0), cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); cam.position.set(Q.dx || 0, y + lift, Math.sqrt(dist * dist - lift * lift)); cam.lookAt(Q.dx || 0, y, 0);
+    const dist = V[1] * (Q.k || 1) * 0.5 / Math.tan(Math.PI / 12), lift = (Q.up === undefined ? V[3] : Q.up) * dist, y = V[0] + (Q.dy || 0), cam = new THREE.PerspectiveCamera(30, cw / ch, 10, 3000); const sx = (Q.dx || 0) + 0.62 * ((V[4] || 0) * Math.cos(c3.rotation.y) + (V[5] || 0) * Math.sin(c3.rotation.y)); cam.position.set(sx, y + lift, Math.sqrt(dist * dist - lift * lift)); cam.lookAt(sx, y, 0);
     studio.on(0.35); UNI.litTint.value.set(1.05, 0.97, 0.86, 1.1); lockR.render(sc, cam); studio.off(); g.drawImage(lockCanvas, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch); sc.remove(c3);
     g.fillStyle = '#ffcd5a'; g.font = '15px sans-serif'; g.fillText(Q.label || '', (i % cols) * cw + 6, Math.floor(i / cols) * ch + 18);
   });

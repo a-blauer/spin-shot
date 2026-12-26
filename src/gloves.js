@@ -217,4 +217,5 @@ export function gloveBits(geo, GL, tone) {
   made.set(key, out); return out;
 }
 export const gloveOver = (GL) => (GLOVES[GL.id] && GLOVES[GL.id].over) || 0, gloveMetal = (GL) => (GLOVES[GL.id] && GLOVES[GL.id].metal) || 0;
+export const cuffLen = (GL) => (GL.id === 'bare' ? 0 : ['redg', 'bracers', 'gauntlets', 'smithg', 'runeg', 'jeweler', 'paws', 'woolg'].includes(GL.id) ? 2 : 1);   // (NOTES 488) 2: a cuff that comes up over the sleeve, so the sleeve's own trimmings end above it
 export const gloveCuff = (C, tone) => { const D = GLOVES[C.GL.id]; if (D && D.cuff) D.cuff(C, ctx(C.GL, tone)); };
