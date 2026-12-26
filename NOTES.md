@@ -4288,3 +4288,8 @@ Levels 1 to 15 looked through for what else looks like playdough (the list, wors
 "can we make the arrow that shows where to dodge an attack more subtle? it's too large and distracting." It was 74 by 75 with a thick dark edge, filled up as the blow came, and shook at the
 end. Now (hud_play.js `drawWay`): one open tick, 40 by 14, a line of 4.8 with a faint dark one behind it, 86 out from the sight; pale at first, orange as the blow comes; no filling, no shaking.
 "Jump" is two of them under the sight. When it shows and where it points is as before (danger.js).
+
+## 495a. The ammo boxes of Copperdeep (2026-12-25)
+Player: "the ammo boxes on copperdeep mine are covered and arent able to be used". Three of the four stood inside things: in an ore tub, in a stack of timber, in the rock.
+- `ch4_mine.js` spots: (-1150, -12780) beside the tubs in the upper gallery, (2400, -4900) before the timber in the great shaft, (1400, 1100) by the big door down.
+- New check `tests/ch4/things.py DIST KEYS`: for whatever can be used in a level, from how many of 12 places round it a gnome can stand (on the walking grid) and see it. Fewer than 5 is marked ***. Reedwick's third and fourth box lie under water until it falls: right as they are. In CHECKLIST.md from now on.

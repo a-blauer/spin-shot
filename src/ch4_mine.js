@@ -139,6 +139,6 @@ export function buildCopper(M, O) {
     { const [x, y] = on2(222, 3150); S(P.tub(2, 0), x, y, 30, 1.2); body(x, y, 390, 560, 360, 30); } }
 
   void R; void DEEP;
-  const spots = { spawn: [0, -12700], yaw: Math.PI, exit: [0, 12400], textYaw: -90, box: [900, 12300], bench: [-900, 12300], benchYaw: 90, chest: [900, 12300], chestYaw: 90, ammo: [-1350, -13280], ammoYaw: 60, ammoMore: [[2700, -5200, 60], [-900, 6900, 90]], ammo2: [2900, 1100, 20], press: [900, 12750], pressYaw: 90 };
+  const spots = { spawn: [0, -12700], yaw: Math.PI, exit: [0, 12400], textYaw: -90, box: [900, 12300], bench: [-900, 12300], benchYaw: 90, chest: [900, 12300], chestYaw: 90, ammo: [-1150, -12780], ammoYaw: 25, ammoMore: [[2400, -4900, 140], [-900, 6900, 90]], ammo2: [1400, 1100, -128], press: [900, 12750], pressYaw: 90 };
   return { terrain: T, spots, noSector: true, keep: [[0, -12700, 900], [WAGON[0], WAGON[1], 900], ...BAYS.map((Q) => [Q.plunge[0], Q.plunge[1], 300])], turf: false };
 }

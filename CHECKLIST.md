@@ -2,7 +2,7 @@
 Everything the user has criticised, as questions. Answer each one for the level at hand, in the notes, before the hotbuild. (Asked for 2026-12-25 18:12: "Are you taking into account the criticisms i've made about previous levels, bosses and behemoths when creating the new levels?")
 
 ## The place
-1. Does anything float, sink or clip? `floats.py`, `pockets.py`, `clip.py`, `feet.py`; and look: feet of posts, tops of beams, backs of stones, people standing in the ground.
+1. Can every ammo box, bench and chest be walked up to and used? `things.py` (player, 2026-12-25: "the ammo boxes on copperdeep mine are covered"). Does anything float, sink or clip? `floats.py`, `pockets.py`, `clip.py`, `feet.py`; and look: feet of posts, tops of beams, backs of stones, people standing in the ground.
 2. Is there room to run and kite everywhere? No blind corner, no lane behind a house, no dead-end nook, no small platform. "sections too small", "tight areas".
 3. Can you get stuck, slide, or be carried? `slide.py`, `reach.py`, `snag.py`.
 4. Is the main idea new? Look at the list of used mechanics in CHAPTERS.md. Two levels running must not be "basically the same thing".
