@@ -95,6 +95,6 @@ export function buildGlimmer(M, O) {
     for (const e of [-1, 1]) { const [x, y] = [e * 1420, DR.y - 640]; pair(X.keeper(e > 0 ? 2 : 3), x, y, z, 0); round(x, y, 250, 1100); lit(x, y - 340, z + 420, AQ, 1200); }
     for (let i = 0; i < 8; i++) light(...at(C, i * 45 + 22, 3050), z + 520, i % 2 ? 0x6a7cff : 0xa078ff, 2300, 0.6, 5600); light(0, DR.y - 900, z + 700, 0xffd080, 1600, 0.35); }
   for (let s = 900, i = 0; s < WAY.L - 300; s += 900, i++) { const [x, y, ux, uy] = WAY.at(s), e = i % 2 ? 1 : -1, u = x - uy * e * 330, v = y + ux * e * 330; if (!K.open(u, v, 60) || y > 5400 || KEYS.some((q) => Math.hypot(q.x - u, q.y - v) < 620)) continue; on(X.guide(i % 3), u, v, i * 30); round(u, v, 34, 200); }
-  const spots = { spawn: [0, -13050], yaw: Math.PI, exit: [0, 11700], textYaw: -90, box: [900, 11600], bench: [-900, 11600], benchYaw: 90, chest: [900, 11600], chestYaw: 90, ammo: [-900, -11300], ammoYaw: 60, ammoMore: [[2175, -6150, 60], [-1600, 2525, 90]], ammo2: [2425, -2025, 20], press: [900, 12050], pressYaw: 90 };
+  const spots = { spawn: [0, -13050], yaw: Math.PI, exit: [0, 11700], textYaw: -90, box: [900, 11600], bench: [-900, 11600], benchYaw: 90, chest: [900, 11600], chestYaw: 90, ammo: [-900, -11300], ammoYaw: 60, ammoMore: [[2175, -6150, 60], [-1600, 2525, 90], [-3020, 7950, 70], [3020, 7950, -70]], ammo2: [2425, -2025, 20], press: [900, 12050], pressYaw: 90 };
   return { terrain: T, spots, noSector: true, keep: [[0, -13050, 700], ...KEYS.map((q) => [q.x, q.y, 700])], turf: false };
 }

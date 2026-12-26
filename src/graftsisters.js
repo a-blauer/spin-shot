@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { DATA } from './data.js';
 import { toonMaterial, G as U } from './render.js';
 import { PRIM, shapeId } from './world.js';
-import { Fight, Sac, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, YEL, rayCap } from './beh.js';
+import { Fight, Sac, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, YEL, rayCap, nearCaps } from './beh.js';
 import { GraftSister, Roots, Z } from './graft_body.js';
 import { CROWN, headsOf, whiteHead } from './props_crown.js';
 import { BOUGHS, isBloom } from './ch2_crown.js';
@@ -105,7 +105,7 @@ export class GraftSisters extends Fight {
       if (asleep > 0.02) for (const A of Q.arms) A.want = { p: Q.at(-A.e * 190, Q.h + 1500, 330), d: Q.dir(-A.e * 0.8, 0.5, 0.25), n: Q.dir(0, 0, 1), rate: asleep > 0.98 ? 60 : 3, cu: 0.5 };
       if (this.ph === PH.rise && this.t < 0.05) L.eye = 0; }
     if (dead) this.dying(dt, time); else if (this.ph === PH.rise) this.entrance(dt);
-    for (const Q of this.si) Q.tick(dt, time); this.graft(dt, time); for (const c of this.crop) c.tick(dt); { const E = this.bossE(); if (E) E.raidShape = (o, d, m, x) => this.shape(o, d, m, x); }
+    for (const Q of this.si) Q.tick(dt, time); this.graft(dt, time); for (const c of this.crop) c.tick(dt); { const E = this.bossE(); if (E) { E.raidShape = (o, d, m, x) => this.shape(o, d, m, x); E.near = (p, o) => nearCaps((f) => { for (const Q of this.si) if (Q.last) Q.form(f); }, p, o); } }
   }
   // what holds them together: nine roots across their backs, and when those have torn, one long cord on the floor
   graft(dt, time) {

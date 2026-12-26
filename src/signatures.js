@@ -54,7 +54,7 @@ export const SIG = {
     name: 'Venom', short: 'Hits poison, and poison stacks. Poisoned enemies burst when they die. Elemental Damage makes the poison stronger.',
     text: 'Each hit adds poison worth 40% of the hit over 3 s, and up to 80% with Elemental Damage. Poison stacks. A poisoned enemy bursts when it dies and passes half its poison to enemies nearby.',
     play: 'Hit several enemies and keep moving while the poison works. More bullets help the poison. Crits do not.', fav: ['Serrated', 'Split Barrel', 'Extended Mag'], aff: { Multishot: 1.5, MagSize: 1.5 }, proc: { Bleed: 2 },
-    post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4 * (1 + Math.min(1, Math.max(0, p.stat('ElementDamage'))))); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
+    post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4 * (1 + Math.min(1, Math.max(0, p.stat('ElementDamage')))), false, 1); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
   },
   Sidewinders: {
     name: 'Twin Fangs', short: 'No random crits. A second bullet on the same enemy crits. Split Shot counts for more.',
@@ -473,7 +473,7 @@ export function sigDeath(p, E, head) {
   if (E.sgVenom > T && E.bleedDps > 0) {                                  // Copperhead: the poison moves on
     const total = E.bleedDps * Math.max(0.5, E.bleedT) * 0.5;
     G.fx.puff(at.clone().add(V3(0, 50, 0)), [0.45, 0.9, 0.3], 120, 0.7); G.fx.ring(E.feet(), 380, [0.45, 0.9, 0.3], 0.35);
-    for (const O of near(G, at, 380, E)) { O.applyBleed(total); O.sgVenom = T + 3.2; }
+    for (const O of near(G, at, 380, E)) { O.applyBleed(total, false, 1); O.sgVenom = T + 3.2; }
   }
   if (E.sgWild > T && E.burnT > 0) {                                      // Dragon's Breath: the fire moves on
     const dmg = E.sgWildD || 100, dps = E.burnDps;

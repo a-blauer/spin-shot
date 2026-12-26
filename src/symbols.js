@@ -12,6 +12,9 @@ const DRAW = {
   bolt: (g) => poly(g, [[0.28, -1.05], [-0.62, 0.16], [-0.06, 0.16], [-0.3, 1.05], [0.66, -0.24], [0.1, -0.24]]),
   heart: (g) => { g.beginPath(); g.moveTo(0, 0.95); g.bezierCurveTo(-1.5, -0.1, -0.75, -1.15, 0, -0.42); g.bezierCurveTo(0.75, -1.15, 1.5, -0.1, 0, 0.95); g.closePath(); },
   flame: (g) => { g.beginPath(); g.moveTo(0.06, -1.1); g.bezierCurveTo(0.12, -0.5, 0.86, -0.2, 0.74, 0.42); g.bezierCurveTo(0.64, 0.98, -0.64, 1.1, -0.74, 0.36); g.bezierCurveTo(-0.78, -0.02, -0.44, -0.16, -0.36, -0.5); g.bezierCurveTo(-0.14, -0.34, 0.02, -0.6, 0.06, -1.1); g.closePath(); },
+  drop: (g) => { g.beginPath(); g.moveTo(0, -1.12); g.bezierCurveTo(0.2, -0.5, 0.78, -0.1, 0.78, 0.36); g.bezierCurveTo(0.78, 0.82, 0.42, 1.06, 0, 1.06); g.bezierCurveTo(-0.42, 1.06, -0.78, 0.82, -0.78, 0.36); g.bezierCurveTo(-0.78, -0.1, -0.2, -0.5, 0, -1.12); g.closePath(); },
+  venom: (g) => DRAW.drop(g),
+  weak: (g) => shield(g),
   ammo: (g) => { g.beginPath(); g.moveTo(-0.42, 0.95); g.lineTo(-0.42, -0.2); g.quadraticCurveTo(-0.4, -0.85, 0, -1.05); g.quadraticCurveTo(0.4, -0.85, 0.42, -0.2); g.lineTo(0.42, 0.95); g.closePath(); },
   skull: (g) => { g.beginPath(); g.arc(0, -0.16, 0.86, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(0.42, 0.5); g.lineTo(0.42, 0.94); g.lineTo(-0.42, 0.94); g.lineTo(-0.42, 0.5); g.closePath(); },
 };
@@ -22,7 +25,7 @@ const LINE = {
 };
 export function sym(g, kind, x, y, r, color = '#ffd23c', a = 1) {
   const F = DRAW[kind], L = LINE[kind]; if (!F && !L) return; g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(r, r); g.lineJoin = g.lineCap = 'round';
-  if (F) { F(g); g.lineWidth = 0.42; g.strokeStyle = INK; g.stroke(); g.fillStyle = color; g.fill(); if (kind === 'shield') { g.beginPath(); g.moveTo(-0.5, -0.12); g.lineTo(0.5, -0.12); g.lineWidth = 0.2; g.strokeStyle = 'rgba(36,23,14,0.7)'; g.stroke(); } if (kind === 'skull') { g.fillStyle = INK; for (const e of [-1, 1]) { g.beginPath(); g.arc(e * 0.36, -0.1, 0.22, 0, TAU); g.fill(); } } if (kind === 'ammo') { g.beginPath(); g.moveTo(-0.42, 0.3); g.lineTo(0.42, 0.3); g.lineWidth = 0.14; g.strokeStyle = 'rgba(36,23,14,0.7)'; g.stroke(); } }
+  if (F) { F(g); g.lineWidth = 0.42; g.strokeStyle = INK; g.stroke(); g.fillStyle = color; g.fill(); if (kind === 'shield') { g.beginPath(); g.moveTo(-0.5, -0.12); g.lineTo(0.5, -0.12); g.lineWidth = 0.2; g.strokeStyle = 'rgba(36,23,14,0.7)'; g.stroke(); } if (kind === 'drop') { g.beginPath(); g.arc(-0.26, 0.42, 0.28, 2.2, 3.9); g.lineWidth = 0.16; g.strokeStyle = 'rgba(255,255,255,0.75)'; g.stroke(); } if (kind === 'venom') { g.fillStyle = INK; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(e * 0.29, 0.22, 0.17, 0.21, 0, 0, TAU); g.fill(); } for (const e of [-1, 0, 1]) { g.beginPath(); g.ellipse(e * 0.2, 0.68, 0.065, 0.15, 0, 0, TAU); g.fill(); } } if (kind === 'weak') { g.beginPath(); g.moveTo(0.08, -0.9); g.lineTo(-0.2, -0.3); g.lineTo(0.18, 0.02); g.lineTo(-0.1, 0.6); g.lineWidth = 0.2; g.strokeStyle = INK; g.stroke(); } if (kind === 'skull') { g.fillStyle = INK; for (const e of [-1, 1]) { g.beginPath(); g.arc(e * 0.36, -0.1, 0.22, 0, TAU); g.fill(); } } if (kind === 'ammo') { g.beginPath(); g.moveTo(-0.42, 0.3); g.lineTo(0.42, 0.3); g.lineWidth = 0.14; g.strokeStyle = 'rgba(36,23,14,0.7)'; g.stroke(); } }
   else { L(g); g.lineWidth = 0.56; g.strokeStyle = INK; g.stroke(); L(g); g.lineWidth = 0.26; g.strokeStyle = color; g.stroke(); }
   g.restore();
 }

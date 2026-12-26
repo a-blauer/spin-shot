@@ -7,6 +7,7 @@
 // The middle of the view is left alone. Shapes are the toy box's: rounded, inked round, bright.
 import { underfoot, wayOut } from './danger.js';
 import { sym } from './symbols.js';
+import { signsOf, drawSigns, coming } from './signs.js';
 import { SPELL, spellHex, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
 import { DATA, RARITY_HEX, FEAT, diff, cssRGB, infNeed, INFECTION } from './data.js';
@@ -271,7 +272,8 @@ export const PLAY = {
     if (pieces) { const m1 = root.hpMul ? (root.maxHealth * 0.4) / root.hpMul : root.maxHealth * 0.17, m2 = m1 * 0.55, all = root.maxHealth + 2 * m1 + 4 * m2, left = root.dead ? pieces.reduce((a, O) => a + O.health + ((O.gen || 0) < 2 ? 2 * O.maxHealth * 0.55 : 0), 0) : root.health + 2 * m1 + 4 * m2; if (this.splitFor !== root) { this.splitFor = root; this.splitF = 1; } f = this.splitF = Math.min(this.splitF, clamp(left / all, 0, 1)); }   // the whole King on one bar
     if (this.bossTrail == null || this.bossTrail < f) this.bossTrail = f; if (B.sinceHit > 0.5) this.bossTrail = Math.max(f, this.bossTrail - dt * 0.45);
     const k = back(this.barIn), w = 820 * S * (0.6 + 0.4 * k), x = (W - w) / 2, y = 66 * S, h = 24 * S, a = this.barIn, col = B.raidOpen ? C.gold : B.raidImmune ? '#8a7ab8' : B.ward > 0 ? C.sky : B.exposedT > 0 ? C.gold : B.enraged ? '#ff5a2a' : C.red, marks = B.boss && B.boss.tier ? [1 / 3, 2 / 3] : null, T = B.twin;
-    this.tube(x, y, w, h, f, col, { a, trail: this.bossTrail, trough: 'rgba(80,22,30,0.8)', marks }); const fl = this.bossAct && this.bossAct.t < 0.35 ? 1 - this.bossAct.t / 0.35 : 0; if (fl > 0) { this.rrect(x, y, w, h, h / 2); g.fillStyle = `rgba(255,255,255,${0.7 * fl})`; g.fill(); }
+    this.tube(x, y, w, h, f, col, { a, trail: this.bossTrail, trough: 'rgba(80,22,30,0.8)', marks }); const sg = signsOf(B, game.time), cm = coming(B, sg); if (cm && f > 0) { const q = Math.min(f, Math.max(cm[0], 5 * S / w)), x1 = x + w * f; g.save(); this.rrect(x, y, w, h, h / 2); g.clip(); g.globalAlpha = a * (0.72 + 0.2 * Math.sin(game.time * 7)); g.fillStyle = cm[1]; g.fillRect(x1 - w * q, y, w * q, h); g.globalAlpha = a * 0.35; g.fillStyle = '#fff'; g.fillRect(x1 - w * q, y + h * 0.12, w * q, h * 0.22); g.restore(); } drawSigns(this, B, sg, x + 6 * S, y + h + (T ? 44 : 25) * S, S, a, dt);   // (NOTES 508) what is on it, and what that will still take off it
+    const fl = this.bossAct && this.bossAct.t < 0.35 ? 1 - this.bossAct.t / 0.35 : 0; if (fl > 0) { this.rrect(x, y, w, h, h / 2); g.fillStyle = `rgba(255,255,255,${0.7 * fl})`; g.fill(); }
     const nm = (B.boss && B.boss.name) || B.displayName(), tn = T && T.boss ? T.boss.name : ''; this.tx(nm, tn || B.raidClock != null ? x + 8 * S : W / 2, y - 14 * S, 30, C.cream, tn || B.raidClock != null ? 'left' : 'center', { head: true, a });
     if (B.raidClock != null) { const c = Math.max(0, B.raidClock); this.tx(`${Math.floor(c / 60)}:${String(Math.floor(c % 60)).padStart(2, '0')}`, x + w - 8 * S, y - 14 * S, 27, B.raidClockCol || C.cream, 'right', { a }); }
     let sy = y + h + 32 * S; if (T) { this.tube(x + 30 * S, y + h + 11 * S, w - 60 * S, 11 * S, T.health / T.maxHealth, T.dead || T.finalInv > 0 || T.health < T.maxHealth * 0.02 ? '#99724b' : T.raidOpen ? C.gold : C.red, { a, trough: 'rgba(80,22,30,0.8)' }); if (B.raidClock == null) this.tx(tn, x + w - 8 * S, y - 14 * S, 24, C.cream, 'right', { head: true, a: a * 0.9 }); sy += 20 * S; }

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { DATA, lin } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
-import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, rayCap } from './beh.js';
+import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, rayCap, nearCaps } from './beh.js';
 import { ik, frame } from './limbs.js';
 import { Cords } from './cords.js';
 import { Jet } from './jet.js';
@@ -121,7 +121,7 @@ export class HiveMind extends Fight {
     for (const a of OPEN) { const Q = this.sg[a]; Q.k = this.sp('sg' + a, Q.on ? 1 : 0, 2.4, dt, 0.35); Q.A.rotation.z = -Q.k * 0.86; Q.r.visible = !Q.on; Q.g.visible = Q.on; }
     { const h = this.ph === PH.dead ? Math.min(2, this.act - 1) + (3 - Math.min(2, this.act - 1)) * (this.sun_ || 0) : this.act - 1; this.hour += clamp(h - this.hour, -dt * 0.4, dt * (this.ph === PH.dead ? 0.8 : 0.16)); }
     this.sleepers(dt, time); this.breath_(dt); this.crowd_(dt); this.nerves_(dt, time); this.cords.flush(time); this.jet.tick(dt, time);
-    { const E = this.bossE(); if (E) E.raidShape = (o, d, m, x) => this.shape(o, d, m, x); this.inv = _m.copy(this.inG.matrixWorld).invert().clone(); }
+    { const E = this.bossE(); if (E) { E.raidShape = (o, d, m, x) => this.shape(o, d, m, x); E.near = (p, o) => this.near_(p, o); } this.inv = _m.copy(this.inG.matrixWorld).invert().clone(); }
   }
   // smoke from the chimney, steam from the cylinders: a breath at a time while it stands, a beat to every quarter turn of the wheels while it rolls
   breath_(dt) {
@@ -143,6 +143,11 @@ export class HiveMind extends Fight {
   carry(dt) { const P = this.g.player, M = this.my(); if (!this.dv || P.dead || M.feet > 60) return; const r = Math.hypot(M.x, M.y); if (r > RD.T - 40 || r < 60) return; const v = Math.sign(this.dv) * Math.min(Math.abs(this.dv) * r, 380); this.g.phys.moveCapsule(P.pos, V3(M.y / r * v, 0, -M.x / r * v), dt, 38, 90, {}); }
 
   // ---------------------------------------------------------------- where it can be hit, and where you cannot stand
+  // how far a place is from it (beh.js, nearCaps): its boxes, in its own frame, and its legs when it stands
+  near_(p, out = V3()) {
+    if (!this.inv) return 1e9; const q = p.clone().applyMatrix4(this.inv), B = V3(), c = V3(); let m = 1e9; for (const [x, y0, y1, z0, z1] of [[940, 60, 1450, -1400, 3000], [1390, 560, 1470, -4300, 4340], [800, 1200, 2840, 1200, 2600], [1390, 1200, 3460, 2440, 4360], [770, EN.bz - 770, EN.bz + 770, -2000, 1200], [760, 1300, EN.bz, -4120, -2760]]) { c.set(clamp(q.x, -x, x), clamp(q.y, y0, y1), clamp(q.z, z0, z1)); const d = c.distanceTo(q); if (d < m) { m = d; B.copy(c); } }
+    out.copy(B).applyMatrix4(this.inG.matrixWorld); m *= Z; if (this.stood > 0.4) { const o2 = V3(), d = nearCaps((f) => { for (const Q of this.legs) { f(Q.h, Q.kn, 190 * Z); f(Q.kn, Q.an, 170 * Z); f(Q.c, Q.c.clone().setY(Q.c.y + 60 * Z), 560 * Z); } }, p, o2); if (d < m) { m = d; out.copy(o2); } } return m;
+  }
   shape(o, d, max0, ex0) {   // o, d and what comes back are the world's; the shapes are its own
     if (!this.inv || !this.E.visible) return null; if (Math.hypot(this.B.x, this.B.y) > RD.W + 5000 * Z) return null; const max = max0 / Z, ex = ex0 / Z; const p = _o.copy(o).applyMatrix4(this.inv), v = _d.copy(d).transformDirection(this.inv), E = this.bossE(); let best = null; const take = (t) => { if (t !== null && t <= max && (best === null || t < best)) best = t; };
     // (inside: x across, y up, z back, from the rails)

@@ -564,7 +564,7 @@ FX.bubble = {
 };
 // a lightning strike on one enemy, with the stun every third and the alterations (Forked Strikes, Thunderclap)
 const stormHit = (I, E, top, dmg, fork = true) => {
-  const G = I.G, P = I.P; E.stormLast = G.time; const hit = E.pos.clone().add(V3(0, (E.half || 40) * 0.6, 0)); FX.storm.bolt(I, top, hit);
+  const G = I.G, P = I.P; E.stormLast = G.time; const hit = E.isBoss && E.near ? E.spotTo(top) : E.pos.clone().add(V3(0, (E.half || 40) * 0.6, 0)); FX.storm.bolt(I, top, hit);
   I.hurt(E, dmg, hit, V3(0, -1, 0), ZAP); I.shock(E); E.stormN = (E.stormN || 0) + 1;
   if (E.stormN >= 3 && !E.dead) { E.stormN = 0; I.stun(E, 2); G.hud.floater(hit.clone().add(V3(0, 40, 0)), 'STUNNED', ARCL, 0.9); G.fx.partHit('shock', hit);
     if (P.alt('clap')) { const at = I.floor(E.pos.clone()); G.fx.shockStrike(at, 240, ZAP); G.fx.ring(at.clone().add(V3(0, 10, 0)), 240, ZAP, 0.3); G.audio.playAt('S_Slam', at, 0.6, 1.3);
@@ -577,8 +577,8 @@ FX.storm = {
   go(I) {
     const G = I.G, P = I.P, v = P.vari('3');
     if (v === 'ball') return FX.storm.ball(I);
-    const field = v === 'field', at = field ? I.feet() : I.floor(I.aimAt(2200)), R = (field ? 320 : 460) * P.up('3', 'size'), m = M.storm(); if (field) m.scale.setScalar(0.7); m.position.copy(at).add(V3(0, field ? 380 : 560, 0)); m.scale.setScalar(0.01); G.scene.add(m);
-    const S = { at, R, m, t: 0, T: 5.5, next: 0.5, dry: 0, field, every: (field ? 0.16 : 0.24) / P.up('3', 'rate'), hi: field ? 380 : 520, sc: (field ? 0.75 : 1.15) * P.up('3', 'size') }; (I.st.storms = I.st.storms || []).push(S);
+    const field = v === 'field', at = field ? I.feet() : I.floor(I.aimAt(2200)), R = (field ? 320 : 460) * P.up('3', 'size'), m = M.storm(); if (field) m.scale.setScalar(0.7); m.position.copy(at).add(V3(0, field ? 430 : 600, 0)); m.scale.setScalar(0.01); G.scene.add(m);
+    const S = { at, R, m, t: 0, T: 5.5, next: 0.5, dry: 0, field, every: (field ? 0.16 : 0.24) / P.up('3', 'rate'), hi: field ? 430 : 560, sc: (field ? 0.75 : 1.15) * P.up('3', 'size') }; (I.st.storms = I.st.storms || []).push(S);
     if (!field) G.fx.decal('FX_Disc', at.clone().add(V3(0, 2, 0)), UP, R * 2, [0.05, 0.05, 0.1, 0.35], 6, true);   // the storm's shadow
     P.play('S_Wings', 0.5, 0.6); G.audio.playAt('S_Phase', at, 0.4, 0.8);
   },
@@ -587,14 +587,15 @@ FX.storm = {
     const L = I.st.storms; if (!L || !L.length) return; const G = I.G;
     for (const S of L) {
       S.t += dt; const k = Math.min(1, S.t / 0.6) * (S.t > S.T - 0.6 ? Math.max(0, (S.T - S.t) / 0.6) : 1);
-      if (S.field) { S.at.copy(I.feet()); S.m.position.copy(S.at).add(V3(0, S.hi, 0)); }
+      if (S.field) { S.at.copy(I.feet()); const y = Math.max(S.at.y + S.hi, I.P.pos.y + 390); S.y = S.y === undefined ? y : S.y + (y - S.y) * Math.min(1, dt * 14); S.m.position.set(S.at.x, Math.max(S.y, I.P.pos.y + 330), S.at.z); }   // (NOTES 508) over your head also when you jump
       S.m.scale.set(k * S.sc, k * S.sc * 0.87, k * S.sc); S.m.rotation.y += dt * 0.25; const gl = S.m.userData.f; gl.value = Math.max(0, gl.value - dt * 5);
       // rain under the cloud
       if (k > 0.3) for (let j = 0; j < 3; j++) { const p = S.at.clone().add(V3(rnd(-S.R, S.R) * 0.8, S.hi - 40, rnd(-S.R, S.R) * 0.8)); G.fx.add({ mode: 'streak', axis: V3(0.05, -1, 0), pos: p, vel: V3(30, -1400, 0), life: S.hi / 1450, size0: 6, size1: 6, stretch: 7, c0: [0.7, 0.8, 1, 0.45], c1: [0.7, 0.8, 1, 0], tex: 'FX_Drop' }); }
       if (S.t < 0.5 || S.t > S.T - 0.4) continue;
       S.next -= dt; if (S.next > 0) continue; S.next = S.every;
       const E = I.near(S.at.clone().add(V3(0, 40, 0)), S.R).sort((a, b) => (a.stormLast || 0) - (b.stormLast || 0))[0];
-      const top = S.at.clone().add(V3(rnd(-120, 120), S.hi - 20, rnd(-120, 120)));
+      const top = S.m.position.clone().add(V3(rnd(-120, 120), -30, rnd(-120, 120)));
+      const K = I.thingIn(S.at, S.R); if (K && (!E || (S.kn = (S.kn || 0) + 1) % 3 === 0)) { FX.storm.bolt(I, top, K.pos.clone()); I.hurtThing(K, SP(I) * 0.9 * I.P.up('3', 'dmg')); } else   // (NOTES 508) a lit knot under it is struck as well
       if (E) stormHit(I, E, top, SP(I) * 0.9 * I.P.up('3', 'dmg'));
       else if ((S.dry += 1) % 2 === 0) FX.storm.bolt(I, top, I.floor(S.at.clone().add(V3(rnd(-S.R, S.R) * 0.7, 0, rnd(-S.R, S.R) * 0.7))));
     }
@@ -632,18 +633,19 @@ FX.wildmagic = {
     if (Math.random() < dt * 30) { const s = Math.random() < 0.5 ? -1 : 1, el = W.el || ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)]; G.fx.add({ pos: FX.wildmagic.palm(I, s), vel: V3(rnd(-30, 30), rnd(10, 60), rnd(-30, 30)), life: 0.3, size0: 14, size1: 3, c0: [...ELEM[el].l, 1], c1: [...ELEM[el].c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
     W.next -= dt; if (W.next > 0) return; W.next = 0.11; W.hand = W.hand ? 0 : 1;
     const s = W.hand ? 1 : -1, from = FX.wildmagic.palm(I, s), el = W.el || ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)], E0 = ELEM[el];
-    const T = I.aimTarget(2600, 0.35) || I.inView(2200, 0.7)[Math.floor(Math.random() * 3)] || null;
-    const aim = T ? T.pos.clone().add(V3(0, (T.half || 40) * 0.5, 0)) : I.aimAt(2600);
+    const K = I.thing(2600), T = K ? null : I.aimTarget(2600, 0.35) || I.inView(2200, 0.7)[Math.floor(Math.random() * 3)] || null;   // (NOTES 508) a lit knot you aim at comes first
+    const aim = K ? K.pos.clone() : T ? I.mark(T) : I.aimAt(2600);
     const d = aim.clone().sub(from).normalize().applyAxisAngle(UP, s * rnd(0.1, 0.3)).add(V3(0, rnd(0.05, 0.2), 0)).normalize();
-    I.shoot({ pos: from, vel: d.multiplyScalar(1700), mesh: M.missile(el), r: 16, life: 2.2, homing: 6, target: T, seek: 900, face: true,
+    I.shoot({ pos: from, vel: d.multiplyScalar(1700), mesh: M.missile(el), r: 16, life: 2.2, homing: 6, target: T, thing: K, dmg: FX.wildmagic.dmg(I, 1), seek: 900, face: true,
       trail: [0.035, (Q) => Q.age > 0.08 && G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(-20, 20), rnd(-20, 20)), life: 0.3, size0: 13, size1: 3, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.3 })],
       onHit: (E, at) => FX.wildmagic.hit(I, E, at, el),
       onEnd: (at, Q, why) => { if (why !== 'hit') { G.fx.flash(at, E0.c, 90, 0.1, false); G.fx.sparks(at, UP, E0.l, 5); } if (P.alt('high')) { I.blast(at, 90, SP(I) * 0.3, E0.c); G.fx.add({ pos: at.clone(), life: 0.25, size0: 40, size1: 180, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); } } });
     P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.3, 1.3 + Math.random() * 0.3);
     if (G.vm && G.vm.wildPush) G.vm.wildPush(s, E0.c);
   },
+  dmg(I, k) { const W = I.st.wild; return SP(I) * 0.6 * k * I.P.up('4', 'dmg') * (W && W.el ? 1.4 : 1) * (1 + I.P.stat('WildPower')); },
   hit(I, E, at, el, k = 1) {
-    const G = I.G, W = I.st.wild, dmg = SP(I) * 0.6 * k * I.P.up('4', 'dmg') * (W && W.el ? 1.4 : 1) * (1 + I.P.stat('WildPower')), E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c); if (k < 1 && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
+    const G = I.G, dmg = FX.wildmagic.dmg(I, k), E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c); if (k < 1 && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
     if (el === 'fire') { I.burn(E, SP(I) * 0.25, 2.5); G.fx.fireBurst(at, 90); }
     else if (el === 'ice') { I.chill(E, 0.5, 2.5); G.fx.frostBurst(at, 90); if (Math.random() < 0.15) I.freeze(E, 1); }
     else if (el === 'shock') { I.shock(E); const nx = I.nearest(E.pos, 450, new Set([E])); if (nx) I.zapTo(at, nx, dmg * 0.5); G.fx.partHit('shock', at); }
@@ -660,7 +662,7 @@ FX.wildmagic = {
     W.beamT -= dt; if (W.beamT > 0) return; W.beamT = 0.1;
     const e = P.eye(), d = I.aimDir(), seen = new Set();
     for (const E of I.near(aim, 120)) { if (seen.has(E)) continue; seen.add(E); FX.wildmagic.hit(I, E, E.pos.clone().add(V3(0, 30, 0)), el, 0.55); }
-    const R = I.rayFirst(e, d, 2400); if (R && R.E && !seen.has(R.E)) FX.wildmagic.hit(I, R.E, R.at, el, 0.55);
+    const R = I.rayFirst(e, d, 2400); if (R && R.E && !seen.has(R.E)) FX.wildmagic.hit(I, R.E, R.at, el, 0.55); else I.strike(e, d, R && R.at ? R.at.distanceTo(e) + 60 : 2400, 26, FX.wildmagic.dmg(I, 0.55));   // (NOTES 508)
     if (Math.random() < 0.3) P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.2, 1.2);
   },
   palm(I, s) { const vm = I.G.vm, h = vm && vm.castPoint ? vm.castPoint(s, 72) : null; if (h) return h; const e = I.P.eye(), d = I.aimDir(), r = V3(-d.z, 0, d.x).normalize(); return e.addScaledVector(d, 72).addScaledVector(r, s * 26).add(V3(0, -20, 0)); },
@@ -1145,22 +1147,32 @@ export class Spellbook {
   // ---- helpers the spells share
   ref() { return zombieHealth(Math.max(1, this.G.round || 1)); }
   ok(E) { return !!E && !E.dead && !E.burrowed && !E.emerging; }
-  near(at, r, skip) { const out = []; for (const E of this.G.enemies) { if (!this.ok(E) || E === skip || (skip instanceof Set && skip.has(E))) continue; const d = E.near ? E.near(at) : E.pos.distanceTo(at); if (d < r + (E.near ? 0 : E.radius || 30)) out.push([d, E]); } out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]); }
+  near(at, r, skip) { const out = []; for (const E of this.G.enemies) { if (!this.ok(E) || E === skip || (skip instanceof Set && skip.has(E))) continue; const d = E.near ? E.near(at) : E.isBoss ? E.skinTo(at) : E.pos.distanceTo(at); if (d < r + (E.near || E.isBoss ? 0 : E.radius || 30)) out.push([d, E]); } out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]); }
   nearest(at, r, skip) { return this.near(at, r, skip)[0] || null; }
-  seen(from, E) { const to = E.pos.clone().add(V3(0, (E.half || 40) * 0.5, 0)), v = to.clone().sub(from), d = v.length(); if (d < 1) return true; const w = this.G.phys.raycast(from, v.normalize(), Math.max(1, d - (E.radius || 30))); return !w; }
+  // (NOTES 508) where one is to be aimed at. An ordinary creature: its middle. A boss: whatever of it lies under the crosshair, or else the part of it nearest to that line: the middle of a Behemoth is inside it, or out of sight
+  spot(E, e, d, max = 2600) { if (!E.isBoss) return E.pos.clone(); const t = this.G.rayEnemy(e, d, max, E, 30); if (t !== null) return e.clone().addScaledVector(d, t); return E.near ? E.spotTo(e.clone().addScaledVector(d, Math.min(max, E.pos.distanceTo(e)))) : E.pos.clone(); }
+  mark(E) { return E.isBoss && (E.near || E.raidShape) ? this.spot(E, this.P.eye(), this.aimDir()) : E.pos.clone().add(V3(0, (E.half || 40) * 0.5, 0)); }
+  seen(from, E, at = null) { const big = at && E.isBoss, to = big ? at.clone() : E.pos.clone().add(V3(0, (E.half || 40) * 0.5, 0)), v = to.clone().sub(from), d = v.length(); if (d < 1) return true; const w = this.G.phys.raycast(from, v.normalize(), Math.max(1, d - (big ? 40 : E.radius || 30))); return !w; }
   // the enemy you are aiming at: the one nearest the middle of the screen within `cone` radians and `max` units, that you can see
   aimTarget(max = 2000, cone = 0.2, skip, test) {
     const e = this.P.eye(), d = this.aimDir(); let best = null, bs = Infinity;
-    for (const E of this.G.enemies) { if (!this.ok(E) || (skip && skip.has(E)) || (test && !test(E))) continue; const v = E.pos.clone().sub(e), dist = v.length(); if (dist > max) continue;
-      const ang = Math.acos(clamp(v.dot(d) / Math.max(1, dist), -1, 1)); if (ang > cone + Math.atan2(E.radius || 30, Math.max(1, dist))) continue; const sc = ang * 1000 + dist * 0.05; if (sc < bs && this.seen(e, E)) { bs = sc; best = E; } }
+    for (const E of this.G.enemies) { if (!this.ok(E) || (skip && skip.has(E)) || (test && !test(E))) continue; const at = this.spot(E, e, d, max), v = at.clone().sub(e), dist = v.length(); if (dist > max) continue;
+      const ang = Math.acos(clamp(v.dot(d) / Math.max(1, dist), -1, 1)); if (ang > cone + (E.isBoss ? 0 : Math.atan2(E.radius || 30, Math.max(1, dist)))) continue; const sc = ang * 1000 + dist * 0.05; if (sc < bs && this.seen(e, E, at)) { bs = sc; best = E; } }
     return best;
   }
   // every enemy in front of you that you can see, nearest the middle of the screen first
   inView(max = 2500, cone = 0.9) {
     const e = this.P.eye(), d = this.aimDir(), out = [];
-    for (const E of this.G.enemies) { if (!this.ok(E)) continue; const v = E.pos.clone().sub(e), dist = v.length(); if (dist > max) continue; const ang = Math.acos(clamp(v.dot(d) / Math.max(1, dist), -1, 1)); if (ang > cone) continue; if (!this.seen(e, E)) continue; out.push([ang + dist / 20000, E]); }
+    for (const E of this.G.enemies) { if (!this.ok(E)) continue; const at = this.spot(E, e, d, max), v = at.clone().sub(e), dist = v.length(); if (dist > max) continue; const ang = Math.acos(clamp(v.dot(d) / Math.max(1, dist), -1, 1)); if (ang > cone) continue; if (!this.seen(e, E, at)) continue; out.push([ang + dist / 20000, E]); }
     out.sort((a, b) => a[0] - b[0]); return out.map((x) => x[1]);
   }
+  // (NOTES 508) the level's own things to shoot, which spells used to go straight past: a lit knot first of all. thing: the knot you aim at, or the one under a storm; strike: whatever of them a missile meets between
+  // here and there takes dmg; gives where
+  rule() { const D = this.G.descent, R = D && D.rule; return R && R.T && R.ready ? R : null; }
+  thing(max = 2600, cone = 0.14) { const R = this.rule(); if (!R) return null; const e = this.P.eye(), d = this.aimDir(); let b = null, bs = 1e9; for (const T of R.T) { if (!T.knot || !R.ready(T)) continue; const v = T.pos.clone().sub(e), l = v.length(); if (l > max) continue; const a = Math.acos(clamp(v.dot(d) / Math.max(1, l), -1, 1)); if (a > cone + Math.atan2(T.r, l) || a >= bs) continue; const w = this.G.phys.raycast(e, v.divideScalar(l), Math.max(1, l - T.r - 30)); if (w) continue; bs = a; b = T; } return b; }
+  thingIn(at, r) { const R = this.rule(); return R ? R.T.find((T) => T.knot && R.ready(T) && Math.hypot(T.pos.x - at.x, T.pos.z - at.z) < r + T.r) || null : null; }
+  hurtThing(T, dmg, at, dir) { const R = this.rule(); if (R && R.ready(T)) R.took(T, 1, dir || V3(0, -1, 0), at || T.pos.clone(), dmg); }
+  strike(from, dir, len, r, dmg, hit = null) { const R = this.rule(); if (!R) return null; let b = null, bt = len; for (const T of R.T) { if (!R.ready(T)) continue; const t = this.G.rayCyl(from, dir, bt, T.pos.x, T.pos.z, T.r + 10 + r, T.pos.y - T.h / 2 - 10 - r, T.pos.y + T.h / 2 + 10 + r); if (t === null || t >= bt) continue; if (T.knot) { bt = t; b = T; } else if (dmg > 0 && !(hit && hit.has(T))) { if (hit) hit.add(T); R.took(T, 1, dir, from.clone().addScaledVector(dir, t), dmg); } } if (!b) return null; const at = from.clone().addScaledVector(dir, bt); if (dmg > 0) R.took(b, 1, dir, at, dmg); return at; }
   // soft: a hit that comes round many times a second (saws, a beam, chains) makes the enemy flinch without the white flash
   hurt(E, amt, at, dir, col, soft = false) {
     if (!this.ok(E) || !(amt > 0)) return 0; const P = this.P, G = this.G; if (E.warpT > G.time) amt *= 1.3;
@@ -1272,7 +1284,7 @@ export class Spellbook {
       if (P.trail) { P.tz -= dt; if (P.tz <= 0) { P.tz = P.trail[0]; P.trail[1](P); } }
       if (P.onTick) { const own = P.onTick(P, dt); if (P.done) continue; if (own === true) { if (P.age >= P.life) this.endPj(P, P.pos.clone(), 'time'); else this.place(P, dt); continue; } }
       if (P.age >= P.life) { this.endPj(P, P.pos.clone(), 'time'); continue; }
-      if (P.homing > 0) { if (!this.ok(P.target) && P.seek) P.target = this.nearest(P.pos, P.seek, P.hit); if (this.ok(P.target)) { const sp = P.vel.length(), want = P.target.pos.clone().sub(P.pos).normalize().multiplyScalar(sp); P.vel.lerp(want, Math.min(1, dt * P.homing)).setLength(sp); } }
+      if (P.homing > 0) { const K = P.thing && this.rule() && this.rule().ready(P.thing) ? P.thing : null; if (!K && !this.ok(P.target) && P.seek) P.target = this.nearest(P.pos, P.seek, P.hit); if (K || this.ok(P.target)) { const sp = P.vel.length(), to = K ? K.pos : P.target.isBoss && P.target.near ? P.target.spotTo(P.pos) : P.target.pos, want = to.clone().sub(P.pos); if (want.lengthSq() < 1) want.copy(P.vel); want.normalize().multiplyScalar(sp); P.vel.lerp(want, Math.min(1, dt * P.homing)).setLength(sp); } }
       P.vel.y -= 980 * P.gravity * dt;
       const start = P.pos.clone(), step = P.vel.clone().multiplyScalar(dt), len = step.length(); if (len < 1e-4) { this.place(P, dt); continue; }
       const dir = step.clone().divideScalar(len);
@@ -1283,6 +1295,7 @@ export class Spellbook {
         for (const [t, E] of hits) { const at = start.clone().addScaledVector(dir, t); P.hit.add(E); let keep; try { keep = P.onHit(E, at, P); } catch (e) { console.error(e); } if (P.done) { ended = true; break; } if (keep === true) continue; if (P.pierce > 0) { P.pierce--; continue; } this.endPj(P, at, 'hit', E); ended = true; break; }
       }
       if (ended) continue;
+      if (P.onHit) { const th = this.strike(start, dir, len, P.r, P.dmg || 0, P.hit); if (th) { this.endPj(P, th, 'thing'); continue; } const F = G.descent && G.descent.raid; if (F && F.shot && !P.rung) { const n0 = F.bells ? F.bells.L.reduce((a, B) => a + B.st, 0) : 0; F.shot(start, dir, len); if (F.bells && F.bells.L.reduce((a, B) => a + B.st, 0) !== n0) P.rung = true; } }   // (NOTES 508)
       const wall = G.phys.raycast(start, dir, len + P.r * 0.5);
       if (wall) { this.endPj(P, wall.point.clone().addScaledVector(wall.normal, 6), 'wall'); continue; }
       P.pos.add(step);

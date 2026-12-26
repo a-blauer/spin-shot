@@ -36,3 +36,5 @@ Everything the user has criticised, as questions. Answer each one for the level 
 24. Frame time with a full horde (`prof.py`), triangles and draw calls (`tri.py`), how long it takes to get in (`enter.py`).
 25. The same on both machines in co-op.
 26. The level's card and the map picture show the new place.
+27. An ammo box in every part where one is shut in or fights a boss (level 17 had none by the worm).
+28. Spells, blasts, fire, bleeding and poison all work on the boss, and on the knots (`tests/boss508/`).

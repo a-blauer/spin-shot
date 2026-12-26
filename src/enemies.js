@@ -367,6 +367,31 @@ export class Enemy {
     if (this.affixesShown !== undefined) this.puppet.setMods(this.affixesShown);
     if (this.pos) this.puppet.feet = this.feet();   // a body killed on the frame it came in still has a place to fall from
   }
+  // (NOTES 508) what works on it over time: fire, bleeding, poison, cold, a quarter of a second at a time. A Behemoth never came to this (its fight says where it is, and update()
+  // ended there), so none of it did anything to one. It is seen on a big one at the place of it nearest to you. Hide does not count twice: a bleed is a share of what got through
+  dots(dt) {
+    const G = this.game;
+    this.dotTick -= dt;
+    if (this.dotTick <= 0 && (this.burnT > 0 || this.bleedT > 0 || this.slowT > 0)) {
+      this.dotTick = 0.25;
+      let dot = 0; const big = this.raidShape || this.near, at = big ? this.spotTo(G.player.pos) : this.pos, ven = this.sgVenom > G.time;
+      if (this.burnT > 0) {
+        if (!(this.shield > 0)) dot += this.burnDps * 0.25 * (this.armorK != null ? Math.min(1, this.armorK) : 1); this.burnT -= 0.25;   // (NOTES 263) fire does nothing to a shield, or through it
+        // on fire: flames standing on the body and smoke coming off it
+        for (let q = 0; q < 2; q++) { const o = randDir().multiplyScalar(26 * this.bodyScale); o.y = Math.abs(o.y) * 1.4 - 10; const h = (34 + Math.random() * 26) * this.bodyScale; G.fx.add({ pos: at.clone().add(o), vel: new THREE.Vector3(0, 150, 0), drag: 1, life: 0.34, size0: h, size1: h * 0.45, rot: (Math.random() - 0.5) * 24, c0: [1, 0.9, 0.5, 1], c1: [1, 0.35, 0.05, 1], fadeOut: 0.5, tex: 'FX_FlameUp', kind: 'add', glow: 2 }); }
+        if (Math.random() < 0.5) G.fx.add({ pos: at.clone().add(new THREE.Vector3(0, 50 * this.bodyScale, 0)), vel: new THREE.Vector3(0, 140, 0), drag: 1, life: 0.8, size0: 26 * this.bodyScale, size1: 70 * this.bodyScale, rot: Math.random() * 360, c0: [0.14, 0.12, 0.12, 0.6], c1: [0.1, 0.1, 0.1, 0], fadeOut: 0.7, tex: 'FX_Smoke' });
+      }
+      if (this.bleedT > 0) { dot += this.bleedDps * 0.25; if (this.bleeds) { for (const b of this.bleeds) b[1] -= 0.25; this.bleeds = this.bleeds.filter((b) => b[1] > 1e-6); this.bleedSum(); } else this.bleedT -= 0.25;
+        // bleeding: it drips
+        G.fx.add({ mode: 'streak', pos: at.clone().addScaledVector(randDir(), 20 * this.bodyScale), vel: new THREE.Vector3((Math.random() - 0.5) * 120, 60, (Math.random() - 0.5) * 120), gravity: 1700, life: 0.9, size0: 9, size1: 8, stretch: 3, groundY: big ? undefined : this.pos.y - this.half, splat: Math.random() < 0.3, c0: ven ? [0.42, 0.86, 0.22, 1] : [0.75, 0.05, 0.08, 1], fadeOut: 0.1, tex: 'FX_Drop' }); }
+      // chilled: frost hangs on it
+      if (this.slowT > 0 && this.slowAmt > 0.2 && Math.random() < 0.6) G.fx.add({ pos: at.clone().addScaledVector(randDir(), 34 * this.bodyScale), vel: new THREE.Vector3(0, -30, 0), life: 0.5, size0: 20 * this.bodyScale, size1: 12 * this.bodyScale, rot: Math.random() * 60, rotVel: 60, c0: [0.9, 0.97, 1, 1], c1: [0.55, 0.85, 1, 0], fadeOut: 0.6, tex: 'FX_Snow', kind: 'add', glow: 1.6 });
+      if (dot > 0) { this.dotHit = this.dotRaw = true; this._netHit = this.dotPeer || null; this.takeHit(dot, this.pos, new THREE.Vector3(), false); this._netHit = null; this.dotHit = this.dotRaw = false;   /* (NOTES 214) a burn or bleed a teammate set is their kill: it used to go to the host */ if (this.tetherUntil > G.time && G.player) G.player.tetherShare(this, dot); }   // Tether carries bleeding and burning across
+      if (this.dead) return;
+    }
+    if (this.burnT <= 0) this.burnDps = 0;
+    if (this.bleedT <= 0) { this.bleedDps = 0; this.bleeds = null; }
+  }
   update(dt) {
     const G = this.game;
     if (this.bodyPending && isBlight(this.bodyPending)) { const c = this.bodyPending; this.bodyPending = null; this.makeBody(c); }
@@ -384,7 +409,7 @@ export class Enemy {
       return;
     }
     this.life += dt; this.sinceHit += dt;
-    if (this.raidHeart && !this.remote) { this.raidHeart(dt); return; }   // the Hollow King's heart goes where the King's chest goes
+    if (this.raidHeart && !this.remote) { if (this.slowT > 0) this.slowT -= dt; this.dots(dt); if (!this.dead) this.raidHeart(dt); return; }   // the Hollow King's heart goes where the King's chest goes
     if (this.remote) {   // co-op mirror: the host simulates, we glide to its last reported position
       const px = this.pos.x, py = this.pos.y, pz = this.pos.z;
       if (!this.isBoss && this.pos.distanceToSquared(this.netPos) > 6250000) this.pos.copy(this.netPos); else this.pos.lerp(this.netPos, Math.min(1, dt * 9));   // (NOTES 475) 25 m in one go is not a walk: it is somewhere else now
@@ -398,26 +423,7 @@ export class Enemy {
     }
     if (this.slowT > 0) this.slowT -= dt;
     if (this.frenzyT > 0) this.frenzyT -= dt;
-    this.dotTick -= dt;
-    if (this.dotTick <= 0 && (this.burnT > 0 || this.bleedT > 0 || this.slowT > 0)) {
-      this.dotTick = 0.25;
-      let dot = 0;
-      if (this.burnT > 0) {
-        if (!(this.shield > 0)) dot += this.burnDps * 0.25; this.burnT -= 0.25;   // (NOTES 263) fire does nothing to a shield, or through it
-        // on fire: flames standing on the body and smoke coming off it
-        for (let q = 0; q < 2; q++) { const o = randDir().multiplyScalar(26 * this.bodyScale); o.y = Math.abs(o.y) * 1.4 - 10; const h = (34 + Math.random() * 26) * this.bodyScale; G.fx.add({ pos: this.pos.clone().add(o), vel: new THREE.Vector3(0, 150, 0), drag: 1, life: 0.34, size0: h, size1: h * 0.45, rot: (Math.random() - 0.5) * 24, c0: [1, 0.9, 0.5, 1], c1: [1, 0.35, 0.05, 1], fadeOut: 0.5, tex: 'FX_FlameUp', kind: 'add', glow: 2 }); }
-        if (Math.random() < 0.5) G.fx.add({ pos: this.pos.clone().add(new THREE.Vector3(0, 50 * this.bodyScale, 0)), vel: new THREE.Vector3(0, 140, 0), drag: 1, life: 0.8, size0: 26 * this.bodyScale, size1: 70 * this.bodyScale, rot: Math.random() * 360, c0: [0.14, 0.12, 0.12, 0.6], c1: [0.1, 0.1, 0.1, 0], fadeOut: 0.7, tex: 'FX_Smoke' });
-      }
-      if (this.bleedT > 0) { dot += this.bleedDps * 0.25; if (this.bleeds) { for (const b of this.bleeds) b[1] -= 0.25; this.bleeds = this.bleeds.filter((b) => b[1] > 1e-6); this.bleedSum(); } else this.bleedT -= 0.25;
-        // bleeding: it drips
-        G.fx.add({ mode: 'streak', pos: this.pos.clone().addScaledVector(randDir(), 20 * this.bodyScale), vel: new THREE.Vector3((Math.random() - 0.5) * 120, 60, (Math.random() - 0.5) * 120), gravity: 1700, life: 0.9, size0: 9, size1: 8, stretch: 3, groundY: this.pos.y - this.half, splat: Math.random() < 0.3, c0: [0.75, 0.05, 0.08, 1], fadeOut: 0.1, tex: 'FX_Drop' }); }
-      // chilled: frost hangs on it
-      if (this.slowT > 0 && this.slowAmt > 0.2 && Math.random() < 0.6) G.fx.add({ pos: this.pos.clone().addScaledVector(randDir(), 34 * this.bodyScale), vel: new THREE.Vector3(0, -30, 0), life: 0.5, size0: 20 * this.bodyScale, size1: 12 * this.bodyScale, rot: Math.random() * 60, rotVel: 60, c0: [0.9, 0.97, 1, 1], c1: [0.55, 0.85, 1, 0], fadeOut: 0.6, tex: 'FX_Snow', kind: 'add', glow: 1.6 });
-      if (dot > 0) { this.dotHit = true; this._netHit = this.dotPeer || null; this.takeHit(dot, this.pos, new THREE.Vector3(), false); this._netHit = null; this.dotHit = false;   /* (NOTES 214) a burn or bleed a teammate set is their kill: it used to go to the host */ if (this.tetherUntil > G.time && G.player) G.player.tetherShare(this, dot); }   // Tether carries bleeding and burning across
-      if (this.dead) return;
-    }
-    if (this.burnT <= 0) this.burnDps = 0;
-    if (this.bleedT <= 0) { this.bleedDps = 0; this.bleeds = null; }
+    this.dots(dt); if (this.dead) return;
     if (this.has('Vampiric')) this.health = Math.min(this.maxHealth, this.health + this.maxHealth * 0.01 * dt);
 
     const kx = this.moveDir.x, ky = this.moveDir.y, kz = this.moveDir.z, ks = this.desiredSpeed;   // where it was going, for the frames it does not think (below)
@@ -867,8 +873,8 @@ export class Enemy {
   applyBurn(dps, time) { if (this.remote) { this.game.net.sendFx(this, 'burn', dps, time); return; } this.dotPeer = this._netHit || null; this.burnDps = Math.max(this.burnDps, dps); this.burnT = Math.max(this.burnT, time * this.statusK()); }
   // (NOTES 256) each bleed is its own stack that runs out 3 s after it landed: a new one no longer restarts the old ones,
   // which let bleed climb for as long as hits kept coming. bleedDps is the sum of the live stacks; bleedT the longest left.
-  applyBleed(total, raw) { if (!raw) { const P = this.game.player; if (P && P.stat) total *= 1 + Math.max(0, P.stat('BleedPower')); }   // Hemorrhage (NOTES 261)
-    if (this.remote) { this.game.net.sendFx(this, 'bleed', total); return; } this.dotPeer = this._netHit || null; const t = 3 * this.statusK(); (this.bleeds || (this.bleeds = [])).push([total / t, t]); if (this.bleeds.length > 40) this.bleeds.shift(); this.bleedSum(); }
+  applyBleed(total, raw, ven = 0) { if (!raw) { const P = this.game.player; if (P && P.stat) total *= 1 + Math.max(0, P.stat('BleedPower')); }   // Hemorrhage (NOTES 261)
+    if (this.remote) { this.game.net.sendFx(this, 'bleed', total, ven); return; } if (ven) this.sgVenom = this.game.time + 3.2; this.dotPeer = this._netHit || null; const t = 3 * this.statusK(); (this.bleeds || (this.bleeds = [])).push([total / t, t, ven]); if (this.bleeds.length > 40) this.bleeds.shift(); this.bleedSum(); }
   bleedSum() { let d = 0, t = 0; for (const b of this.bleeds || []) { d += b[0]; t = Math.max(t, b[1]); } this.bleedDps = d; this.bleedT = t; }
   applySlow(amount, time) {
     if (this.remote) { this.game.net.sendFx(this, 'slow', amount, time); return; }
@@ -885,14 +891,17 @@ export class Enemy {
 
   // returns damage dealt (0 if immune). sets this.dead on kill.
   // (NOTES 492) the part of it nearest to a place: one that lies all along the floor (boss_worm.js sets `near`) is not to be measured to its middle
-  spotTo(p) { const o = this.pos.clone(); if (this.near) this.near(p, o); return o; }
+  // (NOTES 508) and any boss to the outside of its body, not to a point as high up as its belt: a blast at its feet, or a storm over its head, reached none of the tall ones
+  spotTo(p) { const o = this.pos.clone(); if (this.near) this.near(p, o); else if (this.isBoss) this.skinTo(p, o); return o; }
+  get girth() { return this.near || this.isBoss ? 40 : 40 * (this.bodyScale || 1); }   // what is still counted as touching it, past spotTo
+  skinTo(p, o = null) { const r = this.hitR || this.radius, y0 = this.pos.y - this.feetOffset, y1 = y0 + (this.hitH || this.half * 2), dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz), k = d > r ? r / d : 1, y = Math.max(y0, Math.min(y1, p.y)); if (o) o.set(this.pos.x + dx * k, y, this.pos.z + dz * k); return Math.hypot(Math.max(0, d - r), p.y - y); }
   takeHit(amount, at, fromDir, headshot) {
     if (this.dead || amount <= 0 || this.burrowed) return 0;
-    if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
+    if (this.raidImmune && !(this.sideGuard && this._netHit)) { if (!this.dotRaw && !(this.game.time - (this.immSay || -9) < 0.6)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'IMMUNE', [0.7, 0.6, 1], 1.2); } return 0; }   // the Hollow King's heart, shut
     const role = this.isBoss && this.boss.own ? this._role || (at && this.rayRole != null && Math.abs(at.y - this.rayY) < 3 ? this.rayRole : null) : null;
     this.hitMark = this.weakK && headshot ? 'crit' : this.armorK != null && this.armorK < 0.7 ? 'shield' : '';   // (NOTES 467) the sign its number gets (player.dealDamage)
     if (this.remote) { if (this.isBoss && this.boss.own) markX(this, fromDir, role); return this.game.net.sendHit(this, amount, fromDir, headshot, this.apHit, this.hitEl, role); }
-    if (this.armorK != null && amount < 1e8) amount *= headshot && this.weakK ? this.weakK : this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
+    if (this.armorK != null && amount < 1e8 && !this.dotRaw) amount *= headshot && this.weakK ? this.weakK : this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
     if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHE IS DOWN', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
     if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);

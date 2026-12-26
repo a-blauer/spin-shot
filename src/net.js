@@ -12,6 +12,7 @@ import { gunSound } from './gunsound.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
 import { dropPlates } from './bossact.js';
 import { MkMirror, MK } from './netmesh.js';
+import { pack as packSigns, unpack as unpackSigns } from './signs.js';
 
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
@@ -240,7 +241,7 @@ export const Net = {
         this.ts = 0.5;
         const doors = []; g.interactables.forEach((I, i) => { if (I.type === 'Door' && I.open) doors.push(i); });
         const F = g.final, fin = F ? { g: F.gate ? [Math.round(F.gate.x), Math.round(F.gate.y), Math.round(F.gate.z)] : 0, a: F.active ? 1 : 0, d: F.done ? 1 : 0, r: Math.round(F.safeR || 0), b: F.beam ? [Math.round(F.beam.x), Math.round(F.beam.y), Math.round(F.beam.z), Math.round(F.beam.ang * 100) / 100, F.beam.spd, F.beam.n, Math.round(F.beam.dmg), Math.round((F.beam.t || 0) * 10) / 10] : 0 } : 0;
-        this.emit('s', { df: difficulty(), mu: mutators(), dy: Meta.dailyOn() ? 1 : 0, r: g.round, ph: g.phase, pt: Math.round(g.phaseTimer || 0), rem: g.remaining(), kd: [g.hordeK | 0, (g.descent && g.descent.lapN) | 0], doors, fin, ch: (this.chests || []).slice(-40), q: g.quest.state(), ds: g.descent ? g.descent.state() : null, mx: g.mech.state(), rd: g.audio.radio ? g.audio.radio.state() : null, bar: [Math.round(g.barricadeT || 0), Math.round(g.barricadeCd || 0)] });
+        this.emit('s', { df: difficulty(), mu: mutators(), dy: Meta.dailyOn() ? 1 : 0, r: g.round, ph: g.phase, pt: Math.round(g.phaseTimer || 0), rem: g.remaining(), kd: [g.hordeK | 0, (g.descent && g.descent.lapN) | 0], doors, bs: g.boss && !g.boss.dead ? [g.boss.id, packSigns(g.boss, g.time)] : 0, fin, ch: (this.chests || []).slice(-40), q: g.quest.state(), ds: g.descent ? g.descent.state() : null, mx: g.mech.state(), rd: g.audio.radio ? g.audio.radio.state() : null, bar: [Math.round(g.barricadeT || 0), Math.round(g.barricadeCd || 0)] });
         if (g.phase === 'Round' && this.allDead()) g.gameOver();
       }
     } else this.watchHost(g);
@@ -300,7 +301,7 @@ export const Net = {
   hostFx(d, peer) {
     const E = this.game.enemies.find((e) => e.id === d.id); if (!E || E.dead) return;
     E._netHit = peer;
-    if (d.k === 'burn') E.applyBurn(num(d.a, 0, 20000), num(d.b, 0, 20)); else if (d.k === 'bleed') E.applyBleed(num(d.a, 0, 100000), true);   // already scaled by the teammate's Hemorrhage
+    if (d.k === 'burn') E.applyBurn(num(d.a, 0, 20000), num(d.b, 0, 20)); else if (d.k === 'bleed') E.applyBleed(num(d.a, 0, 100000), true, d.b ? 1 : 0);   // already scaled by the teammate's Hemorrhage
     else if (d.k === 'slow') E.applySlow(num(d.a, 0, 1), num(d.b, 0, 20)); else if (d.k === 'knock') E.applyKnock(new THREE.Vector3(num(d.a, -3000, 3000), num(d.b, -3000, 3000), num(d.c, -3000, 3000)));
     E._netHit = null;
   },
@@ -381,6 +382,7 @@ export const Net = {
   onState(d) {
     const g = this.game; if (!g) return;
     if (g.village && g.village.on) return;   // up in the village there is no run to follow
+    if (Array.isArray(d.bs) && g.boss && g.boss.id === d.bs[0]) unpackSigns(g.boss, d.bs[1], g.time);   // (NOTES 508) what is on the boss
     if (g.audio.radio) g.audio.radio.sync(d.rd);
     if (d.df != null && (d.df | 0) !== difficulty()) setDifficulty(num(d.df, 0, 2) | 0);
     if (d.mu != null && (d.mu | 0) !== mutators()) { setMutators(num(d.mu, 0, 4095) | 0, !!d.dy); g.player.recompute(); }   // the host's difficulty is everyone's

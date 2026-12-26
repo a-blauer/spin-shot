@@ -92,6 +92,12 @@ export function rayCap(o, d, a, b, r, max) {
   if (best === null) { const k = clamp(abo / ab2, 0, 1); if (_q.copy(_ao).addScaledVector(_ab, -k).length() < r) return 0; } return best;
 }
 
+// (NOTES 508) how far a place is from the nearest limb of a body made of capsules, 0 inside one: each(f) calls f(a, b, r) for every one of them; out: the place on its skin nearest to it.
+// Blasts, storms and everything else that reaches out for what is near goes by this: they used to measure to the middle of a Behemoth, which is higher up than any of them reaches
+export const nearCaps = (each, p, out = null) => {
+  let m = 1e9; const ab = V3(), ap = V3(), c = V3(); each((a, b, r) => { ab.copy(b).sub(a); const u = clamp(ap.copy(p).sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); c.copy(a).addScaledVector(ab, u); const d = c.distanceTo(p); if (d - r >= m) return; m = d - r; if (out) { if (d > r) out.copy(p).sub(c).multiplyScalar(r / d).add(c); else out.copy(p); } }); return Math.max(0, m);
+};
+
 export class Fight {
   constructor(g, D) { this.g = g; this.D = D; const A = D.A(); this.A = A; this.c = A.c; this.root = new THREE.Group(); g.scene.add(this.root); this.t = 0; this.ph = 0; this.act = 1; this.mv = []; this.mid = 0; this.marks = []; this.sacs = []; this.bits = []; this.q = []; this.said = {}; this.say0 = ''; this.sayT = 0; this.cd = 2; this.n = 0; this.hp = 1; this.openLeft = 0; this.spr = {}; this.shoutT = 0; }
   // the arena's own frame (x across, y along it, z up) and the world's
@@ -178,6 +184,7 @@ export class Fight {
     for (const M of this.mv) { M.was = M.t; M.t += dt * M.v; this.vn = M.v; this[M.k](M, dt * M.v); if (M.was < 0) M.was = 0; } this.vn = 1; this.mv = this.mv.filter((M) => !M.done);
     this.marks = this.marks.filter((m) => m.tick(dt, time)); this.animate(dt, time); for (const S of this.sacs) S.tick(dt, time);
     this.bits = this.bits.filter((b) => { b.t += dt; b.f(b, dt); if (b.t < b.life) return true; if (b.o && b.o.parent) b.o.parent.remove(b.o); if (b.o) b.o.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep) o.material.dispose(); }); return false; });
+    if (E && !E.near) E.near = (p, o = V3()) => { const dx = p.x - E.pos.x, dz = p.z - E.pos.z, d = Math.hypot(dx, dz), r = E.hitR || E.radius, y0 = E.pos.y - (E.feetOffset || 0), k = d > r ? r / d : 1; o.set(E.pos.x + dx * k, clamp(p.y, y0, y0 + (E.hitH || 2 * E.half)), E.pos.z + dz * k); return o.distanceTo(p); };   // (NOTES 508) a body with no limbs of its own to measure by
     if (E) { E.armorK = this.open() ? 1.5 : 0.3; E.raidOpen = this.open(); E.raidSay = this.sayT > 0 ? this.say0 : ''; E.raidClock = this.open() && this.openLeft > 0 ? this.openLeft : null; E.raidClockCol = '#ffd24d'; if (E.puppet) E.puppet.visible = false; }
   }
   open() { return false; }

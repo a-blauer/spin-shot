@@ -14,7 +14,7 @@ import { DATA } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
-import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, rayCap } from './beh.js';
+import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, rayCap, nearCaps } from './beh.js';
 import * as G_ from './props_giant.js';
 import * as C from './props_castle.js';
 import { shape } from './propkit.js';
@@ -144,7 +144,7 @@ export class Keepbreaker extends Fight {
     const hot = this.sp('hot', this.mv.some((M) => M.k !== 'm_walk') || this.club ? 1 : 0, 1.4, dt, 1), gone = this.ph === PH.dead ? seg(this.t, 1.6, 3) : 0; const wake = this.ph === PH.rise ? ss(seg(this.t, 0.85, 1.25)) : 1; this.eyes.forEach((m) => { const bl = Math.sin(time * 0.8) > 0.988 ? 0.12 : 1; m.visible = wake > 0.04; m.scale.set(1, bl * (1 + 0.14 * hot) * (1 - gone * 0.94) * wake, 1); m.material.uniforms.uColor && m.material.uniforms.uColor.value.setRGB(1, 1 - 0.42 * hot, 1 - 0.7 * hot); }); this.throat.scale.setScalar(Math.max(0.01, (0.9 + 0.08 * Math.sin(time * 7)) * (1 - gone) * wake));
     { const q = this.sp('maw', this.spew ? 1 : 0.42, 2, dt, 1) * clamp(this.jw * 1.3, 0, 1) * (1 - gone) * wake; this.maw.material.uniforms.a.value = Math.max(0, q * (1 + 0.16 * Math.sin(time * 6))); this.maw.visible = q > 0.02; }
     this.crowd_(dt);
-    { const E = this.bossE(); if (E) { E.raidShape = (o, d, m, x) => this.shape(o, d, m, x);  } }
+    { const E = this.bossE(); if (E) { E.raidShape = (o, d, m, x) => this.shape(o, d, m, x); E.near = (p, o) => nearCaps((f) => this.caps(f), p, o); } }
   }
   tick(dt) { super.tick(dt); const E = this.bossE(); if (E) { E.armorK = HIDE; E.weakK = MOUTH; } this.push(dt); }
   // (NOTES 461) into its mouth? How far along the ray the gate stands open for it, or null: through the arch, and over the drawbridge
@@ -153,13 +153,18 @@ export class Keepbreaker extends Fight {
     const t = (fz - p.z) / v.z; if (t > max) return null; const x = p.x + v.x * t, y = p.y + v.y * t, top = 250 - Math.max(0, Math.abs(x) - 90) ** 2 / 95; if (Math.abs(x) > 232 + ex || y > top + ex || y < -372 - ex) return null;
     const a = JAW(this.jw), c = Math.cos(a), s = Math.sin(a), py = p.y - G_.HEADW.hinge[2], pz = p.z - G_.HEADW.hinge[1], q = py * c + pz * s, w = v.y * c + v.z * s; if (Math.abs(w) > 1e-4) { const k = -q / w; if (k > 0 && k < t) { const zz = -(py + v.y * k) * s + (pz + v.z * k) * c, xx = p.x + v.x * k; if (zz > 0 && zz < 650 - ex && Math.abs(xx) < 240) return null; } } return t * Z;
   }
+  // every limb of it, f(from, to, how thick, 'head'): what is shot at and what a blast reaches
+  caps(f) {
+    const at = (G, x, y, z) => G.localToWorld(V3(x, y, z)); for (const A of this.arms) { if (!A.w) return; f(A.s, A.el, 340 * Z); f(A.el, A.w, 430 * Z); f(A.w, A.w.clone().addScaledVector(A.d, 560 * Z), 520 * Z); } for (const Q of this.legs) { f(Q.h, Q.k, 400 * Z); f(Q.k, Q.an, 340 * Z); }
+    f(at(this.pel, 0, 0, 0), at(this.chest, 0, 350, 0), 660 * Z); f(at(this.chest, -420, 660, -60), at(this.chest, 420, 660, -60), 720 * Z);
+    if (this.club) { f(at(this.tow, 0, 200, 0), at(this.tow, 0, 260, 0), 480 * Z); f(at(this.clubG, 0, 700, 0), at(this.clubG, 0, 560 + 2 * G_.TOW.h - 300, 0), 600 * Z); } else f(at(this.tow, 0, 200, 0), at(this.tow, 0, this.sty * G_.TOW.h - 200, 0), 640 * Z);
+    f(at(this.head, 0, -100, 340), at(this.head, 0, 420, 340), 540 * Z, 'head');
+  }
   shape(o, d, max, ex) {
-    if (this.ph === PH.rise && this.t < 2) return null; let best = null; const E = this.bossE(), add = (a, b, r) => { const t = rayCap(o, d, a, b, r * Z + ex, best === null ? max : best); if (t !== null && (best === null || t < best)) best = t; };
-    for (const A of this.arms) { if (!A.w) return null; add(A.s, A.el, 340); add(A.el, A.w, 430); add(A.w, A.w.clone().addScaledVector(A.d, 560 * Z), 520); } for (const Q of this.legs) { add(Q.h, Q.k, 400); add(Q.k, Q.an, 340); }
-    const at = (G, x, y, z) => G.localToWorld(V3(x, y, z)); add(at(this.pel, 0, 0, 0), at(this.chest, 0, 350, 0), 660); add(at(this.chest, -420, 660, -60), at(this.chest, 420, 660, -60), 720);
-    if (this.club) { add(at(this.tow, 0, 200, 0), at(this.tow, 0, 260, 0), 480); add(at(this.clubG, 0, 700, 0), at(this.clubG, 0, 560 + 2 * G_.TOW.h - 300, 0), 600); } else add(at(this.tow, 0, 200, 0), at(this.tow, 0, this.sty * G_.TOW.h - 200, 0), 640);
+    if (this.ph === PH.rise && this.t < 2) return null; for (const A of this.arms) if (!A.w) return null; let best = null, H = null; const E = this.bossE(), add = (a, b, r) => { const t = rayCap(o, d, a, b, r + ex, best === null ? max : best); if (t !== null && (best === null || t < best)) best = t; };
+    this.caps((a, b, r, w) => { if (w) H = [a, b, r]; else add(a, b, r); });
     const m = this.maw_(o, d, best === null ? max : best, ex); if (m !== null) { if (E) { E.rayRole = 'Head'; E.rayY = o.y + d.y * m; } return m; }
-    add(at(this.head, 0, -100, 340), at(this.head, 0, 420, 340), 540); return best;
+    if (H) add(...H); return best;
   }
   // you cannot stand in it: its feet are two blocks with toes out in front, and its hands, arms, head and the tower are as thick as they look
   push(dt) {
