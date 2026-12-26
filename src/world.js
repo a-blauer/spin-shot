@@ -94,7 +94,7 @@ export function shapeId(key, build) {
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key;
   // (NOTES 364) what each corner is, for the world shader: 1 leaves (propkit.js marks them), 2 open water (the level's streams,
   // ponds and pools by name: corners that face up and are blue or green-black, so the mud and stone round them stay dry)
-  let K = kind && kind.some(Boolean) ? Float32Array.from(kind) : null; g.userData.leaf = !!K;
+  let K = kind && kind.some(Boolean) ? Float32Array.from(kind) : null; g.userData.leaf = !!K && kind.some((q) => q === 1); if (K && kind.some((q) => q > 2.5)) g.userData.gold = true;   /* (NOTES 507) 3 gold, 4 a cut stone: props_hoard.js marks them */
   if (WATERY.test(key)) { const N = g.attributes.normal, n = pos.length / 3; K = K || new Float32Array(n); let any = 0;
     for (let i = 0; i < n; i++) { const r = col[i * 3], gg = col[i * 3 + 1], b = col[i * 3 + 2]; if (Math.abs(N.getY(i)) > 0.9 && (gg + b) * 0.5 > r * 1.12 && b > r * 1.02) { K[i] = 2; any++; } }
     g.userData.water = any > 0; }
@@ -1006,7 +1006,7 @@ export class World {
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
-      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
         const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;

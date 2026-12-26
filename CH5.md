@@ -1,24 +1,16 @@
-# Chapter 5, The Rot (plan, 2026-12-26). The Big Folk's garden and house
-The user was told this plan on 2026-12-26 (no answer needed: "do them one at a time but dont stop to ask me to proceed"); if they want something else, that comes first.
+# Chapter 5, The Rot: THE DEAD DRAGON (chosen by the user 2026-12-26 09:58, in place of the Big Folk's garden and house: "this is a fantasy game and centering it off a family that didn't eat food is kinda dumb")
+She was as big as a mountain, the last one. She came home to her treasure to die, and lay down round it. What killed her was small, and it has been growing out of her ever since: the Blight. One of her eggs is still warm.
+Told to the user in these words: 21 glide on a scrap of wing, the wind lifts you, at the end the wing comes free and rises and you see the rest of her. 22 hills of gold, giant pearls and rubies to ride, mimic chests that lash out, her tail and her claw lift to let you through, a king who came to steal the gold and turned into it and only moves when you are not looking. 23 one egg still warm: it hatches, the little dragon burns a path for you and grows. 24 Mother Mold from scratch, in the heart. 25 Last Stand in the open jaws on top of the gold, same rules, same leaderboard.
+Order of work: 22, then 21 (replaces the garden, which stays until then), 23, 24, 25. Then the map picture rows 16-25 and the review (#245).
 
-## The story
-The Big Folk (levels 11 to 15: their railway, station, brewery, engine shed) left their house in a hurry, with the table laid. Nobody ate the dinner. It went mouldy, and that was the first of the Blight.
-So the last chapter goes from the bottom of their garden into the house. Everything is as big as it is: **13.3 units are one centimetre of theirs** (as in chapter 3); a gnome is 12 cm tall.
-The light of the chapter: 21 grey misty morning that clears to sun; 22 noon; 23 late afternoon through the kitchen window; 24 dark, a candle; 25 night, the table by candlelight.
-The horde is **mould**: strain 5, dusty blue caps, cream stalks, yellow eyes (`dest.js` entry `strain: 5`, `AIR.strain`). When all five are done it is the strain of the region.
+## The dragon (one kit for all five: props_dragon.js)
+Scales deep teal, darker at the root, bronze at the rim; belly plates copper; skin of the wing sea green to amber, light through it; bone ivory with moss in the cracks; claws and horns black going to amber at the tip. What grows on her: blue mould (strain 5), roots in the joints. Inside her a slow red light: the heart, once every few seconds, seen from every level of the chapter.
+Not gory: hide like bark and bronze, flesh like dark red cedar, no blood, no guts.
 
 ## The levels
-- **21 `sporefall` The Bottom of the Garden.** Out of the culvert the Leviathan broke. Long grass as tall as houses: the horde comes through it and you see only the tips move; what you shoot mows it. A glasshouse at its true size: shoot the panes out over them. The compost heap they come out of, and a burning glass (stand on the step, and the sun goes where you look). A robin goes on ahead of you. The mist lifts with the horde; at the end the sun is out and behind the wicket gate stands the house. No boss.
-- **22 `abbey` The Croquet Lawn.** Noon. Balls as tall as a gnome that roll the way you shoot them, hoops, a mallet; the fish pond, the sundial, the terrace steps. Boss: **the garden gnome**, china, with a mallet; his glaze cracks off him.
-- **23 `garden` The Kitchen.** One huge room at true size: floor, chair, table or worktop, range, sink, dresser. The cat asleep by the range. No boss.
-- **24 `pit` The Larder.** Behemoth: **the Mother Mold**, from scratch: grown out of the dinner nobody ate, a copper jelly mould on her head for a crown (mould on a mould). No shockwaves, nothing spammed, no horde of its own.
-- **25 `root` The Long Table.** The Last Stand on the laid table by candlelight: it is endless, steps up every 46 s (LS_STEP), leaderboard as it is; a candle goes out at each step. They climb up over the edge from the chairs.
-Then: the map picture's rows for 16 to 20 and 21 to 25, and the review of everything (#245).
-
-## 21 in detail
-Files: `ch5_garden.js` (the place), `props_plot.js` (its pieces), `sward.js` (the long grass), `rules_garden.js` (what happens), `tools/sfx/sounds_p.py`, `tools/blender/robin.py` if the robin is carved there.
-Frame: x across, y the way you go. hx 5,600, hy 8,800.
-1. **The long grass**, y -8,600 to -3,000. Start in the mouth of the culvert (brick, a broken grating, the Leviathan's planks). A ditch with a trickle of water, then a meadow of grass 500 to 1,000 tall in islands, a trodden path of pebbles, clearings 900 and more across. Landmarks: the garden fork standing in the ground (a watchtower on it), the watering can (a house), the garden glove (a tent), the wheelbarrow, dandelion clocks, toadstools, a snail. Fence of the neighbour's boards left, the ditch's bank and nettles right.
-2. **The glasshouse**, y -3,000 to 3,000. White iron ribs, 4,600 wide, 5,600 long, 2,000 at the eaves, 3,200 at the ridge; door 1,500 wide at each end. Staging with pots down both sides (shelves gnomes live in), tomatoes on strings, a water butt, a trug. About 30 panes of the roof can be shot: a pane falls and goes to pieces over whatever is under it.
-3. **The heap**, y 3,000 to 8,600. The compost heap in the middle at the far end, smoking, with holes they come out of; brick garden wall left and right, a yew hedge across the end with a white wicket gate. The burning glass on its step. The sun comes out from behind cloud for a while, then goes in.
-Steps: 0.34 of the horde, knot on the glasshouse door; 0.68, knot on its far door; the last on the heap: it burns, falls in, and the gate opens on the lawn, the first hoop and the house.
+- 21 `sporefall` Under the Wing. Valley under the wing: finger bones like fallen bridges, the skin a tent of green and amber glass, holes with day in them, spores coming down like snow. New: gliding (hold jump), columns of wind. The end: the wing catches the wind and goes up. No boss.
+- 22 `abbey` The Dragon's Hoard. Evening sun on hills of coins. See HOARD.md. Boss: the Gilded King.
+- 23 `garden` The Ribs. A nave of ribs, hide in tatters between them. The egg, the hatchling: three sizes, burns where you look. No boss.
+- 24 `pit` The Dragon's Heart. Behemoth: the Mother Mold.
+- 25 `root` The Skull. Last Stand, night, moon, gold, teeth. LS_STEP, rules and leaderboard untouched.
+Horde: strain 5, `horde: 1`.

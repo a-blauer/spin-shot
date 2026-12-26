@@ -1,0 +1,14 @@
+# makes the steps for looking at one of his moves: mk_b.py OUT.json 'Move:phase:dist:ox:t1,t2,t3:dx,dy,up,tz' ...   (view: dx to his left, dy in front of him, up; looks at height tz)
+import json, sys
+PRE = "~window.FR=async()=>{const c=__renderer.getContext(),b=new Uint8Array(4);for(let i=0;i<3;i++){await new Promise(r=>requestAnimationFrame(r));c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,b);}};g.godMode=true;S(60);await new Promise(r=>setTimeout(r,2500));window.HB=()=>{g.hud.drawHelp=()=>{};g.hud.drawBanners=()=>{};P.health=P.maxHealth};HB();Object.defineProperty(g.vm,'hidden',{get:()=>true,set(){}});R.spawnAt=()=>null;R.startPiece=()=>{};if(D.beats)D.beats.tick=()=>{};for(const E of g.enemies)E.remove=true;R.step(0,false);R.step(1,false);R.buds.forEach(b=>{b.gone_=1;b.T.st=1;b.G.visible=false});g.pickSpawn=()=>null;g.toSpawn=0;L(0,4300,150,0,6150,300);S(4);%s D.spawnBoss();const E=g.boss;window.E=E;window.T0=[0,4300];window.GO=(n)=>{for(let i=0;i<n;i++){P.pos.copy(W(T0[0],T0[1],90));P.vel.set(0,0,0);P.health=P.maxHealth;P.shield=0;S(1)}};window.AT=(x,y)=>{const h=W(x,y,0);E.pos.x=h.x;E.pos.z=h.z;E.pos.y=h.y+E.half;E.vel.set(0,0,0);if(E.puppet.feet){E.puppet.feet.copy(h);}E.puppet.yaw3=Math.atan2(P.pos.x-h.x,P.pos.z-h.z)};window.MOVE=(m,di,ox)=>{for(let i=0;i<1200&&(E.bossAttack>=0||E.enterT>0||E.phaseT>0);i++)GO(1);E.ownNext=null;AT(T0[0]+ox,T0[1]+di);GO(2);AT(T0[0]+ox,T0[1]+di);E.ownNext=m;E.bossTimer=0;for(let i=0;i<60&&E.bossAttack<0;i++)GO(1);window.Y0=E.puppet.yaw3;window.F0=E.puppet.feet.clone();return [m,E.bossAttack,E.attackName&&E.attackName(),E.phase]};window.TO=(t)=>{let i=0;while(i++<900&&E.bossT<t&&E.bossAttack>=0)GO(1);return [E.act,+(E.bossT||0).toFixed(2),E.bossAttack]};window.EYE=(dx,dy,up,tz,own=1)=>{const f=own?E.puppet.feet:F0,y=window.Y0,s=Math.sin(y),c=Math.cos(y),px=f.x+s*dy-c*dx,pz=f.z+c*dy+s*dx,a=R.A.c;L(px-a[0],pz-a[1],up,f.x-a[0],f.z-a[1],tz)};window.PH=(n)=>{E.phase=n;E.health=E.maxHealth*[1,0.99,0.6,0.28][n];};return [E.name,!!E.puppet,!!(E.puppet&&E.puppet.actor),E.enterT]"
+S = [PRE % (sys.argv[2] if sys.argv[2].startswith('js') else '')]
+for q in sys.argv[2:]:
+    if q.startswith('js'): continue
+    if q.startswith('enter'):
+        _, ts, v = q.split(':'); dx, dy, up, tz = v.split(',')
+        for t in ts.split(','): S.append("~let i=0;while(i++<600&&(3.6-E.enterT)<%s)GO(1);window.Y0=E.puppet.yaw3;return [E.act,E.enterT]" % t); S.append("const p0=P.pos.clone();EYE(%s,%s,%s,%s);g.render();P.pos.copy(p0);await FR();" % (dx, dy, up, tz))
+        continue
+    m, ph, di, ox, ts, v = q.split(':'); dx, dy, up, tz = v.split(',')[:4]; own = v.split(',')[4] if len(v.split(',')) > 4 else '1'
+    S.append("~HB();PH(%s);const r=MOVE('%s',%s,%s);return r" % (ph, m, di, ox))
+    for t in ts.split(','): S.append("~const r=TO(%s);return r" % t); S.append("const p0=P.pos.clone();EYE(%s,%s,%s,%s,%s);g.render();P.pos.copy(p0);await FR();" % (dx, dy, up, tz, own))
+json.dump(S, open(sys.argv[1], 'w'))

@@ -332,7 +332,7 @@ export class Hazards {
             G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1); }
             G.shakeAt(H.pos, H.radius);
             // markers laid as one attack (a sweep, a wall of nails) share a group: standing where two overlap is one hit, not two
-            if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius + 30 && P.pos.y < H.pos.y + 400 && !(H.gid && P.hzGroup === H.gid)) { if (H.gid) P.hzGroup = H.gid; P.receiveDamage(H.damage, H, false); }
+            if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius + 30 && P.pos.y < H.pos.y + ((LOOKS[H.look] && LOOKS[H.look].top) || 400) && !(H.gid && P.hzGroup === H.gid)) { if (H.gid) P.hzGroup = H.gid; P.receiveDamage(H.damage, H, false); }
           }
           H.age = H.life + 1;
         }

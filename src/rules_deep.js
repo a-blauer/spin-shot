@@ -69,7 +69,6 @@ class Mourners extends LevelRule {
 }
 
 addRules({
-  abbey: { rule: Fires, name: 'The closing fire', line: 'A ring of fire closes in. Stay inside it.', goal: [120, 'Kill inside the ring of fire', 1], piece: ['The walking fire', 'The ring moves. Go with it.'] },
   garden: { rule: Mourners, name: 'Stone mourners', line: 'The statues wake in rows when you come near.', goal: [16, 'Smash statues before they wake'], piece: ['The great mourner', 'Shoot her down. Mind the tears.', '%'] },
 });
 void ease; void wob;

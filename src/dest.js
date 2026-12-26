@@ -20,7 +20,7 @@ import { buildPlot, plotAir } from './ch5_garden.js';
 import { buildGate } from './ch1_gate.js';
 import { buildHalt } from './ch3_halt.js';
 import { buildGlimmer } from './ch4_glim.js';
-import { buildAbbey, abbeyAir } from './dest_abbey.js';
+import { buildHoard, hoardAir } from './ch5_hoard.js';
 import { buildWards } from './ch1_wards.js';
 import { buildBough, boughAir } from './ch2_bough.js';
 import { buildBrew } from './ch3_brew.js';
@@ -68,8 +68,9 @@ export const DEST_DEFS = [
   // (NOTES 492) the way of the light: blue where the day comes down, rose where the crystal grows, deep blue in the geode (rules_glim.js)
   { key: 'caves', horde: 1.25, region: 3, boss: 'The Great Rootworm', name: 'Glimmer Caves', hx: 4900, hy: 14300, H: 3600, flip: 1, bed: 'S_AmbGlim', build: buildGlimmer,
     air: { own: true, sky: 0x9fd0e8, fog: 0x3a5c74, fogStart: 3600, fogDensity: 0.00004, fogMax: 0.68, sun: [-0.4, -0.42, 0.82], lit: [1.08, 1.08, 1.0, 1.04], shadow: [0.44, 0.54, 0.68, 0.88], sprite: [0.96, 1.0, 1.04], shade: [0.16, 0.26, 0.4, 0.3, 1.26] } },
-  { key: 'abbey', region: 4, name: 'The Withered Abbey', hx: 5400, hy: 5800, H: 2800, flip: 1, bed: 'S_AmbWind', build: buildAbbey, ambient: abbeyAir,
-    air: { sky: 0x8e8678, fog: 0x8a8276, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.48, -0.36, 0.44], lit: [0.98, 0.9, 0.8, 0.98], shadow: [0.47, 0.45, 0.5, 0.82], sprite: [0.98, 0.94, 0.88] } },
+  // (NOTES 507) hills of coins in the evening sun, and a dead dragon lying round them (rules_hoard.js)
+  { key: 'abbey', horde: 1, region: 4, strain: 5, name: 'The Dragon’s Hoard', hx: 5600, hy: 11300, H: 11000, flip: 1, bed: 'S_AmbHoard', build: buildHoard, ambient: hoardAir, boss: 'The Gilded King',
+    air: { own: true, creep: 0, sky: 0x4f94c4, fog: 0xf3d3a0, fogStart: 5200, fogDensity: 0.000034, fogMax: 0.62, sun: [0.60, -0.56, 0.56], lit: [1.24, 1.06, 0.80, 1.04], shadow: [0.44, 0.42, 0.60, 0.88], sprite: [1.06, 0.98, 0.86], shade: [0.20, 0.24, 0.36, 0.3, 1.2] } },
   { key: 'wards', horde: 1.25, region: 0, name: 'The Lower Wards', hx: 4600, hy: 9900, H: 4800, flip: 1, bed: 'S_AmbWind', build: buildWards,
     air: { sky: 0x9a6a72, fog: 0xf0a468, fogStart: 3000, fogDensity: 0.00005, fogMax: 0.7, sun: [-0.8, -0.3, 0.26], lit: [1.14, 0.86, 0.66, 1.04], shadow: [0.4, 0.38, 0.6, 0.86], sprite: [1.02, 0.88, 0.84] } },
   // the house is dark until its lights are lit: `own`, its air as it stands, without the region's colour over it (rules_ch1.js brings the light)
