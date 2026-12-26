@@ -13,6 +13,7 @@ import { V, R } from './mapkit.js';
 import { PRIM, shapeId } from './world.js';
 import { toonMaterial } from './render.js';
 import { shape, shapeF, wob } from './propkit.js';
+import { COOP } from './data.js';
 
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TAU = Math.PI * 2, D2R = Math.PI / 180, rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -75,7 +76,7 @@ export class LevelRule {
 
   // ---- creatures, out of the horde. at: a world point. each(E): what to do with each as it comes. rate: a second
   // n is what a full cap would bring; it scales with how many the level lets out at once, and with the party
-  size(n) { const g = this.g; return Math.max(4, Math.round(n * clamp(0.55 + (g.round || 1) * 0.045, 0.55, 1.4) * (this.D.nightmare ? 1.6 : 1) * (1 + 0.4 * (this.D.more || 0)))); }
+  size(n) { const g = this.g; return Math.max(4, Math.round(n * clamp(0.55 + (g.round || 1) * 0.045, 0.55, 1.4) * (this.D.nightmare ? 1.6 : 1) * (1 + COOP * (this.D.more || 0)))); }
   // for what comes by itself (rafts, coaches, the bog): smaller while the party is hurt, so it never buries someone who is already losing
   auto(n) { return Math.max(3, Math.round(this.size(n) * (this.D.nightmare ? 1 : 0.35 + 0.65 * (this.g.press ?? 0.5)))); }
   burst(n, at, { r0 = 40, r1 = 260, rate = 14, emerge = 0.45, fling = 0, each = null, where = null, delay = 0 } = {}) {

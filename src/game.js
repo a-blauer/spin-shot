@@ -9,7 +9,7 @@ import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { asksOf } from './levels.js';
 import { Meta, CP_PER_LV } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE, gunMl, RARITY_HEX } from './data.js';
+import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE, gunMl, RARITY_HEX, COOP } from './data.js';
 import { CLASSES } from './classes.js';
 import { Physics } from './physics.js';
 import { Guard } from './guard.js';
@@ -492,7 +492,7 @@ export class Game {
   get outMax() { const R = this.descent && this.descent.rule; return R && R.outMax ? Math.min(this.toSpawn, R.outMax()) : this.toSpawn; }
   remaining() { if (this.net.role === 'client') return this.net.netRem; return Math.max(0, this.toSpawn - this.spawned) + this.aliveCount() + (this.bossRound && !this.bossSpawned ? 1 : 0); }
   // how many may be out at once
-  capNow() { const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0; return Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + 0.5 * this.descent.more : 1))); }
+  capNow() { const infL = this.descent && INFECTION && this.player.inf ? this.player.inf.lv : 0; return Math.min(320, Math.round((this.descent && HORDE ? hordeAlive(this.round) : maxAlive(this.round)) * (1 + INF_ALIVE * infL) * (this.descent ? this.descent.capK() : 1) * (this.descent && this.descent.more ? 1 + COOP * this.descent.more : 1))); }
   // (NOTES 393) one of a swarm surge: an ordinary creature with 30% of the health, quicker, out at once and on top of the horde's count
   spawnWeak() {
     let type = this.pickEnemyType(); for (let k = 0; k < 6 && ['Flyer', 'Brute', 'Gilded'].includes(DATA.enemies[type].ai); k++) type = this.pickEnemyType();
@@ -556,7 +556,7 @@ export class Game {
     const open = this.round < 12 ? 1 : 0.5 + 0.5 * Math.min(1, this.roundT / 50);   // the late levels' crowd comes on over the first fifty seconds
     const full = D.nightmare ? cap : Math.round(open * Math.min(cap, Math.max(cap * Math.min(0.9, (0.28 + 0.2 * this.press) * (D.rule ? D.rule.crowdK() : 1)), this.killK * 9 * (0.6 + 0.4 * this.press))));
     const gap = Math.min(full - alive, this.outMax - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
-    const lvK = this.round >= 2 ? levelK(this.round) : 0.6, nm = D.nightmare ? 2 : 1, more = 1 + 0.6 * (D.more || 0);
+    const lvK = this.round >= 2 ? levelK(this.round) : 0.6, nm = D.nightmare ? 2 : 1, more = 1 + COOP * (D.more || 0);
     this.fillN = Math.min(8, (this.fillN || 0) + dt * (1.4 * lvK * nm * more + 0.5 * gap) * (D.rule ? D.rule.fillK() : 1) * Math.min(1, 0.25 + this.roundT / 12));   // it builds over the first ten seconds
     for (let k = 0; k < 2 && this.fillN >= 1 && this.spawned < this.outMax; k++) { const n0 = this.spawned; this.spawnOne(); this.fillN -= Math.max(1, this.spawned - n0); }
   }
@@ -580,7 +580,7 @@ export class Game {
     this.toSpawn = zombieCount(this.round);
     this.bossRound = this.round % 3 === 0;   // a boss every third round, round and round the map's list; the last boss waits in its own room until you open the way
     if (this.bossRound) this.toSpawn = Math.max(6, Math.floor(this.toSpawn * 6 / 10));
-    if (this.net.role === 'host') { this.toSpawn = Math.round(this.toSpawn * (1 + 0.6 * this.net.ghosts.size)); if (this.player.dead) this.player.revive(); }
+    if (this.net.role === 'host') { this.toSpawn = Math.round(this.toSpawn * (1 + COOP * this.net.ghosts.size)); if (this.player.dead) this.player.revive(); }
     this.spawned = 0; this.killed = 0; this.bossSpawned = false; this.boss = null; this.powerupsThisRound = 0; this.tonicsThisRound = 0; this.grenadesThisRound = 0; this.ammoThisRound = 0; this.spawnTimer = 1.5; this.roundT = 0; this.midChest = false;
     if (FEAT.buffChests && this.round >= 2) { this.dropChest(); if (this.round % 4 === 0) this.dropChest(); }   // two a round and a third every fourth: half as many again as before
     this.phase = 'Round';

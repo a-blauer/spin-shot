@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { bakeStatic } from './bake.js';
 import { buildPortal, tickPortal, W as PW, SPRING as PSPRING, PORTAL_Y } from './portal.js';
-import { DATA, AFFIX, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT, HEAVY, levelK } from './data.js';
+import { DATA, AFFIX, lin, randInt, zombieCount, maxAlive, difficulty, mutators, mutBoon, DIFFS, HORDE, hordeK, INFECTION, FEAT, HEAVY, levelK, COOP } from './data.js';
 import { machine, ASC } from './deeds.js';
 import { sigOf } from './signatures.js';
 import { V, R } from './mapkit.js';
@@ -53,7 +53,7 @@ const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the las
 // how deep a stretch of a room is, in the old rooms' terms (room 1 is 1-3, room 5 is 13-15), and how many it holds
 export const depthOf = (room, stage) => (room - 1) * STAGES + 1 + stage;
 const LEVEL_HORDE = 585;   // (NOTES 272) a level's horde at level 2's power (what it was), before levelK and co-op
-const hordeOf = (depth, more) => Math.round((24 + depth * 4.5) * (HORDE ? hordeK(depth) : 1) * (1 + 0.6 * more));   // the horde scaling: data.js
+const hordeOf = (depth, more) => Math.round((24 + depth * 4.5) * (HORDE ? hordeK(depth) : 1) * (1 + COOP * more));   // the horde scaling: data.js
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const C = (h) => new THREE.Color(h);
 // what the chest at the end of a room is made of: better the deeper you are
@@ -164,7 +164,7 @@ export class Descent {
     g.round = this.depth; g.phase = 'Round';
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
-    if (LEVELS && !raidR && this.depth >= 2) g.toSpawn = Math.round(LEVEL_HORDE * levelK(this.depth) * (1 + 0.6 * n));   // (NOTES 272) the same length every level: more enemies, let out faster (game.tickRound), not a longer fight
+    if (LEVELS && !raidR && this.depth >= 2) g.toSpawn = Math.round(LEVEL_HORDE * levelK(this.depth) * (1 + COOP * n));   // (NOTES 272) the same length every level: more enemies, let out faster (game.tickRound), not a longer fight
     { const Q = this.A() && this.A().dest; this.hk = LEVELS && !raidR && Q && Q.horde ? Q.horde : 1; g.toSpawn = Math.round(g.toSpawn * this.hk); }   // (NOTES 462) the long maps hold a quarter more, and what each is worth comes down by as much
     if (LEVELS && !raidR && this.level && this.level.n === 1) g.toSpawn = Math.ceil(g.toSpawn * 0.65);   // the first level is shorter (NOTES 141; half of it until the road was longer than the farm, NOTES 450)
     if (LEVELS && !raidR) this.stageN = g.toSpawn;
@@ -355,7 +355,7 @@ export class Descent {
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
   capK() { return (LEVELS ? 1 + 0.8 * Math.min(1, this.g.spawned / Math.max(1, this.g.toSpawn)) : 1) * (this.nightmare ? 2 : 1) * (this.rule ? this.rule.capK() : 1) * (this.ls ? 1 + 0.08 * Math.min(25, this.ls.min) : 1); }   // (NOTES 353, 359) the Last Stand: 8% thicker each step, up to three times (the game's own ceiling of 320 at once still holds)   // the Nightmare: twice as many at once   // a level: more at once as it goes on, smoothly
-  allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1) * (1 + 0.12 * (this.more || 0)); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }   // co-op (NOTES 151): 60% more enemies a teammate, let out over only 12% longer, with room for half again as many at once and a spawn timer to match
+  allowed(span) { const sp = (LEVELS ? span * LEVEL_STRETCHES : span) / (this.nightmare ? 2 : 1) * (1 + 0.2 * COOP * (this.more || 0)); return this.stageBase + Math.ceil(this.stageN * Math.min(1, 0.04 + 0.96 * this.stageT / sp)); }   // co-op (NOTES 151, 502): COOP more enemies a teammate, let out over a fifth of that longer, with as much more room and a spawn timer to match
   next() { if (this.host && (this.cleared || this.endless) && this.room < ROOMS) { if (LEVELS) { this.done = true; this.seq++; this.reward(); this.g.levelComplete(); return; } this.enter(this.room + 1); } }   // a level: the way on is the way home
   // the way on opens when everyone still standing has put a hand to it
   need() { const g = this.g; return (g.player.dead ? [] : ['host']).concat([...g.net.ghosts.entries()].filter(([, G]) => !G.dead).map(([k]) => k)); }

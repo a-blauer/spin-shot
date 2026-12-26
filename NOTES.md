@@ -4353,3 +4353,6 @@ Files: `ch4_glim.js` + `props_glim.js` (the place), `rules_glim.js` (what happen
 
 ## 500. The Gunner's description (2026-12-25)
 The user: "the description for the gunner class when making a gnome isnt accurate". It said "Two guns and four support spells": every class carries two guns, and none of his four spells is a support spell. Now: "Bonus damage on every shot, a turret, and a gun in each hand." (classes.js `blurb`: also in the lobby and when a class opens). The other six read again: they are right.
+
+## 502. Co-op: 30% more enemies a player, not 60% (2026-12-25 23:38)
+The user: "reduce it to 30% more per player joined instead of 60%". One number now, `COOP` in data.js (0.3), for the whole horde (descent.js, was 0.6), how many are out at once (game.js capNow, was 0.5), how fast they come (tickRound, was 0.6) and the bursts of a rule (rules.js size, was 0.4). Boss health is as it was: 100% more a player. Glimmer Caves: 2,429 alone, 3,157 with two, 3,886 with three.
