@@ -12,7 +12,7 @@ export const CLASSES = [
   // The Gunner (NOTES 115): the class every player starts as. No F ability: four spells on 1 to 4 instead, opened as the
   // class levels (spells.js CLASS_SPELLS), and a passive: every 2 spell power adds 1 damage to every shot.
   { id: 'gunner', name: 'Gunner', passive: 'Every shot deals 15 bonus damage (split between a shotgun\'s pellets), and spell damage raises it.', ability: '', short: '', cd: 0, hex: '#ffcd5a',
-    blurb: 'Two guns and four support spells. Every shot gets bonus damage, and spell damage raises it.',
+    blurb: 'Bonus damage on every shot, a turret, and a gun in each hand.',
     kit: ['Spells on 1 to 4: Unload, Sentry, Imbue, Dual Wield (they open at class levels 1, 3, 5 and 8)', 'Hold Q - Concussive Blast: knocks enemies back', 'Grenades: Firebombs', 'Passive: every shot deals bonus damage, and spell damage raises it', 'Two guns. The Training Yard teaches other ways for every ability'],
     stats: [] },
   // The Mage (NOTES 154): the second class, open once level 5 is cleared. Guns like everyone, and four spells of its own on
