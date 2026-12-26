@@ -4,7 +4,7 @@
 // far as it can get, and slides back.
 //
 // It is one sculpted, boned model (tools/blender/beh_pike.py, rigged.js); its body follows its head down its own track, as the
-// Leviathan's does (bell.js). The host steers it and says when it goes; every machine plays the same rush by the same clock, and sees to
+// Leviathan's does (leviathan.js). The host steers it and says when it goes; every machine plays the same rush by the same clock, and sees to
 // its own player. The creatures it takes are taken by the host. Ru, the level's rule, gives it: top(x, z) the top of the water or the
 // land, splash, spray, gulp, pool, loud, bite, dmg, each, smash.
 import * as THREE from 'three';

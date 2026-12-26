@@ -7,6 +7,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), R = { k: 0, x: 0, jump: 
 
 // how far inside a mark a place is, (dx, dz) from its middle, and which way the nearest way out lies (O). Less than nothing: outside
 function inside(m, dx, dz) {
+  if (m.kind === 3) { const p = m.G.position; O.x = O.z = 0; return m.test(p.x + dx, p.z + dz) ? 60 : -99; }   // (NOTES 505) one that stops at whatever stands in its way
   const c = Math.cos(m.yaw), s = Math.sin(m.yaw), u = dx * c + dz * s, v = dz * c - dx * s;
   if (m.kind === 1) { const a = m.r - Math.abs(u), b = m.w - Math.abs(v); if (b < a) { O.d = b; O.x = -s * Math.sign(v || 1); O.z = c * Math.sign(v || 1); } else { O.d = a; O.x = c * Math.sign(u || 1); O.z = s * Math.sign(u || 1); } return O.d; }
   const q = Math.hypot(u, v) || 1; O.d = m.r - q; O.x = dx / q; O.z = dz / q;
@@ -32,10 +33,10 @@ export function underfoot(g) {
 // land on and that nothing burns, not through a wall. The way it said last, and the way you are running already, count as a little shorter, so that it
 // keeps to one. x, z: which way. left, f: as above. jump: stay, and jump. null: you stand well where you are, or there is no way out of it
 const SP = [], W = { x: 0, z: 0, f: 0, left: 0, jump: false }, was = { t: -9, x: 0, z: 0, ok: false }, PAD = 36, FAR = 2000, GO = 45, TAU = Math.PI * 2; let sn = 0;
-const lay = (k, x, z, r, w, r0, half, yaw) => { const q = SP[sn] || (SP[sn] = {}); sn++; q.k = k; q.x = x; q.z = z; q.r = r; q.w = w; q.r0 = r0; q.half = half; q.c = Math.cos(yaw); q.s = Math.sin(yaw); };
+const lay = (k, x, z, r, w, r0, half, yaw, m = null) => { const q = SP[sn] || (SP[sn] = {}); sn++; q.k = k; q.m = m; q.x = x; q.z = z; q.r = r; q.w = w; q.r0 = r0; q.half = half; q.c = Math.cos(yaw); q.s = Math.sin(yaw); };
 const covered = (x, z) => {
   for (let i = 0; i < sn; i++) {
-    const q = SP[i], dx = x - q.x, dz = z - q.z; if (q.k === 1) { if (Math.abs(dx * q.c + dz * q.s) < q.r + PAD && Math.abs(dz * q.c - dx * q.s) < q.w + PAD) return true; continue; }
+    const q = SP[i], dx = x - q.x, dz = z - q.z; if (q.k === 3) { if (q.m.test(x, z)) return true; continue; } if (q.k === 1) { if (Math.abs(dx * q.c + dz * q.s) < q.r + PAD && Math.abs(dz * q.c - dx * q.s) < q.w + PAD) return true; continue; }
     const d2 = dx * dx + dz * dz; if (d2 > (q.r + PAD) ** 2 || (q.r0 > PAD && d2 < (q.r0 - PAD) ** 2)) continue;
     if (q.k === 2 && Math.abs(Math.atan2(dz * q.c - dx * q.s, dx * q.c + dz * q.s)) > q.half + PAD / Math.max(60, Math.sqrt(d2))) continue; return true;
   } return false;
@@ -45,7 +46,7 @@ export function wayOut(g, D) {
   if (!D && !g.hazards.list.some((H) => H.kind === 'Fire' && !H.done && Math.hypot(px - H.pos.x, pz - H.pos.z) < H.radius && Math.abs(feet - H.pos.y) < 60)) { was.ok = false; return null; }
   W.f = D ? D.f : 1; W.left = D ? D.left : 0; W.jump = !!D && D.jump; if (W.jump) { was.ok = false; return W; }
   if (!was.ok || g.time - was.t > 0.12 || g.time < was.t) {
-    sn = 0; for (const m of LIVE) { if (m.jump) continue; const p = m.G.position, up = feet - p.y; if (up > 420 || up < -260 || (m.age >= m.life && !(m.tail > 0.7 && m.age < m.life + m.tail - 0.2))) continue; lay(m.kind, p.x, p.z, m.r, m.w, m.r0, m.half, m.yaw); }
+    sn = 0; for (const m of LIVE) { if (m.jump) continue; const p = m.G.position, up = feet - p.y; if (up > 420 || up < -260 || (m.age >= m.life && !(m.tail > 0.7 && m.age < m.life + m.tail - 0.2))) continue; lay(m.kind, p.x, p.z, m.r, m.w, m.r0, m.half, m.yaw, m); }
     for (const H of g.hazards.list) if (!H.done && (H.kind === 'Marker' ? H.age < H.delay && P.pos.y < H.pos.y + 400 && P.pos.y > H.pos.y - 200 : H.kind === 'Fire' && Math.abs(feet - H.pos.y) < 120)) lay(0, H.pos.x, H.pos.z, H.radius, 0, 0, 0, 0);
     const v = Math.hypot(P.vel.x, P.vel.z), N = g.navBlock && g.navW, open = (x, z) => !N || g.navFree(Math.floor((x - g.navOX) / g.navCell), Math.floor((z - g.navOY) / g.navCell)); let best = 1e9, bx = 0, bz = 0;
     for (let wall = 1; wall >= 0 && best > 1e8; wall--) for (let i = 0; i < 32; i++) {

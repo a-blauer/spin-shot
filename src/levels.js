@@ -33,7 +33,7 @@ export const LEVEL_LINE = {
   web: 'The old roundhouse at the end of the line, at sunrise. Six engines are asleep in it, and the one from the Cinderworks came here in the night.',
   root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
   crown: 'The top of the great oak, under the moon. Half of it is in flower and half is dead, and in the middle stands a tree that was not there before.',
-  cistern: 'The flooded cistern under the Hold. A bronze bell hangs over the drain, and something long is swimming around it.',
+  cistern: 'The flooded hall at the bottom of the well. The old kings kept a pet in it, and rang a bell at dinner time. It is blind, and nobody has fed it for a very long time.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 // (NOTES 263) the questions each stretch of the valley asks: a chance that a spawn is a swarm of small quick ones (pierce,

@@ -19,10 +19,10 @@ import { rollPart } from './cores.js';
 import { Meta, UNLOCK_NAMES, CLASS_AT, STATUES } from './meta.js';
 import { Raid } from './raid.js';
 import { HiveMind } from './hivemind.js';
-import { Bell } from './bell.js';
+import { Leviathan } from './leviathan.js';
 import { GraftSisters } from './graftsisters.js';
 import { Keepbreaker } from './keepbreaker.js';
-const FIGHTS = { keep: Keepbreaker, mold: Raid, hive: HiveMind, bell: Bell, sisters: GraftSisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
+const FIGHTS = { keep: Keepbreaker, mold: Raid, hive: HiveMind, levi: Leviathan, sisters: GraftSisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';

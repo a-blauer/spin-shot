@@ -1,6 +1,6 @@
 # Level 20, The Drowned Cistern, and the Leviathan (plan, 2026-12-26)
-Chapter 4's fifth level: a Behemoth. Everything from scratch: `ch4_cistern.js` + `props_cistern.js` (the place), `cisternworks.js` (what moves in it), `olm.js` (its body), `leviathan.js` (the fight),
-`tools/blender/beh_olm.py`, `tools/sfx/sounds_o.py`. Out go `bell.js`, `buildCistern` in dest_behemoth.js, `beh_bell.json`.
+Chapter 4's fifth level: a Behemoth. Everything from scratch: `ch4_cistern.js` + `props_cistern.js` (the place), `cisternworks.js` (what moves in it), `levi.js`, `levi_rig.js` (its body), `leviathan.js` (the fight),
+`tools/blender/beh_levi.py`, `tools/sfx/sounds_o.py`. Out go `bell.js`, `buildCistern` in dest_behemoth.js, `beh_bell.json`.
 
 ## The story
 The water out of the First King's well runs down here. The old kings kept a blind white salamander in their cistern. It ate what fell in and kept the water clean, and when it was to be fed the gnomes rang a bell.
@@ -36,7 +36,7 @@ Above
 The bells (the player's)
 - **Shoot one**: it breaks off, goes there, and bites the bell; the stone at the other end of the chain comes down on its head. Then it is deaf for a while (the bells are dull), and the bell is wound up again.
 From one third: **it tears down the great bell** and has it by the chain in its mouth
-- **slam**: down on you, three or four times. **whirl**: round its head: stand close in or far out. **bowl**: along the floor to the wall, and back again on its chain.
+- **slam**: down on you, three or four times. **whirl**: as one throws the hammer, low before it and up over its own back: get out of the half circle. **bowl**: along the floor to the wall, and back again on its chain.
 
 Two thirds: the vault over the nave comes down, daylight. One third: the great bell.
 **Its end**: it throws up its head, and the great bell goes down its throat. It rings in there. It hiccups. It falls against the sluice gate, the gate gives, and the water goes out into a grey morning with spores in it: The Rot (chapter 5).

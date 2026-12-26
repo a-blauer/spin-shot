@@ -364,8 +364,8 @@ export class Game {
     return this.rayCyl(o, d, maxT, E.pos.x, E.pos.z, r, y0, y1);
   }
   // a shot or a blast at the level's own things (rules.js) and a map's targets (quest.js)
-  shotAt(from, dir, maxT, dmg = 0) { this.quest.shot(from, dir, maxT); const R = this.descent && this.descent.rule; if (R) R.shot(from, dir, maxT, dmg); }
-  blastAt(at, r) { this.quest.blast(at, r); const R = this.descent && this.descent.rule; if (R) R.blast(at, r); }
+  shotAt(from, dir, maxT, dmg = 0) { this.quest.shot(from, dir, maxT); const R = this.descent && this.descent.rule, F = this.descent && this.descent.raid; if (R) R.shot(from, dir, maxT, dmg); if (F && F.shot) F.shot(from, dir, maxT); }   // (NOTES 505) a Behemoth's hall can have things of its own to shoot
+  blastAt(at, r) { this.quest.blast(at, r); const R = this.descent && this.descent.rule, F = this.descent && this.descent.raid; if (R) R.blast(at, r); if (F && F.blast) F.blast(at, r); }
   rayCyl(o, d, maxT, cx, cz, r, y0, y1) {
     const ox = o.x - cx, oz = o.z - cz;
     let best = null;
@@ -1103,7 +1103,7 @@ export class Game {
     Lights.update(this.world, cam);   // the eight lights that matter to this view (NOTES 198)
     { // how far the Blight has crept over this room, and in which strain's colours (NOTES 200): none in the village, more the deeper the room
       const D = this.descent, inV = !!(this.villageRT && this.villageRT.on), S = UNI.surf.value; let z = 0;
-      if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); if (R0 && R0.strain !== undefined && this.creepStrain !== R0.strain) { this.creepStrain = R0.strain; const [cap, flesh, glow] = strainRGB(R0.strain); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
+      if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = D.level && AIR.creep !== null ? AIR.creep : Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); if (R0 && R0.strain !== undefined && this.creepStrain !== R0.strain) { this.creepStrain = R0.strain; const [cap, flesh, glow] = strainRGB(R0.strain); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
       S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
       // (NOTES 378) shade is a colour, and each region has its own: the Vale plum, the Wildwood deep green, the Works oxblood, Under the Hill indigo, the Rot bruise; the village violet
       { const own = !inV && D && D.level && ((D.rule && D.rule.shade) || AIR.shade); if (own && !own.c) own.c = shade(own); const q = own ? own.c : inV ? VSHADE : !D || !D.level ? SHADES[5] : D.level.behemoth ? BSHADES[D.level.behemoth] || SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }

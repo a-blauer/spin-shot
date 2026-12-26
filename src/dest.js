@@ -34,7 +34,8 @@ import { buildRound, roundAir } from './ch3_round.js';
 import { buildTomb } from './ch4_tomb.js';
 import { buildRoot, rootAir } from './dest_root.js';
 import { buildCourt } from './ch1_court.js';
-import { buildPit, buildCistern } from './dest_behemoth.js';
+import { buildPit } from './dest_behemoth.js';
+import { buildCistern, cisternAir } from './ch4_cistern.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -104,8 +105,9 @@ export const DEST_DEFS = [
     air: { own: true, sky: 0xc79cc4, fog: 0xffc298, fogStart: 5200, fogDensity: 0.000045, fogMax: 0.86, sun: [0.76, 0.2, 0.58], lit: [1.24, 0.98, 0.77, 1.04], shadow: [0.47, 0.42, 0.62, 0.87], sprite: [1.04, 0.98, 0.92] } },
   { key: 'crown', behemoth: 'sisters', foe: 'The Graft Sisters', after: 8, region: 1, name: 'The Moonlit Crown', hx: 4600, hy: 4600, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildCrown, ambient: crownAir,
     air: { own: true, sky: 0x101e42, fog: 0x3e6088, fogStart: 4200, fogDensity: 0.00006, fogMax: 0.8, sun: [0.44, 0.6, 0.67], lit: [1.06, 1.02, 1.04, 1.06], shadow: [0.46, 0.42, 0.52, 0.88], sprite: [0.96, 0.97, 1.04] } },
-  { key: 'cistern', behemoth: 'bell', foe: 'The Leviathan', after: 16, region: 3, name: 'The Drowned Cistern', hx: 4700, hy: 4700, H: 4200, flip: 1, bed: 'S_AmbWater', build: buildCistern,
-    air: { sky: 0x060c0b, fog: 0x17332d, fogStart: 3000, fogDensity: 0.0001, fogMax: 0.82, sun: [0.42, 0.4, 0.81], lit: [1.1, 1.24, 1.2, 1.06], shadow: [0.42, 0.5, 0.54, 0.84], sprite: [0.94, 1.0, 0.98] } },
+  // (NOTES 505) the hall under the Well of the First King: dark, wet, and lit by what lives on the vault
+  { key: 'cistern', behemoth: 'levi', foe: 'The Leviathan', after: 16, region: 3, name: 'The Drowned Cistern', hx: 6100, hy: 7700, H: 4600, flip: 1, bed: 'S_AmbCist', build: buildCistern, ambient: cisternAir,
+    air: { own: true, creep: 0.3, sky: 0x07141a, fog: 0x123a40, fogStart: 5200, fogDensity: 0.00005, fogMax: 0.74, sun: [0.30, 0.86, 0.42], lit: [0.90, 1.04, 1.08, 1.05], shadow: [0.31, 0.43, 0.53, 0.88], sprite: [0.9, 1.0, 1.0] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }
@@ -122,10 +124,11 @@ export function destBounds() {
 // Under the Hill indigo with amber lamps, the Rot mauve. [sky, how far; far air, how far; light; how far]
 const HUES = [[0x5a94dc, 0.35, 0xf0d089, 0.4, [1.1, 0.99, 0.82], 0.5], [0x6cb4d2, 0.4, 0x9cd6b4, 0.5, [1.0, 1.05, 0.84], 0.6], [0x74a4d8, 0.35, 0xf0ae7c, 0.5, [1.12, 0.96, 0.8], 0.6], [0x0c0c22, 0.6, 0x2c2a6a, 0.7, [1.14, 0.96, 0.84], 0.7], [0x8a70a4, 0.6, 0xa884ac, 0.6, [1.12, 0.95, 0.92], 0.7]];
 // (NOTES 490) and the colour its shade leans to, if it has one of its own: [r, g, b, how far, how strong colours are] (game.js)
-export const AIR = { shade: null };
+// creep: how far the Blight's stain has got into its stone, 0 to 0.6, if not as far as the level is deep
+export const AIR = { shade: null, creep: null };
 // the air of a destination, for maps.js's palette
 export function destAir(P, key, sun) {
-  const D = DEST_DEFS.find((d) => d.key === key); if (!D) { AIR.shade = null; return false; } const A = D.air; AIR.shade = A.shade || null;
+  const D = DEST_DEFS.find((d) => d.key === key); if (!D) { AIR.shade = AIR.creep = null; return false; } const A = D.air; AIR.shade = A.shade || null; AIR.creep = A.creep ?? null;
   P.sky = C(A.sky); P.fog = C(A.fog); P.fogStart = A.fogStart; P.fogDensity = A.fogDensity; P.fogMax = A.fogMax; P.sun = sun(...A.sun);
   P.lit.set(...A.lit); P.shadow.set(...A.shadow); P.sprite.setRGB(...A.sprite); P.dusk = A.dusk || 0;
   const H = D.behemoth || A.own ? null : HUES[D.region]; if (H) { P.sky.lerp(C(H[0]), H[1]); P.fog.lerp(C(H[2]), H[3]); P.lit.x += (H[4][0] - P.lit.x) * H[5]; P.lit.y += (H[4][1] - P.lit.y) * H[5]; P.lit.z += (H[4][2] - P.lit.z) * H[5]; }

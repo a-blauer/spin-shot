@@ -14,6 +14,8 @@ PACKS = {
     'hive': 'BoilerFall BrainGrow Brakes DeadHorn DeckTurn Grind IronStep MindRoar NerveHit NerveUp RodsUp SignalArm Tramp WheelRun',
     'tomb': 'BoneTap BoneFall CrownTake CrownFall CrownOn CrownOff CrownUse ThornUp StormHit SwordGo SwordHit SwordLift Censer CenserGo GraveOpen LidOff CoffinKick CoffinBreak MoleDig MoleUp MoleRoar MoleStep MoleFall '
             'SpadeHit SackSwing LampLash Drain SwordOut KingWake',
+    'cist': 'LevHiss LevSnap LevSlap LevStep LevCling LevTail LevCrack LevSlide LevGulp LevJet LevSong SongHit LevRoar LevDrop BellSmall BellDull BellBig BellSwing BellDrag BellIn '
+            'ChainRun ChainLink HatBonk PillarCrack PillarFall VaultFall BrickFall GateGroan GateBreak WaterOut',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
 for i, (k, L) in enumerate(PACKS.items()):
