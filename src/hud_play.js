@@ -308,17 +308,15 @@ export const PLAY = {
     const g = this.g, soft = (w, h, col, a) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, h); gr.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); gr.addColorStop(0.35, `rgba(${col},${(a * 0.62).toFixed(3)})`); gr.addColorStop(0.7, `rgba(${col},${(a * 0.2).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`); g.save(); g.translate(W * (0.5 + 0.17 * q.x), H); g.scale(w / h, 1); g.fillStyle = gr; g.fillRect(-h, -h, h * 2, h); g.restore(); };
     soft(W * 0.6, H * (0.19 + 0.06 * q.a), q.col, 0.85 * q.a); soft(W * 0.5, H * 0.035, q.lip, 0.95 * q.a);
   },
-  // (NOTES 484) in a boss fight: which way to run to be out of what is about to land on you, since you are looking up at him and not at the floor. An
-  // arrow round the sight, lying as on the ground, so up is straight ahead; it fills from its tail as the blow comes. Yellow, under the sight: jump
+  // (NOTES 484, 494) in a boss fight: which way to run to be out of what is about to land on you, since you are looking up at him and not at the floor. A
+  // small tick by the sight, lying as on the ground, so up is straight ahead; it goes from pale to orange as the blow comes. Two of them, under the sight: jump
   drawWay(game, P, W, H, S, dt) {
     const V = P.menu || game.victory ? null : wayOut(game, this.dgOn), q = this.wy || (this.wy = { a: 0, th: 0, f: 0, left: 1, jump: false }), g = this.g, c = Math.cos(P.yaw), s = Math.sin(P.yaw);
     if (V) { const th = V.jump ? 0 : Math.atan2(V.x * c - V.z * s, -V.x * s - V.z * c); if (q.a < 0.08 || q.jump !== V.jump) q.th = th; else q.th += Math.atan2(Math.sin(th - q.th), Math.cos(th - q.th)) * Math.min(1, dt * 16); q.jump = V.jump; q.f = V.f; q.left = V.left; }
     q.a += ((V ? 1 : 0) - q.a) * Math.min(1, dt * (V ? 20 : 14)); if (q.a < 0.03) return;
-    const now = q.left < 0.35, pop = (0.8 + 0.2 * q.a) * (now ? 1.1 + 0.07 * Math.sin(this.time * 34) : 1), A = [[0, -40], [37, 2], [17, 2], [17, 35], [-17, 35], [-17, 2], [-37, 2]], Q = [[0, -17], [34, 9], [34, 27], [0, 1], [-34, 27], [-34, 9]];
-    const path = (L, dy) => { g.beginPath(); L.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y + dy)); g.closePath(); }, one = (L, y0, y1, dy, f, cold, hot) => { g.lineJoin = 'round'; path(L, dy + 7); g.fillStyle = g.strokeStyle = 'rgba(30,18,8,0.85)'; g.lineWidth = 11; g.stroke(); g.fill(); path(L, dy); g.lineWidth = 8; g.strokeStyle = '#2a1a0c'; g.stroke(); g.fillStyle = cold; g.fill(); if (f > 0) { g.save(); path(L, dy); g.clip(); g.fillStyle = hot; g.fillRect(-50, dy + y1 - (y1 - y0) * f, 100, (y1 - y0) * f + 1); g.restore(); } };
-    g.save(); g.globalAlpha = Math.min(1, q.a * 1.1) * 0.94; g.translate(W / 2, H / 2); g.scale(S * pop, S * pop);
-    if (q.jump) { const up = now ? -8 * Math.abs(Math.sin(this.time * 17)) : 0; for (const [i, y] of [[0, 112], [1, 78]]) one(Q, -17, 27, y + up, clamp(q.f * 2 - i, 0, 1), '#fff3cf', now ? '#ffe45c' : '#f7b71d'); }
-    else { g.scale(1, 0.74); g.rotate(q.th); one(A, -40, 35, -112, clamp(q.f, 0.06, 1), '#fff3dc', now ? '#ff3a1c' : '#ff7a2a'); }
+    const k = clamp(q.f, 0, 1), now = q.left < 0.35, mixn = (a, b) => Math.round(a + (b - a) * k * k), col = now ? '255,120,44' : `${mixn(255, 255)},${mixn(244, 176)},${mixn(222, 92)}`, tick = (y, w, h, a) => { const T = () => { g.beginPath(); g.moveTo(-w, y + h); g.lineTo(0, y); g.lineTo(w, y + h); }; T(); g.lineWidth = 9; g.strokeStyle = `rgba(24,14,6,${(0.45 * a).toFixed(3)})`; g.stroke(); T(); g.lineWidth = 4.8; g.strokeStyle = `rgba(${col},${a.toFixed(3)})`; g.stroke(); };
+    g.save(); g.globalAlpha = Math.min(1, q.a * 1.1) * (now ? 0.95 : 0.7 + 0.2 * k); g.translate(W / 2, H / 2); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
+    if (q.jump) { tick(62, 16, 10, 1); tick(76, 16, 10, 0.6); } else { g.scale(1, 0.8); g.rotate(q.th); tick(-86, 20, 14, 1); }
     g.restore();
   },
 };

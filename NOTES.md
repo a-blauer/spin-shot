@@ -4283,3 +4283,8 @@ Levels 1 to 15 looked through for what else looks like playdough (the list, wors
 - **Roots built in code: `G.tube(..., { hew: { tw, un, k } })`** (propkit.js): flat sides with an edge between them instead of a hose. Used in `greatRoot` (every root wall, arch, door and road root of chapter 1), the Keep's arm and hand, the root knots of the Wards, the Crown's boughs, ring, seam and cord, the Humming Oak's ledge, the roots over the stag's feet and up the trunk. A shape without `hew` comes out exactly as before.
 - **Left over from 487**: sprays of leaf round the Old Ones' crowns (the birch weeps); the Keepbreaker's shoulder roots bend with the arm, and nothing on his arms is black when they are up.
 - **Size**: `blight.json` is 0.4 MB smaller zipped, so every level loads less than before; the Sisters' level is up 0.17 MB for them. Bending a model takes as long as before or less (Wither 0.36 ms, was 0.30).
+
+## 494. The arrow that says which way is out is a small tick now (2026-12-25)
+"can we make the arrow that shows where to dodge an attack more subtle? it's too large and distracting." It was 74 by 75 with a thick dark edge, filled up as the blow came, and shook at the
+end. Now (hud_play.js `drawWay`): one open tick, 40 by 14, a line of 4.8 with a faint dark one behind it, 86 out from the sight; pale at first, orange as the blow comes; no filling, no shaking.
+"Jump" is two of them under the sight. When it shows and where it points is as before (danger.js).
