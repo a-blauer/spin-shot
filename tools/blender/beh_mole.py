@@ -1,17 +1,18 @@
-# Old Mouldwarp (NOTES 495), the boss of the Catacombs: a star-nosed mole as big as a cottage, for three hundred years the sexton of the Old Hold. Carved, not
-# kneaded (carve.py). A pear of a body in a black frock coat that will not shut over it, a head hung low off the hump with a star of 22 pink feelers at the end of it,
-# hands like shovels; three stolen crowns, a spade made out of a king's shield, a sack of grave goods, and a lantern on his tail.
+# Old Mouldwarp (NOTES 495, made to look like a mole in 504), the boss of the Catacombs: a mole as big as a cottage, for three hundred years the sexton of the Old Hold.
+# Carved, not kneaded (carve.py). A barrel of a body in short dark velvet and a worn brown frock coat that will not shut over it, no neck, a long pointed snout with a pink nose at
+# the end of it, two small eyes behind small round glasses, hands like shovels; three stolen crowns, a spade made out of a king's shield, a sack of grave goods, and a lantern on his tail.
+# (He was a star-nosed mole at first, 22 pink feelers round his nose. The user: "is this supposed to be a mole?" An animal has to be known at a glance, not looked up.)
 #   His own centimetres (three of the game's units each): x to his spade hand, y up, z ahead, the floor at 0. Exported in tenths.
-#   Bind pose: stood as he stands, arms out from the body, hands and star open, the mouth a little open, the spade stood apart from him.
+#   Bind pose: stood as he stands, arms out from the body, hands open, the mouth a little open, the spade stood apart from him.
 # It writes two files that belong together: public/beh_mole.json (the skin) and src/mole_rig.js (the bones as they stand here: boss_mole.js moves them).
 import sys, os, math, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from carve import *
 
-T0 = time.time(); GLOW, LAMP = 18, 19; UP = V(0, 1, 0); H = lambda *a: [hexc(h) for h in a]      # GLOW, LAMP: what shines. Carved with the rest; the actor draws it in a light of its own
-FURM, FURL, FURD, SLATE, BEL, BELL, BELD, GREY, GREYL, GREYD = H(0x955f38, 0xcc9054, 0x643e28, 0x535a6c, 0xdc9a58, 0xffcc8c, 0xa46c3c, 0xccbea2, 0xf6ead0, 0x928674)
-PINK, PINKL, PINKD, PINKDD, CLAW, CLAWL, CLAWD = H(0xff9080, 0xffcfae, 0xde6054, 0x8a2e32, 0xffd484, 0xffe6a0, 0xc08a48); COAT, COATL, COATD, LIN, LIND, LINL, EARTH = H(0x403939, 0x786e6e, 0x262020, 0x8c2c2c, 0x54181c, 0xc8503e, 0x7a5c38)
+T0 = time.time(); BRASS_ = 17; GLOW, LAMP = 18, 19; UP = V(0, 1, 0); H = lambda *a: [hexc(h) for h in a]      # GLOW, LAMP: what shines. Carved with the rest; the actor draws it in a light of its own
+FURM, FURL, FURD, SLATE, BEL, BELL, BELD, GREY, GREYL, GREYD = H(0x574b54, 0x7d6e78, 0x352c36, 0x3f4256, 0x8d7f86, 0xb8abaf, 0x67596a, 0xccbea2, 0xf6ead0, 0x928674)
+PINK, PINKL, PINKD, PINKDD, CLAW, CLAWL, CLAWD = H(0xff9080, 0xffcfae, 0xde6054, 0x8a2e32, 0xffd484, 0xffe6a0, 0xc08a48); COAT, COATL, COATD, LIN, LIND, LINL, EARTH = H(0x76512f, 0xa67a4a, 0x46301e, 0xa02c2a, 0x5c181c, 0xd8543c, 0x7a5c38)
 BONEC, BONEL, BONED, SCRF, SCRFL, SCRFD = H(0xeadcb4, 0xfff2d0, 0x9c8c6c, 0xb4aea2, 0xd8d2c4, 0x625e5c); MOSSC, MOSSL, MOSSD, SHROOM, STEM, STEMD = H(0x5f7a34, 0x92a850, 0x3c5228, 0x66921c, 0xd8d0a0, 0x9c8c5c)
 SHELF, SHELFL, SHELFD, SMOKE, SMOKEL, BRASS, BRASSL, BRASSD, IRON, IRONL, IROND = H(0x9a6438, 0xe4c890, 0x6a4024, 0x1a262c, 0x9cc0c8, 0xb8883c, 0xecc468, 0x7c5a26, 0x565a64, 0x8c929e, 0x32343c)
 GOLD, GOLDL, GOLDD, BLUEG, BLUEL, REDG, REDL, VELV = H(0xe0a634, 0xffd878, 0x9a6c20, 0x2c62c8, 0x8cc4ff, 0xc42436, 0xff7070, 0x3a2f66); ASH, ASHL, ASHD, PAINTR, PAINTC, STEEL, STEELL, STEELD = H(0xb08a58, 0xd2ae78, 0x7c5e3a, 0x9a2a30, 0xdcc690, 0x9aa4b0, 0xdce4ec, 0x5c6470)
@@ -36,12 +37,8 @@ for e, s in SD:
     HAND[s] = (sh, el, wr, D, N_, Xh, F)
 for e, s in SD:
     a, k, n = X_(HPJ, e), X_(KN, e), X_(AN, e); b = bend(a, k, n); bone('th' + s, a, *fr(a, k, b)); bone('sn' + s, k, *fr(k, n, b)); z = unit(V(0.34 * e, 0, 1)); bone('ft' + s, n, cross(UP, z), UP, z)
-# the star: where it sits, the way it looks, its up; eleven feelers a side, from the top round to the two short ones in the middle at the bottom
-NZ = unit(V(0, -0.36, 0.93)); NU = flat(UP, NZ); NC = V(0, 113.5, 112); STAR = []
-for e, s in SD:
-    for k in range(11):
-        th = math.radians((8, 24, 40, 56, 72, 88, 104, 121, 138, 155, 171)[k]); L = (21, 24.5, 22, 26, 23, 25.5, 22, 22.5, 17.5, 16, 8.5)[k]; Y0 = NU * math.cos(th) + V(1, 0, 0) * e * math.sin(th); tl = math.radians((20, 4)[(k + (s == 'L')) % 2]); Y = Y0 * math.cos(tl) + NZ * math.sin(tl); o = NC + Y0 * 9.6 + NZ * (1.6, 0.0)[(k + (s == 'L')) % 2]; Zf = flat(NZ, Y); x = cross(Y, Zf)
-        bone(f's{s}{k}a', o, x, Y, Zf); bone(f's{s}{k}b', o + Y * L * 0.48, x, Y, Zf); STAR.append((s, k, e, th, L, Y, o))
+# the end of his nose, the way it looks and its up. It has a bone of its own: he is always sniffing
+NZ = unit(V(0, -0.30, 0.95)); NU = flat(UP, NZ); NC = V(0, 121.5, 131); bone('nose', NC, (1, 0, 0), tuple(NU), tuple(NZ))
 # his tail: out from under the coat, back and up past the sack on his left, and over his shoulder. The actor has the same line (P.tail) and lays its bones along it
 TAILP = [(0, 58, -50), (-22, 50, -92), (-58, 78, -128), (-86, 134, -128), (-96, 192, -92), (-92, 228, -40), (-80, 232, 14)]; NT = 9; TA = Axis(TAILP, [1] * len(TAILP), n=96)
 for i in range(NT): j = round(i / NT * 95); bone(f't{i}', TA.C[j], *TA.F[j])
@@ -76,25 +73,26 @@ def grid(f, na, ys):
     return S if (S.N * (S.V - S.V.mean(0))).sum() > 0 else Surf(S.V, [(a, c, b) for a, b, c in S.F])
 TS = grid(body, 40, [float(y) for y in np.linspace(28, 174, 26)]); M.core(grid(lambda a, y: body(a, y, -3.5), 18, YT), torso, FURD * 0.85, mat=FUR, tag='core', lit=0.3)
 opn = lambda y: float(np.interp(y, [40, 54, 70, 86, 102, 118, 132, 146, 160], [1.30, 1.16, 1.02, 0.88, 0.70, 0.50, 0.30, 0.17, 0.12]))      # how far round from the middle of him the coat's front edge is at this height
-# ---- his belly, where the coat will not shut: locks in rows, each lying over the next one down, light in the middle, slate in the shade under him
-i_b0 = len(M.P)
-for r in range(11):
-    y = 40 + r * 10.4; half = opn(y - 6) + 0.20; w = prof(y)[0]; n = max(3, round(half * w * 2 / 14.0))
-    n = n | 1
-    for i in range(n):
-        a = ((-1 + 2 * i / (n - 1)) * 0.95 + (1.0 / (n - 1) if r % 2 and i < n - 1 else 0)) * half; j = R.uniform(-0.03, 0.03); c = one(BEL, BELL, 0.1, 1.0) if abs(a) < half * 0.62 else one(FURM, BEL, 0.1, 0.8); c = mixc(c, SLATE, 0.45 * sstep(58, 34, y)); c = mixc(c, BELD, 0.6) if R.random() < 0.2 else c
-        M.clump([body(a, y + 9), body(a + j, y - 3), body(a + 1.5 * j, y - 16)], R.uniform(15.5, 19), 4.4, stiff(torso), c, S=TS, st=4, lift=4.0, tag='belly', lit=0.6)
+# ---- his belly, where the coat will not shut: short velvet. Broad flat planes with the grain of the fur running down them, silver in the middle, dark to the sides and under him
+# (it was locks in rows, each over the next, and looked like shingles)
+M.grain = 1.0      # velvet: strokes finer than those of anybody's hair
+i_b0 = len(M.P); YB = [31, 40, 50, 61, 73, 85, 97, 109, 121, 133, 145, 156]; NB = 11
+def bcol(k=1.0): return lambda p, n, t: mixc(mixc(mixc(BELL, BEL, sstep(14, 40, abs(p[0]))), FURM, sstep(34, 62, abs(p[0]))), BELD, 0.7 * sstep(66, 38, p[1]) + 0.25 * sstep(128, 150, p[1])) * k
+i0 = M.loft([[body((j / (NB - 1) * 2 - 1) * (opn(y - 4) + 0.22), y, 2.6 + (0.9 if j % 2 else 0.0) + 0.7 * math.sin(j * 2.3 + y * 0.13)) for j in range(NB)] for y in YB], torso, bcol(), hard=[1] * NB, C=[(0, y, (prof(y)[1] + prof(y)[2]) / 2) for y in YB], closed=False, mat=FUR, tag='belly', bev=0.18, lit=0.55); BS_ = M.of(i0)
+for r in range(6):      # where one plane ends on the next, a few low wisps of the same fur
+    y = 56 + r * 16.5; half = opn(y - 4) + 0.06; n = max(3, round(half * prof(y)[0] * 2 / 27.0))
+    for i in range(n): a = (-1 + (2 * i + 1 + 0.5 * (r % 2)) / n) * half * 0.94; j = R.uniform(-0.03, 0.03); M.clump([body(a, y + 10, 3), body(a + j, y - 3, 3), body(a + 1.5 * j, y - 17, 3)], R.uniform(23, 30), 1.5, stiff(torso), bcol(R.uniform(0.92, 1.10)), S=BS_, st=4, lift=0.9, tag='belly', lit=0.6, dark=0.94, light=1.04)
 # and under him, for when he lies on his back: short fur, lying toward the tail
-for r in range(9):
-    z = 40 - r * 11.5
-    for i in range(9):
-        x = (i - 4) * 14 + (7 if r % 2 else 0) + R.uniform(-2, 2); q = [TS.near(V(x * k, 6, z + d))[0] for k, d in ((1.0, 9), (1.0, -3), (0.98, -15))]
+for r in range(7):
+    z = 40 - r * 14.5
+    for i in range(7):
+        x = (i - 3) * 18 + (9 if r % 2 else 0) + R.uniform(-2, 2); q = [TS.near(V(x * k, 6, z + d))[0] for k, d in ((1.0, 11), (1.0, -3), (0.98, -18))]
         if q[1][1] > 52 or abs(x) > 60: continue
-        c = one(BELD, BEL, 0.0, 0.8) if abs(x) < 30 else one(FURD, FURM, 0.2, 1.0); M.clump(q, R.uniform(15, 18), 4.0, stiff(torso), mixc(c, SLATE, 0.2), S=TS, st=3, lift=3.0, tag='under', lit=0.55)
+        M.clump(q, R.uniform(21, 25), 2.2, stiff(torso), one(BELD, BEL, 0.0, 0.6) if abs(x) < 30 else one(FURD, FURM, 0.3, 1.0), S=TS, st=3, lift=1.4, tag='under', lit=0.55, dark=0.92, light=1.04)
 i_b1 = len(M.P); BELLY_ = Surf(M.P[i_b0:i_b1], [(a - i_b0, b - i_b0, c - i_b0) for a, b, c in M.F if a >= i_b0]); print(f'[{time.time() - T0:.1f}s] belly')
 
 # ================================================================== his head: rings square with a line that goes out over the scarf and hangs down at the end
-HX = [(0, 157, 2), (0, 159, 22), (0, 156.5, 40), (0, 150, 58), (0, 140.5, 75), (0, 130, 89), (0, 121, 101), (0, 115.5, 108)]; HR = [(30, 25, 26), (39, 30, 34), (41, 31, 36), (36.5, 27.5, 32), (28.5, 21, 24), (21.5, 15.5, 17), (16.5, 12, 12.5), (14.4, 10.6, 11)]
+HX = [(0, 157, 2), (0, 159, 22), (0, 157, 41), (0, 151, 60), (0, 143, 80), (0, 135, 98), (0, 128, 114), (0, 122.5, 127)]; HR = [(31, 25, 26), (40, 30, 34), (41, 31, 36), (34, 26.5, 31), (24.5, 19, 21), (16.5, 13, 13.5), (11.4, 9.4, 9.6), (8.8, 7.6, 7.8)]
 def hframe(t):
     f = t * (len(HX) - 1); i = min(len(HX) - 2, int(f)); k = f - i; P = [V(p) for p in HX]; T = unit(lerp(P[i + 1] - P[max(0, i - 1)], P[min(i + 2, len(P) - 1)] - P[i], k)); return lerp(P[i], P[i + 1], k), unit(cross(T, V(1, 0, 0))), T, [lerp(a, b, k) for a, b in zip(HR[i], HR[i + 1])]
 def skull(t, a, h=0.0): c, u, T, (w, up, dn) = hframe(t); s, k = math.sin(a), math.cos(a); q = 2 / 2.3; return c + V(1, 0, 0) * (w + h) * math.copysign(abs(k) ** q, k) + u * ((up if s > 0 else dn) + h) * math.copysign(abs(s) ** q, s)      # a: 90 degrees is up
@@ -102,57 +100,57 @@ if cross(V(0, 0, 1), V(1, 0, 0))[1] < 0: raise SystemExit('up is down')
 def hsurf(na=28, nt=20): Vs = [skull(i / (nt - 1), j / na * TAU) for i in range(nt) for j in range(na)]; S = Surf(Vs, [(i * na + j, i * na + (j + 1) % na, (i + 1) * na + (j + 1) % na, (i + 1) * na + j) for i in range(nt - 1) for j in range(na)]); mid = [HX[min(7, i * 8 // nt)] for i in range(nt) for _ in range(na)]; return S if (S.N * (S.V - V(mid))).sum() > 0 else Surf(S.V, [(a, c, b) for a, b, c in S.F])
 HS = hsurf(); snw = lambda p: mixw('head', 'snout', sstep(62, 84, p[2])); AH = [90, 64, 38, 10, -18, -48, -90, -132, -162, 170, 142, 116]
 fur = lambda c: (lambda p, n, t: mixc(c, SLATE, 0.62 * sstep(0.05, -0.8, n[1])))
-M.loft([[skull(t, math.radians(a)) for a in AH] for t in (0, 0.14, 0.28, 0.42, 0.56, 0.68, 0.76)], snw, fur(mixc(FURM, FURD, 0.45)), hard=[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], C=[hframe(t)[0] for t in (0, 0.14, 0.28, 0.42, 0.56, 0.68, 0.76)], mat=FUR, tag='head', ends=('round', 'open'), lit=0.35)
-bare = lambda p, n, t: mixc(mixc(FURD, PINKD, 0.55), mixc(PINKD, PINK, 0.55), sstep(92, 107, p[2])) * (1.0 if n[1] > -0.3 else 0.86)      # the end of his snout is bare, and wrinkled in rings
-M.loft([[skull(t, math.radians(a), h) for a in AH] for t, h in ((0.70, -1.2), (0.76, 0.6), (0.795, -0.9), (0.83, 0.9), (0.865, -0.7), (0.90, 1.0), (0.935, -0.5), (0.97, 1.1), (1.0, 0.4))], 'snout', bare, hard=[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], C=[hframe(t)[0] for t in (0.70, 0.76, 0.795, 0.83, 0.865, 0.90, 0.935, 0.97, 1.0)], mat=SKIN, tag='snout', rigid=True, ends=('open', 'round'), lit=0.45)
-# ---- his pelt: short locks laid back from the snout in rows, a plane each
-for r, t in enumerate((0.72, 0.63, 0.54, 0.45, 0.36, 0.26, 0.16, 0.06)):
-    w = hframe(t)[3][0]; n = max(9, round(w * 5.6 / 12.5))
+M.loft([[skull(t, math.radians(a)) for a in AH] for t in (0, 0.14, 0.28, 0.42, 0.56, 0.68, 0.77, 0.86)], snw, fur(mixc(FURM, FURD, 0.25)), hard=[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], C=[hframe(t)[0] for t in (0, 0.14, 0.28, 0.42, 0.56, 0.68, 0.77, 0.86)], mat=FUR, tag='head', ends=('round', 'open'), lit=0.35)
+bare = lambda p, n, t: mixc(mixc(FURD, PINKD, 0.55), mixc(PINKD, PINK, 0.55), sstep(111, 121, p[2])) * (1.0 if n[1] > -0.3 else 0.86)      # the end of his snout is bare, and wrinkled in rings
+M.loft([[skull(t, math.radians(a), h) for a in AH] for t, h in ((0.82, -1.0), (0.855, 0.3), (0.88, -0.6), (0.905, 0.6), (0.93, -0.4), (0.955, 0.6), (0.98, -0.2), (1.0, 0.5))], 'snout', bare, hard=[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], C=[hframe(t)[0] for t in (0.82, 0.855, 0.88, 0.905, 0.93, 0.955, 0.98, 1.0)], mat=SKIN, tag='snout', rigid=True, ends=('open', 'round'), lit=0.45)
+# ---- his pelt: velvet, a few broad low planes laid back from the snout
+for r, t in enumerate((0.80, 0.68, 0.56, 0.44, 0.31, 0.18, 0.06)):
+    w = hframe(t)[3][0]; n = max(7, round(w * 5.6 / 21))
     for i in range(n):
         a = math.radians(90) + (i + 0.5 * (r % 2)) / n * TAU; s = math.sin(a)
         if t < 0.2 and s < -0.25: continue
         q0 = skull(t, a)
-        if q0[1] > 150 and q0[2] > 60 and abs(q0[0]) < 27: continue      # (where the spectacles sit)
-        q = [skull(max(-0.0, t - k), a + R.uniform(-0.03, 0.03) * j) for j, k in enumerate((0, 0.075, 0.17))]; c = one(FURM, FURL, 0.0, 0.7) if s > 0.35 else one(FURM, FURD, 0.0, 0.6) if s > -0.5 else one(FURD, SLATE, 0.2, 0.8); M.clump(q, R.uniform(12.5, 15.5) * (0.62 + 0.38 * min(1, w / 34)), 3.0 if w < 30 else 3.8, stiff(snw), c, S=HS, st=4, lift=3.0, tag='pelt', lit=0.4)
-# ---- an old man's side whiskers and eyebrows, grey, and the last of his hair
+        if q0[1] > 153 and 68 < q0[2] < 96 and abs(q0[0]) < 20: continue      # (where the glasses sit)
+        q = [skull(max(-0.0, t - k), a + R.uniform(-0.03, 0.03) * j) for j, k in enumerate((0, 0.085, 0.19))]; c = one(FURM, FURL, 0.15, 0.75) if s > 0.35 else one(FURM, FURD, 0.0, 0.4) if s > -0.5 else one(FURD, SLATE, 0.2, 0.6); M.clump(q, R.uniform(20, 25) * (0.5 + 0.5 * min(1, w / 34)), 1.7 if w < 30 else 2.1, stiff(snw), c, S=HS, st=4, lift=1.0, tag='pelt', lit=0.4, dark=0.92, light=1.05)
+M.grain = 1.7
+# ---- an old man's side whiskers and eyebrows, grey, and the last of his hair; and the long hairs on his snout that he feels his way with
 for e, s in SD:
-    for i, (t, a, L, w, dn, ot) in enumerate(((0.46, 4, 30, 12, 0.35, 0.55), (0.42, -12, 34, 13, 0.65, 0.5), (0.38, -28, 34, 13, 0.95, 0.42), (0.35, 16, 28, 11, 0.12, 0.6), (0.33, -44, 30, 12, 1.2, 0.3), (0.47, -30, 27, 11, 1.1, 0.35))): a = math.radians(a if e > 0 else 180 - a); p = skull(t, a, -1); d = unit(V(e * ot, -dn, -0.8)); M.lock([p, p + d * L * 0.5 + V(e * 3, 1, 0), p + d * L + V(e * 1.5, 3, -2)], [w, w * 0.95, 3], 4.2, 'head', one(GREY, GREYL, 0.0, 0.8) if i % 3 else one(GREY, GREYD, 0.1, 0.6), up=(e, 0.35, 0.3), ridges=2, st=4, tag='whiskers', lit=0.5)
-    for i in range(4): u = i / 3; p = V(e * (6.5 + 21 * u), 181.0 - 4.0 * u * u, 80 - 11 * u); d = unit(V(e * (0.80 + 0.4 * u), 0.10 - 0.5 * u, 0.50 - 0.35 * u)); M.lock([p - d * 3 - V(0, 1, 5), p + d * 5, p + d * (12.5 + 3 * u) + V(0, -3.5 * u, 0)], [8.5, 8, 2], 3.6, 'head', one(GREY, GREYL, 0.2, 1.0), up=(e * 0.25, 0.8, 0.6), ridges=2, st=4, tag='brow', lit=0.6)
-    for i in range(4): p = skull(0.80 + 0.035 * i, math.radians((8, -8, -22, 20)[i] if e > 0 else 180 - (8, -8, -22, 20)[i])); d = unit(V(e, (0.25, -0.05, -0.35, 0.5)[i], (0.1, 0.0, -0.1, 0.12)[i])); L = (34, 38, 32, 27)[i]; twig([p, p + d * L * 0.5 + V(0, 2.5, -2), p + d * L + V(0, -1.5, -9)], [0.75, 0.55, 0.12], 'snout', GREYL, sec=ngon(3, 90), n=5, mat=PLAIN, tag='feel', lit=0.8)
+    for i, (t, a, L, w, dn, ot) in enumerate(((0.40, -14, 27, 13, 0.6, 0.5), (0.36, -30, 28, 13, 0.95, 0.42), (0.34, 6, 25, 11, 0.25, 0.6))): a = math.radians(a if e > 0 else 180 - a); p = skull(t, a, -1); d = unit(V(e * ot, -dn, -0.8)); M.lock([p, p + d * L * 0.5 + V(e * 3, 1, 0), p + d * L + V(e * 1.5, 3, -2)], [w, w * 0.95, 3], 3.6, 'head', one(GREY, GREYL, 0.0, 0.6), up=(e, 0.35, 0.3), ridges=2, st=4, tag='whiskers', lit=0.5)
+    for i in range(3): u = i / 2; p = V(e * (5.0 + 14 * u), 173.5 - 4.0 * u * u, 75 - 7 * u); d = unit(V(e * (0.80 + 0.4 * u), 0.16 - 0.5 * u, 0.50 - 0.35 * u)); M.lock([p - d * 3 - V(0, 1, 5), p + d * 4.5, p + d * (10.5 + 2.5 * u) + V(0, -3.0 * u, 0)], [7.5, 7, 2], 3.2, 'head', one(GREY, GREYL, 0.2, 1.0), up=(e * 0.25, 0.8, 0.6), ridges=2, st=4, tag='brow', lit=0.6)
+    for i in range(6): t, a = ((0.90, 12), (0.86, 0), (0.92, -10), (0.83, -14), (0.88, -26), (0.80, 14))[i]; p = skull(t, math.radians(a if e > 0 else 180 - a)); d = unit(V(e, (0.32, 0.10, -0.06, -0.12, -0.34, 0.26)[i], (0.30, 0.10, 0.34, -0.08, 0.16, -0.14)[i])); L = (38, 46, 40, 44, 36, 36)[i]; twig([p, p + d * L * 0.5 + V(0, 2.5, -2), p + d * L + V(0, -2.5, -8)], [1.05, 0.8, 0.18], 'snout', GREYL, sec=ngon(3, 90), n=5, mat=PLAIN, tag='feel', lit=0.9)
 for i, (x, dx) in enumerate(((-5, -0.5), (0, 0.1), (5, 0.6))): M.lock([V(x, 187.5, 26), V(x + dx * 8, 196, 20), V(x + dx * 18, 197, 9 - i)], [7, 6, 1.5], 2.4, 'head', one(GREY, GREYL), up=(0, 1, -0.4), ridges=2, st=4, tag='brow', lit=0.6)
-# ---- a pair of round smoked spectacles on a wire. His eyes are two sparks behind them; the left glass is broken, and there is one of them bare
-LENS = {}
+# ---- two small round glasses on a wire, well down his snout, and behind each a very small eye with a spark of the Blight in it
+LENS = {}; GLS, GLSD, BEAD = H(0x9fbcbc, 0x5c787c, 0x120e14)
 for e, s in SD:
-    c = V(e * 16.4, 168.5, 80.5); o = unit(V(e * 0.30, 0.10, 0.95)); u = flat(UP, o); x = cross(u, o); r = 14.0; LENS[s] = (c, o); on = lambda q, w, h, c=c, o=o, u=u, x=x: c + x * q + u * w + o * h
-    M.lathe([(0, 2.6), (7, 2.1), (11.4, 1.0), (13.3, -0.6)], c, 'head', lambda p, n, t, c=c, u=u: mixc(SMOKE, SMOKEL, 0.42 * sstep(3, 14, float((p - c) @ u))), axis=tuple(o), ahead=tuple(u), seg=16, mat=PLAIN, tag='glass', crease=80, lit=0.8)
-    M.strand([tuple(on(math.cos(a) * r, math.sin(a) * r, 0)) for a in [i / 12 * TAU for i in range(12)]], (2.1, 2.4), 'head', lambda p, n, t: mixc(BRASS, BRASSL, 0.5 + 0.5 * n[1]), sec=ngon(4, 45), n=16, close=True, up=lambda p, t, c=c: p - c, mat=PLAIN, rigid=True, tag='glass', bev=0, lit=0.6)
-    M.shard([on(*q, 2.6) for q in ((-9.2, 3.0), (-7.2, 7.8), (-2.8, 10.6), (-3.7, 7.3), (-6.4, 3.8))], o, 0.2, 'head', SMOKEL, bev=0, mat=PLAIN, tag='glass', lit=1.0)      # the light on the glass
-    ball(on(e * -1.8, -1.4, 2.9), (2.5, 3.0, 1.0), 'head', SHROOM, k=9, axes=(x, u, o), mat=GLOW, tag='eye', bev=0, lit=1.0)
-    twig([on(e * 13.6, 1.5, 0), V(e * 35, 167, 60), V(e * 41.5, 161, 40), V(e * 40, 156, 22)], [1.0] * 4, 'head', BRASS, sec=ngon(4, 45), n=8, mat=PLAIN, ends=('open', 'open'), tag='glass', lit=0.5)
-    if e < 0:
-        for P in ([(-3, 1.2, 3.0), (2.5, 5, 2.7), (5.6, 11.4, 1.1)], [(-3, 1.2, 3.0), (3, -1.9, 2.9), (8, -1.2, 2.0), (12.6, -5, 0)], [(-3, 1.2, 3.0), (-1.9, -5, 2.8), (-5, -10.8, 1.1)], [(-3, 1.2, 3.0), (-11, 4.4, 1.2)], [(2.5, 5, 2.7), (10, 7.5, 0.9)]): twig([on(*q) for q in P], [0.42] * len(P), 'head', BONEL, sec=ngon(3, 90), n=len(P) + 1, mat=PLAIN, tag='glass', lit=1.0)
-        M.shard([on(*q, 2.95) for q in ((-2.0, -4.5), (-4.8, -10.0), (4.0, -11.2), (7.8, -2.0), (3.2, -2.4))], o, 0.2, 'head', PINKDD * 0.7, bev=0, mat=PLAIN, tag='glass', lit=0.9); ball(on(1.5, -6.0, 3.0), (3.3, 3.6, 1.4), 'head', SHROOM, k=10, axes=(x, u, o), mat=GLOW, tag='eye', bev=0, lit=1.0); ball(on(1.5, -6.0, 4.2), (1.2, 1.7, 0.7), 'head', IRONL * 0.1, k=7, axes=(x, u, o), mat=PLAIN, tag='eye', bev=0, lit=0.5)
-twig([V(-4.0, 169.0, 84.5), V(0, 172.6, 86.5), V(4.0, 169.0, 84.5)], [1.9] * 3, 'head', BRASSL, sec=ngon(4, 45), n=6, mat=PLAIN, ends=('open', 'open'), tag='glass', lit=0.6)
-# ---- the star. A disc with two nostrils in it, and round that 22 feelers, blunt and fleshy, each on two bones
-M.lathe([(0, 6.0), (4.2, 6.4), (8.0, 4.6), (10.6, 0.8), (10.2, -5)], NC, 'snout', lambda p, n, t: mixc(PINKD, PINK, 0.35 + 0.5 * float(n @ NZ)), axis=tuple(NZ), ahead=tuple(NU), seg=14, crease=35, mat=SKIN, tag='star', lit=0.6)
+    c = V(e * 10.4, 164.5, 86.5); o = unit(V(e * 0.26, 0.10, 0.96)); u = flat(UP, o); x = cross(u, o); r = 9.0; LENS[s] = (c, o); on = lambda q, w, h, c=c, o=o, u=u, x=x: c + x * q + u * w + o * h
+    M.lathe([(0, 1.7), (4.6, 1.4), (7.4, 0.7), (8.6, -0.4)], c, 'head', lambda p, n, t, c=c, u=u: mixc(GLS, GLSD, sstep(0, 9, float((p - c) @ u))), axis=tuple(o), ahead=tuple(u), seg=16, mat=PLAIN, tag='glass', crease=80, lit=0.9)
+    M.strand([tuple(on(math.cos(a) * r, math.sin(a) * r, 0)) for a in [i / 12 * TAU for i in range(12)]], (1.7, 2.0), 'head', lambda p, n, t: mixc(BRASS, BRASSL, 0.5 + 0.5 * n[1]), sec=ngon(4, 45), n=16, close=True, up=lambda p, t, c=c: p - c, mat=PLAIN, rigid=True, tag='glass', bev=0, lit=0.6)
+    M.lathe([(0, 1.0), (2.2, 0.8), (3.3, 0.1)], on(e * -1.0, -1.2, 1.6), 'head', BEAD, axis=tuple(o), ahead=tuple(u), seg=14, mat=PLAIN, tag='eye', crease=80, lit=0.8); M.lathe([(0, 0.5), (1.3, 0.1)], on(e * -0.8, -1.2, 2.6), 'head', SHROOM, axis=tuple(o), ahead=tuple(u), seg=9, mat=GLOW, tag='eye', crease=80, lit=1.0)
+    M.shard([on(*q, 2.8) for q in ((e * -7.0, 0.2), (e * -4.6, 5.6), (e * 0.6, 7.6), (e * 5.4, 5.0), (e * 6.8, 2.6), (e * 1.0, 0.9))], o, 1.0, 'head', mixc(FURM, FURL, 0.5), bev=0.2, mat=FUR, tag='eye', lit=0.8)      # a heavy lid, lower toward the nose
+    M.shard([on(*q, 1.9) for q in ((-6.4, -2.6), (-5.0, -5.0), (-2.4, -6.6), (-3.2, -4.8), (-5.0, -2.8))], o, 0.2, 'head', BONEL, bev=0, mat=PLAIN, tag='glass', lit=1.0)      # the light on the glass
+    twig([on(e * 8.8, 1.0, 0), V(e * 27.0, 165.5, 72), V(e * 36.0, 161.5, 56), V(e * 41.5, 157, 40)], [0.9] * 4, 'head', BRASS, sec=ngon(4, 45), n=8, mat=PLAIN, ends=('open', 'open'), tag='glass', lit=0.5)
+for P in ([(1.0, 2.0, 1.9), (4.2, 5.0, 1.6), (6.0, 7.0, 0.6)], [(1.0, 2.0, 1.9), (4.6, 0.6, 1.6), (8.2, -1.2, 0)], [(1.0, 2.0, 1.9), (-0.6, 5.4, 1.5), (-0.2, 8.4, 0.2)]): twig([on(*q) for q in P], [0.34] * len(P), 'head', BONEL, sec=ngon(3, 90), n=len(P) + 1, mat=PLAIN, tag='glass', lit=1.0)      # the left one is cracked
+twig([V(-2.6, 165.5, 89.0), V(0, 167.8, 90.4), V(2.6, 165.5, 89.0)], [1.5] * 3, 'head', BRASSL, sec=ngon(4, 45), n=6, mat=PLAIN, ends=('open', 'open'), tag='glass', lit=0.6)
+# ---- his nose: big, pink, wet, a nostril to each side
+nosec = lambda p, n, t: mixc(mixc(PINKD, PINK, 0.45 + 0.5 * float(n @ NZ)), PINKL, 0.55 * sstep(0.45, 0.95, float(n @ unit(NU + NZ * 0.6))))
+M.lathe([(0, 8.4), (3.4, 7.9), (6.8, 5.7), (9.4, 1.8), (9.9, -2.2), (7.6, -6.6)], NC, 'nose', nosec, axis=tuple(NZ), ahead=tuple(NU), seg=12, sx=1.08, sz=0.94, crease=38, mat=SKIN, tag='nose', lit=0.6)
 for e in (-1, 1):
-    c = NC + V(e * 4.0, 0, 0) + NU * 0.8 + NZ * 5.9; M.hull(c, (2.6, 3.4, 1.3), 'snout', PINKDD * 0.45, k=10, axes=((1, 0, 0), tuple(NU), tuple(NZ)), mat=PLAIN, tag='star', bev=0, lit=0.4); M.strand([tuple(c + V(math.cos(a) * 3.3, 0, 0) + NU * math.sin(a) * 4.2) for a in [i / 8 * TAU for i in range(8)]], (1.5, 1.8), 'snout', mixc(PINK, PINKL, 0.4), sec=ngon(5, 90), n=11, close=True, up=lambda p, t: tuple(NZ), mat=SKIN, rigid=True, tag='star', bev=0, lit=0.6)
-for s, k, e, th, L, Y, o in STAR:
-    a_, b_ = f's{s}{k}a', f's{s}{k}b'; j = R.uniform(0.92, 1.08); wv = R.uniform(-1.3, 1.3); cc = one(PINK, PINKL, 0.0, 0.45); f0 = 1.0 if L > 12 else 0.86
-    M.strand([tuple(o - Y * 2.5), tuple(o + Y * L * 0.25 + NZ * 0.6 + cross(Y, NZ) * wv), tuple(o + Y * L * 0.62 + NZ * 1.0 - cross(Y, NZ) * wv), tuple(o + Y * L * j * 0.92 + NZ * 2.9 + cross(Y, NZ) * wv * 0.5), tuple(o + Y * L * j * 1.03 + NZ * 3.8 + cross(Y, NZ) * wv * 0.6)], [(2.7 * f0, 2.8 * f0), (2.5 * f0, 2.6 * f0), (2.75 * f0, 2.8 * f0), (2.8 * f0, 2.75 * f0), (1.6 * f0, 1.6 * f0)], lambda p, a_=a_, b_=b_, o=o, Y=Y, L=L: mixw(a_, b_, sstep(0.34, 0.62, float((p - o) @ Y) / L)), lambda p, n, t, o=o, Y=Y, L=L, cc=cc: mixc(mixc(PINKD, cc, sstep(-0.05, 0.38, float((p - o) @ Y) / L)), PINKL, 0.75 * sstep(0.72, 1.0, float((p - o) @ Y) / L)) * (1.0 if n @ NZ > -0.2 else 0.84), sec=ngon(6, 90, (1, 0, 1, 1, 0, 1)), n=8, up=lambda p, t: tuple(NZ), mat=SKIN, tag='star', ends=('open', 'round'), bev=0.10, jag=0.05, lit=0.6)
+    c = NC + V(e * 4.9, 0, 0) - NU * 1.0 + NZ * 6.3; o = unit(NZ + V(e * 0.62, 0, 0) - NU * 0.12); u = flat(NU, o); x = cross(u, o); M.hull(c, (2.1, 3.0, 1.1), 'nose', PINKDD * 0.45, k=10, axes=(tuple(x), tuple(u), tuple(o)), mat=PLAIN, tag='nose', bev=0, lit=0.4)
+    M.strand([tuple(c + x * math.cos(a) * 2.7 + u * math.sin(a) * 3.7) for a in [i / 8 * TAU for i in range(8)]], (1.2, 1.5), 'nose', mixc(PINK, PINKL, 0.4), sec=ngon(5, 90), n=11, close=True, up=lambda p, t, o=o: tuple(o), mat=SKIN, rigid=True, tag='nose', bev=0, lit=0.6)
+twig([NC - NU * 4.0 + NZ * 6.0, NC - NU * 8.2 + NZ * 2.2, NC - NU * 9.6 - NZ * 5.0], [0.9, 1.0, 0.7], 'nose', PINKDD * 0.8, sec=ngon(4, 45), n=5, mat=PLAIN, tag='nose', lit=0.5)
 # ---- under it a small mouth, and in that a few long yellow teeth
 JR = lambda p: (lambda q: JAWP + V(q[0], q[1] * math.cos(JAW0) - q[2] * math.sin(JAW0), q[1] * math.sin(JAW0) + q[2] * math.cos(JAW0)))(V(p) - JAWP)      # a point of the jaw, shut, as it stands open here
 pal = [(t, w) for t, w in ((0.46, 14), (0.56, 14.5), (0.66, 13), (0.75, 10.5), (0.82, 7))]
 M.loft([[(lambda c, u, w=w, q=q, h=h, r=hframe(t)[3]: c + V(w * q, 0, 0) - u * (r[2] * math.sqrt(max(0.1, 1 - (w * q / r[0]) ** 2)) * 1.02 + 1.0 - h))(hframe(t)[0], hframe(t)[1]) for q, h in ((1, 0), (0.55, 3.0), (0, 4.0), (-0.55, 3.0), (-1, 0))] for t, w in pal], snw, lambda p, n, t: mixc(MAW, FLESH, 0.65 * sstep(66, 92, p[2])), hard=[1] * 5, C=[hframe(t)[0] + V(0, 40, 0) for t, _ in pal], closed=False, mat=PLAIN, tag='mouth', bev=0, lit=0.5)
-JT = [(50, 134, 20, 17), (60, 126, 17.5, 15), (70, 118.5, 14.5, 12.5), (80, 111, 11, 10), (88, 105, 7.5, 7.5), (92, 102.4, 3.6, 4)]      # z, the edge of the lip, half its width, how deep
+JT = [(50, 126, 20, 15), (62, 123, 16.5, 13), (74, 122.6, 13, 10.5), (86, 122.0, 9.6, 8), (96, 120.8, 6.6, 6), (102, 119.8, 3.2, 3.4)]      # z, the edge of the lip, half its width, how deep
 M.loft([[JR(p) for p in ((w, y, z), (w * 0.92, y - d * 0.45, z - 1), (w * 0.5, y - d * 0.92, z - 2), (0, y - d, z - 2.4), (-w * 0.5, y - d * 0.92, z - 2), (-w * 0.92, y - d * 0.45, z - 1), (-w, y, z))] for z, y, w, d in JT], 'jaw', lambda p, n, t: mixc(FURM, SLATE, 0.5 * sstep(0.0, -0.8, n[1])), hard=[1, 0, 1, 0, 1, 0, 1], C=[JR((0, y + 8, z)) for z, y, w, d in JT], closed=False, mat=FUR, tag='jaw', rigid=True, ends=('open', 'round'), lit=0.4)
 M.loft([[JR(p) for p in ((w, y, z), (w * 0.55, y - 3.4, z), (0, y - 4.6, z), (-w * 0.55, y - 3.4, z), (-w, y, z))] for z, y, w, d in JT], 'jaw', lambda p, n, t: mixc(MAW, FLESH, 0.7 * sstep(60, 84, p[2])), hard=[1] * 5, C=[JR((0, y - 60, z)) for z, y, w, d in JT], closed=False, mat=PLAIN, tag='mouth', rigid=True, bev=0, lit=0.5)
 M.strand([tuple(JR((e * w, y + 0.6, z))) for e in (1, -1) for z, y, w, d in (JT if e > 0 else JT[::-1])], [(1.6, 1.4)] + [(2.2, 2.0)] * 10 + [(1.6, 1.4)], 'jaw', lambda p, n, t: mixc(PINKD, PINK, 0.4), sec=ngon(5, 90), n=20, up=lambda p, t: tuple(JR((0, 1, 0)) - JR((0, 0, 0))), mat=SKIN, rigid=True, tag='jaw', ends=('open', 'open'), bev=0, lit=0.5)
-M.loft([[JR((x * w, y - 3.6 + h, z)) for x, h in ((1, 0), (0.5, 3.2), (0, 2.2), (-0.5, 3.2), (-1, 0))] for z, y, w in ((58, 127.5, 6), (68, 120, 7.5), (78, 113, 7), (85, 108.4, 3))], 'jaw', FLESH * 1.1, hard=[0, 1, 1, 1, 0], C=[JR((0, y - 12, z)) for z, y, w in ((58, 127.5, 6), (68, 120, 7.5), (78, 113, 7), (85, 108.4, 3))], closed=False, mat=SKIN, tag='mouth', rigid=True, ends=('open', 'round'), bev=0.05, lit=0.6)
+M.loft([[JR((x * w, y - 3.6 + h, z)) for x, h in ((1, 0), (0.5, 3.2), (0, 2.2), (-0.5, 3.2), (-1, 0))] for z, y, w in ((58, 125.0, 6), (68, 123.6, 7.5), (80, 122.6, 6.4), (92, 121.4, 3))], 'jaw', FLESH * 1.1, hard=[0, 1, 1, 1, 0], C=[JR((0, y - 12, z)) for z, y, w in ((58, 125.0, 6), (68, 123.6, 7.5), (80, 122.6, 6.4), (92, 121.4, 3))], closed=False, mat=SKIN, tag='mouth', rigid=True, ends=('open', 'round'), bev=0.05, lit=0.6)
 tcol = lambda a, L: (lambda p, n, t: mixc(TOOTHD, TOOTH, sstep(0.0, 0.55, float(np.linalg.norm(p - a)) / L)))
-for x, L, lean, b_ in ((3.4, 15, 0.06, 0), (-3.4, 13, -0.10, 0), (9.0, 8, 0.12, 0), (-9.2, 8.5, -0.12, 0)): c, u, T, r = hframe(0.80 if abs(x) < 5 else 0.72); a = c + V(x, 0, 0) - u * r[2] * 0.93; d = unit(-u + T * 0.28 + V(lean, 0, 0)); twig([a - d * 2, a + d * L * 0.55 + T * 0.8, a + d * L], [(2.7, 1.9), (2.5, 1.7), (1.7, 0.9)], 'snout', tcol(a, L), sec=[(0, 1, 1), (90, 1.1, 1), (180, 1, 1), (270, 0.8, 0)], n=5, mat=HORN, ends=('open', 'round'), up=tuple(T), tag='teeth', lit=0.7)
-for x, L in ((2.6, 12), (-2.6, 13.5), (7.4, 6), (-7.6, 6.5)): z = 88 if abs(x) < 4 else 80; y = 105 if abs(x) < 4 else 111; a = JR((x, y - 1.5, z)); d = unit(JR((x * 1.1, y + 10, z + 3.2)) - a); twig([a - d, a + d * L * 0.55, a + d * L], [(2.3, 1.7), (2.1, 1.5), (1.4, 0.8)], 'jaw', tcol(a, L), sec=[(0, 1, 1), (90, 1.1, 1), (180, 1, 1), (270, 0.8, 0)], n=5, mat=HORN, ends=('open', 'round'), up=(0, 0.3, 1), tag='teeth', lit=0.7)
-for i in range(5): u = (i - 2) / 2; p = JR((u * 6, 97 + 4 * abs(u), 84 - 8 * abs(u))); M.lock([p + V(0, 3, 0), p + V(u * 2, -8, 2), p + V(u * 3.5, -17 - 5 * (1 - abs(u)), -1)], [6.5, 6, 1.5], 2.6, 'jaw', one(GREY, GREYL, 0, 0.9), up=(u * 0.5, -0.2, 1), ridges=2, st=4, tag='whiskers', lit=0.5)
+for x, L, lean, b_ in ((2.8, 9.5, 0.06, 0), (-2.8, 8.5, -0.10, 0), (6.6, 6, 0.12, 0), (-6.8, 6.4, -0.12, 0)): c, u, T, r = hframe(0.86 if abs(x) < 5 else 0.78); a = c + V(x, 0, 0) - u * r[2] * 0.93; d = unit(-u + T * 0.28 + V(lean, 0, 0)); twig([a - d * 2, a + d * L * 0.55 + T * 0.8, a + d * L], [(2.7, 1.9), (2.5, 1.7), (1.7, 0.9)], 'snout', tcol(a, L), sec=[(0, 1, 1), (90, 1.1, 1), (180, 1, 1), (270, 0.8, 0)], n=5, mat=HORN, ends=('open', 'round'), up=tuple(T), tag='teeth', lit=0.7)
+for x, L in ((2.2, 7), (-2.2, 8), (5.6, 5), (-5.8, 5.4)): z = 97 if abs(x) < 4 else 88; y = 120.6 if abs(x) < 4 else 121.8; a = JR((x, y - 1.5, z)); d = unit(JR((x * 1.1, y + 10, z + 3.2)) - a); twig([a - d, a + d * L * 0.55, a + d * L], [(2.3, 1.7), (2.1, 1.5), (1.4, 0.8)], 'jaw', tcol(a, L), sec=[(0, 1, 1), (90, 1.1, 1), (180, 1, 1), (270, 0.8, 0)], n=5, mat=HORN, ends=('open', 'round'), up=(0, 0.3, 1), tag='teeth', lit=0.7)
+for i in range(5): u = (i - 2) / 2; p = JR((u * 5, 115.5 + 2 * abs(u), 92 - 9 * abs(u))); M.lock([p + V(0, 3, 0), p + V(u * 2, -8, 2), p + V(u * 3.5, -17 - 5 * (1 - abs(u)), -1)], [6.5, 6, 1.5], 2.6, 'jaw', one(GREY, GREYL, 0, 0.9), up=(u * 0.5, -0.2, 1), ridges=2, st=4, tag='whiskers', lit=0.5)
 print(f'[{time.time() - T0:.1f}s] head')
 
 # ================================================================== arms and hands
@@ -162,15 +160,15 @@ def armw(e, s):
     return f
 def hand(e, s):
     sh, el, wr, D, N_, Xh, F = HAND[s]; ha = 'ha' + s; at = lambda x, y, z: wr + Xh * e * x * HK + D * y * HK + N_ * z * HK; skin_ = lambda c: (lambda p, n, t: mixc(c, PINKD, 0.62 * sstep(0.1, -0.7, float(n @ N_))))
-    M.hull(at(0, 16.5, 0), (22.5 * HK, 19.5 * HK, 8.6 * HK), ha, skin_(mixc(PINK, PINKD, 0.18)), axes=(tuple(Xh), tuple(D), tuple(N_)), k=26, sq=0.72, bev=0.05, mat=SKIN, tag='hand', jit=0.08, lit=0.5)
+    M.hull(at(0, 16.5, 0), (22.5 * HK, 19.5 * HK, 8.6 * HK), ha, skin_(mixc(PINK, PINKD, 0.18)), axes=(tuple(Xh), tuple(D), tuple(N_)), k=34, sq=0.72, bev=0.05, mat=SKIN, tag='hand', jit=0.04, lit=0.5)
     M.strand([tuple(at(*q)) for q in ((0, -14, 0), (0, -4, 0.5), (0, 6, 0))], [(14.5, 11), (15.5, 10), (19, 8)], lambda p: mixw('lo' + s, ha, along(p, wr - D * 10, wr + D * 4, 0, 1)), skin_(PINKD), sec=ngon(8, 90, (1, 0, 1, 0, 1, 0, 1, 0)), n=4, up=tuple(N_), mat=SKIN, tag='hand', ends=('open', 'open'), lit=0.45)
     for x, y, r in ((-11, 11, 8.5), (10, 10, 8.5), (0, 24, 8)): M.hull(at(x, y, -7.2), (r, r * 0.86, 3.2), ha, mixc(PINKD, PINK, 0.35), axes=(tuple(Xh), tuple(D), tuple(N_)), k=13, bev=0.05, mat=SKIN, tag='hand', lit=0.5)      # the pads of his palm
     for i, (K, Y, x, pr, cl) in enumerate(F):
         a_, b_ = f'{s}{i}a', f'{s}{i}b'; g = lambda u, h, K=K, Y=Y: K + Y * u + N_ * h; c = one(PINK, PINKL, 0.0, 0.4); q = (0.9, 1.04, 1.1, 1.04, 0.92)[i] * HK
         twig([at((17.5 - 8.75 * i) * 0.42, 3, 6.6), lerp(at((17.5 - 8.75 * i) * 0.42, 3, 7.6), K, 0.55) + N_ * 5.0, g(-1, 3.4)], [(2.4, 2.0), (3.9, 3.2), (4.4, 3.6)], ha, skin_(c), sec=[(12, 1, 1), (62, 1, 1), (118, 1, 1), (168, 1, 1), (270, 0.8, 0)], n=5, mat=SKIN, ends=('point', 'open'), up=tuple(N_), tag='hand', lit=0.5)      # the bones of his hand, standing up along the back of it
-        M.hull(K + N_ * 0.6, (5.5 * q, 5.3 * q, 5.4 * q), a_, skin_(c), axes=(tuple(x), tuple(Y), tuple(N_)), k=11, bev=0, mat=SKIN, tag='finger', lit=0.5); twig([g(0, 0), g(pr * 0.55, 0.4), g(pr, 0)], [(4.9 * q, 4.5 * q), (4.5 * q, 4.1 * q), (4.8 * q, 4.3 * q)], a_, skin_(c), sec=ngon(6, 90), n=4, mat=SKIN, ends=('open', 'open'), up=tuple(N_), tag='finger', lit=0.5, bev=0)
-        M.hull(g(pr, 0.3), (5.6 * q, 5.4 * q, 5.0 * q), b_, skin_(mixc(c, PINKL, 0.3)), axes=(tuple(x), tuple(Y), tuple(N_)), k=11, bev=0, mat=SKIN, tag='finger', lit=0.5)
-        o = g(pr, 0); M.strand([tuple(o + Y * u * cl + N_ * h) for u, h in ((0.04, 1.2), (0.30, 2.2), (0.62, 1.4), (0.88, -1.4), (1.0, -3.6))], [(4.6 * q, 3.4 * q), (6.2 * q, 3.8 * q), (6.0 * q, 3.3 * q), (4.4 * q, 2.2 * q), (2.0 * q, 1.0 * q)], b_, lambda p, n, t, o=o, Y=Y, cl=cl: (lambda u: mixc(mixc(CLAWD, CLAW, sstep(0.02, 0.24, u)), mixc(CLAWL, EARTH, 0.35 * sstep(0.86, 1.0, u)), sstep(0.24, 0.6, u)))(float((p - o) @ Y) / cl) * (1.0 if float(n @ N_) > -0.2 else 0.8), sec=[(-4, 1, 1), (50, 0.94, 1), (90, 1.12, 1), (130, 0.94, 1), (184, 1, 1), (270, 0.62, 0)], n=8, up=tuple(N_), mat=HORN, rigid=True, tag='claw', ends=('open', 'round'), bev=0.10, lit=0.6)      # broad, blunt, hollow below, earth at the end of it
+        M.hull(K + N_ * 0.4, (5.0 * q, 5.0 * q, 4.9 * q), a_, skin_(c), axes=(tuple(x), tuple(Y), tuple(N_)), k=20, jit=0.04, bev=0, mat=SKIN, tag='finger', lit=0.5); twig([g(0, 0), g(pr * 0.55, 0.4), g(pr, 0)], [(4.9 * q, 4.5 * q), (4.5 * q, 4.1 * q), (4.8 * q, 4.3 * q)], a_, skin_(c), sec=ngon(6, 90), n=4, mat=SKIN, ends=('open', 'open'), up=tuple(N_), tag='finger', lit=0.5, bev=0)
+        M.hull(g(pr, 0.2), (4.9 * q, 5.0 * q, 4.6 * q), b_, skin_(mixc(c, PINKL, 0.3)), axes=(tuple(x), tuple(Y), tuple(N_)), k=20, jit=0.04, bev=0, mat=SKIN, tag='finger', lit=0.5)
+        o = g(pr, 0); M.strand([tuple(o + Y * u * cl + N_ * h) for u, h in ((0.04, 1.2), (0.30, 2.2), (0.62, 1.4), (0.88, -1.4), (1.0, -3.6))], [(3.7 * q, 3.0 * q), (4.3 * q, 3.3 * q), (4.0 * q, 2.9 * q), (2.9 * q, 1.9 * q), (1.0 * q, 0.6 * q)], b_, lambda p, n, t, o=o, Y=Y, cl=cl: (lambda u: mixc(mixc(CLAWD, CLAW, sstep(0.02, 0.24, u)), mixc(CLAWL, EARTH, 0.35 * sstep(0.86, 1.0, u)), sstep(0.24, 0.6, u)))(float((p - o) @ Y) / cl) * (1.0 if float(n @ N_) > -0.2 else 0.8), sec=[(-4, 1, 1), (50, 0.94, 1), (90, 1.12, 1), (130, 0.94, 1), (184, 1, 1), (270, 0.62, 0)], n=8, up=tuple(N_), mat=HORN, rigid=True, tag='claw', ends=('open', 'round'), bev=0.10, lit=0.6)      # broad, blunt, hollow below, earth at the end of it
     for i in range(9): a = i / 9 * TAU + 0.2; q = Xh * math.cos(a) + N_ * math.sin(a); p = wr - D * 9 + q * 13.5; M.clump([p, p + D * 9 + q * 4.5, p + D * 19 + q * 5.5], 12.5, 3.4, 'lo' + s, one(FURM, FURL, 0, 0.8) if i % 3 else one(FURD, SLATE), up=tuple(q), st=4, under=True, tag='tuft', lit=0.45)
 for e, s in SD: hand(e, s)
 print(f'[{time.time() - T0:.1f}s] hands')
@@ -202,7 +200,7 @@ for e, s in SD:
     A2 = Axis([el, lerp(el, wr, 0.5), wr], [23.5, 23.5, 22.5]); cn, C = [], []
     for t, h in ((0.60, 0.5), (0.62, 5.5), (0.72, 7.4), (0.93, 5.0), (0.955, 1.8), (0.93, -4.5)): cn.append([A2.on(t, i / 10 * TAU + 0.2, h + (1.2 if i % 2 else -0.6)) for i in range(10)]); C.append(A2.on(t if t < 0.955 else 0.90, 0, -A2.r[0][0]))
     M.loft(cn, 'lo' + s, lambda p, n, t, el=el, wr=wr: (lambda k: mixc(LIN, LINL, 0.5 * abs(t[2])) if k > 0.945 else mixc(mixc(COATD, COAT, 0.7), COATL, 0.6 * abs(t[2])))(float((p - el) @ (wr - el)) / float((wr - el) @ (wr - el))), hard=[1] * 10, C=C, mat=HIDE, tag='sleeve', bev=0.08, rigid=True, lit=0.45)
-    for k in (0.70, 0.86): p = A2.on(k, (0.9 if e > 0 else PI - 0.9), 7.4); n = A2.out(p); M.lathe([(0, 1.4), (2.0, 1.1), (3.6, 1.6), (4.2, 0.2), (3.8, -1.6)], p + n * 0.6, 'lo' + s, BONEC, axis=tuple(n), ahead=(0, 1, 0), seg=8, crease=30, mat=BONE, tag='button', lit=0.6)
+    for k in (0.70, 0.86): p = A2.on(k, (0.9 if e > 0 else PI - 0.9), 7.4); n = A2.out(p); M.lathe([(0, 1.4), (2.0, 1.1), (3.6, 1.6), (4.2, 0.2), (3.8, -1.6)], p + n * 0.6, 'lo' + s, BRASS, axis=tuple(n), ahead=(0, 1, 0), seg=8, crease=30, mat=BRASS_, tag='button', lit=0.6)
     for t, a, L in ((0.52, 2.4, 26), (0.78, 2.0, 24), (0.94, 2.7, 24)):      # folds that the arm has worn into it
         AX = Axis([sh, lerp(sh, el, 0.5), el], [28.5, 27.5, 26]); P = [AX.on(t + 0.04 * math.sin(u * 5), (a if e > 0 else PI - a) + (u - 0.5) * 1.7 * e, -0.6) for u in np.linspace(0, 1, 5)]; twig(P, [(2, 0.5), (6, 2.0), (7, 2.4), (6, 2.0), (2, 0.5)], stiff(W_), coat(0.05, 0.16), sec=[(0, 1, 1), (80, 1, 1), (180, 1, 1), (270, 0.6, 0)], n=7, up=AX.out, mat=HIDE, ends=('point', 'point'), tag='sleeve', lit=0.4)
 S_out = M.outside(i_out); BODY_ = join(S_out, TS, BELLY_)
@@ -210,12 +208,12 @@ def onto(p, h=0.0, far=40):      # where a thing let down on him at p comes to l
     p = V(p); c = V(0, p[1] - 0.25 * (p[1] - 110), -4); d = unit(p - c); q = BODY_.ray(p + d * far, -d, far + 50); q, n = q if q else BODY_.near(p); n = n if n @ d > 0 else -n; return q + unit(n + d * 0.5) * h, unit(n + d * 0.4)
 for k, y in enumerate((131, 113, 95, 78, 63)):      # five bone buttons on the one side, the third pulled off and its threads left; on the other the holes for them
     a = opn(y) + 0.10 + LW(y) / 78; q, n = onto(body(a, y, 10), 0.6, 9); W5 = lambda p, w=stiff(torso)(q): w
-    if k != 2: M.lathe([(0, 1.3), (2.8, 1.2), (3.8, 2.2), (5.4, 0.8), (5.0, -1.8)], q, W5, lambda p, n_, t: mixc(BONEC, BONEL, 0.5 + 0.5 * n_[1]), axis=tuple(n), ahead=(0, 1, 0), seg=9, crease=30, mat=BONE, tag='button', lit=0.6); [M.dab(Surf([q + n * 1.35 + V(*o) for o in ((-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0))], [(0, 1, 2, 3)]), q + n * 1.35 + V(dx, 0, 0), (0.95, 0.95), W5, COATD * 0.7, k=5, off=0.25, mat=PLAIN, tag='button', wob=0) for dx in (-1.3, 1.3)]
+    if k != 2: M.lathe([(0, 2.6), (2.8, 2.2), (4.2, 1.4), (5.4, 0.9), (5.0, -1.8)], q, W5, lambda p, n_, t: mixc(BRASSD, BRASSL, 0.5 + 0.5 * n_[1]), axis=tuple(n), ahead=(0, 1, 0), seg=9, crease=30, mat=BRASS_, tag='button', lit=0.6)
     else: [twig([q - n, q + n * 3 + V(dx, -1, 0), q + n * 3.4 + V(dx * 2.6, -5.5 - abs(dx), 0)], [0.6, 0.5, 0.2], W5, BONEL, sec=ngon(3, 90), n=4, mat=PLAIN, tag='button', lit=0.7) for dx in (-1.6, 0.2, 1.5)]
 for e in (1, -1):      # seams down his back, and a half belt with a button at each end of it
     M.strand([tuple(onto(body(PI + e * u, y, 6), 0.5)[0]) for y, u in ((158, 0.62), (140, 0.52), (120, 0.40), (100, 0.34), (80, 0.36), (66, 0.42))], (0.9, 0.7), torso, COATD * 1.25, sec=ngon(4, 90), n=12, up=lambda p, t: (p[0], 0, p[2]), mat=PLAIN, tag='coat', bev=0, lit=0.4)
 M.strand([tuple(onto(body(PI + u, 72 + 2 * abs(u), 6), -0.1)[0]) for u in np.linspace(-1.5, 1.5, 21)], (0.9, 0.7), torso, COATD * 1.25, sec=ngon(4, 90), n=27, up=lambda p, t: (p[0], 0, p[2]), mat=PLAIN, tag='coat', bev=0, lit=0.4)
-for e in (1, -1): q, n = onto(body(PI + e * 0.42, 76, 6), 0.8, 12); M.lathe([(0, 1.5), (3.4, 2.0), (4.9, 1.8), (5.4, 0.2), (5.0, -1.8)], q, stiff(torso), BONEC, axis=tuple(n), ahead=(0, 1, 0), seg=9, crease=30, mat=BONE, tag='button', lit=0.6)
+for e in (1, -1): q, n = onto(body(PI + e * 0.42, 76, 6), 0.8, 12); M.lathe([(0, 1.5), (3.4, 2.0), (4.9, 1.8), (5.4, 0.2), (5.0, -1.8)], q, stiff(torso), BRASS, axis=tuple(n), ahead=(0, 1, 0), seg=9, crease=30, mat=BRASS_, tag='button', lit=0.6)
 print(f'[{time.time() - T0:.1f}s] coat')
 
 M.grain = 1.3
@@ -351,6 +349,6 @@ print(f'[{time.time() - T0:.1f}s] crowns, moss, lights')
 
 d = M.finish(reach=56, tint=(0.70, 0.56, 0.47)); print(f'[{time.time() - T0:.0f}s] shaded, {d} hidden triangles left out'); M.report()
 here = os.path.dirname(os.path.abspath(__file__)); num = lambda v: [round(float(x), 3) for x in v]
-P_ = dict(HIP=HIP, BEL=BELP, CHE=CHE, NEK=NEK, SNO=SNO, JAW=JAWP, SH=SH, EL=EL, WR=WR, HP=HPJ, KN=KN, AN=AN, NC=NC, NZ=NZ, LMP=LMP, SPD=SPD, SCK=SCK, KEY=KEY); P_ = {k: num(v) for k, v in P_.items()}; P_['tail'] = [num(p) for p in TAILP]; P_['jaw0'] = JAW0; P_['nt'] = NT; P_['L'] = [round(q[4], 2) for q in STAR]
+P_ = dict(HIP=HIP, BEL=BELP, CHE=CHE, NEK=NEK, SNO=SNO, JAW=JAWP, SH=SH, EL=EL, WR=WR, HP=HPJ, KN=KN, AN=AN, NC=NC, NZ=NZ, LMP=LMP, SPD=SPD, SCK=SCK, KEY=KEY); P_ = {k: num(v) for k, v in P_.items()}; P_['tail'] = [num(p) for p in TAILP]; P_['jaw0'] = JAW0; P_['nt'] = NT; 
 M.export(os.path.join(here, '../../public/beh_mole.json'), {'jaw0': JAW0})
 open(os.path.join(here, '../../src/mole_rig.js'), 'w').write('// (NOTES 495) Old Mouldwarp\'s bones as he was sculpted: written by tools/blender/beh_mole.py together with public/beh_mole.json, and not by hand.\n// BONES: their names, in the skin\'s order. BIND: for each its x, y and z axis and where it is. P: his joints, in his own centimetres\nexport const BONES = ' + json.dumps(BN) + ';\nexport const BIND = ' + json.dumps([num(np.concatenate(f)) for f in BF], separators=(',', ':')) + ';\nexport const P = ' + json.dumps(P_, separators=(',', ':')) + ';\n'); print(f'[{time.time() - T0:.0f}s] done')

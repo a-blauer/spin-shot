@@ -81,3 +81,9 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - **A relief** (a figure half out of a wall: the coin, the tomb door): flatten the frame (`f.m = f.m @ np.diag([1, 1, 0.5])`), lay a plain slab behind it before the figure so that the shade falls right, throw away what is behind the wall, keep only the figure (`only(M, k0)`).
 - A flat cut-out with a face drawn on it looks like cardboard at once, however good the drawing is. If it has a face, carve it.
 - A light on the floor has to be read on every colour of floor: a pale line with a dark rim, thirty units wide or more. Look at it from where the player stands, and check that it is there at all.
+
+## Added with Old Mouldwarp (NOTES 504)
+- **An animal has to be known at a glance.** Ask before carving: what are the three things a child would draw? (A mole: a pointed snout with a pink nose, no neck, hands like shovels.) They have to be the largest and clearest things on him, seen from fifteen metres. An odd kind of animal, however real, only puzzles.
+- **Short fur is planes, not locks.** Rows of locks, each over the next, are shingles or a pine cone. A `loft` with every corner hard, material FUR, `M.grain` at two thirds, and over it a few broad wisps (T 1.5 to 2, `dark` 0.92, `light` 1.05) where one plane ends on the next.
+- **A fist must show its fingers.** Leave gaps between them: each no wider than two thirds of the way to the next.
+- No round pale buttons with holes: they are eyes. Give a dark figure a coat of another colour than itself.

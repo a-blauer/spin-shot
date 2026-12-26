@@ -1,4 +1,4 @@
-// (NOTES 495) Old Mouldwarp, the boss of the Catacombs. A star-nosed mole as big as a cottage, who for three hundred years was the sexton of the Old Hold and
+// (NOTES 495) Old Mouldwarp, the boss of the Catacombs. A mole as big as a cottage, who for three hundred years was the sexton of the Old Hold and
 // dug the graves of its kings; the Blight has him now, and he digs them up again. Here is his body and how he moves it, and nothing else: who is hit, what comes
 // up out of the ground and what becomes of the crowns is the fight's.
 //
@@ -6,7 +6,7 @@
 // units each, in the frame of E.feet(): x to his spade hand, y up, z ahead. Angles in degrees; pitch tips forward. Channels:
 //   rt what the creature's own matrix wants of him [pitch, ahead, up]   tu all of him turned round where he stands
 //   bd hips [x, y, z off their place, pitch, yaw, roll]   tr trunk between hips and breast [pitch, yaw, roll]   be how broad his belly is   hd head   sn snout [pitch, yaw]
-//   st star [open: -1 a bud, 0 at rest, 1 spread; trembling 0..1]   jw mouth open 0..1
+//   st his nose [turned up -1..1; sniffing 0..1]   jw mouth open 0..1
 //   hc his left hand on his crowns   el how far each elbow is held out to the side   hr hl a free hand [out, up, ahead of the wrist; which way the fingers point; which way the back of the hand looks]   cu how far each is shut
 //   sp the spade [where one place on it is; which way the blade points; which way its painted side looks; how far up the shaft that place is, -113 the end of the grip .. 134 the tip]
 //   gp the hands on it, right and left [how much it holds, where along the shaft, thumb to the blade 1 or away from it -1]   sl the spade held under his right arm
@@ -150,7 +150,7 @@ const A = {
     [1.95, { bd: [2, -3, 0, 6, 2, 0], tr: [6, 0, 0], hd: [-8, 0, 0], hl: h(10, 178, -66, [-0.6, 0.1, -0.8], [-0.2, 0.95, 0.2]), hr: h(108, 92, 44, [0.2, -0.3, 0.9], [0.5, 0.85, 0.1]), gp: [0.4, -28, 1, 0, -95, 1], sl: [0.8], sk: [0.5, -40, 186, -78, 0.4, 0.9, 0, 0.1, 0, 1], tl: tl([0, 58, -50], [-8, 50, -94], [-10, 66, -142], [-14, 106, -170], [-22, 162, -178], [-34, 212, -146], [-40, 240, -100]) }],
     [2.04, { sl: [0.3], sp: s(116, 104, 30, [0.05, 0.75, -0.6], [0.5, 0.3, 0.8], -26), gp: [1, -26, 1, 0, -95, 1], sk: [0, 14, 170, -78, 0, 1, 0, 0, 0, 1], hl: h(100, 158, -16, [0.4, 0.4, 0.2], [0.4, 0.8, 0.2]), cu: null }],
     [2.2, { bd: null, tr: null, hd: null, sl: null, sp: null, gp: null, hr: null, hl: null, st: null, jw: null, tl: null, fr: null, fl: null }]),
-  // bent over an open tomb with his back to you, both hands in it; the star comes round first, and then he does, with a crown in his hand; on with it, a pat or two; and then you hear from him
+  // bent over an open tomb with his back to you, both hands in it; his nose comes round first, and then he does, with a crown in his hand; on with it, a pat or two; and then you hear from him
   // out of the ground with both arms up, and on to his feet
   rise: mv([0, { bd: [0, 6, 0, -8, 0, 0], tr: [-12, 0, 0], hd: [12, 0, 0], st: [1, 1], jw: [0.9], hl: h(112, 196, 30, [0.45, 0.85, 0.1], [0.3, -0.3, -0.85]), cu: [0.1, 0], sp: s(112, 170, 38, [0.2, 0.97, 0.06], [0, 0, 1], -26), gp: [1, -26, 1, 0, -95, 1], fr: [40, 0, 6, 20, 0], fl: [40, 0, 6, 20, 0] }],
     [0.3, { bd: [0, 4, 0, -5, 0, 0], tr: [-8, 0, 0], hd: [8, 0, 0], st: [1, 1], jw: [1], hl: h(116, 190, 34, [0.5, 0.8, 0.2], [0.3, -0.3, -0.85]), cu: [0.1, 0], sp: s(114, 166, 38, [0.2, 0.97, 0.06], [0, 0, 1], -26), gp: [1, -26, 1, 0, -95, 1], fr: null, fl: null }],
@@ -189,7 +189,7 @@ const BM = BIND.map((a) => { const y = V3(a[3], a[4], a[5]).normalize(), z = V3(
 const rel = (p, c) => BM[BI[p]].clone().invert().multiply(BM[BI[c]]), off = (a, b) => V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const J = { bel: off(P.HIP, P.BEL), che: off(P.BEL, P.CHE), nek: off(P.CHE, P.NEK), sno: off(P.NEK, P.SNO), jaw: off(P.NEK, P.JAW), up: dist(P.SH, P.EL), lo: dist(P.EL, P.WR), th: dist(P.HP, P.KN), sn: dist(P.KN, P.AN), key: rel('hip', 'keys'), sack: rel('chest', 'sack'), sc1: rel('chest', 'sc1'), sc2: rel('sc1', 'sc2') };
 const CROWNS = [['cr1', rel('head', 'cr1')], ['cr2', rel('cr1', 'cr2')], ['cr3', rel('cr2', 'cr3')]].map(([b, r]) => [BI[b], r]), GOODS = ['gob', 'scp', 'cnd', 'pic'].map((b) => [BI[b], rel('sack', b)]);
-const STAR = []; for (const [c, e] of [['R', 1], ['L', -1]]) for (let k = 0; k < 11; k++) { const a = 's' + c + k + 'a', b = 's' + c + k + 'b'; STAR.push({ a: BI[a], b: BI[b], ra: rel('snout', a), rb: rel(a, b), k, e }); }
+const NOSER = rel('snout', 'nose');
 const FING = ['R', 'L'].map((c) => [0, 1, 2, 3, 4].map((i) => ({ a: BI[c + i + 'a'], b: BI[c + i + 'b'], ra: rel('ha' + c, c + i + 'a'), rb: rel(c + i + 'a', c + i + 'b') })));
 const SKIRT = [['skBR', 0.49, -0.87], ['skBL', -0.49, -0.87], ['skR', 1, 0], ['skL', -1, 0]].map(([b, x, z]) => ({ i: BI[b], r: rel('hip', b), o: V3(x, 0, z), ax: V3(-z, 0, x), tip: z ? [V3(-22, -54, -26), V3(22, -54, -26), V3(38, -30, 0), V3(-20, -40, 6)] : [V3(x * 14, -44, -38), V3(x * 14, -44, 38)] }));
 const bent = (a, m, b, e) => { const d = side(b, e).sub(side(a, e)).normalize(), v = side(m, e).sub(side(a, e)); return v.addScaledVector(d, -v.dot(d)).normalize(); }, KNEE = [bent(P.HP, P.KN, P.AN, 1), bent(P.HP, P.KN, P.AN, -1)], ELBOW = [bent(P.SH, P.EL, P.WR, 1), bent(P.SH, P.EL, P.WR, -1)], ARM = [1, -1].map((e) => side(P.WR, e).sub(side(P.SH, e)).normalize());      // which way his knees and elbows go
@@ -269,11 +269,8 @@ export class Mouldwarp {
     // trunk, head, snout, jaw
     turn(H, b[3], b[4], b[5]).setPosition(P.HIP[0] + b[0], P.HIP[1] + b[1], P.HIP[2] + b[2]); m[BI.hip].copy(H); const mb = M4().copy(H).multiply(tr(J.bel)).multiply(half), mc = m[BI.chest].copy(mb).multiply(tr(J.che)).multiply(half); { const k = C.be[0] + q.be.x; m[BI.belly].copy(mb).multiply(_m.makeScale(k, 1 - (k - 1) * 0.6, k)); }
     const hd = m[BI.head].copy(mc).multiply(tr(J.nek)).multiply(turn(_m, C.hd[0], C.hd[1], C.hd[2])), sn = m[BI.snout].copy(hd).multiply(tr(J.sno)).multiply(turn(_m, C.sn[0], C.sn[1], 0)); m[BI.jaw].copy(hd).multiply(tr(J.jaw)).multiply(_m.makeRotationX(C.jw[0] * 0.62 - P.jaw0));
-    // the star: 22 feelers, each with a mind of its own
-    for (const S of STAR) {
-      const o = C.st[0], k = S.k + (S.e > 0 ? 0 : 0.5), w = bind ? 0 : Math.sin(T * 2.1 + k * 0.9 + S.e) * 0.13 + Math.sin(T * 5.3 + k * 2.3) * 0.06, sh = C.st[1] * Math.sin(T * 41 + k * 2.7) * 0.10, a = (o < 0 ? -o * 1.12 : -o * 0.40) + w * (1 - 0.7 * Math.abs(o)) + sh, c = (o < 0 ? -o * 0.62 : -o * 0.22) + (bind ? 0 : Math.sin(T * 2.6 + k * 1.3) * 0.14 * (1 - Math.abs(o) * 0.6)) + sh * 1.4;
-      m[S.a].copy(sn).multiply(S.ra).multiply(_m.makeRotationFromEuler(_e.set(a, 0, bind ? 0 : Math.sin(T * 1.7 + k * 1.9) * 0.07 * (1 - Math.max(0, -o)), 'YXZ'))); m[S.b].copy(m[S.a]).multiply(S.rb).multiply(_m.makeRotationX(c));
-    }
+    // his nose: it goes up and down and from side to side a little all the time, faster and further when he is after something
+    { const o = C.st[0], sh = C.st[1], up = bind ? 0 : (0.05 + 0.10 * sh) * Math.sin(T * (5 + 9 * sh)) + 0.07 * Math.max(0, o), k = bind ? 1 : 1 + 0.05 * Math.sin(T * (5 + 9 * sh) + 1.2) * (0.4 + sh) + 0.06 * o; m[BI.nose].copy(sn).multiply(NOSER).multiply(_m.makeRotationFromEuler(_e.set(-up, bind ? 0 : (0.04 + 0.08 * sh) * Math.sin(T * (3.1 + 5 * sh) + 0.7), 0, 'YXZ'))).multiply(_n.makeScale(k, 2 - k, 1)); }
     // short legs
     for (const [e, f, n] of [[1, C.fr, 'R'], [-1, C.fl, 'L']]) { const s0 = V3((P.HP[0] - P.HIP[0]) * e, P.HP[1] - P.HIP[1], P.HP[2] - P.HIP[2]).applyMatrix4(H), t = V3(f[0] * e, ankle(f), f[2]), [k, t1, n1] = limb(s0, t, J.th, J.sn, KNEE[e > 0 ? 0 : 1]); frame(m[BI['th' + n]], s0, k, n1); frame(m[BI['sn' + n]], k, t1, n1); turn(m[BI['ft' + n]], -f[3], (FOOT + f[4]) * e, 0).setPosition(t1); }
     this.tail();
@@ -314,7 +311,7 @@ export class Mouldwarp {
     if (!bind) { const L = s0.distanceTo(w); if (L > far * 0.95) s0.lerp(w, Math.min(15, L - far * 0.95) / L); }      // a long reach takes the shoulder with it
     const [k, t, n1] = limb(s0, w, J.up, J.lo, pole);
     frame(m[BI['up' + c]], s0, k, n1); frame(m[BI['lo' + c]], k, t, n1); const hm = m[BI['ha' + c]].makeBasis(V3().crossVectors(D, N), D, N).setPosition(t); this.miss[i] = w.distanceTo(t) * (g > 0.99 ? 1 : 0);
-    const cu = lerp(C.cu[i], 1, g * Math.min(1, Math.abs(sg) * 1.4 + 0.1)); for (let j = 0; j < 5; j++) { const Q = FING[i][j], out = (2 - j) * e; m[Q.a].copy(hm).multiply(Q.ra).multiply(_m.makeRotationFromEuler(_e.set(-cu * 1.42, 0, out * 0.05 * (1 - cu) * (bind ? 0 : 1), 'YXZ'))); m[Q.b].copy(m[Q.a]).multiply(Q.rb).multiply(_m.makeRotationX(-cu * 0.95)); }
+    const cu = lerp(C.cu[i], 1, g * Math.min(1, Math.abs(sg) * 1.4 + 0.1)); for (let j = 0; j < 5; j++) { const Q = FING[i][j], out = (2 - j) * e; m[Q.a].copy(hm).multiply(Q.ra).multiply(_m.makeRotationFromEuler(_e.set(-cu * (1.42 - 0.34 * g), 0, out * (0.05 * (1 - cu) + 0.055 * g) * (bind ? 0 : 1), 'YXZ'))); m[Q.b].copy(m[Q.a]).multiply(Q.rb).multiply(_m.makeRotationX(-cu * (0.95 - 0.5 * g))); }
   }
   // his sack when it has burst; and all of him but the spade gone over backwards, on to what is left of it
   fall(m) {
@@ -358,8 +355,8 @@ const glowMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite:
 const ROLE = Object.fromEntries(Object.entries({ Body: 'belly', Head: 'head', Neck: 'snout', ArmUpR: 'upR', ArmLoR: 'loR', HandR: 'haR', ArmUpL: 'upL', ArmLoL: 'loL', HandL: 'haL', LegFront: 'ftR', LegBack: 'ftL', Hat: 'cr1' }).map(([r, b]) => [r, BI[b]]));
 const egg = (x, y, z, a, b, c) => { const g = new THREE.SphereGeometry(1, 14, 10); g.scale(a, b, c); g.translate(x, y, z); return g; }, cyl = (r0, r1, a, b, x = 0, z = 0) => { const g = new THREE.CylinderGeometry(r1, r0, b - a, 12, 1); g.translate(x, (a + b) / 2, z); return g; }, bx = (w, t, d, x, y, z) => { const g = new THREE.BoxGeometry(w, t, d); g.translate(x, y, z); return g; };
 export const HITS = () => {
-  const disc = (() => { const g = new THREE.CylinderGeometry(33, 33, 15, 18, 1); g.rotateX(Math.PI / 2 + Math.asin(-P.NZ[1])); g.translate(NOSE.x, NOSE.y, NOSE.z); return g; })(), root = (b) => BIND[BI[b]].slice(9);
-  const L = [['Body', 'belly', [egg(0, 24, 4, 82, 74, 74)]], ['Head', 'head', [egg(0, 10, 28, 44, 37, 56)]], ['Neck', 'snout', [disc, egg(0, -14, 22, 18, 17, 26)]], ['Hat', 'cr1', [cyl(39, 41, -8, 12), cyl(27, 29, 12, 50), cyl(16, 16, 50, 66, 3, -3)]]];
+  const root = (b) => BIND[BI[b]].slice(9);
+  const L = [['Body', 'belly', [egg(0, 24, 4, 82, 74, 74)]], ['Head', 'head', [egg(0, 10, 28, 44, 37, 56)]], ['Neck', 'snout', [egg(NOSE.x, NOSE.y, NOSE.z - 5, 15, 14, 15), egg(0, -7, 26, 25, 21, 42)]], ['Hat', 'cr1', [cyl(39, 41, -8, 12), cyl(27, 29, 12, 50), cyl(16, 16, 50, 66, 3, -3)]]];
   for (const c of ['R', 'L']) L.push(['ArmUp' + c, 'up' + c, [cyl(29, 26, -16, J.up)]], ['ArmLo' + c, 'lo' + c, [cyl(26, 23, 0, J.lo)]], ['Hand' + c, 'ha' + c, [bx(56, 40, 24, 0, 20, -1), bx(60, 42, 12, 0, 58, -2)]]);
   for (const [r, c] of [['LegFront', 'R'], ['LegBack', 'L']]) L.push([r, 'ft' + c, [cyl(17, 24, -12.5, 34, c === 'R' ? -5 : 5, 2), bx(34, 14, 52, 0, -6, 13)]]); return L.map(([r, b, g]) => [r, root(b), g]);
 };

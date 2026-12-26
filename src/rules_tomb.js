@@ -56,7 +56,7 @@ export class TombWell extends Journey {
     const c = this.cr.C.find((q) => q.st === ST.floor) || this.cr.C.find((q) => q.st === ST.king && q.E); if (!c) return null; return c.st === ST.floor ? { pos: c.p.clone().setY(c.p.y + 130), text: 'Pick up the crown' } : { pos: c.E.pos.clone(), up: c.E.half + 90, text: 'Shoot the one with the crown', kind: 'shoot', frac: clamp(c.E.health / c.E.maxHealth, 0, 1) };
   }
   panel() {
-    const E = this.foe; if (E) return { title: 'GOAL', text: 'Old Mouldwarp', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.foeT > 14 ? '' : 'The star on his nose is soft. When he loses a crown, pick it up.' }; if (this.fin) return null;
+    const E = this.foe; if (E) return { title: 'GOAL', text: 'Old Mouldwarp', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.foeT > 14 ? '' : 'His nose is soft. When he loses a crown, pick it up.' }; if (this.fin) return null;
     if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on down to the bottom' : 'Go on down to the second terrace', prog: '', frac: 0, how: w ? 'The stone guards have lifted their swords.' : 'The wall of bones is down.' }; } return this.budPanel();
   }
   wornHud() { return this.cr.onScreen(); }

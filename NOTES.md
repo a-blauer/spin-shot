@@ -4383,3 +4383,13 @@ Files: `ch4_tomb.js` + `props_tomb.js` (the place), `rules_tomb.js` (what happen
 - The old pike of level 7 has gill covers (`beh_pike.json`).
 - **Checklist**: 1 boxes 11 or 12 of 12 at all five; in the air only pieces of the terrace's edge, which the wall carries; no dead corner, no narrow one; clip 1 of 11,192. 2 73% of the floor is more than 4 m from anything, half of it more than 7. 3 slide 3 of 60 (2.6 units a second), reach, snag 0.06%. 4 new. 5 yes: the crown comes to you in the fight, and works by itself. 6 103 alive on average; kiting bot 665 s at 3.5 kills a second, 3,042 kills, 18% by crowns, 19% by censers, nobody stuck. 7 yes. 8 bones, swords and leaves looked at. 9 yes. 10 to 15 as above; every blow is marked, no move twice running. 16 the shooting bot needs 139 and 146 s at health 17 (the worm 142 and 148), hurt 27 to 78 a minute. 17 no Behemoth. 18 carved. 21 to 23 yes. 24 2.75 ms of game a frame with 103 alive on the test machine, 284 to 557 draws, 0.7 to 1.8M triangles, 80 ms to get in. 25 two machines agree through crowns, censers, gates, the fight and the end, and joining late works (`tests/ch4/coop_tomb.py`). 26 the card is new; the map picture comes when the chapter is done.
 - Not checked: frame rate on a real graphics card, how it feels, how the sounds sound.
+
+## 504. Old Mouldwarp looks like a mole (2026-12-26 02:28)
+The user, with a picture of him: "is this supposed to be a mole?" He was a star-nosed mole: right, and no use, for hardly anybody knows one. Made again from the neck up and all over his fur; the fight, his bones, his health and his moves are as they were.
+- **Head**: a long pointed snout, a big pink nose with two nostrils (a bone of its own, so that he sniffs), long whiskers, small round glasses with a small sleepy eye behind each, grey eyebrows. The 22 feelers and their 44 bones are gone (`mole_rig.js`).
+- **Fur**: short dark velvet. It was locks in rows, each over the next, which looked like shingles or a pine cone. Now broad flat planes with a fine grain, a few low wisps where one ends, silver on the belly.
+- **Hands**: claws a third narrower and spread, so that a fist on the spade shows five claws (it was one yellow-and-pink lump).
+- The coat is brown wool (it was as dark as his fur), its buttons brass (bone ones with two holes looked like eyes).
+- His nose is still the soft part of him; what can be hit there is his whole snout now.
+- `MODEL_LOOK.md`: an animal has to be known at a glance; short fur is planes, not locks.
+- Looked at: from four sides, four moves on film, on his back, in the level. The level's card was taken again.

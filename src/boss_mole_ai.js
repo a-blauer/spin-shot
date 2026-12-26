@@ -4,7 +4,7 @@
 //   With what he knows: he digs graves under you, and he goes down one and comes up by another (its light shows which).
 //   With what he took: thorns in a row, lightning, seven swords. Each goes with its crown. At two thirds the top one falls off him, at one third the
 //   next, and whoever picks it up has it for a while (crowns.js). What is left to him he does faster, and one thing straight after another.
-// The star on his nose is the soft part of him, from first to last.
+// His nose is the soft part of him, from first to last.
 import * as THREE from 'three';
 import { frandRange } from './data.js';
 import { V3, clamp, lerp, flat, ground, facing, near, blow, nextGid, stride, AMBER } from './bosskit.js';
