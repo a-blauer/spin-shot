@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { voiceOf } from './audio.js';
 import { DATA, lin, frandRange, randInt } from './data.js';
 import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
-import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit, lampHit, gafferHit } from './bossact.js';
+import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit, lampHit, gafferHit, moleHit } from './bossact.js';
 import { wormHit } from './boss_worm.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -35,6 +35,7 @@ const PH = {
   OldToad: { col: [1, 0.75, 0.35], n: ['NOW HE IS AWAKE', 'HE WANTS HIS WATER BACK'] },
   Lamplighter: { col: [1, 0.72, 0.3], n: ['HE TURNS THE GAS UP', 'HE IS BURNING THE LAST OF IT'] },
   Gaffer: { col: [1, 0.62, 0.25], n: ['HE CALLS THE WHOLE SHIFT IN', 'HE WILL FINISH IT HIMSELF'] },
+  Mouldwarp: { col: [1, 0.76, 0.34], n: ['HE HAS LOST A CROWN', 'ONE CROWN LEFT'] },
   Rootworm: { col: [1, 0.5, 0.72], n: ['IT GOES INTO THE WALLS', 'IT HAS HAD ENOUGH OF YOU'] },
   GraftStag: { col: [1, 0.7, 0.8], n: ['THE SISTERS PULL HARDER', 'THERE IS NOT MUCH LEFT OF HIM'] },
   BroodMother: { col: [0.7, 1, 0.4], n: ['THE NEST WAKES', 'THE WHOLE BROOD'], p2: ['Pools', 'Chase'], p3: ['Nova', 'Rain'], mod: 'pools' },
@@ -140,7 +141,7 @@ export function mechX(E, dt, C) {
 }
 
 // what sign a hit gets, and nothing else (a guest's own shots: what they do is the host's to say)
-export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); else if (m === 'gaffer') gafferHit(E, 0, dir, role); else if (m === 'worm') wormHit(E, 0, dir, role); }
+export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); else if (m === 'gaffer') gafferHit(E, 0, dir, role); else if (m === 'mole') moleHit(E, 0, dir, role); else if (m === 'worm') wormHit(E, 0, dir, role); }
 // ------------------------------------------------------------------ what a hit does to it
 export function hitX(E, dmg, fromDir, headshot, role = null) {
   const B = E.boss, G = E.game, M = E.mx || {};
@@ -151,6 +152,7 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
     case 'stag': return stagHit(E, dmg, fromDir, role);
     case 'lamp': return lampHit(E, dmg, fromDir, role);
     case 'gaffer': return gafferHit(E, dmg, fromDir, role);
+    case 'mole': return moleHit(E, dmg, fromDir, role);
     case 'worm': return wormHit(E, dmg, fromDir, role);
     case 'front': {   // Old Ironhide: iron plate all over. Make it miss a charge and it stands winded; what you put into it then
       // cracks the plates off one by one, and every plate gone lets more through for good

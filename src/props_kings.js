@@ -44,6 +44,7 @@ const bossAt = (G, x, y, z, r, c) => { const m = G.n; G.lathe([[r, 0], [r * 0.94
 // letters of the old gnomes
 export const RUNES = [[[-22, -40, -22, 40], [-22, 40, 24, 14], [24, 14, -22, -8]], [[-20, -40, -20, 40], [20, -40, 20, 40], [-20, 14, 20, -14]], [[0, -40, 0, 40], [0, 40, 26, 14], [0, 40, -26, 14]], [[-18, -40, -18, 40], [-18, 40, 24, 22], [-18, 12, 24, -8]], [[0, -40, 0, 40], [-22, 18, 22, -10]], [[-22, -40, 0, 40], [0, 40, 22, -40], [-12, -4, 12, -4]], [[-18, 40, 18, 16], [18, 16, -18, -12], [-18, -12, 18, -40]]];
 const rune = (G, i, x, y, z, s = 1, c = KC.brass) => { for (const [a, b, e, f] of RUNES[((i % 7) + 7) % 7]) strut(G, [x + a * s, y, z + b * s], [x + e * s, y, z + f * s], 6 * s, 5 * s, c); };
+export { shade, fleck, ringed, bossAt, rune, gills };   // (NOTES 503) props_tomb.js builds with them as well
 
 // ================================================================ the gate hall: half as wide as 3,300, a bay of its wall 2,000 long
 export const W1 = 3300, SPR = 1880, RISE = 1230, BAY = 2000, NW = 600, NS = 1060;   // SPR: where the vault springs; a niche: half its width, where its arch springs

@@ -1,0 +1,34 @@
+// Old Mouldwarp in the studio (look.py with SRC=this file). WHAT: still (as he was sculpted) | pose {"act":"spade","t":1.0,"crowns":3} | film, one view, {"film":{"act":"spade","ts":[0,0.4,...]}}
+// Everything is in the game's units: he stands at 0 looking down +z, a gnome's eye is at 150. {"with":["worm","toad","pike","gnome"]} stands the others beside him.
+import * as THREE from 'three';
+import { G, toonMaterial } from '../../src/render.js';
+import { loadRig, Rigged } from '../../src/rigged.js';
+import { WormBody } from '../../src/wormbody.js';
+import { Mouldwarp } from '../../src/boss_mole.js';
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+window.__light = (L) => { for (const k in L) { if (!G[k] || L[k] === null) continue; const v = G[k].value, s = L[k]; if (Array.isArray(s) && v && v.fromArray && !Array.isArray(s[0])) v.fromArray(s); else if (typeof s === 'number') G[k].value = s; } };
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.outputColorSpace = THREE.LinearSRGBColorSpace; document.body.appendChild(R.domElement); THREE.ColorManagement.enabled = false;
+const scene = new THREE.Scene(); let floor = null;
+window.__stage = (gcol) => { floor = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), toonMaterial({ color: gcol })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1; scene.add(floor); };
+// what shines is carved with the rest and marked by its material (tools/blender/beh_mole.py: 18 the Blight's caps and his eyes, 19 the corpse-light): each in a light of its own
+export function shine(rig) { const D = rig.D, main = [], A = [[], []]; for (let i = 0; i < D.idx.length; i += 3) { const m = Math.floor(D.tx[D.idx[i] * 4 + 2] / 256); (m >= 18 ? A[m - 18] : main).push(D.idx[i], D.idx[i + 1], D.idx[i + 2]); } rig.geo.setIndex(main); return A.map((L, i) => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, rig.geo.attributes[k]); g.setIndex(L); g.boundingSphere = new THREE.Sphere(V3(0, 0, 0), 1e6); const q = new THREE.Mesh(g, toonMaterial({ vcol: true, double: true, glow: [1.0, 1.25][i] })); q.frustumCulled = false; q.matrixAutoUpdate = false; return q; }); }
+const gnome = () => { const g = new THREE.Group(), m = (c) => toonMaterial({ color: c }); const b = new THREE.Mesh(new THREE.CapsuleGeometry(38, 60, 4, 10), m(0x3a6a9a)); b.position.y = 72; g.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(30, 14, 10), m(0xe0b090)); h.position.y = 142; g.add(h); const c = new THREE.Mesh(new THREE.ConeGeometry(32, 70, 12), m(0xb83a30)); c.position.y = 190; g.add(c); return g; };
+window.__make = async (what, o = {}) => {
+  for (const w of o.with || []) {      // the others, to measure him against, each at the size it is in the game
+    if (w === 'gnome') { const q = gnome(); q.position.set(o.gx ?? 420, 0, o.gz ?? 260); scene.add(q); continue; }
+    if (w === 'worm') { const Ru = { root: scene, gone: false, g: { player: { pos: V3(0, 160, 2600) } } }, W = new WormBody(Ru, { rep: 1, s: 1 }), X = o.wx ?? 1500, way = (u) => { const k = Math.max(0, Math.min(1, (u + 900) / 900)); return V3(X, 210 + 420 * k * k * (3 - 2 * k), u * (1 - 0.45 * k) - 100); }; for (let i = 0; i < 400 && !W.eM; i++) await new Promise((f) => setTimeout(f, 25)); W.sd.set(1, 0, 0); W.lay(way, 0, 12); W.go(way(12)); W.f.set(0, -0.12, 1).normalize(); W.open = 0.5; W.out = 0; W.G.visible = true; W.pose(0, 1); continue; }
+    const D = await loadRig(w), r = new Rigged(D), k = w === 'toad' ? 2.8 : 1.15, m = r.mesh.matrix; m.makeRotationY(w === 'pike' ? -0.5 : 0); m.scale(V3(k, k, k)); m.setPosition(w === 'toad' ? (o.tx ?? -1150) : (o.px ?? -2300), w === 'toad' ? 0 : 330, w === 'toad' ? 0 : 300); scene.add(r.mesh);
+  }
+  if (what === 'still') { const D = await loadRig('mole'), r = new Rigged(D), S = 3; for (const q of [r.mesh, ...shine(r)]) { q.matrix.makeScale(S, S, S); scene.add(q); } return [D.n, D.idx.length / 3, D.bones.length]; }
+  // the creature itself (src/boss_mole.js), with everything that swings on it: it is run from standing still up to the time asked for
+  const B = { time: 3, walk: 0, stride: 0, hurtT: 0, feet: V3(0, 0, 0), yaw3: 0 }, Q = (window.Q = new Mouldwarp(B)); Q.dress(scene); for (let i = 0; i < 600 && !Q.dressed; i++) await new Promise((f) => setTimeout(f, 25)); if (!Q.dressed) return ['he did not dress']; Q.show(true); window.B = B; Q.crowns = 3;
+  const on = (c, t) => { let n = 3; if (Array.isArray(c)) { for (const [a, k] of c) if (t >= a - 1e-6) n = k; } else if (c !== undefined) n = c; return n; };
+  window.RUN = { t: 0, act: null, o: {}, start(o) { this.o = o; this.t = 0; B.time = 3; B.stride = o.stride || 0; B.walk = o.walk || 0; Q.crowns = on(o.crowns, -1); Q.set(null); this.go(1.2, true); this.t = 0; }, go(t, idle) { while (this.t < t - 1e-6) { const dt = Math.min(1 / 60, t - this.t); this.t += dt; B.time += dt; if (o.stride) { B.walk += dt * (2.6 + (this.o.speed || 280) / 46); B.feet.z += (this.o.speed || 280) * dt; } if (!idle) Q.crowns = on(this.o.crowns, this.t); Q.set(idle || !this.o.act ? null : { n: this.o.act, t: this.t }); Q.tick(dt); } if (!idle && this.o.act) { Q.set({ n: this.o.act, t }); Q.ready = false; } Q.wear(scene, new THREE.Matrix4().makeScale(3, 3, 3), {}); } };
+  if (what === 'pose') { RUN.start(o); RUN.go(o.t || 0.01); } return [what, o.act || 'idle', o.t || 0];
+};
+// {"film":{"act":"spade","ts":[0,0.4,0.8],"vs":[[yaw,dist,eye,x,y,z,fov],...],"n":6}}: one row for each view, one column for each time
+window.__film = (f, v0, cols, w, h, bg = 0x101828) => { const vs = f.vs || [v0], ts = f.ts, rows = vs.length; R.setPixelRatio(1); R.setSize(w * cols, h * rows, true); R.setScissorTest(true); R.setClearColor(bg); RUN.start(f);
+  ts.forEach((t, i) => { RUN.go(t); vs.forEach((v, j) => { const [yaw, d, eh, x = 0, y = 360, z = 0, fov = 60] = v, c = new THREE.PerspectiveCamera(fov, w / h, 5, 100000); c.position.set(x + Math.sin(yaw) * d, eh, z + Math.cos(yaw) * d); c.lookAt(x, y, z); const X0 = i * w, Y0 = (rows - 1 - j) * h; R.setViewport(X0, Y0, w, h); R.setScissor(X0, Y0, w, h); R.render(scene, c); }); }); return [ts.length]; };
+window.__shoot = (views, cols, w, h, bg = 0x101828) => { const n = views.length, rows = Math.ceil(n / cols); R.setPixelRatio(1); R.setSize(w * cols, h * rows, true); R.setScissorTest(true); R.setClearColor(bg);
+  views.forEach((v, i) => { const [yaw, d, eh, x = 0, y = 360, z = 0, fov = 60] = v, c = new THREE.PerspectiveCamera(fov, w / h, 5, 100000); c.position.set(x + Math.sin(yaw) * d, eh, z + Math.cos(yaw) * d); c.lookAt(x, y, z); const X0 = (i % cols) * w, Y0 = (rows - 1 - Math.floor(i / cols)) * h; R.setViewport(X0, Y0, w, h); R.setScissor(X0, Y0, w, h); R.render(scene, c); }); return [R.info.render.triangles]; };
+window.__ready = true;

@@ -346,4 +346,5 @@ def tomb():   # the two leaves of the door to the tombs: on each one a king of t
     M.F = [t for t in M.F if M.K[t[0]] < k0 or max(M.P[i][2] for i in t) > -4]; M.finish(reach=230, floor=0.32, tint=(0.66, 0.56, 0.5), power=1.05); only(M, k0); M.report(); M.export(os.path.join(OUT, 'beh_tomb.json'))
 def done(M, name, reach, points=None):
     M.finish(reach=reach, ground=0, floor=0.34, tint=(0.66, 0.56, 0.5), power=1.0); M.report(); M.export(os.path.join(OUT, 'beh_%s.json' % name), points)
-for w in WHO: globals()[w]()
+if __name__ == '__main__':
+    for w in WHO: globals()[w]()

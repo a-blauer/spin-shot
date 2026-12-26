@@ -1,4 +1,4 @@
-// (NOTES 377) The rules Under the Hill and in The Rot. The Old Hold: halls packed behind gates. The Catacombs: the dead get up again. Sporefall Wood: they burst
+// (NOTES 377) The rules in The Rot. Sporefall Wood: they burst
 // into smaller ones. The Withered Abbey: the closing fire. The Weeping Garden: stone mourners that wake.
 import * as THREE from 'three';
 import { LevelRule, addRules, V3, TAU, D2R, ease } from './rules.js';
@@ -8,22 +8,6 @@ import { G as UNI } from './render.js';
 import { DATA } from './data.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-
-// ================================================================== The Catacombs: the dead get up
-const GHOST = [0.62, 0.72, 1.3];
-class Risers extends LevelRule {
-  build() { this.L = []; }
-  // ---- (NOTES 413) the set piece: the long procession. They get up in a ring all round you, all at once, and close in; five rings
-  cxDur() { return 25; }
-  cxTick(t) { if (t > 21 || !this.every('ring', 4.6)) return; const Ps = this.players(); if (!Ps.length) return; const P = Ps[Math.floor(Math.random() * Ps.length)], n = Math.round(this.auto(30)), R0 = 720 + 60 * (this.cx.n = (this.cx.n || 0) + 1), L = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; for (const d of [R0, R0 + 160, R0 - 160]) { const x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (this.D.openAt(x, z)) { L.push([Math.round(x), Math.round(z)]); break; } } }
-    this.cue('rise', L); for (const c of L) this.L.push({ t: 1.1, def: null, at: V3(c[0], this.g.zoneZ(c[0], c[1]), c[1]), s: 1, h: 0.8 }); }
-  cued(kind, L) { if (kind !== 'rise' || !Array.isArray(L)) return; const g = this.g; for (const c of L) { const p = V3(+c[0], g.zoneZ(+c[0], +c[1]) + 6, +c[1]); g.fx.ring(p, 90, [0.5, 0.65, 1], 1.1); for (let i = 0; i < 3; i++) g.fx.add({ pos: p.clone().add(V3(rnd(-30, 30), 4, rnd(-30, 30))), vel: V3(0, rnd(60, 220), 0), life: 1.2, size0: 16, size1: 4, c0: [0.6, 0.72, 1, 0.9], fadeOut: 0.5, glow: 1, tex: 'FX_Disc' }); } g.audio.play('S_Groan1', 0.8, 0.6); g.audio.play('S_Bell', 0.6, 0.5); }
-  died(E) { if (E.risen) { this.score(1); return; } if (!this.on || E.isBoss || E.risen || E.splitChild || E.ai === 'Totem' || E.ai === 'Gilded' || E.carrier) return; if (this.L.length < 90) this.L.push({ t: 1.5, def: E.defIndex, at: E.feet(), s: E.swarm ? 0.6 : 1, h: E.swarm ? 0.3 : 1 }); }
-  run(dt) { const g = this.g; let n = 0; for (const Q of this.L) { Q.t -= dt; if (Q.t > 0 || n > 3) continue; if (g.aliveCount() >= 300) { Q.t = 0.5; continue; } n++; Q.done = true; const E = g.spawnEnemy(Q.def === null ? this.walker() : Q.def, Q.at.clone().add(V3(0, 100, 0)), false, -1, Q.s, Q.h * 0.6, 0, false); if (!E) continue; E.risen = E.noPay = true; if (Q.s < 1) E.swarm = true; E.money = 0; E.emerge = E.emergeDur = 0.7; } this.L = this.L.filter((Q) => !Q.done); }
-  walker() { const g = this.g; for (let k = 0; k < 8; k++) { const t = g.pickEnemyType(); if (!['Flyer', 'Brute', 'Gilded', 'Totem', 'Priest'].includes(DATA.enemies[t].ai)) return t; } return g.pickEnemyType(); }
-  fell(E) { if (E.isBoss || E.risen || E.splitChild) return; const p = E.feet ? E.feet() : E.pos; this.g.fx.ring(p.clone().add(V3(0, 5, 0)), 120, [0.5, 0.6, 1], 1.2); for (let i = 0; i < 4; i++) this.g.fx.add({ pos: p.clone().add(V3(rnd(-40, 40), 10, rnd(-40, 40))), vel: V3(rnd(-20, 20), rnd(60, 160), rnd(-20, 20)), life: 1.5, size0: 14, size1: 4, c0: [0.6, 0.72, 1, 0.9], fadeOut: 0.5, glow: 1, tex: 'FX_Disc' }); }
-  frame() { for (const E of this.g.enemies) if (E.risen && !E.ghosted && !E.dead) { E.ghosted = true; E.puppet.setTint(GHOST); this.loud('S_Groan1', E.pos, 0.4, 1.5); this.g.fx.flash(E.pos, [0.5, 0.65, 1], 120, 0.3, true); } }
-}
 
 // ================================================================== Sporefall Wood: smaller and smaller
 // (NOTES 413) a giant puffball, pale and spotted, a tuft of roots under it
@@ -108,7 +92,6 @@ class Mourners extends LevelRule {
 }
 
 addRules({
-  cata: { rule: Risers, name: 'The risen', line: 'Everything you kill gets back up once.', goal: [120, 'Put the risen back to rest', 1], piece: ['The long procession', 'They get up in a ring all round you.'] },
   sporefall: { rule: Bursters, name: 'Bursting', line: 'Everything you kill bursts into smaller ones.', goal: [200, 'Pop the small ones', 1], piece: ['Giant puffballs', 'Shoot them down over the crowd, before they land.'] },
   abbey: { rule: Fires, name: 'The closing fire', line: 'A ring of fire closes in. Stay inside it.', goal: [120, 'Kill inside the ring of fire', 1], piece: ['The walking fire', 'The ring moves. Go with it.'] },
   garden: { rule: Mourners, name: 'Stone mourners', line: 'The statues wake in rows when you come near.', goal: [16, 'Smash statues before they wake'], piece: ['The great mourner', 'Shoot her down. Mind the tears.', '%'] },

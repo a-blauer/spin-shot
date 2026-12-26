@@ -440,12 +440,12 @@ export class Fx {
   }
   dust(pos, color, radius) {
     const n = Math.min(14, Math.max(4, Math.round(radius / 13)));
-    const light = lerpC(color, [0.85, 0.8, 0.7], 0.55);
+    const light = lerpC(color, [0.8, 0.77, 0.7], 0.38);   // (NOTES 503) its own colour, and torn from the start: it came as a row of pale round balls
     for (let i = 0; i < n; i++) {
       const a = rnd(0, Math.PI * 2);
       const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
       this.add({ pos: pos.clone().addScaledVector(out, radius * 0.3).add(new THREE.Vector3(0, 10, 0)), vel: out.multiplyScalar(radius * rnd(2.5, 4)).add(new THREE.Vector3(0, rnd(40, 120), 0)),
-        drag: 4, life: rnd(0.45, 0.8), size0: radius * 0.24, size1: radius * rnd(0.45, 0.75), rot: rnd(0, 360), rotVel: rnd(-40, 40), c0: [light[0], light[1], light[2], 0.9], c1: [light[0], light[1], light[2], 0], fadeOut: 0.6, tex: 'FX_Puff' });
+        drag: 4, life: rnd(0.5, 0.95), size0: radius * 0.36, size1: radius * rnd(0.7, 1.1), rot: rnd(0, 360), rotVel: rnd(-40, 40), c0: [light[0], light[1], light[2], 0.54], c1: [light[0], light[1], light[2], 0], fadeOut: 0.6, tex: 'FX_Puff' });
     }
   }
   debris(tex, pos, vel, size, life, spin, settle, sprObj = null, atlasKind = 'sprite', flip = false) {

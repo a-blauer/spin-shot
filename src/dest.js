@@ -31,7 +31,7 @@ import { buildOak, oakAir } from './ch2_oak.js';
 import { buildCrown, crownAir } from './ch2_crown.js';
 import { buildCinder } from './ch3_cinder.js';
 import { buildRound, roundAir } from './ch3_round.js';
-import { buildCata, cataAir } from './dest_cata.js';
+import { buildTomb } from './ch4_tomb.js';
 import { buildRoot, rootAir } from './dest_root.js';
 import { buildCourt } from './ch1_court.js';
 import { buildPit, buildCistern } from './dest_behemoth.js';
@@ -89,8 +89,9 @@ export const DEST_DEFS = [
 // (NOTES 475) the shed where the engines were made: one great hall, and round it (rules_cinder.js)
   { key: 'iron', horde: 1.25, region: 2, name: 'The Cinderworks', hx: 7000, hy: 9000, H: 6400, flip: 1, bed: 'S_AmbIron', build: buildCinder, boss: 'The Gaffer',
     air: { own: true, sky: 0x10141f, fog: 0x3a2a28, fogStart: 5200, fogDensity: 0.000024, fogMax: 0.6, sun: [-0.5, -0.5, 0.66], lit: [1.06, 0.92, 0.8, 1.03], shadow: [0.47, 0.44, 0.52, 0.88], sprite: [1.02, 0.95, 0.88] } },
-  { key: 'cata', region: 3, name: 'The Catacombs', hx: 5400, hy: 5800, H: 1250, flip: 1, bed: 'S_AmbCave', build: buildCata, ambient: cataAir,
-    air: { sky: 0x08080a, fog: 0x2a231e, fogStart: 1500, fogDensity: 0.00012, fogMax: 0.86, sun: [0.22, -0.28, 0.93], lit: [1.02, 0.9, 0.78, 1.0], shadow: [0.44, 0.44, 0.54, 0.84], sprite: [1.0, 0.92, 0.84] } },
+  // (NOTES 503) one round shaft with a stone king standing in it, and the way down round him: blue-grey stone, candles, cold light from the water below (rules_tomb.js)
+  { key: 'cata', horde: 1.25, region: 3, name: 'The Catacombs', hx: 9200, hy: 9200, H: 5400, flip: 1, bed: 'S_AmbTomb', build: buildTomb, boss: 'Old Mouldwarp',
+    air: { own: true, sky: 0x0a1216, fog: 0x2c4148, fogStart: 5200, fogDensity: 0.00003, fogMax: 0.62, sun: [0.32, 0.5, 0.8], lit: [0.98, 1.0, 1.02, 1.03], shadow: [0.42, 0.5, 0.6, 0.88], sprite: [0.96, 1.0, 1.02], shade: [0.2, 0.26, 0.32, 0.3, 1.24] } },
   { key: 'root', region: 4, name: 'The Rootgate', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildRoot, ambient: rootAir,
     air: { sky: 0x6e5a50, fog: 0x7e6252, fogStart: 1600, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.6, -0.22, 0.62], lit: [1.06, 0.86, 0.72, 1.0], shadow: [0.42, 0.38, 0.44, 0.82], sprite: [1.02, 0.9, 0.84] } },
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).

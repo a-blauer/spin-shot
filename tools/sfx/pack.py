@@ -12,6 +12,8 @@ PACKS = {
             'GemWake GemFull GemRound GemRing GemBreak GemBurst GemGrow GemSink RootLetGo WormHiss WormHeave WormSpit WormCoil WormGulp WormSnap WormSlide '
             'ManGo ManStop ManAim ManHit ManCrush ManLift HareGo HareLand KingMove Coins CoinRoll DoorsDown WoodDrop TombDoor FireCrackle',
     'hive': 'BoilerFall BrainGrow Brakes DeadHorn DeckTurn Grind IronStep MindRoar NerveHit NerveUp RodsUp SignalArm Tramp WheelRun',
+    'tomb': 'BoneTap BoneFall CrownTake CrownFall CrownOn CrownOff CrownUse ThornUp StormHit SwordGo SwordHit SwordLift Censer CenserGo GraveOpen LidOff CoffinKick CoffinBreak MoleDig MoleUp MoleRoar MoleStep MoleFall '
+            'SpadeHit SackSwing LampLash Drain SwordOut KingWake',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
 for i, (k, L) in enumerate(PACKS.items()):

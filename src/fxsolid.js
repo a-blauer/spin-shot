@@ -37,15 +37,19 @@ export class Billows {
           if (ero < cut) discard;
         #endif
         vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N; vec3 Ns = normalize(vW - vC); N = normalize(N + Ns * 1.6);
-        float l = dot(N, normalize(sunDir)); float lit = smoothstep(-0.15, 0.35, l), top = smoothstep(0.45, 0.8, l) * 0.12;
-        vec3 c = vCol * mix(mix(shadowTint.rgb, vec3(1.0), 0.42), litTint.rgb, lit) * (1.0 + top) * mix(0.86, 1.05, smoothstep(0.1, 0.55, vH)); c = mix(c, c * 1.12 + 0.04, smoothstep(0.12, 0.0, ero - cut) * step(0.02, cut));
+        float l0 = -0.15, l1 = 0.35, dk = 0.86, hl = 0.12;
+        #ifdef SOFT
+          if (vHot.a < 0.02) { N = normalize(N * 0.5 + Ns * 1.6); l0 = -0.95; l1 = 0.95; dk = 0.95; hl = 0.0; }   /* (NOTES 503) dust and smoke: light goes through it. It was shaded like a ball, folds and all, and a row of it looked like popcorn */
+        #endif
+        float l = dot(N, normalize(sunDir)); float lit = smoothstep(l0, l1, l), top = smoothstep(0.45, 0.8, l) * hl;
+        vec3 c = vCol * mix(mix(shadowTint.rgb, vec3(1.0), 0.42), litTint.rgb, lit) * (1.0 + top) * mix(dk, 1.05, smoothstep(0.1, 0.55, vH)); c = mix(c, c * 1.12 + 0.04, smoothstep(0.12, 0.0, ero - cut) * step(0.02, cut));
         float t = 0.0, a = vHot.a; if (a > 0.02) { float face = clamp(dot(normalize(Ns + N * 0.35), V), 0.0, 1.0), wob = svn(q * 0.9 - vec3(0.0, vAge * 1.4, 0.0) + 3.0) - 0.5; t = a * (0.2 + 0.86 * smoothstep(0.05, 0.98, face) + 0.5 * wob) + a * (1.0 - a) * 1.5 * (0.42 - vH); }   /* (NOTES 499) each ball is brightest in the middle and cools from its edge inwards; while it goes to smoke its folds stay lit. It was cracks of white and yellow over soot, which looked like leopard skin */ t = mix(t, a * (0.56 - 0.58 * up) + (ero - cut) * 0.62, fl);
         vec3 hot = vHot.rgb, mx = hot / max(0.2, max(hot.r, max(hot.g, hot.b)));
         vec3 fire = mix(mix(mx * mx * mx, mx * mx, 0.45) * vec3(0.88, 0.62, 0.66), mx * mx * vec3(1.08, 1.0, 1.08), smoothstep(0.24, 0.36, t)); fire = mix(fire, mix(mx, vec3(1.0), 0.1) * vec3(1.24, 1.12, 1.0), smoothstep(0.48, 0.62, t)); fire = mix(fire, mix(mx, vec3(1.0, 0.97, 0.86), 0.6) * 1.2, smoothstep(0.88, 1.06, t));
         c = mix(c, fire, max(smoothstep(0.08, 0.2, t), fl)); c += hot * smoothstep(0.1, 0.0, ero - cut) * vHot.a * 0.5;
         float f = fogK(distance(cameraPosition, vW)) * (1.0 - 0.6 * clamp(vHot.a, 0.0, 1.0)); float al = 1.0;
         #ifdef SOFT
-          al = smoothstep(0.02, 0.72, dot(Ns, V) + (ero - 0.5) * 0.5) * smoothstep(cut - 0.12, cut + 0.3, ero) * 0.9; if (al < 0.01) discard;
+          al = vHot.a < 0.02 ? smoothstep(0.06, 0.98, dot(Ns, V) + (ero - 0.5) * 0.9) * smoothstep(cut - 0.16, cut + 0.34, ero) * 0.74 : smoothstep(0.02, 0.72, dot(Ns, V) + (ero - 0.5) * 0.5) * smoothstep(cut - 0.12, cut + 0.3, ero) * 0.9; if (al < 0.01) discard;
         #endif
         gl_FragColor = vec4(mix(c, fogColor, f), al); }` });
     const hard = make(false), soft = make(true), hi = new THREE.IcosahedronGeometry(0.5, 5), lo = new THREE.IcosahedronGeometry(0.5, 3);   // near ones have a finer net; what was never hot is soft-edged and seen through
