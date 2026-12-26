@@ -42,7 +42,7 @@ export class Mark {
     if (kind === 0 && !o.r0 && !o.flat) { this.f = new THREE.Mesh(FENCE, fenceMat()); this.f.scale.set(o.r, 90, o.r); this.f.material.uniforms.col.value.setRGB(...(o.col || RED)); this.f.userData.noShadow = true; this.G.add(this.f); }
     this.tail = o.tail ?? 0.25; this.kind = kind; this.r = o.r; this.w = o.w || 0; this.r0 = o.r0 || 0; this.half = o.half || 0; this.yaw = o.yaw || 0; this.jump = o.col === YEL; LIVE.add(this);   /* danger.js asks these who is standing in them */
   }
-  tick(dt, time) { this.age += dt; const k = clamp(this.age / this.life, 0, 1), a = this.age < this.life ? Math.min(1, this.age / 0.12) : 1 - (this.age - this.life) / this.tail; this.u.k.value = k; this.u.t.value = time; this.u.a.value = Math.max(0, a); if (this.f) this.f.material.uniforms.a.value = Math.max(0, a) * (0.5 + 0.5 * k); if (this.age < this.life + this.tail) return true; this.free(); return false; }
+  tick(dt, time) { this.age += dt; const k = clamp(this.age / this.life, 0, 1), o = (this.age - this.life) / this.tail, a = o < 0 ? Math.min(1, this.age / 0.12) : this.tail > 0.7 ? Math.min(1, (1 - o) / 0.2) : 1 - o;   /* one that goes on hurting after its time is up stays to be seen until it stops (NOTES 496) */ this.u.k.value = k; this.u.t.value = time; this.u.a.value = Math.max(0, a); if (this.f) this.f.material.uniforms.a.value = Math.max(0, a) * (0.5 + 0.5 * k); if (this.age < this.life + this.tail) return true; this.free(); return false; }
   free() { LIVE.delete(this); if (this.G.parent) this.G.parent.remove(this.G); this.m.material.dispose(); if (this.f) this.f.material.dispose(); }
 }
 

@@ -1,5 +1,5 @@
 # (NOTES 401) a room for every page of the menu. scenes.py name out.png
-import sys; sys.path.insert(0, '/home/claude/dmh-web/tools/menu_art'); from kit import *
+import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from kit import *
 N, OUT = sys.argv[1], sys.argv[2]; reset(); R = random.Random(4)
 WL, WD, WP = wood(0x8a5c34, 0x5a381e, 0xa87844), wood(0x5c3a20, 0x38220f, 0x744c2a), wood(0xb98a54, 0x8a6236, 0xd0a56c)
 WLv, WDv, FL = wood(0x8a5c34, 0x5a381e, 0xa87844, along='Z'), wood(0x5c3a20, 0x38220f, 0x744c2a, along='Z'), wood(0x7a5030, 0x4a2e18, 0x946640, along='Y')
@@ -42,19 +42,23 @@ def bench():   # Fernwick's workshop: a boarded wall to hang shelves on, the ben
     garland((-5.6, 1.7, 4.55), (-2.92, 1.7, 4.6), .25, 60, .15, ['#5c7a2e', '#7f9a3e', '#44602a', '#93ad4c'], 'ivy', 8, berries=False); garland((1.72, 1.7, 4.6), (4.95, 1.7, 4.6), .25, 60, .15, ['#5c7a2e', '#7f9a3e', '#44602a', '#93ad4c'], 'ivy', 9, berries=False)
     for x, n, h in [(-4.7, 'toads', .5), (-4.1, 'puffs', .26), (4.7, 'toads', .42)]: G(n, (x, .75, .86), 0, h=h)
     area((-2, -4, 5.5), (0, 1.5, 2), 4, 560, '#ffeed8'); area((4, -3, 3), (2, 1.5, 2), 2, 160, '#ffc88c'); camera((0, -7.0, 2.6), (0, 1.5, 2.42), 48); render(OUT, 1920, 1080, int(os.environ.get('SPP', 48)), expo=.1, look='Base Contrast')
-def yard():   # the training yard, late in the day, Old Hobnail in it
-    world('#f2c898', .8); sky(40, -4, 30, ['#ffe0a0', '#ffc27a', '#f0a868', '#8fb0b8', '#6f9db0']); [cloud(x, 34, z, q) for x, z, q in ((-13, 12, 1.6), (3, 14.5, 1.3), (14, 11.5, 1.8))]; bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 10, 0)); bpy.context.object.data.materials.append(cmat('#8fa04a', .95, bump=.4, scale=3)); cyl(0, 1.5, .0, 6.4, .03, cmat('#c9a26a', .95, bump=.5, scale=6), n=64)
-    for i in range(46): x = R.uniform(-13, 13); G(R.choice(['oak1', 'oak2', 'tree0', 'tree1']), (x, R.uniform(9.5, 15), 0), R.uniform(0, 360), h=R.uniform(2.6, 5.2), sat=1.15)
-    for x in np.arange(-9, 9.1, 3.0): G('fenrail', (x + 1.5, 7.2, 0), 0, h=1.05).__setattr__('scale', (.0034, .01, .01) if False else (.35, 1.0, 1.0))
-    G('shroom_red', (6.4, 9.0, 0), 200, h=3.6); G('windmill', (-8.6, 15, 0), 0, h=6.5); G('dummy', (2.4, 3.8, 0), -110, h=1.7); G('dummy', (3.9, 4.4, 0), -75, h=1.7); G('archery', (.7, 5.6, 0), -80, h=1.7); G('archery', (-1.1, 6.0, 0), -100, h=1.7)
-    G('hay', (4.0, 2.0, 0), 20, h=.6); G('hay', (4.7, 2.5, 0), 80, h=.6); G('hay', (4.4, 2.2, .6), 45, h=.6); G('barrel', (-3.9, 2.4, 0), 0, h=.95); G('barrel', (-4.5, 2.0, 0), 40, h=.95)
-    for x in (-6.8, 6.8): box(x, 2.2, 2.6, .16, .16, 5.2, WDv, .03); G('lampost', (x * .82, 6.6, 0), 0 if x > 0 else 180, h=2.6)
-    cols = ['#c23a26', '#e8a838', '#6f9a34', '#f2dfb4', '#4a7f96']
-    a, b = Vector((-6.8, 2.2, 5.0)), Vector((6.8, 2.2, 5.0)); at = lambda t: a.lerp(b, t) - Vector((0, 0, .9 * 4 * t * (1 - t))); tube([at(i / 20) for i in range(21)], .02, cmat('#e8d8b0'))
-    for i in range(26): t = (i + .5) / 26; q = at(t); me = bpy.data.meshes.new('fl'); me.from_pydata([(-.17, 0, 0), (.17, 0, 0), (0, .02, -.42)], [], [(0, 1, 2)]); me.materials.append(cmat(cols[i % 5], .8)); o = link(bpy.data.objects.new('fl', me)); o.location = q; o.rotation_euler = (R.uniform(-.2, .2), 0, R.uniform(-.15, .15))
-    G('g_hobnail', (-2.72, .6, 0), 16, h=1.75)
-    for i in range(60): x, y = R.uniform(-8, 8), R.uniform(-1.5, 7); (abs(x) > 5.4 or y > 6.3) and G('grass', (x, y, 0), R.uniform(0, 360), h=R.uniform(.12, .26), sat=1.2)
-    sun((58, 0, -38), 4.2, '#ffc888', 3); area((-6, -6, 5), (-3, 1, 1), 4, 500, '#ffe0b8'); camera((0, -7.0, 1.9), (0, 3, 1.95), 46); render(OUT, 1920, 1080, int(os.environ.get('SPP', 48)), expo=.0, look='Base Contrast')
+def yard():   # (NOTES 491) the Training Yard late in the day, set out as it stands in the village (map_village.js), from the path to its gate. Hedges at the sides: the page's boards hang there and want something quiet behind them
+    world('#f2c898', .8); sky(46, -4, 34, ['#ffe0a0', '#ffc27a', '#f0a868', '#8fb0b8', '#6f9db0']); [cloud(x, 40, z, q) for x, z, q in ((-15, 15, 1.7), (2, 17.5, 1.3), (16, 14, 1.8))]
+    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 14, -.02)); bpy.context.object.data.materials.append(cmat('#7f9f45', .95, bump=.3, scale=30))
+    U = lambda n, u, v, t=0, z=0, **k: G(n, (v / 100, u / 100, z / 100), 90 - t, s=k.pop('s', 1.0), base=False, **k); D = math.pi / 180; GA, ST = 169.9, 17.06; an = lambda k: GA + 26.5 + k * ST; P = lambda a, r: (math.cos(a * D) * r, math.sin(a * D) * r)
+    loc = lambda at, yw, f, r: (at[0] + math.cos(yw * D) * f + math.sin(yw * D) * r, at[1] + math.sin(yw * D) * f - math.cos(yw * D) * r)
+    cyl(0, 0, -.004, 5.35, .02, cmat('#a98f5e', .95, bump=.4, scale=8), n=96); cyl(0, 0, .008, 5.0, .02, cmat('#d8b878', .95, bump=.5, scale=6), n=96); [(U('yd_ropes', *P(an(k + .5), 520 * math.cos(ST / 2 * D)), an(k + .5)), U('yd_kerb', *P(an(k + .5), 520 * math.cos(ST / 2 * D)), an(k + .5))) for k in (0, 1, 2, 3, 4, 14, 15, 16, 17)]; [U('yd_stake', *P(an(k), 520), an(k)) for k in (0, 1, 2, 3, 4, 5, 14, 15, 16, 17, 18)]
+    H = P(56.5, 560); U('yd_helm', *H, 222, rough=.45, sat=1.0); U('yd_glow', *H, 222, glow=4.0); F = P(300.9, 522); U('yd_fist', *F, -100, rough=.45, sat=1.0); U('yd_gal', 400, 0, 180); U('yd_cut', 406, -150, 180, 82)
+    for n, r in (('yd_sw0', 210), ('yd_sw1', 315), ('yd_sw2', 410)): U(n, *loc(F, -100, 32, r), -100, 304 + r * .22 - 20)
+    for n, u, v, t in (('yd_man0', 40, -160, 170), ('yd_man1', -120, 20, 190), ('yd_man2', 150, 130, 160)): U(n, u, v, t)
+    U('yd_butt', 320, -150, 168); U('yd_butt', 320, 150, 192); U('yd_rack', -330, -290, 41); q = P(99.5, 436); [U('yd_bale', *loc(q, 279.5, 0, t), 279.5 + (6 if z else 0), z) for t, z in ((-74, 0), (74, 0), (-20, 80))]
+    for i, c in enumerate(('gunner', 'mage', 'gunslinger', 'brawler', 'engineer', 'sniper', 'bomber')): a = an((0, 1, 2, 3, 15, 16, 17)[i] + .5); U('yd_ban_' + c, *P(a, 586), a + 180, sat=1.15)
+    for i in range(70): x = R.uniform(-20, 20); G(R.choice(['oak1', 'oak2', 'tree0', 'tree1']), (x, R.uniform(11, 22) - abs(x) * .2, 0), R.uniform(0, 360), h=R.uniform(4.2, 8.2), sat=1.15)
+    G('shroom_red', (10.5, 9.5, 0), 200, h=6); G('windmill', (-11.5, 20, 0), 0, h=10); U('yd_gate', *P(GA, 500), GA, rough=.5, sat=1.0)
+    for x, y, h in [(-2.55, -10.3, 2.7), (-3.1, -8.7, 3.5), (-5.6, -9.4, 3.0), (-4.6, -7.6, 2.5), (-6.4, -7.0, 3.6), (-7.6, -5.0, 4.2), (-8.6, -8.4, 4.6), (-7.2, -2.0, 3.4), (-9.4, -1.0, 4.6), (7.0, -9.2, 3.0), (6.0, -7.4, 2.5), (7.8, -6.6, 3.8), (8.8, -4.0, 4.4), (8.2, -1.0, 3.6)]: G('bush', (x, y, 0), R.uniform(0, 360), h=h, sat=1.12)
+    for i in range(9): box(.45 + .28 * math.sin(i * 1.1), -6.2 - i * 1.3, .004 + i * .001, 2.6, 1.9, .012, cmat('#c9a468', .95, bump=.4, scale=7), .3)
+    for i in range(160): x, y = R.uniform(-9, 9), R.uniform(-13, 9); math.hypot(x, y) > 5.7 and (abs(x - .4) > 1.7 or y > 0) and G('grass', (x, y, 0), R.uniform(0, 360), h=R.uniform(.14, .3), sat=1.2)
+    sun((56, 0, -40), 4.4, '#ffc888', 3); area((-5, -7, 5), (0, 1, 1), 4, 420, '#ffe0b8'); camera((.7, -15.2, 1.9), (.7, 3, 1.75), 50); render(OUT, 1920, 1080, int(os.environ.get('SPP', 48)), expo=.0, look='Base Contrast')
 def hall():   # the trophy hall: panelled wall, long shelves, a hearth glow, Penwick with the book
     world('#5a4630', .45); floor(-7, 7, -4, 2.3, 0, FL, 18); planks(-7, 7, .9, 5.2, 2.3, cmat('#4a5a32', .9, bump=.2, scale=8), 1); planks(-7, 7, 0, 1.0, 2.24, WDv, 22, vert=True); box(0, 2.12, 1.04, 14, .2, .12, WL, .03); beam(-7, 7, 2.05, 4.75, .34); [box(x, 2.1, 2.4, .34, .3, 4.8, WDv, .05) for x in (-5.4, 5.4)]
     G('banner', (-3.75, 1.95, 1.9), 0, h=2.5); G('banner', (3.75, 1.95, 1.9), 0, h=2.5); lantern(-2.6, 1.0, 3.7, 1.2, 60, .9); lantern(2.6, 1.0, 3.7, 1.2, 60, .9)

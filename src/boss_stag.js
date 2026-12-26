@@ -44,9 +44,21 @@ const LIE = { bd: [2, 0, 4, 0, -92, 0], ch: [0, 6, 0], nk: [14, 10, 0], n2: [4, 
 const FLAT = { ...LIE, bd: [3, 0, 10, 0, -96, 0], nk: [58, 14, 0], n2: [30, 12, 6], hd: [-30, 8, 12], jw: [10], ey: [1] };
 const PETAL = { bd: [-4, 0, 0, 0, -6, -6], ch: [0, 0, 0], nk: [10, 0, 0], n2: [16, 0, 0], hd: [4, 0, 0], jw: [48], ff: [32, 17, 40, 0, 6], ey: [0.3] };
 const DUG = { bd: [15, 0, 0, 0, -36, 4], ch: [8, 0, 0], nk: [54, 0, 0], n2: [32, 0, 0], hd: [30, 0, 0], jw: [22], ff: [38, 17, 52, 0, 14], hh: [36, 17, -66, 0, 8, 0], ey: [0.6] };
+// (NOTES 497) and as he was: nose to them; back from them; up at the blossom; down on one knee; at the grass; and who is there
+const NOSE = { bd: [7, 0, 0, 0, -8, 5], ch: [3, 0, 0], nk: [38, 0, 0], n2: [2, 0, 0], hd: [-20, 0, 0], ff: [27, 17, 40, 0, 4], ey: [0.62] };
+const BACK = { bd: [-7, 0, 0, 0, 3, -14], ch: [-4, 0, 0], nk: [-24, 0, 0], n2: [-14, 0, 0], hd: [2, 0, 0], jw: [9], ey: [0], tl: [-26, 0] };
+const KNEE = { bd: [18, 0, 0, 0, -31, 6], ch: [6, 0, 0], nk: [36, 0, 0], n2: [8, 0, 0], hd: [-20, 0, 0], fl: [29, 17, 86, -12, 4], fr: [25, 13, -2, 82, 0], hh: [28, 17, -80, 0, 0, 4], ey: [0.9], tl: [8, 0] };
+const GRASS = { bd: [12, 0, 0, 0, -18, 4], ch: [4, 0, 0], nk: [70, 0, 0], n2: [10, 0, 0], hd: [-26, 0, 0], fl: [28, 17, 50, -4, 6], fr: [27, 17, 14, 6, 0], ey: [0.35], tl: [4, 0] };
+const SOFT = { walk: 0.4, touch: 0.4, gaze: 0.6, bow: 0.5, graze: 0.6, see: 0.5, start: 0.1 };
 export const LEAP_UP = 0.4, LEAP_T = 0.98, LEAP_H = 270;
 const A = {
   held: [[0, HELD]],
+  touch: [[0, {}], [0.7, NOSE], [1.6, { ...NOSE, hd: [-23, 0, 3], ey: [0.8] }], [2.6, NOSE]],
+  start: [[0, NOSE], [0.18, BACK, 'o'], [0.8, { ...BACK, nk: [-20, 6, 0] }], [1.5, { nk: [-16, 0, 0], n2: [-8, 0, 0], ey: [0] }]],
+  gaze: [[0, { nk: [-16, 0, 0], n2: [-8, 0, 0], ey: [0] }], [0.7, { nk: [-26, 0, 0], n2: [-16, 0, 0], hd: [-20, 0, 0], ey: [0] }], [1.4, { nk: [-26, 10, 0], n2: [-16, 6, 0], hd: [-20, 6, 0], ey: [0] }], [2.1, { nk: [-20, -8, 0], n2: [-12, -4, 0], hd: [-14, -6, 0], ey: [0.05] }]],
+  bow: [[0, {}], [1.0, KNEE], [2.1, { ...KNEE, hd: [-14, 0, 0] }], [2.9, { nk: [10, 0, 0], ey: [0.3] }], [3.5, {}]],
+  graze: [[0, {}], [1.1, GRASS], ...[0, 1, 2, 3, 4].flatMap((i) => { const y = [5, -7, -2, 8, 0][i], t = 1.5 + i * 1.0; return [[t, { ...GRASS, nk: [70, y, 0], hd: [-24, y * 0.6, 0], jw: [12] }], [t + 0.16, { ...GRASS, nk: [68, y, 0], hd: [-33, y * 0.6, 4], jw: [2] }, 'q'], [t + 0.6, { ...GRASS, nk: [70, y, 0], hd: [-26, y * 0.6, 0], jw: [7], tl: [4, i % 2 ? 24 : -20] }]]; }), [6.4, GRASS], [7.2, { nk: [20, 0, 0], ey: [0.1] }]],
+  see: [[0, { nk: [20, 0, 0], ey: [0.1] }], [0.5, { nk: [-14, 0, 0], n2: [-6, 0, 0], hd: [2, 0, 0], jw: [2], ey: [0] }], [1.1, { nk: [-14, 0, 0], n2: [-6, 0, 0], hd: [2, 0, 5], jw: [8], tl: [0, 26] }], [1.4, { nk: [-14, 0, 0], n2: [-6, 0, 0], hd: [2, 0, 5], jw: [2], tl: [0, -24] }], [1.8, { nk: [-14, 0, 0], n2: [-6, 0, 0], hd: [2, 0, -4], jw: [7] }], [2.6, { nk: [-10, 0, 0], n2: [-4, 0, 0], jw: [2] }], [3.2, {}]],
   // the last of them comes away, and he feels it
   jerk: [[0, HELD], [0.14, { ...HELD, bd: [-6, 5, 5, 3, 4, -8], nk: [-20, 12, 0], n2: [-10, 8, 0], hd: [-4, 6, 10], jw: [34], ey: [0], fl: [36, 32, 36, 20, 8] }, 'o'], [0.4, { ...HELD, bd: [4, -5, -4, -3, -8, 4], nk: [6, -12, 0], n2: [2, -8, 0], hd: [18, -6, -8], jw: [22], ey: [0.1] }], [0.7, { ...HELD, bd: [-3, 3, 2, 0, 0, -3], nk: [-14, 6, 0], jw: [10], ey: [0.3] }], [1.3, HELD]],
   charge0: [[0, {}], [0.2, { ...LOW, fr: [28, 44, 30, 40, 0] }, 'o'], [0.34, { ...LOW, fr: [28, 17, 4, 10, 0] }, 'q'], [0.52, { ...LOW, bd: [8, 0, 0, 0, -14, -8], fr: [28, 46, 34, 40, 0] }, 'o'], [0.66, { ...LOW, bd: [9, 0, 0, 0, -16, -12], fr: [28, 17, 2, 10, 0] }, 'q'], [0.92, { ...LOW, bd: [4, 0, 0, 0, -26, -26], hh: [32, 17, -62, 0, 0, 8] }]],
@@ -73,6 +85,14 @@ const A = {
   // and as he was: he gets up, looks about him, thanks them, and goes
   wake: [[0, FLAT], [0.8, FLAT], [1.5, { ...LIE, ey: [0.4] }], [2.0, { ...LIE, nk: [4, -14, 0], hd: [2, -14, 6], ey: [0.05] }], [2.5, { ...LIE, bd: [20, 0, 0, 0, -52, 14], hh: [32, 17, -64, 0, 6, 0], fl: [28, 8, 30, 90, 0], fr: [28, 17, 56, 10, 0], nk: [20, 0, 0], ey: [0.1] }], [3.0, { bd: [0, 0, 0, 0, -6, 0], nk: [6, 0, 0], ey: [0.05] }], [3.35, { nk: [-8, 0, 0], hd: [4, 0, 10], ey: [0.1] }], [3.6, { nk: [-8, 0, 0], hd: [4, 0, -10] }], [3.85, { nk: [-6, 0, 0], hd: [2, 0, 6] }], [4.4, {}], [5.0, { bd: [8, 0, 0, 0, -10, 2], nk: [42, 0, 0], n2: [18, 0, 0], hd: [-6, 0, 0], ey: [0.7], fr: [28, 30, 26, 60, 0] }], [5.7, { bd: [8, 0, 0, 0, -10, 2], nk: [44, 0, 0], n2: [18, 0, 0], hd: [-6, 0, 0], ey: [0.8], fr: [28, 30, 26, 60, 0] }], [6.3, {}]],
 };
+// (NOTES 497) at a walk: one foot after another, each one still on the ground while he goes over it. u: how far through a stride. STRIDE: how far a stride takes him, in his own centimetres
+const STEP = 28, DOWNT = 0.64, FOOT = { hl: 0, fl: 0.25, hr: 0.5, fr: 0.75 };
+export const STRIDE = (2 * STEP) / DOWNT;
+function amble(c, u) {
+  const a = u * TAU, n = Math.sin(a * 2 + 1.2);
+  if (FOOT[c] !== undefined) { const f = c[0] === 'f', p = (((u + FOOT[c]) % 1) + 1) % 1, z = f ? 33 : -78; if (p < DOWNT) { const q = p / DOWNT; return f ? [24, 17, z + STEP - 2 * STEP * q, -6 + 22 * q * q, 2] : [26, 17, z + STEP - 2 * STEP * q, -6 + 26 * q * q, 2, 0]; } const q = (p - DOWNT) / (1 - DOWNT), s = q * q * (3 - 2 * q), h = Math.sin(Math.PI * q ** 0.85); return f ? [25, 17 + 27 * h, z - STEP + 2 * STEP * s, 16 * (1 - q) + 56 * h * (1 - 0.6 * q) - 6 * q, 2] : [27, 17 + 21 * h, z - STEP + 2 * STEP * s, 20 * (1 - q) + 40 * h * (1 - 0.6 * q) - 6 * q, 2, 0]; }
+  if (c === 'bd') return [0.8 * n, 1.6 * Math.sin(a), 1.8 * Math.sin(a + 0.4), 1.6 * Math.sin(a + 0.4), -3.5 + 2.2 * Math.cos(a * 2 + 0.6), 0]; if (c === 'ch') return [0, -2.4 * Math.sin(a), 0]; if (c === 'nk') return [9 + 4.5 * n, 0, 0]; if (c === 'n2') return [2 + 2 * n, 0, 0]; if (c === 'hd') return [2 - 4.5 * n, 0, 0]; if (c === 'tl') return [5 * Math.sin(a), 14 * Math.sin(a)]; return (REST[PAIR[c] || c]).slice();
+}
 // at a run: hind feet together, front feet together, his back going like a bow. u: how far through a stride
 const RUN = 0.44;
 function gallop(c, u, low = 1) {
@@ -98,7 +118,7 @@ function bindMats(hart) {
 export class Stag {
   // B: whoever has him: { time, walk, stride, hurtT }. hart: as he was
   constructor(B, hart = false) { this.B = B; this.isStag = true; this.hart = hart; this.J = hart ? JH : JS; this.cur = {}; for (const c of CH) this.cur[c] = REST[PAIR[c] || c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.42; this.bm = BONES.map(() => M4()); this.ready = false; this.blink = 2; this.look = null; bindMats(hart); }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
+  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; this.way = act ? act.w : undefined; }
   // stood there, breathing, an ear out for you; or at a trot, his feet going in pairs across
   base(c) {
     const S = REST[PAIR[c] || c].slice(), B = this.B, T = B.time || 0, st = Math.min(1.1, B.stride || 0), br = Math.sin(T * 1.9), w = (B.walk || 0) * 1.15;
@@ -107,12 +127,13 @@ export class Stag {
     return S;
   }
   sample(c) {
-    if (this.n === 'run') return gallop(c, (this.t / RUN) % 1); if (this.n === 'lope') return gallop(c, (this.t / 0.5) % 1, 0); const K = A[this.n]; if (!K) return this.base(c); const P = PAIR[c], at = (k) => k[1][c] || (P && k[1][P]) || this.base(c), t = this.t; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const p = K[i], q = K[i + 1]; if (!q) return at(p).slice();
+    if (this.n === 'walk') return amble(c, this.t); if (this.n === 'start' && this.way !== undefined && (c in FOOT)) return amble(c, this.way); if (this.n === 'run') return gallop(c, (this.t / RUN) % 1); if (this.n === 'lope') return gallop(c, (this.t / 0.5) % 1, 0); const K = A[this.n]; if (!K) return this.base(c); const P = PAIR[c], at = (k) => k[1][c] || (P && k[1][P]) || this.base(c), t = this.t; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const p = K[i], q = K[i + 1]; if (!q) return at(p).slice();
     const u = EASE[q[2] || 's'](clamp((t - p[0]) / Math.max(0.001, q[0] - p[0]), 0, 1)), a = at(p), b = at(q); return a.map((v, j) => v + (b[j] - v) * u);
   }
   tick(dt) {
-    const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.13); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
+    const B = this.B; this.mix = Math.min(1, this.mix + dt / (SOFT[this.n] || 0.13)); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
     if (this.n === 'bound') { const u = (this.t - LEAP_UP) / LEAP_T, H = this.rise || LEAP_H; C.rt[2] = u > 0 && u < 1 ? H * 4 * u * (1 - u) : 0; } else if (this.n !== 'hop') C.rt[2] = 0;
+    if (this.n === 'see' && this.turnTo !== undefined) { const y = clamp(this.turnTo, -1.35, 1.35) / D2R * Math.sin(Math.PI * clamp(this.t / 3.2, 0, 1)) ** 0.5; C.ch[1] += y * 0.12; C.nk[1] += y * 0.4; C.n2[1] += y * 0.24; C.hd[1] += y * 0.2; }
     const h = Math.max(0, B.hurtT || 0); C.bd[0] -= h * 3; C.nk[0] -= h * 5; C.hd[0] -= h * 4; this.ready = false; if ((this.blink -= dt) < 0) this.blink = 2.4 + Math.random() * 4;
   }
   solve() {

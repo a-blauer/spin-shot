@@ -981,7 +981,7 @@ export class Enemy {
       }
       G.fx.withSap(this.sap, () => { G.fx.fleshHit(headLoc, hitDir, this.bodyScale * 1.4, true); G.fx.gibs(headLoc, this.bodyColor, this.bodyScale * 0.6, 4); });
     }
-    if (ate) this.puppet.visible = false;
+    if (ate || this.raidHeart) this.puppet.visible = false;   // (NOTES 497) how a Behemoth ends is the fight's own to show: no red splashes over it
     else if (this.gibbed) {
       G.fx.withSap(this.sap, () => G.fx.gibs(loc, this.bodyColor, this.bodyScale, this.isBoss ? 34 : this.elite ? 16 : 10));
       this.puppet.visible = false;

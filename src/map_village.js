@@ -15,11 +15,11 @@ import * as THREE from 'three';
 import { gardenBench, ropeLadder, buntingRing, hoist, spyglass, bookPile, scrollCrate, signPost, beehive, letterBox, wheelbarrow, birdHouse, wateringCan } from './village_bits.js';
 import { lanternFrame, lanternGlass, flames, fireRing, logSeat, cookTripod, fishBucket, fishingRod, mooring } from './village_camp.js';
 import { dresser, DRESSER_LAMP_Y, DRESSER_BULB_Z, stool, flowerPot, POT_SOIL, roundRug, porchPost, climbingRose, roseSwag } from './village_home.js';
-import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase, weaponRack, classBanner } from './village_yard.js';
+import { ledgerOpen, inkQuills, sealKit, scrollPile, ledgerStack, medalCase } from './village_yard.js';
 import { V, R } from './mapkit.js';
 import { shroomHouse, noticeBoard, thatchCottage, tree, bush, flower, fence, lanternPost, rock, hill, cabbage, pumpkin, mirror, wellFine, toadstoolCap, rootPillar, slotMachine, rouletteTable, cardTable, diceTable, hatStand, grassTuft, toadstoolCluster, fern, mossLog, stemR, giantTree, giantLimbs, giantRoots, rootArch, wardrobeFine, dressScreen, VC, dark, mix } from './village_shapes.js';
-import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, dummy, archeryButt, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
-import { awning, barrel, hay, bench, table, bookcase } from './descent_shapes.js';
+import { cobbleSquare, planter, woodpile, choppingBlock, washLine, reeds, lilies, standingStone, waterwheel, anvil, trough, grindstone, cart, crate, sack, stump, welcomeArch, thicket, lecternStand, flowerClump, rowboat, treeDeck, dressForm, clothRack } from './village_props.js';
+import { awning, barrel, bench, table, bookcase } from './descent_shapes.js';
 import { wob } from './propkit.js';
 import { shopCounter, COUNTER_TOP, till, hatPile, foldedShirts, gunRack, gemTray, gemStand, counterRevolver, shellBox, forgeHearth, bellows, axleHouse } from './village_goods.js';
 import { mutationBench, mutationRig, labBottle, specimenCage, microscope, balanceScale, fieldBook, mortar, petriTray, sporeVat, VAT, BENCH_TOP } from './village_lab.js';
@@ -27,6 +27,8 @@ import { FEAT } from './data.js';
 import { burrow, burrowGlow, BUR, shroomGlow, inn, innGlow, INN, mugSign, mushTable, stall, STALL, stoneBridge, bridgeZ, BR, cobbleLane, lowWall, bower, capLamp, capLampGlow, jewelWall, jewelBox } from './village_cozy.js';
 import { breadOven } from './dest_props_mill.js';
 import { bunting } from './descent_shapes.js';
+import { CLASSES } from './classes.js';
+import { YARD_R, yardSand, kerbLog, ropes, stake, daggerGate, helmAll, helmSmoke, ironFist, LANCE, gallery, GAL, strawMan, strawButt, drillRack, strawBale, arrowBanner, rangeGround, laneLine, bayRoof, BAY, laneScreen, shootBench, knightShield, boardPost, arrowGate, RGATE } from './props_yard.js';
 
 // (NOTES 418) spread out: everything stands a quarter further from the hearth than it did, at the size it was, so the streets are wide and
 // there is grass between the houses. Every place below is written in the old measure and multiplied by K here, once
@@ -426,7 +428,7 @@ export function buildVillage(M, cx, cy) {
       { const gx = x - 800, gy = y - 150; Box(V(gx, gy, 2), V(560, 400, 3), 0x4a3424, false, false);
         for (let r2 = 0; r2 < 3; r2++) for (let c = 0; c < 4; c++) { const px = gx - 210 + c * 140, py = gy - 120 + r2 * 120; if (r2 === 1) S(pumpkin(rr(32, 44)), px, py, 0, rr(0, 360)); else S(cabbage(rr(22, 30)), px, py, 0, rr(0, 360)); Solid(V(px, py, 25), V(50, 50, 50), false); }
         for (const [fx, fy, yaw, len] of [[gx, gy - 220, 0, 600], [gx, gy + 220, 0, 600], [gx - 310, gy, 90, 440]]) { S(fence(len), fx, fy, 0, yaw); Solid(V(fx, fy, 45), yaw ? V(12, len, 90) : V(len, 12, 90), false); }
-        S(dummy(2), gx - 60, gy + 60, 0, 30); Solid(V(gx - 60, gy + 60, 110), V(60, 60, 220), false);
+        S(strawMan(2), gx - 60, gy + 60, 0, 30); Solid(V(gx - 60, gy + 60, 110), V(60, 60, 220), false);
         avoid.push([gx, gy, 420]); }
       // the washing line north of the cottage, a woodpile against its north wall, the chopping block by it
       S(washLine(420, 1), x + 50, y + 530, 0, 0); for (const e of [-1, 1]) Solid(V(x + 50 + e * 210, y + 530, 100), V(14, 14, 200), false);
@@ -470,56 +472,60 @@ export function buildVillage(M, cx, cy) {
       { const px = x - 285, py = y + 190; S(signPost(340, 230, 290), px, py, 0, 45); Solid(V(px, py, 170), V(16, 16, 340), true);   // the bracket arm, out from the post toward the lane (NOTES 165: the board hangs along it)
         VSPOTS.signs.push({ kind: 'wood', o: { style: 'lectern', text: 'The Lectern', w: 1000, h: 250, seed: 5 }, at: [px + 100, py + 100, 252], face: [0.7, -0.7], h: 56 }); avoid.push([px, py, 80]); } }
 
-    // ---- the Training Yard, across the stream south-east: a sanded ring fenced round, straw dummies, archery butts at the
-    // far side, the practice weapons in a rack, hay bales to sit on, and a banner for each class on its pole
-    { const [x, y] = YARD, R0 = 440;
-      Cyl(V(x, y, 3), R0 * 2, 4, 0xc8b484, false, false); Cyl(V(x, y, 5), R0 * 2 - 70, 2, 0xd8c494, false, false);
-      for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, m = a + Math.PI / 18; if (Math.abs(Math.atan2(Math.sin(m - Math.PI * 0.926), Math.cos(m - Math.PI * 0.926))) < 0.3) continue; S(fence(Math.round(2 * R0 * Math.sin(Math.PI / 18) + 14)), x + Math.cos(a + Math.PI / 18) * R0, y + Math.sin(a + Math.PI / 18) * R0, 0, (a * 180) / Math.PI + 10 + 90); }
-      for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + Math.PI / 18; if (Math.abs(Math.atan2(Math.sin(a - Math.PI * 0.926), Math.cos(a - Math.PI * 0.926))) < 0.3) continue; Solid(V(x + Math.cos(a) * R0, y + Math.sin(a) * R0, 45), V(20, Math.round(2 * R0 * Math.sin(Math.PI / 18) + 14), 90), false, (a * 180) / Math.PI); }
-      // the dummies, facing the gate
-      for (const [u, v, t] of [[40, -160, 170], [-120, 20, 190], [150, 130, 160]]) { S(dummy(Math.round(u)), x + u, y + v, 0, t); Solid(V(x + u, y + v, 110), V(80, 80, 220), false); }
-      // two straw butts at the far side
-      for (const s of [-1, 1]) { const tx = x + 320, ty = y + s * 150; S(archeryButt(), tx, ty, 0, 180 + s * 12); Solid(V(tx, ty, 100), V(60, 150, 200), false); }
-      // the rack of practice weapons: wooden swords, staves and a pair of padded mallets
-      { const rx = x - 120, ry = y - 330; S(weaponRack(), rx, ry, 0, 90); Solid(V(rx, ry, 100), V(250, 70, 200), false); }
-      // hay bales by the fence, a water barrel
-      for (const [u, v, yw] of [[-260, 260, 30], [-170, 330, 60], [-210, 300, 45]]) { if (u === -210) { const [k, b] = hay(0xd8bc6e); Shape(k, b, V(x + u, y + v, 80), R(0, yw, 0)); continue; } const [k, b] = hay(0xd8bc6e); Shape(k, b, V(x + u, y + v, 0), R(0, yw, 0)); Solid(V(x + u, y + v, 40), V(140, 90, 80), false, yw); }
-      { const [k, b] = barrel(0x6a4a2a, 0x2a2420); Shape(k, b, V(x + 60, y - 330, 0), R(0, 20, 0)); Solid(V(x + 60, y - 330, 55), V(84, 84, 110), true); Cyl(V(x + 60, y - 330, 104), 70, 2, 0x3a5a66, false, false); }
-      // the class banners, each on its pole round the ring
-      { const cols = [0xffcd5a, 0xff6a4d, 0x6ec8ff, 0x8fe08f, 0xffa23a]; for (let i = 0; i < 5; i++) { const a = -0.3 + i * 0.62, bx = x + Math.cos(a) * (R0 + 70), by = y + Math.sin(a) * (R0 + 70);
-          S(classBanner(cols[i], i), bx, by, 0, (Math.atan2(y - by, x - bx) * 180) / Math.PI); Solid(V(bx, by, 220), V(14, 14, 440), true); } }
-      // the gate: two lamp posts and the sign on a beam between them
-      { const gx = x - R0 - 40, gy = y + 100; for (const s of [-1, 1]) post(gx, gy + s * 200, 360, -1, true);
-        VSPOTS.signs.push({ kind: 'wood', o: { style: 'yard', text: 'Training Yard', sub: 'Old Hobnail teaches every class', w: 1100, h: 260, seed: 21 }, at: [gx, gy, 330], face: [-1, 0], h: 70 }); Box(V(gx, gy, 372), V(14, 420, 14), 0x3a2a1e, false, false); }
-      avoid.push([x, y, R0 + 160]); bodies.push([x, y, 300, 900]); }
+    // ---- the Training Yard (NOTES 491), across the stream south-east: one of the Big Folk dropped his arms here and the gnomes drill
+    // among them. A sanded ring roped off with stakes; his dagger is the gate, his helm is Old Hobnail's hut, his gauntlet still
+    // holds a lance with targets swinging from it, his arrows carry a pennant for each class. At the back the gallery: a toadstool of
+    // the Blight that runs behind painted hills, and the board with your classes' levels. What moves is in village_life.js
+    { const [x, y] = YARD, R0 = YARD_R, D = Math.PI / 180, GA = 169.9, ST = 17.06, CH = 2 * R0 * Math.sin((ST / 2) * D), an = (k) => GA + 26.5 + k * ST, P = (a, r) => [x + Math.cos(a * D) * r, y + Math.sin(a * D) * r];
+      const loc = (at, yw, f, r) => [at[0] + Math.cos(yw * D) * f + Math.sin(yw * D) * r, at[1] + Math.sin(yw * D) * f - Math.cos(yw * D) * r];   // f before a thing's front, r to the right of whoever looks at it
+      S(yardSand(), x, y, 2);   // over the end of the path
+      // the ropes, but for where the gauntlet, the gallery and the helm close the ring
+      for (const k of [0, 1, 2, 3, 4, 14, 15, 16, 17]) { const m = an(k + 0.5), [mx, my] = P(m, R0 * Math.cos((ST / 2) * D)); S(ropes(CH), mx, my, 0, m); S(kerbLog(), mx, my, 0, m); Solid(V(mx, my, 50), V(18, CH, 100), false, m); } for (const k of [0, 1, 2, 3, 4, 5, 14, 15, 16, 17, 18]) S(stake(), ...P(an(k), R0), 0, an(k));
+      // the gate
+      { const G = P(GA, 500); S(daggerGate(), ...G, 0, GA); for (const r of [-205, 205]) { const [px, py] = loc(G, GA, 0, r), [hx, hy] = loc(G, GA, 62, r); Solid(V(px, py, 200), V(52, 52, 400), true); lit(hx, hy, 244); }
+        VSPOTS.signs.push({ kind: 'wood', o: { style: 'yard', text: 'Training Yard', sub: 'Old Hobnail teaches every class', w: 1100, h: 260, seed: 21, emblem: false }, at: [...loc(G, GA, 4, 0), 292], face: [Math.cos(GA * D), Math.sin(GA * D)], h: 70 }); }
+      // the helm, the gauntlet
+      { const H = P(56.5, 560), yw = 222; for (const q of helmAll()) Shape(q[0], q[1], V(H[0], H[1], 0), R(0, yw, 0), 0xffffff, 1, !!q[2]); for (const t of [0, 45, 90, 135]) Solid(V(H[0], H[1], 215), V(372, 150, 430), true, yw + t); const [sx, sy] = loc(H, yw, helmSmoke[2], helmSmoke[0]); VSPOTS.smoke.push([sx, sy, helmSmoke[1]]); }
+      const F = P(300.9, 522), fy = -100; S(ironFist(), ...F, 0, fy); Solid(V(F[0], F[1], 170), V(230, 260, 340), true, fy);
+      // the gallery
+      const gx = x + 400; S(gallery(), gx, y, 0, 180); Solid(V(gx + 8, y, 240), V(96, 590, 480), false); VSPOTS.signs.push({ kind: 'score', o: {}, at: [gx - 6, y, GAL.board.y * 10], face: [-1, 0], h: GAL.board.h * 10 }); for (const r of [-300, 300]) { const [lx, ly] = loc([gx, y], 180, 44, r); Box(V(lx, ly, 410), V(2.4, 2.4, 52), 0x2a2018, false, false); lit(lx, ly, 362); }
+      VSPOTS.yard = { swings: LANCE.hang.map(([r, k]) => [...loc(F, fy, LANCE.z * 10, r * 10), LANCE.y * 10 + r * 0.22 - 20, fy, k]), rail: [gx, y, GAL.rail * 10, 180, GAL.x * 10] };
+      // the straw men, facing the gate; the two butts; a rack of practice weapons
+      for (const [u, v, t, k] of [[40, -160, 170, 0], [-120, 20, 190, 1], [150, 130, 160, 2]]) { S(strawMan(k), x + u, y + v, 0, t); Solid(V(x + u, y + v, 110), V(80, 80, 220), false); }
+      for (const s of [-1, 1]) { const tx = x + 320, ty = y + s * 150; S(strawButt(), tx, ty, 0, 180 + s * 12); Solid(V(tx, ty, 100), V(60, 150, 200), false); }
+      { const rx = x - 330, ry = y - 290; S(drillRack(), rx, ry, 0, 41); Solid(V(rx, ry, 90), V(80, 250, 180), false, 41); }
+      // bales to sit on, a water barrel by the hut
+      { const a = 99.5, yw = a + 180; for (const [t, z, k] of [[-74, 0, 0], [74, 0, 1], [-20, 80, 0]]) { const [bx, by] = loc(P(a, 436), yw, 0, t); S(strawBale(k), bx, by, z, yw + (z ? 6 : 0)); } const [bx, by] = P(a, 436); Solid(V(bx, by, 40), V(90, 290, 80), false, yw); Solid(V(...loc([bx, by], yw, 0, -20), 120), V(90, 142, 80), false, yw); S(strawBale(1), x - 372, y + 268, 0, 318); Solid(V(x - 372, y + 268, 40), V(90, 142, 80), false, 318); }
+      { const [k, b] = barrel(0x6a4a2a, 0x2a2420), bx = x + 96, by = y + 440; Shape(k, b, V(bx, by, 0), R(0, 20, 0)); Solid(V(bx, by, 55), V(84, 84, 110), true); Cyl(V(bx, by, 104), 70, 2, 0x3a5a66, false, false); }
+      // the pennants, each class's on its arrow outside the ropes
+      ['gunner', 'mage', 'gunslinger', 'brawler', 'engineer', 'sniper', 'bomber'].forEach((id, i) => { const a = an([0, 1, 2, 3, 15, 16, 17][i] + 0.5), [bx, by] = P(a, 586); S(arrowBanner(id, parseInt(CLASSES.find((c) => c.id === id).hex.slice(1), 16)), bx, by, 0, a + 180); Solid(V(bx, by, 220), V(20, 20, 440), true); });
+      avoid.push([x, y, 600]); bodies.push([x, y, 300, 900]); }
 
-    // ---- the Firing Range (NOTES 323): out through a gap in the west thicket, a long field fenced on both sides, a
-    // packed-earth floor, a firing line of benches and lane screens at the east end, four lanes running west to a bank
-    // of earth and hay at the far end. Village.js stands the dummies in the lanes and puts your guns in your hands here.
-    { const { x0, x1, y0, y1, line, cy } = RNG, L = x1 - x0, W0 = y1 - y0, wood = 0x6a4a2e, woodD = 0x4a3422;
+    // ---- the Firing Range (NOTES 323, made anew 491): out through a gap in the west thicket. A roof over the shooting bay on the front half
+    // of the knight's lance, a bench in each lane and a hurdle between them, four lanes running west to his shield, propped on a bank of
+    // earth. Village.js stands the targets in the lanes and puts your guns in your hands here
+    { const { x0, x1, y0, y1, line, cy } = RNG, CH = 2 * YARD_R * Math.sin((17.06 / 2) * Math.PI / 180);
       avoid.push([x1 + 100, cy, 650]); for (let x = x1; x > x0; x -= 500) avoid.push([x, cy, 700]);   // nothing grows in the field or the gap into it
-      Box(V((x0 + x1) / 2, cy, 2), V(L, W0, 4), 0x9a8460, false, false); Box(V((line + x1) / 2, cy, 4), V(x1 - line, W0, 2), 0xb09a70, false, false);   // the floor; the shooting bay a lighter sand
-      for (const ly of RLANES.slice(0, -1).map((v, i) => (v + RLANES[i + 1]) / 2)) Box(V((x0 + line) / 2, ly, 4.5), V(line - x0, 10, 1), 0xd8c8a0, false, false);   // white lines between the lanes
-      // the fences either side, with posts and lanterns
-      for (const fy of [y0, y1]) { for (let x = x1 - 150; x > x0 + 100; x -= 300) S(fence(300, 0xd8ccb0, 100), x, fy, 0, 0);
-        for (let x = x1 - 300; x > x0 + 200; x -= 900) { Cyl(V(x, fy, 140), 16, 280, woodD, true, false); lit(x, fy + (fy === y0 ? 30 : -30), 300, { r: 1, g: 0.8, b: 0.5 }, 1000); } }
-      // the firing line: a bench in each lane, screens between the lanes, a roof of planks over the bay
-      RLANES.forEach((ly, i) => { S(table(200, 80, wood, woodD), line + 30, ly, 0, 90); if (i < RLANES.length - 1) { const sy = (ly + RLANES[i + 1]) / 2; Box(V(line + 60, sy, 90), V(150, 10, 180), woodD, true, true); } });
-      for (const sx of [line - 20, x1 - 40]) for (const sy of [y0 + 30, y1 - 30]) Cyl(V(sx, sy, 170), 22, 340, woodD, true, false);
-      Box(V((line + x1) / 2 - 10, cy, 346), V(x1 - line + 60, W0 + 40, 12), 0x5a3e28, false, true); for (let k = 0; k < 6; k++) Box(V((line + x1) / 2 - 10, y0 + 30 + k * (W0 - 60) / 5, 353), V(x1 - line + 60, 16, 3), 0x4a3220, false, false);
-      for (const ly of RLANES) lit((line + x1) / 2, ly, 320, { r: 1, g: 0.82, b: 0.52 }, 700);
-      // the guns on the racks at the back of the bay, crates of rounds
-      S(gunRack(420, 5, 3), x1 - 260, y0 + 40, 0, 90); S(gunRack(420, 5, 4), x1 - 260, y1 - 40, 0, -90);   // along the fences, clear of the way in
-      for (const [u, v] of [[x1 - 150, y0 + 70], [x1 - 220, y0 + 80], [x1 - 160, y1 - 70]]) { S(crate(70, Math.round(u + v)), u, v, 0, (u * 7) % 40); Solid(V(u, v, 35), V(70, 70, 70), false); }
-      // the bank at the far end: earth, and hay bales along its foot; straw butts behind each lane's last target
-      S(hill(900, 380, 420, 0x6a7a3a), x0 - 40, cy, -40, 90);
-      for (let k = 0; k < 6; k++) { const [kk, bb] = hay(0xd8bc6e); Shape(kk, bb, V(x0 + 160, y0 + 120 + k * (W0 - 240) / 5, 0), R(0, 90, 0)); }
-      for (const ly of RLANES) S(archeryButt(), x0 + 330, ly, 0, 0);
-      // the lane boards: how far each lane's targets stand from the firing line
-      [6, 12, 16, 25].forEach((m, i) => VSPOTS.signs.push({ kind: 'wood', o: { style: 'lane' + m, text: `${m} m`, sub: '', w: 360, h: 150, seed: 40 + i }, at: [line - m * 100 + 10, RLANES[i] + 112, 120], face: [1, 0], h: 40 }));
-      // the way in: two lamp posts and the board over the road
-      { const gx = x1 + 60; for (const sd of [-1, 1]) post(gx, cy + sd * 260, 360, 1, true);
-        VSPOTS.signs.push({ kind: 'wood', o: { style: 'range', text: 'Firing Range', sub: 'test your guns', w: 1100, h: 260, seed: 27 }, at: [gx, cy, 330], face: [1, 0], h: 70 }); Box(V(gx, cy, 372), V(14, 540, 14), 0x3a2a1e, false, false); }
+      S(rangeGround(x1 - x0, y1 - y0, line - (x0 + x1) / 2), (x0 + x1) / 2, cy); for (const ly of [cy - 275, cy, cy + 275]) S(laneLine(line - x0 - 20), (x0 + line) / 2, ly, 0, 90);
+      // stakes and ropes down either side and in to the gate, lantern posts leaning in over the lanes
+      for (const s of [-1, 1]) { const fy = cy + s * 560, n = 19; for (let i = 0; i <= n; i++) { S(stake(), x1 - 10 - i * CH, fy, 0, i * 50); if (i < n) S(ropes(CH), x1 - 10 - (i + 0.5) * CH, fy, 0, 90); } Solid(V(x1 - 10 - n * CH / 2, fy, 50), V(n * CH, 18, 100), false);
+        const a = Math.atan2(-s * 300, 70); for (const t of [0.5, 1.5]) S(ropes(CH), x1 - 10 + Math.cos(a) * CH * t, fy + Math.sin(a) * CH * t, 0, (a * 180) / Math.PI + 90); S(stake(), x1 - 10 + Math.cos(a) * CH, fy + Math.sin(a) * CH, 0, 20); Solid(V(x1 + 25, fy - s * 150, 50), V(18, 300, 100), false, (a * 180) / Math.PI + 90);
+        for (let k = 0; k < 3; k++) { const px = x1 - 700 - k * 850; S(lanternPost(300, k + 1), px, fy + s * 26, 0, -s * 90); Solid(V(px, fy + s * 26, 150), V(24, 24, 300), false); lit(px, fy - s * 36, 242, { r: 1, g: 0.8, b: 0.5 }, 1000); } }
+      // the bay
+      const bx = line + 165; S(bayRoof(), bx, cy); for (const r of [-530, -275, 0, 275, 530]) Solid(V(bx + BAY.lanes * 10, cy + r, 175), V(34, 34, 350), true); for (const r of [-530, 530]) Solid(V(bx + BAY.road * 10, cy + r, 160), V(38, 38, 320), true); for (const h of BAY.hooks) lit(bx, cy - h * 10, 308, { r: 1, g: 0.82, b: 0.52 }, 700);
+      for (const sy of [-275, 0, 275]) { S(laneScreen(), line + 62, cy + sy, 0, 90); Solid(V(line + 62, cy + sy, 92), V(150, 14, 184), false); } for (const by of [-468, -188, 188, 468]) { S(shootBench(), line + 34, cy + by, 0, 0); Solid(V(line + 34, cy + by, 40), V(70, 160, 80), false); }   // each bench to one side of its lane: there is a way past it
+      // the guns on the racks at the sides of the bay, crates of rounds
+      S(gunRack(300, 4, 3), x1 - 200, y0 + 40, 0, 90); S(gunRack(300, 4, 4), x1 - 200, y1 - 40, 0, -90);
+      for (const [u, v] of [[x1 - 20, y0 + 74], [x1 + 4, y0 + 160], [x1 - 14, y1 - 78]]) { S(crate(70, Math.round(u + v)), u, v, 0, (u * 7) % 40); Solid(V(u, v, 35), V(70, 70, 70), false); }
+      // the far end: the bank, the shield against it, bales either side, a butt behind each lane's last target
+      S(hill(900, 300, 420, 0x6a7a3a), x0 - 350, cy, -40, 90); S(knightShield(), x0 - 50, cy);
+      for (const s of [-1, 1]) for (const [v, z, k] of [[424, 0, 0], [570, 0, 1], [500, 80, 1]]) S(strawBale(k), x0 - 34, cy + s * v, z, z ? 5 : 0);
+      RLANES.forEach((ly, i) => S(strawButt(), i === 3 ? x0 + 62 : x0 + 330, ly, 0, 0));
+      // the lane boards on their posts: how far each lane's targets stand from the firing line
+      [6, 12, 16, 25].forEach((m, i) => { const px = line - m * 100 + 10, py = RLANES[i] + 112; S(boardPost(), px - 16, py); VSPOTS.signs.push({ kind: 'wood', o: { style: 'lane' + m, text: `${m} m`, sub: '', w: 360, h: 150, seed: 40 + i }, at: [px, py, 120], face: [1, 0], h: 40 }); });
+      // the way in: two of the knight's arrows with a beam across them for the board
+      { const gx = x1 + 60; S(arrowGate(), gx, cy); for (const s of [-1, 1]) { Solid(V(gx, cy + s * 262, 200), V(30, 30, 400), true); lit(gx + 4, cy + s * RGATE.lamp * 10, 304); }
+        VSPOTS.signs.push({ kind: 'wood', o: { style: 'range', text: 'Firing Range', sub: 'test your guns', w: 1100, h: 260, seed: 27 }, at: [gx + 6, cy, 306], face: [1, 0], h: 70 }); }
       bodies.push([(x0 + x1) / 2, cy, 400, 400]); }
 
     // ---- the Lucky Toadstool: a giant cap on twisted roots at the end of the east street, a wooden floor, lamps under the

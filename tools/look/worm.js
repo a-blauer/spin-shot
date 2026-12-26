@@ -1,7 +1,7 @@
 // The Great Rootworm in the studio (look.py with SRC=this file): WHAT is a way to lie: arch | straight | rear | bend; {"open":0..1,"rep":1,"y":height}
 import * as THREE from 'three';
 import { G, toonMaterial } from '../../src/render.js';
-import { WormBody } from '../../src/worm.js';
+import { WormBody } from '../../src/wormbody.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 window.__light = (L) => { for (const k in L) { if (!G[k] || L[k] === null) continue; const v = G[k].value, s = L[k]; if (Array.isArray(s) && v && v.fromArray && !Array.isArray(s[0])) v.fromArray(s); else if (typeof s === 'number') G[k].value = s; } };
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.outputColorSpace = THREE.LinearSRGBColorSpace; document.body.appendChild(R.domElement); THREE.ColorManagement.enabled = false;

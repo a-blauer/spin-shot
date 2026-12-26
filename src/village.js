@@ -69,7 +69,7 @@ export class Village {
     for (const E of g.enemies) E.remove = true; g.hazards.clear();
     g.world.showChunk(VILLAGE_IDX); g.guard.enter(VILLAGE_IDX, this.A);
     g.env.noSky = false;
-    for (const p of this.people) p.root.visible = !p.need || Meta.gnomeHome(p.need); for (const I of this.uses) { I.enabled = true; I.group.visible = true; } for (const M of this.signs || []) M.visible = true; if (this.life) this.life.show(true); if (this.rigs) this.rigs.visible = true;
+    for (const p of this.people) p.root.visible = !p.need || Meta.gnomeHome(p.need); for (const I of this.uses) { I.enabled = true; I.group.visible = true; } for (const M of this.signs || []) { M.visible = true; if (M.userData.redraw) M.userData.redraw(); } if (this.life) this.life.show(true); if (this.rigs) this.rigs.visible = true;
     this.spawn();
     g.vm.hidden = true;
     try { g.navRebuild(P.pos); } catch (e) { /* the village is off the rooms' walking grid: nothing walks here */ }

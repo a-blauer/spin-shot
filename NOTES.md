@@ -4293,3 +4293,34 @@ end. Now (hud_play.js `drawWay`): one open tick, 40 by 14, a line of 4.8 with a 
 Player: "the ammo boxes on copperdeep mine are covered and arent able to be used". Three of the four stood inside things: in an ore tub, in a stack of timber, in the rock.
 - `ch4_mine.js` spots: (-1150, -12780) beside the tubs in the upper gallery, (2400, -4900) before the timber in the great shaft, (1400, 1100) by the big door down.
 - New check `tests/ch4/things.py DIST KEYS`: for whatever can be used in a level, from how many of 12 places round it a gnome can stand (on the walking grid) and see it. Fewer than 5 is marked ***. Reedwick's third and fourth box lie under water until it falls: right as they are. In CHECKLIST.md from now on.
+
+## 491. The Training Yard (clothing helper, batch 3)
+One idea: a knight of the Big Folk dropped his arms in the hollow, and Old Hobnail drills gnomes among them. Helm = his hut, dagger = the gate, gauntlet and lance = the frame three targets swing from, arrows = the pennants of the classes, shield = backstop of the Firing Range.
+- `src/props_yard.js` holds every shape, made with `toys.js` at a tenth of the size; `made(key, fn)` gives the pair for `world.Shape`. A shape may bring its own LOD (`build()` returning `lod: [[from cm, cell], ...]`).
+- `map_village.js`: ring `YARD_R` 520. `avoid.push([x, y, 600])` stays: changing it re-rolls the village's planting. `village_life.js` `yard()`/`yardTick()`: swinging targets and the toadstool that runs and ducks; both stop when nobody is within 3200. `village_signs.js` kind `'score'`: the board with your class levels, redrawn in `village.enter()`.
+- Its page: `renderVariants` in `village_ui.js`, styles in `gk.js`: classes on boards down the left, one ability's sheet in the middle, the moving picture and the class on the right; nothing scrolls at 1280x720 to 2560x1440. Sizes go by container queries on `.yd`.
+- Art: `tools/menu_art/yard.json`, `scenes.py yard`, `people.py`. The ten class portraits were made again with the new hands and boots.
+- 459 draw calls against 433, 1.62M triangles against 1.48M, averaged over 12 views.
+
+## 495. The Keepbreaker, livelier (2026-12-25)
+Player: "He did his charge attack 8 times, stomped around a few times and threw rocks 4 times. It was quite boring. He does need to be sped up a bit... We need to make this fight more interesting". The reason: when he was made smaller his reach went with it, and from any distance only the walk, the charge and the throw were left.
+- `keepbreaker.js`: pauses 0.5/0.38/0.28 s, moves 2/10/20% quicker by act, steps 0.42/0.38 s. HEALTH UNCHANGED.
+- New: `m_leap` (out of the squat, over the court, down where you are: out of reach only, at most every 12/9 s), `m_guns` + `m_ball` (down on his knuckles, the guns on his tower fire at you, one after another or in a line across), `m_clap` (both hands together where you stand). Whatever brings him to you (walk, charge, leap) is followed by a blow at once. The charge comes at most every 24 s. He remembers his last three moves.
+- Test player: 218 s, 1.2 hits and 47 damage a minute before; 222 s, 2.3 and 110 now; 14 different moves instead of 8, no one of them more than one in seven.
+
+## 496. The Graft Sisters: the spin, the briar, the buds (2026-12-25)
+Player: "the animation for the grafted sisters spin attack needs to be a lot better", "the floor attack with the flowers should lowered so it's able to be jumped above, same with the bone version", "the time for killing the bulbs needs to be increased by a few seconds".
+- `m_spin`: they wind themselves up the wrong way round, a claw each goes into the floor, and they let go. One arm of each scythes along the floor, the other is flung up, bodies lean out, gowns stand out, ribbons of claw marks behind every hand (`Swish`), petals and ash; then hands down to brake, past it and back. Only the two low arms hurt. FOUR ARMS A QUARTER TURN APART COULD NOT ALL BE JUMPED (one every 0.86 s, a jump takes 1.05): now two, half a turn apart, one every 1.3 s, and the turning itself is a third faster.
+- `briarLow`, `boneLow` (props_graft.js): under 90 high; `LOWH` 85. `m_briar` and `m_wheel` are yellow, and `this.bar` says when the next one comes, so the marks under the sight come at the right moment. What Wither reaps (`m_reap`) stays tall.
+- Buds: `reapT` 13 (was 9).
+- `beh.js Mark`: one with a long tail stays to be seen until it stops hurting.
+
+## 497. How the fight on the Crown ends (2026-12-25)
+Player, with a picture: "this looks corny. the deer has his nose pressed against the tree and hes just standing there and the faces on the trees are made poorly".
+- `tools/blender/beh_twins.py` -> `public/beh_twins.json`: the Sisters' tree, carved with the kit: two trunks grown into each other, a face asleep in the wood of each (lids, lashes, brow, a bevelled nose, lips), Bloom's in waves of hair with a wreath of blossom, Wither's long and straight with the first flowers she ever had; a plait of both their hair between them; hand in hand. `points.heads` says where the blossom sits (`twinCrown` in props_crown.js).
+- `src/crown_end.js`: `SisterTree` (they breathe) and `Hart`. He comes down the moonlight at a run, walks the last of it, puts his nose to them till they glow; starts back when they burst into blossom; looks up at it; comes round and goes down on one knee to you; and then goes about grazing, and lifts his head to see who is there, for as long as you stay.
+- `boss_stag.js`: a real walk (`amble`, `STRIDE`: feet stay where they are put), and `touch start gaze bow graze see`.
+- What the Sisters leave lies in front of the tree (`lootAt`, now asked of a Behemoth's fight as well). No red splashes when a Behemoth dies: its end is the fight's own to show.
+
+## 498. Hunter's Antlers (2026-12-25)
+Player: "hunters antlers arent properly attached to the shoulder pads". They were twigs in a cup on the side of the pad. Now a shed antler lies across the hide, burr at the front, laced down twice through eyelets, and rises only outside the brim; fur round the edge of the pad.

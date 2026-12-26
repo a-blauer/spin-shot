@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { G } from './render.js';
 import { paintFancy, DISPLAY, SCRIPT } from './sign_art.js';
 import { toonMaterial } from './render.js';
+import { CLASSES } from './classes.js';
+import { Meta } from './meta.js';
 
 const SERIF = '"Fraunces", Georgia, serif', ROUND = '"Nunito", Arial, sans-serif';
 export const signFontsReady = () => (document.fonts && document.fonts.load ? Promise.all(['900 80px Fraunces', 'italic 600 40px Fraunces', '800 30px Nunito', '40px "Big Shoulders Display"', '80px Sancreek', '80px Yesteryear'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
@@ -164,8 +166,22 @@ const EMBLEM = {
   coins(g) { for (let i = 0; i < 4; i++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.13, 20), i % 2 ? 0xd8a840 : 0xf0c860, (i % 2) * 0.04 - 0.35, 0.07 + i * 0.14, 0); for (let i = 0; i < 6; i++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.13, 20), i % 2 ? 0xd8a840 : 0xf0c860, 0.42 + (i % 2) * 0.03, 0.07 + i * 0.14, 0); },   // two stacks of coins
 };
 
+// (NOTES 491) the board over the Training Yard's gallery: each class's mark and your level with it, in chalk. redraw() when you come home
+const MED = {}; const med = (id, then) => { if (MED[id]) return MED[id].complete && MED[id].naturalWidth ? MED[id] : (MED[id].addEventListener('load', then, { once: true }), null); const m = MED[id] = new Image(); m.addEventListener('load', then, { once: true }); m.src = `ui/cls/${id}.webp`; return null; };
+function paintScore(again) {
+  const c = document.createElement('canvas'), W = c.width = 1536, H = c.height = 520, g = c.getContext('2d'); let was = '';
+  const draw = () => { const L = CLASSES.map((K) => [K, Meta.classOpen(K.id), Meta.clsLevel(K.id)]), pic = L.map(([K]) => med(K.id, () => { was = ''; draw(); again(); })), now = L.map(([K, op, lv], i) => K.id + op + lv + !!pic[i]).join(); if (now === was) return false; was = now;
+    g.fillStyle = '#2c3833'; g.fillRect(0, 0, W, H); g.save(); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 46; i++) { g.globalAlpha = 0.03 + 0.04 * r(); g.fillStyle = i % 3 ? '#dfe8dc' : '#141b18'; g.save(); g.translate(r() * W, r() * H); g.rotate(-0.3 + r() * 0.5); g.beginPath(); g.ellipse(0, 0, 90 + 180 * r(), 12 + 26 * r(), 0, 0, 7); g.fill(); g.restore(); } g.restore();
+    const cream = '#f4ead0', dusty = 'rgba(244,234,208,0.62)', cw = W / 7; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = cream; g.font = `900 52px ${SERIF}`; g.fillText('Your class levels', W / 2, 66);
+    g.strokeStyle = dusty; g.lineCap = 'round'; for (const [x0, y0, x1, y1] of [[60, 92, W - 60, 90], ...Array.from({ length: 6 }, (_, i) => [cw * (i + 1), 122, cw * (i + 1) + 2, H - 40])]) { g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y0); for (let k = 1; k <= 14; k++) g.lineTo(x0 + ((x1 - x0) * k) / 14 + (r() - 0.5) * 2.4, y0 + ((y1 - y0) * k) / 14 + (r() - 0.5) * 2.4); g.stroke(); }
+    L.forEach(([K, op, lv], i) => { const x = cw * (i + 0.5); if (pic[i]) { g.save(); g.globalAlpha = op ? 1 : 0.3; if (!op) g.filter = 'grayscale(1)'; g.drawImage(pic[i], x - 78, 112, 156, 156); g.restore(); }
+      g.fillStyle = op ? cream : dusty; let px = 37; g.font = `900 ${px}px ${SERIF}`; const w = g.measureText(K.name).width; if (w > cw - 22) g.font = `900 ${px = Math.floor((px * (cw - 22)) / w)}px ${SERIF}`; g.fillText(K.name, x, 316); if (op) { g.font = `900 132px ${SERIF}`; g.fillStyle = K.hex; g.fillText(String(lv), x, 452); } else { g.font = `800 34px ${ROUND}`; g.fillText('not open', x, 400); g.fillText('yet', x, 440); } });
+    return true; };
+  draw(); return { canvas: c, draw: null, redraw: draw };
+}
 export function makeSign(kind, o, at, face, h, glow = 0) {
-  const P = paint(kind, o), tex = new THREE.CanvasTexture(P.canvas); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
+  let tex0 = null; const P = kind === 'score' ? paintScore(() => { if (tex0) tex0.needsUpdate = true; }) : paint(kind, o), tex = new THREE.CanvasTexture(P.canvas); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
   if (P.normal) return makeBoard(P, tex, o, at, face, h);
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: tex }, fogColor: G.fogColor, fogParams: G.fogParams, uGlow: { value: glow }, uLit: G.litTint },
@@ -184,6 +200,7 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
     const wood = new THREE.MeshBasicMaterial({ color: 0x4a2e16 }), slab = new THREE.Mesh(geo, wood); slab.position.z = -T * 1.25 - 0.6; grp.add(slab);
     grp.userData.depth = T;
   } else { const rear = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), back); rear.rotation.y = Math.PI; rear.position.z = -1.5; grp.add(rear); }
+  tex0 = tex; if (P.redraw) grp.userData.redraw = () => { if (P.redraw()) tex.needsUpdate = true; };
   grp.position.copy(at); grp.rotation.y = Math.atan2(face.x, face.z);
   let t = 0, ph = 0;
   grp.userData.tick = P.draw ? (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; P.draw(ph); tex.needsUpdate = true; } } : null;

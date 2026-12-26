@@ -359,7 +359,7 @@ export class Pickups {
   constructor(game, scene) { this.game = game; this.scene = scene; this.list = []; }
   spawn(type, at, amount = 0) {
     const G = this.game;
-    const L = at.clone(), Ru = G.descent && G.descent.rule; if (Ru && Ru.lootAt) Ru.lootAt(L);   // (NOTES 490) a level with a hole in it says where what would have gone down it lies
+    const L = at.clone(), Ru = G.descent && (G.descent.rule || G.descent.raid); if (Ru && Ru.lootAt) Ru.lootAt(L);   // (NOTES 490) a level with a hole in it says where what would have gone down it lies
     const h = G.phys.raycastDown(L.clone().add(V3(0, 100, 0)), 1600);
     if (h) L.copy(h.point).add(V3(0, 70, 0));
     const buff = type === 'Buff' ? DATA.upgrades[amount] : null;

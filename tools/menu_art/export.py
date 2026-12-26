@@ -20,7 +20,7 @@ JS = r'''async (J)=>{ const T=__THREE,C=window.__cprops,BP=window.__bprops,OP=wi
  const nv=pos.length/3,nf=idx.length/3; const buf=new ArrayBuffer(nv*15+nf*13),dv=new DataView(buf); let o=0; for(let i=0;i<nv;i++){dv.setFloat32(o,pos[i*3],true);dv.setFloat32(o+4,pos[i*3+1],true);dv.setFloat32(o+8,pos[i*3+2],true);o+=12;for(let k=0;k<3;k++)dv.setUint8(o++,Math.max(0,Math.min(255,Math.round(col[i*3+k]*255))));} for(let i=0;i<nf;i++){dv.setUint8(o++,3);for(let k=0;k<3;k++){dv.setInt32(o,idx[i*3+k],true);o+=4;}}
  const u8=new Uint8Array(buf);let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return [nv,nf,btoa(s)]; }'''
 async def main():
-    jobs = json.load(open(sys.argv[1])); s = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory='/tmp/fldist')); threading.Thread(target=s.serve_forever, daemon=True).start()
+    jobs = json.load(open(sys.argv[1])); s = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=os.environ.get('DIST', '/tmp/fldist'))); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': 320, 'height': 180}); await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__vshapes && window.__charKit && window.__rtprops && window.__wdprops && window.__levels && window.__hvprops', timeout=240000)

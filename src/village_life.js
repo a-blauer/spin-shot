@@ -8,6 +8,7 @@ import { toonMaterial } from './render.js';
 import { shape, wob } from './propkit.js';
 import { animateCharacter } from './character.js';
 import { thin, lodGeo, lodPick } from './lod.js';
+import { swings, cutBlight } from './props_yard.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 let LIT = null; const lit = () => LIT || (LIT = toonMaterial({ vcol: true, double: true }));
@@ -54,7 +55,7 @@ const ROUNDS = [
 
 export class VillageLife {
   constructor(vil, S, person, look) {
-    this.v = vil; this.S = S; this.t = 0; this.all = []; this.sit = []; this.walk = []; this.kids = []; this.idle = []; this.root = new THREE.Group(); vil.g.scene.add(this.root); this.people(person, look); this.beasts();
+    this.v = vil; this.S = S; this.t = 0; this.all = []; this.sit = []; this.walk = []; this.kids = []; this.idle = []; this.root = new THREE.Group(); vil.g.scene.add(this.root); this.people(person, look); this.beasts(); this.yard();
   }
   w(x, y, z = 0) { return new THREE.Vector3(this.v.A.c[0] + x, z, this.v.A.c[1] + y); }
   people(person, look) {
@@ -100,10 +101,23 @@ export class VillageLife {
     // butterflies, all in one draw
     const n = 9, m = new THREE.InstancedMesh(PRIM.GEOS[shapeId(...flutter())], lit(), n); m.frustumCulled = false; this.root.add(m); B.wings = m; const spots = [[-525, 1475], [625, 2237], [-375, -1075], [412, -1087], [-537, -3375], [1437, 1375], [-675, 1875], [1062, -225], [-1250, 1125]], col = [0xff9a4a, 0xf6d04a, 0x9ad0ff, 0xffffff, 0xf08aa8]; for (let i = 0; i < n; i++) { m.setColorAt(i, new THREE.Color(col[i % 5])); B.fly.push({ at: spots[i], s: Math.random() * 60, r: rnd(60, 130) }); }
   }
+  // (NOTES 491) the Training Yard: the three targets on the knight's lance, the toadstool on its rail. Walk into a target and it swings away
+  yard() {
+    const Y = this.S.yard, D = Math.PI / 180; if (!Y) return; const g = () => { const q = new THREE.Group(); this.root.add(q); return q; };
+    this.Y = { sw: Y.swings.map(([x, y, z, yaw, k], i) => { const q = g(), m = put(swings[k](), q); q.position.copy(this.w(x, y, z)); q.rotation.order = 'YXZ'; q.rotation.y = -yaw * D; return { q, m, x, y, z, c: Math.cos(yaw * D), s: Math.sin(yaw * D), a: 0.16 * (i % 2 ? -1 : 1), v: 0, t: i * 1.7 }; }), tick: 0 };
+    const [x, y, z, yaw, run] = Y.rail, q = g(), m = put(cutBlight(), q); q.position.copy(this.w(x, y, z)); q.rotation.y = -yaw * D; this.Y.rail = { q, m, run: run - 60, x, y, p: 0, v: 1, up: 0 }; for (const o of [m, ...this.Y.sw.map((S) => S.m)]) if (o.geometry.userData.lod) o.onBeforeRender = lodPick;
+  }
+  yardTick(dt, px, py, pz) {
+    const Y = this.Y; if (!Y) return; const cx = Y.rail.x - 400, near = Math.hypot(px - cx, py - Y.rail.y) < 3200; if (!near) return; dt = Math.min(dt, 0.05);
+    for (const S of Y.sw) { const sn = Math.sin(S.a), bx = S.x + S.c * 170 * sn, by = S.y + S.s * 170 * sn, d = Math.hypot(px - bx, py - by); let f = -5.6 * sn - 0.22 * S.v; if (d < 78 && pz < 330) { const side = (bx - px) * S.c + (by - py) * S.s; f += (side >= 0 ? 1 : -1) * 16 * (1 - d / 78); }
+      S.t += dt; if (Math.abs(S.v) < 0.1 && Math.abs(S.a) < 0.05) f += 0.5 * Math.sin(S.t * 2.36); S.v += f * dt; S.a = Math.max(-1.1, Math.min(1.1, S.a + S.v * dt)); S.q.rotation.z = S.a; S.m.rotation.y = 0.22 * Math.sin(S.t * 0.8) + S.a * 0.4; }
+    // the toadstool: along the rail and back, ducking now and then
+    const R = Y.rail; R.t = (R.t || 0) + dt; R.p += R.v * 92 * dt; if (Math.abs(R.p) > R.run) { R.p = Math.sign(R.p) * R.run; R.v = -R.v; } const duck = Math.sin(R.t * 0.83) > 0.72 ? 1 : 0; R.up += (duck - R.up) * Math.min(1, dt * 9); R.m.position.set(-6, -150 * R.up, R.p); R.m.rotation.x = 0.05 * Math.sin(R.t * 9) * (1 - R.up) - 0.06 * R.v;
+  }
   show(on) { this.root.visible = on; }
   // ---- every frame
   tick(dt) {
-    this.t += dt; const t = this.t, P = this.v.g.player.pos, px = P.x - this.v.A.c[0], py = P.z - this.v.A.c[1], set = (p, x, y) => { p.at = this.v.w(x, y); p.root.position.x = p.at[0]; p.root.position.z = p.at[1]; };
+    this.t += dt; const t = this.t, P = this.v.g.player.pos, px = P.x - this.v.A.c[0], py = P.z - this.v.A.c[1]; this.yardTick(dt, px, py, P.y); const set = (p, x, y) => { p.at = this.v.w(x, y); p.root.position.x = p.at[0]; p.root.position.z = p.at[1]; };
     const turn = (p, want, k) => { const d = ((want - p.yaw + Math.PI * 9) % TAU) - Math.PI; p.yaw += d * Math.min(1, dt * k); p.root.rotation.y = p.yaw + Math.PI; };
     for (const p of this.all) { const o = p.life; p.t += dt;
       if (o.walk) { const R = o.walk, n = R[p.i], d = Math.hypot(n[0] - p.pos[0], n[1] - p.pos[1]), near = Math.hypot(px - p.pos[0], py - p.pos[1]); p.rest -= dt; const stop = p.rest > 0 || near < 150; p.v += ((stop ? 0 : 128) - p.v) * Math.min(1, dt * 5);

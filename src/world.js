@@ -10,6 +10,7 @@ import { toonMaterial, hex, sprite, SpriteBatch } from './render.js';
 import { textMesh } from './text.js';
 import * as Z from './mapzones.js';
 import { Interactable } from './interact.js';
+import { lodGeo, lodPick } from './lod.js';
 
 const GRAVITY = 980 * 1.6;
 const lin = (c) => new THREE.Color(c.r, c.g, c.b).convertLinearToSRGB();
@@ -87,7 +88,7 @@ const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
-  const { pos, col, idx, kind } = build(), v = new Float32Array(pos.length);
+  const { pos, col, idx, kind, lod } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i]; v[i + 1] = pos[i + 2]; v[i + 2] = pos[i + 1]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key;
@@ -97,7 +98,7 @@ export function shapeId(key, build) {
   if (WATERY.test(key)) { const N = g.attributes.normal, n = pos.length / 3; K = K || new Float32Array(n); let any = 0;
     for (let i = 0; i < n; i++) { const r = col[i * 3], gg = col[i * 3 + 1], b = col[i * 3 + 2]; if (Math.abs(N.getY(i)) > 0.9 && (gg + b) * 0.5 > r * 1.12 && b > r * 1.02) { K[i] = 2; any++; } }
     g.userData.water = any > 0; }
-  if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1));
+  if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }
 
@@ -1005,14 +1006,14 @@ export class World {
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
-      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path }), tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
         const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;
         list.forEach((it, i) => { mesh.setMatrixAt(i, it.m); mesh.setColorAt(i, it.c); });
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
+        mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false; if (geo.userData.lod) mesh.onBeforeRender = lodPick;
         { let big = 0; if (!geo.boundingSphere) geo.computeBoundingSphere(); for (const it of list) { const e = it.m.elements; big = Math.max(big, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); } mesh.userData.far = 1200 + big * geo.boundingSphere.radius * 230; }   // past this its biggest piece is a few dots
         mesh.userData.glows = !!glow;   /* (guard.js) */ if (chunk >= 0) { mesh.userData.chunk = chunk; (this.chunkMeshes = this.chunkMeshes || []).push(mesh); }
         this.scene.add(mesh);

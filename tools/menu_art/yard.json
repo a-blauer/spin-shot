@@ -1,0 +1,127 @@
+[
+{
+"n": "yd_helm",
+"k": "shape",
+"js": "__yardprops.helmHut()"
+},
+{
+"n": "yd_glow",
+"k": "shape",
+"js": "__yardprops.helmLight()"
+},
+{
+"n": "yd_fist",
+"k": "shape",
+"js": "__yardprops.ironFist()"
+},
+{
+"n": "yd_gate",
+"k": "shape",
+"js": "__yardprops.daggerGate()"
+},
+{
+"n": "yd_gal",
+"k": "shape",
+"js": "__yardprops.gallery()"
+},
+{
+"n": "yd_cut",
+"k": "shape",
+"js": "__yardprops.cutBlight()"
+},
+{
+"n": "yd_man0",
+"k": "shape",
+"js": "__yardprops.strawMan(0)"
+},
+{
+"n": "yd_man1",
+"k": "shape",
+"js": "__yardprops.strawMan(1)"
+},
+{
+"n": "yd_man2",
+"k": "shape",
+"js": "__yardprops.strawMan(2)"
+},
+{
+"n": "yd_butt",
+"k": "shape",
+"js": "__yardprops.strawButt()"
+},
+{
+"n": "yd_rack",
+"k": "shape",
+"js": "__yardprops.drillRack()"
+},
+{
+"n": "yd_bale",
+"k": "shape",
+"js": "__yardprops.strawBale(0)"
+},
+{
+"n": "yd_stake",
+"k": "shape",
+"js": "__yardprops.stake()"
+},
+{
+"n": "yd_ropes",
+"k": "shape",
+"js": "__yardprops.ropes(154.3)"
+},
+{
+"n": "yd_kerb",
+"k": "shape",
+"js": "__yardprops.kerbLog()"
+},
+{
+"n": "yd_sw0",
+"k": "shape",
+"js": "__yardprops.swings[0]()"
+},
+{
+"n": "yd_sw1",
+"k": "shape",
+"js": "__yardprops.swings[1]()"
+},
+{
+"n": "yd_sw2",
+"k": "shape",
+"js": "__yardprops.swings[2]()"
+},
+{
+"n": "yd_ban_gunner",
+"k": "shape",
+"js": "__yardprops.arrowBanner('gunner',16764250)"
+},
+{
+"n": "yd_ban_mage",
+"k": "shape",
+"js": "__yardprops.arrowBanner('mage',12160255)"
+},
+{
+"n": "yd_ban_gunslinger",
+"k": "shape",
+"js": "__yardprops.arrowBanner('gunslinger',16764250)"
+},
+{
+"n": "yd_ban_brawler",
+"k": "shape",
+"js": "__yardprops.arrowBanner('brawler',16738893)"
+},
+{
+"n": "yd_ban_engineer",
+"k": "shape",
+"js": "__yardprops.arrowBanner('engineer',7260415)"
+},
+{
+"n": "yd_ban_sniper",
+"k": "shape",
+"js": "__yardprops.arrowBanner('sniper',9429135)"
+},
+{
+"n": "yd_ban_bomber",
+"k": "shape",
+"js": "__yardprops.arrowBanner('bomber',16753210)"
+}
+]
