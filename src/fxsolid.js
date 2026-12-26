@@ -31,7 +31,7 @@ export class Billows {
       fragmentShader: HEAD + /* glsl */`
       varying vec4 vHot; varying vec3 vCol; varying vec4 vDat; varying vec3 vP; varying vec3 vW; varying vec3 vC; varying float vH; varying float vAge;
       void main() {
-        float gone = vDat.y, fl = vDat.z; vec3 q = vP * 2.0 + vDat.x * 9.0; float up = vP.y + 0.5; vec3 qe = mix(q, q * vec3(1.25, 0.42, 1.25) - vec3(0.0, vAge * 2.4, 0.0), fl); float ero = svn(qe * 4.2 + vDat.x * 3.0) * 0.5 + svn(qe * 9.0) * 0.3 + svn(qe * 19.0) * 0.2;
+        float gone = vDat.y, fl = vDat.z; vec3 q = vP * 2.0 + vDat.x * 9.0; float up = vP.y + 0.5; vec3 qe = mix(q, q * vec3(1.25, 0.42, 1.25) - vec3(0.0, vAge * 2.4, 0.0), fl); float ero = fl > 0.5 ? svn(qe * 2.3 + vDat.x * 3.0) * 0.64 + svn(qe * 5.2) * 0.36 : svn(qe * 4.2 + vDat.x * 3.0) * 0.5 + svn(qe * 9.0) * 0.3 + svn(qe * 19.0) * 0.2;
         float cut = gone * 1.05 - 0.05 + vDat.w * 0.3 + fl * (smoothstep(0.05, 0.92, up) * 0.62 - 0.1);
         #ifndef SOFT
           if (ero < cut) discard;
@@ -39,10 +39,10 @@ export class Billows {
         vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N; vec3 Ns = normalize(vW - vC); N = normalize(N + Ns * 1.6);
         float l = dot(N, normalize(sunDir)); float lit = smoothstep(-0.15, 0.35, l), top = smoothstep(0.45, 0.8, l) * 0.12;
         vec3 c = vCol * mix(mix(shadowTint.rgb, vec3(1.0), 0.42), litTint.rgb, lit) * (1.0 + top) * mix(0.86, 1.05, smoothstep(0.1, 0.55, vH)); c = mix(c, c * 1.12 + 0.04, smoothstep(0.12, 0.0, ero - cut) * step(0.02, cut));
-        float fold = 1.0 - smoothstep(0.08, 0.62, vH), t = 0.0; if (vHot.a > 0.02) { vec3 qt = q * 1.9 - vec3(0.0, vAge * 1.6, 0.0); float tb = abs(svn(qt * 1.6 + 2.0) * 2.0 - 1.0) * 0.62 + abs(svn(qt * 4.1 + 9.0) * 2.0 - 1.0) * 0.38; t = vHot.a * (0.2 + 0.42 * fold + 0.95 * (1.0 - smoothstep(0.03, 0.42, tb))); }   /* (NOTES 373) it burns white in the cracks, orange on the lumps, and goes to soot between */ t = mix(t, vHot.a * (0.78 - 0.7 * up) + (ero - cut) * 0.75 + t * 0.12, fl);
+        float t = 0.0, a = vHot.a; if (a > 0.02) { float face = clamp(dot(normalize(Ns + N * 0.35), V), 0.0, 1.0), wob = svn(q * 0.9 - vec3(0.0, vAge * 1.4, 0.0) + 3.0) - 0.5; t = a * (0.2 + 0.86 * smoothstep(0.05, 0.98, face) + 0.5 * wob) + a * (1.0 - a) * 1.5 * (0.42 - vH); }   /* (NOTES 499) each ball is brightest in the middle and cools from its edge inwards; while it goes to smoke its folds stay lit. It was cracks of white and yellow over soot, which looked like leopard skin */ t = mix(t, a * (0.56 - 0.58 * up) + (ero - cut) * 0.62, fl);
         vec3 hot = vHot.rgb, mx = hot / max(0.2, max(hot.r, max(hot.g, hot.b)));
-        vec3 fire = mix(mx * mx * mx * vec3(0.5, 0.42, 0.5), mx * mx * 1.05, smoothstep(0.12, 0.42, t)); fire = mix(fire, mix(mx * vec3(1.0, 0.84, 0.62), vec3(1.0), 0.07) * 1.25, smoothstep(0.42, 0.72, t)); fire = mix(fire, mix(mx, vec3(1.0, 0.98, 0.9), 0.72) * 1.55, smoothstep(0.78, 1.15, t));
-        c = mix(c, fire, max(smoothstep(0.06, 0.24, t), fl)); c += hot * smoothstep(0.1, 0.0, ero - cut) * vHot.a * 0.5;
+        vec3 fire = mix(mix(mx * mx * mx, mx * mx, 0.45) * vec3(0.88, 0.62, 0.66), mx * mx * vec3(1.08, 1.0, 1.08), smoothstep(0.24, 0.36, t)); fire = mix(fire, mix(mx, vec3(1.0), 0.1) * vec3(1.24, 1.12, 1.0), smoothstep(0.48, 0.62, t)); fire = mix(fire, mix(mx, vec3(1.0, 0.97, 0.86), 0.6) * 1.2, smoothstep(0.88, 1.06, t));
+        c = mix(c, fire, max(smoothstep(0.08, 0.2, t), fl)); c += hot * smoothstep(0.1, 0.0, ero - cut) * vHot.a * 0.5;
         float f = fogK(distance(cameraPosition, vW)) * (1.0 - 0.6 * clamp(vHot.a, 0.0, 1.0)); float al = 1.0;
         #ifdef SOFT
           al = smoothstep(0.02, 0.72, dot(Ns, V) + (ero - 0.5) * 0.5) * smoothstep(cut - 0.12, cut + 0.3, ero) * 0.9; if (al < 0.01) discard;

@@ -1,6 +1,6 @@
 // Grenades: dropped by the dead, thrown with V. You carry up to four; V throws the one picked up last.
 export const GRENADES = [
-  { name: 'Frag', color: [0.45, 0.85, 0.4], hex: '#7fd866', radius: 420, dmg: 2.4, weight: 5, desc: 'Big blast.' },
+  { name: 'Frag', color: [0.45, 0.85, 0.4], blast: [1, 0.62, 0.22], hex: '#7fd866', radius: 420, dmg: 2.4, weight: 5, desc: 'Big blast.' },
   { name: 'Firebomb', color: [1, 0.5, 0.12], hex: '#ff8a2a', radius: 320, dmg: 0.7, weight: 3, desc: 'Leaves a burning patch for 6 seconds.' },
   { name: 'Frost', color: [0.5, 0.85, 1], hex: '#8fdcff', radius: 400, dmg: 0.4, weight: 3, desc: 'Slows everything it touches to a crawl.' },
   { name: 'Shock', color: [0.75, 0.6, 1], hex: '#c4a0ff', radius: 380, dmg: 0.5, weight: 2, desc: 'Stuns a crowd and arcs between them.' },

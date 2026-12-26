@@ -14,9 +14,9 @@ const CORE = `uniform float uFire; void main() { vec2 p = vU; float a = 0.0, l =
   if (uFire > 0.5) { p.y += 0.25; float n = fb(vec2(p.x * 2.2, p.y * 1.5 - uT * 3.2)), w = mix(0.62, 0.05, clamp((p.y + 0.5) / 1.35, 0.0, 1.0)); p.x += (n - 0.5) * 0.7 * smoothstep(-0.4, 0.8, p.y);
     float d = length(vec2(p.x / max(w, 0.02), p.y < -0.1 ? (p.y + 0.1) / 0.5 : (p.y + 0.1) / 1.2)); a = smoothstep(1.0, 0.55, d + (n - 0.5) * 0.5); l = smoothstep(0.75, 0.1, d + (n - 0.5) * 0.35);
     vec3 c = mix(uC, vec3(1.0, 0.93, 0.62), l); float g = exp(-dot(vU, vU) * 3.2) * 0.45; gl_FragColor = vec4(c * a + uC * g, a * 0.85 + g * 0.3) * uA; return; }
-  float r = length(p), th = atan(p.y, p.x), sw = 0.5 + 0.5 * sin(th * 3.0 + r * 9.0 - uT * 9.0), n = fb(p * 2.6 + vec2(uT * 0.8, -uT));
-  a = smoothstep(0.52, 0.34, r + (n - 0.5) * 0.12); l = smoothstep(0.34, 0.05, r); float g = exp(-r * r * 4.2) * smoothstep(1.0, 0.7, r) * 0.6;
-  vec3 c = mix(uC * (0.72 + 0.5 * sw), vec3(1.0), l * 0.85); gl_FragColor = vec4(c * a + uC * g, a * 0.8 + g * 0.35) * uA; }`;
+  float r = length(p), n = fb(p * 2.4 + vec2(uT * 0.9, -uT * 1.3)), e = 0.46 + (n - 0.5) * 0.26 - r; vec2 q = mat2(cos(r * 7.0 - uT * 6.0), -sin(r * 7.0 - uT * 6.0), sin(r * 7.0 - uT * 6.0), cos(r * 7.0 - uT * 6.0)) * p;   /* (NOTES 499) it turns in on itself, in three tones; it was a white disc */
+  a = smoothstep(0.0, 0.05, e); float t = 1.0 - r * 2.0 + (fb(q * 4.2 + 3.0) - 0.5) * 1.1; vec3 c = mix(uC * uC * 0.85, uC * 1.08, smoothstep(0.16, 0.28, t)); c = mix(c, mix(uC, vec3(1.0), 0.5), smoothstep(0.52, 0.62, t)); c = mix(c, vec3(1.0), smoothstep(0.88, 0.98, t) * 0.9);
+  float g = exp(-r * r * 4.2) * smoothstep(1.0, 0.7, r) * 0.55; gl_FragColor = vec4(c * a + uC * g * (1.0 - a), a * 0.92 + g * 0.3 * (1.0 - a)) * uA; }`;
 const RUNE = `float ln(float d, float w) { return smoothstep(w, w * 0.35, abs(d)); }
   void main() { float r = length(vU), a = atan(vU.y, vU.x), t = uT; float v = ln(r - 0.93, 0.03) + ln(r - 0.74, 0.02) * 0.9 + ln(r - 0.4, 0.018) * 0.7;
   float s = floor((a + t) / 0.5236), f = fract((a + t) / 0.5236) - 0.5, q = (r - 0.835) / 0.07, h = h2(vec2(s, 3.0)); vec2 g = vec2(f * 2.6, q);
@@ -113,7 +113,7 @@ export class BladeTrail {
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(this.u, 2)); g.setIndex(idx);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(1, 0.97, 0.88) }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vU; uniform vec3 uC; uniform float uA; void main() { float age = vU.x, e = vU.y; float a = pow(1.0 - age, 1.7) * smoothstep(0.0, 0.85, e) * smoothstep(1.0, 0.95, e); float edge = smoothstep(0.72, 0.93, e) * (1.0 - age); float v = a * 0.5 + edge * a * 0.9; gl_FragColor = vec4(mix(uC, vec3(1.0), edge) * v, v * 0.6) * uA; }' }));
+      fragmentShader: 'varying vec2 vU; uniform vec3 uC; uniform float uA; void main() { float age = vU.x, e = vU.y; float w = 0.5 + 0.5 * sin(e * 41.0 + sin(e * 17.0) * 2.0), gone = age + (1.0 - e) * 0.42 + w * 0.26; float a = smoothstep(1.0, 0.55, gone) * smoothstep(0.12, 0.8, e) * smoothstep(1.0, 0.95, e) * (0.55 + 0.45 * w); float edge = smoothstep(0.80, 0.95, e) * (1.0 - age);   /* (NOTES 499) it wears off in strands, longest at the tip; it was a flat wedge with straight sides */ float v = a * 0.5 + edge * a * 0.9; gl_FragColor = vec4(mix(uC, vec3(1.0), edge) * v, v * 0.6) * uA; }' }));
     this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 12; scene.add(this.m);
   }
   // base, tip: the blade's edge now, or null when there is nothing to draw. speed below which it leaves nothing

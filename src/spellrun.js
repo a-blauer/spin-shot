@@ -15,8 +15,10 @@ import { zombieHealth, hexRGB } from './data.js';
 import { GRENADES } from './grenades.js';
 import { SPELL, spellCd, CLASS_SPELLS, IMBUE } from './spells.js';
 import { ELEMENTS, ELEM as GUN_ELEM } from './cores.js';
-import { MortarSentry, Turret } from './turret.js';
+import { MortarSentry, Turret, turretModel } from './turret.js';
 import { mkWrap } from './netmesh.js';
+import { comet, bubble, thunderhead, ballLightning, skyRay, rift as riftFx, bow, groundFire, ray, seething } from './spell_fx.js';
+import { owl as gearOwl, drone as gearDrone, mine as gearMine, teslaArm as gearArm, crate, shell, bomb, bomblet, bottle as gearBottle, pellet, saws, flyer, airship, sentry as sentryModel } from './gear_models.js';
 import { WEAK_PER, WEAK_LAST } from './mods.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -59,97 +61,18 @@ const BRASS = [0.78, 0.55, 0.22], BRASSD = [0.48, 0.32, 0.12], STEEL = [0.42, 0.
 const FIRE = [1, 0.5, 0.12], ICE = [0.6, 0.88, 1], ZAP = [0.6, 0.82, 1], BONE = [0.95, 0.9, 0.8], VINE = [0.28, 0.42, 0.14], HEAL = [0.5, 1, 0.6], GOLDC = [1, 0.85, 0.35];
 
 const M = {
+  // (NOTES 499) modelled in gear_models.js
+  drone: () => gearDrone(0), medic: () => gearDrone(1), mine: gearMine, teslaArm: gearArm, owl: gearOwl, crate, shell, bomb, bomblet, pellet, saws, chopper: flyer, airship,
+  orbital: skyRay, rift: riftFx, wave: (w, h, r, g, b) => bow(w, h, r, g, b), ground: (r) => groundFire(r), ray: (el) => ray(el), seethe: (el, r) => seething(el, r),   // spell_fx.js
   knife() { const g = grp(); mk(g, 0, 0, 0, -10, 3.4, 0.8, 18, [0.86, 0.9, 0.95], 0.6); mk(g, 3, 0, 0, -21, 3.4, 5, 0.8, [0.95, 0.98, 1], 0.7, -Math.PI / 2); mk(g, 0, 0, 0, 0, 9, 1.6, 2, BRASS, 0.2); mk(g, 1, 0, 0, 6, 2.4, 10, 2.4, [0.2, 0.12, 0.1], 0, Math.PI / 2); return g; },
-  shell() { const g = grp(); mk(g, 1, 0, 0, 0, 10, 22, 10, STEELD, 0.1, Math.PI / 2); mk(g, 2, 0, 0, -11, 10, 10, 12, STEELD, 0.1); mk(g, 1, 0, 0, -2, 10.6, 3, 10.6, BRASS, 0.3, Math.PI / 2); for (const a of [0, 1.57, 3.14, 4.71]) mk(g, 0, Math.cos(a) * 5, Math.sin(a) * 5, 12, 1, 7, 8, IRON, 0, 0, 0, a); return g; },
-  bomb() { const g = grp(); mk(g, 2, 0, 0, 0, 22, 22, 26, IRON, 0.05); mk(g, 1, 0, 0, 13, 9, 6, 9, BRASSD, 0.1, Math.PI / 2); for (const a of [0, 1.57, 3.14, 4.71]) mk(g, 0, Math.cos(a) * 6, Math.sin(a) * 6, 16, 1.2, 8, 9, [0.6, 0.15, 0.12], 0.2, 0, 0, a); return g; },
-  bomblet() { const g = grp(); mk(g, 2, 0, 0, 0, 12, 12, 12, [0.24, 0.24, 0.22], 0.05); mk(g, 1, 0, 7, 0, 4, 3, 4, [0.85, 0.2, 0.15], 0.8); return g; },
   pot() { const g = grp(); mk(g, 2, 0, 0, 0, 14, 14, 14, [0.86, 0.84, 0.78], 0.3); mk(g, 1, 0, 8, 0, 6, 5, 6, [0.5, 0.36, 0.2], 0.1); mk(g, 2, 0, 12, 0, 5, 5, 5, [1, 1, 0.85], 2.6); return g; },
-  bottle() { const g = grp(); mk(g, 1, 0, 0, 0, 14, 22, 14, [0.6, 0.32, 0.1], 0.5); mk(g, 1, 0, 14, 0, 6, 10, 6, [0.5, 0.45, 0.4], 0.1); mk(g, 2, 0, 22, 0, 9, 12, 9, [1, 0.6, 0.2], 2.6); return g; },
-  fireball(big) { const g = grp(), s = big ? 1.3 : 1; mk(g, 2, 0, 0, 0, 30 * s, 30 * s, 30 * s, [1, 0.7, 0.25], 3); mk(g, 2, 0, 0, 0, 58 * s, 58 * s, 58 * s, addMat([1, 0.45, 0.1], 0.4)); mk(g, 2, 0, 0, 0, 86 * s, 86 * s, 86 * s, addMat([1, 0.3, 0.05], 0.16)); return g; },
+  bottle() { const g = gearBottle(), f = comet('fire', 3.2, 3.4); f.position.set(6.2, 12.4, 0.2); f.rotation.x = -Math.PI / 2; g.add(f); return g; },
+  fireball: (big) => comet('fire', big ? 32 : 25, 3.2),
   boomer(big) { const g = grp(), s = big ? 1.35 : 1; for (const k of [-1, 1]) { const a = mk(g, 0, k * 13 * s, 0, 4 * s, 30 * s, 3.2, 8 * s, [0.6, 0.38, 0.18], 0.15, 0, k * 0.62, 0); mk(a, 0, 0.42, 0.6, 0, 0.16, 0.5, 1.1, BRASS, 0.4); } mk(g, 2, 0, 0, -3 * s, 9 * s, 4, 9 * s, BRASS, 0.5); g.scale.setScalar(1.25); return g; },
   meteor() { const g = grp(); const rock = new THREE.Mesh(geoOf('rock', () => new THREE.DodecahedronGeometry(0.5, 0)), mat([0.24, 0.15, 0.12], 0.1)); rock.scale.set(52, 44, 48); rock.rotation.set(0.6, 0.4, 0.3); g.add(rock); mk(g, 2, 0, 0, 0, 34, 34, 34, [1, 0.45, 0.1], 2.4); mk(g, 2, 0, 0, 10, 90, 90, 110, addMat([1, 0.4, 0.1], 0.3)); return g; },
   orb() { const g = grp(); mk(g, 2, 0, 0, 0, 34, 34, 34, [0.65, 0.92, 1], 1.6); mk(g, 2, 0, 0, 0, 64, 64, 64, addMat(ICE, 0.22)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; mk(g, 3, Math.cos(a) * 22, (i % 2 ? 8 : -8), Math.sin(a) * 22, 6, 18, 6, [0.8, 0.97, 1], 1.2).rotation.set((i % 2 ? 0.4 : -0.4), -a, -Math.PI / 2); } return g; },
   saw() { const g = grp(); mk(g, 1, 0, 0, 0, 44, 2.4, 44, [0.72, 0.74, 0.8], 0.35); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; mk(g, 3, Math.cos(a) * 24, 0, Math.sin(a) * 24, 5, 9, 2.4, [0.85, 0.87, 0.92], 0.4, 0, -a, -Math.PI / 2); } mk(g, 1, 0, 0, 0, 12, 4, 12, BRASS, 0.4); mk(g, 1, 0, 0, 0, 4, 5, 4, IRON, 0); return g; },
-  wisp() { const g = grp(); mk(g, 2, 0, 0, 0, 12, 12, 12, [1, 0.85, 0.45], 3); mk(g, 2, 0, 0, 0, 30, 30, 30, addMat([1, 0.5, 0.12], 0.4)); return g; },
-  drone(light) {
-    const g = grp(); mk(g, 2, 0, 0, 0, 12, 8, 16, BRASS, 0.3); mk(g, 2, 0, 0, -7, 6, 6, 6, light || [1, 0.75, 0.3], 1.8); mk(g, 1, 0, 5, 0, 1.6, 6, 1.6, STEELD, 0);
-    const rot = grp(g); rot.position.set(0, 8, 0); mk(rot, 0, 0, 0, 0, 26, 0.6, 2.4, [0.75, 0.75, 0.78], 0.2); mk(rot, 0, 0, 0, 0, 2.4, 0.6, 26, [0.75, 0.75, 0.78], 0.2); g.userData.rot = rot;
-    mk(g, 3, 0, -2, 9, 3, 8, 3, STEELD, 0, Math.PI / 2); return g;
-  },
-  medic() { const g = M.drone(HEAL); mk(g, 2, 0, -6, 0, 9, 7, 9, HEAL, 2.6); mk(g, 2, 0, -6, 0, 30, 24, 30, addMat(HEAL, 0.25)); for (const [w, h] of [[7, 2], [2, 7]]) mk(g, 0, 0, 1, -8.4, w, h, 0.6, [1, 1, 1], 1.5); return g; },
-  // the Sentry folded up in its box: oak, brass corners, the turret's lens and a handle on top (NOTES 425)
-  crate() { const g = grp(), W = [0.46, 0.29, 0.15], WD = [0.34, 0.2, 0.1]; mk(g, 0, 0, 0, 0, 30, 24, 30, W, 0.02); for (const y of [-5, 4]) mk(g, 0, 0, y, 0, 30.8, 1, 30.8, WD, 0); for (const x of [-1, 1]) for (const z of [-1, 1]) { mk(g, 0, x * 14, 0, z * 14, 5, 25.4, 5, BRASS, 0.1); } mk(g, 0, 0, 12.6, 0, 31.6, 2.6, 31.6, BRASSD, 0.05); mk(g, 1, 0, 15, 0, 15, 5, 15, STEELD, 0.05); mk(g, 2, 0, 16, -5, 7, 7, 7, [1, 0.8, 0.35], 2); for (const x of [-1, 1]) mk(g, 1, x * 15.8, 0, 0, 8, 2, 8, BRASS, 0.15, 0, 0, Math.PI / 2); return g; },
-  pellet() { const g = grp(); mk(g, 2, 0, 0, 0, 16, 16, 16, [0.3, 0.33, 0.3], 0.05); mk(g, 1, 0, 0, 0, 17, 3, 17, BRASS, 0.2); mk(g, 1, 0, 9, 0, 5, 5, 5, BRASSD, 0.1); mk(g, 2, 0, 13, 0, 4, 5, 4, [1, 0.7, 0.3], 2.4); return g; },
-  mine() { const g = grp(); mk(g, 1, 0, 3, 0, 34, 6, 34, [0.22, 0.23, 0.2], 0.05); mk(g, 2, 0, 6, 0, 26, 12, 26, [0.3, 0.31, 0.27], 0.05); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; mk(g, 1, Math.cos(a) * 9, 12, Math.sin(a) * 9, 2, 6, 2, STEEL, 0.1); } const l = mk(g, 2, 0, 13, 0, 5, 5, 5, [1, 0.15, 0.1], 2.6); g.userData.light = l; return g; },
-  // (NOTES 222) the Engineer's Tesla arm: a two-jointed brass arm that unfolds from the left shoulder and carries a small coil.
-  // Built in camera space, up the arm's own +Y from the shoulder pivot; userData holds the joints for the tick to pose.
-  teslaArm() {
-    // (NOTES 224) rebuilt: a turntable on the shoulder plate, twin rails with a piston between them, a bolted elbow, a
-    // copper-wound forearm, and a proper coil head: white insulator discs, a copper winding, a brass ring with the ball in it.
-    const g = grp(), COP = [0.85, 0.48, 0.22], WHITE = [0.86, 0.85, 0.8], CH = [0.72, 0.74, 0.8];
-    mk(g, 0, 0, -8, 2, 34, 8, 26, IRON, 0.05); for (const [x, z] of [[-13, -7], [13, -7], [-13, 11], [13, 11]]) mk(g, 1, x, -3.4, z, 4, 2, 4, BRASS, 0.3); mk(g, 1, 0, -3, 2, 24, 5, 24, BRASSD, 0.1); mk(g, 1, 0, 0, 2, 18, 3, 18, STEELD, 0.1);   // plate, bolts, turntable
-    const j1 = grp(g); mk(j1, 1, 0, 0, 0, 15, 20, 15, BRASS, 0.25, 0, 0, Math.PI / 2); mk(j1, 1, 0, 0, 0, 7, 23, 7, IRON, 0.05, 0, 0, Math.PI / 2);   // shoulder hinge and its pin
-    for (const sx of [-1, 1]) { mk(j1, 0, sx * 6.5, 26, 0, 3.4, 48, 7, STEELD, 0.1); mk(j1, 0, sx * 6.5, 26, 3.8, 1.4, 44, 1, BRASS, 0.3); }   // the twin rails, each with a brass edge
-    for (const y of [12, 26, 40]) mk(j1, 0, 0, y, 0, 12, 2.4, 4, IRON, 0.05);   // rungs between them
-    mk(j1, 1, 0, 17, -5, 5, 24, 5, CH, 0.25); mk(j1, 1, 0, 34, -5, 2.6, 22, 2.6, [0.9, 0.9, 0.95], 0.4); mk(j1, 2, 0, 5, -5, 6, 6, 6, IRON, 0.05);   // the piston that lifts it
-    const j2 = grp(j1); j2.position.set(0, 50, 0); mk(j2, 1, 0, 0, 0, 14, 17, 14, BRASS, 0.25, 0, 0, Math.PI / 2); mk(j2, 1, 0, 0, 0, 6, 19, 6, IRON, 0.05, 0, 0, Math.PI / 2);
-    mk(j2, 1, 0, 21, 0, 7, 38, 7, STEELD, 0.1); for (let i = 0; i < 9; i++) mk(j2, 8, 0, 9 + i * 3, 0, 9.5, 9.5, 5, COP, 0.45, Math.PI / 2); mk(j2, 1, 0, 38, 0, 9, 3, 9, BRASS, 0.3);   // forearm with a copper winding and a collar
-    mk(j2, 1, 5.5, 20, 0, 1.6, 34, 1.6, [0.1, 0.1, 0.12], 0);   // a cable up the side
-    const head = grp(j2); head.position.set(0, 42, 0); mk(head, 1, 0, 0, 0, 13, 5, 13, BRASSD, 0.1);
-    for (let i = 0; i < 3; i++) mk(head, 1, 0, 4.5 + i * 4, 0, 12 - i * 1.5, 2.2, 12 - i * 1.5, WHITE, 0.15);   // insulator discs
-    mk(head, 1, 0, 20, 0, 5, 16, 5, STEELD, 0.1); for (let i = 0; i < 6; i++) mk(head, 8, 0, 14.5 + i * 2.4, 0, 8.4, 8.4, 4, COP, 0.6, Math.PI / 2);
-    mk(head, 8, 0, 31, 0, 24, 24, 14, BRASS, 0.45, Math.PI / 2);   // the ring on top
-    const top = mk(head, 2, 0, 31, 0, 9, 9, 9, [0.7, 0.88, 1], 2.6), halo = mk(head, 2, 0, 31, 0, 17, 17, 17, addMat([0.5, 0.8, 1], 0.3));
-    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; mk(head, 3, Math.cos(a) * 9, 37, Math.sin(a) * 9, 2, 8, 2, BRASS, 0.4, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }   // three prongs leaning out over it
-    g.userData = { j1, j2, head, top, halo }; return g;
-  },
-  // (NOTES 222) the Engineer's Orbital Ray, built at the strike point: a ground ring with four closing marks, a thin aiming
-  // line from the sky, the beam itself (a white core in an orange sleeve), rings that climb it, and a glow on the ground.
-  orbital(r) {
-    const g = grp(), H = 6000, u = {}; const own = (rgb, op) => addMat(rgb, op).clone();
-    u.ring = grp(g); mk(u.ring, 8, 0, 3, 0, r * 2, r * 2, 14, addMat([1, 0.45, 0.2], 0.9), 0, Math.PI / 2); u.marks = []; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, h = grp(u.ring); h.rotation.y = a; const c = mk(h, 3, r, 5, 0, 22, 46, 5, addMat([1, 0.6, 0.3], 0.9), 0, 0, 0, Math.PI / 2); u.marks.push(c); }
-    u.line = mk(g, 1, 0, H / 2, 0, 4, H, 4, addMat([1, 0.25, 0.15], 0.8));
-    u.sleeveM = own([1, 0.5, 0.15], 0.34); u.coreM = own([1, 0.95, 0.85], 0.95); u.sleeve = mk(g, 1, 0, H / 2, 0, 1, H, 1, u.sleeveM); u.core = mk(g, 1, 0, H / 2, 0, 1, H, 1, u.coreM);
-    u.rise = []; for (let i = 0; i < 5; i++) u.rise.push(mk(g, 8, 0, 0, 0, 1, 1, 18, addMat([1, 0.75, 0.4], 0.55), 0, Math.PI / 2));
-    u.glowM = own([1, 0.6, 0.25], 0.3); u.glow = mk(g, 1, 0, 4, 0, 1, 2, 1, u.glowM); u.sleeve.visible = u.core.visible = u.glow.visible = false; for (const m of u.rise) m.visible = false;
-    g.userData = u; return g;
-  },
-  // (NOTES 223) the Sniper's Vortex Rift: a tear in the air, built along local X (length 1, scaled to fit), standing on a dark
-  // slit in the ground. Two ragged sheets, a bright one behind a near-black one, so it reads as a hole with a lit edge.
-  rift(len, slots) {
-    const g = grp(), u = {}; const tear = geoOf('rifttear', () => { const sh = new THREE.Shape(), N = 14; sh.moveTo(-0.5, 0); for (let i = 0; i <= N; i++) { const x = -0.5 + i / N, env = Math.sin(i / N * Math.PI); sh.lineTo(x, (0.25 + 0.75 * env) * (i % 2 ? 1 : 0.62)); } sh.lineTo(0.5, 0); return new THREE.ShapeGeometry(sh); });
-    u.body = grp(g); const dark = geoOf('riftdarkM', () => new THREE.MeshBasicMaterial({ color: 0x0b0316, side: THREE.DoubleSide }));
-    u.glow = new THREE.Mesh(tear, addMat([0.7, 0.35, 1], 0.75)); u.glow.scale.set(len * 1.06, 235, 1); u.body.add(u.glow);
-    for (const z of [-1.5, 1.5]) { const d = new THREE.Mesh(tear, dark); d.scale.set(len * 0.98, 205, 1); d.position.set(0, 2, z); u.body.add(d); }
-    u.edge = new THREE.Mesh(tear, addMat([1, 0.8, 1], 0.5)); u.edge.scale.set(len * 0.6, 120, 1); u.edge.position.set(0, 2, 3.2); u.body.add(u.edge); const e2 = u.edge.clone(); e2.position.z = -3.2; u.body.add(e2);
-    mk(g, 0, 0, 1.5, 0, len * 1.02, 3, 44, [0.05, 0.02, 0.09], 0); mk(g, 0, 0, 2, 0, len * 1.1, 2, 84, addMat([0.6, 0.3, 1], 0.45));   // the slit in the ground and its glow
-    u.rings = []; for (let i = 0; i < slots; i++) { const x = (i - (slots - 1) / 2) * (len / slots), h = grp(g); h.position.set(x, 4, 0); mk(h, 8, 0, 0, 0, 80, 80, 8, addMat([0.75, 0.45, 1], 0.7), 0, Math.PI / 2); mk(h, 8, 0, 0, 0, 46, 46, 8, addMat([1, 0.85, 1], 0.6), 0, Math.PI / 2); const cr = grp(g); cr.position.set(x, 0, 0); cr.rotation.y = Math.PI / 2; const c1 = new THREE.Mesh(tear, addMat([0.7, 0.35, 1], 0.5)); c1.scale.set(110, 190, 1); cr.add(c1); const c2 = new THREE.Mesh(tear, dark); c2.scale.set(84, 160, 1); c2.position.z = 1; cr.add(c2); const c3 = c2.clone(); c3.position.z = -1; cr.add(c3); h.userData.cross = cr; u.rings.push(h); }   // a ring on the ground and a small tear across the line at each place, so it reads from the caster's end too
-    g.userData = u; return g;
-  },
-  // (NOTES 223) the Sniper's gunship, nose along +X, about 420 long: fuselage, glazed nose, tail boom and fin, skids, a
-  // two-blade main rotor and a tail rotor that the tick spins, and a three-barrel gun under the chin (userData.gun).
-  chopper() {
-    // (NOTES 224) rebuilt with rounded hull parts: an egg of a cabin, a glazed nose with frame bars, a boom that tapers to
-    // the tail, an engine pack with exhausts, a four-blade rotor on a proper hub, stub wings with rocket pods, and skids.
-    const g = grp(), u = {}, OL = [0.33, 0.39, 0.25], OLD = [0.22, 0.27, 0.18], OLL = [0.42, 0.48, 0.3], GL = [0.2, 0.42, 0.5], BLK = [0.09, 0.09, 0.1], YEL = [0.9, 0.72, 0.2];
-    mk(g, 2, 0, 0, 0, 250, 100, 92, OL, 0.05); mk(g, 2, 8, -22, 0, 220, 60, 84, OLD, 0.05);   // cabin, and a darker belly
-    mk(g, 2, 86, 8, 0, 120, 78, 80, GL, 0.6); for (const z of [-1, 1]) mk(g, 0, 100, 12, z * 15, 70, 60, 2.5, OLD, 0.05, 0, 0, -0.5); mk(g, 0, 96, 30, 0, 4, 44, 78, OLD, 0.05, 0, 0, -0.9); mk(g, 2, 128, -16, 0, 64, 44, 56, OL, 0.05);   // canopy, its frame bars, the chin
-    for (const z of [-1, 1]) { mk(g, 0, -4, 4, z * 44.5, 56, 44, 3, BLK, 0); mk(g, 0, -4, 28, z * 45, 62, 3, 4, OLL, 0.05); }   // open side doors
-    mk(g, 2, -34, 44, 0, 150, 44, 60, OLD, 0.05); for (const z of [-1, 1]) { mk(g, 1, -100, 46, z * 16, 15, 34, 15, STEELD, 0.1, 0, 0, Math.PI / 2 - 0.25); mk(g, 1, -112, 49, z * 16, 10, 12, 10, BLK, 0, 0, 0, Math.PI / 2 - 0.25); mk(g, 0, 20, 50, z * 26, 26, 12, 6, BLK, 0); }   // engine pack, exhausts, intakes
-    mk(g, 3, -210, 14, 0, 46, 250, 40, OL, 0.05, 0, 0, Math.PI / 2 - 0.045); mk(g, 0, -120, 8, 0, 60, 26, 30, OL, 0.05);   // the boom, tapering aft
-    mk(g, 0, -306, 50, 0, 44, 90, 6, OL, 0.05, 0, 0, -0.42); mk(g, 0, -322, 82, 0, 30, 8, 7, YEL, 0.2, 0, 0, -0.42); mk(g, 0, -272, 16, 0, 34, 5, 96, OLD, 0.05); mk(g, 0, -240, 12, 0, 12, 22, 5, YEL, 0.2);   // fin with a yellow tip, tailplane, a band on the boom
-    for (const sz of [-1, 1]) {
-      mk(g, 1, 12, -70, sz * 46, 7, 200, 7, STEELD, 0.1, 0, 0, Math.PI / 2); mk(g, 1, 118, -64, sz * 46, 7, 22, 7, STEELD, 0.1, 0, 0, Math.PI / 2 - 0.6);   // skid with a turned-up toe
-      for (const sx of [-48, 62]) mk(g, 1, sx, -52, sz * 42, 5, 40, 5, STEELD, 0.1, sz * 0.22);
-      mk(g, 0, -6, -14, sz * 62, 54, 7, 50, OLD, 0.05); mk(g, 1, -2, -24, sz * 78, 17, 74, 17, OLD, 0.05, 0, 0, Math.PI / 2); mk(g, 3, 44, -24, sz * 78, 17, 20, 17, STEELD, 0.1, 0, 0, -Math.PI / 2); for (const [dy, dz] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) mk(g, 1, 35.6, -24 + dy, sz * 78 + dz, 3.4, 3, 3.4, BLK, 0, 0, 0, Math.PI / 2);   // stub wing and a rocket pod
-      mk(g, 2, -150, 18, sz * 13, 5, 5, 5, sz > 0 ? [0.2, 1, 0.3] : [1, 0.2, 0.2], 3); }
-    mk(g, 1, -20, 70, 0, 12, 30, 12, STEELD, 0.1); mk(g, 1, -20, 62, 0, 24, 6, 24, IRON, 0.05); u.rotor = grp(g); u.rotor.position.set(-20, 88, 0); mk(u.rotor, 1, 0, 0, 0, 30, 9, 30, IRON, 0.05); mk(u.rotor, 3, 0, 9, 0, 16, 12, 16, STEELD, 0.1);
-    for (let i = 0; i < 4; i++) { const h = grp(u.rotor); h.rotation.y = i * Math.PI / 2; mk(h, 0, 150, 1, 0, 270, 2.6, 20, BLK, 0, 0.07); mk(h, 0, 279, 1, 0, 12, 3, 20, YEL, 0.2, 0.07); mk(h, 0, 20, 0, 0, 22, 5, 8, STEELD, 0.1); }   // four blades with yellow tips, pitched a little
-    mk(u.rotor, 1, 0, 2, 0, 570, 1, 570, addMat([0.7, 0.7, 0.7], 0.03));
-    u.tail = grp(g); u.tail.position.set(-310, 60, 9); mk(u.tail, 1, 0, 0, 0, 9, 8, 9, IRON, 0.05, Math.PI / 2); for (let i = 0; i < 4; i++) mk(u.tail, 0, 0, 0, 0, 5, 80, 2, BLK, 0, 0, 0, i * Math.PI / 4); mk(u.tail, 1, 0, 0, 0, 80, 1, 80, addMat([0.7, 0.7, 0.7], 0.04), Math.PI / 2);
-    u.gun = grp(g); u.gun.position.set(124, -46, 0); mk(u.gun, 2, 0, 4, 0, 30, 24, 30, STEELD, 0.1); mk(u.gun, 1, 0, 14, 0, 16, 8, 16, IRON, 0.05); u.barrel = grp(u.gun); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; mk(u.barrel, 1, 40, Math.cos(a) * 5, Math.sin(a) * 5, 3, 64, 3, BLK, 0, 0, 0, Math.PI / 2); } mk(u.barrel, 1, 16, 0, 0, 15, 24, 15, IRON, 0.05, 0, 0, Math.PI / 2); mk(u.barrel, 1, 58, 0, 0, 14, 3, 14, STEELD, 0.1, 0, 0, Math.PI / 2); mk(u.barrel, 1, 70, 0, 0, 14, 3, 14, STEELD, 0.1, 0, 0, Math.PI / 2);   // chin turret with a six-barrel gun
-    g.userData = u; return g;
-  },
+  wisp: () => comet('fire', 9, 3),
   coil() {
     const g = grp(); mk(g, 1, 0, 6, 0, 56, 12, 56, IRON, 0.05); mk(g, 1, 0, 14, 0, 44, 6, 44, BRASSD, 0.1); mk(g, 1, 0, 70, 0, 14, 110, 14, STEELD, 0.1);
     for (let i = 0; i < 7; i++) mk(g, 8, 0, 26 + i * 13, 0, 34 - i * 2, 34 - i * 2, 22, [0.85, 0.5, 0.25], 0.5, Math.PI / 2);
@@ -174,15 +97,6 @@ const M = {
       const h = rnd(70, 120); mk(t, 3, 0, h / 2, 0, 14, h, 14, [0.3, 0.22, 0.12], 0.05); mk(t, 3, 0, h * 0.45, 7, 5, 18, 5, VINE, 0.2, 1.2); }
     return g;
   },
-  owl() {
-    const g = grp(), body = grp(g);
-    mk(body, 2, 0, 0, 0, 30, 36, 28, BRASS, 0.25); mk(body, 2, 0, 18, -4, 26, 24, 24, BRASSD, 0.2);
-    for (const s of [-1, 1]) { mk(body, 1, s * 6, 20, -15, 10, 2, 10, [0.15, 0.1, 0.06], 0, Math.PI / 2); mk(body, 2, s * 6, 20, -16, 6, 6, 3, [1, 0.72, 0.2], 2.6); mk(body, 3, s * 9, 33, -4, 5, 12, 5, BRASSD, 0.1, 0, 0, s * -0.4); }
-    mk(body, 3, 0, 15, -17, 4, 7, 4, [0.3, 0.2, 0.08], 0, -Math.PI / 2 - 0.4);
-    mk(body, 2, 0, -2, -12, 20, 22, 6, [0.88, 0.75, 0.5], 0.2);
-    const wings = []; for (const s of [-1, 1]) { const w = grp(body); w.position.set(s * 13, 8, 0); mk(w, 5, s * 17, 0, 6, 34, 30, 2.4, BRASSD, 0.2, Math.PI / 2, 0, s * Math.PI / 2 + s * 0.25); mk(w, 0, s * 15, 1.2, -6, 30, 3, 4, BRASS, 0.35, 0, s * 0.2, 0); for (let f = 0; f < 3; f++) mk(w, 0, s * (24 + f * 4), -0.4, 8 + f * 5, 12, 1.6, 4, [0.9, 0.75, 0.45], 0.2, 0, s * 0.4, 0); wings.push([w, s]); }
-    mk(body, 0, 0, -16, 14, 14, 2, 16, BRASSD, 0.1, 0.4); g.userData.wings = wings; g.userData.body = body; return g;
-  },
   ram() {
     const g = grp(), b = grp(g);
     mk(b, 2, 0, 46, 0, 50, 42, 80, BRASS, 0.25); mk(b, 0, 0, 52, 0, 38, 30, 56, BRASSD, 0.15); mk(b, 2, 0, 58, -46, 30, 30, 34, BRASSD, 0.2);
@@ -199,35 +113,6 @@ const M = {
     for (const s of [-1, 1]) { mk(head, 2, s * 10, 7, -22, 7, 7, 5, [1, 0.45, 0.1], 2.8); mk(head, 3, s * 10, 18, -2, 6, 26, 6, [0.92, 0.85, 0.65], 0.2, 0.9); }
     const wings = []; for (const s of [-1, 1]) { const w = grp(segs[1]); w.position.set(s * 14, 8, 0); mk(w, 5, s * 50, 0, 10, 100, 80, 3.2, [0.62, 0.22, 0.12], 0.2, Math.PI / 2, 0, s * Math.PI / 2); mk(w, 0, s * 46, 2, -18, 96, 6, 6, C, 0.3); for (let f = 0; f < 3; f++) mk(w, 0, s * (24 + f * 26), 1.5, 8, 3, 3, 52, D, 0.2, 0, s * (0.35 - f * 0.12), 0); wings.push([w, s]); }
     g.scale.setScalar(1.6); g.userData = { segs, head, wings }; return g;
-  },
-  airship() {
-    const g = grp(), body = grp(g);
-    mk(body, 2, 0, 0, 0, 120, 70, 230, [0.72, 0.6, 0.42], 0.15); for (const z of [-60, 0, 60]) mk(body, 8, 0, 0, z, 75, 75, 40, BRASSD, 0.1);
-    for (const [r, s] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 2, -1]]) mk(body, 5, 0, 0, 120, 3, 60, 50, [0.6, 0.18, 0.14], 0.2, 0, Math.PI / 2, r + (s < 0 ? Math.PI : 0));
-    mk(body, 0, 0, -50, 10, 34, 20, 70, [0.45, 0.28, 0.14], 0.1); mk(body, 0, 0, -38, 10, 26, 2, 60, BRASS, 0.3);
-    for (const s of [-1, 1]) mk(body, 1, s * 16, -50, -20, 2, 30, 2, IRON, 0, 0, 0, s * 0.3);
-    const prop = grp(body); prop.position.set(0, -50, 48); mk(prop, 0, 0, 0, 0, 40, 4, 1, [0.5, 0.36, 0.2], 0.1); mk(prop, 0, 0, 0, 0, 4, 40, 1, [0.5, 0.36, 0.2], 0.1); mk(prop, 2, 0, 0, -2, 6, 6, 6, BRASS, 0.4);
-    for (let i = 0; i < 4; i++) mk(body, 2, (i - 1.5) * 9, -50, -26, 3, 3, 3, [1, 0.8, 0.4], 2.2);
-    g.userData = { prop, body }; return g;
-  },
-  wave(w, rgb = [0.75, 0.92, 1]) { const g = grp(), t = new THREE.Mesh(geoOf('wave' + w, () => new THREE.TorusGeometry(w, 9, 6, 28, Math.PI * 0.7)), addMat(rgb, 0.75)); t.rotation.set(Math.PI / 2, 0, Math.PI * 1.15); t.position.z = w * 0.75; g.add(t); const t2 = new THREE.Mesh(geoOf('wave2' + w, () => new THREE.TorusGeometry(w * 0.96, 4, 6, 28, Math.PI * 0.7)), addMat([1, 1, 1], 0.9)); t2.rotation.copy(t.rotation); t2.position.copy(t.position); g.add(t2); return g; },
-  // (NOTES 221) the Brawler's Whirlwind: three saw blades that ride a ring about you. Each is a real toothed disc (one
-  // extruded outline, hooked teeth raked the way it turns), with a brass hub and bolt, a ground bevel ring, and a faint
-  // streak of light behind it along the ring. userData.blades are the discs, spun on their own axles in the tick.
-  saws(R) {
-    const g = grp(), N = 3, br = Math.max(58, R * 0.3), orbit = R - br * 0.55; g.userData.blades = [];
-    const disc = geoOf('sawdisc', () => { const sh = new THREE.Shape(), T = 16; for (let i = 0; i < T; i++) { const a0 = i / T * TAU, a1 = (i + 0.62) / T * TAU, a2 = (i + 1) / T * TAU; if (!i) sh.moveTo(Math.cos(a0) * 0.8, Math.sin(a0) * 0.8); sh.lineTo(Math.cos(a1) * 1.0, Math.sin(a1) * 1.0); sh.lineTo(Math.cos(a2) * 0.8, Math.sin(a2) * 0.8); }
-      const hole = new THREE.Path(); hole.absarc(0, 0, 0.12, 0, TAU, true); sh.holes.push(hole); const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 6 }); ge.translate(0, 0, -0.025); ge.rotateX(Math.PI / 2); return ge; });
-    for (let i = 0; i < N; i++) {
-      const a = i / N * TAU, arm = grp(g); arm.rotation.y = a; const hold = grp(arm); hold.position.set(orbit, 0, 0); hold.rotation.z = 0.2;   // each leans into the turn a little
-      const b = grp(hold); g.userData.blades.push(b);
-      const d = new THREE.Mesh(disc, mat([0.36, 0.39, 0.45], 0)); d.scale.setScalar(br); b.add(d);
-      mk(b, 1, 0, 0, 0, br * 1.36, 5, br * 1.36, [0.6, 0.12, 0.1], 0); mk(b, 1, 0, 0, 0, br * 1.1, 6, br * 1.1, [0.5, 0.53, 0.6], 0);   // a red painted band inside the teeth, and the ground face
-      mk(b, 1, 0, 0, 0, br * 0.42, 9, br * 0.42, [0.85, 0.62, 0.22], 0.3); mk(b, 1, 0, 0, 0, br * 0.16, 13, br * 0.16, [0.25, 0.25, 0.28], 0);   // hub and bolt
-      for (let k = 0; k < 4; k++) { const q = k * Math.PI / 2 + 0.4; mk(b, 1, Math.cos(q) * br * 0.5, 0, Math.sin(q) * br * 0.5, br * 0.14, 6, br * 0.14, [0.2, 0.2, 0.24], 0); }   // the lightening holes, as dark plugs
-      const tr = new THREE.Mesh(geoOf('sawtrail' + Math.round(orbit), () => new THREE.TorusGeometry(orbit, 3.5, 4, 20, Math.PI * 0.3)), addMat([1, 0.86, 0.6], 0.22)); tr.rotation.set(Math.PI / 2, 0, -a); g.add(tr);   // the streak it leaves on the ring
-    }
-    return g;
   },
   whirl(R) {
     const g = grp();
@@ -524,7 +409,9 @@ FX.unload = {   // NOTES 157: Bullet Storm (three rounds a shot in a spread, hal
   go(I) { const P = I.P, v = P.vari('1'), T = (v === 'steady' ? 4 : 3) * P.up('1', 'time') + (P.stat('UnloadTime') || 0), hs = P.cls.id === 'gunner' ? P.up('1', 'haste') / 100 : 0; I.buff('unload', T); I.st.unloadWas = true; if (hs > 0) { P.haste = Math.max(P.haste || 0, hs); P.hasteT = Math.max(P.hasteT || 0, T); }   // (NOTES 480) up: what your ranks make of it
     I.G.banner(v === 'bstorm' ? 'BULLET STORM' : v === 'steady' ? 'STEADY HANDS' : 'UNLOAD', v === 'steady' ? [0.6, 0.85, 1] : [1, 0.8, 0.3], 1); P.play('S_PowerUp', 0.8, v === 'steady' ? 0.9 : 1.2); P.fovKick += v === 'steady' ? -4 : 5;
     if (v === 'bstorm') P.play('S_Rack', 0.8, 1.3); },
-  tick(I) { if (I.st.unloadWas && !I.on('unload')) { I.st.unloadWas = false; const P = I.P; if (P.alt('topoff')) { const S = P.slot; if (S.def >= 0) { S.ammo = Math.max(S.ammo, P.magSize(S)); P.play('S_MagIn', 0.8, 1.1); I.G.hud.floater(P.eye().add(I.aimDir().multiplyScalar(120)), 'TOPPED OFF', [1, 0.85, 0.4], 0.8); } } } },
+  tick(I) { if (I.on('unload') && I.P.cls.id === 'gunner' && I.P.vari('1') === 'steady' && !(I.G.vm && I.G.vm.scoped)) {   // (NOTES 499) Steady Hands: a thread of light to where the shot will go
+      const G = I.G, F = G.fx, e = I.P.eye(), d = I.aimDir(), hit = I.rayFirst(e, d, 4000), to = hit ? hit.at : e.clone().addScaledVector(d, 4000), mz = G.vm.muzzleWorld ? G.vm.muzzleWorld() : e; F.recIn = (F.recIn || 0) + 1; F.tracer(mz, to, [0.5, 0.85, 1], 4.5, 0.05); F.add({ pos: to, life: 0.03, size0: 16, size1: 16, c0: [0.7, 0.92, 1, 0.9], c1: [0.4, 0.75, 1, 0.9], fadeOut: 0, tex: 'FX_Glow', kind: 'add', glow: 1.6 }); F.recIn--; }
+    if (I.st.unloadWas && !I.on('unload')) { I.st.unloadWas = false; const P = I.P; if (P.alt('topoff')) { const S = P.slot; if (S.def >= 0) { S.ammo = Math.max(S.ammo, P.magSize(S)); P.play('S_MagIn', 0.8, 1.1); I.G.hud.floater(P.eye().add(I.aimDir().multiplyScalar(120)), 'TOPPED OFF', [1, 0.85, 0.4], 0.8); } } } },
 };
 FX.sentry = {   // NOTES 157: Twin Sentries, Mortar Sentry; Tesla Coil (zaps the nearest every second), Scrap Charge (blows up at the end)
   go(I) {
@@ -590,21 +477,17 @@ FX.dualwield = {   // NOTES 157: your other gun comes out in the off hand for 15
 const SP = (I) => I.P.spellPower();
 const ARC = [0.72, 0.5, 1], ARCL = [0.9, 0.8, 1];
 const ELEM = { fire: { c: [1, 0.5, 0.12], l: [1, 0.85, 0.45] }, ice: { c: [0.55, 0.88, 1], l: [0.9, 0.98, 1] }, shock: { c: [0.6, 0.7, 1], l: [0.95, 0.95, 1] }, blood: { c: [0.85, 0.08, 0.15], l: [1, 0.55, 0.55] } };
-M.mfire = () => { const g = grp(); mk(g, 2, 0, 0, 0, 26, 26, 26, [1, 0.85, 0.45], 3.2); mk(g, 2, 0, 0, 0, 46, 46, 46, addMat([1, 0.5, 0.12], 0.55)); mk(g, 2, 0, 0, 0, 72, 72, 72, addMat([1, 0.32, 0.06], 0.2));
-  for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(geoOf('mfwisp', () => new THREE.TorusGeometry(30, 3.2, 5, 18, Math.PI * 0.9)), addMat([1, 0.6, 0.2], 0.7)); t.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); g.add(t); } g.userData.spin = true; return g; };
-M.missile = (el) => { const E = ELEM[el], g = grp(); mk(g, 2, 0, 0, 0, 13, 13, 22, E.l, 3); mk(g, 2, 0, 0, 4, 26, 26, 46, addMat(E.c, 0.5)); if (el === 'ice') for (let i = 0; i < 4; i++) mk(g, 3, 0, 0, 0, 5, 16, 5, [0.85, 0.97, 1], 1.6, Math.PI / 2, 0, i * Math.PI / 2).position.set(Math.cos(i * 1.57) * 8, Math.sin(i * 1.57) * 8, 4);
-  if (el === 'blood') mk(g, 3, 0, 0, -10, 9, 16, 9, [0.6, 0.02, 0.06], 1.2, -Math.PI / 2); return g; };
-M.bubble = () => { const g = grp(); const inner = new THREE.Mesh(geoOf('bub', () => new THREE.SphereGeometry(1, 32, 20)), addMat([0.6, 0.42, 1], 0.1)); inner.scale.setScalar(110); g.add(inner);
-  const skin = new THREE.Mesh(geoOf('bubw', () => new THREE.IcosahedronGeometry(1, 3)), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.65, 1), wireframe: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })); skin.scale.setScalar(112); g.add(skin);
-  const bands = [];
-  g.userData = { inner, skin, bands }; return g; };
-M.storm = () => { const g = grp(); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, d = rnd(80, 210); mk(g, 2, Math.cos(a) * d, rnd(-20, 30), Math.sin(a) * d, rnd(150, 230), rnd(70, 110), rnd(150, 220), i % 3 ? [0.22, 0.23, 0.3] : [0.3, 0.31, 0.4], 0.05); }
-  mk(g, 2, 0, -24, 0, 380, 80, 380, [0.17, 0.18, 0.24], 0.05); const glow = mk(g, 2, 0, -40, 0, 300, 50, 300, addMat([0.6, 0.75, 1], 0)); g.userData.glow = glow; return g; };
+{ const M2 = { mfire: (tail = 3.4) => comet('fire', 25, tail), missile: (el) => comet(el, el === 'ice' ? 9 : 10.5, el === 'ice' ? 4.4 : 3.8), bubble: (r = 110, mirror = 0, dome = 0) => bubble(r, mirror, dome), storm: () => thunderhead(150), ball: () => ballLightning(48) };
+  mkWrap('sp.', M2); Object.assign(M, M2); }   // (NOTES 499) tagged like the rest: a partner never saw the Mage's fire, bubble or storm
+
+// one of everything a class sends out: made, and its shaders built, before the first cast (game.js), so that the first cast does not stop the picture
+const KIT = { gunner: () => [M.crate(), M.shell(), sentryModel().group], mage: () => [...['fire', 'ice', 'shock', 'blood'].map((e) => M.missile(e)), M.mfire(), M.mfire(2.4), M.bubble(), M.bubble(260, 0, 1), M.storm(), M.ball(), M.ground(200), ...['fire', 'ice', 'shock', 'blood'].map((e) => M.ray(e)), M.seethe('fire', 26)], brawler: () => [M.wave(150, 200, 1, 0.72, 0.42), M.saws(230)], engineer: () => [M.orbital(240), M.mine(), M.medic(), M.teslaArm(), turretModel('sentry')], sniper: () => [M.rift(400, 3), M.owl(), M.chopper(), M.pellet()], bomber: () => [M.ground(200), M.bottle(), M.bomblet(), M.shell(), M.bomb(), M.airship()] };
+export const spellKit = (cls) => { const g = grp(); for (const m of KIT[cls] ? KIT[cls]() : []) g.add(m); return g; };
 
 // the burst every Mage fireball ends in, with the alterations: Living Flame (burning ground), Cinders (five that bounce once)
 const fireBurst = (I, at, r, dmg) => {
   const G = I.G, P = I.P; r *= (1 + P.stat('FbSize')) * P.up('1', 'size'); dmg *= P.up('1', 'dmg');   // (NOTES 217) spell mods: a wider blast, a longer burn, a hotter one
-  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.6 * P.up('1', 'burn') * (1 + P.stat('FbBurnPower')), 3 * (1 + P.stat('FbBurnTime'))); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.7], 10);
+  I.blast(at, r, dmg, FIRE); G.fx.fireBurst(at, r); for (const E of I.near(at, r)) I.burn(E, SP(I) * 0.6 * P.up('1', 'burn') * (1 + P.stat('FbBurnPower')), 3 * (1 + P.stat('FbBurnTime'))); G.fx.decal('FX_Scorch', I.floor(at).add(V3(0, 2, 0)), UP, r * 0.9, [1, 1, 1, 0.5], 10, true);
   G.audio.playAt('S_Explosion', at, 0.6, 1.25); G.audio.playAt('S_Flame', at, 0.8, 0.9); if (at.distanceTo(P.pos) < 900) P.addShake(0.2);
   if (P.alt('pyre')) I.fire(I.floor(at.clone().add(V3(0, 40, 0))), r * 0.8, 4, SP(I) * 0.3);
   if (P.alt('cinders')) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rnd(-0.3, 0.3), to = I.floor(at.clone().add(V3(Math.cos(a) * rnd(160, 260), 60, Math.sin(a) * rnd(160, 260)))); let bounced = false;
@@ -617,7 +500,7 @@ FX.m_fireball = { go(I) {
   const throwBall = (delay, yaw, size, dmg, r) => I.after(delay, () => {   // it leaves the hand as the arm comes through
     const from = I.hand(), to = I.aimAt(3200), d = to.clone().sub(from).normalize().applyAxisAngle(UP, yaw), m = M.mfire(); m.scale.setScalar(size);
     I.shoot({ pos: from, vel: d.multiplyScalar(2400), mesh: m, grow: 0.35, r: 24 * size, life: 2.2, gravity: 0.08, face: true, spin: 9, onHit: () => {},
-      trail: [0.014, (Q) => { I.flame(Q.pos.clone().add(V3(rnd(-10, 10), rnd(-10, 10), rnd(-10, 10))), 1.3 * size, 0.25); if (Math.random() < 0.3) G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(20, 60), rnd(-20, 20)), life: 0.7, size0: 30 * size, size1: 80 * size, rot: rnd(0, 360), c0: [0.25, 0.2, 0.18, 0.45], c1: [0.2, 0.18, 0.16, 0], tex: 'FX_Smoke' }); }],
+      trail: [0.02, (Q) => I.ember(Q.pos.clone().addScaledVector(Q.vel, -0.02), size)],
       onEnd: (at) => fireBurst(I, at, r, dmg) });
     P.play('S_Flame', 0.6, 1.4 + (size < 1 ? 0.3 : 0)); G.audio.playAt('S_Launcher', from, 0.3, 1.6);
   });
@@ -627,10 +510,10 @@ FX.m_fireball = { go(I) {
 },
   // Rolling Comet: a ball of fire as tall as a gnome rolls along the ground where you aim, setting fire to its path
   comet(I) {
-    const G = I.G, P = I.P, f = flat(I.aimDir()), from = I.floor(P.pos.clone().addScaledVector(f, 90)).add(V3(0, 55, 0)), m = M.mfire(); m.scale.setScalar(2.2); let trailT = 0;
-    I.shoot({ pos: from, vel: f.clone().multiplyScalar(760), mesh: m, r: 60, life: 2.6, face: false, spinY: 0, pierce: 99,
-      onTick: (Q, dt) => { const gy = G.fx.groundY(Q.pos.clone().add(V3(0, 80, 0)), 400); if (gy > -1e8) Q.pos.y += (gy + 58 - Q.pos.y) * Math.min(1, dt * 10); Q.mesh.rotation.x -= dt * 9;
-        trailT -= dt; if (trailT <= 0) { trailT = 0.22; I.fire(I.floor(Q.pos.clone()), 90, 2.5, SP(I) * 0.25); } for (let k = 0; k < 2; k++) I.flame(Q.pos.clone().add(V3(rnd(-40, 40), rnd(-30, 40), rnd(-40, 40))), 1.8, 0.4); },
+    const G = I.G, P = I.P, f = flat(I.aimDir()), from = I.floor(P.pos.clone().addScaledVector(f, 90)).add(V3(0, 55, 0)), m = M.mfire(2.4); m.scale.setScalar(2.4); let trailT = 0, em = 0;
+    I.shoot({ pos: from, vel: f.clone().multiplyScalar(760), mesh: m, r: 60, life: 2.6, face: true, pierce: 99,
+      onTick: (Q, dt) => { const gy = G.fx.groundY(Q.pos.clone().add(V3(0, 80, 0)), 400); if (gy > -1e8) Q.pos.y += (gy + 58 - Q.pos.y) * Math.min(1, dt * 10); if ((em -= dt) <= 0) { em = 0.035; I.ember(Q.pos.clone().add(V3(rnd(-46, 46), rnd(-30, 50), rnd(-46, 46))).addScaledVector(f, -90), 1.1); }
+        trailT -= dt; if (trailT <= 0) { trailT = 0.22; I.fire(I.floor(Q.pos.clone()), 90, 2.5, SP(I) * 0.25); } },
       onHit: (E, at) => { I.hurt(E, SP(I) * 1.2 * P.up('1', 'dmg'), at, f, FIRE); I.burn(E, SP(I) * 0.4 * P.up('1', 'burn'), 3); I.knock(E, f.clone().multiplyScalar(300).add(V3(0, 260, 0))); G.fx.fireBurst(at, 80); return true; },
       onEnd: (at) => fireBurst(I, at, 520, SP(I) * 4.2) });
     P.play('S_Flame', 0.9, 0.7); G.audio.playAt('S_Launcher', from, 0.5, 0.8);
@@ -639,20 +522,19 @@ FX.m_fireball = { go(I) {
 FX.bubble = {
   go(I) { const G = I.G, P = I.P, v = P.vari('2');
     if (v === 'sanct') return FX.bubble.sanct(I);
-    I.buff('bubble', 3 * P.up('2', 'time') * (1 + P.stat('BubDur'))); FX.bubble.clear(I); const m = M.bubble(); if (v === 'mirror') { m.userData.inner.material = addMat([0.85, 0.9, 1], 0.12); m.userData.skin.material.color.setRGB(1, 1, 1); }
+    I.buff('bubble', 3 * P.up('2', 'time') * (1 + P.stat('BubDur'))); FX.bubble.clear(I); const m = M.bubble(110, v === 'mirror' ? 1 : 0);
     m.position.copy(P.pos); G.scene.add(m); I.st.bub = { m, t: 0, hitT: new Map(), mirror: v === 'mirror' };
     G.fx.flash(P.pos.clone(), v === 'mirror' ? [0.9, 0.95, 1] : ARC, 220, 0.25, true); P.play('S_Shield', 0.9, v === 'mirror' ? 1.2 : 0.8); P.play('S_Energy', 0.6, 1.3); I.G.banner(v === 'mirror' ? 'MIRROR SKIN' : 'ARCANE BUBBLE', ARC, 1); },
   tick(I, n, dt) {
     FX.bubble.tickSanct(I, dt);
     const B = I.st.bub; if (!B) return; const G = I.G, P = I.P, left = I.on('bubble');
     B.t += dt; const grow = Math.min(1, B.t / 0.18), out = left > 0 ? 0 : 1; const sc = grow * (1 + 0.03 * Math.sin(B.t * 9)) * (out ? 1.25 : 1);
-    const bs = 1 + P.stat('BubSize'); B.m.position.copy(P.pos).add(V3(0, -10, 0)); B.m.scale.setScalar(Math.max(0.01, sc * bs)); const U = B.m.userData; U.skin.rotation.y += dt * 0.6; U.skin.rotation.x += dt * 0.25;
-    U.skin.material.opacity = Math.max(0.16 + (left > 0 && left < 0.6 ? 0.2 * Math.abs(Math.sin(B.t * 20)) : 0), U.skin.material.opacity - dt * 2);   // it flickers just before it goes; a blow lights it
+    const bs = 1 + P.stat('BubSize'); B.m.position.copy(P.pos).add(V3(0, -10, 0)); B.m.scale.setScalar(Math.max(0.01, sc * bs)); const U = B.m.userData; U.tick(dt); U.u.uA.value = left > 0 && left < 0.7 ? 0.5 + 0.9 * Math.abs(Math.sin(B.t * 18)) : 1 + 0.8 * Math.max(0, 1 - B.t / 0.35);   // it shivers just before it goes; a blow rings it
     if (!left) { FX.bubble.pop(I); return; }
     if (Math.random() < dt * 14) { const v = V3(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: P.pos.clone().addScaledVector(v, 105), vel: v.multiplyScalar(-30), life: 0.6, size0: 16, size1: 4, c0: B.mirror ? [1, 1, 1, 0.9] : [0.9, 0.8, 1, 0.9], c1: [0.7, 0.5, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); }
     for (const E of I.near(P.pos, 118 * bs)) { if (G.time < (B.hitT.get(E) || 0)) continue; B.hitT.set(E, G.time + 0.3); const u = flat(E.pos.clone().sub(P.pos)), at = P.pos.clone().addScaledVector(u, 100 * bs).add(V3(0, 10, 0));
       I.hurt(E, SP(I) * 0.5 * P.up('2', 'sting'), at, u, ARC); I.knock(E, u.clone().multiplyScalar(650 * (1 + P.stat('BubKnock'))).add(V3(0, 180, 0)));
-      G.fx.sparks(at, u, ARCL, 8); G.fx.add({ pos: at, life: 0.25, size0: 50, size1: 120, c0: [0.85, 0.7, 1, 0.9], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2 }); G.audio.playAt('S_Zap', at, 0.35, 1.5); }
+      G.fx.sparks(at, u, ARCL, 8); U.ring(at.clone().sub(B.m.position).normalize()); G.audio.playAt('S_Zap', at, 0.35, 1.5); }
   },
   pop(I) { const B = I.st.bub; if (!B) return; const G = I.G, P = I.P; G.scene.remove(B.m); I.st.bub = null; G.fx.flash(P.pos.clone(), ARC, 200, 0.2, false);
     for (let i = 0; i < 18; i++) { const v = V3(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize(); G.fx.add({ pos: P.pos.clone().addScaledVector(v, 100), vel: v.multiplyScalar(rnd(120, 260)), drag: 2, life: 0.45, size0: 22, size1: 6, c0: [0.9, 0.8, 1, 1], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
@@ -663,14 +545,14 @@ FX.bubble = {
     G.fx.flash(at.clone(), ARC, 320, 0.2, true); G.audio.playAt('S_Explosion', at, 0.5, 1.6); I.P.addShake(0.3); },
   // Sanctuary: a wide dome set down on the ground; inside it you can't be hurt and enemies wade at half speed
   sanct(I) {
-    const G = I.G, P = I.P, at = I.feet(), R = 260, m = M.bubble(); m.userData.inner.scale.setScalar(R); m.userData.skin.scale.setScalar(R + 2); m.position.copy(at); G.scene.add(m);
+    const G = I.G, P = I.P, at = I.feet(), R = 260, m = M.bubble(R, 0, 1); m.position.copy(at); G.scene.add(m);
     FX.bubble.clearSanct(I); const Ts = 5 * P.up('2', 'time'); I.st.sanct = { m, at, R, t: 0, T: Ts };
     G.fx.decal('FX_Disc', at.clone().add(V3(0, 2, 0)), UP, R * 2, [0.6, 0.45, 1, 0.25], Ts, true);
     G.fx.flash(at.clone().add(V3(0, 60, 0)), ARC, 300, 0.25, true); P.play('S_Shield', 0.9, 0.6); P.play('S_Stomp', 0.6, 1.2); G.banner('SANCTUARY', ARC, 1);
   },
   tickSanct(I, dt) {
     const Z = I.st.sanct; if (!Z) return; const G = I.G; Z.t += dt; const k = Math.min(1, Z.t / 0.25) * (Z.t > Z.T - 0.3 ? Math.max(0, (Z.T - Z.t) / 0.3) : 1);
-    Z.m.scale.set(k, k * 0.82, k); Z.m.userData.skin.rotation.y += dt * 0.3;
+    Z.m.scale.set(k, k * 0.82, k); Z.m.userData.tick(dt); Z.m.userData.u.uA.value = 1.35;
     if (Math.random() < dt * 20) { const a = rnd(0, TAU), d = rnd(0, Z.R); G.fx.add({ pos: Z.at.clone().add(V3(Math.cos(a) * d, 5, Math.sin(a) * d)), vel: V3(0, rnd(50, 110), 0), life: 0.9, size0: 10, size1: 3, c0: [0.9, 0.8, 1, 0.8], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.3 }); }
     if (G.time > (Z.slowT || 0)) { Z.slowT = G.time + 0.25; for (const E of I.near(Z.at, Z.R)) I.chill(E, 0.5, 0.4); }
     if (Z.t >= Z.T) FX.bubble.clearSanct(I);
@@ -706,7 +588,7 @@ FX.storm = {
     for (const S of L) {
       S.t += dt; const k = Math.min(1, S.t / 0.6) * (S.t > S.T - 0.6 ? Math.max(0, (S.T - S.t) / 0.6) : 1);
       if (S.field) { S.at.copy(I.feet()); S.m.position.copy(S.at).add(V3(0, S.hi, 0)); }
-      S.m.scale.set(k * S.sc, k * S.sc * 0.87, k * S.sc); S.m.rotation.y += dt * 0.25; const gl = S.m.userData.glow; gl.material.opacity = Math.max(0, gl.material.opacity - dt * 4);
+      S.m.scale.set(k * S.sc, k * S.sc * 0.87, k * S.sc); S.m.rotation.y += dt * 0.25; const gl = S.m.userData.f; gl.value = Math.max(0, gl.value - dt * 5);
       // rain under the cloud
       if (k > 0.3) for (let j = 0; j < 3; j++) { const p = S.at.clone().add(V3(rnd(-S.R, S.R) * 0.8, S.hi - 40, rnd(-S.R, S.R) * 0.8)); G.fx.add({ mode: 'streak', axis: V3(0.05, -1, 0), pos: p, vel: V3(30, -1400, 0), life: S.hi / 1450, size0: 6, size1: 6, stretch: 7, c0: [0.7, 0.8, 1, 0.45], c1: [0.7, 0.8, 1, 0], tex: 'FX_Drop' }); }
       if (S.t < 0.5 || S.t > S.T - 0.4) continue;
@@ -718,12 +600,12 @@ FX.storm = {
     }
     I.st.storms = L.filter((S) => { if (S.t < S.T) return true; G.scene.remove(S.m); return false; });
   },
-  bolt(I, a, b) { const G = I.G; G.fx.arc(a, b, ZAP); G.fx.arc(a, b, [1, 1, 1]); G.fx.flash(b.clone(), ZAP, 200, 0.12, true); G.fx.add({ pos: b.clone(), life: 0.3, size0: 60, size1: 160, c0: [0.8, 0.9, 1, 0.9], c1: [0.5, 0.6, 1, 0], tex: 'FX_Spark', kind: 'add', glow: 2 });
-    for (const S of I.st.storms || []) if (S.m.userData.glow) S.m.userData.glow.material.opacity = 0.45; G.audio.playAt('S_Zap', b, 0.55, 0.7 + Math.random() * 0.3); },
+  bolt(I, a, b) { const G = I.G; G.fx.arc(a, b, ZAP, 1.5); G.fx.flash(b.clone(), ZAP, 120, 0.1, true); G.fx.add({ pos: b.clone(), life: 0.3, size0: 60, size1: 160, c0: [0.8, 0.9, 1, 0.9], c1: [0.5, 0.6, 1, 0], tex: 'FX_Spark', kind: 'add', glow: 2 });
+    for (const S of I.st.storms || []) S.m.userData.f.value = 1; G.audio.playAt('S_Zap', b, 0.55, 0.7 + Math.random() * 0.3); },
   // Ball Lightning: a crackling ball rolls toward where you aim and keeps following your aim for 6 seconds
   ball(I) {
-    const G = I.G, P = I.P, f = flat(I.aimDir()), at = I.floor(P.pos.clone().addScaledVector(f, 120)).add(V3(0, 60, 0)), g = grp();
-    mk(g, 2, 0, 0, 0, 40, 40, 40, [0.85, 0.92, 1], 3); mk(g, 2, 0, 0, 0, 80, 80, 80, addMat(ZAP, 0.35)); mk(g, 2, 0, 0, 0, 130, 130, 130, addMat([0.5, 0.6, 1], 0.12)); g.position.copy(at); G.scene.add(g);
+    const G = I.G, P = I.P, f = flat(I.aimDir()), at = I.floor(P.pos.clone().addScaledVector(f, 120)).add(V3(0, 60, 0)), g = M.ball();
+    g.position.copy(at); G.scene.add(g);
     (I.st.balls = I.st.balls || []).push({ g, pos: at.clone(), t: 0, T: 6, next: 0.3 }); P.play('S_Zap', 0.8, 0.6); G.audio.playAt('S_Energy', at, 0.6, 0.7);
   },
   tickBalls(I, dt) {
@@ -732,7 +614,7 @@ FX.storm = {
       B.t += dt; const goal = I.floor(I.aimAt(2400)).add(V3(0, 60, 0)), v = goal.sub(B.pos); v.y = 0; const d = v.length(); if (d > 20) B.pos.addScaledVector(v.normalize(), Math.min(d, 520 * dt));
       const gy = G.fx.groundY(B.pos.clone().add(V3(0, 80, 0)), 400); if (gy > -1e8) B.pos.y += (gy + 60 - B.pos.y) * Math.min(1, dt * 8);
       const k = Math.min(1, B.t / 0.3) * (B.t > B.T - 0.3 ? Math.max(0, (B.T - B.t) / 0.3) : 1); B.g.position.copy(B.pos); B.g.scale.setScalar(k * (1 + 0.08 * Math.sin(B.t * 30))); B.g.rotation.y += dt * 4;
-      if (Math.random() < dt * 25) { const u = V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); G.fx.arc(B.pos.clone().addScaledVector(u, 20), B.pos.clone().addScaledVector(u, rnd(70, 110)), ZAP); }
+      if (Math.random() < dt * 14) { const u = V3(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize(), to = I.floor(B.pos.clone().addScaledVector(u, rnd(110, 190))); G.fx.arc(B.pos.clone().addScaledVector(u, 40), Math.random() < 0.6 ? to : B.pos.clone().addScaledVector(u, rnd(90, 140)), ZAP, 0.7); }
       B.next -= dt; if (B.next <= 0 && B.t > 0.2 && B.t < B.T - 0.2) { B.next = 0.3 / I.P.up('3', 'rate'); const near = I.near(B.pos, 320 * I.P.up('3', 'size')).sort((a, b) => (a.stormLast || 0) - (b.stormLast || 0)).slice(0, 2); for (const E of near) stormHit(I, E, B.pos.clone(), SP(I) * 0.7 * I.P.up('3', 'dmg')); }
     }
     I.st.balls = L.filter((B) => { if (B.t < B.T) return true; G.scene.remove(B.g); G.fx.flash(B.pos.clone(), ZAP, 200, 0.15, true); return false; });
@@ -754,7 +636,7 @@ FX.wildmagic = {
     const aim = T ? T.pos.clone().add(V3(0, (T.half || 40) * 0.5, 0)) : I.aimAt(2600);
     const d = aim.clone().sub(from).normalize().applyAxisAngle(UP, s * rnd(0.1, 0.3)).add(V3(0, rnd(0.05, 0.2), 0)).normalize();
     I.shoot({ pos: from, vel: d.multiplyScalar(1700), mesh: M.missile(el), r: 16, life: 2.2, homing: 6, target: T, seek: 900, face: true,
-      trail: [0.02, (Q) => Q.age > 0.08 && G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(-20, 20), rnd(-20, 20)), life: 0.28, size0: 22, size1: 6, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: el === 'fire' ? 'FX_Flame' : el === 'ice' ? 'FX_Snow' : 'FX_Glow', kind: 'add', glow: 1.3 })],
+      trail: [0.035, (Q) => Q.age > 0.08 && G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(-20, 20), rnd(-20, 20)), life: 0.3, size0: 13, size1: 3, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.3 })],
       onHit: (E, at) => FX.wildmagic.hit(I, E, at, el),
       onEnd: (at, Q, why) => { if (why !== 'hit') { G.fx.flash(at, E0.c, 90, 0.1, false); G.fx.sparks(at, UP, E0.l, 5); } if (P.alt('high')) { I.blast(at, 90, SP(I) * 0.3, E0.c); G.fx.add({ pos: at.clone(), life: 0.25, size0: 40, size1: 180, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); } } });
     P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.3, 1.3 + Math.random() * 0.3);
@@ -771,9 +653,10 @@ FX.wildmagic = {
   prism(I, dt) {
     const G = I.G, P = I.P, W = I.st.wild, els = ['fire', 'ice', 'shock', 'blood'];
     W.cyc += dt; const el = els[Math.floor(W.cyc / 0.5) % 4], E0 = ELEM[el], aim = I.aimAt(2400);
-    for (const s of [-1, 1]) { const from = FX.wildmagic.palm(I, s), d = aim.clone().sub(from), L = d.length(); d.normalize(); const hit = I.rayFirst(from, d, L + 40), end = hit && hit.at ? hit.at : aim;
-      G.fx.beam(from, end, E0.c, 16, 0.05, false); G.fx.beam(from, end, E0.l, 6, 0.05, true); if (Math.random() < dt * 20) G.fx.sparks(end, d.clone().negate(), E0.l, 2);
-      if (G.vm && G.vm.wildPush) G.vm.wildPush(s, E0.c); }
+    if (!W.rays) { W.rays = {}; for (const e of els) { W.rays[e] = [M.ray(e), M.ray(e), M.seethe(e, 26)]; for (const m of W.rays[e]) { m.visible = false; G.scene.add(m); } } }   // (NOTES 499) spell_fx.js ray: they were two thin stripes behind your hands
+    const e0 = P.eye(), far = I.rayFirst(e0, I.aimDir(), 2400), end = far && far.at ? far.at : aim, wob = 1 + 0.08 * Math.sin(W.cyc * 37); for (const e of els) W.rays[e].forEach((m, k) => { m.visible = e === el; if (e !== el) return; if (k < 2) { const s = k ? 1 : -1; m.userData.set(FX.wildmagic.palm(I, s), end, 13 * wob); } else { m.position.copy(end); m.scale.setScalar(wob * (1 + 0.12 * Math.sin(W.cyc * 23))); } });
+    if (Math.random() < dt * 26) G.fx.sparks(end, I.aimDir().negate(), E0.l, 3); if (Math.random() < dt * 14) { if (el === 'fire') I.ember(end, 1.2); else G.fx.puff(end, E0.c, 40, 0.4); }
+    if (G.vm && G.vm.wildHold) G.vm.wildHold(E0.c);
     W.beamT -= dt; if (W.beamT > 0) return; W.beamT = 0.1;
     const e = P.eye(), d = I.aimDir(), seen = new Set();
     for (const E of I.near(aim, 120)) { if (seen.has(E)) continue; seen.add(E); FX.wildmagic.hit(I, E, E.pos.clone().add(V3(0, 30, 0)), el, 0.55); }
@@ -781,7 +664,7 @@ FX.wildmagic = {
     if (Math.random() < 0.3) P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.2, 1.2);
   },
   palm(I, s) { const vm = I.G.vm, h = vm && vm.castPoint ? vm.castPoint(s, 72) : null; if (h) return h; const e = I.P.eye(), d = I.aimDir(), r = V3(-d.z, 0, d.x).normalize(); return e.addScaledVector(d, 72).addScaledVector(r, s * 26).add(V3(0, -20, 0)); },
-  end(I) { if (!I.st.wild) return; I.st.wild = null; I.lift = null; I.P.play('S_Land', 0.6, 0.8); if (I.G.vm && I.G.vm.wildEnd) I.G.vm.wildEnd(); },
+  end(I) { if (!I.st.wild) return; if (I.st.wild.rays) for (const e in I.st.wild.rays) for (const m of I.st.wild.rays[e]) I.G.scene.remove(m); I.st.wild = null; I.lift = null; I.P.play('S_Land', 0.6, 0.8); if (I.G.vm && I.G.vm.wildEnd) I.G.vm.wildEnd(); },
   room(I) { FX.wildmagic.end(I); },
 };
 
@@ -861,7 +744,7 @@ FX.highnoon = {
 // ---- brawler
 FX.haymaker = { go(I, n) {
   const G = I.G, R = hn(I), d = flat(I.aimDir()), hv = I.P.vari('1'), szK = I.P.up('1', 'size'), wd = (n > 1 ? 230 : 150) * szK * (hv === 'hayFar' ? 1.5 : 1), hk = (hv === 'hayFar' ? 0.75 : 1) * I.P.up('1', 'dmg'), hit = new Set(), at = I.P.pos.clone().add(V3(0, -10, 0)).addScaledVector(d, 50);   // (NOTES 302) Shockwave, Haul
-  I.shoot({ pos: at, vel: d.clone().multiplyScalar(1600), mesh: M.wave(wd, [1, 0.8, 0.55]), r: 10, life: (n > 1 ? 0.5 : 0.4) * szK * (hv === 'hayFar' ? 2 : 1), face: true,
+  I.shoot({ pos: at, vel: d.clone().multiplyScalar(1600), mesh: M.wave(wd, 200, 1, 0.72, 0.42), r: 10, life: (n > 1 ? 0.5 : 0.4) * szK * (hv === 'hayFar' ? 2 : 1), face: true,
     onTick: (P, dt) => { const step = d.clone().multiplyScalar(1600 * dt), wall = G.phys.raycast(P.pos, d, step.length() + 20); if (wall) { P.life = 0; return true; } P.pos.add(step);
       if (Math.random() < dt * 30) G.fx.dust(I.floor(P.pos.clone().add(V3(0, 60, 0))), [0.55, 0.47, 0.36], wd * 0.6);
       const right = V3(-d.z, 0, d.x); for (const E of I.near(P.pos, wd + 70)) { if (hit.has(E)) continue; const v = E.pos.clone().sub(P.pos); if (Math.abs(v.dot(d)) > 90 || Math.abs(v.dot(right)) > wd + (E.radius || 30)) continue; hit.add(E);
@@ -884,7 +767,7 @@ FX.battlecry = { go(I, n) {
   for (const E of I.near(P.pos, rr)) { if (bv === 'bcRage') continue; if (bv === 'bcFear') { if (!E.isBoss) I.knock(E, flat(E.pos.clone().sub(P.pos)).normalize().multiplyScalar(900).add(V3(0, 260, 0))); I.chill(E, 0.5, 4 * sk); } else I.stun(E, (n > 1 ? 2.5 : 1.5) * sk); }
   if (bv === 'bcRage') { P.rage = Math.max(P.rage || 0, 0.3 * sk); P.rageT = Math.max(P.rageT || 0, 6); } if (P.alt('bcHeal')) P.heal(P.maxHealth * 0.15);
   I.buff('battlecry', 6);
-  for (let k = 0; k < 3; k++) I.after(k * 0.1, () => G.fx.ring(at, 200 + k * 170, [1, 0.6, 0.3], 0.4)); G.fx.dust(at, [0.55, 0.47, 0.36], 300);
+  G.fx.wave(P.pos.clone(), P.yaw, rr, 360, [1, 0.62, 0.32], 'air');
   P.play('S_BossRoar', 0.6, 1.7); P.play('S_Slam', 0.5, 1.3); P.addShake(0.7); P.fovKick += 6;
 } };
 // (NOTES 221) Bloodrage: you draw a katana and fight with it for the duration (fire swings, hold aim to wind up). It was a
@@ -968,23 +851,19 @@ FX.orbital = {
     I.P.play('S_Energy', 0.6, 1.6); G.audio.playAt('S_PowerUp', at, 0.8, 1.5); },
   tick(I, n, dt) { const s = I.st, G = I.G; if (!s.orbs || !s.orbs.length) return; const R = hn(I);
     for (const O of s.orbs) { O.t += dt; const U = O.m.userData, r = O.r, f = O.t - O.lock, endT = O.dur;
-      U.ring.rotation.y += dt * (f < 0 ? 2.4 : 5);
-      if (f < 0) { const q = O.t / O.lock, e = 1 - (1 - q) * (1 - q); U.ring.scale.setScalar(2.2 - 1.2 * e); for (const c of U.marks) c.position.x = r * (1.5 - 0.62 * e); U.line.scale.x = U.line.scale.z = 3 + Math.sin(O.t * 40) * 1.5 + q * 5; continue; }
-      if (!O.lit) { O.lit = true; U.line.visible = false; U.sleeve.visible = U.core.visible = U.glow.visible = true; for (const m of U.rise) m.visible = true; G.fx.flash(O.at.clone().add(V3(0, 60, 0)), [1, 0.7, 0.35], r * 1.3, 0.2, true); G.fx.quake(O.at, r); G.audio.playAt('S_Beam', O.at, 1, 0.6); G.audio.playAt('S_Slam', O.at, 0.9, 0.7); G.fx.decal('FX_Scorch', O.at, UP, r * 1.5); if (I.P.pos.distanceTo(O.at) < 1500) I.P.addShake(0.7); }
+      if (f < 0) { U.pose(O.t / O.lock, 0, r, O.t); continue; }
+      if (!O.lit) { O.lit = true; G.fx.flash(O.at.clone().add(V3(0, 60, 0)), [1, 0.7, 0.35], r * 0.8, 0.16, true); G.fx.wave(O.at.clone().add(V3(0, 60, 0)), 0, r * 1.7, 360, [1, 0.66, 0.3], 'air'); G.audio.playAt('S_Beam', O.at, 1, 0.6); G.audio.playAt('S_Slam', O.at, 0.9, 0.7); G.fx.decal('FX_Scorch', O.at, UP, r * 1.5, [1, 1, 1, 0.55], 20, true); if (I.P.pos.distanceTo(O.at) < 1500) I.P.addShake(0.7); }
       // the beam swells open, breathes while it burns, and pinches shut
-      const open = Math.min(1, f / 0.16), shut = f > endT ? Math.max(0, 1 - (f - endT) / 0.28) : 1, e = (1 - Math.pow(1 - open, 3)) * shut, flick = 1 + Math.sin(O.t * 47) * 0.07 + Math.sin(O.t * 31) * 0.05;
-      const cw = Math.max(0.5, r * 0.26 * e * flick), sw = Math.max(0.5, r * 0.62 * e * (2 - flick)); U.core.scale.x = U.core.scale.z = cw; U.sleeve.scale.x = U.sleeve.scale.z = sw; U.sleeveM.opacity = 0.26 * shut; U.coreM.opacity = 0.95 * Math.min(1, shut * 1.4);
-      U.glow.scale.x = U.glow.scale.z = r * 2.3 * e; U.glowM.opacity = 0.3 * shut * flick; U.ring.scale.setScalar(1 + 0.04 * Math.sin(O.t * 30));
-      U.rise.forEach((m, i) => { const p = ((O.t * 1.5 + i / U.rise.length) % 1), w = sw * (1.25 - p * 0.35); m.position.y = p * 900; m.scale.set(w, w, 18 * (1 - p) + 4); m.visible = shut > 0.3; });
+      const open = Math.min(1, f / 0.16), shut = f > endT ? Math.max(0, 1 - (f - endT) / 0.28) : 1, e = (1 - Math.pow(1 - open, 3)) * shut; U.pose(1, e, r, O.t);
       if (f <= endT) { O.z -= dt; O.snd -= dt;
         if (O.sweep) { const to = I.floor(I.aimAt(3000)), dv = to.sub(O.at); dv.y = 0; const st = Math.min(dv.length(), 520 * dt); if (st > 1) { O.at.addScaledVector(dv.normalize(), st); O.at.y = I.floor(O.at.clone().add(V3(0, 60, 0))).y; O.m.position.copy(O.at); } }   // Sweeping Ray
         if (O.z <= 0) { O.z = 0.2; for (const E of I.near(O.at.clone().add(V3(0, 60, 0)), r)) { I.hurt(E, R * 0.75 * (O.k || 1), E.pos, UP, FIRE, true); I.burn(E, R * 0.3 * (O.k || 1), 2); if (I.P.alt('orbSlow')) I.chill(E, 0.5, 0.6); }
-          const a = rnd(0, TAU), d = rnd(0, r * 0.8), p = O.at.clone().add(V3(Math.cos(a) * d, 4, Math.sin(a) * d)); G.fx.sparks(p, UP, [1, 0.7, 0.3], 7); G.fx.add({ pos: p.clone().add(V3(0, 30, 0)), vel: V3(0, rnd(260, 520), 0), life: 0.6, size0: rnd(30, 60), size1: 8, rot: rnd(0, 360), c0: [1, 0.8, 0.45, 0.9], c1: [1, 0.35, 0.1, 0], tex: 'FX_Spark', glow: 2 }); }
+          const a = rnd(0, TAU), d = rnd(0, r * 0.8), p = O.at.clone().add(V3(Math.cos(a) * d, 4, Math.sin(a) * d)); G.fx.sparks(p, UP, [1, 0.7, 0.3], 7); I.ember(p.clone().add(V3(0, 20, 0)), 1.4); G.fx.add({ mode: 'streak', pos: p.clone().add(V3(0, 30, 0)), vel: V3(rnd(-90, 90), rnd(420, 800), rnd(-90, 90)), gravity: 500, life: 0.6, size0: 7, size1: 3, stretch: 6, c0: [1, 0.85, 0.5, 1], c1: [1, 0.35, 0.1, 0], tex: 'FX_Spark', kind: 'add', glow: 2 }); }
         if (O.snd <= 0) { O.snd = 0.45; G.audio.playAt('S_Energy', O.at, 0.6, 0.55 + Math.random() * 0.1); } }
       else if (!O.done) { O.done = true; I.blast(O.at.clone().add(V3(0, 40, 0)), r * 1.25, R * 2 * (O.k || 1), FIRE); G.fx.shockStrike(O.at, r * 1.2, [1, 0.7, 0.35]); G.fx.dust(O.at, [0.4, 0.3, 0.25], r * 1.3); G.audio.playAt('S_Slam', O.at, 1, 0.55); }
       if (f > endT + 0.3) { O.dead = true; FX.orbital.drop(I, O); } }
     s.orbs = s.orbs.filter((O) => !O.dead); },
-  drop(I, O) { I.G.scene.remove(O.m); const U = O.m.userData; U.sleeveM.dispose(); U.coreM.dispose(); U.glowM.dispose(); },
+  drop(I, O) { I.G.scene.remove(O.m); O.m.children.forEach((m) => m.material.dispose()); },
   room(I) { for (const O of I.st.orbs || []) FX.orbital.drop(I, O); I.st.orbs = []; },
 };
 FX.snare = {
@@ -1025,17 +904,16 @@ FX.rift = {
     L.sort((a, b) => a.pos.clone().sub(at).dot(d) - b.pos.clone().sub(at).dot(d));   // nearest you stays nearest you, so nobody is dragged through anybody
     // the row starts where you aimed and runs away from you, each enemy given the room its own size needs
     const offs = []; let x = 0; L.forEach((E, i) => { if (i) x += ((L[i - 1].radius || 40) + (E.radius || 40)) * 1.7 + 60; offs.push(x); }); const len = Math.max(260, x + 200); at = I.floor(at0.clone().addScaledVector(d, x / 2).add(V3(0, 60, 0)));
-    const m = M.rift(len, L.length); m.userData.rings.forEach((h, i) => { h.position.x = offs[i] - x / 2; h.userData.cross.position.x = h.position.x; h.userData.k = Math.max(1, ((L[i].radius || 40) + 20) / 40); }); m.position.copy(at); m.rotation.y = Math.atan2(-d.z, d.x); G.scene.add(m);
+    const m = M.rift(len, L.length); m.userData.whirls.forEach((h, i) => { h.position.x = offs[i] - x / 2; h.userData.k = Math.max(1, ((L[i].radius || 40) + 20) / 46); }); m.position.copy(at); m.rotation.y = Math.atan2(-d.z, d.x); G.scene.add(m);
     const hold = ((n > 1 ? 4 : 3) - (rv === 'riftCrush' || rv === 'riftLong' ? 1 : 0)) * I.P.up('2', 'hold'), R = { m, at, d, len, t: 0, T: hold, z: 0, k: (rv === 'riftCrush' ? 2.5 : 1) * I.P.up('2', 'dmg'), got: L.map((E, i) => ({ E, slot: at0.clone().addScaledVector(d, offs[i]) })) };
-    for (const H of R.got) { I.stun(H.E, hold); if (I.P.alt('riftExpose')) { H.E.markUntil = G.time + hold + 0.3; H.E.markAmt = Math.max(H.E.markAmt || 0, 0.25); } G.fx.arc(H.slot.clone().add(V3(0, 70, 0)), H.E.pos, [0.75, 0.45, 1]); }
+    for (const H of R.got) { I.stun(H.E, hold); if (I.P.alt('riftExpose')) { H.E.markUntil = G.time + hold + 0.3; H.E.markAmt = Math.max(H.E.markAmt || 0, 0.25); } G.fx.arc(H.slot.clone().add(V3(0, 40, 0)), H.E.pos, [0.7, 0.4, 1], 1.2); }
     (s.rifts || (s.rifts = [])).push(R); G.audio.playAt('S_Phase', at, 0.9, 0.6); G.audio.playAt('S_Grapple', at, 0.7, 0.5); I.P.play('S_Energy', 0.5, 1.3); return true; },
   tick(I, n, dt) { const s = I.st, G = I.G; if (!s.rifts || !s.rifts.length) return; const R0 = hn(I);
     for (const R of s.rifts) { R.t += dt; const U = R.m.userData, open = Math.min(1, R.t / 0.24), shut = R.t > R.T ? Math.max(0, 1 - (R.t - R.T) / 0.28) : 1, e = (1 - Math.pow(1 - open, 3)) * shut;
-      U.body.scale.set(Math.max(0.01, e), Math.max(0.01, e * (1 + Math.sin(R.t * 9) * 0.06) + (1 - open) * 0.5), 1); U.glow.scale.y = 235 + Math.sin(R.t * 23) * 14; U.edge.scale.y = 120 + Math.sin(R.t * 17 + 1) * 22;
-      U.rings.forEach((h, i) => { h.rotation.y += dt * (i % 2 ? 5 : -5); const sc = Math.max(0.01, e * (h.userData.k || 1)); h.scale.setScalar(sc * (1 + Math.sin(R.t * 6 + i) * 0.12)); h.userData.cross.scale.set(sc, sc * (1 + Math.sin(R.t * 11 + i * 2) * 0.08), 1); });
+      U.a.value = e * (1 + 0.04 * Math.sin(R.t * 9)); U.whirls.forEach((h, i) => { const sc = Math.max(0.01, e * h.userData.k); h.scale.set(sc, Math.max(0.01, e) * (1 + 0.12 * Math.sin(R.t * 6 + i)), sc); });
       if (R.t <= R.T) { for (const H of R.got) { const E = H.E; if (!I.ok(E)) continue; if (!E.remote) { const k = Math.min(1, dt * 7); E.pos.x += (H.slot.x - E.pos.x) * k; E.pos.z += (H.slot.z - E.pos.z) * k; if (E.vel) { E.vel.x = 0; E.vel.z = 0; } } }
         R.z -= dt; if (R.z <= 0) { R.z = 0.12; const a = rnd(0, TAU), p = R.at.clone().add(V3(Math.cos(a) * rnd(200, 420), rnd(20, 240), Math.sin(a) * rnd(200, 420))), to = R.at.clone().addScaledVector(R.d, rnd(-0.4, 0.4) * R.len).add(V3(0, rnd(30, 150), 0));
-          G.fx.add({ pos: p, vel: to.sub(p).multiplyScalar(3.2), life: 0.3, size0: rnd(16, 30), size1: 4, rot: rnd(0, 360), c0: [0.8, 0.55, 1, 0.9], c1: [0.5, 0.2, 1, 0], tex: 'FX_Spark', glow: 2 }); } }
+          G.fx.add({ mode: 'streak', pos: p, vel: to.sub(p).multiplyScalar(3.2), life: 0.3, size0: rnd(6, 11), size1: 3, stretch: 7, c0: [0.8, 0.55, 1, 0.9], c1: [0.5, 0.2, 1, 0], tex: 'FX_Spark', kind: 'add', glow: 2 }); } }
       else if (!R.done) { R.done = true; for (const H of R.got) if (I.ok(H.E)) { I.hurt(H.E, R0 * (n > 1 ? 1.2 : 0.6) * (R.k || 1), H.E.pos, UP, [0.75, 0.45, 1]); if (I.P.alt('riftSlow')) I.chill(H.E, 0.5, 3); } G.fx.flash(R.at.clone().add(V3(0, 80, 0)), [0.7, 0.4, 1], 320, 0.18, true); G.audio.playAt('S_Phase', R.at, 0.7, 1.2); }
       if (R.t > R.T + 0.3) { R.dead = true; G.scene.remove(R.m); } }
     s.rifts = s.rifts.filter((R) => !R.dead); },
@@ -1045,7 +923,7 @@ FX.rift = {
 // whatever you look at. Nothing can hurt you, and the enemies chase the helicopter's shadow instead of you.
 FX.chopper = {
   go(I, n) { const s = I.st, G = I.G, P = I.P; if (s.chop) return false; if (P.grappling) P.endGrapple(false); if (P.wield) P.setWield(false, true);
-    const m = M.chopper(); G.scene.add(m); const c = P.pos.clone(), a = P.yaw + Math.PI;   // it comes in from behind you
+    const m = M.chopper(); m.userData.mkNoCh = true; G.scene.add(m); const c = P.pos.clone(), a = P.yaw + Math.PI;   // it comes in from behind you
     s.chop = { m, c, a, yaw: P.yaw, pitch: P.pitch, t: 0, T: 8 * P.up('4', 'time'), z: 0, spin: 0, heat: 0, cam: P.eye(), snd: 0, body: P.pos.clone(), mark: { pos: c.clone(), vel: V3(0, 0, 0), dead: false, fresh: true, body: P.body, lastSwingStart: -9, receiveDamage() {}, applyKnockback() {}, eye() { return this.pos.clone().add(V3(0, 60, 0)); } } };
     if (P.vari('4') === 'chopLong') s.chop.T = 12 * P.up('4', 'time'); P.chop = s.chop; I.buff('chopper', s.chop.T); /* (NOTES 302) Long Patrol */ G.vm.hidden = true; G.banner('CHOPPER GUNNER', [1, 0.8, 0.3], 1.4); P.play('S_PowerUp', 0.7, 0.7); P.play('S_Wings', 0.8, 0.5); return true; },
   tick(I, n, dt) { const s = I.st, C = s.chop; if (!C) return; const G = I.G, P = I.P, U = C.m.userData; C.t += dt;
@@ -1064,33 +942,43 @@ FX.chopper = {
     C.snd -= dt; if (C.snd <= 0) { C.snd = 0.33; P.play('S_Wings', 0.5, 0.45); }
     // the gun: spins up while you hold fire, then a round every 0.08 s, each a small blast where it lands
     const firing = kin >= 1 && C.t < C.T && !!P.chopFire; C.heat = Math.max(0, Math.min(1, C.heat + (firing ? dt * 5 : -dt * 3))); U.barrel.rotation.x += dt * 40 * C.heat; C.z -= dt;
-    const d = I.aimDir(); U.gun.lookAt(C.cam.clone().addScaledVector(d, 3000)); U.gun.rotateY(-Math.PI / 2);
+    const d = I.aimDir(), g0 = V3(0, -62, -80).applyEuler(new THREE.Euler(P.pitch, P.yaw, 0, 'YXZ')).add(C.cam); C.m.updateMatrixWorld(true); U.gun.position.set(96, -56, 0).lerp(C.m.worldToLocal(g0), Math.max(0, e * 5 - 4)); U.gun.lookAt(C.cam.clone().addScaledVector(d, 3000)); U.gun.rotateY(-Math.PI / 2); U.barrel.position.x = firing ? -3.5 * Math.random() * C.heat : 0;   // (NOTES 499) the gun comes down in front of you, where a gunner has it
     if (firing && C.heat > 0.6 && C.z <= 0) { const cv = P.vari('4'), rk = cv === 'chopRocket'; C.z = rk ? 0.3 : 0.08; const R = hn(I) * P.up('4', 'dmg') * (cv === 'chopLong' ? 0.8 : 1), br = (n > 1 ? 190 : 150) * P.up('4', 'size') * (rk ? 1.9 : 1), dir = d.clone().add(V3(rnd(-0.012, 0.012), rnd(-0.012, 0.012), rnd(-0.012, 0.012))).normalize();
       let len = 7000; const wall = G.phys.raycast(C.cam, dir, len); if (wall) len = wall.distance; let hitE = null;
       for (const E of G.enemies) { if (!I.ok(E)) continue; const t = G.rayEnemy(C.cam, dir, len, E, 30); if (t !== null && t < len) { len = t; hitE = E; } }
-      const at = C.cam.clone().addScaledVector(dir, len), mz = U.barrel.getWorldPosition(V3()).addScaledVector(dir, 70);
-      G.fx.tracer(mz, at, [1, 0.85, 0.5], 9, 0.07); G.fx.flash(mz, [1, 0.8, 0.4], 90, 0.05, false); I.blast(at, br, R * 0.55 * (rk ? 2.6 : 1), [1, 0.7, 0.3]); if (hitE && !rk) I.hurt(hitE, R * 0.35, at, dir, [1, 0.85, 0.5]); if (rk) G.fx.flash(at, [1, 0.6, 0.25], 260, 0.15, true);   // Rocket Pods
+      const at = C.cam.clone().addScaledVector(dir, len), mz = U.gun.getWorldPosition(V3()).addScaledVector(dir, 84);
+      G.fx.tracer(mz, at, [1, 0.85, 0.5], 9, 0.07); G.fx.flash(mz, [1, 0.8, 0.4], 24, 0.05, false); I.blast(at, br, R * 0.55 * (rk ? 2.6 : 1), [1, 0.7, 0.3]); if (hitE && !rk) I.hurt(hitE, R * 0.35, at, dir, [1, 0.85, 0.5]); if (rk) G.fx.flash(at, [1, 0.6, 0.25], 260, 0.15, true);   // Rocket Pods
       if (P.alt('chopFire')) for (const E of I.near(at, br)) I.burn(E, R * 0.3, 3);
       G.fx.dust(at, [0.5, 0.42, 0.32], 90); P.play('S_HitWall', 0.5, 0.55 + Math.random() * 0.1); P.addShake(0.12); } },
   remove(I) { const s = I.st, C = s.chop; if (!C) return; const G = I.G, P = I.P; G.scene.remove(C.m); s.chop = null; P.chop = null; P.yaw = C.yaw; P.pitch = C.pitch; P.chopFire = false; P.lure = null; G.vm.hidden = false; P.invuln = Math.max(P.invuln, 1); delete I.bf.chopper; },
   room(I) { FX.chopper.remove(I); },
 };
 FX.owl = {
-  add(I, n) { const s = I.st, ov = I.P.vari('3'), N = ov === 'owlHawk' ? 1 : ov === 'owlFlock' ? (n > 1 ? 4 : 3) : n > 1 ? 2 : 1; if (s.owls && s.owls.length > N) { for (const O of s.owls.splice(N)) I.root.remove(O.m); } /* (NOTES 302) Hawk, Sparrows */ s.owls = s.owls || []; while (s.owls.length < N) { const m = M.owl(); if (ov === 'owlFlock') m.scale.setScalar(0.6); else if (ov === 'owlHawk') m.scale.setScalar(1.35); I.root.add(m); s.owls.push({ m, st: 'fly', t: 0, a: s.owls.length * Math.PI, T: null, p0: null, p: I.P.pos.clone().add(V3(0, 240, 0)) }); } },
+  add(I, n) { const s = I.st, ov = I.P.vari('3'), N = ov === 'owlHawk' ? 1 : ov === 'owlFlock' ? (n > 1 ? 4 : 3) : n > 1 ? 2 : 1; if (s.owls && s.owls.length > N) { for (const O of s.owls.splice(N)) I.root.remove(O.m); } /* (NOTES 302) Hawk, Sparrows */ s.owls = s.owls || []; while (s.owls.length < N) { const m = M.owl(); m.scale.setScalar(ov === 'owlFlock' ? 0.62 : ov === 'owlHawk' ? 1.5 : 1.08); I.root.add(m); s.owls.push({ m, st: 'fly', t: 0, a: s.owls.length * Math.PI, T: null, p0: null, p: I.P.pos.clone().add(V3(0, 240, 0)), v: V3(), yaw: I.P.yaw, bank: 0, pit: 0, ph: s.owls.length * 1.7, flap: 1, look: 0, nod: 0, near: 1, eyeT: 0 }); } },
   go(I, n) { const s = I.st; if (!s.owls || !I.fighting) return false; const L = I.near(I.P.pos, 1200); if (!L.length) return false; let sent = 0;
     for (const O of s.owls) { if (O.st !== 'fly') continue; const T = L.find((E) => !s.owls.some((X) => X !== O && X.T === E && X.st === 'dive')) || L[0]; O.st = 'dive'; O.T = T; O.t = 0; O.p0 = O.p.clone(); sent++; }
     if (!sent) return false; },
   tick(I, n, dt) { const s = I.st; if (!s.owls) return; const G = I.G, P = I.P, R = hn(I);
-    s.owls.forEach((O, k) => { O.a += dt * 1.1; const circ = P.pos.clone().add(V3(Math.cos(O.a) * 300, 190 + Math.sin(O.a * 2) * 15, Math.sin(O.a) * 300));
-      const flap = O.st === 'dive' ? 0.2 : Math.sin(G.time * 12 + k) * 0.6; for (const [w, sg] of O.m.userData.wings) w.rotation.z = sg * flap;
-      if (O.st === 'fly') { O.p.lerp(circ, Math.min(1, dt * 3)); const fwd = V3(-Math.sin(O.a), 0, Math.cos(O.a)); O.m.lookAt(O.p.clone().sub(fwd)); }
+    // (NOTES 499) it keeps you company: out ahead of you and off to one side, where you can see it (it used to go round and round above your head, mostly out of sight). It hangs on its
+    // wings, slides about a little, banks when you turn, watches whoever comes nearest; then it folds up, falls on them feet first, and beats its way back up
+    if (dt <= 0) return; const cf = I.aimDir(), cy = Math.atan2(-cf.x, -cf.z), eye = P.eye(), foe = I.near(P.pos, 1500)[0];
+    s.owls.forEach((O, k) => { O.a += dt; const U = O.m.userData, w = O.a + k * 2.1, [sd, ah, up] = [[-255, 490, 135], [285, 520, 150], [-110, 640, 230], [150, 650, 205]][k % 4], f = V3(-Math.sin(cy), 0, -Math.cos(cy)), r = V3(Math.cos(cy), 0, -Math.sin(cy));
+      const want = V3().addScaledVector(r, sd + 55 * Math.sin(w * 0.7)).addScaledVector(f, ah + 60 * Math.cos(w * 0.53)); want.y = up + 24 * Math.sin(w * 1.13); if ((O.eyeT -= dt) <= 0) { O.eyeT = 0.15; const d = want.length(), h = G.phys.raycast(eye, want.clone().normalize(), d + 70); O.nearW = h ? Math.max(0.25, (h.distance - 90) / d) : 1; } O.near += ((O.nearW ?? 1) - O.near) * Math.min(1, dt * 5); const at = eye.clone().addScaledVector(want, O.near); const was = O.p.clone();
+      if (O.st === 'fly') { O.v.addScaledVector(at.sub(O.p), dt * 16).multiplyScalar(Math.exp(-dt * 5.2)); O.p.addScaledVector(O.v, dt); }
       else if (O.st === 'dive') { O.t += dt / 0.42; const T = O.T; if (!I.ok(T)) { O.st = 'back'; O.t = 0; }
-        else { const to = T.pos.clone().add(V3(0, 20, 0)), q = Math.min(1, O.t), mid = O.p0.clone().lerp(to, 0.5).add(V3(0, 60, 0)); O.p = O.p0.clone().lerp(mid, q).lerp(mid.clone().lerp(to, q), q); O.m.lookAt(O.p.clone().add(O.p.clone().sub(to)));
-          if (O.t >= 1) { const ov = P.vari('3'), ok = (ov === 'owlHawk' ? 2.2 : ov === 'owlFlock' ? 0.45 : 1) * P.up('3', 'dmg'); I.hurt(T, R * 1.1 * ok, T.pos, null, [1, 0.85, 0.5]); if (P.alt('owlStun') && n < 2) I.stun(T, 1); if (P.alt('owlMark') && I.ok(T)) { T.markUntil = G.time + 5; T.markAmt = Math.max(T.markAmt || 0, 0.2); } G.fx.add({ pos: T.pos.clone(), life: 0.2, size0: 100, size1: 140, rot: rnd(0, 360), c0: [1, 0.9, 0.6, 1], tex: 'FX_Slash', glow: 2 }); G.fx.sparks(T.pos, UP, [1, 0.8, 0.4], 10);
+        else { const to = T.pos.clone().add(V3(0, 40, 0)), q = Math.min(1, O.t), mid = O.p0.clone().lerp(to, 0.35).add(V3(0, 130, 0)); O.p = O.p0.clone().lerp(mid, q).lerp(mid.clone().lerp(to, q), q); if (O.last) G.fx.tracer(O.last, O.p, [1, 0.78, 0.36], 7, 0.16); O.last = O.p.clone();
+          if (O.t >= 1) { O.last = null; const ov = P.vari('3'), ok = (ov === 'owlHawk' ? 2.2 : ov === 'owlFlock' ? 0.45 : 1) * P.up('3', 'dmg'); I.hurt(T, R * 1.1 * ok, T.pos, null, [1, 0.85, 0.5]); if (P.alt('owlStun') && n < 2) I.stun(T, 1); if (P.alt('owlMark') && I.ok(T)) { T.markUntil = G.time + 5; T.markAmt = Math.max(T.markAmt || 0, 0.2); }
+            const big = ov === 'owlHawk' ? 1.35 : ov === 'owlFlock' ? 0.7 : 1, c0 = Math.random() * TAU; for (let q2 = -1; q2 <= 1; q2++) G.fx.add({ pos: T.pos.clone().add(V3(0, 30 + q2 * 26 * big, 0)), life: 0.24, size0: 130 * big, size1: 190 * big, rot: 40 + q2 * 9 + c0 * 8, c0: [1, 0.93, 0.7, 1], c1: [1, 0.6, 0.2, 0], tex: 'FX_Slash', glow: 2 });   // three claws
+            G.fx.sparks(T.pos, UP, [1, 0.8, 0.4], 16); for (let q2 = 0; q2 < 5; q2++) G.fx.add({ pos: O.p.clone(), vel: V3(rnd(-220, 220), rnd(80, 300), rnd(-220, 220)), gravity: 300, drag: 1.6, life: rnd(0.6, 1), size0: 12, size1: 8, rot: rnd(0, 360), rotVel: rnd(-500, 500), c0: [0.95, 0.72, 0.3, 1], tex: 'FX_Disc', fadeOut: 0.4 });
             for (const E of I.near(T.pos, 180 * P.up('3', 'size'), T)) { I.hurt(E, R * 0.55 * ok, E.pos, null, [1, 0.85, 0.5]); if (n > 1) I.stun(E, 1); }
-            if (n > 1) { I.stun(T, 1); I.knock(T, V3(0, 300, 0)); } G.audio.playAt('S_Blade', T.pos, 0.7, 1.1); G.audio.playAt('S_Wings', T.pos, 0.5, 1.2); O.st = 'back'; O.t = 0; } } }
-      else { O.t += dt; O.p.lerp(circ, Math.min(1, dt * 4)); O.m.lookAt(O.p.clone().sub(circ.clone().sub(O.p))); if (O.p.distanceTo(circ) < 120 || O.t > 1.2) O.st = 'fly'; }
-      O.m.position.copy(O.p); }); },
+            if (n > 1) { I.stun(T, 1); I.knock(T, V3(0, 300, 0)); } G.audio.playAt('S_Blade', T.pos, 0.7, 1.1); G.audio.playAt('S_Wings', T.pos, 0.5, 1.2); O.st = 'back'; O.t = 0; O.v.set(rnd(-160, 160), 620, rnd(-160, 160)); } } }
+      else { O.t += dt; O.v.addScaledVector(at.clone().sub(O.p), dt * 9).multiplyScalar(Math.exp(-dt * 3.4)); O.p.addScaledVector(O.v, dt); if (O.p.distanceTo(at) < 130 || O.t > 1.6) O.st = 'fly'; }
+      // how it carries itself: which way it looks, how it leans, how hard it beats
+      const vel = O.p.clone().sub(was).divideScalar(Math.max(dt, 1e-3)), sp = Math.hypot(vel.x, vel.z), dive = O.st === 'dive' ? Math.min(1, O.t * 3) : 0, to = sp > 260 ? Math.atan2(-vel.x, -vel.z) : cy, da = Math.atan2(Math.sin(to - O.yaw), Math.cos(to - O.yaw)); O.yaw += da * Math.min(1, dt * (dive ? 16 : 4.5)); O.bank += (Math.max(-0.7, Math.min(0.7, da * 0.8 + (vel.x * r.x + vel.z * r.z) * -0.0009)) - O.bank) * Math.min(1, dt * 5); O.pit += ((dive ? Math.max(-1.2, Math.min(0.4, Math.atan2(vel.y, sp + 1))) + (O.t > 0.8 ? 1.1 : 0) : 0.32 - Math.min(0.5, sp * 0.0006)) - O.pit) * Math.min(1, dt * 9);
+      O.flap += ((dive ? 0 : O.st === 'back' ? 1.5 : 0.62 + 0.38 * Math.sin(w * 0.9) + Math.max(0, vel.y) * 0.002) - O.flap) * Math.min(1, dt * 6); O.ph += dt * (O.st === 'back' ? 17 : 11.5); const b = Math.sin(O.ph), c = Math.sin(O.ph - 1.1), fold = dive;
+      for (const [W, sg] of U.wings) { W.rotation.set(0, sg * 1.05 * fold, sg * (0.16 + 0.62 * b * O.flap + 0.5 * fold)); } for (const [W, sg] of U.tips) W.rotation.set(0, sg * 0.7 * fold, sg * (-0.1 + 0.6 * c * O.flap - 0.3 * fold));
+      O.m.position.copy(O.p); O.m.position.y -= b * O.flap * 5; O.m.rotation.set(O.pit, O.yaw, O.bank, 'YXZ'); U.key.rotation.z += dt * (dive ? 22 : 3.2); U.gear.rotation.z -= dt * (dive ? 9 : 1.6);
+      const L = O.T && O.st === 'dive' ? O.T : foe; let hy = 0.7 * Math.sin(w * 0.8), hp = 0; if (!dive && (w % 6.5) < 1.7) { const q = eye.clone().sub(O.p), a = Math.atan2(-q.x, -q.z) - O.yaw; hy = Math.max(-2.7, Math.min(2.7, Math.atan2(Math.sin(a), Math.cos(a)))); hp = Math.min(0.5, -Math.atan2(q.y, Math.hypot(q.x, q.z))); }   /* every so often it turns its head right round and looks at you */ else if (L && I.ok(L)) { const q = L.pos.clone().sub(O.p), a = Math.atan2(-q.x, -q.z) - O.yaw; hy = Math.max(-1.9, Math.min(1.9, Math.atan2(Math.sin(a), Math.cos(a)))); hp = Math.max(-0.5, Math.min(0.7, -Math.atan2(q.y + 40, Math.hypot(q.x, q.z)))); } O.look += (hy - O.look) * Math.min(1, dt * 7); O.nod += (hp - O.nod) * Math.min(1, dt * 7); U.head.rotation.set(O.nod + O.pit * 0.8, O.look, -O.bank * 0.7, 'YXZ'); }); },
   remove(I) { for (const O of I.st.owls || []) I.root.remove(O.m); I.st.owls = []; },
 };
 FX.eagle = { go(I, n) { I.buff('eagle', n > 1 ? 9 : 6); I.G.hud.floater(I.P.eye().add(I.aimDir().multiplyScalar(160)), 'EAGLE EYE', GOLDC, 1.1); I.P.play('S_AimIn', 0.9, 1.2); I.P.play('S_PowerUp', 0.5, 1.6); } };
@@ -1100,14 +988,14 @@ FX.cluster = { go(I, n, c) {
   if (!c || c.t === 6 || (c.GP && c.GP.child)) return false; const P = I.P, N = GRENADES[c.t] || GRENADES[0], R0 = N.radius * P.up('2', 'size') * (1 + P.stat('ExplosionRadius')), dmg = P.grenadeDamage(N.dmg) * P.up('2', 'dmg');
   const spawn = (from, count, rk, dk, gen) => { for (let k = 0; k < count; k++) { const a = k / count * TAU + rnd(0, 0.8), sp = rnd(220, 420);
     I.shoot({ pos: from.clone().add(V3(0, 16, 0)), vel: V3(Math.cos(a) * sp, rnd(340, 470), Math.sin(a) * sp), mesh: M.bomblet(), r: 10, life: rnd(0.45, 0.75), gravity: 1, spin: 8, onHit: () => {},
-      onEnd: (p) => { I.blast(p, R0 * rk, dmg * dk, N.color || [1, 0.6, 0.25]); const cv = P.vari('2'); if (P.alt('cluStun')) for (const E of I.near(p, R0 * rk)) I.stun(E, 0.5);
+      onEnd: (p) => { I.blast(p, R0 * rk, dmg * dk, N.blast || N.color || [1, 0.6, 0.25]); const cv = P.vari('2'); if (P.alt('cluStun')) for (const E of I.near(p, R0 * rk)) I.stun(E, 0.5);
         if (cv === 'cluFire') I.fire(I.floor(p.clone().add(V3(0, 40, 0))), R0 * rk * 0.8, 3, dmg * 0.12); else if (cv !== 'cluBig' && gen < (n > 1 ? 2 : 1)) spawn(p, 2, rk * 0.75, dk * 0.6, gen + 1); } }); } };
   const cv = P.vari('2');   // (NOTES 302) Big Bomblets, Firelets, More Bomblets, Concussion
   spawn(c.at, (cv === 'cluBig' ? 2 : n > 1 ? 4 : 3) + (P.alt('cluMore') ? 2 : 0), (n > 1 ? 0.58 : 0.5) * (cv === 'cluBig' ? 1.3 : 1), 0.42 * (cv === 'cluBig' ? 2 : 1), 1);
 } };
 FX.napalm = { go(I, n) {
   const G = I.G, P = I.P, R = hn(I) * P.up('1', 'heat'), to = I.floor(I.aimAt(1700)), nv = P.vari('1'), r = (n > 1 ? 420 : 300) * P.up('1', 'size') * (nv === 'napSticky' ? 0.7 : 1), fk = nv === 'napSticky' ? 2 : 1, ft = (P.alt('napLong') ? 10 : 5) * P.up('1', 'time');   // (NOTES 302) Fire Wall, Sticky Napalm, Slow Burn, Tar
-  I.after(letAt('toss'), () => I.lob(I.hand(), to, 0.6, { mesh: M.bottle(), grow: 0.35, r: 10, spin: 9, trail: [0.03, (P) => I.flame(P.pos.clone(), 0.8, 0.3)], onEnd: (at) => {
+  I.after(letAt('toss'), () => I.lob(I.hand(), to, 0.6, { mesh: M.bottle(), grow: 0.35, r: 10, spin: 9, trail: [0.035, (P) => I.ember(P.pos.clone(), 0.7)], onEnd: (at) => {
     const p = I.floor(at.clone().add(V3(0, 40, 0))); G.fx.fireBurst(p, r); G.fx.flash(p.clone().add(V3(0, 40, 0)), FIRE, r, 0.2, true); for (const E of I.near(p, r)) { I.hurt(E, R * 0.5, E.pos, UP, FIRE); I.burn(E, R * (n > 1 ? 1 : 0.5) * fk, 3); if (P.alt('napSlow')) I.chill(E, 0.4, 3); }
     if (nv === 'napWall') { const d = flat(I.aimDir()), side = V3(-d.z, 0, d.x); for (let k = -3; k <= 3; k++) { const q = I.floor(p.clone().addScaledVector(side, k * r * 0.5).add(V3(0, 40, 0))); I.fire(q, r * 0.35, ft, R * (n > 1 ? 1 : 0.5) * 0.7); if (k) { G.fx.fireBurst(q, r * 0.4); for (const E of I.near(q, r * 0.4)) I.burn(E, R * (n > 1 ? 1 : 0.5), 3); } } }
     else { I.fire(p, r, ft, R * (n > 1 ? 1 : 0.5) * fk); if (nv !== 'napSticky') for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rnd(0, 0.6); I.fire(I.floor(p.clone().add(V3(Math.cos(a) * r * 0.55, 40, Math.sin(a) * r * 0.55))), r * 0.45, ft, R * (n > 1 ? 1 : 0.5) * 0.5); } }
@@ -1122,12 +1010,12 @@ FX.mortar = { go(I, n) {
 } };
 FX.carpet = {
   go(I, n) { const s = I.st, G = I.G, d = flat(I.aimDir()), right = V3(-d.z, 0, d.x), cv = I.P.vari('4'); s.ships = s.ships || [];   // (NOTES 302) Crossing Runs, Firebombing, Long Run
-    for (let k = 0; k < (n > 1 ? 2 : 1); k++) { const off = n > 1 ? (k ? 150 : -150) : 0, p = I.P.pos.clone().addScaledVector(d, -700).addScaledVector(right, off).add(V3(0, 620, 0)), m = M.airship(); m.position.copy(p); G.scene.add(m); s.ships.push({ m, p, d, t: 0, z: 0.35 + k * 0.06 }); }
-    if (cv === 'carpetCross') { const c = I.floor(I.aimAt(1500)), p = c.clone().addScaledVector(right, -1600).add(V3(0, 620, 0)), m = M.airship(); m.position.copy(p); G.scene.add(m); s.ships.push({ m, p, d: right.clone(), t: -0.35, z: 0.4 }); }
+    for (let k = 0; k < (n > 1 ? 2 : 1); k++) { const off = n > 1 ? (k ? 150 : -150) : 0, p = I.P.pos.clone().addScaledVector(d, -700).addScaledVector(right, off).add(V3(0, 620, 0)), m = M.airship(); m.scale.setScalar(2.1); m.position.copy(p); G.scene.add(m); s.ships.push({ m, p, d, t: 0, z: 0.35 + k * 0.06 }); }
+    if (cv === 'carpetCross') { const c = I.floor(I.aimAt(1500)), p = c.clone().addScaledVector(right, -1600).add(V3(0, 620, 0)), m = M.airship(); m.scale.setScalar(2.1); m.position.copy(p); G.scene.add(m); s.ships.push({ m, p, d: right.clone(), t: -0.35, z: 0.4 }); }
     G.audio.playAt('S_AmbMachine', I.P.pos, 0.6, 1.4); I.P.play('S_Wings', 0.5, 0.5); },
   tick(I, n, dt) { const s = I.st, G = I.G; if (!s.ships || !s.ships.length) return; const R = hn(I);
     for (const S of s.ships) { S.t += dt; S.z -= dt; S.p.addScaledVector(S.d, 1550 * dt); S.m.position.copy(S.p); S.m.lookAt(S.p.clone().add(S.d)); S.m.rotateY(Math.PI); S.m.userData.prop.rotation.z += dt * 30;
-      const cv = I.P.vari('4'), endT = I.P.alt('carpetLong') ? 3 : 2.1; if (S.z <= 0 && S.t > 0.3 && S.t < endT) { S.z = 0.11 / I.P.up('4', 'rate'); const from = S.p.clone().add(V3(0, -60, 0));
+      const cv = I.P.vari('4'), endT = I.P.alt('carpetLong') ? 3 : 2.1; if (S.z <= 0 && S.t > 0.3 && S.t < endT) { S.z = 0.11 / I.P.up('4', 'rate'); const from = S.p.clone().add(V3(0, -150, 0));
         I.shoot({ pos: from, vel: S.d.clone().multiplyScalar(500).add(V3(0, -200, 0)), mesh: M.bomb(), r: 16, life: 3, gravity: 1, face: true, onHit: () => {}, onEnd: (at) => { I.blast(at, (n > 1 ? 240 : 220) * I.P.up('4', 'size'), R * (n > 1 ? 1.2 : 1.0) * I.P.up('4', 'dmg') * (cv === 'carpetFire' ? 0.8 : 1), [1, 0.55, 0.2]); if (cv === 'carpetFire') I.fire(I.floor(at.clone().add(V3(0, 40, 0))), 160, 4, R * 0.35); } }); G.audio.playAt('S_Launcher', from, 0.2, 0.6); }
       if (S.t > 4) G.scene.remove(S.m); }
     s.ships = s.ships.filter((S) => S.t <= 4); },
@@ -1141,7 +1029,7 @@ const TINT = [['frenzy', [255, 70, 25]], ['bloodrage', [200, 20, 20]], ['battlec
 export class Spellbook {
   constructor(P) {
     this.P = P; this.G = P.game; this.slots = [null, null, null, null]; this.lv = {}; this.cd = {}; this.bf = {};
-    this.st = {}; this.pj = []; this.zones = []; this.timers = []; this.pops = []; this.anims = []; this.lift = null; this.fighting = false; this.dt = 0; this.lowWas = {};
+    this.st = {}; this.pj = []; this.burning = []; this.zones = []; this.timers = []; this.pops = []; this.anims = []; this.lift = null; this.fighting = false; this.dt = 0; this.lowWas = {};
     this.ui = [0, 1, 2, 3].map(() => ({ cast: 0, deny: 0, ready: 0, note: '', noteT: 0 }));
     this.root = new THREE.Group(); this.G.scene.add(this.root);
   }
@@ -1195,7 +1083,7 @@ export class Spellbook {
   tick(dt) {
     const G = this.G, P = this.P; this.dt = dt;
     for (const u of this.ui) { u.cast = Math.max(0, u.cast - dt); u.deny = Math.max(0, u.deny - dt); u.ready = Math.max(0, u.ready - dt); u.noteT = Math.max(0, u.noteT - dt); }
-    this.tickAnims(dt);
+    this.tickAnims(dt); this.tickGround(dt);
     if (!this.keys().length && !this.pj.length && !this.timers.length) { this.root.visible = !P.dead; return; }
     this.fighting = !P.dead && (G.phase === 'Round' || G.abPrev) && G.enemies.some((E) => !E.dead && !E.burrowed && E.pos.distanceToSquared(P.pos) < 2200 * 2200);
     const rc = dt * (P.momCd ? P.momCd() : 1);   // momentum speeds the recharge (player.js)
@@ -1220,7 +1108,7 @@ export class Spellbook {
   onHurt(dmg) { if (dmg > 0 && !this.P.dead) this.passive('hurt'); }
   reload() { this.passive('reload'); }
   afterBlast(t, at, GP) { this.passive('grenade', { t, at, GP }); }
-  room() { for (const k of this.keys()) { const F = FX[k]; if (F && F.room) { try { F.room(this); } catch (e) { console.error(e); } } } for (const P of this.pj) if (P.mesh) this.G.scene.remove(P.mesh); this.pj = []; this.zones = []; this.timers = []; for (const Q of this.pops) this.G.scene.remove(Q.m); this.pops = []; for (const A of this.anims) this.G.scene.remove(A.m); this.anims = []; this.lift = null; }
+  room() { for (const k of this.keys()) { const F = FX[k]; if (F && F.room) { try { F.room(this); } catch (e) { console.error(e); } } } for (const P of this.pj) if (P.mesh) this.G.scene.remove(P.mesh); this.pj = []; for (const B of this.burning) this.G.scene.remove(B.m); this.burning = []; this.zones = []; this.timers = []; for (const Q of this.pops) this.G.scene.remove(Q.m); this.pops = []; for (const A of this.anims) this.G.scene.remove(A.m); this.anims = []; this.lift = null; }
   // ---- what the timed effects do to your gun, your blade and the hits you take
   rate() { let m = 1; if (this.on('dual') && this.P.vari('4') === 'bottomless') m *= 1.2; if (this.on('unload') && !this.P.vari('1')) m *= 1 + 0.3 * this.P.up('1', 'rate'); if (this.on('qhup')) m *= 1 + this.P.up('3', 'rate') / 100; if (this.on('frenzy')) m *= 1.6; if (this.on('timewarp') && this.lvOf('timewarp') > 1) m *= 1.3; if (this.on('quickhands')) m *= 1.25; if (this.on('qhrate')) m *= 1.4; return m; }
   free() { return !!this.on('frenzy') || !!this.on('unload') || (!!this.on('dual') && this.P.vari('4') === 'bottomless'); }
@@ -1298,8 +1186,16 @@ export class Spellbook {
   feet() { return this.floor(this.P.pos.clone()); }
   floor(p) { const g = this.G.fx.groundY(p.clone().add(V3(0, 10, 0)), 1200); return V3(p.x, g > -1e8 ? g + 2 : p.y - 80, p.z); }
   after(t, fn) { this.timers.push({ t, fn }); }
+  // (NOTES 499) what fire in flight leaves behind it: a ball of it that shrinks, goes red and is a wisp of smoke
+  ember(p, s = 1) { if (p.distanceTo(this.P.eye()) < 230) return; this.G.fx.add({ tex: 'FX_Puff', pos: p.clone(), vel: V3(rnd(-30, 30), rnd(10, 70), rnd(-30, 30)), drag: 1.5, life: rnd(0.32, 0.5), size0: 25 * s, size1: 12 * s, c0: [0.34, 0.25, 0.22, 0.9], c1: [0.4, 0.36, 0.34, 1], hot: [1, 0.55, 0.14], heat: 1.0, cool: 0.8 }); if (Math.random() < 0.35) this.G.fx.add({ mode: 'streak', pos: p.clone(), vel: V3(rnd(-160, 160), rnd(-60, 160), rnd(-160, 160)), gravity: 500, life: rnd(0.25, 0.5), size0: 5, size1: 2, stretch: 4, c0: [1, 0.85, 0.5, 1], c1: [1, 0.35, 0.1, 0], tex: 'FX_Spark', kind: 'add', glow: 1.6 }); }
   flame(p, s = 1, up = 1) { this.G.fx.add({ pos: p.clone(), vel: V3(rnd(-25, 25), rnd(70, 170) * up, rnd(-25, 25)), drag: 1, life: rnd(0.3, 0.5), size0: 28 * s, size1: 12 * s, rot: rnd(-15, 15), c0: [1, 0.85, 0.45, 1], c1: [1, 0.3, 0.05, 1], fadeOut: 0.5, tex: Math.random() < 0.5 ? 'FX_Flame' : 'FX_FlameUp', glow: 1.3 }); }
-  fire(at, r, t, dps) { const G = this.G; this.zone({ at: at.clone(), r, t, every: 0.3, hit: (E) => this.burn(E, dps, 1.2), fx: (Z) => { if (Math.random() < 0.6) this.flame(Z.at.clone().add(V3(rnd(-Z.r, Z.r) * 0.5, 0, rnd(-Z.r, Z.r) * 0.5)), 1.1); } }); if (Math.random() < 0.5) G.fx.decal('FX_Scorch', at.clone().add(V3(0, 2, 0)), UP, r * 1.1, [1, 1, 1, 0.7], t + 2); }
+  // (NOTES 499) the floor itself burns, with flames standing on it as thick as the fire is wide. groundOn: only the picture, for whatever else sets the floor alight (player.js gzones)
+  groundOn(at, r, t) { if (r <= 70 || this.burning.length >= 16) return null; const m = M.ground(r); m.position.copy(at); this.G.scene.add(m); const B = { m, t, age: 0 }; this.burning.push(B); return B; }
+  tickGround(dt) { let gone = false; for (const B of this.burning) { B.t -= dt; B.age += dt; B.m.userData.a.value = Math.min(1, B.age / 0.35) * Math.min(1, Math.max(0, B.t / 0.6)); if (B.t <= 0) { this.G.scene.remove(B.m); gone = true; } } if (gone) this.burning = this.burning.filter((B) => B.t > 0); }
+  licks(at, r, dt) { const n = Math.min(4, Math.max(1, Math.round(r / 80))) * dt * 9; for (let k = 0; k < n; k++) if (Math.random() < Math.min(1, n - k)) { const a = rnd(0, TAU), d = r * Math.sqrt(Math.random()) * 0.8; this.flame(at.clone().add(V3(Math.cos(a) * d, 4, Math.sin(a) * d)), 1.5 + Math.min(r, 240) / 210); } }
+  fire(at, r, t, dps) { const G = this.G; this.groundOn(at, r, t);
+    this.zone({ at: at.clone(), r, t, every: 0.3, hit: (E) => this.burn(E, dps, 1.2), fx: (Z) => this.licks(Z.at, Z.r, 0.06) });
+    if (Math.random() < 0.5) G.fx.decal('FX_Scorch', at.clone().add(V3(0, 2, 0)), UP, r * 1.1, [1, 1, 1, 0.45], t + 2, true); }
   rayFirst(from, dir, len) { const G = this.G; let best = null, bt = len; for (const E of G.enemies) { if (!this.ok(E)) continue; const t = G.rayEnemy(from, dir, len, E, 6); if (t !== null && t < bt) { bt = t; best = E; } } const wall = G.phys.raycast(from, dir, len); if (wall && wall.distance < bt) return { E: null, at: wall.point.clone() }; return best ? { E: best, at: from.clone().addScaledVector(dir, bt) } : null; }
   hitAlong(P, dmg) { for (const E of this.near(P.pos, P.r + 10)) { if (P.hit.has(E)) continue; P.hit.add(E); this.hurt(E, dmg, P.pos.clone(), null, [1, 0.85, 0.55]); this.G.fx.sparks(P.pos.clone(), UP, [1, 0.85, 0.55], 4); } }
   zone(Z) { Z.z = 0; Z.f = 0; this.zones.push(Z); return Z; }
@@ -1311,14 +1207,8 @@ export class Spellbook {
   tickAnims(dt) { if (!this.anims.length) return; for (const A of this.anims) { A.t += dt; const k = Math.min(1, A.t / A.T); try { A.upd(A.m, k, dt); } catch (e) { console.error(e); } if (k >= 1) { this.G.scene.remove(A.m); A.done = true; } } this.anims = this.anims.filter((A) => !A.done); }
   // the Mage's Warping Blast (NOTES 154): folds of bent air roll out of the palm and twist as they go
   warpFx(at, f, reach, arc, K = 1) {
-    const G = this.G, P = this.P, eye = P.eye(), base = eye.clone().addScaledVector(f, 110).add(V3(0, -16, 0)), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), f);
-    for (let i = 0; i < 4; i++) {
-      const g = grp(), t = new THREE.Mesh(geoOf('warp', () => new THREE.TorusGeometry(1, 0.08, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.35).clone()); g.add(t);
-      const t2 = new THREE.Mesh(geoOf('warp2', () => new THREE.TorusGeometry(1, 0.22, 6, 40)), addMat([0.55, 0.35, 1], 0.1).clone()); g.add(t2); g.quaternion.copy(q);
-      const delay = i * 0.06, spin = (i % 2 ? 1 : -1) * 5, wide = Math.tan(Math.min(170, arc) / 2 * Math.PI / 180);
-      this.anim(g, 0.42 + delay, (m, k) => { const u = Math.max(0, (k * (0.42 + delay) - delay) / 0.42); m.visible = u > 0; const d = reach * 0.85 * u, w = Math.max(6, 20 + d * wide * 0.8);
-        m.position.copy(base).addScaledVector(f, d); m.scale.set(w, w * (0.55 + 0.2 * Math.sin(u * 9 + i)), w); m.rotateZ(spin * 0.016); t.material.opacity = 0.35 * K * (1 - u) * Math.min(1, u * 4); t2.material.opacity = 0.1 * K * (1 - u) * Math.min(1, u * 4); });
-    }
+    const G = this.G, P = this.P, eye = P.eye(), base = eye.clone().addScaledVector(f, 110).add(V3(0, -16, 0)), wide = Math.tan(Math.min(150, arc) / 2 * Math.PI / 180);
+    G.fx.rings(base, f, 26, reach * 0.8 * wide * 0.62, reach * 0.8, ARC, K < 1 ? 2 : 3, 0.46, 1);   // (NOTES 499) wave.js: they were flat white hoops
     for (let j = 0; j < 14; j++) { const d = f.clone().applyAxisAngle(UP, rnd(-0.6, 0.6)).add(V3(0, rnd(-0.15, 0.25), 0)).normalize(); G.fx.add({ pos: base.clone().addScaledVector(d, 60), vel: d.multiplyScalar(rnd(900, 1500)), drag: 3, life: 0.35, size0: 14, size1: 40, rot: rnd(0, 360), rotVel: rnd(-400, 400), c0: [0.85, 0.75, 1, 0.5], c1: [0.55, 0.35, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 1 }); }
     G.fx.flash(base.clone().addScaledVector(f, 80), ARC, 140, 0.1, true); P.play('S_Phase', 0.35, 1.8); P.play('S_Energy', 0.6, 0.7);
   }
@@ -1338,11 +1228,8 @@ export class Spellbook {
   }
   // Implosion: the folds roll inward from the edge of the cone to a point in front of you, and the air there snaps shut
   implodeFx(at, f, reach, arc, K = 1) {
-    const G = this.G, P = this.P, eye = P.eye(), pt = eye.clone().addScaledVector(f, reach * 0.55 + 40).add(V3(0, -30, 0)), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), f), wide = Math.tan(Math.min(170, arc) / 2 * Math.PI / 180);
-    for (let i = 0; i < 4; i++) {
-      const g = grp(), t = new THREE.Mesh(geoOf('warpT', () => new THREE.TorusGeometry(1, 0.05, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.4).clone()); g.add(t); g.quaternion.copy(q); const delay = i * 0.05;
-      this.anim(g, 0.35 + delay, (m, k) => { const u = Math.max(0, (k * (0.35 + delay) - delay) / 0.35); m.visible = u > 0; const w = Math.max(3, (1 - u) * (30 + reach * 0.32 * wide)); m.position.copy(pt); m.scale.set(w, w * 0.7, w); m.rotateZ(0.05); t.material.opacity = 0.22 * K * Math.min(1, u * 3) * (1 - u * 0.5); });
-    }
+    const G = this.G, P = this.P, eye = P.eye(), pt = eye.clone().addScaledVector(f, reach * 0.55 + 40).add(V3(0, -30, 0)), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), f), wide = Math.tan(Math.min(150, arc) / 2 * Math.PI / 180);
+    G.fx.rings(pt, f, 50 + reach * 0.42 * wide, 14, 0, ARC, K < 1 ? 2 : 4, 0.36, 2);   // (NOTES 499) rings that close on the point
     for (let j = 0; j < 18; j++) { const a = j / 18 * TAU, off = V3(Math.cos(a) * 1, Math.sin(a) * 0.6, 0).applyQuaternion(q).multiplyScalar(rnd(140, 240)); G.fx.add({ pos: pt.clone().add(off), vel: off.clone().multiplyScalar(-3.2), drag: 1, life: 0.3, size0: 18, size1: 4, c0: [0.9, 0.8, 1, 0.9 * K], c1: [0.6, 0.4, 1, 0], tex: 'FX_Glow', kind: 'add', glow: 1.4 }); }
     this.after(0.32, () => { G.fx.flash(pt.clone(), ARC, 220, 0.14, true); G.fx.add({ pos: pt.clone(), life: 0.3, size0: 160, size1: 20, c0: [0.95, 0.85, 1, 0.9 * K], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2 }); G.audio.playAt('S_Phase', pt, 0.4 * K, 2.2); });
     P.play('S_Energy', 0.6 * K, 0.6);
@@ -1357,9 +1244,7 @@ export class Spellbook {
   }
   // a ring of bent air all round a point (Blink Blast's landing)
   ringWarp(at, reach, K = 1) {
-    const G = this.G, base = at.clone().add(V3(0, -40, 0));
-    for (let i = 0; i < 3; i++) { const g = grp(), t = new THREE.Mesh(geoOf('warp', () => new THREE.TorusGeometry(1, 0.08, 6, 40)), addMat(i % 2 ? ARCL : ARC, 0.4).clone()); g.add(t); t.rotation.x = Math.PI / 2; const delay = i * 0.06;
-      this.anim(g, 0.45 + delay, (m, k) => { const u = Math.max(0, (k * (0.45 + delay) - delay) / 0.45); m.visible = u > 0; const w = 30 + reach * u; m.position.copy(base).add(V3(0, 20 * Math.sin(u * 6 + i), 0)); m.scale.set(w, w, w * (1 + 0.2 * Math.sin(u * 9))); m.rotation.y += 0.08; t.material.opacity = 0.4 * K * (1 - u); }); }
+    const G = this.G; if (K < 1) G.fx.wave(at.clone(), 0, reach, 360, ARC, 'warp');   // the first one has its wave from Player.qImpact
     G.fx.flash(at.clone(), ARC, 220 * K, 0.14, true); this.P.addShake(0.2 * K);
   }
   // spells hurt a Warped enemy (Unmoored) 30% more, and a few motes drift off it
@@ -1368,8 +1253,7 @@ export class Spellbook {
   bubbleHit(src) {
     const G = this.G, P = this.P, B = this.st.bub; if (!B || G.time < (this.st.bubFx || 0)) return; this.st.bubFx = G.time + 0.08;
     const from = src && src.pos ? src.pos.clone() : P.eye().add(this.aimDir().multiplyScalar(100)), v = from.sub(P.pos); v.y *= 0.4; const u = v.lengthSq() > 1 ? v.normalize() : V3(0, 0, -1), at = P.pos.clone().addScaledVector(u, 108).add(V3(0, 10, 0));
-    G.fx.add({ pos: at, life: 0.3, size0: 40, size1: 140, c0: [0.95, 0.85, 1, 1], c1: [0.6, 0.4, 1, 0], tex: 'FX_Ring', kind: 'add', glow: 2.2 }); G.fx.sparks(at, u, ARCL, 6);
-    B.m.userData.skin.material.opacity = 0.45; P.play('S_Shield', 0.45, 1.5, 0.05);
+    G.fx.sparks(at, u, ARCL, 6); B.m.userData.ring(u); P.play('S_Shield', 0.45, 1.5, 0.05);
     if (P.alt('feed')) P.combatShield(P.maxHealth * 0.04);   // Drinking Skin: a little shield per blow stopped (combatShield keeps it from running away)
     if (B.mirror && src && src.pos && this.ok(src) && G.time > (src.mirT || 0)) { src.mirT = G.time + 0.3; const to = src.pos.clone().add(V3(0, (src.half || 40) * 0.6, 0));   // Mirror Skin: the blow goes back the way it came
       G.fx.beam(at.clone(), to, [0.9, 0.95, 1], 14, 0.12, false); G.fx.beam(at.clone(), to, [0.75, 0.6, 1], 30, 0.1, false); G.fx.sparks(to, u.clone().negate(), [1, 1, 1], 8);

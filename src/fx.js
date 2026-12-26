@@ -6,6 +6,8 @@ import { Lights } from './lights.js';
 import { SpriteBatch, sprite, Cam, Atlas } from './render.js';
 import { Billows, Chips } from './fxsolid.js';
 import { FT } from './fxmat.js';
+import { Waves } from './wave.js';
+import { Bolts } from './spell_fx.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _a = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -34,6 +36,7 @@ export class Fx {
       creature: new SpriteBatch(scene, 'sprite', 'creatures' + (game.map && game.map.pack ? (Array.isArray(game.map.pack) ? game.map.pack[0] : game.map.pack) : ''), 1600, 4),   // a full horde is 64 bodies of up to 7 parts, plus the dying, the summoned and the limbs on the floor: 600 ran out and the newest bodies went undrawn
     };
     this.puffs = new Billows(scene); this.chips = new Chips(scene);   // (NOTES 368)
+    this.waves = new Waves(scene); this.bolts = new Bolts(scene);   // (NOTES 499)
     this.scene0 = scene; this.mainAtlas = 'creatures' + (game.map && game.map.pack ? (Array.isArray(game.map.pack) ? game.map.pack[0] : game.map.pack) : '');
     this.parts = [];
     this.decals = [];
@@ -49,7 +52,7 @@ export class Fx {
   sapify(o) {
     const S = this.sap, t = o.tex || '';
     const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-    if (t === 'FX_BloodSpray') { const g = mixc(S.flesh, S.glow, 0.55); o.tex = 'FX_Puff'; o.c0 = [g[0], g[1], g[2], 0.85]; o.c1 = [g[0], g[1], g[2], 0]; o.glow = 0.6; }
+    if (t === 'FX_BloodSpray') { const g = mixc(S.flesh, S.glow, 0.55); o.tex = 'FX_Puff'; o.mist = true; o.c0 = [g[0], g[1], g[2], 0.85]; o.c1 = [g[0], g[1], g[2], 0]; o.glow = 0.6; }
     else if (t.startsWith('FX_Gib_')) { const eye = t === 'FX_Gib_Eye'; const c = eye ? S.glow : (t === 'FX_Gib_Bone' ? S.flesh : S.cap); o.chip = eye ? 0 : t === 'FX_Gib_Bone' ? 1 : t === 'FX_Gib_Meat_1' ? 0 : 2; o.c0 = [c[0], c[1], c[2], 1]; if (eye) o.glow = 1; o.sapSplat = o.splat; o.splat = false; }
     else if (t === 'FX_Disc' && o.splat) { const c = mixc(S.flesh, S.glow, 0.3); o.c0 = [c[0], c[1], c[2], 1]; o.sapSplat = true; o.splat = false; }
     if (o.splat) { o.sapSplat = true; o.splat = false; }
@@ -59,8 +62,8 @@ export class Fx {
   // what is drawn as a shape rather than a picture: true if it was taken
   solid(o) {
     const t = o.tex, m = !o.mode || o.mode === 'bill';
-    if ((t === 'FX_Puff' || t === 'FX_Smoke') && m) { const c = o.c0; if (c && !o.hot && c[0] > 0.84 && c[2] < 0.6 && c[0] - c[2] > 0.4 && c[1] > 0.25) { const e = o.c1 || c, h = [c[0] * 0.45 + e[0] * 0.55, c[1] * 0.45 + e[1] * 0.55, c[2] * 0.45 + e[2] * 0.55]; o = Object.assign({}, o, { hot: h[0] > 0.6 ? h : c, heat: 0.92, cool: 1, c1: [0.3, 0.24, 0.22, 1] }); }   /* the colour of fire: it is fire */ this.puffs.add(o); return true; }
-    if ((t === 'FX_Flame' || t === 'FX_FlameUp') && m) { const c = o.c0 || [1, 0.6, 0.2, 1]; this.puffs.add({ pos: o.pos, vel: o.vel, drag: o.drag, gravity: o.gravity, life: (o.life || 0.4) * 1.15, delay: o.delay, size0: (o.size0 || 50) * 0.62, size1: (o.size1 || o.size0 || 50) * 0.62, c0: [c[0] * 0.4, c[1] * 0.3, c[2] * 0.3, 1], c1: [0.14, 0.12, 0.12, 1], hot: c, heat: 0.85, flame: 1 }); return true; }
+    if ((t === 'FX_Puff' || t === 'FX_Smoke') && m) { const c = o.c0; if (c && !o.hot && !o.mist && c[0] > 0.84 && c[2] < 0.6 && c[0] - c[2] > 0.4 && c[1] > 0.25) { const e = o.c1 || c, h = [c[0] * 0.45 + e[0] * 0.55, c[1] * 0.45 + e[1] * 0.55, c[2] * 0.45 + e[2] * 0.55]; o = Object.assign({}, o, { hot: h[0] > 0.6 ? h : c, heat: 0.92, cool: 1, c1: [0.3, 0.24, 0.22, 1] }); }   /* the colour of fire: it is fire */ this.puffs.add(o); return true; }
+    if ((t === 'FX_Flame' || t === 'FX_FlameUp') && m) { let c = o.c0 || [1, 0.6, 0.2, 1]; if (c[0] >= c[1] && c[1] > c[2]) c = [c[0], Math.min(c[1], c[0] * 0.6), Math.min(c[2], c[0] * 0.17), 1];   /* (NOTES 499) every ordinary flame is the same gold and orange: pale yellow ones looked green over grass and sand */ this.puffs.add({ pos: o.pos, vel: o.vel, drag: o.drag, gravity: o.gravity, life: (o.life || 0.4) * 1.15, delay: o.delay, size0: (o.size0 || 50) * 0.62, size1: (o.size1 || o.size0 || 50) * 0.62, c0: [c[0] * 0.4, c[1] * 0.3, c[2] * 0.3, 1], c1: [0.14, 0.12, 0.12, 1], hot: c, heat: 0.85, flame: 1 }); return true; }
     if (t === 'FX_BloodSpray' && m) { this.puffs.add(Object.assign({}, o, { c0: [0.62, 0.05, 0.07, 1], c1: [0.36, 0.02, 0.04, 1], size0: (o.size0 || 50) * 0.7, size1: (o.size1 || 50) * 0.8 })); return true; }
     if (t === 'FX_Disc' && m && o.gravity > 300 && (o.size0 || 20) >= 7) {   // (NOTES 373) clods and drops thrown up: small tumbling lumps, not flat discs
       const c = o.c0 || [1, 1, 1, 1], spl = o.sapSplat || o.splat, S = this.sap, sz = o.size0 || 20; this.chips.add({ kind: 0, pos: o.pos, vel: o.vel, gravity: o.gravity, size: sz * 1.05, life: o.life, delay: o.delay, floor: o.groundY, c: [c[0], c[1], c[2]], inner: [c[0] * 0.8, c[1] * 0.78, c[2] * 0.76], glow: Math.min(0.8, (o.glow || 0) * 0.6),
@@ -94,7 +97,7 @@ export class Fx {
   }
 
   update(dt) {
-    FT.value = (FT.value + dt) % 1000; this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
+    FT.value = (FT.value + dt) % 1000; this.waves.update(dt); this.bolts.update(dt); this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
     const keep = [];
     for (const P of this.parts) {
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
@@ -159,9 +162,10 @@ export class Fx {
       }
       const masked = P.kind === 'sprite' || P.kind === 'creature' || P.kind.charCodeAt(1) === 95;
       if (masked && alpha < 1) { w *= Math.max(0.02, alpha); h *= Math.max(0.02, alpha); }
+      let at = P.pos; if (P.kind === 'add' && P.tex === 'FX_Glow' && w > 70 && P.mode === 'bill') { const d = P.pos.distanceTo(Cam.pos), k = Math.min(0.5, w * 0.45 / Math.max(1, d)); at = _a.copy(P.pos).lerp(Cam.pos, k); w *= 1 - k; h *= 1 - k; }   // (NOTES 499) a big glow is drawn nearer by its own size, and as much smaller: the ground used to cut it off in a straight line
       const col = P.c0 === P.c1 ? P.c0 : lerpC(P.c0, P.c1, t);
       const a = masked ? (col[3] ?? 1) : (col[3] ?? 1) * alpha;
-      this.batches[P.kind].pushBasis(P.spr, P.pos, _r, _u, w * (P.flip ? -1 : 1), h, col[0], col[1], col[2], a, 0, 0, P.glow);
+      this.batches[P.kind].pushBasis(P.spr, at, _r, _u, w * (P.flip ? -1 : 1), h, col[0], col[1], col[2], a, 0, 0, P.glow);
     };
     for (const D of this.decals) draw(D);
     for (const P of this.parts) if (P.delay <= 0) draw(P);
@@ -195,15 +199,16 @@ export class Fx {
     if (soft) return this.mistBurst(pos, R, color, ground);
     // (NOTES 368) a flash; a knot of fire that cools from the outside in as it swells and is smoke by the end; smoke that goes on
     // up; and if there is ground under it, dirt thrown out low and clods thrown up
-    const hot = lerpC(color, [1, 0.6, 0.16], 0.5), near = ground > -1e8 && pos.y - ground < R, big = Math.min(1.6, R / 300);
-    this.add({ pos: pos.clone(), life: 0.1, size0: R * 0.8, size1: R * 1.5, rot: rnd(0, 360), c0: [1, 0.96, 0.82, 1], c1: [...lerpC(color, [1, 0.6, 0.15], 0.5)], fadeOut: 0.5, tex: 'FX_Star', glow: 1.4 });
+    const cold = Math.min(1, Math.max(0, color[1] - color[0], color[2] - color[0]) * 2.2), hot = lerpC(color, [1, 0.6, 0.16], 0.5 * (1 - cold)), soot = (a) => [a[0] + (color[0] * 0.42 - a[0]) * cold * 0.6, a[1] + (color[1] * 0.42 - a[1]) * cold * 0.6, a[2] + (color[2] * 0.42 - a[2]) * cold * 0.6, 1], near = ground > -1e8 && pos.y - ground < R, big = Math.min(1.6, R / 300);
+    this.add({ pos: pos.clone(), life: 0.1, size0: R * 0.8, size1: R * 1.5, rot: rnd(0, 360), c0: [1, 0.96, 0.82, 1], c1: [...hot], fadeOut: 0.5, tex: 'FX_Star', glow: 1.4 });
     this.add({ pos: pos.clone(), life: 0.34, size0: R * 2, size1: R * 2.7, c0: [hot[0], hot[1], hot[2], 0.9], c1: [color[0], color[1], color[2], 0], fadeOut: 0.6, tex: 'FX_Glow', kind: 'add', glow: 2.2 });
     const n = Math.min(9, Math.max(4, Math.round(R / 48)));
+    this.puffs.add({ pos: pos.clone(), vel: new THREE.Vector3(0, R * 0.5, 0), drag: 4, life: 0.62 * (0.8 + 0.25 * big), size0: R * 0.62, size1: R * 1.2, c0: soot([0.52, 0.43, 0.38]), c1: soot([0.68, 0.62, 0.58]), hot, heat: 1.25, cool: 0.7 });   // (NOTES 499) the heart of it, which the rest come out of; a blue or a green one is blue or green all through
     for (let i = 0; i < n; i++) {
       const d = vrand(); d.y = Math.abs(d.y) * 0.75 + 0.12; const k = rnd(0.75, 1.2);
-      this.puffs.add({ pos: pos.clone().addScaledVector(d, R * 0.2), vel: d.clone().multiplyScalar(R * rnd(1.5, 2.6)), drag: 5.2, gravity: -70, life: rnd(0.6, 0.95) * (0.8 + 0.25 * big), size0: R * 0.42 * k, size1: R * 0.78 * k, c0: [0.4, 0.31, 0.27, 1], c1: [0.4, 0.37, 0.36, 1], hot, heat: rnd(1.1, 1.4), cool: rnd(0.5, 0.72) });
+      this.puffs.add({ pos: pos.clone().addScaledVector(d, R * 0.16), vel: d.clone().multiplyScalar(R * rnd(1.1, 1.9)), drag: 5.2, gravity: -70, life: rnd(0.6, 0.95) * (0.8 + 0.25 * big), size0: R * 0.46 * k, size1: R * 0.92 * k, c0: soot([0.52, 0.43, 0.38]), c1: soot([0.68, 0.62, 0.58]), hot, heat: rnd(1.0, 1.25), cool: rnd(0.5, 0.72) });
     }
-    for (let i = 0; i < Math.ceil(n * 0.5); i++) { const d = vrand(); d.y = Math.abs(d.y) * 0.5 + 0.6; this.puffs.add({ pos: pos.clone().addScaledVector(d, R * 0.25), vel: d.clone().multiplyScalar(R * rnd(0.5, 1)).add(new THREE.Vector3(0, 110, 0)), drag: 2.4, gravity: -60, delay: 0.1 + i * 0.03, life: rnd(0.8, 1.3), size0: R * 0.3, size1: R * rnd(0.5, 0.72), c0: [0.36, 0.31, 0.29, 1], c1: [0.5, 0.47, 0.46, 1], hot, heat: 0.5, cool: 0.3 }); }
+    for (let i = 0; i < Math.ceil(n * 0.5); i++) { const d = vrand(); d.y = Math.abs(d.y) * 0.5 + 0.6; this.puffs.add({ pos: pos.clone().addScaledVector(d, R * 0.25), vel: d.clone().multiplyScalar(R * rnd(0.5, 1)).add(new THREE.Vector3(0, 110, 0)), drag: 2.4, gravity: -60, delay: 0.2 + i * 0.04, life: rnd(0.8, 1.3), size0: R * 0.3, size1: R * rnd(0.5, 0.72), c0: soot([0.55, 0.48, 0.44]), c1: soot([0.72, 0.67, 0.63]), hot, heat: 0.5, cool: 0.3 }); }
     for (let i = 0; i < 9; i++) {
       const v = vrand().add(new THREE.Vector3(0, 0.7, 0)).normalize().multiplyScalar(rnd(900, 1900));
       this.add({ mode: 'streak', pos: pos.clone(), vel: v, gravity: 1800, life: rnd(0.35, 0.7), size0: 13 * big + 4, size1: 6, stretch: 7, c0: [1, 0.9, 0.55, 1], c1: [hot[0], hot[1] * 0.7, hot[2] * 0.6, 1], groundY: ground, tex: 'FX_Spark', kind: 'add', glow: 2 });
@@ -213,7 +218,7 @@ export class Fx {
       if (front) this.ground(g, 'FX_Shock', R * 0.25, R, [...lerpC(color, [1, 1, 1], 0.5).slice(0, 3), 0.55], 0.24, { glow: 1.4 });
       for (let i = 0; i < m; i++) { const a = ((i + Math.random()) / m) * 6.283, o = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); this.puffs.add({ pos: g.clone().addScaledVector(o, R * 0.3).add(new THREE.Vector3(0, R * 0.05, 0)), vel: o.clone().multiplyScalar(R * rnd(1.9, 3)).add(new THREE.Vector3(0, rnd(20, 90), 0)), drag: 4.4, life: rnd(0.45, 0.8), size0: R * 0.1, size1: R * rnd(0.2, 0.3), c0: [0.74, 0.65, 0.5, 0.5], c1: [0.8, 0.73, 0.6, 1] }); }
       for (let i = 0; i < Math.min(8, 3 + R / 70); i++) { const a = rnd(0, 6.283); this.chips.add({ kind: 0, pos: g.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.15, 10, Math.sin(a) * R * 0.15)), vel: new THREE.Vector3(Math.cos(a) * rnd(120, 520), rnd(450, 1050), Math.sin(a) * rnd(120, 520)), size: rnd(12, 30) * (0.7 + big * 0.3), life: rnd(1.6, 2.8), floor: ground, c: [0.4, 0.31, 0.22], inner: [0.27, 0.2, 0.15] }); }
-      this.decal('FX_Scorch', new THREE.Vector3(pos.x, ground, pos.z), UP, R * 0.9, [1, 1, 1, 1], 30);
+      this.decal('FX_Scorch', new THREE.Vector3(pos.x, ground, pos.z), UP, R * 0.9, [1, 1, 1, 0.55], 30, true);
     }
   }
   // a soft burst for the orbs that fire fast (the Wisp): a tinted flash, a glow that fades, a ring of mist, a few motes;
@@ -246,18 +251,9 @@ export class Fx {
         c0: [...lerpC(color, [1, 1, 1], 0.5)], c1: [color[0], color[1], color[2], 1], fadeOut: 0, tex: 'FX_Spark', kind: 'add', glow: 3 });
     }
   }
-  arc(a, b, color) {
-    const segs = Math.min(10, Math.max(2, Math.round(a.distanceTo(b) / 160)));
-    let prev = a.clone();
-    for (let i = 1; i <= segs; i++) {
-      const next = a.clone().lerp(b, i / segs);
-      if (i < segs) next.addScaledVector(vrand(), 40);
-      const d = next.clone().sub(prev);
-      this.add({ mode: 'streak', axis: d.clone().normalize(), pos: prev.clone().add(next).multiplyScalar(0.5), life: 0.12, size0: 26, size1: 26, stretch: d.length() / 26,
-        c0: [...lerpC(color, [1, 1, 1], 0.4)], c1: [color[0], color[1], color[2], 0], fadeOut: 0.6, tex: 'FX_Bolt', kind: 'add', glow: 3 });
-      prev = next;
-    }
-    this.add({ pos: b.clone(), life: 0.15, size0: 90, size1: 140, c0: [color[0], color[1], color[2], 1], c1: [color[0], color[1], color[2], 0], tex: 'FX_Glow', kind: 'add', glow: 2 });
+  arc(a, b, color, w = 1) {
+    this.bolts.add(a, b, color, w);   // (NOTES 499) one crooked line with forks off it (spell_fx.js Bolts): it was a chain of pictures of lightning, end to end
+    this.add({ pos: b.clone(), life: 0.15, size0: 60, size1: 100, c0: [color[0], color[1], color[2], 1], c1: [color[0], color[1], color[2], 0], tex: 'FX_Glow', kind: 'add', glow: 2 });
   }
   // ------------------------------------------------------------------ the effect kit
   // Every kind of effect has its own shape, so you can tell what just happened without reading a number:
@@ -289,9 +285,9 @@ export class Fx {
       this.add({ pos: new THREE.Vector3(f.x + Math.cos(a) * d, f.y + h * 0.4, f.z + Math.sin(a) * d), vel: new THREE.Vector3(Math.cos(a) * 60, rnd(160, 320), Math.sin(a) * 60), drag: 1.5, delay: d / R * 0.12, life: rnd(0.35, 0.6),
         size0: h, size1: h * 0.5, rot: rnd(-12, 12), c0: [hot[0], hot[1], hot[2], 1], c1: [color[0], color[1] * 0.5, color[2] * 0.3, 1], fadeOut: 0.5, tex: 'FX_FlameUp', glow: 1.3 }); }
     for (let i = 0; i < 12; i++) { const v = vrand(); v.y = Math.abs(v.y) + 0.6; this.add({ mode: 'streak', pos: f.clone().add(new THREE.Vector3(rnd(-R, R) * 0.5, 20, rnd(-R, R) * 0.5)), vel: v.normalize().multiplyScalar(rnd(250, 700)), gravity: -160, drag: 1.2, life: rnd(0.5, 1.0), size0: 7, size1: 3, stretch: 3, c0: [1, 0.85, 0.4, 1], c1: [1, 0.3, 0.05, 1], fadeOut: 0.5, tex: 'FX_Spark', kind: 'add', glow: 2 }); }
-    for (let i = 0; i < 4; i++) this.add({ pos: f.clone().add(new THREE.Vector3(rnd(-R, R) * 0.4, R * 0.3, rnd(-R, R) * 0.4)), vel: new THREE.Vector3(0, rnd(120, 220), 0), drag: 1, delay: 0.15, life: rnd(0.8, 1.3), size0: R * 0.3, size1: R * 0.7, rot: rnd(0, 360), rotVel: rnd(-30, 30), c0: [0.16, 0.13, 0.13, 0.7], c1: [0.1, 0.1, 0.1, 0], fadeOut: 0.7, tex: 'FX_Smoke' });
+    for (let i = 0; i < 4; i++) this.add({ pos: f.clone().add(new THREE.Vector3(rnd(-R, R) * 0.4, R * 0.3, rnd(-R, R) * 0.4)), vel: new THREE.Vector3(0, rnd(120, 220), 0), drag: 1, delay: 0.15, life: rnd(0.8, 1.3), size0: R * 0.26, size1: R * 0.6, rot: rnd(0, 360), rotVel: rnd(-30, 30), c0: [0.36, 0.29, 0.27, 0.55], c1: [0.5, 0.45, 0.43, 0], fadeOut: 0.7, tex: 'FX_Smoke' });
     this.glowAt(f.clone().add(new THREE.Vector3(0, 60, 0)), color, R * 2.6, 0.3);
-    this.decal('FX_Scorch', f, UP, R * 0.9, [1, 1, 1, 0.9], 14);
+    this.decal('FX_Scorch', f, UP, R * 0.9, [1, 1, 1, 0.5], 14, true);
   }
   frostBurst(pos, R, color = [0.55, 0.85, 1]) {
     const f = this.floorAt(pos), pale = lerpC(color, [1, 1, 1], 0.6);
@@ -358,6 +354,18 @@ export class Fx {
     for (let i = 0; i < n; i++) { const p = from.clone().add(new THREE.Vector3(rnd(-20, 20), rnd(20, 60), rnd(-20, 20))), t = rnd(0.35, 0.5), v = to.clone().sub(p).divideScalar(t);
       this.add({ pos: p, vel: v, life: t, size0: C[2], size1: C[2] * 0.6, rot: rnd(0, 360), rotVel: kind === 'scrap' ? 400 : 0, c0: [C[0][0], C[0][1], C[0][2], 1], c1: [C[0][0], C[0][1], C[0][2], 0.4], fadeOut: 0.25, tex: C[1], kind: 'add', glow: 1.6 }); }
   }
+  // (NOTES 499) a blast out of the hand (wave.js): the front, dust that rolls along with it, grit thrown up, a few hard streaks. kind: air | warp (the Mage's, folded, no grit) | gild (gold, no dust)
+  wave(at, yaw, reach, arc, color, kind = 'air') {
+    const g = this.floorAt(at), A = Math.min(360, arc) * Math.PI / 180, all = arc >= 360, warp = kind === 'warp', gild = kind === 'gild'; if (at.y - g.y > 260) g.y = at.y - 150;
+    this.waves.add(g, yaw, reach, arc, color, { life: 0.4, h: gild ? 120 : 175, fold: warp ? 1 : 0 }); this.waves.add(g, yaw, reach * 0.8, arc * (all ? 1 : 0.86), warp ? [color[0] * 0.75, color[1] * 0.8, color[2]] : lerpC(color, [1, 1, 1], 0.4), { life: 0.36, h: gild ? 70 : 105, delay: 0.07, fold: warp ? 1 : 0 });
+    Lights.flash(new THREE.Vector3(g.x + Math.sin(yaw) * (all ? 0 : 160), g.y + 110, g.z + Math.cos(yaw) * (all ? 0 : 160)), new THREE.Color(color[0], color[1], color[2]), Math.min(900, reach * 1.1), 0.9, 0.24);
+    const n = all ? 16 : Math.max(6, Math.round(11 * A / 1.7)), dir = (i, m) => { const a = yaw + (all ? (i + Math.random()) / m * 6.283 : ((i + Math.random()) / m - 0.5) * A); return new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); };
+    if (!gild) for (let i = 0; i < n; i++) { const d = dir(i, n), k = rnd(0.8, 1.15); this.puffs.add({ pos: g.clone().addScaledVector(d, 120).add(new THREE.Vector3(0, 14, 0)), vel: d.multiplyScalar(reach * 3.1 * k).add(new THREE.Vector3(0, rnd(10, 50), 0)), drag: 3.6, life: rnd(0.5, 0.8), size0: 34, size1: rnd(80, 120), c0: warp ? [0.62, 0.52, 0.78, 0.45] : [0.78, 0.7, 0.56, 0.5], c1: warp ? [0.5, 0.42, 0.7, 1] : [0.82, 0.75, 0.62, 1] }); }
+    if (!warp) for (let i = 0; i < 7; i++) { const d = dir(i, 7), v = d.clone().multiplyScalar(rnd(260, 700)).add(new THREE.Vector3(0, rnd(280, 620), 0)); this.chips.add({ kind: gild ? 1 : 0, pos: g.clone().addScaledVector(d, rnd(120, reach * 0.55)).add(new THREE.Vector3(0, 8, 0)), vel: v, size: rnd(9, 20), life: rnd(0.9, 1.5), floor: g.y, c: gild ? [1, 0.78, 0.3] : [0.46, 0.36, 0.26], inner: gild ? [1, 0.88, 0.5] : [0.32, 0.24, 0.18], glow: gild ? 0.6 : 0 }); }
+    for (let i = 0; i < (all ? 18 : 12); i++) { const d = dir(i, all ? 18 : 12); d.y = rnd(-0.03, 0.16); this.add({ mode: 'streak', pos: new THREE.Vector3(at.x, g.y + rnd(50, 130), at.z).addScaledVector(d, 130), vel: d.multiplyScalar(reach * rnd(3.4, 5)), drag: 4.2, life: rnd(0.2, 0.32), size0: 7, size1: 3, stretch: 9, c0: [...lerpC(color, [1, 1, 1], 0.5).slice(0, 3), 0.8], c1: [color[0], color[1], color[2], 0], tex: 'FX_Spark', kind: 'add', glow: 1.6 }); }
+  }
+  // rings of light flying from p along d, opening from r0 to r1 across
+  rings(p, d, r0, r1, dist, color, n = 3, life = 0.42, fold = 1) { for (let i = 0; i < n; i++) this.waves.ring(p, d, r0, r1 * (1 - 0.12 * i), dist, life, i * 0.06, i % 2 ? lerpC(color, [1, 1, 1], 0.45) : color, fold); }
   // a blow to the ground: it cracks, dust rolls out low, and chips of it are thrown up
   quake(pos, R, color = [0.7, 0.6, 0.48], front = true) {
     const f = this.floorAt(pos);
@@ -472,7 +480,7 @@ export class Fx {
 // to one of these (not the calls they make inside) is written down as [name, args]; the player sends the list a few
 // times a second and a partner's game calls the same thing (net.js onAbility). Vectors go as {v:[x,y,z]}; a call that
 // carries anything else that cannot be sent (a mesh, a texture, a function) is left out.
-const MIRROR = ['add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
+const MIRROR = ['add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'wave', 'rings', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
 const r2 = (n) => Math.round(n * 100) / 100;
 export function fxPack(x, d = 0) {
   if (x === null || x === undefined || typeof x === 'boolean' || typeof x === 'string') return x;

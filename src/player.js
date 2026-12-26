@@ -1148,7 +1148,6 @@ export class Player {
       n++;
     }
     const c = at.clone().add(f.clone().multiplyScalar(M.arc < 360 ? M.range * 0.45 : 0)); c.y = at.y + 60;
-    if (G.fx.ring && !M.warp && !M.palm && M.arc < 360) G.fx.ring(c, M.arc < 360 ? M.range * 0.6 : M.range, M.col, 0.35);
     if (M.palm && this.spells) this.spells.palmFx(at, f, M.range);   // Point Blank: a short hard cone
     if (M.gild) {   // (NOTES 307) Gilded Strike: a gold slash where it lands (a line of light for the Lance), and the Reload Charm
       if (M.lance) for (let k = 1; k <= 8; k++) G.fx.add({ pos: at.clone().add(V3(0, 60, 0)).addScaledVector(f, M.range * k / 8), life: 0.3, size0: 70, size1: 30, rot: 0, c0: [1, 0.85, 0.4, 1], c1: [1, 0.6, 0.2, 0], tex: 'FX_Spark', glow: 2 });
@@ -1166,12 +1165,7 @@ export class Player {
   // (NOTES 333) what makes a Q spell land: a wave of air and grit thrown out across its whole reach and arc, the ground
   // torn where it goes, a flash, a bang, a shake, and a beat of hit-stop for each enemy it catches
   qImpact(at, f, reach, arc, col, n) {
-    const G = this.game, A = Math.min(360, arc) * Math.PI / 180, base = Math.atan2(f.x, f.z), ground = (p) => G.fx.floorAt ? G.fx.floorAt(p) : p.clone();
-    const N = arc >= 360 ? 36 : Math.max(12, Math.round(18 * A / 1.6));
-    for (let k = 0; k < N; k++) { const a = base + (arc >= 360 ? (k / N) * Math.PI * 2 : (k / (N - 1) - 0.5) * A), d = V3(Math.sin(a), 0, Math.cos(a)), sp = reach * (2.2 + Math.random() * 0.8);
-      G.fx.add({ pos: at.clone().add(V3(0, 50, 0)).addScaledVector(d, 60), vel: d.clone().multiplyScalar(sp).add(V3(0, 40 + Math.random() * 80, 0)), drag: 3.2, life: 0.4, size0: 40, size1: 110, rot: Math.random() * 360, c0: [col[0], col[1], col[2], 0.6], c1: [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7, 0], tex: 'FX_Puff', glow: 1.2 });
-      if (k % 3 === 0) { const p = at.clone().addScaledVector(d, reach * (0.45 + Math.random() * 0.5)); G.fx.dust(ground(p), lin(0.45, 0.4, 0.33), 70); } }
-    { const c = at.clone().addScaledVector(f, arc >= 360 ? 0 : reach * 0.5); c.y = at.y + 40; G.fx.flash(c, col, reach * 1.1, 0.18, true); if (G.fx.decal) G.fx.decal('FX_Crack', ground(at.clone().addScaledVector(f, arc >= 360 ? 0 : 140)), V3(0, 1, 0), arc >= 360 ? reach * 0.7 : 220, [col[0] * 0.6, col[1] * 0.5, col[2] * 0.4, 1], 4); }
+    const G = this.game, M = this.meleeSpell(); G.fx.wave(at.clone(), Math.atan2(f.x, f.z), reach, arc, col, M.warp ? 'warp' : M.gild ? 'gild' : 'air');   // (NOTES 499) wave.js
     this.play('S_Explosion', 0.55, 0.62); this.addShake(1 + Math.min(6, n) * 0.18); this.fovKick += 4;
     if (n > 0) { G.hitstop = Math.max(G.hitstop || 0, 0.05 + Math.min(6, n) * 0.012); this.play('S_HitFlesh2', 0.8, 0.7); }
   }
@@ -1262,12 +1256,12 @@ export class Player {
     const N = GRENADES[t], G = this.game, sat = !!(P && P.satchel), R = N.radius * (sat ? this.up('f', 'size') : 1) * (1 + this.stat('ExplosionRadius')), dmg = (P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg)) * (sat ? this.up('f', 'dmg') : 1);
     if (t === 6) { this.wells.push({ at: at.clone(), t: 2.2, r: R, dmg }); G.fx.rune(at, R, N.color, 2.2); this.play('S_Grapple', 0.7, 0.5); return; }   // gravity: pull first, burst later
     const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.pos.distanceTo(at) < R + 40 * E.bodyScale);
-    this.explodeAt(at, R, dmg, 0, true, false, N.color, null);
+    this.explodeAt(at, R, dmg, 0, true, false, N.blast || N.color, null);
     if (P && P.satchel) {   // (NOTES 302) Sticky Fire, Big Bang
-      if (this.alt('satFire')) this.gzones.push({ at: at.clone(), r: R * 0.8, t: 5, tick: 0, dps: dmg * 0.35 });
+      if (this.alt('satFire')) this.gzones.push({ at: G.fx.floorAt(at), r: R * 0.8, t: 5, tick: 0, dps: dmg * 0.35 });
       if (this.alt('satKnock')) for (const E of near()) { if (!E.isBoss) { E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(900).add(V3(0, 380, 0))); this.stun(E, 1); } }
     }
-    if (t === 1) { this.gzones.push({ at: at.clone(), r: R * 0.85, t: 6, tick: 0, dps: dmg * 0.45 }); for (const E of near()) E.applyBurn(dmg * 0.25, 4); }
+    if (t === 1) { this.gzones.push({ at: G.fx.floorAt(at), r: R * 0.85, t: 6, tick: 0, dps: dmg * 0.45 }); for (const E of near()) E.applyBurn(dmg * 0.25, 4); }
     else if (t === 2) { for (const E of near()) E.applySlow(E.isBoss ? 0.35 : 0.75, E.isBoss ? 3 : 6); G.fx.frostBurst(at, R, N.color); }
     else if (t === 3) { const L = near(); let prev = null; for (const E of L) { if (!E.isBoss) { E.staggerT = Math.max(E.staggerT || 0, 2.5); E.applySlow(0.9, 2.5); } if (prev) G.fx.arc(prev.pos, E.pos, N.color); prev = E; } G.fx.shockStrike(at, R, N.color); G.fx.ring(at, R, N.color, 0.4); }
     else if ((t === 4 || (t === 5 && this.stat('AbilityPower') >= 1) || (this.S.ClusterAll && t !== 6)) && !(P && P.child)) for (let i = 0; i < (t === 5 ? 4 : 5); i++) { const a = i / 5 * Math.PI * 2 + Math.random(); G.projectiles.spawn({ pos: at.clone().add(V3(0, 30, 0)), vel: V3(Math.cos(a) * 420, 520 + Math.random() * 160, Math.sin(a) * 420), damage: 0, splash: N.radius * 0.8, gtype: 4, child: true, gravity: 1, bounces: 1, bounceDamp: 0.3, fuse: 0.7 + Math.random() * 0.3, life: 3, kind: 'Grenade', radius: 8, color: N.color, procCoef: 0, fromProc: true }); }
@@ -1285,12 +1279,11 @@ export class Player {
       if (Z.t <= 0) { if (Z.dmg > 0) this.explodeAt(Z.at, Z.r * 0.75, Z.dmg, 0, true, false, [0.7, 0.45, 1], null); if (Z.stun) for (const E of G.enemies) if (!E.dead && E.pos.distanceTo(Z.at) < Z.r) this.stun(E, 1); this.wells.splice(i, 1); }   // Undertow, pressed: dazed as it lets go
     }
     for (let i = this.gzones.length - 1; i >= 0; i--) {
-      const Z = this.gzones[i]; Z.t -= dt; Z.tick -= dt;
+      const Z = this.gzones[i]; Z.t -= dt; Z.tick -= dt; if (Z.B === undefined) Z.B = this.spells.groundOn(Z.at, Z.r, Z.t); if (Z.B) Z.B.t = Math.max(0.01, Z.t); this.spells.licks(Z.at, Z.r, dt);   // (NOTES 499) on the floor (it burned in mid air where the blast had been), steadily (it came in bursts, twice a second)
       if (Z.tick <= 0) {
         Z.tick = 0.5;
         for (const E of G.enemies) if (!E.dead && !E.burrowed && Math.hypot(E.pos.x - Z.at.x, E.pos.z - Z.at.z) < Z.r && Math.abs(E.pos.y - Z.at.y) < 260) this.dealDamage(E, Z.dps * 0.5, E.pos, V3(0, 0, 0), false, 0, true, 0, Z.dps * 0.3, 0, 0, [1, 0.6, 0.2]);
         if (Z.mark) for (const E of G.enemies) if (!E.dead && Math.hypot(E.pos.x - Z.at.x, E.pos.z - Z.at.z) < Z.r && Math.abs(E.pos.y - Z.at.y) < 260) { E.markAmt = Math.max(E.markUntil > G.time ? E.markAmt || 0 : 0, Z.mark); E.markUntil = Math.max(E.markUntil || 0, G.time + 0.8); }   // Scorched Earth: what stands in it takes more from everything
-        for (let k = 0; k < 5; k++) { const a = Math.random() * 6.28, r = Math.random() * Z.r; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + 10, Z.at.z + Math.sin(a) * r), vel: V3(0, 120, 0), drag: 1, gravity: -120, life: 0.6, size0: 50, size1: 120, rot: Math.random() * 360, rotVel: 90, c0: [1, 0.85, 0.4, 1], c1: [1, 0.3, 0.05, 1], fadeOut: 0.5, tex: 'FX_Flame', glow: 0.9 }); }
       }
       if (Z.t <= 0) this.gzones.splice(i, 1);
     }

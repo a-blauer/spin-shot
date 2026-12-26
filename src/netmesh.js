@@ -46,7 +46,7 @@ export class MkMirror {
     }
     for (const [k, E] of this.map) if (!keep.has(k)) { this.scene.remove(E.o); this.map.delete(k); }
   }
-  tick(dt) { const k = 1 - Math.exp(-dt * 14); for (const E of this.map.values()) if (E.T) ease(E.o, E.T, k); }
+  tick(dt) { const k = 1 - Math.exp(-dt * 14); this.t = (this.t || 0) + dt; for (const E of this.map.values()) if (E.T) { ease(E.o, E.T, k); if (E.o.userData.idle) E.o.userData.idle(dt, this.t + (E.o.id % 7)); } }   // (NOTES 499) idle: a thing's own small movements, so an owl flaps on every screen
   clear() { for (const E of this.map.values()) this.scene.remove(E.o); this.map.clear(); }
 }
 const tq = new THREE.Quaternion();

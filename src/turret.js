@@ -9,6 +9,7 @@ import { gunSound } from './gunsound.js';
 import { Meta } from './meta.js';
 import { chamferBox, chamferRod } from './gunlook.js';
 import { MK, mkTag } from './netmesh.js';
+import { sentry as sentryModel, turret as turretOf, turretBarrel, turretWorn, lampMat } from './gear_models.js';
 
 const mats = new Map(), METALS = { 0x5a5f6b: 0.9, 0x2c2e35: 0.6, 0xc89e42: 1, 0xc87a3a: 1, 0x6b707c: 0.9, 0x868b96: 1, 0x3b3e47: 0.7, 0x8a8478: 0.4 };   // which of its colours are bare metal
 const mat = (hexc, glow = 0) => { const k = hexc + '|' + glow; if (!mats.has(k)) { const m = toonMaterial({ glow, metal: glow > 0 ? 0 : METALS[hexc] || 0 }); m.uniforms.uColor.value.set(hexc); mats.set(k, m); } return mats.get(k); };
@@ -21,66 +22,21 @@ export class Turret {
     this.builtinOnly = builtinOnly;                 // the second turret (Twin Mount) cannot take a gun
     this.bound = null;                              // { def, tier, mods }
     this.cd = 0; this.scan = 0; this.target = null; this.shock = 0; this.age = 0; this.kick = 0;
-    this.group = new THREE.Group(); this.pos = this.group.position;
-    // (NOTES 211) Rebuilt as a machine that could stand and work: a tripod whose legs run from a socket head down to
-    // spiked feet and are braced to each other; a pintle and a brass traverse ring; a yoke whose cheeks carry the gun on
-    // trunnions, so it tips about its own middle; a water-cooled gun with spade grips, a belt coming up out of its
-    // ammunition box into the feed, and a lit sight that goes red when it has something.
-    const G0 = this.group, strut = (par, a, b, d, col, geo = 1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = box(par, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2, d, A.distanceTo(B), d, col, 0, geo); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
-    const HUB = 60, mids = [];
-    for (let k = 0; k < 3; k++) {   // one leg straight back, two splayed forward
-      const a = Math.PI / 2 + k * 2.0944 + Math.PI, cx = Math.cos(a), sz = Math.sin(a), top = [cx * 9, HUB - 2, sz * 9], knee = [cx * 36, 30, sz * 36], foot = [cx * 62, 5, sz * 62];
-      strut(G0, top, knee, 8, GUNMETAL); strut(G0, [cx * 31, 34, sz * 31], foot, 5.5, 0x868b96);   // the upper tube and the thinner one that slides out of it
-      const cl = box(G0, knee[0], knee[1], knee[2], 11, 5, 11, BRASS, 0, 1); cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(cx * 53, -55, sz * 53).normalize());   // its clamp
-      box(G0, foot[0], 2.5, foot[2], 17, 5, 17, DARK, 0, 1); box(G0, foot[0] + cx * 5, 4, foot[2] + sz * 5, 5, 9, 5, DARK, 0, 3).rotation.x = Math.PI;   // the foot plate and its spike
-      box(G0, cx * 13, HUB - 3, sz * 13, 9, 9, 9, 0x6b707c, 0, 2);   // the knuckle it hangs from
-      mids.push([cx * 24, 41, sz * 24]);
-    }
-    for (let k = 0; k < 3; k++) strut(G0, mids[k], mids[(k + 1) % 3], 3, 0x868b96);   // braces, leg to leg
-    cylA(G0, 0, HUB, 0, 24, 12, 'y', GUNMETAL); torus(G0, 0, HUB + 6, 0, 25, 'y', BRASS); cylA(G0, 0, HUB + 13, 0, 11, 16, 'y', 0x6b707c);   // the socket head and the pintle
-    this.yawG = new THREE.Group(); this.yawG.position.y = 84; this.group.add(this.yawG);
-    const Y = this.yawG;
-    cylA(Y, 0, 0, 0, 34, 5, 'y', GUNMETAL); torus(Y, 0, 2.6, 0, 33, 'y', BRASS); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; box(Y, Math.cos(a) * 15, 3, Math.sin(a) * 15, 1.6, 1.2, 1.6, DARK); }   // the turntable, its ring, its bolts
-    for (const x of [-18, 18]) { box(Y, x, 13, 0, 4.5, 22, 20, 0x6b707c, 0, 7); cylA(Y, x, 22, 0, 20, 4.5, 'x', 0x6b707c); cylA(Y, x * 1.17, 22, 0, 9, 3, 'x', BRASS); box(Y, x * 1.26, 22, 0, 1.5, 4, 4, DARK, 0, 2); }   // the cheeks, rounded over the trunnions, and their caps
-    box(Y, 0, 3.5, -8, 36, 3, 5, GUNMETAL);   // the tie bar behind
-    { const w = new THREE.Group(); w.position.set(25, 9, 9); Y.add(w); torus(w, 0, 0, 0, 13, 'x', BRASS); cylA(w, 0, 0, 0, 3.5, 4, 'x', DARK); box(w, 0, 0, 0, 1.4, 11, 1.4, BRASS); box(w, 0, 0, 0, 1.4, 1.4, 11, BRASS); cylA(w, 2.5, 5.5, 0, 2.4, 5, 'x', LEATHER); cylA(Y, 21.5, 9, 9, 3, 5, 'x', GUNMETAL); }   // the elevating wheel
-    this.head = new THREE.Group(); this.head.position.y = 22; this.yawG.add(this.head);
-    const H = this.head;
-    cylA(H, 0, 0, 0, 7, 31, 'x', DARK);   // the trunnion pin, through the gun's middle
-    box(H, 0, 0, -10, 15, 17, 38, GUNMETAL, 0, 7); box(H, 0, 9, -10, 12.5, 2.4, 34, 0x6b707c, 0, 7); box(H, 0, 10.6, -22, 6, 1.4, 5, BRASS);   // the receiver, its top cover and the catch
-    for (const [y, z] of [[5, -24], [-5, -24], [5, 4], [-5, 4]]) for (const x of [-7.7, 7.7]) box(H, x, y, z, 1, 2, 2, BRASS, 0, 2);   // rivets
-    box(H, 0, 1, 12, 20, 9, 9, DARK, 0, 7); box(H, -10.4, 1, 12, 1, 5, 6, 0x0c0c0e);   // the feed block, and the slot the belt goes in at
-    box(H, 9, -6, 6, 5, 7, 9, 0x3b3e47, 0, 7);   // the chute the empties drop from
-    for (const y of [-6.5, 6.5]) box(H, 0, y, -31, 17, 2.2, 7, DARK, 0, 7); for (const x of [-6, 6]) { cylA(H, x, 0, -33.5, 4.2, 12, 'y', LEATHER); for (const y of [-6.5, 6.5]) cylA(H, x, y, -33.5, 5, 1.6, 'y', BRASS); }   // the spade grips
-    box(H, 0, 0, -31.5, 5, 5, 2.5, BRASS, 0, 7);   // the thumb trigger between them
-    // the ammunition box hangs off the left cheek's side of the gun, and the belt climbs out of it into the feed
-    box(H, -22, -9, 10, 15, 17, 26, 0x56704a, 0, 7); box(H, -22, 0.4, 10, 16, 2, 27, 0x47603c, 0, 7); box(H, -29.8, -6, 10, 0.8, 4, 6, BRASS); box(H, -22, -9, 23.2, 9, 5, 0.6, 0x47603c);
-    for (let i = 0; i < 7; i++) { const t = i / 6, bx = -19 + t * 8.5, by = 2 + Math.sin(t * Math.PI) * 5.5 - t * 0.6; const r = cylA(H, bx, by, 12, 2.2, 7, 'z', BRASS); r.rotation.z = 0; box(H, bx, by, 15.8, 1.6, 1.6, 1.6, COPPER, 0, 3).rotation.x = Math.PI / 2; }
-    // the sight: a hooded lens on the top cover (the light the turret looks with), and a stub of aerial
-    cylA(H, 0, 14.5, -6, 9, 10, 'z', DARK); torus(H, 0, 14.5, -0.6, 9, 'z', BRASS); box(H, 0, 10.6, -6, 6, 2, 8, 0x3b3e47);
-    this.eyeM = box(H, 0, 14.5, -0.4, 6.4, 6.4, 3, 0x6ec8ff, 1.2, 2);
-    cylA(H, 5.4, 17, -20, 0.8, 14, 'y', DARK); box(H, 5.4, 24.5, -20, 2, 2, 2, 0xff5a3a, 1.4, 2);
-    this.gunG = new THREE.Group(); this.gunG.position.set(0, 0, 0); this.head.add(this.gunG);
+    // (NOTES 499) an oak cask on three legs with one eye under a red tin hat (gear_models.js sentry): it was a grey machine gun out of some other game
+    const M = sentryModel(); this.group = M.group; this.pos = this.group.position; this.yawG = M.yawG; this.head = M.head; this.eyeM = M.eye; this.gunG = M.gunG; this.own = M.own; this.spin = M.spin; this.crank = M.crank; this.spinV = 0;
     this.setGun(null);
     this.place(pos);
-    game.scene.add(this.group); mkTag(this.group, 'turret', [(game.player && game.player.turretType) || null]); this.group.userData.mkNoCh = true;   // (NOTES 339) partners draw it too
+    game.scene.add(this.group); mkTag(this.group, 'sentry', []);   // (NOTES 339) partners draw it too, its yoke turning with yours (NOTES 499: they saw the Engineer's shoulder turret standing there)
     game.interactables.push(this);
   }
   get W() { return this.bound ? DATA.weapons[this.bound.def] : SENTRY; }
   setGun(b) {
     this.bound = b; this.shots = 0;
-    while (this.gunG.children.length) this.gunG.remove(this.gunG.children[0]);
+    for (const c of this.gunG.children.slice()) if (c !== this.own) this.gunG.remove(c); this.own.visible = !b;
     if (b) {
       try { const g = ViewModel.displayModel(this.game, b.def, Math.min(4, b.tier || 0)); const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()); g.position.sub(c); const s = 1.5; const h = new THREE.Group(); h.add(g); h.scale.setScalar(s); h.rotation.y = Math.PI; this.gunG.add(h); this.len = (bb.max.z - bb.min.z) * s * 0.5; }
       catch (e) { this.len = 30; }
-    } else {   // its own gun: the barrel in a water jacket, which is the part that kicks back
-      const g = this.gunG;
-      cylA(g, 0, 0, 38, 14.5, 44, 'z', 0x4a4e58); for (const z of [17, 59]) { cylA(g, 0, 0, z, 16, 3, 'z', BRASS); } for (const z of [27, 38, 49]) torus(g, 0, 0, z, 15.4, 'z', GUNMETAL);   // the jacket, its end caps and bands
-      cylA(g, 0, 8, 24, 4, 3, 'y', BRASS); cylA(g, 0, -7.6, 54, 3, 3, 'y', BRASS);   // the filler cap on top, the steam port underneath
-      cylA(g, 0, 0, 65, 6, 10, 'z', DARK); cylA(g, 0, 0, 71.5, 10, 4, 'z', GUNMETAL); cylA(g, 0, 0, 73.8, 5, 0.8, 'z', 0x0c0c0e);   // the muzzle and its recoil booster
-      box(g, 0, 9.5, 57, 1.4, 5, 1.4, DARK); box(g, 0, 12, 57, 2.4, 1, 2.4, BRASS);   // the foresight
-      this.len = 68;
-    }
+    } else this.len = 58;   // its own: five barrels that turn
   }
   place(p) { this.group.position.copy(p); this.target = null; this.game.fx.ring(p, 120, [0.43, 0.78, 1], 0.4); }
   isUsable() { return !this.builtinOnly && this.game.player.cls.id === 'engineer'; }
@@ -91,11 +47,11 @@ export class Turret {
     if (P.gunCount() < 2) return `${cur}\nPick up a second gun and you can bind one to the turret.`;
     return `[F] Bind ${held.name} to the turret\n${cur} ${this.bound ? `You get the ${this.W.name} back.` : 'It is the turret\'s from then on.'}`;
   }
-  muzzle() { const v = new THREE.Vector3(0, 0, this.len + 6); return this.head.localToWorld(v); }
+  muzzle() { const v = new THREE.Vector3(0, this.bound ? 0 : -4.2, this.len + 6); return this.head.localToWorld(v); }
   update(dt) {
     const G = this.game, P = G.player, W = this.W;
     this.age += dt; this.cd -= dt; this.scan -= dt; this.kick = Math.max(0, this.kick - dt * 8);
-    this.gunG.position.z = -this.kick * 5;
+    this.gunG.position.z = -this.kick * 4; this.spinV = Math.max(this.target ? 5 : 0, this.spinV - dt * 26); this.spin.rotation.z += this.spinV * dt; this.crank.rotation.x += this.spinV * 0.4 * dt; this.head.rotation.z = this.kick * 0.03 * Math.sin(this.age * 60);
     const eye = new THREE.Vector3(this.pos.x, this.pos.y + 106 * this.group.scale.y, this.pos.z), range = Math.min(W.range || 2200, 2600) * (1 + P.stat('TurretRange')) * (this.rangeK || 1);
     if (this.scan <= 0 || (this.target && (this.target.dead || this.target.burrowed))) {
       this.scan = 0.25; let best = null, bd = range;
@@ -124,7 +80,7 @@ export class Turret {
     // Shock Fence: anything that gets close is zapped and slowed
     const shock = P.stat('TurretShock');
     if (shock > 0) { this.shock -= dt; if (this.shock <= 0) { this.shock = 1; for (const E of G.enemies) if (!E.dead && !E.burrowed && E.pos.distanceTo(this.pos) < 380) { E.applySlow(E.isBoss ? 0.25 : 0.5, 1.3); P.dealDamage(E, P.power() * 0.25 * shock, E.pos, null, false, 0, true, 0, 0, 0, 0, [0.5, 0.8, 1]); G.fx.arc(eye, E.pos, [0.5, 0.8, 1]); } } }
-    this.eyeM.material = mat(T ? 0xff5a3a : 0x6ec8ff, 1.2);
+    this.eyeM.material = lampMat(T ? 0xff5a3a : 0x6ec8ff, 1.3);
   }
   fire(T, aim, W, P) {
     const G = this.game, cont = W.mode === 'Beam' || W.mode === 'Flame';
@@ -136,7 +92,7 @@ export class Turret {
     const round = Math.max(1, G.round);
     let dmg = this.dmgOverride ? this.dmgOverride : ((this.bound ? W.dmg * (1 + 0.2 * tier) * (cont ? W.rate / 8 : 1) : Math.max(SENTRY.dmg * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12)) * (1 + P.stat('TurretDamage')));   // a Sentry (the Gunner's spell) hits by spell power
     const from = this.muzzle(), col = hexRGB(W.color || 0x9CCBFF);
-    this.kick = 1;
+    this.kick = 1; this.spinV = 24;
     if (from.distanceTo(P.pos) < 3200) gunSound(G.audio, this.bound ? W.name : 'Back-Alley', 0.3, false);
     G.fx.flash(from, [1, 0.85, 0.5], 60, 0.06, false);
     const pellets = Math.max(1, W.pellets || 1), spread = (W.spread || 1) * 0.012;
@@ -196,67 +152,18 @@ export function turretStats(P) {
 const cylA = (parent, x, y, z, d, len, axis, col, glow = 0, geo = 1) => { const m = box(parent, x, y, z, d, len, d, col, glow, geo); if (axis === 'z') m.rotation.x = Math.PI / 2; else if (axis === 'x') m.rotation.z = Math.PI / 2; return m; };
 const torus = (parent, x, y, z, d, axis, col, glow = 0) => { const m = box(parent, x, y, z, d, d, d, col, glow, 8); if (axis === 'y') m.rotation.x = Math.PI / 2; else if (axis === 'x') m.rotation.y = Math.PI / 2; return m; };
 const GUNMETAL = 0x5a5f6b, DARK = 0x2c2e35, BRASS = 0xc89e42, LEATHER = 0x5a3a24, COPPER = 0xc87a3a;
-export function turretBody() {
-  const group = new THREE.Group(), arm = new THREE.Group(); group.add(arm);
-  // the mount: a riveted plate strapped to the shoulder, a pedestal and a brass swivel ring
-  box(arm, 0, -6.4, 0.4, 12.5, 2.2, 11.5, GUNMETAL, 0, 7); box(arm, 0, -5.2, 0.4, 10.4, 0.5, 9.4, 0x6b707c, 0, 7);
-  for (const x of [-4.4, 4.4]) { box(arm, x, -8.6, 0.4, 1.6, 4.4, 10.6, LEATHER); box(arm, x, -6.6, -5.3, 2.2, 1.6, 0.5, BRASS); }
-  for (const [x, z] of [[-5, -4], [5, -4], [-5, 4.8], [5, 4.8]]) box(arm, x, -5, z, 0.8, 0.8, 0.8, BRASS, 0, 2);
-  cylA(arm, 0, -3.6, 0, 5.6, 3, 'y', 0x6b707c); torus(arm, 0, -2.1, 0, 7.2, 'y', BRASS);
-  const yawG = new THREE.Group(); arm.add(yawG);
-  // the yoke: a turntable and two arms that hold the head on its trunnions
-  cylA(yawG, 0, -1.2, 0, 7, 1.2, 'y', GUNMETAL);
-  for (const x of [-4.5, 4.5]) { box(yawG, x, 1.4, 0.4, 1.3, 6, 4.6, GUNMETAL); cylA(yawG, x * 1.13, 2.5, 0, 2.6, 0.9, 'x', BRASS); }
-  const head = new THREE.Group(); head.position.y = 2.5; yawG.add(head);
-  // the head: an armoured box with a bevelled top, a lit sensor in a hood, a stub of aerial
-  box(head, 0, 0, 0.6, 7.2, 4.8, 9, GUNMETAL); box(head, 0, 2.7, 0.9, 6, 0.7, 7.6, 0x6b707c); box(head, 0, -2.6, 0.6, 6.4, 0.5, 8, DARK);
-  box(head, 0, 0.2, 5.1, 7.8, 5.4, 1.2, 0x3b3e47); for (const y of [-1.2, 0.4, 2]) box(head, 0, y, 5.8, 5.6, 0.5, 0.3, DARK);   // the back plate, louvred
-  const stripe = []; for (const x of [-3.7, 3.7]) { box(head, x, 0, 0.6, 0.3, 3.6, 7.4, 0x3b3e47); stripe.push(box(head, x * 1.03, 0.9, 0.6, 0.2, 0.7, 6.8, 0x6ec8ff, 0.5)); }
-  cylA(head, 0, 1.4, -4.1, 2.8, 1.2, 'z', DARK); const eye = box(head, 0, 1.4, -4.6, 1.7, 1.7, 1.7, 0x6ec8ff, 1.2, 2);
-  cylA(head, -2.6, 4.6, 3.4, 0.3, 3.8, 'y', DARK); box(head, -2.6, 6.6, 3.4, 0.7, 0.7, 0.7, 0xff5a3a, 1.4, 2);
-  const barrel = new THREE.Group(); barrel.rotation.y = Math.PI; barrel.position.z = -4.4; head.add(barrel);
-  return { group, arm, yawG, head, barrel, eye, stripe };
-}
-// what sticks out of the head, by type, built along +z from the face of the head
-export function dressTurret(barrel, T, stripe) {
-  while (barrel.children.length) barrel.remove(barrel.children[0]);
-  const B = barrel, c = T.col;
-  if (stripe) for (const m of stripe) m.material = mat(c, 0.5);
-  if (T.id === 'sentry') {
-    cylA(B, 0, 0, 2.4, 3, 4.4, 'z', GUNMETAL); for (const z of [1, 2.4, 3.8]) torus(B, 0, 0, z, 3.2, 'z', DARK);   // the cooling shroud
-    cylA(B, 0, 0, 7.4, 1.3, 9, 'z', DARK); box(B, 0, 0, 11.6, 2.4, 1.3, 1.8, GUNMETAL); for (const x of [-0.8, 0.8]) box(B, x, 0, 11.6, 0.3, 1.5, 0.9, DARK);   // barrel and its brake
-    torus(B, 0, 0, 10.2, 1.9, 'z', c, 1.2);
-    box(B, 3.8, -1, -0.6, 1.8, 2.6, 3.4, 0x4a4a2a); for (let i = 0; i < 4; i++) box(B, 2.6 - i * 0.5, -2.4 - i * 0.6, -0.6, 0.7, 0.5, 1.2, BRASS);   // the ammunition box and its belt
-  } else if (T.id === 'scatter') {
-    for (const x of [-1.15, 1.15]) { cylA(B, x, 0, 4.6, 1.8, 8.2, 'z', DARK); cylA(B, x, 0, 9.2, 2.5, 1.2, 'z', GUNMETAL, 0, 3).rotation.x = -Math.PI / 2; torus(B, x, 0, 8.6, 2.1, 'z', c, 0.9); }
-    for (const z of [1.6, 5.6]) box(B, 0, 0, z, 5, 2.4, 0.9, GUNMETAL); box(B, 0, 1.4, 3.6, 1.2, 0.6, 5, BRASS);
-    for (let i = 0; i < 3; i++) cylA(B, -2.9 + i * 0.6, -1.9, 1, 0.9, 2.2, 'y', 0xa8281e);   // a few shells in a side carrier
-  } else if (T.id === 'tesla') {
-    cylA(B, 0, 0, 1.6, 2.8, 3, 'z', 0xe6e0d0); for (const z of [0.8, 1.8, 2.8]) torus(B, 0, 0, z, 3.2, 'z', 0x8a8478);   // the insulator
-    cylA(B, 0, 0, 5.6, 1, 6, 'z', BRASS); for (let i = 0; i < 4; i++) torus(B, 0, 0, 4 + i * 1.1, 3.8 - i * 0.35, 'z', COPPER);   // the coil
-    box(B, 0, 0, 9.6, 2.8, 2.8, 2.8, c, 1.4, 2); torus(B, 0, 0, 9.6, 4, 'x', c, 0.9); torus(B, 0, 0, 9.6, 4, 'y', c, 0.6);   // the charged ball, in its rings
-  } else {
-    cylA(B, 0, 0, 4.4, 2.2, 7, 'z', DARK); for (const z of [2.6, 4.8]) torus(B, 0, 0, z, 2.6, 'z', BRASS);
-    cylA(B, 0, 0, 8.6, 2.8, 1.8, 'z', GUNMETAL, 0, 3).rotation.x = -Math.PI / 2;   // the flared nozzle
-    box(B, 0, -1.1, 9.6, 0.9, 0.9, 0.9, c, 2, 2);   // the pilot light
-    cylA(B, 0, -3, 1.4, 3, 5.2, 'z', 0xa8281e); for (const z of [-0.6, 3.4]) cylA(B, 0, -3, z, 3.1, 0.4, 'z', BRASS); box(B, 0, -1.6, 4.6, 0.6, 1.8, 0.6, BRASS);   // the fuel tank and its feed
-  }
-}
+export const turretBody = turretOf;   // (NOTES 499) gear_models.js: a copper pot with one eye under a tin hat, six barrels that turn, a dial at the back
+export function dressTurret(barrel, T, stripe) { turretBarrel(barrel, T.id, T.col); if (stripe) for (const m of stripe) m.material = lampMat(T.col, 0.6); }
 // the turret as the workbench shows it: the whole thing at rest, its head tipped up a touch
-MK.turret = (t) => turretModel(t);   // (NOTES 339) how a partner draws a turret (and a shoulder turret)
-export function turretModel(typeId) { const b = turretBody(); dressTurret(b.barrel, turretType(typeId), b.stripe); b.head.rotation.x = 0.12; b.yawG.rotation.y = 0.5; return b.group; }
+MK.sentry = () => sentryModel().group; MK.turret = (t) => turretModel(t);   // (NOTES 339) how a partner draws a turret (and a shoulder turret)
+export function turretModel(typeId) { const b = turretWorn(turretBody()); dressTurret(b.barrel, turretType(typeId), b.stripe); b.head.rotation.x = 0.12; b.yawG.rotation.y = 0.5; return b.group; }
 
 export class ShoulderTurret {
   constructor(game) {
     this.game = game; this.t = 0; this.out = 0; this.cd = 0; this.scan = 0; this.target = null; this.kick = 0; this.typeId = '';
     this.group = new THREE.Group(); this.group.visible = false; this.host = game.vm ? game.vm.scene : game.scene; this.host.add(this.group); if (game._shoulderT && game._shoulderT !== this) game._shoulderT.destroy(); game._shoulderT = this;   // one at a time: a new player's replaces the last one's   // (NOTES 318) drawn with the gun in hand, over the world: it never lags the camera, clips into walls or fades in fog
     const b = turretBody(); this.group.add(b.group); this.arm = b.arm; this.yawG = b.yawG; this.head = b.head; this.barrel = b.barrel; this.eyeM = b.eye; this.stripe = b.stripe;
-    // (NOTES 318) seen from your own eyes the shoulder plate and its straps hung in the air as loose blocks: they are hidden, and a
-    // strut runs from the swivel down and out of the corner of the screen to the shoulder
-    for (const m of b.arm.children) if (m !== b.yawG && m.position.y < -4.5) m.visible = false;
-    // (NOTES 340) a boom from the swivel out past the right edge of the screen, back toward your shoulder: hung down out of the
-    // corner the strut read as a pole in the air
-    { const s = box(b.arm, -16, -5.6, 5, 30, 2.6, 3, GUNMETAL, 0, 7); s.rotation.y = 0.35; s.rotation.z = 0.12;   /* (NOTES 346) out to the left: it rides the left shoulder now */ box(b.arm, 0.6, -4.6, 0.4, 4.2, 2.2, 4.2, 0x6b707c, 0, 7); cylA(b.arm, -3.2, -5.4, 1.2, 3.2, 3.6, 'z', BRASS); }
+    b.plate.visible = false; this.needle = b.needle; this.spinV = 0; this.heat = 0;   // (NOTES 318) from your own eyes the plate on your shoulder would hang in the air: there is a strut out of the corner of the screen instead
   }
   dress(T) { if (this.typeId === T.id) return; this.typeId = T.id; dressTurret(this.barrel, T, this.stripe); }
   deploy(P) { const S = turretStats(P); this.t = S.time; this.cd = 0.3; this.dress(S.T); }
@@ -270,8 +177,9 @@ export class ShoulderTurret {
     const cam = G.camera, q = cam.quaternion, r = new THREE.Vector3(1, 0, 0).applyQuaternion(q), u = new THREE.Vector3(0, 1, 0).applyQuaternion(q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
     const W0 = cam.position.clone().addScaledVector(r, -24).addScaledVector(u, -27 + 22 * this.out).addScaledVector(f, 42);   // where it sits, in the world
     if (this.host === G.scene) { this.group.position.copy(W0); this.group.quaternion.copy(q); } else { this.group.position.set(-24, -27 + 22 * this.out, -42);   /* (NOTES 346) left of the crosshair, low: on the right a big gun hid it */ this.group.quaternion.identity(); }
-    this.arm.scale.setScalar(Math.max(0.01, this.out * 0.46)); this.group.updateMatrixWorld(true);
-    this.barrel.position.z = this.kick * 1.6;
+    this.arm.scale.setScalar(Math.max(0.01, this.out * 0.6)); this.group.updateMatrixWorld(true);
+    this.barrel.position.z = -4.4 + this.kick * 0.9; this.spinV = Math.max(this.target ? 5 : 0, this.spinV - dt * 26); if (this.barrel.userData.spin) this.barrel.userData.spin.rotation.z += this.spinV * dt;
+    this.heat = Math.max(0, Math.min(1, this.heat - dt * 0.3)); this.needle.rotation.z = 2.1 - 4.2 * Math.min(1, this.heat) + (this.heat > 0.05 ? 0.06 * Math.sin(G.time * 31) : 0);
     if (this.t <= 0) return;
     const S = turretStats(P), T = S.T; this.dress(T);
     this.cd -= dt; this.scan -= dt;
@@ -285,10 +193,10 @@ export class ShoulderTurret {
     // turn the head toward it (in the camera's frame)
     if (E) { const aim = E.pos.clone(); aim.y += (E.hitH || 100) * 0.15; const loc = aim.clone().sub(W0).applyQuaternion(q.clone().invert()); this.yawG.rotation.y += (Math.atan2(-loc.x, -loc.z) - this.yawG.rotation.y) * Math.min(1, dt * 14); this.head.rotation.x += (Math.atan2(loc.y, Math.hypot(loc.x, loc.z)) - this.head.rotation.x) * Math.min(1, dt * 14); if (this.cd <= 0) this.fire(E, aim, S, P); }
     else { this.yawG.rotation.y *= 1 - Math.min(1, dt * 4); this.head.rotation.x *= 1 - Math.min(1, dt * 4); }
-    this.eyeM.material = mat(E ? 0xff5a3a : 0x6ec8ff, 1.2);
+    this.eyeM.material = lampMat(E ? 0xff5a3a : 0x6ec8ff, 1.3);
   }
   fire(E, aim, S, P) {
-    const G = this.game, T = S.T, rate = T.rate * S.rate; this.cd = 1 / rate; this.kick = 1;
+    const G = this.game, T = S.T, rate = T.rate * S.rate; this.cd = 1 / rate; this.kick = 1; this.spinV = 26; this.heat += 0.16;
     const round = Math.max(1, G.round), base = 1.5 * Math.max(26 * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12) * S.dmg * T.dmg;   // (NOTES 316, 317) 1.5 (was 2, and evolving to 4x): it also takes your damage bonuses
     const from = this.muzzle(), col = hexRGB(T.col);
     if (!T.flame || Math.random() < 0.3) gunSound(G.audio, T.snd, T.flame ? 0.18 : 0.28, false);
@@ -324,7 +232,7 @@ export class ShoulderTurret {
   destroy() { this.host.remove(this.group); }
 }
 
-if (typeof window !== 'undefined') { window.__turretModel = turretModel; window.__Turret = Turret; }
+if (typeof window !== 'undefined') { window.__turretModel = turretModel; window.__Turret = Turret; window.__Mortar = () => MortarSentry; }
 
 // ---- the Mortar Sentry (NOTES 424, the user: "the mortar sentry model needs to be updated... it looks very poor"; it was four plain
 // cylinders). The Sentry Gun's heavy brother, of the same iron, brass and leather: a fat bronze bombard hung by its trunnions between two

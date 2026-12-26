@@ -80,7 +80,8 @@ const CAST_GLSL = 'uniform vec3 uCastP; uniform vec3 uCastC; vec3 castLight(vec3
 const LUMP_GEO = new THREE.IcosahedronGeometry(1, 1), PORE_GEO = new THREE.IcosahedronGeometry(1, 0), STALK_GEO = new THREE.CylinderGeometry(1, 1.2, 1, 6), CAP_GEO = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), GILL_GEO = new THREE.CircleGeometry(1, 8);
 // Infection (NOTES 108): one set of uniforms shared by every gun and glove material. uInf grows with the level: first
 // thin glowing veins, then round colonies of mould that spread and fruit into tiny caps, in the strain's colours.
-const INF = { uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 }, uLegT: { value: 0 } };   // uLegT: the legendary finish's clock (NOTES 283)
+const HOTV = new THREE.Vector3(), HOTG = new THREE.Vector3();
+const INF = { uHot: { value: new THREE.Vector4(0, 0, 0, 0) }, uHotC: { value: new THREE.Vector4(1, 0.42, 0.1, 14) }, uInf: { value: 0 }, uInfGlow: { value: new THREE.Color(0.77, 1, 0.35) }, uInfCap: { value: new THREE.Color(0.64, 0.26, 0.16) }, uInfFlesh: { value: new THREE.Color(0.89, 0.85, 0.75) }, uInfT: { value: 0 }, uLegT: { value: 0 } };   // uLegT: the legendary finish's clock (NOTES 283)
 function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a gun on show (menus): its own block of cells, and its corners already in the gun's frame
   return new THREE.ShaderMaterial({
     defines: disp ? { DISPLAY: 1 } : {},
@@ -100,7 +101,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       uniform vec3 uLxEye; uniform vec3 uLxEyeDir; uniform vec4 uArt;
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform float uMetal; uniform float uGrain;
-      uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT; uniform float uLegT;
+      uniform vec4 uHot; uniform vec4 uHotC; uniform float uInf; uniform vec3 uInfGlow; uniform vec3 uInfCap; uniform vec3 uInfFlesh; uniform float uInfT; uniform float uLegT;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
       float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -200,6 +201,11 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         if (uGlow < 0.01) c += base * uLxEye * (smoothstep(-0.15, 0.2, dot(n, uLxEyeDir)) * 0.75 + 0.25);   // the lamps near the shooter light the gun too (NOTES 199)
         #ifndef DISPLAY
           if (uGlow < 0.01) c += castLight(n, vW, base) * (0.4 + 0.6 * occ);
+        #endif
+        #ifndef DISPLAY
+          if (uHot.w > 0.01 && uGlow < 0.01 && uGrain > -0.5) {   // (NOTES 499) the metal glows from the muzzle back: how hot (w), how far along (uHotC.w)
+            float hh = uHot.w * (1.0 - smoothstep(0.5, uHotC.w, distance(vW, uHot.xyz) + (svn(vL * 0.8) - 0.5) * 3.4)) * smoothstep(0.02, 0.2, uMetal + (uGrain > 0.5 ? -0.12 : 0.0));
+            vec3 hc = mix(uHotC.rgb * uHotC.rgb * 0.62, uHotC.rgb, smoothstep(0.22, 0.42, hh)); hc = mix(hc, mix(uHotC.rgb, vec3(1.0, 0.95, 0.8), 0.6), smoothstep(0.62, 0.86, hh)); c = mix(c, hc * (0.8 + 0.3 * b1), smoothstep(0.06, 0.34, hh) * 0.94); }
         #endif
         c += uColor * uGlow + infLight + skinLit;
         gl_FragColor = vec4(c, 1.0);
@@ -1021,6 +1027,7 @@ export class ViewModel {
   // Wild Magic (NOTES 154): the gun goes down, both hands come up and take turns throwing bolts for six seconds
   wildOn(hx) { this.castFresh(); this.wild = { t: 0, push: [0, 0], n: [0, 0], sent: [0, 0], col: [new THREE.Color(hx || 0xff7ad8), new THREE.Color(hx || 0xff7ad8)], S: [gst(26), gst(26)] }; this.cK = this.cM = null; }
   wildPush(s, rgb) { if (!this.wild) return; const i = s > 0 ? 1 : 0; this.wild.push[i] = 0.15; this.wild.n[i]++; this.wild.col[i].setRGB(rgb[0], rgb[1], rgb[2]); }
+  wildHold(rgb) { const W = this.wild; if (!W) return; W.hold = 1; for (const c of W.col) c.setRGB(rgb[0], rgb[1], rgb[2]); }   // (NOTES 499) Prism Beams: both hands held out wide, so that the rays between them can be seen
   wildEnd() { if (this.wild) this.wild.out = 0; }
   tickWild(dt) {
     const W = this.wild; if (!W) return false; const sm = sstep, A = this.cArms;
@@ -1030,7 +1037,7 @@ export class ViewModel {
     this.wildDown = up; this.cDip = 0;
     for (let i = 0; i < 2; i++) { const a = A[i], S = W.S[i]; W.push[i] = Math.max(0, W.push[i] - dt);   // each hand: gathered in a claw by the shoulder, thrown out open, drawn back
       const th = glide(S, 0, W.push[i] > 0 ? 1 : 0, W.push[i] > 0 ? 46 : 20, W.push[i] > 0 ? 0.8 : 0.9, dt), alt = W.n[i] % 2 ? 1 : -1, sway = Math.sin(W.t * 4.6 + i * 2.4), low = 1 - up, e = Math.max(0, Math.min(1.15, th));
-      const l = (u, v) => u + (v - u) * e, P = new THREE.Vector3(l(-6.6, -4.4) + sway * 0.25, l(-4.6, -1.2 + 0.7 * alt) + 0.35 * Math.cos(W.t * 3.8 + i) - 13 * low, l(-15.5, -22.5)), f = new THREE.Vector3(l(0.32, 0.14), l(0.72, 0.98), l(-0.6, 0.1)), n = new THREE.Vector3(l(0.5, 0.06), l(0.25, 0.08), l(0.55, -1)), sh = SHAPE.claw.map((v, k) => glide(S, 1 + k, v + (SHAPE.open[k] - v) * Math.min(1, e * 1.2), 44, 0.75, dt));
+      const l = (u, v) => u + (v - u) * e, P = W.hold ? new THREE.Vector3(-9.6 + sway * 0.18 + (Math.random() - 0.5) * 0.12, -5.8 + 0.3 * Math.cos(W.t * 3.8 + i) - 13 * low, -20.5) : new THREE.Vector3(l(-6.6, -4.4) + sway * 0.25, l(-4.6, -1.2 + 0.7 * alt) + 0.35 * Math.cos(W.t * 3.8 + i) - 13 * low, l(-15.5, -22.5)), f = W.hold ? new THREE.Vector3(-0.42, 0.9, 0.05) : new THREE.Vector3(l(0.32, 0.14), l(0.72, 0.98), l(-0.6, 0.1)), n = W.hold ? new THREE.Vector3(0.42, 0.12, -0.9) : new THREE.Vector3(l(0.5, 0.06), l(0.25, 0.08), l(0.55, -1)), sh = SHAPE.claw.map((v, k) => glide(S, 1 + k, v + (SHAPE.open[k] - v) * (W.hold ? 0.62 : Math.min(1, e * 1.2)), 44, 0.75, dt));
       a.root.visible = up > 0.01; a.set(P, f, n, sh, castElbow(P)); const root = i ? this.cMirror : this.scene; root.updateMatrixWorld(true); const at = a.palm.getWorldPosition(new THREE.Vector3()), N = n.normalize().clone(); if (i) N.x *= -1; at.addScaledVector(N, 1.1);
       const X = this.cfx[i]; if (!W.on) X.begin(W.col[i], {}); const u3 = X.core.material.uniforms.uC.value; u3.lerp(W.col[i], Math.min(1, dt * 14)); for (const q of [X.rune, X.pts, X.shock]) q.material.uniforms.uC.value.copy(u3);
       if (e > 0.72 && W.sent[i] !== W.n[i]) { W.sent[i] = W.n[i]; X.loose = -1; X.release(at, { shock: 6, dur: 0.2, vz: 24 }); } else if (X.loose > 0.16) { X.loose = -1; X.t = 0; }
@@ -1503,6 +1510,7 @@ export class ViewModel {
   fire(kick, continuous, T = null) {
     const K = Math.min(3, Math.max(0.05, kick)) * (T ? T.k : 1);   // (NOTES 411) the gun jumps more, the aim less
     if (T && T.heat) { this.heat = Math.min(1.25, (this.heat || 0) + T.heat); this.coolT = 0; }
+    if ((this.hotA || 0) > 0.5 && !this.hotCool && !continuous && this.eject) this.ejectShell();   // (NOTES 499) Unload: brass pours out of it
     const ads = 1 - this.aimA * 0.82;   // aiming steadies the gun: the sights stay close to the target
     const f = this.feel;
     this.shots++;
@@ -1548,8 +1556,15 @@ export class ViewModel {
     this.fireExtras(continuous);
   }
   // (NOTES 411) after the shooting: a hot barrel smokes for a moment, more the longer you held it. Not while aiming.
+  // (NOTES 499) the glow on the barrel: full while Unload lasts (blue for Steady Hands), a little of it when a gun has been held down for long
+  glowing(dt) {
+    const P = this.game.player, S = P && P.spells, on = S && S.on && S.on('unload') && P.cls.id === 'gunner', v = on ? P.vari('1') : '', to = on ? (v === 'bstorm' ? 1 : 0.88) : Math.min(0.42, Math.max(0, (this.heat || 0) - 0.72) * 0.9); this.hotA = (this.hotA || 0) + (to - (this.hotA || 0)) * Math.min(1, dt * (on ? 5 : 2.4));
+    const U = INF.uHot.value; if (on) this.hotCool = v === 'steady'; if (this.hotA < 0.02 || !this.muzzle || this.weaponDef < 0) { U.w = 0; if (this.hotA < 0.02) this.hotCool = false; return; }
+    const m = this.muzzle.getWorldPosition(HOTV), g = this.gun.getWorldPosition(HOTG); U.set(m.x, m.y, m.z, this.hotA * (0.94 + 0.06 * Math.sin(this.time * 23))); INF.uHotC.value.set(...(this.hotCool ? [0.36, 0.78, 1] : [1, 0.42, 0.1]), Math.max(on ? 9.5 : 6, m.distanceTo(g) * (on ? 0.8 : 0.5)));
+    if (on && !this.scoped && Math.random() < dt * 26) { const F = this.game.fx, p = this.toWorld(this.muzzle, 74); F.recIn = (F.recIn || 0) + 1; F.add({ mode: 'streak', pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 40, 50 + Math.random() * 70, (Math.random() - 0.5) * 40).add(P.vel), gravity: -60, drag: 0.8, life: 0.3 + Math.random() * 0.3, size0: 1.6, size1: 0.6, stretch: 3, c0: this.hotCool ? [0.8, 0.95, 1, 1] : [1, 0.85, 0.45, 1], c1: this.hotCool ? [0.3, 0.6, 1, 0] : [1, 0.3, 0.05, 0], tex: 'FX_Spark', kind: 'add', glow: 1.6 }); F.recIn--; }
+  }
   aftermath(dt) {
-    const h = this.heat || 0; if (h <= 0) return; this.coolT = (this.coolT || 0) + dt; this.heat = Math.max(0, h - dt * (this.coolT > 0.25 ? 0.55 : 0.1));
+    this.glowing(dt); const h = this.heat || 0; if (h <= 0) return; this.coolT = (this.coolT || 0) + dt; this.heat = Math.max(0, h - dt * (this.coolT > 0.25 ? 0.55 : 0.1));
     if (h < 0.28 || this.coolT < 0.1 || !this.muzzle || this.aimA > 0.3 || this.scoped) return; this.smkT = (this.smkT || 0) - dt; if (this.smkT > 0) return; this.smkT = 0.05;
     const G0 = this.game, p = this.toWorld(this.muzzle, 78), q = Math.min(1, h); G0.fx.puff(p, [0.8, 0.78, 0.75], 5 + 7 * q, 0.42 + 0.3 * q, new THREE.Vector3((Math.random() - 0.5) * 16, 46 + 26 * q, (Math.random() - 0.5) * 16).add(G0.player.vel));
   }
