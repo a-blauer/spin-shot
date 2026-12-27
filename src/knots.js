@@ -4,25 +4,15 @@
 // and what it held gives way. It cannot be hurt before, and nothing opens the way but that.
 import * as THREE from 'three';
 import { shape } from './propkit.js';
+import * as KN from './props_knot.js';
+const { HUB } = KN;
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const rnd = (a, b) => a + Math.random() * (b - a), wv = (n) => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
-const N = 6, HUB = 74, BARK = [[0.42, 0.29, 0.22], [0.31, 0.21, 0.2], [0.6, 0.4, 0.27]], SAP = [[1, 0.62, 0.16], [0.95, 0.42, 0.08], [1, 0.8, 0.4]];
+const N = 6, BARK = [[0.42, 0.29, 0.22], [0.31, 0.21, 0.2], [0.6, 0.4, 0.27]], SAP = [[1, 0.62, 0.16], [0.95, 0.42, 0.08], [1, 0.8, 0.4]];
 
-// ---- how it is made (x, y across, z out from what it sits on)
-const feet = () => ['knfeet', shape((G) => { const C = [0x6a4630, 0x54372a, 0x835c40];
-  for (let k = 0; k < 8; k++) { const a0 = k / 8 * TAU + 0.2, tw = k % 2 ? 1 : -1, L = 150 + 70 * wv(k * 3), P = []; for (let i = 0; i <= 6; i++) { const t = i / 6, a = a0 + tw * 0.55 * t * t, r = 44 + L * t; P.push([Math.cos(a) * r, Math.sin(a) * r, 44 * (1 - t) ** 1.6 - 8 + 9 * Math.sin(t * 9 + k)]); } G.tube(P, (t) => (30 - 23 * t) * (0.9 + 0.2 * wv(k)), (t, a) => (Math.sin(a * 3 + t * 16 + k) > 0.5 ? C[1] : Math.sin(a * 5 - t * 11) > 0.72 ? C[2] : C[0]), { S: 8, M: 14 }); }
-  G.blob(0, 0, 14, 98, 98, 40, (x, y, z) => (Math.sin(Math.atan2(y, x) * 9 + z * 4) > 0.45 ? C[1] : C[0]), { nu: 22, nv: 8 }); })];
-// one scale: it turns about the foot of itself, which is at the origin; it leans in over the heart (toward -x) when shut
-const line = (v) => [-6 + 34 * Math.sin(Math.min(1, v * 1.25) * Math.PI) - 72 * Math.max(0, v - 0.45) ** 1.35 * 1.95, 196 * v ** 0.94], half = (v) => 0.58 * Math.sin(Math.min(1, 0.2 + v * 0.86) * Math.PI) ** 0.62;
-const scale = () => ['knscale', shape((G) => { const at = (u, v, o) => { const [x, z] = line(v), R = HUB + x + o, a = u * half(v) * (1 + 0.05 * Math.sin(v * 22)); return [Math.cos(a) * R - HUB, Math.sin(a) * R, z]; };
-  G.surf((u, v) => at(u, v, 9 * (1 - Math.abs(u) ** 3) + 7 * Math.exp(-((u * 7) ** 2)) + 3 * Math.cos(u * 9) * (1 - v)), -1, 1, 10, 0, 1, 12, (u, v) => (Math.abs(u) < 0.12 ? 0x9a6a48 : Math.abs(u) > 0.84 ? 0xa8623a : Math.sin(u * 14 + v * 5) > 0.35 ? 0x50343a : 0x5e3f3e));
-  G.surf((u, v) => at(-u, v, -3), -1, 1, 8, 0, 1, 10, (u, v) => (v < 0.3 ? 0xb06a34 : Math.abs(u) > 0.7 ? 0x8a5638 : 0xc98a50));
-  for (const [v, l] of [[0.3, 40], [0.52, 34], [0.73, 26]]) { const [x, z] = line(v), m = G.n; G.lathe([[0, l], [6, l * 0.4], [11, -4]], 0xe0c08a, 7); G.place(m, { x: x + 12, z, roll: 0, pitch: 62 - v * 20 }); } })];
-const heart = () => ['knheart', shape((G) => { const prof = (t) => 64 * Math.sin(Math.min(1, 0.09 + t * 0.95) * Math.PI) ** 0.7 * (1 - 0.34 * t ** 2.4); G.surf((u, v) => { const a = u * TAU, r = prof(v) * (1 + 0.075 * Math.cos(a * 7 + v * 2.2)); return [Math.cos(a) * r, Math.sin(a) * r, 26 + 150 * v]; }, 0, 1, 42, 0, 1, 14, (u, v) => { const k = Math.cos(u * TAU * 7 + v * 2.2); return k < -0.72 ? 0x9c3410 : v > 0.72 ? 0xffb84a : k > 0.4 ? 0xf08a20 : 0xdc6a14; }, true); })];
-
-// a root that runs off from it along the ground, away to whatever it belongs to (o.run: how far)
-const runner = (L) => ['knrun' + L, shape((G) => { const P = []; for (let i = 0; i <= 12; i++) { const t = i / 12; P.push([70 * Math.sin(t * 7.3) * t, 30 + L * t, 26 + 34 * Math.abs(Math.sin(t * 8.6)) * (1 - t * 0.6) - 96 * t ** 2.2]); } G.tube(P, (t) => 44 - 16 * t, (t, a) => (Math.sin(a * 3 + t * 40) > 0.5 ? 0x54372a : Math.sin(a * 5 - t * 23) > 0.72 ? 0x835c40 : 0x6a4630), { S: 9, M: 46 }); for (const e of [-1, 1]) { const Q = P.map(([x, y, z], i) => [x + e * (46 + 40 * Math.sin(i * 0.9 + e)), y * 0.8, z - 12]); G.tube(Q, (t) => 24 - 14 * t, 0x5e4034, { S: 7, M: 40 }); } })];
+// ---- how it is made: props_knot.js (NOTES 523)
+const feet = () => ['knfeet|1', shape((G) => KN.feet(G))], scale = (k) => ['knscale|' + k, shape((G) => KN.scale(G, k))], heart = () => ['knheart|1', shape((G) => KN.heart(G))], runner = (L) => ['knrun|' + L, shape((G) => KN.runner(G, L))];
 const LIFE = 9;   // how many ordinary creatures' health it is worth
 export class Knot {
   // o: { p: where its foot is (a world point), n: which way it points (up, if left out), s: how big, on: what it rides on (a group; p and n are
@@ -30,7 +20,7 @@ export class Knot {
   constructor(Ru, o) {
     this.R = Ru; this.o = o; this.at = o.at; this.s = o.s || 1.3; this.k = 0; this.t = Math.random() * 9; this.deadT = -1; this.gt = 0; this.n0 = 0;
     const G = (this.G = new THREE.Group()), n = o.n || V3(0, 1, 0); (o.on || Ru.root).add(G); G.position.copy(o.p); G.quaternion.setFromUnitVectors(V3(0, 1, 0), n.clone().normalize()); if (o.turn) G.rotateY(o.turn); G.scale.setScalar(this.s);
-    this.feet = Ru.piece(feet(), G); if (o.run) Ru.piece(runner(o.run), G); this.core = new THREE.Group(); G.add(this.core); this.heart = Ru.piece(heart(), this.core, 0, 0, 0, 0, 1, 0.35); this.leaf = Array.from({ length: N }, (_, i) => { const A = new THREE.Group(), B = new THREE.Group(); A.rotation.y = -(i + 0.5) / N * TAU; G.add(A); B.position.set(HUB, 20, 0); A.add(B); Ru.piece(scale(), B); return { B, i, w: rnd(0.9, 1.1) }; });
+    this.feet = Ru.piece(feet(), G); if (o.run) Ru.piece(runner(o.run), G); this.core = new THREE.Group(); G.add(this.core); this.heart = Ru.piece(heart(), this.core, 0, 0, 0, 0, 1, 0.35); this.leaf = Array.from({ length: N }, (_, i) => { const A = new THREE.Group(), B = new THREE.Group(); A.rotation.y = -i / N * TAU; G.add(A); B.position.set(HUB, 20, 0); A.add(B); Ru.piece(scale(i % 2), B); return { B, i, w: rnd(0.9, 1.1) }; });
     const T = (this.T = Ru.target({ x: 0, y: 0, r: 96 * this.s, h: 210 * this.s, hp: o.hp || LIFE, bulk: true, col: [1, 0.7, 0.3] })); T.knot = this; T.st = 2; this.place(); this.pose();
     if (!o.on && !o.n && !o.free) { const [x, y] = Ru.loc(G.position), r = 66 * this.s; this.clear = Ru.block(x, y, r, r, 190 * this.s); }
   }
@@ -54,7 +44,7 @@ export class Knot {
   hit(at) { this.jolt = 1; goldHit(this.R, this, at); }
   pose() {
     const k = ease(this.k), b = 0.5 + 0.5 * Math.sin(this.t * (this.lit ? 6.4 : 1.7)), d = this.deadT >= 0 ? ease(this.deadT / 0.9) : 0, j = this.jolt || 0;
-    for (const L of this.leaf) L.B.rotation.z = -(0.02 + 0.03 * b * (1 - k) + (1.18 + 0.05 * Math.sin(this.t * 3 + L.i)) * k * L.w + 0.45 * d + 0.12 * j * k);
+    for (const L of this.leaf) L.B.rotation.z = -(0.02 + 0.03 * b * (1 - k) + (1.3 + 0.05 * Math.sin(this.t * 3 + L.i)) * k * L.w + 0.45 * d + 0.12 * j * k);
     const s = this.deadT >= 0 ? 0.001 : (0.84 + 0.3 * k) * (1 + (this.lit ? 0.07 : 0.02) * b - 0.14 * j); this.core.scale.set(s * (1 + 0.12 * j), s, s * (1 + 0.12 * j)); this.heart.material.uniforms.uGlow.value = 0.3 + 0.12 * b + k * (0.5 + 0.35 * b);
     if (this.deadT >= 0) { const q = ease((this.deadT - 0.5) / 1.1); this.G.scale.setScalar(this.s * (1 - 0.55 * q)); this.G.translateY(-this.dy || 0); this.dy = 0; if (this.deadT > 1.7) this.G.visible = false; }
   }

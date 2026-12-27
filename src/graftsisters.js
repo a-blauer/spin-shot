@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { toonMaterial, G as U } from './render.js';
-import { PRIM, shapeId } from './world.js';
+import { PRIM, shapeId, lookOf } from './world.js';
 import { Fight, Sac, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, YEL, rayCap, nearCaps } from './beh.js';
 import { GraftSister, Roots, Z } from './graft_body.js';
 import { CROWN, headsOf, whiteHead } from './props_crown.js';
@@ -43,7 +43,7 @@ class Swish {
 
 // things that come up through the floor all over it: briar, or bones. They burst out, stand a moment, and go back
 class Crop {
-  constructor(root, pairs, cap = 110, deep = 470) { this.L = []; this.n = 0; this.cap = cap; this.deep = deep; const mat = toonMaterial({ vcol: true, double: true, rim: true }); this.M = pairs.map((p) => { const m = new THREE.InstancedMesh(shp(p), mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; root.add(m); return m; }); }
+  constructor(root, pairs, cap = 110, deep = 470) { this.L = []; this.n = 0; this.cap = cap; this.deep = deep; const mat = toonMaterial({ vcol: true, double: true, rim: true, cut: 1 }); this.M = pairs.map((p) => { const m = new THREE.InstancedMesh(shp(p), mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; root.add(m); return m; }); }
   add(at, s = 1, life = 0.6, wait = 0) { this.L.push({ at, s, life, t: -wait, a: rnd(0, TAU), v: this.n++ % this.M.length, k: rnd(-0.12, 0.12), j: rnd(-0.12, 0.12) }); }
   tick(dt) {
     const c = this.M.map(() => 0); this.L = this.L.filter((q) => { q.t += dt; if (q.t < 0) return true; if (q.t > q.life + 0.34) return false; const M = this.M[q.v]; if (c[q.v] >= this.cap) return true; const u = q.t < 0.13 ? eout(q.t / 0.13, 2) * 1.1 : q.t < 0.26 ? lerp(1.1, 1, (q.t - 0.13) / 0.13) : q.t > q.life ? 1 - ein((q.t - q.life) / 0.34, 1.6) : 1;
@@ -65,16 +65,16 @@ export class GraftSisters extends Fight {
 
   // ---------------------------------------------------------------- what they are
   // (a crown of blossom is painted as the ones in the world are: in petals, not as one smooth lump)
-  matOf(g) { return g.userData.leaf ? this.matL || (this.matL = toonMaterial({ vcol: true, double: true, surface: true, leaf: true })) : this.mat0; }
+  matOf(g) { if (g.userData.grain) return this.matB || (this.matB = toonMaterial({ vcol: true, double: true, ...lookOf(g.userData.shape), grain: 1 })); return g.userData.leaf ? this.matL || (this.matL = toonMaterial({ vcol: true, double: true, surface: true, leaf: true })) : this.mat0; }
   mesh(pair, par, mat = null) { const g = shp(pair), m = new THREE.Mesh(g, mat || this.matOf(g)); par.add(m); return m; }
   build() {
-    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true, rim: true }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true;
+    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true, rim: true, cut: 1 }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true;
     this.si = [0, 1].map((k) => { const Q = new GraftSister(S, k, () => 0); Q.fan = (q) => this.stand(k, q); Q.step = (q) => this.stepped(Q, q); return Q; });
     this.strands = new Roots(S, K.strand(), 9, this.mat0); this.snap = new Array(9).fill(1);
     this.cord = new Roots(S, K.cord(), 3, this.mat0); this.cordG = new Roots(S, K.cordGlow(), 1, this.matG); this.cord.m.visible = this.cordG.m.visible = false;
     this.crop = [new Crop(S, [K.briarLow(0), K.briarLow(1), K.briarLow(2)], 130, 120), new Crop(S, [K.boneLow(0), K.boneLow(1), K.boneLow(2)], 130, 130), new Crop(S, [K.boneClump(0), K.boneClump(1), K.boneClump(2)], 60)];   // (NOTES 496) those that cover the floor are low enough to jump; what Wither reaps stands as tall as it did
     this.swish = [0, 1, 2, 3].map((i) => new Swish(S, i < 2 ? [1, 0.55, 0.7] : [0.86, 0.84, 0.74]));
-    this.sacs = this.bAt.map((_, i) => new Sac(this, i, { at: () => this.bAt[i], r: 104, hp: 1.1, skin: 0xa8465e })); for (const Q of this.sacs) { const m = this.mesh(K.openRose(250), Q.G); m.scale.setScalar(1 / 104); m.position.y = -1.12; }
+    this.sacs = this.bAt.map((_, i) => new Sac(this, i, { at: () => this.bAt[i], r: 104, hp: 1.1, skin: 0xa8465e })); for (const Q of this.sacs) { const m = this.mesh(K.openRose(285), Q.G); m.scale.setScalar(1 / 104); m.position.y = -1.14; Q.h.visible = false; }   /* (NOTES 523) her own petals stand round it: it needs no skin */
     this.place(0.016); for (const Q of this.si) Q.plant(); this.animate(0.016, 0);
   }
   // where a leg of hers stands. She has her own six; while the two are held together none of them is behind her, where the braid is
@@ -137,7 +137,7 @@ export class GraftSisters extends Fight {
   crush(x, y, r) { if (!this.host) return; const at = this.w(x, y, 60); for (const Z of this.g.enemies) if (!Z.dead && !Z.isBoss && !Z.raidHeart && Math.hypot(Z.pos.x - at.x, Z.pos.z - at.z) < r) { Z.lastHitExplosive = true; Z.takeHit(1e9, at, V3(0, 1, 0), false); } }
   // how each of them sounds, and what comes off her
   cry(k, vol = 1, pitch = 1) { this.g.audio.playAt(k ? 'S_Wither' : 'S_Bloom', this.si[k].on('head'), vol, pitch, 0.06); }
-  shed(k, at, n = 12, spd = 600, sz = 34) { this.chips(at, n, COLS[k], spd, sz); }
+  shed(k, at, n = 12, spd = 600, sz = 34) { this.chips(at, n, COLS[k], spd, sz, k ? [0, 1, 0] : [4, 4, 5]); }
   land(k, x, y, r, big = 1) { this.thud(x, y, r, k ? ASH : WOODY, big); this.shed(k, this.w(x, y, 40), Math.round(14 * big), 700, 40); }
 
   // ---------------------------------------------------------------- their moves
@@ -432,9 +432,9 @@ export class GraftSisters extends Fight {
     e.hart.tick(dt, t, GO);
     if (t > TOUCH && t < GO && e.hart.st === 'touch') { const n = e.hart.nose(), u = (t - TOUCH) / (GO - TOUCH); for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) g.fx.add({ pos: n.clone().add(V3(rnd(-50, 50), rnd(-50, 50), rnd(-50, 50))), vel: V3(rnd(-160, 160), rnd(40, 300), rnd(-160, 160)), drag: 1.4, life: 1.1, size0: 20 + 30 * u, size1: 4, c0: [1, 0.96, 0.84, 1], c1: [1, 0.72, 0.8, 0], tex: 'FX_Disc', kind: 'fx', glow: 1.4 }); if (Math.random() < dt * 24) g.fx.add({ pos: n, life: 0.4, size0: 120, size1: 260 + 460 * u, c0: [1, 0.93, 0.8, 0.5], c1: [1, 0.8, 0.8, 0], fadeIn: 0.1, tex: 'FX_Glow', kind: 'add', glow: 1.3 }); }   // where his nose is on them, it begins to glow
     if (this.on2(GO - 0.12)) { for (const [z, r] of [[300, 2300], [900, 3000]]) g.fx.add({ pos: at.clone().add(V3(0, z, 0)), life: 1.5, size0: r * 0.3, size1: r, c0: [1, 0.95, 0.84, 0.95], c1: [1, 0.86, 0.8, 0], fadeIn: 0.12, tex: 'FX_Glow', kind: 'add', glow: 1.6 }); g.audio.play('S_Win', 0.7, 0.8); g.shakeAt(g.player.pos, 500); }
-    if (this.on2(GO)) { for (const Q of this.si) Q.show(false); for (const m of [this.strands.m, this.cord.m, this.cordG.m]) m.visible = false; e.on = true; for (let i = 0; i < 5; i++) { this.chips(at.clone().add(V3(0, 300 + i * 340, 0)), 26, [[1, 0.92, 0.92], [1, 1, 1], [0.94, 0.74, 0.78], WOODY], 1300, 42); } g.fx.dust(at.clone().add(V3(0, 600, 0)), [1, 0.94, 0.92], 600); this.loud('S_Explosion', C.x, C.y, 0.8, 0.5); this.loud('S_Win', C.x, C.y, 1, 1); }
+    if (this.on2(GO)) { for (const Q of this.si) Q.show(false); for (const m of [this.strands.m, this.cord.m, this.cordG.m]) m.visible = false; e.on = true; for (let i = 0; i < 5; i++) { this.chips(at.clone().add(V3(0, 300 + i * 340, 0)), 26, [[1, 0.92, 0.92], [1, 1, 1], [0.94, 0.74, 0.78], WOODY], 1300, 42, [4, 4, 4, 1]); } g.fx.dust(at.clone().add(V3(0, 600, 0)), [1, 0.94, 0.92], 600); this.loud('S_Explosion', C.x, C.y, 0.8, 0.5); this.loud('S_Win', C.x, C.y, 1, 1); }
     if (e.on) { const u = clamp((t - GO) / 0.9, 0, 1), k = 1 - (1 - u) ** 3 * Math.cos(u * 7), w = lerp(0.45, 1, k) * TREE; e.tree.pose(at, e.fa, w, lerp(0.4, 1, k) * TREE, t); const q = 1 + 1.6 * Math.exp(-(t - GO) * 1.6); e.lamp.c.setRGB(1.0 * q * u, 0.78 * q * u, 0.70 * q * u); }
-    if (t > GO) { let n = 0; for (const H of e.heads) { const u = clamp((t - GO - 0.25 - H.d) / 0.8, 0, 1); if (u <= 0) continue; if (!H.on) { H.on = 1; this.chips(H.p, 7, [[1, 0.95, 0.95], [1, 1, 1], [0.96, 0.78, 0.82]], 900, 50); if (n % 4 === 0) this.g.audio.playAt('S_Petal', H.p, 0.9, 1.4); } const s = H.s * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2); _m.compose(H.p, _q.setFromEuler(_e.set(0, H.a, 0)), _s.setScalar(Math.max(0.01, s))); e.M.setMatrixAt(n++, _m); } e.M.count = n; if (t < GO + 6) e.M.instanceMatrix.needsUpdate = true; }
+    if (t > GO) { let n = 0; for (const H of e.heads) { const u = clamp((t - GO - 0.25 - H.d) / 0.8, 0, 1); if (u <= 0) continue; if (!H.on) { H.on = 1; this.chips(H.p, 7, [[1, 0.95, 0.95], [1, 1, 1], [0.96, 0.78, 0.82]], 900, 50, [4]); if (n % 4 === 0) this.g.audio.playAt('S_Petal', H.p, 0.9, 1.4); } const s = H.s * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2); _m.compose(H.p, _q.setFromEuler(_e.set(0, H.a, 0)), _s.setScalar(Math.max(0.01, s))); e.M.setMatrixAt(n++, _m); } e.M.count = n; if (t < GO + 6) e.M.instanceMatrix.needsUpdate = true; }
     // white petals over everything, and the light coming up
     if (t > GO && t < GO + 9 && Math.random() < dt * 50) { const p = g.player.pos, q = V3(p.x + rnd(-1500, 1500), p.y + rnd(300, 1100), p.z + rnd(-1500, 1500)); g.fx.add({ pos: q, vel: V3(rnd(-60, 60), rnd(-130, -70), rnd(-60, 60)), drag: 0.02, life: rnd(4, 6), size0: 15, size1: 13, rot: rnd(0, 360), rotVel: rnd(-160, 160), c0: [1, 0.96, 0.96, 1], c1: [1, 0.94, 0.94, 0], fadeIn: 0.4, fadeOut: 1, tex: 'FX_Disc', kind: 'fx' }); }
     this.dawn = ss(seg(t, GO + 0.4, GO + 6)); U.moon.value.w = lerp(1, 0.3, this.dawn); void time; this.wt = t;

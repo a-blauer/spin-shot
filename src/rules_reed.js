@@ -124,7 +124,7 @@ export class Reed extends Journey {
   // with nobody left to mend it, the middle of it goes; what water there is goes after it, and there is the way on
   burstDam() {
     const g = this.g, at = this.abs(0, DAM.y, 60); this.damT = 0; g.audio.play('S_Explosion', 0.9, 0.5); g.audio.play('S_Tide', 1, 0.55); g.audio.play('S_Groan1', 0.7, 0.35); g.shakeAt(g.player.pos, 1100); this.surge = 5; this.low = true; if (this.openDam) { this.openDam(); this.openDam = null; }
-    const y0 = this.abs(0, 0, 0).y; for (let i = 0; i < 18; i++) { const m = this.piece(P.damLog(rnd(420, 760), 1 + i % 4), this.root); m.position.copy(this.abs(rnd(-DAM.w * 0.5, DAM.w * 0.5), DAM.y + rnd(-140, 60), rnd(-60, 560))); const v = this.w(0, 1).sub(this.w(0, 0)).setY(0).normalize(); this.logs.push({ m, v: v.multiplyScalar(rnd(700, 1700)).add(V3(rnd(-420, 420), rnd(300, 1100), 0)), w: V3(rnd(-4, 4), rnd(-2, 2), rnd(-4, 4)), t: 0 }); m.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-1, 1)); } void y0;
+    const y0 = this.abs(0, 0, 0).y; for (let i = 0; i < 18; i++) { const m = this.piece(P.damLog([440, 580, 720][i % 3], 1 + i % 4), this.root); m.position.copy(this.abs(rnd(-DAM.w * 0.5, DAM.w * 0.5), DAM.y + rnd(-140, 60), rnd(-60, 560))); const v = this.w(0, 1).sub(this.w(0, 0)).setY(0).normalize(); this.logs.push({ m, v: v.multiplyScalar(rnd(700, 1700)).add(V3(rnd(-420, 420), rnd(300, 1100), 0)), w: V3(rnd(-4, 4), rnd(-2, 2), rnd(-4, 4)), t: 0 }); m.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-1, 1)); } void y0;
     for (let i = 0; i < 9; i++) g.fx.dust(at.clone().add(V3(rnd(-520, 520), rnd(-100, 460), rnd(-160, 160))), [0.4, 0.34, 0.27], 320);
   }
   damTick(dt) {

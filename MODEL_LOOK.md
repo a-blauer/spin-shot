@@ -102,3 +102,13 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - Colours that glow are doubled: they keep their hue now, but pick them a little redder than the flame should look.
 - Large flat walls belong to the shader (`lookOf` in world.js): put the name in WALLY or TOWERY, use stone colours, and mark single stones with `single`.
 - Look from both sides, from inside if one can walk in, and from above if one can climb.
+
+## Since the review (NOTES 522 to 524)
+- The older builders (`G.box`, `G.tube`, `G.lathe`, `G.blob`, `G.surf`) get their edges, grain, whittled sides and facets from the shader (render.js LX_CUT). Give a thing its material by its colour: brown (red a fifth over green, green a sixth over blue) is wood and gets grain. A thing carved by hand with `face` gets none of it.
+- A look by name: world.js ROCKY, BARKY, WALLY, TOWERY, BRICKY, TRUNKY, `lookOf`. A new trunk, limb or root: name it there and build it with `bigRoot` or a tube with `hew`, so that the bark runs along it.
+- One face for anything thin: two in one place flicker. Boards keep their corners (`knock: 0`).
+- Colour that changes from corner to corner is blurred over a whole square of the grid. A patch, a label, a splash, a stripe is a flat piece with an outline (props_paint.js `blot`, `coat`; props_floor.js).
+- Moss is cushions with tufts at the rim, never scales with a line round them. Wicker is `weave`, rope is `rope`.
+- What glows is multiplied by (1 + glow): give flames and hearts half the colour they should have, dark in the creases.
+- Anything that grows out of the ground is widest at its foot and goes into it.
+- Look at a prop file whole: allp.sh GLOBAL OUT.jpg COLS CW CH.

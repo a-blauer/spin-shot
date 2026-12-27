@@ -11,7 +11,7 @@ import * as P from './props_lost.js';
 import { boot } from './props_boot.js';
 import * as S from './props_station.js';
 import * as TR from './props_train.js';
-import { kerchief, ruler } from './props_floor.js';
+import { kerchief, ruler, rampSide } from './props_floor.js';
 
 const { EDGE, LINE, WALL, GATE, BC, RB } = S;
 export const UP = 330, SOUTH = -11200, HWA = 4560, HWB = 5050, HR = 3800;   // how high the terraces are; the platform's end; half the street, half the square; the booking hall's floor
@@ -51,7 +51,7 @@ export const UMB = [[0, -1750, -2900, 0, [[-60, 2], [70, 3], [190, 5]]], [3, 170
 export const CLK = [0, -650], LAMPS = [[0, -9050], [0, -6050]], HALLR = 3150, HALLS = Array.from({ length: 8 }, (_, i) => { const a = (i * 45 - 67.5) / 57.29578; return [Math.cos(a) * HALLR, BC + Math.sin(a) * HALLR]; }), PALMS = [45, 135, 225, 315].map((q) => [Math.cos(q / 57.29578) * 1500, BC + Math.sin(q / 57.29578) * 1500]);
 
 export function buildHalt(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 2600, height, paint, stones: true, rock: 0x7a4636, rock2: 0x6e3e30, px: 9.6 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 2600, height, paint, stones: true, brick: true, rock: 0x7a4636, rock2: 0x6e3e30, px: 9.6 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 473), { put, glow, body, round, lit, h, rnd } = K, WARM = { r: 1, g: 0.7, b: 0.36 };
   const pair = (Q, x, y, z = 0, yaw = 0, s = 1) => { put(Q[0], x, y, z, yaw, s); glow(Q[1], x, y, z, yaw, s); }, at = (x, y, yaw, u, v, s = 1) => { const a = yaw / 57.29578, c = Math.cos(a), q = Math.sin(a); return [x + (u * c - v * q) * s, y + (u * q + v * c) * s]; };
   // ---- shut: the lines, what is past the town, what is past the booking hall
@@ -77,7 +77,7 @@ export function buildHalt(M, O) {
     const s = Q.x1 < 0 ? 1 : -1, xi = s > 0 ? Q.x1 : Q.x0, side = Q.ramps.find((r) => r[4] === 'x'), end = Q.ramps.find((r) => r[4] === 'y'), k = s + 2;   // the inner side, faced to the square; the end that has a ramp; the other end
     if (s > 0) { wall(xi, Q.y0, xi, side[2], k); wall(xi, side[3], xi, Q.y1, k + 1); wall(Q.x1, Q.y1, Q.x0, Q.y1, k + 2); wall(Q.x0, Q.y0, end[0], Q.y0, k + 3); wall(end[1], Q.y0, Q.x1, Q.y0, k + 4); } else { wall(xi, side[2], xi, Q.y0, k); wall(xi, Q.y1, xi, side[3], k + 1); wall(Q.x1, Q.y1, Q.x0, Q.y1, k + 2); wall(Q.x0, Q.y0, end[0], Q.y0, k + 3); wall(end[1], Q.y0, Q.x1, Q.y0, k + 4); }
     for (const [a, b, c, d, ax, top] of Q.ramps) for (let i = 0; i < 3; i++) { const x = ax === 'x', L = x ? b - a : d - c, w = (x ? d - c : b - a) / 3; put(ruler(L, w, UP, top === (x ? b : d) ? 1 : -1, 1 + i * 6), x ? a : a + (i + 1) * w, x ? c + i * w : c, 0, x ? 0 : 90); }   // (NOTES 521)
-    for (const [a, b, c, d, ax, top] of Q.ramps) for (const e of [0, 1]) { const L = 1100, m = [(a + b) / 2, (c + d) / 2], q = ax === 'x' ? [m[0], e ? d : c] : [e ? b : a, m[1]], up = ax === 'x' ? (top === b ? 0 : 180) : top === d ? 90 : 270; put(rampSide(L), q[0], q[1], 0, up); for (let i = 0; i < 5; i++) { const t = (i + 0.5) / 5, r = up / 57.29578; M.Solid(V(q[0] + Math.cos(r) * (t - 0.5) * L, q[1] + Math.sin(r) * (t - 0.5) * L, UP * t / 2 - 10), V(L / 5, 36, UP * t + 30), false, up); } } }
+    for (const [a, b, c, d, ax, top] of Q.ramps) for (const e of [0, 1]) { const L = 1100, m = [(a + b) / 2, (c + d) / 2], q = ax === 'x' ? [m[0], e ? d : c] : [e ? b : a, m[1]], up = ax === 'x' ? (top === b ? 0 : 180) : top === d ? 90 : 270; put(rampSide(L, UP), q[0], q[1], 0, up); for (let i = 0; i < 5; i++) { const t = (i + 0.5) / 5, r = up / 57.29578; M.Solid(V(q[0] + Math.cos(r) * (t - 0.5) * L, q[1] + Math.sin(r) * (t - 0.5) * L, UP * t / 2 - 10), V(L / 5, 36, UP * t + 30), false, up); } } }
   // ---- the houses
   for (const [k, x, y, a, n, s] of HOUSES) { const z = h(x, y); if (k === 'hat') { const D = P.HAT(n); pair(P.hatBox(n), x, y, z, a, s); round(x, y, (D.r + 30) * s, (D.h + 110) * s); const [u, v] = at(x, y, a, 0, -D.r - 90, s); lit(u, v, z + 210, WARM, 700); }
     else if (k === 'case') { const [W, D, H] = P.CASE(n); pair(P.suitcase(n), x, y, z, a, s); body(x, y, W * s + 16, D * s + 16, H * s, a); const [u, v] = at(x, y, a, 0, -D / 2 - 90, s); lit(u, v, z + 200, WARM, 700); }
@@ -114,6 +114,5 @@ export function buildHalt(M, O) {
   return { terrain: T, spots, noSector: true, keep: [[0, GATE, 900], [0, WALL, 1300], [0, BC, 700]], bossAt: [0, BC + 900], turf: false };
 }
 // a ramp's side: a wedge of dark wood, L long, up to +x
-const rampSide = (L) => ['hrside|' + L, () => { const w = 18, H = UP, P0 = [[-L / 2, -w, -20], [L / 2, -w, -20], [L / 2, -w, H + 6], [-L / 2, -w, 8], [-L / 2, w, -20], [L / 2, w, -20], [L / 2, w, H + 6], [-L / 2, w, 8]], F = [[0, 1, 2, 3], [5, 4, 7, 6], [3, 2, 6, 7], [1, 5, 6, 2], [4, 0, 3, 7]], pos = [], col = [], idx = []; for (const [i, f] of F.entries()) { const k = pos.length / 3; for (const v of f) { pos.push(...P0[v]); col.push(...(i === 2 ? [0.76, 0.54, 0.3] : [0.42, 0.28, 0.17])); } idx.push(k, k + 1, k + 2, k, k + 2, k + 3); } return { pos, col, idx }; }];
 // the station's floor out past what is painted
 const floorFar = () => ['hfloor', () => { const pos = [], col = [], idx = [], quad = (x0, y0, x1, y1, z, c) => { const k = pos.length / 3; for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { pos.push(x, y, z); col.push(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255); } idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }; const q = 840; for (const s of [-1, 1]) for (let i = 0; i < 14; i++) for (let j = 0; j < 10; j++) { const a = 7700 + i * q, y0 = GATE - 200 + j * q; quad(Math.min(s * a, s * (a + q)), y0, Math.max(s * a, s * (a + q)), y0 + q, -3, (i + j) % 2 ? 0xb0664c : 0xe0d0aa); } for (let i = 0; i < 12; i++) for (let j = 0; j < 22; j++) quad(-4700 + i * 783, SOUTH - 2500 - (j + 1) * 760, -4700 + (i + 1) * 783, SOUTH - 2500 - j * 760, -3, [0xb8a484, 0xa89474, 0xc4b092][(i * 5 + j * 3) % 3]); return { pos, col, idx }; }];

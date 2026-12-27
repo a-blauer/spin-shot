@@ -11,6 +11,8 @@ import { ViewModel } from './viewmodel.js';
 import { TONICS, RARITIES, RARITY_HEX, rarityIndex, rollRarity, rollBoxRarity, rollWeaponOfRarity, luckRerollChance, rarityPrice, VAULT_COST } from './data.js';
 import { MELEE, MELEE_CODE, MELEE_PRICE, isMelee, rollMelee, HONE_MAX } from './melee.js';
 import { machine } from './deeds.js';
+import { shape } from './propkit.js';
+import { ammo, ammoLamp } from './props_home.js';
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 const matCache = new Map(), fused = new Map();
@@ -54,7 +56,7 @@ export class Interactable {
   }
 
   // a sculpted piece (station_shapes.js) drawn as part of this thing: the world's toon look, its own colours
-  sculpt(pair, parent = null) { const m = new THREE.Mesh(PRIM.GEOS[shapeId(pair[0], pair[1])], toonMaterial({ vcol: true, double: true })); (parent || this.group).add(m); return m; }
+  sculpt(pair, parent = null) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])], m = new THREE.Mesh(g, toonMaterial({ vcol: true, double: true, ...(g.userData.cut ? { cut: 1 } : {}) })); (parent || this.group).add(m); return m; }
   part(parent, meshId, loc, size, color, rot = null, glow = 0) {
     const m = new THREE.Mesh(PRIM.GEOS[meshId], mat(color, glow > 0 ? Math.min(1.4, glow * 0.45) : 0));
     m.position.copy(loc.to3());
@@ -633,23 +635,8 @@ export class Interactable {
         break;
       }
       case 'AmmoCrate': {
-        // army surplus ammo crate: olive box, dark banding, rope handles, lid propped open on a pile of shells
-        const Olive = lin(0.26, 0.31, 0.17), OliveD = lin(0.17, 0.2, 0.11), Brass = lin(1, 0.62, 0.18);
-        P(null, 0, V(0, 0, 36), V(120, 80, 72), Olive);
-        for (const x of [-48, 48]) P(null, 0, V(x, 0, 36), V(8, 84, 74), OliveD);
-        P(null, 0, V(0, 0, 70), V(124, 84, 6), OliveD);
-        for (const y of [-42, 42]) P(null, 8, V(0, y, 46), V(30, 6, 22), lin(0.75, 0.66, 0.45));
-        P(null, 0, V(-68, 0, 114), V(8, 84, 84), Olive, R(15, 0, 0));
-        P(null, 0, V(-63, 0, 114), V(2, 60, 30), OliveD, R(15, 0, 0));
-        for (let i = 0; i < 18; i++) {
-          const x = -40 + (i % 6) * 16, y = -18 + Math.floor(i / 6) * 18;
-          P(null, 1, V(x, y, 78), V(11, 11, 16), Brass, null, 0.3);
-          P(null, 3, V(x, y, 91), V(10, 10, 10), lin(0.62, 0.42, 0.28));
-        }
-        this.text(null, V(61, 0, 36), 0, 16, 'AMMO', '#e6dcb4');
-        P(null, 0, V(-14, 112, 26), V(100, 76, 52), OliveD); P(null, 0, V(-14, 112, 53), V(104, 80, 4), Olive); P(null, 0, V(-10, 108, 76), V(76, 58, 40), Olive, R(0, 14, 0)); P(null, 0, V(-10, 108, 97), V(80, 62, 4), OliveD, R(0, 14, 0));
-        P(null, 0, V(-6, -104, 20), V(70, 60, 40), Olive, R(0, -10, 0)); P(null, 0, V(30, -104, 46), V(10, 44, 10), Brass, R(0, -10, 0), 0.3);
-        P(null, 0, V(-70, 0, 150), V(6, 6, 300), OliveD); P(null, 0, V(-66, 0, 176), V(6, 150, 46), Black);
+        // (NOTES 523) the quartermaster's stand (props_home.js): a painted chest open on its trays, crates and a keg, a board on a post with a lantern
+        this.sculpt(['ammostand', shape(ammo)]); this.group.add(new THREE.Mesh(PRIM.GEOS[shapeId('ammolamp', shape(ammoLamp))], toonMaterial({ vcol: true, double: true, glow: 1 })));
         this.text(null, V(-61, 0, 176), 0, 26, this.cost > 0 ? `AMMO  $${cash(this.cost)}` : 'FREE AMMO', '#e6e6c8');
         this.useRadius = 170;
         this.glowAt = V(30, 0, 120); this.glowCol = [1, 0.75, 0.3];

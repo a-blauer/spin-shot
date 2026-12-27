@@ -1,9 +1,9 @@
 # cost.py DIST "KEY|x,y,yaw,pitch;..." : how long a picture takes to draw from some places (software drawing here, so only the ratio between two builds means anything)
-import asyncio, sys, http.server, threading, functools
+import asyncio, os, sys, http.server, threading, functools
 from playwright.async_api import async_playwright
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
-src=open('/tmp/w33/rev.py').read(); ENTER=src[src.index('ENTER = """')+11:src.index('""" % os.environ')]%'0'; LOOK=src[src.index('LOOK = """')+10:src.index('"""\nSHAPES')]
+src=open('/tmp/w33/rev.py').read(); ENTER=src[src.index('ENTER = """')+11:src.index('""" % os.environ')]%'0'; LOOK=src[src.index('LOOK = """')+10:src.index('"""',src.index('LOOK = """')+12)].replace('TOPZ',os.environ.get('TOPZ','300')).replace('SIMN',os.environ.get('SIM','0'))
 async def main():
     s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=sys.argv[1])); threading.Thread(target=s.serve_forever,daemon=True).start()
     async with async_playwright() as p:

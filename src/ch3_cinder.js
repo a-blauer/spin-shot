@@ -8,6 +8,7 @@
 import { V, R } from './mapkit.js';
 import { Terrain, Line } from './terrain.js';
 import { terraKit } from './terrakit.js';
+import { track } from './props_round.js';
 import * as C from './props_cinder.js';
 import * as S from './props_smith.js';
 import * as A_ from './props_paint.js';
@@ -58,14 +59,14 @@ function paint(A) {
   const box = (x0, y0, x1, y1) => { cell(x0, y0, x1 - x0, y1 - y0, 0x4a3828); for (let x = x0, i = 0; x < x1; x += 330, i++) for (let y = y0 - 1700 * wv(i * 3 + 5); y < y1; y += 1900) { const a = Math.max(y0, y), b = Math.min(y1, y + 1900), w = Math.min(330, x1 - x); if (b <= a) continue; const c = [0xb09570, 0xa58a66, 0xbba07a, 0x9b805e][Math.floor(wv(i * 7 + y) * 4)]; A.tile(x, a, w, b - a, c, 4); } };
   box(X1, STOY - 160, HX + 300, HY + 300); box(STOX, -STOY - 100, HX + 300, STOY - 160); box(PLX, -HY - 100, HX + 300, -STOY - 100); { const P = A_.PNT; for (let i = 0; i < 230; i++) { const x = STOX + 150 + (HX - STOX) * wv(i * 1.9), y = -HY + 2 * HY * wv(i * 2.7), c = P[i % 5], r = i < 34 ? 160 + 260 * wv(i) : 24 + 70 * wv(i); if (y > STOY && x < X1 + 500) continue; if (y < -STOY && x < PLX + 200) continue; A.blot(x, y, r, c, 0.92, 0.6 + 0.4 * wv(i * 5), wv(i) * 3, 0.42); for (let k = 0; k < 5; k++) { const a = wv(i * 3 + k) * 6.28, d = r * (1.2 + 0.9 * wv(i + k * 3)); circ(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.06 + 0.12 * wv(i * 7 + k)), c); } } for (let k = 0; k < 22; k++) { const c = P[(k * 3) % 5], x0 = LOOP.x + (k % 2 ? 1 : -1) * LOOP.r + 60 * (wv(k) - 0.5); let y = -5600 + 11200 * wv(k * 2.3); for (let i = 0; i < 20; i++) { y += 40 + 90 * wv(k * 7 + i); circ(x0 + 40 * (wv(i + k) - 0.5), y, 9 + 16 * wv(i * 3 + k), c); } } }
   // ---- the way in: two rails and what is between them; and the pit under the engine
-  cell(-1060, -HY - 200, 2120, HY - STOY + 200, 0x3a3331); for (let y = -HY - 100; y < -STOY; y += 420) cell(-1180, y, 2360, 200, [0x4e3c30, 0x5a4638, 0x463428][Math.floor(wv(y) * 3)]); for (const e of [-1, 1]) { cell(e * 760 - 60, -HY - 200, 120, HY - STOY + 200, 0x23211f); cell(e * 760 - 30, -HY - 200, 60, HY - STOY + 200, 0x9aa2aa); }
-  cell(-STOX - 60, -STOY - 60, 2 * STOX + 120, 2 * STOY + 60, 0x1c1a1c); cell(-STOX, -STOY, 2 * STOX, 2 * STOY - 60, 0x36312f); for (let y = -STOY; y < STOY - 100; y += 520) cell(-1250, y, 2500, 220, [0x4e3c30, 0x5a4638][Math.floor(wv(y) * 2)]); for (const e of [-1, 1]) cell(e * 760 - 34, -STOY, 68, 2 * STOY - 60, 0x868e96); A.blots(40, 90, 420, [0x141216, 0x24201e], 0.5, null, [-STOX, -STOY, STOX, STOY]);
+  cell(-1240, -HY - 200, 2480, HY - STOY + 200, 0x3a3331); A.blots(46, 60, 260, [0x322c2b, 0x46403c, 0x24201f], 0.5, null, [-1200, -HY - 100, 1200, -STOY]);
+  cell(-STOX - 60, -STOY - 60, 2 * STOX + 120, 2 * STOY + 60, 0x1c1a1c); cell(-STOX, -STOY, 2 * STOX, 2 * STOY - 60, 0x36312f); A.blots(40, 90, 420, [0x141216, 0x24201e], 0.5, null, [-STOX, -STOY, STOX, STOY]);
   // the runner's bed, and every shape, over whatever is under them: pale facing sand round it all, then the shapes themselves pressed in darker
   const RP = RUN.slice(3).map(([x, y]) => [x, y]), gate = (M) => [[M.gx, M.gy], [M.x + M.g[0] * M.r * 0.9, M.y + M.g[1] * M.r * 0.9]]; A.blots(0, 1, 1, [0], 1); line(RP, 330, 0x7e6c58); for (const M of MOULDS) { line(gate(M), 300, 0x7e6c58); circ(M.x, M.y, M.r + 150, 0x7e6c58); } for (const M of MOULDS) circ(M.x, M.y, M.r + 60, 0x8f7c65); line(RP, 210, 0x231d1b); for (const M of MOULDS) line(gate(M), 150, 0x231d1b);
   for (const M of MOULDS) { g.save(); g.translate(M.x, M.y); const r = M.r; if (M.kind === 0) { circ(0, 0, r, 0x231d1b); circ(0, 0, r * 0.79, 0x6e5e4d); for (let i = 0; i < M.n; i++) { const a = i / M.n * 6.2832; line([[Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2], [Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85]], r * 0.124, 0x231d1b); } circ(0, 0, r * 0.245, 0x231d1b); } else { circ(0, 0, r * 0.86, 0x231d1b); for (let i = 0; i < M.n; i++) { g.save(); g.rotate((i + 0.28) / M.n * 6.2832); cell(r * 0.8, -r * 0.56 * Math.PI / M.n, r * 0.2, r * 1.12 * Math.PI / M.n, 0x231d1b); g.restore(); } circ(0, 0, r * 0.13, 0x6e5e4d); } g.restore(); }
 }
 export function buildCinder(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 1500, height: (x, y) => (y < -HY - 140 ? -60 : 0), paint, stones: true, rock: 0x3a2c28, rock2: 0x2e2422, px: 9.6 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 1500, height: (x, y) => (y < -HY - 140 ? -60 : 0), paint, stones: true, brick: true, rock: 0x3a2c28, rock2: 0x2e2422, px: 9.6 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 475), { put, glow, body, round, lit } = K, WARM = { r: 1, g: 0.7, b: 0.36 }, FIRE = { r: 1, g: 0.46, b: 0.14 }, COOL = { r: 0.9, g: 0.95, b: 1 };
   const pair = (Q, x, y, z = 0, yaw = 0, s = 1) => { put(Q[0], x, y, z, yaw, s); glow(Q[1], x, y, z, yaw, s); };
   // ---- nobody walks in the walls (the engine and the river are the rule's to shut: rules_cinder.js)
@@ -75,6 +76,8 @@ export function buildCinder(M, O) {
   for (const y of [-HY / 2, HY / 2]) { pair(C.sideWall(HY, 4, y > 0 ? 0 : 3), -HX, y, 0, 90); pair(C.sideWall(HY, 4, y > 0 ? 5 : 8), HX, y, 0, -90); } pair(C.southWall(), 0, -HY, 0, 180); pair(C.northWall(), 0, HY, 0, 0); pair(C.roof(HY), 0, -HY / 2, 0); pair(C.roof(HY), 0, HY / 2, 0); for (let i = 0; i < 7; i++) put(C.truss(), 0, -HY + 700 + i * (2 * HY - 1400) / 6, 0);
   for (const e of [-1, 1]) { M.Solid(V(e * (HX + 100), 0, RIDGE / 2), V(200, 2 * HY + 400, RIDGE), false); M.Solid(V(e * (C.DOOR[0] + 2500), -HY - 100, RIDGE / 2), V(5000, 200, RIDGE), false); } M.Solid(V(0, HY + 100, RIDGE / 2), V(2 * HX + 400, 200, RIDGE), false); M.Solid(V(0, -HY - 100, C.DOOR[1] + 2300), V(2 * C.DOOR[0] + 40, 200, 4600), false); M.Solid(V(0, 0, EAVE + 1300), V(2 * HX, 2 * HY, 160), false);
   pair(C.yardOut(), 0, -HY, 0);
+  // (NOTES 524) the rails: the way in and the engine's pit had them only as paint
+  put(track(HY - STOY + 200, 0), 0, -HY - 200, -8); put(track(2 * STOY - 60, 1), 0, -STOY, -8);
   // the columns along the walls
   for (const e of [-1, 1]) for (let i = 0; i < 9; i++) { const y = -HY + i * 2200; if ((e < 0 && i === 8) || (e > 0 && i === 0)) continue; body(e * (HX - 130), y, 270, 430, 5600, 0); }
 

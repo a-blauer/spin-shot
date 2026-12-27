@@ -73,7 +73,7 @@ const near = (G, at, r, skip) => G.enemies.filter((K) => !K.dead && K !== skip &
 const hurt = (P, K, dmg, col) => { P.procDepth++; P.dealDamage(K, dmg, K.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); P.procDepth--; };
 function coins(P, at, E, n, pay) {
   const G = P.game, T = near(G, at, 1400, E), boom = P.duo && P.duo['Loaded Dice'];
-  for (let i = 0; i < n; i++) { const K = T[i % Math.max(1, T.length)]; if (!K) break; const a = Math.random() * Math.PI * 2; G.projectiles.spawn({ pos: at.clone().add(V3(0, 80, 0)), vel: V3(Math.cos(a) * 500, 700, Math.sin(a) * 500), damage: P.power() * (n > 3 ? 0.35 : 0.25), splash: boom ? 160 : 0, fromProc: true, procCoef: 0, target: K, homing: 8, life: 3, kind: 'Card', color: BUILDS.Fortune.col, radius: 9, moneyPerHit: pay }); }
+  for (let i = 0; i < n; i++) { const K = T[i % Math.max(1, T.length)]; if (!K) break; const a = Math.random() * Math.PI * 2; G.projectiles.spawn({ pos: at.clone().add(V3(0, 80, 0)), vel: V3(Math.cos(a) * 500, 700, Math.sin(a) * 500), damage: P.power() * (n > 3 ? 0.35 : 0.25), splash: boom ? 160 : 0, fromProc: true, procCoef: 0, target: K, homing: 8, life: 3, kind: 'Coin', color: BUILDS.Fortune.col, radius: 9, moneyPerHit: pay }); }
 }
 function saws(P, n) {
   const G = P.game, f = V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); P.sawT = G.time + 0.4;

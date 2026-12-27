@@ -1,6 +1,7 @@
 // (NOTES 455) What the Keepbreaker wears: the castle it came up under. Its head is a gatehouse (two lit windows for eyes, the portcullis
 // for teeth, the drawbridge for a jaw), there is a tower on its back, a length of wall on each shoulder, a turret round each arm.
 // Shapes are x to its left hand side of the picture, y ahead of it, z up, about the bone each hangs on (keepbreaker.js).
+import { mix } from './hewn.js';
 import { shape, wob } from './propkit.js';
 import { CC, ROOFS, hatRoof, drum, windowAt, archWallInto, thistleShield } from './props_castle.js';
 
@@ -34,7 +35,8 @@ export const gHead = () => ['ghead', shape((G) => {
 })];
 export const gFlag = () => ['ghflag', shape((G) => { G.surf((u, v) => [560 + 6 + u * 300, 370 + 26 * Math.sin(u * 5) * u, 830 - v * 150 * (1 - 0.35 * u) - 26 * u], 0, 1, 10, 0, 1, 4, (u, v) => (v < 0.14 || v > 0.86 ? CC.gold : CC.cloth)); })];
 export const gEyes = (e) => ['geye' + e, shape((G) => { const p = EYE(e, 0.94); G.fan(0, 0, 0, p.map(([u, v]) => [u, 0, v]), 0xffb83a); G.fan(0, 0, 0, p.map(([u, v]) => [u * 0.62, 3, v * 0.6 + 2]), 0xffe890); G.box(e * -4, 6, 6, 5, 4, 56, 0x5a3414); })];
-export const gThroat = () => ['gthroat', shape((G) => { const n = 18, R = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; R.push([Math.cos(a) * 205, 0, Math.sin(a) * 250]); } G.fan(0, 0, 0, R, 0xffb84a); })];
+// (NOTES 523) a furnace, not a yellow disc: rings of fire, each hotter and nearer than the last, and tongues that lick up over them (dark colours: drawn alight they come out two and a half times as bright)
+export const gThroat = () => ['gthroat', shape((G) => { const face = (L, c) => { const k = G.n; for (const p of L) G.v(p[0], p[1], p[2], c); for (let i = 1; i < L.length - 1; i++) G.idx.push(k, k + i, k + i + 1); }; [[1, 0x4a1004], [0.84, 0x6e1c05], [0.66, 0x8a3408], [0.47, 0x985410], [0.28, 0xa0762a]].forEach(([f, c], j) => { const n = 16, P = (i) => { const a = i / n * TAU + j * 0.2, q = f * (i % 2 ? 1.05 : 0.93); return [Math.cos(a) * 205 * q, 3 * j, Math.sin(a) * 250 * q - 34 * j]; }; for (let i = 0; i < n; i++) face([[0, 3 * j, -34 * j], P(i), P((i + 1) % n)], i % 3 ? c : mix(c, 0x200402, 0.16)); }); for (let i = 0; i < 7; i++) { const x = (i - 3) * 50, h = 150 + 120 * Math.abs(Math.sin(i * 2.3 + 1)), w = 34, z = -190 + 10 * (i % 2), y = 18 + (i % 2) * 4, b = 16 * Math.sin(i * 1.7); for (const [q, c] of [[1, 0x8a2c06], [0.62, 0x984c0c], [0.34, 0xa07024]]) face([[x - w * q, y + 4 * (1 - q), z], [x + w * q, y + 4 * (1 - q), z], [x + w * 0.7 * q + b * 0.4, y + 4 * (1 - q), z + h * 0.45 * q], [x + b, y + 4 * (1 - q), z + h * q], [x - w * 0.8 * q + b * 0.4, y + 4 * (1 - q), z + h * 0.4 * q]], c); } })];
 // the portcullis: iron, spiked at the foot, hung by its top edge
 export const gTeeth = () => ['gteeth', shape((G) => { for (let i = 0; i < 6; i++) { const x = -190 + i * 76; G.box(x, 0, -250, 15, 15, 250, i % 2 ? CC.iron : CC.ironL); const b = G.n; G.lathe([[27, 0], [22, -34], [0, -128]], 0xcfc8ba, 6); G.place(b, { x, z: -498 }); G.box(x, 0, -492, 24, 22, 10, CC.iron); } for (let k = 0; k < 5; k++) G.box(0, 4, -60 - k * 100, 214, 11, 14, k % 2 ? CC.ironL : CC.iron); })];
 // the drawbridge: from its hinge out along y, with stakes set in the end of it

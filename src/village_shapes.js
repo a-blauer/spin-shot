@@ -6,6 +6,7 @@ import * as YA from './props_home.js';
 import * as VA from './props_vale.js';
 import * as THREE from 'three';
 import { shape, sstep, wob } from './propkit.js';
+import { rootGate, rootGateGlow } from './props_grove.js';
 const curveOf = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');   // the same curve G.tube lays a tube along
 
 const q = (v, s = 10) => Math.round(v / s) * s;
@@ -395,16 +396,10 @@ export function giantTree(h, r, seed = 1, leaf = 0x3e6a2c, mask = 0, deck = 0) {
   })];
 }
 // ---- a root that has broken the surface and arches over the path: mossy on top, bark beneath; span along X
-export function rootArch(span = 900, hgt = 420, r = 70, seed = 1, dim = 1) {   // dim: a darker moss, for one that stands in a strong light
-  span = q(span); hgt = q(hgt); r = q(r, 5);
-  return ['varch|' + [span, hgt, r, seed % 4, dim].join('|'), shape((G) => {
-    const R = rng(seed * 29 + span), w = (R() - 0.5) * span * 0.15;
-    const AP = [[-span / 2 - r, w, -40], [-span * 0.42, w * 0.5, hgt * 0.75], [0, 0, hgt], [span * 0.42, -w * 0.5, hgt * 0.75], [span / 2 + r, -w, -40]], AC = curveOf(AP), ar = (t) => r * (1.25 - 0.45 * Math.sin(t * Math.PI));
-    G.tube(AP, ar, (t, a) => (Math.cos(a) > 0.15 ? (Math.sin(t * 40) > 0.6 ? dark(0x7aa848, dim) : dark(0x5a8a34, dim)) : 0x3a2a1e), { S: 12 });
-    // moss hanging from its underside: each strand starts inside the root, on the curve the root is laid along
-    for (let k = 0; k < 7; k++) { const t = 0.3 + k * 0.067, P = AC.getPointAt(t), z = P.z - ar(t) * 0.55, len = 60 + R() * 140; G.tube([[P.x, P.y, z], [P.x, P.y, z - len]], (tt) => 6 * (1 - tt * 0.7), 0x8aa860, { S: 4, caps: false }); }
-  })];
+export function rootArch(span = 900, hgt = 420, r = 70, seed = 1, lamp = true) {
+  span = q(span); hgt = q(hgt); r = q(r, 5); return ['varch|' + [span, hgt, r, seed % 4, lamp | 0].join('|'), shape((G) => rootGate(G, span, hgt, r, (seed % 4) * 2.7 + 1, lamp))];   // (NOTES 523) two roots wound round each other, moss on them (props_grove.js; it was one smooth tube)
 }
+export const rootArchGlow = (span = 900, hgt = 420, r = 70) => ['varchg|' + [q(span), q(hgt), q(r, 5)].join('|'), shape((G) => rootGateGlow(G, q(span), q(hgt), q(r, 5)))];
 // ---- the dressing porch's furniture: a painted wardrobe with a carved crown, and a three-leaf folding screen
 export function wardrobeFine(col = 0x2e5a6a) {
   return ['vwardrobe2|' + hx(col), shape((G) => {

@@ -87,23 +87,26 @@ const SCAN_STACK = SCAN && /[?&]stack=1/.test(location.search);   // test-only: 
 // any other primitive: one instanced batch per shape. They never collide; a prop that has a body adds its own.
 const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
-const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
+const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot|varch|cbough|crim|gbough|knfeet|knrun|thlog|tendr|drootw)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
 const WALLY = /^(?:(?:cwall|cwbody|cwtop|carch|cbridge|cchunk|khwall|wterr)\||(?:wchapel|gwall\d|ghead|gchunk\d)$)/, TOWERY = /^(?:(?:ctower|cbtop)\||(?:gstorey\d|gbreak\d|gstump|gboot|gcuff\d+)$)/;   // (NOTES 522) squared stone in courses: flat walls, round towers (LX_WALL 1, 2)
+const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^rwood\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
 // what a shape is drawn with, by its name: options for toonMaterial
-export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : 1 } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}) });
+export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : 1, ...(/^(cbough|crim|btrunk|gbough)\|.*wither/.test(name) ? { dry: 1 } : {}) } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}), ...(BRICKY.test(name) ? { brick: 1 } : {}), ...(TRUNKY.test(name) ? { bark: 0.35, only: 1 } : {}) });
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
-  const { pos, col, idx, kind, lod } = build(), v = new Float32Array(pos.length);
+  const { pos, col, idx, kind, lod, grn, cut } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i]; v[i + 1] = pos[i + 2]; v[i + 2] = pos[i + 1]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key;
   // (NOTES 364) what each corner is, for the world shader: 1 leaves (propkit.js marks them), 2 open water (the level's streams,
   // ponds and pools by name: corners that face up and are blue or green-black, so the mud and stone round them stay dry)
-  let K = kind && kind.some(Boolean) ? Float32Array.from(kind) : null; g.userData.leaf = !!K && kind.some((q) => q === 1); if (K && kind.some((q) => q > 2.5)) g.userData.gold = true;   /* (NOTES 507) 3 gold, 4 a cut stone: props_hoard.js marks them */
+  let K = kind && kind.some(Boolean) ? Float32Array.from(kind) : null; g.userData.leaf = !!K && kind.some((q) => q >= 1 && q < 1.5); if (K && kind.some((q) => q > 2.5)) g.userData.gold = true;   /* (NOTES 507) 3 gold, 4 a cut stone: props_hoard.js marks them */
   if (WATERY.test(key)) { const N = g.attributes.normal, n = pos.length / 3; K = K || new Float32Array(n); let any = 0;
     for (let i = 0; i < n; i++) { const r = col[i * 3], gg = col[i * 3 + 1], b = col[i * 3 + 2]; if (Math.abs(N.getY(i)) > 0.9 && (gg + b) * 0.5 > r * 1.12 && b > r * 1.02) { K[i] = 2; any++; } }
     g.userData.water = any > 0; }
   if (!K && lookOf(key).wall) K = new Float32Array(pos.length / 3); if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
+  if (cut) { const L = lookOf(key); if ((!L.bark || L.only) && !L.rock && !L.wall && !g.userData.water) { g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4)); g.userData.cut = true; } }
+  if (grn && lookOf(key).bark) { g.setAttribute('aGrn', new THREE.BufferAttribute(grn, 3)); g.userData.grain = true; }
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }
 
@@ -1019,7 +1022,7 @@ export class World {
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
-      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}), ...(sh && !glow ? lookOf(geo.userData.shape) : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}), ...(sh && !glow ? lookOf(geo.userData.shape) : {}), ...(sh && !glow && geo.userData.grain ? { grain: 1 } : {}), ...(sh && !glow && geo.userData.cut ? { cut: 1 } : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
         const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;

@@ -9,7 +9,7 @@ const flatN = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0
 export const TRAITS = {
   // ---- walkers
   Shambler: { hit: { slow: 0.7, slowT: 1.2 }, tag: 'grabs' },
-  'Pit Hand': { ranged: { type: 'throw', cd: 5, min: 450, max: 1500, speed: 1300, kind: 'Card', color: [0.6, 0.6, 0.65] }, tag: 'throws its pick' },
+  'Pit Hand': { ranged: { type: 'throw', cd: 5, min: 450, max: 1500, speed: 1300, kind: 'Pick', color: [0.6, 0.6, 0.65] }, tag: 'throws its pick' },
   Brakeman: { brace: 1 },
   'The Drowned': { hit: { slow: 0.5, slowT: 2 }, death: { type: 'cloud', r: 300, life: 6, color: [0.2, 0.5, 0.8], dps: 0.25 } },
   Roustabout: { hit: { knock: 1100 } },

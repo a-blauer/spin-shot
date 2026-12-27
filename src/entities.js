@@ -61,75 +61,42 @@ export class Projectiles {
         P.body = thing('rocket'); P.body.scale.setScalar(D * 2.5); g.add(P.body);
         part(g, 2, V3(0, 0, D * 1.5), V3(D * 0.62, D * 0.62, D * 1.5), P.color, 1.3);
         break;
-      case 'Dagger':   // long steel blade, a crossguard, a dark grip; it flies point first
-        P.body = part(g, 0, V3(0, 0, D * 1.3), V3(D * 0.42, 3, D * 2.6), [0.86, 0.9, 0.95], 0.7);
-        part(g, 0, V3(0, 0, D * 2.75), V3(D * 0.22, 2.4, D * 0.5), [0.95, 0.98, 1], 1.1); part(g, 0, V3(0, 0, -D * 0.02), V3(D * 1.3, 5, D * 0.22), [0.7, 0.55, 0.25], 0.3);
-        part(g, 0, V3(0, 0, -D * 0.75), V3(D * 0.3, 6, D * 1.3), [0.14, 0.1, 0.1], 0.05); part(g, 2, V3(0, 0, -D * 1.5), V3(D * 0.5, D * 0.5, D * 0.5), [0.7, 0.55, 0.25], 0.3);
+      case 'Dagger': P.body = thing('dagger'); P.body.scale.setScalar(D * 4.4); g.add(P.body);
         break;
-      case 'Stone': P.body = part(g, 0, V3(0, 0, 0), V3(D * 1.1, D * 0.62, D * 0.95), [0.62, 0.56, 0.47], 0.05); part(g, 0, V3(D * 0.2, D * 0.2, D * 0.1), V3(D * 0.7, D * 0.7, D * 0.6), [0.7, 0.64, 0.54], 0.05).rotation.set(0.5, 0.7, 0.3); part(g, 0, V3(-D * 0.3, -D * 0.1, -D * 0.2), V3(D * 0.6, D * 0.6, D * 0.7), [0.5, 0.45, 0.38], 0.05).rotation.set(0.3, 0.2, 0.8); break;
+      case 'Stone': P.body = thing('stone'); P.body.scale.setScalar(D * 1.2); g.add(P.body); break;
       case 'Grenade':
         P.body = thing(P.gtype === undefined || P.gtype > 5 ? 0 : P.gtype); P.body.scale.setScalar(D * 1.45); g.add(P.body);
         break;
       case 'Bomb': P.body = thing('bomb'); P.body.scale.setScalar(D * 1.45); g.add(P.body); break;   // (NOTES 515)
-      case 'Nail': P.body = part(g, 1, V3(0, 0, 0), V3(1.7, 26, 1.7), [0.8, 0.82, 0.86], 0.45); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, 13), V3(4.6, 1.4, 4.6), [0.86, 0.66, 0.3], 0.35).rotation.x = Math.PI / 2; part(g, 3, V3(0, 0, -15), V3(1.7, 5, 1.7), [0.9, 0.92, 0.95], 0.5).rotation.x = -Math.PI / 2; break;   // (NOTES 431)
-      case 'Apple':   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
-        P.body = part(g, 2, V3(0, 0, 0), V3(D * 1.15, D * 1.05, D * 1.15), [0.74, 0.16, 0.12], 0.3); part(g, 1, V3(0, 0, 0), V3(D * 1.2, D * 0.16, D * 1.2), [0.8, 0.6, 0.25], 0.3); part(g, 1, V3(0, D * 0.62, 0), V3(D * 0.12, D * 0.4, D * 0.12), [0.35, 0.22, 0.12], 0.1); part(g, 2, V3(D * 0.24, D * 0.7, 0), V3(D * 0.5, D * 0.08, D * 0.24), [0.4, 0.55, 0.2], 0.3); break;
-      case 'Loot':   // (NOTES 503) out of Old Mouldwarp's sack: a goblet of gold with a stone in it
-        P.body = part(g, 3, V3(0, 0, -D * 0.5), V3(D * 1.3, D * 1.3, D * 1.3), [0.95, 0.72, 0.26], 0.55); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, D * 0.4), V3(D * 0.3, D * 0.9, D * 0.3), [0.8, 0.56, 0.18], 0.4).rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, D * 0.85), V3(D * 1.0, D * 0.2, D * 1.0), [0.95, 0.72, 0.26], 0.5).rotation.x = Math.PI / 2; part(g, 2, V3(0, D * 0.42, -D * 0.62), V3(D * 0.42, D * 0.42, D * 0.42), [0.9, 0.2, 0.2], 1); break;
-      case 'Clod': P.body = part(g, 0, V3(0, 0, 0), V3(D * 1.1, D * 0.8, D * 0.95), [0.42, 0.31, 0.21], 0.05); part(g, 0, V3(D * 0.3, D * 0.2, D * 0.1), V3(D * 0.7, D * 0.7, D * 0.6), [0.33, 0.24, 0.16], 0.05).rotation.set(0.5, 0.7, 0.3); part(g, 0, V3(-D * 0.35, -D * 0.1, -D * 0.2), V3(D * 0.7, D * 0.6, D * 0.7), [0.5, 0.38, 0.26], 0.05).rotation.set(0.3, 0.2, 0.8); break;
-      case 'Bone': P.body = part(g, 1, V3(0, 0, 0), V3(D * 0.34, D * 2.1, D * 0.34), [0.9, 0.84, 0.7], 0.2); for (const e of [-1, 1]) for (const f of [-1, 1]) part(g, 2, V3(f * D * 0.2, e * D * 1.08, 0), V3(D * 0.5, D * 0.5, D * 0.5), [0.93, 0.88, 0.76], 0.2); break;
-      case 'Rivet':   // (NOTES 475) red hot, out of the Gaffer's pipe
-        P.body = part(g, 1, V3(0, 0, 0), V3(D * 0.62, D * 1.5, D * 0.62), [1, 0.46, 0.12], 1.2); P.body.rotation.x = Math.PI / 2; part(g, 2, V3(0, 0, D * 0.8), V3(D * 1.15, D * 1.15, D * 0.7), [1, 0.72, 0.3], 1.3); break;
-      case 'Lamp':   // (NOTES 473) one of the lanterns off the Lamplighter's belt
-        P.body = part(g, 1, V3(0, 0, 0), V3(D * 0.86, D * 1.3, D * 0.86), [1, 0.66, 0.24], 1.1); part(g, 3, V3(0, D * 1.0, 0), V3(D * 1.3, D * 0.8, D * 1.3), [0.2, 0.32, 0.28], 0.1); part(g, 1, V3(0, -D * 0.74, 0), V3(D * 1.1, D * 0.24, D * 1.1), [0.2, 0.32, 0.28], 0.1); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; part(g, 0, V3(Math.cos(a) * D * 0.5, 0, Math.sin(a) * D * 0.5), V3(D * 0.1, D * 1.3, D * 0.1), [0.86, 0.62, 0.24], 0.2); } break;
-      case 'Tine':   // (NOTES 459) a point off the Grafted Stag's dead antler, as long as a gnome
-        P.body = part(g, 3, V3(0, 0, D * 1.5), V3(D * 0.8, D * 3.6, D * 0.8), [0.93, 0.89, 0.78], 0.35); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, -D * 0.6), V3(D * 0.78, D * 0.7, D * 0.78), [0.72, 0.66, 0.55], 0.15).rotation.x = Math.PI / 2; { const q = part(g, 3, V3(D * 0.62, 0, D * 0.3), V3(D * 0.34, D * 1.3, D * 0.34), [0.86, 0.8, 0.68], 0.25); q.rotation.set(Math.PI / 2, 0, -0.7); } part(g, 3, V3(0, 0, D * 3.0), V3(D * 0.36, D * 0.9, D * 0.36), [0.3, 0.26, 0.24], 0.1).rotation.x = Math.PI / 2;
+      case 'Nail': P.body = thing('nail'); P.body.scale.setScalar(34); g.add(P.body); break;   // (NOTES 431)
+      case 'Apple': P.body = thing('apple'); P.body.scale.setScalar(D * 1.3); g.add(P.body); break;   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
+      case 'Loot': P.body = thing('loot'); P.body.scale.setScalar(D * 2.0); g.add(P.body); break;   // (NOTES 503) out of Old Mouldwarp's sack: a goblet of gold
+      case 'Clod': P.body = thing('clod'); P.body.scale.setScalar(D * 1.35); g.add(P.body); break;
+      case 'Bone': P.body = thing('bone'); P.body.scale.setScalar(D * 2.6); g.add(P.body); break;
+      case 'Rivet': P.body = thing('rivet'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;   // (NOTES 475) red hot, out of the Gaffer's pipe
+      case 'Lamp': P.body = thing('lamp'); P.body.scale.setScalar(D * 2.0); g.add(P.body); break;   // (NOTES 473) one of the lanterns off the Lamplighter's belt
+      case 'Tine': P.body = thing('tine'); P.body.scale.setScalar(D * 2.85); g.add(P.body);   // (NOTES 459) a point off the Grafted Stag's dead antler, as long as a gnome
         break;
-      case 'Saw': {   // stood on edge like a wheel, rolling forward (NOTES 168: it used to fly flat)
-        const wheel = new THREE.Group(); g.add(wheel); P.wheel = wheel;
-        P.body = part(wheel, 1, V3(0, 0, 0), V3(D * 2.2, 5, D * 2.2), P.color, 0.3); P.body.rotation.z = Math.PI / 2;
-        break; }
-      case 'Card':
-        P.body = part(g, 0, V3(0, 0, 0), V3(D * 2.2, 2, D * 0.5), [0.8, 0.82, 0.86], 0.5);                 // a spinning blade: long, thin, steel
-        part(g, 0, V3(0, 0, 0), V3(D * 0.5, 2.4, D * 0.9), [0.16, 0.14, 0.16], 0.1);
-        break;
-      // ---- the oddities: each one is the thing itself, pointing down -z
-      case 'Boomerang': { const w = [0.72, 0.45, 0.2]; for (const s of [-1, 1]) { const a = part(g, 0, V3(s * D * 0.75, 0, D * 0.3), V3(D * 1.9, 3.4, D * 0.52), w, 0.25); a.rotation.y = s * 0.62; part(g, 0, V3(s * D * 1.45, 0, D * 0.82), V3(D * 0.5, 3.6, D * 0.54), [0.86, 0.2, 0.15], 0.4).rotation.y = s * 0.62; } P.body = part(g, 2, V3(0, 0, 0), V3(D * 0.5, 4, D * 0.5), [0.95, 0.85, 0.55], 0.5); break; }
-      case 'Harpoon': case 'Arrow': case 'Rod': {
-        const A = P.kind === 'Arrow', Rd = P.kind === 'Rod', L = A ? 46 : Rd ? 54 : 70, th = A ? 2.2 : Rd ? 4 : 3.6;
-        P.body = part(g, 1, V3(0, 0, 0), V3(th, L, th), A ? [0.62, 0.42, 0.22] : Rd ? [0.75, 0.55, 0.25] : [0.5, 0.54, 0.6], Rd ? 0.5 : 0.2); P.body.rotation.x = Math.PI / 2;
-        const tip = part(g, 3, V3(0, 0, -L / 2 - 5), V3(th * 2.6, 12, th * 2.6), Rd ? P.color : [0.85, 0.88, 0.92], Rd ? 2 : 0.6); tip.rotation.x = -Math.PI / 2;
-        if (A) for (const r of [0, 1.05, 2.1]) { const fl = part(g, 0, V3(0, 0, L / 2 - 5), V3(0.6, 7, 9), [0.85, 0.2, 0.18], 0.4); fl.rotation.z = r; }
-        else if (Rd) { part(g, 2, V3(0, 0, L / 2), V3(11, 11, 11), P.color, 2.6); for (const k of [-0.2, 0.05, 0.3]) part(g, 1, V3(0, 0, L * k), V3(7, 2, 7), [0.9, 0.9, 0.85], 0.3).rotation.x = Math.PI / 2; }
-        else { for (const s of [-1, 1]) { const b = part(g, 0, V3(s * 4, 0, -L / 2 + 6), V3(1.6, 1.6, 12), [0.85, 0.88, 0.92], 0.5); b.rotation.y = -s * 0.5; } part(g, 1, V3(0, 0, L / 2), V3(6, 3, 6), [0.75, 0.6, 0.3], 0.3).rotation.x = Math.PI / 2; }
-        break; }
-      case 'Trap': {   // sprung-steel jaws on a plate
-        P.body = part(g, 1, V3(0, 2, 0), V3(D * 2.6, 3, D * 2.6), [0.32, 0.33, 0.38], 0.2); part(g, 1, V3(0, 5, 0), V3(D * 0.9, 4, D * 0.9), P.color, 1.2);
-        for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, t = part(g, 3, V3(Math.cos(a) * D * 1.15, 9, Math.sin(a) * D * 1.15), V3(4.5, 12, 4.5), [0.8, 0.82, 0.86], 0.35); t.rotation.z = Math.cos(a) * 0.35; t.rotation.x = -Math.sin(a) * 0.35; }
-        break; }
-      case 'Box': {    // a painted tin box; the lid and what is under it come out when it lands
-        P.body = part(g, 0, V3(0, 14, 0), V3(30, 28, 30), [0.2, 0.32, 0.62], 0.25); for (const s of [-1, 1]) { part(g, 0, V3(s * 15.2, 14, 0), V3(1, 20, 20), [0.95, 0.8, 0.25], 0.5); part(g, 0, V3(0, 14, s * 15.2), V3(20, 20, 1), P.color, 0.6); }
-        const cr = part(g, 1, V3(17, 16, 0), V3(3, 12, 3), [0.8, 0.8, 0.85], 0.3); cr.rotation.z = Math.PI / 2; part(g, 2, V3(24, 16, 0), V3(6, 6, 6), [0.85, 0.2, 0.2], 0.5);
-        P.head = new THREE.Group(); g.add(P.head); P.head.visible = false;
-        part(P.head, 1, V3(0, 12, 0), V3(9, 24, 9), [0.75, 0.76, 0.8], 0.3); part(P.head, 2, V3(0, 34, 0), V3(22, 22, 22), [0.96, 0.93, 0.88], 0.4); part(P.head, 2, V3(0, 33, -10.5), V3(7, 7, 7), [0.9, 0.15, 0.15], 0.9);
-        part(P.head, 3, V3(0, 52, 0), V3(17, 20, 17), P.color, 0.8); part(P.head, 2, V3(0, 63, 0), V3(6, 6, 6), [0.98, 0.85, 0.3], 1.4); for (const s of [-1, 1]) { part(P.head, 2, V3(s * 5.5, 38, -9), V3(3.4, 3.4, 3.4), [0.08, 0.08, 0.1], 0.1); part(P.head, 2, V3(s * 12, 36, 0), V3(9, 9, 9), [0.95, 0.45, 0.15], 0.5); }
-        break; }
-      case 'Ball': P.body = part(g, 2, V3(0, 0, 0), V3(D, D, D), [0.78, 0.8, 0.86], 0.55); part(g, 2, V3(-D * 0.2, D * 0.22, -D * 0.2), V3(D * 0.34, D * 0.34, D * 0.34), [1, 1, 1], 1.4); break;
-      case 'Die': { P.body = part(g, 0, V3(0, 0, 0), V3(D * 1.5, D * 1.5, D * 1.5), [0.96, 0.94, 0.88], 0.5); const pip = [0.12, 0.1, 0.12]; for (const s of [-1, 1]) { part(g, 2, V3(0, s * D * 0.76, 0), V3(D * 0.34, 1.2, D * 0.34), [0.85, 0.15, 0.15], 0.6); for (const q of [-1, 1]) { part(g, 2, V3(s * D * 0.76, q * D * 0.3, q * D * 0.3), V3(1.2, D * 0.26, D * 0.26), pip, 0.1); part(g, 2, V3(q * D * 0.3, -q * D * 0.3, s * D * 0.76), V3(D * 0.26, D * 0.26, 1.2), pip, 0.1); } } break; }
-      case 'Weed': { P.body = part(g, 2, V3(0, 0, 0), V3(D * 0.9, D * 0.9, D * 0.9), [0.42, 0.33, 0.18], 0.15); for (let i = 0; i < 9; i++) { const r = part(g, 8, V3(0, 0, 0), V3(D * 0.12, D * 1.05, D * 1.05), i % 2 ? P.color : [0.56, 0.44, 0.24], 0.3); r.rotation.set(i * 0.7, i * 1.3, i * 0.37); } break; }
-      case 'Pigeon': {
-        P.body = part(g, 2, V3(0, 0, 0), V3(D * 1.3, D * 1.2, D * 2.2), [0.72, 0.74, 0.8], 0.35); part(g, 2, V3(0, D * 0.55, -D * 1.1), V3(D * 0.9, D * 0.9, D * 0.9), [0.5, 0.55, 0.66], 0.35); part(g, 3, V3(0, D * 0.5, -D * 1.75), V3(D * 0.3, D * 0.5, D * 0.3), [0.95, 0.7, 0.2], 0.6).rotation.x = -Math.PI / 2;
-        P.wings = []; for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * D * 0.5, D * 0.2, 0); g.add(w); part(w, 0, V3(s * D * 0.9, 0, 0), V3(D * 1.8, 1.6, D * 1.3), [0.86, 0.87, 0.92], 0.45); P.wings.push([w, s]); }
-        part(g, 0, V3(0, 0, D * 1.3), V3(D * 0.8, 1.6, D * 0.9), [0.5, 0.52, 0.6], 0.3); part(g, 1, V3(0, -D * 0.75, 0), V3(D * 0.5, D * 1.6, D * 0.5), [0.8, 0.18, 0.14], 0.5).rotation.x = Math.PI / 2; part(g, 2, V3(0, -D * 0.75, D * 0.85), V3(3, 3, 3), [1, 0.9, 0.5], 3);   // the stick of dynamite it carries
-        break; }
+      case 'Saw': { const wheel = new THREE.Group(); g.add(wheel); P.wheel = wheel; P.body = thing('saw'); P.body.scale.setScalar(D * 2.15); wheel.add(P.body); break; }   // stood on edge like a wheel, rolling forward (NOTES 168)
+      case 'Card': P.body = thing('card'); P.body.scale.setScalar(D * 2.1); g.add(P.body); break;
+      case 'Pick': P.body = thing('pick'); P.body.scale.setScalar(D * 3.4); P.body.rotation.z = Math.PI / 2; g.add(P.body); break;
+      case 'Coin': P.body = thing('coin'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;
+      // each one is the thing itself, pointing down -z (NOTES 523: they were put together out of boxes and cones)
+      case 'Boomerang': P.body = thing('boomerang'); P.body.scale.setScalar(D * 2.3); g.add(P.body); break;
+      case 'Harpoon': P.body = thing('harpoon'); P.body.scale.setScalar(82); g.add(P.body); break;
+      case 'Arrow': P.body = thing('arrow'); P.body.scale.setScalar(58); g.add(P.body); break;
+      case 'Trap': { P.body = thing('trap'); P.body.scale.setScalar(D * 2.5); g.add(P.body); part(g, 1, V3(0, D * 0.27, 0), V3(D * 0.34, 3, D * 0.34), P.color, 1.2); break; }
+      case 'Ball': P.body = thing('ball'); P.body.scale.setScalar(D); g.add(P.body); break;
+      case 'Die': P.body = thing('die'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;
       default:
         P.body = orbMesh(P.color, D); g.add(P.body);
+        if (P.kind === 'Box') { P.head = new THREE.Group(); P.head.visible = false; g.add(P.head); }   // a gun that is out of the game; its own code (signatures2.js) still asks for this
         break;
     }
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot) this.game.net.sentShot(P);
     return P;
@@ -230,11 +197,11 @@ export class Projectiles {
         } else P.pos.copy(end);
       }
       P.group.position.copy(P.pos);
-      if (P.kind === 'Rocket' || P.kind === 'Missile' || P.kind === 'Dagger' || P.kind === 'Tine') { if (P.vel.lengthSq() > 1) P.group.lookAt(P.pos.x + P.vel.x, P.pos.y + P.vel.y, P.pos.z + P.vel.z); if (P.kind === 'Dagger') { P.trail -= dt; if (P.trail <= 0) { P.trail = 0.03; G.fx.puff(P.pos, [0.6, 0.9, 1], 14, 0.25); } } }
+      { if (P.kind === 'Dagger') { P.trail -= dt; if (P.trail <= 0) { P.trail = 0.03; G.fx.puff(P.pos, [0.6, 0.9, 1], 14, 0.25); } } }
       if (P.vel.lengthSq() > 1) {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
-        else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt;
+        else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt; else if (P.kind === 'Pick') P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.body.rotation.x = -P.age * 13; else if (P.kind === 'Coin') { P.group.rotation.x += 14 * dt; P.group.rotation.y += 5 * dt; } else if (P.kind === 'Clod' || P.kind === 'Bone' || P.kind === 'Loot') { P.group.rotation.x += 8 * dt; P.group.rotation.z += 3 * dt; }
         else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
         else if (P.kind === 'Grenade' || P.kind === 'Apple' || P.kind === 'Bomb') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());

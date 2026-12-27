@@ -43,7 +43,7 @@ function paint(A) {
   cell(-2700, END + 120, 5400, 1200, 0x5a5654);
 }
 export function buildBrew(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 1400, height, paint, stones: true, rock: 0x4a2c20, rock2: 0x3e2418, px: 9.6 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 1400, height, paint, stones: true, brick: true, rock: 0x4a2c20, rock2: 0x3e2418, px: 9.6 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 474), { put, glow, body, round, lit, h } = K, WARM = { r: 1, g: 0.7, b: 0.36 }, COOL = { r: 0.86, g: 0.92, b: 1 };
   const pair = (Q, x, y, z = 0, yaw = 0, s = 1) => { put(Q[0], x, y, z, yaw, s); glow(Q[1], x, y, z, yaw, s); };
   // ---- where nobody can walk: whatever is not one of the three rooms, or the ways between them

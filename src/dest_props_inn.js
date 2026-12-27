@@ -277,7 +277,7 @@ export function stableBlock(n = 6, seed = 1) {
     courses(G, -hl, hl, hd - 15, 30, 0, e, [], 22, 46, Bk, seed + 1);
     for (const sx of [-1, 1]) coursesY(G, -hd + 30, hd - 30, sx * (hl - 15), 30, 0, e, [], 22, 46, Bk, seed + 2);
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (let k = 0, z = 0; z < e - 4; k++, z += 44) G.box(sx * (hl - (k % 2 ? 22 : 36) + 2), sy * (hd - (k % 2 ? 36 : 22) + 2), z + 22, k % 2 ? 22 : 36, k % 2 ? 36 : 22, 21.5, MB.stone[k % 4]);
-    G.box(0, 0, e + 4, hl + 6, hd + 6, 6, MB.stoneD);
+    G.box(0, 0, e - 2, hl - 4, hd - 4, 6, MB.stoneD);
     for (const [i, x] of doors.entries()) {
       G.box(x, -hd - 1, 226, 70, 4, 8, MB.stone[1]); for (const s of [-1, 1]) G.box(x + s * 64, -hd + 15, 110, 5, 16, 110, IC.oakD);
       G.box(x, -hd + 26, 110, 60, 3, 110, 0x1a1612);

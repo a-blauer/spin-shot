@@ -316,7 +316,7 @@ export function buildVillage(M, cx, cy) {
     }
     // a root that has broken the surface and arches over the road to the Way Down, a lantern under it
     for (const [x, y, yaw, span, hg] of [[0, ARCH_N, 3, 690, 500]]) {
-      S(rootArch(span, hg, 66, Math.round(x + y), 0.72), x, y, 0, yaw); const a = (yaw * Math.PI) / 180;
+      S(rootArch(span, hg, 66, Math.round(x + y), false), x, y, 0, yaw);   /* (NOTES 523) its lantern is the town's own */ const a = (yaw * Math.PI) / 180;
       for (const s of [-1, 1]) { Solid(V(x + Math.cos(a) * s * (span / 2 + 14), y + Math.sin(a) * s * (span / 2 + 14), hg / 2), V(130, 130, hg), true, yaw); avoid.push([x + Math.cos(a) * s * (span / 2 + 20), y + Math.sin(a) * s * (span / 2 + 20), 150]); }
       hang(x, y, hg - 70, hg - 190);
       for (const s of [-1, 1]) { const fx = x + Math.cos(a) * s * (span / 2 + 60), fy = y + Math.sin(a) * s * (span / 2 + 60); const [kk, bb] = toadstoolCluster(1.1, 0xc8392e, 3 + s); Shape(kk, bb, V(fx - 90 * s, fy + 90, 0), R(0, 40, 0)); }

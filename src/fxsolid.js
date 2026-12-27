@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { G } from './render.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), easeOut = (t) => 1 - (1 - t) * (1 - t);
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _ax = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _ax = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 const vrand = () => { const v = new THREE.Vector3(); do v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); while (v.lengthSq() > 1 || v.lengthSq() < 1e-3); return v.normalize(); };
 const LIT = { sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uRnd: G.rnd };
 const HEAD = /* glsl */`
@@ -90,7 +90,7 @@ export class Billows {
   }
 }
 
-// ---- chips. kinds: 0 a lump, 1 a splinter, 2 a piece of cap (curved, pale underneath), 3 a crystal standing on its foot
+// ---- chips. kinds: 0 a lump, 1 a splinter, 2 a piece of cap (curved, pale underneath), 3 a crystal standing on its foot, 4 a petal, 5 a leaf (both flutter down and lie flat)
 const flat = (tri) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(2), 3)); g.computeVertexNormals(); return g; };
 function shapes() {
   const lump = new THREE.IcosahedronGeometry(0.5, 0); { const p = lump.attributes.position, h = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!h.has(k)) h.set(k, 0.72 + ((h.size * 7) % 5) * 0.12); const f = h.get(k); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.8, p.getZ(i) * f); } lump.computeVertexNormals(); lump.deleteAttribute('uv'); }
@@ -98,10 +98,12 @@ function shapes() {
   const spl = flat([...cone(ring(0.12, -0.2, 4, 0.6), [0.05, -0.55, 0], false), ...S(ring(0.12, -0.2, 4, 0.6), ring(0.15, 0.12, 4, 0.6)), ...cone(ring(0.15, 0.12, 4, 0.6), [-0.04, 0.55, 0.03], true)]);
   const cap = []; { const P = (u, v, r) => { const a = (u - 0.5) * 1.5, b = v * 0.85; return [Math.sin(a) * Math.cos(b * 0.5) * r, Math.cos(a) * Math.cos(b) * r - 0.45, Math.sin(b) * r - 0.3]; }, n = 3; for (const [r, f] of [[0.75, 0], [0.62, 1]]) for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = P(i / n, j / 2, r), b = P((i + 1) / n, j / 2, r), c = P((i + 1) / n, (j + 1) / 2, r), d = P(i / n, (j + 1) / 2, r); if (f) cap.push([a, b, c], [a, c, d]); else cap.push([a, c, b], [a, d, c]); } const E = []; for (let i = 0; i <= n; i++) E.push([i / n, 0]); E.push([1, 0.5], [1, 1]); for (let i = n - 1; i >= 0; i--) E.push([i / n, 1]); E.push([0, 0.5]); for (let i = 0; i < E.length; i++) { const e = E[i], h = E[(i + 1) % E.length], a = P(e[0], e[1], 0.75), b = P(h[0], h[1], 0.75), c = P(h[0], h[1], 0.62), d = P(e[0], e[1], 0.62); cap.push([a, b, c], [a, c, d]); } }
   const cry = flat([...S(ring(0.17, -0.1, 6), ring(0.2, 0.55, 6)), ...cone(ring(0.2, 0.55, 6), [0.03, 1, 0.02], true)]);
-  return [lump, spl, flat(cap), cry];
+  // (NOTES 523) 4 a petal, cupped, turned out at its lip; 5 a leaf, folded along its rib
+  const sheet = (rows, z) => { const T = []; for (let j = 0; j < rows.length - 1; j++) for (const e of [-1, 1]) { const [v0, w0] = rows[j], [v1, w1] = rows[j + 1], a = [0, v0, z(0, v0)], b = [e * w0, v0, z(1, v0)], c = [e * w1, v1, z(1, v1)], d = [0, v1, z(0, v1)]; T.push(e > 0 ? [a, b, c] : [a, c, b], e > 0 ? [a, c, d] : [a, d, c]); } const g = flat(T), N = g.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < N.count; i++) { v.set(N.getX(i), N.getY(i), Math.abs(N.getZ(i)) + 1.5).normalize(); N.setXYZ(i, v.x, v.y, v.z); } return g; };   /* light goes through a petal: its folds are only just there */
+  return [lump, spl, flat(cap), cry, sheet([[-0.5, 0.08], [-0.2, 0.3], [0.14, 0.4], [0.38, 0.32], [0.5, 0.14]], (u, v) => 0.2 * u * u + 0.18 * Math.cos(v * 3) - (v > 0.3 ? (v - 0.3) * 0.7 : 0)), sheet([[-0.5, 0.02], [-0.22, 0.2], [0.06, 0.24], [0.3, 0.13], [0.5, 0]], (u, v) => 0.13 * u + 0.12 * Math.cos(v * 2.6))];
 }
 export class Chips {
-  constructor(scene, max = 220) {
+  constructor(scene, max = 260) {
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: LIT, vertexShader: HEAD + /* glsl */`
       attribute vec4 iCol; attribute vec4 iIn; varying vec4 vCol; varying vec3 vIn; varying vec3 vW; varying vec3 vN; varying vec3 vP;
       void main() { vCol = iCol; vIn = iIn.rgb; vP = position + iIn.a; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
@@ -117,16 +119,16 @@ export class Chips {
   // o: kind, pos, vel, gravity, size, life, floor (its height), c, inner (what its broken faces show), glow, onLand(P)
   add(o) {
     if (this.list.length >= this.max) { let i = this.list.findIndex((q) => q.still); if (i < 0) i = 0; this.list.splice(i, 1); }
-    const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
+    const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, drag: o.drag || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
     if (o.q) { P.q.copy(o.q); P.w = 0; } this.list.push(P); return P;
   }
   update(dt, cam) {
-    const N = [0, 0, 0, 0], keep = [], dq = new THREE.Quaternion();
+    const N = this.M.map(() => 0), keep = [], dq = new THREE.Quaternion();
     for (const P of this.list) {
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
       P.age += dt; if (P.age >= P.life) continue; keep.push(P);
-      if (!P.still) { P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }
-        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
+      if (!P.still) { P.vel.y -= P.g * dt; if (P.drag) P.vel.multiplyScalar(Math.max(0, 1 - P.drag * dt)); if (P.kind > 3 && P.g && P.vel.y < -190) { P.vel.y += (-190 - P.vel.y) * Math.min(1, dt * 7); P.vel.x *= 1 - 0.7 * dt; P.vel.z *= 1 - 0.7 * dt; const w = P.age * 4.6 + P.seed * 5; P.pos.x += Math.cos(w) * 95 * dt; P.pos.z += Math.sin(w * 0.8) * 95 * dt; } P.pos.addScaledVector(P.vel, dt); if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }
+        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.kind > 3) { P.still = true; P.pos.y = P.floor + 3; _ax.set(rnd(-0.16, 0.16), 1, rnd(-0.16, 0.16)).normalize(); P.q.setFromUnitVectors(FWD, _ax).multiply(dq.setFromAxisAngle(FWD, P.seed * 4)); } else if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
       const k = P.kind, i = N[k]++; const M = this.M[k], left = P.life - P.age, gr = P.grow ? Math.min(1, P.age / P.grow) : 1, up = P.grow ? 1 - Math.pow(1 - gr, 3) : 1, out = Math.min(1, left / Math.min(0.6, P.life * 0.3)), s = Math.min(P.s, P.grow || !cam ? 1e9 : Math.max(9, cam.distanceTo(P.pos) * 0.16)) * (P.grow ? 1 : Math.min(1, out * 1.2));   /* one flying past the eye does not fill it */
       _s.set(s * P.sx, s * (P.grow ? up * out : 1), s * P.sx); _m.compose(P.pos, P.q, _s); M.setMatrixAt(i, _m); const j = i * 4, C = M.geometry.attributes.iCol.array, I = M.geometry.attributes.iIn.array;
       C[j] = P.c[0]; C[j + 1] = P.c[1]; C[j + 2] = P.c[2]; C[j + 3] = P.glow; I[j] = P.inn[0]; I[j + 1] = P.inn[1]; I[j + 2] = P.inn[2]; I[j + 3] = P.seed; }
