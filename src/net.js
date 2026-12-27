@@ -209,7 +209,7 @@ export const Net = {
       if (!G.fresh) continue;
       const town = !!(g.village && g.village.on); if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name || !!G.inTown !== town) { G.inTown = town; G.build(g.scene, G.wantSkin); }
       if (!town && G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g);
-      const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
+      const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); const st = g.seatFor ? g.seatFor(G) : null; if (st) { G.pos.copy(st); prev.copy(st); } G.seated = !!st;   /* (NOTES 511) sitting on something that carries it: where that is on this screen */ G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
       G.forward.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
       G.group.visible = !G.dead || G.down; G.group.position.set(G.pos.x, G.pos.y - (G.down ? 70 : 95), G.pos.z); G.group.rotation.y = G.yaw + Math.PI;
       G.char.rotation.x += ((G.down ? -Math.PI / 2 : 0) - G.char.rotation.x) * Math.min(1, dt * 8);   // a downed teammate lies where they fell
@@ -252,7 +252,7 @@ export const Net = {
     for (let i = 0; i < n; i++) {
       this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0) | (E.risen ? 16 : 0) | (E.stone ? 32 : 0) | (E.noPay ? 64 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
-        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0) | (E.bub ? 16 : 0) | (E.par ? 32 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0, ...(E.isBoss && E.boss.own ? [[E.act ? E.act.n : '', Math.round((E.act ? E.act.t : 0) * 100), E.mx && E.mx.plates !== undefined ? E.mx.plates : 4, E.puppet && E.puppet.yaw3 !== undefined ? Math.round(Math.atan2(Math.sin(E.puppet.yaw3), Math.cos(E.puppet.yaw3)) * 100) : 999, E.act && E.act.r !== undefined ? Math.round(E.act.r) : 0]] : [])]) });   // (NOTES 298) a raid part's own hit shape
+        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0) | (E.bub ? 16 : 0) | (E.par || E.rn ? 32 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0, ...(E.isBoss && E.boss.own ? [[E.act ? E.act.n : '', Math.round((E.act ? E.act.t : 0) * 100), E.mx && E.mx.plates !== undefined ? E.mx.plates : 4, E.puppet && E.puppet.yaw3 !== undefined ? Math.round(Math.atan2(Math.sin(E.puppet.yaw3), Math.cos(E.puppet.yaw3)) * 100) : 999, E.act && E.act.r !== undefined ? Math.round(E.act.r) : 0]] : [])]) });   // (NOTES 298) a raid part's own hit shape
     }
   },
   // ---------------------------------------------------------------- host: hits from clients
@@ -368,7 +368,7 @@ export const Net = {
       if (Array.isArray(r[11]) && r[11].length >= 5) { E.ownHit = true; E.hitR = num(r[11][0], 1, 5000); E.hitH = num(r[11][1], 1, 5000); E.feetOffset = num(r[11][2], 0, 5000); E.radius = num(r[11][3], 1, 5000); E.half = num(r[11][4], 1, 5000); }
       if (Array.isArray(r[12]) && E.isBoss) { const [n, t, pl, yw, rr] = r[12], T = num(t, 0, 99999) / 100; /* (NOTES 473) and which way he faces: a guest saw him turned to the guest, whoever he was after */ if (Number.isFinite(yw) && Math.abs(yw) < 400) (E.aimAt || (E.aimAt = new THREE.Vector3())).set(E.pos.x + Math.sin(yw / 100) * 3000, E.pos.y, E.pos.z + Math.cos(yw / 100) * 3000); if (!n) E.act = null; else if (!E.act || E.act.n !== n || Math.abs(E.act.t - T) > 0.3) E.act = { n: String(n).slice(0, 12), t: T + 0.05 }; if (E.act && rr) E.act.r = num(rr, -9000, 9000); /* (NOTES 475) how far off the thing it is doing is */ if (E.puppet && E.puppet.plates !== undefined && num(pl, 0, 4) < E.puppet.plates) dropPlates(E, num(pl, 0, 4) | 0); }
       const hp = num(r[8], 0, 1000) / 1000 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
-      const st = num(r[9], 0, 63) | 0, wasB = E.burrowed; E.bub = st & 16 ? E.bub || { t: 0 } : null; /* (NOTES 474) in a bubble (froth.js) */ E.hung = !!(st & 32); /* (NOTES 509) under a parasol (gale.js) */ E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
+      const st = num(r[9], 0, 63) | 0, wasB = E.burrowed; E.bub = st & 16 ? E.bub || { t: 0 } : null; /* (NOTES 474) in a bubble (froth.js) */ E.hung = !!(st & 32); /* (NOTES 509, 511) under a parasol (gale.js), or on a rib (ribsworks.js) */ E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
       if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
       if (!(st & 8)) E.emerge = 0; else if (wasB && !E.burrowed) E.emerge = E.emergeDur = E.isBoss ? 0.5 : 0.9;   // and comes back up
     }

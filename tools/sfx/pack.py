@@ -20,6 +20,8 @@ PACKS = {
              'TailWake TailLift PawWake WebTear ClawPull ClawPull_1 PawOpen MimicWake MimicLick MimicLick_1 MimicLick_2 MimicChomp MimicChomp_1 MimicShut GoldTink GoldTink_1 GoldTink_2 GoldHop GoldStop GoldStep GoldStep_1 GoldStep_2 GoldLand '
              'GoldCrack GoldCrack_1 GoldFall GiltOff GiltOff_1 ShardDrop ShardDrop_1 ShardDrop_2 CrownPop HammerSwing HammerHit HammerDown GiltLaugh GiltRoar GiltRoar_1 Bonk Bonk_1 RingUp RingIn RingIn_1 PegOut HeartFar EggKnock EggRoll',
     'wing': 'GlideOpen GlideOpen_1 GlideShut GlideShut_1 GlideAir GlideAir_1 GlideAir_2 Whirl Whirl_1 Whirl_2 Thud2 Thud2_1 Thud2_2 ParaPop ParaPop_1 ParaPop_2 SkinRip WingCreak WingCreak_1 WingFill WingFill_1 WingRise Mill Mill_1',
+    'ribs': 'EggCrack EggBreak DrakeCry DrakeCry_1 DrakeCry_2 DrakeRoar DrakeRoar_1 DrakeSleep DrakeDrink DrakeGrow DrakeFire DrakeFire_1 DrakeFire_2 FluffBurn FluffBurn_1 FluffBurn_2 WallBurn GlandBurst '
+            'DrakeWing DrakeWing_1 DrakeWing_2 RibRun RibRun_1 RibRun_2 MouldGrow',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
 for i, (k, L) in enumerate(PACKS.items()):

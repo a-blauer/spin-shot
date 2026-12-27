@@ -25,7 +25,7 @@ import { buildWards } from './ch1_wards.js';
 import { buildBough, boughAir } from './ch2_bough.js';
 import { buildBrew } from './ch3_brew.js';
 import { buildHold } from './ch4_hold.js';
-import { buildGarden, gardenAir } from './dest_garden.js';
+import { buildRibs, ribsAir } from './ch5_ribs.js';
 import { buildKeep } from './ch1_keep.js';
 import { buildOak, oakAir } from './ch2_oak.js';
 import { buildCrown, crownAir } from './ch2_crown.js';
@@ -82,8 +82,9 @@ export const DEST_DEFS = [
   // (NOTES 501) three halls of squared stone, ivory and green and brass, by firelight, and one ray of the day that goes on through each door you open (rules_hold.js)
   { key: 'hold', horde: 1.25, region: 3, name: 'The Old Hold', hx: 6200, hy: 17000, H: 5200, flip: 1, bed: 'S_AmbHold', build: buildHold,
     air: { own: true, sky: 0x0c0a08, fog: 0x54452f, fogStart: 4200, fogDensity: 0.000032, fogMax: 0.6, sun: [-0.42, -0.44, 0.8], lit: [1.1, 0.99, 0.82, 1.03], shadow: [0.55, 0.47, 0.46, 0.88], sprite: [1.03, 0.97, 0.9], shade: [0.3, 0.22, 0.16, 0.3, 1.24] } },
-  { key: 'garden', region: 4, name: 'The Weeping Garden', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildGarden, ambient: gardenAir,
-    air: { sky: 0x7c7a88, fog: 0x8a8892, fogStart: 1700, fogDensity: 0.0001, fogMax: 0.84, sun: [-0.5, -0.35, 0.42], lit: [0.97, 0.94, 0.98, 1.0], shadow: [0.44, 0.44, 0.56, 0.84], sprite: [0.97, 0.95, 1.0] } },
+  // (NOTES 511) inside the dragon: ribs as high as a church, the evening sun through what is left of her hide, and something red beating at the far end (rules_ribs.js)
+  { key: 'garden', horde: 1, region: 4, strain: 5, name: 'The Ribs', castTop: 6200, hx: 5400, hy: 12200, H: 5600, flip: 1, bed: 'S_AmbRibs', build: buildRibs, ambient: ribsAir,
+    air: { own: true, creep: 0, sky: 0x7f93b8, fog: 0xe9b27a, fogStart: 4200, fogDensity: 0.00004, fogMax: 0.6, sun: [-0.80, -0.20, 0.52], lit: [1.20, 1.06, 0.88, 1.04], shadow: [0.42, 0.48, 0.64, 0.88], sprite: [1.04, 0.98, 0.92], shade: [0.20, 0.26, 0.36, 0.3, 1.2] } },
   { key: 'keep', horde: 1.25, region: 0, name: 'The Keep', hx: 4950, hy: 11500, H: 5000, flip: 1, bed: 'S_AmbCave', build: buildKeep, boss: 'The Hollow King',
     air: { own: true, sky: 0x1a2450, fog: 0x1e2444, fogStart: 1500, fogDensity: 0.00011, fogMax: 0.8, sun: [-0.42, 0.34, 0.62], lit: [0.7, 0.76, 1.06, 1.0], shadow: [0.36, 0.38, 0.64, 0.86], sprite: [0.86, 0.9, 1.06] } },
   // (NOTES 459) inside the great oak: honey light on old wood, and a round of night sky a long way up
@@ -161,7 +162,7 @@ export function buildDest(M, GM, d, ai) {
   for (const k of ['spawn', 'exit', 'box', 'bench', 'chest', 'ammo', 'press']) spots[k] = W(L[k]);
   if (L.ammo2) spots.ammo2 = [...W(L.ammo2), L.ammo2[2] || 0]; if (L.ammoMore) spots.ammoMore = L.ammoMore.map((q) => [...W(q), q[2] || 0]);   // (NOTES 458) these were left in the builder's own frame, so the crates stood twenty thousand paces off
   spots.guns = (L.guns || [[-hx + 8, 0, 0], [hx - 8, 0, 180]]).map(([x, y, a]) => [x + cx, y + cy, a]);
-  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
+  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
   // where they come up: open ground all over the place, never inside anything, and not right by the way in or the
   // stations (out.keep: [x, y, r] in the local frame)
   const keep = (out.keep || []).concat([[L.spawn[0], L.spawn[1], 1500], [L.exit[0], L.exit[1], 900], [L.bench[0], L.bench[1], 500], [L.box[0], L.box[1], 500]]);

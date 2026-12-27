@@ -1,6 +1,5 @@
 // every level's rule (rules.js), gathered
 import './rules_vale.js';
-import './rules_deep.js';
 export { makeRule } from './rules.js';
 import './rules_ch1.js';
 import './rules_ch2.js';
@@ -17,3 +16,4 @@ import './rules_hold.js';
 import './rules_tomb.js';
 import './rules_wing.js';
 import './rules_hoard.js';
+import './rules_ribs.js';

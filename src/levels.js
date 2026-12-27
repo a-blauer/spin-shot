@@ -28,7 +28,7 @@ export const LEVEL_LINE = {
   cata: 'The old kings are buried in the wall of a deep round well. A mole is digging them up, and he is after their crowns.',
   sporefall: 'A valley of windmills, with a dragon’s wing lying over all of it like a tent. The horde drops in through the holes.',
   abbey: 'The hill of gold a dragon came home to die on. The gnomes who came to rob her are still here. Every one of them has turned to gold.',
-  garden: 'The abbey’s walled garden, with a fountain still running and the willows gone black.',
+  garden: 'Inside the dead dragon, between ribs as tall as a church. One of her eggs is still warm.',
   pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
   web: 'The old roundhouse at the end of the line, at sunrise. Six engines are asleep in it, and the one from the Cinderworks came here in the night.',
   root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',

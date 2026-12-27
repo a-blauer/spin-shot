@@ -1,0 +1,13 @@
+# Level 23, The Ribs (key garden). Plan, 2026-12-26. Replaces the old garden map
+**The place.** You go in by the tear in her belly, after the egg. Inside her ribs it is as big as a cathedral: thirteen pairs of ivory ribs, the spine far overhead, and between the ribs her hide in tatters, teal and amber with the sunset behind it like coloured glass. The floor is her belly plates seen from within, pale jade, moss in the joints, coins washed in from the hoard. Old blue mould lies over it knee-high, like snow that has drifted. At the far end, behind the last wall, something red beats every 3.3 s.
+**Frame**: x across (+x on the left), y the way you go, -10,500 (the tear) to +10,500 (the wall before the heart). Half width 4,600, spine at 5,200. Ribs every 1,600 from -9,600 to 9,600, their heads swept back 600.
+**The way**: 1 the nest (y -7,700): trunks, masts, church columns and lances laid in a ring, the egg in the middle, still warm. Wall of mould at -4,000. 2 the watchtower she once swallowed whole (-900, -300), leaning, a light in its window, a gnome still living in it, washing on the line. Wall at +3,000. 3 the long nave to the heart. Last wall at +10,400, red behind it.
+**New**
+- The hatchling. The egg hatches as the first of the horde go down. He is yours: runs beside you and breathes fire **where you look**. Three sizes: a dog; a horse, twice over; a dragon with wings.
+- The knots sit on her fire glands: amber sacs hung between the ribs before each wall. Shoot the knot, the old fire runs out, he drinks it, grows a size, and burns the wall down: a hole with glowing edges that eats its way out to the ribs.
+- The fluff burns. Fields of blue mould catch from his fire (and from any other) and the flames run through them and take whatever stands there. Every fifth beat of the heart it grows back, in a wave from the far end.
+- Down the ribs: half the horde runs down the inside of the ribs head first and jumps.
+- The ride (set piece): he comes down the nave, takes you up between his shoulders, and flies you twice round the whole of it, burning the mould from end to end. You shoot. Then he puts you down before the last wall. Jump and you are off.
+**The end**: the last wall burns, the heart stands there behind it, red, beating. He is too big for the door. He lies down before it and shuts his eyes. No boss.
+**Colours**: ribs warm ivory, plates jade, hide teal to amber with light through it, mould blue, sunset orange from the right with long shadows of ribs. The hatchling ember red with a cream belly, teal fins and wings: the only red thing in there that is a friend.
+**Horde** 1, strain 5. Boxes 4. Same frame as ever: clear, shoot the knot, go on.

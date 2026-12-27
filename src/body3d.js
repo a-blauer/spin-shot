@@ -647,8 +647,9 @@ export class Body3D extends Puppet {
       else { pitch += G.f * -th; roll += G.rt * -20 * Math.sin(Math.min(1.57, G.th)); }
     }
     let jx = 0, jz = 0; if (this.jo && !this.dying) { const J = this.jo, sy = Math.sin(this.yaw3), cy = Math.cos(this.yaw3); jx = J.x; jz = J.z; pitch += (J.x * sy + J.z * cy) * 1.15 * (this.leanK ?? 1); roll -= (J.x * cy - J.z * sy) * 1.15 * (this.leanK ?? 1); }
+    const tip = this.dying ? null : this.tip; if (tip) pitch += tip.a;   // (NOTES 511) on the side of something: head first down one of her ribs (ribsworks.js Runners)
     _e.set(pitch * D2R, this.yaw3, roll * D2R, 'YXZ'); _q.setFromEuler(_e);
-    _p.set(f.x + jx, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z + jz);
+    _p.set(f.x + jx, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z + jz); if (tip) { _p.x += tip.x; _p.y += tip.y; }
     _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward
