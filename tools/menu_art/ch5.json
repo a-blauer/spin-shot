@@ -1,0 +1,66 @@
+[
+{
+"n": "mp_body",
+"k": "piece"
+},
+{
+"n": "mp_bones",
+"k": "piece"
+},
+{
+"n": "mp_ribs",
+"k": "piece"
+},
+{
+"n": "mp_wing",
+"k": "piece"
+},
+{
+"n": "mp_curt",
+"k": "piece"
+},
+{
+"n": "mp_hoard",
+"k": "piece"
+},
+{
+"n": "mp_mills",
+"k": "piece"
+},
+{
+"n": "mp_nest",
+"k": "piece"
+},
+{
+"n": "mp_heart",
+"k": "piece"
+},
+{
+"n": "mp_seams",
+"k": "piece"
+},
+{
+"n": "mp_skull",
+"k": "piece"
+},
+{
+"n": "mp_mine",
+"k": "piece"
+},
+{
+"n": "mp_glade",
+"k": "piece"
+},
+{
+"n": "mp_gown",
+"k": "piece"
+},
+{
+"n": "mp_tomb",
+"k": "piece"
+},
+{
+"n": "mp_cist",
+"k": "piece"
+}
+]

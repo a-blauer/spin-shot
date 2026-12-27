@@ -1,0 +1,37 @@
+[
+{
+"n": "n_worm",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(17);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.rule,B=R.body;for(let i=0;i<120&&!(B.rig&&B.eyes);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}const P=new T.CatmullRomCurve3([[-2300,-1500,-900],[-1750,-500,-760],[-1350,700,-560],[-820,1650,-330],[60,2080,-80],[860,1800,220],[1240,1220,640],[1330,900,1080]].map(q=>new T.Vector3(...q)),false,'centripetal'),W=(u)=>P.getPointAt(Math.max(0,Math.min(1,u)));B.sd.set(1,0,0);B.lay(W,1,0.004);B.at.copy(W(1));B.f.copy(P.getTangentAt(1));B.open=1;B.out=0.5;B.G.visible=true;B.pose(()=>-1e6,2.2);B.G.removeFromParent();B.G.position.set(0,0,0);return B.G;"
+},
+{
+"n": "n_kings",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(18);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.rule;for(let i=0;i<120&&!(R.reds.m&&R.ours.m&&R.reds.roots&&R.king.body&&R.cap.body);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}const G=new T.Group(),put=(o,x,z,yaw,s)=>{o.removeFromParent();o.visible=true;o.position.set(x,0,z);o.rotation.set(0,yaw,0);o.scale.setScalar(s);G.add(o);};R.reds.free=R.ours.free=true;R.reds.tick(0.01);R.ours.tick(0.01);put(R.reds.G,-2350,-260,Math.PI/2-0.32,3.6);put(R.ours.G,2350,-260,-Math.PI/2+0.32,3.6);for(let i=0;i<8;i++)for(let j=0;j<6;j++)BX(G,-1050+300*i,-750+300*j+200,240,300,300,60,(i+j)%2?0xc9bfa4:0x3f6a66);BX(G,0,200,0,2700,2100,240,0x6d6a66);const men=[R.king,R.cap].map(m=>m.H);const cl=(m,x,z,yaw,s)=>{const c=m.clone(true);c.visible=true;c.position.set(x,300,z);c.rotation.set(0,yaw,0);c.scale.setScalar(s);G.add(c);};cl(men[0],-450,-100,0.5,0.62);cl(men[1],150,350,-0.6,0.42);cl(men[0],750,-250,-0.4,0.62);cl(men[1],-750,650,0.8,0.42);cl(men[0],450,800,-0.3,0.62);return G;"
+},
+{
+"n": "n_first",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(19);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.rule;for(let i=0;i<120&&!(R.king&&R.king.sword);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}const G=R.first;G.removeFromParent();G.visible=true;G.position.set(0,0,0);G.rotation.set(0,0,0);return G;"
+},
+{
+"n": "beh_levi",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(20);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.raid;for(let i=0;i<120&&!(R.lv&&R.lv.rig&&R.lv.rig.mesh);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}D.bossT=1e9;R.run=()=>{};for(let i=0;i<30;i++){g.player.health=g.player.maxHealth;__sim(1,{});}window.__LV=R.lv;const m=R.lv.rig.mesh;m.updateWorldMatrix(true,false);const b=new T.Box3().setFromObject(m),c=b.getCenter(new T.Vector3());m.removeFromParent();const G=new T.Group();G.add(m);G.position.set(-c.x,-b.min.y,-c.z);return G;"
+},
+{
+"n": "n_mothhead",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(24);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.raid;for(let i=0;i<120&&!(R.mo&&R.mo.head&&R.mo.hat);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}for(let i=0;i<30;i++)__sim(1,{});const h=R.mo.head;h.removeFromParent();h.position.set(0,0,0);h.quaternion.identity();const G=new T.Group();G.add(h);return G;"
+},
+{
+"n": "n_drake",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(25);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.rule,d=R.dr;for(let i=0;i<120&&!(d.rig);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}d.s=2.2;for(let i=0;i<140;i++){Object.assign(d.want,{air:0,flap:0,glide:0,crouch:0,rear:0.55,jaw:0.8,lid:0,brow:0.7,frill:1,spread:1,puff:0,shake:0,coil:0,turn:0,v:0,lie:0,bank:0,pitch:0,gx:0.2,up:0.25});d.pos.set(0,0,0);d.yaw=0;d.pose(0.033);}d.G.removeFromParent();d.G.visible=true;return d.G;"
+},
+{
+"n": "n_fly",
+"k": "obj",
+"js": "const D=g.descent;__metaOff();g.render=()=>{};g.godMode=true;D.setLevel(25);D.enter(1);for(let i=0;i<20;i++)__sim(1,{});const R=D.rule,d=R.dr;for(let i=0;i<120&&!(d.rig);i++){await new Promise(r=>setTimeout(r,200));__sim(1,{});}d.s=2.7;for(let i=0;i<120;i++){Object.assign(d.want,{air:1,flap:0.4,glide:0.6,crouch:0,rear:0,jaw:0.2,lid:0,brow:0.5,frill:0.8,spread:0.3,puff:0,shake:0,coil:0,turn:0,v:0,lie:0,bank:-0.35,pitch:0.1,gx:0,up:0});d.pos.set(0,0,0);d.yaw=0;d.pose(0.033);}d.G.removeFromParent();d.G.visible=true;return d.G;"
+}
+]

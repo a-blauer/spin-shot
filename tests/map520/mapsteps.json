@@ -1,0 +1,2 @@
+["~__metaOff(); for(let n=1;n<=24;n++) M.clearLevel(n); M.setLevelPick(25); __openLobby(); for(let k=0;k<4;k++) document.querySelectorAll('button').forEach(b=>{ if(/^\\s*Continue\\s*$/.test(b.textContent)) b.click(); }); return !!document.querySelector('.gmap');",
+ "await new Promise(r=>setTimeout(r,1200)); return [document.querySelectorAll('.gpin').length, document.querySelectorAll('.gcloud').length, document.querySelectorAll('.greg').length];"]
