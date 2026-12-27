@@ -26,7 +26,7 @@ export class Physics {
     this.solid = new MeshBVH(solidGeo, { maxLeafTris: 8 });
     this.move = new MeshBVH(moveGeo, { maxLeafTris: 8 });
   }
-  addDoor(box) { const d = { box, enabled: true }; this.doors.push(d); return d; }
+  addDoor(box, soft = false) { const d = { box, enabled: true, soft }; this.doors.push(d); return d; }
 
   // Pushes a capsule (segment start=bottom sphere center, end=top sphere center) out of geometry.
   // Returns accumulated push vector; contacts receive normals.
@@ -179,7 +179,7 @@ export class Physics {
       best = { point: hit.point.clone(), normal: n, distance: hit.distance, door: null };
     }
     for (const D of this.doors) {
-      if (!D.enabled) continue;
+      if (!D.enabled || D.soft) continue;   // (NOTES 512) soft: it keeps bodies out and nothing else; what one aims through the gaps of it goes on
       if (_ray.intersectBox(D.box, _hitPt)) {
         const d = _hitPt.distanceTo(origin);
         if (d <= maxDist && (!best || d < best.distance)) {

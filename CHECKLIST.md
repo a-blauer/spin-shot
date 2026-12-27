@@ -38,3 +38,4 @@ Everything the user has criticised, as questions. Answer each one for the level 
 26. The level's card and the map picture show the new place.
 27. An ammo box in every part where one is shut in or fights a boss (level 17 had none by the worm).
 28. Spells, blasts, fire, bleeding and poison all work on the boss, and on the knots (`tests/boss508/`).
+29. Can every knot, and everything else that has to be shot, be hit by a real bullet from where one stands? `tests/knots/shootable.py DIST KEY` (level 22's claw could not, 2026-12-26: the level could not be finished).

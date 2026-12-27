@@ -55,13 +55,12 @@ export class Hoard extends Journey {
   behind() { return this.place(this.g.player.pos) < this.k; }
   mark() {
     if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.w(0, w ? PAW : TAIL, 900), at: this.w(0, (w ? PAW : TAIL) + 1000, 90), text: w ? 'Under the claw' : 'Under the tail' }; } const m = this.budMark(); if (m) return m; if (this.foe || this.fin) return null;
-    // the first ball, until you have been on one
-    const B = this.balls; if (!B.rode && this.on && this.t - this.go1 < 40) { const p = this.g.player.pos, q = B.L.filter((b) => B.ready(b) && this.place(b.p) === this.place(p)).sort((a, b) => a.p.distanceTo(p) - b.p.distanceTo(p))[0]; if (q && q.p.distanceTo(p) < 2600) return { pos: q.p.clone().setY(q.p.y + 150), text: 'Jump on it' }; } return null;
+    return null;
   }
   panel() { const Q = this.panel0(), c = this.clock(); if (Q && c) Q.how = c; return Q; }
   panel0() {
-    if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on under the claw' : 'Go on under the tail', prog: '', frac: 0, how: w ? 'The dragon’s claw is open.' : 'The dragon’s tail is up.' }; } const E = this.foe; if (E) return { title: 'GOAL', text: 'The Gilded King', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.foeT > 16 ? '' : 'Ride a stone into him. When the hammer comes round low, jump it.' }; if (this.fin) return null;
-    const Q = this.budPanel(); if (Q && Q.text === 'Clear the horde' && this.t - this.go1 < 34) Q.how = ['Jump on one of the great stones: it rolls the way you walk, over all of them. Jump again to get off.', 'Some of the chests are alive. Shoot one and it goes for them with its tongue.', 'Ride a stone through a ring and it goes faster.'][this.k]; return Q;
+    if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on under the claw' : 'Go on under the tail', prog: '', frac: 0, how: w ? 'The dragon’s claw is open.' : 'The dragon’s tail is up.' }; } const E = this.foe; if (E) return { title: 'GOAL', text: 'The Gilded King', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.foeT > 16 ? '' : 'When the hammer comes round low, jump it.' }; if (this.fin) return null;
+    const Q = this.budPanel(); if (Q && Q.text === 'Clear the horde' && this.k === 1 && this.t - this.go1 < 34) Q.how = 'Some of the chests are alive. Shoot one and it goes for them with its tongue.'; /* (NOTES 512) nothing about the stones one can ride (player: "that should just be a feature not an objective") */ return Q;
   }
   // while you ride: how much longer
   clock() { const B = this.balls && this.balls.mine; return B ? `${B.hot > 0 ? 'Faster, from the ring. ' : ''}${Math.max(1, Math.ceil(B.t))} s left on it. Jump to get off.` : ''; }
@@ -180,4 +179,4 @@ export class Hoard extends Journey {
     if (E && E.act && E.act.n === 'enter' && this.on) { const t = E.act.t; for (const [x, s, v] of [[0.72, 'S_GoldStop', 0.8], [1.12, 'S_GoldStop', 0.8], [1.44, 'S_GoldStop', 0.9], [2.18, 'S_HammerDown', 1.2], [2.6, 'S_GiltLaugh', 1.4]]) if ((this.et || 0) < x && t >= x) { this.loud(s, E.pos, v, 1); if (s === 'S_HammerDown') { g.shakeAt(E.pos, 900); g.fx.dust(E.pos.clone().setY(E.pos.y - E.half + 20), DUST, 260); } } this.et = t; }
   }
 }
-addRules({ abbey: { rule: Hoard, name: 'The Dragon’s Hoard', line: 'Jump on one of the great stones and ride it over them. Clear the horde, then shoot the knot.', goal: null, piece: ['The Gilded King', 'He came to rob a dragon. He still will not let go of it.'] } });
+addRules({ abbey: { rule: Hoard, name: 'The Dragon’s Hoard', line: 'Clear the horde, then shoot the knot.', goal: null, piece: ['The Gilded King', 'He came to rob a dragon. He still will not let go of it.'] } });

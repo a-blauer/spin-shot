@@ -46,7 +46,7 @@ export class Paw {
   constructor(Ru) {
     this.R = Ru; this.t = -1; const G = (this.G = new THREE.Group()), g0 = Ru.gh(0, PAW + FY); G.position.copy(Ru.abs(0, PAW + FY, g0 + HZ0)); Ru.root.add(G); this.y0 = G.position.y; Ru.piece(D.palm(), G); Ru.piece(D.forearm(), G, -1130, 130, -30, 0, 1.02);
     this.F = D.HK.map(([x, y, z], i) => { const B = new THREE.Group(); B.position.set(x, z - 60, y); B.rotation.y = Math.PI + (i - 1.5) * -0.13; G.add(B); const J = []; let p = B; for (let j = 0; j < 3; j++) { const q = new THREE.Group(); q.rotation.order = 'YXZ'; if (j) q.position.z = D.FG[j - 1]; p.add(q); Ru.piece(D.finger(j, i), q); J.push(q); p = q; } return { B, J, i, yaw: B.rotation.y }; }); this.K = new THREE.Group(); G.add(this.K); this.K.position.set(0, 330, -120); this.kv = 0;
-    this.pose(0); G.updateMatrixWorld(true); this.webs(); this.shut = Ru.wall(0, PAW - 480, 2 * GAP + 240, 1700, 2000, 0, 14);
+    this.pose(0); G.updateMatrixWorld(true); this.webs(); this.shut = Ru.wall(0, PAW - 480, 2 * GAP + 240, 1700, 2000, 0, 14, true); /* (NOTES 512) the knot sits behind it, between her fingers: bullets go through (player: "this bulb is not able to be shot at") */
   }
   pose(T) {
     const t = this.t; this.F.forEach(({ B, J, i, yaw }) => { const k = t < 0 ? 0 : t > 60 ? 1 : ease(clamp((t - 0.55 - 0.28 * [1, 0, 2, 3][i]) / 1.25, 0, 1)), sh = t >= 0 && t < 1.2 ? 1.4 * Math.sin(T * 41 + i * 2) : 0, br = 0.7 * Math.sin(T * 0.6 + i) * k, a = SHUT.map((q, j) => lerp(q + [0, 3 * Math.sin(i * 2.1), 2 * Math.cos(i)][j], OPEN[j] + [6 * (i % 2), 8 * Math.sin(i), 0][j], k) + sh + br); B.rotation.y = yaw + (i - 1.5) * -0.20 * k; J[0].rotation.x = -a[0] / DG; J[1].rotation.x = -(a[1] - a[0]) / DG; J[2].rotation.x = -(a[2] - a[1]) / DG; });

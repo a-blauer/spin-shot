@@ -15,7 +15,7 @@ export class Journey extends LevelRule {
   w(x, y, z = 0) { const T = this.A.terrain; return V3(this.A.c[0] + x, (T ? T.h(x, y) : 0) + z, this.A.c[1] + y); }
   abs(x, y, z) { return V3(this.A.c[0] + x, z, this.A.c[1] + y); }
   gh(x, y) { return this.A.terrain ? this.A.terrain.h(x, y) : 0; }
-  solid(x, y, hx, hy, h, z0 = 0) { const g = this.gh(x, y), b = new THREE.Box3(this.abs(x - hx, y - hy, g + z0), this.abs(x + hx, y + hy, g + z0 + h)), d = this.g.phys.addDoor(b); this.solids.push(d); return d; }
+  solid(x, y, hx, hy, h, z0 = 0, soft = false) { const g = this.gh(x, y), b = new THREE.Box3(this.abs(x - hx, y - hy, g + z0), this.abs(x + hx, y + hy, g + z0 + h)), d = this.g.phys.addDoor(b, soft); this.solids.push(d); return d; }
   // a sculpted piece on `parent` (its own frame), or in the level at a height of its own
   piece(pair, parent, x = 0, y = 0, z = 0, yaw = 0, s = 1, glow = 0) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])], m = new THREE.Mesh(g, this.mat(glow, g.userData.gold && !glow ? { gold: true } : {})); m.position.copy(V(x, y, z).to3()); m.quaternion.copy(R(0, yaw, 0).quat3()); m.scale.setScalar(s); parent.add(m); return m; }
   // (NOTES 451) whoever walks with something (a ram, a shield) stands on the ground under their own feet, not at its height. H: their
@@ -29,7 +29,7 @@ export class Journey extends LevelRule {
     for (let j = ay; j <= by; j++) for (let i = ax; i <= bx; i++) { if (!g.navValid(i, j)) continue; const [wx, wz] = g.cellCenter(i, j), u = wx - this.A.c[0] - x, v = wz - this.A.c[1] - y; if (Math.abs(u * c + v * s) <= hw + 28 && Math.abs(-u * s + v * c) <= hd + 28) { const k = j * g.navW + i; g.navBlock[k] = Math.min(250, g.navBlock[k] + 1); L.push(k); } }
     g.narrowDirty = true; g.flowTimer = 0; let on = true; const f = () => { if (!on) return; on = false; for (const k of L) g.navBlock[k] = Math.max(0, g.navBlock[k] - 1); g.narrowDirty = true; g.flowTimer = 0; }; (this.off = this.off || []).push(f); return f; }
   // a turned wall that stops bodies and shots: a row of boxes along it. Gives back how to take it down
-  wall(x, y, w, d, h, yaw = 0, n = 0) { const c = Math.cos(yaw / 57.2958), s = Math.sin(yaw / 57.2958); n = n || Math.max(1, Math.ceil(w / 150)); const L = []; for (let i = 0; i < n; i++) { const u = -w / 2 + (i + 0.5) * w / n, k = w / n / 2; L.push(this.solid(x + c * u, y + s * u, Math.abs(c) * k + Math.abs(s) * d / 2, Math.abs(s) * k + Math.abs(c) * d / 2, h, -60)); } const open = this.shut(x, y, w / 2, d / 2, yaw); return () => { for (const q of L) q.enabled = false; open(); }; }
+  wall(x, y, w, d, h, yaw = 0, n = 0, soft = false) { const c = Math.cos(yaw / 57.2958), s = Math.sin(yaw / 57.2958); n = n || Math.max(1, Math.ceil(w / 150)); const L = []; for (let i = 0; i < n; i++) { const u = -w / 2 + (i + 0.5) * w / n, k = w / n / 2; L.push(this.solid(x + c * u, y + s * u, Math.abs(c) * k + Math.abs(s) * d / 2, Math.abs(s) * k + Math.abs(c) * d / 2, h, -60, soft)); } const open = this.shut(x, y, w / 2, d / 2, yaw); return () => { for (const q of L) q.enabled = false; open(); }; }
   // a stage of the way is behind you: the bonus a goal used to pay (beats.js)
   reached(text) { const B = this.D.beats; if (text) this.cue('say', text); if (this.host && B) { B.pays++; B.payOut(); } }
   cued(kind, a) { if (kind === 'say') { this.g.banner(String(a).slice(0, 60).toUpperCase(), [1, 0.82, 0.4], 3); this.g.audio.play('S_Win', 0.6); } }
