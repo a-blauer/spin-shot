@@ -1,0 +1,3 @@
+#!/bin/bash
+# hv command...: one heavy program (Chrome, Blender) at a time; waits up to nine minutes for its turn
+exec flock -w 540 /tmp/heavy.lock "$@"
