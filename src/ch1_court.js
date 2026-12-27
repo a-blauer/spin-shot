@@ -6,6 +6,7 @@ import { V, R } from './mapkit.js';
 import { Terrain, Line, hills, nz, sst, clamp } from './terrain.js';
 import { terraKit } from './terrakit.js';
 import * as C from './props_castle.js';
+import { thistle } from './props_floor.js';
 import { COURT } from './keepbreaker.js';
 import { toadstoolCluster, bush, rock } from './village_shapes.js';
 import { farTree } from './dest_props.js';
@@ -24,19 +25,17 @@ function paint(P) {
   P.all(0x6f7a42); P.blots(420, 180, 640, [0x647038, 0x7c8448, 0x5c6834, 0x868a50], 0.6); P.wash(-12000, -4200, 0x6a7440, 0.3); P.road(WAY, 420, { bed: 0x8a7050, dark: 0x5e4c36, pale: 0xa08660, verge: 0x6a6a3c });
   // the court: flags in rings, a band of red, and the thistle
   const g = P.g; g.fillStyle = '#8f8776'; g.beginPath(); g.arc(0, 0, 4330, 0, 7); g.fill(); g.fillRect(-1900, 3000, 3800, 3300);
-  for (let r = 420; r < 4300; r += 128) { const n = Math.round(TAU * r / 190), o = wv(r) * TAU; for (let i = 0; i < n; i++) { const a0 = o + i / n * TAU, a1 = o + (i + 1) / n * TAU, w = wv(i * 7 + r); if (w < 0.035) continue; g.fillStyle = ['#b2a894', '#a59b87', '#bdb39e', '#9c927e', '#aca28d'][Math.floor(w * 5)]; const d = 5 / r; g.beginPath(); g.arc(0, 0, r + 60, a0 + d, a1 - d); g.arc(0, 0, r - 58, a1 - d, a0 + d, true); g.closePath(); g.fill(); } }
-  for (const [r, w, c] of [[3560, 120, '#8e3a30'], [3640, 22, '#d8b060'], [3480, 22, '#d8b060'], [1330, 150, '#8e3a30'], [1416, 22, '#d8b060'], [1244, 22, '#d8b060']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
-  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.save(); g.rotate(a); g.fillStyle = k % 2 ? '#d8c8a0' : '#7c7466'; g.beginPath(); g.moveTo(0, 1500); g.lineTo(120, 1760); g.lineTo(0, 3380); g.lineTo(-120, 1760); g.closePath(); g.fill(); g.restore(); }
-  { g.fillStyle = '#d8ceb4'; g.beginPath(); g.arc(0, 0, 1230, 0, 7); g.fill(); g.save(); g.scale(1, 1); g.lineCap = 'round'; g.strokeStyle = '#4f7a3a'; g.lineWidth = 90; g.beginPath(); g.moveTo(0, -1050); g.lineTo(0, -80); g.stroke(); for (const s of [-1, 1]) { g.lineWidth = 70; g.beginPath(); g.moveTo(0, -780); g.quadraticCurveTo(s * 420, -700, s * 640, -330); g.stroke(); g.lineWidth = 46; for (const [u, v, a, b] of [[250, -640, 330, -420], [450, -520, 560, -640]]) { g.beginPath(); g.moveTo(s * u, v); g.lineTo(s * a, b); g.stroke(); } }
-    g.fillStyle = '#5c8a42'; g.beginPath(); g.ellipse(0, 90, 330, 290, 0, 0, 7); g.fill(); g.strokeStyle = '#41662e'; g.lineWidth = 16; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 90 - 160, -130); g.lineTo(i * 90 + 160, 300); g.stroke(); g.beginPath(); g.moveTo(i * 90 + 160, -130); g.lineTo(i * 90 - 160, 300); g.stroke(); } for (let i = 0; i < 13; i++) { const a = (i - 6) * 0.15; g.strokeStyle = i % 2 ? '#c0507e' : '#d8749a'; g.lineWidth = 62; g.beginPath(); g.moveTo(Math.sin(a) * 200, 330); g.lineTo(Math.sin(a) * 900, 330 + Math.cos(a) * 640); g.stroke(); } g.restore(); }
+  const st = [0xb2a894, 0xa59b87, 0xbdb39e, 0x9c927e, 0xaca28d], band = (r1, r0, row, len, cols, k) => P.rings(0, 0, r1, r0, row, len, () => P.pick(cols), { grit: 0x7a7262, miss: k ? (r, i) => wv(i * 7 + r) < 0.03 : null });   // (NOTES 521) rows of cut stone, two bands of red between gold; the twelve rays and the thistle are cut stone laid over them (props_floor.js)
+  band(4330, 3690, 128, 190, st, 1); band(3690, 3650, 40, 150, [0xd8b060, 0xcaa252]); band(3650, 3522, 128, 170, [0x8e3a30, 0x82342a, 0x984236]); band(3522, 3482, 40, 150, [0xd8b060, 0xcaa252]); band(3482, 1434, 128, 190, st, 1); band(1434, 1398, 36, 130, [0xd8b060, 0xcaa252]); band(1398, 1270, 128, 150, [0x8e3a30, 0x82342a, 0x984236]); band(1270, 1234, 36, 130, [0xd8b060, 0xcaa252]); band(1234, 0, 137, 180, [0xd8ceb4, 0xcec4a8, 0xe0d6be, 0xd2c8ac]);
   // worn, broken, grown over; and torn up where it comes out
   P.blots(150, 60, 260, [0x7c7464, 0x8a8270, 0x6e6a58], 0.42, (x, y) => Math.hypot(x, y) < 4100, [-4100, -4100, 4100, 4100]); P.blots(90, 50, 190, [0x6a7440, 0x7a8048], 0.5, (x, y) => { const r = Math.hypot(x, y); return r > 2900 && r < 4200; }, [-4200, -4200, 4200, 4200]); for (const [x, y, r] of [[0, 4300, 1500], [-1300, 3700, 620], [1200, 3650, 560], [300, 3250, 520]]) P.blot(x, y, r, 0x6a5a46, 0.85); for (let i = 0; i < 9; i++) { const a = Math.PI / 2 + (i - 4) * 0.27 + 0.1 * wv(i), L = new Line([[Math.cos(a) * 3500, Math.sin(a) * 3700], [Math.cos(a + 0.1) * 2900, Math.sin(a + 0.1) * 2900], [Math.cos(a - 0.05) * 2300, Math.sin(a - 0.05) * 2300], [Math.cos(a + 0.06) * (1500 + 500 * wv(i * 3)), Math.sin(a + 0.06) * (1500 + 500 * wv(i * 3))]], 2); P.stroke(L, 26, 0x3c342a, 0.85, { rag: 0.6 }); }
-  for (const [x, y] of COURT.trebs) { P.blot(x, y, 620, 0x8a7a60, 1); for (let i = -5; i <= 5; i++) { g.fillStyle = i % 2 ? '#8a6a46' : '#7a5c3c'; g.fillRect(x - 340, y + i * 60 - 28, 680, 54); } }
+  for (const [x, y] of COURT.trebs) { P.blot(x, y, 620, 0x8a7a60, 1); for (let i = -5; i <= 5; i++) P.slab(x, y + i * 60, 680, 60, 0, i % 2 ? 0x8a6a46 : 0x7a5c3c); }
 }
 
 export function buildCourt(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 6200, height, paint, rock: 0x9c9284, rock2: 0x7c7468, px: 9 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 6200, height, paint, stones: true, rock: 0x9c9284, rock2: 0x7c7468, px: 9 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 311), { S, put, body, round, scatter, rr, pick, h } = K;
+  put(thistle(), 0, 0, h(0, 0));
   // nobody walks out of the court
   for (let y = -hy + 50; y < hy; y += 100) for (let x = -hx + 50; x < hx; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (Math.hypot(wx - cx, wz - cy) > COURT.R - 40) GM.navBlock[iy * GM.navW + ix] = 1; }
   for (let i = 0; i < 36; i++) { const a = (i + 0.5) / 36 * TAU, r = COURT.R + 60; M.BlockerYaw(V(Math.cos(a) * r, Math.sin(a) * r, 2400), V(2 * r * Math.tan(Math.PI / 36) + 40, 80, 5400), a * 57.2958 + 90); }

@@ -62,7 +62,7 @@ function paint(P) {
   P.blots(260, 60, 260, [0x4e4a38, 0x5a5440, 0x423e30], 0.7, (x, y) => y > 3200 && y < 7000); P.blot(ISLE.x, ISLE.y, 900, 0x5e6a3a, 0.8, 1, 0, 0.1); void g;
 }
 export function buildReed(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 3600, height, paint, rock: 0x746e5c, rock2: 0x544e40, px: 7.6, pads: PADS }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 3600, height, paint, stones: true, rock: 0x746e5c, rock2: 0x544e40, px: 7.6, pads: PADS }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 733), { S, put, round, body, scatter, rr, pick, h, glow, lit } = K, near = (x, y) => WAY.near(x, y).d; T.shut(GM);
   // ---- the houses. wl: where the high water stood on each
   const jar = (x, y, yaw) => { const wl = Math.round((LV[0][1] - h(x, y)) / 20) * 20; S(P2.jarPost(1, wl > 0 ? wl : -999), x, y, yaw); glow(P2.jarGlow(), x, y, h(x, y), yaw); const a = yaw / 57.2958; lit(x + Math.cos(a) * 62, y + Math.sin(a) * 62, h(x, y) + 230, { r: 1, g: 0.72, b: 0.36 }, 760); };

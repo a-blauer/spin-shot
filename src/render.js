@@ -104,9 +104,9 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0 } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: 1 } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: bark.toFixed(2) } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uMist: G.mist,
@@ -259,6 +259,25 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return vec2(sqrt(d1), id); }
       #endif
       ${GRADE_GLSL}
+      #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK)   // (NOTES 521) rock: broken along its joints into blocks, each a plane and a shade of its own; dark where two part, light along the edge that looks up, and close to chips struck off it
+      // the nearest scattered point: how far off it is, its number, how much farther the next one is
+      vec3 rcell(vec3 x) { vec3 p = floor(x), f = x - p; ivec3 c = ivec3(p) - ivec3(lessThan(f, vec3(0.5))); vec3 g = x - vec3(c); float d1 = 9.0, d2 = 9.0, id = 0.0;
+        for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); vec4 h = texelFetch(uRnd, (c + o) & 63, 0); vec3 r = vec3(o) + h.gba * 0.7 + 0.15 - g; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = fract(h.r + h.g * 7.13); } else if (d < d2) d2 = d; }
+        return vec3(sqrt(d1), id, sqrt(d2) - sqrt(d1)); }
+      vec3 rockB = vec3(0.0);
+      vec3 rockFace(vec3 col, vec3 p, vec3 n, float dist, float on) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = (1.0 - smoothstep(14.0, 42.0, px)) * on * 0.8; if (vis <= 0.0) return col;
+        // beds of uneven height, lying a little aslant; in each its own blocks
+        float yb = p.y * 0.0072 + (svn(vec3(p.x, 0.0, p.z) * 0.0029) - 0.5) * 1.3 + p.x * 0.0010 - p.z * 0.0007, i = floor(yb), f = yb - i, h = 0.20 + 0.60 * fract(sin(i * 12.9898) * 43758.5453), one = step(0.66, fract(sin(i * 78.233) * 12345.678)), sb = step(h, f) * (1.0 - one), fi = one > 0.5 ? f : sb > 0.5 ? (f - h) / (1.0 - h) : f / h, th = (one > 0.5 ? 1.0 : sb > 0.5 ? 1.0 - h : h) * 139.0, bi = i * 2.0 + sb;
+        vec3 c = rcell(vec3(p.x * 0.0047 + bi * 3.7, bi * 0.61, p.z * 0.0047)), r = vec3(fract(c.y * 17.3), fract(c.y * 41.7), fract(c.y * 73.9)) - 0.5; r -= n * dot(r, n); float du = fi * th, dn = (1.0 - fi) * th, a = 1.0 + px * 0.8, k1 = fract(c.y * 5.1), k2 = fract(c.y * 9.7), ln = svn(p * 0.0105), farK = 1.0 - 0.55 * smoothstep(1500.0, 5200.0, dist);
+        rockB = r * 0.55 * vis; float lam = dot(normalize(n + r * 1.5), sunDir) - dot(n, sunDir);   // each block a plane of its own: what turns to the sun is lighter
+        col *= 1.0 + (lam * 0.66 + (k1 - 0.5) * 0.12 + (fi - 0.55) * 0.13) * vis;
+        float nr = (1.0 - smoothstep(600.0, 1500.0, dist)) * vis; if (nr > 0.0) { vec3 k = rcell(p * vec3(0.017, 0.023, 0.017)), t = vec3(fract(k.y * 13.7), fract(k.y * 37.9), fract(k.y * 91.3)) - 0.5; float chip = step(0.42, fract(k.y * 7.7)); t -= n * dot(t, n); col *= 1.0 + dot(t, sunDir) * 0.24 * nr * chip; rockB += t * 0.12 * nr * chip; }
+        col = mix(col, col * 1.34 + 0.015, (1.0 - smoothstep(3.0 + 4.0 * ln, 4.0 + 4.0 * ln + a * 2.0, dn)) * 0.8 * vis * farK);          // the lip of a bed catches the light
+        float sw = 13.0 * k2 * smoothstep(0.30, 0.62, ln) + 1.5; col *= 1.0 - 0.42 * vis * farK * (1.0 - smoothstep(sw, sw + a * 2.0, du));          // and what lies on it throws a shadow over it
+        col *= 1.0 - 0.36 * vis * farK * step(0.42, fract(c.y * 23.3)) * (1.0 - smoothstep(2.0, 3.0 + a * 1.6, c.z / 0.0094));   // joints, not every one of them open
+        return col; }
+      #endif
       #ifdef LX_FLOOD   // (NOTES 457) open water over real ground (flood.js): it knows how deep it is everywhere
       uniform sampler2D uBed; uniform vec4 uBedB; uniform float uLvl; uniform vec3 uTop; uniform vec4 uRip[16]; uniform vec4 uTone;
       float bedAt(vec2 p) { ivec2 m = textureSize(uBed, 0); vec2 g = clamp((p - uBedB.xy) / uBedB.z, vec2(0.0), vec2(m) - 1.001); ivec2 i = ivec2(g); vec2 f = g - vec2(i);
@@ -266,6 +285,12 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #endif
       #ifdef LX_PAINT
       uniform sampler2D uPaint; uniform vec4 uPaintB; uniform vec3 uRock; uniform vec3 uRock2;
+      #endif
+      #ifdef LX_STONES
+      uniform sampler2D uJoint;
+      // the field of distances between its dots, without the steps a plain look has: four looks weighted as a spline
+      float jointAt(vec2 uv, vec2 sz) { vec2 p = uv * sz - 0.5, f = fract(p), i = p - f, f2 = f * f, f3 = f2 * f, o = 1.0 - f, w0 = o * o * o / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0, w2 = 1.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / sz, h1 = (i + 1.5 + w3 / g1) / sz;
+        return (textureLod(uJoint, vec2(h0.x, h0.y), 0.0).r * g0.x + textureLod(uJoint, vec2(h1.x, h0.y), 0.0).r * g1.x) * g0.y + (textureLod(uJoint, vec2(h0.x, h1.y), 0.0).r * g0.x + textureLod(uJoint, vec2(h1.x, h1.y), 0.0).r * g1.x) * g1.y; }
       #endif
       #ifdef LX_COINS   // (NOTES 507) a hill of coins: three layers of them lying over one another. xy: from the middle of the uppermost one here, in its own radius; z its number, below 0 where there is none; w how near the next edge is
       vec4 coinLay(vec2 x, int l, out vec2 tl) { vec2 p = floor(x), f = x - p; ivec2 c = ivec2(p) - ivec2(lessThan(f, vec2(0.5))); vec2 g = x - vec2(c); vec4 b = vec4(9.0, 9.0, -1.0, 9.0); tl = vec2(0.0);
@@ -276,7 +301,16 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         vec3 col = uColor * vCol;
         #ifdef LX_PAINT   // (NOTES 446) the ground: its picture from above; where it is steep, beds of rock
           col = texture2D(uPaint, (vW.xz - uPaintB.xy) / uPaintB.zw).rgb;
-          { float st = 1.0 - smoothstep(0.62, 0.78, normalize(vN).y + (svn(vW * 0.013) - 0.5) * 0.16); if (st > 0.0) { float b = vW.y * 0.017 + (svn(vec3(vW.x, 0.0, vW.z) * 0.006) - 0.5) * 2.4, f = fract(b), lay = fract(sin(floor(b) * 12.9898) * 43758.5453); vec3 rk = mix(uRock, uRock2, step(0.45, lay) * 0.55 + smoothstep(0.86, 0.97, f) * 0.6); rk *= 0.86 + 0.3 * svn(vW * vec3(0.021, 0.006, 0.021)); col = mix(col, rk, st); } }
+          #ifdef LX_STONES   // (NOTES 521) laid stones: red how far it is to the edge of this one, green its number. Their colour right up to the edge, a joint between them, an edge that catches the light
+            { vec2 uv = (vW.xz - uPaintB.xy) / uPaintB.zw; vec2 J = texture2D(uJoint, uv).rg;
+              if (J.r < 0.996 || J.g > 0.002) { vec2 sz = vec2(textureSize(uJoint, 0)), t = 1.0 / sz; float px = max(length(fwidth(vW.xz)) * 0.7, 0.4), near = 1.0 - smoothstep(7.0, 16.0, px), d = J.r; vec2 g = vec2(0.0), uu = uv; vec3 sc = col;
+                if (near > 0.0) { d = mix(d, jointAt(uv, sz), near); g = vec2(texture2D(uJoint, uv + vec2(t.x, 0.0)).r - texture2D(uJoint, uv - vec2(t.x, 0.0)).r, texture2D(uJoint, uv + vec2(0.0, t.y)).r - texture2D(uJoint, uv - vec2(0.0, t.y)).r); float gl = length(g); g = gl > 0.02 ? g / gl : vec2(0.0); uu = uv + g * t * 0.95 * smoothstep(0.66, 0.22, d); sc = mix(col, texture2D(uPaint, uu).rgb, near); }
+                float id = (floor(texelFetch(uJoint, clamp(ivec2(uu * sz), ivec2(0), ivec2(sz) - 1), 0).g * 31.875) + 0.5) / 32.0, k1 = fract(id * 47.3), k2 = fract(id * 91.7), k3 = fract(id * 23.9), aa = clamp(px * 0.042, 0.012, 0.55), jt = 1.0 - smoothstep(0.178 - aa, 0.178 + aa, d), rim = (1.0 - jt) * (1.0 - smoothstep(0.22, 0.42, d)) * near; vec2 sf = normalize(sunDir.xz + 1e-4);
+                sc *= 1.0 + ((k1 - 0.5) * 0.10 + dot(vec2(k2, k3) - 0.5, sf) * 0.16) * near; sc *= 1.0 - dot(g, sf) * rim * 0.24 + rim * 0.06;   // each lies a little its own way
+                float fn = (1.0 - smoothstep(500.0, 1500.0, distance(vW, cameraPosition))) * near * 0.7; if (fn > 0.0) { vec3 w = vec3(vW.x, id * 40.0, vW.z); float c1 = svn(w * 0.055), c2 = svn(w * 0.16 + 5.0), ca = cos(id * 97.0), si = sin(id * 97.0), cr = abs(fract((vW.x * ca + vW.z * si) * 0.0058 + id * 7.7 + (svn(vec3((vW.z * ca - vW.x * si) * 0.045, id * 31.0, 2.0)) - 0.5) * 0.24) - 0.5) / 0.0058; sc *= 1.0 + ((smoothstep(0.60, 0.70, c1) * -0.08 + smoothstep(0.70, 0.75, c2) * 0.06) - 0.30 * step(0.80, k3) * (1.0 - smoothstep(1.2, 2.2 + px, cr))) * fn; }   // pits, pale chips, a crack through one in five
+                sc = mix(sc, sc * vec3(0.50, 0.465, 0.455), jt * 0.94); col = sc; } }
+          #endif
+          { float st = 1.0 - smoothstep(0.62, 0.78, normalize(vN).y + (svn(vW * 0.013) - 0.5) * 0.16); if (st > 0.0) { float b = vW.y * 0.017 + (svn(vec3(vW.x, 0.0, vW.z) * 0.006) - 0.5) * 2.4, f = fract(b), lay = fract(sin(floor(b) * 12.9898) * 43758.5453); vec3 rk = mix(uRock, uRock2, smoothstep(0.38, 0.52, lay) * 0.45); rk *= 0.92 + 0.16 * svn(vW * vec3(0.021, 0.006, 0.021)); rk = rockFace(rk, vW, normalize(vN), distance(vW, cameraPosition), st); col = mix(col, rk, st); } }
         #endif
         float chn = 0.0;
         #ifdef LX_COINS
@@ -298,6 +332,24 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               float gr = svn(vec3(vW.xz * 0.030, 2.0)) * 0.55 + svn(vec3(vW.xz * 0.075, 7.0)) * 0.45; vec3 fr = base * (0.86 + 0.18 * smoothstep(0.40, 0.46, gr) - 0.16 * smoothstep(0.40, 0.34, gr) + 0.16 * smoothstep(0.58, 0.62, gr));
               { vec2 g2 = vW.xz * 0.0125; vec4 h = texelFetch(uRnd, ivec3(ivec2(floor(g2)) & 63, 40), 0); vec2 f2 = fract(g2) - 0.5 - (h.gb - 0.5) * 0.6; float tw = sin(dot(vv, vec3(61.0, 37.0, 83.0) * (0.6 + h.r)) + h.a * 40.0); chn += (1.0 - near) * gd * smoothstep(0.93, 0.99, tw) * smoothstep(0.34, 0.10, length(f2)) * 1.1 * step(0.35, h.r); }
               col = mix(col, mix(fr, cc, hit ? near : 0.0), on); if (!hit) col = mix(col, cc, on * near); chn *= on; } }
+        #endif
+        #ifdef LX_ROCK
+          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW, rn, distance(vW, cameraPosition), 1.0); }
+        #endif
+        #ifdef LX_BARK   // (NOTES 521) a great trunk: plates of bark that stand on end with dark between them, and moss that ends where it ends, in tufts. The corners only say roughly where it grows
+          bool bky = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.56 * max(col.r, max(col.g, col.b)) || (col.g > col.r && col.b < col.r * 1.1);
+          #ifdef LX_LEAF
+          bky = bky && vKind < 0.5;
+          #endif
+          if (bky) { vec3 fw = fwidth(vW); float px = max(fw.x, max(fw.y, fw.z)), vis = (1.0 - smoothstep(7.0, 26.0, px * LX_BARK)) * 0.85, lum = dot(col, vec3(0.36, 0.46, 0.18));
+            vec3 bn = normalize(vN); if (!gl_FrontFacing) bn = -bn; float g0 = (col.g - col.r) / max(lum, 0.02);
+            float ms = smoothstep(0.42, 0.42 + 0.10 + px * 0.012, clamp(g0 * 1.7 + 0.40, 0.0, 1.0) + (svn(vW * 0.021) - 0.5) * 0.62 + (svn(vW * 0.0075 + 4.0) - 0.5) * 0.40); ms = mix(smoothstep(-0.10, 0.20, g0), ms, vis);
+            vec3 bk = mix(col, lum * vec3(1.22, 0.98, 0.72) * 0.86, smoothstep(-0.12, 0.12, g0)), mo = mix(lum * vec3(0.86, 1.16, 0.44), col, smoothstep(0.02, 0.25, g0));
+            if (vis > 0.0) { bool flat_ = abs(bn.y) > (LX_BARK < 0.5 ? 0.93 : 0.66); vec3 q = vW * LX_BARK; q += (vec3(svn(q * 0.009), svn(q * 0.009 + 7.0), svn(q * 0.009 + 13.0)) - 0.5) * vec3(38.0, 60.0, 38.0); q *= flat_ ? vec3(0.0115) : vec3(0.0150, LX_BARK < 0.5 ? 0.0021 : 0.0043, 0.0150);
+              vec3 c = rcell(q), r = vec3(fract(c.y * 17.3), fract(c.y * 41.7), fract(c.y * 73.9)) - 0.5; r -= bn * dot(r, bn); float gr = 1.0 - smoothstep(0.035, 0.12 + px * 0.012, c.z), lam = dot(normalize(bn + r * 1.2), sunDir) - dot(bn, sunDir);
+              bk *= 1.0 + (lam * 0.55 + (fract(c.y * 5.1) - 0.5) * 0.24 + 0.14 * smoothstep(0.05, 0.42, c.z)) * vis; bk *= 1.0 - 0.56 * gr * vis; rockB = r * 0.42 * vis * (1.0 - ms);
+              float nd = distance(vW, cameraPosition), n1 = 1.0 - smoothstep(500.0, 1300.0, nd), nr = 1.0 - smoothstep(1300.0, 3000.0, nd); if (n1 > 0.0) { float gn = svn(flat_ ? vW * 0.05 : vW * vec3(0.075, 0.009, 0.075)); bk *= 1.0 + (smoothstep(0.52, 0.60, gn) * 0.10 - smoothstep(0.40, 0.32, gn) * 0.12) * n1; } if (nr > 0.0 && ms > 0.01) { vec3 k = rcell(vW * vec3(0.056, 0.044, 0.056) + (svn(vW * 0.03) - 0.5) * 0.9), t = vec3(fract(k.y * 13.7), fract(k.y * 37.9), fract(k.y * 91.3)) - 0.5; mo *= 1.0 + ((fract(k.y * 7.7) - 0.5) * 0.26 - 0.17 * (1.0 - smoothstep(0.03, 0.18, k.z))) * nr; rockB += t * 0.55 * nr * ms; } }
+            col = mix(bk, mo, ms); }
         #endif
         #ifdef LX_GOLD   // (NOTES 507) gold (3): the sky over it and the ground under it are in it, and the sun, a face at a time. A cut stone (4): dark in the middle, light at its edges, and the sun
           if (vKind > 2.5) { vec3 vv = normalize(cameraPosition - vW), nn = normalize(vN); if (!gl_FrontFacing) nn = -nn; vec3 rr = reflect(-vv, nn); float sp = dot(rr, sunDir), nv = clamp(dot(vv, nn), 0.0, 1.0);
@@ -461,6 +513,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #endif
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
+        #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK)
+          nBend += rockB;
+        #endif
         n = normalize(n + nBend);   // two-sided cloth, and sculpted shapes lit the same whichever way they are wound
         #ifdef LX_HIDE
           vec3 hideGlow; { vec3 q = vP * uHide.x; float big = svn(q * 1.7 + 2.0), mid = svn(q * 6.0), sm = svn(q * 19.0); col *= mix(1.0, 0.76 + 0.26 * big + 0.16 * mid + 0.1 * sm, 0.3 * HIDE_N); n = normalize(n + (vec3(svn(q * 8.0), svn(q * 8.0 + 17.0), svn(q * 8.0 + 31.0)) - 0.5) * 0.1 * HIDE_N);

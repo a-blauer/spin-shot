@@ -86,6 +86,7 @@ const SCAN_STACK = SCAN && /[?&]stack=1/.test(location.search);   // test-only: 
 // any other primitive: one instanced batch per shape. They never collide; a prop that has a body adds its own.
 const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
+const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
   const { pos, col, idx, kind, lod } = build(), v = new Float32Array(pos.length);
@@ -1006,7 +1007,7 @@ export class World {
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
-      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}), ...(sh && !glow && ROCKY.test(geo.userData.shape) ? { rock: true } : {}), ...(sh && !glow && BARKY.test(geo.userData.shape) ? { bark: /^owall/.test(geo.userData.shape) ? 0.3 : 1 } : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
         const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;

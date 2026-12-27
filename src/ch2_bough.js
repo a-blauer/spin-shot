@@ -126,7 +126,7 @@ function paint(P) {
   P.stroke(new Line([[0, 11370], [0, 12600], [0, 14700]], 2), 620, 0x7a6244, 0.7, { rag: 0.35 }); P.stroke(new Line([[0, 11370], [0, 12600], [0, 14700]], 2), 280, 0x927a54, 0.6, { rag: 0.6 });
 }
 export function buildBough(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 3600, height, paint, rock: 0x6a5440, rock2: 0x4a3a2c, px: 9.4, pads: [[0, 13050, 2500, 1500, 0, LEDGE.z, 700], [0, -11000, 1100, 330, 0, HILL, 300], [0, 11520, 1200, 200, 0, LEDGE.z, 200]] }); GM.zones[O.zone].terrain = T; T.land = land; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 3600, height, paint, stones: true, rock: 0x6a5440, rock2: 0x4a3a2c, px: 9.4, pads: [[0, 13050, 2500, 1500, 0, LEDGE.z, 700], [0, -11000, 1100, 330, 0, HILL, 300], [0, 11520, 1200, 200, 0, LEDGE.z, 200]] }); GM.zones[O.zone].terrain = T; T.land = land; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 911), { S, put, round, scatter, rr, pick, h, glow, lit } = K, sc = (x, y, z) => V(x, y, z); void sc;
   // ---- the floors, and what stands on them
   const Q = new Decks(T, GM); DECKS.forEach((D, i) => { D.slab = null; const s = Q.add(new Slab(T, D.P, D.z, 60, { floor: true, name: 'deck' + i })); s.deck = i; });

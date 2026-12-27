@@ -9,7 +9,7 @@
 // (NOTES 466) Room to run: each ward is some eighty metres across (it was sixty) and half as long again between its walls. X, Y turn a
 // place of the first drawing into where it is now; near the walls nothing has moved from them, the middle has been let out.
 import { V } from './mapkit.js';
-import { Terrain, Line, hills, nz, sst, lerp, clamp } from './terrain.js';
+import { Terrain, Line, hills, nz, sst, lerp, clamp, mixc } from './terrain.js';
 import { terraKit } from './terrakit.js';
 import * as C from './props_castle.js';
 import * as T_ from './props_ward.js';
@@ -52,9 +52,9 @@ function paint(P) {
   const w_ = (L) => L.map(([x, y]) => [X(x, y), Y(y)]), st = [new Line(w_([[0, -8300], [0, -6300], [-20, -5250]]), 2), new Line(w_([[0, -5250], [-700, -4300], [-1300, -3500], [-1300, -2970]]).concat(w_([[-1300, -2970]]).map(([x]) => [x, Y(-1700)])), 3), new Line([[WARD[0].gate[0], Y(-1900)], ...w_([[-900, -1100], [450, 100]])], 3), new Line(w_([[450, 100], [1000, 900], [1300, 1700], [1300, 2230]]).concat([[WARD[1].gate[0], Y(3500)]]), 3), new Line([[WARD[1].gate[0], Y(3300)], ...w_([[900, 4200], [-200, 5300]])], 3), new Line(w_([[-200, 5300], [0, 6500], [0, 8000]]), 2)];
   for (const L of st) { P.stroke(L, 620, 0x5e5446, 0.35, { rag: 0.12 }); P.setts(L, 520, { row: 120, stone: 150, cols: [0xc2b69e, 0xb2a68e, 0xcec2aa, 0xa99d86], grit: 0x746a58 }); for (const o of [-275, 275]) P.stroke(L, 34, 0x4e463a, 0.8, { off: o, rag: 0.1 }); }
   // the squares: rings of stone about the mast
-  WARD.forEach((W, k) => { const [x, y] = W.sq, R = W.r, c2 = [[0xb09a78, 0x9a8464], [0x8e8a86, 0x787470], [0xbcb298, 0xa39a82]][k]; g.fillStyle = '#5e5446'; g.beginPath(); g.arc(x, y, R + 26, 0, 7); g.fill(); for (let r = R; r > 90; r -= 92) { const n = Math.max(8, Math.round(6.283 * r / 112)); for (let i = 0; i < n; i++) { const a0 = (i + (r / 92 % 2 < 1 ? 0.5 : 0)) / n * 6.283, a1 = a0 + 6.283 / n - 0.07 * 100 / r, band = Math.abs(r - R * 0.62) < 60; g.fillStyle = P.r() < 0.5 ? '#' + (band ? [0xa8483a, 0x2f7a6c, 0x44688e][k] : c2[0]).toString(16) : '#' + (band ? [0x96402f, 0x2a6c60, 0x3a5a7e][k] : c2[1]).toString(16); g.globalAlpha = 0.72 + 0.28 * P.r(); g.beginPath(); g.arc(x, y, r - 4, a0, a1); g.arc(x, y, r - 84, a1, a0, true); g.closePath(); g.fill(); } } g.globalAlpha = 1; });
+  WARD.forEach((W, k) => { const [x, y] = W.sq, R = W.r, c2 = [[0xb09a78, 0x9a8464], [0x8e8a86, 0x787470], [0xbcb298, 0xa39a82]][k]; g.fillStyle = '#5e5446'; g.beginPath(); g.arc(x, y, R + 26, 0, 7); g.fill(); P.bed((q) => q.arc(x, y, R + 26, 0, 7)); const bd = [[0xa8483a, 0x96402f], [0x2f7a6c, 0x2a6c60], [0x44688e, 0x3a5a7e]][k]; P.rings(x, y, R, 0, 92, 112, (r) => mixc(P.pick(Math.abs(r - R * 0.62) < 60 ? bd : c2), 0x5e5446, P.r() * 0.22), { grit: 0x5e5446 }); });
   // the raised yards: brick for the quay, cinders for the smiths, turf for the chapel
-  { const Q = YARD[0]; g.fillStyle = '#8a6a4e'; g.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0); for (let y = Q.y0; y < Q.y1; y += 46) for (let x = Q.x0 + ((y / 46) % 2) * 45; x < Q.x1; x += 92) { g.fillStyle = P.pick(['#a87858', '#9a6c4e', '#b28462', '#8e6248']); g.fillRect(x + 3, y + 3, 86, 40); } }
+  { const Q = YARD[0]; g.fillStyle = '#8a6a4e'; g.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0); P.bed((q) => q.rect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0)); for (let y = Q.y0, j = 0; y < Q.y1 - 20; y += 46, j++) for (let x = Q.x0 + (j % 2) * 46; x < Q.x1 - 20; x += 92) P.slab(x + 46, y + 23, 92, 46, 0, P.pick([0xa87858, 0x9a6c4e, 0xb28462, 0x8e6248])); }
   { const Q = YARD[1]; g.fillStyle = '#5c5550'; g.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0); P.blots(60, 60, 260, [0x4a4440, 0x6a625a, 0x3e3936, 0x70685e], 0.6, null, [Q.x0 + 80, Q.y0 + 80, Q.x1 - 80, Q.y1 - 80]); }
   { const Q = YARD[2]; g.fillStyle = '#6a8242'; g.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0); P.blots(50, 80, 300, [0x5e763a, 0x788e4a, 0x66803e], 0.7, null, [Q.x0 + 60, Q.y0 + 60, Q.x1 - 60, Q.y1 - 60]); P.road(new Line(w_([[1300, 5400], [1700, 5420]]), 0), 420, { bed: 0xb0a488, dark: 0x8c8068, pale: 0xc4b89c, verge: 0x7a8a4c }); }
   // moss in the corners, and the Blight's stain about each knot
@@ -72,7 +72,7 @@ export const HOUSES = [
 export const LAMPS = [[[-330, -7300], [330, -6700], [-330, -6150], [-900, -5900], [1000, -5950], [1150, -4700], [-1150, -4650], [-1750, -3500], [-850, -3500], [-2500, -5500], [2350, -4700], [1900, -3700]], [[-1700, -1800], [-900, -1700], [-550, -650], [1500, -800], [1600, 900], [-500, 950], [800, 1700], [1800, 1700], [-2050, -1000], [2350, -1100], [-2050, 1000]], [[900, 3450], [1700, 3450], [-1300, 4400], [900, 4300], [-1300, 6200], [700, 6350], [-480, 7000], [480, 7000], [-2150, 5300], [1500, 5000], [1500, 5800]]].map((L) => L.map(([x, y]) => [X(x, y), Y(y)]));
 
 export function buildWards(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 2800, height, paint, rock: 0xa89a80, rock2: 0x877b66, px: 10.2 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 2800, height, paint, stones: true, rock: 0xa89a80, rock2: 0x877b66, px: 10.2 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 311), { S, put, body, round, scatter, rr, pick, open, h } = K, Hs = T_.houseDims;
   // ---- shut: outside the town walls, and the ground beyond the way in and the way on
   for (let y = -hy + 50; y < hy; y += 100) for (let x = -hx + 50; x < hx; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy), X_ = wx - cx, Y_ = wz - cy; if (Math.abs(X_) > WIDTH(Y_) - 10 || Y_ < Y(-7560) || Y_ > Y(7560)) GM.navBlock[iy * GM.navW + ix] = 1; }

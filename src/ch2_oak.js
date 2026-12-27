@@ -5,7 +5,7 @@
 //   The way goes up round the inside of the wall, from the door by the east (Bloom's side), the north and the west (Wither's), to a floor
 //   right over the door you came in by. At each level place on it hangs a hive. In the middle, far below by then, he lies.
 import * as THREE from 'three';
-import { Terrain, Paint, Line, nz, hills, sst, lerp, clamp } from './terrain.js';
+import { Terrain, Paint, Line, nz, hills, sst, lerp, clamp, mixc } from './terrain.js';
 import { terraKit } from './terrakit.js';
 import { V, R } from './mapkit.js';
 import { Geo } from './propkit.js';
@@ -40,14 +40,14 @@ function paint(P) {
   P.blots(420, 70, 320, [0x726a60, 0x645c54, 0x827a6e, 0x5a524c], 0.72, (x, y) => up(x, y) && whose(sOf(x, y)) < -0.15, [-T.X, -T.Y, 0, T.Y]); P.blots(140, 14, 50, [0xb8ae9c, 0x453d38], 0.6, (x, y) => up(x, y) && whose(sOf(x, y)) < -0.25, [-WR, -WR, 0, WR]);
   P.blots(170, 60, 240, [0x6a7a38, 0x5c6c32], 0.5, (x, y) => !up(x, y) && x > 300 + 900 * P.r(), [0, -RIM, RIM, RIM]); P.blots(150, 60, 240, [0x6c645a, 0x5c544c], 0.5, (x, y) => !up(x, y) && x < -300 - 900 * P.r(), [-RIM, -RIM, 0, RIM]);
   // the tiles
-  const q = 74, dx = q * 1.732, dz = q * 1.5; STEPS.forEach(([a, b], n) => { const m = (a + b) / 2, half = (b - a) / 2; for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const [cx, cy] = at(MID, m), u = (i + (((j % 2) + 2) % 2) * 0.5) * dx, v = j * dz, w = (m - 90) * D2R, x = cx + u * Math.cos(w) - v * Math.sin(w), y = cy + u * Math.sin(w) + v * Math.cos(w), r = Math.hypot(x, y), s = sOf(x, y), ds = Math.abs(((s - ((m + 360) % 360) + 540) % 360) - 180), e = Math.max(ds / half, Math.abs(r - MID) / 1080) + 0.13 * nz(x, y, 300, 9); if (e > 0.94 || P.r() < 0.04 + 0.5 * sst(0.72, 0.95, e)) { P.r(); continue; } const t = P.r(), c = n === 0 ? P.pick([0x967050, 0x7e5e42, 0xa47e58]) : t < 0.16 ? 0xd8a848 : t < 0.34 ? 0xb88434 : P.pick([0x8c6a48, 0x987450, 0x785a3c]); const H = (k) => Array.from({ length: 6 }, (_, h) => { const g = (h + 0.5) / 6 * 6.2832 + w; return [x + Math.cos(g) * q * k, y + Math.sin(g) * q * k]; }); P.poly(H(0.98), 0x4a301a, 0.9); P.poly(H(0.86), c, 0.95); if (t > 0.8) P.poly(H(0.5), 0xe8c070, 0.35); } });
+  const q = 74, dx = q * 1.732, dz = q * 1.5; STEPS.forEach(([a, b], n) => { const m = (a + b) / 2, half = (b - a) / 2; for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const [cx, cy] = at(MID, m), u = (i + (((j % 2) + 2) % 2) * 0.5) * dx, v = j * dz, w = (m - 90) * D2R, x = cx + u * Math.cos(w) - v * Math.sin(w), y = cy + u * Math.sin(w) + v * Math.cos(w), r = Math.hypot(x, y), s = sOf(x, y), ds = Math.abs(((s - ((m + 360) % 360) + 540) % 360) - 180), e = Math.max(ds / half, Math.abs(r - MID) / 1080) + 0.13 * nz(x, y, 300, 9); if (e > 0.94 || P.r() < 0.04 + 0.5 * sst(0.72, 0.95, e)) { P.r(); continue; } const t = P.r(), c = n === 0 ? P.pick([0x967050, 0x7e5e42, 0xa47e58]) : t < 0.16 ? 0xd8a848 : t < 0.34 ? 0xb88434 : P.pick([0x8c6a48, 0x987450, 0x785a3c]); const H = (k) => Array.from({ length: 6 }, (_, h) => { const g = (h + 0.5) / 6 * 6.2832 + w; return [x + Math.cos(g) * q * k, y + Math.sin(g) * q * k]; }); P.piece((q) => { H(0.99).forEach(([X, Y], h) => (h ? q.lineTo(X, Y) : q.moveTo(X, Y))); q.closePath(); }, t > 0.8 ? mixc(c, 0xe8c070, 0.3) : c); } });
   // where he lies the ground is worn and dark
   P.blot(0, -40, 760, 0x5a3a20, 0.7, 0.9); P.blot(0, -40, 520, 0x4a2e1a, 0.6, 0.9);
   // in from the door
   P.stroke(new Line([[0, -5400], [60, -4200], [0, -2900], [0, -1500]], 2), 460, 0x8a6848, 0.6, { rag: 0.35 });
 }
 export function buildOak(M, Oo) {
-  const { GM, cx, cy, hx, hy } = Oo, T = new Terrain({ cx, cy, hx, hy, out: 900, height, paint, rock: 0x5a3c22, rock2: 0x42291a, px: 5.6, pads: [] }); GM.zones[Oo.zone].terrain = T; T.land = land; T.airy = true; T.build(Oo.world, Oo.chunk); for (let y = -hy - 350; y < hy + 400; y += 100) for (let x = -hx - 350; x < hx + 400; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (GM.navValid(ix, iy) && !land(wx - cx, wz - cy)) GM.navBlock[iy * GM.navW + ix] = Math.min(255, GM.navBlock[iy * GM.navW + ix] + 1); }
+  const { GM, cx, cy, hx, hy } = Oo, T = new Terrain({ cx, cy, hx, hy, out: 900, height, paint, stones: true, rock: 0x5a3c22, rock2: 0x42291a, px: 5.6, pads: [] }); GM.zones[Oo.zone].terrain = T; T.land = land; T.airy = true; T.build(Oo.world, Oo.chunk); for (let y = -hy - 350; y < hy + 400; y += 100) for (let x = -hx - 350; x < hx + 400; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (GM.navValid(ix, iy) && !land(wx - cx, wz - cy)) GM.navBlock[iy * GM.navW + ix] = Math.min(255, GM.navBlock[iy * GM.navW + ix] + 1); }
   const K = terraKit(M, T, Oo, 577), { S, put, round, body, scatter, rr, pick, h, glow, lit } = K, face = (s) => s + 90;   // (what stands by the wall and looks in)
   // ---- the tree
   for (let i = 0; i < 12; i++) put(O.oakWall(i), 0, 0, 0); put(O.oakMouth(), 0, 0, 0); for (let i = 0; i < 48; i++) { const a = i * 7.5, [x, y] = [Math.cos(a * D2R) * (WR + 90), Math.sin(a * D2R) * (WR + 90)]; M.Solid(V(x, y, 3600), V(200, 740, 7600), false, a); }
