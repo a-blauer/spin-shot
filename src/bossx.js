@@ -36,7 +36,7 @@ const PH = {
   Lamplighter: { col: [1, 0.72, 0.3], n: ['HE TURNS THE GAS UP', 'HE IS BURNING THE LAST OF IT'] },
   Gaffer: { col: [1, 0.62, 0.25], n: ['HE CALLS THE WHOLE SHIFT IN', 'HE WILL FINISH IT HIMSELF'] },
   Mouldwarp: { col: [1, 0.76, 0.34], n: ['HE HAS LOST A CROWN', 'ONE CROWN LEFT'] },
-  Gilded: { col: [1, 0.82, 0.4], n: ['HIS LEGS HAVE CRACKED LOOSE', 'HIS CROWN IS OFF'] },
+  Gilded: { col: [1, 0.82, 0.4], n: ['HIS GOLD IS CRACKING', 'HIS CROWN IS OFF'] },
   Rootworm: { col: [1, 0.5, 0.72], n: ['IT GOES INTO THE WALLS', 'IT HAS HAD ENOUGH OF YOU'] },
   GraftStag: { col: [1, 0.7, 0.8], n: ['THE SISTERS PULL HARDER', 'THERE IS NOT MUCH LEFT OF HIM'] },
   BroodMother: { col: [0.7, 1, 0.4], n: ['THE NEST WAKES', 'THE WHOLE BROOD'], p2: ['Pools', 'Chase'], p3: ['Nova', 'Rain'], mod: 'pools' },

@@ -1,6 +1,7 @@
 // Co-op over the artifact `room` capability. One player hosts and runs the whole simulation (rounds, spawns, enemy AI);
 // everyone else mirrors the host's enemies and sends their hits back. The lobby room carries the server list as presence.
 // Everything heard here is untrusted: numbers are coerced and clamped before use.
+import { LOOKS } from './floorlooks.js';
 import { difficulty, setDifficulty, mutators, setMutators, SWARM_SIZE } from './data.js';
 import * as THREE from 'three';
 import { Enemy } from './enemies.js';
@@ -252,7 +253,7 @@ export const Net = {
     for (let i = 0; i < n; i++) {
       this.emit('e', { q: this.seq, i, n, a: all.slice(i * 45, i * 45 + 45).map((E) => [E.id, E.defIndex, (E.elite ? 1 : 0) | (E.splitChild ? 2 : 0) | (E.champion ? 4 : 0) | (E.swarm ? 8 : 0) | (E.risen ? 16 : 0) | (E.stone ? 32 : 0) | (E.noPay ? 64 : 0), E.bossIndex, E.affixes | 0,
         Math.round(E.pos.x), Math.round(E.pos.y), Math.round(E.pos.z), Math.round(Math.max(0, E.health / Math.max(1, E.maxHealth)) * 1000),
-        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0) | (E.bub ? 16 : 0) | (E.par || E.rn ? 32 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0, ...(E.isBoss && E.boss.own ? [[E.act ? E.act.n : '', Math.round((E.act ? E.act.t : 0) * 100), E.mx && E.mx.plates !== undefined ? E.mx.plates : 4, E.puppet && E.puppet.yaw3 !== undefined ? Math.round(Math.atan2(Math.sin(E.puppet.yaw3), Math.cos(E.puppet.yaw3)) * 100) : 999, E.act && E.act.r !== undefined ? Math.round(E.act.r) : 0]] : [])]) });   // (NOTES 298) a raid part's own hit shape
+        (E.windup > 0 ? 1 : 0) | (E.lungeT > 0 ? 2 : 0) | (E.burrowed ? 4 : 0) | (E.emerge > 0 ? 8 : 0) | (E.bub ? 16 : 0) | (E.par || E.rn ? 32 : 0), Math.round(E.maxHealth), E.raidHeart ? [Math.round(E.hitR || E.radius), Math.round(E.hitH || E.half * 2), Math.round(E.feetOffset), Math.round(E.radius), Math.round(E.half)] : 0, ...(E.isBoss && E.boss.own ? [[E.act ? E.act.n : '', Math.round((E.act ? E.act.t : 0) * 100), E.mx && E.mx.plates !== undefined ? E.mx.plates : 4, E.puppet && E.puppet.yaw3 !== undefined ? Math.round(Math.atan2(Math.sin(E.puppet.yaw3), Math.cos(E.puppet.yaw3)) * 100) : 999, E.act && E.act.r !== undefined ? Math.round(E.act.r) : 0, E.phase || 1]] : [])]) });   // (NOTES 298) a raid part's own hit shape
     }
   },
   // ---------------------------------------------------------------- host: hits from clients
@@ -366,7 +367,7 @@ export const Net = {
       // (NOTES 298) a raid boss or Node is a big cylinder the host set by hand (its model is the arena's, not the rig's). A guest built
       // its copy from the rig: the rig's body was the hit shape, small and in the wrong place, so teammates could barely hit it.
       if (Array.isArray(r[11]) && r[11].length >= 5) { E.ownHit = true; E.hitR = num(r[11][0], 1, 5000); E.hitH = num(r[11][1], 1, 5000); E.feetOffset = num(r[11][2], 0, 5000); E.radius = num(r[11][3], 1, 5000); E.half = num(r[11][4], 1, 5000); }
-      if (Array.isArray(r[12]) && E.isBoss) { const [n, t, pl, yw, rr] = r[12], T = num(t, 0, 99999) / 100; /* (NOTES 473) and which way he faces: a guest saw him turned to the guest, whoever he was after */ if (Number.isFinite(yw) && Math.abs(yw) < 400) (E.aimAt || (E.aimAt = new THREE.Vector3())).set(E.pos.x + Math.sin(yw / 100) * 3000, E.pos.y, E.pos.z + Math.cos(yw / 100) * 3000); if (!n) E.act = null; else if (!E.act || E.act.n !== n || Math.abs(E.act.t - T) > 0.3) E.act = { n: String(n).slice(0, 12), t: T + 0.05 }; if (E.act && rr) E.act.r = num(rr, -9000, 9000); /* (NOTES 475) how far off the thing it is doing is */ if (E.puppet && E.puppet.plates !== undefined && num(pl, 0, 4) < E.puppet.plates) dropPlates(E, num(pl, 0, 4) | 0); }
+      if (Array.isArray(r[12]) && E.isBoss) { const [n, t, pl, yw, rr, fz] = r[12], T = num(t, 0, 99999) / 100; if (fz > 0) E.phase = num(fz, 1, 3) | 0;   /* (NOTES 516) which of its thirds it is in: a guest's was always in its first */ /* (NOTES 473) and which way he faces: a guest saw him turned to the guest, whoever he was after */ if (Number.isFinite(yw) && Math.abs(yw) < 400) (E.aimAt || (E.aimAt = new THREE.Vector3())).set(E.pos.x + Math.sin(yw / 100) * 3000, E.pos.y, E.pos.z + Math.cos(yw / 100) * 3000); if (!n) E.act = null; else if (!E.act || E.act.n !== n || Math.abs(E.act.t - T) > 0.3) E.act = { n: String(n).slice(0, 12), t: T + 0.05 }; if (E.act && rr) E.act.r = num(rr, -9000, 9000); /* (NOTES 475) how far off the thing it is doing is */ if (E.puppet && E.puppet.plates !== undefined && num(pl, 0, 4) < E.puppet.plates) dropPlates(E, num(pl, 0, 4) | 0); }
       const hp = num(r[8], 0, 1000) / 1000 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
       const st = num(r[9], 0, 63) | 0, wasB = E.burrowed; E.bub = st & 16 ? E.bub || { t: 0 } : null; /* (NOTES 474) in a bubble (froth.js) */ E.hung = !!(st & 32); /* (NOTES 509, 511) under a parasol (gale.js), or on a rib (ribsworks.js) */ E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
       if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
@@ -440,7 +441,7 @@ export const Net = {
     const col = Array.isArray(d[5]) ? d[5].slice(0, 3).map((c) => num(c, 0, 4)) : [1, 0.3, 0.2]; while (col.length < 3) col.push(0.2);
     this._in = true;
     if (d[0] === 'ring') g.hazards.ring(at, Math.min(a[0], 500), Math.max(100, a[1]), Math.min(a[2], 4000), col);
-    else if (d[0] === 'marker') g.hazards.marker(at, Math.min(a[0], 500), Math.min(a[1], 1200), Math.min(a[2], 10), col, Math.max(0, Math.min(4, a[3] | 0)));
+    else if (d[0] === 'marker') { const lk = a[3] | 0, kd = (a[4] | 0) % 10, sh = kd > 0 && kd < 4 ? { kind: kd - 1, hide: a[4] > 9, w: a[5] || 0, r0: a[6] || 0, half: a[7] || 0, yaw: a[8] || 0, dir: a[9] === 2 ? -1 : a[9] || 0, wait: Math.min(a[10] || 0, a[2] * 0.95) } : null; g.hazards.marker(at, Math.min(a[0], 500), Math.min(a[1], sh ? 5000 : 1200), Math.min(a[2], 10), col, lk === 1 || lk === 2 || LOOKS[lk] ? lk : 0, sh); }   /* (NOTES 516) its look was cut off at 4 */
     else if (d[0] === 'fire') g.hazards.fire(at, Math.min(a[0], 300), Math.min(a[1], 800), Math.min(a[2], 20), Array.isArray(d[5]) ? col : undefined);
     this._in = false;
   },

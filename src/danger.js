@@ -1,13 +1,14 @@
 // (NOTES 476) What is about to land on the place you stand in. Looking up at a boss you do not see the floor under you, and the marks are on the
 // floor; so the display (hud_play.js drawDanger) puts a soft light along the bottom of the screen for as long as you stand in one, stronger the
 // sooner it lands, and in a boss fight an arrow at the sight says which way is out. No words, no sound. Two kinds of mark are asked: the Behemoths' and the pike's (beh.js Mark: discs, lanes, pieces of a disc;
-// red to get out of, yellow to jump), and everybody else's (entities.js Hazards.marker: discs).
+// red to get out of, yellow to jump), and everybody else's (entities.js Hazards.marker: discs, and since NOTES 516 the same shapes).
 import { LOOKS } from './floorlooks.js';
 export const LIVE = new Set();   // the marks of beh.js that are on the floor now
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), R = { k: 0, x: 0, jump: false, left: 9, f: 0 }, O = { d: 0, x: 0, z: 0 };
 
 // how far inside a mark a place is, (dx, dz) from its middle, and which way the nearest way out lies (O). Less than nothing: outside
-function inside(m, dx, dz) {
+export const EDGE = O;
+export function inside(m, dx, dz) {
   if (m.kind === 3) { const p = m.G.position; O.x = O.z = 0; return m.test(p.x + dx, p.z + dz) ? 60 : -99; }   // (NOTES 505) one that stops at whatever stands in its way
   const c = Math.cos(m.yaw), s = Math.sin(m.yaw), u = dx * c + dz * s, v = dz * c - dx * s;
   if (m.kind === 1) { const a = m.r - Math.abs(u), b = m.w - Math.abs(v); if (b < a) { O.d = b; O.x = -s * Math.sign(v || 1); O.z = c * Math.sign(v || 1); } else { O.d = a; O.x = c * Math.sign(u || 1); O.z = s * Math.sign(u || 1); } return O.d; }
@@ -26,7 +27,7 @@ export function underfoot(g) {
     if (m.jump) { const F = g.descent && g.descent.raid, bar = F && F.bar !== undefined ? F.bar : 9; if (up > 95) continue; const n = left > 0 ? Math.min(left + 0.35, bar) : bar; if (left > 0 || bar < 0.75) take(n, d + 60, x, z, true, clamp(1 - n / 1.2, 0, 1)); }
     else if (left > 0) take(left, d + 20, x, z, false, m.age / m.life); else if (m.tail > 0.7 && m.age < m.life + m.tail - 0.2) take(0.35, d + 20, x, z, false, 1);
   }
-  for (const H of g.hazards.list) if (H.kind === 'Marker' && !H.done && H.age < H.delay) { const dx = P.pos.x - H.pos.x, dz = P.pos.z - H.pos.z, q = Math.hypot(dx, dz) || 1, K = LOOKS[H.look] || 0; if (q > H.radius + 30 || P.pos.y > H.pos.y + (K.top || 400) || P.pos.y < H.pos.y - 200) continue; take(H.delay - H.age, H.radius + 30 - q, dx / q, dz / q, !!K.jump, H.age / H.delay); }   // (NOTES 507) a low one is jumped
+  for (const H of g.hazards.list) if (H.kind === 'Marker' && !H.done && H.age < H.delay && !(H.sh && H.damage <= 0)) { const dx = P.pos.x - H.pos.x, dz = P.pos.z - H.pos.z, q = Math.hypot(dx, dz) || 1, K = LOOKS[H.look] || 0; if (q > H.radius + 30 || P.pos.y > H.pos.y + (K.top || 400) || P.pos.y < H.pos.y - 200) continue; if (H.sh) { const d = inside(H.sh, dx, dz); if (d < -20) continue; const { x, z } = O; take(H.delay - H.age, d + 20, x, z, !!K.jump, H.age / H.delay); continue; } take(H.delay - H.age, H.radius + 30 - q, dx / q, dz / q, !!K.jump, H.age / H.delay); }   // (NOTES 507) a low one is jumped
   return best < 9 ? R : null;
 }
 
@@ -48,7 +49,7 @@ export function wayOut(g, D) {
   W.f = D ? D.f : 1; W.left = D ? D.left : 0; W.jump = !!D && D.jump; if (W.jump) { was.ok = false; return W; }
   if (!was.ok || g.time - was.t > 0.12 || g.time < was.t) {
     sn = 0; for (const m of LIVE) { if (m.jump) continue; const p = m.G.position, up = feet - p.y; if (up > 420 || up < -260 || (m.age >= m.life && !(m.tail > 0.7 && m.age < m.life + m.tail - 0.2))) continue; lay(m.kind, p.x, p.z, m.r, m.w, m.r0, m.half, m.yaw, m); }
-    for (const H of g.hazards.list) if (!H.done && !(H.kind === 'Marker' && LOOKS[H.look] && LOOKS[H.look].jump) && (H.kind === 'Marker' ? H.age < H.delay && P.pos.y < H.pos.y + 400 && P.pos.y > H.pos.y - 200 : H.kind === 'Fire' && Math.abs(feet - H.pos.y) < 120)) lay(0, H.pos.x, H.pos.z, H.radius, 0, 0, 0, 0);
+    for (const H of g.hazards.list) if (!H.done && !(H.kind === 'Marker' && (LOOKS[H.look] && LOOKS[H.look].jump || H.sh && H.damage <= 0)) && (H.kind === 'Marker' ? H.age < H.delay && P.pos.y < H.pos.y + 400 && P.pos.y > H.pos.y - 200 : H.kind === 'Fire' && Math.abs(feet - H.pos.y) < 120)) { const q = H.kind === 'Marker' && H.sh; if (q) lay(q.kind, H.pos.x, H.pos.z, q.r, q.w, q.r0, q.half, q.yaw); else lay(0, H.pos.x, H.pos.z, H.radius, 0, 0, 0, 0); }
     const v = Math.hypot(P.vel.x, P.vel.z), N = g.navBlock && g.navW, open = (x, z) => !N || g.navFree(Math.floor((x - g.navOX) / g.navCell), Math.floor((z - g.navOY) / g.navCell)); let best = 1e9, bx = 0, bz = 0;
     for (let wall = 1; wall >= 0 && best > 1e8; wall--) for (let i = 0; i < 32; i++) {
       const a = i / 32 * TAU, x = Math.cos(a), z = Math.sin(a), more = (was.ok ? 70 * (1 - x * was.x - z * was.z) : 0) + (v > 150 ? 45 * (1 - (x * P.vel.x + z * P.vel.z) / v) : 0);

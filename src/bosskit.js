@@ -5,7 +5,8 @@ export const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x 
 export const ground = (E, at) => { const G = E.game, z = G.zoneZ(at.x, at.z); return V3(at.x, z, at.z); };
 export const facing = (E) => { const y = E.puppet && E.puppet.yaw3 !== undefined ? E.puppet.yaw3 : E.yaw; return V3(Math.sin(y), 0, Math.cos(y)); };
 export const say = (E, text, col = [1, 0.85, 0.4]) => E.game.hud.floater(E.pos.clone().add(V3(0, E.half * 0.7, 0)), text, col, 1.5);
-export const near = (E) => [E.game.player, ...E.game.net.ghosts.values()].filter((T) => !T.dead);
+// who is there, the nearest first (NOTES 516: it was the host first, whoever stood nearer, and most of what the bosses do is meant for the first)
+export const near = (E) => { const L = [E.game.player, ...E.game.net.ghosts.values()].filter((T) => !T.dead); return L.length > 1 ? L.sort((a, b) => a.pos.distanceToSquared(E.pos) - b.pos.distanceToSquared(E.pos)) : L; };
 export const AMBER = [1, 0.62, 0.22];
 let GID = 7e5; export const nextGid = () => ++GID;
 // a place where a blow is going to land. look: 1 stone and dust, 2 iron up through the floor, 3 thorns, 4 a chandelier (entities.js)

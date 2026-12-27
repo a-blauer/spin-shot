@@ -863,8 +863,8 @@ export class ViewModel {
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); this.marm1.position.copy(from).addScaledVector(d, len * 0.5); this.marm1.quaternion.copy(q); this.marm1.scale.set(1, Math.max(1, len), 1);
       this.mcuff1.position.copy(to).addScaledVector(d, -0.7); this.mcuff1.quaternion.copy(q); }
     const F = this.mhand2, A = this.marm2, C = this.mcuff2; if (!A) return;
-    const on = !!this.wield && this.mg.visible; A.visible = C.visible = F.visible = on;
-    if (this.mshaft) this.mshaft.position.y = -0.75 - (on ? this.mTwoDrop || 0 : 0);   // a quick one-handed swing holds it by the end, as before
+    const both = !!this.wield && this.mg.visible, on = both && !this.castUp; A.visible = C.visible = F.visible = on;   // (NOTES 517) the left hand is off it while it throws or casts
+    if (this.mshaft) this.mshaft.position.y = -0.75 - (both ? this.mTwoDrop || 0 : 0);   // a quick one-handed swing holds it by the end, as before
     if (!on) return;
     this.mg.updateMatrixWorld(true);
     const to = F.localToWorld(F.userData.wrist.clone()), from = new THREE.Vector3(-8.5, -19, 4), d = to.clone().sub(from), len = d.length(); d.normalize();
@@ -873,7 +873,7 @@ export class ViewModel {
     C.position.copy(to).addScaledVector(d, -0.7); C.quaternion.copy(q);
   }
   meleeShow(W) { this.meleeBuild(W); this.mT = 0; this.mDur = 0.5; this.mStep = 3; }   // new weapon: flourish it once
-  meleeSwing(W, step, dur) { if (this.mgName !== W.name || !this.mg) this.meleeBuild(W); this.mT = 0; this.mDur = dur; this.mStep = step; this.mReach = W.range; }
+  meleeSwing(W, step, dur) { if (!this.wield && this.castUp && this.cT > this.cM.let) this.cT = this.cDur; if (this.mgName !== W.name || !this.mg) this.meleeBuild(W); this.mT = 0; this.mDur = dur; this.mStep = step; this.mReach = W.range; }
   tickMelee(dt) {
     if (typeof window !== "undefined" && window.__mFreeze != null) { this.mT = window.__mFreeze; this.mDur = 1; }   // tests: hold a swing at one point
     if (!this.mg) { this.mDip = 0; return; }
@@ -900,7 +900,7 @@ export class ViewModel {
       const c = this.mCharge || 0, cs = c * c * (3 - 2 * c), sh = c >= 1 ? Math.sin(performance.now() * 0.06) * 0.25 : 0;
       // (NOTES 225) the rest pose: the right arm comes in from the right and the blade stands nearly upright, so both fists
       // show one under the other with an arm to each. Before, you looked straight down the right forearm and the left hand hid behind it.
-      TP[0] = 15 - cs * 1.5 + sh; TP[1] = -12.5 - (1 - e) * 10 + bob + cs * 4; TP[2] = -1 + cs * 2; TP[3] = 0.5 + cs * 0.62; TP[4] = 0.6 - cs * 0.3; TP[5] = -0.4 + cs * 1.2; TP[6] = 0.3 - cs * 0.2;
+      TP[0] = 15 - cs * 1.5 + sh; TP[1] = -12.5 - (1 - e) * 10 + bob + cs * 4 - 30 * (this.wildDown || 0); TP[2] = -1 + cs * 2; TP[3] = 0.5 + cs * 0.62; TP[4] = 0.6 - cs * 0.3; TP[5] = -0.4 + cs * 1.2; TP[6] = 0.3 - cs * 0.2;
       if (r < 1) this.mCur = null;   // still coming up from below: follow exactly
       apply(EDGED ? Math.PI / 2 : 0, 15);   // (NOTES 227) at rest the cutting edge faces out, away from you, and the blade curves back toward you
       this.meleeArm2();
@@ -985,11 +985,16 @@ export class ViewModel {
     const up = Math.min(1, this.offT / 0.25) * (this.offOut ? Math.max(0, 1 - this.offOut / 0.25) : 1), s = up * up * (3 - 2 * up);
     if (this.offOut && this.offOut > 0.25) { g.removeFromParent(); this.offG = null; this.dualDef = -1; return; }
     this.offKickV = Math.max(0, (this.offKickV || 0) - dt * 9);
-    const p = this.gun.position, k = this.offKickV;
-    g.position.set(-p.x - 4, p.y - 22 * (1 - s) + 0.5, p.z + 3 * k); g.scale.setScalar(this.dualGold ? 0.8 : 0.92);   /* (NOTES 338) the big golden revolver a little smaller */
+    const p = this.gun.position, k = this.offKickV, busy = (this.castUp && this.cT < this.cDur - 0.13) || (this.jabUp && this.mT < this.mDur * 0.8); this.offLow = busy ? Math.min(1, (this.offLow || 0) + dt * 19) : Math.max(0, (this.offLow || 0) - dt * 6.5); const lo = this.offLow * this.offLow * (3 - 2 * this.offLow);   /* (NOTES 517) */
+    g.position.set(-p.x - 4 - 5 * lo, p.y - 22 * (1 - s) - 30 * lo + 0.5, p.z + 3 * k); g.scale.setScalar(this.dualGold ? 0.8 : 0.92);   /* (NOTES 338) the big golden revolver a little smaller */
     { const q = this.gun.quaternion; g.quaternion.set(q.x, -q.y, -q.z, q.w).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * k, 0, 0))); }   // the main gun's hold, mirrored to the left
-    this.offFlash = Math.max(0, (this.offFlash || 0) - dt); g.visible = s > 0.02 && !this.hidden;
+    this.offFlash = Math.max(0, (this.offFlash || 0) - dt); g.visible = s > 0.02 && lo < 0.97 && !this.hidden;
   }
+  // ---- (NOTES 517) You have one left arm, and there is always something for it: the gun's fore grip, the second gun, the haft of a blade, one half of Wild Magic. When it is
+  // wanted for a throw or a spell, or for a quick blow, it leaves what it is doing, does that, and goes back; what was in it goes down out of sight meanwhile. The last thing
+  // asked of it is the one it does. (It was a third arm that came out.)
+  get castUp() { return !!this.cM && this.cT < this.cDur && !this.hidden && !this.scoped && this.cK !== 'unload' && this.cK !== 'bstorm'; }   // it casts or throws
+  get jabUp() { return !this.wield && this.mT !== undefined && this.mT < this.mDur && !this.hidden && !this.scoped; }                       // it strikes, with a gun in the other hand
   // ---- spell casts in first person (NOTES 139, made again in NOTES 425): the off arm comes up for the class's Q or F and
   // each active spell. The arm is casthand.js CastArm (a jointed hand on your gnome's own sleeve), what it does for each
   // ability is castmoves.js CASTS, the light in it castfx.js. The gun hand eases aside while the off arm is up.
@@ -1015,7 +1020,8 @@ export class ViewModel {
   // kind: a move in castmoves.js. prop: what the hand holds and lets go of (a model in the world's own size)
   cast(kind, hx, prop = null) {
     this.cKeep = kind === 'toss' && this.cK === 'ready' && this.cT > 0.1;   // (NOTES 515) it is in the hand already
-    if (this.hidden || kind === 'none') return; this.castFresh();
+    if (this.hidden || kind === 'none') return; this.castFresh(); if (this.jabUp && kind !== 'ready') { this.mT = this.mDur; if (this.mg) this.mg.visible = false; }
+    if (this.wild) { if (kind === 'unload' || kind === 'bstorm') return; if (CASTS[kind] && (CASTS[kind].gun || CASTS[kind].grip)) kind = 'push'; }   // (NOTES 517) there is no gun up to lay a hand on
     if (kind === 'wild') { this.wildOn(hx); return; }
     const toss = kind === 'unload' || kind === 'bstorm'; this.cK = toss || CASTS[kind] ? kind : 'push'; const M = toss ? { dur: kind === 'unload' ? 0.5 : 0.45, let: 9 } : CASTS[this.cK];
     if (!(this.cT < this.cDur) || !this.cArms[0].root.visible) this.CS = null;   // cut in on another cast: the arm goes on from where it is
@@ -1036,20 +1042,22 @@ export class ViewModel {
     W.t += dt; if (W.out !== undefined) W.out += dt;
     const up = sm(0, 0.25, W.t) * (W.out !== undefined ? 1 - sm(0, 0.3, W.out) : 1);
     if ((W.out !== undefined && W.out > 0.3) || this.hidden) { this.wild = null; for (const a of A) a.root.visible = false; for (const X of this.cfx) { X.hide(); X.pts.visible = X.rune.visible = false; } this.cDip = 0; this.wildDown = 0; CASTC.value.setRGB(0, 0, 0); return false; }
-    this.wildDown = up; this.cDip = 0;
+    this.wildDown = up; this.cDip = 0; const cast = this.castUp, jab = this.jabUp; W.rise = jab ? 0 : Math.min(1, (W.rise ?? 1) + dt * 5); if (cast) W.re = true;
     for (let i = 0; i < 2; i++) { const a = A[i], S = W.S[i]; W.push[i] = Math.max(0, W.push[i] - dt);   // each hand: gathered in a claw by the shoulder, thrown out open, drawn back
-      const th = glide(S, 0, W.push[i] > 0 ? 1 : 0, W.push[i] > 0 ? 46 : 20, W.push[i] > 0 ? 0.8 : 0.9, dt), alt = W.n[i] % 2 ? 1 : -1, sway = Math.sin(W.t * 4.6 + i * 2.4), low = 1 - up, e = Math.max(0, Math.min(1.15, th));
+      const mine = i === 0 && (cast || jab), th = glide(S, 0, W.push[i] > 0 ? 1 : 0, W.push[i] > 0 ? 46 : 20, W.push[i] > 0 ? 0.8 : 0.9, dt), alt = W.n[i] % 2 ? 1 : -1, sway = Math.sin(W.t * 4.6 + i * 2.4), low = 1 - up * (i ? 1 : sm(0, 1, W.rise)), e = Math.max(0, Math.min(1.15, th));
       const l = (u, v) => u + (v - u) * e, P = W.hold ? new THREE.Vector3(-9.6 + sway * 0.18 + (Math.random() - 0.5) * 0.12, -5.8 + 0.3 * Math.cos(W.t * 3.8 + i) - 13 * low, -20.5) : new THREE.Vector3(l(-6.6, -4.4) + sway * 0.25, l(-4.6, -1.2 + 0.7 * alt) + 0.35 * Math.cos(W.t * 3.8 + i) - 13 * low, l(-15.5, -22.5)), f = W.hold ? new THREE.Vector3(-0.42, 0.9, 0.05) : new THREE.Vector3(l(0.32, 0.14), l(0.72, 0.98), l(-0.6, 0.1)), n = W.hold ? new THREE.Vector3(0.42, 0.12, -0.9) : new THREE.Vector3(l(0.5, 0.06), l(0.25, 0.08), l(0.55, -1)), sh = SHAPE.claw.map((v, k) => glide(S, 1 + k, v + (SHAPE.open[k] - v) * (W.hold ? 0.62 : Math.min(1, e * 1.2)), 44, 0.75, dt));
+      if (!i) this.wildRow = [0, P.x, P.y, P.z, f.x, f.y, f.z, n.x, n.y, n.z, ...sh, 0, 0, 0, 0];   /* where it is, for a cast to begin from and to end in */
+      if (mine) { if (jab && !cast) { a.root.visible = false; const X = this.cfx[0]; X.tick(dt, null, 0, 0, false); X.hide(); } continue; }
       a.root.visible = up > 0.01; a.set(P, f, n, sh, castElbow(P)); const root = i ? this.cMirror : this.scene; root.updateMatrixWorld(true); const at = a.palm.getWorldPosition(new THREE.Vector3()), N = n.normalize().clone(); if (i) N.x *= -1; at.addScaledVector(N, 1.1);
-      const X = this.cfx[i]; if (!W.on) X.begin(W.col[i], {}); const u3 = X.core.material.uniforms.uC.value; u3.lerp(W.col[i], Math.min(1, dt * 14)); for (const q of [X.rune, X.pts, X.shock]) q.material.uniforms.uC.value.copy(u3);
+      const X = this.cfx[i]; if (!W.on || (!i && W.re)) { X.begin(W.col[i], {}); if (!i) W.re = false; } const u3 = X.core.material.uniforms.uC.value; u3.lerp(W.col[i], Math.min(1, dt * 14)); for (const q of [X.rune, X.pts, X.shock]) q.material.uniforms.uC.value.copy(u3);
       if (e > 0.72 && W.sent[i] !== W.n[i]) { W.sent[i] = W.n[i]; X.loose = -1; X.release(at, { shock: 6, dur: 0.2, vz: 24 }); } else if (X.loose > 0.16) { X.loose = -1; X.t = 0; }
       X.tick(dt, at, up * Math.min(1, X.loose < 0 ? X.t * 9 : 1), up * (X.loose < 0 ? Math.min(1, X.t * 9) * 0.95 : 0), e < 0.3 || X.loose >= 0, { n: N }); if (i) { W.on = true; CASTP.value.copy(at); CASTC.value.copy(W.col[1]).multiplyScalar(0.5 * up); } else CASTC.value.setRGB(0, 0, 0); }
     return true;
   }
   tickCast(dt) {
     if (!this.cArms) { this.cDip = 0; this.cRoll = 0; return; }
-    if (this.tickWild(dt)) return;
-    const FX = this.cfx[0], A = this.cArms[0], M = this.cM, P0 = this.game.player; if (this.cArms[1].root.visible) this.cArms[1].root.visible = false; if (this.cfx[1].busy || this.cfx[1].core.visible) this.cfx[1].tick(dt, null, 0, 0, false);
+    const wild = this.tickWild(dt); if (wild && !this.castUp) { this.cM = this.cK = null; this.cHide = false; this.cKeys = null; this.cAt = null; this.cArc.tick(dt, [], null, 0); this.cEmb.tick(dt, null, 0); this.cTrail.tick(dt, null, null); if (this.cArms[0].prop.visible) this.cArms[0].prop.visible = false; return; }
+    const FX = this.cfx[0], A = this.cArms[0], M = this.cM, P0 = this.game.player; if (!wild) { if (this.cArms[1].root.visible) this.cArms[1].root.visible = false; if (this.cfx[1].busy || this.cfx[1].core.visible) this.cfx[1].tick(dt, null, 0, 0, false); }
     const on = !!M && this.cT < this.cDur && !this.hidden && !this.scoped, toss = this.cK === 'unload' || this.cK === 'bstorm';
     if (on) { const was = this.cT; this.cT += dt; if (M.hold && was <= M.hold && this.cT > M.hold && ((this.cK === 'grapple' && P0.grappling) || (this.cK === 'ram' && P0.rushT > 0) || (this.cK === 'ready' && P0.held))) { this.cT = M.hold; this.cHeld += dt; } }   // the arm stays out for as long as the line or the charge lasts
     const t = this.cT, let2 = on && t >= M.let, end = on ? sstep(this.cDur - 0.2, this.cDur - 0.03, t) : 1, arm = on && !toss;
@@ -1084,6 +1092,8 @@ export class ViewModel {
   // the off hand on the gun just now, as a row of a move: under a handguard or on a fore grip. null: it holds nothing (one hand,
   // a pair of pistols, half way through a reload)
   castHold() {
+    if (this.wild) return this.wildRow ? this.wildRow.slice() : null;
+    if (this.wield && this.mhand2 && this.mg && this.mg.visible) { const p = this.mhand2.getWorldPosition(new THREE.Vector3()); if (Math.abs(p.x) < 30 && p.y > -30) return [0, p.x, p.y, p.z, 0.72, 0.42, -0.55, 0.42, 0.88, 0.2, ...SHAPE.grip, 0, 0, 0, 0]; return null; }
     if (!this.support || !this.supHand || (this.feel && this.feel.twin) || this.offG || this.game.player.reloading || (this.supCarry && this.supCarry.visible) || (this.cM && this.cM.gun)) return null;
     const p = this.support.getWorldPosition(new THREE.Vector3()); if (Math.abs(p.x) > 30 || p.y < -30) return null; const r = [0, p.x - 0.5, p.y - 1.25, p.z + 0.3, 0.72, 0.42, -0.55, 0.42, 0.88, 0.2, ...SHAPE.grip, 0, 0, 0, 0]; return r;
   }
@@ -2292,6 +2302,8 @@ export class ViewModel {
     { const q = this.stowK = Math.max(0, Math.min(1, (this.stowK || 0) + (this.game.player.held ? dt * 5 : -dt * 5))), k = q * q * (3 - 2 * q); if (k > 0.001) { this.gun.position.y -= k * 30; this.gun.position.x += k * 7; this.gun.rotation.x -= k * 0.7; } }   // (NOTES 515) something else in your hands: the gun is put away
     if (this.wildDown > 0.001) { this.gun.position.y -= this.wildDown * 26; this.gun.position.x += this.wildDown * 6; this.gun.rotation.x -= this.wildDown * 0.6; }   // Wild Magic: the gun is let down out of the way
     if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cHide ? 0 : this.cDip || 0, this.wildDown || 0, this.stowK || 0) > 0.15) && !this.cHide && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
+    // (NOTES 517) a magazine the left hand has in it goes with the hand, when that is wanted for something else in the middle of a reload
+    if (this.MagRoot) { const off = !!(In.reloading && carry && this.supCarry && (this.castUp || this.jabUp)); if (off && this.MagRoot.visible) { this.MagRoot.visible = false; this.magAway = true; } else if (!off && this.magAway) { this.magAway = false; this.MagRoot.visible = !this.magHid; } }
     // UE pitch (nose up) -> rotation about view x; yaw (right) -> about -y; roll -> about -z
     const P = rot.P + (this.cTurn || 0) * 9 + (this.swayRot.x * still + bobRot.x + this.recoilRot.x) * MOVE;
     const cT = this.cTurn || 0;   /* (NOTES 425) turned to show its side */

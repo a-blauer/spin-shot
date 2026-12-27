@@ -223,7 +223,7 @@ export function ownTick(E, dt) {
   trailTick(E, dt); if (E.boss.art === 'HollowKing') kingGlow(E, dt); else if (E.boss.art === 'OldToad') toadTick(E, dt); else if (E.boss.art === 'GraftStag') stagTick(E, dt); else if (E.boss.art === 'Lamplighter') lampTick(E, dt); else if (E.boss.art === 'Gaffer') gafferTick(E, dt); else if (E.boss.art === 'Mouldwarp') moleTick(E, dt); else if (E.boss.art === 'Gilded') giltTick(E, dt); else if (E.boss.art === 'Rootworm') wormTick(E, dt);
   if (E.remote) { if (E.act) E.act.t += dt; return; }
   if (E.boss.art === 'Gatekeeper' && E.bossAttack < 0 && E.collides === false) downAgain(E);
-  if (E.phaseT > 0) { if (E.act?.n !== 'roar') { E.act = { n: 'roar', t: 0 }; if (E.phase > 2 && E.boss.mech === 'gate') doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
+  if (E.phaseT > 0) { const rn = E.boss.art === 'Gilded' && E.phase > 2 ? 'bald' : 'roar'; if (E.act?.n !== rn) { E.act = { n: rn, t: 0 }; if (E.phase > 2 && E.boss.mech === 'gate') doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
   if (E.exposedT > 0) { if (E.act?.n !== 'stuck') E.act = { n: 'stuck', t: 0 }; E.act.t += dt; E.aimAt = E.aimAt || E.pos.clone().addScaledVector(facing(E), 1000); return; }
   if (E.enterT > 0) { E.enterT -= dt; E.act = { n: 'enter', t: 3.5 - E.enterT }; return; }
   if (E.bossAttack < 0) { E.act = null; E.aimAt = null; }

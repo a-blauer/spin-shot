@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { toonMaterial, sprite, Cam } from './render.js';
 import { PRIM } from './world.js';
 import { orbMesh, poolMesh, markMesh, waveMat } from './fxmat.js';
+import { inside } from './danger.js';
 import { textMesh } from './text.js';
 import { lootMesh, grantLoot, lootHue } from './loot.js';
 import { XPB } from './mods.js';
@@ -295,10 +296,13 @@ export class Hazards {
     this.game.net.sentHazard('ring', ground, [damage, speed, maxRadius], color);
     return H;
   }
-  marker(ground, damage, radius, delay, color, look = 0) {   // look 1: a blow on the ground, stone and dust instead of fire (NOTES 448)
-    const H = this._add({ kind: 'Marker', pos: ground.clone(), damage, radius, delay, life: delay, color, look });
-    H.mk = markMesh(color, radius); H.group.add(H.mk); if (LOOKS[look] && LOOKS[look].warn && damage > 0) LOOKS[look].warn(this.game, H);
-    this.game.net.sentHazard('marker', ground, [damage, radius, delay, look], color);
+  // look 1: a blow on the ground, stone and dust instead of fire (NOTES 448). shape (NOTES 516): { kind, w, r0, half, yaw, dir } as beh.js Mark has them: 0 a disc with a hole r0 wide in it,
+  // 1 a lane, radius half its length and w half its width, 2 a piece of a disc, half its angle; along yaw, and dir which way round it fills (1 from the right, -1 from the left). wait: so long it only lies there before it fills. hide: it is felt and not seen (a lane that
+  // something runs along is one mark to see, damage 0, and a row of these, each for the moment it passes)
+  marker(ground, damage, radius, delay, color, look = 0, shape = null) {
+    const H = this._add({ kind: 'Marker', pos: ground.clone(), damage, radius, delay, life: delay, color, look }); if (shape) H.sh = { kind: 0, w: 0, r0: 0, half: 0, yaw: 0, dir: 0, wait: 0, hide: false, ...shape, r: radius };
+    H.mk = markMesh(color, radius, H.sh); if (H.sh && H.sh.hide) H.mk.visible = false; H.group.add(H.mk); if (LOOKS[look] && LOOKS[look].warn && damage > 0) LOOKS[look].warn(this.game, H);
+    this.game.net.sentHazard('marker', ground, H.sh ? [damage, radius, delay, look, H.sh.kind + 1 + (H.sh.hide ? 10 : 0), H.sh.w, H.sh.r0, H.sh.half, ((H.sh.yaw % 6.28318) + 6.28318) % 6.28318, H.sh.dir < 0 ? 2 : H.sh.dir, H.sh.wait] : [damage, radius, delay, look], color);
     return H;
   }
   fire(ground, dps, radius, life, color = lin(1, 0.35, 0.05)) {
@@ -326,7 +330,7 @@ export class Hazards {
           }
         }
       } else if (H.kind === 'Marker') {
-        const t = Math.min(1, H.age / H.delay);
+        const w = H.sh ? H.sh.wait : 0, t = Math.min(1, Math.max(0, H.age - w) / (H.delay - w));
         H.mk.material.uniforms.uK.value = t;
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
@@ -334,7 +338,7 @@ export class Hazards {
             G.audio.playAt('S_Explosion', H.pos, 0.8, 1.1, 0.1); }
             G.shakeAt(H.pos, H.radius);
             // markers laid as one attack (a sweep, a wall of nails) share a group: standing where two overlap is one hit, not two
-            if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius + 30 && P.pos.y < H.pos.y + ((LOOKS[H.look] && LOOKS[H.look].top) || 400) && !(H.gid && P.hzGroup === H.gid)) { if (H.gid) P.hzGroup = H.gid; P.receiveDamage(H.damage, H, false); }
+            if ((H.sh ? inside(H.sh, P.pos.x - H.pos.x, P.pos.z - H.pos.z) > -27 : Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.radius + 30) && P.pos.y < H.pos.y + ((LOOKS[H.look] && LOOKS[H.look].top) || 400) && !(H.gid && P.hzGroup === H.gid)) { if (H.gid) P.hzGroup = H.gid; P.receiveDamage(H.damage, H, false); }
           }
           H.age = H.life + 1;
         }
