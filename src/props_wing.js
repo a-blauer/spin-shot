@@ -7,15 +7,19 @@ import { face, ash } from './props_kings.js';
 import * as P from './props_pit.js';
 import { DC, clad, limb, horn, spot } from './props_dragon.js';
 import { W, along, rayZ, RAY } from './wingshape.js';
+import { thru } from './props_whole.js';
 
 const { TAU, lerp, wv, pick, tri, quad } = P, DG = 57.2958, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const sh = (c, k) => mix(c, k < 0 ? 0x101418 : 0xfff6e0, Math.abs(k)), fl = (c, k, a = 0.2) => sh(c, (wv(k * 3.7 + 1.3) - 0.5) * a), bez = (A, B, C, D) => (t) => { const u = 1 - t; return [0, 1, 2].map((i) => u * u * u * A[i] + 3 * u * u * t * B[i] + 3 * u * t * t * C[i] + t * t * t * D[i]); };
 export { DG, clamp, sst, sh, fl };
 
 // ================================================================ hers. In the level's own frame, to be put down at nought
-export const arm = () => ['warm', shape((G) => { const at = bez([W[0], W[1], W[2] - 60], [-8900, 7800, 3500], [-8600, 10300, 3300], [-7100, 12700, 2500]), R = (t) => lerp(520, 980, t) * (1 + 0.10 * Math.sin(t * 9)), Q = limb(at, R, { squash: () => [1, 1.05] }); clad(G, (a, b) => Q(1 - a, b), 16, 20, { k: 7, h: 60, far: (b, a) => (a > 0.1 && a < 0.6 ? 1 : 2), l: 1.6, wrap: true });
+// The arm of it: from the wrist up over the hill to an elbow, and from there thicker and thicker into her shoulder (props_whole.js); [x, y, z, how thick]
+const ARM = thru([[W[0], W[1], W[2] - 60, 520], [-7960, 6900, 2960, 660], [-7720, 8200, 3170, 640], [-7500, 9450, 3240, 710], [-7330, 10650, 3220, 880], [-7230, 11750, 3150, 1150], [-7190, 12800, 3080, 1480], [-7150, 13600, 3020, 1620]]);
+export const arm = () => ['warm', shape((G) => { const at = (t) => ARM(t).slice(0, 3), R = (t) => ARM(t)[3] * (1 + 0.20 * Math.exp(-(((t - 0.43) / 0.045) ** 2))), Q = limb(at, R, { squash: () => [1, 1.04] }); clad(G, (a, b) => Q(1 - a, 1 - b), 17, 25, { k: 7, h: 60, far: (b, a) => (a > 0.1 && a < 0.6 ? 1 : 2), l: 1.6, wrap: true, skip: (i, j, a, b) => b < 0.05 });
   clad(G, (a, b) => { const u = a * TAU, v = lerp(88, -70, b) / DG; return [W[0] + Math.cos(u) * Math.cos(v) * 760, W[1] + Math.sin(u) * Math.cos(v) * 760, W[2] + 40 + Math.sin(v) * 720]; }, 16, 12, { k: 31, h: 60, far: 1, l: 1.7 });
-  for (let i = 0; i < 4; i++) { const p = at(0.12 + i * 0.26); horn(G, (t) => [p[0] - 420 * t, p[1] - 200 * t, p[2] + 420 + 900 * t ** 0.8], 210, i, { S: 7, M: 8, pow: 0.75 }); } })];
+  // a spur at the elbow, three smaller ones between that and the wrist
+  for (const [t, l, r] of [[0.10, 700, 170], [0.20, 760, 180], [0.31, 860, 200], [0.44, 1500, 300]]) { const p = at(t), q = R(t); horn(G, (u) => [p[0] + q * 0.30 + l * 0.42 * u, p[1] + l * 0.34 * u, p[2] + q * 0.70 + l * 0.86 * u ** 0.8], r, t * 40, { S: 7, M: 8, pow: 0.75 }); } })];
 // the finger that lies along the right side of the valley
 export const lead = () => ['wlead', shape((G) => { const N = 40, S = 9, ring = (u) => { const p = along(0, u), r = lerp(330, 120, u ** 0.8) * (1 + 0.4 * Math.exp(-(((u - 0.34) / 0.03) ** 2)) + 0.4 * Math.exp(-(((u - 0.66) / 0.03) ** 2))), l = Math.hypot(...RAY[0]), nx = -RAY[0][1] / l, ny = RAY[0][0] / l; return Array.from({ length: S }, (_, i) => { const w = i / S * TAU; return [p[0] + nx * Math.cos(w) * r, p[1] + ny * Math.cos(w) * r, p[2] - 60 + Math.sin(w) * r]; }); }; let A = ring(0); for (let j = 1; j <= N; j++) { const B = ring(j / N), c = along(0, (j - 0.5) / N); for (let i = 0; i < S; i++) { const e = (i + 1) % S, q = Math.abs((j - 0.5) / N - 0.34) < 0.03 || Math.abs((j - 0.5) / N - 0.66) < 0.03; face(G, A[i], A[e], B[e], B[i], fl(q ? 0xb9ad8c : pick([0x3c6f68, 0x346158, 0x467c72], i * 3 + j), i + j * 5, 0.16), [c[0] + (A[i][0] - c[0]) * 99, A[i][1], c[2] - 60 + (A[i][2] - c[2] + 60) * 99]); } A = B; } })];
 

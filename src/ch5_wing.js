@@ -13,6 +13,7 @@ import * as Y from './props_plot.js';
 import * as G from './props_hoard.js';
 import { rock } from './village_shapes.js';
 import * as Q from './props_wing.js';
+import * as B from './props_whole.js';
 import { roof, HOLES, along } from './wingshape.js';
 
 const { wv, pick } = P, DG = 57.2958;
@@ -51,8 +52,10 @@ export function buildWing(M, O) {
   const K = terraKit(M, T, O, 71), { S, put, glow, h, round, body, light, open } = K, at = (x, y, a, u, v) => { const c = Math.cos(a / DG), q = Math.sin(a / DG); return [x + u * c - v * q, y + u * q + v * c]; };
   for (let y = -hy + 50; y < hy; y += 100) for (let x = -hx + 50; x < hx; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (!land(wx - cx, wz - cy)) GM.navBlock[iy * GM.navW + ix] = 1; }
   for (const e of [-1, 1]) M.Solid(V(e * (HX + 90), 0, 1800), V(180, 2 * hy + 2000, 5200), false); M.Solid(V(0, START - 170, 1600), V(2 * HX + 400, 200, 4400), false); M.Solid(V(0, SIDE + 190, 1600), V(2 * HX + 400, 200, 4400), false);
-  // ---- hers: the arm, the finger along the hill, her side at the far end with its spines, her thigh
-  { let lo = 1e9; for (let i = 0; i < 6; i++) lo = Math.min(lo, h(-8400 + i * D.FL, SIDE + 300)); put(Q.arm(), 0, 0, 0); put(Q.lead(), 0, 0, 0); for (let i = 0; i < 11; i++) { const x = -8400 + i * D.FL; put(D.flank(i), x, SIDE + 850, lo - 150, 0); for (const [e, q] of [[-420, 0], [430, 2]]) put(D.spine(i * 2 + q), x + e, SIDE + 850 + 1560, lo + 2350, 0, 0.9); } put(D.haunch(1), 4400, SIDE + 2080, h(4100, SIDE - 300) - 240, 0); round(4100, SIDE + 580, 1040, 1500); }
+  // ---- hers: the arm, the finger along the hill; and all the rest of her across the far end (NOTES 514: props_whole.js): her side, the legs under it, the tail along the left ridge, the neck behind her and her head on her own back
+  put(Q.arm(), 0, 0, 0); put(Q.lead(), 0, 0, 0); for (let i = 0; i < B.BODY; i++) put(B.side(i), 0, 0, 0); put(B.neck(), 0, 0, 0); put(B.tail(h), 0, 0, 0); put(B.hindleg(h), 0, 0, 0); put(B.foreleg(h), 0, 0, 0);
+  B.BACK.forEach(([x, y, z, a, s], i) => { if (Math.abs(x + 2350) > 1250) put(D.spine(i), x, y, z, a, s); }); B.NSPINE.forEach(([x, y, z, a, s], i) => put(D.spine(i), x, y, z, a, s)); B.NBONE.forEach((q, i) => put(D.vertebra(i), ...q.p, q.yaw, q.s, R(0, q.yaw, -q.pitch)));
+  { const [x, y, z, a, s, nose, side] = B.HEAD, r = R(side, a, -nose); put(D.skull(), x, y, z, a, s, r); put(D.jawbone(), x, y, z, a, s, r); } round(4100, SIDE + 580, 1040, 1500); round(5350, SIDE + 780, 900, 1500);
   // ---- the way in: the old kings' sluice, its gate still open, and the water it lets out
   { const y = START - 950, z = -40; put(C.sluiceBay(1500), 500, y, z, 180, 0.5); put(C.channel(3600), 500, y, z, 180, 0.5); for (const e of [-1, 1]) put(C.gateLeaf(), 500 + e * 575, y + 40, z, e > 0 ? 58 : 122, 0.5); }
   K.water(BROOK, 700, -34, [0x4a7a78, 0x5a8c86, 0xa8c4b0]); M.Shape('twater|wing', () => { const pos = [], col = [], idx = [], C1 = new THREE.Color(), n = 40; pos.push(0, 0, 0); C1.setHex(0x3f7470, THREE.NoColorSpace); col.push(C1.r, C1.g, C1.b); for (let j = 1; j <= 4; j++) for (let i = 0; i < n; i++) { const a = i / n * 6.2832, r = j / 4 * (POND[2] + 60) * (1 + 0.05 * Math.sin(a * 5)); pos.push(Math.cos(a) * r, Math.sin(a) * r, 0); C1.setHex(j === 4 ? 0x9cc0b0 : (i + j) % 3 ? 0x457c76 : 0x528a82, THREE.NoColorSpace); col.push(C1.r, C1.g, C1.b); } for (let i = 0; i < n; i++) idx.push(0, 1 + i, 1 + (i + 1) % n); for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const a = 1 + j * n + i, b = 1 + j * n + (i + 1) % n; idx.push(a, a + n, b + n, a, b + n, b); } return { pos, col, idx, kind: new Array(pos.length / 3).fill(2) }; }, V(POND[0], POND[1], -36));
@@ -74,7 +77,7 @@ export function buildWing(M, O) {
   for (const [i, [x, y, s]] of [[2520, 10760, 1], [3300, 10560, 0.9], [2900, 10400, 0.7], [2050, 11000, 1.1], [3180, 11080, 1.1], [2350, 10160, 0.5]].entries()) S(G.scatterCoins(i), x, y, i * 97, s, 2); S(G.gems(1), 3420, 10900, 40, 0.7, 2); S(G.gems(0), 2620, 11090, 160, 0.6, 2);
   // ---- poplars along the hills. Under the wing their heads are pressed over; where a finger lies they are broken
   for (const [i, [x, y, b]] of [[-2500, -10900, 0], [-3300, -11050, 0], [2300, -11000, 0], [3100, -10900, 0], [3900, -11000, 0], [-4950, -10300, 1], [-5000, -9100, 2], [5000, -9900, 0], [5000, -6500, 0], [5000, -5700, 0], [-5000, -4300, 2], [-5000, -3300, 0], [4950, -2300, 0], [5000, -1300, 0], [-5000, 300, 0], [4950, 2900, 0], [5000, 3900, 0], [-5000, 3500, 0], [-5000, 5000, 0], [5000, 6700, 0], [5000, 7600, 0], [-5000, 8300, 0], [5000, 10100, 2], [-5000, 11000, 0]].entries()) { S(Q.poplar(i, b), x, y, i * 97 + (b === 1 ? (x > 0 ? 180 : 0) : 0), 0.9 + 0.2 * wv(i)); round(x, y, 64, 700); }
-  for (const [i, [x, y]] of [[-6300, -8200], [-7100, -4600], [-6100, 900], [-6500, 7600], [-7400, 10300], [6300, -7600], [6900, -4100], [6200, -600], [7300, 2600], [6500, 5600], [7600, 8300], [6400, 10900], [7900, -9900], [-7700, -11300]].entries()) S(Q.poplar(i + 1, 0), x, y, i * 71, 1.1);
+  for (const [i, [x, y]] of [[-6300, -8200], [-7100, -4600], [-6100, 900], [-6500, 7600], [-7400, 10300], [6300, -7600], [6900, -4100], [6200, -600], [7300, 2600], [6500, 5600], [7600, 8300], [6700, 9100], [7900, -9900], [-7700, -11300]].entries()) S(Q.poplar(i + 1, 0), x, y, i * 71, 1.1);
   // stones
   K.scatter(46, [-HX + 200, START + 500, HX - 200, SIDE - 300], 620, (x, y) => open(x, y, 260) && WAY.near(x, y).d > 420 && Math.hypot(x - POND[0], y - POND[1]) > POND[2] + 300 && BROOK.near(x, y).d > 420, (x, y, i) => { const r = 44 + 60 * wv(i * 3); S(rock(r, i), x, y, i * 83); if (r > 74) round(x, y, r * 0.92, r * 1.1); });
   K.scatter(40, [-HX - 2600, START - 800, HX + 2600, SIDE + 200], 700, (x, y) => Math.abs(x) > HX + 420, (x, y, i) => S(rock(90 + 170 * wv(i * 3), i), x, y, i * 83));

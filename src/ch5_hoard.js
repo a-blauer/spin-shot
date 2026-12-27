@@ -10,6 +10,7 @@ import * as P from './props_pit.js';
 import * as Y from './props_plot.js';
 import * as H from './props_hoard.js';
 import * as D from './props_dragon.js';
+import * as B from './props_whole.js';
 
 const { wv, pick } = P, DG = 57.2958;
 export const HX = 5400, GATE = -9900, TAIL = -3200, PAW = 2800, SIDE = 9500, Z = [0, 170, 330], GAP = 1700, ARCH = 1950;   // GAP: half the way under her paw; ARCH: half of what lifts of her tail
@@ -66,8 +67,10 @@ export function buildHoard(M, O) {
   // ================================================================ round it
   M.Solid(V(HX + 90, 0, 1800), V(160, 2 * hy, 5200), false, 0, false); M.Solid(V(-HX - 60, 0, 1800), V(160, 2 * hy, 5200), false);
   // her side, from the tail on, with what stands along her back; the other wing folded over it; the haunch before that, and the shoulder in the corner
-  for (let i = 0; i < 7; i++) { const y = -1750 + i * D.FL, z = h(-HX - 200, y); put(D.flank(i), -HX - 560, y, z - 170, 90); for (const [e, q] of [[-420, 0], [430, 2]]) put(D.spine(i * 2 + q), -HX - 560 - 1560, y + e, z + 2330, 90, 0.9); }
-  put(D.wingFold(), -HX - 560, 3000, h(-HX - 200, 3350) - 170, 90); put(D.haunch(0), -HX - 2450, -5300, h(-HX - 1200, -5300) - 260, 90); put(D.haunch(1), -HX - 1900, SIDE + 1500, Z[2] - 300, 40, 0.92);
+  for (let i = 0; i < 7; i++) { const y = -1750 + i * D.FL, z = [-1.5, -0.75, 0, 0.75, 1.5].reduce((q, k) => q + h(-HX - 200, y + k * D.FL) / 5, 0); /* (NOTES 514) evenly, so that one length of her goes on into the next */ put(D.flank(i), -HX - 560, y, z - 170, 90); for (const [e, q] of [[-420, 0], [430, 2]]) put(D.spine(i * 2 + q), -HX - 560 - 1560, y + e, z + 2330, 90, 0.9); }
+  put(D.wingFold(), -HX - 560, 3000, h(-HX - 200, 3350) - 170, 90); put(D.haunch(1), -HX - 1900, SIDE + 1500, Z[2] - 300, 40, 0.98);
+  // where her side begins: the rump, the root of the tail, the hind leg stretched out past it (NOTES 514); and at the other end of her breast the neck, as far as there is hide on it
+  { const g0 = h(-HX - 100, -2900) - 60; put(B.rump(g0), 0, 0, 0); put(B.tailRoot(h(-4700, -3200) - 40), 0, 0, 0); put(B.hind(h), 0, 0, 0); put(B.nape(h), 0, 0, 0); for (const [u, v, z] of [[-620, 320, 2520], [-480, -640, 2560], [-180, -1500, 2230]]) put(D.spine(u & 3), B.RUMP[0] + 420 + u * 0.4, B.RUMP[1] + v, g0 + z - 20, 100, 0.95); }
   // her belly, across the far end, torn in the middle; and her neck, what is left of it, round to the skull
   for (const i of [-1, 0, 1]) put(D.belly(i), 0, SIDE + 560, Z[2] - 170, 0);
   for (const e of [-1, 1]) M.Solid(V(e * (HX / 2 + 380), SIDE + 380, 1900), V(HX, 500, 4200), false); M.Solid(V(0, SIDE + 380, Z[2] + D.WH + 700), V(900, 500, 1500), false); light(0, SIDE - 60, Z[2] + 420, RED_, 1500, 0.5);
