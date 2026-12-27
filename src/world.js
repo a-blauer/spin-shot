@@ -11,6 +11,7 @@ import { textMesh } from './text.js';
 import * as Z from './mapzones.js';
 import { Interactable } from './interact.js';
 import { lodGeo, lodPick } from './lod.js';
+import { stone, stoneMat } from './stone.js';
 
 const GRAVITY = 980 * 1.6;
 const lin = (c) => new THREE.Color(c.r, c.g, c.b).convertLinearToSRGB();
@@ -86,7 +87,10 @@ const SCAN_STACK = SCAN && /[?&]stack=1/.test(location.search);   // test-only: 
 // any other primitive: one instanced batch per shape. They never collide; a prop that has a body adds its own.
 const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
-const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
+const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
+const WALLY = /^(?:(?:cwall|cwbody|cwtop|carch|cbridge|cchunk|khwall|wterr)\||(?:wchapel|gwall\d|ghead|gchunk\d)$)/, TOWERY = /^(?:(?:ctower|cbtop)\||(?:gstorey\d|gbreak\d|gstump|gboot|gcuff\d+)$)/;   // (NOTES 522) squared stone in courses: flat walls, round towers (LX_WALL 1, 2)
+// what a shape is drawn with, by its name: options for toonMaterial
+export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : 1 } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}) });
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
   const { pos, col, idx, kind, lod } = build(), v = new Float32Array(pos.length);
@@ -99,7 +103,7 @@ export function shapeId(key, build) {
   if (WATERY.test(key)) { const N = g.attributes.normal, n = pos.length / 3; K = K || new Float32Array(n); let any = 0;
     for (let i = 0; i < n; i++) { const r = col[i * 3], gg = col[i * 3 + 1], b = col[i * 3 + 2]; if (Math.abs(N.getY(i)) > 0.9 && (gg + b) * 0.5 > r * 1.12 && b > r * 1.02) { K[i] = 2; any++; } }
     g.userData.water = any > 0; }
-  if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
+  if (!K && lookOf(key).wall) K = new Float32Array(pos.length / 3); if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }
 
@@ -963,11 +967,19 @@ export class World {
     GM.box = this.Station('MysteryBox', V(60, 640, 0), 90, 950, -1, 'Mystery Box');
   }
 
+  // (NOTES 522) a carved figure that stands in this level (tools/blender/castle_men.py): file: public/beh_FILE.json, piece: its name in there. It looks to +x at yaw 0. Sent for when the
+  // level is first shown; each is a mesh of its own, coarser the farther off it is
+  Statue(file, piece, center, yaw = 0, s = 1, tint = 0xffffff) { (this.figs || (this.figs = [])).push({ file, piece, m: this._matrix(center, V(s, s, s), R(0, yaw - 90, 0)), tint, ch: this.chunk === undefined || this.chunk === null ? -1 : this.chunk }); }
+  raise(c) {
+    for (const F of this.figs || []) { if (F.sent || (c >= 0 && F.ch !== c)) continue; F.sent = true; stone(F.file).then((Q) => {
+      if (!Q || !Q[F.piece]) { F.sent = false; return; } const g = lodGeo(Q[F.piece], [[1000, 3], [2300, 8], [5200, 20]]), mats = this.figMats || (this.figMats = new Map()); let mat = mats.get(F.tint); if (!mat) mats.set(F.tint, (mat = stoneMat(F.tint))); g.userData.keep = true; g.userData.shape = 'figure|' + F.piece;
+      const M = new THREE.Mesh(g, mat); M.matrixAutoUpdate = false; M.matrix.copy(F.m); M.onBeforeRender = lodPick; M.updateMatrixWorld(true); M.userData.chunk = F.ch; const k = F.m.getMaxScaleOnAxis(); M.boundingSphere = g.boundingSphere.clone().applyMatrix4(F.m); M.userData.far = 1200 + g.boundingSphere.radius * k * 230; M.visible = this.lxShown === undefined || this.lxShown < 0 || this.lxShown === F.ch; this.scene.add(M); (this.chunkMeshes = this.chunkMeshes || []).push(M); const U = this.game.guard; if (U && U.ch === F.ch) U.add(g, F.m, null); }); }
+  }
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   showChunk(c) {
     if (c >= 0 && c !== this.lxShown) this.letGo(c);
     this.lxShown = c; { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
-    for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c;
+    for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c; this.raise(c);
     // the signs too: a place's sign must not stand on the next place's skyline
     for (const m of (this.signs && this.signs.children) || []) m.visible = c < 0 || !(m.userData.chunk >= 0) || m.userData.chunk === c;
     // the static sprites (lamp halos, ground glows, decals) of this chunk and of none: an open place must not see
@@ -984,7 +996,7 @@ export class World {
   letGo(c) {
     const R = this.recent = [c, ...(this.recent || []).filter((k) => k !== c)], old = new Set(R.splice(3)); if (this.terrains) for (const [k, T] of this.terrains) if (k !== c && k !== R[1]) T.letGo(); if (!old.size) return;
     const keep = new Set(); for (const m of this.chunkMeshes || []) if (!old.has(m.userData.chunk)) keep.add(m.geometry);
-    for (const m of this.chunkMeshes || []) if (old.has(m.userData.chunk)) { const g = m.geometry; m.dispose(); if (!keep.has(g)) { keep.add(g); g.dispose(); if (g.userData.coarse) g.userData.coarse.dispose(); } }
+    for (const m of this.chunkMeshes || []) if (old.has(m.userData.chunk)) { const g = m.geometry; if (m.dispose) m.dispose(); if (!keep.has(g)) { keep.add(g); g.dispose(); if (g.userData.coarse) g.userData.coarse.dispose(); } }
   }
   // what is too small to make out from here is not drawn (looked at a few times a second)
   tinyCull(eye, k = 1) {
@@ -1007,7 +1019,7 @@ export class World {
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
-      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}), ...(sh && !glow && ROCKY.test(geo.userData.shape) ? { rock: true } : {}), ...(sh && !glow && BARKY.test(geo.userData.shape) ? { bark: /^owall/.test(geo.userData.shape) ? 0.3 : 1 } : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}), ...(sh && !glow ? lookOf(geo.userData.shape) : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
         const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;

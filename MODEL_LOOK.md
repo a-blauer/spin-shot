@@ -94,3 +94,11 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - Hair: never a smooth tube with lines on it. Blades with a keel (`SEC.lock`), root under the row above, tips at different lengths, two or three shades side by side, a darker sheet underneath so no gap shows skin.
 - A hand that holds nothing must not be a fist. Fingers bent a little more from the index to the little finger, thumb away from the palm.
 - Pale colours: look at them in full sun. Above 0.74 of white they are pressed together (`keepShape`), or the shape is gone.
+
+## Added with chapter 1 (NOTES 522): props carved in code
+- `src/hewn.js` is the kit for anything a level is built of: `stoneAt` (a squared stone, none of its sides quite true), `boulder`, `plate` (any outline, its edges off), `turned` (round things in n flat sides), `slab` (props_home.js: a board on a flat side), `leaf`, `stalk`, `straw`, `band`, `strut`. Give every facet its own corners (`face`), a shade of its own (`fl`), and light on its edges (`sh`).
+- A thing is known by what it is made of: boards with gaps, nails and a brace, not a box with stripes; a wall of stones, not a wall with stones painted on; a flower of petals, never a ball.
+- A painting is flat: cut its outlines into triangles with `ears` and lay each a hair in front of the last.
+- Colours that glow are doubled: they keep their hue now, but pick them a little redder than the flame should look.
+- Large flat walls belong to the shader (`lookOf` in world.js): put the name in WALLY or TOWERY, use stone colours, and mark single stones with `single`.
+- Look from both sides, from inside if one can walk in, and from above if one can climb.

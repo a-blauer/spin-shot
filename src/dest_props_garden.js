@@ -4,6 +4,7 @@
 // glasshouse, the grotto, the pergola, the temple; the gardeners' frames, bins and benches. Same rules as dest_props.js:
 // UE frame (X the front, Y right, Z up), [key, build] pairs, keys carry every number the shape depends on, things stand
 // on z = 0 (a thing hung from above has z = 0 its top), every piece whole.
+import { fountain as fountInto } from './props_vale.js';
 import { shapeB as shape, shapeF, wob } from './propkit.js';
 import { dark, mix } from './village_shapes.js';
 import { q, rng } from './dest_props.js';
@@ -156,17 +157,7 @@ export function mourner(h = 270, kind = 0, seed = 1) {
 // weeping from their rims; a pine cone of stone on top
 export function fountain(r = 420, seed = 1) {
   r = q(r, 20); seed = N(seed);
-  return ['wgfount|' + [r, seed % 2].join('|'), shape((G) => {
-    const S = WG.stone;
-    G.lathe([[r - 40, 0], [r, 0], [r + 6, 34], [r, 50], [r - 40, 50], [r - 44, 40], [r - 44, 0]], (k) => (k === 2 || k === 3 ? S[2] : S[0]), 40, [0, 0, 0], [1, 1], true);
-    G.lathe([[0, 0], [r - 43, 0], [r - 43, 32], [0, 32]], WG.water, 40); G.lathe([[0, 32.4], [r - 43, 32.4]], WG.waterL, 40);
-    G.lathe([[60, 0], [50, 40], [34, 70], [30, 150], [40, 170]], (k) => pick(S, k), 14);
-    G.lathe([[40, 170], [150, 186], [160, 204], [146, 206], [40, 196]], (k) => (k === 2 ? S[2] : S[1]), 24); G.lathe([[0, 197], [146, 205]], WG.water, 24);
-    G.lathe([[20, 196], [18, 300], [26, 310]], S[0], 10); G.lathe([[26, 310], [74, 320], [80, 334], [70, 336], [26, 328]], S[1], 18); G.lathe([[0, 329], [70, 335]], WG.water, 18);
-    G.lathe([[12, 328], [16, 350], [22, 372], [18, 394], [8, 410], [0, 416]], S[2], 10);
-    for (let j = 0; j < 10; j++) { const a = (j / 10) * Math.PI * 2 + 0.2; G.tube([[Math.cos(a) * 158, Math.sin(a) * 158, 202], [Math.cos(a) * 162, Math.sin(a) * 162, 120], [Math.cos(a) * 164, Math.sin(a) * 164, 32]], 1.6, WG.sap, { S: 3, M: 3 }); }
-    for (let j = 0; j < 6; j++) { const a = (j / 6) * Math.PI * 2; G.tube([[Math.cos(a) * 78, Math.sin(a) * 78, 332], [Math.cos(a) * 82, Math.sin(a) * 82, 260], [Math.cos(a) * 84, Math.sin(a) * 84, 205]], 1.4, WG.sap, { S: 3, M: 3 }); }
-  })];
+  return ['wgfount|' + [r, seed % 2].join('|'), shape((G) => fountInto(G, r, seed % 2))];
 }
 // ---- a stone balustrade along X: plinth, vase balusters, the rail, and a post at each end with a ball on it
 export const BAL = { h: 100, w: 46 };

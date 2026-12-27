@@ -3,6 +3,8 @@
 // training yard's dummies and straw butts, a hand cart, crates and sacks, stumps, the welcome arch over the south road,
 // and thickets for the edge of the hollow. Same rules as village_shapes.js: UE frame (X the front, Y right, Z up), each
 // returns [key, build] for world.Shape(), keys carry every number the shape depends on, things stand on z = 0.
+import * as YA from './props_home.js';
+import * as VA from './props_vale.js';
 import { shape, wob } from './propkit.js';
 import { block } from './descent_shapes.js';
 import { VC, dark, mix } from './village_shapes.js';
@@ -55,48 +57,17 @@ export function cobbleSquare(r0 = 130, r1 = 640, kerb = 52) {
 // ---- a half-barrel tub of flowers: staves, two iron hoops, dark earth, a crown of blooms and leaves trailing over
 export function planter(r = 48, bloom = 0xf08aa8, seed = 1) {
   r = q(r, 4);
-  return ['vplanter2|' + [r, hx(bloom), seed % 4].join('|'), shape((G) => {
-    const R = rng(seed * 37 + r), h = r * 0.82, n = 14;
-    G.surf((u, v) => { const a = u * Math.PI * 2, z = v * h, rr = r * (0.9 + 0.1 * v) + Math.sin(a * n) * 0.6; return [Math.cos(a) * rr, Math.sin(a) * rr, z]; }, 0, 1, n * 2, 0, 1, 3, (u) => (Math.floor(u * n) % 2 ? VC.wood : dark(VC.wood, 0.86)), true);
-    for (const z of [h * 0.2, h * 0.78]) oring(G, [[r * (0.9 + 0.1 * z / h) + 1.2, z - 3], [r * (0.9 + 0.1 * z / h) + 1.6, z], [r * (0.9 + 0.1 * z / h) + 1.2, z + 3]], VC.iron, 24);
-    oring(G, [[r - 5, h - 4], [r - 4, h + 1], [r + 0.5, h], [r + 0.5, h - 6]], dark(VC.wood, 0.7), 24);
-    G.lathe([[r - 5, h - 4], [0, h - 2]], 0x3a2a1e, 20);
-    for (let i = 0; i < 9; i++) { const a = R() * 6.28, d = R() * r * 0.6; G.blob(Math.cos(a) * d, Math.sin(a) * d, h + 6 + R() * 8, 14 + R() * 6, 14 + R() * 6, 9, i % 2 ? VC.leaf2 : VC.leaf, { nu: 10, nv: 6 }); }
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.28 + R(); G.tube([[Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, h + 4], [Math.cos(a) * (r + 8), Math.sin(a) * (r + 8), h - 6], [Math.cos(a) * (r + 6), Math.sin(a) * (r + 6), h - 30 - R() * 14]], 2.2, VC.leaf3, { S: 5 }); for (let k = 0; k < 3; k++) G.blob(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7), h - 10 - k * 9, 5, 5, 3.5, VC.leaf2, { nu: 6, nv: 4 }); }
-    for (let i = 0; i < 13; i++) {
-      const a = i * 2.4, d = r * (0.12 + 0.62 * Math.sqrt(i / 13)), x = Math.cos(a) * d, y = Math.sin(a) * d, z = h + 30 - d * 0.28 + R() * 8, pr = 10 + R() * 3;
-      G.tube([[x, y, h + 2], [x, y, z]], 1.4, VC.leaf3, { S: 4, caps: false });
-      for (let k = 0; k < 5; k++) { const b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.6, pr * 0.42, pr * 0.16, i % 4 === 3 ? 0xfff2e0 : bloom, { nu: 5, nv: 3 }); G.place(b, { x, y, z, yaw: k * 72 + i * 13, pitch: -25 }); }
-      G.blob(x, y, z + 1.5, pr * 0.3, pr * 0.3, pr * 0.22, 0xf6c43a, { nu: 6, nv: 4 });
-    }
-  })];
+  return ['vplanter2|' + [r, hx(bloom), seed % 4].join('|'), shape((G) => { YA.planter(G, r, bloom, seed % 4); G.lod = [[1600, 5], [3400, 12]]; })];
 }
 
 // ---- a woodpile: split logs stacked between stakes, their cut ends pale, the top row thinner; len along X
 export function woodpile(len = 220, rows = 4, seed = 1) {
   len = q(len, 20);
-  return ['vwood|' + [len, rows, seed % 4].join('|'), shape((G) => {
-    const R = rng(seed * 53 + len), dep = 46;
-    for (let row = 0; row < rows; row++) {
-      const rr = 11 - row * 0.6, n = Math.floor((len - 16) / (rr * 2.1)), z = 10 + row * rr * 1.75;
-      for (let i = 0; i < n; i++) {
-        const x = -len / 2 + 10 + rr + i * ((len - 20 - rr * 2) / Math.max(1, n - 1)) + (row % 2 ? rr * 0.5 : 0), r2 = rr * (0.85 + R() * 0.3), dz = (R() - 0.5) * 2;
-        if (x > len / 2 - 10 - rr * 0.5) continue;
-        G.tube([[x, -dep / 2 - R() * 4, z + dz], [x, dep / 2 + R() * 4, z + dz]], r2, (t, a) => (Math.sin(a * 3 + i) > 0.6 ? BARKD : BARK), { S: 7, caps: false, M: 2 });
-        for (const e of [-1, 1]) { const y = e * (dep / 2 + 2); G.surf((u, v) => { const a = u * Math.PI * 2, k = v; return [x + Math.cos(a) * r2 * k, y, z + dz + Math.sin(a) * r2 * k]; }, 0, 1, 7, 0, 1, 1, (u, v) => (v < 0.45 ? ENDD : END), true); }
-      }
-    }
-    for (const e of [-1, 1]) for (const s of [-1, 1]) G.tube([[e * (len / 2 - 4), s * (dep / 2 - 6), -4], [e * (len / 2 - 2 + e * 3), s * (dep / 2 - 6), 14 + rows * 19]], 4, VC.woodD, { S: 6 });
-  })];
+  return ['vwood|' + [len, rows, seed % 4].join('|'), shape((G) => YA.woodpile(G, len, rows, seed % 4))];
 }
 // ---- a chopping block with an axe left in it
 export function choppingBlock() {
-  return ['vchop', shape((G) => {
-    G.lathe([[30, 0], [27, 6], [25, 44], [24, 48]], (k) => (k === 2 ? BARK : BARKD), 14);
-    G.lathe([[24, 48], [0, 49]], END, 14); oring(G, [[16, 49.3], [12, 49.3]], ENDD, 14);
-    G.blob(4, 0, 58, 12, 2, 9, 0x8a8a90, { e: 6 }); G.blob(-2, 0, 54, 6, 3, 5, VC.iron, { e: 4 });
-    G.tube([[-2, 0, 56], [-30, 4, 80], [-52, 8, 98]], 2.8, VC.woodL, { S: 6 });
-  })];
+  return ['vchop', shape((G) => YA.chopping(G))];
 }
 
 // ---- a washing line between two T-posts, sagging, clothes pegged on it: a shirt, trousers, socks, a pointed hat
@@ -180,13 +151,7 @@ export function waterwheel(r = 170, wd = 70, axle = 300) {
 }
 // ---- an anvil on its stump, a hammer resting on the face
 export function anvil() {
-  return ['vanvil', shape((G) => {
-    G.lathe([[34, 0], [30, 8], [28, 52], [27, 56]], (k) => (k === 2 ? BARK : BARKD), 14); G.lathe([[27, 56], [0, 57]], END, 14);
-    const I = 0x34343a, IL = 0x55555e;
-    G.blob(0, 0, 64, 30, 18, 8, I, { e: 6 }); G.blob(0, 0, 76, 16, 11, 10, I, { e: 5 }); G.blob(0, 0, 90, 34, 14, 7, I, { e: 7 }); G.blob(0, 0, 96.5, 32, 12.5, 1.2, IL, { e: 8 });
-    G.tube([[30, 0, 92], [48, 0, 92], [64, 0, 88]], (t) => 10 * (1 - t * 0.92), I, { S: 8 });
-    G.blob(-6, 2, 100, 3, 12, 3, 0x6a4a2a, { e: 4 }); G.tube([[-6, 10, 100], [-40, 32, 99], [-58, 44, 98]], 2.6, VC.woodL, { S: 6 }); G.blob(-6, 0, 100, 7, 5, 5, I, { e: 5 });
-  })];
+  return ['vanvil', shape((G) => VA.anvil(G))];
 }
 // ---- a quench trough: a plank box on legs with dark water in it
 export function trough(len = 160) {
@@ -201,86 +166,34 @@ export function trough(len = 160) {
 }
 // ---- a grindstone: a stone wheel in a wooden frame, a crank on one side
 export function grindstone() {
-  return ['vgrind', shape((G) => {
-    const wd = 0x6a4a2e;
-    for (const s of [-1, 1]) { G.tube([[-40, s * 22, 0], [0, s * 22, 74], [40, s * 22, 0]], 4, wd, { S: 6 }); }
-    G.tube([[0, -30, 70], [0, 34, 70]], 3, VC.iron, { S: 6 }); G.tube([[0, 34, 70], [0, 40, 70], [14, 40, 56], [14, 48, 56]], 2.4, VC.iron, { S: 5 });
-    const b = G.n; G.lathe([[42, -9], [44, -6], [44, 6], [42, 9], [0, 9]], (k) => (k === 1 ? 0xa8a296 : 0x8e887c), 24); G.lathe([[42, -9], [0, -9]], 0x8e887c, 24);
-    G.map(b, ([x, y, z]) => [x, z, y + 70]);
-    block(G, -34, -22, 18, 34, 22, 22, wd);
-  })];
+  return ['vgrind', shape((G) => YA.grindstone(G))];
 }
 
 // ---- the training yard: a straw dummy and an archery butt
 export function dummy(seed = 1) {
-  return ['vdummy|' + (seed % 3), shape((G) => {
-    const sack = 0xc8a86a, sackD = 0xa8884e, rope = 0x8a6a3a, post = 0x5a3a22;
-    for (const a of [0, 90]) G.tube([[-46 * Math.cos(a * Math.PI / 180), -46 * Math.sin(a * Math.PI / 180), 4], [46 * Math.cos(a * Math.PI / 180), 46 * Math.sin(a * Math.PI / 180), 4]], 5, post, { S: 6 });
-    G.tube([[0, 0, 0], [0, 0, 196]], 6.5, post, { S: 8 });
-    G.blob(0, 0, 122, 30, 26, 44, (x, y, z) => (wob(x * 6, z * 8 + y * 4) > 0.55 ? sackD : sack), { nu: 16, nv: 12, warp: (x, y, z) => [x * (1 - 0.06 * Math.cos(z / 9)), y, z] });
-    for (const z of [96, 146]) G.lathe([[31 - Math.abs(122 - z) * 0.06, z - 2.5], [32.5 - Math.abs(122 - z) * 0.06, z], [31 - Math.abs(122 - z) * 0.06, z + 2.5]], rope, 16, [0, 0, 0], [1, 0.87]);
-    G.tube([[0, -64, 150], [0, 64, 150]], 4, post, { S: 6 }); for (const e of [-1, 1]) { G.blob(0, e * 66, 150, 11, 13, 11, sack, { nu: 10, nv: 6 }); G.lathe([[11.6, -2], [12.4, 0], [11.6, 2]], rope, 10, [0, e * 56, 150], [1, 1]); }
-    G.blob(0, 0, 184, 21, 20, 22, sack, { nu: 14, nv: 10 }); G.tube([[0, 0, 167], [0, 0, 162]], 6, rope, { S: 8 });
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.28; G.tube([[Math.cos(a) * 4, Math.sin(a) * 4, 204], [Math.cos(a) * 12, Math.sin(a) * 12, 214]], 1.2, 0xe0c878, { S: 3 }); }
-    // a stitched face on the front (+X): two crosses for eyes, a line of stitches for a mouth
-    for (const e of [-1, 1]) for (const r2 of [45, -45]) { const b = G.n; G.blob(0, 0, 0, 0.8, 5, 1.1, 0x2a1a12, { nu: 4, nv: 3 }); G.place(b, { x: 20, y: e * 8, z: 190, roll: r2 }); }
-    for (let k = -2; k <= 2; k++) G.blob(20.4, k * 4, 176 - Math.abs(k) * 0.6, 0.8, 1.2, 2.6, 0x2a1a12, { nu: 4, nv: 3 });
-    G.blob(0, 0, 4, 10, 10, 6, post);
-  })];
+  return ['vdummy|' + (seed % 3), shape((G) => VA.dummy(G, seed % 3))];
 }
 export function archeryButt() {
-  return ['vbutt', shape((G) => {
-    const post = 0x5a3a22, straw = 0xd8bc6e;
-    for (const e of [-1, 1]) G.tube([[-6, e * 50, 0], [-6, e * 30, 160]], 5, post, { S: 6 }); G.tube([[-70, 0, 0], [-10, 0, 140]], 5, post, { S: 6 });
-    const b = G.n;
-    G.lathe([[0, -16], [62, -16], [70, -10], [72, 0], [70, 10], [62, 16], [0, 16]], (k) => (k === 3 || k === 2 ? dark(straw, 0.88) : straw), 28);
-    for (const [r, c] of [[58, 0xf2e4c6], [44, 0x3a6aa8], [30, 0xc8392e], [14, 0xe8b830]]) G.surf((u, v) => { const a = u * Math.PI * 2, k = v * r; return [Math.cos(a) * k, Math.sin(a) * k, 16.6 + (58 - r) * 0.02]; }, 0, 1, 28, 0, 1, 1, c, true);
-    G.map(b, ([x, y, z]) => [z, x, y + 106]);
-    for (const [y, z, a] of [[10, 112, 6], [-18, 96, -8], [22, 88, 4]]) { G.tube([[10, y, z], [46, y + a, z + 3]], 1, VC.woodL, { S: 3 }); G.blob(46, y + a, z + 3, 2.5, 0.5, 3.5, 0xf2e4c6, { nu: 4, nv: 3 }); }
-  })];
+  return ['vbutt', shape((G) => VA.butt(G))];
 }
 
 // ---- a hand cart: a plank bed on two spoked wheels, long handles down on the ground in front, a load on the bed
 export function cart(load = 0, seed = 1) {
-  return ['vcart|' + [load, seed % 3].join('|'), shape((G) => {
-    const wd = 0x8a5a34, wdD = 0x5a3a22, R = rng(seed * 61 + load), z0 = 62;
-    block(G, -80, -48, z0, 80, 48, z0 + 8, wd); for (const e of [-1, 1]) block(G, -80, e * 48 - 3, z0 + 8, 80, e * 48 + 3, z0 + 44, dark(wd, 0.9)); block(G, -86, -48, z0 + 8, -80, 48, z0 + 40, dark(wd, 0.85));
-    for (const e of [-1, 1]) G.tube([[-70, e * 40, z0 + 2], [90, e * 40, z0 - 2], [190, e * 38, 8]], 3.6, wdD, { S: 6 });
-    G.tube([[184, -38, 10], [184, 38, 10]], 3, wdD, { S: 6 });
-    for (const e of [-1, 1]) { const y = e * 60, pts = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push([Math.cos(a) * 52, y, 52 + Math.sin(a) * 52]); } G.tube(pts, 4, wdD, { S: 6, caps: false }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; G.tube([[0, y, 52], [Math.cos(a) * 50, y, 52 + Math.sin(a) * 50]], 2.2, wd, { S: 4 }); } G.blob(0, y, 52, 7, 8, 7, VC.iron, { nu: 8, nv: 5 }); }
-    G.tube([[0, -64, 52], [0, 64, 52]], 3.4, VC.iron, { S: 6 });
-    block(G, -12, -48, 50, 12, 48, z0 + 1, wdD);   // the bolster the bed rests on, over the axle
-    if (load === 0) { for (let i = 0; i < 4; i++) { const x = -50 + i * 32 + R() * 6, y = (i % 2 ? 18 : -18); G.blob(x, y, z0 + 26, 22, 20, 22, 0xc8b48a, { nu: 12, nv: 8, warp: (X, Y, Z) => [X, Y, Z * (Z > 0 ? 1 - Z / 60 : 1)] }); G.tube([[x, y, z0 + 36], [x, y, z0 + 46]], 4, 0x8a6a3a, { S: 6 }); } }   // the tie, out of the sack's flattened top
-    else { for (let i = 0; i < 6; i++) { const x = -48 + (i % 3) * 40, y = i < 3 ? -18 : 18, r = 18 + R() * 4; G.blob(x, y, z0 + 8 + r * 0.8, r, r, r * 0.8, (X, Y) => (Math.cos(Math.atan2(Y, X) * 8) > 0.7 ? 0xd06a1a : 0xe8862a), { nu: 16, nv: 8 }); G.tube([[x, y, z0 + 8 + r * 1.55], [x + 3, y, z0 + 14 + r * 1.6]], 2, 0x5a6a2a, { S: 4 }); } }
-  })];
+  return ['vcart|' + [load, seed % 3].join('|'), shape((G) => { YA.cart(G, load, seed % 3); G.lod = [[2200, 5]]; })];
 }
 // ---- a crate of slats, and a grain sack tied at the neck
 export function crate(w = 70, seed = 1) {
   w = q(w, 5); seed = Math.abs(Math.round(seed)) || 0;   // a negative seed picked no colour (a black crate)
-  return ['vcrate|' + [w, seed % 3].join('|'), shape((G) => {
-    const h = w * 0.85, c = [0xa8784a, 0x9a6a40, 0xb08452][seed % 3], cd = dark(c, 0.72), W = w / 2;
-    block(G, -W + 4, -W + 4, 2, W - 4, W - 4, h - 2, cd);
-    for (let i = 0; i < 4; i++) { const z = 4 + i * ((h - 8) / 4); for (const e of [-1, 1]) { block(G, -W, e * W - (e > 0 ? 4 : 0), z, W, e * W + (e < 0 ? 4 : 0), z + (h - 8) / 4 - 3, c); block(G, e * W - (e > 0 ? 4 : 0), -W, z, e * W + (e < 0 ? 4 : 0), W, z + (h - 8) / 4 - 3, c); } }
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) block(G, sx * W - (sx > 0 ? 7 : 0), sy * W - (sy > 0 ? 7 : 0), 0, sx * W + (sx < 0 ? 7 : 0), sy * W + (sy < 0 ? 7 : 0), h, dark(c, 0.86));
-    for (let i = 0; i < 5; i++) block(G, -W + 2, -W + 2 + i * ((w - 4) / 5), h - 4, W - 2, -W + (i + 1) * ((w - 4) / 5), h, i % 2 ? c : dark(c, 0.93));
-  })];
+  return ['vcrate|' + [w, seed % 3].join('|'), shape((G) => { YA.crate(G, w, seed % 3); G.lod = [[1800, w * 0.06], [3600, w * 0.16]]; })];
 }
 export function sack(r = 26, col = 0xc8b48a) {
   r = q(r, 2);
-  return ['vsack|' + [r, hx(col)].join('|'), shape((G) => {
-    G.blob(0, 0, r * 0.95, r, r * 0.92, r, (x, y, z) => (wob(x * 5, z * 6) > 0.6 ? dark(col, 0.88) : col), { nu: 14, nv: 10, warp: (x, y, z) => { const k = z > 0 ? 1 - 0.45 * (z / r) ** 2 : 1; return [x * k, y * k, z < 0 ? z * 0.85 : z]; } });
-    G.lathe([[r * 0.34, r * 1.62], [r * 0.2, r * 1.86], [r * 0.24, r * 1.98], [r * 0.4, r * 2.18], [r * 0.3, r * 2.26], [0, r * 2.2]], (k) => (k === 1 ? 0x8a6a3a : col), 10);
-  })];
+  return ['vsack|' + [r, hx(col)].join('|'), shape((G) => YA.sack(G, r, col, 1 + (col % 3)))];
 }
 // ---- a tree stump to sit on: rings on the top, bark round, a root or two
 export function stump(r = 34, h = 46, seed = 1) {
   r = q(r, 2); h = q(h, 2);
-  return ['vstump|' + [r, h, seed % 3].join('|'), shape((G) => {
-    const R = rng(seed * 7 + r);
-    G.lathe([[r * 1.25, 0], [r * 1.05, 8], [r, h * 0.5], [r * 0.98, h]], (k) => (k === 0 ? BARKD : BARK), 14);
-    G.lathe([[r * 0.98, h], [r * 0.9, h + 1.5], [0, h + 2]], END, 14); for (const k of [0.3, 0.55, 0.78]) oring(G, [[r * k + 1, h + 2 - 1.5 * (1 - k) + 0.25], [r * k - 1, h + 2 - 1.5 * (1 - k) + 0.25]], ENDD, 14);
-    for (let i = 0; i < 3; i++) { const a = R() * 6.28; G.tube([[Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, 10], [Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.5, 0], [Math.cos(a) * r * 1.9, Math.sin(a) * r * 1.9, -6]], (t) => r * 0.22 * (1 - t * 0.6), BARK, { S: 6 }); }
-  })];
+  return ['vstump|' + [r, h, seed % 3].join('|'), shape((G) => YA.stump(G, r, h, seed % 3))];
 }
 
 // ---- the welcome arch over the south road: two log posts with the stubs of branches, a crossbeam laid over them, a

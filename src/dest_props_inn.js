@@ -4,6 +4,7 @@
 // cellar flaps, a hurdle.
 //
 // Each piece's own frame: z up from the ground at 0; its front at -Y unless it says otherwise.
+import * as YA from './props_home.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { mix } from './village_shapes.js';
 import { q, rng } from './dest_props.js';
@@ -286,6 +287,7 @@ export function stableBlock(n = 6, seed = 1) {
       { const m = G.n; G.lathe([[5, -1], [5, 1], [3.5, 1], [3.5, -1], [5, -1]], IC.iron, 8, [0, 0, 0], [1, 1], true); G.place(m, { x: x + 40, y: -hd + 4.5, z: 90, roll: 90 }); } }
     // the roof, the gablet over the loft door with its hoist, the cupola and its vane
     { const s2 = (r - e) / hd, b = G.n; tileRoof(G, hl + 30, hd + 40, e - s2 * 40, r, seed); }
+    for (const s of [-1, 1]) YA.gableBoards(G, s * (hl - 8), hd - 6, e + 8, r - 14, s, seed, [0x7a5232, 0x6a4428, 0x8a5e3a]);
     { const gx = 0, gw = 120, ze = e + 10, zr = e + 150, b = G.n;
       G.box(gx, -hd + 6, e + 30, gw, 14, 30, Bk[0]); { const k = G.n, P = [[-gw, e + 60], [gw, e + 60], [gw, ze + 60], [0, zr], [-gw, ze + 60]]; for (const yy of [-hd - 8, -hd + 20]) for (const [x, z] of P) G.v(gx + x, yy, z, Bk[0]); G.idx.push(k, k + 1, k + 2, k, k + 2, k + 4, k + 2, k + 3, k + 4, k + 5, k + 7, k + 6, k + 5, k + 9, k + 7, k + 7, k + 9, k + 8); } G.box(gx, -hd - 2, e + 70, 46, 4, 56, IC.oakD); { const m = G.n; leaf(G, 84, 104, IC.paint); G.place(m, { x: gx - 44, y: -hd - 46, z: e + 18, yaw: 90 }); }
       for (const s of [-1, 1]) { const m = G.n; G.box(0, 0, 0, gw / Math.cos(Math.atan2(zr - ze - 60, gw)) / 2 + 12, 60, 4, pick(MB.tile, 1)); G.place(m, { x: gx + s * gw / 2, y: -hd + 20, z: (ze + 60 + zr) / 2 + 4, pitch: -s * deg(Math.atan2(zr - ze - 60, gw)) }); }

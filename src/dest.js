@@ -11,6 +11,7 @@
 // walking grid) so nothing walks off it even where its own edge is a hedge or a ditch.
 import * as THREE from 'three';
 import { V, V2 } from './mapkit.js';
+import { weed } from './terrakit.js';
 import { buildRoad } from './ch1_road.js';
 import { buildWood } from './ch2_wood.js';
 import { buildReed } from './ch2_reed.js';
@@ -148,7 +149,7 @@ export function buildDest(M, GM, d, ai) {
   const zone = M.AddZone(D.name, V2(cx - hx, cy - hy), V2(cx + hx, cy + hy), true); GM.zones[zone].group = 'dest:' + D.key;
   let out = null;
   M.world.edge = [cx - hx - 900, cx + hx + 900, cy - hy - 900, cy + hy + 900];
-  M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => { out = D.build(M, { hx, hy, H: D.H, GM, cx, cy, zone, chunk: ai, world: M.world }); });
+  const O = { hx, hy, H: D.H, GM, cx, cy, zone, chunk: ai, world: M.world }; M.at({ x: cx, y: cy, z: 0, rot: 0 }, () => { out = D.build(M, O); }); weed(O);
   M.world.edge = null; const T = out.terrain || null, gz = (x, y) => (T ? (T.decks ? T.H(cx + x, cy + y) : T.h(x, y)) : 0);   // (NOTES 446)
   if (T) T.shut(GM);
   // the playable edge: an invisible fence (movement only) a little inside it, and the walking grid closed beyond it

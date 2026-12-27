@@ -2,6 +2,8 @@
 // cutwaters, the granary on its staddle stones, the bakery's oven, the smithy, the maypole, stooks in the stubble.
 // Same rules as dest_props.js: UE frame (X the front, Y right, Z up), [key, build] pairs, keys carry every number the
 // shape depends on, things stand on z = 0, every piece whole.
+import * as YA from './props_home.js';
+import { stook as stookInto } from './props_vale.js';
 import { shapeB as shape, shapeF } from './propkit.js';
 import { dark, mix } from './village_shapes.js';
 import { q, rng } from './dest_props.js';
@@ -25,12 +27,7 @@ export const courses = (G, x0, x1, y, t, z0, z1, holes = [], co = 38, bl = 76, c
 export const coursesY = (G, y0, y1, x, t, z0, z1, holes = [], co = 38, bl = 76, cols = MB.stone, seed = 0) => { const b = G.n; courses(G, y0, y1, 0, t, z0, z1, holes, co, bl, cols, seed); G.map(b, ([px, py, pz]) => [x - py, px, pz]); };
 // a pitched roof of tiles over a box: ridge along X, eaves at ze, ridge at zr, half-widths hw (to the eaves' edge,
 // over the walls by ov) and hd along X; tiles in rows, the ridge capped
-export const tileRoof = (G, hl, hw, ze, zr, seed = 0, cols = MB.tile) => {
-  const run = hw, rise = zr - ze, L = Math.hypot(run, rise), ang = Math.atan2(rise, run), rows = Math.max(3, Math.round(L / 34));
-  for (const sd of [-1, 1]) for (let i = 0; i < rows; i++) { const t = (i + 0.5) / rows, y = sd * run * (1 - t), z = ze + rise * t, b = G.n;
-    G.box(0, 0, 0, hl, L / rows / 2 + 1.5, 5, pick(cols, i + (sd > 0 ? 1 : 0) + seed)); G.place(b, { y, z: z + 2, roll: -sd * deg(ang) }); }
-  G.box(0, 0, zr + 2, hl + 4, 12, 8, MB.tileD);
-};
+export const tileRoof = (G, hl, hw, ze, zr, seed = 0, cols = MB.tile) => YA.tiles(G, hl, hw, ze, zr, seed, cols, MB.tileD);
 
 // ---- the watermill: a stone ground floor, a weatherboarded floor over it, a steep roof of red tiles, the lucam (the
 // hoist's hood) out over the yard door on the north side with its beam and chain; the wheel's axle comes out of the
@@ -146,23 +143,7 @@ export function breadOven() {
 export const SMITHY = { w: 520, d: 440, e: 300, r: 470 };
 export function smithy(seed = 1) {
   seed = N(seed);
-  return ['mbsmithy|' + (seed % 2), shape((G) => {
-    const { w, d, e, r } = SMITHY, hw = w / 2, hd = d / 2;
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) G.box(sx * (hw - 10), sy * (hd - 10), e / 2, 10, 10, e / 2, MB.woodD);
-    for (const sx of [-1, 1]) G.box(sx * (hw - 10), 0, e - 8, 10, hd + 10, 10, MB.woodD);
-    for (const sy of [-1, 1]) G.box(0, sy * (hd - 10), e - 8, hw + 10, 10, 10, MB.woodD);
-    { const b = G.n; tileRoof(G, hd + 30, hw + 30, e, r, seed); G.place(b, { yaw: 90 }); }
-    // the hearth at the back (-X): a stone block, a hood over it, the chimney through the roof
-    { const b = G.n; courses(G, -110, 110, 0, 140, 0, 90, [], 30, 55, MB.stone, seed); G.map(b, ([x, y, z]) => [-hw + 80 + y, x, z]); }
-    G.box(-hw + 80, 0, 92, 70, 110, 4, 0x2e2a28); G.blob(-hw + 80, 0, 100, 40, 50, 8, 0x1a1614, { nu: 8, nv: 4 }); G.blob(-hw + 84, 10, 104, 12, 12, 6, 0xff7a2a, { nu: 6, nv: 3 });
-    { const b = G.n; courses(G, -60, 60, 0, 70, 230, r + 220, [], 34, 40, MB.brick, seed); G.map(b, ([x, y, z]) => [-hw + 80 + y, x, z]); }
-    for (let i = 0; i < 4; i++) G.box(-hw + 80, 0, 92 + 35 * i + 17.5, 70 - 8 * i, 110 - 15 * i, 18, MB.stone[(i + 1) % 4]);
-    // the bellows on a frame beside the hearth
-    for (const sx of [-1, 1]) G.box(-hw + 80 + sx * 50, 170, 50, 6, 6, 50, MB.woodD);
-    G.box(-hw + 80, 170, 104, 70, 36, 4, MB.wood); G.blob(-hw + 80, 170, 122, 60, 32, 14, 0x5a3a28, { nu: 10, nv: 5 }); G.box(-hw + 80, 170, 140, 66, 34, 4, MB.wood); G.tube([[-hw + 80, 140, 122], [-hw + 80, 100, 100]], 5, MB.iron, { S: 6 });
-    // tongs and horseshoes hung on the front post
-    for (let i = 0; i < 3; i++) { const b = G.n; G.lathe([[9, -1.5], [9, 1.5], [6, 1.5], [6, -1.5], [9, -1.5]], MB.iron, 10, [0, 0, 0], [1, 1], true); G.place(b, { x: hw - 10, y: -hd - 1.4, z: 150 + i * 28, roll: 90 }); }
-  })];
+  return ['mbsmithy|' + (seed % 2), shape((G) => { YA.smithy(G, SMITHY.w, SMITHY.d, SMITHY.e, SMITHY.r, seed % 2); G.lod = [[4200, 7]]; })];
 }
 // ---- the maypole on the green after the dance: a tall pole, a garland at its crown, the ribbons in the village's
 // colours plaited round and round it down to a man's height, their loose ends hanging from the garland
@@ -180,12 +161,7 @@ export function maypole(h = 900) {
 // top, a band of straw round each
 export function stook(seed = 1) {
   seed = N(seed);
-  return ['mbstook2|' + (seed % 3), shape((G) => {
-    const R = rng(seed * 7 + 1), n = 7 + (seed % 3);
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.3, c = i % 2 ? MB.straw : MB.strawD, ft = [Math.cos(a) * 34, Math.sin(a) * 34, -2], mid = [Math.cos(a) * 20, Math.sin(a) * 20, 56], top = [Math.cos(a) * 9, Math.sin(a) * 9, 96];
-      G.tube([ft, mid, top], 7, c, { S: 6, M: 6 }); G.blob(mid[0] * 0.98, mid[1] * 0.98, 60, 8.5, 8.5, 4, MB.wood, { nu: 6, nv: 3 });
-      G.blob(Math.cos(a) * 12, Math.sin(a) * 12, 108, 12, 12, 16, mix(c, 0xe8c878, 0.4), { nu: 8, nv: 5 }); }
-  })];
+  return ['mbstook2|' + (seed % 3), shape((G) => { stookInto(G, seed % 3); G.lod = [[1500, 4], [3000, 9]]; })];
 }
 // ---- the washing place: flat stones laid down the bank into the water (along X, the water at +X)
 export function washSlabs(seed = 1) {

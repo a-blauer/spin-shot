@@ -49,6 +49,7 @@ export class Terrain {
   normal(x, y, r = 60) { return new THREE.Vector3(this.h(x - r, y) - this.h(x + r, y), 2 * r, this.h(x, y - r) - this.h(x, y + r)).normalize(); }
 
   // ---- built with the rest of the world: what is stood on, and tiles to draw
+  // (NOTES 522) dip(x, y): how much lower the ground is drawn than it is stood on, where something built lies over it (the steps of a throne)
   build(world, chunk) {
     const W = this.W, S = this.S, X = this.X, Y = this.Y, V = (i, j, o, k) => { o[k] = this.cx + i * STEP - X; o[k + 1] = S[j * W + i]; o[k + 2] = this.cy + j * STEP - Y; };
     // the body: where anyone can get to and a way past it
@@ -58,7 +59,7 @@ export class Terrain {
     this.mat = toonMaterial({ surface: true, ground: true, paint: true, coins: !!this.coins, stones: !!this.stones }); const U = this.mat.uniforms; if (this.stones) U.uJoint = { value: null }; U.uPaint = { value: null }; U.uPaintB = { value: new THREE.Vector4(this.cx - X, this.cy - Y, 2 * X, 2 * Y) }; U.uRock = { value: new THREE.Color().setHex(this.rock, THREE.NoColorSpace) }; U.uRock2 = { value: new THREE.Color().setHex(this.rock2, THREE.NoColorSpace) };
     this.tiles = []; const n = TILE / STEP, nor = (i, j) => { const a = S[j * W + Math.max(0, i - 1)], b = S[j * W + Math.min(this.nx, i + 1)], c = S[Math.max(0, j - 1) * W + i], d = S[Math.min(this.ny, j + 1) * W + i], l = Math.hypot(a - b, 2 * STEP, c - d); return [(a - b) / l, 2 * STEP / l, (c - d) / l]; };
     for (let tj = 0; tj < this.ny; tj += n) for (let ti = 0; ti < this.nx; ti += n) { const w = Math.min(n, this.nx - ti), h = Math.min(n, this.ny - tj), P = new Float32Array((w + 1) * (h + 1) * 3), Nn = new Float32Array(P.length), ix = []; let k = 0, lo = 1e9, hi = -1e9;
-      for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { V(ti + i, tj + j, P, k); lo = Math.min(lo, P[k + 1]); hi = Math.max(hi, P[k + 1]); const q = nor(ti + i, tj + j); Nn[k] = q[0]; Nn[k + 1] = q[1]; Nn[k + 2] = q[2]; k += 3; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1; ix.push(a, d, b, a, c, d); }
+      for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { V(ti + i, tj + j, P, k); if (this.dip) P[k + 1] -= this.dip((ti + i) * STEP - X, (tj + j) * STEP - Y); lo = Math.min(lo, P[k + 1]); hi = Math.max(hi, P[k + 1]); const q = nor(ti + i, tj + j); Nn[k] = q[0]; Nn[k + 1] = q[1]; Nn[k + 2] = q[2]; k += 3; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1; ix.push(a, d, b, a, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(ix); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.renderOrder = 0.6; m.boundingSphere = g.boundingSphere; m.userData.chunk = chunk; m.userData.far = 1e9; m.userData.terrain = this; m.dispose = () => {}; if (hi - lo < 160) m.userData.noShadow = true;
       (world.chunkMeshes = world.chunkMeshes || []).push(m); world.scene.add(m); this.tiles.push(m); }
     (world.terrains = world.terrains || new Map()).set(chunk, this); this.world = world; this.chunk = chunk;

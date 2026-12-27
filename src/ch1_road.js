@@ -12,13 +12,15 @@ import { Terrain, Line, hills, nz, sst, lerp, clamp, mixc } from './terrain.js';
 import { terraKit, cliff, crag } from './terrakit.js';
 import * as C from './props_castle.js';
 import { shape } from './propkit.js';
-import { tree, bush, windmill, shroomHouse, thatchCottage, rock, toadstoolCluster, flower } from './village_shapes.js';
+import { tree, bush, shroomHouse, thatchCottage, rock, toadstoolCluster, posy } from './village_shapes.js';
 import { cart, crate, dummy, archeryButt } from './village_props.js';
 import { barn, BN, farmhouse, haystack, stoneWall, railFence, appleTree, farTree, hedgeLump, scarecrow } from './dest_props.js';
 import { oak, campfire, logSeat, tent, standingStone } from './dest_props_wood.js';
 import { stook } from './dest_props_mill.js';
 import { weaponRack } from './dest_props_hold.js';
 import { deadTree, rubble } from './dest_props_abbey.js';
+import * as VA from './props_vale.js';
+import * as WI from './props_wing.js';
 
 // (NOTES 471) The first stretch was forty metres by thirty with a camp and a farm in it, and the forecourt behind the last gate not half that:
 // nowhere to run from anything. X and Y say where a place of the first drawing is: between -5000 and 7050 nothing has moved, and what is
@@ -33,6 +35,8 @@ export const mid = table(VAL, 1), wide = table(VAL, 2), rise = table(VAL, 3);
 const RIVER = new Line([[-9000, -500], [-5200, -160], [-2600, 180], [-600, 330], [1000, 260], [1600, 235], [2800, 90], [4600, 260], [9000, -250]], 3), BX = 1600, BW = 450, WATER = 142;
 // the walls of root, and where the ram stops for each: [the place along the road, how wide it grows, its name]
 export const GATES = [{ x: -1545, y: -4390, w: 1620, h: 600 }, { x: 1600, y: 880, w: 1040, h: 520 }, { x: 450, y: 6900, w: 560, h: 640 }].map((g) => { const q = ROAD.near(g.x, g.y), a = ROAD.at(q.s); return { ...g, s: q.s, yaw: Math.atan2(a[3], a[2]) * 57.2958 - 90 }; });
+// (NOTES 522) the miller's: where it stands, which way its sails look, how big. They turn (rules_ch1.js)
+export const MILLAT = [...at(2250, -6500), 305, 0.95];
 export const RAM0 = ROAD.near(...at(-120, -7700)).s;
 
 // (NOTES 450) what is built stands on level ground: [x, y, width, depth, turn, z, how soon it runs out]
@@ -80,8 +84,8 @@ const ROOTS = [{ r: 105, p: [[-3600, 3300, -160], [-3000, 3700, 210], [-2700, 43
 const HOLES = [[-500, 3700, 150], [300, 3400, 190], [-900, 4700, 130], [-2300, 4000, 160], [1300, 2900, 140], [-100, 5200, 170], [1700, 1900, 120], [900, 5600, 130]];
 
 // wheat, standing: a clump of stalks with heavy heads
-const wheat = (v) => ['rwheat|' + v, shape((G) => { for (let i = 0; i < 11; i++) { const a = i * 2.4 + v, r = 8 + 7 * (i % 4), x = Math.cos(a) * r, y = Math.sin(a) * r, h = 74 + 22 * ((i * 7 + v * 3) % 5) / 4, lx = Math.cos(a * 1.7) * 13, ly = Math.sin(a * 1.7) * 13, m = G.n; G.v(x - 1.6, y, -4, 0xb08c3a); G.v(x + 1.6, y, -4, 0xb08c3a); G.v(x + lx * 0.6, y + ly * 0.6, h * 0.86, 0xd8b04c); G.idx.push(m, m + 1, m + 2); const n = G.n; G.v(x + lx * 0.5 - 4, y + ly * 0.5, h * 0.74, 0xd0a040); G.v(x + lx * 0.5 + 4, y + ly * 0.5, h * 0.74, 0xd0a040); G.v(x + lx * 1.05, y + ly * 1.05, h, 0xf0cc68); G.v(x + lx * 0.6, y + ly * 0.6 + 4, h * 0.86, 0xe4ba54); G.idx.push(n, n + 1, n + 2, n, n + 3, n + 2); } })];
-const barrelProp = () => ['rbarrel', shape((G) => { G.lathe([[24, 0], [31, 22], [33, 42], [31, 62], [24, 84]], 0x8a6038, 14); for (const z of [14, 66]) G.lathe([[29.5, z - 4], [31.5, z], [30, z + 5]], 0x4a4a50, 14, [0, 0, 0], [1, 1], true); G.lathe([[0, 82], [22, 82]], 0x6e4a2a, 14); })];
+const wheat = (v) => ['rwheat|' + v, shape((G) => { VA.wheat(G, v); G.lod = [[1300, 5], [2600, 9]]; })];
+const barrelProp = () => ['rbarrel', shape((G) => VA.barrel(G))];
 
 export function buildRoad(M, O) {
   const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 3000, height, paint, stones: true, pads: PADS, rock: 0x9c9284, rock2: 0x7c7468, px: 9.5 }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
@@ -95,25 +99,25 @@ export function buildRoad(M, O) {
     if (rocky) K.face(Math.round(Math.hypot(x1 - x0, 620) / 100) * 100 + 100, ym > 1500 ? 620 : 460, (y / 620 + 40 + sd) % 5 | 0, xm + sd * 70, ym, yaw, Math.min(h(xm - sd * 160, ym), h(xm, ym)) - 20);
     else for (let i = 0; i < 5; i++) { const t = (i + rnd()) / 5, x = lerp(x0, x1, t) + sd * rr(20, 110), yy = y + 620 * t; if (T.slope(x, yy, 150) < 0.75) S(hedgeLump(Math.round(rr(150, 230) / 20) * 20, pick([0x5a8a36, 0x4e7a30, 0x68963e]), 0, 1 + i % 3), x, yy, rr(0, 360), rr(0.8, 1.15), -20); } }
   // woods on the slopes beyond
-  { const far = [farTree(1500, 0, 0x4e7a34, 1), farTree(1700, 0, 0x5c8a3a, 2), farTree(1500, 1, 0x3e6a34, 1), farTree(1300, 0, 0x6c9640, 3)], sad = [farTree(1500, 1, 0x4a5634, 1), farTree(1400, 1, 0x5a5a3a, 2), deadTree(1000, 1)]; scatter(480, [-hx - 2400, -hy - 1500, hx + 2400, hy + 1200], 260, (x, y) => { const o = off(x, y); return o > 260 && o < 3600 && river(x, y) > 700 && !seen(x, y); }, (x, y) => S(pick(rnd() < sst(2200, 6800, y) ? sad : far), x, y, rr(0, 360), rr(0.7, 1.25), -30 - 45 * Math.min(1, T.slope(x, y, 60)))); }
+  { const far = [farTree(1500, 0, 0x4e7a34, 1), farTree(1700, 0, 0x5c8a3a, 2), farTree(1500, 1, 0x3e6a34, 1), farTree(1300, 0, 0x6c9640, 3)], sad = [farTree(1500, 1, 0x4a5634, 1), farTree(1400, 1, 0x5a5a3a, 2), deadTree(1000, 1)]; scatter(480, [-hx - 2400, -hy - 1500, hx + 2400, hy + 1200], 260, (x, y) => { const o = off(x, y); return o > 260 && o < 3600 && river(x, y) > 700 && !seen(x, y) && T.slope(x, y, 90) < 1.05; }, (x, y) => S(pick(rnd() < sst(2200, 6800, y) ? sad : far), x, y, rr(0, 360), rr(0.7, 1.25), -30 - 45 * Math.min(1, T.slope(x, y, 60)))); }
   // ---- the gorge: water, the far bank of rock that nothing climbs, the Kingsbridge
   K.water(RIVER, 640, WATER, [0x3a7c86, 0x468e94, 0x9cc8c0]);
   for (let s = 200; s < RIVER.L; s += 640) { const [x, y, ux, uy] = RIVER.at(s), e = 455; const X = x - uy * e, Y = y + ux * e; if (Math.abs(X - BX) < 860) continue; if (Math.abs(X) > hx + 1800) continue; put(cliff(700, 420, (s / 640 | 0) % 5), X, Y, 80, Math.atan2(uy, ux) * 57.2958, 1); M.Solid(V(X, Y + 60, 330), V(700, 190, 640), false, Math.atan2(uy, ux) * 57.2958); }
   for (const sd of [-1, 1]) { const x = BX + sd * (BW + 62), y0 = -560, y1 = 780; put(C.bridgeSide(y1 - y0, 420, 3, 2 + sd), x + sd * 38, (y0 + y1) / 2, 482, sd > 0 ? 90 : -90, 1); body(x + sd * 6, (y0 + y1) / 2, 62, y1 - y0, 130, 0, { z: 470 }); M.Solid(V(x + sd * 10, (y0 + y1) / 2, 270), V(90, y1 - y0, 420), false, 0); K.nav(x, (y0 + y1) / 2, 720, (u, v) => Math.abs(u) < 75 && Math.abs(v) < (y1 - y0) / 2);
     for (const y of [-520, 110, 740]) { put(C.wayLamp(1), x + sd * 4, y, 598, sd > 0 ? 180 : 0, 0.8); K.glow(C.wayGlow(), x + sd * 4, y, 598, sd > 0 ? 180 : 0, 0.8); K.lit(x - sd * 60, y, 760, { r: 1, g: 0.76, b: 0.42 }, 800); }
     // the two kings at the near end, the two towers at the far
-    S(C.kingStatue(1, 1), BX + sd * 700, -720, sd > 0 ? 200 : -20, 1.15, -4); round(BX + sd * 700, -720, 118, 420);
+    K.king(sd > 0 ? 1 : 0, BX + sd * 700, -720, sd > 0 ? 200 : -20, 1.15); round(BX + sd * 700, -720, 118, 420);
     S(C.ctower(210, 640, 3 + sd, sd > 0 ? 'red' : 'teal', 3.4, 1, sd > 0 ? 0.3 : 2.8), BX + sd * 740, 1010, 0, 1, -10); round(BX + sd * 740, 1010, 250, 800); K.lit(BX + sd * 480, 960, 640, { r: 1, g: 0.7, b: 0.38 }, 700); }
   for (const sd of [-1, 1]) { put(C.cwall(700, 330, 150, 5 + sd, 0), BX + sd * 1200, 1030, 470, sd * 6, 1); body(BX + sd * 1200, 1030, 720, 190, 330, sd * 6); }
   // ---- the King's Arch, where the first wall has grown: two stumps of tower and what is left between them
-  { const g = GATES[0], a = g.yaw / 57.2958, ux = Math.cos(a), uy = Math.sin(a); for (const sd of [-1, 1]) { const x = g.x + ux * sd * 830, y = g.y + uy * sd * 830; S(C.ctower(250, 560, 7 + sd, '', 3), x, y, 0, 1, -30); round(x, y, 290, 640); S(C.cwall(420, 420, 200, 4 + sd, 0.7), x - ux * sd * 330, y - uy * sd * 330, g.yaw, 1, -20); body(x - ux * sd * 330, y - uy * sd * 330, 430, 230, 300, g.yaw); put(C.wallBanner(170, 330, C.CC.cloth, 2 + sd), x + uy * 300, y - ux * 300, h(x, y) + 500, g.yaw - 90, 1); } S(rubble(170, 1), g.x - 260, g.y - 420, 30); S(rubble(130, 2), g.x + 420, g.y + 380, 80); }
+  { const g = GATES[0], a = g.yaw / 57.2958, ux = Math.cos(a), uy = Math.sin(a); for (const sd of [-1, 1]) { const x = g.x + ux * sd * 830, y = g.y + uy * sd * 830; S(C.ctower(250, 560, 7 + sd, '', 3), x, y, 0, 1, -30); round(x, y, 290, 640); S(C.cwall(420, 420, 200, 4 + sd, 0.7), x - ux * sd * 330, y - uy * sd * 330, g.yaw, 1, -20); body(x - ux * sd * 330, y - uy * sd * 330, 430, 230, 300, g.yaw); put(C.wallBanner(170, 330, C.CC.cloth, 2 + sd), x + uy * 300, y - ux * 300, h(x, y) + 500, g.yaw - 90, 1); } S(rubble(170, 1, true), g.x - 260, g.y - 420, 30); S(rubble(130, 2, true), g.x + 420, g.y + 380, 80); }
   // ---- the barbican
   { const z = h(450, 6900); put(C.archWall(1300, 1080, 330, 560, 640, 3), 450, 6980, z - 6, 0, 1); for (const sd of [-1, 1]) { body(450 + sd * 465, 6980, 370, 340, 1080, 0); const x = 450 + sd * 830; S(C.ctower(290, 1320, 11 + sd, sd > 0 ? 'red' : 'teal', 3.2, 1.1, sd > 0 ? 0.4 : 2.7), x, 6960, 0, 1, -10); round(x, 6960, 335, 1500); put(C.cwall(900, 900, 200, 8 + sd), 450 + sd * 1500, 7000, z - 10, 0, 1); body(450 + sd * 1500, 7000, 900, 240, 920, 0); put(C.wallBanner(190, 520, C.CC.cloth, 5 + sd), 450 + sd * 430, 6800, z + 900, -90, 1); K.lit(450 + sd * 380, 6700, z + 380, { r: 1, g: 0.66, b: 0.34 }, 1000); } M.Solid(V(450, 6980, z + 870), V(570, 330, 430), false, 0); }
   // the forecourt behind it: kings either side of the last of the road
-  for (const y0 of [7550, 8250]) for (const sd of [-1, 1]) { const [x, y] = at(450 + sd * 860, y0); S(C.kingStatue(1, 1), x, y, sd > 0 ? 180 : 0, 1.5); round(x, y, 150, 560); }
+  for (const y0 of [7550, 8250]) for (const sd of [-1, 1]) { const [x, y] = at(450 + sd * 860, y0); K.king((y0 > 8000) === (sd > 0) ? 1 : 0, x, y, sd > 0 ? 180 : 0, 1.5); round(x, y, 150, 560); }
   for (const sd of [-1, 1]) for (const y0 of [7900, 8600]) { const [x, y] = at(450 + sd * 860, y0); S(C.pennant(560, 250, sd > 0 ? C.CC.cloth : C.CC.teal, y0), x, y, rr(-20, 40)); round(x, y, 14, 560, { walk: true }); }
   // ---- the castle itself, over everything
-  put(C.keepFar(), 500, 24000, 700, 0, 2.9); { const L = new Line([[-10000, 14300], [500, 14100], [10500, 14400]], 3); for (let s = 0; s < L.L; s += 1500) { const [x, y] = L.at(s); if (Math.abs(x - 450) > 1700) put(crag(900, 1500, (s / 1500) % 4 | 0), x, y, 200, s, 1.1); } }
+  put(C.keepFar(), 500, 24000, 700, 0, 2.9); put(C.keepRock(), 500, 24000, 700, 0, 2.9); { const L = new Line([[-10000, 14300], [500, 14100], [10500, 14400]], 3); for (let s = 0; s < L.L; s += 1500) { const [x, y] = L.at(s); if (Math.abs(x - 450) > 1700) put(crag(900, 1500, (s / 1500) % 4 | 0), x, y, 200, s, 1.1); } }
   // the forecourt's far end: spikes across the road, a wood past them, and the castle standing over the wood
   for (let x = -2010; x < 2900; x += 440) { S(C.stakes(420, 1 + (Math.abs(x) & 3)), x, 10440 + 40 * Math.sin(x), rr(-5, 5)); body(x, 10440 + 40 * Math.sin(x), 430, 130, 130); }
   { const W = [farTree(1500, 1, 0x4a5634, 1), farTree(1400, 1, 0x5a5a3a, 2), farTree(1500, 1, 0x3e6a34, 1)]; scatter(74, [-5400, 11300, 6300, 13500], 330, (x, y) => Math.abs(x - 450) > 640 + (y - 11300) * 0.12, (x, y) => S(pick(W), x, y, rr(0, 360), rr(0.75, 1.1), -40)); }
@@ -126,18 +130,18 @@ export function buildRoad(M, O) {
   for (const [x0, y0] of [[2160, -7960], [2260, -7720]]) { const [x, y] = at(x0, y0); S(archeryButt(), x, y, x < 0 ? -60 : 200); round(x, y, 62, 150); } for (const [x0, y0] of [[1900, -7760]]) { const [x, y] = at(x0, y0); S(dummy(1), x, y, 180); round(x, y, 34, 170); }
   for (let s = 900; s < GATES[0].s - 700; s += 960) { const [x, y, ux, uy] = ROAD.at(s); for (const sd of [-1, 1]) { const X = x - uy * sd * 330, Y = y + ux * sd * 330; S(C.pennant(480, 210, (s / 960 | 0) % 2 ? C.CC.cloth : C.CC.teal, s), X, Y, rr(10, 50)); round(X, Y, 14, 480, { walk: true }); } }
   // lamps and milestones on the way up
-  for (let s = GATES[0].s + 700; s < GATES[2].s - 500; s += 900) { if (Math.abs(s - GATES[1].s) < 1700) continue; const [x, y, ux, uy] = ROAD.at(s), sd = (s / 900 | 0) % 2 ? 1 : -1, X = x - uy * sd * 290, Y = y + ux * sd * 290, a = Math.atan2(-ux * sd, uy * sd) * 57.3; S(C.wayLamp(1), X, Y, a); round(X, Y, 24, 240, { walk: true }); K.glow(C.wayGlow(), X, Y, h(X, Y), a); K.lit(X, Y, h(X, Y) + 210, { r: 1, g: 0.76, b: 0.42 }, 700); const X2 = x + uy * sd * 300, Y2 = y - ux * sd * 300; S(C.milestone(1), X2, Y2, Math.atan2(uy, ux) * 57.3 + 90, 1.1); body(X2, Y2, 90, 60, 160, Math.atan2(uy, ux) * 57.3 + 90); }
+  for (let s = GATES[0].s + 700; s < GATES[2].s - 500; s += 900) { if (Math.abs(s - GATES[1].s) < 1700) continue; const [x, y, ux, uy] = ROAD.at(s), sd = (s / 900 | 0) % 2 ? 1 : -1, X = x - uy * sd * 290, Y = y + ux * sd * 290, a = Math.atan2(-ux * sd, uy * sd) * 57.3; S(C.wayLamp((s / 900 | 0) % 3), X, Y, a); round(X, Y, 24, 240, { walk: true }); K.glow(C.wayGlow(), X, Y, h(X, Y), a); K.lit(X, Y, h(X, Y) + 210, { r: 1, g: 0.76, b: 0.42 }, 700); const X2 = x + uy * sd * 300, Y2 = y - ux * sd * 300; S(C.milestone((s / 900 | 0) % 4), X2, Y2, Math.atan2(uy, ux) * 57.3 + 90, 1.1); body(X2, Y2, 90, 60, 160, Math.atan2(uy, ux) * 57.3 + 90); }
 
   // ---- the farm, the mill, the hamlet
   // the barn: doors open at both ends, and all of it can be fought through
-  function barnAt(x, y, yaw, q) { const { W, L, eave, ridge, doorW, doorH } = BN, a = yaw / 57.2958, at = (u, v) => [x + (u * Math.cos(a) - v * Math.sin(a)) * q, y + (u * Math.sin(a) + v * Math.cos(a)) * q], wall = (u, v, w, d, hh, o) => { const [X, Y] = at(u, v); body(X, Y, w * q, d * q, hh * q, yaw, o); }, z = h(x, y);
+  function barnAt(x, y, yaw, q) { K.hold(x, y, BN.W * q + 60, BN.L * q + 200, yaw, 0.7); const { W, L, eave, ridge, doorW, doorH } = BN, a = yaw / 57.2958, at = (u, v) => [x + (u * Math.cos(a) - v * Math.sin(a)) * q, y + (u * Math.sin(a) + v * Math.cos(a)) * q], wall = (u, v, w, d, hh, o) => { const [X, Y] = at(u, v); body(X, Y, w * q, d * q, hh * q, yaw, o); }, z = h(x, y);
     S(barn(1), x, y, yaw, q, -3); for (const sx of [-1, 1]) { wall(sx * W / 2, 0, 60, L, eave + 200); for (const sy of [-1, 1]) wall(sx * (doorW / 2 + W / 2) / 2, sy * L / 2, (W - doorW) / 2, 60, eave + 200); } for (const sy of [-1, 1]) wall(0, sy * L / 2, doorW + 20, 60, ridge - doorH, { z: z + doorH * q, walk: true });
     for (const sx of [-1, 1]) for (const v of BN.posts) wall(sx * BN.postX, v, 40, 40, eave, { walk: true }); for (const v of [-700, 700]) { const [X, Y] = at(0, v); K.lit(X, Y, z + (eave - 130) * q, { r: 1, g: 0.74, b: 0.42 }, 900); } }
   { const [x, y] = at(-2950, -6900); S(farmhouse(1100, 760, 1), x, y, -70, 0.8, -6); body(x, y, 900, 620, 700, -70); } barnAt(...BARN);
   for (const [x0, y0, q] of [[-2320, -6660, 0.9], [-3480, -6500, 0.8]]) { const [x, y] = at(x0, y0); S(haystack(180, 320, 1), x, y, rr(0, 360), q); round(x, y, 170 * q, 280); }
-  { const [x, y] = at(2250, -6500); S(windmill(1100), x, y, 215, 1.15, -8); round(x, y, 230, 1000); } { const [x, y] = at(1960, -6040); S(cart(2, 1), x, y, 40); body(x, y, 190, 120, 110, 40); }
+  { const [x, y, a, k] = MILLAT, z = h(x, y) - 8; put(WI.mill(3), x, y, z, a, k); K.glow(WI.millGlow(3), x, y, z, a, k); round(x, y, 288 * k, 1100 * k); } { const [x, y] = at(1960, -6040); S(cart(2, 1), x, y, 40); body(x, y, 190, 120, 110, 40); }
   for (const [k, x, y, a, q] of HAMLET) { const c = [0xc8392e, 0x3f8a80, 0xd89a3a][(x / 100 | 0) % 3]; if (!k) { S(shroomHouse(420, 200, c), x, y, a, q, -4); round(x, y, 175 * q, 420); } else { S(thatchCottage(560, 420, 260), x, y, a, q, -4); body(x, y, 570 * q, 430 * q, 420, a); } }
-  { const x = 3180, y = -2200; S(C.kingStatue(1, 1), x, y, 200, 0.8); round(x, y, 90, 330); S(cart(1, 1), 2900, -3150, 10); body(2900, -3150, 190, 120, 110, 10); }
+  { const x = 3180, y = -2200; K.king(1, x, y, 200, 0.8); round(x, y, 90, 330); S(cart(1, 1), 2900, -3150, 10); body(2900, -3150, 190, 120, 110, 10); }
   // orchard, in rows, on the west side
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const a = 22 / 57.3, u = (i - 1) * 1000, v = (j - 0.5) * 1000, x = -1800 + u * Math.cos(a) - v * Math.sin(a) + rr(-20, 20), y = -2450 + u * Math.sin(a) + v * Math.cos(a) + rr(-20, 20); if (off(x, y) > -200 || road(x, y) < 420) continue; S(appleTree(520, 1 + (i + j) % 3), x, y, rr(0, 360), rr(1.1, 1.35)); round(x, y, 32, 300); }
   // walls and fences along the lanes
@@ -148,11 +152,11 @@ export function buildRoad(M, O) {
 
   // ---- under the castle: what the first try left, and the root
   ROOTS.forEach((q, i) => { M.Shape('rroot|' + i, shape((G) => C.greatRoot(G, q.p.map(([x, y, z]) => [x - q.p[2][0], y - q.p[2][1], h(x, y) + z]), q.r, q.r * 0.7, 3 + i, { S: 14, M: 44, thorns: 16, shelves: 9 })), V(q.p[2][0], q.p[2][1], 0)); const L = new Line(q.p, 2); for (let s = 0; s < L.L; s += q.r * 1.1) { const [x, y, , , z] = L.at(s), r = q.r * (1 - 0.3 * s / L.L); if (z < -r || z > 330 + r) continue; const g = h(x, y); M.Solid(V(x, y, g + z), V(r * 1.7, r * 1.7, r * 1.8), false, s); if (z - r < 150) K.nav(x, y, r + 40, (u, v) => Math.hypot(u, v) < r + 34); } });
-  HOLES.forEach(([x, y, r], i) => { if (i % 2) S(rubble(110, 1 + i % 3), x + r, y - r * 0.6, i * 50); if (i % 3 === 0) S(C.spears(i), x - r * 0.9, y + r * 0.5); });
+  HOLES.forEach(([x, y, r], i) => { if (i % 2) S(rubble(110, 1 + i % 3, true), x + r, y - r * 0.6, i * 50); if (i % 3 === 0) S(C.spears(i), x - r * 0.9, y + r * 0.5); });
   for (const [x, y, a] of [[-400, 3260, 150], [-2650, 3500, 60], [-560, 4700, 30], [1900, 2700, -30], [-2100, 5300, 40]]) { S(C.stakes(420, 1 + (x & 3)), x, y, a); body(x, y, 420, 130, 100, a); }
   for (const [x, y, s] of [[-3100, 4500, 1], [2050, 4300, 1.1], [-3000, 2700, 1], [2700, 2900, 1.1], [-1300, 6000, 0.8]]) { S(deadTree(900, 1 + (y & 3)), x, y, rr(0, 360), s, -8); round(x, y, 46 * s, 500); }
   // a watchtower that lost its hat, a wall that lost its tower, a burnt mill
-  S(C.ctower(270, 620, 5, '', 3), -2450, 2550, 0, 1, -20); round(-2450, 2550, 320, 700); for (const [x, y, a, r] of [[-2000, 2250, -34, 0.8], [-1980, 2850, 30, 0.6]]) { S(C.cwall(500, 380, 150, x & 7, r), x, y, a, 1, -20); body(x, y, 500, 180, 220, a); } S(rubble(190, 2), -2050, 2560, 20); S(rubble(150, 1), -2380, 3000, 110);
+  S(C.ctower(270, 620, 5, '', 3), -2450, 2550, 0, 1, -20); round(-2450, 2550, 320, 700); for (const [x, y, a, r] of [[-2000, 2250, -34, 0.8], [-1980, 2850, 30, 0.6]]) { S(C.cwall(500, 380, 150, x & 7, r), x, y, a, 1, -20); body(x, y, 500, 180, 220, a); } S(rubble(190, 2, true), -2050, 2560, 20); S(rubble(150, 1, true), -2380, 3000, 110);
   for (const [x, y, a, r] of [[1500, 4850, 20, 0.75], [1080, 5010, 108, 0.6]]) { S(C.cwall(460, 360, 130, (x & 7) + 1, r), x, y, a, 1, -20); body(x, y, 460, 160, 220, a); }
   for (const [x, y] of [[-1450, 4050], [-600, 5700], [-1650, 5250]]) { S(C.pennant(420, 200, C.CC.cloth, x), x, y, rr(-30, 60)); round(x, y, 14, 420, { walk: true }); }
 
@@ -161,7 +165,7 @@ export function buildRoad(M, O) {
   const B = [-hx, -hy, hx, hy], live = [tree(620, 0x6a9a3a, 1, 0), tree(560, 0x7cac44, 2, 0), oak(900, 1), oak(1000, 2)]; /* what stands in the way leaves 4 m or more clear to the next thing, so that four can run abreast anywhere (NOTES 450) */ scatter(40, B, 760, (x, y) => y < 2200 && clearOf(x, y, 400) && !seen(x, y), (x, y, i) => { const o = i % 4 > 1; S(live[i % 4], x, y, rr(0, 360), rr(0.85, 1.15), -8); round(x, y, o ? 62 : 44, 400); });
   scatter(90, B, 260, (x, y) => rnd() > sst(1500, 6500, y) * 0.8 && clearOf(x, y), (x, y, i) => S(bush(60 + (i % 3) * 20, pick([0x76a844, 0x88b44c, 0x5e9038]), 0, 1 + i % 3), x, y, rr(0, 360), 1, -16));
   scatter(26, B, 800, (x, y) => clearOf(x, y, 400), (x, y, i) => { if (i % 4 === 0) { const r = pick([110, 140]); S(crag(r, pick([150, 240]), i % 4), x, y, rr(0, 360), 1); round(x, y, r * 1.15, 230); } else { const r = pick([40, 60, 80]); S(rock(r, 1 + i % 5, y < 2500), x, y, rr(0, 360)); if (r > 50) round(x, y, r * 0.85, r); } });
-  scatter(80, B, 150, (x, y) => y < 2500 && off(x, y) < -100 && road(x, y) > 280 && river(x, y) > 500 && open(x, y, 40), (x, y, i) => S(flower(34 + (i % 3) * 8, [0xf4d048, 0xf08a5a, 0xf6f2e4, 0xe8607a][i % 4], 0xf6c43a, 1 + i % 3), x, y, rr(0, 360)));
+  scatter(80, B, 150, (x, y) => y < 2500 && off(x, y) < -100 && road(x, y) > 280 && river(x, y) > 500 && open(x, y, 40), (x, y, i) => S(posy(36 + (i % 3) * 8, [0xf4d048, 0xf08a5a, 0xf6f2e4, 0xe8607a][i % 4], 0xf6c43a, 1 + i % 3), x, y, rr(0, 360)));
   scatter(90, B, 190, (x, y) => rnd() < 0.04 + 0.96 * sst(-3500, 5500, y) && off(x, y) < -80 && road(x, y) > 270 && river(x, y) > 480 && open(x, y, 60), (x, y, i) => { const s = pick([1, 1.6, 2.4]) * (1 + 0.5 * sst(2000, 6000, y)); S(toadstoolCluster(s, 0xc8442e, 1 + i % 3), x, y, rr(0, 360)); if (s > 2) round(x, y, 26, 120, { walk: true }); });
   scatter(30, B, 300, (x, y) => clearOf(x, y, 60), (x, y, i) => S(rock(pick([22, 34, 44]), 1 + i % 5, y < 2500), x, y, rr(0, 360)));
   for (const [x, y, a] of [[-3300, -2900, 0], [-3150, -2650, 40], [-3420, -2550, 80], [-2950, -2950, 20]]) if (off(x, y) < -40) { S(standingStone(300, 1 + (a & 3)), x, y, a); round(x, y, 44, 260); }

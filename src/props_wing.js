@@ -65,7 +65,7 @@ const doorAt = (G, w, h, C, k) => {
 };
 
 // ---- a mill: a gnome as high as a house. k: 0 tall, red; 1 squat, ochre; 2 tall, teal
-export const MILL = [{ H: 1150, rb: 292, rt: 206, hh: 640, R: 600, C: WC.red }, { H: 870, rb: 304, rt: 226, hh: 620, R: 500, C: WC.ochre }, { H: 1060, rb: 280, rt: 200, hh: 600, R: 540, C: WC.teal }];
+export const MILL = [{ H: 1150, rb: 292, rt: 206, hh: 640, R: 600, C: WC.red }, { H: 870, rb: 304, rt: 226, hh: 620, R: 500, C: WC.ochre }, { H: 1060, rb: 280, rt: 200, hh: 600, R: 540, C: WC.teal }, { H: 1120, rb: 254, rt: 180, hh: 540, R: 610, C: WC.red }];   // 3 (NOTES 522): the miller's on the King's Road, with four sails of the old kind (lattice)
 export const hubAt = (k) => [0, -(MILL[k].rt + 132), MILL[k].H - 84];
 const millBody = (G, F, k) => {
   const { H, rb, rt, hh, C } = MILL[k], N = 14, r = (z) => lerp(rb, rt, clamp((z - 190) / (H - 190), 0, 1)), Z = [190, 330, 470, 610, 750, 890, 1020, 1150].filter((z) => z < H - 60).concat(H), bare = (i, j) => wv(k * 7 + i * 3.1 + j * 5.7) > 0.86 && j < 4;
@@ -80,7 +80,7 @@ const millBody = (G, F, k) => {
   const on = (yaw, z, f) => { const m = G.n, q = F ? F.n : 0; f(); const p = { yaw, x: Math.sin(yaw / DG) * (r(z) - 4), y: -Math.cos(yaw / DG) * (r(z) - 4), z }; G.place(m, p); if (F) F.place(q, p); }, d0 = (rb + 26 - r(100)); { const m = G.n; doorAt(G, 62, 118, C, k); G.place(m, { y: -rb - 26, z: 0 }); void d0; } if (gal) on(180, gz + 2, () => doorAt(G, 46, 96, C, k + 3)); for (const [a, z] of gal ? [[72, 0.46], [-64, 0.60], [128, 0.68], [-140, 0.47], [0, 0.60]] : [[70, 0.36], [-68, 0.52], [150, 0.40]]) on(a, Math.round(H * z) - 40, () => win(G, F, 27, 58, k + a, C));
   // its face: two round eyes under the brim; its nose is what turns the sails
   for (const e of [-1, 1]) on(e * 27, H - 130, () => eyeWin(G, F, 30, k + e + 2)); { const m = G.n; drum(G, 8, [[58, 0], [66, 40], [62, 110], [40, 132], [0, 138]], (i, j) => fl(j > 2 ? WC.brass : pick(WC.wood, i + j * 2 + k), i * 3 + j, 0.2)); G.place(m, { pitch: 0, roll: 90, y: -rt + 20, z: H - 84 }); }
-  hat(G, rt + 18, H, hh, C, k + 1, { dir: [2.3, 0.9, 1.7][k], bend: [0.62, 0.8, 0.5][k] });
+  hat(G, rt + 18, H, hh, C, k + 1, { dir: [2.3, 0.9, 1.7, 1.1][k], bend: [0.62, 0.8, 0.5, 0.7][k] });
 };
 export const mill = (k = 0) => ['wmill|' + k, shape((G) => millBody(G, new Geo(), k))];
 export const millGlow = (k = 0) => ['wmillg|' + k, shape((L) => { millBody(new Geo(), L, k); for (let i = 0; i < L.col.length; i++) L.col[i] *= [0.62, 0.5, 0.36][i % 3]; })];
@@ -95,6 +95,17 @@ export const sails = (k = 0) => ['wsail|' + k, shape((G) => {
     for (let v = 0; v < 4; v++) for (let u = 0; u < M; u++) { const p = at(u / M, v / 4), q = at((u + 1) / M, v / 4), r = at((u + 1) / M, (v + 1) / 4), s = at(u / M, (v + 1) / 4), c = wv(i * 13 + u * 3 + v * 7 + k) > 0.94 ? CLOTH[(i + u) % 3][0] : pick(col, i * 5 + v * 1.7 + u); if (v === 3) tri(G, p, q, r, fl(c, i + u, 0.08)); else quad(G, p, q, r, s, fl(c, i * 3 + u + v * 2, 0.08)); }
     strut(G, D, P(i + 1, 0.80), 2.4, 2.4, WC.rope); for (let q = 0; q < 4; q++) { const t = 0.2 + q * 0.22, e = P(i, t, -16); G.box(e[0], e[1], e[2], 9, 7, 9, WC.rope); }
   } })];
+
+// four sails of lattice with cloth on them, laced on; it turns about y, its front to -y
+export const lattice = (k = 3) => ['wlatt|' + k, shape((G) => {
+  const { R, C } = MILL[k]; drum(G, 8, [[40, -60], [48, -30], [48, 26], [30, 48]], (i, j) => fl(j === 1 ? WC.iron : pick(WC.wood, i + j), i + j * 3, 0.2)); G.map(0, ([x, y, z]) => [x, -z, y]); G.blob(0, -66, 0, 20, 22, 20, WC.brass, { nu: 8, nv: 6 });
+  for (let i = 0; i < 4; i++) {
+    const a = i * TAU / 4 + 0.35, P = (t, s, y = 0) => [Math.cos(a) * R * t - Math.sin(a) * s, y, Math.sin(a) * R * t + Math.cos(a) * s], q = i * 17 + k; strut(G, P(-0.05, 0), P(0.62, 0), 15, 13, WC.wood[i % 3]); strut(G, P(0.6, 0), P(1, 0), 10, 9, WC.wood[(i + 1) % 3]); for (const t of [0.12, 0.6]) strut(G, P(t - 0.018, 0), P(t + 0.018, 0), 18, 16, WC.iron);
+    for (let j = 0; j < 9; j++) { const t = 0.2 + j * 0.097; strut(G, P(t, -16, 3), P(t, 122, 16), 4.4, 4.4, fl(pick(WC.wood, q + j), j, 0.2)); } for (const s of [62, 120]) strut(G, P(0.185, s, 3 + s * 0.11), P(0.995, s, 3 + s * 0.11), 4.6, 4.6, WC.wood[(i + 2) % 3]);
+    for (let j = 0; j < 6; j++) { const t0 = 0.2 + j * 0.13, t1 = t0 + 0.124; face(G, P(t0, -13, 0), P(t1, -13, 0), P(t1, -50, -10), P(t0, -50, -10), fl(pick(WC.wood, q + j * 3), j, 0.24), [0, -9e4, 0]); }   // the boards along its front edge
+    // the cloth, from a roll near the hub out to the tip, full of wind, in stripes
+    const N = 7, M = 3, at = (u, v) => P(lerp(0.33, 0.985, u), lerp(-4, 116, v), -7 + 12 * v - 26 * Math.sin(Math.PI * u) ** 0.8 * Math.sin(Math.PI * v)); for (let v = 0; v < M; v++) for (let u = 0; u < N; u++) { const c = v === 1 ? pick(WC.cream, q + u) : pick(C, q + u + v); quad(G, at(u / N, v / M), at((u + 1) / N, v / M), at((u + 1) / N, (v + 1) / M), at(u / N, (v + 1) / M), fl(wv(q * 3 + u * 5 + v) > 0.93 ? WC.moss[0] : c, u * 3 + v + i, 0.1)); }
+    strut(G, P(0.325, -8, -12), P(0.325, 118, 2), 9, 9, pick(WC.cream, q)); for (let u = 1; u < N; u++) { const e = at(u / N, 0), g = at(u / N, 1); G.box(e[0], e[1] - 2, e[2], 5, 4, 5, WC.rope); G.box(g[0], g[1] - 2, g[2], 5, 4, 5, WC.rope); } } })];
 
 // ---- a house: a gnome sitting down. Round, whitewashed, under a hat that is too big for it
 const houseBody = (G, F, k) => {

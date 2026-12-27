@@ -1,6 +1,7 @@
 // Sculpted pieces for the Wildwood's places (Old Oak Woods first). Same rules as dest_props.js: UE frame (X the front,
 // Y right, Z up, cm), each returns [key, build] for world.Shape(), keys carry every number the shape depends on, things
 // stand on z = 0, and every piece is whole: nothing hangs in the air or stops short of what holds it.
+import * as VA from './props_vale.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { dark, mix } from './village_shapes.js';
 import { q, hx, rng } from './dest_props.js';
@@ -228,41 +229,19 @@ export function sawTrestle() {
 
 // ---- a canvas tent: a ridge pole on two uprights, the canvas down to the ground both sides and pegged, the door flaps
 // tied back at the front (+X) on a dark inside, guy ropes out to pegs. L along X, W across.
-export function tent(L = 330, W = 280, H = 230) {
-  return ['dtent|' + [L, W, H].join('|'), shape((G) => {
-    const hl = L / 2, hw = W / 2;
-    for (const x of [-hl, hl]) G.tube([[x, 0, -6], [x, 0, H + 14]], 4.5, 0x7a5c3e, { S: 6, M: 3 });
-    G.tube([[-hl - 16, 0, H], [hl + 16, 0, H]], 4.5, 0x7a5c3e, { S: 6, M: 6 });
-    for (const s of [-1, 1]) G.surf((u, v) => { const x = -hl + u * L, sag = Math.sin(u * Math.PI) * 6 * v; return [x, s * (hw * v), H - (H - 4) * v - sag]; }, 0, 1, 8, 0, 1, 4, (u, v) => (v > 0.92 ? WC.canvasD : (Math.floor(u * 8) % 2 ? WC.canvas : mix(WC.canvas, WC.canvasD, 0.25))));
-    G.surf((u, v) => { const s = (u - 0.5) * 2; return [-hl, s * hw * v, H - (H - 4) * v]; }, 0, 1, 4, 0, 1, 4, WC.canvasD);
-    G.surf((u, v) => { const s = (u - 0.5) * 2; return [hl - 6, s * hw * v * 0.9, H - (H - 4) * v]; }, 0, 1, 4, 0, 1, 4, 0x1e1a14);
-    for (const s of [-1, 1]) { G.surf((u, v) => [hl + 2 + v * 10, s * (hw * u * 0.5 + 8 * v), H - (H - 4) * u], 0, 1, 4, 0, 1, 1, WC.canvas); G.tube([[hl + 8, s * hw * 0.26, H * 0.46], [hl + 4, s * hw * 0.3, H * 0.4]], 1.6, WC.rope, { S: 4, M: 2 }); }
-    for (const x of [-hl * 0.6, 0, hl * 0.6]) { const ze = 4 - Math.sin(((x + hl) / L) * Math.PI) * 6; for (const s of [-1, 1]) G.tube([[x, s * (hw - 1), ze + 1], [x, s * (hw + 10), ze - 12]], 2.2, 0x8a6a44, { S: 4, M: 2 }); }
-    for (const x of [-hl - 16, hl + 16]) { const xs = x < 0 ? -1 : 1; G.tube([[x, 0, H], [x + xs * 90, 0, 0]], 1.3, WC.rope, { S: 4, M: 4 }); G.tube([[x + xs * 92, 0, 10], [x + xs * 90, 0, -10]], 2.4, 0x8a6a44, { S: 4, M: 2 }); }
-  })];
+export function tent(L = 330, W = 280, H = 230, seed = 1) {
+  return ['dtent|' + [L, W, H, seed % 3].join('|'), shape((G) => { const B = [[0x9a4034, 0x873529, 0xab4e40], [0x3f7a74, 0x356962, 0x4c8a83], [0xb58a3c, 0xa27a32, 0xc59a4a]][seed % 3]; VA.tent(G, L, W, H, seed % 3, undefined, B); })];
 }
 
 // ---- a campfire: a ring of stones, an ash bed, charred logs crossed in it, a tripod of poles over it with a pot on a
 // chain. The embers' glow is left to the map (a light).
 export function campfire() {
-  return ['dcampfire', shape((G) => {
-    G.blob(0, 0, 1.2, 64, 64, 1.4, WC.ash, { nu: 12, nv: 3 });
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, b = G.n; G.blob(0, 0, 0, 18 + (i % 3) * 3, 14, 12 + (i % 2) * 3, WC.stone[i % 4], { e: 2.6, nu: 7, nv: 4 }); G.place(b, { x: Math.cos(a) * 70, y: Math.sin(a) * 70, z: 7, yaw: (a * 180) / Math.PI }); }
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI + 0.3; G.tube([[Math.cos(a) * 46, Math.sin(a) * 46, 6], [-Math.cos(a) * 46, -Math.sin(a) * 46, 14 + i * 3]], 7, (t) => (t > 0.3 && t < 0.7 ? WC.charcoal : 0x4a3a2c), { S: 6, M: 4 }); }
-    for (let i = 0; i < 6; i++) G.blob(Math.cos(i * 2.1) * 18, Math.sin(i * 2.1) * 18, 5, 6, 5, 3, i % 2 ? 0xff7a2a : 0xd84a1a, { nu: 5, nv: 3 });
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5; G.tube([[Math.cos(a) * 96, Math.sin(a) * 96, -6], [Math.cos(a) * 6, Math.sin(a) * 6, 166], [-Math.cos(a) * 8, -Math.sin(a) * 8, 180]], 3.6, 0x6a5038, { S: 5, M: 4 }); }
-    G.tube([[0, 0, 168], [0, 0, 86]], 1.1, WC.iron, { S: 4, M: 4, caps: false });
-    G.lathe([[16, 52], [22, 62], [23, 76], [19, 86], [17, 86]], 0x2e2e32, 12); G.blob(0, 0, 52, 15, 15, 2, 0x2e2e32, { nu: 10, nv: 3 });
-  })];
+  return ['dcampfire', shape((G) => VA.campfire(G))];
 }
 // ---- a log seat: a split log on two chocks
 export function logSeat(len = 200) {
   len = q(len, 20);
-  return ['dlogseat|' + len, shape((G) => {
-    for (const y of [-len * 0.32, len * 0.32]) G.blob(0, y, 9, 16, 12, 11, WC.logD, { e: 4, nu: 6, nv: 3 });
-    G.tube([[0, -len / 2, 32], [0, len / 2, 32]], 17, barkC(5, WC.bark[1]), { S: 9, M: 6, flat: () => [1, 0.8] });
-    G.blob(0, 0, 44, 15, len / 2 - 4, 3, WC.grain, { e: 6, nu: 6, nv: 3 });
-  })];
+  return ['dlogseat|' + len, shape((G) => VA.logseat(G, len, 3))];
 }
 
 // ---- a charcoal burner's mound: a dome of earth and turf over the stacked wood, vent holes round its foot, a ring of
@@ -303,12 +282,7 @@ export function leanTo(len = 360) {
 export function standingStone(h = 300, seed = 1) {
   seed = Math.abs(Math.round(seed)) || 0;   // a negative or fractional seed would pick no colour (black)
   h = q(h, 20);
-  return ['dmenhir|' + [h, seed % 5].join('|'), shape((G) => {
-    const R = rng(seed * 83 + h), w = h * (0.26 + R() * 0.08), d = h * (0.14 + R() * 0.05), lean = (R() - 0.5) * 8, base = WC.stone[seed % 4];
-    const b = G.n; G.blob(0, 0, h / 2 - 12, w, d, h / 2 + 12, (nx, ny, nz) => (nz > 0.7 ? WC.lichen : wob(nx * 4 + seed, nz * 5) > 0.55 ? WC.moss : wob(ny * 6, nz * 7 + seed) > 0.6 ? 0xa8a68a : base), { e: 3, nu: 10, nv: 8, warp: (x, y, z) => [x * (1 - 0.18 * (z / h)) + wob(z * 0.02 + seed, 1) * 8, y * (1 - 0.1 * (z / h)), z + wob(x * 0.03, y * 0.03 + seed) * 10] });
-    G.place(b, { pitch: lean });
-    G.blob(0, 0, 3, w * 1.2, d * 1.4, 5, WC.moss, { nu: 10, nv: 3 });
-  })];
+  return ['dmenhir|' + [h, seed % 5].join('|'), shape((G) => VA.menhir(G, h, seed % 5))];
 }
 // ---- the altar stone: a flat slab on two squat stones, a little offering of a bowl and a candle stub on it
 export function altarStone() {

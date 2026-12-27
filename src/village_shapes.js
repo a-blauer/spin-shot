@@ -2,6 +2,8 @@
 // lanterns, the well, the windmill, the casino's toadstool and its tables, the noticeboard, rocks and hills.
 // Same rules as descent_shapes.js: UE frame (X the front, Y right, Z up, cm), each returns [key, build] for
 // world.Shape(), keys carry every number the shape depends on. Things stand on z = 0.
+import * as YA from './props_home.js';
+import * as VA from './props_vale.js';
 import * as THREE from 'three';
 import { shape, sstep, wob } from './propkit.js';
 const curveOf = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');   // the same curve G.tube lays a tube along
@@ -27,8 +29,8 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
     const R = rng(seed * 97 + h);
     // the stem bulges a little and leans; stone footing ring
     const prof = stemProfile(h, r);
-    G.lathe([[r * 1.18, 0], [r * 1.2, 26], [r * 1.12, 34]], VC.stoneD, 20);
-    G.lathe(prof, (k) => (k === 0 ? dark(stem, 0.85) : stem), 22);
+    VA.footing(G, Array.from({ length: 13 }, (_, i) => { const a = (i + 0.5) / 13 * Math.PI * 2; return [Math.cos(a) * r * 1.13, Math.sin(a) * r * 1.13]; }), 34, 4, seed, VA.RP.stone, 90);
+    VA.staves(G, prof, 26, stem, seed);
     // the door, on the front (+X): a round-topped plank door in a stone frame, with a brass knob and a step
     const dh = Math.min(240, h * 0.5), dw = 120, fx = r * 1.04;
     // everything on the front sits on the stem's own skin (it bulges as it rises), so the stem never shows through the door
@@ -56,7 +58,7 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
       G.place(b, { x: Math.cos(ar) * (rr + 1), y: Math.sin(ar) * (rr + 1), z, yaw: a });
       if (Math.abs(a) === 50) {
         const b2 = G.n; G.blob(10, 0, -wr - 14, 20, wr + 12, 12, VC.woodL, { e: 8 });
-        for (let i = 0; i < 6; i++) G.blob(16, (i - 2.5) * 12, -wr - 2, 9, 9, 9, [0xf08aa8, 0xf6d04a, 0xffffff, 0xa070d0][i % 4], { nu: 8, nv: 5 });
+        YA.sillFlowers(G, 14, 0, -wr - 3, wr * 2 + 14, wr * 0.31 + a, [0xf08aa8, 0xf6d04a, 0xffffff, 0xa070d0]);
         G.place(b2, { x: Math.cos(ar) * rr, y: Math.sin(ar) * rr, z, yaw: a });
       }
     }
@@ -67,16 +69,9 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
     // the cap: a deep dome, a curled lip, gills under it, and spots
     const CR = r * 2.15, CH = r * 1.35, z0 = h - 20;
     const capP = [[CR * 0.92, z0 - 22], [CR, z0 + 2], [CR * 0.97, z0 + CH * 0.22], [CR * 0.86, z0 + CH * 0.5], [CR * 0.64, z0 + CH * 0.78], [CR * 0.36, z0 + CH * 0.95], [0, z0 + CH]];
-    G.lathe(capP, cap, 30);
-    G.lathe([[r * 0.95, z0 + 6], [CR * 0.6, z0 - 4], [CR * 0.9, z0 - 20]], dark(cap, 0.5), 30);
-    for (let i = 0; i < 16; i++) {
-      const a = R() * Math.PI * 2, k = 0.2 + R() * 0.65, rr = CR * Math.sin(k * Math.PI / 2) * 0.98, zz = z0 + CH * Math.cos(k * Math.PI / 2) * 0.98 + 2, s = CR * (0.06 + R() * 0.06);
-      const b = G.n; G.blob(0, 0, 0, s, s * 0.85, s * 0.2, VC.spot, { nu: 10, nv: 5 });
-      G.place(b, { x: Math.cos(a) * rr, y: Math.sin(a) * rr, z: zz, yaw: (a * 180) / Math.PI, pitch: k * 80 });
-    }
-    // a stone chimney through the cap, with a cowl
-    const cx = -CR * 0.35, cy = CR * 0.25, cz = z0 + CH * 0.72;
-    G.lathe([[34, 0], [36, 10], [32, 150], [40, 156], [40, 172], [30, 176]], (k) => (k >= 2 ? VC.stoneD : VC.stone), 10, [cx, cy, cz - 30]);
+    VA.houseCap(G, CR, CH, z0, r, cap, VC.spot, seed % 7); void capP;
+    // a stone chimney through the cap
+    VA.chimney(G, -CR * 0.35, CR * 0.25, z0 + CH * 0.62, 150, 31, seed);
   })];
 }
 
@@ -84,8 +79,7 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
 export function thatchCottage(w, d, h, wall = VC.cream, seed = 1) {
   w = q(w); d = q(d); h = q(h);
   return ['vthatch|' + [w, d, h, hx(wall), seed % 5].join('|'), shape((G) => {
-    G.blob(0, 0, h / 2, w / 2, d / 2, h / 2 + 4, wall, { e: 10, nu: 24, nv: 10 });
-    G.blob(0, 0, 14, w / 2 + 10, d / 2 + 10, 16, VC.stoneD, { e: 10 });
+    VA.plaster(G, w, d, h + 4, wall, seed); VA.footing(G, [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], 36, 3, seed);
     // timbers: corner posts, a sill and a beam, and crossed braces on the long sides
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) G.blob(sx * (w / 2 - 2), sy * (d / 2 - 2), h / 2, 10, 10, h / 2, VC.woodD, { e: 8, nu: 6, nv: 4 });
     for (const sx of [-1, 1]) { G.blob(sx * (w / 2 + 2), 0, h - 10, 8, d / 2, 8, VC.woodD, { e: 8, nu: 6, nv: 4 }); G.blob(sx * (w / 2 + 2), 0, h * 0.5, 7, d / 2, 7, VC.woodD, { e: 8, nu: 6, nv: 4 }); }
@@ -96,16 +90,8 @@ export function thatchCottage(w, d, h, wall = VC.cream, seed = 1) {
     G.blob(fx + 4, 30, 100, 5, 5, 5, VC.brass);
     for (const sy of [-1, 1]) for (const yy of [sy * d * 0.3]) { G.blob(fx, yy, h * 0.55, 3, 42, 36, VC.glass, { e: 8, nu: 6, nv: 4 }); G.blob(fx + 2, yy, h * 0.55, 3, 46, 4, VC.woodD, { e: 8, nu: 6, nv: 3 }); G.blob(fx + 2, yy, h * 0.55, 3, 4, 40, VC.woodD, { e: 8, nu: 6, nv: 3 }); for (const e of [-1, 1]) G.blob(fx + 4, yy + e * 64, h * 0.55, 4, 20, 42, 0x4a7a8a, { e: 8, nu: 6, nv: 4 }); }
     // the thatch: a deep, soft roof with a ridge, its edge ragged and lifted at the eaves
-    const R = rng(seed * 31 + w), rw = w / 2 + 70, rd = d / 2 + 70, rh = h * 1.05;
-    G.surf((u, v) => {
-      const a = u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), sq = (t) => Math.sign(t) * Math.pow(Math.abs(t), 0.6);
-      const ex = rw * sq(ca), ey = rd * sq(sa), k = Math.pow(v, 1.4), rag = v < 0.08 ? wob(a * 9, seed) * 10 : 0;
-      return [ex * (1 - k * 0.9), ey * (1 - k * 0.98), h - 30 + rag + rh * Math.sin(k * Math.PI / 2) + wob(a * 5, v * 4) * 6 * (1 - v)];
-    }, 0, 1, 40, 0, 1, 10, (u, v) => (v < 0.1 ? dark(VC.thatch, 0.8) : mix(VC.thatch, 0xe0b868, wob(u * 20, v * 6) * 0.5 + 0.3)), true);
-    G.blob(0, 0, h - 30 + rh, w * 0.1, rd * 0.12, 18, dark(VC.thatch, 0.75), { e: 4 });
-    const cx = -w * 0.25, cy = -d * 0.2;
-    G.lathe([[34, 0], [34, rh + 120], [42, rh + 126], [42, rh + 140], [30, rh + 146]], VC.stone, 8, [cx, cy, h - 60]);
-    void R;
+    VA.cottageRoof(G, w, d, h - 30, h * 1.05, seed);
+    VA.chimney(G, -w * 0.25, -d * 0.2, h + 20, h * 0.9, 32, seed);
   })];
 }
 
@@ -113,14 +99,11 @@ export function thatchCottage(w, d, h, wall = VC.cream, seed = 1) {
 export function tree(h, leaf = VC.leaf, seed = 1, kind = 0) {
   h = q(h, 20);
   return ['vtree|' + [h, hx(leaf), seed % 9, kind].join('|'), shape((G) => {
+    if (kind === 1) { VA.fir(G, h, leaf, (seed % 9) * 1.9 + 2, mix(VC.woodD, 0x6a5040, 0.4)); G.lod = [[1700, 16], [3600, 44]]; return; }
     const R = rng(seed * 131 + h), tr = h * 0.055, bark = mix(VC.woodD, 0x6a5040, 0.4), lean = (R() - 0.5) * h * 0.08;
-    G.tube([[0, 0, -20], [lean * 0.3, 0, h * 0.3], [lean, 0, h * 0.62]], (t) => tr * (1.5 - 0.6 * t) * (t < 0.08 ? 1.3 : 1), (t, a) => (Math.sin(a * 5 + t * 9) > 0.6 ? dark(bark, 0.82) : bark), { S: 12 });
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + R(); G.tube([[0, 0, h * 0.08], [Math.cos(a) * tr * 2.2, Math.sin(a) * tr * 2.2, 10], [Math.cos(a) * tr * 3.4, Math.sin(a) * tr * 3.4, -10]], (t) => tr * 0.5 * (1 - t * 0.7), bark, { S: 6 }); }
-    for (const s of [-1, 1]) G.tube([[lean * 0.5, 0, h * 0.42], [lean + s * h * 0.12, s * h * 0.06, h * 0.6], [lean + s * h * 0.2, s * h * 0.1, h * 0.7]], (t) => tr * 0.55 * (1 - t * 0.6), bark, { S: 8 });
-    if (kind === 1) {   // a fir: tiers of drooping skirts
-      const tiers = 6; for (let i = 0; i < tiers; i++) { const t = i / tiers, rr = h * (0.36 - t * 0.27), z = h * (0.22 + t * 0.7); G.lathe([[rr * 0.1, z + h * 0.14], [rr * 0.6, z + h * 0.06], [rr, z - h * 0.02], [rr * 0.9, z - h * 0.05], [0, z - h * 0.02]], (k) => (k === 2 ? dark(leaf, 0.8) : mix(leaf, VC.leaf3, t * 0.5)), 14); }
-      return;
-    }
+    G.tube([[0, 0, -20], [lean * 0.3, 0, h * 0.3], [lean, 0, h * 0.62]], (t) => tr * (1.5 - 0.6 * t) * (t < 0.08 ? 1.3 : 1), bark, { S: 8, M: 10, caps: false, hew: { tw: 0.9, un: 0.14, k: seed } });
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + R(); G.tube([[0, 0, h * 0.08], [Math.cos(a) * tr * 2.2, Math.sin(a) * tr * 2.2, 10], [Math.cos(a) * tr * 3.4, Math.sin(a) * tr * 3.4, -10]], (t) => tr * 0.55 * (1 - t * 0.7), bark, { S: 5, M: 5, caps: false, hew: { tw: 0.6, un: 0.14, k: seed + i } }); }
+    for (const s of [-1, 1]) G.tube([[lean * 0.5, 0, h * 0.42], [lean + s * h * 0.12, s * h * 0.06, h * 0.6], [lean + s * h * 0.2, s * h * 0.1, h * 0.7]], (t) => tr * 0.6 * (1 - t * 0.6), bark, { S: 6, M: 6, caps: false, hew: { tw: 0.7, un: 0.14, k: seed + s } });
     const cols = [leaf, mix(leaf, VC.leaf2, 0.6), mix(leaf, VC.leaf3, 0.6)], cz = h * 0.74, crw = h * 0.42;
     for (let i = 0; i < 9; i++) {
       const a = R() * Math.PI * 2, rr = i === 0 ? 0 : crw * (0.35 + R() * 0.45), z = cz + (i === 0 ? h * 0.08 : (R() - 0.3) * h * 0.22), s = crw * (i === 0 ? 0.75 : 0.42 + R() * 0.2);
@@ -134,7 +117,7 @@ export function bush(r, leaf = VC.leaf2, dots = 0, seed = 1) {
   r = q(r);
   return ['vbush|' + [r, hx(leaf), hx(dots), seed % 6].join('|'), shape((G) => {
     const R = rng(seed * 17 + r);
-    const lumps = []; for (let i = 0; i < 5; i++) { const a = R() * 6.28, d = i ? r * 0.5 : 0, s = r * (i ? 0.62 : 0.8); lumps.push([Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s]); G.blob(Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s, s, s * 0.8, i % 2 ? leaf : dark(leaf, 0.88), { nu: 12, nv: 8 }); }
+    const lumps = []; for (let i = 0; i < 5; i++) { const a = R() * 6.28, d = i ? r * 0.5 : 0, s = r * (i ? 0.62 : 0.8); lumps.push([Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s]); G.blob(Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s, s, s * 0.8, i % 2 ? leaf : dark(leaf, 0.88), { nu: 12, nv: 8, leaf: true }); }
     // berries or blossom sit on the lumps' own skins (each on one lump's upper half, a little sunk in), never in the air
     if (dots) for (let i = 0; i < 14; i++) { const L = lumps[Math.floor(R() * lumps.length)], a = R() * 6.28, ph = R() * 1.1, ca = Math.cos(ph); G.blob(L[0] + Math.cos(a) * ca * L[3] * 0.96, L[1] + Math.sin(a) * ca * L[3] * 0.96, L[2] + Math.sin(ph) * L[3] * 0.8 * 0.96, r * 0.07, r * 0.07, r * 0.07, dots, { nu: 6, nv: 4 }); }
   })];
@@ -143,14 +126,12 @@ export function bush(r, leaf = VC.leaf2, dots = 0, seed = 1) {
 // ---- a flower on a curved stem: a cup of petals round a centre; big ones are as tall as a gnome
 export function flower(h, petal, centre = 0xf6c43a, seed = 1, n = 6) {
   h = q(h, 5);
-  return ['vflower|' + [h, hx(petal), hx(centre), seed % 5, n].join('|'), shape((G) => {
-    const bend = ((seed % 5) - 2) * h * 0.05, top = [bend, 0, h];
-    G.tube([[0, 0, 0], [bend * 0.3, 0, h * 0.5], top], h * 0.025 + 1.5, 0x5a8a34, { S: 6, caps: false });
-    for (const s of [-1, 1]) { const b = G.n; G.blob(h * 0.12, 0, 0, h * 0.13, h * 0.05, h * 0.015, 0x6a9a3a, { nu: 8, nv: 4 }); G.place(b, { x: bend * 0.2, z: h * (0.3 + 0.12 * s), yaw: s * 70 + 20, pitch: -25 }); }
-    const pr = h * 0.16;
-    for (let i = 0; i < n; i++) { const a = (i / n) * 360, b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.62, pr * 0.32, pr * 0.08, petal, { nu: 10, nv: 5 }); G.place(b, { x: top[0], y: top[1], z: top[2], yaw: a, pitch: -28 }); }
-    G.blob(top[0], top[1], top[2] + pr * 0.12, pr * 0.32, pr * 0.32, pr * 0.2, centre, { nu: 10, nv: 6 });
-  })];
+  return ['vflower|' + [h, hx(petal), hx(centre), seed % 5, n].join('|'), shape((G) => VA.bloom(G, 0, 0, h, (seed % 5) * 1.3, petal, centre, seed % 5, { n: n + 1, nod: 0.45 }))];
+}
+// four to six of them out of one tuft, h high
+export function posy(h, petal, centre = 0xf6c43a, seed = 1) {
+  h = q(h, 2);
+  return ['vposy|' + [h, hx(petal), hx(centre), seed % 6].join('|'), shape((G) => { VA.posy(G, h, petal, centre, seed % 6); G.lod = [[1300, 3], [2600, 7]]; })];
 }
 
 // ---- a picket fence: posts, two rails and pointed pickets; len along X
@@ -194,35 +175,10 @@ export function well() {
   })];
 }
 
-// ---- a windmill: a tapering stone tower, a wooden cap, four lattice sails, a door and two windows
-export function windmill(h = 1100) {
-  h = q(h);
-  return ['vmill|' + h, shape((G) => {
-    const rb = h * 0.2, rt = h * 0.13;
-    G.lathe([[rb * 1.05, 0], [rb, 30], [rt, h], [rt * 1.12, h + 8]], (k) => (k === 0 ? VC.stoneD : VC.cream), 20);
-    for (let i = 0; i < 6; i++) G.lathe([[rb - (rb - rt) * (i / 6) + 2, h * (i / 6) + 40], [rb - (rb - rt) * (i / 6) + 3, h * (i / 6) + 48]], VC.cream2, 20);
-    G.lathe([[rt * 1.2, h], [rt * 1.25, h + 30], [rt * 0.9, h + rt * 1.1], [0, h + rt * 1.4]], VC.wood, 16);
-    G.surf((u, v) => { const y = (u - 0.5) * 100, z = v * (180 + Math.sqrt(Math.max(0, 2500 - y * y))); return [rb + 4, y, z]; }, 0, 1, 6, 0, 1, 5, VC.woodD);
-    for (const z of [h * 0.45, h * 0.72]) { const r = rb - (rb - rt) * (z / h) + 3; G.blob(r, 0, z, 3, 34, 44, VC.glass, { e: 8, nu: 6, nv: 4 }); G.blob(r + 2, 0, z, 3, 38, 4, VC.woodD, { e: 8, nu: 4, nv: 3 }); }
-    // the sails, on a hub at the front of the cap
-    const hx0 = rt * 1.3, hz = h + rt * 0.45;
-    const b = G.n; G.lathe([[18, -30], [22, 10], [0, 28]], VC.woodD, 10);
-    G.place(b, { x: hx0, z: hz, pitch: 90 });
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.3, L = h * 0.62, ca = Math.cos(a), sa = Math.sin(a);
-      G.tube([[hx0 + 20, 0, hz], [hx0 + 20, ca * L, hz + sa * L]], 6, VC.woodD, { S: 6 });
-      for (let k = 0; k < 7; k++) { const t = 0.25 + k * 0.11, py = ca * L * t, pz = hz + sa * L * t, ny = -sa * 90, nz = ca * 90; G.tube([[hx0 + 22, py, pz], [hx0 + 22, py + ny, pz + nz]], 2.5, VC.wood, { S: 4 }); }
-      G.surf((u, v) => { const t = 0.25 + u * 0.72; return [hx0 + 24, ca * L * t - sa * 90 * v, hz + sa * L * t + ca * 90 * v]; }, 0, 1, 4, 0, 1, 1, i % 2 ? 0xf0e8d8 : 0xe8d4b0);
-    }
-  })];
-}
-
 // ---- a rock: a lumpy, mossy boulder
 export function rock(r, seed = 1, mossy = true) {
   r = q(r);
-  return ['vrock|' + [r, seed % 8, mossy ? 1 : 0].join('|'), shape((G) => {
-    G.blob(0, 0, r * 0.35, r, r * 0.8, r * 0.6, (x, y, z) => (mossy && z > 0.55 ? VC.moss : mix(VC.stone, VC.stoneD, 0.3 + 0.3 * wob(x * 5 + seed, y * 5))), { e: 2.6, nu: 18, nv: 10, warp: (x, y, z, nx, ny, nz) => { const k = 1 + 0.16 * wob(nx * 3 + seed, ny * 3 + nz * 2); return [x * k, y * k, Math.max(-r * 0.35, z * k)]; } });
-  })];
+  return ['vrock|' + [r, seed % 8, mossy ? 1 : 0].join('|'), shape((G) => { VA.rockInto(G, r, seed % 8, mossy); G.lod = [[2600, 6]]; })];
 }
 
 // ---- a hill on the skyline: a long soft swell of grass with a few dark bands of hedge
@@ -234,8 +190,8 @@ export function hill(rx, ry, h, col = 0x6e9a44) {
 }
 
 // ---- a cabbage, a pumpkin
-export function cabbage(r = 26) { r = q(r, 2); return ['vcab|' + r, shape((G) => { G.blob(0, 0, r * 0.7, r, r, r * 0.8, 0x8ac060, { nu: 12, nv: 8 }); for (let i = 0; i < 6; i++) { const b = G.n; G.blob(r * 0.6, 0, 0, r * 0.6, r * 0.5, r * 0.08, 0x6aa048, { nu: 8, nv: 4 }); G.place(b, { z: r * 0.5, yaw: i * 60, pitch: -40 }); } })]; }
-export function pumpkin(r = 40) { r = q(r, 2); return ['vpump|' + r, shape((G) => { G.blob(0, 0, r * 0.75, r, r, r * 0.75, (x, y) => (Math.cos(Math.atan2(y, x) * 8) > 0.7 ? 0xd06a1a : 0xe8862a), { nu: 24, nv: 10, warp: (x, y, z, nx, ny) => { const k = 1 - 0.06 * Math.max(0, Math.cos(Math.atan2(ny, nx) * 8)); return [x * k, y * k, z]; } }); G.tube([[0, 0, r * 1.4], [4, 2, r * 1.65], [10, 0, r * 1.7]], 3, 0x5a6a2a, { S: 5 }); })]; }
+export function cabbage(r = 26) { r = q(r, 2); return ['vcab|' + r, shape((G) => YA.cabbage(G, r, 1))]; }
+export function pumpkin(r = 40) { r = q(r, 2); return ['vpump|' + r, shape((G) => YA.pumpkin(G, r, r * 0.37))]; }
 
 // ---- a wooden noticeboard under its own little roof, papers pinned all over it (for the challenge board)
 export function noticeBoard(w = 300) {
@@ -364,15 +320,7 @@ export function grassTuft(h = 40, seed = 1) {
 }
 // ---- a little ring of toadstools, three to five, for the foot of a tree or a wall
 export function toadstoolCluster(s = 1, cap = 0xc8392e, seed = 1) {
-  return ['vtcl|' + [Math.round(s * 10), hx(cap), seed % 6].join('|'), shape((G) => {
-    const R = rng(seed * 71 + 3), n = 3 + (seed % 3);
-    for (let i = 0; i < n; i++) {
-      const a = R() * 6.28, d = i ? 10 + R() * 16 : 0, h = (12 + R() * 16) * s * (i ? 0.8 : 1.2), w = h * (0.8 + R() * 0.4), x = Math.cos(a) * d * s, y = Math.sin(a) * d * s;
-      G.lathe([[w * 0.16, 0], [w * 0.14, h * 0.5], [w * 0.12, h]], VC.cream, 8, [x, y, 0]);
-      G.lathe([[w * 0.5, h - 2], [w * 0.52, h + 1], [w * 0.42, h + w * 0.22], [w * 0.2, h + w * 0.36], [0, h + w * 0.4]], cap, 12, [x, y, 0]);
-      for (let k = 0; k < 4; k++) { const b = R() * 6.28, r = w * 0.3; G.blob(x + Math.cos(b) * r, y + Math.sin(b) * r, h + w * 0.24, w * 0.06, w * 0.06, w * 0.03, VC.spot, { nu: 6, nv: 3 }); }
-    }
-  })];
+  return ['vtcl|' + [Math.round(s * 10), hx(cap), seed % 6].join('|'), shape((G) => { VA.toads(G, s, cap, seed % 6); G.lod = [[1500, 3], [3200, 8]]; })];
 }
 // ---- a fern: fronds springing from a crown, arching out and down, each with its leaflets either side of the rib
 export function fern(h = 70, seed = 1) {

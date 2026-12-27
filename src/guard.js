@@ -46,7 +46,7 @@ export class Guard {
   enter(ch, A) {
     this.ch = ch; this.grid.clear(); this.L.length = 0; this.want.length = 0; this.off.clear(); this.has = false; this.extra.length = 0; this.dyn.length = 0; this.dynR = null; const W = this.g.world, M = W && W.chunkMeshes; if (!M || !A || !A.c) return;
     const x0 = A.c[0] - A.hx - 200, x1 = A.c[0] + A.hx + 200, z0 = A.c[1] - A.hy - 200, z1 = A.c[1] + A.hy + 200, big = new Set();
-    for (const m of M) { if (m.userData.chunk !== ch || !m.isInstancedMesh || m.userData.glows) continue; const geo = m.geometry; if (softShape(geo)) continue; if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox, E = m.instanceMatrix.array, tri = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+    for (const m of M) { if (m.userData.chunk === ch && m.geometry.userData.shape && m.geometry.userData.shape.startsWith('figure|')) { _b.copy(m.geometry.boundingBox).applyMatrix4(m.matrix); this.put(m.geometry, m.matrix.clone(), _b, null, x0, x1, z0, z1); continue; } if (m.userData.chunk !== ch || !m.isInstancedMesh || m.userData.glows) continue; const geo = m.geometry; if (softShape(geo)) continue; if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox, E = m.instanceMatrix.array, tri = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       for (let i = 0; i < m.count; i++) { _m.fromArray(E, i * 16); _b.copy(bb).applyMatrix4(_m); if (_b.max.x < x0 || _b.min.x > x1 || _b.max.z < z0 || _b.min.z > z1 || _b.max.y - _b.min.y < 34) continue; this.put(geo, _m.clone(), _b, null, x0, x1, z0, z1); if (tri > 9000) big.add(geo); } }
     for (const q of big) this.want.push(q); this.start = 1;
   }

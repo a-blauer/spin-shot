@@ -82,7 +82,7 @@ export function buildWood(M, O) {
   // ---- the eaves of the wood: the arch, the rangers' camp you set out from, and far behind you the castle
   S(rootArch(1500, 760, 95, 1), 110, -10780, 4, 1); round(-690, -10800, 90, 500); round(900, -10760, 90, 500);
   { for (const [x, y, a, c] of [[-1500, -11350, 40, 0], [1560, -11400, 140, 1]]) { S(C.pavilion(210, c ? C.CC.teal : C.CC.cloth, C.CC.cream, 1 + c), x, y, a); round(x, y, 200, 260); } S(campfire(1), -820, -11180, 0); round(-820, -11180, 50, 60); K.lit(-820, -11180, 90, { r: 1, g: 0.6, b: 0.25 }, 700); S(logSeat(220, 1), -1020, -11080, 60); S(logSeat(220, 2), -640, -11040, -40); S(crate(), 1060, -11200, 20); S(crate(), 1150, -11150, 50, 0.8); S(sack(), 1010, -11100, 0); S(C.pennant(420, 200, C.CC.teal, 2), 520, -11620, 0); }
-  put(C.keepFar(), -900, -23100, 250, 170, 2.1);
+  put(C.keepFar(), -900, -23100, 250, 170, 2.1); put(C.keepRock(), -900, -23100, 250, 170, 2.1);
   scatter(70, [-4300, -15350, 4300, -13500], 340, (x, y) => Math.abs(x) > 330 - (y + 13500) * 0.2, (x, y) => S(farTree(1500, (x > 0) | 0, [0x5c7a34, 0x7a8c3c][(y | 0) & 1], 5), x, y, rr(0, 360), rr(0.55, 1), -30));
   // and on ahead, under the willow's arm, the way goes down to where the wood stands in water (the next of them)
   K.water(new Line([[-6000, 14600], [-2500, 14300], [0, 14450], [2600, 14250], [6000, 14600]], 3), 950, 96, [0x3f6e60, 0x5a8c78, 0x86ac8c]); for (const [x, y, k, s] of [[-760, 13000, 3, 0.9], [820, 13350, 1, 0.95], [-1500, 13900, 0, 1], [360, 14400, 4, 0.9], [-480, 14800, 2, 1], [1750, 14200, 3, 1.05], [-2500, 14600, 1, 1], [2700, 14700, 4, 1]]) { S(TRl[k], x, y, rr(0, 360), s, -40); put(CRl[k], x, y, h(x, y) + TH[k] * s * 0.98, rr(0, 360), s, null); }

@@ -3,6 +3,8 @@
 // great doors and the Deep Gate, the hearths and the forges, the long tables, the barracks, the stores, the cistern's
 // columns and its spout, the mint and its vault. Same rules as dest_props.js: UE frame (X the front, Y right, Z up),
 // [key, build] pairs, keys carry every number the shape depends on, things stand on z = 0, every piece whole.
+import * as YA from './props_home.js';
+import { fire } from './props_vale.js';
 import { shapeB as shape, shapeF } from './propkit.js';
 import { dark, mix } from './village_shapes.js';
 import { q, rng } from './dest_props.js';
@@ -94,26 +96,10 @@ export function pilaster(h = 2160, w = 240, d = 70, seed = 1) {
 // bronze bowl on a stone pedestal (124). Their coals and flames glow (a pair: draw main, then glow).
 export const BRZ = [{ h: 170, r: 50 }, { h: 124, r: 84 }];
 export function brazier(kind = 0) {
-  const B = BRZ[kind];
+  const { h, r } = BRZ[kind];
   return pair('hdbrazier|' + kind, (G, P) => {
-    const { h, r } = B;
-    if (G) {
-      if (kind === 0) {
-        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5; G.tube([[Math.cos(a) * 44, Math.sin(a) * 44, 0], [Math.cos(a) * 30, Math.sin(a) * 30, 60], [Math.cos(a) * 16, Math.sin(a) * 16, 120], [Math.cos(a) * 20, Math.sin(a) * 20, h - 26]], 4, HD.iron, { S: 5, M: 8 });
-          G.blob(Math.cos(a) * 46, Math.sin(a) * 46, 4, 9, 9, 5, HD.ironD, { nu: 6, nv: 4 }); }
-        G.lathe([[22, h - 34], [26, h - 30], [26, h - 24], [22, h - 20], [22, h - 34]], HD.iron, 10, [0, 0, 0], [1, 1], true);
-        G.lathe([[17, 96], [21, 100], [21, 106], [17, 110], [17, 96]], HD.iron, 10, [0, 0, 0], [1, 1], true);
-        G.lathe([[0, h - 30], [22, h - 30], [r - 6, h - 6], [r, h + 6], [r - 4, h + 8], [r - 10, h - 2], [0, h - 8]], (k) => (k === 3 ? HD.brassD : HD.ironL), 14);
-      } else {
-        prism(G, cham(56, 14), 0, 18, HD.stoneD); prism(G, cham(42, 10), 18, h - 34, (i) => pick(HD.stone, i)); prism(G, cham(52, 12), h - 34, h - 22, HD.stoneL);
-        G.lathe([[0, h - 22], [40, h - 22], [r - 8, h + 6], [r, h + 22], [r - 6, h + 26], [r - 14, h + 12], [0, h + 4]], (k) => (k === 3 ? HD.brassL : HD.brass), 16);
-      }
-      G.blob(0, 0, kind ? h + 10 : h - 2, r * 0.78, r * 0.78, 9, HD.coal, { nu: 10, nv: 4 });
-    }
-    if (P) { const z = kind ? h + 14 : h + 2;
-      P.blob(0, 0, z, r * 0.7, r * 0.7, 6, HD.ember, { nu: 10, nv: 4, warp: (x, y, zz) => [x, y, zz + Math.sin(x * 0.2) * Math.cos(y * 0.2) * 3] });
-      for (const [dx, dy, fh, fr] of [[0, 0, 70, 22], [r * 0.34, r * 0.2, 46, 15], [-r * 0.3, r * 0.26, 52, 16], [r * 0.05, -r * 0.36, 40, 14]]) P.blob(dx, dy, z + fh * 0.5, fr, fr, fh * 0.55, dx || dy ? HD.fire : HD.flame, { nu: 8, nv: 6, warp: (x, y, zz, nx, ny, nz) => { const t = Math.max(0, Math.min(1, zz / (fh * 0.55) * 0.5 + 0.5)); return [x * (1.15 - t * 0.9), y * (1.15 - t * 0.9), zz]; } });
-    }
+    if (G) YA.brazier(G, kind, h, r);
+    if (P) fire(P, [0, 0, (kind ? h + 14 : h + 2) - 6], r * 0.74, 84, 3 + kind, 9);
   });
 }
 // ---- a torch in an iron bracket on a wall (its back on x = 0, the torch leaning out +X); its flame glows
@@ -122,7 +108,7 @@ export function sconce() {
     if (G) { G.box(3, 0, 0, 3, 16, 34, HD.iron); for (const z of [-26, 26]) G.blob(6, 0, z, 3, 5, 5, HD.ironL, { nu: 6, nv: 4 });
       G.tube([[4, 0, -10], [30, 0, -2], [44, 0, 14]], 3, HD.iron, { S: 5 }); G.lathe([[0, 0], [10, 0], [12, 16], [0, 16]], HD.iron, 8, [44, 0, 12]);
       G.tube([[44, 0, -16], [48, 0, 18], [54, 0, 46]], 5, HD.oakD, { S: 6 }); G.lathe([[0, 0], [8, 0], [9, 14], [5, 20], [0, 20]], HD.straw, 8, [54, 0, 42]); }
-    if (P) { P.blob(55, 0, 72, 10, 10, 18, HD.fire, { nu: 8, nv: 6, warp: (x, y, z) => { const t = z / 18 * 0.5 + 0.5; return [x * (1.2 - t * 0.9), y * (1.2 - t * 0.9), z]; } }); P.blob(55, 0, 66, 6, 6, 10, HD.flame, { nu: 6, nv: 5 }); }
+    if (P) fire(P, [55, 0, 56], 11, 42, 5, 5);
   });
 }
 
@@ -450,17 +436,7 @@ export function dummy(seed = 1) {
 // nothing (fill 0). Front +X.
 export function chest(open = 0, fill = 0, seed = 1) {
   seed = N(seed);
-  return ['hdchest|' + [open, fill, seed % 3].join('|'), shape((G) => {
-    const c = pick(HD.oak, seed), hx = 32, hy = 50, h = 52;
-    G.box(0, 0, 3, hx + 2, hy + 2, 3, HD.oakD);
-    G.box(0, 0, 4 + (h - 4) / 2, hx, hy, (h - 4) / 2 - 0.3, (nx, ny, nz) => (nz > 0 ? HD.oakD : c));
-    for (const y of [-hy + 12, 0, hy - 12]) G.box(0, y, h / 2 + 2, hx + 1.5, 4, h / 2 - 1, HD.iron);
-    G.box(hx + 1.5, 0, h - 14, 1.5, 8, 10, HD.ironL);
-    if (fill) G.blob(0, 0, h - 10, hx - 4, hy - 4, 8, HD.gold, { e: 4, nu: 10, nv: 4, warp: (x, y, z) => [x, y, z + Math.sin(x * 0.3 + y * 0.2) * 2] });
-    else G.box(0, 0, h - 6, hx - 3, hy - 3, 0.6, HD.oakD);
-    const m = G.n; G.box(hx, 0, 0, hx + 1, hy + 1, 5, c); G.blob(hx, 0, 4, hx, hy, 10, c, { e: 6, nu: 10, nv: 4, warp: (x, y, z) => [x, y, Math.max(0, z)] }); for (const y of [-hy + 12, 0, hy - 12]) G.box(hx, y, 6, hx + 2, 4, 6, HD.iron);
-    if (open) G.place(m, { pitch: -110 }); G.map(m, ([x, y, z]) => [x - hx, y, z + h + 5]);
-  })];
+  return ['hdchest|' + [open, fill, seed % 3].join('|'), shape((G) => YA.chest(G, open, fill, seed % 3))];
 }
 // ---- shelves against a wall (back on x = 0, 60 deep) L long, h high: oak uprights and boards; kind 0 the stores'
 // jars and crocks, 1 the vault's strongboxes, 2 the vault's looted (bare, one board down at an end)

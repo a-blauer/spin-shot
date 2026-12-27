@@ -15,7 +15,7 @@ export class Geo {
   get n() { return this.pos.length / 3; }
   v(x, y, z, c) { C.setHex(c, THREE.NoColorSpace); this.pos.push(x, y, z); this.col.push(C.r, C.g, C.b); return this.n - 1; }
   // (NOTES 364) what each corner is, for the world shader: 1 a mass of leaves (blob marks them); water is marked in world.js
-  out() { const o = { pos: this.pos, col: this.col, idx: this.idx }; if (this.kind) { const k = this.kind; while (k.length < this.n) k.push(0); for (let i = 0; i < k.length; i++) if (!k[i]) k[i] = 0; o.kind = k; } return o; }
+  out() { const o = { pos: this.pos, col: this.col, idx: this.idx }; if (this.lod) o.lod = this.lod; if (this.kind) { const k = this.kind; while (k.length < this.n) k.push(0); for (let i = 0; i < k.length; i++) if (!k[i]) k[i] = 0; o.kind = k; } return o; }
   // move everything added since `from` with f([x, y, z]) -> [x, y, z]
   map(from, f) { for (let i = from * 3; i < this.pos.length; i += 3) { const [x, y, z] = f([this.pos[i], this.pos[i + 1], this.pos[i + 2]]); this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z; } return this; }
   // turn (degrees about Z, then tip about Y, then roll about X) and move what was added since `from`

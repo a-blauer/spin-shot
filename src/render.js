@@ -104,9 +104,9 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0 } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0, wall = 0 } = {}) {
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: 1 } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: bark.toFixed(2) } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: Number(rock).toFixed(2) } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: bark.toFixed(2) } : {}, wall ? { LX_WALL: wall } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uMist: G.mist,
@@ -125,8 +125,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #ifdef LX_CARVE
         attribute vec4 aTex; varying vec4 vT;
       #endif
-      #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD)
+      #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD) || defined(LX_WALL)
         attribute float aKind; varying float vKind;
+      #endif
+      #ifdef LX_WALL
+        varying vec3 vQP; varying vec3 vQN;
       #endif
       #if defined(LX_LEAF) || defined(LX_GRASS)
         uniform vec4 uSurf;
@@ -166,8 +169,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           n = im * (n / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])));
         #endif
         vec4 w = modelMatrix * p;
-        #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD)
+        #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD) || defined(LX_WALL)
           vKind = aKind;
+        #endif
+        #ifdef LX_WALL
+          vQP = position; vQN = normal;
         #endif
         #ifdef LX_LEAF   // crowns breathe in the wind, a hand's width, each its own time
           if (aKind > 0.5 && aKind < 1.5) { float ph = dot(w.xyz, vec3(0.011, 0.007, 0.013)); w.xyz += vec3(sin(uSurf.w * 1.1 + ph), sin(uSurf.w * 1.7 + ph * 1.6) * 0.5, cos(uSurf.w * 0.9 + ph * 1.3)) * min(6.0, max(0.0, w.y) * 0.012); }
@@ -208,7 +214,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #endif
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform vec4 uMist; uniform vec4 uSweep;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vGr;
-      #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD)
+      #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD) || defined(LX_WALL)
         varying float vKind;
       #endif
       ${SHOULDER}
@@ -259,6 +265,29 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         return vec2(sqrt(d1), id); }
       #endif
       ${GRADE_GLSL}
+      #if (defined(LX_WALL) || defined(LX_ROCK) || defined(LX_BARK)) && !defined(LX_SURF) && !defined(LX_CLOTH) && !defined(LX_HIDE) && !defined(LX_CARVE)
+      uniform highp sampler3D uRnd;
+      float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
+      #endif
+      #ifdef LX_WALL   // (NOTES 522) squared stone laid in courses of uneven height. q: along the wall and up it (round a tower: nb stones to a turn, so that the last meets the first); one: this is a stone by itself
+      varying vec3 vQP; varying vec3 vQN; vec3 wallB = vec3(0.0);
+      float wh(float a, float b) { return fract(sin(a * 127.1 + b * 311.7) * 43758.5453); }
+      vec3 wallFace(vec3 col, vec2 q, vec3 n, vec3 t, float dist, float w, float nb, float one) {
+        vec3 fw = fwidth(vQP); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(8.0, 26.0, px); if (vis <= 0.0) return col;
+        float near = 1.0 - smoothstep(500.0, 1700.0, dist), id, e = 99.0, dn = 99.0; vec2 c = q;
+        if (one > 0.5) id = wh(floor(vQP.x * 0.013 + vQP.z * 0.017 + 0.5), floor(vQP.y * 0.021)); else {
+          float y = q.y / 94.0, i = floor(y), f = y - i, h = 0.42 + 0.16 * wh(i, 3.0), sb = step(h, f), bi = i * 2.0 + sb, th = (sb > 0.5 ? 1.0 - h : h) * 94.0, fi = sb > 0.5 ? (f - h) / (1.0 - h) : f / h;
+          float x = q.x / w + 0.5 * mod(bi, 2.0) + 0.14 * wh(bi, 9.0), k = floor(x), j0 = 0.30 * (wh(mod(k, nb), bi) - 0.5), j1 = 0.30 * (wh(mod(k + 1.0, nb), bi) - 0.5); if (x - k < j0) { k -= 1.0; j1 = j0 + 0.0; j0 = 0.30 * (wh(mod(k, nb), bi) - 0.5); j1 = 0.30 * (wh(mod(k + 1.0, nb), bi) - 0.5); } else if (x - k - 1.0 > j1) { k += 1.0; j0 = j1; j1 = 0.30 * (wh(mod(k + 1.0, nb), bi) - 0.5); }
+          float a = (x - k - j0) * w, b = (k + 1.0 + j1 - x) * w, up = fi * th; dn = (1.0 - fi) * th; e = min(min(a, b), min(up, dn)); id = wh(mod(k, nb) + 0.37, bi * 1.3 + 0.7); c = vec2(k, bi);
+          float cn = max(0.0, 9.0 - min(a, b)) + max(0.0, 9.0 - min(up, dn)); if (wh(id * 31.0, step(a, b) + 2.0 * step(up, dn)) > 0.62) e -= max(0.0, cn - 9.0) * 0.9; }   // a corner knocked off here and there
+        vec3 r = vec3(fract(id * 17.3), fract(id * 41.7), fract(id * 73.9)) - 0.5; r -= n * dot(r, n); wallB = r * 0.42 * vis; float lam = dot(normalize(n + r * 0.9), sunDir) - dot(n, sunDir);
+        col *= 1.0 + (lam * 0.60 + (fract(id * 5.1) - 0.5) * 0.17) * vis; if (fract(id * 9.7) > 0.86) col = mix(col, col * vec3(0.88, 0.90, 0.94), vis);
+        float nz = svn(vQP * 0.075); e += (nz - 0.5) * 3.2 * near; float aa = px * 0.8 + 0.3;
+        col = mix(col, col * 1.20 + 0.012, (1.0 - smoothstep(4.6, 5.6 + aa, e)) * vis * (dn < 9.0 ? 0.9 : 0.42));   // its edge catches the light, the upper one most
+        col *= 1.0 - 0.46 * vis * (1.0 - smoothstep(1.7, 2.3 + aa, e));   // the joint
+        if (near > 0.0) { float p1 = svn(vQP * 0.21 + id * 9.0), p2 = svn(vec3(vQP.x * 0.05, vQP.y * 0.017, vQP.z * 0.05) + id * 5.0), cr = abs(fract(dot(q, vec2(cos(id * 9.0), sin(id * 9.0))) * 0.0072 + id * 3.0 + (svn(vec3(q * 0.045, id * 7.0)) - 0.5) * 0.35) - 0.5) / 0.0072; col *= 1.0 + (smoothstep(0.69, 0.74, p1) * -0.09 + smoothstep(0.60, 0.68, p2) * -0.06 + smoothstep(0.34, 0.28, p2) * 0.05 - 0.30 * step(0.84, fract(id * 23.9)) * (1.0 - smoothstep(0.9, 1.7 + px, cr))) * near * vis; }   // pits, the marks of weather, a crack through one in six
+        return col; }
+      #endif
       #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK)   // (NOTES 521) rock: broken along its joints into blocks, each a plane and a shade of its own; dark where two part, light along the edge that looks up, and close to chips struck off it
       // the nearest scattered point: how far off it is, its number, how much farther the next one is
       vec3 rcell(vec3 x) { vec3 p = floor(x), f = x - p; ivec3 c = ivec3(p) - ivec3(lessThan(f, vec3(0.5))); vec3 g = x - vec3(c); float d1 = 9.0, d2 = 9.0, id = 0.0;
@@ -285,6 +314,10 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #endif
       #ifdef LX_PAINT
       uniform sampler2D uPaint; uniform vec4 uPaintB; uniform vec3 uRock; uniform vec3 uRock2;
+      // the nearest scattered point on the flat: how far to it (xy), its number, how much farther the next one is
+      vec4 dab(vec2 x, int l) { vec2 p = floor(x), f = x - p; ivec2 c = ivec2(p) - ivec2(lessThan(f, vec2(0.5))); vec2 g = x - vec2(c); float d1 = 9.0, d2 = 9.0; vec3 b = vec3(0.0);
+        for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec4 h = texelFetch(uRnd, ivec3((c + o) & 63, l), 0); vec2 r = vec2(o) + h.gb * 0.7 + 0.15 - g; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; b = vec3(r, fract(h.r + h.g * 7.13)); } else if (d < d2) d2 = d; }
+        return vec4(b, sqrt(d2) - sqrt(d1)); }
       #endif
       #ifdef LX_STONES
       uniform sampler2D uJoint;
@@ -301,6 +334,15 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         vec3 col = uColor * vCol;
         #ifdef LX_PAINT   // (NOTES 446) the ground: its picture from above; where it is steep, beds of rock
           col = texture2D(uPaint, (vW.xz - uPaintB.xy) / uPaintB.zw).rgb;
+          { float px = max(length(fwidth(vW.xz)) * 0.7, 0.3), near = 1.0 - smoothstep(5.0, 13.0, px);   // (NOTES 522) what is not laid: put on in dabs, one colour to a dab, so where grass meets earth there is an edge to be seen and not a smear
+            #ifdef LX_STONES
+              { vec2 J = texture2D(uJoint, (vW.xz - uPaintB.xy) / uPaintB.zw).rg; if (J.r < 0.996 || J.g > 0.002) near = 0.0; }
+            #endif
+            if (near > 0.0) { vec4 b = dab(vW.xz * 0.043, 9), k = dab(vW.xz * 0.094 + 11.3, 14); vec2 q = k.z > 0.62 ? vW.xz + k.xy / 0.094 : vW.xz + b.xy / 0.043, uv = (q - uPaintB.xy) / uPaintB.zw; float id = k.z > 0.62 ? k.z : b.z;
+              #ifdef LX_STONES
+                { vec2 J = texture2D(uJoint, uv).rg; if (J.r < 0.996 || J.g > 0.002) near = 0.0; }
+              #endif
+              vec3 dc = texture2D(uPaint, uv).rgb * (1.0 + (fract(id * 57.3) - 0.5) * 0.07); col = mix(col, dc, near); } }
           #ifdef LX_STONES   // (NOTES 521) laid stones: red how far it is to the edge of this one, green its number. Their colour right up to the edge, a joint between them, an edge that catches the light
             { vec2 uv = (vW.xz - uPaintB.xy) / uPaintB.zw; vec2 J = texture2D(uJoint, uv).rg;
               if (J.r < 0.996 || J.g > 0.002) { vec2 sz = vec2(textureSize(uJoint, 0)), t = 1.0 / sz; float px = max(length(fwidth(vW.xz)) * 0.7, 0.4), near = 1.0 - smoothstep(7.0, 16.0, px), d = J.r; vec2 g = vec2(0.0), uu = uv; vec3 sc = col;
@@ -333,14 +375,27 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               { vec2 g2 = vW.xz * 0.0125; vec4 h = texelFetch(uRnd, ivec3(ivec2(floor(g2)) & 63, 40), 0); vec2 f2 = fract(g2) - 0.5 - (h.gb - 0.5) * 0.6; float tw = sin(dot(vv, vec3(61.0, 37.0, 83.0) * (0.6 + h.r)) + h.a * 40.0); chn += (1.0 - near) * gd * smoothstep(0.93, 0.99, tw) * smoothstep(0.34, 0.10, length(f2)) * 1.1 * step(0.35, h.r); }
               col = mix(col, mix(fr, cc, hit ? near : 0.0), on); if (!hit) col = mix(col, cc, on * near); chn *= on; } }
         #endif
+        #ifdef LX_WALL   // what is stone-coloured in it, and stands up
+          { float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)); vec3 wn = normalize(vN); if (!gl_FrontFacing) wn = -wn;
+            if (mx - mn < 0.36 * mx && mx > 0.27 && col.r >= col.b && col.g > col.b * 0.98 && abs(wn.y) < 0.55) { vec2 h = normalize(vec2(-vQN.z, vQN.x) + 1e-5); vec3 tn = normalize(vec3(-wn.z, 0.0, wn.x)); float R = length(vQP.xz);
+              #if LX_WALL > 2   // seen from afar and always from the south: joints by x alone
+                col = wallFace(col, vec2(vQP.x, vQP.y), wn, tn, distance(vW, cameraPosition), 92.0, 4096.0, 0.0);
+              #elif LX_WALL > 1
+                float nb = max(6.0, 2.0 * floor(R / 29.3 + 0.5)); col = wallFace(col, vec2(atan(vQP.z, vQP.x) * 0.159155 * nb * 92.0, vQP.y), wn, tn, distance(vW, cameraPosition), 92.0, nb, step(2.1, vKind) * step(vKind, 2.3));
+              #else
+                col = wallFace(col, vec2(dot(vQP.xz, h), vQP.y), wn, tn, distance(vW, cameraPosition), 92.0, 4096.0, step(2.1, vKind) * step(vKind, 2.3));
+              #endif
+            } }
+        #endif
         #ifdef LX_ROCK
-          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW, rn, distance(vW, cameraPosition), 1.0); }
+          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW * LX_ROCK, rn, distance(vW, cameraPosition) * LX_ROCK, 1.0); }
         #endif
         #ifdef LX_BARK   // (NOTES 521) a great trunk: plates of bark that stand on end with dark between them, and moss that ends where it ends, in tufts. The corners only say roughly where it grows
           bool bky = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.56 * max(col.r, max(col.g, col.b)) || (col.g > col.r && col.b < col.r * 1.1);
           #ifdef LX_LEAF
           bky = bky && vKind < 0.5;
           #endif
+          bky = bky && max(col.r, max(col.g, col.b)) < 0.71;   // (NOTES 522) a thorn's tip and what grows on it are not bark
           if (bky) { vec3 fw = fwidth(vW); float px = max(fw.x, max(fw.y, fw.z)), vis = (1.0 - smoothstep(7.0, 26.0, px * LX_BARK)) * 0.85, lum = dot(col, vec3(0.36, 0.46, 0.18));
             vec3 bn = normalize(vN); if (!gl_FrontFacing) bn = -bn; float g0 = (col.g - col.r) / max(lum, 0.02);
             float ms = smoothstep(0.42, 0.42 + 0.10 + px * 0.012, clamp(g0 * 1.7 + 0.40, 0.0, 1.0) + (svn(vW * 0.021) - 0.5) * 0.62 + (svn(vW * 0.0075 + 4.0) - 0.5) * 0.40); ms = mix(smoothstep(-0.10, 0.20, g0), ms, vis);
@@ -513,6 +568,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #endif
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
+        #ifdef LX_WALL
+          nBend += wallB;
+        #endif
         #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK)
           nBend += rockB;
         #endif
@@ -561,6 +619,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           if (uGlow <= 0.0) c = keepShape(c);
         #endif
         c += col * uGlow + blightGlow + litTint.rgb * gloss * band;
+        if (uGlow > 0.0) { float mg = max(c.r, max(c.g, c.b)); if (mg > 1.0) c = mix(c / mg, vec3(1.0), min(0.4, (mg - 1.0) * 0.28)); }   // (NOTES 522) what is alight goes to white by its own colour: a flame ran to yellow and green, one channel after the other
         float f = fogAmount(vW) * clamp(1.0 - uGlow * 0.2, 0.0, 1.0);
         vec3 fc = fogColor;
         if (uLx.w > 0.0) {   // mist lies low and thickens with distance; looking toward the sun the air takes its warmth

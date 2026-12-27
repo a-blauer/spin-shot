@@ -2,6 +2,7 @@
 // stalls and its hall, the town hall and its clock, the bandstand, the gas lamps, the gasworks' holder, the church.
 // Same rules as dest_props.js: UE frame (X the front, Y right, Z up, cm), [key, build] pairs, keys carry every number
 // the shape depends on, things stand on z = 0, every piece whole: nothing hangs in the air or stops short of its hold.
+import { headstone as headInto } from './props_vale.js';
 import { shapeB as shape, wob } from './propkit.js';
 import { dark, mix } from './village_shapes.js';
 import { q, rng } from './dest_props.js';
@@ -329,13 +330,7 @@ export function church() {
 // ---- a headstone in the churchyard, leaning a little: a slab with a rounded head, or a cross, on its foot
 export function headstone(seed = 1) {
   seed = N(seed);
-  return ['tcstone2|' + (seed % 4), shape((G) => {
-    const S = TC.stone[seed % 3], b = G.n;
-    if (seed % 4 === 3) { G.box(0, 0, 56, 7, 7, 56, S); G.box(0, 0, 84, 7, 28, 7, S); }
-    else { G.box(0, 0, 45, 7, 30, 45, S); G.surf((u, v) => { const a = Math.PI * u; return [7, Math.cos(a) * 30 * v, 90 + Math.sin(a) * 18 * v]; }, 0, 1, 8, 0, 1, 1, S); G.surf((u, v) => { const a = Math.PI * u; return [-7, Math.cos(a) * 30 * v, 90 + Math.sin(a) * 18 * v]; }, 0, 1, 8, 0, 1, 1, S); G.surf((u, v) => { const a = Math.PI * u; return [-7 + v * 14, Math.cos(a) * 30, 90 + Math.sin(a) * 18]; }, 0, 1, 8, 0, 1, 1, S); }
-    G.place(b, { pitch: (seed % 3) * 3 - 3, roll: (seed % 2) * 4 - 2, z: -2 });
-    G.box(0, 0, 3, 12, 36, 3, TC.stoneD);
-  })];
+  return ['tcstone2|' + (seed % 4), shape((G) => headInto(G, seed % 4))];
 }
 // ---- the coal heap by the retort house: a low mound of coal, lumpy, its foot just under the ground
 export function coalHeap(r = 300, h = 150, seed = 1) {

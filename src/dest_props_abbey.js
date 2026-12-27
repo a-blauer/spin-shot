@@ -2,6 +2,8 @@
 // pointed and round arches; the piers and the stones fallen out of them; the monks' tombs, their graves and their dead
 // garden; what the fire left. Same rules as dest_props.js: UE frame (X the front, Y right, Z up), [key, build] pairs,
 // keys carry every number the shape depends on, things stand on z = 0, every piece whole.
+import * as VA from './props_vale.js';
+import { hatRoof, ROOFS } from './props_castle.js';
 import * as THREE from 'three';
 import { shapeB as shape, shapeF } from './propkit.js';
 import { dark } from './village_shapes.js';
@@ -147,14 +149,9 @@ export function fallenDrums(n = 4, r = 60, seed = 1) {
   })];
 }
 // ---- a heap of stones fallen out of the walls: blocks tumbled together on a low bank of smaller stuff; r its reach
-export function rubble(r = 160, seed = 1) {
+export function rubble(r = 160, seed = 1, cream = false) {   // cream: the castle's stone, not the abbey's
   seed = N(seed); r = q(r, 20);
-  return ['abrubble3|' + [r, seed % 5].join('|'), shapeF((G) => {
-    const R = rng(seed * 29 + r), S = AB.stone;
-    G.blob(0, 0, -4, r * 0.78, r * 0.68, r * 0.24, (nx, ny, nz) => (nz > 0.3 ? S[1] : AB.stoneD), { nu: 10, nv: 5 });
-    for (let i = 0; i < 13; i++) { const a = R() * Math.PI * 2, d = r * Math.sqrt(R()) * 0.66, sz = 13 + R() * 16, ex = Math.cos(a) * d / (r * 0.78), ey = Math.sin(a) * d / (r * 0.68), zs = r * 0.24 * Math.sqrt(Math.max(0, 1 - ex * ex - ey * ey)) - 4, b = G.n;
-      G.box(0, 0, 0, sz * 1.5, sz, sz * 0.7, S[i % 4]); G.place(b, { x: Math.cos(a) * d, y: Math.sin(a) * d, z: Math.max(sz * 0.4, zs + sz * 0.15), yaw: R() * 180, pitch: (R() - 0.5) * 24, roll: (R() - 0.5) * 24 }); }
-  })];
+  return ['abrubble3|' + [r, seed % 5, cream ? 1 : 0].join('|'), shape((G) => { VA.heap(G, r, seed % 5, cream ? VA.RP.cream : AB.stone, { floor: cream ? 0x8a7a5e : AB.stoneD, n: 17, s: 0.75 + r / 640 }); G.lod = [[2600, 7]]; })];
 }
 export const rubbleH = (r) => q(r, 20) * 0.32;
 
@@ -202,14 +199,7 @@ export function tombChest(seed = 1) {
 // ---- a dead tree: a grey trunk and bare limbs, the twigs gone; the Rot's withering. h its height.
 export function deadTree(h = 900, seed = 1) {
   seed = N(seed); h = q(h, 50);
-  return ['abdead|' + [h, seed % 5].join('|'), shape((G) => {
-    const R = rng(seed * 53 + h), tr = h * 0.045, lean = (R() - 0.5) * h * 0.08;
-    G.tube([[0, 0, -20], [lean * 0.3, 0, h * 0.3], [lean, lean * 0.4, h * 0.62]], (t) => tr * (1.45 - 0.75 * t), AB.bark, { S: 8, M: 8 });
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + R(), z0 = h * (0.4 + R() * 0.2), L = h * (0.25 + R() * 0.15), up = 0.5 + R() * 0.6, p0 = [lean * (z0 / (h * 0.62)) * 0.9, lean * 0.3, z0], p1 = [p0[0] + Math.cos(a) * L * 0.6, p0[1] + Math.sin(a) * L * 0.6, z0 + L * up * 0.6], p2 = [p0[0] + Math.cos(a + 0.3) * L, p0[1] + Math.sin(a + 0.3) * L, z0 + L * up];
-      G.tube([p0, p1, p2], (t) => tr * 0.5 * (1 - t * 0.75) + 0.6, i % 2 ? AB.bark : AB.barkD, { S: 6, M: 6 });
-      for (let k = 0; k < 2; k++) { const b2 = a + (k ? 0.7 : -0.7), p3 = [p1[0] + Math.cos(b2) * L * 0.35, p1[1] + Math.sin(b2) * L * 0.35, p1[2] + L * 0.3]; G.tube([p1, [(p1[0] + p3[0]) / 2, (p1[1] + p3[1]) / 2, (p1[2] + p3[2]) / 2 + 6], p3], (t) => tr * 0.22 * (1 - t * 0.8) + 0.4, AB.barkD, { S: 4, M: 4 }); } }
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + R(), L = tr * (1.6 + R()); G.tube([[Math.cos(a) * tr * 0.5, Math.sin(a) * tr * 0.5, h * 0.06], [Math.cos(a) * L * 0.7, Math.sin(a) * L * 0.7, tr * 0.2], [Math.cos(a) * L, Math.sin(a) * L, -tr * 0.4]], (t) => tr * 0.45 * (1 - t * 0.5), AB.barkD, { S: 6, M: 5 }); }
-  })];
+  return ['abdead|' + [h, seed % 5].join('|'), shape((G) => { VA.dead(G, h, seed % 5); G.lod = [[1700, 9], [3400, 20], [7000, 40]]; })];
 }
 export const deadTrunk = (h) => q(h, 50) * 0.045 * 1.4;
 // ---- a tall standing cross in the burial ground: a shaft on stepped plinths, its head ringed
@@ -259,40 +249,18 @@ export function charBeam(L = 600, w = 40, seed = 1, tilt = 0) {
 // and the roller between them
 export function well(r = 70) {
   r = q(r, 5);
-  return ['abwell|' + r, shapeF((G) => {
-    const S = AB.stone, n = 14, h = 76, t = 26;
-    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = ((i + (k ? 0.5 : 0)) / n) * Math.PI * 2, b = G.n; G.box(0, 0, 0, (Math.PI * (r + t / 2)) / n - 0.5, t / 2, h / 4 - 0.5, k === 0 ? AB.stoneD : S[i % 4]); G.place(b, { x: Math.cos(a) * (r + t / 2), y: Math.sin(a) * (r + t / 2), z: (k * h) / 2 + h / 4, yaw: deg(a) + 90 }); }
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = G.n; G.box(0, 0, 0, (Math.PI * (r + t / 2)) / n + 0.5, t / 2 + 4, 5, S[(i + 2) % 4]); G.place(b, { x: Math.cos(a) * (r + t / 2), y: Math.sin(a) * (r + t / 2), z: h + 5, yaw: deg(a) + 90 }); }
-    G.lathe([[r + 2, 20], [0, 20]], 0x14161a, 14);
-    for (const sy of [-1, 1]) G.box(0, sy * (r + t / 2), h + 10 + 70, 8, 8, 70, AB.char);
-    const b = G.n; G.lathe([[9, -(r + t / 2) - 8], [9, r + t / 2 + 8]], AB.charL, 8); G.place(b, { z: h + 10 + 118, roll: 90 });
-  })];
+  return ['abwell|' + r, shape((G) => VA.well(G, r, VA.RP.cream, hatRoof, ROOFS.red))];
 }
 // ---- a raised bed in the monks' physic garden: a kerb of small stones, dark soil, the herbs in it dead on their stalks
 export function herbBed(w = 320, d = 180, seed = 1) {
   w = q(w, 20); d = q(d, 20); seed = N(seed);
-  return ['abherb|' + [w, d, seed % 4].join('|'), shape((G) => {
-    const S = AB.stone, R = rng(seed * 13 + w), kh = 36, kt = 22;
-    for (const sy of [-1, 1]) for (let x = -w / 2; x < w / 2 - 1; x += 46) { const e = Math.min(w / 2, x + 46); G.box((x + e) / 2, sy * (d / 2 - kt / 2), kh / 2, (e - x) / 2 - 0.6, kt / 2, kh / 2, pick4(S, Math.round(x / 46) + sy)); }
-    for (const sx of [-1, 1]) for (let y = -d / 2 + kt; y < d / 2 - kt - 1; y += 46) { const e = Math.min(d / 2 - kt, y + 46); G.box(sx * (w / 2 - kt / 2), (y + e) / 2, kh / 2, kt / 2, (e - y) / 2 - 0.6, kh / 2, pick4(S, Math.round(y / 46) + sx + 2)); }
-    G.box(0, 0, kh / 2 - 3, w / 2 - kt, d / 2 - kt, kh / 2 - 3, AB.soil);
-    for (let x = -w / 2 + kt + 24; x < w / 2 - kt - 10; x += 44) for (let y = -d / 2 + kt + 24; y < d / 2 - kt - 10; y += 46) { if (R() < 0.18) continue; const cx = x + (R() - 0.5) * 12, cy = y + (R() - 0.5) * 12, hh = 26 + R() * 34, c = AB.herb[Math.floor(R() * 3)];
-      for (let s = 0; s < 6; s++) { const a = (s / 6) * Math.PI * 2 + R(), lean = 0.2 + R() * 0.35, tip = [cx + Math.cos(a) * hh * lean, cy + Math.sin(a) * hh * lean, kh - 4 + hh];
-        G.tube([[cx, cy, kh - 8], [cx + Math.cos(a) * hh * lean * 0.4, cy + Math.sin(a) * hh * lean * 0.4, kh - 4 + hh * 0.55], tip], (t) => 1.6 * (1 - t * 0.6) + 0.3, c, { S: 4, M: 4 });
-        if (s % 2 === 0) G.blob(tip[0], tip[1], tip[2], 3.2, 3.2, 4, dark(c, 0.8), { nu: 5, nv: 3 }); } }
-  })];
+  return ['abherb|' + [w, d, seed % 4].join('|'), shape((G) => VA.bed(G, w, d, seed % 4))];
 }
 // ---- a monk's grave: a weathered wooden cross at the head of a low mound (lean: degrees it has gone over); burnt ones
 // charred black
 export function graveCross(h = 130, seed = 1, lean = 0) {
   h = q(h, 10); seed = N(seed); lean = q(lean, 2);
-  return ['abgrave2|' + [h, seed % 4, lean].join('|'), shape((G) => {
-    const burnt = seed % 4 === 3, c = burnt ? AB.char : seed % 2 ? AB.wood : AB.woodD;
-    G.blob(14, 0, -12, 82, 30, 26, seed % 2 ? 0x5a5040 : 0x625846, { nu: 12, nv: 6 });
-    const b = G.n; G.box(0, 0, (h - 16) / 2, 6, 5, (h + 16) / 2, c); G.box(0, 0, h * 0.72, 4.5, 30, 5, c);
-    if (!burnt) G.box(0, 0, h * 0.72, 5.2, 8, 6, dark(c, 0.8));
-    G.place(b, { x: -62, z: -8, pitch: lean * 0.6, roll: lean });
-  })];
+  return ['abgrave2|' + [h, seed % 4, lean].join('|'), shape((G) => VA.grave(G, h, seed % 4, lean))];
 }
 // ---- the high altar: a stone table on two steps, a broken candlestick fallen on it
 export function highAltar() {

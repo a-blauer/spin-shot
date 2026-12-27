@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { toonMaterial } from './render.js';
-import { PRIM, shapeId } from './world.js';
+import { PRIM, shapeId, lookOf } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
 import { Fight, softGlow, V3, TAU, clamp, rnd, ss, lerp, eout, ein, seg, rayCap, nearCaps } from './beh.js';
 import * as G_ from './props_giant.js';
@@ -43,9 +43,10 @@ export class Keepbreaker extends Fight {
   bossE() { const b = this.g.boss; return b && b.boss && b.boss.raid ? b : null; }
 
   // ---------------------------------------------------------------- what it is
-  piece(pair, parent, x = 0, y = 0, z = 0, mat = this.mat0) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])]; g.userData.keep = true; const m = new THREE.Mesh(g, mat); m.position.set(x, z, y); parent.add(m); return m; }   // places are the shapes' own: x, y ahead, z up
+  piece(pair, parent, x = 0, y = 0, z = 0, mat = null) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])], w = lookOf(pair[0]).wall; g.userData.keep = true; const m = new THREE.Mesh(g, mat || (w ? this.matW[w] : this.mat0)); m.position.set(x, z, y); parent.add(m); return m; }   // places are the shapes' own: x, y ahead, z up
   build() {
-    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true;
+    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true; this.matW = [null, 1, 2].map((w) => { if (!w) return null; const m = toonMaterial({ vcol: true, double: true, wall: w }); m.userData.keep = true; return m; });   // (NOTES 522) what is built of squared stone, drawn as the castle's own walls are
+   
     const grp = (par) => { const q = new THREE.Group(); q.rotation.order = 'YXZ'; par.add(q); return q; };
     this.pel = grp(S); this.pel.scale.setScalar(Z); this.chest = grp(this.pel); this.chest.position.set(0, J.waist[1] - J.pel[1], 0); this.head = grp(this.chest); this.head.position.set(0, J.neck[1] - J.waist[1], J.neck[2]);
     // the head: a gatehouse
