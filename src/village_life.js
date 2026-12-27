@@ -8,7 +8,7 @@ import { toonMaterial } from './render.js';
 import { shape, wob } from './propkit.js';
 import { tankard } from './village_cozy.js';
 import { animateCharacter, holdBar, poseSit } from './character.js';
-import { thin, lodGeo, lodPick } from './lod.js';
+import { weld, lodGeo, lodPick } from './lod.js';
 import { swings, cutBlight } from './props_yard.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
@@ -28,7 +28,7 @@ export function fuse(root, nodes) {
       for (let i = 0; i + 2 < full; i += 3) { const a = x ? x.getX(i) : i, b = x ? x.getX(i + 1) : i + 1, d = x ? x.getX(i + 2) : i + 2; X[io++] = vo + a; X[io++] = vo + (flip ? d : b); X[io++] = vo + (flip ? b : d); } vo += p.count; gone.push(m); }
     let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(X.subarray(0, io), 1));
     // keep only the corners the thinned skin uses
-    const T = io > 9000 ? thin(g, 0.55) : X.subarray(0, io), to = new Map(), p2 = [], n2 = [], c2 = [], x2 = []; for (const i of T) { let j = to.get(i); if (j === undefined) { j = to.size; to.set(i, j); p2.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); n2.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); c2.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); } x2.push(j); }
+    const Wd = io > 9000 ? weld(g, 0.55) : null, T = Wd ? Wd.tri : X.subarray(0, io), nn = P.length / 3, to = new Map(), p2 = [], n2 = [], c2 = [], x2 = []; for (const v0 of T) { let j = to.get(v0); if (j === undefined) { j = to.size; to.set(v0, j); const i = v0 < nn ? v0 : Wd.add[(v0 - nn) * 2], w = v0 < nn ? v0 : Wd.add[(v0 - nn) * 2 + 1]; p2.push(P[w * 3], P[w * 3 + 1], P[w * 3 + 2]); n2.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); c2.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); } x2.push(j); }
     g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n2, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c2, 3)); g.setIndex(x2); g.computeBoundingSphere();
     const o = new THREE.Mesh(g, mat); o.userData.compact = true; if (x2.length > 1500) { lodGeo(g, STEPS); o.onBeforeRender = lodPick; } n.add(o); } }
   for (const m of gone) { m.removeFromParent(); m.geometry.dispose(); }
