@@ -17,6 +17,7 @@ export const GATE = [RY(3), RY(8), RY(12)], partOf = (y) => (y > GATE[0] ? 1 : 0
 export const GLAND = [[250, GATE[0] - 900], [-200, GATE[1] - 950], [0, GATE[2] - 1000]];               // her fire: an amber sac hung before each
 // the nest with the egg in it, and the tower she once swallowed
 export const NEST = [0, -7700, 1250], TOWER = [-1050, -700, 520];
+export const CART = [1050, 7430, -12];                                                                  // the bombardier's cart: where, turned (satchel.js)
 // the fields of old mould: x, y, half as wide, half as deep, turned
 export const FIELDS = [
   [-2650, -8900, 900, 760, 0.3], [2500, -9000, 1000, 620, -0.2], [2750, -6500, 860, 1150, 0.1], [-2650, -6250, 960, 1000, -0.2], [300, -5600, 900, 420, 0],

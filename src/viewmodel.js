@@ -1014,6 +1014,7 @@ export class ViewModel {
   }
   // kind: a move in castmoves.js. prop: what the hand holds and lets go of (a model in the world's own size)
   cast(kind, hx, prop = null) {
+    this.cKeep = kind === 'toss' && this.cK === 'ready' && this.cT > 0.1;   // (NOTES 515) it is in the hand already
     if (this.hidden || kind === 'none') return; this.castFresh();
     if (kind === 'wild') { this.wildOn(hx); return; }
     const toss = kind === 'unload' || kind === 'bstorm'; this.cK = toss || CASTS[kind] ? kind : 'push'; const M = toss ? { dur: kind === 'unload' ? 0.5 : 0.45, let: 9 } : CASTS[this.cK];
@@ -1050,7 +1051,7 @@ export class ViewModel {
     if (this.tickWild(dt)) return;
     const FX = this.cfx[0], A = this.cArms[0], M = this.cM, P0 = this.game.player; if (this.cArms[1].root.visible) this.cArms[1].root.visible = false; if (this.cfx[1].busy || this.cfx[1].core.visible) this.cfx[1].tick(dt, null, 0, 0, false);
     const on = !!M && this.cT < this.cDur && !this.hidden && !this.scoped, toss = this.cK === 'unload' || this.cK === 'bstorm';
-    if (on) { const was = this.cT; this.cT += dt; if (M.hold && was <= M.hold && this.cT > M.hold && ((this.cK === 'grapple' && P0.grappling) || (this.cK === 'ram' && P0.rushT > 0))) { this.cT = M.hold; this.cHeld += dt; } }   // the arm stays out for as long as the line or the charge lasts
+    if (on) { const was = this.cT; this.cT += dt; if (M.hold && was <= M.hold && this.cT > M.hold && ((this.cK === 'grapple' && P0.grappling) || (this.cK === 'ram' && P0.rushT > 0) || (this.cK === 'ready' && P0.held))) { this.cT = M.hold; this.cHeld += dt; } }   // the arm stays out for as long as the line or the charge lasts
     const t = this.cT, let2 = on && t >= M.let, end = on ? sstep(this.cDur - 0.2, this.cDur - 0.03, t) : 1, arm = on && !toss;
     { const S = this.cDS || (this.cDS = gst(1)), up = arm ? (M.dip === undefined ? 1 : M.dip) * (1 - end) : 0; this.cDip = glide(S, 0, up, up > 0.1 ? 36 : 20, 1, dt); const W = this.cSS || (this.cSS = gst(1)); this.cShow = glide(W, 0, arm && M.show ? M.show * (1 - end) : 0, 22, 1, dt); const T = this.cTT || (this.cTT = gst(1)); this.cTurn = glide(T, 0, arm && M.gun ? 1 - end : 0, 22, 1, dt); }
     this.cRoll = 0; this.cToss = 0; const uC = FX.core.material.uniforms.uC.value;
@@ -1060,7 +1061,7 @@ export class ViewModel {
     const S = this.CS || (this.CS = gst(ROW.N)), first = !S.on; if (first && !M.grip) { this.cFrom = this.castHold(); this.cKeys = M.keys.map((r) => r.slice()); if (this.cFrom) this.cKeys[0] = this.cFrom; } else if (first || !this.cKeys) { this.cFrom = null; this.cKeys = M.keys; }
     const K = this.cKeys; if (this.cFrom && this.cKeys !== M.keys && !M.gun) { const h = this.castHold(); if (h) { h[0] = M.dur; K[K.length - 1] = h; } } this.cHide = !!this.cFrom;   /* from the gun it was holding, and back to it */
     if (first) { S.on = true; for (let q = 1; q < ROW.N; q++) S.x[q] = K[0][q]; }
-    if (A.prop.visible) A.prop.scale.setScalar(Math.max(0.01, sstep(0.03, 0.065, t)));   /* taken from the belt */
+    if (A.prop.visible) A.prop.scale.setScalar(this.cKeep ? 1 : Math.max(0.01, sstep(0.03, 0.065, t)));   /* taken from the belt */
     const g = (q, w, z) => glide(S, q, keyAt(K, t, q), w, z, dt), P = new THREE.Vector3(g(1, 60, 0.8), g(2, 60, 0.8), g(3, 60, 0.8)), f = new THREE.Vector3(g(4, 52, 0.85), g(5, 52, 0.85), g(6, 52, 0.85)), n = new THREE.Vector3(g(7, 52, 0.85), g(8, 52, 0.85), g(9, 52, 0.85)), sh = [];
     for (let q = 0; q < NSH; q++) sh.push(g(ROW.s + q, (q < 8 ? 50 - 3 * (q >> 1) : 44), 0.68));
     const e = new THREE.Vector3(g(22, 26, 1), g(23, 26, 1), g(24, 26, 1)), late = t - M.let + this.cHeld;
@@ -2288,8 +2289,9 @@ export class ViewModel {
     const p3 = P3(pos).addScaledVector(this.swayPos, still * MOVE).addScaledVector(bob, MOVE).addScaledVector(this.recoilPos, MOVE).add(new THREE.Vector3(0, (this.landZ * (1 - this.aimA * 0.8) + this.setZ) * MOVE, 0));
     this.gun.position.copy(p3);
     { const dip = Math.max(this.mDip || 0, this.cDip || 0); if (dip > 0.001) { this.gun.position.y -= dip * 4; this.gun.position.x += dip * 3; } if (this.cShow > 0.001) { this.gun.position.x -= this.cShow * 3.4; this.gun.position.y += this.cShow * 2.6; this.gun.position.z -= this.cShow * 1.5; } }   /* (NOTES 425) held up to the hand that works on it */   // gun hand eases aside to make room
+    { const q = this.stowK = Math.max(0, Math.min(1, (this.stowK || 0) + (this.game.player.held ? dt * 5 : -dt * 5))), k = q * q * (3 - 2 * q); if (k > 0.001) { this.gun.position.y -= k * 30; this.gun.position.x += k * 7; this.gun.rotation.x -= k * 0.7; } }   // (NOTES 515) something else in your hands: the gun is put away
     if (this.wildDown > 0.001) { this.gun.position.y -= this.wildDown * 26; this.gun.position.x += this.wildDown * 6; this.gun.rotation.x -= this.wildDown * 0.6; }   // Wild Magic: the gun is let down out of the way
-    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cHide ? 0 : this.cDip || 0, this.wildDown || 0) > 0.15) && !this.cHide && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
+    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cHide ? 0 : this.cDip || 0, this.wildDown || 0, this.stowK || 0) > 0.15) && !this.cHide && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
     // UE pitch (nose up) -> rotation about view x; yaw (right) -> about -y; roll -> about -z
     const P = rot.P + (this.cTurn || 0) * 9 + (this.swayRot.x * still + bobRot.x + this.recoilRot.x) * MOVE;
     const cT = this.cTurn || 0;   /* (NOTES 425) turned to show its side */

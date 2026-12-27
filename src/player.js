@@ -18,7 +18,7 @@ import { upOf, upVal } from './ability_ups.js';
 import { VARIANTS } from './variants.js';
 import { grantLoot, gunRar, aGun } from './loot.js';
 import { IMBUE } from './spells.js';
-import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
+import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, payOf, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
@@ -472,7 +472,7 @@ export class Player {
     this.sprintHeld = In.sprint;
     // (NOTES 483) Dual Wield: a button for each hand. Left fires the gun in your left hand (the other one), right the one in your right; nobody aims
     const dual = (this.dualOn = !!(this.spells && this.spells.on('dual')) && !this.wield && !this.chop && this.offIdx() >= 0), both = !!In.both;
-    this.aiming = In.aim && !menu && !dual;
+    this.aiming = In.aim && !menu && !dual && !this.held;
     if (dual) { const H = [[In.aim, this.aimWas, this.slot], [In.fire, this.offHeld, this.weapons[this.offIdx()]]]; this.aimWas = In.aim; if (!menu) for (const [now, was, S1] of H) { const W1 = was && !now && S1 && S1.def >= 0 ? DATA.weapons[S1.def] : null, sg1 = W1 && sigOf(W1); if (sg1 && sg1.aimKey) sg1.aimKey(this, S1, W1, sigState(S1)); } }   // (what a right click does for Dynamite Dan, letting go of his button does)
     else { const aimEdge = In.aim && !this.aimWas; this.aimWas = In.aim;   // a gun whose right click is its own (Dynamite Dan: set them off), and so never aims
       const S0 = this.slot, W0 = S0 && S0.def >= 0 && !this.wield ? DATA.weapons[S0.def] : null, sg0 = W0 && sigOf(W0);
@@ -489,7 +489,7 @@ export class Player {
     // (NOTES 306) the five older classes: their ability is on hold Q (the Gunner and the Mage have none: theirs is the blast), and their Q blast moves to Z
     const fxRec = this.fxRecOn();   // (NOTES 336) what the abilities below draw goes to co-op partners too
     if (In.grapple && !menu) { if (this.cls.ability && !FEAT.melee) this.castMelee(); else this.useAbility(); }
-    if (In.reload && !menu && !this.wield) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
+    if (In.reload && !menu && !this.wield && !this.held) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
     if (In.melee && !menu) { if (FEAT.melee) this.meleeBuffer = 0.3; else if (this.cls.ability) this.useAbility(); else this.castMelee(); }   // hold Q: the class's melee spell (NOTES 131), or its ability (NOTES 306)
     if (In.quick && !menu) this.quickMelee();   // V: the class's quick melee (NOTES 151)
@@ -523,8 +523,9 @@ export class Player {
     if (In.prev) this.cycleWeapon(-1);
     if (In.gun1) this.pickGun(0); else if (In.gun2) this.pickGun(1); else if (In.gun3) this.pickGun(2);
     for (let i = 0; i < 4; i++) if (In.choice[i]) this.handleChoice(i);
-    if (dual ? In.aimPressed || (both && In.firePressed) : In.firePressed) this.fireConsumed = false; if (dual && In.firePressed) this.offFresh = true; this.offHeld = dual && In.fire;
-    this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = (dual ? In.aim || both : In.fire) && !this.wield && !this.chop;   // riding the gunship (NOTES 223): fire is its gun, not yours
+    if (dual ? In.aimPressed || (both && In.firePressed) : In.firePressed) this.fireConsumed = false; if (dual && In.firePressed) this.offFresh = true; this.offHeld = dual && In.fire && !this.held;
+    this.chopFire = !!this.chop && In.fire && !this.inMenu(); this.fireHeld = (dual ? In.aim || both : In.fire) && !this.wield && !this.chop && !this.held;   // riding the gunship (NOTES 223): fire is its gun, not yours
+    this.heldFire = !!this.held && !this.chop && In.fire && !this.inMenu();   // (NOTES 515) something of the level's in your hands instead of the gun (satchel.js): it asks for this itself
 
     this.tickMobility(dt);
     this.tickCombat(dt);
@@ -2374,7 +2375,7 @@ this.blastJump(to, s);
     if (this.spells) this.spells.onKill(E);   // Feeding Frenzy
     this.jewelKill(E);
     this.kills++; if (headshot) this.headshots++;
-    Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15) * this.killCredit());   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
+    Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15) * this.killCredit() * payOf(E));   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
       const D = G.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1;
       if (!E.noPay && Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened

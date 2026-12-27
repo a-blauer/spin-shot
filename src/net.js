@@ -376,7 +376,7 @@ export const Net = {
   },
   onKill(d) {
     const g = this.game, E = g && g.enemies.find((e) => e.id === d.id); if (!E || E.dead) return;
-    E.netDying = true; E.kill(null, !!d.hs);
+    if (d.p !== undefined) E.payK = num(d.p, 0, 1); E.netDying = true; E.kill(null, !!d.hs);
     if (d.by === this.me || E.isBoss) g.enemyKilled(E, !!d.hs); else g.enemyKilled(E, !!d.hs, true);   // (NOTES 275) a teammate's kill: its drops come here too
   },
   onState(d) {
@@ -426,7 +426,7 @@ export const Net = {
   onProjectile(d) {
     const g = this.game; if (!g || !Array.isArray(d) || g.projectiles.list.length > 150) return;
     const col = Array.isArray(d[11]) ? d[11].slice(0, 3).map((c) => num(c, 0, 4)) : [1, 1, 1]; while (col.length < 3) col.push(1);
-    const kind = ['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Saw', 'Dagger', 'Nail', 'Apple'].includes(d[10]) ? d[10] : 'Orb';
+    const kind = ['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb'].includes(d[10]) ? d[10] : 'Orb';
     const mine = d[14] === 1;   // a teammate's own shot: for show
     this._in = true;
     g.projectiles.spawn({ hostile: !mine, pos: new THREE.Vector3(num(d[0]), num(d[1]), num(d[2])), vel: new THREE.Vector3(num(d[3], -9000, 9000), num(d[4], -9000, 9000), num(d[5], -9000, 9000)),
@@ -446,7 +446,7 @@ export const Net = {
   },
   openDoorIdx(i) { const g = this.game, D = g && g.interactables[i | 0]; if (D && D.type === 'Door' && !D.open) { this._door = true; g.openDoor(D); this._door = false; } },
   doorOpened(D) { if (this.active && !this._door) this.emit('door', { i: this.game.interactables.indexOf(D) }); },
-  killed(E, headshot) { if (this.role === 'host') this.emit('k', { id: E.id, by: E.netKiller || this.me, hs: headshot ? 1 : 0 }); },
+  killed(E, headshot) { if (this.role === 'host') this.emit('k', { id: E.id, by: E.netKiller || this.me, hs: headshot ? 1 : 0, ...(E.payK === undefined ? {} : { p: E.payK }) }); },
   // lobby (before the run starts): who is here, and has the host started
   lobbyList() { if (!this.room) return []; return this.room.peers().filter((p) => p.isMe || !this.stale.has(p.peer)).map((p) => ({ name: p.isMe ? this.name : cleanName((p.presence || {}).name), host: p.isMe ? this.role === 'host' : p.peer === this.hostPeer, me: p.isMe, rdy: p.isMe ? !!this.ready : !!(p.presence || {}).rdy, look: p.isMe ? Meta.lookStr() : String((p.presence || {}).look || '').slice(0, 240) })); },
   // the Way Down: a guest says they are ready; the host says what the run is

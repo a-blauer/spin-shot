@@ -31,6 +31,12 @@ const knee = (s, t, a, b, pole) => { const d = t.clone().sub(s), L = clamp(d.len
 const REST = { v: 0, turn: 0, air: 0, flap: 0, glide: 0, bank: 0, pitch: 0, yaw: 0, up: 0, jaw: 0, lid: 0.06, brow: 0, frill: 0.5, spread: 0, crouch: 0, rear: 0, coil: 0, lie: 0, puff: 0, shake: 0, gx: 0, gy: 0, hop: 0, dip: 0 };
 const FAST = { v: 7, turn: 5, air: 4, flap: 5, glide: 4, bank: 3.4, pitch: 3.4, yaw: 8, up: 8, jaw: 14, lid: 22, brow: 6, frill: 9, spread: 7, crouch: 9, rear: 6, coil: 8, lie: 1.6, puff: 6, shake: 12, gx: 14, gy: 14, hop: 12, dip: 6 };
 
+// (NOTES 515) What of him comes between your eyes and what you are looking at is seen through: a hole in him round the middle of your view, its edge in dots. uSee: how much of it there is
+// (0 none), from how far off the middle it closes and where he is whole (tangents of the angle), and how far away he may be for it
+const seeThrough = (m) => { m.uniforms.uSee = { value: new THREE.Vector4(0, 0.2, 0.5, 1e6) }; m.fragmentShader = m.fragmentShader.replace('void main() {', `uniform vec4 uSee;
+    void main() {
+      if (uSee.x > 0.003) { vec3 sv = (viewMatrix * vec4(vW, 1.0)).xyz; float sk = 1.0 - uSee.x * (1.0 - smoothstep(uSee.y, uSee.z, length(sv.xy) / max(1.0, -sv.z))) * (1.0 - smoothstep(uSee.w * 0.8, uSee.w, -sv.z)); vec2 sa = mod(floor(gl_FragCoord.xy), 2.0), sb = mod(floor(gl_FragCoord.xy * 0.5), 2.0); if (sk < (4.0 * mod(2.0 * sa.x + 3.0 * sa.y, 4.0) + mod(2.0 * sb.x + 3.0 * sb.y, 4.0) + 0.5) / 16.0) discard; }`); };
+
 export class Drake {
   constructor(root) {
     this.root = root; this.G = new THREE.Group(); root.add(this.G); this.pos = V3(); this.yaw = 0; this.s = 1; this.want = { ...REST }; this.c = { ...REST }; this.t = 0; this.ph = 0; this.fp = 0; this.sw = 0; this.sv = 0; this.nextBlink = 2; this.blink = 0; this.glow = 0; this.on = true; this.rig = null; this.W = M4();
@@ -45,12 +51,14 @@ export class Drake {
       S.W = []; const w = (n, a, b, fold, zr) => { B[n + s] = face(M4(), a, b, Y); const q0 = Q4().setFromRotationMatrix(B[n + s]), q1 = Q4().setFromRotationMatrix(face(M4(), V3(), V3(fold[0] * S.e, fold[1], fold[2]), V3(zr[0] * S.e, zr[1], zr[2]))); S.W.push({ n: n + s, q0, q1, L: a.distanceTo(b) }); }, O = [1, 0.25, 0.05];
       w('wa', S.wa, S.wf, [0.24, 0.10, -0.965], [0.9, 0.4, 0.3]); w('wf', S.wf, S.ww, [0.10, 0.24, 0.965], O); w('a1', S.ww, S.a1, [0.06, -0.10, -0.99], O); w('a2', S.a1, S.a2, [-0.06, -0.20, -0.98], O); w('b1', S.ww, S.b1, [0.07, -0.20, -0.975], O); w('b2', S.b1, S.b2, [-0.06, -0.30, -0.95], O); w('c1', S.ww, S.c1, [0.06, -0.31, -0.95], O); w('c2', S.c1, S.c2, [-0.06, -0.42, -0.90], O);
       S.lidAx = V3().crossVectors(V3(0, 1, 0).addScaledVector(S.eo, -S.eo.y).normalize(), S.eo).normalize(); { const u = V3(-10.6 * S.e, 0, 21).normalize(); S.brAx = V3().crossVectors(u, Y).normalize(); } }
-    this.B0 = B; this.names = D.bones; this.rig = new Rigged(D); this.rig.bind(D.bones.map((n) => B[n])); this.M = {}; for (const n of D.bones) this.M[n] = M4(); this.G.add(this.rig.mesh); this.rig.mesh.castShadow = true; this.R0 = {}; for (const n of D.bones) this.R0[n] = Q4().setFromRotationMatrix(B[n]);
+    this.B0 = B; this.names = D.bones; this.rig = new Rigged(D); this.rig.bind(D.bones.map((n) => B[n])); this.M = {}; for (const n of D.bones) this.M[n] = M4(); this.G.add(this.rig.mesh); this.rig.mesh.castShadow = true; seeThrough(this.rig.mesh.material); this.see = 0; this.R0 = {}; for (const n of D.bones) this.R0[n] = Q4().setFromRotationMatrix(B[n]);
     this.pose(0.0001); this.show(this.on);
   }
   show(on) { this.on = on; this.G.visible = on; }
   off() { this.gone = true; this.root.remove(this.G); if (this.rig) this.rig.dispose(); }
   get size() { return aged('size', this.s) * (1 + (this.swell || 0)); }
+  // k: how much; a, b: the hole's inner and outer edge; far: he is whole from this far on
+  through(k, a, b, far, dt) { if (!this.rig) return; this.see += (k - this.see) * (1 - Math.exp(-dt * (k > this.see ? 12 : 5))); this.rig.mesh.material.uniforms.uSee.value.set(this.see, a, b, far); }
   // how high the line of his back is over his feet, his own size counted in
   get tall() { return this.size * 74 * aged('leg', this.s) + 20; }
 

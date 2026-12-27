@@ -69,6 +69,7 @@ export class Projectiles {
       case 'Grenade':
         P.body = thing(P.gtype === undefined || P.gtype > 5 ? 0 : P.gtype); P.body.scale.setScalar(D * 1.45); g.add(P.body);
         break;
+      case 'Bomb': P.body = thing('bomb'); P.body.scale.setScalar(D * 1.45); g.add(P.body); break;   // (NOTES 515)
       case 'Nail': P.body = part(g, 1, V3(0, 0, 0), V3(1.7, 26, 1.7), [0.8, 0.82, 0.86], 0.45); P.body.rotation.x = Math.PI / 2; part(g, 1, V3(0, 0, 13), V3(4.6, 1.4, 4.6), [0.86, 0.66, 0.3], 0.35).rotation.x = Math.PI / 2; part(g, 3, V3(0, 0, -15), V3(1.7, 5, 1.7), [0.9, 0.92, 0.95], 0.5).rotation.x = -Math.PI / 2; break;   // (NOTES 431)
       case 'Apple':   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
         P.body = part(g, 2, V3(0, 0, 0), V3(D * 1.15, D * 1.05, D * 1.15), [0.74, 0.16, 0.12], 0.3); part(g, 1, V3(0, 0, 0), V3(D * 1.2, D * 0.16, D * 1.2), [0.8, 0.6, 0.25], 0.3); part(g, 1, V3(0, D * 0.62, 0), V3(D * 0.12, D * 0.4, D * 0.12), [0.35, 0.22, 0.12], 0.1); part(g, 2, V3(D * 0.24, D * 0.7, 0), V3(D * 0.5, D * 0.08, D * 0.24), [0.4, 0.55, 0.2], 0.3); break;
@@ -127,7 +128,7 @@ export class Projectiles {
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Box', 'Ball', 'Die', 'Weed', 'Pigeon'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot) this.game.net.sentShot(P);
     return P;
@@ -234,11 +235,12 @@ export class Projectiles {
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt;
         else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
-        else if (P.kind === 'Grenade' || P.kind === 'Apple') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
+        else if (P.kind === 'Grenade' || P.kind === 'Apple' || P.kind === 'Bomb') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());
       }
       if (P.wings) for (const [w, s] of P.wings) w.rotation.z = s * Math.sin(P.age * 26) * 0.75;
       P.trail -= dt;
+      if (P.trail <= 0 && P.kind === 'Bomb') { P.trail = 0.028; const q = P.pos.clone().add(V3(0, P.radius * 1.5 * P.group.scale.y, 0)); G.fx.puff(q, [0.62, 0.58, 0.54], P.radius * 0.8 * P.group.scale.y, 0.4); G.fx.add({ pos: q, vel: V3((Math.random() - 0.5) * 160, 60 + Math.random() * 120, (Math.random() - 0.5) * 160), gravity: 500, life: 0.28, size0: 7, size1: 2, c0: [1, 0.86, 0.4, 1], c1: [1, 0.4, 0.05, 0], fadeOut: 0.5, glow: 1.2, tex: 'FX_Disc' }); }
       if (P.trail <= 0 && (P.kind === 'Rocket' || P.kind === 'Missile')) {
         P.trail = 0.035;
         G.fx.puff(P.pos.clone().addScaledVector(P.vel.clone().normalize(), -30), [0.85, 0.84, 0.82], 40, 0.6);

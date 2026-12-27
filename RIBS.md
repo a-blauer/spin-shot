@@ -11,3 +11,5 @@
 **The end**: the last wall burns, the heart stands there behind it, red, beating. He is too big for the door. He lies down before it and shuts his eyes. No boss.
 **Colours**: ribs warm ivory, plates jade, hide teal to amber with light through it, mould blue, sunset orange from the right with long shadows of ribs. The hatchling ember red with a cream belly, teal fins and wings: the only red thing in there that is a friend.
 **Horde** 1, strain 5. Boxes 4. Same frame as ever: clear, shoot the knot, go on.
+
+**Changed 2026-12-26 (NOTES 515), after the player had played it**: he keeps beside you and burns what is on that side, not what you look at; one sees through whatever of him is before one's sights. Before the ride everybody takes a satchel of bombs from the bombardier's cart; on his back one throws bombs, the gun is put away; he flies half as high and slower. What he kills pays a quarter.

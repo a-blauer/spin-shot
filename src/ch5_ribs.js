@@ -14,8 +14,9 @@ import * as Y from './props_plot.js';
 import * as C from './props_castle.js';
 import * as B from './props_ribs.js';
 import * as BB from './props_bough.js';
+import { bombCart } from './props_bombs.js';
 import { letterBox, wateringCan, gardenBench } from './village_bits.js';
-import { START, NR, RY, END, DOOR, DG, half, top, wall, land, GATE, NEST, TOWER, FIELDS, fluff, lerp, sst, clamp, wv } from './ribshape.js';
+import { START, NR, RY, END, DOOR, DG, half, top, wall, land, GATE, NEST, TOWER, CART, FIELDS, fluff, lerp, sst, clamp, wv } from './ribshape.js';
 
 const { pick } = P;
 export const OUT = [980, 10250], CAMP = [3560, -1150], BROKE = [7, 1, 0.40, 0.76];   // the portal; the camp of those who came for her; the rib that broke: which, how much of it stands, where it goes on above
@@ -53,7 +54,7 @@ function paint(q) {
   g.restore(); void sst;
 }
 export function buildRibs(M, O) {
-  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 5000, height, paint, rock: 0xc08a3c, rock2: 0x9a6a2c, px: 9, pads: [[NEST[0], NEST[1], 1500, 1500, 0, 0, 700], [TOWER[0], TOWER[1], 1200, 1200, 0, 0, 500], [...CAMP, 1100, 1700, 0, null, 300], [OUT[0], OUT[1], 1400, 1000, 0, 0, 500]] }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
+  const { GM, cx, cy, hx, hy } = O, T = new Terrain({ cx, cy, hx, hy, out: 5000, height, paint, rock: 0xc08a3c, rock2: 0x9a6a2c, px: 9, pads: [[NEST[0], NEST[1], 1500, 1500, 0, 0, 700], [TOWER[0], TOWER[1], 1200, 1200, 0, 0, 500], [...CAMP, 1100, 1700, 0, null, 300], [CART[0], CART[1], 640, 560, 0, null, 300], [OUT[0], OUT[1], 1400, 1000, 0, 0, 500]] }); GM.zones[O.zone].terrain = T; T.build(O.world, O.chunk);
   const K = terraKit(M, T, O, 83), { S, put, h, round, body, light, open } = K;
   for (let y = -hy + 50; y < hy; y += 100) for (let x = -hx + 50; x < hx; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (!land(wx - cx, wz - cy)) GM.navBlock[iy * GM.navW + ix] = 1; }
   // ---- her sides, as something solid: a wall that follows them; the end behind you, and the door
@@ -75,6 +76,8 @@ export function buildRibs(M, O) {
   // ---- the camp of the knights who came to kill her and had themselves swallowed for it
   { const [x, y] = CAMP; S(C.pavilion(230, C.CC.red, C.CC.cream, 2), x, y - 380, 40); round(x, y - 380, 250, 420); S(C.pavilion(190, C.CC.teal, C.CC.cream, 5), x + 220, y + 420, -30); round(x + 220, y + 420, 210, 380); S(C.pennant(620, 250, C.CC.red, 3), x - 420, y + 60, 90); round(x - 420, y + 60, 30, 600); S(C.spears(2), x - 330, y - 760, 20); S(C.spears(4), x - 260, y + 640, 70); S(G.shieldBig(0), x - 360, y + 330, 60, 0.42, -10); S(G.shieldBig(2), x - 300, y - 120, 100, 0.40, -10); S(C.shotPile(), x + 60, y + 20, 0, 0.8); round(x + 60, y + 20, 130, 170); }
   { const [x, y] = [-3280, -3920]; put(Q.house(1), x, y, h(x, y) - 90, 0, 1, R(9, 118, -13)); body(x, y, 620, 560, 620, 118); S(C.spill(520, 380, 90, 5), x + 420, y - 330, 40); } S(C.spears(1), -3080, -3850, 10); S(C.spears(3), 3650, 3900, 50);
+  // ---- their bombardier got as far as the last of her: his cart, and the satchels hang before it (satchel.js)
+  { const [x, y, a] = CART, c = Math.cos(a / DG), q = Math.sin(a / DG); put(bombCart(), x, y, h(x, y), a); body(x, y, 206, 116, 176, a); body(x - q * -150, y - c * 150, 210, 20, 210, a); body(x + c * 290, y + q * 290, 110, 74, 60, a); round(x - c * 176 - q * 92, y - q * 176 + c * 92, 12, 420); }
   // ---- scales she shed inward, and what grows on everything: blue mould in rounds and in pins
   for (const [i, [x, y, s]] of [[-1500, -9600, 1], [1400, -9250, 0.8], [3300, -8000, 1.2], [-3650, -7500, 1.2], [3500, -5150, 1.1], [-1300, -3700, 0.9], [1100, -2300, 0.8], [-3700, -1200, 1.2], [600, 900, 0.9], [-1900, 2700, 1], [3950, 3000, 1.2], [800, 3900, 0.8], [-3900, 5900, 1.2], [1200, 5400, 0.9], [-800, 7600, 1], [1500, 8900, 1.1], [-2000, 9000, 1.1]].entries()) { S(Q.shed(i), x, y, i * 137, s); round(x, y, 118 * s, 270 * s); }
   for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, y = -10100 + (i >> 1) * 1560 + 380 * (wv(i) - 0.5), r = 170 + 130 * wv(i * 3), x = e * (wall(clamp(y, START, END)) - 60 - 120 * wv(i * 5)); if (y > END - 200) continue; S(i % 3 === 1 ? Y.pins(i, r * 0.9) : Y.bloom(i, r), x, y, i * 61, 1.2, -16); round(x, y, r * 0.86, r * 2.2); }

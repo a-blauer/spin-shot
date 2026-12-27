@@ -84,12 +84,24 @@ window.SHOOT=()=>{const g=__dmh,P=g.player,R=g.descent.rule,M=R.mark&&R.mark();i
         # the guest shoots the knot open
         await B.evaluate("()=>{%sfor(let i=0;i<30;i++)R.took(R.buds[0].T,1,new V(0,0,1),R.buds[0].T.pos,1e6);}"%J); await two(6); await show('first knot, shot by the guest'); await two(20); await show('he drinks'); await two(30); await show('the wall'); await two(16); await show('through')
         await A.evaluate("()=>{%sR.set(R.buds[1].T,1,[0,0]);R.buds[1].turned(1,0,true);}"%J); await two(66); await show('second wall')
-        await at(-200,6000); await two(16); await A.evaluate("()=>{%sD.beats.start();}"%J); await two(6); await show('ride begins'); await two(12); await show('up'); await two(30); await show('round')
+        await at(-200,6000); await two(16); await A.evaluate("()=>{%sD.beats.start();}"%J); await two(6)
+        SAT="()=>{const g=__dmh,R=g.descent.rule,P=g.player,p=R.panel()||{},m=R.mark&&R.mark();return JSON.stringify({open:R.sat.open,got:[...R.sat.got],mine:R.sat.mine,held:!!P.held,thrown:R.sat.n||0,goal:p.text,how:p.how,mark:m&&m.text,flying:g.projectiles.list.filter(q=>q.kind==='Bomb').map(q=>q.ghost?'ghost':'own').join(','),he:R.whelp.mode,low:window.LOWK||0,full:window.FULLK||0})}"
+        for pg in (A,B): await pg.evaluate("()=>{const g=__dmh,f=g.enemyKilled.bind(g);g.enemyKilled=(E,...a)=>{if(E.payK===undefined)window.FULLK=(window.FULLK||0)+1;else window.LOWK=(window.LOWK||0)+1;return f(E,...a);};}")
+        async def sat(t): print(t,'\n   host ',await A.evaluate(SAT),'\n   guest',await B.evaluate(SAT),flush=True)
+        await sat('satchels are out')
+        await A.evaluate("()=>{%sconst q=R.sat.at;P.pos.set(q.x-60,q.y+10,q.z-250);P.vel.set(0,0,0);}"%J); await two(8); await sat('the host has one')
+        await B.evaluate("()=>{%sconst q=R.sat.at;P.pos.set(q.x+60,q.y+10,q.z-250);P.vel.set(0,0,0);}"%J); await two(8); await sat('and the guest'); await show('ride begins'); await two(24)
+        FIRE="{fwd:0,right:0,lookX:0,lookY:0,fire:true,choice:[0,0,0,0]}"
+        for pg in (A,B): await pg.evaluate("()=>{%sP.yaw=R.whelp.yaw+Math.PI+0.3;P.pitch=-0.45;}"%J)
+        for q in range(14):
+            await A.evaluate('__sim(8,%s)'%FIRE); await B.evaluate('__sim(8,%s)'%FIRE); await B.wait_for_timeout(12)
+            if q in (5,9,13): await sat('they throw')
+        await two(12); await show('up'); await two(30); await show('round')
         await B.evaluate("()=>{%sR.whelp.jump(P);}"%J); await two(6); await show('guest jumped off'); await two(60); await show('and is taken up again'); await two(150); await show('down')
         for q in range(12):
             if await A.evaluate("__dmh.descent.rule.whelp.mode==='walk'"): break
             await two(20)
-        await show('landed'); await at(-200,7600); await two(10); await A.evaluate("()=>{%sR.set(R.buds[2].T,1,[0,0]);if(!R.won)R.cue('drink',[2,...R.whelp.here()]);}"%J); await two(60); await show('the last wall'); await two(70); await show('home')
+        await show('landed'); await sat('landed'); await at(-200,7600); await two(10); await A.evaluate("()=>{%sR.set(R.buds[2].T,1,[0,0]);if(!R.won)R.cue('drink',[2,...R.whelp.here()]);}"%J); await two(60); await show('the last wall'); await two(70); await show('home')
         # somebody comes late: the state as it is told to him
         st=await A.evaluate("JSON.stringify(__dmh.descent.rule.state())"); print('state', st[:400])
         print('\n'.join(x for x in logs if 'Failed to load' not in x and 'ERR_' not in x)[:1500] or 'no errors'); await b.close()

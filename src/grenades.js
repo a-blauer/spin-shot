@@ -9,6 +9,7 @@ export const GRENADES = [
   { name: 'Satchel', color: [1, 0.55, 0.15], hex: '#ffa23a', radius: 460, dmg: 1.8, weight: 0, desc: '' },
   { name: 'Gravity', color: [0.7, 0.45, 1], hex: '#b58cff', radius: 520, dmg: 1.5, weight: 0, desc: '' },
   { name: 'Underbarrel', color: [1, 0.8, 0.4], hex: '#ffd070', radius: 320, dmg: 1.5, weight: 0, desc: '' },
+  { name: 'Bomb', color: [1, 0.72, 0.3], blast: [1, 0.6, 0.2], hex: '#ffc24a', radius: 480, dmg: 3, weight: 0, desc: '' },   // (NOTES 515) out of the satchel, on the dragon's back
 ];
 export const GRENADE_MAX = 4;
 export const GRENADE_ROLL = () => { let t = 0; for (const G of GRENADES) t += G.weight; let r = Math.random() * t; for (let i = 0; i < GRENADES.length; i++) { r -= GRENADES[i].weight; if (r <= 0) return i; } return 0; };

@@ -94,6 +94,8 @@ export const CASTS = {
   // ---- the Bomber
   // thrown overhand: a satchel, a bottle of napalm, a grenade
   toss: { dur: 0.64, let: 0.13, jolt: 0.5, prop: [0.1, -2.4, -3.9], turn: [0, 0, -1.45], keys: [IN(), k(0.045, [-7.4, -7.4, -14.5], [0.1, 0.7, -0.7], [0.4, 0.55, 0.75], 'grip'), k(0.09, [-7.9, -0.6, -15.5], [-0.4, 0.9, -0.05], [0.52, 0.3, 0.8], 'grip', { e: [-3, 2, 0] }), k(0.138, [-3.4, 1.4, -21], [0.08, 0.92, -0.35], [0.05, -0.25, -0.96], mix('grip', 'open', 0.7)), k(0.22, [-0.8, -3.6, -22], [0.2, 0.05, -0.97], [0, -0.99, -0.08], mix('open', 'rest', 0.35)), k(0.34, [0.4, -6.4, -19.5], [0.3, -0.35, -0.88], [-0.05, -0.93, 0.34], 'rest'), OUT(0.64, -3)] },
+  // (NOTES 515) the next bomb out of the satchel, held ready with its fuse alight for as long as you ride (viewmodel.js)
+  ready: { dur: 0.6, let: 9, hold: 0.26, dip: 0, prop: [0, -2.4, -5.6], turn: [-1.571, 0, 0], keys: [IN(), k(0.12, [-9.6, -10, -14.5], [0.4, 0.3, -0.86], [0.08, 0.96, 0.25], 'cup'), k(0.26, [-9.8, -8.4, -18.5], [0.42, 0.3, -0.86], [0.08, 0.96, 0.2], 'cup'), OUT(0.6)] },
   // Mortar Barrage: the arm up, held a moment, and brought down: fire
   order: { dur: 0.8, let: 0.2, jolt: 0.4, keys: [IN(), k(0.1, [-5.6, 1.6, -19.5], [0.06, 0.99, 0.08], [0.95, 0.05, -0.25], 'flat'), k(0.19, [-5.6, 2.2, -19.5], [0.02, 0.99, 0.12], [0.95, 0.05, -0.25], 'flat'), k(0.27, [-3.2, -2.2, -22], [0.1, 0.1, -0.99], [0.96, -0.25, 0.08], 'flat'), k(0.33, [-3.3, -1.9, -21.8], [0.1, 0.18, -0.98], [0.96, -0.25, 0.08], 'flat'), k(0.54, [-3.4, -2.2, -21.2], [0.1, 0.14, -0.98], [0.96, -0.25, 0.08], 'flat'), OUT(0.8)] },
   // Carpet Bomb: a flat hand flown over from behind and away in front, the way the ship will come

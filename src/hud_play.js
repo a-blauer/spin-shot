@@ -217,7 +217,7 @@ export const PLAY = {
   },
   // ---------------------------------------------------------------- bottom right: the gun
   drawWeapon(game, P, W, H, S) {
-    const x = W - 36 * S, y = H - 76 * S, Sl = P.slot, Wd = P.W, g = this.g; if (P.wield) return this.drawBlade(P, W - 44 * S, H - 92 * S, S);
+    const x = W - 36 * S, y = H - 76 * S, Sl = P.slot, Wd = P.W, g = this.g; if (P.wield) return this.drawBlade(P, W - 44 * S, H - 92 * S, S); if (P.held && P.held.hud) return P.held.hud(this, x, y, S, C);
     const mag = P.magSize(Sl), low = Sl.ammo <= Math.max(2, Math.floor(mag / 4)), sg = sigOf(Wd), am = sg && sg.ammo ? sg.ammo(P, Sl, Wd, sigState(Sl)) : null;
     if (this.amW !== Wd || this.amN !== Sl.ammo) { if (this.amW === Wd && Sl.ammo < this.amN) this.amK = 1; this.amW = Wd; this.amN = Sl.ammo; } this.amK = Math.max(0, (this.amK || 0) - (this.dtLast || 0.016) * 9);
     const rs = am ? am[1] : `${Sl.reserve}`, main = am ? am[0] : `${Sl.ammo}`, rw = this.tw(rs, am ? 18 : 28), col = Sl.ammo === 0 && !am ? C.red : low && !am ? C.gold : C.cream, ms = (am ? 52 : 74) * (1 + 0.05 * this.amK), mw = this.tw(main, am ? 52 : 74);
