@@ -356,7 +356,7 @@ export class Enemy {
     const game = this.game, [tint, aura, auraSize] = this.look;
     this.puppet = game.flatEnemies && !isBlight(creature) ? new Puppet(creature, this.bodyScale, tint, aura, auraSize) : new Body3D(creature, this.bodyScale, tint, aura, auraSize);
     if (this.puppet.sculpted) {   // the Blight: this sector's strain, and the gibs and dust in its colours
-      const st = game.strainNow ? game.strainNow() : 0; this.puppet.setStrain(st); this.strain = st;
+      const rl = game.descent && game.descent.rule, st = rl && rl.strainOf ? rl.strainOf() : game.strainNow ? game.strainNow() : 0; this.puppet.setStrain(st); this.strain = st;
       const [cap, flesh, glow] = this.puppet.strainC; this.bodyColor = lerp3(flesh, cap, 0.35); this.sap = { cap, flesh, glow };
     }
     this.ckind = game.fx.kindFor(this.puppet.atlas);

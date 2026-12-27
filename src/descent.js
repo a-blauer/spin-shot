@@ -46,7 +46,7 @@ export const REGIONS = [
   { name: 'The Wildwood', strain: 2, dests: ['The Sleeping Wood', 'Drowned Reedwick', 'Highbough', 'The Humming Oak'] },
   { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
-  { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Rootgate'] },
+  { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
@@ -118,7 +118,7 @@ export class Descent {
     if (this.rule) { this.rule.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.rule.tick(dt); }   // (NOTES 377)
     if (this.sector && g.phase !== 'Village') { this.sector.tick(dt); if (this.host) this.sector.hostTick(dt); }
     if (g.phase === 'Village') return;   // up in the village: nothing happens down here until the run starts
-    if (!this.host) return;
+    if (!this.host) { if (this.ls) this.lsTick(dt); return; }   // (NOTES 519) a teammate's Last Stand steps up too
     this.contain(dt);
     if ((this.cleared || this.endless) && this.rdy.size) { const N = this.need(); this.rdyN = [N.filter((k) => this.rdy.has(k)).length, N.length]; if (N.length && this.rdyN[0] >= N.length) { this.next(); return; } } else this.rdyN = [0, this.need().length];
     if (g.phase === 'PreGame') { g.phaseTimer -= dt; if (g.phaseTimer <= 0) this.enter(1); return; }
@@ -301,7 +301,7 @@ export class Descent {
   lastOn() { return !!(LEVELS && this.level && this.level.last && !this.hard); }
   lsTick(dt) {
     const g = this.g, LS = this.ls; if (g.phase !== 'Round' || g.phase === 'GameOver') return;
-    if (this.host) LS.t += dt;
+    LS.t += dt;
     const m = Math.floor(LS.t / LS_STEP);   // (NOTES 359) a step every 46 s, 30% quicker than a minute: health, damage and how many come at once all rise with it
     while (LS.min < m) { LS.min++; const d = this.level.power + LS.min; this.depth = d; g.round = d;
       g.hud.toast(`The horde grows stronger  -  power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
@@ -556,7 +556,7 @@ export class Descent {
     if (LEVELS) this.endless = !!d[15];   // (NOTES 270)
     if (LEVELS) this.beats.sync(d[17]);   // (NOTES 279)
     if (LEVELS) this.hard = !!d[18];   // (NOTES 283)
-    if (LEVELS && this.ls && !this.host && d[19] > this.ls.t) this.ls.t = +d[19];   // (NOTES 353) the host's Last Stand clock
+    if (LEVELS && this.ls && !this.host && Math.abs(d[19] - this.ls.t) > 0.8) this.ls.t = +d[19];   // (NOTES 353) the host's Last Stand clock
     if (LEVELS && d[14] && !this.done && (this.cleared || this.endless)) { this.done = true; this.reward(); g.levelComplete(); return; }
     if (this.rule && room === this.room) this.rule.sync(d[20]);   // (NOTES 377)
     if (Array.isArray(d[7])) this.zones = d[7].slice(0, 6).map((Z) => Z.slice(0, 7).map(Number));
@@ -576,8 +576,9 @@ export class Descent {
       this.wipe(); this.room = room; this.arena = Math.max(0, Math.min(ARENAS.length - 1, d[1] | 0)); this.flip = d[2] < 0 ? -1 : 1; this.cleared = false; this.stage = 0; this.depth = room >= ROOMS ? RAID_DEPTH : (d[10] | 0) > 0 ? d[10] | 0 : depthOf(room, 0); g.round = this.depth; g.hazards.clear();
       this.guns = (Array.isArray(d[5]) ? d[5] : []).slice(0, 2).map((v) => Math.max(1, Math.min(DATA.weapons.length - 1, v | 0))); this.tier = Math.max(0, Math.min(3, d[6] | 0));
       if (g.player.dead) g.player.revive();
+      { const t = +d[19] || 0; this.ls = this.lastOn() && room < ROOMS ? { t, min: Math.floor(t / LS_STEP), cleared: t >= 300 } : null; if (this.ls) this.endless = true; }   // (NOTES 519) a teammate had no clock, no board and an open way home in the Last Stand
       this.arrive(true);
-      if (this.endless && LEVELS) this.open(true);   // (NOTES 270) a teammate's way home, open from the start too
+      if (this.endless && LEVELS && !this.ls) this.open(true);   // (NOTES 270) a teammate's way home, open from the start too
     }
     if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.legendWon(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.openSoon(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
   }

@@ -40,3 +40,5 @@ Everything the user has criticised, as questions. Answer each one for the level 
 28. Spells, blasts, fire, bleeding and poison all work on the boss, and on the knots (`tests/boss508/`).
 29. Can every knot, and everything else that has to be shot, be hit by a real bullet from where one stands? `tests/knots/shootable.py DIST KEY` (level 22's claw could not, 2026-12-26: the level could not be finished).
 30. Look at it at the lowest performance setting as well (`perfLv` 4), near and far: the player's machine runs there at times. (Holes in the town's gnomes, 2026-12-26.)
+31. Is there a place to stand where only flyers get at you (a wall, a stack, a roof)? `tests/jaws/perch.py` (level 25, 2026-12-27: the jaw itself was one).
+32. Does a teammate have everything the host has on the screen: clock, steps, goal, end? (The Last Stand had none of it for guests, NOTES 519.)

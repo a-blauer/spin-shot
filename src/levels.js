@@ -31,7 +31,7 @@ export const LEVEL_LINE = {
   garden: 'Inside the dead dragon, between ribs as tall as a church. One of her eggs is still warm.',
   pit: 'The dragon’s heart is as big as a hall, and still warm. Somebody has moved in, and she knits.',
   web: 'The old roundhouse at the end of the line, at sunrise. Six engines are asleep in it, and the one from the Cinderworks came here in the night.',
-  root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
+  root: 'The dragon’s own skull, with its jaws wide open. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
   crown: 'The top of the great oak, under the moon. Half of it is in flower and half is dead, and in the middle stands a tree that was not there before.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a pet in it, and rang a bell at dinner time. It is blind, and nobody has fed it for a very long time.',
 };

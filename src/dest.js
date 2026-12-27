@@ -32,7 +32,7 @@ import { buildCrown, crownAir } from './ch2_crown.js';
 import { buildCinder } from './ch3_cinder.js';
 import { buildRound, roundAir } from './ch3_round.js';
 import { buildTomb } from './ch4_tomb.js';
-import { buildRoot, rootAir } from './dest_root.js';
+import { buildJaws, jawsAir } from './ch5_jaws.js';
 import { buildCourt } from './ch1_court.js';
 import { buildCistern, cisternAir } from './ch4_cistern.js';
 import { buildHeart, heartAir } from './ch5_heart.js';
@@ -96,8 +96,9 @@ export const DEST_DEFS = [
   // (NOTES 503) one round shaft with a stone king standing in it, and the way down round him: blue-grey stone, candles, cold light from the water below (rules_tomb.js)
   { key: 'cata', horde: 1.25, region: 3, name: 'The Catacombs', hx: 9200, hy: 9200, H: 5400, flip: 1, bed: 'S_AmbTomb', build: buildTomb, boss: 'Old Mouldwarp',
     air: { own: true, sky: 0x0a1216, fog: 0x2c4148, fogStart: 5200, fogDensity: 0.00003, fogMax: 0.62, sun: [0.32, 0.5, 0.8], lit: [0.98, 1.0, 1.02, 1.03], shadow: [0.42, 0.5, 0.6, 0.88], sprite: [0.96, 1.0, 1.02], shade: [0.2, 0.26, 0.32, 0.3, 1.24] } },
-  { key: 'root', region: 4, name: 'The Rootgate', hx: 5400, hy: 5800, H: 2600, flip: 1, bed: 'S_AmbWind', build: buildRoot, ambient: rootAir,
-    air: { sky: 0x6e5a50, fog: 0x7e6252, fogStart: 1600, fogDensity: 0.00011, fogMax: 0.86, sun: [-0.6, -0.22, 0.62], lit: [1.06, 0.86, 0.72, 1.0], shadow: [0.42, 0.38, 0.44, 0.82], sprite: [1.02, 0.9, 0.84] } },
+  // (NOTES 519) the Last Stand: in the open mouth of the skull, on the gold that has run into it, at night (rules_jaws.js)
+  { key: 'root', region: 4, strain: 5, name: 'The Skull', hx: 5300, hy: 6900, H: 6000, castTop: 7600, flip: 1, bed: 'S_AmbJaws', build: buildJaws, ambient: jawsAir,
+    air: { own: true, creep: 0, sky: 0x101a3e, fog: 0x3c486c, fogStart: 5200, fogDensity: 0.00004, fogMax: 0.72, sun: [0.34, 0.86, 0.42], lit: [0.87, 0.88, 0.96, 1.02], shadow: [0.55, 0.51, 0.53, 0.90], sprite: [1.0, 1.0, 1.02], shade: [0.27, 0.23, 0.24, 0.3, 1.24] } },
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).
   { key: 'court', behemoth: 'keep', foe: 'The Keepbreaker', after: 4, region: 0, name: 'The King’s Court', hx: 4500, hy: 4500, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildCourt,
     air: { own: true, sky: 0x4a62a8, fog: 0xffa868, fogStart: 3600, fogDensity: 0.00008, fogMax: 0.9, sun: [0.84, 0.2, 0.18], lit: [1.2, 0.96, 0.74, 1.04], shadow: [0.44, 0.36, 0.56, 0.86], sprite: [1.04, 0.98, 0.9] } },

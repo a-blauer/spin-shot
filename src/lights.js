@@ -26,7 +26,7 @@ export const Lights = {
       // (NOTES 490) one that a level has set down itself (terrakit.js light) says how wide and how strong it is and from how far it is seen, and goes before the little ones
       const d = q.p.distanceTo(eye), f1 = q.far || FAR1, f0 = q.far ? q.far * 0.66 : FAR0; if (d > f1) continue;
       const fade = 1 - Math.min(1, Math.max(0, (d - f0) / (f1 - f0)));     // gone before it can be dropped from the eight
-      pick.push({ p: q.p, c: q.c, rad: q.rad || Math.min(640, 240 + q.size * 7), pow: (q.pow || Math.min(0.5, 0.24 + q.size / 200)) * fade, score: q.p.distanceTo(at) * (q.rad ? 0.25 : 1) });
+      pick.push({ p: q.p, c: q.c, rad: q.rad || Math.min(640, 240 + q.size * 7), pow: (q.pow || Math.min(0.5, 0.24 + q.size / 200)) * fade, score: q.top ? -2e9 : q.p.distanceTo(at) * (q.rad ? 0.25 : 1) });
     }
     pick.sort((a, b) => a.score - b.score);
     // what reaches the eye itself, for the gun and the hands (drawn in their own space): colour, and the way it comes from

@@ -234,6 +234,6 @@ const TABLE = {};
 export const addRules = (o) => Object.assign(TABLE, o);
 export const ruleOf = (key) => TABLE[key] || null;
 export function makeRule(g, D) {
-  const A = D.A(), key = A && A.dest && A.dest.key, Q = key && TABLE[key]; if (!Q || D.isRaid() || D.ls) return null;
+  const A = D.A(), key = A && A.dest && A.dest.key, Q = key && TABLE[key]; if (!Q || D.isRaid() || (D.ls && !Q.last)) return null;
   try { const R0 = new Q.rule(g, D); R0.line = Q.line; R0.name = Q.name; R0.goal = Q.goal; R0.cxn = Q.piece; return R0; } catch (e) { if (typeof console !== 'undefined') console.error('rule', key, e); return null; }
 }

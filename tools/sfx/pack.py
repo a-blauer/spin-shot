@@ -26,6 +26,7 @@ PACKS = {
              'StitchIn_1 StitchIn_2 ThreadHum ThreadSnap ThreadSnap_1 ThreadSnap_2 CradleUp CradleTurn CradleTurn_1 CradleDown CradleDown_1 SpindleUp SpindleHum SpindleHum_1 SpindleKnock SpindleKnock_1 SpindleKnock_2 PinDraw PinHit PinHit_1 PinHit_2 GownWhoosh '
              'GownThump ShearsOpen ShearsSnip ShearsSnip_1 WoolUp WoolRoll WoolThump WoolThump_1 WoolThump_2 RugUp RugDown RugTug RugPull Unravel KnotCome KnotBurst HatDown PuppetDrop PuppetThump PuppetThump_1 PuppetThump_2 KnitWhistle '
              'KnitChuff KnitChuff_1 KnitChuff_2 KnitSwim KnitSwim_1',
+    'jaws': 'JawRoar JawSnap JawSnap_1 JawOpen VeinRun FangGold FangHit FangHit_1 RimClimb RimClimb_1 RimClimb_2',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
 for i, (k, L) in enumerate(PACKS.items()):

@@ -17,3 +17,4 @@ import './rules_tomb.js';
 import './rules_wing.js';
 import './rules_hoard.js';
 import './rules_ribs.js';
+import './rules_jaws.js';
