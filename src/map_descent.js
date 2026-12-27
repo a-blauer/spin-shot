@@ -4,8 +4,7 @@
 const mixc = (a, b, k) => { const f = (sh) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); };
 import { V, V2, R } from './mapkit.js';
 import { buildVillage, VSIZE } from './map_village.js';
-import { craftRoom, craftBoss, craftRaid, RAID_DIMS, ROOM_DIMS, BOSS_DIMS, EXTRA } from './descent_rooms.js';
-import { RAID } from './raid.js';
+import { craftRoom, craftBoss, craftRaid, RAID, RAID_DIMS, ROOM_DIMS, BOSS_DIMS, EXTRA } from './descent_rooms.js';
 import { DEST_DEFS, buildDest, destBounds } from './dest.js';
 import * as SH from './descent_shapes.js';
 

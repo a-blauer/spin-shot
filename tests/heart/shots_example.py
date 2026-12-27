@@ -1,0 +1,2 @@
+EN=["~window.TT=(t)=>{let i=0;while(R.t<t&&i++<900)HX(1);return [R.ph,Math.round(R.t*100)/100];}"]
+go('s1',["~return FIGHT()","~ACT(2);R.act=3;R.hx=800;R.hy=300;R.hung(true);AT(-300,-1200);R.mo.snap();HX(80);R.run=R.run0;g.boss.takeHit(1e12,g.boss.pos,new __THREE.Vector3(0,1,0),false);HX(2);return [R.ph,R.t]"]+EN+["~return TT(5.75)",cam(300,-900,150,0,-3700,700),"~return TT(9)",cam(0,-1500,150,0,-3700,700),"~return TT(12.9)",cam(-500,1500,150,0,3700,700),"~return TT(16)",cam(-500,1500,150,0,3700,700)])

@@ -473,11 +473,11 @@ export function craftBoss(which, K) {
 
 // ------------------------------------------------------------------------------------------------ THE HOLLOW KING'S DEEP
 // The last room is not a room. A causeway runs out from the door to an island of carved stone hanging over a violet
-// dark, and out in the dark the King rises (raid.js draws and moves it). On the island: a sigil worked into the floor,
+// dark, and out in the dark the King rises. On the island: a sigil worked into the floor,
 // three pyres on stepped daises joined to it by lines of light, broken columns and fallen drums to hide behind, and a
 // balustrade round the lip (solid: you go over it only by jumping, and the deep throws you back if you do). Far off in
 // the dark stand the ruins of whatever stood here before.
-import { RAID } from './raid.js';
+export const RAID = { isle: [0, 1600], R: 3500, cause: 900, pyres: [[-2750, 1000], [2750, 1000], [-1500, 4300]] };
 export const RAID_DIMS = [6000, 6000, 7000];
 export function craftRaid(K) {
   const { M, T, hx, hy, H, rnd, rr } = K;

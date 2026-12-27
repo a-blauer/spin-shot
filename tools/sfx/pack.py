@@ -22,6 +22,10 @@ PACKS = {
     'wing': 'GlideOpen GlideOpen_1 GlideShut GlideShut_1 GlideAir GlideAir_1 GlideAir_2 Whirl Whirl_1 Whirl_2 Thud2 Thud2_1 Thud2_2 ParaPop ParaPop_1 ParaPop_2 SkinRip WingCreak WingCreak_1 WingFill WingFill_1 WingRise Mill Mill_1',
     'ribs': 'EggCrack EggBreak DrakeCry DrakeCry_1 DrakeCry_2 DrakeRoar DrakeRoar_1 DrakeSleep DrakeDrink DrakeGrow DrakeFire DrakeFire_1 DrakeFire_2 FluffBurn FluffBurn_1 FluffBurn_2 WallBurn GlandBurst '
             'DrakeWing DrakeWing_1 DrakeWing_2 RibRun RibRun_1 RibRun_2 MouldGrow',
+    'heart': 'HeartBeat HeartString HeartWake HeartOpen FireUp MoldHum NeckTurn MoldEyes MoldCry MoldCry_1 MoldLaugh MoldRise Needles Needles_1 Needles_2 NeedleUp NeedleHit NeedleHit_1 StickTap StickTap_1 StickTap_2 StitchIn '
+             'StitchIn_1 StitchIn_2 ThreadHum ThreadSnap ThreadSnap_1 ThreadSnap_2 CradleUp CradleTurn CradleTurn_1 CradleDown CradleDown_1 SpindleUp SpindleHum SpindleHum_1 SpindleKnock SpindleKnock_1 SpindleKnock_2 PinDraw PinHit PinHit_1 PinHit_2 GownWhoosh '
+             'GownThump ShearsOpen ShearsSnip ShearsSnip_1 WoolUp WoolRoll WoolThump WoolThump_1 WoolThump_2 RugUp RugDown RugTug RugPull Unravel KnotCome KnotBurst HatDown PuppetDrop PuppetThump PuppetThump_1 PuppetThump_2 KnitWhistle '
+             'KnitChuff KnitChuff_1 KnitChuff_2 KnitSwim KnitSwim_1',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []
 for i, (k, L) in enumerate(PACKS.items()):

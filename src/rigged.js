@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { bakeAO } from './ao.js';
 // (NOTES 370) each one's hide: how fine its grain is, the light in its veins, how wet it is, (and how strong the light along its edge)
-const HIDE = { mold: [0.0011, [0.45, 0.95, 0.15], 0], bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.012, [0, 0, 0], 0.12, 0.3], wither: [0.012, [0, 0, 0], 0.04, 0.3], toad: [0.011, [0, 0, 0], 0.4, 0.3], stag: [0.011, [0, 0, 0], 0.08, 0.25], hart: [0.011, [0, 0, 0], 0.05, 0.25] };
+const HIDE = { bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.012, [0, 0, 0], 0.12, 0.3], wither: [0.012, [0, 0, 0], 0.04, 0.3], toad: [0.011, [0, 0, 0], 0.4, 0.3], stag: [0.011, [0, 0, 0], 0.08, 0.25], hart: [0.011, [0, 0, 0], 0.05, 0.25] };
 
 // (NOTES 487) the corners that follow one bone come first, bone by bone: pose() then runs through each bone's own with its matrix in hand,
 // which is what lets a carved model (plates that are stiff, tools/blender/carve.py) have twice the corners for less time
@@ -41,7 +41,7 @@ export function loadRig(file, times = 1) {
   return CACHE.get(name);
 }
 // (NOTES 501) what a level is made of or fought with, fetched while it is still being picked, one after the other, so that it stands there when you come in
-const AHEAD = { wood: ['old', 'birch', 'willow'], court: ['keep'], reed: ['pike', 'toad'], oak: ['stag', 'hart'], crown: ['bloom', 'wither', 'twins', 'hart'], mine: ['worm'], caves: ['worm'], hold: ['post', 'elder0', 'elder1', 'man', 'manroots', 'coin', 'hare', 'spout', 'king', 'player', 'playerroots', 'tomb'], cata: ['mole', 'first', 'sarco', 'skull', 'warden', 'censer', 'elder0', 'elder1', 'king'], cistern: ['levi', 'cis', 'spout'], abbey: ['gilt'], garden: ['drake'], pit: ['mold'] };
+const AHEAD = { wood: ['old', 'birch', 'willow'], court: ['keep'], reed: ['pike', 'toad'], oak: ['stag', 'hart'], crown: ['bloom', 'wither', 'twins', 'hart'], mine: ['worm'], caves: ['worm'], hold: ['post', 'elder0', 'elder1', 'man', 'manroots', 'coin', 'hare', 'spout', 'king', 'player', 'playerroots', 'tomb'], cata: ['mole', 'first', 'sarco', 'skull', 'warden', 'censer', 'elder0', 'elder1', 'king'], cistern: ['levi', 'cis', 'spout'], abbey: ['gilt'], garden: ['drake'], pit: ['moth', 'drake'] };
 export function fetchAhead(key) { const L = AHEAD[key]; if (!L) return; delete AHEAD[key]; (async () => { for (const n of L) { await loadRig(n); await new Promise((r) => setTimeout(r, 40)); } })(); }
 
 export class Rigged {

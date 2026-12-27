@@ -29,7 +29,7 @@ export const LEVEL_LINE = {
   sporefall: 'A valley of windmills, with a dragon’s wing lying over all of it like a tent. The horde drops in through the holes.',
   abbey: 'The hill of gold a dragon came home to die on. The gnomes who came to rob her are still here. Every one of them has turned to gold.',
   garden: 'Inside the dead dragon, between ribs as tall as a church. One of her eggs is still warm.',
-  pit: 'A stone island over the dark under the old oaks. A Behemoth waits past its edge.',
+  pit: 'The dragon’s heart is as big as a hall, and still warm. Somebody has moved in, and she knits.',
   web: 'The old roundhouse at the end of the line, at sunrise. Six engines are asleep in it, and the one from the Cinderworks came here in the night.',
   root: 'The last gate. The horde never stops coming, and it gets stronger every minute. See how long you can hold out.',
   crown: 'The top of the great oak, under the moon. Half of it is in flower and half is dead, and in the middle stands a tree that was not there before.',
