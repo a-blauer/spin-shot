@@ -206,7 +206,7 @@ export const Net = {
     if (this.rejoining) { this.rejoinTick(); return; }
     const g = this.game; if (!g || !this.room) return;
     this.tickMirrors(dt);
-    if (this.drags && this.drags.size) for (const [E, D] of this.drags) { if (E.dead || E.remove || g.time > D.until) { this.drags.delete(E); continue; } const k = Math.min(1, dt * 7); E.pos.x += (D.x - E.pos.x) * k; E.pos.z += (D.z - E.pos.z) * k; E.vel.x = E.vel.z = 0; }
+    if (this.drags && this.drags.size) for (const [E, D] of this.drags) { if (E.dead || E.remove || g.time > D.until) { this.drags.delete(E); continue; } if (D.y !== undefined) { E.heldAt(D.x, D.y, D.z, Math.min(1, dt * 12)); continue; } const k = Math.min(1, dt * 7); E.pos.x += (D.x - E.pos.x) * k; E.pos.z += (D.z - E.pos.z) * k; E.vel.x = E.vel.z = 0; }
     if (!this.started) this.lastHost = this.lastTick = performance.now();
     const P = g.player;
     for (const G of this.ghosts.values()) {
@@ -308,8 +308,11 @@ export const Net = {
     if (d.k === 'burn') E.applyBurn(num(d.a, 0, 20000), num(d.b, 0, 20)); else if (d.k === 'bleed') E.applyBleed(num(d.a, 0, 100000), true, d.b ? 1 : 0);   // already scaled by the teammate's Hemorrhage
     else if (d.k === 'slow') E.applySlow(num(d.a, 0, 1), num(d.b, 0, 20)); else if (d.k === 'knock') E.applyKnock(new THREE.Vector3(num(d.a, -3000, 3000), num(d.b, -3000, 3000), num(d.c, -3000, 3000)));
     else if (d.k === 'up') { if (E.burrowed && E.comeUp && (E.burrowT || 0) >= 0.6) { E.comeUp(150 * E.bodyScale, 0, 0.45); E.upFor = -2; const a = num(d.a, 0, 200000); if (a > 0) E.takeHit(a, E.pos, new THREE.Vector3(0, 1, 0), false); } }
+    else if (d.k === 'root') E.rootFor(num(d.a, 0, 6));
     else if (E.isBoss || E.anchored || E.burrowed) { /* these are not moved, nor stunned */ } else if (d.k === 'stun') E.applyStun(num(d.a, 0, 6), num(d.b, 0, 7));
     else if (d.k === 'push') { E.vel.x += num(d.a, -900, 900); E.vel.y += num(d.b, -200, 500); E.vel.z += num(d.c, -900, 900); E.staggerT = Math.max(E.staggerT || 0, 0.2); if (d.b > 60) E.grounded = false; }
+    else if (d.k === 'throw') { if (this.drags) this.drags.delete(E); E.launch(new THREE.Vector3(num(d.a, -3200, 3200), num(d.b, -3200, 3200), num(d.c, -3200, 3200))); E.staggerT = Math.max(E.staggerT || 0, 0.6); }
+    else if (d.k === 'held') { const p = new THREE.Vector3(num(d.a), num(d.b), num(d.c)); if (p.distanceTo(E.pos) < 2600) (this.drags || (this.drags = new Map())).set(E, { x: p.x, y: p.y, z: p.z, until: this.game.time + 0.35 }); }
     else if (d.k === 'drag') { const x = num(d.a), z = num(d.b); if (Math.hypot(x - E.pos.x, z - E.pos.z) < 2600) (this.drags || (this.drags = new Map())).set(E, { x, z, until: this.game.time + num(d.c, 0, 6) }); }   // (the Sniper's rift: to a place in the row, and held there)
     E._netHit = null;
   },

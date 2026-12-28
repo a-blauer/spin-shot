@@ -169,6 +169,7 @@ export class Enemy {
 
   // ------------------------------------------------------------------ movement primitives
   launch(v, xy = true, z = true) {
+    if (this.remote) { if (!this.isBoss) this.game.net.sendFx(this, 'throw', Math.round(v.x), Math.round(v.y), Math.round(v.z)); return; }   // (NOTES 534) thrown by a teammate: the host throws it
     if (xy) { this.vel.x = v.x; this.vel.z = v.z; } else { this.vel.x += v.x; this.vel.z += v.z; }
     if (z) this.vel.y = v.y; else this.vel.y += v.y;
     this.grounded = false;
@@ -888,6 +889,13 @@ export class Enemy {
   applyStun(t, cd = 0) {
     this.staggerT = Math.max(this.staggerT || 0, t); if (cd) this.attackCd = Math.max(this.attackCd || 0, cd);
     if (this.remote) this.game.net.sendFx(this, 'stun', Math.round(t * 100) / 100, Math.round(cd * 100) / 100);
+  }
+  // tied down for t seconds
+  rootFor(t) { this.rootT = Math.max(this.rootT || 0, this.game.time + t); if (this.remote) this.game.net.sendFx(this, 'root', t); }
+  // held in one place, in the air or before somebody's eyes, for as long as this is asked for again (Poltergeist, Hocus Pocus)
+  heldAt(x, y, z, k = 1) {
+    if (this.remote) { const T = this.game.time; if (T - (this._hT || -1) < 0.09) return; this._hT = T; this.game.net.sendFx(this, 'held', Math.round(x), Math.round(y), Math.round(z)); return; }
+    this.pos.x += (x - this.pos.x) * k; this.pos.y += (y - this.pos.y) * k; this.pos.z += (z - this.pos.z) * k; this.vel.set(0, 0, 0); this.grounded = false; this.staggerT = Math.max(this.staggerT || 0, 0.3); this.attackCd = Math.max(this.attackCd || 0, 0.6);
   }
   // a bullet shoves what it hits: a stumble back in proportion to the damage
   rocked(dir, dealt) {

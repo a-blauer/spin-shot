@@ -294,7 +294,7 @@ export function grassTuft(h = 40, seed = 1) {
 }
 // ---- a little ring of toadstools, three to five, for the foot of a tree or a wall
 export function toadstoolCluster(s = 1, cap = 0xc8392e, seed = 1) {
-  return ['vtcl|' + [Math.round(s * 10), hx(cap), seed % 6].join('|'), shape((G) => { VA.toads(G, s, cap, seed % 6); G.lod = [[1500, 3], [3200, 8]]; })];
+  return ['vtcl|' + [Math.round(s * 10), hx(cap), seed % 6].join('|'), shape((G) => { VA.toads(G, Math.round(s * 10) / 10, cap, seed % 6); G.lod = [[1500, 3], [3200, 8]]; })];
 }
 // ---- a fern: fronds springing from a crown, arching out and down, each with its leaflets either side of the rib
 export function fern(h = 70, seed = 1) {

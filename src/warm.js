@@ -31,10 +31,10 @@ export async function warmLevel(game, tell = () => {}) {
 }
 
 // ---- in the town: one at a time, the picked level first
-let busy = [], rest = 3, queue = null, for_ = -1; const seen = new Set();
+let busy = [], rest = 3, queue = null, for_ = -1, had = 0; const seen = new Set();
 export function warmIdle(game, dt, arena) {
   const R = game.renderer; if ((rest -= dt) > 0 || !R.extensions.has('KHR_parallel_shader_compile')) return;
   if (busy.length) { busy = busy.filter((m) => !done(R, m)); if (busy.length) { rest = 0.1; return; } }
-  if (!queue || for_ !== arena) { for_ = arena; const A = game.world.chunkMeshes || [], o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts(A.slice().sort((a, b) => o(a) - o(b)), new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
+  const A = game.world.chunkMeshes || []; if (!queue || for_ !== arena || A.length !== had) { for_ = arena; had = A.length; const o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts(A.slice().sort((a, b) => o(a) - o(b)), new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
   const q = queue.shift(); if (!q) { rest = 4; return; } seen.add(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : '')); busy = ask(game, [q]); rest = 0.14;
 }

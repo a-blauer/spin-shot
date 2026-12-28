@@ -697,7 +697,7 @@ export class Player {
     if (this.grounded && G.descent && (this.gridT = (this.gridT || 0) - dt) <= 0) { this.gridT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
     if (G.descent && G.descent.level && this.safeAt && !G.carry) { const A = G.descent.A(); this.outT = A && A.c && (Math.abs(this.pos.x - A.c[0]) > A.hx + 160 || Math.abs(this.pos.z - A.c[1]) > A.hy + 160) ? (this.outT || 0) + dt : 0; if (this.outT > 1.5) { const q = this.safeAt; this.outT = 0; this.pos.copy(Math.abs(q.x - A.c[0]) < A.hx + 100 && Math.abs(q.z - A.c[1]) < A.hy + 100 ? q : G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); } }   // (NOTES 463) got out past the edge of a level: back to where you last stood in it
     // (NOTES 468) nor may anybody stand where the horde cannot get to him, well away from anywhere it can (the far bank of a lake): it would stop coming, and the level with it
-    if (this.grounded && !G.carry && G.phase === 'Round' && G.descent && G.descent.level && !G.descent.isRaid() && !G.descent.cleared && (this.offC = (this.offC || 0) - dt) <= 0) { this.offC = 0.5; const Ru = G.descent.rule; let ok = !!(Ru && Ru.deep && Ru.deep(this.pos.x, this.pos.z)); if (!ok) { const at = this.safeAt || G.playerSpawn; ok = Math.hypot(this.pos.x - at.x, this.pos.z - at.z) < 700; for (let r = 0; r <= 700 && !ok; r += 100) for (let k = 0, n = Math.max(1, Math.round(r / 45)); k < n; k++) { const a = k / n * Math.PI * 2; if (G.descent.openAt(this.pos.x + Math.cos(a) * r, this.pos.z + Math.sin(a) * r)) { ok = true; break; } } } this.offT = ok ? 0 : (this.offT || 0) + 0.5; if (this.offT > 4) { this.offT = 0; this.pos.copy(this.safeAt || G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); G.hud.toast('There is nothing that way.', '#ffd24d'); G.audio.play('S_Dash', 0.5, 0.8); } }
+    if (this.grounded && !G.carry && G.phase === 'Round' && G.descent && G.descent.level && !G.descent.isRaid() && !G.descent.cleared && (this.offC = (this.offC || 0) - dt) <= 0) { this.offC = 0.5; const Ru = G.descent.rule; let ok = !!(Ru && Ru.deep && Ru.deep(this.pos.x, this.pos.z)); if (!ok) { const at = this.safeAt || G.playerSpawn; ok = Math.hypot(this.pos.x - at.x, this.pos.z - at.z) < 600; for (let r = 0; r <= 600 && !ok; r += 100) for (let k = 0, n = Math.max(1, Math.round(r / 45)); k < n; k++) { const a = k / n * Math.PI * 2; if (G.descent.openAt(this.pos.x + Math.cos(a) * r, this.pos.z + Math.sin(a) * r)) { ok = true; break; } } } this.offT = ok ? 0 : (this.offT || 0) + 0.5; if (this.offT > 3) { this.offT = 0; this.pos.copy(this.safeAt || G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); G.hud.toast('There is nothing that way.', '#ffd24d'); G.audio.play('S_Dash', 0.5, 0.8); } }
     if (this.pos.y < -3000) { const D = G.descent, A = D && D.level && D.A && D.A(), q = this.safeAt; if (A && A.c && q && Math.abs(q.x - A.c[0]) < A.hx + 400 && Math.abs(q.z - A.c[1]) < A.hy + 400) this.pos.copy(q).add(V3(0, 40, 0)); else this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
   }
 
@@ -824,7 +824,9 @@ export class Player {
     // (NOTES 290) a jump off a wall you are touching costs no jump: a kick away from it and up
     if (this.wallTouchN && this.game.time - (this.wallTouchT || -9) < 0.25 && this.game.time > (this.wallKickT || 0)) {
       const n = this.wallTouchN, fl = flat(this.vel).multiplyScalar(0.5); this.wallKickT = this.game.time + 0.3; this.wallTouchN = null;
-      this.launch(V3(fl.x + n.x * 640, AirJumpZ * jm * 1.05, fl.z + n.z * 640), true, true);
+      // (NOTES 537) the first bounce since your feet were on something lifts you as an air jump does, the second a third as high, the third hardly, and then no more: one used to be able to go up any wall and out of the map
+      this.wallHops = (this.wallHops || 0) + 1; const f = [1, 0.6, 0.3][this.wallHops - 1] || 0;
+      this.launch(V3(fl.x + n.x * 640, f ? Math.max(this.vel.y, AirJumpZ * jm * 1.05 * f) : this.vel.y, fl.z + n.z * 640), true, true);
       this.timeSinceJump = 0; this.play('S_AirJump', 0.7, 1.1, 0.05); this.fovKick += 3;
       this.game.fx.puff(V3(this.pos.x - n.x * 40, this.pos.y - 20, this.pos.z - n.z * 40), [0.95, 0.96, 1], 60, 0.3);
       this.runProcs('OnJump', null, this.pos, 0, 1); return;
@@ -853,7 +855,7 @@ export class Player {
     this.game.vm.land(0.3 + impact);
     this.play('S_Land', 0.35 + impact * 0.6, 1, 0.06);
     if (impact > 0.5) { this.addShake(impact * 0.6); this.game.fx.dust(V3(this.pos.x, this.pos.y - 88, this.pos.z), lin(0.55, 0.48, 0.4), 50 + impact * 40); }
-    this.airJumps = this.maxAirJumps();
+    this.airJumps = this.maxAirJumps(); this.wallHops = 0;
     if (this.wallRunning) this.endWallRun();
     if (this.slamming) this.slamImpact();
     // Spring Heels / Colossus: coming down hard sends out a shockwave. A plain hop lands at about 820.
@@ -1980,6 +1982,7 @@ export class Player {
     if (S.ammo <= 0) this.startReload();
   }
   fireFeedback(W, kick, continuous, scale = 1) {
+    const quick = this.aiming ? Math.max(1, Math.min(3, W.rate * Math.max(0.3, 1 + this.stat('FireRate')) / 2.6)) : 1;   // (NOTES 537) down the sights: the quicker the shots follow, the less each of them throws the view, or it never comes to rest
     const ads = (this.aiming ? 0.3 : 1) * scale, F = gunFeel(W), cam = F.cam, t = this.game.time;
     // a burst is a run of shots with no real pause; patterns are read off its length
     if (t - (this.lastShotT || -9) > Math.max(0.22, 1.8 / W.rate)) this.shotRun = 0;
@@ -1998,11 +2001,11 @@ export class Player {
     this.addPitch(up); this.addYaw(sd); R.p += up; R.y += sd; R.b = T.back;
     this.rollV = clamp((this.rollV || 0) + (side < 0 ? -1 : 1) * T.roll * 26 * (this.aiming ? 0.3 : 1) * scale, -60, 60);
     if (T.dust && !continuous && this.grounded && t - (this.dustT || -9) > 0.12) { this.dustT = t; const f = this.forward(); this.game.fx.dust(V3(this.pos.x + f.x * 110, this.pos.y - 84, this.pos.z + f.z * 110), [0.62, 0.54, 0.42], 60 * T.dust); }
-    this.addKick(cam.snap * 1.3 * ads * e, side * cam.side * 2 * ads * e);
+    this.addKick(cam.snap * 1.3 * ads * e / quick, side * cam.side * 2 * ads * e / quick);
     this.crossKick = Math.min(this.crossKick + kick * 0.6, 2);
     // every shot is felt: a shake, a punch of the view, a flash on the world in front of you, and a buzz on phones
-    this.addShake((continuous ? 0.02 : 0.06 + kick * 0.16) * (this.aiming ? 0.35 : 1));
-    this.fovKick = Math.min(8, this.fovKick + (continuous ? 0.15 : Math.min(7, cam.fov || (0.6 + kick * 1.1))) * (this.aiming ? 0.25 : 1));
+    this.addShake((continuous ? 0.02 : 0.06 + kick * 0.16) * (this.aiming ? 0.35 / quick : 1));
+    this.fovKick = Math.min(8, this.fovKick + (continuous ? 0.15 : Math.min(7, cam.fov || (0.6 + kick * 1.1))) * (this.aiming ? 0.25 / quick : 1));
     if (!continuous) {
       const G = this.game, e = this.eye(), f = this.forward();
       { const rt = V3(-f.z, 0, f.x).normalize(); G.fx.glowAt(e.clone().addScaledVector(f, 120).addScaledVector(rt, 24).add(V3(0, -14, 0)), lin(0.4, 0.28, 0.12), (120 + kick * 60) * 1.2, 0.06); }   // light on the scene only: the flash itself is on the gun

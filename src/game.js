@@ -37,6 +37,7 @@ import { Bloom } from './post.js';
 import { SunShadow } from './shadow.js';
 import { strainRGB } from './blight.js';
 import { lbSubmit, lbTop } from './lastboard.js';
+import { DEST_ARENAS, ensureArena } from './map_descent.js';
 
 const INF = 1e9;
 const NDX = [1, -1, 0, 0, 1, 1, -1, -1], NDY = [0, 0, 1, -1, 1, -1, 1, -1];   // the eight ways out of a cell, straight ones first
@@ -81,6 +82,7 @@ export class Game {
     if (this.onLoad) await this.onLoad(0.15);   // (NOTES 206) the loading bar moves between the heavy steps
     this.world = new World(this.scene, this); this.guard = new Guard(this);
     this.world.build();
+    if (typeof location !== 'undefined' && /[?&](scan|all)=1/.test(location.search)) for (const i of DEST_ARENAS) ensureArena(i);   // (tests that look through every level's pieces)
     if (this.onLoad) await this.onLoad(0.75);
     this.projectiles = new Projectiles(this, this.scene);
     this.hazards = new Hazards(this, this.scene);

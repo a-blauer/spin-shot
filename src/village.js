@@ -61,7 +61,7 @@ export class Village {
   w(x, y) { return [this.A.c[0] + x, this.A.c[1] + y]; }
   // ---- arrive in the village: everything put away, the sky out, standing on the south road looking up the valley
   enter() {
-    const g = this.g, P = g.player; if (!this.A) return;
+    const g = this.g, P = g.player; if (!this.A) return; g.phys.use(VILLAGE_IDX);
     if (!this.built) this.build();
     this.on = true; g.village = this;
     g.phase = 'Village'; g.phaseTimer = 0; g.round = 0;

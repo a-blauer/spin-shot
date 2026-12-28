@@ -142,6 +142,9 @@ export function destAir(P, key, sun) {
   return true;
 }
 
+// what is known of a place without building it
+const destInfo = (D) => ({ key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' });
+export function destStub(d) { const D = DEST_DEFS[d], [cx, cy] = destOrigin(d); return { later: true, c: [cx, cy], hx: D.hx, hy: D.hy, H: D.H, zone: -1, theme: 0, boss: false, plinths: [], masses: [], dest: destInfo(D), title: D.name, spawns: 0 }; }
 // Build destination d as arena `ai` (its chunk) at its cell. M: the map kit; GM: the game (zones, walking grid).
 export function buildDest(M, GM, d, ai) {
   const D = DEST_DEFS[d], [cx, cy] = destOrigin(d), { hx, hy } = D;
@@ -165,7 +168,7 @@ export function buildDest(M, GM, d, ai) {
   for (const k of ['spawn', 'exit', 'box', 'bench', 'chest', 'ammo', 'press']) spots[k] = W(L[k]);
   if (L.ammo2) spots.ammo2 = [...W(L.ammo2), L.ammo2[2] || 0]; if (L.ammoMore) spots.ammoMore = L.ammoMore.map((q) => [...W(q), q[2] || 0]);   // (NOTES 458) these were left in the builder's own frame, so the crates stood twenty thousand paces off
   spots.guns = (L.guns || [[-hx + 8, 0, 0], [hx - 8, 0, 180]]).map(([x, y, a]) => [x + cx, y + cy, a]);
-  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: { key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' }, spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
+  const A = { c: [cx, cy], hx, hy, H: D.H, zone, theme: 0, boss: false, plinths: [], masses: [], dest: destInfo(D), spots, bossAt: out.bossAt || null, beds: out.beds || null, hangs: out.hangs || null, title: D.name };
   // where they come up: open ground all over the place, never inside anything, and not right by the way in or the
   // stations (out.keep: [x, y, r] in the local frame)
   const keep = (out.keep || []).concat([[L.spawn[0], L.spawn[1], 1500], [L.exit[0], L.exit[1], 900], [L.bench[0], L.bench[1], 500], [L.box[0], L.box[1], 500]]);

@@ -244,8 +244,8 @@ export class World {
   }
   _hangAll() {
     const H = this.hangs; this.hangs = null; if (!H || !H.length) return;
-    const boxes = [];
-    for (const [key, list] of this.inst) { const [id, glow, ch] = key.split('|').map(Number); if (glow) continue; const gg = GEOS[id]; if (!gg.boundingBox) gg.computeBoundingBox(); for (const it of list) boxes.push([ch, gg.boundingBox.clone().applyMatrix4(it.m)]); }
+    const boxes = [], chs = new Set(H.map((h) => h.ch));
+    for (const [key, list] of this.inst) { const [id, glow, ch] = key.split('|').map(Number); if (glow || !chs.has(ch)) continue; const gg = GEOS[id]; if (!gg.boundingBox) gg.computeBoundingBox(); for (const it of list) boxes.push([ch, gg.boundingBox.clone().applyMatrix4(it.m)]); }
     let miss = 0;
     for (const h of H) {
       const { p } = h, r = h.w * 0.5; let best = Infinity;
@@ -1017,7 +1017,7 @@ export class World {
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   showChunk(c) {
     if (c >= 0 && c !== this.lxShown) this.letGo(c);
-    this.lxShown = c; { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
+    this.lxShown = c; this.game.phys.use(c); { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
     for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c; this.raise(c);
     // the signs too: a place's sign must not stand on the next place's skyline
     for (const m of (this.signs && this.signs.children) || []) m.visible = c < 0 || !(m.userData.chunk >= 0) || m.userData.chunk === c;
@@ -1042,13 +1042,14 @@ export class World {
     if (((this._tc = (this._tc || 0) + 1) & 7) !== 1) return; const c = this.lxShown;
     for (const m of this.chunkMeshes || []) if (c < 0 || c === undefined || m.userData.chunk === c) { const B = m.userData.ball || m.boundingSphere; m.visible = B.center.distanceTo(eye) - B.radius < m.userData.far / k; }
   }
-  finish() {
+  // what has been laid so far becomes meshes and collision: the town (and any old map) first, then each level when somebody goes there (ch: its chunk; map_descent.js ensureArena, NOTES 535)
+  finish(ch = null) {
     this._hangAll();
     // instanced render batches
     // (NOTES 364) Kept cheap: every batch that is painted alike shares one material (it was one each, and each one's settings sent
     // again every frame); a shape scattered over a whole place is cut into near-by bunches, so what is behind the eye or out of the
     // sun map's reach is skipped; bunches are drawn nearest first, leaves after what is solid, the ground last, so little is painted twice.
-    const mats = new Map(), matOf = (o) => { const k = JSON.stringify(o); let m = mats.get(k); if (!m) mats.set(k, (m = toonMaterial(o))); return m; };
+    const mats = this.batchMats || (this.batchMats = new Map()), made = this.made || (this.made = new Set()), matOf = (o) => { const k = JSON.stringify(o); let m = mats.get(k); if (!m) mats.set(k, (m = toonMaterial(o))); return m; };
     const bunches = (list, tris) => {
       if (list.length < 2 || list.length * tris < 9000) return [list];
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const it of list) { const e = it.m.elements; x0 = Math.min(x0, e[12]); x1 = Math.max(x1, e[12]); z0 = Math.min(z0, e[14]); z1 = Math.max(z1, e[14]); }
@@ -1057,7 +1058,7 @@ export class World {
     };
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
-      const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
+      if (made.has(key)) continue; made.add(key); const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
       const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow ? geoLook(geo) : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
@@ -1072,13 +1073,14 @@ export class World {
       }
     }
     // collision
-    const solid = mergeGeometries(this.colSolid.map((g) => { const n = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);
-    const block = mergeGeometries([...this.colSolid, ...this.colBlock].map((g) => { const n = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false);
-    this.game.phys.setWorld(solid, block);
+    const bare = (L) => mergeGeometries(L.map((g) => { const n = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }), false), P = this.game.phys, was = P.on;
+    if (!this.colSolid.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -9e4, 0, 1, -9e4, 0, 0, -9e4, 1]), 3)); this.colSolid.push(g); }   // (a place with nothing hard in it but its ground)
+    const solid = bare(this.colSolid), block = bare([...this.colSolid, ...this.colBlock]), key = ch === null ? (this.chunked === undefined ? 'all' : this.chunked) : ch; this.colSolid = []; this.colBlock = [];
+    P.setWorld(solid, block, key); P.use(key);
     // dressing needs collision for ground traces
-    this._finishLamps();
-    for (const b of this.pendingBuildings) this.decorateBuilding(...b);
-    this.decorate();
+    this._finishLamps(); this.pendingLamps = [];
+    for (const b of this.pendingBuildings) this.decorateBuilding(...b); this.pendingBuildings = [];
+    if (ch === null) this.decorate(); else if (was !== undefined) P.use(was);
     for (const b of Object.values(this.statics)) b.end();
   }
 

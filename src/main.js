@@ -3,23 +3,25 @@ import { underfoot, wayOut } from './danger.js';
 import { modNote } from './modfit.js';
 import { Turret } from './turret.js';
 import { TitleBattle } from './title_battle.js';
-import { VILLAGE_IDX } from './map_descent.js';
+import { VILLAGE_IDX, ensureArena } from './map_descent.js';
 import { CLASSES, rollBuff, rollGunMod } from './classes.js';
 import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, RAR_ORDER, RAR_INK, gunMl, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter, dropCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
 import { cosDropPool } from './cos_drops.js';
 import { gunsLeft, gunsAll, gunsShut } from './gun_drops.js';
 import { XPB, BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf, GUN_MAX, GUN_XP } from './mods.js';
-import { COSMETICS, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
+import { COSMETICS, DEFAULT_LOOK, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
 import { makeVillageUI } from './village_ui.js';
 import { makeAbilityPreview } from './ability_preview.js';
-import { keepScroll } from './ui_scroll.js';
+import { morph } from './morph.js';
+import { COS_SHEETS } from './cos_sheet.js';
+import { GK_TABS } from './gk.js';
 import { makeCraft } from './craft.js';
 import { makePress } from './press.js';
 import { makeChestUI } from './chestui.js';
@@ -363,8 +365,8 @@ function tickBenchGun(dt) {
     // big enough to fill the bench side-on, whatever its shape; it never grows past the frame as it turns
     const [x, y, z] = G.r, cam = G.cam, asp = W / H, t = Math.tan(8 * Math.PI / 180), half = Math.max((y * 1.02 + x * 0.25) * 1.16, Math.hypot(z, x * 0.6) * 1.1 / asp), D = half / t + x;
     cam.aspect = asp; cam.position.set(Math.cos(G.pitch) * D, Math.sin(G.pitch) * D, 0); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); G.piv.rotation.y = G.yaw + 0.12;
-    const s0 = thR.getSize(new THREE.Vector2()); thR.setSize(W, H, false); studio.on(Math.PI / 2 - 0.2); UNI.litTint.value.set(1.12, 1.0, 0.84, 1.22); UNI.shadowTint.value.set(0.74, 0.6, 0.5, 1.05);
-    thR.render(G.sc, cam); studio.off(); const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(thR.domElement, 0, 0); thR.setSize(s0.x, s0.y, false);
+    sizeTo(thR, W, H, 1); studio.on(Math.PI / 2 - 0.2); UNI.litTint.value.set(1.12, 1.0, 0.84, 1.22); UNI.shadowTint.value.set(0.74, 0.6, 0.5, 1.05);
+    thR.render(G.sc, cam); studio.off(); const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(thR.domElement, 0, 0);
   } catch (e) { studio.off(); G.bad = name; console.warn(e); cv.outerHTML = `<img src="${modelThumb('gun', gname)}" alt="">`; }
 }
 const hexOf = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -470,7 +472,7 @@ function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const G = Object.values(groups).sort((a, b) => b.length - a.length), loose = G.slice(1).map((L) => { const b = new THREE.Box3(); L.forEach((m) => b.union(m.b)); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return { n: L.length, at: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), size: [z.x, z.y, z.z].map((x) => +x.toFixed(1)), name: L[0].o.name || L[0].o.parent?.name || '' }; });
   return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
 }
-if (TEST) { window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter }; }   // tests draw a gun's picture on its own
+if (TEST) { window.__cosShot = cosPic; window.__cosPics = () => Object.keys(COSMETICS).filter((k) => COS_FRAME[k] && (k === 'hatcol' || !COSMETICS[k].every((J) => J.c !== undefined && J.a === undefined))).flatMap((k) => COSMETICS[k].map((I) => k + ':' + I.id)); window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter }; }   // tests draw a gun's picture on its own
 let recTab = 'hall', chFilter = 'open';   // (NOTES 292) challenges: open (waiting and in progress), done, or all
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (/^ml\d/.test(key) ? 'mastery' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
@@ -624,6 +626,8 @@ let lockCanvas = null, lockR = null, lockScene = null, lockCam = null, lockChar 
 const LW = 420, LH = 580;
 // One preview canvas and one WebGL context for the life of the page (the locker and the workbench share it). Making a
 // new context per redraw makes browsers (phones especially) throw away the oldest one, which is the game's own renderer.
+// (NOTES 537) a renderer's picture is only made anew when its size is another one: setting it, even to the same, throws the picture away, and two of the menus did so in every frame
+function sizeTo(R, w, h, pr = 1) { if (R._w === w && R._h === h && R._pr === pr && R.domElement.width === Math.floor(w * pr) && R.domElement.height === Math.floor(h * pr)) return; R._w = w; R._h = h; R._pr = pr; R.setPixelRatio(pr); R.setSize(w, h, false); }
 function ensureLock() {
   if (lockCanvas) return;
   lockCanvas = document.createElement('canvas'); lockCanvas.id = 'lcanvas'; lockCanvas.width = LW; lockCanvas.height = LH;
@@ -633,53 +637,59 @@ function ensureLock() {
     const fl = new THREE.Mesh(new THREE.CircleGeometry(58, 40), new THREE.MeshBasicMaterial({ color: 0x1a0d05, transparent: true, opacity: 0.34, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.5; lockScene.add(fl); lockerRebuild();
   } catch (err) { lockR = null; }
 }
-// ---- a little picture of each piece in the wardrobe: your own gnome wearing it, framed on the part it goes on. Drawn a
-// few a frame after the page opens (so the page never stalls), cached against your current look.
+// ---- a little picture of each piece in the wardrobe: a gnome wearing it, framed on the part it goes on. (NOTES 537) They are made beforehand (tools/bake_cos.py: public/ui/cos/*.webp, src/cos_sheet.js says where each
+// lies) and are the same for everybody. They used to be drawn in the game, on your own gnome as he was dressed at that moment: so at every change of clothes every picture in the list was drawn again, three figures
+// to a picture. A piece that is not on a sheet yet is still drawn here, once.
 let cosR = null; const cosCache = new Map(); let cosQ = [];
 const COS_FRAME = { hat: [34, 230, 0.45], hatcol: [34, 230, 0.45], hatpat: [34, 230, 0.45], hattip: [40, 230, 0.6], hair: [4, 190, 2.3], haircol: [0, 190, 0.5], nose: [-10, 140, 0.35], blush: [-10, 140, 0.35], tone: [-10, 160, 0.35],
   beard: [-22, 170, 0.35], stache: [-12, 140, 0.35], face: [-6, 140, 0.3], neck: [-20, 145, 0.3], outfit: [-62, 250, 0.6], shoulder: [-28, 250, 0.7], waist: [-88, 200, 0.4], back: [-60, 250, Math.PI - 0.55], gloves: [-80, 230, 0.12], legs: ['legs', 220, 0.4], boots: ['feet', 160, 0.62] };
-const cosKey = (slot, id) => slot + ':' + id + ':' + Meta.lookStr();
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const cosSheet = new Map(); for (const [url, cols, rows, list] of COS_SHEETS) list.split(' ').forEach((k, i) => cosSheet.set(k, [url, cols, rows, i % cols, Math.floor(i / cols)]));
+// the picture itself: drawn once small with the piece and once without; what differs is the piece, and the picture is cut square round that (NOTES 402)
+function cosPic(slot, id, TW = 224) {
+  const N = 112;
+  if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
+  const lookOf = (v) => { const look = Object.assign({}, DEFAULT_LOOK, { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE); if (slot === 'outfit' || slot === 'neck' || slot === 'waist') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
+  const L = COSMETICS[slot] || [], I = L.find((J) => J.id === id), F = (I && I.tf) || COS_FRAME[slot] || [0, 220, 0.4], bare = L.find((J) => J.id === 'none' && id !== 'none') || L.find((J) => J.id !== id && J.id !== 'none');
+  const draw = (v, cam, px) => { const c3 = buildCharacter(v === '' ? Object.assign(lookOf('own'), { hat: 'straight' }) : lookOf(v), { hands: handsFor(slot) }), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); facePx = c3.userData.rig.headY; c3.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }; let facePx = 130;
+  const cam = new THREE.PerspectiveCamera(24, 1, 10, 3000); cam.position.set(0, 150, 760); cam.lookAt(0, 128, 0); const gl = cosR.getContext(), A = new Uint8Array(N * N * 4), Bb = new Uint8Array(N * N * 4), read = (to) => gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, to);
+  draw(id, cam, N); read(A); let x0 = N, x1 = -1, y0 = N, y1 = -1;
+  if (bare) {   // (NOTES 478) what changed most is the piece: the shade it throws on the rest of him is not. Of a pair of gloves, one is enough
+    draw(slot === 'hatcol' ? '' : bare.id, cam, N); read(Bb);   /* (a color goes on the hat: the hat it is, then) */ const Dd = new Uint16Array(N * N), xm = slot === 'gloves' ? N / 2 : N; let mx = 0; for (let k = 0; k < N * N; k++) { if (k % N >= xm) continue; const o = k * 4; if (A[o + 3] > 20 || id === 'none') { Dd[k] = Math.abs(A[o] - Bb[o]) + Math.abs(A[o + 1] - Bb[o + 1]) + Math.abs(A[o + 2] - Bb[o + 2]) + Math.abs(A[o + 3] - Bb[o + 3]); mx = Math.max(mx, Dd[k]); } }
+    const lim = Math.max(42, mx * 0.3); for (let k = 0; k < N * N; k++) if (Dd[k] > lim) { const x = k % N, y = (k / N) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  }
+  if (x1 < x0) { x0 = N * 0.32; x1 = N * 0.68; y0 = N * 0.55; y1 = N * 0.9; }
+  if (slot === 'face') { const c = cam.position.clone().set(0, (facePx || 130) - 3, 24).project(cam), h = N * 0.08; x0 = (c.x + 1) / 2 * N - h; x1 = x0 + h * 2 - 1; y0 = (c.y + 1) / 2 * N - h; y1 = y0 + h * 2 - 1; }   // a pair of spectacles moves the hat a hair: the face it is, then
+  const side = Math.max(N * 0.2, Math.max(x1 - x0 + 1, y1 - y0 + 1) * (['hat', 'hair', 'beard', 'outfit', 'back', 'shoulder', 'hattip'].includes(slot) ? 1.18 : 1.5)), mx = (x0 + x1 + 1) / 2, my = N - (y0 + y1 + 1) / 2;
+  cam.setViewOffset(N, N, mx - side / 2, my - side / 2, side, side); draw(id, cam, TW); return cosR.domElement.toDataURL('image/png');
+}
 // the next one to draw: what is on the screen now before what is further down the page; what no page shows any more is let go (NOTES 481)
 function cosNext() {
   for (let i = 0; i < cosQ.length; i++) { const el = document.querySelector(`img.lth[data-k="${cosQ[i][0]}:${cosQ[i][1]}"]`); const r = el && el.getBoundingClientRect(); if (!el || (!r.width && !el.offsetParent)) { cosQ.splice(i--, 1); continue; } if (r.width && r.bottom > 0 && r.top < innerHeight) return cosQ.splice(i, 1)[0]; }
   return cosQ.shift();
 }
 function cosThumbDraw() {
-  if (!cosQ.length) return;
-  const t0 = performance.now();
+  if (!cosQ.length) return; const t0 = performance.now();
   while (cosQ.length && performance.now() - t0 < 14) {
-    const next = cosNext(); if (!next) break; const [slot, id, key] = next; if (cosCache.has(key)) continue;
-    try {   // (NOTES 402) drawn once small with the piece and once without: what differs is the piece, and the picture is cut square round that
-      const TW = 224, N = 112;
-      if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
-      const lookOf = (v) => { const look = Object.assign({}, Meta.look(), { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE, Meta.look().shape); if (slot === 'outfit' || slot === 'neck' || slot === 'waist') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
-      const L = COSMETICS[slot] || [], I = L.find((J) => J.id === id), F = (I && I.tf) || COS_FRAME[slot] || [0, 220, 0.4], bare = L.find((J) => J.id === 'none' && id !== 'none') || L.find((J) => J.id !== id && J.id !== 'none');
-      const draw = (v, cam, px) => { const c3 = buildCharacter(lookOf(v), { hands: handsFor(slot) }), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); facePx = c3.userData.rig.headY; return c3; }; let facePx = 130;
-      const cam = new THREE.PerspectiveCamera(24, 1, 10, 3000); cam.position.set(0, 150, 760); cam.lookAt(0, 128, 0); const gl = cosR.getContext(), A = new Uint8Array(N * N * 4), Bb = new Uint8Array(N * N * 4), read = (to) => gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, to);
-      draw(id, cam, N); read(A); let x0 = N, x1 = -1, y0 = N, y1 = -1;
-      if (bare) {   // (NOTES 478) what changed most is the piece: the shade it throws on the rest of him is not. Of a pair of gloves, one is enough
-        draw(bare.id, cam, N); read(Bb); const Dd = new Uint16Array(N * N), xm = slot === 'gloves' ? N / 2 : N; let mx = 0; for (let k = 0; k < N * N; k++) { if (k % N >= xm) continue; const o = k * 4; if (A[o + 3] > 20 || id === 'none') { Dd[k] = Math.abs(A[o] - Bb[o]) + Math.abs(A[o + 1] - Bb[o + 1]) + Math.abs(A[o + 2] - Bb[o + 2]) + Math.abs(A[o + 3] - Bb[o + 3]); mx = Math.max(mx, Dd[k]); } }
-        const lim = Math.max(42, mx * 0.3); for (let k = 0; k < N * N; k++) if (Dd[k] > lim) { const x = k % N, y = (k / N) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-      }
-      if (x1 < x0) { x0 = N * 0.32; x1 = N * 0.68; y0 = N * 0.55; y1 = N * 0.9; }
-      if (slot === 'face') { const c = cam.position.clone().set(0, (facePx || 130) - 3, 24).project(cam), h = N * 0.08; x0 = (c.x + 1) / 2 * N - h; x1 = x0 + h * 2 - 1; y0 = (c.y + 1) / 2 * N - h; y1 = y0 + h * 2 - 1; }   // a pair of spectacles moves the hat a hair: the face it is, then
-      const side = Math.max(N * 0.2, Math.max(x1 - x0 + 1, y1 - y0 + 1) * (['hat', 'hair', 'beard', 'outfit', 'back', 'shoulder', 'hattip'].includes(slot) ? 1.18 : 1.5)), mx = (x0 + x1 + 1) / 2, my = N - (y0 + y1 + 1) / 2;
-      cam.setViewOffset(N, N, mx - side / 2, my - side / 2, side, side); draw(id, cam, TW); cosCache.set(key, cosR.domElement.toDataURL('image/png'));
-    } catch (e) { cosCache.set(key, ''); }
-    const url = cosCache.get(key); if (url) document.querySelectorAll(`img.lth[data-k="${slot}:${id}"]`).forEach((el) => { el.src = url; el.classList.add('in'); });
+    const next = cosNext(); if (!next) break; const [slot, id, key] = next; if (cosCache.has(key)) continue; let url = ''; try { url = cosPic(slot, id); } catch (e) { console.warn('picture', key, e); } cosCache.set(key, url);
+    if (url) document.querySelectorAll(`img.lth[data-k="${key}"]`).forEach((el) => { el.src = url; el.classList.add('in'); });
   }
   if (cosQ.length) requestAnimationFrame(cosThumbDraw);
 }
 function cosThumbs(root = locker) {
-  const had = cosQ.length; cosQ = cosQ.filter(([slot, id, key]) => key === cosKey(slot, id)); const Q = new Set(cosQ.map((q) => q[2]));   // (NOTES 481) what another page is still waiting for stays in the queue, unless you have changed since
-  root.querySelectorAll('img.lth').forEach((el) => { const [slot, id] = el.dataset.k.split(':'), key = cosKey(slot, id); const u = cosCache.get(key); if (u) { el.src = u; el.classList.add('in'); } else if (!Q.has(key)) { Q.add(key); cosQ.push([slot, id, key]); } });
+  const had = cosQ.length, Q = new Set(cosQ.map((q) => q[2]));   // (NOTES 481) what another page is still waiting for stays in the queue
+  root.querySelectorAll('img.lth').forEach((el) => {
+    const key = el.dataset.k; if (el._k === key) return; const [slot, id] = key.split(':'), S = cosSheet.get(key), u = S ? '' : cosCache.get(key);
+    if (S) { const [url, cols, rows, x, y] = S; el._k = key; el.src = BLANK; el.style.setProperty('background', `url(${url}) ${cols > 1 ? x / (cols - 1) * 100 : 0}% ${rows > 1 ? y / (rows - 1) * 100 : 0}% / ${cols * 100}% ${rows * 100}% no-repeat, var(--bg, none)`, 'important');   /* (--bg: the tile behind it, from the page's style) */ el.classList.add('in'); }
+    else if (u) { el._k = key; el.src = u; el.classList.add('in'); } else if (!Q.has(key)) { Q.add(key); cosQ.push([slot, id, key]); }
+  });
   if (cosQ.length && !had) requestAnimationFrame(cosThumbDraw);
 }
 // (NOTES 387) a gnome in the menus holds a gun you own: the first one in your loadout
 const gunFor = (name = Meta.loadout()[0]) => { const def = DATA.weapons.findIndex((w) => w.name === name); try { return def < 0 || !game ? null : game.vm.constructor.displayModel(game, def, 0); } catch (e) { return null; } };
 function holdMine(ch, name, M = gunFor(name)) { if (M) try { fitHeld(ch, M); } catch (e) { /* no gun, then */ } }
 // a gnome at ease with a gun: a pistol is held in one hand, and the other hangs open (NOTES 510)
-function atEase(look, name) { const M = gunFor(name), h = M && M.userData.hold, ch = compactCharacter(buildCharacter(look, h && h.pistol && !h.twin ? { hands: [null, 'rest'] } : {})); holdMine(ch, name, M); return ch; }
+function atEase(look, name) { const M = gunFor(name), h = M && M.userData.hold, ch = compactCharacter(buildCharacter(look, h && h.pistol && !h.twin ? { hands: [null, 'rest'] } : {}), true); holdMine(ch, name, M); return ch; }
 const TUCK = ['neck', 'outfit', 'waist', 'legs', 'gloves'];   // pages where a long beard would hang over the piece: it is drawn short there (left off for the neck), and the page says so
 // (NOTES 478) what each page of the wardrobe looks at: [the middle of the picture, how much of the gnome is in it, which way he
 // is turned, how far above it the camera stands, how far out to his side the piece is and how far in front (NOTES 488: a pet and
@@ -692,10 +702,14 @@ const LVIEW = (() => {
 const LPOSE = { gloves: 'hands', boots: 'toe' }, handsFor = (page) => (LPOSE[page] === 'hands' ? ['show', 'show'] : ['rest', 'rest']); let lockFar = false, lockAt = null, lockTurn = null, lockShow = 0, lockNewT = 9, lockWas = '';   // all of him; where the camera is; the turn it is going to; how far into the pose; since a piece went on
 const lockLook = (page) => { const f = !lockFar && LVIEW[page]; lockTurn = f && lockChar ? f(lockChar.userData.rig)[2] : 0.5; lockSpin = ((lockSpin + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; if (lockTurn - lockSpin > Math.PI) lockSpin += 6.2832; else if (lockSpin - lockTurn > Math.PI) lockSpin -= 6.2832; };
 const tucked = (look) => !lockFar && TUCK.includes(lockPage) && !['none', 'short'].includes(look.beard);
+// (NOTES 537) the figure takes a tenth of a second to put together: only when it is another one than what stands there, without the coarser copies of itself that only a crowd needs, and after the click has been seen (lockerLater)
+let lockIs = '';
+const lockerLater = () => { lockDirty = true; lockDirtyT = 0.02; };
 function lockerRebuild() {
-  if (!lockScene) return; if (lockChar) lockScene.remove(lockChar); let look = lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look();
+  if (!lockScene) return; let look = lockTry ? Object.assign({}, Meta.look(), { [lockTry[0]]: lockTry[1] }) : Meta.look();
   if (tucked(look)) look = lockPage === 'neck' ? Object.assign({}, look, { beard: 'none' }) : Object.assign({}, look, { shape: Object.assign({}, DEFAULT_SHAPE, look.shape, { beardL: Math.min(-1.45, look.shape.beardL), beardW: Math.min(-0.4, look.shape.beardW) }) });
-  const armed = (lockFar || !LVIEW[lockPage]) && !creating; lockChar = armed ? atEase(look) : compactCharacter(buildCharacter(look, { hands: handsFor(lockPage) })); lockScene.add(lockChar);
+  const armed = (lockFar || !LVIEW[lockPage]) && !creating, hands = armed ? null : handsFor(lockPage), is = JSON.stringify([look, armed ? [Meta.loadout()[0], Meta.gunSkin(Meta.loadout()[0])] : hands]); if (lockChar && is === lockIs) return; lockIs = is;
+  const was = lockChar; lockChar = armed ? atEase(look) : compactCharacter(buildCharacter(look, { hands }), true); lockScene.add(lockChar); if (was) dropCharacter(was);
 }
 // The character creator. A page of the body's sliders (three of them change how you play, and say so as you drag), then
 // pages for the face, the hair and what is worn. The figure on the left is the real one, rebuilt on every change.
@@ -740,25 +754,25 @@ function renderLocker() {
     h += '</div></div>';
   }
   h += '</div></div></div>';
-  keepScroll(locker, () => { locker.innerHTML = h; });   // (NOTES 325)
+  morph(locker, h);   // (NOTES 537) only what is different: the list used to be written anew at every click, and all its pictures with it
   lockerStats();
   { const N = locker.querySelector('#lnameIn'); if (N) { const keep = () => { const v = N.value.replace(/[^\w .\-']/g, '').slice(0, 16).trim(); try { localStorage.setItem('dmh-name', v || 'Player'); } catch (err) { /* private mode */ } if (!Net.active || Net.role) Net.name = v || 'Player'; };   // (NOTES 271) the name, here and in the lobby, the same one
       N.addEventListener('input', keep); N.addEventListener('change', () => { keep(); Net.refreshPresence(); }); for (const ev of ['keydown', 'keyup', 'pointerdown']) N.addEventListener(ev, (e) => e.stopPropagation()); } }
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
-  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerRebuild(); lockLook(lockPage); lockNewT = 0; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
-  locker.querySelectorAll('[data-body]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setBody(el.dataset.body); lockTry = null; audio.play('S_Fit', 0.6); lockerRebuild(); renderLocker(); }; });
+  locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerLater(); lockLook(lockPage); lockNewT = 0; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
+  locker.querySelectorAll('[data-body]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setBody(el.dataset.body); lockTry = null; audio.play('S_Fit', 0.6); lockerLater(); renderLocker(); }; });
   locker.querySelectorAll('[data-start]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setStartCls(el.dataset.start); audio.play('S_Fit', 0.6); renderLocker(); }; });
-  { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const w = locker.querySelector('#lfar'); if (w) w.onclick = (e) => { e.stopPropagation(); lockFar = !lockFar; lockerRebuild(); lockLook(lockFar ? '' : lockPage); audio.play('S_UISelect', 0.4); renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerRebuild(); renderLocker(); }; }
+  { const b = locker.querySelector('#lmine'); if (b) b.onclick = (e) => { e.stopPropagation(); lockMine = !lockMine; renderLocker(); }; const w = locker.querySelector('#lfar'); if (w) w.onclick = (e) => { e.stopPropagation(); lockFar = !lockFar; lockerLater(); lockLook(lockFar ? '' : lockPage); audio.play('S_UISelect', 0.4); renderLocker(); }; const k = locker.querySelector('#lback'); if (k) k.onclick = (e) => { e.stopPropagation(); lockTry = null; lockerLater(); renderLocker(); }; }
   cosThumbs();
-  locker.querySelectorAll('.wit').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const { slot, id } = el.dataset; if (Meta.cosOwned(slot, id)) { lockTry = null; Meta.setLook(slot, id); audio.play('S_Fit', 0.6); } else { lockTry = [slot, id]; audio.play('S_UISelect', 0.4); } lockerRebuild(); lockLook(lockPage); lockNewT = 0; renderLocker(); }; });
+  locker.querySelectorAll('.wit').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const { slot, id } = el.dataset; if (Meta.cosOwned(slot, id)) { lockTry = null; Meta.setLook(slot, id); audio.play('S_Fit', 0.6); } else { lockTry = [slot, id]; audio.play('S_UISelect', 0.4); } lockerLater(); lockLook(lockPage); lockNewT = 0; renderLocker(); }; });
   locker.querySelectorAll('input[data-shape]').forEach((el) => {
     const say = () => { const v = +el.value, K = SHAPES.find((q) => q.id === el.dataset.shape), o = locker.querySelector(`#lsv-${K.id}`); if (o) o.textContent = K.zero === -1 ? (v > -10 ? `${(v + 10) * 5}%` : '') : v === 0 ? '' : `${v > 0 ? K.hi : K.lo} ${Math.abs(v) * 10}%`; };
     say();
     el.oninput = (e) => { e.stopPropagation(); Meta.setShape(el.dataset.shape, +el.value / 10); say(); lockDirty = true; lockerStats(); };
     el.addEventListener('keydown', (e) => e.stopPropagation()); el.addEventListener('pointerdown', (e) => e.stopPropagation());
   });
-  { const b = locker.querySelector('#lreset'); if (b) b.onclick = (e) => { e.stopPropagation(); Meta.setShapes(DEFAULT_SHAPE); lockerRebuild(); renderLocker(); }; }
+  { const b = locker.querySelector('#lreset'); if (b) b.onclick = (e) => { e.stopPropagation(); Meta.setShapes(DEFAULT_SHAPE); lockerLater(); renderLocker(); }; }
   locker.querySelector('#lrand').onclick = (e) => {
     e.stopPropagation();
     const pick = (slot) => { const L = COSMETICS[slot].filter((I) => Meta.cosUnlocked(slot, I.id)); return L[Math.floor(Math.random() * L.length)].id; }, o = {};
@@ -769,12 +783,12 @@ function renderLocker() {
     Meta.setLooks(o);
     const S0 = Meta.shape(), r = () => Math.round((Math.random() * 2 - 1) * 7) / 10;
     Meta.setShapes(Object.assign({}, S0, { hatH: r(), hatF: r(), brim: r(), nose: r(), beardL: r(), beardW: r(), head: Math.round((Math.random() * 2 - 1) * 4) / 10 }));   // the three that change how you play are left as you set them
-    lockerRebuild(); renderLocker();
+    lockerLater(); renderLocker();
   };
   // One preview canvas and one WebGL context for the life of the page. Making a new context per redraw makes
   // browsers (phones especially) throw away the oldest one, which is the game's own renderer.
   ensureLock(); lockCanvas.id = 'lcanvas'; lockCanvas._sig = '';
-  const cv = lockCanvas; locker.querySelector('#lcanvas').replaceWith(cv);
+  const cv = lockCanvas, was = locker.querySelector('#lcanvas'); if (was !== cv) was.replaceWith(cv);
   let drag = null;
   cv.onpointerdown = (e) => { drag = e.clientX; cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = (e) => { if (drag !== null) { lockTurn = null; lockSpin += (e.clientX - drag) * 0.012; drag = e.clientX; } };
@@ -1180,7 +1194,7 @@ function renderLobby() {
     if (client) h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'Ready. Click to change' : 'I’m ready'}</button></div>`;
     else h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `Waiting for ${esc2(waiting.join(', '))}` : LEVELS ? `Play level ${Meta.levelPick()}` : 'Play'}</button></div>`;
   }
-  lobby.classList.toggle('lv', step === 'run' && !!LEVELS); lobby.classList.toggle('lo', step !== 'run'); keepScroll(lobby, () => { lobby.innerHTML = h; });   // (NOTES 325)
+  lobby.classList.toggle('lv', step === 'run' && !!LEVELS); lobby.classList.toggle('lo', step !== 'run'); morph(lobby, h);   // (NOTES 537)
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
   const saveName = () => { const n = q('#lname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };
@@ -1198,7 +1212,7 @@ function renderLobby() {
   lobby.querySelectorAll('[data-hard]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); hardOn = !hardOn; if (hardOn) endlessOn = false; renderLobby(); }; });   // (NOTES 283)
   lobby.querySelectorAll('.lbpick[data-cls]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (!Meta.classOpen(el.dataset.cls)) { lobbyMsg = Meta.classAt(el.dataset.cls) ? `Clear level ${Meta.classAt(el.dataset.cls)} to open this class.` : 'This class is not open yet.'; renderLobby(); return; } Meta.setCls(el.dataset.cls); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-map]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) return; Meta.setMap(+el.dataset.map); Net.setMap(+el.dataset.map); renderLobby(); }; });
-  lobby.querySelectorAll('.lbpick.locked[data-why]').forEach((el) => { el.addEventListener('click', (e) => { e.stopPropagation(); lobbyInfo[el.dataset.grp] = `${el.querySelector('b').textContent}: ${el.dataset.why}`; renderLobby(); }, true); });
+  lobby.querySelectorAll('.lbpick.locked[data-why]').forEach((el) => { if (el._why) return; el._why = 1; el.addEventListener('click', (e) => { if (!el.dataset.why || !el.classList.contains('locked')) return; e.stopPropagation(); lobbyInfo[el.dataset.grp] = `${el.querySelector('b').textContent}: ${el.dataset.why}`; renderLobby(); }, true); });
   lobby.querySelectorAll('.lbpick[data-mu]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (Meta.dailyOn()) return; Meta.toggleMut(+el.dataset.mu); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-daily]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setDaily(!Meta.dailyOn()); Net.setMap(Meta.map()); renderLobby(); }; });
   lobby.querySelectorAll('.lbpick[data-prize]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.setPrizePick(el.dataset.prize); renderLobby(); }; });
@@ -1227,6 +1241,24 @@ let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
 // (NOTES 534) a level behind its loading screen: it is set up (that has just been done), what the card needs is made, and everything is looked at once, all the way round, before the picture opens. Nothing goes on in it meanwhile
 let holdOn = false, loadN = 0;
+// (NOTES 535) in town, the level that comes next is made ready in quiet moments: its picture is fetched, it is built when no hand has moved for half a second (a fraction of a second's work, best done when nothing turns), then its programs one by one (warm.js)
+let handT = 0; for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'keyup', 'touchmove']) addEventListener(e, () => { handT = performance.now(); }, { passive: true, capture: true });
+function ahead(dt) {
+  const HI = Net.role === 'client' ? Net.hostRunInfo() : null, L = levelOf(HI && HI.lvl ? HI.lvl : Meta.levelPick()); if (!L) return; curtain.near(L.key);
+  if (performance.now() - handT > 500 && !keys.size && Math.hypot(game.player.vel.x, game.player.vel.z) < 20) ensureArena(L.arena);
+  warmIdle(game, dt, L.arena);
+}
+// (NOTES 537) the menus' own things are made ready while you look at the title or stand about in town, one small job at a time: the rooms behind the pages, the pictures of the guns you own, the wardrobe's figure and its
+// pictures. The first time a menu opens it is all there; it used to be made at that moment, with the town still being drawn behind it
+let mJobs = null, mRest = 0.5, mKeep = [];
+function menusAhead(dt) {
+  if ((mRest -= dt) > 0 || !game || !game.built) return; const busy = mode === 'title' ? performance.now() - handT < 250 : performance.now() - handT < 400 || keys.size || Math.hypot(game.player.vel.x, game.player.vel.z) > 20; if (busy) { mRest = 0.1; return; }
+  if (!mJobs) {
+    const pic = (u) => () => { const im = new Image(); im.src = u; mKeep.push(im); if (im.decode) im.decode().catch(() => { /* not there */ }); }, gun = (n) => () => modelThumb('gun', n), L = Meta.loadout(), own = Meta.ownedGuns();
+    mJobs = [...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map'].map((k) => pic(`ui/scene/${k}.webp`)), ensureLock, ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
+  }
+  const j = mJobs.shift(); if (!j) { mRest = 3; return; } mRest = mode === 'title' ? 0.35 : 0.2; try { j(); } catch (e) { console.warn('menus', e); }
+}
 async function loadLevel() {
   if ((TEST && !window.__curtain) || !game || !game.descent || !LEVELS || RANGE) return; const my = ++loadN, G = game, P = G.player, t0 = performance.now(); holdOn = true; curtain.show(G.descent.level);
   try {
@@ -1274,26 +1306,26 @@ async function beginRun() {
 }
 // The party, standing in a row at the top of the lobby, each as they look right now. It is drawn with the character
 // screen's renderer (one preview context for the page) and copied onto the lobby's own canvas.
-let lineScene = null, lineCam = null, lineT = 0; const lineChars = [];
+let lineScene = null, lineCam = null, lineT = 0, lineW = 0, lineCv = null, lineN = 0; const lineChars = [];
 function tickLineup(dt) {
   const cv = lobby.querySelector('#lbline');
   if (!cv || lobby.style.display !== 'block' || locker.style.display === 'block') return;
   ensureLock(); if (!lockR) return;
   if (!lineScene) { lineScene = new THREE.Scene(); lineCam = new THREE.PerspectiveCamera(24, cv.width / cv.height, 10, 6000); }
   const list = (Net.active ? Net.lobbyList() : [{ name: (lobby.querySelector('#lname') || {}).value || Net.name || 'Player', me: true, look: Meta.lookStr() }]).slice(0, 4);
-  const n = list.length, gap = 170;
+  const n = list.length, gap = 170, fresh = lineCv !== cv || lineN !== n; lineCv = cv; lineN = n;
   list.forEach((p, i) => {
     const look = p.look || Meta.lookStr(), C = lineChars[i];
-    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; }
+    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; lineW = 1; }
     const ch = lineChars[i].ch; ch.position.set((i - (n - 1) / 2) * gap, 0, 0); ch.visible = true; lineChars[i].name = p.name; lineChars[i].me = p.me;
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;
-  lineT += dt;
+  lineT += dt; if ((lineW += dt) < 0.03 && !fresh) return; lineW = 0;   // (NOTES 537) thirty pictures a second are plenty for gnomes who stand about, and leave the machine to the page
   for (let i = 0; i < n; i++) { const ch = lineChars[i].ch; ch.rotation.y = Math.sin(lineT * 0.5 + i * 1.7) * 0.35; animateCharacter(ch, lineT + i * 0.8, 0, { preview: true }); poseHeld(ch, 0, 0, true); }
   const tall = Math.max(...lineChars.slice(0, n).map((c) => (c.ch.userData.rig && c.ch.userData.rig.topY) || 220)) + 20, span = (n - 1) * gap + 180;
   const dist = Math.max(tall * 2.4, span * 1.9 / (cv.width / cv.height));
   lineCam.position.set(0, tall * 0.52, dist); lineCam.lookAt(0, tall * 0.46, 0); lineCam.aspect = cv.width / cv.height; lineCam.updateProjectionMatrix();
-  lockR.setSize(cv.width, cv.height, false); lockR.setPixelRatio(1); lockR.render(lineScene, lineCam);
+  sizeTo(lockR, cv.width, cv.height, 1); lockR.render(lineScene, lineCam);
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(lockCanvas, 0, 0, cv.width, cv.height);
   // names under the feet
   x.textAlign = 'center'; x.font = '900 26px "Nunito", sans-serif';
@@ -1362,7 +1394,7 @@ function renderParty() {
   else if (!Net.active) h += `<div class="pprow"><label>Your name <input id="ppname" maxlength="16" value="${e2(myName())}"></label></div><div class="pprow"><button id="ppinvite">Invite friends</button><span>Opens a lobby and gives you a code to share.</span></div><div class="pprow"><input id="ppcode" maxlength="8" placeholder="Code" autocapitalize="characters" autocomplete="off"><button id="ppjoin">Join</button><span>Type a friend's code.</span></div>`;
   else h += `<div class="ppcode"><span>Lobby code</span><b>${e2(Net.code)}</b></div><div class="pplist">${Net.lobbyList().map((q) => `<div><b>${e2(q.name)}</b><i>${q.host ? 'Host' : ''}${q.me ? (q.host ? ', you' : 'You') : ''}</i></div>`).join('')}</div><div class="pprow"><button id="ppleave">${Net.role === 'host' ? 'CLOSE LOBBY' : 'LEAVE LOBBY'}</button><span>${Net.role === 'host' ? 'Friends type this code under Play with friends and press JOIN.' : 'You go down with the host.'}</span></div>`;
   if (partyMsg) h += `<p class="pmsg">${e2(partyMsg)}</p>`;
-  keepScroll(el, () => { el.innerHTML = h; });   // (NOTES 325)
+  morph(el, h);   // (NOTES 537)
   const q = (s) => el.querySelector(s), stop = (x) => { if (!x) return; for (const ev of ['keydown', 'keyup']) x.addEventListener(ev, (e) => e.stopPropagation()); };
   stop(q('#ppname')); stop(q('#ppcode'));
   const nm = () => { const n = q('#ppname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };
@@ -1611,7 +1643,7 @@ function hubHide(k) {
 }
 function hubGo(kind) {
   if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
-  if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockFar = false; lockerRebuild(); lockZoom = 0; lockAt = null; lockSpin = 0.5; lockLook(lockPage); lockNewT = 0; locker.style.display = 'block'; renderLocker(); }
+  if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockFar = false; if (lockChar) lockerLater(); else lockerRebuild(); lockZoom = 0; lockAt = null; lockSpin = 0.5; lockLook(lockPage); lockNewT = 0; locker.style.display = 'block'; renderLocker(); }
   else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += (sel.getBoundingClientRect().top - box.getBoundingClientRect().top) / UZ.z - box.clientHeight * 0.35; }); }   // open on the level that is next
   else if (kind === 'mods') { let was = Meta.loadout().join(); modBench.show(() => { if (game) game.player.recompute(); const now = Meta.loadout().join(); if (now !== was) { was = now; if (Net.role === 'client' && Net.ready) Net.setReady(false); } }); }   // the Mutation Bench (mods_ui.js)
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
@@ -1742,7 +1774,8 @@ function frame(now) {
   if (window.__dmhFixedDt) dt = window.__dmhFixedDt;
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { hud.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   if (!game) { hud.draw(null, dt, 'title'); return; }
-  if (LEVELS && !TEST && game.village && game.village.on && (mode === 'play' || mode === 'craft')) { const L = levelOf(Meta.levelPick()); curtain.near(L.key); warmIdle(game, dt, L.arena); }
+  if (LEVELS && (!TEST || window.__curtain) && !RANGE && game.village && game.village.on && (mode === 'play' || mode === 'craft')) ahead(dt);
+  if ((!TEST || window.__curtain) && !RANGE && (mode === 'title' || (game.village && game.village.on && mode === 'play'))) menusAhead(dt);
   if (mode === 'play') {
     const In = readInput();
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
@@ -1756,6 +1789,7 @@ function frame(now) {
     game.env.update(dt, game.camera.position, game.zone);
   }
   if (holdOn) return;   // (just arrived: loadLevel draws it when all that it needs is there)
+  if (hubAt && mode === 'craft' && !abPrev.on) return;   // (NOTES 537) the town's menu covers the whole window with a picture of its own: the town behind it was drawn all the same, sixty times a second, and that was most of what made the menus drag
   if (abPrev.on) { abPrev.hush(false); abPrev.size(UZ.z); }
   game.render(); if (abPrev.on) abPrev.blit();
   hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode);

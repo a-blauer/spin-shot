@@ -257,7 +257,7 @@ export const SIG2 = {
       H.push(...live);
       for (const E of H) { E.sgRope = G.time + 8; E.applySlow(live.includes(E) ? W.slow : 0.25, live.includes(E) ? 6 : 8); }
       for (const E of live) {
-        E.rootT = G.time + 3;
+        E.rootFor(3);
         if (!E.sgTied) { E.sgTied = true; p.addEvo(S, E.isBoss ? 10 : E.elite ? 3 : 1); }   // it grows by what it ties, each one once
       }
       // and the loop pulls tight: they are dragged in toward the middle of it
@@ -574,11 +574,11 @@ export function sig2Tick(p, dt) {
     const E = p.sgHeld, mine = p.slot === p.sgHeldS && !p.wield && !p.dead;
     if (E.dead) p.sgHeld = null;
     else if (!mine || T > p.sgHeldT) { p.sgHeld = null; E.launch(V3(0, 200, 0)); }
-    else { const d = camDir(G), tg = G.camera.position.clone().addScaledVector(d, 250 + E.radius).add(V3(0, -30, 0)); E.pos.lerp(tg, Math.min(1, dt * 12)); E.vel.set(0, 0, 0); E.grounded = false; E.staggerT = Math.max(E.staggerT || 0, 0.3); E.attackCd = Math.max(E.attackCd || 0, 0.6); if (Math.random() < dt * 12) G.fx.glowAt(E.pos.clone().add(V3((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 90, (Math.random() - 0.5) * 60)), [0.6, 0.95, 0.82], 50, 0.25); }
+    else { const d = camDir(G), tg = G.camera.position.clone().addScaledVector(d, 250 + E.radius).add(V3(0, -30, 0)); E.heldAt(tg.x, tg.y, tg.z, Math.min(1, dt * 12)); if (Math.random() < dt * 12) G.fx.glowAt(E.pos.clone().add(V3((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 90, (Math.random() - 0.5) * 60)), [0.6, 0.95, 0.82], 50, 0.25); }
   }
   if (p.sgThrown && p.sgThrown.length) for (let i = p.sgThrown.length - 1; i >= 0; i--) {
     const Q = p.sgThrown[i], E = Q.E; Q.age += dt; Q.t -= dt;
-    let hit = E.dead || Q.t <= 0 || (Q.age > 0.14 && Math.hypot(E.vel.x, E.vel.z) < 650);
+    let hit = E.dead || Q.t <= 0 || (Q.age > (E.remote ? 0.45 : 0.14) && Math.hypot(E.vel.x, E.vel.z) < 650);
     if (!hit) for (const O of G.enemies) if (O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < O.radius + E.radius + 40) { hit = true; break; }
     if (!hit) { E.staggerT = Math.max(E.staggerT || 0, 0.3); continue; }
     p.sgThrown.splice(i, 1); const at = E.pos.clone(), n0 = p.kills;
@@ -589,6 +589,7 @@ export function sig2Tick(p, dt) {
   if (p.sgLifted && p.sgLifted.length) for (let i = p.sgLifted.length - 1; i >= 0; i--) {
     const E = p.sgLifted[i], L = E.sgLift;
     if (E.dead || !L) { E.sgLift = null; p.sgLifted.splice(i, 1); continue; }
+    if (T < L.until && E.remote) E.heldAt(E.pos.x, L.y, E.pos.z);
     if (T < L.until) { E.vel.x *= 0.85; E.vel.z *= 0.85; E.vel.y = clamp((L.y - E.pos.y) * 7, -500, 700); E.grounded = false; E.staggerT = Math.max(E.staggerT || 0, 0.3); E.attackCd = Math.max(E.attackCd || 0, 0.6); if (Math.random() < dt * 9) G.fx.glowAt(E.pos.clone().add(V3((Math.random() - 0.5) * 70, -60 - Math.random() * 60, (Math.random() - 0.5) * 70)), [1, 0.6, 0.9], 40, 0.35); continue; }
     E.sgLift = null; p.sgLifted.splice(i, 1); E.launch(V3(0, -1900, 0)); const echo = L.taken * 0.5;
     if (echo > 1) later(p, 0.14, () => { if (E.dead) return; const d = E.takeHit(echo, E.pos, V3(0, -1, 0), false); G.fx.ring(E.feet(), 200, [1, 0.6, 0.9], 0.3); G.audio.playAt('S_Slam', E.pos, 0.5, 1.2); if (d > 0) G.hud.floater(E.pos.clone().add(V3(0, 60, 0)), `SLAM ${Math.round(d)}`, [1, 0.6, 0.9], 1.2); });

@@ -5,7 +5,7 @@ const mixc = (a, b, k) => { const f = (sh) => Math.round(((a >> sh) & 255) * (1 
 import { V, V2, R } from './mapkit.js';
 import { buildVillage, VSIZE } from './map_village.js';
 import { craftRoom, craftBoss, craftRaid, RAID, RAID_DIMS, ROOM_DIMS, BOSS_DIMS, EXTRA } from './descent_rooms.js';
-import { DEST_DEFS, buildDest, destBounds } from './dest.js';
+import { DEST_DEFS, buildDest, destBounds, destStub } from './dest.js';
 import * as SH from './descent_shapes.js';
 
 // each theme: floor, inlay, wall, trim, glow, lamp colour, fog, shadow tint
@@ -76,6 +76,14 @@ function roomPlan(i, hx, hy) {
     default: break;
   }
   return { name, E, walls: W };
+}
+let KIT = null;
+// a level is built when somebody goes there; before that there is only its name and where it is
+export function ensureArena(ai) {
+  const A = ARENAS[ai]; if (!A || !A.later) return A; const { M, GM } = KIT, W = M.world, pc = W.chunk;
+  const B = (ARENAS[ai] = buildDest(M, GM, ai - VILLAGE_IDX - 1, ai)); W.finish(ai); W.chunk = pc;
+  if (W.lxShown !== undefined && W.lxShown >= 0 && W.lxShown !== ai) for (const L of [W.chunkMeshes || [], W.signs ? W.signs.children : []]) for (const m of L) if (m.userData.chunk === ai) m.visible = false;   // built while you are somewhere else
+  return B;
 }
 export function buildDescent(M) {
   const { Box, BoxRot, Glow, Cyl, Oct, Ball, ConeShape, Pyramid, Ring, Floor, Lamp, SpawnAt, AddZone, GM } = M;
@@ -371,6 +379,7 @@ export function buildDescent(M) {
   DEST_ARENAS.length = 0;
   // a place still being built (wip) is only put on the map in test builds; the run takes an old room in its stead
   const WIP = typeof location !== 'undefined' && /[?&]test\b/.test(location.search);
-  DEST_DEFS.forEach((D, d) => { if (D.wip && !WIP) return; const ai = VILLAGE_IDX + 1 + d; ARENAS[ai] = buildDest(M, GM, d, ai); DEST_ARENAS.push(ai); });
+  // (NOTES 535) only their names are put down now; each is built when somebody goes there (ensureArena), so the page is ready in a third of the time
+  KIT = { M, GM }; M.world.chunked = VILLAGE_IDX; DEST_DEFS.forEach((D, d) => { if (D.wip && !WIP) return; const ai = VILLAGE_IDX + 1 + d; ARENAS[ai] = destStub(d); DEST_ARENAS.push(ai); });
   { const A0 = ARENAS[0] || ARENAS[VILLAGE_IDX], S0 = A0.village ? { spawn: A0.c } : spots(A0, 1); M.Spawn(V(S0.spawn[0], S0.spawn[1], 100)); }   // the world's first footing: the village, now that the old rooms are gone
 }

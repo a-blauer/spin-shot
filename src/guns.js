@@ -60,7 +60,7 @@ const FEEL_GUN = {
   "Hornet's Nest": { pos: 0.45, rise: 0.3, side: 2.4, k: 440, d: 28, cycle: 0.045, charge: 'slap', cam: { up: 0.13, snap: 0.2, side: 0.24, pat: 'rand', taper: 0.02 }, flash: 0.7, flashTint: [1, 0.9, 0.4] },
   'Rustler': { pos: 0.45, rise: 0.35, side: 0.7, cam: { up: 0.22, snap: 0.25, side: 0.09, pat: 'right', taper: 0.08 }, flash: 0.3 },
   // --- rifles
-  'Quarter Horse': { action: 'lever', cycle: 0.17, shellAt: 0.42, reload: 'shell', rp: [12, -12, 30], gate: [4.4, -2.1, 7.2], shells: 3, charge: 'lever', pos: 1.3, rise: 1.5, k: 240, cam: { up: 1, snap: 1.7, side: 0.15, fov: 2 }, flash: 1.2 },
+  'Quarter Horse': { action: 'lever', cycle: 0.17, shellAt: 0.42, reload: 'shell', rp: [12, -12, 30], gate: [4.4, -2.1, 7.2], shells: 3, charge: 'lever', pos: 1.3, rise: 1.5, k: 240, cam: { up: 0.75, snap: 1.4, side: 0.15, fov: 1.6 }, flash: 1.1 },
   'Lawman AR': { pos: 0.85, rise: 0.75, cam: { up: 0.4, snap: 0.45, side: 0.2, pat: 'S', taper: 0.07 } },
   'Long Rider': { pos: 1.5, rise: 1.4, k: 220, d: 18, shake: 0.12, weight: 1.25, cycle: 0.1, cam: { up: 0.75, snap: 1.2, side: 0.12, pat: 'rand', taper: 0.1, fov: 1.6 }, flash: 1.3 },
   'Lawman': { pos: 0.7, rise: 0.6, side: 0.8, k: 340, cam: { up: 0.3, snap: 0.4, side: 0.12, pat: 'left', taper: 0.08 } },

@@ -14,7 +14,7 @@
 // update, fire), the shots, flames and blasts are game.fx. Nothing touches the game's own enemies or physics.
 import * as THREE from 'three';
 import { DATA } from './data.js';
-import { ARENAS, spots } from './map_descent.js';
+import { ARENAS, spots, ensureArena } from './map_descent.js';
 import { Body3D } from './body3d.js';
 import { isBlight, strainRGB } from './blight.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, heldMuzzle, compactCharacter } from './character.js';
@@ -93,8 +93,8 @@ export class TitleBattle {
   myLook() { try { return Meta.look() || {}; } catch (e) { return {}; } }
   // a new place: its chunk, its air at once, the line set down on its way in and the horde spread over its ground
   setPlace(key) {
-    const g = this.g, PL = PLACES[key], A = ARENAS.find((a) => a && a.dest && a.dest.key === key); if (!A) return false;
-    this.placeKey = key; this.PL = PL; this.arena = ARENAS.indexOf(A);
+    const g = this.g, PL = PLACES[key], A0 = ARENAS.find((a) => a && a.dest && a.dest.key === key); if (!A0) return false; let A = A0;
+    this.placeKey = key; this.PL = PL; this.arena = ARENAS.indexOf(A); A = ensureArena(this.arena); g.phys.use(this.arena);
     const S = spots(A, A.dest.flip || 1), c = V3(A.c[0], 0, A.c[1]), sp = V3(S.spawn[0], 0, S.spawn[1]);
     this.F = c.clone().sub(sp).setY(0).normalize(); this.R = V3(-this.F.z, 0, this.F.x);
     if (PL.from) { this.F.set(0, 0, 1); this.R.set(-1, 0, 0); }   // a place that says where the line stands: facing up the map

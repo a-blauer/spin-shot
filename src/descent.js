@@ -14,7 +14,7 @@ import { V, R } from './mapkit.js';
 import { Interactable } from './interact.js';
 import { buildCharacter, animateCharacter } from './character.js';
 import { toonMaterial } from './render.js';
-import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS } from './map_descent.js';
+import { ARENAS, spots, N_ROOMS, bedOf, DEST_ARENAS, ensureArena } from './map_descent.js';
 import { rollPart } from './cores.js';
 import { Meta, UNLOCK_NAMES, CLASS_AT, STATUES } from './meta.js';
 import { MotherMold } from './mothermold.js';
@@ -104,7 +104,7 @@ export class Descent {
   nameOf(room = this.room) { const A = ARENAS[this.arenaFor(room)]; return room >= ROOMS ? 'The Root' : A && A.dest ? A.dest.name : (A && A.title) || REGIONS[room - 1].name; }
   regionOf(room = this.room) { if (LEVELS) return REGIONS[this.level.region]; return REGIONS[Math.max(0, Math.min(DESTS - 1, room - 1))]; }
   flipFor(room) { const A = ARENAS[this.arenaFor(room)]; return A && A.dest ? A.dest.flip || 1 : room % 2 ? 1 : -1; }   // a destination has its own way round
-  A() { return ARENAS[this.arena]; }
+  A() { const A = ARENAS[this.arena]; return A && A.later ? ensureArena(this.arena) : A; }   // (NOTES 535) built when somebody goes there
   S() { return spots(this.A(), this.flip); }
   // two bosses a run: room 2's from the first two tiers, room 4's from the last two; which ones is the luck of the run
   pickBosses() { const out = []; for (const T of [[1, 2], [3, 4]]) { const L = DATA.bosses.map((b, i) => (T.includes(b.tier) ? i : -1)).filter((i) => i >= 0); out.push(L.length ? L[randInt(0, L.length - 1)] : this.g.map.bosses[(T[0] - 1) % Math.max(1, this.g.map.bosses.length)]); } return out; }

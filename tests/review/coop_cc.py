@@ -69,6 +69,11 @@ async def main():
         await B.evaluate("()=>{const P=__dmh.player;P.S.Decoy=1;P.onDashBuffs();}"); await both(4)
         print('decoy: the host hears', await A.evaluate("()=>{const g=__dmh,G=[...g.net.ghosts.values()][0],E=g.enemies.find(q=>!q.dead);let n=0;g.scene.traverse(o=>{if(o.userData&&o.userData.mk&&o.userData.mk[0]==='decoy')n++;});return {lure:G.lure&&[Math.round(G.lure.pos.x),Math.round(G.lure.pos.z),G.lure.r,+(G.lure.until-g.time).toFixed(2)],chased:!!(G.lure&&g.net.targetOf({pos:G.lure.pos.clone(),isBoss:false})===G.lure.target),stands:n,mirrors:[...(g.net.mko||new Map()).values()].map(M=>[...M.map.keys()])};}"))
         await both(40); print('  gone after 2 s:', await A.evaluate("()=>{const g=__dmh,G=[...g.net.ghosts.values()][0],E=g.enemies.find(q=>!q.dead);return [G.lure&&G.lure.until>g.time,[...(g.net.mko||new Map()).values()].map(M=>[...M.map.keys()])];}"))
+        ONE = "()=>{const E=__dmh.enemies.filter(E=>!E.dead)[0];return E?{id:E.id,x:Math.round(E.pos.x),y:Math.round(E.pos.y),z:Math.round(E.pos.z),root:+Math.max(0,(E.rootT||0)-__dmh.time).toFixed(2)}:null;}"
+        print('before being held', await A.evaluate(ONE))
+        for k in range(12): await B.evaluate("()=>{const E=__dmh.enemies.filter(E=>!E.dead)[0];window.__h0=window.__h0||{x:E.pos.x,y:E.pos.y+260,z:E.pos.z};E.heldAt(__h0.x,__h0.y,__h0.z,0.2);}"); await both(1)
+        print('held 260 up by the guest', await A.evaluate(ONE)); await B.evaluate("()=>{const E=__dmh.enemies.filter(E=>!E.dead)[0],V=__THREE.Vector3;E.launch(new V(2000,150,0));}"); await B.wait_for_timeout(60); await both(5); print('thrown along x', await A.evaluate(ONE))
+        await both(20); await B.evaluate("()=>{__dmh.enemies.filter(E=>!E.dead)[0].rootFor(3);}"); await B.wait_for_timeout(60); await both(1); print('tied', await A.evaluate(ONE))
         for l in logs[:8]: print(l[:300])
         await b.close()
 asyncio.run(main())

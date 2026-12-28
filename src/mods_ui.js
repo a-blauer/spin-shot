@@ -2,7 +2,7 @@
 // Mycelarium. On the left, what you can fit mods to: you (your class) and your guns, each with its picture and level.
 // In the middle, the one picked, on the felt: its picture, its level ring, its special, and its sockets. Below, the
 // specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
-import { keepScroll } from './ui_scroll.js';
+import { morph } from './morph.js';
 import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, SPELL_MODS, SPELL_SLOT_AT, spellSlots, XPB, itemPic } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
@@ -286,7 +286,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     h += `<div class="jrs">${jars.join('')}`;
     if (lost) h += `<p class="left">${lost} more to find. ${sp ? `They drop while you play the ${esc(K.name)}.` : 'Any enemy can drop one. Elites and bosses drop more.'} Where: ${deep.map((n, r) => (n ? `${n} ${r === 0 ? 'on any level' : r === 4 ? 'in the Rot' : `from ${REGION_NAME[r]} down`}` : '')).filter(Boolean).join(', ')}.</p>`;
     h += `</div>${sheetH}</div></div></div></div>`;
-    void W; keepScroll(el, () => { el.innerHTML = h; }); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
+    void W; morph(el, h); if (flashXp) { const n = el.querySelector('.stage .nm'); if (n) n.classList.add('xpfl', flashXp); flashXp = ''; }   // (NOTES 325) a click keeps your place
   }
   // ---- (NOTES 471) dragging: take a mod or a keystone from its jar or out of its socket and let go of it over a socket, over the gun, over a
   // gun on the rack, or over the shelves to put it back. The places that would take it light up; a full socket under it says it will swap

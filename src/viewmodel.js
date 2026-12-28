@@ -1139,7 +1139,7 @@ export class ViewModel {
     this.gripSpecs = []; this.trigSpecs = []; this.stockSpecs = []; this.handFit = null;
     this.grading = true; let spec; try { spec = buildGun(this, W, W.legend && !this.goldGun ? 5 : this.weaponTier, this.goldGun ? (typeof this.goldGun === 'string' ? this.goldGun : 'gold') : this.finish !== undefined ? (this.finishId = this.finish) : (this.finishId = Meta.gunSkin(W.name)));   /* (NOTES 283) a legendary gun's finish */ } finally { this.grading = false; }
     const sk = Meta.skin();
-    const handOn = (grp, parts, arm) => { for (const q of handWear(handMesh(parts, handKey(parts), { arm }))) { const m = new THREE.Mesh(q.geo, q.mat); grp.add(m); this.parts.push(m); } };   // one whole hand in its glove, its wrist running on into the forearm (NOTES 187, 482)
+    const handOn = (grp, parts, arm) => { if (this.noHands) return;   /* (NOTES 537) a gun by itself (a rack, a picture) had both its hands modelled first, and then taken off again: four fifths of the time */ for (const q of handWear(handMesh(parts, handKey(parts), { arm }))) { const m = new THREE.Mesh(q.geo, q.mat); grp.add(m); this.parts.push(m); } };   // one whole hand in its glove, its wrist running on into the forearm (NOTES 187, 482)
     // (NOTES 410) your rings, on the fingers they are on: right hand first (side 0), then the left (side 1)
     const ringsOn = (grp, parts, side) => { for (const m of handRings(grp, parts, side)) this.parts.push(m); };
     const Cuff = hex(sk.cuff), Sleeve = hex(sk.sleeve), SleeveStripe = hex(sk.stripe);
@@ -1423,7 +1423,7 @@ export class ViewModel {
   static skinClock(dt) { INF.uLegT.value += Math.max(0, Math.min(dt, 0.05)); }   // (NOTES 432) a skin's lights run on in the menus
   static displayModel(game, def, tier = 0, cores = null, gold = false, fine = false, finish) {   // finish: someone else's skin on it ('' for none); left out, your own
     const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = !!gold; if (finish !== undefined) vm.finish = finish;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
-    vm.weaponDef = def; vm.weaponTier = tier; vm.noMerge = true;
+    vm.weaponDef = def; vm.weaponTier = tier; vm.noMerge = true; vm.noHands = true;
     vm.build();
     vm.parts.forEach((o, i) => { o.userData.extra = i >= vm.gunPartCount; });
     if (vm.A.husk) vm.A.husk.visible = false; if (['revolver', 'sixer', 'ram'].includes(vm.feel.reload) && vm.A.mag) vm.A.mag.visible = false;   // no speedloader on a display piece
@@ -1552,7 +1552,7 @@ export class ViewModel {
     if (this.muzzle) { this.muzzle.position.copy(this.muzzleRest); if (left && this.A.twin) this.muzzle.position.add(this.A.twin.userData.rest); }
     if (f.flash > 0 && (!continuous || Math.random() < 0.5)) {
       this.flashTime = continuous ? 0.03 : 0.05;
-      const K = this.adsPose ? 1 - 0.5 * this.aimA : 1;   // through an optic the flash is right in the window, so it is kept small
+      const K = 1 - 0.55 * this.aimA;   // through an optic, and at the end of a pair of iron sights, the flash is right on what you shoot at, so it is kept small
       const J = (0.8 + Math.random() * 0.5) * f.flash * K;
       const [star, flame, glow] = this.flash;
       for (const q of this.flash) q.visible = !this.scoped;
@@ -1782,6 +1782,7 @@ export class ViewModel {
     const rot = { P: this.adsPose && !cant ? this.adsPose.P * this.aimA : 0, Y: cant ? (cant[3] || 0) * this.aimA : 0, R: cant ? cant[0] * this.aimA : 0 };
     // a pair of pistols is held as a pair: one each side of the middle, at the hip and when aimed
     if (this.feel.twin && this.A.twin) { const mid = -this.A.twin.userData.rest.x / 2; pos.Y = mid; pos.Z -= 1.4 * this.aimA; }
+    const baseP = P3(pos), baseQ = quatVM(R(rot.P, rot.Y, rot.R));
     const ext = [0, 0, 0, 0, 0, 0];   // what the moves ask of the gun this frame: forward, right, up, pitch, yaw, roll
     const add = (x, y, z, k) => { ext[0] += x * k; ext[1] += y * k; ext[2] += z * k; };
     const rel = { P: 0, Y: 0, R: 0 }; let relOn = false;   // how far a reload has turned the gun: the off hand does not turn with it
@@ -1808,12 +1809,13 @@ export class ViewModel {
     const play = (n, v = 0.8, p = 1) => audio.play(n, v, p);
 
     const pumpCycle = (r) => { mv('pump', -7 * r); };
-    const leverCycle = (r) => { rx('lever', 46 * r); handOff.add(U(1.6 * r, 0, -4.4 * r)); handRot += 16 * r; addR(9, 0, 0, r); add(-1.5, 0, 0.6, r); };   // works the lever straight down and back: no cant or drift to the right (NOTES 143). The muzzle rides up as the lever goes down (NOTES 393): it dipped, and at the speed it is fired that was all you saw of the kick
+    const leverCycle = (r) => { rx('lever', 46 * r); handOff.add(U(1.6 * r, 0, -4.4 * r)); handRot += 16 * r; const q = In.reloading ? 1 : 1 - this.aimA * 0.93; addR(9, 0, 0, r * q); add(-1.5, 0, 0.6, r * q); };   // works the lever straight down and back: no cant or drift to the right (NOTES 143). The muzzle rides up as the lever goes down (NOTES 393): it dipped, and at the speed it is fired that was all you saw of the kick
     const boltCycle = (u) => {
       const reach = bump(u, 0, 0.16, 0.84, 1), lift = bump(u, 0.14, 0.28, 0.7, 0.84), pull = bump(u, 0.26, 0.42, 0.5, 0.7), mid = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
       rz('bolt', 58 * lift); mv('bolt', -7.5 * pull);
       handOff.add(U(1, 4.2, 6.2).multiplyScalar(reach)).add(U(-7.5 * pull, -1.6 * lift, 2.6 * lift));
       addR(5, -4, 15, mid); add(-2, 0, -1.2, mid);
+      { const dn = bump(u, 0.02, 0.2, 0.72, 0.98); this.lockOff = dn; add(0, 1.4, -5.4, dn * this.aimA); addR(-4, 2, 5, dn * this.aimA); }   // (NOTES 537) down the sights the rifle comes away from the eye while the hand works the bolt, and back up to it: the hand went right across the glass
     };
     // the off hand racks the handle on the receiver's left side: the gun dips and turns its flank to the hand, so the
     // arm comes up from below and to the left, under the sights, instead of across the eye
@@ -1826,7 +1828,7 @@ export class ViewModel {
     };
 
     // ---- the action cycling after a shot
-    this.cyc += dt;
+    this.cyc += dt; this.lockOff = 0;
     const u = this.cyc / this.cycDur, act = f.action;
     const RT = In.reloading ? Math.min(1, Math.max(0, In.reloadFrac)) : -1;
     if (In.reloading && this.lastReload === 0) this.reloadFrom = In.ammo || 0;        // what was left when the reload began
@@ -2310,6 +2312,13 @@ export class ViewModel {
     const Y = rot.Y - cT * 40 + (this.swayRot.y * still + bobRot.y + this.recoilRot.y) * MOVE;
     const Rr = rot.R + (this.swayRot.z * still + bobRot.z + this.recoilRot.z) * MOVE;
     this.gun.quaternion.copy(quatVM(R(P, Y, Rr)));
+    // (NOTES 537) Down the sights the front of the gun stays on the mark. A shot, the lever, the pump and the walk tip and shove the gun as they always did, but about its front sight (or the glass it is aimed through):
+    // the stock and the hands give, and what you shoot at stays in the clear. The quicker a gun fires, the firmer
+    if (this.aimA > 0.02 && !cant && !(this.feel.twin && this.A.twin)) {
+      const O = this.optic, F = (this.lockF || (this.lockF = new THREE.Vector3())), G0 = (this.lockG || (this.lockG = new THREE.Vector3())), D0 = this.game.data.weapons[this.weaponDef]; if (O) F.copy(P3(V(O.x, O.y, O.z))); else F.set(0, this.sightTop ?? this.sightZ, this.muzzleRest.z);
+      G0.copy(F).applyQuaternion(baseQ).add(baseP); F.applyQuaternion(this.gun.quaternion).add(this.gun.position).sub(G0); const k = this.aimA * this.aimA * Math.min(0.94, 0.5 + 0.09 * (D0 ? D0.rate : 3)) * (1 - (this.lockOff || 0));
+      this.gun.position.x -= F.x * k; this.gun.position.y -= (F.y > 0 ? F.y : F.y * 0.5) * k;
+    }
     // what the reload's turn of the gun comes to, exactly (the three angles do not simply add): the off arm is turned back by it, so the forearm keeps coming from the body however far the gun is rolled (NOTES 177)
     const unRel = this.gun.quaternion.clone().invert().multiply(quatVM(R(P - rel.P, Y - rel.Y, Rr - rel.R)));
     if (this.cRoll) this.gun.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.cRoll));   // a cast turns the gun (NOTES 139)

@@ -1544,3 +1544,5 @@ export function compactCharacter(root, plain = false) {   // plain: no coarser c
   return root;
 }
 function M3col(m) { return m.material.uniforms.uColor.value; }
+// a figure that is not needed any more gives back what the graphics card keeps for it (NOTES 537: the wardrobe left one behind with every click)
+export function dropCharacter(root) { if (!root) return; root.removeFromParent(); root.traverse((o) => { if (o.isMesh && o.userData.compact) o.geometry.dispose(); }); }

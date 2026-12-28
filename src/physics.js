@@ -22,10 +22,12 @@ export class Physics {
     this.doors = []; // { box: THREE.Box3, enabled }
     this.slabs = [];   // (NOTES 458) decks.js
   }
-  setWorld(solidGeo, moveGeo) {
-    this.solid = new MeshBVH(solidGeo, { maxLeafTris: 8 });
-    this.move = new MeshBVH(moveGeo, { maxLeafTris: 8 });
+  // (NOTES 535) every place has a world of its own (key: its chunk), and only the one you are in is asked
+  setWorld(solidGeo, moveGeo, key = 'all') {
+    const W = { solid: new MeshBVH(solidGeo, { maxLeafTris: 8 }), move: new MeshBVH(moveGeo, { maxLeafTris: 8 }) };
+    (this.worlds || (this.worlds = new Map())).set(key, W); if (!this.solid) this.use(key);
   }
+  use(key) { const W = this.worlds && this.worlds.get(key); if (!W || this.on === key) return !!W; this.on = key; this.solid = W.solid; this.move = W.move; return true; }
   addDoor(box, soft = false) { const d = { box, enabled: true, soft }; this.doors.push(d); return d; }
 
   // Pushes a capsule (segment start=bottom sphere center, end=top sphere center) out of geometry.
