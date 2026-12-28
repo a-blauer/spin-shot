@@ -193,6 +193,7 @@ export const Net = {
     { const L = this.game.descent && this.game.descent.rule && this.game.descent.rule.lure; if (L && !E.isBoss && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }   // (NOTES 377)
     { const L = P.lure; if (L && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }   // Decoy and Smoke Step
     if (this.role !== 'host' || !this.ghosts.size) return P;
+    for (const G of this.ghosts.values()) { const L = G.lure; if (L && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }
     let best = P, bd = P.dead ? Infinity : E.pos.distanceToSquared(P.pos);
     for (const G of this.ghosts.values()) { if (G.dead || !G.fresh) continue; const d = E.pos.distanceToSquared(G.pos); if (d < bd) { bd = d; best = G; } }
     return best;
@@ -205,6 +206,7 @@ export const Net = {
     if (this.rejoining) { this.rejoinTick(); return; }
     const g = this.game; if (!g || !this.room) return;
     this.tickMirrors(dt);
+    if (this.drags && this.drags.size) for (const [E, D] of this.drags) { if (E.dead || E.remove || g.time > D.until) { this.drags.delete(E); continue; } const k = Math.min(1, dt * 7); E.pos.x += (D.x - E.pos.x) * k; E.pos.z += (D.z - E.pos.z) * k; E.vel.x = E.vel.z = 0; }
     if (!this.started) this.lastHost = this.lastTick = performance.now();
     const P = g.player;
     for (const G of this.ghosts.values()) {
@@ -263,7 +265,7 @@ export const Net = {
     const E = this.game.enemies.find((e) => e.id === h[0]); if (!E || E.dead) return;
     E._netHit = peer; E.apHit = !!h[5]; const dir = new THREE.Vector3(num(h[3], -1, 1), 0, num(h[4], -1, 1)), a = num(h[1], 0, 200000), sh = num(h[6], 0, 200000), gt = num(h[7], 0, 200000);
     if (gt > 0) { E._role = 'Plate0'; E.takeHit(gt, E.pos, dir, false); E._role = null; if (E.dead) return; }
-    if (a > 0 || !sh) E.takeHit(a, E.pos, dir, !!h[2]);
+    if (a > 0 || !sh) { E.takeHit(a, E.pos, dir, !!h[2]); if (a > 0 && !E.dead) E.rocked(dir, a); }   // (NOTES 534) a teammate's bullets shove, too
     if (sh > 0 && !E.dead) { E.hitEl = 'shock'; E.takeHit(sh, E.pos, dir, false); E.hitEl = null; }
     E._netHit = null; E.apHit = false;
   },
@@ -305,6 +307,10 @@ export const Net = {
     E._netHit = peer;
     if (d.k === 'burn') E.applyBurn(num(d.a, 0, 20000), num(d.b, 0, 20)); else if (d.k === 'bleed') E.applyBleed(num(d.a, 0, 100000), true, d.b ? 1 : 0);   // already scaled by the teammate's Hemorrhage
     else if (d.k === 'slow') E.applySlow(num(d.a, 0, 1), num(d.b, 0, 20)); else if (d.k === 'knock') E.applyKnock(new THREE.Vector3(num(d.a, -3000, 3000), num(d.b, -3000, 3000), num(d.c, -3000, 3000)));
+    else if (d.k === 'up') { if (E.burrowed && E.comeUp && (E.burrowT || 0) >= 0.6) { E.comeUp(150 * E.bodyScale, 0, 0.45); E.upFor = -2; const a = num(d.a, 0, 200000); if (a > 0) E.takeHit(a, E.pos, new THREE.Vector3(0, 1, 0), false); } }
+    else if (E.isBoss || E.anchored || E.burrowed) { /* these are not moved, nor stunned */ } else if (d.k === 'stun') E.applyStun(num(d.a, 0, 6), num(d.b, 0, 7));
+    else if (d.k === 'push') { E.vel.x += num(d.a, -900, 900); E.vel.y += num(d.b, -200, 500); E.vel.z += num(d.c, -900, 900); E.staggerT = Math.max(E.staggerT || 0, 0.2); if (d.b > 60) E.grounded = false; }
+    else if (d.k === 'drag') { const x = num(d.a), z = num(d.b); if (Math.hypot(x - E.pos.x, z - E.pos.z) < 2600) (this.drags || (this.drags = new Map())).set(E, { x, z, until: this.game.time + num(d.c, 0, 6) }); }   // (the Sniper's rift: to a place in the row, and held there)
     E._netHit = null;
   },
   // ---------------------------------------------------------------- client: mirrors
@@ -333,6 +339,7 @@ export const Net = {
   },
   onObjects(d, peer) {
     const g = this.game, G = this.ghosts.get(peer); if (!g || !g.scene || !d || !G || !G.group) return;
+    if (this.role === 'host' && Array.isArray(d.u)) { const p = new THREE.Vector3(num(d.u[0]), num(d.u[1]), num(d.u[2])), was = G.lure && G.lure.until > g.time && G.lure.pos.distanceTo(p) < 5 ? G.lure : null; if (was) was.until = g.time + 0.4; else G.lure = { pos: p, r: num(d.u[3], 0, 1400), until: g.time + 0.4, target: { pos: p.clone(), vel: new THREE.Vector3(), dead: false, fresh: true, lastSwingStart: -9, receiveDamage() {}, applyKnockback() {}, eye: () => p.clone() } }; }   // (NOTES 534) a teammate's decoy draws the horde as the host's own does
     this.mko = this.mko || new Map(); let Mi = this.mko.get(peer); if (Mi && Mi.scene !== g.scene) { Mi.clear(); Mi = null; }
     if (!Mi) { Mi = new MkMirror(g.scene); this.mko.set(peer, Mi); } Mi.apply(d.l);
   },

@@ -370,3 +370,34 @@ export function airship() {
   const prop = grp(body, 0, -52, 62); make(prop, 'ship:screw', (T) => { rod(T, 'm', [0, 0, -14], [0, 0, 6], 2.4, C.ironL); T.turn('m', [0, 0, 4], Z, [[[5, -4], [5, 3], [2.6, 8], [0, 9]]], C.brassL, { seg: 16 }); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU, d = [Math.cos(a), Math.sin(a), 0]; T.feather(add(mul(d, 3), [0, 0, 4]), d, nrm(add(Z, mul(cross(Z, d), 0.45))), 27, 10, { col: C.woodL, edge: C.brassL, shape: 'round', curl: 0, dome: 0.1, th: 1.2, both: true, nb: 5 }); } });
   g.userData = { prop, body, idle: (dt) => { prop.rotation.z += dt * 30; } }; return g;
 }
+
+// ---------------------------------------------------------------- (NOTES 534) what a dash leaves behind with the Decoy mod: a gnome of straw on a stake, in an old coat and a red hat. Its feet at 0, its face to -z. (It was two plain boxes)
+export function strawGnome() {
+  const g = grp(), B = grp(g); B.rotation.y = PI;
+  make(B, 'decoy', (T) => {
+    const ST = [0xe3c063, 0xcfa445, 0xf0d583, 0xbd9038], SACK = 0xc9a873, COAT = 0x4d7a55, HEM = 0x35553d, HAT = 0xb8382a, HATD = 0x8a2519;
+    // a bundle of straws from p along d: n of them, about l long, spread w wide at the end
+    const straw = (p, d, n, l, w, k, r = 1.25) => { const [u, v] = T.side(nrm(d)); for (let i = 0; i < n; i++) { const a = TAU * hash(k + i * 1.7), q = 0.25 + 0.75 * hash(k * 3 + i), L = l * (0.7 + 0.45 * hash(k * 5 + i * 2.3)), at = (t, f) => add(add(p, mul(d, L * t)), add(mul(u, Math.cos(a) * w * q * f), mul(v, Math.sin(a) * w * q * f))); T.horn([at(-0.12, 0.3), at(0.5, 0.55), at(1, 1)], r, ST[(i + k) % 4], { sides: 5, tip: 0.35, step: 3 }); } };
+    rod(T, 'c', [0, -14, 0], [0, 112, 0], 4.6, C.woodD, { s: 9 }); rod(T, 'c', [-47, 88, 1], [48, 93, 0], 3.3, C.wood, { s: 8 }); rod(T, 'c', [0, 74, 0], [0, 100, 0], 6, C.woodD, { s: 9 });
+    // the coat, stuffed until it bulges; a row of big stitches down its front, a patch, a rope round the middle
+    const R = knots([[0, 25], [0.16, 31], [0.36, 34], [0.52, 30.5], [0.74, 27], [0.92, 19], [1, 12]]), Y0 = 24, H = 76;
+    T.loft('c', [[0, Y0, 0], [0.6, Y0 + 24, 1.6], [0, Y0 + 50, 2], [0, Y0 + H, 0]], R, (t) => (t < 0.07 ? HEM : sh(COAT, 0.94 + 0.12 * Math.sin(t * 9))), { sides: 28, step: 4, ends: [-0.2, 0.3], up: Z, mod: (t, h) => 1 + (0.045 * Math.cos(h * 6) + 0.02 * Math.cos(h * 11 + 1)) * (1 - t) });
+    for (let i = 0; i < 7; i++) { const t = 0.12 + i * 0.115, y = Y0 + H * t, z = R(t) + 1.7; for (const s of S2) T.bar('c', [s * 3.2 - 2.1, y - 2.2, z], [s * 3.2 * 0 + s * -0.6 + 2.1, y + 2.2, z], Z, 1.1, 0.7, 0x2a1f14); }
+    T.at([17, Y0 + 20, 28.6], nrm([0.84, 0, -0.54]), nrm([0.02, 1, 0.06]), nrm([0.54, -0.05, 0.84]), () => { slab(T, 'c', [0, 0, 0], X, Y, rect(14, 13, 0.1), 1.5, 0xb5843c); for (let i = 0; i < 4; i++) for (const s of S2) { T.bar('c', [s * 5.4, -4.6 + i * 3.1, 0.9], [s * 8.6, -4.2 + i * 3.1, 0.6], Z, 0.8, 0.5, 0x2a1f14); T.bar('c', [-4.9 + i * 3.2, s * 4.9, 0.9], [-4.6 + i * 3.2, s * 8, 0.6], Z, 0.8, 0.5, 0x2a1f14); } });
+    { const y = Y0 + 40, r = 32.6; T.rope(curve(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * TAU; return [Math.sin(a) * r, y + 1.4 * Math.cos(a * 2), 2 + Math.cos(a) * r]; }), 0, true), 2.3, 0xe0c489, 0xb8965a, 34); T.rope([[-1, y, r + 3], [-5, y - 8, r + 5], [-6, y - 19, r + 3]], 1.7, 0xe0c489, 0xb8965a, 3); T.rope([[1, y, r + 3], [6, y - 6, r + 5], [9, y - 15, r + 3]], 1.7, 0xe0c489, 0xb8965a, 3); T.dome('c', [0, y, r + 2.6], Z, 4, 3.2, 0xd2b478, 12, 3); }
+    // sleeves over the crosspiece, straw out of their ends and from under the hem
+    for (const s of S2) { const y = 88 + (s > 0 ? 3.4 : 1.6); T.loft('c', [[s * 12, 90, 0], [s * 24, y + 1, 1.6], [s * 41, y - 1.5, 1]], knots([[0, 13], [0.35, 11.6], [0.7, 9.6], [1, 11]]), (t) => (t > 0.86 ? HEM : COAT), { sides: 16, step: 3.4, ends: [0.2, -0.3], up: Y, mod: (t, h) => 1 + 0.05 * Math.cos(h * 5 + t * 6) }); straw([s * 40, y - 1.5, 1], nrm([s, -0.22, 0.12]), 15, 17, 9, 7 + s); T.hoop('c', [s * 37, y - 1.2, 1], X, 9.6, 1.3, 0xd2b478, 18, 6); }
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU + 0.2; straw([Math.sin(a) * 17, Y0 + 3, Math.cos(a) * 17], nrm([Math.sin(a) * 0.32, -1, Math.cos(a) * 0.32]), 4, 17, 6, 20 + i); }
+    // the head: a sack, two crossed stitches for eyes, a nose of stuffed cloth, a beard and hair of straw
+    T.turn('c', [0, 112, 1], Y, [[0, -17], [8, -16], [15.4, -9.5], [18.4, -1], [17.4, 8], [12, 14.5], [0, 17]], SACK, { seg: 26, wave: (i, j, h) => [j > 0 && j < 6 ? 0.45 * Math.cos(h * 7) : 0, 0] });
+    for (const s of S2) for (const q of S2) T.bar('c', [s * 7 - q * 2.7, 113.2, 17.9], [s * 7 + q * 2.7, 118.8, 16.9], nrm([s * 0.36, 0.12, 0.92]), 1.7, 1.2, 0x1b130c);
+    T.turn('c', [0, 109.4, 18.6], Z, [[4.4, -3], [5.7, 0], [5, 3.4], [2.6, 5.4], [0, 5.9]], 0xb9663a, { seg: 18 });
+    for (let j = 0; j < 3; j++) for (let i = -5; i <= 5; i++) { const a = i * 0.235, k = i + 5 + j * 11; straw([Math.sin(a) * 16.5, 105.5 - Math.abs(i) * -0.5 - j * 1.4, 1 + Math.cos(a) * 16.4], nrm([Math.sin(a) * 0.36 + i * -0.02, -1, 0.42 + j * 0.12]), 3, 33 - Math.abs(i) * 2.6 - j * 5, 4.6, 40 + k, 1.5); }
+    for (const s of S2) for (let i = 0; i < 3; i++) straw([s * 16.6, 117 - i * 3, -3 - i * 5], nrm([s * 0.7, -0.8, -0.2 - 0.2 * i]), 4, 13, 5, 90 + i + s * 5);
+    // the hat, its tip fallen over, a roll of cloth for a brim, a patch, a few straws that found a hole
+    T.loft('c', [[0, 119, 0], [0.5, 137, -2], [3, 156, -5], [11, 171, -7], [23, 175, -4], [31, 167, 1]], knots([[0, 21], [0.22, 16.8], [0.5, 11], [0.72, 7], [0.9, 4], [1, 2.4]]), (t) => (t > 0.93 ? HATD : sh(HAT, 0.92 + 0.14 * Math.abs(Math.sin(t * 13)))), { sides: 24, step: 3, ends: [0.1, 1], up: Z, mod: (t, h) => 1 + 0.04 * Math.cos(h * 4 + t * 11) });
+    T.hoop('c', [0, 121, 0], nrm([0.05, 1, 0.06]), 20.6, 4, HATD, 30, 9); straw([31, 167, 1], nrm([0.7, -0.7, 0.3]), 6, 9, 4, 120); straw([-9, 146, 9], nrm([-0.6, 0.5, 0.7]), 5, 10, 4, 130);
+    T.at([8.4, 135.5, 14.4], nrm([0.86, 0, -0.5]), nrm([-0.12, 0.94, -0.3]), nrm([0.5, 0.3, 0.82]), () => { slab(T, 'c', [0, 0, 0], X, Y, rect(9, 8.4, 0.1), 1.3, 0xd9a441); for (let i = 0; i < 3; i++) for (const s of S2) T.bar('c', [s * 3.4, -2.6 + i * 2.6, 0.8], [s * 5.8, -2.3 + i * 2.6, 0.4], Z, 0.7, 0.5, 0x2a1f14); });
+  });
+  return g;
+}

@@ -1465,8 +1465,8 @@ export function unposeHeld(root) {
 // 1,250 of the village's 1,500 calls a frame. Nothing moves a gnome but its groups (legs, arms, head, body, cape...), so
 // within each group the plain pieces are baked into one mesh: each piece's place and its colour go into the vertices.
 // Glowing, see-through and textured pieces, and anything the rig names directly, are left as they are.
-const GNOME_LOD = [[95, 0.3], [230, 0.55], [600, 1.1], [1300, 2.2], [2600, 4.5]];   // units apart at which corners merge: about a dot on the screen
-const FINE_LOD = [[240, 0.3], [450, 0.55], [800, 1.1], [1450, 2.2], [2800, 4.5]];   // (NOTES 488) for what is modelled finely (scales, feathers, runes): their rims are under a unit wide and broke up at the first distances
+const GNOME_LOD = [[150, 0.3], [280, 0.55], [540, 1.1], [1050, 2.2], [2100, 4.5]];   // units apart at which corners merge: about a dot on the screen
+const FINE_LOD = [[260, 0.3], [480, 0.55], [850, 1.1], [1500, 2.2], [2900, 4.5]];   // (NOTES 488) for what is modelled finely (scales, feathers, runes): their rims are under a unit wide and broke up at the first distances
 const cmats = new Map();
 function cmat(side) { if (!cmats.has(side)) { const m = toonMaterial({ rim: true, vcol: true, cloth: true }); m.side = side; cmats.set(side, m); } return cmats.get(side); }
 // (NOTES 369) light that does not reach: the gnome as it stands is marked into a grid of cells, blurred near and wide, and each

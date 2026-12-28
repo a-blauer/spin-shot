@@ -104,20 +104,25 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
+// (NOTES 534) a material's twin, for the third of a second in which a thing goes over from one step of detail to the next (lod.js): uFade 0 to 1 comes in, 2 to 3 goes out, dot by dot, and together they are whole
+const FADES = new WeakMap(); export const fadeOf = (m) => { let f = FADES.get(m); if (f) return f; f = new THREE.ShaderMaterial({ defines: { ...m.defines, LX_FADE: 1 }, uniforms: { ...m.uniforms, uFade: { value: 1 } }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, side: m.side, vertexColors: m.vertexColors, transparent: m.transparent, depthWrite: m.depthWrite }); FADES.set(m, f); return f; };
 export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0, dry = 0, grain = 0, wall = 0, cut = null, brick = 0, only = 0, hewn = null, thin = 0 } = {}) {
   // (NOTES 525) what moves about is made as the world is: unless somebody says otherwise, it shows the marks of the tool its corners carry (a corner that carries none has none)
   { const own_ = vcol && !(surface || leaf || water || grass || ground || paint || cloth || metal > 0 || hide || carve || flood || coins || stones || glow > 0.001); if (cut === null) cut = own_ ? 1 : 0; if (hewn === null) hewn = own_ ? 2 : 0; }
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: Number(rock).toFixed(2) } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: bark.toFixed(2) } : {}, dry ? { LX_DRY: 1 } : {}, grain ? { LX_GRAIN: 1 } : {}, cut ? { LX_CUT: 1 } : {}, brick ? { LX_BRICKS: 1 } : {}, only ? { LX_ONLY: 1 } : {}, wall ? { LX_WALL: wall } : {}, hewn ? { LX_HEWN: hewn } : {}, thin ? { LX_THIN: 1 } : {}),
+    defines: Object.assign(vcol && !(water || grass || ground || paint || cloth || metal > 0 || hide || carve || flood) ? { LX_LAY: 1 } : {}, rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: 1 } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: 1 } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: 1 } : {}, dry ? { LX_DRY: 1 } : {}, grain ? { LX_GRAIN: 1 } : {}, cut ? { LX_CUT: 1 } : {}, brick ? { LX_BRICKS: 1 } : {}, only ? { LX_ONLY: 1 } : {}, wall ? { LX_WALL: wall } : {}, hewn ? { LX_HEWN: hewn } : {}, thin ? { LX_THIN: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uMist: G.mist,
-      uColor: { value: hex(color) }, uGlow: { value: glow }, uGrade: G.grade, uSweep: G.sweep, ...(bend ? { uBend: G.bend } : {}),
+      uColor: { value: hex(color) }, uGlow: { value: glow }, uKnob: { value: new THREE.Vector3(Number(bark) || 1, Number(rock) || 1, metal) }, uGrade: G.grade, uSweep: G.sweep, ...(bend ? { uBend: G.bend } : {}),
       ...LXU, uShMap: G.shMap, uShMat: G.shMat, uShMap2: G.shMap2, uShMat2: G.shMat2, uShRev: G.shRev,
       uSurf: G.surf, uRnd: G.rnd, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow, ...(hide ? { uHurt: { value: new THREE.Vector4(0, 0, 0, 0) }, uLamp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampC: { value: new THREE.Vector4(1, 0.7, 0.3, 40) } } : {}),
     },
     vertexShader: /* glsl */`
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ; varying float vGr;
+      #ifdef LX_LAY
+        uniform float uGlow;
+      #endif
       #if defined(LX_CLOTH) || defined(LX_HIDE) || defined(LX_LEAFM) || defined(LX_LEAFM)
         varying vec3 vP;
       #endif
@@ -230,15 +235,21 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #elif defined(USE_COLOR)
           vCol *= color;
         #endif
-        gl_Position = projectionMatrix * viewMatrix * w;
+        vec4 vv = viewMatrix * w; gl_Position = projectionMatrix * vv;
+        #ifdef LX_LAY   // (NOTES 533) two faces of one piece in one plane took turns to be on top as you moved. Every four corners lie a hair nearer or farther than the next four, in depth only: which is on top is settled, and stays so. What is alight lies on top of what is not
+          if (vv.z < -8.0) { bool rv = projectionMatrix[2][2] > 0.0; float q = rv ? (float((gl_VertexID >> 2) & 31) * 0.006 + step(0.001, uGlow) * 0.2) * (1.0 - vv.z / 1200.0) : (float((gl_VertexID >> 2) & 7) * 0.04 + step(0.001, uGlow) * 0.3) * (1.0 + vv.z * vv.z * 4e-7), z = vv.z + q; gl_Position.z = (projectionMatrix[2][2] * z + projectionMatrix[3][2]) * (vv.z / z); }
+        #endif
       }`,
     fragmentShader: /* glsl */`
+      #ifdef LX_FADE
+        uniform float uFade;
+      #endif
       #ifdef LX_RIM
         #define FIG 1.0
       #else
         #define FIG 0.0
       #endif
-      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform vec4 uMist; uniform vec4 uSweep;
+      uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 uColor; uniform float uGlow; uniform vec3 uKnob; uniform vec4 uMist; uniform vec4 uSweep;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vGr;
       #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD) || defined(LX_WALL)
         varying float vKind;
@@ -574,6 +585,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #endif
       void main() {
         vec3 col = uColor * vCol;
+        #ifdef LX_FADE
+          { float h = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (uFade < 1.5 ? h >= uFade : h < uFade - 2.0) discard; }
+        #endif
         #ifdef LX_THIN   // (NOTES 525) what one runs through does not stand before one's eyes: it thins out from close by
           { float td = distance(vW, cameraPosition); if (td < 190.0 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(45.0, 190.0, td) * 0.96 + 0.06) discard; }
         #endif
@@ -652,7 +666,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             if (on) { vec3 wn = normalize(vN); if (!gl_FrontFacing) wn = -wn; vec2 h = normalize(vec2(-vQN.z, vQN.x) + 1e-5); col = brickFace(col, vec2(dot(vQP.xz, h), vQP.y), wn, vQP, distance(vW, cameraPosition)); } }
         #endif
         #ifdef LX_ROCK
-          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW * LX_ROCK, rn, distance(vW, cameraPosition) * LX_ROCK, 1.0); } else col = mossFace(col, vW * LX_ROCK, distance(vW, cameraPosition) * LX_ROCK);
+          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW * uKnob.y, rn, distance(vW, cameraPosition) * uKnob.y, 1.0); } else col = mossFace(col, vW * uKnob.y, distance(vW, cameraPosition) * uKnob.y);
         #endif
         #ifdef LX_BARK   // (NOTES 521) a great trunk: plates of bark that stand on end with dark between them, and moss that ends where it ends, in tufts. The corners only say roughly where it grows
           bool bky = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.56 * max(col.r, max(col.g, col.b)) || (col.g > col.r && col.b < col.r * 1.1);
@@ -663,7 +677,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           bky = bky && vGrn.z > 0.5;
           #endif
           bky = bky && max(col.r, max(col.g, col.b)) < 0.71;   // (NOTES 522) a thorn's tip and what grows on it are not bark
-          if (bky) { vec3 fw = fwidth(vW); float px = max(fw.x, max(fw.y, fw.z)), vis = (1.0 - smoothstep(7.0, 26.0, px * LX_BARK)) * 0.85, lum = dot(col, vec3(0.36, 0.46, 0.18));
+          if (bky) { vec3 fw = fwidth(vW); float px = max(fw.x, max(fw.y, fw.z)), vis = (1.0 - smoothstep(7.0, 26.0, px * uKnob.x)) * 0.85, lum = dot(col, vec3(0.36, 0.46, 0.18));
             vec3 bn = normalize(vN); if (!gl_FrontFacing) bn = -bn; float g0 = (col.g - col.r) / max(lum, 0.02);
             float ms = smoothstep(0.42, 0.42 + 0.10 + px * 0.012, clamp(g0 * 1.7 + 0.40, 0.0, 1.0) + (svn(vW * 0.021) - 0.5) * 0.62 + (svn(vW * 0.0075 + 4.0) - 0.5) * 0.40); ms = mix(smoothstep(-0.10, 0.20, g0), ms, vis);
             #ifdef LX_DRY   // (NOTES 523) dead wood: nothing grows on it but where the corners say so
@@ -675,7 +689,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               bk = col;
             #endif
            
-            { float n = 0.0; vec2 p = (abs(bn.x) > abs(bn.z) ? vW.zy : vW.xy) * LX_BARK * 0.030; if (abs(bn.y) > 0.80) p = vW.xz * LX_BARK * 0.030; vec3 T = abs(bn.x) > abs(bn.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+            { float n = 0.0; vec2 p = (abs(bn.x) > abs(bn.z) ? vW.zy : vW.xy) * uKnob.x * 0.030; if (abs(bn.y) > 0.80) p = vW.xz * uKnob.x * 0.030; vec3 T = abs(bn.x) > abs(bn.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
               #ifdef LX_GRAIN
                 if (vGrn.z > 0.5) { p = vGrn.xy * vec2(2.0, 6.6); n = floor(vGrn.z + 0.5) * 2.0; vec3 p1 = dFdx(vW), p2 = dFdy(vW), g1 = cross(p2, bn), g2 = cross(bn, p1); T = (g1 * dFdx(vGrn.x) + g2 * dFdy(vGrn.x)) * (dot(p1, g1) < 0.0 ? -1.0 : 1.0); T /= max(length(T), 1e-9); }
               #endif
@@ -947,7 +961,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #ifdef LX_METAL   // (NOTES 369) bare metal shows what is round it: ground below, the pale far air, one bright band of sky
           { vec3 r = reflect(normalize(vW - cameraPosition), n); float up = r.y; vec3 sky = mix(fogColor * 1.05 + 0.08, litTint.rgb * vec3(0.55, 0.62, 0.76), smoothstep(0.1, 0.95, up)), env = mix(mix(vec3(0.17, 0.155, 0.13), vec3(0.42, 0.37, 0.3), smoothstep(-0.9, -0.05, up)), sky, smoothstep(-0.1, 0.12, up));
             env += vec3(0.75, 0.72, 0.66) * smoothstep(0.3, 0.36, up) * (1.0 - smoothstep(0.5, 0.6, up)) * (0.35 + 0.65 * band); vec3 tint = mix(vec3(0.5), col / max(0.06, max(col.r, max(col.g, col.b))), 0.75);
-            c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, LX_METAL * 0.75 * mix(0.35, 1.0, uArt.y)); }
+            c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, uKnob.z * 0.75 * mix(0.35, 1.0, uArt.y)); }
         #endif
         c += col * lxBounce(n, band, fogColor);
         if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them

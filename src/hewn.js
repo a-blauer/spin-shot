@@ -76,3 +76,14 @@ export function weave(G, o, u, v, n, W, H, nu, nv, cols, k = 0, d = 9) {
     if (hz) { const y0 = y + g, y1 = y + h - g, m = y + h / 2, a = P(x, y0, 0), b = P(x + w, y0, 0), q = P(x + w, y1, 0), r = P(x, y1, 0), A = P(x + w * 0.24, m, e), B = P(x + w * 0.76, m, e); face(G, [a, b, B, A], n, sh(c, -0.16)); face(G, [r, q, B, A], n, sh(c, 0.10)); face(G, [a, r, A], n, sh(c, -0.05)); face(G, [b, q, B], n, sh(c, -0.05)); }
     else { const x0 = x + g, x1 = x + w - g, m = x + w / 2, a = P(x0, y, 0), b = P(x1, y, 0), q = P(x1, y + h, 0), r = P(x0, y + h, 0), A = P(m, y + h * 0.24, e), B = P(m, y + h * 0.76, e); face(G, [a, r, B, A], n, sh(c, 0.04)); face(G, [b, q, B, A], n, sh(c, -0.08)); face(G, [a, b, A], n, sh(c, -0.18)); face(G, [r, q, B], n, sh(c, 0.10)); } }
 }
+// ---- (NOTES 533) the stones round an arch or a round window, each cut to its wedge, with an even joint between them: in the y-z plane, facing +x, from angle a0 to a1 (0 is +y, up through +z). r0, r1 their inner and outer edge, d how far out they stand, back to where they go in;
+// sy, sz squash the ring; key: how much bigger the middle one is. (They were square boxes set round in a ring: they ran into each other at the inside, in one plane, and flickered, and gaped at the outside)
+export function wedges(G, { r0, r1, n, a0 = 0, a1 = Math.PI, d = 18, back = -8, sy = 1, sz = 1, cols, gap = 3, key = 0, k = 1, b = 2.6, joint = 0x6a604e }) {
+  const P = (a, r, x) => [x, Math.cos(a) * r * sy, Math.sin(a) * r * sz], rm = (r0 + r1) / 2, whole = Math.abs(a1 - a0) > 6.28;
+  for (let i = 0; i < n; i++) {
+    const K = key && i === (n >> 1) ? key : 0, A = a0 + (a1 - a0) * i / n, B = a0 + (a1 - a0) * (i + 1) / n, m = (A + B) / 2, g = gap / 2 / rm, u = A + (i || whole ? g : 0), v = B - (i < n - 1 || whole ? g : 0), q = b / rm, R0 = r0 - K * 0.35, R1 = r1 + K + (K ? 0 : 5 * (wv(k * 5 + i) - 0.5)), D = d + K * 0.3 + 3 * (wv(k * 3 + i * 1.7) - 0.3), c = fl(pick(cols, k + i * 1.3), k + i, 0.13), E = D - b;
+    const I = [P(u + q, R0 + b, D), P(v - q, R0 + b, D), P(v - q, R1 - b, D), P(u + q, R1 - b, D)], O = [P(u, R0, E), P(v, R0, E), P(v, R1, E), P(u, R1, E)], N = [P(m, -1, 0), P(v, 1, 0), P(m, 1, 0), P(u, 1, 0)], T = [[0, -Math.cos(m), -Math.sin(m)], [0, -Math.sin(v), Math.cos(v)], [0, Math.cos(m), Math.sin(m)], [0, Math.sin(u), -Math.cos(u)]];
+    face(G, I, [1, 0, 0], c); for (let e = 0; e < 4; e++) { const f = (e + 1) % 4, up = T[e][2]; void N; face(G, [O[e], O[f], I[f], I[e]], add(T[e], [1, 0, 0], 0.8), sh(c, 0.16 + 0.1 * up)); face(G, [[back, O[e][1], O[e][2]], [back, O[f][1], O[f][2]], O[f], O[e]], T[e], sh(c, up > 0.3 ? 0.06 : up < -0.3 ? -0.26 : -0.12)); }
+    face(G, [P(A, R0 + 1, d * 0.45), P(B, R0 + 1, d * 0.45), P(B, r1 - 1, d * 0.45), P(A, r1 - 1, d * 0.45)], [1, 0, 0], joint);
+  }
+}

@@ -221,6 +221,7 @@ export class Descent {
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
     if (LEVELS && !raidRoom) { this.rule = makeRule(g, this); if (room === 1 && !this.endless && !this.ls && !(this.rule && this.rule.steps)) g.hud.toast(this.rule && this.rule.line ? this.rule.line : 'Clear them all to open the portal home.', '#ffd24d'); }   // (NOTES 468) what is odd about this place; one told in steps has them in the panel   // (NOTES 377) built last: it stands its things on ground that is clear. What it is shows at the top right (rule.panel)
+    if (g.onArrive) g.onArrive();   // (NOTES 534) the loading screen (main.js loadLevel)
   }
   // a boss room's horde is done: after a breath, its boss comes (game.endRound calls this until it has)
   hordeDone() {

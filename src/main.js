@@ -40,6 +40,8 @@ import { TREES } from './talents.js';
 import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
+import { curtain } from './curtain.js';
+import { warmLevel, warmIdle } from './warm.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
 import { LIVE_BOSSES } from './dest.js';
 import { ruleOf } from './rules.js';
@@ -1223,8 +1225,23 @@ const lsRows = (L) => (L === null ? '<li class="dim">The leaderboard could not b
   : `<li class="${r.me ? 'me' : ''}"><b>${esc2(r.name)}</b><span>${esc2(r.cls || '')}</span><em>${(r.k || 0).toLocaleString()}<small>${fmtTime(r.t)}</small></em></li>`   /* (NOTES 357) kills, and the time beside */)).join(''));
 let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
+// (NOTES 534) a level behind its loading screen: it is set up (that has just been done), what the card needs is made, and everything is looked at once, all the way round, before the picture opens. Nothing goes on in it meanwhile
+let holdOn = false, loadN = 0;
+async function loadLevel() {
+  if ((TEST && !window.__curtain) || !game || !game.descent || !LEVELS || RANGE) return; const my = ++loadN, G = game, P = G.player, t0 = performance.now(); holdOn = true; curtain.show(G.descent.level);
+  try {
+    curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+    for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
+    const w = await warmLevel(G, (k) => curtain.set(0.26 + 0.54 * k)); if (my !== loadN) return; const yaw = P.yaw, pitch = P.pitch;
+    for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.8 + 0.05 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };
+  } catch (e) { console.error(e); } finally { if (my === loadN) { holdOn = false; last = performance.now(); P.invuln = Math.max(P.invuln || 0, 2.5); G.hud.hurtWhite = 0; G.hud.roundFlash = 0; keys.clear(); lookX = lookY = 0; curtain.hide(); } }
+}
 async function beginRun() {
   if (beginning) return;
+  if (LEVELS && (!TEST || window.__curtain) && !RANGE) {   // the loading screen first, then the work
+    beginning = true; const n = loadN; curtain.show(Net.role === 'client' ? null : levelOf(Meta.levelPick())); await paint(); await paint(); beginning = false;
+    const t0 = performance.now(), look = setInterval(() => { if (loadN !== n || !curtain.on) { clearInterval(look); return; } if (mode === 'title' || performance.now() - t0 > (Net.role === 'client' ? 40000 : 12000)) { clearInterval(look); curtain.hide(); } }, 500);   // (nobody came to fetch us)
+  }
   // the map is chosen in the lobby (the host's choice in co-op); if it is not the one standing, build it now
   const K = Net.role !== 'client' ? Meta.contractRules() : null, DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   const hm = Net.role === 'client' ? Net.hostMap() : K ? (K.mode === 'descent' ? DSC : K.map) : Meta.map(), want = MAPS[hm] ? hm : DSC;
@@ -1702,10 +1719,12 @@ window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => 
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (holdOn) { last = now; return; }   // (NOTES 534) a level behind its loading screen: neither run nor drawn, and no reason to turn the graphics down
   let dt = Math.min(0.05, (now - last) / 1000);
   perfTick((now - last) / 1000); newsTick(Math.min(0.1, (now - last) / 1000));
   last = now;
   if (game && !game.built) return;   // (NOTES 206) a game still being built behind the loading screen is not run or drawn
+  if (game && !game.onArrive) game.onArrive = loadLevel;
   abPrev.sync(hubAt === 'trainer' && mode === 'craft' && !document.hidden);
   tickLocker(dt); tickLobby(dt); craft.tick(dt); vui.tick(dt); tickBenchGun(dt);
   if (rangeUI && mode !== 'title') rangeUI.tick(dt);
@@ -1723,6 +1742,7 @@ function frame(now) {
   if (window.__dmhFixedDt) dt = window.__dmhFixedDt;
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { hud.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   if (!game) { hud.draw(null, dt, 'title'); return; }
+  if (LEVELS && !TEST && game.village && game.village.on && (mode === 'play' || mode === 'craft')) { const L = levelOf(Meta.levelPick()); curtain.near(L.key); warmIdle(game, dt, L.arena); }
   if (mode === 'play') {
     const In = readInput();
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
@@ -1735,6 +1755,7 @@ function frame(now) {
     if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }   // Thimblewick from the air (NOTES 137), or the old slow turn
     game.env.update(dt, game.camera.position, game.zone);
   }
+  if (holdOn) return;   // (just arrived: loadLevel draws it when all that it needs is there)
   if (abPrev.on) { abPrev.hush(false); abPrev.size(UZ.z); }
   game.render(); if (abPrev.on) abPrev.blit();
   hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode);

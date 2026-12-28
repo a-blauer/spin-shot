@@ -44,7 +44,8 @@ import { touchOf, CLIMB } from './feel.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
 import { warmGun } from './entities.js';
-import { mkCollect } from './netmesh.js';
+import { mkCollect, mkReg } from './netmesh.js';
+import { strawGnome } from './gear_models.js';
 import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIndex, pressIndex, reactionFor, FAM, FAMILIES, ELEM, ELEMS, RANK_NAME, MAX_LV, LV_XP, EVO_MARK, favOf, hasElement, ELEMENTS } from './cores.js';
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
 import { sigOf, sigState, sigProc, sigTick, sigDeath, sigAmp, sigAfter } from './signatures.js';
@@ -83,6 +84,7 @@ const ACTIVE_STATS = ['HollowN', 'HeadStreak', 'CritFlash', 'EliteBlast', 'KillR
 const PROC_DAMAGE = ['Explode', 'Nova', 'Missile', 'Chain', 'Shockwave', 'Ignite', 'Skip'];
 const MONEY_STATS = new Set(['MoneyGain', 'Interest', 'CasinoDiscount', 'RoundMoney', 'GoldKill', 'SpendNova', 'MoneyDamage']);
 const moneyOnly = (u) => { const U = DATA.upgrades[u], m = (U && U.mods) || []; return m.length > 0 && m.every(([k]) => MONEY_STATS.has(k)) && (!U.trigger || U.fx === 'Money'); };
+const mkDecoy = mkReg('decoy', strawGnome);   // (partners see it too)
 export class Player {
   constructor(game) {
     this.game = game;
@@ -1129,7 +1131,7 @@ export class Player {
     this.obSendT = (this.obSendT || 0) - dt;   /* (NOTES 339) and the things the abilities put in the world */
     if (this.obSendT <= 0) { this.obSendT = 0.1; const ex = [];
       /* (NOTES 340) the shoulder turret and the Tesla Coil ride on the teammate's own model (presence st/tc, net.js ghostGear) */
-      const L = mkCollect(this.game.scene, [this.spells && this.spells.root], ex); if (L.length || this.obWas) N.emit('ob', { l: L }); this.obWas = L.length > 0; }
+      const L = mkCollect(this.game.scene, [this.spells && this.spells.root], ex), U = this.lure, u = U && U.kind !== 'chopper' && U.until > this.game.time ? [Math.round(U.pos.x), Math.round(U.pos.y), Math.round(U.pos.z), U.r] : null; if (L.length || this.obWas || u) N.emit('ob', u ? { l: L, u } : { l: L }); this.obWas = L.length > 0; }   /* (NOTES 534) u: a decoy or smoke of yours: the creatures are the host's, so the host has to know */
     if (this.fxOut.length && this.fxSendT <= 0) { this.fxSendT = 0.1; const L = this.fxOut.splice(0, this.fxOut.length); let out = [], n = 0; for (const c of L) { const s = JSON.stringify(c).length; if (n + s > 11000) break; out.push(c); n += s; } N.emit('ab', { l: out }); } }
   castMelee() {
     let M = this.meleeSpell(); const G = this.game; if (this.dead || !G) return;
@@ -1146,7 +1148,7 @@ export class Player {
       const u = L > 1 ? d.divideScalar(L) : f.clone();
       if (M.arc < 360 && L > r && u.dot(f) < cosA) continue;
       this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, X.burn ? dmg * X.burn : 0, X.slow || 0, 0, M.col);
-      if (!E.dead) { E.applyKnock(u.clone().multiplyScalar(M.knock).add(V3(0, M.lift, 0))); if (X.stun && !E.isBoss) E.staggerT = Math.max(E.staggerT || 0, X.stun); if (X.slow && E.applySlow) E.applySlow(X.slow, 2.5); if (X.mark) { E.markUntil = G.time + (X.markT || 4); E.markAmt = Math.max(E.markUntil > G.time && E.markAmt || 0, X.mark); } }
+      if (!E.dead) { E.applyKnock(u.clone().multiplyScalar(M.knock).add(V3(0, M.lift, 0))); if (X.stun && !E.isBoss) E.applyStun(X.stun); if (X.slow && E.applySlow) E.applySlow(X.slow, 2.5); if (X.mark) { E.markUntil = G.time + (X.markT || 4); E.markAmt = Math.max(E.markUntil > G.time && E.markAmt || 0, X.mark); } }
       n++;
     }
     const c = at.clone().add(f.clone().multiplyScalar(M.arc < 360 ? M.range * 0.45 : 0)); c.y = at.y + 60;
@@ -1203,7 +1205,7 @@ export class Player {
         if (arc < 360 && L > r && u.dot(f) < cosA) continue;
         this.dealDamage(E, dmg, E.pos.clone(), u.clone(), false, 0, true, 0, 0, 0, 0, M.col);
         if (!E.dead) {
-          if (v === 'implode') { const to = pt.clone().sub(E.pos); to.y = 0; if (!E.isBoss) E.applyKnock(to.multiplyScalar(4.2).add(V3(0, 160, 0))); if (!E.isBoss) E.staggerT = Math.max(E.staggerT || 0, 1); }
+          if (v === 'implode') { const to = pt.clone().sub(E.pos); to.y = 0; if (!E.isBoss) E.applyKnock(to.multiplyScalar(4.2).add(V3(0, 160, 0))); if (!E.isBoss) E.applyStun(1); }
           else E.applyKnock(u.clone().multiplyScalar(M.knock * k).add(V3(0, M.lift * k, 0)));
           if (this.alt('warped')) { E.warpT = G.time + 3; }
         }
@@ -1265,7 +1267,7 @@ export class Player {
     }
     if (t === 1) { this.gzones.push({ at: G.fx.floorAt(at), r: R * 0.85, t: 6, tick: 0, dps: dmg * 0.45 }); for (const E of near()) E.applyBurn(dmg * 0.25, 4); }
     else if (t === 2) { for (const E of near()) E.applySlow(E.isBoss ? 0.35 : 0.75, E.isBoss ? 3 : 6); G.fx.frostBurst(at, R, N.color); }
-    else if (t === 3) { const L = near(); let prev = null; for (const E of L) { if (!E.isBoss) { E.staggerT = Math.max(E.staggerT || 0, 2.5); E.applySlow(0.9, 2.5); } if (prev) G.fx.arc(prev.pos, E.pos, N.color); prev = E; } G.fx.shockStrike(at, R, N.color); G.fx.ring(at, R, N.color, 0.4); }
+    else if (t === 3) { const L = near(); let prev = null; for (const E of L) { if (!E.isBoss) { E.applyStun(2.5); E.applySlow(0.9, 2.5); } if (prev) G.fx.arc(prev.pos, E.pos, N.color); prev = E; } G.fx.shockStrike(at, R, N.color); G.fx.ring(at, R, N.color, 0.4); }
     else if ((t === 4 || (t === 5 && this.stat('AbilityPower') >= 1) || (this.S.ClusterAll && t !== 6)) && !(P && P.child)) for (let i = 0; i < (t === 5 ? 4 : 5); i++) { const a = i / 5 * Math.PI * 2 + Math.random(); G.projectiles.spawn({ pos: at.clone().add(V3(0, 30, 0)), vel: V3(Math.cos(a) * 420, 520 + Math.random() * 160, Math.sin(a) * 420), damage: 0, splash: N.radius * 0.8, gtype: 4, child: true, gravity: 1, bounces: 1, bounceDamp: 0.3, fuse: 0.7 + Math.random() * 0.3, life: 3, kind: 'Grenade', radius: 8, color: N.color, procCoef: 0, fromProc: true }); }
   }
   tickGrenades(dt) {
@@ -1276,7 +1278,7 @@ export class Player {
     const G = this.game;
     for (let i = this.wells.length - 1; i >= 0; i--) {
       const Z = this.wells[i]; Z.t -= dt;
-      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.anchored || E.remote) continue; const d = E.pos.distanceTo(Z.at); if (d < Z.r && d > 40) { const pull = 2600 * dt * (1 - d / Z.r * 0.5); E.vel.x += (Z.at.x - E.pos.x) / d * pull; E.vel.z += (Z.at.z - E.pos.z) / d * pull; E.staggerT = Math.max(E.staggerT || 0, 0.1); } }
+      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.anchored) continue; const d = E.pos.distanceTo(Z.at); if (d < Z.r && d > 40) { const pull = 2600 * dt * (1 - d / Z.r * 0.5); E.pushBy((Z.at.x - E.pos.x) / d * pull, 0, (Z.at.z - E.pos.z) / d * pull); E.staggerT = Math.max(E.staggerT || 0, 0.1); } }
       if (Math.random() < dt * 20) G.fx.glowAt(Z.at.clone().add(V3((Math.random() - 0.5) * Z.r, Math.random() * 120, (Math.random() - 0.5) * Z.r)), [0.7, 0.45, 1], 50, 0.25);
       if (Z.t <= 0) { if (Z.dmg > 0) this.explodeAt(Z.at, Z.r * 0.75, Z.dmg, 0, true, false, [0.7, 0.45, 1], null); if (Z.stun) for (const E of G.enemies) if (!E.dead && E.pos.distanceTo(Z.at) < Z.r) this.stun(E, 1); this.wells.splice(i, 1); }   // Undertow, pressed: dazed as it lets go
     }
@@ -1423,7 +1425,7 @@ export class Player {
       const kind = S.Decoy ? 'decoy' : 'smoke', P = this;
       this.lure = { kind, pos: at.clone(), until: G.time + 2, r: kind === 'decoy' ? 1400 : 340, target: { pos: at.clone(), vel: V3(0, 0, 0), dead: false, fresh: true, body: this.body, lastSwingStart: -9, receiveDamage() {}, applyKnockback() {}, eye: () => at.clone() } };
       if (S.SmokeStep) for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28, r = Math.random() * 300; G.fx.add({ pos: V3(at.x + Math.cos(a) * r, at.y - 60 + Math.random() * 80, at.z + Math.sin(a) * r), vel: V3(0, 40, 0), drag: 1, life: 2, size0: 120, size1: 220, c0: [0.55, 0.55, 0.6, 0.6], c1: [0.55, 0.55, 0.6, 0], tex: 'FX_Puff' }); }
-      if (S.Decoy) { if (this.decoyMesh) G.scene.remove(this.decoyMesh); const m = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: 0xc8a070, transparent: true, opacity: 0.8 }); const b = new THREE.Mesh(new THREE.BoxGeometry(50, 120, 30), mt); b.position.y = -25; const h = new THREE.Mesh(new THREE.BoxGeometry(34, 34, 34), mt); h.position.y = 55; m.add(b, h); m.position.copy(at); G.scene.add(m); this.decoyMesh = m; P.decoyT = G.time + 2; }
+      if (S.Decoy) { if (this.decoyMesh) G.scene.remove(this.decoyMesh); const m = mkDecoy(), fl = G.phys.raycastDown(at, 700, true); m.position.set(at.x, fl ? fl.point.y : feet.y, at.z); m.rotation.y = this.yaw; m.scale.setScalar(0.05); m.traverse((o) => { o.frustumCulled = false; }); G.scene.add(m); this.decoyMesh = m; P.decoyT = G.time + 2; }   /* (NOTES 534) a gnome of straw */
     }
   }
   afterHurt(E) {
@@ -1445,7 +1447,11 @@ export class Player {
   }
   tickBodyBuffs(dt) {
     const G = this.game, S = this.S; if (this.dead) return;
-    if (this.decoyMesh && G.time > (this.decoyT || 0)) { G.scene.remove(this.decoyMesh); this.decoyMesh = null; }
+    if (this.decoyMesh) {   // it springs up, rocks on its stake, and tips over when its time is up
+      const m = this.decoyMesh, a = 2 - ((this.decoyT || 0) - G.time), z = a - 2;
+      if (z > 0.3) { G.scene.remove(m); this.decoyMesh = null; }
+      else { const up = Math.min(1, a / 0.16), k = up < 1 ? up * (2.1 - 1.1 * up) : 1 + 0.08 * Math.exp(-(a - 0.16) * 9) * Math.cos((a - 0.16) * 26); m.scale.set(1 / Math.sqrt(Math.max(0.2, k)) * Math.min(1, up * 1.6), k, 1 / Math.sqrt(Math.max(0.2, k)) * Math.min(1, up * 1.6)); m.rotation.z = Math.sin(a * 11) * 0.09 * Math.exp(-a * 0.7); m.rotation.x = z > 0 ? 1.45 * (z / 0.3) ** 1.7 : 0; }
+    }
     if (S.FrostWake && this.sliding) for (const E of G.enemies) if (!E.dead && E.pos.distanceTo(this.pos) < 170) E.applySlow(0.4, 2);
     // HolsterReload: a gun on the belt with Holster Loader fills itself after a moment
     for (let i = 0; i < this.maxSlots; i++) { const Q = this.weapons[i]; if (!Q || Q.def < 0 || (i === this.active && !this.wield)) { if (Q) Q.holT = 0; continue; }
@@ -1533,8 +1539,8 @@ export class Player {
       const bleed = (W.bleed || 0) + this.stat('MeleeBleed'); if (bleed > 0 && !E.dead) E.applyBleed(dmg * bleed);
       if (!E.dead && !E.isBoss) E.applyKnock(dir.clone().multiplyScalar(W.knock * (1 + this.stat('MeleeKnock')) * (heavy ? 1.5 : 1)).add(V3(0, heavy ? 420 : 220, 0)));
       // a hit rocks them: ordinary enemies stumble and their next attack is put off, so trading blows is a choice you make badly
-      if (!E.dead && !E.isBoss) { const st = (heavy ? 0.7 : 0.35) * (E.elite ? 0.5 : 1); E.staggerT = Math.max(E.staggerT || 0, st); E.attackCd = Math.max(E.attackCd || 0, st + 0.25); if (big && chg >= 1) { E.staggerT = Math.max(E.staggerT, 1.0); E.applySlow(0.8, 1.2); } }
-      if (heavy && !E.dead && !E.isBoss && this.S.MeleeStun) { E.staggerT = Math.max(E.staggerT || 0, this.S.MeleeStun); E.applySlow(0.9, this.S.MeleeStun); }
+      if (!E.dead && !E.isBoss) { const st = (heavy ? 0.7 : 0.35) * (E.elite ? 0.5 : 1); const all = big && chg >= 1; E.applyStun(all ? Math.max(st, 1) : st, st + 0.25); if (all) E.applySlow(0.8, 1.2); }
+      if (heavy && !E.dead && !E.isBoss && this.S.MeleeStun) { E.applyStun(this.S.MeleeStun); E.applySlow(0.9, this.S.MeleeStun); }
       const shock = (W.shock || 0) + this.stat('MeleeShock');
       if (shock > 0) { let n = 0; for (const O of G.enemies) { if (n >= 2) break; if (O === E || O.dead || T.includes(O) || O.pos.distanceTo(E.pos) > 420) continue; n++; this.dealDamage(O, dmg * shock, O.pos, dir, false, 0, true); G.fx.flash(O.pos, lin(0.5, 0.8, 1), 60, 0.15, true); } if (n) this.play('S_Zap', 0.5, 1.1, 0.1); }
       G.fx.withSap(E.sap, () => G.fx.fleshHit(at, dir, E.bodyScale * (heavy ? 1.5 : 1.1), true));
@@ -1586,7 +1592,7 @@ export class Player {
   // healing earned by fighting (kills, lifesteal) comes out of a small bucket that refills at 8 health a second,
   // so a horde of a hundred is not a hundred heals
   // ---- shared pieces of the buffs that do things
-  stun(E, t) { if (!E || E.dead || E.isBoss) return; if (E.elite) t *= 0.5; t *= 1 + this.stat('StunTime'); E.staggerT = Math.max(E.staggerT || 0, t); E.attackCd = Math.max(E.attackCd || 0, t + 0.25); E.applySlow(0.9, t); }
+  stun(E, t) { if (!E || E.dead || E.isBoss) return; if (E.elite) t *= 0.5; t *= 1 + this.stat('StunTime'); E.applyStun(t, t + 0.25); E.applySlow(0.9, t); }
   // a shockwave around your feet: two rings, dust, a thump, and everything inside thrown back
   shockAround(radius, dmg, color, push = 520, lift = 360, look = '') {
     const G = this.game, feet = V3(this.pos.x, this.pos.y - 85, this.pos.z);
@@ -2229,10 +2235,7 @@ export class Player {
     }
     if (C) { C.hits++; if (SG) { const h = { dealt, crit, head, killed, at, dir }; if (SG.post) SG.post(this, E, C, sgG, h); if (killed && SG.kill) { E.sgKilled = true; SG.kill(this, E, C, sgG, h); } else if (!killed) E.sgLast = { C, t: G.time }; } }
     // bullets shove what they hit: a stumble back in proportion to the damage, and a short freeze on a kill
-    if (!fromProc && dir && !E.isBoss && !E.anchored && !E.remote && !killed && E.ai !== 'Flyer') {
-      const push = Math.min(420, 90 + (dealt / Math.max(1, E.maxHealth)) * 900) * (E.ai === 'Brute' ? 0.3 : 1);
-      E.vel.x += dir.x * push; E.vel.z += dir.z * push; E.staggerT = Math.max(E.staggerT || 0, Math.min(0.3, 0.08 + dealt / Math.max(1, E.maxHealth) * 0.5));
-    }
+    if (!fromProc && dir && !E.remote && !killed) E.rocked(dir, dealt);
     if (!fromProc) {
       if (weak) { G.fx.sparks(at, dir ? dir.clone().negate() : UP, [1, 0.85, 0.3], 8); }
       if (fresh && !killed && this.S.OpenerStun && !E.isBoss) { this.stun(E, this.S.OpenerStun); G.fx.sparks(at, dir ? dir.clone().negate() : UP, [0.9, 0.9, 1], 5); G.audio.playAt('S_HitWall', at, 0.5, 0.8, 0.1); }   // Crowbar
@@ -2313,7 +2316,8 @@ export class Player {
   // up where it is (half the shot's damage to it), and can be shot like anything else
   flushWorms(at, r, dmg) {
     const G = this.game;
-    for (const E of G.enemies) { if (!E.burrowed || E.dead || E.remote || (E.burrowT || 0) < 0.6 || !E.comeUp) continue; if (Math.hypot(E.pos.x - at.x, E.pos.z - at.z) > r + 70 * E.bodyScale || Math.abs(E.pos.y - at.y) > 260) continue;
+    for (const E of G.enemies) { if (!E.burrowed || E.dead || (!E.remote && (E.burrowT || 0) < 0.6) || !E.comeUp) continue; if (Math.hypot(E.pos.x - at.x, E.pos.z - at.z) > r + 70 * E.bodyScale || Math.abs(E.pos.y - at.y) > 260) continue;
+      if (E.remote) { if (!(E.askedUp > G.time)) { E.askedUp = G.time + 0.5; G.net.sendFx(E, 'up', Math.round(Math.max(0, dmg * 0.5))); } continue; }   // (NOTES 534) a teammate's shot: the host brings it up
       E.comeUp(150 * E.bodyScale, 0, 0.45); E.upFor = -2;   // it stays up a while before it can dig again
       if (dmg > 0) this.dealDamage(E, dmg * 0.5, E.pos.clone(), V3(0, 1, 0), false, 0.5, false); }
   }
@@ -2967,7 +2971,7 @@ this.blastJump(to, s);
         if (Math.hypot(E.pos.x - this.pos.x, E.pos.z - this.pos.z) > 150 + (E.hitR || E.radius) || Math.abs(E.pos.y - this.pos.y) > 260) continue;
         this.rushHits.add(E); this.meleeHitting = true;
         this.dealDamage(E, dmg, E.pos, this.rushDir, false, 1, false, 0, 0, 0, 0, [1, 0.6, 0.3]);
-        if (!E.dead && !E.isBoss) { E.applyKnock(this.rushDir.clone().multiplyScalar(700).add(V3(0, 320, 0))); if (pw > 0) E.staggerT = Math.max(E.staggerT || 0, 1.2); if (this.alt('rushStun')) this.stun(E, 1); }   // Trample (NOTES 302)
+        if (!E.dead && !E.isBoss) { E.applyKnock(this.rushDir.clone().multiplyScalar(700).add(V3(0, 320, 0))); if (pw > 0) E.applyStun(1.2); if (this.alt('rushStun')) this.stun(E, 1); }   // Trample (NOTES 302)
         this.addShake(0.25); G.hitstop = Math.max(G.hitstop || 0, 0.03);
       }
       this.inRush = false; this.meleeHitting = false;

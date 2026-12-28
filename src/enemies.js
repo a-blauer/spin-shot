@@ -411,6 +411,7 @@ export class Enemy {
     this.life += dt; this.sinceHit += dt;
     if (this.raidHeart && !this.remote) { if (this.slowT > 0) this.slowT -= dt; this.dots(dt); if (!this.dead) this.raidHeart(dt); return; }   // the Hollow King's heart goes where the King's chest goes
     if (this.remote) {   // co-op mirror: the host simulates, we glide to its last reported position
+      if (this.staggerT > 0) this.staggerT -= dt;   // (NOTES 534) it never ran out here: whatever a teammate had stunned once went on reeling for good
       const px = this.pos.x, py = this.pos.y, pz = this.pos.z;
       if (!this.isBoss && this.pos.distanceToSquared(this.netPos) > 6250000) this.pos.copy(this.netPos); else this.pos.lerp(this.netPos, Math.min(1, dt * 9));   // (NOTES 475) 25 m in one go is not a walk: it is somewhere else now
       this.vel.set((this.pos.x - px) / Math.max(dt, 1e-3), 0, (this.pos.z - pz) / Math.max(dt, 1e-3));
@@ -881,6 +882,23 @@ export class Enemy {
     const resist = this.isBoss ? 0.4 : 1;
     this.slowAmt = Math.min(0.85, Math.max(0, Math.max(this.slowAmt * (this.slowT > 0 ? 1 : 0), amount * resist)));
     this.slowT = Math.max(this.slowT, time * this.statusK());
+  }
+  // (NOTES 534) co-op: the creatures are the host's. What a teammate's ability does to them beside harm (stun, pull, drag) was done to his own picture of them and put right again a moment later: so nothing. It goes to the host now
+  // stunned for t seconds; cd: and does not strike until then
+  applyStun(t, cd = 0) {
+    this.staggerT = Math.max(this.staggerT || 0, t); if (cd) this.attackCd = Math.max(this.attackCd || 0, cd);
+    if (this.remote) this.game.net.sendFx(this, 'stun', Math.round(t * 100) / 100, Math.round(cd * 100) / 100);
+  }
+  // a bullet shoves what it hits: a stumble back in proportion to the damage
+  rocked(dir, dealt) {
+    if (this.isBoss || this.anchored || this.dead || this.ai === 'Flyer') return; const k = dealt / Math.max(1, this.maxHealth), p = Math.min(420, 90 + k * 900) * (this.ai === 'Brute' ? 0.3 : 1);
+    this.vel.x += dir.x * p; this.vel.z += dir.z * p; this.staggerT = Math.max(this.staggerT || 0, Math.min(0.3, 0.08 + k * 0.5));
+  }
+  // pushed a little in every step (a whirlwind, a well): gathered for a seventh of a second when it has to be sent
+  pushBy(x, y, z) {
+    if (!this.remote) { this.vel.x += x; this.vel.y += y; this.vel.z += z; return; }
+    const S = this.pushed || (this.pushed = { x: 0, y: 0, z: 0, t: -1 }), now = this.game.time; if (now - S.t > 0.5) { S.x = S.y = S.z = 0; S.t = now - 0.07; } S.x += x; S.y += y; S.z += z; if (now - S.t < 0.14) return;
+    S.t = now; this.game.net.sendFx(this, 'push', Math.round(S.x), Math.round(S.y), Math.round(S.z)); S.x = S.y = S.z = 0;
   }
   applyKnock(impulse) {
     if (this.remote) { this.game.net.sendFx(this, 'knock', Math.round(impulse.x), Math.round(impulse.y), Math.round(impulse.z)); return; }

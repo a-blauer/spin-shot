@@ -18,7 +18,7 @@ const put = (pair, parent, s = 1) => { const m = new THREE.Mesh(PRIM.GEOS[shapeI
 
 // ---- one of the townsfolk drawn in as few pieces as it moves in. `nodes`: the parts that move on their own; everything else goes
 // into the nearest of them as it stands, and what is finer than a dot at arm's length is left out for good
-const STEPS = [[150, 1.05], [290, 1.9], [540, 3], [950, 5], [1700, 8]];
+const STEPS = [[480, 1.05], [950, 2.1], [1850, 4.2], [3600, 8.4]];   // (NOTES 534) three times as far off as it was, and each goes over into the next
 export function fuse(root, nodes) {
   root.updateMatrixWorld(true); const set = new Set(nodes), B = new Map(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), gone = [];
   root.traverse((m) => { if (!m.isMesh || !m.userData.compact || !m.geometry.attributes.color) return; for (let p = m; p && p !== root.parent; p = p.parent) if (!p.visible) return; let n = m; while (n && !set.has(n)) n = n.parent; if (!n) return; if (!B.has(n)) B.set(n, new Map()); const Q = B.get(n); if (!Q.has(m.material)) Q.set(m.material, []); Q.get(m.material).push(m); });

@@ -6,6 +6,8 @@ import { face } from './props_kings.js';
 import * as P from './props_pit.js';
 import * as D from './props_dragon.js';
 import { rib, ribR, RY, TAU, DG, lerp, clamp, sst, wv } from './ribshape.js';
+import { wedges } from './hewn.js';
+import { laid } from './props_vale.js';
 
 const { pick, quad, tri } = P;
 export const RC = {
@@ -114,7 +116,7 @@ export const towerHome = () => ['rhome', shape((G) => {
   // the arch: stones round it, the leaf a little back in the wall
   G.box(0, -R + 26, 168, 92, 30, 118, 0x3a2a22); for (let i = 0; i < 5; i++) G.box(-70 + i * 35, -R - 6, 160 + (i === 2 ? 14 : i % 2 ? 9 : 0), 16.4, 9, 104 + (i === 2 ? 14 : i % 2 ? 9 : 0), i % 2 ? 0x3f7f86 : 0x4a8f94); for (const z of [104, 222]) { G.box(-8, -R - 17, z, 72, 4, 7, 0x4a4f57); } G.lathe([[0, -3], [9, -2], [10, 4], [0, 8]], 0xd8a63c, 8, [52, -R - 20, 166]); G.lathe([[24, -2], [30, 0], [30, 7], [23, 8]], 0x9a7a4a, 14, [0, -R - 16, 236], [1, 1], true);
   for (const e of [-1, 1]) for (let i = 0; i < 4; i++) st(e * (108 + 5 * wv(i + e)), -R - 8, 78 + i * 47, 24, 24, 22, [0xb6a786, 0xc6b998, 0xa8987a][(i + (e > 0 ? 1 : 0)) % 3]);
-  for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.5) / 7, b = G.n; G.box(0, 0, 0, 24, 25, 26, [0xc6b998, 0xb6a786, 0xd2c6a6][i % 3]); G.place(b, { pitch: -(a / Math.PI * 180 - 90) }); G.map(b, ([x, y, z]) => [x + Math.cos(a) * 104, y - R - 9, z + 262 + Math.sin(a) * 58]); }
+  laid(G, { y: -R, z: 248, yaw: -90 }, () => wedges(G, { r0: 80, r1: 131, n: 7, d: 33, back: -20, sz: 0.6, cols: [0xc6b998, 0xb6a786, 0xd2c6a6], k: 4, key: 10 }));
   st(0, -R - 78, 52, 132, 62, 22, 0xa8987a); st(6, -R - 172, 32, 150, 48, 18, 0xb6a786, 2); G.box(0, -R - 82, 77, 62, 34, 3, 0x9c4a34);
   // a lamp over the door, a stove pipe that comes out of the wall and turns up, a shelf with pots on it
   G.tube([[0, -R - 6, 372], [0, -R - 40, 384], [0, -R - 58, 366]], 5, 0x4a4f57, { S: 6, M: 6 }); G.lathe([[0, 30], [22, 14], [20, 8], [0, 8]], 0x9c3a34, 10, [0, -R - 58, 338]);

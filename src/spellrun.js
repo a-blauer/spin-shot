@@ -374,8 +374,8 @@ FX.tornado = {
     T.m.userData.cones.forEach((c, k) => { c.rotation.y += dt * (6 + k * 1.5); c.position.x = Math.sin(G.time * 3 + k) * 8; });
     for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), rr = T.r * rnd(0.6, 1.3); G.fx.add({ pos: T.p.clone().add(V3(Math.cos(a) * rr, rnd(0, 60), Math.sin(a) * rr)), vel: V3(-Math.sin(a) * 600, rnd(100, 300), Math.cos(a) * 600), life: rnd(0.5, 0.8), size0: 50, size1: 120, rot: rnd(0, 360), rotVel: 200, c0: [0.55, 0.48, 0.38, 0.6], c1: [0.5, 0.45, 0.4, 0], tex: 'FX_Puff' }); }
     if (Math.random() < dt * 4) G.audio.playAt('S_Dash', T.p, 0.35, 0.4);
-    for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.remote) continue; const w = T.p.clone().sub(E.pos); w.y = 0; const dd = w.length(); if (dd > T.r * 1.7) continue;
-      const tan = V3(-w.z, 0, w.x).normalize(); E.vel.addScaledVector(w.normalize(), 1600 * dt).addScaledVector(tan, 900 * dt); if (dd < T.r) { E.vel.y = Math.max(E.vel.y, 220); E.grounded = false; T.held.add(E); } }
+    for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss) continue; const w = T.p.clone().sub(E.pos); w.y = 0; const dd = w.length(); if (dd > T.r * 1.7) continue;
+      const tan = V3(-w.z, 0, w.x).normalize(), u = w.normalize().multiplyScalar(1600 * dt).addScaledVector(tan, 900 * dt); E.pushBy(u.x, E.remote && dd < T.r ? 900 * dt : 0, u.z); if (dd < T.r) { if (!E.remote) { E.vel.y = Math.max(E.vel.y, 220); E.grounded = false; } T.held.add(E); } }
     if (T.z <= 0) { T.z = 0.25; for (const E of I.near(T.p.clone().add(V3(0, 80, 0)), T.r)) I.hurt(E, R * (n > 1 ? 1.0 : 0.8) * 0.25, E.pos, null, [0.85, 0.8, 0.7], true); }
     if (T.t <= 0) { for (const E of T.held) if (!E.dead && !E.isBoss) I.knock(E, flat(E.pos.clone().sub(T.p)).multiplyScalar(900).add(V3(0, 520, 0))); G.scene.remove(T.m); G.fx.dust(T.p, [0.55, 0.48, 0.38], 300); s.tw = null; } },
   room(I) { if (I.st.tw) I.G.scene.remove(I.st.tw.m); I.st.tw = null; },
@@ -385,7 +385,7 @@ FX.blackhole = {
     s.holes.push({ at, m, t: n > 1 ? 3 : 2, T: n > 1 ? 3 : 2, r: n > 1 ? 560 : 440 }); G.audio.playAt('S_Grapple', at, 0.8, 0.45); G.audio.playAt('S_Phase', at, 0.6, 0.5); },
   tick(I, n, dt) { const H = I.st.holes; if (!H || !H.length) return; const G = I.G;
     for (const Z of H) { Z.t -= dt; const k = 1 - Z.t / Z.T; Z.m.scale.setScalar(30 + 55 * Math.min(1, k * 3)); Z.m.rotation.y += dt * 4;
-      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.anchored || E.remote) continue; const v = Z.at.clone().sub(E.pos); v.y = 0; const d = v.length(); if (d > Z.r * 1.3 || d < 30) continue; E.vel.addScaledVector(v.normalize(), (n > 1 ? 3600 : 2700) * dt * (1 - d / (Z.r * 1.3) * 0.5)); }
+      for (const E of G.enemies) { if (E.dead || E.burrowed || E.isBoss || E.anchored) continue; const v = Z.at.clone().sub(E.pos); v.y = 0; const d = v.length(); if (d > Z.r * 1.3 || d < 30) continue; v.multiplyScalar((n > 1 ? 3600 : 2700) * dt * (1 - d / (Z.r * 1.3) * 0.5) / d); E.pushBy(v.x, 0, v.z); }
       for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), r = Z.r * rnd(0.5, 1.1), p = Z.at.clone().add(V3(Math.cos(a) * r, rnd(10, 160), Math.sin(a) * r)); G.fx.add({ mode: 'streak', pos: p, vel: Z.at.clone().add(V3(0, 70, 0)).sub(p).multiplyScalar(2.4), life: 0.4, size0: 10, size1: 3, stretch: 4, c0: [0.75, 0.55, 1, 1], c1: [0.3, 0.1, 0.6, 0], tex: 'FX_Spark', glow: 1.6 }); }
       if (Z.t <= 0) { G.scene.remove(Z.m); const R = hn(I); I.blast(Z.at.clone().add(V3(0, 40, 0)), n > 1 ? 400 : 320, R * (n > 1 ? 3 : 1.5), [0.7, 0.45, 1]); G.fx.ring(Z.at, n > 1 ? 400 : 320, [0.7, 0.45, 1], 0.5); } }
     I.st.holes = H.filter((Z) => Z.t > 0); },
@@ -760,7 +760,7 @@ FX.whirlwind = {
     W.t += dt; const left = I.on('whirlwind'), k = Math.min(1, W.t / 0.25) * Math.min(1, left / 0.3), e = k * k * (3 - 2 * k);   // they swing out from you at the start and fold back in at the end
     W.m.position.set(P.pos.x, P.pos.y - 8 + Math.sin(W.t * 5) * 4, P.pos.z); W.m.scale.setScalar(Math.max(0.01, e)); W.m.rotation.y += dt * 7.5; for (const b of W.m.userData.blades) b.rotation.y -= dt * 34; W.z -= dt; W.snd -= dt;
     if (W.snd <= 0) { W.snd = 0.16; P.play('S_Swing', 0.4, 1.5 + Math.random() * 0.3); }
-    if (n > 1) for (const E of I.near(P.pos, 560)) { if (E.isBoss || E.remote) continue; const v = P.pos.clone().sub(E.pos); v.y = 0; const d = v.length(); if (d > W.r * 0.8) E.vel.addScaledVector(v.normalize(), 1800 * dt); }
+    if (n > 1) for (const E of I.near(P.pos, 560)) { if (E.isBoss) continue; const v = P.pos.clone().sub(E.pos); v.y = 0; const d = v.length(); if (d > W.r * 0.8) E.pushBy(v.x / d * 1800 * dt, 0, v.z / d * 1800 * dt); }
     if (W.z <= 0) { W.z = 0.18; const R = hn(I); W.k = (W.k || 0) + 1; for (const E of I.near(P.pos, W.r)) { I.hurt(E, R * (n > 1 ? 0.3 : 0.28) * (W.k0 || 1), E.pos, flat(E.pos.clone().sub(P.pos)), [1, 0.9, 0.75], true); if (P.alt('wwBleed') && I.ok(E)) E.applyBleed(R * 0.08); if (W.k % 2) { G.fx.add({ pos: E.pos.clone(), life: 0.14, size0: 46, size1: 70, rot: rnd(0, 360), c0: [1, 0.95, 0.85, 0.9], tex: 'FX_Slash', glow: 1.6 }); G.fx.sparks(E.pos.clone().add(V3(0, 10, 0)), flat(E.pos.clone().sub(P.pos)), [1, 0.8, 0.4], 5); } } } },
   remove(I) { if (I.st.ww) I.root.remove(I.st.ww.m); I.st.ww = null; },
 };
@@ -908,7 +908,7 @@ FX.rift = {
     const offs = []; let x = 0; L.forEach((E, i) => { if (i) x += ((L[i - 1].radius || 40) + (E.radius || 40)) * 1.7 + 60; offs.push(x); }); const len = Math.max(260, x + 200); at = I.floor(at0.clone().addScaledVector(d, x / 2).add(V3(0, 60, 0)));
     const m = M.rift(len, L.length); m.userData.whirls.forEach((h, i) => { h.position.x = offs[i] - x / 2; h.userData.k = Math.max(1, ((L[i].radius || 40) + 20) / 46); }); m.position.copy(at); m.rotation.y = Math.atan2(-d.z, d.x); G.scene.add(m);
     const hold = ((n > 1 ? 4 : 3) - (rv === 'riftCrush' || rv === 'riftLong' ? 1 : 0)) * I.P.up('2', 'hold'), R = { m, at, d, len, t: 0, T: hold, z: 0, k: (rv === 'riftCrush' ? 2.5 : 1) * I.P.up('2', 'dmg'), got: L.map((E, i) => ({ E, slot: at0.clone().addScaledVector(d, offs[i]) })) };
-    for (const H of R.got) { I.stun(H.E, hold); if (I.P.alt('riftExpose')) { H.E.markUntil = G.time + hold + 0.3; H.E.markAmt = Math.max(H.E.markAmt || 0, 0.25); } G.fx.arc(H.slot.clone().add(V3(0, 40, 0)), H.E.pos, [0.7, 0.4, 1], 1.2); }
+    for (const H of R.got) { I.stun(H.E, hold); if (H.E.remote) G.net.sendFx(H.E, 'drag', Math.round(H.slot.x), Math.round(H.slot.z), hold); if (I.P.alt('riftExpose')) { H.E.markUntil = G.time + hold + 0.3; H.E.markAmt = Math.max(H.E.markAmt || 0, 0.25); } G.fx.arc(H.slot.clone().add(V3(0, 40, 0)), H.E.pos, [0.7, 0.4, 1], 1.2); }
     (s.rifts || (s.rifts = [])).push(R); G.audio.playAt('S_Phase', at, 0.9, 0.6); G.audio.playAt('S_Grapple', at, 0.7, 0.5); I.P.play('S_Energy', 0.5, 1.3); return true; },
   tick(I, n, dt) { const s = I.st, G = I.G; if (!s.rifts || !s.rifts.length) return; const R0 = hn(I);
     for (const R of s.rifts) { R.t += dt; const U = R.m.userData, open = Math.min(1, R.t / 0.24), shut = R.t > R.T ? Math.max(0, 1 - (R.t - R.T) / 0.28) : 1, e = (1 - Math.pow(1 - open, 3)) * shut;

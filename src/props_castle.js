@@ -4,7 +4,7 @@
 // Local frame of every piece: z up, its foot at z = 0.
 import * as YA from './props_home.js';
 import * as VA from './props_vale.js';
-import { fl, sh } from './hewn.js';
+import { fl, sh, wedges } from './hewn.js';
 import * as THREE from 'three';
 import { shape, wob } from './propkit.js';
 
@@ -31,7 +31,7 @@ export function hatRoof(G, r, h, cols, bend = 1, turn = 0, S = 22) {
   { const ring = []; for (let i = 0; i < S; i++) ring.push(at(0, i / S * TAU, 0)); G.fan(0, 0, r * 0.05, ring, mix(cols[1], 0x2a1a12, 0.45)); }
   const tip = at(1, 0, 0), s = Math.min(34, r * 0.13); G.tube([[tip[0] - Math.cos(turn) * 4, tip[1], tip[2] - 6], [tip[0] + Math.cos(turn) * s * 1.2, tip[1] + Math.sin(turn) * s * 1.2, tip[2] - s * 0.6]], s * 0.32, cols[1], { S: 6, M: 3 }); G.blob(tip[0] + Math.cos(turn) * s * 1.7, tip[1] + Math.sin(turn) * s * 1.7, tip[2] - s * 1.5, s, s, s * 1.05, CC.gold, { nu: 10, nv: 7 });
   // the hat's band
-  { const n = S; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, m = G.n; for (const [t, a] of [[0.075, a0], [0.075, a1], [0.135, a1], [0.135, a0]]) { const p = at(t, a, r * 0.075); G.v(p[0], p[1], p[2], i % 6 === 0 ? CC.gold : CC.cream); } G.idx.push(m, m + 1, m + 2, m, m + 2, m + 3); } } void P;
+  YA.single(G, () => { const n = S; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, m = G.n; for (const [t, a] of [[0.075, a0], [0.075, a1], [0.135, a1], [0.135, a0]]) { const p = at(t, a, r * 0.075); G.v(p[0], p[1], p[2], i % 6 === 0 ? CC.gold : CC.cream); } G.idx.push(m, m + 1, m + 2, m, m + 2, m + 3); } });   /* cloth: no courses of stone drawn over it */ void P;
 }
 // a round wall with blocks proud of it: from z0 to z1, radius r0 to r1
 export function drum(G, r0, r1, z0, z1, seed, S = 24, dens = 0.22) { G.lathe([[r0, z0], [r1, z1]], CC.stone, S, [0, 0, 0], [1, 1], true); const rows = Math.floor((z1 - z0) / 46); for (let k = 0; k < rows; k++) { const z = z0 + (k + 0.5) * (z1 - z0) / rows, r = r0 + (r1 - r0) * (z - z0) / (z1 - z0), n = Math.max(6, Math.round(TAU * r / 88)); for (let i = 0; i < n; i++) { if (wv(k * 31 + i * 7 + seed * 3) > dens) continue; const a = (i + (k % 2) * 0.5) / n * TAU, b = G.n; proud(G, r + 6, 0, 0, Math.min(39, TAU * r / n / 2 - 4), 19, [CC.stoneB, CC.stoneC, CC.dark, CC.stoneB][Math.floor(wv(k + i * 13 + seed) * 4)], k * 31 + i, 14); G.place(b, { z, yaw: a * 57.2958 }); } } }
@@ -69,7 +69,7 @@ export function archWallInto(G, w, h, th, aw, ah, seed, shield, merl) {
   // over the arch
   for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI, a1 = (i + 1) / n * Math.PI, P = [[Math.cos(a0) * ra, sp + Math.sin(a0) * ra], [Math.cos(a1) * ra, sp + Math.sin(a1) * ra]]; for (const s of [-1, 1]) { const m = G.n; for (const [x, z] of [P[0], P[1], [P[1][0], h], [P[0][0], h]]) G.v(x, s * ht, z, CC.stone); G.idx.push(m, m + 1, m + 2, m, m + 2, m + 3); } const m = G.n; for (const [x, z, y] of [[...P[0], -ht], [...P[1], -ht], [...P[1], ht], [...P[0], ht]]) G.v(x, y, z, CC.dark); G.idx.push(m, m + 1, m + 2, m, m + 2, m + 3); }
   G.box(0, 0, h - 3, ra, ht, 4, CC.stoneB);
-  for (const s of [-1, 1]) { const v = 17; for (let i = 0; i < v; i++) { const a = (i + 0.5) / v * Math.PI, b = G.n, key = i === (v >> 1); G.box(ra + (key ? 34 : 26), 0, 0, key ? 40 : 29, 13, Math.PI * ra / v * 0.5 + 1, i % 2 ? CC.trim : CC.stoneC); G.map(b, ([x, y, z]) => [Math.cos(a) * x - Math.sin(a) * z, y, Math.sin(a) * x + Math.cos(a) * z]); G.place(b, { y: s * (ht + 6), z: sp }); }
+  for (const s of [-1, 1]) { YA.single(G, () => VA.laid(G, { y: s * ht, z: sp, yaw: s * 90 }, () => wedges(G, { r0: ra - 3, r1: ra + 55, n: 17, d: 19, cols: [CC.trim, CC.stoneC, CC.trim, CC.stoneB], k: seed * 3 + s, key: 13, b: 3.4, gap: 4 })));
     for (const e of [-1, 1]) for (let k = 0; k * 52 < sp; k++) G.box(e * (ra + (k % 2 ? 24 : 34)), s * (ht + 6), k * 52 + 26, k % 2 ? 26 : 36, 13, 24, k % 2 ? CC.trim : CC.stoneC); const rows = Math.floor((h - 100) / 46), cols = Math.round(w / 92); for (let k = 0; k < rows; k++) for (let i = 0; i < cols; i++) { if (wv(k * 31 + i * 7 + seed * 3 + s) > 0.18) continue; const x = -hw + (i + 0.5 + (k % 2) * 0.5) * w / cols, z = 40 + k * 46; if (Math.abs(x) > hw - 46 || (Math.abs(x) < ra + 100 && z < sp + 40) || Math.hypot(x, z - sp) < ra + 90) continue; onWall(G, x, s, ht, z, 34 + 8 * wv(i + k * 3), 18, [CC.stoneB, CC.stoneC, CC.dark, CC.stoneB][Math.floor(wv(k + i * 13 + seed) * 4)], k * 31 + i); }
     if (merl) { G.box(0, s * (ht + 14), h - 4, hw, 24, 10, CC.trim); const m = Math.round(w / 150); for (let i = 0; i < m; i++) { const x = -hw + (i + 0.5) * w / m; G.box(x, s * (ht + 14), h + 56, 46, 20, 52, i % 3 ? CC.stoneC : CC.stone); G.box(x, s * (ht + 14), h + 112, 52, 26, 7, CC.trim); } }
     if (shield && h > ah + 230) { const b = G.n; thistleShield(G, 92); G.place(b, { yaw: s > 0 ? 90 : -90, y: s * (ht + 10), z: ah + 140 }); } }
