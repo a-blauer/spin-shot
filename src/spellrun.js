@@ -960,7 +960,7 @@ FX.chopper = {
       const at = C.cam.clone().addScaledVector(dir, len), mz = U.gun.getWorldPosition(V3()).addScaledVector(dir, 84);
       G.fx.tracer(mz, at, [1, 0.85, 0.5], 9, 0.07); G.fx.flash(mz, [1, 0.8, 0.4], 24, 0.05, false); I.blast(at, br, R * 0.55 * (rk ? 2.6 : 1), [1, 0.7, 0.3]); if (hitE && !rk) I.hurt(hitE, R * 0.35, at, dir, [1, 0.85, 0.5]); if (rk) G.fx.flash(at, [1, 0.6, 0.25], 260, 0.15, true);   // Rocket Pods
       if (P.alt('chopFire')) for (const E of I.near(at, br)) I.burn(E, R * 0.3, 3);
-      G.fx.dust(at, [0.5, 0.42, 0.32], 90); P.play('S_HitWall', 0.5, 0.55 + Math.random() * 0.1); P.addShake(0.12); } },
+      G.fx.dust(at, [0.5, 0.42, 0.32], 90); P.play('S_HitWall', 0.5, 0.55 + Math.random() * 0.1); P.addShake(0.05); } },
   remove(I) { const s = I.st, C = s.chop; if (!C) return; const G = I.G, P = I.P; G.scene.remove(C.m); s.chop = null; P.chop = null; P.yaw = C.yaw; P.pitch = C.pitch; P.chopFire = false; P.lure = null; G.vm.hidden = false; P.invuln = Math.max(P.invuln, 1); delete I.bf.chopper; },
   room(I) { FX.chopper.remove(I); },
 };

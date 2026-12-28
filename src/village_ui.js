@@ -232,7 +232,8 @@ export function makeVillageUI(H) {
     if (!sg) h += '<p class="dim">This gun has no special effect.</p>';
     else {
       h += `<p><b>${esc(sg.name)}</b>: ${esc(sg.short || '')}</p>`;
-      if (sigCore(lgun)) h += '<p class="ok">This gun’s special effect is always on, so there’s nothing to evolve.</p>';
+      if (sigCore(lgun) && sg.up) h += `<p class="ok">This part is always on.</p><p><b>${esc(sg.up.name)}</b>: ${esc(sg.up.short)}</p>`;
+      if (sigCore(lgun) && !sg.up) h += '<p class="ok">This gun’s special effect is always on, so there’s nothing to evolve.</p>';
       else if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. The special effect is on.</p>';
       else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} XP to level ${I.level + 1}.</p>`;
       else h += `<button class="vp-btn" data-evolve ${Meta.spores() >= EVOLVE_COST ? '' : 'disabled'}>Evolve  ${coin('s')} ${fmt(EVOLVE_COST)}</button>${Meta.spores() < EVOLVE_COST ? `<p class="dim">You need ${fmt(EVOLVE_COST - Meta.spores())} more spores.</p>` : ''}`;

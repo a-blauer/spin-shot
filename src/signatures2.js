@@ -12,6 +12,7 @@ import { Meta } from './meta.js';
 import { RopeLine } from './rope_line.js';
 
 const UP = V3(0, 1, 0);
+const upped = (W) => !!(globalThis.__sigAll || Meta.gunMaxed(W.name));   // (NOTES 545) evolved at the Lectern: an oddity that has something to gain from it (`up`)
 const T_ = (p) => p.game.time;
 const ctxOf = (C, more) => Object.assign({}, C, { seen: new Set(), hits: 0 }, more || {});
 // a thrown thing comes to rest on whatever it hit
@@ -94,21 +95,22 @@ export const SIG2 = {
     hud(p, S, W, g) { const k = Math.max(...this.kept(g)); return k > 0.15 ? [`HOT CATCH  +${Math.round(k * 100)}%`, '#ffb347'] : null; },
   },
   Whaler: {   // (NOTES 541) one harpoon on a rope. It takes along whoever it runs through, slams them into the wall behind them, and the winch hauls the lot back to your feet
-    name: 'Haul', short: 'A harpoon on a rope. It carries off what it runs through, and the winch hauls it all back to you.',
-    text: 'No ammo: one harpoon on a rope. It runs through every enemy in its path and carries up to 6 of them along. If it hits a wall they are slammed into it for 60% of the damage. Then the winch hauls it back with everyone on it and drops them in front of you, stunned for 1.2 s and taking 30% more damage for 3 s. Bosses are not moved: they are hit again when it is pulled back through them. Reload Speed makes the winch faster.',
-    play: 'Shoot along the crowd, and have something ready for the heap that lands at your feet.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 }, nomod: { pierce: 'It already goes through everything.', rate: 'You can fire again when the harpoon is back. Reload Speed brings it back faster.' },
+    name: 'Haul', short: 'A harpoon on a rope. It impales every enemy in its path and reels them all back to you.',
+    text: 'Uses no ammo. The harpoon impales every enemy in its path and carries them along. If it hits a wall, they slam into it for 60% of the damage. Then it reels everyone in and drops them in front of you, stunned for 1.2 s and taking 30% more damage for 3 s. Bosses can’t be moved, but the harpoon hits them again on its way back. Reload Speed makes it reel in faster.',
+    up: { name: 'Pinned Down', short: 'Enemies you reel in are pinned to the ground for 3.5 seconds.' },   // (NOTES 545) what evolving it at level 30 adds
+    play: 'Shoot when enemies are lined up, and have another gun or a grenade ready for the pile at your feet.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 }, nomod: { pierce: 'Its shots already go through everything.', rate: 'You can fire again when the harpoon is back. Reload Speed brings it back faster.' },
     free: true, ammo: (p, S, W, g) => [g.hp && !g.hp.done ? '0' : '1', 'HARPOON'], can: (p, S, W, g) => !(g.hp && !g.hp.done),
     fire(p, S, W, g, C, F) {
-      const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.pierce = 9999; P.life = 20; P.dmg0 = F.damage; g.hp = P; P.rope = new RopeLine(p.game.scene, 3.4);
-      P.wh = { ph: 0, t: 0, L: [], max: 6 + p.evoTier(S), went: 0, reach: 2600 * (1 + 0.1 * p.evoTier(S)), dir: P.vel.clone().normalize(), again: new Set(), sp: 2500 * (1 + 0.9 * Math.max(-0.5, p.stat('ReloadSpeed'))) }; if (p.game.vm) p.game.vm.lineOut = 1; if (p.game.net && p.game.net.sentShot) p.game.net.sentShot(P);
+      const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.pierce = 9999; P.life = 20; P.dmg0 = F.damage; P.radius = 40; P.glowSize = 32; /* (NOTES 545) whoever is in its way, not only whom its thin shaft goes through the middle of */ g.hp = P; P.rope = new RopeLine(p.game.scene, 3.4);
+      P.wh = { ph: 0, t: 0, L: [], up: upped(W), went: 0, reach: 2600 * (1 + 0.1 * p.evoTier(S)), dir: P.vel.clone().normalize(), again: new Set(), sp: 2500 * (1 + 0.9 * Math.max(-0.5, p.stat('ReloadSpeed'))) }; if (p.game.vm) p.game.vm.lineOut = 1; if (p.game.net && p.game.net.sentShot) p.game.net.sentShot(P);
     }, tells: true,
     pHit(p, P, E, at) {
       const G = p.game, w = P.wh; G.fx.sparks(at, UP, [0.78, 0.72, 0.58], 5); G.audio.playAt('S_Blade', at, 0.5, 0.8); if (E.dead || E.isBoss || E.anchored) return undefined;
-      if (w.L.length < w.max) { w.L.push(E); p.stun(E, 1); } else { const d = w.dir; E.applyKnock(V3(d.x * 520, 200, d.z * 520)); }
+      w.L.push(E); p.stun(E, 1);   /* (NOTES 545) all of them: it was six, and the rest were knocked aside */
       return undefined;
     },
     // where they hang on the shaft, one behind the other
-    carry(P, dir, k) { let i = 0; for (const E of P.wh.L) { if (E.dead) continue; const o = 46 + 40 * i++, s = (i % 2 ? 1 : -1) * 16; E.heldAt(P.pos.x - dir.x * o + dir.z * s, P.pos.y - dir.y * o + (i % 3) * 9, P.pos.z - dir.z * o - dir.x * s, k); } P.wh.L = P.wh.L.filter((E) => !E.dead); },
+    carry(P, dir, k) { let i = 0; const many = P.wh.L.length > 7; for (const E of P.wh.L) { if (E.dead) continue; const r = many ? Math.floor(i / 3) : i, o = 46 + (many ? 58 : 40) * r, s = many ? (i % 3 - 1) * 46 + (r % 2 ? 14 : -14) : (i % 2 ? -1 : 1) * 16; i++; E.heldAt(P.pos.x - dir.x * o + dir.z * s, P.pos.y - dir.y * o + (i % 3) * 9, P.pos.z - dir.z * o - dir.x * s, k); } P.wh.L = P.wh.L.filter((E) => !E.dead); },
     slam(p, P, wall) {
       const G = p.game, w = P.wh, C2 = ctxOf(P.sx); w.ph = 1; w.t = 0; if (wall) { P.pos.copy(wall.point).addScaledVector(w.dir, -26); G.fx.sparks(wall.point, wall.normal, [1, 0.9, 0.66], 8); G.audio.playAt('S_HitWall', wall.point, 0.9, 0.6); }
       P.vel.set(0, 0, 0); P.group.position.copy(P.pos); if (wall && w.L.length) { G.fx.dust(wall.point.clone(), [0.7, 0.62, 0.5], 60 + 14 * w.L.length); G.audio.playAt('S_Slam', wall.point, 0.8, 1.1); for (const E of w.L) if (!E.dead) { asShot(p, C2, () => p.dealDamage(E, P.dmg0 * 0.6, E.pos, w.dir, false, 0.4, false)); p.stun(E, 1); } if (w.L.length > 2) p.addShake(0.3); }
@@ -127,15 +129,17 @@ export const SIG2 = {
       for (const E of G.enemies) if (E.isBoss && !E.dead && !w.again.has(E) && E.spotTo(P.pos).distanceTo(P.pos) < 90) { w.again.add(E); const C2 = ctxOf(P.sx); asShot(p, C2, () => p.dealDamage(E, P.dmg0 * 0.6, P.pos.clone(), dir.clone().negate(), false, 0.4, false)); G.fx.sparks(P.pos.clone(), dir, [0.9, 0.85, 0.7], 8); G.audio.playAt('S_Blade', P.pos, 0.8, 0.7); }
       if (w.L.length) {
         if (!w.free) { w.los = (w.los || 0) - dt; if (w.los <= 0) { w.los = 0.12; if (!G.phys.lineOfSight(p.eye(), P.pos.clone())) w.free = true; } }   // round a corner: they come off it there, not in the wall
-        if (w.free || d < 330 + 40 * w.L.length) this.drop(p, P, dir); else this.carry(P, dir, 1);   // (the one nearest to you lands some 280 away: a heap before you, not in your face)
+        if (w.free || d < 330 + (w.L.length > 7 ? 58 * Math.ceil(w.L.length / 3) : 40 * w.L.length)) this.drop(p, P, dir); else this.carry(P, dir, 1);   // (the one nearest to you lands some 280 away: a heap before you, not in your face)
       }
       P.rope.set(from, P.pos, 0, 3); if (d < 110 + step) G.projectiles.kill(P); return true;
     },
     drop(p, P, dir) {
       const G = p.game, L = P.wh.L; P.wh.L = []; if (!L.length) return; let k = 0;
-      for (const E of L) { if (E.dead) continue; const s = (k % 2 ? 1 : -1) * (24 + 14 * k); k++; const at = G.fx.floorAt(E.pos.clone().add(V3(dir.z * s, 30, -dir.x * s))); if (G.phys.lineOfSight(E.pos, at.clone().add(V3(0, 60, 0)))) E.heldAt(at.x, Math.max(at.y + (E.feetOffset || 60), E.pos.y - 200), at.z, 0.6); E.launch(V3(dir.x * 120, 160, dir.z * 120)); p.stun(E, 1.2); mark(G, E, 0.3, 3); }
+      for (const E of L) { if (E.dead) continue; const s = (k % 2 ? 1 : -1) * (24 + 14 * k); k++; const at = G.fx.floorAt(E.pos.clone().add(V3(dir.z * s, 30, -dir.x * s))); if (G.phys.lineOfSight(E.pos, at.clone().add(V3(0, 60, 0)))) E.heldAt(at.x, Math.max(at.y + (E.feetOffset || 60), E.pos.y - 200), at.z, 0.6); E.launch(V3(dir.x * 120, 160, dir.z * 120)); p.stun(E, P.wh.up ? 3.5 : 1.2); mark(G, E, 0.3, P.wh.up ? 3.8 : 3); if (P.wh.up) this.pinDown(p, E, k); }
       if (k) { G.audio.playAt('S_Slam', L[0].pos, 0.55, 1.4); G.fx.dust(G.fx.floorAt(L[0].pos), [0.7, 0.62, 0.5], 50 + 12 * k); }
     },
+    // (NOTES 545) level 30: a harpoon through each of them as he comes to rest, and there he stays
+    pinDown(p, E, k) { later(p, 0.14 + 0.05 * k, () => { if (E.dead || E.isBoss) return; const G = p.game, on = p.fxRecOn ? p.fxRecOn() : false; E.launch(V3(0, -500, 0)); if (E.rootFor) E.rootFor(3.4); G.fx.pin(E.pos.clone(), 3.4, Math.random() * 6.283); if (p.fxRecOff) p.fxRecOff(on, 0); G.audio.playAt('S_HitWall', E.pos, 0.5, 1.2 + Math.random() * 0.3); }); },
     pGone(p, P) { if (P.rope) { P.rope.dispose(); P.rope = null; } const g = P.sx.g; if (P.wh && P.wh.L.length) this.drop(p, P, P.wh.dir); if (g.hp === P) { g.hp = null; const V = p.game.vm; if (V && p.slot === P.sx.S) { V.lineOut = 0; if (V.lineIn) V.lineIn(); p.play('S_MagIn', 0.8, 0.8); } p.fireCd = Math.min(Math.max(p.fireCd, 0.12), 0.2); } },
     tick(p, S, W, g) { const V = p.game.vm; if (V) { const P = g.hp && !g.hp.done ? g.hp : null; V.lineOut = P ? 1 : 0; V.lineV = P ? (P.wh.ph === 0 ? 1 : P.wh.ph === 2 ? -0.7 : 0) : 0; } },
   },

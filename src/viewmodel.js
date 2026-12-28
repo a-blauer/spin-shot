@@ -1597,7 +1597,7 @@ export class ViewModel {
       const K = ATK[f.atk], dur = K ? K[K.length - 1][0] : 0.4, P = this.game.player, rate = P && P.W ? P.W.rate * Math.max(0.2, 1 + P.stat('FireRate')) : 2;
       this.atk = { k: f.atk, t: 0, spd: Math.max(1, dur * rate / 0.9) };
     }
-    if (f.shake > 0 && !continuous) this.game.player.addShake(f.shake);
+    if (f.shake > 0 && !continuous) this.game.player.addShake(f.shake * 0.8 * (this.game.player.shotSoft ?? 1));
     if (!continuous) { this.cyc = 0; this.cycDur = Math.max(0.03, f.cycle); this.cycSnd = false; this.cycShell = !f.shell; }
     this.cylTurn = f.action === 'revolver' || f.action === 'drum';
     if (f.action === 'reels') this.reelSpin = (this.reelSpin || 0) + 1;

@@ -69,6 +69,7 @@ export class Projectiles {
       case 'Grenade':
         P.body = thing(P.gtype === undefined || P.gtype > 5 ? 0 : P.gtype); P.body.scale.setScalar(D * 1.45); g.add(P.body);
         break;
+      case 'Dynamite': P.body = thing('dynamite'); P.body.scale.setScalar(D * 1.9); g.add(P.body); break;   // (NOTES 545) it was a green grenade
       case 'Bomb': P.body = thing('bomb'); P.body.scale.setScalar(D * 1.45); g.add(P.body); break;   // (NOTES 515)
       case 'Nail': P.body = thing('nail'); P.body.scale.setScalar(34); g.add(P.body); break;   // (NOTES 431)
       case 'Apple': P.body = thing('apple'); P.body.scale.setScalar(D * 1.3); g.add(P.body); break;   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
@@ -98,7 +99,7 @@ export class Projectiles {
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : P.kind === 'Dynamite' ? 30 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot && !(P.sx && P.sx.sig && P.sx.sig.tells)) this.game.net.sentShot(P);   /* (tells: its own rule sends it, once it knows how it will fly) */
     return P;
@@ -116,7 +117,7 @@ export class Projectiles {
         G.audio.playAt('S_Splat', at, 0.8);
         if (G.player.pos.distanceTo(at) < P.splash + 40) G.player.receiveDamage(P.damage, P, false, P.slow, P.slow > 0 ? 2 : 0);
       } else if (P.gtype != null) G.player.grenadeBlast(P.gtype, at, P);
-      else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const wn = P.sx && P.sx.W ? P.sx.W.legendOf || P.sx.W.name : '', jump = wn === 'Boomtown' || wn === 'Fireworks Finale' || !!(P.sx && P.sx.sig && P.sx.sig.blastJump);   /* (NOTES 248, 429) rockets throw you, Dynamite Dan's sticks only once it is evolved, and nothing else does */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
+      else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const wn = P.sx && P.sx.W ? P.sx.W.legendOf || P.sx.W.name : '', jump = wn === 'Boomtown' || wn === 'Fireworks Finale' || !!(P.sx && P.sx.sig && P.sx.sig.leap && (P.feet || P.byKey));   /* (NOTES 248, 429) rockets throw you, Dynamite Dan's sticks only once it is evolved, and nothing else does */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
     } else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
     this.scene.remove(P.group);
   }
@@ -200,7 +201,7 @@ export class Projectiles {
           if (P.done) continue;
           if (hr === true) { P.pos.copy(at); moved = true; }
           else if (P.carom && P.pierce > 0) { P.pierce--; this.carom(P, best, at); moved = true; }   // (NOTES 443) a saw blade bounces off what it cuts
-          else if ((P.kind === 'Grenade' && P.fuse > 0) || P.contact) { this.detonate(P, at); continue; }
+          else if (((P.kind === 'Grenade' || P.kind === 'Dynamite') && P.fuse > 0) || P.contact) { this.detonate(P, at); continue; }
           else if (P.pierce > 0) { P.pierce--; P.pos.copy(end); moved = true; } else { this.detonate(P, at); continue; }
           }
         }
@@ -209,6 +210,7 @@ export class Projectiles {
         const seg = end.clone().sub(start), len = seg.length();
         const wall = len > 0 ? G.phys.raycast(start, seg.clone().divideScalar(len), len + P.radius * 0.5) : null;
         if (wall) {
+          if (PS && PS.leap && !P.ghost && P.age < 0.6 && wall.normal.y > 0.55 && Math.hypot(wall.point.x - player.pos.x, wall.point.z - player.pos.z) < 270 && Math.abs(wall.point.y - player.pos.y) < 260) { P.feet = true; this.detonate(P, wall.point.clone().addScaledVector(wall.normal, 8)); continue; }   // (NOTES 545) thrown at your own feet: it goes off there and then
           if (P.bounces > 0) {
             P.bounces--;
             const n = wall.normal;
@@ -227,11 +229,12 @@ export class Projectiles {
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt; else if (P.kind === 'Pick') P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.body.rotation.x = -P.age * 13; else if (P.kind === 'Coin') { P.group.rotation.x += 14 * dt; P.group.rotation.y += 5 * dt; } else if (P.kind === 'Clod' || P.kind === 'Bone' || P.kind === 'Loot') { P.group.rotation.x += 8 * dt; P.group.rotation.z += 3 * dt; }
         else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
-        else if (P.kind === 'Grenade' || P.kind === 'Apple' || P.kind === 'Bomb') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
+        else if (P.kind === 'Grenade' || P.kind === 'Apple' || P.kind === 'Bomb' || P.kind === 'Dynamite') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());
       }
       if (P.wings) for (const [w, s] of P.wings) w.rotation.z = s * Math.sin(P.age * 26) * 0.75;
       P.trail -= dt;
+      if (P.trail <= 0 && P.kind === 'Dynamite') { P.trail = 0.03; P.group.updateMatrixWorld(true); const q = P.body.localToWorld(V3(0.245, 0.665, -0.045)); G.fx.puff(q, [0.66, 0.62, 0.58], P.radius * 0.7, 0.35); for (let k = 0; k < 2; k++) G.fx.add({ pos: q.clone(), vel: V3((Math.random() - 0.5) * 220, 40 + Math.random() * 150, (Math.random() - 0.5) * 220), gravity: 520, life: 0.26, size0: 8, size1: 2, c0: [1, 0.9, 0.5, 1], c1: [1, 0.4, 0.05, 0], fadeOut: 0.5, glow: 1.3, tex: 'FX_Disc' }); }   // the fuse spits
       if (P.trail <= 0 && P.kind === 'Bomb') { P.trail = 0.028; const q = P.pos.clone().add(V3(0, P.radius * 1.5 * P.group.scale.y, 0)); G.fx.puff(q, [0.62, 0.58, 0.54], P.radius * 0.8 * P.group.scale.y, 0.4); G.fx.add({ pos: q, vel: V3((Math.random() - 0.5) * 160, 60 + Math.random() * 120, (Math.random() - 0.5) * 160), gravity: 500, life: 0.28, size0: 7, size1: 2, c0: [1, 0.86, 0.4, 1], c1: [1, 0.4, 0.05, 0], fadeOut: 0.5, glow: 1.2, tex: 'FX_Disc' }); }
       if (P.trail <= 0 && (P.kind === 'Rocket' || P.kind === 'Missile')) {
         P.trail = 0.035;

@@ -17,7 +17,7 @@ import { dropPlates } from './bossact.js';
 import { MkMirror, MK } from './netmesh.js';
 import { pack as packSigns, unpack as unpackSigns } from './signs.js';
 
-const THROWN = new Set(['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die']);   // (NOTES 523) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
+const THROWN = new Set(['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die']);   // (NOTES 523) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
 

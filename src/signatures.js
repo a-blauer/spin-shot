@@ -214,18 +214,17 @@ export const SIG = {
   },
   // ------------------------------------------------------------------ launchers
   'Dynamite Dan': {
-    // (NOTES 248) was Chain Reaction (kills dropped lit sticks). Being thrown by your own stick used to work for anyone
-    // holding the gun; it is now what evolving it gives you, and nothing else throws you (entities.js)
-    name: 'Blast Jump', short: 'Your own dynamite launches you into the air. Projectile Speed shortens the fuse.',
-    text: 'A stick that explodes near you launches you up and away from it, for some of your health. Right click detonates all your sticks. Projectile Speed shortens the fuse, down to half. This gun cannot aim down sights.',
-    blastJump: true, hud: (p) => bjHud(p),
+    // (NOTES 545) made again: it hurt him, set him off by accident and hardly lifted him. Now only a stick at his feet or one he sets off himself throws him, it costs nothing, and he lands with a blast (player.js leap)
+    name: 'Blast Jump', short: 'Throw dynamite at your feet to launch yourself high into the air. It doesn’t hurt you, and you land with an explosion.',
+    text: 'Dynamite thrown at your feet explodes at once and launches you high into the air in the direction you’re moving. Your dynamite never hurts you. You land with an explosion that deals about as much damage as a stick. Right click sets off all of your dynamite, which also launches you if you’re close to it. Projectile Speed shortens the fuse, down to half. You can’t aim down sights with this gun.',
+    leap: true,
     fuse: (p) => Math.max(0.7, 1.4 / (1 + Math.max(0, p.stat('ProjSpeed')))),   // (NOTES 259) Projectile Speed shortens the fuse
     aimKey(p, S) {
       const G = p.game; let n = 0;
-      for (const P of G.projectiles.list) if (!P.done && P.kind === 'Grenade' && P.sx && P.sx.S === S) { G.projectiles.detonate(P, P.pos.clone()); n++; }
+      for (const P of G.projectiles.list) if (!P.done && P.kind === 'Dynamite' && P.sx && P.sx.S === S) { P.byKey = true; G.projectiles.detonate(P, P.pos.clone()); n++; }
       if (n) p.play('S_UIMove', 0.6, 0.7); else p.play('S_Deny', 0.4);
     },
-    play: 'Drop a stick at your feet and set it off with right click to fly. Hit something point blank to be thrown back from it.', fav: ['Blast Cap', 'Heavy Rounds', 'Spring Step'], aff: { ExplosionRadius: 1.5 },
+    play: 'Look down, throw, and hold the direction you want to go. Land in the middle of a group.', fav: ['Blast Cap', 'Heavy Rounds', 'Spring Step'], aff: { ExplosionRadius: 1.5 },
   },
   Boomtown: {
     name: 'Death From Above', short: 'In the air, your rockets have bigger explosions. Your own rockets launch you higher for half the health. After a rocket jump, you can fire 2 rockets before you land.',
@@ -436,6 +435,8 @@ export const sigAmp = sig2Amp, sigAfter = sig2After;
 // shot. Theirs is always on.
 const ODD = new Set(Object.keys(SIG2));
 export const sigCore = (name) => ODD.has(String(name).replace(/^Legendary /, ''));
+// (NOTES 545) is there anything to gain from evolving it? An oddity's special is always on; some have more to come at level 30 (`up`)
+export const evolves = (name) => !sigCore(name) || !!(SIG[String(name).replace(/^Legendary /, '')] || {}).up; Meta.evolves = evolves;
 export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.legendOf || W.name] && (globalThis.__sigAll || ODD.has(W.legendOf || W.name) || Meta.gunMaxed(W.name)) && SIG[W.legendOf || W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
 // a gun's own running state lives on its slot and is thrown away when the slot holds a different gun
 export function sigState(S) { if (!S.sg || S.sg.def !== S.def) S.sg = { def: S.def }; return S.sg; }

@@ -8,6 +8,7 @@ import { Billows, Chips } from './fxsolid.js';
 import { FT } from './fxmat.js';
 import { Waves } from './wave.js';
 import { Bolts } from './spell_fx.js';
+import { thing } from './pickup3d.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _a = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -105,7 +106,7 @@ export class Fx {
   update(dt) {
     { const h = this.hD; this.hD = this.hN; this.hd = this.hn; this.hN = h; this.hn = 0; }
     FT.value = (FT.value + dt) % 1000; this.waves.update(dt); this.bolts.update(dt); this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
-    const keep = [];
+    this.tickPins(dt); const keep = [];
     for (const P of this.parts) {
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
       P.age += dt;
@@ -309,6 +310,17 @@ export class Fx {
     for (let i = 0; i < 4; i++) { const a = rnd(0, 6.283); this.add({ pos: f.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.4, 30, Math.sin(a) * R * 0.4)), vel: new THREE.Vector3(Math.cos(a) * R, 30, Math.sin(a) * R), drag: 3, life: rnd(0.6, 1), size0: R * 0.16, size1: R * 0.42, rot: rnd(0, 360), c0: [0.9, 0.96, 1, 0.5], c1: [0.8, 0.9, 1, 0], fadeOut: 0.7, tex: 'FX_Smoke' }); }
     this.glowAt(f.clone().add(new THREE.Vector3(0, 50, 0)), color, R * 2.2, 0.25);
   }
+  // (NOTES 545) the Whaler's pins: a short harpoon driven through whoever it is into the ground, for as long as he is held there
+  pin(at, secs = 3, a = 0) {
+    const g = thing('harpoon'), d = new THREE.Vector3(Math.sin(a) * 0.36, -1, Math.cos(a) * 0.36).normalize(); g.scale.setScalar(132); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), d); this.game.scene.add(g); (this.pinsL || (this.pinsL = [])).push({ g, d, at: this.floorAt(at), t: 0, T: Math.min(8, secs), hit: false }); this.tickPins(0);
+  }
+  tickPins(dt) {
+    const L = this.pinsL; if (!L || !L.length) return;
+    for (const P of L) { P.t += dt; const u = P.t < 0.09 ? 1 - P.t / 0.09 : 0, o = P.t > P.T ? Math.min(1, (P.t - P.T) / 0.22) : 0, sh = P.t < 0.4 ? Math.sin(P.t * 70) * 0.05 * (1 - P.t / 0.4) : 0;
+      P.g.position.copy(P.at).addScaledVector(P.d, -56 - 330 * u + 120 * o * o); P.g.rotation.z += sh * dt * 20; if (!u && !P.hit) { P.hit = true; this.sparks(P.at.clone().add(new THREE.Vector3(0, 6, 0)), UP, [1, 0.9, 0.7], 5); this.dust(P.at, [0.7, 0.62, 0.5], 46); }
+      if (o >= 1) { this.game.scene.remove(P.g); P.gone = true; } }
+    this.pinsL = L.filter((P) => !P.gone);
+  }
   // (NOTES 541) hot water bursting out of the ground: a column of steam and water shot straight up, spreading at the top and coming down as drops, the ground cracked under it
   geyser(pos, R) {
     const f = this.floorAt(pos), W = [0.95, 0.98, 1, 1], C = [0.8, 0.9, 0.95, 1], at = (r, y) => { const a = rnd(0, 6.283); return new THREE.Vector3(f.x + Math.cos(a) * r, f.y + y, f.z + Math.sin(a) * r); };
@@ -499,7 +511,7 @@ export class Fx {
 // to one of these (not the calls they make inside) is written down as [name, args]; the player sends the list a few
 // times a second and a partner's game calls the same thing (net.js onAbility). Vectors go as {v:[x,y,z]}; a call that
 // carries anything else that cannot be sent (a mesh, a texture, a function) is left out.
-const MIRROR = ['geyser', 'add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'wave', 'rings', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
+const MIRROR = ['geyser', 'pin', 'add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'wave', 'rings', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
 const r2 = (n) => Math.round(n * 100) / 100;
 export function fxPack(x, d = 0) {
   if (x === null || x === undefined || typeof x === 'boolean' || typeof x === 'string') return x;

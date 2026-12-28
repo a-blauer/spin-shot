@@ -920,7 +920,7 @@ export const Meta = {
   // every one: unlockAll) (NOTES 126)
   gunMaxed(name) { return unlockAll || !!(S.evolved && S.evolved[name]); },
   gunEvolved(name) { return !!(S.evolved && S.evolved[name]); },
-  canEvolve(name) { return this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
+  evolves: null, canEvolve(name) { return (!this.evolves || this.evolves(name)) && this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
   evolveGun(name) { if (!this.canEvolve(name) || !this.spend(EVOLVE_COST)) return false; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
   // the Lectern's two resources
   // (NOTES 283) legendary guns, won from hard mode bosses: the gun's legendary version is yours for good

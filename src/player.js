@@ -33,6 +33,7 @@ import {
 } from './data.js';
 
 const WalkSpeed = 840, SprintMult = 1, GroundJumpZ = 820, AirJumpZ = 760, DashSpeed = 2500, DashDuration = 0.16;
+const LEAP = { up: 1580, side: 1350 };   // (NOTES 545) Dynamite Dan's leap: some eight metres up and twenty-five along
 const BJ = { up: 1130, side: 900, cost: 0.08, top: 0.64, again: 5, hurt: 1.3 };   // (NOTES 429) blast jumps: player.blastJump
 const GrappleRange = 4500, GrappleSpeed = 2700, BaseGravity = 1.6;
 const RADIUS = 38, HALF = 90;
@@ -523,7 +524,7 @@ export class Player {
     if (this.spells) this.spells.tick(dt);
     this.tickAbility(dt);
     this.fxRecOff(fxRec, dt);
-    if (this.grounded && this.rjAir) { this.rjAir = false; this.rjShots = 0; }   // (NOTES 358) Boomtown: the 2 rockets in the air come back the moment you touch the ground
+    if (this.leapN) { this.leapTop = Math.max(this.leapTop ?? this.pos.y, this.pos.y); if (this.grounded && this.game.time - this.leapAt > 0.12) this.leapLand(); } if (this.grounded && this.rjAir) { this.rjAir = false; this.rjShots = 0; }   // (NOTES 358) Boomtown: the 2 rockets in the air come back the moment you touch the ground
     if (!this.gunAsk && this.game.descent && this.game.descent.level && !(this.game.village && this.game.village.on)) { this.gunAsk = true; if (!this.game.range) this.gunReady(); this.handsReady(); }   // the first moment of a level
     if (this.gunLate && (this.game.enemies.length < 3 || this.game.descent && this.game.descent.cleared)) { this.gunLate = false; if (!this.game.range) this.gunReady(); }   // (NOTES 542) a new gun can drop from here on: its model is made when it is quiet, not in the middle of a fight
     this.tickMelee(dt, menu);
@@ -1678,7 +1679,7 @@ export class Player {
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'DEFLECTED', [0.75, 0.85, 1], 1); return;
     }
     if (this.keyId === 'k_glass') amount *= 1.35;   // (NOTES 260) Glass Cannon
-    if (this.rjAir && !this.grounded) amount *= BJ.hurt;   // (NOTES 429) thrown by your own blast: an easy target until you land
+    if (this.rjAir && !this.leapN && !this.grounded) amount *= BJ.hurt;   // (NOTES 429) thrown by your own blast: an easy target until you land
     amount *= diff().dmg;   // difficulty: everything that hurts you is scaled here, once
     if (this.spells) amount *= this.spells.taken();   // Stone Skin, Battle Cry
     buildHurt(this, source, amount);
@@ -1813,10 +1814,10 @@ export class Player {
     for (let n = Math.max(1, Math.ceil(rdt * 240)), h = rdt / n, i = 0; i < n; i++) { const ax = -this.camKick.x * 180 - this.camKickVel.x * 17, ay = -this.camKick.y * 180 - this.camKickVel.y * 17; this.camKickVel.x += ax * h; this.camKickVel.y += ay * h; this.camKick.x += this.camKickVel.x * h; this.camKick.y += this.camKickVel.y * h; }
     this.shake = Math.max(0, this.shake - rdt * (3.2 + 3 * this.shake));
     this.shakeT += dt * 38;
-    const sh = this.shake * this.shake * (G.settings.shake ?? 1);
-    const pitch = this.pitch + (this.camKick.x + noise1(this.shakeT) * 4 * sh) * D2R;
-    const yaw = this.yaw - (this.camKick.y + noise1(this.shakeT + 31.7) * 4 * sh) * D2R;
-    const roll = -(this.camRoll + (this.rollK || 0) + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
+    const SK = G.settings.shake ?? 1, sh = this.shake * this.shake * SK * 0.6;   // (NOTES 546) the setting reaches all of it now: the shake, a shot's kick, its tilt and its breath of zoom (fireFeedback). It only ever reached the shake
+    const pitch = this.pitch + (this.camKick.x * SK + noise1(this.shakeT) * 4 * sh) * D2R;
+    const yaw = this.yaw - (this.camKick.y * SK + noise1(this.shakeT + 31.7) * 4 * sh) * D2R;
+    const roll = -(this.camRoll + (this.rollK || 0) * SK + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
     cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip - G.guard.dip, this.pos.z);
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
     let zoom = 1;
@@ -1992,6 +1993,8 @@ export class Player {
   }
   fireFeedback(W, kick, continuous, scale = 1) {
     const quick = this.aiming ? Math.max(1, Math.min(3, W.rate * Math.max(0.3, 1 + this.stat('FireRate')) / 2.6)) : 1;   // (NOTES 537) down the sights: the quicker the shots follow, the less each of them throws the view, or it never comes to rest
+    // (NOTES 546) from the hip as well: what one shot does to the view gets smaller the faster they come. A gun that fires ten times a second threw it about ten times a second: up, to a random side, tilted, and in and out of its zoom
+    const soft = this.shotSoft = this.aiming ? 1 : clamp(2.4 / Math.max(0.1, W.rate * Math.max(0.3, 1 + this.stat('FireRate'))), 0.16, 1), SK = this.game.settings.shake ?? 1;
     const ads = (this.aiming ? 0.3 : 1) * scale, F = gunFeel(W), cam = F.cam, t = this.game.time;
     // a burst is a run of shots with no real pause; patterns are read off its length
     if (t - (this.lastShotT || -9) > Math.max(0.22, 1.8 / W.rate)) this.shotRun = 0;
@@ -2006,15 +2009,15 @@ export class Player {
       default: side = Math.random() * 2 - 1;
     }
     const e = kick < 0.01 ? 0 : 1;
-    const T = touchOf(W), R = this.rcl || (this.rcl = { p: 0, y: 0, b: 10 }), up = cam.up * settle * ads * e * CLIMB, sd = side * cam.side * ads * e * CLIMB;
+    const T = touchOf(W), R = this.rcl || (this.rcl = { p: 0, y: 0, b: 10 }), up = cam.up * settle * ads * e * CLIMB, sd = side * cam.side * ads * e * CLIMB * (cam.pat === 'rand' || !cam.pat ? 0.3 + 0.7 * soft : 1);
     this.addPitch(up); this.addYaw(sd); R.p += up; R.y += sd; R.b = T.back;
-    this.rollV = clamp((this.rollV || 0) + (side < 0 ? -1 : 1) * T.roll * 26 * (this.aiming ? 0.3 : 1) * scale, -60, 60);
+    this.rollV = clamp((this.rollV || 0) + (side < 0 ? -1 : 1) * T.roll * 20 * soft * (this.aiming ? 0.3 : 1) * scale, -60, 60);
     if (T.dust && !continuous && this.grounded && t - (this.dustT || -9) > 0.12) { this.dustT = t; const f = this.forward(); this.game.fx.dust(V3(this.pos.x + f.x * 110, this.pos.y - 84, this.pos.z + f.z * 110), [0.62, 0.54, 0.42], 60 * T.dust); }
-    this.addKick(cam.snap * 1.3 * ads * e / quick, side * cam.side * 2 * ads * e / quick);
+    this.addKick(cam.snap * soft * ads * e / quick, side * cam.side * 1.3 * soft * soft * ads * e / quick);
     this.crossKick = Math.min(this.crossKick + kick * 0.6, 2);
     // every shot is felt: a shake, a punch of the view, a flash on the world in front of you, and a buzz on phones
-    this.addShake((continuous ? 0.02 : 0.06 + kick * 0.16) * (this.aiming ? 0.35 / quick : 1));
-    this.fovKick = Math.min(8, this.fovKick + (continuous ? 0.15 : Math.min(7, cam.fov || (0.6 + kick * 1.1))) * (this.aiming ? 0.25 / quick : 1));
+    this.addShake((continuous ? 0.01 : 0.05 + kick * 0.14) * soft * (this.aiming ? 0.35 / quick : 1));
+    this.fovKick = Math.min(8, this.fovKick + (continuous ? 0.04 : Math.min(6, cam.fov || (0.6 + kick * 1.1)) * 0.8) * SK * soft * soft * (this.aiming ? 0.25 / quick : 1));
     if (!continuous) {
       const G = this.game, e = this.eye(), f = this.forward();
       if (F.flash > 0) { const rt = V3(-f.z, 0, f.x).normalize(); G.fx.glowAt(e.clone().addScaledVector(f, 120).addScaledVector(rt, 24).add(V3(0, -14, 0)), lin(0.4, 0.28, 0.12), (120 + kick * 60) * 1.2, 0.06); }   // light on the scene only: the flash itself is on the gun (what is thrown or shot off a string has none)
@@ -2136,14 +2139,14 @@ export class Player {
   }
   fireProjectile(start, dir, damage, procCoef, W) {
     let kind = 'Orb', radius = 13;
-    if (W.mode === 'Rocket') { kind = 'Rocket'; radius = 12; } else if (W.mode === 'Grenade') { kind = 'Grenade'; radius = 12; } else if (W.mode === 'Saw') { kind = 'Saw'; radius = 18; } else if (W.cls === 'Wonder') kind = 'Card';
+    if (W.mode === 'Rocket') { kind = 'Rocket'; radius = 12; } else if (W.mode === 'Grenade') { kind = (W.legendOf || W.name) === 'Dynamite Dan' ? 'Dynamite' : 'Grenade'; radius = 12; } else if (W.mode === 'Saw') { kind = 'Saw'; radius = 18; } else if (W.cls === 'Wonder') kind = 'Card';
     if (W.pk) kind = W.pk;
     const soft = SOFT_ROUNDS.has(W.name);
     radius *= 1 + this.stat('ProjSize');   // weapon mods (NOTES 114): bigger and faster projectiles
     const o = { soft, pos: start.clone(), vel: dir.clone().multiplyScalar(W.projSpeed * (1 + this.stat('ProjSpeed'))), damage, splash: W.splash > 0 ? W.splash * (1 + this.stat('ExplosionRadius')) * ((this.shotCtx && this.shotCtx.splashMul) || 1) : 0, sx: this.shotCtx || null,
       pierce: W.pierce + this.statRoll('Pierce') + (this.shotCtx ? this.shotCtx.pierce || 0 : 0), burn: W.burn, slow: W.slow, chains: W.chains, moneyPerHit: W.moneyPerHit, critBonus: W.critBonus, procCoef, life: 5, kind, radius, color: hexRGB(W.color) };
     if (W.contact) { Object.assign(o, { kind: 'Apple', contact: true, gravity: 0.9, hand: 1, pierce: 0 }); o.vel.y += 190; }   // (NOTES 431) goes off on whatever it meets
-    else if (kind === 'Grenade') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
+    else if (kind === 'Grenade' || kind === 'Dynamite') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
     else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { carom: true, pierce: W.pierce + Math.round((o.pierce - W.pierce) * 0.5), /* (NOTES 451) a blade goes looking for its next creature, where a bullet needs one in line: Penetration is worth half as many */ bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
     return this.game.projectiles.spawn(o);
   }
@@ -2356,7 +2359,7 @@ export class Player {
       const to = this.pos.clone().sub(at);
       if (to.length() < radius * 1.1) {
         const s = 1 - clamp(to.length() / (radius * 1.1), 0, 1);
-this.blastJump(to, s);
+        this.blastJump(to, s, damage);
       }
     }
   }
@@ -2365,7 +2368,22 @@ this.blastJump(to, s);
   // It costs health, straight off (never the last point), stops your healing over time, and every launch inside 5 seconds of the
   // last costs double. Until you land you take 30% more damage (receiveDamage).
   blastCost() { const sg = this.slot.def >= 0 ? sigOf(this.W) : null, n = this.game.time - (this.bjAt || -99) < BJ.again ? this.bjN || 0 : 0; return this.maxHealth * Math.min(BJ.top, BJ.cost * Math.pow(2, n)) * ((sg && sg.launchCost) || 1); }
-  blastJump(to, near) {
+  // (NOTES 545) Dynamite Dan's special, made again: his own sticks never hurt him. One at his feet (or set off with right click beside him) throws him high and far,
+  // the way he is going; the next one before he lands does less. He comes down with a blast of his own.
+  leap(to, near, dmg) {
+    const G = this.game, n = this.leapN || 0, k = Math.max(0.35, 1 - 0.22 * n) * Math.min(1, near * 2.7), w = this.inputDir(), d = V3(to.x, 0, to.z), off = d.length(), dir = V3(w.x, 0, w.z); if (off > 45) dir.addScaledVector(d.divideScalar(off), w.lengthSq() > 0.01 ? 0.08 : 0.8); const L = dir.length(); if (L > 1) dir.divideScalar(L);
+    this.leapN = n + 1; this.leapDmg = Math.max(dmg || 0, n ? this.leapDmg || 0 : 0); this.leapY = this.pos.y; this.leapAt = G.time; this.rjAir = true; this.rjShots = 0; if (this.sliding) this.endSlide();
+    const v = V3(this.vel.x * 0.3 + dir.x * LEAP.side * k, Math.max(this.vel.y * 0.4, LEAP.up * k), this.vel.z * 0.3 + dir.z * LEAP.side * k); this.launch(v, true, true); this.grounded = false; this.fovKick += 9; this.addShake(0.35); this.play('S_Launcher', 0.7, 0.75); this.play('S_Dash', 0.8, 0.7);
+    const at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y < 300) G.fx.dust(at, [0.6, 0.52, 0.42], 260); G.tip('leap', 'You land with an explosion of your own. The longer you fall, the bigger it is.');
+  }
+  // coming down from a leap
+  leapLand() {
+    const G = this.game, h = Math.max(0, (this.leapTop || this.pos.y) - this.pos.y), t = G.time - (this.leapAt || 0), dmg = this.leapDmg || 0; this.leapN = 0; this.leapTop = null; if (t < 0.35 || !(dmg > 0) || this.dead) return;
+    const W = this.W || {}, k = clamp(h / 900, 0.35, 1), r = (230 + 130 * k) * (1 + this.stat('ExplosionRadius')), at = this.pos.clone().add(V3(0, -70, 0)), pc = this.shotCtx; this.shotCtx = null;
+    this.explodeAt(at, r, dmg * (0.6 + 0.6 * k), 0.4, true, false, hexRGB(W.color || 0xff9a40)); this.shotCtx = pc; G.fx.dust(at, [0.6, 0.52, 0.42], r); this.addShake(0.4 + 0.3 * k); this.play('S_Slam', 0.8, 0.9); this.fovKick -= 4;
+  }
+  blastJump(to, near, dmg) {
+    if (this.shotCtx && this.shotCtx.sig && this.shotCtx.sig.leap) { this.leap(to, near, dmg); return; }
     const G = this.game, T = G.time, sg = this.shotCtx && this.shotCtx.sig, s = Math.min(1, near * 1.3), d = to.clone().normalize(), up = BJ.up * ((sg && sg.selfLaunch) || 1) * s * (0.7 + 0.3 * Math.max(0, d.y)) * (this.rjAir ? 0.75 : 1);
     this.vel.x += d.x * BJ.side * s; this.vel.z += d.z * BJ.side * s; const h = Math.hypot(this.vel.x, this.vel.z); if (h > 1900) { this.vel.x *= 1900 / h; this.vel.z *= 1900 / h; }
     this.launch(V3(this.vel.x, Math.max(this.vel.y, up), this.vel.z), true, true);
@@ -2373,7 +2391,7 @@ this.blastJump(to, s);
     if (s < 0.25 || this.game.godMode) return;
     const c = Math.min(this.health - 1, this.blastCost() * s * (0.7 + 0.3 * Math.max(0, d.y))); this.bjN = T - (this.bjAt || -99) < BJ.again ? (this.bjN || 0) + 1 : 1; this.bjAt = T; this.sinceDamage = 0;
     if (c > 0) { this.health -= c; this.hurtFlash = Math.min(1, this.hurtFlash + 0.2 + 1.2 * c / this.maxHealth); this.play('S_Hurt', 0.6, 1.1, 0.08); G.hud.floater(this.eye().add(this.forward().setY(0).normalize().multiplyScalar(150)).add(V3(0, -20, 0)), `-${Math.max(1, Math.round(c))} HEALTH`, [1, 0.4, 0.3], 1); }
-    G.tip('blastJump', 'Your own blast throws you, and it costs health. Launch again within 5 seconds and it costs twice as much. In the air you take 30% more damage.');
+    G.tip('blastJump', 'Your own rockets launch you, but it costs health. Launching again within 5 seconds costs twice as much, and you take 30% more damage in the air.');
   }
   findNearestEnemy(from, radius, exclude) {
     let best = null, bd = radius * radius;
