@@ -44,9 +44,9 @@ export class OldHold extends Journey {
     this.ray = tube(24, [1, 0.88, 0.62], 0.26); this.root.add(this.ray); this.halo = tube(120, [1, 0.82, 0.5], 0.085); this.root.add(this.halo); this.rayTo = DOORY - 30; this.rayY = this.rayTo;
     this.rain = new Rain(this, this.spouts);
     // ---- the steps
-    { const c = grp(this.cap.x, this.cap.y, 0); this.capG = c; this.bud({ at: AT[0], on: c, p: V3(0, 560, -300), n: V3(0, 0.12, -1), s: 1.7, stand: this.abs(this.cap.x, this.cap.y - 1500, 90), where: 'on the great guard', then: 'Then shoot the knot on the great guard, and he takes the doors down.', done: () => this.cue('cap') }); }
-    this.bud({ at: AT[1], on: this.coin.G, p: V3(-60, -330, 130), n: V3(0, 0.05, 1), s: 1.8, stand: this.abs(0, B.y + 1700, 90), where: 'on the great coin', then: 'Then shoot the knot on the great coin, and it rolls out of the way.', done: () => this.cue('coin') });
-    this.bud({ at: AT[2], last: true, on: this.tie, p: V3(650, 560, 760), n: V3(0, 0.1, 1), s: 2, stand: this.abs(K.W3 - 1900, C.y - 640, 90), where: 'on the stone king\u2019s hand', then: 'Then shoot the knot that ties the stone king\u2019s hand.', done: () => this.cue('end') }); this.after = 'The way down is open.';
+    { const c = grp(this.cap.x, this.cap.y, 0); this.capG = c; this.bud({ at: AT[0], on: c, p: V3(0, 560, -300), n: V3(0, 0.12, -1), s: 1.7, stand: this.abs(this.cap.x, this.cap.y - 1500, 90), where: 'on the big stone guard', then: 'Then shoot the knot on the big stone guard. He’ll break down the doors.', done: () => this.cue('cap') }); }
+    this.bud({ at: AT[1], on: this.coin.G, p: V3(-60, -330, 130), n: V3(0, 0.05, 1), s: 1.8, stand: this.abs(0, B.y + 1700, 90), where: 'on the giant coin', then: 'Then shoot the knot on the giant coin to roll it out of the way.', done: () => this.cue('coin') });
+    this.bud({ at: AT[2], last: true, on: this.tie, p: V3(650, 560, 760), n: V3(0, 0.1, 1), s: 2, stand: this.abs(K.W3 - 1900, C.y - 640, 90), where: 'on the stone king\u2019s hand', then: 'Then shoot the knot on the stone king\u2019s hand.', done: () => this.cue('end') }); this.after = 'The way down is open.';
   }
   // a carved thing in many places: [x, y, z, which way it looks, how big], in the hall h
   carved(name, L, h) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V3(0, 1, 0), H = new THREE.Group(); this.root.add(H); this.halls[h].push(H); stone(name).then((Q) => { if (!Q || this.gone) return; const mat = stoneMat(); this.own.push(mat); const M = new THREE.InstancedMesh(Q.all, mat, L.length); L.forEach(([x, y, z, yaw, s], i) => { M.setMatrixAt(i, m4.compose(this.abs(x, y, z), q.setFromAxisAngle(up, -yaw / E), V3(s, s, s))); }); M.instanceMatrix.needsUpdate = true; M.computeBoundingSphere(); H.add(M); }); }
@@ -57,10 +57,10 @@ export class OldHold extends Journey {
   spawnD() { return 2500; }
   endReady() { return this.k === 2 && this.players().some((p) => this.place(p) === 2); }
   bot() { const k = this.k, p = this.players()[0], w = p ? this.place(p) : 0; if (w < k) return this.abs(0, w ? 7600 : -2400, 90); return this.abs(...[[0, -10600], [0, 200], [-400, 10000]][k], 90); }
-  holdOpen() { return this.won && this.tomb.t < 1.6 ? 'The portal home opens when the door to the tombs does.' : ''; }
+  holdOpen() { return this.won && this.tomb.t < 1.6 ? 'The portal home opens when the door to the tombs opens.' : ''; }
   behind() { return this.place(this.g.player.pos) < this.k; }
-  mark() { if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.abs(0, w ? B.y + B.R - 60 : A.y1, w ? B.z + 900 : 1200), at: this.abs(0, w ? 7600 : -2400, 90), text: w ? 'On to the King\u2019s Table' : 'Through the doors' }; } return this.budMark(); }
-  panel() { if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on to the King\u2019s Table' : 'Go on to the strong room', prog: '', frac: 0, how: w ? 'The great coin has rolled out of the way.' : 'The doors are down.' }; } return this.budPanel(); }
+  mark() { if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.abs(0, w ? B.y + B.R - 60 : A.y1, w ? B.z + 900 : 1200), at: this.abs(0, w ? 7600 : -2400, 90), text: w ? 'To the King\u2019s Table' : 'Through the doors' }; } return this.budMark(); }
+  panel() { if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go to the King\u2019s Table' : 'Go to the strong room', prog: '', frac: 0, how: w ? 'The giant coin is out of the way.' : 'The doors are down.' }; } return this.budPanel(); }
   roomy(x, y) { if (this.k === 1) { return Math.hypot(x - B.x, y - B.y) < 2850; } return true; }
 
   // ================================================================ the horde
@@ -120,7 +120,7 @@ export class OldHold extends Journey {
   frame(dt) {
     const g = this.g, w = this.place(g.player.pos), y = this.loc(g.player.pos)[1], c = Math.min(1, dt * 1.3), D = this.door, Q = this.coin, m = this.cap, op = [true, D.t >= 0, Q.t >= 0], see = (h) => op[h] && Math.abs(h - w) < 2 && (h === w || h < 2 || w > 0); this.halls.forEach((L, h) => L.forEach((q) => { q.visible = see(h); }));
     const end = this.fin ? clamp((this.fin.t - 1.2) / 2.5, 0, 1) : 0, want = [w === 0 ? 1 : 0, w === 1 ? 1 : 0, w === 2 ? 1 - end : 0, w === 2 ? end : 0]; for (let i = 0; i < 4; i++) this.mix[i] += (want[i] - this.mix[i]) * c;
-    if (this.sayT > 0 && this.on && (this.sayT -= dt) <= 0 && g.tip) g.tip('stoneMen', 'Shoot a stone guard and he slides away from you, over whatever is in his way.'); if (this.k === 1 && w === 1 && !this.said1) { this.said1 = true; if (g.tip) g.tip('stoneHares', 'Shoot a stone hare and it leaps onto the thickest of the horde.'); } if (this.k === 2 && w === 2 && !this.said2) { this.said2 = true; if (g.tip) g.tip('stoneReds', 'The red guards slide at you along your row. The floor shows it first.'); }
+    if (this.sayT > 0 && this.on && (this.sayT -= dt) <= 0 && g.tip) g.tip('stoneMen', 'Shoot a stone guard to slide him forward. He crushes everything in his way.'); if (this.k === 1 && w === 1 && !this.said1) { this.said1 = true; if (g.tip) g.tip('stoneHares', 'Shoot a stone hare to make it jump onto the biggest group of enemies.'); } if (this.k === 2 && w === 2 && !this.said2) { this.said2 = true; if (g.tip) g.tip('stoneReds', 'Red guards slide at you along your row. The floor lights up first.'); }
     this.men.frame(dt, (q) => see(q === m && m.gt >= 0 ? Math.min(w, 1) : q.part)); this.reds.show(see(2)); this.ours.show(see(2)); this.reds.tick(dt); this.ours.tick(dt); this.tie.visible = see(2); Q.G.visible = see(1) || w === 2; for (const q of Q.ch) q.visible = Q.t < 0.6; this.fires.frame(dt, see); this.rain.frame(dt, see(1));
     // the great guard on his way
     if (m.gt >= 0 && m.gt < 90) {
@@ -165,4 +165,4 @@ class Rain {
   }
 }
 const ONE1 = new THREE.Vector3(1, 1, 1); void V; void R; void lerp; void sst; void SQ; void IV;
-addRules({ hold: { rule: OldHold, name: 'The Old Hold', line: 'Shoot the stone men and they move. Clear the horde, then shoot the knot.', goal: null, piece: ['The King\u2019s Table', 'The red king plays faster now.', '%'] } });
+addRules({ hold: { rule: OldHold, name: 'The Old Hold', line: 'Shoot the stone pieces to move them. Kill all enemies, then shoot the knot.', goal: null, piece: ['The King\u2019s Table', 'The red king moves faster now.', '%'] } });

@@ -520,11 +520,11 @@ export class Hud {
     { const Ru = game.descent && game.descent.rule, m = Ru && Ru.mark && game.phase === 'Round' ? Ru.mark() : null; if (m) this.goalMark(game, m); }   // (NOTES 446) what to find
     for (const p of game.pings || []) { const a = p.t > 6 ? 7 - p.t : 1; g.globalAlpha = a; mark(p.pos, 40, p.name, '', toCss(p.col), false); g.globalAlpha = 1; }
     if (!game.net.active) return;
-    for (const G of game.net.ghosts.values()) if (G.down && G.fresh) mark(G.pos, 60, `${G.name} is down`, G.rp > 0.02 ? `getting up ${Math.round(G.rp * 100)}%` : `${Math.ceil(G.bleed)}s`, '#ff5a4d', true);
+    for (const G of game.net.ghosts.values()) if (G.down && G.fresh) mark(G.pos, 60, `${G.name} is down`, G.rp > 0.02 ? `reviving ${Math.round(G.rp * 100)}%` : `${Math.ceil(G.bleed)}s`, '#ff5a4d', true);
     const T = game.net.reviveTarget;
     if (T && !P.dead && !P.menu) {
       const y = H * 0.62, w = 300 * S;
-      this.text(`Getting ${T.name} up. Stay close.`, W / 2, y, 22 * S, '#7fe0ff', 'center', F_BIG, 400, 0.06);
+      this.text(`Reviving ${T.name} up. Stay close.`, W / 2, y, 22 * S, '#7fe0ff', 'center', F_BIG, 400, 0.06);
       this.tube(W / 2 - w / 2, y + 18 * S, w, 12 * S, T.rp || 0, C.sky);
     }
   }
@@ -915,18 +915,18 @@ export class Hud {
     const cy = H * 0.38; let hintY = cy + 388 * S;
     this.text(game.coopDown ? 'You are down' : 'You died', W / 2, cy, 140 * S, '#ff5a45', 'center', F_BIG, 400, 0.06, a);
     { const LS = game.descent && game.descent.ls; if (LS && LS.over && !game.coopDown) {   // (NOTES 353) the Last Stand: how long you lasted above, the board below the run's numbers
-      this.text(`You lasted ${fmtTime(LS.t)}`, W / 2, cy - 158 * S, 56 * S, '#ffcf6a', 'center', F_BIG, 400, 0.06, a);
-      this.text(`${(LS.kills || 0).toLocaleString()} kills${LS.kind === 'group' ? ' together' : ''}, ${LS.newBest ? (LS.prev ? `a new best (it was ${LS.prev.toLocaleString()})` : 'your first Last Stand') : `your best is ${LS.best.toLocaleString()}`}`, W / 2, cy - 122 * S, 22 * S, LS.newBest ? '#9affc0' : '#e8dcbc', 'center', F_TXT, 800, 0.12, a);
+      this.text(`You survived ${fmtTime(LS.t)}`, W / 2, cy - 158 * S, 56 * S, '#ffcf6a', 'center', F_BIG, 400, 0.06, a);
+      this.text(`${(LS.kills || 0).toLocaleString()} kills${LS.kind === 'group' ? ' together' : ''}, ${LS.newBest ? (LS.prev ? `a new best (before: ${LS.prev.toLocaleString()})` : 'your first score') : `your best: ${LS.best.toLocaleString()}`}`, W / 2, cy - 122 * S, 22 * S, LS.newBest ? '#9affc0' : '#e8dcbc', 'center', F_TXT, 800, 0.12, a);
       const L = LS.board, x0 = W / 2 - 230 * S; let y = cy + 362 * S;
-      if (a > 0.5) { this.text(L ? (LS.kind === 'group' ? 'Group leaderboard' : 'Solo leaderboard') : lbOn() ? 'Leaderboard loading' : 'The leaderboard could not be reached', W / 2, y, 20 * S, GOLD, 'center', F_BIG, 400, 0.12); y += 28 * S;
-        if (L) { if (!L.length) this.text('Nobody yet.', W / 2, y, 18 * S, BONE, 'center', F_TXT, 700);
+      if (a > 0.5) { this.text(L ? (LS.kind === 'group' ? 'Group leaderboard' : 'Solo leaderboard') : lbOn() ? 'Leaderboard loading' : 'Couldn’t load the leaderboard', W / 2, y, 20 * S, GOLD, 'center', F_BIG, 400, 0.12); y += 28 * S;
+        if (L) { if (!L.length) this.text('No scores yet.', W / 2, y, 18 * S, BONE, 'center', F_TXT, 700);
           const mi = L.findIndex((r) => r.me), rows = L.slice(0, 5).map((r, i) => [i, r]); if (mi >= 5) rows.push([mi, L[mi]]);
           for (const [i, r] of rows) { const c = r.me ? '#9affc0' : BONE; this.text(`${i + 1}`, x0, y, 18 * S, c, 'right', F_TXT, 800); this.text(r.names ? r.names.join(', ').slice(0, 60) : `${r.name}${r.cls ? `  -  ${r.cls}` : ''}`, x0 + 16 * S, y, 18 * S, c, 'left', F_TXT, 700); this.text(`${(r.k || 0).toLocaleString()} KILLS`, x0 + 400 * S, y, 18 * S, c, 'right', F_TXT, 800); this.text(fmtTime(r.t), x0 + 470 * S, y, 16 * S, r.me ? c : 'rgba(242,232,213,0.6)', 'right', F_TXT, 700);   /* (NOTES 357) */ y += 23 * S; } }
         hintY = Math.min(H - 24 * S, Math.max(hintY, y + 26 * S)); }   /* (NOTES 360) the Enter hint sits under the board */
     } }
     if (P.downed) {
       const y = H * 0.86, w = 360 * S;
-      this.text(P.reviveP > 0.02 ? 'A teammate is getting you up' : `Bleeding out: ${Math.ceil(P.bleed)}`, W / 2, y, 30 * S, P.reviveP > 0.02 ? '#7fe0ff' : '#ff8a80', 'center', F_BIG, 400, 0.08);
+      this.text(P.reviveP > 0.02 ? 'A teammate is reviving you' : `Bleeding out: ${Math.ceil(P.bleed)}`, W / 2, y, 30 * S, P.reviveP > 0.02 ? '#7fe0ff' : '#ff8a80', 'center', F_BIG, 400, 0.08);
       this.tube(W / 2 - w / 2, y + 18 * S, w, 14 * S, P.reviveP > 0.02 ? P.reviveP : P.bleed / 30, P.reviveP > 0.02 ? C.sky : C.red);
     }
       if (a > 0.5 && !P.downed) this.drawLeaderboard(game, P, W - 440 * S, H * 0.2, 400 * S, S);   // (NOTES 212) the run's leaderboard, when it is over for you

@@ -39,9 +39,9 @@ export class Barleymow extends Journey {
     // ---- the moon through the loft's windows
     this.shafts = new Shafts(this.root, [[-1500, -10300, 1000, 0.1], [600, -9500, 700, 0.07], [-2700, -9300, 520, 0.1], [-2650, -7650, 520, 0.1], [-2600, -5950, 520, 0.09]].map(([x, y, r, a], i) => ({ p: this.abs(x, y, LOFT), r, h: i < 2 ? 5200 : 3800, tilt: i < 2 ? [-500, -3400] : [-3400, -500], a })), [0.56, 0.7, 1]); this.off.push(() => { for (const q of this.shafts.L) q.m.material.dispose(); }); this.stT = 0; this.folk = []; this.folkQ = []; this.made = []; for (let i = 0; i < 8; i++) this.soon(() => { const c = gnome(i + 3, true), H = new THREE.Group(); H.visible = false; H.add(c); this.root.add(H); this.made[i] = { c, H }; });   /* (NOTES 542) who cheers at the end stands ready, out of sight */ this.fqT = 0;
     // ---- the steps
-    this.bud({ at: AT[0], on: this.hatch.H, p: V3(0, 640, -56), n: V3(0, 0.12, -1), s: 1.6, stand: this.abs(0, LN - 1250, 90), where: 'on the shutter', then: 'Then shoot the knot on the shutter, and go down with the malt.', done: () => this.cue('hatch') });
-    this.bud({ at: AT[1], on: this.slide.H, p: V3(0, 980, -60), n: V3(0, 0.1, -1), s: 2, stand: this.abs(0, NW - 1300, 90), where: 'on the great door', then: 'Then shoot the knot on the great door, and it opens.', done: () => this.cue('slide') });
-    this.bud({ at: AT[2], last: true, on: this.wh.S, p: V3(0, 0, -236), n: V3(0, 0, -1), s: 1.9, stand: this.abs(WH[0] - 260, 8930, 90), where: 'on the engine’s wheel', then: 'Then shoot the knot on the engine’s wheel, and the line stops.', done: () => this.cue('wheel') }); this.after = 'The line has stopped.';
+    this.bud({ at: AT[0], on: this.hatch.H, p: V3(0, 640, -56), n: V3(0, 0.12, -1), s: 1.6, stand: this.abs(0, LN - 1250, 90), where: 'on the shutter', then: 'Then shoot the knot on the shutter and go down the chute.', done: () => this.cue('hatch') });
+    this.bud({ at: AT[1], on: this.slide.H, p: V3(0, 980, -60), n: V3(0, 0.1, -1), s: 2, stand: this.abs(0, NW - 1300, 90), where: 'on the big door', then: 'Then shoot the knot on the big door to open it.', done: () => this.cue('slide') });
+    this.bud({ at: AT[2], last: true, on: this.wh.S, p: V3(0, 0, -236), n: V3(0, 0, -1), s: 1.9, stand: this.abs(WH[0] - 260, 8930, 90), where: 'on the engine’s wheel', then: 'Then shoot the knot on the engine’s wheel to stop the machines.', done: () => this.cue('wheel') }); this.after = 'The machines have stopped.';
   }
   // ---- where people are: 0 the loft, 1 the brewhouse, 2 the hall
   place(p) { const y = this.loc(p)[1]; return y > NW + 120 ? 2 : y > LN + 700 ? 1 : 0; }
@@ -50,11 +50,11 @@ export class Barleymow extends Journey {
   capK() { return 1.0; } fillK() { return 0.88; } crowdK() { return 0.96; } spawnD() { return 2400; }
   bars(D) { return (D.ai === 'Bloater' && Math.random() < 0.45) || (D.ai === 'Shield' && Math.random() < 0.65); }   // the machines burst the first in the thick of it, which is quite enough; and a wall of the second is no fun in a room this open
   endReady() { return this.k === 2 && this.players().some((p) => this.loc(p)[1] > NW + 900); }
-  holdOpen() { return this.wh.t >= 0 && this.wh.t < 14 && !this.wh.out ? 'The portal home opens when the doors do.' : ''; }
+  holdOpen() { return this.wh.t >= 0 && this.wh.t < 14 && !this.wh.out ? 'The portal home opens when the doors open.' : ''; }
   bot() { const k = this.k, p = this.players()[0], w = p ? this.place(p) : 0; if (w < k) return this.abs(0, w ? NW + 900 : FOOT + 700, 90); return this.abs(...[[0, -7700], [0, 1650], [-500, 6700]][k], 90); }
   behind() { return !this.wh.out && this.place(this.g.player.pos) < this.k; }
   mark() { if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.abs(0, w ? NW : LN, w ? 1500 : LOFT + 900), at: this.abs(0, w ? NW + 900 : FOOT + 500, 90), text: w ? 'Into the bottling hall' : 'Down the chute' }; } return this.budMark(); }
-  panel() { if (this.wh.t >= 0 && !this.wh.out) return { title: 'GOAL', text: 'Keep out of the way of the wheel', prog: '', frac: 1, how: 'It is on its way out.' }; if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on into the bottling hall' : 'Go down the chute to the brewhouse', prog: '', frac: 0, how: w ? 'The great door is open.' : 'The shutter is up.' }; } return this.budPanel(); }
+  panel() { if (this.wh.t >= 0 && !this.wh.out) return { title: 'GOAL', text: 'Stay away from the wheel', prog: '', frac: 1, how: 'It’s rolling out of the building.' }; if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go to the bottling hall' : 'Go down the chute to the brewhouse', prog: '', frac: 0, how: w ? 'The big door is open.' : 'The shutter is open.' }; } return this.budPanel(); }
 
   // ================================================================ the horde
   // in the loft they come up out of the malt; in the brewhouse some come up the drains
@@ -140,5 +140,5 @@ export class Barleymow extends Journey {
     if ((a[1] | 0) > 0 && this.hatch.t < 0) { this.hatch.t = 13; this.hatch.did = true; this.hatch.open(); this.hatch.H.position.y = LOFT + HATCH[1] + 60; this.k = Math.max(this.k, 1); } if ((a[1] | 0) > 1 && this.slide.t < 0) { this.slide.t = 10; this.slide.did = this.slide.end = true; this.slide.open(); this.slide.H.position.x = this.A.c[0] + 2720; this.k = 2; } if ((a[3] | 0) >= 0 && this.wh.t < 0) { this.won = true; this.belt.halt(); this.wh.st = 'gone'; this.wh.t = 20; this.wh.out = true; this.wh.d.enabled = false; this.wh.free(); this.wh.H.visible = false; this.load.t = 5; this.load.open(); }
   }
 }
-addRules({ brew: { rule: Barleymow, name: 'Barleymow', line: 'The Blight is in the beer, and the works are still running. Clear the horde, shoot the knot, and go on down.', goal: null, piece: ['Last orders', 'They come in off the line.', '%'] } });
+addRules({ brew: { rule: Barleymow, name: 'Barleymow', line: 'The Blight is in the beer and the machines are still running. Kill all enemies, shoot the knot, then go down to the next floor.', goal: null, piece: ['Final wave', 'They come in from the bottling line.', '%'] } });
 void BELTA; void BELTB; void BX;

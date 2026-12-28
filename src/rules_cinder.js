@@ -44,8 +44,8 @@ export class Cinderworks extends Journey {
     this.lb = { time: rnd(0, 9), walk: 0, stride: 0, hurtT: 0, baseScale: S3, feet: V3(), yaw3: Math.PI }; this.him = new Gaffer(this.lb); this.hp = { x: 0, y: 1400, z: 4650, vx: 0, vy: 0, vz: 0 }; this.hSt = this.D.endless ? 'away' : 'work'; this.sm = new THREE.Matrix4(); this.jobs = []; this.job = null; this.ld = { m: null }; this.sent = 0; this.off.push(() => this.him.undress());
     this.chains = []; this.parts = []; this.partQ = []; this.folk = []; this.folkQ = []; this.made = []; for (let i = 0; i < 6; i++) this.soon(() => { const c = gnome(i + 5, true), H = new THREE.Group(); H.visible = false; H.add(c); this.root.add(H); this.made[i] = { c, H }; });   /* (NOTES 542) who cheers at the end stands ready, out of sight */ this.fqT = 0; g.fence = (Q) => this.rails(Q); this.off.push(() => { g.fence = null; for (const E of g.enemies) if (E.chn) { E.chn = null; E.heldT = 0; } });
     // ---- the steps
-    { const H = grp(CUP[0] + 830, RIV, 0); this.bud({ at: AT[0], on: H, p: V3(0, 1210, 0), n: V3(1, 0.1, -0.35), s: 2, stand: this.abs(-3900, 190, 90), where: 'on the furnace', then: 'Then shoot the knot on the furnace, and the river stops.', done: () => this.cue('dam') }); }
-    this.bud({ at: AT[1], on: this.wind.B, p: V3(150, 740, 0), n: V3(0.8, 0.6, 0), s: 2, stand: this.abs(-2700, 6650, 90), where: 'on the bellows', then: 'Then shoot the knot on the bellows, and the fire goes out.', done: () => this.cue('burst') }); this.after = 'Then the foreman will want a word.';
+    { const H = grp(CUP[0] + 830, RIV, 0); this.bud({ at: AT[0], on: H, p: V3(0, 1210, 0), n: V3(1, 0.1, -0.35), s: 2, stand: this.abs(-3900, 190, 90), where: 'on the furnace', then: 'Then shoot the knot on the furnace to stop the molten iron.', done: () => this.cue('dam') }); }
+    this.bud({ at: AT[1], on: this.wind.B, p: V3(150, 740, 0), n: V3(0.8, 0.6, 0), s: 2, stand: this.abs(-2700, 6650, 90), where: 'on the bellows', then: 'Then shoot the knot on the bellows to put out the fire.', done: () => this.cue('burst') }); this.after = 'The foreman is next.';
   }
   // ---- where people are: 0 the casting floor, 1 the smithy, 2 the paint shop
   place(p) { const [x, y] = this.loc(p); return x > 1300 && y > -4640 && y < 4480 ? 2 : y <= RIV && x < PLX ? 0 : y > RIV && x < FORGE[0] - 200 ? 1 : 2; }
@@ -61,8 +61,8 @@ export class Cinderworks extends Journey {
   }
   mark() { const w = this.place(this.g.player.pos); if (w < this.k && !this.pl.gone) return w ? { pos: this.abs(FORGE[0], FORGE[1], 1200), at: this.abs(FORGE[0] + 900, FORGE[1], 90), text: 'Through the forge' } : { pos: this.abs(-3200, RIV, 400), at: this.abs(-3200, RIV + 900, 90), text: 'Over the iron' }; return this.budMark(); }
   panel() {
-    const w = this.place(this.g.player.pos), E = this.g.boss; if (E && !E.dead && E.boss && E.boss.art === 'Gaffer') return { title: 'GOAL', text: 'The Gaffer', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.hT > 16 ? '' : 'The window in his chest is where he is soft. His hat is cast iron.' }; if (this.eng.t >= 0 && this.eng.x > -13000) return { title: 'GOAL', text: 'Keep out of the way of the engine', prog: '', frac: 1, how: 'It is on its way out.' };
-    if (w < this.k && !this.pl.gone) return { title: 'GOAL', text: w ? 'Go through the forge to the paint shop' : 'Go on over the iron to the smithy', prog: '', frac: 0, how: w ? 'The fire is out.' : 'It has a crust on it now, and will bear you.' }; return this.budPanel();
+    const w = this.place(this.g.player.pos), E = this.g.boss; if (E && !E.dead && E.boss && E.boss.art === 'Gaffer') return { title: 'GOAL', text: 'The Gaffer', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.hT > 16 ? '' : 'Shoot the window in his chest. His iron hat blocks shots.' }; if (this.eng.t >= 0 && this.eng.x > -13000) return { title: 'GOAL', text: 'Stay away from the engine', prog: '', frac: 1, how: 'It is on its way out.' };
+    if (w < this.k && !this.pl.gone) return { title: 'GOAL', text: w ? 'Go through the forge to the paint shop' : 'Cross the iron to the smithy', prog: '', frac: 0, how: w ? 'The fire is out.' : 'It’s solid now, so you can walk on it.' }; return this.budPanel();
   }
   // ---- what you cannot walk through: the river, while it runs; the engine
   rails(Q) {
@@ -224,7 +224,7 @@ export class Cinderworks extends Journey {
     const g = this.g; if (this.folkQ.length && (this.fqT -= dt) <= 0) { this.fqT = 0.2; const [p, yaw, i] = this.folkQ.shift(), { c, H } = this.made[i] || (() => { const c = gnome(i + 5, true), H = new THREE.Group(); H.add(c); this.root.add(H); return { c, H }; })(); H.visible = true; H.position.copy(p); H.rotation.y = yaw; this.folk.push({ c, H, t: i * 1.7, up: 0 }); g.fx.dust(p, [0.6, 0.52, 0.42], 60); }
     if (!this.folk.length || g.player.pos.distanceTo(this.abs(-3000, -8000, 0)) > 9000) return; for (const F of this.folk) { F.t += dt; F.up = Math.min(1, F.up + dt * 3); F.H.scale.setScalar(ease(F.up)); animateCharacter(F.c, F.t, 0, { preview: true, rest: true }); const r = F.c.userData.rig, k = sst(0.1, 0.5, Math.sin(F.t * 0.9)), j = k * Math.max(0, Math.sin(F.t * 7)); F.c.position.y = j * 20; if (r) { r.armR.rotation.x = lerp(r.armR.rotation.x, -2.9 + 0.25 * Math.sin(F.t * 9), k); r.armL.rotation.x = lerp(r.armL.rotation.x, -2.7 + 0.25 * Math.sin(F.t * 9 + 1), k); } }
   }
-  holdOpen() { return this.eng.t >= 0 && !this.eng.gone ? 'The way out opens when the engine has gone.' : ''; }
+  holdOpen() { return this.eng.t >= 0 && !this.eng.gone ? 'The portal home opens when the engine is gone.' : ''; }
 }
 void V; void R_; void BEL;
-addRules({ iron: { rule: Cinderworks, name: 'The Cinderworks', line: 'They are building an engine in here. Stop them before it is finished.', goal: null, piece: ['The Gaffer', 'The foreman himself. The window in his chest is where he is soft.'] } });
+addRules({ iron: { rule: Cinderworks, name: 'The Cinderworks', line: 'They’re building an engine in here. Stop them before it’s finished.', goal: null, piece: ['The Gaffer', 'The foreman is here. Shoot the window in his chest.'] } });

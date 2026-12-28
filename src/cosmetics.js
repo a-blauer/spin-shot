@@ -4,7 +4,7 @@
 // to model, so everything else is what you shape: the hat, the nose, the beard, the build and what is worn.
 export const SLOTS = ['tone', 'hair', 'haircol', 'outfit', 'legs', 'boots', 'gloves', 'hat', 'face', 'neck', 'shoulder', 'waist', 'back',
   'hatcol', 'hatpat', 'hattip', 'nose', 'blush', 'beard', 'stache', 'body'];   // (new ones go last: a look is sent to other players in this order)
-export const SLOT_NAMES = { tone: 'SKIN', hair: 'HAIR', haircol: 'BEARD AND HAIR COLOR', outfit: 'OUTFIT', legs: 'TROUSERS', boots: 'BOOTS', gloves: 'GLOVES', hat: 'HAT', face: 'ON THE NOSE', neck: 'NECK', shoulder: 'SHOULDERS', waist: 'WAIST', back: 'BACK',
+export const SLOT_NAMES = { tone: 'SKIN', hair: 'HAIR', haircol: 'BEARD AND HAIR COLOR', outfit: 'OUTFIT', legs: 'PANTS', boots: 'BOOTS', gloves: 'GLOVES', hat: 'HAT', face: 'FACE GEAR', neck: 'NECK', shoulder: 'SHOULDERS', waist: 'WAIST', back: 'BACK',
   hatcol: 'HAT COLOR', hatpat: 'HAT PATTERN', hattip: 'HAT TIP', nose: 'NOSE', blush: 'COMPLEXION', beard: 'BEARD', stache: 'MOUSTACHE', body: 'BODY' };
 // the creator's pages, and what is on each
 export const PAGES = [
@@ -242,7 +242,7 @@ export const COSMETICS = {
   ],
   // a hat keeps its own colours unless you choose others
   hatcol: [
-    { id: 'own', name: 'Its Own' }, { id: 'red', name: 'Red', c: 0xa62c22 }, { id: 'teal', name: 'Teal', c: 0x3f8a96 }, { id: 'forest', name: 'Forest', c: 0x2f6a3a }, { id: 'mustard', name: 'Mustard', c: 0xe0ac2a },
+    { id: 'own', name: 'Default' }, { id: 'red', name: 'Red', c: 0xa62c22 }, { id: 'teal', name: 'Teal', c: 0x3f8a96 }, { id: 'forest', name: 'Forest', c: 0x2f6a3a }, { id: 'mustard', name: 'Mustard', c: 0xe0ac2a },
     { id: 'plum', name: 'Plum', c: 0x6a2a6a }, { id: 'navy', name: 'Navy', c: 0x24345a }, { id: 'rust', name: 'Rust', c: 0xb0502a }, { id: 'sky', name: 'Sky', c: 0x6ab0d8 }, { id: 'pink', name: 'Pink', c: 0xe86a9a },
     { id: 'moss', name: 'Moss', c: 0x7a8a3a }, { id: 'coal', name: 'Coal', c: 0x24202a }, { id: 'cream', name: 'Cream', c: 0xf2e8d5 }, { id: 'gold', name: 'Gold', c: 0xffcd5a, need: ['dRooms', 60] },
   ],

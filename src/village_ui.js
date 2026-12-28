@@ -106,7 +106,7 @@ export function makeVillageUI(H) {
   function renderShop() {
     const items = shopItems(tab); if (!pick || pick.tab !== tab) { const first = items.find((x) => x.state === 'drop' || x.state === 'buy') || items[0]; pick = first ? { tab, key: first.gun ? first.name : first.slot + ':' + first.I.id } : null; }
     const gs = kind === 'gunshop', TABS = SHOP_TABS.filter((T) => (T.id === 'guns') === gs);
-    let h = gs ? head('The Forge', 'Flintwhistle forges guns for ascension points. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Mossbottom keeps a book of every piece and where it turns up. Wear what you have found.');
+    let h = gs ? head('The Forge', 'Flintwhistle forges guns for ascension points. Every gun forged is yours to start a run with.', true) : head('Bramble &amp; Bolt', 'Every item in the game and where to get it. You can wear the ones you’ve found.');
     h += '<div class="vp-body"><div class="shop-left"><div class="shop-stage" id="sstage"></div><div class="shop-info" id="sinfo"></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column">';
     h += `<div class="vp-tabs">${TABS.map((T) => { const L = shopItems(T.id), n = L.filter((x) => x.state === 'owned').length; const nw = gs ? 0 : L.filter((x) => Meta.cosNew(x.slot, x.I.id)).length; return `<div class="vp-tab ${T.id === tab ? 'on' : ''}" data-tab="${T.id}">${T.name}<i>${n}/${L.length}</i>${nw ? `<b class="tnew">${nw} new</b>` : ''}</div>`; }).join('')}</div>`;
     if (!gs) { const n = { all: items.length, drop: items.filter((x) => x.state === 'drop').length, owned: items.filter((x) => x.state === 'owned').length, locked: items.filter((x) => x.state === 'locked').length };
@@ -115,7 +115,7 @@ export function makeVillageUI(H) {
     if (tab === 'guns') {
       for (const x of items) {
         const k = x.name, sel = pick && pick.key === k, st = Meta.starter() === k;
-        h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">Starting</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">Owned</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by progress')}</div>` : `<div class="pr ${Meta.ap() < x.price ? 'poor' : ''}">${apt('s')}${fmt(x.price)}</div>`}</div></div>`;
+        h += `<div class="it gun ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}" style="--rc:${RARITY_HEX[x.w.rarity] || '#888'}">${st ? '<span class="star">Starting</span>' : ''}<img src="${H.thumb('gun', k)}" alt=""><div class="gi"><b>${esc(k)}</b><span>${esc(x.w.cls || '')}</span>${x.state === 'owned' ? '<div class="ok">Owned</div>' : x.state === 'locked' ? `<div class="nd">${esc(Meta.howToUnlock('guns', k) || 'Unlocked by playing')}</div>` : `<div class="pr ${Meta.ap() < x.price ? 'poor' : ''}">${apt('s')}${fmt(x.price)}</div>`}</div></div>`;
       }
     } else {
       const T = SHOP_TABS.find((q) => q.id === tab); let shown = 0;
@@ -128,7 +128,7 @@ export function makeVillageUI(H) {
           h += `<div class="it ${pic ? 'pic' : ''} ${x.state === 'locked' ? 'lock' : ''} ${sel ? 'sel' : ''}" data-key="${esc(k)}">${worn ? '<span class="star">Wearing</span>' : ''}${Meta.cosNew(slot, x.I.id) ? '<span class="nw">New</span>' : ''}${pic ? `<img class="lth" data-k="${esc(k)}" alt="">` : ''}<b>${esc(x.name)}</b>${x.state === 'owned' ? `<div class="ok">${x.price || x.I.need ? 'Owned' : 'Starter kit'}</div>` : x.state === 'locked' ? `<div class="nd">${esc(needText(x.I))}</div>` : `<div class="nd src">${esc(srcShort(x.src))}</div>`}</div>`;
         }
       }
-      if (!shown) h += `<p class="empty">${filt === 'drop' ? 'You have found everything here.' : filt === 'owned' ? 'Nothing of yours here yet.' : 'Nothing to earn here.'}</p>`;
+      if (!shown) h += `<p class="empty">${filt === 'drop' ? 'You’ve found everything here.' : filt === 'owned' ? 'You don’t own any of these yet.' : 'Nothing to unlock here.'}</p>`;
     }
     return h + '</div></div></div></div>';
   }
@@ -153,9 +153,9 @@ export function makeVillageUI(H) {
     } else {
       const worn = Meta.look()[x.slot] === x.I.id;
       h += `<span class="tag">${esc(SLOT_NAMES[x.slot] || x.slot)}</span>${x.state === 'owned' ? '<span class="tag own">Owned</span>' : x.state === 'locked' ? '<span class="tag lock">Locked</span>' : ''}${worn ? '<span class="tag start">Wearing</span>' : ''}</div>`;
-      if (x.state === 'owned') h += `<div class="desc">${worn ? 'You have it on.' : 'Yours. Put it on here, or change at your wardrobe at home.'}</div><div class="row"><button class="vp-btn blue" id="swear" ${worn ? 'disabled' : ''}>${worn ? 'Wearing it' : 'Wear it'}</button></div>`;
-      else if (x.state === 'locked') h += `<div class="why">From a challenge: ${esc(needText(x.I))}</div><div class="desc">Shown on you on the left, so you know what you are working toward.</div>`;
-      else h += `<div class="why src">${esc(srcLong(x.src))}</div><div class="desc">${x.src.kind === 'reward' ? 'It does not drop. Shown on you on the left.' : 'A rare drop: elites drop pieces more often, and bosses most often. Shown on you on the left.'}</div>`;
+      if (x.state === 'owned') h += `<div class="desc">${worn ? 'Equipped.' : 'You own this. Equip it here or in the Wardrobe.'}</div><div class="row"><button class="vp-btn blue" id="swear" ${worn ? 'disabled' : ''}>${worn ? 'Equipped' : 'Equip'}</button></div>`;
+      else if (x.state === 'locked') h += `<div class="why">From a challenge: ${esc(needText(x.I))}</div><div class="desc">You can see it on your gnome on the left.</div>`;
+      else h += `<div class="why src">${esc(srcLong(x.src))}</div><div class="desc">${x.src.kind === 'reward' ? 'This doesn’t drop. You can see it on your gnome on the left.' : 'A rare drop. Elites have a better chance and bosses have the best. You can see it on your gnome on the left.'}</div>`;
       if (stg && (!stage || !stg.contains(stage.canvas))) { stg.innerHTML = '<div class="hint">Drag to turn</div>'; stage = stage || makeStage(); stage.attach(stg); }
       if (stage) stage.dress(Object.assign(Meta.look(), { [x.slot]: x.I.id }), x.slot);
     }
@@ -211,10 +211,10 @@ export function makeVillageUI(H) {
     const n = Meta.shards(), k = Meta.gunShards(gun), full = k >= SHARD_GUN_MAX;
     let h = `<div class="lxbox"><h4>Psiloshards  ${k}/${SHARD_GUN_MAX}</h4><div class="pssock">`;
     for (let i = 0; i < SHARD_GUN_MAX; i++) h += `<div class="pss ${i < k ? 'on' : ''}">${i < k ? itemPic('shard', 34) : ''}</div>`;
-    h += `</div><p>${k ? `${pct(Meta.shardDmg(gun))} damage with the ${esc(gun)}.` : `Each psiloshard in this gun is ${pct(SHARD_GUN_DMG)} damage with it, up to ${SHARD_GUN_MAX}.`} You have ${n} to slot.</p><div class="psbtns">`;
-    h += `<button class="vp-btn" data-shin ${n > 0 && !full ? '' : 'disabled'}>Slot a psiloshard  ${itemPic('shard', 20)}</button>`;
-    if (k) h += `<button class="vp-btn alt" data-shout>Take one out</button>`;
-    h += `</div>${full ? '<p class="ok">Full.</p>' : n ? '' : '<p class="dim">Psiloshards are very rare. Any enemy can drop one.</p>'}${k ? '<p class="dim">Taking one out puts it back with the rest, to go in any gun.</p>' : ''}</div>`;
+    h += `</div><p>${k ? `${pct(Meta.shardDmg(gun))} damage with the ${esc(gun)}.` : `Each psiloshard in this gun gives ${pct(SHARD_GUN_DMG)} damage, up to ${SHARD_GUN_MAX}.`} You have ${n} to use.</p><div class="psbtns">`;
+    h += `<button class="vp-btn" data-shin ${n > 0 && !full ? '' : 'disabled'}>Add a psiloshard  ${itemPic('shard', 20)}</button>`;
+    if (k) h += `<button class="vp-btn alt" data-shout>Remove one</button>`;
+    h += `</div>${full ? '<p class="ok">Full.</p>' : n ? '' : '<p class="dim">Psiloshards are very rare. Any enemy can drop one.</p>'}${k ? '<p class="dim">If you remove one, you can use it on any gun again.</p>' : ''}</div>`;
     return h;
   }
   let lgun = '', lpick = [], bindSure = false;
@@ -222,19 +222,19 @@ export function makeVillageUI(H) {
     const G0 = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead'], G = Meta.loadout().filter((g) => G0.includes(g)); for (const g of G0) if (!G.includes(g)) G.push(g);   // what you carry first
     if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
     const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hys = Meta.hybridsOf(lgun), sg = SIGS()[lgun.replace(/^Legendary /, '')];
-    let h = head('The Lectern', 'Mother Inkcap binds mods together and wakes what sleeps in a gun.');
+    let h = head('The Lectern', 'Evolve level 30 guns to unlock their special effects, and combine two mods into one.');
     h += '<div class="vp-body"><div class="lx"><div class="lxguns">';
     for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridsOf(g).length; const ns = Meta.gunShards(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? `  -  ${hy > 1 ? `${hy} hybrids` : 'hybrid'}` : ''}${ns ? `  -  ${ns} shard${ns > 1 ? 's' : ''}` : ''}</span></div></div>`; }
     h += `</div><div class="lxmain"><div class="lxres"><span>${coin()} <b>${fmt(Meta.spores())}</b> spores</span><span>${itemPic('shard', 20)} <b>${Meta.shards()}</b> psiloshard${Meta.shards() === 1 ? '' : 's'}</span></div>`;
     h += `<div class="lxhero"><img src="${H.thumb('gun', lgun)}" alt=""><div><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div></div>`;
     // evolve
     h += '<div class="lxbox"><h4>Evolve</h4>';
-    if (!sg) h += '<p class="dim">This gun has no special to wake.</p>';
+    if (!sg) h += '<p class="dim">This gun has no special effect.</p>';
     else {
       h += `<p><b>${esc(sg.name)}</b>: ${esc(sg.short || '')}</p>`;
-      if (sigCore(lgun)) h += '<p class="ok">This is how it works, so it is always on. Nothing to evolve.</p>';
-      else if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. Its special is on.</p>';
-      else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} to level ${I.level + 1}.</p>`;
+      if (sigCore(lgun)) h += '<p class="ok">This gun’s special effect is always on, so there’s nothing to evolve.</p>';
+      else if (Meta.gunEvolved(lgun)) h += '<p class="ok">Evolved. The special effect is on.</p>';
+      else if (I.level < GUN_MAX) h += `<p class="dim">Reach gun level ${GUN_MAX} to evolve it. ${fmt(Math.ceil(I.span - I.into))} XP to level ${I.level + 1}.</p>`;
       else h += `<button class="vp-btn" data-evolve ${Meta.spores() >= EVOLVE_COST ? '' : 'disabled'}>Evolve  ${coin('s')} ${fmt(EVOLVE_COST)}</button>${Meta.spores() < EVOLVE_COST ? `<p class="dim">You need ${fmt(EVOLVE_COST - Meta.spores())} more spores.</p>` : ''}`;
     }
     // (NOTES 313) a gun can hold as many hybrids as it has mod slots; each takes one of them for good
@@ -243,23 +243,23 @@ export function makeVillageUI(H) {
     Hys.forEach((Hy, k) => {
       const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = hybridCost(Hy.lv);
       h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
-      h += max ? '<p class="ok">Top level.</p>' : `<button class="vp-btn" data-hylv="${k}" ${Meta.spores() >= c ? '' : 'disabled'}>Level up  ${coin('s')} ${fmt(c)}</button>${Meta.spores() < c ? `<p class="dim">You need ${fmt(c - Meta.spores())} more spores.</p>` : ''}`;
+      h += max ? '<p class="ok">Max level.</p>' : `<button class="vp-btn" data-hylv="${k}" ${Meta.spores() >= c ? '' : 'disabled'}>Level up  ${coin('s')} ${fmt(c)}</button>${Meta.spores() < c ? `<p class="dim">You need ${fmt(c - Meta.spores())} more spores.</p>` : ''}`;
     });
-    if (!room) h += `<p class="dim">Every open mod slot on this gun holds a hybrid.${I.level < 24 ? ' More slots open at gun levels 8, 16 and 24.' : ''}</p>`;
+    if (!room) h += `<p class="dim">Every unlocked mod slot on this gun already has a hybrid mod.${I.level < 24 ? ' More slots unlock at gun levels 8, 16 and 24.' : ''}</p>`;
     else {
       const top = GUN_MODS.filter((M) => Meta.modLevel(M.id) >= MOD_MAX);
       lpick = lpick.filter((id) => top.some((M) => M.id === id));
-      h += `<p class="dim">${Hys.length ? 'Add another: pick' : 'Pick'} two gun mods at rank ${MOD_MAX}. They become one hybrid in one of this gun’s mod slots, for good. The hybrid starts at level 1 and both mods are used up.</p>`;
-      if (!top.length) h += `<p class="dim">You have no gun mods at rank ${MOD_MAX} yet.</p>`;
+      h += `<p class="dim">${Hys.length ? 'Add another. Pick' : 'Pick'} two gun mods at rank ${MOD_MAX}. They turn into one hybrid mod that permanently takes up one of this gun’s mod slots. The hybrid starts at level 1, and both mods are used up.</p>`;
+      if (!top.length) h += `<p class="dim">You don’t have any gun mods at rank ${MOD_MAX} yet.</p>`;
       else h += `<div class="lxmods">${top.map((M) => `<div class="lxm psc ${lpick.includes(M.id) ? 'on' : ''}" data-lm="${M.id}" style="--h:${MOD_HUE[M.id]}">${modArt(M.id)}<b>${esc(M.name)}</b></div>`).join('')}</div>`;
       if (lpick.length === 2) { const [a, b] = lpick, A = MODS.find((m) => m.id === a), B = MODS.find((m) => m.id === b), sa = Meta.modSpare(a), sb = Meta.modSpare(b);   /* (NOTES 291) say plainly what binding does */
         h += `<p>Hybrid at level 1: ${esc(modLine(a, 1, W))}, ${esc(modLine(b, 1, W))}.</p>`;
-        h += `<div class="lxwarn"><b>This binds them to the ${esc(lgun)} only, for good.</b> The hybrid works on no other gun, it takes one of the gun’s mod slots for good, and it cannot be undone. ${esc(A.name)} and ${esc(B.name)} are used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} takes its place at rank 1` : `you will own no ${esc(M.name)}`).join('; ')}.</div>`;
-        h += bindSure ? `<button class="vp-btn red" data-bind>Yes, bind them to the ${esc(lgun)}</button><button class="vp-btn alt" data-bindno>Not yet</button>` : `<button class="vp-btn" data-bindask>Bind them to the ${esc(lgun)}</button>`; }
+        h += `<div class="lxwarn"><b>This adds the hybrid to the ${esc(lgun)} only.</b> It doesn’t work on other guns, it permanently takes up one mod slot, and you can’t undo it. ${esc(A.name)} and ${esc(B.name)} will be used up: ${[[A, sa], [B, sb]].map(([M, n]) => n ? `a spare ${esc(M.name)} is left at rank 1` : `you won’t have any more ${esc(M.name)}`).join('; ')}.</div>`;
+        h += bindSure ? `<button class="vp-btn red" data-bind>Yes, add it to the ${esc(lgun)}</button><button class="vp-btn alt" data-bindno>Cancel</button>` : `<button class="vp-btn" data-bindask>Add it to the ${esc(lgun)}</button>`; }
     }
     h += '</div>';
     // (NOTES 215) the shop: the five plain gun mods, 750 spores a copy. (NOTES 265) only ones you do not own.
-    h += `<div class="lxbox"><h4>Basic mods</h4><p class="dim">${fmt(SHOP_MOD_COST)} spores each. You have ${fmt(Meta.spores())}. Each fits one gun at a time.</p><div class="lxmods">`;
+    h += `<div class="lxbox"><h4>Basic mods</h4><p class="dim">${fmt(SHOP_MOD_COST)} spores each. You have ${fmt(Meta.spores())}. Each mod can only be on one gun at a time.</p><div class="lxmods">`;
     for (const id of SHOP_MODS) { const M = MODS.find((m) => m.id === id), n = Meta.modCopies(id); h += `<div class="lxm lxbuy" style="--h:${MOD_HUE[id]}">${modArt(id)}<b>${esc(M.name)}</b><span class="dim">${n ? 'Owned' : 'Not owned'}</span><button class="vp-btn" data-buymod="${id}" ${!n && Meta.spores() >= SHOP_MOD_COST ? '' : 'disabled'}>${n ? 'Owned' : `Buy  ${fmt(SHOP_MOD_COST)}`}</button></div>`; }
     h += '</div></div>';
     h += '</div></div></div>';
@@ -268,9 +268,9 @@ export function makeVillageUI(H) {
   // ---- the Firing Range's gun rack (NOTES 324): every gun you own; pick one and it goes into your hands at once
   function renderRangeGuns() {
     const G = Meta.ownedGuns ? Meta.ownedGuns() : [], cur = H.rangeGuns ? H.rangeGuns() : [];
-    let h = head('Gun Rack', 'Pick any gun you own to try it here. It goes in your hand.');
+    let h = head('Gun Rack', 'Pick any gun you own to try it here.');
     h += `<div class="vp-body"><div class="vp-scroll"><div class="lxguns rgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;width:auto;max-height:none;overflow:visible">`;
-    for (const g of G) { const J = Meta.gunLevelInfo(g), on = cur[0] === g, held = cur.includes(g); h += `<div class="it gun lxg ${on ? 'sel' : ''}" data-rg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${on ? '  -  in your hand' : held ? '  -  carried' : ''}</span></div></div>`; }
+    for (const g of G) { const J = Meta.gunLevelInfo(g), on = cur[0] === g, held = cur.includes(g); h += `<div class="it gun lxg ${on ? 'sel' : ''}" data-rg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${on ? '  -  equipped' : held ? '  -  carried' : ''}</span></div></div>`; }
     h += '</div></div></div>';
     return h;
   }
@@ -347,13 +347,13 @@ export function makeVillageUI(H) {
   // point at. seeF: the form pointed at (null: the one in use), seeA: the addition pointed at
   let vslot = '', seeF = null, seeA = '', seeT = 0;
   function renderVariants() {
-    const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), SL = VARIANTS[C.id], LI = Meta.clsLevelInfo(C.id), capOf = (sl) => sl.label || (sl.key === 'f' ? 'Q' : sl.key.toUpperCase());
+    const C = CLASSES.find((q) => q.id === tcls) || CLASSES[0], cp = Meta.cp(C.id), SL = VARIANTS[C.id], LI = Meta.clsLevelInfo(C.id), capOf = (sl) => sl.label || (sl.key === 'f' || sl.key === 'q' ? 'Hold Q' : sl.key);
     if (!SL.some((sl) => sl.key === vslot)) vslot = SL[0].key;
-    const baseSym = (sl) => (sl.spell && SPELL[sl.spell] ? SPELL[sl.spell].sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>');
+    const baseSym = (sl) => (sl.sym ? sl.sym : SPELL[sl.spell || ((CLASS_SPELLS[C.id] || [])[+sl.key - 1] || [])[0]] ? SPELL[sl.spell || CLASS_SPELLS[C.id][+sl.key - 1][0]].sym : '<path d="M3 12c3-5 6-5 9 0s6 5 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/>');
     // (NOTES 491) laid out again so that all of it is in sight at once: the classes on boards down the left, one ability's sheet in the middle,
     // and on the right its picture and the class itself: its gnome, its level and points, what it can always do, the XP balls
     let h = `<div class="yd"><div class="ydg" style="--cc:${C.hex}"><nav class="yd-cls">${CLASSES.map((K) => { const op = Meta.classOpen(K.id), p = op ? Meta.cp(K.id) : 0; return `<button class="ypen ${K.id === C.id ? 'on' : ''} ${op ? '' : 'shut'}" ${op ? `data-cls="${K.id}"` : 'disabled'}>${clsArt(K.id, 64, !op)}<b>${esc(K.name)}</b><small>${op ? `Level ${Meta.clsLevel(K.id)}` : `Clear level ${Meta.classAt(K.id) || '?'}`}</small>${p >= 5 ? `<em title="${fmt(p)} points to spend">${fmt(p)}</em>` : ''}</button>`; }).join('')}</nav>`;
-    const side = `<aside class="yd-side"><div class="yp gkwood"><div class="yp-slot" data-stay></div><div class="yp-cap"><b class="gkf"></b><span></span></div></div><div class="gkwood yd-me"><header><div><h2 class="gkf">${esc(C.name)}</h2><small>Level ${LI.level}</small></div><div class="ydp"><b class="gkf">${fmt(cp)}</b><span>points<br>to spend</span></div></header><div class="ybar"><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div><small>${LI.span ? `${fmt(Math.ceil(LI.span - LI.into))} XP to level ${LI.level + 1}` : 'Top class level'}</small></div>${C.passive ? `<div class="ypas"><h4>Always on</h4><p>${esc(C.passive)}</p></div>` : ''}${xpBallRow({ cls: C.id })}<div class="yfig"><img src="ui/gk/p_${C.id}.webp" alt="" draggable="false"></div><footer><span>Each level gives ${CP_PER_LV} points.</span>${Object.keys(Meta.varState(C.id).own).length || Meta.upCount(C.id) ? '<button class="ydreset" data-vreset title="You get all the points back">Unlearn everything</button>' : ''}</footer></div></aside>`;
+    const side = `<aside class="yd-side"><div class="yp gkwood"><div class="yp-slot" data-stay></div><div class="yp-cap"><b class="gkf"></b><span></span></div></div><div class="gkwood yd-me"><header><div><h2 class="gkf">${esc(C.name)}</h2><small>Level ${LI.level}</small></div><div class="ydp"><b class="gkf">${fmt(cp)}</b><span>points<br>to spend</span></div></header><div class="ybar"><div class="tybar"><i style="width:${LI.span ? Math.round(100 * LI.into / LI.span) : 100}%"></i></div><small>${LI.span ? `${fmt(Math.ceil(LI.span - LI.into))} XP to level ${LI.level + 1}` : 'Max level'}</small></div>${C.passive ? `<div class="ypas"><h4>Passive</h4><p>${esc(C.passive)}</p></div>` : ''}${xpBallRow({ cls: C.id })}<div class="yfig"><img src="ui/gk/p_${C.id}.webp" alt="" draggable="false"></div><footer>${LI.span ? `<span>Each level gives ${CP_PER_LV} points.</span>` : ''}${Object.keys(Meta.varState(C.id).own).length || Meta.upCount(C.id) ? '<button class="ydreset" data-vreset title="You get all the points back">Unlearn everything</button>' : ''}</footer></div></aside>`;
     h += '<section class="yd-main"><div class="yd-tabs">';
     for (const sl of SL) { const got = LI.level >= sl.at, p = Meta.varPick(C.id, sl.key), V = p && sl.vars.find((x) => x.id === p), n = sl.alts.filter((x) => Meta.varOwned(C.id, x.id)).length;
       h += `<button class="ytab ${sl.key === vslot ? 'on' : ''} ${got ? '' : 'shut'}" data-vslot="${sl.key}"><u>${capOf(sl)}</u><i class="tok">${varSvg(V ? V.sym : baseSym(sl), '#3a1c08')}</i><b${(V ? V.name : sl.name).split(' ').some((w) => w.length > 9) ? ' class="lng"' : ''}>${esc(V ? V.name : sl.name)}</b><small>${got ? (n ? `${n} added` : V ? esc(sl.name) : 'Standard') : `Class level ${sl.at}`}</small></button>`; }
@@ -361,17 +361,17 @@ export function makeVillageUI(H) {
     const sl = SL.find((q) => q.key === vslot), sp = sl.spell ? SPELL[sl.spell] : null, got = LI.level >= sl.at, pick = Meta.varPick(C.id, sl.key);
     const buy = (id, cost) => `<button class="gkb green" data-vlearn="${id}" ${cp >= cost ? '' : 'disabled'}>${cp >= cost ? `Learn for ${cost} points` : `Needs ${cost} points`}</button>`;
     const card = (sym, name, text, on, act, see) => `<div class="ycard ${on ? 'on' : ''}" data-see="${see}"><i class="tok">${varSvg(sym, on ? '#f8ffe0' : '#3a1c08')}</i><h4>${esc(name)}</h4><p>${esc(text)}</p><footer>${act}</footer></div>`;
-    h += `<div class="gkpaper yd-sheet"><section><h3 class="gkf">Pick its form${got ? '' : `<b>Opens at class level ${sl.at}</b>`}</h3><div class="yrow forms">`;
-    h += card(baseSym(sl), 'Standard', sl.base || (sp ? sp.s1 : ''), !pick, pick ? `<button class="gkb" data-vpick="${sl.key}:">Use this one</button>` : '<span class="yon">In use</span>', 'f:');
-    for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id), on = pick === v.id; h += card(v.sym, v.name, v.text, on, !own ? buy(v.id, VAR_COST) : `${on ? '<span class="yon">In use</span>' : `<button class="gkb" data-vpick="${sl.key}:${v.id}">Use this one</button>`}<button class="yun" data-vunlearn="${v.id}">Unlearn</button>`, 'f:' + v.id); }
+    h += `<div class="gkpaper yd-sheet"><section><h3 class="gkf">Choose a version${got ? '' : `<b>Unlocks at class level ${sl.at}</b>`}</h3><div class="yrow forms">`;
+    h += card(baseSym(sl), 'Standard', sl.base || (sp ? sp.s1 : ''), !pick, pick ? `<button class="gkb" data-vpick="${sl.key}:">Use</button>` : '<span class="yon">In use</span>', 'f:');
+    for (const v of sl.vars) { const own = Meta.varOwned(C.id, v.id), on = pick === v.id; h += card(v.sym, v.name, v.text, on, !own ? buy(v.id, VAR_COST) : `${on ? '<span class="yon">In use</span>' : `<button class="gkb" data-vpick="${sl.key}:${v.id}">Use</button>`}<button class="yun" data-vunlearn="${v.id}">Unlearn</button>`, 'f:' + v.id); }
     h += '</div></section>';
     // (NOTES 480) and what makes it better: ranks in the two or three things that matter to this one ability
     const UL = upsOf(C.id, sl.key);
-    if (UL.length) { h += `<section><h3 class="gkf">Improve it</h3><div class="yrow ups" style="--n:${UL.length}">`;
+    if (UL.length) { h += `<section><h3 class="gkf">Upgrades</h3><div class="yrow ups" style="--n:${UL.length}">`;
       for (const U of UL) { const r = Meta.upRank(C.id, sl.key, U.id), max = upMax(U), Y = upSay(U, r, pick), cost = r < max ? upCost(U, r) : 0, k = `${sl.key}:${U.id}`, can = !Y.off && cp >= cost;
-        h += `<div class="yup ${r >= max ? 'max' : ''} ${Y.off ? 'off' : ''}"><header><h4>${esc(Y.name)}</h4><span class="pips" title="${r} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</span></header><p>${Y.off ? `This form does not use it.` : esc(Y.text)}</p><footer><div class="yuv"><b>${Y.now}</b>${Y.next ? `<em>${Y.next}</em>` : ''}</div>${r ? `<button class="yub" data-upl="${k}" title="Take a rank back and get its points back">&minus;</button>` : ''}${r < max ? `<button class="gkb green" data-upr="${k}" ${can ? '' : 'disabled'}>${cost} points</button>` : '<span class="yon">Full</span>'}</footer></div>`; }
+        h += `<div class="yup ${r >= max ? 'max' : ''} ${Y.off ? 'off' : ''}"><header><h4>${esc(Y.name)}</h4><span class="pips" title="${r} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</span></header><p>${Y.off ? `This version doesn’t use it.` : esc(Y.text)}</p><footer><div class="yuv"><b>${Y.now}</b>${Y.next ? `<em>${Y.next}</em>` : ''}</div>${r ? `<button class="yub" data-upl="${k}" title="Undo one upgrade and get its points back">&minus;</button>` : ''}${r < max ? `<button class="gkb green" data-upr="${k}" ${can ? '' : 'disabled'}>${cost} points</button>` : '<span class="yon">Max</span>'}</footer></div>`; }
       h += '</div></section>'; }
-    if (sl.alts.length) { h += '<section><h3 class="gkf">Add to it, whatever its form</h3><div class="yrow adds">'; for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.sym, v.name, v.text, own, own ? `<span class="yon">Always on</span><button class="yun" data-vunlearn="${v.id}">Unlearn</button>` : `<button class="gkb green" data-vlearn="${v.id}" ${cp >= ALT_COST ? '' : 'disabled'}>${ALT_COST} points</button>`, 'a:' + v.id); } h += '</div></section>'; }
+    if (sl.alts.length) { h += '<section><h3 class="gkf">Add-ons<small>These work with every version</small></h3><div class="yrow adds">'; for (const v of sl.alts) { const own = Meta.varOwned(C.id, v.id); h += card(v.sym, v.name, v.text, own, own ? `<span class="yon">Active</span><button class="yun" data-vunlearn="${v.id}">Unlearn</button>` : `<button class="gkb green" data-vlearn="${v.id}" ${cp >= ALT_COST ? '' : 'disabled'}>${ALT_COST} points</button>`, 'a:' + v.id); } h += '</div></section>'; }
     return h + '</div></section>' + side + '</div></div>';
   }
   // what the picture shows, and the words under it
@@ -380,7 +380,7 @@ export function makeVillageUI(H) {
     if (H.ability.el.parentNode !== slot) slot.appendChild(H.ability.el);
     const pick = Meta.varPick(tcls, vslot), F = seeF === null ? pick : seeF, V = sl.vars.find((v) => v.id === F), own = sl.alts.filter((v) => Meta.varOwned(tcls, v.id)).map((v) => v.id), A = seeA && sl.alts.find((v) => v.id === seeA), adds = A && !own.includes(A.id) ? own.concat(A.id) : own;
     H.ability.set(tcls, vslot, V ? V.id : '', adds);
-    const names = adds.map((a) => sl.alts.find((v) => v.id === a).name); el.querySelector('.yp-cap b').textContent = V ? V.name : sl.name; el.querySelector('.yp-cap span').textContent = names.length ? `with ${names.join(' and ')}` : V ? sl.name : 'Standard form';
+    const names = adds.map((a) => sl.alts.find((v) => v.id === a).name); el.querySelector('.yp-cap b').textContent = V ? V.name : sl.name; el.querySelector('.yp-cap span').textContent = names.length ? `with ${names.join(' and ')}` : V ? sl.name : 'Standard version';
     el.querySelectorAll('.ycard').forEach((c) => c.classList.toggle('see', c.dataset.see === (A ? 'a:' + A.id : 'f:' + (V ? V.id : ''))));
   }
   function renderLessons() {

@@ -68,7 +68,7 @@ const CSS = `
 #lvdone .lb .bar i { display: block; height: 100%; border-radius: 2px; background: #9f764e; }
 #lvdone .lb .bar i.me { background: #ffd76a; }
 `;
-const SLOT_NAME = { hat: 'Hat', hatcol: 'Hat colour', hatpat: 'Hat pattern', hattip: 'Hat tip', hair: 'Hair', haircol: 'Hair colour', face: 'Face', nose: 'Nose', blush: 'Face paint', beard: 'Beard', stache: 'Moustache', tone: 'Skin', outfit: 'Outfit', gloves: 'Gloves', neck: 'Neck', shoulder: 'Shoulder', waist: 'Belt', legs: 'Trousers', boots: 'Boots', back: 'Back' };
+const SLOT_NAME = { hat: 'Hat', hatcol: 'Hat color', hatpat: 'Hat pattern', hattip: 'Hat tip', hair: 'Hair', haircol: 'Hair color', face: 'Face gear', nose: 'Nose', blush: 'Face paint', beard: 'Beard', stache: 'Moustache', tone: 'Skin', outfit: 'Outfit', gloves: 'Gloves', neck: 'Neck', shoulder: 'Shoulder', waist: 'Belt', legs: 'Pants', boots: 'Boots', back: 'Back' };
 let el = null, shown = '', getGame = null, onOpen = null, lbT = 0;
 const list = (L) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1000) + 'k' : Math.round(n).toLocaleString());
@@ -86,13 +86,13 @@ function build(game) {
   let h = `<div class="uk-cab">${ukCorners()}<div class="top"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Level ${LV.n} clear</h1><small>${LV.name}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><div class="kills"><b>${(P.kills || 0).toLocaleString()}</b>kills  -  ${(P.headshots || 0).toLocaleString()} headshots</div></div>`;
   h += `<div class="row"><div class="ph"><img src="ui/levels/${LV.key}.webp" alt=""></div><div class="bed uk-felt">`;
   { const LG = D.legendGot;   /* (NOTES 303) a hard mode won: the legendary, first */
-    if (LG && LG.gun) { let img = ''; try { img = game.gunThumb ? game.gunThumb('Legendary ' + LG.gun) : ''; } catch (e) { /* none */ } h += `<div class="legw">${img ? `<img src="${img}" alt="">` : ''}<div><h3>Legendary gun</h3><b>Legendary ${escH(LG.gun)}</b><small>A new gun, added next to your ${escH(LG.gun)}. Pick it in your loadout.</small></div></div>`; }
-    else if (LG && LG.spores) h += `<div class="legw"><div><h3>Hard mode won</h3><b>+${LG.spores.toLocaleString()} spores</b><small>You have every legendary this boss holds.</small></div></div>`; }
-  if (op.length) h += `<h3>Opened in Thimblewick</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
-  else h += `<h3>${nx ? 'Unlocked' : 'The valley'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? ', with a boss at the end.' : '.'}` : ''}</small></div>`;
+    if (LG && LG.gun) { let img = ''; try { img = game.gunThumb ? game.gunThumb('Legendary ' + LG.gun) : ''; } catch (e) { /* none */ } h += `<div class="legw">${img ? `<img src="${img}" alt="">` : ''}<div><h3>Legendary gun</h3><b>Legendary ${escH(LG.gun)}</b><small>This is a new gun. You still have your ${escH(LG.gun)}. Pick it in your loadout.</small></div></div>`; }
+    else if (LG && LG.spores) h += `<div class="legw"><div><h3>Hard mode won</h3><b>+${LG.spores.toLocaleString()} spores</b><small>You already have every legendary gun from this boss.</small></div></div>`; }
+  if (op.length) h += `<h3>New in town</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
+  else h += `<h3>${nx ? 'Unlocked' : 'The valley'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? '. It has a boss at the end.' : '.'}` : ''}</small></div>`;
   h += `<h3>Spores</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div>`;
   { const Y = Meta.payoffs();   /* (NOTES 277) what the spores buy */
-    if (Y.can.length) h += `<div class="pay"><b>Enough for</b>${Y.can.map((x) => `<span>${escH(x.t)}<i>${x.c.toLocaleString()}</i></span>`).join('')}</div>`;
+    if (Y.can.length) h += `<div class="pay"><b>You can afford</b>${Y.can.map((x) => `<span>${escH(x.t)}<i>${x.c.toLocaleString()}</i></span>`).join('')}</div>`;
     else if (Y.next) h += `<div class="pay"><b>Next</b><span>${escH(Y.next.t)}<i>${(Y.next.c - Y.have).toLocaleString()} more</i></span></div>`; }
   h += '</div></div>';
   // what was found, a card each, all in one run of them (NOTES 477: they were in groups, one under the other, and most of it was out of sight). The best first
@@ -102,11 +102,11 @@ function build(game) {
   if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`); }
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
   for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }
-  if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mutation Bench'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');
-  if ((P.gunsRun || []).length) N.push('Pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Your new clothes are in the Wardrobe.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle at the Mutation Bench.`);
+  if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mods tab'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');
+  if ((P.gunsRun || []).length) N.push('You can pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Your new clothes are in the Wardrobe.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle in the Mods tab.`);
   /* (NOTES 477) the leaderboard before what was found: with a lot found it used to be pushed off the bottom. What was found scrolls in its own frame */
   h += `<div class="bed uk-felt lbd"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
-  h += `<div class="bed uk-felt fnd"><h3>Found${C.length ? `<i>${C.length}</i>` : ''}</h3>${C.length ? `<div class="got">${C.join('')}</div>` : ''}${N.length ? `<div class="none">${N.join(' ')}</div>` : ''}${C.length || N.length ? '' : '<div class="none">Nothing this time. Elites and bosses drop the most.</div>'}</div>`;
+  h += `<div class="bed uk-felt fnd"><h3>Found${C.length ? `<i>${C.length}</i>` : ''}</h3>${C.length ? `<div class="got">${C.join('')}</div>` : ''}${N.length ? `<div class="none">${N.join(' ')}</div>` : ''}${C.length || N.length ? '' : '<div class="none">Nothing dropped this time. Elites and bosses have the best chance.</div>'}</div>`;
   h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village <span class="kcap">Enter</span></button></div></div>';
   return h;
 }

@@ -154,12 +154,19 @@ export class Player {
   play(name, vol = 1, pitch = 1, jitter = 0) { this.game.audio.play(name, vol, pitch, jitter); }
 
   // ------------------------------------------------------------------ stats & inventory
-  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } if (W.one) return 1; return Math.max(1, Math.ceil(W.mag * (1 + this.stat('MagSize')) * (1 + 0.1 * this.evoTier(S)))); }
+  // (NOTES 544) a stat as it is for a gun that may not be in your hands. this.stats has the mods of the gun in hand in it: a second gun's magazine was filled by those
+  gunBrings(S, name) { if (!S || S.def < 0) return 0; const W = DATA.weapons[S.def], P = (S.packs || []).flat(); let v = 0; const put = (L) => { for (const m of L) if (m[0] === name) v += m[1]; };
+    for (const id of Meta.modsOn(W.name)) put(modStats(id, Meta.modLevel(id))); for (const H of Meta.hybridsOf(W.name)) for (const id of [H.a, H.b]) put(modStats(id, H.lv));
+    for (const u of (S.mods || []).concat(S.tunes || [], S.cores || [], P, P.map((q) => pressIndex(famOf(q).key)))) put(DATA.upgrades[u].mods); if (this.game.descent) put(temperOf(W.name).mods); return v; }
+  gunStat(S, name) { const v = this.stat(name), A = this.slot; if (S === A || !S || S.def < 0) return v; const aff = (q) => { const g = q && q.def >= 0 ? sigOf(DATA.weapons[q.def]) : null; return (g && g.aff && g.aff[name]) || 1; }, b = (v > 0 ? v / aff(A) : v) - this.gunBrings(A, name) + this.gunBrings(S, name); return b > 0 ? b * aff(S) : b; }
+  // (NOTES 544) how much farther a gun that sprays reaches: Projectile Speed did nothing for one
+  sprayReach() { return 1 + Math.max(0, this.stat('ProjSpeed')); }
+  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } if (W.one) return 1; return Math.max(1, Math.ceil(W.mag * (1 + this.gunStat(S, 'MagSize')) * (1 + 0.1 * this.evoTier(S)))); }
   // how far a gun's evolutions raise its numbers. Outside the Descent each evolve raises them all. In the Descent an
   // evolve is a part slot (the first also an element to choose), and each after the first is +10% damage, nothing more.
   evoTier(S) { return S && !this.game.descent ? S.tier || 0 : 0; }
   evoMult(S) { const t = (S && S.tier) || 0; return this.game.descent ? 1 + 0.1 * Math.max(0, t - 1) : 1 + 0.2 * t; }
-  reserveSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; return Math.max(0, Math.ceil(W.reserve * 1.875 * (1 + this.stat('ReserveAmmo')) * (1 + 0.1 * this.evoTier(S)))); }
+  reserveSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; return Math.max(0, Math.ceil(W.reserve * 1.875 * (1 + this.gunStat(S, 'ReserveAmmo')) * (1 + 0.1 * this.evoTier(S)))); }
   weaponDps(raw) {
     const S = this.slot; if (S.def < 0) return 50;
     const W = DATA.weapons[S.def];
@@ -488,9 +495,8 @@ export class Player {
     if (In.slide) this.onSlidePressed();
     if (In.slideUp) this.onSlideReleased();
     if (In.dash && !menu) this.doDash();
-    // (NOTES 306) the five older classes: their ability is on hold Q (the Gunner and the Mage have none: theirs is the blast), and their Q blast moves to Z
+    // (NOTES 306, 544) hold Q: the class's ability, or its blast where it has none. The older classes had a blast on Z as well: gone
     const fxRec = this.fxRecOn();   // (NOTES 336) what the abilities below draw goes to co-op partners too
-    if (In.grapple && !menu) { if (this.cls.ability && !FEAT.melee) this.castMelee(); else this.useAbility(); }
     if (In.reload && !menu && !this.wield && !this.held) { if (this.reloading && this.stat('ActiveReload') > 0) this.activeReload(); else this.startReload(); }
     if (In.interact) this.interact();
     if (In.melee && !menu) { if (FEAT.melee) this.meleeBuffer = 0.3; else if (this.cls.ability) this.useAbility(); else this.castMelee(); }   // hold Q: the class's melee spell (NOTES 131), or its ability (NOTES 306)
@@ -682,7 +688,7 @@ export class Player {
     // puts you where flat ground would have, set down on the surface. Not while sliding, dashing or against a wall.
     // (NOTES 450) real ground (terrain.js) is walked like this up to 48 degrees, props only while they are gentle
     const Tr = G.terr;
-    if (grounded && wasG && this.timeSinceJump > 0.2 && r.groundNormal.y < 0.99999 && r.groundNormal.y > (Tr ? 0.66 : 0.9) && !this.sliding && this.dashT <= 0 && !r.stepped) {
+    if (grounded && wasG && this.timeSinceJump > 0.2 && r.groundNormal.y < 0.99999 && r.groundNormal.y > (Tr && !this.sliding ? 0.66 : 0.9) && this.dashT <= 0 && !r.stepped) {   /* (NOTES 544) a slide too, on a gentle slope: over the town's bridge the edges between its stones took its speed away and could throw it back */
       const still = Math.hypot(gvx, gvz) < 4, wx = r.walls.length && !still ? this.pos.x : gx0 + gvx * dt, wz = r.walls.length && !still ? this.pos.z : gz0 + gvz * dt, h = r.walls.length && !(Tr && still) ? null : G.phys.raycastDown(V3(wx, this.pos.y - HALF + 60, wz), 130, true);
       if (h && (h.normal.y > 0.9 || (Tr && h.normal.y > 0.66 && Math.abs(h.point.y - Tr.H(wx, wz)) < 4))) { this.pos.x = wx; this.pos.z = wz; this.pos.y = h.point.y + HALF + 0.5; this.vel.x = gvx; this.vel.z = gvz; }
     }
@@ -698,7 +704,7 @@ export class Player {
     if (this.grounded && G.descent && (this.gridT = (this.gridT || 0) - dt) <= 0) { this.gridT = 0.4; const [cx, cy] = G.cellOf(this.pos.x, this.pos.z); if (G.navFree(cx, cy)) (this.safeAt || (this.safeAt = new THREE.Vector3())).copy(this.pos); }
     if (G.descent && G.descent.level && this.safeAt && !G.carry) { const A = G.descent.A(); this.outT = A && A.c && (Math.abs(this.pos.x - A.c[0]) > A.hx + 160 || Math.abs(this.pos.z - A.c[1]) > A.hy + 160) ? (this.outT || 0) + dt : 0; if (this.outT > 1.5) { const q = this.safeAt; this.outT = 0; this.pos.copy(Math.abs(q.x - A.c[0]) < A.hx + 100 && Math.abs(q.z - A.c[1]) < A.hy + 100 ? q : G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); } }   // (NOTES 463) got out past the edge of a level: back to where you last stood in it
     // (NOTES 468) nor may anybody stand where the horde cannot get to him, well away from anywhere it can (the far bank of a lake): it would stop coming, and the level with it
-    if (this.grounded && !G.carry && G.phase === 'Round' && G.descent && G.descent.level && !G.descent.isRaid() && !G.descent.cleared && (this.offC = (this.offC || 0) - dt) <= 0) { this.offC = 0.5; const Ru = G.descent.rule; let ok = !!(Ru && Ru.deep && Ru.deep(this.pos.x, this.pos.z)); if (!ok) { const at = this.safeAt || G.playerSpawn; ok = Math.hypot(this.pos.x - at.x, this.pos.z - at.z) < 600; for (let r = 0; r <= 600 && !ok; r += 100) for (let k = 0, n = Math.max(1, Math.round(r / 45)); k < n; k++) { const a = k / n * Math.PI * 2; if (G.descent.openAt(this.pos.x + Math.cos(a) * r, this.pos.z + Math.sin(a) * r)) { ok = true; break; } } } this.offT = ok ? 0 : (this.offT || 0) + 0.5; if (this.offT > 3) { this.offT = 0; this.pos.copy(this.safeAt || G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); G.hud.toast('There is nothing that way.', '#ffd24d'); G.audio.play('S_Dash', 0.5, 0.8); } }
+    if (this.grounded && !G.carry && G.phase === 'Round' && G.descent && G.descent.level && !G.descent.isRaid() && !G.descent.cleared && (this.offC = (this.offC || 0) - dt) <= 0) { this.offC = 0.5; const Ru = G.descent.rule; let ok = !!(Ru && Ru.deep && Ru.deep(this.pos.x, this.pos.z)); if (!ok) { const at = this.safeAt || G.playerSpawn; ok = Math.hypot(this.pos.x - at.x, this.pos.z - at.z) < 600; for (let r = 0; r <= 600 && !ok; r += 100) for (let k = 0, n = Math.max(1, Math.round(r / 45)); k < n; k++) { const a = k / n * Math.PI * 2; if (G.descent.openAt(this.pos.x + Math.cos(a) * r, this.pos.z + Math.sin(a) * r)) { ok = true; break; } } } this.offT = ok ? 0 : (this.offT || 0) + 0.5; if (this.offT > 3) { this.offT = 0; this.pos.copy(this.safeAt || G.playerSpawn).add(V3(0, 30, 0)); this.vel.set(0, 0, 0); G.hud.toast('You can’t go that way.', '#ffd24d'); G.audio.play('S_Dash', 0.5, 0.8); } }
     if (this.pos.y < -3000) { const D = G.descent, A = D && D.level && D.A && D.A(), q = this.safeAt; if (A && A.c && q && Math.abs(q.x - A.c[0]) < A.hx + 400 && Math.abs(q.z - A.c[1]) < A.hy + 400) this.pos.copy(q).add(V3(0, 40, 0)); else this.pos.copy(G.playerSpawn).add(V3(0, 120, 0)); this.vel.set(0, 0, 0); }
   }
 
@@ -746,7 +752,9 @@ export class Player {
       this.slideSpeed = interpTo(this.slideSpeed, WalkSpeed, dt, 1.6);
       this.maxWalk = this.slideSpeed;
       const sz = Math.hypot(this.vel.x, this.vel.z);
-      if (sz < this.slideSpeed && sz > 10) { const f = safeN2(this.vel).multiplyScalar(this.slideSpeed); this.vel.x = f.x; this.vel.z = f.z; }
+      if (sz > 10) {   // (NOTES 544) the speed is kept up only the way the slide goes. A bump could leave a little speed backward, and that was made into a full slide backward
+        const f = safeN2(this.vel), D = this.slideDir || (this.slideDir = f.clone()); const k = f.dot(D); if (k < 0.1) { this.vel.x = this.vel.z = 0; this.slideT = 0; }
+        else { if (k < 0.97) this.slideSpeed *= k; /* a wall takes the part of it that ran into the wall */ D.copy(f); if (sz < this.slideSpeed) { this.vel.x = f.x * this.slideSpeed; this.vel.z = f.z * this.slideSpeed; } } }
       // downhill boost
       if (this.grounded && this.groundNormal.y < 0.98) {
         const down = V3(this.groundNormal.x, 0, this.groundNormal.z);
@@ -923,7 +931,7 @@ export class Player {
     this.sliding = true; this.slideT = 0.9;
     this.slideSpeed = Math.min(Math.max(Math.hypot(this.vel.x, this.vel.z), 1050) * (1 + this.stat('SlideBoost')) + 150, 2300);
     this.maxWalk = this.slideSpeed;
-    const d = safeN2(this.vel).multiplyScalar(this.slideSpeed);
+    const d = safeN2(this.vel); this.slideDir = d.clone(); d.multiplyScalar(this.slideSpeed);
     this.vel.x = d.x; this.vel.z = d.z;
     this.slideDmgWindow = 1;
     this.game.fx.dust(V3(this.pos.x, this.pos.y - 85, this.pos.z), lin(0.55, 0.45, 0.35), 40);
@@ -958,8 +966,8 @@ export class Player {
     const G = this.game;
     const eye = G.camera.position.clone();
     const dir = new THREE.Vector3(); G.camera.getWorldDirection(dir);
-    const hit = G.phys.raycast(eye, dir, GrappleRange * (this.cls.id === 'sniper' ? this.up('1', 'reach') : 1) * (this.vari('1') === 'line' ? 1.6 : 1));   // (NOTES 344) the hook's ways are on 1 now
-    if (!hit) { this.toast('Nothing to hook', '#b3b3b3'); this.play('S_Dry', 0.5); return; }
+    const hit = G.phys.raycast(eye, dir, GrappleRange * (this.cls.id === 'sniper' ? this.up('1', 'reach') : 1) * (this.vari('1') === 'line' ? 0.6 : 1));   // (NOTES 344) the hook's ways are on 1 now
+    if (!hit) { this.toast('Nothing in range to hook', '#b3b3b3'); this.play('S_Dry', 0.5); return; }
     if (hit.point.distanceTo(this.pos) < 300) return;
     this.grappling = true; this.grappleT = 0;
     this.grapplePoint.copy(hit.point).addScaledVector(hit.normal, 30);
@@ -975,7 +983,7 @@ export class Player {
   endGrapple(jump) {
     if (!this.grappling) return;
     this.grappling = false;
-    this.grappleCd = this.grappleCooldown() * (this.hookFast ? 0.6 : 1); if (this.vari('1') === 'roll') this.rollT = 3;
+    this.grappleCd = this.grappleCooldown() * (this.hookFast ? 0.6 : 1); if (this.vari('1') === 'roll') { this.rollT = 3; this.grappleCd += 2; }
     this.gravityScale = BaseGravity;
     if (jump) { const k = this.alt('hookSling') ? 1.3 : 1; this.launch(V3(this.vel.x * 0.9 * k, (Math.max(this.vel.y, 0) + 700) * k, this.vel.z * 0.9 * k), true, true); this.airJumps = this.maxAirJumps(); }   // Slingshot (NOTES 302)
     else { this.vel.multiplyScalar(0.8); this.vel.y += 250; }
@@ -1018,11 +1026,11 @@ export class Player {
     const G = this.game;
     if (helped) { this.reviveP = Math.min(1, (this.reviveP || 0) + dt / 3); if (this.reviveP >= 1) { this.pickedUp(by); return; } }
     else { this.reviveP = Math.max(0, (this.reviveP || 0) - dt * 0.5); this.bleed -= dt; }
-    if (this.bleed <= 0) { this.downed = false; G.fx.gibs(this.pos, hexRGB(0xB0603A), 1, 16); this.play('S_Gib', 0.8); this.toast('You bled out. You are watching your team now.', '#ff9a4d'); }
+    if (this.bleed <= 0) { this.downed = false; G.fx.gibs(this.pos, hexRGB(0xB0603A), 1, 16); this.play('S_Gib', 0.8); this.toast('You died. You’re spectating your team.', '#ff9a4d'); }
   }
   pickedUp(by) {
     const G = this.game; this.dead = false; this.downed = false; this.health = Math.round(this.maxHealth * 0.4); this.invuln = 3; this.safeT = 3; this.vel.set(0, 0, 0); G.vm.hidden = false; G.coopDown = false;
-    G.banner(by ? `${String(by).toUpperCase()} GOT YOU UP` : 'BACK ON YOUR FEET', [0.5, 0.9, 1], 2.5); this.play('S_Revive', 0.9);
+    G.banner(by ? `${String(by).toUpperCase()} REVIVED YOU` : 'BACK ON YOUR FEET', [0.5, 0.9, 1], 2.5); this.play('S_Revive', 0.9);
     G.fx.rune(V3(this.pos.x, this.pos.y - 85, this.pos.z), 220, [0.5, 0.9, 1], 1.2); G.fx.heal(this.pos);
   }
   revive() {
@@ -1960,9 +1968,9 @@ export class Player {
         case 'Hitscan': this.fireHitscan(eye, dir, W.range, dmgP, pierce, procCoef, W, W.cls === 'Sniper' ? 7 : 3, tracer, muzzle); break;
         case 'Beam': this.fireHitscan(eye, dir, W.range, dmgP, pierce, procCoef, W, 10, hexRGB(W.color), muzzle); break;
         case 'Flame':
-          this.fireHitscan(eye, dir, W.range, dmgP, pierce, procCoef, W, 0, lin(1, 0.5, 0.1), muzzle);
+          this.fireHitscan(eye, dir, W.range * this.sprayReach(), dmgP, pierce, procCoef, W, 0, lin(1, 0.5, 0.1), muzzle);
           if (p === 0) for (let k = 0; k < 2; k++) {
-            G.fx.add({ pos: muzzle.clone().addScaledVector(dir, 20), vel: dir.clone().multiplyScalar(frandRange(900, 1300)).add(this.vel), drag: 1.5, gravity: -150, life: 0.32 + k * 0.08,
+            G.fx.add({ pos: muzzle.clone().addScaledVector(dir, 20), vel: dir.clone().multiplyScalar(frandRange(900, 1300) * this.sprayReach()).add(this.vel), drag: 1.5, gravity: -150, life: 0.32 + k * 0.08,
               size0: 18 + 10 * k, size1: 90 + 30 * k, rot: Math.random() * 360, rotVel: frandRange(-200, 200), c0: [1, 0.92, 0.55, 1], c1: [1, 0.35, 0.08, 1], fadeOut: 0.5, tex: Math.random() < 0.5 ? 'FX_Flame' : 'FX_Puff', glow: 0.9 });
           }
           break;
@@ -2627,7 +2635,7 @@ this.blastJump(to, s);
           if (this.spend(Math.floor(I.cost / 2))) { for (const S of this.weapons) if (S.def === I.weapon) { S.ammo = this.magSize(S); S.reserve = this.reserveSize(S); } this.toast('Ammo refilled', '#cce6ff'); }
         } else if (this.spend(I.cost)) { this.giveWeapon(I.weapon); const W = DATA.weapons[I.weapon]; this.toast(`Bought ${W.name}`, RARITY_HEX[W.rarity]); }
         break;
-      case 'AmmoCrate': { const G = this.game; if (G.time < (this.ammoReady || 0)) { this.toast(`The ammo box is empty for another ${Math.ceil(this.ammoReady - G.time)}s`, '#cce6ff'); break; } if (this.spend(I.cost)) { this.refillAll(); this.ammoReady = G.time + 90; this.toast('All ammo refilled. The box refills in 1:30.', '#cce6ff'); } break; }
+      case 'AmmoCrate': { const G = this.game; if (G.time < (this.ammoReady || 0)) { this.toast(`The ammo box refills in ${Math.ceil(this.ammoReady - G.time)} s`, '#cce6ff'); break; } if (this.spend(I.cost)) { this.refillAll(); this.ammoReady = G.time + 90; this.toast('Ammo refilled. You can use the box again in 90 seconds.', '#cce6ff'); } break; }
       case 'ExitBell': G.ringBell(); break;
       // the casino has no menus: every station is played or bought from in the world
       case 'ArmsRoulette': I.wheelUse(this); break;
@@ -2924,13 +2932,14 @@ this.blastJump(to, s);
     if (id === 'sniper') {
       // (NOTES 343) Fall Back: a leap away from where you look, and a cloud of smoke where you stood that slows whatever walks in
       const f = safeN2(dir); if (f.lengthSq() < 0.1) return; if (this.grappling) this.endGrapple(false); if (this.sliding) this.endSlide(); if (this.wallRunning) this.endWallRun();
-      const far = this.cv === 'fbFar' ? 1.5 : 1; this.launch(V3(-f.x * 1150 * far, Math.max(this.vel.y, 560 * (far > 1 ? 1.15 : 1)), -f.z * 1150 * far), true, true); this.timeSinceJump = 0;   // (NOTES 344) Long Leap. launch() lifts you off the ground (setting vel and grounded did not: the ground took it back)
+      const far = this.cv === 'fbFar' ? 1.5 * (1 + (this.up('f', 'smoke') - 1) * 0.4) : 1; this.launch(V3(-f.x * 1150 * far, Math.max(this.vel.y, 560 * (far > 1 ? 1.15 : 1)), -f.z * 1150 * far), true, true); this.timeSinceJump = 0;   // (NOTES 344) Long Leap. launch() lifts you off the ground (setting vel and grounded did not: the ground took it back)
       this.rollT = Math.max(this.rollT || 0, 0.8);
-      let at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y > 220) at = this.pos.clone().add(V3(0, -140, 0)); this.fallCloud = { at, t: 4 * this.up('f', 'smoke'), z: 0 };   // (NOTES 344) on a ledge the floor below is not where you stood
-      const inCloud = (E) => Math.hypot(E.pos.x - at.x, E.pos.z - at.z) < 330 && Math.abs(E.pos.y - at.y) < 260;
-      for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 60 + Math.random() * 160; G.fx.add({ pos: at.clone().add(V3(Math.cos(a) * r, 20 + Math.random() * 50, Math.sin(a) * r)), vel: V3(Math.cos(a) * 60, 30 + Math.random() * 30, Math.sin(a) * 60), drag: 1.2, life: 3.6, size0: 120, size1: 230, c0: [0.62, 0.66, 0.62, 0.8], c1: [0.5, 0.54, 0.5, 0.5], tex: 'FX_Smoke' }); }
-      G.fx.ring(at, 300, [0.75, 0.8, 0.75], 0.5); G.fx.dust(at, [0.6, 0.58, 0.5], 200);
-      if (this.cv === 'fbFlash') { G.fx.flash(at.clone().add(V3(0, 60, 0)), [1, 0.95, 0.8], 380, 0.18, true); for (const E of G.enemies) if (!E.dead && inCloud(E)) this.stun(E, 1.5); this.play('S_Explosion', 0.5, 1.6); }   // (NOTES 344) Flash Powder
+      let at = G.fx.floorAt ? G.fx.floorAt(this.pos.clone()) : this.pos.clone(); if (this.pos.y - at.y > 220) at = this.pos.clone().add(V3(0, -140, 0));   // (NOTES 344) on a ledge the floor below is not where you stood
+      // (NOTES 544) smoke, or a farther leap without it (Long Leap), or a flash in its place (Flash Powder). Both had been the smoke with something added
+      if (!this.cv) { this.fallCloud = { at, t: 4 * this.up('f', 'smoke'), z: 0 };
+        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 60 + Math.random() * 160; G.fx.add({ pos: at.clone().add(V3(Math.cos(a) * r, 20 + Math.random() * 50, Math.sin(a) * r)), vel: V3(Math.cos(a) * 60, 30 + Math.random() * 30, Math.sin(a) * 60), drag: 1.2, life: 3.6, size0: 120, size1: 230, c0: [0.62, 0.66, 0.62, 0.8], c1: [0.5, 0.54, 0.5, 0.5], tex: 'FX_Smoke' }); } G.fx.ring(at, 300, [0.75, 0.8, 0.75], 0.5); }
+      G.fx.dust(at, [0.6, 0.58, 0.5], 200);
+      if (this.cv === 'fbFlash') { const R = 330 * (1 + (this.up('f', 'slow') - 1) * 0.6), st = 1.5 * this.up('f', 'smoke'); G.fx.flash(at.clone().add(V3(0, 60, 0)), [1, 0.95, 0.8], R * 1.3, 0.22, true); G.fx.ring(at, R, [1, 0.95, 0.75], 0.35); G.fx.sparks(at.clone().add(V3(0, 40, 0)), V3(0, 1, 0), [1, 0.92, 0.6], 26); for (const E of G.enemies) if (!E.dead && Math.hypot(E.pos.x - at.x, E.pos.z - at.z) < R && Math.abs(E.pos.y - at.y) < 260) this.stun(E, st); this.play('S_Explosion', 0.5, 1.6); }   // (NOTES 344)
       if (this.alt('fbLoad')) { this.refillMags(); this.reloading = false; }   // Fresh Mags
       this.abilityCd = this.abilityMax() * (this.alt('fbCd') ? 0.7 : 1); this.play('S_Dash', 0.9, 0.8); this.play('S_Swing', 0.6, 0.7); this.fovKick += 6; if (G.vm.cast) G.vm.cast('drop', '#aab0a8', castThing('pellet')); return;
     }
@@ -3097,7 +3106,7 @@ this.blastJump(to, s);
       const left = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length ? left : KEY_MODS, pick = L[Math.floor(Math.random() * L.length)];
       drop({ kind: 'mod', id: pick.id, name: pick.name });
     }
-    { const t = D && D.level ? xpBallFrom(E, pw, dk) : 0; if (t) { drop({ kind: 'xp', id: t, name: XPB[t].name }); this.game.tip('firstXpb', 'An XP ball! Walk over it to pick it up. Use it on any gun at the Mutation Bench, or on a class at the Training Yard.'); } }   // (NOTES 388)
+    { const t = D && D.level ? xpBallFrom(E, pw, dk) : 0; if (t) { drop({ kind: 'xp', id: t, name: XPB[t].name }); this.game.tip('firstXpb', 'An XP ball! Walk over it to pick it up. Use it on a gun in the Mods tab or on a class in the Training tab.'); } }   // (NOTES 388)
     // the tutorial (NOTES 164): the first time through level 1, a mod drops about halfway through the horde (Fire Rate since
     // NOTES 274, when Weapon Damage went)
     // (NOTES 213) A teammate's game only counts the kills that are theirs and is never told the horde's size, so both of
@@ -3108,11 +3117,11 @@ this.blastJump(to, s);
     { const g = this.game; if (D && D.level && !this.guarDone && (client || g.toSpawn > 0)) {
       if (this.guarAt === undefined) this.guarAt = client ? 4 + Math.floor(Math.random() * 12) : Math.max(5, Math.floor(g.toSpawn * (0.2 + Math.random() * 0.6)));
       if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const q = this.guarPick(); drop(q); modDrop = modDrop || q.kind === 'mod'; } } }
-    if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up, then visit the Mutation Bench in Thimblewick to put it on a gun.');
+    if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up. You can equip it on a gun in the Mods tab.');
     // (NOTES 410) a ring or a necklace, as strong as the level is deep; the first one ever is a sure thing on an early level
     { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
       this.jwRest = (this.jwRest || 0) - 1; const more = (this.jwN || 0) < (D && D.endless ? 1e9 : JEWEL_CAP) && (E.isBoss || this.jwRest <= 0);   // (NOTES 422, 436)
-      if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it and it goes on your finger. Rings and earrings give health, armor, shield and other bonuses.'); }
+      if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it to equip it. Rings and earrings give health, armor, shield and other bonuses.'); }
       else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', Math.random, lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); drop({ kind: 'jewel', it, name: jewelName(it) }); } }
     // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level
     if (D && D.level && (this.gunN || 0) < GUN_CAP && roll(gunChance(E))) {

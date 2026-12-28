@@ -42,10 +42,10 @@ export class Ribs extends Journey {
   wants() { return !!this.cx && this.sat.open && !this.sat.mine && this.whelp.mode === 'walk'; }
   mark() { if (this.wants()) { const q = this.sat.at; return { pos: q.clone().setY(q.y + 230), at: q, text: 'Pick up a satchel of bombs' }; } if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.w(0, GATE[w], 420), at: this.w(0, GATE[w] + 900, 90), text: 'Go through' }; } return this.budMark(); }
   panel() {
-    const W = this.whelp; if (this.cx && this.sat.open && W.mode === 'walk') return { title: 'GOAL', text: !this.sat.mine ? 'Pick up a satchel of bombs' : this.sat.ready() ? 'He is coming for you' : 'Your team is still picking up bombs', prog: '', frac: 0, how: 'Then he takes you up on his back.' };
-    if (W.mode === 'drink' && W.i < 2) return { title: 'GOAL', text: 'He drinks, and then he burns the wall down', prog: '', frac: 0, how: '' };
-    if (this.behind()) return { title: 'GOAL', text: 'Go on through the burnt wall', prog: '', frac: 0, how: '' };
-    const P = this.budPanel(); if (P && P.text === 'Clear the horde' && this.t - this.go1 < 40 && !this.cx) P.how = W.mode === 'egg' ? 'One of her eggs is still warm.' : ['He keeps beside you and burns what is on that side. Blue mould catches fire and burns whatever stands in it.', 'The mould grows back every few beats of her heart. Burn it again.', 'He flies now, and burns them from above.'][Math.min(2, this.k)]; return P;
+    const W = this.whelp; if (this.cx && this.sat.open && W.mode === 'walk') return { title: 'GOAL', text: !this.sat.mine ? 'Pick up a satchel of bombs' : this.sat.ready() ? 'The little dragon is on its way' : 'Your team is still picking up bombs', prog: '', frac: 0, how: 'Then the dragon picks you up.' };
+    if (W.mode === 'drink' && W.i < 2) return { title: 'GOAL', text: 'The dragon is about to burn the wall down', prog: '', frac: 0, how: '' };
+    if (this.behind()) return { title: 'GOAL', text: 'Go through the burnt wall', prog: '', frac: 0, how: '' };
+    const P = this.budPanel(); if (P && P.text === 'Kill all enemies' && this.t - this.go1 < 40 && !this.cx) P.how = W.mode === 'egg' ? 'One of the eggs is still warm.' : ['The little dragon stays next to you and burns enemies on that side. Blue mold catches fire and burns everything standing in it.', 'The mold keeps growing back. Burn it again.', 'He can fly now and burns enemies from above.'][Math.min(2, this.k)]; return P;
   }
 
   // ================================================================ the horde: half of it comes down her ribs
@@ -104,4 +104,4 @@ export class Ribs extends Journey {
   }
 }
 void lerp; void PERIOD;
-addRules({ garden: { rule: Ribs, name: 'The Ribs', line: 'Clear the horde, then shoot the knot.', goal: null, piece: ['Bombs away', 'Pick up a satchel of bombs. Then he takes you up on his back.'] } });
+addRules({ garden: { rule: Ribs, name: 'The Ribs', line: 'Kill all enemies, then shoot the knot.', goal: null, piece: ['Bombs away', 'Pick up a satchel of bombs, then ride the dragon.'] } });

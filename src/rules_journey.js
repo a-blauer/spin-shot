@@ -78,7 +78,7 @@ export class Journey extends LevelRule {
     const K = this.budNow, n = this.budLeft(), n0 = this.host ? this.n0 || 1 : (this.told && this.told[1]) || 1;
     if (K && K.lit) { const q = K.life(); return { title: 'GOAL', text: `Shoot the glowing knot${K.o.where ? ' ' + K.o.where : ''}`, prog: `${Math.max(1, Math.ceil(q * 100))}%`, frac: 1 - q, how: '' }; }
     if (K && n <= 0) { const w = K.o.wait && K.o.wait(); if (w) return { title: 'GOAL', prog: '', frac: 1, how: '', ...w }; }
-    return { title: 'GOAL', text: 'Clear the horde', prog: n > 0 ? `${n} left` : '', frac: clamp(1 - n / n0, 0, 1), how: K ? K.o.then || '' : this.after || '' };
+    return { title: 'GOAL', text: 'Kill all enemies', prog: n > 0 ? `${n} left` : '', frac: clamp(1 - n / n0, 0, 1), how: K ? K.o.then || '' : this.after || '' };
   }
   budMark() { const K = this.budLit; return K ? { pos: K.T.pos, at: K.front(), up: 185 * K.s, text: 'Shoot this', kind: 'shoot', frac: K.life() } : null; }
   // the set piece that ends a level: its horde is counted from the moment it begins, so the number of them only goes down

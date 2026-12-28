@@ -32,14 +32,14 @@ export function sym(g, kind, x, y, r, color = '#ffd23c', a = 1) {
 // the words there are, and the sign each has become. line: a boss's word that tells you what to do about what it has begun: it stands under
 // its bar. '' : not put up (you see it or hear it happen)
 const OF = {
-  crit: ['THE HEART', 'THE THROAT', 'HIS HEART', 'WEAK POINT', 'HOLLOW POINT', 'GOLDEN ROUND', 'GOLD ROUND', 'SIX GOLD ROUNDS', 'CRIT READY', 'DOUBLE CRIT', 'TRUE LINE', 'LONG SHOT', 'CLEAN KILL', 'DASH STRIKE', 'PARRY', 'DEATH FROM ABOVE', 'SIXTH CHAMBER', 'EAGLE EYE', 'PAYBACK', 'STRIKE', 'CRACK', 'HEADS'],
+  crit: ['THE HEART', 'THE THROAT', 'HIS HEART', 'WEAK POINT', 'HOLLOW POINT', 'GOLDEN ROUND', 'GOLD ROUND', 'SIX GOLD ROUNDS', 'GOLD BULLET', '6 GOLD BULLETS', 'CRIT READY', 'DOUBLE CRIT', 'TRUE LINE', 'LONG SHOT', 'CLEAN KILL', 'DASH STRIKE', 'PARRY', 'DEATH FROM ABOVE', 'SIXTH CHAMBER', 'EAGLE EYE', 'PAYBACK', 'STRIKE', 'CRACK', 'HEADS'],
   shield: ['ARMORED', 'THICK HIDE', 'THICK MOSS', 'BRACED', 'ARMOURED  -  MAKE IT MISS A CHARGE', 'IMMUNE', 'WARDED', 'SHE IS DOWN'],
   block: ['BLOCKED', 'REFLECTED', 'ABSORBED', 'DEFLECTED', 'DODGED', 'EVADED', 'LAST STAND', 'BARRED'],
   skull: ['EXECUTED', 'CULLED'], stun: ['STUNNED', 'DAZED', 'MUGGED'], snow: ['FROZEN', 'FROSTBITTEN'], heart: ['SECOND WIND'], bolt: ['OVERCHARGED', 'SWARMED'],
-  flame: ['SCALDED', 'BARREL HOT', 'STRIKE A MATCH', 'FULL STEAM', 'VENT', 'HOT CATCH'], link: ['TIED', 'PINNED', 'HOOKED', 'HOOK'], ammo: ['RELOADED', 'TAPED MAG', 'LAST ROUND', 'BOLT BACK', 'RICOCHET', 'LAND TO FIRE AGAIN', 'TOPPED OFF'],
+  flame: ['SCALDED', 'BARREL HOT', 'STRIKE A MATCH', 'IGNITE', 'FULL STEAM', 'FULL POWER', 'VENT', 'HOT CATCH'], link: ['TIED', 'PINNED', 'HOOKED', 'HOOK'], ammo: ['RELOADED', 'TAPED MAG', 'LAST ROUND', 'BOLT BACK', 'RICOCHET', 'LAND TO FIRE AGAIN', 'TOPPED OFF'],
   star: ['JACKPOT', 'MULTIBALL', 'GRAND FINALE', 'FINALE', 'ABRACADABRA', '52 PICKUP', 'DING!', 'GOT ONE', 'SNOWBALL', 'WANTED', 'WEAK', 'WEAKENED', 'GOLD', 'SLAM'],
   line: ['SHOOT THE PODS', 'FIND THE GAP', 'GET TO THE LIGHT', 'SHOOT THE KNOTS', 'THE WATER PULLS', 'IT IS WATCHING'],
-  '': ['DODGE', 'ROARS', 'EGGS', 'MENDING', 'STUCK FAST', 'CHOKED', 'CUT LOOSE', 'HE IS GRAFTED TO THE FLOOR', 'BRAMBLES', 'RIFTS', 'MARKED', 'OUT OF THE GROUND', 'STARVED', 'FED', 'THE GATE SPLITS', 'THE GATE IS GONE', 'A PLATE CRACKS OFF', 'THE LAST PLATE IS GONE', 'COOLING  -  HIT IT NOW', 'IN STEP', 'BITTEN'],
+  '': ['DODGE', 'ROARS', 'EGGS', 'MENDING', 'STUCK FAST', 'CHOKED', 'CUT LOOSE', 'HE IS GRAFTED TO THE FLOOR', 'BRAMBLES', 'RIFTS', 'MARKED', 'OUT OF THE GROUND', 'STARVED', 'FED', 'THE GATE SPLITS', 'THE GATE IS GONE', 'A PLATE CRACKS OFF', 'THE LAST PLATE IS GONE', 'COOLING  -  HIT IT NOW', 'IN STEP', 'PERFECT BURST', 'BITTEN'],
 };
 const KNOWN = new Map(); for (const [k, L] of Object.entries(OF)) for (const w of L) KNOWN.set(w, k);
 // { kind, num } for a word (num: the figure it carries, if any), or null when nothing is to be put up

@@ -47,9 +47,9 @@ export class Copperdeep extends Journey {
     for (const u of [-330, 20, 340]) { const a = (PUMA - 90) / 57.2958, [x, y] = [B.x + Math.cos(PUMA / 57.2958) * 3640, B.y + Math.sin(PUMA / 57.2958) * 3640]; this.folkQ.push([this.abs(x + Math.cos(a) * u + Math.sin(a) * 378, y + Math.sin(a) * u - Math.cos(a) * 378, 1440), Math.PI - a, u > 0 ? 9 : u < -100 ? 10 : 11, -2]); }
     for (const [p, yaw, i, bay] of this.folkQ) this.soon(() => { const c = miner(i), H = new THREE.Group(); H.position.copy(p); H.rotation.y = yaw; H.add(c); this.root.add(H); this.folk.push({ c, H, t: i * 1.7, bay, yaw }); });
     // ---- the steps
-    this.bud({ at: AT[0], on: this.wag.H, p: V3(0, 470, -500), n: V3(0, 0.22, -1), s: 1.7, stand: this.abs(0, WAGON[1] - 1500, 90), where: 'on the powder wagon', then: 'Then shoot the knot on the powder wagon, and the wall comes down.', done: () => this.cue('face') });
-    this.bud({ at: AT[1], on: this.win.H, p: V3(-60, 120, -455), n: V3(0, 0.25, -1), s: 1.6, stand: this.abs(...on(WINA, 2300), 90), where: 'on the winding engine', then: 'Then shoot the knot on the winding engine, and the way down opens.', done: () => this.cue('gate') });
-    this.bud({ at: AT[2], last: true, on: this.way.H, p: V3(0, 560, -300), n: V3(0, 0.12, -1), s: 2, stand: this.abs(0, C.y + C.R - 1500, 90), where: 'on the roots', then: 'Then shoot the knot on the roots.', done: () => this.cue('end') }); this.after = 'There is a way on now.';
+    this.bud({ at: AT[0], on: this.wag.H, p: V3(0, 470, -500), n: V3(0, 0.22, -1), s: 1.7, stand: this.abs(0, WAGON[1] - 1500, 90), where: 'on the powder wagon', then: 'Then shoot the knot on the powder wagon to blow up the wall.', done: () => this.cue('face') });
+    this.bud({ at: AT[1], on: this.win.H, p: V3(-60, 120, -455), n: V3(0, 0.25, -1), s: 1.6, stand: this.abs(...on(WINA, 2300), 90), where: 'on the elevator engine', then: 'Then shoot the knot on the elevator engine to open the way down.', done: () => this.cue('gate') });
+    this.bud({ at: AT[2], last: true, on: this.way.H, p: V3(0, 560, -300), n: V3(0, 0.12, -1), s: 2, stand: this.abs(0, C.y + C.R - 1500, 90), where: 'on the roots', then: 'Then shoot the knot on the roots.', done: () => this.cue('end') }); this.after = 'The way forward is open.';
   }
   // ---- where people are: 0 the upper gallery, 1 the shaft, 2 the deep
   place(p) { const y = this.loc(p)[1]; return y > 5300 ? 2 : y > A.Y1 + 300 ? 1 : 0; }
@@ -60,10 +60,10 @@ export class Copperdeep extends Journey {
   bars(D) { return (D.ai === 'Bloater' && Math.random() < 0.45) || (D.ai === 'Shield' && Math.random() < 0.65); }
   endReady() { return this.k === 2 && this.players().some((p) => this.place(p) === 2); }
   bot() { const k = this.k, p = this.players()[0], w = p ? this.place(p) : 0; if (w < k) return this.abs(0, w ? 6400 : -6000, 90); return this.abs(...[[0, -11200], [0, -5200], [0, 8600]][k], 90); }
-  holdOpen() { return this.won && this.way.t < 0 ? 'The portal home opens when the way through does.' : ''; }
+  holdOpen() { return this.won && this.way.t < 0 ? 'The portal home opens when the way forward opens.' : ''; }
   behind() { return this.place(this.g.player.pos) < this.k; }
-  mark() { if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.abs(0, w ? 2100 : A.Y1, 1100), at: this.abs(0, w ? 5600 : -6400, 90), text: w ? 'Down to the old deep' : 'Through the wall' }; } return this.budMark(); }
-  panel() { if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go down to the old deep' : 'Go on to the great shaft', prog: '', frac: 0, how: w ? 'The gate is up.' : 'The wall is down.' }; } return this.budPanel(); }
+  mark() { if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.abs(0, w ? 2100 : A.Y1, 1100), at: this.abs(0, w ? 5600 : -6400, 90), text: w ? 'To the deep mine' : 'Through the wall' }; } return this.budMark(); }
+  panel() { if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go down to the deep mine' : 'Go to the main shaft', prog: '', frac: 0, how: w ? 'The gate is open.' : 'The wall is down.' }; } return this.budPanel(); }
 
   // ================================================================ the horde
   // in the gallery a good many of them dig themselves out of the rock in the bays, where the powder is
@@ -133,4 +133,4 @@ export class Copperdeep extends Journey {
     this.shafts.tick(dt); this.worm.frame(dt);
   }
 }
-addRules({ mine: { rule: Copperdeep, name: 'Copperdeep Mine', line: 'Blow the bays, drop the cages, and go on down. Clear the horde, then shoot the knot.', goal: null, piece: ['The old deep', 'They come up out of the dark.', '%'] } });
+addRules({ mine: { rule: Copperdeep, name: 'Copperdeep Mine', line: 'Shoot the powder kegs and the hanging cages to crush enemies. Kill all enemies, then shoot the knot.', goal: null, piece: ['Final wave', 'They come up from below.', '%'] } });

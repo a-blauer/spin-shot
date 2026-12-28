@@ -120,7 +120,7 @@ export class Game {
   tips(dt) {
     const P = this.player, F = P.focus; if (P.dead) return;
     this.tipT = (this.tipT || 0) - dt; if (this.tipT > 0) return; this.tipT = 0.5;
-    if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('dlevel1', 'The ammo box refills every 90 seconds. Spores and mods you pick up are yours to keep.'); if (this.descent.cleared) this.tip('dlevelclear', 'Level clear. Step into the lit arch to go home.'); }
+    if (this.descent) { if (this.phase === 'Round' && this.round === 1) this.tip('dlevel1', 'The ammo box refills every 90 seconds. You keep all the spores and mods you pick up.'); if (this.descent.cleared) this.tip('dlevelclear', 'Level clear! Walk through the glowing portal to go home.'); }
     else if (this.phase === 'Round' && this.round === 1) this.tip('money', 'Kills pay money. Spend it on wall guns, doors, chests and the Mystery Box. Press Tab to see what you carry.');
     if (this.round >= 2 && this.quest.def) this.tip('quest', 'The task at the top right is how you reach the final boss. Nothing pauses for it, so fit its steps in while you fight.');
     if (this.round >= 3 && this.phase === 'Round') this.tip('moves2', 'Shift to dash, C to slide.');
@@ -134,7 +134,7 @@ export class Game {
     }
     if (P.slot && P.slot.def >= 0 && P.slot.ammo === 0 && P.slot.reserve === 0) this.tip('dry', this.descent ? 'Out of ammo: pick up a blue ammo drop, or refill at the ammo box.' : 'Out of ammo: buy it back at that gun\u2019s wall outline or pick up a blue ammo drop.');
     if (P.benchJob && P.benchJob.t <= 0) this.tip('claim', 'Your workbench upgrade is ready. It is not on the gun until you go back and claim it.');
-    if (this.net.active && this.net.ghosts.size) this.tip('coop', 'Press G to ping what you are looking at. If a teammate goes down, stand beside them and hold F to get them up.');
+    if (this.net.active && this.net.ghosts.size) this.tip('coop', 'Press G to mark what you’re looking at for your team. If a teammate goes down, stand next to them and hold F to revive them.');
     if (this.quest && this.quest.def && !this.quest.done && this.quest.S && this.quest.S.type === 'order') this.tip('order', 'This step needs the right order. Each one shows one, two or three lights: use them from fewest to most. A wrong one resets them all.');
     if (this.quest && this.quest.def && !this.quest.done && this.quest.S && this.quest.S.type === 'hold') this.tip('hold', 'Stand inside the marked ring to fill the timer. It only counts during a round, while enemies are still alive.');
   }
@@ -667,7 +667,7 @@ export class Game {
   }
   openCasino() {} closeCasino() {}
   ringBell() { this.toggleBarricade(); }
-  playerDied() { if (this.net.active && !this.net.allDead()) { this.deathTime = this.time; this.coopDown = true; this.hud.toast(this.player.downed ? 'You are down. A teammate can get you up by standing beside you.' : 'You are down. You respawn next round if a teammate survives.', '#ff9a4d'); return; } this.gameOver(); }
+  playerDied() { if (this.net.active && !this.net.allDead()) { this.deathTime = this.time; this.coopDown = true; this.hud.toast(this.player.downed ? 'You’re down. A teammate can revive you by standing next to you.' : 'You’re down. You’ll come back next round if a teammate survives.', '#ff9a4d'); return; } this.gameOver(); }
   // (NOTES 353) the Last Stand is over when everyone is down: the time goes on your record and, when it beats your
   // best, on the leaderboard (lastboard.js)
   lastStandOver() {
@@ -752,7 +752,7 @@ export class Game {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
         for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, SWARM_SIZE, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; if (Ru) Ru.born(S); } }
-        this.spawned += n; this.tip('askSwarm', 'A swarm: six weak ones in a line. Guns that pierce, split or explode clear them fastest.'); return null;
+        this.spawned += n; this.tip('askSwarm', 'A swarm: six weak enemies in a line. Guns that pierce, split or explode work best.'); return null;
       } }
     const E = this.spawnEnemy(type, loc, elite, -1, 1, 1, 0, false); if (E) { this.spawned++; E.fromSpawner = true; if (Ru) Ru.born(E); } return E;
   }
@@ -888,7 +888,7 @@ export class Game {
       const quiet = !!(this.village && this.village.on);
       if (ev.type === 'clslevel') { const C = CLASSES.find((c) => c.id === ev.cls); if (!quiet) { this.hud.levelUp({ key: 'c' + ev.cls, name: C ? C.name : ev.cls, level: ev.level, line: `+${CP_PER_LV} class points to spend in training`, col: C ? C.hex : '#7fd3ff', src: `ui/cls/${ev.cls}.webp` }); this.audio.play('S_LevelUp', 0.6); } this.player.levelHp(); continue; }
       if (ev.type === 'mastery') { this.banner(`MASTERY LEVEL ${ev.level}`, lin(1, 0.8, 0.2), 5); { const W = DATA.weapons.find((w) => gunMl(w) === ev.level); if (W) { this.hud.toast(`${W.name} can drop now`, RARITY_HEX[W.rarity]); if (this.player) this.player.gunLate = true; } }   /* (NOTES 479, 483) */ this.audio.play('S_LevelUp', 0.8, 0.85); continue; }
-      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (!quiet) { this.hud.levelUp({ key: 'g' + ev.name, name: ev.name, level: ev.level, line: ev.max ? 'Top level. Evolve it at the Lectern to unlock its special' : `+${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket' : ''}`, hot: !!(ev.slot || ev.max), col: '#f2bb3c', gun: true, src: this.gunThumb ? this.gunThumb(ev.name) : '' }); this.audio.play('S_LevelUp', ev.slot || ev.max ? 0.6 : 0.4, 1.15); } }   /* (the gun in your hands was made anew here, though nothing of it had changed: NOTES 542) */
+      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (!quiet) { this.hud.levelUp({ key: 'g' + ev.name, name: ev.name, level: ev.level, line: ev.max ? 'Max level. Evolve it at the Lectern to unlock its special effect' : `+${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod slot' : ''}`, hot: !!(ev.slot || ev.max), col: '#f2bb3c', gun: true, src: this.gunThumb ? this.gunThumb(ev.name) : '' }); this.audio.play('S_LevelUp', ev.slot || ev.max ? 0.6 : 0.4, 1.15); } }   /* (the gun in your hands was made anew here, though nothing of it had changed: NOTES 542) */
     }
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }
     if (this.phase === 'GameOver') this.time += dt; // keep the clock running so the death card fades in and accepts a restart
@@ -1150,8 +1150,8 @@ export class Game {
     return this._sb;
   }
   drawCable() {   // the Sniper's line and the grapnel at the end of it (NOTES 543: it was a streak of light)
-    const P = this.player, vm = this.vm, on = P.grappling && !(vm.cK === 'grapple' && vm.castUp && !vm.cRel); if (!on) {   /* not before the hook has left the launcher */ if (this.hookLn) this.hookLn.visible = false; return; }
+    const P = this.player, vm = this.vm, on = (P.grappling || P.towE) && !(vm.cK === 'grapple' && vm.castUp && !vm.cRel); if (!on) {   /* not before the hook has left the launcher */ if (this.hookLn) this.hookLn.visible = false; return; }
     if (!this.hookLn) this.scene.add(this.hookLn = hookLine()); this.hookLn.visible = true;
-    this.hookLn.userData.lay((this.vm.castPoint && this.vm.castPoint()) || this.vm.muzzleWorld(), P.grapplePoint);
+    this.hookLn.userData.lay((this.vm.castPoint && this.vm.castPoint()) || this.vm.muzzleWorld(), P.towE ? P.towE.pos : P.grapplePoint);
   }
 }

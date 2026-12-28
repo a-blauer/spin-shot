@@ -14,6 +14,7 @@ import { DATA, RARITY_HEX, FEAT, diff, cssRGB, infNeed, INFECTION } from './data
 import { GRENADES } from './grenades.js';
 import { sigOf, sigState } from './signatures.js';
 import { Meta } from './meta.js';
+import { slotSym, varSvg } from './variants.js';
 import { ROMAN, attuneOf, temperOf } from './deeds.js';
 import { fmtTime } from './lastboard.js';
 import { LS_STEP } from './descent.js';
@@ -150,7 +151,7 @@ export const PLAY = {
   },
   drawHelp(game, W, H, S, dt) {   // the keys, for the first few levels, for the first half minute
     this.helpT = (this.helpT || 0) + dt; const P = game.player, T = 32; if (this.helpT > T || P.menu || (!game.range && (Meta.stat('dRooms') || 0) > 3)) return; const a = clamp(Math.min(this.helpT * 3, (T - this.helpT) * 1.5), 0, 1);
-    const rows = [['WASD', 'Move'], ['Space', 'Jump'], ['Shift', 'Dash'], ['C', 'Slide'], ['Q', P.quickDef ? P.quickDef().name : 'Melee'], ['R', 'Reload'], ['F', 'Use'], ['Wheel', P.maxSlots > 2 ? 'Guns 1, 2. Click: 3' : 'Swap gun'], ['Tab', 'Your kit']], x = 36 * S, w = 252 * S, rh = 33 * S, h = rows.length * rh + 26 * S, y = H * 0.27;
+    const rows = [['WASD', 'Move'], ['Space', 'Jump'], ['Shift', 'Dash'], ['C', 'Slide'], ['Q', P.quickDef ? P.quickDef().name : 'Melee'], ['Hold Q', P.cls.ability || (P.meleeSpell ? P.meleeSpell().name : 'Ability')], ['R', 'Reload'], ['F', 'Use'], ['Wheel', P.maxSlots > 2 ? 'Guns 1, 2. Click: 3' : 'Swap gun'], ['Tab', 'Menu']], x = 36 * S, w = 252 * S, rh = 33 * S, h = rows.length * rh + 26 * S, y = H * 0.27;
     this.plate(x, y, w, h, { a }); rows.forEach(([k, d], i) => { const cy = y + 13 * S + rh * (i + 0.5); this.keycap(k, x + 16 * S, cy, 23, a); this.tx(d, x + 104 * S, cy + 6 * S, 18, C.cream, 'left', { a, ink: 0 }); });
   },
   // ---------------------------------------------------------------- top left: the level
@@ -162,13 +163,13 @@ export const PLAY = {
     g.beginPath(); g.arc(cx, cy + 4 * S, r + 6 * S, 0, T); g.fillStyle = 'rgba(24,17,9,0.45)'; g.fill(); g.beginPath(); g.arc(cx, cy, r + 5 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(cx, cy, r, 0, T); g.fillStyle = this.roundFlash > 0 && Math.sin(this.time * 26) > 0 ? '#ff8a6a' : C.red; g.fill();
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, T); g.clip(); g.fillStyle = 'rgba(0,0,0,0.17)'; g.fillRect(cx - r, cy + r * 0.45, r * 2, r); g.fillStyle = 'rgba(255,242,214,0.9)'; for (const [dx, dy, q] of [[-0.78, -0.42, 0.24], [0.72, -0.62, 0.2], [0.94, 0.16, 0.2], [-0.62, 0.86, 0.22], [0.1, -0.98, 0.18], [0.52, 0.94, 0.16]]) { g.beginPath(); g.arc(cx + dx * r, cy + dy * r, q * r, 0, T); g.fill(); } g.restore();
     const num = `${n}`; this.tx(num, cx, cy + (num.length > 1 ? 15 : 18) * S, num.length > 1 ? 44 : 52, C.cream, 'center', { head: true });
-    let name = '', tag = diff().name; if (game.final && (game.final.active || game.final.gate)) name = calm(game.final.active ? game.map.final.arena : game.map.final.open); else if (game.phase === 'Round') name = LV ? LV.name : `${game.remaining()} left`; else if (game.phase === 'PreGame') name = `Starts in ${Math.ceil(game.phaseTimer)}`; else if (game.phase === 'Intermission') name = D ? (LV ? 'The way home is open' : 'Clear. Go on when ready') : `Next round in ${Math.ceil(game.phaseTimer)}`; else if (game.phase === 'Casino') name = `Break ${Math.ceil(game.phaseTimer)}`;
+    let name = '', tag = diff().name; if (game.final && (game.final.active || game.final.gate)) name = calm(game.final.active ? game.map.final.arena : game.map.final.open); else if (game.phase === 'Round') name = LV ? LV.name : `${game.remaining()} left`; else if (game.phase === 'PreGame') name = `Starts in ${Math.ceil(game.phaseTimer)}`; else if (game.phase === 'Intermission') name = D ? (LV ? 'The portal home is open' : 'Clear. Continue when you’re ready') : `Next round in ${Math.ceil(game.phaseTimer)}`; else if (game.phase === 'Casino') name = `Break ${Math.ceil(game.phaseTimer)}`;
     if (!LV && game.zones && game.zones[game.zone]) tag = `${game.zones[game.zone].name}, ${tag}`;
     const tx = cx + r + 20 * S; this.tx(name, tx, y + 34 * S, 27, C.cream, 'left', { head: true }); let tx2 = tx + this.tx(tag, tx, y + 58 * S, 17, C.dim, 'left') + 16 * S;
     if (LV) { const nm = (P.modsRun || []).length; g.beginPath(); g.arc(tx2 + 7 * S, y + 52 * S, 8 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(tx2 + 7 * S, y + 52 * S, 5.6 * S, 0, T); g.fillStyle = C.spore; g.fill(); this.tx(`${(P.sporesRun || 0).toLocaleString()}${nm ? `   +${nm} mod${nm > 1 ? 's' : ''}` : ''}`, tx2 + 20 * S, y + 58 * S, 17, C.spore, 'left'); }
     else if (!D) this.tx(`$${Math.floor(P.money / 10).toLocaleString()}`, tx, y + 84 * S, 24, C.gold, 'left');
     if (D && D.ls && game.phase === 'Round') { const b = Meta.stat('lastStand') || 0; this.tx(fmtTime(D.ls.t), tx, y + 92 * S, 30, C.gold, 'left', { head: true }); this.tx(`Power ${D.depth}, up in ${LS_STEP - Math.floor(D.ls.t % LS_STEP)}s${b ? `.  Best ${fmtTime(b)}` : ''}`, tx, y + 114 * S, 16, C.dim, 'left'); }
-    else if (D && D.endless && game.phase === 'Round') this.tx(`Endless: stretch ${(D.estage || 0) + 1}, power ${D.depth}`, tx, y + 86 * S, 17, '#d8b8ff', 'left');
+    else if (D && D.endless && game.phase === 'Round') this.tx(`Endless: stage ${(D.estage || 0) + 1}, power ${D.depth}`, tx, y + 86 * S, 17, '#d8b8ff', 'left');
     else if (LV && !LV.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) this.drawProgress(game, D, tx, y + 72 * S, 270 * S, 11 * S);
     // top right: the job in hand
     const Q = (game.quest && !(game.final && game.final.active) ? game.quest.hud() : null) || (D && D.beats && LV && game.phase === 'Round' ? D.beats.hud() || (D.rule ? D.rule.panel() : null) : null);
@@ -213,7 +214,6 @@ export const PLAY = {
     // dashes and jumps
     let px = bx + 8 * S; const py = y + h + 17 * S, ph = 11 * S, pip = (on, col, part) => { const wd = 34 * S; this.rrect(px - 3 * S, py - 3 * S, wd + 6 * S, ph + 6 * S, ph); g.fillStyle = C.ink; g.fill(); this.rrect(px, py, wd, ph, ph / 2); g.fillStyle = 'rgba(255,242,214,0.17)'; g.fill(); const q = on ? 1 : part || 0; if (q > 0.03) { g.save(); this.rrect(px, py, wd, ph, ph / 2); g.clip(); g.globalAlpha = on ? 1 : 0.55; g.fillStyle = col; g.fillRect(px, py, wd * q, ph); g.restore(); g.globalAlpha = 1; } px += wd + 9 * S; };
     const lab = (t) => { px += this.tx(t, px, py + ph * 0.98, 16, C.dim, 'left') + 9 * S; }; lab('Dash'); for (let i = 0; i < P.maxDash(); i++) pip(i < P.dashCharges, C.sky, i === P.dashCharges ? P.dashRecharge / P.dashCooldown() : 0); px += 12 * S; lab('Jump'); for (let i = 0; i < P.maxAirJumps(); i++) pip(i < P.airJumps || P.grounded, C.cream);
-    if (P.cls.ability) { px += 12 * S; lab(P.cls.short.charAt(0) + P.cls.short.slice(1).toLowerCase()); const q = clamp(P.abilityReady(), 0, 1); pip(q >= 1, C.gold, q); }
   },
   // ---------------------------------------------------------------- bottom right: the gun
   drawWeapon(game, P, W, H, S) {
@@ -239,10 +239,14 @@ export const PLAY = {
   // a mouse, and how to get the gun beside it: the wheel turned up (the first), down (the second) or clicked (the third) (NOTES 443)
   wheel(x, y, i = 0) { const g = this.g, S = this.S; this.rrect(x - 8 * S, y - 11 * S, 16 * S, 22 * S, 8 * S); g.fillStyle = C.cream; g.fill(); g.lineWidth = 2.5 * S; g.strokeStyle = C.ink; g.stroke(); if (i > 1) { this.rrect(x - 2.6 * S, y - 7.5 * S, 5.2 * S, 8.5 * S, 2.6 * S); g.fillStyle = C.red; g.fill(); g.lineWidth = 1.5 * S; g.stroke(); return; }
     const d = i ? 1 : -1, c = y - 2.5 * S; g.beginPath(); g.moveTo(x, c + d * 5 * S); g.lineTo(x + 4.6 * S, c - d * 2 * S); g.lineTo(x - 4.6 * S, c - d * 2 * S); g.closePath(); g.fillStyle = C.ink; g.fill(); },
+  symImg(sym) { if (!sym) return null; const K = this.symK || (this.symK = new Map()); let im = K.get(sym); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(varSvg(sym).replace('<svg ', '<svg width="96" height="96" ')); K.set(sym, im); } return im.complete && im.naturalWidth ? im : null; },
   // ---------------------------------------------------------------- bottom middle: everything you can cast or throw, in one row
   drawSpells(game, P, W, H, S) {
     const B = P.spells; if (!B) return; const r = 34 * S, gap = 92 * S, cy = H - 66 * S, g = this.g, items = [];
-    if (P.meleeSpell) { const M = P.meleeSpell(), cd = P.mcd || 0, mx = P.meleeCdMax ? P.meleeCdMax() : M.cd; if (cd > 0) this.qWas = true; else if (this.qWas) { this.qWas = false; this.qPop = 1; } this.qPop = Math.max(0, (this.qPop || 0) - (this.dtLast || 0.016) * 2); items.push({ key: P.cls.ability ? 'Z' : 'Q', hold: !P.cls.ability, col: M.hex, left: cd, f: 1 - cd / Math.max(0.1, mx), pop: this.qPop, name: M.name, draw: (x, y, q) => this.glyph('blast', x, y, q) }); }
+    if (P.meleeSpell) {   // (NOTES 544) what is on hold Q: the class's ability, or its blast
+      const own = !!P.cls.ability, M = P.meleeSpell(), cd = Math.max(0, (own ? P.abilityCd : P.mcd) || 0); if (cd > (this.qLast || 0) + 0.2 || !this.qMax) this.qMax = Math.max(0.1, cd); this.qLast = cd; const col = own ? P.cls.hex : M.hex, im = this.symImg(slotSym(P.cls.id, own ? 'f' : 'q', P.vari(own ? 'f' : 'q')));
+      if (cd > 0) this.qWas = true; else if (this.qWas) { this.qWas = false; this.qPop = 1; } this.qPop = Math.max(0, (this.qPop || 0) - (this.dtLast || 0.016) * 2);
+      items.push({ key: 'Hold Q', col, left: cd, f: 1 - cd / this.qMax, pop: this.qPop, name: own ? P.cls.ability : M.name, draw: (x, y, q) => { if (im) g.drawImage(im, x - q * 0.66, y - q * 0.66, q * 1.32, q * 1.32); else this.glyph('blast', x, y, q); } }); }
     for (let i = 0; i < 4; i++) { const k = B.slots[i], sp = k ? SPELL[k] : null, u = B.ui[i]; if (!sp) { items.push({ key: `${i + 1}`, dead: true, u }); continue; } const n = B.lvOf(k), passive = sp.kind === 'passive', left = B.left(k), im = this.spellImg(sp);
       items.push({ key: passive ? null : `${i + 1}`, col: spellHex(sp), left: left < 0.95 && passive ? 0 : left, f: B.charge(k), quiet: passive, pop: u.ready > 0 ? u.ready / 0.8 : 0, flash: u.cast > 0 ? u.cast * 1.2 : 0, deny: u.deny > 0, u, name: k === 'imbue' && P.imbue && P.imbue.el ? { fire: 'Fire', ice: 'Frost', blood: 'Blood', shock: 'Shock' }[P.imbue.el] : sp.name, two: n > 1, buff: B.buffLeft(k), draw: (x, y, q) => { if (im) g.drawImage(im, x - q * 0.66, y - q * 0.66, q * 1.32, q * 1.32); } }); }
     { const n = P.grenades.length, N = n ? GRENADES[P.grenades[n - 1]] : null; items.push({ key: 'E', col: N ? N.hex : null, dead: !N, count: n, name: N ? N.name : '', quiet: true, draw: (x, y, q) => this.glyph('bomb', x, y, q) }); }

@@ -32,7 +32,7 @@ export class TombWell extends Journey {
     this.graves = new Graves(this); this.coffins = new Coffins(this); this.cens = new Censers(this, [[-46, 5800, 3560], [4, 5800, 3560], [112, 5800, 3560], [152, 5800, 3560], [8, 2580, 4330], [172, 2580, 4330]]); this.off.push(() => { this.cr.off(); this.sex.off(); this.water.off(); });
     // ---- the steps
     this.bud({ at: AT[0], on: this.bones.H, p: V3(-150, 640, -320), n: V3(0, 0.1, -1), s: 2, stand: this.abs(...at(47, 5800), 90), where: 'on the wall of bones', then: 'Then shoot the knot on the wall of bones.', ready: () => this.sex.past[0], wait: () => this.robbed(), done: () => this.cue('gate', 0) });
-    this.bud({ at: AT[1], on: this.swords.H, p: V3(0, 745, -560), n: V3(0, 0.08, -1), s: 1.6, stand: this.abs(...at(196, 5800), WL.Z[2] + 90), where: 'on the crossed swords', then: 'Then shoot the knot on the crossed swords.', ready: () => this.sex.past[1], wait: () => this.robbed(), done: () => this.cue('gate', 1) }); this.after = 'Then only the one who is digging them up is left.';
+    this.bud({ at: AT[1], on: this.swords.H, p: V3(0, 745, -560), n: V3(0, 0.08, -1), s: 1.6, stand: this.abs(...at(196, 5800), WL.Z[2] + 90), where: 'on the crossed swords', then: 'Then shoot the knot on the crossed swords.', ready: () => this.sex.past[1], wait: () => this.robbed(), done: () => this.cue('gate', 1) }); this.after = 'Then only the grave robber is left.';
   }
   many(name, L, tint = 0xb8c4c8) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); stone(name).then((Q) => { if (!Q || this.gone) return; const mat = stoneMat(tint); this.own.push(mat); const M = new THREE.InstancedMesh(Q.all, mat, L.length); L.forEach(([x, y, z, yaw, s], i) => { M.setMatrixAt(i, m4.compose(this.abs(x, y, z), q.setFromAxisAngle(UP, -yaw / E3), V3(s, s, s))); }); M.instanceMatrix.needsUpdate = true; M.computeBoundingSphere(); this.root.add(M); }); }
   robbed() { return { text: this.sex.busy && this.sex.on ? 'Old Mouldwarp is robbing the tomb' : 'Something is digging at the tomb', how: '' }; }
@@ -51,13 +51,13 @@ export class TombWell extends Journey {
   holdOpen() { return this.fin && this.fin.t < 10.5 ? 'The portal home opens when the water is gone.' : ''; }
   behind() { return this.place(this.g.player.pos) < this.k; }
   mark() {
-    if (this.behind()) { const w = this.place(this.g.player.pos), a = w ? 208 : 58, [x, y] = at(a, 5800); return { pos: this.abs(x, y, zAt(a - 0.1) + 700), at: this.abs(...at(a + 22, 5800), 90), text: w ? 'Past the stone guards' : 'Down the stair' }; }
+    if (this.behind()) { const w = this.place(this.g.player.pos), a = w ? 208 : 58, [x, y] = at(a, 5800); return { pos: this.abs(x, y, zAt(a - 0.1) + 700), at: this.abs(...at(a + 22, 5800), 90), text: w ? 'Past the stone guards' : 'Down the stairs' }; }
     if (this.sex.busy && this.sex.on) return { pos: this.sex.p.clone().setY(this.sex.p.y + 800), text: 'Old Mouldwarp' }; const m = this.budMark(); if (m) return m; if (this.foe && !this.cr.C.some((c) => c.st === ST.floor)) return null;
-    const c = this.cr.C.find((q) => q.st === ST.floor) || this.cr.C.find((q) => q.st === ST.king && q.E); if (!c) return null; return c.st === ST.floor ? { pos: c.p.clone().setY(c.p.y + 130), text: 'Pick up the crown' } : { pos: c.E.pos.clone(), up: c.E.half + 90, text: 'Shoot the one with the crown', kind: 'shoot', frac: clamp(c.E.health / c.E.maxHealth, 0, 1) };
+    const c = this.cr.C.find((q) => q.st === ST.floor) || this.cr.C.find((q) => q.st === ST.king && q.E); if (!c) return null; return c.st === ST.floor ? { pos: c.p.clone().setY(c.p.y + 130), text: 'Pick up the crown' } : { pos: c.E.pos.clone(), up: c.E.half + 90, text: 'Shoot the enemy with the crown', kind: 'shoot', frac: clamp(c.E.health / c.E.maxHealth, 0, 1) };
   }
   panel() {
-    const E = this.foe; if (E) return { title: 'GOAL', text: 'Old Mouldwarp', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.foeT > 14 ? '' : 'His nose is soft. When he loses a crown, pick it up.' }; if (this.fin) return null;
-    if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on down to the bottom' : 'Go on down to the second terrace', prog: '', frac: 0, how: w ? 'The stone guards have lifted their swords.' : 'The wall of bones is down.' }; } return this.budPanel();
+    const E = this.foe; if (E) return { title: 'GOAL', text: 'Old Mouldwarp', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.foeT > 14 ? '' : 'His nose takes extra damage. When he drops a crown, pick it up.' }; if (this.fin) return null;
+    if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go down to the bottom' : 'Go down to the second level', prog: '', frac: 0, how: w ? 'The stone guards have lifted their swords.' : 'The wall of bones is down.' }; } return this.budPanel();
   }
   wornHud() { return this.cr.onScreen(); }
 
@@ -119,7 +119,7 @@ export class TombWell extends Journey {
   // ================================================================ everyone
   frame(dt) {
     const g = this.g, P = g.player.pos, w = this.place(P), E = this.foe, c = Math.min(1, dt * 1.1), fin = this.fin, ending = fin && fin.t > 5, want = [0, 0, 0, 0, 0]; want[ending ? 4 : E ? 3 : w] = 1; for (let i = 0; i < 5; i++) this.mix[i] += (want[i] - this.mix[i]) * c; this.foeT = E ? (this.foeT || 0) + dt : 0;
-    if (this.sayT > 0 && this.on && (this.sayT -= dt) <= 0 && g.tip) g.tip('crowns', 'One of them wears a crown. Shoot him, pick it up, and what it does is yours for 20 seconds.'); if (!this.saidC && this.on && this.t > 14 && w < 2) { this.saidC = true; if (g.tip) g.tip('censer', 'Shoot a censer and it swings through the horde.'); }
+    if (this.sayT > 0 && this.on && (this.sayT -= dt) <= 0 && g.tip) g.tip('crowns', 'One enemy wears a crown. Kill it and pick up the crown to use its power for 20 seconds.'); if (!this.saidC && this.on && this.t > 14 && w < 2) { this.saidC = true; if (g.tip) g.tip('censer', 'Shoot a hanging incense burner to swing it through enemies.'); }
     this.water.seen = w === 2 || P.y < this.abs(0, 0, -300).y || Math.hypot(...this.loc(P)) < 5600; this.water.frame(dt); this.bones.frame(dt); this.swords.frame(dt); this.graves.frame(dt, this.water); this.coffins.frame(dt, E); this.cens.frame(dt, (q) => (q.r < 4000 ? w > 0 : w === 2 ? q.z < -1000 : Math.abs(part(...at(q.a, q.r)) - w) < 2));
     this.sex.frame(dt); this.lids.forEach((L, i) => { if (L && L.at !== L.k) { L.at = L.k; lidAt(L.m, L.k); } void i; });
     // the third of them he puts on in front of you (boss_mole_ai.js has him)
@@ -132,5 +132,5 @@ const here = (G) => { const R = G.descent && G.descent.rule; return R && R.grave
 LOOKS[14] = { hit(G, H) { const R = here(G), p = floorOf(G, H.pos); G.fx.dust(p.clone().setY(p.y + 30), [0.45, 0.38, 0.3], H.radius * 1.3); G.audio.playAt('S_GraveOpen', p, 1, 1, 0.1); if (R) { R.graves.add(p); R.chips(p.clone().setY(p.y + 40), 12, [[0.36, 0.27, 0.19], [0.6, 0.64, 0.64], [0.28, 0.21, 0.15]], 620, 40); } } };
 LOOKS[15] = { hit(G, H) { const p = floorOf(G, H.pos); G.shakeAt(p, 900); void p; } };
 LOOKS[16] = { hit(G, H) { const p = floorOf(G, H.pos); G.fx.sparks(p.clone().setY(p.y + 40), UP, [0.45, 0.7, 1], 22); G.fx.dust(p.clone().setY(p.y + 24), [0.45, 0.5, 0.6], H.radius); G.audio.playAt('S_GlassSmash', p, 0.7, 1.2, 0.1); } };
-addRules({ cata: { rule: TombWell, name: 'The Catacombs', line: 'One of them wears a crown. Shoot him and pick it up. Clear the horde, then shoot the knot.', goal: null, piece: ['Old Mouldwarp', 'He dug these graves, and he is digging them up again.'] } });
+addRules({ cata: { rule: TombWell, name: 'The Catacombs', line: 'One enemy wears a crown. Kill it and pick up the crown. Kill all enemies, then shoot the knot.', goal: null, piece: ['Old Mouldwarp', 'He dug these graves, and now he’s robbing them.'] } });
 void tube; void CROWN; void lerp;

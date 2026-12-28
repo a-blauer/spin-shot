@@ -27,7 +27,7 @@ export const gnome = (i, plain = false) => compactCharacter(buildCharacter(Objec
 // The ram rolls up the road by the share of the horde that is down, and batters its way through three walls of root the same way.
 const SHARE = [[0, 0.03, 0.22, 0.34], [0, 0.34, 0.55, 0.67], [0, 0.67, 0.8, 1]];   // for each wall: when it sets off for it, when it gets there, when the wall comes down
 const KNOT = [0.32, 0.64, 0.94], ATG = ['on the King’s Arch', 'on the bridge', 'on the outer gate'];   // (NOTES 468) the ram gets there and batters; the knot in the wall is what lets it through
-const NOSE = 470, MAXV = 430, NAMES = ['The King’s Arch is open', 'The bridge is open', 'The barbican is open'];
+const NOSE = 470, MAXV = 430, NAMES = ['The King’s Arch is open', 'The bridge is open', 'The outer gate is open'];
 // the last of the three is a pair of doors with the root grown over them
 export class KingsRoad extends Journey {
   build() {
@@ -43,7 +43,7 @@ export class KingsRoad extends Journey {
       if (i < 2) { this.piece(C.rootWall(g.w, g.h, 1 + i * 4), Q.m, 0, 0, -20); this.piece(C.rootPores(g.w, g.h, 1 + i * 4), Q.m, 0, 0, -20, 0, 1, 1.3); Q.rest = [this.piece(C.rootWall(g.w, g.h, 1 + i * 4, -1), Q.G, 0, 0, -20), this.piece(C.rootWall(g.w, g.h, 1 + i * 4, 1), Q.G, 0, 0, -20)]; }
       else { Q.leaves = [-1, 1].map((s) => { const H = new THREE.Group(); H.position.set(s * 280, 0, 90); H.rotation.y = s > 0 ? Math.PI : 0; Q.G.add(H); this.piece(C.doorLeaf(278, 640), H); return H; }); this.piece(C.rootWall(700, 560, 9), Q.m, 0, -60, -20); this.piece(C.rootPores(700, 560, 9), Q.m, 0, -60, -20, 0, 1, 1.3); Q.rest = []; }
       for (const m of Q.rest) m.visible = false; Q.open = this.wall(g.x, g.y + (i === 2 ? 60 : 0), i === 2 ? 620 : g.w + 60, i === 2 ? 200 : 260, g.h * 0.92, g.yaw); return Q; });
-    this.W.forEach((Q, i) => this.bud({ at: KNOT[i], last: i === 2, on: i < 2 ? Q.m : Q.G, p: i < 2 ? V3(-Q.g.w * 0.36, 330, -112) : V3(0, 830, -30), n: V3(0, i < 2 ? 0.12 : -0.12, -1), s: i < 2 ? 1.4 : 1.5, stand: this.w(Q.g.x + [-760, -330, 760][i], Q.g.y - [1000, 1250, 900][i]), where: ATG[i], then: `Then shoot the knot ${ATG[i]}, and the ram breaks through.`, ready: () => this.atWall && this.k === i && this.hits > 1, wait: () => ({ text: 'Stay with the ram', how: 'It only rolls on while somebody is near it.' }), done: () => this.cue('brk', i) })); this.after = 'The road to the castle is open.';
+    this.W.forEach((Q, i) => this.bud({ at: KNOT[i], last: i === 2, on: i < 2 ? Q.m : Q.G, p: i < 2 ? V3(-Q.g.w * 0.36, 330, -112) : V3(0, 830, -30), n: V3(0, i < 2 ? 0.12 : -0.12, -1), s: i < 2 ? 1.4 : 1.5, stand: this.w(Q.g.x + [-760, -330, 760][i], Q.g.y - [1000, 1250, 900][i]), where: ATG[i], then: `Then shoot the knot ${ATG[i]} so the ram can break through.`, ready: () => this.atWall && this.k === i && this.hits > 1, wait: () => ({ text: 'Stay with the ram', how: 'It only moves while someone is near it.' }), done: () => this.cue('brk', i) })); this.after = 'The road to the castle is open.';
     // the militia at the muster, seeing it off
     this.folk = [[-330, -7560, 1], [330, -7500, 2], [-430, -7330, 3], [470, -7820, 0], [-820, -7620, 2], [900, -7560, 1]].map(([x, y, k], i) => { const c = gnome(k + i), H = new THREE.Group(); H.position.copy(this.w(...roadAt(x, y))); H.rotation.y = Math.atan2(-x, -7900 - y) + Math.PI; H.add(c); this.root.add(H); return { c, H, t: i * 2.3 }; });
     { const [x, y, a, k] = MILLAT, M = this.group(x, y, this.gh(x, y) - 8, a), [, hy, hz] = WI.hubAt(3), H = (this.wheel = new THREE.Group()); H.position.set(0, hz * k, hy * k); H.scale.setScalar(k); M.add(H); this.piece(WI.lattice(3), H); }
@@ -133,7 +133,7 @@ export class BrokenGate extends Journey {
     // what shuts it: the wall, the gate, the gap where the bridge is not
     this.shutW = this.wall(SIDE[0], WALLY, SIDE[1], 260, WALLH, 0); this.shutG = this.wall(0, WALLY, 540, 160, 700, 0); this.shutB = this.wall(0, MOAT[0] - 40, 680, 90, 2000, 0); { const f = this.shut(0, -690, 330, 330); const o = this.shutB; this.shutB = () => { o(); f(); }; } this.deck = this.solid(0, (MOAT[0] + MOAT[1] + 40) / 2, 290, (MOAT[1] - MOAT[0]) / 2 + 90, 60); this.deck.box.min.y = 200; this.deck.box.max.y = 621; this.deck.enabled = false; if (this.T_.deck) this.T_.deck.on = false;
     // the inner gate: the Blight's own door, which something is behind
-    this.bud({ at: 0.4, p: this.abs(0, WALLY - 74, gz + 330), n: V3(0, 0.1, -1), s: 1.55, when: () => this.bs === 2, where: 'on the castle gate', then: 'Then shoot the knot on the castle gate, and the trebuchets bring it down.', ready: () => this.bs === 2, done: () => { this.st = STEPS.length; this.throw_(this.aim('wall0'), 'wall', 0); this.throw_(this.aim('scar2'), 'gate', 0); } }); this.after = 'Something is breaking through the inner gate.';
+    this.bud({ at: 0.4, p: this.abs(0, WALLY - 74, gz + 330), n: V3(0, 0.1, -1), s: 1.55, when: () => this.bs === 2, where: 'on the castle gate', then: 'Then shoot the knot on the castle gate so the trebuchets can break it.', ready: () => this.bs === 2, done: () => { this.st = STEPS.length; this.throw_(this.aim('wall0'), 'wall', 0); this.throw_(this.aim('scar2'), 'gate', 0); } }); this.after = 'Something is breaking through the inner gate.';
     { const G = (this.ig = new THREE.Group()); G.position.copy(this.w(0, 6070, 0)); this.root.add(G); this.igm = new THREE.Group(); G.add(this.igm); this.piece(C.rootWall(760, 640, 23), this.igm, 0, 0, -20); this.piece(C.rootPores(760, 640, 23), this.igm, 0, 0, -20, 0, 1, 1.3); this.igr = [-1, 1].map((s) => { const m = this.piece(C.rootWall(760, 640, 23, s), G, 0, 0, -20); m.visible = false; return m; }); this.shutI = this.wall(0, 6130, 640, 200, 640, 0); this.igt = -1; this.bulge = 0; }
     this.pose(0);
   }
@@ -226,7 +226,7 @@ export class BrokenGate extends Journey {
   mark() { const p = this.g.player.pos, [px, py] = this.loc(p), k = this.budMark(); if (k) return k; if (this.open) { if (py > 0) return null; const a = Math.hypot(px - SIDE[0], py) < Math.hypot(px, py) ? [SIDE[0], 0] : [0, 0]; return { pos: this.w(a[0], a[1], 330), at: this.w(a[0], 800), text: 'Into the castle' }; } const M = this.mant[0].G.position; return M.z - p.z > 1500 ? { pos: M.clone().add(V3(0, 330, 0)), text: 'The front line' } : null; }
   panel() {
     if (this.open) return this.loc(this.g.player.pos)[1] < 0 ? { title: 'GOAL', text: 'Get into the castle', prog: '', frac: 0, how: 'Go through the gate or the hole in the wall.' } : this.budPanel();
-    return this.budNow ? this.budPanel() : { title: 'GOAL', text: 'The gate is coming down', prog: '', frac: 1, how: 'The trebuchets have it. Stand clear.' };
+    return this.budNow ? this.budPanel() : { title: 'GOAL', text: 'The trebuchets are breaking the gate', prog: '', frac: 1, how: 'Stand back.' };
   }
   extra() { return [this.st, Math.round((this.fr || 0) * 1000), this.open ? 1 : 0, this.bs ? 1 : 0, Math.round(this.ms), this.tops.map((T) => (T.on ? 1 : 0)).join('')]; }
   extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[1] || 0) / 1000; this.mto = +a[4] || 0; if (this.t < 2) this.ms = this.mto; if (a[2] && !this.open && (this.t < 3 || (this.lateW = (this.lateW || 0) + 1) > 12)) this.dropWall(true); if (a[3] && !this.bs && this.t < 3) this.dropBridge(true);
@@ -239,7 +239,7 @@ export class BrokenGate extends Journey {
 // taken: the knot of root that held it dies, lamps and windows light, flags run out over the streets, folk come to their doors, and the
 // next gate goes up. The people behind the shutters help as they can (pots), and what is taken is held: archers on the gate you came
 // through, and by the third ward a ballista.
-const TOOK = ['The Market Ward is ours', 'The Smiths’ Ward is ours', 'The Chapel Ward is ours'], POT = 0.85;
+const TOOK = ['The Market Ward is free', 'The Smiths’ Ward is free', 'The Chapel Ward is free'], POT = 0.85;
 const YARDH = 900;   // where a banner that is all the way up hangs
 export class LowerWards extends Journey {
   build() {
@@ -262,7 +262,7 @@ export class LowerWards extends Journey {
     this.gates = [0, 1].map((i) => { const [x, y] = WARD[i].gate, H = new THREE.Group(); H.position.copy(this.w(x, y + 10, 0)); this.root.add(H); const m = this.piece(portcullis(660, 600), H); m.position.y = 0; const shutG = this.wall(x, y, 680, 150, 700, 0); const zT = WARD[i].z1 - 20 + GH + 10; const men = [-250, 250].map((u, n) => { const c = gnome(n + i * 2 + 1), G = new THREE.Group(); G.position.copy(this.abs(x + u, y + 40, zT)); G.add(c); G.visible = false; this.root.add(G); return { c, H: G, t: n * 1.3, cd: 1.5 + n * 1.4, yaw: 0 }; }); return { H, shutG, t: -1, men, i, x, y, zT }; });
     { const Gt = this.gates[1], G = new THREE.Group(); G.position.copy(this.abs(Gt.x, Gt.y + 30, Gt.zT)); this.root.add(G); this.bal = new THREE.Group(); G.add(this.bal); this.piece(W_.ballista(), this.bal); G.visible = false; this.balG = G; this.balYaw = Math.PI / 2; this.recoil = 0; }
     (this.off = this.off || []).push(() => { const w = this.g.world; if (w && w.lights) w.lights = w.lights.filter((q) => !q.rule); }); this.lit_ = [false, false, false];
-    this.wards.forEach((Q, i) => this.bud({ at: [0.3, 0.62, 0.94][i], last: i === 2, p: this.w(Q.x, Q.y - 205, 118), n: V3(0, 0.62, -0.78), s: 1.4, where: 'at the foot of the banner', then: `Then shoot the knot that holds down the banner of ${WARD[i].name}.`, ready: () => this.players().some((p) => this.wardOf(p) >= i), done: () => this.cue('take', i) })); this.after = 'The town is ours.';
+    this.wards.forEach((Q, i) => this.bud({ at: [0.3, 0.62, 0.94][i], last: i === 2, p: this.w(Q.x, Q.y - 205, 118), n: V3(0, 0.62, -0.78), s: 1.4, where: 'under the banner', then: `Then shoot the knot under the banner of ${WARD[i].name}.`, ready: () => this.players().some((p) => this.wardOf(p) >= i), done: () => this.cue('take', i) })); this.after = 'The town is free.';
     this.spot = this.wards[0]; this.place_();
   }
   // ---- the host
@@ -313,7 +313,7 @@ export class LowerWards extends Journey {
     for (const Q of this.wards) if (this.ours[Q.i]) for (const f of Q.folk) { f.t += dt; const near = f.H.position.distanceTo(g.player.pos) < 3200; f.c.visible = near; if (!near) continue; animateCharacter(f.c, f.t, 0, { preview: true, rest: true }); const r = f.c.userData.rig, k = sst(0.05, 0.5, Math.sin(f.t * 0.8)); if (r) { r.armR.rotation.x = lerp(r.armR.rotation.x, -2.7 + 0.35 * Math.sin(f.t * 9), k); r.armL.rotation.x = lerp(r.armL.rotation.x, -2.5 + 0.35 * Math.sin(f.t * 9 + 1), k); } f.c.position.y = 8 * k * Math.abs(Math.sin(f.t * 6)); }
   }
   bot() { const p = this.g.player.pos, w = this.wardOf(p); if (w < this.k) { const [gx, gy] = WARD[w].gate, y = this.loc(p)[1]; return this.w(gx, y < gy - 500 ? gy - 300 : gy + RUN + 300); } const Q = this.wards[this.k]; return this.w(Q.x + 300, Q.y); }
-  mark() { const p = this.g.player.pos, w = this.wardOf(p), b = this.budMark(); if (w < this.k) { const [gx, gy] = WARD[w].gate; return { pos: this.w(gx, gy, 420), at: this.w(gx, gy + RUN + 300), text: 'Up to ' + WARD[this.k].name }; } if (b) return b; const Q = this.wards[this.k]; return Math.hypot(p.x - Q.G.position.x, p.z - Q.G.position.z) > 1700 ? { pos: this.w(Q.x, Q.y, 700), text: 'The banner' } : null; }
+  mark() { const p = this.g.player.pos, w = this.wardOf(p), b = this.budMark(); if (w < this.k) { const [gx, gy] = WARD[w].gate; return { pos: this.w(gx, gy, 420), at: this.w(gx, gy + RUN + 300), text: 'To ' + WARD[this.k].name }; } if (b) return b; const Q = this.wards[this.k]; return Math.hypot(p.x - Q.G.position.x, p.z - Q.G.position.z) > 1700 ? { pos: this.w(Q.x, Q.y, 700), text: 'The banner' } : null; }
   panel() { const w = this.wardOf(this.g.player.pos); if (w < this.k) return { title: 'GOAL', text: 'Go up to ' + WARD[this.k].name, prog: '', frac: 0, how: 'The gate is open.' }; return this.budPanel(); }
   extra() { return [Math.round((this.fr || 0) * 1000), this.ours.map((t) => (t ? 1 : 0)).join('')]; }
   extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const s = String(a[1] || ''); for (let i = 0; i < 3; i++) if (s[i] === '1' && !this.ours[i] && (this.t < 3 || (this.late = (this.late || 0) + 1) > 14)) { this.late = 0; this.take(i, true); } }
@@ -321,9 +321,9 @@ export class LowerWards extends Journey {
 void TAU; void sst;
 
 addRules({
-  kingsroad: { rule: KingsRoad, name: 'The battering ram', line: 'Clear the horde and the ram rolls on. Where a wall stops it, shoot the knot that holds the wall.', goal: null, piece: ['The outer gate', 'The last of them are coming.', '%'] },
-  gate: { rule: BrokenGate, name: 'The trebuchets', line: 'Clear the field, shoot the knot on the castle gate, and storm the castle.', goal: null, piece: ['The inner gate', 'Something is breaking through it, and the last of them are coming.', '%'] },
-  wards: { rule: LowerWards, name: 'The three banners', line: 'Clear each ward, then shoot the knot that holds its banner down. The banner goes up and the next gate opens.', goal: null, piece: ['The last banner', 'The last of them are coming.', '%'] },
+  kingsroad: { rule: KingsRoad, name: 'The battering ram', line: 'Kill the enemies so the ram can move. When a wall stops it, shoot the knot on the wall.', goal: null, piece: ['Final wave', 'Defend the ram at the outer gate.', '%'] },
+  gate: { rule: BrokenGate, name: 'The trebuchets', line: 'Kill all enemies, shoot the knot on the castle gate, then enter the castle.', goal: null, piece: ['Final wave', 'They come through the inner gate.', '%'] },
+  wards: { rule: LowerWards, name: 'The three banners', line: 'Clear each part of the town, then shoot the knot under its banner. That opens the next gate.', goal: null, piece: ['Final wave', 'Clear the last part of the town.', '%'] },
 });
 
 // ================================================================== the Keep
@@ -331,7 +331,7 @@ addRules({
 // back by the share of the horde that is down: the hand on the end of it gives ground through each room, is torn out of the doorway
 // at the end of it, and the room behind it is lit. The hand strikes at the thick of the fight as it goes, and does not care whose
 // side it lands on. The bulbs that hang from it burst if they are shot.
-const KCUT = [0, 0.27, 0.46, 0.64, 0.8], SEG = 186, KTOOK = ['The Great Hall is ours', 'The Grand Stair is ours', 'The Long Gallery is ours', 'The Throne Hall is ours'];
+const KCUT = [0, 0.27, 0.46, 0.64, 0.8], SEG = 186, KTOOK = ['The Great Hall is clear', 'The Grand Stair is clear', 'The Long Gallery is clear', 'The Throne Hall is clear'];
 const LIT = { fog: new THREE.Color(0x6e4a34), sky: new THREE.Color(0x2c3464), lit: [1.2, 0.97, 0.74, 1.03], shadow: [0.52, 0.42, 0.5, 0.86], sprite: new THREE.Color(1.05, 0.95, 0.84) };
 const KZ = [Z0, Z1, Z2, Z3], _v4 = new THREE.Vector4();
 const _m1 = new THREE.Matrix4(), _x1 = V3(), _y1 = V3(), _z1 = V3(), _p1 = V3();
@@ -349,8 +349,8 @@ export class TheKeep extends Journey {
     // what shuts the ways: root grown across them
     this.plug = WAYS.map(([x, y, w, h, , room], i) => { const G = new THREE.Group(); G.position.copy(this.w(x, y, 0)); this.root.add(G); const m = this.piece(C.rootWall(w + 60, h + 40, 31 + i), G, 0, 0, -20), p = this.piece(C.rootPores(w + 60, h + 40, 31 + i), G, 0, 0, -20, 0, 1, 1.3), hf = [-1, 1].map((s) => { const q = this.piece(C.rootWall(w + 60, h + 40, 31 + i, s), G, 0, 0, -20); q.visible = false; return q; }); return { G, m, p, hf, room, t: -1, x, y, w, h, open: this.wall(x, y, w + 40, 220, h, 0) }; });
     // (NOTES 468) and the knot in each that holds: beside the arm in the doorway; the last at the foot of the throne
-    WAYS.filter((q, i) => i === 0 || i === 3 || i === 4).forEach(([x, y, w], i) => this.bud({ at: [0.26, 0.45, 0.63][i], p: this.w(x - w * 0.33, y - 120, 250), n: V3(0, 0.12, -1), s: 1.4, where: 'on the roots across the way out', then: `Then shoot the knot that shuts the way to ${ROOM[i + 1].name}.`, ready: () => this.players().some((p) => this.roomOf(p) >= i), done: () => this.cue('take', i) }));
-    this.bud({ at: 0.94, last: true, p: this.abs(0, KEY(7650) - 250, KZ[3] + 104), s: 1.45, free: true, where: 'at the foot of the throne', then: 'Then shoot the knot at the foot of the throne, and the arm lets go.', done: () => this.cue('take', 3) }); this.after = 'The keep is ours.';
+    WAYS.filter((q, i) => i === 0 || i === 3 || i === 4).forEach(([x, y, w], i) => this.bud({ at: [0.26, 0.45, 0.63][i], p: this.w(x - w * 0.33, y - 120, 250), n: V3(0, 0.12, -1), s: 1.4, where: 'on the roots at the exit', then: `Then shoot the knot that blocks the way to ${ROOM[i + 1].name}.`, ready: () => this.players().some((p) => this.roomOf(p) >= i), done: () => this.cue('take', i) }));
+    this.bud({ at: 0.94, last: true, p: this.abs(0, KEY(7650) - 250, KZ[3] + 104), s: 1.45, free: true, where: 'in front of the throne', then: 'Then shoot the knot in front of the throne to make the arm let go.', done: () => this.cue('take', 3) }); this.after = 'The keep is clear.';
     // the lights of each room: flames, fires and windows, one piece a room; and the windows before, with only the moon in them
     const o = new THREE.Group(); o.position.set(this.A.c[0], 0, this.A.c[1]); this.root.add(o); this.on_ = []; this.dim = []; this.lamps = [];
     LIGHT.forEach((Q, i) => { const fl = (y) => floorOf(0, y);
@@ -416,18 +416,18 @@ export class TheKeep extends Journey {
     for (const Q of this.plug) if (Q.t >= 0 && Q.t < 2) { Q.t += dt; const u = ease(clamp(Q.t / 0.9, 0, 1)); Q.hf.forEach((h, i) => { h.position.x = (i ? 1 : -1) * 120 * u; h.position.y = -20 - (Q.h + 260) * u * u; h.rotation.z = (i ? -1 : 1) * 0.35 * u; }); if (Q.t > 1) for (const h of Q.hf) h.visible = false; }
     // the light: a room comes up when it is taken; the air goes with the room you are in
     const r = this.roomOf(g.camera ? g.camera.position : g.player.pos); for (let i = 0; i < 4; i++) { if (this.ours[i] && this.li[i] < 1) this.li[i] = Math.min(1, this.li[i] + dt * 0.55); const lit = this.li[i] > 0.05; if (lit !== this.lit_[i]) { this.lit_[i] = lit; this.on_[i * 2].visible = this.on_[i * 2 + 1].visible = lit; this.dim[i].visible = !lit; if (i === 3) { this.rose[0].visible = !lit; this.rose[1].visible = lit; } if (lit) { const w = g.world, c = new THREE.Color(1, 0.72, 0.38); w.lights = w.lights || []; for (const L of this.lamps) if (L.i === i) w.lights.push({ p: L.p.clone(), c, size: L.s, ch: this.D.arena, n: 1, rule: 1 }); g.audio.play('S_Phase', 0.25); } } }
-    if (this.t > 12 && this.k < 2 && this.bulbs.some((B) => !B.shut && B.st === 0 && B.pos.distanceToSquared(g.player.pos) < 4.4e6)) g.tip('keepBulb', 'Shoot the bulbs that hang from the arm. They burst on whatever is under them.');
+    if (this.t > 12 && this.k < 2 && this.bulbs.some((B) => !B.shut && B.st === 0 && B.pos.distanceToSquared(g.player.pos) < 4.4e6)) g.tip('keepBulb', 'Shoot the bulbs hanging from the arm. They explode on everything below them.');
     this.mk = (this.mk === undefined ? this.li[r] : this.mk + (this.li[r] - this.mk) * Math.min(1, dt * 2.2));
     for (const L of this.lamps) if (this.lit_[L.i] && L.p.distanceToSquared(g.player.pos) < 1e7) fx.halo(L.p, [1, 0.6, 0.24], L.g * this.li[L.i]);
   }
   bot() { const p = this.g.player.pos, w = this.roomOf(p), [x, y] = this.loc(p); if (this.g.boss && !this.g.boss.dead) return this.g.boss.pos; if (w < this.k) { const q = WAYS.filter((v) => v[5] === w).sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x))[0]; if (w === 2) return this.w(0, y < KEY(3200) ? KEY(3300) : KEY(5000)); return this.w(q[0], y < q[1] - 500 ? q[1] - 300 : q[1] + 700); } const R_ = ROOM[this.k]; return this.k === 1 ? this.w(0, y < KEY(-1900) ? KEY(-1500) : KEY(-300)) : this.w(R_.x + 200, R_.y); }
   bossIn() { return this.w(0, KEY(7250), 20); }
-  mark() { const p = this.g.player.pos, w = this.roomOf(p); if (w < this.k) { const q = WAYS.find((v) => v[5] === w); return { pos: this.w(q[0], q[1], 420), at: this.w(q[0], w === 2 ? KEY(5000) : q[1] + 800), text: 'On to ' + ROOM[this.k].name }; } return this.budMark() || this.armMark(p); }
+  mark() { const p = this.g.player.pos, w = this.roomOf(p); if (w < this.k) { const q = WAYS.find((v) => v[5] === w); return { pos: this.w(q[0], q[1], 420), at: this.w(q[0], w === 2 ? KEY(5000) : q[1] + 800), text: 'To ' + ROOM[this.k].name }; } return this.budMark() || this.armMark(p); }
   armMark(p) { return this.hp.distanceTo(p) > 2300 && this.s > 900 ? { pos: this.hp.clone(), text: 'The arm' } : null; }
-  panel() { const w = this.roomOf(this.g.player.pos); return w < this.k ? { title: 'GOAL', text: 'Go on to ' + ROOM[this.k].name, prog: '', frac: 0, how: 'The way is open.' } : this.budPanel(); }
+  panel() { const w = this.roomOf(this.g.player.pos); return w < this.k ? { title: 'GOAL', text: 'Go to ' + ROOM[this.k].name, prog: '', frac: 0, how: 'The way is open.' } : this.budPanel(); }
   extra() { return [Math.round((this.fr || 0) * 1000), this.ours.map((t) => (t ? 1 : 0)).join('')]; }
   extraSync(a) { if (!Array.isArray(a)) return; this.fr = (+a[0] || 0) / 1000; const s = String(a[1] || ''); for (let i = 0; i < 4; i++) if (s[i] === '1' && !this.ours[i] && (this.t < 3 || (this.late = (this.late || 0) + 1) > 14)) { this.late = 0; this.take(i, true); } }
 }
 addRules({
-  keep: { rule: TheKeep, name: 'The arm', line: 'Something has its arm through the keep. Clear each room, then shoot the knot that holds the arm there.', goal: null, piece: ['The last room', 'The last of them are coming.', '%'] },
+  keep: { rule: TheKeep, name: 'The arm', line: 'A giant arm runs through the whole keep. Clear each room, then shoot the knot that holds the arm in place.', goal: null, piece: ['Final wave', 'Clear the throne room.', '%'] },
 });

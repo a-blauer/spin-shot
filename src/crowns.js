@@ -15,9 +15,9 @@ import * as T from './props_tomb.js';
 
 export const WEAR = 20;
 export const CROWN = [
-  { name: 'The Thorn Crown', col: [1, 0.76, 0.26], css: '#ffc64a', say: 'Thorns come up under everything that gets near you.', mark: 170 },
-  { name: 'The Storm Crown', col: [0.5, 0.78, 1], css: '#8ac8ff', say: 'Lightning strikes whatever you look at, and jumps on.', mark: 240 },
-  { name: 'The Sword Crown', col: [1, 0.46, 0.36], css: '#ff8a70', say: 'Seven swords fly at whatever you look at.', mark: 150 },
+  { name: 'The Thorn Crown', col: [1, 0.76, 0.26], css: '#ffc64a', say: 'Thorns damage every enemy that gets near you.', mark: 170 },
+  { name: 'The Storm Crown', col: [0.5, 0.78, 1], css: '#8ac8ff', say: 'Lightning strikes the enemy you look at and jumps to others.', mark: 240 },
+  { name: 'The Sword Crown', col: [1, 0.46, 0.36], css: '#ff8a70', say: 'Seven swords attack the enemy you look at.', mark: 150 },
 ];
 // what it does, in shares of an ordinary creature's health, and how often; b: the share of a boss's
 const DO = [{ r: 940, n: 5, k: 1.05, every: 0.62, b: 0.0035 }, { r: 250, far: 4600, k: 1.1, n: 4, k2: 1.0, every: 0.85, b: 0.004 }, { far: 4400, k: 1.05, every: 0.27, b: 0.0012 }];
@@ -78,7 +78,7 @@ export class Crowns {
     const c = this.C[L[0] | 0]; if (!c) return; const g = this.R.g, st = L[1] | 0, was = c.st, D = CROWN[c.i]; c.a = c.H.position.clone(); if (was === ST.mole) { const E = this.R.foe, Q = E && E.puppet && E.puppet.feet && E.puppet.actor; if (Q) c.a = Q.at('crown', 0, 30 + 24 * c.i, 0, E.puppet.rootMatrix()).clone(); } c.st = st; c.t = 0; c.n = 0.5; c.E = null; c.id = 0;
     if (st === ST.king) { c.id = L[2]; if (live && was === ST.tomb) { this.R.loud('S_CrownTake', c.a, 1, 1); g.fx.glowAt(c.a, D.col, 500, 0.4); } }
     else if (st === ST.floor) { c.p = this.R.abs(+L[2] || 0, +L[3] || 0, +L[4] || 0); if (live) this.R.loud('S_CrownFall', c.p, 1.1, 1); }
-    else if (st === ST.worn) { c.peer = String(L[2]); if (live) { const W = this.who(c.peer); if (c.peer === this.me()) { g.audio.play('S_CrownOn', 0.9); g.banner(D.name, D.col, 2.2); if (g.tip) g.tip('crown' + c.i, `${D.name}: ${D.say} You have it for ${WEAR} seconds.`); } else if (W) this.R.loud('S_CrownOn', W.pos, 0.7, 1); } }
+    else if (st === ST.worn) { c.peer = String(L[2]); if (live) { const W = this.who(c.peer); if (c.peer === this.me()) { g.audio.play('S_CrownOn', 0.9); g.banner(D.name, D.col, 2.2); if (g.tip) g.tip('crown' + c.i, `${D.name}: ${D.say} It lasts ${WEAR} seconds.`); } else if (W) this.R.loud('S_CrownOn', W.pos, 0.7, 1); } }
     else if (st === ST.home) { c.p = this.rest[c.i].p.clone(); if (live) { if (c.peer === this.me() && was === ST.worn) g.audio.play('S_CrownOff', 0.7); const W = was === ST.worn && this.who(c.peer); if (W) c.a = W.pos.clone().setY(W.pos.y + 90); } c.peer = ''; }
     else if (st === ST.first) { if (was === ST.worn) { const W = this.who(c.peer); if (W) c.a = W.pos.clone().setY(W.pos.y + 90); if (c.peer === this.me() && live) g.audio.play('S_CrownOff', 0.7); } c.peer = ''; }
   }

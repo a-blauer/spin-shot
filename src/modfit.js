@@ -8,15 +8,15 @@ export function modNote(id, W) {
   if (!W) return '';
   { const own0 = SIG[W.legendOf || W.name]; if (own0 && own0.nomod && own0.nomod[id]) return own0.nomod[id]; }   // (NOTES 254) a gun can say outright that a mod does nothing on it, and why
   const sig = SIG[W.legendOf || W.name], own = !!(sig && sig.fire), code = own ? src(W.legendOf || W.name) : '', flies = FLY.includes(W.mode) || /fireProjectile/.test(code), kind = own ? 'It fires its own way' : W.mode === 'Beam' ? 'A beam' : W.mode === 'Flame' ? 'A flame' : '';
-  if (W.one && (id === 'mag' || id === 'drum')) return 'It holds one shot, whatever you fit.';   // (NOTES 431) the Blunderbuss
-  if (sig && sig.free && (id === 'mag' || id === 'drum')) return 'It uses no ammo.';   // (NOTES 541)
-  if (sig && sig.free && (id === 'reload' || id === 'light') && !/ReloadSpeed/.test(code)) return 'It never reloads.';
-  if (id === 'bounce') { if (/Ricochet/.test(src(W.name))) return ''; if (own) return 'It fires its own way and nothing of it bounces.'; if (W.mode !== 'Hitscan') return `Only bullets bounce. ${kind || 'This gun’s shots'} ${kind ? 'does' : 'do'} not.`; return ''; }
-  if (id === 'pierce') { if (own && !/fireProjectile|fireHitscan|\.pierce|Pierce/.test(code)) return 'It fires its own way and has nothing to pierce with.'; return ''; }
-  if (id === 'speed') { if (!flies && !/ProjSpeed/.test(code)) return own ? 'It fires its own way and nothing of it flies faster.' : 'Its shots hit at once: there is nothing to speed up.'; return ''; }
-  if (id === 'split') { if (own && !/pellets|Multishot/.test(code)) return 'It fires its own way and does not split.'; return ''; }
-  if (id === 'head') { if (W.mode === 'Chain' || W.mode === 'Flame') return 'None of its damage can land on a head.'; return ''; }   // (NOTES 258)
-  if (id === 'size') { if (own && !/fireProjectile|ProjSize/.test(code)) return 'It fires its own way and its size is fixed.'; return ''; }
+  if (W.one && (id === 'mag' || id === 'drum')) return 'This gun always holds 1 shot.';   // (NOTES 431) the Blunderbuss
+  if (sig && sig.free && (id === 'mag' || id === 'drum')) return 'This gun uses no ammo.';   // (NOTES 541)
+  if (sig && sig.free && (id === 'reload' || id === 'light') && !/ReloadSpeed/.test(code)) return 'This gun never reloads.';
+  if (id === 'bounce') { if (/Ricochet/.test(src(W.name))) return ''; if (own) return 'This gun’s shots don’t bounce.'; if (W.mode !== 'Hitscan') return `Only bullets bounce. ${kind || 'This gun’s shots'} ${kind ? 'does' : 'do'} not.`; return ''; }
+  if (id === 'pierce') { if (own && !/fireProjectile|fireHitscan|\.pierce|Pierce/.test(code)) return 'This gun’s shots don’t go through enemies.'; return ''; }
+  if (id === 'speed') { if (W.mode === 'Flame' || /sprayReach/.test(code)) return ''; /* (NOTES 544) it reaches farther */ if (!flies && !/ProjSpeed/.test(code)) return own ? 'This gun has no projectiles to speed up.' : 'This gun’s bullets hit instantly, so there is nothing to speed up.'; return ''; }
+  if (id === 'split') { if (own && !/pellets|Multishot/.test(code)) return 'This gun can’t fire extra projectiles.'; return ''; }
+  if (id === 'head') { if (W.mode === 'Chain' || W.mode === 'Flame') return 'This gun can’t get headshots.'; return ''; }   // (NOTES 258)
+  if (id === 'size') { if (own && !/fireProjectile|ProjSize/.test(code)) return 'This gun’s shots are always the same size.'; return ''; }
   return '';
 }
 // (NOTES 260) a keystone that would break this gun's special, or do nothing on it: '' when it works, else the reason.

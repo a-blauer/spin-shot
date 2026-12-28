@@ -204,7 +204,7 @@ export const ACHIEVEMENTS = [
     dhard: [2, 'Awakened', 'Evolve a gun at the Lectern', 'evolved', 1, 1500], asc6: [2, 'Wide Awake', 'Evolve 3 guns', 'evolved', 3, 4000],
     dnm: [2, 'Bound Together', 'Make 3 hybrid mods at the Lectern', 'hybrids', 3, 2000], evo4: [2, 'Fully Grown', 'Get a gun to level 30', 'mastered', 1, 1500],
     fit50: [2, 'Tinkerer', 'Equip mods 50 times', 'fits', 50, 400], evo10: [2, 'Collector', 'Find 15 different mods', 'modsFound', 15, 600],
-    maps6: [2, 'Every Mod', `Find every mod (${MODS.filter((m) => !m.cls).length}; a class's own spell mods aside)`, 'modsFoundAll', MODS.filter((m) => !m.cls).length, 3000],   // (NOTES 286) was 28, from before the build-craft mods
+    maps6: [2, 'Every Mod', `Find every mod (${MODS.filter((m) => !m.cls).length}, not counting class spell mods)`, 'modsFoundAll', MODS.filter((m) => !m.cls).length, 3000],   // (NOTES 286) was 28, from before the build-craft mods
     press10: [2, 'Top Rank', 'Raise 5 mods to rank 10', 'modsMaxed', 5, 500],   // (NOTES 481) this stood behind the comment above until now, so the old challenge (a machine that is gone) was still in the list
     fort15: [2, 'Binder', 'Make a hybrid mod at the Lectern', 'hybrids', 1, 600], asc1: [2, 'Spore Hoard', 'Earn 50,000 spores', 'sporesEarned', 50000, 1000],   // (NOTES 277) were: find bindings, find a shard
     maps3: [2, 'Spore Baron', 'Earn 25,000 spores', 'sporesEarned', 25000, 1200],
@@ -212,7 +212,7 @@ export const ACHIEVEMENTS = [
     // the Survival maps' clears (NOTES 135): the Jeweler, clothes and the Training Yard instead
     win: [3, 'First Ring', 'Find or buy a piece of jewelry', 'jewelsFound', 1, 400], win_mine: [3, 'Jeweler\u2019s Friend', 'Buy 5 pieces of jewelry at the Jeweler', 'jewelsBought', 5, 1200],
     win_frost: [3, 'Magpie', 'Have found 15 pieces of jewelry', 'jewelsFound', 15, 500], win_bayou: [3, 'New Look', 'Find a piece of clothing', 'cosFound', 1, 300],
-    win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Learn 10 things at the Training Yard', 'learned', 10, 800], boss3: [1, 'Boss Hunter', 'Defeat 12 bosses', 'bosses', 12, 1000], fuse3: [2, 'Alchemist', 'Set off 50 element reactions', 'reacts', 50, 800],
+    win_carnival: [3, 'Dressed Up', 'Find 15 pieces of clothing', 'cosFound', 15, 1500], win_wharf: [3, 'Well Taught', 'Buy 10 upgrades at the Training Yard', 'learned', 10, 800], boss3: [1, 'Boss Hunter', 'Defeat 12 bosses', 'bosses', 12, 1000], fuse3: [2, 'Alchemist', 'Set off 50 element reactions', 'reacts', 50, 800],
     melee1: [0, 'Chain Reaction', 'Set off 200 element reactions', 'reacts', 200, 1000], melee2: [2, 'Recycler', 'Recycle 10 duplicate mods', 'recycled', 10, 600],   // melee is gone (NOTES 128)
   };
   for (const A of ACHIEVEMENTS) { const N = NEW[A.id]; if (!N) continue; [A.group, A.name, A.desc, A.stat, A.need, A.renown] = N; delete A.parts; delete A.per; delete A.blades; }
@@ -227,9 +227,9 @@ ACHIEVEMENTS.push(
   { id: 'legend10', group: 2, name: 'Hall of Legends', desc: 'Win 10 legendary guns', stat: 'legends', need: 10, renown: 6000 },
   { id: 'events10', group: 1, name: 'Eventful', desc: 'Clear 10 levels (repeats count)', stat: 'lvClears', need: 10, renown: 1000 },
   { id: 'events50', group: 1, name: 'Seen It All', desc: 'Clear 75 levels (repeats count)', stat: 'lvClears', need: 75, renown: 3000 },
-  { id: 'endless10', group: 1, name: 'No End in Sight', desc: 'Reach stretch 10 in an endless level', stat: 'endlessBest', need: 10, renown: 1500 },
+  { id: 'endless10', group: 1, name: 'No End in Sight', desc: 'Reach stage 10 in endless mode', stat: 'endlessBest', need: 10, renown: 1500 },
   { id: 'jewel3', group: 3, name: 'Big Hands', desc: 'Find a ring that takes two fingers or more', stat: 'jewelBig', need: 1, renown: 1200 },
-  { id: 'talents30', group: 3, name: 'Old Hobnail\u2019s Best', desc: 'Learn 30 things at the Training Yard', stat: 'learned', need: 30, renown: 2000 },
+  { id: 'talents30', group: 3, name: 'Old Hobnail\u2019s Best', desc: 'Buy 30 upgrades at the Training Yard', stat: 'learned', need: 30, renown: 2000 },
   { id: 'spores250', group: 2, name: 'Spore Tycoon', desc: 'Earn 250,000 spores', stat: 'sporesEarned', need: 250000, renown: 2500 });
 // the guns the Forge used to sell (NOTES 130): with the Jeweler in its place, each is unlocked by clearing a level,
 // weakest first (DATA is not loaded yet when this runs, so the list is written out), and shown in the Hall of Records like any other unlock
@@ -295,7 +295,7 @@ export function rewardText(A) {
 // Every goal in one list: { key, ok(), banner, label, how, reward }. `how` is the plain-words condition, used wherever
 // a locked thing has to say what unlocks it; `label` is what the end-of-run card calls it when it carries no reward.
 const MILESTONES = [];
-for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Take ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { drop: M.guns, cos: M.cos, skins: M.skins } });
+for (const M of masteryList()) MILESTONES.push({ key: 'ml' + M.n, ok: () => val('masteryLv') >= M.n, banner: '', title: `Mastery level ${M.n}`, how: `Get ${M.n} gun${M.n > 1 ? 's' : ''} to level ${GUN_MAX}`, reward: { drop: M.guns, cos: M.cos, skins: M.skins } });
 // (class gear is no longer earned by class levels: Old Hobnail teaches it at the Training Yard. Saves that earned it keep it.)
 for (const A of ACHIEVEMENTS) MILESTONES.push({ key: 'a:' + A.id, ok: () => val(A.stat) >= A.need, banner: `CHALLENGE: ${A.name.toUpperCase()}`, title: A.name, how: A.desc, reward: A });
 for (const m of WORLD) {
@@ -413,18 +413,18 @@ export const Meta = {
     if ((S.curV | 0) === 1) {
       let bl = (S.stats.bindsFound || 0); for (const g in (S.hybrid || {})) for (const Hh of S.hybrid[g]) for (let L = 1; L < ((Hh && Hh.lv) || 1); L++) bl -= bindCost(L);
       const sl = (S.stats.shardsFound || 0) - Object.keys(S.evolved || {}).length, over = Math.round(0.9 * (Math.max(0, bl) * BIND_SPORES + Math.max(0, sl) * SHARD_SPORES));
-      if (over > 0) { const take = Math.min(over, S.spores || 0); S.spores = (S.spores || 0) - take; S.notes = (S.notes || []).concat(`Correction: the currency change paid ten times too much for bindings and shards. ${take.toLocaleString()} spores were taken back.`); }
+      if (over > 0) { const take = Math.min(over, S.spores || 0); S.spores = (S.spores || 0) - take; S.notes = (S.notes || []).concat(`The currency change paid ten times too many spores for bindings and shards. ${take.toLocaleString()} spores were removed.`); }
       S.curV = 2; dirty = true;
     }
     if ((S.curV | 0) < 1) {
       const back = Math.round(((S.bindings || 0) * BIND_SPORES + (S.shards || 0) * SHARD_SPORES + (S.ap | 0) * AP_SPORES) / 10);
-      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Spores are the only currency now: the Lectern takes spores. Your bindings, shards and ascension points became ${back.toLocaleString()} spores.`); }
+      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Spores are now the only currency, and the Lectern uses them too. Your bindings, shards and ascension points were turned into ${back.toLocaleString()} spores.`); }
       S.bindings = 0; S.shards = 0; S.ap = 0; S.curV = 2; dirty = true;
     }
     if ((S.shardV | 0) < 1) {   // (NOTES 363) greater mods are gone: each gives back its psiloshard (a greater hybrid two)
       let back = Object.keys(S.greater || {}).length; delete S.greater;
       if (S.hybrid) for (const g of Object.keys(S.hybrid)) for (const H of [].concat(S.hybrid[g] || [])) if (H && H.g) { back += 2; delete H.g; }
-      if (back > 0) { S.shards = (S.shards || 0) + back; S.notes = (S.notes || []).concat(`Psiloshards now go into guns at the Lectern: each one is +10% damage with that gun, up to five a gun. Your greater mods went back to normal and you got ${back} psiloshard${back === 1 ? '' : 's'} back.`); }
+      if (back > 0) { S.shards = (S.shards || 0) + back; S.notes = (S.notes || []).concat(`You can now put psiloshards into guns at the Lectern. Each one gives that gun +10% damage, up to 5 per gun. Your greater mods were turned back into normal mods, and you got ${back} psiloshard${back === 1 ? '' : 's'} back.`); }
       S.shardV = 1; dirty = true;
     }
     if ((S.dmgV | 0) < 1) {
@@ -439,7 +439,7 @@ export const Meta = {
         S.hybrid[g] = S.hybrid[g].filter((x) => x !== H); if (!S.hybrid[g].length) delete S.hybrid[g]; }
       for (const g in (S.modsGun || {})) S.modsGun[g] = (S.modsGun[g] || []).filter((id) => id !== 'dmg');
       for (const c in (S.presets || {})) for (const P of S.presets[c] || []) if (P && P.mods) for (const g in P.mods) P.mods[g] = (P.mods[g] || []).filter((id) => id !== 'dmg');
-      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`Weapon Damage is no longer a mod: every gun now gets more damage from its own level. Your Weapon Damage mod came back as ${back.toLocaleString()} spores.`); }
+      if (back > 0) { S.spores = (S.spores || 0) + back; S.notes = (S.notes || []).concat(`The Weapon Damage mod is gone: guns now get more damage from their level instead. You got ${back.toLocaleString()} spores for yours.`); }
       S.dmgV = 1; dirty = true;
     }
     // (NOTES 410) character mods, jeweler's materials and made jewelry became rings, necklaces and spores
@@ -450,7 +450,7 @@ export const Meta = {
       const wore = new Set(Object.values(S.modsBody || {}).flat()); for (const M of OLD_BODY_MODS) { const lv = S.mods && S.mods[M.id]; if (!lv) continue; let sp = 0; for (let r = 1; r < lv; r++) sp += oldBodyCost(M.id, r); back += Math.round((OLD_BODY[M.id] ? 0.5 : 1) * sp) + (OLD_BODY[M.id] ? 0 : 200) + RECYCLE * ((S.modSpare && S.modSpare[M.id]) || 0); if (OLD_BODY[M.id]) give(OLD_BODY[M.id], 1 + (lv - 1) * 1.8, wore.has(M.id)); delete S.mods[M.id]; if (S.modSpare) delete S.modSpare[M.id]; if (S.found) delete S.found[M.id]; }
       delete S.mats; delete S.jewels; delete S.jrank; delete S.worn; delete S.modsBody; if (n) { S.stats = S.stats || {}; S.stats.jewelsFound = Math.max(S.stats.jewelsFound || 0, n); }
       back = Math.round(back); if (back > 0) S.spores = (S.spores || 0) + back;
-      if (had && (n || back)) S.notes = (S.notes || []).concat(`Character mods and jewelry crafting are gone. Rings and earrings drop from enemies now, and the Jeweler sells them. What you had became ${n ? `${n} piece${n > 1 ? 's' : ''} of jewelry` : ''}${n && back ? ' and ' : ''}${back ? `${back.toLocaleString()} spores` : ''}.`);
+      if (had && (n || back)) S.notes = (S.notes || []).concat(`Character mods and jewelry crafting are gone. Rings and earrings now drop from enemies, and the Jeweler sells them. For what you had, you got ${n ? `${n} piece${n > 1 ? 's' : ''} of jewelry` : ''}${n && back ? ' and ' : ''}${back ? `${back.toLocaleString()} spores` : ''}.`);
       S.jwV = 1; dirty = true;
     }
     // the village came: a purse to start with, the starter gun you had chosen, and whatever you were already wearing
@@ -492,9 +492,9 @@ export const Meta = {
     }
     if (S.goneV !== 1) {   // (NOTES 486) five pieces left the game: who had one is told once, gets what took its place, and the price of one that was sold
       const oc = S.owned.cos, had = GONE_COS.filter(([sl, id, , to]) => { const G = to && this.classGear(sl, to); return oc[sl + ':' + id] || S.cos[sl + ':' + id] || (S.look || {})[sl] === id || (G && this.clsLevel(G.cls) >= G.at); }), said = [], paid = [];
-      for (const [sl, id, name, to, back] of had) { if (to) { if (!oc[sl + ':' + to]) { oc[sl + ':' + to] = 1; cosFresh(sl + ':' + to); } said.push(` You have the ${COSMETICS[sl].find((I) => I.id === to).name} instead of the ${name}.`); } if (back && oc[sl + ':' + id]) { S.spores = (S.spores || 0) + back; paid.push(` You get ${back} spores back for the ${name}.`); } }
+      for (const [sl, id, name, to, back] of had) { if (to) { if (!oc[sl + ':' + to]) { oc[sl + ':' + to] = 1; cosFresh(sl + ':' + to); } said.push(` You have the ${COSMETICS[sl].find((I) => I.id === to).name} to replace the ${name}.`); } if (back && oc[sl + ':' + id]) { S.spores = (S.spores || 0) + back; paid.push(` You get ${back} spores back for the ${name}.`); } }
       for (const [sl, id] of GONE_COS) { const k = sl + ':' + id; delete oc[k]; delete S.cos[k]; if (S.cosN) delete S.cosN[k]; if (S.cosSeen) delete S.cosSeen[k]; }
-      if (had.length) S.notes = (S.notes || []).concat(`No longer in the game: ${had.map((q) => q[2]).join(', ')}.${said.concat(paid).join('')}`); S.goneV = 1; dirty = true;
+      if (had.length) S.notes = (S.notes || []).concat(`Removed from the game: ${had.map((q) => q[2]).join(', ')}.${said.concat(paid).join('')}`); S.goneV = 1; dirty = true;
     }
     for (const key of Object.keys(S.cos)) { const [slot, id] = key.split(':'), I = COSMETICS[slot] && COSMETICS[slot].find((i) => i.id === id); if (!I || !I.need || (S.stats[I.need[0]] || 0) < I.need[1]) { delete S.cos[key]; dirty = true; } }
     // (NOTES 430) guns left the ranks and challenges: one you had earned and not yet collected is yours
@@ -508,42 +508,42 @@ export const Meta = {
       const r = rankOf(S.stats.xp || 0); RANKS.slice(0, r).forEach((R) => (R.cos || []).forEach((c) => { S.owned.cos[c] = 1; }));
       for (const k of Object.keys(S.claimed)) if (/^r\d+$/.test(k)) S.got[k] = 1;
       S.mastV = 1; dirty = true;
-      if (r > 1) { const n = val('masteryLv'); S.notes = (S.notes || []).concat(`Ranks and renown are gone. Mastery level takes their place: every gun you take to level ${GUN_MAX} is one mastery level${n ? `, and you have ${n} already` : ''}. It opens new clothes and gun skins. You keep everything your rank gave you.`); }
+      if (r > 1) { const n = val('masteryLv'); S.notes = (S.notes || []).concat(`Ranks are gone. Mastery level replaces them: every gun you get to level ${GUN_MAX} gives you one mastery level${n ? `, and you have ${n} already` : ''}. It unlocks new clothes and gun skins. You keep everything you already had.`); }
     }
     this.check(true);      // whatever is already earned is simply marked; only new things are announced
     // a save from before rewards had to be claimed keeps everything it had already unlocked
     if (preClaim) { for (const M of MILESTONES) if (M.ok()) S.claimed[M.key] = 1; dirty = true; }
     for (const k of Object.keys(S.claimed)) if (!S.stats['claim:' + k]) { S.stats['claim:' + k] = 1; dirty = true; }
     this.countLearned(); if (S.chV !== 1) { let n = 0; for (const M of MILESTONES) if (S.claimed[M.key] && M.key.startsWith('a:')) { if (M.ok()) n++; else { delete S.claimed[M.key]; delete S.stats['claim:' + M.key]; } }   // (NOTES 481) a challenge that asks for something else now is to do again
-      if (n) S.notes = (S.notes || []).concat(`Every challenge gives a piece of clothing now, most of them made for it. The ones for the ${n === 1 ? 'challenge' : `${n} challenges`} you have already done are in your wardrobe.`); S.chV = 1; dirty = true; }
+      if (n) S.notes = (S.notes || []).concat(`Every challenge now gives you a piece of clothing. The ones for the ${n === 1 ? 'challenge' : `${n} challenges`} you already finished are in your wardrobe.`); S.chV = 1; dirty = true; }
     for (const M of MILESTONES) if (S.claimed[M.key] && M.ok()) grantReward(M.reward);   // a reward that was changed after you claimed it (NOTES 168)
     this.check(true);
     recompute();
     // the town: a save from before rescues keeps every machine its ranks had already opened
     if (!S.town || typeof S.town !== 'object') { S.town = { gnomes: {}, machines: {} }; for (const id in OLD_MACHINE_RANK) if (S.claimed['r' + OLD_MACHINE_RANK[id]]) S.town.machines[id] = 1; dirty = true; }
     S.town.gnomes = S.town.gnomes || {}; S.town.machines = S.town.machines || {};
-    if (S.upV !== 1) { if (Object.keys(VARIANTS).some((c) => this.clsLevel(c) > 1)) S.notes = (S.notes || []).concat(`Abilities can be improved now. Each one has two or three things to put class points into at the Training Yard. They start a little weaker than before and end up stronger, and a class level gives ${CP_PER_LV} points instead of 40. What you had learned is still yours.`); S.upV = 1; dirty = true; }   // (NOTES 480)
-    if (S.gmV !== 1) { if ((S.stats.lvCleared || 0) > 0) S.notes = (S.notes || []).concat('Rarer guns open one at a time now, each at a mastery level of its own, and the newest one you have opened is the likeliest to drop. Guns you already have stay yours.'); S.gmV = 1; dirty = true; }   // (NOTES 483)
+    if (S.upV !== 1) { if (Object.keys(VARIANTS).some((c) => this.clsLevel(c) > 1)) S.notes = (S.notes || []).concat(`You can now upgrade your abilities at the Training Yard with class points. Abilities start a little weaker than before but end up stronger, and each class level gives ${CP_PER_LV} points instead of 40. You keep everything you already bought.`); S.upV = 1; dirty = true; }   // (NOTES 480)
+    if (S.gmV !== 1) { if ((S.stats.lvCleared || 0) > 0) S.notes = (S.notes || []).concat('Rarer guns now unlock one at a time as your mastery level goes up, and the newest one is the most likely to drop. You keep the guns you already have.'); S.gmV = 1; dirty = true; }   // (NOTES 483)
     if ((S.rosterV | 0) < 3) {   // (NOTES 541) the Bear Trap is out of the game: what it was worth in spores, and what it had learned goes to a gun you carry
       const g = 'Bear Trap', L = 'Legendary ' + g, X = S.gunXp || {}, leg = !!(S.legend && S.legend[g]);
       if (S.owned.guns[g] || leg) {
         const xp = Math.round(Math.max(X[g] || 0, X[L] || 0)), to = gunLevelOf(xp) < GUN_MAX && xp > 0 ? this.loadout().find((n) => gunLevelOf(X[n] || 0) < GUN_MAX) : null, sp = AP_SPORES + (leg ? 5000 : 0);
         if (to) { X[to] = (X[to] || 0) + xp; delete X[g]; delete X[L]; mlv = -1; } S.gunXp = X; S.spores = (S.spores || 0) + sp;
-        S.notes = (S.notes || []).concat(`The Bear Trap is no longer in the game. You get ${sp.toLocaleString()} spores for it${to ? `, and its ${xp.toLocaleString()} XP went to your ${to}` : ''}.`);
+        S.notes = (S.notes || []).concat(`The Bear Trap is no longer in the game. You got ${sp.toLocaleString()} spores for it${to ? `, and its ${xp.toLocaleString()} XP went to your ${to}` : ''}.`);
       }
       for (const n of [g, L]) { if (S.modsGun) delete S.modsGun[n]; if (S.keyGun) delete S.keyGun[n]; delete S.owned.guns[n]; } if (S.legend) delete S.legend[g];
       S.rosterV = 3; dirty = true;
     }
-    if (this.oneGunEach()) S.notes = (S.notes || []).concat('A mod or keystone now fits one gun at a time. Any that were on several guns stayed on one, your loadout guns first. Equipping one on another gun moves it there.');   // (NOTES 442)
+    if (this.oneGunEach()) S.notes = (S.notes || []).concat('Each mod and keystone can now only be on one gun at a time. If one was on several guns, it stayed on one of them. Equipping it on another gun moves it there.');   // (NOTES 442)
     events.length = 0;
   },
   // (NOTES 300) a backup of the whole save as a file, and putting one back
   exportSave() { dirty = true; this.save(); return JSON.stringify({ game: 'gnomes-with-guns', key: KEY, at: Date.now(), save: S }); },
   importSave(text) {
-    let o; try { o = JSON.parse(text); } catch (e) { return 'That file is not a save.'; }
+    let o; try { o = JSON.parse(text); } catch (e) { return 'That file isn’t a save.'; }
     const sv = o && o.game === 'gnomes-with-guns' && o.save ? o.save : null;
-    if (!sv || typeof sv !== 'object' || !sv.stats) return 'That file is not a Gnomes with Guns save.';
-    try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { return 'This browser would not store it.'; }
+    if (!sv || typeof sv !== 'object' || !sv.stats) return 'That file isn’t a Gnomes with Guns save.';
+    try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { return 'This browser couldn’t save it.'; }
     return '';
   },
   save() { if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable: progress lasts for this session only */ } },

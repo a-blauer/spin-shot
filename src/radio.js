@@ -131,7 +131,7 @@ export class Radio {
   }
   command(next) {
     if (!this.active) return;
-    if (!this.tracks.length) { if (this.game && this.game.player) this.game.player.toast('The radio is empty  -  add songs from the pause menu (P)', '#8fd0ff'); return; }
+    if (!this.tracks.length) { if (this.game && this.game.player) this.game.player.toast('The radio is empty. Add songs in the pause menu (P).', '#8fd0ff'); return; }
     this.play(next ? (this.cur < 0 ? Math.floor(Math.random() * this.tracks.length) : this.upNext) : Math.max(0, this.cur), 0);
   }
   // host -> guests, in the state message
@@ -169,7 +169,7 @@ export class Radio {
   // a guest: the host is on a song this machine has no file for
   syncStream(key, at, rd) {
     const n = Math.ceil(Math.max(0, +rd[3] || 0) / CHUNK);
-    if (!n || n > MAXCHUNKS) { if (this.missing !== key) { this.missing = key; this.stop(); this.cur = -1; this.say('The host’s radio is playing a song too big to send'); } return; }
+    if (!n || n > MAXCHUNKS) { if (this.missing !== key) { this.missing = key; this.stop(); this.cur = -1; this.say('The host’s song is too big to send'); } return; }
     let R = this.rx.get(key); if (!R || R.n !== n) R = this.newRx(key, n);
     R.dur = Math.max(0, +rd[4] || 0) || R.dur; R.title = String(rd[2] || key).slice(0, 70);
     if (this.cur >= 0 || (this.streamKey && this.streamKey !== key)) { this.stop(); this.cur = -1; }
@@ -199,7 +199,7 @@ export class Radio {
     if (this.rx.get(R.key) !== R) return;                    // the radio has moved on
     R.bufHead = head;
     if (all) R.full = true;
-    if (!buf) { if (all) this.say('The host’s song could not be played here'); return; }   // some formats cannot be played in part: wait for all of it
+    if (!buf) { if (all) this.say('Couldn’t play the host’s song'); return; }   // some formats cannot be played in part: wait for all of it
     R.buf = buf; if (all) R.dur = buf.duration;
     if (!this.active || !this.want || this.want[0] !== R.key || this.cur >= 0) return;
     // carry on from the same place on the longer copy

@@ -104,13 +104,13 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
       <div class="row"><label>Distance</label><div class="slide"><input type="range" min="2" max="30" data-k="dist"><output></output></div></div>
       <div class="row"><label>Health <span class="q" title="Dummy: can't die, and sits at half health so bonuses against full-health targets don't count. Real: the health a creature has on that level.">?</span></label><div class="chips" data-k="health"><span class="chip" data-v="dummy">Dummy</span><span class="chip" data-v="real">Real</span></div></div>
       <div class="row" data-show="level"><label>Room</label><div class="slide"><input type="range" min="1" max="20" data-k="level"><output></output></div></div>
-      <div class="row"><label>Behaviour</label><div class="chips" data-k="move"><span class="chip" data-v="still">Stand still</span><span class="chip" data-v="free">Come at me</span></div></div>
+      <div class="row"><label>Behavior</label><div class="chips" data-k="move"><span class="chip" data-v="still">Stand still</span><span class="chip" data-v="free">Attack me</span></div></div>
       <label class="tog" data-show="level"><input type="checkbox" data-k="elite">Elite</label>
-      <label class="tog"><input type="checkbox" data-k="respawn">Bring them back when killed</label>
+      <label class="tog"><input type="checkbox" data-k="respawn">Respawn when killed</label>
       <div class="btns"><button class="go" data-a="spawn">Spawn targets</button><button class="plain" data-a="clear">Clear targets</button></div>
       <hr><h2>Options</h2>
-      <label class="tog"><input type="checkbox" data-k="specials">Gun specials on <span class="q" title="Off: every gun fires without its special ability, to compare the guns themselves.">?</span></label>
-      <label class="tog"><input type="checkbox" data-k="ammo">Endless spare ammo <span class="q" title="You still reload. Spare ammo never runs out.">?</span></label>
+      <label class="tog"><input type="checkbox" data-k="specials">Gun special effects on <span class="q" title="Off: every gun fires without its special ability, to compare the guns themselves.">?</span></label>
+      <label class="tog"><input type="checkbox" data-k="ammo">Unlimited ammo <span class="q" title="You still reload. Spare ammo never runs out.">?</span></label>
       <label class="tog"><input type="checkbox" data-k="safe">Take no damage</label>
       <label class="tog"><input type="checkbox" data-k="evolve">Guns evolve from kills <span class="q" title="Off keeps every gun at its starting power, so numbers stay comparable.">?</span></label>
       <div class="btns"><button class="plain" data-a="reset">Reset the meter</button></div>
@@ -121,16 +121,16 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   function drawGuns() {
     const cur = game.player.slot && game.player.slot.def;
     const L = W.map((w, i) => ({ w, i })).filter(({ w }) => !w.out && !w.cash && (filt === 'All' || w.cls === filt) && (!q || w.name.toLowerCase().includes(q)));
-    $('.guns').innerHTML = L.map(({ w, i }) => `<div class="gun${i === cur ? ' on' : ''}" data-def="${i}" style="--c:${RARITY_HEX[w.rarity] || '#fff'}"><div class="pic" style="${thumbs.get(i) ? `background-image:url(${thumbs.get(i)})` : ''}"></div><b>${esc(w.name)}</b><small>${esc(w.cls)}</small></div>`).join('') || '<div style="color:#bfae96">No gun by that name.</div>';
+    $('.guns').innerHTML = L.map(({ w, i }) => `<div class="gun${i === cur ? ' on' : ''}" data-def="${i}" style="--c:${RARITY_HEX[w.rarity] || '#fff'}"><div class="pic" style="${thumbs.get(i) ? `background-image:url(${thumbs.get(i)})` : ''}"></div><b>${esc(w.name)}</b><small>${esc(w.cls)}</small></div>`).join('') || '<div style="color:#bfae96">No gun with that name.</div>';
     for (const { i } of L) if (!thumbs.has(i) && !queue.includes(i)) queue.push(i);
   }
   function drawSheet() {
     const P = game.player, s = P.gunSheet && P.gunSheet();
     if (!s) { $('.sheet').innerHTML = ''; $('.sig').textContent = ''; return; }
     const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-    $('.sheet').innerHTML = cell('On paper', fmt(s.dps) + '/s') + cell('Damage', (s.damage < 20 ? s.damage.toFixed(1) : fmt(s.damage)) + (s.pellets > 1 ? ' x' + +s.pellets.toFixed(1) : '')) + cell('Fire rate', s.rate.toFixed(1) + '/s') + cell('Magazine', s.mag) + cell('Reload', s.reload.toFixed(2) + 's');
+    $('.sheet').innerHTML = cell('Calculated', fmt(s.dps) + '/s') + cell('Damage', (s.damage < 20 ? s.damage.toFixed(1) : fmt(s.damage)) + (s.pellets > 1 ? ' x' + +s.pellets.toFixed(1) : '')) + cell('Fire rate', s.rate.toFixed(1) + '/s') + cell('Magazine', s.mag) + cell('Reload', s.reload.toFixed(2) + 's');
     const sg = sigOf(W[P.slot.def]);
-    $('.sig').textContent = sg ? `${sg.name}: ${sg.short}` : R.set.specials ? '' : 'Special off: this is the gun on its own.';
+    $('.sig').textContent = sg ? `${sg.name}: ${sg.short}` : R.set.specials ? '' : 'Special effect is off.';
   }
   function drawSet() {
     const s = R.set;
@@ -201,7 +201,7 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
 // ---- the first screen: one click starts it (the browser needs a click before sound and mouse lock)
 export function rangeSplash(onGo) {
   const el = document.createElement('div'); el.id = 'rg-start';
-  el.innerHTML = `<h1>GNOMES WITH GUNS</h1><div class="sub">Training ground</div><p>Every gun, any target, and a meter that shows what the gun really does. Press M for the range menu: pick a gun, choose targets, then shoot.</p><div class="go">Click to start</div>`;
+  el.innerHTML = `<h1>GNOMES WITH GUNS</h1><div class="sub">Training ground</div><p>Try every gun on any target and see how much damage it deals. Press M to open the menu, pick a gun and targets, then shoot.</p><div class="go">Click to start</div>`;
   document.body.appendChild(el);
   el.addEventListener('click', () => { el.remove(); onGo(); });
 }

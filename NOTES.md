@@ -4789,3 +4789,20 @@ Part of the full review (#280): a bot plays every level and the steps are timed 
 **A statue's hammer had no head.** `carve.py` leaves out faces that are buried. It judged that by the corners only, so a long face with its corners inside two gold plates was left out although its middle was in plain sight. It now checks the middle too. Still to do: run the other Blender scripts again and see if they lost faces the same way.
 **Stone with wood in it.** The houses in the Lower Wards and the farmhouse on the first level had holes with wooden laths in their corner stones, door arches and chimney: by colour, those stones passed for plaster. They now say themselves that they are stone.
 **The Sniper's grappling hook** is modelled: a leather bracer with a walnut stock, a brass tube, a small steel bow, a reel and a steel grapnel; and the line is a rope with the grapnel at the end of it (it was a streak of light). `gear_models.js` `wristHook`, `grapnel`, `hookLine`.
+
+## 544. Plain English everywhere, versions that differ, and a list of bugs (2026-12-28)
+The user: "Your english is weird here ... Why do you write like this? Its confusing and I dont like it." All text a player can read has been gone through.
+**The rule for text from now on:** plain, modern American English. Short sentences. Say what it does, numbers first where they help ("+50% range", "40% shorter cooldown", "Lasts twice as long"). Use the words players know: damage, range, cooldown, duration, explosion, stun, slow, knock back, enemies, magazine, max level. Not: "half again as", "comes round", "it is ready sooner", "a third less", "what it hits", "goes up in a blast", "the last of them", "is ours", "recharge" for a cooldown, "top level". No storybook voice in the menus, goals or tips.
+- Tools: `tests/review/alltext.mjs SRC OUT.json` lists every text with its place, `txtlist.py` prints them by file, `retext.mjs SRC PATCH` puts new ones in by line and key, `subs.py PATCH` swaps pieces of a line.
+- Rewritten: abilities (versions, upgrades, add-ons), classes, guns and their special effects, mods, keystones, jewelry, level cards, goals, tips, boss titles and descriptions, records, wardrobe, lectern, jeweler, settings, notes, end screen.
+- The class screen's headings are "Choose a version", "Upgrades", "Add-ons". "Final wave!" is what "The last of them are coming" was. The mod Penetration is called Piercing. "On the nose" is "Face gear", Trousers are Pants.
+**Versions that were only better than the standard** now give something up or do something else:
+- Grappling Hook, Long Line -> **Tow Line**: the hook takes hold of an enemy (not a boss, not one that is rooted) and pulls it to you, stunned for 1 s; walls from 40% closer only. `FX.grapple.tow`, `P.towE`; other players' games are told with 'drag'.
+- Landing Roll +2 s cooldown; Long Leap no smoke; Flash Powder a flash in place of the smoke; Mirror Skin -30% time; Long Bounce -35% bounce damage; Trick Shot +50% cooldown; Sunset (High Noon) -30% damage; Chain Coil -25%; Sweeping Ray -25%; Crossing Runs -25%; Firelets -30%.
+- The owl's versions are owls: **Eagle Owl** (was Hawk) and **Owlets** (was Sparrows).
+**Bugs**
+- **Too much ammo at the start of a level:** the first gun's magazine was filled with the mods of whatever gun was in your hands before, the second gun's with the mods of the first (`gunStat`, `gunBrings`; `P.recompute()` before `refillAll`).
+- **Sliding backwards on the town bridge:** the edges between its stones left a little speed the wrong way, and the slide made full speed of it. A slide keeps the way it was begun in (`slideDir`) and gentle slopes count as walking.
+- **XP balls in the class screen** work; a class at max level had grey buttons and no word why. It says so now.
+- The hotbar's first medal is what is on hold Q, with its own symbol and cooldown. The Z key is gone (it was the Sniper's old hook), and so is "Damage taken this run".
+- **Projectile Speed** gives the spray guns (Hellfire Hose, Old Faithful, Gusher) range (`sprayReach`).

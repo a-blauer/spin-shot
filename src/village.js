@@ -41,13 +41,13 @@ const FOLK = [
 ];
 // what each says when you walk up, before you open their window
 const HELLO = {   // (NOTES 308) plain: who they are and what they do
-  gunshop: ['I make rings and amulets.', 'Every level drops its own gem. Bring them here.'],
-  trainer: ['Class points buy new ways to use your abilities.', 'Ready to train?'],
-  lectern: ['I can bind two rank 10 mods into one.', 'Bring me two maxed mods.'],
-  mods: ['Fit and rank up your mods here.', 'Got new mods? Let’s fit them.'],
-  shop: ['Hats, boots, coats and buttons.', 'New clothes in stock.'],
-  gate: ['The Way Down. Pick a level and go.', 'Gather your party first.'],
-  records: ['Your rank and challenges are in the book.', 'Rewards to claim? Come in.'],
+  gunshop: ['I sell rings and earrings.', 'I get new jewelry after every level.'],
+  trainer: ['Spend class points here to improve your abilities.', 'Ready to train?'],
+  lectern: ['I can combine two rank 10 mods into one.', 'Bring me two rank 10 mods.'],
+  mods: ['Equip and rank up your mods here.', 'Got new mods? Let’s equip them.'],
+  shop: ['Hats, boots and coats.', 'New clothes in stock.'],
+  gate: ['Pick a level here and go.', 'Gather your party first.'],
+  records: ['Your challenges and mastery level are in the book.', 'Rewards to claim? Come in.'],
   roulette: ['Red or black? Place your bets.'], blackjack: ['Twenty-one. Take a seat.'], dice: ['Over or under? Place your bet.'],
 };
 
@@ -108,17 +108,17 @@ export class Village {
       I.q = { usable: () => this.on, prompt: () => prompt(), use: () => { if (can && !can()) return; if (g.onVillage) g.onVillage(kind, arg); } };
       g.scene.add(I.group); g.interactables.push(I); this.uses.push(I); return I;
     };
-    use('shop', VSPOTS.shop.at, () => `[F] Clothes  -  Mossbottom’s counter\nSpores: ${Meta.spores().toLocaleString()}`, null, 260);
+    use('shop', VSPOTS.shop.at, () => `[F] Clothes  -  Mossbottom\nSpores: ${Meta.spores().toLocaleString()}`, null, 260);
     // the rescued: each station stands empty, and tells you so, until its gnome is home
-    const lost = (id) => `Opens when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
-    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[F] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is shut.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
-    use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[F] The Training Yard  -  Old Hobnail\nNew ways to use each class’s abilities' : `The Training Yard is empty.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
-    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern’s book lies shut.\n${lost('lectern')}`; return `[F] The Lectern  -  Mother Inkcap${Meta.shards() ? `\nPsiloshards: ${Meta.shards()}` : ''}`; }, null, 260, () => Meta.gnomeHome('lectern'));
-    use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[F] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} waiting to be claimed` : 'Your rank, deeds and medals'}`; }, null, 250);
+    const lost = (id) => `Unlocks when you clear level ${UNLOCK_AT[id]}.`;   // stations open as levels are cleared (NOTES 111)
+    use('gunshop', VSPOTS.gunshop.at, () => (Meta.gnomeHome('forge') ? `[F] The Jeweler  -  Pennywhistle` : `The Jeweler's shop is closed.\n${lost('forge')}`), null, 260, () => Meta.gnomeHome('forge'));
+    use('trainer', VSPOTS.trainer.at, () => (Meta.gnomeHome('trainer') ? '[F] The Training Yard  -  Old Hobnail\nImprove each class’s abilities' : `The Training Yard is closed.\n${lost('trainer')}`), null, 300, () => Meta.gnomeHome('trainer'));
+    use('lectern', VSPOTS.lectern.at, () => { if (!Meta.gnomeHome('lectern')) return `The Lectern is closed.\n${lost('lectern')}`; return `[F] The Lectern  -  Mother Inkcap${Meta.shards() ? `\nPsiloshards: ${Meta.shards()}` : ''}`; }, null, 260, () => Meta.gnomeHome('lectern'));
+    use('records', VSPOTS.records.at, () => { const n = Meta.claimable().length; return `[F] Hall of Records  -  Penwick\n${n ? `${n} reward${n > 1 ? 's' : ''} to claim` : 'Your mastery level and challenges'}`; }, null, 250);
     use('mods', VSPOTS.mods.at, () => `[F] The Mutation Bench  -  Fernwick\nSpores: ${Meta.spores().toLocaleString()}  -  mods found: ${Meta.modsOwned().length}`, null, 280);   // in the Mycelarium (NOTES 113)
-    use('wardrobe', VSPOTS.wardrobe.at, () => '[F] Wardrobe\nChange into anything you own', null);
-    use('rangeguns', VSPOTS.range.rack, () => '[F] Gun Rack\nPick any gun you own to try here', null, 240);   // (NOTES 324)
-    use('wardrobe', VSPOTS.wardrobe.mirror, () => '[F] Mirror\nChange into anything you own', null);
+    use('wardrobe', VSPOTS.wardrobe.at, () => '[F] Wardrobe\nChange your clothes', null);
+    use('rangeguns', VSPOTS.range.rack, () => '[F] Gun Rack\nTry any gun you own', null, 240);   // (NOTES 324)
+    use('wardrobe', VSPOTS.wardrobe.mirror, () => '[F] Mirror\nChange your clothes', null);
     if (FEAT.casino) {
       use('roulette', VSPOTS.casino.roulette.at, () => '[F] Roulette', null);
       use('blackjack', VSPOTS.casino.blackjack.at, () => '[F] Blackjack', null);
@@ -126,7 +126,7 @@ export class Village {
       VSPOTS.casino.slots.forEach((s, i) => use('slots', s, () => '[F] Slot machine', i, 150));
     }
     // the Way Down: the same arch as the rooms' doors, lit gold, its words over it
-    const gate = use('gate', VSPOTS.gate.at, () => { if (this.g.net.role === 'client') return '[F] The Way Down\nThe host chooses the level'; const n = Math.min(levels().length, Meta.levelsCleared() + 1), L = levelOf(n); return `[F] The Way Down\nChoose a level and go down  -  next: Level ${L.n}, ${L.name}`; }, null, 330);
+    const gate = use('gate', VSPOTS.gate.at, () => { if (this.g.net.role === 'client') return '[F] The Way Down\nThe host chooses the level'; const n = Math.min(levels().length, Meta.levelsCleared() + 1), L = levelOf(n); return `[F] The Way Down\nChoose a level  -  next: Level ${L.n}, ${L.name}`; }, null, 330);
     buildPortal(gate, 1, 0xffcd5a, false);
     // the painted signs, once the village's lettering has loaded
     this.signs = [];
@@ -159,7 +159,7 @@ export class Village {
       p.root.rotation.y = p.yaw + Math.PI;
       animateCharacter(p.root, p.t, 0, { preview: true, rest: true });
       // a gnome still lost in the Descent says nothing
-      if (p.key !== 'folk' && p.root.visible && d < 420 && t - p.said > 25 && HELLO[p.key]) { p.said = t; const L = p.key === 'records' && Meta.claimable().length ? ['Rewards are waiting for you. Come and claim them.'] : HELLO[p.key]; g.hud.toast(`${p.name}: “${L[Math.floor(Math.random() * L.length)]}”`, '#f4e4c0'); }
+      if (p.key !== 'folk' && p.root.visible && d < 420 && t - p.said > 25 && HELLO[p.key]) { p.said = t; const L = p.key === 'records' && Meta.claimable().length ? ['You have rewards to claim.'] : HELLO[p.key]; g.hud.toast(`${p.name}: “${L[Math.floor(Math.random() * L.length)]}”`, '#f4e4c0'); }
       if (p.key === 'records') this.recMark(p, t);
     }
     // fireflies drifting over the grass and round the pond, and smoke from the chimneys
@@ -215,7 +215,7 @@ export class Village {
     R.slots = [];
     lay.forEach((L, i) => { for (const [m, off] of L) { const [x, z] = this.w(RS.line - m * 100, RS.lanes[i] + off), at = new THREE.Vector3(x, 0, z); R.slots.push({ at, E: this.rangeDummy(at), deadT: 0 }); } });
     R.meter.reset();
-    g.hud.toast('Firing Range: you have your loadout guns. The damage you deal is counted at the top left. Walk out to put them away.', '#ffd27a');
+    g.hud.toast('Firing Range: try your loadout guns here. Your damage is shown at the top left.', '#ffd27a');
   }
   // (NOTES 324) the rack: the guns in your hands now, and swapping the one you hold for any gun you own
   rangeGuns() { const P = this.g.player, D = this.g.data.weapons, a = P.weapons[P.active], L = P.weapons.filter((S) => S.def >= 0).map((S) => D[S.def].name); return a && a.def >= 0 ? [D[a.def].name, ...L.filter((n) => n !== D[a.def].name)] : L; }
@@ -224,7 +224,7 @@ export class Village {
     if (!this.rng.on) return;
     const have = P.weapons.findIndex((S) => S.def === d); if (have >= 0) { P.switchTo(have); g.vm.setWeapon(d, 0, false); return; }
     const S = P.weapons[P.active]; S.def = d; S.tier = 0; S.cores = []; S.mods = []; S.sg = null; P.refillAll(); P.recompute(); g.vm.setWeapon(d, 0, false);
-    this.rng.meter.reset(); g.hud.toast(`${name} in your hand`, '#ffd27a');
+    this.rng.meter.reset(); g.hud.toast(`${name} equipped`, '#ffd27a');
   }
   rangeOut() {
     const R = this.rng; if (!R.on) return; R.on = false; const g = this.g, P = g.player; Meta.setPractice(false);

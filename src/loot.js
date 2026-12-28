@@ -44,27 +44,27 @@ export function grantLoot(P, L) {
   if (L.kind === 'mod') {
     (P.gotRun = P.gotRun || new Set()).add(L.id);   // (NOTES 276) had this run: the level no longer favours it
     if (modOf(L.id) && modOf(L.id).key) {   // (NOTES 260) a keystone: one is all you need, so another copy pays spores
-      if (Meta.modLevel(L.id)) { const n = 300; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Keystone you already have: ${n} spores instead.`); P.play('S_Part', 0.7); }
-      else { Meta.giveMod(L.id); (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New keystone! Set it in a gun\u2019s keystone socket at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 0.9); }
+      if (Meta.modLevel(L.id)) { const n = 300; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `You already have this keystone: ${n} spores instead.`); P.play('S_Part', 0.7); }
+      else { Meta.giveMod(L.id); (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New keystone! Equip it on a gun in the Mods tab.'); P.play('S_Upgrade', 0.8, 0.9); }
       return;
     }
-    if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod. Equip it at the Mutation Bench.'); P.play('S_Upgrade', 0.8, 1.1); }
-    else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate. Recycle it for spores at the Mutation Bench.'); P.play('S_Part', 0.7); }
+    if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod! Equip it in the Mods tab.'); P.play('S_Upgrade', 0.8, 1.1); }
+    else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate mod. Recycle it for spores in the Mods tab.'); P.play('S_Part', 0.7); }
   } else if (L.kind === 'jewel') {   /* (NOTES 410) straight on if there is a free finger */
     const R = Meta.addJewel(L.it), t = JEWEL[L.it.b].t; if (!R) return; (P.jwRun = P.jwRun || []).push(R.it); if (R.on) { const m0 = P.maxHealth; P.recompute(); if (P.maxHealth > m0) P.health += P.maxHealth - m0; }   /* it shows on your hands from the next time you swap guns */
-    pop(L, L.name, `Power ${jewelPower(R.it)}. ${jewelLines(R.it).join('. ')}. ${R.on ? 'You put it on.' : 'It is in your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
+    pop(L, L.name, `Power ${jewelPower(R.it)}. ${jewelLines(R.it).join('. ')}. ${R.on ? 'Equipped.' : 'Added to your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
   else if (L.kind === 'cos') {
     const [sl, id] = L.id.split(':');
-    if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New look. Put it on in the Wardrobe.', null, false, window.__cosBg ? window.__cosBg(sl, id) : ''); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself */
-    else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
+    if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New item! Equip it in the Wardrobe.', null, false, window.__cosBg ? window.__cosBg(sl, id) : ''); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself */
+    else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `You already own this: ${n} spores instead.`); }
   } else if (L.kind === 'gun') {   // (NOTES 430) a new gun, yours for good
     const G = P.game; let img = ''; try { img = G.gunThumb ? G.gunThumb(L.id) : ''; } catch (e) { /* no picture */ }
-    if (!Meta.giveGun(L.id)) return; (P.gunsRun = P.gunsRun || []).push(L.id); pop(L, L.name, `New ${gunRar(L.id) === 'Common' ? '' : gunRar(L.id) + ' '}gun! It is yours to keep. Pick it in your loadout.`, img, true); P.play('S_LevelUp', 0.8, 1); P.play('S_Upgrade', 0.7, 0.8);
+    if (!Meta.giveGun(L.id)) return; (P.gunsRun = P.gunsRun || []).push(L.id); pop(L, L.name, `New ${gunRar(L.id) === 'Common' ? '' : gunRar(L.id) + ' '}gun! You can pick it in your loadout.`, img, true); P.play('S_LevelUp', 0.8, 1); P.play('S_Upgrade', 0.7, 0.8);
     if (G && G.fx) G.fx.glowAt(P.pos.clone().add(new THREE.Vector3(0, 60, 0)), [1, 0.8, 0.3], 620, 0.5);
-  } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Level a hybrid mod with it at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
-  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun at the Mutation Bench or a class at the Training Yard.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
+  } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Levels up a hybrid mod at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
+  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun in the Mods tab or on a class in the Training tab.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
     if (G && G.fx) { const c = new THREE.Color(B.hue), at = P.pos.clone().add(new THREE.Vector3(0, 60, 0)); G.fx.glowAt(at, [c.r, c.g, c.b], 260 + 160 * L.id, 0.35); } }
-  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Slot it into a gun at the Lectern: +10% damage.'); P.play('S_Upgrade', 0.8, 0.8); }
+  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Put it in a gun at the Lectern for +10% damage.'); P.play('S_Upgrade', 0.8, 0.8); }
 }
 
 // ---- the card: top right, a few at once, each for three and a half seconds

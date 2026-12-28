@@ -6,16 +6,16 @@ const ALL_MODS = [
   { id: 'rate', name: 'Fire Rate', stat: 'FireRate', per: 0.06, text: 'fire rate' },
   { id: 'reload', name: 'Reload Speed', stat: 'ReloadSpeed', per: 0.05, text: 'reload speed' },
   { id: 'mag', name: 'Magazine Size', stat: 'MagSize', per: 0.08, text: 'magazine size' },
-  { id: 'split', name: 'Split Shot', stat: 'Multishot', per: 0.1, text: 'chance of an extra projectile', pct: true },
+  { id: 'split', name: 'Split Shot', stat: 'Multishot', per: 0.1, text: 'chance to fire an extra projectile', pct: true },
   { id: 'bounce', name: 'Bullet Bounce', stat: 'Ricochet', per: 0.3, text: 'bounces', count: true },
-  { id: 'pierce', name: 'Penetration', stat: 'Pierce', per: 0.3, text: 'enemies pierced', count: true },
+  { id: 'pierce', name: 'Piercing', stat: 'Pierce', per: 0.3, text: 'enemies your shots go through', count: true },
   { id: 'crit', name: 'Crit Chance', stat: 'CritChance', per: 0.03, text: 'crit chance' },
   { id: 'critx', name: 'Crit Damage', stat: 'CritDamage', per: 0.1, text: 'crit damage' },
   // (NOTES 274) Weapon Damage ('dmg', +8% a rank) is gone: a gun's own level gives its damage (gunDamage below)
   { id: 'size', name: 'Projectile Size', stat: 'ProjSize', per: 0.06, text: 'projectile size' },
-  { id: 'speed', name: 'Projectile Speed', stat: 'ProjSpeed', per: 0.08, text: 'projectile speed' },
-  { id: 'range', name: 'Effect Range', stat: 'ExplosionRadius', per: 0.06, text: 'effect range: blasts, reactions and how far lightning jumps' },
-  { id: 'dur', name: 'Effect Duration', stat: 'EffectDuration', per: 0.08, text: 'effect duration: burns, chills, bleeds and reactions last longer' },
+  { id: 'speed', name: 'Projectile Speed', stat: 'ProjSpeed', per: 0.08, text: 'projectile speed (range on spray guns)' },
+  { id: 'range', name: 'Effect Range', stat: 'ExplosionRadius', per: 0.06, text: 'effect range (bigger explosions and reactions, longer lightning jumps)' },
+  { id: 'dur', name: 'Effect Duration', stat: 'EffectDuration', per: 0.08, text: 'effect duration (burns, chills, bleeds and reactions last longer)' },
   { id: 'heal', name: 'Heal on Kill', stat: 'KillHeal', per: 0.01, text: 'chance to heal 4% of max health on a kill' },
   // elements (NOTES 116): a chance on hit to put the element on the enemy, scaled by the gun's fire rate (elemScale) so
   // a fast gun and a slow one put it on about as often a second. Two elements on one enemy react, as before.
@@ -25,23 +25,23 @@ const ALL_MODS = [
   { id: 'shock', name: 'Shock', stat: 'ElemShock', base: 0.07, per: 0.03, el: 'shock', text: 'chance on hit for lightning to jump between enemies' },
   // (NOTES 164) Weaken: a chance on hit (scaled by fire rate like the elements) to weaken the enemy against magic. It
   // stacks up to WEAK_MAX; the next spell to hit it uses every stack for WEAK_PER more damage each.
-  { id: 'weaken', name: 'Weaken', stat: 'Weaken', base: 0.08, per: 0.03, weak: true, text: 'chance on hit to weaken an enemy. Up to 10 stacks; a spell hit uses them for 10% more damage each' },
+  { id: 'weaken', name: 'Weaken', stat: 'Weaken', base: 0.08, per: 0.03, weak: true, text: 'chance on hit to weaken an enemy (up to 10 stacks). Your next spell hit uses the stacks up and deals 10% more damage for each' },
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
   // (NOTES 261) payoffs: each one rewards a gun that already puts its element on enemies (in the Element drawer)
   { id: 'kindle', name: 'Kindling', stat: 'BurnDamage', per: 0.1, fam: 'Element', text: 'damage to burning enemies' },
   { id: 'brittle', name: 'Brittle', stat: 'BrittleCrit', per: 0.04, fam: 'Element', text: 'crit chance against chilled enemies' },
-  { id: 'hemo', name: 'Hemorrhage', stat: 'BleedPower', per: 0.1, fam: 'Element', text: 'damage from your bleeds' },
-  { id: 'overload', name: 'Overload', stats: [['ShockJumps', 0, 0.2], ['ShockPower', 0, 0.05]], fam: 'Element', line: (v, lv) => `Lightning jumps to ${Math.round(0.2 * lv * 10) / 10} more enemies and hits ${Math.round(5 * lv)}% harder` },
+  { id: 'hemo', name: 'Hemorrhage', stat: 'BleedPower', per: 0.1, fam: 'Element', text: 'bleed damage' },
+  { id: 'overload', name: 'Overload', stats: [['ShockJumps', 0, 0.2], ['ShockPower', 0, 0.05]], fam: 'Element', line: (v, lv) => `Lightning jumps to ${Math.round(0.2 * lv * 10) / 10} more enemies and deals ${Math.round(5 * lv)}% more damage` },
   { id: 'exploit', name: 'Exploit', stat: 'StatusDamage', per: 0.06, fam: 'Element', text: 'damage to enemies that are burning, chilled or bleeding' },
   // (NOTES 258, 264) conditional mods are character mods: on you, for every gun, in the class's character sockets. Most
   // grow with how far the condition goes (closer, higher, faster, longer still, lower health). All add into the same
   // damage pool as a gun's level damage (player.damageMult), so stacking them has diminishing returns past +250%.
-  { id: 'close', name: 'Close Quarters', stat: 'ProxDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The closer the enemy, the more damage: up to +${Math.round(v * 100)}% at arm's length, nothing at long range` },
-  { id: 'far', name: 'Long Shot', stat: 'RangeDamage', per: 0.14, body: true, fam: 'Conditional', line: (v) => `The farther the enemy, the more damage: up to +${Math.round(v * 100)}% at long range, nothing up close` },
-  { id: 'air', name: 'High Ground', stat: 'AltDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The higher you are above the enemy, the more damage: up to +${Math.round(v * 100)}% when you are about 5 m above it` },
-  { id: 'slide', name: 'Velocity', stat: 'SpeedBonus', per: 0.12, body: true, fam: 'Conditional', line: (v) => `The faster you move, the more damage: up to +${Math.round(v * 100)}% at a slide or dash, about half that at a run` },
-  { id: 'low', name: 'Cornered', stat: 'HurtDamage', per: 0.15, body: true, fam: 'Conditional', line: (v) => `The lower your health, the more damage: up to +${Math.round(v * 100)}% at 25% health or less` },
-  { id: 'still', name: 'Planted', stat: 'StillBuild', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Standing still builds damage: up to +${Math.round(v * 100)}% after 2 s. Moving loses it` },
+  { id: 'close', name: 'Close Quarters', stat: 'ProxDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `Up to +${Math.round(v * 100)}% damage to close enemies. No bonus at long range` },
+  { id: 'far', name: 'Long Shot', stat: 'RangeDamage', per: 0.14, body: true, fam: 'Conditional', line: (v) => `Up to +${Math.round(v * 100)}% damage to far enemies. No bonus up close` },
+  { id: 'air', name: 'High Ground', stat: 'AltDamage', per: 0.12, body: true, fam: 'Conditional', line: (v) => `Up to +${Math.round(v * 100)}% damage to enemies below you (full bonus from about 5 m above)` },
+  { id: 'slide', name: 'Velocity', stat: 'SpeedBonus', per: 0.12, body: true, fam: 'Conditional', line: (v) => `Up to +${Math.round(v * 100)}% damage while moving fast (full bonus while sliding or dashing, about half while running)` },
+  { id: 'low', name: 'Cornered', stat: 'HurtDamage', per: 0.15, body: true, fam: 'Conditional', line: (v) => `Up to +${Math.round(v * 100)}% damage at low health (full bonus at 25% health or less)` },
+  { id: 'still', name: 'Planted', stat: 'StillBuild', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Up to +${Math.round(v * 100)}% damage while you stand still (full bonus after 2 s). Moving resets it` },
   { id: 'giant', name: 'Big Game', stats: [['EliteDamage', 0, 0.08], ['BossDamage', 0, 0.08]], body: true, fam: 'Conditional', text: 'damage to elites, champions and bosses' },
   { id: 'head', name: 'Skull Splitter', stat: 'HeadshotDamage', per: 0.1, body: true, fam: 'Conditional', line: (v) => `Headshots deal x${(1.75 + v).toFixed(2).replace(/0$/, '')} damage instead of x1.75` },
   // (NOTES 258) trade-off mods: one thing much better than its plain mod, one thing worse. The cost does not grow with rank.
@@ -51,29 +51,29 @@ const ALL_MODS = [
   { id: 'light', name: 'Speed Loader', stats: [['ReloadSpeed', 0, 0.1], ['Damage', -0.12, 0]], fam: 'Trade-off', text: 'reload speed' },
   // (NOTES 260) keystones: one per gun, in its own socket from gun level 12. Each changes a rule and has a cost. No ranks:
   // found only (champions, bosses, rarely elites), and one you own is on one gun at a time (NOTES 442). player.js reads `keyId`.
-  { id: 'k_glass', name: 'Glass Cannon', key: true, fam: 'Keystone', line: () => 'x1.5 damage from this gun. You take 35% more damage while you hold it.' },
-  { id: 'k_bottom', name: 'Bottomless', key: true, fam: 'Keystone', line: () => 'No reloads: every shot comes straight from your reserve. -30% fire rate.' },
-  { id: 'k_through', name: 'Through and Through', key: true, fam: 'Keystone', line: () => '+2 enemies pierced and +1 bounce on every shot. x0.8 damage.' },
-  { id: 'k_sat', name: 'Saturate', key: true, fam: 'Keystone', line: () => 'Element mods on this gun trigger 75% more often, but no two elements react while you hold it.' },
-  { id: 'k_cull', name: 'Culling', key: true, fam: 'Keystone', line: () => 'A hit that leaves an enemy under 15% health kills it (not champions or bosses). x0.9 damage.' },
-  { id: 'k_marks', name: 'Marksman', key: true, fam: 'Keystone', line: () => 'No random crits. Every headshot is a crit, but body shots deal 30% less.' },
-  { id: 'k_focus', name: 'Focus', key: true, fam: 'Keystone', line: () => 'Each hit on the same enemy adds 6% damage, up to +60%. Hitting a different enemy starts over, and the first hit on it deals 20% less.' },
-  { id: 'k_spin', name: 'Spin Up', key: true, fam: 'Keystone', line: () => 'Fire rate starts at -30% and climbs to +60% over 2 s of firing.' },
+  { id: 'k_glass', name: 'Glass Cannon', key: true, fam: 'Keystone', line: () => '+50% damage. You take 35% more damage while holding this gun.' },
+  { id: 'k_bottom', name: 'Bottomless', key: true, fam: 'Keystone', line: () => 'You never reload: shots use your reserve ammo. -30% fire rate.' },
+  { id: 'k_through', name: 'Through and Through', key: true, fam: 'Keystone', line: () => 'Shots go through 2 more enemies and bounce 1 more time. -20% damage.' },
+  { id: 'k_sat', name: 'Saturate', key: true, fam: 'Keystone', line: () => 'Element mods on this gun trigger 75% more often, but elements don’t react with each other while you hold it.' },
+  { id: 'k_cull', name: 'Culling', key: true, fam: 'Keystone', line: () => 'Hits that leave an enemy below 15% health kill it (except champions and bosses). -10% damage.' },
+  { id: 'k_marks', name: 'Marksman', key: true, fam: 'Keystone', line: () => 'No random crits. Headshots always crit, but body shots deal 30% less damage.' },
+  { id: 'k_focus', name: 'Focus', key: true, fam: 'Keystone', line: () => 'Each hit on the same enemy adds 6% damage, up to +60%. Hitting another enemy resets it, and your first hit on it deals 20% less damage.' },
+  { id: 'k_spin', name: 'Spin Up', key: true, fam: 'Keystone', line: () => 'Fire rate starts at -30% and goes up to +60% after 2 s of firing.' },
   // character mods (NOTES 117): on you, not a gun. Each class has its own loadout; its slots open by class level.
   { id: 'vit', name: 'Vitality', stat: 'MaxHealth', per: 10, body: true, flat: true, text: 'max health' },
-  { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'shield at most: kills build it up, and it fades when the killing stops or slows' },
+  { id: 'shield', name: 'Shield', stat: 'ShieldRegen', per: 10, body: true, flat: true, text: 'max shield. Kills fill it, and it drains when you stop getting kills' },
   { id: 'armor', name: 'Armor', stat: 'Armor', per: 10, body: true, flat: true, text: 'armor (100 armor halves damage)' },
   { id: 'move', name: 'Movement Speed', stat: 'MoveSpeed', per: 0.03, body: true, text: 'movement speed' },
-  { id: 'evade', name: 'Evasion', stat: 'Evasion', per: 0.03, body: true, text: 'chance to dodge a hit completely' },
+  { id: 'evade', name: 'Evasion', stat: 'Evasion', per: 0.03, body: true, text: 'chance to dodge a hit' },
   // (NOTES 150) supply and spells
   { id: 'reserve', name: 'Deep Pockets', stat: 'ReserveAmmo', per: 0.05, body: true, text: 'ammo reserves' },
-  { id: 'ammodrop', name: 'Scavenger', stat: 'AmmoDrops', per: 0.2, body: true, text: 'more ammo drops' },
-  { id: 'nadedrop', name: 'Bandolier', stat: 'GrenadeDrops', per: 0.2, body: true, text: 'more grenade drops' },
+  { id: 'ammodrop', name: 'Scavenger', stat: 'AmmoDrops', per: 0.2, body: true, text: 'ammo drops' },
+  { id: 'nadedrop', name: 'Bandolier', stat: 'GrenadeDrops', per: 0.2, body: true, text: 'grenade drops' },
   // (NOTES 262) character mods that work through your guns. None of them heals or gives shield.
-  { id: 'qdraw', name: 'Quick Draw', stats: [['SwapSpeed', 0, 0.1], ['QuickDraw', 0, 0.03]], body: true, fam: 'Body', line: (v, lv) => `Swap guns ${10 * lv}% faster. For 2 s after a swap, +${3 * lv}% damage (once every 5 s)` },
+  { id: 'qdraw', name: 'Quick Draw', stats: [['SwapSpeed', 0, 0.1], ['QuickDraw', 0, 0.03]], body: true, fam: 'Body', line: (v, lv) => `You swap guns ${10 * lv}% faster and deal +${3 * lv}% damage for 2 s after a swap (once every 5 s)` },
   { id: 'sling', name: 'Spellslinger', stat: 'SpellSling', per: 0.04, body: true, fam: 'Body', text: 'gun damage for 3 seconds after you cast a spell' },
-  { id: 'bloodround', name: 'Blood Rounds', stat: 'BloodRounds', base: 0.15, per: -0.01, body: true, fam: 'Body', line: (v) => `With no ammo in reserve, a reload loads the magazine with your health: ${Math.round(v * 100)}% of max health a full magazine. Never takes you below 25%` },
-  { id: 'holster', name: 'Holster', stat: 'HolsterMod', per: 0.25, body: true, fam: 'Body', line: (v) => `The gun on your belt reloads itself ${+(3.5 - v).toFixed(2)} s after you put it away` },
+  { id: 'bloodround', name: 'Blood Rounds', stat: 'BloodRounds', base: 0.15, per: -0.01, body: true, fam: 'Body', line: (v) => `With no ammo left, reloading uses your health instead: ${Math.round(v * 100)}% of max health for a full magazine. Never takes you below 25%` },
+  { id: 'holster', name: 'Holster', stat: 'HolsterMod', per: 0.25, body: true, fam: 'Body', line: (v) => `The gun you put away reloads itself after ${+(3.5 - v).toFixed(2)} s` },
   { id: 'adren', name: 'Adrenaline', stat: 'Adrenaline', per: 0.05, body: true, fam: 'Body', text: 'fire rate for 3 seconds after you are hit' },
   { id: 'spellcd', name: 'Quick Hands', stat: 'SpellCooldown', per: 0.025, body: true, text: 'shorter spell cooldowns' },
   { id: 'spellpow', name: 'Spell Focus', stat: 'SpellPower', per: 0.08, body: true, text: 'spell damage (your Q and your spells)' },   // (NOTES 305, 319, 321) +8% spell damage a rank
@@ -81,14 +81,14 @@ const ALL_MODS = [
   // the class's spell sockets (SPELL_SLOT_AT), apart from its character sockets.
   { id: 'fb_size', name: 'Fireball: Wide Blast', stat: 'FbSize', per: 0.06, spell: 'm_fireball', cls: 'mage', text: 'Fireball blast size' },
   { id: 'fb_dot', name: 'Fireball: Long Burn', stat: 'FbBurnTime', per: 0.12, spell: 'm_fireball', cls: 'mage', text: 'Fireball burn duration' },
-  { id: 'fb_pow', name: 'Fireball: Hot Burn', stat: 'FbBurnPower', per: 0.1, spell: 'm_fireball', cls: 'mage', text: 'Fireball burn damage from spell power' },
+  { id: 'fb_pow', name: 'Fireball: Hot Burn', stat: 'FbBurnPower', per: 0.1, spell: 'm_fireball', cls: 'mage', text: 'Fireball burn damage' },
   { id: 'bub_size', name: 'Bubble: Size', stat: 'BubSize', per: 0.06, spell: 'bubble', cls: 'mage', text: 'Arcane Bubble size' },
   { id: 'bub_dur', name: 'Bubble: Duration', stat: 'BubDur', per: 0.08, spell: 'bubble', cls: 'mage', text: 'Arcane Bubble duration' },
   { id: 'bub_knock', name: 'Bubble: Knockback', stat: 'BubKnock', per: 0.1, spell: 'bubble', cls: 'mage', text: 'Arcane Bubble knockback' },
-  { id: 'st_bounce', name: 'Storm: Forking', stat: 'StormBounce', per: 0.3, count: true, spell: 'storm', cls: 'mage', text: 'more enemies each lightning bolt jumps to' },
+  { id: 'st_bounce', name: 'Storm: Forking', stat: 'StormBounce', per: 0.3, count: true, spell: 'storm', cls: 'mage', text: 'more enemies hit by each lightning bolt' },
   { id: 'st_stun', name: 'Storm: Stunning', stat: 'StormStun', per: 0.03, spell: 'storm', cls: 'mage', text: 'chance for a lightning bolt to stun' },
   { id: 'ult_dur', name: 'Wild Magic: Duration', stat: 'WildDur', per: 0.05, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic duration' },
-  { id: 'ult_pow', name: 'Wild Magic: Power', stat: 'WildPower', per: 0.08, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic damage from spell power' },
+  { id: 'ult_pow', name: 'Wild Magic: Power', stat: 'WildPower', per: 0.08, spell: 'wildmagic', cls: 'mage', text: 'Wild Magic damage' },
 ];
 // (NOTES 410) character mods are gone: rings and necklaces do that now (jewels.js). They are only kept here for turning an
 // old save's into jewelry and spores.
@@ -178,7 +178,7 @@ export const modLine = (id, lv, W) => {
     return L.map(([k, v]) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}% ${STAT_WORD[k] || k}`).join(', '); }
   const v = (M.base || 0) + M.per * lv;
   if (M.line) return M.line(v, lv);
-  if (M.el || M.weak) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (more on slow guns, less on fast ones)'}`;
+  if (M.el || M.weak) return `${Math.round(elemChance(id, lv, W) * 1000) / 10}% ${M.text}${W ? '' : ' (higher on slow guns, lower on fast ones)'}`;
   if (M.flat) return `+${Math.round(v)} ${M.text}`;
   if (M.count) return `+${(Math.round(v * 10) / 10).toString().replace(/\.0$/, '')} ${M.text}`;
   return `+${Math.round(v * 100)}% ${M.text}`;

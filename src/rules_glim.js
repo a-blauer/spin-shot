@@ -42,9 +42,9 @@ export class Glimmer extends Journey {
     this.door.open = this.wall(0, DR.y + 10, 2 * X.DOOR.w + 40, 120, 2200, 0, 4);
     // ---- the steps
     const kn = (i) => ({ on: this.road.K[i].H, p: V3(0, 470, 0), s: 1.7 });
-    { const c = this.road.K[2], [x, y] = [-520, -1700], l = Math.hypot(x, y); void x; void y; void l; const n = V3(0.35, 0.18, -1).normalize(); this.bud({ at: AT[0], ...kn(2), p: n.clone().multiplyScalar(330).add(V3(0, 420, 0)), n, stand: this.w(KEYS[2].x + 500, KEYS[2].y - 1500, 90), where: 'on the crystal', then: 'Then shoot the knot on the last crystal, and its light opens the way.', done: () => this.cue('gate', 0) }); void c; }
+    { const c = this.road.K[2], [x, y] = [-520, -1700], l = Math.hypot(x, y); void x; void y; void l; const n = V3(0.35, 0.18, -1).normalize(); this.bud({ at: AT[0], ...kn(2), p: n.clone().multiplyScalar(330).add(V3(0, 420, 0)), n, stand: this.w(KEYS[2].x + 500, KEYS[2].y - 1500, 90), where: 'on the crystal', then: 'Then shoot the knot on the last crystal. Its light opens the way.', done: () => this.cue('gate', 0) }); void c; }
     { const n = V3(-0.3, 0.18, -1).normalize(); this.bud({ at: AT[1], ...kn(5), p: n.clone().multiplyScalar(330).add(V3(0, 420, 0)), n, stand: this.w(KEYS[5].x - 450, KEYS[5].y - 1500, 90), where: 'on the crystal', then: 'Then shoot the knot on the last crystal, and its light opens the way.', done: () => this.cue('gate', 1) }); }
-    this.after = 'Something is under the floor.';
+    this.after = 'Something is moving under the floor.';
   }
   // ---- where people are: 0 where the day comes in, 1 where it grows, 2 the geode
   place(p) { const y = this.loc(p)[1]; return y > 4900 ? 2 : y > G1.y ? 1 : 0; }
@@ -55,8 +55,8 @@ export class Glimmer extends Journey {
   endReady() { return this.k === 2 && this.players().some((p) => this.place(p) === 2); }
   bot() { const k = this.k, p = this.players()[0], w = p ? this.place(p) : 0; if (w < k) return this.abs(0, w ? 6400 : -2600, 90); return this.abs(...[[0, -8000], [-200, 300], [900, 9900]][k], 90); }
   behind() { return this.place(this.g.player.pos) < this.k; }
-  mark() { if (this.behind()) { const w = this.place(this.g.player.pos); if (w === 0 && this.k > 1) return { pos: this.abs(0, G1.y, 500), at: this.abs(0, G1.y + 800, 90), text: 'On to the next cave' }; return { pos: this.abs(0, w ? G2.y : G1.y, w ? C.z + 900 : 500), at: this.abs(0, w ? 5600 : -3300, 90), text: w ? 'Into the geode' : 'On to the next cave' }; } return this.budMark(); }
-  panel() { if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on into the geode' : 'Go on to the next cave', prog: '', frac: 0, how: 'The light has opened the way.' }; } const Q = this.budPanel(); if (Q && Q.text === 'Clear the horde' && this.t < 40) Q.how = 'Shoot a crystal that is full of light: it goes round, and burns them.'; return Q; }
+  mark() { if (this.behind()) { const w = this.place(this.g.player.pos); if (w === 0 && this.k > 1) return { pos: this.abs(0, G1.y, 500), at: this.abs(0, G1.y + 800, 90), text: 'To the next cave' }; return { pos: this.abs(0, w ? G2.y : G1.y, w ? C.z + 900 : 500), at: this.abs(0, w ? 5600 : -3300, 90), text: w ? 'Into the geode' : 'To the next cave' }; } return this.budMark(); }
+  panel() { if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go into the geode' : 'Go to the next cave', prog: '', frac: 0, how: 'The light opened the way.' }; } const Q = this.budPanel(); if (Q && Q.text === 'Kill all enemies' && this.t < 40) Q.how = 'Shoot a glowing crystal to send its light around the cave. It burns enemies.'; return Q; }
 
   // ================================================================ the horde: out of the holes the worm has left, when there are any
   spawnAt(fly) { if (fly || Math.random() > 0.42) return null; const Ps = this.players(), L = []; if (this.k === 2) for (const s of this.scars) if (s.a !== null) { const p = this.w(s.x, s.y); if (Ps.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1200)) L.push(s); } for (const Q of this.pass) if (Q.t > 6 && Q.h === this.k) for (const s of Q.sc) { const p = this.w(s.x, s.y); if (Ps.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1200)) L.push(s); } if (!L.length) return null; const s = L[Math.floor(Math.random() * L.length)], a = s.d / E57, u = rnd(-260, 260), H = HALL[this.k]; return this.w(H.x + Math.cos(a) * (H.R - 480) - Math.sin(a) * u, H.y + Math.sin(a) * (H.R - 480) + Math.cos(a) * u, 0); }
@@ -182,5 +182,5 @@ export class Glimmer extends Journey {
   doorOpen(live) { const D = this.door; if (D.t >= 0) return; D.t = live ? 0 : 99; this.doorLit = true; if (!live) { for (const l of D.L) l.G.rotation.y = l.s * 1.9; if (D.open) { D.open(); D.open = null; } } }
   doorTick(dt) { const D = this.door; if (D.t < 0) return; D.t += dt; const k = sst(0.2, 2.2, D.t), o = sst(2.6, 5.4, D.t); for (const l of D.L) { l.gl.material.uniforms.uGlow.value = 0.02 + 1.0 * k; l.gl.material.uniforms.uColor.value.setScalar(0.34 + 0.66 * k); l.G.rotation.y = l.s * 1.9 * o; } if (o > 0.7 && D.open) { D.open(); D.open = null; } if (!D.said && D.t > 2.5) { D.said = true; const p = this.abs(0, DR.y, C.z + 600); this.loud('S_DoorUp', p, 1.6, 0.6); this.g.shakeAt(p, 1800); } }
 }
-addRules({ caves: { rule: Glimmer, name: 'Glimmer Caves', line: 'The old gnomes led daylight down here, from crystal to crystal. Shoot one that is full of light, and it goes round the cave.', goal: null, piece: ['The Great Rootworm', 'It has come up to see who let the light in.'] } });
+addRules({ caves: { rule: Glimmer, name: 'Glimmer Caves', line: 'Crystals carry daylight through these caves. Shoot a glowing one to send its light around the cave and burn enemies.', goal: null, piece: ['The Great Rootworm', 'The light woke it up.'] } });
 void HOLE; void WAY;

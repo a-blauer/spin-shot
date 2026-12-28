@@ -41,7 +41,7 @@ export class Under extends Journey {
     const sg = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true); sg.translate(0, 0.5, 0); sg.rotateX(Math.PI / 2); this.own.push(sg); const sm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.78, 0.58) }); this.own.push(sm);
     this.kites = REELS.map(([x, y, k, h], i) => { const G = new THREE.Group(), a = i * 2.1 + 0.4, lx = x + Math.cos(a) * 230, ly = y + Math.sin(a) * 230; this.piece(Q.kite(k), G); const tail = this.piece(Q.kiteTail(k), G, 0, 0, -170); this.root.add(G); const s = new THREE.Mesh(sg, sm); s.frustumCulled = false; s.userData.noShadow = true; this.root.add(s); return { G, tail, s, h, i, a, from: this.w(x, y, 112), lie: this.w(lx, ly, 16), u: 0, yaw: i * 1.3 }; }); for (const K of this.kites) this.fly(K, 0);
     // ---- the steps
-    const gate = (i) => { const C = this.cur[i], [x, y] = along(C.f, GATE_U[i]), G = (C.G = new THREE.Group()); G.position.copy(this.abs(x - C.nx * 80, y - C.ny * 80, this.gh(x, y) + 430)); this.root.add(G); const n = V3(-C.nx, 0.06, -C.ny); this.bud({ at: AT[i], on: G, p: V3(0, 0, 0), n, s: 2.1, stand: this.w(x - C.nx * 1500, y - C.ny * 1500, 90), where: 'that holds the skin down', then: 'Then shoot the knot that holds the skin down.', done: () => this.cue('rip', i) }); }; gate(0); gate(1);
+    const gate = (i) => { const C = this.cur[i], [x, y] = along(C.f, GATE_U[i]), G = (C.G = new THREE.Group()); G.position.copy(this.abs(x - C.nx * 80, y - C.ny * 80, this.gh(x, y) + 430)); this.root.add(G); const n = V3(-C.nx, 0.06, -C.ny); this.bud({ at: AT[i], on: G, p: V3(0, 0, 0), n, s: 2.1, stand: this.w(x - C.nx * 1500, y - C.ny * 1500, 90), where: 'that holds the wing down', then: 'Then shoot the knot that holds the wing down.', done: () => this.cue('rip', i) }); }; gate(0); gate(1);
     { const G = (this.clawG = new THREE.Group()); G.position.copy(this.abs(CLAW[0] - 60, CLAW[1] - 10, this.gh(...CLAW) + 520)); this.root.add(G); this.bud({ at: AT[2], last: true, on: G, p: V3(0, 0, -150), n: V3(0, 0.12, -1), s: 2.2, stand: this.w(CLAW[0] + 200, CLAW[1] - 1500, 90), where: 'on the claw', then: 'Then shoot the knot on the claw.', done: () => this.cue('end') }); } this.after = 'The wing is up.';
   }
   geoOf(pair) { const m = this.piece(pair, this.root); m.removeFromParent(); return m.geometry; }
@@ -58,10 +58,10 @@ export class Under extends Journey {
   bot() { const k = this.k, p = this.players()[0], w = p ? this.place(p) : 0; if (w < k) return this.w(...(w ? [900, 4700] : [900, -900]), 90); return this.w(...[[-300, -5600], [1000, 900], [-1600, 6300]][k], 90); }
   holdOpen() { return this.won && this.wing.t < 6.5 ? 'The portal home opens when the wing is up.' : ''; }
   behind() { return this.place(this.g.player.pos) < this.k; }
-  mark() { if (this.behind()) { const w = this.place(this.g.player.pos), [x, y] = along(2 + w, GATE_U[w]); return { pos: this.w(x, y, 420), at: this.w(x + this.cur[w].nx * 900, y + this.cur[w].ny * 900, 90), text: 'Go on under the wing' }; } return this.budMark(); }
+  mark() { if (this.behind()) { const w = this.place(this.g.player.pos), [x, y] = along(2 + w, GATE_U[w]); return { pos: this.w(x, y, 420), at: this.w(x + this.cur[w].nx * 900, y + this.cur[w].ny * 900, 90), text: 'Go under the wing' }; } return this.budMark(); }
   panel() {
-    if (this.behind()) return { title: 'GOAL', text: 'Go on under the wing', prog: '', frac: 0, how: 'The skin is out of the way.' };
-    const P = this.budPanel(); if (P && P.text === 'Clear the horde' && this.t - this.go1 < 40) P.how = ['Hold jump in the air to glide. Jump into a whirlwind and it carries you up.', 'Shoot them off their parasols: the fall does the rest.', 'The whirlwinds take them up too. They come down hard.'][this.k]; return P;
+    if (this.behind()) return { title: 'GOAL', text: 'Go on under the wing', prog: '', frac: 0, how: 'The wing is out of the way.' };
+    const P = this.budPanel(); if (P && P.text === 'Kill all enemies' && this.t - this.go1 < 40) P.how = ['Hold jump in the air to glide. Whirlwinds carry you up.', 'Shoot enemies off their parasols and the fall kills them.', 'Whirlwinds lift enemies too, and they get hurt when they land.'][this.k]; return P;
   }
 
   // ================================================================ the horde: a good half of it comes down through the holes
@@ -121,4 +121,4 @@ export class Under extends Journey {
   }
 }
 void OUT; void SIDE; void START;
-addRules({ sporefall: { rule: Under, name: 'Under the Wing', line: 'Clear the horde, then shoot the knot.', goal: null, piece: ['The wing fills', 'Everything goes up with it, and so do you. Shoot them while they hang there.'] } });
+addRules({ sporefall: { rule: Under, name: 'Under the Wing', line: 'Kill all enemies, then shoot the knot.', goal: null, piece: ['Final wave', 'The wind lifts everyone into the air. Shoot enemies while they’re up there.'] } });

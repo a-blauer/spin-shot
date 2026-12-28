@@ -209,8 +209,8 @@ export class Descent {
     g.hud.roundFlash = 1;
     if (!raidRoom && !LEVELS) g.hud.toast(`Room ${room} of ${DESTS}  -  ${this.regionOf().name}${boss ? '  -  a boss waits at the end' : ''}`, boss ? '#ff8a6a' : '#e8e0d0');
     if (!raidRoom && !A.noSector) { const St = STRAINS[g.strainNow()], c = St.glow; g.hud.toast(`${St.name} sector. ${SECTORS[g.strainNow()].tip.charAt(0).toUpperCase()}${SECTORS[g.strainNow()].tip.slice(1)}`, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); }
-    if (room === 1 && this.ls) g.hud.toast('The horde won\'t stop. It gets stronger every minute.', '#ffcf6a');
-    else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless: the horde does not stop, and grows stronger. The portal home is open: leave whenever you like.' : LEVELS ? '' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
+    if (room === 1 && this.ls) g.hud.toast('Enemies won’t stop coming, and they keep getting stronger.', '#ffcf6a');
+    else if (room === 1 && !(raidRoom && LEVELS) && !(LEVELS && !this.endless && (Meta.stat('dRooms') || 0) > 3)) g.hud.toast(LEVELS && this.endless ? 'Endless mode: enemies never stop coming and keep getting stronger. The portal home is open, so you can leave at any time.' : LEVELS ? '' : 'Clear the place. Enemies drop parts; a workbench to fit them and the way on open when it is empty.', '#ffd24d');
     this.station('AmmoCrate', S.ammo[0], S.ammo[1], S.ammoYaw, 0, -1, 'Ammo');
     for (const q of S.ammoMore || []) this.station('AmmoCrate', q[0], q[1], q[2], 0, -1, 'Ammo');   // (NOTES 455) a wide court has one on each side of it
     // (NOTES 216) a second ammo box at the far end, by the way out
@@ -220,13 +220,13 @@ export class Descent {
     if (started) { Meta.roundStarted(this.depth, g.map.id); P.onRoundStarted(this.depth); }
     P.classSpells();   // the class's spells, as its level allows (NOTES 115)
     g.navRebuild(P.pos);
-    if (LEVELS && !raidRoom) { this.rule = makeRule(g, this); if (room === 1 && !this.endless && !this.ls && !(this.rule && this.rule.steps)) g.hud.toast(this.rule && this.rule.line ? this.rule.line : 'Clear them all to open the portal home.', '#ffd24d'); }   // (NOTES 468) what is odd about this place; one told in steps has them in the panel   // (NOTES 377) built last: it stands its things on ground that is clear. What it is shows at the top right (rule.panel)
+    if (LEVELS && !raidRoom) { this.rule = makeRule(g, this); if (room === 1 && !this.endless && !this.ls && !(this.rule && this.rule.steps)) g.hud.toast(this.rule && this.rule.line ? this.rule.line : 'Kill every enemy to open the portal home.', '#ffd24d'); }   // (NOTES 468) what is odd about this place; one told in steps has them in the panel   // (NOTES 377) built last: it stands its things on ground that is clear. What it is shows at the top right (rule.panel)
     if (g.onArrive) g.onArrive();   // (NOTES 534) the loading screen (main.js loadLevel)
   }
   // a boss room's horde is done: after a breath, its boss comes (game.endRound calls this until it has)
   hordeDone() {
     const g = this.g; if (g.bossSpawned || this.bossT >= 0 || this.isRaid()) return;
-    this.bossT = 2.6; g.banner('THE BOSS COMES', lin(1, 0.25, 0.15), 2.4); g.audio.play('S_Phase', 0.7);
+    this.bossT = 2.6; g.banner('BOSS INCOMING', lin(1, 0.25, 0.15), 2.4); g.audio.play('S_Phase', 0.7);
   }
   spawnBoss() {
     const g = this.g, A = this.A(), bi = this.bossPick[Math.max(0, BOSS_ROOMS.indexOf(this.room))], B = DATA.bosses[bi];
@@ -277,7 +277,7 @@ export class Descent {
       g.powerupsThisRound = 0; g.tonicsThisRound = 0; g.grenadesThisRound = 0; g.ammoThisRound = 0;
       { const P = g.player; if (!P.dead) { P.onRoundEnded(this.depth, true); P.onRoundStarted(this.depth, true); P.classSpells(); } }
       if (this.host && this.level && this.level.n >= 2 && !this.ls) this.champion();
-      if (s % LEVEL_STRETCHES === 0 && !this.ls) { const d = Math.min(this.level.power + 10, this.depth + 1); if (d > this.depth) { this.depth = d; g.round = d; g.hud.toast(`The horde grows stronger: power ${d}`, '#d8b8ff'); } }
+      if (s % LEVEL_STRETCHES === 0 && !this.ls) { const d = Math.min(this.level.power + 10, this.depth + 1); if (d > this.depth) { this.depth = d; g.round = d; g.hud.toast(`Enemies got stronger: power ${d}`, '#d8b8ff'); } }
       return;
     }
     if (LEVELS) {   // a level: one seamless fight. Every fifth of the horde let out counts toward the class's level and
@@ -305,8 +305,8 @@ export class Descent {
     LS.t += dt;
     const m = Math.floor(LS.t / LS_STEP);   // (NOTES 359) a step every 46 s, 30% quicker than a minute: health, damage and how many come at once all rise with it
     while (LS.min < m) { LS.min++; const d = this.level.power + LS.min; this.depth = d; g.round = d;
-      g.hud.toast(`The horde grows stronger  -  power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
-    if (!LS.cleared && LS.t >= 300) { LS.cleared = true; Meta.clearLevel(this.level.n); g.hud.toast('Five minutes: the Last Stand counts as cleared. Keep going.', '#9affc0'); }
+      g.hud.toast(`Enemies got stronger: power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
+    if (!LS.cleared && LS.t >= 300) { LS.cleared = true; Meta.clearLevel(this.level.n); g.hud.toast('Five minutes! You cleared the Last Stand. Keep going!', '#9affc0'); }
   }
   champion() {
     const g = this.g, R = this.roster, E = DATA.enemies; if (!R) return;
@@ -351,7 +351,7 @@ export class Descent {
     if (!P.dead) P.onRoundStarted(depth, true);
     if (this.host) Meta.bump('dRooms');
     Meta.roundStarted(depth, g.map.id);
-    g.hud.toast(this.stage >= STAGES - 1 ? 'The last of them are coming' : 'More are coming, and they are tougher', '#ffb05a');
+    g.hud.toast(this.stage >= STAGES - 1 ? 'Final wave!' : 'Next wave! These enemies are stronger.', '#ffb05a');
   }
   // how many of the room's horde may be out by now: a fifth of the stretch at once, the rest evenly over its length
   // how many may be out at once, as a share of the usual: a level lets out more with each stretch
@@ -401,7 +401,7 @@ export class Descent {
     const where = LEVELS ? 'THIMBLEWICK' : nxt >= ROOMS ? 'THE ROOT' : this.nameOf(nxt).toUpperCase();   // a level's portal goes home, and says only that
     I.text(null, V(0, f * 20, 900), S.textYaw, 96, where, hex); if (!LEVELS) I.text(null, V(0, f * 20, 840), S.textYaw, 40, nxt >= ROOMS ? 'where the Blight comes up' : `room ${nxt} of ${DESTS}  -  ${this.regionOf(nxt).name}${this.isBossRoom(nxt) ? '  -  a boss waits there' : ''}`, '#e8e0d0');
     I.q = { usable: () => this.cleared || this.endless, prompt: () => `${LEVELS ? '[F] Go home to Thimblewick' : `[F] Go on to ${nxt >= ROOMS ? 'the Root' : this.nameOf(nxt)}\nFit your parts at the bench first: it stays here.`}${g.net.active ? `\nEveryone has to press it  (${this.rdyN[0]} of ${this.rdyN[1]} ready)` : ''}`,
-      use: () => { if (this.host) this.ready('host'); else { g.net.emit('door', { g: 0 }); g.hud.toast('You are at the door. Waiting for the others.', '#ffcd5a'); } } };
+      use: () => { if (this.host) this.ready('host'); else { g.net.emit('door', { g: 0 }); g.hud.toast('You’re ready. Waiting for the others.', '#ffcd5a'); } } };
     g.scene.add(I.group); g.interactables.push(I); this.gates.push(I);
     g.fx.ring(V3(x, ez + 6, y), 300, lin(1, 0.8, 0.35), 0.5); if (!LEVELS) { const ba = (S.benchYaw * Math.PI) / 180; g.fx.ring(V3(S.bench[0] + Math.cos(ba) * 120, 6, S.bench[1] + Math.sin(ba) * 120), 260, lin(0.4, 0.9, 1), 0.5); } { const ch = this.chestAt || S.chest; if (ch) g.fx.ring(V3(ch[0], 6, ch[1]), 260, lin(1, 0.85, 0.4), 0.5); }
     g.audio.play('S_Clear', LEVELS ? 0.5 : 0.9);
@@ -505,8 +505,8 @@ export class Descent {
     Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.save();
     if (Meta.practice && Meta.practice()) return;
     const names = mods.concat(kid ? [kid] : []).map((id) => (modOf(id) || {}).name).filter(Boolean);
-    g.banner(first ? 'BEHEMOTH SLAIN  -  FIRST TIME' : 'BEHEMOTH SLAIN', lin(1, 0.75, 0.25), 4);
-    g.hud.toast(`Spoils: ${sp.toLocaleString()} spores${first ? ' (doubled: your first time)' : ''}`, '#ffd24d');
+    g.banner(first ? 'BEHEMOTH DEFEATED  -  FIRST TIME' : 'BEHEMOTH SLAIN', lin(1, 0.75, 0.25), 4);
+    g.hud.toast(`Spoils: ${sp.toLocaleString()} spores${first ? ' (doubled for your first win)' : ''}`, '#ffd24d');
     if (names.length) g.hud.toast(`Spoils: ${names.join(', ')}${kid ? ' (keystone)' : ''}`, '#8affc1');
     this.spoilsOut = { sp, mods: names, first };
   }

@@ -35,7 +35,7 @@ export class Hoard extends Journey {
     // ---- the steps
     this.bud({ at: 0.34, on: this.tail.K, p: V3(0, 60, -468), n: V3(0, 0.15, -1), s: 2.0, stand: this.w(0, TAIL - 1800, 90), where: 'on the dragon’s tail', then: 'Then shoot the knot on the dragon’s tail.', done: () => this.cue('step', 0) });
     this.bud({ at: 0.68, on: this.paw.K, p: V3(0, 66, -70), n: V3(0, 0.72, -1), s: 2.0, stand: this.w(0, PAW - 2700, 90), where: 'on the dragon’s claw', then: 'Then shoot the knot on the dragon’s claw.', done: () => this.cue('step', 1) });
-    this.after = 'Clear the rest of them.'; void g;
+    this.after = 'Kill the rest of the enemies.'; void g;
   }
   walls(B) { const W = this.W_ || (this.W_ = [[TAIL, -HX, HX, 620], [TAIL, -HX, -ARCH - 60, 620], [TAIL, ARCH + 60, HX, 620], [PAW + 40, -HX, -GAP - 430, 640], [PAW + 40, GAP + 430, HX, 640], [PAW - 480, -GAP - 130, GAP + 130, 860], [PAW + 420, -GAP - 430, GAP + 430, 40]]); return W.filter((_, i) => (i === 0 ? this.k < 1 : i === 5 ? this.k < 2 : i === 6 ? this.foe && !(B && B.by) : true)); }   // the last: while he is there, a stone nobody rides stays in with him
   // what stands about under her paw, for him to go round: a ring as a whole, the sceptre
@@ -53,7 +53,7 @@ export class Hoard extends Journey {
   endReady() { return this.k === 2 && this.players().some((p) => this.place(p) === 2); }
   get foe() { const B = this.g.boss; return B && !B.dead && !B.remove && B.boss && B.boss.art === 'Gilded' ? B : null; }
   bot() { const k = this.k, p = this.players()[0], w = p ? this.place(p) : 0; if (w < k) return this.w(0, w ? PAW + 1100 : TAIL + 1200, 90); if (k === 2 && this.foe) return this.w(600, 5600, 90); return this.w(...[[300, -6200], [-300, -700], [200, 5600]][k], 90); }
-  holdOpen() { return this.fin && this.fin.t < 9.6 ? 'The portal home opens when the egg has gone in.' : ''; }
+  holdOpen() { return this.fin && this.fin.t < 9.6 ? 'The portal home opens when the egg is inside.' : ''; }
   behind() { return this.place(this.g.player.pos) < this.k; }
   mark() {
     if (this.behind()) { const w = this.place(this.g.player.pos); return { pos: this.w(0, w ? PAW : TAIL, 900), at: this.w(0, (w ? PAW : TAIL) + 1000, 90), text: w ? 'Under the claw' : 'Under the tail' }; } const m = this.budMark(); if (m) return m; if (this.foe || this.fin) return null;
@@ -61,13 +61,13 @@ export class Hoard extends Journey {
   }
   panel() { const Q = this.panel0(), c = this.clock(); if (Q && c) Q.how = c; return Q; }
   panel0() {
-    if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go on under the claw' : 'Go on under the tail', prog: '', frac: 0, how: w ? 'The dragon’s claw is open.' : 'The dragon’s tail is up.' }; } const E = this.foe; if (E) return { title: 'GOAL', text: 'The Gilded King', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.tipFor(E) }; if (this.fin) return null;
-    const Q = this.budPanel(); if (Q && Q.text === 'Clear the horde' && this.k === 1 && this.t - this.go1 < 34) Q.how = 'Some of the chests are alive. Shoot one and it goes for them with its tongue.'; /* (NOTES 512) nothing about the stones one can ride (player: "that should just be a feature not an objective") */ return Q;
+    if (this.behind()) { const w = this.place(this.g.player.pos); return { title: 'GOAL', text: w ? 'Go under the claw' : 'Go under the tail', prog: '', frac: 0, how: w ? 'The dragon’s claw is open.' : 'The dragon’s tail is up.' }; } const E = this.foe; if (E) return { title: 'GOAL', text: 'The Gilded King', prog: '', frac: 1 - clamp(E.health / E.maxHealth, 0, 1), how: this.tipFor(E) }; if (this.fin) return null;
+    const Q = this.budPanel(); if (Q && Q.text === 'Kill all enemies' && this.k === 1 && this.t - this.go1 < 34) Q.how = 'Some of the chests are alive. Shoot one and it attacks enemies with its tongue.'; /* (NOTES 512) nothing about the stones one can ride (player: "that should just be a feature not an objective") */ return Q;
   }
   // what to do about what he is doing, for the first minute of him; it stays to be read
-  tipFor(E) { const n = E.act ? E.act.n : '', q = n === 'ring' ? 'Stand in the middle of a ring, or get right out of it.' : n === 'swim' || n === 'breach' ? 'He is under the gold. Keep off the red: that is where he comes over.' : n === 'cut1' || n === 'cut2' || n === 'hurl' ? 'When the hammer comes round low, jump it.' : ''; if (q) { this.tip = q; this.tipAt = this.t; } return this.foeT > 75 ? '' : this.tip && this.t - this.tipAt < 4 ? this.tip : this.foeT < 16 ? 'When the hammer comes round low, jump it.' : ''; }
+  tipFor(E) { const n = E.act ? E.act.n : '', q = n === 'ring' ? 'When a ring comes down, stand in the middle of it or get outside it.' : n === 'swim' || n === 'breach' ? 'He’s under the gold. Stay off the red area: that’s where he’ll come out.' : n === 'cut1' || n === 'cut2' || n === 'hurl' ? 'Jump over the hammer when he swings it low.' : ''; if (q) { this.tip = q; this.tipAt = this.t; } return this.foeT > 75 ? '' : this.tip && this.t - this.tipAt < 4 ? this.tip : this.foeT < 16 ? 'Jump over the hammer when he swings it low.' : ''; }
   // while you ride: how much longer
-  clock() { const B = this.balls && this.balls.mine; return B ? `${B.hot > 0 ? 'Faster, from the ring. ' : ''}${Math.max(1, Math.ceil(B.t))} s left on it. Jump to get off.` : ''; }
+  clock() { const B = this.balls && this.balls.mine; return B ? `${B.hot > 0 ? 'Speed boost from the ring. ' : ''}${Math.max(1, Math.ceil(B.t))} s left. Jump to get off.` : ''; }
 
   // ================================================================ the horde: down the slope of the hoard on the left, over her side on the right; and under her paw, out of the wound as well
   spawnAt(fly) {
@@ -167,4 +167,4 @@ export class Hoard extends Journey {
     if (E && E.act && E.act.n === 'enter' && this.on) { const t = E.act.t; for (const [x, s, v] of [[0.58, 'S_GoldStop', 0.8], [0.95, 'S_GoldStop', 0.8], [1.23, 'S_GoldStop', 0.9], [1.64, 'S_PegOut', 0.9], [2.08, 'S_GoldLand', 0.7], [2.3, 'S_GiltLaugh', 1.4]]) if ((this.et || 0) < x && t >= x) { this.loud(s, E.pos, v, 1); if (s === 'S_PegOut') spray(g, E.pos.clone().setY(E.pos.y - E.half + 20), 20, 480, { s: 26, spread: 120 }); } this.et = t; }
   }
 }
-addRules({ abbey: { rule: Hoard, name: 'The Dragon’s Hoard', line: 'Clear the horde, then shoot the knot.', goal: null, piece: ['The Gilded King', 'He came to rob a dragon. He still will not let go of it.'] } });
+addRules({ abbey: { rule: Hoard, name: 'The Dragon’s Hoard', line: 'Kill all enemies, then shoot the knot.', goal: null, piece: ['The Gilded King', 'He came to rob the dragon, and he still won’t let go of the gold.'] } });

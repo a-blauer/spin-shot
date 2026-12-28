@@ -694,7 +694,7 @@ export class Interactable {
         if (S.mods.length >= 4) return `${W.name} is fully tuned`;
         return `[F] Tune ${W.name}  $${cash(player.benchCost(S))}\nTune-up ${S.mods.length + 1} of 4: +20% damage, +15% magazine and reserve, +5% fire rate and reload on this gun.${G.descent ? '' : ' Takes 10 seconds, then claim it here.'} Draw your blade (X) to hone it instead.`;
       }
-      case 'AmmoCrate': { const w = player ? Math.ceil((player.ammoReady || 0) - G.time) : 0; if (w > 0) return `Ammo box ready in ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}`; return this.cost > 0 ? `[F] Refill ammo  $${cash(this.cost)}` : '[F] Refill ammo  (free)\nOnce every 1:30.'; }
+      case 'AmmoCrate': { const w = player ? Math.ceil((player.ammoReady || 0) - G.time) : 0; if (w > 0) return `Ammo box ready in ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}`; return this.cost > 0 ? `[F] Refill ammo  $${cash(this.cost)}` : '[F] Refill ammo  (free)\nOnce every 90 seconds.'; }
       case 'ExitBell': return (this.game.barricadeT > 0 ? `[F] Lower the barricade  (${Math.ceil(this.game.barricadeT)}s left)` : this.game.barricadeCd > 0 ? `Barricade ready in ${Math.ceil(this.game.barricadeCd)}s` : '[F] Barricade the doors for 3 minutes');
       case 'Slots': return this.slot.busy ? '' : `[F] Pull the lever  $${cash(player ? player.slotPrice() : this.cost)}\nThree of a kind or a pair pays a better upgrade. Every pull pays something.`;
       case 'ArmsRoulette': {

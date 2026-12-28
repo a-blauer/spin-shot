@@ -93,7 +93,7 @@ export class Enemy {
         this.affixes = 1 << pool[randInt(0, pool.length - 1)];
       }
       if (this.affixes) { this.variant = true; this.money = Math.round(this.money * 1.5); }
-      if (this.affixes && game.descent && game.tip) { if (this.has('Armored')) game.tip('askArmor', 'Armored: body shots do half damage. Headshots and guns that pierce get through the armour.'); else if (this.has('Shielded')) game.tip('askShield', 'Shielded: lightning breaks a shield three times as fast. Fire does nothing until the shield is gone.'); }   // (NOTES 263)
+      if (this.affixes && game.descent && game.tip) { if (this.has('Armored')) game.tip('askArmor', 'Armored: body shots deal half damage. Headshots and piercing guns deal full damage.'); else if (this.has('Shielded')) game.tip('askShield', 'Shielded: shock deals triple damage to shields. Fire does nothing until the shield is gone.'); }   // (NOTES 263)
     }
     if (this.affixes | this.innate) {
       if (this.has('Hasted')) this.baseSpeed *= this.elite ? 1.6 : 1.35;

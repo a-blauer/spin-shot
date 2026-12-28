@@ -61,7 +61,7 @@ export class Satchel {
     const want = this.open && !this.mine && W.mode === 'walk'; for (const b of this.bags) { b.rotation.x = 0.05 * Math.sin(this.t * 1.6 + b.userData.sw); b.material.uniforms.uGlow.value = this.open ? 0.16 + 0.16 * Math.sin(this.t * 4 + b.userData.sw) : 0.0001; }
     if (want && !P.dead && !P.downed && this.asked <= 0) { const q = this.at; if (Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 330 && Math.abs(P.pos.y - q.y) < 320) { this.asked = 0.8; if (Ru.host) Ru.cue('bag', this.me()); else Ru.ask(['bag', this.me()]); } }
     // on his back
-    const on = W.mode === 'ride' && W.mine && W.mine.u > 0.72 && !P.dead && !P.downed; if (!on) { if (this.up) this.down(); return; } this.hold(); this.cd -= dt; const vm = g.vm; if (!this.said) { this.said = true; g.hud.toast('Left click throws a bomb. Jump and he lets go of you.', '#ffd08a'); }
+    const on = W.mode === 'ride' && W.mine && W.mine.u > 0.72 && !P.dead && !P.downed; if (!on) { if (this.up) this.down(); return; } this.hold(); this.cd -= dt; const vm = g.vm; if (!this.said) { this.said = true; g.hud.toast('Left click throws bombs. Press jump to let go.', '#ffd08a'); }
     if (P.heldFire && this.cd <= 0) this.lob(); else if (vm.cast && !vm.cM && !vm.wild && this.cd < 0.1) vm.cast('ready', '#ffb347', thing('bomb'));
     const q = this.aimAt(), r = this.ring; r.visible = q.n; if (q.n) { r.position.copy(q.p); if (Ru.T_) r.position.y = Ru.T_.H(q.p.x, q.p.z); r.position.y += 30; r.scale.setScalar(this.size()); }
   }

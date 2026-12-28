@@ -522,7 +522,7 @@ FX.m_fireball = { go(I) {
 FX.bubble = {
   go(I) { const G = I.G, P = I.P, v = P.vari('2');
     if (v === 'sanct') return FX.bubble.sanct(I);
-    I.buff('bubble', 3 * P.up('2', 'time') * (1 + P.stat('BubDur'))); FX.bubble.clear(I); const m = M.bubble(110, v === 'mirror' ? 1 : 0);
+    I.buff('bubble', 3 * (v === 'mirror' ? 0.7 : 1) * P.up('2', 'time') * (1 + P.stat('BubDur'))); FX.bubble.clear(I); const m = M.bubble(110, v === 'mirror' ? 1 : 0);
     m.position.copy(P.pos); G.scene.add(m); I.st.bub = { m, t: 0, hitT: new Map(), mirror: v === 'mirror' };
     G.fx.flash(P.pos.clone(), v === 'mirror' ? [0.9, 0.95, 1] : ARC, 220, 0.25, true); P.play('S_Shield', 0.9, v === 'mirror' ? 1.2 : 0.8); P.play('S_Energy', 0.6, 1.3); I.G.banner(v === 'mirror' ? 'MIRROR SKIN' : 'ARCANE BUBBLE', ARC, 1); },
   tick(I, n, dt) {
@@ -734,7 +734,7 @@ FX.highnoon = {
     goldDraw(I.G, 1 + L.length * 0.045 + 0.7); I.P.play('S_Switch', 0.8, 1.2); I.P.play('S_Bell', 0.7, 1.6); I.P.play('S_AimIn', 0.8, 0.8); I.G.fx.flash(I.P.pos, GOLDC, 200, 0.2, false); },
   tick(I, n, dt) { const H = I.st.hn; if (!H) return; const G = I.G, P = I.P; H.t -= dt; H.z -= dt;
     if (H.t > 0) { if (H.z <= 0) { H.z = 0.1; for (const E of H.L) if (I.ok(E)) G.fx.add({ pos: E.pos.clone().add(V3(0, (E.half || 60) + 46, 0)), life: 0.12, size0: 52 - H.t * 16, size1: 52 - H.t * 16, rot: 45, c0: [1, 0.82, 0.3, 0.95], tex: 'FX_Cross', glow: 2.2 }); if (Math.random() < 0.6) P.play('S_SlotTick', 0.35, 1.4); } return; }
-    I.st.hn = null; const R = hn(I) * (P.cls.id === 'gunslinger' ? P.up('4', 'dmg') : 1);
+    I.st.hn = null; const R = hn(I) * (P.cls.id === 'gunslinger' ? P.up('4', 'dmg') : 1) * (P.vari('4') === 'hnSun' ? 0.7 : 1);
     H.L.forEach((E, j) => I.after(j * 0.045, () => { if (!I.ok(E) || P.dead) return; const mz = goldShot(G, P, 1.2), at = E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
       G.fx.tracer(mz, at, [1, 0.9, 0.55], 7, 0.1); G.fx.flash(mz, GOLDC, 70, 0.06, false); G.fx.execute(at, [1, 0.8, 0.3]);
       I.hurt(E, R * (n > 1 ? 3 : 2.5), at, at.clone().sub(mz).normalize(), GOLDC); if (n > 1 || P.vari('4') === 'hnSun') I.blast(at, n > 1 ? 200 : 160, R * 0.8, [1, 0.7, 0.3]); if (P.vari('4') === 'hnSun') I.burn(E, R * 0.4, 3);   // Sunset
@@ -837,7 +837,7 @@ FX.tesla = {
     if (A.out || k < 0.9) return; const top = U.top.getWorldPosition(V3());
     const out = top.clone().addScaledVector(I.aimDir(), 110);   /* bolts start a little ahead of the coil: drawn right at the eye they filled the screen (NOTES 224) */
     if (Math.random() < dt * 4) G.fx.arc(out, out.clone().add(V3(rnd(-30, 30), rnd(-30, 30), rnd(-30, 30))), ZAP);
-    A.z -= dt; if (A.z <= 0) { const tv = P.vari('1'); A.z = (tv === 'teslaOne' ? 0.33 : 1) / P.up('1', 'rate'); const R = hn(I) * P.up('1', 'dmg'), L = I.near(P.pos, 780 * (P.alt('teslaLong') ? 1.5 : 1)).slice(0, tv === 'teslaOne' ? 1 : n > 1 ? 5 : 3);   // (NOTES 302) Arc Lance, Chain Coil, Long Coil, Lockdown
+    A.z -= dt; if (A.z <= 0) { const tv = P.vari('1'); A.z = (tv === 'teslaOne' ? 0.33 : 1) / P.up('1', 'rate'); const R = hn(I) * P.up('1', 'dmg') * (tv === 'teslaChain' ? 0.75 : 1), L = I.near(P.pos, 780 * (P.alt('teslaLong') ? 1.5 : 1)).slice(0, tv === 'teslaOne' ? 1 : n > 1 ? 5 : 3);   // (NOTES 302) Arc Lance, Chain Coil, Long Coil, Lockdown
       for (const E of L) { G.fx.arc(out, E.pos, ZAP); I.hurt(E, R * (tv === 'teslaOne' ? 0.9 : 0.6), E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); if (P.alt('teslaStun')) I.stun(E, 0.4);
         if (tv === 'teslaChain') { let from = E; const done = new Set(L); for (let j = 0; j < 2; j++) { const nx = I.nearest(from.pos, 500, done); if (!nx) break; done.add(nx); G.fx.arc(from.pos, nx.pos, ZAP); I.hurt(nx, R * 0.3, nx.pos, null, ZAP); from = nx; } } }
       if (L.length) { A.kick = 1; P.play('S_Zap', 0.6, 0.9); } } },
@@ -848,7 +848,7 @@ FX.tesla = {
 FX.orbital = {
   go(I, n) { const s = I.st, G = I.G, P = I.P, ov = P.vari('4'), at0 = I.floor(I.aimAt(3000)), r0 = (n > 1 ? 300 : 240) * P.up('4', 'size'), lock = P.alt('orbFast') ? 0.3 : 0.9;   // (NOTES 302) Sweeping Ray, Strike Package, Quick Lock
     const spots = ov === 'orbBarrage' ? [0, 1, 2].map((k) => { const a = k / 3 * TAU + rnd(0, 0.5); return I.floor(at0.clone().add(V3(Math.cos(a) * r0 * 1.1, 60, Math.sin(a) * r0 * 1.1))); }) : [at0];
-    for (const at of spots) { const r = ov === 'orbBarrage' ? r0 * 0.6 : r0, m = M.orbital(r); m.position.copy(at); G.scene.add(m); (s.orbs || (s.orbs = [])).push({ m, at, r, t: 0, z: 0, dur: (n > 1 ? 3.2 : 2.4) * P.up('4', 'time'), lock, snd: 0, done: false, k: (ov === 'orbBarrage' ? 0.7 : 1) * P.up('4', 'dmg'), sweep: ov === 'orbSweep' }); }
+    for (const at of spots) { const r = ov === 'orbBarrage' ? r0 * 0.6 : r0, m = M.orbital(r); m.position.copy(at); G.scene.add(m); (s.orbs || (s.orbs = [])).push({ m, at, r, t: 0, z: 0, dur: (n > 1 ? 3.2 : 2.4) * P.up('4', 'time'), lock, snd: 0, done: false, k: (ov === 'orbBarrage' ? 0.7 : ov === 'orbSweep' ? 0.75 : 1) * P.up('4', 'dmg'), sweep: ov === 'orbSweep' }); }
     const at = at0;
     I.P.play('S_Energy', 0.6, 1.6); G.audio.playAt('S_PowerUp', at, 0.8, 1.5); },
   tick(I, n, dt) { const s = I.st, G = I.G; if (!s.orbs || !s.orbs.length) return; const R = hn(I);
@@ -896,7 +896,16 @@ FX.rail = { go(I, n) {
 } };
 // (NOTES 223) the Sniper's hook, now on a spell key. A second press lets go with a jump.
 FX.grapple = {
-  go(I, n) { const P = I.P; if (P.grappling) { P.endGrapple(true); return true; } if (P.grappleCd > 0) return 'RECHARGING'; P.hookFast = n > 1; P.startGrapple(); return P.grappling ? true : 'NOTHING TO HOOK'; },
+  go(I, n) { const P = I.P; if (P.grappling) { P.endGrapple(true); return true; } if (P.towE) return false; if (P.grappleCd > 0) return 'RECHARGING';
+    if (P.vari('1') === 'line') { const E = I.aimTarget(2600 * P.up('1', 'reach'), 0.1, null, (q) => !q.isBoss && !q.anchored && !q.burrowed); if (E && I.G.phys.lineOfSight(P.eye(), E.pos)) { FX.grapple.tow(I, E); return true; } }
+    P.hookFast = n > 1; P.startGrapple(); return P.grappling ? true : 'NOTHING IN RANGE'; },
+  // (NOTES 544) Tow Line: the hook takes hold of an enemy, and it comes to you. (It was the same hook with a longer reach: simply better)
+  tow(I, E) { const G = I.G, P = I.P, L = Math.max(1, Math.hypot(E.pos.x - P.pos.x, E.pos.z - P.pos.z)), to = P.pos.clone().addScaledVector(flat(E.pos.clone().sub(P.pos)), Math.min(L, 240 + (E.radius || 40))), v = 2600 * P.up('1', 'pull') * (E.elite ? 0.75 : 1), T = Math.min(1.2, L / v);
+    P.grappleCd = P.grappleCooldown(); P.towE = E; I.st.tow = { E, to, v, t: 0, T: T + 0.1 }; I.stun(E, T + 1.1); if (E.remote) G.net.sendFx(E, 'drag', Math.round(to.x), Math.round(to.z), T + 0.4); P.play('S_Grapple', 0.9, 1.05, 0.04); G.fx.sparks(E.pos.clone(), UP, [1, 0.93, 0.73], 8); G.audio.playAt('S_Blunt', E.pos, 0.6, 1.2); P.fovKick += 3; },
+  tick(I, n, dt) { const S = I.st.tow; if (!S) return; const E = S.E, P = I.P; S.t += dt; const dx = S.to.x - E.pos.x, dz = S.to.z - E.pos.z, L = Math.hypot(dx, dz);
+    if (!I.ok(E) || P.dead || S.t > 0.09 && (L < 30 || S.t > S.T + 0.5)) { I.st.tow = null; P.towE = null; if (I.ok(E)) { I.G.fx.dust(I.floor(E.pos.clone()), [0.55, 0.47, 0.36], 110); I.G.audio.playAt('S_Stomp', E.pos, 0.5, 1.3); } return; }
+    if (S.t < 0.09 || E.remote) return; const k = Math.min(L, S.v * dt) / Math.max(1, L); E.pos.x += dx * k; E.pos.z += dz * k; if (E.vel) { E.vel.x = 0; E.vel.z = 0; } },
+  remove(I) { I.st.tow = null; I.P.towE = null; }, room(I) { FX.grapple.remove(I); },
 };
 // (NOTES 223) Vortex Rift: a tear opens where you aim, running away from you, and drags the nearest enemies into single
 // file along it and holds them there: a row to shoot down.
@@ -990,7 +999,7 @@ FX.cluster = { go(I, n, c) {
   if (!c || c.t === 6 || (c.GP && c.GP.child)) return false; const P = I.P, N = GRENADES[c.t] || GRENADES[0], R0 = N.radius * P.up('2', 'size') * (1 + P.stat('ExplosionRadius')), dmg = P.grenadeDamage(N.dmg) * P.up('2', 'dmg');
   const spawn = (from, count, rk, dk, gen) => { for (let k = 0; k < count; k++) { const a = k / count * TAU + rnd(0, 0.8), sp = rnd(220, 420);
     I.shoot({ pos: from.clone().add(V3(0, 16, 0)), vel: V3(Math.cos(a) * sp, rnd(340, 470), Math.sin(a) * sp), mesh: M.bomblet(), r: 10, life: rnd(0.45, 0.75), gravity: 1, spin: 8, onHit: () => {},
-      onEnd: (p) => { I.blast(p, R0 * rk, dmg * dk, N.blast || N.color || [1, 0.6, 0.25]); const cv = P.vari('2'); if (P.alt('cluStun')) for (const E of I.near(p, R0 * rk)) I.stun(E, 0.5);
+      onEnd: (p) => { I.blast(p, R0 * rk, dmg * dk * (P.vari('2') === 'cluFire' ? 0.7 : 1), N.blast || N.color || [1, 0.6, 0.25]); const cv = P.vari('2'); if (P.alt('cluStun')) for (const E of I.near(p, R0 * rk)) I.stun(E, 0.5);
         if (cv === 'cluFire') I.fire(I.floor(p.clone().add(V3(0, 40, 0))), R0 * rk * 0.8, 3, dmg * 0.12); else if (cv !== 'cluBig' && gen < (n > 1 ? 2 : 1)) spawn(p, 2, rk * 0.75, dk * 0.6, gen + 1); } }); } };
   const cv = P.vari('2');   // (NOTES 302) Big Bomblets, Firelets, More Bomblets, Concussion
   spawn(c.at, (cv === 'cluBig' ? 2 : n > 1 ? 4 : 3) + (P.alt('cluMore') ? 2 : 0), (n > 1 ? 0.58 : 0.5) * (cv === 'cluBig' ? 1.3 : 1), 0.42 * (cv === 'cluBig' ? 2 : 1), 1);
@@ -1018,7 +1027,7 @@ FX.carpet = {
   tick(I, n, dt) { const s = I.st, G = I.G; if (!s.ships || !s.ships.length) return; const R = hn(I);
     for (const S of s.ships) { S.t += dt; S.z -= dt; S.p.addScaledVector(S.d, 1550 * dt); S.m.position.copy(S.p); S.m.lookAt(S.p.clone().add(S.d)); S.m.rotateY(Math.PI); S.m.userData.prop.rotation.z += dt * 30;
       const cv = I.P.vari('4'), endT = I.P.alt('carpetLong') ? 3 : 2.1; if (S.z <= 0 && S.t > 0.3 && S.t < endT) { S.z = 0.11 / I.P.up('4', 'rate'); const from = S.p.clone().add(V3(0, -150, 0));
-        I.shoot({ pos: from, vel: S.d.clone().multiplyScalar(500).add(V3(0, -200, 0)), mesh: M.bomb(), r: 16, life: 3, gravity: 1, face: true, onHit: () => {}, onEnd: (at) => { I.blast(at, (n > 1 ? 240 : 220) * I.P.up('4', 'size'), R * (n > 1 ? 1.2 : 1.0) * I.P.up('4', 'dmg') * (cv === 'carpetFire' ? 0.8 : 1), [1, 0.55, 0.2]); if (cv === 'carpetFire') I.fire(I.floor(at.clone().add(V3(0, 40, 0))), 160, 4, R * 0.35); } }); G.audio.playAt('S_Launcher', from, 0.2, 0.6); }
+        I.shoot({ pos: from, vel: S.d.clone().multiplyScalar(500).add(V3(0, -200, 0)), mesh: M.bomb(), r: 16, life: 3, gravity: 1, face: true, onHit: () => {}, onEnd: (at) => { I.blast(at, (n > 1 ? 240 : 220) * I.P.up('4', 'size'), R * (n > 1 ? 1.2 : 1.0) * I.P.up('4', 'dmg') * (cv === 'carpetFire' ? 0.8 : cv === 'carpetCross' ? 0.75 : 1), [1, 0.55, 0.2]); if (cv === 'carpetFire') I.fire(I.floor(at.clone().add(V3(0, 40, 0))), 160, 4, R * 0.35); } }); G.audio.playAt('S_Launcher', from, 0.2, 0.6); }
       if (S.t > 4) G.scene.remove(S.m); }
     s.ships = s.ships.filter((S) => S.t <= 4); },
   room(I) { for (const S of I.st.ships || []) I.G.scene.remove(S.m); I.st.ships = []; },
@@ -1040,7 +1049,7 @@ export class Spellbook {
   keys() { return this.slots.filter(Boolean); }
   lvOf(k) { return k && this.slots.includes(k) ? this.lv[k] || 1 : 0; }
   full() { return this.slots.every(Boolean); }
-  maxCd(k) { const sp = SPELL[k]; return sp ? this.P.upCd(k) * (CDK[k] && this.P.alt(CDK[k][0]) ? CDK[k][1] : 1) * (k === 'owl' && this.P.vari('3') === 'owlHawk' ? 2 : 1) * spellCd(sp, this.lvOf(k) || 1) / (1 + (this.P.stat('SpellHaste') || 0)) * Math.max(0.5, 1 - (this.P.stat('SpellCooldown') || 0)) : 1; }   // Quick Hands (character mod): up to a quarter off
+  maxCd(k) { const sp = SPELL[k]; return sp ? this.P.upCd(k) * (CDK[k] && this.P.alt(CDK[k][0]) ? CDK[k][1] : 1) * (k === 'owl' && this.P.vari('3') === 'owlHawk' ? 2 : 1) * (k === 'quickhands' && this.P.vari('3') === 'qhShot' ? 1.5 : 1) * spellCd(sp, this.lvOf(k) || 1) / (1 + (this.P.stat('SpellHaste') || 0)) * Math.max(0.5, 1 - (this.P.stat('SpellCooldown') || 0)) : 1; }   // Quick Hands (character mod): up to a quarter off
   left(k) { return this.cd[k] || 0; }
   ready(k) { return !(this.cd[k] > 0); }
   charge(k) { return 1 - clamp(this.left(k) / this.maxCd(k), 0, 1); }
@@ -1064,7 +1073,7 @@ export class Spellbook {
     const k = this.slots[i], P = this.P; if (P.dead) return false;
     const deny = (why) => { this.ui[i].deny = 0.35; P.play('S_Deny', 0.45, 1.1); if (why) this.note(i, why); return false; };
     if (!k) return deny('EMPTY');
-    if (SPELL[k].kind === 'passive') return deny('WORKS BY ITSELF');
+    if (SPELL[k].kind === 'passive') return deny('WORKS AUTOMATICALLY');
     if (!this.ready(k)) return deny('');
     const r = this.go(k);
     if (r !== true) return deny(typeof r === 'string' ? r : 'NO TARGET');
@@ -1133,7 +1142,7 @@ export class Spellbook {
       if (this.lvOf('overcharge') > 1 && G.time > (this.st.ocX || 0)) { this.st.ocX = G.time + 0.07; this.blast(h.at, 150, this.ref() * 0.35, ZAP); } }
     if (this.on('frenzy') && this.lvOf('frenzy') > 1 && G.time > (this.st.fzX || 0)) { this.st.fzX = G.time + 0.07; this.blast(h.at, 150, this.ref() * 0.35, [1, 0.45, 0.2]); }
     if (this.on('ricochet')) {
-      const rv = P.vari('2'), hops = (this.lvOf('ricochet') > 1 ? 2 : 1) + (rv === 'ricWide' ? 2 : 0), done = new Set([E]); let from = h.at.clone(), src = E, amt = Math.max(h.dealt * 0.7, this.ref() * 0.12) * P.up('2', 'dmg') * (rv === 'ricWide' ? 0.5 : 1);   // (NOTES 302) Scattershot, Long Bounce
+      const rv = P.vari('2'), hops = (this.lvOf('ricochet') > 1 ? 2 : 1) + (rv === 'ricWide' ? 2 : 0), done = new Set([E]); let from = h.at.clone(), src = E, amt = Math.max(h.dealt * 0.7, this.ref() * 0.12) * P.up('2', 'dmg') * (rv === 'ricWide' ? 0.5 : rv === 'ricLong' ? 0.65 : 1);   // (NOTES 302) Scattershot, Long Bounce
       for (let j = 0; j < hops; j++) { const nx = this.nearest(src.pos, (rv === 'ricLong' ? 1300 : 650) * P.up('2', 'reach'), done); if (!nx) break; done.add(nx); const at = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.4, 0));
         if (P.alt('ricFire')) this.burn(nx, amt * 0.3, 3); if (P.alt('ricSlow')) this.chill(nx, 0.3, 2);
         if (G.time > (this.st.rcFx || 0)) { this.st.rcFx = G.time + 0.03; G.fx.tracer(from, at, [1, 0.8, 0.45], 3, 0.07); }

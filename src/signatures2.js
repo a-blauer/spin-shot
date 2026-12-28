@@ -44,8 +44,8 @@ export const SIG2 = {
   // ------------------------------------------------------------------ thrown and returning
   'Come-Back Kid': {   // (NOTES 541) two, thrown by hand in turn. One that hits goes on to the next creature close by, and then home, into the hand that threw it
     name: 'Catch', short: 'Two boomerangs. Each one flies from enemy to enemy, then back to your hand.',
-    text: 'No ammo. Hold the trigger to throw one after the other. A boomerang that hits an enemy flies on to the next one close by, up to 5 enemies, and each hit deals 15% more damage than the last. Then it returns to your hand and hits what is in its way for half. Catching it gives the next throw from that hand half of the bonus. Bullet Bounce adds an enemy. Fire Rate makes them fly faster.',
-    play: 'Throw at the near edge of a crowd and it works its way through. A lone enemy is hit on the way out and again on the way back.', fav: ['Ricochet', 'Rapid Bolt', 'Heavy Rounds'], nomod: { pierce: 'It already goes through everything.' },
+    text: 'Uses no ammo. Hold the trigger to throw one after the other. A boomerang that hits an enemy flies on to the next one nearby, up to 5 enemies, and each hit deals 15% more damage than the last. Then it flies back to your hand and hits everything in its way for half damage. Catching it gives your next throw half of the bonus. Bullet Bounce adds an enemy. Fire Rate makes them fly faster.',
+    play: 'Throw it at the closest enemy in a group. A single enemy is hit on the way out and on the way back.', fav: ['Ricochet', 'Rapid Bolt', 'Heavy Rounds'], nomod: { pierce: 'Its shots already go through everything.' },
     free: true, snd: ['S_SwingBig', 0.7, 1.15],
     out: (g) => g.out2 || (g.out2 = [null, null]), kept: (g) => g.kept || (g.kept = [0, 0]),
     ammo(p, S, W, g) { return [String(this.out(g).filter((P) => !P).length), 'IN HAND']; },
@@ -96,7 +96,7 @@ export const SIG2 = {
   Whaler: {   // (NOTES 541) one harpoon on a rope. It takes along whoever it runs through, slams them into the wall behind them, and the winch hauls the lot back to your feet
     name: 'Haul', short: 'A harpoon on a rope. It carries off what it runs through, and the winch hauls it all back to you.',
     text: 'No ammo: one harpoon on a rope. It runs through every enemy in its path and carries up to 6 of them along. If it hits a wall they are slammed into it for 60% of the damage. Then the winch hauls it back with everyone on it and drops them in front of you, stunned for 1.2 s and taking 30% more damage for 3 s. Bosses are not moved: they are hit again when it is pulled back through them. Reload Speed makes the winch faster.',
-    play: 'Shoot along the crowd, and have something ready for the heap that lands at your feet.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 }, nomod: { pierce: 'It already goes through everything.', rate: 'The next shot waits for the harpoon. Reload Speed brings it back faster.' },
+    play: 'Shoot along the crowd, and have something ready for the heap that lands at your feet.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 }, nomod: { pierce: 'It already goes through everything.', rate: 'You can fire again when the harpoon is back. Reload Speed brings it back faster.' },
     free: true, ammo: (p, S, W, g) => [g.hp && !g.hp.done ? '0' : '1', 'HARPOON'], can: (p, S, W, g) => !(g.hp && !g.hp.done),
     fire(p, S, W, g, C, F) {
       const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.pierce = 9999; P.life = 20; P.dmg0 = F.damage; g.hp = P; P.rope = new RopeLine(p.game.scene, 3.4);
@@ -163,9 +163,9 @@ export const SIG2 = {
     hud: (p) => { const n = (p.sgTraps || []).filter((q) => !q.done).length; return n ? [`TRAPS SET  ${n}`, '#ffb347'] : null; },
   },
   'Jack-in-the-Box': {
-    name: 'Encore', short: 'Throws a box that shoots for 8 s. Its kills extend the time.',
-    text: 'Throws a box that opens where it lands and shoots the nearest enemy 4 times a second for 8 s. Each kill it makes adds 1 s. It explodes when it ends. Up to 2 can be out at once.',
-    play: 'Put it behind enemies. It hits them while they turn to you, and stays open while it is busy.', fav: ['Rapid Bolt', 'Heavy Rounds', 'Blast Cap'], aff: { FireRate: 1.5 },
+    name: 'Encore', short: 'Throws a turret box that shoots for 8 s. Its kills add time.',
+    text: 'Throws a box that opens where it lands and shoots the nearest enemy 4 times per second for 8 s. Each kill adds 1 s. It explodes at the end. You can have 2 out at once.',
+    play: 'Throw it behind enemies so it shoots them while they come at you.', fav: ['Rapid Bolt', 'Heavy Rounds', 'Blast Cap'], aff: { FireRate: 1.5 },
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, 0, 0.3, W); P.gravity = 1; P.vel.y += 260; P.life = 60; P.dmg0 = F.damage; P.spin = 7; },
     pHit: () => true,
     pWall(p, P, wall) { stick(P, wall); P.spin = 0; P.act = 8; P.cd = 0.5; keep(p, 'sgBoxes', P, 2); p.game.audio.playAt('S_HitWall', P.pos, 0.5, 0.6); return true; },
@@ -187,8 +187,8 @@ export const SIG2 = {
     hud: (p) => { const L = (p.sgBoxes || []).filter((q) => !q.done && q.stuck); return L.length ? [`ON STAGE  ${L.map((q) => Math.max(0, q.act).toFixed(0) + 's').join('  ')}`, '#ff8ac0'] : null; },
   },
   'William Tell': {   // a plain crossbow now (NOTES 168): pull the trigger to loose, crank to draw it again
-    name: 'Heavy Bolt', short: 'Headshots deal +50%. A headshot kill refunds the bolt.',
-    text: 'A crossbow with 1 bolt per draw. Bolts are fast and drop slightly at long range. Headshots deal +50% damage, and a headshot kill refunds the bolt. Skull Splitter and Reload Speed count for more on this gun.',
+    name: 'Heavy Bolt', short: '+50% headshot damage. A headshot kill refunds the bolt.',
+    text: 'A crossbow that holds 1 bolt. Bolts are fast and drop a little at long range. Headshots deal 50% more damage, and a headshot kill refunds the bolt. Skull Splitter and Reload Speed work better on this gun.',
     play: 'Take your time and aim for the head.', fav: ['Marksman Scope', 'Heavy Rounds', 'Quick Hands'], aff: { HeadshotDamage: 1.5, ReloadSpeed: 1.5 },
     snd: ['S_Blunt', 0.7, 1.6],
     pre: (p, E, C, g, head) => (head ? 1.5 : 1),
@@ -199,9 +199,9 @@ export const SIG2 = {
 
   // ------------------------------------------------------------------ held and swung
   'Wrecking Ball': {
-    name: 'Momentum', short: 'An iron ball on a chain. The faster you swing it, the harder it hits.',
-    text: 'Hold the trigger to hang an iron ball where you aim. It damages anything it touches. Move your aim to swing it. The faster the ball moves, the more damage it deals, up to 3x, and it knocks enemies aside.',
-    play: 'Sweep it across enemies instead of pointing it at them. A fast sweep hits much harder than a slow one.', fav: ['Extended Mag', 'Feed Loop', 'Heavy Rounds'], aff: { MagSize: 1.5, AmmoSave: 2 },
+    name: 'Momentum', short: 'An iron ball on a chain. The faster you swing it, the more damage it deals.',
+    text: 'Hold the trigger to hold an iron ball out where you aim. It damages everything it touches. Move your aim to swing it. The faster it moves, the more damage it deals, up to 3x, and it knocks enemies aside.',
+    play: 'Swing it from side to side through enemies instead of just pointing it at them.', fav: ['Extended Mag', 'Feed Loop', 'Heavy Rounds'], aff: { MagSize: 1.5, AmmoSave: 2 },
     snd: ['S_Chain', 0.45, 0.8],
     fire(p, S, W, g, C, F) {
       const G = p.game, T = G.time, wall = G.phys.raycast(F.eye, F.dir, W.range); let d = Math.max(170, (wall ? wall.distance : W.range) - 55);
@@ -219,9 +219,9 @@ export const SIG2 = {
     hud: (p, S, W, g) => (g.mT > T_(p) - 0.3 && g.m > 1.15 ? [`MOMENTUM  x${g.m.toFixed(1)}`, g.m > 2.4 ? '#ff7a4a' : '#ffb347'] : null),
   },
   Bullwhip: {
-    name: 'Crack', short: 'No ammo. The tip deals double damage, always crits, and stuns.',
-    text: 'Uses no ammo. Hits the first 3 enemies in a line, out to 10 m. An enemy at the tip (the last 1.5 m) takes double damage as a crit and is stunned. No other crits.',
-    play: 'Back up until enemies are at the end of the whip, and keep them there.', fav: ['Hollow Tip', 'Rapid Bolt', 'Serrated'], aff: { CritDamage: 1.5 }, noCrit: true,
+    name: 'Crack', short: 'Uses no ammo. The tip deals double damage, always crits, and stuns.',
+    text: 'Uses no ammo. Hits the first 3 enemies in a line, up to 10 m away. An enemy at the tip (the last 1.5 m) takes a crit for double damage and is stunned. No other crits.',
+    play: 'Keep enemies at the end of the whip.', fav: ['Hollow Tip', 'Rapid Bolt', 'Serrated'], aff: { CritDamage: 1.5 }, noCrit: true,
     free: true, snd: ['S_Swing', 0.8, 1.35], ammo: () => ['WHIP', 'NEVER RUNS DRY'],
     fire(p, S, W, g, C, F) {
       const G = p.game, R = W.range, wall = G.phys.raycast(F.eye, F.dir, R), reach = wall ? wall.distance : R, end = F.eye.clone().addScaledVector(F.dir, reach);
@@ -240,9 +240,9 @@ export const SIG2 = {
     },
   },
   'High Striker': {
-    name: 'Ring the Bell', short: 'A mallet with a moving meter. Hit at the top for triple damage.',
-    text: 'The meter moves up and down on its own. A swing sends a shockwave along the ground, with damage set by the meter. A swing at the top deals triple damage, reaches further, and launches and stuns everything it hits.',
-    play: 'Watch the meter. One full swing a second deals more than three weak ones.', fav: ['Heavy Rounds', 'Blast Cap', 'Extended Mag'], aff: { ExplosionRadius: 1.5 },
+    name: 'Ring the Bell', short: 'A mallet with a moving meter. Hit at the top of the meter for triple damage.',
+    text: 'The meter goes up and down by itself. A swing sends a shockwave along the ground, and the meter sets its damage. A swing at the top deals triple damage, reaches farther, and launches and stuns every enemy it hits.',
+    play: 'Watch the meter. One good hit is worth more than three weak ones.', fav: ['Heavy Rounds', 'Blast Cap', 'Extended Mag'], aff: { ExplosionRadius: 1.5 },
     snd: ['S_SwingBig', 0.8, 0.75],
     meter(p, g) { const per = 1.15 / (1 + 0.5 * Math.max(0, p.stat('FireRate'))), x = (T_(p) % per) / per; return x < 0.5 ? x * 2 : 2 - x * 2; },
     bar(p, S, W, g) { return { v: this.meter(p, g), a: 0.86, b: 1 }; },
@@ -258,9 +258,9 @@ export const SIG2 = {
   },
   // ------------------------------------------------------------------ light and sound
   'Hall of Mirrors': {
-    name: 'Bank Shot', short: 'A beam that bounces off walls 3 times and gains 50% per bounce.',
-    text: 'A beam that pierces everything and bounces off 3 walls. Each bounce adds 50% damage, and each section can hit the same enemy again. The Bullet Bounce mod adds bounces.',
-    play: 'Direct shots are weak. Bank shots off walls so they cross the room twice.', fav: ['Ricochet', 'Heavy Rounds', 'Hollow Tip'], aff: { Ricochet: 1 },
+    name: 'Bank Shot', short: 'A beam that bounces off walls 3 times and deals 50% more damage per bounce.',
+    text: 'A beam that goes through everything and bounces off 3 walls. Each bounce adds 50% damage, and each part of the beam can hit the same enemy again. Bullet Bounce adds bounces.',
+    play: 'Direct shots are weak. Bounce them off walls.', fav: ['Ricochet', 'Heavy Rounds', 'Hollow Tip'], aff: { Ricochet: 1 },
     fire(p, S, W, g, C, F) {
       const G = p.game, col = [1, 0.4, 0.85], n = 3 + 2 * Math.round(Math.max(0, p.stat('Ricochet')));
       let from = F.eye.clone(), dir = F.dir.clone(), dmg = F.damage, mz = F.muzzle;
@@ -274,11 +274,11 @@ export const SIG2 = {
     },
   },
   Calliope: {
-    name: 'On the Beat', short: 'Fire on the beat to build damage: +25% per note, up to triple.',
-    text: 'Fires a wide cone of sound that knocks enemies back. A beat is shown under the crosshair. Each shot on the beat adds 25% damage and a wider blast, up to 8 notes. A shot off the beat resets it.',
-    play: 'Fire in time with the beat, about two shots a second. Firing faster than the beat deals much less.', fav: ['Heavy Rounds', 'Extended Mag', 'Quick Hands'], aff: { MagSize: 1.5 },
+    name: 'On the Beat', short: 'Shoot to the beat: +25% damage per shot, up to triple.',
+    text: 'Fires a wide blast of sound that knocks enemies back. The beat is shown under the crosshair. Each shot on the beat adds 25% damage and makes the blast wider, up to 8 times. A shot off the beat resets it.',
+    play: 'Shoot in time with the beat, about twice per second.', fav: ['Heavy Rounds', 'Extended Mag', 'Quick Hands'], aff: { MagSize: 1.5 },
     beat: (p) => 0.5 / (1 + 0.5 * Math.max(0, p.stat('FireRate'))),
-    shot(p, S, W, g, C) { const T = T_(p), b = this.beat(p), on = Math.abs(T - (g.lastT || -9) - b) < 0.09; g.combo = on ? Math.min(8, (g.combo || 0) + 1) : 0; g.lastT = T; C.combo = g.combo; C.mult *= 1 + 0.25 * g.combo; if (g.combo === 8 && !g.full) { g.full = true; say(p, front(p), 'FULL STEAM', GOLD, 1.3); p.play('S_Bell', 0.5, 1.5); } if (!on) g.full = false; },
+    shot(p, S, W, g, C) { const T = T_(p), b = this.beat(p), on = Math.abs(T - (g.lastT || -9) - b) < 0.09; g.combo = on ? Math.min(8, (g.combo || 0) + 1) : 0; g.lastT = T; C.combo = g.combo; C.mult *= 1 + 0.25 * g.combo; if (g.combo === 8 && !g.full) { g.full = true; say(p, front(p), 'FULL POWER', GOLD, 1.3); p.play('S_Bell', 0.5, 1.5); } if (!on) g.full = false; },
     fire(p, S, W, g, C, F) {
       const G = p.game, half = 0.42 + 0.035 * C.combo, R = W.range, col = [1, 0.85 - 0.05 * C.combo, 0.35];
       for (const E of G.enemies) { if (E.dead || E.burrowed) continue; const d = inCone(F.eye, F.dir, E, R, half); if (d < 0 || !G.phys.lineOfSight(F.eye, E.pos)) continue; p.dealDamage(E, F.damage * (1 - 0.5 * d / R), E.pos, F.dir, false, 1, false); if (!E.dead) E.applyKnock(V3(F.dir.x * (340 + 50 * C.combo), 160, F.dir.z * (340 + 50 * C.combo))); }
@@ -290,9 +290,9 @@ export const SIG2 = {
   },
   // ------------------------------------------------------------------ ropes, wires and traps for the other gun
   Lariat: {
-    name: 'Hogtie', short: 'Ties every enemy in the loop in place for 3 s. Tied enemies share half the damage any of them takes.',
-    text: 'The loop closes on every enemy inside it. Each takes the hit, is pulled to the middle and held for 3 s, then slowed while the rope lasts. Bosses are only slowed. While tied, half of any damage dealt to one is also dealt to the others, from any weapon. The loop gets wider with each evolution. This gun evolves from enemies tied, not from kills.',
-    play: 'Throw it into the middle of a group, then hit the enemy in the middle with anything that splashes.', fav: ['Extended Mag', 'Quick Hands', 'Cryo Cell'], aff: { ReloadSpeed: 1.5 }, proc: { Freeze: 2 },
+    name: 'Hogtie', short: 'Ties up every enemy in the loop for 3 s. Tied enemies share half of the damage any of them takes.',
+    text: 'The loop closes on every enemy inside it. They take damage, get pulled to the middle and are held for 3 s, then slowed while the rope lasts. Bosses are only slowed. While they’re tied, half of any damage dealt to one also hits the others, from any weapon. The loop gets wider with each evolution. This gun evolves by tying up enemies, not by kills.',
+    play: 'Throw it at the middle of a group, then hit any of them with something strong.', fav: ['Extended Mag', 'Quick Hands', 'Cryo Cell'], aff: { ReloadSpeed: 1.5 }, proc: { Freeze: 2 },
     snd: ['S_Swing', 0.7, 1.1], evoByTie: true,
     fire(p, S, W, g, C, F) {
       const G = p.game, wall = G.phys.raycast(F.eye, F.dir, W.range), col = [0.86, 0.72, 0.46]; let best = null, bt = wall ? wall.distance : W.range;
@@ -318,40 +318,40 @@ export const SIG2 = {
       p.game.audio.playAt('S_Slide', at, 0.5, 0.7);
       say(p, at, live.length > 1 ? `TIED  ${live.length}` : 'TIED', [0.9, 0.78, 0.5]);
     },
-    hud: (p) => { const n = (p.sgHerd || []).filter((E) => !E.dead && E.sgRope > T_(p)).length; return n ? [`ON THE ROPE  ${n}`, '#d8b878'] : null; },
+    hud: (p) => { const n = (p.sgHerd || []).filter((E) => !E.dead && E.sgRope > T_(p)).length; return n ? [`ROPED ${n}`, '#d8b878'] : null; },
   },
   'Live Wire': {
-    name: 'Perimeter', short: 'Plants rods. Lightning between them damages enemies that cross.',
-    text: 'Plants up to 3 rods. Lightning runs between rods that can see each other. Enemies that cross it are damaged, slowed and take +20% damage from all sources. Each extra link makes all links 25% stronger.',
-    play: 'Place three posts around a spot enemies must walk through, then stand in the middle.', fav: ['Extended Mag', 'Arc Coil', 'Cryo Cell'], aff: { MagSize: 1.5 }, proc: { Chain: 2 },
+    name: 'Perimeter', short: 'Plants rods with lightning between them that damages enemies walking through.',
+    text: 'Plants up to 3 rods. Lightning runs between rods that can see each other. Enemies that touch it take damage, are slowed and take 20% more damage from everything. Each extra link makes all links 25% stronger.',
+    play: 'Put 3 rods around a spot enemies have to walk through.', fav: ['Extended Mag', 'Arc Coil', 'Cryo Cell'], aff: { MagSize: 1.5 }, proc: { Chain: 2 },
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage * 2, 1, W); P.gravity = 0.25; P.life = 28; P.pierce = 99; P.dmg0 = F.damage; },
     pWall(p, P, wall) { stick(P, wall, true); keep(p, 'sgRods', P, Math.max(3, p.magSize(P.sx.S))); p.game.audio.playAt('S_Zap', P.pos, 0.5, 0.8); return true; },
     pTick: (p, P) => P.stuck,
     hud: (p) => { const n = (p.sgRods || []).filter((q) => !q.done && q.stuck).length; return n ? [`RODS  ${n}   LINKS  ${p.sgLinks || 0}`, '#9fdcff'] : null; },
   },
   Gusher: {
-    name: 'Strike a Match', short: 'Sprays oil that slows. Fire, or your reload key, ignites it.',
-    text: 'Sprays oil that deals almost no damage but slows enemies and stacks up to 40 times. When an oiled enemy is set on fire by anything, the oil explodes. Each stack adds to the blast, and the fire spreads to other oiled enemies. The reload key ignites it. Magazine Size and Effect Range count for more on this gun.',
-    play: 'Cover the whole group first, then light it. Fire parts, fire grenades and your other gun can light it too.', fav: ['Extended Mag', 'Incendiary', 'Blast Cap'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 }, proc: { Ignite: 2 },
+    name: 'Strike a Match', short: 'Sprays oil that slows enemies. Fire or your reload key ignites it.',
+    text: 'Sprays oil that deals almost no damage but slows enemies and stacks up to 40 times. When an oiled enemy is set on fire, the oil explodes. Each stack makes the explosion stronger, and the fire spreads to other oiled enemies. Your reload key ignites it. Magazine Size and Effect Range work better on this gun.',
+    play: 'Cover the whole group in oil first, then light it. Fire mods, fire grenades and your other gun can light it too.', fav: ['Extended Mag', 'Incendiary', 'Blast Cap'], aff: { MagSize: 1.5, ExplosionRadius: 1.5 }, proc: { Ignite: 2 },
     snd: ['S_Slide', 0.35, 1.5],
     fire(p, S, W, g, C, F) {
-      const G = p.game;
-      for (let k = 0; k < 2; k++) { const d = cone(F.dir, F.spread || 0.1); p.fireHitscan(F.eye, d, W.range, F.damage, 3, 0.25, W, 0, [0.1, 0.09, 0.08], F.muzzle);
-        G.fx.add({ pos: F.muzzle.clone().addScaledVector(d, 20), vel: d.clone().multiplyScalar(900 + Math.random() * 400).add(p.vel), drag: 1.2, gravity: 520, life: 0.42 + k * 0.08, size0: 14, size1: 64 + 20 * k, rot: Math.random() * 360, rotVel: 120, c0: [0.09, 0.075, 0.06, 1], c1: [0.03, 0.025, 0.02, 0.85], fadeOut: 0.35, tex: 'FX_Puff', glow: 0 }); }
+      const G = p.game, far = p.sprayReach();
+      for (let k = 0; k < 2; k++) { const d = cone(F.dir, F.spread || 0.1); p.fireHitscan(F.eye, d, W.range * far, F.damage, 3, 0.25, W, 0, [0.1, 0.09, 0.08], F.muzzle);
+        G.fx.add({ pos: F.muzzle.clone().addScaledVector(d, 20), vel: d.clone().multiplyScalar((900 + Math.random() * 400) * far).add(p.vel), drag: 1.2, gravity: 520, life: 0.42 + k * 0.08, size0: 14, size1: 64 + 20 * k, rot: Math.random() * 360, rotVel: 120, c0: [0.09, 0.075, 0.06, 1], c1: [0.03, 0.025, 0.02, 0.85], fadeOut: 0.35, tex: 'FX_Puff', glow: 0 }); }
     },
     post(p, E, C, g, h) { if (h.killed) return; const T = T_(p); E.sgOil = Math.min(40, (E.sgOilT > T ? E.sgOil || 0 : 0) + 1); E.sgOilT = T + 12; E.sgOilD = Math.max(E.sgOilD || 0, C.base); E.applySlow(0.35, 1.5); },
     rkey(p, S, W, g) {
       const G = p.game; if (G.time < (g.mCd || 0)) return S.ammo >= p.magSize(S);
       let n = 0; for (const E of G.enemies) if (!E.dead && E.sgOil > 0 && E.sgOilT > G.time && E.pos.distanceTo(p.pos) < 2200) { E.applyBurn(Math.max(8, (E.sgOilD || 5) * 3), 3); n++; }
-      if (n) { g.mCd = G.time + 0.8; p.play('S_Flame', 0.8, 1.2); say(p, front(p), 'STRIKE A MATCH', [1, 0.6, 0.2], 1.2); }
+      if (n) { g.mCd = G.time + 0.8; p.play('S_Flame', 0.8, 1.2); say(p, front(p), 'IGNITE', [1, 0.6, 0.2], 1.2); }
       return S.ammo >= p.magSize(S);
     },
   },
   // ------------------------------------------------------------------ games of chance
   'Loaded Dice': {
-    name: 'Let It Ride', short: 'Throws 2 dice. Each throw that hits makes the next one roll higher.',
-    text: 'Throws 2 exploding dice. Each die deals damage based on the number it shows. Every throw that hits an enemy raises the lowest number you can roll by 1, up to 5. A throw that hits nothing drops it back to 1. Any double explodes twice. Double 6 is a triple blast. Split Shot adds dice, and it and Effect Range count for more on this gun.',
-    play: 'Keep hitting and the dice only get better. At 5, every second throw is a double.', fav: ['Split Barrel', 'Blast Cap', 'Heavy Rounds'], aff: { Multishot: 1.5, ExplosionRadius: 1.5 },
+    name: 'Let It Ride', short: 'Throws 2 exploding dice. Each throw that hits makes the next one roll higher.',
+    text: 'Throws 2 exploding dice. Each one deals damage based on the number it shows. Every throw that hits an enemy raises the lowest number you can roll by 1, up to 5. A throw that hits nothing resets it to 1. Any double explodes twice. A double 6 explodes 3 times. Split Shot adds dice, and both Split Shot and Effect Range work better on this gun.',
+    play: 'Keep hitting and the dice keep getting better.', fav: ['Split Barrel', 'Blast Cap', 'Heavy Rounds'], aff: { Multishot: 1.5, ExplosionRadius: 1.5 },
     snd: ['S_SlotStop', 0.7, 0.9],
     fire(p, S, W, g, C, F) {   // (NOTES 400) the luck is yours to build: a floor under the roll that a hit lifts and a miss drops
       const n = 1 + Math.max(1, F.pellets), rolls = [], dice = [], low = clamp(g.low || 1, 1, 5), T = { g, hit: false, left: 0 };
@@ -371,9 +371,9 @@ export const SIG2 = {
     hud: (p, S, W, g) => (g.low > 1 ? [`LOWEST ROLL  ${g.low}`, g.low >= 5 ? '#ffd23a' : '#ffb347'] : null),
   },
   'House Edge': {
-    name: 'Raise', short: 'No ammo. Hold the trigger: each chip in a burst deals more. Long bursts pay spores on kills.',
-    text: 'Fires chips and uses no ammo. Each chip in a burst adds 5% damage, up to +165%. The bonus resets after 0.5 s without firing. A kill pays 1 spore for every 11 chips in the burst so far.',
-    play: 'Short bursts are cheap and weak. Long bursts cost more and hit much harder. Kills with big chips pay you back.', fav: ['Hollow Tip', 'Heavy Rounds', 'Rapid Bolt'], aff: { FireRate: 1.25 },
+    name: 'Raise', short: 'Uses no ammo. Hold the trigger: each chip deals more damage than the last. Long bursts drop spores on kills.',
+    text: 'Fires chips and uses no ammo. Each chip in a burst adds 5% damage, up to +165%. The bonus resets after 0.5 s without shooting. A kill drops 1 spore for every 11 chips in the burst.',
+    play: 'Hold the trigger for as long as you can.', fav: ['Hollow Tip', 'Heavy Rounds', 'Rapid Bolt'], aff: { FireRate: 1.25 },
     free: true, stake: (g) => 1 + Math.floor((g.raise || 0) / 11),
     ammo(p, S, W, g) { return ['+' + (g.raise || 0) * 5 + '%', 'RAISE']; },
     shot(p, S, W, g, C) {
@@ -387,8 +387,8 @@ export const SIG2 = {
   },
   "Dead Man's Hand": {
     name: 'Showdown', short: '5 cards per magazine. The 5th deals damage based on your poker hand.',
-    text: 'Each magazine is 5 random cards, shown under the crosshair. The 5th card explodes and deals damage based on the hand: 2x for a pair, 6x for a flush, 9x for four of a kind. Aces and eights deal 10x.',
-    play: 'The first four cards weaken enemies, the fifth hits hardest. Save it for a big target, and reload fast.', fav: ['Quick Hands', 'Hollow Tip', 'Heavy Rounds'], aff: { ReloadSpeed: 2, CritDamage: 1.5 },
+    text: 'Each magazine is 5 random cards, shown under the crosshair. The 5th card explodes and deals damage based on the hand: 2x for a pair, 6x for a flush, 9x for four of a kind, 10x for aces and eights.',
+    play: 'Save the 5th card for a big enemy, and reload fast.', fav: ['Quick Hands', 'Hollow Tip', 'Heavy Rounds'], aff: { ReloadSpeed: 2, CritDamage: 1.5 },
     mag: () => 5, snd: ['S_Blade', 0.6, 1.5],
     shot(p, S, W, g, C) {
       if (!g.hand || g.hand.length >= 5) g.hand = [];
@@ -401,9 +401,9 @@ export const SIG2 = {
     hud: (p, S, W, g) => (g.hand && g.hand.length ? [g.hand.map((c) => RANK[c[0]] + SUIT[c[1]]).join('  '), g.hand.length >= 4 ? '#ffd23a' : '#e8e4f0'] : null),
   },
   'One-Armed Bandit': {
-    name: 'Pull the Lever', short: 'Each reload spins 3 reels that set what the magazine does.',
-    text: 'Each reload spins 3 reels. Cherries burn. Bells arc to the enemy next to your target. Bars explode every 3rd round. Sevens crit and drop spores. Two matching symbols double the effect. Three matching is the jackpot: every effect, doubled, with +50% damage.',
-    play: 'Reload to spin again. Reload speed sets how often you can spin, and a jackpot magazine is worth waiting for.', fav: ['Quick Hands', 'Extended Mag', 'Keen Sight'], aff: { ReloadSpeed: 2 },
+    name: 'Pull the Lever', short: 'Each reload spins 3 reels that decide what the magazine does.',
+    text: 'Each reload spins 3 reels. Cherries burn. Bells send lightning to the next enemy. Bars explode every 3rd shot. Sevens crit and drop spores. Two matching symbols double the effect. Three matching symbols are the jackpot: every effect, doubled, with 50% more damage.',
+    play: 'Reload to spin again. Reload speed lets you spin more often.', fav: ['Quick Hands', 'Extended Mag', 'Keen Sight'], aff: { ReloadSpeed: 2 },
     spin(p, g) {
       const r = []; for (let k = 0; k < 3; k++) r.push(k && Math.random() < 0.3 ? r[k - 1] : Math.floor(Math.random() * 4));
       g.reels = r; g.jack = r[0] === r[1] && r[1] === r[2]; g.shotN = 0;
@@ -424,9 +424,9 @@ export const SIG2 = {
   },
   // ------------------------------------------------------------------ paid for in blood
   Sawbones: {
-    name: 'Bad Medicine', short: 'Uses your health as ammo. The lower your health, the more damage. Kills heal.',
-    text: 'No magazine. Each shot costs 4 health. It deals +1% damage for every 1% of health you are missing, up to double. Each kill heals 14. At very low health, shots are free and deal half damage.',
-    play: 'It is strongest when you are nearly dead. Decide how much risk you want to take.', fav: ['Leech Rounds', 'Vitality', 'Mending'], aff: { Lifesteal: 2 },
+    name: 'Bad Medicine', short: 'Uses your health as ammo. The lower your health, the more damage. Kills heal you.',
+    text: 'Has no magazine. Each shot costs 4 health. It deals 1% more damage for every 1% of health you’re missing, up to double. Each kill heals 14. At very low health, shots are free but deal half damage.',
+    play: 'It’s strongest when you’re almost dead, so be careful.', fav: ['Leech Rounds', 'Vitality', 'Mending'], aff: { Lifesteal: 2 },
     free: true, ammo: (p) => [`${Math.max(0, Math.round(p.health))}`, 'HEALTH IS AMMO'],
     miss: (p) => clamp(1 - p.health / Math.max(1, p.maxHealth), 0, 1),
     sheet(p) { return { dmg: 1 + this.miss(p) }; },
@@ -435,9 +435,9 @@ export const SIG2 = {
     hud(p) { const m = this.miss(p); return m > 0.05 ? [`BAD MEDICINE  +${Math.round(m * 100)}%`, m > 0.6 ? '#ff5a4a' : '#ff9a8a'] : null; },
   },
   'Barn Door': {
-    name: 'Bar the Door', short: 'Aim to raise the door. It blocks 70% from the front and adds it to your next shot, tripled.',
-    text: 'A shotgun fixed to a door. While aiming, the door blocks 70% of damage from the front and stores it. The next shot deals 3x the stored damage, split across the pellets.',
-    play: 'Take hits on purpose: aim at the charge and let it land, then fire back.', fav: ['Plating', 'Vitality', 'Heavy Rounds'],
+    name: 'Bar the Door', short: 'Aim to raise a door that blocks 70% of damage from the front and adds it to your next shot, tripled.',
+    text: 'A shotgun with a door on it. While you aim, the door blocks 70% of damage from the front and stores it. Your next shot deals 3x the stored damage, split between the pellets.',
+    play: 'Aim when an enemy is about to hit you, then shoot back.', fav: ['Plating', 'Vitality', 'Heavy Rounds'],
     cap: (p) => 120 + p.maxHealth * 0.5,
     hurt(p, S, W, g, amount, source) {
       if (!p.aiming) return amount;
@@ -451,21 +451,21 @@ export const SIG2 = {
     hud: (p, S, W, g) => (g.store > 1 ? [`STORED  ${Math.round(g.store)}`, '#ffb347'] : p.aiming ? ['DOOR UP', '#d8c890'] : null),
   },
   'Old Faithful': {   // (NOTES 541) a jet of steam, and what it is named for: when the pressure is full it goes off by itself. (It overheated, burned you and locked for two seconds, and its blast went off round your own feet)
-    name: 'Eruption', short: 'A steam jet, no ammo. At full pressure, geysers burst out of the ground under the enemies ahead.',
-    text: 'No ammo. While you fire, pressure builds and the steam deals more damage, up to double. When the dial is full it erupts by itself: up to 5 geysers burst out of the ground under the enemies in front of you and throw them into the air. The reload key sets it off early, with fewer and weaker geysers the lower the pressure. Effect Range makes the geysers wider.',
-    play: 'Keep the steam on what is close, and turn to face the crowd when the whistle rises.', fav: ['Rapid Bolt', 'Blast Cap', 'Heavy Rounds'], aff: { ExplosionRadius: 1.5 },
+    name: 'Eruption', short: 'Sprays steam and uses no ammo. At full pressure, geysers burst out of the ground in front of you.',
+    text: 'Uses no ammo. While you fire, pressure builds and the steam deals more damage, up to double. At full pressure it erupts by itself: up to 5 geysers burst out of the ground under enemies in front of you and throw them into the air. Your reload key sets it off early, but with less pressure the geysers are fewer and weaker. Effect Range makes the geysers bigger.',
+    play: 'Keep spraying nearby enemies, and face the biggest group when the pressure is almost full.', fav: ['Rapid Bolt', 'Blast Cap', 'Heavy Rounds'], aff: { ExplosionRadius: 1.5 },
     free: true, snd: ['S_Slide', 0.3, 2],
     ammo: (p, S, W, g) => [`${Math.round((g.h || 0) * 100)}%`, 'PRESSURE'],
     shot(p, S, W, g, C) { g.h = Math.min(1, (g.h || 0) + 0.0135); g.fT = T_(p); C.mult *= 1 + g.h; },
     // the look of a puff of it, 15 a second. V: how fast its owner moves
-    jet(G, at, dir, h, V) {
-      for (let k = 0; k < 2; k++) { const e = cone(dir, 0.05), q = 0.85 + 0.3 * Math.random(); G.fx.add({ pos: at.clone().addScaledVector(e, 30 + 40 * k), vel: e.clone().multiplyScalar((2250 + 450 * h) * q).add(V), drag: 3, gravity: -120, life: 0.3 + 0.06 * k, size0: 8 + 4 * k, size1: (62 + 46 * h) * q, rot: Math.random() * 360, rotVel: 90 - 180 * Math.random(), c0: [1, 1, 1, 0.5 + 0.12 * h], c1: [0.82, 0.9, 0.96, 0], fadeOut: 0.8, tex: 'FX_Puff', glow: 0.3 }); }   // thin enough to see who is in it
-      for (let k = 0; k < 2; k++) { const e = cone(dir, 0.045); G.fx.add({ mode: 'streak', pos: at.clone().addScaledVector(e, 60 * Math.random()), vel: e.multiplyScalar(2600 + 900 * Math.random()).add(V), drag: 1.2, gravity: 0, life: 0.2 + 0.08 * Math.random(), size0: 5, size1: 2.4, stretch: 7, c0: [1, 1, 1, 0.85], c1: [0.85, 0.94, 1, 0], tex: 'FX_Spark', glow: 0.7 }); }   // and the force of it
+    jet(G, at, dir, h, V, far = 1) {
+      for (let k = 0; k < 2; k++) { const e = cone(dir, 0.05), q = 0.85 + 0.3 * Math.random(); G.fx.add({ pos: at.clone().addScaledVector(e, 30 + 40 * k), vel: e.clone().multiplyScalar((2250 + 450 * h) * q * far).add(V), drag: 3, gravity: -120, life: 0.3 + 0.06 * k, size0: 8 + 4 * k, size1: (62 + 46 * h) * q, rot: Math.random() * 360, rotVel: 90 - 180 * Math.random(), c0: [1, 1, 1, 0.5 + 0.12 * h], c1: [0.82, 0.9, 0.96, 0], fadeOut: 0.8, tex: 'FX_Puff', glow: 0.3 }); }   // thin enough to see who is in it
+      for (let k = 0; k < 2; k++) { const e = cone(dir, 0.045); G.fx.add({ mode: 'streak', pos: at.clone().addScaledVector(e, 60 * Math.random()), vel: e.multiplyScalar((2600 + 900 * Math.random()) * far).add(V), drag: 1.2, gravity: 0, life: 0.2 + 0.08 * Math.random(), size0: 5, size1: 2.4, stretch: 7, c0: [1, 1, 1, 0.85], c1: [0.85, 0.94, 1, 0], tex: 'FX_Spark', glow: 0.7 }); }   // and the force of it
     },
     seen(G, at, dir) { this.jet(G, at, dir, 0.4, V3(0, 0, 0)); },   // in a teammate's hands
     fire(p, S, W, g, C, F) {
-      const G = p.game, h = g.h || 0, d = cone(F.dir, F.spread || 0.08); p.fireHitscan(F.eye, d, W.range, F.damage, 2, 0.25, W, 0, [1, 1, 1], F.muzzle);
-      this.jet(G, F.muzzle, F.dir, h, p.vel);
+      const G = p.game, h = g.h || 0, d = cone(F.dir, F.spread || 0.08), far = p.sprayReach(); p.fireHitscan(F.eye, d, W.range * far, F.damage, 2, 0.25, W, 0, [1, 1, 1], F.muzzle);
+      this.jet(G, F.muzzle, F.dir, h, p.vel, far);
       if (Math.random() < 0.35) p.play('S_Slide', 0.12 + 0.2 * h, 1.7 + 1.5 * h);   // the whistle, rising
       if (g.h >= 1) this.erupt(p, S, W, g);
     },
@@ -495,9 +495,9 @@ export const SIG2 = {
   },
   // ------------------------------------------------------------------ things that fly on their own
   Tilt: {
-    name: 'Multiball', short: 'A ball that bounces between enemies, +15% per hit. The 5th hit splits it.',
-    text: 'Fires a steel ball that bounces between enemies up to 8 times, with +15% damage per hit. On the 5th hit, 2 more balls split off. With only one enemy, it keeps hitting that one.',
-    play: 'It needs lots of enemies. Fire into the middle of a crowd and the score climbs.', fav: ['Ricochet', 'Heavy Rounds', 'Arc Coil'], aff: { Ricochet: 1 }, proc: 1.5,
+    name: 'Multiball', short: 'A ball that bounces between enemies and deals 15% more damage per hit. The 5th hit splits it.',
+    text: 'Fires a steel ball that bounces between enemies up to 8 times and deals 15% more damage with each hit. On the 5th hit, 2 more balls split off. With only one enemy, it keeps hitting that one.',
+    play: 'Fire into the middle of a big group.', fav: ['Ricochet', 'Heavy Rounds', 'Arc Coil'], aff: { Ricochet: 1 }, proc: 1.5,
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.bounces = 6; P.bounceDamp = 1; P.life = 6; P.pb = { n: 0, max: 8 + 2 * Math.round(Math.max(0, p.stat('Ricochet'))) }; },
     pTick(p, P) { const B = P.pb; if (B.t !== undefined && P.age - B.t > 0.3) { P.hit.clear(); B.t = undefined; } return false; },
     pHit(p, P, E, at) {
@@ -514,9 +514,9 @@ export const SIG2 = {
     },
   },
   Tumbleweed: {
-    name: 'Snowball', short: 'Rolls along the ground through enemies. Each one it hits makes it bigger and 15% stronger.',
-    text: 'Throws a tumbleweed that lands and rolls the way you are facing. It rolls through every enemy in its path and grows with each one: +15% damage, up to 10 times. It bounces off walls twice, then explodes. The blast is as big as it grew.',
-    play: 'Roll it down the longest line of enemies, like a corridor or along a wall. It passes under flying enemies.', fav: ['Heavy Rounds', 'Blast Cap', 'Incendiary'], aff: { ExplosionRadius: 1.5 },
+    name: 'Snowball', short: 'Rolls through enemies. Each one it hits makes it bigger and 15% stronger.',
+    text: 'Throws a tumbleweed that lands and rolls forward. It goes through every enemy in its way and grows with each one: +15% damage, up to 10 times. It bounces off walls twice, then explodes. The bigger it is, the bigger the explosion.',
+    play: 'Roll it through the longest line of enemies. It can’t hit flying enemies.', fav: ['Heavy Rounds', 'Blast Cap', 'Incendiary'], aff: { ExplosionRadius: 1.5 },
     snd: ['S_SwingBig', 0.7, 0.75],
     // It is flung out of the bell in a short low arc (opening out to full size as it leaves), lands a few strides ahead
     // and rolls on along the floor, following the ground up and down slopes, until its time runs out or it has turned off
@@ -582,9 +582,9 @@ export const SIG2 = {
     hud: (p) => { const L = p.game.projectiles.list.filter((P) => !P.done && P.roll && P.sx && P.sx.sig && P.sx.sig.name === 'Snowball'); if (!L.length) return null; const t = Math.max(...L.map((P) => P.tw)); return t ? [`ROLLING  x${Math.pow(1.15, t).toFixed(1)}`, t >= 6 ? '#ffd23a' : '#d8c890'] : null; },
   },
   'Homing Pigeon': {
-    name: 'Air Mail', short: 'A pigeon with dynamite that flies where you look. More damage the longer it flies.',
-    text: 'Releases a pigeon carrying dynamite. It flies wherever you look. It gains +40% damage per second in the air, up to triple. Fire again to drop the dynamite where it is.',
-    play: 'Steer it the long way around, over the top, and down onto the enemy at the back.', fav: ['Heavy Rounds', 'Blast Cap', 'Quick Hands'], aff: { ExplosionRadius: 1.5, ReloadSpeed: 1.5 },
+    name: 'Air Mail', short: 'A pigeon with dynamite that flies where you look. The longer it flies, the more damage it deals.',
+    text: 'Releases a pigeon with dynamite. It flies where you look and gains 40% damage per second in the air, up to triple. Fire again to drop the dynamite right there.',
+    play: 'Fly it over the group and down onto the enemies at the back.', fav: ['Heavy Rounds', 'Blast Cap', 'Quick Hands'], aff: { ExplosionRadius: 1.5, ReloadSpeed: 1.5 },
     snd: ['S_Wings', 0.8, 1.1],
     can(p) { const P = p.sgBird; if (P && !P.done) { p.game.projectiles.detonate(P, P.pos.clone()); return false; } return true; },
     fire(p, S, W, g, C, F) { const P = p.sgBird = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.life = 7; P.d0 = P.damage; P.radius = 14; },
@@ -599,9 +599,9 @@ export const SIG2 = {
   },
   // ------------------------------------------------------------------ the uncanny
   Poltergeist: {
-    name: 'Bowling', short: 'Grabs an enemy and throws it. The blast adds 20% of that enemy health as damage.',
-    text: 'The first pull lifts an enemy and holds it in front of you. The second throws it. The blast where it lands deals the weapon damage plus 20% of the thrown enemy health. With nothing to grab, it pushes enemies back.',
-    play: 'Pick up the biggest enemy that is not a boss and throw it at the boss. Elites work best.', fav: ['Heavy Rounds', 'Blast Cap', 'Quick Hands'], aff: { ExplosionRadius: 1.5 },
+    name: 'Bowling', short: 'Grabs an enemy and throws it. The explosion also deals 20% of that enemy’s health as damage.',
+    text: 'The first shot lifts an enemy and holds it in front of you. The second throws it. Where it lands, it explodes for the gun’s damage plus 20% of the thrown enemy’s health. With nothing to grab, it pushes enemies back.',
+    play: 'Grab the biggest enemy you can and throw it at the boss. Elites work best.', fav: ['Heavy Rounds', 'Blast Cap', 'Quick Hands'], aff: { ExplosionRadius: 1.5 },
     snd: ['S_Blink', 0.7, 0.8],
     shot(p, S, W, g, C) { if (p.sgHeld && !p.sgHeld.dead && S.ammo < p.magSize(S)) S.ammo++; },   // the throw is free: the grab paid for it
     fire(p, S, W, g, C, F) {
@@ -619,9 +619,9 @@ export const SIG2 = {
     hud: (p) => (p.sgHeld && !p.sgHeld.dead ? ['HOLDING   FIRE TO THROW', '#9af0d0'] : null),
   },
   'Hocus Pocus': {
-    name: 'Abracadabra', short: 'Lifts enemies into the air. They take double damage, then half of it again when they land.',
-    text: 'The burst lifts every enemy it hits for 3 s. Lifted enemies take double damage from all sources. When they drop, they take half of all damage dealt to them while lifted. Bosses cannot be lifted and take +30% instead.',
-    play: 'Use it with your other gun. Lift the group, empty a magazine into them, and let them fall.', fav: ['Blast Cap', 'Quick Hands', 'Extended Mag'], aff: { ExplosionRadius: 1.5, ReloadSpeed: 1.5 },
+    name: 'Abracadabra', short: 'Lifts enemies into the air. They take double damage, plus half of it again when they land.',
+    text: 'The explosion lifts every enemy it hits for 3 s. Lifted enemies take double damage from everything. When they land, they take half of all that damage again. Bosses can’t be lifted, but take 30% more damage instead.',
+    play: 'Lift a group, switch to your other gun, and shoot them while they’re in the air.', fav: ['Blast Cap', 'Quick Hands', 'Extended Mag'], aff: { ExplosionRadius: 1.5, ReloadSpeed: 1.5 },
     fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 0.5, W); P.life = 3; },
     post(p, E, C, g, h) {
       const G = p.game; if (h.killed) return;
