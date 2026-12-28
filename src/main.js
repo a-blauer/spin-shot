@@ -1085,7 +1085,7 @@ function renderLobby() {
     const done = Meta.levelsCleared(), pick = Meta.levelPick(), L = levels(), cur = (fetchAhead(levelOf(pick).key), levelOf(pick)), opens = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === cur.n), opensCls = Meta.classesAt(cur.n);
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
-    h += `<section class="lvfeat"><div class="ph"><img src="${lvPic(cur)}" alt=""></div><div class="lvinfo"><div class="rg">Chapter ${cur.region + 1}: ${esc2(REGIONS[cur.region].name)}</div><h2>${esc2(cur.name)}</h2>`;
+    h += `<section class="lvfeat"><div class="ph" style="background:center/cover no-repeat url(${lvPic(cur)})"><img src="ui/places/${cur.key}.webp" alt=""></div><div class="lvinfo"><div class="rg">Chapter ${cur.region + 1}: ${esc2(REGIONS[cur.region].name)}</div><h2>${esc2(cur.name)}</h2>`;
     h += `<div class="tags"><i>Level ${cur.n}</i><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i class="done">Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
     { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}${Ru.goal ? ` <b>Goal:</b> ${esc2(Ru.goal[1].charAt(0).toLowerCase() + Ru.goal[1].slice(1))}.` : ''}</p>`; }   // (NOTES 377)

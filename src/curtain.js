@@ -2,8 +2,8 @@
 // (warm.js), so that nothing stands still once you are in it. It moves by the browser's own animation, so it goes on moving while the game is busy.
 import { REGIONS } from './descent.js';
 let el = null, on = false, off = 0, near = '', pic = null;
-const PIC = (key) => `ui/levels/${key}.webp`;
-const CSS = `#curtain { position: fixed; inset: 0; z-index: 88; display: none; background: #15110b; overflow: hidden; opacity: 1; }
+const PIC = (key) => `ui/places/${key}.webp`, SMALL = (key) => `ui/levels/${key}.webp`;   // (NOTES 536) 2560 across; the small one stands behind it until it is there
+const CSS = `#curtain { position: fixed; inset: 0; z-index: 88; display: none; background: #15110b center / cover no-repeat; overflow: hidden; opacity: 1; }
 #curtain.off { opacity: 0; pointer-events: none; transition: opacity 0.5s ease-out; }
 #curtain img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 58% 46%; animation: cuzoom 16s ease-out forwards; }
 @keyframes cuzoom { from { transform: scale(1.02); } to { transform: scale(1.1); } }
@@ -25,6 +25,7 @@ export const curtain = {
   // L: the level, as levels.js has it (nothing: a guest who does not know yet where it goes)
   show(L) {
     if (!el) make(); clearTimeout(off); const im = el.querySelector('img'), src = L ? PIC(L.key) : ''; if (src) { if (im.getAttribute('src') !== src) im.src = src; im.style.display = ''; } else { im.removeAttribute('src'); im.style.display = 'none'; }
+    el.style.backgroundImage = L ? `url(${SMALL(L.key)})` : 'none';
     el.querySelector('.ch').textContent = L && REGIONS[L.region] ? `Chapter ${L.region + 1}: ${REGIONS[L.region].name}` : ''; el.querySelector('h1').textContent = L ? L.name : ''; if (!on) { this.set(0.02, true); im.style.animation = 'none'; void im.offsetWidth; im.style.animation = ''; }
     on = true; el.classList.remove('off'); el.style.display = 'block';
   },

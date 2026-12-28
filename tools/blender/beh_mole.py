@@ -135,8 +135,8 @@ twig([V(-2.6, 165.5, 89.0), V(0, 167.8, 90.4), V(2.6, 165.5, 89.0)], [1.5] * 3, 
 nosec = lambda p, n, t: mixc(mixc(PINKD, PINK, 0.45 + 0.5 * float(n @ NZ)), PINKL, 0.55 * sstep(0.45, 0.95, float(n @ unit(NU + NZ * 0.6))))
 M.lathe([(0, 8.4), (3.4, 7.9), (6.8, 5.7), (9.4, 1.8), (9.9, -2.2), (7.6, -6.6)], NC, 'nose', nosec, axis=tuple(NZ), ahead=tuple(NU), seg=12, sx=1.08, sz=0.94, crease=38, mat=SKIN, tag='nose', lit=0.6)
 for e in (-1, 1):
-    c = NC + V(e * 4.9, 0, 0) - NU * 1.0 + NZ * 6.3; o = unit(NZ + V(e * 0.62, 0, 0) - NU * 0.12); u = flat(NU, o); x = cross(u, o); M.hull(c, (2.1, 3.0, 1.1), 'nose', PINKDD * 0.45, k=10, axes=(tuple(x), tuple(u), tuple(o)), mat=PLAIN, tag='nose', bev=0, lit=0.4)
-    M.strand([tuple(c + x * math.cos(a) * 2.7 + u * math.sin(a) * 3.7) for a in [i / 8 * TAU for i in range(8)]], (1.2, 1.5), 'nose', mixc(PINK, PINKL, 0.4), sec=ngon(5, 90), n=11, close=True, up=lambda p, t, o=o: tuple(o), mat=SKIN, rigid=True, tag='nose', bev=0, lit=0.6)
+    c = NC + V(e * 4.0, 0, 0) - NU * 2.2 + NZ * 6.75; o = unit(NZ + V(e * 0.58, 0, 0) - NU * 0.34); u = flat(NU + V(e * 0.55, 0, 0), o); x = cross(u, o); M.hull(c, (1.25, 2.7, 1.1), 'nose', PINKDD * 0.42, k=10, axes=(tuple(x), tuple(u), tuple(o)), mat=PLAIN, tag='nose', bev=0, lit=0.4)      # (NOTES 525) a slit that leans outward, with a wing over its outer side: round holes with a pale rim all the way round were a pair of eyes
+    twig([c + x * (e * math.cos(a) * 1.9) + u * (math.sin(a) * 3.2) - o * (0.5 if j in (0, 4) else 0.0) for j, a in enumerate((2.0, 1.1, 0.2, -0.7, -1.5))], [0.5, 1.25, 1.55, 1.2, 0.45], 'nose', mixc(PINKD, PINK, 0.42), sec=ngon(5, 90), n=8, mat=SKIN, tag='nose', lit=0.6)
 twig([NC - NU * 4.0 + NZ * 6.0, NC - NU * 8.2 + NZ * 2.2, NC - NU * 9.6 - NZ * 5.0], [0.9, 1.0, 0.7], 'nose', PINKDD * 0.8, sec=ngon(4, 45), n=5, mat=PLAIN, tag='nose', lit=0.5)
 # ---- under it a small mouth, and in that a few long yellow teeth
 JR = lambda p: (lambda q: JAWP + V(q[0], q[1] * math.cos(JAW0) - q[2] * math.sin(JAW0), q[1] * math.sin(JAW0) + q[2] * math.cos(JAW0)))(V(p) - JAWP)      # a point of the jaw, shut, as it stands open here

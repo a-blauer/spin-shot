@@ -9,7 +9,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 LOOK = """([x,y,yaw,pitch,up])=>{const g=__dmh,D=g.descent,P=g.player,A=D.A(),V=__THREE.Vector3;if(g.vm&&!g.vm.__h){g.vm.__h=1;Object.defineProperty(g.vm,'hidden',{get:()=>true,set(){}});}const h=A.terrain?A.terrain.h(x,y):0;let py=h;const hit=g.phys.raycastDown(new V(A.c[0]+x,h+420,A.c[1]+y),900,true);if(hit)py=hit.point.y;P.pos.set(A.c[0]+x,py+90,A.c[1]+y);P.vel.set(0,0,0);P.yaw=yaw;P.pitch=pitch;P.updateCamera(0.016);const C=g.camera;C.position.set(A.c[0]+x,py+up,A.c[1]+y);C.updateMatrixWorld();const u=P.updateCamera;P.updateCamera=()=>{};g.hud.bossIntro=null;g.hud.roundBanner=null;if(window.__UNI){const n=D.level.n;__UNI.surf.value.z=Math.min(0.6,0.1+0.5*Math.min(1,(n-1)/18));}g.render(0.016);P.updateCamera=u;return 1;}"""
 async def main():
-    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory='/tmp/w33/dist')); threading.Thread(target=s.serve_forever, daemon=True).start()
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=os.environ.get('DIST', '/tmp/w33/dist'))); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': W, 'height': H}); pg.set_default_timeout(900000)

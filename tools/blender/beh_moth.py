@@ -171,11 +171,11 @@ def spindle():      # her spindle, for a top: its point at 0, blue thread wound 
         P = []
         for i in range(150): t = i / 149; u = 0.5 - 0.5 * math.cos(t * math.pi * (3 + w)); a = t * TAU * (12 + w) + w * 2; r = prof(u) + 3; P.append((math.sin(a) * r, lerp(172, 556, u), math.cos(a) * r))
         M.strand(f.L(P), (8.5, 7.5), b, BLUE[(w * 3) % 4], sec=ngon(4, 45), n=300, up=lambda p, t: unit(V(p[0], 0, p[2])), mat=FUR, tag='thread', bev=0.0, ends=('open', 'open'))
-def ball():      # a ball of thread, 100 to its outside: hanks of it wound this way and that
-    M.bone = b = 'ball'; M.hull(f(0, 0, 0), 90, b, mixc(BLUE[2], DK, 0.45), k=40, mat=PLAIN, tag='ball', jit=0.0, bev=0.02)
-    for h in range(9):
-        z = 1 - (2 * h + 1) / 9; q = math.sqrt(1 - z * z); ax = V(math.cos(h * 2.4) * q, z, math.sin(h * 2.4) * q); u = unit(cross(ax, V(0.3, 1, 0.2))); v = cross(ax, u)
-        for i in range(5): o = (i - 2) * 11.5; r = math.sqrt(max(1, (96 - 0.5 * abs(i - 2) - (h % 3) * 0.8) ** 2 - o * o)); M.strand([f(*(ax * o + (u * math.cos(a) + v * math.sin(a)) * r)) for a in (j / 18 * TAU for j in range(18))], (6.4, 5.6), b, BLUE[(h + (i % 2)) % 4], sec=ngon(3, 90), n=26, up=lambda p, t: unit(p), mat=FUR, close=True, tag='ball', bev=0.0)
+def ball():      # (NOTES 530) a ball of wool, 100 to its outside: hanks of it wound this way and that, each over the ones before, their threads side by side (they all lay equally deep and cut through each other: it was a thistle)
+    M.bone = b = 'ball'; M.hull(f(0, 0, 0), 87, b, mixc(BLUE[2], DK, 0.35), k=40, mat=PLAIN, tag='ball', jit=0.0, bev=0.02); H = 8; SEC = [(-28, 1.13, 1), (38, 0.92, 0), (142, 0.92, 0), (208, 1.13, 1)]
+    for h in range(H):
+        z = 1 - (2 * ((h * 3) % H) + 1) / H; q = math.sqrt(1 - z * z); g = h * 2.4 + 0.5; ax = V(math.cos(g) * q, z, math.sin(g) * q); u = unit(cross(ax, V(0.3, 1, 0.2))); v = cross(ax, u); Rh = 84.0 + 11.6 * h / (H - 1); c = [BLUE[0], BLUE[1], BLUE[0], BLUE[2]][h % 4]
+        for i in range(6): o = (i - 2.5) * 12.0; r = math.sqrt(max(1, Rh ** 2 - o * o)); w = 0.16 * ((h * 7 + i * 3) % 5 - 2); M.strand([f(*(ax * (o + 1.6 * math.sin(a * 2 + i + h)) + (u * math.cos(a + w) + v * math.sin(a + w)) * r)) for a in (j / 18 * TAU for j in range(18))], (6.7, 6.4), b, mixc(c, BLUE[3], 0.10 + 0.16 * ((i + h) % 2)), sec=SEC, n=24, up=lambda p, t: unit(p), mat=FUR, close=True, tag='ball', bev=0.0)
 def button():      # 50 to its rim, looking to +z
     M.bone = b = 'button'; M.lathe([(20, 7), (32, 7), (38, 12), (46, 11), (50, 4), (49, -5), (40, -8)], f(0, 0, 0), b, hexc(0x2c2a30), axis=(0, 0, 1), ahead=(0, 1, 0), seg=20, mat=CHINA, tag='button'); M.lathe([(0, 5), (32, 7)], f(0, 0, 0), b, hexc(0x3a363e), axis=(0, 0, 1), ahead=(0, 1, 0), seg=20, mat=CHINA, tag='button')
     for a in (0.785, 2.356): M.bar(f, [(math.cos(a) * 15, math.sin(a) * 15, 4), (0, 0, 12), (-math.cos(a) * 15, -math.sin(a) * 15, 4)], (4.4, 4), WART[0], sec=ngon(5), n=5, up=(0, 0, 1), mat=FUR, tag='button', ends=('round', 'round'))
