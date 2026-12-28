@@ -480,7 +480,7 @@ export class Enemy {
       if (!this.dead && (this.markUntil > T || this.lode > 0 || this.statN > 0 || (this.tetherUntil > T && this.tetherTo) || this.pinT > T)) this.partMarks(dt);
     }
     this.lungeT = Math.max(0, this.lungeT - dt);
-    if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); if (this.puppet.actor) this.puppet.actor.set(this.act); }
+    if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); const Q = this.puppet.actor; if (Q) { if (!Q.floor) Q.floor = (x, z) => this.game.zoneZ(x, z); Q.set(this.act); } }
     this.puppet.groundY = this.groundY;
     this.puppet.shieldOn = this.shield > 0;
     this.puppet.tick(dt, this.feet(), {

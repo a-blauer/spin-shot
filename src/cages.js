@@ -73,7 +73,7 @@ export class Cages {
       c.jolt = Math.max(0, (c.jolt || 0) - dt * 5); c.K.scale.setScalar(1 + 0.1 * c.jolt); const sway = c.st === 'up' ? 0.012 * Math.sin(c.t * 5) : 0; c.H.rotation.z = sway; c.lamp.material.uniforms.uGlow.value = live ? 1.1 + 0.5 * Math.sin(Ru.t * 9) : 0.15;
       c.wheel.rotation.x += v * dt / HF.wr; { const top = c.st === 'fall' ? Math.min(0, -340 - 200 * Math.sin(c.t * 14) * Math.exp(-c.t * 3)) : c.st === 'down' ? -3600 : c.z + BRAKE.z + 360 - HF.wheel; c.rope.position.set(0, top, HF.wr - 8); c.rope.scale.set(20, Math.max(1, -top), 20); }
       c.T.pos.set(c.base.x, c.base.y + c.z + BRAKE.z + 150, c.base.z); c.T.shut = !live || c.z < -1250;
-      /* somebody is coming: the lamp and the bell */ if (c.st === 'up') { if (Math.random() < dt * 30) g.fx.glowAt(c.bell, [1, 0.62, 0.24], 230 + 90 * Math.sin(Ru.t * 12), 0.1); if (Math.floor(c.t / 0.62) !== Math.floor((c.t - dt) / 0.62) && c.t < 2.4) Ru.loud('S_CageBell', c.bell, 0.8, 1); if (c.z > -700 && Math.random() < dt * 14) g.fx.dust(c.base.clone().add(V3(rnd(-330, 330), rnd(-60, 20), rnd(-330, 330))), DUST, 70); }
+      /* somebody is coming: the lamp and the bell */ if (c.st === 'up') { g.fx.halo(c.bell, [1, 0.62, 0.24], 270, 0.5); if (Math.floor(c.t / 0.62) !== Math.floor((c.t - dt) / 0.62) && c.t < 2.4) Ru.loud('S_CageBell', c.bell, 0.8, 1); if (c.z > -700 && Math.random() < dt * 14) g.fx.dust(c.base.clone().add(V3(rnd(-330, 330), rnd(-60, 20), rnd(-330, 330))), DUST, 70); }
     }
     this.speed = free ? 2600 : go; this.spin += this.speed * dt / 400;
   }

@@ -106,7 +106,7 @@ export class Reed extends Journey {
     else { this.endTick(dt); if (this.tSt === 'hat') return; }
     const far = this.tSt === 'sat' && this.tAt.distanceTo(g.player.pos) > 5200; this.tn = (this.tn || 0) + 1; if (far && this.tn % 3) return; Q.tick(far ? dt * 3 : dt); if (this.tSt === 'gone') return;
     Q.look = this.tSt === 'sat' ? g.player.pos : null; this.tr.compose(this.tAt, new THREE.Quaternion().setFromEuler(new THREE.Euler(this.tPit || 0, this.tYaw, this.tRol || 0, 'YXZ')), V3(BIG, BIG, BIG)); Q.seen = 0; Q.wear(this.root, this.tr); Q.show(true);
-    if (Q.dressed && (this.tgl = (this.tgl || 0) - dt) <= 0) { this.tgl = 0.07; const k = Q.cur.sac[0]; if (k > 1.05) g.fx.glowAt(Q.throat(this.tr, V3()), [1, 0.66, 0.26], 460 * (k - 0.75), 0.11 * (far ? 1.4 : 1)); }
+    if (Q.dressed) { const k = Q.cur.sac[0]; if (k > 0.85) g.fx.halo(Q.throat(this.tr, V3()), [1, 0.66, 0.26], 460 * (k - 0.75)); }
   }
   // he is down. What has been going round and round him all evening comes in for him, and has him by the leg
   fetch(a) {

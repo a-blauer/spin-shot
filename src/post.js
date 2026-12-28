@@ -31,7 +31,7 @@ export class Bloom {
     this.on = true; this.k = 0.42; this.w = 0; this.h = 0;
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null); this.quad.frustumCulled = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); this.scene.add(this.quad);
-    this.bright = M('uniform sampler2D t; varying vec2 v; void main(){ vec3 c = texture2D(t, v).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.86, 1.04, l), 1.0); }', { t: { value: null } });
+    this.bright = M('uniform sampler2D t; uniform vec2 px; varying vec2 v; vec3 br(vec2 u) { vec3 c = texture2D(t, u).rgb; return c * smoothstep(0.86, 1.04, max(c.r, max(c.g, c.b))); } void main(){ gl_FragColor = vec4((br(v + px) + br(v - px) + br(v + vec2(px.x, -px.y)) + br(v + vec2(-px.x, px.y))) * 0.25, 1.0); }', { t: { value: null }, px: { value: new THREE.Vector2() } });   // (NOTES 533) all sixteen dots under one of its own, not one of them: the panes of a lantern used to spark as you moved
     this.blur = M('uniform sampler2D t; uniform vec2 d; varying vec2 v; void main(){ vec3 c = texture2D(t, v).rgb * 0.227; c += (texture2D(t, v + d * 1.38).rgb + texture2D(t, v - d * 1.38).rgb) * 0.316; c += (texture2D(t, v + d * 3.23).rgb + texture2D(t, v - d * 3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
     this.mix = M(`uniform sampler2D a; uniform sampler2D b; uniform sampler2D c; uniform float k; uniform vec4 art; varying vec2 v;
       void main(){ vec3 s = texture2D(a, v).rgb, g = texture2D(b, v).rgb * 0.6 + texture2D(c, v).rgb * 0.9; g = g / (1.0 + g * 3.0); vec3 o = min(s + g * k, vec3(1.0)); if (art.x > 0.5) o = mix(o, o * o * (3.0 - 2.0 * o), 0.3); gl_FragColor = vec4(o, 1.0); }`, { art: G.art, a: { value: null }, b: { value: null }, c: { value: null }, k: { value: 1 } });
@@ -56,7 +56,7 @@ export class Bloom {
       u.d.value = this.A.depthTexture; u.p.value.copy(P); u.pi.value.copy(P).invert(); u.rv.value = P.elements[10] > 0 ? 1 : 0; u.px.value.set(1 / this.w, 1 / this.h); pass(C.ao, this.F);
       s.t.value = this.F.texture; s.px.value.set(1 / this.F.width, 1 / this.F.height); s.k.value = this.aoK ?? 1; this.quad.material = C.sm; R.setRenderTarget(A); A.resolveDepthBuffer = false; if (over) hold(true); R.render(this.scene, this.cam); hold(false); }
     if (over) { R.setRenderTarget(this.A); over(); }
-    this.bright.uniforms.t.value = this.A.texture; pass(this.bright, this.B);
+    this.bright.uniforms.t.value = this.A.texture; this.bright.uniforms.px.value.set(1 / this.w, 1 / this.h); pass(this.bright, this.B);
     bl(this.B, this.C, this.B, 1.0); bl(this.B, this.E, this.D, 1.0); bl(this.D, this.E, this.D, 1.6);
     this.mix.uniforms.a.value = this.A.texture; this.mix.uniforms.b.value = this.B.texture; this.mix.uniforms.c.value = this.D.texture; this.mix.uniforms.k.value = this.k; pass(this.mix, null);
     R.autoClear = ac;

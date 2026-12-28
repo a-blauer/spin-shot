@@ -296,7 +296,7 @@ export function buildVillage(M, cx, cy) {
       S(awning(620, 440, 64, 0x2a4a7a, 0xf2e6cc, 8), ...RL(10, 0), 342, yS - 180);
       for (const v of [-280, 280]) hang(...RL(200, v), 300, 236);
       // the notice board of deeds and medals along its north side, facing the road up to the Way Down
-      S(noticeBoard(260), ...RL(10, 322), 0, yS + 180); for (const u of [-130, 130]) Solid(at(10 + u, 322, 170), V(20, 20, 340), false, yS);
+      S(noticeBoard(260), ...RL(10, 350), 0, yS + 180); for (const u of [-130, 130]) Solid(at(10 + u, 350, 150), V(20, 20, 300), false, yS);
       VSPOTS.signs.push({ kind: 'wood', o: { style: 'records', text: 'Hall of Records', w: 1100, h: 260, seed: 41, emblem: false, hang: false }, at: [...RL(238, 0), 326], face: RF, h: 56 });
     }
 

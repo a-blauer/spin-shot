@@ -334,6 +334,21 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           return vec3(sqrt(d1), id, sqrt(d2) - sqrt(d1)); }
       #endif
       vec3 rockB = vec3(0.0);
+      #ifdef LX_BARK
+      float bh(float a, float b) { return fract(sin(a * 127.1 + b * 311.7) * 43758.5453); }
+      // (NOTES 533) bark: long ridges that run the way the limb grows, each a shade of its own, with furrows between them that come and go, finer lines in them, and here and there a knot they flow round. (It was plates with
+      // dark lines round them, and looked like cobbles.) p: where on it, across and along, one a ridge wide; n: how many ridges go round, 0 if it has no end; aa: how much of a ridge a dot covers. Gives how light, how far in a furrow, which way it leans
+      vec3 ridges(vec2 p, float n, float aa) {
+        float a = p.x + (svn(vec3(p.y * 0.10, p.x * 0.23, 3.0)) - 0.5) * 1.1, kd = 9.0;
+        { float w = n > 0.5 ? n / max(1.0, floor(n / 4.0)) : 4.0, cx = floor(p.x / w), cy = floor(p.y / 15.0 + bh(cx, 2.0)), h = bh(cx * 1.3 + 4.0, cy); if (h > 0.55) { vec2 e = vec2(p.x - (cx + 0.30 + 0.4 * fract(h * 57.3)) * w, p.y - (cy + 0.5 - bh(cx, 2.0) + (fract(h * 91.7) - 0.5) * 0.4) * 15.0); kd = length(e / vec2(0.50, 1.05)); a += exp(-kd * kd * 0.42) * 0.95 * sign(e.x); } }
+        float id = floor(a), fr = a - id, i0 = n > 0.5 ? mod(id, n) : id, i1 = n > 0.5 ? mod(id - 1.0, n) : id - 1.0;
+        float wr = 0.17 * smoothstep(0.36, 0.70, svn(vec3(p.y * 0.33 + i0 * 5.3, i0 * 3.7, 11.0))), wl = 0.17 * smoothstep(0.36, 0.70, svn(vec3(p.y * 0.33 + i1 * 5.3, i1 * 3.7, 11.0)));
+        float fur = max(smoothstep(wr + aa, wr - aa * 0.4, 1.0 - fr) * smoothstep(0.0, 0.05, wr), smoothstep(wl + aa, wl - aa * 0.4, fr) * smoothstep(0.0, 0.05, wl)), lean = smoothstep(0.68, 0.80, fr) - smoothstep(0.32, 0.20, fr);
+        float x = a * 3.0 + (svn(vec3(p.y * 0.22, a * 0.7, 23.0)) - 0.5) * 1.5, f = floor(x), cw = 0.15 * smoothstep(0.50, 0.76, svn(vec3(p.y * 0.55 + f * 1.9, (n > 0.5 ? mod(f, n * 3.0) : f) * 3.7, 31.0))), a3 = aa * 3.0, ln = smoothstep(cw + a3, cw - a3 * 0.4, abs(x - f - 0.5)) * smoothstep(0.0, 0.05, cw) * (1.0 - smoothstep(0.25, 0.7, a3));
+        float sh = 1.0 + (bh(i0, 7.0) - 0.5) * 0.15 + (svn(vec3(p.y * 0.14 + i0 * 9.1, i0 * 2.3, 47.0)) - 0.5) * 0.16; sh *= 1.0 - 0.20 * ln;
+        if (kd < 1.5) { sh *= 1.0 - 0.42 * smoothstep(0.62, 0.46, kd) - 0.20 * smoothstep(0.16, 0.05, abs(kd - 0.82)); fur *= smoothstep(0.5, 0.9, kd); lean *= smoothstep(0.4, 0.9, kd); }
+        return vec3(sh, fur, lean); }
+      #endif
       // moss and short turf: cushions, each lit on top and dark at its foot
       vec3 mossFace(vec3 col, vec3 p, float dist) {
         vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), nr = (1.0 - smoothstep(1300.0, 3000.0, dist)) * (1.0 - smoothstep(7.0, 26.0, px)); if (nr <= 0.0) return col;
@@ -660,19 +675,12 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               bk = col;
             #endif
            
-            if (vis > 0.0) { bool flat_ = abs(bn.y) > (LX_BARK < 0.5 ? 0.93 : 0.66); vec3 q = vW * LX_BARK; q += (vec3(svn(q * 0.009), svn(q * 0.009 + 7.0), svn(q * 0.009 + 13.0)) - 0.5) * vec3(38.0, 60.0, 38.0); q *= flat_ ? vec3(0.0115) : vec3(0.0150, LX_BARK < 0.5 ? 0.0021 : 0.0043, 0.0150);
+            { float n = 0.0; vec2 p = (abs(bn.x) > abs(bn.z) ? vW.zy : vW.xy) * LX_BARK * 0.030; if (abs(bn.y) > 0.80) p = vW.xz * LX_BARK * 0.030; vec3 T = abs(bn.x) > abs(bn.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
               #ifdef LX_GRAIN
-                vec3 c = vGrn.z > 0.5 ? gcell(vGrn.xy + (vec2(svn(vW * 0.013), svn(vW * 0.013 + 7.0)) - 0.5) * vec2(0.8, 0.5), vGrn.z) : rcell(q);
-              #else
-                vec3 c = rcell(q);
+                if (vGrn.z > 0.5) { p = vGrn.xy * vec2(2.0, 6.6); n = floor(vGrn.z + 0.5) * 2.0; vec3 p1 = dFdx(vW), p2 = dFdy(vW), g1 = cross(p2, bn), g2 = cross(bn, p1); T = (g1 * dFdx(vGrn.x) + g2 * dFdy(vGrn.x)) * (dot(p1, g1) < 0.0 ? -1.0 : 1.0); T /= max(length(T), 1e-9); }
               #endif
-              vec3 r = vec3(fract(c.y * 17.3), fract(c.y * 41.7), fract(c.y * 73.9)) - 0.5; r -= bn * dot(r, bn); float gr = 1.0 - smoothstep(0.050, 0.060 + px * 0.017, c.z), lam = dot(normalize(bn + r * 1.2), sunDir) - dot(bn, sunDir);
-              bk *= 1.0 + (lam * 0.55 + (fract(c.y * 5.1) - 0.5) * 0.24 + 0.14 * smoothstep(0.05, 0.42, c.z)) * vis; bk *= 1.0 - 0.56 * gr * vis; rockB = r * 0.42 * vis * (1.0 - ms);
-              float nd = distance(vW, cameraPosition), n1 = 1.0 - smoothstep(500.0, 1300.0, nd), nr = 1.0 - smoothstep(1300.0, 3000.0, nd); if (n1 > 0.0) { vec3 gq = flat_ ? vW * 0.05 : vW * vec3(0.075, 0.009, 0.075);
-              #ifdef LX_GRAIN
-                if (vGrn.z > 0.5) gq = vec3(vGrn.xy * vec2(5.0, 2.1), vGrn.z);
-              #endif
-              float gn = svn(gq); bk *= 1.0 + (smoothstep(0.52, 0.60, gn) * 0.10 - smoothstep(0.40, 0.32, gn) * 0.12) * n1; } if (nr > 0.0 && ms > 0.01) { vec4 k = tuft3(vW * vec3(0.066, 0.058, 0.066) + (vec3(svn(vW * 0.12), svn(vW * 0.12 + 5.0), svn(vW * 0.12 + 9.0)) - 0.5) * 0.85); float cu = clamp(dot(k.xyz, normalize(sunDir * 0.6 + vec3(0.0, 1.0, 0.0))), -0.6, 0.6); mo *= 1.0 + ((fract(k.w * 7.7) - 0.5) * 0.15 + cu * 0.72) * nr; mo = mix(mo, mo * vec3(1.14, 1.05, 0.66), step(0.80, fract(k.w * 31.7)) * 0.5 * nr); rockB += k.xyz * 0.40 * nr * ms; }   /* (NOTES 523) cushions: each lit on top and dark at its foot (they were plates with a dark line round them, and looked like a lizard) */ }
+              float aa = fwidth(p.x) * 0.75, on = 1.0 - smoothstep(0.30, 0.95, aa); if (on > 0.0) { vec3 q = ridges(p, n, aa); bk *= mix(0.95, q.x * (1.0 - 0.52 * q.y), on); rockB = T * q.z * 0.36 * on * (1.0 - ms); } else bk *= 0.95;
+              float nd = distance(vW, cameraPosition), nr = 1.0 - smoothstep(1800.0, 4200.0, nd); if (nr > 0.0 && ms > 0.01) { vec4 k = tuft3(vW * vec3(0.066, 0.058, 0.066) + (vec3(svn(vW * 0.12), svn(vW * 0.12 + 5.0), svn(vW * 0.12 + 9.0)) - 0.5) * 0.85); float cu = clamp(dot(k.xyz, normalize(sunDir * 0.6 + vec3(0.0, 1.0, 0.0))), -0.6, 0.6); mo *= 1.0 + ((fract(k.w * 7.7) - 0.5) * 0.15 + cu * 0.72) * nr; mo = mix(mo, mo * vec3(1.14, 1.05, 0.66), step(0.80, fract(k.w * 31.7)) * 0.5 * nr); rockB += k.xyz * 0.40 * nr * ms; }   /* (NOTES 523) cushions: each lit on top and dark at its foot */ }
             col = mix(bk, mo, ms); }
         #endif
         #ifdef LX_CUT

@@ -190,20 +190,8 @@ export function hill(rx, ry, h, col = 0x6e9a44) {
 export function cabbage(r = 26) { r = q(r, 2); return ['vcab|' + r, shape((G) => YA.cabbage(G, r, 1))]; }
 export function pumpkin(r = 40) { r = q(r, 2); return ['vpump|' + r, shape((G) => YA.pumpkin(G, r, r * 0.37))]; }
 
-// ---- a wooden noticeboard under its own little roof, papers pinned all over it (for the challenge board)
-export function noticeBoard(w = 300) {
-  w = q(w);
-  return ['vboard|' + w, shape((G) => {
-    for (const s of [-1, 1]) G.tube([[0, s * w / 2, -10], [0, s * w / 2, 338]], 9, VC.wood, { S: 8 });
-    G.blob(0, 0, 175, 6, w / 2 - 6, 85, VC.woodL, { e: 8 });
-    G.blob(1, 0, 175, 7, w / 2 - 2, 89, VC.woodD, { e: 10, nu: 6, nv: 3 });
-    G.blob(4, 0, 175, 5, w / 2 - 14, 78, 0xa07a4a, { e: 10 });
-    const R = rng(7);
-    for (let i = 0; i < 9; i++) { const y = (R() - 0.5) * (w - 70), z = 110 + R() * 130, a = (R() - 0.5) * 14, b = G.n; G.blob(0, 0, 0, 1, 26 + R() * 10, 34 + R() * 10, [0xf4ecd6, 0xe8dcc0, 0xf6e4b0, 0xdce8f0][i % 4], { e: 10, nu: 4, nv: 3 }); G.blob(2, 0, 30, 2, 3, 3, 0xc83a2e, { nu: 4, nv: 3 }); G.place(b, { x: 10, y, z, roll: a }); }
-    for (const s of [-1, 1]) G.surf((u, v) => [s * v * 60, (u - 0.5) * (w + 60), 300 + (1 - v) * 40], 0, 1, 8, 0, 1, 2, (u) => (Math.floor(u * 8) % 2 ? VC.red : dark(VC.red, 0.85)));
-    G.tube([[0, -w / 2 - 30, 340], [0, w / 2 + 30, 340]], 6, VC.woodD, { S: 6 });
-  })];
-}
+// ---- a noticeboard under its own little roof, deeds pinned all over it (NOTES 533: props_home.js deedBoard)
+export function noticeBoard(w = 300) { w = q(w); return ['vboard|' + w, shape((G) => YA.deedBoard(G, w))]; }
 
 // ---- a wardrobe: a tall painted cabinet with two doors, carved crown, brass handles, little feet
 export function wardrobeCab() {

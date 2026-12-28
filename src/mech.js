@@ -272,7 +272,7 @@ export class Mech {
     const spot = () => T.c.clone().addScaledVector(T.n, rnd(T.hl)).addScaledVector(T.t, rnd(T.hw)).setY(floorY + 8);
     const enemies = () => g.enemies.filter((E) => !E.dead && !E.emerging && !E.burrowed && this.inTrap(T, E.pos));
     if (K === 'fire') {
-      if (T.fxT <= 0) { T.fxT = 0.05; for (let k = 0; k < 3; k++) { const p = spot(); g.fx.add({ pos: p, vel: V3(rnd(30), 260 + Math.random() * 200, rnd(30)), life: 0.5 + Math.random() * 0.3, size0: 50, size1: 120, rot: Math.random() * 360, c0: [1, 0.55 + Math.random() * 0.3, 0.12, 0.8], c1: [0.9, 0.15, 0.02, 0], tex: 'FX_Puff', kind: 'add', glow: 2 }); } if (Math.random() < 0.3) g.fx.glowAt(T.c.clone().setY(floorY + 80), col, T.hw * 2.5, 0.25); }
+      if (T.fxT <= 0) { T.fxT = 0.05; for (let k = 0; k < 3; k++) { const p = spot(); g.fx.add({ pos: p, vel: V3(rnd(30), 260 + Math.random() * 200, rnd(30)), life: 0.5 + Math.random() * 0.3, size0: 50, size1: 120, rot: Math.random() * 360, c0: [1, 0.55 + Math.random() * 0.3, 0.12, 0.8], c1: [0.9, 0.15, 0.02, 0], tex: 'FX_Puff', kind: 'add', glow: 2 }); } g.fx.halo(T.c.clone().setY(floorY + 80), col, T.hw * 2.5); }
       if (T.mine && T.hitT <= 0) { T.hitT = 0.5; for (const E of enemies()) { this.trapHit(E, E.maxHealth * (E.isBoss ? 0.012 : 0.14)); if (!E.dead && !E.remote) E.applyBurn(E.maxHealth * 0.03, 2); } }
       const P = g.player; if (!P.dead && T.hitT > 0.44 && this.inTrap(T, P.pos, -40)) P.receiveDamage(6, null, false, 0, 0, false, 'Fire trap');   // it burns you too
     } else if (K === 'shock') {

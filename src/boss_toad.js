@@ -254,5 +254,5 @@ export function toadTick(E, dt) {
   // he is a wall of toad: you do not walk into him
   if (!P.dead && Q.cur.rt[2] < 34) { const dx = P.pos.x - B.feet.x, dz = P.pos.z - B.feet.z, r = Math.hypot(dx, dz) || 1, R0 = 236; if (r < R0 && P.pos.y - 90 < B.feet.y + 380) { const k = Math.min(R0 - r, 900 * dt) / r; P.pos.x += dx * k; P.pos.z += dz * k; } }
   if (a && a.n === 'enter' && a.t < 2) { const R = rule(E); if (R && R.toadYaw !== undefined) B.yaw3 = R.toadYaw; }
-  if ((E.glowT = (E.glowT || 0) - dt) <= 0) { E.glowT = 0.07; const k = Q.cur.sac[0]; if (k > 1.05 && Q.dressed) { Q.throat(B.rootMatrix(), _p); G.fx.glowAt(_p, [1, 0.72, 0.3], 330 * (k - 0.75), 0.11); } }
+  { const k = Q.cur.sac[0]; if (k > 0.85 && Q.dressed) { Q.throat(B.rootMatrix(), _p); G.fx.halo(_p, [1, 0.72, 0.3], 330 * (k - 0.75)); } }
 }

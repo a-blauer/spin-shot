@@ -143,7 +143,7 @@ export class OldHold extends Journey {
     }
     { const T = this.tomb; if (T.t >= 0) { T.t = Math.min(99, T.t + dt); const k = ease(clamp(T.t / 1.9, 0, 1)); for (const { e, q } of T.L) q.rotation.y = e * k * 1.42; if (T.t < 2 && Math.random() < dt * 30) g.fx.dust(this.abs(rnd(-700, 700), C.y1 - 40, C.z + 30), DUST, 150); } }
     // the day: how far it gets, and what it falls on
-    { this.rayY += (this.rayTo - this.rayY) * Math.min(1, dt * 1.6); const y0 = -16430, za = 1880, sl = -0.0672, p0 = this.abs(0, y0, za), y1 = this.rayY, z1 = za + (y1 - y0) * sl, p1 = this.abs(0, y1, z1), L = p0.distanceTo(p1); for (const [q, r] of [[this.ray, 24], [this.halo, 110]]) { q.position.copy(p0); q.lookAt(p1); q.scale.set(r, r, L); q.material.uniforms.l.value = L; q.material.uniforms.t.value = this.t; } if (Math.random() < 0.9) g.fx.glowAt(p1.clone().add(V3(0, 0, -30)), [1, 0.86, 0.55], 270 + 30 * Math.sin(this.t * 3), 0.1); }
+    { this.rayY += (this.rayTo - this.rayY) * Math.min(1, dt * 1.6); const y0 = -16430, za = 1880, sl = -0.0672, p0 = this.abs(0, y0, za), y1 = this.rayY, z1 = za + (y1 - y0) * sl, p1 = this.abs(0, y1, z1), L = p0.distanceTo(p1); for (const [q, r] of [[this.ray, 24], [this.halo, 110]]) { q.position.copy(p0); q.lookAt(p1); q.scale.set(r, r, L); q.material.uniforms.l.value = L; q.material.uniforms.t.value = this.t; } g.fx.halo(p1.clone().add(V3(0, 0, -30)), [1, 0.86, 0.55], 280, 0.55); }
     void y; void TOP;
   }
 }

@@ -52,7 +52,7 @@ export class Knot {
     if (this.deadT > 2) return; this.t += dt; if (this.deadT >= 0) this.deadT += dt; const g = this.R.g, far = g.player.pos.distanceToSquared(this.T.pos); this.jolt = Math.max(0, (this.jolt || 0) - dt * 7);
     if (this.o.when) { if (this.here === undefined) this.here = 0; if (this.here < 1 && (this.lit || this.o.when())) this.here = Math.min(1, this.here + dt * 1.1); if (this.here <= 0) { this.G.visible = false; return; } if (this.deadT < 0) this.G.scale.setScalar(this.s * Math.max(0.02, ease(this.here))); }
     this.k = clamp(this.k + clamp((this.T.st === 2 ? 0 : 1) - this.k, -dt * 3, dt * 2.2), 0, 1); if (this.deadT < 0) this.G.visible = far < 6.4e7; if (!this.G.visible) return; if (this.o.on) this.place(); this.pose();
-    if (this.lit && far < 2.5e7) { if ((this.gt -= dt) <= 0) { this.gt = 0.12; g.fx.glowAt(this.T.pos, [1, 0.56, 0.16], (300 + 60 * Math.sin(this.t * 6.4)) * this.s, 0.2); } if (Math.random() < dt * 9) g.fx.add({ pos: this.T.pos.clone().add(V3(rnd(-90, 90), rnd(-40, 90), rnd(-90, 90)).multiplyScalar(this.s)), vel: V3(rnd(-24, 24), rnd(60, 150), rnd(-24, 24)), drag: 0.5, life: rnd(0.9, 1.6), size0: rnd(8, 16), size1: 3, c0: [1, 0.7, 0.26, 1], c1: [1, 0.45, 0.1, 0], tex: 'FX_Disc', glow: 1 }); }
+    if (this.lit && far < 2.5e7) { g.fx.halo(this.T.pos, [1, 0.56, 0.16], 310 * this.s, 0.5, 0.22); if (Math.random() < dt * 9) g.fx.add({ pos: this.T.pos.clone().add(V3(rnd(-90, 90), rnd(-40, 90), rnd(-90, 90)).multiplyScalar(this.s)), vel: V3(rnd(-24, 24), rnd(60, 150), rnd(-24, 24)), drag: 0.5, life: rnd(0.9, 1.6), size0: rnd(8, 16), size1: 3, c0: [1, 0.7, 0.26, 1], c1: [1, 0.45, 0.1, 0], tex: 'FX_Disc', glow: 1 }); }
   }
 }
 // the thing to shoot is hit: sap flies, the crosshair says so, and it sounds like it

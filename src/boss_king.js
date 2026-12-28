@@ -153,7 +153,7 @@ export function hollowHit(E, dmg, dir, role) {
 }
 // the light in him, seen from across the hall; every screen, every frame (ownTick)
 export function kingGlow(E, dt) {
-  const B = E.puppet; if (!B || !B.actor || !B.feet || E.dead || (E.glowT = (E.glowT || 0) - dt) > 0) return; E.glowT = 0.07; const P = B.parts.find((q) => q.role === 'Heart'); if (!P) return; B.partMatrix(P, _h).premultiply(B.rootMatrix()); _p.setFromMatrixPosition(_h);
-  const k = B.actor.cur.ht[0]; E.game.fx.glowAt(_p, LIGHT, 190 * k * k + 26 * Math.sin((B.time || 0) * 5.2), 0.11);
+  const B = E.puppet; if (!B || !B.actor || !B.feet || E.dead) return; void dt; const P = B.parts.find((q) => q.role === 'Heart'); if (!P) return; B.partMatrix(P, _h).premultiply(B.rootMatrix()); _p.setFromMatrixPosition(_h);
+  const k = B.actor.cur.ht[0]; E.game.fx.halo(_p, LIGHT, 190 * k * k, 0.5);
 }
 void ground;

@@ -336,7 +336,7 @@ export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0, near = 0, 
 
 // ------------------------------------------------------------------------------------------------ one creature
 let DRAWING = null, TB_OK = false;   // the creature being drawn, and whether _b holds its trunk's turn
-const _root = new THREE.Matrix4(), _b = new THREE.Matrix4(), _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
+const _root = new THREE.Matrix4(), _b = new THREE.Matrix4(), _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _fq = new THREE.Quaternion();
 const _ro = new THREE.Vector3(), _rd = new THREE.Vector3();
 // a part's surface in small boxes: its triangles sorted into a grid of cells (six along its longest side, three along the
 // next) by where their middles fall, each cell boxed round whole triangles. A shot tests the boxes, then the triangles in
@@ -447,7 +447,9 @@ export class Body3D extends Puppet {
     if (!this.feet) return;   // hit before it was ever drawn: nothing placed yet to throw
     this.rootMatrix(); this.partMatrix(P, _m); _m.premultiply(_root); const q = new THREE.Quaternion(); _m.decompose(_v, q, _s);
     const ax = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-    P.fly = { p: at.clone(), v: vel.clone(), q, ax, w: 6 + Math.random() * 8, rest: false };
+    // (NOTES 533) which way it is thinnest: that way up it lies when it has come to rest (a plank of the gate used to stay standing on its end)
+    const K = this.kind && this.kind[this.parts.indexOf(P)], g = K && K.geo; let thin = null, hull = null; if (g) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, e = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z], i = e.indexOf(Math.min(...e)); thin = new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0); hull = K.hull || (K.hull = hullPoints(g)); }
+    P.fly = { p: at.clone(), v: vel.clone(), q, ax, w: 6 + Math.random() * 8, rest: false, y0: this.feet.y, thin, hull, down: 0 };
   }
   drawMods(fx, add) { if (!this.is3D) super.drawMods(fx, add); }   // a solid body wears them as shapes (affix3d.js), once it is posed
   drawHole(w, fxBatch) {
@@ -464,9 +466,11 @@ export class Body3D extends Puppet {
   flyTick(dt) {
     if (!this.feet) return;
     for (const P of this.parts) { const F = P.fly; if (!F || F.rest) continue;
-      F.v.y -= 2100 * dt; F.p.addScaledVector(F.v, dt); F.q.premultiply(new THREE.Quaternion().setFromAxisAngle(F.ax, F.w * dt));
-      const floor = this.feet.y + Math.min(P.size[0], P.size[1]) * 0.25 * this.baseScale;
-      if (F.p.y < floor) { F.p.y = floor; if (Math.abs(F.v.y) < 140) { F.rest = true; F.v.set(0, 0, 0); } else { F.v.y *= -0.32; F.v.x *= 0.55; F.v.z *= 0.55; F.w *= 0.5; } } }
+      F.v.y -= 2100 * dt; F.p.addScaledVector(F.v, dt); if (F.w > 0) F.q.premultiply(_q.setFromAxisAngle(F.ax, F.w * dt));
+      let off = Infinity; if (F.thin) { _v.copy(F.thin).applyQuaternion(F.q); if (_v.y < 0) _v.negate(); off = 1 - _v.y; if (F.down && off > 1e-5) { _q.setFromUnitVectors(_v, _s.set(0, 1, 0)); _q.slerp(_fq.identity(), 1 - Math.min(1, dt * 9)); F.q.premultiply(_q); } }
+      let low = -Math.min(P.size[0], P.size[1]) * 0.25 * this.baseScale; if (F.hull) { low = 1e9; for (const h of F.hull) { _v.set(h.x + P.off[0], h.y + P.off[1], h.z).applyQuaternion(F.q); if (_v.y < low) low = _v.y; } low *= this.baseScale; } _s.set(1, 1, 1);
+      const floor = this.actor && this.actor.floor ? this.actor.floor(F.p.x, F.p.z) : F.y0;
+      if (F.p.y + low < floor) { F.p.y = floor - low; F.down++; if (Math.abs(F.v.y) < 140) { F.v.set(0, 0, 0); F.w = 0; if (!F.thin || off < 0.0006 || F.down > 90) F.rest = true; } else { F.v.y *= -0.32; F.v.x *= 0.55; F.v.z *= 0.55; F.w *= 0.4; } } }
   }
   // (NOTES 411) shoved by a shot: k is how heavy it was. The whole body gives along it and tips, and springs back upright.
   jolt(dx, dz, k) {

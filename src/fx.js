@@ -39,7 +39,7 @@ export class Fx {
     this.waves = new Waves(scene); this.bolts = new Bolts(scene);   // (NOTES 499)
     this.scene0 = scene; this.mainAtlas = 'creatures' + (game.map && game.map.pack ? (Array.isArray(game.map.pack) ? game.map.pack[0] : game.map.pack) : '');
     this.parts = [];
-    this.decals = [];
+    this.decals = []; this.hD = []; this.hN = []; this.hd = 0; this.hn = 0;
     this.serial = 0;
   }
   groundY(p, maxDown = 600) {
@@ -96,7 +96,14 @@ export class Fx {
     return P;
   }
 
+  // (NOTES 533) the glow round something that stays alight: asked for in every step, drawn until the next step asks again. (It was a row of short flashes, a new one every 0.16 s, and every lamp flickered.) It swells and sinks a little, slowly
+  halo(p, c, size, a = 0.42, sway = 0.14) { let q = this.hN[this.hn]; if (!q) { if (this.hn > 95) return; q = this.hN[this.hn] = { p: new THREE.Vector3(), c: [0, 0, 0], s: 0, a: 0, w: 0 }; } this.hn++; q.p.copy(p); q.c[0] = c[0]; q.c[1] = c[1]; q.c[2] = c[2]; q.s = size; q.a = a; q.w = sway; }
+  drawHalos() {
+    if (!this.hd) return; const spr = sprite('FX_Glow'), B = this.batches.add, T = performance.now() / 1000;
+    for (let i = 0; i < this.hd; i++) { const q = this.hD[i], d = q.p.distanceTo(Cam.pos); let w = Math.min(q.s * 1.2, d * 0.55); const a = q.a * (1 + q.w * Math.sin(T * 1.7 + (q.p.x + q.p.z) * 0.0021)), k = Math.min(0.5, w * 0.45 / Math.max(1, d)); _a.copy(q.p).lerp(Cam.pos, k); w *= 1 - k; B.pushBasis(spr, _a, Cam.right, Cam.up, w, w, q.c[0], q.c[1], q.c[2], a, 0, 0, 2); }
+  }
   update(dt) {
+    { const h = this.hD; this.hD = this.hN; this.hd = this.hn; this.hN = h; this.hn = 0; }
     FT.value = (FT.value + dt) % 1000; this.waves.update(dt); this.bolts.update(dt); this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
     const keep = [];
     for (const P of this.parts) {
@@ -169,6 +176,7 @@ export class Fx {
     };
     for (const D of this.decals) draw(D);
     for (const P of this.parts) if (P.delay <= 0) draw(P);
+    this.drawHalos();
   }
   // a creature drawn from another sheet than this map's own gets a batch of its own (the Descent draws on every sheet)
   kindFor(atlas) {

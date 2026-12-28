@@ -259,6 +259,6 @@ export function stagTick(E, dt) {
   }
   if (!P.dead && Q.cur.rt[2] < 30 && !(a && a.n === 'run')) { const dx = P.pos.x - B.feet.x, dz = P.pos.z - B.feet.z, u = dx * f.x + dz * f.z, v = dx * f.z - dz * f.x, U = clamp(u, -190, 170), r = Math.hypot(u - U, v), R0 = 135; if (r < R0 && P.pos.y - 90 < B.feet.y + 330) { const k = Math.min(R0 - r, 900 * dt) / (r || 1), pu = (u - U) * k, pv = (v || 1) * k; P.pos.x += f.x * pu + f.z * pv; P.pos.z += f.z * pu - f.x * pv; } }
   if (a && a.n === 'enter' && a.t < 2.2) { const R = rule(E); if (R && R.stagYaw !== undefined) B.yaw3 = R.stagYaw; }
-  if ((E.glowT = (E.glowT || 0) - dt) <= 0) { E.glowT = 0.07; if (Q.dressed) { Q.heart(B.rootMatrix(), _p); G.fx.glowAt(_p, [0.7, 1, 0.25], 210, 0.11); } }
+  if (Q.dressed) { Q.heart(B.rootMatrix(), _p); G.fx.halo(_p, [0.7, 1, 0.25], 210, 0.5); }
 }
 void ground; void _p;
