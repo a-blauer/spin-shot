@@ -4806,3 +4806,7 @@ The user: "Your english is weird here ... Why do you write like this? Its confus
 - **XP balls in the class screen** work; a class at max level had grey buttons and no word why. It says so now.
 - The hotbar's first medal is what is on hold Q, with its own symbol and cooldown. The Z key is gone (it was the Sniper's old hook), and so is "Damage taken this run".
 - **Projectile Speed** gives the spray guns (Hellfire Hose, Old Faithful, Gusher) range (`sprayReach`).
+
+## 545. XP balls were refused, dynamite that is dynamite, the Whaler (2026-12-28)
+- **XP balls did nothing in the class screen.** The user: "its making a sound but not doing anything". While the moving picture of the ability plays, the game was in practice mode (so that what the picture kills counts for nothing), and in practice mode `Meta.useXpBall` refuses. My tests had never had the picture running. Practice is now on only while the picture's own step runs (main.js `frame`), so nothing you click is refused; the challenges for buying upgrades count again too. The gnome's picture also lay over the third ball in small windows (`.yfig` lets clicks through).
+- `tests/review/xpball.py` goes into the town for real and waits until the picture plays before it clicks. **A menu is to be tested with everything running that the player has running.**

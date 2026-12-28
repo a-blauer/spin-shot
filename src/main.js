@@ -1784,8 +1784,9 @@ function frame(now) {
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
   } else if (mode === 'craft') {
     keys.clear(); mouseL = mouseR = false; lookX = lookY = 0;
-    let In = readInput(); const pv = abPrev.on; if (pv) { In = abPrev.input(dt); abPrev.hush(true); }
-    if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
+    // (NOTES 545) what the Training Yard's picture plays counts for nothing, but only while it plays: it was on for as long as the page was up, and every XP ball was refused
+    let In = readInput(); const pv = abPrev.on, was = Meta.practice(); if (pv) { Meta.setPractice(true); try { In = abPrev.input(dt); } catch (e) { console.error(e); } abPrev.hush(true); }
+    if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } } if (pv) Meta.setPractice(was);
   } else if (mode === 'title') {
     if (!(titleFight && titleFight.on)) game.vm.hidden = true;   // the trailer shows the gun in its first-person beats
     if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }   // Thimblewick from the air (NOTES 137), or the old slow turn

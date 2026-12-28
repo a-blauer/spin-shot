@@ -30,8 +30,8 @@ export function makeAbilityPreview({ game, audio, renderer, gl, resize }) {
   const w3 = (x, y, z) => { const [a, b] = G.villageRT.w(x, y); return new THREE.Vector3(a, z, b); };
   function start() {
     G = game(); P = G.player; const V = G.villageRT;
-    V.rangeOut(); saved = { pos: P.pos.clone(), yaw: P.yaw, pitch: P.pitch, hp: P.health, practice: Meta.practice(), w: P.weapons.map((q) => Object.assign({}, q)), active: P.active, vm: G.vm.hidden, gr: (P.grenades || []).slice() };
-    on = true; G.abPrev = { at: saved }; Meta.setPractice(true);
+    V.rangeOut(); saved = { pos: P.pos.clone(), yaw: P.yaw, pitch: P.pitch, hp: P.health, w: P.weapons.map((q) => Object.assign({}, q)), active: P.active, vm: G.vm.hidden, gr: (P.grenades || []).slice() };
+    on = true; G.abPrev = { at: saved };   /* (what it plays counts for nothing: main.js sees to that, step by step) */
     // it is quiet about it: no messages, no tips, and no walls to path round
     for (const k of ['toast', 'banner', 'tip']) G.hud[k] = () => {};
     G.tip = () => {}; G.flowDirection = (from, flee) => { const d = new THREE.Vector3(P.pos.x - from.x, 0, P.pos.z - from.z); if (d.lengthSq() > 1) d.normalize(); return flee ? d.negate() : d; };
@@ -47,7 +47,7 @@ export function makeAbilityPreview({ game, audio, renderer, gl, resize }) {
   function stop() {
     if (!on) return; on = false; const V = G.villageRT;
     try { clean(); } catch (e) { console.warn(e); }
-    P.pv = null; delete G.abPrev; Meta.setPractice(saved.practice); for (const k of ['toast', 'banner', 'tip']) delete G.hud[k]; delete G.tip; delete G.flowDirection;
+    P.pv = null; delete G.abPrev; for (const k of ['toast', 'banner', 'tip']) delete G.hud[k]; delete G.tip; delete G.flowDirection;
     saved.w.forEach((o, i) => { if (P.weapons[i]) Object.assign(P.weapons[i], o); }); P.active = saved.active; P.setClass(Meta.cls()); P.grenades = saved.gr; P.recompute(); P.health = P.maxHealth;
     P.pos.copy(saved.pos); P.vel.set(0, 0, 0); P.yaw = saved.yaw; P.pitch = saved.pitch; if (V && V.on) G.vm.hidden = saved.vm; if (G.updateCamera) G.updateCamera(); P.updateCamera(0.016); audio.hush = false; want = null; S = null; resize();
   }
