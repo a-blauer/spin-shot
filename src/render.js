@@ -514,6 +514,8 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         if (kd < 1.4) { float k = smoothstep(0.62, 0.50, kd), rg = smoothstep(0.13, 0.05, abs(kd - 0.80)); col *= 1.0 - (0.40 * k + 0.20 * rg) * on; }
         return col; }
       float cutGl = 0.0;
+      // (NOTES 530) every board's own number: from its colour, or, where that runs from light to dark over it (each shade would have a number, and the grain comes apart into dashes), from its size
+      float ownNo(vec3 c, vec4 K, float cs) { vec3 f = fwidth(c); vec2 h = vec2(fwidth(K.z) > 0.001 ? 0.0 : K.z, fwidth(K.w) > 0.001 ? 0.0 : abs(K.w)); float a = max(f.r, max(f.g, f.b)) > 4e-6 ? dot(floor(h * 4.0 + 0.5), vec2(0.1271, 0.3117)) : dot(floor(c * 255.0 + 0.5), vec3(0.1271, 0.3117, 0.0747)); return floor(fract(floor(fract(a) * 64.0) / 64.0 + cs) * 64.0 + 0.5) / 64.0; }
       float woodOn = 1.0;   // (NOTES 525) brown stone and brick have no grain
       // (NOTES 523) things that were cut: boards and blocks have worn edges and grain, what is round is whittled to flat sides, what is soft has facets
       vec3 cutLook(vec3 col, vec4 K, vec3 n) {
@@ -523,7 +525,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float dull = smoothstep(0.14, 0.24, sat) * (1.0 - smoothstep(2.05, 2.3, gb) * (1.0 - smoothstep(1.45, 1.6, rg)) * smoothstep(0.5, 0.62, mx));   // neither bare metal nor china nor brass
         float brs = smoothstep(2.05, 2.3, gb) * (1.0 - smoothstep(1.45, 1.6, rg)) * smoothstep(0.5, 0.62, mx), pnt = smoothstep(0.42, 0.55, sat) * (1.0 - wood) * (1.0 - brs);
         if (brs > 0.0) { vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); col = mix(col, col * (0.76 + 0.32 * smoothstep(-0.7, 0.6, rr.y)) + vec3(0.16, 0.125, 0.06) * smoothstep(0.12, 0.45, rr.y) * smoothstep(0.95, 0.6, rr.y), brs); cutGl = (smoothstep(0.90, 0.965, sp) * 0.5 + smoothstep(0.55, 0.9, sp) * 0.10) * brs; }   // (NOTES 525) brass: the sky over it and the ground under it
-        if (K.z > 0.2) { bool end = K.w < 0.0, fan = K.w < -7990.0; float a = K.z, b = fan ? a : abs(K.w), sd = floor(fract(floor(fract(dot(floor(col * 255.0 + 0.5), vec3(0.1271, 0.3117, 0.0747))) * 64.0) / 64.0 + cs) * 64.0 + 0.5) / 64.0, eu = a - abs(K.x), ev = b - abs(K.y), ed = fan ? a - length(K.xy) : min(eu, ev), hw = min(a, b), w = clamp(hw * 0.17, 0.7, 4.4 + hw * 0.032), vis = 1.0 - smoothstep(w * 0.7, w * 2.2, px), fine = wood * (1.0 - smoothstep(1.5, 3.6, px));
+        if (K.z > 0.2) { bool end = K.w < 0.0, fan = K.w < -7990.0; float a = K.z, b = fan ? a : abs(K.w), sd = ownNo(uColor * vCol, K, cs), eu = a - abs(K.x), ev = b - abs(K.y), ed = fan ? a - length(K.xy) : min(eu, ev), hw = min(a, b), w = clamp(hw * 0.17, 0.7, 4.4 + hw * 0.032), vis = 1.0 - smoothstep(w * 0.7, w * 2.2, px), fine = wood * (1.0 - smoothstep(1.5, 3.6, px));
           if (fine > 0.0 && hw > 2.5) {
             if (!end) col = a >= b ? grainOn(col, K.x, K.y, b, sd, fine, px) : grainOn(col, K.y, K.x, a, sd, fine, px);
             else { vec2 c = (vec2(ch(sd, 3.0), ch(sd, 7.0)) - 0.5) * vec2(a, b) * (fan ? 0.3 : 0.9); float gs = clamp(hw / 26.0, 0.75, 7.0), r = length(K.xy - c) / gs, q = r * 0.17 + (svn(vec3(K.xy * 0.045 / gs, sd * 30.0)) - 0.5) * 1.3, f = abs(fract(q) - 0.5), pg = px / gs; col *= 1.0 + (0.09 - 0.24 * smoothstep(0.17 + pg * 0.12, 0.05, f) * (1.0 - smoothstep(1.2, 2.6, pg))) * fine; } }
@@ -679,7 +681,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               on = on && vKind < 0.3;
             #endif
             #ifdef LX_HEWN
-              woodOn = vMat > 0.5 ? 0.0 : 1.0; on = on && vMat < 9.5;
+              woodOn = vMat > 0.5 ? 0.0 : 1.0; on = on && (vMat < 9.5 || vMat > 21.5);
             #endif
             if (on && uGlow <= 0.0) { vec3 cn = normalize(vN); if (!gl_FrontFacing) cn = -cn; col = cutLook(col, vCut, cn); chn = max(chn, cutGl); } }
         #endif
@@ -688,11 +690,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             #if LX_HEWN > 1
               pn = normalize(vHn);
             #endif
-            vec2 uv = abs(pn.y) > 0.72 ? vHp.xz : vec2(dot(vHp.xz, normalize(vec2(-pn.z, pn.x) + 1e-5)), vHp.y);
+            vec3 pf = fwidth(pn); vec2 uv = abs(pn.y) > 0.72 ? vHp.xz : max(pf.x, max(pf.y, pf.z)) > 2e-5 ? (abs(pn.x) > abs(pn.z) ? vHp.zy : vHp.xy) : vec2(dot(vHp.xz, normalize(vec2(-pn.z, pn.x) + 1e-5)), vHp.y);   // (NOTES 530) what is round has no one way across: it is looked at from the side it faces most (turned bit by bit, so far from the middle of the map, the marks came apart into dots)
             #ifdef LX_CUT
-              if (vMat < 9.5 && vCut.z > 0.2 && vCut.w > -7990.0) { ed = min(vCut.z - abs(vCut.x), abs(vCut.w) - abs(vCut.y)); uv = vCut.xy; sd = floor(fract(floor(fract(dot(floor(c0 * 255.0 + 0.5), vec3(0.1271, 0.3117, 0.0747))) * 64.0) / 64.0 + floor(vCs * 64.0 + 0.5) / 64.0) * 64.0 + 0.5) / 64.0; }
+              if (vMat < 9.5 && vCut.z > 0.2 && vCut.w > -7990.0) { ed = min(vCut.z - abs(vCut.x), abs(vCut.w) - abs(vCut.y)); uv = vCut.xy; sd = ownNo(c0, vCut, floor(vCs * 64.0 + 0.5) / 64.0); }
             #endif
-            if (vMat < 1.5) col = caveFace(col, vHp, hn, hd); else if (vMat < 2.5) col = dressFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 3.5) col = limeFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 4.5) col = boneFace(col, vHp, hn, hd); else if (vMat < 5.5) col = looseFace(col, vHp, hn, hd); else if (vMat < 6.5) col = clayFace(col, vHp, hn, hd);
+            if (vMat > 21.5) { /* (NOTES 530) leather, painted plate: brown, and no wood */ } else if (vMat < 1.5) col = caveFace(col, vHp, hn, hd); else if (vMat < 2.5) col = dressFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 3.5) col = limeFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 4.5) col = boneFace(col, vHp, hn, hd); else if (vMat < 5.5) col = looseFace(col, vHp, hn, hd); else if (vMat < 6.5) col = clayFace(col, vHp, hn, hd);
             else if (vMat > 20.5) col = mossFace(col, vHp, hd); else if (vMat > 19.5) col = capFace(col, uv, vHp, hd); else if (vMat > 14.5) col = keptFace(col, vHp, hn, uv, hd);
             else if (vMat > 13.5) col = feltFace(col, uv * 1.6, vHp, hd, 0.42); else if (vMat > 12.5) col = feltFace(col, uv * vec2(1.25, 0.60), vHp, hd, 0.95); else if (vMat > 11.5) col = feltFace(col, vec2(vHp.x + vHp.z * 0.6, vHp.y), vHp, hd, 1.0);
             #ifdef LX_CUT

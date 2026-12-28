@@ -36,6 +36,7 @@ export class Geo {
   // turn (degrees about Z, then tip about Y, then roll about X) and move what was added since `from`
   place(from, { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0, s = 1 } = {}) {
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(roll * Math.PI / 180, pitch * Math.PI / 180, yaw * Math.PI / 180, 'ZYX')), p = new THREE.Vector3();
+    if (s !== 1 && this.cut) for (let i = from; i < this.n; i++) if (this.cut[i * 4 + 3] > -7000) for (let e = this.cut[i * 4 + 2] < 0 ? 3 : 0; e < 4; e++) this.cut[i * 4 + e] *= s;   // (NOTES 530) the marks of the tools in its new size (of something round only how far along it: the rest says how many sides it has)
     return this.map(from, ([a, b, c]) => { p.set(a * s, b * s, c * s).applyMatrix4(m); return [p.x + x, p.y + y, p.z + z]; });
   }
   // a grid surface: f(u, v) -> [x, y, z] for u, v in [u0, u1] x [v0, v1]; c a colour or c(u, v); wrapU joins the u ends

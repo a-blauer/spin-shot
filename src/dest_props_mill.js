@@ -20,10 +20,10 @@ const pick = (a, i) => a[((i % a.length) + a.length) % a.length];
 
 // coursed stone over a rectangle face: blocks in running bond along X from x0 to x1 (at y, t thick, facing ±Y), z0 to
 // z1, leaving the openings [xa, xb, za, zb] clear. For walls drawn inside a building's shape.
-export const courses = (G, x0, x1, y, t, z0, z1, holes = [], co = 38, bl = 76, cols = MB.stone, seed = 0) => {
+export const courses = (G, x0, x1, y, t, z0, z1, holes = [], co = 38, bl = 76, cols = MB.stone, seed = 0) => { const g0 = G.n;
   for (let k = 0, z = z0; z < z1 - 1; k++, z += co) { const zt = Math.min(z1, z + co), zm = (z + zt) / 2, cuts = holes.filter(([, , za, zb]) => zm > za && zm < zb).sort((a, b) => a[0] - b[0]), solid = []; let p = x0;
     for (const [a, b] of cuts) { if (a > p) solid.push([p, Math.min(a, x1)]); p = Math.max(p, b); } if (p < x1) solid.push([p, x1]);
-    for (const [i0, i1] of solid) for (let s = x0 - (k % 2 ? bl / 2 : 0); s < i1; s += bl) { const a = Math.max(i0, s), b = Math.min(i1, s + bl); if (b - a < 5) continue; G.box((a + b) / 2, y, (z + zt) / 2, (b - a) / 2 - 0.6, t / 2, (zt - z) / 2 - 0.5, k === 0 ? MB.stoneD : pick(cols, k * 3 + Math.round(a / bl) + seed)); } } };
+    for (const [i0, i1] of solid) for (let s = x0 - (k % 2 ? bl / 2 : 0); s < i1; s += bl) { const a = Math.max(i0, s), b = Math.min(i1, s + bl); if (b - a < 5) continue; G.box((a + b) / 2, y, (z + zt) / 2, (b - a) / 2 - 0.6, t / 2, (zt - z) / 2 - 0.5, k === 0 ? MB.stoneD : pick(cols, k * 3 + Math.round(a / bl) + seed)); } } G.mt(g0, 2); };   // (NOTES 530) stone and brick, not wood: no grain
 // the same along Y (a wall at x running from y0 to y1)
 export const coursesY = (G, y0, y1, x, t, z0, z1, holes = [], co = 38, bl = 76, cols = MB.stone, seed = 0) => { const b = G.n; courses(G, y0, y1, 0, t, z0, z1, holes, co, bl, cols, seed); G.map(b, ([px, py, pz]) => [x - py, px, pz]); };
 // a pitched roof of tiles over a box: ridge along X, eaves at ze, ridge at zr, half-widths hw (to the eaves' edge,

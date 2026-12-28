@@ -89,7 +89,7 @@ const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
 const ROCKY = /^(tcliff|tcrag|vrock|vstone2|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot|varch|vgiant3|vlog2|cbough|crim|gbough|knfeet|knrun|thlog|tendr|drootw)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
 const WALLY = /^(?:(?:cwall|cwbody|cwtop|carch|cbridge|cchunk|khwall|wterr)\||(?:wchapel|gwall\d|ghead|gchunk\d)$)/, TOWERY = /^(?:(?:ctower|cbtop)\||(?:gstorey\d|gbreak\d|gstump|gboot|gcuff\d+)$)/;   // (NOTES 522) squared stone in courses: flat walls, round towers (LX_WALL 1, 2)
-const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^(rwood|ggrip|gchim|vwelcome2)\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
+const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^(rwood|ggrip|gchim|vwelcome2|rnest)\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
 const THIN = /^(?:[a-z]*(?:fern|bells|fiddle|flower|clump|bush|tuft|wheat|reeds|sedge|bracken|daisy|lily|lotus)\d*|rcat|dbeans|abherb|vtcl|hdmush)(?:\||$)/, THICK = /^clily/;   // (NOTES 525) what one runs through (guard.js SOFT)
 // what a shape is drawn with, by its name: options for toonMaterial
 export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : /^vlog2/.test(name) ? 3 : 1, ...(/^(cbough|crim|btrunk|gbough)\|.*wither/.test(name) ? { dry: 1 } : {}) } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}), ...(BRICKY.test(name) ? { brick: 1 } : {}), ...(TRUNKY.test(name) ? { bark: /^vwel/.test(name) ? 1 : 0.35, only: 1 } : {}), ...(THIN.test(name) && !THICK.test(name) ? { thin: 1 } : {}) });
@@ -105,16 +105,20 @@ const cBone = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.34 && s <
 const cBrass = (r, g, b) => r > g * 1.12 && r < g * 1.62 && g > b * 1.98 && r > 0.3;   // no wood is as yellow
 const cRust = (r, g, b) => r > g * 1.7 && g > b * 1.4 && r < 0.64 && r > 0.3;
 const cLoose = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.05 && r >= g * 0.98 && r < 0.66 && s < 0.62; };
+const cBr = (r, g, b) => r > g * 1.24 && g < b * 1.48 && g > b * 1.04 && r > 0.2;   // (NOTES 530) burnt clay and rusty plate: redder than any wood
 const HEWN = [
+  [/^(?:sscreen|smforge|bcop)(?:\||$)/, 2, cBr], [/^patank(?:\||$)/, 9, cRust], [/^ttrunk(?:\||$)/, 22, (r, g, b) => r < 0.5 && r > g * 1.7],
+  [/^(?:sfar|sendw|csw|csouth|cnorth|bloft|bsw|bgable|bpass|bload|rdroof|rdpur|rdwheels|rdrib|smbars|smsled|smchain|ccup|cladle|cboxh|pajar)(?:\||$)/, 22, cBr],
   [/^(?:dewall|droof|dbould|dspike|swell|sbore|sdome|saroof|proof|gcwall|groof|gboul|gbeyond|gbore|gway|gkeep|gchim|dwreck|pgrav)(?:\||$)/, 1, cRock],
-  [/^(?:pwall|pring|pface|pfaceb|pbayin|salong)(?:\||$)/, 2, cRock], [/^(?:skerb|spump|swbed)(?:\||$)/, 2, cGrey],
+  [/^(?:pwall|pring|pface|pfaceb|pbayin|salong)(?:\||$)/, 2, cRock], [/^(?:skerb|spump|swbed|rdbay|rdkerb|rdsig|rdwater)(?:\||$)/, 2, cGrey],
   [/^(?:knich|kwall3|kapse|kbay2|kgate|kpass|kend|krib|kledge\d?|kfl12|kbelow|kvault|kdome|kinl|kjamb|ktomb|kflag|ksail|tbay|tupb|tdome|tpit|tpil|tpf|tstep|tacross|tpart|trail|tplain|tpassw|tapse|trpost|tdais|tdoorw|twtop|twend|tcap|tsill|tgrave|tfloor|cshaft|cpier|cpierb|ciarch|cstair|csluice|cslabs|cstump|cpend|cdrum|crub|chole|clily|gholdg|gagate|gleaf)(?:\||$)/, 2, cGrey],
   [/^(?:cvault|ciwall)(?:\||$)/, 2, cBrick],
-  [/^(?:shouse|whouse|dfarmhouse|sbook|bhw|bbw|bhous|glodge)(?:\||$)/, 3, cLime],
+  [/^(?:whouse|dfarmhouse|sbook|bhw|bbw|bhous|glodge)(?:\||$)/, 3, cLime],
   [/^(?:rrib|rribf|rspine|dskull|dvert|djaw|jlow|jback|jfang|jneckr|jnape|jhyo)(?:\||$)/, 4, cBone],
   [/^(?:pheap|thill|prub)(?:\||$)/, 5, cLoose],
   [/^(?:cgate|cstair)(?:\||$)/, 9, cRust],
   [/^rnet(?:\||$)/, 12, () => true],
+  [/^(?:gboul|gpool)(?:\||$)/, 21, (r, g, b) => g > r * 1.06 && g > b * 1.08], [/^gpool(?:\||$)/, 1, cRock],
   [/^wstump(?:\||$)/, 3, cLime], [/^(?:wstump|wdry)(?:\||$)/, 2, cGrey],
   [/^(?:vshroomhouse3|vthatch|vinn|vburrow2)(?:\||$)/, 15, cWash], [/^vthatch(?:\||$)/, 13, cStraw],   // (NOTES 528) the town: walls limed every spring, thatch, and everything there that is stone or brick
   [/^(?:vshroomhouse3|vinn|vburrow2|vwell2|vlowwall2|vfirering|vbridge3|vtrough|vplanter2)(?:\||$)/, 2, cGrey], [/^(?:vthatch|vhearth3|mboven2)(?:\||$)/, 2, cBrick],
