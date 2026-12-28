@@ -18,6 +18,7 @@ const MOON = V3(0.34, 0.30, 0.89), DAWN = { sky: C3(0x5d74b8), fog: C3(0xf2a878)
 const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Jaws extends LevelRule {
+  get ownReach() { return true; }
   build() {
     const g = this.g; this.off = this.off || []; this.credit = true; this.bt = 1e3; this.ph = 0; this.arg = FIRST; this.last = -1; this.marks = []; this.climbs = []; this.pend = null; this.fl = 0; this.dark = 0; this.hb = 0; this.hbN = 0; this.gust = 1; this.lift = null; this.by = null;
     this.sk = new Skull(this); this.ey = new Eyes(this); this.cd = new Candles(this, CANDLES, CANDLES.map(([x, y]) => this.gh(x, y) - 70)); { const [x, y] = MOUND, z = this.gh(x, y); this.bn = new Banner(this, this.w(x - 6, y, z + 838)); }

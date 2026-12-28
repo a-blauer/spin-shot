@@ -1012,7 +1012,7 @@ export class World {
   raise(c) {
     for (const F of this.figs || []) { if (F.sent || (c >= 0 && F.ch !== c)) continue; F.sent = true; stone(F.file).then((Q) => {
       if (!Q || !Q[F.piece]) { F.sent = false; return; } const g = lodGeo(Q[F.piece], [[1000, 3], [2300, 8], [5200, 20]]), mats = this.figMats || (this.figMats = new Map()); let mat = mats.get(F.tint); if (!mat) mats.set(F.tint, (mat = stoneMat(F.tint))); g.userData.keep = true; g.userData.shape = 'figure|' + F.piece;
-      const M = new THREE.Mesh(g, mat); M.matrixAutoUpdate = false; M.matrix.copy(F.m); M.onBeforeRender = lodPick; M.updateMatrixWorld(true); M.userData.chunk = F.ch; const k = F.m.getMaxScaleOnAxis(); M.boundingSphere = g.boundingSphere.clone().applyMatrix4(F.m); M.userData.far = 1200 + g.boundingSphere.radius * k * 230; M.visible = this.lxShown === undefined || this.lxShown < 0 || this.lxShown === F.ch; this.scene.add(M); (this.chunkMeshes = this.chunkMeshes || []).push(M); const U = this.game.guard; if (U && U.ch === F.ch) U.add(g, F.m, null); }); }
+      const M = new THREE.Mesh(g, mat); M.matrixAutoUpdate = false; M.matrix.copy(F.m); M.onBeforeRender = lodPick; M.updateMatrixWorld(true); M.userData.chunk = F.ch; const k = F.m.getMaxScaleOnAxis(); M.userData.ball = g.boundingSphere.clone().applyMatrix4(F.m);   /* (NOTES 532) in the world. Kept on the mesh itself, three moved it by the statue's own place once more, and it vanished as soon as THAT was out of sight */ M.userData.far = 1200 + g.boundingSphere.radius * k * 230; M.visible = this.lxShown === undefined || this.lxShown < 0 || this.lxShown === F.ch; this.scene.add(M); (this.chunkMeshes = this.chunkMeshes || []).push(M); const U = this.game.guard; if (U && U.ch === F.ch) U.add(g, F.m, null); }); }
   }
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   showChunk(c) {
@@ -1040,7 +1040,7 @@ export class World {
   // what is too small to make out from here is not drawn (looked at a few times a second)
   tinyCull(eye, k = 1) {
     if (((this._tc = (this._tc || 0) + 1) & 7) !== 1) return; const c = this.lxShown;
-    for (const m of this.chunkMeshes || []) if (c < 0 || c === undefined || m.userData.chunk === c) m.visible = m.boundingSphere.center.distanceTo(eye) - m.boundingSphere.radius < m.userData.far / k;
+    for (const m of this.chunkMeshes || []) if (c < 0 || c === undefined || m.userData.chunk === c) { const B = m.userData.ball || m.boundingSphere; m.visible = B.center.distanceTo(eye) - B.radius < m.userData.far / k; }
   }
   finish() {
     this._hangAll();

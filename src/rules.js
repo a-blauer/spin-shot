@@ -133,9 +133,25 @@ export class LevelRule {
     if (!this.host && this.out.length && (this.outT -= dt) <= 0) { this.outT = 0.08; this.g.net.emit('rl', { h: this.out.splice(0, 12) }); }
     for (const T of this.T) if (T.jolt > 0) T.jolt = Math.max(0, T.jolt - dt * 5);
     if (this.cx) this.cx.t += dt;
-    if (this.host && this.on) { this.run(dt); this.tickBursts(dt); }
+    if (this.host && this.on) { this.run(dt); this.tickBursts(dt); if (!this.ownReach) this.hkSee(dt); }
+    if (this.hks) this.hkGo();
     this.frame(dt); if (this.cx) this.cxFrame(dt); if (this.sts.length) this.tickStrikes(dt);
   }
+  // ---- (NOTES 531) nowhere is out of reach: whoever stands still on something the horde can't walk up to (a great root, a barn's roof, a stack of trunks) is jumped at by those who
+  // mill about under it. That it can't is seen by what it does: for a second some stand right below and none has walked up. ownReach: a level that sees to it itself
+  hkSee(dt) {
+    const g = this.g, Ps = this.players(), S = this.hkS || (this.hkS = []); Ps.forEach((p, i) => { const q = S[i] || (S[i] = { y: p.y, t: 0, low: 0 }); if (Math.abs(p.y - q.y) < 4) q.t += dt; else q.t = q.low = 0; q.y = p.y; });
+    if ((this.hkT = (this.hkT || 0) - dt) > 0) return; this.hkT = 0.3; const D2 = (E, p) => Math.hypot(E.pos.x - p.x, E.pos.z - p.z);
+    Ps.forEach((p, i) => { const q = S[i]; if (q.t < 0.9) return; const top = p.y - 90, L = []; let under = false, beside = false;
+      for (const E of g.enemies) { if (E.dead || E.isBoss || E.anchored || E.ai === 'Flyer' || E.burrowed || !E.grounded || E.collides === false || E.emerge > 0) continue; const d = D2(E, p), h = top - (E.pos.y - E.half); if (d > 680 || h > 700) continue; if (h < 70) { if (h > -120 && d < 240 && !(this.t - E.hkAt < 25)) beside = true; continue; } if (h > 100 && d < 280) under = true; if (h > 80 && !E.wide && !(E.heldT > g.time)) L.push([d, E]); }
+      if (beside) { q.low = 0; return; } q.low = under ? q.low + 0.3 : Math.max(0, q.low - 0.15); if (q.low < 1) return;
+      for (const [d, E] of L.sort((a, b) => Math.abs(a[0] - 280) - Math.abs(b[0] - 280)).slice(0, 3)) { if (d > 170) this.hkLeap(E, p, top); else { const x = E.pos.x - p.x, z = E.pos.z - p.z, a = d > 20 ? Math.atan2(z, x) : rnd(0, TAU); E.grounded = false; E.launch(V3(Math.cos(a) * 480, 320, Math.sin(a) * 480)); E.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); E.hkAt = this.t; (this.hks = this.hks || []).push({ E, pre: true, p, top, vx: Math.cos(a) * 480, vz: Math.sin(a) * 480, til: this.t + 0.4 }); } } });   // from right below: out from under it first
+  }
+  hkLeap(E, p, top) { const G = 1568, v = Math.sqrt(2 * G * (top - E.pos.y + E.half + 90)), T = (v + Math.sqrt(2 * G * 80)) / G, a = rnd(0, TAU), vx = (p.x + Math.cos(a) * 45 - E.pos.x) / T, vz = (p.z + Math.sin(a) * 45 - E.pos.z) / T; E.collides = false; E.grounded = false; E.hkAt = this.t; E.launch(V3(vx, v, vz)); E.yaw = Math.atan2(vx, vz); (this.hks = this.hks || []).push({ E, vx, vz, top, til: this.t + T + 0.2 }); }
+  hkGo() {
+    const L = this.hks; this.hks = []; for (const C of L) { const E = C.E; if (E.dead || E.remove) { E.collides = true; continue; }
+      if (C.pre) { if (this.t > C.til) { if (Math.abs(C.p.y - 90 - C.top) < 40) this.hkLeap(E, C.p, C.top); } else { E.vel.x = C.vx; E.vel.z = C.vz; this.hks.push(C); } continue; }
+      if (this.t > C.til || (E.vel.y < 0 && E.pos.y - E.half < C.top + 46)) { E.collides = true; continue; } E.vel.x = C.vx; E.vel.z = C.vz; this.hks.push(C); } }
   run() {}     // the host, while the fight is on
   frame() {}   // everyone
 

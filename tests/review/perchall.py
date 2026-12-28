@@ -1,0 +1,25 @@
+# perchall.py DIST KEY[,KEY…] [N] [SECS]: on every level: things one can get up on (110 to 620 over the ground, by jumps of 200), the N highest places far apart; how much the horde gets at one there, against the ground beside it
+import asyncio, sys, json, http.server, threading, functools, time
+from playwright.async_api import async_playwright
+DIST = sys.argv[1]; KEYS = sys.argv[2].split(','); N = int(sys.argv[3]) if len(sys.argv) > 3 else 5; SECS = float(sys.argv[4]) if len(sys.argv) > 4 else 20
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+SET = """(key)=>{const M=__Meta;__metaOff();M.setCreated&&M.setCreated();const L=__levels(),n=L.find(q=>q.key===key).n;for(let k=1;k<n;k++)M.clearLevel(k);window.__dmhHold=true;M.setLevelPick(n);__beginRun();const g=__dmh;g.render=()=>{};__sim(20,{});g.playerDied=()=>{const P=g.player;P.dead=false;P.downed=false;P.health=P.maxHealth;};const rd=g.player.receiveDamage.bind(g.player);window.__d=0;window.__by={};g.player.receiveDamage=(a,...r)=>{const h=g.player.health;const q=rd(a,...r);const d=Math.max(0,h-g.player.health);window.__d+=d;const k=String(r[5]||(r[0]&&(r[0].name||r[0].ai))||'?');window.__by[k]=(window.__by[k]||0)+d;return q;};return n;}"""
+FIND = """(N)=>{const g=__dmh,D=g.descent,A=D.A(),T=__THREE,V=T.Vector3,h=(x,y)=>A.terrain?A.terrain.h(x,y):0,S=75,P=g.player,W=new Map(),k=(i,j)=>i+','+j;const nx=Math.floor(A.hx/S),ny=Math.floor(A.hy/S);const top=(x,y)=>{const b=h(x,y),q=g.phys.raycastDown(new V(A.c[0]+x,b+660,A.c[1]+y),700,true);return q?q.point.y-b:0;};
+ for(let i=-nx;i<=nx;i++)for(let j=-ny;j<=ny;j++){const x=i*S,y=j*S;const[cx,cy]=g.cellOf(A.c[0]+x,A.c[1]+y);let near=false;for(let a=-4;a<=4&&!near;a+=2)for(let b=-4;b<=4&&!near;b+=2)near=g.navValid(cx+a,cy+b)&&g.navFree(cx+a,cy+b);if(!near)continue;const t=top(x,y);if(t<70||t>625)continue;let ok=true;for(const[a,b]of[[34,0],[-34,0],[0,34],[0,-34]])if(Math.abs(top(x+a,y+b)-t)>26){ok=false;break;}if(!ok)continue;const up=g.phys.raycast(new V(A.c[0]+x,h(x,y)+t+20,A.c[1]+y),new V(0,1,0),190);if(up)continue;W.set(k(i,j),{x,y,z:t,r:t<200});}
+ let ch=true,gu=0;while(ch&&gu++<20){ch=false;for(const q of W.values()){if(q.r)continue;for(const o of W.values()){if(!o.r||Math.hypot(o.x-q.x,o.y-q.y)>420||q.z-o.z>195)continue;q.r=true;ch=true;break;}}}
+ const L=[...W.values()].filter(q=>q.r&&q.z>110).sort((a,b)=>b.z-a.z),O=[];for(const q of L){if(O.length>=N)break;if(O.some(o=>Math.hypot(o[0]-q.x,o[1]-q.y)<1400))continue;/* the ground beside it */let gr=null;for(let r=250;r<900&&!gr;r+=75)for(let a=0;a<16;a++){const x=q.x+Math.cos(a/16*6.283)*r,y=q.y+Math.sin(a/16*6.283)*r,[cx,cy]=g.cellOf(A.c[0]+x,A.c[1]+y);if(g.navValid(cx,cy)&&g.navFree(cx,cy)&&top(x,y)<40){gr=[Math.round(x),Math.round(y)];break;}}O.push([q.x,q.y,Math.round(q.z),gr]);}return {n:L.length,O};}"""
+RUN = """([x,y,z,secs])=>{const g=__dmh,D=g.descent,A=D.A(),P=g.player,h=A.terrain?A.terrain.h(x,y):0;P.pos.set(A.c[0]+x,h+z+92,A.c[1]+y);P.vel.set(0,0,0);const y0=P.pos.y;for(let i=0;i<300;i++){P.health=P.maxHealth;__sim(1,{});}window.__d=0;window.__by={};let nr=0,k=0;for(let t=0;t<secs;t+=0.1){__sim(6,{});if(P.health<P.maxHealth*0.4)P.health=P.maxHealth;k++;nr+=g.enemies.filter(E=>!E.dead&&E.pos.distanceTo(P.pos)<260).length;}const b=Object.entries(__by).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a,b])=>a+':'+Math.round(b));return [Math.round(window.__d/secs*60),+(nr/k).toFixed(1),g.enemies.filter(E=>!E.dead).length,Math.round(P.pos.y-90-h),b.join(' ')];}"""
+async def main():
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=DIST)); threading.Thread(target=s.serve_forever, daemon=True).start()
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        for key in KEYS:
+            pg = await b.new_page(viewport={'width': 160, 'height': 90}); pg.set_default_timeout(900000); pg.on('pageerror', lambda e: print('[pe]', str(e)[:300], flush=True)); t0 = time.time()
+            await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__Meta && window.__levels', timeout=240000); n = await pg.evaluate(SET, key); r = await pg.evaluate(FIND, N); print(f'== {n} {key}: {r["n"]} places up high', flush=True)
+            for x, y, z, gr in r['O']:
+                u = await pg.evaluate(RUN, [x, y, z, SECS]); d = await pg.evaluate(RUN, [gr[0], gr[1], 0, SECS]) if gr else None; print(f'  {"LOW " if d and u[0] < 0.35 * d[0] and d[0] > 200 else "    "}up {z} at {x},{y} (stood at {u[3]}): {u[0]}/min, {u[1]} near, {u[2]} alive [{u[4]}] | ground {gr}: {d and d[0]}/min, {d and d[1]} near [{d and d[4]}]', flush=True)
+            print(f'   {time.time() - t0:.0f} s', flush=True); await pg.close()
+        await b.close()
+    s.shutdown()
+asyncio.run(main())

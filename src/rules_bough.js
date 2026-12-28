@@ -42,6 +42,7 @@ class Batch {
 }
 
 export class Bough extends Journey {
+  get ownReach() { return true; }
   build() {
     const g = this.g, T = this.T_, K = (this.K = T.decks), A = this.A; this.off = this.off || []; this.fr = 0; this.nb = 0; this.ng = 0; this.going = -1; this.credit = true; this.lift = null; this.ride = null; this.oak = -1; this.half = -1; this.lx = [];
     K.reset(); g.phys.slabs = K.all; g.fence = (Q) => this.rail(Q); g.carry = (Q, dt) => this.hold(Q, dt); g.letGo = (Q) => this.drop1(Q);
