@@ -89,12 +89,39 @@ const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
 const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot|varch|cbough|crim|gbough|knfeet|knrun|thlog|tendr|drootw)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
 const WALLY = /^(?:(?:cwall|cwbody|cwtop|carch|cbridge|cchunk|khwall|wterr)\||(?:wchapel|gwall\d|ghead|gchunk\d)$)/, TOWERY = /^(?:(?:ctower|cbtop)\||(?:gstorey\d|gbreak\d|gstump|gboot|gcuff\d+)$)/;   // (NOTES 522) squared stone in courses: flat walls, round towers (LX_WALL 1, 2)
-const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^rwood\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
+const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^(rwood|ggrip|gchim)\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
+const THIN = /^(?:[a-z]*(?:fern|bells|fiddle|flower|clump|bush|tuft|wheat|reeds|sedge|bracken|daisy|lily|lotus)\d*|rcat|dbeans|abherb|vtcl|hdmush)(?:\||$)/, THICK = /^clily/;   // (NOTES 525) what one runs through (guard.js SOFT)
 // what a shape is drawn with, by its name: options for toonMaterial
-export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : 1, ...(/^(cbough|crim|btrunk|gbough)\|.*wither/.test(name) ? { dry: 1 } : {}) } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}), ...(BRICKY.test(name) ? { brick: 1 } : {}), ...(TRUNKY.test(name) ? { bark: 0.35, only: 1 } : {}) });
+export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : 1, ...(/^(cbough|crim|btrunk|gbough)\|.*wither/.test(name) ? { dry: 1 } : {}) } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}), ...(BRICKY.test(name) ? { brick: 1 } : {}), ...(TRUNKY.test(name) ? { bark: 0.35, only: 1 } : {}), ...(THIN.test(name) && !THICK.test(name) ? { thin: 1 } : {}) });
+// (NOTES 525) what the stone of a shape is, by its name, corner by corner (render.js LX_HEWN): 1 rock as it broke, 2 dressed with a chisel, 3 limewashed, 4 old bone; and by its colour which of its corners are stone at all
+const mxn = (r, g, b) => { const m = Math.max(r, g, b), n = Math.min(r, g, b); return [m, (m - n) / Math.max(m, 0.01)]; };
+const cGrey = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.07 && s < 0.46 && !(s > 0.24 && g > r * 1.1 && g > b * 0.98) && !(m < 0.33 && b >= r); };   // neither wood nor brass nor glazed tiles nor iron
+const cRock = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.05 && s < 0.5 && !(g > r * 1.1 && g > b * 1.12) && !(s > 0.2 && b > g * 1.12 && r > g * 1.12) && !(m > 0.55 && s > 0.3); };                                      // not the ore in it, nor the moss on it
+const cBrick = (r, g, b) => cGrey(r, g, b) || (r > g * 1.5 && g > b * 1.1 && r < 0.8 && r > 0.2);
+const cLime = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.40 && s < 0.40 && !(g > r * 1.08); };
+const cBone = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.34 && s < 0.48 && r >= g * 0.98 && g >= b * 0.98; };
+const cBrass = (r, g, b) => r > g * 1.12 && r < g * 1.62 && g > b * 1.98 && r > 0.3;   // no wood is as yellow
+const cRust = (r, g, b) => r > g * 1.7 && g > b * 1.4 && r < 0.64 && r > 0.3;
+const cLoose = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.05 && r >= g * 0.98 && r < 0.66 && s < 0.62; };
+const HEWN = [
+  [/^(?:dewall|droof|dbould|dspike|swell|sbore|sdome|saroof|proof|gcwall|groof|gboul|gbeyond|gbore|gway|gkeep|gchim|dwreck|pgrav)(?:\||$)/, 1, cRock],
+  [/^(?:pwall|pring|pface|pfaceb|pbayin|salong)(?:\||$)/, 2, cRock], [/^(?:skerb|spump|swbed)(?:\||$)/, 2, cGrey],
+  [/^(?:knich|kwall3|kapse|kbay2|kgate|kpass|kend|krib|kledge\d?|kfl12|kbelow|kvault|kdome|kinl|kjamb|ktomb|kflag|ksail|tbay|tupb|tdome|tpit|tpil|tpf|tstep|tacross|tpart|trail|tplain|tpassw|tapse|trpost|tdais|tdoorw|twtop|twend|tcap|tsill|tgrave|tfloor|cshaft|cpier|cpierb|ciarch|cstair|csluice|cslabs|cstump|cpend|cdrum|crub|chole|clily|gholdg|gagate|gleaf)(?:\||$)/, 2, cGrey],
+  [/^(?:cvault|ciwall)(?:\||$)/, 2, cBrick],
+  [/^(?:shouse|whouse|dfarmhouse|sbook|bhw|bbw|bhous|glodge)(?:\||$)/, 3, cLime],
+  [/^(?:rrib|rribf|rspine|dskull|dvert|djaw|jlow|jback|jfang|jneckr|jnape|jhyo)(?:\||$)/, 4, cBone],
+  [/^(?:pheap|thill|prub)(?:\||$)/, 5, cLoose],
+  [/^(?:cgate|cstair)(?:\||$)/, 9, cRust],
+  [/^rnet(?:\||$)/, 12, () => true],
+  [/^wstump(?:\||$)/, 3, cLime], [/^(?:wstump|wdry)(?:\||$)/, 2, cGrey],
+  [/^(?:k|t|c|h|j)[a-z0-9]+(?:\||$)/, 9, cBrass],
+];
+export const hewnOf = (key) => { const L = HEWN.filter((q) => q[0].test(key)); return L.length ? L : null; };   // more than one may fit: a corner goes by the first whose colours it has
+// everything a shape is drawn with, by its name and by what its corners say (hewn 2: for what moves)
+export const geoLook = (g, moves = false) => { const U = g.userData; return { ...(U.gold ? { gold: true } : {}), ...lookOf(U.shape || ''), ...(U.grain ? { grain: 1 } : {}), ...(U.cut ? { cut: 1 } : {}), ...(U.hewn ? { hewn: moves ? 2 : 1 } : {}) }; };
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
-  const { pos, col, idx, kind, lod, grn, cut } = build(), v = new Float32Array(pos.length);
+  const { pos, col, idx, kind, lod, grn, cut, mat } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i]; v[i + 1] = pos[i + 2]; v[i + 2] = pos[i + 1]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key;
@@ -106,6 +133,7 @@ export function shapeId(key, build) {
     g.userData.water = any > 0; }
   if (!K && lookOf(key).wall) K = new Float32Array(pos.length / 3); if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
   if (cut) { const L = lookOf(key); if ((!L.bark || L.only) && !L.rock && !L.wall && !g.userData.water) { g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4)); g.userData.cut = true; } }
+  { const Hs = hewnOf(key), n = pos.length / 3; if (Hs || mat) { const A = new Uint8Array(n * 4); let any = false; for (let i = 0; i < n; i++) { const H = Hs && !(mat && mat[i]) && !(kind && kind[i] > 0.3) ? Hs.find((q) => q[2](col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) : null, m = mat && mat[i] ? mat[i] : H ? H[1] : 0; if (m) { A[i * 4] = m; any = true; } } if (any) { g.setAttribute('aMat', new THREE.BufferAttribute(A, 4)); g.userData.hewn = true; } } }
   if (grn && lookOf(key).bark) { g.setAttribute('aGrn', new THREE.BufferAttribute(grn, 3)); g.userData.grain = true; }
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }
@@ -1022,7 +1050,7 @@ export class World {
     const broad = (it) => { const e = it.m.elements; return Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 2500; };
     for (const [key, all] of this.inst) {
       const [meshId, glow, chunk] = key.split('|').map(Number), geo = GEOS[meshId], sh = !!geo.userData.shape, path = sh && /^[dv]path\|/.test(geo.userData.shape), leaf = !!(sh && !glow && geo.userData.leaf);
-      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow && geo.userData.gold ? { gold: true } : {}), ...(sh && !glow ? lookOf(geo.userData.shape) : {}), ...(sh && !glow && geo.userData.grain ? { grain: 1 } : {}), ...(sh && !glow && geo.userData.cut ? { cut: 1 } : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mat = matOf({ glow: glow ? 1.1 : 0, double: sh, vcol: sh, surface: !glow, leaf, water: !!(sh && !glow && geo.userData.water), ground: path, ...(sh && !glow ? geoLook(geo) : {}) }), tris = (geo.userData.lod ? geo.userData.lod[0][2] : geo.index ? geo.index.count : geo.attributes.position.count) / 3;
       const floor = sh ? [] : all.filter(broad), rest = floor.length ? all.filter((it) => !broad(it)) : all;
       for (const list of [...(rest.length ? bunches(rest, tris) : []), ...(floor.length ? [floor] : [])]) {
         const mesh = new THREE.InstancedMesh(geo, mat, list.length); mesh.renderOrder = path || list === floor ? 0.6 : leaf ? 0.3 : 0;

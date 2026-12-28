@@ -5,7 +5,7 @@ import { V, R, UVec } from './mapkit.js';
 import { toonMaterial, hex } from './render.js';
 import { textMesh } from './text.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PRIM, shapeId } from './world.js';
+import { PRIM, shapeId, geoLook } from './world.js';
 import { workbenchShape, pressShape, BENCH, PRESS } from './station_shapes.js';
 import { ViewModel } from './viewmodel.js';
 import { TONICS, RARITIES, RARITY_HEX, rarityIndex, rollRarity, rollBoxRarity, rollWeaponOfRarity, luckRerollChance, rarityPrice, VAULT_COST } from './data.js';
@@ -56,7 +56,7 @@ export class Interactable {
   }
 
   // a sculpted piece (station_shapes.js) drawn as part of this thing: the world's toon look, its own colours
-  sculpt(pair, parent = null) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])], m = new THREE.Mesh(g, toonMaterial({ vcol: true, double: true, ...(g.userData.cut ? { cut: 1 } : {}) })); (parent || this.group).add(m); return m; }
+  sculpt(pair, parent = null) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])], m = new THREE.Mesh(g, toonMaterial({ vcol: true, double: true, ...geoLook(g, true) })); (parent || this.group).add(m); return m; }
   part(parent, meshId, loc, size, color, rot = null, glow = 0) {
     const m = new THREE.Mesh(PRIM.GEOS[meshId], mat(color, glow > 0 ? Math.min(1.4, glow * 0.45) : 0));
     m.position.copy(loc.to3());

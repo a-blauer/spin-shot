@@ -8,6 +8,7 @@ import { Terrain } from './terrain.js';
 import { terraKit } from './terrakit.js';
 import { stone } from './stone.js';
 import * as P from './props_cistern.js';
+import { corner } from './props_kings.js';
 
 const { CI, CT, roofAt } = P, TAU = Math.PI * 2, wv = (n) => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); }, css = (h, a = 1) => `rgba(${(h >> 16) & 255},${(h >> 8) & 255},${h & 255},${a})`;
 export const HALL = CI.W - 40, OUT = 7700;                               // as far as anybody gets: to the walls; and out by the sluice, once it is open
@@ -54,6 +55,7 @@ export function buildCistern(M, O) {
   PIL.forEach(([x, y], i) => { put(P.lily(), x, y, 0); round(x, y, CI.BR - 8, P.FOOT); if (!isInner(x, y)) { put(P.shaft(i % 3), x, y, 0, (i * 40) % 360); round(x, y, CI.PR + 6, CI.ZS - P.FOOT, { z: P.FOOT - 10, walk: true }); } });
   // ---- the walls: five bays to a side, half a pillar between each and the next
   const side = (yaw, L) => { const a = yaw / 57.2958, c = Math.cos(a), s = Math.sin(a), at = (u) => [c * u - s * W, s * u + c * W]; for (let i = 0; i < 5; i++) { const q = L[i], [x, y] = at(CI.B[i]); if (q) put(P.wallBay(CI.H[i], q[0], q[1]), x, y, 0, yaw); } for (let i = 0; i < 4; i++) { const [x, y] = at(CI.PX[i]); put(P.pier((i + yaw / 90 + 8) % 3), x, y, 0, yaw); } };
+  for (const e of [-1, 1]) for (const f of [-1, 1]) put(corner(3000), e * (W + 50), f * (W + 50), 0);
   side(0, [[2, 1], [0, 1], null, [3, 2], [1, 1]]); put(P.sluiceBay(), 0, W, 0, 0); side(180, [[2, 3], [3, 5], null, [0, 4], [1, 3]]); pair(P.stairBay(), 0, -W, 0, 180);
   side(-90, [[1, 5], [0, 6], null, [0, 7], [2, 6]]); put(P.wheelBay(), W, 0, 0, -90); side(90, [[2, 8], [0, 9], null, [0, 10], [1, 9]]); pair(P.pierBay(), -W, 0, 0, 90);
   { const g = CI.GATE[0], w = (W + 400 - g) / 2; for (const e of [-1, 1]) M.Solid(V(e * (g + w), W + 150, 1700), V(2 * w, 300, 3900), false, 0); M.Solid(V(0, W + 150, 2900), V(2 * g + 200, 300, 2000), false, 0); for (const e of [-1, 1]) M.Solid(V(e * (g + 100), (W + hy) / 2 + 200, 1000), V(200, hy - W + 600, 2400), false, 0); } M.Solid(V(0, -W - 150, 1700), V(2 * W + 800, 300, 3900), false, 0); for (const e of [-1, 1]) M.Solid(V(e * (W + 150), 0, 1700), V(300, 2 * W + 800, 3900), false, 0);

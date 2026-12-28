@@ -7,7 +7,7 @@ import { Terrain, sst, mixc } from './terrain.js';
 import { terraKit } from './terrakit.js';
 import * as P from './props_pit.js';
 import * as K from './props_kings.js';
-import { leaf } from './props_glim.js';
+import * as GL from './props_glim.js';
 
 const { wv, lerp, pick } = P, { KC, SQ } = K, E = 57.2958;
 export const TOP = 420, A = { y0: -14600, y1: -4600, y: -9600, z: 0, fx: 7, fy: 11 }, B = { x: 0, y: 900, R: 3900, z: -260 }, C = { y0: 6300, y1: 15300, y: 10800, z: -520, fx: 9, fy: 9 }, GW = 760, GH = 2000, GH2 = 1440, NW2 = 640, NH2 = 1410;   // the way in; the gate hall; the strong room; the King's Table; a gate
@@ -49,7 +49,9 @@ export function buildHold(M, O) {
   const slab = (x0, x1, y0, y1, z0, z1) => M.Solid(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V(x1 - x0, y1 - y0, z1 - z0), false), way = (y0, y1, z, hh) => { for (const e of [-1, 1]) slab(e > 0 ? GW : -GW - 500, e > 0 ? GW + 500 : -GW, y0, y1, z - 700, z + hh + 300); slab(-GW - 500, GW + 500, y0, y1, z + hh, z + hh + 300); };
 
   // ================================================================ the way in: a landing inside the door of the caves, and the steps down
-  for (const e of [-1, 1]) put(leaf(e)[0], e * 700, -16420, TOP, 180 + e * 74); put(K.flags(1500, 540, 1), 0, -16440, TOP);
+  for (const e of [-1, 1]) put(GL.leaf(e)[0], e * 700, -16420, TOP, 180 + e * 74); put(K.flags(1500, 540, 1), 0, -16440, TOP);
+  // (NOTES 525) and behind you the end of the caves, with their lights still burning: there was the open night sky
+  pair(GL.caveWall(1480, 180, 360, 2500, 23, [], ['aqua', 'blue'], 0.34), 0, -16300, TOP); pair(GL.caveRoof(1560, 2460, 300, 5, null, ['aqua', 'blue'], 7), 0, -16300, TOP); for (const [k, n, r, hh, c, x, y] of [[2, 7, 120, 760, 'aqua', -760, -17330], [5, 6, 100, 520, 'blue', 700, -17420], [8, 5, 80, 340, 'aqua', 180, -17660]]) pair(GL.cluster(k, n, r, hh, c), x, y, TOP); for (const [x, y] of [[-330, -16800], [320, -17060]]) pair(GL.guide(x > 0 ? 1 : 0), x, y, TOP, 0, 1); light(0, -17150, TOP + 620, 0x86ccff, 1900, 0.55);
   put(K.passage(GW, 2150, 1300, -TOP, 3), 0, -15900, TOP); put(K.gate(GW, 2100, 2, 200), 0, -16440, TOP, 180); { const m = K.passage(GW, 2150, 540, 0, 5); put(m, 0, -16440, TOP); } way(-16700, A.y0 - 10, TOP, 2150); slab(-GW - 200, GW + 200, -16700, -16430, 0, 3000); put(K.back(GW + 60, 2000, 2600), 0, A.y0 - 40, 0);
   lit(0, -16150, TOP + 700, { r: 0.7, g: 0.86, b: 1 }, 1500);
 
@@ -76,6 +78,7 @@ export function buildHold(M, O) {
   // ================================================================ the hall of the King's Table
   put(K.passage(GW, GH + 220, 1540, C.z - B.z, 9), 0, B.y + B.R - 40, B.z); way(B.y + B.R + 60, C.y0 - 20, (B.z + C.z) / 2, GH + 220); light(0, 5500, B.z + 760, 0xffb060, 1700, 0.4);
   for (const e of [-1, 1]) {
+    for (const f of [-1, 1]) put(K.corner(3600), e * (K.W3 + 56), C.y + f * (K.W3 + 56), C.z);
     put(K.apse(e > 0 ? 1 : 0), e * K.W3, C.y, C.z, -90 * e); put(K.seat(), e * K.W3, C.y, C.z, -90 * e); put(K.ledge3(), e * K.W3, C.y, C.z, -90 * e); put(K.wall3(GW, GH, e < 0, e > 0 ? 1 : 0), 0, C.y + e * K.W3, C.z, e > 0 ? 0 : 180); put(K.gate(GW, GH, e > 0 ? 6 : 5), 0, C.y + e * K.W3, C.z, e > 0 ? 0 : 180); put(K.ledge3(), 0, C.y + e * K.W3, C.z, e > 0 ? 0 : 180);
     // the walls, the recess filled by him who sits in it, the ends of the hall with a gate in each
     slab(e > 0 ? K.W3 - 20 : -K.W3 - 700, e > 0 ? K.W3 + 700 : -K.W3 + 20, C.y0 - 200, C.y1 + 200, C.z - 300, C.z + 3600); body(e * 4130, C.y, 760, 920, 1500, 0); for (const f of [-1, 1]) { put(K.rail(900), e * (K.W3 - 30), C.y + f * 1240, C.z + K.AP.y, 90 * e); body(e * (K.W3 - 30), C.y + f * 1240, 930, 110, 260, 90 * e); } const y = C.y + e * K.W3; for (const f of [-1, 1]) slab(f > 0 ? GW : -K.W3 - 200, f > 0 ? K.W3 + 200 : -GW, Math.min(y, y + e * 400), Math.max(y, y + e * 400), C.z - 300, C.z + 3600); slab(-GW, GW, Math.min(y, y + e * 400), Math.max(y, y + e * 400), C.z + GH, C.z + 3600);

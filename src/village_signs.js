@@ -1,6 +1,8 @@
 // The village's signs, painted rather than typed: each is drawn once on a canvas (a shaped board, its own lettering in
 // the village's storybook serif, trim, nails, bulbs) and hung as a quad. The casino's marquee keeps its canvas and
 // chases its bulbs round the rim.
+import { EMBLEMS } from './props_emblem.js';
+import { PRIM, shapeId } from './world.js';
 import { bakeStatic } from './bake.js';
 import * as THREE from 'three';
 import { G } from './render.js';
@@ -145,26 +147,8 @@ function chain(x, y0, y1, r) {
   for (let i = 0; i < n; i++) { const k = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.3, 6, 12), m); k.scale.set(0.7, 1.25, 1); k.position.set(x, y0 - (i + 0.5) * (y0 - y1) / n, 0); if (i % 2) k.rotation.y = Math.PI / 2; grp.add(k); }
   return grp;
 }
-const T = (col, glow = 0) => toonMaterial({ color: col, glow });
-const add = (grp, geo, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, glow = 0) => { const m = new THREE.Mesh(geo, T(col, glow)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
-// each shop's trade figure, standing on the rail, built about 2 units tall around (0, 1)
-const EMBLEM = {
-  book(g) { add(g, new THREE.BoxGeometry(1.25, 1.65, 0.42), 0x8a1e1a, 0, 0.85, 0, 0, 0.35); add(g, new THREE.BoxGeometry(1.14, 1.55, 0.36), 0xf2e6c6, 0.07, 0.85, 0, 0, 0.35); add(g, new THREE.BoxGeometry(0.16, 1.66, 0.44), 0x5e1210, -0.6, 0.85, 0.22, 0, 0.35);
-    for (const y of [0.3, 1.4]) add(g, new THREE.BoxGeometry(0.17, 0.12, 0.46), 0xe0b048, -0.6, y, 0.22, 0, 0.35); add(g, new THREE.BoxGeometry(0.12, 0.5, 0.02), 0xc8a040, 0.3, -0.05, 0.25, 0, 0.35, 0.1); },
-  ring(g) { add(g, new THREE.TorusGeometry(0.62, 0.15, 12, 28), 0xe9b84a, 0, 0.75, 0); const gem = add(g, new THREE.OctahedronGeometry(0.42, 0), 0x2fbf7a, 0, 1.55, 0, 0, 0.4); gem.scale.set(1, 1.25, 1); add(g, new THREE.CylinderGeometry(0.3, 0.2, 0.18, 8), 0xe9b84a, 0, 1.3, 0); },
-  hat(g) { const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector2(0.66 * (1 - t) ** 1.1, t * 1.7)); } const c = add(g, new THREE.LatheGeometry(pts, 22), 0xc8392e, 0, 0.16, 0);
-    const tip = []; for (let i = 0; i <= 12; i++) { const t = i / 12; tip.push(new THREE.Vector3(0.36 * Math.sin(t * 1.9), 1.82 + 0.28 * Math.sin(t * 1.3), 0)); } const tt = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tip), 12, 0.07, 6), T(0xc8392e)); g.add(tt); void c;
-    add(g, new THREE.CylinderGeometry(0.62, 0.66, 0.16, 22), 0x3a2a1a, 0, 0.32, 0); add(g, new THREE.BoxGeometry(0.2, 0.2, 0.05), 0xe0b048, 0, 0.32, 0.64); add(g, new THREE.TorusGeometry(0.74, 0.14, 8, 26), 0xf2e2bc, 0, 0.14, 0, Math.PI / 2); add(g, new THREE.SphereGeometry(0.13, 10, 8), 0xf2e2bc, 0.36 * Math.sin(1.9), 1.82 + 0.28 * Math.sin(1.3), 0); },
-  target(g) { [[0xf2e6c6, 0.85], [0xc8392e, 0.68], [0xf2e6c6, 0.5], [0xc8392e, 0.32], [0xf2c24a, 0.15]].forEach(([c, r], i) => add(g, new THREE.CylinderGeometry(r, r, 0.12, 28), c, 0, 0.95, i * 0.012, Math.PI / 2)); add(g, new THREE.CylinderGeometry(0.88, 0.88, 0.1, 28), 0x5a3a1e, 0, 0.95, -0.05, Math.PI / 2);
-    const ar = new THREE.Group(); add(ar, new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6), 0x8a5a2e, 0, 0.55, 0); for (const r of [0, Math.PI / 2]) add(ar, new THREE.BoxGeometry(0.02, 0.28, 0.22), 0xf2e6c6, 0, 1.0, 0, 0, r); ar.position.set(0.1, 1.05, 0.1); ar.rotation.set(-0.9, 0, -0.55); g.add(ar); },
-  openbook(g) { for (const s of [-1, 1]) { add(g, new THREE.BoxGeometry(0.82, 0.06, 1.0), 0x4a2a6a, s * 0.4, 0.62, 0, 0, 0, s * 0.22); add(g, new THREE.BoxGeometry(0.76, 0.1, 0.92), 0xf2e6c6, s * 0.38, 0.69, 0, 0, 0, s * 0.22); }
-    add(g, new THREE.CylinderGeometry(0.12, 0.2, 0.55, 8), 0x6a4020, 0, 0.28, 0); add(g, new THREE.CylinderGeometry(0.09, 0.09, 0.42, 8), 0xf6ecd0, 0.72, 0.95, 0); add(g, new THREE.SphereGeometry(0.09, 8, 6), 0xffc860, 0.72, 1.24, 0, 0, 0, 0, 1).scale.set(1, 1.7, 1); },
-  mirror(g) { add(g, new THREE.TorusGeometry(0.55, 0.11, 10, 28), 0xd8a848, 0, 1.15, 0); add(g, new THREE.CylinderGeometry(0.5, 0.5, 0.05, 28), 0xdbeaf0, 0, 1.15, 0, Math.PI / 2); add(g, new THREE.CylinderGeometry(0.1, 0.13, 0.75, 8), 0x8a5a2e, 0, 0.3, 0); },
-  toad(g) { const st = []; for (let i = 0; i <= 10; i++) { const t = i / 10; st.push(new THREE.Vector2(0.28 + 0.1 * Math.sin(t * Math.PI) - t * 0.06, t * 0.9)); } add(g, new THREE.LatheGeometry(st, 16), 0xf6ecd0, 0, 0, 0);
-    const cap = add(g, new THREE.SphereGeometry(0.9, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0xd4443a, 0, 0.82, 0); cap.scale.set(1, 0.72, 1);
-    for (const [a, b, r] of [[0.4, 0.5, 0.13], [-0.35, 0.4, 0.11], [0.0, 0.75, 0.12], [0.6, 0.15, 0.08], [-0.62, 0.12, 0.09], [0.15, 0.35, 0.09]]) { const y = 0.82 + Math.sqrt(Math.max(0, 0.81 - a * a - 0.0)) * 0.72 * 0.98 - 0.02; add(g, new THREE.SphereGeometry(r, 8, 6), 0xfff6e4, a, Math.min(y, 0.82 + 0.72 * Math.sqrt(Math.max(0, 1 - (a * a + b * b * 0.2) / 0.81))), b * 0.8); } },
-  coins(g) { for (let i = 0; i < 4; i++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.13, 20), i % 2 ? 0xd8a840 : 0xf0c860, (i % 2) * 0.04 - 0.35, 0.07 + i * 0.14, 0); for (let i = 0; i < 6; i++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.13, 20), i % 2 ? 0xd8a840 : 0xf0c860, 0.42 + (i % 2) * 0.03, 0.07 + i * 0.14, 0); },   // two stacks of coins
-};
+// each shop's trade figure, standing on the rail (NOTES 526: carved, props_emblem.js), built about 2 units tall around (0, 1)
+const figure = (g, k) => { for (const make of EMBLEMS[k]) { const p = make(), m = new THREE.Mesh(PRIM.GEOS[shapeId(p[0], p[1])], toonMaterial({ vcol: true, double: true, ...(p[0].endsWith('~') ? { glow: 1.1 } : {}) })); m.scale.setScalar(0.01); m.rotation.y = Math.PI; g.add(m); } };
 
 // (NOTES 491) the board over the Training Yard's gallery: each class's mark and your level with it, in chalk. redraw() when you come home
 const MED = {}; const med = (id, then) => { if (MED[id]) return MED[id].complete && MED[id].naturalWidth ? MED[id] : (MED[id].addEventListener('load', then, { once: true }), null); const m = MED[id] = new Image(); m.addEventListener('load', then, { once: true }); m.src = `ui/cls/${id}.webp`; return null; };
@@ -243,8 +227,8 @@ function makeBoard(P, tex, o, at, face, h) {
     for (const s of [-1, 1]) { const y1 = topAt(s * cx); { const C = chain(s * cx, 0, y1 - railY + rr * 1.2, rr * 1.5); C.position.z = -Td * 0.7; swing.add(C); } const eye = new THREE.Mesh(new THREE.TorusGeometry(rr * 1.4, rr * 0.4, 6, 12), ironMat()); eye.position.set(s * cx, y1 - railY + rr * 0.8, -Td * 0.6); board.add(eye); eye.position.y -= -railY; }
     board.position.y = -railY; swing.add(board); grp.add(swing); swing.position.y = railY;
   } else grp.add(board);
-  if (P.emblem && EMBLEM[P.emblem] && o.emblem !== false) {   // the shop's figure, standing on the rail (or the board's top)
-    const e = new THREE.Group(); EMBLEM[P.emblem](e); const s = h * (o.emblemScale || 0.6); e.scale.setScalar(s);
+  if (P.emblem && EMBLEMS[P.emblem] && o.emblem !== false) {   // the shop's figure, standing on the rail (or the board's top)
+    const e = new THREE.Group(); figure(e, P.emblem); const s = h * (o.emblemScale || 0.6); e.scale.setScalar(s);
     if (o.emblemOnBoard) { e.position.set(0, topAt(0) - h * 0.03, -Td * 0.7); board.add(e); } else { e.position.set(0, hang ? railY + rr : topAt(0), -Td * 0.7); grp.add(e); }   // on the board's crest, swinging with it
     e.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
   }

@@ -9,3 +9,5 @@ for d in ch1 ch2 ch3 ch4; do cp -r $T/$d/* /tmp/ng/ 2>/dev/null || true; done; c
 cp $T/ch4/things.py $T/ch4/pockets.py /tmp/w14/; cp $T/ch4/enter.py /tmp/w21/; cp $T/behemoth/chk.sh /tmp/w24/; cp $T/town/town.py /tmp/w27/; cp -r $T/heart/* /tmp/w31/; cp -r $T/jaws/* /tmp/w32/; cp -r $T/review/* /tmp/w33/
 cp $R/docs/game.js $R/docs/index.html /home/claude/pub/; cp $R/docs/range.html /home/claude/range_pub/index.html
 mkdir -p /tmp/w33/live; cp -r /tmp/fldist/* /tmp/w33/live/; cp $R/docs/game.js /tmp/w33/live/game.js; chmod +x /tmp/w33/*.sh; echo restored
+# (NOTES 527) reg.sh wants these two in /tmp
+sed 's/8767/8768/g' /home/claude/dmh-test/shot_fl.py > /tmp/shot_fl2.py; cp /home/claude/spin-shot/tests/ch2/perr.py /tmp/perr.py

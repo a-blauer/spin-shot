@@ -19,4 +19,4 @@ export function stone(name) {
   });
   CACHE.set(name, p); return p;
 }
-export const stoneMat = (color = 0xffffff, o = {}) => toonMaterial({ vcol: true, carve: true, color, ...o });
+export const stoneMat = (color = 0xffffff, o = {}) => toonMaterial({ vcol: true, carve: true, hewn: 2, color, ...o });

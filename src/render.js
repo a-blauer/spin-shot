@@ -104,9 +104,11 @@ const FOG = /* glsl */`
 `;
 
 // ------------------------------------------------------------------ toon (geometry)
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0, dry = 0, grain = 0, wall = 0, cut = 0, brick = 0, only = 0 } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0, dry = 0, grain = 0, wall = 0, cut = null, brick = 0, only = 0, hewn = null, thin = 0 } = {}) {
+  // (NOTES 525) what moves about is made as the world is: unless somebody says otherwise, it shows the marks of the tool its corners carry (a corner that carries none has none)
+  { const own_ = vcol && !(surface || leaf || water || grass || ground || paint || cloth || metal > 0 || hide || carve || flood || coins || stones || glow > 0.001); if (cut === null) cut = own_ ? 1 : 0; if (hewn === null) hewn = own_ ? 2 : 0; }
   return new THREE.ShaderMaterial({
-    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: Number(rock).toFixed(2) } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: bark.toFixed(2) } : {}, dry ? { LX_DRY: 1 } : {}, grain ? { LX_GRAIN: 1 } : {}, cut ? { LX_CUT: 1 } : {}, brick ? { LX_BRICKS: 1 } : {}, only ? { LX_ONLY: 1 } : {}, wall ? { LX_WALL: wall } : {}),
+    defines: Object.assign(rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: metal.toFixed(2) } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: Number(rock).toFixed(2) } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: bark.toFixed(2) } : {}, dry ? { LX_DRY: 1 } : {}, grain ? { LX_GRAIN: 1 } : {}, cut ? { LX_CUT: 1 } : {}, brick ? { LX_BRICKS: 1 } : {}, only ? { LX_ONLY: 1 } : {}, wall ? { LX_WALL: wall } : {}, hewn ? { LX_HEWN: hewn } : {}, thin ? { LX_THIN: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uMist: G.mist,
@@ -136,6 +138,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       #endif
       #ifdef LX_CUT
         attribute vec4 aCut; varying vec4 vCut; varying vec3 vCp; varying float vCs;
+      #endif
+      #ifdef LX_HEWN
+        attribute vec4 aMat; varying float vMat; varying vec3 vHp; varying vec3 vHn;
       #endif
       #if defined(LX_LEAF) || defined(LX_GRASS)
         uniform vec4 uSurf;
@@ -188,6 +193,12 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           vCut = aCut * 0.25; vCp = position; vCs = 0.0;
           #ifdef USE_INSTANCING
             vCs = fract(dot(instanceMatrix[3].xyz, vec3(0.0137, 0.0271, 0.0193)));
+          #endif
+        #endif
+        #ifdef LX_HEWN   // 1: it stays where it is, and its grain goes on from piece to piece; 2: it moves, and takes its grain with it
+          vMat = aMat.x; vHp = w.xyz; vHn = vec3(0.0);
+          #if LX_HEWN > 1
+            vHp = position * length(modelMatrix[0].xyz); vHn = normal;
           #endif
         #endif
         #ifdef LX_LEAF   // crowns breathe in the wind, a hand's width, each its own time
@@ -274,13 +285,18 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       vec2 scell(vec3 x) { vec3 p = floor(x), f = x - p; ivec3 c = ivec3(p) - ivec3(lessThan(f, vec3(0.5))); vec3 g = x - vec3(c); float d1 = 9.0, id = 0.0;
         for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); vec4 h = texelFetch(uRnd, (c + o) & 63, 0); vec3 r = vec3(o) + h.gba * 0.7 + 0.15 - g; float d = dot(r, r); if (d < d1) { d1 = d; id = fract(h.r + h.g * 7.13); } }
         return vec2(sqrt(d1), id); }
+      // the nearest scattered point: the way to it, and its number
+      vec4 scellv(vec3 x) { vec3 p = floor(x), f = x - p; ivec3 c = ivec3(p) - ivec3(lessThan(f, vec3(0.5))); vec3 g = x - vec3(c), b = vec3(0.0); float d1 = 9.0, id = 0.0;
+        for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); vec4 h = texelFetch(uRnd, (c + o) & 63, 0); vec3 r = vec3(o) + h.gba * 0.7 + 0.15 - g; float d = dot(r, r); if (d < d1) { d1 = d; b = r; id = fract(h.r + h.g * 7.13); } }
+        return vec4(b, id); }
+      float blightAt(vec3 p) { return svn(p * 0.0021 + 7.0) * 0.62 + svn(p * 0.0063 + 1.7) * 0.38; }
       // the same on the flat
       vec2 scell2(vec2 x) { vec2 p = floor(x), f = x - p; ivec2 c = ivec2(p) - ivec2(lessThan(f, vec2(0.5))); vec2 g = x - vec2(c); float d1 = 9.0, id = 0.0;
         for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec4 h = texelFetch(uRnd, ivec3((c + o) & 63, 9), 0); vec2 r = vec2(o) + h.gb * 0.7 + 0.15 - g; float d = dot(r, r) + h.a * 0.06; if (d < d1) { d1 = d; id = fract(h.r + h.g * 7.13); } }
         return vec2(sqrt(d1), id); }
       #endif
       ${GRADE_GLSL}
-      #if (defined(LX_WALL) || defined(LX_ROCK) || defined(LX_BARK) || defined(LX_CUT) || defined(LX_BRICKS)) && !defined(LX_SURF) && !defined(LX_CLOTH) && !defined(LX_HIDE) && !defined(LX_CARVE)
+      #if (defined(LX_WALL) || defined(LX_ROCK) || defined(LX_BARK) || defined(LX_CUT) || defined(LX_BRICKS) || defined(LX_HEWN)) && !defined(LX_SURF) && !defined(LX_CLOTH) && !defined(LX_HIDE) && !defined(LX_CARVE)
       uniform highp sampler3D uRnd;
       float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
       #endif
@@ -303,7 +319,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         if (near > 0.0) { float p1 = svn(vQP * 0.21 + id * 9.0), p2 = svn(vec3(vQP.x * 0.05, vQP.y * 0.017, vQP.z * 0.05) + id * 5.0), cr = abs(fract(dot(q, vec2(cos(id * 9.0), sin(id * 9.0))) * 0.0072 + id * 3.0 + (svn(vec3(q * 0.045, id * 7.0)) - 0.5) * 0.35) - 0.5) / 0.0072; col *= 1.0 + (smoothstep(0.69, 0.74, p1) * -0.09 + smoothstep(0.60, 0.68, p2) * -0.06 + smoothstep(0.34, 0.28, p2) * 0.05 - 0.30 * step(0.84, fract(id * 23.9)) * (1.0 - smoothstep(0.9, 1.7 + px, cr))) * near * vis; }   // pits, the marks of weather, a crack through one in six
         return col; }
       #endif
-      #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK) || defined(LX_CUT)   // (NOTES 521) rock: broken along its joints into blocks, each a plane and a shade of its own; dark where two part, light along the edge that looks up, and close to chips struck off it
+      #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK) || defined(LX_CUT) || defined(LX_HEWN)   // (NOTES 521) rock: broken along its joints into blocks, each a plane and a shade of its own; dark where two part, light along the edge that looks up, and close to chips struck off it
       // the nearest scattered point: how far off it is, its number, how much farther the next one is
       vec3 rcell(vec3 x) { vec3 p = floor(x), f = x - p; ivec3 c = ivec3(p) - ivec3(lessThan(f, vec3(0.5))); vec3 g = x - vec3(c); float d1 = 9.0, d2 = 9.0, id = 0.0;
         for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); vec4 h = texelFetch(uRnd, (c + o) & 63, 0); vec3 r = vec3(o) + h.gba * 0.7 + 0.15 - g; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = fract(h.r + h.g * 7.13); } else if (d < d2) d2 = d; }
@@ -347,6 +363,128 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float near = 1.0 - smoothstep(600.0, 1900.0, dist); if (near > 0.0) { float p1 = svn(p * 0.15 + id * 9.0), p2 = svn(p * 0.05 + id * 5.0); c *= 1.0 - (0.12 * smoothstep(0.66, 0.71, p1) + 0.07 * smoothstep(0.58, 0.66, p2)) * near; }
         return c; }
       #endif
+      #if defined(LX_COINS) || defined(LX_HEWN)   // (NOTES 507) a hill of coins: three layers of them lying over one another. xy: from the middle of the uppermost one here, in its own radius; z its number, below 0 where there is none; w how near the next edge is
+      vec4 coinLay(vec2 x, int l, out vec2 tl) { vec2 p = floor(x), f = x - p; ivec2 c = ivec2(p) - ivec2(lessThan(f, vec2(0.5))); vec2 g = x - vec2(c); vec4 b = vec4(9.0, 9.0, -1.0, 9.0); tl = vec2(0.0);
+        for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec4 h = texelFetch(uRnd, ivec3((c + o) & 63, 21 + l), 0); vec2 r = g - vec2(o) - 0.5 - (h.gb - 0.5) * 0.52, t = (vec2(fract(h.r * 57.3), fract(h.a * 41.9)) - 0.5) * 2.0; t *= abs(t); r += t * dot(r, t) * 0.55; float d = length(r) / (0.52 + 0.14 * h.a); b.w = min(b.w, d); if (d < 1.0 && h.r > b.z) { b.xyz = vec3(r / (0.52 + 0.14 * h.a), h.r); tl = t; } }
+        return b; }
+      #endif
+      #ifdef LX_HEWN   // (NOTES 525) stone, by what each corner says it is (world.js HEWN): 1 rock as it broke (rockFace), 2 dressed with a chisel, 3 limewashed, 4 old bone
+      varying float vMat; varying vec3 vHp; varying vec3 vHn;
+      float hh(float a, float b) { return fract(sin(a * 127.1 + b * 311.7) * 43758.5453); }
+      vec3 rnd3(float a) { return vec3(fract(a * 17.3), fract(a * 41.7), fract(a * 73.9)) - 0.5; }
+      vec3 warp3(vec3 p, float f, float k) { return p + (vec3(svn(p * f), svn(p * f + 7.0), svn(p * f + 13.0)) - 0.5) * k; }
+      // (NOTES 527) the nearest scattered point on the flat: the way to it, its number, how much farther the next one is
+      vec4 cell2v(vec2 x, int l) { vec2 p = floor(x), f = x - p; ivec2 c = ivec2(p) - ivec2(lessThan(f, vec2(0.5))); vec2 g = x - vec2(c); float d1 = 9.0, d2 = 9.0; vec3 b = vec3(0.0);
+        for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec4 h = texelFetch(uRnd, ivec3((c + o) & 63, l), 0); vec2 r = vec2(o) + h.gb * 0.7 + 0.15 - g; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; b = vec3(r, h.r); } else if (d < d2) d2 = d; }
+        return vec4(b, sqrt(d2) - sqrt(d1)); }
+      // rock as it broke, whichever way it looks (rockFace has beds that lie level: over one's head they run in rings): blocks, dark where two part and light along the lip, chips, a stain here and there
+      vec3 caveFace(vec3 col, vec3 p, vec3 n, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(13.0, 40.0, px); if (vis <= 0.0) return col;
+        float near = (1.0 - smoothstep(700.0, 1900.0, dist)) * vis; vec3 q = warp3(p, 0.0105, 64.0), c = rcell(q * vec3(0.0052, 0.0038, 0.0052)), r = rnd3(c.y); r -= n * dot(r, n);
+        rockB += r * 0.50 * vis; float lam = dot(normalize(n + r * 1.2), sunDir) - dot(n, sunDir); col *= 1.0 + (lam * 0.42 + (fract(c.y * 5.1) - 0.5) * 0.15) * vis;
+        float w1 = svn(vec3(p.x * 0.012, p.y * 0.0046, p.z * 0.012) + 3.0); col *= 1.0 + (smoothstep(0.60, 0.62, w1) * -0.07 + smoothstep(0.39, 0.37, w1) * 0.05) * vis;
+        float cd = c.z * 104.0; if (cd < 9.0 + px) { float on = smoothstep(0.50, 0.60, svn(p * 0.0042 + 31.0)) * vis, w = 0.6 + 3.6 * svn(p * 0.026 + 3.0); col = mix(col, col * 1.20 + 0.01, (1.0 - smoothstep(w + 3.0, w + 3.8 + px, cd)) * on * 0.75); col *= 1.0 - 0.46 * (1.0 - smoothstep(w, w + 0.6 + px * 0.8, cd)) * on; }
+        if (near > 0.0) { vec3 k = rcell(p * 0.0215), t = rnd3(k.y); t -= n * dot(t, n); float chip = step(0.36, fract(k.y * 7.7)); rockB += t * 0.24 * near * chip; col *= 1.0 + (dot(t, sunDir) * 0.22 + (fract(k.y * 3.3) - 0.5) * 0.09) * near * chip; col *= 1.0 - 0.09 * smoothstep(0.735, 0.765, svn(p * 0.17)) * near * (1.0 - smoothstep(1.5, 4.5, px)); }
+        return col; }
+      // p: where in the stone; uv: where on its face, along and up; ed: how far its nearest edge is (99: nobody knows); sd: its own number
+      vec3 dressFace(vec3 col, vec3 p, vec3 n, vec2 uv, float ed, float sd, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(9.0, 28.0, px); if (vis <= 0.0) return col;
+        bool one = ed < 98.0; float near = (1.0 - smoothstep(700.0, 1900.0, dist)) * vis, flatK = one ? 0.45 : 1.0;
+        // struck off in planes, each its own shade
+        vec4 c = cell2v(uv * 0.0086 + sd * 11.0, 37); vec3 r = rnd3(c.z); r -= n * dot(r, n);
+        rockB += r * 0.30 * flatK * vis; float lam = dot(normalize(n + r * flatK), sunDir) - dot(n, sunDir); col *= 1.0 + (lam * 0.34 + (fract(c.z * 5.1) - 0.5) * 0.09 * flatK) * vis;
+        // weather: patches a step darker or lighter, that end where they end
+        float w1 = svn(vec3(p.x * 0.021, p.y * 0.0085, p.z * 0.021) + sd * 5.0), w2 = svn(p * 0.052 + sd * 9.0); col *= 1.0 + (smoothstep(0.60, 0.62, w1) * -0.038 + smoothstep(0.39, 0.37, w1) * 0.032 + smoothstep(0.66, 0.68, w2) * 0.03) * vis;
+        // a crack through one in four: it goes straight, and turns, and forks
+        if (near > 0.0 && hh(sd, 3.0) > (one ? 0.74 : 0.0)) { float on = smoothstep(0.54, 0.60, svn(p * 0.0062 + 31.0 + sd * 3.0)) * near; if (on > 0.0) { vec4 k = cell2v(uv * 0.0056 + sd * 7.0, 39); float cd = k.w * 96.0, w = 0.5 + 1.9 * svn(p * 0.045 + 3.0); col = mix(col, col * 1.16 + 0.01, (1.0 - smoothstep(w + 1.8, w + 2.3 + px, cd)) * on * 0.8); col *= 1.0 - 0.50 * (1.0 - smoothstep(w, w + 0.4 + px * 0.8, cd)) * on; } }
+        // the marks of the chisel, in rows; none along its edge, and none where it has weathered
+        float fine = (1.0 - smoothstep(1.7, 4.4, px)) * smoothstep(7.0, 9.0, ed); if (fine > 0.0) { float an = (hh(sd, 7.0) > 0.5 ? 1.0 : -1.0) * (0.75 + 0.35 * hh(sd, 9.0)); vec2 d = vec2(cos(an), sin(an)), e = vec2(-d.y, d.x), st = vec2(dot(uv, d), dot(uv, e)); st.y += (svn(vec3(st.x * 0.016, st.y * 0.016, sd * 23.0)) - 0.5) * 9.0; float R = 17.0, L = 54.0, row = floor(st.y / R), sg = st.x / L + hh(row, sd * 31.0) * 7.0, ks = floor(sg), fs = sg - ks, h = hh(row * 0.37 + sd * 13.0, ks), h2 = fract(h * 57.3);
+          float pat = smoothstep(0.42, 0.47, svn(p * 0.0125 + 5.0 + sd * 7.0)), sh = 1.0 - pow(abs(fs * 2.0 - 1.0), 1.7), wd = 1.9 * sh, off = st.y - (row + 0.5) * R + (h2 - 0.5) * 6.0, on = step(0.38, h) * pat * fine * smoothstep(0.0, 0.2, sh);
+          col *= 1.0 + 0.10 * (1.0 - smoothstep(wd * 0.8, wd * 0.8 + 0.5 + px, abs(off - wd * 1.5))) * on; col *= 1.0 - 0.20 * (1.0 - smoothstep(wd, wd + 0.35 + px * 0.8, abs(off))) * on; }
+        // pits
+        if (near > 0.0) { float p1 = svn(p * 0.21 + sd * 9.0); col *= 1.0 - 0.09 * smoothstep(0.735, 0.765, p1) * near * (1.0 - smoothstep(1.5, 4.0, px)); }
+        return col; }
+      // limewash on lath: laid on in strokes, a hair crack here and there, and where it has come away the laths behind it
+      vec3 limeFace(vec3 col, vec3 p, vec3 n, vec2 uv, float ed, float sd, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(7.0, 22.0, px); if (vis <= 0.0) return col;
+        float near = (1.0 - smoothstep(700.0, 1900.0, dist)) * vis, a = svn(vec3(uv * vec2(0.021, 0.034), sd * 9.0 + 2.0)), b = svn(vec3(uv * vec2(0.055, 0.080), sd * 7.0 + 9.0)); vec3 c0 = col;
+        col *= 1.0 + (smoothstep(0.56, 0.58, a) * 0.040 - smoothstep(0.42, 0.40, a) * 0.045 + smoothstep(0.62, 0.64, b) * 0.028 - smoothstep(0.36, 0.34, b) * 0.025) * vis;
+        float on = near > 0.0 ? smoothstep(0.56, 0.61, svn(p * 0.0068 + 11.0 + sd * 5.0)) * near : 0.0; if (on > 0.0) { vec4 k = cell2v(uv * 0.0064 + sd * 7.0 + (svn(p * 0.03) - 0.5) * 0.09, 41); float cd = k.w * 83.0, w = 0.3 + 1.2 * svn(p * 0.05 + 3.0); col *= 1.0 - 0.36 * (1.0 - smoothstep(w, w + 0.4 + px * 0.8, cd)) * on; }
+        // gone: more of it low down than high up
+        float g = svn(vec3(uv * 0.0082, sd * 13.0 + 21.0)) + (svn(vec3(uv * 0.045, sd * 5.0)) - 0.5) * 0.085, e = (g - 0.755) * 260.0; if (ed > 6.0 && e > -7.0 && vis > 0.05) { float aa = 0.6 + px; vec2 l = vec2(uv.x * 0.0046 + hh(floor(uv.y / 19.0), sd) * 3.0, uv.y / 19.0); float f = fract(l.y), id = hh(floor(l.y), floor(l.x)), gap = 1.0 - smoothstep(0.10, 0.10 + px * 0.05 + 0.03, min(f, 1.0 - f)), gr = svn(vec3(uv.x * 0.018, uv.y * 0.42, id * 40.0));
+          vec3 lath = vec3(0.60, 0.43, 0.275) * (0.82 + 0.32 * id) * (1.0 - 0.16 * smoothstep(0.55, 0.62, gr)) * mix(1.0, 0.46, gap); lath *= mix(0.66, 1.0, smoothstep(3.0, 9.0, e)); col = mix(col, c0 * 1.10 + 0.02, smoothstep(-6.0, -5.0 + aa * 0.3, e) * vis * 0.8); col = mix(col, lath, smoothstep(-aa * 0.5, aa * 0.5, e) * vis); }
+        return col; }
+      // earth with stones in it, as it was thrown down: a stone in every third place, round, lit on top and dark at its foot; between them the earth in dabs
+      vec3 looseFace(vec3 col, vec3 p, vec3 n, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(5.0, 16.0, px); if (vis <= 0.0) return col;
+        vec3 up = normalize(sunDir * 0.7 + vec3(0.0, 0.8, 0.0)); vec4 k = tuft3(p * 0.037 + (vec3(svn(p * 0.07), svn(p * 0.07 + 5.0), svn(p * 0.07 + 9.0)) - 0.5) * 0.5), g = tuft3(p * 0.066 + 5.0); float r = 0.20 + 0.24 * fract(k.w * 5.3), rho = length(k.xyz), st = step(0.52, fract(k.w * 7.7)) * (1.0 - smoothstep(r - px * 0.02, r + px * 0.02, rho)), sh = step(0.52, fract(k.w * 7.7)) * (1.0 - smoothstep(r, r + 0.10, rho)) * (1.0 - st);
+        float cu = clamp(dot(g.xyz, up), -0.6, 0.6), hl = clamp(dot(k.xyz / r, up), -1.0, 1.0), lum = dot(col, vec3(0.36, 0.46, 0.18)); vec3 ea = col * (1.0 + 0.15 * (fract(g.w * 5.1) - 0.5) + cu * 0.10) * (1.0 - 0.30 * sh), stn = mix(vec3(lum), col, 0.5) * (1.12 + 0.26 * (fract(k.w * 3.3) - 0.5) + 0.26 * hl);
+        rockB += (g.xyz * 0.13 * (1.0 - st) + k.xyz / r * 0.42 * st) * vis; return mix(col, mix(ea, stn, st), vis); }
+      // cast metal: the ground and the sky in it, pits from the sand it was cast in, its edges rubbed bright
+      float hewnGl = 0.0;
+      vec3 castFace(vec3 col, vec3 p, vec3 n, float ed) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(4.0, 14.0, px); vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); col *= 0.76 + 0.32 * smoothstep(-0.7, 0.6, rr.y); col += col * vec3(0.30, 0.27, 0.20) * smoothstep(0.1, 0.45, rr.y) * smoothstep(0.95, 0.6, rr.y); hewnGl = smoothstep(0.90, 0.965, sp) * 0.45 + smoothstep(0.55, 0.9, sp) * 0.11;
+        hewnGl *= smoothstep(0.50, 0.78, max(col.r, max(col.g, col.b))); if (vis <= 0.0) return col; float w = svn(p * 0.035 + 3.0), q = svn(p * 0.17); col *= 1.0 + (smoothstep(0.60, 0.63, w) * -0.06 + smoothstep(0.38, 0.35, w) * 0.05 - 0.13 * smoothstep(0.71, 0.75, q) * (1.0 - smoothstep(1.2, 3.4, px))) * vis; return mix(col, col * 1.32 + 0.04, (1.0 - smoothstep(2.4, 3.2 + px, ed + (svn(p * 0.06) - 0.5) * 4.0)) * vis * 0.8); }
+      // (NOTES 527) a dragon's scale. q: where on it, across from its middle and down from its root; wl: how wide and how long it is. It grew as horn does, a ring at a time, each let down
+      // under the last; its tip is worn light, its root is in the dust; scratches, a chip off its edge, a round of lichen on one in three; a dull shine
+      vec3 scaleFace(vec3 col, vec2 q, vec2 wl, vec3 p, vec3 n, float dist) {
+        vec2 fw = fwidth(q); float px = max(fw.x, fw.y); vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); hewnGl = smoothstep(0.90, 0.97, sp) * 0.20 + smoothstep(0.55, 0.92, sp) * 0.09;
+        float x = q.x / max(wl.x, 1.0) * 2.0, y = q.y / max(wl.y, 1.0), t = y + 0.17 * x * x, vis = 1.0 - smoothstep(9.0, 30.0, px); col *= 0.94 + 0.12 * smoothstep(-0.5, 0.7, rr.y); if (vis <= 0.0) return col;
+        float id = fract(sin(dot(floor(wl * 4.0 + 0.5), vec2(12.9898, 78.233))) * 43758.5453), r = t * wl.y / 27.0 + (svn(p * 0.011 + id * 9.0) - 0.5) * 1.7, k = floor(r), f = r - k, h = fract(sin(k * 12.9898 + id * 71.7) * 43758.5453), fine = vis * (1.0 - smoothstep(1.6, 5.0, px)), aa = fwidth(r) * 0.8 + 0.02, on = step(0.22, h) * fine;
+        col *= 1.0 + (h - 0.5) * 0.13 * vis; col *= 1.0 - 0.30 * smoothstep(0.90 - aa, 0.965, f) * on; col += (col * 0.15 + 0.014) * (1.0 - smoothstep(0.05, 0.15 + aa, f)) * on;
+        float g = q.x * 0.115 + (svn(vec3(q.y * 0.018, k * 0.7, id * 31.0)) - 0.5) * 1.6, gi = floor(g), gf = abs(g - gi - 0.5); col *= 1.0 + (fract(sin(gi * 78.233 + id * 9.1) * 24634.6345) - 0.5) * 0.07 * fine;   // the fibres of it, from root to tip
+        col = mix(col, col * vec3(1.24, 1.20, 1.10) + 0.025, smoothstep(0.80, 0.86, t + (svn(p * 0.035 + 3.0) - 0.5) * 0.30) * 0.6 * vis);   // the tip
+        if (fine > 0.0) { float a = id * 6.2832 + 0.7, u = q.x * cos(a) + q.y * sin(a), w = q.y * cos(a) - q.x * sin(a), s = u * 0.021 + (svn(vec3(w * 0.012, id * 17.0, floor(u * 0.021))) - 0.5) * 0.5, si = floor(s), sd = abs(s - si - 0.5) / 0.021; col = mix(col, col * 1.18 + 0.015, (1.0 - smoothstep(0.7, 1.2 + px, sd)) * smoothstep(0.62, 0.68, svn(vec3(w * 0.010, si * 3.7, id * 5.0))) * step(0.45, fract(id * 7.3 + si * 0.37)) * fine * 0.8); }   // scratches
+        { float m = smoothstep(0.62, 0.66, svn(p * 0.0042 + 11.0)); if (m > 0.0) { vec3 c = rcell(p * 0.0125 + 3.0); float rd = 0.10 + 0.20 * fract(c.y * 9.7), e = (c.x - rd) * 80.0; if (fract(c.y * 5.3) > 0.45) { float in_ = 1.0 - smoothstep(-0.6, 0.6 + px, e + (svn(p * 0.16) - 0.5) * 9.0), rim = smoothstep(-7.0, -3.0, e); col = mix(col, mix(vec3(0.42, 0.55, 0.50), vec3(0.74, 0.78, 0.62), rim) * (0.55 + 0.55 * dot(col, vec3(0.6))), in_ * m * vis * 0.85); } } }   // lichen
+        return col; }
+      // what colour the corners give the place r away from here (r in the units of uv): a shade that runs from corner to corner, laid down in dabs, each of one colour
+      vec3 colAt(vec2 uv, vec2 r) { vec2 dx = dFdx(uv), dy = dFdy(uv); float det = dx.x * dy.y - dy.x * dx.y; if (abs(det) < 1e-9) return vCol; vec2 s = vec2(dy.y * r.x - dy.x * r.y, dx.x * r.y - dx.y * r.x) / det; return clamp(vCol + clamp(dFdx(vCol) * s.x + dFdy(vCol) * s.y, -0.22, 0.22), 0.0, 1.0); }
+      // old felt, matted by the weather: big dabs, tufts on them that hang down over one another, the hairs in them
+      vec3 feltFace(vec3 col, vec2 uv, vec3 p, float dist, float m) {   // m: how rough it is
+        vec2 fw = fwidth(uv); float px = max(fw.x, fw.y), vis = 1.0 - smoothstep(14.0, 44.0, px); if (vis <= 0.0) return col;
+        vec2 w = uv + (vec2(svn(p * 0.013), svn(p * 0.013 + 31.0)) - 0.5) * 46.0; vec4 a = cell2v(w * vec2(0.0150, 0.0105), 33); vec3 c1 = colAt(uv, a.xy / vec2(0.0150, 0.0105)); c1 *= 1.0 + (a.z - 0.5) * 0.17 * m;
+        float mid = vis * (1.0 - smoothstep(3.5, 9.0, px)); if (mid > 0.0) { vec2 t = uv + (vec2(svn(p * 0.05 + 7.0), svn(p * 0.05 + 43.0)) - 0.5) * 12.0; vec4 b = cell2v(t * vec2(0.055, 0.030), 35); vec3 c2 = colAt(uv, b.xy / vec2(0.055, 0.030)); float dn = b.y / 0.030; vec3 cc = mix(c1, c2, 0.55) * (1.0 + (b.z - 0.5) * 0.20 * m); cc *= 1.0 + (0.17 * smoothstep(4.0, 13.0, dn) - 0.24 * smoothstep(0.16, 0.02, b.w) * step(dn, 0.0)) * m; c1 = mix(c1, cc, mid);
+          float fine = mid * (1.0 - smoothstep(1.0, 2.6, px)); if (fine > 0.0) { float x = uv.x * 0.42 + (svn(vec3(uv.y * 0.05, b.z * 19.0, 3.0)) - 0.5) * 5.0 + b.z * 7.0, k = floor(x), f = abs(x - k - 0.5), on = svn(vec3(k * 3.7, uv.y * 0.07, 5.0)); c1 *= 1.0 + fine * m * (0.22 * smoothstep(0.56, 0.66, on) * (1.0 - smoothstep(0.10, 0.10 + fw.x * 0.5, f)) - 0.16 * smoothstep(0.42, 0.34, on) * (1.0 - smoothstep(0.14, 0.14 + fw.x * 0.5, f))); } }
+        return mix(col, uColor * c1, vis); }
+      // (NOTES 527) flesh as somebody would carve it out of cedar: bundles of fibre side by side, each its own shade, a groove between two of them that comes and goes, fine strokes along it,
+      // a pale sinew here and there; damp. q: across the fibres and along them
+      vec3 fleshFace(vec3 col, vec2 q, vec3 p, vec3 n, float dist) {
+        vec2 fw = fwidth(q); float px = max(fw.x, fw.y * 0.12), vis = 1.0 - smoothstep(12.0, 40.0, px); vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); col *= 0.92 + 0.16 * smoothstep(-0.6, 0.7, rr.y); if (vis <= 0.0) { hewnGl = 0.0; return col; }
+        float x = q.x / 58.0 + (svn(vec3(q.y * 0.0021, q.x * 0.0011, 1.5)) - 0.5) * 2.4 + (svn(vec3(q.y * 0.0085, q.x * 0.0045, 7.5)) - 0.5) * 0.5, id = floor(x + 0.5), f = x - id, aa = fw.x / 58.0 + 0.01, h = fract(sin(floor(x) * 12.9898) * 43758.5453), on = svn(vec3(id * 3.7, q.y * 0.0065, 3.0)), cw = 0.085 * smoothstep(0.34, 0.66, on);
+        col *= 1.0 + (h - 0.5) * 0.20 * vis; float cr = cw > 0.0 ? smoothstep(cw + aa, cw - aa * 0.2, abs(f)) * smoothstep(0.34, 0.44, on) : 0.0, lp = smoothstep(cw + 0.10 + aa, cw + 0.03, f) * step(0.0, f) * (1.0 - cr) * smoothstep(0.38, 0.5, on); col *= 1.0 - 0.46 * cr * vis; col *= 1.0 + 0.24 * lp * vis;
+        float fine = vis * (1.0 - smoothstep(1.6, 4.6, px)); if (fine > 0.0) { float y = q.x / 13.0 + (svn(vec3(q.y * 0.011, id * 5.0, 2.0)) - 0.5) * 2.4, k = floor(y + 0.5), g = y - k, a2 = fw.x / 13.0 + 0.02, o2 = svn(vec3(k * 5.3 + 9.0, q.y * 0.019, 8.0)), w2 = 0.12 * smoothstep(0.50, 0.78, o2); col *= 1.0 - 0.20 * (w2 > 0.0 ? smoothstep(w2 + a2, w2 - a2 * 0.2, abs(g)) * smoothstep(0.50, 0.58, o2) : 0.0) * fine; }
+        float sn = step(0.86, fract(h * 7.31)) * smoothstep(0.52, 0.60, svn(vec3(floor(x) * 2.3, q.y * 0.0036, 14.0))), c2 = abs(x - floor(x) - 0.5); col = mix(col, mix(col, vec3(0.86, 0.66, 0.54) * (0.35 + max(col.r, max(col.g, col.b))), 0.55), sn * smoothstep(0.10 + aa, 0.07, c2) * vis);
+        float wt = smoothstep(0.42, 0.6, svn(p * 0.006 + 21.0)); hewnGl = (smoothstep(0.86, 0.95, sp) * 0.34 + smoothstep(0.55, 0.9, sp) * 0.10) * wt * (1.0 - cr) * (0.6 + 0.8 * h) * vis; col += col * vec3(0.30, 0.24, 0.26) * smoothstep(0.30, 0.55, rr.y) * smoothstep(0.95, 0.65, rr.y) * wt * vis;
+        return col; }
+      // clay off the wheel, fired and glazed: rings round it, a cloud or two from the kiln, a chip, a light on its shoulder
+      vec3 clayFace(vec3 col, vec3 p, vec3 n, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(4.0, 14.0, px); vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); hewnGl = smoothstep(0.93, 0.965, dot(rr, sunDir)) * 0.30 + smoothstep(0.62, 0.95, dot(rr, sunDir)) * 0.07; col *= 0.93 + 0.12 * smoothstep(-0.3, 0.8, rr.y); if (vis <= 0.0) return col;
+        float w = svn(vec3(p.x * 0.017, p.y * 0.011, p.z * 0.017) + 3.0), y = p.y * 0.115 + (svn(p * 0.02) - 0.5) * 0.7, f = abs(fract(y) - 0.5), fine = vis * (1.0 - smoothstep(1.2, 3.4, px)); col *= 1.0 + (smoothstep(0.60, 0.62, w) * -0.075 + smoothstep(0.38, 0.36, w) * 0.055) * vis; col *= 1.0 + ((fract(sin(floor(y + 0.5) * 12.9898) * 43758.5453) - 0.5) * 0.05 - 0.07 * smoothstep(0.42, 0.47, f)) * fine;
+        vec3 k = rcell(warp3(p, 0.09, 7.0) * 0.030 + 7.0); if (fract(k.y * 13.7) > 0.93) { float e = (0.30 - k.x) * 33.0, aa = 0.4 + px; vec3 raw = vec3(0.70, 0.52, 0.38); col = mix(col, col * 0.62, smoothstep(-2.2, -1.2, e) * vis); col = mix(col, raw * (0.9 + 0.2 * svn(p * 0.2)), smoothstep(-aa * 0.5, aa * 0.5, e) * vis); hewnGl *= 1.0 - smoothstep(-1.0, 1.0, e) * vis; }
+        return col; }
+      // a struck coin, q: where on it in its own radius, r its radius: a rim, a line inside that, a star
+      vec3 coinTop(vec3 col, vec2 q, float r, vec3 n) {
+        float rho = length(q), aa = max(length(fwidth(q)), 1e-4), on = 1.0 - smoothstep(0.07, 0.24, aa), th = atan(q.y, q.x), st = 0.36 + 0.13 * cos(5.0 * th); vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); hewnGl = smoothstep(0.90, 0.965, sp) * 0.55 + smoothstep(0.62, 0.92, sp) * 0.12;
+        col *= 0.84 + 0.26 * smoothstep(-0.2, 0.8, rr.y); if (on <= 0.0) return col; col *= 1.0 + (smoothstep(0.775 - aa * 0.5, 0.775 + aa * 0.5, rho) * 0.15 - 0.36 * (1.0 - smoothstep(0.018, 0.018 + aa * 1.2, abs(rho - 0.765)))) * on;
+        col *= 1.0 + (0.17 * (1.0 - smoothstep(st - aa * 0.5, st + aa * 0.5, rho)) - 0.24 * (1.0 - smoothstep(0.016, 0.016 + aa * 1.2, abs(rho - st)))) * on; return col; }
+      // the ground of a heap of them: three layers lying over one another (as LX_COINS has it)
+      vec3 coinBed(vec3 col, vec3 p, vec3 n) {
+        vec2 q0 = p.xz * 0.0165, fw = fwidth(q0); float px = max(max(abs(fw.x), abs(fw.y)), 1e-4), near = 1.0 - smoothstep(0.10, 0.42, px); if (near <= 0.0) return col; vec2 sf = normalize(sunDir.xz + 1e-4); vec3 vv = normalize(cameraPosition - vW), cc = col * vec3(0.34, 0.23, 0.13); float sd = 1.0; bool hit = false;
+        for (int l = 0; l < 3 && !hit; l++) { float an = float(l) * 1.13; vec2 tl, q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q0 * (1.0 + 0.10 * float(l)) + float(l) * 17.37; vec4 b = coinLay(q, l, tl);
+          if (b.z >= 0.0) { hit = true; float rho = length(b.xy), id = fract(b.z * 91.7), aa = clamp(px * 1.8, 0.02, 0.4), th = atan(b.y, b.x), st = 0.34 + 0.12 * cos(5.0 * th + b.z * 40.0); mat2 bk = mat2(cos(an), -sin(an), sin(an), cos(an)); vec2 dir = bk * (b.xy / max(rho, 0.01)); tl = bk * tl;
+            cc = col * (0.76 + 0.42 * id); cc *= 1.0 + 0.34 * dot(tl, sf); cc *= 1.0 + smoothstep(0.76 - aa, 0.80, rho) * (0.12 + 0.42 * dot(dir, sf)); cc *= 1.0 - 0.34 * smoothstep(0.055 + aa * 0.6, 0.0, abs(rho - 0.745)); cc *= 1.0 + 0.18 * smoothstep(st + 0.03 + aa * 0.4, st - 0.03, rho) - 0.16 * smoothstep(0.05 + aa * 0.4, 0.0, abs(rho - st)); cc *= sd; cc *= 1.0 - 0.30 * smoothstep(1.0 - aa, 1.0, rho);
+            vec3 rr = reflect(-vv, normalize(vec3(tl.x * 0.55, 1.0, tl.y * 0.55) + (n - vec3(0.0, 1.0, 0.0)))); hewnGl = (smoothstep(0.90, 0.965, dot(rr, sunDir)) * 0.5 + smoothstep(0.62, 0.92, dot(rr, sunDir)) * 0.1) * sd * near; }
+          sd *= mix(0.46, 1.0, smoothstep(0.98, 1.42, b.w)) * 0.93; }
+        return mix(col, cc, near); }
+      // old bone: pores, a skin that has come off in flakes, cracks that run its way
+      vec3 boneFace(vec3 col, vec3 p, vec3 n, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(9.0, 28.0, px); if (vis <= 0.0) return col;
+        float near = (1.0 - smoothstep(700.0, 2000.0, dist)) * vis; vec3 q = warp3(p, 0.012, 40.0), c = rcell(q * 0.0072), r = rnd3(c.y); r -= n * dot(r, n); rockB += r * 0.20 * vis; col *= 1.0 + (fract(c.y * 5.1) - 0.5) * 0.055 * vis;
+        float f = svn(p * 0.0135 + 5.0) + (svn(p * 0.052) - 0.5) * 0.16, e = (f - 0.58) * 150.0, aa = 0.5 + px; col = mix(col, col * vec3(0.905, 0.875, 0.815), smoothstep(-aa * 0.5, aa * 0.5, e) * vis); col *= 1.0 - 0.17 * (1.0 - smoothstep(0.8, 1.6 + aa, abs(e - 1.0))) * near; col = mix(col, col * 1.07 + 0.01, (1.0 - smoothstep(1.4, 2.4 + aa, abs(e + 3.0))) * near);   // the flake's edge, dark under it and light upon it
+        if (near > 0.0) { float on = smoothstep(0.53, 0.59, svn(p * 0.0060 + 17.0)) * near; if (on > 0.0) { vec3 k = rcell(q * 0.0068 + 9.0); float w = 0.4 + 1.9 * svn(p * 0.04 + 3.0), cd = k.z * 74.0; col = mix(col, col * vec3(0.50, 0.42, 0.34), (1.0 - smoothstep(w, w + 0.4 + px * 0.8, cd)) * on); }
+          float pm = px < 3.6 ? smoothstep(0.52, 0.60, svn(p * 0.0105 + 41.0)) : 0.0; if (pm > 0.0) { vec3 o = rcell(p * 0.078); col *= 1.0 - 0.34 * (1.0 - smoothstep(0.15, 0.15 + 0.03 + px * 0.07, o.x)) * step(0.50, fract(o.y * 9.7)) * pm * near * (1.0 - smoothstep(1.4, 3.6, px)); } }
+        return col; }
+      #endif
       #ifdef LX_CUT
       varying vec4 vCut; varying vec3 vCp; varying float vCs;
       float ch(float a, float b) { return fract(sin(a * 127.1 + b * 311.7) * 43758.5453); }
@@ -358,18 +496,23 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float ln = cw > 0.002 ? smoothstep(cw + aa, cw - aa * 0.4, f) * smoothstep(0.0, 0.05, cw) : 0.0; col *= 1.0 + ((ch(id, sd) - 0.5) * 0.085 - 0.27 * ln) * on;
         if (kd < 1.4) { float k = smoothstep(0.62, 0.50, kd), rg = smoothstep(0.13, 0.05, abs(kd - 0.80)); col *= 1.0 - (0.40 * k + 0.20 * rg) * on; }
         return col; }
+      float cutGl = 0.0;
+      float woodOn = 1.0;   // (NOTES 525) brown stone and brick have no grain
       // (NOTES 523) things that were cut: boards and blocks have worn edges and grain, what is round is whittled to flat sides, what is soft has facets
       vec3 cutLook(vec3 col, vec4 K, vec3 n) {
         vec3 fw = fwidth(vW), p1 = dFdx(vW), p2 = dFdy(vW), r1 = cross(p2, n), r2 = cross(n, p1); float px = max(fw.x, max(fw.y, fw.z)), sg = dot(p1, r1) < 0.0 ? -1.0 : 1.0; vec2 dx = dFdx(K.xy), dy = dFdy(K.xy); float cs = floor(vCs * 64.0 + 0.5) / 64.0;   // (its own number in whole steps: a hash of anything less is noise)
         float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)), sat = (mx - mn) / max(mx, 0.01), rg = col.r / max(col.g, 0.01), gb = col.g / max(col.b, 0.01);
-        float wood = smoothstep(1.08, 1.2, rg) * smoothstep(1.06, 1.18, gb) * (1.0 - smoothstep(1.9, 2.3, rg)) * (1.0 - smoothstep(2.2, 2.7, gb));
+        float wood = smoothstep(1.08, 1.2, rg) * smoothstep(1.06, 1.18, gb) * (1.0 - smoothstep(1.9, 2.3, rg)) * (1.0 - smoothstep(2.2, 2.7, gb)) * woodOn;
         float dull = smoothstep(0.14, 0.24, sat) * (1.0 - smoothstep(2.05, 2.3, gb) * (1.0 - smoothstep(1.45, 1.6, rg)) * smoothstep(0.5, 0.62, mx));   // neither bare metal nor china nor brass
+        float brs = smoothstep(2.05, 2.3, gb) * (1.0 - smoothstep(1.45, 1.6, rg)) * smoothstep(0.5, 0.62, mx), pnt = smoothstep(0.42, 0.55, sat) * (1.0 - wood) * (1.0 - brs);
+        if (brs > 0.0) { vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); col = mix(col, col * (0.76 + 0.32 * smoothstep(-0.7, 0.6, rr.y)) + vec3(0.16, 0.125, 0.06) * smoothstep(0.12, 0.45, rr.y) * smoothstep(0.95, 0.6, rr.y), brs); cutGl = (smoothstep(0.90, 0.965, sp) * 0.5 + smoothstep(0.55, 0.9, sp) * 0.10) * brs; }   // (NOTES 525) brass: the sky over it and the ground under it
         if (K.z > 0.2) { bool end = K.w < 0.0, fan = K.w < -7990.0; float a = K.z, b = fan ? a : abs(K.w), sd = floor(fract(floor(fract(dot(floor(col * 255.0 + 0.5), vec3(0.1271, 0.3117, 0.0747))) * 64.0) / 64.0 + cs) * 64.0 + 0.5) / 64.0, eu = a - abs(K.x), ev = b - abs(K.y), ed = fan ? a - length(K.xy) : min(eu, ev), hw = min(a, b), w = clamp(hw * 0.17, 0.7, 4.4 + hw * 0.032), vis = 1.0 - smoothstep(w * 0.7, w * 2.2, px), fine = wood * (1.0 - smoothstep(1.5, 3.6, px));
           if (fine > 0.0 && hw > 2.5) {
             if (!end) col = a >= b ? grainOn(col, K.x, K.y, b, sd, fine, px) : grainOn(col, K.y, K.x, a, sd, fine, px);
             else { vec2 c = (vec2(ch(sd, 3.0), ch(sd, 7.0)) - 0.5) * vec2(a, b) * (fan ? 0.3 : 0.9); float gs = clamp(hw / 26.0, 0.75, 7.0), r = length(K.xy - c) / gs, q = r * 0.17 + (svn(vec3(K.xy * 0.045 / gs, sd * 30.0)) - 0.5) * 1.3, f = abs(fract(q) - 0.5), pg = px / gs; col *= 1.0 + (0.09 - 0.24 * smoothstep(0.17 + pg * 0.12, 0.05, f) * (1.0 - smoothstep(1.2, 2.6, pg))) * fine; } }
           if (vis > 0.0 && ed < w * 1.5 + px) { vec3 T = (r1 * dx.x + r2 * dy.x) * sg, B = (r1 * dx.y + r2 * dy.y) * sg, D = fan ? T * K.x + B * K.y : eu < ev ? T * sign(K.x) : B * sign(K.y); D /= max(length(D), 1e-7);
-            float nk = svn(vec3(K.xy * 0.055, sd * 40.0)), k = 1.0 - smoothstep(w * 0.8, w * 0.95 + px * 0.9, ed + (nk - 0.5) * w * 0.55); rockB += D * k * 0.85 * vis; col = mix(col, col * 1.17 + 0.014, k * vis * 0.6); } }
+            float nk = svn(vec3(K.xy * 0.055, sd * 40.0)), k = 1.0 - smoothstep(w * 0.8, w * 0.95 + px * 0.9, ed + (nk - 0.5) * w * 0.55); rockB += D * k * 0.85 * vis; col = mix(col, col * 1.17 + 0.014, k * vis * 0.6);
+            if (pnt > 0.0 && hw > 9.0) { float nw = svn(vec3(K.xy * 0.043, sd * 21.0)), pc = (1.0 - smoothstep(w * (0.2 + 1.7 * smoothstep(0.52, 0.72, nw)), w * (0.2 + 1.7 * smoothstep(0.52, 0.72, nw)) + 0.5 + px * 0.8, ed)) * smoothstep(0.50, 0.56, nw); col = mix(col, vec3(0.42, 0.29, 0.18) * (0.55 + 0.75 * mx), pc * pnt * vis * 0.85); } } }   // (NOTES 525) paint goes first where one knocks against it
         else if (K.z < -0.2) { float ln = max(length(K.xy), 1.0), n1 = -K.z; vec2 q = K.xy / ln; float th = atan(q.y, q.x) * 0.159155 + 0.5, f = th * n1, id = min(floor(f), n1 - 1.0), fr = f - id; vec3 G = (r1 * (q.x * dx.y - q.y * dx.x) + r2 * (q.x * dy.y - q.y * dy.x)) / (ln * max(abs(dot(p1, r1)), 1e-9)) * sg; float gl = max(length(G), 1e-6), R = 1.0 / gl, arc = 6.2832 * R / n1; vec3 T = G * R;
           float on = max(dull * (1.0 - smoothstep(75.0, 120.0, R)), wood * (1.0 - smoothstep(130.0, 190.0, R))) * (1.0 - smoothstep(arc * 0.2, arc * 0.65, px)); if (on > 0.0) { float sl = arc * 3.4 + 30.0, sj = K.w / sl + ch(id, cs * 7.0 + 3.0) * 5.0, h = ch(id + floor(sj) * 13.0, cs * 7.0), h2 = fract(h * 57.3), de = min(min(fr, 1.0 - fr) * arc, min(fract(sj), 1.0 - fract(sj)) * sl);
             rockB += (T * (sin((0.5 - fr) * 6.2832 / n1) + (h2 - 0.5) * 0.16) + cross(n, T) * (h - 0.5) * 0.26) * on; col *= 1.0 + ((h - 0.5) * 0.11 + 0.11 * (1.0 - smoothstep(0.6, 1.3 + px, de))) * on;
@@ -395,13 +538,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       float jointAt(vec2 uv, vec2 sz) { vec2 p = uv * sz - 0.5, f = fract(p), i = p - f, f2 = f * f, f3 = f2 * f, o = 1.0 - f, w0 = o * o * o / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0, w2 = 1.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / sz, h1 = (i + 1.5 + w3 / g1) / sz;
         return (textureLod(uJoint, vec2(h0.x, h0.y), 0.0).r * g0.x + textureLod(uJoint, vec2(h1.x, h0.y), 0.0).r * g1.x) * g0.y + (textureLod(uJoint, vec2(h0.x, h1.y), 0.0).r * g0.x + textureLod(uJoint, vec2(h1.x, h1.y), 0.0).r * g1.x) * g1.y; }
       #endif
-      #ifdef LX_COINS   // (NOTES 507) a hill of coins: three layers of them lying over one another. xy: from the middle of the uppermost one here, in its own radius; z its number, below 0 where there is none; w how near the next edge is
-      vec4 coinLay(vec2 x, int l, out vec2 tl) { vec2 p = floor(x), f = x - p; ivec2 c = ivec2(p) - ivec2(lessThan(f, vec2(0.5))); vec2 g = x - vec2(c); vec4 b = vec4(9.0, 9.0, -1.0, 9.0); tl = vec2(0.0);
-        for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec4 h = texelFetch(uRnd, ivec3((c + o) & 63, 21 + l), 0); vec2 r = g - vec2(o) - 0.5 - (h.gb - 0.5) * 0.52, t = (vec2(fract(h.r * 57.3), fract(h.a * 41.9)) - 0.5) * 2.0; t *= abs(t); r += t * dot(r, t) * 0.55; float d = length(r) / (0.52 + 0.14 * h.a); b.w = min(b.w, d); if (d < 1.0 && h.r > b.z) { b.xyz = vec3(r / (0.52 + 0.14 * h.a), h.r); tl = t; } }
-        return b; }
-      #endif
       void main() {
         vec3 col = uColor * vCol;
+        #ifdef LX_THIN   // (NOTES 525) what one runs through does not stand before one's eyes: it thins out from close by
+          { float td = distance(vW, cameraPosition); if (td < 190.0 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(45.0, 190.0, td) * 0.96 + 0.06) discard; }
+        #endif
         #ifdef LX_PAINT   // (NOTES 446) the ground: its picture from above; where it is steep, beds of rock
           col = texture2D(uPaint, (vW.xz - uPaintB.xy) / uPaintB.zw).rgb;
           { float px = max(length(fwidth(vW.xz)) * 0.7, 0.3), near = 1.0 - smoothstep(5.0, 13.0, px);   // (NOTES 522) what is not laid: put on in dabs, one colour to a dab, so where grass meets earth there is an edge to be seen and not a smear
@@ -520,11 +661,43 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             #if defined(LX_LEAF) || defined(LX_WATER) || defined(LX_GOLD) || defined(LX_WALL)
               on = on && vKind < 0.3;
             #endif
-            if (on && uGlow <= 0.0) { vec3 cn = normalize(vN); if (!gl_FrontFacing) cn = -cn; col = cutLook(col, vCut, cn); } }
+            #ifdef LX_HEWN
+              woodOn = vMat > 0.5 ? 0.0 : 1.0; on = on && vMat < 9.5;
+            #endif
+            if (on && uGlow <= 0.0) { vec3 cn = normalize(vN); if (!gl_FrontFacing) cn = -cn; col = cutLook(col, vCut, cn); chn = max(chn, cutGl); } }
+        #endif
+        #ifdef LX_HEWN
+          if (vMat > 0.5 && uGlow <= 0.0) { vec3 hn = normalize(vN); if (!gl_FrontFacing) hn = -hn; vec3 pn = hn; float hd = distance(vW, cameraPosition), ed = 99.0, sd = 0.0; vec3 c0 = uColor * vCol;
+            #if LX_HEWN > 1
+              pn = normalize(vHn);
+            #endif
+            vec2 uv = abs(pn.y) > 0.72 ? vHp.xz : vec2(dot(vHp.xz, normalize(vec2(-pn.z, pn.x) + 1e-5)), vHp.y);
+            #ifdef LX_CUT
+              if (vMat < 9.5 && vCut.z > 0.2 && vCut.w > -7990.0) { ed = min(vCut.z - abs(vCut.x), abs(vCut.w) - abs(vCut.y)); uv = vCut.xy; sd = floor(fract(floor(fract(dot(floor(c0 * 255.0 + 0.5), vec3(0.1271, 0.3117, 0.0747))) * 64.0) / 64.0 + floor(vCs * 64.0 + 0.5) / 64.0) * 64.0 + 0.5) / 64.0; }
+            #endif
+            if (vMat < 1.5) col = caveFace(col, vHp, hn, hd); else if (vMat < 2.5) col = dressFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 3.5) col = limeFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 4.5) col = boneFace(col, vHp, hn, hd); else if (vMat < 5.5) col = looseFace(col, vHp, hn, hd); else if (vMat < 6.5) col = clayFace(col, vHp, hn, hd);
+            else if (vMat > 13.5) col = feltFace(col, uv * 1.6, vHp, hd, 0.42); else if (vMat > 12.5) col = feltFace(col, uv * vec2(1.25, 0.60), vHp, hd, 0.95); else if (vMat > 11.5) col = feltFace(col, vec2(vHp.x + vHp.z * 0.6, vHp.y), vHp, hd, 1.0);
+            #ifdef LX_CUT
+              else if (vMat < 7.5) col = coinTop(col, vCut.xy / max(vCut.z, 0.1), vCut.z, hn);
+              else if (vMat > 10.5) col = fleshFace(col, vCut.xy, vHp, hn, hd);
+              else if (vMat > 9.5) col = scaleFace(col, vCut.xy, vCut.zw, vHp, hn, hd);
+            #endif
+            else if (vMat > 8.5) col = castFace(col, vHp, hn, ed);
+            else col = coinBed(col, vHp, hn);
+            chn = max(chn, hewnGl); }
         #endif
         #ifdef LX_GOLD   // (NOTES 507) gold (3): the sky over it and the ground under it are in it, and the sun, a face at a time. A cut stone (4): dark in the middle, light at its edges, and the sun
           if (vKind > 2.5) { vec3 vv = normalize(cameraPosition - vW), nn = normalize(vN); if (!gl_FrontFacing) nn = -nn; vec3 rr = reflect(-vv, nn); float sp = dot(rr, sunDir), nv = clamp(dot(vv, nn), 0.0, 1.0);
-            if (vKind < 3.5) { col *= 0.74 + 0.36 * smoothstep(-0.7, 0.7, rr.y); col = mix(col, col * vec3(1.02, 0.78, 0.52), smoothstep(0.05, -0.75, rr.y) * 0.6); col += vec3(0.20, 0.16, 0.09) * smoothstep(0.15, 0.5, rr.y) * smoothstep(0.96, 0.66, rr.y); chn = smoothstep(0.90, 0.955, sp) * 0.9 + smoothstep(0.55, 0.9, sp) * 0.22; }
+            #if defined(LX_CUT) || defined(LX_HEWN)
+              if (vKind < 3.5) {   // (NOTES 527) beaten: dent beside dent, each a little hollow with a light of its own. A whole flat face used to go white at once
+                #ifdef LX_HEWN
+                  vec3 gp = vHp;
+                #else
+                  vec3 gp = vW;
+                #endif
+                vec3 gf = fwidth(gp); float gx = max(gf.x, max(gf.y, gf.z)), gv = 1.0 - smoothstep(6.0, 20.0, gx); if (gv > 0.0) { vec4 k = tuft3(gp * 0.024 + 5.0); vec3 t = k.xyz - nn * dot(k.xyz, nn); nn = normalize(nn + t * 0.42 * gv); rr = reflect(-vv, nn); sp = dot(rr, sunDir); col *= 1.0 + (fract(k.w * 5.1) - 0.5) * 0.045 * gv; } }
+            #endif
+            if (vKind < 3.5) { col *= 0.74 + 0.36 * smoothstep(-0.7, 0.7, rr.y); col = mix(col, col * vec3(1.02, 0.78, 0.52), smoothstep(0.05, -0.75, rr.y) * 0.6); col += vec3(0.20, 0.16, 0.09) * smoothstep(0.15, 0.5, rr.y) * smoothstep(0.96, 0.66, rr.y); chn = smoothstep(0.90, 0.955, sp) * 0.62 + smoothstep(0.55, 0.9, sp) * 0.18; }
             else { col = col * (0.42 + 0.75 * (1.0 - nv) + 0.30 * smoothstep(0.0, 0.8, rr.y)); col += col * 1.1 * smoothstep(0.35, 0.95, dot(refract(-vv, nn, 0.66), sunDir)); chn = smoothstep(0.93, 0.97, sp) * 1.0 + smoothstep(0.7, 0.93, sp) * 0.14; } }
         #endif
         #ifdef LX_CARVE   // (NOTES 487) what a carved piece is made of, drawn along its own grain. vT: across and along (in strokes), its material and number, how near an edge
@@ -559,9 +732,13 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             } else if (mt == 15.0) {   // a petal: veins that run out from its foot, a paler edge
               float f = abs(fract(q.x * 0.42 + (svn(vec3(q.y * 0.06, sd, 1.0)) - 0.5) * 0.9) - 0.5), v = smoothstep(0.09 + fw.x * 0.42, 0.02, 0.5 - f); col *= 1.0 - fine * 0.17 * v; col *= 1.0 + broad * (svn(vec3(q.x * 0.12, q.y * 0.07, sd + 5.0)) - 0.5) * 0.12; col = mix(col, col * 1.12 + 0.03, smoothstep(0.8, 0.95, ed) * 0.7 * broad);
             } else if (mt == 16.0) {   // (NOTES 501) hewn stone: the short strokes of a toothed chisel, each patch of them its own way; a pit here and there, a vein, worn pale along the edges
+              #ifdef LX_HEWN   // (NOTES 525) a statue is worked as the walls round it are, whatever its size: along its own grain the strokes ran as long as planks
+                { vec3 hn = normalize(vN), an = normalize(vHn); if (!gl_FrontFacing) hn = -hn; float a = floor(atan(an.z, an.x) * 1.2732 + 0.5) * 0.7854; col = dressFace(col, vHp, hn, abs(an.y) > 0.72 ? vHp.xz : vec2(dot(vHp.xz, vec2(-sin(a), cos(a))), vHp.y), 30.0, fract(sd * 0.0737 + 0.11), distance(vW, cameraPosition)); }
+              #else
               float pa = svn(vec3(q * 0.055, sd + 2.0)), an = floor(pa * 6.0) * 0.9 + sd * 0.37; vec2 r = vec2(cos(an) * q.x - sin(an) * q.y, sin(an) * q.x + cos(an) * q.y); vec2 fr = vec2(abs(cos(an)) * fw.x + abs(sin(an)) * fw.y, abs(sin(an)) * fw.x + abs(cos(an)) * fw.y); float ok = 1.0 - smoothstep(0.24, 0.62, fr.x);
               float x = r.x * 0.8 + (svn(vec3(r.y * 0.06, sd, 1.5)) - 0.5) * 0.9, id = floor(x + 0.5), f = x - id, aa = fr.x * 0.8 + 0.03, on = svn(vec3(id * 3.7 + sd, r.y * 0.17, 3.0)), cw = 0.2 * smoothstep(0.46, 0.76, on), cr = cw > 0.0 ? smoothstep(cw + aa, cw - aa * 0.2, abs(f)) * smoothstep(0.46, 0.56, on) : 0.0, lp = smoothstep(cw + 0.16 + aa, cw + 0.04, f) * step(0.0, f) * (1.0 - cr) * smoothstep(0.5, 0.6, on);
               float pit = svn(vec3(q * 0.62, sd + 9.0)), vn = svn(vec3(q.x * 0.06 + q.y * 0.03, q.y * 0.045 - q.x * 0.02, sd + 14.0)), pc = svn(vec3(q * 0.028, sd + 21.0)); col *= 1.0 + ok * (0.06 * lp - 0.13 * cr) + broad * ((pc - 0.5) * 0.2 - 0.12 * smoothstep(0.24, 0.16, pit)) + broad * 0.1 * smoothstep(0.03, 0.01, abs(vn - 0.52));
+              #endif
               float k = ed + (svn(vec3(q * 0.3, sd + 31.0)) - 0.5) * 0.4; col = mix(col, col * vec3(1.2, 1.18, 1.12) + 0.03, smoothstep(0.84, 0.94, k) * 0.75 * broad);
             } else if (mt == 17.0) {   // (NOTES 501) brass, beaten: dents that catch the light, brighter the more it looks at a lamp
               vec2 c = q * vec2(0.3, 0.27) + vec2(svn(vec3(q * 0.09, sd)), svn(vec3(q * 0.09, sd + 8.0))) * 1.7; c.x += 0.5 * mod(floor(c.y), 2.0); vec2 id = floor(c), f = fract(c) - 0.5; float h = fract(sin(dot(id, vec2(12.9898, 78.233)) + sd) * 43758.5453), h2 = fract(sin(dot(id, vec2(39.346, 11.135)) + sd) * 24634.6345); f += (vec2(h, h2) - 0.5) * 0.4; vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, normalize(vN)); float s1 = smoothstep(0.62, 0.98, dot(rr, normalize(vec3(0.34, 0.8, 0.5)))), s2 = smoothstep(0.7, 0.99, dot(rr, normalize(vec3(-0.6, 0.35, -0.7))));
@@ -669,19 +846,22 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             }
           }
           #endif
-          if (uSurf.z > 0.0) {   // the Blight creeps over the room: damp stains, pale mould at their edges, caps fruiting inside, veins that glow
-            float msk = svn(sW * 0.0021 + 7.0) * 0.62 + svn(sW * 0.0063 + 1.7) * 0.38, th = 1.0 - 0.6 * uSurf.z, inn = smoothstep(th, th + 0.04, msk);
-            if (inn > 0.0) {
-              float deep = smoothstep(th + 0.03, th + 0.2, msk);
-              col = mix(col, col * 0.55 + uBlCap * 0.08, inn * 0.7);                                               // a dark, damp stain in the strain's own hue
-              col = mix(col, uBlFlesh * 0.62, inn * (1.0 - smoothstep(th + 0.04, th + 0.07, msk)) * 0.4);          // a pale fringe of mould at its edge
-              vec2 cc = scell(sW * 0.0125); float r = 0.2 + 0.22 * cc.y;
-              float cap = (1.0 - smoothstep(r - 0.03, r, cc.x)) * step(0.35, cc.y) * deep;
-              col = mix(col, max(uBlCap, vec3(0.16)) * (0.7 + 0.5 * (1.0 - cc.x / r)), cap * 0.8);                                        // caps fruiting in the stain, lighter at the crown
-              col = mix(col, uBlFlesh, (1.0 - smoothstep(r * 0.16, r * 0.24, cc.x)) * step(0.35, cc.y) * deep * step(0.6, fract(cc.y * 7.3)));   // some carry a pale spot
-              float ridge = abs(svn(sW * 0.011 + 11.0) - 0.5), vein = smoothstep(0.011, 0.004, ridge) * deep * (1.0 - cap);
-              blightGlow = uBlGlow * vein * (0.38 + 0.2 * sin(uSurf.w * 2.2 + msk * 40.0));                        // veins that glow and slowly pulse
-            }
+          vec3 bfw = fwidth(sW); if (uSurf.z > 0.0) {   // (NOTES 525) the Blight creeps over the room: a felt of mould that ends in tufts, damp ground inside it, caps standing in that, threads that glow. Each dab of it is one colour and has an edge (it was a smear with a ring round it)
+            float m0 = blightAt(sW), th = 1.0 - 0.6 * uSurf.z; if (m0 > th - 0.035) {
+              float px = max(bfw.x, max(bfw.y, bfw.z)), nr = 1.0 - smoothstep(6.0, 15.0, px); vec4 k = nr > 0.0 ? scellv(sW * 0.031) : vec4(0.0, 0.0, 0.0, 0.5); vec3 up = normalize(sunDir * 0.7 + vec3(0.0, 0.8, 0.0));
+              float d = mix(m0, (nr > 0.0 && m0 < th + 0.075 ? blightAt(sW + k.xyz / 0.031) : m0) + (k.w - 0.5) * 0.014, nr) - th - 0.3 * smoothstep(0.075, 0.04, max(col.r, max(col.g, col.b))), inn = mix(smoothstep(0.0, 0.012, d), step(0.0, d), nr), rim = mix(1.0 - smoothstep(0.022, 0.04, d), step(d, 0.016 + 0.018 * fract(k.w * 7.3)), nr);
+              if (inn > 0.0) {
+                float cu = clamp(dot(-k.xyz, up), -0.6, 0.6) * nr, lum = dot(col, vec3(0.36, 0.46, 0.18));
+                vec3 felt = mix(uBlFlesh * 0.60, vec3(lum), 0.28) * (0.92 + 0.34 * (k.w - 0.5) * nr + cu * 0.55), wet = (col * 0.56 + uBlCap * 0.05) * (1.0 + (k.w - 0.5) * 0.22 * nr + cu * 0.16);
+                col = mix(col, mix(wet, felt, rim), inn * mix(0.92, 0.80, rim)); nBend += -k.xyz * mix(0.10, 0.40, rim) * nr * inn;
+                float nc = d > 0.012 ? 1.0 - smoothstep(4.0, 11.0, px) : 0.0; if (nc > 0.0) {   // (what is dear is only worked out where it can be seen)
+                  // threads, all of one width, deep inside it
+                  float ra = svn(sW * 0.0105 + 11.0) - 0.5, rd = abs(ra) / max(fwidth(ra), 1e-5) * px, on = smoothstep(0.075, 0.085, d) * step(abs(ra), 0.10) * nc; if (on > 0.0) { col *= 1.0 - 0.30 * (1.0 - smoothstep(3.6, 4.4 + px, rd)) * on; blightGlow = uBlGlow * (1.0 - smoothstep(1.5, 1.9 + px * 0.8, rd)) * on * (0.42 + 0.22 * sin(uSurf.w * 2.2 + m0 * 40.0)); }
+                  // caps: a ball let into the ground, dark where it stands, lit on the side to the sun, with a few pale spots
+                  vec4 c = scellv(sW * 0.0135 + 3.3); float cx = length(c.xyz), r = 0.17 + 0.20 * fract(c.w * 5.7); if (c.w > 0.38 && cx < r + 0.05 && blightAt(sW + c.xyz / 0.0135) - th > 0.045) { float e = px * 0.0135; vec3 cn = -c.xyz / r; float h = clamp(dot(cn, up), -1.0, 1.0), in_ = 1.0 - smoothstep(r - e, r, cx);
+                    vec3 cap = max(uBlCap, vec3(0.17)) * (0.92 + 0.42 * h) * (0.9 + 0.3 * fract(c.w * 23.1)); if (in_ > 0.0) { vec4 sp = scellv(c.xyz * 9.0 / (r * 4.0) + c.w * 40.0); cap = mix(cap, uBlFlesh * (0.95 + 0.25 * h), (1.0 - smoothstep(0.21, 0.21 + e * 6.0, length(sp.xyz))) * step(0.42, sp.w) * smoothstep(r * 0.98, r * 0.86, cx)); }
+                    cap *= 1.0 - 0.45 * smoothstep(r - 0.035, r, cx); col = mix(col * mix(1.0, 0.55, (1.0 - smoothstep(r, r + 0.05, cx)) * nc), cap, in_ * nc); nBend = mix(nBend, cn * 0.75, in_ * nc); blightGlow *= 1.0 - in_ * nc; } }
+              } }
           }
         }
         #endif
@@ -693,7 +873,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #ifdef LX_BRICKS
           nBend += brickB;
         #endif
-        #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK) || defined(LX_CUT)
+        #if defined(LX_ROCK) || defined(LX_PAINT) || defined(LX_BARK) || defined(LX_CUT) || defined(LX_HEWN)
           nBend += rockB;
         #endif
         n = normalize(n + nBend);   // two-sided cloth, and sculpted shapes lit the same whichever way they are wound
@@ -748,6 +928,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #endif
         #ifdef LX_CLOTH   // (NOTES 510) pale skin and white wool keep their shape in the full sun instead of burning out
           if (uGlow <= 0.0) c = keepShape(c);
+        #endif
+        #ifndef LX_SURF
+          if (uGlow > 1.05 && uGlow < 1.15) { vec3 V = normalize(cameraPosition - vW); float fc = abs(dot(n, V)); col *= mix(vec3(0.80, 0.66, 0.58), vec3(1.10, 1.08, 1.04), smoothstep(0.10, 0.85, fc)); }   // (NOTES 525) what burns in a level is lightest where one looks into it
         #endif
         c += col * uGlow + blightGlow + litTint.rgb * gloss * band;
         if (uGlow > 0.0) { float mg = max(c.r, max(c.g, c.b)); if (mg > 1.0) c = mix(c / mg, vec3(1.0), min(0.4, (mg - 1.0) * 0.28)); }   // (NOTES 522) what is alight goes to white by its own colour: a flame ran to yellow and green, one channel after the other
