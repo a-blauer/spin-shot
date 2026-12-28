@@ -3,13 +3,21 @@
 // this is where health, armor and shield come from now, with one small odd rule on the better ones.
 //   A gnome wears rings by the finger: 2 fingers at class level 1, one more every second level, 8 at the most. A big ring
 //   takes two or three fingers. Earrings: one to an ear, the second at class level 8 (NOTES 416: the nose ring is gone).
-//   A piece is { u: its own number, b: which one (JEWEL), p: the power of the level it came from (1 to 19), q: polish 0 to 2 }.
-//   The deeper it was found the stronger it is: a Rosehip Band gives 15 health from the first level and 30 from the last.
+//   A piece is { u: its own number, b: which one (JEWEL), x: the XP it has }.
+//   (NOTES 548, the user: "have each piece only drop as a low level version. Getting kills with it automatically levels it up ... up to its max strength. It should take
+//   a long time") There is one of each and no more. It turns up at level 1; every kill you make while you wear it gives it the XP that kill gives a gun; XP balls work on it as well.
+//   JW_MAX levels, each 32% longer than the last: 152,000 XP in all, ten guns' worth. One worn from level 1 of the campaign is about level 16 at the
+//   end of it (57,000 XP); a new one worn in the last levels (5,000 XP each) is level 10 after two of them, 15 after eight and 20 after thirty. A Rosehip Band gives 15 health at level 1 and 38 at level 20.
+//   What a piece does by itself (its rule) gets better at levels 8 and 15.
 import PICS from './jewel_pics.json';
-export const RING_MAX = 8, NECK_MAX = 2, P_TOP = 19;
+export const RING_MAX = 8, NECK_MAX = 2, P_TOP = 19, JW_MAX = 20, JW_RANK = [1, 8, 15], JW_TOP = 1.25;   // JW_TOP: a level 20 piece gives so many times the second number of its line (what the best that ever dropped gave)
+export const jwNeed = (L) => Math.round(250 * Math.pow(1.32, L - 1) / 10) * 10;   // from level L to L + 1
+export const JW_XP = [0, 0]; for (let L = 1; L < JW_MAX; L++) JW_XP.push(JW_XP[L] + jwNeed(L));   // JW_XP[L]: all it takes to reach level L
+export const jwLevelOf = (x) => { let l = 1; while (l < JW_MAX && x >= JW_XP[l + 1]) l++; return l; }, jewelLevel = (it) => jwLevelOf(it.x || 0);
+export const jewelInfo = (it) => { const x = it.x || 0, L = jwLevelOf(x); return { level: L, into: L >= JW_MAX ? 0 : x - JW_XP[L], span: L >= JW_MAX ? 0 : JW_XP[L + 1] - JW_XP[L] }; };
 export const fingers = (clsLv) => Math.min(RING_MAX, 2 + Math.floor((Math.max(1, clsLv) - 1) / 2)), necks = (clsLv) => (clsLv >= 8 ? 2 : 1);
 export const FINGER_AT = [1, 1, 3, 5, 7, 9, 11, 13], NECK_AT = [1, 8];
-export const TIERS = [{ name: 'Plain', hex: '#d8c8a4' }, { name: 'Fine', hex: '#a8d060' }, { name: 'Charmed', hex: '#62c4ff' }, { name: 'Grand', hex: '#f2bb3c' }, { name: 'Royal', hex: '#ff7a4a' }], POLISH = ['', 'Polished', 'Flawless'], POLISH_K = [1, 1.12, 1.25];
+export const TIERS = [{ name: 'Plain', hex: '#d8c8a4' }, { name: 'Fine', hex: '#a8d060' }, { name: 'Charmed', hex: '#62c4ff' }, { name: 'Grand', hex: '#f2bb3c' }, { name: 'Royal', hex: '#ff7a4a' }];
 const J = (id, t, name, s, look, o = {}) => Object.assign({ id, k: id[0] === 'n' ? 'neck' : 'ring', f: id[1] === '2' ? 2 : id[1] === '3' ? 3 : 1, t, name, s, look }, o);
 const HP = (a, b) => ['MaxHealth', a, b], AR = (a, b) => ['Armor', a, b], SH = (a, b) => ['ShieldRegen', a, b];
 // look: metal, band (plain, studs, twist, twig, shell, cog, wide), top (what sits on it), gem colour
@@ -84,21 +92,25 @@ export const JEWELS = [
   J('n_king', 4, 'Hoop of the Old Hold', [HP(36, 72), AR(11, 21), SH(11, 22)], L('gold', 'heavy', 'collar', '#c8281c', '#6a1420'), { min: 8 }),
 ];
 export const JEWEL = Object.fromEntries(JEWELS.map((j) => [j.id, j]));
-export const depthK = (p) => Math.max(0, Math.min(1, ((p || 1) - 1) / (P_TOP - 1))), rankOf = (p) => (p < 7 ? 1 : p < 13 ? 2 : 3);
+export const levelK_ = (lv) => Math.max(0, Math.min(1, (lv - 1) / (JW_MAX - 1))), jwRankAt = (lv) => (lv < JW_RANK[1] ? 1 : lv < JW_RANK[2] ? 2 : 3), jewelRank = (it) => jwRankAt(jewelLevel(it));   // rank: how good its rule is, 1 to 3
 const FLAT = new Set(['MaxHealth', 'Armor', 'ShieldRegen', 'Thorns', 'Overheal']), ONE = new Set(['DashCharges', 'ExtraJumps', 'Glide', 'Bulwark']);
 // what a piece adds: [[stat, value]]
-export const jewelStats = (it) => { const B = JEWEL[it.b]; if (!B) return []; const k = depthK(it.p), m = POLISH_K[it.q || 0]; return B.s.filter(([, a, b]) => a || b).map(([st, a, b]) => { const v = (a + (b - a) * k) * (ONE.has(st) || st === 'HitCap' ? 1 : m); return [st, FLAT.has(st) ? Math.round(v) : v]; }); };
+export const jewelStats = (it, lv = jewelLevel(it)) => { const B = JEWEL[it.b]; if (!B) return []; const k = levelK_(lv); return B.s.filter(([, a, b]) => a || b).map(([st, a, b]) => { const v = ONE.has(st) || st === 'HitCap' ? a : a + (b * JW_TOP - a) * k; return [st, FLAT.has(st) ? Math.round(v) : v]; }); };
 const pc = (v) => `${Math.round(v * 100)}%`, NAMES = { MaxHealth: (v) => `+${v} max health`, Armor: (v) => `+${v} armor`, ShieldRegen: (v) => `+${v} shield`, MoveSpeed: (v) => `+${(v * 100).toFixed(1).replace('.0', '')}% movement speed`, ReloadSpeed: (v) => `+${pc(v)} reload speed`, SpellPower: (v) => `+${pc(v)} spell damage`, SpellCooldown: (v) => `${pc(v)} shorter spell cooldowns`, ReserveAmmo: (v) => `+${pc(v)} ammo reserves`, DashCharges: () => '+1 dash', ExtraJumps: () => '+1 mid-air jump', BlockChance: (v) => `${(v * 100).toFixed(1).replace('.0', '')}% chance to take no damage from a hit`, PickupRange: (v) => `+${pc(v)} pickup range`,
   DashGuard: (v) => `You take ${pc(v)} less damage for 1.5 s after a dash`, ProxDamage: (v) => `Up to +${pc(v)} damage to close enemies`, RangeDamage: (v) => `Up to +${pc(v)} damage to far enemies`, AltDamage: (v) => `Up to +${pc(v)} damage to enemies below you`, SpeedBonus: (v) => `Up to +${pc(v)} damage while moving fast`, HurtDamage: (v) => `Up to +${pc(v)} damage at low health`, StillBuild: (v) => `Up to +${pc(v)} damage while standing still`, EliteDamage: (v) => `+${pc(v)} damage to elites`, BossDamage: (v) => `+${pc(v)} damage to bosses`, HeadshotDamage: (v) => `+${pc(v)} headshot damage`, SwapSpeed: (v) => `You swap guns ${pc(v)} faster`, QuickDraw: (v) => `+${pc(v)} damage right after swapping guns`, SpellSling: (v) => `+${pc(v)} gun damage for 3 s after you cast a spell`, HolsterMod: (v) => `The gun you aren’t holding reloads itself${v > 1 ? ', quickly' : ''}`, Adrenaline: (v) => `+${pc(v)} fire rate for 3 s after you are hit`, HealthRegen: (v) => `+${v.toFixed(1)} health per second`, CritChance: (v) => `+${pc(v)} crit chance`, HealBoost: (v) => `+${pc(v)} healing`, AmmoDrops: (v) => `+${pc(v)} ammo drops`, FullHealthDamage: (v) => `+${pc(v)} damage to enemies at full health` };
 // the same in words, the rule last
-export const jewelLines = (it) => { const B = JEWEL[it.b]; if (!B) return []; const quiet = (B.quiet || '').split(' '), out = jewelStats(it).filter(([s]) => NAMES[s] && !quiet.includes(s)).map(([s, v]) => NAMES[s](v)); if (B.say) out.push(B.say[Math.min(B.say.length - 1, B.perk ? rankOf(it.p) - 1 : 0)]); return out; };
-// (NOTES 469) its power, one number to tell two pieces apart by: what kind it is (a rule is worth about what a plain ring gives), grown by how deep
-// it was found and by its polish the way what it gives is. A plain ring from the first level is 10; two and three fingers' worth count as such
+export const jewelLines = (it, lv = jewelLevel(it)) => { const B = JEWEL[it.b]; if (!B) return []; const quiet = (B.quiet || '').split(' '), out = jewelStats(it, lv).filter(([s]) => NAMES[s] && !quiet.includes(s)).map(([s, v]) => NAMES[s](v)); if (B.say) out.push(B.say[Math.min(B.say.length - 1, B.perk ? jwRankAt(lv) - 1 : 0)]); return out; };
+// the next level at which its rule gets better, and to what: [level, words], or null
+export const jewelNext = (it) => { const B = JEWEL[it.b], r = jewelRank(it); return B && B.perk && B.say && B.say.length > r ? [JW_RANK[r], B.say[r]] : null; };
+// (NOTES 469) its power, one number to tell two pieces apart by: what kind it is (a rule is worth about what a plain ring gives), grown with its
+// level the way what it gives is. A plain ring is 10 at level 1 and 25 at level 20; two and three fingers' worth count as such
 const POWER_AT = { ring: [10, 15, 20, 40, 70], neck: [14, 18, 25, 42, 60] };
-export const jewelPower = (it) => { const B = JEWEL[it.b]; return B ? Math.round(POWER_AT[B.k][B.t] * (1 + depthK(it.p)) * POLISH_K[it.q || 0]) : 0; };
-export const jewelName = (it) => { const B = JEWEL[it.b]; return B ? `${it.q ? POLISH[it.q] + ' ' : ''}${B.name}` : '?'; };
-export const jewelWorth = (it) => { const B = JEWEL[it.b]; return Math.round([320, 640, 1300, 2700, 5200][B.t] * (B.k === 'neck' ? 1.25 : 1) * (1 + 0.11 * ((it.p || 1) - 1)) * [1, 1.25, 1.6][it.q || 0] / 10) * 10; };
-export const jewelSale = (it) => Math.round(jewelWorth(it) * 0.16 / 5) * 5;
+export const jewelPower = (it, lv = jewelLevel(it)) => { const B = JEWEL[it.b]; return B ? Math.round(POWER_AT[B.k][B.t] * (1 + 1.5 * levelK_(lv))) : 0; };
+export const jewelName = (it) => { const B = JEWEL[it.b]; return B ? B.name : '?'; };
+export const jewelWorth = (it) => { const B = JEWEL[it.b]; return Math.round([480, 960, 1950, 4000, 7800][B.t] * (B.k === 'neck' ? 1.25 : 1) / 10) * 10; };   // what the Jeweler asks for one
+// (NOTES 548) what an old piece was, found at power p with polish q: the XP it starts with now, so that it is no weaker than it was; and what was paid for one you had twice
+export const jwFrom = (p, q = 0) => { const r = (1 + Math.max(0, Math.min(1, ((p || 1) - 1) / (P_TOP - 1)))) * [1, 1.12, 1.25][q | 0], L = Math.ceil(1 + (JW_MAX - 1) * (r - 1) / 1.5 - 0.02), rk = (p || 1) < 7 ? 1 : (p || 1) < 13 ? 2 : 3; return JW_XP[Math.max(1, Math.min(JW_MAX, L), JW_RANK[rk - 1])]; };
+export const oldSale = (it) => { const B = JEWEL[it.b]; return Math.round([320, 640, 1300, 2700, 5200][B.t] * (B.k === 'neck' ? 1.25 : 1) * (1 + 0.11 * ((it.p || 1) - 1)) * [1, 1.25, 1.6][it.q || 0] * 0.32 / 5) * 5; };
 // ---- where they come from
 // (NOTES 422, the user: 5 rings from one map was far too many) about two levels in every three give one, and no level more than JEWEL_CAP.
 // A level is 800 to 1,000 enemies, one in fifteen an elite, five champions; a longer level counts each kill less. After one has
@@ -109,11 +121,13 @@ export const jewelChance = (E) => (E.isBoss ? 0.325 : E.champion ? 0.039 : E.eli
 const W_T = { low: [54, 27, 16, 3, 0], elite: [34, 32, 27, 6, 1], boss: [6, 22, 44, 20, 8], shop: [24, 30, 33, 11, 2] };
 // two pieces that turn up more often on this level (its number, 1 up): shown on the Play page
 export const levelJewels = (n) => { const L = JEWELS.filter((j) => j.t === 1 || j.t === 2), a = L[((n - 1) * 2) % L.length], b = L[((n - 1) * 2 + 1) % L.length], ok = (j) => ((j.min || 1) <= n ? j : JEWEL.r_hearth); return [...new Set([ok(a), ok(b)])]; };
-export function rollJewel(power, from = 'low', r = Math.random, fav = null) {
-  const p = Math.max(1, Math.min(P_TOP, Math.round(power + (r() < 0.25 ? 1 : 0)))), W = W_T[from] || W_T.low, neck = r() < 0.24;
-  const pool = JEWELS.filter((j) => (j.k === 'neck') === neck && (j.min || 1) <= p); let tot = 0; const n = {}; for (const j of pool) n[j.t] = (n[j.t] || 0) + 1; const w = (j) => W[j.t] / n[j.t] * (fav && fav.includes(j.id) ? 5 : 1); for (const j of pool) tot += w(j);
+// one you do not have (have: the ids you do), or null when there is nothing left that this level can give
+export const jewelsOpen = (power, have = []) => { const got = new Set(have); return JEWELS.filter((j) => (j.min || 1) <= power && !got.has(j.id)); };   // those that can turn up at a power, without what you have
+export function rollJewel(power, from = 'low', have = [], fav = null, r = Math.random) {
+  const p = Math.max(1, Math.min(P_TOP, Math.round(power + (r() < 0.25 ? 1 : 0)))), W = W_T[from] || W_T.low, neck = r() < 0.24, open = jewelsOpen(p, have); let pool = open.filter((j) => (j.k === 'neck') === neck); if (!pool.length) pool = open; if (!pool.length) return null;
+  let tot = 0; const n = {}; for (const j of pool) n[j.t] = (n[j.t] || 0) + 1; const w = (j) => W[j.t] / n[j.t] * (fav && fav.includes(j.id) ? 5 : 1) + 1e-4; for (const j of pool) tot += w(j);
   let q = r() * tot, B = pool[0]; for (const j of pool) { q -= w(j); if (q <= 0) { B = j; break; } }
-  const s = r(); return { b: B.id, p, q: s < 0.03 ? 2 : s < 0.17 ? 1 : 0 };
+  return { b: B.id };
 }
 // its picture, a cell of the sheet ui/jewels.webp (tools/menu_art/jewel_sheets.py); jewelTop: the ring as it lies on a hand
 export const jewelPic = (id, cls = '') => { const k = PICS.pic[id] | 0; return `<i class="jwpic ${cls}" style="background-position:${100 * (k % PICS.cols) / (PICS.cols - 1)}% ${100 * Math.floor(k / PICS.cols) / (PICS.rows - 1)}%"></i>`; };
@@ -128,5 +142,5 @@ export const OLD_PIECE = { r_pebble: 'r_heart', r_tin: 'r_swift', r_thimble: 'r_
 export const OLD_BODY = { close: 'r_badger', far: 'r_hawk', air: 'r_lark', slide: 'r_weasel', low: 'r_bear', still: 'r_heron', giant: 'r_stag', head: 'r_owl', vit: 'r_heart', shield: 'r_ward', armor: 'r_iron', move: 'r_swift', evade: 'r_clover', reserve: 'r_casing', ammodrop: 'n_lode', nadedrop: '', qdraw: 'r_fox', sling: 'r_robin', bloodround: '', holster: 'r_mole', adren: 'r_ember', spellcd: 'r_clock', spellpow: 'r_match' };
 export const OLD_MAT = 60, STOCK = 6;   // spores for each old material; pieces on the counter
 export const rerollCost = (power, n) => Math.round(120 * (1 + 0.12 * (Math.max(1, power) - 1)) * (1 + 0.6 * n) / 10) * 10;
-// n pieces for the counter, no two alike
-export const jewelStock = (power, n = STOCK, r = Math.random) => { const out = []; for (let i = 0; i < 200 && out.length < n; i++) { const it = rollJewel(power, 'shop', r); if (!out.some((q) => q.b === it.b)) out.push(it); } return out.sort((a, b) => JEWEL[a.b].t - JEWEL[b.b].t); };
+// n pieces for the counter, none that you have and no two alike
+export const jewelStock = (power, have = [], n = STOCK, r = Math.random) => { const out = []; for (let i = 0; i < n; i++) { const it = rollJewel(power, 'shop', [...have, ...out.map((q) => q.b)], null, r); if (!it) break; out.push(it); } return out.sort((a, b) => JEWEL[a.b].t - JEWEL[b.b].t); };

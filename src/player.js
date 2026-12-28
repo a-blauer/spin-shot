@@ -16,7 +16,7 @@ import { cosDropPool, cosChance } from './cos_drops.js';
 import { cosItem, SLOT_NAMES } from './cosmetics.js';
 import { upOf, upVal } from './ability_ups.js';
 import { VARIANTS } from './variants.js';
-import { grantLoot, gunRar, aGun } from './loot.js';
+import { grantLoot, gunRar, aGun, jewelUp } from './loot.js';
 import { IMBUE } from './spells.js';
 import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, payOf, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
@@ -1232,6 +1232,11 @@ export class Player {
     this.play('S_Dash', 0.8, 0.7); this.fovKick += v === 'blink' ? 9 : 4; if (G.vm.cast) G.vm.cast(v === 'implode' ? 'implode' : v === 'blink' ? 'blinkcast' : 'warp', M.hex);
     this.meleeCast = { t: 0.25, n };
   }
+  // (NOTES 548) a kill's XP for the jewelry you have on. What goes up a level works at once; a card says so, one for several together
+  jewelXp(n) {
+    const up = Meta.addJewelXp(n); if (!up.length) return; const R = (this.jwUp = this.jwUp || new Map()); for (const [it, a, b] of up) R.set(it.b, [R.has(it.b) ? R.get(it.b)[0] : a, b]);
+    const m0 = this.maxHealth; this.recompute(); if (this.maxHealth > m0 && !this.dead) this.health += this.maxHealth - m0; jewelUp(this, up);
+  }
   // what the rings and amulet do on a kill (NOTES 158)
   jewelKill(E) {
     const G = this.game, sp = this.spells, bySpell = !!(sp && sp.hurting);
@@ -2409,6 +2414,7 @@ export class Player {
     this.jewelKill(E);
     this.kills++; if (headshot) this.headshots++;
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15) * this.killCredit() * payOf(E));   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
+    if (!G.range && !E.noPay && G.descent) { const D = G.descent; this.jewelXp(gunXpFor(E, D.level ? (D.hard ? D.depth : D.level.power) : 1)); }   // (NOTES 548)
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
       const D = G.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1;
       if (!E.noPay && Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened
@@ -3098,7 +3104,7 @@ export class Player {
   // n ordinary creatures' worth of spores, gun XP and chances of a drop, a tin of rounds every fourth time, a grenade every tenth. at: where it falls
   behPay(n, at, i) {
     const G = this.game, D = G.descent, E = { ai: 'Walker', pos: at, money: 0, has: () => false }, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1, spot = () => at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 260, 0, (Math.random() - 0.5) * 260));
-    for (let k = 0; k < n; k++) this.sporeDrop(E);
+    for (let k = 0; k < n; k++) this.sporeDrop(E); this.jewelXp(n * gunXpFor(E, pw));
     if (this.W && this.slot.def >= 0 && !this.wield && Meta.addGunKill(this.W.name, n * gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }
     if (i % 4 === 0 && i < 40) G.pickups.spawn('Ammo', spot()); if (i % 10 === 5) G.pickups.spawn('Grenade', spot(), this.classGrenade(GRENADE_ROLL()));
   }
@@ -3123,7 +3129,7 @@ export class Player {
       const left = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), L = left.length ? left : KEY_MODS, pick = L[Math.floor(Math.random() * L.length)];
       drop({ kind: 'mod', id: pick.id, name: pick.name });
     }
-    { const t = D && D.level ? xpBallFrom(E, pw, dk) : 0; if (t) { drop({ kind: 'xp', id: t, name: XPB[t].name }); this.game.tip('firstXpb', 'An XP ball! Walk over it to pick it up. Use it on a gun in the Mods tab or on a class in the Training tab.'); } }   // (NOTES 388)
+    { const t = D && D.level ? xpBallFrom(E, pw, dk) : 0; if (t) { drop({ kind: 'xp', id: t, name: XPB[t].name }); this.game.tip('firstXpb', 'An XP ball! Walk over it to pick it up. Use it on a gun, a class or a piece of jewelry.'); } }   // (NOTES 388)
     // the tutorial (NOTES 164): the first time through level 1, a mod drops about halfway through the horde (Fire Rate since
     // NOTES 274, when Weapon Damage went)
     // (NOTES 213) A teammate's game only counts the kills that are theirs and is never told the horde's size, so both of
@@ -3136,10 +3142,10 @@ export class Player {
       if ((client ? mine : g.killed) >= this.guarAt) { this.guarDone = true; const q = this.guarPick(); drop(q); modDrop = modDrop || q.kind === 'mod'; } } }
     if (modDrop) this.game.tip('firstMod', 'A mod dropped! Walk over it to pick it up. You can equip it on a gun in the Mods tab.');
     // (NOTES 410) a ring or a necklace, as strong as the level is deep; the first one ever is a sure thing on an early level
-    { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
+    { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !Meta.jewelOf('r_heart') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
       this.jwRest = (this.jwRest || 0) - 1; const more = (this.jwN || 0) < (D && D.endless ? 1e9 : JEWEL_CAP) && (E.isBoss || this.jwRest <= 0);   // (NOTES 422, 436)
-      if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart', p: Math.max(1, pw), q: 0 }; drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it to equip it. Rings and earrings give health, armor, shield and other bonuses.'); }
-      else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', Math.random, lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); drop({ kind: 'jewel', it, name: jewelName(it) }); } }
+      if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart' }; (this.jwPend = this.jwPend || new Set()).add(it.b); drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it to equip it. Rings and earrings give health, armor, shield and other bonuses, and level up from your kills while you wear them.'); }
+      else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const pend = (this.jwPend = this.jwPend || new Set()), it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', [...Meta.jewelsHave(), ...pend], lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); if (it) { pend.add(it.b); drop({ kind: 'jewel', it, name: jewelName(it) }); } else { const t = fullBall(pw); drop({ kind: 'xp', id: t, name: XPB[t].name }); } } }   /* (NOTES 548) you have every piece: an XP ball */
     // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level
     if (D && D.level && (this.gunN || 0) < GUN_CAP && roll(gunChance(E))) {
       const pend = (this.gunPend = this.gunPend || new Set()), L = gunsLeft(pend);

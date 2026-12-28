@@ -9,7 +9,7 @@
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
 import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT, gunMl } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
-import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelPower, jewelSale, rankOf as jewelTierOf, jewelStock, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
+import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelPower, jewelLevel, jewelInfo, jewelRank, jwLevelOf, jwFrom, oldSale, JW_XP, JW_MAX, jewelStock, jewelsOpen, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
 import { fingerPlan, earPlan, spotFits } from './jewels3d.js';
 import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
@@ -83,7 +83,7 @@ export const RANKS = [
 // has something: a gnome held hostage in a cage, or one of the machines it is sitting on. Beat it and it comes home.
 export const GNOMES = [
   { id: 'trainer', name: 'Old Hobnail', title: 'the Trainer', opens: 'The Training Yard', text: 'Spend class points on new ways to use each class’s abilities.' },
-  { id: 'forge', name: 'Pennywhistle', title: 'the Jeweler', opens: 'The Jeweler', text: 'Makes rings and amulets from the materials each level drops. Wear two rings and one amulet.' },
+  { id: 'forge', name: 'Pennywhistle', title: 'the Jeweler', opens: 'The Jeweler', text: 'Sells rings and earrings. Wear them to level them up.' },
   { id: 'lectern', name: 'Mother Inkcap', title: 'the Wizard', opens: 'The Lectern', text: 'Makes a run harder in a way you choose, for bigger rewards.' },
 ];
 export const MACHINE_NEEDS = { fusion: 'compressor', crucible: 'fusion' };
@@ -452,6 +452,16 @@ export const Meta = {
       back = Math.round(back); if (back > 0) S.spores = (S.spores || 0) + back;
       if (had && (n || back)) S.notes = (S.notes || []).concat(`Character mods and jewelry crafting are gone. Rings and earrings now drop from enemies, and the Jeweler sells them. For what you had, you got ${n ? `${n} piece${n > 1 ? 's' : ''} of jewelry` : ''}${n && back ? ' and ' : ''}${back ? `${back.toLocaleString()} spores` : ''}.`);
       S.jwV = 1; dirty = true;
+    }
+    // (NOTES 548) jewelry has levels now, and there is one of each. A piece keeps the strength it had; of several alike the strongest stays, and the others are paid for
+    if ((S.jwV | 0) < 2) {
+      const J = this.jw(), best = new Map(), to = new Map(); let back = 0, gone = 0; for (const it of J.L) { if (!JEWEL[it.b]) continue; const x = it.x === undefined ? jwFrom(it.p, it.q) : it.x, was = best.get(it.b); if (!was || x > was.x) best.set(it.b, { it, x }); }
+      for (const it of J.L) { const k = best.get(it.b); if (!k) continue; to.set(it.u, k.it.u); if (k.it !== it) { back += oldSale(it); gone++; } }
+      J.L = [...best.values()].map(({ it, x }) => (it.n ? { u: it.u, b: it.b, x, n: 1 } : { u: it.u, b: it.b, x })); const one = (L) => (Array.isArray(L) ? [...new Set(L.map((u) => to.get(u)).filter((u) => u !== undefined))] : L);
+      for (const c in J.on) J.on[c] = one(J.on[c]) || []; if (J.last) J.last = one(J.last); for (const c in (J.at || {})) { const A = {}; for (const [u, at] of Object.entries(J.at[c] || {})) if (to.get(+u) === +u) A[u] = at; J.at[c] = A; } for (const c in (S.presets || {})) for (const P of S.presets[c] || []) if (P && P.jw) P.jw = one(P.jw);
+      delete J.shop; if (back > 0) S.spores = (S.spores || 0) + back;
+      if (J.L.length) S.notes = (S.notes || []).concat(`Jewelry now has levels. Pieces drop at level 1 and level up from the kills you make while wearing them, and XP balls work on them too. Your pieces kept the strength they had.${gone ? ` You can only own one of each now, so you got ${back.toLocaleString()} spores for ${gone} duplicate${gone > 1 ? 's' : ''}.` : ''}`);
+      S.jwV = 2; dirty = true;
     }
     // the village came: a purse to start with, the starter gun you had chosen, and whatever you were already wearing
     if (typeof S.gold !== 'number') { S.gold = GOLD_START; dirty = true; }
@@ -934,6 +944,10 @@ export const Meta = {
   jw() { const J = S.jw && typeof S.jw === 'object' ? S.jw : (S.jw = { n: 1, L: [], on: {} }); if (!Array.isArray(J.L)) J.L = []; if (!J.on) J.on = {}; return J; },
   jewels() { return this.jw().L.filter((it) => JEWEL[it.b]); },
   jewel(u) { return this.jw().L.find((it) => it.u === u && JEWEL[it.b]) || null; },
+  jewelOf(b) { return this.jw().L.find((it) => it.b === b) || null; }, jewelsHave() { return this.jw().L.map((it) => it.b); }, jewelKind(u) { const it = this.jewel(u); return it && JEWEL[it.b].k === 'neck' ? 'earring' : 'ring'; },
+  jewelsLeft() { return jewelsOpen(this.jewelPower(), this.jewelsHave()).length; },   // how many you do not have that the Jeweler could sell you now   // (NOTES 548) one of each
+  // XP for everything this class has on (a kill), or for one piece (an XP ball). Gives back what went up a level: [[piece, from, to], ...]
+  addJewelXp(n, only = null) { if (practice || !(n > 0)) return []; const up = []; for (const it of only ? [only] : this.worn()) { const a = jewelLevel(it); if (a >= JW_MAX) continue; it.x = Math.min(JW_XP[JW_MAX], (it.x || 0) + n); const b = jewelLevel(it); if (b > a) up.push([it, a, b]); } dirty = true; return up; },
   fingerRoom(cls = this.cls()) { return fingers(this.clsLevel(cls)); }, neckRoom(cls = this.cls()) { return necks(this.clsLevel(cls)); },
   // what a class has on, as pieces, only as many as fit: rings by the finger, one of each charmed (or better) piece
   worn(cls = this.cls()) { const J = this.jw(), F = this.fingerRoom(cls), N = this.neckRoom(cls), out = []; let f = 0, n = 0; for (const u of J.on[cls] || J.last || []) { const it = this.jewel(u); if (!it || out.includes(it)) continue; const B = JEWEL[it.b]; if (B.t >= 2 && out.some((q) => q.b === it.b)) continue;
@@ -952,17 +966,17 @@ export const Meta = {
   takeOff(u, cls = this.cls()) { this.setWorn(this.worn(cls).filter((it) => it.u !== u), cls); },
   setWorn(W, cls = this.cls()) { const J = this.jw(); J.on[cls] = W.map((it) => it.u); J.last = J.on[cls].slice(); for (const it of W) delete it.n; dirty = true; this.save(); },
   // a new piece; it goes straight on if there is a free finger (or room round the neck). Returns { it, on }
-  addJewel(o) { if (practice || !JEWEL[o.b]) return null; const J = this.jw(), it = { u: J.n++, b: o.b, p: Math.max(1, o.p | 0), q: o.q | 0, n: 1 }; J.L.push(it); this.bump('jewelsFound'); if (JEWEL[it.b].f > 1) this.bump('jewelBig'); this.best('jewelTier', JEWEL[it.b].t); const on = this.wearState(it.u) === 'ok'; if (on) this.wear(it.u); dirty = true; this.save(); return { it, on }; },
-  sellJewel(u) { const it = this.jewel(u); if (!it) return 0; const n = jewelSale(it), J = this.jw(); J.L = J.L.filter((q) => q !== it); for (const c in J.on) J.on[c] = J.on[c].filter((q) => q !== u); if (J.last) J.last = J.last.filter((q) => q !== u); this.addSpores(n); this.save(); return n; },
+  addJewel(o) { if (practice || !JEWEL[o.b] || this.jewelOf(o.b)) return null; const J = this.jw(), it = { u: J.n++, b: o.b, x: 0, n: 1 }; J.L.push(it); this.bump('jewelsFound'); if (JEWEL[it.b].f > 1) this.bump('jewelBig'); this.best('jewelTier', JEWEL[it.b].t); const on = this.wearState(it.u) === 'ok'; if (on) this.wear(it.u); dirty = true; this.save(); return { it, on }; },
   wornBy(u) { const J = this.jw(); return Object.keys(J.on).filter((c) => (J.on[c] || []).includes(u)); },
   jewelNew() { return this.jewels().filter((it) => it.n).length; }, jewelsSeen() { let k = 0; for (const it of this.jw().L) if (it.n) { delete it.n; k = 1; } if (k) { dirty = true; this.save(); } },
   jewelPower() { return Math.max(1, (this.powerAt && this.powerAt(Math.max(1, this.levelsCleared()))) || 1); },
   // Pennywhistle's counter: a new lot after every level you clear, or for a price
-  counter() { const J = this.jw(), at = S.stats.lvClears || 0; if (!J.shop || J.shop.at !== at || !Array.isArray(J.shop.L)) { J.shop = { at, r: 0, L: jewelStock(this.jewelPower()) }; dirty = true; this.save(); } return J.shop; },
+  counter() { const J = this.jw(), at = S.stats.lvClears || 0; if (!J.shop || J.shop.at !== at || !Array.isArray(J.shop.L)) { J.shop = { at, r: 0, L: jewelStock(this.jewelPower(), this.jewelsHave()) }; dirty = true; this.save(); }
+    for (const o of J.shop.L) if (!o.s && this.jewelOf(o.b)) o.s = 1;   /* you have found it since */ return J.shop; },
   rerollPrice() { return rerollCost(this.jewelPower(), this.counter().r); },
-  reroll() { const C = this.counter(); if (!this.spend(this.rerollPrice())) return false; C.r++; C.L = jewelStock(this.jewelPower()); dirty = true; this.save(); return true; },
-  buyJewel(i) { const C = this.counter(), o = C.L[i]; if (!o || o.s || !this.gnomeHome('forge') || !this.spend(jewelWorth(o))) return null; o.s = 1; this.bump('jewelsBought'); return this.addJewel(o); },
-  jewelRanks() { const out = new Map(); for (const it of this.worn()) { const k = JEWEL[it.b].perk; if (k) out.set(k, Math.max(out.get(k) || 0, jewelTierOf(it.p))); } return out; },
+  reroll() { const C = this.counter(); if (!this.spend(this.rerollPrice())) return false; C.r++; C.L = jewelStock(this.jewelPower(), this.jewelsHave()); dirty = true; this.save(); return true; },
+  buyJewel(i) { const C = this.counter(), o = C.L[i]; if (!o || o.s || this.jewelOf(o.b) || !this.gnomeHome('forge') || !this.spend(jewelWorth(o))) return null; o.s = 1; this.bump('jewelsBought'); return this.addJewel(o); },
+  jewelRanks() { const out = new Map(); for (const it of this.worn()) { const k = JEWEL[it.b].perk; if (k) out.set(k, Math.max(out.get(k) || 0, jewelRank(it))); } return out; },
   jewelPerks() { return new Set(this.jewelRanks().keys()); },
   jewelMods() { return this.worn().flatMap((it) => jewelStats(it)); },
   jewelLook(cls = this.cls()) { const at = this.jewelSpots(cls); return this.worn(cls).map((it) => it.b + (at[it.u] !== undefined ? '@' + at[it.u] : '')); },   // what others see on you
@@ -981,7 +995,7 @@ export const Meta = {
     if (!was && B.t >= 2) { const t = W.find((q) => q.b === it.b); if (t) drop(t); }
     const hit = (a, n) => [...pos.keys()].filter((q) => span(q).some((k) => k >= a && k < a + n)), mine = hit(at, f); pos.set(it, at); if (!was) W.push(it);
     let n = 0; for (const q of mine) { pos.delete(q); const a = was && from !== undefined ? [from + n, ...Array.from({ length: ring ? 8 : 2 }, (_, k) => k)].find((k) => fits(k, size(q)) && !hit(k, size(q)).length) : undefined; if (a === undefined) drop(q); else { pos.set(q, a); n += size(q); } }
-    const used = () => kind().reduce((a, q) => a + size(q), 0); while (used() > cap) { const lo = kind().filter((q) => q !== it).sort((a, b) => jewelWorth(a) - jewelWorth(b))[0]; if (!lo) return null; drop(lo); }
+    const used = () => kind().reduce((a, q) => a + size(q), 0); while (used() > cap) { const lo = kind().filter((q) => q !== it).sort((a, b) => jewelPower(a) - jewelPower(b))[0]; if (!lo) return null; drop(lo); }
     const J = this.jw(), keep = {}; J.at = J.at || {}; for (const [k, v] of Object.entries(J.at[cls] || {})) { const q = this.jewel(+k); if (q && JEWEL[q.b].k !== B.k) keep[k] = v; } for (const [q, a] of pos) if (W.includes(q)) keep[q.u] = a; J.at[cls] = keep;
     this.setWorn(W, cls); return off; },
   bindings() { return S.bindings || 0; }, addBindings(n) { S.bindings = (S.bindings || 0) + n; this.bump('bindsFound', n); },
@@ -989,9 +1003,11 @@ export const Meta = {
   xpBalls(t) { return (S.xpb && S.xpb[t]) || 0; },
   addXpBall(t, n = 1) { if (practice) return; S.xpb = S.xpb || {}; S.xpb[t] = (S.xpb[t] || 0) + n; this.bump('xpBalls', n); this.save(); },
   // (NOTES 428) what a ball gives, in what is counted here: gun XP as it is, class XP in rounds' worths. The hair more is for the rounding
-  ballXp(to, B) { return (to.gun ? B.xp : B.xp / CLS_XP) + 1e-6; },
-  levelAfter(to, B) { const n = this.ballXp(to, B); return to.gun ? gunLevelOf(xpOfGun(to.gun) + n) : classLevelOf(this.clsRounds(to.cls) + n).level; },
+  ballXp(to, B) { return (to.gun || to.jewel ? B.xp : B.xp / CLS_XP) + 1e-6; },
+  levelAfter(to, B) { const n = this.ballXp(to, B); if (to.jewel) { const it = this.jewel(to.jewel); return it ? jwLevelOf((it.x || 0) + n) : 1; } return to.gun ? gunLevelOf(xpOfGun(to.gun) + n) : classLevelOf(this.clsRounds(to.cls) + n).level; },
+  jewelInfo(u) { const it = this.jewel(u); return it ? jewelInfo(it) : { level: 1, into: 0, span: 0 }; },
   useXpBall(t, to) { const B = XPB[t]; if (practice || !B || this.xpBalls(t) < 1) return false;
+    if (to.jewel) { const it = this.jewel(to.jewel); if (!it || jewelLevel(it) >= JW_MAX) return false; S.xpb[t]--; this.addJewelXp(this.ballXp(to, B), it); dirty = true; this.save(); return true; }
     if (to.gun ? !this.ownsGun(to.gun) || !this.gunLevelInfo(to.gun).span : !this.classOpen(to.cls) || !this.clsLevelInfo(to.cls).span) return false;
     S.xpb[t]--; const n = this.ballXp(to, B); if (to.gun) this.addGunKill(to.gun, n); else this.addClsXp(to.cls, n * 4); dirty = true; this.save(); return true; },
   shards() { return S.shards || 0; }, addShards(n) { if (practice && n > 0) return; S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },

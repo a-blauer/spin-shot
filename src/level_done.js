@@ -1,7 +1,7 @@
 // The level-clear screen (NOTES 125), in the village's earthy kit rather than drawn on the canvas: the level's picture,
 // what it opened in town, the spores it paid, the mods found (with their pictures), and the way home. It shows itself
 // while a level stands won and goes when you leave (main.js: Enter, or the button).
-import { jewelPic, jewelName, jewelPower, jewelLines, JEWEL, TIERS } from './jewels.js';
+import { jewelPic, jewelName, jewelLines, JEWEL, TIERS, JW_MAX } from './jewels.js';
 import { injectJewelCss, jewelBadge } from './jeweler_ui.js';
 import { cosItem } from './cosmetics.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
@@ -52,6 +52,7 @@ const CSS = `
 #lvdone .gc.gn { width: 236px; box-shadow: inset 0 0 0 3px #ffcf4a, 0 4px 14px rgba(255,190,60,.28); } #lvdone .gc.gn img { width: 212px; height: 116px; border-radius: 10px; background: radial-gradient(circle at 50% 45%, #f0dcae, #c9a668); padding: 6px; box-sizing: border-box; margin-bottom: 7px; } #lvdone .gc.gn b { color: #ffcf4a; font-size: 19px; }
 #lvdone .gc.jw { box-shadow: inset 0 0 0 2px var(--t), 0 4px 9px rgba(0,0,0,.35); }
 #lvdone .gc.jw b { color: var(--t); }
+#lvdone h3.lvu { margin-top: 14px; } #lvdone .ups { display: flex; flex-wrap: wrap; gap: 8px; } #lvdone .up { display: flex; align-items: center; gap: 8px; padding: 5px 13px 5px 6px; border-radius: 12px; background: rgba(16,24,10,.5); box-shadow: inset 0 0 0 2px var(--t); } #lvdone .up .jwpic { width: 46px; height: 46px; flex: none; } #lvdone .up b { display: block; font: 900 15px/1.1 "Fraunces", serif; color: var(--t); } #lvdone .up small { font: 800 14px/1.2 "Nunito", sans-serif; color: #f4e7c8; } #lvdone .up em { display: inline-block; width: 0; height: 0; border: 5px solid transparent; border-left: 7px solid #a4ec5a; margin: 0 -2px 0 3px; }
 #lvdone .bed { max-height: calc(60 * var(--vh)); overflow: auto; }
 #lvdone .foot { display: flex; justify-content: flex-end; }
 #lvdone .legw { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 0 0 2px #ffcd5a, 0 0 18px rgba(255,190,70,.35); }
@@ -99,14 +100,17 @@ function build(game) {
   const C = [], N = [], card = (cls, pic, name, sub, st = '') => C.push(`<div class="gc ${cls}"${st}>${pic}<b>${name}</b><small>${sub}</small></div>`), im = (src) => (src ? `<img src="${src}" alt="">` : '');
   for (const n of P.gunsRun || []) { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } const r = gunRar(n); card('gn', im(img), escH(n), r === 'Common' ? 'New gun' : `New ${r} gun`, r === 'Common' ? '' : ` style="--rc:${RARITY_HEX[r]}"`); }
   for (const k of P.cosRun || []) { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; const bg = window.__cosBg ? window.__cosBg(sl, id) : ''; card('cl', bg ? `<i class="cp" style="background:${bg}"></i>` : '', escH(I.name || id), SLOT_NAME[sl] || ''); }
-  if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`); }
+  if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(it)}<small>New ${JEWEL[it.b].k === 'neck' ? 'earring' : 'ring'}<br>${jewelLines(it).join('<br>')}</small></div>`); }
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
   for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }
   if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mods tab'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');
   if ((P.gunsRun || []).length) N.push('You can pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Your new clothes are in the Wardrobe.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle in the Mods tab.`);
+  /* (NOTES 548) the jewelry you wore that went up a level: a chip each, under what was found */
+  const LU = [...(P.jwUp || new Map())].map(([b, [a, z]]) => [Meta.jewelOf(b), a, z]).filter(([it]) => it).sort((x, y) => y[2] - x[2]); if (LU.length) injectJewelCss();
+  const lvls = LU.length ? `<h3 class="lvu">Jewelry leveled up<i>${LU.length}</i></h3><div class="ups">${LU.map(([it, a, z]) => `<div class="up" style="--t:${TIERS[JEWEL[it.b].t].hex}" title="${escH(jewelLines(it).join(', '))}">${jewelPic(it.b)}<span><b>${escH(jewelName(it))}</b><small>Level ${a} <em></em> ${z}${z >= JW_MAX ? ', max' : ''}</small></span></div>`).join('')}</div>` : '';
   /* (NOTES 477) the leaderboard before what was found: with a lot found it used to be pushed off the bottom. What was found scrolls in its own frame */
   h += `<div class="bed uk-felt lbd"><h3>Leaderboard</h3><div id="lvlb">${board(game)}</div></div>`;
-  h += `<div class="bed uk-felt fnd"><h3>Found${C.length ? `<i>${C.length}</i>` : ''}</h3>${C.length ? `<div class="got">${C.join('')}</div>` : ''}${N.length ? `<div class="none">${N.join(' ')}</div>` : ''}${C.length || N.length ? '' : '<div class="none">Nothing dropped this time. Elites and bosses have the best chance.</div>'}</div>`;
+  h += `<div class="bed uk-felt fnd"><h3>Found${C.length ? `<i>${C.length}</i>` : ''}</h3>${C.length ? `<div class="got">${C.join('')}</div>` : ''}${N.length ? `<div class="none">${N.join(' ')}</div>` : ''}${C.length || N.length ? '' : '<div class="none">Nothing dropped this time. Elites and bosses have the best chance.</div>'}${lvls}</div>`;
   h += '<div class="foot"><button class="uk-btn" data-home style="font-size:20px;padding:10px 26px">Back to the village <span class="kcap">Enter</span></button></div></div>';
   return h;
 }

@@ -26,7 +26,7 @@ import { DATA } from './data.js';
 import { SIG, sigCore } from './signatures.js';
 import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST, SPELL_MODS, KEY_MODS, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
 import { modArt, MOD_HUE } from './mod_art.js';
-import { xpBallRow } from './mods_ui.js';
+import { xpBallRow } from './xpb_ui.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
 import { ukCorners, ukIvy, ukGnome, ukLock, ukSpore, clsArt } from './ui_kit.js';
 

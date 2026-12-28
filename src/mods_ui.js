@@ -4,11 +4,12 @@
 // specimen drawer: every mod as a tag with its own illustration (mod_art.js), its rank in spores, rank up and fit.
 import { morph } from './morph.js';
 import { Meta } from './meta.js';
-import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, SPELL_MODS, SPELL_SLOT_AT, spellSlots, XPB, itemPic } from './mods.js';
+import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
 import { modOf, modRegion, REGION_NAME, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARD_GUN_MAX } from './mods.js';
 import { modNote, keyNote } from './modfit.js';
+import { xpBallRow } from './xpb_ui.js';
 import { SKINS_G } from './gunskins.js';
 import { CLASSES } from './classes.js';
 import { modArt, MOD_HUE, MOD_FAMILY } from './mod_art.js';
@@ -166,10 +167,6 @@ body.mb-dragging, body.mb-dragging * { cursor: grabbing !important; } #mb .bn { 
 `;
 const fmt = (n) => Math.round(n).toLocaleString();
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// (NOTES 388) the XP balls you hold, each a button that spends one on this gun or class; the training yard shows the same row
-export const xpBallRow = (to) => { const L = to.gun ? Meta.gunLevelInfo(to.gun) : Meta.clsLevelInfo(to.cls), any = [1, 2, 3].some((t) => Meta.xpBalls(t));
-  // (NOTES 428) its XP, the same everywhere, and under it what that does here: the level it reaches, or how much of this one it fills
-  return `<div class="xpb"><b>XP balls</b>${[1, 2, 3].map((t) => { const n = Meta.xpBalls(t), B = XPB[t], to2 = L.span ? Meta.levelAfter(to, B) : 0, does = !L.span ? 'Max level' : to2 > L.level ? `to level ${to2}` : `${Math.max(1, Math.round(100 * B.xp / L.span))}% of level`; return `<button class="xb${t}" data-xpb="${t}" ${n && L.span ? '' : 'disabled'} title="${B.name}. ${L.span ? `${B.xp} XP: ${to2 > L.level ? `takes this ${to.gun ? 'gun' : 'class'} ${does}` : `worth ${does} ${L.level}`}.` : 'Already at max level.'}"><span>${itemPic('xp' + t, 46)}<i>${n}</i></span><small>${B.xp} XP</small><em>${does.replace(' of level', '<span class="ol"> of level</span>')}</em></button>`; }).join('')}${!L.span ? `<p class="mx">${to.gun ? 'This gun is at max level. Use XP balls on another gun or class.' : 'This class is at max level. Use XP balls on another class or gun.'}</p>` : any ? '' : '<p>You don’t have any yet. Any enemy can drop one. Bosses and champions drop bigger ones.</p>'}</div>`; };
 const FAMS_GUN = ['Handling', 'Damage', 'Trade-off', 'Projectile', 'Effect', 'Element'];
 
 export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {

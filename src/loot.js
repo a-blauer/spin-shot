@@ -6,7 +6,7 @@ import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
 import { modOf, XPB } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
-import { JEWEL, TIERS, jewelLines, jewelPower, jewelName, jewelPic, jewelCell } from './jewels.js';
+import { JEWEL, TIERS, JW_MAX, JW_RANK, jewelLines, jewelName, jewelPic, jewelCell } from './jewels.js';
 import { injectJewelCss } from './jeweler_ui.js';
 import { SORTS } from './sorts.js';
 
@@ -51,8 +51,8 @@ export function grantLoot(P, L) {
     if (Meta.giveMod(L.id)) { (P.modsRun = P.modsRun || []).push(L.id); pop(L, L.name, 'New mod! Equip it in the Mods tab.'); P.play('S_Upgrade', 0.8, 1.1); }
     else { P.sparesRun = (P.sparesRun || 0) + 1; pop(L, L.name, 'Duplicate mod. Recycle it for spores in the Mods tab.'); P.play('S_Part', 0.7); }
   } else if (L.kind === 'jewel') {   /* (NOTES 410) straight on if there is a free finger */
-    const R = Meta.addJewel(L.it), t = JEWEL[L.it.b].t; if (!R) return; (P.jwRun = P.jwRun || []).push(R.it); if (R.on) { const m0 = P.maxHealth; P.recompute(); if (P.maxHealth > m0) P.health += P.maxHealth - m0; }   /* it shows on your hands from the next time you swap guns */
-    pop(L, L.name, `Power ${jewelPower(R.it)}. ${jewelLines(R.it).join('. ')}. ${R.on ? 'Equipped.' : 'Added to your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
+    const R = Meta.addJewel(L.it), t = JEWEL[L.it.b].t; if (!R) { if (Meta.jewelOf(L.it.b)) grantLoot(P, { kind: 'xp', id: 1 }); return; }   /* (NOTES 548) there is one of each */ (P.jwRun = P.jwRun || []).push(R.it); if (R.on) { const m0 = P.maxHealth; P.recompute(); if (P.maxHealth > m0) P.health += P.maxHealth - m0; }   /* it shows on your hands from the next time you swap guns */
+    pop(L, L.name, `Level 1. ${jewelLines(R.it).join('. ')}. ${R.on ? 'Equipped.' : 'Added to your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
   else if (L.kind === 'cos') {
     const [sl, id] = L.id.split(':');
     if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New item! Equip it in the Wardrobe.', null, false, window.__cosBg ? window.__cosBg(sl, id) : ''); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself */
@@ -62,11 +62,16 @@ export function grantLoot(P, L) {
     if (!Meta.giveGun(L.id)) return; (P.gunsRun = P.gunsRun || []).push(L.id); pop(L, L.name, `New ${gunRar(L.id) === 'Common' ? '' : gunRar(L.id) + ' '}gun! You can pick it in your loadout.`, img, true); P.play('S_LevelUp', 0.8, 1); P.play('S_Upgrade', 0.7, 0.8);
     if (G && G.fx) G.fx.glowAt(P.pos.clone().add(new THREE.Vector3(0, 60, 0)), [1, 0.8, 0.3], 620, 0.5);
   } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Levels up a hybrid mod at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
-  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun in the Mods tab or on a class in the Training tab.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
+  else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun, a class or a piece of jewelry.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
     if (G && G.fx) { const c = new THREE.Color(B.hue), at = P.pos.clone().add(new THREE.Vector3(0, 60, 0)); G.fx.glowAt(at, [c.r, c.g, c.b], 260 + 160 * L.id, 0.35); } }
   else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Put it in a gun at the Lectern for +10% damage.'); P.play('S_Upgrade', 0.8, 0.8); }
 }
 
+// (NOTES 548) jewelry that went up a level. up: [[piece, from, to], ...]. Its rule getting better is worth saying; a new level by itself in as few words as will do
+export function jewelUp(P, up) {
+  const best = up.slice().sort((a, b) => (JW_RANK.includes(b[2]) && JEWEL[b[0].b].perk ? 100 : 0) + b[2] - (JW_RANK.includes(a[2]) && JEWEL[a[0].b].perk ? 100 : 0) - a[2])[0], [it, , lv] = best, ruled = JW_RANK.includes(lv) && JEWEL[it.b].perk, L = jewelLines(it);
+  pop({ kind: 'jewel', it }, `${jewelName(it)}: level ${lv}${lv >= JW_MAX ? ' (max)' : ''}`, `${ruled ? L[L.length - 1] : L[0]}.${up.length > 1 ? ` ${up.length - 1} other piece${up.length > 2 ? 's' : ''} leveled up too.` : ''}`); P.play('S_Upgrade', 0.5, 1.5);
+}
 // ---- the card: top right, a few at once, each for three and a half seconds
 let box = null;
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';

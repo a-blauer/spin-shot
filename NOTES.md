@@ -4839,3 +4839,27 @@ The user: "Non-behemoth bosses seem a bit too easy ... too easy to dodge and too
 - **The Whaler is out** (the user: "I dont like the whaler- please remove it"), as the Bear Trap was: 2,000 spores (5,000 more for the legendary), its XP to a gun you carry, a note (meta.js, `rosterV` 4; the code is one loop now for both).
 - **No slow motion** on melee hits, the hold-Q wave, parries or rushes any more (the user: "Time slows down briefly when you kill something with the katana- please remove that effect from the game"). Bosses still have theirs.
 - **Level 25: the gold fang is out**, and with it the bite (the user: "remove the shooting tooth mechanic from level 25"). Her jaws stay open, her heart still beats in the bone. It is a little harder for it: nothing clears the edge for you any more.
+
+## NOTES 548 — jewelry levels (2026-12-28)
+
+The user, 14:05: "Instead of having jewelry drop at different strengths- lets just have each piece only drop as a low level version. Getting
+kills with it automatically levels it up to become stronger- up to its max strength. It should take a long time to level it up to max. Xp balls
+can be used on these as well. You cannot get duplicates of these."
+
+- **One of each** (61 pieces). A piece is now `{u, b, x}`: x is its XP; `p` (depth) and `q` (polish) are gone, and with them the names "Polished" and
+  "Flawless". `rollJewel(power, from, have, fav)` and `jewelStock(power, have)` only give what you don't have; `P.jwPend` keeps what has already
+  dropped in this run. Nothing left to give: an XP ball drops instead. `min` still says from which power a piece can turn up.
+- **20 levels** (`JW_MAX`), `jwNeed(L) = 250 * 1.32^(L-1)`, 152,000 XP in all (a gun takes 15,000). A kill gives every worn piece what it gives a gun
+  (`gunXpFor`; no split between the pieces, every kill counts whatever it was made with; a Behemoth pays through `behPay`). One worn from the first
+  level is about level 16 at the end of the campaign; one put on in the last levels is 10 after two of them, 15 after eight, 20 after thirty.
+- Strength: level 1 = the first number of a piece's line, level 20 = the second x1.25 (what the best Flawless one gave). Its rule gets better at levels
+  8 and 15 (`JW_RANK`). Power: 10 to 25 for a plain ring, the others in proportion.
+- `P.jewelXp(n)` -> `Meta.addJewelXp` -> a card (`jewelUp` in loot.js; several at once share one), stats at once (health goes up with max health).
+  The recap has a row of chips: level before and after.
+- XP balls: `Meta.useXpBall(t, { jewel: u })`; the row of three buttons is in `xpb_ui.js` now (bench, yard, Jeweler).
+- The Jeweler: level and bar on every piece, on the sheet its XP, what it gives now and what at level 20 (and when its rule gets better), "7 of 61".
+  No selling any more: a sold piece would be gone with its levels. Prices are by kind only (480 to 7,800; earrings x1.25).
+- Old saves (`S.jwV` 2): each piece gets the level whose strength is at least what it had (`jwFrom`), the strongest of several alike stays wherever it
+  or another was worn (classes, presets, fingers), the others pay what the Jeweler gave for them. A note says so.
+- Tools: `jw.py DIST OUT` (old save, the page, clicks, XP balls, buying), `jwplay.py DIST OUT` (XP from kills, cards, 1,500 boss drops without a
+  repeat, the recap).
