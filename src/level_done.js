@@ -45,6 +45,7 @@ const CSS = `
 #lvdone .got { display: flex; flex-wrap: wrap; gap: 12px; }
 #lvdone .gc { width: 128px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 8px 11px; border-radius: 14px; background: linear-gradient(180deg, rgba(24,38,16,.62), rgba(16,24,10,.5)); box-shadow: inset 0 0 0 2px rgba(222,204,158,.3), 0 4px 9px rgba(0,0,0,.35); }
 #lvdone .gc img { width: 114px; height: 116px; margin-bottom: 4px; object-fit: contain; filter: drop-shadow(0 5px 5px rgba(0,0,0,.5)); }
+#lvdone .gc .cp { display: block; width: 86px; height: 86px; margin: 0 auto 3px; border-radius: 10px; filter: drop-shadow(0 5px 5px rgba(0,0,0,.5)); }
 #lvdone .gc .jwpic { width: 92px; height: 92px; margin: 2px 0 5px; filter: drop-shadow(0 5px 5px rgba(0,0,0,.5)); }
 #lvdone .gc b { font: 900 16px/1.15 "Fraunces", serif; color: #f4e7c8; }
 #lvdone .gc small { font: 700 14px/1.3 "Nunito", sans-serif; color: #d8ccb0; margin-top: 3px; }
@@ -97,7 +98,7 @@ function build(game) {
   // what was found, a card each, all in one run of them (NOTES 477: they were in groups, one under the other, and most of it was out of sight). The best first
   const C = [], N = [], card = (cls, pic, name, sub, st = '') => C.push(`<div class="gc ${cls}"${st}>${pic}<b>${name}</b><small>${sub}</small></div>`), im = (src) => (src ? `<img src="${src}" alt="">` : '');
   for (const n of P.gunsRun || []) { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } const r = gunRar(n); card('gn', im(img), escH(n), r === 'Common' ? 'New gun' : `New ${r} gun`, r === 'Common' ? '' : ` style="--rc:${RARITY_HEX[r]}"`); }
-  for (const k of P.cosRun || []) { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; let img = (P.cosPics || {})[k]; if (!img && window.__cosPic) { try { img = window.__cosPic(sl, id); } catch (e) { /* no picture */ } } card('cl', im(img), escH(I.name || id), SLOT_NAME[sl] || ''); }   // (NOTES 422) shown on your own gnome
+  for (const k of P.cosRun || []) { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; const bg = window.__cosBg ? window.__cosBg(sl, id) : ''; card('cl', bg ? `<i class="cp" style="background:${bg}"></i>` : '', escH(I.name || id), SLOT_NAME[sl] || ''); }
   if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(jewelPower(it))}<small>${jewelLines(it).join('<br>')}</small></div>`); }
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
   for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }

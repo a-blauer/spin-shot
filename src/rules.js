@@ -14,6 +14,7 @@ import { PRIM, shapeId } from './world.js';
 import { toonMaterial } from './render.js';
 import { shape, shapeF, wob } from './propkit.js';
 import { COOP } from './data.js';
+import { dropCharacter } from './character.js';
 
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TAU = Math.PI * 2, D2R = Math.PI / 180, rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -28,6 +29,8 @@ export class LevelRule {
     this.build();
   }
   build() {}
+  // (NOTES 542) what takes a moment to make and is not needed at once (a gnome who cheers at the end) is made behind the loading screen, one after another (main.js loadLevel); without one, a few at a time as the level begins (descent.js)
+  soon(fn) { (this.soonQ = this.soonQ || []).push(fn); }
   get host() { return this.g.net.role !== 'client'; }
   get on() { const g = this.g; return g.phase === 'Round' && !this.D.cleared && !this.D.isRaid(); }   // the fight is on
   // the level's own frame (x east, y north, z up) to the world
@@ -228,7 +231,7 @@ export class LevelRule {
     if (!!G[3] !== !!this.cx && this.t - (this.cxAt || -9) > 1.5) { if (G[3]) { this.sys('_cx', G[5]); if (this.cx) this.cx.t = +G[4] || 0; } else this.sys('_cxe', 0); }   // someone who came in late, or missed it
   }
   extraSync() {}
-  dispose() { this.gone = true; for (const f of this.off || []) f(); this.g.scene.remove(this.root); for (const d of this.solids) d.enabled = false; for (const m of this.own) m.dispose(); this.lure = null; }
+  dispose() { this.gone = true; for (const f of this.off || []) f(); dropCharacter(this.root); /* (NOTES 542) and its gnomes give back their shapes: a hundred megabytes for each visit to the King's Road */ for (const d of this.solids) d.enabled = false; for (const m of this.own) m.dispose(); this.lure = null; }
 }
 
 // what can fall: its shape, how fast, how it sounds and what is left of it

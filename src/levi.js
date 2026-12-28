@@ -42,7 +42,7 @@ export class Levi {
   }
   show(v) { this.shown = v; if (this.rig) { this.rig.mesh.visible = v; for (const q of this.lit) q.visible = v; } }
   off() { this.gone = true; if (this.rig) { this.rig.mesh.removeFromParent(); for (const q of this.lit) { q.removeFromParent(); q.geometry.dispose(); q.material.dispose(); } this.rig.dispose(); this.rig = null; } }
-  sp(k, want, hz, dt, damp = 0.78) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.min(4, Math.ceil(dt / 0.012)); const h = dt / n; while (n-- > 0) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
+  sp(k, want, hz, dt, damp = 0.78) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.max(1, Math.min(4, Math.ceil(dt / 0.012))); const h = dt / n; while (n-- > 0) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
 
   // ---------------------------------------------------------------- the way it has come
   // way(u): [where its neck is, which way is up there] at u; it is laid along it from u0 back

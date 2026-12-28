@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Enemy } from './enemies.js';
 import { Meta } from './meta.js';
 import { PeerLobby } from './peernet.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMuzzle, compactCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMuzzle, compactCharacter, dropCharacter } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 import { gunFeel } from './guns.js';
@@ -29,13 +29,15 @@ class Ghost {
   receiveDamage(amount, src, melee, slow = 0, slowT = 0, silent = false, name = '') { if (this.net.role === 'host' && !this.dead) { let n = name || ''; try { if (!n && src) n = src.who || (src.recapName ? (melee ? src.recapName().replace(' (shot)', '') : src.recapName()) : ''); } catch (e) { n = ''; } this.net.emit('d', { to: this.peer, a: Math.round(amount), m: melee ? 1 : 0, s: slow, t: slowT, n: String(n).slice(0, 60) }); } }   // (NOTES 362) the recap name goes too
   applyKnockback() {}
   build(scene, lookStr) {
-    if (this.group) scene.remove(this.group);
+    this.drop(scene);
     const g = new THREE.Group(), ch = compactCharacter(buildCharacter(parseLook(lookStr), this.inTown ? { hands: ['half', 'half'] } : {})); g.add(ch); this.char = ch;   // (NOTES 510) in town the hands are empty, so they hang open
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '700 40px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(20,12,18,0.7)'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#ffcd5a'; x.fillText(this.name, 128, 46);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })); sp.scale.set(150, 38, 1); sp.position.set(0, 225, 0); sp.renderOrder = 999; g.add(sp);
     scene.add(g); this.group = g; this.skin = lookStr; this.builtName = this.name; this.gunFor = undefined;
   }
+  // (NOTES 542) gives back what the graphics card keeps for the figure and its name
+  drop(scene) { const G = this.group; if (!G) return; if (this.char) dropCharacter(this.char); G.traverse((o) => { if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); scene.remove(G); this.group = null; }
   // the gun they are actually holding (it used to be the rig's stand-in pistol whatever they had): the same display
   // model a wall-buy shows, turned to point where the stand-in did and sized so a pistol fills the hand as it did
   fitGun(game) {
@@ -86,7 +88,7 @@ export const Net = {
     for (const o of this.offs) try { o(); } catch (e) { /* gone */ }
     this.offs = [];
     if (this.room) this.room.leave().catch(() => {});
-    for (const G of this.ghosts.values()) if (G.group && this.game) this.game.scene.remove(G.group);
+    for (const G of this.ghosts.values()) if (G.group && this.game) G.drop(this.game.scene);
     this.ghosts.clear(); this.stale.clear(); clearInterval(this.hbT); this.hbT = null; this.room = null; this.role = 'solo'; this.hits.clear();
   },
   emit(topic, data) { if (this.room) this.room.emit(topic, data).catch(() => {}); },
@@ -160,7 +162,7 @@ export const Net = {
     for (const [peer, G] of this.ghosts) if (!here.has(peer)) this.dropGhost(peer, G);
   },
   dropGhost(peer, G, quiet) {
-    if (G.group && this.game) this.game.scene.remove(G.group);
+    if (G.group && this.game) G.drop(this.game.scene);
     this.ghosts.delete(peer);
     if (this.game && !quiet) this.game.hud.toast(`${G.name} left`, '#ff9a4d');
     if (this.game && this.game.descent && this.game.descent.rdy) this.game.descent.rdy.delete(peer);

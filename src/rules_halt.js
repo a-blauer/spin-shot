@@ -42,7 +42,7 @@ export class HatboxHalt extends Journey {
     this.shafts = new Shafts(this.root, [[-2400, -9300, 900, 0.1], [1500, -7600, 1100, 0.12], [-700, -5300, 800, 0.09], [2600, -2600, 1100, 0.12], [-1700, 400, 1200, 0.13], [900, 1700, 900, 0.1]].map(([x, y, r, a]) => ({ p: this.abs(x, y, 0), r, h: 9500, tilt: [-5200, -2600], a })), [1, 0.82, 0.5]); this.off.push(() => { for (const q of this.shafts.L) q.m.material.dispose(); });
     // ---- the lost property; the gas on the floor; him, going on ahead
     this.lost = LOST.map((q, i) => new Lost(this, i, q)); this.gas = new Gas(this); this.off.push(() => this.gas.off()); this.lb = { time: 0, walk: 0, stride: 0, hurtT: 0, baseScale: BIG, feet: V3(), yaw3: 0 }; this.him = new Lamplighter(this.lb); this.hSt = this.D.endless ? 'away' : 'stroll'; this.sm = new THREE.Matrix4(); this.off.push(() => this.him.undress());
-    this.folk = []; this.folkQ = []; this.fqT = 0;
+    this.folk = []; this.folkQ = []; this.made = []; for (let i = 0; i < 12; i++) this.soon(() => { const c = gnome(i, true), H = new THREE.Group(); H.visible = false; H.add(c); this.root.add(H); this.made[i] = { c, H }; });   /* (NOTES 542) who cheers at the end stands ready, out of sight */ this.fqT = 0;
     // ---- the steps
     const hold = (D, w) => ({ on: D.L[0].H, p: w.sub(D.L[0].H.position) });   // they have hold of one leaf, and go with it when it swings
     this.bud({ at: AT[0], ...hold(this.gate, this.abs(0, GATE - 70, 330)), n: V3(0, 0.12, -1), s: 1.5, stand: this.abs(0, GATE - 560, 90), when: () => this.gate.c >= 1, where: 'on the ticket barrier', then: 'Then shoot the knot on the ticket barrier, and the gate opens.', done: () => this.cue('gate') });
@@ -170,7 +170,7 @@ export class HatboxHalt extends Journey {
     this.globes.forEach((G, i) => { if (t > 2.6 + i * 0.11 && !D['g' + i]) { D['g' + i] = true; G.k = 1; this.turnLamp(G, 0); this.loud('S_Gas', G.G.position, 0.45, 1.4); } }); if (t > 2.7 && !D.c) { D.c = true; g.audio.play('S_Win', 0.6, 0.9); }
   }
   folkTick(dt) {
-    const g = this.g; if (this.folkQ.length && (this.fqT -= dt) <= 0) { this.fqT = 0.16; const [p, yaw, i] = this.folkQ.shift(), c = gnome(i, true), H = new THREE.Group(); H.position.copy(p); H.rotation.y = yaw; H.add(c); this.root.add(H); this.folk.push({ c, H, t: i * 1.7, up: 0 }); this.g.fx.dust(p, [0.8, 0.7, 0.5], 60); }
+    const g = this.g; if (this.folkQ.length && (this.fqT -= dt) <= 0) { this.fqT = 0.16; const [p, yaw, i] = this.folkQ.shift(), { c, H } = this.made[i] || (() => { const c = gnome(i, true), H = new THREE.Group(); H.add(c); this.root.add(H); return { c, H }; })(); H.visible = true; H.position.copy(p); H.rotation.y = yaw; this.folk.push({ c, H, t: i * 1.7, up: 0 }); this.g.fx.dust(p, [0.8, 0.7, 0.5], 60); }
     if (!this.folk.length || g.player.pos.distanceTo(this.abs(0, BC, 0)) > 6000) return; for (const F of this.folk) { F.t += dt; F.up = Math.min(1, F.up + dt * 3); F.H.scale.setScalar(ease(F.up)); animateCharacter(F.c, F.t, 0, { preview: true, rest: true }); const r = F.c.userData.rig, k = sst(0.1, 0.5, Math.sin(F.t * 0.9)), j = k * Math.max(0, Math.sin(F.t * 7)); F.c.position.y = j * 20; if (r) { r.armR.rotation.x = lerp(r.armR.rotation.x, -2.9 + 0.25 * Math.sin(F.t * 9), k); r.armL.rotation.x = lerp(r.armL.rotation.x, -2.7 + 0.25 * Math.sin(F.t * 9 + 1), k); } }
   }
 }

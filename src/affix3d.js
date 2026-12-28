@@ -47,7 +47,7 @@ export const Affix = {
   end() { for (const k in SETS) { const S = SETS[k]; S.mesh.count = S.n; S.mesh.visible = S.n > 0; if (S.n) { S.mesh.instanceMatrix.clearUpdateRanges(); S.mesh.instanceMatrix.addUpdateRange(0, S.n * 16); S.mesh.instanceMatrix.needsUpdate = true; } } if (BILLOWS.cur) BILLOWS.cur.flush(); },
 };
 // places on a part's own surface, far from each other, facing out: found once for a part
-function spots(K, role) {
+export function spots(K, role) {
   if (K.spots) return K.spots; const g = K.geo, P = g.attributes.position, N = g.attributes.normal; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, H = Math.max(1, b.max.y - b.min.y), C = [], p = new THREE.Vector3(), n = new THREE.Vector3(), st = Math.max(1, Math.floor(P.count / 700)), arm = role !== 'Body' && role !== 'Head';
   for (let i = 0; i < P.count; i += st) { p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i).normalize(); const v = (p.y - b.min.y) / H; if (role === 'Head' ? n.y < 0.15 || v < 0.45 : arm ? v < 0.3 || n.y < -0.2 : v < 0.28 || n.y < -0.35) continue; C.push([p.clone(), n.clone()]); }
   const out = []; if (C.length) { let f0 = C[0], fs = -9; for (const c of C) { const v = c[1].z + (1 - Math.abs((c[0].y - b.min.y) / H - 0.66)) * 0.8; if (v > fs) { fs = v; f0 = c; } } out.push(f0); const want = arm ? 2 : role === 'Head' ? 3 : 8; while (out.length < want) { let best = null, bd = -1; for (const c of C) { let d = 1e9; for (const o of out) d = Math.min(d, c[0].distanceToSquared(o[0])); if (d > bd) { bd = d; best = c; } } if (!best || bd < 9) break; out.push(best); } }

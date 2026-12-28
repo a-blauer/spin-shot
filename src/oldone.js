@@ -41,7 +41,7 @@ export class OldOne {
   at(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a), mx = this.x + c * x + s * z, my = this.y - s * x + c * z; return this.R.abs(mx, my, this.base + y); }
   dir(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a); return V3(c * x + s * z, y, -s * x + c * z); }
   home(i, x = this.x, y = this.y, a = this.a) { const e = i ? 1 : -1, c = Math.cos(a), s = Math.sin(a); return { x: x + c * e * HALF, y: y - s * e * HALF, a }; }
-  sp(k, want, hz, dt, damp = 0.8) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.min(4, Math.ceil(dt / 0.012)); const h = dt / n; while (n--) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
+  sp(k, want, hz, dt, damp = 0.8) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.max(1, Math.min(4, Math.ceil(dt / 0.012))); const h = dt / n; while (n--) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
   headAt() { return this.up.localToWorld(V3(0, 1950, 560)); }
   handAt(i) { return this.arms[i].w || this.at(i ? 900 : -900, 900, 200); }
 

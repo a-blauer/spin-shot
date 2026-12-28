@@ -28,7 +28,7 @@ export class Hoard extends Journey {
     this.kw = new Kingworks(this); this.off.push(() => this.kw.off()); this.tail = new Tail(this); this.paw = new Paw(this); this.wound = new Wound(this); this.mims = MIMICS.map((q, i) => new Mimic(this, q, i));
     this.balls = new Balls(this, { list: BALLS, hoops: () => this.hoops, bumps: BUMPS, walls: (B) => this.walls(B), posts: () => (this.peg.busy || this.peg.lay ? [] : [[this.peg.x, this.peg.y, 36]]), hx: HX - 20, y0: GATE + 440, y1: SIDE - 130 }); this.off.push(() => this.balls.off());
     // ---- the thieves who got this far; and the egg, in what is left of the nest
-    { const m = giltMat(this); this.thQ = THIEVES.map(([x, y, a, pose, i, s = 1]) => ({ x, y, a, pose, i, s, m })); this.thT = 0.4; } this.egg = { G: this.group(NEST[0], NEST[1], -30, 0), at: [NEST[0], NEST[1]], here: true }; this.egg.q = this.piece(D.egg(), this.egg.G); this.egg.q.material.uniforms.uGlow.value = 0;
+    { const mt = giltMat(this); for (const [x, y, a, pose, i, s = 1] of THIEVES) this.soon(() => { const m = gild(i, pose, mt), G = this.group(x, y, -6, a); m.scale.setScalar(s); G.add(m); for (const L of m.levels) if (L.object.geometry) this.own.push(L.object.geometry); }); } this.egg = { G: this.group(NEST[0], NEST[1], -30, 0), at: [NEST[0], NEST[1]], here: true }; this.egg.q = this.piece(D.egg(), this.egg.G); this.egg.q.material.uniforms.uGlow.value = 0;
     // ---- the king, on his coins
     this.lb = { time: 0, walk: 0, stride: 0, hurtT: 0, feet: V3(), yaw3: 0 }; this.him = new Gilded(this.lb); this.him.dress(this.root); this.off.push(() => this.him.undress()); this.sm = { i: -1, on: true, t: 0, un: 0 }; this.seat(); this.hm = new THREE.Matrix4(); this.smT = this.target({ x: RIM.x, y: RIM.y, r: 120, h: 480, hp: 1e9, bulk: true, col: [1, 0.85, 0.45] }); this.smT.gold = true;
     this.left = new THREE.Group(); this.left.visible = false; this.root.add(this.left); stone('gilt').then((Q) => { if (!Q || this.gone) return; const m = toonMaterial({ vcol: true, carve: true }); this.own.push(m); const a = new THREE.Mesh(Q.stool, m); a.scale.setScalar(S3); a.position.copy(this.p0); this.left.add(a); });
@@ -141,9 +141,8 @@ export class Hoard extends Journey {
   }
   divot(p, k = 1) { spray(this.g, p, Math.round(26 * k), 640, { s: 28, spread: 110 }); }
 
-  // ================================================================ gold under your feet; and the thieves, one after another, so that nothing waits for them
+  // ================================================================ gold under your feet
   steps_(dt) { const P = this.g.player; if (P.dead || !P.grounded || this.balls.mine) { this.air_ = !P.grounded && !P.dead && P.vel.y < -500; return; } const s = Math.hypot(P.vel.x, P.vel.z), at = () => P.pos.clone().setY(P.pos.y - 84); if (this.air_) { this.air_ = false; spray(this.g, at(), 12, 340, { s: 22 }); this.g.audio.play('S_CoinStep', 0.8, 0.8); } if (s < 160) return; this.sd = (this.sd || 0) + s * dt; if (this.sd > (P.sliding ? 120 : 330)) { this.sd = 0; this.g.audio.play('S_CoinStep', P.sliding ? 0.42 : 0.30, rnd(0.9, 1.14)); if (P.sliding || s > 700) spray(this.g, at(), P.sliding ? 5 : 2, P.sliding ? 380 : 220, { s: 18 }); } }
-  thieves(dt) { if (!this.thQ.length || (this.thT -= dt) > 0) return; this.thT = 0.12; const q = this.thQ.shift(), m = gild(q.i, q.pose, q.m), G = this.group(q.x, q.y, -6, q.a); m.scale.setScalar(q.s); G.add(m); for (const L of m.levels) if (L.object.geometry) this.own.push(L.object.geometry); }
 
   // ================================================================ the end of him
   end(a, live) {
@@ -164,7 +163,7 @@ export class Hoard extends Journey {
   }
 
   frame(dt) {
-    const g = this.g, T = g.time || 0, E = this.foe; if (this.host) this.count(); this.foeT = E ? (this.foeT || 0) + dt : 0; if (this.balls.mine) this.balls.rode = true; this.tail.frame(dt, T); this.paw.frame(dt, T); for (const m of this.mims) m.frame(dt, T); this.wound.frame(dt, T); this.balls.frame(dt); this.steps_(dt); this.thieves(dt); this.smTick(dt); this.kw.tick(dt); if (this.k === 2 && !g.player.dead && !this.balls.mine) this.legs(g.player); this.bonkTick(); this.bitTick(dt); if (this.fin) this.finTick(dt); if (this.leap && this.leap.length) this.leap = this.leap.filter((q) => { q.lt = (q.lt || 0) + dt; if (!q.dead && !q.remove && (q.pos.x - this.A.c[0]) * q.lk > HX - 70 && q.lt < 1.5) return true; q.collides = true; return false; });
+    const g = this.g, T = g.time || 0, E = this.foe; if (this.host) this.count(); this.foeT = E ? (this.foeT || 0) + dt : 0; if (this.balls.mine) this.balls.rode = true; this.tail.frame(dt, T); this.paw.frame(dt, T); for (const m of this.mims) m.frame(dt, T); this.wound.frame(dt, T); this.balls.frame(dt); this.steps_(dt); this.smTick(dt); this.kw.tick(dt); if (this.k === 2 && !g.player.dead && !this.balls.mine) this.legs(g.player); this.bonkTick(); this.bitTick(dt); if (this.fin) this.finTick(dt); if (this.leap && this.leap.length) this.leap = this.leap.filter((q) => { q.lt = (q.lt || 0) + dt; if (!q.dead && !q.remove && (q.pos.x - this.A.c[0]) * q.lk > HX - 70 && q.lt < 1.5) return true; q.collides = true; return false; });
     if (E && E.act && E.act.n === 'enter' && this.on) { const t = E.act.t; for (const [x, s, v] of [[0.58, 'S_GoldStop', 0.8], [0.95, 'S_GoldStop', 0.8], [1.23, 'S_GoldStop', 0.9], [1.64, 'S_PegOut', 0.9], [2.08, 'S_GoldLand', 0.7], [2.3, 'S_GiltLaugh', 1.4]]) if ((this.et || 0) < x && t >= x) { this.loud(s, E.pos, v, 1); if (s === 'S_PegOut') spray(g, E.pos.clone().setY(E.pos.y - E.half + 20), 20, 480, { s: 26, spread: 120 }); } this.et = t; }
   }
 }

@@ -20,8 +20,8 @@ import { actorFor } from './bossact.js';
 import * as THREE from 'three';
 import { thin, Eye } from './lod.js';
 import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL, sprite, Cam } from './render.js';
-import { Affix, drawAffixes } from './affix3d.js';
-import { gearGeos, armorAnchors, barkShell } from './blight_gear.js';
+import { Affix, drawAffixes, spots } from './affix3d.js';
+import { barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
 import { BLIGHT, blightMaterial, blightOutlineMaterial, strainRGB } from './blight.js';
 
@@ -175,7 +175,6 @@ export function bodies3dInit(scene, parts) {
   if (EYES) { for (const m of EYES.parts) { if (m.parent) m.parent.remove(m); m.dispose(); } EYES = null; } if (EYEF) { if (EYEF.m.parent) EYEF.m.parent.remove(EYEF.m); EYEF.m.dispose(); EYEF = null; }
   if (HOLES) { if (HOLES.m.parent) HOLES.m.parent.remove(HOLES.m); HOLES.m.dispose(); HOLES = null; }
   if (TEETH) { if (TEETH.mesh.parent) TEETH.mesh.parent.remove(TEETH.mesh); TEETH.mesh.dispose(); TEETH = null; }
-  if (GEAR) { for (const k in GEAR) { if (GEAR[k].mesh.parent) GEAR[k].mesh.parent.remove(GEAR[k].mesh); GEAR[k].mesh.dispose(); } GEAR = null; }
 }
 // Eyes (the redrawn Blight): not part of the sculpt, which can only colour its corners and so blurs anything small, but
 // small meshes set in each socket, each one flat colour so its edges stay sharp. They used to be big scowling cartoon eyes
@@ -259,18 +258,16 @@ function teeth() {
 }
 function growTeeth() { const T = TEETH, old = T.mesh, cap = T.cap * 2, m = eyeMesh(old.geometry, old.material, cap); m.instanceMatrix.array.set(old.instanceMatrix.array); SCENE.remove(old); old.dispose(); SCENE.add(m); T.mesh = m; T.cap = cap; }
 const _eye = new THREE.Matrix4();
-// the Armored Blight's bark (blight_gear.js): one instanced mesh per piece, filled each frame like the bodies
-let GEAR = null, GEARMAT = null;
-function gear(type) {
-  if (!GEAR) GEAR = {};
-  let G = GEAR[type]; if (G) return G;
-  if (!GEARMAT) GEARMAT = toonMaterial({ vcol: true, instanced: true });
-  G = GEAR[type] = { n: 0, cap: 0, mesh: null }; growGear(G, type, 64); return G;
+// the Armored Blight's bark (blight_gear.js), on the part's own surface: made once for a part, and kept with its shape for the next game
+let BARKM = null; const barkMat = () => BARKM || (BARKM = toonMaterial({ vcol: true, instanced: true }));
+function barkOf(K, P, beast) {
+  if (K.shell !== undefined) return K.shell; const side = P.rest[0] < 0 || P.role === 'ArmBack' ? -1 : 1, U = K.geo.userData, L = U.bark || (U.bark = {}), k = P.role + side + (beast ? 'b' : '');
+  return (K.shell = k in L ? L[k] : (L[k] = barkShell(K.geo, P.role, side, beast)));
 }
-function growGear(G, type, cap) {
-  const old = G.mesh, m = new THREE.InstancedMesh(gearGeos()[type], GEARMAT, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 3;
-  if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); SCENE.remove(old); old.dispose(); }
-  G.mesh = m; G.cap = cap; SCENE.add(m);
+// (NOTES 542) what of a creature is made when it first comes into the picture, made ahead (behind the loading screen, main.js loadLevel): its meshes, the boxes it is hit by, its bark for when it is Armored, the places the marks of its modifiers sit on
+export function bodyAhead(creature) {
+  if (!SCENE || !PARTS) return; const B = new Body3D(creature, 1, [1, 1, 1], [1, 1, 1], 0); if (!B.kind) return; if (!EYES) eyes(); if (!EYEF) eyesFar(); if (!TEETH) teeth(); if (!HOLES) HOLES = { m: holeMesh(), n: 0 };
+  B.parts.forEach((P, i) => { const K = B.kind[i]; if (!K) return; barkOf(K, P, B.beast); if (!K.slices) K.slices = sliceBoxes(K.geo); spots(K, P.role); if (B.sculpted && !K.hull) K.hull = hullPoints(K.geo); if (B.sculpted && !K.contact) K.contact = contactPoints(K.geo); });
 }
 function makeMesh(K, cap) {
   const old = K.mesh, mesh = new THREE.InstancedMesh(K.geo, K.blight ? blightMaterial() : material(K.atlas), cap);
@@ -310,13 +307,12 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  Affix.begin(cam ? cam.position : null); FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; if (K.dot) K.dot.n = 0; } if (HOLES) HOLES.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; if (GEAR) for (const k in GEAR) GEAR[k].n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+  Affix.begin(cam ? cam.position : null); FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; if (K.dot) K.dot.n = 0; } if (HOLES) HOLES.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
 const SKINS = new Set();   // (NOTES 457) the boned skins that are drawn in place of some creatures' parts, each by whoever moves it (boss_toad.js)
 export function bodies3dEnd() {
   for (const S of SKINS) { const on = S.seen === FRAME; S.show(on); if (!on && FRAME - S.seen > 200) { S.undress(); SKINS.delete(S); } }
   Affix.end();
   if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; }
-  if (GEAR) for (const k in GEAR) { const G = GEAR[k]; G.mesh.count = G.n; if (G.n) G.mesh.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYEF) { EYEF.m.count = EYEF.n; if (EYEF.n) { send(EYEF.m.instanceMatrix, EYEF.n); send(EYEF.m.instanceColor, EYEF.n); } }
   if (EYES) { for (const m of EYES.parts) m.count = EYES.n; if (EYES.n) { send(EYES.parts[0].instanceMatrix, EYES.n); send(EYES.parts[0].instanceColor, EYES.n); } }
@@ -742,16 +738,12 @@ export class Body3D extends Puppet {
   drawBark() {
     for (let i = 0; i < this.parts.length; i++) {
       const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue;
-      const side = P.rest[0] < 0 || P.role === 'ArmBack' ? -1 : 1;
-      if (!K.bark) K.bark = [];   // armorAnchors() could stand shelves out of the shoulders; they read as floating discs, so the shell alone carries it
-      if (K.shell === undefined) K.shell = barkShell(K.geo, P.role, side, this.beast);                         // and the bark itself, on the part's own surface
-      if (!K.bark.length && !K.shell) continue;
+      if (!barkOf(K, P, this.beast)) continue;
       this.partMatrix(P, _m); _m.premultiply(_root);
-      if (K.shell) {
-        if (!K.shellM || K.shellN >= K.shellCap) { const cap = K.shellM ? K.shellCap * 2 : 16, old = K.shellM; gear('shelf'); const m = new THREE.InstancedMesh(K.shell, GEARMAT, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); SCENE.remove(old); old.dispose(); } K.shellM = m; K.shellCap = cap; K.shellN = K.shellN || 0; SCENE.add(m); }
+      {
+        if (!K.shellM || K.shellN >= K.shellCap) { const cap = K.shellM ? K.shellCap * 2 : 16, old = K.shellM, m = new THREE.InstancedMesh(K.shell, barkMat(), cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); SCENE.remove(old); old.dispose(); } K.shellM = m; K.shellCap = cap; K.shellN = K.shellN || 0; SCENE.add(m); }
         _m.toArray(K.shellM.instanceMatrix.array, K.shellN * 16); K.shellN++;
       }
-      for (const A of K.bark) { const G = gear(A.type); if (G.n >= G.cap) growGear(G, A.type, G.cap * 2); _a.multiplyMatrices(_m, A.m); _a.toArray(G.mesh.instanceMatrix.array, G.n * 16); G.n++; }
     }
   }
 }

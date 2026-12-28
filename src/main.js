@@ -7,7 +7,7 @@ import { VILLAGE_IDX, ensureArena } from './map_descent.js';
 import { CLASSES, rollBuff, rollGunMod } from './classes.js';
 import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
-import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, RAR_ORDER, RAR_INK, gunMl, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde } from './data.js';
+import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, RAR_ORDER, RAR_INK, gunMl, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde, ENEMY_CREATURES } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter, dropCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
@@ -31,7 +31,8 @@ import { shapeId, World, geoLook } from './world.js';
 import { MAPS } from './maps.js';
 import { setParts } from './puppet.js';
 import { loadBlight, loadBlightBoss } from './blight.js';
-import { Body3D, bodies3dInit, bodies3dBegin, bodies3dEnd } from './body3d.js';
+import { Body3D, bodies3dInit, bodies3dBegin, bodies3dEnd, bodyAhead } from './body3d.js';
+import { SunShadow } from './shadow.js';
 import { Audio } from './audio.js';
 import { Hud } from './hud.js';
 import { Game } from './game.js';
@@ -835,6 +836,8 @@ window.__charSheet = (base, slot, view, cols0) => {
   lockR.setSize(LW, LH, false);
   return out.toDataURL('image/jpeg', 0.85);
 };
+// (NOTES 542) the same little picture as CSS, for a card outside the wardrobe: a piece just found, the recap. '' when it is on no sheet. Nothing is drawn for it: your own gnome was built and drawn in the middle of a fight, most of a second's work
+window.__cosBg = (slot, id) => { const S = cosSheet.get(slot + ':' + id); if (!S) return ''; const [url, cols, rows, x, y] = S; return `url(${url}) ${cols > 1 ? (x / (cols - 1) * 100).toFixed(3) : 0}% ${rows > 1 ? (y / (rows - 1) * 100).toFixed(3) : 0}% / ${cols * 100}% ${rows * 100}% no-repeat`; };
 // (NOTES 245) a picture of one piece of clothing as it looks on your own gnome, framed on the part of the body it goes on:
 // shown in the middle of the screen when you pick the piece up (loot.js)
 window.__cosPic = (slot, id) => {
@@ -1263,10 +1266,13 @@ async function loadLevel() {
   if ((TEST && !window.__curtain) || !game || !game.descent || !LEVELS || RANGE) return; const my = ++loadN, G = game, P = G.player, t0 = performance.now(); holdOn = true; curtain.show(G.descent.level);
   try {
     curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+    { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); if (D.rule && D.rule.soonQ) D.rule.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
+      for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
     for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
     const w = await warmLevel(G, (k) => curtain.set(0.26 + 0.54 * k)); if (my !== loadN) return; const yaw = P.yaw, pitch = P.pitch;
+    SunShadow.pace = 400;   // (all that the wide shadows are cast by, made in one go)
     for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.8 + 0.05 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };
-  } catch (e) { console.error(e); } finally { if (my === loadN) { holdOn = false; last = performance.now(); P.invuln = Math.max(P.invuln || 0, 2.5); G.hud.hurtWhite = 0; G.hud.roundFlash = 0; keys.clear(); lookX = lookY = 0; curtain.hide(); } }
+  } catch (e) { console.error(e); } finally { SunShadow.pace = 0; if (my === loadN) { holdOn = false; last = performance.now(); P.invuln = Math.max(P.invuln || 0, 2.5); G.hud.hurtWhite = 0; G.hud.roundFlash = 0; keys.clear(); lookX = lookY = 0; curtain.hide(); } }
 }
 async function beginRun() {
   if (beginning) return;
@@ -1604,7 +1610,7 @@ function newsTick(dt) {
   if (!K && !['trainer', 'forge', 'lectern'].includes(id)) return;
   panelIn(); showUnlock(id, { cls: K, play: (n, v, p) => audio.play(n, v, p), pick: (c) => { Meta.setCls(c); if (game.round === 0) { game.player.setClass(c); } hud.toast(`You are playing the ${K.name} now.`, K.hex); }, go: (k) => { mode = 'play'; onVillage(k); }, done: (went) => { if (went && !K) return; if (mode === 'craft') { mode = 'play'; keys.clear(); requestLock(); autoUnlock(250); } } });
 }
-if (TEST) window.__goVillage = () => goVillage();
+if (TEST) { window.__goVillage = () => goVillage(); window.__restart = (q) => restartRun(q); }
 if (TEST) window.__news = (id) => { Meta.newsPut(id); newsT = 9; };
 async function goVillage() {
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
@@ -1752,8 +1758,9 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (holdOn) { last = now; return; }   // (NOTES 534) a level behind its loading screen: neither run nor drawn, and no reason to turn the graphics down
-  let dt = Math.min(0.05, (now - last) / 1000);
-  perfTick((now - last) / 1000); newsTick(Math.min(0.1, (now - last) / 1000));
+  // (NOTES 542) never a step backwards. The browser's time for a picture is when it was begun, which can lie before the moment the loading screen went: the Behemoths' springs then counted their own steps down from less than none and never came to the end, and the page stood still for good
+  const since = Math.max(0.001, (now - last) / 1000); let dt = Math.min(0.05, since);
+  perfTick(since); newsTick(Math.min(0.1, since));
   last = now;
   if (game && !game.built) return;   // (NOTES 206) a game still being built behind the loading screen is not run or drawn
   if (game && !game.onArrive) game.onArrive = loadLevel;

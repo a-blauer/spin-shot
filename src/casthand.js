@@ -56,6 +56,13 @@ export const SHAPE = {
 };
 export const NSH = 12;
 
+// (NOTES 542) a corner and the way it faces, as the joints turn it: in a block of their own, since plain numbers that an inner function writes to are thrown away at every write, a dozen megabytes a second while the hands moved
+const C6 = new Float64Array(6), D6 = new Float64Array(6);
+function turn6(o, a, t) {
+  const c = Math.cos(t), s = Math.sin(t), k = 1 - c, ax = a.x, ay = a.y, az = a.z, px = C6[0] - o.x, py = C6[1] - o.y, pz = C6[2] - o.z, d = (px * ax + py * ay + pz * az) * k, qx = C6[3], qy = C6[4], qz = C6[5], e = (qx * ax + qy * ay + qz * az) * k;
+  C6[0] = o.x + px * c + (ay * pz - az * py) * s + ax * d; C6[1] = o.y + py * c + (az * px - ax * pz) * s + ay * d; C6[2] = o.z + pz * c + (ax * py - ay * px) * s + az * d;
+  C6[3] = qx * c + (ay * qz - az * qy) * s + ax * e; C6[4] = qy * c + (az * qx - ax * qz) * s + ay * e; C6[5] = qz * c + (ax * qy - ay * qx) * s + az * e;
+}
 export class JointHand {
   constructor() { this.g = new THREE.Group(); this.S = []; this.last = null; this.bend = new THREE.Quaternion(); }
   // take a mesh whose points are in hand space (after its own matrix) and give it the hand's joints
@@ -76,17 +83,13 @@ export class JointHand {
     const R = []; for (let i = 0; i < 4; i++) { const Q = J[i], b = A[i * 2 + 1]; R.push([[Q.o[2], Q.a, b * 0.72, 3], [Q.o[1], Q.a, b, 2], [Q.o[0], Q.a, A[i * 2], 1], [Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i], 1]]); }
     { const Q = J[4]; R.push([[Q.o[2], Q.a, A[11] * 1.15, 3], [Q.o[1], Q.a, A[11] * 0.8, 2], [Q.o[0], Y, A[9], 1], [Q.o[0], Zp, A[10], 1]]); }
     const fq = new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), fore), fw = 2 * Math.acos(Math.min(1, Math.abs(fq.w))), fa = V3(fq.x, fq.y, fq.z); if (fq.w < 0) fa.negate(); if (fa.lengthSq() > 1e-9) fa.normalize(); else fa.set(1, 0, 0); const FW = [HIP, fa, fw];
-    let x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0;
-    const turn = (o, a, t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c, ax = a.x, ay = a.y, az = a.z; let px = x - o.x, py = y - o.y, pz = z - o.z, d = (px * ax + py * ay + pz * az) * k;
-      x = o.x + px * c + (ay * pz - az * py) * s + ax * d; y = o.y + py * c + (az * px - ax * pz) * s + ay * d; z = o.z + pz * c + (ax * py - ay * px) * s + az * d;
-      d = (nx * ax + ny * ay + nz * az) * k; px = nx; py = ny; pz = nz; nx = px * c + (ay * pz - az * py) * s + ax * d; ny = py * c + (az * px - ax * pz) * s + ay * d; nz = pz * c + (ax * py - ay * px) * s + az * d; };
     for (const { geo, P0, N0, W, n } of this.S) { const P = geo.attributes.position.array, N = geo.attributes.normal.array;
-      for (let i = 0; i < n; i++) { const i3 = i * 3, w = i * 9, ja = W[w], jb = W[w + 4], X = P0[i3], Y0 = P0[i3 + 1], Z = P0[i3 + 2], NX = N0[i3], NY = N0[i3 + 1], NZ = N0[i3 + 2]; x = X; y = Y0; z = Z; nx = NX; ny = NY; nz = NZ;
-        if (ja) for (const T of R[ja - 1]) { const k = W[w + T[3]] * T[2]; if (k > 1e-4 || k < -1e-4) turn(T[0], T[1], k); }
-        if (jb) { const u = (jb - Math.floor(jb)) * 2 / 0.999, x1 = x, y1 = y, z1 = z, a1 = nx, b1 = ny, c1 = nz; x = X; y = Y0; z = Z; nx = NX; ny = NY; nz = NZ; for (const T of R[Math.floor(jb) - 1]) { const k = W[w + 4 + T[3]] * T[2]; if (k > 1e-4 || k < -1e-4) turn(T[0], T[1], k); }
-          x = x1 + (x - x1) * u; y = y1 + (y - y1) * u; z = z1 + (z - z1) * u; nx = a1 + (nx - a1) * u; ny = b1 + (ny - b1) * u; nz = c1 + (nz - c1) * u; }
-        const wy = W[w + 8]; if (wy > 0.001) turn(FW[0], FW[1], FW[2] * wy);
-        P[i3] = x; P[i3 + 1] = y; P[i3 + 2] = z; N[i3] = nx; N[i3 + 1] = ny; N[i3 + 2] = nz; }
+      for (let i = 0; i < n; i++) { const i3 = i * 3, w = i * 9, ja = W[w], jb = W[w + 4]; for (let q = 0; q < 3; q++) { C6[q] = P0[i3 + q]; C6[q + 3] = N0[i3 + q]; }
+        if (ja) for (const T of R[ja - 1]) { const k = W[w + T[3]] * T[2]; if (k > 1e-4 || k < -1e-4) turn6(T[0], T[1], k); }
+        if (jb) { const u = (jb - Math.floor(jb)) * 2 / 0.999; for (let q = 0; q < 6; q++) D6[q] = C6[q]; for (let q = 0; q < 3; q++) { C6[q] = P0[i3 + q]; C6[q + 3] = N0[i3 + q]; } for (const T of R[Math.floor(jb) - 1]) { const k = W[w + 4 + T[3]] * T[2]; if (k > 1e-4 || k < -1e-4) turn6(T[0], T[1], k); }
+          for (let q = 0; q < 6; q++) C6[q] = D6[q] + (C6[q] - D6[q]) * u; }
+        const wy = W[w + 8]; if (wy > 0.001) turn6(FW[0], FW[1], FW[2] * wy);
+        P[i3] = C6[0]; P[i3 + 1] = C6[1]; P[i3 + 2] = C6[2]; N[i3] = C6[3]; N[i3 + 1] = C6[4]; N[i3 + 2] = C6[5]; }
       geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true; }
   }
   // where a fingertip is now, in hand space (0-3 the fingers from the index, 4 the thumb)

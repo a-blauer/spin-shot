@@ -71,7 +71,7 @@ export class GraftSister {
     for (let i = 0; i < 4; i++) L.push(T4(J.hip)); return L;
   }
   show(v) { this.shown = v; this.root.visible = v; }
-  sp(k, want, hz, dt, damp = 0.72) { const q = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.min(4, Math.ceil(dt / 0.012)); const h = dt / n; while (n-- > 0) { q.v += (w * w * (want - q.x) - 2 * damp * w * q.v) * h; q.x += q.v * h; } return q.x; }
+  sp(k, want, hz, dt, damp = 0.72) { const q = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.max(1, Math.min(4, Math.ceil(dt / 0.012))); const h = dt / n; while (n-- > 0) { q.v += (w * w * (want - q.x) - 2 * damp * w * q.v) * h; q.x += q.v * h; } return q.x; }
   // a place, or a direction, as she would say it: to her side, up, ahead (up is from the ground)
   at(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a); return V3(this.x + (c * x + s * z) * Z, this.ground(this.x, this.z) + y * Z, this.z + (c * z - s * x) * Z); }
   dir(x, y, z) { const c = Math.cos(this.a), s = Math.sin(this.a); return V3(c * x + s * z, y, -s * x + c * z); }

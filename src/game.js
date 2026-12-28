@@ -208,13 +208,13 @@ export class Game {
     // (NOTES 473) a nook that nothing can walk into is not where the player is as far as the horde goes: the field starts from the open ground beside it
     const SZ = this.navSize, LB = this.navLab, near = (A, rMax, least = 0) => { for (let R = 0; R <= rMax && !seeds.length; R++) for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) { if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== R || x < 0 || y < 0 || x >= W || y >= H || A[y * W + x] !== 0 || (least && SZ[LB[y * W + x]] < least)) continue; seeds.push(y * W + x, R * 10); } };
     near(B, 10, Math.min(600, 0.1 * Math.max(...SZ))); near(B, 10); if (extra) for (const p of extra) { const [ex, ey] = this.cellOf(p.x, p.z); if (this.navFree(ex, ey)) seeds.push(ey * W + ex, 0); }
-    this._navField(this.navDist, B, N, seeds);
+    this._navField(this.navDist, B, N, seeds, w);
     // A second field for broad bodies (bosses, brutes): the same search, but any cell touching a blocked cell is
     // off limits, so the route never threads a one-cell gap. Only worked out while something that broad is alive.
     this.wideLive = this.enemies.some((E) => !E.dead && E.wide);
     if (!this.wideLive) return;
     if (!this.navDistW) this.navDistW = new Int32Array(W * H);
-    seeds.length = 0; near(N, 14); this._navField(this.navDistW, N, null, seeds);
+    seeds.length = 0; near(N, 14); this._navField(this.navDistW, N, null, seeds, w);
   }
   // the part of the grid that matters now: the level's own ground and a little round it, or all of it
   _navWin(tx, ty) {
@@ -224,21 +224,23 @@ export class Game {
   }
   // how much open ground hangs together with each open cell of it (made again only when the grid has changed)
   _navPieces([x0, y0, x1, y1]) {
-    const W = this.navW, B = this.navBlock, L = this.navLab || (this.navLab = new Int32Array(W * this.navH)), Z = this.navSize = [0], Q = this.navQ || (this.navQ = []); for (let y = y0; y <= y1; y++) L.fill(0, y * W + x0, y * W + x1 + 1);
+    const W = this.navW, B = this.navBlock, L = this.navLab || (this.navLab = new Int32Array(W * this.navH)), Z = this.navSize = [0], nq = (x1 - x0 + 1) * (y1 - y0 + 1), Q = this.navQ && this.navQ.length === nq ? this.navQ : new Int32Array(nq); this.navQ = nq < 400000 ? Q : null; for (let y = y0; y <= y1; y++) L.fill(0, y * W + x0, y * W + x1 + 1);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const s = y * W + x; if (B[s] !== 0 || L[s]) continue; const id = Z.length; let h = 0, t = 0; Q[t++] = s; L[s] = id;
       while (h < t) { const c = Q[h++], cx = c % W, cy = (c / W) | 0; if (cx > x0 && B[c - 1] === 0 && !L[c - 1]) { L[c - 1] = id; Q[t++] = c - 1; } if (cx < x1 && B[c + 1] === 0 && !L[c + 1]) { L[c + 1] = id; Q[t++] = c + 1; } if (cy > y0 && B[c - W] === 0 && !L[c - W]) { L[c - W] = id; Q[t++] = c - W; } if (cy < y1 && B[c + W] === 0 && !L[c + W]) { L[c + W] = id; Q[t++] = c + W; } }
       Z.push(t); }
   }
   // cheapest-first over the grid, with a ring of buckets for a queue (every step costs between 10 and 20)
-  _navField(D, B, edge, seeds) {
-    const W = this.navW, H = this.navH, K = 32; D.fill(INF);
-    if (!this.navBk || this.navBk.length !== K) { this.navBk = new Int32Array(K); const n = Math.min(W * H * 5, 600000); this.navNx = new Int32Array(n); this.navId = new Int32Array(n); }   // (NOTES 473) room for any level many times over; it was eighty megabytes, five times the whole grid
+  // (NOTES 542) within the window alone: wiping the whole grid each time cost more than the search, and once in a while the search got out over the edge of a level and went all round the outside of it, three times a second
+  _navField(D, B, edge, seeds, w) {
+    const W = this.navW, K = 32, [x0, y0, x1, y1] = w, key = w.join(), KY = this.navKeys || (this.navKeys = new Map());
+    if (KY.get(D) !== key) { KY.set(D, key); D.fill(INF); } else for (let y = y0; y <= y1; y++) D.fill(INF, y * W + x0, y * W + x1 + 1);
+    if (!this.navBk || this.navBk.length !== K) { this.navBk = new Int32Array(K); const n = Math.min(W * this.navH * 5, 600000); this.navNx = new Int32Array(n); this.navId = new Int32Array(n); }   // (NOTES 473) room for any level many times over; it was eighty megabytes, five times the whole grid
     const bk = this.navBk, nx_ = this.navNx, id = this.navId, cap = id.length; bk.fill(-1); let n = 0, live = 0;
     const put = (i, d) => { if (n >= cap) return; D[i] = d; id[n] = i; nx_[n] = bk[d % K]; bk[d % K] = n++; live++; };
-    let c = 0; { const S = []; for (let k = 0; k < seeds.length; k += 2) S.push(seeds[k + 1]); if (!S.length) return; c = Math.min(...S); for (let k = 0; k < seeds.length; k += 2) if (D[seeds[k]] === INF && seeds[k + 1] - c < K) put(seeds[k], seeds[k + 1]); }
+    let c = 0; { const S = []; for (let k = 0; k < seeds.length; k += 2) S.push(seeds[k + 1]); if (!S.length) return; c = Math.min(...S); for (let k = 0; k < seeds.length; k += 2) { const sx = seeds[k] % W, sy = (seeds[k] / W) | 0; if (sx < x0 || sx > x1 || sy < y0 || sy > y1) continue; if (D[seeds[k]] === INF && seeds[k + 1] - c < K) put(seeds[k], seeds[k + 1]); } }
     for (; live > 0; c++) { const b = c % K; while (bk[b] >= 0) { const q = bk[b]; bk[b] = nx_[q]; live--; const i = id[q]; if (D[i] !== c) continue;
       const x = i % W, y = (i / W) | 0;
-      for (let k = 0; k < 8; k++) { const dx = NDX[k], dy = NDY[k], ax = x + dx, ay = y + dy; if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; const j = ay * W + ax; if (B[j] !== 0) continue; if (k >= 4 && (B[y * W + ax] !== 0 || B[ay * W + x] !== 0)) continue;
+      for (let k = 0; k < 8; k++) { const dx = NDX[k], dy = NDY[k], ax = x + dx, ay = y + dy; if (ax < x0 || ay < y0 || ax > x1 || ay > y1) continue; const j = ay * W + ax; if (B[j] !== 0) continue; if (k >= 4 && (B[y * W + ax] !== 0 || B[ay * W + x] !== 0)) continue;
         const d = c + (k < 4 ? 10 : 14) + (edge && edge[j] ? 5 : 0); if (d < D[j]) put(j, d); } } }
   }
   // is the straight line between two cells open all the way (every cell it touches)
@@ -865,6 +867,7 @@ export class Game {
 
   // ------------------------------------------------------------------ frame
   step(dt, input) {
+    if (!(dt > 0)) return;   // (NOTES 542) no time has gone by: nothing in here is made for a step back
     const P = this.player;
     this.rawDt = dt; this.stepN = (this.stepN || 0) + 1;
     // hit-stop is a beat, not a state: small ones chained back to back (a fast melee or parry build) are cut off after
@@ -882,8 +885,8 @@ export class Game {
       // (NOTES 393) a level gained: the badge at the top (hud_play.js levelUp). In the village it was a ball used at a window, which shows it itself
       const quiet = !!(this.village && this.village.on);
       if (ev.type === 'clslevel') { const C = CLASSES.find((c) => c.id === ev.cls); if (!quiet) { this.hud.levelUp({ key: 'c' + ev.cls, name: C ? C.name : ev.cls, level: ev.level, line: `+${CP_PER_LV} class points to spend in training`, col: C ? C.hex : '#7fd3ff', src: `ui/cls/${ev.cls}.webp` }); this.audio.play('S_LevelUp', 0.6); } this.player.levelHp(); continue; }
-      if (ev.type === 'mastery') { this.banner(`MASTERY LEVEL ${ev.level}`, lin(1, 0.8, 0.2), 5); { const W = DATA.weapons.find((w) => gunMl(w) === ev.level); if (W) { this.hud.toast(`${W.name} can drop now`, RARITY_HEX[W.rarity]); if (this.player && this.player.gunReady) this.player.gunReady(); } }   /* (NOTES 479, 483) */ this.audio.play('S_LevelUp', 0.8, 0.85); continue; }
-      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (!quiet) { this.hud.levelUp({ key: 'g' + ev.name, name: ev.name, level: ev.level, line: ev.max ? 'Top level. Evolve it at the Lectern to unlock its special' : `+${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket' : ''}`, hot: !!(ev.slot || ev.max), col: '#f2bb3c', gun: true, src: this.gunThumb ? this.gunThumb(ev.name) : '' }); this.audio.play('S_LevelUp', ev.slot || ev.max ? 0.6 : 0.4, 1.15); } if (this.player.slot.def >= 0 && this.player.W.name === ev.name) this.vm.setWeapon(this.player.slot.def, this.player.slot.tier, false); }
+      if (ev.type === 'mastery') { this.banner(`MASTERY LEVEL ${ev.level}`, lin(1, 0.8, 0.2), 5); { const W = DATA.weapons.find((w) => gunMl(w) === ev.level); if (W) { this.hud.toast(`${W.name} can drop now`, RARITY_HEX[W.rarity]); if (this.player) this.player.gunLate = true; } }   /* (NOTES 479, 483) */ this.audio.play('S_LevelUp', 0.8, 0.85); continue; }
+      if (ev.type === 'cos') { this.hud.toast(`New cosmetic: ${ev.name}`, '#ffd24d'); } else if (ev.type === 'ms') { if (ev.banner) this.banner(ev.banner, lin(1, 0.8, 0.2), 4); if (ev.toast) this.hud.toast(ev.toast, '#ffd24d'); } else { if (!quiet) { this.hud.levelUp({ key: 'g' + ev.name, name: ev.name, level: ev.level, line: ev.max ? 'Top level. Evolve it at the Lectern to unlock its special' : `+${Math.round(gunDamage(ev.level) * 100)}% damage${ev.slot ? '. New mod socket' : ''}`, hot: !!(ev.slot || ev.max), col: '#f2bb3c', gun: true, src: this.gunThumb ? this.gunThumb(ev.name) : '' }); this.audio.play('S_LevelUp', ev.slot || ev.max ? 0.6 : 0.4, 1.15); } }   /* (the gun in your hands was made anew here, though nothing of it had changed: NOTES 542) */
     }
     this.metaSave = (this.metaSave || 0) + dt; if (this.metaSave > 10) { this.metaSave = 0; Meta.save(); }
     if (this.phase === 'GameOver') this.time += dt; // keep the clock running so the death card fades in and accepts a restart

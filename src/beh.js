@@ -110,7 +110,7 @@ export class Fight {
   up() { return this.players().filter((p) => !p.dead); }
   dispose() { if (!this.root) return; for (const m of this.marks) m.free(); this.g.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry && !o.geometry.userData.keep && o.geometry !== FENCE && o.geometry !== SACG && o.geometry !== HULL) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); this.root = null; }
   // a number that follows another with weight: it starts late, overshoots a little and settles
-  sp(k, want, hz, dt, damp = 0.72) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.min(4, Math.ceil(dt / 0.012)); const h = dt / n; while (n--) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
+  sp(k, want, hz, dt, damp = 0.72) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.max(1, Math.min(4, Math.ceil(dt / 0.012))); const h = dt / n; while (n--) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
 
   // ---- marks on the floor
   mark(kind, x, y, o) { const v = this.vn || 1, m = new Mark(this.root, kind, this.c[0] + x, this.c[1] + y, v === 1 ? o : { ...o, life: o.life / v }); this.marks.push(m); return m; }

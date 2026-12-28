@@ -54,7 +54,7 @@ export function grantLoot(P, L) {
     pop(L, L.name, `Power ${jewelPower(R.it)}. ${jewelLines(R.it).join('. ')}. ${R.on ? 'You put it on.' : 'It is in your jewelry box.'}`); P.play('S_Upgrade', 0.7 + 0.08 * t, 1.35 - 0.12 * t); }
   else if (L.kind === 'cos') {
     const [sl, id] = L.id.split(':');
-    if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); const img = window.__cosPic ? window.__cosPic(sl, id) : null; if (img) (P.cosPics = P.cosPics || {})[L.id] = img; pop(L, L.name, 'New look. Wear it from the Dressing Porch.', img); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself, on your own gnome */
+    if (Meta.giveCos(sl, id)) { (P.cosRun = P.cosRun || []).push(L.id); pop(L, L.name, 'New look. Put it on in the Wardrobe.', null, false, window.__cosBg ? window.__cosBg(sl, id) : ''); P.play('S_Upgrade', 0.8, 1.3); }   /* (NOTES 247) the side card shows the piece itself */
     else { const n = 25; Meta.addSpores(n); P.sporesRun = (P.sporesRun || 0) + n; pop(L, L.name, `Already yours: ${n} spores instead.`); }
   } else if (L.kind === 'gun') {   // (NOTES 430) a new gun, yours for good
     const G = P.game; let img = ''; try { img = G.gunThumb ? G.gunThumb(L.id) : ''; } catch (e) { /* no picture */ }
@@ -68,13 +68,16 @@ export function grantLoot(P, L) {
 
 // ---- the card: top right, a few at once, each for three and a half seconds
 let box = null;
-function pop(L, name, line, pic, wide = false) {
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+// bg: a picture given as CSS (a place on one of the wardrobe's sheets)
+function pop(L, name, line, pic, wide = false, bg = '') {
   if (typeof document === 'undefined') return;
   if (!box) { box = document.createElement('div'); box.id = 'lootpop'; document.body.appendChild(box); }
   const hue = lootHue(L) || '#f4e4be', el = document.createElement('div');
   el.className = 'lp'; el.style.setProperty('--hue', hue);
-  if (L.kind === 'jewel') injectJewelCss(); el.innerHTML = `${L.kind === 'jewel' ? jewelPic(L.it.b) : `<img src="${pic || lootPic(L)}" alt="">`}<div><b></b><span></span></div>`;
+  if (L.kind === 'jewel') injectJewelCss(); el.innerHTML = `${L.kind === 'jewel' ? jewelPic(L.it.b) : `<img src="${bg ? BLANK : pic || lootPic(L)}" alt="">`}<div><b></b><span></span></div>`;
   if (wide) { el.classList.add('wide'); el.querySelector('img').style.cssText = 'width:190px;height:104px;object-fit:contain;padding:4px;box-sizing:border-box;border-radius:12px;background:radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)'; }
+  else if (bg) el.querySelector('img').style.cssText = `width:104px;height:104px;border-radius:12px;background:${bg}, radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)`;
   else if (pic) el.querySelector('img').style.cssText = 'width:92px;height:110px;background:radial-gradient(circle at 50% 45%, rgba(90,66,80,0.9), rgba(30,20,13,0.2) 72%)';   // big enough to see what it is
   el.querySelector('b').textContent = name; el.querySelector('span').textContent = line;
   box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();

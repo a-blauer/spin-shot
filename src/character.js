@@ -1503,7 +1503,7 @@ export function compactCharacter(root, plain = false) {   // plain: no coarser c
         for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); }
         for (let i = 0; i < n; i += 3) { const q = [0, 1, 2].map((k) => vo + (G0.index ? G0.index.getX(i + k) : i + k)); idx.push(q[0], flip ? q[2] : q[1], flip ? q[1] : q[2]); } }
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g2.setIndex(idx);
-      const mesh = new THREE.Mesh(g2, M); mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled; for (const m of L) g.remove(m); g.add(mesh);
+      const mesh = new THREE.Mesh(g2, M); mesh.userData.ownGeo = true; mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled; for (const m of L) g.remove(m); g.add(mesh);
     }
     for (const [side, L] of buckets) {
       let nv = 0, ni = 0; for (const m of L) { const G0 = m.geometry; nv += G0.attributes.position.count; ni += G0.index ? G0.index.count : G0.attributes.position.count; }
@@ -1534,4 +1534,4 @@ export function compactCharacter(root, plain = false) {   // plain: no coarser c
 }
 function M3col(m) { return m.material.uniforms.uColor.value; }
 // a figure that is not needed any more gives back what the graphics card keeps for it (NOTES 537: the wardrobe left one behind with every click)
-export function dropCharacter(root) { if (!root) return; root.removeFromParent(); root.traverse((o) => { if (o.isMesh && o.userData.compact) o.geometry.dispose(); }); }
+export function dropCharacter(root) { if (!root) return; root.removeFromParent(); root.traverse((o) => { if (o.isMesh && (o.userData.compact || o.userData.ownGeo)) o.geometry.dispose(); }); }

@@ -518,7 +518,8 @@ export class Player {
     this.tickAbility(dt);
     this.fxRecOff(fxRec, dt);
     if (this.grounded && this.rjAir) { this.rjAir = false; this.rjShots = 0; }   // (NOTES 358) Boomtown: the 2 rockets in the air come back the moment you touch the ground
-    if (!this.gunAsk && this.game.descent && this.game.descent.level && !(this.game.village && this.game.village.on)) { this.gunAsk = true; if (!this.game.range) this.gunReady(); }   // the first moment of a level
+    if (!this.gunAsk && this.game.descent && this.game.descent.level && !(this.game.village && this.game.village.on)) { this.gunAsk = true; if (!this.game.range) this.gunReady(); this.handsReady(); }   // the first moment of a level
+    if (this.gunLate && (this.game.enemies.length < 3 || this.game.descent && this.game.descent.cleared)) { this.gunLate = false; if (!this.game.range) this.gunReady(); }   // (NOTES 542) a new gun can drop from here on: its model is made when it is quiet, not in the middle of a fight
     this.tickMelee(dt, menu);
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }
     if (In.next) this.cycleWeapon(1);
@@ -3064,6 +3065,8 @@ this.blastJump(to, s);
     this.guarDone = true; grantLoot(this, this.guarPick());
   }
   // (NOTES 430) the gun this level would drop, chosen and built while it loads
+  // (NOTES 542) and every gun you carry is built in your hands once, with its picture: the first swap to each stopped the game for a moment
+  handsReady() { const V = this.game.vm, S0 = this.slot; if (!V || !V.setWeapon || this.wield) return; for (const S of this.weapons) { if (!S || S.def < 0) continue; try { if (this.game.gunThumb) this.game.gunThumb(DATA.weapons[S.def].name); } catch (e) { /* no picture */ } if (S !== S0) V.setWeapon(S.def, Math.min(3, S.tier || 0), false); } if (S0 && S0.def >= 0) V.setWeapon(S0.def, Math.min(3, S0.tier || 0), false); }
   gunReady() { const L = gunsLeft(); this.gunNext = L.length ? pickGun(L) : undefined; if (this.gunNext) warmGun(this.game, this.gunNext); }
   // (NOTES 485) a Behemoth is fought alone, so what the horde round it used to be worth comes off it, a fortieth of its health at a time (beh.js tick):
   // n ordinary creatures' worth of spores, gun XP and chances of a drop, a tin of rounds every fourth time, a grenade every tenth. at: where it falls

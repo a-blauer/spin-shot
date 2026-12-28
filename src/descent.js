@@ -115,7 +115,7 @@ export class Descent {
     this.tickFx(dt); if (this.heldOpen) { const R = this.rule; if (this.heldOpen !== this.room || !this.cleared) this.heldOpen = 0; else if (!R || !R.holdOpen || !R.holdOpen()) this.openSoon(); }
     if (this.prizeO && this.raid) this.prizeO.tick(dt);
     if (this.raid) { this.raid.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.raid.tick(dt); }
-    if (this.rule) { this.rule.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') this.rule.tick(dt); }   // (NOTES 377)
+    if (this.rule) { this.rule.root.visible = g.phase !== 'Village'; if (g.phase !== 'Village') { const Q = this.rule.soonQ; if (Q && Q.length && (this.rule.soonT = (this.rule.soonT || 0) - dt) <= 0) { this.rule.soonT = 0.12; Q.shift()(); } this.rule.tick(dt); } }   // (NOTES 377)
     if (this.sector && g.phase !== 'Village') { this.sector.tick(dt); if (this.host) this.sector.hostTick(dt); }
     if (g.phase === 'Village') return;   // up in the village: nothing happens down here until the run starts
     if (!this.host) { if (this.ls) this.lsTick(dt); return; }   // (NOTES 519) a teammate's Last Stand steps up too

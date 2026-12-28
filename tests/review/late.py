@@ -19,17 +19,19 @@ async def main():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=D)); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        pg = await b.new_page(viewport={'width': 320, 'height': 180}); pg.set_default_timeout(900000); pg.on('pageerror', lambda e: print('[pe]', str(e)[:300], flush=True))
-        await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__levels', timeout=240000); had = set(await pg.evaluate(PR)); print('start', len(had), flush=True); LATE = []
+        pg = await b.new_page(viewport={'width': 320, 'height': 180}); pg.set_default_timeout(900000); pg.on('console', lambda m: print('[c]', m.text[:300], flush=True) if m.type in ('error','warning') and 'accounts' not in m.text and '403' not in m.text and 'ERR_' not in m.text else None); pg.on('pageerror', lambda e: print('[pe]', str(e)[:300], flush=True))
+        await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__levels', timeout=240000); await pg.evaluate("()=>{const P=__THREE.Material.prototype,f=P.setValues;P.setValues=function(v){Error.stackTraceLimit=9;this.__at=new Error().stack.split('\\n').slice(2).map(q=>(q.match(/at (?:new )?([\\w.$<>]+).*?:(\\d+):\\d+\\)?$/)||[]).slice(1,3).join(':')).filter(q=>!/^(ShaderMaterial|_Material|MeshBasic|Material)/.test(q)).slice(0,4).join('<');return f.call(this,v);};}"); had = set(await pg.evaluate(PR)); print('start', len(had), flush=True); LATE = []
         ks = await pg.evaluate('__levels().map(q=>q.key)') if KEYS == 'all' else KEYS.split(',')
         for k in ks:
             await pg.evaluate("""(key)=>{window.__curtain=true;window.__loaded=null;window.__dmhHold=false;const g=__dmh,D=g.descent;g.godMode=true;__metaOff();D.setLevel(__levels().find(q=>q.key===key).n);D.enter(1);}""", k)
-            await pg.wait_for_function('window.__loaded', timeout=300000); w = await pg.evaluate('__loaded'); n = set(await pg.evaluate(PR)); print(k, 'behind the screen', len(n - had), 'in', round(w['all'] / 1000, 1), 's', flush=True); had |= n
+            await pg.wait_for_function('window.__loaded', timeout=60000); w = await pg.evaluate('__loaded'); n = set(await pg.evaluate(PR)); print(k, 'behind the screen', len(n - had), 'in', round(w['all'] / 1000, 1), 's', flush=True); had |= n
             for nm, js in ACT:
                 try: await pg.evaluate("async(js)=>{const g=__dmh,D=g.descent,P=g.player,V=__THREE.Vector3;window.__dmhHold=true;await (new (Object.getPrototypeOf(async()=>{}).constructor)('g','D','P','V',js))(g,D,P,V);for(let i=0;i<3;i++)g.render();}", js)
                 except Exception as e: print('   ', nm, 'FAIL', str(e)[:160], flush=True)
                 n = set(await pg.evaluate(PR)); new = n - had; had |= n
-                for c in new: LATE.append([k, nm, c]); print('   ', nm, lab(c), flush=True)
+                for c in new:
+                    who = await pg.evaluate("""(key)=>{const g=__dmh,R=__renderer,out=new Set();const name=(o)=>{const L=[];for(let p=o;p&&L.length<5;p=p.parent){const u=p.userData||{};L.push(p.name||u.k||u.kind||u.part||p.type+(Object.keys(u).length?'{'+Object.keys(u).slice(0,4)+'}':''));}return L.join('<')+' v'+(o.geometry&&o.geometry.attributes.position?o.geometry.attributes.position.count:0);};const go=(sc,t)=>sc&&sc.traverse((o)=>{for(const m of [].concat(o.material||[])){const q=R.properties.get(m);if(q&&q.programs&&q.programs.has(key))out.add(t+' '+name(o)+' '+m.type+' transp='+m.transparent+' tone='+m.toneMapped+' AT '+(m.__at||'?')+' col='+(m.color?m.color.getHexString():m.uniforms&&m.uniforms.uColor?m.uniforms.uColor.value.getHexString?.():''));}});go(g.scene,'world');go(g.vm&&g.vm.scene,'hands');return [...out].slice(0,4);}""", c)
+                    LATE.append([k, nm, c, who]); print('   ', nm, lab(c), ' || '.join(who)[:700], flush=True)
         json.dump(LATE, open('/tmp/w33/late.json', 'w')); print('all', len(had), 'late', len(LATE)); await b.close()
     s.shutdown()
 asyncio.run(main())
