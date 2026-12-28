@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { V3, clamp, GOLD, near, say, front, later, mark, dist, camDir, cone, asShot } from './sigkit.js';
 import { Meta } from './meta.js';
+import { RopeLine } from './rope_line.js';
 
 const UP = V3(0, 1, 0);
 const T_ = (p) => p.game.time;
@@ -41,50 +42,102 @@ function pokerHand(h) {
 
 export const SIG2 = {
   // ------------------------------------------------------------------ thrown and returning
-  'Come-Back Kid': {
-    name: 'Catch', short: 'A boomerang. Hits on the way out and back, and you catch it. Bullet Bounce adds to its build-up.',
-    text: 'One boomerang, no ammo. It pierces everything on the way out and on the way back. Each hit adds 20% damage, up to 6 times, or 8 with Bullet Bounce. Catch it and the next throw keeps half the bonus. Walls send it back early.',
-    play: 'Throw past enemies, then move so the return path goes through them. If you stand still it comes straight back.', fav: ['Heavy Rounds', 'Serrated', 'Swiftness'],
-    nomod: { rate: 'You can only throw again once you catch it, so a faster fire rate changes nothing.' },
+  'Come-Back Kid': {   // (NOTES 541) two, thrown by hand in turn. One that hits goes on to the next creature close by, and then home, into the hand that threw it
+    name: 'Catch', short: 'Two boomerangs. Each one flies from enemy to enemy, then back to your hand.',
+    text: 'No ammo. Hold the trigger to throw one after the other. A boomerang that hits an enemy flies on to the next one close by, up to 5 enemies, and each hit deals 15% more damage than the last. Then it returns to your hand and hits what is in its way for half. Catching it gives the next throw from that hand half of the bonus. Bullet Bounce adds an enemy. Fire Rate makes them fly faster.',
+    play: 'Throw at the near edge of a crowd and it works its way through. A lone enemy is hit on the way out and again on the way back.', fav: ['Ricochet', 'Rapid Bolt', 'Heavy Rounds'], nomod: { pierce: 'It already goes through everything.' },
     free: true, snd: ['S_SwingBig', 0.7, 1.15],
-    ammo: (p, S, W, g) => [g.out && T_(p) < g.lost ? '0' : '1', g.out && T_(p) < g.lost ? 'IN THE AIR' : 'IN HAND'],
-    can: (p, S, W, g) => !g.out || T_(p) > g.lost,
-    shot(p, S, W, g, C) { C.mult *= 1 + (g.keep || 0); },
+    out: (g) => g.out2 || (g.out2 = [null, null]), kept: (g) => g.kept || (g.kept = [0, 0]),
+    ammo(p, S, W, g) { return [String(this.out(g).filter((P) => !P).length), 'IN HAND']; },
+    lone: (p) => (p.dualFiring ? 1 : p.game.vm && p.game.vm.offG ? 0 : -1),   // with Dual Wield it has one hand: the left when it is the second gun, the right when another gun is in the left (-1: both)
+    can(p, S, W, g) { const o = this.lone(p), O = this.out(g); return o < 0 ? O.some((P) => !P) : !O[o]; },
+    shot(p, S, W, g, C) { const O = this.out(g), K = this.kept(g), o = this.lone(p); C.hand = o >= 0 ? o : O[g.turn | 0] ? 1 - (g.turn | 0) : g.turn | 0; g.turn = 1 - C.hand; C.mult *= 1 + K[C.hand]; K[C.hand] = 0; },
     fire(p, S, W, g, C, F) {
-      if (p.sgBoom && !p.sgBoom.done) p.game.projectiles.kill(p.sgBoom);
-      const P = p.sgBoom = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.life = 6; P.spin = 24; P.pierce = 99; const tk = p.evoTier(S); P.vel.multiplyScalar(1 + 0.15 * tk); P.bm = { t: 0, back: false, n: 0, k: 1 + 0.15 * tk, out: 0.55 * (1 + 0.12 * tk) };
-      g.out = true; g.lost = T_(p) + 5.5; g.keep = 0;
+      const G = p.game, h = C.hand, tk = p.evoTier(S), V = G.vm, mine = V.feel && V.feel.thrown && V.th && !p.dualFiring, from = mine ? V.handAt(h) : F.muzzle, d = F.aim.clone().sub(from), reach = 1250 * (1 + 0.1 * tk), D = clamp(d.length(), 260, reach);
+      const P = p.fireProjectile(from, d.normalize(), F.damage, 1, W); P.life = 9; P.pierce = 99; P.vel.multiplyScalar(1 + 0.12 * tk + 0.6 * Math.max(-0.5, p.stat('FireRate')));
+      P.bm = { h, sd: h ? -1 : 1, ph: 0, n: 0, max: 5 + Math.round(Math.max(0, p.stat('Ricochet'))), went: 0, D, wide: Math.min(170, D * 0.17), sp: P.vel.length(), t: 0, off: 0, E: null };
+      this.out(g)[h] = P; if (mine) V.throwHand(h); else if (p.dualFiring && V.offM) V.offM.visible = false; if (G.net && G.net.sentShot) G.net.sentShot(P);
     },
+    tells: true, home(P) { if (P.bm.ph !== 2) P.damage *= 0.5; P.bm.ph = 2; P.bm.t = 0; P.hit.clear(); },
+    next(p, P, at) { const G = p.game; let best = null, bd = 760; for (const E of G.enemies) { if (E.dead || E.burrowed || E.emerge > 0.2 || P.hit.has(E)) continue; const d = E.pos.distanceTo(at) - E.radius * 0.5; if (d < bd && G.phys.lineOfSight(at, E.pos)) { bd = d; best = E; } } return best; },
     pTick(p, P, dt) {
       const B = P.bm, G = p.game; B.t += dt;
-      if (!B.back) { P.vel.multiplyScalar(Math.max(0, 1 - dt * 1.3)); if (B.t > B.out) { B.back = true; P.hit.clear(); } return false; }
-      const to = p.eye().add(V3(0, -25, 0)).sub(P.pos), d = to.length();
-      if (d < 140) { const g = P.sx.g; g.keep = Math.min(1.5, (Math.pow(1.2, B.n) - 1) * 0.5); G.projectiles.kill(P); p.fireCd = Math.min(p.fireCd, 0.12); p.play('S_Pickup', 0.6, 1.3); if (g.keep > 0.15) say(p, front(p), `HOT CATCH  +${Math.round(g.keep * 100)}%`, [1, 0.75, 0.3]); return true; }
-      P.vel.lerp(to.normalize().multiplyScalar(2300 * B.k), Math.min(1, dt * 7));
+      if (B.ph === 0) { B.went += B.sp * dt; const u = Math.min(1, B.went / B.D); B.off = B.sd * Math.sin(Math.PI * u) * B.wide; if (B.went > B.D + 90) this.home(P); }   // it swings out wide and comes in on what you aimed at
+      else {
+        B.off *= Math.exp(-9 * dt);
+        if (B.ph === 1) {   // after the next one
+          if (!B.E || B.E.dead || B.E.burrowed) { B.E = this.next(p, P, P.pos); B.t = 0; }
+          if (!B.E || B.t > 0.7) this.home(P); else P.vel.copy(B.E.pos).sub(P.pos).setLength(B.sp * 1.1);
+        } else if (B.ph === 3) { if (B.t > 0.13) this.home(P); }   // nobody else about: past it, round, and back through it
+        else {
+          const R = V3(0, 0, 0).setFromMatrixColumn(G.camera.matrixWorld, 0), to = p.eye().addScaledVector(R, B.sd * 24).add(V3(0, -30, 0)).sub(P.pos), d = to.length(), sp = B.sp * (1.05 + 0.6 * Math.min(1, B.t));
+          if (d < 90 + sp * dt) { this.caught(p, P); return true; }
+          P.vel.copy(to).setLength(sp);
+        }
+      }
+      if (P.wheel) { B.a = (B.a || 0) + dt * 25; P.wheel.position.x = B.off; P.wheel.rotation.set(0, B.a, 0); P.body.rotation.z = 0; P.group.visible = P.age > 0.02; }
       return false;
     },
-    pHit(p, P, E, at) { if (P.bm.n < Math.min(8, 6 + Math.round(Math.max(0, p.stat('Ricochet'))))) { P.bm.n++; P.damage *= 1.2; } p.game.fx.sparks(at, UP, [1, 0.8, 0.4], 4); return true; },
-    pWall(p, P, wall) { const B = P.bm; if (!B.back) { B.back = true; P.hit.clear(); p.game.fx.sparks(wall.point, wall.normal, [1, 0.9, 0.66], 5); p.game.audio.playAt('S_HitWall', wall.point, 0.5, 1.2); } P.pos.addScaledVector(P.vel, 1 / 60); return true; },
-    pGone(p, P) { if (p.sgBoom === P) { P.sx.g.out = false; p.sgBoom = null; } },
-    hud: (p, S, W, g) => (!g.out && g.keep > 0.15 ? [`HOT CATCH  +${Math.round(g.keep * 100)}%`, '#ffb347'] : null),
-  },
-  Whaler: {   // (NOTES 400) it carries what it goes through off with it, and nails them to whatever stops it
-    name: 'Run Through', short: 'A harpoon that goes through everything, drags it along and pins it to the wall.',
-    text: 'The harpoon goes through every enemy in its path for full damage and drags them along with it. If it hits a wall, everything it dragged there is pinned for 2 s and takes 60% more damage. A kill puts the harpoon back on the rack. Reload Speed counts for more on this gun.',
-    play: 'Shoot along the crowd, with a wall behind it.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 },
-    fire(p, S, W, g, C, F) { const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); if (P) { P.pierce = 999; P.hooked = []; P.dmg0 = F.damage; } },
+    caught(p, P) {
+      const G = p.game, B = P.bm, g = P.sx.g, k = Math.min(1.5, (Math.pow(1.15, B.n) - 1) * 0.5); this.kept(g)[B.h] = k; G.projectiles.kill(P);
+      p.play('S_Pickup', 0.55, 1.15 + 0.06 * Math.min(6, B.n)); if (k > 0.4) p.play('S_ShellIn', 0.5, 1.5);
+    },
     pHit(p, P, E, at) {
-      const G = p.game; G.fx.sparks(at, UP, [0.78, 0.72, 0.58], 4);
-      if (E.dead) return undefined; E.sgHook = G.time + 1.5;
-      if (P.hooked && !E.isBoss && P.hooked.length < 12) { P.hooked.push(E); const d = P.vel.clone().setY(0).normalize(), k = E.elite ? 420 : 780; E.applyKnock(V3(d.x * k, 150, d.z * k)); p.stun(E, 0.7); }
+      const B = P.bm, G = p.game, few = B.n < B.max; if (few) { B.n++; P.damage *= 1.15; }
+      G.fx.sparks(at, UP, [1, 0.8, 0.4], 3 + B.n); G.audio.playAt('S_Blunt', at, 0.45, 0.95 + 0.09 * B.n);
+      if (B.ph === 0 || B.ph === 1) { const N = few && B.n < B.max ? this.next(p, P, at) : null; B.t = 0; if (N) { B.ph = 1; B.E = N; } else if (B.n <= 1) B.ph = 3; else this.home(P); }
+      return true;
+    },
+    pWall(p, P, wall) { const B = P.bm; if (B.ph !== 2) { this.home(P); p.game.fx.sparks(wall.point, wall.normal, [1, 0.9, 0.66], 5); p.game.audio.playAt('S_HitWall', wall.point, 0.5, 1.2); } P.pos.addScaledVector(P.vel, 1 / 60); return true; },
+    pGone(p, P) { const B = P.bm, O = this.out(P.sx.g); if (O[B.h] === P) { O[B.h] = null; const V = p.game.vm; if (V.catchHand && p.slot === P.sx.S) V.catchHand(B.h, this.kept(P.sx.g)[B.h]); if (V.offM && B.h === 1 && V.dualDef === P.sx.S.def) V.offM.visible = true; } },
+    tick(p, S, W, g) { const V = p.game.vm, O = this.out(g); if (V.feel && V.feel.thrown && V.th) for (let h = 0; h < 2; h++) if (!!O[h] !== !!V.th[h].away && V.th[h].t > 0.05 && V.th[h].c > 0.05) V.th[h].away = !!O[h]; },
+    hud(p, S, W, g) { const k = Math.max(...this.kept(g)); return k > 0.15 ? [`HOT CATCH  +${Math.round(k * 100)}%`, '#ffb347'] : null; },
+  },
+  Whaler: {   // (NOTES 541) one harpoon on a rope. It takes along whoever it runs through, slams them into the wall behind them, and the winch hauls the lot back to your feet
+    name: 'Haul', short: 'A harpoon on a rope. It carries off what it runs through, and the winch hauls it all back to you.',
+    text: 'No ammo: one harpoon on a rope. It runs through every enemy in its path and carries up to 6 of them along. If it hits a wall they are slammed into it for 60% of the damage. Then the winch hauls it back with everyone on it and drops them in front of you, stunned for 1.2 s and taking 30% more damage for 3 s. Bosses are not moved: they are hit again when it is pulled back through them. Reload Speed makes the winch faster.',
+    play: 'Shoot along the crowd, and have something ready for the heap that lands at your feet.', fav: ['Quick Hands', 'Heavy Rounds', 'Serrated'], aff: { ReloadSpeed: 1.5 }, nomod: { pierce: 'It already goes through everything.', rate: 'The next shot waits for the harpoon. Reload Speed brings it back faster.' },
+    free: true, ammo: (p, S, W, g) => [g.hp && !g.hp.done ? '0' : '1', 'HARPOON'], can: (p, S, W, g) => !(g.hp && !g.hp.done),
+    fire(p, S, W, g, C, F) {
+      const P = p.fireProjectile(F.muzzle, F.pdir, F.damage, 1, W); P.pierce = 9999; P.life = 20; P.dmg0 = F.damage; g.hp = P; P.rope = new RopeLine(p.game.scene, 3.4);
+      P.wh = { ph: 0, t: 0, L: [], max: 6 + p.evoTier(S), went: 0, reach: 2600 * (1 + 0.1 * p.evoTier(S)), dir: P.vel.clone().normalize(), again: new Set(), sp: 2500 * (1 + 0.9 * Math.max(-0.5, p.stat('ReloadSpeed'))) }; if (p.game.vm) p.game.vm.lineOut = 1; if (p.game.net && p.game.net.sentShot) p.game.net.sentShot(P);
+    }, tells: true,
+    pHit(p, P, E, at) {
+      const G = p.game, w = P.wh; G.fx.sparks(at, UP, [0.78, 0.72, 0.58], 5); G.audio.playAt('S_Blade', at, 0.5, 0.8); if (E.dead || E.isBoss || E.anchored) return undefined;
+      if (w.L.length < w.max) { w.L.push(E); p.stun(E, 1); } else { const d = w.dir; E.applyKnock(V3(d.x * 520, 200, d.z * 520)); }
       return undefined;
     },
-    pWall(p, P, wall) {
-      const G = p.game, H = (P.hooked || []).filter((E) => !E.dead); if (!H.length || P.pinned) return false; P.pinned = true; const at = wall.point.clone(), n = wall.normal.clone(), C2 = ctxOf(P.sx);
-      later(p, 0.22, () => { let k = 0; for (const E of H) { if (E.dead || E.pos.distanceTo(at) > 700) continue; k++; p.stun(E, 2); E.vel.set(0, E.vel.y, 0); asShot(p, C2, () => p.dealDamage(E, P.dmg0 * 0.6, E.pos, n.clone().negate(), false, 0.4, false)); G.fx.sparks(E.pos.clone(), n, [0.9, 0.85, 0.7], 8); } if (k) { G.audio.playAt('S_Blade', at, 1, 0.6); say(p, at, k > 1 ? `PINNED x${k}` : 'PINNED', [0.8, 0.9, 1], k > 2 ? 1.3 : 1); } });
-      return false;
+    // where they hang on the shaft, one behind the other
+    carry(P, dir, k) { let i = 0; for (const E of P.wh.L) { if (E.dead) continue; const o = 46 + 40 * i++, s = (i % 2 ? 1 : -1) * 16; E.heldAt(P.pos.x - dir.x * o + dir.z * s, P.pos.y - dir.y * o + (i % 3) * 9, P.pos.z - dir.z * o - dir.x * s, k); } P.wh.L = P.wh.L.filter((E) => !E.dead); },
+    slam(p, P, wall) {
+      const G = p.game, w = P.wh, C2 = ctxOf(P.sx); w.ph = 1; w.t = 0; if (wall) { P.pos.copy(wall.point).addScaledVector(w.dir, -26); G.fx.sparks(wall.point, wall.normal, [1, 0.9, 0.66], 8); G.audio.playAt('S_HitWall', wall.point, 0.9, 0.6); }
+      P.vel.set(0, 0, 0); P.group.position.copy(P.pos); if (wall && w.L.length) { G.fx.dust(wall.point.clone(), [0.7, 0.62, 0.5], 60 + 14 * w.L.length); G.audio.playAt('S_Slam', wall.point, 0.8, 1.1); for (const E of w.L) if (!E.dead) { asShot(p, C2, () => p.dealDamage(E, P.dmg0 * 0.6, E.pos, w.dir, false, 0.4, false)); p.stun(E, 1); } if (w.L.length > 2) p.addShake(0.3); }
     },
-    kill(p, E, C) { const S = C.S, G = p.game; if (!(E.sgHook > G.time) || C.fed || p.slot !== S) return; C.fed = true; if (S.ammo < p.magSize(S) && S.reserve > 0) { S.ammo++; S.reserve--; p.play('S_Rack', 0.6, 1.2); } },
+    pWall(p, P, wall) { if (P.wh.ph === 0) this.slam(p, P, wall); return true; },
+    pTick(p, P, dt) {
+      const G = p.game, w = P.wh, V = G.vm, from = p.slot === P.sx.S && !p.wield ? V.muzzleWorld() : V.offG && V.dualDef === P.sx.S.def ? V.offMuzzle() : p.eye().add(V3(0, -45, 0)); w.t += dt;
+      if (w.ph === 0) {
+        w.went += P.vel.length() * dt; this.carry(P, w.dir, 1); P.rope.set(from, P.pos, 0, 9); if (w.went > w.reach) this.slam(p, P, null); return false;
+      }
+      if (w.ph === 1) {   // it sits in the wall for a moment, and the rope comes tight
+        this.carry(P, w.dir, 0.4); P.rope.set(from, P.pos, 26 * Math.max(0, 1 - w.t / 0.14), 4 * Math.max(0, 1 - w.t / 0.14)); if (w.t > 0.16) { w.ph = 2; w.t = 0; P.hit.clear(); p.play('S_Chain', 0.6, 1.4); } return true;
+      }
+      const to = p.eye().add(V3(0, -40, 0)).sub(P.pos), d = to.length(), sp = w.sp * Math.min(1, 0.35 + w.t * 4), step = sp * dt, dir = to.clone().multiplyScalar(-1 / Math.max(1, d));   // dir: the way its point looks, away from you
+      P.pos.addScaledVector(dir, -Math.min(step, d)); P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), dir); w.tk = (w.tk || 0) - dt; if (w.tk <= 0) { w.tk = 0.07; p.play('S_Rack', 0.22, 1.5 + 0.4 * Math.min(1, w.t)); }
+      for (const E of G.enemies) if (E.isBoss && !E.dead && !w.again.has(E) && E.spotTo(P.pos).distanceTo(P.pos) < 90) { w.again.add(E); const C2 = ctxOf(P.sx); asShot(p, C2, () => p.dealDamage(E, P.dmg0 * 0.6, P.pos.clone(), dir.clone().negate(), false, 0.4, false)); G.fx.sparks(P.pos.clone(), dir, [0.9, 0.85, 0.7], 8); G.audio.playAt('S_Blade', P.pos, 0.8, 0.7); }
+      if (w.L.length) {
+        if (!w.free) { w.los = (w.los || 0) - dt; if (w.los <= 0) { w.los = 0.12; if (!G.phys.lineOfSight(p.eye(), P.pos.clone())) w.free = true; } }   // round a corner: they come off it there, not in the wall
+        if (w.free || d < 330 + 40 * w.L.length) this.drop(p, P, dir); else this.carry(P, dir, 1);   // (the one nearest to you lands some 280 away: a heap before you, not in your face)
+      }
+      P.rope.set(from, P.pos, 0, 3); if (d < 110 + step) G.projectiles.kill(P); return true;
+    },
+    drop(p, P, dir) {
+      const G = p.game, L = P.wh.L; P.wh.L = []; if (!L.length) return; let k = 0;
+      for (const E of L) { if (E.dead) continue; const s = (k % 2 ? 1 : -1) * (24 + 14 * k); k++; const at = G.fx.floorAt(E.pos.clone().add(V3(dir.z * s, 30, -dir.x * s))); if (G.phys.lineOfSight(E.pos, at.clone().add(V3(0, 60, 0)))) E.heldAt(at.x, Math.max(at.y + (E.feetOffset || 60), E.pos.y - 200), at.z, 0.6); E.launch(V3(dir.x * 120, 160, dir.z * 120)); p.stun(E, 1.2); mark(G, E, 0.3, 3); }
+      if (k) { G.audio.playAt('S_Slam', L[0].pos, 0.55, 1.4); G.fx.dust(G.fx.floorAt(L[0].pos), [0.7, 0.62, 0.5], 50 + 12 * k); }
+    },
+    pGone(p, P) { if (P.rope) { P.rope.dispose(); P.rope = null; } const g = P.sx.g; if (P.wh && P.wh.L.length) this.drop(p, P, P.wh.dir); if (g.hp === P) { g.hp = null; const V = p.game.vm; if (V && p.slot === P.sx.S) { V.lineOut = 0; if (V.lineIn) V.lineIn(); p.play('S_MagIn', 0.8, 0.8); } p.fireCd = Math.min(Math.max(p.fireCd, 0.12), 0.2); } },
+    tick(p, S, W, g) { const V = p.game.vm; if (V) { const P = g.hp && !g.hp.done ? g.hp : null; V.lineOut = P ? 1 : 0; V.lineV = P ? (P.wh.ph === 0 ? 1 : P.wh.ph === 2 ? -0.7 : 0) : 0; } },
   },
   'Bear Trap': {   // (NOTES 400) no more waiting for it to ripen: it bites what it hits, and one on the floor bites, opens and bites again
     name: 'Hungry', short: 'Traps that bite, open up and bite again, 3 times each.',
@@ -397,30 +450,47 @@ export const SIG2 = {
     bar(p, S, W, g) { return g.store > 1 ? { v: g.store / this.cap(p), a: 0.999, b: 1, fill: true, col: '#ffb347' } : null; },
     hud: (p, S, W, g) => (g.store > 1 ? [`STORED  ${Math.round(g.store)}`, '#ffb347'] : p.aiming ? ['DOOR UP', '#d8c890'] : null),
   },
-  'Old Faithful': {
-    name: 'Pressure', short: 'No ammo. Heat adds damage, up to double. Vent with reload before it overheats.',
-    text: 'Uses pressure, not ammo. The longer you fire, the more damage it deals, up to double. At full pressure it burns you and locks for 2 s. The reload key vents it early as a blast around you, sized by the pressure and by Effect Range.',
-    play: 'Build heat to about 90%, walk into the middle of the enemies, and vent. Repeat.', fav: ['Heavy Rounds', 'Blast Cap', 'Plating'], aff: { ExplosionRadius: 1.5 },
+  'Old Faithful': {   // (NOTES 541) a jet of steam, and what it is named for: when the pressure is full it goes off by itself. (It overheated, burned you and locked for two seconds, and its blast went off round your own feet)
+    name: 'Eruption', short: 'A steam jet, no ammo. At full pressure, geysers burst out of the ground under the enemies ahead.',
+    text: 'No ammo. While you fire, pressure builds and the steam deals more damage, up to double. When the dial is full it erupts by itself: up to 5 geysers burst out of the ground under the enemies in front of you and throw them into the air. The reload key sets it off early, with fewer and weaker geysers the lower the pressure. Effect Range makes the geysers wider.',
+    play: 'Keep the steam on what is close, and turn to face the crowd when the whistle rises.', fav: ['Rapid Bolt', 'Blast Cap', 'Heavy Rounds'], aff: { ExplosionRadius: 1.5 },
     free: true, snd: ['S_Slide', 0.3, 2],
-    ammo: (p, S, W, g) => [`${Math.round((g.h || 0) * 100)}%`, T_(p) < (g.lock || 0) ? 'SCALDED' : 'PRESSURE'],
-    can: (p, S, W, g) => !(T_(p) < (g.lock || 0)),
-    shot(p, S, W, g, C) {
-      g.h = Math.min(1, (g.h || 0) + 0.0125); g.fT = T_(p); C.mult *= 1 + g.h;
-      if (g.h >= 1) { g.h = 0; g.lock = T_(p) + 2; p.health = Math.max(1, p.health - 12); p.play('S_Hurt', 0.7); say(p, front(p), 'SCALDED', [1, 0.5, 0.4], 1.2); p.addShake(1); }
+    ammo: (p, S, W, g) => [`${Math.round((g.h || 0) * 100)}%`, 'PRESSURE'],
+    shot(p, S, W, g, C) { g.h = Math.min(1, (g.h || 0) + 0.0135); g.fT = T_(p); C.mult *= 1 + g.h; },
+    // the look of a puff of it, 15 a second. V: how fast its owner moves
+    jet(G, at, dir, h, V) {
+      for (let k = 0; k < 2; k++) { const e = cone(dir, 0.05), q = 0.85 + 0.3 * Math.random(); G.fx.add({ pos: at.clone().addScaledVector(e, 30 + 40 * k), vel: e.clone().multiplyScalar((2250 + 450 * h) * q).add(V), drag: 3, gravity: -120, life: 0.3 + 0.06 * k, size0: 8 + 4 * k, size1: (62 + 46 * h) * q, rot: Math.random() * 360, rotVel: 90 - 180 * Math.random(), c0: [1, 1, 1, 0.5 + 0.12 * h], c1: [0.82, 0.9, 0.96, 0], fadeOut: 0.8, tex: 'FX_Puff', glow: 0.3 }); }   // thin enough to see who is in it
+      for (let k = 0; k < 2; k++) { const e = cone(dir, 0.045); G.fx.add({ mode: 'streak', pos: at.clone().addScaledVector(e, 60 * Math.random()), vel: e.multiplyScalar(2600 + 900 * Math.random()).add(V), drag: 1.2, gravity: 0, life: 0.2 + 0.08 * Math.random(), size0: 5, size1: 2.4, stretch: 7, c0: [1, 1, 1, 0.85], c1: [0.85, 0.94, 1, 0], tex: 'FX_Spark', glow: 0.7 }); }   // and the force of it
     },
+    seen(G, at, dir) { this.jet(G, at, dir, 0.4, V3(0, 0, 0)); },   // in a teammate's hands
     fire(p, S, W, g, C, F) {
-      const G = p.game, d = cone(F.dir, F.spread || 0.08); p.fireHitscan(F.eye, d, W.range, F.damage, 2, 0.25, W, 0, [1, 1, 1], F.muzzle);
-      G.fx.add({ pos: F.muzzle.clone().addScaledVector(d, 16), vel: d.clone().multiplyScalar(1100 + Math.random() * 300).add(p.vel), drag: 1.6, gravity: -160, life: 0.36, size0: 16, size1: 90 + 60 * (g.h || 0), rot: Math.random() * 360, rotVel: 90, c0: [1, 1, 1, 0.75], c1: [0.85, 0.92, 1, 0], fadeOut: 0.6, tex: 'FX_Puff', glow: 0.3 });
+      const G = p.game, h = g.h || 0, d = cone(F.dir, F.spread || 0.08); p.fireHitscan(F.eye, d, W.range, F.damage, 2, 0.25, W, 0, [1, 1, 1], F.muzzle);
+      this.jet(G, F.muzzle, F.dir, h, p.vel);
+      if (Math.random() < 0.35) p.play('S_Slide', 0.12 + 0.2 * h, 1.7 + 1.5 * h);   // the whistle, rising
+      if (g.h >= 1) this.erupt(p, S, W, g);
     },
-    rkey(p, S, W, g) {
-      const h = g.h || 0, G = p.game; if (h < 0.12 || G.time < (g.lock || 0)) return true;
-      g.h = 0; g.fT = G.time; const R = (300 + 320 * h) * (1 + p.stat('ExplosionRadius')), dmg = W.dmg * p.evoMult(S) * 32 * h, at = p.pos.clone();
-      G.fx.ring(V3(at.x, at.y - 80, at.z), R, [1, 1, 1], 0.4); for (let k = 0; k < 10; k++) { const a = k * 0.628; G.fx.puff(at.clone().add(V3(Math.cos(a) * R * 0.5, 0, Math.sin(a) * R * 0.5)), [1, 1, 1], 130, 0.6, V3(Math.cos(a) * 500, 120, Math.sin(a) * 500)); }
-      p.play('S_Slam', 0.6, 1.5); p.addShake(0.8); say(p, front(p), `VENT  ${Math.round(h * 100)}%`, [0.85, 0.95, 1], 1.2);
-      asShot(p, { sig: this, W, S, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 }, () => { for (const E of near(G, at, R, null)) { p.dealDamage(E, dmg, E.pos, E.pos.clone().sub(at).normalize(), false, 0.5, false); if (!E.dead) E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(650).add(V3(0, 260, 0))); } });
-      return true;
+    // where they come up: under the enemies ahead, the nearest first and never two on the same spot; whatever is left over in a row in front of you
+    spots(p, n, R) {
+      const G = p.game, eye = p.eye(), d = camDir(G), f = V3(d.x, 0, d.z).normalize(), side = V3(-f.z, 0, f.x), L = [], out = [];
+      for (const E of G.enemies) { if (E.dead || E.burrowed || E.emerge > 0.2) continue; const v = E.pos.clone().sub(p.pos), r = Math.hypot(v.x, v.z); if (r > 1900 || Math.abs(v.y) > 700) continue; const a = Math.acos(clamp((v.x * f.x + v.z * f.z) / Math.max(1, r), -1, 1)); if (a > 0.85 && r > 260) continue; if (!G.phys.lineOfSight(eye, E.pos)) continue; L.push([r * (1 + a * 0.8) * (E.isBoss ? 0.5 : 1), E]); }
+      L.sort((a, b) => a[0] - b[0]);
+      for (const [, E] of L) { if (out.length >= n) break; if (out.some((o) => Math.hypot(o.x - E.pos.x, o.z - E.pos.z) < R * 0.8)) continue; const o = E.pos.clone(); o.E = E; out.push(o); }
+      if (!out.length) for (let i = 0; i < Math.min(3, n); i++) { const at = p.pos.clone().addScaledVector(f, 420 + 330 * i).addScaledVector(side, i % 2 ? 110 : -60); if (G.phys.lineOfSight(eye, at.clone().add(V3(0, 60, 0)))) out.push(at); }
+      return out;
     },
-    tick(p, S, W, g, dt) { if (g.h > 0 && T_(p) - (g.fT || 0) > 0.45) g.h = Math.max(0, g.h - dt * 0.3); },
+    erupt(p, S, W, g) {
+      const G = p.game, h = g.h, n = Math.max(1, Math.round(5 * h)), R = 200 * (1 + p.stat('ExplosionRadius')), dmg = (W.dmg + p.passiveDmg(W)) * p.evoMult(S) * 20 * (0.4 + 0.6 * h), done = new Set(), C = { sig: this, W, S, def: S.def, g, mult: 1, base: dmg, pierce: 0, chains: 0, seen: new Set(), hits: 0, gen: 0 };
+      g.h = 0; g.fT = G.time; if (G.vm.fire) { G.vm.boil = 1; G.vm.life && G.vm.life.shot(2.2 * (0.5 + 0.5 * h), G.vm.feel, G.vm.aimA, false, false); }
+      p.play('S_PowerUp', 0.6, 1.7); p.play('S_Slide', 0.8, 2.6); p.addShake(0.35);
+      this.spots(p, n, R).forEach((at, i) => later(p, 0.1 + i * 0.1, () => {
+        if (at.E && !at.E.dead) at.copy(at.E.pos);   // they have moved on since
+        const q = G.fx.floorAt(at), on = p.fxRecOn ? p.fxRecOn() : false; G.fx.geyser(q, R); if (p.fxRecOff) p.fxRecOff(on, 0);
+        G.audio.playAt('S_Slam', q, 0.6, 1.5 + Math.random() * 0.2); G.audio.playAt('S_Flame', q, 0.8, 0.7);
+        asShot(p, C, () => { for (const E of G.enemies) { if (E.dead || E.burrowed || done.has(E)) continue; const r = Math.hypot(E.pos.x - q.x, E.pos.z - q.z); if (r > R + E.radius * 0.6 || E.pos.y < q.y - 120 || E.pos.y > q.y + 520) continue; done.add(E); p.dealDamage(E, dmg * (r < R * 0.6 ? 1 : 0.7), E.pos, V3(0, 1, 0), false, 0.5, false); if (!E.dead && !E.isBoss) { E.launch(V3((E.pos.x - q.x) * 0.8, E.elite ? 520 : 860, (E.pos.z - q.z) * 0.8)); p.stun(E, 0.9); } } });
+      }));
+    },
+    rkey(p, S, W, g) { if ((g.h || 0) >= 0.2) this.erupt(p, S, W, g); return true; },
+    tick(p, S, W, g, dt) { if (g.h > 0 && T_(p) - (g.fT || 0) > 0.6) g.h = Math.max(0, g.h - dt * 0.2); if (p.game.vm) p.game.vm.press = g.h || 0; },
     bar: (p, S, W, g) => ({ v: g.h || 0, a: 0.75, b: 0.985, fill: true, col: '#cfe8f2' }),
   },
   // ------------------------------------------------------------------ things that fly on their own

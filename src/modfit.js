@@ -9,11 +9,13 @@ export function modNote(id, W) {
   { const own0 = SIG[W.legendOf || W.name]; if (own0 && own0.nomod && own0.nomod[id]) return own0.nomod[id]; }   // (NOTES 254) a gun can say outright that a mod does nothing on it, and why
   const sig = SIG[W.legendOf || W.name], own = !!(sig && sig.fire), code = own ? src(W.legendOf || W.name) : '', flies = FLY.includes(W.mode) || /fireProjectile/.test(code), kind = own ? 'It fires its own way' : W.mode === 'Beam' ? 'A beam' : W.mode === 'Flame' ? 'A flame' : '';
   if (W.one && (id === 'mag' || id === 'drum')) return 'It holds one shot, whatever you fit.';   // (NOTES 431) the Blunderbuss
+  if (sig && sig.free && (id === 'mag' || id === 'drum')) return 'It uses no ammo.';   // (NOTES 541)
+  if (sig && sig.free && (id === 'reload' || id === 'light') && !/ReloadSpeed/.test(code)) return 'It never reloads.';
   if (id === 'bounce') { if (/Ricochet/.test(src(W.name))) return ''; if (own) return 'It fires its own way and nothing of it bounces.'; if (W.mode !== 'Hitscan') return `Only bullets bounce. ${kind || 'This gun’s shots'} ${kind ? 'does' : 'do'} not.`; return ''; }
   if (id === 'pierce') { if (own && !/fireProjectile|fireHitscan|\.pierce|Pierce/.test(code)) return 'It fires its own way and has nothing to pierce with.'; return ''; }
   if (id === 'speed') { if (!flies && !/ProjSpeed/.test(code)) return own ? 'It fires its own way and nothing of it flies faster.' : 'Its shots hit at once: there is nothing to speed up.'; return ''; }
   if (id === 'split') { if (own && !/pellets|Multishot/.test(code)) return 'It fires its own way and does not split.'; return ''; }
-  if (id === 'head') { if (W.mode === 'Chain' || W.mode === 'Flame' || (W.legendOf || W.name) === 'Bear Trap') return 'None of its damage can land on a head.'; return ''; }   // (NOTES 258)
+  if (id === 'head') { if (W.mode === 'Chain' || W.mode === 'Flame') return 'None of its damage can land on a head.'; return ''; }   // (NOTES 258)
   if (id === 'size') { if (own && !/fireProjectile|ProjSize/.test(code)) return 'It fires its own way and its size is fixed.'; return ''; }
   return '';
 }
@@ -25,7 +27,7 @@ export function keyNote(id, W) {
   if (id === 'k_bottom') { if (free) return 'It uses no ammo.'; if (n === 'Saloon Six') return 'Its special needs the cylinder to run down.'; if (n === 'Fan of Knives') return 'Its special is the reload.'; }
   if (id === 'k_bottom' && W.one) return 'Its long reload is the price of its one huge shot.';
   if (id === 'k_through' && (n === 'Come-Back Kid' || n === 'Whaler')) return 'It already goes through everything.';
-  if (id === 'k_marks') { if (['Sidewinders', 'Quarter Horse', 'Intervention'].includes(n)) return 'Its special decides its crits.'; if (W.mode === 'Chain' || W.mode === 'Flame' || n === 'Bear Trap') return 'None of its damage can land on a head.'; }
+  if (id === 'k_marks') { if (['Sidewinders', 'Quarter Horse', 'Intervention'].includes(n)) return 'Its special decides its crits.'; if (W.mode === 'Chain' || W.mode === 'Flame') return 'None of its damage can land on a head.'; }
   if (id === 'k_spin') { if (n === 'Stampede') return 'Its special already builds fire rate.'; if (oneShot) return 'It fires once between reloads, so it never spins up.'; }
   return '';
 }

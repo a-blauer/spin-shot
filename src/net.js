@@ -10,6 +10,8 @@ import { PeerLobby } from './peernet.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMuzzle, compactCharacter } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
+import { gunFeel } from './guns.js';
+import { sigOf } from './signatures.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
 import { dropPlates } from './bossact.js';
 import { MkMirror, MK } from './netmesh.js';
@@ -276,7 +278,8 @@ export const Net = {
     const side = new THREE.Vector3(aim.z, 0, -aim.x).normalize(), eye = G.pos.clone().addScaledVector(aim, 70).addScaledVector(side, -22).add(new THREE.Vector3(0, 28, 0)), muzzle = (G.char && heldMuzzle(G.char, G.shotN = (G.shotN | 0) + 1)) || eye;   // (NOTES 391) the flash is at the barrel they see; what the shot meets is still found from the shooter's eye
     const W = G.wdef >= 0 ? g.data.weapons[G.wdef] : null, d = G.pos.distanceTo(g.player.pos);
     const col = W && Array.isArray(W.color) ? W.color : [1, 0.9, 0.6], mode = W ? W.mode : 'Hitscan';
-    g.fx.flash(muzzle, mode === 'Hitscan' ? [1, 0.8, 0.4] : col, mode === 'Flame' ? 40 : 30, 0.07, true); g.fx.glowAt(muzzle, [0.45, 0.33, 0.15], 260, 0.06);
+    const sg = W ? sigOf(W) : null; if (sg && sg.seen) sg.seen(g, muzzle, aim);   // (NOTES 541) a gun with a look of its own
+    else if (!W || gunFeel(W).flash > 0) { g.fx.flash(muzzle, mode === 'Hitscan' ? [1, 0.8, 0.4] : col, mode === 'Flame' ? 40 : 30, 0.07, true); g.fx.glowAt(muzzle, [0.45, 0.33, 0.15], 260, 0.06); }   // what is thrown or shot off a string has no flash
     // what leaves the barrel looks like the gun it came from: pellets fan out, a beam is a wide bright line, a flamethrower throws fire.
     // Rockets, grenades, plasma and saws are real projectiles and arrive on their own (see sentShot).
     if (mode === 'Hitscan' || mode === 'Beam' || mode === 'Chain') {
@@ -429,7 +432,7 @@ export const Net = {
   sentShot(P) {
     if (!this.room || !this.started || this._in || P.ghost || P.hostile) return;
     const now = performance.now(); if (now - (this._pjT || 0) < 45) return; this._pjT = now;
-    this.emit('pj', [Math.round(P.pos.x), Math.round(P.pos.y), Math.round(P.pos.z), Math.round(P.vel.x), Math.round(P.vel.y), Math.round(P.vel.z), P.gravity, 0, P.splash, 0, P.kind, P.color.map((c) => Math.round(c * 100) / 100), P.radius, Math.min(P.life, P.fuse > 0 ? P.fuse : 99), 1, P.bounces | 0, P.bounceDamp, P.gtype == null ? -1 : P.gtype, P.soft ? 1 : 0]);
+    this.emit('pj', [Math.round(P.pos.x), Math.round(P.pos.y), Math.round(P.pos.z), Math.round(P.vel.x), Math.round(P.vel.y), Math.round(P.vel.z), P.gravity, 0, P.splash, 0, P.kind, P.color.map((c) => Math.round(c * 100) / 100), P.radius, Math.min(P.life, P.fuse > 0 ? P.fuse : 99), 1, P.bounces | 0, P.bounceDamp, P.gtype == null ? -1 : P.gtype, P.soft ? 1 : 0].concat(P.bm ? [P.bm.sd, Math.round(P.bm.D)] : P.wh ? [1, Math.round(P.wh.reach)] : []));   // (NOTES 541: bm, a boomerang from the hand, which way it curves and how far; wh, a harpoon on a rope, how long that is)
   },
   sentHazard(kind, at, a, color) {
     if (this.role !== 'host' || this._in) return;
@@ -443,7 +446,7 @@ export const Net = {
     this._in = true;
     g.projectiles.spawn({ hostile: !mine, pos: new THREE.Vector3(num(d[0]), num(d[1]), num(d[2])), vel: new THREE.Vector3(num(d[3], -9000, 9000), num(d[4], -9000, 9000), num(d[5], -9000, 9000)),
       gravity: num(d[6], 0, 5), damage: mine ? 0 : num(d[7], 0, 500), splash: num(d[8], 0, 800), slow: num(d[9], 0, 1), kind, color: col, radius: num(d[12], 4, 60), life: num(d[13], 0.1, 10),
-      ghost: mine, bounces: mine ? num(d[15], 0, 6) | 0 : 0, bounceDamp: mine ? num(d[16], 0, 1) : 0.5, gcol: mine ? num(d[17], -1, 20) | 0 : -1, soft: mine && d[18] === 1 });
+      ghost: mine, bounces: mine ? num(d[15], 0, 6) | 0 : 0, bounceDamp: mine ? num(d[16], 0, 1) : 0.5, gcol: mine ? num(d[17], -1, 20) | 0 : -1, soft: mine && d[18] === 1, gb: mine && kind === 'Boomerang' && d[19] ? { sd: num(d[19], -1, 1) < 0 ? -1 : 1, D: num(d[20], 100, 4000) } : null, gh: mine && kind === 'Harpoon' && d[19] ? { reach: num(d[20], 200, 9000) } : null });
     this._in = false;
   },
   onHazard(d) {

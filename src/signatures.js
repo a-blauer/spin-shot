@@ -499,7 +499,7 @@ export const READS = {
   'Saloon Six': ['mag', 'drum'], Copperhead: ['eldmg'], Sidewinders: ['split'], Rustler: ['dur'], 'Quarter Horse': ['bounce'], Lawman: ['mag', 'drum'],
   Sawbuck: ['reload', 'light'], Homesteader: ['vit', 'armor'], Stampede: ['reload', 'light'], 'Iron Mule': ['fire', 'ice', 'blood', 'shock', 'range'], Thresher: ['mag', 'drum'],
   'Dynamite Dan': ['speed'], Boomtown: ['size'], 'Tesla Coil': ['pierce'], "Will-o'-Wisp": ['range'], 'Hellfire Hose': ['range'], Buzzsaw: ['bounce'], Thunderhead: ['dur'],
-  'Fan of Knives': ['split'], Intervention: ['critx'], 'Come-Back Kid': ['bounce'], Whaler: ['reload', 'light'], 'Bear Trap': ['mag', 'drum', 'range'], 'William Tell': ['head', 'reload'],
+  'Fan of Knives': ['split'], Intervention: ['critx'], 'Come-Back Kid': ['bounce', 'rate'], Whaler: ['reload', 'light'], 'William Tell': ['head', 'reload'],
   'Long Rider': ['pierce', 'head'], "Dragon's Breath": ['fire', 'range'], 'Triple Crown': ['rate', 'crit'], Surveyor: ['head'], Mammoth: ['reload', 'light'], Chatterbox: ['mag', 'drum'], Blunderbuss: ['reload', 'split'], Doorknocker: ['pierce'], Carpenter: ['mag', 'drum'], Windfall: ['size', 'range'], Thumper: ['range', 'mag'],
-  'Loaded Dice': ['split', 'range'], Gusher: ['mag', 'range'], 'Old Faithful': ['range'],
+  'Loaded Dice': ['split', 'range'], Gusher: ['mag', 'range'], 'Old Faithful': ['range', 'rate'],
 };

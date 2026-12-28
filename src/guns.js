@@ -100,8 +100,8 @@ const FEEL_GUN = {
   "Fan of Knives": { pos: 3, rise: 3.2, side: 1.6, reload: 'deck', rp: [16, -12, 24], cam: { up: 0.8, snap: 1.1, side: 0.3, pat: 'zig' }, flash: 0 },
   'Intervention': { adsNoHand: true, action: 'bolt', cycle: 0.66, shellAt: 0.42, shell: 'rifle', reload: 'mag', rp: [14, -8, 30], charge: 'bolt', weight: 1.3, pos: 4.6, rise: 3, k: 150, d: 15, shake: 0.3, cam: { up: 1.4, snap: 2, side: 0.12, fov: 3 }, flash: 0.25 },
   // --- oddities
-  'Come-Back Kid': { odd: true, carry: false, atk: 'throw', pos: 2.6, rise: 2, side: 1.4, k: 160, weight: 0.8, cam: { up: 0.6, snap: 1.4, side: 0.4 } },
-  Whaler: { odd: true, reload: 'muzzle', rp: [20, -38, 10], pos: 3, rise: 1, k: 110, d: 12, shake: 0.4, weight: 1.6, cam: { up: 1.6, snap: 2.4, side: 0.2, fov: 3.5 } },
+  'Come-Back Kid': { odd: true, carry: false, twin: true, thrown: true, hold2: [[1, 0.6, -0.6, 4, -3, 12], [0, -0.8, -1.4, 6, 4, -15]], reload: 'none', pos: 0, rise: 0, side: 0.6, k: 200, weight: 0.7, flash: 0, cam: { up: 0.25, snap: 0.7, side: 0.5 } },
+  Whaler: { odd: true, reload: 'none', winch: true, pos: 3.4, rise: 1.2, k: 110, d: 12, shake: 0.4, weight: 1.6, cam: { up: 1.6, snap: 2.4, side: 0.2, fov: 3.5 } },
   'Bear Trap': { odd: true, atk: 'throw', pos: 2.2, rise: 1.2, k: 130, shake: 0.3, weight: 1.5, cam: { up: 1.4, snap: 1.8, side: 0.3, fov: 2.5 } },
   'Jack-in-the-Box': { odd: true, pos: 2, rise: 1.4, k: 140, shake: 0.25, weight: 1.3, cam: { up: 1.2, snap: 1.6, side: 0.4, fov: 2 } },
   'William Tell': { odd: true, reload: 'bow', rp: [10, -16, 22], pos: 2.2, rise: 0.6, k: 150, d: 14, shake: 0.2, weight: 1.2, cam: { up: 1, snap: 2, side: 0.15, fov: 3 } },
@@ -121,7 +121,7 @@ const FEEL_GUN = {
   'Hocus Pocus': { odd: true, atk: 'flick', pos: 1.6, rise: 2, k: 190, weight: 0.7, hip: [3, -1.5, 2, 0, -1, -4], cam: { up: 0.6, snap: 1.2, side: 0.3, fov: 2 }, flash: 1, flashTint: [1, 0.6, 0.9] },
   "Dead Man's Hand": { odd: true, atk: 'throw', pos: 1.6, rise: 1.6, side: 1.4, k: 220, weight: 0.7, hip: [3, -1.5, 2, 0, -1, -4], cam: { up: 0.5, snap: 0.9, side: 0.3 } },
   'Barn Door': { odd: true, action: 'none', reload: 'mag', rp: [10, -10, 32], shell: null, pos: 2.2, weight: 1.9, cam: { up: 2, snap: 2.6, side: 0.4, fov: 3.2 }, flash: 1.6 },
-  'Old Faithful': { odd: true, pos: 0.25, rise: 0.1, side: 1, weight: 1.6, cam: { up: 0.03, snap: 0.05, side: 0.06 } },
+  'Old Faithful': { odd: true, reload: 'none', kettle: true, hip: [5, 2.2, -3.4, 0, -1, -4], pos: 0.3, rise: 0.12, side: 1, weight: 1.6, cam: { up: 0.03, snap: 0.05, side: 0.06 } },
   'Homing Pigeon': { odd: true, atk: 'throw', pos: 1.8, rise: 1.2, k: 150, weight: 1.4, cam: { up: 0.9, snap: 1.3, side: 0.3, fov: 2 } },
   'High Striker': { odd: true, atk: 'smash', pos: 5, rise: 4, side: 1, k: 120, d: 12, shake: 0.5, weight: 1.8, cam: { up: 1.6, snap: 3.4, side: 0.4, fov: 4 } },
   'One-Armed Bandit': { odd: true, action: 'reels', shell: null, pos: 0.8, rise: 0.6, cam: { up: 0.36, snap: 0.42, side: 0.18, pat: 'S', taper: 0.07 }, flashTint: [1, 0.85, 0.4] },
@@ -889,37 +889,49 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       break;
     }
     // ============================================================ ODDITIES: weapons that are not guns
-    case 'Come-Back Kid': {
-      const wd = C(0xB8743A), wl = C(0xE0B070), paint = C(0xC8302A);
-      E([[-8, 4], [-8, 8.6], [10, 8.6], [14, 7], [14, 4]], 4.4, PAL.woodD, { bevel: 0.9 });                                  // carved thrower
-      E(rect(-9, 8.2, 12, 9), 4.8, PAL.brass, { bevel: 0.2 });
-      E([[10, 5], [30, 6.6], [30, 7.8], [10, 8]], 2.6, PAL.wood, { bevel: 0.5 });                                           // throwing arm
-      E([[28, 5.4], [33, 6], [33, 8.8], [28, 8.8]], 3.6, PAL.steelD, { bevel: 0.4 }); screw(30.5, 7, 3.6, 1);                // cradle
-      hideAds(() => { T(-6, 9, 1.4, 10.6, PAL.steelL); for (let i = 0; i < 8; i++) Ring(-5 + i * 1.8, 10.6, 2.8, 0.5, PAL.steelL); });   // throwing spring
-      stock(-8, 8.4, PAL.woodD, 15, 3.5, 8.4, 4);
-      grip(-2, 4.2, C(0x5a3a22), 11, 14, 5.2, 4); guard(0.6, 4, PAL.brass, 6.4, 4.2);
-      vm.MagRoot = group(22, 0, 9.4);
-      into(vm.MagRoot, () => {   // the boomerang in the cradle: one carved curve of wood, thin and wide like a wing, its tips painted
-        const arm = [[10.2, -10.4, 0], [3.4, -5.4, 0], [-3.6, -1.6, 0], [-5.6, 0, 0], [-3.6, 1.6, 0], [3.4, 5.4, 0], [10.2, 10.4, 0]], fl = (t) => [0.26, 1 + 0.25 * Math.sin(Math.PI * t)];
-        sculpt('boom', () => sweepPath(arm, () => 2.1, 18, 60, fl), wd);
-        for (const sg of [-1, 1]) sculpt('boomt' + sg, () => sweepPath([[10.4, sg * 10.6, 0], [7.4, sg * 8, 0], [5.2, sg * 6.4, 0]], (t) => 2.2 * (t < 0.5 ? 1 : 1 - (t - 0.5) * 0.6), 18, 16, () => [0.3, 1]), paint);
-        Tz(-4.6, -2.2, 0.9, 5.4, PAL.brass); Tz(-4.6, 0.9, 1.1, 2.4, paint); });
-      Muzzle = V(36, 0, 9.4); Support = V(16, 0, 4.6); Sight = 12.8;
+    case 'Come-Back Kid': {   // (NOTES 541) two boomerangs, one in each fist: the lower arm is what you hold, the upper one points the way. (It was one, on a crossbow's stock with a spring)
+      const wd = C(0xB8743A), dw = C(0x8A5028), paint = C(0xC23A28), cream = C(0xEFE0BC), lea = C(0x4A2C1C), teal = C(0x2F7F74); wd.grain = dw.grain = PAL.wood.grain;
+      const bz = (t) => { const u = 1 - t, a = u * u * u, b = 3 * t * u * u, c = 3 * t * t * u, d = t * t * t; return [-5.4 * a - 1.2 * b + 1.4 * c + 24.5 * d, -10.8 * a + 3 * b + 9.8 * c + 10.6 * d]; };
+      const wide = (t) => (t < 0.06 ? 3 + 1.6 * Math.sin(t / 0.06 * 1.5708) : t < 0.5 ? 4.6 + 1.5 * sst((t - 0.3) / 0.2) : 6.1 - 2.3 * sst((t - 0.55) / 0.4)) * (t > 0.94 ? Math.sqrt(Math.max(0.03, 1 - ((t - 0.94) / 0.063) ** 2)) : 1), sst = (x) => { const q = Math.max(0, Math.min(1, x)); return q * q * (3 - 2 * q); };
+      // a stretch of it from t0 to t1: k as wide as it is, o0..o1 across it (-1 the inner edge, 1 the outer)
+      const seg = (t0, t1, k = 1, n = 12, o0 = -1, o1 = 1) => { const A = [], Z = []; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, p = bz(t), q = bz(Math.min(1, t + 0.004)), r = bz(Math.max(0, t - 0.004)), dx = q[0] - r[0], dz = q[1] - r[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, w = wide(t) / 2 * k; A.push([p[0] + nx * w * o1, p[1] + nz * w * o1]); Z.unshift([p[0] + nx * w * o0, p[1] + nz * w * o0]); } return A.concat(Z); };
+      const one = () => part('boom', 0, 0, 0, () => {
+        E(seg(0, 1, 1, 30), 1.9, wd, { bevel: 0.62 });                                                                    // one piece of wood, its edges planed off
+        E(seg(0.4, 0.985, 1.13, 22, 0.5, 1), 0.7, PAL.steelL, { bevel: 0.24 });                                           // a steel edge let into the outside of the wing
+        E(seg(0.43, 0.67, 0.62, 12), 2.08, dw, { bevel: 0.12 }); E(seg(0.455, 0.645, 0.36, 12), 2.2, teal, { bevel: 0.08 });   // a sunk panel at the bend, painted
+        E(seg(0.70, 0.745, 1.03, 4), 2.06, cream, { bevel: 0.62 }); E(seg(0.745, 0.815, 1.03, 5), 2.06, paint, { bevel: 0.62 }); E(seg(0.815, 0.86, 1.03, 4), 2.06, cream, { bevel: 0.62 });   // painted bands
+        E(seg(0.925, 1, 1.12, 7), 2.3, PAL.brass, { bevel: 0.5 }); E(seg(0, 0.05, 1.12, 5), 2.5, PAL.brass, { bevel: 0.5 });   // brass on both ends
+        for (let i = 0; i < 9; i++) E(seg(0.07 + i * 0.034, 0.099 + i * 0.034, 1.07, 3), 2.5, i % 2 ? lea : dk(lea, 1.35), { bevel: 0.4 });   // leather wound round the grip
+        const e = bz(0.53); Ty(e[0], e[1], 2.7, 2.7, PAL.brass); Ty(e[0], e[1], 1.7, 3.0, paint); both((sd) => { for (let i = 0; i < 5; i++) { const a = d2r(i * 72 + 90); Ball(e[0] + Math.cos(a) * 2.0, sd * 1.08, e[1] + Math.sin(a) * 2.0, 0.55, PAL.brass); } });   // a boss at the bend
+        both((sd) => { for (const t of [0.885, 0.9]) { const q = bz(t); Ball(q[0], sd * 1.0, q[1], 0.7, PAL.brass); } });
+      });
+      one(); const g2 = group(2, -15, 0); sfx = '2'; into(g2, one); sfx = ''; vm.A.twin = g2; vm.MagRoot = vm.A.boom;
+      (vm.gripSpecs = vm.gripSpecs || []).push({ x: 0.2, z: 1.6, len: 11.6, rake: 22, th: 4.7, w: 2.5 }); vm.handFit = { trigger: false };
+      Muzzle = V(16, 0, 9); Support = V(1, -15, -4); Sight = 13;
       break;
     }
-    case 'Whaler': {
-      const rope = C(0xC9B58A);
-      E([[-8, 3.6], [-8, 10], [16, 10], [18, 8.4], [18, 3.6]], 4.6, PAL.steelD, { bevel: 0.8 });
-      stock(-8, 9.6, PAL.wood, 20, 4.5, 9.6, 4.4);
-      Hol(18, 40, 5.4, 7.6, PAL.steel); Ring(21, 7.6, 6.2, 0.9, PAL.brass); Ring(38.6, 7.6, 6.4, 1, PAL.brass);            // launch tube
-      E([[18, 3.2], [34, 4.4], [34, 5.2], [18, 5.4]], 4, PAL.wood, { bevel: 0.8 });
-      Ty(11, 0.6, 8.6, 3.4, rope); both((s) => Ty(11, 0.6, 10, 0.5, PAL.brass, s * 1.9)); Ty(11, 0.6, 2, 4.6, PAL.steelL);    // line drum
-      hose([[14, 0, 3], [26, 0, 4.8], [41, 0, 6.2]], 0.7, rope);
-      vm.MagRoot = group(40, 0, 7.6);
-      into(vm.MagRoot, () => { T(-20, 14, 1.6, 0, PAL.steelL); Cone(17, 0, 3.4, 7, PAL.steelL); both((s) => B(11.4, s * 1.7, 0, 6, 0.5, 1.5, PAL.steelL, R(0, s * 20, 0))); B(11.4, 0, 1.7, 6, 1.5, 0.5, PAL.steelL, R(-20, 0, 0)); Ring(1, 0, 2.8, 0.6, PAL.brass); });
-      grip(-2, 3.8, PAL.woodD, 11.4, 14, 5.4, 4); guard(0.6, 3.6, PAL.brass, 6.6, 4.4);
-      post(36, 10.4, 2); notch(-4, 10);
-      Muzzle = V(60, 0, 7.6); Support = V(26, 0, 3); Sight = 12.6;
+    case 'Whaler': {   // (NOTES 541) a brass deck gun cut down to be carried, a winch on its side with the line on it, one good harpoon
+      const rope = C(0xCDA869), ropeD = C(0x8F6B3A), br = C(0xC08A3A), brD = C(0x8E5F24); br.metal = 0.95; brD.metal = 0.9;
+      E([[-8, 3.6], [-8, 10], [-4, 10.8], [13, 10.8], [17, 9.6], [17, 3.6]], 5.2, PAL.steelD, { bevel: 0.9 }); plate([[-6, 4.8], [-6, 9.4], [1.6, 9.8], [1.6, 4.8]], 5.2, PAL.steel, 0.24);
+      stock(-8, 9.8, PAL.wood, 20, 4.8, 9.8, 4.6, 5.6);
+      T(17, 37.4, 6.6, 7.8, br); T(16.4, 19.4, 7.6, 7.8, brD); T(26.8, 28.6, 7.4, 7.8, brD); T(36.6, 38.2, 7.4, 7.8, brD); Cone(40, 7.8, 9.2, 4.6, br, false); T(41.6, 42.4, 9.4, 7.8, brD); T(42.2, 42.6, 6.4, 7.8, PAL.black);   // a short fat barrel with a bell to it
+      for (const x of [17.9, 27.7]) for (let i = 0; i < 8; i++) { const a = d2r(i * 45 + 22); Ball(x, Math.cos(a) * 3.85, 7.8 + Math.sin(a) * 3.85, 0.85, PAL.steelL); }
+      E([[17, 2.4], [34, 3.4], [35, 4.4], [34, 5.6], [17, 5.6]], 5, PAL.wood, { bevel: 1.1 }); for (let i = 0; i < 4; i++) both((sd) => B(21 + i * 3, sd * 2.54, 4, 0.7, 0.16, 2, PAL.woodD));
+      // the winch: a drum on its left side between two brass cheeks, a crank on the outside, a ratchet wheel within
+      T(4.6, 11.4, 2.6, 7.6, PAL.steelD, -3.4); part('winch', 8, -6, 7.6, () => {
+        Ty(8, 7.6, 10.6, 0.7, br, -3.9); Ty(8, 7.6, 10.6, 0.7, br, -8.1); for (const y of [-3.9, -8.1]) for (let i = 0; i < 6; i++) { const a = d2r(i * 60); Ty(8 + Math.cos(a) * 3.7, 7.6 + Math.sin(a) * 3.7, 1.9, 0.78, PAL.black, y); }
+        Ty(8, 7.6, 3, 5.4, PAL.steelL, -6); for (let i = 0; i < 12; i++) { const a = d2r(i * 30); B(8 + Math.cos(a) * 5.2, -3.4, 7.6 + Math.sin(a) * 5.2, 0.9, 0.5, 0.9, PAL.steelL, R(-i * 30, 0, 0)); }
+        E([[7.2, 7.6], [8.8, 7.6], [8.5, 13.6], [7.5, 13.6]], 0.8, PAL.steelL, { y: -8.9, bevel: 0.2 }); Ty(8, 13.2, 1.8, 3.4, PAL.wood, -10.8); Ty(8, 7.6, 2.6, 1.2, brD, -8.9);
+        part('coil', 8, -6, 7.6, () => { for (let i = 0; i < 6; i++) Ty(8, 7.6, 7.9 + (i % 2) * 0.3, 0.62, i % 2 ? rope : ropeD, -4.55 - i * 0.58); });
+      });
+      E([[2.2, 11.6], [5, 10.8], [5.4, 12], [3, 12.8]], 0.8, brD, { y: -3.4, bevel: 0.2 });   // the pawl that lets it turn one way
+      Ty(39.4, 11.4, 2.6, 0.9, brD, -3.2); Ty(39.4, 11.4, 1.2, 1.3, PAL.steelL, -3.2); part('line', 0, 0, 0, () => hose([[8, -6, 11.5], [22, -4.8, 11.9], [39.4, -3.2, 12.6], [44.2, -2, 11.4], [43.4, -0.5, 9.1]], 0.95, rope));   // the line, over a roller at the mouth
+      vm.MagRoot = group(42, 0, 7.8);
+      into(vm.MagRoot, () => { T(-24, 3, 2.2, 0, PAL.wood); T(3, 9.4, 1.7, 0, PAL.steelL); T(1.8, 4.4, 2.9, 0, brD); for (let i = 0; i < 4; i++) T(-1.6 + i * 0.8, -0.9 + i * 0.8, 2.8, 0, i % 2 ? rope : ropeD);
+        E([[8.6, 0], [10.4, 3.5], [12, 2.7], [20.6, 0], [12, -2.7], [10.4, -3.5]], 1.1, PAL.steelL, { bevel: 0.32 }); both((sd) => B(11.6, sd * 1.7, 0, 5.4, 0.55, 1.5, PAL.steelL, R(0, sd * 26, 0))); });
+      grip(-2, 3.8, PAL.woodD, 11.4, 14, 5.4, 4); guard(0.6, 3.6, br, 6.6, 4.4);
+      post(37.4, 11.4, 1.8); notch(-4, 10.8);
+      Muzzle = V(60, 0, 7.8); Support = V(27, 0, 2.2); Sight = 13.2;
       break;
     }
     case 'Bear Trap': {
@@ -1241,19 +1253,24 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       Muzzle = V(46.8, 0, 8.4); Support = V(25, 0, 3); Sight = 11.9;
       break;
     }
-    case 'Old Faithful': {
-      const cop = C(0xB87333), steam = C(0xEAF6FF); cop.metal = 0.9;
-      T(-8, 14, 9.4, 7.6, cop); Ball(-8, 0, 7.6, 9.4, cop); Ball(14, 0, 7.6, 9.4, cop);                                         // the boiler
-      for (const x of [-5, 3, 11]) { Ring(x, 7.6, 9.9, 1, PAL.brass); for (let i = 0; i < 8; i++) { const a = d2r(i * 45 + 22); Ball(x, Math.cos(a) * 5.1, 7.6 + Math.sin(a) * 5.1, 0.8, PAL.steelL); } }
-      E(rect(-5, 0.6, 9, 3), 6, PAL.black, { bevel: 0.3 }); B(2, 0, 1.8, 10, 6.3, 0.9, C(0xFF7A2A), null, 1.8); for (let i = 0; i < 5; i++) B(-2 + i * 2, 0, 1.8, 0.5, 6.5, 1.3, PAL.black);   // the firebox
-      Ty(2, 8, 5, 0.7, PAL.brass, 4.7); Ty(2, 8, 4, 0.8, PAL.bone, 4.76); B(2.6, 5.2, 8.6, 0.3, 0.1, 2, PAL.red, R(30, 0, 0)); Ball(2, 5.2, 8, 0.7, PAL.black);   // the gauge, where you can see it
-      hideAds(() => { Tz(-3, 12, 17.4, 2.8, PAL.black); Tz(-3, 17.4, 18.4, 3.8, PAL.black); Tz(8, 12, 14.6, 1.4, PAL.brass); Ball(8, 0, 15.2, 2.4, PAL.brass); B(9.4, 0, 14.4, 3, 0.5, 0.5, PAL.brass); });   // stack and safety valve
-      T(14, 40, 2.8, 7.6, cop); Ring(22, 7.6, 4, 0.8, PAL.brass); Ring(32, 7.6, 4, 0.8, PAL.brass); Ty(27, 9.6, 3, 0.8, PAL.red); Tz(27, 7.6, 9.6, 0.8, PAL.brass);   // the pipe and its valve wheel
-      Cone(42, 7.6, 6.2, 5, PAL.brass, false); part('emit', 44.8, 0, 7.6, () => Ball(44.8, 0, 7.6, 2.6, steam, 1.6));
-      grip(-2, 3, PAL.woodD, 10.6, 14, 5.4, 4); guard(0.6, 2.8, PAL.brass, 6.6, 4.2);
-      E([[18, 6.6], [24, 6.6], [23.4, -0.6], [19.4, -0.6]], 3.4, PAL.woodD, { bevel: 0.9 });
-      vm.MagRoot = group(-12.6, 0, 6.6); into(vm.MagRoot, () => { T(-6, 0, 5, 0, C(0x8FD0E8), 0, 0.25); T(-7, -6, 5.4, 0, PAL.brass); T(0, 1, 2, 0, PAL.brass); });
-      Muzzle = V(45.2, 0, 7.6); Support = V(21.4, 0, 0.4); Sight = 13.6;
+    case 'Old Faithful': {   // (NOTES 541) a copper kettle with its spout for a barrel: a fire under it, a dial that looks you in the face, a lid that rattles and a whistle. (It was a pipe with a boiler and nothing on it moved)
+      const cop = C(0xB8703A), cop2 = C(0x9A5528), ember = C(0xFF7A2A), steam = C(0xEAF6FF), wd = C(0x8A4E2A); cop.metal = 0.9; cop2.metal = 0.9; wd.grain = true;
+      Pt(2, 10, 0, 7.2, 16.4, 15, 12.6, cop); Tz(10, 6.6, 7.5, 15.5, PAL.brass); for (let i = 0; i < 14; i++) { const a = d2r(i * 360 / 14 + 8); Ball(10 + Math.cos(a) * 8.15, Math.sin(a) * 7.55, 7.05, 0.95, cop2); }   // the belly, a band riveted round it
+      Tz(10, 0.4, 2.6, 12.4, cop2); Tz(10, 0.2, 0.9, 13.2, PAL.brass);                                                      // its foot
+      Tz(10, -2.6, 0.3, 10.4, PAL.black); for (let i = 0; i < 12; i++) { const a = d2r(i * 30); B(10 + Math.cos(a) * 5.1, Math.sin(a) * 5.1, -1.1, 1.5, 1.5, 1.5, ember, R(0, i * 30, 0), 2); } Tz(10, -3.5, -2.4, 11.4, PAL.steelD);   // the firebox under it, coals showing through its grate
+      for (let i = 0; i < 12; i++) { const a = d2r(i * 30 + 15); Tz(10 + Math.cos(a) * 5.5, -2.7, 0.4, 0.8, PAL.steelD, Math.sin(a) * 5.5); }
+      sculpt('kspout', () => sweepPath([[14, 0, 4.6], [19, 0, 4.4], [24, 0, 5.8], [29, 0, 8.0], [35, 0, 9.0], [43, 0, 9.0]], (t) => 3.7 - 1.7 * Math.min(1, t * 1.35), 18, 40), cop);   // the spout
+      sculpt('kwood', () => sweepPath([[20.4, 0, 4.7], [24, 0, 5.8], [28.6, 0, 7.8]], (t) => 3.35 + 0.35 * Math.sin(Math.PI * t), 16, 14), wd); Ring(33.4, 8.8, 5.2, 0.9, PAL.brass); Ring(38.6, 9, 4.8, 0.7, PAL.brass);   // wood round it where the hand goes
+      Cone(44.6, 9, 7.4, 4.6, PAL.brass, false); T(46.4, 47.2, 6.6, 9, PAL.black); part('emit', 46.4, 0, 9, () => Ball(46.4, 0, 9, 3, steam, 1.5));
+      E([[-9, 9.4], [-9, 4.2], [-6, 3], [3.6, 3], [3.6, 9.8]], 5, wd, { bevel: 1, round: true, soft: 1.2 }); E(rect(-9.8, 4, -8.6, 9.6), 5.4, PAL.brass, { bevel: 0.25 }); pinT(-5.6, 6.4, 5, 1.2, PAL.brass); pinT(-0.6, 6.4, 5, 1.2, PAL.brass);   // the block that carries it all
+      T(0.9, 3.2, 8.2, 12.4, PAL.brass); T(0.5, 1.2, 6.9, 12.4, C(0xE6D9BC)); /* (a colour of its own: a legendary's ivory is laced with gold, and the needle was lost in it) */ for (let i = 0; i < 9; i++) { const a = d2r(-120 + i * 30), r = 2.75; B(0.42, Math.sin(a) * r, 12.4 + Math.cos(a) * r, 0.2, i > 5 ? 0.75 : 0.4, i > 5 ? 0.75 : 0.9, i > 5 ? PAL.red : PAL.black, R(0, 0, -a * 57.2958)); }   // the dial, facing you: black marks, then red
+      part('needle', 0.2, 0, 12.4, () => { B(0.1, 0, 13.5, 0.3, 0.55, 2.8, PAL.red); T(-0.2, 0.5, 1.4, 12.4, PAL.brass); });
+      part('lid', 10, 0, 13, () => { Tz(10, 12.4, 13.5, 9.8, cop2); Tz(10, 13.4, 14.2, 7.2, cop); });
+      hideAds(() => { part('lidtop', 10, 0, 14, () => { Tz(10, 14, 14.8, 2.2, PAL.brass); Tz(10, 14.8, 16.9, 3.2, PAL.brass); Tz(10, 16.9, 17.5, 2.2, PAL.brass); B(8.3, 0, 15.8, 0.5, 1.8, 0.8, PAL.black); Ball(10, 0, 17.9, 1.7, PAL.red); });   // the whistle on its lid
+        hose([[2.6, 0, 12.6], [2.2, 0, 16.2], [5.4, 0, 19.5]], 1.1, PAL.brass); hose([[17.2, 0, 9.4], [18.5, 0, 14.6], [14.6, 0, 19.5]], 1.1, PAL.brass); sculpt('kbail', () => sweepPath([[4.6, 0, 19.2], [7.4, 0, 20.6], [12.6, 0, 20.6], [15.4, 0, 19.2]], () => 1.5, 14, 16), wd); });   // the kettle's own handle
+      grip(-2, 3, wd, 10.6, 14, 5.4, 4); guard(0.6, 2.8, PAL.brass, 6.4, 4.2);
+      vm.MagRoot = group(0, 0, 0);
+      Muzzle = V(47.6, 0, 9); Support = V(24.6, 0, 2.6); Sight = 15.6;
       break;
     }
     case 'Homing Pigeon': {
@@ -1976,18 +1993,18 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
         if (t3) { hideAds(() => Hol(28.2, 32, 5.1, 12.8, PAL.black)); for (let i = 0; i < 3; i++) Ring(50 + i * 7, 6.8, 3.4, 0.4, C(0x7CFF4A), 2.4); }   // III a sunshade on the scope, lit bands on the barrel
         break;
       // ---- the oddities: three looks each, every piece set on the body it belongs to
-      case 'Come-Back Kid': {
-        const pt = C(0xC8302A);
-        for (const x of [16, 22]) B(x, 0, 6.6, 1, 2.9, 3.4, gold);                                                      // I brass bands bind the throwing arm
-        if (t2) E([[-6, 5], [2, 7.6], [0.4, 8.2], [-7, 5.8]], 0.5, pt, { y: -2.45, bevel: 0.1 });                       // II a spare boomerang carried on the side
-        if (t3) { both((s) => E(star(-14, 5.6, 1.6, 5, 0.5), 0.3, g, { y: s * 2.05, bevel: 0.05, glow: 1.4 })); B(30.5, 0, 8.95, 4.4, 3.4, 0.3, g, null, 2.2); }   // III carved stars lit in the stock, a lit cradle
-        break; }
-      case 'Whaler': {
-        const rope = C(0xC9A46A);
-        Ty(6, 7, 6, 2, rope, 3.3); Ty(6, 7, 6.6, 0.4, PAL.steelD, 4.4); Ty(6, 7, 1.6, 0.6, PAL.steelD, 2.6);               // I a coil of line on its drum
-        if (t2) both((s) => { B(5, s * 2.42, 7, 14, 0.25, 4.6, gold); for (const x of [-1, 11]) Ty(x, 7, 0.9, 0.2, PAL.steelL, s * 2.6); });   // II brass cheek plates
-        if (t3) into(vm.MagRoot, () => { Ring(14, 0, 2.3, 0.6, g, 2.4); Ring(-12, 0, 2.3, 0.6, g, 2.4); });             // III the harpoon's shaft ringed with light
-        break; }
+      case 'Come-Back Kid':
+        for (const q of ['', '2']) { sfx = q; on('boom', () => {
+          both((sd) => { E([[14.6, 9.0], [19.6, 9.9], [19.6, 10.5], [14.6, 9.6]], 0.3, gold, { y: sd * 1.02, bevel: 0.05 }); });       // I a gold line down the wing
+          if (t2) E([[7.6, 11.9], [21.4, 13.0], [23.4, 11.9], [21.4, 12.2], [8.4, 11.0]], 0.8, gold, { bevel: 0.2 });                    // II a second edge, gold, on the outside
+          if (t3) both((sd) => { for (const x of [11.4, 13.2]) Ball(x, sd * 1.16, 8.7 + (x - 11.4) * 0.16, 0.9, g, 2.6); E(star(3.3, 5.2, 0.9, 5, 0.5), 0.3, g, { y: sd * 1.5, bevel: 0.04, glow: 1.8 }); });   // III lit studs and a star
+        }); } sfx = '';
+        break;
+      case 'Whaler':
+        both((sd) => { B(9.6, sd * 2.75, 7.4, 13, 0.25, 0.7, gold); B(9.6, sd * 2.75, 9.6, 13, 0.25, 0.4, gold); });                    // I gold lines along the lock
+        if (t2) { Ring(23, 7.8, 7.5, 0.9, gold); Ring(32, 7.8, 7.5, 0.9, gold); on('winch', () => Ty(8, 7.6, 11.4, 0.4, gold, -8.5)); }     // II gold rings on barrel and winch
+        if (t3) into(vm.MagRoot, () => { Ring(7.4, 0, 2.6, 0.6, g, 2.4); both((sd) => E([[11, 0.9], [16.6, 0], [11, -0.9]], 0.25, g, { y: sd * 0.62, bevel: 0.04, glow: 1.8 })); });             // III a rune lit in the harpoon's head
+        break;
       case 'Bear Trap':
         for (let i = 0; i < 4; i++) Spike(18 + i * 3, 0, 11.9, 1.8, PAL.steelL, 0, 1.2);                              // I teeth along the top of the drum
         if (t2) Ring(22.2, 7.4, 10.2, 0.8, gold);                                                                      // II a brass band
@@ -2089,9 +2106,9 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
         if (t3) { Ty(0, -8.2, 7, 0.4, gold, s * 1.05); E(star(0, -8.2, 3, 8, 0.45), 0.3, g, { y: s * 1.3, bevel: 0.04, glow: 1.6 }); }   // III a hex sign, lit
       })); break;
       case 'Old Faithful':
-        B(3, -4.75, 7.6, 6, 0.2, 2.4, gold);                                                                           // I a brass maker's plate
-        if (t2) { Ty(8, 9, 2.6, 0.6, PAL.brass, 4.9); Ty(8, 9, 2, 0.2, PAL.bone, 5.25); }                               // II a second gauge
-        if (t3) Ring(36, 7.6, 4, 0.8, g, 2.4);                                                                         // III a lit valve ring
+        Tz(10, 10, 10.9, 13.3, gold);                                                                                    // I a gold band round its shoulder
+        if (t2) { Ty(10, 8.9, 5, 1, PAL.brass, -7.1); Ty(10, 8.9, 4, 0.3, PAL.bone, -7.65); B(10.4, -7.9, 9.4, 0.4, 0.2, 1.6, PAL.red, R(-30, 0, 0)); }   // II a second gauge on its side
+        if (t3) { Ring(36, 9, 5.4, 0.9, g, 2.4); Tz(10, 6.7, 7.4, 15.7, g, 0, 1.6); }                                     // III lit bands
         break;
       case 'Homing Pigeon':
         T(-4, 4, 1.8, 7, PAL.brass, -3.4); T(-4.4, -3.8, 2.1, 7, PAL.steelD, -3.4); T(3.8, 4.4, 2.1, 7, PAL.steelD, -3.4);   // I a message tube

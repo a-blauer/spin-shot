@@ -335,7 +335,7 @@ export const GUN_PRICE = { Common: 300, Uncommon: 600, Rare: 1100, Epic: 1800, L
 // n-th ascension pays n points: 1, then 2, then 3. The starting guns are everyone's.
 export const AP_COST = { Common: 1, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
 export { GUNS_OUT };   // out of the game (data.js, NOTES 168)
-export const shopGuns = () => DATA.weapons.filter((w) => !w.cash && !GUNS_OUT.has(w.name));
+export const shopGuns = () => DATA.weapons.filter((w) => !w.cash && !w.out);   // (a legendary made from a gun that is out is out with it)
 export const FREE_GUN = 'Copperhead';
 export const gunOpen = (W) => unlockAll || gunMl(W) <= val('masteryLv');   // (NOTES 479) has your mastery level come far enough for it to turn up?
 // cosmetics: the gnome's own face and colouring are free to change; what they wear is bought, earned, or in the starter kit
@@ -500,7 +500,7 @@ export const Meta = {
     // (NOTES 430) guns left the ranks and challenges: one you had earned and not yet collected is yours
     if (!S.gunDrops) { const T = S.stats, lvN = LV, at = { 'Dynamite Dan': rankOf(T.xp || 0) >= 7, Sidewinders: rankOf(T.xp || 0) >= 11, Rustler: rankOf(T.xp || 0) >= 13, Stampede: rankOf(T.xp || 0) >= 15, 'Tesla Coil': rankOf(T.xp || 0) >= 17, "Will-o'-Wisp": rankOf(T.xp || 0) >= 21, 'Hellfire Hose': rankOf(T.xp || 0) >= 23, Thunderhead: rankOf(T.xp || 0) >= 31,
         'Saloon Six': (T.lvCleared || 0) >= lvN(2), Homesteader: (T.lvCleared || 0) >= lvN(6), Boomtown: (T.lvCleared || 0) >= lvN(14), Thresher: (T.lvCleared || 0) >= lvN(16), Buzzsaw: (T.lvCleared || 0) >= lvN(18) };
-      const ach = { 'Come-Back Kid': 'elite25', 'Bear Trap': 'kills250', 'Old Faithful': 'champ10', Whaler: 'nm1', 'William Tell': 'evo4', 'Loaded Dice': 'rooms100', Gusher: 'maps3', 'Fan of Knives': 'boss40' };
+      const ach = { 'Come-Back Kid': 'elite25', 'Old Faithful': 'champ10', Whaler: 'nm1', 'William Tell': 'evo4', 'Loaded Dice': 'rooms100', Gusher: 'maps3', 'Fan of Knives': 'boss40' };
       for (const g in ach) { const A = ACHIEVEMENTS.find((q) => q.id === ach[g]); at[g] = !!A && val(A.stat) >= A.need; }
       for (const g in at) if (at[g]) S.owned.guns[g] = 1; S.gunDrops = 1; dirty = true; }
     mlv = -1;
@@ -524,6 +524,16 @@ export const Meta = {
     S.town.gnomes = S.town.gnomes || {}; S.town.machines = S.town.machines || {};
     if (S.upV !== 1) { if (Object.keys(VARIANTS).some((c) => this.clsLevel(c) > 1)) S.notes = (S.notes || []).concat(`Abilities can be improved now. Each one has two or three things to put class points into at the Training Yard. They start a little weaker than before and end up stronger, and a class level gives ${CP_PER_LV} points instead of 40. What you had learned is still yours.`); S.upV = 1; dirty = true; }   // (NOTES 480)
     if (S.gmV !== 1) { if ((S.stats.lvCleared || 0) > 0) S.notes = (S.notes || []).concat('Rarer guns open one at a time now, each at a mastery level of its own, and the newest one you have opened is the likeliest to drop. Guns you already have stay yours.'); S.gmV = 1; dirty = true; }   // (NOTES 483)
+    if ((S.rosterV | 0) < 3) {   // (NOTES 541) the Bear Trap is out of the game: what it was worth in spores, and what it had learned goes to a gun you carry
+      const g = 'Bear Trap', L = 'Legendary ' + g, X = S.gunXp || {}, leg = !!(S.legend && S.legend[g]);
+      if (S.owned.guns[g] || leg) {
+        const xp = Math.round(Math.max(X[g] || 0, X[L] || 0)), to = gunLevelOf(xp) < GUN_MAX && xp > 0 ? this.loadout().find((n) => gunLevelOf(X[n] || 0) < GUN_MAX) : null, sp = AP_SPORES + (leg ? 5000 : 0);
+        if (to) { X[to] = (X[to] || 0) + xp; delete X[g]; delete X[L]; mlv = -1; } S.gunXp = X; S.spores = (S.spores || 0) + sp;
+        S.notes = (S.notes || []).concat(`The Bear Trap is no longer in the game. You get ${sp.toLocaleString()} spores for it${to ? `, and its ${xp.toLocaleString()} XP went to your ${to}` : ''}.`);
+      }
+      for (const n of [g, L]) { if (S.modsGun) delete S.modsGun[n]; if (S.keyGun) delete S.keyGun[n]; delete S.owned.guns[n]; } if (S.legend) delete S.legend[g];
+      S.rosterV = 3; dirty = true;
+    }
     if (this.oneGunEach()) S.notes = (S.notes || []).concat('A mod or keystone now fits one gun at a time. Any that were on several guns stayed on one, your loadout guns first. Equipping one on another gun moves it there.');   // (NOTES 442)
     events.length = 0;
   },
@@ -643,7 +653,7 @@ export const Meta = {
   // guns to start a run with
   gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? (AP_COST[W.rarity] || 4) * AP_SPORES : 0; },   // in spores (NOTES 277; was ascension points)
   ap() { return S.ap | 0; },
-  ownsGun(name) { if (GUNS_OUT.has(name)) return false; if (/^Legendary /.test(name)) return this.legendary(name.slice(10));   /* (NOTES 303) a legendary is yours once its boss gives it */ return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
+  ownsGun(name) { if (GUNS_OUT.has(name)) return false; if (/^Legendary /.test(name)) return !GUNS_OUT.has(name.slice(10)) && this.legendary(name.slice(10));   /* (NOTES 303) a legendary is yours once its boss gives it */ return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
   gunState(name) { return this.ownsGun(name) ? 'owned' : 'locked'; },   // (NOTES 430) yours, or still to be found
   giveGun(name) { if (practice || !name || this.ownsGun(name)) return false; S.owned.guns[name] = 1; (S.newGuns = S.newGuns || {})[name] = 1; this.bump('gunsFound'); dirty = true; this.save(); return true; },
   gunNew(name) { return !!(S.newGuns && S.newGuns[name]); }, gunSeen(name) { if (S.newGuns && S.newGuns[name]) { delete S.newGuns[name]; dirty = true; } },

@@ -309,6 +309,17 @@ export class Fx {
     for (let i = 0; i < 4; i++) { const a = rnd(0, 6.283); this.add({ pos: f.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.4, 30, Math.sin(a) * R * 0.4)), vel: new THREE.Vector3(Math.cos(a) * R, 30, Math.sin(a) * R), drag: 3, life: rnd(0.6, 1), size0: R * 0.16, size1: R * 0.42, rot: rnd(0, 360), c0: [0.9, 0.96, 1, 0.5], c1: [0.8, 0.9, 1, 0], fadeOut: 0.7, tex: 'FX_Smoke' }); }
     this.glowAt(f.clone().add(new THREE.Vector3(0, 50, 0)), color, R * 2.2, 0.25);
   }
+  // (NOTES 541) hot water bursting out of the ground: a column of steam and water shot straight up, spreading at the top and coming down as drops, the ground cracked under it
+  geyser(pos, R) {
+    const f = this.floorAt(pos), W = [0.95, 0.98, 1, 1], C = [0.8, 0.9, 0.95, 1], at = (r, y) => { const a = rnd(0, 6.283); return new THREE.Vector3(f.x + Math.cos(a) * r, f.y + y, f.z + Math.sin(a) * r); };
+    this.decal('FX_Crack', f, UP, R * 0.85, [1, 1, 1, 0.55], 7, true);
+    for (let i = 0; i < 15; i++) { const t = i / 15; this.add({ pos: at(R * 0.1, 4), vel: new THREE.Vector3(rnd(-50, 50), 1750 - 700 * t + rnd(-80, 80), rnd(-50, 50)), drag: 2.5, gravity: 300, delay: t * 0.24, life: rnd(0.5, 0.75), size0: R * 0.22, size1: R * rnd(0.5, 0.72), rot: rnd(0, 360), rotVel: rnd(-120, 120), c0: W, c1: C, fadeOut: 0.5, tex: 'FX_Puff' }); }
+    for (let i = 0; i < 9; i++) this.add({ mode: 'streak', pos: at(R * 0.08, 20), vel: new THREE.Vector3(rnd(-60, 60), rnd(1300, 2100), rnd(-60, 60)), drag: 2.2, gravity: 500, delay: i * 0.02, life: rnd(0.3, 0.5), size0: R * 0.09, size1: R * 0.04, stretch: 3.4, c0: [0.66, 0.86, 0.96, 0.6], c1: [0.55, 0.78, 0.92, 0], fadeOut: 0.6, tex: 'FX_Disc', glow: 0.1 });
+    for (let i = 0; i < 8; i++) { const a = (i + Math.random()) / 8 * 6.283, c = Math.cos(a), s = Math.sin(a); this.add({ pos: new THREE.Vector3(f.x + c * R * 0.18, f.y + 12, f.z + s * R * 0.18), vel: new THREE.Vector3(c * R * 3.4, rnd(60, 150), s * R * 3.4), drag: 3.6, delay: 0.02, life: rnd(0.45, 0.7), size0: R * 0.16, size1: R * 0.36, rot: rnd(0, 360), c0: W, c1: C, fadeOut: 0.6, tex: 'FX_Puff' });
+      this.add({ pos: new THREE.Vector3(f.x, f.y + rnd(520, 640), f.z), vel: new THREE.Vector3(c * rnd(140, 300), rnd(40, 160), s * rnd(140, 300)), drag: 1.6, gravity: 260, delay: 0.22 + rnd(0, 0.1), life: rnd(0.5, 0.8), size0: R * 0.3, size1: R * 0.62, rot: rnd(0, 360), c0: W, c1: C, fadeOut: 0.6, tex: 'FX_Puff' }); }
+    for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283), v = rnd(90, 330), z = rnd(9, 17), wet = i < 11; this.add({ pos: at(R * 0.15, 10), vel: new THREE.Vector3(Math.cos(a) * v, rnd(700, 1350), Math.sin(a) * v), gravity: 2100, delay: rnd(0, 0.16), life: 1.2, size0: z, size1: z, rot: rnd(0, 360), rotVel: rnd(-500, 500), groundY: f.y, bounce: wet ? 0 : 0.3, fadeOut: 0.25, c0: wet ? [0.72, 0.9, 0.98, 1] : [0.42, 0.32, 0.24, 1], tex: 'FX_Disc' }); }
+    this.glowAt(f.clone().add(new THREE.Vector3(0, 80, 0)), [0.2, 0.25, 0.28], R * 1.7, 0.2);   // (a breath of light: five at once were one white glare)
+  }
   // lightning: a bolt down from overhead, a white core, and forks that run out along the ground from where it lands
   shockStrike(pos, R, color = [0.6, 0.8, 1]) {
     const f = this.floorAt(pos), top = f.clone().add(new THREE.Vector3(rnd(-120, 120), 1100, rnd(-120, 120)));
@@ -488,7 +499,7 @@ export class Fx {
 // to one of these (not the calls they make inside) is written down as [name, args]; the player sends the list a few
 // times a second and a partner's game calls the same thing (net.js onAbility). Vectors go as {v:[x,y,z]}; a call that
 // carries anything else that cannot be sent (a mesh, a texture, a function) is left out.
-const MIRROR = ['add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'wave', 'rings', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
+const MIRROR = ['geyser', 'add', 'flash', 'glowAt', 'puff', 'explosion', 'mistBurst', 'tracer', 'arc', 'ground', 'ring', 'wave', 'rings', 'fireBurst', 'frostBurst', 'shockStrike', 'beam', 'toward', 'quake', 'rune', 'heal', 'dust', 'sparks', 'decal', 'execute'];
 const r2 = (n) => Math.round(n * 100) / 100;
 export function fxPack(x, d = 0) {
   if (x === null || x === undefined || typeof x === 'boolean' || typeof x === 'string') return x;

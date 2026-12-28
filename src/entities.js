@@ -12,6 +12,8 @@ import { textMesh } from './text.js';
 import { lootMesh, grantLoot, lootHue } from './loot.js';
 import { XPB } from './mods.js';
 import { xpBall } from './pickup3d.js';
+import { Swish } from './swish.js';
+import { RopeLine } from './rope_line.js';
 import { LOOKS, looksTick, looksClear } from './floorlooks.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
 
@@ -50,7 +52,7 @@ function disposeOwned(group) {
 
 // ================================================================== projectiles
 export class Projectiles {
-  constructor(game, scene) { this.game = game; this.scene = scene; this.list = []; }
+  constructor(game, scene) { this.game = game; this.scene = scene; this.list = []; this.tails = []; }
   spawn(o) {
     const P = Object.assign({ hostile: false, gravity: 0, damage: 10, splash: 0, life: 5, slow: 0, burn: 0, chains: 0, moneyPerHit: 0, critBonus: 0, procCoef: 1,
       fromProc: false, pierce: 0, bounces: 0, bounceDamp: 0.5, fuse: 0, homing: 0, target: null, kind: 'Orb', color: [1, 1, 1], radius: 14, age: 0, hit: new Set(), trail: 0 }, o);
@@ -82,7 +84,7 @@ export class Projectiles {
       case 'Pick': P.body = thing('pick'); P.body.scale.setScalar(D * 3.4); P.body.rotation.z = Math.PI / 2; g.add(P.body); break;
       case 'Coin': P.body = thing('coin'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;
       // each one is the thing itself, pointing down -z (NOTES 523: they were put together out of boxes and cones)
-      case 'Boomerang': P.body = thing('boomerang'); P.body.scale.setScalar(D * 2.3); g.add(P.body); break;
+      case 'Boomerang': P.wheel = new THREE.Group(); g.add(P.wheel); P.body = thing('boomerang'); P.body.scale.setScalar(D * 3.1); P.wheel.add(P.body); this.tails.push(new Swish(this.scene, this.game.camera, P, (v) => { P.wheel.updateWorldMatrix(true, false); return v.setFromMatrixPosition(P.wheel.matrixWorld); }, D * 0.95, 0.26, () => Math.min(1, ((P.bm || P.gb || {}).n || 0) / 5))); break;
       case 'Harpoon': P.body = thing('harpoon'); P.body.scale.setScalar(82); g.add(P.body); break;
       case 'Arrow': P.body = thing('arrow'); P.body.scale.setScalar(58); g.add(P.body); break;
       case 'Trap': { P.body = thing('trap'); P.body.scale.setScalar(D * 2.5); g.add(P.body); part(g, 1, V3(0, D * 0.27, 0), V3(D * 0.34, 3, D * 0.34), P.color, 1.2); break; }
@@ -98,10 +100,10 @@ export class Projectiles {
     P.group = g;
     P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
-    if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot) this.game.net.sentShot(P);
+    if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot && !(P.sx && P.sx.sig && P.sx.sig.tells)) this.game.net.sentShot(P);   /* (tells: its own rule sends it, once it knows how it will fly) */
     return P;
   }
-  kill(P) { if (P.done) return; P.done = true; this.scene.remove(P.group); const s = P.sx && P.sx.sig; if (s && s.pGone) s.pGone(this.game.player, P); }   // gone without a bang
+  kill(P) { if (P.done) return; P.done = true; this.scene.remove(P.group); if (P.gh && P.gh.rope) P.gh.rope.dispose(); const s = P.sx && P.sx.sig; if (s && s.pGone) s.pGone(this.game.player, P); }   // gone without a bang
   detonate(P, at) {
     if (P.done) return;
     P.done = true;
@@ -130,11 +132,33 @@ export class Projectiles {
     P.last = E; P.hit.clear(); P.hit.add(E); P.pos.copy(from); this.keener(P);
     G.fx.sparks(at, P.vel.clone().normalize(), [1, 0.9, 0.66], 5); G.audio.playAt('S_Ricochet', at, 0.5, 1 + 0.06 * P.nb);
   }
+  // (NOTES 541) a teammate's boomerang: the flight it has on his own screen, as near as it can be told from here. Out in a curve, on from one creature to the next, and back to where he threw it
+  ghostBoom(P, dt) {
+    const B = P.gb, G = this.game; if (!B.sp) Object.assign(B, { sp: P.vel.length(), from: P.pos.clone(), went: 0, ph: 0, n: 0, t: 0, a: 0, off: 0, E: null });
+    B.t += dt; B.a += dt * 25; const step = B.sp * dt;
+    if (B.ph === 0) { B.went += step; B.off = B.sd * Math.sin(Math.PI * Math.min(1, B.went / B.D)) * Math.min(170, B.D * 0.17); if (B.went > B.D + 90) B.ph = 2; } else B.off *= Math.exp(-9 * dt);
+    if (B.ph === 1) { if (!B.E || B.E.dead || B.t > 0.7) B.ph = 2; else P.vel.copy(B.E.pos).sub(P.pos).setLength(B.sp * 1.1); }
+    if (B.ph === 2) { const to = B.from.clone().sub(P.pos), d = to.length(); if (d < 90 + step) { this.kill(P); return; } P.vel.copy(to).setLength(B.sp * 1.3); }
+    else for (const E of G.enemies) { if (E.dead || E.burrowed || P.hit.has(E) || E.pos.distanceTo(P.pos) > E.radius + 40) continue; P.hit.add(E); B.n++; B.t = 0; G.fx.sparks(P.pos.clone(), UP, [1, 0.8, 0.4], 4); G.audio.playAt('S_Blunt', P.pos, 0.35, 0.95 + 0.09 * B.n);
+      let best = null, bd = 760; if (B.n < 5) for (const O of G.enemies) { if (O.dead || O.burrowed || P.hit.has(O)) continue; const d = O.pos.distanceTo(P.pos); if (d < bd) { bd = d; best = O; } } B.E = best; B.ph = best ? 1 : 2; break; }
+    P.pos.addScaledVector(P.vel, dt); P.group.position.copy(P.pos); P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize()); P.wheel.position.x = B.off; P.wheel.rotation.y = B.a;
+  }
+  // (NOTES 541) and his harpoon: out on its rope, a moment in the wall, and back to him. (Who hangs on it is the host's to tell)
+  ghostHaul(P, dt) {
+    const B = P.gh, G = this.game; if (!B.rope) { let own = null, bd = 320; if (G.net && G.net.ghosts) for (const O of G.net.ghosts.values()) { const d = O.pos.distanceTo(P.pos); if (d < bd) { bd = d; own = O; } } Object.assign(B, { rope: new RopeLine(this.scene, 3.4), own, from: P.pos.clone(), sp: P.vel.length(), dir: P.vel.clone().normalize(), ph: 0, t: 0, went: 0 }); }
+    const from = B.own && B.own.pos.y > -9000 ? B.own.pos.clone().add(V3(0, 12, 0)) : B.from; B.t += dt;
+    if (B.ph === 0) { const st = B.sp * dt, h = G.phys.raycast(P.pos, B.dir, st + 20); if (h || B.went > B.reach) { B.ph = 1; B.t = 0; if (h) { P.pos.copy(h.point).addScaledVector(B.dir, -26); G.fx.sparks(h.point, h.normal, [1, 0.9, 0.66], 6); G.audio.playAt('S_HitWall', h.point, 0.6, 0.6); } } else { P.pos.addScaledVector(B.dir, st); B.went += st; } }
+    else if (B.ph === 1) { if (B.t > 0.16) { B.ph = 2; B.t = 0; } }
+    else { const to = from.clone().sub(P.pos), d = to.length(), st = 2500 * Math.min(1, 0.35 + B.t * 4) * dt; if (d < 110 + st || P.age > 9) { this.kill(P); return; } to.divideScalar(d); P.pos.addScaledVector(to, st); B.dir.copy(to).negate(); }
+    P.group.position.copy(P.pos); P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), B.dir); B.rope.set(from, P.pos, B.ph === 1 ? 20 * Math.max(0, 1 - B.t / 0.14) : 0, B.ph === 0 ? 9 : 3);
+  }
   update(dt) {
     const G = this.game, player = G.player;
     for (const P of this.list) {
       if (P.done) continue;
       P.age += dt;
+      if (P.ghost && P.gb) { if (P.age > 9) this.kill(P); else this.ghostBoom(P, dt); continue; }
+      if (P.ghost && P.gh) { this.ghostHaul(P, dt); continue; }
       if (P.age >= P.life || (P.fuse > 0 && P.age >= P.fuse)) { this.detonate(P, P.pos); continue; }
       const PS = !P.ghost && P.sx && P.sx.sig ? P.sx.sig : null;
       if (P.stuck || (PS && PS.pTick)) { const own = PS && PS.pTick ? PS.pTick(player, P, dt) : false; if (P.done) continue; if (P.stuck || own === true) { P.group.position.copy(P.pos); if (P.spin) P.group.rotation.y += P.spin * dt; continue; } }
@@ -215,7 +239,7 @@ export class Projectiles {
       }
       if (P.kind === 'Acid' && Math.random() < dt * 20) G.fx.puff(P.pos, P.color, 18, 0.3);
     }
-    this.list = this.list.filter((P) => !P.done);
+    this.list = this.list.filter((P) => !P.done); if (this.tails.length) this.tails = this.tails.filter((t) => t.tick(dt));
   }
   draw(add) {
     const glow = sprite('FX_Glow');
@@ -226,7 +250,7 @@ export class Projectiles {
       if (a > 0.01) add.pushBasis(glow, P.pos, Cam.right, Cam.up, P.glowSize, P.glowSize, P.color[0], P.color[1], P.color[2], a, 0, 0, P.hostile ? 1.6 : P.soft ? 1.2 : 2.2);
     }
   }
-  clear() { for (const P of this.list) this.scene.remove(P.group); this.list = []; }
+  clear() { for (const P of this.list) { if (P.gh || P.gb || P.bm || P.wh) this.kill(P); else this.scene.remove(P.group); } this.list = []; for (const t of this.tails) t.dispose(); this.tails = []; }
 }
 
 // segment vs vertical capsule (center c, radius r, half height h)

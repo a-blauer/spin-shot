@@ -1,7 +1,7 @@
 # Parallel job runner: K pages, each runs __dpsRun jobs from a queue. Results cached in results.jsonl by key.
 import asyncio, json, os, sys, http.server, threading, functools, time
 from playwright.async_api import async_playwright
-DIST = '/tmp/fldist'; HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.environ.get('DPS_RES') or os.path.join(HERE, 'results.jsonl')
+DIST = os.environ.get('DPS_DIST', '/tmp/fldist'); HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.environ.get('DPS_RES') or os.path.join(HERE, 'results.jsonl')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 def key(j): return f"{j[0]}|{','.join(sorted(j[1]))}|{j[2]}|{j[3]}|{json.dumps(j[4]) if len(j) > 4 and j[4] else ''}|{j[5] if len(j) > 5 else 0}"
