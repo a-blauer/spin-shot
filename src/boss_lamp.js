@@ -20,7 +20,7 @@ import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { addBlight, madeHere } from './blight.js';
 import { frame, ik } from './limbs.js';
-import { V3, clamp, lerp, flat, ground, facing, near, blow, nextGid, AMBER } from './bosskit.js';
+import { V3, clamp, lerp, flat, ground, facing, near, blow, nextGid, AMBER, fresh } from './bosskit.js';
 import * as P2 from './props_lamp.js';
 
 const D2R = Math.PI / 180, TAU = Math.PI * 2, M4 = () => new THREE.Matrix4(), DM = P2.DIM, EASE = { s: (t) => t * t * (3 - 2 * t), i: (t) => t * t * t, q: (t) => t * t, o: (t) => 1 - (1 - t) ** 3, l: (t) => t, b: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
@@ -66,7 +66,7 @@ madeHere('B_Lamplight', lampBody);
 // ------------------------------------------------------------------ the pose, and where it puts every bone
 export class Lamplighter {
   constructor(B) { this.B = B; this.isLamp = true; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.3; this.bm = BONES.map(() => M4()); this.ready = false; this.sw = { x: 0, z: 0, vx: 0, vz: 0, px: 0, pz: 0, ax: 0, az: 0, on: false }; this.spin = 0; this.look = null; this.lit = 1; this.st = 0; this.sp = 0; this.gk = 0; this.fell = 0; this.fold = 0; }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
+  set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
   // half a stride, by how fast he is going
   half() { return 26 + 56 * Math.min(1.1, this.st); }
   // stood there with his weight on the pole; or going along, a leg at a time, like something on stilts
@@ -145,7 +145,7 @@ export const LAMP_MOVES = {
   LampDraw(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); E.act = pose('draw', T); if (!S.d) { S.d = flat(C.To); aim(E, S.d); G.audio.playAt('S_Fuse', E.pos, 1, 0.8); const K = ['fan', 'bars', ...(ph > 1 ? ['wheel'] : [])].filter((k) => k !== E.drew); S.k = E.drew = K[Math.floor(Math.random() * K.length)]; }
     if (!S.go && T > 0.46) { S.go = true; const a0 = Math.atan2(S.d.x, S.d.z), c = ground(E, E.pos), L = []; if (S.k === 'wheel') { const n = ph > 2 ? 5 : 4, w = (Math.random() < 0.5 ? -1 : 1) * (0.44 + 0.08 * ph); for (let i = 0; i < n; i++) L.push({ a: a0 + 0.4 + i * TAU / n, r0: 150, r1: 3300, draw: 0.4, hold: 0.7, burn: 5.2, w }); } else if (S.k === 'fan') { const n = 3 + 2 * Math.min(2, ph), s = Math.random() < 0.5 ? 1 : -1; for (let i = 0; i < n; i++) { const o = s * (i - (n - 1) / 2) * 20 * D2R; L.push({ a: a0 + o, r0: 160, r1: 3300, draw: 0.3 + 0.09 * i, hold: 0.5, burn: 2.4, w: 0 }); } }
-      else { const m = ground(E, led(E, 0, 0.4)), a = a0 + (Math.random() < 0.5 ? 1 : -1) * frandRange(0.5, 1.1), u = V3(Math.sin(a), 0, Math.cos(a)), v = V3(u.z, 0, -u.x), n = ph > 1 ? 6 : 5, gap = 300; for (let i = 0; i < n; i++) { const q = m.clone().addScaledVector(v, (i - (n - 1) / 2) * gap).addScaledVector(u, -1500), late = i % 2 ? 0.85 : 0; lines(E, ground(E, q), [{ a, r0: 0, r1: 3000, draw: 0.35, hold: 0.55 + late, burn: 1.5, w: 0 }]); } }
+      else { const m = ground(E, led(E, 0, 0.75)), a = a0 + (Math.random() < 0.5 ? 1 : -1) * frandRange(0.5, 1.1), u = V3(Math.sin(a), 0, Math.cos(a)), v = V3(u.z, 0, -u.x), n = ph > 1 ? 6 : 5, gap = 300; for (let i = 0; i < n; i++) { const q = m.clone().addScaledVector(v, (i - (n - 1) / 2) * gap).addScaledVector(u, -1500), late = i % 2 ? 0.85 : 0; lines(E, ground(E, q), [{ a, r0: 0, r1: 3000, draw: 0.35, hold: 0.55 + late, burn: 1.5, w: 0 }]); } }
       if (L.length) lines(E, c, L); G.audio.playAt('S_SwingBig', E.pos, 1, 0.8); }
     if (T > 1.35) own(E, C);
   },
@@ -188,7 +188,7 @@ export const LAMP_MOVES = {
   // the taps opened: a cloud of gas on everybody, more of them between, and one sets off the next, outward from him
   LampLeak(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); E.act = pose('tap', T); if (!S.d) { S.d = flat(C.To); aim(E, S.d); } const k = T > 0.32 ? (T > 0.58 ? 2 : 1) : 0; if (k !== (S.k || 0)) { S.k = k; G.audio.playAt('S_LampStep', E.pos, 1.2, 1.1 + 0.2 * k); }
-    if (!S.go && T > 0.58) { S.go = true; const L = [], add = (p) => { const g = ground(E, p); if (L.every((q) => Math.hypot(q.x - g.x, q.z - g.z) > 250)) L.push(g); }; near(E).forEach((_, i) => add(led(E, i, 0.55))); const n = 4 + 3 * ph; for (let i = 0; i < 40 && L.length < n; i++) { const p = led(E, i, 0.4); if (i % 3 === 0) { const u = frandRange(0.3, 0.85); add(V3(E.pos.x + (p.x - E.pos.x) * u + frandRange(-260, 260), 0, E.pos.z + (p.z - E.pos.z) * u + frandRange(-260, 260))); } else { const a = Math.random() * TAU, r = frandRange(380, 900); add(V3(p.x + Math.sin(a) * r, 0, p.z + Math.cos(a) * r)); } }
+    if (!S.go && T > 0.58) { S.go = true; const L = [], add = (p) => { const g = ground(E, p); if (L.every((q) => Math.hypot(q.x - g.x, q.z - g.z) > 250)) L.push(g); }; near(E).forEach((_, i) => add(led(E, i, 0.95))); const n = 4 + 3 * ph; for (let i = 0; i < 40 && L.length < n; i++) { const p = led(E, i, 0.4); if (i % 3 === 0) { const u = frandRange(0.3, 0.85); add(V3(E.pos.x + (p.x - E.pos.x) * u + frandRange(-260, 260), 0, E.pos.z + (p.z - E.pos.z) * u + frandRange(-260, 260))); } else { const a = Math.random() * TAU, r = frandRange(380, 900); add(V3(p.x + Math.sin(a) * r, 0, p.z + Math.cos(a) * r)); } }
       const g = nextGid(); L.sort((a, b) => a.distanceTo(E.pos) - b.distanceTo(E.pos)).forEach((q, i) => blow(E, q, 290, 1.1 + 0.15 * i, 0.95, AMBER, g, 7)); }
     if (T > 1.35) own(E, C);
   },

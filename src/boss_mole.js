@@ -18,7 +18,7 @@ import { toonMaterial } from './render.js';
 import { addBlight, madeHere } from './blight.js';
 import { loadRig, Rigged } from './rigged.js';
 import { frame } from './limbs.js';
-import { V3, clamp, lerp } from './bosskit.js';
+import { V3, clamp, lerp, fresh } from './bosskit.js';
 import { BONES, BIND, P } from './mole_rig.js';
 
 const D2R = Math.PI / 180, M4 = () => new THREE.Matrix4(), BI = Object.fromEntries(BONES.map((b, i) => [b, i])), v3 = (a) => V3(a[0], a[1], a[2]), side = (a, e) => V3(a[0] * e, a[1], a[2]);
@@ -217,7 +217,7 @@ export class Mouldwarp {
     this.B = B; this.isMole = true; this.Q = SWING; this.crowns = 3; this.spin = 0; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.3; this.look = null; this.bm = BONES.map(() => M4()); this.ready = false;
     this.sp = Object.fromEntries(['skBR', 'skBL', 'skR', 'skL', 'sc1', 'sc2', 'key', 'cr', 'be'].map((k) => [k, { x: 0, v: 0 }])); this.pd = { x: 0, z: 0, vx: 0, vz: 0, p: null, u: null }; this.C = Array.from({ length: 96 }, () => V3()); this.F = Array.from({ length: 96 }, () => V3()); this.K = Array.from({ length: 7 }, () => V3()); this.fine = Array.from({ length: 61 }, () => V3()); this.end = V3(); this.dir = V3(0, 0, 1); this.miss = [0, 0]; this.vel = V3(); this.S = [V3(), V3()];
   }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.tu[0] -= 360 * Math.round(this.from.tu[0] / 360); this.mix = 0; this.n = n; this.burst = null; } this.t = act ? act.t : 0; }
+  set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.tu[0] -= 360 * Math.round(this.from.tu[0] / 360); this.mix = 0; this.n = n; this.burst = null; } this.t = act ? act.t : 0; }
   // stood there, breathing, sniffing, looking about; or on his way: a waddle, his weight over one foot and then the other, the spade for a staff
   base(c) {
     const S = REST[c].slice(), B = this.B, T = B.time || 0, st = Math.min(1.1, B.stride || 0), w = B.walk || 0, sw = Math.sin(w), cw = Math.cos(w), br = Math.sin(T * 1.6), id = 1 - Math.min(1, st);

@@ -15,7 +15,7 @@ const POOLS = [   // (NOTES 455) five of them now, one for each chapter
   ['Quarter Horse', 'Lawman', 'Long Rider', 'Triple Crown', 'Surveyor', 'Mammoth', 'Intervention'],   // rifles
   ['Sawbuck', 'Homesteader', 'Stampede', "Dragon's Breath", 'Blunderbuss', 'Doorknocker', 'Iron Mule', 'Thresher'],   // shotguns and machine guns
   ['Dynamite Dan', 'Boomtown', 'Tesla Coil', 'Thunderhead', "Will-o'-Wisp", 'Hellfire Hose', 'Windfall', 'Thumper', 'Gusher'],   // explosives and elements
-  ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Whaler', 'Old Faithful'],   // thrown guns and oddities
+  ['Buzzsaw', 'Fan of Knives', 'Come-Back Kid', 'Loaded Dice', 'Old Faithful'],   // thrown guns and oddities
 ];
 export const hardBosses = () => levels().filter((L) => L.behemoth);
 export const isHardBoss = (L) => !!L && !!L.behemoth;

@@ -1,11 +1,9 @@
-// (NOTES 519) The Skull: the Last Stand, in her mouth. The Last Stand's own rules are descent.js's and as they were (no end, a step stronger every 46 s, the boards). What only this place has: her heart
-// beats again since level 24, and its fire comes up her neck and creeps along the cracks of the bone to her teeth. When one fang is all gold, shoot it, and she bites: whatever is on her jaw
-// or beside it is gone, and until she has opened again nothing gets in but through her eyes and up her neck. The horde (all six strains of it) comes up the hill and over her jaw between the teeth.
-// The host says when (go): 0 it creeps up, for `arg` seconds; 1 fang `arg` is gold; 2 she bites.
+// (NOTES 519) The Skull: the Last Stand, in her mouth. The Last Stand's own rules are descent.js's (no end, a step stronger every 46 s, the boards). What only this place has: her heart beats
+// again since level 24, and its light runs up the cracks of the bone with every beat. The horde (all six strains of it) comes up the hill and over her jaw between the teeth, in at her eyes and up her neck.
+// (NOTES 547) One fang used to turn gold now and then, and shot, she bit: the user had that taken out. Her jaws stay open.
 import * as THREE from 'three';
 import { G as U } from './render.js';
 import { LevelRule, addRules, V3 } from './rules.js';
-import { Mark } from './beh.js';
 import { Drake } from './drake.js';
 import { breath } from './ribsworks.js';
 import { Skull, Eyes, Banner, Candles } from './jawworks.js';
@@ -13,59 +11,34 @@ import { CANDLES } from './ch5_jaws.js';
 import * as J from './jawshape.js';
 
 const { TAU, clamp, lerp, sst, wv, rim, RL, NT, GAPE, RIMZ, depth, beside, gape, DG, MOUND, YB } = J, rnd = (a, b) => a + Math.random() * (b - a), C3 = (h) => new THREE.Color().setHex(h, THREE.NoColorSpace), V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), UP = V3(0, 1, 0);
-export const FIRST = 14, FILL = 34, SNAP = 1.04, SHUT = 4.4, OPENS = 12.5, TEETH = 430, G0 = 1568, HALF = 90;     // how long the first time takes, and every other; when her jaws meet; how long they stay so; how long she takes to open; how near her teeth is too near
+const G0 = 1568, HALF = 90, GLOW = 0.55;     // GLOW: how far up the cracks the light of her heart comes
 const MOON = V3(0.34, 0.30, 0.89), DAWN = { sky: C3(0x5d74b8), fog: C3(0xf2a878), lit: V4(1.12, 0.95, 0.84, 1.03), shadow: V4(0.50, 0.44, 0.60, 0.88) };
 const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Jaws extends LevelRule {
   get ownReach() { return true; }
   build() {
-    const g = this.g; this.off = this.off || []; this.credit = true; this.bt = 1e3; this.ph = 0; this.arg = FIRST; this.last = -1; this.marks = []; this.climbs = []; this.pend = null; this.fl = 0; this.dark = 0; this.hb = 0; this.hbN = 0; this.gust = 1; this.lift = null; this.by = null;
+    const g = this.g; this.off = this.off || []; this.credit = true; this.climbs = []; this.pend = null; this.dark = 0; this.hb = 0; this.hbN = 0; this.gust = 1; this.lift = null; this.by = null;
     this.sk = new Skull(this); this.ey = new Eyes(this); this.cd = new Candles(this, CANDLES, CANDLES.map(([x, y]) => this.gh(x, y) - 70)); { const [x, y] = MOUND, z = this.gh(x, y); this.bn = new Banner(this, this.w(x - 6, y, z + 838)); }
-    this.T_ = this.target({ x: 0, y: 0, z0: 0, r: 260, h: 900, hp: 1, shut: true, col: [1, 0.8, 0.35] });
     // the moon stands before her mouth; when they are shut it is dark; after a good while it gets light
     { const m = MOON.clone().normalize().multiplyScalar(1.45), w0 = U.moon.value.clone(); U.moon.value.set(m.x, m.y, m.z, 1); this.off.push(() => U.moon.value.copy(w0)); }
     const env = (this.env = g.env || (g.sky && g.sky.env)); if (env) { env.mood = (M) => { const d = this.dawn || 0, k = this.dark; if (d > 0) { M.sky.lerp(DAWN.sky, d); M.fog.lerp(DAWN.fog, d); M.lit.lerp(DAWN.lit, d); M.shadow.lerp(DAWN.shadow, d); } if (k > 0) { M.lit.x *= 1 - 0.36 * k; M.lit.y *= 1 - 0.36 * k; M.lit.z *= 1 - 0.32 * k; M.shadow.x *= 1 - 0.24 * k; M.shadow.y *= 1 - 0.22 * k; M.shadow.z *= 1 - 0.14 * k; } }; this.off.push(() => { env.mood = null; }); }
     // the little dragon
-    this.dr = new Drake(this.root); this.dr.s = 2.7; this.D_ = { t: 0, br: null, h: 0, wing: 0, way: this.wayIn() }; this.off.push(() => { this.dr.off(); this.cd.dispose(); this.sk.off(); if (g.carry === this.carry_) g.carry = null; for (const m of this.marks) m.free(); this.marks = []; }); this.carry_ = (Q, dt) => this.fly(Q, dt);
+    this.dr = new Drake(this.root); this.dr.s = 2.7; this.D_ = { t: 0, br: null, h: 0, wing: 0, way: this.wayIn() }; this.off.push(() => { this.dr.off(); this.cd.dispose(); this.sk.off(); if (g.carry === this.carry_) g.carry = null; }); this.carry_ = (Q, dt) => this.fly(Q, dt);
     // the gold throws its shine up into the skull
     { const W = g.world, l = (this.shine = { p: this.w(0, 300, 900), c: new THREE.Color(1, 0.66, 0.30), size: 60, rad: 10500, pow: 0.22, far: 3e4, ch: -1, n: 1, top: true }); (W.lights = W.lights || []).push(l); this.off.push(() => { if (W.lights) W.lights = W.lights.filter((q) => q !== l); }); }
-    if (g.audio.preload) g.audio.preload(['S_JawRoar', 'S_JawSnap', 'S_JawOpen', 'S_FangGold', 'S_FangHit', 'S_VeinRun', 'S_RimClimb', 'S_HeartBeat', 'S_DrakeWing', 'S_DrakeCry', 'S_DrakeFire', 'S_FireUp']);
+    if (g.audio.preload) g.audio.preload(['S_RimClimb', 'S_HeartBeat', 'S_DrakeWing', 'S_DrakeCry', 'S_DrakeFire', 'S_FireUp']);
   }
   gh(x, y) { return this.A.terrain ? this.A.terrain.h(x, y) : 0; }
-  // ---- how far the light has come, and how wide she is open
-  get charge() { return this.ph === 0 ? clamp(this.pt / Math.max(1, +this.arg || FILL), 0, 1) : this.ph === 1 ? 1 : 1 - sst(SNAP, SNAP + 0.9, this.bt); }
-  gapeNow() { const t = this.bt, w = 3.4 / DG; if (t < 0.72) return GAPE + w * Math.sin(Math.PI / 2 * t / 0.72); if (t < SNAP) { const u = (t - 0.72) / (SNAP - 0.72); return lerp(GAPE + w, -0.004, u * u * u); } if (t < SNAP + 0.5) { const u = (t - SNAP) / 0.5; return 0.022 * Math.sin(Math.PI * u) * (1 - u * 0.5); } if (t < SNAP + SHUT) return 0; const u = clamp((t - SNAP - SHUT) / OPENS, 0, 1), e = lerp(u, u * u * (3 - 2 * u), 0.6); return GAPE * clamp(e + 0.007 * Math.sin(u * 46) * (1 - u), 0, 1); }
-  get shut() { return this.sk.a < 0.17; }      // nothing gets over her jaw
 
   // ================================================================ the host
-  run(dt) {
-    if (this.ph === 0) { if (this.pt >= Math.max(1, +this.arg || FILL)) this.go(1, this.choose()); } else if (this.ph === 2 && this.pt > SNAP + SHUT) this.go(0, FILL); this.hops(dt);
-  }
-  // one that somebody can see from where they are, never the same twice, and none of the small ones in the corners
-  choose() { const Ps = this.players(), L = this.sk.fangs.filter((f) => f.i !== this.last && Math.abs(2 * f.s / RL - 1) < 0.86); let best = L[0], bs = -1e9; for (const f of L) { const [x, y] = this.sk.fangAt(f.i); let s = Math.random() * 1.6 + f.l / 1500; for (const p of Ps) { const [u, v] = this.loc(p), d = Math.hypot(x - u, y - v); s -= Math.abs(d - 3000) / 4200 / Ps.length; } if (s > bs) { bs = s; best = f; } } return (this.last = best.i); }
-  hurt(T, n, dir) { if (T === this.T_ && this.ph === 1 && this.pt > 0.3) { T.hp = 1; this.go(2, this.arg); return; } if (T !== this.T_) super.hurt(T, n, dir); }
-  struck(T, dir, at) { super.struck(T, dir, at); this.loud('S_FangHit', at, 0.9, 1); }
-  crush() {
-    const by = null; let n = 0; for (const E of this.g.enemies.slice()) { if (E.dead || E.burrowed) continue; const [x, y] = this.loc(E.pos), d = depth(x, y), fly = E.ai === 'Flyer'; if (d < TEETH && y > J.RS - 250 && !(fly && E.pos.y > 900)) { this.smash(E, 1, V3(0, 1, 0), by); n++; } else if (!fly && !E.isBoss && !E.anchored && E.grounded && E.collides) { E.grounded = false; E.launch(V3(rnd(-70, 70), rnd(330, 540), rnd(-70, 70))); } }      // the rest of them leap with the coins this.kills = (this.kills || 0) + n;
-  }
+  run(dt) { this.hops(dt); }
 
   // ================================================================ on every screen
-  phase(ph, arg) {
-    const T = this.T_; T.shut = ph !== 1; T.st = 0; T.hp = 1; if (ph === 0) { this.sk.pick(-1); if (this.bt > 900) this.bt = 900; if (this.t > 5) this.loud('S_VeinRun', this.w(0, YB - 200, 700), 0.9, 1); } if (ph === 1) { const i = clamp(arg | 0, 0, J.TOP.length - 1), f = this.sk.fangs[i], [x, y, z] = this.sk.fangAt(i); this.sk.pick(i); T.x = x; T.y = y; T.r = f.r * 1.15 + 70; T.h = f.l * 0.98; T.pos.copy(this.w(x, y, z)); this.loud('S_FangGold', T.pos, 1.5, 1); if (this.bt > 900) this.bt = 900; }
-    if (ph === 2) { this.sk.pick(-1); this.bt = 0; this.hitDone = false; this.loud('S_JawRoar', this.w(0, 800, 1500), 1.8, 1); for (let i = 0; i < 16; i++) { const s = (i + 0.5) / 16 * RL, p = rim(s); this.marks.push(new Mark(this.root, 1, this.A.c[0] + p.x + p.nx * 150, this.A.c[1] + p.y + p.ny * 150, { r: RL / 32 + 60, w: TEETH - 90, yaw: Math.atan2(-p.nx, p.ny), life: SNAP, tail: 0.25, flat: true, lift: 26 })); } }
-  }
-  // her jaws meet
-  meet() {
-    const g = this.g, P = g.player; this.gust = 2.4; this.loud('S_JawSnap', this.w(0, 1500, 500), 2, 1); g.shakeAt(P.pos, 1500); if (this.host && this.on) this.crush(); const [x, y] = this.loc(P.pos), d = depth(x, y); if (!P.dead && d < TEETH && y > J.RS - 200) { const b = beside(x, y), p = rim(b.s), k = Math.min(P.health - 12, P.maxHealth * 0.45); if (k > 0) P.receiveDamage(k, null, false, 0, 0, false, 'Her teeth'); P.applyKnockback(V3(p.nx * 1150, 420, p.ny * 1150)); }
-    // coins leap all over her mouth, and dust comes out of the roof
-    for (let i = 0; i < 46; i++) { const a = rnd(0, TAU), r = 4300 * Math.sqrt(Math.random()), u = Math.cos(a) * r, v = 400 + Math.sin(a) * r * 1.15; if (depth(u, v) < 60) continue; const q = this.w(u, v, this.gh(u, v) + 30); if (q.distanceTo(P.pos) < 5200) this.chips(q, 5, [[1, 0.78, 0.3], [0.9, 0.62, 0.2], [1, 0.9, 0.55]], 420, 38); } for (let i = 0; i < 26; i++) { const p = rim((i + 0.5) / 26 * RL), q = this.w(p.x + p.nx * 60, p.y + p.ny * 60, 240); g.fx.dust(q, [0.62, 0.60, 0.62], 330); if (i % 2) this.chips(q, 5, [[0.86, 0.82, 0.7], [0.7, 0.65, 0.52]], 520, 34); }
-  }
   frame(dt) {
-    const g = this.g, time = g.time || 0, me = g.player, LS = this.D.ls; this.bt += dt; if (this.bt >= SNAP && !this.hitDone && this.bt < SNAP + 1) { this.hitDone = true; this.meet(); } if (this.bt > SNAP + SHUT && !this.opened_ && this.bt < SNAP + SHUT + 2) { this.opened_ = true; this.loud('S_JawOpen', this.w(0, 1500, 900), 1.5, 1); } if (this.bt < SNAP) this.opened_ = false;
-    const a = this.gapeNow(); this.sk.set(a); this.dark += ((1 - sst(0.02, 0.24, a)) - this.dark) * Math.min(1, dt * 7); this.gust += (1 - this.gust) * Math.min(1, dt * 0.8);
-    // her heart, down there: it runs up the cracks with every beat
-    const ck = this.charge, per = lerp(1.9, 1.0, ck); this.hb += dt; if (this.hb > per) { this.hb = 0; this.hbN++; if (g.phase === 'Round') this.loud('S_HeartBeat', this.w(0, YB - 600, 500), 0.22 + 0.42 * ck, 0.9 + 0.12 * ck); } const beat = Math.exp(-this.hb * 3.2) + 0.6 * Math.exp(-(((this.hb - 0.30) / 0.09) ** 2)); this.fl = this.bt < SNAP ? 0.5 + 0.5 * Math.sin(this.bt * 40) : 0; this.sk.tick(dt, time, { k: ck, beat: clamp(beat, 0, 1), flash: this.fl }); this.marks = this.marks.filter((m) => m.tick(dt, time));
+    const g = this.g, time = g.time || 0, me = g.player, LS = this.D.ls; this.sk.set(GAPE); this.gust += (1 - this.gust) * Math.min(1, dt * 0.8);
+    // her heart, down there: it runs up the cracks with every beat, and beats quicker the longer you last
+    const ck = GLOW, per = LS ? lerp(1.7, 1.0, clamp(LS.t / 600, 0, 1)) : 1.6; this.hb += dt; if (this.hb > per) { this.hb = 0; this.hbN++; if (g.phase === 'Round') this.loud('S_HeartBeat', this.w(0, YB - 600, 500), 0.22 + 0.42 * ck, 0.9 + 0.12 * ck); } const beat = Math.exp(-this.hb * 3.2) + 0.6 * Math.exp(-(((this.hb - 0.30) / 0.09) ** 2)); this.sk.tick(dt, time, { k: ck, beat: clamp(beat, 0, 1), flash: 0 });
     const pw = LS ? LS.min : 0; this.ey.tick(dt, time, 170 + 22 * Math.min(26, pw)); this.bn.tick(dt, this.gust); this.cd.tick(dt, time, clamp(this.gust - 1.2, 0, 1)); this.dawn = LS ? sst(500, 760, LS.t) : 0; U.moon.value.w = 1 - 0.75 * this.dawn;
     this.climbing(dt); this.dragon(dt, time);
     // claws on the bone, where one is on its way over
@@ -81,7 +54,7 @@ export class Jaws extends LevelRule {
     const Ps = this.players(); if (!Ps.length) return null; const near = (x, y) => { const p = this.w(x, y); return Math.min(...Ps.map((q) => Math.hypot(q.x - p.x, q.z - p.z))); }, r = Math.random();
     if (fly) { const s = rnd(0.08, 0.92) * RL, p = rim(s); return this.w(p.x - p.nx * 700, p.y - p.ny * 700, 900); }
     const eye = () => { const e = near(3000, -1700) > near(-3000, -1700) === Math.random() < 0.65 ? 1 : -1; this.pend = { eye: e }; const [x, y, z] = gape([e * 4250, J.EYE[1] + rnd(-500, 500), 2100], this.sk.a); return this.w(x, y, z); }, neck = () => { const x = rnd(-420, 420); this.pend = { neck: x }; return this.w(x, YB - 260, 110); };
-    if (this.shut) return r < 0.72 || near(0, YB + 500) < 900 ? eye() : neck(); if (r < 0.13 && near(3000, -1700) > 700) return eye(); if (r < 0.20 && near(0, YB + 500) > 1100) return neck();
+    if (r < 0.13 && near(3000, -1700) > 700) return eye(); if (r < 0.20 && near(0, YB + 500) > 1100) return neck();
     const f = this.g.player, fw = f.dead ? null : f.forward(); let best = null, bs = -1e9; for (let q = 0; q < 14; q++) { const i = Math.floor(Math.random() * (NT - 1)), s = (i + 1) / NT * RL, p = rim(s), d = near(p.x, p.y); if (d < 620) continue; const w = this.w(p.x, p.y), back = fw ? ((w.x - f.pos.x) * fw.x + (w.z - f.pos.z) * fw.z) / (Math.hypot(w.x - f.pos.x, w.z - f.pos.z) || 1) : 1; if (back < -0.4 && d < 1200) continue; const c = -Math.abs(d - 2100) / 1100 + back * 0.4 + Math.random() * 1.5; if (c > bs) { bs = c; best = { s, p }; } } if (!best) return eye(); this.pend = { rim: best }; return this.w(best.p.x - best.p.nx * 200, best.p.y - best.p.ny * 200, -200);
   }
   born(E) { let q = this.pend; this.pend = null; if (q) { this.was = q; this.wasT = this.t; } else if (this.was && this.t - this.wasT < 0.02) q = this.was; if (!q || E.ai === 'Flyer' || E.anchored || E.isBoss) { if (E.anchored) { const p = this.w(rnd(-2600, 2600), rnd(-2400, 3600)); E.pos.x = p.x; E.pos.z = p.z; } return; } if (q.rim) this.over(E, q.rim.s); else if (q.eye) this.drop(E, q.eye); else this.up(E, q.neck); }
@@ -125,11 +98,9 @@ export class Jaws extends LevelRule {
   }
 
   // ================================================================ what the player is told
-  mark() { if (this.ph !== 1) return null; const p = this.T_.pos; return { pos: p, at: p, text: 'Shoot the gold fang', kind: 'shoot' }; }
+  mark() { return null; }
   hud() { return null; }
-  panel() { if (this.ph === 1) return { title: 'GOAL', text: 'Shoot the gold fang to snap the jaws shut', prog: '', frac: 0, how: 'Everything near the teeth gets crushed, so stay away from them.' }; if (this.t < 20) return { title: 'GOAL', text: 'Survive as long as you can', prog: '', frac: 0, how: 'Watch the light in the bone. When it reaches the teeth, one fang turns gold.' }; return null; }
-  extra() { return [Math.round(Math.min(900, this.bt) * 10) / 10, Math.round((+this.arg || 0) * 10) / 10]; }
-  extraSync(a) { if (Array.isArray(a) && this.ph === 0 && a[1] > 0 && Math.abs(a[1] - this.arg) > 0.5 && this.t - (this.phT || -9) > 1.2) this.arg = +a[1]; if (Array.isArray(a) && Math.abs((+a[0] || 0) - Math.min(900, this.bt)) > 1.2 && this.t - (this.bsT || -9) > 1) { this.bt = +a[0] || 900; this.hitDone = this.bt > SNAP; this.bsT = this.t; } }
+  panel() { return this.t < 20 ? { title: 'GOAL', text: 'Survive as long as you can', prog: '', frac: 0, how: 'Enemies keep getting stronger.' } : null; }
 }
 void UP; void wv;
-addRules({ root: { rule: Jaws, last: true, name: 'The Skull', line: 'Survive as long as you can. When a fang turns gold, shoot it to snap the jaws shut.', goal: null, piece: null } });
+addRules({ root: { rule: Jaws, last: true, name: 'The Skull', line: 'Survive as long as you can.', goal: null, piece: null } });

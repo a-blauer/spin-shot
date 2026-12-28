@@ -6,7 +6,7 @@ export { GUN_ML, RAR_ORDER, RAR_INK };
 export const DATA = content;
 // The gun roster (NOTES 168): these are out of the game. They keep their place in the list (saves and the net protocol
 // name guns by their index) but are never offered, owned or shown.
-export const GUNS_OUT = new Set(['Tin Star', 'Back-Alley', "Hornet's Nest", 'Lawman AR', 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist', 'Bear Trap']);   // (NOTES 541: the Bear Trap)
+export const GUNS_OUT = new Set(['Whaler', 'Tin Star', 'Back-Alley', "Hornet's Nest", 'Lawman AR', 'Widowmaker', 'Railroad Spike', 'Fireworks Finale', 'Frostbite Beam', 'Lariat', 'Barn Door', 'One-Armed Bandit', 'Homing Pigeon', 'High Striker', "Dead Man's Hand", 'Hocus Pocus', 'Tumbleweed', 'Live Wire', 'Bullwhip', 'Tilt', 'Sawbones', 'Calliope', 'Hall of Mirrors', 'Wrecking Ball', 'Jack-in-the-Box', 'Poltergeist', 'Bear Trap']);   // (NOTES 541: the Bear Trap)
 for (const w of DATA.weapons) { w.rarity = 'Common'; w.out = GUNS_OUT.has(w.name); for (const r in GUN_RAR) if (GUN_RAR[r][w.name]) { w.rarity = r; w.dmg = Math.round(w.dmg * GUN_RAR[r][w.name] * 10) / 10; } }
 export const gunMl = (W) => (W && !W.legend && GUN_ML[W.name]) || 0;   // the mastery level it takes for this gun to turn up
 // (NOTES 303) a legendary gun is a gun of its own: 'Legendary Copperhead' beside the Copperhead, with its own level, mods

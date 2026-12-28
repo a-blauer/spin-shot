@@ -18,7 +18,7 @@ import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
 import { bend, frame, ik } from './limbs.js';
-import { V3, clamp, lerp, flat, ground, facing, say, near, blow, spikes, nextGid, AMBER } from './bosskit.js';
+import { V3, clamp, lerp, flat, ground, facing, say, near, blow, spikes, nextGid, AMBER, fresh, foe, ahead, toward, yawOf, mark, room, stride, drawn, drawRate } from './bosskit.js';
 import * as P2 from './props_oak.js';
 
 const D2R = Math.PI / 180, TAU = Math.PI * 2, M4 = () => new THREE.Matrix4();
@@ -118,7 +118,7 @@ function bindMats(hart) {
 export class Stag {
   // B: whoever has him: { time, walk, stride, hurtT }. hart: as he was
   constructor(B, hart = false) { this.B = B; this.isStag = true; this.hart = hart; this.J = hart ? JH : JS; this.cur = {}; for (const c of CH) this.cur[c] = REST[PAIR[c] || c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.42; this.bm = BONES.map(() => M4()); this.ready = false; this.blink = 2; this.look = null; bindMats(hart); }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; this.way = act ? act.w : undefined; }
+  set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; this.way = act ? act.w : undefined; }
   // stood there, breathing, an ear out for you; or at a trot, his feet going in pairs across
   base(c) {
     const S = REST[PAIR[c] || c].slice(), B = this.B, T = B.time || 0, st = Math.min(1.1, B.stride || 0), br = Math.sin(T * 1.9), w = (B.walk || 0) * 1.15;
@@ -186,9 +186,9 @@ const clearRun = (E, d, max) => { const y0 = E.feet().y, R = rule(E); let y = y0
 export const STAG_MOVES = {
   // he paws the ground, and then he comes: straight, and a long way; and he is on you again as soon as he has turned (NOTES 461: nothing holds him)
   StagCharge(E, dt, C, S) {
-    const T = E.bossT, G = E.game, W = S.n ? 0.62 : 0.92, FAST = 2300, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st;
+    const T = E.bossT, G = E.game, FAST = 2400, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st, W = S.n ? 0.62 : 0.92;
     if (!S.go) {
-      E.stop(); E.act = { n: 'charge0', t: t + (0.92 - W) }; if (t < W - 0.34 || !S.d) { S.d = flat(C.To); aim(E, S.d, 4000); if (!S.snort) { S.snort = true; G.audio.playAt('S_Groan1', E.pos, 1, 1.15); } } else if (!S.mk) { S.mk = true; [S.len, S.why] = clearRun(E, S.d, 3000); const n = Math.max(2, Math.floor((S.len - 180) / 250)); for (let i = 0; i < n; i++) blow(E, E.pos.clone().addScaledVector(S.d, 280 + i * 250), 200, 0.34 + i * 0.1, 0, AMBER); G.audio.playAt('S_Chain', E.pos, 0.8, 0.5); }
+      E.stop(); E.act = { n: 'charge0', t: t + (0.92 - W) }; if (t < W - 0.36 || !S.d) { S.d = toward(E, foe(E), W - t + Math.min(0.55, C.To.length() / 2700), 0.8); aim(E, S.d, 4000); if (!S.snort) { S.snort = true; G.audio.playAt('S_Groan1', E.pos, 1, 1.15); } } else if (!S.mk) { S.mk = true; [S.len, S.why] = clearRun(E, S.d, 3000); const n = Math.max(2, Math.floor((S.len - 180) / 250)); for (let i = 0; i < n; i++) blow(E, E.pos.clone().addScaledVector(S.d, 280 + i * 250), 200, 0.36 + i * 0.1, 0, AMBER); G.audio.playAt('S_Chain', E.pos, 0.8, 0.5); }
       if (t > W) { S.go = T; S.gone = 0; S.who = new Set(); G.audio.playAt('S_Dash', E.pos, 1.3, 0.5); G.audio.playAt('S_StagRoar', E.pos, 0.8, 1.15); } return;
     }
     const q = T - S.go; if (!S.end) {
@@ -198,17 +198,22 @@ export const STAG_MOVES = {
     }
     // off the wall, or round on his heels, and straight into the next thing
     const z = T - S.end; E.act = { n: 'skid', t: z }; if (!S.bump) { S.bump = true; if (S.wall) { G.audio.playAt('S_HitWall', E.pos, 1.1, 0.6); G.shakeAt(E.pos, 600); G.fx.dust(E.feet().addScaledVector(S.d, 300), [0.52, 0.4, 0.28], 300); } } if (z < 0.3) { const v = S.wall ? -420 : 900; carry(E, E.pos.x + S.d.x * v * (0.3 - z) * dt / 0.3, E.pos.z + S.d.z * v * (0.3 - z) * dt / 0.3); } else setDown(E);
-    if (z > 0.36) { const r = Math.hypot(C.To.x, C.To.z), f = facing(E), w = flat(C.To), behind = f.x * w.x + f.z * w.z < -0.2; E.ownNext = r < 760 ? (behind ? 'StagKick' : 'StagSweep') : r < 1500 ? 'StagStomp' : 'StagBound'; E.bossTimer = 0.05; C.done(); }
+    if (z > 0.36) { if (S.n < ph - 1 && Math.hypot(C.To.x, C.To.z) > 620) { S.n++; S.st = T; S.go = S.end = S.mk = S.d = S.snort = S.bump = S.wall = null; return; } const r = Math.hypot(C.To.x, C.To.z), f = facing(E), w = flat(C.To), behind = f.x * w.x + f.z * w.z < -0.2; E.ownNext = r < 760 ? (behind ? 'StagKick' : 'StagSweep') : r < 1500 ? 'StagStomp' : 'StagBound'; E.bossTimer = 0.05; C.done(); }
   },
-  // his antlers, across the front of him and back
+  // his antlers, across the front of him and back, and he comes in with them (NOTES 547: aimed late, led, held back now and then, as the Gatekeeper's blows are)
   StagSweep(E, dt, C, S) {
-    const T = E.bossT, G = E.game; E.stop(); E.act = { n: 'sweep', t: T }; if (!S.on) { S.on = true; S.d = flat(C.To); aim(E, S.d); for (const [tm, k] of [[0.44, 1], [0.9, -1]]) { const g = nextGid(); [-58, -20, 20, 58].forEach((a, i) => blow(E, E.pos.clone().addScaledVector(rot(S.d, a), 400), 205, tm + (k > 0 ? i : 3 - i) * 0.03, 0.85, AMBER, g)); } }
-    for (const [i, tm] of [[1, 0.36], [2, 0.82]]) if (T > tm && (S.sw || 0) < i) { S.sw = i; G.audio.playAt('S_SwingBig', E.pos, 1.3, i > 1 ? 0.8 : 0.7); } if (T > 1.45) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.k = 0; S.most = 1 + ph; }
+    const q = T - S.st, back = S.k % 2 > 0, a = back ? 0.76 : 0.3, h = back ? 0.9 : 0.44, t = drawn(S, q, a, h, [0.56, 0.52, 0.48][ph - 1], S.k ? 0.5 : 1); E.act = { n: 'sweep', t, v: drawRate(S, q) };
+    if (!S.on) { const P = foe(E); S.d = toward(E, P, S.th - q, 0.7); aim(E, S.d); if (q >= S.tm) { S.on = true; const w = S.th - q, p = ahead(E, P, w, 0.7), go = room(E, S.d, clamp(Math.hypot(p.x - E.pos.x, p.z - E.pos.z) - 430, 0, 420)); S.v = go / Math.max(0.1, w - 0.03); mark(E, E.pos.clone().addScaledVector(S.d, go), 610, w, 0.85, nextGid(), 31, { kind: 2, half: 1.22, yaw: yawOf(S.d), dir: back ? -1 : 1 }); } }
+    if (S.on && q < S.th - 0.02 && S.v > 40) stride(E, S.d, S.v); else E.stop();
+    if (!S.sw && t > a) { S.sw = true; G.audio.playAt('S_SwingBig', E.pos, 1.3, back ? 0.8 : 0.7); }
+    if (q > S.th + 0.1 && S.k + 1 < S.most && Math.hypot(C.To.x, C.To.z) < 1150) { S.k++; S.st = T - (back ? 0.12 : 0.56); S.th = undefined; S.on = S.sw = false; return; } if (q > S.th + (back ? 0.5 : 0.75)) C.done();
   },
   // up, and down on both front feet; and the roots go on from there
   StagStomp(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); E.act = { n: 'stomp', t: T }; if (!S.on) { S.on = true; S.d = flat(C.To); aim(E, S.d); blow(E, E.pos.clone().addScaledVector(S.d, 330), 330, 0.76, 1.1, AMBER); const L = ph > 1 ? [-40, -14, 14, 40] : [-28, 0, 28]; L.forEach((a, j) => { const d = rot(S.d, a); for (let i = 0; i < 6 + ph; i++) spikes(E, E.pos.clone().addScaledVector(d, 640 + i * 175), 112, 0.86 + i * 0.12, 0.75, j); }); G.audio.playAt('S_StagRoar', E.pos, 0.8, 1.3); }
-    if (!S.hit && T > 0.75) { S.hit = true; G.audio.playAt('S_Slam', E.pos, 1.4, 0.5); G.shakeAt(E.pos, 1000); G.fx.dust(E.feet().addScaledVector(S.d, 260), [0.52, 0.4, 0.28], 420); } if (T > 1.4) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1, t = drawn(S, T, 0.64, 0.76, [0.66, 0.62, 0.58][ph - 1]); E.stop(); E.act = { n: 'stomp', t, v: drawRate(S, T) };
+    if (!S.on) { S.d = toward(E, foe(E), S.th - T + 0.15, 0.8); aim(E, S.d); if (!S.sd) { S.sd = true; G.audio.playAt('S_StagRoar', E.pos, 0.8, 1.3); } if (T >= S.tm) { S.on = true; const w = S.th - T; blow(E, E.pos.clone().addScaledVector(S.d, 330), 330, w, 1.1, AMBER); const L = ph > 1 ? [-40, -14, 14, 40] : [-28, 0, 28]; L.forEach((a, j) => { const d = rot(S.d, a); for (let i = 0; i < 6 + ph; i++) spikes(E, E.pos.clone().addScaledVector(d, 640 + i * 175), 118, w + 0.08 + i * 0.09, 0.75, j); }); } }
+    if (!S.hit && T >= S.th) { S.hit = true; G.audio.playAt('S_Slam', E.pos, 1.4, 0.5); G.shakeAt(E.pos, 1000); G.fx.dust(E.feet().addScaledVector(S.d, 260), [0.52, 0.4, 0.28], 420); } if (T > S.th + 0.55) C.done();
   },
   // you are behind him
   StagKick(E, dt, C, S) {
@@ -218,27 +223,30 @@ export const STAG_MOVES = {
   // over whatever is in between, and down on top of you. It does not matter which floor you are on
   StagBound(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st, land = LEAP_UP + LEAP_T, Q = actor(E); E.act = { n: 'bound', t };
-    if (!S.on) { const d = flat(C.To); aim(E, d); if (t > LEAP_UP - 0.12) { S.on = true; const L = near(E), P = L[S.n % Math.max(1, L.length)] || G.player, v = P.vel || V3(), to = V3(P.pos.x + v.x * 0.55 - E.pos.x, 0, P.pos.z + v.z * 0.55 - E.pos.z), l = to.length(); if (l > 3600) to.multiplyScalar(3600 / l); const q = stand(E, V3(E.pos.x + to.x, 0, E.pos.z + to.z)); S.a = E.feet(); S.b = V3(q.x, gy(E, q.x, q.z), q.z); S.d = flat(V3(S.b.x - S.a.x + 0.01, 0, S.b.z - S.a.z)); aim(E, S.d, 4000); blow(E, S.b, 370, land - t, 1.15, AMBER); G.audio.playAt('S_Groan1', E.pos, 1, 1.05); } else { E.stop(); return; } }
+    const L = near(E), P = L[S.n % Math.max(1, L.length)] || G.player, warn = [0.66, 0.62, 0.58][ph - 1], land1 = (k) => { const v = ahead(E, P, land - t, 0.8, 800), to = V3(v.x - S.a.x, 0, v.z - S.a.z), l = to.length(); if (l > 3600) to.multiplyScalar(3600 / l); const q = stand(E, V3(S.a.x + to.x, 0, S.a.z + to.z)); if (k >= 1 || !S.b) S.b = V3(q.x, 0, q.z); else { S.b.x += (q.x - S.b.x) * k; S.b.z += (q.z - S.b.z) * k; } S.b.y = gy(E, S.b.x, S.b.z); S.d = flat(V3(S.b.x - S.a.x + 0.01, 0, S.b.z - S.a.z)); };
+    if (!S.on) { aim(E, flat(C.To)); if (t > LEAP_UP - 0.12) { S.on = true; S.a = E.feet(); land1(1); G.audio.playAt('S_Groan1', E.pos, 1, 1.05); } else { E.stop(); return; } }
+    if (!S.mk) { land1(1 - Math.exp(-dt * 7)); aim(E, S.d, 4000); if (t >= land - warn) { S.mk = true; blow(E, S.b, 370, land - t, 1.15, AMBER); } }
     if (Q) Q.rise = LEAP_H + Math.max(0, S.b.y - S.a.y) * 0.14; E.act.r = Math.round(S.b.y - S.a.y); if (t > LEAP_UP && !S.up) { S.up = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.6); G.fx.dust(E.feet(), [0.52, 0.4, 0.28], 320); } const u = clamp((t - LEAP_UP) / LEAP_T, 0, 1); if (u > 0 && u < 1) { carry(E, lerp(S.a.x, S.b.x, u), lerp(S.a.z, S.b.z, u), lerp(S.a.y, S.b.y, u)); E.airUp = true; } else setDown(E);
     if (u >= 1 && !S.hit) { S.hit = true; E.pos.y = S.b.y + E.half; const p = E.feet(); G.audio.playAt('S_Slam', p, 1.4, 0.5); G.shakeAt(p, 1000); G.fx.dust(p, [0.52, 0.4, 0.28], 420); }
-    if (S.n < ph - 1 && t > land + 0.4) { S.n++; S.st = T - 0.04; S.on = S.up = S.hit = false; return; } if (t > land + 0.62) C.done();
+    if (S.n < ph - 1 && t > land + 0.32) { S.n++; S.st = T - 0.04; S.on = S.up = S.hit = S.mk = false; S.b = null; return; } if (t > land + 0.62) C.done();
   },
   // Bloom's: petals like knives, a whole gale of them, and he turns his head with you in it
   StagPetals(E, dt, C, S) {
     const T = E.bossT, G = E.game; E.stop(); E.act = { n: 'petals', t: T }; const To = flat(C.To); if (!S.d) { const f = facing(E), s = Math.sign(f.x * To.z - f.z * To.x) || 1; S.s = s; S.d = rot(To, s * 34); S.a = Math.atan2(S.d.x, S.d.z); G.audio.playAt('S_Groan2', E.pos, 1, 1.2); for (let i = 0; i < 6; i++) blow(E, E.pos.clone().addScaledVector(S.d, 420 + i * 210), 60 + i * 16, 0.55, 0, PINK); }
-    if (T > 0.55 && T < 2.2) { const want = Math.atan2(To.x, To.z), d = Math.atan2(Math.sin(want - S.a), Math.cos(want - S.a)), step = (0.62 + 0.1 * (E.phase || 1)) * dt; S.a += clamp(d, -step, step); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.18; G.audio.playAt('S_Wings', E.pos, 0.8, 1.5); } } aim(E, V3(Math.sin(S.a), 0, Math.cos(S.a))); if (T > 2.5) C.done();
+    if (T > 0.55 && T < 2.2) { const want = Math.atan2(To.x, To.z), d = Math.atan2(Math.sin(want - S.a), Math.cos(want - S.a)), step = (0.86 + 0.12 * (E.phase || 1)) * dt; S.a += clamp(d, -step, step); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.18; G.audio.playAt('S_Wings', E.pos, 0.8, 1.5); } } aim(E, V3(Math.sin(S.a), 0, Math.cos(S.a))); if (T > 2.5) C.done();
   },
   // Wither's: the points off his own antler, three at a throw
   StagTines(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); E.act = { n: 'tines', t: T }; const d = flat(C.To); aim(E, d); S.i = S.i || 0;
-    if (S.i < 3 && T > 0.34 + S.i * 0.5) { const L = near(E), P = L[S.i % Math.max(1, L.length)] || G.player, v = P.vel || V3(), i = S.i++, from = E.feet().addScaledVector(d, 190).add(V3(0, 720, 0)), n = 2 + ph, sp = 1650, to = P.pos.clone().add(V3(0, -20, 0)), tm = from.distanceTo(to) / sp; to.x += v.x * tm * 0.6; to.z += v.z * tm * 0.6; for (let j = 0; j < n; j++) { const a = (j - (n - 1) / 2) * 7, q = to.clone().sub(from), h = rot(q, a); h.y = q.y; h.normalize(); G.projectiles.spawn({ hostile: true, pos: from.clone(), vel: h.multiplyScalar(sp), gravity: 0, damage: E.attackDamage * 0.42, splash: 0, life: 3, kind: 'Tine', color: BONE, radius: 24 }); } G.audio.playAt('S_SwingBig', E.pos, 1.1, 1.4); G.audio.playAt('S_Blade', E.pos, 0.8, 0.7 + i * 0.06); }
+    if (S.i < 3 && T > 0.34 + S.i * 0.5) { const L = near(E), P = L[S.i % Math.max(1, L.length)] || G.player, v = P.vel || V3(), i = S.i++, from = E.feet().addScaledVector(d, 190).add(V3(0, 720, 0)), n = 3 + ph, sp = 1800, to = P.pos.clone().add(V3(0, -20, 0)), tm = from.distanceTo(to) / sp; to.x += v.x * tm * (i % 2 ? 0.95 : 0.6); to.z += v.z * tm * (i % 2 ? 0.95 : 0.6); for (let j = 0; j < n; j++) { const a = (j - (n - 1) / 2) * 7, q = to.clone().sub(from), h = rot(q, a); h.y = q.y; h.normalize(); G.projectiles.spawn({ hostile: true, pos: from.clone(), vel: h.multiplyScalar(sp), gravity: 0, damage: E.attackDamage * 0.42, splash: 0, life: 3, kind: 'Tine', color: BONE, radius: 24 }); } G.audio.playAt('S_SwingBig', E.pos, 1.1, 1.4); G.audio.playAt('S_Blade', E.pos, 0.8, 0.7 + i * 0.06); }
     if (T > 1.8) C.done();
   },
   // he puts his antlers in the floor, and they take: two knots come up, and he feeds. Shoot them out and he cannot get loose again
   StagGraft(E, dt, C, S) {
-    const T = E.bossT, G = E.game, R = rule(E); E.stop(); E.act = { n: 'graft', t: T }; if (!R || !R.knotUp) { if (T > 1.2) C.done(); return; } if (!S.d) { S.d = flat(C.To); aim(E, S.d); blow(E, E.pos.clone().addScaledVector(S.d, 300), 300, 0.54, 1, AMBER); }
+    const T = E.bossT, G = E.game, R = rule(E), ph = E.phase || 1; E.stop(); E.act = { n: 'graft', t: T }; if (!R || !R.knotUp) { if (T > 1.2) C.done(); return; } if (!S.d) { S.d = flat(C.To); aim(E, S.d); blow(E, E.pos.clone().addScaledVector(S.d, 300), 300, 0.54, 1, AMBER); }
     if (!S.in && T > 0.54) { S.in = true; G.audio.playAt('S_Slam', E.pos, 1.3, 0.45); G.shakeAt(E.pos, 900); R.knotUp(E); say(E, 'HE IS GRAFTED TO THE FLOOR', PINK); } if (!S.in) return;
-    const n = R.knotsLeft(); if (T > 1.2 && n > 0) { E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.0065 * n * dt); E.graftT = G.time + 0.2; } if (T > 1.2 && n === 0) { say(E, 'CUT LOOSE'); G.audio.playAt('S_Gib', E.pos, 1.3, 0.6); C.done(); return; } if (T > 11) { R.knotDown(); C.done(); }
+    if ((S.rt = (S.rt === undefined ? 0.7 : S.rt) - dt) <= 0 && T < 7.4) { S.rt = [1.0, 0.9, 0.78][ph - 1]; for (const P of near(E)) { const at = ahead(E, P, 0.7, 0.8), g = nextGid(); blow(E, at, 190, 0.7, 0.7, AMBER, g, 3); for (let i = 0; i < 2 + ph; i++) { const a = i / (2 + ph) * 6.283 + T; blow(E, at.clone().add(V3(Math.cos(a) * 330, 0, Math.sin(a) * 330)), 125, 0.8, 0.6, AMBER, g, 3); } } }
+    const n = R.knotsLeft(); if (T > 1.2 && n > 0) { E.health = Math.min(E.maxHealth, E.health + E.maxHealth * 0.0065 * n * dt); E.graftT = G.time + 0.2; } if (T > 1.2 && n === 0) { say(E, 'CUT LOOSE'); G.audio.playAt('S_Gib', E.pos, 1.3, 0.6); C.done(); return; } if (T > 8) { R.knotDown(); C.done(); }
   },
 };
 export function stagPick(E, dist, ph, kids, add) {
@@ -247,7 +255,7 @@ export function stagPick(E, dist, ph, kids, add) {
 }
 // what of a hit he feels
 export function stagHit(E, dmg, dir, role) {
-  const T = E.game.time, Q = actor(E); if (E.graftT > T) { E.hitMark = 'shield'; if (!(E.xSay > T)) { E.xSay = T + 3; say(E, 'SHOOT THE KNOTS', PINK); } return dmg * 0.12; } if (role === 'Head' || role === 'Jaw') return dmg * 1.15; if (role && role.startsWith('Antler')) return dmg * 0.6;
+  const T = E.game.time, Q = actor(E); if (E.graftT > T) { E.hitMark = 'shield'; if (!(E.xSay > T)) { E.xSay = T + 3; say(E, 'SHOOT THE KNOTS', PINK); } return dmg * 0.55; } if (role === 'Head' || role === 'Jaw') return dmg * 1.15; if (role && role.startsWith('Antler')) return dmg * 0.6;
   if (role === 'Body' || role === 'Rump') { const B = E.puppet, y = B && B.yaw3 !== undefined ? B.yaw3 : E.yaw, r = dir ? -(dir.x * Math.cos(y) - dir.z * Math.sin(y)) / (Math.hypot(dir.x, dir.z) || 1) : 0; if (r > 0.3 && role === 'Body') { E.hitMark = 'crit'; return dmg * 1.5; } if (r < -0.3) { E.hitMark = 'shield'; return dmg * 0.75; } } void Q; return dmg * 0.95;
 }
 // every machine, every frame: the gale out of his mouth and its own player in it; the light behind his ribs
@@ -255,7 +263,7 @@ export function stagTick(E, dt) {
   const B = E.puppet, Q = actor(E); if (!Q || !B.feet || E.dead) return; const G = E.game, P = G.player, a = E.act; Q.look = P.eye ? P.eye() : P.pos; if (!E.remote && E.bossAttack < 0 && E.collides === false) setDown(E); if (E.remote && a && a.n === 'bound' && a.r) Q.rise = LEAP_H + Math.max(0, a.r) * 0.14; if (!E.remote && (E.phase || 1) !== (E.phSeen || 1)) { E.phSeen = E.phase || 1; E.graftDue = true; } if (E.graftDue && !E.remote && !(E.phaseT > 0) && E.bossAttack < 0 && !(E.exposedT > 0)) { E.graftDue = false; if (E.queue) E.queue.length = 0; E.ownNext = 'StagGraft'; E.bossTimer = 0.15; }
   const y = B.yaw3, f = V3(Math.sin(y), 0, Math.cos(y)); if (a && a.n === 'petals' && a.t > 0.55 && a.t < 2.2) {
     const m = Q.muzzle(B.rootMatrix(), _p).clone(); for (let i = 0; i < 3; i++) { const w = rot(f, frandRange(-8.5, 8.5)), c = i % 3 ? [0.96, 0.56, 0.7, 1] : [1, 0.84, 0.88, 1], sp = frandRange(1300, 1900); G.fx.add({ pos: m.clone().add(V3(frandRange(-30, 30), frandRange(-30, 30), frandRange(-30, 30))), vel: w.multiplyScalar(sp).add(V3(0, frandRange(-560, -240), 0)), drag: 0.5, life: 0.85, size0: frandRange(20, 34), c0: c, inner: [1, 0.9, 0.92], chip: i === 2 && Math.random() < 0.4 ? 5 : 4, tex: 'FX_Shard' });   /* (NOTES 523) petals: they were round spots of pink */ }
-    if (!P.dead && (E.petT = (E.petT || 0) - dt) <= 0) { const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, l = Math.hypot(dx, dz) || 1, c = (dx * f.x + dz * f.z) / l; if (l < 1500 && l > 120 && c > Math.cos((9 + 40 / (l / 100 + 1)) * D2R) && Math.abs(P.pos.y - 90 - B.feet.y) < 420) { E.petT = 0.24; P.receiveDamage(E.attackDamage * 0.2, E, true); if (P.applyKnockback) P.applyKnockback(V3(f.x * 260, 60, f.z * 260)); G.audio.playAt('S_HitFlesh', P.pos, 0.6, 1.5); } }
+    if (!P.dead && (E.petT = (E.petT || 0) - dt) <= 0) { const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, l = Math.hypot(dx, dz) || 1, c = (dx * f.x + dz * f.z) / l; if (l < 1500 && l > 120 && c > Math.cos((9 + 40 / (l / 100 + 1)) * D2R) && Math.abs(P.pos.y - 90 - B.feet.y) < 420) { E.petT = 0.24; P.receiveDamage(E.attackDamage * 0.24, E, true); if (P.applyKnockback) P.applyKnockback(V3(f.x * 260, 60, f.z * 260)); G.audio.playAt('S_HitFlesh', P.pos, 0.6, 1.5); } }
   }
   if (!P.dead && Q.cur.rt[2] < 30 && !(a && a.n === 'run')) { const dx = P.pos.x - B.feet.x, dz = P.pos.z - B.feet.z, u = dx * f.x + dz * f.z, v = dx * f.z - dz * f.x, U = clamp(u, -190, 170), r = Math.hypot(u - U, v), R0 = 135; if (r < R0 && P.pos.y - 90 < B.feet.y + 330) { const k = Math.min(R0 - r, 900 * dt) / (r || 1), pu = (u - U) * k, pv = (v || 1) * k; P.pos.x += f.x * pu + f.z * pv; P.pos.z += f.z * pu - f.x * pv; } }
   if (a && a.n === 'enter' && a.t < 2.2) { const R = rule(E); if (R && R.stagYaw !== undefined) B.yaw3 = R.stagYaw; }

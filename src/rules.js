@@ -83,7 +83,7 @@ export class LevelRule {
   // for what comes by itself (rafts, coaches, the bog): smaller while the party is hurt, so it never buries someone who is already losing
   auto(n) { return Math.max(3, Math.round(this.size(n) * (this.D.nightmare ? 1 : 0.35 + 0.65 * (this.g.press ?? 0.5)))); }
   burst(n, at, { r0 = 40, r1 = 260, rate = 14, emerge = 0.45, fling = 0, each = null, where = null, delay = 0 } = {}) {
-    if (!this.host) return 0; const g = this.g, held = this.q.reduce((a, Q) => a + Q.n, 0), k = Math.min(n, g.outMax - g.spawned - held); if (k <= 0) return 0;
+    if (!this.host) return 0; const g = this.g, held = this.q.reduce((a, Q) => a + Q.n, 0), k = Math.min(n, g.outMax - g.spawned - held, this.lastOn ? this.lastCap() - g.aliveCount() - held : 1e9); if (k <= 0) return 0;
     this.q.push({ n: k, at: at ? at.clone() : null, r0, r1, rate, emerge, fling, each, where, acc: 0, t: -delay }); return k;
   }
   tickBursts(dt) {
@@ -183,9 +183,12 @@ export class LevelRule {
   }
   // an ordinary creature's health here
   unit() { if (this.t - this.unitT > 2) { this.unitT = this.t; for (const E of this.g.enemies) if (!E.dead && !E.isBoss && !E.elite && !E.champion && !E.swarm && !E.risen && !E.splitChild && E.maxHealth > 1) { this.unitV = E.maxHealth; break; } } return this.unitV; }
+  // (NOTES 547) the last wave: a quarter more of them at once than you have had about you so far, and whoever goes down is replaced at once
+  get lastOn() { const B = this.D.beats; return !!(B && B.on && B.ended) && !this.D.endless; }
+  lastCap() { const g = this.g; return Math.max(16, Math.round(Math.min(g.capNow(), (g.crowdN || g.capNow() * 0.4) * (this.D.nightmare ? 1.5 : 1.25)))); }
   // creatures for the set piece: what is left of the horde first, then more on top; none while the level is already packed
   flood(n, at, o = {}) { if (!this.host) return 0; const g = this.g, D = this.D, B = D.beats; if (g.aliveCount() > Math.min(300, g.capNow() * 1.25)) return 0;
-    const held = this.q.reduce((a, Q) => a + Q.n, 0), k = n - Math.max(0, g.toSpawn - g.spawned - held); if (k > 0) { g.toSpawn += k; D.stageN += k; B.fed = (B.fed || 0) + k; } return this.burst(n, at, o); }
+    const held = this.q.reduce((a, Q) => a + Q.n, 0); if (this.lastOn) { n = Math.min(n, this.lastCap() - g.aliveCount() - held); if (n <= 0) return 0; } const k = n - Math.max(0, g.toSpawn - g.spawned - held); if (k > 0) { g.toSpawn += k; D.stageN += k; B.fed = (B.fed || 0) + k; } return this.burst(n, at, o); }
   // from wherever the horde comes in, charging
   rush(n, t = 7) { const p = this.players()[0]; return p ? this.flood(this.auto(n), p, { rate: 18, emerge: 0.6, where: () => this.g.pickSpawn(false), each: (E) => { E.frenzyT = t; } }) : 0; }
   // an open place about d from the players, toward the middle of the level: [x, y]

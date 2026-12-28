@@ -5,7 +5,7 @@
 //   dr where the off hand is   cr the crown [off his head 0..1, x, y, z, turned, tipped]   ht how big the heart is   rt[2] how high he hangs
 import * as THREE from 'three';
 import { frandRange, lin } from './data.js';
-import { V3, clamp, flat, ground, say, near, blow, stride, nextGid, AMBER } from './bosskit.js';
+import { V3, clamp, flat, ground, say, near, blow, stride, nextGid, AMBER, foe, ahead, toward, yawOf, face, mark, room, drawn, drawRate } from './bosskit.js';
 
 const D2R = Math.PI / 180, PI = Math.PI;
 const GRIP = [66, 124, 42, 0, -84, 0];   // the sceptre carried upright, like a staff
@@ -80,45 +80,59 @@ const thorns = (E, at, d, r0, n, delay, gid, k = 0.8) => { for (let i = 0; i < n
 const turned = (d, a) => V3(d.x * Math.cos(a) + d.z * Math.sin(a), 0, d.z * Math.cos(a) - d.x * Math.sin(a));
 export const KING_MOVES = {
   // the sceptre on the floor, and thorns out from it in three rows (then five)
+  // (NOTES 547) he was easy: every blow of his was aimed at where you stood a full second before it landed, so walking was enough. Now he
+  // turns with you while he draws back, leads you, holds a blow back now and then and marks it late; and one blow goes into the next
   KingStrike(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'strike', t };
-    if (!S.on) { S.on = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1500); const gid = nextGid(), g2 = nextGid(); blow(E, E.pos.clone().addScaledVector(S.d, 370), 200, 1.0, 1.1, AMBER, gid); const w = ph > 1 ? [-2, -1, 0, 1, 2] : [-1, 0, 1]; for (const a of w) thorns(E, E.pos, turned(S.d, a * (ph > 1 ? 0.34 : 0.4)), a ? 480 : 620, a ? 5 : 6, 1.08 + Math.abs(a) * 0.05, g2); G.audio.playAt('S_Attack', E.pos, 1, 0.7); }
-    if (t > 0.82 && t < 1.0) stride(E, S.d, 520); else E.stop();
-    if (!S.sw && t > 0.84) { S.sw = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.8); } if (!S.hit && t > 0.99) { S.hit = true; const p = E.pos.clone().addScaledVector(S.d, 370); G.audio.playAt('S_Slam', p, 1.1, 0.65); G.audio.playAt('S_Bell', p, 0.5, 0.5); G.shakeAt(p, 800); }
-    if (S.n < ph - 1 && t > 1.35) { S.n++; S.st = T - 0.25; S.on = S.hit = S.sw = false; E.aimAt = null; return; } if (t > 1.95) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 1; S.most = ph + (Math.random() < 0.45 ? 1 : 0); }
+    const q = T - S.st, t = drawn(S, q, 0.84, 1.0, [0.68, 0.64, 0.6][ph - 1], S.n > 1 ? 0.6 : 1); E.act = { n: 'strike', t, v: drawRate(S, q) };
+    if (!S.on) {
+      S.d = toward(E, foe(E), S.th - q, 0.8); face(E, S.d); if (!S.sd) { S.sd = true; G.audio.playAt('S_Attack', E.pos, 1, 0.7); }
+      if (q >= S.tm) { S.on = true; const w = S.th - q, gid = nextGid(), g2 = nextGid(), many = ph > 1; blow(E, E.pos.clone().addScaledVector(S.d, 370), 210, w, 1.1, AMBER, gid); for (const a of many ? [-2, -1, 0, 1, 2] : [-1, 0, 1]) thorns(E, E.pos, turned(S.d, a * (many ? 0.34 : 0.4)), a ? 480 : 620, a ? 5 : 6, w + 0.08 + Math.abs(a) * 0.05, g2); }
+    }
+    if (t > 0.85 && t < 1.0) stride(E, S.d, 560); else E.stop();
+    if (!S.sw && t > 0.86) { S.sw = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.8); } if (!S.hit && q >= S.th) { S.hit = true; const p = E.pos.clone().addScaledVector(S.d, 370); G.audio.playAt('S_Slam', p, 1.1, 0.65); G.audio.playAt('S_Bell', p, 0.5, 0.5); G.shakeAt(p, 800); }
+    if (S.n < S.most && t > 1.28) { S.n++; S.st = T - 0.25; S.th = undefined; S.on = S.hit = S.sw = S.sd = false; return; } if (t > 1.85) C.done();
   },
-  // close: across, and back again
+  // across, and back again, and again: he comes in with each of them
   KingSwing(E, dt, C, S) {
-    const T = E.bossT, G = E.game; E.act = { n: 'swing', t: T }; const arc = (from, step, at) => { const a0 = Math.atan2(S.d.x, S.d.z), gid = nextGid(); for (let i = 0; i < 7; i++) { const a = a0 + from + i * step; blow(E, E.pos.clone().add(V3(Math.sin(a) * 340, 0, Math.cos(a) * 340)), 160, at + i * 0.026, 0.85, AMBER, gid); } };
-    if (!S.on) { S.on = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); arc(1.2, -0.4, 0.63); G.audio.playAt('S_Attack', E.pos, 1, 0.8); } if (!S.two && T > 0.72) { S.two = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); arc(-1.2, 0.4, 0.42); }
-    if (T > 0.56 && T < 0.8) stride(E, S.d, 560); else if (T > 1.08 && T < 1.34) stride(E, S.d, 640); else E.stop(); if (!S.a && T > 0.6) { S.a = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.9); } if (!S.b && T > 1.13) { S.b = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 1); } if (T > 1.95) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.k = 0; S.most = 1 + ph + (Math.random() < 0.4 ? 1 : 0); }
+    const q = T - S.st, back = S.k % 2 > 0, a = back ? 1.08 : 0.56, h = back ? 1.2 : 0.71, t = drawn(S, q, a, h, [0.58, 0.54, 0.5][ph - 1], S.k ? 0.5 : 1); E.act = { n: 'swing', t, v: drawRate(S, q) };
+    if (!S.on) {
+      const P = foe(E); S.d = toward(E, P, S.th - q, 0.7); face(E, S.d); if (!S.k && !S.sd) { S.sd = true; G.audio.playAt('S_Attack', E.pos, 1, 0.8); }
+      if (q >= S.tm) { S.on = true; const w = S.th - q, p = ahead(E, P, w, 0.7), go = room(E, S.d, clamp(Math.hypot(p.x - E.pos.x, p.z - E.pos.z) - 390, 0, 460)); S.v = go / Math.max(0.1, w - 0.03); mark(E, E.pos.clone().addScaledVector(S.d, go), 540, w, 0.85, nextGid(), 31, { kind: 2, half: 1.28, yaw: yawOf(S.d), dir: back ? -1 : 1 }); }
+    }
+    if (S.on && q < S.th - 0.02 && S.v > 40) stride(E, S.d, S.v); else E.stop();
+    if (!S.sw && t > a) { S.sw = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, back ? 1 : 0.9); }
+    if (q > S.th + 0.18 && S.k + 1 < S.most && Math.hypot(C.To.x, C.To.z) < 1150) { S.k++; S.st = T - (back ? 0.36 : 0.92); S.th = undefined; S.on = S.sw = false; return; }
+    if (q > S.th + (back ? 0.7 : 0.95)) C.done();
   },
-  // round and round and after you. Keep out of its reach till it is over
+  // round and round and after you, nearly as fast as you can run. Later on lights fly off him as he goes
   KingWhirl(E, dt, C, S) {
-    const T = E.bossT, G = E.game; E.act = { n: 'whirl', t: T }; if (!S.on) { S.on = true; S.d = flat(C.To); S.at = new Map(); G.audio.playAt('S_BossRoar', E.pos, 0.8, 1.2); blow(E, E.pos, 400, 0.9, 0, AMBER); } E.aimAt = null; if (T < 0.7 || T > 2.6) { E.stop(); if (T > 3.1) C.done(); return; }
-    const w = flat(C.To); S.d.lerp(w, Math.min(1, dt * 2.6)); S.d = flat(S.d); stride(E, S.d, 430 + 70 * (E.phase || 1)); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.6; G.audio.playAt('S_SwingBig', E.pos, 0.9, 1.1); } if (Math.random() < dt * 30) G.fx.dust(E.feet().add(V3(frandRange(-150, 150), 10, frandRange(-150, 150))), [0.6, 0.54, 0.45], 80);
+    const T = E.bossT, G = E.game, ph = E.phase || 1; E.act = { n: 'whirl', t: T }; if (!S.on) { S.on = true; S.d = flat(C.To); S.at = new Map(); S.oa = Math.random() * 6.28; G.audio.playAt('S_BossRoar', E.pos, 0.8, 1.2); blow(E, E.pos, 400, 0.9, 0, AMBER); } E.aimAt = null; if (T < 0.7 || T > 2.6) { E.stop(); if (T > 2.95) C.done(); return; }
+    const w = toward(E, foe(E), 0.3, 1); S.d.lerp(w, Math.min(1, dt * 3.4)); S.d = flat(S.d); stride(E, S.d, 660 + 65 * ph); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.6; G.audio.playAt('S_SwingBig', E.pos, 0.9, 1.1); } if (Math.random() < dt * 30) G.fx.dust(E.feet().add(V3(frandRange(-150, 150), 10, frandRange(-150, 150))), [0.6, 0.54, 0.45], 80);
+    if (ph > 1 && T > 0.95 && (S.o = (S.o || 0) - dt) <= 0) { S.o = ph > 2 ? 0.12 : 0.19; S.oa += 2.2; const v = V3(Math.sin(S.oa), 0, Math.cos(S.oa)), from = E.feet().add(V3(0, 105, 0)).addScaledVector(v, 150); G.projectiles.spawn({ hostile: true, pos: from, vel: v.multiplyScalar(980), gravity: 0, damage: E.attackDamage * 0.38, splash: 0, life: 2.4, kind: 'Orb', color: lin(...LIGHT), radius: 24 }); }
     for (const P of near(E)) { if (S.at.get(P) > T) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, r = Math.hypot(dx, dz); if (r < 395 && P.pos.y - 90 < E.feet().y + 380) { S.at.set(P, T + 0.75); shove(E, P, 0.75, V3(dx / (r || 1), 0, dz / (r || 1)), 900); } }
   },
   // (NOTES 460) he lets the robes drop. They come over the floor after you, the crown riding on them, and he is up out of them under your feet with the
   // sceptre, and cuts across where you have gone. Later on thorns come up round him as well, and at the last he does it again at once
   KingFall(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st, arc = (d, from, step, at) => { const a0 = Math.atan2(d.x, d.z), gid = nextGid(); for (let i = 0; i < 7; i++) { const a = a0 + from + i * step; blow(E, E.pos.clone().add(V3(Math.sin(a) * 340, 0, Math.cos(a) * 340)), 160, at + i * 0.026, 0.85, AMBER, gid); } };
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st;
     if (!S.go) { E.stop(); E.act = { n: 'sink', t }; if (!S.on) { S.on = true; E.aimAt = null; S.d = flat(C.To); G.audio.playAt('S_Unfit', E.pos, 1.1, 0.6); G.audio.playAt('S_Energy', E.pos, 0.8, 0.5); } if (t > 0.42 && !S.th) { S.th = true; G.audio.playAt('S_Slam', E.pos, 0.7, 1.1); G.fx.dust(E.feet(), [0.6, 0.54, 0.45], 240); } if (t > 0.56) { S.go = T; S.d = flat(C.To); } return; }
     if (!S.up) {
       const q = T - S.go, w = flat(C.To), r = Math.hypot(C.To.x, C.To.z); S.d.lerp(w, Math.min(1, dt * (5 + ph))); S.d = flat(S.d); E.act = { n: 'slide', t: q }; stride(E, S.d, (1250 + 130 * ph) * clamp(0.35 + q / 0.2, 0, 1)); if (Math.random() < dt * 34) G.fx.dust(E.feet().add(V3(frandRange(-90, 90), 8, frandRange(-90, 90))), [0.6, 0.54, 0.45], 70); if (Math.random() < dt * 26) G.fx.puff(E.feet().add(V3(frandRange(-60, 60), 50, frandRange(-60, 60))), LIGHT, 30, 0.5); if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.24; G.audio.playAt('S_Dash', E.pos, 0.5, 0.6); }
-      if (r < 190 || q > 1.35) { S.up = T; E.stop(); S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1500); const g2 = nextGid(); blow(E, E.pos, 320, 0.44, 1.05, AMBER, nextGid()); if (ph > 1) for (let i = 0; i < 6; i++) thorns(E, E.pos, turned(S.d, (i + 0.5) / 6 * PI * 2), 430, ph > 2 ? 5 : 4, 0.6, g2, 0.7); G.audio.playAt('S_Attack', E.pos, 1, 0.8); }
+      if (r < 190 || q > 1.35) { S.up = T; E.stop(); const P = foe(E), at = ahead(E, P, 0.44, 0.62), go = Math.min(300, Math.hypot(at.x - E.pos.x, at.z - E.pos.z)); S.d = flat(at.sub(E.pos)); S.go2 = room(E, S.d, go); face(E, S.d); const g2 = nextGid(); blow(E, E.pos.clone().addScaledVector(S.d, S.go2), 330, 0.44, 1.05, AMBER, nextGid()); if (ph > 1) for (let i = 0; i < 6; i++) thorns(E, E.pos, turned(S.d, (i + 0.5) / 6 * PI * 2), 430, ph > 2 ? 5 : 4, 0.6, g2, 0.7); G.audio.playAt('S_Attack', E.pos, 1, 0.8); }
       return;
     }
-    const z = T - S.up; E.act = { n: 'rise', t: z }; if (!S.a && z > 0.42) { S.a = true; G.audio.playAt('S_SwingBig', E.pos, 1.3, 0.75); G.audio.playAt('S_Fit', E.pos, 0.8, 0.8); G.shakeAt(E.pos, 700); G.fx.dust(E.feet(), [0.6, 0.54, 0.45], 330); }
-    if (!S.b && z > 0.78) { S.b = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1400); arc(S.d, 1.2, -0.4, 0.38); } if (z > 1.02 && z < 1.32) stride(E, S.d, 900); else E.stop(); if (!S.c && z > 1.12) { S.c = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.95); }
+    const z = T - S.up; E.act = { n: 'rise', t: z }; if (z < 0.36 && S.go2 > 20) stride(E, S.d, S.go2 / 0.36); if (!S.a && z > 0.42) { S.a = true; G.audio.playAt('S_SwingBig', E.pos, 1.3, 0.75); G.audio.playAt('S_Fit', E.pos, 0.8, 0.8); G.shakeAt(E.pos, 700); G.fx.dust(E.feet(), [0.6, 0.54, 0.45], 330); }
+    if (!S.b && z > 0.66) { S.b = true; const P = foe(E), p = ahead(E, P, 0.5, 0.75); S.d = flat(p.clone().sub(E.pos)); face(E, S.d); S.go3 = room(E, S.d, clamp(Math.hypot(p.x - E.pos.x, p.z - E.pos.z) - 390, 0, 420)); mark(E, E.pos.clone().addScaledVector(S.d, S.go3), 540, 0.5, 0.85, nextGid(), 31, { kind: 2, half: 1.28, yaw: yawOf(S.d), dir: 1 }); } if (z > 0.7 && z < 1.14 && S.go3 > 20) stride(E, S.d, S.go3 / 0.44); else if (z >= 0.36) E.stop(); if (!S.c && z > 1.12) { S.c = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.95); }
     if (ph > 2 && S.n < 1 && z > 1.62) { S.n++; S.st = T; S.go = S.up = S.on = S.th = S.a = S.b = S.c = null; return; } if (z > 2.0) C.done();
   },
   // the crown, out along the floor and home round one side. While it is gone there is nothing on his head
   KingCrown(E, dt, C, S) {
     const T = E.bossT, G = E.game, k = E.bodyScale; if (!S.side) { S.side = Math.random() < 0.5 ? 1 : -1; S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: S.side > 0 ? 'crownR' : 'crownL', t }; E.stop();
     const at = (q) => { const [x, , z] = crownAt(q, S.side), y = crownAt(q, S.side)[1]; return V3(E.pos.x + (S.d.x * z + S.d.z * x) * k, y * k, E.pos.z + (S.d.z * z - S.d.x * x) * k); };
-    if (!S.on) { S.on = true; S.d = flat(C.To); S.h = [new Set(), new Set()]; E.aimAt = E.pos.clone().addScaledVector(S.d, 2000); G.audio.playAt('S_Unfit', E.pos, 1, 0.7); }
-    if (!S.mk && t > 0.4) { S.mk = true; for (let i = 0; i < 5; i++) { const q = C0 + 0.05 + i * 0.12; blow(E, at(q), 110, q - t, 0, GOLD); } for (let i = 0; i < 7; i++) { const q = C1 + 0.12 + i * 0.105; blow(E, at(q), 110, q - t, 0, GOLD); } }
+    if (!S.on) { S.on = true; S.h = [new Set(), new Set()]; G.audio.playAt('S_Unfit', E.pos, 1, 0.7); } if (!S.mk) { S.d = toward(E, foe(E), C0 - t + 0.28, 0.8); face(E, S.d, 2000); }
+    if (!S.mk && t > 0.42) { S.mk = true; for (let i = 0; i < 5; i++) { const q = C0 + 0.05 + i * 0.12; blow(E, at(q), 110, q - t, 0, GOLD); } for (let i = 0; i < 7; i++) { const q = C1 + 0.12 + i * 0.105; blow(E, at(q), 110, q - t, 0, GOLD); } }
     if (!S.go && t > C0 - 0.06) { S.go = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.8); }
     if (t > C0 && t < C2 - 0.2) { const p = at(t), H = S.h[t < C1 ? 0 : 1]; if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.12; G.audio.playAt('S_Blade', p, 0.6, 1.1); } if (Math.random() < dt * 30) G.fx.sparks(V3(p.x, E.feet().y + 40, p.z), V3(0, 1, 0), [1, 0.8, 0.4], 2);
       for (const P of near(E)) { if (H.has(P)) continue; if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 175 && P.pos.y - 90 < E.feet().y + 230) { H.add(P); shove(E, P, 0.85, flat(P.pos.clone().sub(p)), 520, 320); } } }
@@ -127,19 +141,19 @@ export const KING_MOVES = {
   // light, thrown in fans: the next one comes between where the last ones went
   KingLights(E, dt, C, S) {
     const T = E.bossT, G = E.game, n = 4 + (E.phase || 1); E.act = { n: 'lights', t: T }; E.stop(); S.i = S.i || 0; if (!S.on) { S.on = true; G.audio.playAt('S_Energy', E.pos, 1.2, 0.5); }
-    if (S.i < n && T > 0.95 + S.i * 0.4) { const j = S.i++, from = E.feet().add(V3(0, 235 * E.bodyScale, 0)); G.audio.playAt('S_Plasma', E.pos, 1, 0.6); G.fx.flash(from, LIGHT, 420, 0.18, true); for (const P of near(E)) { const to = P.pos.clone().add(V3(0, -20, 0)); if (P.vel) to.addScaledVector(V3(P.vel.x, 0, P.vel.z), j % 2 ? 0.45 : 0.15); const d = to.sub(from).normalize(), m = near(E).length > 1 ? 2 : 3; for (let i = -m; i <= m; i++) { const a = (i + (j % 2 ? 0.5 : 0)) * 0.15; const v = d.clone().applyAxisAngle(V3(0, 1, 0), a); G.projectiles.spawn({ hostile: true, pos: from.clone().addScaledVector(v, 60), vel: v.multiplyScalar(1350), gravity: 0, damage: E.attackDamage * 0.42, splash: 0, life: 4, kind: 'Orb', color: lin(...LIGHT), radius: 22 }); } } }
-    if (T > 1.35 + n * 0.4) C.done();
+    if (S.i < n && T > 0.95 + S.i * 0.36) { const j = S.i++, from = E.feet().add(V3(0, 235 * E.bodyScale, 0)); G.audio.playAt('S_Plasma', E.pos, 1, 0.6); G.fx.flash(from, LIGHT, 420, 0.18, true); for (const P of near(E)) { const to = P.pos.clone().add(V3(0, -20, 0)); if (P.vel) to.addScaledVector(V3(P.vel.x, 0, P.vel.z), (j % 2 ? 1 : 0.45) * Math.min(0.9, to.distanceTo(from) / 1600)); const d = to.sub(from).normalize(), m = near(E).length > 1 ? 2 : 3; for (let i = -m; i <= m; i++) { const a = (i + (j % 2 ? 0.5 : 0)) * 0.15; const v = d.clone().applyAxisAngle(V3(0, 1, 0), a); G.projectiles.spawn({ hostile: true, pos: from.clone().addScaledVector(v, 60), vel: v.multiplyScalar(1600), gravity: 0, damage: E.attackDamage * 0.42, splash: 0, life: 4, kind: 'Orb', color: lin(...LIGHT), radius: 22 }); } } }
+    if (T > 1.3 + n * 0.36) C.done();
   },
   // the roof of the hall, a light at a time
   KingDrop(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1, n = 3 + ph * 2; E.act = { n: 'drop', t: T }; E.stop(); if (!S.on) { S.on = true; S.i = 0; S.d = flat(C.To); E.aimAt = null; } if (T > 0.6 && S.k !== Math.floor((T - 0.6) / 0.3) && T < 1.4) { S.k = Math.floor((T - 0.6) / 0.3); G.audio.playAt('S_Chain', E.pos, 1.3, 0.8); }
-    if (S.i < n && T > 0.7 + S.i * 0.17) { const L = near(E), P = L[S.i % L.length], v = P.vel || V3(), i = S.i++, a = Math.random() * 6.283, r = i < L.length ? 0 : frandRange(260, 640); blow(E, V3(P.pos.x + v.x * 0.7 + Math.cos(a) * r, 0, P.pos.z + v.z * 0.7 + Math.sin(a) * r), 215, 1.25, 1, AMBER, 0, 4); }
-    if (T > 2.1) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1, n = 5 + ph * 2; E.act = { n: 'drop', t: T }; E.stop(); if (!S.on) { S.on = true; S.i = 0; S.d = flat(C.To); E.aimAt = null; } if (T > 0.6 && S.k !== Math.floor((T - 0.6) / 0.3) && T < 1.4) { S.k = Math.floor((T - 0.6) / 0.3); G.audio.playAt('S_Chain', E.pos, 1.3, 0.8); }
+    if (S.i < n && T > 0.7 + S.i * 0.17) { const L = near(E), P = L[S.i % L.length], v = P.vel || V3(), i = S.i++, a = Math.random() * 6.283, r = i < L.length ? 0 : i % 3 ? frandRange(240, 560) : frandRange(0, 160); blow(E, V3(P.pos.x + v.x * 0.85 + Math.cos(a) * r, 0, P.pos.z + v.z * 0.85 + Math.sin(a) * r), 215, 1.08, 1, AMBER, 0, 4); }
+    if (T > 2.0 + ph * 0.2) C.done();
   },
   // he knocks for his household
   KingCall(E, dt, C, S) {
     const T = E.bossT, G = E.game; E.act = { n: 'call', t: T }; E.stop(); const k = Math.floor((T - 0.06) / 0.38); if (k >= 1 && k <= 3 && S.k !== k) { S.k = k; G.audio.playAt('S_HitWall', E.pos, 1.2, 0.55); G.audio.playAt('S_Bell', E.pos, 0.8, 0.45); G.shakeAt(E.pos, 300); }
-    if (!S.go && T > 1.35) { S.go = true; G.audio.playAt('S_BossRoar', E.pos, 1, 0.9); const n = 4 + 2 * (E.phase || 1); for (let i = 0; i < n; i++) { const at = G.findFreeLocationNear(E.pos, 300, 900); if (!at) continue; const K = G.spawnEnemy(i % 3 ? E.boss.minion : E.boss.guard ?? E.boss.minion, at.add(V3(0, 90, 0)), false, -1, 1, 0.7, 0, false); if (K) K.frenzyT = 5; } } if (T > 2.3) C.done();
+    if (!S.go && T > 1.35) { S.go = true; G.audio.playAt('S_BossRoar', E.pos, 1, 0.9); const n = 4 + 2 * (E.phase || 1); for (let i = 0; i < n; i++) { const at = G.findFreeLocationNear(E.pos, 300, 900); if (!at) continue; const K = G.spawnEnemy(i % 3 ? E.boss.minion : E.boss.guard ?? E.boss.minion, at.add(V3(0, 90, 0)), false, -1, 1, 0.7, 0, false); if (K) K.frenzyT = 5; } } if (T > 1.95) C.done();
   },
 };
 export function kingPick(E, dist, ph, kids, add) {

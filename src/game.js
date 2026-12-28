@@ -561,9 +561,11 @@ export class Game {
     this.killK += ((this.killed - this.killN) / Math.max(dt, 1e-3) - this.killK) * Math.min(1, dt / 10); this.killN = this.killed;
     const open = this.round < 12 ? 1 : 0.5 + 0.5 * Math.min(1, this.roundT / 50);   // the late levels' crowd comes on over the first fifty seconds
     const full = D.nightmare ? cap : Math.round(open * Math.min(cap, Math.max(cap * Math.min(0.9, (0.28 + 0.2 * this.press) * (D.rule ? D.rule.crowdK() : 1)), this.killK * 9 * (0.6 + 0.4 * this.press))));
-    const gap = Math.min(full - alive, this.outMax - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
+    // (NOTES 547) how many you have had about you, as an average of the last half minute; the last wave brings a quarter more than that, and brings them faster (it brought two or three times as many)
+    const last = !!(D.rule && D.rule.lastOn); if (!last) this.crowdN = this.crowdN === undefined || this.roundT < 8 ? alive : this.crowdN + (alive - this.crowdN) * Math.min(1, dt / 28);
+    const gap = Math.min((last ? D.rule.lastCap() : full) - alive, this.outMax - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
     const lvK = this.round >= 2 ? levelK(this.round) : 0.6, nm = D.nightmare ? 2 : 1, more = 1 + COOP * (D.more || 0);
-    this.fillN = Math.min(8, (this.fillN || 0) + dt * (1.4 * lvK * nm * more + 0.5 * gap) * (D.rule ? D.rule.fillK() : 1) * Math.min(1, 0.25 + this.roundT / 12));   // it builds over the first ten seconds
+    this.fillN = Math.min(8, (this.fillN || 0) + dt * (1.4 * lvK * nm * more + 0.5 * gap) * (D.rule ? D.rule.fillK() : 1) * (last ? 2.6 : 1) * Math.min(1, 0.25 + this.roundT / 12));   // it builds over the first ten seconds
     for (let k = 0; k < 2 && this.fillN >= 1 && this.spawned < this.outMax; k++) { const n0 = this.spawned; this.spawnOne(); this.fillN -= Math.max(1, this.spawned - n0); }
   }
   // Chests are not all there from the start: a few are, and more turn up as the rounds go by, somewhere in a district
@@ -704,7 +706,7 @@ export class Game {
   // fight and the fight follows you from where it was, it does not come up in front of you or at your heels. With no
   // horde yet they come up in front of you, where you can watch them dig out.
   pickSpawn(fly) {
-    const Tr = this.terr, Ru = this.descent && this.descent.rule, bias = Ru && Ru.spawnBias, far = Ru ? Ru.spawnD() : 2300;
+    const Tr = this.terr, Ru = this.descent && this.descent.rule, bias = Ru && Ru.spawnBias, far = (Ru ? Ru.spawnD() : 2300) * (Ru && Ru.lastOn ? 0.75 : 1);   // (NOTES 547) the last wave comes from closer by
     const PL = this.player.pos, Ps = [this.player, ...this.net.ghosts.values()].filter((T) => T && T.pos && !T.dead), c = [];
     const f = V3(0, 0, 1); if (this.camera) { this.camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, 1); f.normalize(); }
     let hx = 0, hz = 0; for (const E of this.enemies) { if (E.dead || E.isBoss || E.emerge > 0) continue; const dx = E.pos.x - PL.x, dz = E.pos.z - PL.z, d = Math.hypot(dx, dz); if (d < 150 || d > 4500) continue; hx += dx / d / Math.max(600, d); hz += dz / d / Math.max(600, d); }

@@ -15,7 +15,7 @@ import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { addBlight, madeHere } from './blight.js';
 import { frame, ik } from './limbs.js';
-import { V3, clamp, lerp, flat, ground, facing, near, blow, nextGid, AMBER } from './bosskit.js';
+import { V3, clamp, lerp, flat, ground, facing, near, blow, nextGid, AMBER, fresh } from './bosskit.js';
 import { rod } from './hotfx.js';
 import * as P2 from './props_gaffer.js';
 
@@ -60,7 +60,7 @@ const hookAt = (u, gy, o) => o.set(lerp(120, -40, u) + 60 * Math.sin(u * Math.PI
 // ------------------------------------------------------------------ the pose, and where it puts every bone
 export class Gaffer {
   constructor(B) { this.B = B; this.isGaffer = true; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.r = 0; this.mix = 1; this.turn = 0.3; this.bm = BONES.map(() => M4()); this.ready = false; this.gy = -220; this.sw = { x: 0, z: 0, vx: 0, vz: 0, ux: 0, uz: 0, on: false }; this.lines = []; this.lugs = [V3(), V3(), V3(), V3()]; this.wr = [V3(), V3()]; this.look = null; this.core = 1; this.spill = 0; }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; if (act && act.r !== undefined) this.r = act.r; }
+  set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; if (act && act.r !== undefined) this.r = act.r; }
   base(c) { const S = REST[c].slice(), T = this.B.time || 0, br = Math.sin(T * 1.7); if (c === 'bd') { S[1] += br * 3; S[4] = Math.sin(T * 0.5) * 5; S[5] = Math.sin(T * 0.83) * 2.4; } else if (c === 'hd') { S[0] += -br * 2; S[1] = Math.sin(T * 0.5 + 0.7) * 6; } else if (c === 'hr') { S[1] += Math.sin(T * 1.7 + 0.6) * 5; S[2] += Math.sin(T * 0.9) * 8; } else if (c === 'hl') { S[1] += Math.sin(T * 1.7 + 1.5) * 5; S[2] += Math.sin(T * 0.9 + 2) * 8; } else if (c === 'jw') S[0] += Math.max(0, Math.sin(T * 0.7)) * 0.05; else if (c === 'gb') S[5] += Math.sin(T * 1.1) * 0.12; return S; }
   sample(c) { const K = A[this.n]; if (!K) return this.base(c); const at = (k) => k[1][c] || this.base(c), t = this.t; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const p = K[i], q = K[i + 1]; if (!q) return at(p).slice(); const u = EASE[q[2] || 's'](clamp((t - p[0]) / Math.max(0.001, q[0] - p[0]), 0, 1)), a = at(p), b = at(q); return a.map((v, j) => v + (b[j] - v) * u); }
   tick(dt) {

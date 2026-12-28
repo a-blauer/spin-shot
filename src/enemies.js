@@ -1143,7 +1143,7 @@ export class Enemy {
         if (this.boss.mech === 'heat' && (this.heat = (this.heat || 0) + 1) >= 4) { this.heat = 0; pick = ATTACKS.indexOf('Vent'); }   // the Furnace: every fourth thing it does is let the heat out
         this.startBossAttack(pick);
         // later acts: less rest between moves, and more and more often one straight after another
-        { const ph = this.phase || 1; this.bossTimer = (this.boss.own ? frandRange(0.7, 1.7) : frandRange(1.1, 3.3)) * [1, 0.75, 0.55][ph - 1]; if (!this.comboed && Math.random() < [0.22, 0.45, 0.65][ph - 1]) { this.bossTimer = 0.35; this.comboed = true; } else this.comboed = false; }
+        { const ph = this.phase || 1; this.bossTimer = (this.boss.own ? frandRange(0.7, 1.7) * (this.boss.art === 'Gatekeeper' ? 1 : 0.8) : frandRange(1.1, 3.3)) * [1, 0.75, 0.55][ph - 1]; if (!this.comboed && Math.random() < [0.22, 0.45, 0.65][ph - 1]) { this.bossTimer = 0.35; this.comboed = true; } else this.comboed = false; }
       }
       return;
     }

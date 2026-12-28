@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { stone, stoneMat } from './stone.js';
 import { addBlight, madeHere } from './blight.js';
-import { V3, clamp, lerp } from './bosskit.js';
+import { V3, clamp, lerp, fresh } from './bosskit.js';
 import { Gait, Loose } from './giltwalk.js';
 import { A, REST, MOOD, CH, FEET, EASE } from './giltposes.js';
 
@@ -25,7 +25,7 @@ const SH = [V3(-39, 100, 1), V3(39, 100, 1)], EL = [V3(-40, 73, 1), V3(40, 73, 1
 export class Gilded {
   // B: whoever has him: { time, hurtT, feet, yaw3 }
   constructor(B) { this.B = B; this.isGilt = true; this.Q = { swing: { cut1: [0.55, 0.86], cut2: [0.27, 0.6], slam: [0.55, 0.68], hurl: [0.4, 1.25], stroke: [0.5, 0.78], breach: [0, 1] }, tip: [168, 70] }; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.46; this.bm = BONES.map(() => M4()); this.pm = Array.from({ length: PLATES }, () => M4()); this.off = new Set(); this.gait = new Gait(S3); this.crown = new Loose(2.7, 0.16, 15); this.mood = 0; this.bare = 0; this.sits = false; this.mal = true; this.look = null; this.malW = null;   /* his hammer, when it is out of his hands: where it is in the world (kingworks.js) */ this.ready = false; this.span = 900; this.jig = 0; this.lk = 0; this.stepped = null; }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.bd[4] -= 360 * Math.round(this.from.bd[4] / 360); this.from.ml[3] -= 360 * Math.round(this.from.ml[3] / 360); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; const t = this.t; if (n === 'hurl') this.mal = t < 1.24; else if (n === 'fetch') this.mal = t >= 0.8; else if (n) this.mal = true; }
+  set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.bd[4] -= 360 * Math.round(this.from.bd[4] / 360); this.from.ml[3] -= 360 * Math.round(this.from.ml[3] / 360); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; const t = this.t; if (n === 'hurl') this.mal = t < 1.24; else if (n === 'fetch') this.mal = t >= 0.8; else if (n) this.mal = true; }
   // on his way, or standing: what is under everything else he does
   base(c) {
     const f = FEET[c], g = this.gait; if (f !== undefined) return g.cur[f].slice(); const m = clamp(this.mood, 0, 2), i = Math.min(1, Math.floor(m)), a = MOOD[i][c], b = MOOD[i + 1][c], S = a.map((v, q) => lerp(v, b[q], m - i)); if (c === 'gr' || c === 'mf') return S;

@@ -524,15 +524,16 @@ export const Meta = {
     S.town.gnomes = S.town.gnomes || {}; S.town.machines = S.town.machines || {};
     if (S.upV !== 1) { if (Object.keys(VARIANTS).some((c) => this.clsLevel(c) > 1)) S.notes = (S.notes || []).concat(`You can now upgrade your abilities at the Training Yard with class points. Abilities start a little weaker than before but end up stronger, and each class level gives ${CP_PER_LV} points instead of 40. You keep everything you already bought.`); S.upV = 1; dirty = true; }   // (NOTES 480)
     if (S.gmV !== 1) { if ((S.stats.lvCleared || 0) > 0) S.notes = (S.notes || []).concat('Rarer guns now unlock one at a time as your mastery level goes up, and the newest one is the most likely to drop. You keep the guns you already have.'); S.gmV = 1; dirty = true; }   // (NOTES 483)
-    if ((S.rosterV | 0) < 3) {   // (NOTES 541) the Bear Trap is out of the game: what it was worth in spores, and what it had learned goes to a gun you carry
-      const g = 'Bear Trap', L = 'Legendary ' + g, X = S.gunXp || {}, leg = !!(S.legend && S.legend[g]);
+    // (NOTES 541, 547) a gun that was taken out of the game: what it was worth in spores, and what it had learned goes to a gun you carry
+    for (const [v, g] of [[3, 'Bear Trap'], [4, 'Whaler']]) {
+      if ((S.rosterV | 0) >= v) continue; const L = 'Legendary ' + g, X = S.gunXp || {}, leg = !!(S.legend && S.legend[g]);
       if (S.owned.guns[g] || leg) {
         const xp = Math.round(Math.max(X[g] || 0, X[L] || 0)), to = gunLevelOf(xp) < GUN_MAX && xp > 0 ? this.loadout().find((n) => gunLevelOf(X[n] || 0) < GUN_MAX) : null, sp = AP_SPORES + (leg ? 5000 : 0);
         if (to) { X[to] = (X[to] || 0) + xp; delete X[g]; delete X[L]; mlv = -1; } S.gunXp = X; S.spores = (S.spores || 0) + sp;
-        S.notes = (S.notes || []).concat(`The Bear Trap is no longer in the game. You got ${sp.toLocaleString()} spores for it${to ? `, and its ${xp.toLocaleString()} XP went to your ${to}` : ''}.`);
+        S.notes = (S.notes || []).concat(`The ${g} is no longer in the game. You got ${sp.toLocaleString()} spores for it${to ? `, and its ${xp.toLocaleString()} XP went to your ${to}` : ''}.`);
       }
       for (const n of [g, L]) { if (S.modsGun) delete S.modsGun[n]; if (S.keyGun) delete S.keyGun[n]; delete S.owned.guns[n]; } if (S.legend) delete S.legend[g];
-      S.rosterV = 3; dirty = true;
+      S.rosterV = v; dirty = true;
     }
     if (this.oneGunEach()) S.notes = (S.notes || []).concat('Each mod and keystone can now only be on one gun at a time. If one was on several guns, it stayed on one of them. Equipping it on another gun moves it there.');   // (NOTES 442)
     events.length = 0;

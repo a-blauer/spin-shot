@@ -1,0 +1,45 @@
+# threat.py DIST KEY,KEY|all SECS [PH=1,2,3] : how dangerous is a chapter boss to somebody who plays well? He walks, runs, jumps and dashes with the real controls: keeps 6 to 9 m off and goes round, turning back now and then; a mark that lies under him he sees after a quarter of a second and runs out of the short way (a low one he jumps, four times out of five).
+# Prints for each third of the fight: hits and damage a minute (damage as a share of 200 health), how much of the time the boss is at something, and move by move how often it came and how many hits it got. env DIST_AWAY=750, REACT=0.25
+import asyncio, sys, os, json, http.server, threading, functools
+from playwright.async_api import async_playwright
+DIST, KEYS, SECS = sys.argv[1], sys.argv[2], float(sys.argv[3]); PHS = os.environ.get('PH', '1,2,3'); AWAY = float(os.environ.get('DIST_AWAY', 750)); REACT = float(os.environ.get('REACT', 0.25))
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rev.py')).read(); ENTER = src[src.index('ENTER = """') + 11:src.index('""" % os.environ')] % '4'
+GO = """async()=>{const g=__dmh,D=g.descent,P=g.player,q=D.A().bossAt||[0,0];for(const E of g.enemies)E.dead=E.remove=true;const H=(x,y)=>{const h=g.phys.raycastDown(new __THREE.Vector3(D.A().c[0]+x,(D.A().terrain?D.A().terrain.h(x,y):0)+600,D.A().c[1]+y),1500,true);return h?h.point.y:0;};window.__H=H;P.pos.set(D.A().c[0]+q[0],H(q[0],q[1]-900)+90,D.A().c[1]+q[1]-900);{const R=D.rule;g.spawned=g.killed=g.hordeK=g.toSpawn;if(R){R.fr=1;if(D.level.key==='reed'){R.k=3;R.level=-160;R.water&&R.water(0.01);}}}D.spawnBoss();g.render=()=>{};g.godMode=false;P.god=false;
+ window.__log=[];const rd=P.receiveDamage;P.receiveDamage=function(a,...r){this.health=this.maxHealth;const h=this.health+(this.overshield||0);const o=rd.call(this,a,...r);const d=Math.max(0,h-this.health-(this.overshield||0));if(d>0&&d<6){window.__burn=(window.__burn||0)+d;const nm=String(r[5]||(r[0]&&r[0].data&&r[0].data.name)||'?')+(r[0]?'':' (nobody)')+' '+Math.round(d*10)/10;(window.__burnBy=window.__burnBy||{})[nm]=(window.__burnBy[nm]||0)+d;}else if(d>0){const E=g.boss;if(r[0]&&r[0]!==E&&r[0].kind!=='Marker'&&r[0].label!==E.boss.name){{const q=r[0],nm='*'+(q.boss?q.boss.name:q.data?q.data.name||q.ai:q.kind||q.label||(q.constructor&&q.constructor.name))+(r[5]?'/'+r[5]:'');(window.__burnBy=window.__burnBy||{})[nm]=(window.__burnBy[nm]||0)+d;}window.__burn+=d;}else window.__log.push([g.time,d,E&&E.act?E.act.n:(r[0]&&r[0]!==E&&r[0].data?'('+(r[0].data.name||r[0].ai)+')':'-'),String(r[5]||'')]);}this.health=this.maxHealth;this.dead=false;return o;};
+ for(let i=0;i<330;i++){P.health=P.maxHealth;__sim(1,{});}window.__Q=q;const E=g.boss;const at={caves:[1900,6900],cata:null}[D.level.key];if(at||D.level.key==='cata'){const A=D.A(),c=at?[A.c[0]+at[0],A.c[1]+at[1]]:[E.pos.x,E.pos.z];let best=null;for(let k=0;k<400&&!best;k++){const a=Math.random()*6.28,d=(at?0:700)+Math.random()*700,x=c[0]+Math.cos(a)*d,z=c[1]+Math.sin(a)*d;let ok=true;for(let b=0;b<8&&ok;b++){const [i,j]=g.cellOf(x+Math.cos(b*.785)*220,z+Math.sin(b*.785)*220);ok=g.navFree(i,j);}if(ok)best=[x,z];}if(best){P.pos.set(best[0],(at?g.zoneZ(best[0],best[1]):E.feet().y)+90,best[1]);P.vel.set(0,0,0);}window.__at=best&&best.map((v,i)=>Math.round(v-A.c[i]));}return [E.boss.name,Math.round(E.maxHealth),D.level.power,Math.round(E.attackDamage),P.maxHealth];}"""
+RUN = """async([ph,secs,away,react])=>{const g=__dmh,D=g.descent,P=g.player,E=g.boss,A=D.A();const want=[0,.95,.55,.2][ph];if(!E||E.dead)return {err:'no boss'};
+ const ins=(H,x,z)=>{const dx=x-H.pos.x,dz=z-H.pos.z,s=H.sh;if(!s)return Math.hypot(dx,dz)<H.radius+34;const c=Math.cos(s.yaw||0),n=Math.sin(s.yaw||0),u=dx*c+dz*n,v=-dx*n+dz*c;if(s.kind===1)return Math.abs(u)<s.r+30&&Math.abs(v)<s.w+30;if(s.kind===2){const r=Math.hypot(dx,dz);return r<s.r+30&&(Math.abs(Math.atan2(v,u))<s.half+30/Math.max(60,r));}const r=Math.hypot(dx,dz);return r<s.r+30&&r>(s.r0||0)-30;};
+ window.__log.length=0;window.__burn=0;window.__burnBy={};let way=0,lx=P.pos.x,lz=P.pos.z,rr=0;const T0=g.time;let seen=0,side=1,tn=1,busy=0,n=0,last='',dashT=0,jt=0,coin=1;const moves={};let settle=g.time;
+ const free0=(x,z)=>{try{const [cx,cy]=g.cellOf(x,z);return g.navFree(cx,cy);}catch(e){return true;}};let anyFree=true;const free=(x,z)=>!anyFree||free0(x,z);
+ for(let i=0;i<secs*60;i++){for(const e of g.enemies)if(e!==E&&!e.dead){e.dead=e.remove=true;}E.health=E.maxHealth*want;P.health=P.maxHealth;P.dead=P.downed=false;P.slot.ammo=Math.max(1,P.slot.ammo);
+  if(i%30===0){let c=0;for(let a=0;a<8;a++)if(free0(P.pos.x+Math.cos(a*.785)*170,P.pos.z+Math.sin(a*.785)*170))c++;anyFree=c>1;}const dx=P.pos.x-E.pos.x,dz=P.pos.z-E.pos.z,r=Math.hypot(dx,dz)||1;P.yaw=Math.atan2(dx,dz);P.pitch=0;let vx=0,vz=0,jump=0,dash=0;
+  const L=g.hazards.list.filter(H=>H.kind==='Marker'&&!H.done&&!(H.sh&&H.damage<=0)),un=L.filter(H=>ins(H,P.pos.x,P.pos.z));const low=un.filter(H=>H.jumpable||H.low||(H.look&&/jump|low|sweep/.test(String(H.look))));
+  seen=un.length?seen+1/60:0;tn-=1/60;if(tn<0){tn=.8+Math.random()*1.4;side=-side;}
+  const o=Math.max(-1,Math.min(1,(away-r)/250));vx=-dz/r*side+dx/r*o;vz=dx/r*side+dz/r*o;
+  if(seen>react){let best=1e9,ba=null;for(let a=0;a<16;a++){const c=Math.cos(a*.3927),s=Math.sin(a*.3927);if(!free(P.pos.x+c*170,P.pos.z+s*170))continue;for(let u=40;u<=1000;u+=40)if(!L.some(H=>ins(H,P.pos.x+c*u,P.pos.z+s*u))){if(u<best){best=u;ba=[c,s];}break;}}if(ba){vx=ba[0];vz=ba[1];}const left=Math.min(...un.map(H=>(H.delay||H.life)-(H.age||0)));if(left<0.35&&(dashT-=1/60)<=0){dash=1;dashT=1.0;}}
+  else if(r<360&&(dashT-=1/60)<=0){dash=1;dashT=1.4;}
+  const m=Math.hypot(vx,vz)||1;vx/=m;vz/=m;if(!free(P.pos.x+vx*170,P.pos.z+vz*170)){for(const a of [.6,-.6,1.2,-1.2,1.8,-1.8,2.6]){const c=Math.cos(a),s=Math.sin(a),x=vx*c-vz*s,z=vx*s+vz*c;if(free(P.pos.x+x*170,P.pos.z+z*170)){vx=x;vz=z;break;}}}
+  const f=P.forward(),q=P.right();__sim(1,{fwd:vx*f.x+vz*f.z,right:vx*q.x+vz*q.z,jump,dash,sprint:1,fire:false});
+  n++;way+=Math.min(60,Math.hypot(P.pos.x-lx,P.pos.z-lz));lx=P.pos.x;lz=P.pos.z;rr+=r;const nm=E.act?E.act.n:'';if(E.bossAttack>=0){busy++;}if(E.bossAttack>=0&&E.lastOwn&&E.bossAttack!==last){moves[E.lastOwn]=moves[E.lastOwn]||[0,0,0];moves[E.lastOwn][0]++;}last=E.bossAttack;while(window.__log.length){const h=window.__log.shift();const k=E.bossAttack>=0&&E.lastOwn?E.lastOwn:'(between) '+h[2]+' '+h[3];(moves[k]=moves[k]||[0,0,0])[1]++;moves[k][2]+=h[1];}
+  if(i%240===0)(window.__tr=window.__tr||[]).push([Math.round(P.pos.x-A.c[0]),Math.round(P.pos.z-A.c[1]),Math.round(E.pos.x-A.c[0]),Math.round(E.pos.z-A.c[1]),Math.round(r),E.act?E.act.n:'']);if(i%600===0)await new Promise(r=>setTimeout(r,0));if(E.dead)break;}
+ let hits=0,dmg=0;for(const k in moves){hits+=moves[k][1];dmg+=moves[k][2];}const mins=n/3600;return {hits:+(hits/mins).toFixed(1),dmg:Math.round(dmg/mins/200*100),busy:Math.round(100*busy/n),speed:Math.round(way/n*60),off:Math.round(rr/n),burn:Math.round(window.__burn/mins/200*100),burnBy:Object.entries(window.__burnBy).map(([k,v])=>k+' '+Math.round(v)).join(', '),moves:Object.entries(moves).sort((a,b)=>b[1][2]-a[1][2]).map(([k,v])=>`${k} ${v[1]}/${v[0]} (${Math.round(v[2]/Math.max(1,v[1]))})`).join(', ')};}"""
+async def main():
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=DIST)); threading.Thread(target=s.serve_forever, daemon=True).start()
+    ks = 'gate,keep,reed,oak,market,iron,caves,cata,abbey'.split(',') if KEYS == 'all' else KEYS.split(',')
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        for k in ks:
+            pg = await b.new_page(viewport={'width': 320, 'height': 200}); pg.set_default_timeout(900000); pg.on('pageerror', lambda e: print('[pe]', str(e)[:300], flush=True))
+            await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__levels', timeout=240000)
+            try:
+                await pg.evaluate('__diffTest.setDifficulty(0)'); await pg.evaluate(ENTER, [k, '']); print(k, 'name, health, power, damage, your health:', await pg.evaluate(GO), flush=True)
+                for ph in [int(x) for x in PHS.split(',')]:
+                    r = await pg.evaluate(RUN, [ph, SECS, AWAY, REACT]); print(f"  third {ph}: {r.get('hits')} hits, {r.get('dmg')}% a minute, busy {r.get('busy')}%, burns {r.get('burn')}% ({r.get('burnBy')}), you {r.get('speed')} u/s at {r.get('off')} | {r.get('moves')}", flush=True)
+                    if os.environ.get('TRACE'): print('   trace', await pg.evaluate('(()=>{const t=JSON.stringify(window.__tr);window.__tr=[];return t})()'), flush=True)
+            except Exception as e: print(k, 'FAIL', str(e)[:300], flush=True)
+            await pg.close()
+        await b.close()
+    s.shutdown()
+asyncio.run(main())

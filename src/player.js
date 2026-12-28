@@ -1183,7 +1183,7 @@ export class Player {
   qImpact(at, f, reach, arc, col, n) {
     const G = this.game, M = this.meleeSpell(); G.fx.wave(at.clone(), Math.atan2(f.x, f.z), reach, arc, col, M.warp ? 'warp' : M.gild ? 'gild' : 'air');   // (NOTES 499) wave.js
     this.play('S_Explosion', 0.55, 0.62); this.addShake(1 + Math.min(6, n) * 0.18); this.fovKick += 4;
-    if (n > 0) { G.hitstop = Math.max(G.hitstop || 0, 0.05 + Math.min(6, n) * 0.012); this.play('S_HitFlesh2', 0.8, 0.7); }
+    if (n > 0) this.play('S_HitFlesh2', 0.8, 0.7);
   }
   // the Gunner's Concussive Blast and its forms (NOTES 157): Point Blank is short, tight and twice as hard with a stun;
   // Repulsor goes all round you, a little weaker, and slows what it throws
@@ -1559,8 +1559,7 @@ export class Player {
       G.fx.flash(at, heavy ? [1, 0.8, 0.45] : [1, 0.95, 0.85], heavy ? 150 : 95, 0.09, true); G.fx.sparks(at, dir.clone().negate(), heavy ? [1, 0.8, 0.4] : [1, 0.95, 0.85], heavy ? 9 : 5);
       if (E.dead) { killed++; Meta.bump('meleeKills'); }
     }
-    // feel: freeze frames, a kick and a thump scaled by how hard and how many
-    G.hitstop = Math.max(G.hitstop || 0, (heavy ? 0.11 : 0.06) + Math.min(0.04, T.length * 0.01) + (big ? 0.05 * chg : 0));
+    // feel: a kick and a thump scaled by how hard and how many (NOTES 547: no moment of slow motion any more, here or in the other three places of this file)
     this.flowWin = 0.24;   // the beat to press on
     this.addShake((heavy ? 0.9 : 0.4) + Math.min(0.4, T.length * 0.1)); this.fovKick += heavy ? 6 : 3;
     this.addKick(heavy ? 2.2 : 0.5, -(this.meleeSide || 0) * (1.6 + Math.min(1.2, T.length * 0.4))); this.swingRoll = -(this.meleeSide || 0) * 2.2;   // the blade bites and stops: the view jolts back against the swing
@@ -1690,7 +1689,7 @@ export class Player {
     if (melee && this.S.Parry && this.wield && !silent && this.game.time - (this.swingAt || -9) < 0.4) {
       const G = this.game, p = this.eye().add(this.forward().multiplyScalar(110));
       G.hud.floater(p, 'PARRY', [1, 0.9, 0.5], 1.3); G.fx.sparks(p, this.forward().negate(), [1, 0.9, 0.6], 10); G.fx.flash(p, [1, 0.9, 0.6], 40, 0.12, true);
-      this.play('S_HitWall', 0.9, 1.35, 0.05); this.play('S_Crit', 0.5, 0.8, 0.05); this.addShake(0.45); G.hitstop = Math.max(G.hitstop || 0, 0.09);
+      this.play('S_HitWall', 0.9, 1.35, 0.05); this.play('S_Crit', 0.5, 0.8, 0.05); this.addShake(0.45);
       if (source && source.takeHit) { this.stun(source, 1.2 * this.S.Parry); if (!source.isBoss) source.applyKnock(safeN2(source.pos.clone().sub(this.pos)).multiplyScalar(380).add(V3(0, 160, 0))); }
       return;
     }
@@ -3003,7 +3002,7 @@ export class Player {
         this.rushHits.add(E); this.meleeHitting = true;
         this.dealDamage(E, dmg, E.pos, this.rushDir, false, 1, false, 0, 0, 0, 0, [1, 0.6, 0.3]);
         if (!E.dead && !E.isBoss) { E.applyKnock(this.rushDir.clone().multiplyScalar(700).add(V3(0, 320, 0))); if (pw > 0) E.applyStun(1.2); if (this.alt('rushStun')) this.stun(E, 1); }   // Trample (NOTES 302)
-        this.addShake(0.25); G.hitstop = Math.max(G.hitstop || 0, 0.03);
+        this.addShake(0.25);
       }
       this.inRush = false; this.meleeHitting = false;
       if (this.rushT <= 0) { this.vel.x *= 0.35; this.vel.z *= 0.35; this.rushGuardT = 3; if (this.cv === 'check' && !this.dead) this.health = Math.min(this.maxHealth, this.health + this.maxHealth * 0.12); if (this.S.RushShield) { this.overshield = Math.min(this.shieldCap(), this.overshield + this.S.RushShield); this.haste = Math.max(this.haste, 0.3); this.hasteT = 3; } }

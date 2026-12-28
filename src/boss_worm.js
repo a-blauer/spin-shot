@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { frandRange } from './data.js';
 import { addBlight, madeHere } from './blight.js';
-import { V3, clamp, lerp, flat, facing, near, blow, nextGid, AMBER } from './bosskit.js';
+import { V3, clamp, lerp, flat, facing, near, blow, nextGid, AMBER, fresh } from './bosskit.js';
 import { WormBody, WR, STEP } from './wormbody.js';
 
 const TAU = Math.PI * 2, UP = V3(0, 1, 0), M4 = () => new THREE.Matrix4(), ez = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sm = (a, b, x) => ez((x - a) / (b - a)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -31,7 +31,7 @@ export class Rootworm {
     this.B = B; this.isWorm = true; this.cur = { rt: [0, 0, 0] }; this.turn = 0.42; this.span = 5200; this.n = ''; this.t = 0; this.r = 0; this.mix = 1; this.tr = []; this.u = 0; this.sp = 0; this.bs = V3(); this.bf = V3(0, 0, 1);
     this.hl = V3(0, 560, 340); this.hf = V3(0, 0, 1); this.op = 0.05; this.out = 0; this.h0 = this.hl.clone(); this.f0 = this.hf.clone(); this.o0 = 0.05; this.fl = 0; this.phi = 0; this.fat = new Array(RINGS).fill(0); this.N = Array.from({ length: NECK + 1 }, () => V3()); this.Sd = Array.from({ length: NECK + 1 }, () => V3()); this.look = null; this.nk = 1100; this.wp = V3(); this.wf = V3(); this.d = null; this.tp = null;
   }
-  set(act) { const n = act ? act.n : ''; if (n !== this.n) { this.mix = 0; this.h0.copy(this.hl); this.f0.copy(this.hf); this.o0 = this.op; this.n = n; } this.t = act ? act.t : 0; if (act && act.r !== undefined) this.r = act.r; }
+  set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.mix = 0; this.h0.copy(this.hl); this.f0.copy(this.hf); this.o0 = this.op; this.n = n; } this.t = act ? act.t : 0; if (act && act.r !== undefined) this.r = act.r; }
   tick(dt) { this.mix = Math.min(1, this.mix + dt / 0.24); this.fl = Math.max(0, this.fl - dt * 1.5); }
   solve() {}
   flex() { return 0; }
@@ -151,12 +151,12 @@ export const WORM_MOVES = {
   WormSnap(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st, HIT = 0.88; if (!S.lock) { if (S.ld === undefined) S.ld = 0.12 + 0.5 * Math.random(); const P = who(E, S), q = to(E, P, S.ld), l = clamp(Math.hypot(q.x, q.z), 330, 1720); S.r = S.r === undefined ? l : S.r + clamp(l - S.r, -3600 * dt, 3600 * dt); aim(E, flat(q)); if (t > 0.42) { S.lock = true; const f = facing(E); S.at = E.pos.clone().addScaledVector(f, S.r); aim(E, f); blow(E, S.at, 245, HIT - t, 1.1, AMBER); G.audio.playAt('S_WormHiss', E.pos, 1, 0.94 + 0.12 * Math.random()); } }
     E.act = pose(S.n % 2 ? 'snapb' : 'snap', t, Math.round(S.r)); if (!S.hit && t > HIT) { S.hit = true; const R = rule(E); G.shakeAt(S.at, 760); if (R && R.wormBite) R.wormBite(S.at, 250); }
-    if (S.n < ph && t > 1.2 - 0.06 * ph) { S.n++; S.st = T; S.lock = S.hit = false; S.at = null; S.ld = undefined; return; } if (t > 1.5) C.done();
+    if (S.n < Math.max(2, ph) && t > 1.2 - 0.06 * ph) { S.n++; S.st = T; S.lock = S.hit = false; S.at = null; S.ld = undefined; return; } if (t > 1.5) C.done();
   },
   // a mouthful of crystal, in the air one after another: on you, and round about you. It stands where it lands
   WormSpit(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1, n = 4 + 2 * ph, Q = actor(E), R = rule(E); E.act = pose('spit', T, n); if (S.k === undefined) { S.k = 0; S.L = []; G.audio.playAt('S_WormHeave', E.pos, 1.1, 1); } if (T < 0.7 + 0.14 * n) aim(E, flat(to(E, who(E, S), 0.3)));
-    while (S.k < n && T > 0.7 + 0.14 * S.k) { const Ps = near(E), P = Ps[S.k % Math.max(1, Ps.length)] || G.player, v = P.vel || V3(), out = S.k < Ps.length ? 0 : 1; let at = null; for (let i = 0; i < 9 && !at; i++) { const a = Math.random() * TAU, l = out ? frandRange(420, 1150) : 0, p = V3(P.pos.x + v.x * 0.5 * (1 - out) + Math.cos(a) * l, 0, P.pos.z + v.z * 0.5 * (1 - out) + Math.sin(a) * l); if (S.L.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 330)) continue; at = p; } if (at) { S.L.push(at); const tf = 1.0 + 0.0001 * at.distanceTo(E.pos), from = Q ? Q.mouth(null, V3()) : E.pos.clone(); if (!(R && R.spat && R.spat(E, from, at, tf))) blow(E, at, 200, tf, 0.85, [1, 0.5, 0.72]); G.audio.playAt('S_WormSpit', from, 1.1, 0.92 + 0.16 * Math.random()); } S.k++; }
+    const T = E.bossT, G = E.game, ph = E.phase || 1, n = 5 + 2 * ph, Q = actor(E), R = rule(E); E.act = pose('spit', T, n); if (S.k === undefined) { S.k = 0; S.L = []; G.audio.playAt('S_WormHeave', E.pos, 1.1, 1); } if (T < 0.7 + 0.14 * n) aim(E, flat(to(E, who(E, S), 0.3)));
+    while (S.k < n && T > 0.7 + 0.14 * S.k) { const Ps = near(E), P = Ps[S.k % Math.max(1, Ps.length)] || G.player, v = P.vel || V3(), on = S.k < Ps.length || S.k % 3 === 0, ld = on ? 0.95 : S.k % 2 ? 0.75 : 0.2; let at = null; for (let i = 0; i < 9 && !at; i++) { const a = Math.random() * TAU, l = on ? i * 60 : frandRange(340, 860), p = V3(P.pos.x + v.x * ld + Math.cos(a) * l, 0, P.pos.z + v.z * ld + Math.sin(a) * l); if (S.L.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 300)) continue; at = p; } if (at) { S.L.push(at); const tf = 0.88 + 0.0001 * at.distanceTo(E.pos), from = Q ? Q.mouth(null, V3()) : E.pos.clone(); if (!(R && R.spat && R.spat(E, from, at, tf))) blow(E, at, 200, tf, 0.85, [1, 0.5, 0.72]); G.audio.playAt('S_WormSpit', from, 1.1, 0.92 + 0.16 * Math.random()); } S.k++; }
     if (T > 0.7 + 0.14 * n + 0.5) C.done();
   },
   // a ring round you as fast as he goes, and then into the middle of it. The way out is under him, or by the gap he leaves
@@ -177,7 +177,7 @@ export const WORM_MOVES = {
   },
   // after you, a little faster than you run, and biting: but he cannot turn as you can, and there is all of him to come round after
   WormHunt(E, dt, C, S) {
-    const T = E.bossT, G = E.game, w = E.wm, ph = E.phase || 1, N = 4 + ph; if (!S.on) { S.on = true; S.k = 0; S.at = []; G.audio.playAt('S_WormRoar', E.pos, 1.2, 1.25); } const tb = (k) => 1.0 + 0.62 * k; while (S.k < N && T > tb(S.k) - 0.56) { const v = Math.max(700, w.v), h = w.h, l = v * 0.56 + 520, at = V3(E.pos.x + Math.sin(h) * l, 0, E.pos.z + Math.cos(h) * l); blow(E, at, 215, tb(S.k) - T, 0.85, AMBER); S.at.push(at); S.k++; }
+    const T = E.bossT, G = E.game, w = E.wm, ph = E.phase || 1, N = 4 + ph; if (S.t0 === undefined) S.t0 = 1.0; if (!S.k && T < 2.8 && Math.hypot(C.To.x, C.To.z) > 1250) S.t0 = Math.max(1.0, T + 0.62); if (!S.on) { S.on = true; S.k = 0; S.at = []; G.audio.playAt('S_WormRoar', E.pos, 1.2, 1.25); } const tb = (k) => S.t0 + (0.62 - 0.03 * ph) * k; while (S.k < N && T > tb(S.k) - 0.56) { const v = Math.max(700, w.v), h = w.h, l = v * 0.56 + 520, at = V3(E.pos.x + Math.sin(h) * l, 0, E.pos.z + Math.cos(h) * l); blow(E, at, 215, tb(S.k) - T, 0.85, AMBER); S.at.push(at); S.k++; }
     let i = 0; while (i < N - 1 && T > tb(i) + 0.2) i++; E.act = pose('hunt', T, Math.round(tb(i) * 100)); aim(E, V3(Math.sin(w.h), 0, Math.cos(w.h))); if ((S.b || 0) < S.at.length && T > tb(S.b || 0)) { const at = S.at[S.b || 0], R = rule(E); S.b = (S.b || 0) + 1; G.audio.playAt('S_WormSnap', at, 0.9, 1.1 + 0.1 * Math.random()); G.shakeAt(at, 420); if (R && R.wormBite) R.wormBite(at, 200); }
     if (T > tb(N - 1) + 0.3) C.done();
   },
@@ -194,7 +194,7 @@ export const WORM_MOVES = {
 };
 export function wormPick(E, dist, ph, kids, add) {
   const G = E.game, T = G.time, Q = actor(E), P = G.net.targetOf(E) || G.player, d = Math.hypot(P.pos.x - E.pos.x, P.pos.z - E.pos.z), W = Q && Q.nR ? Q.R : null; void dist; let nearTail = false; if (W) for (let i = Math.max(0, Q.nR - 46); i < Q.nR; i += 6) if (Math.hypot(W[i].p.x - P.pos.x, W[i].p.z - P.pos.z) < 820) { nearTail = true; break; }
-  /* with his back to you there is less he can do */ const k = E.wm && E.wm.off > 1.9 ? 0.15 : 1; add('WormSnap', (d < 1700 ? 3 : 0.5) * k); add('WormSpit', (d > 700 ? 2.3 : 1) * k); add('WormCoil', d > 800 && d < 2300 ? 2 + 0.4 * ph : 0); add('WormGulp', (d < 2200 ? 1.5 + (kids > 5 ? 0.6 : 0) : 0.3) * k); add('WormHunt', d > 450 ? (ph > 1 ? 2.6 : 1.5) : 0.6); add('WormTail', nearTail ? 4 : 0); if (!(E.boreAt > T)) add('WormBore', 1.6);
+  /* with his back to you there is less he can do */ const k = E.wm && E.wm.off > 1.9 ? 0.15 : 1; add('WormSnap', (d < 1700 ? 3 : 0.5) * k); add('WormSpit', (d > 700 ? 2.3 : 1) * k); add('WormCoil', d > 800 && d < 2300 ? 2 + 0.4 * ph : 0); add('WormGulp', (d < 2200 ? 1 + (kids > 5 ? 0.8 : 0) : 0.2) * k); add('WormHunt', d > 450 ? (ph > 1 ? 2.6 : 1.5) : 0.6); add('WormTail', nearTail ? 4 : 0); if (!(E.boreAt > T)) add('WormBore', 1.6);
 }
 // his throat is soft, and it is only to be seen when his mouth is open
 export function wormHit(E, dmg, dir, role) { if (role === 'Neck') { E.hitMark = 'crit'; return dmg * 1.5; } return dmg; }
