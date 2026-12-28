@@ -29,6 +29,7 @@ import { breadOven } from './dest_props_mill.js';
 import { bunting } from './descent_shapes.js';
 import { CLASSES } from './classes.js';
 import { YARD_R, yardSand, kerbLog, ropes, stake, daggerGate, helmAll, helmSmoke, ironFist, LANCE, gallery, GAL, strawMan, strawButt, drillRack, strawBale, arrowBanner, rangeGround, laneLine, bayRoof, BAY, laneScreen, shootBench, knightShield, boardPost, arrowGate, RGATE } from './props_yard.js';
+import { standingFace } from './props_town.js';
 
 // (NOTES 418) spread out: everything stands a quarter further from the hearth than it did, at the size it was, so the streets are wide and
 // there is grass between the houses. Every place below is written in the old measure and multiplied by K here, once
@@ -303,7 +304,7 @@ export function buildVillage(M, cx, cy) {
     for (const [x, y, h, r, sd] of GIANTS) {
       const mask = rootMask(x, y, h, r, sd);
       S(giantTree(h, r, sd, [0x3e6a2c, 0x46722e, 0x3a6230][sd % 3], mask, sd === 3 ? 908 : 0), x, y, 0, 0);   // (the third giant carries the treehouse)
-      Solid(V(x, y, h / 2), V(r * 2, r * 2, h), true); Solid(V(x, y, 260), V(r * 2.7, r * 2.7, 520), true);
+      stemBody(x, y, h, r * 0.92); stemBody(x, y, 520, r * 1.2);   // (NOTES 528) eight-sided, as the trunk is: the corners of the square stood out into the grass, unseen
       // each root gets a body along it wherever it is low enough to walk into; where it arches high you can walk under it
       for (const Q of giantRoots(h, r, sd, mask)) { const C = new THREE.CatmullRomCurve3(Q.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), L = C.getLength();
         for (let d = 0; d < L; d += 60) { const t = d / L, P = C.getPointAt(t), rad = Q.rad(t); rootPts.push([x + P.x, y + P.y, P.z, rad]); if (P.z - rad > 170 || Math.hypot(P.x, P.y) < r * 1.3) continue; const top = Math.max(30, P.z + rad * 0.85); Solid(V(x + P.x, y + P.y, top / 2), V(rad * 1.45, rad * 1.45, top), false); } }
@@ -456,9 +457,9 @@ export function buildVillage(M, cx, cy) {
       const runes = { 0: [[0, -26, 0, 26], [0, 6, 16, 22], [0, 6, -16, 22]], 1: [[-14, -24, 14, 24], [14, -24, -14, 24]], [-1]: [[0, -26, 0, 26], [0, -26, 16, -10]] };
       [135, 90, 45, 0, -45, -90, -135].forEach((deg, i) => {
         const a = (deg * Math.PI) / 180, sx = gx + Math.cos(a) * SR, sy = gy + Math.sin(a) * SR, h = [250, 290, 330, 380, 330, 290, 250][i], w = [100, 92, 104, 116, 98, 92, 104][i], yw = deg - 90;
-        S(standingStone(h, w, i + 1), sx, sy, 0, yw); Solid(V(sx, sy, h / 2), V(w, w * 0.4, h), true, yw);
+        S(standingStone(h, w, i + 1), sx, sy, 0, yw); Solid(V(sx, sy, h / 2), V(w, w * 0.6, h), true, yw);
         const rk = deg === 0 ? 0 : deg === 45 ? 1 : deg === -45 ? -1 : null;
-        if (rk !== null) { const fx = -Math.cos(a), fy = -Math.sin(a), zc = h * 0.6, nz = 0.024, sd = i + 1, off = w * 0.32 * (1 - 0.3 * ((zc + 10) / (h + 20))) * (1 + (0.11 * Math.round(wob(sd, nz * 2 - 1) * 3)) / 3) * (1 + 0.15 * wob(nz * 3, sd)) + 1, rx = sx + fx * off, ry = sy + fy * off;   // the stone's own face there (as standingStone shapes it)
+        if (rk !== null) { const fx = -Math.cos(a), fy = -Math.sin(a), zc = h * 0.6, off = standingFace(w, zc) + 1, rx = sx + fx * off, ry = sy + fy * off;   // the stone's own face there (props_town.js standing)
           for (const [u0, v0, u1, v1] of runes[rk]) { const L = Math.hypot(u1 - u0, v1 - v0), mu = (u0 + u1) / 2, mv = (v0 + v1) / 2, ang = (Math.atan2(v1 - v0, u1 - u0) * 180) / Math.PI;
             AI(0, V(rx + -fy * mu, ry + fx * mu, zc + mv), V(5, 3, L + 4), R(90 - ang, yw, 0), 0x2e8a7a, false, true, false); }
         }

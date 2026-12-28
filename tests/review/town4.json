@@ -1,0 +1,5 @@
+["~const [a,b]=VR.w(0,0);window.CX=a;window.CY=b;window.E=(x,y,h,tx,ty,th)=>A(CX+x,h,CY+y,CX+tx,th,CY+ty);return VR.people?VR.people.map(p=>[p.name||p.id,Math.round((p.x??0)),Math.round((p.y??0))]).slice(0,30):0",
+"E(2937-700,2875-500,150,2937,2875,420)",
+"E(-3562+800,-1562+500,150,-3562,-1562,300)",
+"E(-2812+1500,3062-1100,150,-2812,3062,900)",
+"E(3500-820,-1875-640,150,3500,-1875,400)"]

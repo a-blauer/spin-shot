@@ -1,0 +1,3 @@
+["~return VR.signs.map((m,i)=>[i,Math.round(m.position.x),Math.round(m.position.y),Math.round(m.position.z),Math.round((m.rotation.y||0)*100)/100])",
+"~window.SG=(i,d,s,u)=>{const m=VR.signs[i],V=__THREE.Vector3,q=new __THREE.Quaternion();m.updateMatrixWorld(true);m.getWorldQuaternion(q);const f=new V(0,0,1).applyQuaternion(q),r=new V(1,0,0).applyQuaternion(q),p=m.position;A(p.x+f.x*d+r.x*(s||0),p.y+(u||-60),p.z+f.z*d+r.z*(s||0),p.x,p.y,p.z);};",
+"SG(0,420)","SG(1,420)","SG(2,420)","SG(3,420)","SG(4,420)","SG(5,420)","SG(6,420)","SG(7,420)","SG(8,420)","SG(9,420)","SG(10,420)","SG(11,420)"]

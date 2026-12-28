@@ -80,6 +80,7 @@ export class TitleBattle {
     if (!this.setPlace('gate')) { this.stop(); return false; }
     g.titleDraw = (B) => { const cf = this.B && this.B.front ? this.g.camera.position.clone().sub(this.P).dot(this.F) + 500 : -1e9;   // face on, the camera stands between the two sides: nothing of theirs in front of it
       for (const M of this.mobs) if (M.pup.feet && M.live && (cf < 0 || M.pos.clone().sub(this.P).dot(this.F) > cf)) M.pup.draw(B.creature, B.fx, B.add, !M.dead); const G = this.giant; if (G && G.on && G.pup.feet) G.pup.draw(B.creature, B.fx, B.add, true); };
+    try { this.cam(0); } catch (e) { /* the first frame sets it */ }   // where the camera stands is known before the first shot is fired
     return true;
   }
   stop() {
@@ -138,13 +139,15 @@ export class TitleBattle {
     const G = this.giant; if (!G) return; G.on = on && G.pup.is3D; if (G.on) { G.t = 0; G.pos.copy(this.at(200, 4300, 0)); G.pos.y = this.gy(G.pos); }
   }
   chest(M) { return M.pos.clone().add(V3(0, (M.pup.heightCm || 150) * 0.55, 0)); }
+  // (NOTES 529) too near the camera to be shown, or, face on, on its near side: a blast there filled the whole title and its splashes stood in front of it like pale spikes
+  unseen(p, near = 750) { const c = this.g.camera.position; return p.distanceTo(c) < near || !!(this.B && this.B.front && p.clone().sub(this.P).dot(this.F) < c.clone().sub(this.P).dot(this.F) + 800); }
   hit(M, from, dmg, heavy) {
     if (M.dead) return; const g = this.g, at = this.chest(M), dir = at.clone().sub(from).normalize();
-    g.fx.withSap(M.sap, () => g.fx.fleshHit(at, dir, 1, heavy));
+    if (!this.unseen(at)) g.fx.withSap(M.sap, () => g.fx.fleshHit(at, dir, 1, heavy));
     M.hp -= dmg; M.pup.hurt(heavy ? 1 : 0.4); M.pup.flashT = 0;   // the flinch, not the white hit flash
     if (M.hp <= 0) this.kill(M, dir, heavy);
   }
-  kill(M, dir, heavy) { if (M.dead) return; const g = this.g, at = this.chest(M); M.dead = true; M.deathT = 0; M.pup.startDeath(dir, { push: heavy ? 1.5 : 1 }); g.fx.withSap(M.sap, () => g.fx.bloodBurst(at, heavy ? 130 : 85, M.sap.flesh)); }
+  kill(M, dir, heavy) { if (M.dead) return; const g = this.g, at = this.chest(M); M.dead = true; M.deathT = 0; M.pup.startDeath(dir, { push: heavy ? 1.5 : 1 }); if (!this.unseen(at)) g.fx.withSap(M.sap, () => g.fx.bloodBurst(at, heavy ? 130 : 85, M.sap.flesh)); }
   dist(M) { return M.pos.distanceTo(this.P); }
   alive(lo = 0, hi = 1e9) { return this.mobs.filter((M) => !M.dead && M.live && this.dist(M) > lo && this.dist(M) < hi); }
   cluster(lo = 700, hi = 2400) {
@@ -153,10 +156,10 @@ export class TitleBattle {
     return best;
   }
   boom(at, R = 460) {
-    const g = this.g;
-    g.fx.explosion(at, R, [1, 0.5, 0.15]); g.fx.fireBurst(at, R * 0.6); g.fx.glowAt(at.clone().add(V3(0, 120, 0)), [1, 0.55, 0.2], R * 3, 0.35);
+    const g = this.g, hid = this.unseen(at);
+    if (!hid) { g.fx.explosion(at, R, [1, 0.5, 0.15]); g.fx.fireBurst(at, R * 0.6); g.fx.glowAt(at.clone().add(V3(0, 120, 0)), [1, 0.55, 0.2], R * 3, 0.35); }
     for (const M of this.mobs) if (!M.dead && M.pos.distanceTo(at) < R) this.kill(M, M.pos.clone().sub(at).setY(0.3).normalize(), true);
-    const dc = g.camera.position.distanceTo(at); this.shake = Math.max(this.shake || 0, Math.min(1, (R * 3) / Math.max(600, dc)));
+    const dc = g.camera.position.distanceTo(at); this.shake = Math.max(this.shake || 0, Math.min(hid ? 0.4 : 1, (R * 3) / Math.max(600, dc)));
   }
   // ---------------------------------------------------------------- the squad in third person
   muzzle(S) {
@@ -326,7 +329,7 @@ export class TitleBattle {
       const p = C.clone().add(V3(rnd(-1600, 1600), rnd(-200, 600), rnd(-1600, 1600))); p.y = Math.max(p.y, this.O.y + 20);
       g.fx.add({ pos: p, vel: V3(rnd(-60, 60), mote === 'ember' ? rnd(50, 160) : rnd(-20, 60), rnd(-60, 60)), life: rnd(2.5, 4.5), size0: rnd(7, 14), size1: 3, c0: [...MOTE[0], 1], c1: [...MOTE[1], 0], fadeOut: 0.5, tex: 'FX_Glow', kind: 'add', glow: 2.2 });
     }
-    for (const f of this.fires) if (Math.random() < dt * 14) {
+    for (const f of this.fires) if (Math.random() < dt * 14 && !this.unseen(f, 1300)) {
       const p = f.clone().add(V3(rnd(-90, 90), rnd(0, 60), rnd(-90, 90)));
       g.fx.add({ pos: p, vel: V3(rnd(-20, 20), rnd(180, 300), rnd(-20, 20)), drag: 0.6, life: rnd(0.7, 1.1), size0: rnd(90, 140), size1: rnd(30, 60), rot: rnd(0, 360), c0: [1, 0.62, 0.2, 1], c1: [0.9, 0.2, 0.05, 0], fadeOut: 0.6, tex: 'FX_Puff', kind: 'add', glow: 1.6 });
       if (Math.random() < 0.35) g.fx.add({ pos: p.clone().add(V3(0, 200, 0)), vel: V3(rnd(-40, 40), rnd(120, 200), rnd(-40, 40)), drag: 0.3, life: rnd(2.5, 3.5), size0: 160, size1: 520, rot: rnd(0, 360), rotVel: rnd(-20, 20), c0: [0.22, 0.14, 0.12, 0.7], c1: [0.3, 0.2, 0.18, 0], fadeOut: 0.6, tex: 'FX_Puff' });

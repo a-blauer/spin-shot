@@ -6,6 +6,7 @@
 // side of the bench, so labels, gauges and drawer fronts face -X.
 import { shape } from './propkit.js';
 import { VC, dark, mix } from './village_shapes.js';
+import * as TW from './props_town.js';
 
 const hx = (c) => (c >>> 0).toString(16);
 const CORK = 0xb08a5a, PAPER = 0xf0e6c8, INK = 0x4a3a2a, STEEL = 0x5a6068, STEELD = 0x34383e, RUBBER = 0x2a2a2e, MYC = 0xe6eed6;
@@ -160,14 +161,7 @@ export function specimenCage(capCol = 0x8affc1, seed = 1) {
 
 // ---- a brass microscope, its eyepiece leaning toward the worker (+X)
 export function microscope() {
-  return ['vlabscope', shape((G) => {
-    G.blob(0, 0, 2.4, 11, 9, 2.4, STEELD, { e: 4, nu: 12, nv: 5 });                                     // foot
-    G.tube([[7, 0, 3], [8.4, 0, 16], [6, 0, 30], [1, 0, 36]], 2.2, VC.brass, { S: 8 });                 // limb
-    G.box(-1, 0, 15, 7.6, 7, 0.9, STEELD); G.blob(-2, 0, 16.3, 3.4, 2.2, 0.3, 0xdfeee8, { nu: 8, nv: 3 });   // stage and slide
-    { const k = G.n; G.lathe([[2.6, 0], [3, 1], [3, 14], [2.2, 15], [2.2, 22], [3, 23], [3, 25], [0, 25]], VC.brass, 10); G.lathe([[1.6, -4], [2.2, -1.4], [2.6, 0]], STEELD, 8); G.place(k, { x: -3.4, z: 21.4, pitch: -16 }); }   // body tube, objective below
-    for (const s of [-1, 1]) G.lathe([[2.6, 0], [2.8, 0.6], [2.6, 1.4], [0, 1.4]], dark(VC.brass, 0.8), 10, [6.6, s * 3, 27]);   // focus wheels (flat on their sides)
-    { const k = G.n; G.lathe([[0, 0], [3.2, 0], [3.4, 0.6], [0, 0.9]], 0xdfeee8, 10); G.place(k, { x: -1, z: 8.4, pitch: 35 }); }   // mirror
-  })];
+  return ['vlabscope2', shape((G) => TW.microscope(G))];
 }
 
 // ---- a balance: a turned post, a beam tipped a little, two pans on chains, spores heaped on one and brass weights on the other

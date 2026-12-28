@@ -7,6 +7,7 @@ import { stook as stookInto } from './props_vale.js';
 import { shapeB as shape, shapeF } from './propkit.js';
 import { dark, mix } from './village_shapes.js';
 import { q, rng } from './dest_props.js';
+import * as TW from './props_town.js';
 
 export const MB = {   // the village's colours: warm grey stone, cream boards, red-brown tiles, dark oak
   stone: [0xa49d90, 0x968e80, 0xb0a898, 0x8a8274], stoneD: 0x7a746a, board: 0xe8dcc0, boardD: 0xcfc2a4, wood: 0x8a5a34, woodD: 0x5a3a22,
@@ -129,14 +130,8 @@ export function granary(seed = 1) {
 }
 // ---- the bakery's oven: a dome of brick against the house's end wall (at x = 0, the dome out to +X), its mouth and a
 // chimney up the wall
-export function breadOven() {
-  return ['mboven', shapeF((G) => {
-    G.box(70, 0, 40, 74, 90, 40, MB.stone[1]);
-    G.blob(70, 0, 80, 70, 84, 80, (nx, ny, nz) => pick(MB.brick, Math.round((nx + ny * 2 + nz * 3) * 3)), { nu: 14, nv: 8 });
-    G.box(141, 0, 78, 4, 26, 22, 0x1e1a18); G.box(144, 0, 104, 6, 34, 5, MB.stoneD);
-    for (let z = 0; z < 720; z += 40) G.box(18, 0, z + 20, 18, 40, 19.5, pick(MB.brick, z / 40));
-    G.box(18, 0, 726, 22, 44, 6, MB.stoneD);
-  })];
+export function breadOven(h = 300) {
+  return ['mboven2|' + h, shape((G) => TW.oven(G, h))];
 }
 // ---- the smithy: an open shed on four posts under a tiled roof (ridge along Y), the forge's hearth of stone at the
 // back with its hood and tall chimney, the bellows beside it on their frame, tongs and shoes on the post

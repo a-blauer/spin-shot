@@ -6,7 +6,9 @@ import * as YA from './props_home.js';
 import * as VA from './props_vale.js';
 import * as THREE from 'three';
 import { shape, sstep, wob } from './propkit.js';
-import { rootGate, rootGateGlow } from './props_grove.js';
+import { rootGate, rootGateGlow, mossGrown, hollow } from './props_grove.js';
+import * as TW from './props_town.js';
+const { laid } = VA;
 const curveOf = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');   // the same curve G.tube lays a tube along
 
 const q = (v, s = 10) => Math.round(v / s) * s;
@@ -23,6 +25,8 @@ export const VC = {
 // the cottage stem's profile, and its radius at a height (so windows, glows and pots sit on its skin)
 export const stemProfile = (h, r) => [[r * 1.08, 0], [r * 1.12, 18], [r * 1.02, 30], [r * 1.06, h * 0.25], [r * 1.1, h * 0.5], [r * 1.04, h * 0.78], [r * 0.95, h * 0.92], [r * 0.9, h]];
 export function stemR(h, r, z) { const P = stemProfile(h, r); for (let i = 1; i < P.length; i++) if (z <= P[i][1]) { const t = (z - P[i - 1][1]) / Math.max(1e-6, P[i][1] - P[i - 1][1]); return P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t; } return P[P.length - 1][0]; }
+// how far the wall leans at a height, as the pitch of what lies on it (a window set upright went into the wall at its foot)
+export const stemLean = (h, r, z) => Math.atan((stemR(h, r, z + 24) - stemR(h, r, z - 24)) / 48) * 180 / Math.PI;
 // ---- a mushroom cottage: a fat stem with a round door, windows and a flower box, under a spotted cap with a chimney
 export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
   h = q(h); r = q(r);
@@ -42,21 +46,18 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
     // two iron strap hinges with a leaf end, a plate behind the knob, a keyhole; a keystone and the joints of the arch; a mat on the step
     for (const z of [dh * 0.31, dh * 0.62]) { for (let y = -dw / 2 + 5; y <= 14; y += 7) G.box(skin(y, z, 7.4), y, z, 1.1, 4, 3.2, IR); G.blob(skin(20, z, 7.6), 20, z, 1.2, 5, 5.4, IR, { e: 1.3, nu: 6, nv: 4 }); for (const y of [-dw / 2 + 10, -10, 8]) G.blob(skin(y, z, 8.8), y, z, 1, 1.5, 1.5, 0x55555e, { nu: 5, nv: 3 }); }
     G.blob(skin(34, dh * 0.45, 7.6), 34, dh * 0.45, 1.2, 6, 13, VC.brass, { e: 5, nu: 6, nv: 4 }); G.blob(skin(34, dh * 0.45 - 8, 8.8), 34, dh * 0.45 - 8, 0.8, 1.2, 2.2, 0x1a1410, { nu: 5, nv: 3 });
-    G.blob(skin(0, dh + 10, 9), 0, dh + 10, 7, 11, 17, VC.stoneD, { e: 4, nu: 8, nv: 5 });
-    for (let i = 1; i < 8; i++) { if (i === 4) continue; const a = (Math.PI * i) / 8, rr = dw / 2 + 10, y = Math.cos(a) * rr, z = dh - dw / 2 - 6 + Math.sin(a) * (rr + 6), k = G.n; G.box(0, 0, 0, 0.8, 1, 10, VC.stoneD); G.place(k, { roll: (a * 180) / Math.PI - 90, x: skin(y, z, 6.6), y, z }); }
+    { const q = 9; for (let i = 0; i < q; i++) { const a = Math.PI * (i + 0.5) / q, rr = dw / 2 + 9, y = Math.cos(a) * rr, z = dh - dw / 2 - 6 + Math.sin(a) * (rr + 6), c = i === 4; VA.stoneAt(G, [skin(y, z, c ? 6 : 3), y, z + (c ? 5 : 0)], [c ? 11 : 8, (rr + 3) * Math.PI / q / 2 - 0.5, c ? 17 : 11], seed * 3 + i, mix(VC.stone, VC.stoneD, c ? 0.6 : 0.5 * R()), { roll: (a * 180) / Math.PI - 90 }, { knock: i % 2, tilt: 0.03, bev: 2.6 }); } }
     G.box(skin(0, 0, 24), 0, 11.8, 13, 32, 0.9, 0x9a7a4a); for (const yy of [-22, -8, 8, 22]) G.box(skin(0, 0, 24), yy, 12.1, 13.2, 2.2, 0.8, 0x6a3a2a);
-    G.surf((u, v) => { const a = Math.PI * u, rr = dw / 2 + v * 18, y = Math.cos(a) * rr, z = dh - dw / 2 - 6 + Math.sin(a) * (rr + 6); return [skin(y, z, 6), y, z]; }, 0, 1, 16, 0, 1, 1, VC.stone);   // the arch's ends sit down on the jambs and it meets the door's head: one piece with them
-    for (const s of [-1, 1]) G.blob(skin(s * (dw / 2 + 11), (dh - dw / 2) / 2, 3), s * (dw / 2 + 11), (dh - dw / 2) / 2, 8, 7, (dh - dw / 2) / 2, VC.stone, { e: 6 });
+    for (const s of [-1, 1]) { const zt = dh - dw / 2 - 6; for (let i = 0; i < 3; i++) { const z = zt * (i + 0.5) / 3; VA.stoneAt(G, [skin(s * (dw / 2 + 10), z, 2), s * (dw / 2 + 10), z], [9, 11 + (i % 2) * 2, zt / 6 - 0.6], seed + i * 3 + s, mix(VC.stone, VC.stoneD, 0.5 * R()), {}, { knock: 1, tilt: 0.03, bev: 2.6 }); } }
     G.blob(skin(34, dh * 0.45, 12), 34, dh * 0.45, 5, 5, 5, VC.brass);
-    G.blob(skin(0, 0, 18), 0, 5, 26, 54, 6, VC.stone, { e: 4 }); G.blob(skin(0, 0, 40), 0, 2, 22, 46, 3, VC.stoneD, { e: 4 });   // a worn stone step, not a plank
+    VA.stoneAt(G, [skin(0, 0, 20), 0, 5], [26, 56, 6], seed + 40, VC.stone, {}, { knock: 1, tilt: 0.02, bev: 3 }); VA.stoneAt(G, [skin(0, 0, 44), 0, 0], [22, 48, 5], seed + 41, VC.stoneD, {}, { knock: 1, tilt: 0.02, bev: 3 });   // worn stone steps, not planks
     // round windows round the stem, each with a frame, a cross and a glow behind; flower boxes under two of them
     for (const [a, z] of [[50, h * 0.42], [-50, h * 0.42], [130, h * 0.62], [-150, h * 0.3], [0, h * 0.78]]) {
       const ar = (a * Math.PI) / 180, rr = stemR(h, r, z) + 1, b = G.n, wr = 34;
       G.surf((u, v) => { const t = u * Math.PI * 2, k = v * wr; return [0, Math.cos(t) * k, Math.sin(t) * k]; }, 0, 1, 14, 0, 1, 1, VC.glass);
-      G.surf((u, v) => { const t = u * Math.PI * 2, k = wr + v * 10; return [2, Math.cos(t) * k, Math.sin(t) * k]; }, 0, 1, 14, 0, 1, 1, VC.woodD);
-      G.blob(3, 0, 0, 2, wr, 3, VC.woodD, { e: 6, nu: 6, nv: 3 }); G.blob(3, 0, 0, 2, 3, wr, VC.woodD, { e: 6, nu: 6, nv: 3 });
+      TW.roundWindow(G, wr, seed + a * 0.1);
       if (Math.abs(a) === 50 || a === 130) for (const e of [-1, 1]) { G.blob(-1, e * (wr + 20), 0, 3.4, 9.5, wr * 0.92, mix(cap, 0x4a3424, 0.4), { e: 5, nu: 6, nv: 6 }); for (let l = -3; l <= 3; l++) G.box(2.5, e * (wr + 20), l * wr * 0.24, 0.5, 7.6, 1, dark(mix(cap, 0x4a3424, 0.4), 0.7)); G.box(2, e * (wr + 11.5), 0, 1, 1.4, 5, 0x2e2e34); }
-      G.place(b, { x: Math.cos(ar) * (rr + 1), y: Math.sin(ar) * (rr + 1), z, yaw: a });
+      G.place(b, { x: Math.cos(ar) * (rr + 1), y: Math.sin(ar) * (rr + 1), z, yaw: a, pitch: stemLean(h, r, z) });
       if (Math.abs(a) === 50) {
         const b2 = G.n; G.blob(10, 0, -wr - 14, 20, wr + 12, 12, VC.woodL, { e: 8 });
         YA.sillFlowers(G, 14, 0, -wr - 3, wr * 2 + 14, wr * 0.31 + a, [0xf08aa8, 0xf6d04a, 0xffffff, 0xa070d0]);
@@ -64,9 +65,7 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
       }
     }
     // ivy up the wall to the right of the door: two stems that wander up the skin, leaves all the way
-    for (let c = 0; c < 2; c++) { const A = (t) => ((-88 - c * 14 - 16 * Math.sin(t * 3.3 + c * 2) - t * 10) * Math.PI) / 180, P = (t, o = 2) => { const z = 6 + t * h * (0.78 - c * 0.2), rr = stemR(h, r, z) + o; return [Math.cos(A(t)) * rr, Math.sin(A(t)) * rr, z]; };
-      const pts = []; for (let i = 0; i <= 18; i++) pts.push(P(i / 18)); G.tube(pts, (t) => 2.6 - t * 1.6, 0x5a4a2a, { S: 4 });
-      for (let i = 1; i < 34; i++) { const t = i / 34, side = (i % 2 ? 1 : -1) * (6 + R() * 12), [x, y, z] = P(t, 3.4), an = A(t), k = G.n; G.blob(0, 0, 0, 2.2, 8 + R() * 4, 7 + R() * 3, i % 3 ? VC.leaf : VC.leaf3, { e: 1.5, nu: 6, nv: 4 }); G.place(k, { roll: R() * 60 - 30, x: x - Math.sin(an) * side, y: y + Math.cos(an) * side, z: z + R() * 8, yaw: (an * 180) / Math.PI }); } }
+    for (let c = 0; c < 2; c++) TW.ivy(G, (t) => { const a = ((-88 - c * 14 - 16 * Math.sin(t * 3.3 + c * 2) - t * 10) * Math.PI) / 180, z = 6 + t * h * (0.78 - c * 0.2), rr = stemR(h, r, z); return [[Math.cos(a) * rr, Math.sin(a) * rr, z], [Math.cos(a), Math.sin(a), 0]]; }, 38, seed + c * 5);
     // the cap: a deep dome, a curled lip, gills under it, and spots
     const CR = r * 2.15, CH = r * 1.35, z0 = h - 20;
     const capP = [[CR * 0.92, z0 - 22], [CR, z0 + 2], [CR * 0.97, z0 + CH * 0.22], [CR * 0.86, z0 + CH * 0.5], [CR * 0.64, z0 + CH * 0.78], [CR * 0.36, z0 + CH * 0.95], [0, z0 + CH]];
@@ -80,7 +79,7 @@ export function shroomHouse(h, r, cap = VC.red, stem = VC.cream, seed = 1) {
 export function thatchCottage(w, d, h, wall = VC.cream, seed = 1) {
   w = q(w); d = q(d); h = q(h);
   return ['vthatch|' + [w, d, h, hx(wall), seed % 5].join('|'), shape((G) => {
-    VA.plaster(G, w, d, h + 4, wall, seed); VA.footing(G, [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], 36, 3, seed);
+    VA.plaster(G, w, d, h + 4, wall, seed, { mt: 15 }); VA.footing(G, [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], 36, 3, seed);
     // timbers: corner posts, a sill and a beam, and crossed braces on the long sides
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) G.blob(sx * (w / 2 - 2), sy * (d / 2 - 2), h / 2, 10, 10, h / 2, VC.woodD, { e: 8, nu: 6, nv: 4 });
     for (const sx of [-1, 1]) { G.blob(sx * (w / 2 + 2), 0, h - 10, 8, d / 2, 8, VC.woodD, { e: 8, nu: 6, nv: 4 }); G.blob(sx * (w / 2 + 2), 0, h * 0.5, 7, d / 2, 7, VC.woodD, { e: 8, nu: 6, nv: 4 }); }
@@ -116,11 +115,8 @@ export function tree(h, leaf = VC.leaf, seed = 1, kind = 0) {
 // ---- a round bush of a few lumps, sometimes with berries or blossom
 export function bush(r, leaf = VC.leaf2, dots = 0, seed = 1) {
   r = q(r);
-  return ['vbush|' + [r, hx(leaf), hx(dots), seed % 6].join('|'), shape((G) => {
-    const R = rng(seed * 17 + r);
-    const lumps = []; for (let i = 0; i < 5; i++) { const a = R() * 6.28, d = i ? r * 0.5 : 0, s = r * (i ? 0.62 : 0.8); lumps.push([Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s]); G.blob(Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s, s, s * 0.8, i % 2 ? leaf : dark(leaf, 0.88), { nu: 12, nv: 8, leaf: true }); }
-    // berries or blossom sit on the lumps' own skins (each on one lump's upper half, a little sunk in), never in the air
-    if (dots) for (let i = 0; i < 14; i++) { const L = lumps[Math.floor(R() * lumps.length)], a = R() * 6.28, ph = R() * 1.1, ca = Math.cos(ph); G.blob(L[0] + Math.cos(a) * ca * L[3] * 0.96, L[1] + Math.sin(a) * ca * L[3] * 0.96, L[2] + Math.sin(ph) * L[3] * 0.8 * 0.96, r * 0.07, r * 0.07, r * 0.07, dots, { nu: 6, nv: 4 }); }
+  return ['vbush2|' + [r, hx(leaf), hx(dots), seed % 6].join('|'), shape((G) => {
+    const R = rng(seed * 17 + r), lumps = []; for (let i = 0; i < 5; i++) { const a = R() * 6.28, d = i ? r * 0.5 : 0, s = r * (i ? 0.62 : 0.8); lumps.push([Math.cos(a) * d, Math.sin(a) * d, s * 0.7, s]); } TW.bushy(G, lumps, leaf, dots, seed * 2.3 + r);
   })];
 }
 
@@ -233,22 +229,11 @@ export function mirror() {
 // ---- the Lucky Toadstool: a giant cap held up on twisted root pillars, gold-rimmed, lamps under the gills
 export function toadstoolCap(R = 1400, H = 700, cap = 0xb82a2a) {
   R = q(R, 50); H = q(H, 50);
-  return ['vtoad|' + [R, H, hx(cap)].join('|'), shape((G) => {
-    const rr = rng(3);
-    G.lathe([[R * 0.95, -40], [R, 0], [R * 0.96, H * 0.25], [R * 0.82, H * 0.55], [R * 0.58, H * 0.82], [R * 0.3, H * 0.96], [0, H]], cap, 40);
-    G.lathe([[R * 0.95, -42], [R * 1.0, -48], [R * 1.01, -36]], VC.brass, 40);
-    G.lathe([[R * 0.15, 10], [R * 0.55, 2], [R * 0.95, -40]], dark(cap, 0.45), 40);
-    for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; G.tube([[Math.cos(a) * R * 0.18, Math.sin(a) * R * 0.18, 8], [Math.cos(a) * R * 0.93, Math.sin(a) * R * 0.93, -36]], 4, dark(cap, 0.36), { S: 3, caps: false }); }
-    for (let i = 0; i < 26; i++) { const a = rr() * Math.PI * 2, k = 0.15 + rr() * 0.7, r2 = R * Math.sin(k * Math.PI / 2) * 0.97, z = H * Math.cos(k * Math.PI / 2) * 0.97 + 4, s = R * (0.05 + rr() * 0.05), b = G.n; G.blob(0, 0, 0, s, s * 0.85, s * 0.18, VC.spot, { nu: 10, nv: 5 }); G.place(b, { x: Math.cos(a) * r2, y: Math.sin(a) * r2, z, yaw: (a * 180) / Math.PI, pitch: k * 80 }); }
-  })];
+  return ['vtoad2|' + [R, H, hx(cap)].join('|'), shape((G) => TW.greatCap(G, R, H, cap, VC.spot, 3))];
 }
 export function rootPillar(h, seed = 1) {
   h = q(h);
-  return ['vroot|' + [h, seed % 4].join('|'), shape((G) => {
-    const c = VC.cream2;
-    for (let k = 0; k < 3; k++) { const ph = (k / 3) * Math.PI * 2 + seed; const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, a = ph + t * 3.2; pts.push([Math.cos(a) * 22, Math.sin(a) * 22, t * h]); } G.tube(pts, (t) => 20 + 14 * (1 - t) + (t > 0.9 ? 10 : 0), (t, a) => (Math.sin(a * 4 + t * 20) > 0.6 ? dark(c, 0.86) : c), { S: 10 }); }
-    G.lathe([[70, 0], [64, 20], [40, 40]], dark(c, 0.8), 14);
-  })];
+  return ['vroot2|' + [h, seed % 4].join('|'), shape((G) => TW.stalkPost(G, h, (seed % 4) * 1.7 + 1))];
 }
 
 // ---- casino furniture
@@ -338,12 +323,7 @@ export function fern(h = 70, seed = 1) {
 // ---- an old log gone to moss, a shelf fungus or two on its side
 export function mossLog(len = 220, seed = 1) {
   len = q(len, 10);
-  return ['vlog|' + [len, seed % 4].join('|'), shape((G) => {
-    const R = rng(seed * 13 + len), r = 26 + R() * 10;
-    G.tube([[-len / 2, 0, r * 0.8], [0, R() * 20 - 10, r * 0.85], [len / 2, 0, r * 0.75]], r, (t, a) => (Math.sin(a) > 0.35 ? VC.moss : Math.sin(a) > 0.1 ? mix(VC.moss, VC.woodD, 0.5) : VC.woodD), { S: 12 });
-    for (const e of [-1, 1]) G.lathe([[r * 0.9, 0], [r * 0.6, 2], [0, 3]], 0xc8a878, 12, [e * len / 2, 0, r * 0.8], [0.05, 1]);
-    for (let k = 0; k < 3; k++) { const x = -len * 0.3 + k * len * 0.25; G.blob(x, -r * 0.95, r * (0.9 + k * 0.15), 14, 9, 3, 0xd8b070, { e: 2.5, nu: 10, nv: 4 }); }
-  })];
+  return ['vlog2|' + [len, seed % 4].join('|'), shape((G) => { const f = 32 / 170, m = G.n; hollow(G, len / f, 170, (seed % 4) * 2.9 + 1); G.place(m, { s: f }); })];
 }
 
 // ---- the old giants: trees so big a gnome cottage fits between their roots. A trunk furrowed and mossed on its north
@@ -369,19 +349,19 @@ export function giantRoots(h, r, seed = 1, mask = 0, all = false) {
 // mask: roots left out (see giantRoots); deck: the height of a deck built round the trunk, kept clear of shelf fungus
 export function giantTree(h, r, seed = 1, leaf = 0x3e6a2c, mask = 0, deck = 0) {
   h = q(h, 50); r = q(r, 10);
-  return ['vgiant2|' + [h, r, seed % 9, hx(leaf), mask, deck].join('|'), shape((G) => {
-    const R = rng(seed * 131 + h), bark = 0x4a3626, barkD = 0x2e2018, moss = 0x5a8a34, mossL = 0x7aa848;
-    const trunkC = (t, a) => { const f = Math.sin(a * 11 + t * 4) + 0.5 * Math.sin(a * 23 - t * 9); if (t < 0.55 && Math.cos(a - 1.2) > 0.25 + t * 0.6) return f > 0.6 ? mossL : moss; return f > 0.9 ? barkD : f < -1.1 ? 0x5a4432 : bark; };
-    const tr0 = G.n; G.tube([[0, 0, -40], [r * 0.05, 0, h * 0.3], [-r * 0.08, r * 0.05, h * 0.62], [0, 0, h * 0.86]], (t) => r * (1.12 - 0.62 * t) * (t < 0.07 ? 1 + (0.07 - t) * 9 : 1), trunkC, { S: 44, M: 14 });
-    G.map(tr0, ([x, y, z]) => { const a = Math.atan2(y, x), k = 1 + 0.075 * Math.pow(Math.abs(Math.sin(a * 5.5 + z * 0.0006 + 0.5 * Math.sin(z * 0.0021 + a * 2))), 0.7) - 0.05 + 0.03 * Math.sin(a * 3 + z * 0.0013); return [x * k, y * k, z]; });   // furrows, winding a little as they climb (NOTES 372)
+  return ['vgiant3|' + [h, r, seed % 9, hx(leaf), mask, deck].join('|'), shape((G) => {
+    // (NOTES 528) trunk, roots and limbs are the great roots of chapter 1: ridges and furrows that turn as they climb, thinner ones bound round them, bark in plates (world.js BARKY), moss on
+    // what looks up. They were smooth tubes with a green stripe
+    const R = rng(seed * 131 + h), C = { root: 0x5e4632, rootB: 0x4a3626, rootL: 0x74583e, cap: 0xc8823c, flesh: 0xf0e2c4 }, k = seed * 3.7 + h * 0.013, moss = (m0, i0, thr, at, soft) => mossGrown(G, m0, i0, thr, k, at, [0x5a8a34, 0x6d9a3e, 0x4c782c], soft);
+    { const m0 = G.n, i0 = G.idx.length; YA.bigRoot(G, [[0, 0, -60], [r * 0.05, 0, h * 0.3], [-r * 0.08, r * 0.05, h * 0.62], [0, 0, h * 0.88]], r * 1.12, r * 0.5, k, C, { S: 34, M: 56, thorns: 0, shelves: 0, wind: 3, wob: 0.28, plates: 1.5, ridge: 0.13, foot: 0.42 }); moss(m0, i0, 0.62, (p) => 0.75 * Math.cos(Math.atan2(p[1], p[0]) - 1.2) - p[2] / h * 1.5 + 0.12, 0.9); }   // its north side
     // the root skirt: each root leaves the trunk high, arches out and dives into the ground
     for (let i = 0; i < 27; i++) R();   // (the roots' own draws, so everything after them comes out as it always has)
-    for (const Q of giantRoots(h, r, seed, mask)) G.tube(Q.pts, Q.rad, (t, b) => (Math.cos(b) > 0.2 ? (t > 0.2 && t < 0.9 ? moss : bark) : barkD), { S: 10 });
+    for (const Q of giantRoots(h, r, seed, mask)) { const m0 = G.n, i0 = G.idx.length; YA.bigRoot(G, Q.pts, r * 0.44, r * 0.12, k + Q.i * 7.3, C, { S: 12, M: 26, thorns: 0, shelves: Q.i % 4 === 0 ? 1 : 0, wind: 1, wob: 0.6 }); moss(m0, i0, 0.52, (p) => (Math.hypot(p[0], p[1]) > r * 1.3 ? 0.1 : -0.1)); }
     // the limbs, with moss hanging off them in strands
-    for (const L of giantLimbs(h, r, seed)) {
+    for (const [q, L] of giantLimbs(h, r, seed).entries()) {
       const ca = Math.cos(L.a), sa = Math.sin(L.a), mid = [ca * L.L * 0.5, sa * L.L * 0.5, L.z0 + h * 0.06];
-      const LP = [[ca * r * 0.3, sa * r * 0.3, L.z0 - r * 0.3], mid, L.tip], LC = curveOf(LP);
-      G.tube(LP, (t) => r * 0.36 * (1 - t * 0.7), (t, b) => (Math.cos(b) > 0.45 ? moss : bark), { S: 10 });
+      const LP = [[ca * r * 0.3, sa * r * 0.3, L.z0 - r * 0.3], mid, L.tip], LC = curveOf(LP), m0 = G.n, i0 = G.idx.length;
+      YA.bigRoot(G, LP, r * 0.38, r * 0.12, k + q * 5.1 + 2, C, { S: 12, M: 26, thorns: 0, shelves: 0, wind: 1, wob: 0.6 }); moss(m0, i0, 0.52);
       // each moss strand starts inside the limb, on its own centre line
       for (let k = 0; k < 6; k++) { const t = 0.3 + k * 0.11, P = LC.getPointAt(t), px = P.x, py = P.y, pz = P.z - r * 0.36 * (1 - t * 0.7) * 0.4, len = 140 + R() * 320; G.tube([[px, py, pz], [px + (R() - 0.5) * 20, py + (R() - 0.5) * 20, pz - len * 0.5], [px, py, pz - len]], (tt) => 9 * (1 - tt * 0.8), 0x8aa860, { S: 4, caps: false }); }
     }
@@ -392,7 +372,7 @@ export function giantTree(h, r, seed = 1, leaf = 0x3e6a2c, mask = 0, deck = 0) {
     for (const L of giantLimbs(h, r, seed)) { clump(L.tip[0], L.tip[1], L.tip[2] + r * 0.6, r * (1.7 + R() * 0.6), ci++); clump(L.tip[0] * 0.6, L.tip[1] * 0.6, L.tip[2] + r * 1.1, r * 1.6, ci++); }
     clump(0, 0, h * 0.92, r * 2.6, ci++); for (let i = 0; i < 5; i++) { const a = R() * 6.28; clump(Math.cos(a) * r * 2, Math.sin(a) * r * 2, h * (0.84 + R() * 0.1), r * (1.6 + R() * 0.6), ci++); }
     // shelf fungus up the trunk
-    for (let i = 0; i < 5; i++) { const a = R() * 6.28, z = h * (0.08 + R() * 0.25), rr = r * (1.06 - z / h * 0.6); if (deck && Math.abs(z - deck) < 200) continue; G.blob(Math.cos(a) * rr, Math.sin(a) * rr, z, r * 0.22, r * 0.22, r * 0.05, i % 2 ? 0xd8b070 : 0xc89a5a, { e: 2.5, nu: 12, nv: 5 }); }
+    for (let i = 0; i < 5; i++) { const a = R() * 6.28, z = h * (0.08 + R() * 0.25), rr = r * (1.06 - z / h * 0.6); if (deck && Math.abs(z - deck) < 200) continue; laid(G, { x: Math.cos(a) * rr * 0.96, y: Math.sin(a) * rr * 0.96, z, yaw: a * 180 / Math.PI }, () => YA.bracket(G, r * 0.30, i + k, i % 2 ? 0xd8b070 : 0xc8823c, 0xf0e2c4)); }
   })];
 }
 // ---- a root that has broken the surface and arches over the path: mossy on top, bark beneath; span along X

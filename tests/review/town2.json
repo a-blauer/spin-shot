@@ -1,0 +1,1 @@
+["~window.LK=(x,y,h,yaw,pitch)=>{const VR0=VR.w?VR.w(x,y):[x,y];const X=VR0[0],Z=VR0[1],d=600;A(X,h,Z,X-Math.sin(yaw)*-d*-1,h+Math.tan(pitch||0)*d,Z+Math.cos(yaw)*d);};return [VR.w?VR.w(0,0):null, __dmh.player.pos.x|0, __dmh.player.pos.z|0]"]

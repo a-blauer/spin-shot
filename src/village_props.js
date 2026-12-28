@@ -8,6 +8,7 @@ import * as VA from './props_vale.js';
 import { shape, wob } from './propkit.js';
 import { block } from './descent_shapes.js';
 import { VC, dark, mix } from './village_shapes.js';
+import * as TW from './props_town.js';
 
 const q = (v, s = 10) => Math.round(v / s) * s;
 const hx = (c) => (c >>> 0).toString(16);
@@ -123,17 +124,7 @@ export function lilies(r = 120, seed = 1) {
 // ---- a standing stone: a tall weathered slab leaning a little, narrower at the top, lichen on its face, moss on its crown
 export function standingStone(h = 300, w = 90, seed = 1) {
   h = q(h); w = q(w);
-  return ['vstone|' + [h, w, seed % 6].join('|'), shape((G) => {
-    const lean = ((seed % 5) - 2) * 0.03, tilt = ((seed % 3) - 1) * 0.18;
-    const col = (x, y, z) => { const n = wob(x * 6 + seed, z * 4 + y * 3), m = wob(x * 2.3 - seed, y * 2 + z * 1.4); return z > 0.86 ? (m > 0 ? VC.moss : dark(VC.moss, 0.85)) : n > 0.7 ? 0xc0c49a : n > 0.5 ? 0xa8ac88 : m < -0.75 ? 0x6e695f : mix(0x9e978a, 0x857f74, z * 0.5 + 0.5); };
-    G.blob(0, 0, h / 2, w / 2, w * 0.32, h / 2 + 10, col, { e: 4.5, nu: 14, nv: 12, warp: (x, y, z, nx, ny, nz) => {
-      const t = (z + h / 2 + 10) / (h + 20), k = (1 - 0.3 * t) * (1 + 0.11 * Math.round(wob(nx * 2 + seed, nz * 2 + ny) * 3) / 3);
-      const top = nz > 0.5 ? (tilt * x - 0.15 * Math.abs(y)) * 1.0 : 0;   // a chipped, slanting crown
-      return [x * k + lean * (z + h / 2), y * k * (1 + 0.15 * wob(nz * 3, seed)), z + top + (nz < -0.6 ? -6 : 0)];
-    } });
-    G.blob(0, 0, -6, w * 0.66, w * 0.46, 14, dark(VC.moss, 0.82), { nu: 12, nv: 5, warp: (x, y, z, nx, ny) => { const k = 1 + 0.18 * wob(nx * 4 + seed, ny * 4); return [x * k, y * k, z]; } });
-    for (let i = 0; i < 3; i++) { const a = i * 2.1 + seed, r = w * 0.6; G.blob(Math.cos(a) * r, Math.sin(a) * r * 0.7, 4, 16 + i * 4, 12 + i * 3, 9, mix(0x8e887c, VC.moss, 0.3), { e: 3, nu: 8, nv: 5 }); }
-  })];
+  return ['vstone2|' + [h, w, seed % 6].join('|'), shape((G) => TW.standing(G, h, w, (seed % 6) * 1.9 + 1))];
 }
 
 // ---- the smithy's waterwheel: two rims on spokes, paddles between them, an iron-bound hub on an axle that runs back
@@ -200,24 +191,7 @@ export function stump(r = 34, h = 46, seed = 1) {
 // carved hat on top, ivy up the posts, little caps growing out of the bark, chains for the sign board and two lanterns
 export function welcomeArch(span = 520, h = 430) {
   span = q(span); h = q(h);
-  return ['vwelcome|' + [span, h].join('|'), shape((G) => {
-    const R = rng(77), lg = (t, a) => (Math.sin(a * 5 + t * 14) > 0.65 ? BARKD : BARK);
-    for (const e of [-1, 1]) {
-      const x = e * span / 2;
-      G.tube([[x, 0, -20], [x + e * 6, 0, h * 0.5], [x, 0, h + 30]], (t) => 36 - t * 8 + (t < 0.06 ? 16 : 0), lg, { S: 12 });
-      G.tube([[x, 0, h * 0.62], [x + e * 34, 8, h * 0.7], [x + e * 50, 10, h * 0.72]], (t) => 8 * (1 - t * 0.6), BARK, { S: 6 });
-      for (let k = 0; k < 3; k++) { const z = 60 + k * 70 + R() * 20, a = R() * 6.28; G.lathe([[10, -2], [12, 1], [8, 6], [0, 8]], [0xc8392e, 0xd88a3a, 0xc89a5a][k], 10, [x + Math.cos(a) * 26, Math.sin(a) * 26, z]); }
-      const pts = []; for (let i = 0; i <= 26; i++) { const t = i / 26, a = t * Math.PI * 7 + e; pts.push([x + Math.cos(a) * 25, Math.sin(a) * 25, 10 + t * h * 0.85]); } G.tube(pts, 2.2, VC.leaf3, { S: 4, caps: false });
-      for (let i = 0; i < 14; i++) { const t = i / 14, a = t * Math.PI * 7 + e + 0.3; G.blob(x + Math.cos(a) * 28, Math.sin(a) * 28, 16 + t * h * 0.85, 8, 8, 4, i % 2 ? VC.leaf2 : VC.leaf, { nu: 6, nv: 4 }); }
-      G.tube([[x + e * 26, 0, h - 40], [x + e * 62, 0, h - 40], [x + e * 66, 0, h - 52]], 3, VC.iron, { S: 5 });
-      G.tube([[x + e * 66, 0, h - 50], [x + e * 66, 0, h - 59]], 1.2, VC.iron, { S: 4 });
-    }
-    G.tube([[-span / 2 - 80, 0, h + 6], [0, 0, h + 18], [span / 2 + 80, 0, h + 6]], (t) => 30 - Math.abs(t - 0.5) * 10, lg, { S: 12 });
-    G.tube([[-span / 2 + 20, 0, h - 70], [0, 0, h - 64], [span / 2 - 20, 0, h - 70]], 11, BARK, { S: 8 });
-    for (const e of [-1, 1]) G.tube([[e * (span / 2 - 10), 0, h - 140], [e * (span / 2 - 90), 0, h - 66]], 8, BARK, { S: 6 });
-    G.lathe([[56, 0], [50, 16], [30, 64], [14, 112], [5, 138], [0, 142]], (k) => (k < 1 ? 0x2e5a3a : 0x3a6a4a), 16, [0, 0, h + 44]); G.lathe([[64, -4], [66, 2], [56, 8], [50, 4]], 0x6a4a2a, 16, [0, 0, h + 42]); G.blob(0, 0, h + 38, 14, 14, 10, 0x5a3a22, { nu: 8, nv: 5 });
-    for (const e of [-1, 1]) G.tube([[e * 150, 0, h - 76], [e * 150, 0, h - 112]], 1.6, VC.iron, { S: 4, caps: false });
-  })];
+  return ['vwelcome2|' + [span, h].join('|'), shape((G) => TW.welcome(G, span, h))];
 }
 
 // ---- a thicket for the edge of the hollow: a few bushes run together, ferns at their feet, a sapling through them
@@ -260,17 +234,7 @@ export function lecternStand() {
 // ---- a clump of flowers for a bed or a meadow: a low mound of leaves with blossoms standing over it on short stems
 export function flowerClump(r = 40, col = 0xf08aa8, col2 = 0xffffff, seed = 1) {
   r = q(r, 5);
-  return ['vfclump2|' + [r, hx(col), hx(col2), seed % 4].join('|'), shape((G) => {
-    const R = rng(seed * 23 + r);
-    for (let i = 0; i < 4; i++) { const a = R() * 6.28, d = i ? r * 0.45 : 0, s = r * (i ? 0.5 : 0.65); G.blob(Math.cos(a) * d, Math.sin(a) * d, s * 0.45, s, s * 0.9, s * 0.55, i % 2 ? VC.leaf2 : VC.leaf, { nu: 8, nv: 5 }); }
-    const n = Math.round(5 + r / 9);
-    for (let i = 0; i < n; i++) {
-      const a = R() * 6.28, d = R() * r * 0.85, x = Math.cos(a) * d, y = Math.sin(a) * d, z = r * 0.55 + R() * r * 0.35, pr = r * (0.18 + R() * 0.06), c = R() < 0.3 ? col2 : col;
-      G.tube([[x * 0.7, y * 0.7, r * 0.3], [x, y, z]], 1.2, VC.leaf3, { S: 3, M: 2, caps: false });
-      for (let k = 0; k < 5; k++) { const b = G.n; G.blob(pr * 0.6, 0, 0, pr * 0.6, pr * 0.42, pr * 0.16, c, { nu: 5, nv: 3 }); G.place(b, { x, y, z, yaw: k * 72 + i * 17, pitch: -22 }); }
-      G.blob(x, y, z + pr * 0.18, pr * 0.32, pr * 0.32, pr * 0.24, 0xf6c43a, { nu: 5, nv: 3 });
-    }
-  })];
+  return ['vfclump3|' + [r, hx(col), hx(col2), seed % 4].join('|'), shape((G) => TW.clump(G, r, col, col2, (seed % 4) * 2.7 + r))];
 }
 
 // ---- a rowboat: a clinker hull, pointed at both ends, two thwarts, a pair of oars shipped along the seats. len along X

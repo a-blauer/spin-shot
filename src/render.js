@@ -75,7 +75,7 @@ export const LX_GLSL = /* glsl */`
     float l = dot(col, vec3(0.3, 0.55, 0.15)), w = clamp(ndl * 0.5 + 0.5, 0.0, 1.0); w = w * w * (3.0 - 2.0 * w) * mix(0.55, 1.0, band);
     vec3 s = mix(col * sh, uShade * (0.3 + 1.2 * l), uArt.w * (1.0 - 0.45 * fig)), c = mix(s, col * lit * 1.06, w);
     float sp = pow(max(0.0, dot(n, normalize(V + vec3(0.35, 0.8, -0.3)))), 26.0), fr = pow(1.0 - max(0.0, dot(n, V)), 3.0); c += vec3(1.0, 0.97, 0.9) * (sp * 0.2 * band + fr * 0.1) * (0.4 + l);
-    float g = dot(c, vec3(0.3, 0.55, 0.15)); return max(mix(vec3(g), c, uArt.z * (1.0 + 0.12 * fig)), 0.0) * (1.0 + 0.1 * fig);
+    float g = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(vec3(g), c, uArt.z * (1.0 + 0.12 * fig)); return max(c, vec3(max(c.r, max(c.g, c.b)) * mix(0.06, 0.13, fig))) * (1.0 + 0.1 * fig);   // (NOTES 529) no colour goes all the way to one channel: a red hat was as flat as a traffic light
   }
   uniform float uRim;
   // a figure's rim light: a bright edge where it turns away from the eye, strongest on top, so it stands off what is behind it
@@ -334,6 +334,11 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
           return vec3(sqrt(d1), id, sqrt(d2) - sqrt(d1)); }
       #endif
       vec3 rockB = vec3(0.0);
+      // moss and short turf: cushions, each lit on top and dark at its foot
+      vec3 mossFace(vec3 col, vec3 p, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), nr = (1.0 - smoothstep(1300.0, 3000.0, dist)) * (1.0 - smoothstep(7.0, 26.0, px)); if (nr <= 0.0) return col;
+        vec4 k = tuft3(p * vec3(0.066, 0.058, 0.066) + (vec3(svn(p * 0.12), svn(p * 0.12 + 5.0), svn(p * 0.12 + 9.0)) - 0.5) * 0.85); float cu = clamp(dot(k.xyz, normalize(sunDir * 0.6 + vec3(0.0, 1.0, 0.0))), -0.6, 0.6);
+        col *= 1.0 + ((fract(k.w * 7.7) - 0.5) * 0.15 + cu * 0.62) * nr; rockB += k.xyz * 0.36 * nr; return mix(col, col * vec3(1.14, 1.05, 0.66), step(0.80, fract(k.w * 31.7)) * 0.5 * nr); }
       vec3 rockFace(vec3 col, vec3 p, vec3 n, float dist, float on) {
         vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = (1.0 - smoothstep(14.0, 42.0, px)) * on * 0.8; if (vis <= 0.0) return col;
         // beds of uneven height, lying a little aslant; in each its own blocks
@@ -414,6 +419,18 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         float g = svn(vec3(uv * 0.0082, sd * 13.0 + 21.0)) + (svn(vec3(uv * 0.045, sd * 5.0)) - 0.5) * 0.085, e = (g - 0.755) * 260.0; if (ed > 6.0 && e > -7.0 && vis > 0.05) { float aa = 0.6 + px; vec2 l = vec2(uv.x * 0.0046 + hh(floor(uv.y / 19.0), sd) * 3.0, uv.y / 19.0); float f = fract(l.y), id = hh(floor(l.y), floor(l.x)), gap = 1.0 - smoothstep(0.10, 0.10 + px * 0.05 + 0.03, min(f, 1.0 - f)), gr = svn(vec3(uv.x * 0.018, uv.y * 0.42, id * 40.0));
           vec3 lath = vec3(0.60, 0.43, 0.275) * (0.82 + 0.32 * id) * (1.0 - 0.16 * smoothstep(0.55, 0.62, gr)) * mix(1.0, 0.46, gap); lath *= mix(0.66, 1.0, smoothstep(3.0, 9.0, e)); col = mix(col, c0 * 1.10 + 0.02, smoothstep(-6.0, -5.0 + aa * 0.3, e) * vis * 0.8); col = mix(col, lath, smoothstep(-aa * 0.5, aa * 0.5, e) * vis); }
         return col; }
+      // (NOTES 528) limewash somebody looks after: strokes of the brush, a hair crack in few places, a little green and splashed at its foot
+      vec3 keptFace(vec3 col, vec3 p, vec3 n, vec2 uv, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(7.0, 22.0, px); if (vis <= 0.0) return col;
+        float near = (1.0 - smoothstep(700.0, 1900.0, dist)) * vis, a = svn(p * vec3(0.022, 0.036, 0.022) + 2.0), b = svn(p * vec3(0.058, 0.090, 0.058) + 9.0);
+        col *= 1.0 + (smoothstep(0.55, 0.575, a) * 0.045 - smoothstep(0.43, 0.405, a) * 0.050 + smoothstep(0.61, 0.635, b) * 0.034 - smoothstep(0.38, 0.355, b) * 0.030) * vis;
+        float on = near > 0.0 ? smoothstep(0.66, 0.70, svn(p * 0.0068 + 11.0)) * near : 0.0; if (on > 0.0) { vec4 k = cell2v(uv * 0.0064 + (svn(p * 0.03) - 0.5) * 0.09, 41); float cd = k.w * 83.0, w = 0.2 + 0.9 * svn(p * 0.05 + 3.0); col *= 1.0 - 0.28 * (1.0 - smoothstep(w, w + 0.4 + px * 0.8, cd)) * on; }
+        col = mix(col, col * vec3(0.80, 0.82, 0.62), (1.0 - smoothstep(16.0, 62.0, p.y + (svn(p * 0.045 + 3.0) - 0.5) * 70.0)) * 0.55 * vis); return col; }
+      // mushroom: fibres from the foot to the rim, a speck here and there
+      vec3 capFace(vec3 col, vec2 uv, vec3 p, float dist) {
+        vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(5.0, 18.0, px); if (vis <= 0.0) return col;
+        float f = svn(vec3(uv.x * 0.095, uv.y * 0.010, floor(uv.x * 0.004) * 3.0)), g = svn(p * 0.026 + 7.0), fine = vis * (1.0 - smoothstep(1.5, 4.5, px));
+        col *= 1.0 + (smoothstep(0.59, 0.64, f) * 0.060 - smoothstep(0.41, 0.36, f) * 0.065) * fine + (smoothstep(0.57, 0.60, g) - smoothstep(0.43, 0.40, g)) * 0.030 * vis; if (fine > 0.0) col *= 1.0 - 0.15 * smoothstep(0.78, 0.82, svn(p * 0.13)) * fine; return col; }
       // earth with stones in it, as it was thrown down: a stone in every third place, round, lit on top and dark at its foot; between them the earth in dabs
       vec3 looseFace(vec3 col, vec3 p, vec3 n, float dist) {
         vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(5.0, 16.0, px); if (vis <= 0.0) return col;
@@ -618,7 +635,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             if (on) { vec3 wn = normalize(vN); if (!gl_FrontFacing) wn = -wn; vec2 h = normalize(vec2(-vQN.z, vQN.x) + 1e-5); col = brickFace(col, vec2(dot(vQP.xz, h), vQP.y), wn, vQP, distance(vW, cameraPosition)); } }
         #endif
         #ifdef LX_ROCK
-          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW * LX_ROCK, rn, distance(vW, cameraPosition) * LX_ROCK, 1.0); }
+          if (!(col.g > col.r * 1.04 && col.g > col.b * 1.12)) { vec3 rn = normalize(vN); if (!gl_FrontFacing) rn = -rn; col = rockFace(col, vW * LX_ROCK, rn, distance(vW, cameraPosition) * LX_ROCK, 1.0); } else col = mossFace(col, vW * LX_ROCK, distance(vW, cameraPosition) * LX_ROCK);
         #endif
         #ifdef LX_BARK   // (NOTES 521) a great trunk: plates of bark that stand on end with dark between them, and moss that ends where it ends, in tufts. The corners only say roughly where it grows
           bool bky = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.56 * max(col.r, max(col.g, col.b)) || (col.g > col.r && col.b < col.r * 1.1);
@@ -676,6 +693,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
               if (vMat < 9.5 && vCut.z > 0.2 && vCut.w > -7990.0) { ed = min(vCut.z - abs(vCut.x), abs(vCut.w) - abs(vCut.y)); uv = vCut.xy; sd = floor(fract(floor(fract(dot(floor(c0 * 255.0 + 0.5), vec3(0.1271, 0.3117, 0.0747))) * 64.0) / 64.0 + floor(vCs * 64.0 + 0.5) / 64.0) * 64.0 + 0.5) / 64.0; }
             #endif
             if (vMat < 1.5) col = caveFace(col, vHp, hn, hd); else if (vMat < 2.5) col = dressFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 3.5) col = limeFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 4.5) col = boneFace(col, vHp, hn, hd); else if (vMat < 5.5) col = looseFace(col, vHp, hn, hd); else if (vMat < 6.5) col = clayFace(col, vHp, hn, hd);
+            else if (vMat > 20.5) col = mossFace(col, vHp, hd); else if (vMat > 19.5) col = capFace(col, uv, vHp, hd); else if (vMat > 14.5) col = keptFace(col, vHp, hn, uv, hd);
             else if (vMat > 13.5) col = feltFace(col, uv * 1.6, vHp, hd, 0.42); else if (vMat > 12.5) col = feltFace(col, uv * vec2(1.25, 0.60), vHp, hd, 0.95); else if (vMat > 11.5) col = feltFace(col, vec2(vHp.x + vHp.z * 0.6, vHp.y), vHp, hd, 1.0);
             #ifdef LX_CUT
               else if (vMat < 7.5) col = coinTop(col, vCut.xy / max(vCut.z, 0.1), vCut.z, hn);

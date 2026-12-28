@@ -87,18 +87,20 @@ const SCAN_STACK = SCAN && /[?&]stack=1/.test(location.search);   // test-only: 
 // any other primitive: one instanced batch per shape. They never collide; a prop that has a body adds its own.
 const SHAPES = new Map();
 const WATERY = /^(dbrook\||fndyke[ab]|dpond|glake|wgcanal|wgpool|wgfount|hpool|hchannel|inpond|lklake|mbpond|mbrace|mpool|rgvlake|abpond|vstream|gpool|twater)/;
-const ROCKY = /^(tcliff|tcrag|vrock|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot|varch|cbough|crim|gbough|knfeet|knrun|thlog|tendr|drootw)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
+const ROCKY = /^(tcliff|tcrag|vrock|vstone2|dmenhir|drock|drock2)\|/, BARKY = /^(wtrunk|btrunk|rdrown|wlog|wbough|blimb|boak|boaklimb|owall|owroot|doak|wstump|groot|rroot|crootw|courtroot|wknot|varch|vgiant3|vlog2|cbough|crim|gbough|knfeet|knrun|thlog|tendr|drootw)\|/;   // (NOTES 521) what is drawn as broken rock (render.js LX_ROCK)
 const WALLY = /^(?:(?:cwall|cwbody|cwtop|carch|cbridge|cchunk|khwall|wterr)\||(?:wchapel|gwall\d|ghead|gchunk\d)$)/, TOWERY = /^(?:(?:ctower|cbtop)\||(?:gstorey\d|gbreak\d|gstump|gboot|gcuff\d+)$)/;   // (NOTES 522) squared stone in courses: flat walls, round towers (LX_WALL 1, 2)
-const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^(rwood|ggrip|gchim)\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
+const BRICKY = /^(?:bsw|bgable|bpass|bload|csw|csouth|cnorth|sfar|sendw)/, TRUNKY = /^(rwood|ggrip|gchim|vwelcome2)\|/;   // (NOTES 524) walls of brick (LX_BRICKS); trunks among other things (LX_ONLY)
 const THIN = /^(?:[a-z]*(?:fern|bells|fiddle|flower|clump|bush|tuft|wheat|reeds|sedge|bracken|daisy|lily|lotus)\d*|rcat|dbeans|abherb|vtcl|hdmush)(?:\||$)/, THICK = /^clily/;   // (NOTES 525) what one runs through (guard.js SOFT)
 // what a shape is drawn with, by its name: options for toonMaterial
-export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : 1, ...(/^(cbough|crim|btrunk|gbough)\|.*wither/.test(name) ? { dry: 1 } : {}) } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}), ...(BRICKY.test(name) ? { brick: 1 } : {}), ...(TRUNKY.test(name) ? { bark: 0.35, only: 1 } : {}), ...(THIN.test(name) && !THICK.test(name) ? { thin: 1 } : {}) });
+export const lookOf = (name) => ({ ...(ROCKY.test(name) ? { rock: 1 } : /^ckeeprk/.test(name) ? { rock: 0.22 } : {}), ...(BARKY.test(name) ? { bark: /^owall/.test(name) ? 0.3 : /^vlog2/.test(name) ? 3 : 1, ...(/^(cbough|crim|btrunk|gbough)\|.*wither/.test(name) ? { dry: 1 } : {}) } : {}), ...(WALLY.test(name) ? { wall: 1 } : TOWERY.test(name) ? { wall: 2 } : /^ckeepfar/.test(name) ? { wall: 3 } : {}), ...(BRICKY.test(name) ? { brick: 1 } : {}), ...(TRUNKY.test(name) ? { bark: /^vwel/.test(name) ? 1 : 0.35, only: 1 } : {}), ...(THIN.test(name) && !THICK.test(name) ? { thin: 1 } : {}) });
 // (NOTES 525) what the stone of a shape is, by its name, corner by corner (render.js LX_HEWN): 1 rock as it broke, 2 dressed with a chisel, 3 limewashed, 4 old bone; and by its colour which of its corners are stone at all
 const mxn = (r, g, b) => { const m = Math.max(r, g, b), n = Math.min(r, g, b); return [m, (m - n) / Math.max(m, 0.01)]; };
 const cGrey = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.07 && s < 0.46 && !(s > 0.24 && g > r * 1.1 && g > b * 0.98) && !(m < 0.33 && b >= r); };   // neither wood nor brass nor glazed tiles nor iron
 const cRock = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.05 && s < 0.5 && !(g > r * 1.1 && g > b * 1.12) && !(s > 0.2 && b > g * 1.12 && r > g * 1.12) && !(m > 0.55 && s > 0.3); };                                      // not the ore in it, nor the moss on it
 const cBrick = (r, g, b) => cGrey(r, g, b) || (r > g * 1.5 && g > b * 1.1 && r < 0.8 && r > 0.2);
 const cLime = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.40 && s < 0.40 && !(g > r * 1.08); };
+const cWash = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.735 && s < 0.40 && !(g > r * 1.08); };
+const cStraw = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.35 && m < 0.93 && s > 0.36 && s < 0.78 && r > g && g > b * 1.3 && g > r * 0.68; };
 const cBone = (r, g, b) => { const [m, s] = mxn(r, g, b); return m > 0.34 && s < 0.48 && r >= g * 0.98 && g >= b * 0.98; };
 const cBrass = (r, g, b) => r > g * 1.12 && r < g * 1.62 && g > b * 1.98 && r > 0.3;   // no wood is as yellow
 const cRust = (r, g, b) => r > g * 1.7 && g > b * 1.4 && r < 0.64 && r > 0.3;
@@ -114,6 +116,8 @@ const HEWN = [
   [/^(?:cgate|cstair)(?:\||$)/, 9, cRust],
   [/^rnet(?:\||$)/, 12, () => true],
   [/^wstump(?:\||$)/, 3, cLime], [/^(?:wstump|wdry)(?:\||$)/, 2, cGrey],
+  [/^(?:vshroomhouse3|vthatch|vinn|vburrow2)(?:\||$)/, 15, cWash], [/^vthatch(?:\||$)/, 13, cStraw],   // (NOTES 528) the town: walls limed every spring, thatch, and everything there that is stone or brick
+  [/^(?:vshroomhouse3|vinn|vburrow2|vwell2|vlowwall2|vfirering|vbridge3|vtrough|vplanter2)(?:\||$)/, 2, cGrey], [/^(?:vthatch|vhearth3|mboven2)(?:\||$)/, 2, cBrick],
   [/^(?:k|t|c|h|j)[a-z0-9]+(?:\||$)/, 9, cBrass],
 ];
 export const hewnOf = (key) => { const L = HEWN.filter((q) => q[0].test(key)); return L.length ? L : null; };   // more than one may fit: a corner goes by the first whose colours it has
