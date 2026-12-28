@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { G } from './render.js';
 import { FT, TERR, TU } from './fxmat.js';
+import { SORTS } from './sorts.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const N = /* glsl */`precision highp sampler3D; uniform sampler3D uRnd; uniform float uT;
@@ -156,3 +157,4 @@ export function ray(el = 'fire') {
   g.userData.set = (a, b, w) => { const d = b.clone().sub(a), L = Math.max(1, d.length()); g.position.copy(a); g.quaternion.setFromUnitVectors(UPV, d.divideScalar(L)); g.scale.set(w, L, w); }; return g;
 }
 export function seething(el = 'fire', r = 24) { const h = mesh(HALO, heartMat(el)), o = mesh(HALO, haloMat(el, 0.6), 5); h.scale.setScalar(r); o.scale.setScalar(r * 2.6); return grp(h, o); }
+SORTS.push(() => [groundFire()]);   // (the rest of the spells: game.js warmSpells, class by class)

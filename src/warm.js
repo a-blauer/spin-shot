@@ -3,6 +3,7 @@
 // others), and what is still missing behind the loading screen (curtain.js). The card makes them on the side, so the picture goes on.
 import * as THREE from 'three';
 import { fadeOf, toonMaterial } from './render.js';
+import { SORTS } from './sorts.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = (R, m) => { const p = R.properties.get(m).currentProgram; return !p || p.isReady(); };
@@ -14,14 +15,24 @@ function sorts(list, seen = new Set()) {
 }
 // asks for them; what comes back is still being made
 function ask(game, list, cam = game.camera, scene = game.scene) {
-  const R = game.renderer, T = R.getRenderTarget(), B = game.bloom; if (B && B.on && scene === game.scene) { B.size(R); R.setRenderTarget(B.A); }   // (a program is made for where it draws to: the world is drawn into the glow's own picture first)
+  const R = game.renderer, T = R.getRenderTarget(), B = game.bloom; if (B && B.on) { B.size(R); R.setRenderTarget(B.A); }   // (a program is made for where it draws to: the world and the hands are drawn into the glow's own picture first)
   try { return [...R.compile({ traverse: (f) => list.forEach(f), traverseVisible() {} }, cam, scene)]; } catch (e) { console.warn('ahead', e); return []; } finally { R.setRenderTarget(T); }
 }
 const inScene = (game, only) => { const L = [], other = new Set((game.world.chunkMeshes || []).filter((m) => m.userData.chunk !== only)); game.scene.traverse((o) => { if (!other.has(o)) L.push(o); }); return L; };
 
 // what comes only once things happen (splinters, shells, what a creature breaks into): one small stand-in for each sort, kept, so that its program is too (tests/review/late.py says which)
-let spare = null;
-const spares = () => spare || (spare = (() => { const g = new THREE.BufferGeometry(), F = (n) => new THREE.BufferAttribute(new Float32Array(9).fill(n), 3); g.setAttribute('position', F(0)); g.setAttribute('normal', F(0.57)); g.setAttribute('color', F(0.5)); g.userData.keep = true; return [[{ vcol: true, surface: true, double: true }, 1], [{ vcol: true, cut: 0, hewn: 0 }, 1], [{ vcol: true }, 1], [{ vcol: true, metal: 0.42, double: true }, 0]].map(([o, many]) => (many ? new THREE.InstancedMesh(g, toonMaterial(o), 1) : new THREE.Mesh(g, toonMaterial(o)))); })());
+const spare = []; let nth = 0; const first = () => { const g = new THREE.BufferGeometry(), F = (n) => new THREE.BufferAttribute(new Float32Array(9).fill(n), 3); g.setAttribute('position', F(0)); g.setAttribute('normal', F(0.57)); g.setAttribute('color', F(0.5)); g.userData.keep = true; return [[{ vcol: true, surface: true, double: true }, 1], [{ vcol: true, cut: 0, hewn: 0 }, 1], [{ vcol: true }, 1], [{ vcol: true, metal: 0.42, double: true }, 0]].map(([o, many]) => (many ? new THREE.InstancedMesh(g, toonMaterial(o), 1) : new THREE.Mesh(g, toonMaterial(o)))); };
+const all = (L) => { const O = []; for (const o of L) o.traverse((q) => { if (q.material) O.push(q); }); return O; };
+const more = () => { const f = nth ? SORTS[nth - 1] : first; if (!f) return false; nth++; try { spare.push(...all(f())); } catch (e) { console.warn('sorts', e); } return true; };
+const spares = () => { while (more()); return spare; };
+// (NOTES 543) a program is thrown away when the last thing that used it goes, and had to be made again for the next (the mark under the next blow, the next pool of fire). They are few: each is kept for good
+let kept = 0; export function keepPrograms(R) { const L = R.info.programs; if (L.length < kept) kept = 0; for (; kept < L.length; kept++) if (!L[kept].kept) { L[kept].kept = true; L[kept].usedTimes++; } }
+// and three.js gives a shader's text a new number once nothing uses it any more, so that it does not know its own program again: of each pair of shaders, the first surface that is thrown away stays
+const HELD = new Map(), drop = THREE.Material.prototype.dispose;
+THREE.ShaderMaterial.prototype.dispose = function () {
+  const used = this._listeners && this._listeners.dispose && this._listeners.dispose.length; if (used) { let F = HELD.get(this.vertexShader); if (!F) HELD.set(this.vertexShader, F = new Set()); if (!F.has(this.fragmentShader)) { F.add(this.fragmentShader); return; } }
+  drop.call(this);
+};
 
 // ---- behind the loading screen: everything that stands in this level, seen or not
 export async function warmLevel(game, tell = () => {}) {
@@ -35,6 +46,7 @@ let busy = [], rest = 3, queue = null, for_ = -1, had = 0; const seen = new Set(
 export function warmIdle(game, dt, arena) {
   const R = game.renderer; if ((rest -= dt) > 0 || !R.extensions.has('KHR_parallel_shader_compile')) return;
   if (busy.length) { busy = busy.filter((m) => !done(R, m)); if (busy.length) { rest = 0.1; return; } }
-  const A = game.world.chunkMeshes || []; if (!queue || for_ !== arena || A.length !== had) { for_ = arena; had = A.length; const o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts(A.slice().sort((a, b) => o(a) - o(b)), new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
-  const q = queue.shift(); if (!q) { rest = 4; return; } seen.add(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : '')); busy = ask(game, [q]); rest = 0.14;
+  const A = game.world.chunkMeshes || []; if (!queue || for_ !== arena || A.length !== had) { for_ = arena; had = A.length; const o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts([...A.slice().sort((a, b) => o(a) - o(b)), ...spare], new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
+  const q = queue.shift(); if (!q) { const n = spare.length; if (more()) { queue = sorts(spare.slice(n)); rest = 0.05; return; } rest = 4; return; } seen.add(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : '')); busy = ask(game, [q]); rest = 0.14;
 }
+if (typeof window !== 'undefined') window.__fadeOf = fadeOf;   // (for tests/review/late_use.py)

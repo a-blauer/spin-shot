@@ -6,6 +6,7 @@
 // z forward. Angles in degrees: yaw turns, pitch tips forward, roll leans.
 import * as THREE from 'three';
 import { DATA, frandRange, lin } from './data.js';
+import { SORTS } from './sorts.js';
 
 import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, spikes, nextGid, AMBER } from './bosskit.js';
 import { KING, KING_MOVES, kingPick, hollowHit, kingGlow } from './boss_king.js';
@@ -139,6 +140,7 @@ class Trail {
   }
   drop() { this.m.removeFromParent(); this.g.dispose(); this.m.material.dispose(); }
 }
+SORTS.push(() => [new Trail({ add() {} }).m]);
 function trailTick(E, dt) {
   const B = E.puppet; if (!B || !B.actor || !B.feet || !B.actor.held) return; const Q = B.actor.Q, W = E.act && Q.swing[E.act.n], on = (!!W && E.act.t > W[0] && E.act.t < W[1]) || !!(E.act && E.act.q && keyMoves(E.act.q, E.act.u || 0)); if (!on && !E.trail) return;
   if (!E.trail) { E.trail = new Trail(E.game.scene); E.trail.off = 0; } B.actor.ready = false; E.trail.add(B.actor.held(Q.tip[0], _a), B.actor.held(Q.tip[1], _b), dt, on); E.trail.off = on ? 0 : E.trail.off + dt; if (E.trail.off > 1 || E.dead) { E.trail.drop(); E.trail = null; }

@@ -22,6 +22,8 @@ import { CastFx, BladeTrail, CastArcs, CastEmbers } from './castfx.js';
 import { CastArm, SHAPE, NSH } from './casthand.js';
 import { CASTS, ROW } from './castmoves.js';
 import { MOVES } from './reload_moves.js';
+import { SORTS } from './sorts.js';
+import { wristHook } from './gear_models.js';
 import { chamferBox, chamferRod, markEdges, occlusion, bindOcc, Occ } from './gunlook.js';
 
 const d2r = (d) => d * Math.PI / 180;
@@ -1055,12 +1057,8 @@ export class ViewModel {
       dress: (g, parts) => { handRings(g, parts, side, 0.86); }   /* (its fingers are modelled splayed: a ring is as wide as they really stand) */,
       sleeve: (g) => { this.parts = []; try { const dl = 92; if (!this.gnomeForearm(g, side ? -1 : 1, V(0, 0, 0.2), V(0, 0, dl), wK)) { this.Cap(g, V(0, 0, 0.4), V(0, 0, 3.4), 3.6, hex(sk.cuff)); this.Cap(g, V(0, 0, dl), V(0, 0, 3.0), 4.2 * wK, hex(sk.sleeve), 5.6 * wK); } } finally { this.parts = keep; } } });
     const L = arm(1), R = arm(0), mirror = new THREE.Group(); mirror.scale.x = -1; mirror.add(R.root); this.scene.add(L.root); this.scene.add(mirror); L.root.visible = R.root.visible = false; this.cArms = [L, R]; this.cMirror = mirror;
-    // the Sniper's wrist launcher: a brass block with a sprung bow and the hook in it, strapped to the back of the forearm
-    { const g = this.cLaunch = new THREE.Group(), M = (c, m = 0.2) => vmMat(Object.assign(new THREE.Color(c), { metal: m }), 0), cy = (r, r2, h, c, m, p, rx = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, 14), M(c, m)); o.position.set(...p); o.rotation.set(rx, 0, rz); g.add(o); return o; };
-      const b = new THREE.Mesh(new THREE.BoxGeometry(4.0, 8.4, 1.8), M(0x6a4326)); b.position.set(0, 7.4, 3.9); g.add(b); cy(1.15, 1.15, 11.4, 0xd9a441, 1, [0, 6, 5.3]); cy(1.5, 1.5, 1.1, 0xb9822c, 1, [0, 0.6, 5.3]); cy(1.5, 1.5, 1.1, 0xb9822c, 1, [0, 11.2, 5.3]);
-      for (const y of [5, 9.8]) { const s = new THREE.Mesh(new THREE.TorusGeometry(y < 6 ? 3.75 : 4.05, 0.6, 8, 26), M(0x3a2a20)); s.position.set(0, y, 0); s.rotation.x = Math.PI / 2; g.add(s); } cy(1.7, 1.7, 1.3, 0xb9822c, 1, [2.5, 9, 4.4], 0, Math.PI / 2);
-      const h = this.cHook = new THREE.Group(); h.position.set(0, -0.4, 5.3); g.add(h); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3, 10), M(0xb9bec8, 0.9)); tip.rotation.x = Math.PI; tip.position.y = -1.4; h.add(tip); for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.6, 8), M(0xb9bec8, 0.9)); q.position.set(s * 1.2, 0.1, 0); q.rotation.z = s * 0.7; h.add(q); } g.rotation.y = Math.PI;
-      g.visible = false; L.fore.add(g); }
+    // the Sniper's wrist launcher, strapped to the back of the forearm (gear_models.js)
+    { const g = this.cLaunch = wristHook(); this.cHook = g.userData.hook; g.scale.setScalar(1 / 3); g.rotation.y = Math.PI; g.visible = false; L.fore.add(g); }
     if (this.cfx) { for (const F of this.cfx) F.dispose(this.scene); this.cArc.dispose(); this.cEmb.dispose(); } this.cfx = [new CastFx(this.scene), new CastFx(this.scene)]; this.cArc = new CastArcs(this.scene); this.cEmb = new CastEmbers(this.scene);
     if (!this.cTrail) this.cTrail = new BladeTrail(this.scene, 64, 0.17); this.CS = null;
   }
@@ -2556,3 +2554,4 @@ function spring(x, v, k, damp, dt0) {
   v.x += ax * dt; v.y += ay * dt; v.z += az * dt;
   x.addScaledVector(v, dt);
 }
+SORTS.push(() => [new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ color: 0xffffff })), new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }))]);

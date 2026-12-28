@@ -41,6 +41,46 @@ const fly = (T, k, p, U, V, w, h, th, col) => { const L = Array.from({ length: 2
 function dial(T, p, n, up, r, col = C.brass) { const u = nrm(sub(up, mul(n, dot(up, n)))), v = cross(u, n); T.turn('m', p, n, [[[r * 1.22, -r * 0.5], [r * 1.24, r * 0.16], [r * 1.12, r * 0.34], [r * 0.98, r * 0.3], [r * 0.95, r * 0.06]]], col, { seg: 22 }); T.dome('c', p, n, r * 0.97, r * 0.05, C.cream, 20, 1); for (let i = 0; i < 7; i++) { const a = -2.2 + i * 0.733, d = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); T.bar('c', add(p, add(mul(d, r * 0.66), mul(n, r * 0.05))), add(p, add(mul(d, r * 0.84), mul(n, r * 0.05))), n, r * 0.09, r * 0.05, i > 4 ? C.red : C.ink); } }
 
 const BRONZE = 0x5c3d24, BREAST = 0xf6e6bd;
+// ================================================================ the Sniper's hook (NOTES 543: it was a box, tubes and cones). A grapnel of forged steel, three prongs bent back, an eye for the line; it points to -y
+const STEEL = 0x8f97a5, STEELD = 0x4c525e, LINE = 0xdcbf86, LINED = 0x9c7844;
+export function grapnel() {
+  const g = grp();
+  make(g, 'grapnel', (T) => {
+    T.turn('m', [0, 0, 0], [0, -1, 0], [[[0, -9], [1.2, -9], [1.4, -7.8]], [[1.4, -7.8], [1.3, 5.4], [1.9, 7.2], [1.6, 9.4], [0.8, 11.8], [0, 12.4]]], STEEL, { seg: 14 }); T.turn('m', [0, -4.4, 0], [0, -1, 0], [[[1.3, -2.4], [2.5, -2], [2.5, 1.6], [1.3, 2.2]]], C.brass, { seg: 16 }); T.hoop('m', [0, 10.6, 0], Z, 2, 0.6, C.brassL, 14, 6);
+    for (let i = 0; i < 3; i++) { const a = PI / 2 + (i / 3) * TAU, d = [Math.cos(a), 0, Math.sin(a)], q = (r, y) => [d[0] * r, y, d[2] * r]; T.horn([q(0.4, -7), q(2.8, -10.4), q(5.6, -10.2), q(7.7, -6.8), q(8.2, -2.4)], 1.35, STEEL, { k: 'm', sides: 10, tip: 0.05, step: 0.8, up: [0, -1, 0] }); T.turn('m', q(3.1, -10.4), nrm([d[0], 0, d[2]]), [[[1.1, -0.7], [1.65, -0.5], [1.65, 0.5], [1.1, 0.7]]], C.brassD, { seg: 10 }); }
+  }); return g;
+}
+// what it is shot with, worn on the back of the forearm: a leather bracer, a walnut stock, the brass tube the grapnel sits in with a little steel bow across it, a reel of line at its side. Along y: the wrist at 0, the elbow at 36; z out of the back of the arm. Made three times as large as it is worn
+export function wristHook() {
+  const g = grp(), z0 = 18.8;
+  make(g, 'wristhook', (T) => {
+    const R = (y) => 11.4 + 0.06 * y, dir = (a) => [Math.sin(a), 0, Math.cos(a)], on = (a, y, h = 0) => add([0, y, 0], mul(dir(a), R(y) + h)), A = 1.3;
+    T.net('c', 18, 10, (a, b) => { const u = (a - 0.5) * 2, y = 3 + 31 * b; return [on(u * A, y, 1.3 - 0.9 * Math.abs(u) ** 7), sh(C.lea, 0.88 + 0.16 * hash(Math.round(a * 18) * 3 + Math.round(b * 10) * 7)), dir(u * A)]; });
+    for (const s of S2) { T.cord('c', Array.from({ length: 9 }, (_, i) => on(s * A, 3 + 31 * i / 8, 0.6)), 0.9, C.leaD, 6); for (let i = 0; i < 9; i++) T.dash(on(s * (A - 0.17), 5 + i * 3.4, 1.3), Y, dir(s * (A - 0.17)), 0.55, 2, 0.5, LINE); }
+    for (const y of [3, 34]) T.cord('c', Array.from({ length: 13 }, (_, i) => on((i / 6 - 1) * A, y, 0.9)), 0.9, C.leaD, 6);
+    for (const y of [8.6, 28.4]) { T.turn('c', [0, y, 0], Y, [[[R(y) + 0.4, -2.3], [R(y) + 2.1, -2], [R(y) + 2.1, 2], [R(y) + 0.4, 2.3]]], C.leaD, { seg: 30 }); for (const s of S2) { const a = s * 0.98, n = dir(a), t = [Math.cos(a), 0, -Math.sin(a)]; slab(T, 'm', on(a, y, 2.5), t, Y, rect(5.4, 6.2, 0.2), 1, C.brass, { edge: C.brassL, holes: [rect(3, 3.4, 0.15)] }); T.bar('m', add(on(a, y, 2.9), mul(t, -1.2)), add(on(a, y, 2.9), mul(t, 2)), n, 0.7, 0.5, C.brassL); } }
+    T.loft('c', [[0, 1.6, z0 - 3.6], [0, 9, z0 - 3.2], [0, 22, z0 - 3], [0, 36, z0 - 3.8]], (t) => [2.5 + 1.1 * Math.sin(PI * t) ** 0.5, 3.6 + 1.9 * Math.sin(PI * Math.min(1, t * 1.15)) ** 0.7], (t, h) => mx(C.woodD, C.woodL, 0.32 + 0.3 * Math.sin(h * 5 + Math.sin(t * 9) * 1.6)), { up: Z, sides: 18, pw: 0.66, ends: [0.5, 0.5], step: 1.1 });   // the stock
+    T.turn('m', [0, 0, z0], Y, [[[2.3, 3], [2.5, -1.9], [4.3, -1.9], [5, -0.9], [5, 1], [4, 2.2]], [[3.5, 2.2], [3.4, 27]], [[4.3, 27], [4.7, 28], [4.7, 31], [3.7, 33.4], [1.7, 34.8], [0, 35]]], (i) => [C.brassL, C.brass, C.brassL][i], { seg: 22 }); T.dome('c', [0, 1.6, z0], [0, -1, 0], 2.4, 0.1, C.ink, 12, 1);
+    for (const y of [10.4, 20.6]) T.turn('m', [0, y, z0], Y, [[[3.3, -1.3], [4.2, -1], [4.2, 1], [3.3, 1.3]]], C.cop, { seg: 22 }); studs(T, [0, 29.5, z0], Y, 4.7, 8, 0.55, 0.5, C.brassD);
+    T.loft('m', [[-15, 13.4, z0 + 1.4], [-10, 8, z0 + 1.9], [-4, 5.5, z0 + 2.2], [4, 5.5, z0 + 2.2], [10, 8, z0 + 1.9], [15, 13.4, z0 + 1.4]], (t) => { const q = 1 - Math.abs(t - 0.5) * 2; return [1.2 + 1.2 * q, 0.6 + 0.6 * q]; }, (t) => (Math.abs(t - 0.5) < 0.11 ? C.brassD : STEEL), { up: Z, sides: 10, pw: 0.8, bands: [0.39, 0.61], step: 1.2 }); for (const s of S2) T.dome('m', [s * 15, 13.4, z0 + 1.4], nrm([s, 0.9, 0]), 1.2, 1.1, C.brassL, 10, 3);   // the bow
+    T.cord('c', [[-14.8, 13.4, z0 + 1.6], [-7.6, 19.4, z0 + 3.2], [-2.4, 24, z0 + 4.6], [2.4, 24, z0 + 4.6], [7.6, 19.4, z0 + 3.2], [14.8, 13.4, z0 + 1.6]], 0.5, 0xefe3c6, 6); T.block('m', [0, 25, z0 + 4.2], X, Y, Z, [6.2, 3, 3.4], STEELD, 0.3); slab(T, 'm', [0, 25.6, z0 + 6.4], X, Z, [[-0.8, -1.4], [0.8, -1.4], [0.5, 2.6], [-0.5, 2.6]], 1.6, C.brassL);   // drawn, and the catch that holds it
+    T.at([-6.4, 18.6, z0 - 3.4], [0, 0, 1], Y, [-1, 0, 0], () => {   // the reel: two flanges, the line wound between them, a crank
+      T.turn('m', [0, 0, 0], Z, [[[0, 0], [5.4, 0], [5.7, 0.5], [5.7, 1.1], [5.2, 1.5], [3.6, 1.5]]], C.brass, { seg: 24 }); T.turn('m', [0, 0, 5], Z, [[[3.6, 0], [5.2, 0], [5.7, 0.4], [5.7, 1], [5.3, 1.5], [3, 1.6], [2.2, 2.3], [0, 2.5]]], C.brass, { seg: 24 }); coil(T, 'c', [0, 0, 1.7], Z, 4.3, 3.2, 4.4, 0.62, LINE); T.turn('c', [0, 0, 1.2], Z, [[4, 0], [4, 4]], LINED, { seg: 18 }); studs(T, [0, 0, 6.5], Z, 4.2, 6, 0.5, 0.5, C.brassL);
+      T.loft('m', [[0, 0, 7.6], [2.6, 2.6, 8.1], [4.6, 4.8, 8.1]], [0.9, 0.6], STEEL, { up: Z, sides: 8, step: 1.4 }); T.turn('c', [4.6, 4.8, 8], Z, [[[0.9, 0], [1.5, 0.6], [1.6, 2.4], [1.1, 3.6], [0, 3.9]]], C.redD, { seg: 12 });
+    });
+    T.rope([[-9, 23, z0 - 2.6], [-6.4, 28, z0 + 1], [-2.4, 31.4, z0 + 3.6], [0, 32, z0 + 3.4]], 0.62, LINE, LINED);   // from the reel into the back of the tube
+  });
+  const h = (g.userData.hook = grapnel()); h.position.set(0, -1.6, z0); g.add(h); return g;
+}
+// its line in the world, from a to b, and the grapnel in the far end of it. The first stretch is a laid rope; what is further off only a cord, drawn out as long as it has to be
+export function hookLine() {
+  const g = grp(), N = 420, near = grp(g), far = grp(g), h = grapnel(), Zv = new THREE.Vector3(0, 0, 1), d = new THREE.Vector3(); g.add(h); h.scale.setScalar(1.5);
+  make(near, 'hookline', (T) => T.rope([[0, 0, 0], [0, 0, N]], 1.5, LINE, LINED)); make(far, 'hookcord', (T) => T.loft('c', [[0, 0, 0], [0, 0, 1]], 1.5, mx(LINE, LINED, 0.4), { sides: 7, step: 1, ends: [-1, -1] })); g.traverse((o) => { if (o.isMesh) { o.userData.noShadow = true; o.frustumCulled = false; } });
+  g.userData.lay = (a, b) => { d.copy(b).sub(a); const L = Math.max(1, d.length()); d.divideScalar(L); near.position.copy(a); near.quaternion.setFromUnitVectors(Zv, d); near.scale.set(1, 1, Math.min(1, L / N)); far.visible = L > N; if (far.visible) { far.position.copy(a).addScaledVector(d, N); far.quaternion.copy(near.quaternion); far.scale.set(1, 1, L - N); } h.position.copy(b).addScaledVector(d, -9); h.quaternion.setFromUnitVectors(Yn, d); };
+  return g;
+}
+const Yn = new THREE.Vector3(0, -1, 0);
+
 // ================================================================ the clockwork owl. Brass over bronze, a window in its breast on what drives it, a key in its back
 const OB = knots([[-20, 3.5], [-16.5, 9.4], [-10, 13.4], [-1, 15], [8, 13.8], [14, 11.2], [18, 9]]);
 export function owl() {

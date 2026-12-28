@@ -8,6 +8,7 @@ import { modOf, XPB } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { JEWEL, TIERS, jewelLines, jewelPower, jewelName, jewelPic, jewelCell } from './jewels.js';
 import { injectJewelCss } from './jeweler_ui.js';
+import { SORTS } from './sorts.js';
 
 // what each kind looks like and what its card says
 export const LOOT_HUE = { mod: '#8affc1', cos: '#ff9ad0', bind: '#bfff9a', shard: '#c0a8ff', gun: '#ffcf4a' };
@@ -85,3 +86,4 @@ function pop(L, name, line, pic, wide = false, bg = '') {
 }
 
 if (typeof window !== 'undefined') { window.__lootGrant = grantLoot; }
+SORTS.push(() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return [new THREE.Mesh(GEO, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.25, depthWrite: false }))]; });

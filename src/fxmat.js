@@ -3,6 +3,7 @@
 // out in the shader from the shared block of random numbers (G.rnd) and one clock, so none needs a picture.
 import * as THREE from 'three';
 import { G } from './render.js';
+import { SORTS } from './sorts.js';
 export const FT = { value: 0 };
 const N = /* glsl */`precision highp sampler3D; uniform sampler3D uRnd; uniform float uT; uniform vec3 uC;
   float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }`;
@@ -77,3 +78,4 @@ export function flashMat(kind) {
         s = max(s, 0.52 - r * 1.15); if (s < 0.02) discard; vec3 c = mix(tint.rgb * vec3(1.0, 0.5, 0.16), tint.rgb * vec3(1.15, 0.92, 0.5), smoothstep(0.04, 0.22, s)); c = mix(c, vec3(1.45, 1.4, 1.25), smoothstep(0.24, 0.5, s)); gl_FragColor = vec4(c, smoothstep(0.02, 0.07, s) * tint.a); }`
     : /* glsl */`uniform vec4 tint; varying vec2 vUv; void main() { float x = vUv.x, y = abs(vUv.y * 2.0 - 1.0); float n = svn(vec3(x * 5.0 - uT * 9.0, vUv.y * 5.0, uT * 7.0)), prof = 0.9 * pow(max(0.0, 1.0 - x), 0.6) * smoothstep(-0.05, 0.22, x) * (0.6 + 0.65 * n); float s = prof - y; if (s < 0.0) discard; vec3 c = mix(tint.rgb * vec3(1.0, 0.42, 0.1), tint.rgb * vec3(1.15, 0.85, 0.38), smoothstep(0.03, 0.22, s)); c = mix(c, vec3(1.4, 1.35, 1.2), smoothstep(0.28, 0.6, s + (0.3 - x) * 0.6)); gl_FragColor = vec4(c, smoothstep(0.0, 0.06, s) * tint.a); }`) });
 }
+{ const at = (m) => new THREE.Mesh(DISC, m), c = [1, 0.4, 0.1]; SORTS.push(() => [orbMesh(c, 10), poolMesh(c, 10), poolMesh(c, 10, true), poolMesh([1, 1, 1], 10), markMesh(c, 10), markMesh(c, 10, { kind: 1, w: 5, r0: 0, half: 0, yaw: 0 }), at(waveMat(c)), at(flashMat('star')), at(flashMat('flame'))]); }

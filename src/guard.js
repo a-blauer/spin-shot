@@ -131,3 +131,4 @@ export class Guard {
   // set down somewhere: whatever you are in, or right against, is left alone till you are clear of it
   leave(e) { this.off.clear(); for (let k = 0; k < 8; k++) { const h = this.near(e, this.R); if (!h) return; this.off.add(h.Q); } }
 }
+if (typeof window !== 'undefined') window.__BVH = MeshBVH;   // (for tests/review/loose.py)

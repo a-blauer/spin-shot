@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { bakeAO } from './ao.js';
+import { SORTS } from './sorts.js';
 // (NOTES 370) each one's hide: how fine its grain is, the light in its veins, how wet it is, (and how strong the light along its edge)
 const HIDE = { bell: [0.0042, [0.15, 0.8, 0.62], 1], bloom: [0.012, [0, 0, 0], 0.12, 0.3], wither: [0.012, [0, 0, 0], 0.04, 0.3], toad: [0.011, [0, 0, 0], 0.4, 0.3], stag: [0.011, [0, 0, 0], 0.08, 0.25], hart: [0.011, [0, 0, 0], 0.05, 0.25] };
 
@@ -81,3 +82,4 @@ export class Rigged {
   }
   dispose() { this.geo.dispose(); this.mesh.material.dispose(); }
 }
+SORTS.push(() => { const g = new THREE.PlaneGeometry(1, 1); return [[1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 0, 0]].map(([h, c, d]) => new THREE.Mesh(g, toonMaterial({ vcol: true, hide: !!h, carve: !!c, double: !!d }))); });

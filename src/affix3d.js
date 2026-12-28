@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { toonMaterial, G as UNI } from './render.js';
 import { BILLOWS } from './fxsolid.js';
 import { FT } from './fxmat.js';
+import { SORTS } from './sorts.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _z = new THREE.Vector3(), _u = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
 let SCENE = null, SETS = {}, EYE = null;
@@ -78,3 +79,4 @@ export function drawAffixes(B, mats, add, spr) {
   if (has('Shielded') && B.shieldOn) { const r = Math.max(R * 1.45, H * 0.6); _q.identity(); _m.compose(_p.set(at.x, at.y + H * 0.5, at.z), _q, _s.set(r, Math.max(r, H * 0.64), r)); put('bubble', _m); }
   if (has('Blazing')) spr(at.x, at.y + 14 * s, at.z, 150 * s, 60 * s, 1, 0.4, 0.05, 0.5 + Math.sin(T * 9) * 0.12); if (has('Volatile')) spr(c.x, c.y, c.z, (100 + beat * 50) * s, (100 + beat * 50) * s, 1, 0.16, 0.06, 0.35 + beat * 0.3);
 }
+SORTS.push(() => { const g = SHAPES.bolt(); return [bubbleMat(), toonMaterial({ vcol: true, instanced: true, glow: 0.5 }), toonMaterial({ vcol: true, instanced: true })].map((m) => new THREE.InstancedMesh(g, m, 1)); });

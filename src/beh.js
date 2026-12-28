@@ -10,6 +10,7 @@ import { lin } from './data.js';
 import { toonMaterial } from './render.js';
 import { TERR, TU } from './fxmat.js';
 import { LIVE } from './danger.js';
+import { SORTS } from './sorts.js';
 
 export const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -210,3 +211,4 @@ export class Fight {
   sync(d) { if (!Array.isArray(d) || this.host) return; if (!this.begun && (+d[1] || d[0])) { this.begun = true; this.t = +d[1] || 0; if (d[0] | 0) { this.ph = d[0] | 0; this.phase && this.phase(this.ph); } } else if ((d[0] | 0) !== this.ph && this.t > 1.2) { this.ph = d[0] | 0; this.t = +d[1] || 0; this.phase && this.phase(this.ph); } this.act = clamp(d[2] | 0, 1, 3); const L = Array.isArray(d[3]) ? d[3] : []; this.sacs.forEach((S, i) => { const id = L[i] || 0; if (id !== S.id) { S.id = id; S.E = null; S.alive = !!id; S.last = undefined; } }); this.openLeft = +d[4] || 0; if (this.extraSync) this.extraSync(d[5]); }
   go(ph) { this.begun = true; this.ph = ph; this.t = 0; this.sayT = 0; this.phase && this.phase(ph); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['c', 'ph', ph] }); }
 }
+SORTS.push(() => [new THREE.Mesh(PLANE, floorMat()), new THREE.Mesh(FENCE, fenceMat()), new THREE.Mesh(SACG, sacMat()), new THREE.Mesh(SACG, softGlow(GOLD))]);

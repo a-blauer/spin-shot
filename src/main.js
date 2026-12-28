@@ -99,7 +99,7 @@ let loadP = 0;
 const progress = (p, reset) => { loadP = reset ? p : Math.max(loadP, p); if (loadFill) loadFill.style.transform = 'scaleX(' + Math.max(0.03, loadP).toFixed(3) + ')'; if (loadPct) loadPct.textContent = Math.round(loadP * 100) + '%'; };
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the bar draw before the next heavy step
 
-const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true });   // float depth with a reversed range: far surfaces keep their precision, so layered map pieces stop fighting
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false /* (NOTES 543) the picture is smoothed in its own target (post.js); four samples a dot of the canvas as well were a hundred megabytes for nothing */, powerPreference: 'high-performance', reversedDepthBuffer: true });   // float depth with a reversed range: far surfaces keep their precision, so layered map pieces stop fighting
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TEST ? 1 : 1.5));
 if (TEST) window.__renderer = renderer;   // test-only: draw-call and triangle counts
@@ -1560,7 +1560,7 @@ function disposeGame(G) {
   for (const sc of [G.scene, G.vm && G.vm.scene]) { if (!sc) continue;
     sc.traverse((o) => { kill(o.geometry); if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); if (o.isInstancedMesh || o.isBatchedMesh) kill(o); if (o.skeleton) kill(o.skeleton); });
     if (sc.background && sc.background.isTexture) kill(sc.background); if (sc.environment && sc.environment.isTexture) kill(sc.environment); }
-  const B = G.bloom; if (B) { for (const t of [B.A, B.B, B.C, B.D, B.E]) kill(t); for (const m of [B.bright, B.blur, B.mix]) mat(m); kill(B.quad && B.quad.geometry); }
+  const B = G.bloom; if (B) { for (const t of [B.A, B.B, B.C, B.D, B.E]) kill(t); for (const m of [B.bright, B.blur, B.mix, B.copy]) mat(m); kill(B.quad && B.quad.geometry); }
   if (G.turf) G.turf.dispose(); if (B && B.F) kill(B.F);
   try { renderer.renderLists.dispose(); } catch (e) { /* nothing cached */ }
 }

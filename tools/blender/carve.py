@@ -513,7 +513,28 @@ class Carve:
             k = floor + (1 - floor) * min(1.0, self.ao[i] * 1.12) ** power; c = self.C[i] * (tn + (1 - tn) * k) * k
             if paint: c = V(paint(P[i], N[i], c, self.ao[i], self.T[i]))
             self.C[i] = np.clip(c, 0, 1)
-        dark = [a < drop for a in self.ao]; n0 = len(F); self.F = [f for f in F if not (dark[f[0]] and dark[f[1]] and dark[f[2]])]
+        # (NOTES 543) a long face can have all of its corners inside something and its middle in plain sight (the stone head of a hammer between two gold plates: it was left out,
+        # and the plates hung in the air). So the middle is asked too; such a face stays, and its corners are as light as its middle
+        dark = [a < drop for a in self.ao]; n0 = len(F); keep = []; lift = {}
+        for f in F:
+            if not (dark[f[0]] and dark[f[1]] and dark[f[2]]): keep.append(f); continue
+            best = 0.0
+            for wa, wb, wc in ((1 / 3, 1 / 3, 1 / 3), (0.5, 0.5, 0), (0, 0.5, 0.5), (0.5, 0, 0.5)):
+                p = P[f[0]] * wa + P[f[1]] * wb + P[f[2]] * wc; n = N[f[0]] + N[f[1]] + N[f[2]]; l = float(np.linalg.norm(n))
+                if l < 1e-6: continue
+                n = n / l; oo = Vector(p + n * eps * 2); tot = got = 0.0
+                for d in D:
+                    w = float(d @ n)
+                    if w < 0.0: d = -d; w = -w
+                    w = 0.25 + w; tot += w; h = bvh.ray_cast(oo, Vector(d), reach); got += w * (1.0 if h[0] is None else min(1.0, (h[3] / reach) ** 0.7))
+                best = max(best, got / tot)
+            if best > drop * 2.2:
+                keep.append(f); self.saved = getattr(self, 'saved', 0) + 1
+                for i in f: lift[i] = max(lift.get(i, 0.0), best)
+        for i, a in lift.items():
+            k = floor + (1 - floor) * min(1.0, a * 1.12) ** power; k0 = floor + (1 - floor) * min(1.0, self.ao[i] * 1.12) ** power; self.C[i] = np.clip(self.C[i] * (tn + (1 - tn) * k) * k / np.maximum(1e-4, (tn + (1 - tn) * k0) * k0), 0, 1); self.ao[i] = a
+        self.F = keep
+        if lift: print(f'  {self.saved} faces kept that have their corners inside something and their middle in sight')
         used = sorted({i for f in self.F for i in f}); at = {v: i for i, v in enumerate(used)}
         for k in ('P', 'N', 'C', 'T', 'W', 'ao', 'K', 'lit'): L = getattr(self, k); setattr(self, k, [L[i] for i in used])
         self.F = [tuple(at[i] for i in f) for f in self.F]; return n0 - len(self.F)

@@ -2,6 +2,7 @@
 // Every one is one welded, flat-shaded mesh (and a second for the parts that are lit), about one unit tall, made once.
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
+import { SORTS } from './sorts.js';
 
 const C = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255], dk = (c, k) => c.map((v) => v * k), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 class Kit {
@@ -113,3 +114,4 @@ export function xpBall(t) {
   if (t > 1) { const Q = BGEO[t] || (BGEO[t] = trimGeo(t)); if (Q.s) add(Q.s, GOLD || (GOLD = toonMaterial({ vcol: true, metal: 0.15, glow: 0.34, double: true }))); if (Q.l) add(Q.l, LIT); }
   return g;
 }
+SORTS.push(() => [...xpBall(1).children, ...xpBall(3).children, ...thing('ammo').children]);

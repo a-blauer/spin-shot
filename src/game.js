@@ -35,6 +35,8 @@ import { G as UNI, updateCamBasis, Cam, sprite } from './render.js';
 import { Lights } from './lights.js';
 import { Bloom } from './post.js';
 import { SunShadow } from './shadow.js';
+import { hookLine } from './gear_models.js';
+import { keepPrograms } from './warm.js';
 import { strainRGB } from './blight.js';
 import { lbSubmit, lbTop } from './lastboard.js';
 import { DEST_ARENAS, ensureArena } from './map_descent.js';
@@ -1098,7 +1100,7 @@ export class Game {
     bodies3dEnd(); this.b3 = bodies3dStats; this.b3audit = bodies3dAudit;
     this.projectiles.draw(B.add);
     this.pickups.draw(B.sprite, B.add);
-    this.drawCable(B.add);
+    this.drawCable();
     { // lamp halos: one small soft glow per lamp, always facing the eye, gone when you are right up against it (NOTES 204)
       const H = this.world.halos, sh = this.world.lxShown === undefined ? -1 : this.world.lxShown, spr = H && H.length ? sprite('FX_Glow') : null, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
       if (spr) for (const q of H) { if (!(q.ch < 0 || sh < 0 || q.ch === sh)) continue; const d = q.p.distanceTo(cam.position); if (d > 3200) continue;
@@ -1116,7 +1118,7 @@ export class Game {
     { const inV = !!(this.villageRT && this.villageRT.on), Dd = this.descent, Ad = Dd && Dd.A ? Dd.A() : null, sky = inV || !!(Ad && Ad.dest && Ad.H >= 2000);   /* the village and every level under the open sky; not the mine, the caves, the hold or the catacombs */
       SunShadow.top = inV ? 420 : (Ad && Ad.dest && Ad.dest.castTop) || 1100; SunShadow.max = inV ? 0.7 : 1;   /* the village's sun is low: only things up to about a roof's eave cast, and a little softer, or the long shadows put the whole square in shade */ SunShadow.base = this.shadowBase(inV, Ad); SunShadow.on = sky && this.mapId === 6 && !this.noSunShadow && (this.settings.shadows ?? 1) >= 0.5 && (this.perfLv || 0) < 3; SunShadow.q = this.perfLv || 0; } SunShadow.update(R, this.scene, cam);   // the village lies under the open sky (NOTES 199)
     if (!this.bloom) { this.bloom = new Bloom(); this.bloomOff = typeof location !== 'undefined' && /[?&]glow=0/.test(location.search); }
-    { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) this.bloom.on = gk > 0.01 && !this.bloomOff && (this.perfLv || 0) < 4; }   // Settings: Light glow (0 turns the pass off)
+    { const gk = this.settings.glow ?? 1; this.bloom.k = 0.42 * gk; if (!this.bloomForce) { this.bloom.on = !this.bloomOff; this.bloom.lite = gk <= 0.01 || (this.perfLv || 0) >= 4; } }   // Settings: Light glow (0 turns the pass off)
     this.bloom.ao = (this.perfLv || 0) < 2 && (this.settings.contact ?? 1) > 0;   // (NOTES 364) contact shade: the two best notches
     if (!this.turf) this.turf = new Turf(this); this.turf.tick(cam, this.perfLv || 0);
     R.autoClear = false;
@@ -1134,7 +1136,7 @@ export class Game {
     const q = cam.getWorldQuaternion(new THREE.Quaternion()).invert();
     vmSun.value.copy(UNI.sunDir.value).applyQuaternion(q);
     R.clearDepth(); if (vm.castCold) { vm.castCold = false; try { R.compile(vm.scene, vm.camera); } catch (e) { console.error(e); } }   /* its shaders too */ R.render(vm.scene, vm.camera);
-    }, cam);
+    }, cam); keepPrograms(R);
   }
   // (NOTES 499) the class you are has its spells' models made and their shaders built now, while nothing depends on it
   warmSpells(R, cam) {
@@ -1147,14 +1149,9 @@ export class Game {
     this._sbKey = key; const P = this.player; this._sb = Math.round(((P && P.pos ? P.pos.y : 0) - 90) / 50) * 50;   // where the player stands on arriving (feet about 90 under the body's middle)
     return this._sb;
   }
-  drawCable(add) {
-    const P = this.player;
-    if (!P.grappling) return;
-    const a = (this.vm.castPoint && this.vm.castPoint()) || this.vm.muzzleWorld(), b = P.grapplePoint;
-    const d = b.clone().sub(a), len = d.length();
-    const mid = a.clone().add(b).multiplyScalar(0.5);
-    const axis = d.normalize();
-    const side = new THREE.Vector3().crossVectors(axis, Cam.pos.clone().sub(mid).normalize()).normalize();
-    add.pushBasis(sprite('FX_Spark'), mid, axis, side, len, 6, 1, 0.85, 0.55, 1, 0, 0, 1.5);
+  drawCable() {   // the Sniper's line and the grapnel at the end of it (NOTES 543: it was a streak of light)
+    const P = this.player, vm = this.vm, on = P.grappling && !(vm.cK === 'grapple' && vm.castUp && !vm.cRel); if (!on) {   /* not before the hook has left the launcher */ if (this.hookLn) this.hookLn.visible = false; return; }
+    if (!this.hookLn) this.scene.add(this.hookLn = hookLine()); this.hookLn.visible = true;
+    this.hookLn.userData.lay((this.vm.castPoint && this.vm.castPoint()) || this.vm.muzzleWorld(), P.grapplePoint);
   }
 }

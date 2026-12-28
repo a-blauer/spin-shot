@@ -1,5 +1,6 @@
 // (NOTES 541) The streak a thrown thing leaves on its way: a flat ribbon through where it has just been, turned to the eye, that thins out and is gone in a moment.
 import * as THREE from 'three';
+import { SORTS } from './sorts.js';
 const N = 18, W = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3();
 export class Swish {
   // P: what flies (gone when P.done); at(v): puts its place into v; w: how wide; life: seconds; heat(): 0 to 1
@@ -21,3 +22,4 @@ export class Swish {
   }
   dispose() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
 }
+SORTS.push(() => [new Swish({ add() {} }, null, {}, null).m]);
