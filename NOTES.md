@@ -5056,3 +5056,9 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 - `tests/review/coop_whole.py KEY [SECS]`: a helped bot plays a whole level as the host, a guest is beside him; every three seconds both screens are compared (objective, section, boss), and whether the level ends on both. All 19 levels with a journey end on both, no errors; the guest's objective is at most one look behind when it changes. `coop_beh.py` on the five Behemoths: every mark on the floor in the same place on both, one who joins late has the fight as it is.
 - The bot can't walk down to the deep mine by itself (level 16), alone or with a friend: it goes in a straight line. Not a fault of the level.
 - `flick.py` on level 1 again: only leaves and water move. Dead knots shrink away within 1.7 s, so none is left hanging when its gate opens.
+
+## 564. The later the boss, the harder it hits (user, 2026-12-29: "do bosses and behemoths scale in damage relative to their placement in difficulty? For example does mother mold do more damage than the grafted sisters?")
+- Measured first (threat.py, behthreat.py, a bot that keeps moving). On paper damage rose 3% a power level, so the Mother Mold's standard blow was 66 against the Sisters' 52. In a fight it did not show: most of her attacks are her lighter ones, the Sisters did a little more a minute than she did, and your health grows by 5 with every class level.
+- He was asked and said yes: `enemies.js`, bosses and Behemoths only, a second factor `1 + 0.031 x (power - 4)`, up to power 20. The Keepbreaker and everything before him is as it was. The standard blow of the Behemoths is now 47, 59, 72, 85, 97 (it was 47, 52, 57, 62, 66), so each hits about a fifth harder than the one before. Chapter bosses climb the same way: 32, 40, 44, 46, 47, 54, 66, 70, 67 (the Gilded King hits most often of all).
+- Regular enemies, health and the shares of the single attacks are unchanged.
+

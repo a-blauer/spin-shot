@@ -64,7 +64,7 @@ export class Enemy {
       hp = zombieHealth(this.round) * B.hp * (1 + cycle * 0.5) * healthMul;
       this.bodyScale = Math.min(B.scale, B.own ? 3 : B.final ? 2.5 : 2.0) * scaleMul;   // big enough to loom, never so big it is in the rafters
       this.baseSpeed = B.speed;
-      this.attackDamage = B.dmg * (1 + 0.03 * (effRound(this.round) - 1));
+      this.attackDamage = B.dmg * (1 + 0.03 * (effRound(this.round) - 1)) * (1 + 0.031 * Math.min(16, Math.max(0, effRound(this.round) - 4)));   /* (NOTES 564) the later the boss, the harder it hits: your health grows with your class, and on paper alone the last of them hit no harder than the second */
       this.money = B.reward;
       this.bodyColor = hexRGB(B.body);
       this.attackMask = B.attacks.map((a) => ATTACKS.indexOf(a));
