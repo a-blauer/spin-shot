@@ -44,10 +44,11 @@ export const SunShadow = {
           vec4 w = modelMatrix * p; vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
         fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });
   },
-  // (NOTES 553) both of its programs drawn with once, behind the loading screen (warm.js)
+  // (NOTES 553, 560) all six of its programs drawn with once, behind the loading screen (warm.js): one thing, many, many in colours of their own; each with and without normals
   first(R) {
-    if (this.was1) return; this.was1 = true; if (!this.casc) this.make(); const g = new THREE.PlaneGeometry(10, 10), S = new THREE.Scene(), c = this.casc[0], T = R.getRenderTarget(), i = new THREE.InstancedMesh(g, this.mat, 1); i.setMatrixAt(0, new THREE.Matrix4()); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = i.frustumCulled = false; S.add(m, i);
-    R.setRenderTarget(c.rt); R.render(S, c.cam); R.setRenderTarget(T); c.drawn = false; g.dispose(); i.dispose();
+    if (this.was1) return; this.was1 = true; if (!this.casc) this.make(); const S = new THREE.Scene(), c = this.casc[0], T = R.getRenderTarget(), G2 = [0, 1].map(() => new THREE.PlaneGeometry(10, 10)); G2[1].deleteAttribute('normal');
+    for (const g of G2) for (const k of [0, 1, 2]) { const m = k ? new THREE.InstancedMesh(g, this.mat, 1) : new THREE.Mesh(g, this.mat); if (k) m.setMatrixAt(0, new THREE.Matrix4()); if (k > 1) m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; S.add(m); }
+    R.setRenderTarget(c.rt); R.render(S, c.cam); R.setRenderTarget(T); c.drawn = false; for (const m of S.children) if (m.dispose) m.dispose(); for (const g of G2) g.dispose();
   },
   update(R, scene, camera) {
     if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; this.str = 0; this.still = 0; return; }

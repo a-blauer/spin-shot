@@ -5036,3 +5036,9 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 - The Rootworm's tail blow threw an error when it was chosen before his tail was out of the ground (`WormTail`): it is left out then.
 - Co-op of all nine chapter bosses (`coop_boss.py LEVEL`): the same moves at the same time, every mark in the same place on both machines, no errors. None of them has a stiff part (`stiff.py`).
 - The windmill's fallen hat on level 21 is red (it was as green as the meadow, and the mould on it looked like stones).
+
+## 560. Slopes (2026-12-29)
+- **Coin hills (levels 22 and 25)**: brown sticks lay all over them. They were the beds of rock that the ground's shader puts where it is steep (from about 40 degrees), showing through the coins. On coins that starts only at about 60 degrees now, and there the rock is not painted over with coins any more (they ran down it in stripes).
+- **Rock and turf on a slope (every level outdoors)** ran into one another in a grey smear. The rock comes out block by block now, each block with an edge of its own (`rockK` in `render.js`: the number of the block one is on), and the edge follows the dabs the ground is painted in.
+- **The shadows' six programs** (one thing, many, many in colours of their own; each with and without normals) are all drawn with once behind the loading screen; two of them could come late, for example when the Rootworm came up. `late.py` finds none on any level now, also when each level is the first one played.
+- Tools: `steepg.sh KEY` (how steep the ground is and where), `twoviews.py KEY N OUT` (the same places in two builds, the views that differ most), `late2.py` (late.py with the shader's own text).
