@@ -95,6 +95,9 @@ export class JointHand {
   // where a fingertip is now, in hand space (0-3 the fingers from the index, 4 the thumb)
   tip(i, out = V3()) { const Q = J[i], A = this.last ? this.last.A : SHAPE.rest; if (i === 4) out.copy(Q.tip); else out.copy(Q.o[0]).addScaledVector(Q.D, Q.L[0] + Q.L[1] + Q.L[2] + 0.6); const rot = (o, a, t) => out.sub(o).applyAxisAngle(a, t).add(o);
     if (i === 4) { rot(Q.o[2], Q.a, A[11] * 1.15); rot(Q.o[1], Q.a, A[11] * 0.8); rot(Q.o[0], Y, A[9]); rot(Q.o[0], Zp, A[10]); } else { const b = A[i * 2 + 1]; rot(Q.o[2], Q.a, b * 0.72); rot(Q.o[1], Q.a, b); rot(Q.o[0], Q.a, A[i * 2]); rot(Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i]); } return out; }
+  // (NOTES 565) the joints of finger i (4 the thumb) and its tip, for a shape A of its own, in hand space: out[0..3]
+  pts(i, A, out) { const Q = J[i], rot = (p, o, a, t) => p.sub(o).applyAxisAngle(a, t).add(o); for (let n = 0; n < 4; n++) { const p = out[n]; if (n < 3) p.copy(Q.o[n]); else if (i === 4) p.copy(Q.tip); else p.copy(Q.o[2]).addScaledVector(Q.D, Q.L[2]);
+    if (i === 4) { if (n > 2) rot(p, Q.o[2], Q.a, A[11] * 1.15); if (n > 1) rot(p, Q.o[1], Q.a, A[11] * 0.8); rot(p, Q.o[0], Y, A[9]); rot(p, Q.o[0], Zp, A[10]); } else { const b = A[i * 2 + 1]; if (n > 2) rot(p, Q.o[2], Q.a, b * 0.72); if (n > 1) rot(p, Q.o[1], Q.a, b); if (n) rot(p, Q.o[0], Q.a, A[i * 2]); rot(p, Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i]); } } return out; }
   // the middle of what finger i (0-3) is closed round, in hand space: between its joints and its tip (NOTES 510)
   curl(i, out = V3()) { const Q = J[i], A = this.last ? this.last.A : SHAPE.rest, a = A[i * 2], b = A[i * 2 + 1], s = SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i], at = (n) => { const p = n < 3 ? Q.o[n].clone() : Q.o[2].clone().addScaledVector(Q.D, Q.L[2] * 0.6), rot = (o, x, t) => p.sub(o).applyAxisAngle(x, t).add(o); if (n > 2) rot(Q.o[2], Q.a, b * 0.72); if (n > 1) rot(Q.o[1], Q.a, b); if (n) rot(Q.o[0], Q.a, a); rot(Q.o[0], Zp, s); return p; }; out.set(0, 0, 0); for (let n = 0; n < 4; n++) out.addScaledVector(at(n), 0.25); return out; }
 }
@@ -102,7 +105,8 @@ export class JointHand {
 // The whole arm: the hand, and the gnome's own sleeve behind it (wear: the hand's shape -> it in its glove; dress: puts the rings on it; sleeve:
 // builds a forearm along +y from the wrist in a group). S: view units to a hand unit.
 export class CastArm {
-  constructor({ wear, dress, sleeve, S = 0.36 }) {
+  constructor({ wear, dress, sleeve, S }) {
+    S = S || 0.36;
     this.S = S; this.root = new THREE.Group(); this.hand = new JointHand(); const h = this.hand.g; this.root.add(h); h.scale.setScalar(S);
     const parts = castHandParts(); for (const q of wear(handMesh(parts, 'cast' + handKey(parts), { h: 0.41, arm: { w: WRIST, dir: [0, 0, -1], reach: 2.6 } }))) h.add(new THREE.Mesh(q.geo, q.mat)); if (dress) dress(h, parts);
     for (const o of [...h.children]) { if (o.isMesh) this.hand.skin(o); }

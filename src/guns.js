@@ -110,7 +110,7 @@ const FEEL_GUN = {
   Calliope: { odd: true, pos: 2.4, rise: 1, k: 150, shake: 0.3, weight: 1.6, cam: { up: 1, snap: 1.6, side: 0.3, fov: 3 }, flash: 0.8, flashTint: [1, 0.9, 0.5] },
   Lariat: { odd: true, atk: 'throw', pos: 1.6, rise: 1.2, weight: 0.8, cam: { up: 0.5, snap: 0.9, side: 0.3 } },
   'Loaded Dice': { odd: true, reload: 'dice', atk: 'throw', pos: 2, rise: 1.6, k: 150, shake: 0.2, cam: { up: 1.2, snap: 1.6, side: 0.4, fov: 2 } },
-  'House Edge': { odd: true, action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], pos: 0.5, rise: 0.4, side: 1.4, cam: { up: 0.22, snap: 0.3, side: 0.2, pat: 'rand', taper: 0.04 }, flash: 0.5, flashTint: [0.5, 1, 0.6] },
+  'House Edge': { odd: true, action: 'none', shell: null, reload: 'chips', rp: [8, -16, 36], pos: 0.5, rise: 0.4, side: 1.4, cam: { up: 0.22, snap: 0.3, side: 0.2, pat: 'rand', taper: 0.04 }, flash: 0.5, flashTint: [0.5, 1, 0.6] },
   Sawbones: { odd: true, action: 'none', shell: null, reload: 'cell', rp: [8, -16, 36], lock: false, pos: 1.2, rise: 1.2, cam: { up: 0.8, snap: 1.1, side: 0.2 }, flash: 0.3 },
   Tilt: { odd: true, pos: 2.2, rise: 1, k: 170, shake: 0.2, cam: { up: 0.8, snap: 1.4, side: 0.3, fov: 2 } },
   Poltergeist: { odd: true, pos: 1.4, rise: 0.6, k: 180, shake: 0.15, cam: { up: 0.4, snap: 1, side: 0.3, fov: 2 }, flash: 0.9, flashTint: [0.6, 1, 0.85] },
@@ -339,6 +339,8 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
     });
     Optic = { x: x0 - 1.5, y: 0, z, r: d * 0.65 * 0.8, ret: 'cross', col: lens.getHex(), zoom };
   };
+  // (NOTES 565) what a magazine shows at its top when it is in the hand: two rounds between its lips, the upper one a little to one side. x: their middle, z: the top of the box
+  const feed = (x, z, L = 4.6, w = 2.6, d = 1.25) => { for (const [y, dz] of [[0.32, 0.5], [-0.32, -0.35]]) { T(x - L / 2, x + L * 0.2, d, z + dz, PAL.brass, y); T(x - L / 2 - 0.12, x - L / 2 + 0.16, d * 1.08, z + dz, dk(PAL.brass, 0.7), y); Cone(x + L * 0.2 + L * 0.15, z + dz, d * 0.92, L * 0.3, C(0xB8703A), true, y); } for (const s of [-1, 1]) B(x - L * 0.12, s * w * 0.46, z + 0.2, L * 0.74, 0.32, 0.95, PAL.steel); };
   const banana = (x, z, len, w, col = PAL.steelD, curve = 14, th = 4.6) => {
     const n = 5, f = [], b = [];
     for (let i = 0; i <= n; i++) { const t = i / n, a = d2r(-90 + curve * t - 6); const px = x + Math.cos(a) * len * t + t * t * curve * 0.12, pz = z + Math.sin(a) * len * t; f.push([px + th / 2, pz]); b.unshift([px - th / 2, pz]); }
@@ -378,7 +380,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
     guard(1.2, 2.8, o.guardCol || PAL.steelD, 7, 4.6);
     vm.MagRoot = part('mag', 4, 0, 6.6, () => {   // speedloader: a knob and a disc holding six rounds
       T(-1.4, 0.2, cd * 0.62, 6.6, PAL.steelD); T(-2.2, -1.4, cd * 0.3, 6.6, PAL.steelL);
-      part('loaderRounds', 4, 0, 6.6, () => { for (let i = 0; i < 6; i++) { const a = d2r(i * 60) + 0.52; T(0.2, 3.6, cd * 0.2, 6.6 + Math.sin(a) * cd * 0.31, PAL.brass, Math.cos(a) * cd * 0.31); } });
+      part('loaderRounds', 4, 0, 6.6, () => { for (let i = 0; i < 6; i++) { const a = d2r(i * 60) + 0.52; const y = Math.cos(a) * cd * 0.31, z = 6.6 + Math.sin(a) * cd * 0.31; T(0.2, 3.1, cd * 0.2, z, PAL.brass, y); T(3.1, 3.5, cd * 0.175, z, C(0x9A5A30), y); Cone(4.1, z, cd * 0.175, 1.3, C(0xB8703A), true, y); } });
     });
     // -- detail: side plate and screws, bolt notches, backstrap, butt cap and lanyard ring, ejector housing, sight ramp
     plate([[-4.4, 4.2], [-4.6, 8], [-1.6, 8.7], [0, 8.7], [0, 4.4], [-1.2, 3.4]], 3.2, dk(frame, 0.84), 0.22);
@@ -423,7 +425,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
     plate([[-0.2, 2.2], [-3.8, 2.2], [-6.2, -7], [-2.8, -7]], 4, dk(gripCol, 0.84), 0.16);                                       // grip panel
     Muzzle = V(len + 1, 0, 7.6); Sight = 11; Eject = V(4, 3, 8.5);
   };
-  const pistolMag = (len = 4, col = PAL.steelD) => { vm.MagRoot = part('mag', -2.4, 0, -6.4, () => { E([[-0.8, -5.4], [-5, -5.4], [-5.8, -6.4 - len + 1.5], [-1.4, -6.4 - len + 1.5]], 3, col, { bevel: 0.3 }); E([[-0.4, 1.6], [-3.4, 1.6], [-4.6, -5.4], [-1, -5.4]], 2.6, col, { bevel: 0.2 }); B(-1.6, 0, 1.9, 1.6, 1.2, 0.7, PAL.brass); }); };
+  const pistolMag = (len = 4, col = PAL.steelD) => { vm.MagRoot = part('mag', -2.4, 0, -6.4, () => { E([[-0.8, -5.4], [-5, -5.4], [-5.8, -6.4 - len + 1.5], [-1.4, -6.4 - len + 1.5]], 3, col, { bevel: 0.3 }); E([[-0.4, 1.6], [-3.4, 1.6], [-4.6, -5.4], [-1, -5.4]], 2.6, col, { bevel: 0.2 }); feed(-1.8, 1.6, 2.8, 2.5, 1.1); }); };
 
   switch (N) {
     // ============================================================ PISTOLS
@@ -446,7 +448,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       T(15, 21, 3.4, 7.6, PAL.steelD); for (let i = 0; i < 3; i++) for (const a of [0, 90, 180, 270]) Ball(16.4 + i * 1.7, Math.cos(d2r(a)) * 1.6, 7.6 + Math.sin(d2r(a)) * 1.6, 0.9, PAL.black);
       E([[9, 3.2], [12, 3.2], [11.4, -3.6], [9.4, -3.6]], 2.6, PAL.black, { bevel: 0.6, round: true, soft: 1.2 });         // fore grip
       E([[-5, 8.4], [-5, 6.6], [-9.6, 6.6], [-9.6, 1.2], [-11.2, 1.2], [-11.2, 8.4]], 1.6, PAL.steelD, { bevel: 0.3 });   // the wire stock, pushed in: it is fired from the hands, and an open stock stopped in front of the face (NOTES 177)
-      vm.MagRoot = part('mag', -2.4, 0, -6.4, () => { E([[-0.4, 1.6], [-3.4, 1.6], [-7.6, -17.4], [-3.2, -17.4]], 3, PAL.steelD, { bevel: 0.3 }); for (let i = 0; i < 4; i++) B(-4.6 - i * 0.55, 1.55, -8 - i * 2.4, 1.6, 0.2, 1.2, C(0xC8743A), null, 0.4); });   // long stick, copper rounds showing through the witness holes
+      vm.MagRoot = part('mag', -2.4, 0, -6.4, () => { E([[-0.4, 1.6], [-3.4, 1.6], [-7.6, -17.4], [-3.2, -17.4]], 3, PAL.steelD, { bevel: 0.3 }); for (let i = 0; i < 4; i++) B(-4.6 - i * 0.55, 1.55, -8 - i * 2.4, 1.6, 0.2, 1.2, C(0xC8743A), null, 0.4); E([[-7.9, -17.2], [-3.1, -17.2], [-3.4, -18.3], [-8.1, -18.3]], 3.5, PAL.black, { bevel: 0.25 }); feed(-1.7, 1.5, 3.1, 2.9, 1.15); });   // long stick, copper rounds showing through the witness holes
       Muzzle = V(21.5, 0, 7.6); Support = V(10.4, 0, -1);
       break;
     }
@@ -499,7 +501,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       E([[18, 3.2], [18, 5.4], [8, 5.4], [8, 3.2]], 4.8, PAL.black, { bevel: 0.8 });                // handguard
       grip(-1.6, 3.8, PAL.black, 11, 14, 5.2, 3.8); guard(1, 3.6, PAL.steelD, 6, 4.2);
       wireStock(-6, 8, PAL.steelD, 15, 8);
-      vm.MagRoot = group(8.4, 0, 3.4); into(vm.MagRoot, () => banana(0, 0, 13, 2.8, PAL.steelD, 22, 4));
+      vm.MagRoot = group(8.4, 0, 3.4); into(vm.MagRoot, () => { banana(0, 0, 13, 2.8, PAL.steelD, 22, 4); feed(0, 0.2, 3.6, 2.7, 1.15); });
       Ring(13, 11.6, 3.4, 0.5, PAL.steelD); post(13, 10.4, 1.6, Trim); notch(-4, 11.2, 3.4);
       Muzzle = V(36.6, 0, 7); Support = V(14, 0, 1); Sight = 12.6;
       break;
@@ -552,7 +554,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       grip(-2, 4.6, PAL.black, 11.4, 14, 5.2, 3.8); guard(0.6, 4.4, PAL.steelD, 6.6, 4.4);
       scope(-1, 13, 13.2, 3);
       part('charge', 6, -2.3, 8.4, () => { Ball(6, -3.2, 8.4, 1.8, PAL.steelL); B(6, -2.5, 8.4, 1, 1.2, 0.9, PAL.steelL); }); B(4, -2.2, 8.4, 9, 0.3, 1.4, PAL.black);
-      vm.MagRoot = group(10, 0, 4.6); into(vm.MagRoot, () => E([[2.6, 0.4], [-2.6, 0.4], [-3.4, -11], [1.8, -11]], 3.2, PAL.steel, { bevel: 0.35 }));
+      vm.MagRoot = group(10, 0, 4.6); into(vm.MagRoot, () => { E([[2.6, 0.4], [-2.6, 0.4], [-3.4, -11], [1.8, -11]], 3.2, PAL.steel, { bevel: 0.35 }); E([[2.1, -10.7], [-3.7, -10.7], [-3.8, -11.8], [2, -11.8]], 3.6, PAL.black, { bevel: 0.25 }); feed(0, 0.5, 4.9, 3, 1.3); });
       Muzzle = V(59.5, 0, 7.4); Support = V(24, 0, 3); Sight = 13.4;
       break;
     }
@@ -566,7 +568,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       grip(-2, 4.6, PAL.woodD, 11.4, 16, 5.2, 3.8); guard(0.6, 4.4, goldD, 6.6, 4.4);
       for (const s of [-1, 1]) { Ty(4, 7, 3.6, 0.3, PAL.brass, s * 2.2); E(star(4, 7, 2), 0.2, PAL.steelD, { y: s * 2.4, bevel: 0.03 }); }   // lawman's star on a brass disc
       part('charge', 8, -2.3, 8.4, () => { Ball(8, -3.2, 8.4, 1.8, PAL.steelL); B(8, -2.5, 8.4, 1, 1.2, 0.9, goldD); }); B(5, -2.2, 8.4, 8, 0.3, 1.4, PAL.black);
-      vm.MagRoot = group(9, 0, 4.4); into(vm.MagRoot, () => banana(0, 0, 12, 3, goldD, 16, 5));
+      vm.MagRoot = group(9, 0, 4.4); into(vm.MagRoot, () => { banana(0, 0, 12, 3, goldD, 16, 5); feed(0, 0.2, 4.6, 2.9, 1.25); });
       Muzzle = V(50.5, 0, 7.2); Support = V(22, 0, 3.4); Sight = 12.6;
       break;
     }
@@ -693,7 +695,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       guard(-2, 2.8, PAL.steelD, 7, 4.2);
       grip(-4.1, 2.6, PAL.black, 10.6, 20, 5.6, 4.2);                                                    // a full grip under the stock's stub, for the hand
       scope(-2, 20, 12.8, 3.4);
-      vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => E([[3, 0.4], [-3, 0.4], [-3, -4], [3, -4]], 3.2, PAL.steelD, { bevel: 0.4 }));
+      vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => { E([[3, 0.4], [-3, 0.4], [-3, -4], [3, -4]], 3.2, PAL.steelD, { bevel: 0.4 }); feed(-0.1, 0.5, 5.6, 3, 1.5); });
       Muzzle = V(70.5, 0, 8.2); Support = V(22, 0, 2.6); Sight = 13.6;
       break;
     }
@@ -886,7 +888,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       Tz(-26, -5.4, -0.4, 1.2, PAL.steelD); E(rect(-28, -6.4, -24, -5.4), 2.6, ink, { bevel: 0.3 });                        // the rear monopod
       scope(-2, 27, 12.8, 3.6, PAL.black, eye, 0.55);   // a long scope; the eyepiece (and so the aimed view) is where the Black Cat's was
       both((s) => E([[24, 3.6], [40, 4.2], [40, 4.8], [24, 4.2]], 0.8, PAL.steelD, { y: s * 1.6, bevel: 0.15 })); Ty(41, 4.6, 1.6, 4.4, PAL.steelD);   // bipod folded under the handguard
-      vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => E([[3, 0.4], [-3, 0.4], [-3, -4.6], [3, -4.6]], 3.4, ink, { bevel: 0.4 }));
+      vm.MagRoot = group(6, 0, 3.4); into(vm.MagRoot, () => { E([[3, 0.4], [-3, 0.4], [-3, -4.6], [3, -4.6]], 3.4, ink, { bevel: 0.4 }); E([[3.2, -4.2], [-3.2, -4.2], [-3.2, -5.1], [3.2, -5.1]], 3.8, PAL.steelD, { bevel: 0.2 }); feed(-0.1, 0.5, 5.4, 3.2, 1.5); });
       Muzzle = V(77.5, 0, 6.8); Support = V(22, 0, 2.6); Sight = 13.6;
       break;
     }
@@ -1065,9 +1067,9 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       E(rect(-9, 9.4, 21, 10.6), 5, PAL.brass, { bevel: 0.25 }); E(rect(-9, 3, 23, 4.2), 5, PAL.brass, { bevel: 0.25 });
       T(22, 33, 2.8, 7.4, PAL.steelD); T(30, 35, 4, 7.4, PAL.brass); B(35.1, 0, 7.4, 0.4, 3.2, 0.9, PAL.black);              // the barrel ends in a coin slot
       both((s) => { Ty(12, 6.8, 6.2, 0.3, C(0x2A1A14), s * 2.36); Ty(12, 6.8, 4.6, 0.34, PAL.red, s * 2.4); Ty(12, 6.8, 1.6, 0.5, PAL.brass, s * 2.46); for (let i = 0; i < 6; i++) { const a = d2r(i * 60); Ball(12 + Math.cos(a) * 2.65, s * 2.5, 6.8 + Math.sin(a) * 2.65, 0.7, i % 2 ? PAL.bone : PAL.black); } });   // a roulette wheel on each side
-      hideAds(() => { for (let k = 0; k < 4; k++) { const a = d2r(k * 90 + 45); Tz(4 + Math.cos(a) * 2.7, 10.6, 20, 0.5, PAL.brass, Math.sin(a) * 2.7); } for (let i = 0; i < 8; i++) Tz(4, 10.9 + i * 1.08, 11.84 + i * 1.08, 4.7, chips[i % 5]); Tz(4, 20, 20.8, 5.8, PAL.brass); });   // the chip tube
+      hideAds(() => { for (let k = 0; k < 4; k++) { const a = d2r(k * 90 + 45); Tz(4 + Math.cos(a) * 2.7, 10.6, 20, 0.5, PAL.brass, Math.sin(a) * 2.7); } part('mag', 4, 0, 10.9, () => { for (let i = 0; i < 8; i++) { Tz(4, 10.9 + i * 1.08, 11.84 + i * 1.08, 4.7, chips[i % 5]); for (let k = 0; k < 4; k++) { const a = d2r(k * 90 + i * 23); B(4 + Math.cos(a) * 2.18, Math.sin(a) * 2.18, 11.37 + i * 1.08, 0.5, 0.9, 0.96, chips[(i + 1) % 5], R(0, k * 90 + i * 23, 0)); } } }); part('lid', 1.2, 0, 20.1, () => { Tz(4, 20, 20.8, 5.8, PAL.brass); Tz(4, 20.8, 21.3, 3.2, PAL.brass); B(1.1, 0, 20.2, 0.9, 2.2, 0.9, PAL.steelD); }); });   // the chip tube: its stack is what the gun is loaded with (NOTES 565), and its cap is hinged at the back
       Tz(4, 10.2, 10.9, 5.8, PAL.brass);
-      vm.MagRoot = group(16.5, 0, 3.6); into(vm.MagRoot, () => { E([[2.5, 0], [-2.5, 0], [-2, -6.2], [1.5, -6.2]], 3.4, PAL.black, { bevel: 0.8 }); E(rect(-2.2, -7, 1.7, -6.2), 3.8, PAL.brass, { bevel: 0.2 }); });
+      vm.MagRoot = vm.A.mag; E([[19, 3.6], [14, 3.6], [14.5, -2.6], [18, -2.6]], 3.4, PAL.black, { bevel: 0.8 }); E(rect(14.3, -3.4, 18.2, -2.6), 3.8, PAL.brass, { bevel: 0.2 });   // the fore grip
       wireStock(-8, 7, PAL.steelD, 16, 7);
       grip(-2, 3.8, PAL.black, 11.4, 14, 5.4, 4); guard(0.6, 3.6, PAL.brass, 6.6, 4.4);
       post(31, 9.4, 1.8); notch(-5, 10.2);
@@ -1448,7 +1450,7 @@ function buildGunWith(vm, W, tier, PAL, SK = null) {
       part('hammer', -6.6, 0, 10.4, () => E([[-7.2, 10.4], [-9, 12.2], [-8.4, 13], [-7.3, 12.6], [-5.6, 11.2]], 1.3, PAL.steelL, { bevel: 0.2 }));
       E([[-1.6, 3.4], [-0.6, 3.4], [-1, 0.9], [-1.8, 1.2]], 0.8, PAL.brass, { bevel: 0.1 }); (vm.handFit = { trig: { x: -1.3, z: 2 } });
       B(4, 0, 11.3, 9, 3, 0.4, PAL.black); E([[38.4, 11], [40.4, 11], [39.8, 13.2], [39, 13.2]], 1, PAL.brass, { bevel: 0.1 }); notch(-3.4, 11.2, 3.6); screw(-4.8, 5.8, 6.2, 1.1, PAL.brass); screw(8.2, 5.8, 6.2, 1.1, PAL.brass);
-      vm.MagRoot = group(4, 0, 9.4); into(vm.MagRoot, () => { for (const x of [-3.6, 2.6]) { T(x - 1.9, x + 2, 3.5, 0, PAL.red); T(x - 2.9, x - 1.9, 3.8, 0, PAL.brass); Cone(x + 2.7, 0, 3.1, 1.4, PAL.steelL); } });   // two slugs at a time, nose to tail
+      vm.MagRoot = group(4, 0, 9.4); into(vm.MagRoot, () => { T(-2.6, 2.4, 3.3, 0, PAL.red); T(-3.7, -2.6, 3.6, 0, PAL.brass); T(2.2, 2.6, 3.05, 0, dk(PAL.red, 0.7)); Cone(3.3, 0, 2.8, 1.6, PAL.steelL); });   // a fat slug (NOTES 565)
       Muzzle = V(42.8, 0, 8.8); Support = V(19, 0, 2.2); Sight = 13;
       break;
     }
