@@ -13,6 +13,9 @@ G = {'__name__': '__main__', '__file__': f'{H}/{scr}.py'}; exec(compile(body, sc
 ref = json.load(open(H + '/reference_levels.json')); S = ref['S_Slam']; LV = eval(re.search(r'LV = (dict\(.*?\))\n', tail, re.S).group(1), {'ref': ref, 'S': S, 'dict': dict}); J = H + '/../../src/audio_trim.js'; js = open(J).read()
 for n in names:
     raw = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', os.path.join(core.OUT, n + '.mp3'), '-f', 'f32le', '-ac', '1', '-ar', str(core.SR), '-'], capture_output=True).stdout; v = round(10 ** ((LV[n] - core.kwin(np.frombuffer(raw, np.float32).astype(float))) / 20), 2); js, c = re.subn(r'\b' + n + r': [\d.]+(?=[,}])', f'{n}: {v}', js, count=1); print(n, v, c)
+    if not c: js = js.replace('export const TRIM = {', f'export const TRIM = {{{n}: {v}, ', 1)   # one that is new (NOTES 553), and how many takes there are of it
+    k = len([m for m in made if re.sub(r'_\d$', '', m) == n])
+    if k > 1 and re.search(r'VAR = \{[^}]*\b' + n + r':', js) is None: js = js.replace('export const VAR = {', f'export const VAR = {{{n}: {k}, ', 1)
 open(J, 'w').write(js)
 P = json.load(open(H + '/../../src/audio_packs.json')); i = P['files'].index('pk_' + pack); f = H + '/../../public/audio/pk_' + pack + '.mp3'; old = open(f, 'rb').read(); PACKS = eval(re.search(r'PACKS = (\{.*?\n\})', open(H + '/pack.py').read(), re.S).group(1)); b = b''; keep = {k: v for k, v in P['at'].items() if v[0] != i}
 for n in ['S_' + q for q in PACKS[pack].split()]:

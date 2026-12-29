@@ -157,7 +157,7 @@ export class Fight {
   cast(k, p = [], id = ++this.mid) { this.begin1(k, id, p); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['m', k, id, p] }); }
   begin1(k, id, p) { const M = { k, id, p, t: 0, was: -1e-6, d: {}, v: this.tempo ? this.tempo(k) : 1 }; this.mv.push(M); const S = this[k + '0']; if (S) { this.vn = M.v; S.call(this, M); this.vn = 1; } }   // (NOTES 455) v: how fast it is played, by the act it is in
   on(M, at) { return M.was < at && M.t >= at; }   // true once, on the frame the move's clock passes it
-  // (NOTES 553) Where hit j of a move goes is settled when its own warning comes up, not when the move begins: who has run from one is followed by the next. at: when, on the move's clock; f: the
+  // (NOTES 554) Where hit j of a move goes is settled when its own warning comes up, not when the move begins: who has run from one is followed by the next. at: when, on the move's clock; f: the
   // numbers (the host works them out and tells the others). null until then
   live(M, j, at, f) { const L = M.L || (M.L = []); if (L[j] || !this.host || M.t < at) return L[j] || null; const p = f(); if (!p) return null; L[j] = p.map((x) => Math.round(x * 1000) / 1000); if (this.g.net.active) this.g.net.emit('rl', { b: ['a', M.id, j, L[j]] }); return L[j]; }
   // whom it keeps its eyes on: the one nearest to (x, y); it does not change its mind for a small difference

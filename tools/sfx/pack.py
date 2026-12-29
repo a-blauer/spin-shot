@@ -24,7 +24,7 @@ PACKS = {
             'DrakeWing DrakeWing_1 DrakeWing_2 RibRun RibRun_1 RibRun_2 MouldGrow',
     'heart': 'HeartBeat HeartString HeartWake HeartOpen FireUp MoldSleep NeckTurn MoldEyes MoldCry MoldCry_1 MoldAsh MoldRise RootsRear RootsFall RootsFall_1 RootStep RootStep_1 RootStep_2 RootOut '
              'RootOut_1 RootOut_2 RootPull RootRip RootRip_1 RootRip_2 FireDraw FireCracks FireCracks_1 FireBurst FireBurst_1 TopThrow TopHum TopHum_1 TopKnock TopKnock_1 TopKnock_2 SpikePop SpikePop_1 SpikePop_2 SpikeHit SpikeHit_1 SpikeHit_2 MoldLeap '
-             'MoldSlam MoldSlam_1 MoldSlam_2 WhipUp WhipHit WhipHit_1 CoalUp CoalRoll CoalHit CoalHit_1 CoalHit_2 FloorUp FloorDown FloorGrab FloorPull RootsFly HeartCrack HeartBreak CapDown CopyGrow CopyHit CopyHit_1 CopyHit_2 CopyWhistle '
+             'MoldSlam MoldSlam_1 MoldSlam_2 WhipUp WhipHit WhipHit_1 CoalUp CoalRoll CoalHit CoalHit_1 CoalHit_2 BlazeUp BlazeOn BlazeRoar BlazeRoar_1 BlazeRoar_2 BlazeOut RootsFly HeartCrack HeartBreak CapDown CopyGrow CopyHit CopyHit_1 CopyHit_2 CopyWhistle '
              'CopyChuff CopyChuff_1 CopyChuff_2 CopySwim CopySwim_1',
     'cast': 'GoldDraw GoldShot GoldShot_1 GoldShot_2 GoldLast GoldAway GoldSpin NoonBell NoonTick WildUp WildBolt WildBolt_1 WildBolt_2 WildDraw WildBig WildGather WildEnd',
     'jaws': 'JawRoar JawSnap JawSnap_1 JawOpen VeinRun FangGold FangHit FangHit_1 RimClimb RimClimb_1 RimClimb_2',

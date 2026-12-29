@@ -4962,3 +4962,21 @@ User: "navigating menus seems to get laggier over time- and im getting major hit
 - Tools (`tests/review/`): `longtasks.py` (every moment the page stands still in town, menus, levels, as a player, and why), `lvmem.py`/`procmem.py` (memory level after level), `keep.py`, `lsnc.py` (listeners), `firstdraw.py`,
   `pagepic.py` (stills of the menu's pages), `whole.py DIST KEYS SECS` (a helped bot plays whole levels; DRAW=1: pictures and the loading screen too), `loaderr.py` (does every loading screen come to its end), `twotowns.py`.
 
+## 554. The Mother Mold follows you, looks at you, and the young dragon comes alive (2026-12-29)
+User: "The animations for the mother mold are phenomenal and be the standard for our bosses ... She does many attacks that are multi hit- and she stays stationary ... if you move, she attacks where you dodged from for a few
+seconds ... theres a move where she puts down a sheet and pulls it from under you- im not a big fan ... when she attacks she stares forward ... These points of concern should extend to the other bosses too"; "when shes suspended here
+... the hand movements shes doing are a bit jerky and unnatural"; "the animations for when the dragon comes in after you kill her are pretty poor and stiff- and he just looks up while he walks around".
+**Rules for every boss from now on**: each hit of a multi-hit attack is aimed anew when its own warning comes up; a boss looks at a player while it attacks, whenever its body can; her movement is the measure.
+- `beh.js Fight.live(M, j, at, f)`: where hit j goes is settled at `at` on the move's clock (the host decides, `rl ['a', id, j, …]` tells the guests). `Fight.watch(x, y)`: whom she keeps her eyes on, with some stickiness.
+- **Her moves** (`mothermold.js`): roots, crossed roots, arms, spikes, fists on foot, whips, coal, and all she does hanging (fists, engine, swimmer, sisters) ask `aim(lead)` for every hit, the lead different from hit to hit
+  (0.2-0.9 s), so neither standing, nor running on, nor turning back is always right. `T.look` is on the player in every move; hanging she turns with him.
+- **The sheet is out** (`m_rug`, class `Skin`, four sounds). Instead `m_blaze`: she draws the dragon's fire in, throws her ribs open, and a stream of it runs after you for 3.3 s (it speeds up; the floor burns where it was).
+  Sounds S_BlazeUp, BlazeOn, BlazeRoar (three takes, one over the other), BlazeOut.
+- **Her hands while she hangs** (`point`, `drift`, `flare`): one hand leads what she has grown, the way a conductor does, the other hangs and drifts; no more snatching from pose to pose.
+- **The coal** always finds a way now (`bowl`): it ends and bursts where it meets the ember or would roll back over her. From the middle of the hall there had been none, and she stood there with nothing in her hands.
+- **The dragon** (`cub.js`, `drake.js`): goes where he faces, gets up speed and loses it, turns on his four feet (a foot that stands stays where it is, `plant`), weight shifts, springs with a little overshoot (`SPR`), tail and tilt
+  of the head. He flies in, shakes himself, sees the ember, bows before it, leaps, chases it, tosses it up and swallows it, hiccups fire, roars (the hall lights up from it), comes to you, sits down and looks at you, then leads
+  you to the door and waits, looking back. The same body in levels 23 and 25: looked at, moves as before.
+- Measured: a bot beats her in 410 s and takes 368 damage a minute (373 before); a step 0.8-1.9 ms; nothing is drawn with for the first time in the fight; three players see the same.
+- Tools: `movesheet.py` (rows of stills, one move each, while you run round her), `cubfilm.py` (the dragon), `jerk.py` (how smoothly her palms move), `strip2.py`.
+
