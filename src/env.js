@@ -107,7 +107,7 @@ export class Environment {
     if (zone >= 0 || typeof zone === 'string') this.zone = zone;
     const T = this.palette ? this.palette(base(), this.zone) : zonePalette(this.zone, this.casino);
     if (this.mood) this.mood(T);   // (NOTES 451) a level's rule may change its air: a dark house as its lamps are lit
-    const k = Math.min(1, dt * 1.6);
+    const k = this.at ? 1 : Math.min(1, dt * 1.6); this.at = false;   // (NOTES 550) at: behind the loading screen the light of the new place is there at once; else it could still be seen turning from the last place's when the screen had gone
     const P = this.cur;
     P.fog.lerp(T.fog, k); P.sky.lerp(T.sky, k); P.lit.lerp(T.lit, k); P.shadow.lerp(T.shadow, k); P.sprite.lerp(T.sprite, k);
     P.sun.copy(T.sun).normalize();   // the sun is where the place has it at once (NOTES 204): eased, its shadows were seen sliding into place on arrival. The air's colours still ease.

@@ -4887,3 +4887,25 @@ her; every Blight creature sprouts from her threads; her attacks stay as they ar
 - Cost: 787k triangles while she sits (746k before), 364k when she walks (423k), 18 draw calls more, loading the same.
 - Checked: floats, clip, snag, slide as before; stills of all three acts, beginning and end, and on the lowest setting; three machines in co-op; a bot beats her in 260 s.
 - CHECKLIST 33 is new: does it explain itself without a text?
+
+## 550 · The Mother Mold: a new body, new attacks in it, and a clean beginning (2026-12-28)
+The player: "her attack animations are subpar at best and her actual model is pretty bad. I dont like her face and her clothing is very strange. Theres also a weird glitch when you start the fight and she spawns in. This fight needs to be worked on heavily so it looks and feels right."
+- **The glitch**: for the first moments her parts were drawn where they had been carved, blown up over the floor (`lift.py` shows it on 549). Now all of her stays hidden until the model is there AND posed
+  (`mother_body.js` G.visible); the loading screen waits for every body the level itself has asked for (`rigsBusy()` in rigged.js, all boss levels gain by it), and the light of the new place is there at once
+  behind it (`env.at`; it used to turn from the last place's for two seconds, in every level). The fire's and the giant's surfaces are made ahead too (`lateboss.py`: 0 made late; a strip without normals is
+  another program than a plane with them).
+- **Her body** (`tools/blender/beh_mother.py` -> `beh_mother.json`, one carved, boned model, 78k triangles): a red toadstool as wide as a house with five of the dragon's horns, a skull for a face, a stalk of pale
+  mold with the dragon's ribs round the burning heart, arms and eight legs of root, claws of bone. No clothes. `mother_body.js`: springs for everything, two-bone arms, hands that turn as one says
+  (`hand(i, place, where the fingers point, where its back looks, how closed)`), roots that walk or hold.
+- **Her attacks** keep marks, times, areas and damage; every movement is new and made with her own body: she drives a root through the floor and tears it out; slams her claws down, the floor cracks and fire comes
+  up; two great roots fall; she throws a toadstool off her back; spikes out of her cap, pulled home by roots; walks on her fists; leaps; whips of root; a burning coal out of the floor, held out in one hand while the
+  other points where it goes, and bowled; half of the floor's skin heaved up and pulled away; leaps into the strings and hangs there on roots; the four Behemoths in mold are their own models now (`moldy`, `part()`).
+  Before a blow a stop at the highest point, after it something that gives (chips, dust, a shake of what she hit).
+- **Beginning and end**: a sleeping toadstool on the ember, claws, eyes, then she gets up and roars. When she dies her heart breaks out, she goes grey and falls to ash from the roots up, and her cap sails to one side,
+  clear of the ember and of the little dragon's way. What stays is told by the bone (`aCap`), not by where it lies.
+- **Sounds**: 28 remade: roots, earth, fire, a big beast.
+- **Pictures**: loading picture and card (act 2, the coal), map (`n_mother`), Records text ("The burning heart in her chest").
+- Co-op: one who comes in late has her where she is at once, not only in a moment without a move.
+- Measured, 549 -> 550: drawing 152 -> 106 calls and 403k -> 282k triangles while she sits, 189 -> 136 and 547k -> 490k when she walks; her own reckoning 0.36 -> 0.8 ms a step here (the body is bent on the CPU);
+  loading 4.9 s both; clip 36 -> 22 places of 2,646; a bot beats her in 342 s (325 s before, same seed) with the same damage taken a minute (373 / 367).
+- Tools: `strip.py` / `strip2.py` (a move as a strip of frames), `lift.py` (what is seen as the loading screen lifts), `lateboss.py`, `moin.py`, `costpit.py`, `ms.sh`, `mm.sh`.

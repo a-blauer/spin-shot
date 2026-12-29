@@ -1,5 +1,5 @@
 // (NOTES 549) Living mold. A skin here is many pieces that grow out of a net of points (a smooth surface through nu by nv of them, worked out where it is drawn). One draw to a skin,
-// however many pieces. The Mother Mold's gown, mantle and arms, the sheet she grows, the mat she throws, and what she grows in the likeness of the Behemoths. (Until 548 it was knitting.)
+// however many pieces. The floor of the Heart, and what the Mother Mold grows in the likeness of the Behemoths. (Until 548 it was knitting, until 549 her gown, mantle and arms as well.)
 //   look: 'round' rounds of mold that lap over one another like tiles, dark in the middle, blue, a pale ring, and the white they grow by (band 1: the bands of a bracket on a trunk);
 //         'cord' threads of it side by side, thick as an arm, that wind round (wind: how many times over its length); 'fuzz' tufts
 //   C: the points, [x, y, z] each, row by row from where it was begun (v 0) to where it ends (v 1); put them where you like and flush()
@@ -8,8 +8,12 @@
 // Sprout: mushrooms that stand on a skin and go where it goes. Thread: the threads themselves, each a curve, pale or still hot from the fire. All of them one draw.
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
+import { SORTS } from './sorts.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// the colours of it: the blue mold of the whole dragon (levels 21 to 23), and the browns of the brackets; and one of a list for a piece (c, r)
+export const HUE = { deep: 0x2f4a68, blue: 0x486e98, mid: 0x658fb2, light: 0x90b2c8, teal: 0x4a8286, pale: 0xbdd2de, white: 0xe9ebe2, rust: 0xa4502c, brown: 0x7a5030, ochre: 0xc48c42, cream: 0xe2d0a8, red: 0xb8362a, night: 0x223a56 };
+export const any = (L, c, r = 0) => L[Math.floor((Math.abs(Math.sin(c * 12.9898 + r * 78.233 + 0.7) * 43758.5453) % 1) * L.length)];
 export const MOLD = 22, BARE = 0x1000000, SAT = { value: 1 };   // SAT: how strong its colours are, for all of it (in a warm light blue goes grey)
 
 // ---------------------------------------------------------------- one piece. Across it x (a piece wide: -0.5 to 0.5), along it y (0 where it grows from, 1 where the next row does), off the skin z (in widths). uv: across (-1 to 1) and from its root (0) to its rim (1)
@@ -149,3 +153,17 @@ export class Thread {
   flush(time) { this.m.visible = this.n > 0; this.m.geometry.instanceCount = this.n; if (!this.n) return; for (const k of 'abcqw') this[k].needsUpdate = true; this.m.material.uniforms.t.value = time % 1000; }
   dispose() { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); }
 }
+
+// ================================================================ (NOTES 550) anything at all, grown again in mold: what was light and dark in it is light and dark mold, rounds of it stand all over it, and what was alight in it glows.
+// m: a toonMaterial; cell: how far apart the rounds stand, in the thing's own measure; lift: how much lighter (what was painted dark); rest: it bends, and carries where its corners were before (aRest)
+export const moldy = (m, cell = 240, rest = false, lift = 1) => {
+  const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('moldy: the toon shader has changed: ' + a.slice(0, 40)); return s.replace(a, b); }; m.uniforms.uCell = { value: new THREE.Vector2(cell, lift) }; m.vertexShader = swap(m.vertexShader, 'void main() {', `${rest ? 'attribute vec3 aRest; ' : ''}varying vec3 vRst; void main() { vRst = ${rest ? 'aRest' : 'position'};`);
+  m.fragmentShader = swap(m.fragmentShader, 'void main() {\n        vec3 col = uColor * vCol;', `varying vec3 vRst; uniform vec2 uCell; vec3 mh3(vec3 p) { return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+      vec3 inMold(vec3 c, vec3 g, out float hot) {
+        float l = min(1.0, dot(c, vec3(0.30, 0.55, 0.15)) * uCell.y); hot = smoothstep(0.55, 0.80, c.r) * smoothstep(0.34, 0.52, c.g) * (1.0 - smoothstep(0.16, 0.34, c.b)); vec3 k = mix(vec3(0.055, 0.125, 0.165), vec3(0.17, 0.35, 0.43), smoothstep(0.03, 0.30, l)); k = mix(k, vec3(0.60, 0.74, 0.76), smoothstep(0.30, 0.86, l));
+        g += 0.10 * sin(g.yzx * 7.0) + 0.05 * sin(g.zxy * 17.0); vec3 b = floor(g - 0.5); float px = fwidth(g.x) + fwidth(g.y) + fwidth(g.z), best = 9.0, id = 0.0; for (int i = 0; i < 8; i++) { vec3 o = b + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2)), h = mh3(o); if (h.x > 0.62) continue; float q = length(g - o - 0.5 - 0.22 * (h - 0.5)) / (0.20 + 0.24 * h.y); if (q < best) { best = q; id = h.z; } }
+        if (best < 1.0) { vec3 t = id > 0.66 ? vec3(0.26, 0.47, 0.40) : id > 0.33 ? vec3(0.20, 0.38, 0.52) : vec3(0.30, 0.47, 0.56); float s = 0.55 + 0.75 * l, a = 0.03 + px; vec3 r = mix(t * 0.45, t, smoothstep(0.18, 0.40, best)); r = mix(r, vec3(0.74, 0.79, 0.76), smoothstep(0.80 - a, 0.80 + a, best)); k = mix(r * s, k, smoothstep(1.0 - a, 1.0, best)); } return k; }
+      void main() {
+        vec3 col = uColor * vCol; float kHot = 0.0; col = inMold(col, vRst / uCell.x, kHot);`); m.fragmentShader = swap(m.fragmentShader, 'c += col * uGlow + blightGlow + litTint.rgb * gloss * band;', 'c += col * uGlow + blightGlow + litTint.rgb * gloss * band; c = mix(c, vec3(1.0, 0.60, 0.16), kHot);'); return m;
+};
+SORTS.push(() => { const g = new THREE.PlaneGeometry(1, 1); return [new THREE.Mesh(g, moldy(toonMaterial({ vcol: true, carve: true, hewn: 2, double: true }))), new THREE.Mesh(g, moldy(toonMaterial({ vcol: true, double: true }))), new THREE.Mesh(g, moldy(toonMaterial({ vcol: true, carve: true, double: true }), 270, true))]; });

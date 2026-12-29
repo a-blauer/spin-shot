@@ -64,7 +64,7 @@ import { showUnlock, unlockShowing } from './unlock_fx.js';
 import { VARIANTS } from './variants.js';
 import { Meta, UNLOCK_AT, CLASS_AT, UNLOCK_NAMES, GNOMES, STARTERS, ACHIEVEMENTS, GROUPS, SKINS, WORLD, MEDALS, MEDAL_HEX, HEIRLOOM_ROUND, CLASS_META, CLASS_MAX_LEVEL, CLASS_LEVELS, CLASS_LEVEL_NAMES } from './meta.js';
 import { lbTop, lbCached, lbOn, fmtTime, lbInit, lbSubmit } from './lastboard.js';
-import { fetchAhead } from './rigged.js';
+import { fetchAhead, rigsBusy } from './rigged.js';
 lbInit();   // (NOTES 353) the Last Stand's board
 if (/[?&]test/.test(location.search)) window.__lb = { lbSubmit, lbTop };   // (NOTES 354) for checking the board
 
@@ -1267,7 +1267,8 @@ async function loadLevel() {
     curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
     { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); if (D.rule && D.rule.soonQ) D.rule.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
       for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
-    for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
+    { const t1 = performance.now(); while (rigsBusy() && performance.now() - t1 < 20000) { await new Promise((q) => setTimeout(q, 40)); if (my !== loadN) return; } }   // (NOTES 550) every body the level has asked for
+    if (G.env) G.env.at = true; for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
     const w = await warmLevel(G, (k) => curtain.set(0.26 + 0.54 * k)); if (my !== loadN) return; const yaw = P.yaw, pitch = P.pitch;
     SunShadow.pace = 400;   // (all that the wide shadows are cast by, made in one go)
     for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.8 + 0.05 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };

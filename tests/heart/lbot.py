@@ -18,7 +18,7 @@ SUM="""()=>{const g=__dmh,H=window.__hits,by={};for(const h of H){const k=h[2];b
 SKIP="()=>{window.__acts=[];window.__odd=[];window.__mv=window.__mv||{};window.__seq=window.__seq||[];}"
 KS=float(os.environ.get('KS','0'))
 BOT+='''
-(()=>{const f=__bot.aimPt.bind(__bot);__bot.aimPt=(E)=>{const R=__dmh.descent&&__dmh.descent.raid;if(E&&E.isBoss&&R&&R.mo&&R.mo.knot&&((__dmh.time*0.37)%%1)<%s){const k=R.mo.knot.position;return k.clone();}return f(E);};})();'''%KS
+(()=>{const f=__bot.aimPt.bind(__bot);__bot.aimPt=(E)=>{const R=__dmh.descent&&__dmh.descent.raid;if(E&&E.isBoss&&R&&R.mo&&(R.mo.heart||R.mo.knot)&&((__dmh.time*0.37)%%1)<%s){const k=(R.mo.heart||R.mo.knot).position;return k.clone();}return f(E);};})();'''%KS
 async def main():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=DIST)); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:

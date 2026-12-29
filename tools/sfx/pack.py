@@ -22,10 +22,10 @@ PACKS = {
     'wing': 'GlideOpen GlideOpen_1 GlideShut GlideShut_1 GlideAir GlideAir_1 GlideAir_2 Whirl Whirl_1 Whirl_2 Thud2 Thud2_1 Thud2_2 ParaPop ParaPop_1 ParaPop_2 SkinRip WingCreak WingCreak_1 WingFill WingFill_1 WingRise Mill Mill_1',
     'ribs': 'EggCrack EggBreak DrakeCry DrakeCry_1 DrakeCry_2 DrakeRoar DrakeRoar_1 DrakeSleep DrakeDrink DrakeGrow DrakeFire DrakeFire_1 DrakeFire_2 FluffBurn FluffBurn_1 FluffBurn_2 WallBurn GlandBurst '
             'DrakeWing DrakeWing_1 DrakeWing_2 RibRun RibRun_1 RibRun_2 MouldGrow',
-    'heart': 'HeartBeat HeartString HeartWake HeartOpen FireUp MoldHum NeckTurn MoldEyes MoldCry MoldCry_1 MoldLaugh MoldRise NeedleUp NeedleHit NeedleHit_1 StickTap StickTap_1 StickTap_2 StitchIn '
-             'StitchIn_1 StitchIn_2 ThreadHum ThreadSnap ThreadSnap_1 ThreadSnap_2 CradleUp CradleTurn CradleTurn_1 CradleDown CradleDown_1 SpindleUp SpindleHum SpindleHum_1 SpindleKnock SpindleKnock_1 SpindleKnock_2 PinDraw PinHit PinHit_1 PinHit_2 GownWhoosh '
-             'GownThump ShearsOpen ShearsSnip ShearsSnip_1 WoolUp WoolRoll WoolThump WoolThump_1 WoolThump_2 RugUp RugDown RugTug RugPull Unravel KnotCome KnotBurst HatDown PuppetDrop PuppetThump PuppetThump_1 PuppetThump_2 KnitWhistle '
-             'KnitChuff KnitChuff_1 KnitChuff_2 KnitSwim KnitSwim_1',
+    'heart': 'HeartBeat HeartString HeartWake HeartOpen FireUp MoldSleep NeckTurn MoldEyes MoldCry MoldCry_1 MoldAsh MoldRise RootsRear RootsFall RootsFall_1 RootStep RootStep_1 RootStep_2 RootOut '
+             'RootOut_1 RootOut_2 RootPull RootRip RootRip_1 RootRip_2 FireDraw FireCracks FireCracks_1 FireBurst FireBurst_1 TopThrow TopHum TopHum_1 TopKnock TopKnock_1 TopKnock_2 SpikePop SpikePop_1 SpikePop_2 SpikeHit SpikeHit_1 SpikeHit_2 MoldLeap '
+             'MoldSlam MoldSlam_1 MoldSlam_2 WhipUp WhipHit WhipHit_1 CoalUp CoalRoll CoalHit CoalHit_1 CoalHit_2 FloorUp FloorDown FloorGrab FloorPull RootsFly HeartCrack HeartBreak CapDown CopyGrow CopyHit CopyHit_1 CopyHit_2 CopyWhistle '
+             'CopyChuff CopyChuff_1 CopyChuff_2 CopySwim CopySwim_1',
     'jaws': 'JawRoar JawSnap JawSnap_1 JawOpen VeinRun FangGold FangHit FangHit_1 RimClimb RimClimb_1 RimClimb_2',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []

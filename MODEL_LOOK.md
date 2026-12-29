@@ -112,3 +112,4 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - What glows is multiplied by (1 + glow): give flames and hearts half the colour they should have, dark in the creases.
 - Anything that grows out of the ground is widest at its foot and goes into it.
 - Look at a prop file whole: allp.sh GLOBAL OUT.jpg COLS CW CH.
+- (NOTES 550) A patch that lies on a bending body hangs on what it lies on: ask only that part for the bone, or it floats as soon as the part moves. Joints need something over them (a knot of strands, a collar), or the bare core shows. A held thing is shown beside the body, never behind the head: the player has to see what is coming.

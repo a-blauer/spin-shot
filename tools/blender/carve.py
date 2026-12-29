@@ -129,7 +129,7 @@ class Carve:
         wf = bone if callable(bone) else (lambda p, w=({bone: 1.0} if isinstance(bone, str) else bone): w); w0 = wf(mid) if rigid else None
         for i, p in enumerate(P):
             n = unit(V(N[i])); c = V(col(p, n, T[i])) if callable(col) else V(col); self.P.append(p); self.N.append(n); self.C.append(c * (shade[i] if shade is not None else 1.0)); self.T.append((T[i][0], T[i][1], mat * 256 + s, T[i][2])); self.W.append(w0 if rigid else wf(p)); self.K.append(self.n); self.lit.append(lit)
-        self.F += [tuple(b + i for i in f) for f in F]; k = self.count.setdefault(tag or 'other', [0, 0, 0]); k[0] += 1; k[1] += len(P); k[2] += len(F); self.n += 1; return b
+        self.F += [tuple(b + i for i in f) for f in F]; k = self.count.setdefault(tag or 'other', [0, 0, 0]); k[0] += 1; k[1] += len(P); k[2] += len(F); self.__dict__.setdefault('tag_', {})[self.n] = tag; self.n += 1; return b
     def outside(self, i0=0):
         """a Surf of everything added since corner i0 (len(M.P) at the time): to drape moss over the plates themselves (pad drape=True)"""
         return Surf(self.P[i0:], [(a - i0, b - i0, c - i0) for a, b, c in self.F if a >= i0])
@@ -492,7 +492,7 @@ class Carve:
         F = self._out(P, N, F); return self.piece(P, N, T, F, col, mat, bone, shade=Sh, tag=tag, rigid=rigid, lit=lit)
 
     # ------------------------------------------------------------------ last: how shut in every corner is, then out
-    def finish(self, reach=420.0, rays=22, power=1.15, floor=0.24, tint=(0.62, 0.52, 0.60), ground=None, paint=None, drop=0.10):
+    def finish(self, reach=420.0, rays=22, power=1.15, floor=0.24, tint=(0.62, 0.52, 0.60), ground=None, paint=None, drop=0.10, keep_tags=()):
         """ambient shade worked into the colours: reach how far it looks; floor: how much light the most hidden corner keeps; tint: what shade leans to;
         paint(p, n, col, ao, t) may repaint anything last. Triangles whose corners all see less than drop of the open air are buried, and left out"""
         P, N = np.array(self.P), np.array(self.N); F = self.F; bvh = BVHTree.FromPolygons([tuple(p) for p in P], F); rnd = random.Random(7); D = []
@@ -515,7 +515,7 @@ class Carve:
             self.C[i] = np.clip(c, 0, 1)
         # (NOTES 543) a long face can have all of its corners inside something and its middle in plain sight (the stone head of a hammer between two gold plates: it was left out,
         # and the plates hung in the air). So the middle is asked too; such a face stays, and its corners are as light as its middle
-        dark = [a < drop for a in self.ao]; n0 = len(F); keep = []; lift = {}
+        tg = getattr(self, 'tag_', None); dark = [a < drop and not (tg and keep_tags and tg.get(k) in keep_tags) for a, k in zip(self.ao, self.K)]; n0 = len(F); keep = []; lift = {}
         for f in F:
             if not (dark[f[0]] and dark[f[1]] and dark[f[2]]): keep.append(f); continue
             best = 0.0

@@ -31,7 +31,9 @@ function longer(D, times) {
   const P = mk(D.P, 3, (v, j, q) => (j === 2 ? v - cp[q] * len : v)), bi = mk(D.bi, 4, (v, j, q) => (D.bw[src[q] * 4 + j] ? v + (cp[q] ? cp[q] * nb : 0) : 0)), bones = [...D.bones]; for (let i = 0; i < nb * (times - 1); i++) bones.push('s' + (bones.length - b0 + (b0 - D.bones.indexOf('s0'))));
   return { ...D, n: m, P, N: mk(D.N, 3), C: mk(D.C, 3), tx: mk(D.tx, 4), bi, bw: mk(D.bw, 4), idx: new Uint32Array(idx), bones };
 }
-export function loadRig(file, times = 1) {
+// (NOTES 550) what a level itself has asked for (not what is only fetched ahead) and is not there yet: the loading screen stays until it is, so that nobody steps into the picture late
+const WANT = new Set(); export const rigsBusy = () => WANT.size > 0;
+export function loadRig(file, times = 1, ahead = false) {
   const name = times > 1 ? file + '|' + times : file; if (!CACHE.has(name)) CACHE.set(name, fetch('beh_' + file + '.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {
     const pos = new Int16Array(bytes(j.pos).buffer), nrm = new Int8Array(bytes(j.nrm).buffer), col = bytes(j.col), n = j.n;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
@@ -39,11 +41,11 @@ export function loadRig(file, times = 1) {
     try { if (u === 1 && !j.tx) bakeAO(P, N, C); } catch (e) { /* as painted */ }   // (NOTES 487) a carved model (carve.py) brings its shade with it, and tx: the grain of each piece
     return byBone(longer({ name: file, bones: j.bones, n, P, N, C, tx: j.tx ? new Int16Array(bytes(j.tx).buffer) : null, bi: bytes(j.bi), bw: bytes(j.bw), idx: j.ix ? new Uint32Array(new Uint16Array(bytes(j.ix).buffer)) : new Uint32Array(bytes(j.idx).buffer), points: j.points || {}, two: !!j.two }, times));
   }).catch((e) => { console.warn('beh_' + file + '.json did not load; the built-in body is used', e); CACHE.delete(name); return null; }));
-  return CACHE.get(name);
+  const p = CACHE.get(name); if (!ahead && !WANT.has(p)) { const off = () => WANT.delete(p); WANT.add(p); p.then(off, off); } return p;
 }
 // (NOTES 501) what a level is made of or fought with, fetched while it is still being picked, one after the other, so that it stands there when you come in
-const AHEAD = { wood: ['old', 'birch', 'willow'], court: ['keep'], reed: ['pike', 'toad'], oak: ['stag', 'hart'], crown: ['bloom', 'wither', 'twins', 'hart'], mine: ['worm'], caves: ['worm'], hold: ['post', 'elder0', 'elder1', 'man', 'manroots', 'coin', 'hare', 'spout', 'king', 'player', 'playerroots', 'tomb'], cata: ['mole', 'first', 'sarco', 'skull', 'warden', 'censer', 'elder0', 'elder1', 'king'], cistern: ['levi', 'cis', 'spout'], abbey: ['gilt'], garden: ['drake'], pit: ['moth', 'drake'] };
-export function fetchAhead(key) { const L = AHEAD[key]; if (!L) return; delete AHEAD[key]; (async () => { for (const n of L) { await loadRig(n); await new Promise((r) => setTimeout(r, 40)); } })(); }
+const AHEAD = { wood: ['old', 'birch', 'willow'], court: ['keep'], reed: ['pike', 'toad'], oak: ['stag', 'hart'], crown: ['bloom', 'wither', 'twins', 'hart'], mine: ['worm'], caves: ['worm'], hold: ['post', 'elder0', 'elder1', 'man', 'manroots', 'coin', 'hare', 'spout', 'king', 'player', 'playerroots', 'tomb'], cata: ['mole', 'first', 'sarco', 'skull', 'warden', 'censer', 'elder0', 'elder1', 'king'], cistern: ['levi', 'cis', 'spout'], abbey: ['gilt'], garden: ['drake'], pit: ['mother', 'moth', 'keep', 'levi', 'bloom', 'wither', 'drake'] };
+export function fetchAhead(key) { const L = AHEAD[key]; if (!L) return; delete AHEAD[key]; (async () => { for (const n of L) { await loadRig(n, 1, true); await new Promise((r) => setTimeout(r, 40)); } })(); }
 
 export class Rigged {
   constructor(D) {

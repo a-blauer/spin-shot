@@ -1,0 +1,3 @@
+# ms.sh OUT '{"pose":"sit"}' 'views' [cols w h]: her body, posed, in the studio (BUILD=1: carve first)
+[ -n "$BUILD" ] && { cd /home/claude/dmh-web/tools/blender; timeout 590 /home/claude/hv timeout 560 python3 beh_mother.py /tmp/w33/mother 2>&1 | grep "^mother\|rror\|KB\|line " | tail -4 | cut -c1-300; }
+cd /home/claude/dmh-web; SRC=/home/claude/dmh-web/tools/look/mother.js DIST=/tmp/w33/mother timeout 590 /home/claude/hv timeout 300 python3 tools/look/look.py $1 mother "$2" ${LIGHT:-cave} "$3" ${4:-3} ${5:-800} ${6:-640} 2>&1 | grep -v "agent-proxy\|accounts\|If a host\|Allowed\|Use the Read" | cut -c1-500 | tail -4

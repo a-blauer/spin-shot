@@ -22,6 +22,6 @@
 "sporefall": [{"c": [-1900, -10364, 300, 2.9, -0.04]}],
 "abbey": [{"c": [175, -1251, 420, 3.14, -0.05]}],
 "garden": [{"c": [225, -3400, 360, 3.14, 0.04]}],
-"pit": [{"c": [-420, 1760, 230, -0.24, 0.1]}],
+"pit": [{"c": [-640, -1950, 92, 3.576, 0.4], "js": "const R=D.raid,q=P.pos.clone(),H=(n)=>{for(let i=0;i<n;i++){P.vel.set(0,0,0);P.health=P.maxHealth;__sim(1,()=>({}));P.pos.copy(q);}g.hud.bossIntro=null;g.hud.roundBanner=null;};g.godMode=true;for(let i=0;i<1500&&R.ph!==1;i+=10)H(10);R.run=function(){};R.mv=[];R.then=null;R.act=2;R.mode='walk';R.hour=R.hourW=1;R.ember.k=R.ember.want=0.85;R.felt.set(1500);R.bx=0;R.by=-600;R.sk.forEach((s)=>{const e=s.i?-1:1;s.x=s.tx=e*-430;s.y=s.ty=-930;s.u=1;s.z=0;});R.yawT=Math.PI;R.mo.snap();H(200);R.cast('m_ball',[0,-1300,-700,-3000,2200,-2300,2900,900]);const M=R.mv[R.mv.length-1];let i=0;while(M.t<0.83&&i++<99)H(1);R.marks.forEach((m)=>m.free());R.marks=[];M.d.mk&&M.d.mk.forEach((m)=>m.free&&m.free());"}],
 "root": [{"c": [1075, -1290, 250, 3.14, -0.05]}]
 }

@@ -56,10 +56,10 @@ S = {1: [('c_ram', .05, .02, 0, .5), ('c_pav', .85, .38, 200, .5), ('c_pavt', -.
      18: [('n_kings', 0, .26, 0, 1.12)],
      19: [('mp_tomb', 0, .16, 0, None), ('n_first', 0, .08, 0, 1.42)],
      20: [('mp_cist', 0, .12, 0, None), ('beh_levi', 0, -.02, 0, .84)],
-     21: [('mp_mills', .05, -.10, 0, None)], 22: [('mp_hoard', -.12, .10, 0, None)], 23: [('mp_nest', .1, .0, 0, None), ('n_drake', .1, .04, 0, .96)], 24: [('mp_gown', 0, -.06, 0, None)], 25: [('mp_skull', .30, .02, 0, None)]}
+     21: [('mp_mills', .05, -.10, 0, None)], 22: [('mp_hoard', -.12, .10, 0, None)], 23: [('mp_nest', .1, .0, 0, None), ('n_drake', .1, .04, 0, .96)], 24: [('n_mother', -.20, -.30, -4, 1.46)], 25: [('mp_skull', .30, .02, 0, None)]}
 # the floor of the crown, which in the game is ground
 { (cyl(P[10][0] + .05, P[10][1] + .2 * K, zat(P[10][0], P[10][1]) + .2, .8, .56, cmat('#8a6a50', .9, bump=.4, scale=5))) }
-SC = {'mp_mills': .96, 'mp_tomb': .92, 'mp_cist': 1.02, 'mp_hoard': 1, 'mp_nest': .62, 'mp_gown': .66, 'mp_skull': .94, 'mp_mine': .84, 'mp_glade': .9}
+SC = {'mp_mills': .96, 'mp_tomb': .92, 'mp_cist': 1.02, 'mp_hoard': 1, 'mp_nest': .62, 'mp_skull': .94, 'mp_mine': .84, 'mp_glade': .9}
 have = lambda n: os.path.exists(f'{HERE}/ply/{n}.ply')
 GL = {'crystal', 'crystal2', 'ore', 'brazier', 'candles', 'lkpost', 'mp_glade'}
 for n, L0 in S.items():
@@ -71,7 +71,6 @@ put('n_fly', (13.25, 7.42 * K, .8), 40, s=.032, base=False, mat=vmat(.6, 0, True
 ZD = .34
 for nm, g in [('mp_body', 0), ('mp_bones', 0), ('mp_ribs', 0), ('mp_wing', 0), ('mp_curt', 0)]: put(nm, (0, 0, ZD), 0, s=.1, base=False, mat=vmat(0.6, g, True, 1.1, 1.05))
 { (put('mp_heart', (P[24][0] - .62, (L[24][1] + .16) * K, ZD), 0, s=.1, base=False, mat=vmat(.6, 0, True, 1.1, 1.05)), put('mp_seams', (P[24][0] - .62, (L[24][1] + .16) * K, ZD), 0, s=.1, base=False, mat=vmat(.6, 2.2, False, 1.1, 1.05))) }
-put('n_mothhead', (P[24][0], (L[24][1] - .06) * K - .02, zat(P[24][0], P[24][1]) + 1.05 * .66), 0, s=.066, base=True, mat=vmat(.6, 0, True, 1.1, 1.05))
 # the line: from the edge of the board to the Halt, and from the Cinderworks to the roundhouse
 def rails(A, g=.082):
     sl, rl = cmat('#6c4e34', .9), cmat('#9a9ca0', .5)

@@ -1,6 +1,6 @@
 // (NOTES 518) Chapter 5, the Behemoth's place: her heart from inside. A round hall 7,400 across under a vault of old red cedar folds, with the light of the last of her fire behind the
 // seams. You come in by the south door, which shuts; the north one goes up her neck. The shape is heartshape.js, the pieces props_heart.js; the cloth on the floor, the ember, her strings
-// and the light are heartworks.js, she who sits in it is moth_body.js and mothermold.js. x across (+x on your left), y the way you go.
+// and the light are heartworks.js, she who sits in it is mother_body.js and mothermold.js. x across (+x on your left), y the way you go.
 import * as THREE from 'three';
 import { V } from './mapkit.js';
 import { Terrain } from './terrain.js';
