@@ -260,6 +260,8 @@ export class Fx {
         c0: [...lerpC(color, [1, 1, 1], 0.5)], c1: [color[0], color[1], color[2], 1], fadeOut: 0, tex: 'FX_Spark', kind: 'add', glow: 3 });
     }
   }
+  // (NOTES 566) drawn here with a, and on a teammate's screen with b (null: not there, not here): what is at the side of your own view is on your back in theirs
+  both(k, a, b) { const r = this.rec; if (a) { this.rec = null; try { this[k](...a); } finally { this.rec = r; } } if (r && b && !this.recIn && r.length < 400) { try { r.push([k, b.map((y) => fxPack(y))]); } catch (e) { /* cannot be sent */ } } }
   arc(a, b, color, w = 1) {
     this.bolts.add(a, b, color, w);   // (NOTES 499) one crooked line with forks off it (spell_fx.js Bolts): it was a chain of pictures of lightning, end to end
     this.add({ pos: b.clone(), life: 0.15, size0: 60, size1: 100, c0: [color[0], color[1], color[2], 1], c1: [color[0], color[1], color[2], 0], tex: 'FX_Glow', kind: 'add', glow: 2 });

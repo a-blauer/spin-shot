@@ -19,6 +19,7 @@ export function make(p, key, build, glow = 0.95) {
 }
 export const grp = (p, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); if (p) p.add(g); return g; };
 const BALL = new THREE.SphereGeometry(0.5, 18, 12); BALL.userData.keep = true;
+export const vmat = (k) => matOf(k, 0);
 const lamps = {}, lampMat = (c, glow) => lamps[c + '|' + glow] || (lamps[c + '|' + glow] = toonMaterial({ color: c, glow }));
 export const lamp = (p, x, y, z, d, c, glow = 2.2) => { const m = new THREE.Mesh(BALL, lampMat(c, glow)); m.position.set(x, y, z); m.scale.setScalar(d); m.userData.noShadow = true; p.add(m); return m; };   // a light that changes its colour or its size
 export { lampMat };
@@ -176,18 +177,9 @@ function tinHat(T, p, up, back, r, h, col = C.red) {
 }
 
 // ================================================================ the shoulder turret: a copper pot on a swivel, one eye under its hat, six barrels that turn, a dial at the back you can read
-// Its front is along -z. plate: what sits on a shoulder (nobody sees it from their own eyes); boom: the strut your own eyes see instead
+// Its front is along -z
 export function turret() {
-  const group = grp(), arm = grp(group), plate = grp(arm), boom = grp(arm);
-  make(plate, 'tur:plate', (T) => {
-    T.turn('c', [0, -7.6, 0.4], Y, [[[8.2, -1], [8.6, 0], [8, 0.9], [0, 1.3]]], C.lea, { seg: 26 }); for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; T.dash([Math.sin(a) * 7.4, -6.6, 0.4 + Math.cos(a) * 7.4], [Math.cos(a), 0, -Math.sin(a)], Y, 0.4, 1.4, 0.4, 0xd9b87c); }
-    T.turn('m', [0, -6.4, 0.4], Y, [[[5.8, 0], [5.8, 0.6], [5.2, 1]]], C.brass, { seg: 22 }); studs(T, [0, -5.5, 0.4], Y, 4.8, 6, 0.5, 0.45, C.copL);
-    for (const q of S2) { T.strap([[q * 4.6, -7.4, -6.6], [q * 4.9, -9.4, -7.6], [q * 5, -12.4, -7]], [[0, 0.3, -1]], 2.4, 0.5, C.leaD, { edge: 0xb98a58 }); T.strap([[q * 4.6, -7.4, 7.4], [q * 4.9, -9.4, 8.4], [q * 5, -12.4, 7.8]], [[0, 0.3, 1]], 2.4, 0.5, C.leaD, { edge: 0xb98a58 }); slab(T, 'm', [q * 4.95, -9.8, -8], X, Y, rect(3.2, 2.4), 0.5, C.brassL, { holes: [rect(1.7, 1, 0).map(([x, y]) => [x, y])] }); }
-  });
-  make(boom, 'tur:boom', (T) => {   // out of the corner of the screen, from your shoulder
-    const Q = curve([[0, -4.2, 0.4], [-6, -5.6, 2.2], [-17, -8.6, 7], [-36, -14, 14]]); T.loft('m', Q, 1.5, C.brass, { sides: 12, step: 2.4 }); T.loft('m', [[-1.6, -6.4, 1.6], [-9, -8.6, 4.4], [-20, -11.4, 9.6], [-36, -16.4, 16]], 0.75, C.cop, { sides: 8, step: 3 }); T.dome('m', [0, -4.4, 0.4], [0, -1, 0], 2.6, 1.6, C.cop, 14, 3);
-    for (const [t, w] of [[0.3, 4.4], [0.62, 4.8]]) { const c = Q.at(t), d = nrm(Q.dir(t)); T.loft('c', [add(c, mul(d, -w / 2)), add(c, mul(d, w / 2))], 2, C.lea, { sides: 12, ends: [0.3, 0.3], step: 0.5, mod: (u, h) => 1 + 0.06 * Math.sin(u * 40 + h) }); for (const e of S2) T.hoop('m', add(c, mul(d, e * w / 2)), d, 2.1, 0.4, C.brassL, 14, 5); }
-  });
+  const group = grp(), arm = grp(group);
   make(arm, 'tur:post', (T) => { T.turn('m', [0, 0, 0], Y, [[[4.4, -5.4], [4.4, -4.4], [3, -3.6]], [[3, -3.6], [2.6, -2.6], [3.4, -2.2]]], (i) => (i ? C.ironL : C.brass), { seg: 20 }); gear(T, 'm', [0, -1.7, 0], Y, 4.9, 4.1, 0.9, C.brass, 18); });
   const yawG = grp(arm);
   make(yawG, 'tur:yoke', (T) => {
@@ -209,13 +201,7 @@ export function turret() {
   const eye = lamp(head, 0, 1.95, -5.4, 3.1, 0x6ec8ff, 1.3), needle = grp(head, 0, 0.4, 7); make(needle, 'tur:needle', (T) => { T.bar('c', [0, -0.4, 0], [0, 1.6, 0], Z, 0.3, 0.12, C.red); T.dome('m', [0, 0, 0], Z, 0.36, 0.26, C.brassL, 8, 2); });
   const stripe = S2.map((q) => { const m = lamp(head, q * 4.95, 0.3, -1.3, 1, 0x6ec8ff, 0.6); m.scale.set(0.7, 0.7, 2.6); return m; });
   const barrel = grp(head, 0, 0, -4.4); barrel.rotation.y = PI;
-  group.userData = { arm, yawG, head, barrel, eye, stripe, needle, plate, boom }; return { group, arm, yawG, head, barrel, eye, stripe, needle, plate, boom };
-}
-// on another gnome's shoulder it stands out beside the head on a bracket, clear of the hat's brim: over the shoulder nobody saw it
-export function turretWorn(b) {
-  b.boom.visible = false; b.plate.position.set(5.8, 0, 0.2); b.plate.scale.setScalar(0.62);
-  make(b.plate, 'tur:bracket', (T) => { T.loft('m', [[0, -6.4, 0.2], [-2.6, -5.2, 0.1], [-6.2, -6.2, 0], [-9.35, -8.8, -0.3]], (t) => 2 - 0.3 * t, C.brass, { sides: 12, step: 0.8 }); T.loft('m', [[1.2, -6.2, 3.4], [-3, -5.6, 3], [-7, -7.6, 2], [-9.2, -9.6, 0.8]], 0.7, C.cop, { sides: 8, step: 1 }); T.turn('m', [-9.35, -9.4, -0.3], Y, [[[0, -1.7], [3.6, -1.4], [5.6, 0], [5.6, 1.2]]], C.copL, { seg: 20 }); });
-  return b;
+  group.userData = { arm, yawG, head, barrel, eye, stripe, needle }; return { group, arm, yawG, head, barrel, eye, stripe, needle };
 }
 // what sticks out of it, along +z from its face. Its spinning part, if it has one, is barrel.userData.spin
 export function turretBarrel(B, id, col) {
@@ -266,34 +252,70 @@ export function sentry() {
   return { group, yawG, head, eye, gunG, own, spin, crank };
 }
 
-// ================================================================ the coil on an arm. Unfolds up its own +y: a drum on your shoulder, two beams with a spring between, an elbow, a wound forearm, and the coil itself
-export function teslaArm() {
-  const g = grp();
-  make(g, 'tes:foot', (T) => { T.block('m', [0, -9, 2], X, Y, Z, [36, 8, 28], C.iron, 0.2); for (const x of S2) for (const z of S2) T.dome('m', [x * 13.4, -5.2, 2 + z * 9.6], Y, 2.6, 1.8, C.brassL, 9, 2); gear(T, 'm', [0, -3.4, 2], Y, 15.4, 13, 3.4, C.brass, 20, 0, 0.5); for (const x of S2) slab(T, 'm', [x * 10.6, 2, 0], Z, Y, [[-8, -5], [8, -5], [5.4, 4], [0, 8], [-5.4, 4]], 2.6, C.cop); });
-  const j1 = grp(g);
-  make(j1, 'tes:arm1', (T) => {
-    T.turn('m', [0, 0, 0], X, [[[0, -9.6], [6.4, -9.6]], [[6.4, -9.6], [7.8, -8.4], [7.8, -4]], [[7.8, -4], [6.6, -3.6], [6.6, 3.6], [7.8, 4]], [[7.8, 4], [7.8, 8.4], [6.4, 9.6]], [[6.4, 9.6], [0, 9.6]]], (i) => [C.copL, C.brass, C.copD, C.brass, C.copL][i], { seg: 24 }); gear(T, 'm', [12.8, 0, 0], X, 7.4, 6, 2, C.copD, 14, 5);
-    for (const q of S2) { slab(T, 'c', [q * 6.8, 26, 0], Z, Y, [[-4.6, -23], [4.6, -23], [3.4, 0], [4.6, 23], [-4.6, 23], [-3.4, 0]], 3, C.wood, { edge: C.woodL }); for (const z of S2) T.strap([[q * 8.5, 5, z * 3.6], [q * 8.5, 26, z * 2.6], [q * 8.5, 47, z * 3.6]], [[q, 0, 0]], 1.3, 0.7, C.brassL, { k: 'm' }); for (const y of [9, 26, 43]) T.dome('m', [q * 8.6, y, 0], [q, 0, 0], 1.4, 1, C.copL, 8, 2); }
-    for (const y of [16, 36]) rod(T, 'm', [-6, y, 0], [6, y, 0], 1.4, C.ironL); rod(T, 'm', [0, 6, 0], [0, 28, 0], 2.8, C.iron, { s: 14 }); rod(T, 'm', [0, 26, 0], [0, 47, 0], 1.5, C.ironL); coil(T, 'm', [0, 9, 0], Y, 3.9, 33, 9, 0.8, C.copL);
+// ================================================================ (NOTES 566) the Engineer's arms: "I wanted his turrets to extend out of his back like bionic extensions". Two links on one axis (x), each along
+// its own +y, the inside of the bend toward +z, a ram between them; in its hand the turret (kind 'gun') or the coil. What moves them is backarms.js, which also draws the feed on the outside of the bend.
+export const ARM1 = 46, ARM2 = 40, LINK = 0.7;   // how long the links are, in their own units; and how large they are beside what they hold
+const hole = (y, a, b) => ringOut(14, a, b).map(([x, v]) => [x, v + y]);
+export function armParts(kind) {
+  const g = grp(), up = grp(g), fore = grp(g), ram = grp(g), piston = grp(g), hand = grp(g), coilK = kind === 'coil'; for (const q of [up, fore, ram, piston]) q.scale.setScalar(LINK);
+  make(up, 'arm:up', (T) => {
+    // at the shoulder: a drum between two brass caps, a toothed wheel beside it
+    T.turn('m', [0, 0, 0], X, [[[0, -10], [5.2, -10], [6.9, -8.6], [6.9, -5.2]], [[6.9, -5.2], [5.4, -4.8], [5.4, 4.8], [6.9, 5.2]], [[6.9, 5.2], [6.9, 8.6], [5.2, 10], [0, 10]]], (i) => (i === 1 ? C.ironD : C.brass), { seg: 26 });
+    gear(T, 'm', [12.6, 0, 0], X, 8, 6.6, 2.2, C.copD, 16, 5); for (const q of S2) { T.dome('m', [q * 10, 0, 0], [q, 0, 0], 3, 1.5, C.copL, 14, 3); studs(T, [q * 9.6, 0, 0], [q, 0, 0], 5, 8, 0.6, 0.8, C.brassL); }
+    // two forged cheeks with holes in them, a spine of iron between, and the bolts that hold it all together
+    const out = [[-6, 3], [6, 3], [5.3, 13], [4.2, 27], [5.8, 41], [-5.8, 41], [-4.2, 27], [-5.3, 13]];
+    for (const q of S2) { slab(T, 'm', [q * 6.6, 0, 0], Z, Y, out, 2.6, C.brass, { bev: 0.7, edge: C.brassL, holes: [hole(13, 2.7, 4.2), hole(24, 2, 4.4), hole(34.6, 2.5, 3.8)] }); T.turn('m', [q * 6.6, ARM1, 0], [q, 0, 0], [[[0, -1.7], [6.8, -1.7], [7.3, -1], [7.3, 1.1], [6.4, 1.9], [0, 1.9]]], C.brassL, { seg: 26 }); studs(T, [q * 8.3, ARM1, 0], [q, 0, 0], 5.6, 8, 0.65, 0.6, C.copL, 0.3); }
+    rod(T, 'm', [0, 4, -2.6], [0, 40, -2.6], 2.3, C.ironD, { s: 12 }); for (const y of [18.8, 29.4]) { rod(T, 'm', [-8, y, 0], [8, y, 0], 1.3, C.ironL); for (const q of S2) T.dome('m', [q * 7.9, y, 0], [q, 0, 0], 1.8, 1.2, C.copL, 10, 2); }
+    for (const y of [9, 38]) T.block('m', [0, y, -3], X, Y, Z, [11, 3.4, 5.4], C.iron, 0.3);
   });
-  const j2 = grp(j1, 0, 50, 0);
-  make(j2, 'tes:arm2', (T) => {
-    T.turn('m', [0, 0, 0], X, [[[0, -8.6], [5.8, -8.6]], [[5.8, -8.6], [7, -7.6], [7, -5]], [[7, -5], [6, -4.6], [6, 4.6], [7, 5]], [[7, 5], [7, 7.6], [5.8, 8.6]], [[5.8, 8.6], [0, 8.6]]], (i) => [C.copL, C.brass, C.copD, C.brass, C.copL][i], { seg: 24 }); gear(T, 'm', [0, 0, 0], X, 7.4, 6.2, 3, C.brassL, 16); for (const x of [-6.2, 6.2]) studs(T, [x, 0, 0], X, 7, 9, 0.6, 0.01, C.brassL); T.dome('m', [8.4, 0, 0], X, 3, 1.4, C.brassL, 12, 3); T.dome('m', [-8.4, 0, 0], [-1, 0, 0], 3, 1.4, C.brassL, 12, 3);
-    T.turn('c', [0, 0, 0], Y, [[[4.6, 5], [4.2, 9]], [[4.2, 9], [3.2, 9.4], [3.2, 35]], [[3.2, 35], [4.8, 35.6], [5, 39], [4, 40.6]]], (i) => (i === 1 ? C.woodD : C.brass), { seg: 18 }); coil(T, 'm', [0, 10.4, 0], Y, 4, 23.6, 15, 0.86, C.copL); for (const y of [9.4, 35]) T.hoop('m', [0, y, 0], Y, 4.7, 0.9, C.brassL, 18, 6);
-    T.loft('c', [[4, 3, 4], [7, 12, 4.4], [6.6, 26, 3], [4.4, 38, 2.4]], 1, 0x2f3a33, { sides: 7, step: 2 }); for (const y of [13, 25]) T.hoop('m', [y > 20 ? 6.7 : 7, y, y > 20 ? 3.1 : 4.4], Y, 1.4, 0.45, C.brass, 9, 5);
+  make(fore, 'arm:fore' + (coilK ? 'c' : ''), (T) => {
+    // the elbow: its eye between the cheeks, a wheel with teeth on either side of them
+    T.turn('m', [0, 0, 0], X, [[[0, -4.7], [6, -4.7], [6.6, -4], [6.6, 4], [6, 4.7], [0, 4.7]]], C.cop, { seg: 24 }); for (const q of S2) { gear(T, 'm', [q * 10, 0, 0], X, 8.6, 7.2, 2.4, C.brass, 18); T.dome('m', [q * 11.2, 0, 0], [q, 0, 0], 3.6, 1.9, C.copL, 16, 3); }
+    // the forearm: brass, then oak staves under brass hoops, then a neck of iron and the cup its hand turns in
+    T.turn('m', [0, 0, 0], Y, [[[3.4, 5], [5, 6.2], [5.3, 10], [4.6, 11]], [[2.6, 28.6], [2.6, 33]], [[2.6, 33], [4.2, 33.8], [4.9, 36], [4.7, 38.4], [3, 39]]], (i) => [C.brass, C.ironL, C.brass][i], { seg: 22 });
+    const RB = (y) => 4.6 - 1.5 * ((y - 17) / 14) ** 2; for (let i = 0; i < 10; i++) { const h0 = (i / 10) * TAU, h1 = ((i + 1) / 10) * TAU, c = mx(C.wood, C.woodL, hash(i * 5 + 2) * 0.8); T.net('c', 2, 6, (a, b) => { const h = h0 + (h1 - h0) * a, y = 10.6 + 18 * b, r = RB(y) - (a === 0.5 ? 0 : 0.4); return [[Math.sin(h) * r, y, Math.cos(h) * r], sh(c, a === 0.5 ? 1.08 : 0.72), [Math.sin(h), 0, Math.cos(h)]]; }); }
+    for (const y of [11, 19.6, 28]) T.turn('m', [0, y, 0], Y, [[[RB(y) - 0.4, -1.3], [RB(y) + 0.9, -1], [RB(y) + 0.9, 1], [RB(y) - 0.4, 1.3]]], y === 19.6 ? C.cop : C.brassL, { seg: 22 }); studs(T, [0, 6.2, 0], Y, 4.2, 8, 0.5, 0.5, C.copL);
+    for (const q of S2) slab(T, 'm', [q * 2.5, 13, 0], Z, Y, [[2, -3.4], [6, -2.2], [7.4, 0], [6, 2.2], [2, 3.4]], 1.4, C.iron, { holes: [ringOut(10, 1).map(([x, y]) => [x + 5.4, y])] });   // the ears the ram pulls on
+    if (coilK) coil(T, 'm', [0, 29.6, 0], Y, 3.2, 3.2, 3.4, 0.6, C.copL);
+    T.dome('m', [0, 38.2, 0], Y, 3.7, 2.8, C.copL, 16, 4);
   });
-  const head = grp(j2, 0, 42, 0);
-  make(head, 'tes:coil', (T) => {
-    T.turn('m', [0, 0, 0], Y, [[[7, -2.4], [7.6, 0], [7, 2.2], [0, 2.4]]], C.brass, { seg: 24 }); studs(T, [0, 1.6, 0], Y, 6, 8, 0.8, 0.7, C.copL);
-    T.turn('c', [0, 0, 0], Y, [[6, 2.2], [6.6, 3.4], [6, 4.8], [4, 5.2], [5.6, 6.2], [5.8, 7.4], [5, 8.6], [3.4, 9], [4.8, 10], [4.9, 11], [4.2, 12.2], [3, 12.6]], C.cream, { seg: 24 });   // porcelain
-    T.turn('m', [0, 0, 0], Y, [[3, 12.4], [2.6, 14], [2.6, 27], [3.4, 28]], C.copD, { seg: 16 }); coil(T, 'm', [0, 13.6, 0], Y, 3.4, 12.6, 10, 0.72, C.copL);
-    T.hoop('m', [0, 28.6, 0], Y, 5.4, 2.1, C.brass, 26, 10); T.hoop('m', [0, 30.6, 0], Y, 5.4, 0.5, C.brassL, 26, 5); T.dome('m', [0, 28.4, 0], Y, 4.6, 2.4, C.copD, 18, 3);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3, c = Math.cos(a), k = Math.sin(a); T.horn([[c * 5.6, 29, k * 5.6], [c * 11.4, 32, k * 11.4], [c * 13, 39, k * 13], [c * 9, 45.4, k * 9]], 1.3, (t) => mx(C.brass, C.brassL, t), { k: 'm', sides: 7, tip: 0.35 }); T.dome('m', [c * 8.6, 45.6, k * 8.6], [-c, 0.4, -k], 1.3, 1.5, C.copL, 9, 3); }
-  });
-  const top = lamp(head, 0, 39, 0, 9, 0xcfeaff, 2.6), halo = new THREE.Mesh(BALL, HALO()); halo.position.set(0, 39, 0); halo.scale.setScalar(17); halo.userData.noShadow = true; head.add(halo);
-  g.userData = { j1, j2, head, top, halo }; return g;
+  // the ram: a barrel on the upper link, its polished rod on the lower one, each along +y toward the other
+  make(ram, 'arm:ram', (T) => { rod(T, 'm', [-3.6, 0, 0], [3.6, 0, 0], 1.4, C.ironL); T.turn('m', [0, 0, 0], Y, [[[0, -1.9], [2, -1.7], [2.1, 1.6]], [[2.5, 1.6], [2.5, 18]], [[2.5, 18], [3.1, 18.4], [3.1, 21], [1.6, 21.6]]], (i) => [C.iron, C.cop, C.brassL][i], { seg: 18 }); T.hoop('m', [0, 6, 0], Y, 2.5, 0.5, C.copL, 16, 5); T.hoop('m', [0, 13, 0], Y, 2.5, 0.5, C.copL, 16, 5); });
+  make(piston, 'arm:piston', (T) => { rod(T, 'm', [-3.4, 0, 0], [3.4, 0, 0], 1.3, C.ironL); T.turn('m', [0, 0, 0], Y, [[[0, -2], [1.9, -1.8], [1.9, 1.9], [1.1, 2.6]], [[1.1, 2.6], [1.1, 25]]], (i) => (i ? 0xc9cfd8 : C.iron), { seg: 14 }); });
+  const U = { g, up, fore, ram, piston, hand };
+  if (coilK) {
+    // its hand: a cup, porcelain, a wound core, a ring; five claws on hinges round the ring, and between them what jumps
+    make(hand, 'arm:claw', (T) => {
+      T.turn('m', [0, 0, 0], Y, [[[0, -1.6], [3.8, -1.4], [5.2, 0.6], [5, 2.6], [4, 3]]], C.brass, { seg: 24 }); studs(T, [0, 1.4, 0], Y, 4.9, 8, 0.5, 0.01, C.copL);
+      T.turn('c', [0, 0, 0], Y, [[4, 2.8], [4.7, 3.7], [4.3, 4.9], [3, 5.2], [4.1, 6], [4.2, 7], [3.6, 8], [2.5, 8.3], [3.4, 9.1], [3.4, 10], [2.8, 10.9], [2, 11.2]], C.cream, { seg: 24 });
+      T.turn('m', [0, 0, 0], Y, [[1.9, 11], [1.7, 12], [1.7, 17.4], [2.4, 18]], C.copD, { seg: 14 }); coil(T, 'm', [0, 11.8, 0], Y, 2.5, 5.6, 6, 0.58, C.copL);
+      T.hoop('m', [0, 18.6, 0], Y, 4.4, 1.5, C.brass, 28, 10); T.hoop('m', [0, 20, 0], Y, 4.4, 0.4, C.brassL, 28, 5); T.dome('m', [0, 18.2, 0], Y, 3.9, 1.9, C.copD, 18, 3);
+    });
+    U.claws = []; for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3, h = grp(hand, Math.sin(a) * 4.6, 18.8, Math.cos(a) * 4.6), c = grp(h); h.rotation.y = a; U.claws.push(c); make(c, 'arm:finger', (T) => { rod(T, 'm', [-1.5, 0, 0], [1.5, 0, 0], 1.15, C.copL); T.horn([[0, 0, 0], [0, 2.6, 3.4], [0, 8, 4.9], [0, 13.2, 1.6]], 1.25, (t) => mx(C.brass, C.brassL, t), { k: 'm', sides: 8, tip: 0.3, step: 0.9, up: X }); T.dome('m', [0, 13.3, 1.4], nrm([0, 0.5, -1]), 1, 1.2, C.copL, 9, 3); }); }
+  } else {
+    // its hand: a crook that goes down and in, to the foot of the turret
+    make(hand, 'arm:crook', (T) => {
+      T.dome('m', [0, 0, 0], X, 3, 2.6, C.copL, 16, 4); T.dome('m', [0, 0, 0], [-1, 0, 0], 3, 2.6, C.copL, 16, 4); const Q = curve([[0.4, 0, 0], [1.6, -4.6, -0.6], [-0.6, -10.4, -2.4], [-7, -13.4, -4], [-15, -13, -4.6]]);
+      T.loft('m', Q, (t) => [2.3 - 0.3 * t, 1.9 - 0.2 * t], C.brass, { sides: 12, step: 1.2, up: [0, 0.3, 1] }); for (const t of [0.24, 0.5, 0.76]) { const c = Q.at(t), d = nrm(Q.dir(t)); T.hoop('m', c, d, 2.4, 0.5, C.copL, 14, 5); }
+      T.turn('m', [-15, -13, -4.6], Y, [[[0, -2.2], [3.8, -2], [5.8, -0.4], [5.8, 1.9], [4.7, 2.2]]], C.cop, { seg: 24 }); studs(T, [-15, -11.9, -4.6], Y, 5.8, 8, 0.6, 0.01, C.brassL);
+    });
+    const t = U.tur = turret(); t.group.position.set(-15, -5.6, -4.6); hand.add(t.group);
+  }
+  return U;
 }
-let halo_ = null; const HALO = () => halo_ || (halo_ = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.8, 1), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+// what a barrel spits for an instant, forward along +z: five tongues round a hot core. col: of the gun
+export function spit(col) {
+  const g = grp(); make(g, 'arm:spit', (T) => { T.dome('g', [0, 0, 0], Z, 1.7, 2.4, 0xffffff, 12, 3); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3, d = [Math.cos(a), Math.sin(a), 0]; T.horn([[0, 0, 0], add(mul(d, 2), [0, 0, 1.6]), add(mul(d, 5), [0, 0, 3])], 1, (t) => mx(0xffffff, 0xffc04a, t), { k: 'g', sides: 6, tip: 0.05, step: 1 }); } T.horn([[0, 0, 0], [0, 0, 5], [0, 0, 11]], 1.5, (t) => mx(0xffffff, 0xffa028, t), { k: 'g', sides: 8, tip: 0.05, step: 1.2 }); }, 2.6); void col; g.visible = false; return g;
+}
+// where the arms come out, on another gnome's back: a brass boiler of a pack, a socket for each arm, a dial, two pipes. Its back is toward -z
+export function armPack() {
+  const g = grp();
+  make(g, 'arm:pack', (T) => {
+    T.turn('m', [0, -11, 0], Y, [[[0, 0], [7.4, 0.4], [9.2, 3], [9.4, 6]], [[9.4, 6], [9.4, 18]], [[9.4, 18], [8.8, 21.4], [5.6, 23.6], [0, 24.4]]], (i) => (i === 1 ? C.cop : C.copL), { seg: 26 }); for (const y of [-5, 1, 7]) { T.hoop('m', [0, y, 0], Y, 9.4, 0.8, C.brassL, 28, 6); studs(T, [0, y, 0], Y, 10, 12, 0.55, 0.01, C.brass); }
+    dial(T, [0, 1, -9.6], [0, 0, -1], Y, 3.4); for (const q of S2) { T.loft('m', [[q * 6, 8, -3], [q * 7.4, 15, -4.4], [q * 7.4, 22, -4]], 1.7, C.iron, { sides: 12, step: 2 }); T.hoop('m', [q * 7.4, 22, -4], Y, 1.9, 0.6, C.brassL, 14, 5); T.dome('c', [q * 7.4, 22.1, -4], Y, 1.4, 0.05, C.ink, 10, 1);
+      rod(T, 'm', [q * 6, 6, 0], [q * 14.5, 8, 0], 4, C.iron, { s: 14 }); T.turn('m', [q * 14.5, 8, 0], [q, 0.2, 0], [[[0, -2.4], [5.6, -2.4], [6.2, -1.4], [6.2, 1.2], [5, 2], [0, 2.2]]], C.brass, { seg: 22 }); }
+  }); return g;
+}
 
 // ================================================================ what is thrown, fired and dropped. Noses along -z where they have one
 // the sentry in its crate: oak boards shod with brass, a rope to carry it by, its hat sticking out at the top

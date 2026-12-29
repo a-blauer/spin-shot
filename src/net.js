@@ -14,7 +14,9 @@ import { gunFeel } from './guns.js';
 import { sigOf } from './signatures.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
 import { dropPlates } from './bossact.js';
-import { MkMirror, MK } from './netmesh.js';
+import { MkMirror } from './netmesh.js';
+import { ghostArm, ghostPack, PACK } from './backarms.js';
+import { dressTurret, turretType } from './turret.js';
 import { pack as packSigns, unpack as unpackSigns } from './signs.js';
 
 const THROWN = new Set(['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die']);   // (NOTES 523) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
@@ -339,17 +341,14 @@ export const Net = {
     return amount;
   },
   // (NOTES 336) a partner used an ability: draw what it drew (fx.js MIRROR). Only while they are in this level with us.
-  // (NOTES 340) a teammate's shoulder gear, on their own model: the Engineer's shoulder turret on the right shoulder, the Tesla
-  // Coil's arm on the left, both on the body so they move with it
+  // (NOTES 340, 566) a teammate's arms: the Engineer's turret over the right shoulder, the coil over the left, both out of the pack on the back, all on the body so that they move with it
   ghostGear(G, R, dt) {
-    if (!R || !R.body) return; const B = R.body, sx = B.scale.x || 1, sz = B.scale.z || 1;
-    const want = (on, key, make, place) => { const o = G[key];
-      if (on && (!o || o.parent !== B)) { let m = null; try { m = make(); } catch (e) { m = null; } if (!m) return; place(m); m.userData.out = 0; B.add(m); G[key] = m; }
-      const m = G[key]; if (!m) return; m.userData.out = Math.max(0, Math.min(1, m.userData.out + (on ? dt : -dt) * 4)); const k = m.userData.out, s0 = m.userData.s0;
-      m.scale.set(s0 * k / sx, s0 * k, s0 * k / sz); { const h = R.held && R.held.holder.visible ? R.held.turn || 0 : 0, r = m.userData.at || (m.userData.at = [m.position.clone(), m.rotation.y]); m.rotation.y = r[1] - h; if (h) m.position.x = r[0].x + 9; else m.position.x = r[0].x; }   /* (NOTES 389) the body stands side on: what rides on it still faces the front */  m.visible = k > 0.02; if (!on && k <= 0) { B.remove(m); G[key] = null; } };
-    want(G.stOn && !G.dead, 'stM', () => MK.turret(G.stOn === 'x' ? null : G.stOn), (m) => { m.userData.s0 = 2.5; m.position.set(39, 71, -3);   /* (NOTES 346) the left shoulder, as in first person; (NOTES 499) out beside the hat's brim, which used to hide it */ m.rotation.y = Math.PI;   /* its front is its -z, the model's is +z */ });
-    want(G.tcOn && !G.dead, 'tcM', () => { const m = MK['sp.teslaArm'](); const U = m.userData; if (U.j1) U.j1.rotation.x = -0.25; if (U.j2) U.j2.rotation.x = -0.55; if (U.head) U.head.rotation.x = -0.35; return m; }, (m) => { m.userData.s0 = 0.62; m.position.set(17, 58, -16); m.rotation.set(0, Math.PI, 0.1);   /* behind the turret on the same shoulder */ });
-    if (G.tcM && G.tcM.userData.top) { const t = performance.now() / 1000, p = 1 + Math.sin(t * 22) * 0.12; G.tcM.userData.top.scale.setScalar(9 * p); if (G.tcM.userData.halo) G.tcM.userData.halo.scale.setScalar(17 * p); }
+    if (!R || !R.body) return; const B = R.body, on = [!!G.stOn && !G.dead, !!G.tcOn && !G.dead], t = this.game.time; let A = G.arms; if (!A && !on[0] && !on[1]) return;
+    if (!A || A.at !== B) { if (A) A.root.removeFromParent(); A = G.arms = { at: B, root: new THREE.Group(), L: [null, null], k: 0 }; B.add(A.root); A.root.add(A.pack = ghostPack()); }
+    { const sx = B.scale.x || 1, sz = B.scale.z || 1, h = R.held && R.held.holder.visible ? R.held.turn || 0 : 0; A.root.scale.set(1 / sx, 1, 1 / sz); A.root.rotation.y = -h; }   /* (NOTES 389) the body stands side on with a gun: the arms still face the front */
+    let any = false; for (let i = 0; i < 2; i++) { let a = A.L[i]; if (on[i] && !a) { a = A.L[i] = ghostArm(i ? 'coil' : 'gun'); A.root.add(a); } if (!a) continue; if (!i) { const id = G.stOn && G.stOn !== 'x' ? G.stOn : 'sentry'; if (on[0] && a.userData.id !== id) { a.userData.id = id; const T = a.userData.arm.tur; dressTurret(T.barrel, turretType(id), T.stripe); } }
+      if (a.userData.tick(dt, t, on[i], G.pitch || 0)) any = true; else { a.removeFromParent(); A.L[i] = null; } }
+    A.k = Math.max(0, Math.min(1, A.k + (any ? dt * 5 : -dt * 4))); A.pack.visible = A.k > 0.02; A.pack.scale.setScalar(PACK * Math.max(0.02, A.k)); if (!any && A.k <= 0) { A.root.removeFromParent(); G.arms = null; }
   },
   onObjects(d, peer) {
     const g = this.game, G = this.ghosts.get(peer); if (!g || !g.scene || !d || !G || !G.group) return;

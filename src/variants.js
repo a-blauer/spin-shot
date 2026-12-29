@@ -204,7 +204,7 @@ export const VARIANTS = {
       ] },
   ],
   engineer: [
-    { key: 'f', name: 'Turret', spell: null, at: 1, sym: '<rect x="3" y="4.5" width="10.5" height="8.5" rx="2.4"/>' + S('<path d="M13.5 7h8M13.5 10.5h8M8.2 13v3.6M3.6 21.5l4.6-4.9 4.6 4.9"/>'), base: 'A turret on your shoulder shoots enemies on its own.',
+    { key: 'f', name: 'Turret', spell: null, at: 1, sym: '<rect x="3" y="4.5" width="10.5" height="8.5" rx="2.4"/>' + S('<path d="M13.5 7h8M13.5 10.5h8M8.2 13v3.6M3.6 21.5l4.6-4.9 4.6 4.9"/>'), base: 'A turret on a mechanical arm shoots enemies on its own.',
       vars: [
         { id: 'over', name: 'Overclock', text: 'The turret fires 60% faster, but lasts 40% less.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 12l5-4"/>') },
         { id: 'watch', name: 'Long Watch', text: 'The turret lasts 80% longer, but the cooldown is 35% longer.', sym: S('<circle cx="12" cy="12" r="8"/><path d="M12 7v5h4"/>') },

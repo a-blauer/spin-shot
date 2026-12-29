@@ -41,7 +41,7 @@ export function makeAbilityPreview({ game, audio, renderer, gl, resize }) {
     for (const E of foes) { E.dead = true; E.remove = true; if (E.puppet) E.puppet.visible = false; } foes = []; G.enemies = G.enemies.filter((E) => !E.remove);
     try { if (P.grappling) P.endGrapple(false); P.spells.room(); for (let i = 0; i < 4; i++) P.spells.drop(i); } catch (e) { console.warn(e); }
     P.spells.bf = {}; P.spells.st = P.spells.st || {}; P.imbue = null; P.imbueNext = null; P.fallCloud = null; P.rushT = 0; P.rollT = 0; P.deadeyeT = 0; P.abilityCd = 0; P.mcd = 0; P.grappleCd = 0; P.reloading = false; P.shake = 0; P.sprinting = false;
-    if (P.shoulder) { P.shoulder.t = 0; P.shoulder.out = 0; try { P.shoulder.update(0.001, P); } catch (e) { /* put away */ } }
+    if (P.shoulder) P.shoulder.put();
     if (P.wield) P.setWield(false); if (G.vm.dualOff) G.vm.dualOff(true); if (G.vm.gold) G.vm.gold.hide(); G.hazards.clear(); G.projectiles.clear(); G.pickups.clear(); G.hitstop = 0; G.fx.parts = []; G.fx.decals = [];
   }
   function stop() {

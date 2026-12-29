@@ -46,6 +46,7 @@ import { gunFeel } from './guns.js';
 import { touchOf, CLIMB } from './feel.js';
 import { CLASSES, classById, rollBuff, rollGunMod, ALT_STATS } from './classes.js';
 import { Turret, ShoulderTurret, turretStats } from './turret.js';
+import { viewArm } from './backarms.js';
 import { warmGun } from './entities.js';
 import { mkCollect, mkReg } from './netmesh.js';
 import { strawGnome } from './gear_models.js';
@@ -3103,7 +3104,7 @@ export class Player {
   }
   // (NOTES 430) the gun this level would drop, chosen and built while it loads
   // (NOTES 542) and every gun you carry is built in your hands once, with its picture: the first swap to each stopped the game for a moment
-  handsReady() { const V = this.game.vm, S0 = this.slot; if (!V || !V.setWeapon || this.wield) return; for (const S of this.weapons) { if (!S || S.def < 0) continue; try { if (this.game.gunThumb) this.game.gunThumb(DATA.weapons[S.def].name); } catch (e) { /* no picture */ } if (S !== S0) V.setWeapon(S.def, Math.min(3, S.tier || 0), false); } if (S0 && S0.def >= 0) V.setWeapon(S0.def, Math.min(3, S0.tier || 0), false); }
+  handsReady() { const V = this.game.vm, S0 = this.slot; if (!V || !V.setWeapon || this.wield) return; if (this.cls.id === 'engineer') { viewArm(this.game, 'gun', 1); viewArm(this.game, 'coil', -1); V.castCold = true; }   /* (NOTES 566) */ for (const S of this.weapons) { if (!S || S.def < 0) continue; try { if (this.game.gunThumb) this.game.gunThumb(DATA.weapons[S.def].name); } catch (e) { /* no picture */ } if (S !== S0) V.setWeapon(S.def, Math.min(3, S.tier || 0), false); } if (S0 && S0.def >= 0) V.setWeapon(S0.def, Math.min(3, S0.tier || 0), false); }
   gunReady() { const L = gunsLeft(); this.gunNext = L.length ? pickGun(L) : undefined; if (this.gunNext) warmGun(this.game, this.gunNext); }
   // (NOTES 485) a Behemoth is fought alone, so what the horde round it used to be worth comes off it, a fortieth of its health at a time (beh.js tick):
   // n ordinary creatures' worth of spores, gun XP and chances of a drop, a tin of rounds every fourth time, a grenade every tenth. at: where it falls

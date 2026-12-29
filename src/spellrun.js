@@ -15,10 +15,11 @@ import { zombieHealth, hexRGB } from './data.js';
 import { GRENADES } from './grenades.js';
 import { SPELL, spellCd, CLASS_SPELLS, IMBUE } from './spells.js';
 import { ELEMENTS, ELEM as GUN_ELEM } from './cores.js';
-import { MortarSentry, Turret, turretModel } from './turret.js';
+import { MortarSentry, Turret, dressTurret, turretType } from './turret.js';
+import { viewArm, clawTick, toView, onBack, ghostArm, ghostPack } from './backarms.js';
 import { mkWrap } from './netmesh.js';
 import { comet, bubble, thunderhead, ballLightning, skyRay, rift as riftFx, bow, groundFire, ray, seething, elementStar } from './spell_fx.js';
-import { owl as gearOwl, drone as gearDrone, mine as gearMine, teslaArm as gearArm, crate, shell, bomb, bomblet, bottle as gearBottle, pellet, saws, flyer, airship, sentry as sentryModel } from './gear_models.js';
+import { owl as gearOwl, drone as gearDrone, mine as gearMine, crate, shell, bomb, bomblet, bottle as gearBottle, pellet, saws, flyer, airship, sentry as sentryModel } from './gear_models.js';
 import { NoonMarks } from './noon.js';
 import { FAN0, FAN1 } from './goldgun.js';
 import { WEAK_PER, WEAK_LAST } from './mods.js';
@@ -64,7 +65,7 @@ const FIRE = [1, 0.5, 0.12], ICE = [0.6, 0.88, 1], ZAP = [0.6, 0.82, 1], BONE = 
 
 const M = {
   // (NOTES 499) modelled in gear_models.js
-  drone: () => gearDrone(0), medic: () => gearDrone(1), mine: gearMine, teslaArm: gearArm, owl: gearOwl, crate, shell, bomb, bomblet, pellet, saws, chopper: flyer, airship,
+  drone: () => gearDrone(0), medic: () => gearDrone(1), mine: gearMine, owl: gearOwl, crate, shell, bomb, bomblet, pellet, saws, chopper: flyer, airship,
   orbital: skyRay, rift: riftFx, wave: (w, h, r, g, b) => bow(w, h, r, g, b), ground: (r) => groundFire(r), ray: (el) => ray(el), seethe: (el, r) => seething(el, r),   // spell_fx.js
   knife() { const g = grp(); mk(g, 0, 0, 0, -10, 3.4, 0.8, 18, [0.86, 0.9, 0.95], 0.6); mk(g, 3, 0, 0, -21, 3.4, 5, 0.8, [0.95, 0.98, 1], 0.7, -Math.PI / 2); mk(g, 0, 0, 0, 0, 9, 1.6, 2, BRASS, 0.2); mk(g, 1, 0, 0, 6, 2.4, 10, 2.4, [0.2, 0.12, 0.1], 0, Math.PI / 2); return g; },
   pot() { const g = grp(); mk(g, 2, 0, 0, 0, 14, 14, 14, [0.86, 0.84, 0.78], 0.3); mk(g, 1, 0, 8, 0, 6, 5, 6, [0.5, 0.36, 0.2], 0.1); mk(g, 2, 0, 12, 0, 5, 5, 5, [1, 1, 0.85], 2.6); return g; },
@@ -483,8 +484,10 @@ const ELEM = { fire: { c: [1, 0.5, 0.12], l: [1, 0.85, 0.45] }, ice: { c: [0.55,
     wildOrb: () => elementStar(24),   /* (NOTES 551) */ bubble: (r = 110, mirror = 0, dome = 0) => bubble(r, mirror, dome), storm: () => thunderhead(150), ball: () => ballLightning(48) };
   mkWrap('sp.', M2); Object.assign(M, M2); }   // (NOTES 499) tagged like the rest: a partner never saw the Mage's fire, bubble or storm
 
+// (NOTES 566) both arms and what they hold, the pack they come out of
+const backKit = () => { const g = grp(), a = ghostArm('gun'), b = ghostArm('coil'), T = a.userData.arm.tur; dressTurret(T.barrel, turretType('sentry'), T.stripe); a.userData.tick(1, 0, true, 0); b.userData.tick(1, 0, true, 0); g.add(a, b, ghostPack()); return g; };
 // one of everything a class sends out: made, and its shaders built, before the first cast (game.js), so that the first cast does not stop the picture
-const KIT = { gunner: () => [M.crate(), M.shell(), sentryModel().group], mage: () => [...['fire', 'ice', 'shock', 'blood'].map((e) => M.missile(e)), M.mfire(), M.mfire(2.4), M.bubble(), M.bubble(260, 0, 1), M.storm(), M.ball(), M.ground(200), ...['fire', 'ice', 'shock', 'blood'].map((e) => M.ray(e)), M.seethe('fire', 26), M.wildOrb()], brawler: () => [M.wave(150, 200, 1, 0.72, 0.42), M.saws(230)], engineer: () => [M.orbital(240), M.mine(), M.medic(), M.teslaArm(), turretModel('sentry')], sniper: () => [M.rift(400, 3), M.owl(), M.chopper(), M.pellet()], bomber: () => [M.ground(200), M.bottle(), M.bomblet(), M.shell(), M.bomb(), M.airship()] };
+const KIT = { gunner: () => [M.crate(), M.shell(), sentryModel().group], mage: () => [...['fire', 'ice', 'shock', 'blood'].map((e) => M.missile(e)), M.mfire(), M.mfire(2.4), M.bubble(), M.bubble(260, 0, 1), M.storm(), M.ball(), M.ground(200), ...['fire', 'ice', 'shock', 'blood'].map((e) => M.ray(e)), M.seethe('fire', 26), M.wildOrb()], brawler: () => [M.wave(150, 200, 1, 0.72, 0.42), M.saws(230)], engineer: () => [M.orbital(240), M.mine(), M.medic(), backKit()], sniper: () => [M.rift(400, 3), M.owl(), M.chopper(), M.pellet()], bomber: () => [M.ground(200), M.bottle(), M.bomblet(), M.shell(), M.bomb(), M.airship()] };
 export const SPELL_SND = { gunslinger: ['S_GoldDraw', 'S_GoldShot', 'S_GoldLast', 'S_GoldAway', 'S_GoldSpin', 'S_NoonBell', 'S_NoonTick'], mage: ['S_WildUp', 'S_WildBolt', 'S_WildDraw', 'S_WildBig', 'S_WildGather', 'S_WildEnd'] };   // (NOTES 551) fetched with the rest, so that the first cast is heard
 export const spellKit = (cls) => { const g = grp(); for (const m of KIT[cls] ? KIT[cls]() : []) g.add(m); return g; };
 
@@ -872,26 +875,22 @@ FX.repair = {
     if (D.t <= 0 || P.dead) FX.repair.remove(I); },
   remove(I) { if (I.st.rep) I.root.remove(I.st.rep.m); I.st.rep = null; },
 };
-// (NOTES 222) Tesla Coil: a brass arm unfolds from your left shoulder and its coil zaps what is near you while it is out.
-// It used to drop a coil on the ground beside you, which stayed behind as you moved on.
+// (NOTES 222, 566) Tesla Coil: an arm out of your back comes over your left shoulder, the coil in its hand, and zaps what is near you while it is out. Its claws point at the one it hits next.
 FX.tesla = {
-  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const m = M.teslaArm(); m.position.set(-72, -24, -52); m.scale.setScalar(0.3); m.rotation.set(-0.15, 0.3, -0.75);   /* (NOTES 340) reaching in from over your left shoulder, off the left edge: low in the corner it read as a pole standing in the air */ G.camera.add(m); s.arm = { m, t: 0, z: 0.45, kick: 0, out: 0 }; I.buff('tesla', (n > 1 ? 12 : 8) * I.P.up('1', 'time')); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Fit', 0.6, 1.3); },
-  tick(I, n, dt) { const s = I.st, A = s.arm; if (!A) return; const G = I.G, P = I.P, U = A.m.userData, left = I.on('tesla');
-    if ((left <= 0 || P.dead) && !A.out) { A.out = 0.001; P.play('S_Rack', 0.5, 1.1); }
-    A.t += dt; if (A.out) { A.out += dt; if (A.out > 0.32) { FX.tesla.remove(I); return; } }
-    // unfold with a little overshoot, fold away at the end
-    let k = Math.min(1, A.t / 0.42); k = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); if (A.out) { const q = 1 - Math.min(1, A.out / 0.32); k *= q * q; }
-    A.kick = Math.max(0, A.kick - dt * 5); const sway = Math.sin(A.t * 2.3) * 0.035, bob = Math.sin(A.t * 3.7) * 0.025;
-    U.j1.rotation.x = -2.5 + k * 2.1 + bob + A.kick * 0.1; U.j2.rotation.x = 2.75 - k * 3.45 + sway - A.kick * 0.22; U.head.rotation.x = 1.2 - k * 1.65; U.head.rotation.z = Math.sin(A.t * 1.6) * 0.12 * k;
-    const pulse = 1 + Math.sin(G.time * 22) * 0.12 + A.kick * 0.9; U.top.scale.setScalar(9 * pulse); U.halo.scale.setScalar(17 * pulse + A.kick * 12);
-    if (A.out || k < 0.9) return; const top = U.top.getWorldPosition(V3());
-    const out = top.clone().addScaledVector(I.aimDir(), 110);   /* bolts start a little ahead of the coil: drawn right at the eye they filled the screen (NOTES 224) */
-    if (Math.random() < dt * 4) G.fx.arc(out, out.clone().add(V3(rnd(-30, 30), rnd(-30, 30), rnd(-30, 30))), ZAP);
-    A.z -= dt; if (A.z <= 0) { const tv = P.vari('1'); A.z = (tv === 'teslaOne' ? 0.33 : 1) / P.up('1', 'rate'); const R = hn(I) * P.up('1', 'dmg') * (tv === 'teslaChain' ? 0.75 : 1), L = I.near(P.pos, 780 * (P.alt('teslaLong') ? 1.5 : 1)).slice(0, tv === 'teslaOne' ? 1 : n > 1 ? 5 : 3);   // (NOTES 302) Arc Lance, Chain Coil, Long Coil, Lockdown
-      for (const E of L) { G.fx.arc(out, E.pos, ZAP); I.hurt(E, R * (tv === 'teslaOne' ? 0.9 : 0.6), E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); if (P.alt('teslaStun')) I.stun(E, 0.4);
+  go(I, n) { const s = I.st, G = I.G; FX.tesla.remove(I); const A = viewArm(G, 'coil', -1); A.call(); s.arm = { A, t: 0, z: 0.12, kick: 0, out: 0, scan: 0, dir: V3(0.16, 0.12, -1), tg: null }; I.buff('tesla', (n > 1 ? 12 : 8) * I.P.up('1', 'time')); I.P.play('S_Rack', 0.8, 0.8); I.P.play('S_Chain', 0.45, 1.3); },
+  tick(I, n, dt) { const s = I.st, K = s.arm; if (!K) return; const G = I.G, P = I.P, A = K.A, left = I.on('tesla'), far = 780 * (P.alt('teslaLong') ? 1.5 : 1);
+    if ((left <= 0 || P.dead) && !K.out) { K.out = 0.001; A.drop(); P.play('S_Rack', 0.5, 1.1); }
+    K.t += dt; if (K.out) { K.out += dt; if (K.out > 0.55) { FX.tesla.remove(I); return; } } A.tick(dt, P, 27); K.kick = Math.max(0, K.kick - dt * 4.5); const was = K.o || 0, o = K.o = K.out ? 1 - Math.min(1, K.out / 0.3) : Math.min(1, K.t / 0.5); if (was < 0.8 && o >= 0.8 && !K.out) P.play('S_Fit', 0.6, 1.3);
+    K.scan -= dt; if (K.scan <= 0 || (K.tg && K.tg.dead)) { K.scan = 0.15; K.tg = I.near(P.pos, far)[0] || null; }
+    if (K.tg) { const w = K.tg.pos.clone(); w.y += (K.tg.hitH || 100) * 0.15; K.dir.copy(toView(G, w)).sub(A.w).normalize(); } else K.dir.set(0.16 + 0.1 * Math.sin(G.time * 1.1), 0.12 + 0.06 * Math.sin(G.time * 1.6), -1);
+    clawTick(A.arm, dt, G.time, o, K.dir, K.kick); if (K.out || o < 1 || P.dead) return;
+    const spark = Math.random() < dt * 4; K.z -= dt; if (!spark && K.z > 0) return; const out = A.world(A.arm.ball, 250), there = onBack(P, 'coil');   // out: a little ahead of the claws, on the line to them (drawn right at the eye the bolts filled the screen, NOTES 224); there: on your back, for a teammate
+    if (spark) G.fx.bolts.add(out.clone().add(V3(rnd(-13, 13), rnd(-13, 13), rnd(-13, 13))), out.clone().add(V3(rnd(-13, 13), rnd(-13, 13), rnd(-13, 13))), ZAP, 0.35);   // between the claws (without the glow a bolt ends in: that near to you it is a white wall)
+    if (K.z <= 0) { const tv = P.vari('1'); K.z = (tv === 'teslaOne' ? 0.33 : 1) / P.up('1', 'rate'); const R = hn(I) * P.up('1', 'dmg') * (tv === 'teslaChain' ? 0.75 : 1), L = I.near(P.pos, far).slice(0, tv === 'teslaOne' ? 1 : n > 1 ? 5 : 3);   // (NOTES 302) Arc Lance, Chain Coil, Long Coil, Lockdown
+      for (const E of L) { G.fx.both('arc', [out, E.pos, ZAP, 0.6], [there, E.pos, ZAP, 0.8]); I.hurt(E, R * (tv === 'teslaOne' ? 0.9 : 0.6), E.pos, null, ZAP); I.shock(E); G.fx.partHit('shock', E.pos); if (P.alt('teslaStun')) I.stun(E, 0.4);
         if (tv === 'teslaChain') { let from = E; const done = new Set(L); for (let j = 0; j < 2; j++) { const nx = I.nearest(from.pos, 500, done); if (!nx) break; done.add(nx); G.fx.arc(from.pos, nx.pos, ZAP); I.hurt(nx, R * 0.3, nx.pos, null, ZAP); from = nx; } } }
-      if (L.length) { A.kick = 1; P.play('S_Zap', 0.6, 0.9); } } },
-  remove(I) { const A = I.st.arm; if (A) { I.G.camera.remove(A.m); I.st.arm = null; } },
+      if (L.length) { K.kick = 1; A.kick = 1.4; P.play('S_Zap', 0.6, 0.9); } } },
+  remove(I) { const K = I.st.arm; if (K) { K.A.put(); I.st.arm = null; } },
   room(I) { FX.tesla.remove(I); },
 };
 // (NOTES 222) Orbital Ray: mark a spot, and after a short lock a beam comes down on it from the sky and burns for a while.

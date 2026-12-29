@@ -116,7 +116,7 @@ export const SPELLS = [
     sym: '<path d="M4 17a8 6 0 0 1 16 0z"/><rect x="3" y="17" width="18" height="3" rx="1"/><circle cx="12" cy="9.2" r="1.6" fill="var(--c,#fff)"/>' + S('<path d="M12 3.5v2M6.8 6.5l1.2 1.4M17.2 6.5L16 7.9"/>') },
   { key: 'repair', name: 'Repair Drone', rar: 2, cls: 'engineer', kind: 'active', heal: true, cd: [26, 18], s1: 'A drone follows you and heals you over time.', s2: 'For 10 seconds, and it zaps enemies near you.',
     sym: '<path d="M14.5 2.5a5 5 0 0 0-4.6 6.8L2.8 16.4a2 2 0 0 0 2.8 2.8l7.1-7.1a5 5 0 0 0 6.8-4.6l-3 3-3-.5-.5-3z"/>' + S('<path d="M18.5 14.5v7M15 18h7"/>') },
-  { key: 'tesla', name: 'Tesla Coil', rar: 3, cls: 'engineer', kind: 'active', cd: [22, 15], s1: 'A coil comes out of your shoulder and zaps up to 3 nearby enemies at a time.', s2: 'For 12 seconds, zapping 5 enemies every second.',
+  { key: 'tesla', name: 'Tesla Coil', rar: 3, cls: 'engineer', kind: 'active', cd: [22, 15], s1: 'A mechanical arm comes out of your back and zaps up to 3 nearby enemies at a time.', s2: 'For 12 seconds, zapping 5 enemies every second.',
     sym: '<circle cx="12" cy="4.5" r="3"/><path d="M9.5 8h5v10h-5z"/><path d="M6 18h12l1 3.5H5z"/>' + S('<path d="M8.5 10.5h7M8.5 13.5h7M3 3.5l2 1.5-1.5 1.5L5.5 8M21 3.5l-2 1.5 1.5 1.5L18.5 8"/>') },
   // ---------------------------------------------------------------- sniper
   { key: 'grapple', name: 'Grappling Hook', rar: 0, cls: 'sniper', kind: 'active', cd: [1, 1], s1: 'Fire a hook where you aim and fly to it. Press again to let go with a jump.', s2: 'The hook is ready again much sooner.',
